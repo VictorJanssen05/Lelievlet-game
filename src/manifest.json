@@ -6,6 +6,7 @@
   "src/physics/foil.js",
   "src/physics/hull.js",
   "src/physics/stability.js",
+  "src/physics/sails.js",
   "src/physics/boat4.js",
   "src/core/model-data.js",
   "src/render/quality.js",

@@ -9,7 +9,7 @@ function loadPhys4() {
   const code = manifest.filter((f) => f.startsWith('src/physics/'))
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\) module\.exports.*$/m, ''))
     .join('\n');
-  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, Phys4 });`, { Math, console });
+  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, P4Sails, Phys4 });`, { Math, console });
 }
 const P = loadPhys4();
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} != ${b}`);
@@ -111,4 +111,33 @@ test('fase 3.3: crew to windward gives a righting moment', () => {
 test('fase 3.4: lee freeboard reaches 0 at about 39-41 deg with 225 kg crew', () => {
   assert.equal(P.P4Stab.flooding(deg(39), 225).isFlooding, false);
   assert.equal(P.P4Stab.flooding(deg(41), 225).isFlooding, true);
+});
+
+// ---- fase 4: sails & Gentry
+// stationary boat, apparent wind FROM gamma (frame b, + = from SB) at 10 m with speed W
+const windFrom = (gammaDeg, W) => ({ x: -W * Math.cos(deg(gammaDeg)), y: -W * Math.sin(deg(gammaDeg)), z: 0 });
+const calm = { u: 0, v: 0, p: 0, r: 0, phi: 0 };
+const sails = (dm, dj, jibMode, gammaDeg, W = 5) => P.P4Sails.computeSails(calm, { deltaMain: deg(dm), omegaMain: 0, deltaJib: deg(dj), omegaJib: 0 }, { jibMode }, windFrom(gammaDeg, W));
+
+test('fase 4.1: jibMode hoisted_none gives no Gentry effect', () => {
+  const s = sails(27, 12, 'hoisted_none', -35);
+  assert.equal(s.gentryActive, false); assert.equal(s.headerDeg, 0); assert.equal(s.upwashDeg, 0); assert.equal(s.dumpingFactor, 1);
+  assert.equal(s.jib.F_0.x, 0); assert.equal(s.jib.F_0.y, 0);
+  near(s.mainLow.alpha, s.mainLow1.alpha, 1e-12, 'main sees undisturbed flow');
+});
+
+test('fase 4.2: tight jib + eased main -> mainLow luffs', () => {
+  const alone = sails(27, 12, 'hoisted_none', -35), both = sails(27, 12, 'auto', -35);
+  assert.equal(alone.telltales.mainLow, 'ok', `alone: ${P.P4M.radToDeg(alone.mainLow.alpha)} deg`);
+  assert.ok(both.headerDeg > 0 && both.upwashDeg > 0 && both.dumpingFactor > 1);
+  assert.equal(both.telltales.mainLow, 'luffing', `with jib: ${P.P4M.radToDeg(both.mainLow.alpha)} deg`);
+});
+
+test('fase 4.3: 15-20 deg by the lee switches isByTheLee on', () => {
+  for (const lee of [15, 17, 20]) {
+    const s = sails(75, -75, 'whisker_bb', 180 - lee); // boom SB, wind from the SB quarter
+    assert.equal(s.isByTheLee, true, `${lee} deg by the lee`);
+    assert.ok(s.tauLeechGybe < 0, 'leech pushes the boom over to port');
+  }
+  assert.equal(sails(75, -75, 'whisker_bb', -165).isByTheLee, false, 'wind from the other quarter is a normal run');
 });
