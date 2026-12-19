@@ -275,13 +275,21 @@ func compute_input(phys: BoatPhysics, env: EnvState, demo_t: float, dt: float) -
 	var step := get_step(step_idx)
 	var actions: Array = step.get("demo_actions", [])
 
+	var step_t0 := float(step.get("t_start", 0.0))
+	var step_t1 := float(step.get("t_end", step_t0 + 1.0))
+	var step_frac := clampf((demo_t - step_t0) / maxf(0.01, step_t1 - step_t0), 0.0, 1.0)
+
 	for act in actions:
 		if not (act is Dictionary):
+			continue
+		if act.has("t_from") and demo_t < float(act["t_from"]):
+			continue
+		if act.has("t_to") and demo_t >= float(act["t_to"]):
 			continue
 		var atype := str(act.get("type", ""))
 		match atype:
 			"hold_twa":
-				_apply_hold_twa(inp, phys, env, act, dt)
+				_apply_hold_twa(inp, phys, env, act, dt, step_frac)
 			"tack":
 				_apply_tack(inp, phys, env, act, dt)
 			"gybe":
@@ -304,17 +312,24 @@ func compute_input(phys: BoatPhysics, env: EnvState, demo_t: float, dt: float) -
 	return inp
 
 
-func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:
-	var target_twa := deg_to_rad(float(act.get("twa_deg", 60.0)))
+func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float, step_frac: float = 0.0) -> void:
+	var twa_val := float(act.get("twa_deg", 60.0))
+	if act.has("twa_start_deg") and act.has("twa_end_deg"):
+		twa_val = lerpf(float(act["twa_start_deg"]), float(act["twa_end_deg"]), step_frac)
+	var target_twa := deg_to_rad(twa_val)
 	var target_hdg := fposmod(env.wind_from - target_twa, TAU)
 	var err := wrapf(target_hdg - phys.get_compass_heading(), -PI, PI)
 	_err_i = clampf(_err_i + err * dt, -0.5, 0.5)
 	var rud := clampf(err * 2.4 + _err_i * 0.9 - phys.r * 1.4, -0.85, 0.85)
 	inp["rudder"] = rud
 	inp["player"] = rud
-	if act.has("sheet"):
+	if act.has("sheet_start") and act.has("sheet_end"):
+		inp["sheet"] = lerpf(float(act["sheet_start"]), float(act["sheet_end"]), step_frac)
+	elif act.has("sheet"):
 		inp["sheet"] = float(act["sheet"])
-	if act.has("jib_sheet"):
+	if act.has("jib_sheet_start") and act.has("jib_sheet_end"):
+		inp["jib_sheet"] = lerpf(float(act["jib_sheet_start"]), float(act["jib_sheet_end"]), step_frac)
+	elif act.has("jib_sheet"):
 		inp["jib_sheet"] = float(act["jib_sheet"])
 	if act.has("jib_mode"):
 		inp["jib_mode"] = str(act["jib_mode"])

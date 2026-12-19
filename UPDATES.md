@@ -35,6 +35,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Gecombineerde module WSA & Parkoersen + haarfijne Sliplanding, Lagerwal & MOB
+- **Door:** Casper (via Antigravity)
+- **Werkpakket:** verfijning Fase 2 (`main_menu.gd`, `demo_autopilot.gd`, `dock_checker.gd`, `M11`/`M12`/`M14`)
+- **Wat is er veranderd:**
+  - **Eén gecombineerde leermodule in het hoofdmenu:** *Parkoers varen* en *WSA-oefenen* zijn samengevoegd tot één kaart **"WSA-oefenen & Parkoersen"** met 3 overzichtelijke secties: (1) 3D Bootonderdelen (WSA 1–4), (2) Manoeuvre-Lab (de 5 kernmanoeuvres), (3) Praktijkparkoersen + Parkoers-editor.
+  - **`M11` — Hogerwal (Sliplanding) haarfijn gecorrigeerd:** steiger staat nu **loodrecht op de windrichting** (`normal == wind_to`, `approach_head_in: true` in `DockChecker`). Boot vaart in een rechte aan-de-windse lijn (`TWA = 60°`, hoek `30°` met de steiger), remt geleidelijk af door zeilen **killend bij** te houden (niet helemaal los tegen verlijeren/kritische snelheid; incl. uitleg **aanspringen**), en draait naarmate de schijnbare wind ruimer inkomt met een heel klein boogje op tot de punt in de wind (`0,15 m/s`) stil ligt bij de steiger!
+  - **`M12` — Lagerwal (Aanleggen zonder zeilen) haarfijn gecorrigeerd:** steiger staat loodrecht op de wind (`normal == -wind_to`). Boot vaart eerst **halve wind parallel langs de steiger** (`90°`), draait recht boven het aanlegpunt `~10°` van de wind af zodat de zeilen klapperen en strijkt het **grootzeil (`7`)**, trekt daarna pas **fok bak (`F`)** om naar **voor de wind (`170°`)** te draaien en iets vaart te maken, strijkt dan ook de **fok (`8`)**, dobbert zonder zeilen naar de steiger en gooit op het laatst het **roer helemaal plat** om maximaal af te remmen!
+  - **`M14` — Man over boord (3 fasen) haarfijn gecorrigeerd:** (1) direct **fok bak + gewicht aan loef + grootzeil los + roer plat op afvallen** → voor de wind (`168°`), gewicht midden, 4–5 bootlengtes doorvaren (geen gijp), (2) rustig oploeven naar aan de wind + **dwarspeiling (`90°`)**, (3) **overstag + aanspringen** (zeilen rustig & geleidelijk aan met recht roer tegen verlijeren), dan in een rechte lijn met **killende zeilen** (zoals hogerwal, geen opschieter!) langzaam langszij tot de drenkeling aan de **loefzijde achter de zijstag** ligt (`0,28 m/s`).
+  - **`DemoAutopilot`:** uitgebreid met tijdsvensters (`t_from`/`t_to`) en vloeiende koers-/schoot-overgangen (`twa_start_deg`→`twa_end_deg`, `sheet_start`→`sheet_end`).
+- **Gewijzigde bestanden:** `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd`, `scripts/academy/demo_autopilot.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/gameplay/dock_checker.gd`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `m12_aanleggen_lager_wal.json`, `m14_man_over_boord.json`, `tests/test_menu.gd`, `UPDATES.md`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Windows): `test_menu.gd`, `test_manoeuvre_lab.gd`, `test_strijken.gd` (13/13), `test_dock.gd` (39/39), `test_instructor_coach.gd`, `test_boat_parts_lab.gd`, `test_wardrobe.gd` en de 6-DOF simulaties van `M11`, `M12`, `M14` (**0 NaN's, 0 failures**). Nog niet met beeld in de editor bekeken.
+
+---
+
 ### 2026-12-19 — "Jouw zeiler": je uiterlijk kiezen
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
 - **Werkpakket:** buiten de WP's — overzetten van de webonderdelen

@@ -15,14 +15,14 @@ const MANOEUVRES: Array[Dictionary] = [
 		"uitleg": "Stuurman aan lij, helmstok onder oksel, fok bak, iets binnen de wind, twee handen aan het zeil, direct vieren!",
 		"opdracht": "Gijp zonder dat de giek hard overslaat (klapgijp)."},
 	{"id": "M11", "groep": "Aanleggen", "wsa": "WSA 2", "naam": "Hogerwal: Sliplanding", "speelbaar": true,
-		"uitleg": "Aan de wind op de steiger af en snelheid doseren door zeil te killen/aantrekken. Na aanleggen: zwaard op, eerst fok, dan grootzeil.",
-		"opdracht": "Leg gecontroleerd aan op de steiger (hogerwal)."},
-	{"id": "M12", "groep": "Aanleggen", "wsa": "WSA 3", "naam": "Lagerwal: Voor top en takel", "speelbaar": true,
-		"uitleg": "Bovenwinds grootzeil strijken, op fok bak naar de wal, vlak ervoor fok strijken, dwars draaien en afstoppen met afstoplijn.",
-		"opdracht": "Leg gecontroleerd aan op de steiger (lagerwal)."},
-	{"id": "M14", "groep": "Veiligheid", "wsa": "WSA 3", "naam": "Man over boord (9-stappenplan)", "speelbaar": true,
-		"uitleg": "Roep, wijs, 4-5 bootlengtes voor de wind zonder gijp, oploeven + dwarspeiling, overstag, loefzijde binnenhalen en bijliggen.",
-		"opdracht": "Kom rustig langszij de dummy drenkeling (aan loef)."},
+		"uitleg": "Steiger loodrecht op de wind: rechte aan-de-windse lijn (hoek 30°, TWA 60°), killend bij remmen, aanspringen, klein boogje tot punt in de wind.",
+		"opdracht": "Leg met een sliplanding stil met de punt in de wind aan de steiger."},
+	{"id": "M12", "groep": "Aanleggen", "wsa": "WSA 3", "naam": "Lagerwal: Aanleggen zonder zeilen", "speelbaar": true,
+		"uitleg": "Halve wind langs steiger → 10° van de wind grootzeil strijken (7) → fok bak naar voor de wind → fok strijken (8) → dobberen & roer plat remmen!",
+		"opdracht": "Strijk bovenwinds en dobber zonder zeilen zacht naar de steiger."},
+	{"id": "M14", "groep": "Veiligheid", "wsa": "WSA 3", "naam": "Man over boord (3 fasen)", "speelbaar": true,
+		"uitleg": "Fok bak + loefgewicht + grootzeil los + roer plat naar voor de wind (4-5 lengtes) → oploeven & dwarspeiling → overstag & aanspringen → killend bij aan loef oppakken.",
+		"opdracht": "Kom met een rustige aan-de-windse aanloop stil naast de drenkeling (aan loef achter zijstag)."},
 ]
 
 const TIERS: Array[Dictionary] = [

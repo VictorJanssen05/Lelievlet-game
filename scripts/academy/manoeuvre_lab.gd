@@ -473,6 +473,7 @@ func _setup_target_prop(with_collision: bool) -> void:
 			"depth": depth,
 			"hold_s": float(dp.get("hold_s", 3.0)),
 			"bow_either_way": bool(dp.get("bow_either_way", false)),
+			"approach_head_in": bool(dp.get("approach_head_in", false)),
 			"max_angle_deg": float(dp.get("max_angle_deg", 25.0)),
 			"jetty": jetty,
 		}

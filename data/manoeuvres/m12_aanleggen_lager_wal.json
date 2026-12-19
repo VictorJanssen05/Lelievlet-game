@@ -1,103 +1,109 @@
 {
   "id": "M12",
-  "titel": "Aanleggen aan lagerwal (Voor top en takel)",
+  "titel": "Lagerwal: Aanleggen zonder zeilen",
   "categorie": "Wal",
   "moeilijkheid": 3,
   "doel_prop": {
     "type": "dock",
     "wal": "lager",
     "label": "Steiger (Lagerwal)",
-    "offset_from_start": [21.08, 24.57],
-    "dir": [0.585, 0.811],
-    "normal": [-0.811, 0.585],
-    "side": "port",
-    "length": 14.0,
-    "jetty_length": 22.0,
-    "depth": 4.2,
+    "offset_from_start": [22.38, 16.69],
+    "dir": [0.7071, 0.7071],
+    "normal": [-0.7071, 0.7071],
+    "side": "starboard",
+    "length": 16.0,
+    "jetty_length": 28.0,
+    "depth": 6.0,
     "hold_s": 3.0,
-    "bow_either_way": true
+    "bow_either_way": true,
+    "max_angle_deg": 95.0
   },
-  "korte_uitleg": "De wind waait naar de wal toe: kies een bovenwindse plek, strijk daar het grootzeil, stuur op de fok (fok bak) voor de wind naar de wal, strijk vlak voor de kant ook de fok (voor top en takel), draai dwars en stop af met de afstoplijn!",
+  "korte_uitleg": "Vaar op halve wind langs de steiger tot recht boven je aanlegpunt. Draai ~10° van de wind af zodat de zeilen klapperen, strijk eerst het grootzeil, trek daarna pas de fok bak om voor de wind iets vaart te maken, strijk ook de fok, dobber naar de steiger en gooi op het laatst het roer helemaal plat om af te remmen!",
   "start_setup": {
     "wind_speed": 4.8,
     "wind_from_deg": 225.0,
     "boat_pos": [0.0, 0.0],
-    "twa_deg": 55.0,
+    "twa_deg": 90.0,
     "boat_speed": 1.8,
-    "sheet": 0.25,
-    "jib_sheet": 0.25,
+    "sheet": 0.48,
+    "jib_sheet": 0.48,
     "board": 1.0,
     "gusts": false
   },
   "stappen": [
     {
       "t_start": 0.0,
-      "t_end": 6.0,
-      "titel": "1. Voorbereiding & bovenwindse plek kiezen",
-      "tekst": "Bespreek eerst de taken met je bemanning (wie strijkt, wie doet de afstoplijn, wie houdt af?). Hang de stootwillen aan de lage kant en houd een afstoplijn klaar (bijv. vanaf de mastkoker of voorspring). Vaar aan de wind naar een punt bovenwinds van de afmeerplek.",
+      "t_end": 5.0,
+      "titel": "1. Halve wind langs de steiger naar bovenwinds punt",
+      "tekst": "De steiger ligt loodrecht op de wind en de wind waait recht op de steiger af! Vaar op halve wind (90°) parallel langs de steiger tot je recht bovenwinds bent van het punt waar je wilt aanleggen. Hang stootwillen klaar aan beide kanten.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Aan de wind (55°) · Taken verdelen · Stootwillen & afstoplijn klaar",
+      "controls_hint": "Halve wind (90°) parallel langs de steiger · Recht boven aanlegpunt komen",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.48, "jib_sheet": 0.48, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
-      "t_start": 6.0,
-      "t_end": 12.0,
-      "titel": "2. Grootzeil strijken bovenwinds",
-      "tekst": "Haal bij het bovenwindse punt de vaart eruit door de zeilen te laten killen, laat het grootzeil strijken en ruim het direct op! (Toets 7 = grootzeil strijken/hijsen, 8 = fok.)",
+      "t_start": 5.0,
+      "t_end": 10.0,
+      "titel": "2. 10° van de wind af draaien & grootzeil strijken",
+      "tekst": "Zodra je recht boven je aanlegpunt bent, draai je tegen de wind in — niet precies 0°, maar zo'n 10° van de wind af aan de wind, zodat je zeilen helemaal klapperen maar de giek stabiel blijft. Laat nu het grootzeil helemaal zakken (toets 7)!",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Vaart eruit · Grootzeil strijken (7) & opruimen · Alleen nog op de fok",
+      "controls_hint": "Oploeven naar ~10° TWA · Zeilen klapperen · Grootzeil helemaal strijken (7)",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.65, "jib_sheet": 0.30, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0}
+        {"type": "hold_twa", "twa_deg": 10.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0}
       ]
     },
     {
-      "t_start": 12.0,
-      "t_end": 26.0,
-      "titel": "3. Op de fok voor de wind naar de wal (fok bak)",
-      "tekst": "Zet de fok bak om de boeg voor de wind te draaien richting de afmeerplek! Stuur rustig ruim / voor de wind op je plek af; de fok geeft nog net genoeg stuurkracht. (Tip: bij harde wind eerst bovenwinds ankeren en gecontroleerd de ankerlijn vieren!)",
+      "t_start": 10.0,
+      "t_end": 30.0,
+      "titel": "3. Fok bak → voor de wind → klein beetje vaart → fok strijken",
+      "tekst": "Pas zodra het grootzeil helemaal beneden is, trek je de fok bak (F)! Zo draai je de boeg naar voor de wind richting de steiger. Maak op de fok een klein beetje snelheid richting de steiger en laat dan ook de fok helemaal zakken (toets 8).",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Fok bak (F) · Voor/ruim voor de wind (135°) · Gecontroleerd naderen",
+      "controls_hint": "Fok bak (F) → Voor de wind (180°) · Beetje snelheid → Fok strijken (8)",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 135.0, "sheet": 0.80, "jib_sheet": 0.35, "jib_mode": "bak", "board": 1.0, "main_hoist": 0.0}
+        {"type": "set_trim", "t_from": 10.0, "t_to": 20.0, "sheet": 0.78, "jib_sheet": 0.18, "jib_mode": "bak", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0},
+        {"type": "rudder", "t_from": 10.0, "t_to": 20.0, "value": -1.0},
+        {"type": "hold_twa", "t_from": 20.0, "t_to": 28.0, "twa_deg": 172.0, "sheet": 0.78, "jib_sheet": 0.75, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0},
+        {"type": "hold_twa", "t_from": 28.0, "t_to": 30.0, "twa_deg": 175.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0}
       ]
     },
     {
-      "t_start": 26.0,
-      "t_end": 36.0,
-      "titel": "4. Fok strijken (voor top en takel), dwars & afstoppen",
-      "tekst": "Vlak voor de kant strijk je ook de fok: je drijft nu voor top en takel (alleen wind op mast, verstaging en romp). Draai de boot dwars op de wal zodat alle stootwillen dragen, en rem gecontroleerd af met de afstoplijn / achtertros! Houd handen en benen altijd binnenboord.",
+      "t_start": 30.0,
+      "t_end": 39.0,
+      "titel": "4. Zonder zeilen dobberen & roer helemaal plat om te remmen",
+      "tekst": "Nu dobber je zonder zeilen (voor top en takel) rustig voor de wind naar de steiger toe. Op het allerlaatste moment gooi je je roer helemaal plat (A of D vol uitslaan) om maximaal af te remmen vóór je de steiger raakt!",
       "camera_preset": "stuurman",
-      "controls_hint": "Fok strijken (8) · Voor top en takel · Dwars (90°) & afstoplijn",
+      "controls_hint": "Zonder zeilen dobberen · Op het laatst: roer helemaal plat (max. remmen!)",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.80, "jib_sheet": 0.80, "jib_mode": "los", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0}
+        {"type": "hold_twa", "t_from": 30.0, "t_to": 35.5, "twa_deg": 178.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0},
+        {"type": "set_trim", "t_from": 35.5, "t_to": 39.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0},
+        {"type": "rudder", "t_from": 35.5, "t_to": 39.0, "value": 1.0}
       ]
     }
   ],
   "experimenten": [
     {
       "id": "gehesen_zeilen",
-      "label": "Toch met gehesen zeilen (te hard!)",
-      "uitleg": "Met grootzeil en fok nog vol in de wind blaas je keihard recht op de lagerwal af — veel te gevaarlijk!",
-      "overrides": {"sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal"}
+      "label": "Grootzeil niet strijken (te hard!)",
+      "uitleg": "Laat je het grootzeil staan terwijl je voor de wind naar de lagerwal gaat, dan blaas je met veel te veel snelheid op de steiger af!",
+      "overrides": {"main_hoist": 1.0, "jib_hoist": 1.0, "sheet": 0.45, "jib_sheet": 0.45}
     },
     {
-      "id": "zwaard_omhoog",
-      "label": "Zwaard omhoog",
-      "uitleg": "Zonder midzwaard verlijer je tijdens het sturen extra sterk naar de wal, waardoor je moeilijker precies op je plek uitkomt.",
-      "overrides": {"board": 0.0}
+      "id": "niet_remmen_roer",
+      "label": "Roer recht houden (niet afremmen)",
+      "uitleg": "Zonder op het laatst het roer helemaal plat te gooien houd je meer vaart bij het naderen van de steiger.",
+      "overrides": {"rudder": 0.0}
     }
   ],
   "oefen_criteria": {
     "doel_pogingen": 3,
     "type": "dock_target",
-    "koers": "halve wind",
-    "hold_s": 5.0,
+    "koers": "voor de wind",
+    "hold_s": 3.0,
     "stappen_checklist": [
-      {"id": "grootzeil_bovenwinds", "label": "Bovenwinds grootzeil strijken"},
-      {"id": "fok_bak_naar_wal", "label": "Met fok bak naar de wal sturen"},
-      {"id": "dwars_afstoplijn", "label": "Dwars draaien en afstoppen met afstoplijn"}
+      {"id": "halve_wind_10deg", "label": "Halve wind langs steiger → 10° van de wind & grootzeil strijken (7)"},
+      {"id": "fok_bak_strijken", "label": "Fok bak → voor de wind beetje vaart → fok ook strijken (8)"},
+      {"id": "roer_plat_remmen", "label": "Zonder zeilen dobberen & roer helemaal plat om af te remmen"}
     ]
   }
 }

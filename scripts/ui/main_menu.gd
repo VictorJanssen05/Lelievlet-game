@@ -75,12 +75,9 @@ func _build_home() -> Control:
 	_first_button = _mode_card(row, "Vrij rondzeilen",
 		"Vaar vrij over de Kralingse Plas. Geen opdrachten, gewoon lekker zeilen en uitproberen.",
 		"Uitvaren", func(): GameState.start(GameState.Mode.VRIJ_VAREN))
-	_mode_card(row, "Parkoers varen",
-		"Vaar langs boeien en poortjes, van makkelijk (CWO 1) tot druk vaarwater met BPR-regels.",
-		"Kies parkoers", _open_courses)
-	_mode_card(row, "WSA-oefenen",
-		"Leer & oefen alle manoeuvres (ex-CWO) en 3D bootonderdelen per WSA-niveau (1–4).",
-		"Kies manoeuvre", _open_manoeuvres)
+	_mode_card(row, "WSA-oefenen & Parkoersen",
+		"Leer & oefen 3D bootonderdelen (WSA 1–4), de 5 kernmanoeuvres met uitleg én de praktijkparkoersen.",
+		"Kies oefening of parkoers", _open_wsa_and_courses)
 	_mode_card(row, "Wedstrijdzeilen",
 		"Start met aftellen en race over een wedstrijdbaan. Later ook tegen AI-vletten en vrienden.",
 		"Kies wedstrijd", _open_races)
@@ -169,33 +166,25 @@ func _build_footer() -> Control:
 
 # ---------------------------------------------------------------- submenu's
 
-func _open_manoeuvres() -> void:
-	_clear_sub("WSA-oefenen (ex-CWO): kies een onderdeel of manoeuvre")
+func _open_wsa_and_courses() -> void:
+	_clear_sub("WSA-oefenen & Parkoersen")
+	_sub_list.add_child(_label("1. 3D Bootonderdelen (WSA 1–4)", 20, ACCENT))
 	var parts_btn := _entry("3D Bootonderdelen oefenen (WSA 1–4)",
 		"Interactieve 3D-lelievlet: ontdek en quiz alle 40 onderdelen uit het Maasgroep 18-boekje per WSA-niveau.", true)
 	parts_btn.pressed.connect(func(): GameState.open_boat_parts())
-	_sub_list.add_child(_note("De 5 kernmanoeuvres (overstag, gijp, hogerwal, lagerwal, MOB) openen het Manoeuvre-Lab met uitleg, pauze, slow-motion, camera's en \"Nu jij!\"-oefenstand."))
-	var groep := ""
-	var first: Button = null
+
+	_sub_list.add_child(_label("2. Manoeuvre-Lab (Uitleg & \"Nu jij!\")", 20, ACCENT))
+	_sub_list.add_child(_note("De 5 kernmanoeuvres openen het Manoeuvre-Lab met 4-stappen tijdlijn, pauze, slow-motion, camera's en zelf oefenen op echte steigers / MOB."))
+	var first: Button = parts_btn
 	for m in MenuCatalog.MANOEUVRES:
-		if m["groep"] != groep:
-			groep = m["groep"]
-			_sub_list.add_child(_label(groep, 18, ACCENT))
 		var tag := "  [Manoeuvre-Lab]" if DemoAutopilot.has_manoeuvre(m["id"]) else ""
 		var wsa_tag := ("  [%s]" % str(m["wsa"])) if m.has("wsa") else ""
 		var b := _entry(m["id"] + "  " + m["naam"] + wsa_tag + tag, m["uitleg"], m["speelbaar"])
 		if m["speelbaar"]:
 			var info: Dictionary = m
 			b.pressed.connect(func(): GameState.start(GameState.Mode.MANOEUVRE_LAB, info["id"], info))
-			if first == null:
-				first = b
-	_show_sub(first)
 
-
-func _open_courses() -> void:
-	_clear_sub("Parkoers varen: kies een parkoers")
-	# Speelbare parkoersen uit data/courses/*.json (WP-3.1); de rest van de campagne staat eronder als "binnenkort".
-	var first: Button = null
+	_sub_list.add_child(_label("3. Parkoersen (Praktijkbanen)", 20, ACCENT))
 	var have_names: Array[String] = []
 	var last_tier := -1
 	for c: Dictionary in CourseLoader.load_all():
@@ -203,26 +192,22 @@ func _open_courses() -> void:
 			continue
 		if int(c["tier"]) != last_tier:
 			last_tier = int(c["tier"])
-			_sub_list.add_child(_label(CourseSelectUi._tier_name(last_tier), 18, ACCENT))
+			_sub_list.add_child(_label(CourseSelectUi._tier_name(last_tier), 16, ACCENT))
 		have_names.append(str(c["name"]).to_lower())
 		var b := _entry(str(c["id"]) + "  " + str(c["name"]), str(c["description"]), true)
 		var info := {"naam": c["name"], "uitleg": c["description"], "id": c["id"]}
 		var cid := str(c["id"])
 		b.pressed.connect(func(): GameState.start(GameState.Mode.PARKOERS, cid, info))
-		if first == null:
-			first = b
 	for tier in MenuCatalog.TIERS:
 		var todo: Array = tier["parkoersen"].filter(func(n: String) -> bool: return not n.to_lower() in have_names)
 		if todo.is_empty():
 			continue
-		_sub_list.add_child(_label(tier["naam"], 18, ACCENT))
+		_sub_list.add_child(_label(tier["naam"], 16, ACCENT))
 		for naam in todo:
 			_entry(naam, "", false)
 	var make := _entry("Zelf een parkoers maken (editor)", "Klik op de kaart van de plas poortjes en boeien neer, testvaar meteen en sla op.", true)
 	make.pressed.connect(func(): GameState.start(GameState.Mode.PARKOERS, CourseMode.EDITOR_ID, {"naam": "Parkoers maken"}))
-	if first == null:
-		first = make
-	_sub_list.add_child(_note("In het spel: knoppen Parkoertjes / Parkoers maken rechtsboven, Y = ander parkoers, R = opnieuw, Esc = stoppen."))
+	_sub_list.add_child(_note("In een parkoers: knoppen Parkoertjes / Parkoers maken rechtsboven, Y = ander parkoers, R = opnieuw, Esc = stoppen."))
 	_show_sub(first)
 
 

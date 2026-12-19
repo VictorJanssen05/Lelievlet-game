@@ -46,11 +46,11 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/menus/main_menu.tscn")
 	await _wait(3)
 	_assert(current_scene != null and current_scene.name == "MainMenu", "hoofdmenu laadt")
-	for t in ["Uitvaren", "Kies parkoers", "Kies manoeuvre", "Kies wedstrijd"]:
+	for t in ["Uitvaren", "Kies oefening of parkoers", "Kies wedstrijd"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
 
-	# WSA-oefenen -> 3D Bootonderdelen-Lab + alle 21 manoeuvres speelbaar in Manoeuvre-Lab
-	_find("Kies manoeuvre").pressed.emit()
+	# Gecombineerde module WSA-oefenen & Parkoersen -> 3D Bootonderdelen + 5 manoeuvres + parkoersen
+	_find("Kies oefening of parkoers").pressed.emit()
 	await _wait(2)
 	var parts_entry := _find("3D Bootonderdelen")
 	_assert(parts_entry != null and not parts_entry.disabled, "WSA-lijst toont '3D Bootonderdelen oefenen (WSA 1–4)'")
@@ -59,7 +59,7 @@ func _run() -> void:
 	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/boat_parts_lab.tscn", "3D Bootonderdelen opent boat_parts_lab.tscn")
 	gs.back_to_menu()
 	await _wait(5)
-	_find("Kies manoeuvre").pressed.emit()
+	_find("Kies oefening of parkoers").pressed.emit()
 	await _wait(2)
 	var tack := _find("M06")
 	_assert(tack != null and not tack.disabled, "WSA-lijst toont 'Overstag gaan' (speelbaar)")
@@ -71,8 +71,8 @@ func _run() -> void:
 	await _wait(2)
 	_assert(_find("Uitvaren") != null, "terug naar het startscherm")
 
-	# Parkoers: echte parkoersen uit data/courses/ (WP-3.1) speelbaar, campagne nog 'binnenkort'
-	_find("Kies parkoers").pressed.emit()
+	# Parkoersen in hetzelfde gecombineerde scherm: echte parkoersen speelbaar, campagne nog 'binnenkort'
+	_find("Kies oefening of parkoers").pressed.emit()
 	await _wait(2)
 	var t01 := _find("T0-01")
 	_assert(t01 != null and not t01.disabled, "parkoerslijst toont testparkoers T0-01 (speelbaar)")
@@ -86,7 +86,7 @@ func _run() -> void:
 	_assert(current_scene.course_mode.is_active() and str(current_scene.course_mode.current["id"]) == "T0-01", "parkoers T0-01 staat klaar (boeien + klok)")
 	gs.back_to_menu()
 	await _wait(5)
-	_find("Kies parkoers").pressed.emit()
+	_find("Kies oefening of parkoers").pressed.emit()
 	await _wait(2)
 	_find("Zelf een parkoers maken").pressed.emit()
 	await _wait(6)
@@ -127,12 +127,12 @@ func _run() -> void:
 
 	# Manoeuvre met Manoeuvre-Lab (M06) -> start scenes/academy/manoeuvre_lab.tscn
 	gs.wind_level = 3
-	_find("Kies manoeuvre").pressed.emit()
+	_find("Kies oefening of parkoers").pressed.emit()
 	await _wait(2)
 	_find("M06").pressed.emit()
 	await _wait(5)
 	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M06 start het Manoeuvre-Lab")
-	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M06", "GameState: modus CWO-oefenen, M06")
+	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M06", "GameState: modus WSA-oefenen, M06")
 	var esc_lab := InputEventKey.new()
 	esc_lab.keycode = KEY_ESCAPE
 	esc_lab.pressed = true
@@ -144,7 +144,7 @@ func _run() -> void:
 	_assert(MenuCatalog.MANOEUVRES.size() == 5, "WSA-menu bevat exact de 5 manoeuvres (overstag, gijp, hogerwal, lagerwal, MOB)")
 
 	# Andere manoeuvre (M11 Hogerwal: Sliplanding) -> start ook het Manoeuvre-Lab
-	_find("Kies manoeuvre").pressed.emit()
+	_find("Kies oefening of parkoers").pressed.emit()
 	await _wait(2)
 	_find("M11").pressed.emit()
 	await _wait(5)

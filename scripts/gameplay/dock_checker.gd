@@ -192,7 +192,8 @@ func _update_dock(pos: Vector2, fwd: Vector2, dt: float, t: float) -> void:
 	var bow_al := (pos + fwd * HULL_HALF_LEN - c).dot(dir)
 	var stern_al := (pos - fwd * HULL_HALF_LEN - c).dot(dir)
 	var now_inside := out > 0.0 and out <= depth and absf(bow_al) <= half_l + 0.3 and absf(stern_al) <= half_l + 0.3
-	var a := rad_to_deg(acos(clampf(fwd.dot(dir), -1.0, 1.0)))
+	var ref_dir: Vector2 = (-n) if bool(zone.get("approach_head_in", false)) else dir
+	var a := rad_to_deg(acos(clampf(fwd.dot(ref_dir), -1.0, 1.0)))
 	if bool(zone.get("bow_either_way", false)):
 		a = minf(a, 180.0 - a)
 	angle_err_deg = a
