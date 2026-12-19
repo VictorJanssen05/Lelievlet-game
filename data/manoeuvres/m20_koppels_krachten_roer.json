@@ -1,0 +1,94 @@
+{
+  "id": "M20",
+  "titel": "Koppels & Krachten: Zeilpunt, Lateraalpunt & Roer",
+  "categorie": "Basis",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Begrijp waarom een lelievlet loefgierig is, waarom hij schuin gaat, wat het zwaard doet en wanneer je roer stuurt of juist remt!",
+  "start_setup": {
+    "wind_speed": 6.0,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 65.0,
+    "boat_speed": 1.8,
+    "sheet": 0.32,
+    "jib_sheet": 0.34,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 8.0,
+      "titel": "1. Lateraalpunt & driftbeperkende middelen",
+      "tekst": "Onder water werkt de boot tegen het zijwaarts wegdrijven (verlijeren). Dat gebeurt door de driftbeperkende middelen: het onderwaterschip, het zwaard, de scheg en het roer. Het zwaartepunt daarvan heet het lateraalpunt — ook het draaipunt van de boot, handig om te kennen bij het landjagen!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Aan/halve wind (65°) · Zwaard omlaag (100%) · Druk op X voor pijlen",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.32, "jib_sheet": 0.34, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 8.0,
+      "t_end": 16.0,
+      "titel": "2. Zeilpunt vs. lateraalpunt (loef- of lijgierig)",
+      "tekst": "De windkracht grijpt aan in het zeilpunt. (A) Zeilpunt recht boven het lateraalpunt → boot vaart rechtdoor. (B) Zeilpunt eráchter → de kont wordt opzij geduwd en de boot draait naar de wind: loefgierig (zoals een lelievlet!). (C) Zeilpunt ervóór → de boot valt van de wind af: lijgierig.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Lelievlet = loefgierig (B) · Vergelijk met experiment 'Fok los'!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.30, "jib_sheet": 0.32, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 16.0,
+      "t_end": 24.0,
+      "titel": "3. Waarom gaat een boot schuin? (Koppel!)",
+      "tekst": "Een boot helt door een koppel: de wind duwt hoog in het zeil naar lij, terwijl het zwaard laag onder water juist naar loef tegenhoudt. Haal je het zwaard omhoog? Dan valt de tegenkracht (het koppel) weg: je hebt minder helling, maar de boot gaat wel heel sterk verlijeren!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Test experiment 'Zwaard omhoog' · Bekijk de krachten met X",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.32, "jib_sheet": 0.34, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 24.0,
+      "t_end": 32.0,
+      "titel": "4. Krachten op het roer: 25°, 45° en 80°",
+      "tekst": "Hoe ver je het roer uitslaat bepaalt het verschil tussen sturen en remmen: bij 25° heb je grote sturende kracht en weinig rem. Bij 45° zijn sturende kracht en remkracht ongeveer gelijk. Bij 80° (bijna dwars) heb je heel veel remkracht en stuur je nog maar bijna niets!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Rustig sturen (~25°) = snel · Dwars roer (~80°) = vooral remmen",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.32, "jib_sheet": 0.34, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder zwaard verdwijnt het grootste deel van het koppel: de boot helt minder over, maar verlijert heel sterk zijwaarts weg!",
+      "overrides": {"board": 0.0}
+    },
+    {
+      "id": "veel_roer_remmen",
+      "label": "Veel roer (remmen!)",
+      "uitleg": "Zet je het roer ver uit (richting 80°), dan werkt het roer vooral als grote rem in het water in plaats van een nette bocht te maken.",
+      "overrides": {"rudder": 0.80, "player": 0.80}
+    },
+    {
+      "id": "fok_los_loefgierig",
+      "label": "Fok los (extra loefgierig)",
+      "uitleg": "Zonder trekkende fok schuift het zeilpunt nog verder naar achteren (situatie B). De boot wordt extra loefgierig en wil sterk in de wind draaien!",
+      "overrides": {"jib_mode": "los"}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "good_trim",
+    "hold_s": 6.0,
+    "stappen_checklist": [
+      {"id": "zwaard_laag", "label": "Houd het zwaard omlaag zodat het koppel netjes klopt"},
+      {"id": "rustig_roer", "label": "Stuur met kleine roeruitslagen (max ~25°) zodat je niet remt"},
+      {"id": "trim_balans", "label": "Houd 6 seconden rustige, evenwichtige zeiltrim vast"}
+    ]
+  }
+}

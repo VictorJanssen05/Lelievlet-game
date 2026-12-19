@@ -78,8 +78,8 @@ func _build_home() -> Control:
 	_mode_card(row, "Parkoers varen",
 		"Vaar langs boeien en poortjes, van makkelijk (CWO 1) tot druk vaarwater met BPR-regels.",
 		"Kies parkoers", _open_courses)
-	_mode_card(row, "CWO-oefenen",
-		"Oefen losse manoeuvres: overstag, gijpen, opstoppen, bijliggen, aanleggen en meer.",
+	_mode_card(row, "WSA-oefenen",
+		"Leer & oefen alle manoeuvres (ex-CWO) en 3D bootonderdelen per WSA-niveau (1–4).",
 		"Kies manoeuvre", _open_manoeuvres)
 	_mode_card(row, "Wedstrijdzeilen",
 		"Start met aftellen en race over een wedstrijdbaan. Later ook tegen AI-vletten en vrienden.",
@@ -162,8 +162,11 @@ func _build_footer() -> Control:
 # ---------------------------------------------------------------- submenu's
 
 func _open_manoeuvres() -> void:
-	_clear_sub("CWO-oefenen: kies een manoeuvre")
-	_sub_list.add_child(_note("Alle 16 manoeuvres openen het Manoeuvre-Lab met uitleg, pauze, slow-motion, camera's en \"Nu jij!\"-oefenstand."))
+	_clear_sub("WSA-oefenen (ex-CWO): kies een onderdeel of manoeuvre")
+	var parts_btn := _entry("3D Bootonderdelen oefenen (WSA 1–4)",
+		"Interactieve 3D-lelievlet: ontdek en quiz alle 40 onderdelen uit het Maasgroep 18-boekje per WSA-niveau.", true)
+	parts_btn.pressed.connect(func(): GameState.open_boat_parts())
+	_sub_list.add_child(_note("Alle manoeuvres openen het Manoeuvre-Lab met uitleg, pauze, slow-motion, camera's en \"Nu jij!\"-oefenstand. (WSA 1–4 is sinds 2026 de opvolger van CWO 1–3.)"))
 	var groep := ""
 	var first: Button = null
 	for m in MenuCatalog.MANOEUVRES:
@@ -171,7 +174,8 @@ func _open_manoeuvres() -> void:
 			groep = m["groep"]
 			_sub_list.add_child(_label(groep, 18, ACCENT))
 		var tag := "  [Manoeuvre-Lab]" if DemoAutopilot.has_manoeuvre(m["id"]) else ""
-		var b := _entry(m["id"] + "  " + m["naam"] + tag, m["uitleg"], m["speelbaar"])
+		var wsa_tag := ("  [%s]" % str(m["wsa"])) if m.has("wsa") else ""
+		var b := _entry(m["id"] + "  " + m["naam"] + wsa_tag + tag, m["uitleg"], m["speelbaar"])
 		if m["speelbaar"]:
 			var info: Dictionary = m
 			b.pressed.connect(func(): GameState.start(GameState.Mode.MANOEUVRE_LAB, info["id"], info))

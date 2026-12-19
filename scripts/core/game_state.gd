@@ -7,10 +7,11 @@ enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE }
 const MENU_SCENE := "res://scenes/menus/main_menu.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
 const LAB_SCENE := "res://scenes/academy/manoeuvre_lab.tscn"
+const PARTS_SCENE := "res://scenes/academy/boat_parts_lab.tscn"
 const MODE_NAMES := {
 	Mode.VRIJ_VAREN: "Vrij rondzeilen",
 	Mode.PARKOERS: "Parkoers varen",
-	Mode.MANOEUVRE_LAB: "CWO-oefenen",
+	Mode.MANOEUVRE_LAB: "WSA-oefenen",
 	Mode.RACE: "Racen",
 }
 
@@ -35,6 +36,15 @@ func start(new_mode: Mode, sel: String = "", info: Dictionary = {}) -> void:
 	get_tree().paused = false
 	var target := LAB_SCENE if (new_mode == Mode.MANOEUVRE_LAB and DemoAutopilot.has_manoeuvre(sel)) else GAME_SCENE
 	get_tree().change_scene_to_file(target)
+
+
+## Opent de interactieve 3D Bootonderdelen-module per WSA-niveau.
+func open_boat_parts() -> void:
+	mode = Mode.MANOEUVRE_LAB
+	selection = "PARTS"
+	selection_info = {}
+	get_tree().paused = false
+	get_tree().change_scene_to_file(PARTS_SCENE)
 
 
 ## Terug naar het hoofdmenu (Esc in het spel).

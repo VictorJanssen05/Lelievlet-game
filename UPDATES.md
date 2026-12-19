@@ -33,6 +33,23 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — WSA-upgrade (ex-CWO), 3D Bootonderdelen-Lab & Maasgroep 18 boekjes (`M01`–`M21`)
+- **Door:** Casper (via Antigravity, parallelle agents)
+- **Werkpakket:** uitbreiding Fase 2 (`WP-2.5` — CWO 1 & 2 boekjes Maasgroep 18 + *Leidraad voor Zeilers* / `scoutingcwo.nl` + interactieve 3D Bootonderdelen per WSA-niveau)
+- **Wat is er veranderd:**
+  - **Overstap CWO → WSA (Watersport Academy, sinds 2026):** hoofdmenu en labels bijgewerkt naar **WSA 1–4** (*WSA 1 Basis, WSA 2 Zelfstandig ≈ oud CWO 1, WSA 3 Wisselend weer ≈ oud CWO 2, WSA 4 Tochtleider ≈ oud CWO 3*).
+  - **Nieuw interactief 3D Bootonderdelen-Lab (`scenes/academy/boat_parts_lab.tscn`, `scripts/academy/boat_parts_lab.gd`, `data/wsa_onderdelen.json`):** draai-/zoombare 3D-lelievlet met **40 onderdelen** uit het Maasgroep 18-boekje, kleurgecodeerd en filterbaar per **WSA 1 / 2 / 3 / 4 / Alle**, met **Ontdekken** (klik pinnetje → camera focust + uitleg + camera-presets) en **Quiz oefenen** (score, foutloze reeks, overzicht oefenpunten).
+  - **Hogerwal (`M11`) & Lagerwal (`M12`) helemaal gecorrigeerd:**
+    - `M11` is nu een echte **Sliplanding** (aan de wind naderen, snelheid doseren door zeilen te *killen*/aantrekken, zwaard op → eerst fok → dan grootzeil; eindigt `+53°` aan de wind!).
+    - `M12` is nu een echte **Lagerwal (Voor top en takel)** volgens `scoutingcwo.nl` (bovenwinds grootzeil strijken → op de *fok bak* ruim/voor de wind naar de wal → vlak ervoor fok strijken, dwars draaien & afstoppen met afstoplijn).
+  - **Alle overige manoeuvres verrijkt met de Maasgroep 18 CWO 1 & 2 boekjes:** `M01` (16 `tour_onderdelen`, `hoefijzer` op de giek gecorrigeerd!), `M03` (*fok te loevert*), `M05` (*killen, doorzetten, vieren, knijpen*), `M06` (exacte overstag-commando's + *fok killend bij*), `M07` (stuurman aan lij, helmstok onder oksel, *binnen de wind*), `M08` (*lange/korte slag*), `M13` (*deinzen & averechtse roerwerking*), `M14` (**exacte 9-stappen MOB** zonder gijp, eindigend in `bijliggen`), `M15` (*rolrif/bindrif, reddingsvest-eisen, onweer ÷ 3, veiligheid*), `M16` (BPR-rangorde 0–6 incl. *hoofdvaarwater vs. nevenvaarwater*, 7 situaties).
+  - **5 nieuwe CWO 2 / WSA-modules (`M17`–`M21`):** `M17` Hogerwal met opschieter (`opstoppen`), `M18` Hogerwal aan-de-windse gebied & dwarspeiling (`overstag`), `M19` Stormrondje bij 5 Bft (`overstag`, geen klapgijp!), `M20` Koppels, krachten & roer (`25°/45°/80°`), `M21` Afmeren (3 landvasten + spring), peilingen & grote schepen (4 quizvragen).
+- **Nieuwe / gewijzigde bestanden:** nieuw `data/wsa_onderdelen.json`, `scripts/academy/boat_parts_lab.gd`, `scenes/academy/boat_parts_lab.tscn`, `tests/test_boat_parts_lab.gd`, `data/manoeuvres/m17..m21*.json` (+ `.uid`-bestanden); gewijzigd `data/manoeuvres/m01,m03,m05,m06,m07,m08,m11..m16*.json`, `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd`, `tests/test_menu.gd`, `tests/test_manoeuvre_lab.gd`, `UPDATES.md`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Windows): `test_boat_parts_lab.gd`, `test_menu.gd`, `test_manoeuvre_lab.gd` (21/21 JSON's), `test_instructor_coach.gd`, `test_bpr.gd`, en alle 21 demo's + kernexperimenten op de echte 6-DOF physics (**0 NaN's, 0 failures**). Nog niet met beeld in de Godot-editor bekeken.
+- **Let op voor teamgenoten:** `tests/test_boat_parts_lab.gd`, `tests/test_manoeuvre_lab.gd` en `tests/test_instructor_coach.gd` kunnen desgewenst handmatig worden toegevoegd aan `.github/workflows/release.yml` (lokale OAuth-token heeft geen `workflow`-scope).
+
+---
+
 ### 2026-12-19 — Tier 1-parkoertjes T1-01 t/m T1-04 (WP-3.2)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
 - **Werkpakket:** `WP-3.2` (Tier 1 Parkoertjes: Basis & Koersen)

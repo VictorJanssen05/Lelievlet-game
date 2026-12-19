@@ -19,10 +19,10 @@
     {
       "t_start": 0.0,
       "t_end": 7.0,
-      "titel": "1. Te los: zeil klappert",
-      "tekst": "Staan de schoten te ver los, dan wappert het voorlijk en fladdert het binnenste (loef) wolletje wild omhoog. De wind geeft dan bijna geen duwkracht meer.",
+      "titel": "1. Te los: voorlijk gaat killen",
+      "tekst": "Ga je de schoten te ver vieren (lijn iets extra lengte geven), dan gaat het voorlijk killen (tegenbollen en klapperen) en fladdert het binnenste (loef) wolletje wild omhoog. De wind geeft dan bijna geen duwkracht meer.",
       "camera_preset": "stuurman",
-      "controls_hint": "Te losse schoten (65%) · Let op het klapperende voorlijk",
+      "controls_hint": "Te ver gevierde schoten (65%) · Let op het killen van het voorlijk",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.65, "jib_sheet": 0.68, "jib_mode": "normal", "board": 1.0}
       ]
@@ -30,10 +30,10 @@
     {
       "t_start": 7.0,
       "t_end": 14.0,
-      "titel": "2. Te strak: zeil is overtrokken",
-      "tekst": "Trek je de schoten helemaal dicht, dan kan de wind niet meer glad langs de achterkant stromen. Het buitenste (lij) wolletje raakt in de war en de boot remt juist af!",
+      "titel": "2. Te strak of knijpen",
+      "tekst": "Trek je de schoten helemaal dicht, dan raakt het buitenste (lij) wolletje in de war en remt de boot af! Ook als je probeert te knijpen (té scherp aan de wind varen) gaat het voorlijk killen en verlies je direct vaart.",
       "camera_preset": "stuurman",
-      "controls_hint": "Te strakke schoten (10%) · Zet Drukkaart (P) of Stroomlijnen (O) aan",
+      "controls_hint": "Te strakke schoten (10%) / niet knijpen · Zet Drukkaart (P) of Stroomlijnen (O) aan",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.1, "jib_sheet": 0.1, "jib_mode": "normal", "board": 1.0}
       ]
@@ -41,8 +41,8 @@
     {
       "t_start": 14.0,
       "t_end": 22.0,
-      "titel": "3. Spleetwerking tussen fok en grootzeil",
-      "tekst": "Vier de schoten een klein stukje naar de sweet spot (30–35%). De fok leidt een snelle luchtstroom door de spleet achter de mast, zodat het grootzeil nog beter trekt!",
+      "titel": "3. Doorzetten, vieren & spleetwerking",
+      "tekst": "Zorg dat de vallen goed zijn doorgezet (val strak aantrekken) voor een glad zeilprofiel, en ga de schoten een klein stukje vieren naar de sweet spot (30–35%). De fok leidt een snelle luchtstroom door de spleet achter de mast, zodat het grootzeil nog beter trekt!",
       "camera_preset": "vrije_3d",
       "controls_hint": "Goede trim (32% / 34%) · Bekijk de spleet met Stroomlijnen (O)",
       "demo_actions": [
@@ -86,8 +86,8 @@
     "type": "good_trim",
     "duur_s": 10.0,
     "stappen_checklist": [
-      {"id": "niet_klapperen", "label": "Haal aan tot de zeilen niet meer klapperen"},
-      {"id": "spleet_open", "label": "Laat de fok niet té strak zodat de spleet open blijft"},
+      {"id": "niet_klapperen", "label": "Doorzetten en aanhalen tot het voorlijk niet meer kilt"},
+      {"id": "spleet_open", "label": "Vieren tot de spleet open blijft en niet knijpen"},
       {"id": "wolletjes_groen", "label": "Houd de wolletjes 10 seconden netjes aanliggend"}
     ]
   }

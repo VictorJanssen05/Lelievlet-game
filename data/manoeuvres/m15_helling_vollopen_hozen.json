@@ -1,9 +1,9 @@
 {
   "id": "M15",
-  "titel": "Helling, vollopen & hozen",
+  "titel": "Helling, vollopen, hozen & veiligheid",
   "categorie": "Veiligheid",
   "moeilijkheid": 3,
-  "korte_uitleg": "Bij 5 Bft met vlagen krijgt een lelievlet flinke helling. Blijf rustig: ga aan loef zitten (uitzitten), vier de schoot in een vlaag en hoos met L als er water binnenkomt.",
+  "korte_uitleg": "Bij 5 Bft met vlagen: ga uitzitten aan loef, vier in vlagen en hoos met L. Leer ook reven (rolrif/bindrif), reddingsvest-eisen (100/150/275 N, CE), onweer (sec ÷ 3 = km) en veiligheid aan boord.",
   "start_setup": {
     "wind_speed": 8.6,
     "wind_from_deg": 225.0,
@@ -19,10 +19,10 @@
     {
       "t_start": 0.0,
       "t_end": 6.0,
-      "titel": "1. 5 Bft & vlagen herkennen",
-      "tekst": "We zeilen met windkracht 5 (8,6 m/s) en stevige vlagen, met de wind van stuurboord. De boot helt dus naar bakboord. Kijk naar donkere vegen op het water om vlagen te zien aankomen!",
+      "titel": "1. 5 Bft, vlagen & veiligheid aan boord",
+      "tekst": "We zeilen met windkracht 5 (8,6 m/s) en vlagen; let op donkere vegen op het water! Veiligheid aan boord: zet schoten NOOIT vast, wikkel ze niet om je handen en loop niet over de doften. Er moeten minimaal 3 punten aan CWO-diploma's aan boord zijn. Onweer? Tel de seconden tussen flits en donder ÷ 3 = afstand in km!",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Wind 5 Bft + vlagen · Let op helling (bakboord = lij)",
+      "controls_hint": "Wind 5 Bft + vlagen · Schoten nooit vast · Onweer: sec ÷ 3 = km",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.30, "jib_sheet": 0.32, "jib_mode": "normal", "board": 1.0, "auto_hike": true, "bailing": false}
       ]
@@ -30,10 +30,10 @@
     {
       "t_start": 6.0,
       "t_end": 14.0,
-      "titel": "2. Uitzitten aan de loefzijde",
-      "tekst": "De bemanning schuift meteen naar loef (de hoge kant, hier stuurboord) en leunt rustig naar buiten. Door dat tegenwicht blijft het boord vrij van het water en zeil je sneller!",
+      "titel": "2. Uitzitten aan loef & reddingsvest",
+      "tekst": "De bemanning schuift direct naar loef (de hoge kant, hier stuurboord) en leunt rustig naar buiten zodat het boord vrij blijft. Eisen aan een reddingsvest: kies 100 / 150 / 275 N afhankelijk van water en kleding, CE-keurmerk, fluitje, schoudergrepen en het moet je mond minstens 7 cm boven water houden!",
       "camera_preset": "stuurman",
-      "controls_hint": "Bemanning naar loef · Helling onder controle houden",
+      "controls_hint": "Uitzitten aan loef · Vest: 100/150/275 N, CE, fluitje, mond ≥ 7 cm",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 70.0, "sheet": 0.32, "jib_sheet": 0.35, "jib_mode": "normal", "board": 1.0, "auto_hike": true, "bailing": false}
       ]
@@ -41,10 +41,10 @@
     {
       "t_start": 14.0,
       "t_end": 22.0,
-      "titel": "3. Schoot vieren in een vlaag",
-      "tekst": "Komt er een harde vlaag? Laat de grootschoot direct een flink stuk vieren! De druk valt uit het zeil en de vlet richt zich meteen weer op. Zo voorkom je vollopen en omslaan.",
+      "titel": "3. Vieren in een vlaag & reven",
+      "tekst": "Komt er een harde vlaag? Vier de grootschoot meteen zodat de vlet zich opricht. Waait het langdurig hard? Ga reven! Rolrif: rol het zeil om de giek, schuif het hoefijzer naar achteren, zet het weer vast en doe een doekje om het hoefijzer. Bindrif: zet de nieuwe halshoek en schoothoek vast, knoop de reefknuttels met een platte knoop en let goed op de zeillatten!",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Vlaag? Grootschoot vieren (65%)! · Boot komt weer rechtop",
+      "controls_hint": "Vlaag? Grootschoot vieren (65%) · Rolrif of bindrif zetten",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.65, "jib_sheet": 0.60, "jib_mode": "normal", "board": 1.0, "auto_hike": true, "bailing": false}
       ]
@@ -53,7 +53,7 @@
       "t_start": 22.0,
       "t_end": 30.0,
       "titel": "4. Hozen (L) als er water in staat",
-      "tekst": "Klotsend water in de kuip maakt de boot zwaar en wiebelig. Houd de schoot wat ruimer en druk op L om te hozen! Met een droge boot blijft de vlet stabiel en veilig.",
+      "tekst": "Klotsend water in de kuip maakt de boot zwaar en instabiel. Houd de schoot wat ruimer en druk op L om te hozen! Met een droge, goed getrimde boot en juiste veiligheidsuitrusting blijft de lelievlet ook bij stevige wind stabiel en veilig.",
       "camera_preset": "stuurman",
       "controls_hint": "Hozen met L · Schoten ruim (58%) · Uitzitten blijven",
       "demo_actions": [
@@ -86,7 +86,7 @@
     "type": "no_capsize_bail",
     "stappen_checklist": [
       {"id": "uitzitten", "label": "Ga aan loef zitten zodra de vlet begint te hellen"},
-      {"id": "vieren_in_vlaag", "label": "Vier de grootschoot in een windvlaag om overeind te blijven"},
+      {"id": "vieren_in_vlaag", "label": "Vier de grootschoot in een vlaag (en ken rolrif & bindrif)"},
       {"id": "hozen", "label": "Druk op L om te hozen zodra er water in de boot staat"}
     ]
   }

@@ -1,0 +1,89 @@
+{
+  "id": "M18",
+  "titel": "Hogerwal: Aan de windse gebied & dwarspeiling",
+  "categorie": "Wal",
+  "moeilijkheid": 3,
+  "korte_uitleg": "Ontdek het groene aan-de-windse gebied aan beide boegen: waar ga je overstag zodat je de hogerwal-steiger precies op een nette aan-de-windse koers haalt?",
+  "start_setup": {
+    "wind_speed": 6.0,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 60.0,
+    "boat_speed": 1.7,
+    "sheet": 0.25,
+    "jib_sheet": 0.25,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 5.0,
+      "titel": "1. Het groene aan-de-windse gebied & positie (4)",
+      "tekst": "Aan beide boegen van de steiger ligt een groen 'aan-de-windse gebied'. Vóór dat gebied — positie (4) Te vroeg — zit je buiten het gebied: als je daar overstag gaat, moet je té scherp sturen, gaan je zeilen klapperen en haal je de steiger niet!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Aan de wind (60°) · Kijk dwars over je schouder naar de steiger",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 5.0,
+      "t_end": 10.0,
+      "titel": "2. Dwarspeiling: Begin (1) vs. Midden (2) vs. Rand (3)",
+      "tekst": "Let op de 4 posities: Begin (1) = precies dwarspeiling + overstag → net haalbaar op een scherpe aan-de-windse koers (risico: verlijeren!). Midden (2) = achterlicher dan dwars → perfect! Rand (3) = nog net binnen het gebied → ruime aan-de-windse koers, dus eerder remmen! Verder doorvaren = punt overzeild.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Positie (2) zoeken: achterlicher dan dwars · Klaar om te wenden!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 10.0,
+      "t_end": 23.0,
+      "titel": "3. Overstag in positie (2) — achterlicher dan dwars",
+      "tekst": "Zodra je de steiger achterlicher dan dwars peilt (positie 2), roep je \"Ree!\" en ga je vlot overstag. Zo draai je naar de andere boeg binnen het groene gebied en kom je niet te scherp en niet te ruim aan!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Helmstok naar lij · Overstag door de wind · Fok even bak",
+      "demo_actions": [
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -40.0}
+      ]
+    },
+    {
+      "t_start": 23.0,
+      "t_end": 32.0,
+      "titel": "4. Nette aan-de-windse sliplanding-aanloop",
+      "tekst": "Kijk eens hoe mooi we uitkomen! Na de overstag varen we een nette, controleerbare aan-de-windse koers richting de steiger. Nu kun je met de schoten je snelheid regelen en een rustige sliplanding maken!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Nieuwe boeg (-55°) · Schoten strak (25%) · Snelheid doseren",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog (verlijeren!)",
+      "uitleg": "Zonder zwaard verlijert de boot flink weg op een aan-de-windse koers — zeker bij positie (1) haal je de steiger dan helemaal niet meer!",
+      "overrides": {"board": 0.0}
+    },
+    {
+      "id": "schoten_te_los",
+      "label": "Schoten te los (positie 4 gevoel)",
+      "uitleg": "Met klapperende, te losse schoten kom je niet hoog genoeg aan de wind en drijf je onder de steiger langs.",
+      "overrides": {"sheet": 0.78, "jib_sheet": 0.78}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "overstag",
+    "min_snelheid_kn": 0.0,
+    "stappen_checklist": [
+      {"id": "dwarspeiling", "label": "Peil het punt achterlicher dan dwars (positie 2)"},
+      {"id": "overstag_gebied", "label": "Ga netjes overstag binnen het groene gebied"},
+      {"id": "aan_de_wind_aanloop", "label": "Vang een gecontroleerde aan-de-windse koers op"}
+    ]
+  }
+}

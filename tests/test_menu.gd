@@ -49,15 +49,24 @@ func _run() -> void:
 	for t in ["Uitvaren", "Kies parkoers", "Kies manoeuvre", "Kies wedstrijd"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
 
-	# CWO-oefenen -> alle 16 manoeuvres speelbaar in Manoeuvre-Lab
+	# WSA-oefenen -> 3D Bootonderdelen-Lab + alle 21 manoeuvres speelbaar in Manoeuvre-Lab
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	var parts_entry := _find("3D Bootonderdelen")
+	_assert(parts_entry != null and not parts_entry.disabled, "WSA-lijst toont '3D Bootonderdelen oefenen (WSA 1–4)'")
+	parts_entry.pressed.emit()
+	await _wait(5)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/boat_parts_lab.tscn", "3D Bootonderdelen opent boat_parts_lab.tscn")
+	gs.back_to_menu()
+	await _wait(5)
 	_find("Kies manoeuvre").pressed.emit()
 	await _wait(2)
 	var tack := _find("M06")
-	_assert(tack != null and not tack.disabled, "CWO-lijst toont 'Overstag gaan' (speelbaar)")
+	_assert(tack != null and not tack.disabled, "WSA-lijst toont 'Overstag gaan' (speelbaar)")
 	var mob := _find("M14")
 	_assert(mob != null and not mob.disabled, "M14 'Man over boord' is nu ook speelbaar in Manoeuvre-Lab")
 	var all_ids := DemoAutopilot.list_manoeuvre_ids()
-	_assert(all_ids.size() == 16, "alle 16 manoeuvre-JSON's gevonden (%d/16)" % all_ids.size())
+	_assert(all_ids.size() == 21, "alle 21 manoeuvre-JSON's gevonden (%d/21)" % all_ids.size())
 	_find("< Terug").pressed.emit()
 	await _wait(2)
 	_assert(_find("Uitvaren") != null, "terug naar het startscherm")

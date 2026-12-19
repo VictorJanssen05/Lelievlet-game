@@ -19,10 +19,10 @@
     {
       "t_start": 0.0,
       "t_end": 6.0,
-      "titel": "1. Situatie & Ruime wind",
-      "tekst": "We varen ruime wind over stuurboordboeg (120°). Bij gijpen draait het achterschip door de wind. De giek gaat van de ene kant naar de andere — dus blijf laag en let op je hoofd!",
+      "titel": "1. Klaarmaken (lijzijde van het roer)",
+      "tekst": "We varen ruime wind over stuurboordboeg (120°). De stuurman gaat vast aan de lijzijde van het roer zitten. Je hebt bij een gijp beide handen nodig voor het grootzeil, dus houd de helmstok vast met je rug of onder je oksel! Check of het water vrij is.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Ruime wind (120°) · Check of het water achter en naast je vrij is",
+      "controls_hint": "Aan lijzijde van het roer · Helmstok met rug/oksel · Beide handen vrij voor het zeil",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 120.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
       ]
@@ -30,10 +30,10 @@
     {
       "t_start": 6.0,
       "t_end": 12.0,
-      "titel": "2. Grootschoot inhalen! (\"Klaar om te gijpen?\")",
-      "tekst": "Val rustig af naar 155° en haal de grootschoot helemaal naar binnen (15%). Zo heeft de giek straks maar een klein stukje om over te zwaaien en voorkom je een gevaarlijke klapgijp.",
+      "titel": "2. \"Fok bak\" & binnen de wind",
+      "tekst": "Roep \"Fok bak\"! De fokkenist trekt de fok bak zodat de boot sneller afvalt naar voor de wind (en iets binnen de wind). Zodra de fok niet meer bak staat maar zelf wind vangt (fok te loevert), vaar je goed voor de wind. Haal ondertussen de grootschoot in.",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Afvallen naar 155° · Grootschoot ver inhalen (15%) · \"Klaar!\"",
+      "controls_hint": "\"Fok bak\" · Afvallen naar 155° / iets binnen de wind · Fok te loevert = goed!",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 155.0, "sheet": 0.18, "jib_sheet": 0.18, "jib_mode": "normal", "board": 1.0}
       ]
@@ -41,10 +41,10 @@
     {
       "t_start": 12.0,
       "t_end": 23.0,
-      "titel": "3. Rustig gijpen (\"Gijpen!\")",
-      "tekst": "Roep \"Gijpen!\" en stuur heel rustig door 180°. Omdat de grootschoot strak staat, komt de giek kalm en gecontroleerd over naar de andere kant. Bemanning verzet zich rustig mee.",
+      "titel": "3. \"Klaar voor de gijp\" → \"Gijp!\"",
+      "tekst": "Roep \"Klaar voor de gijp\" — iedereen hoofd laag! — en dan \"Gijp!\". Trek het grootzeil met twee handen in terwijl je het roer met je rug/oksel onder controle houdt. Zodra de giek overgaat, moet je de grootschoot direct volledig vieren! Gaat het zeil niet vanzelf over? Dan vaar je niet ver genoeg binnen de wind.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Rustig roer door 180° · Grootschoot strak houden tijdens omslag",
+      "controls_hint": "Met twee handen inhalen · Hoofd laag! · Na omslag direct volledig vieren",
       "demo_actions": [
         {"type": "gybe", "dir": -1.0, "target_twa_deg": -135.0, "sheet_in": 0.18, "sheet_out": 0.72, "rudder": 0.38}
       ]
@@ -52,10 +52,10 @@
     {
       "t_start": 23.0,
       "t_end": 31.0,
-      "titel": "4. Opvangen & weer vieren",
-      "tekst": "Zodra de giek netjes over is en je ruime wind op de nieuwe boeg (-135°) vaart, vier je de grootschoot weer uit (72%) en vang je de koers op met recht roer!",
+      "titel": "4. Roer recht houden (tip: stormrondje)",
+      "tekst": "Houd het roer direct recht zodat je onnodig oploeven na de gijp voorkomt en vang de ruime wind (-135°) rustig op met gevierde grootschoot. Tip: bij harde wind wil je een gijp vermijden — maak dan liever een stormrondje (zie M19)!",
       "camera_preset": "stuurman",
-      "controls_hint": "Roer recht · Grootschoot weer vieren (72%) · Nieuwe koers",
+      "controls_hint": "Roer recht houden · Voorkom oploeven · Harde wind? Stormrondje (M19)!",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": -135.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
       ]
@@ -81,9 +81,9 @@
     "event": "gijp",
     "verboden_event": "klapgijp",
     "stappen_checklist": [
-      {"id": "schoot_in", "label": "Haal de grootschoot eerst strak naar binnen"},
-      {"id": "rustig_door_180", "label": "Stuur rustig met het achterschip door de wind"},
-      {"id": "weer_vieren", "label": "Vier de grootschoot weer rustig uit na de overgang"}
+      {"id": "schoot_in", "label": "Klaarmaken aan lijzijde, \"Fok bak\" en grootzeil met twee handen inhalen"},
+      {"id": "rustig_door_180", "label": "\"Klaar voor de gijp\" → \"Gijp!\" en rustig iets binnen de wind sturen"},
+      {"id": "weer_vieren", "label": "Na omslag direct volledig vieren en roer recht houden"}
     ]
   }
 }

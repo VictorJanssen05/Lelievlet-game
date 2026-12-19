@@ -131,17 +131,17 @@ func _run() -> void:
 	await _wait(2)
 	_assert(lab.camera.position.distance_to(lab.phys.pos) < 5.0, "Stuurman-camera zit aan boord")
 
-	# 3. Alle 16 manoeuvre-JSON's (WP-2.3 & WP-2.4) bereikbaar en geldig
-	print("-- 3. Alle 16 manoeuvre-JSON's (M01..M16) --")
+	# 3. Alle 21 manoeuvre-JSON's (WP-2.3, WP-2.4 & CWO/WSA 2 uitbreiding M17..M21) bereikbaar en geldig
+	print("-- 3. Alle 21 manoeuvre-JSON's (M01..M21) --")
 	var all_ids := DemoAutopilot.list_manoeuvre_ids()
-	_assert(all_ids.size() == 16, "16 manoeuvre-definities gevonden (%d/16)" % all_ids.size())
+	_assert(all_ids.size() == 21, "21 manoeuvre-definities gevonden (%d/21)" % all_ids.size())
 	var bad_json: Array[String] = []
 	for mid in all_ids:
 		var def := DemoAutopilot.load_manoeuvre(mid)
 		var st := def.get("stappen", []) as Array
 		if def.is_empty() or str(def.get("id", "")) != mid or st.size() != 4 or not def.has("oefen_criteria"):
 			bad_json.append(mid)
-	_assert(bad_json.is_empty(), "Alle 16 JSON's hebben id, 4 stappen en oefen_criteria (fout: %s)" % [bad_json])
+	_assert(bad_json.is_empty(), "Alle 21 JSON's hebben id, 4 stappen en oefen_criteria (fout: %s)" % [bad_json])
 
 	var dt_s := (Time.get_ticks_msec() - t0) / 1000.0
 	print("=== DONE: %d failure(s) (%.1f s) ===" % [_failures, dt_s])

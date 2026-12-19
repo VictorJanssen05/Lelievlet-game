@@ -1,17 +1,17 @@
 {
   "id": "M14",
-  "titel": "Man over boord",
+  "titel": "Man over boord (9-stappenplan)",
   "categorie": "Veiligheid",
   "moeilijkheid": 3,
-  "korte_uitleg": "Roep direct 'Man over boord!' en blijf de drenkeling aanwijzen. Vaar een halve-windkoers weg, draai gecontroleerd terug en stop naast hem op met weinig vaart.",
+  "korte_uitleg": "Exacte CWO 2 9-stappenplan: roep 'Man over boord!' en 'Drijf!'/'Zwem!', laat iemand wijzen, val af naar voor de wind (GEEN gijp!), loef op voor dwarspeiling, ga overstag, kill zeilen onderlangs en leg bij met fok bak!",
   "start_setup": {
     "wind_speed": 6.2,
     "wind_from_deg": 225.0,
     "boat_pos": [0.0, 0.0],
-    "twa_deg": 80.0,
+    "twa_deg": 58.0,
     "boat_speed": 2.0,
-    "sheet": 0.40,
-    "jib_sheet": 0.40,
+    "sheet": 0.25,
+    "jib_sheet": 0.25,
     "board": 1.0,
     "gusts": false
   },
@@ -19,70 +19,70 @@
     {
       "t_start": 0.0,
       "t_end": 4.0,
-      "titel": "1. Alarm & blijven aanwijzen",
-      "tekst": "Roep meteen hard: \"MAN OVER BOORD!\" Eén scout doet verder niets anders dan met gestrekte arm naar de drenkeling blijven wijzen, zodat je hem nooit uit het oog verliest.",
+      "titel": "1. Alarm, commando & wijzen (stap 1–3)",
+      "tekst": "1) Roep hard: \"MAN OVER BOORD!\"  2) Roep \"DRIJF!\" (met zwemvest) of \"ZWEM!\" (zonder zwemvest).  3) Laat direct iemand naar de drenkeling blijven WIJZEN — liefst niet de fokkenist, want die heb je straks nodig bij de schoot!",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Blijf aanwijzen! · Rustig blijven · Halve wind doorvaren",
+      "controls_hint": "1) MOB! · 2) Drijf!/Zwem! · 3) Wijzen (niet de fokkenist!)",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 80.0, "sheet": 0.40, "jib_sheet": 0.40, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 58.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 4.0,
-      "t_end": 9.0,
-      "titel": "2. Halve wind wegvaren",
-      "tekst": "Vaar eerst 5 tot 7 bootlengtes op een halve-windkoers weg. Zo maak je genoeg ruimte om daarna rustig te keren en recht naar de drenkeling terug te zeilen.",
+      "t_end": 12.0,
+      "titel": "2. Voor de wind wegvaren — geen gijp! (stap 4)",
+      "tekst": "4) Val zo snel mogelijk af naar VOOR DE WIND (de fok bak helpt de boeg snel draaien; met de fok te loevert vaar je goed voor de wind!). Blijf 4 tot 5 bootlengtes voor de wind doorvaren — maak GEEN gijp!",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Halve wind (75°) · Voldoende ruimte maken · Schoten op 35%",
+      "controls_hint": "4) Voor de wind (4–5 bootlengtes) · Fok te loevert · GEEN gijp!",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.35, "jib_sheet": 0.35, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 158.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
-      "t_start": 9.0,
-      "t_end": 24.0,
-      "titel": "3. Overstag terug naar de drenkeling",
-      "tekst": "Keer gecontroleerd met een overstag (dat voorkomt een gevaarlijke klapgijp in de stress!). Zet de nieuwe koers aan de wind zodat je onder de drenkeling langs op hem af kan sturen en bouw weer vaart op.",
+      "t_start": 12.0,
+      "t_end": 32.0,
+      "titel": "3. Oploeven, dwarspeiling & overstag (stap 5–6)",
+      "tekst": "5) Loef op naar aan de wind (zonder gijp!) en maak een dwarspeiling op de drenkeling.  6) Zodra de drenkeling achterlicher dan dwars is: ga OVERSTAG (\"Ree!\") om gecontroleerd terug te keren!",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Overstag (\"Ree!\") · Schoten strak (25%) · Terug aan de wind",
+      "controls_hint": "5) Oploeven + dwarspeiling · 6) Achterlicher dan dwars → overstag!",
       "demo_actions": [
-        {"type": "tack", "dir": 1.0, "target_twa_deg": -52.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -24.0, "board": 1.0}
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.18, "jib_sheet": 0.18, "bak_until_twa": -30.0, "board": 1.0}
       ]
     },
     {
-      "t_start": 24.0,
-      "t_end": 36.0,
-      "titel": "4. Oploeven & opstoppen langszij",
-      "tekst": "Laat eerst de fok los zodat de boot makkelijker in de wind draait. Stuur recht naar de drenkeling met de neus in de wind en vier daarna ook de grootschoot zodat je langzaam naast hem opstopt!",
+      "t_start": 32.0,
+      "t_end": 44.0,
+      "titel": "4. Killen, onderlangs & bijliggen (stap 7–9)",
+      "tekst": "7) Vier de zeilen (killen); de wijzer helpt de drenkeling vlak achter de zijstag binnenhalen (\"Man vast\" / \"Man binnen\").  8) Vaar onder de drenkeling langs (drenkeling aan de loefzijde!).  9) Roer plat van je af, zeil helemaal vieren, fok bak → bijliggen! De helling valt uit de boot en je hebt rust om te kijken hoe het met de drenkeling gaat.",
       "camera_preset": "stuurman",
-      "controls_hint": "Fok los · Neus in de wind · Lage snelheid langszij",
+      "controls_hint": "7) Killen + binnenhalen · 8) Drenkeling aan loef · 9) Fok bak → bijliggen",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": -8.0, "sheet": 0.38, "jib_sheet": 0.78, "jib_mode": "los", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 72.0, "sheet": 0.78, "jib_sheet": 0.28, "jib_mode": "bak", "board": 1.0}
       ]
     }
   ],
   "experimenten": [
     {
       "id": "zeilen_strak",
-      "label": "Schoten niet los",
-      "uitleg": "Als je de schoten strak houdt bij het naderen, schiet je veel te snel voorbij de drenkeling en wordt het oppikken gevaarlijk.",
+      "label": "Schoten niet killen",
+      "uitleg": "Als je de schoten strak houdt bij het naderen, schiet je veel te snel langs de drenkeling en wordt het oppikken aan loefzijde gevaarlijk.",
       "overrides": {"sheet": 0.28, "jib_sheet": 0.28, "jib_mode": "normal"}
     },
     {
       "id": "zwaard_omhoog",
       "label": "Zwaard omhoog",
-      "uitleg": "Zonder midzwaard drift je bij het terugzeilen zijwaarts weg en kom je moeilijk gecontroleerd door de wind.",
+      "uitleg": "Zonder midzwaard drift je bij het oploeven en terugzeilen sterk zijwaarts weg en kom je moeilijk gecontroleerd door de wind.",
       "overrides": {"board": 0.0}
     }
   ],
   "oefen_criteria": {
     "doel_pogingen": 3,
     "type": "manoeuvre_event",
-    "event_types": ["overstag", "opstoppen"],
+    "event_types": ["overstag", "bijliggen"],
     "stappen_checklist": [
-      {"id": "halve_wind_weg", "label": "Vaar eerst een stuk halve wind weg om ruimte te maken"},
-      {"id": "gecontroleerd_keren", "label": "Ga netjes overstag terug richting de drenkeling"},
-      {"id": "langzaam_aankomen", "label": "Loef op met losse zeilen en stop rustig naast hem op"}
+      {"id": "voor_de_wind_geen_gijp", "label": "Val af naar voor de wind (4–5 bootlengtes, geen gijp!)"},
+      {"id": "dwarspeiling_overstag", "label": "Loef op, maak dwarspeiling en ga achterlicher dan dwars overstag"},
+      {"id": "onderlangs_bijliggen", "label": "Kill de zeilen, passeer onderlangs en leg bij met fok bak"}
     ]
   }
 }
