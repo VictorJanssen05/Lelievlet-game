@@ -21,6 +21,11 @@ uniform vec2 u_boat_dir = vec2(1.0, 0.0);
 uniform float u_boat_bob = 0.0;
 uniform vec3 u_fog_col = vec3(0.70, 0.77, 0.83);
 uniform float u_fog_density = 0.0003;
+// open hull: no lake inside the boat (half-width of the hull skin per boat-local x, y; hull_interior.gd)
+uniform sampler2D u_hull_w : filter_linear, repeat_disable;
+uniform vec4 u_hull_box = vec4(-2.9, -0.36, 5.8, 1.08);
+uniform mat4 u_boat_inv = mat4(1.0);
+uniform bool u_hull_on = false;
 
 varying vec3 v_world;
 varying vec3 v_normal;
@@ -171,6 +176,13 @@ void vertex() {
 void fragment() {
 	if (u_outer > 0.5 && max(abs(v_world.x - u_inner.x), abs(v_world.z - u_inner.y)) < u_inner.z * 0.96) {
 		discard;
+	}
+	if (u_hull_on) {
+		vec3 lp = (u_boat_inv * vec4(v_world, 1.0)).xyz;
+		vec2 huv = (lp.xy - u_hull_box.xy) / u_hull_box.zw;
+		if (huv.x > 0.0 && huv.x < 1.0 && huv.y > 0.0 && huv.y < 1.0 && abs(lp.z) < texture(u_hull_w, huv).r - 0.004) {
+			discard;
+		}
 	}
 	vec3 cam_pos = CAMERA_POSITION_WORLD;
 	vec3 V = normalize(cam_pos - v_world);

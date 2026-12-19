@@ -376,13 +376,21 @@ func _initialize() -> void:
 	dp.hydro.integrate_hydrostatics(Vector3(0.0, 0.04, 0.0), Basis.IDENTITY, Vector3.ZERO, Vector3.ZERO, denv)
 	var gm_dry := dp.hydro.gm_t_fluid; var cg_z_dry := dp.hydro.cg_local.z
 	dp.hydro.water_in_boat_kg = 180.0
-	dp.hydro.update_crew_mass(0.0, 0.0, false, deg_to_rad(18.0), 0.0)
+	# upright: free-surface correction from the real free surface (small-angle stability, GM_T)
+	dp.hydro.step_bilge(Basis.IDENTITY, 1.0 / 60.0)
+	dp.hydro.update_crew_mass(0.0, 0.0, false, 0.0, 0.0)
 	dp.hydro.integrate_hydrostatics(Vector3(0.0, 0.04, 0.0), Basis.IDENTITY, Vector3.ZERO, Vector3.ZERO, denv)
-	var gm_wet := dp.hydro.gm_t_fluid; var fsc_wet := dp.hydro.fsc_live; var cg_z_wet := dp.hydro.cg_local.z
+	var gm_wet := dp.hydro.gm_t_fluid; var fsc_wet := dp.hydro.fsc_live
+	# heeled 18 deg to SB: the water runs to the low side in the real hull volume
+	dp.hydro.water_in_boat_kg = 0.0; dp.hydro.step_bilge(Basis.IDENTITY, 1.0 / 60.0)
+	dp.hydro.water_in_boat_kg = 180.0
+	dp.hydro.step_bilge(Basis(Vector3(1.0, 0.0, 0.0), deg_to_rad(18.0)), 1.0 / 60.0)
+	dp.hydro.update_crew_mass(0.0, 0.0, false, deg_to_rad(18.0), 0.0)
+	var cg_z_wet := dp.hydro.cg_local.z
 	_assert(w_before_bail > 12.0 and w_after_bail < w_before_bail - minf(w_before_bail * 0.5, 45.0),
 		"Gunwale flooding takes on water (%.0f kg) and bailing ('hozen') removes %.0f kg -> %.0f kg" % [w_before_bail, w_before_bail - w_after_bail, w_after_bail])
 	_assert(cg_z_wet > cg_z_dry + 0.025 and fsc_wet > 0.12 and gm_wet < gm_dry - 0.10,
-		"Analytical Free-Surface Effect: FSC=%.2f m drops GM_T from %.2f m -> %.2f m & shifts CG_z +%+.3f m" % [fsc_wet, gm_dry, gm_wet, cg_z_wet])
+		"Free surface in the real hull volume: FSC=%.2f m drops GM_T from %.2f m -> %.2f m & shifts CG_z +%+.3f m" % [fsc_wet, gm_dry, gm_wet, cg_z_wet])
 	_assert(float(r_flood["max_vent"]) > 0.10,
 		"High heel induces rudder ventilation (%.0f%% lift attenuation at %.1f° heel)" % [float(r_flood["max_vent"]) * 100.0, r_flood["max_heel"]])
 

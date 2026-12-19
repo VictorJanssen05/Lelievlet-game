@@ -37,6 +37,7 @@ var cfg: Dictionary = {}
 var mass: float = 900.0
 var x_cg_vs: float = 2.75
 var z_wl: float = 0.295
+var draft_body: float = 0.29   # live draft at midships along the boat's vertical (m)
 var lwl: float = 4.06
 var bwl: float = 1.54
 var s_nat: float = 5.73
@@ -535,6 +536,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	_prev_roer_rate = rudder_rate
 
 	# ---- 1. Dynamic 3D crew weight CG (2..4 scouts) + Gerstner 3D wave orbitals + 102-tri exact waterline hydrostatics ----
+	hydro.step_bilge(basis, dt)
 	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count)
 	mass = hydro.total_mass
 	x_cg_vs = hydro.cg_local.x + 2.85
@@ -645,12 +647,9 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var m_pitch := t_local.z         # Pitch about +Z (+ = bow up, - = bow down!)
 
 	# Add exact 3D submerged hull hydrostatic & damping torques + Analytical Free-Surface Effect + Gybe Impulse + Boom-in-Water!
-	var stab_fac := 0.55 if hydro.gunwale_min_freeboard < -0.02 else 1.0
-	k_tot += hydro_torque_local.x * stab_fac
-	# Residual open-boat Free-Surface Effect (Rawson & Tupper: FSC = I_fs / V) beyond sloshed water CG shift
-	if hydro.fsc_live > 0.001:
-		var fsc_extra_nm := maxf(0.0, mass * G * hydro.fsc_live - hydro.water_in_boat_kg * G * 0.62) * sin(phi)
-		k_tot += fsc_extra_nm
+	# (shipped water is in the mass and CG: its free surface moves the CG to the low side, so the
+	#  free-surface loss of stability comes out of the hydrostatic moment itself, no extra term)
+	k_tot += hydro_torque_local.x
 	m_pitch += hydro_torque_local.z
 	n_tot += hydro_torque_local.y * 0.25
 
@@ -728,7 +727,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# ---- 8. 3D Hydrodynamic Foils (centreboard, lateral hull, 6-strip cross-flow, rudder + downwash + kick) ----
 	var ah: Dictionary = cfg["aanhangsels"]
-	var diep := -(z_wl - float(cfg["hydrostatica"]["kiel_z"])) * 0.5
+	# Live draft: the keel at midships, measured to the actual (wavy) water surface, along the boat's
+	# own vertical axis. More weight (crew, shipped water) or a wave crest = deeper = more lateral plane.
+	var keel_w := pos + basis * Vector3(0.0, hydro.keel_y_local, 0.0)
+	var keel_depth := env.water_height(keel_w.x, keel_w.z, t) - keel_w.y
+	draft_body = clampf(keel_depth / maxf(cphi * cos(pitch), 0.3), 0.0, 1.2)
+	# the configured lateral areas hold at the design float; they scale with the change from it
+	var draft_fac := clampf(draft_body / maxf(hydro.rest_keel_depth, 0.05), 0.0, 2.5)
+	var draft_ref := z_wl - float(cfg["hydrostatica"]["kiel_z"])   # design draft (config table)
+	var diep := -draft_ref * draft_fac * 0.5
 	var water_fy := 0.0; var water_n := 0.0
 
 	# Centreboard
@@ -764,7 +771,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# Hull lateral foil (CLR shifts forward when bow is pushed down -> realistic trim-helm coupling!)
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
-	var opp_rl := float(rl_cfg["oppervlak_m2"])
+	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
+	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
 	var x_rl := float(rl_cfg["x"]) - pitch * 2.2
 	var y_rl := -diep * sphi
 	var uxrl := u_water - r * y_rl
@@ -773,7 +781,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fr_val := 0.0
 	if vl_rl >= 1e-4 and opp_rl > 0.0 and in_water > 0.5:
 		var a_rl := atan2(uyrl, absf(uxrl))
-		var ar_rl := 2.0 * pow(float(rl_cfg["diepte_m"]), 2.0) / opp_rl
+		var ar_rl := 2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) / maxf(opp_rl, 1e-4)
 		var cdcl_rl := _vleugel_coefficienten(a_rl, ar_rl, float(rl_cfg["clmax"]), float(rl_cfg["cd0"]), float(rl_cfg["rendement_e"]))
 		var q_rl := 0.5 * RHO_W * vl_rl * vl_rl * opp_rl
 		var ex := uxrl / vl_rl; var ey := uyrl / vl_rl
@@ -792,7 +800,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	if ah.has("romp_dwarsstroming") and in_water > 0.5:
 		var dw_cfg: Dictionary = ah["romp_dwarsstroming"]
 		var n_str := int(dw_cfg["stroken"])
-		var diepgang_h := z_wl - float(cfg["hydrostatica"]["kiel_z"])
+		var diepgang_h := draft_ref * draft_fac
 		var a_strook := lwl_cur * diepgang_h * float(dw_cfg.get("oppervlak_factor", 1.0)) / float(n_str)
 		var x_achter := float(dw_cfg["midden_x"]) - 0.5 * lwl_cur
 		var cd_dw := float(dw_cfg["cd"])

@@ -615,6 +615,13 @@ func solve(
 			continue
 
 		var v_cross := v_cross_arr[k]
+		# When the sails pass through each other (boom over the centreline in a gybe) a panel can sit
+		# inside the other sail's vortex lattice and Biot-Savart gives 50-170 m/s. Real potential flow
+		# round a sail never exceeds ~2x the free stream (Cp_min ~ -3), so cap the cross-sail induced
+		# speed there; this only acts on the singular geometry, normal slot flow stays far below it.
+		var vb_spd := v_base.length()
+		if v_cross.length() > 2.0 * vb_spd:
+			v_cross = v_cross.normalized() * (2.0 * vb_spd)
 		var v_eff := v_base + v_cross
 		var v_eff_spd := v_eff.length()
 		var q_dyn := 0.5 * RHO_A * v_eff_spd * v_eff_spd
@@ -634,7 +641,7 @@ func solve(
 
 		# Bound circulation jump ΔΓ (using Wagner-lagged _gamma_eff, unclamped at leading-edge suction peak!)
 		var d_gamma := _gamma_eff[k] if i_idx == 0 else (_gamma_eff[k] - _gamma_eff[k - 1])
-		var max_dg := maxf(1.5, v_eff_spd * _chord_len[k] * 3.2)
+		var max_dg := maxf(1.5, minf(v_eff_spd, 3.0 * vb_spd) * _chord_len[k] * 3.2)
 		d_gamma = clampf(d_gamma, -max_dg, max_dg)
 		var f_kj := v_eff.cross(dl * d_gamma) * RHO_A
 		var dp_pot_n := f_kj.dot(n_vec) / area

@@ -43,10 +43,21 @@ var extra_crew_specs: Array = []
 var crew_count: int = 2
 var total_mass: float = 900.0
 var keel_y_local: float = -0.271
+var rest_keel_depth: float = 0.22   # keel depth at rest, design load, flat water (from the calibration)
 
 # Continuous flooding & Analytical Free-Surface Effect (Rawson & Tupper: FSC = I_fs / V)
 var water_in_boat_kg: float = 0.0
 var water_cg_local: Vector3 = Vector3(-0.15, -0.18, 0.0)
+# Shipped water as a free liquid in the real hull volume (hull_volume.gd): its equilibrium centre of
+# gravity is solved from the hull's inside at the current heel/trim; the actual CG follows it as the
+# first sloshing mode of a shallow tank (damped oscillator, w^2 = g k tanh(k h), k = pi / B).
+var vol: HullVolume = HullVolume.new()
+var water_cg_eq: Vector3 = Vector3(-0.15, -0.18, 0.0)
+var water_cg_vel: Vector3 = Vector3.ZERO
+var slosh_omega: float = 3.0           # rad/s, first transverse sloshing mode
+const SLOSH_ZETA := 0.35               # damping ratio: shallow water between ribs and floorboards (estimate)
+var _bilge_t: float = 0.0
+var _bilge_kg_solved: float = -1.0
 var fsc_live: float = 0.0             # Free-Surface Correction ΔGM (m)
 var kb_live: float = 0.18             # Height of CB above keel (m)
 var kg_live: float = 0.52             # Height of CG above keel (m)
@@ -142,6 +153,7 @@ func build_from_model(model: ModelData, cfg: Dictionary) -> void:
 		{"naam": "voor_4",    "kg": 75.0, "base_x":  0.35, "base_y": 0.44, "max_z": 0.68, "fwd_range": 1.35, "aft_range": 1.15},
 	]
 	keel_y_local = float(cfg["hydrostatica"].get("kiel_z", 0.02)) - y_off
+	vol.build(model)
 	crew_count = 2
 
 	# ---- 2. Build indexed 3D hull surface mesh (64 unique vertices -> 102 exact triangles) ----
@@ -343,6 +355,7 @@ func _calibrate_upright_reference() -> void:
 		ref_s_nat = maxf(_acc_s_wet, 4.0)
 		var err_y := (total_mass * G - buoy_force_world.y) / (RHO_W * G * 4.9)
 		y_test -= err_y * 0.55
+		rest_keel_depth = -(keel_y_local + y_test)
 		var d_cg_x := buoy_torque_world.z / maxf(total_mass * G, 1000.0)
 		casco_local.x += d_cg_x * (total_mass / maxf(casco_kg, 100.0)) * 0.55
 		update_crew_mass(0.0, 0.0, true, 0.0, 0.0)
@@ -367,6 +380,37 @@ func step_flooding(dt: float, bailing: bool) -> void:
 	if bailing and water_in_boat_kg > 0.0:
 		water_in_boat_kg = maxf(0.0, water_in_boat_kg - 24.0 * dt)
 	flooded = (gunwale_min_freeboard < -0.02) or (water_in_boat_kg > 40.0)
+
+
+## Shipped water: solve the free surface in the real hull volume for this attitude (10x per second, or at
+## once when the amount changes by > 2 %), then move the water's CG towards it as a damped sloshing mode.
+func step_bilge(basis_w: Basis, dt: float) -> void:
+	if water_in_boat_kg < 0.5 or not vol.built:
+		water_cg_vel = Vector3.ZERO
+		_bilge_kg_solved = -1.0
+		vol.solve_free_surface(Vector3.UP, 0.0)
+		return
+	_bilge_t -= dt
+	var first := _bilge_kg_solved < 0.0
+	if _bilge_t <= 0.0 or absf(water_in_boat_kg - _bilge_kg_solved) > 0.02 * maxf(_bilge_kg_solved, 5.0):
+		_bilge_t = 0.1
+		vol.solve_free_surface(basis_w.inverse() * Vector3.UP, water_in_boat_kg)
+		_bilge_kg_solved = water_in_boat_kg
+		water_cg_eq = vol.water_cg
+		# first sloshing mode of the free surface: B from the surface's own 2nd moment (I = A B^2 / 12)
+		if vol.free_surface_area > 0.01:
+			var b_fs := sqrt(maxf(12.0 * vol.i_free_surface / vol.free_surface_area, 0.04))
+			var h_fs := maxf(water_in_boat_kg / RHO_W / vol.free_surface_area, 0.005)
+			var k := PI / b_fs
+			slosh_omega = sqrt(G * k * tanh(k * h_fs))
+	if first:
+		water_cg_local = water_cg_eq
+		water_cg_vel = Vector3.ZERO
+		return
+	var w2 := slosh_omega * slosh_omega
+	var acc := (water_cg_eq - water_cg_local) * w2 - water_cg_vel * (2.0 * SLOSH_ZETA * slosh_omega)
+	water_cg_vel += acc * dt
+	water_cg_local += water_cg_vel * dt
 
 
 ## Update dynamic 3D crew positions (2..4 scouts), sloshed bilge water CG + analytical Free-Surface Correction
@@ -404,29 +448,15 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 		mr_sum += p_crew * kg_b
 
 	if water_in_boat_kg > 0.1:
-		var f_w := water_in_boat_kg / MAX_WATER_KG
-		water_cg_local = Vector3(
-			clampf(-0.15 - 1.35 * sin(pitch_rad), -1.35, 0.95),
-			-0.18 + 0.24 * f_w,
-			clampf(0.62 * sin(phi_rad), -0.60, 0.60)
-		)
 		m_sum += water_in_boat_kg
 		mr_sum += water_cg_local * water_in_boat_kg
 
 	total_mass = m_sum
 	cg_local = mr_sum / total_mass
 
-	# Analytical Open-Boat Free-Surface Correction: FSC = I_fs / V_disp (Rawson & Tupper, Basic Ship Theory)
-	var v_disp := maxf(total_mass / RHO_W, 0.3)
-	if water_in_boat_kg > 1.0:
-		# Puddle widens rapidly across the flat Lelievlet bottom from 0.55 m (5 kg) to 1.24 m (140+ kg)
-		var fill_frac := clampf(water_in_boat_kg / 140.0, 0.0, 1.0)
-		var b_fs := lerpf(0.55, 1.24, sqrt(fill_frac))
-		var l_fs := lerpf(1.40, 2.35, sqrt(fill_frac))
-		var i_fs := 0.68 * l_fs * b_fs * b_fs * b_fs / 12.0
-		fsc_live = i_fs / v_disp
-	else:
-		fsc_live = 0.0
+	# Free-surface correction, diagnostic only (Rawson & Tupper: FSC = rho * i / displacement mass).
+	# The effect itself is in the forces: the water's CG really moves to the low side (step_bilge).
+	fsc_live = RHO_W * vol.i_free_surface / maxf(total_mass, 1.0) if water_in_boat_kg > 0.5 else 0.0
 
 	var ix := casco_kg * 0.32 + rig_kg * 1.4
 	var iy := casco_kg * 2.15 + rig_kg * 0.5
@@ -446,10 +476,11 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 		iy += m_i * (d.x * d.x + d.z * d.z)
 		iz += m_i * (d.x * d.x + d.y * d.y)
 	if water_in_boat_kg > 0.1:
+		# a free liquid does not turn with the hull: it only adds inertia through its CG (point mass)
 		var dw := water_cg_local - cg_local
-		ix += water_in_boat_kg * (0.20 + dw.y * dw.y + dw.z * dw.z)
-		iy += water_in_boat_kg * (0.65 + dw.x * dw.x + dw.z * dw.z)
-		iz += water_in_boat_kg * (0.65 + dw.x * dw.x + dw.y * dw.y)
+		ix += water_in_boat_kg * (dw.y * dw.y + dw.z * dw.z)
+		iy += water_in_boat_kg * (dw.x * dw.x + dw.z * dw.z)
+		iz += water_in_boat_kg * (dw.x * dw.x + dw.y * dw.y)
 	inertia_local = Vector3(maxf(ix, 200.0), maxf(iy * 1.25, 1400.0), maxf(iz * 1.20, 1400.0))
 
 

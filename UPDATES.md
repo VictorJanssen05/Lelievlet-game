@@ -35,6 +35,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Geen meerwater meer in de boot; geschept water met eigen zwaartepunt; gijp-NaN opgelost
+- **Door:** Victor (via Claude Code)
+- **Water in de romp:** het meer wordt niet meer binnen de romp getekend (`shaders/water.gdshader` met een breedtetabel van de echte romp). Alleen geschept water is zichtbaar (`shaders/bilge.gdshader`, `scripts/render/hull_interior.gd`).
+- **Geschept water = echte fysica** (`scripts/physics/hull_volume.gd`): de binnenkant van de romp is bemonsterd (4,65 m³). Het water zoekt het laagste punt, schuift bij helling naar lij en verplaatst het zwaartepunt mee; klotsen is een gedempte trilling. De boot wordt zwaarder en ligt dieper, en de dwarskracht van romp en zwaard schaalt met de echte diepgang. Weg: `stab_fac` (0,55 bij water over het boord), het losse FSC-moment en het geschatte waterzwaartepunt.
+- **Gijp-NaN** (`sail_vlm.gd`): als de zeilen bij een gijp door elkaar gaan, gaf Biot-Savart 50–170 m/s en ontplofte de sim. De door het andere zeil opgewekte snelheid is nu begrensd op 2× de vrije stroming (potentiaalstroming rond een zeil komt daar niet boven).
+- **Nog niet op main: het echte roer tot 85°.** Dat staat op branch `claude/roer-85-wip`. Met het echte roer (zonder kick) zijn de stuurautomaten van parkoers, aanleggen en manoeuvres nog niet afgesteld; daarom eerst los.
+
 ### 2026-12-19 — Gecombineerde module WSA & Parkoersen + haarfijne Sliplanding, Lagerwal & MOB
 - **Door:** Casper (via Antigravity)
 - **Werkpakket:** verfijning Fase 2 (`main_menu.gd`, `demo_autopilot.gd`, `dock_checker.gd`, `M11`/`M12`/`M14`)

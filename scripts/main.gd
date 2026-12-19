@@ -14,6 +14,7 @@ var phys: BoatPhysics
 ## 4-DOF physics (scripts/physics4/), on with: godot --path . -- --phys4. BoatPhysics then only shapes the cloth sails.
 var phys4: BoatPhysics4 = null
 var boat_builder: BoatBuilder
+var hull_in: HullInterior = null  # lake mask + shipped (bilge) water
 var water_sys: WaterSystem
 var world_builder: WorldBuilder
 var effects: SprayAndStreaks
@@ -206,6 +207,11 @@ func _ready() -> void:
 	add_child(world_builder)
 
 	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()})
+	hull_in = HullInterior.new()
+	if hull_in.build(phys.hydro.vol):
+		add_child(hull_in.make_bilge_node())
+	else:
+		hull_in = null
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 
@@ -554,6 +560,9 @@ func _process(delta: float) -> void:
 
 	# Water, planar reflection, sky, world, effects, audio
 	var boat_dir := Vector2(fwd.x, fwd.z)
+	water_sys.set_hull(hull_in, grp.transform)
+	if hull_in != null:
+		hull_in.update_bilge(grp.transform, phys.hydro.water_in_boat_kg)
 	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
 	sky_mat.set_shader_parameter("u_time", sim_t)
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())

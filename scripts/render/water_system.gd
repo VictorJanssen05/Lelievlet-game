@@ -144,6 +144,18 @@ func sync_wave_uniforms() -> void:
 		m.set_shader_parameter("u_amp", lake.amp_tex)
 
 
+## Keep the lake out of the open hull: hull = HullInterior, xf = boat local -> world.
+func set_hull(hull: HullInterior, xf: Transform3D) -> void:
+	for m in [mat_inner, mat_outer]:
+		if hull == null or hull.width_tex == null:
+			m.set_shader_parameter("u_hull_on", false)
+			continue
+		m.set_shader_parameter("u_hull_on", true)
+		m.set_shader_parameter("u_hull_w", hull.width_tex)
+		m.set_shader_parameter("u_hull_box", hull.box)
+		m.set_shader_parameter("u_boat_inv", Projection(xf.affine_inverse()))
+
+
 func clear_wake() -> void:
 	wake.clear()
 
