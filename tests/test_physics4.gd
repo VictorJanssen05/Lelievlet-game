@@ -101,5 +101,10 @@ func _init() -> void:
 	_assert(out.awa < 0.0, "apparent wind from port: awa %.0f deg" % rad_to_deg(out.awa))
 	_assert(bp.pitch > -0.2 and bp.pitch < 0.2 and absf(bp.pos.y) < 0.5, "heave/pitch follow the waves")
 
+	print("=== opstarter (automatische update) ===")
+	var launcher: GDScript = load("res://scripts/launcher/launcher.gd")
+	_assert(launcher != null and launcher.can_instantiate(), "launcher.gd compiles")
+	_assert(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/launcher.tscn", "game starts with the launcher")
+
 	print("\n%s: %d failure(s)" % ["OK" if _failures == 0 else "FAILED", _failures])
 	quit(1 if _failures > 0 else 0)

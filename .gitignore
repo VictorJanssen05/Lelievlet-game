@@ -18,3 +18,4 @@ Thumbs.db
 
 # Exports (gebouwd door .github/workflows/release.yml)
 build/
+version.txt

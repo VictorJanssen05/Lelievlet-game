@@ -8,6 +8,10 @@ Linux:    dubbelklik Lelievlet.x86_64 (of start het in een terminal)
 
 Klik in het spel op "Uitvaren".
 
+Laat Lelievlet.exe en Lelievlet.pck samen in dezelfde map staan.
+Het spel zoekt bij elke start zelf de nieuwste versie op (internet nodig;
+zonder internet start de laatste versie die je hebt).
+
 Besturing
   A / D       roer (links / rechts), ook de pijltjes
   W / S       grootschoot aantrekken / vieren

@@ -1,6 +1,8 @@
 # Bouwt bij elke push naar main het spel voor Windows en Linux en zet het als download op
 # https://github.com/VictorJanssen05/Lelievlet-game/releases/latest
 # (Windows: Lelievlet-Windows.zip uitpakken en Lelievlet.exe dubbelklikken.)
+# Automatische update: het spel haalt bij elke start versie.txt en zo nodig Lelievlet.pck van deze release
+# (scripts/launcher/launcher.gd). Daarom staat de pck naast de exe (embed_pck=false) en hoort versie.txt erbij.
 name: Spel bouwen en downloaden
 on:
   push:
@@ -35,10 +37,13 @@ jobs:
           godot --headless --path . --script res://tests/test_physics4.gd
       - name: Exporteren
         run: |
+          echo "$(date +%s) ${GITHUB_SHA::7} ${GODOT}" > version.txt
+          cat version.txt
           mkdir -p build/windows build/linux
           godot --headless --path . --export-release "Windows" build/windows/Lelievlet.exe
           godot --headless --path . --export-release "Linux" build/linux/Lelievlet.x86_64
           cp SPELEN.txt build/windows/ && cp SPELEN.txt build/linux/
+          cp build/windows/Lelievlet.pck build/Lelievlet.pck && cp version.txt build/versie.txt
           (cd build/windows && zip -q -r ../Lelievlet-Windows.zip .)
           (cd build/linux && chmod +x Lelievlet.x86_64 && zip -q -r ../Lelievlet-Linux.zip .)
           ls -la build
@@ -46,6 +51,6 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete nieuwste --yes --cleanup-tag || true
-          gh release create nieuwste build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip \
+          gh release create nieuwste build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck build/versie.txt \
             --title "Lelievlet – nieuwste versie" --latest \
-            --notes "Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken."
+            --notes "Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start."

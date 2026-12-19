@@ -26,6 +26,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Spel werkt zichzelf bij (automatische update bij elke start)
+- **Door:** Victor (via Claude Code)
+- **Werkpakket:** Fundament (distributie), geen `WP`-nummer
+- **Wat is er veranderd:**
+  - Nieuwe startscène `scenes/launcher.tscn` + `scripts/launcher/launcher.gd`: kijkt bij elke start op GitHub (`releases/latest/download/versie.txt`) of er een nieuwere versie is, downloadt dan alleen `Lelievlet.pck` (een paar MB) naar `user://spel/` en start daar een kopie van de exe mee. Geen internet = de nieuwste versie die er al is.
+  - `project.godot`: startscène is nu de opstarter (in de editor gaat hij meteen door naar `main.tscn`).
+  - Export: pck staat nu **naast** de exe (`embed_pck=false`); de release krijgt ook `Lelievlet.pck` en `versie.txt` (`<buildtijd> <commit> <godot-versie>`).
+  - Veiligheid: start een gedownloade versie niet goed, dan gooit de opstarter hem de volgende keer weg en start de ingebouwde versie.
+- **Gewijzigde / nieuwe bestanden:** `scenes/launcher.tscn`, `scripts/launcher/launcher.gd` (nieuw), `project.godot`, `export_presets.cfg`, `.github/workflows/release.yml`, `SPELEN.txt`, `README.md`, `tests/test_physics4.gd`.
+- **Getest:** lokaal (Linux): oude export (versie 1000) haalt van een testserver versie 2000 op en start die. `test_physics4.gd` groen. Niet op Windows getest.
+- **Let op voor teamgenoten:** wie al een oude zip heeft, moet **één keer** opnieuw downloaden; daarna gaat het vanzelf. Verander je de Godot-versie (bv. 4.8 → 4.9), dan zegt de opstarter dat er een nieuwe download nodig is.
+
+---
+
 ### 2026-12-19 — Godot-versie is nu `main` + downloadbaar spel (dubbelklikken = spelen)
 - **Door:** Victor (via Claude Code)
 - **Werkpakket:** Fundament (distributie), geen `WP`-nummer

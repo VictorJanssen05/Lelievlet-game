@@ -8,7 +8,8 @@
 3. Dubbelklik **`Lelievlet.exe`** en klik op **Uitvaren**.
    Zegt Windows "Windows heeft uw pc beschermd"? Klik *Meer informatie* → *Toch uitvoeren*.
 
-De download wordt bij elke wijziging op `main` vanzelf opnieuw gebouwd (`.github/workflows/release.yml`).
+Je hoeft maar één keer te downloaden: het spel zoekt bij elke start zelf de nieuwste versie op en haalt die binnen
+(`scripts/launcher/launcher.gd`). Die versie bouwt GitHub vanzelf bij elke push naar `main` (`.github/workflows/release.yml`).
 Toetsen: A/D roer, W/S grootschoot, Q/E fokkenschoot, F fok, Z zwaard, C camera, H hulp.
 
 > De oude webversie (three.js, speelbaar in de browser) staat op branch [`web`](https://github.com/VictorJanssen05/Lelievlet-game/tree/web).
