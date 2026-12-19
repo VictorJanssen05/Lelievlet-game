@@ -175,6 +175,7 @@ function makeSailor(look0) {
       }
       case 'sit': case 'helm': case 'hike': {
         L.thigh.rotation.z = R.thigh.rotation.z = 1.45; L.knee.rotation.z = R.knee.rotation.z = -1.35;
+        if (st.swing) { L.knee.rotation.z += Math.sin(t * 2.1) * 0.35; R.knee.rotation.z += Math.sin(t * 2.1 + 2.2) * 0.35; }
         L.thigh.rotation.x = 0.12; R.thigh.rotation.x = -0.12;
         chest.rotation.z = st.mode === 'sit' ? -0.05 : lean;   // + = leaning back (out over the side when hiking)
         neck.rotation.z = -lean * 0.6;                           // keep looking at the boat

@@ -20,6 +20,7 @@ const sunAz = THREE.MathUtils.degToRad(212), sunEl = THREE.MathUtils.degToRad(27
 const sunDir = new THREE.Vector3(Math.sin(sunAz) * Math.cos(sunEl), Math.sin(sunEl), -Math.cos(sunAz) * Math.cos(sunEl));
 const SUN_COL = new THREE.Color(1.0, 0.9, 0.75);
 
+const GLOW_MATS = []; // materials with lit windows / lamps: glow in the evening (see setTimeOfDay)
 const hemi = new THREE.HemisphereLight(0xc4dcff, 0x4c5a38, 1.15); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.7);
 sun.castShadow = Q.shadows;

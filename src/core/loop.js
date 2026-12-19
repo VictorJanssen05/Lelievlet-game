@@ -123,6 +123,7 @@ function tick(now) {
     if (landSDF(s.x, s.z) > -4) s.a += Math.PI * 0.7;
     s.g.position.set(s.x, waterHeight(s.x, s.z, ENV.time), s.z); s.g.rotation.y = -s.a;
   }
+  updateDucks(dt);
   for (const m of mills) { m.rotor.rotation.z -= dt * 0.25 * ENV.windSpeed / 6; m.g.rotation.y = -ENV.windFrom + Math.PI; }
   if (window.__flag) { const p = window.__flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(simT * 6 + x * 3) * 0.12 * (x / 1.8)); } p.needsUpdate = true; window.__flag.parent.rotation.y = Math.atan2(windVec().z, windVec().x) * -1; }
 

@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Avondlicht, eenden, bungelende benen
+
+- **Avond:** ongeveer 60% van de ramen in de huizen en flats licht warm op (eigen gloedtextuur per gevel), en de lantaarns krijgen een gloed (sprite, ook in de waterspiegeling). Overdag uit. (`GLOW_MATS` in `scene.js`, `applyGlow` in `sky.js`.)
+- **Eenden:** 5 families (moeder met groene kop en 2–5 kuikens in een rijtje) zwemmen langs de kant en zwemmen weg als er een boot aankomt (`updateDucks` in `ai-boats.js`).
+- **Scouts op de steiger** bungelen met hun benen.
+
 ## 2026-12-19 (avond) – Schoten zichtbaar en in handen
 
 - **Grootschoot** van het eind van de giek naar een blok op de achterste doft en dan naar de **voorste hand van de stuurman**; **fokkenschoot** van de schoothoek naar een geleider aan lij en dan naar de **binnenste hand van het bemanningslid** (`updateSheets` in `walker.js`, alleen op je eigen boot). Ligt de boot aangemeerd, dan hangt de grootschoot los bij het blok.

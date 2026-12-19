@@ -63,6 +63,9 @@
   {
     const wood = new THREE.MeshLambertMaterial({ color: srgb(0.52, 0.36, 0.22) }), iron = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.5, metalness: 0.6 });
     const glow = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
+    const haloMat = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,225,160,1)'); gr.addColorStop(0.3, 'rgba(255,200,120,0.45)'); gr.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }); GLOW_MATS.push(m); return m; })();
     const benchG = new THREE.Group();
     const part = (w, h, d, x, y, z, m, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; benchG.add(o); };
     part(1.7, 0.05, 0.42, 0, 0.45, 0, wood); part(1.7, 0.32, 0.04, 0, 0.72, -0.23, wood, -0.15);
@@ -79,10 +82,12 @@
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.6, 8).translate(0, 1.8, 0), iron); pole.castShadow = true; lp.add(pole);
         const head = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.12, 0.3, 8).translate(0, 3.7, 0), iron); lp.add(head);
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8).translate(0, 3.5, 0), glow); lp.add(bulb);
+        const halo = new THREE.Sprite(haloMat); halo.position.y = 3.5; halo.scale.set(2.2, 2.2, 1); lp.add(halo);
         scene.add(lp); addSolidCircle(lx, lz, 0.1);
       }
     }
   }
+  applyGlow();
   // Pannenkoekhuis De Nachtegaal (east)
   let [px, pz] = POI.pannenkoek; [px, pz] = placeOnLand(px, pz, 20);
   const pav = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 10).translate(0, 2.5, 0), new THREE.MeshLambertMaterial({ map: facadeTex(1, 5, '#ffffff', '#3a3a3a'), color: srgb(0.62, 0.48, 0.34) }));

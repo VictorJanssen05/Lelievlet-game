@@ -55,7 +55,12 @@ function setTimeOfDay(name) {
   FOG.setRGB(...T.fog, THREE.SRGBColorSpace); scene.fog.color.copy(FOG);
   const u = skyMat.uniforms; u.uZen.value.set(...T.zen); u.uHor.value.set(...T.hor); u.uGlow.value.set(...T.glow); u.uCloudD.value.set(...T.cd); u.uCloudL.value.set(...T.cl);
   renderer.toneMappingExposure = T.exp;
+  applyGlow();
   try { localStorage.setItem('lv_tijd', name); } catch (e) {}
+}
+function applyGlow() { // evening: windows and lamps light up
+  const f = timeOfDay === 'avond' ? 1 : 0;
+  for (const m of GLOW_MATS) { if (m.isSpriteMaterial || m.userData.halo) m.opacity = 0.85 * f; else m.emissive.setRGB(1.0 * f, 0.74 * f, 0.42 * f); }
 }
 function cycleTimeOfDay() { const k = Object.keys(TIMES); setTimeOfDay(k[(k.indexOf(timeOfDay) + 1) % k.length]); }
 try { const saved = localStorage.getItem('lv_tijd'); if (saved && TIMES[saved]) setTimeOfDay(saved); } catch (e) {}

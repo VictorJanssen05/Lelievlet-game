@@ -29,7 +29,7 @@ function updateNPCs(dt) {
   const cx = camera.position.x, cz = camera.position.z;
   for (const n of npcs) {
     const far = (n.S.group.position.x - cx) ** 2 + (n.S.group.position.z - cz) ** 2 > 140 * 140;
-    if (!n.walk) { if (!far) n.S.pose({ mode: 'sit', t: simT + n.t0 }); continue; }
+    if (!n.walk) { if (!far) n.S.pose({ mode: 'sit', swing: true, t: simT + n.t0 }); continue; }
     if (n.wait > 0) { n.wait -= dt; n.speed = Math.max(0, n.speed - dt * 4); if (n.wait <= 0) npcs.plan(n); }
     else if (n.path.length) {
       const [tx, tz] = n.path[0], dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz);
