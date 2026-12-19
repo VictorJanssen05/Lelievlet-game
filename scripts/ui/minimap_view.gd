@@ -11,6 +11,8 @@ var env: EnvState
 var lake: LakeData
 var phys: BoatPhysics
 var enlarged: bool = false
+## Optionele extra laag (bv. parkoers, WP-3.1): func(canvas: CanvasItem, origin_px: float, scale_px_per_m: float).
+var overlay_cb: Callable = Callable()
 
 var _base_tex: ImageTexture = null
 var _gust_img: Image = null
@@ -107,6 +109,9 @@ func _draw() -> void:
 			var p0 := cp - wv * 4.5
 			var p1 := cp + wv * 4.5
 			draw_line(p0, p1, Color(1, 1, 1, 0.5), 1.0, true)
+
+	if overlay_cb.is_valid():
+		overlay_cb.call(self, o, s)
 
 	# Player boat red triangle
 	var fwd := phys.get_forward_xz()

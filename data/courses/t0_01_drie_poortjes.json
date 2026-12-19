@@ -1,0 +1,19 @@
+{
+	"id": "T0-01",
+	"name": "Testparkoers: 3 poortjes",
+	"tier": 0,
+	"order": 1,
+	"description": "Halve tot ruime wind vanaf de steiger van Maasgroep 18 de plas op. Vaar over de startlijn, door twee poortjes (rood links, groen rechts) en over de finish.",
+	"anchor": "start",
+	"wind": {"from_deg": 225, "bft": 3, "seed": 1337},
+	"start": {"brg": 0, "dist": 0, "heading_deg": 125},
+	"gates": [
+		{"type": "start", "brg": 125, "dist": 35, "width": 28},
+		{"type": "gate", "brg": 118, "dist": 150, "width": 18},
+		{"type": "gate", "brg": 130, "dist": 270, "width": 18},
+		{"type": "finish", "brg": 125, "dist": 390, "width": 24}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 225, "2": 290, "1": 480},
+	"time_limit_s": 480
+}

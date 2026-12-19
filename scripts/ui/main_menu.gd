@@ -178,15 +178,32 @@ func _open_manoeuvres() -> void:
 
 func _open_courses() -> void:
 	_clear_sub("Parkoers varen: kies een parkoers")
-	_sub_list.add_child(_note("Parkoersen met boeien, tijd en sterren worden nu gebouwd. Tot die tijd kun je hier zien wat er komt."))
+	# Speelbare parkoersen uit data/courses/*.json (WP-3.1); de rest van de campagne staat eronder als "binnenkort".
+	var first: Button = null
+	var have_names: Array[String] = []
+	var last_tier := -1
+	for c: Dictionary in CourseLoader.load_all():
+		if not bool(c["valid"]):
+			continue
+		if int(c["tier"]) != last_tier:
+			last_tier = int(c["tier"])
+			_sub_list.add_child(_label(CourseSelectUi._tier_name(last_tier), 18, ACCENT))
+		have_names.append(str(c["name"]).to_lower())
+		var b := _entry(str(c["id"]) + "  " + str(c["name"]), str(c["description"]), true)
+		var info := {"naam": c["name"], "uitleg": c["description"], "id": c["id"]}
+		var cid := str(c["id"])
+		b.pressed.connect(func(): GameState.start(GameState.Mode.PARKOERS, cid, info))
+		if first == null:
+			first = b
 	for tier in MenuCatalog.TIERS:
+		var todo: Array = tier["parkoersen"].filter(func(n: String) -> bool: return not n.to_lower() in have_names)
+		if todo.is_empty():
+			continue
 		_sub_list.add_child(_label(tier["naam"], 18, ACCENT))
-		for naam in tier["parkoersen"]:
+		for naam in todo:
 			_entry(naam, "", false)
-	var free := _button("Ondertussen vrij rondzeilen", true)
-	free.pressed.connect(func(): GameState.start(GameState.Mode.VRIJ_VAREN))
-	_sub_list.add_child(free)
-	_show_sub(free)
+	_sub_list.add_child(_note("In het spel: Y = ander parkoers, R = opnieuw, Esc = stoppen."))
+	_show_sub(first)
 
 
 func _clear_sub(title: String) -> void:
