@@ -22,4 +22,4 @@ Lijst van 19-12-2026. Nog niets hiervan is gekozen. Het grote volgende onderdeel
 - **Samen varen buiten Claude:** dat kan alleen met een eigen server. Die kan klein zijn (WebSocket); dat moet eerst samen besproken en goed beveiligd worden.
 - **Snelheid op de telefoon meten** en de kwaliteitsstanden in `src/render/quality.js` daarop afstellen.
 - **Bestanden opsplitsen met ES-modules en Vite**, zodat het duidelijker is welk bestand wat gebruikt.
-- **Een test die de hele game in een browser start** (Playwright): dan wordt een kapotte pagina meteen gezien.
+- ~~**Een test die de hele game in een browser start**~~: gebouwd (`tests/browser.test.mjs`, draait in CI).

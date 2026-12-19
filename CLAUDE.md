@@ -9,7 +9,7 @@ Lees dit bestand helemaal voordat je iets verandert. Lees ook `DECISIONS.md`.
 ```bash
 npm install          # eenmalig
 npm run dev          # spel op http://localhost:5173, herbouwt bij elke wijziging in src/
-npm test             # zeilfysica-tests + build-test (±5 s)
+npm test             # zeilfysica-, polar- en build-tests; browsertest als Playwright + Chromium er zijn (anders overgeslagen)
 npm run lint         # ESLint
 npm run check        # lint + test + build: draai dit vóór elke push
 npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)

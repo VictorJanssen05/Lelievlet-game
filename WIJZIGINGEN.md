@@ -2,6 +2,16 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Browsertest in CI
+
+- **`tests/browser.test.mjs`**: start het echte spel in een headless Chromium (software-3D), wacht tot het draait, loopt een stukje, opent polar, lessen, "Jouw zeiler", tijd/weer en fotomodus, en controleert dat er **geen fouten** in de browser komen en de spellus blijft lopen. Vangt opstartfouten die `node --check` niet ziet.
+- `playwright` staat als devDependency. Zonder browser wordt de test overgeslagen, niet afgekeurd. **Nog te doen (iemand met rechten op workflows, bijv. Victor):** in `.github/workflows/ci.yml` na `- run: npm ci` deze stap toevoegen, dan draait de test ook in CI:
+  ```yaml
+      - name: Browser voor de browsertest
+        run: npx playwright install --with-deps chromium
+  ```
+  (De mini-pc mocht workflows niet aanpassen: de GitHub-login daar heeft geen `workflow`-recht.) Lokaal: `npx playwright install chromium` en dan `npm test`.
+
 ## 2026-12-19 (avond) – Tips voor beginners, lessen vanaf het beginscherm
 
 - **Tips voor beginners** (`beginnerTip` in `hud.js`, standaard aan, uit te zetten in de hulp; `localStorage` `lv_tips`): korte hint als iets duidelijk niet goed gaat: in de no-go zone, te veel helling, zwaard op/neer, killend grootzeil, stilliggen. Elke hint komt hooguit eens per 45 s terug en blijft 5 s staan.
