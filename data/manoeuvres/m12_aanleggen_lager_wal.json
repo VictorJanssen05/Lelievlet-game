@@ -3,6 +3,20 @@
   "titel": "Aanleggen aan lagerwal (Voor top en takel)",
   "categorie": "Wal",
   "moeilijkheid": 3,
+  "doel_prop": {
+    "type": "dock",
+    "wal": "lager",
+    "label": "Steiger (Lagerwal)",
+    "offset_from_start": [21.08, 24.57],
+    "dir": [0.585, 0.811],
+    "normal": [-0.811, 0.585],
+    "side": "port",
+    "length": 14.0,
+    "jetty_length": 22.0,
+    "depth": 4.2,
+    "hold_s": 3.0,
+    "bow_either_way": true
+  },
   "korte_uitleg": "De wind waait naar de wal toe: kies een bovenwindse plek, strijk daar het grootzeil, stuur op de fok (fok bak) voor de wind naar de wal, strijk vlak voor de kant ook de fok (voor top en takel), draai dwars en stop af met de afstoplijn!",
   "start_setup": {
     "wind_speed": 4.8,
@@ -77,7 +91,7 @@
   ],
   "oefen_criteria": {
     "doel_pogingen": 3,
-    "type": "hold_koers",
+    "type": "dock_target",
     "koers": "halve wind",
     "hold_s": 5.0,
     "stappen_checklist": [

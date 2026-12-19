@@ -143,6 +143,51 @@ func _run() -> void:
 			bad_json.append(mid)
 	_assert(bad_json.is_empty(), "Alle 21 JSON's hebben id, 4 stappen en oefen_criteria (fout: %s)" % [bad_json])
 
+	# 4. Steigers (M11 hogerwal, M12 lagerwal, M17 opschieter) en dummy drenkeling (M14 MOB)
+	print("-- 4. Steigers & MOB dummy in ManoeuvreLab --")
+	lab.load_manoeuvre_by_id("M11")
+	await _wait(2)
+	_assert(lab.dock_checker != null and lab.dock_checker.kind == "dock", "M11 (Sliplanding) bouwt steiger + aanlegvak")
+	_assert(lab.dock_checker.zone["normal"].dot(lab.env.wind_vec()) > 0.5, "M11 steiger staat aan de windzijde (echte hogerwal)")
+	lab.start_practice()
+	await _wait(2)
+	_assert(lab.phys.obstacles.size() == 1, "M11 'Nu jij!' zet botsbare steiger actief in BoatPhysics")
+	lab.stop_practice()
+
+	lab.load_manoeuvre_by_id("M12")
+	await _wait(2)
+	_assert(lab.dock_checker != null and lab.dock_checker.kind == "dock", "M12 (Lagerwal) bouwt steiger + aanlegvak")
+	_assert(lab.dock_checker.zone["normal"].dot(lab.env.wind_vec()) < -0.5, "M12 steiger staat aan de lijzijde (echte lagerwal)")
+	lab.start_practice()
+	await _wait(2)
+	_assert(lab.phys.obstacles.size() == 1, "M12 'Nu jij!' zet botsbare steiger actief in BoatPhysics")
+	lab.stop_practice()
+
+	lab.load_manoeuvre_by_id("M17")
+	await _wait(2)
+	_assert(lab.dock_checker != null and lab.dock_checker.kind == "dock", "M17 (Opschieter) bouwt steiger + aanlegvak")
+	lab.start_practice()
+	await _wait(2)
+	_assert(lab.phys.obstacles.size() == 1, "M17 'Nu jij!' zet botsbare steiger actief in BoatPhysics")
+	lab.stop_practice()
+
+	lab.load_manoeuvre_by_id("M14")
+	await _wait(2)
+	_assert(lab.dock_checker != null and lab.dock_checker.kind == "mob", "M14 (MOB) plaatst dummy drenkeling op het water")
+	lab.start_practice()
+	await _wait(2)
+	_assert(lab.phys.obstacles.size() == 0, "M14 heeft geen steiger-obstakel")
+	# Simuleer dat de speler stil naast de drenkeling ligt -> coach telt poging!
+	var mob_pos: Vector2 = lab.dock_checker.zone["center"]
+	lab.phys.pos = Vector3(mob_pos.x, lab.phys.pos.y, mob_pos.y)
+	lab.phys.u = 0.0; lab.phys.v = 0.0
+	lab.practice_t = 1.0
+	lab._update_target_prop(1.0, true)
+	lab.practice_t = 1.5
+	lab._update_target_prop(1.5, true)
+	_assert(lab.dock_checker.is_done() and lab.coach.attempts_done == 1, "Stil naast de MOB-pop liggen telt als geslaagde poging (1/3)")
+	lab.stop_practice()
+
 	var dt_s := (Time.get_ticks_msec() - t0) / 1000.0
 	print("=== DONE: %d failure(s) (%.1f s) ===" % [_failures, dt_s])
 	quit(1 if _failures > 0 else 0)

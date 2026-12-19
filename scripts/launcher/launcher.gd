@@ -1,4 +1,5 @@
 extends Control
+class_name Launcher
 ## Opstarter met automatische update. Dit is de eerste scène van het geëxporteerde spel (.exe):
 ##  1. haalt versie.txt van de nieuwste GitHub-release op ("<buildtijd> <commit> <godot-versie>")
 ##  2. is die nieuwer dan wat we hebben: download Lelievlet.pck (alleen het spel, een paar MB) naar user://
@@ -12,6 +13,7 @@ const GAME_SCENE := "res://scenes/menus/main_menu.tscn"   # hoofdmenu (WP-1.1), 
 const SPEL_DIR := "user://spel/"
 const CACHE_VER := "user://spel/versie.txt"
 const PENDING := "user://start_bezig.txt"   # bestaat nog bij de volgende start = de gedownloade versie startte niet
+const STATUS := "user://update_status.txt"  # wat de laatste update-check deed (staat onder in het hoofdmenu)
 
 var _label: Label
 var _bar: ProgressBar
@@ -29,6 +31,7 @@ func _ready() -> void:
 	_base = OS.get_environment("LELIEVLET_UPDATE_URL") if OS.get_environment("LELIEVLET_UPDATE_URL") != "" else RELEASE
 	_build_ui()
 	if FileAccess.file_exists(PENDING):
+		_status("vorige keer startte de nieuwe versie niet, nu de ingebouwde")
 		# vorige keer startte de gedownloade versie niet: die weggooien en de ingebouwde gebruiken
 		DirAccess.remove_absolute(PENDING)
 		DirAccess.remove_absolute(_cache_pck())
@@ -39,6 +42,7 @@ func _ready() -> void:
 	_http.request_completed.connect(_on_version)
 	_say("Zoeken naar een nieuwe versie...")
 	if _http.request(_base + "versie.txt") != OK:
+		_status("kon niet zoeken naar een update")
 		_start_best()
 
 
@@ -69,6 +73,30 @@ func _say(t: String) -> void:
 	_label.text = t
 
 
+static func _status(t: String) -> void:
+	var f := FileAccess.open(STATUS, FileAccess.WRITE)
+	if f != null:
+		f.store_string(Time.get_datetime_string_from_system(false, true) + " " + t)
+		f.close()
+
+
+static func _status_append(t: String) -> void:
+	var old := _read(STATUS)
+	var f := FileAccess.open(STATUS, FileAccess.WRITE)
+	if f != null:
+		f.store_string(old + t)
+		f.close()
+
+
+## "dad8bec, 19-12 22:40" from res://version.txt, for the menu.
+static func version_text() -> String:
+	var v := _parse(_read("res://version.txt"))
+	if v.is_empty():
+		return "ontwikkelversie"
+	var d := Time.get_datetime_dict_from_unix_time(int(v.time) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
+	return "%s, %02d-%02d %02d:%02d" % [v.sha, d.day, d.month, d.hour, d.minute]
+
+
 static func _parse(v: String) -> Dictionary:
 	var p := v.strip_edges().split(" ", false)
 	if p.size() < 3 or not p[0].is_valid_int():
@@ -89,15 +117,18 @@ func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByte
 	_http.request_completed.disconnect(_on_version)
 	var remote := _parse(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else {}
 	if remote.is_empty():
+		_status("geen verbinding met GitHub (fout %d, http %d)" % [result, code])
 		_start_best()
 		return
 	if remote.engine != _engine():
+		_status("nieuwe versie %s vraagt een nieuwe download" % remote.sha)
 		_say("Er is een nieuwe versie die een nieuwe download nodig heeft:\ngithub.com/VictorJanssen05/Lelievlet-game/releases/latest\nNu start de versie die je hebt.")
 		await get_tree().create_timer(4.0).timeout
 		_start_best()
 		return
 	var best := _best_local()
 	if remote.time <= best.time:
+		_status("al de nieuwste versie (%s)" % remote.sha)
 		_start_best()
 		return
 	_remote = remote.text
@@ -127,8 +158,10 @@ func _on_pck(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray)
 		var f := FileAccess.open(CACHE_VER, FileAccess.WRITE)
 		f.store_string(_remote)
 		f.close()
+		_status("bijgewerkt naar %s" % _parse(_remote).get("sha", "?"))
 	else:
 		DirAccess.remove_absolute(tmp)
+		_status("download mislukt (fout %d, http %d)" % [result, code])
 	_start_best()
 
 
@@ -156,9 +189,11 @@ func _start_best() -> void:
 			var args := ["--", "--gestart"]
 			args.append_array(OS.get_cmdline_user_args())
 			if OS.create_process(exe, args) > 0:
+				_status_append(" - gestart vanuit %s" % exe)
 				get_tree().quit()
 				return
 		DirAccess.remove_absolute(PENDING)
+		_status_append(" - kon de bijgewerkte versie niet starten")
 	_start_game()
 
 

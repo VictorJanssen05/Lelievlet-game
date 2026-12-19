@@ -1,0 +1,17 @@
+{
+	"id": "T2-01",
+	"name": "Aanleggen aan hoger wal",
+	"tier": 2,
+	"order": 1,
+	"description": "De wind waait van de steiger af (hoger wal). Kom ruim aan de wind schuin op de steiger af. Laat op tijd de schoten los zodat de zeilen killen, loef op en schiet uit tot je stil naast de steiger ligt (steiger aan bakboord, aan je loefzijde). Langzamer dan 0,4 m/s = 3 sterren.",
+	"anchor": "start",
+	"wind": {"from_deg": 270, "bft": 3, "seed": 2201},
+	"start": {"x": 145.6, "z": 115.4, "heading_deg": 335},
+	"gates": [
+		{"type": "start", "x": 139.3, "z": 101.8, "heading_deg": 335, "width": 24},
+		{"type": "dock", "brg": 115, "dist": 120, "heading_deg": 300, "side": "port", "length": 8, "depth": 3, "jetty_length": 9, "max_angle_deg": 35, "label": "Steiger (hoger wal)"}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 65, "2": 90, "1": 150},
+	"time_limit_s": 180
+}

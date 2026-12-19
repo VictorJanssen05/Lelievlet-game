@@ -3,6 +3,20 @@
   "titel": "Aanleggen aan hogerwal (Sliplanding)",
   "categorie": "Wal",
   "moeilijkheid": 2,
+  "doel_prop": {
+    "type": "dock",
+    "wal": "hoger",
+    "label": "Steiger (Hogerwal)",
+    "offset_from_start": [5.04, 32.21],
+    "dir": [0.139, 0.990],
+    "normal": [0.990, -0.139],
+    "side": "starboard",
+    "length": 14.0,
+    "jetty_length": 22.0,
+    "depth": 3.8,
+    "hold_s": 3.0,
+    "bow_either_way": false
+  },
   "korte_uitleg": "De wind waait van de wal af. Vaar aan de wind op de steiger af en doseer je snelheid op tijd door de zeilen te laten killen — zo kom je rustig en bestuurbaar aan. (Alternatief in smal water: opschieter, zie M17.)",
   "start_setup": {
     "wind_speed": 4.8,
@@ -83,7 +97,7 @@
   ],
   "oefen_criteria": {
     "doel_pogingen": 3,
-    "type": "hold_koers",
+    "type": "dock_target",
     "koers": "aan de wind",
     "hold_s": 5.0,
     "stappen_checklist": [

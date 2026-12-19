@@ -140,14 +140,17 @@ func _run() -> void:
 	await _wait(5)
 	_assert(current_scene != null and current_scene.name == "MainMenu", "Esc in Manoeuvre-Lab gaat terug naar het hoofdmenu")
 
-	# Andere manoeuvre (M03) -> start ook het Manoeuvre-Lab (alle 16 zijn nu in data/manoeuvres/)
+	# Controleer dat het WSA-menu exact de 5 gekozen manoeuvres toont
+	_assert(MenuCatalog.MANOEUVRES.size() == 5, "WSA-menu bevat exact de 5 manoeuvres (overstag, gijp, hogerwal, lagerwal, MOB)")
+
+	# Andere manoeuvre (M11 Hogerwal: Sliplanding) -> start ook het Manoeuvre-Lab
 	_find("Kies manoeuvre").pressed.emit()
 	await _wait(2)
-	_find("M03").pressed.emit()
+	_find("M11").pressed.emit()
 	await _wait(5)
-	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M03 opent het Manoeuvre-Lab")
-	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M03", "GameState: modus CWO-oefenen, M03")
-	_assert(current_scene.autopilot.definition.get("id", "") == "M03", "Manoeuvre-Lab laadt M03 JSON")
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M11 opent het Manoeuvre-Lab")
+	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M11", "GameState: modus WSA-oefenen, M11")
+	_assert(current_scene.autopilot.definition.get("id", "") == "M11", "Manoeuvre-Lab laadt M11 JSON")
 
 	# Esc -> terug naar menu
 	var esc := InputEventKey.new()

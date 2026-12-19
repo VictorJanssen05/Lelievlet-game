@@ -515,79 +515,24 @@ static func shape_jib(sail_data: Dictionary, angle: float, side_sign: float, cam
 	_update_sail_buffers(sail_data, verts)
 
 
-func _build_person(jacket: Color, cap_col: Color = Color(0.10, 0.24, 0.56)) -> Node3D:
-	var g := Node3D.new()
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.92, 0.71, 0.56)
-	skin.roughness = 0.62
-	var jm := StandardMaterial3D.new()
-	jm.albedo_color = jacket
-	jm.roughness = 0.42
-	jm.clearcoat_enabled = true
-	jm.clearcoat = 0.25
-	jm.clearcoat_roughness = 0.35
-	var vest_m := StandardMaterial3D.new()
-	vest_m.albedo_color = Color(0.95, 0.96, 0.98)
-	vest_m.metallic = 0.35
-	vest_m.roughness = 0.25
-	var legs := StandardMaterial3D.new()
-	legs.albedo_color = Color(0.09, 0.14, 0.26)
-	legs.roughness = 0.75
-	var cap_m := StandardMaterial3D.new()
-	cap_m.albedo_color = cap_col
-	cap_m.roughness = 0.55
+## end of the tiller (grip), in the rudder pivot's local space: the rudder mesh vertex furthest forward
+func _tiller_tip(rm: MeshInstance3D) -> Vector3:
+	if rm == null or rm.mesh == null:
+		return Vector3(1.1, 0.3, 0.0)
+	var verts: PackedVector3Array = rm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var best := Vector3(-1e9, 0, 0)
+	for v in verts:
+		if v.x > best.x:
+			best = v
+	return rm.transform * Vector3(best.x - 0.06, best.y, 0.0)
 
-	var torso := MeshInstance3D.new()
-	var t_mesh := CapsuleMesh.new()
-	t_mesh.radius = 0.165
-	t_mesh.height = 0.64
-	torso.mesh = t_mesh
-	torso.material_override = jm
-	torso.position = Vector3(0.0, 0.38, 0.0)
-	torso.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	g.add_child(torso)
 
-	# Reflective marine life-vest chest stripe
-	var stripe := MeshInstance3D.new()
-	var s_mesh := CylinderMesh.new()
-	s_mesh.top_radius = 0.171
-	s_mesh.bottom_radius = 0.171
-	s_mesh.height = 0.055
-	s_mesh.radial_segments = 14
-	stripe.mesh = s_mesh
-	stripe.material_override = vest_m
-	stripe.position = Vector3(0.0, 0.44, 0.0)
-	g.add_child(stripe)
-
-	var head := MeshInstance3D.new()
-	var h_mesh := SphereMesh.new()
-	h_mesh.radius = 0.115
-	h_mesh.height = 0.23
-	head.mesh = h_mesh
-	head.material_override = skin
-	head.position = Vector3(0.0, 0.78, 0.0)
-	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	g.add_child(head)
-
-	var cap := MeshInstance3D.new()
-	var c_mesh := SphereMesh.new()
-	c_mesh.radius = 0.123
-	c_mesh.height = 0.16
-	cap.mesh = c_mesh
-	cap.material_override = cap_m
-	cap.position = Vector3(0.0, 0.83, 0.0)
-	g.add_child(cap)
-
-	var leg := MeshInstance3D.new()
-	var l_mesh := CapsuleMesh.new()
-	l_mesh.radius = 0.09
-	l_mesh.height = 0.68
-	leg.mesh = l_mesh
-	leg.material_override = legs
-	leg.rotation.z = PI * 0.5
-	leg.position = Vector3(0.3, 0.06, 0.0)
-	g.add_child(leg)
-	return g
+## helmsman's aft hand on the tiller (follows the rudder)
+func _hold_tiller(parts: Dictionary, sl: Sailor, side: float) -> void:
+	if not parts.has("tiller_tip") or not sl.is_inside_tree():
+		return
+	var rud: Node3D = parts["rud"]
+	sl.reach(0 if side >= 0.0 else 1, rud.to_global(parts["tiller_tip"]))
 
 
 func _build_wind_vane() -> Dictionary:
@@ -906,6 +851,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		rud_piv.add_child(rm)
 	group.add_child(rud_piv)
 	parts["rud"] = rud_piv
+	parts["tiller_tip"] = _tiller_tip(rm)
 	parts["rud_axis"] = (hb - ha).normalized()
 
 	var pv_arr: Array = mm.get("pivot", [0.825, -0.279, 0.0])
@@ -918,19 +864,22 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	group.add_child(brd_piv)
 	parts["board"] = brd_piv
 
-	# Hiking crew (2 primary + 2 optional scouts for 2/3/4 crew load!)
+	# Hiking crew (2 primary + 2 optional scouts for 2/3/4 crew load!): Sailor figures (scripts/render/sailor.gd).
+	# opts "helm_look": the look of the helmsman (your own sailor), the others get a random look.
 	if with_crew:
-		var helm := _build_person(Color(0.98, 0.36, 0.05), Color(0.10, 0.22, 0.52))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(opts.get("crew_seed", randi()))
+		var helm := Sailor.new(opts.get("helm_look", Sailor.random_look(rng)))
 		group.add_child(helm)
-		var mate := _build_person(Color(0.98, 0.74, 0.06), Color(0.76, 0.12, 0.14))
+		var mate := Sailor.new(Sailor.random_look(rng))
 		group.add_child(mate)
 		parts["crew"].append({"node": helm, "x": -1.6, "s": 1.0})
 		parts["crew"].append({"node": mate, "x": -0.25, "s": 1.0})
 		if bool(opts.get("fsi", false)):
-			var s3 := _build_person(Color(0.08, 0.68, 0.34), Color(0.95, 0.70, 0.08))
+			var s3 := Sailor.new(Sailor.random_look(rng))
 			s3.visible = false
 			group.add_child(s3)
-			var s4 := _build_person(Color(0.12, 0.46, 0.95), Color(0.96, 0.34, 0.08))
+			var s4 := Sailor.new(Sailor.random_look(rng))
 			s4.visible = false
 			group.add_child(s4)
 			parts["crew"].append({"node": s3, "x": -0.75, "s": 1.0})
@@ -985,16 +934,16 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 		cur_side = want
 	st["crew_side"] = cur_side
 	var heel_v := absf(float(st.get("heel", 0.0)))
-	for c in parts["crew"]:
+	for i in range(parts["crew"].size()):
+		var c: Dictionary = parts["crew"][i]
 		var d := cur_side - float(c["s"])
 		c["s"] = float(c["s"]) + signf(d) * minf(absf(d), 0.045)
-		var cx := float(c["x"])
-		var t2 := (cx - model.xs) / model.hl
-		var w := model.hull_hb(t2) - 0.16
-		var node: Node3D = c["node"]
-		var cs := float(c["s"])
-		node.position = Vector3(cx, model.hull_ys(t2) - 0.2, cs * w)
-		node.rotation = Vector3(cs * clampf(0.15 + heel_v * 1.2, 0.0, 0.6), PI * 0.5 if cs > 0.0 else -PI * 0.5, 0.0)
+		var sl := c["node"] as Sailor
+		if sl == null:
+			continue
+		sl.seat_on(model, float(c["x"]), float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_v)
+		if i == 0:
+			_hold_tiller(parts, sl, float(c["s"]))
 
 
 static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, stall: float) -> Color:
@@ -1330,9 +1279,12 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		var t2 := clampf((cx - model.xs) / model.hl, 0.04, 0.96)
 		var max_w := maxf(0.15, model.hull_hb(t2) - 0.16)
 		var cz := clampf(target_p.z, -max_w, max_w)
-		var cur_p := node.position
-		var want_p := Vector3(cx, model.hull_ys(t2) - 0.22, cz)
-		node.position = cur_p.lerp(want_p, 0.25)
-		var sgn := 1.0 if cz >= 0.0 else -1.0
-		var hike_lean := sgn * clampf((absf(cz) / maxf(max_w, 0.2)) * (0.18 + heel_abs * 1.1), 0.0, 0.65)
-		node.rotation = Vector3(hike_lean, PI * 0.5 if cz >= 0.0 else -PI * 0.5, 0.0)
+		# side -1..1 from the physics weight position, smoothed (crossing the boat = ducking under the boom)
+		var want_s := clampf(cz / maxf(max_w, 0.2), -1.0, 1.0)
+		c["s"] = lerpf(float(c["s"]), want_s, 0.25)
+		var sl := node as Sailor
+		if sl == null:
+			continue
+		sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
+		if i == 0:
+			_hold_tiller(parts, sl, float(c["s"]))
