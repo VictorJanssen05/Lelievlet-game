@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Geluid: klapperend zeil, voetstappen, plons
+
+- **Klapperend zeil** (`src/audio/audio.js`): ruis die snel aan en uit gaat (zoals doek dat heen en weer slaat) als het grootzeil killt of de fok los staat. Harder en sneller bij meer wind; alleen bij je eigen boot.
+- **Voetstappen**: hout op de steiger, zachter op gras en zand, plonsjes bij het zwemmen; sneller als je rent. Een **plons** als je in het water valt.
+- **Scouts** lopen niet meer door je heen.
+
 ## 2026-12-19 (avond) – Sneller: 62% minder tekenopdrachten
 
 Met ~19 zeilers in beeld (elk ~45 onderdelen) werd het zwaar. Gemeten bij het beginbeeld (`renderer.info.render.calls`): **1035 → 398** tekenopdrachten per beeld (de waterspiegeling alleen: 467 → 122).

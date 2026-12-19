@@ -41,8 +41,9 @@ function updateNPCs(dt) {
         [n.x, n.z] = pushOut(n.x, n.z, 0.3);
       }
     } else n.wait = 1;
-    // say hello when the player walks by
+    // say hello when the player walks by; never walk through the player
     const pd = Math.hypot(me.x - n.x, me.z - n.z);
+    if (me.mode === 'foot' && pd < 0.65 && pd > 1e-3) { n.x = me.x + (n.x - me.x) / pd * 0.65; n.z = me.z + (n.z - me.z) / pd * 0.65; }
     if (me.mode === 'foot' && pd < 5 && n.wave <= 0 && n.speed < 0.3 && !n.waved) { n.wave = 2; n.waved = true; n.yaw = Math.atan2(me.x - n.x, -(me.z - n.z)); }
     if (pd > 12) n.waved = false;
     if (n.wave > 0) n.wave -= dt;

@@ -183,6 +183,10 @@ function tick(now) {
     audio.wind.g.gain.setTargetAtTime(on * clamp(lastOut.apparent / 14, 0, 0.5), t, 0.3);
     audio.wind.fl.frequency.setTargetAtTime(300 + lastOut.apparent * 70, t, 0.3);
     audio.water.g.gain.setTargetAtTime(on * clamp(0.04 + lastOut.speed / 8, 0, 0.45), t, 0.3);
+    // flapping: the sails luff (or the jib is let fly); louder in more wind, only near your own boat
+    const flapAmt = me.mode === 'boat' || me.mode === 'ride' || camera.position.distanceTo(player.group.position) < 25 ? Math.max(B.flap || 0, (B.jflap || 0) * 0.7) : 0;
+    audio.flap.g.gain.setTargetAtTime(on * clamp(flapAmt * lastOut.apparent / 30, 0, 0.35), t, 0.15);
+    audio.flap.lfo.frequency.setTargetAtTime(6 + lastOut.apparent * 0.9, t, 0.3);
   }
 
   renderReflection();

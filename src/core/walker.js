@@ -179,7 +179,12 @@ function updateWalker(dt) {
       if (me.y - here.h > 0.35 && !me.swim) { me.air = true; me.vy = 0; } // stepped off a jetty onto lower ground
       else { me.swim = false; me.y = lerp(me.y, here.h, Math.min(1, dt * 14)); }
     }
+    const ph0 = me.phase;
     me.phase += dt * (me.swim ? 2.6 : 2 * Math.PI * (0.9 + me.speed * 0.42) / 2) * (me.swim ? 1 : Math.min(1, me.speed / 0.3 + 0.2));
+    // sounds: a footstep each time a foot comes down (wood on a jetty, softer on grass), splash when falling in
+    if (!me.air && me.speed > 0.3 && Math.floor(ph0 / Math.PI) !== Math.floor(me.phase / Math.PI)) sfx(me.swim ? 'swim' : onPier(me.x, me.z) ? 'wood' : 'grass', me.speed > 2.4 ? 1.3 : 1);
+    if (me.swim && !me.wasSwim) sfx('splash', clamp(Math.abs(me.vy) / 3 + 0.5, 0.5, 1.2));
+    me.wasSwim = me.swim;
     sailor.group.position.set(me.x, me.y, me.z);
     sailor.group.rotation.set(0, Math.PI / 2 - me.yaw, 0);
     if (me.wave > 0) me.wave -= dt;
