@@ -17,6 +17,13 @@
     const off = (k - (N_PIER - 1) / 2) * SP, bx = START.sx + vx * off, bz = START.sz + vz * off;
     pierAt(bx + ux * (LEN / 2 - 4), bz + uz * (LEN / 2 - 4), LEN, 1.8, Math.atan2(uz, ux));
     PIERS.push([bx - ux * 4, bz - uz * 4, bx + ux * (LEN - 4), bz + uz * (LEN - 4), 0.9]);
+    { // pennant in the club colours on a short pole at the head of the jetty
+      const hx = bx + ux * (LEN - 4.3) - vx * 0.82, hz = bz + uz * (LEN - 4.3) - vz * 0.82, pole = new THREE.Group(); pole.position.set(hx, 0.62, hz);
+      pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 2.2).translate(0, 1.1, 0), new THREE.MeshLambertMaterial({ color: 0xdedad2 })));
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.36, 10, 1).translate(0.45, 2.0, 0), new THREE.MeshLambertMaterial({ color: k % 2 ? 0x1f5fa8 : 0xf1c40f, side: THREE.DoubleSide }));
+      { const p = fl.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, 2.0 + (p.getY(i) - 2.0) * (1 - x / 0.9 * 0.85)); } } // tapering pennant
+      pole.add(fl); scene.add(pole); PENNANTS.push(fl); addSolidCircle(hx, hz, 0.06);
+    }
     for (let f = 0; f < 4; f++) for (const sd of [-1, 1]) { // moored lelievlets on both sides
       if (moored.length >= (isMobile ? 14 : 26) || rnd() < 0.25) continue;
       const b = buildLelievlet({ logo: false, crew: false, lowDetail: true });

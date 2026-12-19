@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Wimpels en scouts in de boten
+
+- **Wimpels** (blauw/geel, taps) op een paaltje aan de kop van elke steiger; ze wapperen en draaien met de wind (`PENNANTS`).
+- **Twee scouts zitten in aangemeerde boten** en zijn daar bezig (schuiven wat heen en weer, steken af en toe een hand op).
+
 ## 2026-12-19 (avond) – Korte broek, zwaaiende paardenstaart
 
 - **Jouw zeiler, tabblad Kleding:** broek **lang of kort** (kort = blote onderbenen in je huidskleur). Nieuw veld `shorts` in het uiterlijk (ook bij samen varen, `lk[10]`; oude bewaarde zeilers krijgen een lange broek).

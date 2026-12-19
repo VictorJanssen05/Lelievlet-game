@@ -17,6 +17,8 @@ const npcs = [];
       scene.add(S.group); npcs.push({ S, walk: false, t0: rnd() * 10 });
     }
   }
+  // two scouts busy in moored boats
+  for (let i = 0; i < Math.min(2, moored.length); i++) { const m = moored[Math.floor(rnd() * moored.length)], S = makeSailor(randomLook(rnd)); m.add(S.group); npcs.push({ S, walk: false, boat: true, side: rnd() < 0.5 ? -1 : 1, x: -0.6 - rnd() * 1.2, t0: rnd() * 10 }); }
   // somebody enjoying the view on a bench
   if (BENCHES.length) { const [x, z, yaw, sy] = BENCHES[0], S = makeSailor(randomLook(rnd)); S.group.position.set(x, sy - HIP_H, z); S.group.rotation.y = Math.PI / 2 - yaw; scene.add(S.group); npcs.push({ S, walk: false, t0: rnd() * 10 }); }
   // new route for a walker: to the root of its jetty, along the shore to another jetty, out to a spot on it
@@ -29,6 +31,7 @@ function updateNPCs(dt) {
   const cx = camera.position.x, cz = camera.position.z;
   for (const n of npcs) {
     const far = (n.S.group.position.x - cx) ** 2 + (n.S.group.position.z - cz) ** 2 > 140 * 140;
+    if (n.boat) { if (!far) { seat(n.S, n.x, n.side * (0.6 + 0.4 * Math.sin((simT + n.t0) * 0.1)), 'sit', simT + n.t0, 0); if (Math.sin((simT + n.t0) * 0.7) > 0.6) n.S.pose({ mode: 'wave', seated: true, t: simT }); } continue; }
     if (!n.walk) { if (!far) n.S.pose({ mode: 'sit', swing: true, t: simT + n.t0 }); continue; }
     if (n.wait > 0) { n.wait -= dt; n.speed = Math.max(0, n.speed - dt * 4); if (n.wait <= 0) npcs.plan(n); }
     else if (n.path.length) {
