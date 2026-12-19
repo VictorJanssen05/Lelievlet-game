@@ -60,12 +60,19 @@ func _run() -> void:
 	await _wait(2)
 	_assert(_find("Uitvaren") != null, "terug naar het startscherm")
 
-	# Parkoers: alles nog 'binnenkort', maar er is een uitweg
+	# Parkoers: echte parkoersen uit data/courses/ (WP-3.1) speelbaar, campagne nog 'binnenkort'
 	_find("Kies parkoers").pressed.emit()
 	await _wait(2)
-	_assert(_find("Ondertussen vrij rondzeilen") != null, "parkoerslijst heeft knop voor vrij rondzeilen")
-	_find("< Terug").pressed.emit()
-	await _wait(2)
+	var t01 := _find("T0-01")
+	_assert(t01 != null and not t01.disabled, "parkoerslijst toont testparkoers T0-01 (speelbaar)")
+	var soon := _find("Eerste rak over de plas")
+	_assert(soon != null and soon.disabled, "nog niet gebouwd parkoers staat uit")
+	t01.pressed.emit()
+	await _wait(6)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn" and gs.mode == gs.Mode.PARKOERS and gs.selection == "T0-01", "parkoers start de spelscène in modus Parkoers varen")
+	_assert(current_scene.course_mode.is_active() and str(current_scene.course_mode.current["id"]) == "T0-01", "parkoers T0-01 staat klaar (boeien + klok)")
+	gs.back_to_menu()
+	await _wait(5)
 
 	# Wedstrijdzeilen: banen speelbaar, tegenstanders nog niet
 	_find("Kies wedstrijd").pressed.emit()
