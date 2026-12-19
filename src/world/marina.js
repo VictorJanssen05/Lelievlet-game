@@ -11,6 +11,7 @@
   for (let k = 0; k < N_PIER; k++) {
     const off = (k - (N_PIER - 1) / 2) * SP, bx = START.sx + vx * off, bz = START.sz + vz * off;
     pierAt(bx + ux * (LEN / 2 - 4), bz + uz * (LEN / 2 - 4), LEN, 1.8, Math.atan2(uz, ux));
+    PIERS.push([bx - ux * 4, bz - uz * 4, bx + ux * (LEN - 4), bz + uz * (LEN - 4), 0.9]);
     for (let f = 0; f < 4; f++) for (const sd of [-1, 1]) { // moored lelievlets on both sides
       if (moored.length >= (isMobile ? 14 : 26) || rnd() < 0.25) continue;
       const b = buildLelievlet({ logo: false, crew: false, lowDetail: true });

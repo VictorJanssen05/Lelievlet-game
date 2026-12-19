@@ -1,5 +1,6 @@
 // ===================== HUD =====================
-const bft = (v) => [0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2].findIndex((t) => v < t);
+const BFT = [0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7];
+const bft = (v) => { const i = BFT.findIndex((t) => v < t); return i < 0 ? 12 : i; };
 const flash = { text: '', until: 0 };
 function flashTip(t) { flash.text = t; flash.until = performance.now() + 1800; }
 function pointOfSail(twaDeg) {
@@ -25,8 +26,10 @@ function updateHUD() {
   $('heel').textContent = `helling ${Math.abs(B.heel * 57.3).toFixed(0)}° · drift ${vxNow > 0.3 ? Math.abs((B.leeway || 0) * 57.3).toFixed(0) + '°' : '—'}`;
   $('board').textContent = (B.boardLoad || 0) > 1 && vxNow > 0.3 ? 'zwaard overtrokken: te weinig vaart, je drijft af' : '';
   let tip = '';
-  if (B.onLand) tip = 'Aan de grond! Stuur van de kant af.' + (input.board > 0.5 ? ' Tip: haal het zwaard op (Z).' : '');
+  if (B.capsized) tip = 'Omgeslagen! De boot wordt zo rechtgezet.';
+  else if (B.onLand) tip = 'Aan de grond! Stuur van de kant af.' + (input.board > 0.5 ? ' Tip: haal het zwaard op (Z).' : '');
   else if (Math.abs(B.heel) > 0.6) tip = 'Je gaat bijna om!';
+  else if (B.bumped) tip = 'Botsing! Stuur vrij.';
   if (!tip && flash.until > performance.now()) tip = flash.text;
   $('tip').textContent = tip; $('tip').style.opacity = tip ? 1 : 0;
   $('sheetKnob').style.top = `${input.sheet * 100}%`;

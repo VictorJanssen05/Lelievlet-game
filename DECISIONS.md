@@ -10,3 +10,10 @@ Korte log van keuzes die iedereen raken. Nieuwste onderaan. Format: datum – be
 - **2026-12-19 – Fysica-tests in `tests/sail.test.mjs` met bandbreedtes per koers.** Ze bewaken het zeilgevoel; bewust gedrag veranderen = grenzen aanpassen + regel hier.
 - **2026-12-19 – Eenheden: meters, seconden, radialen in code; knopen en graden alleen in de HUD.**
 - **2026-12-19 – Geen PR-/reviewregels en geen rollen meer: iedereen pusht direct naar `main`.** Sneller werken; afgesproken met Victor. CODEOWNERS en PR-template zijn weg. `npm run check` vóór elke push blijft.
+- **2026-12-19 – Vlagen op het water komen uit een textuur die JS vult, niet uit GLSL-ruis.** `fract(sin(x)*43758)` geeft op de GPU (float32) andere getallen dan in JS (float64), dus de donkere plekken lagen niet waar de boot de vlaag voelt. Nu is wat je ziet wat de boot voelt.
+- **2026-12-19 – Vlagen drijven met de basiswindrichting, niet met de windschommelingen.** De verschuiving is snelheid × tijd; met een schommelende richting zwaaide het veld zijwaarts met tot ~80 m/s.
+- **2026-12-19 – Kielzog: 24 punten, één per 0,5 s (12 s spoor).** Lang genoeg voor Kelvin-armen tot ~30 m achter de boot.
+- **2026-12-19 – AI-boten zeilen volgens een polar en kruisen op.** Een leerspel moet geen boten laten zien die recht tegen de wind in varen of twee keer zo snel als jij.
+- **2026-12-19 – Roer blijft werken als stuur (links = links), niet als helmstok.** Bewuste keuze (Sasha).
+- **2026-12-19 – De boot vertrekt pas na "Uitvaren".** De natuurkunde staat stil zolang het beginscherm open is.
+

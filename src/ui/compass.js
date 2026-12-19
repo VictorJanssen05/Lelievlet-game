@@ -54,7 +54,7 @@ function drawCompass() {
   cg.restore();
   // apparent wind (yellow), relative to the boat
   const am = Math.hypot(B.fa, B.fr) || 1, aa = Math.atan2(-B.fr, -B.fa); // direction it comes from, boat frame (0 = bow)
-  cg.save(); cg.rotate(-aa); cg.strokeStyle = '#ffd23c'; cg.lineWidth = 4; cg.beginPath(); cg.moveTo(0, -R + 40); cg.lineTo(0, -R + 82); cg.moveTo(-8, -R + 70); cg.lineTo(0, -R + 82); cg.lineTo(8, -R + 70); cg.stroke(); cg.restore();
+  cg.save(); cg.rotate(aa); cg.strokeStyle = '#ffd23c'; cg.lineWidth = 4; cg.beginPath(); cg.moveTo(0, -R + 40); cg.lineTo(0, -R + 82); cg.moveTo(-8, -R + 70); cg.lineTo(0, -R + 82); cg.lineTo(8, -R + 70); cg.stroke(); cg.restore();
   // heading + angle of attack
   cg.fillStyle = '#fff'; cg.font = 'bold 24px system-ui'; cg.textAlign = 'center';
   cg.fillText(Math.round(deg(hdg)).toString().padStart(3, '0') + '°', 0, -R + 22 + 0);

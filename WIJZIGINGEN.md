@@ -1,0 +1,29 @@
+# Wijzigingen
+
+Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
+
+## 2026-12-19 – Ronde fouten opgelost (Sasha + Claude)
+
+Na het weghalen van de samenwerkingsregels is het hele spel nagelezen op fouten. Opgelost en direct naar `main` gepusht:
+
+| # | Wat was er mis | Wat is er nu | Waar |
+|---|---|---|---|
+| 1 | De gele pijl (schijnbare wind) in het kompas stond gespiegeld: wind van stuurboord werd aan bakboord getekend. | Pijl staat aan de goede kant. De berekening was goed, alleen de tekening niet. | `src/ui/compass.js` |
+| 2a | Vlagen schoven na verloop van tijd met tientallen m/s zijwaarts over het water (verschuiving = windsnelheid × tijd, met een schommelende windrichting). Elke 2 uur sprong het patroon. | Vlagen drijven met de basiswindrichting mee (`ENV.windBaseFrom`); de vlagenklok loopt door als de golvenklok rondgaat (`ENV.gustBase`, één sprong per dag). | `src/core/physics.js`, `src/core/loop.js` |
+| 2b | De donkere vlagplekken op het water werden met een GLSL-kopie van de ruis gemaakt. Door de lagere precisie op de GPU lagen ze ergens anders dan waar de boot de vlaag voelde. | JS berekent het vlagveld en de lokale windrichting en zet die in een textuur (`gustTex`, 128×128); de shader leest die. Gemeten: textuur = natuurkunde (verschil ≤ 0,001). | `src/render/water.js` |
+| 3 | Na reset (R / ⟲) stuurde "koers houden" terug naar de koers van vóór de reset; roer, zwaard en fok bleven staan. | Reset zet koers houden, roer, zwaard (neer), fok (normaal) en schoten terug. | `src/core/player.js` |
+| 4 | Typen in het naamveld bediende de boot (h sloot de hulp, r = reset, enz.). | Toetsen in een invoerveld worden genegeerd. | `src/ui/input.js` |
+| 5 | Bij windstand 5 met een vlaag stond er "-1 Bft". | Beaufort-tabel loopt door tot 12. | `src/ui/hud.js` |
+| 6 | Eerste tik op 🔊 zette het geluid uit als het nog niet gestart was. | Eerste tik zet het geluid aan. | `src/audio/audio.js` |
+| 7 | AI-boten voeren ~8–9 kn in een vast rondje, ook recht tegen de wind in. | Rondje van 8 boeien, snelheid uit een polar (gem. ~3 kn, max ~4,5 kn), kruisen op en gaan overstag (ook bij de kant), stoppen voor de speler. Getest: 10 min varen, nooit dichter dan 149 m bij de kant. | `src/world/ai-boats.js` |
+| 8 | Kielzog en Kelvin-golven draaiden mee met de boot. | Kelvin-armen volgen het spoor in wereldcoördinaten (24 punten, elke 0,5 s). Het stukje golf dat aan de boot vastzit is kort gemaakt. | `src/render/water.js`, `src/core/loop.js` |
+| 9 | Je voer overal doorheen, behalve de kant. | Botsen met andere boten, spelers, aangemeerde boten en steigers; zwanen zwemmen weg. Melding "Botsing! Stuur vrij." | `src/core/collide.js` (nieuw), `src/world/start.js`, `src/world/marina.js` |
+| 10 | Na omslaan bleef de boot liggen tot je zelf R drukte. | Melding "Omgeslagen!", na 5 s rechtop op dezelfde plek met gevierde schoten. | `src/core/loop.js`, `src/core/player.js`, `src/ui/hud.js` |
+
+Ook:
+- **Hulp en beginscherm kloppen weer:** samen varen werkt alleen in de Claude-versie; "loeft op in een vlaag" geldt alleen zonder koers houden; botsen en omslaan uitgelegd; toets H staat erbij. (`src/index.html`)
+- **De boot vertrekt pas na "Uitvaren"** en ligt nu 38 m uit de kant, net voorbij de middelste steiger (die is 30 m lang). (`src/core/loop.js`, `src/world/start.js`)
+- **Bewust niet veranderd:** het roer werkt als een stuur (links slepen = naar links), niet als een helmstok.
+
+**Getest:** `npm run check` (lint, 7 zeiltests, build) groen. In Chromium (headless, software-3D): geen fouten in de console, boot wacht achter het beginscherm, naamveld, reset, rechtzetten, botsen met de steiger, vlagtextuur = natuurkunde, AI 10 minuten gesimuleerd.
+**Niet getest:** hoe het eruitziet en voelt op een echte telefoon/laptop met videokaart (het kielzog en de vlagen op het water vooral), en de frames per seconde. Graag even spelen en melden.

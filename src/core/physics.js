@@ -23,15 +23,22 @@ function vnoise(x, y) {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 // Wind field: smooth, irregular gust and lull areas that drift with the wind and slowly change shape, plus a
-// gently varying wind direction across the lake. Pure function of (x, z, clock): the same for every player and
-// identical to the GLSL version in the water shader.
+// gently varying wind direction across the lake. Pure function of (x, z, clock): the same for every player.
+// The water shader does not recompute this (GPU float precision gives other noise values); it reads a texture that
+// is filled from gustAt/windDirOffset (see water.js), so what you see is what the boat feels.
 ENV.shelter = null; // (x,z) -> 0..1: wind shadow behind the trees on the windward shore
 ENV.gusts = [];      // kept for compatibility (no blobs any more)
 function updateGusts() {}
 const GUST_L = 120;  // m: typical size of a gust patch
+// The gust field drifts with the BASE wind direction (ENV.windBaseFrom), not with the slow natural wind shifts:
+// the drift is speed x time, so a direction that wobbles would swing the whole field sideways at tens of m/s.
+// ENV.gustBase keeps the gust clock running when the 2-hour wave clock wraps (otherwise everything jumps).
+ENV.windBaseFrom = null;
+ENV.gustBase = 0;
+function driftVec() { const a = ENV.windBaseFrom ?? ENV.windFrom; return { x: -Math.sin(a), z: Math.cos(a) }; }
 function gustRaw(x, z, t) {
-  const w = windVec(), adv = ENV.windSpeed * 0.85 * t;
-  let qx = (x - w.x * adv) / GUST_L + t * 0.004, qz = (z - w.z * adv) / GUST_L - t * 0.003;
+  const T = t + ENV.gustBase, w = driftVec(), adv = ENV.windSpeed * 0.85 * T;
+  let qx = (x - w.x * adv) / GUST_L + T * 0.004, qz = (z - w.z * adv) / GUST_L - T * 0.003;
   const wx = vnoise(qx * 0.6 + 3.1, qz * 0.6 + 1.7) - 0.5, wz = vnoise(qx * 0.6 + 7.7, qz * 0.6 + 4.2) - 0.5; // domain warp: irregular shapes
   qx += wx * 1.4; qz += wz * 1.4;
   const v = 0.55 * vnoise(qx, qz) + 0.3 * vnoise(qx * 2.07 + 5.3, qz * 2.07 + 2.9) + 0.15 * vnoise(qx * 4.3 + 9.1, qz * 4.3 + 6.4);
@@ -44,7 +51,7 @@ function gustAt(x, z, t) {
 }
 // local wind direction offset (rad): +-~12 degrees over the lake, drifting with the wind
 function windDirOffset(x, z, t) {
-  const w = windVec(), adv = ENV.windSpeed * 0.6 * t;
+  const T = t + ENV.gustBase, w = driftVec(), adv = ENV.windSpeed * 0.6 * T;
   return (vnoise((x - w.x * adv) / 420 + 11.3, (z - w.z * adv) / 420 + 5.1) - 0.5) * 0.42;
 }
 function windVecAt(x, z, t) { const a = ENV.windFrom + windDirOffset(x, z, t); return { x: -Math.sin(a), z: Math.cos(a) }; }
@@ -291,4 +298,4 @@ function stepBoat(B, input, env, dt) {
   return { apparent: aSpd, awa: aw.awa, gust, speed: Math.hypot(v.x, v.z), vx };
 }
 
-if (typeof module !== 'undefined') module.exports = { updateGusts, setHullPoints, ENV, BOAT, rebuildWaves, waterHeight, gerstner, gustAt, createBoatBody, stepBoat, windVec };
+if (typeof module !== 'undefined') module.exports = { windDirOffset, updateGusts, setHullPoints, ENV, BOAT, rebuildWaves, waterHeight, gerstner, gustAt, createBoatBody, stepBoat, windVec };

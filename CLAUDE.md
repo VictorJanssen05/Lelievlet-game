@@ -52,7 +52,15 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 - Schijnbare wind wordt 0.6 s gefilterd. Uitvoer op het boot-object: `leeway, boardLoad, ce, clr, aoa, jaoa, mainF, jibF, ...`.
 - Referentie 4 Bft (6.2 m/s), beste trim: aan de wind 45° ≈ 3.2 kn, halve wind ≈ 3.9 kn, ruim 135° ≈ 3.3 kn.
 
-**Water** (`src/render/water.js`): Gerstner-golven, 8 golftreinen — de formule in GLSL en in JS (`waterHeight` in physics.js) moet **identiek** blijven, anders zweeft of zinkt de boot. Vlaagveld: ruisfunctie (`gustAt`/`windVecAt`) — ook gedeeld tussen shader en JS.
+**Water** (`src/render/water.js`): Gerstner-golven, 8 golftreinen — de formule in GLSL en in JS (`waterHeight` in physics.js) moet **identiek** blijven, anders zweeft of zinkt de boot. Vlaagveld: ruisfunctie (`gustAt`/`windDirOffset` in physics.js) wordt **alleen in JS** berekend; `updateGustTex()` in water.js zet het elke paar frames in een textuur (`uGust`) die de shader leest. Niet terug naar een GLSL-kopie van de ruis: de GPU rekent met minder precisie en geeft dan andere vlagen dan de boot voelt. Vlagen drijven mee met de basiswindrichting (`ENV.windBaseFrom`), niet met de kleine windschommelingen; `ENV.gustBase` laat de vlagenklok doorlopen als de golvenklok (2 uur) rondgaat.
+
+**Kielzog:** `wake` in loop.js, elke `WAKE_DT` s een punt in wereldcoördinaten (`WAKE_N` punten). De Kelvin-armen in de fragment shader volgen dat spoor (afstand langs het spoor → armen op 0.36× die afstand opzij), zodat ze blijven liggen waar de boot voer. Het stukje golf dat aan de boot vastzit (`boatH`) is bewust kort.
+
+**Botsen** (`src/core/collide.js`): romp = 3 cirkels; andere boten, aangemeerde boten en steigers (`PIERS`, gevuld in marina.js) = lijnstukken met halve breedte. Veer + demping, vóór `world.step`. Zwanen zwemmen weg.
+
+**AI-boten** (`src/world/ai-boats.js`): varen een rondje van 8 boeien, snelheid uit een eenvoudige polar (`AI_POLAR`, binnen ~40° van de wind 0), kruisen op met overstag (46°), gaan overstag bij de kant, stoppen als de speler vlak voor ze ligt.
+
+**Omslaan:** ligt de boot > 1 s plat (up.y < 0.35) dan melding, na 5 s `rightBoat()` (rechtop op dezelfde plek, schoten gevierd).
 
 **Shaders:** GLSL `smoothstep(a, b, x)` moet a < b hebben (omgekeerd = undefined → NaN → zwarte blokken door bloom). Er zit een NaN-kill pass vóór de bloom.
 

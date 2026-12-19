@@ -1,12 +1,41 @@
 // ===================== WATER =====================
 const reflRT = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
-const WAKE_N = 20;
+const WAKE_N = 24; // wake samples, one every WAKE_DT s (long enough for the Kelvin arms, ~30 m)
+const WAKE_DT = 0.5;
+// Gust strength (r) and local wind direction offset (g) over the lake, for the water shader. Filled in JS with the
+// same functions the physics uses: a GLSL copy of the noise gives different numbers on the GPU (float precision),
+// so the dark gust patches would not be where the boat actually gets more wind.
+const GUST_N = 128, GUST_CELL = SDF_XF.z / GUST_N;
+const gustHalf = new Uint16Array(GUST_N * GUST_N * 2);
+const gustTex = new THREE.DataTexture(gustHalf, GUST_N, GUST_N, THREE.RGFormat, THREE.HalfFloatType);
+gustTex.magFilter = gustTex.minFilter = THREE.LinearFilter; gustTex.wrapS = gustTex.wrapT = THREE.ClampToEdgeWrapping;
+const gustWet = new Uint8Array(GUST_N * GUST_N);
+{
+  const one = THREE.DataUtils.toHalfFloat(1), zero = THREE.DataUtils.toHalfFloat(0);
+  for (let j = 0; j < GUST_N; j++) for (let i = 0; i < GUST_N; i++) {
+    const k = j * GUST_N + i; gustHalf[k * 2] = one; gustHalf[k * 2 + 1] = zero;
+    gustWet[k] = landSDF(SDF_XF.x + (i + 0.5) * GUST_CELL, SDF_XF.y + (j + 0.5) * GUST_CELL) < 40 ? 1 : 0;
+  }
+}
+let gustRow = 0;
+function updateGustTex(rows) { // a few rows per frame; the texture is uploaded after each full pass
+  for (let r = 0; r < rows; r++) {
+    const j = gustRow, z = SDF_XF.y + (j + 0.5) * GUST_CELL;
+    for (let i = 0; i < GUST_N; i++) {
+      const k = j * GUST_N + i; if (!gustWet[k]) continue;
+      const x = SDF_XF.x + (i + 0.5) * GUST_CELL;
+      gustHalf[k * 2] = THREE.DataUtils.toHalfFloat(gustAt(x, z, ENV.time));
+      gustHalf[k * 2 + 1] = THREE.DataUtils.toHalfFloat(windDirOffset(x, z, ENV.time));
+    }
+    if (++gustRow >= GUST_N) { gustRow = 0; gustTex.needsUpdate = true; }
+  }
+}
 const waterUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
   uTime: { value: 0 }, uWaves: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uWaves2: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   uInner: { value: new THREE.Vector3(0, 0, 150) }, uOuter: { value: 0 },
   uSdf: { value: sdfTex }, uSdfXf: { value: SDF_XF }, uRefl: { value: reflRT.texture }, uRes: { value: new THREE.Vector2(1, 1) },
   uSun: { value: sunDir }, uSunCol: { value: SUN_COL }, uWind: { value: new THREE.Vector2(1, 0) }, uWindSpd: { value: 5 },
-  uWake: { value: Array.from({ length: WAKE_N }, () => new THREE.Vector4()) }, uBoat: { value: new THREE.Vector4() }, uBoatDir: { value: new THREE.Vector2(1, 0) }, uBoatBob: { value: 0 }, uAmp: { value: null },
+  uWake: { value: Array.from({ length: WAKE_N }, () => new THREE.Vector4()) }, uBoat: { value: new THREE.Vector4() }, uBoatDir: { value: new THREE.Vector2(1, 0) }, uBoatBob: { value: 0 }, uAmp: { value: null }, uGust: { value: gustTex },
 }]);
 const waterVS = `
 uniform float uTime; uniform vec4 uWaves[8]; uniform vec3 uWaves2[8]; uniform vec3 uInner; uniform float uOuter;
@@ -27,9 +56,9 @@ float boatH(vec2 p){
   float xb = -lx - 2.4;
   if (xb > 0.0) {
     float arm = alz - xb * 0.36;
-    h += s2 * 0.07 * exp(-arm * arm / (0.25 + xb * 0.05)) * cos(arm * 5.0) * exp(-xb / 16.0);
+    h += s2 * 0.07 * exp(-arm * arm / (0.25 + xb * 0.05)) * cos(arm * 5.0) * exp(-xb / 4.0); // short: this part turns with the boat
     float lam = max(0.5, 0.64 * v * v);
-    h += s2 * 0.045 * sin(xb * 6.2831853 / lam) * (1.0 - smoothstep(xb * 0.2, xb * 0.36 + 0.3, alz)) * exp(-xb / 11.0);
+    h += s2 * 0.045 * sin(xb * 6.2831853 / lam) * (1.0 - smoothstep(xb * 0.2, xb * 0.36 + 0.3, alz)) * exp(-xb / 4.0);
   }
   float r = sqrt(r2);
   h += uBoatBob * 0.06 * sin(r * 3.2 - uTime * 6.5) * exp(-r / 6.0) * smoothstep(1.3, 2.6, r);
@@ -70,22 +99,15 @@ void main(){
 }`;
 const waterFS = `
 uniform float uTime; uniform vec3 uInner; uniform float uOuter; uniform sampler2D uRefl; uniform vec2 uRes;
-uniform vec3 uSun; uniform vec3 uSunCol; uniform vec2 uWind; uniform float uWindSpd;
+uniform vec3 uSun; uniform vec3 uSunCol; uniform vec2 uWind; uniform float uWindSpd; uniform sampler2D uGust; uniform vec4 uSdfXf;
 uniform vec4 uWake[${WAKE_N}]; uniform vec4 uBoat; uniform vec2 uBoatDir;
 varying vec3 vWorld; varying vec3 vNormal; varying float vCrest; varying float vSdf; varying float vBoatH; varying vec2 vAmp;
 #include <fog_pars_fragment>
 ${NOISE_GLSL}
-float gust(vec2 p){ // identical to gustRaw() in physics.js
-  vec2 q = (p - uWind * uWindSpd * 0.85 * uTime) / 120.0 + vec2(uTime * 0.004, -uTime * 0.003);
-  vec2 wq = vec2(vns(q * 0.6 + vec2(3.1, 1.7)), vns(q * 0.6 + vec2(7.7, 4.2))) - 0.5;
-  q += wq * 1.4;
-  float v = 0.55 * vns(q) + 0.3 * vns(q * 2.07 + vec2(5.3, 2.9)) + 0.15 * vns(q * 4.3 + vec2(9.1, 6.4));
-  float g = 1.0 + (v - 0.5) * 1.25 * min(1.0, uWindSpd / 3.0);
-  return clamp(g * vAmp.g, 0.3, 1.8);
-}
-vec2 windAt(vec2 p){ // local wind direction (where the air goes), identical to windVecAt()
-  vec2 q = (p - uWind * uWindSpd * 0.6 * uTime) / 420.0 + vec2(11.3, 5.1);
-  float off = (vns(q) - 0.5) * 0.42, a = atan(uWind.y, uWind.x) + off;
+// gust strength and local wind direction come from the JS physics (texture), so they match what the boat feels
+float gust(vec2 p){ return texture2D(uGust, (p - uSdfXf.xy) / uSdfXf.z).r; }
+vec2 windAt(vec2 p){ // local wind direction (where the air goes)
+  float a = atan(uWind.y, uWind.x) + texture2D(uGust, (p - uSdfXf.xy) / uSdfXf.z).g;
   return vec2(cos(a), sin(a));
 }
 vec2 ripple(vec2 p, float t, float ang){
@@ -117,22 +139,30 @@ void main(){
   vec2 wp = vWorld.xz;
   float spd = uBoat.w;
   if (length(wp - uBoat.xy) < 80.0) {
+    // wake trail (world positions, so it stays where the boat was) + Kelvin arms along that trail:
+    // at distance s behind the stern along the track the arms lie ~0.36 s to the side (19.5 degrees)
+    float sAlong = 0.0, kel = 0.0;
     for (int i = 0; i < ${WAKE_N - 1}; i++) {
       vec4 a = uWake[i], b = uWake[i + 1];
-      if (a.w <= 0.0 || b.w <= 0.0) continue;
-      vec2 ab = b.xy - a.xy; float l2 = dot(ab, ab) + 1e-4;
-      float tt = clamp(dot(wp - a.xy, ab) / l2, 0.0, 1.0);
-      float age = mix(a.z, b.z, tt);
-      float w = 0.55 + age * 0.3;
+      if (b.z <= 0.0) break; // unused slot (every real sample after the first has age > 0)
+      vec2 ab = b.xy - a.xy; float l2 = dot(ab, ab) + 1e-4, L = sqrt(l2);
+      float tr = dot(wp - a.xy, ab) / l2, tt = clamp(tr, 0.0, 1.0);
       float dd = length(wp - (a.xy + ab * tt));
-      float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
-      wakeN = max(wakeN, st * exp(-dd * dd / (w * w)));
+      float sw = mix(a.w, b.w, tt);
+      if (sw > 0.0) {
+        float age = mix(a.z, b.z, tt);
+        float w = 0.55 + age * 0.3;
+        wakeN = max(wakeN, sw * exp(-age * 0.22) * exp(-dd * dd / (w * w)));
+        if (tr >= 0.0 && tr <= 1.0) {
+          float s = sAlong + tt * L, kw = 0.35 + s * 0.06;
+          kel = max(kel, exp(-pow((dd - s * 0.36) / kw, 2.0)) * smoothstep(0.0, 2.0, s) * (1.0 - smoothstep(8.0, 32.0, s)) * sw);
+        }
+      }
+      sAlong += L;
     }
     vec2 rel = wp - uBoat.xy;
     float lx = dot(rel, uBoatDir), lz = dot(rel, vec2(-uBoatDir.y, uBoatDir.x));
-    float xb = -lx - 2.0;
     float sp = clamp(spd / 2.5, 0.0, 1.0);
-    float kel = exp(-pow((abs(lz) - max(xb, 0.0) * 0.36) / (0.35 + max(xb, 0.0) * 0.06), 2.0)) * smoothstep(0.0, 2.0, xb) * (1.0 - smoothstep(8.0, 32.0, xb)) * sp;
     float e = sqrt(pow(lx / 2.55, 2.0) + pow(lz / 0.92, 2.0));
     float bow = exp(-pow((e - 1.0) * 7.0, 2.0)) * sp * (0.4 + 0.6 * smoothstep(-1.0, 2.0, lx));
     wakeN = max(wakeN, kel * 0.7);

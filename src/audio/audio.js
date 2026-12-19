@@ -10,5 +10,9 @@ function startAudio() {
     audio = { ac, wind: mk('bandpass', 500, 0.6), water: mk('lowpass', 900, 0.5), on: true };
   } catch (e) { audio = { on: false }; }
 }
-$('soundBtn').onclick = () => { startAudio(); if (audio.ac) { audio.on = !audio.on; $('soundBtn').textContent = audio.on ? '🔊' : '🔇'; } };
+$('soundBtn').onclick = () => {
+  if (!audio) { startAudio(); } // first tap: switch the sound on (it was not started yet)
+  else if (audio.ac) audio.on = !audio.on;
+  $('soundBtn').textContent = audio && audio.ac && audio.on ? '🔊' : '🔇';
+};
 $('startBtn').onclick = () => { $('intro').classList.add('hidden'); startAudio(); };

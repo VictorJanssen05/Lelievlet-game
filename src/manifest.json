@@ -26,5 +26,6 @@
   "src/render/resize.js",
   "src/render/reflection.js",
   "src/ui/hud.js",
+  "src/core/collide.js",
   "src/core/loop.js"
 ]

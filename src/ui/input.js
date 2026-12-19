@@ -3,6 +3,7 @@ const input = { rudder: 0, player: 0, sheet: 0.45, jibSheet: 0.45, jibMode: 'nor
 const assist = { on: true, hold: null, idle: 0, luff: 0 };
 const keys = {};
 addEventListener('keydown', (e) => {
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return; // typing a name: not steering
   keys[e.code] = true;
   if (e.code === 'KeyR') resetBoat();
   if (e.code === 'KeyF') cycleJib();

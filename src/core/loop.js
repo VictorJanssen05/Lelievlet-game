@@ -1,6 +1,6 @@
 // ===================== LOOP =====================
 const wake = [];
-let acc = 0, lastT = performance.now(), frame = 0, wakeTimer = 0, simT = 0;
+let acc = 0, lastT = performance.now(), frame = 0, wakeTimer = 0, simT = 0, capsizeT = 0;
 const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 resetBoat();
 try {
@@ -43,20 +43,30 @@ function tick(now) {
 
   // natural wind shifts
   // shared clock (same waves and gusts for every player), slow natural wind shifts
-  const clockT = (Date.now() / 1000) % 7200;
+  const nowS = Date.now() / 1000, clockT = nowS % 7200;
+  ENV.gustBase = (Math.floor(nowS / 7200) % 12) * 7200; // gusts keep flowing when the wave clock wraps (once a day a jump)
+  ENV.windBaseFrom = windBaseFrom;
   if (Math.abs(clockT - ENV.time) > 2) ENV.time = clockT; else ENV.time += (clockT - ENV.time) * 0.05;
   ENV.windFrom = windBaseFrom + 0.07 * Math.sin(ENV.time / 47) + 0.04 * Math.sin(ENV.time / 13.7 + 1);
   updateGusts(ENV.time);
 
-  acc += dt; let steps = 0;
+  // the boat waits at the jetty until "Uitvaren" is pressed
+  const waiting = !$('intro').classList.contains('hidden');
+  acc = waiting ? 0 : acc + dt; let steps = 0;
   while (acc >= 1 / 60 && steps < 4) {
     lastOut = stepBoat(B, input, { landSDF }, 1 / 60);
+    collideBoat(B);
     world.step(1 / 60);
     ENV.time += 1 / 60; simT += 1 / 60; acc -= 1 / 60; steps++;
   }
   if (steps === 4) acc = 0;
   const bp = B.body.position;
   if (bp.y < -3 || isNaN(bp.x)) resetBoat();
+  // capsized (lying on its side or upside down): after a few seconds the boat is put upright on the spot
+  const upY = B.body.quaternion.vmult(new CANNON.Vec3(0, 1, 0)).y;
+  capsizeT = upY < 0.35 && !waiting ? capsizeT + dt : 0;
+  B.capsized = capsizeT > 1;
+  if (capsizeT > 5) { capsizeT = 0; rightBoat(); }
 
   player.group.position.set(bp.x, bp.y, bp.z);
   player.group.quaternion.set(B.body.quaternion.x, B.body.quaternion.y, B.body.quaternion.z, B.body.quaternion.w);
@@ -67,7 +77,7 @@ function tick(now) {
   const fx = f.x / fl, fz = f.z / fl;
   wakeTimer += dt;
   for (const w of wake) w.age += dt;
-  if (wakeTimer > 0.3) {
+  if (wakeTimer > WAKE_DT) {
     wakeTimer = 0;
     wake.unshift({ x: bp.x - fx * 2.4, z: bp.z - fz * 2.4, age: 0, s: clamp(lastOut.speed / 2.5, 0, 1) });
     if (wake.length > WAKE_N) wake.pop();
@@ -87,23 +97,7 @@ function tick(now) {
     sprayGeo.attributes.position.needsUpdate = true; }
 
   // AI boats
-  for (const A of ai) {
-    A.th += A.sp * dt * 60 * 0.03;
-    const x = A.cx + Math.cos(A.th) * A.rx, z = A.cz + Math.sin(A.th) * A.rz;
-    const dx = -Math.sin(A.th) * A.rx * Math.sign(A.sp), dz = Math.cos(A.th) * A.rz * Math.sign(A.sp);
-    const hd = Math.atan2(dx, -dz), y = waterHeight(x, z, ENV.time);
-    const wv = windVec(), fa = wv.x * Math.sin(hd) + wv.z * -Math.cos(hd), fr = wv.x * Math.cos(hd) + wv.z * Math.sin(hd);
-    const phi = Math.atan2(fr, -fa), side = Math.sign(phi) || 1;
-    const twa = Math.PI - Math.abs(phi);
-    A.st.boom = lerp(A.st.boom, side * clamp(Math.abs(phi) - 0.35, 0.12, 1.4), 0.03); A.st.jib = A.st.boom * 0.8;
-    A.st.fa = fa; A.st.fr = fr; A.st.side = side;
-    A.b.parts.main.scale.z = side;
-    poseBoat(A.b.parts, A.st, simT, false);
-    A.b.group.position.set(x, y + 0.1, z);
-    A.b.group.rotation.set(0, Math.PI / 2 - hd, 0);
-    A.b.group.rotateX(-side * (0.05 + 0.12 * Math.sin(Math.min(twa, Math.PI / 2))) * ENV.windSpeed / 6);
-    A.b.group.rotateZ(Math.sin(simT * 1.3 + A.th) * 0.03);
-  }
+  for (const A of ai) updateAI(A, dt);
   for (const b of moored) { b.position.y = waterHeight(b.position.x, b.position.z, ENV.time) + 0.12; }
   for (const s of swans) {
     s.a += dt * 0.05; s.x += Math.cos(s.a) * dt * 0.25; s.z += Math.sin(s.a) * dt * 0.25;
@@ -174,6 +168,7 @@ function tick(now) {
   if (frame % 6 === 0) updateHUD();
   window.__cam = cam; window.__B = B; window.__P = player; window.__input = input; window.__dbg = { frame, x: bp.x, z: bp.z, y: bp.y, spd: lastOut.speed, boom: B.boom, F: B.sailForce, land: B.onLand, t: simT };
   updatePeers(dt);
+  updateGustTex(16);
   if (frame % 30 === 0) updateGustMap();
   if (frame % 10 === 0) drawMinimap();
   if (frame % 2 === 0) drawCompass();
