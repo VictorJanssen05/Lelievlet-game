@@ -20,18 +20,35 @@
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
   - `WP-1.3` (3D-uitlegpijlen + Tactiekbord-camera) is af: `WP-2.1` (Manoeuvre-Lab) kan nu starten, met pijlen en camera per stap.
-  - `WP-3.1` (parkoers-engine) en `WP-3.2` (Tier 1: `T1-01` t/m `T1-04`) zijn af. Nieuwe parkoersen ijken kan met de `CourseAutopilot` (`scripts/ai/course_autopilot.gd`, zie `tests/test_tier1.gd`). `WP-3.3` (`DockChecker`) is af: `WP-3.4` (Tier 2: hoger/lager wal, afvaren, MOB) kan nu met `"type": "dock"`, `"type": "mob"` en `"jetties"` (uitleg onderaan `data/courses/README.md`).
+  - `WP-3.1` (parkoers-engine) en `WP-3.2` (Tier 1: `T1-01` t/m `T1-04`) zijn af. Nieuwe parkoersen ijken kan met de `CourseAutopilot` (`scripts/ai/course_autopilot.gd`, zie `tests/test_tier1.gd`). `WP-3.3` (`DockChecker`) en `WP-3.4` (Tier 2: `T2-01` t/m `T2-04`) zijn af: **fase 3 is compleet**. Volgende parkoersen (Tier 3+) kunnen dezelfde aanpak volgen (`"dock"`, `"mob"`, `"jetties"`, uitleg onderaan `data/courses/README.md`).
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
 - **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
 - **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
   - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
   - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
   - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af), en `tests/test_tier2.gd` (~3 min, Tier 2 met steigers en drenkeling). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — Tier 2-parkoertjes: aanleggen, afvaren en man-over-boord (WP-3.4)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-3.4` (Tier 2 Parkoertjes: Hoger Wal, Lager Wal, Afvaren & MOB). Daarmee is **fase 3 af**.
+- **Wat is er veranderd:**
+  - Vier precisie-parkoersen met eigen steigers op de plas bij Maasgroep 18: **T2-01 Aanleggen aan hoger wal** (ruim aan de wind schuin op de steiger af, zeilen laten killen, oploeven en uitschieten), **T2-02 Aanleggen aan lager wal** (bovenwinds evenwijdig aanvaren, bijliggen met fok bak en grootzeil killend, op de steiger laten afdrijven), **T2-03 Afvaren vanaf lager wal** (start tegen de steiger, boeg al afgeduwd, scherp aan de wind 20+ m vrij zeilen) en **T2-04 Man-over-boord** (4 Bft, terug naar de drenkeling, aan de wind aankomen en hem aan loef oppikken).
+  - De uitleg volgt de CWO-lesstof (handboek CWO Kielboot/jeugdzeilen: hoger wal "op een aan-de-windse koers stilliggen met killende zeilen", lager wal "grootzeil strijken / vaart eruit met de opdraaimethode", MOB "aan loef binnenhalen, fok bak, snelheid regelen"). Op de vlet kan het grootzeil in de fysica niet gestreken worden; killen + piekeval los + fok bak doet hetzelfde.
+  - `CourseAutopilot` kan nu ook **aanleggen** (hoger wal: uitschieten met snelheidsregeling via de schoten; lager wal: bijliggen en met de fok bijsturen tot je in het vak tegen de steiger drijft) en een **drenkeling oppikken** (richt iets bovenwinds, want bij weinig vaart drijf je af; mislukt het, dan opnieuw aanvaren).
+- **Nieuwe / gewijzigde bestanden:** nieuw `data/courses/t2_01_hoger_wal.json`, `t2_02_lager_wal.json`, `t2_03_afvaren_lager_wal.json`, `t2_04_man_over_boord.json`, `tests/test_tier2.gd`; aangepast `scripts/ai/course_autopilot.gd` (aanleg-/MOB-routines, uitlijnen op een aanloop), `.github/workflows/release.yml`, `GAMEPLAN.md`, `UPDATES.md`. Physics-kern, DockChecker en loader niet aangeraakt.
+- **Getest:** `test_tier2.gd`: alle vier geldig, wal-soort klopt (hoger/lager uit de wind), T2-03 start echt tegen een lager-wal-steiger en "Vrij!" ligt 20+ m weg; met de echte fysica legt de stuurautomaat zacht aan bij hoger wal (0,25 m/s) en lager wal (~0,39 m/s), vaart vrij van de lager wal zonder klap en pikt de drenkeling op met 0,34 m/s: overal 3 sterren, geen harde klap. Ook `test_tier1`, `test_course`, `test_menu`, `test_dock` en `test_course_editor` opnieuw groen.
+- **Nog niet getest:** zelf gevaren met toetsenbord; in-editor visuals van de steigers op deze plekken.
+- **Let op voor teamgenoten:**
+  - Lager wal is in de fysica krap: de stuurautomaat komt met ~0,39 m/s aan (grens 3 sterren 0,4). Met killende zeilen vaart de vlet op halve wind nog ~0,7 m/s door; pas fok bak (bijliggen) remt echt af. Een "grootzeil strijken"-knop zou realistischer zijn (kern/HUD, niet in dit WP gedaan).
+  - De sterrentijd van T2-04 is ruim (10 min): de stuurautomaat heeft een paar pogingen nodig om de drenkeling langzaam genoeg te raken; het oppikken zelf bepaalt de sterren (< 0,4 m/s = 3).
+  - T2-01 heeft `"max_angle_deg": 35` (je ligt met de kop bijna in de wind) en een korte steiger (`jetty_length` 9), zodat je langs het eind kunt aanvaren.
+
+---
 
 ### 2026-12-19 — Versie en update-status onder in het hoofdmenu
 - **Door:** Victor (via Claude Code)

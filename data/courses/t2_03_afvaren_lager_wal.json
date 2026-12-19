@@ -1,0 +1,17 @@
+{
+	"id": "T2-03",
+	"name": "Afvaren vanaf lager wal",
+	"tier": 2,
+	"order": 3,
+	"description": "Je ligt tegen de steiger en de wind drukt je erop (lager wal). Je bemanning heeft de boeg al een stukje van de steiger afgeduwd. Haal snel de schoten aan, zeil scherp aan de wind van de steiger weg en kom over de lijn 'Vrij!' zonder de steiger nog te raken.",
+	"anchor": "start",
+	"wind": {"from_deg": 225, "bft": 4, "seed": 2203},
+	"start": {"x": 33.1, "z": 62.5, "heading_deg": 155},
+	"jetties": [{"brg": 150, "dist": 70, "heading_deg": 135, "length": 20}],
+	"gates": [
+		{"type": "finish", "x": 44.0, "z": 101.9, "heading_deg": 170, "width": 30, "label": "Vrij!"}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 55, "2": 75, "1": 120},
+	"time_limit_s": 150
+}
