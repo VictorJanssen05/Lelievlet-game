@@ -3,7 +3,7 @@
 # Nodig: GitHub CLI (https://cli.github.com), ingelogd:  gh auth login   (en voor het bord: gh auth refresh -s project)
 # Draaien vanuit de repo-map:  bash scripts/setup-github.sh
 set -euo pipefail
-REPO="${REPO:-VictorJanssen05/lelievlet-game}"
+REPO="${REPO:-VictorJanssen05/Lelievlet-game}"
 OWNER="${REPO%%/*}"
 
 echo "== labels"

@@ -2,13 +2,13 @@
 
 Zeilsimulator in de browser: zeil een scouting-lelievlet (nr. 95) vanaf de haven van de Maasgroep over de Kralingse Plas in Rotterdam. Echte zeilfysica (schoten, fok bak, midzwaard, verlijeren, vlagen), werkt op laptop en telefoon.
 
-**Spelen:** https://victorjanssen05.github.io/lelievlet-game/ (na de eerste deploy) of de Claude-artifact-versie (met multiplayer).
+**Spelen:** https://victorjanssen05.github.io/Lelievlet-game/ (na de eerste deploy) of de Claude-artifact-versie (met multiplayer).
 
 ## Meedoen
 
 ```bash
-git clone https://github.com/VictorJanssen05/lelievlet-game.git
-cd lelievlet-game
+git clone https://github.com/VictorJanssen05/Lelievlet-game.git
+cd Lelievlet-game
 npm install
 npm run dev        # open http://localhost:5173
 ```

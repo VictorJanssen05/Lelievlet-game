@@ -1,4 +1,4 @@
-# Zet elke versie op main online op GitHub Pages: https://victorjanssen05.github.io/lelievlet-game/
+# Zet elke versie op main online op GitHub Pages: https://victorjanssen05.github.io/Lelievlet-game/
 # (Pages voor een private repo kan alleen met GitHub Pro/Team; anders: repo public maken of deze workflow negeren.)
 name: Deploy naar GitHub Pages
 on:
