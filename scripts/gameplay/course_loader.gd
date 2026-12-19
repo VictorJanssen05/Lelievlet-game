@@ -20,6 +20,15 @@ extends RefCounted
 ##     "time_limit_s": 900
 ##   }
 ## Een poortje zonder "heading_deg" krijgt automatisch de richting vanaf het vorige punt.
+##
+## WP-3.3 — Aanleggen & MOB (beoordeeld door DockChecker):
+##   {"type": "dock", "x": .., "z": .., "heading_deg": 225, "side": "port", "length": 8, "depth": 3}
+##      Aanlegvak langs een steiger. Positie = midden van de steigerkant waar je langs komt te liggen,
+##      heading_deg = kant waar je boeg naar moet wijzen, side = steiger aan bakboord ("port") of stuurboord.
+##      Optioneel: "jetty": false (geen steiger bouwen), "jetty_length", "max_angle_deg" (25),
+##      "bow_either_way" (false), "hold_s" (3), "wal": "hoger"/"lager" (anders uit de wind berekend).
+##   {"type": "mob", "x": .., "z": .., "radius": 2.0}   Drenkeling (MOB-pop) die je stil naast je boot oppikt.
+##   "jetties": [{"x": .., "z": .., "heading_deg": 90, "length": 30, "width": 1.8}]  Losse steigers (bv. afvaren).
 
 const COURSE_DIR := "res://data/courses"
 ## Parkoersen die met de editor in het spel gemaakt zijn (geëxporteerd spel: res:// is alleen-lezen).
@@ -33,6 +42,13 @@ const DEFAULT_START_WIDTH := 28.0
 const BUOY_RADIUS := 0.45
 ## Hoe dicht een boei/poortje minimaal bij de kant mag liggen (land_sdf < -MIN_WATER_CLEARANCE).
 const MIN_WATER_CLEARANCE := 6.0
+## WP-3.3 — Steiger- en aanlegvak-standaarden (m).
+const JETTY_WIDTH := 1.8
+const DOCK_LENGTH := 8.0
+const DOCK_DEPTH := 3.0
+const MOB_RADIUS := 2.0
+## Alle doeltypes; "dock" en "mob" worden beoordeeld door DockChecker.
+const GATE_TYPES := ["start", "gate", "mark", "finish", "dock", "mob"]
 
 
 ## Kompaskoers (rad, 0 = Noord, PI/2 = Oost) → eenheidsvector in wereld-XZ (x = Oost, y = Zuid).
@@ -148,7 +164,7 @@ static func parse(raw: Dictionary, lake: LakeData = null, path: String = "") -> 
 	for i in range(gates_raw.size()):
 		var g: Dictionary = gates_raw[i]
 		var kind := str(g.get("type", "gate"))
-		if not kind in ["start", "gate", "mark", "finish"]:
+		if not kind in GATE_TYPES:
 			errors.append("Punt %d: onbekend type '%s'." % [i + 1, kind])
 			kind = "gate"
 		if kind == "start" and i != 0:
@@ -173,6 +189,8 @@ static func parse(raw: Dictionary, lake: LakeData = null, path: String = "") -> 
 				"start": label = "Startlijn"
 				"finish": label = "Finish"
 				"mark": label = "Boei"
+				"dock": label = "Aanlegplek"
+				"mob": label = "Drenkeling"
 				_:
 					n_gate += 1
 					label = "Poortje %d" % n_gate
@@ -183,7 +201,9 @@ static func parse(raw: Dictionary, lake: LakeData = null, path: String = "") -> 
 			"dir": dir,
 			"width": width,
 		}
-		if kind == "mark":
+		if kind == "dock" or kind == "mob":
+			_parse_dock(entry, g, c["wind"], i, errors)
+		elif kind == "mark":
 			var rnd := str(g.get("rounding", "port"))
 			if not rnd in ["port", "starboard"]:
 				errors.append("Punt %d: rounding moet \"port\" (bakboord) of \"starboard\" (stuurboord) zijn." % (i + 1))
@@ -195,11 +215,27 @@ static func parse(raw: Dictionary, lake: LakeData = null, path: String = "") -> 
 			var right := Vector2(-dir.y, dir.x)   # stuurboord-kant (rechts) bij doorvaren
 			entry["left"] = center - right * width * 0.5    # rode boei (bakboord)
 			entry["right"] = center + right * width * 0.5   # groene boei (stuurboord)
-		if width < 4.0 and kind != "mark":
+		if width < 4.0 and kind in ["start", "gate", "finish"]:
 			errors.append("Punt %d (%s): poortje is smaller dan 4 m." % [i + 1, label])
 		gates.append(entry)
 		prev = center
 	c["gates"] = gates
+
+	# WP-3.3 — Steigers als botsbare obstakels (capsules) voor BoatPhysics.obstacles.
+	var obstacles: Array = []
+	for g in gates:
+		if g.has("jetty") and not (g["jetty"] as Dictionary).is_empty():
+			obstacles.append(g["jetty"])
+	var jet_raw: Array = raw.get("jetties", [])
+	for j in range(jet_raw.size()):
+		var jr: Dictionary = jet_raw[j]
+		if not (jr.has("x") or jr.has("brg")):
+			errors.append("Steiger %d: geef \"brg\"+\"dist\" of \"x\"+\"z\" op." % (j + 1))
+		var jc := _read_point(jr, anchor)
+		var jd := compass_to_dir(deg_to_rad(float(jr.get("heading_deg", 0.0))))
+		var jl := float(jr.get("length", 20.0))
+		obstacles.append({"a": jc - jd * jl * 0.5, "b": jc + jd * jl * 0.5, "r": float(jr.get("width", JETTY_WIDTH)) * 0.5})
+	c["obstacles"] = obstacles
 
 	# Strafregels & sterren
 	var pen: Dictionary = raw.get("penalties", {})
@@ -223,6 +259,55 @@ static func parse(raw: Dictionary, lake: LakeData = null, path: String = "") -> 
 	return c
 
 
+## WP-3.3 — Vult een "dock"- of "mob"-punt aan met aanlegvak, steiger en beoordelingsinstellingen.
+static func _parse_dock(entry: Dictionary, g: Dictionary, wind: Dictionary, i: int, errors: Array[String]) -> void:
+	var center: Vector2 = entry["center"]
+	var dir: Vector2 = entry["dir"]
+	var right := Vector2(-dir.y, dir.x)
+	if entry["type"] == "mob":
+		var rad := float(g.get("radius", MOB_RADIUS))
+		entry["radius"] = rad
+		entry["width"] = rad * 2.0
+		entry["left"] = center - right * rad
+		entry["right"] = center + right * rad
+		entry["jetty"] = {}
+		return
+	var side := str(g.get("side", "port"))
+	if not side in ["port", "starboard"]:
+		errors.append("Punt %d: side moet \"port\" (steiger aan bakboord) of \"starboard\" zijn." % (i + 1))
+		side = "port"
+	# Normaal van de steigerkant het water in: steiger aan bakboord → de boot ligt aan de stuurboordkant ervan.
+	var normal := right if side == "port" else -right
+	var length := float(g.get("length", DOCK_LENGTH))
+	var depth := float(g.get("depth", DOCK_DEPTH))
+	if length < 5.5:
+		errors.append("Punt %d (%s): aanlegvak korter dan 5,5 m (de vlet is ~5 m)." % [i + 1, entry["label"]])
+	if depth < 1.5:
+		errors.append("Punt %d (%s): aanlegvak smaller dan 1,5 m." % [i + 1, entry["label"]])
+	entry["side"] = side
+	entry["normal"] = normal
+	entry["length"] = length
+	entry["depth"] = depth
+	entry["width"] = length
+	entry["left"] = center - dir * length * 0.5
+	entry["right"] = center + dir * length * 0.5
+	entry["max_angle_deg"] = float(g.get("max_angle_deg", 25.0))
+	entry["bow_either_way"] = bool(g.get("bow_either_way", false))
+	entry["hold_s"] = float(g.get("hold_s", 3.0))
+	var wal := str(g.get("wal", ""))
+	if wal == "":
+		var wind_to := -compass_to_dir(float(wind["from"]))
+		var k := wind_to.dot(normal)
+		wal = "hoger" if k > 0.35 else ("lager" if k < -0.35 else "langs")
+	entry["wal"] = wal
+	if bool(g.get("jetty", true)):
+		var jl := float(g.get("jetty_length", length + 10.0))
+		var jc := center - normal * JETTY_WIDTH * 0.5
+		entry["jetty"] = {"a": jc - dir * jl * 0.5, "b": jc + dir * jl * 0.5, "r": JETTY_WIDTH * 0.5}
+	else:
+		entry["jetty"] = {}
+
+
 ## Totale lengte van de ideale lijn (start → alle punten), handig voor de UI en sterren-schattingen.
 static func route_length(course: Dictionary) -> float:
 	var total := 0.0
@@ -244,7 +329,13 @@ static func _check_water(c: Dictionary, lake: LakeData, warnings: Array[String],
 	if lake.land_sdf(sp.x, sp.y) > -MIN_WATER_CLEARANCE:
 		errors.append("Startpositie (%.0f, %.0f) ligt op of vlak bij het land." % [sp.x, sp.y])
 	for g in c["gates"]:
-		var pts: Array = [g["center"]] if g["type"] == "mark" else [g["left"], g["right"]]
+		if g["type"] == "dock":
+			var n: Vector2 = g["normal"]
+			for p: Vector2 in [g["left"], g["right"], g["left"] + n * float(g["depth"]), g["right"] + n * float(g["depth"])]:
+				if lake.land_sdf(p.x, p.y) > -0.5:
+					errors.append("%s: aanlegvak (%.0f, %.0f) ligt op het land." % [g["label"], p.x, p.y])
+			continue
+		var pts: Array = [g["center"]] if g["type"] in ["mark", "mob"] else [g["left"], g["right"]]
 		for p: Vector2 in pts:
 			var s := lake.land_sdf(p.x, p.y)
 			if s > 0.0:
@@ -268,6 +359,7 @@ static func _empty_course(path: String, errors: Array) -> Dictionary:
 		"wind": {"from": deg_to_rad(225.0), "speed": 4.5, "seed": 1337, "gusts": true},
 		"start": {"pos": Vector2.ZERO, "heading": 0.0},
 		"gates": [],
+		"obstacles": [],
 		"penalties": {"buoy_hit_s": 5.0},
 		"stars": {"3": 0.0, "2": 0.0, "1": 0.0},
 		"time_limit_s": 900.0,

@@ -421,7 +421,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: 4 instap-parkoertjes met vaste wind-seed en sterren-drempels.
   - *Bestanden*: nieuw `data/courses/t1_01.json` t/m `t1_04.json`.
   - *Klaar als*: alle 4 parkoertjes zijn speelbaar en met 3 sterren haalbaar getest.
-- [ ] **WP-3.3 — `DockChecker` & Aanleg-Feedback (Hoger Wal & Lager Wal)**
+- [x] **WP-3.3 — `DockChecker` & Aanleg-Feedback (Hoger Wal & Lager Wal)**
   - *Doel*: 3D aanlegvak naast steiger met live kleur-snelheidsindicator, botskracht-meting, hoek-check en 3-seconden stilstand-detectie + aparte MOB-ophaalzone.
   - *Bestanden*: nieuw `scripts/gameplay/dock_checker.gd`, aanpassing `scripts/core/boat_physics.gd` (botsimpuls-signaal bij wal/steiger).
   - *Klaar als*: zacht aanleggen (< 0,4 m/s) geeft 3 sterren; te hard tegen de steiger knallen geeft direct feedback.

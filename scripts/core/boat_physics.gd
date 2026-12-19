@@ -126,11 +126,30 @@ var rudder_side_force: float = 0.0 # N, horizontal sideways force of the rudder 
 var stall_main: bool = false
 var stall_jib: bool = false
 var on_land: bool = false
+## WP-3.3 — Vaste obstakels zoals steigers, gezet door het parkoers (CourseMode/DockChecker):
+## [{"a": Vector2, "b": Vector2, "r": float}] = capsule in wereld-XZ (x = Oost, y = wereld-Z), r = halve breedte (m).
+var obstacles: Array = []
+## WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
+## naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
+signal impact(speed: float, kind: String, point: Vector2)
+var impact_speed: float = 0.0
+var impact_kind: String = ""        # "steiger" | "wal"
+var impact_count: int = 0           # +1 bij elke nieuwe aanraking
+var in_contact: bool = false        # raakt nu een steiger
+var contact_force: float = 0.0      # N, huidige duwkracht van steiger(s)
+var _was_on_land: bool = false
 var flooded: bool = false
 var crew_side: float = 1.0
 var mast_x_local: float = 0.895
 
 var telemetry: Dictionary = {}
+
+## WP-3.3 — Romp als capsule voor steigerbotsingen (m) en de "fender"-veer van de steiger.
+const HULL_HALF_LEN := 2.2
+const HULL_HALF_BEAM := 0.8
+const DOCK_K := 30000.0          # N/m
+const DOCK_C := 3500.0           # N/(m/s) loodrecht
+const DOCK_FRICTION_C := 900.0   # N/(m/s) langs de steiger, max 0,4 × normaalkracht
 
 
 func load_config(path: String = "res://data/vlet_physics.json") -> bool:
@@ -375,6 +394,7 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	rudder_ventilation = 0.0
 	awa_leeway_shift_deg = 0.0
 	flooded = false; on_land = false; heel = 0.0
+	_was_on_land = false; in_contact = false; contact_force = 0.0
 	main_cloth.reset_to_side(1.0, piekeval, outhaul)
 	jib_cloth.reset_to_side(1.0)
 
@@ -386,6 +406,45 @@ func eval_wind_at_local(lp: Vector3) -> Vector3:
 	var v_air := _last_w_dir_local * v_air_mag
 	var v_pt := _last_vel_local + _last_omega_local.cross(lp - hydro.cg_local)
 	return v_air - v_pt
+
+
+## WP-3.3 — Dichtstbijzijnde punten tussen segment p1-q1 en p2-q2 (2D): [punt op 1, punt op 2].
+static func closest_points_segments(p1: Vector2, q1: Vector2, p2: Vector2, q2: Vector2) -> Array:
+	var d1 := q1 - p1
+	var d2 := q2 - p2
+	var rr := p1 - p2
+	var a := d1.dot(d1)
+	var e := d2.dot(d2)
+	var f := d2.dot(rr)
+	var s := 0.0
+	var t := 0.0
+	if a < 1e-9 and e < 1e-9:
+		return [p1, p2]
+	if a < 1e-9:
+		t = clampf(f / e, 0.0, 1.0)
+	else:
+		var c := d1.dot(rr)
+		if e < 1e-9:
+			s = clampf(-c / a, 0.0, 1.0)
+		else:
+			var b := d1.dot(d2)
+			var denom := a * e - b * b
+			s = clampf((b * f - c * e) / denom, 0.0, 1.0) if denom > 1e-9 else 0.0
+			t = (b * s + f) / e
+			if t < 0.0:
+				t = 0.0
+				s = clampf(-c / a, 0.0, 1.0)
+			elif t > 1.0:
+				t = 1.0
+				s = clampf((b - c) / a, 0.0, 1.0)
+	return [p1 + d1 * s, p2 + d2 * t]
+
+
+func _register_impact(speed: float, kind: String, point: Vector2) -> void:
+	impact_speed = speed
+	impact_kind = kind
+	impact_count += 1
+	impact.emit(speed, kind, point)
 
 
 func get_forward_xz() -> Vector3:
@@ -781,6 +840,43 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 			var push_w := Vector2(-grad.x * push - 900.0 * vel_w.x, -grad.y * push - 900.0 * vel_w.z)
 			fx_tot += push_w.x * fwd.x + push_w.y * fwd.z
 			fy_tot += push_w.x * port.x + push_w.y * port.z
+
+	if on_land and not _was_on_land:
+		var g_in := lake.land_grad(pos.x, pos.z)
+		_register_impact(maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), "wal", Vector2(pos.x, pos.z))
+	_was_on_land = on_land
+
+	# ---- 9b. WP-3.3 Steigers (capsule-obstakels): veerkracht + demping op het rompcontactpunt ----
+	contact_force = 0.0
+	var touching := false
+	for ob: Dictionary in obstacles:
+		var hull_a := Vector2(pos.x - fwd.x * HULL_HALF_LEN, pos.z - fwd.z * HULL_HALF_LEN)
+		var hull_b := Vector2(pos.x + fwd.x * HULL_HALF_LEN, pos.z + fwd.z * HULL_HALF_LEN)
+		var cp := closest_points_segments(hull_a, hull_b, ob["a"], ob["b"])
+		var d_vec: Vector2 = cp[0] - cp[1]
+		var dist := d_vec.length()
+		var reach := float(ob["r"]) + HULL_HALF_BEAM
+		if dist >= reach or dist < 1e-5:
+			continue
+		var n := d_vec / dist                       # van steiger naar boot
+		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z)
+		# Snelheid van het contactpunt: omega x rel met omega = (0, r, 0) → (r*rel_z, 0, -r*rel_x)
+		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x)
+		var vn := v_pt.dot(n)                       # < 0 = nadert de steiger
+		if not touching and not in_contact:
+			_register_impact(maxf(0.0, -vn), "steiger", cp[1])
+		touching = true
+		var f_n := maxf(0.0, DOCK_K * (reach - dist) - DOCK_C * vn)
+		var tang := Vector2(-n.y, n.x)
+		var f_t := clampf(-DOCK_FRICTION_C * v_pt.dot(tang), -0.4 * f_n, 0.4 * f_n)
+		var f_w := n * f_n + tang * f_t
+		contact_force += f_n
+		var f_fwd := f_w.x * fwd.x + f_w.y * fwd.z
+		var f_port := f_w.x * port.x + f_w.y * port.z
+		fx_tot += f_fwd
+		fy_tot += f_port
+		n_tot += (rel.x * fwd.x + rel.y * fwd.z) * f_port
+	in_contact = touching
 
 	# ---- 10. Integrate 6-DOF Equations of Motion ----
 	m_x = mass * (1.0 + float(d_cfg["toegevoegde_massa_vooruit"]))

@@ -76,6 +76,15 @@ func refresh(runner: CourseRunner, boat_xz: Vector2) -> void:
 		var extra := ""
 		if g["type"] == "mark":
 			extra = " · boei aan %s" % ("bakboord (links)" if g["rounding"] == "port" else "stuurboord (rechts)")
+		var chk := runner.current_checker()
+		if chk != null:
+			# WP-3.3: live snelheid in de kleur van het aanlegvak (groen/geel/rood) en de stilligtimer.
+			extra = " · %s m/s" % ("%.1f" % chk.speed).replace(".", ",")
+			if chk.kind == "dock" and chk.inside and chk.hold_t > 0.0:
+				extra += " · stil %d/%d s" % [int(chk.hold_t), int(float(g["hold_s"]))]
+			_lbl_next.add_theme_color_override("font_color", DockChecker.level_color(chk.level()))
+		else:
+			_lbl_next.add_theme_color_override("font_color", CourseUiStyle.TEXT)
 		_lbl_next.text = "%s  %d/%d · %d m%s" % [g["label"], prog.x + 1, prog.y, int(boat_xz.distance_to(g["center"])), extra]
 	if runner.penalty_s > 0.0:
 		_lbl_pen.text = "Straf +%d s · netto %s" % [int(runner.penalty_s), Scoring.format_time(runner.net_time())]

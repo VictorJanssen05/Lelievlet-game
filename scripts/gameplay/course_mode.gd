@@ -58,6 +58,7 @@ func setup(main_scene: Node3D) -> void:
 	mm.overlay_cb = func(canvas: CanvasItem, origin: float, scale_px: float):
 		if is_active():
 			props.draw_minimap(canvas, origin, scale_px)
+	main.phys.impact.connect(_on_impact)
 	reload_courses()
 	# Direct een parkoers starten: godot --path . -- --course=T0-01
 	# Hoofdmenu → "Zelf een parkoers maken": GameState.selection = EDITOR_ID.
@@ -103,6 +104,7 @@ func start_course(course: Dictionary) -> void:
 	_place_boat(course)
 	runner = CourseRunner.new(course)
 	runner.event.connect(_on_runner_event)
+	main.phys.obstacles = course.get("obstacles", [])
 	props.build(course)
 	props.set_next(runner.next_index)
 	hud.show_course(course)
@@ -120,6 +122,7 @@ func restart() -> void:
 func stop_course() -> void:
 	runner = null
 	current = {}
+	main.phys.obstacles = []
 	props.clear()
 	hud.visible = false
 	debrief_ui.visible = false
@@ -144,6 +147,8 @@ func _process(_delta: float) -> void:
 		return
 	var f3: Vector3 = main.phys.get_forward_xz()
 	runner.update(xz, Vector2(f3.x, f3.z), main.env.sim_time)
+	var chk := runner.current_checker()
+	props.set_zone_level(runner.next_index, chk.level() if chk != null else -1)
 	props.update_props(main.env, main.env.sim_time)
 	hud.refresh(runner, xz)
 
@@ -174,8 +179,12 @@ func _on_runner_event(kind: String, text: String) -> void:
 		"start", "gate", "mark":
 			hud.flash(text, Color.html("#7dffb0"))
 			props.set_next(runner.next_index)
-		"penalty":
-			hud.flash(text, Color.html("#ff8a7a"))
+		"penalty", "hard_hit", "overshoot":
+			hud.flash(text, Color.html("#ff8a7a"), 4.0)
+		"too_fast", "bump":
+			hud.flash(text, Color.html("#ffd36e"), 3.0)
+		"touch", "in_zone", "docked", "picked_up":
+			hud.flash(text, Color.html("#7dffb0"))
 		"wrong_way":
 			hud.flash(text, Color.html("#ffd36e"), 4.0)
 		"finish", "fail":
@@ -230,6 +239,12 @@ func _place_boat(course: Dictionary) -> void:
 	main.cam_tgt = main.phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd: Vector3 = main.phys.get_forward_xz()
 	main.cam_yaw = atan2(-fwd.z, fwd.x) + PI
+
+
+## WP-3.3 — Botsing met steiger of wal uit BoatPhysics → runner (aanleg-beoordeling + directe feedback).
+func _on_impact(speed: float, what: String, point: Vector2) -> void:
+	if runner != null:
+		runner.report_impact(speed, what, point)
 
 
 func _boat_xz() -> Vector2:

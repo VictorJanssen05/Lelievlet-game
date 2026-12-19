@@ -52,3 +52,32 @@ Elk bestand hier is één parkoers. **Makkelijkst: maak het in het spel met de p
 - Een lelievlet vaart bij 3 Bft ongeveer **1,7 m/s** (halve wind). Reken de 3-sterrentijd daarmee uit en test hem.
 - Vanaf het startpunt ligt het open water tussen kompaskoers ~60° en ~200° (zeker 400 m ver). Ligt een boei op of vlak bij het land, dan meldt de loader dat (zie het Godot-uitvoervenster of `tests/test_course.gd`).
 - Halve wind = 90° van `from_deg` af. Met wind uit 225° is 135° halve wind en 125° iets ruimer.
+
+## Aanleggen, drenkeling en steigers (WP-3.3)
+
+Naast `start`/`gate`/`mark`/`finish` zijn er twee doeltypes die door de `DockChecker` (`scripts/gameplay/dock_checker.gd`) beoordeeld worden. Een parkoers mag op een aanlegplek eindigen (dan is er geen `finish` nodig).
+
+```json
+{"type": "dock", "brg": 130, "dist": 150, "heading_deg": 225, "side": "port", "length": 8, "depth": 3}
+{"type": "mob", "brg": 128, "dist": 90, "radius": 2.0}
+```
+
+| Veld (`dock`) | Betekenis |
+|---|---|
+| positie (`brg`/`dist` of `x`/`z`) | Midden van de **steigerkant** waar je langs komt te liggen. |
+| `heading_deg` | Kant waar je boeg naar moet wijzen als je ligt (kompas). Weglaten = richting vanaf het vorige punt. |
+| `side` | Steiger aan **bakboord** (`"port"`, standaard) of **stuurboord** (`"starboard"`) van je boot. |
+| `length`, `depth` | Aanlegvak in meters: lengte langs de steiger (standaard 8, min. 5,5) en breedte het water in (standaard 3). |
+| `jetty` | `false` = geen steiger bouwen (bv. aanleggen langs een bestaande kade). Standaard wordt er een botsbare steiger van `length + 10` m gebouwd (`jetty_length`). |
+| `max_angle_deg`, `bow_either_way` | Hoe scheef je mag liggen (standaard 25°) en of de boeg ook andersom mag. |
+| `hold_s` | Zo lang moet je stil (< 0,25 m/s) in het vak liggen (standaard 3 s). |
+| `wal` | `"hoger"` of `"lager"`. Weglaten = berekend uit de wind (wind waait van de steiger af = hoger wal, op de steiger = lager wal). |
+
+**Beoordeling:** het vak kleurt live groen (< 0,4 m/s), geel (< 0,8) of rood. Aankomen onder 0,4 m/s = 3 sterren, onder 0,8 = 2, anders 1; meer dan `max_angle_deg` scheef = 1 ster minder; een harde klap (≥ 0,8 m/s loodrecht) tegen de steiger = max. 1 ster. De eindscore is de laagste van tijd-sterren en aanleg-sterren. Een harde klap tegen de wal of een andere steiger tijdens de rit geeft ook max. 1 ster.
+
+**Drenkeling (`mob`):** een oranje pop. Opgepikt als hij binnen `radius` (standaard 2 m) van je romp is terwijl je minder dan 0,8 m/s vaart (onder 0,4 = 3 sterren). Te hard langs = melding, gewoon opnieuw proberen.
+
+**Losse steigers** (bv. om vanaf af te varen): op het hoofdniveau van het bestand
+`"jetties": [{"brg": 150, "dist": 220, "heading_deg": 90, "length": 24, "width": 1.8}]` (positie = midden van de steiger).
+
+De parkoers-editor in het spel kent `dock`, `mob` en `jetties` nog niet: maak die met de hand in JSON.

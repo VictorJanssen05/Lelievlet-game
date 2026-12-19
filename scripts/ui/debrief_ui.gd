@@ -65,6 +65,9 @@ func show_score(course: Dictionary, score: Dictionary, new_record: bool) -> void
 			parts.append("%s %s" % [gates[i + first]["label"], Scoring.format_time(float(splits[i]))])
 		if not parts.is_empty():
 			lines.append("Tussentijden: " + " · ".join(parts))
+		for d: Dictionary in score.get("docks", []):
+			var what := "Drenkeling" if d["type"] == "mob" else ("Aanleggen (%s wal)" % d["wal"] if d["wal"] in ["hoger", "lager"] else "Aanleggen")
+			lines.append("%s: %s m/s · %s" % [what, ("%.2f" % float(d["arrival_speed"])).replace(".", ","), Scoring.star_string(int(d["stars"]))])
 	lines.append("")
 	for tip in score["tips"]:
 		lines.append("• " + str(tip))
