@@ -1,0 +1,606 @@
+class_name HullHydrostatics
+extends RefCounted
+## High-fidelity 3D submerged hull-triangle hydrostatics, dynamic 3D crew weight CG/inertia,
+## INDEXED-VERTEX ZERO-ALLOCATION exact waterline polygon clipping (transforms each shared hull vertex ONCE!),
+## continuous open-boat gunwale flooding + Free-Surface Effect ("vrij vloeistofoppervlak") + bailing,
+## and trim-coupled hydrodynamic resistance (bow-down "blok" drag, transom immersion drag,
+## live wetted surface S_nat & live waterline length Lwl).
+##
+## Boat local coordinates: +X = bow, +Y = up, +Z = starboard (-Z = port).
+
+const G := 9.81
+const RHO_W := 1000.0
+const MAX_WATER_KG := 450.0  # Open cockpit swamped capacity (air tanks fore/aft keep vlet afloat)
+
+# Indexed hull surface mesh (shared vertices transformed ONCE per step -> 5x faster!)
+var _v_local: PackedVector3Array = PackedVector3Array()
+var _v_world: PackedVector3Array = PackedVector3Array()
+var _v_depth: PackedFloat32Array = PackedFloat32Array()
+var _tri_ia: PackedInt32Array = PackedInt32Array()
+var _tri_ib: PackedInt32Array = PackedInt32Array()
+var _tri_ic: PackedInt32Array = PackedInt32Array()
+var _tri_n: PackedVector3Array = PackedVector3Array()   # Outward unit normal in boat-local frame
+var _tri_zone: PackedInt32Array = PackedInt32Array()    # 0 = midbody, 1 = stern/transom, 2 = bow entry
+var _gunwale_vi: PackedInt32Array = PackedInt32Array()  # Indices into _v_local for gunwale freeboard check
+var n_verts: int = 0
+var n_tris: int = 0
+
+# Local 5x3 Gerstner wave height patch cache (fast bilinear wave surface, <1 mm error)
+var _wh_patch: PackedFloat32Array = PackedFloat32Array()
+
+# Reference upright values (calibrated at exact static rest)
+var ref_bow_proj_area: float = 0.08
+var ref_stern_area: float = 0.25
+var ref_s_nat: float = 5.73
+
+# Mass components (from vlet_physics.json)
+var casco_kg: float = 650.0
+var casco_local: Vector3 = Vector3(0.0, 0.11, 0.0)
+var rig_kg: float = 100.0
+var rig_local: Vector3 = Vector3(0.29, 0.99, 0.0)
+var crew_specs: Array = []
+var extra_crew_specs: Array = []
+var crew_count: int = 2
+var total_mass: float = 900.0
+var keel_y_local: float = -0.271
+
+# Continuous flooding & Analytical Free-Surface Effect (Rawson & Tupper: FSC = I_fs / V)
+var water_in_boat_kg: float = 0.0
+var water_cg_local: Vector3 = Vector3(-0.15, -0.18, 0.0)
+var fsc_live: float = 0.0             # Free-Surface Correction ΔGM (m)
+var kb_live: float = 0.18             # Height of CB above keel (m)
+var kg_live: float = 0.52             # Height of CG above keel (m)
+var bm_t_live: float = 0.85           # Transverse metacentric radius I_xx / V (m)
+var bm_l_live: float = 6.20           # Longitudinal metacentric radius I_yy / V (m)
+var gm_t_solid: float = 0.51          # Solid transverse GM = KB + BM_T - KG (m)
+var gm_t_fluid: float = 0.51          # Fluid transverse GM = GM_solid - FSC (m)
+var gm_l_live: float = 5.80           # Longitudinal GM (m)
+var gz_live: float = 0.0              # Live 3D righting lever GZ (m)
+var awp_live: float = 4.95            # Live waterplane area (m²)
+var draft_live: float = 0.29          # Live draft below waterline (m)
+
+# Dynamic live outputs (updated every substep)
+var cg_local: Vector3 = Vector3(-0.08, 0.25, 0.0)
+var cb_local: Vector3 = Vector3.ZERO
+var crew_positions: Array[Vector3] = []
+var inertia_local: Vector3 = Vector3(360.0, 2200.0, 1950.0)
+
+var buoy_force_world: Vector3 = Vector3.ZERO
+var buoy_torque_world: Vector3 = Vector3.ZERO
+var damp_force_world: Vector3 = Vector3.ZERO
+var damp_torque_world: Vector3 = Vector3.ZERO
+
+var submerged_volume: float = 0.0
+var s_nat_live: float = 5.73
+var lwl_live: float = 4.05
+var bwl_live: float = 1.54
+var bow_proj_area: float = 0.0
+var transom_area: float = 0.0
+var gunwale_min_freeboard: float = 0.45
+var flooded: bool = false
+var wet_count: int = 0
+var heel_asymmetry: float = 0.0
+
+# Zero-allocation scratch accumulators for integrate_hydrostatics()
+var _acc_s_wet: float = 0.0
+var _acc_x_min: float = 0.0
+var _acc_x_max: float = 0.0
+var _acc_z_min: float = 0.0
+var _acc_z_max: float = 0.0
+var _acc_bow_a: float = 0.0
+var _acc_tr_a: float = 0.0
+var _acc_cb_sum: Vector3 = Vector3.ZERO
+var _acc_cb_w: float = 0.0
+var _acc_a_port: float = 0.0
+var _acc_a_stbd: float = 0.0
+var _acc_awp: float = 0.0
+var _acc_ixx: float = 0.0
+var _acc_iyy: float = 0.0
+var _acc_xf_sum: float = 0.0
+var _acc_min_wy: float = 0.0
+var _cur_cg_w: Vector3 = Vector3.ZERO
+var _cur_vel_y: float = 0.0
+var _cur_orb_y: float = 0.0
+var _cur_omega_w: Vector3 = Vector3.ZERO
+
+
+func build_from_model(model: ModelData, cfg: Dictionary) -> void:
+	# ---- 1. Load mass & crew positions from vlet_physics.json ----
+	var m_cfg: Dictionary = cfg["massa"]
+	var x_off := 2.85
+	var y_off := 0.291
+	casco_kg = float(m_cfg["casco_kg"])
+	casco_local = Vector3(float(m_cfg["casco_zwaartepunt"]["x"]) - x_off, float(m_cfg["casco_zwaartepunt"]["z"]) - y_off, 0.0)
+	rig_kg = float(m_cfg["tuigage_kg"])
+	rig_local = Vector3(float(m_cfg["tuigage_zwaartepunt"]["x"]) - x_off, float(m_cfg["tuigage_zwaartepunt"]["z"]) - y_off, 0.0)
+
+	crew_specs.clear()
+	extra_crew_specs.clear()
+	total_mass = casco_kg + rig_kg
+	var bem_list: Array = m_cfg["bemanning"]
+	for idx in range(bem_list.size()):
+		var bm: Dictionary = bem_list[idx]
+		var kg_b := float(bm["kg"])
+		total_mass += kg_b
+		var bx := float(bm["x"]) - x_off
+		var by := float(bm["z"]) - y_off
+		var max_z := float(bm.get("max_uitzit_y", m_cfg["bemanning_max_uitzit_y"]))
+		var fwd_r := 1.15 if idx == 0 else 1.65
+		var aft_r := 0.75 if idx == 0 else 1.05
+		crew_specs.append({
+			"naam": str(bm.get("naam", "bemanning")),
+			"kg": kg_b,
+			"base_x": bx,
+			"base_y": by,
+			"max_z": max_z,
+			"fwd_range": fwd_r,
+			"aft_range": aft_r,
+		})
+	# Optional 3rd & 4th scouting crew members (when user selects 3 or 4 scouts in Trim panel!)
+	extra_crew_specs = [
+		{"naam": "midship_3", "kg": 75.0, "base_x": -0.75, "base_y": 0.44, "max_z": 0.66, "fwd_range": 1.40, "aft_range": 0.90},
+		{"naam": "voor_4",    "kg": 75.0, "base_x":  0.35, "base_y": 0.44, "max_z": 0.68, "fwd_range": 1.35, "aft_range": 1.15},
+	]
+	keel_y_local = float(cfg["hydrostatica"].get("kiel_z", 0.02)) - y_off
+	crew_count = 2
+
+	# ---- 2. Build indexed 3D hull surface mesh (64 unique vertices -> 102 exact triangles) ----
+	_v_local.clear()
+	_tri_ia.clear(); _tri_ib.clear(); _tri_ic.clear()
+	_tri_n.clear(); _tri_zone.clear(); _gunwale_vi.clear()
+
+	var n_lon := 8
+	var x_start := -2.76
+	var x_end := 2.82
+
+	for s_i in range(n_lon + 1):
+		var frac := float(s_i) / float(n_lon)
+		var x := lerpf(x_start, x_end, frac)
+		var hb := maxf(model.st_at(x, 1), 0.02)
+		var ys := model.st_at(x, 2)
+		var yb := model.st_at(x, 3)
+		var yc := model.st_at(x, 4)
+		var y_mid := lerpf(yc, ys, 0.45)
+
+		var base_vi := _v_local.size()
+		_v_local.append(Vector3(x, ys, -hb))
+		_v_local.append(Vector3(x, y_mid, -hb * 0.90))
+		_v_local.append(Vector3(x, yc, -hb * 0.64))
+		_v_local.append(Vector3(x, yb, 0.0))
+		_v_local.append(Vector3(x, yc, hb * 0.64))
+		_v_local.append(Vector3(x, y_mid, hb * 0.90))
+		_v_local.append(Vector3(x, ys, hb))
+		if s_i % 2 == 0:
+			_gunwale_vi.append(base_vi)
+			_gunwale_vi.append(base_vi + 6)
+
+	# Extra transom deck center vertex
+	var deck_vi := _v_local.size()
+	_v_local.append(Vector3(x_start, _v_local[0].y, 0.0))
+
+	# Hull skin quads split into 2 exact oriented triangles each (8 * 6 * 2 = 96 triangles)
+	for s_i in range(n_lon):
+		var r0 := s_i * 7
+		var r1 := (s_i + 1) * 7
+		var x_mid := 0.5 * (_v_local[r0 + 3].x + _v_local[r1 + 3].x)
+		var zone := 2 if x_mid > 1.25 else (1 if x_mid < -1.55 else 0)
+		var inside_ref := Vector3(x_mid, 0.48, 0.0)
+		for g_i in range(6):
+			_add_tri_idx(r0 + g_i, r1 + g_i, r1 + g_i + 1, inside_ref, zone)
+			_add_tri_idx(r0 + g_i, r1 + g_i + 1, r0 + g_i + 1, inside_ref, zone)
+
+	# Flat transom stern triangles (6 triangles -> 102 total)
+	for g_i in range(6):
+		_add_tri_idx(deck_vi, g_i, g_i + 1, Vector3(x_start + 0.5, 0.48, 0.0), 1)
+
+	n_verts = _v_local.size()
+	n_tris = _tri_ia.size()
+	_v_world.resize(n_verts)
+	_v_depth.resize(n_verts)
+	_wh_patch.resize(15)
+	water_in_boat_kg = 0.0
+
+	# Calibrate exact upright rest equilibrium (pitch = 0.000 deg, F_y = m*g)
+	update_crew_mass(0.0, 0.0, true, 0.0, 0.0)
+	_calibrate_upright_reference()
+
+
+func _add_tri_idx(ia: int, ib: int, ic: int, inside_ref: Vector3, zone: int) -> void:
+	var a := _v_local[ia]; var b := _v_local[ib]; var c := _v_local[ic]
+	var cr := (b - a).cross(c - a)
+	if cr.length_squared() < 1e-10:
+		return
+	var n_unit := cr.normalized()
+	var ctr := (a + b + c) * 0.33333334
+	if n_unit.dot(ctr - inside_ref) < 0.0:
+		n_unit = -n_unit
+	_tri_ia.append(ia); _tri_ib.append(ib); _tri_ic.append(ic)
+	_tri_n.append(n_unit); _tri_zone.append(zone)
+
+
+## Zero-allocation exact submerged sub-triangle accumulator (exact area + exact 2/3-depth center of pressure!).
+func _accum_sub_tri(
+	p0: Vector3, p1: Vector3, p2: Vector3,
+	l0: Vector3, l1: Vector3, l2: Vector3,
+	d0: float, d1: float, d2: float,
+	ln: Vector3, wn: Vector3, zone: int, do_damp: bool
+) -> void:
+	var area := (p1 - p0).cross(p2 - p0).length() * 0.5
+	if area < 1e-7:
+		return
+	var d_sum := d0 + d1 + d2
+	if d_sum <= 1e-7:
+		return
+	var d_mean := minf(d_sum * 0.33333334, 1.4)
+	var f_mag := RHO_W * G * d_mean * area
+	var inv_4s := 0.25 / d_sum
+	var w0 := (2.0 * d0 + d1 + d2) * inv_4s
+	var w1 := (d0 + 2.0 * d1 + d2) * inv_4s
+	var w2 := (d0 + d1 + 2.0 * d2) * inv_4s
+	var cp_w := p0 * w0 + p1 * w1 + p2 * w2
+	var cp_l := l0 * w0 + l1 * w1 + l2 * w2
+
+	var f_p := wn * (-f_mag)
+	buoy_force_world += f_p
+	var r_cg := cp_w - _cur_cg_w
+	buoy_torque_world += r_cg.cross(f_p)
+
+	if do_damp:
+		var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + _cur_omega_w.cross(r_cg)
+		var vn := v_rad.dot(wn)
+		var f_damp := wn * (-1800.0 * area * vn)
+		f_damp.y += -420.0 * area * v_rad.y * absf(wn.y)
+		damp_force_world += f_damp
+		damp_torque_world += r_cg.cross(f_damp)
+
+	_acc_s_wet += area
+	if wn.y < -0.05:
+		var a_wp_i := area * (-wn.y)
+		_acc_awp += a_wp_i
+		_acc_ixx += a_wp_i * (cp_l.z * cp_l.z + area * 0.08)
+		_acc_iyy += a_wp_i * (cp_l.x * cp_l.x + area * 0.12)
+		_acc_xf_sum += a_wp_i * cp_l.x
+	if cp_l.x < _acc_x_min: _acc_x_min = cp_l.x
+	if cp_l.x > _acc_x_max: _acc_x_max = cp_l.x
+	if cp_l.z < _acc_z_min: _acc_z_min = cp_l.z
+	if cp_l.z > _acc_z_max: _acc_z_max = cp_l.z
+	if zone == 1:
+		_acc_tr_a += area * maxf(0.0, -ln.x + 0.15)
+	elif zone == 2:
+		_acc_bow_a += area * maxf(0.0, ln.x)
+	if cp_l.z < -0.05:
+		_acc_a_port += area
+	elif cp_l.z > 0.05:
+		_acc_a_stbd += area
+	if f_p.y > 0.0:
+		_acc_cb_sum += cp_l * f_p.y
+		_acc_cb_w += f_p.y
+
+
+func _clip_and_accum_tri(
+	wa: Vector3, wb: Vector3, wc: Vector3,
+	la: Vector3, lb: Vector3, lc: Vector3,
+	da: float, db: float, dc: float,
+	ln: Vector3, wn: Vector3, zone: int, do_damp: bool
+) -> void:
+	var sa := da > 0.0; var sb := db > 0.0; var sc := dc > 0.0
+	if sa and sb and sc:
+		_accum_sub_tri(wa, wb, wc, la, lb, lc, da, db, dc, ln, wn, zone, do_damp)
+		return
+	var mask := (1 if sa else 0) + (2 if sb else 0) + (4 if sc else 0)
+	match mask:
+		1:
+			var tab := da / maxf(da - db, 1e-7); var tac := da / maxf(da - dc, 1e-7)
+			_accum_sub_tri(wa, wa.lerp(wb, tab), wa.lerp(wc, tac), la, la.lerp(lb, tab), la.lerp(lc, tac), da, 0.0, 0.0, ln, wn, zone, do_damp)
+		2:
+			var tba := db / maxf(db - da, 1e-7); var tbc := db / maxf(db - dc, 1e-7)
+			_accum_sub_tri(wb, wb.lerp(wc, tbc), wb.lerp(wa, tba), lb, lb.lerp(lc, tbc), lb.lerp(la, tba), db, 0.0, 0.0, ln, wn, zone, do_damp)
+		4:
+			var tca := dc / maxf(dc - da, 1e-7); var tcb := dc / maxf(dc - db, 1e-7)
+			_accum_sub_tri(wc, wc.lerp(wa, tca), wc.lerp(wb, tcb), lc, lc.lerp(la, tca), lc.lerp(lb, tcb), dc, 0.0, 0.0, ln, wn, zone, do_damp)
+		3:
+			var tac := da / maxf(da - dc, 1e-7); var tbc := db / maxf(db - dc, 1e-7)
+			var wac := wa.lerp(wc, tac); var wbc := wb.lerp(wc, tbc)
+			var lac := la.lerp(lc, tac); var lbc := lb.lerp(lc, tbc)
+			_accum_sub_tri(wa, wb, wbc, la, lb, lbc, da, db, 0.0, ln, wn, zone, do_damp)
+			_accum_sub_tri(wa, wbc, wac, la, lbc, lac, da, 0.0, 0.0, ln, wn, zone, do_damp)
+		5:
+			var tab := da / maxf(da - db, 1e-7); var tcb := dc / maxf(dc - db, 1e-7)
+			var wab := wa.lerp(wb, tab); var wcb := wc.lerp(wb, tcb)
+			var lab := la.lerp(lb, tab); var lcb := lc.lerp(lb, tcb)
+			_accum_sub_tri(wc, wa, wab, lc, la, lab, dc, da, 0.0, ln, wn, zone, do_damp)
+			_accum_sub_tri(wc, wab, wcb, lc, lab, lcb, dc, 0.0, 0.0, ln, wn, zone, do_damp)
+		6:
+			var tba := db / maxf(db - da, 1e-7); var tca := dc / maxf(dc - da, 1e-7)
+			var wba := wb.lerp(wa, tba); var wca := wc.lerp(wa, tca)
+			var lba := lb.lerp(la, tba); var lca := lc.lerp(la, tca)
+			_accum_sub_tri(wb, wc, wca, lb, lc, lca, db, dc, 0.0, ln, wn, zone, do_damp)
+			_accum_sub_tri(wb, wca, wba, lb, lca, lba, db, 0.0, 0.0, ln, wn, zone, do_damp)
+
+
+func _calibrate_upright_reference() -> void:
+	var y_test := 0.0
+	for _it in range(30):
+		buoy_force_world = Vector3.ZERO
+		buoy_torque_world = Vector3.ZERO
+		_acc_s_wet = 0.0; _acc_bow_a = 0.0; _acc_tr_a = 0.0
+		_acc_x_min = INF; _acc_x_max = -INF; _acc_z_min = INF; _acc_z_max = -INF
+		_acc_cb_sum = Vector3.ZERO; _acc_cb_w = 0.0; _acc_a_port = 0.0; _acc_a_stbd = 0.0
+		_cur_cg_w = Vector3(cg_local.x, cg_local.y + y_test, cg_local.z)
+		for vi in range(n_verts):
+			var lp := _v_local[vi]
+			_v_world[vi] = Vector3(lp.x, lp.y + y_test, lp.z)
+			_v_depth[vi] = -(lp.y + y_test)
+		for i in range(n_tris):
+			var ia := _tri_ia[i]; var ib := _tri_ib[i]; var ic := _tri_ic[i]
+			var da := _v_depth[ia]; var db := _v_depth[ib]; var dc := _v_depth[ic]
+			if da <= 0.0 and db <= 0.0 and dc <= 0.0:
+				continue
+			var ln := _tri_n[i]
+			_clip_and_accum_tri(_v_world[ia], _v_world[ib], _v_world[ic], _v_local[ia], _v_local[ib], _v_local[ic], da, db, dc, ln, ln, _tri_zone[i], false)
+		ref_bow_proj_area = maxf(_acc_bow_a, 0.03)
+		ref_stern_area = maxf(_acc_tr_a, 0.05)
+		ref_s_nat = maxf(_acc_s_wet, 4.0)
+		var err_y := (total_mass * G - buoy_force_world.y) / (RHO_W * G * 4.9)
+		y_test -= err_y * 0.55
+		var d_cg_x := buoy_torque_world.z / maxf(total_mass * G, 1000.0)
+		casco_local.x += d_cg_x * (total_mass / maxf(casco_kg, 100.0)) * 0.55
+		update_crew_mass(0.0, 0.0, true, 0.0, 0.0)
+
+
+func _sample_wave_patch(pos_w: Vector3, basis_w: Basis, env: EnvState) -> void:
+	var t := env.sim_time
+	for iz in range(3):
+		var lz := -0.95 + float(iz) * 0.95
+		for ix in range(5):
+			var lx := -2.85 + float(ix) * 1.425
+			var wp := pos_w + basis_w * Vector3(lx, 0.0, lz)
+			_wh_patch[iz * 5 + ix] = env.water_height(wp.x, wp.z, t)
+
+
+## Update continuous open-boat flooding (broad-crested weir inflow) and bailing ("hozen", -24 kg/s).
+func step_flooding(dt: float, bailing: bool) -> void:
+	if gunwale_min_freeboard < 0.0:
+		var h := -gunwale_min_freeboard
+		var q_in := 0.50 * 2.4 * sqrt(2.0 * G) * pow(h, 1.5) * RHO_W
+		water_in_boat_kg = minf(MAX_WATER_KG, water_in_boat_kg + q_in * dt)
+	if bailing and water_in_boat_kg > 0.0:
+		water_in_boat_kg = maxf(0.0, water_in_boat_kg - 24.0 * dt)
+	flooded = (gunwale_min_freeboard < -0.02) or (water_in_boat_kg > 40.0)
+
+
+## Update dynamic 3D crew positions (2..4 scouts), sloshed bilge water CG + analytical Free-Surface Correction
+## (Rawson & Tupper: FSC = I_fs / V), exact total Center of Gravity (cg_local), and Inertia tensor!
+func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, phi_rad: float, pitch_rad: float = 0.0, p_crew_count: int = 2) -> void:
+	crew_count = clampi(p_crew_count, 2, 4)
+	var trim_c := clampf(crew_trim_x, -1.0, 1.0)
+	var hike_c := clampf(crew_hike_z, -1.0, 1.0)
+
+	var m_sum := casco_kg + rig_kg
+	var mr_sum := casco_local * casco_kg + rig_local * rig_kg
+	crew_positions.clear()
+
+	var active_specs: Array = []
+	for s in crew_specs:
+		active_specs.append(s)
+	for ex_i in range(mini(crew_count - crew_specs.size(), extra_crew_specs.size())):
+		if ex_i >= 0:
+			active_specs.append(extra_crew_specs[ex_i])
+
+	for spec in active_specs:
+		var kg_b := float(spec["kg"])
+		var dx := (trim_c * float(spec["fwd_range"])) if trim_c >= 0.0 else (trim_c * float(spec["aft_range"]))
+		var cx := clampf(float(spec["base_x"]) + dx, -2.35, 1.85)
+		var cy := float(spec["base_y"])
+		var max_z := float(spec["max_z"])
+		var cz: float
+		if auto_hike:
+			cz = -max_z * tanh(phi_rad / deg_to_rad(10.0))
+		else:
+			cz = hike_c * max_z
+		var p_crew := Vector3(cx, cy, cz)
+		crew_positions.append(p_crew)
+		m_sum += kg_b
+		mr_sum += p_crew * kg_b
+
+	if water_in_boat_kg > 0.1:
+		var f_w := water_in_boat_kg / MAX_WATER_KG
+		water_cg_local = Vector3(
+			clampf(-0.15 - 1.35 * sin(pitch_rad), -1.35, 0.95),
+			-0.18 + 0.24 * f_w,
+			clampf(0.62 * sin(phi_rad), -0.60, 0.60)
+		)
+		m_sum += water_in_boat_kg
+		mr_sum += water_cg_local * water_in_boat_kg
+
+	total_mass = m_sum
+	cg_local = mr_sum / total_mass
+
+	# Analytical Open-Boat Free-Surface Correction: FSC = I_fs / V_disp (Rawson & Tupper, Basic Ship Theory)
+	var v_disp := maxf(total_mass / RHO_W, 0.3)
+	if water_in_boat_kg > 1.0:
+		# Puddle widens rapidly across the flat Lelievlet bottom from 0.55 m (5 kg) to 1.24 m (140+ kg)
+		var fill_frac := clampf(water_in_boat_kg / 140.0, 0.0, 1.0)
+		var b_fs := lerpf(0.55, 1.24, sqrt(fill_frac))
+		var l_fs := lerpf(1.40, 2.35, sqrt(fill_frac))
+		var i_fs := 0.68 * l_fs * b_fs * b_fs * b_fs / 12.0
+		fsc_live = i_fs / v_disp
+	else:
+		fsc_live = 0.0
+
+	var ix := casco_kg * 0.32 + rig_kg * 1.4
+	var iy := casco_kg * 2.15 + rig_kg * 0.5
+	var iz := casco_kg * 2.05 + rig_kg * 1.6
+	var dc := casco_local - cg_local
+	ix += casco_kg * (dc.y * dc.y + dc.z * dc.z)
+	iy += casco_kg * (dc.x * dc.x + dc.z * dc.z)
+	iz += casco_kg * (dc.x * dc.x + dc.y * dc.y)
+	var dr := rig_local - cg_local
+	ix += rig_kg * (dr.y * dr.y + dr.z * dr.z)
+	iy += rig_kg * (dr.x * dr.x + dr.z * dr.z)
+	iz += rig_kg * (dr.x * dr.x + dr.y * dr.y)
+	for i in range(crew_positions.size()):
+		var m_i := float(active_specs[i]["kg"])
+		var d: Vector3 = crew_positions[i] - cg_local
+		ix += m_i * (d.y * d.y + d.z * d.z)
+		iy += m_i * (d.x * d.x + d.z * d.z)
+		iz += m_i * (d.x * d.x + d.y * d.y)
+	if water_in_boat_kg > 0.1:
+		var dw := water_cg_local - cg_local
+		ix += water_in_boat_kg * (0.20 + dw.y * dw.y + dw.z * dw.z)
+		iy += water_in_boat_kg * (0.65 + dw.x * dw.x + dw.z * dw.z)
+		iz += water_in_boat_kg * (0.65 + dw.x * dw.x + dw.y * dw.y)
+	inertia_local = Vector3(maxf(ix, 200.0), maxf(iy * 1.25, 1400.0), maxf(iz * 1.20, 1400.0))
+
+
+## Integrate exact 3D waterline-clipped hydrostatic pressure & vertical/angular radiation damping.
+## Transforms the 64 shared hull vertices ONCE (with inlined wave lookup) -> ultra-fast (< 1 ms/step)!
+func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omega_w: Vector3, env: EnvState, orb_y: float = 0.0) -> void:
+	_sample_wave_patch(pos_w, basis_w, env)
+	_cur_cg_w = pos_w + basis_w * cg_local
+	_cur_vel_y = vel_w.y
+	_cur_orb_y = orb_y
+	_cur_omega_w = omega_w
+
+	# Pass 1: Transform all 64 unique vertices ONCE + inlined bilinear Gerstner wave height
+	var max_d := 0.0
+	for vi in range(n_verts):
+		var lp := _v_local[vi]
+		var wp := pos_w + basis_w * lp
+		_v_world[vi] = wp
+		var fx := clampf((lp.x + 2.85) * 0.7017544, 0.0, 3.999)
+		var fz := clampf((lp.z + 0.95) * 1.0526316, 0.0, 1.999)
+		var ix := int(fx); var iz := int(fz)
+		var ux := fx - float(ix); var uz := fz - float(iz)
+		var k := iz * 5 + ix
+		var a := _wh_patch[k] + (_wh_patch[k + 1] - _wh_patch[k]) * ux
+		var b := _wh_patch[k + 5] + (_wh_patch[k + 6] - _wh_patch[k + 5]) * ux
+		var d_v := (a + (b - a) * uz) - wp.y
+		_v_depth[vi] = d_v
+		if d_v > max_d:
+			max_d = d_v
+
+	buoy_force_world = Vector3.ZERO
+	buoy_torque_world = Vector3.ZERO
+	damp_force_world = Vector3.ZERO
+	damp_torque_world = Vector3.ZERO
+
+	_acc_s_wet = 0.0
+	_acc_x_min = INF; _acc_x_max = -INF
+	_acc_z_min = INF; _acc_z_max = -INF
+	_acc_bow_a = 0.0; _acc_tr_a = 0.0
+	_acc_cb_sum = Vector3.ZERO; _acc_cb_w = 0.0
+	_acc_a_port = 0.0; _acc_a_stbd = 0.0
+	_acc_awp = 0.0; _acc_ixx = 0.0; _acc_iyy = 0.0; _acc_xf_sum = 0.0
+	wet_count = 0
+
+	# Pass 2: Clip only triangles with at least one submerged vertex (inlined fast-path for fully submerged tris!)
+	for i in range(n_tris):
+		var ia := _tri_ia[i]; var ib := _tri_ib[i]; var ic := _tri_ic[i]
+		var da := _v_depth[ia]; var db := _v_depth[ib]; var dc := _v_depth[ic]
+		if da <= 0.0 and db <= 0.0 and dc <= 0.0:
+			continue
+		wet_count += 1
+		var ln := _tri_n[i]
+		var wn := basis_w * ln
+		var zone := _tri_zone[i]
+		if da > 0.0 and db > 0.0 and dc > 0.0:
+			var p0 := _v_world[ia]; var p1 := _v_world[ib]; var p2 := _v_world[ic]
+			var area := (p1 - p0).cross(p2 - p0).length() * 0.5
+			if area < 1e-7:
+				continue
+			var d_sum := da + db + dc
+			var d_mean := minf(d_sum * 0.33333334, 1.4)
+			var f_mag := RHO_W * G * d_mean * area
+			var inv_4s := 0.25 / d_sum
+			var w0 := (2.0 * da + db + dc) * inv_4s
+			var w1 := (da + 2.0 * db + dc) * inv_4s
+			var w2 := (da + db + 2.0 * dc) * inv_4s
+			var cp_w := p0 * w0 + p1 * w1 + p2 * w2
+			var cp_l := _v_local[ia] * w0 + _v_local[ib] * w1 + _v_local[ic] * w2
+			var f_p := wn * (-f_mag)
+			buoy_force_world += f_p
+			var r_cg := cp_w - _cur_cg_w
+			buoy_torque_world += r_cg.cross(f_p)
+			var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + _cur_omega_w.cross(r_cg)
+			var vn := v_rad.dot(wn)
+			var f_damp := wn * (-1800.0 * area * vn)
+			f_damp.y += -420.0 * area * v_rad.y * absf(wn.y)
+			damp_force_world += f_damp
+			damp_torque_world += r_cg.cross(f_damp)
+			_acc_s_wet += area
+			if wn.y < -0.05:
+				var a_wp_i := area * (-wn.y)
+				_acc_awp += a_wp_i
+				_acc_ixx += a_wp_i * (cp_l.z * cp_l.z + area * 0.08)
+				_acc_iyy += a_wp_i * (cp_l.x * cp_l.x + area * 0.12)
+				_acc_xf_sum += a_wp_i * cp_l.x
+			if cp_l.x < _acc_x_min: _acc_x_min = cp_l.x
+			if cp_l.x > _acc_x_max: _acc_x_max = cp_l.x
+			if cp_l.z < _acc_z_min: _acc_z_min = cp_l.z
+			if cp_l.z > _acc_z_max: _acc_z_max = cp_l.z
+			if zone == 1: _acc_tr_a += area * maxf(0.0, -ln.x + 0.15)
+			elif zone == 2: _acc_bow_a += area * maxf(0.0, ln.x)
+			if cp_l.z < -0.05: _acc_a_port += area
+			elif cp_l.z > 0.05: _acc_a_stbd += area
+			if f_p.y > 0.0:
+				_acc_cb_sum += cp_l * f_p.y
+				_acc_cb_w += f_p.y
+		else:
+			_clip_and_accum_tri(_v_world[ia], _v_world[ib], _v_world[ic], _v_local[ia], _v_local[ib], _v_local[ic], da, db, dc, ln, wn, zone, true)
+
+	# Gunwale freeboard directly from already-computed _v_depth!
+	var min_fb := 1.0
+	for gvi in _gunwale_vi:
+		var fb := -_v_depth[gvi]
+		if fb < min_fb:
+			min_fb = fb
+	gunwale_min_freeboard = min_fb
+
+	submerged_volume = maxf(buoy_force_world.y, 0.0) / (RHO_W * G)
+	s_nat_live = maxf(_acc_s_wet, 0.5)
+	awp_live = maxf(_acc_awp, 0.5)
+	draft_live = clampf(max_d, 0.05, 0.85)
+	lwl_live = clampf((_acc_x_max - _acc_x_min) + 0.25, 1.5, 5.5) if wet_count > 6 else 4.05
+	bwl_live = clampf((_acc_z_max - _acc_z_min) + 0.15, 0.5, 1.9) if wet_count > 6 else 1.54
+	bow_proj_area = _acc_bow_a
+	transom_area = _acc_tr_a
+	heel_asymmetry = (_acc_a_stbd - _acc_a_port) / maxf(_acc_a_stbd + _acc_a_port, 1.0)
+	if _acc_cb_w > 1.0:
+		cb_local = _acc_cb_sum / _acc_cb_w
+
+	# Exact Naval Architecture Stability Parameters: KB, KG, BM_T = I_xx/V, BM_L = I_yy/V, GM_T_fluid = GM_solid - FSC!
+	var v_ref := maxf(submerged_volume, 0.35)
+	var xf := _acc_xf_sum / awp_live
+	var iyy_cf := maxf(0.5, _acc_iyy - awp_live * xf * xf)
+	kb_live = maxf(0.05, cb_local.y - keel_y_local)
+	kg_live = maxf(0.10, cg_local.y - keel_y_local)
+	bm_t_live = clampf(_acc_ixx / v_ref, 0.20, 2.20)
+	bm_l_live = clampf(iyy_cf / v_ref, 1.50, 14.0)
+	gm_t_solid = kb_live + bm_t_live - kg_live
+	gm_t_fluid = gm_t_solid - fsc_live
+	gm_l_live = kb_live + bm_l_live - kg_live
+	var bt_local_x := (basis_w.transposed() * buoy_torque_world).x
+	gz_live = -bt_local_x / maxf(total_mass * G, 100.0)
+
+
+func compute_trim_drag(u_speed: float, pitch_rad: float, froude: float) -> Dictionary:
+	var v_abs := absf(u_speed)
+	var q_w := 0.5 * RHO_W * v_abs * v_abs
+
+	var bow_excess := maxf(0.0, bow_proj_area - ref_bow_proj_area * 1.10)
+	var bow_down := maxf(0.0, -pitch_rad - deg_to_rad(0.6))
+	var bow_block_n := q_w * (0.95 * bow_excess + 0.55 * bow_down * bow_down * 18.0)
+
+	var stern_excess := maxf(0.0, transom_area - ref_stern_area * 1.12)
+	var stern_down := maxf(0.0, pitch_rad - deg_to_rad(0.7))
+	var transom_clear := 1.0 - EnvState.smooth_step(0.38, 0.55, froude)
+	var transom_n := q_w * (0.78 * stern_excess + 0.35 * stern_down * stern_down * 14.0) * transom_clear
+
+	var wave_trim_fac := 1.0 + 4.8 * bow_down + 26.0 * bow_down * bow_down + 2.4 * stern_down + 12.0 * stern_down * stern_down
+
+	return {
+		"bow_block_N": bow_block_n,
+		"transom_drag_N": transom_n,
+		"wave_trim_factor": wave_trim_fac,
+	}

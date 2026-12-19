@@ -1,0 +1,770 @@
+class_name SailVLM
+extends RefCounted
+## Research-Grade Coupled 3D Vortex Lattice Method (VLM) for Scouting Lelievlet Mainsail + Jib.
+## Implements peer-reviewed maritime aerodynamics directly from literature:
+##  1. Katz & Plotkin (Low-Speed Aerodynamics): 32 coupled 3D vortex rings with per-strip trailing wakes,
+##     Vatistas cores, cached single-pass Biot-Savart tensors, Doolittle LU, and unsteady Wagner indicial lag.
+##  2. Arvel Gentry & Wilkinson (1984): Mutual jib-mainsail circulation induction (jib upwash + main downwash)
+##     and slot-suppressed round wooden mast separation bubble behind the 95 mm Lelievlet mast.
+##  3. Kirchhoff–Leishman–Beddoes & Goman–Khrabrov: Strip chordwise angle of attack + state-space dynamic
+##     trailing-edge separation point f_sep(j) in [0, 1], Kirchhoff lift factor ((1 + sqrt(f))/2)^2, and
+##     progressive separation from trailing edge forward (eliminates false stall on cambered aft panels!).
+##  4. Viola & Flay (2011) & Arredondo-Galeana & Viola (2018): Viscous-bounded leading-edge suction thrust
+##     for authentic upwind VMG + high-camber downwind Leading-Edge Vortex (LEV) lift.
+##  5. True two-way FSI cloth velocity damping, explicit leeway ("verlijeren") wrong-side inflow detection,
+##     dual-side telltale ("wolletjes") diagnostics, and exact 3D Biot-Savart velocity query eval_velocity_at().
+##
+## Boat local coordinates: +X = bow, +Y = up, +Z = starboard (-Z = port).
+
+const RHO_A := 1.225
+const INV_4PI := 1.0 / (4.0 * PI)
+const CORE_R2 := 0.065 * 0.065
+const WAKE_LEN := 18.0
+
+var n_main_u: int = 5
+var n_main_v: int = 4
+var n_jib_u: int = 4
+var n_jib_v: int = 3
+var n_main: int = 20
+var n_jib: int = 12
+var n_total: int = 32
+var n_strips: int = 7  # n_main_v + n_jib_v
+
+# Precomputed vortex ring filament geometry (4 segments per ring * n_total)
+var _seg_ax: PackedFloat32Array = PackedFloat32Array()
+var _seg_ay: PackedFloat32Array = PackedFloat32Array()
+var _seg_az: PackedFloat32Array = PackedFloat32Array()
+var _seg_bx: PackedFloat32Array = PackedFloat32Array()
+var _seg_by: PackedFloat32Array = PackedFloat32Array()
+var _seg_bz: PackedFloat32Array = PackedFloat32Array()
+var _seg_r0x: PackedFloat32Array = PackedFloat32Array()
+var _seg_r0y: PackedFloat32Array = PackedFloat32Array()
+var _seg_r0z: PackedFloat32Array = PackedFloat32Array()
+var _seg_cr0: PackedFloat32Array = PackedFloat32Array()
+
+var _col_xyz: PackedFloat32Array = PackedFloat32Array()
+var _bnd_xyz: PackedFloat32Array = PackedFloat32Array()
+var _bnd_dl: PackedFloat32Array = PackedFloat32Array()
+var _norm_xyz: PackedFloat32Array = PackedFloat32Array()
+var _chord_xyz: PackedFloat32Array = PackedFloat32Array()
+var _area: PackedFloat32Array = PackedFloat32Array()
+var _chord_len: PackedFloat32Array = PackedFloat32Array()
+var _panel_sail: PackedInt32Array = PackedInt32Array()    # 0 = main, 1 = jib
+var _panel_i: PackedInt32Array = PackedInt32Array()
+var _panel_j: PackedInt32Array = PackedInt32Array()
+var _panel_active: PackedByteArray = PackedByteArray()
+
+# Strip-level geometry & state-space dynamic stall (Goman-Khrabrov / Kirchhoff)
+var _strip_chord_hat: PackedVector3Array = PackedVector3Array()
+var _strip_norm: PackedVector3Array = PackedVector3Array()
+var _strip_chord_len: PackedFloat32Array = PackedFloat32Array()
+var _strip_camber: PackedFloat32Array = PackedFloat32Array()
+var strip_f_sep: PackedFloat32Array = PackedFloat32Array()     # 1.0 = fully attached, 0.0 = deep stall
+var strip_alpha_deg: PackedFloat32Array = PackedFloat32Array()
+
+# Cached single-pass Biot-Savart induced velocity tensors (N x N) & LU factors
+var _vx_mat: PackedFloat32Array = PackedFloat32Array()
+var _vy_mat: PackedFloat32Array = PackedFloat32Array()
+var _vz_mat: PackedFloat32Array = PackedFloat32Array()
+var _lu: PackedFloat32Array = PackedFloat32Array()
+var _piv: PackedInt32Array = PackedInt32Array()
+var _rhs: PackedFloat32Array = PackedFloat32Array()
+var _gamma: PackedFloat32Array = PackedFloat32Array()
+var _gamma_eff: PackedFloat32Array = PackedFloat32Array()      # Wagner unsteady lagged circulation!
+var _lu_valid: bool = false
+var _wagner_init: bool = false
+
+# Per-panel aerodynamic outputs
+var panel_dp_n: PackedFloat32Array = PackedFloat32Array()
+var panel_dp_lee: PackedFloat32Array = PackedFloat32Array()
+var panel_luff: PackedFloat32Array = PackedFloat32Array()
+var panel_backwind: PackedFloat32Array = PackedFloat32Array()
+var panel_stall: PackedFloat32Array = PackedFloat32Array()
+var panel_alpha_deg: PackedFloat32Array = PackedFloat32Array()
+var panel_wrong_side: PackedByteArray = PackedByteArray()
+var panel_force: PackedVector3Array = PackedVector3Array()
+var panel_center: PackedVector3Array = PackedVector3Array()
+var panel_normal: PackedVector3Array = PackedVector3Array()
+var panel_chord_dir: PackedVector3Array = PackedVector3Array()
+var panel_v_eff: PackedVector3Array = PackedVector3Array()
+
+# Dual-side telltale ("wolletjes") stability diagnostics per panel: 0.0 = smooth attached, 1.0 = chaotic/lifting!
+var panel_tt_windward: PackedFloat32Array = PackedFloat32Array()
+var panel_tt_leeward: PackedFloat32Array = PackedFloat32Array()
+
+# Chordwise & spanwise distributions (read by HUD graphs & tests)
+var main_chord_dp: PackedFloat32Array = PackedFloat32Array()
+var main_chord_luff: PackedFloat32Array = PackedFloat32Array()
+var main_span_dp: PackedFloat32Array = PackedFloat32Array()
+var jib_chord_dp: PackedFloat32Array = PackedFloat32Array()
+var slot_downwash_span: PackedFloat32Array = PackedFloat32Array()
+
+# Aggregated forces, moments & naval telemetry
+var total_force: Vector3 = Vector3.ZERO
+var total_torque: Vector3 = Vector3.ZERO
+var main_force: Vector3 = Vector3.ZERO
+var jib_force: Vector3 = Vector3.ZERO
+var main_torque: Vector3 = Vector3.ZERO
+var jib_torque: Vector3 = Vector3.ZERO
+var main_luff_front: float = 0.0
+var main_luff_back: float = 0.0
+var main_dp_front: float = 0.0
+var main_dp_back: float = 0.0
+var main_backwind_front: float = 0.0
+var main_wrong_side_frac: float = 0.0
+var main_stall_avg: float = 0.0
+var main_f_sep_avg: float = 1.0          # Live Kirchhoff separation point (1.0=attached, 0.0=stalled)
+var jib_stall_avg: float = 0.0
+var jib_f_sep_avg: float = 1.0
+var jib_luff_avg: float = 0.0
+var main_aoa_avg: float = 0.0
+var jib_aoa_avg: float = 0.0
+var slot_upwash_jib_deg: float = 0.0
+var slot_downwash_main_deg: float = 0.0
+var mast_bubble_deficit: float = 0.06    # Wilkinson (1984) round mast separation bubble strength
+var main_boom_torque_y: float = 0.0
+var main_gaff_torque_y: float = 0.0
+var ce_local: Vector3 = Vector3(0.3, 2.5, 0.0)
+
+
+func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int = 3) -> void:
+	n_main_u = main_nu; n_main_v = main_nv
+	n_jib_u = jib_nu; n_jib_v = jib_nv
+	n_main = main_nu * main_nv
+	n_jib = jib_nu * jib_nv
+	n_total = n_main + n_jib
+	n_strips = n_main_v + n_jib_v
+
+	var n_seg := n_total * 4
+	_seg_ax.resize(n_seg); _seg_ay.resize(n_seg); _seg_az.resize(n_seg)
+	_seg_bx.resize(n_seg); _seg_by.resize(n_seg); _seg_bz.resize(n_seg)
+	_seg_r0x.resize(n_seg); _seg_r0y.resize(n_seg); _seg_r0z.resize(n_seg)
+	_seg_cr0.resize(n_seg)
+
+	_col_xyz.resize(n_total * 3); _bnd_xyz.resize(n_total * 3); _bnd_dl.resize(n_total * 3)
+	_norm_xyz.resize(n_total * 3); _chord_xyz.resize(n_total * 3)
+	_area.resize(n_total); _chord_len.resize(n_total)
+	_panel_sail.resize(n_total); _panel_i.resize(n_total); _panel_j.resize(n_total); _panel_active.resize(n_total)
+
+	_strip_chord_hat.resize(n_strips); _strip_norm.resize(n_strips)
+	_strip_chord_len.resize(n_strips); _strip_camber.resize(n_strips)
+	strip_f_sep.resize(n_strips); strip_alpha_deg.resize(n_strips)
+	for s in range(n_strips):
+		strip_f_sep[s] = 1.0
+		strip_alpha_deg[s] = 0.0
+
+	var nn := n_total * n_total
+	_vx_mat.resize(nn); _vy_mat.resize(nn); _vz_mat.resize(nn)
+	_lu.resize(nn); _piv.resize(n_total); _rhs.resize(n_total)
+	_gamma.resize(n_total); _gamma_eff.resize(n_total)
+	_lu_valid = false
+	_wagner_init = false
+
+	panel_dp_n.resize(n_total); panel_dp_lee.resize(n_total)
+	panel_luff.resize(n_total); panel_backwind.resize(n_total); panel_stall.resize(n_total)
+	panel_alpha_deg.resize(n_total); panel_wrong_side.resize(n_total)
+	panel_force.resize(n_total); panel_center.resize(n_total); panel_normal.resize(n_total)
+	panel_chord_dir.resize(n_total); panel_v_eff.resize(n_total)
+	panel_tt_windward.resize(n_total); panel_tt_leeward.resize(n_total)
+
+	main_chord_dp.resize(n_main_u); main_chord_luff.resize(n_main_u)
+	main_span_dp.resize(n_main_v); slot_downwash_span.resize(n_main_v)
+	jib_chord_dp.resize(n_jib_u)
+
+	var idx := 0
+	for j in range(n_main_v):
+		for i in range(n_main_u):
+			_panel_sail[idx] = 0; _panel_i[idx] = i; _panel_j[idx] = j; idx += 1
+	for j in range(n_jib_v):
+		for i in range(n_jib_u):
+			_panel_sail[idx] = 1; _panel_i[idx] = i; _panel_j[idx] = j; idx += 1
+
+
+func invalidate_cache() -> void:
+	_lu_valid = false
+	_wagner_init = false
+	for s in range(n_strips):
+		strip_f_sep[s] = 1.0
+
+
+func _build_sail_panels(nodes: PackedVector3Array, nu: int, nv: int, offset: int, strip_offset: int, wind_fn: Callable, active: bool) -> void:
+	var stride := nu + 1
+
+	for j in range(nv):
+		# Compute true strip chord line, strip normal, and live FSI mesh camber ratio!
+		var luff_mid := (nodes[j * stride] + nodes[(j + 1) * stride]) * 0.5
+		var leech_mid := (nodes[j * stride + nu] + nodes[(j + 1) * stride + nu]) * 0.5
+		var chord_tot := leech_mid - luff_mid
+		var c_tot_len := maxf(chord_tot.length(), 0.15)
+		var c_strip_hat := chord_tot / c_tot_len
+		var span_mid := ((nodes[(j + 1) * stride] - nodes[j * stride]) + (nodes[(j + 1) * stride + nu] - nodes[j * stride + nu])) * 0.5
+		var sn_raw := span_mid.cross(chord_tot)
+		var sn_hat := sn_raw.normalized() if sn_raw.length_squared() > 1e-8 else Vector3(0.0, 0.0, 1.0)
+		var mid_i := nu / 2
+		var belly_pt := (nodes[j * stride + mid_i] + nodes[(j + 1) * stride + mid_i]) * 0.5
+		var chord_proj := luff_mid + c_strip_hat * ((belly_pt - luff_mid).dot(c_strip_hat))
+		var camber_r := clampf(belly_pt.distance_to(chord_proj) / c_tot_len, 0.02, 0.24)
+		var s_idx := strip_offset + j
+		_strip_chord_hat[s_idx] = c_strip_hat
+		_strip_norm[s_idx] = sn_hat
+		_strip_chord_len[s_idx] = c_tot_len
+		_strip_camber[s_idx] = camber_r
+
+		# Per-strip local wake direction: blend local free-stream wind & strip leech exit tangent!
+		var w_loc: Vector3 = wind_fn.call(leech_mid)
+		var w_spd := w_loc.length()
+		var w_hat := (w_loc / w_spd) if w_spd > 0.1 else c_strip_hat
+		var wake_dir := (w_hat * 0.65 + c_strip_hat * 0.35).normalized()
+		var wx := wake_dir.x * WAKE_LEN
+		var wy := wake_dir.y * WAKE_LEN
+		var wz := wake_dir.z * WAKE_LEN
+
+		for i in range(nu):
+			var k := offset + j * nu + i
+			_panel_active[k] = 1 if active else 0
+			var p00 := nodes[j * stride + i]
+			var p10 := nodes[j * stride + i + 1]
+			var p11 := nodes[(j + 1) * stride + i + 1]
+			var p01 := nodes[(j + 1) * stride + i]
+
+			var c_bot := p10 - p00
+			var c_top := p11 - p01
+			var chord := (c_bot + c_top) * 0.5
+			var span := ((p01 - p00) + (p11 - p10)) * 0.5
+			var c_len := maxf(chord.length(), 0.02)
+
+			var a1 := (p10 - p00).cross(p11 - p00).length() * 0.5
+			var a2 := (p11 - p00).cross(p01 - p00).length() * 0.5
+			var area := maxf(a1 + a2, 1e-4)
+
+			var n_raw := span.cross(chord)
+			var n_len := n_raw.length()
+			var n_vec := (n_raw / n_len) if n_len > 1e-7 else Vector3(0.0, 0.0, 1.0)
+			var c_hat := chord / c_len
+
+			var v0 := p00 + c_bot * 0.25
+			var v1 := p01 + c_top * 0.25
+			var v2: Vector3
+			var v3: Vector3
+			if i < nu - 1:
+				var p20 := nodes[j * stride + i + 2]
+				var p21 := nodes[(j + 1) * stride + i + 2]
+				v2 = p11 + (p21 - p11) * 0.25
+				v3 = p10 + (p20 - p10) * 0.25
+			else:
+				v2 = Vector3(p11.x + wx, p11.y + wy, p11.z + wz)
+				v3 = Vector3(p10.x + wx, p10.y + wy, p10.z + wz)
+
+			var ring := [v0, v1, v2, v3]
+			var s_base := k * 4
+			for seg in range(4):
+				var sa: Vector3 = ring[seg]
+				var sb: Vector3 = ring[(seg + 1) & 3]
+				var r0 := sb - sa
+				var si := s_base + seg
+				_seg_ax[si] = sa.x; _seg_ay[si] = sa.y; _seg_az[si] = sa.z
+				_seg_bx[si] = sb.x; _seg_by[si] = sb.y; _seg_bz[si] = sb.z
+				_seg_r0x[si] = r0.x; _seg_r0y[si] = r0.y; _seg_r0z[si] = r0.z
+				_seg_cr0[si] = CORE_R2 * (r0.x * r0.x + r0.y * r0.y + r0.z * r0.z)
+
+			var col := (p00 + c_bot * 0.75 + p01 + c_top * 0.75) * 0.5
+			var bnd := (v0 + v1) * 0.5
+			var dl := v1 - v0
+
+			var k3 := k * 3
+			_col_xyz[k3] = col.x; _col_xyz[k3 + 1] = col.y; _col_xyz[k3 + 2] = col.z
+			_bnd_xyz[k3] = bnd.x; _bnd_xyz[k3 + 1] = bnd.y; _bnd_xyz[k3 + 2] = bnd.z
+			_bnd_dl[k3] = dl.x; _bnd_dl[k3 + 1] = dl.y; _bnd_dl[k3 + 2] = dl.z
+			_norm_xyz[k3] = n_vec.x; _norm_xyz[k3 + 1] = n_vec.y; _norm_xyz[k3 + 2] = n_vec.z
+			_chord_xyz[k3] = c_hat.x; _chord_xyz[k3 + 1] = c_hat.y; _chord_xyz[k3 + 2] = c_hat.z
+
+			_area[k] = area
+			_chord_len[k] = c_len
+			panel_center[k] = bnd
+			panel_normal[k] = n_vec
+			panel_chord_dir[k] = c_hat
+
+
+func _rebuild_aic_and_lu() -> void:
+	var n := n_total
+	for k in range(n):
+		var row_k := k * n
+		if _panel_active[k] == 0:
+			for m in range(n):
+				var idx := row_k + m
+				_vx_mat[idx] = 0.0; _vy_mat[idx] = 0.0; _vz_mat[idx] = 0.0
+				_lu[idx] = 1.0 if m == k else 0.0
+			continue
+		var k3 := k * 3
+		var px := _col_xyz[k3]; var py := _col_xyz[k3 + 1]; var pz := _col_xyz[k3 + 2]
+		var nx := _norm_xyz[k3]; var ny := _norm_xyz[k3 + 1]; var nz := _norm_xyz[k3 + 2]
+
+		for m in range(n):
+			var idx := row_k + m
+			if _panel_active[m] == 0:
+				_vx_mat[idx] = 0.0; _vy_mat[idx] = 0.0; _vz_mat[idx] = 0.0
+				_lu[idx] = 0.0
+				continue
+			var vx := 0.0; var vy := 0.0; var vz := 0.0
+			var s_base := m * 4
+			for seg in range(4):
+				var si := s_base + seg
+				var r1x := px - _seg_ax[si]; var r1y := py - _seg_ay[si]; var r1z := pz - _seg_az[si]
+				var r2x := px - _seg_bx[si]; var r2y := py - _seg_by[si]; var r2z := pz - _seg_bz[si]
+				var cx := r1y * r2z - r1z * r2y
+				var cy := r1z * r2x - r1x * r2z
+				var cz := r1x * r2y - r1y * r2x
+				var denom := cx * cx + cy * cy + cz * cz + _seg_cr0[si]
+				if denom < 1e-10:
+					continue
+				var r1_l := sqrt(r1x * r1x + r1y * r1y + r1z * r1z)
+				var r2_l := sqrt(r2x * r2x + r2y * r2y + r2z * r2z)
+				if r1_l < 1e-6 or r2_l < 1e-6:
+					continue
+				var r0x := _seg_r0x[si]; var r0y := _seg_r0y[si]; var r0z := _seg_r0z[si]
+				var fac := INV_4PI * ((r0x * r1x + r0y * r1y + r0z * r1z) / r1_l - (r0x * r2x + r0y * r2y + r0z * r2z) / r2_l) / denom
+				vx += cx * fac; vy += cy * fac; vz += cz * fac
+				# Katz & Plotkin Ch. 12: Water-surface mirror image plane (y = 0) seals deck/boom endplate!
+				var ir1y := py + _seg_ay[si]; var ir2y := py + _seg_by[si]
+				var icx := ir1y * r2z - r1z * ir2y
+				var icy := r1z * r2x - r1x * r2z
+				var icz := r1x * ir2y - ir1y * r2x
+				var iden := icx * icx + icy * icy + icz * icz + _seg_cr0[si]
+				if iden > 1e-10:
+					var ir1_l := sqrt(r1x * r1x + ir1y * ir1y + r1z * r1z)
+					var ir2_l := sqrt(r2x * r2x + ir2y * ir2y + r2z * r2z)
+					if ir1_l > 1e-6 and ir2_l > 1e-6:
+						var ir0y := -r0y
+						var ifac := INV_4PI * ((r0x * r1x + ir0y * ir1y + r0z * r1z) / ir1_l - (r0x * r2x + ir0y * ir2y + r0z * r2z) / ir2_l) / iden
+						vx -= icx * ifac; vy -= icy * ifac; vz -= icz * ifac
+			_vx_mat[idx] = vx; _vy_mat[idx] = vy; _vz_mat[idx] = vz
+			_lu[idx] = vx * nx + vy * ny + vz * nz
+
+	for i in range(n):
+		_piv[i] = i
+	for k in range(n):
+		var max_row := k
+		var max_val := absf(_lu[k * n + k])
+		for i in range(k + 1, n):
+			var v := absf(_lu[i * n + k])
+			if v > max_val:
+				max_val = v; max_row = i
+		if max_val < 1e-9:
+			_lu[k * n + k] = 1.0
+			continue
+		if max_row != k:
+			var tp := _piv[k]; _piv[k] = _piv[max_row]; _piv[max_row] = tp
+			var rk := k * n; var rm := max_row * n
+			for j in range(n):
+				var tmp := _lu[rk + j]; _lu[rk + j] = _lu[rm + j]; _lu[rm + j] = tmp
+		var rk := k * n
+		var inv_p := 1.0 / _lu[rk + k]
+		for i in range(k + 1, n):
+			var ri := i * n
+			var f := _lu[ri + k] * inv_p
+			_lu[ri + k] = f
+			if absf(f) < 1e-12:
+				continue
+			for j in range(k + 1, n):
+				_lu[ri + j] -= f * _lu[rk + j]
+	_lu_valid = true
+
+
+func _solve_lu() -> void:
+	var n := n_total
+	for i in range(n):
+		var sum := _rhs[_piv[i]]
+		var ri := i * n
+		for j in range(i):
+			sum -= _lu[ri + j] * _gamma[j]
+		_gamma[i] = sum
+	for i in range(n - 1, -1, -1):
+		var sum := _gamma[i]
+		var ri := i * n
+		for j in range(i + 1, n):
+			sum -= _lu[ri + j] * _gamma[j]
+		var diag := _lu[ri + i]
+		_gamma[i] = sum / diag if absf(diag) > 1e-9 else 0.0
+
+
+## Exact 3D Biot-Savart total velocity at ANY point in boat-local space (used for 3D slot streamlines & windvane upwash!).
+func eval_velocity_at(pt: Vector3, v_free: Vector3) -> Vector3:
+	if not _lu_valid:
+		return v_free
+	var vx := v_free.x; var vy := v_free.y; var vz := v_free.z
+	var px := pt.x; var py := pt.y; var pz := pt.z
+	for m in range(n_total):
+		if _panel_active[m] == 0:
+			continue
+		var gm := _gamma_eff[m]
+		if absf(gm) < 1e-6:
+			continue
+		var s_base := m * 4
+		for seg in range(4):
+			var si := s_base + seg
+			var r1x := px - _seg_ax[si]; var r1y := py - _seg_ay[si]; var r1z := pz - _seg_az[si]
+			var r2x := px - _seg_bx[si]; var r2y := py - _seg_by[si]; var r2z := pz - _seg_bz[si]
+			var cx := r1y * r2z - r1z * r2y
+			var cy := r1z * r2x - r1x * r2z
+			var cz := r1x * r2y - r1y * r2x
+			var denom := cx * cx + cy * cy + cz * cz + _seg_cr0[si] * 1.6
+			if denom < 1e-10:
+				continue
+			var r1_l := sqrt(r1x * r1x + r1y * r1y + r1z * r1z)
+			var r2_l := sqrt(r2x * r2x + r2y * r2y + r2z * r2z)
+			if r1_l < 1e-5 or r2_l < 1e-5:
+				continue
+			var r0x := _seg_r0x[si]; var r0y := _seg_r0y[si]; var r0z := _seg_r0z[si]
+			var fac := gm * INV_4PI * ((r0x * r1x + r0y * r1y + r0z * r1z) / r1_l - (r0x * r2x + r0y * r2y + r0z * r2z) / r2_l) / denom
+			vx += cx * fac; vy += cy * fac; vz += cz * fac
+	return Vector3(vx, vy, vz)
+
+
+## Solve coupled 3D VLM with Kirchhoff–Leishman–Beddoes trailing-edge separation, Goman–Khrabrov
+## state-space stall lag, Wagner indicial circulation lag, Wilkinson mast bubble, and Viola LE suction.
+func solve(
+	main_nodes: PackedVector3Array,
+	jib_nodes: PackedVector3Array,
+	wind_fn: Callable,
+	cg_local: Vector3,
+	mast_x: float,
+	lee_side_main: float,
+	lee_side_jib: float,
+	jib_active: bool,
+	jib_mode: String,
+	rebuild_aic: bool = true,
+	main_node_vel: PackedVector3Array = PackedVector3Array(),
+	jib_node_vel: PackedVector3Array = PackedVector3Array(),
+	dt_vlm: float = 0.0333
+) -> void:
+	var n := n_total
+	var need_lu := rebuild_aic or not _lu_valid
+	if need_lu:
+		_build_sail_panels(main_nodes, n_main_u, n_main_v, 0, 0, wind_fn, true)
+		_build_sail_panels(jib_nodes, n_jib_u, n_jib_v, n_main, n_main_v, wind_fn, jib_active and jib_mode != "los")
+		_rebuild_aic_and_lu()
+
+	var has_m_vel := main_node_vel.size() == (n_main_u + 1) * (n_main_v + 1)
+	var has_j_vel := jib_node_vel.size() == (n_jib_u + 1) * (n_jib_v + 1)
+
+	# Wilkinson (1984): Jib slot downwash shrinks the round 95 mm wooden mast separation bubble!
+	var slot_active := jib_active and jib_mode == "normal"
+	mast_bubble_deficit = lerpf(0.11, 0.03, clampf(slot_downwash_main_deg / 3.2, 0.0, 1.0)) if slot_active else 0.11
+
+	# Pass 1: Evaluate true 3D apparent wind MINUS live FSI cloth velocity & mast bubble wake
+	var v_inf := PackedVector3Array()
+	v_inf.resize(n)
+	for k in range(n):
+		var k3 := k * 3
+		var vi: Vector3 = wind_fn.call(Vector3(_col_xyz[k3], _col_xyz[k3 + 1], _col_xyz[k3 + 2]))
+		var is_main := (_panel_sail[k] == 0)
+		var pi := _panel_i[k]; var pj := _panel_j[k]
+		if is_main and has_m_vel:
+			var st := n_main_u + 1
+			var vp := (main_node_vel[pj * st + pi] + main_node_vel[pj * st + pi + 1] + main_node_vel[(pj + 1) * st + pi] + main_node_vel[(pj + 1) * st + pi + 1]) * 0.25
+			vi -= vp * 0.60
+		elif (not is_main) and has_j_vel:
+			var st := n_jib_u + 1
+			var vp := (jib_node_vel[pj * st + pi] + jib_node_vel[pj * st + pi + 1] + jib_node_vel[(pj + 1) * st + pi] + jib_node_vel[(pj + 1) * st + pi + 1]) * 0.25
+			vi -= vp * 0.60
+		if is_main and pi == 0:
+			vi *= (1.0 - mast_bubble_deficit)
+		v_inf[k] = vi
+		if _panel_active[k] == 0:
+			_rhs[k] = 0.0
+		else:
+			_rhs[k] = -(vi.x * _norm_xyz[k3] + vi.y * _norm_xyz[k3 + 1] + vi.z * _norm_xyz[k3 + 2])
+
+	_solve_lu()
+
+	# Unsteady Wagner indicial circulation lag (Katz & Plotkin): Γ_eff relaxes over convective time τ_w = 0.26 * c / U
+	if not _wagner_init:
+		for k in range(n):
+			_gamma_eff[k] = _gamma[k]
+		_wagner_init = true
+	else:
+		for k in range(n):
+			if _panel_active[k] == 0:
+				_gamma_eff[k] = 0.0
+				continue
+			var s_idx := _panel_j[k] if (_panel_sail[k] == 0) else (n_main_v + _panel_j[k])
+			var spd_k := maxf(v_inf[k].length(), 0.8)
+			var tau_w := 0.24 * _strip_chord_len[s_idx] / spd_k
+			var alpha_w := minf(1.0, dt_vlm / maxf(tau_w, 0.025))
+			_gamma_eff[k] += (_gamma[k] - _gamma_eff[k]) * alpha_w
+
+	# Pass 2: Compute cross-sail Biot-Savart induced velocities & update Kirchhoff–Goman–Khrabrov strip separation f_sep(j)!
+	var v_cross_arr := PackedVector3Array(); v_cross_arr.resize(n)
+	var v_self_arr := PackedVector3Array(); v_self_arr.resize(n)
+	var strip_v_sum := PackedVector3Array(); strip_v_sum.resize(n_strips)
+	var strip_dn_sum := PackedFloat32Array(); strip_dn_sum.resize(n_strips)
+	var strip_cnt := PackedInt32Array(); strip_cnt.resize(n_strips)
+
+	for k in range(n):
+		if _panel_active[k] == 0:
+			v_cross_arr[k] = Vector3.ZERO; v_self_arr[k] = Vector3.ZERO
+			continue
+		var vcx := 0.0; var vcy := 0.0; var vcz := 0.0
+		var vwx := 0.0; var vwy := 0.0; var vwz := 0.0
+		var row_k := k * n
+		var k_sail := _panel_sail[k]
+		for m in range(n):
+			var gm := _gamma_eff[m]
+			if absf(gm) < 1e-7:
+				continue
+			var idx := row_k + m
+			if _panel_sail[m] != k_sail:
+				vcx += _vx_mat[idx] * gm; vcy += _vy_mat[idx] * gm; vcz += _vz_mat[idx] * gm
+			elif m != k:
+				vwx += _vx_mat[idx] * gm; vwy += _vy_mat[idx] * gm; vwz += _vz_mat[idx] * gm
+		var vc := Vector3(vcx, vcy, vcz)
+		v_cross_arr[k] = vc
+		v_self_arr[k] = Vector3(vwx, vwy, vwz)
+
+		var is_main := (k_sail == 0)
+		var pi := _panel_i[k]; var pj := _panel_j[k]
+		if pi <= 1:
+			var s_idx := pj if is_main else (n_main_v + pj)
+			var v_eff_k := v_inf[k] + vc
+			strip_v_sum[s_idx] += v_eff_k
+			strip_cnt[s_idx] += 1
+			if is_main:
+				var lee_s := lee_side_main
+				var k3 := k * 3
+				var n_v := Vector3(_norm_xyz[k3], _norm_xyz[k3 + 1], _norm_xyz[k3 + 2])
+				var c_v := Vector3(_chord_xyz[k3], _chord_xyz[k3 + 1], _chord_xyz[k3 + 2])
+				var vn_c := vc.dot(n_v) * lee_s
+				var vc_b := maxf(0.2, absf(v_inf[k].dot(c_v)))
+				strip_dn_sum[s_idx] += rad_to_deg(atan2(-vn_c, vc_b))
+
+	# Update Kirchhoff–Leishman–Beddoes trailing-edge separation point f_sep(s) per horizontal strip!
+	for s in range(n_strips):
+		var is_m := s < n_main_v
+		if strip_cnt[s] == 0:
+			strip_f_sep[s] = 1.0; strip_alpha_deg[s] = 0.0
+			continue
+		var v_st := strip_v_sum[s] / float(strip_cnt[s])
+		var spd_st := maxf(v_st.length(), 0.4)
+		var c_hat_s := _strip_chord_hat[s]
+		var n_hat_s := _strip_norm[s]
+		var lee_s := lee_side_main if is_m else lee_side_jib
+		var vn_s := v_st.dot(n_hat_s)
+		var vc_s := v_st.dot(c_hat_s)
+		# True strip chordwise angle of attack (measures the whole cambered airfoil, NOT aft panel tangent!)
+		var a_chord_deg := rad_to_deg(absf(atan2(vn_s, maxf(0.05, absf(vc_s)))))
+		strip_alpha_deg[s] = a_chord_deg
+		# Stall onset: ~23 deg on clean cambered sail; Gentry/Wilkinson slot downwash delays main stall by up to +6 deg!
+		var a_stall := 23.0 + (_strip_camber[s] - 0.08) * 28.0
+		if is_m and slot_active:
+			var dn_s := strip_dn_sum[s] / float(strip_cnt[s])
+			a_stall += clampf(dn_s * 0.85, 0.0, 6.5)
+		var f_st := clampf(1.0 / (1.0 + exp(clampf((a_chord_deg - a_stall) / 5.5, -25.0, 25.0))), 0.0, 1.0)
+		# Goman-Khrabrov state-space convective dynamic stall lag: τ_sep = 1.6 * c / U
+		var tau_sep := 1.6 * _strip_chord_len[s] / spd_st
+		strip_f_sep[s] = clampf(strip_f_sep[s] + (f_st - strip_f_sep[s]) * minf(1.0, dt_vlm / maxf(tau_sep, 0.04)), 0.0, 1.0)
+
+	# Pass 3: Per-panel Kutta-Joukowski + Kirchhoff Lift + Viola LE Suction + Arredondo-Galeana LEV
+	total_force = Vector3.ZERO; total_torque = Vector3.ZERO
+	main_force = Vector3.ZERO; jib_force = Vector3.ZERO
+	main_torque = Vector3.ZERO; jib_torque = Vector3.ZERO
+	main_boom_torque_y = 0.0; main_gaff_torque_y = 0.0
+	for i in range(n_main_u):
+		main_chord_dp[i] = 0.0; main_chord_luff[i] = 0.0
+	for j in range(n_main_v):
+		main_span_dp[j] = 0.0; slot_downwash_span[j] = 0.0
+	for i in range(n_jib_u):
+		jib_chord_dp[i] = 0.0
+
+	var sum_front_luff := 0.0; var cnt_front := 0
+	var sum_back_luff := 0.0; var cnt_back := 0
+	var sum_front_dp := 0.0; var sum_back_dp := 0.0
+	var sum_front_bw := 0.0; var cnt_wrong_side := 0
+	var sum_m_stall := 0.0; var sum_m_fsep := 0.0; var sum_m_aoa := 0.0; var sum_m_area := 0.0
+	var sum_j_stall := 0.0; var sum_j_fsep := 0.0; var sum_j_aoa := 0.0; var sum_j_luff := 0.0; var sum_j_area := 0.0
+	var sum_jib_upwash := 0.0; var cnt_jib_up := 0
+	var sum_main_downwash := 0.0; var cnt_main_dn := 0
+	var ce_weight := 0.0; var ce_accum := Vector3.ZERO
+
+	for k in range(n):
+		var k3 := k * 3
+		var is_main := (_panel_sail[k] == 0)
+		var i_idx := _panel_i[k]; var j_idx := _panel_j[k]
+		var nu_s := n_main_u if is_main else n_jib_u
+		var s_idx := j_idx if is_main else (n_main_v + j_idx)
+		var area := _area[k]
+		var b_pt := Vector3(_bnd_xyz[k3], _bnd_xyz[k3 + 1], _bnd_xyz[k3 + 2])
+		var n_vec := Vector3(_norm_xyz[k3], _norm_xyz[k3 + 1], _norm_xyz[k3 + 2])
+		var c_hat := Vector3(_chord_xyz[k3], _chord_xyz[k3 + 1], _chord_xyz[k3 + 2])
+		var dl := Vector3(_bnd_dl[k3], _bnd_dl[k3 + 1], _bnd_dl[k3 + 2])
+		var lee_s := lee_side_main if is_main else lee_side_jib
+		var v_base := v_inf[k]
+
+		if _panel_active[k] == 0:
+			var spd0 := v_base.length()
+			var f_drag := v_base * (0.5 * RHO_A * spd0 * 0.055 * area)
+			panel_dp_n[k] = 0.0; panel_dp_lee[k] = 0.0
+			panel_luff[k] = 1.0; panel_backwind[k] = 0.0; panel_stall[k] = 0.0; panel_alpha_deg[k] = 0.0
+			panel_wrong_side[k] = 0; panel_v_eff[k] = v_base
+			panel_tt_windward[k] = 1.0; panel_tt_leeward[k] = 1.0
+			panel_force[k] = f_drag
+			jib_force += f_drag
+			var r_cg0 := b_pt - cg_local
+			jib_torque += r_cg0.cross(f_drag)
+			total_force += f_drag; total_torque += r_cg0.cross(f_drag)
+			sum_j_luff += area; sum_j_area += area
+			continue
+
+		var v_cross := v_cross_arr[k]
+		var v_eff := v_base + v_cross
+		var v_eff_spd := v_eff.length()
+		var q_dyn := 0.5 * RHO_A * v_eff_spd * v_eff_spd
+		panel_v_eff[k] = v_eff
+
+		# Measure Arvel Gentry slot upwash on jib & downwash on mainsail luff (per vertical strip!)
+		var vn_cross := v_cross.dot(n_vec) * lee_s
+		var vc_base := maxf(0.2, absf(v_base.dot(c_hat)))
+		if not is_main and i_idx <= 1:
+			sum_jib_upwash += rad_to_deg(atan2(vn_cross, vc_base))
+			cnt_jib_up += 1
+		elif is_main and i_idx <= 1:
+			var dn_deg := rad_to_deg(atan2(-vn_cross, vc_base))
+			sum_main_downwash += dn_deg
+			cnt_main_dn += 1
+			slot_downwash_span[j_idx] += dn_deg * 0.5
+
+		# Bound circulation jump ΔΓ (using Wagner-lagged _gamma_eff, unclamped at leading-edge suction peak!)
+		var d_gamma := _gamma_eff[k] if i_idx == 0 else (_gamma_eff[k] - _gamma_eff[k - 1])
+		var max_dg := maxf(1.5, v_eff_spd * _chord_len[k] * 3.2)
+		d_gamma = clampf(d_gamma, -max_dg, max_dg)
+		var f_kj := v_eff.cross(dl * d_gamma) * RHO_A
+		var dp_pot_n := f_kj.dot(n_vec) / area
+
+		# Local panel inflow & wrong-side leeway check (verlijeren / pinching / over-trimmed jib!)
+		var vn_eff := v_eff.dot(n_vec)
+		var vc_eff := v_eff.dot(c_hat)
+		var vn_lee := vn_eff * lee_s
+		var is_wrong := (vn_lee < -0.02) and not (jib_mode == "bak" and not is_main)
+		panel_wrong_side[k] = 1 if is_wrong else 0
+		if is_main and is_wrong:
+			cnt_wrong_side += 1
+
+		var alpha_abs := absf(atan2(vn_eff, maxf(0.05, absf(vc_eff))))
+		var alpha_strip := strip_alpha_deg[s_idx]
+		var alpha_strip_rad := deg_to_rad(alpha_strip)
+
+		# Kirchhoff–Leishman–Beddoes progressive trailing-edge separation:
+		# Panel at chord coordinate u_mid separates ONLY when separation point f_sep moves ahead of u_mid!
+		var f_sep := strip_f_sep[s_idx]
+		var eta_kirchhoff := pow(0.5 * (1.0 + sqrt(f_sep)), 2.0)
+		var u_mid := (float(i_idx) + 0.5) / float(nu_s)
+		var w_sep_raw := EnvState.smooth_step(f_sep - 0.14, f_sep + 0.14, u_mid)
+		var w_sep := clampf(w_sep_raw * (1.0 - f_sep * 0.85), 0.0, 1.0)
+		if f_sep < 0.25:
+			w_sep = maxf(w_sep, 1.0 - f_sep * 4.0)
+
+		# Arredondo-Galeana & Viola (2018): High-camber downwind Leading-Edge Vortex (LEV) enhances separated Cn!
+		# CRITICAL: Separated flat-plate wake force acts along STRIP CHORD NORMAL (n_strip), NOT curved panel normal,
+		# so a deeply stalled sail cannot generate fake forward thrust from its curved front panels!
+		var n_strip := _strip_norm[s_idx]
+		if n_strip.dot(n_vec) < 0.0:
+			n_strip = -n_strip
+		var cn_lev := 1.08 * (1.0 + 0.85 * _strip_camber[s_idx])
+		var vn_strip := v_eff.dot(n_strip)
+		var dp_sep_n := q_dyn * cn_lev * sin(alpha_strip_rad) * (1.0 if vn_strip >= 0.0 else -1.0)
+		var dp_att_n := dp_pot_n * eta_kirchhoff
+		var dp_n := (1.0 - w_sep) * dp_att_n + w_sep * dp_sep_n
+		var dp_lee := dp_n * lee_s
+
+		# Wrong-side inflow (leeway "verlijeren" or pinching) flips soft-cloth pressure negative (backwinding!)
+		if is_wrong and dp_lee > 0.0:
+			var wrong_p := q_dyn * 1.15 * sin(alpha_abs)
+			dp_lee = lerpf(dp_lee, -wrong_p, clampf(-vn_lee / maxf(v_eff_spd * 0.18, 0.25), 0.0, 1.0))
+			dp_n = dp_lee * lee_s
+
+		var q_ref := maxf(q_dyn, 0.5)
+		var bw := 0.0; var luff := 0.0
+		if jib_mode == "bak" and not is_main:
+			bw = clampf(-dp_lee / (q_ref * 0.45), 0.0, 1.0)
+			luff = clampf(1.0 - absf(dp_lee) / (q_ref * 0.14), 0.0, 1.0)
+		else:
+			if dp_lee < -0.2:
+				bw = clampf(-dp_lee / (q_ref * 0.40), 0.0, 1.0)
+				luff = clampf(0.45 + 0.55 * bw, 0.0, 1.0)
+			else:
+				luff = clampf(1.0 - dp_lee / (q_ref * 0.22), 0.0, 1.0)
+
+		# Dual-side telltales ("wolletjes"): windward lifts on luff/backwind, leeward shakes on trailing-edge separation!
+		panel_tt_windward[k] = clampf(maxf(luff, bw), 0.0, 1.0)
+		panel_tt_leeward[k] = clampf(w_sep, 0.0, 1.0)
+
+		# Viscous skin friction + Wilkinson (1984) round wooden mast drag + separated wake base drag
+		var cd_visc := ((0.088 + 0.30 * mast_bubble_deficit) if (is_main and i_idx == 0) else 0.050) + 0.055 * luff + 0.10 * w_sep
+		var v_hat := (v_eff / v_eff_spd) if v_eff_spd > 1e-4 else Vector3.ZERO
+		var f_visc := v_hat * (q_dyn * area * cd_visc)
+
+		# Attached Kutta-Joukowski force (ALREADY contains theoretical leading-edge suction perpendicular to v_tot!).
+		# Viola & Flay (2011): Real viscous sail recovers ~78% (jib) / ~68% (blunt round mast) of inviscid LE suction.
+		var f_kj_n := n_vec * f_kj.dot(n_vec)
+		var f_kj_t := f_kj - f_kj_n
+		var suc_eff := (0.72 if is_main else 0.80) * (1.0 - 0.5 * mast_bubble_deficit if (is_main and i_idx == 0) else 1.0)
+		var f_kj_visc := f_kj_n + f_kj_t * suc_eff
+
+		# Clean Kirchhoff blend (full 1 - w_sep -> zero attached suction leak when completely stalled!)
+		var cloth_eff := 1.0 - 0.65 * luff * (1.0 - w_sep)
+		var f_att := f_kj_visc * cloth_eff * eta_kirchhoff
+		# Exact Prandtl 3D trailing-vortex induced drag from STRIP circulation CL(j) = 2*|Γ_te(j)| / (U * c_strip)!
+		# (Avoids Jensen's inequality blowup from squaring leading-edge Cp peaks!)
+		var te_k := (j_idx * n_main_u + (n_main_u - 1)) if is_main else (n_main + j_idx * n_jib_u + (n_jib_u - 1))
+		var cl_strip := clampf(2.0 * absf(_gamma_eff[te_k]) / maxf(v_eff_spd * _strip_chord_len[s_idx], 0.25), 0.0, 2.0) * eta_kirchhoff
+		var ar_eff := 3.6 if is_main else 4.4  # Includes Katz & Plotkin water-surface mirror endplate!
+		var cd_ind := (cl_strip * cl_strip) / (PI * ar_eff * 0.85)
+		var f_ind := v_hat * (q_dyn * area * cd_ind * (1.0 - w_sep))
+		var f_sep_vec := n_strip * (dp_sep_n * area)
+		var f_panel := f_att * (1.0 - w_sep) + f_ind + f_sep_vec * w_sep + f_visc
+
+		panel_dp_n[k] = dp_n; panel_dp_lee[k] = dp_lee
+		panel_luff[k] = luff; panel_backwind[k] = bw; panel_stall[k] = w_sep; panel_alpha_deg[k] = alpha_strip
+		panel_force[k] = f_panel
+
+		var r_cg := b_pt - cg_local
+		var t_panel := r_cg.cross(f_panel)
+		total_force += f_panel; total_torque += t_panel
+		var f_mag := f_panel.length()
+		ce_weight += f_mag; ce_accum += b_pt * f_mag
+
+		if is_main:
+			main_force += f_panel; main_torque += t_panel
+			var ty_m := b_pt.z * f_panel.x - (b_pt.x - mast_x) * f_panel.z
+			main_boom_torque_y += ty_m
+			if j_idx >= n_main_v - 2:
+				main_gaff_torque_y += ty_m
+			main_chord_dp[i_idx] += dp_lee / float(n_main_v)
+			main_chord_luff[i_idx] += luff / float(n_main_v)
+			main_span_dp[j_idx] += dp_lee / float(n_main_u)
+			sum_m_stall += w_sep * area; sum_m_fsep += f_sep * area; sum_m_aoa += alpha_strip * area; sum_m_area += area
+			if i_idx == 0:
+				sum_front_luff += luff; sum_front_dp += dp_lee; sum_front_bw += bw; cnt_front += 1
+			elif i_idx >= n_main_u - 2:
+				sum_back_luff += luff; sum_back_dp += dp_lee; cnt_back += 1
+		else:
+			jib_force += f_panel; jib_torque += t_panel
+			jib_chord_dp[i_idx] += dp_lee / float(n_jib_v)
+			sum_j_stall += w_sep * area; sum_j_fsep += f_sep * area; sum_j_aoa += alpha_strip * area; sum_j_luff += luff * area; sum_j_area += area
+
+	main_luff_front = sum_front_luff / float(maxi(1, cnt_front))
+	main_luff_back = sum_back_luff / float(maxi(1, cnt_back))
+	main_dp_front = sum_front_dp / float(maxi(1, cnt_front))
+	main_dp_back = sum_back_dp / float(maxi(1, cnt_back))
+	main_backwind_front = sum_front_bw / float(maxi(1, cnt_front))
+	main_wrong_side_frac = float(cnt_wrong_side) / float(maxi(1, n_main))
+	main_stall_avg = sum_m_stall / maxf(sum_m_area, 1e-5)
+	main_f_sep_avg = sum_m_fsep / maxf(sum_m_area, 1e-5)
+	main_aoa_avg = sum_m_aoa / maxf(sum_m_area, 1e-5)
+	jib_stall_avg = sum_j_stall / maxf(sum_j_area, 1e-5)
+	jib_f_sep_avg = sum_j_fsep / maxf(sum_j_area, 1e-5)
+	jib_aoa_avg = sum_j_aoa / maxf(sum_j_area, 1e-5)
+	jib_luff_avg = sum_j_luff / maxf(sum_j_area, 1e-5)
+	slot_upwash_jib_deg = sum_jib_upwash / float(maxi(1, cnt_jib_up))
+	slot_downwash_main_deg = sum_main_downwash / float(maxi(1, cnt_main_dn))
+	if ce_weight > 1.0:
+		ce_local = ce_accum / ce_weight

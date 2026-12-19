@@ -405,7 +405,7 @@ func _create_sail_node(corners: Array, tex_front: ImageTexture, tex_back: ImageT
 	}
 
 
-static func _update_sail_buffers(sail_data: Dictionary, verts: PackedVector3Array) -> void:
+static func _update_sail_buffers(sail_data: Dictionary, verts: PackedVector3Array, cols: PackedColorArray = PackedColorArray()) -> void:
 	var n := verts.size()
 	var norms_f := PackedVector3Array()
 	var norms_b := PackedVector3Array()
@@ -429,6 +429,7 @@ static func _update_sail_buffers(sail_data: Dictionary, verts: PackedVector3Arra
 		norms_f[i] = nn
 		norms_b[i] = -nn
 
+	var has_col := cols.size() == n
 	var front_mesh: ArrayMesh = sail_data["front"].mesh
 	front_mesh.clear_surfaces()
 	var af := []
@@ -436,6 +437,8 @@ static func _update_sail_buffers(sail_data: Dictionary, verts: PackedVector3Arra
 	af[Mesh.ARRAY_VERTEX] = verts
 	af[Mesh.ARRAY_NORMAL] = norms_f
 	af[Mesh.ARRAY_TEX_UV] = sail_data["uvs_front"]
+	if has_col:
+		af[Mesh.ARRAY_COLOR] = cols
 	af[Mesh.ARRAY_INDEX] = idx_f
 	front_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, af)
 
@@ -446,6 +449,8 @@ static func _update_sail_buffers(sail_data: Dictionary, verts: PackedVector3Arra
 	ab[Mesh.ARRAY_VERTEX] = verts
 	ab[Mesh.ARRAY_NORMAL] = norms_b
 	ab[Mesh.ARRAY_TEX_UV] = sail_data["uvs_back"]
+	if has_col:
+		ab[Mesh.ARRAY_COLOR] = cols
 	ab[Mesh.ARRAY_INDEX] = sail_data["idx_back"]
 	back_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ab)
 
@@ -717,12 +722,18 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var g_ang := deg_to_rad(54.0)
 	var throat := [0.06, throat_y]
 	var peak := [0.06 - cos(g_ang) * (gaff_len - 0.1), throat_y + sin(g_ang) * (gaff_len - 0.1)]
+	# Gaff (rotates with physical gaff_twist_rad for FSI mainsail)
+	var gaff_piv := Node3D.new()
+	gaff_piv.position = Vector3(0.0, throat_y, 0.0)
+	boom_node.add_child(gaff_piv)
 	var gaff_mi := _make_mesh_node("gaff", 0.4)
 	if gaff_mi != null:
-		gaff_mi.position = Vector3(0.0, throat_y, 0.0)
 		gaff_mi.rotation.z = PI * 0.5 - g_ang
 		gaff_mi.visible = show_sails
-		boom_node.add_child(gaff_mi)
+		gaff_piv.add_child(gaff_mi)
+	parts["gaff_piv"] = gaff_piv
+	parts["gaff_mi"] = gaff_mi
+	parts["gaff_base_ang"] = g_ang
 
 	var sail_hex := "#eeeae2" if white_sails else "#7a2826"
 	var mc := [[0.07, 0.05], [-(boom_len - 0.12), 0.06], peak, throat]
@@ -737,7 +748,113 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var port_t := _get_sail_texture({"col": sail_hex, "logo": with_logo and not white_sails, "reef": true, "poly": poly, "lx": lily[0], "ly": lily[1], "nx": num_lo[0], "ny": num_lo[1], "mirror": true})
 	var stbd_t := _get_sail_texture({"col": sail_hex, "logo": with_logo and not white_sails, "reef": true, "poly": poly, "lx": lily[0], "ly": lily[1], "nx": num_hi[0], "ny": num_hi[1], "mirror": false})
 	var main_sail := _create_sail_node(mc, port_t, stbd_t, false)
-	boom_node.add_child(main_sail["node"])
+	if bool(opts.get("fsi", false)):
+		# FSI sails live directly in boat-local coordinates so cloth nodes map 1-to-1!
+		group.add_child(main_sail["node"])
+
+		# 1. 3D pressure vector arrows + CG/CB stability lever overlay (toggleable with P key / Drukkaart)
+		var arrow_im := ImmediateMesh.new()
+		var arrow_mat := StandardMaterial3D.new()
+		arrow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		arrow_mat.vertex_color_use_as_albedo = true
+		arrow_mat.no_depth_test = false
+		var arrow_mi := MeshInstance3D.new()
+		arrow_mi.name = "PressureArrows"
+		arrow_mi.mesh = arrow_im
+		arrow_mi.material_override = arrow_mat
+		arrow_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arrow_mi.visible = false
+		group.add_child(arrow_mi)
+		parts["pressure_arrows_mi"] = arrow_mi
+		parts["pressure_arrows_im"] = arrow_im
+
+		# 2. 3D Animated Dual-Side Telltales ("wolletjes": port=red, stbd=green) — always live on sails!
+		var tt_im := ImmediateMesh.new()
+		var tt_mat := StandardMaterial3D.new()
+		tt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		tt_mat.vertex_color_use_as_albedo = true
+		var tt_mi := MeshInstance3D.new()
+		tt_mi.name = "SailTelltales"
+		tt_mi.mesh = tt_im
+		tt_mi.material_override = tt_mat
+		tt_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		group.add_child(tt_mi)
+		parts["telltales_mi"] = tt_mi
+		parts["telltales_im"] = tt_im
+
+		# 3. 3D Live VLM Biot-Savart Slot Streamlines (toggleable with O key / Stroom button)
+		var sl_im := ImmediateMesh.new()
+		var sl_mat := StandardMaterial3D.new()
+		sl_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sl_mat.vertex_color_use_as_albedo = true
+		var sl_mi := MeshInstance3D.new()
+		sl_mi.name = "SlotStreamlines"
+		sl_mi.mesh = sl_im
+		sl_mi.material_override = sl_mat
+		sl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sl_mi.visible = false
+		group.add_child(sl_mi)
+		parts["streamlines_mi"] = sl_mi
+		parts["streamlines_im"] = sl_im
+		parts["streamlines_tick"] = 0
+
+		# 4. 3D Live CG (Orange) & CB (Cyan-Blue) Stability Markers (visible through hull when Drukkaart is ON)
+		var cg_mat := StandardMaterial3D.new()
+		cg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cg_mat.albedo_color = Color(1.0, 0.52, 0.08)
+		cg_mat.no_depth_test = true
+		var cg_sp := SphereMesh.new()
+		cg_sp.radius = 0.11; cg_sp.height = 0.22
+		var cg_mi := MeshInstance3D.new()
+		cg_mi.name = "MarkerCG"
+		cg_mi.mesh = cg_sp; cg_mi.material_override = cg_mat
+		cg_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cg_mi.visible = false
+		group.add_child(cg_mi)
+
+		var cb_mat := StandardMaterial3D.new()
+		cb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cb_mat.albedo_color = Color(0.15, 0.72, 1.0)
+		cb_mat.no_depth_test = true
+		var cb_sp := SphereMesh.new()
+		cb_sp.radius = 0.11; cb_sp.height = 0.22
+		var cb_mi := MeshInstance3D.new()
+		cb_mi.name = "MarkerCB"
+		cb_mi.mesh = cb_sp; cb_mi.material_override = cb_mat
+		cb_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cb_mi.visible = false
+		group.add_child(cb_mi)
+
+		var stab_im := ImmediateMesh.new()
+		var stab_mat := StandardMaterial3D.new()
+		stab_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		stab_mat.vertex_color_use_as_albedo = true
+		stab_mat.no_depth_test = true
+		var stab_mi := MeshInstance3D.new()
+		stab_mi.name = "StabilityVector"
+		stab_mi.mesh = stab_im; stab_mi.material_override = stab_mat
+		stab_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stab_mi.visible = false
+		group.add_child(stab_mi)
+
+		parts["cg_mi"] = cg_mi
+		parts["cb_mi"] = cb_mi
+		parts["stab_mi"] = stab_mi
+		parts["stab_im"] = stab_im
+
+		# 5. Live Jib Sheet Rope & Movable Fairlead Car Visual
+		var js_im := ImmediateMesh.new()
+		var js_mat := StandardMaterial3D.new()
+		js_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		js_mat.albedo_color = Color(0.92, 0.88, 0.78)
+		var js_mi := MeshInstance3D.new()
+		js_mi.name = "JibSheetLine"
+		js_mi.mesh = js_im; js_mi.material_override = js_mat
+		js_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		group.add_child(js_mi)
+		parts["jib_sheet_im"] = js_im
+	else:
+		boom_node.add_child(main_sail["node"])
 	main_sail["node"].visible = show_sails
 
 	# Jib on the forestay
@@ -773,7 +890,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	group.add_child(brd_piv)
 	parts["board"] = brd_piv
 
-	# Hiking crew
+	# Hiking crew (2 primary + 2 optional scouts for 2/3/4 crew load!)
 	if with_crew:
 		var helm := _build_person(Color(0.95, 0.45, 0.08))
 		group.add_child(helm)
@@ -781,6 +898,15 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		group.add_child(mate)
 		parts["crew"].append({"node": helm, "x": -1.6, "s": 1.0})
 		parts["crew"].append({"node": mate, "x": -0.25, "s": 1.0})
+		if bool(opts.get("fsi", false)):
+			var s3 := _build_person(Color(0.22, 0.68, 0.35))
+			s3.visible = false
+			group.add_child(s3)
+			var s4 := _build_person(Color(0.22, 0.52, 0.88))
+			s4.visible = false
+			group.add_child(s4)
+			parts["crew"].append({"node": s3, "x": -0.75, "s": 1.0})
+			parts["crew"].append({"node": s4, "x": 0.35, "s": 1.0})
 
 	parts["boom"] = boom_node
 	parts["main"] = main_sail
@@ -841,3 +967,344 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 		var cs := float(c["s"])
 		node.position = Vector3(cx, model.hull_ys(t2) - 0.2, cs * w)
 		node.rotation = Vector3(cs * clampf(0.15 + heel_v * 1.2, 0.0, 0.6), PI * 0.5 if cs > 0.0 else -PI * 0.5, 0.0)
+
+
+static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, stall: float) -> Color:
+	# Deep cyan/blue = backwinding (bakken, Δp < 0)
+	if backwind > 0.12 or dp_lee < -0.5:
+		var t_bw := clampf(maxf(backwind, -dp_lee / 18.0), 0.0, 1.0)
+		return Color(0.25, 0.80, 1.0).lerp(Color(0.08, 0.30, 1.0), t_bw)
+	# Pale cream/yellow = luffing / fluttering (klapperen, Δp ≈ 0)
+	if luff > 0.42:
+		return Color(0.60, 0.92, 0.40).lerp(Color(1.0, 0.95, 0.55), clampf((luff - 0.42) / 0.58, 0.0, 1.0))
+	# Red/orange = stalled / separated (overtrek)
+	if stall > 0.30:
+		return Color(1.0, 0.68, 0.14).lerp(Color(1.0, 0.18, 0.12), clampf((stall - 0.30) / 0.55, 0.0, 1.0))
+	# Vibrant emerald green -> bright lime = healthy attached aerodynamic lift!
+	var lift_t := clampf(dp_lee / 28.0, 0.0, 1.0)
+	return Color(0.10, 0.52, 0.35).lerp(Color(0.18, 0.96, 0.45), lift_t)
+
+
+static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: SailVLM, panel_offset: int, heatmap_blend: float) -> void:
+	# Smoothly upsample FSI cloth node grid (cloth.nu x cloth.nv) onto the 14x12 visual sail mesh + per-panel VLM pressure colors!
+	var c_nu := cloth.nu
+	var c_nv := cloth.nv
+	var c_stride := c_nu + 1
+	var c_pos := cloth.pos
+
+	# First build panel color grid (c_nu x c_nv)
+	var p_cols: Array[Color] = []
+	p_cols.resize(c_nu * c_nv)
+	for j in range(c_nv):
+		for i in range(c_nu):
+			var k := panel_offset + j * c_nu + i
+			p_cols[j * c_nu + i] = _panel_pressure_color(vlm.panel_dp_lee[k], vlm.panel_luff[k], vlm.panel_backwind[k], vlm.panel_stall[k])
+
+	var n_v := (SAIL_NU + 1) * (SAIL_NV + 1)
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	verts.resize(n_v)
+	cols.resize(n_v)
+
+	for j in range(SAIL_NV + 1):
+		var v_f := float(j) / float(SAIL_NV)
+		var fv := v_f * float(c_nv)
+		var j0 := mini(int(floorf(fv)), c_nv - 1)
+		var tv := fv - float(j0)
+		var pj := mini(int(floorf(v_f * float(c_nv))), c_nv - 1)
+		for i in range(SAIL_NU + 1):
+			var u_f := float(i) / float(SAIL_NU)
+			var fu := u_f * float(c_nu)
+			var i0 := mini(int(floorf(fu)), c_nu - 1)
+			var tu := fu - float(i0)
+			var k_v := j * (SAIL_NU + 1) + i
+
+			var p00 := c_pos[j0 * c_stride + i0]
+			var p10 := c_pos[j0 * c_stride + i0 + 1]
+			var p01 := c_pos[(j0 + 1) * c_stride + i0]
+			var p11 := c_pos[(j0 + 1) * c_stride + i0 + 1]
+			verts[k_v] = p00.lerp(p10, tu).lerp(p01.lerp(p11, tu), tv)
+
+			# Smooth bilinear color interpolation across adjacent VLM panels
+			var pfu := clampf(u_f * float(c_nu) - 0.5, 0.0, float(c_nu - 1))
+			var pfv := clampf(v_f * float(c_nv) - 0.5, 0.0, float(c_nv - 1))
+			var pi0 := int(floorf(pfu)); var pi1 := mini(pi0 + 1, c_nu - 1); var ctu := pfu - float(pi0)
+			var pj0 := int(floorf(pfv)); var pj1 := mini(pj0 + 1, c_nv - 1); var ctv := pfv - float(pj0)
+			var c00 := p_cols[pj0 * c_nu + pi0]
+			var c10 := p_cols[pj0 * c_nu + pi1]
+			var c01 := p_cols[pj1 * c_nu + pi0]
+			var c11 := p_cols[pj1 * c_nu + pi1]
+			cols[k_v] = c00.lerp(c10, ctu).lerp(c01.lerp(c11, ctu), ctv)
+
+	_update_sail_buffers(sail_data, verts, cols)
+	var fm: ShaderMaterial = sail_data["front"].material_override
+	var bm: ShaderMaterial = sail_data["back"].material_override
+	fm.set_shader_parameter("u_heatmap_blend", heatmap_blend)
+	bm.set_shader_parameter("u_heatmap_blend", heatmap_blend)
+
+
+func _draw_telltale_ribbon(im: ImmediateMesh, origin: Vector3, flow_dir: Vector3, normal: Vector3, col: Color, disorder: float, phase: float) -> void:
+	# Draw a 4-segment waving wool ribbon (len 0.24 m); streams smoothly when disorder < 0.2, lifts & twirls when luffing/stalled!
+	var p := origin
+	var seg_len := 0.06
+	for s_i in range(1, 5):
+		var frac := float(s_i) / 4.0
+		var lift_up := disorder * (0.55 + 0.45 * sin(phase + frac * 5.0))
+		var whip_lat := (0.04 + 0.55 * disorder) * sin(phase * 1.35 + frac * 6.5)
+		var seg_d := (flow_dir * (1.0 - 0.55 * disorder) + Vector3.UP * lift_up + normal * whip_lat).normalized()
+		var p_next := p + seg_d * seg_len
+		im.surface_set_color(col); im.surface_add_vertex(p)
+		im.surface_set_color(col); im.surface_add_vertex(p_next)
+		p = p_next
+
+
+func _update_telltales(parts: Dictionary, phys: BoatPhysics, t: float) -> void:
+	if not parts.has("telltales_im"):
+		return
+	var im: ImmediateMesh = parts["telltales_im"]
+	var vlm := phys.vlm
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+
+	var col_port := Color(1.0, 0.22, 0.20)  # Port ribbon = Red
+	var col_stbd := Color(0.18, 0.95, 0.38) # Starboard ribbon = Green
+
+	# Selected mainsail telltale panels: luff (i=0,1), mid-belly (i=2), and leech ribbons (i=4)
+	var main_tt_coords := [[0, 1], [0, 2], [1, 1], [1, 2], [2, 2], [4, 1], [4, 2], [4, 3]]
+	for c in main_tt_coords:
+		var i_p: int = c[0]; var j_p: int = c[1]
+		if i_p >= vlm.n_main_u or j_p >= vlm.n_main_v:
+			continue
+		var k := j_p * vlm.n_main_u + i_p
+		var ctr := vlm.panel_center[k]
+		var n_vec := vlm.panel_normal[k]
+		var c_dir := vlm.panel_chord_dir[k]
+		var lee_s := phys.side
+		# Normal pointing to starboard (+Z) vs port (-Z)
+		var n_stbd := n_vec if n_vec.z >= 0.0 else -n_vec
+		var dis_stbd := vlm.panel_tt_leeward[k] if lee_s > 0.0 else vlm.panel_tt_windward[k]
+		var dis_port := vlm.panel_tt_windward[k] if lee_s > 0.0 else vlm.panel_tt_leeward[k]
+		var ph := t * 18.0 + float(k) * 1.9
+		_draw_telltale_ribbon(im, ctr + n_stbd * 0.03, c_dir, n_stbd, col_stbd, dis_stbd, ph)
+		_draw_telltale_ribbon(im, ctr - n_stbd * 0.03, c_dir, -n_stbd, col_port, dis_port, ph + 1.1)
+
+	# Selected jib telltale panels: luff (i=0) & mid (i=1) across 3 heights!
+	var jib_tt_coords := [[0, 0], [0, 1], [0, 2], [1, 1], [3, 1]]
+	for c in jib_tt_coords:
+		var i_p: int = c[0]; var j_p: int = c[1]
+		if i_p >= vlm.n_jib_u or j_p >= vlm.n_jib_v:
+			continue
+		var k := vlm.n_main + j_p * vlm.n_jib_u + i_p
+		var ctr := vlm.panel_center[k]
+		var n_vec := vlm.panel_normal[k]
+		var c_dir := vlm.panel_chord_dir[k]
+		var lee_s := phys.jside
+		var n_stbd := n_vec if n_vec.z >= 0.0 else -n_vec
+		var dis_stbd := vlm.panel_tt_leeward[k] if lee_s > 0.0 else vlm.panel_tt_windward[k]
+		var dis_port := vlm.panel_tt_windward[k] if lee_s > 0.0 else vlm.panel_tt_leeward[k]
+		var ph := t * 19.5 + float(k) * 2.3
+		_draw_telltale_ribbon(im, ctr + n_stbd * 0.03, c_dir, n_stbd, col_stbd, dis_stbd, ph)
+		_draw_telltale_ribbon(im, ctr - n_stbd * 0.03, c_dir, -n_stbd, col_port, dis_port, ph + 1.3)
+
+	im.surface_end()
+
+
+func _update_slot_streamlines(parts: Dictionary, phys: BoatPhysics) -> void:
+	if not parts.has("streamlines_im"):
+		return
+	var tick := int(parts.get("streamlines_tick", 0))
+	parts["streamlines_tick"] = tick + 1
+	if tick % 3 != 0 and tick > 1:
+		return
+
+	var im: ImmediateMesh = parts["streamlines_im"]
+	var vlm := phys.vlm
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+
+	var v_ref := phys.eval_wind_at_local(Vector3(phys.mast_x_local, 2.5, 0.0))
+	var v_ref_spd := maxf(v_ref.length(), 0.5)
+	var v_hat := Vector3(v_ref.x, 0.0, v_ref.z).normalized()
+	if v_hat.length_squared() < 0.01:
+		v_hat = Vector3(-1.0, 0.0, 0.0)
+	var perp := Vector3(-v_hat.z, 0.0, v_hat.x) * phys.side  # + = toward leeward
+
+	# 9 streamlines: 3 heights (lower, mid-slot, upper-slot) x 3 lateral tracks (windward, slot, leeward)
+	var heights: Array[float] = [1.55, 2.55, 3.55]
+	var offsets: Array[float] = [-0.45, 0.12, 0.72]
+	var anchor := Vector3(1.55, 0.0, 0.0)
+
+	for h_y in heights:
+		for lat in offsets:
+			var pt := Vector3(anchor.x, h_y, 0.0) - v_hat * 2.1 + perp * lat
+			for s_i in range(18):
+				var v_free := phys.eval_wind_at_local(pt)
+				var v_tot := vlm.eval_velocity_at(pt, v_free)
+				var spd := v_tot.length()
+				if spd < 0.08:
+					break
+				var dir := v_tot / spd
+				var p_next := pt + dir * 0.34
+				# Color by speedup ratio |v_tot| / |v_free|: deep blue (slow) -> cyan (1.0) -> green-gold (accelerated!)
+				var ratio := spd / maxf(v_free.length(), 0.4)
+				var col: Color
+				if ratio < 1.0:
+					col = Color(0.22, 0.38, 1.0).lerp(Color(0.22, 0.88, 1.0), clampf((ratio - 0.65) / 0.35, 0.0, 1.0))
+				else:
+					col = Color(0.22, 0.88, 1.0).lerp(Color(1.0, 0.92, 0.25), clampf((ratio - 1.0) / 0.35, 0.0, 1.0))
+				im.surface_set_color(col); im.surface_add_vertex(pt)
+				im.surface_set_color(col); im.surface_add_vertex(p_next)
+
+				# Small directional arrowhead every 6 segments so airflow direction & upwash bend pop visually
+				if s_i == 5 or s_i == 11 or s_i == 17:
+					var side_a := dir.cross(Vector3.UP)
+					side_a = side_a.normalized() if side_a.length_squared() > 1e-4 else Vector3.RIGHT
+					var back := p_next - dir * 0.11
+					im.surface_set_color(col); im.surface_add_vertex(p_next)
+					im.surface_set_color(col); im.surface_add_vertex(back + side_a * 0.055)
+					im.surface_set_color(col); im.surface_add_vertex(p_next)
+					im.surface_set_color(col); im.surface_add_vertex(back - side_a * 0.055)
+				pt = p_next
+
+	im.surface_end()
+
+
+func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: bool, streamlines_on: bool = false) -> void:
+	# Boom & gaff physical angles (gaff rotates with gaff_twist_rad and pitches with piekeval!)
+	var boom_node: Node3D = parts["boom"]
+	boom_node.rotation.y = phys.main_cloth.boom_angle
+	if parts.has("gaff_piv"):
+		parts["gaff_piv"].rotation.y = phys.main_cloth.gaff_twist_rad
+		if parts.has("gaff_mi") and parts["gaff_mi"] != null:
+			var elev := float(parts["gaff_base_ang"]) + lerpf(-0.18, 0.14, phys.piekeval)
+			parts["gaff_mi"].rotation.z = PI * 0.5 - elev
+
+	# Rudder & Centreboard
+	var rud_piv: Node3D = parts["rud"]
+	var rud_axis: Vector3 = parts["rud_axis"]
+	rud_piv.basis = Basis(rud_axis, phys.rudder * 0.6)
+	parts["board"].rotation.z = -0.52 * (1.0 - phys.board)
+
+	# Update FSI mainsail & jib meshes with live cloth deformation + pressure heatmap
+	var hm_blend := 0.88 if heatmap_on else 0.0
+	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend)
+	_update_fsi_sail_mesh(parts["jib"], phys.jib_cloth, phys.vlm, phys.vlm.n_main, hm_blend)
+
+	# Live Jib Sheet Rope to movable fairlead car
+	if parts.has("jib_sheet_im"):
+		var jim: ImmediateMesh = parts["jib_sheet_im"]
+		jim.clear_surfaces()
+		jim.surface_begin(Mesh.PRIMITIVE_LINES)
+		var clew_p := phys.jib_cloth.pos[phys.jib_cloth.nu]
+		var lead_p := phys.jib_cloth.jib_lead_pt
+		jim.surface_add_vertex(clew_p)
+		jim.surface_add_vertex(lead_p)
+		# Small cross tick at fairlead car on gunwale
+		jim.surface_add_vertex(lead_p + Vector3(-0.08, 0.03, 0.0))
+		jim.surface_add_vertex(lead_p + Vector3(0.08, 0.03, 0.0))
+		jim.surface_end()
+
+	# 3D Animated Dual-Side Telltales ("wolletjes")
+	_update_telltales(parts, phys, t)
+
+	# 3D Live VLM Biot-Savart Slot Streamlines (key O)
+	if parts.has("streamlines_mi"):
+		var smi: MeshInstance3D = parts["streamlines_mi"]
+		smi.visible = streamlines_on
+		if streamlines_on:
+			_update_slot_streamlines(parts, phys)
+
+	# 3D Live CG (Orange) vs CB (Cyan-Blue) Stability Markers & Force Arrows (visible with Drukkaart P)
+	if parts.has("cg_mi"):
+		var cg_mi: MeshInstance3D = parts["cg_mi"]
+		var cb_mi: MeshInstance3D = parts["cb_mi"]
+		var stab_mi: MeshInstance3D = parts["stab_mi"]
+		cg_mi.visible = heatmap_on
+		cb_mi.visible = heatmap_on
+		stab_mi.visible = heatmap_on
+		if heatmap_on:
+			var cg_p := phys.hydro.cg_local
+			var cb_p := phys.hydro.cb_local
+			cg_mi.position = cg_p
+			cb_mi.position = cb_p
+			var sim: ImmediateMesh = parts["stab_im"]
+			sim.clear_surfaces()
+			sim.surface_begin(Mesh.PRIMITIVE_LINES)
+			# Connecting lever line CG <-> CB
+			var col_line := Color(1.0, 0.95, 0.35)
+			sim.surface_set_color(col_line); sim.surface_add_vertex(cg_p)
+			sim.surface_set_color(col_line); sim.surface_add_vertex(cb_p)
+			# Gravity vector down from CG (orange)
+			var col_g := Color(1.0, 0.52, 0.08)
+			sim.surface_set_color(col_g); sim.surface_add_vertex(cg_p)
+			sim.surface_set_color(col_g); sim.surface_add_vertex(cg_p + Vector3(0.0, -0.75, 0.0))
+			# Buoyancy vector up from CB (cyan-blue)
+			var col_b := Color(0.15, 0.72, 1.0)
+			sim.surface_set_color(col_b); sim.surface_add_vertex(cb_p)
+			sim.surface_set_color(col_b); sim.surface_add_vertex(cb_p + Vector3(0.0, 0.75, 0.0))
+			sim.surface_end()
+
+	# 3D Local Pressure Vector Arrows on every VLM panel (when heatmap_on)
+	if parts.has("pressure_arrows_mi"):
+		var ami: MeshInstance3D = parts["pressure_arrows_mi"]
+		ami.visible = heatmap_on
+		if heatmap_on:
+			var im: ImmediateMesh = parts["pressure_arrows_im"]
+			im.clear_surfaces()
+			im.surface_begin(Mesh.PRIMITIVE_LINES)
+			var vlm := phys.vlm
+			for k in range(vlm.n_total):
+				var p0 := vlm.panel_center[k]
+				var n_vec := vlm.panel_normal[k]
+				var dp_n := vlm.panel_dp_n[k]
+				var len_a := clampf(dp_n * 0.028, -1.1, 1.1)
+				if absf(len_a) < 0.04:
+					len_a = 0.05 * (1.0 if dp_n >= 0.0 else -1.0)
+				var p1 := p0 + n_vec * len_a
+				var col := _panel_pressure_color(vlm.panel_dp_lee[k], vlm.panel_luff[k], vlm.panel_backwind[k], vlm.panel_stall[k])
+				im.surface_set_color(col)
+				im.surface_add_vertex(p0)
+				im.surface_set_color(col)
+				im.surface_add_vertex(p1)
+				# Arrowhead barbs
+				var dir := (p1 - p0).normalized()
+				var side_v := dir.cross(Vector3.UP)
+				if side_v.length_squared() < 1e-4:
+					side_v = Vector3.RIGHT
+				else:
+					side_v = side_v.normalized()
+				var tip_back := p1 - dir * 0.10
+				im.surface_set_color(col); im.surface_add_vertex(p1)
+				im.surface_set_color(col); im.surface_add_vertex(tip_back + side_v * 0.05)
+				im.surface_set_color(col); im.surface_add_vertex(p1)
+				im.surface_set_color(col); im.surface_add_vertex(tip_back - side_v * 0.05)
+			im.surface_end()
+
+	# Masthead Windvane — includes real VLM sail upwash at masthead via eval_velocity_at()!
+	var vane_d: Dictionary = parts["vane"]
+	var vane_pt: Vector3 = vane_d["root"].position + Vector3(0.0, 0.37, 0.0)
+	var v_vane := phys.vlm.eval_velocity_at(vane_pt, phys.eval_wind_at_local(vane_pt))
+	vane_d["vane"].rotation.y = atan2(-v_vane.z, v_vane.x) + sin(t * 7.0) * 0.04
+	vane_d["flag"].rotation.x = sin(t * 11.0) * 0.12
+
+	# Move 3D crew figures to their EXACT dynamic 3D physics weight positions (2..4 scouts, fore/aft + port/stbd!)
+	var crew_pos := phys.hydro.crew_positions
+	var heel_abs := absf(phys.phi)
+	for i in range(parts["crew"].size()):
+		var c: Dictionary = parts["crew"][i]
+		var node: Node3D = c["node"]
+		if i >= crew_pos.size():
+			node.visible = false
+			continue
+		node.visible = true
+		var target_p := crew_pos[i]
+		var cx := target_p.x
+		var t2 := clampf((cx - model.xs) / model.hl, 0.04, 0.96)
+		var max_w := maxf(0.15, model.hull_hb(t2) - 0.16)
+		var cz := clampf(target_p.z, -max_w, max_w)
+		var cur_p := node.position
+		var want_p := Vector3(cx, model.hull_ys(t2) - 0.22, cz)
+		node.position = cur_p.lerp(want_p, 0.25)
+		var sgn := 1.0 if cz >= 0.0 else -1.0
+		var hike_lean := sgn * clampf((absf(cz) / maxf(max_w, 0.2)) * (0.18 + heel_abs * 1.1), 0.0, 0.65)
+		node.rotation = Vector3(hike_lean, PI * 0.5 if cz >= 0.0 else -PI * 0.5, 0.0)

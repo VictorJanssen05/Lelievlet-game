@@ -1,11 +1,11 @@
 extends Node3D
 ## Main game scene controller for Lelievlet op de Kralingse Plas (Godot 4.8).
-## Orchestrates EnvState, LakeData, ModelData, BoatPhysics (VletSim + 6-DOF waves),
-## BoatBuilder, WaterSystem, WorldBuilder, SprayAndStreaks, SailingAudio, Camera & HUD.
+## Runs the full 3D VLM + FSI Cloth Sail Mesh + 3D Submerged Hull Hydrostatics physics engine
+## with interactive 3D sail pressure heatmap (P), extra sail trims & crew weight controls (B/I/J/U/N/M/1-6).
 
 const WIND_LEVELS: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]
 const CAM_MODES: Array[String] = ["Volgen", "Vrij", "Aan boord"]
-const FIXED_DT := 1.0 / 120.0
+const FIXED_DT := 1.0 / 60.0
 
 var env: EnvState
 var lake: LakeData
@@ -29,8 +29,10 @@ var sim_t: float = 0.0
 var acc: float = 0.0
 var frame_idx: int = 0
 var last_out: Dictionary = {"speed": 0.0, "apparent": 0.0, "gust": 1.0, "vx": 0.0}
+var heatmap_on: bool = false
+var streamlines_on: bool = false
 
-# Controls & course-keeping assist
+# Controls, sail trims, crew weight, bailing & course-keeping assist
 var input_state: Dictionary = {
 	"rudder": 0.0,
 	"player": 0.0,
@@ -38,6 +40,14 @@ var input_state: Dictionary = {
 	"jib_sheet": 0.45,
 	"jib_mode": "normal",
 	"board": 1.0,
+	"piekeval": 0.55,
+	"outhaul": 0.50,
+	"jib_lead": 0.45,
+	"crew_trim_x": 0.0,
+	"crew_hike_z": 0.0,
+	"crew_count": 2,
+	"auto_hike": true,
+	"bailing": false,
 	"touch_rudder": false,
 	"touch_rudder_val": 0.0,
 }
@@ -56,7 +66,7 @@ var _dragging: bool = false
 
 
 func _ready() -> void:
-	# 1. Core data & environment
+	# 1. Core data, environment & 3D VLM+FSI+Hydro physics
 	env = EnvState.new()
 	lake = LakeData.new()
 	lake.load_from_file("res://data/plas.json")
@@ -71,7 +81,7 @@ func _ready() -> void:
 
 	phys = BoatPhysics.new()
 	phys.load_config("res://data/vlet_physics.json")
-	phys.set_hull_points(model.get_hull_buoyancy_points(), float(model.meta.get("mastX", 0.895)))
+	phys.init_geometry(model)
 
 	# 2. Sky, lighting, atmosphere
 	var sun_az := deg_to_rad(212.0)
@@ -119,7 +129,7 @@ func _ready() -> void:
 	camera.current = true
 	add_child(camera)
 
-	# 3. Boat builder, Water, World, Effects, Audio
+	# 3. Boat builder (player uses live FSI cloth sails + 3D pressure heatmap!), Water, World, Effects, Audio
 	boat_builder = BoatBuilder.new(model, sun_dir)
 	water_sys = WaterSystem.new()
 	water_sys.setup(env, lake, sun_dir, sun_col, fog_col)
@@ -129,7 +139,7 @@ func _ready() -> void:
 	world_builder.build_all(env, lake, boat_builder)
 	add_child(world_builder)
 
-	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false})
+	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true})
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 
@@ -150,6 +160,9 @@ func _ready() -> void:
 	hud.cam_pressed.connect(_cycle_cam)
 	hud.board_pressed.connect(_toggle_board)
 	hud.jib_pressed.connect(_cycle_jib)
+	hud.heatmap_pressed.connect(_toggle_heatmap)
+	hud.streamlines_pressed.connect(_toggle_streamlines)
+	hud.bail_pressed.connect(_toggle_bailing)
 	hud.sound_pressed.connect(func():
 		var on := audio_sys.toggle()
 		_sync_hud_buttons(on)
@@ -165,6 +178,7 @@ func _ready() -> void:
 	)
 	hud.slider_sheet_changed.connect(func(val: float): input_state["sheet"] = clampf(val, 0.0, 1.0))
 	hud.slider_jib_changed.connect(func(val: float): input_state["jib_sheet"] = clampf(val, 0.0, 1.0))
+	hud.trim_changed.connect(func(key: String, val: Variant): input_state[key] = val)
 
 	_set_wind(2)
 	_reset_boat()
@@ -183,6 +197,9 @@ func _reset_boat() -> void:
 	phys.reset_state(float(st["x"]), float(st["z"]), best)
 	input_state["sheet"] = 0.45
 	input_state["jib_sheet"] = 0.45
+	input_state["crew_trim_x"] = 0.0
+	input_state["auto_hike"] = true
+	input_state["bailing"] = false
 	water_sys.clear_wake()
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd := phys.get_forward_xz()
@@ -223,34 +240,51 @@ func _cycle_jib() -> void:
 	_sync_hud_buttons(audio_sys.enabled)
 
 
+func _toggle_heatmap() -> void:
+	heatmap_on = not heatmap_on
+	_sync_hud_buttons(audio_sys.enabled)
+	hud.flash_tip("3D Drukkaart + CG/CB: AAN" if heatmap_on else "3D Drukkaart + CG/CB: UIT")
+
+
+func _toggle_streamlines() -> void:
+	streamlines_on = not streamlines_on
+	_sync_hud_buttons(audio_sys.enabled)
+	hud.flash_tip("3D VLM Stroomlijnen (spleetwerking): AAN" if streamlines_on else "3D VLM Stroomlijnen: UIT")
+
+
+func _toggle_bailing() -> void:
+	input_state["bailing"] = not bool(input_state["bailing"])
+	_sync_hud_buttons(audio_sys.enabled)
+	hud.flash_tip("Hozen: AAN (-24 kg/s)" if bool(input_state["bailing"]) else "Hozen: UIT")
+
+
 func _sync_hud_buttons(sound_on: bool) -> void:
-	hud.set_button_states(CAM_MODES[cam_mode], float(input_state["board"]) > 0.5, str(input_state["jib_mode"]), sound_on)
+	hud.set_button_states(CAM_MODES[cam_mode], float(input_state["board"]) > 0.5, str(input_state["jib_mode"]), sound_on, heatmap_on, streamlines_on, bool(input_state["bailing"]))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_R:
-				_reset_boat()
-			KEY_F:
-				_cycle_jib()
-			KEY_C:
-				_cycle_cam()
-			KEY_EQUAL, KEY_KP_ADD:
-				_set_wind(wind_level + 1)
-			KEY_MINUS, KEY_KP_SUBTRACT:
-				_set_wind(wind_level - 1)
-			KEY_H:
-				hud.toggle_help()
-			KEY_T:
-				hud.toggle_telemetry()
-			KEY_V:
-				_rotate_wind()
-			KEY_Z:
-				_toggle_board()
+			KEY_R: _reset_boat()
+			KEY_F: _cycle_jib()
+			KEY_C: _cycle_cam()
+			KEY_P: _toggle_heatmap()
+			KEY_O: _toggle_streamlines()
+			KEY_L: _toggle_bailing()
+			KEY_G: hud.toggle_graphs()
+			KEY_B: hud.toggle_trim_panel()
+			KEY_T: hud.toggle_telemetry()
+			KEY_H: hud.toggle_help()
+			KEY_V: _rotate_wind()
+			KEY_Z: _toggle_board()
+			KEY_EQUAL, KEY_KP_ADD: _set_wind(wind_level + 1)
+			KEY_MINUS, KEY_KP_SUBTRACT: _set_wind(wind_level - 1)
 			KEY_K:
 				assist_on = not assist_on
 				hud.flash_tip("Koers houden: aan" if assist_on else "Koers houden: uit")
+			KEY_U:
+				input_state["auto_hike"] = not bool(input_state["auto_hike"])
+				hud.flash_tip("Auto-uitzitten: aan" if bool(input_state["auto_hike"]) else "Handmatig uitzitten (N/M)")
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
@@ -268,7 +302,7 @@ func _process(delta: float) -> void:
 	var dt := clampf(delta, 0.0, 0.05)
 	frame_idx += 1
 
-	# Keyboard rudder & sheet controls
+	# Keyboard rudder, sheets, sail trims & crew movement
 	var kr := 0.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		kr -= 1.0
@@ -279,7 +313,7 @@ func _process(delta: float) -> void:
 	else:
 		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (3.0 if kr != 0.0 else 5.0)))
 
-	# Course-keeping assist (hands off tiller -> hold heading)
+	# Course-keeping assist
 	var hdg := phys.get_compass_heading()
 	var steering := absf(float(input_state["player"])) > 0.04 or kr != 0.0 or bool(input_state["touch_rudder"]) or str(input_state["jib_mode"]) != "normal"
 	if steering or not assist_on:
@@ -305,45 +339,54 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_E):
 		input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) + dt * 0.3, 0.0, 1.0)
 
+	# Crew fore/aft (I/J) & manual lateral hike (N/M)
+	if Input.is_key_pressed(KEY_I):
+		input_state["crew_trim_x"] = clampf(float(input_state["crew_trim_x"]) + dt * 0.8, -1.0, 1.0)
+	if Input.is_key_pressed(KEY_J):
+		input_state["crew_trim_x"] = clampf(float(input_state["crew_trim_x"]) - dt * 0.8, -1.0, 1.0)
+	if Input.is_key_pressed(KEY_N):
+		input_state["auto_hike"] = false
+		input_state["crew_hike_z"] = clampf(float(input_state["crew_hike_z"]) - dt * 1.2, -1.0, 1.0)
+	if Input.is_key_pressed(KEY_M):
+		input_state["auto_hike"] = false
+		input_state["crew_hike_z"] = clampf(float(input_state["crew_hike_z"]) + dt * 1.2, -1.0, 1.0)
+
+	# Fine sail trims: 1/2 Piekeval, 3/4 Onderlijk, 5/6 Fok-leioog
+	if Input.is_key_pressed(KEY_1):
+		input_state["piekeval"] = clampf(float(input_state["piekeval"]) - dt * 0.4, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_2):
+		input_state["piekeval"] = clampf(float(input_state["piekeval"]) + dt * 0.4, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_3):
+		input_state["outhaul"] = clampf(float(input_state["outhaul"]) - dt * 0.4, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_4):
+		input_state["outhaul"] = clampf(float(input_state["outhaul"]) + dt * 0.4, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_5):
+		input_state["jib_lead"] = clampf(float(input_state["jib_lead"]) - dt * 0.4, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_6):
+		input_state["jib_lead"] = clampf(float(input_state["jib_lead"]) + dt * 0.4, 0.0, 1.0)
+
 	# Slow natural wind shifts
 	env.wind_from = env.wind_base_from + 0.07 * sin(env.sim_time / 47.0) + 0.04 * sin(env.sim_time / 13.7 + 1.0)
 
-	# Fixed-timestep fused physics stepping (120 Hz)
+	# Fixed-timestep 60 Hz physics stepping (3D VLM + FSI Cloth + 3D Hull Hydrostatics)
 	acc += dt
 	var steps := 0
-	while acc >= FIXED_DT and steps < 8:
+	while acc >= FIXED_DT and steps < 4:
 		last_out = phys.step(input_state, env, lake, FIXED_DT)
 		env.sim_time += FIXED_DT
 		sim_t += FIXED_DT
 		acc -= FIXED_DT
 		steps += 1
-	if steps == 8:
+	if steps == 4:
 		acc = 0.0
 
 	if phys.pos.y < -3.0 or is_nan(phys.pos.x):
 		_reset_boat()
 
-	# Sync player boat mesh & sails
+	# Sync player boat mesh, live FSI cloth sails, 3D pressure heatmap, telltales, streamlines & crew positions
 	var grp: Node3D = player_boat["group"]
 	grp.transform = phys.get_boat_transform()
-	var pose_st := {
-		"boom": phys.boom,
-		"jib": phys.jib,
-		"rudder": phys.rudder,
-		"board": phys.board,
-		"sail_force": phys.sail_force,
-		"jib_f": phys.jib_f,
-		"flap": phys.flap,
-		"jflap": phys.jflap,
-		"side": phys.side,
-		"jside": phys.jside,
-		"fa": phys.fa,
-		"fr": phys.fr,
-		"heel": phys.heel,
-		"crew_side": phys.crew_side,
-	}
-	boat_builder.pose_boat(player_boat["parts"], pose_st, sim_t, true)
-	phys.crew_side = float(pose_st["crew_side"])
+	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
 
 	# Camera update (Volgen / Vrij / Aan boord)
 	var fwd := phys.get_forward_xz()

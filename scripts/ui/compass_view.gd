@@ -136,10 +136,10 @@ func _draw() -> void:
 	var lee_end := center + Vector2(sin(_smooth_lee), -cos(_smooth_lee)) * (3.6 * sc)
 	draw_dashed_line(center, lee_end, Color(1, 1, 1, 0.8), 1.4, 4.0)
 
-	# Apparent wind arrow (yellow, boat frame)
+	# Apparent wind arrow (yellow, boat frame: aa < 0 = from port/left, aa > 0 = from starboard/right)
 	var aa := atan2(-phys.fr, -phys.fa)
-	var aw_dir := Vector2(sin(-aa), -cos(-aa))
-	var aw_perp := Vector2(cos(-aa), sin(-aa))
+	var aw_dir := Vector2(sin(aa), -cos(aa))
+	var aw_perp := Vector2(cos(aa), sin(aa))
 	var p_a := center + aw_dir * (r - 22.0)
 	var p_b := center + aw_dir * (r - 45.0)
 	draw_line(p_a, p_b, Color.html("#ffd23c"), 2.4, true)

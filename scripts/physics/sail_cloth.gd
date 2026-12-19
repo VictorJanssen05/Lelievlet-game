@@ -1,0 +1,501 @@
+class_name SailCloth
+extends RefCounted
+## Deformable 3D Fluid-Structure Interaction (FSI) mass-spring cloth sail mesh for Mainsail & Jib.
+## Driven by per-panel VLM aerodynamic pressures Δp(i, j):
+##  - Structural tensile springs (no compression resistance -> authentic buckling/billowing)
+##  - Shear & batten/broadseaming airfoil curvature constraints
+##  - True two-way FSI: exports live cloth node velocities (node_vel) back into SailVLM!
+##  - Real rotational boom & gaff dynamics (I * α = τ_VLM - c * ω) stopped physically by the
+##    grootschoot rope constraint -> computes real main_sheet_tension_N & dynamic gust gaff twist!
+##  - Physical jib clew sheet rope to movable gunwale fairlead car (fok-leioog fore/aft),
+##    supporting normal / bak / los and computing real jib_sheet_tension_N!
+##  - Emergent local luffing & backwinding: front panels (i=0) flap/indent inward when Δp <= 0
+##    while battened aft panels simultaneously remain taut and bellied!
+
+var nu: int
+var nv: int
+var is_jib: bool = false
+var n_nodes: int = 0
+
+var pos: PackedVector3Array = PackedVector3Array()
+var prev_pos: PackedVector3Array = PackedVector3Array()
+var node_vel: PackedVector3Array = PackedVector3Array()
+var pinned: PackedByteArray = PackedByteArray()
+var rest_u: PackedFloat32Array = PackedFloat32Array()   # Horizontal rest lengths (tension-only)
+var rest_v: PackedFloat32Array = PackedFloat32Array()   # Vertical rest lengths
+var rest_d1: PackedFloat32Array = PackedFloat32Array()  # Diagonal shear rest lengths
+var rest_d2: PackedFloat32Array = PackedFloat32Array()
+
+# Reference planar sail shape for rest lengths & trim modulation
+var _base_u_len: PackedFloat32Array = PackedFloat32Array()
+var _base_v_len: PackedFloat32Array = PackedFloat32Array()
+var _base_d1_len: PackedFloat32Array = PackedFloat32Array()
+var _base_d2_len: PackedFloat32Array = PackedFloat32Array()
+
+# Mainsail rig anchors (boat-local coords)
+var mast_x: float = 0.895
+var boom_y: float = 0.95
+var boom_len: float = 2.88
+var throat_y: float = 3.65
+var gaff_len: float = 2.84
+var gaff_base_angle: float = deg_to_rad(54.0)
+
+# Jib rig anchors (boat-local coords)
+var jib_tack: Vector3 = Vector3(2.815, 0.774, 0.0)
+var jib_head: Vector3 = Vector3(0.99, 5.02, 0.0)
+var jib_clew_ref: Vector3 = Vector3(1.22, 0.96, 0.0)
+
+# Live physical boom, gaff & sheet dynamics
+var boom_angle: float = 0.25         # rad (+ = starboard)
+var boom_vel: float = 0.0            # rad/s
+var gaff_twist_rad: float = 0.14     # extra leeward twist of gaff relative to boom
+var gaff_twist_vel: float = 0.0      # rad/s
+var jib_clew_angle: float = 0.25     # effective jib sheet angle (for compass/telemetry)
+var main_sheet_tension_N: float = 0.0
+var jib_sheet_tension_N: float = 0.0
+var jib_lead_pt: Vector3 = Vector3(0.45, 0.56, 0.92)
+var boom_tip_local: Vector3 = Vector3(-1.85, 1.01, 0.0)
+var gybe_roll_Nm: float = 0.0       # Reaction roll impulse when boom slams sheet stop during a gybe!
+var gybe_yaw_Nm: float = 0.0        # Reaction yaw kick during accidental gybe ("klapgijp")!
+
+
+func init_mainsail(p_nu: int, p_nv: int, p_mast_x: float, p_boom_y: float, p_boom_len: float, p_throat_y: float, p_gaff_len: float) -> void:
+	nu = p_nu
+	nv = p_nv
+	is_jib = false
+	mast_x = p_mast_x
+	boom_y = p_boom_y
+	boom_len = p_boom_len
+	throat_y = p_throat_y
+	gaff_len = p_gaff_len
+	n_nodes = (nu + 1) * (nv + 1)
+	_alloc_buffers()
+	_reset_mainsail_geometry(0.25, 0.5, 0.5)
+	_capture_rest_lengths(1.035) # 3.5% built-in broadseaming camber fullness
+
+
+func init_jib(p_nu: int, p_nv: int, tack: Vector3, head: Vector3, clew_ref: Vector3) -> void:
+	nu = p_nu
+	nv = p_nv
+	is_jib = true
+	jib_tack = tack
+	jib_head = head
+	jib_clew_ref = clew_ref
+	n_nodes = (nu + 1) * (nv + 1)
+	_alloc_buffers()
+	_reset_jib_geometry(0.25)
+	_capture_rest_lengths(1.032)
+
+
+func _alloc_buffers() -> void:
+	pos.resize(n_nodes)
+	prev_pos.resize(n_nodes)
+	node_vel.resize(n_nodes)
+	pinned.resize(n_nodes)
+	rest_u.resize(nu * (nv + 1))
+	rest_v.resize((nu + 1) * nv)
+	rest_d1.resize(nu * nv)
+	rest_d2.resize(nu * nv)
+	_base_u_len.resize(nu * (nv + 1))
+	_base_v_len.resize((nu + 1) * nv)
+	_base_d1_len.resize(nu * nv)
+	_base_d2_len.resize(nu * nv)
+
+
+func _mainsail_corner_points(boom_ang: float, gaff_ang: float, piekeval: float) -> Array[Vector3]:
+	# Corners in boat-local frame: A (tack), B (clew), C (peak), D (throat)
+	var a_pt := Vector3(mast_x + 0.04, boom_y + 0.05, 0.0)
+	var bl := boom_len - 0.12
+	var b_pt := Vector3(mast_x - cos(boom_ang) * bl, boom_y + 0.06, sin(boom_ang) * bl)
+	var d_pt := Vector3(mast_x + 0.04, boom_y + throat_y, 0.0)
+	# Peak halyard (piekeval 0..1): higher lifts gaff steeper and cuts twist; lower drops peak & adds twist
+	var elev := gaff_base_angle + lerpf(-0.18, 0.14, piekeval)
+	var gl := gaff_len - 0.10
+	var horiz := cos(elev) * gl
+	var vert := sin(elev) * gl
+	var c_pt := Vector3(mast_x + 0.04 - cos(gaff_ang) * horiz, boom_y + throat_y + vert, sin(gaff_ang) * horiz)
+	return [a_pt, b_pt, c_pt, d_pt]
+
+
+func _reset_mainsail_geometry(ang: float, piekeval: float, outhaul: float) -> void:
+	boom_angle = ang
+	boom_vel = 0.0
+	gaff_twist_rad = 0.0
+	gaff_twist_vel = 0.0
+	main_sheet_tension_N = 0.0
+	gybe_roll_Nm = 0.0
+	gybe_yaw_Nm = 0.0
+	var corners := _mainsail_corner_points(ang, ang, piekeval)
+	var a_pt := corners[0]; var b_pt := corners[1]; var c_pt := corners[2]; var d_pt := corners[3]
+	var stride := nu + 1
+	var camber := lerpf(0.24, 0.08, outhaul)
+	var sgn := 1.0 if ang >= 0.0 else -1.0
+	var n_dir := Vector3(sin(ang), 0.0, cos(ang)) * sgn
+	for j in range(nv + 1):
+		var v := float(j) / float(nv)
+		for i in range(nu + 1):
+			var u := float(i) / float(nu)
+			var k := j * stride + i
+			var bot := a_pt.lerp(b_pt, u)
+			var top := d_pt.lerp(c_pt, u)
+			var base_p := bot.lerp(top, v)
+			var prof := sin(PI * pow(u, 0.82)) * sin(PI * clampf(v * 0.85 + 0.12, 0.05, 0.95))
+			pos[k] = base_p + n_dir * (camber * prof)
+			prev_pos[k] = pos[k]
+			node_vel[k] = Vector3.ZERO
+			pinned[k] = 1 if (i == 0 or j == 0 or j == nv) else 0
+
+
+func _reset_jib_geometry(ang: float) -> void:
+	jib_clew_angle = ang
+	jib_sheet_tension_N = 0.0
+	var stride := nu + 1
+	var ja := (jib_head - jib_tack).normalized()
+	var jv := jib_clew_ref - jib_tack
+	var cs := cos(ang); var sn := sin(ang)
+	var jc := jv * cs + ja.cross(jv) * sn + ja * (ja.dot(jv) * (1.0 - cs)) + jib_tack
+	var n_dir := (jc - jib_tack).cross(jib_head - jib_tack).normalized()
+	if n_dir.z * (1.0 if ang >= 0.0 else -1.0) < 0.0:
+		n_dir = -n_dir
+	for j in range(nv + 1):
+		var v := minf(float(j) / float(nv), 0.985)
+		for i in range(nu + 1):
+			var u := float(i) / float(nu)
+			var k := j * stride + i
+			var base_p := jib_tack.lerp(jc, u).lerp(jib_head, v)
+			var prof := sin(PI * pow(u, 0.82)) * (1.0 - v * 0.85)
+			pos[k] = base_p + n_dir * (0.14 * prof)
+			prev_pos[k] = pos[k]
+			node_vel[k] = Vector3.ZERO
+			pinned[k] = 1 if (i == 0) else 0
+
+
+func _capture_rest_lengths(fullness: float) -> void:
+	var stride := nu + 1
+	for j in range(nv + 1):
+		for i in range(nu):
+			var d := pos[j * stride + i].distance_to(pos[j * stride + i + 1]) * fullness
+			_base_u_len[j * nu + i] = maxf(d, 0.02)
+			rest_u[j * nu + i] = _base_u_len[j * nu + i]
+	for j in range(nv):
+		for i in range(nu + 1):
+			var d := pos[j * stride + i].distance_to(pos[(j + 1) * stride + i])
+			_base_v_len[j * stride + i] = maxf(d, 0.02)
+			rest_v[j * stride + i] = _base_v_len[j * stride + i]
+	for j in range(nv):
+		for i in range(nu):
+			var d1 := pos[j * stride + i].distance_to(pos[(j + 1) * stride + i + 1]) * fullness
+			var d2 := pos[j * stride + i + 1].distance_to(pos[(j + 1) * stride + i]) * fullness
+			_base_d1_len[j * nu + i] = maxf(d1, 0.02)
+			_base_d2_len[j * nu + i] = maxf(d2, 0.02)
+			rest_d1[j * nu + i] = _base_d1_len[j * nu + i]
+			rest_d2[j * nu + i] = _base_d2_len[j * nu + i]
+
+
+func reset_to_side(lee_side: float, piekeval: float = 0.5, outhaul: float = 0.5) -> void:
+	if is_jib:
+		_reset_jib_geometry(lee_side * 0.28)
+	else:
+		_reset_mainsail_geometry(lee_side * 0.28, piekeval, outhaul)
+
+
+## Advance the FSI cloth solver by dt using per-panel pressures & luffing states from SailVLM.
+## Returns live cloth velocities in `node_vel` for two-way FSI aerodynamic damping!
+func step_cloth(
+	vlm: SailVLM,
+	panel_offset: int,
+	dt: float,
+	sim_t: float,
+	sheet_norm: float,
+	lee_side: float,
+	aw_angle_from_aft: float,
+	piekeval: float,
+	outhaul: float,
+	jib_lead: float,
+	jib_mode: String
+) -> void:
+	var stride := nu + 1
+	var dt_c := clampf(dt, 0.002, 0.02)
+	var old_pos := pos.duplicate()
+
+	# ---- 1. Physical boom/gaff rotational dynamics + rig boundaries & trim constraints ----
+	var slack_scale := lerpf(1.06, 0.995, outhaul) # Loose outhaul -> deeper belly; tight -> flat sail
+	if not is_jib:
+		# Real rotational dynamics for the mainsail boom (I_boom = 24 kg*m^2) stopped by the grootschoot!
+		var max_boom := deg_to_rad(lerpf(8.0, 80.0, sheet_norm))
+		var tau_aero := vlm.main_boom_torque_y
+		# Weathercock alignment torque keeps unloaded/luffing boom trailing into apparent wind
+		var tau_vane := 28.0 * sin(aw_angle_from_aft - boom_angle)
+		var tau_tot := tau_aero + tau_vane - 42.0 * boom_vel
+		boom_vel = clampf(boom_vel + (tau_tot / 24.0) * dt_c, -3.5, 3.5)
+		boom_angle += boom_vel * dt_c
+
+		# Grootschoot rope constraint: stops boom at ±max_boom, computes sheet tension & gybe reaction impulse!
+		gybe_roll_Nm = 0.0
+		gybe_yaw_Nm = 0.0
+		var taut_main := false
+		if boom_angle >= max_boom:
+			boom_angle = max_boom
+			if boom_vel > 0.0:
+				if boom_vel > 0.60:
+					var jolt := clampf(24.0 * boom_vel / maxf(dt_c, 0.008), 0.0, 2600.0)
+					gybe_roll_Nm = jolt * 0.55
+					gybe_yaw_Nm = -jolt * 0.35
+				boom_vel = 0.0
+			taut_main = (tau_aero + tau_vane) > 0.0
+		elif boom_angle <= -max_boom:
+			boom_angle = -max_boom
+			if boom_vel < 0.0:
+				if boom_vel < -0.60:
+					var jolt := clampf(24.0 * boom_vel / maxf(dt_c, 0.008), -2600.0, 0.0)
+					gybe_roll_Nm = jolt * 0.55
+					gybe_yaw_Nm = -jolt * 0.35
+				boom_vel = 0.0
+			taut_main = (tau_aero + tau_vane) < 0.0
+
+		# Lelievlet grootschoot attaches ~2.25 m aft of mast at ~35 deg traveler angle -> effective arm ~1.30 m
+		var target_t_main := (absf(tau_aero) / 1.30) if taut_main else 0.0
+		main_sheet_tension_N += (target_t_main - main_sheet_tension_N) * minf(1.0, dt_c * 10.0)
+
+		# Dynamic gaff twist: gust torque (main_gaff_torque_y) twists the gaff open leeward,
+		# resisted by piekeval (peak halyard tension) + leech/sheet tension!
+		var rest_twist := lee_side * (deg_to_rad(lerpf(12.0, 2.5, piekeval)) + absf(boom_angle) * lerpf(0.20, 0.06, piekeval))
+		var k_twist := lerpf(42.0, 230.0, piekeval) + (1.0 - sheet_norm) * 145.0
+		var tau_gaff := vlm.main_gaff_torque_y * 0.28 - k_twist * (gaff_twist_rad - rest_twist) - 22.0 * gaff_twist_vel
+		gaff_twist_vel = clampf(gaff_twist_vel + (tau_gaff / 8.0) * dt_c, -3.0, 3.0)
+		gaff_twist_rad = clampf(gaff_twist_rad + gaff_twist_vel * dt_c, -deg_to_rad(36.0), deg_to_rad(36.0))
+
+		var gaff_ang := clampf(boom_angle + gaff_twist_rad, -deg_to_rad(88.0), deg_to_rad(88.0))
+		# Gaff cannot twist windward beyond apparent wind angle + small margin
+		if lee_side > 0.0:
+			gaff_ang = minf(gaff_ang, maxf(boom_angle, aw_angle_from_aft + 0.10))
+		else:
+			gaff_ang = maxf(gaff_ang, minf(boom_angle, aw_angle_from_aft - 0.10))
+		gaff_twist_rad = gaff_ang - boom_angle
+
+		var corners := _mainsail_corner_points(boom_angle, gaff_ang, piekeval)
+		var a_pt := corners[0]; var b_pt := corners[1]; var c_pt := corners[2]; var d_pt := corners[3]
+		boom_tip_local = b_pt
+
+		# Pin luff (i=0), foot (j=0), head (j=nv)
+		for j in range(nv + 1):
+			var v := float(j) / float(nv)
+			var luff_p := a_pt.lerp(d_pt, v)
+			pos[j * stride] = luff_p
+			prev_pos[j * stride] = luff_p
+		for i in range(nu + 1):
+			var u := float(i) / float(nu)
+			# Outhaul controls lower-foot fullness slack along boom!
+			var foot_belly := sin(PI * u) * lerpf(0.16, 0.02, outhaul) * lee_side
+			var n_boom := Vector3(sin(boom_angle), 0.0, cos(boom_angle))
+			var foot_p := a_pt.lerp(b_pt, u) + n_boom * foot_belly
+			pos[i] = foot_p
+			prev_pos[i] = foot_p
+			var head_p := d_pt.lerp(c_pt, u)
+			pos[nv * stride + i] = head_p
+			prev_pos[nv * stride + i] = head_p
+
+		# Scale horizontal rest lengths by outhaul fullness
+		for j in range(nv + 1):
+			var vf := float(j) / float(nv)
+			var loc_scale := lerpf(slack_scale, 1.015, vf)
+			for i in range(nu):
+				rest_u[j * nu + i] = _base_u_len[j * nu + i] * loc_scale
+	else:
+		# Pin jib luff (i=0) along forestay
+		for j in range(nv + 1):
+			var v := minf(float(j) / float(nv), 0.985)
+			var luff_p := jib_tack.lerp(jib_head, v)
+			pos[j * stride] = luff_p
+			prev_pos[j * stride] = luff_p
+		# Top head vertex (j=nv) stays tightly near forestay head
+		for i in range(1, nu + 1):
+			var u := float(i) / float(nu)
+			var head_p := jib_tack.lerp(jib_head, 0.985) + Vector3(-0.04 * u, -0.02 * u, 0.0)
+			pos[nv * stride + i] = head_p
+			prev_pos[nv * stride + i] = head_p
+		# Jib lead car fore/aft (0=forward/full foot, 1=aft/flat foot)
+		var jib_foot_scale := lerpf(1.05, 0.99, jib_lead)
+		for j in range(nv + 1):
+			var vf := float(j) / float(nv)
+			var loc_s := lerpf(jib_foot_scale, 1.01, vf)
+			for i in range(nu):
+				rest_u[j * nu + i] = _base_u_len[j * nu + i] * loc_s
+
+	# ---- 2. Accumulate per-node VLM aerodynamic pressure + local luff flutter ----
+	var node_force := PackedVector3Array()
+	node_force.resize(n_nodes)
+	var node_luff := PackedFloat32Array()
+	node_luff.resize(n_nodes)
+	var node_w := PackedFloat32Array()
+	node_w.resize(n_nodes)
+
+	for j in range(nv):
+		for i in range(nu):
+			var k := panel_offset + j * nu + i
+			var dp_n := vlm.panel_dp_n[k]
+			var n_vec := vlm.panel_normal[k]
+			var area := vlm._area[k]
+			var luff_k := vlm.panel_luff[k]
+			# Distribute panel pressure force across its 4 corner nodes
+			var f_q := n_vec * (dp_n * area * 0.25)
+			var idxs := [j * stride + i, j * stride + i + 1, (j + 1) * stride + i + 1, (j + 1) * stride + i]
+			for ni in idxs:
+				node_force[ni] += f_q
+				node_luff[ni] += luff_k
+				node_w[ni] += 1.0
+
+	# ---- 3. Verlet integration of free cloth nodes ----
+	var damping := 0.85
+	var inv_mass := 1.0 / 0.26  # effective cloth+added-air node mass (kg)
+	var dt2 := dt_c * dt_c
+	var wind_dir_local := Vector3(-cos(aw_angle_from_aft), 0.0, sin(aw_angle_from_aft))
+	var wind_perp := Vector3(-wind_dir_local.z, 0.0, wind_dir_local.x)
+
+	# Reference chord line & broadseaming/batten airfoil camber
+	var camber_depth := lerpf(0.32, 0.14, outhaul) if not is_jib else lerpf(0.21, 0.14, jib_lead)
+	var sail_n_lee := Vector3(sin(boom_angle), 0.0, cos(boom_angle)) * lee_side
+	if is_jib:
+		# NOTE: lee_side is ALREADY the sheeted side (for "bak", boat_physics sets lee_jib to windward!).
+		# In "bak" mode the wind hits the windward-sheeted jib and bellies it toward the leeward side (-lee_side).
+		var jib_fill_side := -lee_side if jib_mode == "bak" else lee_side
+		sail_n_lee = Vector3(sin(jib_clew_angle), 0.0, cos(jib_clew_angle)) * jib_fill_side
+
+	for j in range(nv + 1):
+		var v_frac := float(j) / float(nv)
+		var luff_row := pos[j * stride]
+		var leech_row := pos[j * stride + nu]
+		for i in range(nu + 1):
+			var idx := j * stride + i
+			if pinned[idx] == 1:
+				continue
+			var u_frac := float(i) / float(nu)
+			var cur := pos[idx]
+			var vel := (cur - prev_pos[idx]) * damping
+			var f_tot := node_force[idx]
+
+			# Broadseaming + leech batten camber shape force (stronger in battened aft panels u >= 0.38,
+			# soft in the unbattened luff u < 0.38 so the front freely inverts/luffs when Δp drops!)
+			var base_chord_pt := luff_row.lerp(leech_row, u_frac)
+			var airfoil_prof := sin(PI * pow(u_frac, 0.72)) * (0.35 + 0.65 * sin(PI * clampf(v_frac * 0.85 + 0.12, 0.05, 0.95)))
+			var target_pt := base_chord_pt + sail_n_lee * (camber_depth * airfoil_prof)
+
+			# Jib lead car aft opens upper jib leech twist (widens upper slot); forward closes upper leech!
+			if is_jib and jib_mode == "normal" and i == nu and j >= 1:
+				var twist_off := lerpf(-0.07, 0.18, jib_lead) * v_frac * lee_side
+				target_pt.z += twist_off
+
+			var lf := node_luff[idx] / maxf(node_w[idx], 1.0)
+			var batten_k := (14.0 if u_frac >= 0.38 else 4.0) * (1.0 - 0.80 * lf)
+			f_tot += (target_pt - cur) * batten_k
+
+			# Local aerodynamic luffing flutter (ONLY where this specific part of the sail has low/unstable pressure!)
+			if lf > 0.15:
+				var phase := sim_t * (17.0 + 3.0 * v_frac) - u_frac * 9.5 + v_frac * 3.8
+				var wave_amp := lf * lf * 7.5 * (0.35 + 0.65 * sin(PI * clampf(u_frac, 0.05, 0.95)))
+				f_tot += wind_perp * (sin(phase) * wave_amp)
+				f_tot += wind_dir_local * (lf * 2.5)
+
+			f_tot.y -= 0.40
+
+			var acc := f_tot * inv_mass
+			var acc_l := acc.length()
+			if acc_l > 45.0:
+				acc *= 45.0 / acc_l
+
+			prev_pos[idx] = cur
+			pos[idx] = cur + vel + acc * dt2
+
+	# ---- 4. Constraint projection (PBD: tension-only cloth springs + jib sheet rope to lead car) ----
+	# Jib fairlead point on side-deck coaming (fok-leioog fore/aft: 0 = forward/steep leech, 1 = aft/open twist)
+	# Positioned at z = ±0.56 m (inboard rail) with min_rope = 0.24 m so sheet=0 trims jib cleanly to ~19°!
+	var jib_lead_side := lee_side
+	var lead_x := lerpf(1.42, 0.72, jib_lead)
+	var lead_pt := Vector3(lead_x, 0.62, jib_lead_side * 0.56)
+	jib_lead_pt = lead_pt
+	var min_rope := 0.24
+	var max_rope := 1.48
+	var rope_len := lerpf(min_rope, max_rope, sheet_norm)
+	var jib_rope_taut := false
+
+	for _iter in range(6):
+		# Horizontal chordwise tension-only constraints (cloth stretches tightly, buckles freely!)
+		for j in range(nv + 1):
+			for i in range(nu):
+				_solve_tension_edge(j * stride + i, j * stride + i + 1, rest_u[j * nu + i], 0.85)
+		# Vertical spanwise tension-only constraints
+		for j in range(nv):
+			for i in range(nu + 1):
+				_solve_tension_edge(j * stride + i, (j + 1) * stride + i, rest_v[j * stride + i], 0.85)
+		# Diagonal bias shear constraints
+		for j in range(nv):
+			for i in range(nu):
+				_solve_tension_edge(j * stride + i, (j + 1) * stride + i + 1, rest_d1[j * nu + i], 0.35)
+				_solve_tension_edge(j * stride + i + 1, (j + 1) * stride + i, rest_d2[j * nu + i], 0.35)
+
+		# Jib clew sheet rope constraint to movable gunwale fairlead car!
+		if is_jib:
+			var clew_idx := nu  # j = 0, i = nu
+			if jib_mode == "bak":
+				# Backed jib pulled firmly to WINDWARD gunwale (jib_lead_side = windward!) to push bow off wind!
+				var target_bak := Vector3(1.36, 0.90, jib_lead_side * 0.84)
+				pos[clew_idx] = pos[clew_idx].lerp(target_bak, 0.60)
+				jib_rope_taut = true
+			elif jib_mode != "los":
+				var c_p := pos[clew_idx]
+				var to_c := c_p - lead_pt
+				var d := to_c.length()
+				if d > rope_len and d > 1e-5:
+					pos[clew_idx] = lead_pt + to_c * (rope_len / d)
+					jib_rope_taut = true
+			# Keep jib clew above deck & behind forestay
+			pos[clew_idx].y = maxf(pos[clew_idx].y, 0.72)
+
+		# Keep mainsail leech nodes cleanly behind mast (no wrapping through mast)
+		if not is_jib:
+			for j in range(1, nv):
+				for i in range(1, nu + 1):
+					var idx := j * stride + i
+					if pos[idx].x > mast_x + 0.03:
+						pos[idx].x = mast_x + 0.03
+
+	# ---- 5. Export live cloth node velocities (for two-way FSI in SailVLM) & jib sheet tension ----
+	var inv_dt := 1.0 / dt_c
+	for k in range(n_nodes):
+		var v_n := (pos[k] - old_pos[k]) * inv_dt
+		var vl := v_n.length()
+		if vl > 4.0:
+			v_n *= 4.0 / vl
+		node_vel[k] = v_n
+
+	if is_jib:
+		var c_p := pos[nu]
+		var rel := c_p - jib_tack
+		jib_clew_angle = atan2(rel.z, maxf(0.1, -rel.x))
+		# Physical jib sheet tension (N): ~65% of jib aerodynamic load carried by clew when sheet is taut
+		var target_t_jib := 0.0
+		if jib_mode != "los":
+			var rope_dist := c_p.distance_to(lead_pt)
+			var taut_frac := 1.0 if jib_rope_taut else clampf(1.0 - (rope_len - rope_dist) / 0.12, 0.0, 1.0)
+			target_t_jib = vlm.jib_force.length() * 0.65 * taut_frac
+		jib_sheet_tension_N += (target_t_jib - jib_sheet_tension_N) * minf(1.0, dt_c * 10.0)
+
+
+func _solve_tension_edge(ia: int, ib: int, rest_len: float, stiffness: float) -> void:
+	var pa := pos[ia]
+	var pb := pos[ib]
+	var diff := pb - pa
+	var d := diff.length()
+	# Tension-only: cloth resists stretching (d > rest_len), allows slack/buckling (d < rest_len)!
+	if d <= rest_len or d < 1e-6:
+		return
+	var corr := diff * ((d - rest_len) / d * stiffness)
+	var pin_a := pinned[ia] == 1
+	var pin_b := pinned[ib] == 1
+	if not pin_a and not pin_b:
+		pos[ia] = pa + corr * 0.5
+		pos[ib] = pb - corr * 0.5
+	elif pin_a and not pin_b:
+		pos[ib] = pb - corr
+	elif not pin_a and pin_b:
+		pos[ia] = pa + corr
