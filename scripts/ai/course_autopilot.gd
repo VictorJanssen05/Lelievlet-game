@@ -298,26 +298,26 @@ func _dock_step(g: Dictionary, pos: Vector2, wind_from: float, dt: float) -> Dic
 		return {}
 	var hf := float(p["heading"])
 	if p["kind"] == "drift":
-		# Evenwijdig aan de steiger blijven, grootzeil killend, fok een beetje bij voor stuurbaarheid.
-		# Bijliggen en laten afdrijven: fok bak, grootzeil killend (piek laten zakken), zwaard grotendeels op en
-		# roer naar loef. De vlet valt (bijna) stil en drijft zijwaarts tegen de steiger. Met de fok regel je
-		# waar je uitkomt: nog vóór het vak = fok even normaal bij, er voorbij = fok bak.
+		# CWO: bovenwinds het grootzeil strijken en op de fok naar de steiger. Met de fok regel je de vaart:
+		# te snel = fok bak (remt, boeg valt af, roer naar loef), te langzaam en nog vóór het vak = fok bij,
+		# daartussen fok los. In het vak drijf je met fok los zijwaarts tegen de steiger.
 		var toward_wind := signf(wrapf(wind_from - hf, -PI, PI))
 		var along := (pos - (g["center"] as Vector2)).dot(g["dir"])
-		var jib_mode := "bak"
-		var jib := 0.25
-		var turn := 18.0
 		var off := (pos - (g["center"] as Vector2)).dot(g["normal"]) - DockChecker.HULL_HALF_BEAM
-		if along < -1.0 and speed < 0.35:
+		var v_want := clampf(0.08 * -along + 0.2, 0.0, 0.9)
+		var jib_mode := "los"
+		var jib := 1.0
+		var turn := 8.0
+		if along > 1.5 or speed > v_want + 0.12:
+			jib_mode = "bak"
+			jib = 0.25
+			turn = 18.0
+		elif along < -1.0 and speed < v_want - 0.12:
 			jib_mode = "normal"
 			jib = 0.55
 			turn = 8.0 - clampf((off - 1.0) * 8.0, -10.0, 22.0)   # ver van de steiger: iets afvallen ernaartoe
-		elif along < 1.0:
-			jib_mode = "normal"
-			jib = 1.0
-			turn = 8.0
 		return {"heading": fposmod(hf + toward_wind * deg_to_rad(turn), TAU), "main": 1.0, "jib": jib, "jib_mode": jib_mode,
-			"board": 0.25, "piekeval": 0.0}
+			"board": 0.25, "main_hoist": 0.0}
 	var s := float(p["side"])
 	# Snelheid regelen met de schoten (CWO: "snelheidsregeling zichtbaar"): zoveel vaart als nog nodig is om
 	# bij het doel uit te schieten; te snel = schoten los (zeilen killen), te langzaam = schoten bij.
@@ -340,5 +340,6 @@ func _final_controls(fin: Dictionary, hdg: float, phys: BoatPhysics, dt: float) 
 		"rudder": clampf((err * 2.2 + _err_i * 0.8) * k - phys.r * 1.4, -1.0, 1.0),
 		"sheet": float(fin["main"]), "jib_sheet": float(fin["jib"]), "jib_mode": str(fin["jib_mode"]), "board": float(fin.get("board", 1.0)),
 		"piekeval": float(fin.get("piekeval", 0.55)), "outhaul": 0.5, "jib_lead": 0.45,
+		"main_hoist": float(fin.get("main_hoist", 1.0)), "jib_hoist": float(fin.get("jib_hoist", 1.0)),
 		"crew_trim_x": 0.0, "crew_hike_z": 0.0, "crew_count": 2, "auto_hike": true, "bailing": false,
 	}

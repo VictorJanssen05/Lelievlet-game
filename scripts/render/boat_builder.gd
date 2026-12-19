@@ -707,6 +707,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["gaff_piv"] = gaff_piv
 	parts["gaff_mi"] = gaff_mi
 	parts["gaff_base_ang"] = g_ang
+	parts["gaff_throat_y"] = throat_y
 
 	var sail_hex := str(opts.get("sail_col", "#eae0cc" if white_sails else "#882118"))
 	var mc := [[0.07, 0.05], [-(boom_len - 0.12), 0.06], peak, throat]
@@ -962,7 +963,7 @@ static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, s
 	return Color(0.10, 0.52, 0.35).lerp(Color(0.18, 0.96, 0.45), lift_t)
 
 
-static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: SailVLM, panel_offset: int, heatmap_blend: float) -> void:
+static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: SailVLM, panel_offset: int, heatmap_blend: float, hoist: float = 1.0) -> void:
 	# Smoothly upsample FSI cloth node grid (cloth.nu x cloth.nv) onto the 14x12 visual sail mesh + per-panel VLM pressure colors!
 	var c_nu := cloth.nu
 	var c_nv := cloth.nv
@@ -1001,6 +1002,10 @@ static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: 
 			var p01 := c_pos[(j0 + 1) * c_stride + i0]
 			var p11 := c_pos[(j0 + 1) * c_stride + i0 + 1]
 			verts[k_v] = p00.lerp(p10, tu).lerp(p01.lerp(p11, tu), tv)
+			if hoist < 0.999:
+				# Gestreken: het doek zakt in elkaar op het onderlijk (giek / voordek).
+				var foot := c_pos[i0].lerp(c_pos[i0 + 1], tu)
+				verts[k_v] = foot.lerp(verts[k_v], maxf(hoist, 0.03))
 
 			# Smooth bilinear color interpolation across adjacent VLM panels
 			var pfu := clampf(u_f * float(c_nu) - 0.5, 0.0, float(c_nu - 1))
@@ -1041,13 +1046,16 @@ func _update_telltales(parts: Dictionary, phys: BoatPhysics, t: float) -> void:
 	var im: ImmediateMesh = parts["telltales_im"]
 	var vlm := phys.vlm
 	im.clear_surfaces()
+	if phys.main_hoist <= 0.9 and phys.jib_hoist <= 0.9:
+		return   # beide zeilen (deels) gestreken: geen wolletjes
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 
 	var col_port := Color(1.0, 0.22, 0.20)  # Port ribbon = Red
 	var col_stbd := Color(0.18, 0.95, 0.38) # Starboard ribbon = Green
 
 	# Selected mainsail telltale panels: luff (i=0,1), mid-belly (i=2), and leech ribbons (i=4)
-	var main_tt_coords := [[0, 1], [0, 2], [1, 1], [1, 2], [2, 2], [4, 1], [4, 2], [4, 3]]
+	# Wolletjes alleen op een gehesen zeil.
+	var main_tt_coords := [[0, 1], [0, 2], [1, 1], [1, 2], [2, 2], [4, 1], [4, 2], [4, 3]] if phys.main_hoist > 0.9 else []
 	for c in main_tt_coords:
 		var i_p: int = c[0]; var j_p: int = c[1]
 		if i_p >= vlm.n_main_u or j_p >= vlm.n_main_v:
@@ -1066,7 +1074,7 @@ func _update_telltales(parts: Dictionary, phys: BoatPhysics, t: float) -> void:
 		_draw_telltale_ribbon(im, ctr - n_stbd * 0.03, c_dir, -n_stbd, col_port, dis_port, ph + 1.1)
 
 	# Selected jib telltale panels: luff (i=0) & mid (i=1) across 3 heights!
-	var jib_tt_coords := [[0, 0], [0, 1], [0, 2], [1, 1], [3, 1]]
+	var jib_tt_coords := [[0, 0], [0, 1], [0, 2], [1, 1], [3, 1]] if phys.jib_hoist > 0.9 else []
 	for c in jib_tt_coords:
 		var i_p: int = c[0]; var j_p: int = c[1]
 		if i_p >= vlm.n_jib_u or j_p >= vlm.n_jib_v:
@@ -1152,8 +1160,12 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 	boom_node.rotation.y = phys.main_cloth.boom_angle
 	if parts.has("gaff_piv"):
 		parts["gaff_piv"].rotation.y = phys.main_cloth.gaff_twist_rad
+		# Grootzeil strijken: de gaffel zakt langs de mast en komt plat op de giek te liggen.
+		if parts.has("gaff_throat_y"):
+			parts["gaff_piv"].position.y = lerpf(0.12, float(parts["gaff_throat_y"]), phys.main_hoist)
 		if parts.has("gaff_mi") and parts["gaff_mi"] != null:
 			var elev := float(parts["gaff_base_ang"]) + lerpf(-0.18, 0.14, phys.piekeval)
+			elev = lerpf(0.04, elev, phys.main_hoist)
 			parts["gaff_mi"].rotation.z = PI * 0.5 - elev
 
 	# Rudder & Centreboard
@@ -1164,8 +1176,8 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 
 	# Update FSI mainsail & jib meshes with live cloth deformation + pressure heatmap
 	var hm_blend := 0.88 if heatmap_on else 0.0
-	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend)
-	_update_fsi_sail_mesh(parts["jib"], phys.jib_cloth, phys.vlm, phys.vlm.n_main, hm_blend)
+	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend, phys.main_hoist)
+	_update_fsi_sail_mesh(parts["jib"], phys.jib_cloth, phys.vlm, phys.vlm.n_main, hm_blend, phys.jib_hoist)
 
 	# Live Jib Sheet Rope to movable fairlead car
 	if parts.has("jib_sheet_im"):

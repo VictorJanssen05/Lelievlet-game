@@ -74,6 +74,14 @@ var board: float = 1.0
 var sheet: float = 0.45
 var jib_sheet: float = 0.45
 var piekeval: float = 0.55
+## Hoe ver de zeilen gehesen zijn (1 = top, 0 = gestreken). Volgt de inputs "main_hoist" / "jib_hoist"
+## met een realistische snelheid: strijken ~2 s (val vieren), hijsen ~4 s.
+var main_hoist: float = 1.0
+var jib_hoist: float = 1.0
+const STRIKE_RATE := 0.5
+const HOIST_RATE := 0.25
+## Zeilkracht (boot-lokaal, N) na strijken; voor uitleg-pijlen.
+var sail_force_vec: Vector3 = Vector3.ZERO
 var outhaul: float = 0.50
 var jib_lead: float = 0.45
 var crew_trim_x: float = 0.0
@@ -395,8 +403,16 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	awa_leeway_shift_deg = 0.0
 	flooded = false; on_land = false; heel = 0.0
 	_was_on_land = false; in_contact = false; contact_force = 0.0
+	main_hoist = 1.0; jib_hoist = 1.0
 	main_cloth.reset_to_side(1.0, piekeval, outhaul)
 	jib_cloth.reset_to_side(1.0)
+
+
+static func _hoist_toward(cur: float, target: float, dt: float) -> float:
+	target = clampf(target, 0.0, 1.0)
+	if target < cur:
+		return maxf(target, cur - STRIKE_RATE * dt)
+	return minf(target, cur + HOIST_RATE * dt)
 
 
 ## Evaluate live 3D apparent wind velocity at any boat-local point (used by 3D slot streamlines & masthead windvane!).
@@ -487,6 +503,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	jib_sheet = clampf(float(input.get("jib_sheet", 0.45)), 0.0, 1.0)
 	var jib_mode: String = str(input.get("jib_mode", "normal"))
 	piekeval = clampf(float(input.get("piekeval", 0.55)), 0.0, 1.0)
+	main_hoist = _hoist_toward(main_hoist, float(input.get("main_hoist", 1.0)), dt)
+	jib_hoist = _hoist_toward(jib_hoist, float(input.get("jib_hoist", 1.0)), dt)
+	# Gestreken fok geeft geen lift meer en hangt los (vrije schoothoorn).
+	if jib_hoist < 0.35:
+		jib_mode = "los"
 	outhaul = clampf(float(input.get("outhaul", 0.50)), 0.0, 1.0)
 	jib_lead = clampf(float(input.get("jib_lead", 0.45)), 0.0, 1.0)
 	crew_trim_x = clampf(float(input.get("crew_trim_x", 0.0)), -1.0, 1.0)
@@ -611,8 +632,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# ---- 4. Accumulate 6-DOF Forces & Torques (boat-local: +X bow, +Y up, +Z stbd) ----
 	# VLM total aerodynamic force & torque (already about dynamic cg_l!)
-	var f_local := vlm.total_force
-	var t_local := vlm.total_torque
+	# Gestreken (deel van het) zeil vangt geen wind meer: haal dat deel van de kracht eraf.
+	var f_local := vlm.total_force - vlm.main_force * (1.0 - main_hoist) - vlm.jib_force * (1.0 - jib_hoist)
+	var t_local := vlm.total_torque - vlm.main_torque * (1.0 - main_hoist) - vlm.jib_torque * (1.0 - jib_hoist)
+	sail_force_vec = f_local
 
 	# Convert into VletSim surge/sway/roll/yaw + Godot pitch/heave
 	var fx_tot := f_local.x
@@ -919,10 +942,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	jaoa = deg_to_rad(vlm.jib_aoa_avg)
 	flap = vlm.main_luff_front
 	jflap = vlm.jib_luff_avg
-	main_f = vlm.main_force.length()
-	jib_f = vlm.jib_force.length()
+	main_f = vlm.main_force.length() * main_hoist
+	jib_f = vlm.jib_force.length() * jib_hoist
 	sail_force = main_f + jib_f
-	drive = vlm.total_force.x
+	drive = sail_force_vec.x
 	stall_main = vlm.main_stall_avg > 0.5
 	stall_jib = vlm.jib_stall_avg > 0.5 and jib_mode == "normal"
 

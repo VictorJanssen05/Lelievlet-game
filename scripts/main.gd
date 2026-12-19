@@ -50,6 +50,8 @@ var input_state: Dictionary = {
 	"jib_mode": "normal",
 	"board": 1.0,
 	"piekeval": 0.55,
+	"main_hoist": 1.0,
+	"jib_hoist": 1.0,
 	"outhaul": 0.50,
 	"jib_lead": 0.45,
 	"crew_trim_x": 0.0,
@@ -278,6 +280,8 @@ func _reset_boat() -> void:
 		phys4.reset_state(float(st["x"]), float(st["z"]), best)
 	input_state["sheet"] = 0.45
 	input_state["jib_sheet"] = 0.45
+	input_state["main_hoist"] = 1.0
+	input_state["jib_hoist"] = 1.0
 	input_state["crew_trim_x"] = 0.0
 	input_state["auto_hike"] = true
 	input_state["bailing"] = false
@@ -327,6 +331,13 @@ func _cycle_jib() -> void:
 	_sync_hud_buttons(audio_sys.enabled)
 
 
+## Zeil strijken of weer hijsen (7 = grootzeil, 8 = fok).
+func _toggle_hoist(key: String, naam: String) -> void:
+	var up := float(input_state[key]) < 0.5
+	input_state[key] = 1.0 if up else 0.0
+	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)
+
+
 func _toggle_heatmap() -> void:
 	heatmap_on = not heatmap_on
 	_sync_hud_buttons(audio_sys.enabled)
@@ -360,6 +371,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					mode_banner.toggle()
 			KEY_R: _reset_boat()
 			KEY_F: _cycle_jib()
+			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
+			KEY_8: _toggle_hoist("jib_hoist", "Fok")
 			KEY_C: _cycle_cam()
 			KEY_P: _toggle_heatmap()
 			KEY_O: _toggle_streamlines()
