@@ -37,13 +37,17 @@ const P4C = (() => {
   const V_HULL_MAX = 1.25 * Math.sqrt(L_WL); // m/s (~2.71), schatting/tuning
 
   // ---- aangrijpingspunten (frame b), schatting/tuning
+  // Fase 6: x-posities en koorden uit het 3D-model (STL: mast x 0.895, giek 2.88 m, gaffel 2.84 m onder 54 graden,
+  // zwaard x -0.10..0.85) en het zeilplan (assets-src/lelievlet-zeilplan.png) in plaats van de eerste schatting
+  // (mast 1.05, koorden 2.40 / 1.65, fok 2.55 / 1.60, zwaard 0.15): daarmee lag het zeilpunt > 1 m voor het
+  // lateraal punt en kon de boot aan de wind geen koers houden. Zie DECISIONS.md.
   const MAIN = {
-    xTack: 1.05, yTack: 0,
-    low: { area: 4.89, zB: -1.60, chord: 2.40 },   // onderstrook
-    high: { area: 3.26, zB: -3.35, chord: 1.65 },  // bovenstrook / gaffel
+    xTack: 0.895, yTack: 0,
+    low: { area: 4.89, zB: -1.60, chord: 2.80 },   // onderstrook (giek 2.88 m)
+    high: { area: 3.26, zB: -3.35, chord: 2.60 },  // bovenstrook / gaffel: een gaffelzeil is boven breed
   };
-  const JIB = { xTack: 2.55, yTack: 0, zB: -1.65, chord: 1.60 };
-  const CENTERBOARD = { x: 0.15, y: 0, zTop: 0.28 };
+  const JIB = { xTack: 2.00, yTack: 0, zB: -1.65, chord: 1.15 }; // voorlijk op 1/3 hoogte (hals op 2.6 aan dek)
+  const CENTERBOARD = { x: 0.39, y: 0, zTop: 0.28 };
   const RUDDER = { x: -2.65, y: 0, z: 0.33, area: 0.20, AR: 1.6 };
 
   // ---- scharnier-inertie, schatting/tuning

@@ -27,11 +27,13 @@ const P4Hull = (() => {
     return { Fx_hull: -(R_fric + R_wave + R_heel), R_fric, R_wave, R_heel, S_wet, Cf };
   }
 
-  // ---- 7 hull strips + skeg: symmetric curve, CL_max 0.30 at 18 deg, CL(90) = 0, CD(0) = 0.02, CD(90) = 1.15
+  // ---- 7 hull strips + skeg: symmetric curve, CL_max 0.30 at 18 deg, CL(90) = 0, CD(90) = 1.15
+  // CL: linear between the given points. CD: cross-flow only, 1.15 sin^2(alpha). The plan's CD(0) = 0.02 is left
+  // out: skin friction of the whole hull is already in R_fric (S_wet), so it was counted twice (fase 6, DECISIONS.md).
+  // A straight line 0 -> 1.15 would give CD 0.04 at 3 deg leeway: more drag than the whole hull.
   const HULL_CL = [[0, 0], [18, 0.30], [90, 0], [162, -0.30], [180, 0]]; // CL(180 - a) = -CL(a)
-  const HULL_CD = [[0, 0.02], [90, 1.15], [180, 0.02]];
   /** @param {number} a abs alpha (rad) */
-  const hullCoeffs = (a) => ({ cl: interp(HULL_CL, a * RAD), cd: interp(HULL_CD, a * RAD) });
+  const hullCoeffs = (a) => ({ cl: interp(HULL_CL, a * RAD), cd: 1.15 * Math.sin(a) ** 2 });
   const STRIP_X0 = -2.35, STRIP_DX = 0.67, STRIP_N = 7;
   /** strip centres from aft to bow; the aft 2 are the skeg (0.28 m2), the front 5 0.22 m2 */
   const STRIPS = Array.from({ length: STRIP_N }, (_, i) => ({ x: STRIP_X0 + STRIP_DX * (i + 0.5), area: i < 2 ? 0.28 : 0.22 }));

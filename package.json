@@ -12,7 +12,8 @@
     "test:sail": "node --test tests/sail.test.mjs",
     "lint": "eslint src scripts tests",
     "format": "prettier --write \"src/**/*.{js,html}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\"",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run build",
+    "test:phys4": "node --test tests/physics4-accept.mjs"
   },
   "dependencies": {
     "cannon-es": "0.20.0",

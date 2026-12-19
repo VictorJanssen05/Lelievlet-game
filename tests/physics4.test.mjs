@@ -1,16 +1,8 @@
 // 4-DOF physics (src/physics/): loaded in manifest order WITHOUT THREE, CANNON or the DOM (proves the module is pure).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { loadPhys4 } from './phys4-load.mjs';
 
-function loadPhys4() {
-  const manifest = JSON.parse(readFileSync(new URL('../src/manifest.json', import.meta.url), 'utf8'));
-  const code = manifest.filter((f) => f.startsWith('src/physics/'))
-    .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\) module\.exports.*$/m, ''))
-    .join('\n');
-  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, P4Sails, P4Solver, Phys4 });`, { Math, console });
-}
 const P = loadPhys4();
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} != ${b}`);
 
