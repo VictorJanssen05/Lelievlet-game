@@ -4,15 +4,15 @@ Lijst van 19-12-2026. Nog niets hiervan is gekozen. Het grote volgende onderdeel
 
 ## Leren zeilen (de kern)
 
-- ~~**Lesmodus met opdrachten:**~~ gebouwd 19-12-2026 (6 lessen, zie WIJZIGINGEN.md). Nog over: overstag gaan, gijpen, aanleggen aan de steiger, een man-over-boord-oefening, een rondje om de boeien. Bij elke opdracht een korte uitleg, en na afloop wat goed ging en wat beter kan.
-- **Aanleggen aan de steiger:** hoe hard je aankomt, telt mee. Hoort straks bij uitstappen (personages).
+- ~~**Lesmodus met opdrachten:**~~ gebouwd 19-12-2026 (6 lessen, zie WIJZIGINGEN.md). Nog over: een man-over-boord-oefening, en na afloop zeggen wat goed ging en wat beter kan.
+- ~~**Aanleggen aan de steiger:**~~ zit in les 6.
 - **Instructeur-tips tijdens het varen:** bijvoorbeeld "je zeil killt: trek de schoot aan". De gegevens zijn er al: invalshoek, helling, drift.
 - **Logboek:** afstand, hoogste snelheid, aantal keer overstag en gijpen, aantal keer omgeslagen.
 
 ## Spel en wereld
 
 - **Boeien en een wedstrijdbaan**, met tijden en een startprocedure (zoals een echte wedstrijd).
-- **Geluid:** klapperend zeil, water tegen de romp, kraken van de mast, een windvlaag die je hoort aankomen.
+- **Geluid:** klapperend zeil is er (19-12-2026). Nog: kraken van de mast, een windvlaag die je hoort aankomen.
 - **Weer en tijd:** ochtend, middag en avond, bewolking, regen, en een dag zonder wind.
 - **Fotomodus:** camera vrij, geen schermknoppen, foto opslaan.
 - **Meer leven op en rond de plas:** roeiers, suppers, wandelaars op het pad, eenden die opvliegen.
