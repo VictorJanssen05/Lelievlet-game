@@ -12,6 +12,7 @@
   "src/world/buildings.js",
   "src/world/windmills.js",
   "src/render/boat.js",
+  "src/render/character.js",
   "src/world/marina.js",
   "src/core/player.js",
   "src/world/ai-boats.js",
@@ -27,5 +28,6 @@
   "src/render/reflection.js",
   "src/ui/hud.js",
   "src/core/collide.js",
+  "src/core/walker.js",
   "src/core/loop.js"
 ]

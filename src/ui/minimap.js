@@ -43,6 +43,7 @@ function drawMinimap() {
   const [bx, bz] = P(bp.x, bp.z); mg.translate(bx, bz); mg.rotate(Math.atan2(f.z, f.x));
   mg.fillStyle = '#ff4a2e'; mg.strokeStyle = '#fff'; mg.lineWidth = 2.5; mg.beginPath(); mg.moveTo(14, 0); mg.lineTo(-10, -8); mg.lineTo(-10, 8); mg.closePath(); mg.fill(); mg.stroke();
   mg.setTransform(1, 0, 0, 1, 0, 0);
+  if (me.mode === 'foot') { const [cx, cz] = P(me.x, me.z); mg.fillStyle = '#fff'; mg.strokeStyle = '#1d2b3a'; mg.lineWidth = 3; mg.beginPath(); mg.arc(cx, cz, 7, 0, 6.29); mg.fill(); mg.stroke(); }
   // wind arrow + north
   const wv = windVec(); mg.translate(W - 44, 44); mg.rotate(Math.atan2(wv.z, wv.x));
   mg.strokeStyle = '#fff'; mg.lineWidth = 5; mg.beginPath(); mg.moveTo(-22, 0); mg.lineTo(20, 0); mg.moveTo(8, -11); mg.lineTo(20, 0); mg.lineTo(8, 11); mg.stroke();

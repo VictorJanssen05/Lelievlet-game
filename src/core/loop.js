@@ -2,44 +2,52 @@
 const wake = [];
 let acc = 0, lastT = performance.now(), frame = 0, wakeTimer = 0, simT = 0, capsizeT = 0;
 const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
-resetBoat();
+mooredStart(); // on the jetty, the boat moored alongside
 try {
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ p: [B.body.position.x, B.body.position.y, B.body.position.z], q: [B.body.quaternion.x, B.body.quaternion.y, B.body.quaternion.z, B.body.quaternion.w], sheet: input.sheet, wind: windLevel, from: windBaseFrom }));
-  hot?.ready?.((d) => { if (d && d.p) { B.body.position.set(...d.p); B.body.quaternion.set(...d.q); input.sheet = d.sheet; windBaseFrom = d.from; setWind(d.wind); $('intro').classList.add('hidden'); } });
+  hot?.ready?.((d) => { if (d && d.p) { B.body.position.set(...d.p); B.body.quaternion.set(...d.q); input.sheet = d.sheet; windBaseFrom = d.from; setWind(d.wind); $('intro').classList.add('hidden'); boardBoat(); } });
 } catch (e) {}
 
 function tick(now) {
   requestAnimationFrame(tick);
   const dt = clamp((now - lastT) / 1000, 0, 0.05); lastT = now; frame++;
 
-  // keyboard steering (smooth ramp) / touch
-  let kr = 0;
-  if (keys.KeyA || keys.ArrowLeft) kr -= 1;
-  if (keys.KeyD || keys.ArrowRight) kr += 1;
-  if (input.touchRudder !== null) input.player = input.touchRudder;
-  else input.player = lerp(input.player || 0, kr, Math.min(1, dt * (kr ? 3 : 5)));
-  // course keeping: hands off the tiller -> the boat holds its heading (like a helmsman holding the tiller still).
-  // In a gust the boat heels more and luffs up a few degrees, then comes back when the gust has passed.
-  {
-    const fq = B.body.quaternion.vmult(new CANNON.Vec3(1, 0, 0)), hdg = Math.atan2(fq.x, -fq.z);
-    const steering = Math.abs(input.player) > 0.04 || kr !== 0 || input.touchRudder !== null || input.jibMode !== 'normal';
-    if (steering || !assist.on) { assist.hold = null; assist.idle = 0; input.rudder = input.player; }
-    else {
-      assist.idle += dt;
-      if (assist.hold === null && assist.idle > 0.25) assist.hold = hdg;
-      if (assist.hold !== null) {
-        const gustHeel = clamp((Math.abs(B.heel) - 0.2) / 0.25, 0, 1);
-        assist.luff = 0; void gustHeel;
-        let err = assist.hold + assist.luff - hdg; err = Math.atan2(Math.sin(err), Math.cos(err));
-        input.rudder = clamp(err * 2.2 + B.body.angularVelocity.y * 1.4, -0.45, 0.45);
-      } else input.rudder = input.player;
+  if (me.mode === 'boat') {
+    // keyboard steering (smooth ramp) / touch
+    let kr = 0;
+    if (keys.KeyA || keys.ArrowLeft) kr -= 1;
+    if (keys.KeyD || keys.ArrowRight) kr += 1;
+    if (input.touchRudder !== null) input.player = input.touchRudder;
+    else input.player = lerp(input.player || 0, kr, Math.min(1, dt * (kr ? 3 : 5)));
+    // course keeping: hands off the tiller -> the boat holds its heading (like a helmsman holding the tiller still).
+    // In a gust the boat heels more and luffs up a few degrees, then comes back when the gust has passed.
+    {
+      const fq = B.body.quaternion.vmult(new CANNON.Vec3(1, 0, 0)), hdg = Math.atan2(fq.x, -fq.z);
+      const steering = Math.abs(input.player) > 0.04 || kr !== 0 || input.touchRudder !== null || input.jibMode !== 'normal';
+      if (steering || !assist.on) { assist.hold = null; assist.idle = 0; input.rudder = input.player; }
+      else {
+        assist.idle += dt;
+        if (assist.hold === null && assist.idle > 0.25) assist.hold = hdg;
+        if (assist.hold !== null) {
+          const gustHeel = clamp((Math.abs(B.heel) - 0.2) / 0.25, 0, 1);
+          assist.luff = 0; void gustHeel;
+          let err = assist.hold + assist.luff - hdg; err = Math.atan2(Math.sin(err), Math.cos(err));
+          input.rudder = clamp(err * 2.2 + B.body.angularVelocity.y * 1.4, -0.45, 0.45);
+        } else input.rudder = input.player;
+      }
     }
+    if (keys.KeyW || keys.ArrowUp) input.sheet = clamp(input.sheet - dt * 0.3, 0, 1);
+    if (keys.KeyS || keys.ArrowDown) input.sheet = clamp(input.sheet + dt * 0.3, 0, 1);
+    if (keys.KeyQ) input.jibSheet = clamp(input.jibSheet - dt * 0.3, 0, 1);
+    if (keys.KeyE) input.jibSheet = clamp(input.jibSheet + dt * 0.3, 0, 1);
+  } else {
+    // on foot: WASD / arrows / joystick move the sailor (relative to the camera), Shift = run
+    input.rudder = 0; input.player = 0;
+    move.z = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
+    move.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+    move.run = !!(keys.ShiftLeft || keys.ShiftRight) || Math.hypot(joy.x, joy.y) > 0.92;
   }
-  if (keys.KeyW || keys.ArrowUp) input.sheet = clamp(input.sheet - dt * 0.3, 0, 1);
-  if (keys.KeyS || keys.ArrowDown) input.sheet = clamp(input.sheet + dt * 0.3, 0, 1);
-  if (keys.KeyQ) input.jibSheet = clamp(input.jibSheet - dt * 0.3, 0, 1);
-  if (keys.KeyE) input.jibSheet = clamp(input.jibSheet + dt * 0.3, 0, 1);
 
   // natural wind shifts
   // shared clock (same waves and gusts for every player), slow natural wind shifts
@@ -50,11 +58,12 @@ function tick(now) {
   ENV.windFrom = windBaseFrom + 0.07 * Math.sin(ENV.time / 47) + 0.04 * Math.sin(ENV.time / 13.7 + 1);
   updateGusts(ENV.time);
 
-  // the boat waits at the jetty until "Uitvaren" is pressed
+  // nothing moves until "Beginnen" is pressed
   const waiting = !$('intro').classList.contains('hidden');
   acc = waiting ? 0 : acc + dt; let steps = 0;
   while (acc >= 1 / 60 && steps < 4) {
-    lastOut = stepBoat(B, input, { landSDF }, 1 / 60);
+    lastOut = stepBoat(B, me.mode === 'boat' ? input : unmanned, { landSDF }, 1 / 60);
+    if (me.mode !== 'boat') holdMooring(B);
     collideBoat(B);
     world.step(1 / 60);
     ENV.time += 1 / 60; simT += 1 / 60; acc -= 1 / 60; steps++;
@@ -64,13 +73,15 @@ function tick(now) {
   if (bp.y < -3 || isNaN(bp.x)) resetBoat();
   // capsized (lying on its side or upside down): after a few seconds the boat is put upright on the spot
   const upY = B.body.quaternion.vmult(new CANNON.Vec3(0, 1, 0)).y;
-  capsizeT = upY < 0.35 && !waiting ? capsizeT + dt : 0;
+  capsizeT = upY < 0.35 && !waiting && me.mode === 'boat' ? capsizeT + dt : 0;
   B.capsized = capsizeT > 1;
   if (capsizeT > 5) { capsizeT = 0; rightBoat(); }
 
   player.group.position.set(bp.x, bp.y, bp.z);
   player.group.quaternion.set(B.body.quaternion.x, B.body.quaternion.y, B.body.quaternion.z, B.body.quaternion.w);
   poseBoat(player.parts, B, simT, true);
+  if (waiting) { move.x = move.z = 0; me.jump = false; }
+  updateWalker(dt);
 
   // wake trail
   const f = B.body.quaternion.vmult(new CANNON.Vec3(1, 0, 0)); const fl = Math.hypot(f.x, f.z) || 1;
@@ -108,16 +119,17 @@ function tick(now) {
   if (window.__flag) { const p = window.__flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(simT * 6 + x * 3) * 0.12 * (x / 1.8)); } p.needsUpdate = true; window.__flag.parent.rotation.y = Math.atan2(windVec().z, windVec().x) * -1; }
 
   // camera
-  const target = tmpV.set(bp.x, bp.y + 1.3 + cam.offY, bp.z);
-  const boatYaw = Math.atan2(-fz, fx);
+  const onFoot = me.mode === 'foot';
+  const target = onFoot ? tmpV.set(me.x, me.y + 1.15 + cam.offY, me.z) : tmpV.set(bp.x, bp.y + 1.3 + cam.offY, bp.z);
+  const boatYaw = onFoot ? Math.atan2(Math.cos(me.yaw), Math.sin(me.yaw)) : Math.atan2(-fz, fx);
   cam.idle += dt;
-  if (cam.mode === 2) {
+  if (cam.mode === 2 && !onFoot) {
     const helmPos = new THREE.Vector3(-1.6, 1.05, (B.crewSide || 1) * 0.45).applyQuaternion(player.group.quaternion).add(player.group.position);
     camera.position.copy(helmPos);
     const ly = boatYaw + cam.yaw, lp = cam.pitch - 0.05;
     camera.lookAt(helmPos.x + Math.cos(ly) * Math.cos(lp) * 10, helmPos.y + Math.sin(lp) * 10, helmPos.z - Math.sin(ly) * Math.cos(lp) * 10);
   } else {
-    if (cam.mode === 0 && cam.idle > 2.5) {
+    if (cam.mode !== 1 && cam.idle > (onFoot ? 1.2 : 2.5) && (!onFoot || me.speed > 0.6)) {
       let d = (boatYaw + Math.PI) - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       cam.yaw += d * Math.min(1, dt * 0.8);
     }
@@ -125,7 +137,8 @@ function tick(now) {
     const cp = Math.cos(cam.pitch);
     camera.position.set(cam.tgt.x + Math.cos(cam.yaw) * cp * cam.dist, cam.tgt.y + Math.sin(cam.pitch) * cam.dist, cam.tgt.z - Math.sin(cam.yaw) * cp * cam.dist);
     const wh = waterHeight(camera.position.x, camera.position.z, ENV.time);
-    if (camera.position.y < wh + 0.5) camera.position.y = wh + 0.5;
+    const gh = onFoot ? groundMeshH(camera.position.x, camera.position.z) : -9;
+    if (camera.position.y < Math.max(wh, gh) + 0.5) camera.position.y = Math.max(wh, gh) + 0.5;
     camera.lookAt(cam.tgt);
   }
 
@@ -140,7 +153,7 @@ function tick(now) {
   sky.position.copy(camera.position);
   SUN_VIEW.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
   swayUniform.value = simT * (0.5 + ENV.windSpeed / 8);
-  sun.position.set(bp.x + sunDir.x * 40, bp.y + sunDir.y * 40, bp.z + sunDir.z * 40); sun.target.position.set(bp.x, bp.y, bp.z);
+  sun.position.set(target.x + sunDir.x * 40, target.y + sunDir.y * 40, target.z + sunDir.z * 40); sun.target.position.copy(target);
 
   // wind streaks around camera
   const sp = streakGeo.attributes.position.array, ws = ENV.windSpeed * lastOut.gust;

@@ -60,6 +60,12 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 
 **AI-boten** (`src/world/ai-boats.js`): varen een rondje van 8 boeien, snelheid uit een eenvoudige polar (`AI_POLAR`, binnen ~40° van de wind 0), kruisen op met overstag (46°), gaan overstag bij de kant, stoppen als de speler vlak voor ze ligt.
 
+**Personages en lopen** (zie `PLAN-PERSONAGES.md`, gekozen: optie A, later B):
+- `src/render/character.js`: `makeSailor(look)` → `{ group, setLook, pose(state) }`, figuur uit eenvoudige vormen, bewegingen in code (`stand, walk, run, jump, swim, sit, helm, hike`). Kijkt naar +x, voeten op y = 0, heup op `HIP_H`. **Houd deze interface aan** als het figuur later een glTF-model wordt (optie B).
+- `look` = `{ skin, hair, hairCol, hat, hatCol, jacket, pants, vest, das:[c1,c2] }` (indexen in de `LOOK_*`-lijsten), bewaard in `localStorage` `lv_look`; `cleanLook()` repareert oude of kapotte waarden.
+- `src/core/walker.js`: `me.mode` = `'foot'` of `'boat'`. Lopen ten opzichte van de camera, hoogte uit `groundMeshH()` (dezelfde 3D-grond als terrain.js) en steigers (`PIERS`, dek 0.695 m), dieper dan 0.45 m = zwemmen. Enter = `toggleAboard()`: instappen binnen `BOARD_R` van de boot, uitstappen alleen bijna stil (< 0.8 m/s) naast een droge plek (steiger/kant). Zonder iemand aan boord ligt de boot aan `B.moor` (veer) met losse schoten (`unmanned`). Start: op de middelste steiger, boot langszij (`mooredStart()`); R te voet = terug naar de steiger.
+- Gebouwen en bomen blokkeren lopen nog niet; andere spelers lopend zien kan nog niet (alleen hun boot).
+
 **Omslaan:** ligt de boot > 1 s plat (up.y < 0.35) dan melding, na 5 s `rightBoat()` (rechtop op dezelfde plek, schoten gevierd).
 
 **Shaders:** GLSL `smoothstep(a, b, x)` moet a < b hebben (omgekeerd = undefined → NaN → zwarte blokken door bloom). Er zit een NaN-kill pass vóór de bloom.

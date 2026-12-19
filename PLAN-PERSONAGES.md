@@ -1,6 +1,6 @@
 # Plan: personages, rondlopen en op- en afstappen
 
-Status: **voorstel, nog niet gekozen** (19-12-2026). Na de keuze wordt dit het bouwplan.
+Status: **gekozen: optie A, later B** (Sasha, 19-12-2026). **Stap 1 en 2 zijn gebouwd** (lopen, zwemmen, in- en uitstappen, stuurman en bemanningslid in de boot). Volgende: stap 3 (scherm om je zeiler aan te passen).
 
 ## Wat we willen
 

@@ -2,6 +2,20 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 – Personage, lopen en in- en uitstappen (stap 1 en 2 van PLAN-PERSONAGES.md)
+
+Gekozen: optie A (eigen figuur in code), later optie B (kant-en-klare figuren).
+
+- **Eigen zeiler** (`src/render/character.js`): groot hoofd met ogen, wenkbrauwen, neus en mond; 6 kapsels, 4 hoeden, kleuren voor huid, haar, jas en broek; zwemvest; scoutingdas in twee kleuren. Bewegingen in code: staan (ademen, rondkijken), lopen, rennen, springen, zwemmen, zitten, sturen en uithangen.
+- **Lopen** (`src/core/walker.js`): over gras, paden, het strand en de steigers; de voeten volgen de 3D-grond. Dieper water = zwemmen. Van de steiger stappen = in het water vallen. Laptop: WASD/pijltjes, Shift rennen, spatie springen. Telefoon: joystick en springknop (de zeilknoppen zijn dan weg).
+- **In- en uitstappen:** Enter of de knop ⛵. Instappen als je bij je boot staat. Uitstappen alleen als de boot bijna stilligt naast een steiger of de kant; de boot blijft daar dan liggen (aangemeerd, schoten los).
+- **In de boot:** jij zit aan het roer, een bemanningslid (willekeurig uiterlijk) zit ervoor. Beiden zitten aan de hoge kant en hangen uit als de boot helt. Bij overstag gaan ze naar de andere kant. In de camera "Aan boord" is je eigen figuur verborgen.
+- **Start:** te voet op de middelste steiger, je boot ligt langszij aan het eind. R te voet = terug naar de steiger. De knop op het beginscherm heet nu "Beginnen".
+- Hulp, beginscherm en README uitgelegd. Kaartje: wit stipje = jij te voet.
+
+**Getest:** `npm run check` groen. In Chromium (headless): lopen over de steiger (hoogte dek 0,69 m), instappen, uitstappen op de steiger, van de steiger in het water (zwemmen), camera achter het figuur, telefoonformaat met joystick, foto's van het figuur op de steiger en in de boot. Geen fouten in de console.
+**Nog niet:** lopen tegen gebouwen en bomen (je loopt erdoorheen), andere spelers lopend zien, je uiterlijk kiezen (stap 3), bewegingen op een echte telefoon beoordelen.
+
 ## 2026-12-19 – Ronde fouten opgelost (Sasha + Claude)
 
 Na het weghalen van de samenwerkingsregels is het hele spel nagelezen op fouten. Opgelost en direct naar `main` gepusht:

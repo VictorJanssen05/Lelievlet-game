@@ -40,6 +40,12 @@
   .card ul { padding-left: 18px; margin: 10px 0; }
   .card .go { display: block; width: 100%; margin-top: 12px; padding: 12px; font-size: 16px; font-weight: 700; background: #c0392b; border: none; border-radius: 12px; }
   .hidden { display: none !important; }
+  /* on foot: walking controls instead of the sailing controls */
+  #joy, #jumpBtn { display: none; }
+  body.foot #rudderWrap, body.foot #sheetWrap, body.foot #jibBtn, body.foot #boardBtn, body.foot #compass { display: none; }
+  body.foot.touch #joy { display: block; position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; touch-action: none; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #e8d4a8; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; }
+  body.foot.touch #jumpBtn { display: block; position: fixed; right: calc(22px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); width: 86px; height: 86px; border-radius: 50%; font-weight: 700; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #9fb7c9; z-index: 20; font-size: 16px; font-weight: 600; }
   @media (max-width: 600px) { #compass { width: 132px; height: 132px; top: calc(150px + env(safe-area-inset-top)); bottom: auto; left: 12px; transform: none; } #tip { top: calc(290px + env(safe-area-inset-top)); } }
   @media (max-height: 460px) { #sheetTrack, #jibTrack { height: 120px; } #minimap { width: 96px; height: 96px; } #buttons { top: calc(112px + env(safe-area-inset-top)); } #hud .big { font-size: 24px; } #compass { width: 118px; height: 118px; top: auto; bottom: 8px; left: 50%; transform: translateX(-50%); } #tip { top: 12px; } }
@@ -50,7 +56,7 @@
 <div id="loading">Kralingse Plas laden…</div>
 
 <div id="hud" class="glass">
-  <div class="big"><span id="spd">0.0</span><small>knopen</small></div>
+  <div class="big"><span id="spd">0.0</span><small id="spdUnit">knopen</small></div>
   <div id="pos">Halve wind</div>
   <div class="row" id="tack"></div>
   <div class="row" id="wind"></div>
@@ -67,6 +73,7 @@
   <button class="glass" id="camBtn">🎥 Volgen</button>
   <button class="glass" id="boardBtn">⬇ Zwaard neer</button>
   <button class="glass" id="jibBtn">⛵ Fok normaal</button>
+  <button class="glass" id="inBtn" style="background:rgba(192,57,43,.75)">⛵ Instappen</button>
   <div class="r"><button class="glass" id="soundBtn">🔊</button><button class="glass" id="resetBtn">⟲</button><button class="glass" id="helpBtn">?</button></div>
 </div>
 
@@ -81,25 +88,31 @@
   </div>
 </div>
 
+<div id="joy" class="glass"><div id="joyKnob"></div></div>
+<button id="jumpBtn" class="glass">Springen</button>
+
 <div id="intro" class="overlay">
   <div class="card glass">
     <h1>⛵ Lelievlet · Kralingse Plas</h1>
-    Je ligt net voor de steigers van de zeilclub aan de westkant. De boot vertrekt als je op Uitvaren drukt. Wind uit het zuidwesten, ongeveer 4 Bft.
+    Je staat op de steiger van de zeilclub aan de westkant. Je boot ligt aan het eind van de steiger. Wind uit het zuidwesten, ongeveer 4 Bft.
     <ul>
-      <li><b>Roer</b> (links): sleep naar links of rechts · laptop: <b>A/D</b> of ←/→</li>
+      <li><b>Lopen</b>: <b>WASD</b> of pijltjes (Shift = rennen, spatie = springen) · telefoon: joystick links</li>
+      <li><b>Instappen</b> bij je boot: <b>Enter</b> of de knop ⛵ Instappen. Uitstappen kan stil liggend naast een steiger of de kant.</li>
+      <li>In de boot: <b>roer</b> (links): sleep naar links of rechts · laptop: <b>A/D</b> of ←/→</li>
       <li><b>Schoot</b> (rechts): omhoog is aantrekken, omlaag is vieren · laptop: <b>W/S</b> of ↑/↓</li>
       <li>Sleep over het water om de camera te draaien, knijp of scroll om te zoomen</li>
       <li>Aan de wind? Schoot strak. Voor de wind? Schoot helemaal vieren.</li>
     </ul>
-    <button class="go" id="startBtn">Uitvaren</button>
+    <button class="go" id="startBtn">Beginnen</button>
   </div>
 </div>
 <div id="help" class="overlay hidden">
   <div class="card glass">
     <h1>Bediening</h1>
     <ul>
-      <li><b>A/D</b> of ←/→: sturen · <b>W/S</b> of ↑/↓: grootschoot aantrekken/vieren</li>
-      <li><b>Q/E</b>: fokkenschoot aan/vieren · <b>F</b>: fok normaal / bak / los · <b>Z</b>: zwaard op/neer</li><li><b>+/−</b>: windkracht · <b>V</b>: windrichting · <b>C</b>: camera · <b>K</b>: koers houden · <b>R</b>: reset · <b>H</b>: deze hulp</li>
+      <li><b>Te voet:</b> <b>WASD</b> of pijltjes lopen · <b>Shift</b> rennen · <b>spatie</b> springen · <b>Enter</b> instappen als je bij je boot staat. In diep water zwem je.</li>
+      <li><b>In de boot:</b> <b>A/D</b> of ←/→: sturen · <b>W/S</b> of ↑/↓: grootschoot aantrekken/vieren · <b>Enter</b>: uitstappen (stil liggen, naast een steiger of de kant; je boot blijft daar liggen)</li>
+      <li><b>Q/E</b>: fokkenschoot aan/vieren · <b>F</b>: fok normaal / bak / los · <b>Z</b>: zwaard op/neer</li><li><b>+/−</b>: windkracht · <b>V</b>: windrichting · <b>C</b>: camera · <b>K</b>: koers houden · <b>R</b>: reset (te voet: terug naar de steiger) · <b>H</b>: deze hulp</li>
       <li>Het windvaantje in de top laat de schijnbare wind zien.</li><li>Voor de wind kun je het zwaard ophalen: minder weerstand. Aan de wind moet het neer, anders drijf je weg.</li>
       <li>Donkere, ruwe plekken op het water zijn vlagen, lichte gladde plekken zijn luwtes. Ze drijven met de wind mee. Op de kaart (tik erop om te vergroten) zie je ze ook: plan je route langs de vlagen.</li>
       <li>Vlak achter de bomen aan de loefwal waait het minder en is het water vlakker.</li>

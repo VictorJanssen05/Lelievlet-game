@@ -2,7 +2,7 @@
 const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0) });
 world.allowSleep = false;
 const B = createBoatBody(world);
-const player = buildLelievlet({ logo: true, crew: true });
+const player = buildLelievlet({ logo: true, crew: false }); // the sailors are added in walker.js
 scene.add(player.group);
 function resetBoat() {
   // beam reach heading away from the club

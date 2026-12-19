@@ -15,5 +15,8 @@ Korte log van keuzes die iedereen raken. Nieuwste onderaan. Format: datum – be
 - **2026-12-19 – Kielzog: 24 punten, één per 0,5 s (12 s spoor).** Lang genoeg voor Kelvin-armen tot ~30 m achter de boot.
 - **2026-12-19 – AI-boten zeilen volgens een polar en kruisen op.** Een leerspel moet geen boten laten zien die recht tegen de wind in varen of twee keer zo snel als jij.
 - **2026-12-19 – Roer blijft werken als stuur (links = links), niet als helmstok.** Bewuste keuze (Sasha).
-- **2026-12-19 – De boot vertrekt pas na "Uitvaren".** De natuurkunde staat stil zolang het beginscherm open is.
+- **2026-12-19 – De boot vertrekt pas na "Beginnen" (eerst "Uitvaren").** De natuurkunde staat stil zolang het beginscherm open is.
+- **2026-12-19 – Personages: optie A (figuur uit vormen, bewegingen in code), later optie B (CC0 glTF-figuren).** Gekozen door Sasha. Alles gaat via `makeSailor()` zodat het model te vervangen is zonder lopen, stoelen en besturing te herschrijven.
+- **2026-12-19 – Enter = in-/uitstappen, spatie = springen, Shift = rennen.** E was al de fokkenschoot; Enter en spatie doen ook niets meer met een knop die nog focus had.
+- **2026-12-19 – Het spel begint te voet op de steiger; de boot ligt langszij aan het eind.** Zo zie je meteen dat je kunt lopen en instappen.
 

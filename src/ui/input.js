@@ -4,8 +4,12 @@ const assist = { on: true, hold: null, idle: 0, luff: 0 };
 const keys = {};
 addEventListener('keydown', (e) => {
   if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return; // typing a name: not steering
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') e.preventDefault(); // not 'clicking' the last button again
   keys[e.code] = true;
-  if (e.code === 'KeyR') resetBoat();
+  if (e.repeat) return;
+  if (e.code === 'KeyR') resetGame();
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') toggleAboard();
+  if (e.code === 'Space') me.jump = true;
   if (e.code === 'KeyF') cycleJib();
   if (e.code === 'KeyC') cycleCam();
   if (e.code === 'Equal' || e.code === 'NumpadAdd') setWind(windLevel + 1, true);
@@ -30,7 +34,7 @@ sliderSetup($('sheetTrack'), $('sheetKnob'), true, (v) => { input.sheet = v; });
 sliderSetup($('jibTrack'), $('jibKnob'), true, (v) => { input.jibSheet = v; });
 
 // camera orbit
-const cam = { yaw: 0, pitch: 0.22, dist: 12, idle: 0, mode: 0, tgt: new THREE.Vector3(), offY: 0 };
+const cam = { yaw: 0, pitch: 0.22, dist: 12, distBoat: 12, distFoot: 5.5, idle: 0, mode: 0, tgt: new THREE.Vector3(), offY: 0 };
 const CAM_MODES = ['Volgen', 'Vrij', 'Aan boord'];
 function cycleCam() { cam.mode = (cam.mode + 1) % 3; $('camBtn').textContent = '🎥 ' + CAM_MODES[cam.mode]; if (cam.mode === 2) { cam.yaw = 0; cam.pitch = 0.05; } }
 const ptrs = new Map(); let pinch0 = 0, dist0 = 0;
@@ -56,7 +60,19 @@ setWind(2);
 $('windMinus').onclick = () => setWind(windLevel - 1, true);
 $('windPlus').onclick = () => setWind(windLevel + 1, true);
 $('windDir').onclick = rotateWind;
-$('resetBtn').onclick = resetBoat;
+$('resetBtn').onclick = () => resetGame();
+$('inBtn').onclick = () => toggleAboard();
+$('jumpBtn').addEventListener('pointerdown', (e) => { me.jump = true; e.preventDefault(); });
+// joystick for walking on touch screens
+const joy = { x: 0, y: 0, id: null };
+{
+  const el = $('joy'), knob = $('joyKnob');
+  const upd = (e) => { const r = el.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = y; knob.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`; };
+  el.addEventListener('pointerdown', (e) => { joy.id = e.pointerId; el.setPointerCapture(e.pointerId); upd(e); e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) upd(e); });
+  const end = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
 const JIB_MODES = { normal: '⛵ Fok normaal', bak: '↩ Fok bak', los: '〰 Fok los' };
 function cycleJib() { input.jibMode = input.jibMode === 'normal' ? 'bak' : input.jibMode === 'bak' ? 'los' : 'normal'; $('jibBtn').textContent = JIB_MODES[input.jibMode]; }
 $('jibBtn').onclick = cycleJib;

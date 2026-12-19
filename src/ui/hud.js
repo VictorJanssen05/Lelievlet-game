@@ -31,7 +31,18 @@ function updateHUD() {
   else if (Math.abs(B.heel) > 0.6) tip = 'Je gaat bijna om!';
   else if (B.bumped) tip = 'Botsing! Stuur vrij.';
   if (!tip && flash.until > performance.now()) tip = flash.text;
+  const foot = me.mode === 'foot';
+  if (foot) tip = flash.until > performance.now() ? flash.text : me.near ? 'Enter of ⛵-knop: instappen' : me.swim ? 'Je zwemt. Zwem naar de kant, een steiger of je boot.' : '';
   $('tip').textContent = tip; $('tip').style.opacity = tip ? 1 : 0;
+  $('inBtn').textContent = foot ? '⛵ Instappen' : '🚶 Uitstappen';
+  $('inBtn').classList.toggle('hidden', foot && !me.near);
+  $('spdUnit').textContent = foot ? 'km/u' : 'knopen';
+  if (foot) {
+    $('spd').textContent = (me.speed * 3.6).toFixed(1);
+    $('pos').textContent = me.swim ? 'Zwemmen' : 'Aan wal'; $('pos').style.color = '#fff';
+    $('tack').textContent = me.near ? 'Je boot ligt hier' : 'Loop naar je boot';
+    $('heel').textContent = ''; $('board').textContent = '';
+  }
   $('sheetKnob').style.top = `${input.sheet * 100}%`;
   $('jibKnob').style.top = `${input.jibSheet * 100}%`;
   $('rudderKnob').style.left = `${(B.rudder * 0.5 + 0.5) * 100}%`;

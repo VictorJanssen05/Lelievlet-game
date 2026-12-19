@@ -1,0 +1,167 @@
+// ===================== CHARACTER: the sailor (on foot and in the boat) =====================
+// Option A from PLAN-PERSONAGES.md: built from simple shapes and animated in code. Keep this interface when the
+// figure is swapped for glTF models later (option B):
+//   makeSailor(look) -> { group, look, setLook(look), pose(state) }
+//   state = { mode: 'stand'|'walk'|'run'|'jump'|'swim'|'sit'|'helm'|'hike', phase, speed, lean, t }
+// The figure faces +x (like the boat), +z is its right side, feet at y = 0 when standing.
+// HIP_H is the height of the hip joint: when sitting, place the group at seatY - HIP_H.
+const HIP_H = 0.75;
+const LOOK_SKIN = ['#f7d5bb', '#eab792', '#cd9064', '#94613f', '#5e3b27'];
+const LOOK_HAIR = ['kort', 'lang', 'staart', 'krullen', 'knot', 'kaal'];
+const LOOK_HAIRCOL = ['#2a1c13', '#5b3a1f', '#9c6330', '#d8b26a', '#c0442c', '#e7e2d8'];
+const LOOK_HAT = ['geen', 'pet', 'muts', 'zonnehoed'];
+const LOOK_COL = ['#c0392b', '#1f5fa8', '#2e8b57', '#f1c40f', '#e67e22', '#8e44ad', '#1d2b3a', '#ecf0f1', '#16a085', '#d35480'];
+const DEFAULT_LOOK = { skin: 1, hair: 0, hairCol: 1, hat: 1, hatCol: 1, jacket: 0, pants: 6, vest: true, das: [3, 1] };
+function randomLook(r = Math.random) {
+  const pick = (a) => Math.floor(r() * a.length);
+  return { skin: pick(LOOK_SKIN), hair: pick(LOOK_HAIR), hairCol: pick(LOOK_HAIRCOL), hat: pick(LOOK_HAT), hatCol: pick(LOOK_COL),
+    jacket: pick(LOOK_COL), pants: pick(LOOK_COL), vest: r() < 0.7, das: [pick(LOOK_COL), pick(LOOK_COL)] };
+}
+function cleanLook(l) { // fill in missing or broken fields (e.g. an old saved look)
+  const o = { ...DEFAULT_LOOK, ...(l || {}) }, ok = (v, a) => (Number.isInteger(v) && v >= 0 && v < a.length ? v : 0);
+  o.skin = ok(o.skin, LOOK_SKIN); o.hair = ok(o.hair, LOOK_HAIR); o.hairCol = ok(o.hairCol, LOOK_HAIRCOL); o.hat = ok(o.hat, LOOK_HAT);
+  o.hatCol = ok(o.hatCol, LOOK_COL); o.jacket = ok(o.jacket, LOOK_COL); o.pants = ok(o.pants, LOOK_COL); o.vest = !!o.vest;
+  o.das = Array.isArray(o.das) ? [ok(o.das[0], LOOK_COL), ok(o.das[1], LOOK_COL)] : [...DEFAULT_LOOK.das];
+  return o;
+}
+
+// shared geometries (one set for all sailors)
+const SG = (() => {
+  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
+  return {
+    thigh: cap(0.072, 0.24).translate(0, -0.17, 0), shin: cap(0.062, 0.24).translate(0, -0.17, 0),
+    shoe: new THREE.BoxGeometry(0.2, 0.08, 0.11).translate(0.04, -0.37, 0),
+    pelvis: new THREE.SphereGeometry(0.15, 14, 10).scale(0.85, 0.6, 1.05),
+    torso: cap(0.155, 0.24).translate(0, 0.25, 0), vest: cap(0.175, 0.17).translate(0, 0.27, 0),
+    upper: cap(0.05, 0.19).translate(0, -0.13, 0), lower: cap(0.045, 0.17).translate(0, -0.12, 0),
+    hand: new THREE.SphereGeometry(0.052, 10, 8).translate(0, -0.25, 0),
+    neck: new THREE.CylinderGeometry(0.05, 0.055, 0.08, 10).translate(0, 0.04, 0),
+    head: new THREE.SphereGeometry(0.19, 22, 18).scale(1, 0.98, 0.96),
+    eye: new THREE.SphereGeometry(0.03, 10, 8).scale(0.6, 1.15, 1), glint: new THREE.SphereGeometry(0.01, 6, 4),
+    nose: new THREE.SphereGeometry(0.03, 10, 8), cheek: new THREE.CircleGeometry(0.032, 12).rotateY(Math.PI / 2),
+    mouth: new THREE.TorusGeometry(0.038, 0.009, 5, 10, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI),
+    brow: new THREE.BoxGeometry(0.012, 0.013, 0.05),
+    ear: new THREE.SphereGeometry(0.045, 10, 8).scale(0.5, 1, 0.5),
+    hairCap: new THREE.SphereGeometry(0.2, 22, 12, 0, Math.PI * 2, 0, 1.45),
+    hairBack: cap(0.13, 0.2).scale(0.7, 1, 1.3), tail: cap(0.055, 0.22), curl: new THREE.SphereGeometry(0.07, 10, 8), bun: new THREE.SphereGeometry(0.085, 12, 10),
+    capDome: new THREE.SphereGeometry(0.205, 22, 10, 0, Math.PI * 2, 0, 1.5), brim: new THREE.CylinderGeometry(0.16, 0.16, 0.018, 18, 1, false, 0, Math.PI),
+    beanie: new THREE.SphereGeometry(0.205, 22, 12, 0, Math.PI * 2, 0, 1.62).scale(1, 1.18, 1), pom: new THREE.SphereGeometry(0.06, 10, 8),
+    sunBrim: new THREE.CylinderGeometry(0.33, 0.33, 0.016, 26),
+    dasBack: new THREE.ConeGeometry(0.15, 0.26, 3).rotateZ(Math.PI).scale(0.18, 1, 1), collar: new THREE.TorusGeometry(0.085, 0.024, 6, 16).rotateX(Math.PI / 2),
+    woggle: new THREE.TorusGeometry(0.025, 0.012, 6, 10).rotateY(Math.PI / 2),
+  };
+})();
+
+function makeSailor(look0) {
+  const group = new THREE.Group();
+  const mat = (c, r = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: r }); // hex = sRGB, three converts
+  const M = { skin: mat('#fff'), hair: mat('#000', 0.9), hat: mat('#fff'), jacket: mat('#fff', 0.8), pants: mat('#fff', 0.85), vest: mat('#ff6a13', 0.6),
+    das1: mat('#fff'), das2: mat('#fff'), shoe: mat('#2b2622', 0.6), eye: mat('#1a1410', 0.3), white: mat('#ffffff', 0.2), cheek: mat('#f09a8a', 0.9), mouth: mat('#7a3326', 0.8), strap: mat('#1d1d1d', 0.7) };
+  M.cheek.transparent = true; M.cheek.opacity = 0.55;
+  const mesh = (g, m, parent, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; parent.add(o); return o; };
+  const grp = (parent, x = 0, y = 0, z = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
+
+  const body = grp(group);                         // whole figure: bob and lean (swimming)
+  const hips = grp(body, 0, HIP_H, 0);              // hip joint
+  mesh(SG.pelvis, M.pants, hips);
+  const legs = [-1, 1].map((sd) => {                // -1 = left (-z), +1 = right (+z)
+    const thigh = grp(hips, 0, 0, sd * 0.085); mesh(SG.thigh, M.pants, thigh);
+    const knee = grp(thigh, 0, -0.34, 0); mesh(SG.shin, M.pants, knee); mesh(SG.shoe, M.shoe, knee);
+    return { thigh, knee };
+  });
+  const chest = grp(hips, 0, 0.02, 0);              // torso pivots at the hips
+  mesh(SG.torso, M.jacket, chest);
+  const vest = new THREE.Group(); chest.add(vest);
+  mesh(SG.vest, M.vest, vest);
+  const strap = mesh(new THREE.BoxGeometry(0.36, 0.035, 0.37), M.strap, vest); strap.position.y = 0.2;
+  const arms = [-1, 1].map((sd) => {
+    const sh = grp(chest, 0, 0.42, sd * 0.215); mesh(SG.upper, M.jacket, sh);
+    const el = grp(sh, 0, -0.26, 0); mesh(SG.lower, M.jacket, el); mesh(SG.hand, M.skin, el);
+    return { sh, el };
+  });
+  const neck = grp(chest, 0, 0.5, 0); mesh(SG.neck, M.skin, neck);
+  const head = grp(neck, 0, 0.2, 0); mesh(SG.head, M.skin, head);
+  for (const sd of [-1, 1]) {
+    const e = mesh(SG.eye, M.eye, head, false); e.position.set(0.165, 0.025, sd * 0.07);
+    const g = mesh(SG.glint, M.white, head, false); g.position.set(0.183, 0.04, sd * 0.07 - 0.008);
+    const c = mesh(SG.cheek, M.cheek, head, false); c.position.set(0.165, -0.045, sd * 0.11); c.rotation.y = -sd * 0.55;
+    const b = mesh(SG.brow, M.hair, head, false); b.position.set(0.17, 0.085, sd * 0.07); b.rotation.x = sd * 0.15;
+    const ear = mesh(SG.ear, M.skin, head); ear.position.set(-0.01, 0, sd * 0.185);
+  }
+  mesh(SG.nose, M.skin, head, false).position.set(0.19, -0.01, 0);
+  mesh(SG.mouth, M.mouth, head, false).position.set(0.18, -0.07, 0);
+  // scouting neckerchief: collar + triangle on the back + woggle in front
+  const das = grp(chest, 0, 0.47, 0);
+  mesh(SG.collar, M.das1, das);
+  const tri = mesh(SG.dasBack, M.das1, das); tri.position.set(-0.13, -0.11, 0); tri.rotation.z = -0.2;
+  const edge = mesh(new THREE.ConeGeometry(0.155, 0.27, 3).rotateZ(Math.PI).scale(0.12, 1, 1), M.das2, das); edge.position.set(-0.137, -0.112, 0); edge.rotation.z = -0.2;
+  const wog = mesh(SG.woggle, M.das2, das); wog.position.set(0.1, -0.06, 0);
+  const hairG = grp(head), hatG = grp(head);
+
+  function setLook(l0) {
+    const l = cleanLook(l0); api.look = l;
+    const set = (m, c) => m.color.set(c);
+    set(M.skin, LOOK_SKIN[l.skin]); set(M.hair, LOOK_HAIRCOL[l.hairCol]); set(M.hat, LOOK_COL[l.hatCol]); set(M.jacket, LOOK_COL[l.jacket]);
+    set(M.pants, LOOK_COL[l.pants]); set(M.das1, LOOK_COL[l.das[0]]); set(M.das2, LOOK_COL[l.das[1]]);
+    vest.visible = l.vest; // the neckerchief sits on top of the life jacket when it is worn
+    tri.position.x = l.vest ? -0.19 : -0.13; edge.position.x = tri.position.x - 0.007; das.children[0].scale.setScalar(l.vest ? 1.4 : 1);
+    hairG.clear(); hatG.clear();
+    const style = LOOK_HAIR[l.hair], hat = LOOK_HAT[l.hat];
+    if (style !== 'kaal') { const c = mesh(SG.hairCap, M.hair, hairG); c.position.set(-0.012, 0.012, 0); c.rotation.z = 0.32; }
+    if (style === 'lang') { const b = mesh(SG.hairBack, M.hair, hairG); b.position.set(-0.1, -0.14, 0); }
+    if (style === 'staart') { const t = mesh(SG.tail, M.hair, hairG); t.position.set(-0.24, -0.05, 0); t.rotation.z = -0.5; }
+    if (style === 'knot') { const b = mesh(SG.bun, M.hair, hairG); b.position.set(-0.1, 0.17, 0); }
+    if (style === 'krullen') for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, b = mesh(SG.curl, M.hair, hairG); b.position.set(-0.03 + Math.cos(a) * 0.15 * (Math.cos(a) > 0.3 ? 0.6 : 1), 0.1 + (i % 2) * 0.05, Math.sin(a) * 0.16); }
+    if (hat === 'pet') { mesh(SG.capDome, M.hat, hatG).position.y = 0.02; const br = mesh(SG.brim, M.hat, hatG); br.position.set(0.08, 0.05, 0); br.rotation.z = -0.12; }
+    if (hat === 'muts') { mesh(SG.beanie, M.hat, hatG).position.y = 0.0; mesh(SG.pom, M.white, hatG).position.y = 0.25; }
+    if (hat === 'zonnehoed') { mesh(SG.capDome, M.hat, hatG).position.y = 0.03; mesh(SG.sunBrim, M.hat, hatG).position.y = 0.06; }
+    if (hat !== 'geen') hairG.children.forEach((o, i) => { if (i === 0) o.scale.set(0.97, 0.9, 0.97); });
+  }
+
+  // ---- pose: rotations around z = swing forward/back, around x = sideways (positive moves a limb to -z)
+  function pose(st) {
+    const t = st.t || 0, ph = st.phase || 0, lean = st.lean || 0;
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); hips.position.y = HIP_H; hips.rotation.set(0, 0, 0);
+    chest.rotation.set(0, 0, 0); neck.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); chest.scale.set(1, 1, 1);
+    for (const g of [...legs.map((l) => l.thigh), ...legs.map((l) => l.knee), ...arms.map((a) => a.sh), ...arms.map((a) => a.el)]) g.rotation.set(0, 0, 0);
+    const [L, R] = legs, [AL, AR] = arms;
+    const armsDown = (out = 0.08) => { AL.sh.rotation.x = out; AR.sh.rotation.x = -out; AL.el.rotation.z = AR.el.rotation.z = 0.15; };
+    switch (st.mode) {
+      case 'walk': case 'run': {
+        const run = st.mode === 'run', a = clamp((st.speed || 0) / (run ? 3.2 : 1.5), 0, 1.25) * (run ? 1.25 : 1);
+        L.thigh.rotation.z = Math.sin(ph) * 0.55 * a; R.thigh.rotation.z = -Math.sin(ph) * 0.55 * a;
+        L.knee.rotation.z = -a * (0.12 + 0.8 * Math.max(0, Math.cos(ph))); R.knee.rotation.z = -a * (0.12 + 0.8 * Math.max(0, -Math.cos(ph)));
+        armsDown(0.1); AL.sh.rotation.z = -Math.sin(ph) * 0.5 * a; AR.sh.rotation.z = Math.sin(ph) * 0.5 * a;
+        AL.el.rotation.z = AR.el.rotation.z = 0.25 + (run ? 0.9 : 0.2) * a;
+        hips.position.y = HIP_H - 0.02 * a + Math.abs(Math.cos(ph)) * 0.035 * a; hips.rotation.y = Math.sin(ph) * 0.12 * a;
+        chest.rotation.z = -0.06 * a - (run ? 0.12 : 0); chest.rotation.y = -Math.sin(ph) * 0.18 * a; head.rotation.z = 0.05 * a;
+        break;
+      }
+      case 'jump':
+        L.thigh.rotation.z = 0.7; R.thigh.rotation.z = 0.2; L.knee.rotation.z = -1.0; R.knee.rotation.z = -0.5;
+        AL.sh.rotation.z = AR.sh.rotation.z = 2.4; AL.sh.rotation.x = 0.3; AR.sh.rotation.x = -0.3; break;
+      case 'swim': {
+        body.rotation.z = -1.25; head.rotation.z = 0.9; // place the group ~0.3 m below the water surface
+        AL.sh.rotation.z = ph % (Math.PI * 2); AR.sh.rotation.z = (ph + Math.PI) % (Math.PI * 2); AL.el.rotation.z = AR.el.rotation.z = 0.3;
+        L.thigh.rotation.z = Math.sin(ph * 2) * 0.25; R.thigh.rotation.z = -Math.sin(ph * 2) * 0.25; break;
+      }
+      case 'sit': case 'helm': case 'hike': {
+        L.thigh.rotation.z = R.thigh.rotation.z = 1.45; L.knee.rotation.z = R.knee.rotation.z = -1.35;
+        L.thigh.rotation.x = 0.12; R.thigh.rotation.x = -0.12;
+        chest.rotation.z = st.mode === 'sit' ? -0.05 : lean;   // + = leaning back (out over the side when hiking)
+        neck.rotation.z = -lean * 0.6;                           // keep looking at the boat
+        if (st.mode === 'helm') { AL.sh.rotation.z = 0.6; AL.el.rotation.z = 0.5; AR.sh.rotation.z = 1.1; AR.el.rotation.z = 0.9; AR.sh.rotation.x = 0.25; }
+        else if (st.mode === 'hike') { AL.sh.rotation.z = AR.sh.rotation.z = 0.9; AL.el.rotation.z = AR.el.rotation.z = 0.7; AL.sh.rotation.x = 0.15; AR.sh.rotation.x = -0.15; }
+        else armsDown(0.12);
+        head.rotation.y = Math.sin(t * 0.4) * 0.25;
+        break;
+      }
+      default: // stand: breathing and looking around
+        armsDown(0.1); chest.scale.y = 1 + Math.sin(t * 2.2) * 0.012; head.rotation.y = Math.sin(t * 0.35) * 0.35; head.rotation.z = Math.sin(t * 0.23) * 0.06;
+    }
+  }
+  const api = { group, look: null, setLook, pose };
+  setLook(look0);
+  pose({ mode: 'stand', t: 0 });
+  return api;
+}

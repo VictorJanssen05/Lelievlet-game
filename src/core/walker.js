@@ -1,0 +1,154 @@
+// ===================== ON FOOT: walking, swimming, getting in and out of the boat =====================
+// me.mode: 'foot' (walking or swimming) or 'boat' (at the helm). The game starts on the jetty next to the boat.
+// While nobody is aboard the boat is held at its mooring spot (B.moor) with its sheets let go.
+const WALK_V = 1.7, RUN_V = 3.6, SWIM_V = 0.9, BOARD_R = 3.0, PIER_DECK = 0.695;
+const me = { mode: 'foot', x: 0, y: 0, z: 0, yaw: 0, vy: 0, speed: 0, phase: 0, swim: false, air: false, jump: false, near: false };
+const move = { x: 0, z: 0, run: false };       // walking input: x = right, z = forward (screen), -1..1
+const unmanned = { rudder: 0, sheet: 1, jibSheet: 1, jibMode: 'los', board: 1 };
+function loadLook() { try { return cleanLook(JSON.parse(localStorage.getItem('lv_look') || 'null') || DEFAULT_LOOK); } catch (e) { return cleanLook(DEFAULT_LOOK); } }
+const sailor = makeSailor(loadLook());
+scene.add(sailor.group);
+const mate = makeSailor(randomLook(rnd));        // a crew mate who stays in the boat
+player.group.add(mate.group);
+const seatSide = { me: 1, mate: 1 };
+
+// height of the ground mesh (same grid as terrain.js, bilinear) so the feet stand on what you see
+const GROUND_N = Q.ground, GROUND_CELL = SDF_SIZE / GROUND_N;
+function groundMeshH(x, z) {
+  const fx = clamp((x + SDF_SIZE / 2) / GROUND_CELL, 0, GROUND_N - 1e-6), fz = clamp((z + SDF_SIZE / 2) / GROUND_CELL, 0, GROUND_N - 1e-6);
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  const h = (a, b) => { const px = -SDF_SIZE / 2 + a * GROUND_CELL, pz = -SDF_SIZE / 2 + b * GROUND_CELL; return groundH(px, pz, landSDF(px, pz)); };
+  return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v);
+}
+function onPier(x, z) { // deck of a jetty under (x, z)?
+  for (const s of PIERS) {
+    const dx = s[2] - s[0], dz = s[3] - s[1], l2 = dx * dx + dz * dz, t = ((x - s[0]) * dx + (z - s[1]) * dz) / l2;
+    if (t < 0 || t > 1) continue;
+    if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) <= s[4]) return true;
+  }
+  return false;
+}
+// what is under your feet: { h, water } (water = too deep to stand: swim)
+function surfaceAt(x, z) {
+  if (onPier(x, z)) return { h: PIER_DECK, water: false };
+  const g = groundMeshH(x, z);
+  return g > -0.45 ? { h: Math.max(g, -0.45), water: false } : { h: g, water: true };
+}
+function boatHeading() { const f = B.body.quaternion.vmult(new CANNON.Vec3(1, 0, 0)); return Math.atan2(f.x, -f.z); }
+function distToBoat(x, z) { // distance to the hull centreline
+  const p = B.body.position, h = boatHeading(), fx = Math.sin(h), fz = -Math.cos(h);
+  const t = clamp((x - p.x) * fx + (z - p.z) * fz, -2.3, 2.3);
+  return Math.hypot(x - p.x - fx * t, z - p.z - fz * t);
+}
+
+// ---- start: on the middle jetty, the boat moored alongside its end
+const JETTY = (() => {
+  const s = PIERS[Math.floor(PIERS.length / 2)] || [START.sx, START.sz, START.x, START.z, 0.9];
+  const L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1, ux = (s[2] - s[0]) / L, uz = (s[3] - s[1]) / L;
+  return { ex: s[2], ez: s[3], ux, uz, vx: -uz, vz: ux };
+})();
+function mooredStart() {
+  const J = JETTY, bx = J.ex + J.ux * 2.0 + J.vx * 2.6, bz = J.ez + J.uz * 2.0 + J.vz * 2.6, hdg = Math.atan2(J.ux, -J.uz);
+  resetBoat();
+  B.body.position.set(bx, 0.15, bz);
+  B.body.quaternion.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), Math.PI / 2 - hdg);
+  B.moor = { x: bx, z: bz, hdg };
+  toFoot(J.ex - J.ux * 4, J.ez - J.uz * 4, Math.atan2(J.ux, -J.uz)); // a few steps from the boat, facing the lake
+}
+function resetGame() { if (me.mode === 'boat') resetBoat(); else mooredStart(); } // R / reset button
+function toFoot(x, z, yaw) {
+  me.mode = 'foot'; me.x = x; me.z = z; me.yaw = yaw; me.vy = 0; me.speed = 0; me.air = false;
+  const s = surfaceAt(x, z); me.swim = s.water; me.y = s.water ? waterHeight(x, z, ENV.time) - 0.3 : s.h;
+  scene.add(sailor.group); sailor.group.visible = true;
+  cam.distBoat = cam.dist; cam.dist = cam.distFoot || 5.5;
+  cam.yaw = Math.atan2(Math.cos(yaw), Math.sin(yaw)) + Math.PI; cam.idle = 0; // camera behind the sailor
+  document.body.classList.add('foot');
+}
+function boardBoat() {
+  me.mode = 'boat'; B.moor = null;
+  player.group.add(sailor.group);
+  seatSide.me = B.crewSide || 1;
+  input.sheet = 0.55; input.jibSheet = 0.5; input.jibMode = 'normal'; $('jibBtn').textContent = JIB_MODES.normal;
+  assist.hold = null; assist.idle = 0; B.awx = B.awz = undefined;
+  cam.distFoot = cam.dist; cam.dist = cam.distBoat || 12;
+  document.body.classList.remove('foot');
+  flashTip('Aan boord! Roer en schoten zijn van jou. Enter: uitstappen bij de steiger of de kant.');
+}
+function leaveBoat() { // only when (almost) still, next to a jetty or the shore
+  const p = B.body.position, v = Math.hypot(B.body.velocity.x, B.body.velocity.z);
+  if (v > 0.8) { flashTip('Eerst bijna stil liggen: vier de schoten of draai in de wind.'); return; }
+  let best = null, bd = 1e9;
+  const h = boatHeading();
+  for (let a = 0; a < 24; a++) for (const r of [1.6, 2.4, 3.2]) {
+    const ang = a / 24 * Math.PI * 2, x = p.x + Math.cos(ang) * r, z = p.z + Math.sin(ang) * r;
+    const s = surfaceAt(x, z); if (s.water || s.h < 0.02) continue; // dry jetty or dry land only
+    if (r < bd) { bd = r; best = [x, z]; }
+  }
+  if (!best) { flashTip('Te ver van de steiger of de kant. Vaar tot ongeveer 2 m ervan en ga stil liggen.'); return; }
+  B.moor = { x: p.x, z: p.z, hdg: h };
+  toFoot(best[0], best[1], Math.atan2(best[0] - p.x, -(best[1] - p.z)));
+  flashTip('Je staat aan wal. Je boot blijft hier liggen.');
+}
+function toggleAboard() { if (me.mode === 'boat') leaveBoat(); else if (me.near) boardBoat(); else flashTip('Loop eerst naar je boot (het rode pijltje op de kaart).'); }
+
+// moored: spring towards the mooring spot and heading (only while nobody is aboard)
+function holdMooring(Bt) {
+  const m = Bt.moor; if (!m) return;
+  const b = Bt.body, p = b.position, v = b.velocity;
+  _cf.set(-(p.x - m.x) * 900 - v.x * 1600, 0, -(p.z - m.z) * 900 - v.z * 1600); b.applyForce(_cf);
+  const err = Math.atan2(Math.sin(m.hdg - boatHeading()), Math.cos(m.hdg - boatHeading()));
+  b.torque.y += -err * 1800 - b.angularVelocity.y * 2600;
+}
+
+function updateWalker(dt) {
+  const t = simT;
+  if (me.mode === 'foot') {
+    // direction from the keys / joystick, relative to the camera
+    const fwx = -Math.cos(cam.yaw), fwz = Math.sin(cam.yaw), rx = -fwz, rz = fwx;
+    let dx = fwx * move.z + rx * move.x, dz = fwz * move.z + rz * move.x; const mag = Math.min(1, Math.hypot(dx, dz));
+    const dl = Math.hypot(dx, dz); if (dl > 0.01) { dx /= dl; dz /= dl; }
+    const vt = mag * (me.swim ? SWIM_V : move.run ? RUN_V : WALK_V);
+    me.speed += (vt - me.speed) * Math.min(1, dt * (vt > me.speed ? 6 : 9));
+    if (mag > 0.05) { const want = Math.atan2(dx, -dz); me.yaw += clamp(Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)), -dt * 9, dt * 9); }
+    const nx = clamp(me.x + Math.sin(me.yaw) * me.speed * dt, -1150, 1150), nz = clamp(me.z - Math.cos(me.yaw) * me.speed * dt, -1150, 1150);
+    const s = surfaceAt(nx, nz);
+    // a step up of more than ~0.55 m (e.g. from the water onto a jetty) needs a jump, unless you are swimming
+    if (!(s.h - me.y > 0.55 && !me.swim && !me.air)) { me.x = nx; me.z = nz; } else me.speed *= 0.3;
+    const here = surfaceAt(me.x, me.z), wh = waterHeight(me.x, me.z, ENV.time);
+    if (me.jump && !me.air && !me.swim) { me.vy = 4.0; me.air = true; }
+    me.jump = false;
+    if (me.air) {
+      me.vy -= 9.81 * dt; me.y += me.vy * dt;
+      if (!here.water && me.y <= here.h) { me.y = here.h; me.air = false; me.vy = 0; }
+      if (here.water && me.y <= wh - 0.3) { me.air = false; me.vy = 0; }
+    } else if (here.water) {
+      if (!me.swim && me.y > wh + 0.2) { me.air = true; me.vy = 0; } // walked off the edge: fall in
+      else { me.swim = true; me.y = lerp(me.y, wh - 0.3, Math.min(1, dt * 6)); }
+    } else {
+      if (me.y - here.h > 0.35 && !me.swim) { me.air = true; me.vy = 0; } // stepped off a jetty onto lower ground
+      else { me.swim = false; me.y = lerp(me.y, here.h, Math.min(1, dt * 14)); }
+    }
+    me.phase += dt * (me.swim ? 2.6 : 2 * Math.PI * (0.9 + me.speed * 0.42) / 2) * (me.swim ? 1 : Math.min(1, me.speed / 0.3 + 0.2));
+    sailor.group.position.set(me.x, me.y, me.z);
+    sailor.group.rotation.set(0, Math.PI / 2 - me.yaw, 0);
+    const mode = me.air ? 'jump' : me.swim ? 'swim' : me.speed > 2.4 ? 'run' : me.speed > 0.15 ? 'walk' : 'stand';
+    sailor.pose({ mode, phase: me.phase, speed: me.speed, t });
+    me.near = distToBoat(me.x, me.z) < BOARD_R && Math.abs(me.y - B.body.position.y) < 1.6;
+  } else {
+    // at the helm: sit on the windward side, lean out when the boat heels
+    seatSide.me += clamp((B.crewSide || 1) - seatSide.me, -dt * 2.2, dt * 2.2);
+    seat(sailor, -1.6, seatSide.me, 'helm', t);
+    sailor.group.visible = cam.mode !== 2;    // first-person view from the helm
+    me.near = false;
+  }
+  // the mate sits forward of the helmsman (also in a moored boat)
+  seatSide.mate += clamp((B.crewSide || 1) - seatSide.mate, -dt * 2.2, dt * 2.2);
+  seat(mate, -0.35, seatSide.mate, me.mode === 'boat' ? 'hike' : 'sit', t + 3);
+}
+function seat(S, x, side, mode, t) { // place a sailor on the side deck at station x; side -1..1 (port..starboard)
+  const tt = (x - XS) / HL, w = hullHB(tt) - 0.14, ys = hullYS(tt) - 0.04;
+  S.group.position.set(x, ys - HIP_H, side * w);
+  S.group.rotation.set(0, side * (Math.PI / 2 - 0.45), 0);     // facing in and a bit forward; crossing over = facing forward
+  const lean = mode === 'sit' ? 0 : clamp(0.12 + Math.abs(B.heel || 0) * 1.3, 0, 0.75) * Math.abs(side);
+  S.pose({ mode, lean, t });
+}
