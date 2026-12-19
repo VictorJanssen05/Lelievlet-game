@@ -1,0 +1,287 @@
+class_name Walker
+extends Node3D
+## On foot: walking, swimming, jumping, getting in and out of the boat — ported from the web version (walker.js).
+## Only active in "Vrij rondzeilen" (the other modes start aboard as before). main.gd asks:
+##   on_foot            -> true while walking (main skips the sailing keys and follows the walker with the camera)
+##   focus_point()      -> camera target, follow_yaw() -> camera "behind" angle
+##   toggle_board()     -> Enter: board when next to your boat, step off when (almost) still next to a jetty or the shore
+##   update(dt)         -> after the physics step: move the sailor, keep the moored boat at its spot
+## The walking sailor has the helmsman's look; while you walk, the helmsman in the boat is hidden.
+
+const WALK_V := 1.7
+const RUN_V := 3.6
+const SWIM_V := 0.9
+const BOARD_R := 3.0
+const PIER_DECK := 0.695
+
+var main: Node = null
+var enabled := false
+var on_foot := false
+var sailor: Sailor
+var piers: Array = []          # [a: Vector2, b: Vector2, half_width]
+var jetty := {}                # middle jetty: end point and directions
+var p := Vector3.ZERO          # position (feet)
+var hdg := 0.0                 # compass heading the sailor faces (0 = north, + = clockwise)
+var vy := 0.0
+var speed := 0.0
+var phase := 0.0
+var swim := false
+var air := false
+var land_t := 0.0
+var near := false
+var wave_t := 0.0
+var moor = null                # {x, z, hdg} while nobody is aboard
+var t := 0.0
+
+
+func setup(m: Node, look: Dictionary, active: bool) -> void:
+	main = m
+	enabled = active
+	sailor = Sailor.new(look)
+	sailor.visible = false
+	add_child(sailor)
+	var st: Dictionary = main.lake.start_point
+	var sx := float(st["sx"]); var sz := float(st["sz"])
+	var ux := -float(st["gx"]); var uz := -float(st["gz"])
+	var vx := -uz; var vz := ux
+	for k in 5:   # same jetties as WorldBuilder._build_marina
+		var off := (float(k) - 2.0) * 16.0
+		var bx := sx + vx * off; var bz := sz + vz * off
+		piers.append([Vector2(bx - ux * 4.0, bz - uz * 4.0), Vector2(bx + ux * 30.0, bz + uz * 30.0), 0.9])
+	var mid: Array = piers[2]
+	jetty = {"end": mid[1], "u": Vector2(ux, uz), "v": Vector2(vx, vz)}
+
+
+# ---------------------------------------------------------------- the world under your feet
+func on_pier(x: float, z: float) -> bool:
+	var q := Vector2(x, z)
+	for s in piers:
+		var a: Vector2 = s[0]; var b: Vector2 = s[1]
+		var ab := b - a
+		var tt := (q - a).dot(ab) / ab.length_squared()
+		if tt < 0.0 or tt > 1.0:
+			continue
+		if q.distance_to(a + ab * tt) <= float(s[2]):
+			return true
+	return false
+
+
+## height of the ground mesh (same grid as WorldBuilder._build_terrain, bilinear) so the feet stand on what you see
+func ground_mesh_h(x: float, z: float) -> float:
+	var n := WorldBuilder.GROUND_SEG
+	var size := LakeData.SDF_SIZE
+	var cell := size / float(n)
+	var fx := clampf((x + size * 0.5) / cell, 0.0, n - 1e-4)
+	var fz := clampf((z + size * 0.5) / cell, 0.0, n - 1e-4)
+	var i := int(fx); var j := int(fz)
+	var u := fx - i; var v := fz - j
+	var h := func(a: int, b: int) -> float:
+		var px := -size * 0.5 + a * cell; var pz := -size * 0.5 + b * cell
+		return main.lake.ground_h(px, pz, main.lake.land_sdf(px, pz))
+	return lerpf(lerpf(h.call(i, j), h.call(i + 1, j), u), lerpf(h.call(i, j + 1), h.call(i + 1, j + 1), u), v)
+
+
+## what is under your feet: {h, water} (water = too deep to stand: swim)
+func surface_at(x: float, z: float) -> Dictionary:
+	if on_pier(x, z):
+		return {"h": PIER_DECK, "water": false}
+	var g := ground_mesh_h(x, z)
+	return {"h": maxf(g, -0.45), "water": false} if g > -0.45 else {"h": g, "water": true}
+
+
+func _boat_dist() -> float:   # distance to the hull centreline of your boat
+	var ph = main.phys
+	var f: Vector3 = ph.get_forward_xz()
+	var rel := Vector2(p.x - ph.pos.x, p.z - ph.pos.z)
+	var tt := clampf(rel.dot(Vector2(f.x, f.z)), -2.3, 2.3)
+	return rel.distance_to(Vector2(f.x, f.z) * tt)
+
+
+# ---------------------------------------------------------------- start, board, leave
+func start_on_jetty() -> void:
+	var e: Vector2 = jetty["end"]; var u: Vector2 = jetty["u"]; var v: Vector2 = jetty["v"]
+	var b := e + u * 2.0 + v * 2.6
+	var bh := atan2(u.x, -u.y)
+	main.phys.reset_state(b.x, b.y, bh)
+	moor = {"x": b.x, "z": b.y, "hdg": bh}
+	var w := e - u * 4.0
+	_to_foot(Vector3(w.x, PIER_DECK, w.y), bh)
+	if main.hud != null and main.hud.has_method("flash_tip"):
+		main.hud.flash_tip("Je staat op de steiger. Loop naar je boot (WASD, Shift = rennen, spatie = springen) en stap in met Enter.")
+
+
+func _to_foot(pos: Vector3, heading: float) -> void:
+	on_foot = true
+	p = pos
+	hdg = heading
+	vy = 0.0; speed = 0.0; air = false
+	var s := surface_at(p.x, p.z)
+	swim = bool(s["water"])
+	p.y = main.env.water_height(p.x, p.z, main.env.sim_time) - 0.3 if swim else float(s["h"])
+	sailor.visible = true
+	main.cam_dist = 5.5
+	main.cam_yaw = atan2(cos(heading), sin(heading)) + PI   # camera behind the sailor
+
+
+func toggle_board() -> void:
+	if not enabled:
+		return
+	if not on_foot:
+		_leave_boat()
+	elif near:
+		_board()
+	else:
+		main.hud.flash_tip("Loop eerst naar je boot (Enter = instappen).")
+
+
+func _board() -> void:
+	on_foot = false
+	moor = null
+	sailor.visible = false
+	main.input_state["sheet"] = 0.55
+	main.input_state["jib_sheet"] = 0.5
+	main.cam_dist = 12.0
+	main.hud.flash_tip("Aan boord! Enter: uitstappen bij de steiger of de kant.")
+
+
+func _leave_boat() -> void:
+	var ph = main.phys
+	if Vector2(ph.u, ph.v).length() > 0.8:
+		main.hud.flash_tip("Eerst bijna stil liggen: vier de schoten of draai in de wind.")
+		return
+	var best = null
+	var bd := 1e9
+	for a in 24:
+		for r in [1.6, 2.4, 3.2]:
+			var ang := float(a) / 24.0 * TAU
+			var x: float = ph.pos.x + cos(ang) * r
+			var z: float = ph.pos.z + sin(ang) * r
+			var s := surface_at(x, z)
+			if bool(s["water"]) or float(s["h"]) < 0.02:
+				continue
+			if r < bd:
+				bd = r
+				best = Vector2(x, z)
+	if best == null:
+		main.hud.flash_tip("Te ver van de steiger of de kant. Vaar tot ongeveer 2 m ervan en ga stil liggen.")
+		return
+	moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
+	var bv: Vector2 = best
+	_to_foot(Vector3(bv.x, 0.0, bv.y), atan2(bv.x - ph.pos.x, -(bv.y - ph.pos.z)))
+	main.hud.flash_tip("Je staat aan wal. Je boot blijft hier liggen.")
+
+
+func jump() -> void:
+	if on_foot and not air and not swim:
+		vy = 4.0
+		air = true
+
+
+func focus_point() -> Vector3:
+	return p + Vector3(0.0, 1.15, 0.0)
+
+
+func follow_yaw() -> float:
+	return atan2(cos(hdg), sin(hdg))
+
+
+# ---------------------------------------------------------------- every frame
+## input for the unmanned boat: sheets let go, rudder straight
+func unmanned_input(inp: Dictionary) -> void:
+	inp["rudder"] = 0.0
+	inp["player"] = 0.0
+	inp["sheet"] = 1.0
+	inp["jib_sheet"] = 1.0
+
+
+func _hold_mooring(dt: float) -> void:
+	if moor == null:
+		return
+	var ph = main.phys
+	var k := minf(1.0, dt * 1.5)
+	ph.pos.x = lerpf(ph.pos.x, float(moor["x"]), k)
+	ph.pos.z = lerpf(ph.pos.z, float(moor["z"]), k)
+	ph.u *= 1.0 - k; ph.v *= 1.0 - k; ph.r *= 1.0 - k
+	var want_yaw := PI * 0.5 - float(moor["hdg"])
+	ph.yaw += atan2(sin(want_yaw - ph.yaw), cos(want_yaw - ph.yaw)) * k
+
+
+func update(dt: float) -> void:
+	if not enabled:
+		return
+	t += dt
+	# a course (parkoers) takes over the boat: you are aboard, no mooring line
+	var cm = main.get("course_mode")
+	if cm != null and cm.has_method("is_active") and cm.is_active():
+		if on_foot or moor != null:
+			on_foot = false
+			moor = null
+			sailor.visible = false
+		return
+	_hold_mooring(dt)
+	var crew: Array = main.player_boat["parts"]["crew"]
+	if crew.size() > 0:
+		(crew[0]["node"] as Node3D).visible = not on_foot   # you are the helmsman
+	if not on_foot:
+		near = false
+		return
+	# direction from the keys, relative to the camera (W = away from the camera)
+	var mv := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): mv.y += 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mv.y -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mv.x += 1.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): mv.x -= 1.0
+	var run := Input.is_key_pressed(KEY_SHIFT)
+	var cy: float = main.cam_yaw
+	var fw := Vector2(-cos(cy), sin(cy))
+	var rt := Vector2(-fw.y, fw.x)
+	var dir := fw * mv.y + rt * mv.x
+	var mag := minf(1.0, dir.length())
+	if mag > 0.01:
+		dir = dir.normalized()
+	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V))
+	speed += (vt - speed) * minf(1.0, dt * (6.0 if vt > speed else 9.0))
+	if mag > 0.05:
+		var want := atan2(dir.x, -dir.y)
+		hdg += clampf(atan2(sin(want - hdg), cos(want - hdg)), -dt * 9.0, dt * 9.0)
+	var nx := clampf(p.x + sin(hdg) * speed * dt, -1150.0, 1150.0)
+	var nz := clampf(p.z - cos(hdg) * speed * dt, -1150.0, 1150.0)
+	var s := surface_at(nx, nz)
+	if not (float(s["h"]) - p.y > 0.55 and not swim and not air):   # a step up > 0.55 m needs a jump (or swimming)
+		p.x = nx; p.z = nz
+	else:
+		speed *= 0.3
+	var here := surface_at(p.x, p.z)
+	var wh: float = main.env.water_height(p.x, p.z, main.env.sim_time)
+	var was_air := air
+	var was_swim := swim
+	if air:
+		vy -= 9.81 * dt
+		p.y += vy * dt
+		if not bool(here["water"]) and p.y <= float(here["h"]):
+			p.y = float(here["h"]); air = false; vy = 0.0
+		if bool(here["water"]) and p.y <= wh - 0.3:
+			air = false; vy = 0.0
+	elif bool(here["water"]):
+		if not swim and p.y > wh + 0.2:
+			air = true; vy = 0.0       # walked off the edge: fall in
+		else:
+			swim = true
+			p.y = lerpf(p.y, wh - 0.3, minf(1.0, dt * 6.0))
+	else:
+		if p.y - float(here["h"]) > 0.35 and not swim:
+			air = true; vy = 0.0       # stepped off a jetty onto lower ground
+		else:
+			swim = false
+			p.y = lerpf(p.y, float(here["h"]), minf(1.0, dt * 14.0))
+	if was_air and not air and not swim:
+		land_t = 0.22
+	land_t = maxf(0.0, land_t - dt)
+	if swim and not was_swim and main.hud.has_method("flash_tip"):
+		main.hud.flash_tip("Je zwemt. Zwem naar de kant, een steiger of je boot.")
+	phase += dt * (2.6 if swim else TAU * (0.9 + speed * 0.42) / 2.0 * minf(1.0, speed / 0.3 + 0.2))
+	sailor.global_position = p
+	sailor.rotation = Vector3(0.0, PI / 2.0 - hdg, 0.0)
+	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > 2.4 else ("walk" if speed > 0.15 else "stand"))))
+	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
+	near = _boat_dist() < BOARD_R and absf(p.y - main.phys.pos.y) < 1.6

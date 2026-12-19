@@ -35,6 +35,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Lopen op de steigers, in- en uitstappen (Vrij rondzeilen)
+- **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
+- **Werkpakket:** buiten de WP's — overzetten van de webonderdelen
+- **Wat is er veranderd:**
+  - Nieuw **`Walker`** (`scripts/player/walker.gd`): in **Vrij rondzeilen** begin je **te voet op de middelste steiger**, je boot ligt langszij. **WASD** lopen (ten opzichte van de camera), **Shift** rennen, **spatie** springen; voeten volgen het terrein en de steigerdekken; diep water = zwemmen; van de steiger stappen = in het water vallen.
+  - **Enter** = instappen (binnen 3 m van je boot) / uitstappen (alleen bijna stil, naast een droge steiger of kant). Zonder bemanning blijft de boot aan zijn ligplaats liggen (schoten los). Zolang je loopt is de stuurman uit de boot (jij bent de stuurman); de lopende zeiler heeft zijn uiterlijk. **R** te voet = terug naar de steiger.
+  - Andere modi (parkoers, Manoeuvre-Lab, wedstrijd) starten aan boord zoals voorheen; start er vanuit Vrij rondzeilen een parkoers (bv. de parkoerseditor), dan ga je vanzelf aan boord.
+  - `main.gd` (kleine haken): `walker` aanmaken, Enter/spatie/R, zeiltoetsen overslaan als je loopt, camera volgt de zeiler (Tactiekbord werkt ook te voet).
+- **Bestanden:** nieuw `scripts/player/walker.gd`, `tests/test_walker.gd` (+ `.uid`); gewijzigd `scripts/main.gd`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Linux): `test_walker.gd` 9/9 (start op het dek, lopen, boot blijft liggen, instappen, uitstappen, van de steiger zwemmen) en **alle 15 testbestanden groen** (o.a. `test_sail` 43/43, `test_course` 40/40, `test_tier1` 52/52, `test_explain` 48/48, `test_course_editor` 30/30). Nog niet met beeld bekeken.
+- **Let op:** `test_explain.gd` en `test_course_editor.gd` laden `main.tscn` in Vrij rondzeilen; die starten nu dus te voet. Beide blijven groen (Tactiekbord centreert op de zeiler, parkoers neemt de boot over).
 ### 2026-12-19 — Grootzeil en fok strijken en hijsen
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
 - **Werkpakket:** buiten de WP's; nodig voor lager wal (`WP-3.4`, `M12`).
