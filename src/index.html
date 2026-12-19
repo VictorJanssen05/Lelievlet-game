@@ -48,6 +48,7 @@
   #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #e8d4a8; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; }
   #polar { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(190px + env(safe-area-inset-top)); width: 240px; height: 240px; pointer-events: none; }
   body.foot #polar, body.wardrobe #polar { display: none; }
+  @media (max-height: 720px) and (min-width: 601px) { #polar { width: 200px; height: 200px; } }
   @media (max-width: 600px) { #polar { width: 170px; height: 170px; top: auto; bottom: calc(110px + env(safe-area-inset-bottom)); left: calc(8px + env(safe-area-inset-left)); } }
   /* photo mode: no buttons, free camera */
   body.photo #hud, body.photo #buttons, body.photo #minimap, body.photo #compass, body.photo #polar, body.photo #tip, body.photo #rudderWrap, body.photo #sheetWrap, body.photo #joy, body.photo #jumpBtn, body.photo #lessonCard { display: none !important; }
@@ -65,7 +66,7 @@
   .ls-badge { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 22px; padding: 6px 4px; border-radius: 10px; background: #0003; opacity: .35; filter: grayscale(1); }
   .ls-badge small { font-size: 10.5px; line-height: 1.2; margin-top: 3px; } .ls-badge.on { opacity: 1; filter: none; background: #2e8b5755; }
   .ls-log { margin-top: 10px; font-size: 13px; opacity: .92; line-height: 1.45; }
-  body.lesson #polar { top: auto; bottom: calc(110px + env(safe-area-inset-bottom)); }
+  @media (min-width: 601px) { #lessonCard { left: 50%; transform: translateX(-50%); top: calc(62px + env(safe-area-inset-top)); width: 340px; max-height: calc(100% - 300px); overflow-y: auto; } } /* top middle: the polar (left) and the compass (bottom) stay free */
   body.foot #lessonCard { opacity: .92; }
   @media (max-width: 600px) { #lessonCard { left: 8px; right: auto; width: calc(100% - 150px); top: auto; bottom: calc(112px + env(safe-area-inset-bottom)); font-size: 12px; padding: 7px 10px; } #lessonCard ol { margin: 4px 0; padding-left: 0; list-style: none; } #lessonCard li:not(.now) { display: none; } .ls-intro, .ls-tip { display: none; } .ls-clock { font-size: 16px; } body.lesson #polar { display: none; } #tip { left: 8px; transform: none; max-width: 245px; text-align: left; } }
   /* "Jouw zeiler" */

@@ -43,7 +43,7 @@
   scene.add(piers);
   // Maasgroep 18 clubhouse with a flag
   const cx = START.sx + START.gx * 24, cz = START.sz + START.gz * 24;
-  const club = new THREE.Mesh(new THREE.BoxGeometry(20, 4.5, 9).translate(0, 2.25, 0), new THREE.MeshLambertMaterial({ map: facadeTex(1, 6, '#ffffff', '#2a3540'), color: srgb(0.55, 0.42, 0.30) }));
+  const club = new THREE.Mesh(new THREE.BoxGeometry(20, 4.5, 9).translate(0, 2.25, 0), (() => { const m = glowMat(facadeTex(1, 6, '#ffffff', '#2a3540')); m.color.copy(srgb(0.55, 0.42, 0.30)); return m; })());
   club.position.set(cx, groundH(cx, cz, landSDF(cx, cz)) - 0.2, cz); club.rotation.y = -ang + Math.PI / 2; scene.add(club); addSolidBox(cx, cz, club.rotation.y, 20, 9);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(21.5, 0.4, 10.5), new THREE.MeshLambertMaterial({ color: srgb(0.18, 0.22, 0.2) }));
   roof.position.copy(club.position).y += 4.7; roof.rotation.y = club.rotation.y; scene.add(roof);
@@ -63,7 +63,8 @@
     g.fillStyle = '#f2e6c4'; g.font = 'bold 92px "Arial Black", Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText('MAASGROEP 18', 205, 88);
     g.font = '600 34px Arial, sans-serif'; g.fillText('scouting · waterwerk · Kralingse Plas', 210, 160);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.76), new THREE.MeshLambertMaterial({ map: tex }));
+    const signMat = new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0x000000 }); signMat.userData.sign = true; GLOW_MATS.push(signMat);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.76), signMat);
     sign.position.set(0, 3.35, 4.56); club.add(sign);
   }
   // benches along the water near the club (facing the lake) and a few lamp posts
@@ -97,7 +98,7 @@
   applyGlow();
   // Pannenkoekhuis De Nachtegaal (east)
   let [px, pz] = POI.pannenkoek; [px, pz] = placeOnLand(px, pz, 20);
-  const pav = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 10).translate(0, 2.5, 0), new THREE.MeshLambertMaterial({ map: facadeTex(1, 5, '#ffffff', '#3a3a3a'), color: srgb(0.62, 0.48, 0.34) }));
+  const pav = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 10).translate(0, 2.5, 0), (() => { const m = glowMat(facadeTex(1, 5, '#ffffff', '#3a3a3a')); m.color.copy(srgb(0.62, 0.48, 0.34)); return m; })());
   pav.position.set(px, groundH(px, pz, landSDF(px, pz)) - 0.1, pz); pav.rotation.y = 0.5; scene.add(pav); addSolidBox(px, pz, 0.5, 16, 10);
   const pr = new THREE.Mesh(prismGeo(), new THREE.MeshLambertMaterial({ color: srgb(0.25, 0.2, 0.18), side: THREE.DoubleSide }));
   pr.scale.set(17, 4, 11); pr.position.copy(pav.position).y += 5; pr.rotation.y = 0.5; scene.add(pr);

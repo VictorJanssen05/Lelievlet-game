@@ -66,7 +66,7 @@ function setTimeOfDay(name) {
 }
 function applyGlow() { // evening: windows and lamps light up
   const f = timeOfDay === 'avond' ? 1 : 0;
-  for (const m of GLOW_MATS) { if (m.isSpriteMaterial || m.userData.halo) m.opacity = 0.85 * f; else m.emissive.setRGB(1.0 * f, 0.74 * f, 0.42 * f); }
+  for (const m of GLOW_MATS) { if (m.isSpriteMaterial || m.userData.halo) m.opacity = 0.85 * f; else if (m.userData.sign) m.emissive.setRGB(0.45 * f, 0.42 * f, 0.36 * f); else m.emissive.setRGB(1.0 * f, 0.74 * f, 0.42 * f); }
 }
 function setWeather(name) { if (!WEATHER[name]) return; weather = name; try { localStorage.setItem('lv_weer', name); } catch (e) {} setTimeOfDay(timeOfDay); }
 function cycleWeather() { const k = Object.keys(WEATHER); setWeather(k[(k.indexOf(weather) + 1) % k.length]); }

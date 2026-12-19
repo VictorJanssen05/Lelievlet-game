@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Clubhuis 's avonds verlicht, schermindeling nagelopen
+
+- 's Avonds hebben ook het **clubhuis en het pannenkoekenhuis verlichte ramen**, en het bord MAASGROEP 18 gloeit zacht.
+- **Controleronde** met schermafbeeldingen op laptop (820×520) en telefoon (390×844): beginscherm, hulp (scrollt), lessenmenu (scrollt), varen met les en polardiagram.
+  - Gevonden en opgelost: op de laptop lagen de lessenkaart en het polardiagram over elkaar (beide links). De lessenkaart staat op schermen breder dan 600 px nu **bovenin het midden**; op lage schermen (< 720 px hoog) is het polardiagram kleiner (200 px) zodat het het roer niet raakt.
+
 ## 2026-12-19 (avond) – Plons, vissende scout, vogelgeluiden
 
 - **Plons met spatwater** als je in het water springt of valt (`emitSpray` rondom je zeiler).
