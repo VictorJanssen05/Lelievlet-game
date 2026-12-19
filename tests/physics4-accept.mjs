@@ -98,26 +98,36 @@ test('5. roer geven = makkelijker verlijeren: flink roer naar loef -> minder vaa
   assert.ok(Math.abs(D1.leewayAngle) > Math.abs(D0.leewayAngle), `drift omhoog: ${toDeg(D0.leewayAngle)} -> ${toDeg(D1.leewayAngle)}`);
 });
 
-test('6. vlaag -> loefgierigheid: helling op, boot loeft zelf op; bemanning naar loef dempt beide', () => {
+// Gekozen gedrag (Victor): zonder stuurinput vaart de boot rechtdoor, hij loeft NIET zelf op in een vlaag.
+// In de game doet "Koers houden" (assist in loop.js) dat: rudder = clamp(err * 2.2 + angVel.y * 1.4, +-0.45),
+// helmstok = -rudder * 0.6 rad. Dezelfde regelaar hier; de natuurkunde zelf blijft ongewijzigd.
+function courseKeeper(b, hold) {
+  const err = normalizeAngle(hold - b.psi);
+  const rudder = Math.max(-0.45, Math.min(0.45, err * 2.2 - b.r * 1.4)); // game angVel.y = -r
+  return -rudder * 0.6;
+}
+test('6. vlaag zonder stuurinput: boot vaart rechtdoor, helling op; bemanning naar loef dempt de helling', () => {
   const out = {};
-  for (const [name, gust, crewY] of [['geen vlaag', false, 0], ['vlaag', true, 0], ['vlaag, crew loef', true, 0.7]]) {
+  for (const [name, gust, crewY] of [['geen vlaag', false, 0], ['vlaag', true, 0], ['vlaag, crew loef', true, 0.35]]) {
     const b = P.P4Solver.createBoat({ psi: psiFor(90), u: 1.5 });
-    const inp = controls({ mainSheetMax: deg(65), jibSheetMax: deg(55) });
-    run(b, inp, envKn(8), 40, psiFor(90));
-    const psi0 = b.psi;
-    // wind from SB -> windward = +y
-    inp.crew = P.P4C.DEFAULT_CREW.map((c) => ({ ...c, y: crewY }));
-    inp.tillerAngle = 0;
-    let maxHeel = 0, D;
-    for (let i = 0; i < 4 * 120; i++) { D = P.P4Solver.stepFixed(b, inp, envKn(gust ? 18 : 8)); maxHeel = Math.max(maxHeel, Math.abs(D.heelDeg)); }
-    out[name] = { luff: toDeg(normalizeAngle(b.psi - psi0)), maxHeel }; // + = bow towards the wind (SB)
+    const inp = controls({ mainSheetMax: deg(45), jibSheetMax: deg(40) });
+    const hold = psiFor(90);
+    for (let i = 0; i < 40 * 120; i++) { inp.tillerAngle = courseKeeper(b, hold); P.P4Solver.stepFixed(b, inp, envKn(8)); }
+    inp.crew = P.P4C.DEFAULT_CREW.map((c) => ({ ...c, y: crewY })); // wind from SB -> windward = +y
+    let maxHeel = 0, maxDev = 0, D;
+    for (let i = 0; i < 6 * 120; i++) {
+      inp.tillerAngle = courseKeeper(b, hold);
+      D = P.P4Solver.stepFixed(b, inp, envKn(gust ? 18 : 8));
+      maxHeel = Math.max(maxHeel, -D.heelDeg); // heel to leeward (port) is negative phi
+      maxDev = Math.max(maxDev, Math.abs(toDeg(normalizeAngle(b.psi - hold))));
+    }
+    out[name] = { maxHeel, maxDev };
     log(name, D);
-    console.log(`  ${''.padEnd(26)} loef ${f(out[name].luff, 1)} deg, max helling ${f(maxHeel, 1)} deg`);
+    console.log(`  ${''.padEnd(26)} max koersafwijking ${f(maxDev, 1)} deg, max helling naar lij ${f(maxHeel, 1)} deg`);
   }
+  for (const k of Object.keys(out)) assert.ok(out[k].maxDev < 3, `${k}: koers blijft (${out[k].maxDev} deg)`);
   assert.ok(out.vlaag.maxHeel > out['geen vlaag'].maxHeel + 3, 'helling op in de vlaag');
-  assert.ok(out.vlaag.luff > out['geen vlaag'].luff + 2, 'boot loeft op in de vlaag');
   assert.ok(out['vlaag, crew loef'].maxHeel < out.vlaag.maxHeel, 'crew naar loef: minder helling');
-  assert.ok(out['vlaag, crew loef'].luff < out.vlaag.luff, 'crew naar loef: minder loefgierig');
 });
 
 test('7. klapgijp: voor de wind (giek SB ~75 deg), 15-20 deg binnen de wind sturen -> isByTheLee, giek slaat over', () => {

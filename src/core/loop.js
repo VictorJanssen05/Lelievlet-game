@@ -64,9 +64,17 @@ function tick(now) {
   const waiting = !$('intro').classList.contains('hidden');
   acc = waiting ? 0 : acc + dt; let steps = 0;
   while (acc >= 1 / 60 && steps < 4) {
-    lastOut = (USE_NEW_PHYSICS ? stepBoat4 : stepBoat)(B, me.mode === 'boat' ? input : unmanned, { landSDF }, 1 / 60);
-    if (me.mode !== 'boat') holdMooring(B);
-    collideBoat(B);
+    if (USE_NEW_PHYSICS) {
+      // 4-DOF: mooring line and bumps first, stepBoat4 takes their forces off the body (DYNAMIC only while they push)
+      B.body.type = CANNON.Body.DYNAMIC;
+      if (me.mode !== 'boat') holdMooring(B);
+      collideBoat(B);
+      lastOut = stepBoat4(B, me.mode === 'boat' ? input : unmanned, { landSDF }, 1 / 60);
+    } else {
+      lastOut = stepBoat(B, me.mode === 'boat' ? input : unmanned, { landSDF }, 1 / 60);
+      if (me.mode !== 'boat') holdMooring(B);
+      collideBoat(B);
+    }
     world.step(1 / 60);
     ENV.time += 1 / 60; simT += 1 / 60; acc -= 1 / 60; steps++;
   }

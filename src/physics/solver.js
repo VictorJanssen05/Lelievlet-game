@@ -19,6 +19,7 @@
  * @typedef {Object} Phys4Env
  * @property {number} windX  true wind at 10 m, world (SNAME), velocity it blows towards: north component (m/s)
  * @property {number} windY  east component (m/s)
+ * @property {{x: number, y: number, N: number}=} ext  extra force from the world (bumping, mooring line, shore), frame 0 (N, Nm)
  */
 
 const P4Solver = (() => {
@@ -53,7 +54,8 @@ const P4Solver = (() => {
     const sails = P4Sails.computeSails(st, sail, input, windRef_0);
     const roll = P4Stab.rollMoments(st.phi, st.p, crew);
     const elements = [...hull.strips, hull.centerboard, hull.rudder, sails.mainLow, sails.mainHigh, sails.jib];
-    let sumFx = hull.lon.Fx_hull, sumFy = 0, sumK = roll.K, sumN = 0;
+    const ext = env.ext;
+    let sumFx = hull.lon.Fx_hull + (ext ? ext.x : 0), sumFy = ext ? ext.y : 0, sumK = roll.K, sumN = ext ? ext.N : 0;
     for (const e of elements) { sumFx += e.F_0.x; sumFy += e.F_0.y; sumK += e.K; sumN += e.N; }
     return { st, hull, sails, roll, sumFx, sumFy, sumK, sumN };
   }

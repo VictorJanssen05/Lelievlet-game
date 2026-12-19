@@ -8,5 +8,5 @@ export function loadPhys4(patch = (c) => c) {
   const code = manifest.filter((f) => f.startsWith('src/physics/'))
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\) module\.exports.*$/m, ''))
     .join('\n');
-  return vm.runInNewContext(`${patch(code)}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, P4Sails, P4Solver, Phys4 });`, { Math, console });
+  return vm.runInNewContext(`${patch(code)}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, P4Sails, P4Solver });`, { Math, console });
 }
