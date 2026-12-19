@@ -22,6 +22,8 @@ var hud: HudController
 ## Gekozen spelmodus uit het hoofdmenu (autoload GameState, WP-1.1); null als de scène los gestart wordt.
 var game_state: Node = null
 var mode_banner: ModeBanner = null
+## Parkoertjes (WP-3.1, scripts/gameplay/course_mode.gd): Y = parkoerskeuze.
+var course_mode: CourseMode
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -240,12 +242,19 @@ func _ready() -> void:
 
 	game_state = get_node_or_null("/root/GameState")
 	_set_wind(game_state.wind_level if game_state != null else 2)
-	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN:
+	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS:
 		mode_banner = ModeBanner.new()
 		mode_banner.setup(game_state.mode_name(), game_state.selection_info)
 		add_child(mode_banner)
 	_reset_boat()
 	_sync_hud_buttons(false)
+
+	# 5. Parkoertjes (WP-3.1): eigen input (Y / R / Esc), HUD en minikaart-laag
+	course_mode = CourseMode.new()
+	add_child(course_mode)
+	course_mode.setup(self)
+	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
+		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
 
 func _reset_boat() -> void:

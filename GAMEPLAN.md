@@ -413,7 +413,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 3 — Parkoers-Systeem, Tier 1 (Basis) & Tier 2 (Hoger/Lager Wal + MOB)
 *Doel: de eerste 8 speelbare parkoertjes met sterren, timer en debriefing.*
 
-- [ ] **WP-3.1 — Datagedreven Parkoers-Engine (`CourseLoader`, `CourseRunner`, `CourseProps`)**
+- [x] **WP-3.1 — Datagedreven Parkoers-Engine (`CourseLoader`, `CourseRunner`, `CourseProps`)**
   - *Doel*: Laadt een parkoers uit `data/courses/*.json`, plaatst boeien/poortjes met lichtkolom & minikaart-markers, start/stopt de timer, registreert poort-passages en berekent 1–3 sterren.
   - *Bestanden*: nieuw `scripts/gameplay/course_loader.gd`, `course_runner.gd`, `scoring.gd`, `scripts/world/course_props.gd`, `scripts/ui/course_select_ui.gd`, `debrief_ui.gd`.
   - *Klaar als*: een test-parkoers van 3 poortjes werkt van selectiescherm t/m eindscore en opnieuw spelen.
