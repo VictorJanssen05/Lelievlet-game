@@ -42,6 +42,7 @@
   .hidden { display: none !important; }
   /* on foot: walking controls instead of the sailing controls */
   #joy, #jumpBtn { display: none; }
+  body.ride #joy, body.ride #jumpBtn { display: none !important; }
   body.foot #rudderWrap, body.foot #sheetWrap, body.foot #jibBtn, body.foot #boardBtn, body.foot #compass { display: none; }
   body.foot.touch #joy { display: block; position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; touch-action: none; }
   #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #e8d4a8; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; }

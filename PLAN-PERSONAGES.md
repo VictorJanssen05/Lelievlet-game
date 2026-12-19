@@ -1,6 +1,6 @@
 # Plan: personages, rondlopen en op- en afstappen
 
-Status: **gekozen: optie A, later B** (Sasha, 19-12-2026). **Stap 1 en 2 zijn gebouwd** (lopen, zwemmen, in- en uitstappen, stuurman en bemanningslid in de boot). **Stap 3 is gebouwd** ("Jouw zeiler", zonder de extra spullen waar Sasha nog over beslist). Volgende: stap 4 (met meer spelers in één boot, andere spelers zien lopen).
+Status: **gekozen: optie A, later B** (Sasha, 19-12-2026). **Stap 1 en 2 zijn gebouwd** (lopen, zwemmen, in- en uitstappen, stuurman en bemanningslid in de boot). **Stap 3 is gebouwd** ("Jouw zeiler", zonder de extra spullen waar Sasha nog over beslist). **Stap 4 is gebouwd** (19-12-2026 avond): andere spelers lopend zien en meevaren in elkaars boot (alleen in de Claude-versie). Volgende: stap 5 (extra's).
 
 ## Wat we willen
 

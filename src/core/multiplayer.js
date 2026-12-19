@@ -1,6 +1,8 @@
 // ===================== MULTIPLAYER (everyone with the game open right now) =====================
 const peers = new Map(); // peer id -> { s: latest state, boat, tag, color, lastT }
-let room = null, myName = '';
+let room = null, myName = '', myId = '';
+try { myId = sessionStorage.getItem('lv_id') || ''; } catch (e) {}
+if (!myId) { myId = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('lv_id', myId); } catch (e) {} }
 try { myName = localStorage.getItem('lv_name') || ''; } catch (e) {}
 if (!myName) myName = 'Zeiler ' + Math.floor(10 + Math.random() * 89);
 const hue = (str) => { let h = 0; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 360; };
@@ -15,7 +17,8 @@ function nameTag(text, col) {
 function myState() {
   const p = B.body.position, q = B.body.quaternion, r = (v, k = 100) => Math.round(v * k) / k;
   return { v: 1, n: myName, x: r(p.x), y: r(p.y), z: r(p.z), q: [r(q.x, 1e4), r(q.y, 1e4), r(q.z, 1e4), r(q.w, 1e4)], b: r(B.boom), j: r(B.jib), ru: r(B.rudder), bd: r(B.board), sd: B.side, cs: B.crewSide || 1,
-    sf: Math.round(B.sailForce), fa: r(B.fa), fr: r(B.fr), h: r(B.heel), w: { l: windLevel, f: r(windBaseFrom, 1000), t: windChangedAt }, lk: lookToArr(sailor.look), m: me.mode, t: Date.now() };
+    sf: Math.round(B.sailForce), fa: r(B.fa), fr: r(B.fr), h: r(B.heel), w: { l: windLevel, f: r(windBaseFrom, 1000), t: windChangedAt }, lk: lookToArr(sailor.look), m: me.mode, id: myId,
+    f: me.mode === 'foot' ? [r(me.x), r(me.y), r(me.z), r(me.yaw), r(me.speed), me.swim ? 1 : 0, me.air ? 1 : 0, me.wave > 0 ? 1 : 0] : null, ride: me.mode === 'ride' ? (peers.get(me.ride)?.s?.id || '') : '', t: Date.now() };
 }
 function peerBoat(P, st) {
   if (!P.boat) {
@@ -40,7 +43,10 @@ function applyPeers(list) {
     // adopt the most recent wind setting anyone made
     if (st.w && st.w.t > windChangedAt && typeof st.w.f === 'number') { windChangedAt = st.w.t; windBaseFrom = st.w.f; setWind(st.w.l | 0); rebuildFetch(); }
   }
-  for (const [id, P] of peers) if (!seen.has(id)) { if (P.boat) scene.remove(P.boat.group); peers.delete(id); }
+  for (const [id, P] of peers) if (!seen.has(id)) {
+    if (me.mode === 'ride' && me.ride === id) toFoot(P.pos.x, P.pos.z, me.yaw); // the skipper left: you are in the water
+    if (P.boat) scene.remove(P.boat.group); if (P.sailor) P.sailor.group.removeFromParent(); peers.delete(id);
+  }
   $('players').textContent = peers.size ? `⛵ ${peers.size + 1} zeilers` : '';
 }
 function updatePeers(dt) {
@@ -51,11 +57,40 @@ function updatePeers(dt) {
     Object.assign(P.st, { boom: lerp(P.st.boom, st.b, k), jib: lerp(P.st.jib, st.j, k), rudder: st.ru, board: st.bd, side: st.sd, fa: st.fa, fr: st.fr, heel: st.h, sailForce: st.sf, crewSide: st.cs });
     P.boat.parts.main.scale.z = st.sd;
     poseBoat(P.boat.parts, P.st, simT, false);
-    // their sailor: at the helm, or not in the boat when they are walking (seeing them walk comes in step 4)
+    // their sailor: at the helm, walking around, or sitting as crew in someone else's boat
     P.side += clamp((st.cs || 1) - P.side, -dt * 2.2, dt * 2.2);
-    P.sailor.group.visible = st.m !== 'foot';
-    if (P.sailor.group.visible) { seat(P.sailor, -1.6, P.side, 'helm', simT, st.h || 0); holdTiller(P.sailor, P.boat, P.side); }
+    placePeerSailor(P, st, dt);
   }
+}
+function hostBoat(id) { // boat of the player with presence id `id` (me or a peer): { boat, side, heel }
+  if (id === myId) return { boat: player, side: seatSide.me, heel: B.heel };
+  for (const Q of peers.values()) if (Q.s && Q.s.id === id && Q.boat) return { boat: Q.boat, side: Q.side, heel: Q.s.h || 0 };
+  return null;
+}
+function ridersOf(id) { return [...peers.values()].filter((Q) => Q.s && Q.s.m === 'ride' && Q.s.ride === id).sort((a, b) => (a.s.id < b.s.id ? -1 : 1)); }
+const CREW_SEATS = [-0.35, 0.55];
+function placePeerSailor(P, st, dt) {
+  const S = P.sailor, tagTo = (g, y) => { if (P.tag && P.tag.parent !== g) { g.add(P.tag); P.tag.position.set(0, y, 0); } };
+  if (st.m === 'foot' && Array.isArray(st.f)) {
+    if (S.group.parent !== scene) scene.add(S.group);
+    const [x, y, z, yaw, spd, swim, air, wave] = st.f, k = Math.min(1, dt * 10);
+    if (!P.walk) P.walk = { x, y, z, yaw, ph: 0 };
+    const w = P.walk; w.x = lerp(w.x, x, k); w.y = lerp(w.y, y, k); w.z = lerp(w.z, z, k); w.yaw += Math.atan2(Math.sin(yaw - w.yaw), Math.cos(yaw - w.yaw)) * k;
+    w.ph += dt * 2 * Math.PI * (0.9 + spd * 0.42) / 2 * Math.min(1, spd / 0.3 + 0.2);
+    S.group.position.set(w.x, w.y, w.z); S.group.rotation.set(0, Math.PI / 2 - w.yaw, 0);
+    S.pose({ mode: air ? 'jump' : swim ? 'swim' : wave ? 'wave' : spd > 2.4 ? 'run' : spd > 0.15 ? 'walk' : 'stand', phase: w.ph, speed: spd, t: simT });
+    tagTo(S.group, 2.15); S.group.visible = true; return;
+  }
+  P.walk = null;
+  if (st.m === 'ride') {
+    const h = hostBoat(st.ride); if (!h) { S.group.visible = false; return; }
+    if (S.group.parent !== h.boat.group) h.boat.group.add(S.group);
+    const i = Math.max(0, ridersOf(st.ride).indexOf(P)); seat(S, CREW_SEATS[Math.min(i, CREW_SEATS.length - 1)], h.side, 'hike', simT, h.heel);
+    tagTo(S.group, 2.0); S.group.visible = true; return;
+  }
+  if (S.group.parent !== P.boat.group) P.boat.group.add(S.group);
+  tagTo(P.boat.group, 6.4); S.group.visible = true;
+  seat(S, -1.6, P.side, 'helm', simT, st.h || 0); holdTiller(S, P.boat, P.side);
 }
 (async () => {
   try {

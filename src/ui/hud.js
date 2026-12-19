@@ -33,11 +33,18 @@ function updateHUD() {
   else if (polarOn && B.trimHint && lastOut.speed > 0.3) tip = B.trimHint;
   if (!tip && flash.until > performance.now()) tip = flash.text;
   const foot = me.mode === 'foot';
-  if (foot) tip = flash.until > performance.now() ? flash.text : me.near ? 'Enter of ⛵-knop: instappen' : me.swim ? 'Je zwemt. Zwem naar de kant, een steiger of je boot.' : '';
+  const flashing = flash.until > performance.now();
+  if (me.mode === 'ride') tip = flashing ? flash.text : '';
+  if (foot) tip = flashing ? flash.text : me.near ? 'Enter of ⛵-knop: instappen' : me.nearPeer ? `Enter of ⛵-knop: meevaren met ${peers.get(me.nearPeer)?.s?.n || 'deze zeiler'}` : me.swim ? 'Je zwemt. Zwem naar de kant, een steiger of je boot.' : '';
   $('tip').textContent = tip; $('tip').style.opacity = tip ? 1 : 0;
   $('inBtn').textContent = foot ? '⛵ Instappen' : '🚶 Uitstappen';
-  $('inBtn').classList.toggle('hidden', foot && !me.near);
+  $('inBtn').classList.toggle('hidden', foot && !me.near && !me.nearPeer);
+  if (foot && me.nearPeer && !me.near) $('inBtn').textContent = '⛵ Meevaren';
   $('spdUnit').textContent = foot ? 'km/u' : 'knopen';
+  if (me.mode === 'ride') {
+    const H = peers.get(me.ride); $('pos').textContent = `Meevaren met ${H?.s?.n || '…'}`; $('pos').style.color = '#fff';
+    $('tack').textContent = 'Zij sturen, jij hangt uit'; $('heel').textContent = ''; $('board').textContent = '';
+  }
   if (foot) {
     $('spd').textContent = (me.speed * 3.6).toFixed(1);
     $('pos').textContent = me.swim ? 'Zwemmen' : 'Aan wal'; $('pos').style.color = '#fff';

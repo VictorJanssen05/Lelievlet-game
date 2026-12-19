@@ -125,12 +125,13 @@ function tick(now) {
   if (window.__flag) { const p = window.__flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(simT * 6 + x * 3) * 0.12 * (x / 1.8)); } p.needsUpdate = true; window.__flag.parent.rotation.y = Math.atan2(windVec().z, windVec().x) * -1; }
 
   // camera
-  const onFoot = me.mode === 'foot';
-  const target = onFoot ? tmpV.set(me.x, me.y + 1.15 + cam.offY, me.z) : tmpV.set(bp.x, bp.y + 1.3 + cam.offY, bp.z);
+  const onFoot = me.mode === 'foot', host = me.mode === 'ride' ? peers.get(me.ride) : null;
+  const target = onFoot ? tmpV.set(me.x, me.y + 1.15 + cam.offY, me.z) : host ? tmpV.set(host.pos.x, host.pos.y + 1.3 + cam.offY, host.pos.z) : tmpV.set(bp.x, bp.y + 1.3 + cam.offY, bp.z);
+  const hf = host ? new THREE.Vector3(1, 0, 0).applyQuaternion(host.quat) : null;
   if (cam.offSide) target.add(new THREE.Vector3(-Math.sin(cam.yaw) * cam.offSide, 0, -Math.cos(cam.yaw) * cam.offSide)); // "Jouw zeiler": figure left of the panel
-  const boatYaw = onFoot ? Math.atan2(Math.cos(me.yaw), Math.sin(me.yaw)) : Math.atan2(-fz, fx);
+  const boatYaw = onFoot ? Math.atan2(Math.cos(me.yaw), Math.sin(me.yaw)) : hf ? Math.atan2(-hf.z, hf.x) : Math.atan2(-fz, fx);
   cam.idle += dt;
-  if (cam.mode === 2 && !onFoot) {
+  if (cam.mode === 2 && me.mode === 'boat') {
     const helmPos = new THREE.Vector3(-1.6, 1.05, (B.crewSide || 1) * 0.45).applyQuaternion(player.group.quaternion).add(player.group.position);
     camera.position.copy(helmPos);
     const ly = boatYaw + cam.yaw, lp = cam.pitch - 0.05;

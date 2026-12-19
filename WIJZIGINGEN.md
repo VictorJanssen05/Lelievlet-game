@@ -2,6 +2,15 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Samen spelen: andere spelers lopen, meevaren in elkaars boot (stap 4)
+
+Werkt alleen in de Claude-versie (daar zit samen spelen), getest met nagemaakte spelers.
+- **Andere spelers lopend zien:** je status stuurt nu ook mee waar je loopt (`f`: plek, richting, snelheid, zwemmen, springen, zwaaien). Anderen zien je zeiler lopen met je naamkaartje boven je hoofd.
+- **Meevaren:** sta je naast de boot van iemand die aan het roer zit, dan zegt het spel "Enter: meevaren met …". Je zit dan als bemanning in hun boot (aan de hoge kant, je hangt uit); de camera volgt hun boot. Enter = uitstappen bij een steiger of de kant. Je eigen boot blijft aangemeerd liggen. Maximaal 2 meevaarders per boot.
+- **Iemand vaart met jou mee:** die neemt de plek van je eigen bemanningslid in (dat stapt dan even "uit").
+- Gaat de schipper weg terwijl je meevaart, dan lig je in het water op die plek (niet vast).
+- Code: `placePeerSailor`, `hostBoat`, `ridersOf` in `src/core/multiplayer.js`; `rideWith`/`leaveRide` en `me.mode = 'ride'` in `src/core/walker.js`. Elke speler heeft een eigen `id` (per tabblad).
+
 ## 2026-12-19 (avond) – Haven: meertouwen en stootkussens
 
 - Aangemeerde boten liggen met een **voor- en achterlijn** (doorhangend touw) aan de rand van de steiger en hebben twee witte **stootkussens** aan de steigerkant (`src/world/marina.js`).

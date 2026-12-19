@@ -2,7 +2,7 @@
 // me.mode: 'foot' (walking or swimming) or 'boat' (at the helm). The game starts on the jetty next to the boat.
 // While nobody is aboard the boat is held at its mooring spot (B.moor) with its sheets let go.
 const WALK_V = 1.7, RUN_V = 3.6, SWIM_V = 0.9, BOARD_R = 3.0, PIER_DECK = 0.695;
-const me = { wave: 0, mode: 'foot', x: 0, y: 0, z: 0, yaw: 0, vy: 0, speed: 0, phase: 0, swim: false, air: false, jump: false, near: false };
+const me = { ride: null, nearPeer: null, wave: 0, mode: 'foot', x: 0, y: 0, z: 0, yaw: 0, vy: 0, speed: 0, phase: 0, swim: false, air: false, jump: false, near: false };
 const move = { x: 0, z: 0, run: false };       // walking input: x = right, z = forward (screen), -1..1
 const unmanned = { rudder: 0, sheet: 1, jibSheet: 1, jibMode: 'los', board: 1 };
 function loadLook() { try { return cleanLook(JSON.parse(localStorage.getItem('lv_look') || 'null') || DEFAULT_LOOK); } catch (e) { return cleanLook(DEFAULT_LOOK); } }
@@ -81,10 +81,11 @@ function mooredStart() {
 }
 function resetGame() { if (me.mode === 'boat') resetBoat(); else mooredStart(); } // R / reset button
 function toFoot(x, z, yaw) {
-  me.mode = 'foot'; me.x = x; me.z = z; me.yaw = yaw; me.vy = 0; me.speed = 0; me.air = false;
+  if (me.mode === 'ride') document.body.classList.remove('ride');
+  me.mode = 'foot'; me.ride = null; me.x = x; me.z = z; me.yaw = yaw; me.vy = 0; me.speed = 0; me.air = false;
   const s = surfaceAt(x, z); me.swim = s.water; me.y = s.water ? waterHeight(x, z, ENV.time) - 0.3 : s.h;
   scene.add(sailor.group); sailor.group.visible = true;
-  cam.distBoat = cam.dist; cam.dist = cam.distFoot || 5.5;
+  if (cam.dist < 9) cam.distFoot = cam.dist; else cam.distBoat = cam.dist; cam.dist = cam.distFoot || 5.5;
   cam.yaw = Math.atan2(Math.cos(yaw), Math.sin(yaw)) + Math.PI; cam.idle = 0; // camera behind the sailor
   document.body.classList.add('foot');
 }
@@ -113,7 +114,32 @@ function leaveBoat() { // only when (almost) still, next to a jetty or the shore
   toFoot(best[0], best[1], Math.atan2(best[0] - p.x, -(best[1] - p.z)));
   flashTip('Je staat aan wal. Je boot blijft hier liggen.');
 }
-function toggleAboard() { if (me.mode === 'boat') leaveBoat(); else if (me.near) boardBoat(); else flashTip('Loop eerst naar je boot (het rode pijltje op de kaart).'); }
+function toggleAboard() {
+  if (me.mode === 'boat') leaveBoat();
+  else if (me.mode === 'ride') leaveRide();
+  else if (me.near) boardBoat();
+  else if (me.nearPeer) rideWith(me.nearPeer);
+  else flashTip('Loop eerst naar je boot (het rode pijltje op de kaart).');
+}
+// ---- sailing along in someone else's boat (multiplayer): you sit as crew, they steer
+function rideWith(id) {
+  const P = peers.get(id); if (!P || !P.boat) return;
+  me.mode = 'ride'; me.ride = id; P.boat.group.add(sailor.group);
+  cam.distFoot = cam.dist; cam.dist = 11;
+  document.body.classList.add('foot', 'ride');
+  flashTip(`Je vaart mee met ${P.s.n || 'een zeiler'}. Enter: uitstappen bij een steiger of de kant.`);
+}
+function leaveRide() {
+  const P = peers.get(me.ride); if (!P) { toFoot(me.x, me.z, me.yaw); return; }
+  const p = P.pos;
+  let best = null, bd = 1e9;
+  for (let a = 0; a < 24; a++) for (const r of [1.6, 2.4, 3.2]) {
+    const ang = a / 24 * Math.PI * 2, x = p.x + Math.cos(ang) * r, z = p.z + Math.sin(ang) * r, s = surfaceAt(x, z);
+    if (!s.water && s.h >= 0.02 && r < bd) { bd = r; best = [x, z]; }
+  }
+  if (!best) { flashTip('Uitstappen kan als de boot bijna stil naast een steiger of de kant ligt.'); return; }
+  toFoot(best[0], best[1], Math.atan2(best[0] - p.x, -(best[1] - p.z)));
+}
 
 // moored: spring towards the mooring spot and heading (only while nobody is aboard)
 function holdMooring(Bt) {
@@ -160,6 +186,20 @@ function updateWalker(dt) {
     const mode = me.air ? 'jump' : me.swim ? 'swim' : me.speed > 2.4 ? 'run' : me.speed > 0.15 ? 'walk' : me.wave > 0 ? 'wave' : 'stand';
     sailor.pose({ mode, phase: me.phase, speed: me.speed, t });
     me.near = distToBoat(me.x, me.z) < BOARD_R && Math.abs(me.y - B.body.position.y) < 1.6;
+    me.nearPeer = null;
+    if (!me.near) for (const [id, P] of peers) { // someone else's boat with its skipper aboard: you can sail along
+      if (!P.boat || !P.s || P.s.m !== 'boat') continue;
+      const f = new THREE.Vector3(1, 0, 0).applyQuaternion(P.quat), t = clamp((me.x - P.pos.x) * f.x + (me.z - P.pos.z) * f.z, -2.3, 2.3);
+      if (Math.hypot(me.x - P.pos.x - f.x * t, me.z - P.pos.z - f.z * t) < BOARD_R && ridersOf(P.s.id).length < CREW_SEATS.length) { me.nearPeer = id; break; }
+    }
+  } else if (me.mode === 'ride') {
+    const P = peers.get(me.ride);
+    if (!P || !P.boat) toFoot(me.x, me.z, me.yaw);
+    else {
+      const mine = ridersOf(P.s.id).length; // other riders already in that boat sit in front of me
+      seat(sailor, CREW_SEATS[Math.min(mine, CREW_SEATS.length - 1)], P.side, 'hike', t, P.s.h || 0);
+      me.x = P.pos.x; me.z = P.pos.z; me.near = false; me.nearPeer = null;
+    }
   } else {
     // at the helm: sit on the windward side, lean out when the boat heels
     seatSide.me += clamp((B.crewSide || 1) - seatSide.me, -dt * 2.2, dt * 2.2);
@@ -172,6 +212,8 @@ function updateWalker(dt) {
   // the mate sits forward of the helmsman (also in a moored boat)
   seatSide.mate += clamp((B.crewSide || 1) - seatSide.mate, -dt * 2.2, dt * 2.2);
   seat(mate, -0.35, seatSide.mate, me.mode === 'boat' ? 'hike' : 'sit', t + 3);
+  // other players sailing along with me take the crew seats; my own crew mate makes room
+  const riders = peers.size ? ridersOf(myId) : []; mate.group.visible = riders.length === 0;
 }
 const _tip = new THREE.Vector3();
 function holdTiller(S, boat, side) { // helmsman's aft hand on the end of the tiller (follows the rudder)
