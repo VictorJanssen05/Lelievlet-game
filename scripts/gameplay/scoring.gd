@@ -42,18 +42,29 @@ static func evaluate(course: Dictionary, result: Dictionary) -> Dictionary:
 	var elapsed := float(result.get("elapsed", 0.0))
 	var penalty := float(result.get("penalty", 0.0))
 	var net := net_time(elapsed, penalty)
-	var stars := stars_for(net, course["stars"]) if finished else 0
+	var time_stars := stars_for(net, course["stars"]) if finished else 0
+	var stars := time_stars
 	var tips: Array[String] = []
 	var hits := int(result.get("buoy_hits", 0))
+	# WP-3.3: aanleggen/MOB en harde klappen tellen mee: de laagste score telt.
+	var docks: Array = result.get("docks", [])
+	var hard := int(result.get("hard_impacts", 0))
 	if not finished:
 		tips.append(str(result.get("reason", "Parkoers niet uitgevaren.")))
 	else:
 		if hits > 0:
 			tips.append("Je raakte %d× een boei (+%s s). Geef boeien wat meer ruimte!" % [hits, _num(penalty)])
-		if stars < 3:
+		for d: Dictionary in docks:
+			stars = mini(stars, int(d["stars"]))
+			for t in d["tips"]:
+				tips.append(str(t))
+		if hard > 0:
+			stars = mini(stars, 1)
+			tips.append("Je knalde %d× hard tegen de kant of een steiger: max. 1 ster." % hard)
+		if time_stars < 3:
 			var need := float(course["stars"]["3"])
 			tips.append("Voor 3 sterren moet je binnen %s blijven (nu %s te langzaam)." % [format_time(need), format_time(net - need)])
-		else:
+		elif stars == 3:
 			tips.append("Top: 3 sterren!" if hits > 0 else "Perfect gevaren: 3 sterren!")
 	return {
 		"course_id": course["id"],
@@ -64,6 +75,8 @@ static func evaluate(course: Dictionary, result: Dictionary) -> Dictionary:
 		"stars": stars,
 		"splits": result.get("splits", []),
 		"buoy_hits": int(result.get("buoy_hits", 0)),
+		"hard_impacts": hard,
+		"docks": docks,
 		"tips": tips,
 	}
 

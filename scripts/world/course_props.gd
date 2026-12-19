@@ -3,6 +3,8 @@ extends Node3D
 ## WP-3.1 — 3D-props van een parkoers: dobberende boeien (rood = bakboord/links, groen = stuurboord/rechts,
 ## oranje = start, wit = finish, geel = rondingsboei), een zachte lichtkolom + pijl op het water bij het
 ## volgende doel en een zwevend naambordje. Puur visueel: de spelregels zitten in CourseRunner.
+## WP-3.3: steigers (uit course["obstacles"]), een aanlegvak dat live kleurt op de vaarsnelheid
+## (groen/geel/rood, zie DockChecker) en een oranje drenkeling (MOB-pop).
 
 const COL_PORT := Color(0.86, 0.13, 0.12)
 const COL_STARBOARD := Color(0.10, 0.62, 0.24)
@@ -10,6 +12,8 @@ const COL_START := Color(1.0, 0.52, 0.10)
 const COL_FINISH := Color(0.96, 0.96, 0.96)
 const COL_MARK := Color(1.0, 0.80, 0.08)
 const COL_BEAM := Color(1.0, 0.86, 0.45)
+const COL_ZONE_IDLE := Color(0.55, 0.8, 1.0)
+const COL_MOB := Color(1.0, 0.45, 0.05)
 
 var _course: Dictionary = {}
 var _buoys: Array = []            # [{node: Node3D, pos: Vector2, gate: int}]
@@ -18,6 +22,7 @@ var _arrow: MeshInstance3D
 var _tag: Label3D
 var _next: int = -1
 var _mat_cache: Dictionary = {}
+var _zones: Dictionary = {}       # gate-index → {node: MeshInstance3D, mat: StandardMaterial3D, pos: Vector2}
 
 
 func build(course: Dictionary) -> void:
@@ -35,9 +40,15 @@ func build(course: Dictionary) -> void:
 			"finish":
 				_add_buoy(g["left"], COL_FINISH, i, 1.0, true)
 				_add_buoy(g["right"], COL_FINISH, i, 1.0, true)
+			"dock":
+				_add_dock_zone(i, g)
+			"mob":
+				_add_mob(g["center"], i)
 			_:
 				_add_buoy(g["left"], COL_PORT, i)
 				_add_buoy(g["right"], COL_STARBOARD, i)
+	for ob: Dictionary in course.get("obstacles", []):
+		_add_jetty(ob)
 
 	_beam = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -85,6 +96,7 @@ func clear() -> void:
 	for ch in get_children():
 		ch.queue_free()
 	_buoys.clear()
+	_zones.clear()
 	_beam = null
 	_arrow = null
 	_tag = null
@@ -99,13 +111,18 @@ func set_next(idx: int) -> void:
 	var gates: Array = _course.get("gates", [])
 	var show := idx >= 0 and idx < gates.size()
 	_beam.visible = show
-	_arrow.visible = show and gates[idx]["type"] != "mark"
+	_arrow.visible = show and not gates[idx]["type"] in ["mark", "mob"]
 	_tag.visible = show
 	if show:
 		var g: Dictionary = gates[idx]
 		_tag.text = str(g["label"])
 		if g["type"] == "mark":
 			_tag.text += "\n%s ronden" % ("over bakboord ⟲" if g["rounding"] == "port" else "over stuurboord ⟳")
+		elif g["type"] == "dock":
+			var wal := (" (%s wal)" % g["wal"]) if g["wal"] in ["hoger", "lager"] else ""
+			_tag.text += "%s\nsteiger aan %s · < 0,4 m/s" % [wal, "bakboord" if g["side"] == "port" else "stuurboord"]
+		elif g["type"] == "mob":
+			_tag.text += "\nkom bijna stil naast hem"
 	for b in _buoys:
 		var near := int(b["gate"]) == idx
 		(b["node"] as Node3D).scale = Vector3.ONE * (1.25 if near else 1.0)
@@ -118,6 +135,10 @@ func update_props(env: EnvState, t: float) -> void:
 		var h := env.water_height(p.x, p.y, t)
 		n.position = Vector3(p.x, h - 0.15, p.y)
 		n.rotation = Vector3(sin(t * 1.3 + p.x) * 0.08, 0.0, cos(t * 1.1 + p.y) * 0.08)
+	for k in _zones:
+		var z: Dictionary = _zones[k]
+		var zp: Vector2 = z["pos"]
+		(z["node"] as Node3D).position.y = env.water_height(zp.x, zp.y, t) + 0.05
 	var gates: Array = _course.get("gates", [])
 	if _next >= 0 and _next < gates.size() and _beam != null:
 		var g: Dictionary = gates[_next]
@@ -132,6 +153,16 @@ func update_props(env: EnvState, t: float) -> void:
 			var slide := fposmod(t * 3.0, 6.0) - 6.0
 			_arrow.position = Vector3(c.x + d.x * slide, h + 0.12, c.y + d.y * slide)
 			_arrow.rotation = Vector3(0.0, atan2(-d.y, d.x), 0.0)
+
+
+## WP-3.3 — Kleurt het aanlegvak van doel `idx` op snelheidsniveau (0 groen, 1 geel, 2 rood; -1 = neutraal).
+func set_zone_level(idx: int, level: int) -> void:
+	for k in _zones:
+		var z: Dictionary = _zones[k]
+		var col := DockChecker.level_color(level) if (int(k) == idx and level >= 0) else COL_ZONE_IDLE
+		var m: StandardMaterial3D = z["mat"]
+		m.albedo_color = Color(col.r, col.g, col.b, 0.42 if int(k) == idx else 0.22)
+		m.emission = col
 
 
 ## Tekent het parkoers op de minikaart (aangeroepen vanuit MinimapView._draw via overlay_cb).
@@ -151,6 +182,12 @@ func draw_minimap(canvas: CanvasItem, origin: float, scale_px: float) -> void:
 		var is_next := i == _next
 		if g["type"] == "mark":
 			canvas.draw_circle(c, 4.0 if is_next else 3.0, COL_MARK)
+		elif g["type"] == "mob":
+			canvas.draw_circle(c, 3.5 if is_next else 2.5, COL_MOB)
+		elif g["type"] == "dock":
+			var n: Vector2 = g["normal"] * float(g["depth"])
+			var pts := PackedVector2Array([to_map.call(g["left"]), to_map.call(g["right"]), to_map.call(g["right"] + n), to_map.call(g["left"] + n), to_map.call(g["left"])])
+			canvas.draw_polyline(pts, COL_ZONE_IDLE, 2.0 if is_next else 1.5, true)
 		else:
 			var col := COL_START if g["type"] == "start" else (COL_FINISH if g["type"] == "finish" else COL_STARBOARD)
 			canvas.draw_line(to_map.call(g["left"]), to_map.call(g["right"]), col, 3.0 if is_next else 2.0, true)
@@ -188,6 +225,92 @@ func _add_buoy(p: Vector2, col: Color, gate_idx: int, size: float = 1.0, banded:
 		band.position.y = 0.6 * size
 		band.material_override = _mat(Color(0.08, 0.08, 0.1))
 		root.add_child(band)
+	root.position = Vector3(p.x, 0.0, p.y)
+	add_child(root)
+	_buoys.append({"node": root, "pos": p, "gate": gate_idx})
+
+
+## WP-3.3 — Doorzichtig aanlegvak op het water naast de steigerkant.
+func _add_dock_zone(gate_idx: int, g: Dictionary) -> void:
+	var dir: Vector2 = g["dir"]
+	var n: Vector2 = g["normal"]
+	var depth := float(g["depth"])
+	var c: Vector2 = g["center"] + n * depth * 0.5
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(float(g["length"]), 0.04, depth)
+	mi.mesh = box
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.emission_enabled = true
+	m.emission = COL_ZONE_IDLE
+	m.emission_energy_multiplier = 0.8
+	m.albedo_color = Color(COL_ZONE_IDLE.r, COL_ZONE_IDLE.g, COL_ZONE_IDLE.b, 0.22)
+	m.disable_receive_shadows = true
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(c.x, 0.05, c.y)
+	mi.rotation.y = atan2(-dir.y, dir.x)
+	add_child(mi)
+	_zones[gate_idx] = {"node": mi, "mat": m, "pos": c}
+
+
+## WP-3.3 — Houten steiger (dek + palen) over een capsule-obstakel {a, b, r}.
+func _add_jetty(ob: Dictionary) -> void:
+	var a: Vector2 = ob["a"]
+	var b: Vector2 = ob["b"]
+	var w := float(ob["r"]) * 2.0
+	var length := a.distance_to(b)
+	if length < 0.5:
+		return
+	var d := (b - a) / length
+	var n := Vector2(-d.y, d.x)
+	var wood := _mat(Color(0.45, 0.36, 0.26))
+	var deck := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(length, 0.15, w)
+	deck.mesh = bm
+	deck.material_override = wood
+	var mid := (a + b) * 0.5
+	deck.position = Vector3(mid.x, 0.62, mid.y)
+	deck.rotation.y = atan2(-d.y, d.x)
+	add_child(deck)
+	var post_m := CylinderMesh.new()
+	post_m.top_radius = 0.1
+	post_m.bottom_radius = 0.1
+	post_m.height = 3.2
+	var k := 0.0
+	while k <= length + 0.01:
+		for sd: float in [-1.0, 1.0]:
+			var p := a + d * k + n * sd * (w * 0.5 - 0.1)
+			var post := MeshInstance3D.new()
+			post.mesh = post_m
+			post.material_override = wood
+			post.position = Vector3(p.x, -0.4, p.y)
+			add_child(post)
+		k += 4.0
+
+
+## WP-3.3 — Oranje drenkeling (zwemvest + hoofd) die op de golven dobbert.
+func _add_mob(p: Vector2, gate_idx: int) -> void:
+	var root := Node3D.new()
+	var vest := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.28
+	cap.height = 0.9
+	vest.mesh = cap
+	vest.position.y = 0.1
+	vest.material_override = _mat(COL_MOB, true)
+	root.add_child(vest)
+	var head := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.14
+	sph.height = 0.28
+	head.mesh = sph
+	head.position.y = 0.66
+	head.material_override = _mat(Color(0.95, 0.78, 0.62))
+	root.add_child(head)
 	root.position = Vector3(p.x, 0.0, p.y)
 	add_child(root)
 	_buoys.append({"node": root, "pos": p, "gate": gate_idx})

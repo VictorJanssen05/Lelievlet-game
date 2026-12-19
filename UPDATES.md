@@ -20,18 +20,34 @@
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
   - `WP-1.3` (3D-uitlegpijlen + Tactiekbord-camera) is af: `WP-2.1` (Manoeuvre-Lab) kan nu starten, met pijlen en camera per stap.
-  - `WP-3.1` (parkoers-engine) is af: `WP-3.2` (Tier 1-parkoertjes) kan nu met de parkoers-editor in het spel (F8) of als JSON in `data/courses/` (uitleg in `data/courses/README.md`). `WP-3.3` (`DockChecker`) kan los gestart worden.
+  - `WP-3.1` (parkoers-engine) is af: `WP-3.2` (Tier 1-parkoertjes) kan nu met de parkoers-editor in het spel (F8) of als JSON in `data/courses/` (uitleg in `data/courses/README.md`). `WP-3.3` (`DockChecker`) is af: `WP-3.4` (Tier 2: hoger/lager wal, afvaren, MOB) kan nu met `"type": "dock"`, `"type": "mob"` en `"jetties"` (uitleg onderaan `data/courses/README.md`).
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
 - **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
 - **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
   - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
   - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
   - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30) en `tests/test_explain.gd` (48/48). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) en `tests/test_dock.gd` (39/39). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — Aanleggen aan de steiger en drenkeling oppikken (WP-3.3)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-3.3` (`DockChecker` & aanleg-feedback hoger wal / lager wal)
+- **Wat is er veranderd:**
+  - Parkoersen kennen twee nieuwe doelen: **aanlegplek** (`"type": "dock"`) en **drenkeling** (`"type": "mob"`), plus losse **steigers** (`"jetties"`). Uitleg en velden onderaan `data/courses/README.md`.
+  - Bij een aanlegplek bouwt het spel een **houten steiger** en een **aanlegvak** op het water dat live kleurt op je snelheid: groen < 0,4 m/s, geel < 0,8, rood daarboven. De HUD toont de snelheid in dezelfde kleur en "stil 2/3 s".
+  - Je hebt aangelegd als je **3 seconden stil** in het vak ligt. Sterren: aankomen < 0,4 m/s = 3, < 0,8 = 2; meer dan 25° scheef = 1 ster minder; **harde klap** (≥ 0,8 m/s) = direct een melding en max. 1 ster. Ook doorschieten en te hard het vak in geven meteen een melding. Hoger of lager wal wordt uit de wind berekend en de tips op het eindscherm passen zich daarop aan.
+  - **Drenkeling:** oranje pop; opgepikt als je hem met < 0,8 m/s naast je romp hebt, te hard langs = melding.
+  - Steigers zijn nu **echt botsbaar** in de fysica (de boot gaat er niet meer doorheen) en elke nieuwe aanraking met een steiger of de wal geeft de naderingssnelheid door. Een harde klap tegen de wal tijdens een parkoers geeft ook max. 1 ster.
+- **Nieuwe / gewijzigde bestanden:** nieuw `scripts/gameplay/dock_checker.gd`, `tests/test_dock.gd`. Aangepast: `course_loader.gd` (types `dock`/`mob`, `jetties` → `course["obstacles"]`), `course_runner.gd` (DockChecker per punt, `report_impact`), `scoring.gd` (laagste van tijd- en aanlegsterren), `course_mode.gd`, `scripts/world/course_props.gd` (steiger, aanlegvak, pop), `course_hud.gd`, `debrief_ui.gd`, `data/courses/README.md`, `release.yml`. **`scripts/core/boat_physics.gd`:** nieuw blok 9b (steigers als capsule met veer/demping op het contactpunt, alleen actief als `obstacles` gevuld is) en een `impact`-signaal + uitleesvariabelen (`impact_speed`, `in_contact`, `contact_force`). Zonder parkoers met steigers rekent de fysica precies als eerst.
+- **Getest:** nieuwe `test_dock.gd` 39/39 (loader, hoger/lager wal, DockChecker met getekende vaarsporen, runner + sterren, **echte VLM-fysica**: met 1,6 m/s op de steiger = botsing gemeld, boot gaat er niet doorheen en stopt; zacht langszij in de wind uitschieten = aangelegd met 3 sterren; en in de echte spelscène). `test_sail` 43/43, `test_physics4`, `test_manoeuvres` 33/33, `test_bpr` 36/36, `test_menu`, `test_course` 36/36, `test_course_editor` 30/30 en `test_explain` 48/48 groen.
+- **Nog niet getest:** het aanlegvak en de steiger in beeld (geen screenshot gemaakt) en met echte besturing op Windows. Aanleggen met echte fysica is alleen getest met de wind langs de steiger; echte hoger/lager-wal-ritten volgen met de Tier 2-parkoersen.
+- **Let op voor teamgenoten:** `WP-3.4` kan nu de T2-parkoersen maken. De parkoers-editor (F4) kent `dock`/`mob`/`jetties` nog niet: maak die met de hand in JSON. De 4-DOF-fysica (`--phys4`) heeft nog geen steigerbotsing. Een vlet ramt bij 1,6 m/s ~0,2 m "in" de steiger (zachte fender-veer), dat is zo bedoeld.
+
+---
 
 ### 2026-12-19 — Fase 2 compleet: Manoeuvre-Lab, `InstructorCoach` & alle 16 modules (`WP-2.1` t/m `WP-2.4`)
 - **Door:** Casper (via Antigravity, parallelle agents)

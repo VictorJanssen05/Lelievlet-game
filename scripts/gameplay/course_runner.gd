@@ -6,6 +6,8 @@ extends RefCounted
 ##
 ## Gebruik: runner = CourseRunner.new(course); elke physics-stap runner.update(pos_xz, fwd_xz, sim_tijd).
 ## Luister naar het signaal `event` voor meldingen en lees `state`, `next_index`, `elapsed()` voor de HUD.
+## WP-3.3: "dock"- en "mob"-punten worden beoordeeld door een DockChecker (current_checker()); botsingen uit
+## BoatPhysics.impact komen binnen via report_impact().
 
 signal event(kind: String, text: String)
 
@@ -29,6 +31,9 @@ var penalty_s: float = 0.0
 var buoy_hits: int = 0
 var splits: Array[float] = []
 var fail_reason: String = ""
+## Harde klappen (≥ 0,8 m/s) tegen steiger of wal buiten een actief aanlegpunt.
+var hard_impacts: int = 0
+var checkers: Dictionary = {}    # gate-index → DockChecker
 
 var _prev_pos: Vector2 = Vector2.ZERO
 var _has_prev: bool = false
@@ -60,12 +65,18 @@ func reset() -> void:
 	_has_prev = false
 	_reset_mark()
 	_buoys.clear()
+	hard_impacts = 0
+	checkers.clear()
 	var gates: Array = course["gates"]
 	for i in range(gates.size()):
 		var g: Dictionary = gates[i]
-		if g["type"] == "mark":
+		if g["type"] == "dock" or g["type"] == "mob":
+			var chk := DockChecker.new(g)
+			chk.event.connect(func(kind: String, text: String): event.emit(kind, text))
+			checkers[i] = chk
+		elif g["type"] == "mark":
 			_buoys.append({"pos": g["center"], "gate": i, "armed": true})
-		else:
+		elif g["type"] in ["start", "gate", "finish"]:
 			_buoys.append({"pos": g["left"], "gate": i, "armed": true})
 			_buoys.append({"pos": g["right"], "gate": i, "armed": true})
 	if gates.is_empty() or gates[0]["type"] != "start":
@@ -123,7 +134,12 @@ func update(pos: Vector2, fwd: Vector2, t: float) -> void:
 	if next_index >= gates.size():
 		return
 	var g: Dictionary = gates[next_index]
-	if g["type"] == "mark":
+	if checkers.has(next_index):
+		var chk: DockChecker = checkers[next_index]
+		chk.update(pos, fwd, t)
+		if chk.is_done():
+			_pass_gate(chk.done_time)
+	elif g["type"] == "mark":
 		_update_mark(g, pos)
 	else:
 		var res := _cross(g, p0, pos)
@@ -149,6 +165,26 @@ func net_time() -> float:
 
 func is_done() -> bool:
 	return state == State.FINISHED or state == State.FAILED
+
+
+## DockChecker van het actieve aanleg-/MOB-punt, of null.
+func current_checker() -> DockChecker:
+	if state == State.RUNNING and checkers.has(next_index):
+		return checkers[next_index]
+	return null
+
+
+## Botsing uit BoatPhysics.impact (naderingssnelheid loodrecht, m/s; "steiger" of "wal").
+func report_impact(normal_speed: float, what: String, point: Vector2) -> void:
+	if state != State.RUNNING:
+		return
+	var chk := current_checker()
+	if chk != null and chk.owns_impact(what, point):
+		chk.report_impact(normal_speed, what, point)
+		return
+	if normal_speed >= DockChecker.SPEED_YELLOW:
+		hard_impacts += 1
+		event.emit("hard_hit", "Harde klap tegen de %s (%s m/s)! Max. 1 ster." % [what, ("%.1f" % normal_speed).replace(".", ",")])
 
 
 func next_gate() -> Dictionary:
@@ -178,6 +214,8 @@ func result() -> Dictionary:
 		"buoy_hits": buoy_hits,
 		"splits": splits.duplicate(),
 		"reason": fail_reason,
+		"hard_impacts": hard_impacts,
+		"docks": checkers.keys().map(func(k): return (checkers[k] as DockChecker).result()),
 	}
 
 
@@ -207,7 +245,11 @@ func _pass_gate(t_cross: float) -> void:
 		end_time = t_cross
 		event.emit("finish", "Finish! Tijd %s" % Scoring.format_time(elapsed()))
 	else:
-		var verb := "gerond" if g["type"] == "mark" else "gehaald"
+		var verb := "gehaald"
+		match g["type"]:
+			"mark": verb = "gerond"
+			"dock": verb = "aangelegd"
+			"mob": verb = "opgepikt"
 		event.emit("mark" if g["type"] == "mark" else "gate", "%s %s (%s). Nu naar %s." % [g["label"], verb, Scoring.format_time(splits[-1]), _label(next_index)])
 
 
