@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lelievlet op de Kralingse Plas</title>
+<meta name="claude:search" content="Een 3D-zeilspel in de browser: zeil een rode lelievlet met rode gaffelzeilen over een meer omringd door bos, villa's en windmolens. Je stuurt met roer en schoot, met echte zeilphysics, golven, vlagen en wind. Werkt op telefoon en laptop. Zeilsimulator, sailing game.">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb7c9; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #app canvas { display: block; }
+  .glass { background: rgba(18, 28, 38, 0.42); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; }
+  #hud { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); padding: 10px 14px; min-width: 150px; pointer-events: none; }
+  #hud .big { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -0.5px; }
+  #hud .big small { font-size: 13px; font-weight: 500; opacity: .8; margin-left: 3px; }
+  #hud .row { font-size: 13px; opacity: .92; margin-top: 4px; }
+  #pos { font-weight: 700; font-size: 15px; margin-top: 6px; }
+  #minimap { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); width: 128px; height: 128px; cursor: pointer; transition: width .2s, height .2s; }
+  #minimap.big { width: min(78vw, 420px); height: min(78vw, 420px); z-index: 5; }
+  #buttons { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(146px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  #buttons .r { display: flex; gap: 6px; }
+  button { font: inherit; font-size: 13px; color: #fff; padding: 7px 11px; cursor: pointer; }
+  button:active { transform: scale(.96); }
+  #compass { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: 190px; height: 190px; pointer-events: none; }
+  #tip { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 8px 14px; font-size: 14px; font-weight: 600; transition: opacity .3s; pointer-events: none; max-width: 60vw; text-align: center; }
+  .ctl-label { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; opacity: .85; margin-bottom: 6px; text-align: center; }
+  #rudderWrap { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 10px 14px 14px; }
+  #rudderTrack { position: relative; width: min(46vw, 240px); height: 46px; border-radius: 23px; background: rgba(255,255,255,0.14); touch-action: none; }
+  #rudderTrack::after { content: ''; position: absolute; left: 50%; top: 8px; bottom: 8px; width: 2px; background: rgba(255,255,255,.35); }
+  #rudderKnob { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #e8d4a8; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; display: grid; place-items: center; color: #5a3a1a; font-weight: 800; font-size: 16px; }
+  #sheetWrap { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 10px 12px 14px; }
+  .sheets { display: flex; gap: 10px; }
+  .track { position: relative; width: 46px; height: min(34vh, 190px); margin: 0 auto; border-radius: 23px; background: linear-gradient(#ffffff30, #ffffff10); touch-action: none; }
+  .knob { position: absolute; left: 50%; top: 45%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #c0392b; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; }
+  .jibk { background: #e0533f; width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+  .sheetEnds { display: flex; flex-direction: column; justify-content: space-between; position: absolute; right: 64px; top: 30px; bottom: 14px; font-size: 10px; opacity: .8; text-align: right; }
+  .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(15, 25, 35, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 10; }
+  .card { max-width: 440px; width: calc(100% - 32px); padding: 22px; line-height: 1.45; font-size: 14px; }
+  .card h1 { margin: 0 0 6px; font-size: 22px; }
+  .card ul { padding-left: 18px; margin: 10px 0; }
+  .card .go { display: block; width: 100%; margin-top: 12px; padding: 12px; font-size: 16px; font-weight: 700; background: #c0392b; border: none; border-radius: 12px; }
+  .hidden { display: none !important; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #9fb7c9; z-index: 20; font-size: 16px; font-weight: 600; }
+  @media (max-width: 600px) { #compass { width: 132px; height: 132px; top: calc(150px + env(safe-area-inset-top)); bottom: auto; left: 12px; transform: none; } #tip { top: calc(290px + env(safe-area-inset-top)); } }
+  @media (max-height: 460px) { #sheetTrack, #jibTrack { height: 120px; } #minimap { width: 96px; height: 96px; } #buttons { top: calc(112px + env(safe-area-inset-top)); } #hud .big { font-size: 24px; } #compass { width: 118px; height: 118px; top: auto; bottom: 8px; left: 50%; transform: translateX(-50%); } #tip { top: 12px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading">Kralingse Plas laden…</div>
+
+<div id="hud" class="glass">
+  <div class="big"><span id="spd">0.0</span><small>knopen</small></div>
+  <div id="pos">Halve wind</div>
+  <div class="row" id="tack"></div>
+  <div class="row" id="wind"></div>
+  <div class="row" id="heel"></div>
+  <div class="row" id="board" style="color:#ffb3a8;font-weight:600"></div>
+  <div class="row" id="players" style="font-weight:600"></div>
+</div>
+<div id="tip" class="glass" style="opacity:0"></div>
+<canvas id="minimap" width="512" height="512"></canvas>
+<canvas id="compass" width="352" height="352"></canvas>
+<div id="buttons">
+  <div class="r"><button class="glass" id="windMinus">💨−</button><button class="glass" id="windPlus">💨+</button></div>
+  <button class="glass" id="windDir">🧭 ZW</button>
+  <button class="glass" id="camBtn">🎥 Volgen</button>
+  <button class="glass" id="boardBtn">⬇ Zwaard neer</button>
+  <button class="glass" id="jibBtn">⛵ Fok normaal</button>
+  <div class="r"><button class="glass" id="soundBtn">🔊</button><button class="glass" id="resetBtn">⟲</button><button class="glass" id="helpBtn">?</button></div>
+</div>
+
+<div id="rudderWrap" class="glass">
+  <div class="ctl-label">Roer</div>
+  <div id="rudderTrack"><div id="rudderKnob">⇆</div></div>
+</div>
+<div id="sheetWrap" class="glass">
+  <div class="sheets">
+    <div><div class="ctl-label">Fok</div><div id="jibTrack" class="track"><div id="jibKnob" class="knob jibk"></div></div></div>
+    <div><div class="ctl-label">Groot</div><div id="sheetTrack" class="track"><div id="sheetKnob" class="knob"></div></div></div>
+  </div>
+</div>
+
+<div id="intro" class="overlay">
+  <div class="card glass">
+    <h1>⛵ Lelievlet · Kralingse Plas</h1>
+    Je ligt bij de steiger van de zeilclub aan de westkant. Wind uit het zuidwesten, ongeveer 4 Bft.
+    <ul>
+      <li><b>Roer</b> (links): sleep naar links of rechts · laptop: <b>A/D</b> of ←/→</li>
+      <li><b>Schoot</b> (rechts): omhoog is aantrekken, omlaag is vieren · laptop: <b>W/S</b> of ↑/↓</li>
+      <li>Sleep over het water om de camera te draaien, knijp of scroll om te zoomen</li>
+      <li>Aan de wind? Schoot strak. Voor de wind? Schoot helemaal vieren.</li>
+    </ul>
+    <button class="go" id="startBtn">Uitvaren</button>
+  </div>
+</div>
+<div id="help" class="overlay hidden">
+  <div class="card glass">
+    <h1>Bediening</h1>
+    <ul>
+      <li><b>A/D</b> of ←/→: sturen · <b>W/S</b> of ↑/↓: grootschoot aantrekken/vieren</li>
+      <li><b>Q/E</b>: fokkenschoot aan/vieren · <b>F</b>: fok normaal / bak / los · <b>Z</b>: zwaard op/neer</li><li><b>+/−</b>: windkracht · <b>V</b>: windrichting · <b>C</b>: camera · <b>K</b>: koers houden · <b>R</b>: reset</li>
+      <li>Het windvaantje in de top laat de schijnbare wind zien.</li><li>Voor de wind kun je het zwaard ophalen: minder weerstand. Aan de wind moet het neer, anders drijf je weg.</li>
+      <li>Donkere, ruwe plekken op het water zijn vlagen, lichte gladde plekken zijn luwtes. Ze drijven met de wind mee. Op de kaart (tik erop om te vergroten) zie je ze ook: plan je route langs de vlagen.</li>
+      <li>Vlak achter de bomen aan de loefwal waait het minder en is het water vlakker.</li>
+      <li>Laat je het roer los, dan houdt de boot koers (<b>K</b> zet dit aan of uit). In een vlaag loeft hij een stukje op.</li>
+      <li>Het kompas: boven is je koers, blauw is waar de wind vandaan komt, rood is de no-go zone, geel is de schijnbare wind (de wind die je aan boord voelt). De stippellijn is je werkelijke koers door het water: het verschil met je kop is de drift.</li>
+      <li><b>D</b> is het drukkingspunt (waar de zeilen trekken), <b>L</b> het lateraalpunt (waar zwaard en romp tegenhouden). Ligt D achter L, dan loeft de boot op; ligt D voor L, dan valt hij af. Grootzeil aantrekken schuift D naar achteren, grootzeil vieren en fok bak schuift D naar voren.</li>
+      <li>Te langzaam? Dan kan het zwaard te weinig tegendruk geven en drijf je af (L wordt rood). Val eerst af om vaart te maken.</li>
+      <li>De bemanning hangt vanzelf uit. Helt de boot te veel, vier dan de schoot.</li>
+    </ul>
+    <div style="margin-top:10px;font-size:13px">Jouw naam (zien andere zeilers): <input id="nameInput" maxlength="14" style="font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid #fff4;background:#0004;color:#fff;width:150px"></div>
+    <div style="font-size:12px;opacity:.85;margin-top:4px">Multiplayer: iedereen die dit spel tegelijk open heeft, vaart mee op dezelfde plas.</div>
+    <button class="go" id="helpClose">Verder zeilen</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "__THREE__", "three/addons/": "__ADDONS__", "cannon-es": "__CANNON__" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+__CODE__
+</script>
+</body>
+</html>

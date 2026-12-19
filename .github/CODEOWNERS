@@ -1,0 +1,11 @@
+# Wie moet een PR in welk deel reviewen. Vervang de namen zodra A/B/C verdeeld zijn
+# (zie CLAUDE.md, "Wie doet wat"). Voorbeeld: /src/render/ @gebruikersnaam-van-B
+*               @VictorJanssen05
+/src/core/      @VictorJanssen05
+/src/render/    @VictorJanssen05
+/src/ui/        @VictorJanssen05
+/src/world/     @VictorJanssen05
+/src/audio/     @VictorJanssen05
+/tools/         @VictorJanssen05
+/src/manifest.json  @VictorJanssen05
+/DECISIONS.md   @VictorJanssen05

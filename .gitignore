@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.dev/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.vscode/*
+!.vscode/extensions.json
+# tool scratch output
+tools/out/
+screenshots/
+tools/kuip_v2.stl
+tools/*.png

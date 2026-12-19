@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.stl binary
+*.gz binary
+*.png binary
+*.jpg binary
+public/*.json -diff linguist-generated

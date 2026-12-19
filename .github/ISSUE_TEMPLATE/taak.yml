@@ -1,0 +1,17 @@
+name: Taak / feature
+description: Iets nieuws bouwen of verbeteren
+labels: [taak]
+body:
+  - type: dropdown
+    id: deel
+    attributes:
+      label: Deel
+      options: [A - gameplay/fysica (src/core), B - graphics/UI (src/render, src/ui), C - wereld/content/audio (src/world, src/audio, tools), Gedeeld]
+    validations: { required: true }
+  - type: textarea
+    id: wat
+    attributes: { label: Wat moet er gebeuren?, placeholder: Kort en concreet. Wat ziet/merkt de speler? }
+    validations: { required: true }
+  - type: textarea
+    id: klaar
+    attributes: { label: Klaar als..., placeholder: "- [ ] ...\n- [ ] ..." }
