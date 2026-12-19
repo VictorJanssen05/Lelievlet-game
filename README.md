@@ -15,7 +15,7 @@ npm run dev        # open http://localhost:5173
 
 Nodig: [Node.js](https://nodejs.org) 20 of nieuwer en Git. Op je telefoon testen: zelfde wifi, open `http://<ip-van-je-laptop>:5173`.
 
-Technische feiten staan in **[CLAUDE.md](CLAUDE.md)**, gemaakte keuzes in **[DECISIONS.md](DECISIONS.md)**. Werkwijze: `git pull` → aanpassen → `npm run check` → commit → `git push` naar `main`.
+Technische feiten staan in **[CLAUDE.md](CLAUDE.md)**, gemaakte keuzes in **[DECISIONS.md](DECISIONS.md)**. Wat er veranderd is: **[WIJZIGINGEN.md](WIJZIGINGEN.md)**. Plannen: **[PLAN-PERSONAGES.md](PLAN-PERSONAGES.md)** en **[IDEEEN.md](IDEEEN.md)**. Werkwijze: `git pull` → aanpassen → `npm run check` → commit → `git push` naar `main`.
 
 ### Met Claude Code
 
