@@ -1,0 +1,173 @@
+class_name WaterSystem
+extends Node3D
+## Stretched 150 m inner wave grid + 9000 m outer water plane, wake trail buffer,
+## and live shader uniform sync with EnvState & LakeData.
+
+const WATER_HALF := 150.0
+const WATER_SEG := 220
+const WAKE_N := 20
+
+var env: EnvState
+var lake: LakeData
+var water_inner: MeshInstance3D
+var water_outer: MeshInstance3D
+var mat_inner: ShaderMaterial
+var mat_outer: ShaderMaterial
+
+var wake: Array = []          # [{x, z, age, s}]
+var wake_timer: float = 0.0
+var bob_smooth: float = 0.0
+
+
+func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color, fog_col: Color) -> void:
+	env = env_state
+	lake = lake_data
+
+	var sh: Shader = load("res://shaders/water.gdshader")
+	mat_inner = ShaderMaterial.new()
+	mat_inner.shader = sh
+	mat_outer = ShaderMaterial.new()
+	mat_outer.shader = sh
+
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_sdf", lake.sdf_tex)
+		m.set_shader_parameter("u_sdf_xf", lake.sdf_xf)
+		m.set_shader_parameter("u_amp", lake.amp_tex)
+		m.set_shader_parameter("u_sun", sun_dir.normalized())
+		m.set_shader_parameter("u_sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b))
+		m.set_shader_parameter("u_fog_col", Vector3(fog_col.r, fog_col.g, fog_col.b))
+		m.set_shader_parameter("u_fog_density", 0.0003)
+		m.set_shader_parameter("u_has_refl", false)
+		m.set_shader_parameter("u_inner", Vector3(0.0, 0.0, WATER_HALF))
+	mat_inner.set_shader_parameter("u_outer", 0.0)
+	mat_outer.set_shader_parameter("u_outer", 1.0)
+
+	water_inner = MeshInstance3D.new()
+	water_inner.name = "WaterInner"
+	water_inner.mesh = _make_inner_water_mesh(WATER_SEG, WATER_HALF)
+	water_inner.material_override = mat_inner
+	water_inner.extra_cull_margin = 500.0
+	water_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water_inner)
+
+	water_outer = MeshInstance3D.new()
+	water_outer.name = "WaterOuter"
+	var outer_plane := PlaneMesh.new()
+	outer_plane.size = Vector2(9000.0, 9000.0)
+	outer_plane.subdivide_width = 8
+	outer_plane.subdivide_depth = 8
+	water_outer.mesh = outer_plane
+	water_outer.material_override = mat_outer
+	water_outer.extra_cull_margin = 5000.0
+	water_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water_outer)
+
+	sync_wave_uniforms()
+
+
+func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
+	var n := (seg + 1) * (seg + 1)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	verts.resize(n)
+	norms.resize(n)
+	for j in range(seg + 1):
+		var uz := (float(j) / float(seg)) * 2.0 - 1.0
+		var pz := signf(uz) * pow(absf(uz), 1.35) * half
+		for i in range(seg + 1):
+			var ux := (float(i) / float(seg)) * 2.0 - 1.0
+			var px := signf(ux) * pow(absf(ux), 1.35) * half
+			var k := j * (seg + 1) + i
+			verts[k] = Vector3(px, 0.0, pz)
+			norms[k] = Vector3.UP
+
+	var indices := PackedInt32Array()
+	indices.resize(seg * seg * 6)
+	var p_idx := 0
+	for j in range(seg):
+		for i in range(seg):
+			var a := j * (seg + 1) + i
+			var b := a + seg + 1
+			indices[p_idx] = a
+			indices[p_idx + 1] = a + 1
+			indices[p_idx + 2] = b
+			indices[p_idx + 3] = a + 1
+			indices[p_idx + 4] = b + 1
+			indices[p_idx + 5] = b
+			p_idx += 6
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func sync_wave_uniforms() -> void:
+	var w1: Array[Vector4] = []
+	var w2: Array[Vector3] = []
+	for w in env.waves:
+		w1.append(Vector4(float(w["dx"]), float(w["dz"]), float(w["k"]), float(w["a"])))
+		w2.append(Vector3(float(w["w"]), float(w["q"]), float(w["ph"])))
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_waves", w1)
+		m.set_shader_parameter("u_waves2", w2)
+		m.set_shader_parameter("u_amp", lake.amp_tex)
+
+
+func clear_wake() -> void:
+	wake.clear()
+
+
+func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float) -> void:
+	# Snap inner grid to 4 m around camera
+	const SNAP := 4.0
+	var ix := roundf(cam_pos.x / SNAP) * SNAP
+	var iz := roundf(cam_pos.z / SNAP) * SNAP
+	water_inner.position = Vector3(ix, 0.0, iz)
+
+	# Update wake trail
+	wake_timer += dt
+	for w in wake:
+		w["age"] = float(w["age"]) + dt
+	if wake_timer > 0.3:
+		wake_timer = 0.0
+		wake.push_front({
+			"x": boat_pos.x - boat_dir_xz.x * 2.4,
+			"z": boat_pos.z - boat_dir_xz.y * 2.4,
+			"age": 0.0,
+			"s": clampf(boat_speed / 2.5, 0.0, 1.0),
+		})
+		if wake.size() > WAKE_N:
+			wake.pop_back()
+
+	var wu: Array[Vector4] = []
+	wu.resize(WAKE_N)
+	for i in range(WAKE_N):
+		if i < wake.size():
+			var w: Dictionary = wake[i]
+			wu[i] = Vector4(float(w["x"]), float(w["z"]), float(w["age"]), float(w["s"]))
+		else:
+			wu[i] = Vector4.ZERO
+	if wake.size() > 0:
+		wu[0] = Vector4(boat_pos.x - boat_dir_xz.x * 2.3, boat_pos.z - boat_dir_xz.y * 2.3, 0.0, float(wake[0]["s"]))
+
+	var bob_now := absf(boat_vy) * 2.0 + boat_ang_xz * 0.3
+	bob_smooth = lerpf(bob_smooth, clampf(bob_now, 0.0, 1.5), minf(1.0, dt * 3.0))
+
+	var wv := env.wind_vec()
+	var inner_v := Vector3(ix, iz, WATER_HALF)
+	var boat_v := Vector4(boat_pos.x, boat_pos.z, 0.0, boat_speed)
+
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_inner", inner_v)
+		m.set_shader_parameter("u_time", env.sim_time)
+		m.set_shader_parameter("u_wind", wv)
+		m.set_shader_parameter("u_wind_spd", env.wind_speed)
+		m.set_shader_parameter("u_wake", wu)
+		m.set_shader_parameter("u_boat", boat_v)
+		m.set_shader_parameter("u_boat_dir", boat_dir_xz)
+		m.set_shader_parameter("u_boat_bob", bob_smooth)

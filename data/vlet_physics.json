@@ -1,0 +1,388 @@
+{
+  "_uitleg": "Alle instelbare waarden van het vlet-rekenmodel. Pas getallen hier aan; de code hoeft niet te veranderen. Coordinaten: x = lengte vanaf de spiegel naar voren (m), y = naar bakboord (m), z = hoogte boven de basislijn (m). Bron van maten: VlettenSpel/Data/vlet_data.json (boek De Lelievlet).",
+  "massa": {
+    "_uitleg": "Gewichten volgens Casper (19-12-2026): 650 kg casco + 100 kg tuigage + bemanning. Aanpasbaar.",
+    "casco_kg": 650.0,
+    "casco_zwaartepunt": {
+      "x": 2.85,
+      "z": 0.4
+    },
+    "tuigage_kg": 100.0,
+    "tuigage_zwaartepunt": {
+      "x": 3.14,
+      "z": 1.28
+    },
+    "bemanning": [
+      {
+        "naam": "stuurman",
+        "kg": 75.0,
+        "x": 1.2,
+        "z": 0.75,
+        "max_uitzit_y": 0.538
+      },
+      {
+        "naam": "fokkenmaat",
+        "kg": 75.0,
+        "x": 2.6,
+        "z": 0.75,
+        "max_uitzit_y": 0.705
+      }
+    ],
+    "bemanning_max_uitzit_y": 0.8,
+    "_uitzit_uitleg": "max_uitzit_y per persoon: halve breedte van het dolboord op die plek min 0,15 m (zittend op het dolboord, berekend door stabiliteit.py)."
+  },
+  "hydrostatica": {
+    "_uitleg": "Ligging in het water per totale massa, berekend uit de spantenlijst (vlet_data.json, waterlijn_scenarios). Tussenliggende massa's worden geinterpoleerd.",
+    "tabel": [
+      {
+        "massa_kg": 700,
+        "waterlijn_z": 0.255,
+        "lwl": 3.77,
+        "bwl": 1.49,
+        "waterlijnoppervlak": 4.52,
+        "drukkingspunt_z": 0.162
+      },
+      {
+        "massa_kg": 840,
+        "waterlijn_z": 0.285,
+        "lwl": 3.99,
+        "bwl": 1.53,
+        "waterlijnoppervlak": 4.86,
+        "drukkingspunt_z": 0.18
+      },
+      {
+        "massa_kg": 910,
+        "waterlijn_z": 0.299,
+        "lwl": 4.08,
+        "bwl": 1.55,
+        "waterlijnoppervlak": 5.03,
+        "drukkingspunt_z": 0.188
+      }
+    ],
+    "kiel_z": 0.02,
+    "nat_oppervlak_factor": 1.15,
+    "traagheid_waterlijn_factor": 0.62,
+    "dolboord_z": 0.76,
+    "_uitleg_factoren": "nat oppervlak = factor x waterlijnoppervlak; dwarstraagheid waterlijn = factor x L x B^3 / 12 (schatting).",
+    "kn_tabel": {
+      "_uitleg": "Dwarskrommen uit de spantenlijst (stabiliteit.py): arm van de opwaartse kracht t.o.v. de kiel (m) per massa en helling. Oprichtende arm GZ = KN - KG*sin(helling). Na 'dolboord_onder_graden' loopt de open boot vol en valt de stabiliteit weg.",
+      "hoeken_graden": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60
+      ],
+      "massa_kg": [
+        700,
+        840,
+        910
+      ],
+      "kn_m": [
+        [
+          -0.0,
+          0.097,
+          0.1947,
+          0.2937,
+          0.3876,
+          0.4624,
+          0.5224,
+          0.5711,
+          0.6104,
+          0.6383,
+          0.6546,
+          0.661,
+          0.6583
+        ],
+        [
+          -0.0,
+          0.0922,
+          0.1867,
+          0.2828,
+          0.3761,
+          0.4533,
+          0.515,
+          0.565,
+          0.6039,
+          0.6304,
+          0.6461,
+          0.6517,
+          0.6492
+        ],
+        [
+          0.0,
+          0.0909,
+          0.1836,
+          0.2785,
+          0.3704,
+          0.4488,
+          0.5112,
+          0.5619,
+          0.6,
+          0.6258,
+          0.6411,
+          0.647,
+          0.6449
+        ]
+      ],
+      "dolboord_onder_graden": [
+        37.8,
+        34.4,
+        32.9
+      ]
+    }
+  },
+  "weerstand": {
+    "_uitleg": "Rompweerstand = wrijving (ITTC-1957) x (1 + vormfactor) + golfweerstand(Froude) x gewicht x (1 + hellingtoeslag x helling^2).",
+    "vormfactor": 0.12,
+    "golf_froude": [
+      0.0,
+      0.125,
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25,
+      0.275,
+      0.3,
+      0.325,
+      0.35,
+      0.375,
+      0.4,
+      0.425,
+      0.45,
+      0.5,
+      0.6,
+      0.8
+    ],
+    "golf_per_gewicht": [
+      0.0,
+      8.4e-05,
+      0.00024,
+      0.000456,
+      0.00078,
+      0.001248,
+      0.001884,
+      0.002856,
+      0.004128,
+      0.005796,
+      0.009,
+      0.01512,
+      0.02616,
+      0.04248,
+      0.06528,
+      0.12,
+      0.24,
+      0.48
+    ],
+    "hellingtoeslag_per_rad2": 1.5,
+    "windvang_romp_bemanning_m2": 1.3,
+    "windvang_cd": 1.0,
+    "windvang_tuig_m2": 0.6,
+    "windvang_tuig_hoogte_m": 3.33,
+    "_golf_uitleg": "Restweerstand (golven) per gewicht: gemiddelde van de zwaarste romp uit de Delft Systematic Yacht Hull Series (L/V^(1/3)=4.34, UCI-dataset, zie BRONNEN.md par. 3) x 1.2 voor de vlakke vletromp. Boven Fn 0.45 geextrapoleerd (schatting)."
+  },
+  "wind": {
+    "referentiehoogte_m": 4.0,
+    "profiel_exponent": 0.14
+  },
+  "zeilen": {
+    "grootzeil": {
+      "oppervlak_m2": 8.15,
+      "hoekpunten_xz": [
+        [
+          3.578,
+          1.3
+        ],
+        [
+          3.578,
+          3.95
+        ],
+        [
+          1.9986,
+          6.0153
+        ],
+        [
+          0.9794,
+          1.3862
+        ]
+      ],
+      "draaipunt_x": 3.628,
+      "bolling": 0.1,
+      "max_schoothoek_graden": 80.0,
+      "twist_basis_graden": 6.0,
+      "twist_per_graad_gevierd": 0.22,
+      "_twist_uitleg": "Geen neerhouder: hoe verder gevierd, hoe meer de giek omhoog komt en het zeil boven openwaait.",
+      "plakjes": 4,
+      "min_schoothoek_graden": 8.0,
+      "_schoot_uitleg": "Grootschoot op ca. 3/4 van de giek (1,75 m achter de mast) naar een oog op het vlak recht eronder (x = 1,79 m, Casper + online 3D-model): trekt de giek bijna recht omlaag, dus hij kan dicht bij het midden; minimaal 8 graden (schatting).",
+      "_geometrie_uitleg": "Zeilhoeken uit lelievlet.py v2 (Art/Boot/rapport.json, 19-12-2026): mastvoet 0,365 m hoger in de mastkoker, fok met de hals op een kettinkje boven de voorplecht langs het voorstag."
+    },
+    "fok": {
+      "oppervlak_m2": 4.0,
+      "hoekpunten_xz": [
+        [
+          5.3857,
+          1.2466
+        ],
+        [
+          3.9253,
+          5.1845
+        ],
+        [
+          3.388,
+          1.1502
+        ]
+      ],
+      "draaipunt_x": 5.3857,
+      "bolling": 0.09,
+      "max_schoothoek_graden": 35.0,
+      "twist_basis_graden": 5.0,
+      "twist_per_graad_gevierd": 0.25,
+      "plakjes": 3,
+      "min_schoothoek_graden": 22.0,
+      "_min_uitleg": "Fokkeschoot loopt via een leioog op het dolboord: dichter dan ca. 14 graden kan de fok niet (schatting, na te meten).",
+      "_geometrie_uitleg": "Zeilhoeken uit lelievlet.py v2 (Art/Boot/rapport.json, 19-12-2026): mastvoet 0,365 m hoger in de mastkoker, fok met de hals op een kettinkje boven de voorplecht langs het voorstag."
+    },
+    "profiel": {
+      "_uitleg": "Zachte zeilen: lift- en weerstandscurves per invalshoek. Onder klapper_begin klappert het voorlijk, boven overtrek_marge stort de stroming af (vlakke plaat).",
+      "cd0": 0.1,
+      "rendement_e": 0.85,
+      "clmax_basis": 1.15,
+      "clmax_per_bolling": 3.0,
+      "klapper_begin_graden": 2.0,
+      "klapper_eind_graden": 16.0,
+      "plaat_cn_max": 1.2,
+      "overtrek_breedte_graden": 5.0,
+      "klapper_cd": 0.06
+    },
+    "spleet": {
+      "_uitleg": "Spleetwerking fok-grootzeil. spleet = afstand van het fok-achterlijk (middenhoogte) tot de lijzijde van het grootzeil, min een straf als het grootzeil verder gevierd is dan de fok. Goede spleet: grootzeil overtrekt later en de fok krijgt meer wind. Te smal: fok blaast in het grootzeil (bakken).",
+      "aan": true,
+      "optimale_spleet_m": 0.3,
+      "spleet_breedte_m": 0.18,
+      "bakken_onder_m": 0.08,
+      "grootzeil_clmax_bonus": 0.25,
+      "grootzeil_neerstroming_graden": 3.0,
+      "fok_windversterking": 0.18,
+      "bakken_liftverlies": 0.6,
+      "werkt_tot_windhoek_graden": 150.0,
+      "overtrim_gevoeligheid_m": 0.5,
+      "afbouw_graden": 50.0
+    }
+  },
+  "aanhangsels": {
+    "zwaard": {
+      "x": 3.08,
+      "oppervlak_m2": 0.37,
+      "diepte_m": 0.56,
+      "clmax": 1.0,
+      "cd0": 0.012,
+      "rendement_e": 0.6,
+      "_uitleg": "Draaizwaard, neergelaten schuin naar achteren (Casper 19-12-2026: 'alleen schuin naar beneden'; vorm uit lelievlet.py/bouwtekening blz. 38): blad 0,37 m2 (boek), punt 0,56 m onder de kiel, midden van het blad op x = 3,13 m (draaipunt voorin op 3,60 m)."
+    },
+    "roer": {
+      "x": -0.1,
+      "oppervlak_m2": 0.199,
+      "diepte_m": 0.41,
+      "koorde_m": 0.53,
+      "clmax": 1.0,
+      "cd0": 0.015,
+      "rendement_e": 0.75,
+      "max_hoek_graden": 40.0,
+      "max_draaisnelheid_graden_s": 150.0,
+      "neerstroming_factor": 0.8,
+      "_neerstroming_uitleg": "Deel van de neerstroming achter het zwaard (2*CL/(pi*AR)) dat het roer voelt. 1 = volledige zoghoek, 0 = geen. Schatting 0.6-1.0.",
+      "max_extra_invalshoek_graden": 8.0,
+      "max_kick_N": 300.0,
+      "_extra_uitleg": "Snel uitduwen geeft tijdelijk extra invalshoek (hoogstens max_extra_invalshoek_graden) en een korte duw van het meebewegende water (hoogstens max_kick_N, ca. wat een stuurman met de helmstok kan duwen x hefboom)."
+    },
+    "romp_lateraal": {
+      "x": 2.9,
+      "oppervlak_m2": 1.0,
+      "diepte_m": 0.22,
+      "clmax": 0.45,
+      "cd0": 0.0,
+      "rendement_e": 0.6
+    },
+    "romp_dwarsstroming": {
+      "stroken": 6,
+      "cd": 0.8,
+      "midden_x": 2.87,
+      "oppervlak_factor": 1.0,
+      "_uitleg": "Dwarsstromingsweerstand (cross-flow drag) van de romp in stroken over de waterlijnlengte; Cd van een platbodemde romp dwars aangestroomd ca. 0.6-1.0 (Hoerner, schatting). Geeft de demping bij draaien en schuiven."
+    }
+  },
+  "dynamica": {
+    "toegevoegde_massa_vooruit": 0.05,
+    "toegevoegde_massa_opzij": 0.5,
+    "gyratiestraal_gieren_m": 1.45,
+    "gyratiestraal_hellen_m": 0.62,
+    "gierdemping": 50.0,
+    "helldemping_ratio": 0.25,
+    "tijdstap_s": 0.008333333,
+    "_gierdemping_uitleg": "Kleine extra demping; de echte draaidemping komt nu uit de dwarsstroming over de romp.",
+    "munk_factor": 0.5,
+    "_munk_uitleg": "Munk-moment (romp wil dwars op de stroming gaan liggen) x deze factor; deels opgeheven door stroming langs het achterschip. Schatting 0.3-0.7."
+  },
+  "_bediening": "roer > 0 = boot draait naar bakboord (links); schoot_* = hoe ver het zeil uit mag (graden vanaf de hartlijn); zwaard 0 = op, 1 = helemaal neer.",
+  "_ijking": "19-12-2026: afgesteld op Caspers ervaring dat de vlet aan de wind met de boeg ca. 55 graden van de ware wind vaart (beste hoogte bij 4 m/s). Aangepast: zeilweerstand cd0 0.10 (gaffelzeil met mast ervoor), klapperen tot 16 graden, minimale schoothoek fok 22 en grootzeil 12 graden, zwaard 0.22 m2 effectief met rendement 0.6. Nog te controleren met GPS-metingen.",
+  "golven": {
+    "_uitleg": "Golven en de extra weerstand die ze geven (golfweerstand.py). waterlijn_xy: bakboordhelft van de waterlijn bij 840 kg, van spiegel naar boeg (x, y in m). Extra weerstand: Faltinsen e.a. 1980 (korte golven op een romp met rechte wanden) x Fujii & Takahashi 1975 (ondiepe romp). Golfhoogte en -periode: JONSWAP voor beperkte strijklengte (Hasselmann e.a. 1973).",
+    "waterlijn_xy": [
+      [
+        0.8916,
+        0.0
+      ],
+      [
+        1.365,
+        0.5193
+      ],
+      [
+        1.865,
+        0.6419
+      ],
+      [
+        2.365,
+        0.72
+      ],
+      [
+        2.865,
+        0.7635
+      ],
+      [
+        3.365,
+        0.7637
+      ],
+      [
+        3.865,
+        0.7068
+      ],
+      [
+        4.365,
+        0.5537
+      ],
+      [
+        4.865,
+        0.0411
+      ],
+      [
+        4.8875,
+        0.0
+      ]
+    ],
+    "diepgang_m": 0.265,
+    "waterdiepte_m": 2.5,
+    "_waterdiepte_uitleg": "Gemiddelde diepte van de plas: schatting (niet gevonden); de golfjes zijn zo kort dat het weinig uitmaakt.",
+    "spectrum_gamma": 3.3,
+    "spectrum_stappen": 8
+  }
+}

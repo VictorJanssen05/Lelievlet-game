@@ -1,15 +1,17 @@
-node_modules/
-dist/
-.dev/
-*.log
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Imported translations (automatically generated from CSV files)
+*.translation
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# OS / Editor
 .DS_Store
 Thumbs.db
-.env
-.env.*
-.vscode/*
-!.vscode/extensions.json
-# tool scratch output
-tools/out/
-screenshots/
-tools/kuip_v2.stl
-tools/*.png
+*.tmp
+*.bak
