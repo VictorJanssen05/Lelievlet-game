@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Eenmalige GitHub-inrichting: labels, backlog-issues, project-bord en bescherming van main.
+# Eenmalige GitHub-inrichting: labels, backlog-issues en project-bord.
 # Nodig: GitHub CLI (https://cli.github.com), ingelogd:  gh auth login   (en voor het bord: gh auth refresh -s project)
 # Draaien vanuit de repo-map:  bash scripts/setup-github.sh
 set -euo pipefail
@@ -37,15 +37,6 @@ URLS+=("$(iss "Geluid: wind, water tegen de romp, klapperend zeil" "taak,C-werel
 URLS+=("$(iss "Performance-check op telefoon" "taak,B-graphics,fase-1" "Meet fps op een middenklasse telefoon, kwaliteitsniveaus in src/render/quality.js bijstellen. Doel 30+ fps.")")
 URLS+=("$(iss "Overstap naar ES-modules + Vite" "taak,shared,fase-1" "Nu worden bestanden aan elkaar geplakt (één scope). Met echte imports/exports zijn afhankelijkheden duidelijker. In kleine stappen per map.")")
 URLS+=("$(iss "Onderzoek: Godot-versie?" "taak,shared,fase-2" "Wens: mooiere graphics in Godot. Let op: telefoon = web-export met Compatibility-renderer (minder mooi), multiplayer moet opnieuw. Eerst een proef met water + boot vergelijken.")")
-
-echo "== bescherming van main (PR + 1 review + groene CI verplicht)"
-gh api -X PUT "repos/$REPO/branches/main/protection" --input - <<JSON >/dev/null && echo "ok" || echo "!! niet gelukt (bij private repo's op een gratis account kan dit niet; zie README)"
-{ "required_status_checks": { "strict": true, "contexts": ["check"] },
-  "enforce_admins": false,
-  "required_pull_request_reviews": { "required_approving_review_count": 1, "require_code_owner_reviews": false },
-  "restrictions": null, "allow_force_pushes": false, "allow_deletions": false }
-JSON
-gh repo edit "$REPO" --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge >/dev/null && echo "merge-instellingen ok"
 
 echo "== project-bord"
 if PNUM=$(gh project create --owner "$OWNER" --title "Lelievlet game" --format json --jq .number 2>/dev/null); then

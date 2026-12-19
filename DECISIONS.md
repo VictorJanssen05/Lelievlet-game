@@ -9,3 +9,4 @@ Korte log van keuzes die iedereen raken. Nieuwste onderaan. Format: datum – be
 - **2026-12-19 – Gegenereerde data in `public/` (lelievlet.json, plas.json), bronnen in `assets-src/`.** Alleen via `tools/` aanpassen. De romp-STL staat gezipt (`kuip_v2.stl.gz`, 19 MB) om de repo klein te houden.
 - **2026-12-19 – Fysica-tests in `tests/sail.test.mjs` met bandbreedtes per koers.** Ze bewaken het zeilgevoel; bewust gedrag veranderen = grenzen aanpassen + regel hier.
 - **2026-12-19 – Eenheden: meters, seconden, radialen in code; knopen en graden alleen in de HUD.**
+- **2026-12-19 – Geen PR-/reviewregels en geen rollen meer: iedereen pusht direct naar `main`.** Sneller werken; afgesproken met Victor. CODEOWNERS en PR-template zijn weg. `npm run check` vóór elke push blijft.

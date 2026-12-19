@@ -11,7 +11,7 @@ npm install          # eenmalig
 npm run dev          # spel op http://localhost:5173, herbouwt bij elke wijziging in src/
 npm test             # zeilfysica-tests + build-test (±5 s)
 npm run lint         # ESLint
-npm run check        # lint + test + build: draai dit vóór elke PR
+npm run check        # lint + test + build: draai dit vóór elke push
 npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 ```
 
@@ -25,31 +25,14 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 - Libraries: `THREE` (three.js 0.160), `three/addons/...`, `CANNON` (cannon-es 0.20) via importmap.
 - Data: `public/lelievlet.json` (3D-model, base64) en `public/plas.json` (meer: afstandsveld + landgebruik + POI's) worden met `fetch` geladen. Deze bestanden worden **gegenereerd** door `tools/` — niet met de hand bewerken.
 
-## Wie doet wat (eigendom)
+## Werkwijze
 
-| Rol | Mappen | Onderwerpen |
-|---|---|---|
-| **A – gameplay/fysica** | `src/core/` | fysica, besturing van de boot, assist, multiplayer, game-loop |
-| **B – graphics/UI** | `src/render/`, `src/ui/` | water, lucht, boot-graphics, zeilen, post-processing, HUD, kompas, minimap, input |
-| **C – wereld/content/audio** | `src/world/`, `src/audio/`, `tools/`, `assets-src/`, `public/` | meer, bomen, gebouwen, molens, haven, AI-boten, geluid, 3D-model pipeline |
-
-- Werk in je eigen map. Moet je iets in andermans map of in **gedeelde bestanden** (`src/core/physics.js` API, `src/manifest.json`, `src/index.html`, `package.json`) veranderen: maak een kleine aparte PR met `shared:` in de titel en tag de eigenaar.
-- `src/core/loop.js` is van A maar iedereen haakt erin; houd wijzigingen daar klein.
-
-## Werkwijze (GitHub)
-
-1. Pak een issue van het **Project-bord** (Todo → Bezig → Review → Klaar). Zet jezelf als assignee.
-2. Branch vanaf de nieuwste `main`: `git switch main && git pull && git switch -c <a|b|c>/<issue-nr>-<korte-naam>` (bv. `b/7-kielzog-fix`).
-3. Kleine commits, duidelijke berichten (`fix: kielzog blijft liggen waar de boot was`).
-4. `npm run check` moet slagen. Open een PR, vul de template in, screenshot erbij als je iets ziet.
-5. Minimaal 1 review van iemand anders. CI moet groen zijn. Squash-merge.
-6. Is `main` intussen veranderd? `git pull --rebase origin main` en conflicten oplossen in je eigen branch.
-
-**Nooit** direct op `main` pushen. **Nooit** `public/*.json` met de hand bewerken.
+- Werk direct op `main`: `git pull`, aanpassen, `npm run check`, committen, `git push`. Geen branches, Pull Requests of reviews nodig.
+- Is `main` intussen veranderd? `git pull --rebase` en daarna pushen.
+- **Nooit** `public/*.json` met de hand bewerken (gegenereerd door `tools/`).
 
 ## Regels voor Claude Code
 
-- Blijf binnen de map van de rol van de persoon met wie je werkt, tenzij die persoon expliciet anders vraagt.
 - Verander je fysica-gedrag (snelheden, krachten, constanten in `physics.js`)? Draai `npm test`. Faalt een test omdat het gedrag bewust anders is: pas de grenzen in `tests/sail.test.mjs` aan **en** schrijf de reden in `DECISIONS.md`.
 - Een nieuwe beslissing die anderen raakt (bibliotheek, bestandsformaat, eenheden, conventie) → regel in `DECISIONS.md`.
 - Test graphics op een kleine telefoon-viewport (bijv. 390×844) en op laptop; de game moet op een middenklasse telefoon 30+ fps halen (`QUALITY` in `src/render/quality.js`).

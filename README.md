@@ -15,15 +15,11 @@ npm run dev        # open http://localhost:5173
 
 Nodig: [Node.js](https://nodejs.org) 20 of nieuwer en Git. Op je telefoon testen: zelfde wifi, open `http://<ip-van-je-laptop>:5173`.
 
-Werkafspraken, wie wat doet en alle technische feiten staan in **[CLAUDE.md](CLAUDE.md)**. Gemaakte keuzes in **[DECISIONS.md](DECISIONS.md)**. Kort:
-
-1. Pak een issue van het Project-bord en wijs hem aan jezelf toe.
-2. `git switch -c b/7-korte-naam` (letter = jouw rol A/B/C).
-3. `npm run check` → push → Pull Request → 1 review → merge.
+Technische feiten staan in **[CLAUDE.md](CLAUDE.md)**, gemaakte keuzes in **[DECISIONS.md](DECISIONS.md)**. Werkwijze: `git pull` → aanpassen → `npm run check` → commit → `git push` naar `main`.
 
 ### Met Claude Code
 
-Open de map in Claude Code; het leest `CLAUDE.md` automatisch. Zeg erbij welke rol je hebt, bijv.: *"Ik ben B. Pak issue #7: het kielzog moet blijven liggen waar de boot was."*
+Open de map in Claude Code; het leest `CLAUDE.md` automatisch. Zeg wat er moet veranderen, bijv.: *"Het kielzog moet blijven liggen waar de boot was."*
 
 ## Besturing
 
@@ -42,13 +38,13 @@ Op de telefoon: schuifregelaars en knoppen op het scherm.
 ## Mappen
 
 ```
-src/core/     fysica, speler, multiplayer, game-loop        (A)
-src/render/   water, lucht, boot, zeilen, effecten          (B)
-src/ui/       HUD, kompas, minimap, input                   (B)
-src/world/    meer, bomen, gebouwen, haven, AI-boten        (C)
-src/audio/    geluid                                        (C)
+src/core/     fysica, speler, multiplayer, game-loop
+src/render/   water, lucht, boot, zeilen, effecten
+src/ui/       HUD, kompas, minimap, input
+src/world/    meer, bomen, gebouwen, haven, AI-boten
+src/audio/    geluid
 src/manifest.json   volgorde waarin de bestanden aan elkaar geplakt worden
-public/       gegenereerde data (3D-model, meer)            (C, via tools/)
+public/       gegenereerde data (3D-model, meer)
 assets-src/   bronbestanden: STL's, kaart, foto's
 tools/        Python-scripts die public/ genereren (trimesh, opencv)
 tests/        zeilfysica-tests en build-test
