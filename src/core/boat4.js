@@ -91,7 +91,11 @@ function stepBoat4(B, input, env, dt) {
 
   // ---- wind at the boat (gusts and shifts as in the old physics), SNAME world
   const wv = windVecAt(p.x, p.z, t), gust = gustAt(p.x, p.z, t), ws = ENV.windSpeed * gust;
-  const D = P4Solver.advance(S, ctrl, { windX: -wv.z * ws, windY: wv.x * ws, ext }, dt) || last;
+  // other sailing boats (AI fleet and other players) for the fleet wind (fase 9): SNAME X = -z, Y = x
+  const fleet = [];
+  for (const A of ai) fleet.push({ X: -A.z, Y: A.x, psi: A.hd });
+  for (const P of peers.values()) if (P.pos && P.quat && P.s && P.s.m !== 'foot') { const f = new THREE.Vector3(1, 0, 0).applyQuaternion(P.quat); fleet.push({ X: -P.pos.z, Y: P.pos.x, psi: Math.atan2(f.x, -f.z) }); }
+  const D = P4Solver.advance(S, ctrl, { windX: -wv.z * ws, windY: wv.x * ws, ext, fleet }, dt) || last;
   p4ToBody(B, S, t, dt);
   if (!D) return { apparent: ws, awa: 0, gust, speed: 0, vx: 0 };
 

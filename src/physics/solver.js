@@ -20,6 +20,7 @@
  * @property {number} windX  true wind at 10 m, world (SNAME), velocity it blows towards: north component (m/s)
  * @property {number} windY  east component (m/s)
  * @property {{x: number, y: number, N: number}=} ext  extra force from the world (bumping, mooring line, shore), frame 0 (N, Nm)
+ * @property {{X: number, Y: number, psi: number}[]=} fleet  other sailing boats (SNAME world) that disturb the wind (fase 9)
  */
 
 const P4Solver = (() => {
@@ -48,7 +49,9 @@ const P4Solver = (() => {
    */
   function forces(s, sail, input, env, crew) {
     const st = { u: s[4], v: s[5], p: s[6], r: s[7], phi: s[3] };
-    const w2 = worldToLevel(env.windX, env.windY, s[2]);
+    // fase 9: other boats disturb the wind the sails feel (lee bow lift, dirty air, bow wave of air)
+    const wf = env.fleet && env.fleet.length ? P4Fleet.applyFleetWind(env.windX, env.windY, { X: s[0], Y: s[1], psi: s[2] }, env.fleet) : null;
+    const w2 = worldToLevel(wf ? wf.x : env.windX, wf ? wf.y : env.windY, s[2]);
     const windRef_0 = { x: w2.x, y: w2.y, z: 0 };
     const hull = P4Hull.computeHullForces(st, { boardDepth: input.boardDepth, tillerAngle: input.tillerAngle, hullRoughness: input.hullRoughness ?? 0.25 });
     const sails = P4Sails.computeSails(st, sail, input, windRef_0);
@@ -57,7 +60,7 @@ const P4Solver = (() => {
     const ext = env.ext;
     let sumFx = hull.lon.Fx_hull + (ext ? ext.x : 0), sumFy = ext ? ext.y : 0, sumK = roll.K, sumN = ext ? ext.N : 0;
     for (const e of elements) { sumFx += e.F_0.x; sumFy += e.F_0.y; sumK += e.K; sumN += e.N; }
-    return { st, hull, sails, roll, sumFx, sumFy, sumK, sumN };
+    return { st, hull, sails, roll, sumFx, sumFy, sumK, sumN, fleet: wf };
   }
 
   /** @param {number[]} s @param {ReturnType<typeof forces>} f @param {ReturnType<typeof massProperties>} mp */
@@ -157,6 +160,7 @@ const P4Solver = (() => {
       deltaMain: b.sail.deltaMain, deltaJib: b.sail.deltaJib,
       mainF: Math.hypot(S.mainLow.F_0.x + S.mainHigh.F_0.x, S.mainLow.F_0.y + S.mainHigh.F_0.y), jibF: Math.hypot(S.jib.F_0.x, S.jib.F_0.y),
       sumFx: f.sumFx, sumFy: f.sumFy, sumK: f.sumK, sumN: f.sumN,
+      fleetScale: f.fleet ? f.fleet.speedScale : 1, fleetShiftDeg: f.fleet ? radToDeg(f.fleet.angleShiftRad) : 0, fleetZone: f.fleet ? f.fleet.zone : '',
     };
   }
 

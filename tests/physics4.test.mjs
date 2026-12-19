@@ -167,3 +167,55 @@ test('fase 5: fixed step accumulator clamps a long frame to 0.05 s', () => {
   near(b.time, 6 / 120, 1e-9, 'time');
   assert.ok(b.diag && 'x_CE' in b.diag && 'x_pivot' in b.diag && 'isFlooding' in b.diag && 'telltales' in b.diag);
 });
+
+// ---- fase 9: fleet wind (Gentry fig. 17 zones around a disturbing boat)
+test('fase 9: zones lijboeg, vuile wind, voor de boeg; gespiegeld met de boeg; ver weg neutraal', () => {
+  const { getDisturbedWindOffset, L } = P.P4Fleet, d = Math.PI / 180;
+  const wind = { x: -5.1, y: 0 };                                 // from the north
+  // disturber at the origin, heading 45 deg (NE): wind from its port side, so its leeward side is starboard (+y)
+  const o = { X: 0, Y: 0, psi: 45 * d }, c = Math.cos(o.psi), s = Math.sin(o.psi);
+  const at = (a, b, boat = o) => { const cc = Math.cos(boat.psi), ss = Math.sin(boat.psi); return { X: boat.X + a * L * cc - b * L * ss, Y: boat.Y + a * L * ss + b * L * cc }; };
+  const lee = getDisturbedWindOffset(at(0.6, 0.4), [o], wind);
+  assert.equal(lee.zone, 'lijboeg');
+  assert.ok(lee.speedScale > 1.09 && lee.speedScale < 1.25 && lee.angleShiftRad > 2.4 * d, JSON.stringify(lee));
+  const dirty = getDisturbedWindOffset(at(-1.5, 0.6), [o], wind);
+  assert.equal(dirty.zone, 'vuile wind');
+  assert.ok(dirty.speedScale < 0.97 && dirty.angleShiftRad < -6.4 * d, JSON.stringify(dirty));
+  const bow = getDisturbedWindOffset(at(1.0, -0.15), [o], wind);
+  assert.equal(bow.zone, 'voor de boeg');
+  assert.ok(Math.abs(bow.speedScale - 1) < 0.06 && bow.angleShiftRad > 4.5 * d, JSON.stringify(bow));
+  // windward side abeam: undisturbed
+  const ww = getDisturbedWindOffset(at(0.2, -1.0), [o], wind);
+  assert.ok(Math.abs(ww.speedScale - 1) < 1e-9 && ww.angleShiftRad === 0, JSON.stringify(ww));
+  // other tack (heading -45 deg, wind from its starboard side): the zones mirror to port
+  const o2 = { X: 0, Y: 0, psi: -45 * d };
+  const lee2 = getDisturbedWindOffset(at(0.6, -0.4, o2), [o2], wind);
+  assert.ok(Math.abs(lee2.speedScale - lee.speedScale) < 1e-9 && Math.abs(lee2.angleShiftRad - lee.angleShiftRad) < 1e-9, 'mirrored');
+  // far away: exactly neutral
+  const far = getDisturbedWindOffset(at(-5, 0.5), [o], wind);
+  assert.equal(far.speedScale, 1); assert.equal(far.angleShiftRad, 0);
+  void c; void s;
+});
+
+test('fase 9: in de vuile wind vaart de boot langzamer, op de lijboeg sneller', () => {
+  const { P4Solver, P4C, P4Fleet } = P, d = Math.PI / 180, L = P4Fleet.L;
+  // a boat close-hauled on port tack (wind from the north, heading -50 deg = wind from SB) with a second boat that
+  // keeps the same place relative to it (a = ahead, b = to the second boat's leeward)
+  const sail = (place) => {
+    const b = P4Solver.createBoat({ psi: -50 * d, u: 1.4 });
+    const inp = { tillerAngle: 0, mainSheetMax: 0.43, jibSheetMax: 0.375, jibMode: 'auto', boardDepth: 1, crew: P4C.DEFAULT_CREW };
+    for (let i = 0; i < 40 * 120; i++) {
+      const e = Math.atan2(Math.sin(-50 * d - b.psi), Math.cos(-50 * d - b.psi)); inp.tillerAngle = -Math.max(-0.6, Math.min(0.6, 1.6 * e - 1.2 * b.r));
+      // the other boat sails the same course; I sit at (a, lee) in ITS frame (boat lengths), its leeward side is port (-y)
+      let fleet = [];
+      if (place) { const [a, lee] = place, c = Math.cos(b.psi), s = Math.sin(b.psi), dx = a * L, dy = -lee * L; fleet = [{ X: b.X - (dx * c - dy * s), Y: b.Y - (dx * s + dy * c), psi: b.psi }]; }
+      P4Solver.stepFixed(b, inp, { windX: -10 * 0.5144, windY: 0, fleet });
+    }
+    return { kn: b.u / 0.5144, D: b.diag };
+  };
+  const free = sail(null), dirty = sail([-1.5, 0.6]), leeBow = sail([0.6, 0.4]);
+  console.log(`# vrij ${free.kn.toFixed(2)} kn | vuile wind ${dirty.kn.toFixed(2)} kn (${dirty.D.fleetZone}, x${dirty.D.fleetScale.toFixed(2)}, ${dirty.D.fleetShiftDeg.toFixed(1)} deg) | lijboeg ${leeBow.kn.toFixed(2)} kn (${leeBow.D.fleetZone})`);
+  assert.equal(dirty.D.fleetZone, 'vuile wind'); assert.equal(leeBow.D.fleetZone, 'lijboeg');
+  assert.ok(dirty.kn < free.kn - 0.2, 'dirty air is slower');
+  assert.ok(leeBow.kn > free.kn, 'lee bow is faster');
+});
