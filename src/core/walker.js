@@ -110,7 +110,8 @@ function updateWalker(dt) {
     const vt = mag * (me.swim ? SWIM_V : move.run ? RUN_V : WALK_V);
     me.speed += (vt - me.speed) * Math.min(1, dt * (vt > me.speed ? 6 : 9));
     if (mag > 0.05) { const want = Math.atan2(dx, -dz); me.yaw += clamp(Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)), -dt * 9, dt * 9); }
-    const nx = clamp(me.x + Math.sin(me.yaw) * me.speed * dt, -1150, 1150), nz = clamp(me.z - Math.cos(me.yaw) * me.speed * dt, -1150, 1150);
+    let nx = clamp(me.x + Math.sin(me.yaw) * me.speed * dt, -1150, 1150), nz = clamp(me.z - Math.cos(me.yaw) * me.speed * dt, -1150, 1150);
+    [nx, nz] = pushOut(nx, nz, 0.3); // houses, trees, windmills
     const s = surfaceAt(nx, nz);
     // a step up of more than ~0.55 m (e.g. from the water onto a jetty) needs a jump, unless you are swimming
     if (!(s.h - me.y > 0.55 && !me.swim && !me.air)) { me.x = nx; me.z = nz; } else me.speed *= 0.3;

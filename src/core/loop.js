@@ -87,6 +87,7 @@ function tick(now) {
   poseBoat(player.parts, B, simT, true);
   if (waiting) { move.x = move.z = 0; me.jump = false; }
   updateWalker(dt);
+  updateNPCs(dt);
 
   // wake trail
   const f = B.body.quaternion.vmult(new CANNON.Vec3(1, 0, 0)); const fl = Math.hypot(f.x, f.z) || 1;

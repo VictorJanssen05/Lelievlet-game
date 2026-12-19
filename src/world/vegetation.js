@@ -55,6 +55,7 @@ function addSway(mat, amount) {
     const cy = y + h - sc.y * 0.7;
     m.compose(ps.set(x, cy, z), qq, sc); crowns.setMatrixAt(n, m); crowns.setColorAt(n, col);
     m.compose(ps.set(x, y - 0.2, z), qq, sc.set(0.22 + r * 0.04, cy - y, 0.22 + r * 0.04)); trunks.setMatrixAt(n, m);
+    addSolidCircle(x, z, 0.22 + r * 0.04);
     n++;
   }
   crowns.count = trunks.count = n;

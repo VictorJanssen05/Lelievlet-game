@@ -46,6 +46,7 @@ function prismGeo() { // unit gable roof: base 1x1 at y=0, ridge along x at y=1
     const walls = new THREE.InstancedMesh(box, mat, list.length);
     const roofs = withRoof ? new THREE.InstancedMesh(roofG, roofMat, list.length) : null;
     list.forEach((b, i) => {
+      if (!b.y) addSolidBox(b.x, b.z, b.rot, b.w, b.d);
       const y = b.y ?? (groundH(b.x, b.z, landSDF(b.x, b.z)) - 0.3);
       q.setFromAxisAngle(Y, b.rot);
       m.compose(p.set(b.x, y, b.z), q, s.set(b.w, b.h, b.d)); walls.setMatrixAt(i, m); walls.setColorAt(i, b.wall);

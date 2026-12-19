@@ -6,7 +6,8 @@
   const piers = new THREE.Group();
   const deck = new THREE.BoxGeometry(1, 0.15, 1), post = new THREE.CylinderGeometry(0.1, 0.1, 3.2);
   const pierAt = (cx, cz, len, wid, a) => { const m = new THREE.Mesh(deck, woodD); m.scale.set(len, 1, wid); m.position.set(cx, 0.62, cz); m.rotation.y = -a; piers.add(m);
-    for (let k = -len / 2; k <= len / 2; k += 4) { const p = new THREE.Mesh(post, woodD); p.position.set(cx + Math.cos(a) * k, -0.4, cz + Math.sin(a) * k); piers.add(p); } };
+    // piles along both edges (they stick up above the deck as mooring posts), solid for walking
+    for (let k = -len / 2; k <= len / 2; k += 4) for (const sd of [-1, 1]) { const px = cx + Math.cos(a) * k - Math.sin(a) * sd * (wid / 2 - 0.08), pz = cz + Math.sin(a) * k + Math.cos(a) * sd * (wid / 2 - 0.08); const p = new THREE.Mesh(post, woodD); p.position.set(px, -0.4, pz); piers.add(p); addSolidCircle(px, pz, 0.12); } };
   const N_PIER = 5, SP = 16, LEN = 34;
   for (let k = 0; k < N_PIER; k++) {
     const off = (k - (N_PIER - 1) / 2) * SP, bx = START.sx + vx * off, bz = START.sz + vz * off;
@@ -25,10 +26,11 @@
   // Maasgroep 18 clubhouse with a flag
   const cx = START.sx + START.gx * 24, cz = START.sz + START.gz * 24;
   const club = new THREE.Mesh(new THREE.BoxGeometry(20, 4.5, 9).translate(0, 2.25, 0), new THREE.MeshLambertMaterial({ map: facadeTex(1, 6, '#ffffff', '#2a3540'), color: srgb(0.55, 0.42, 0.30) }));
-  club.position.set(cx, groundH(cx, cz, landSDF(cx, cz)) - 0.2, cz); club.rotation.y = -ang + Math.PI / 2; scene.add(club);
+  club.position.set(cx, groundH(cx, cz, landSDF(cx, cz)) - 0.2, cz); club.rotation.y = -ang + Math.PI / 2; scene.add(club); addSolidBox(cx, cz, club.rotation.y, 20, 9);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(21.5, 0.4, 10.5), new THREE.MeshLambertMaterial({ color: srgb(0.18, 0.22, 0.2) }));
   roof.position.copy(club.position).y += 4.7; roof.rotation.y = club.rotation.y; scene.add(roof);
   const fp = new THREE.Group(); fp.position.set(cx - START.gx * 12, club.position.y, cz - START.gz * 12);
+  addSolidCircle(fp.position.x, fp.position.z, 0.12);
   fp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 9).translate(0, 4.5, 0), new THREE.MeshLambertMaterial({ color: 0xeeeeee })));
   const fc = document.createElement('canvas'); fc.width = 6; fc.height = 3; const fg = fc.getContext('2d');
   ['#ae1c28', '#ffffff', '#21468b'].forEach((c, i) => { fg.fillStyle = c; fg.fillRect(0, i, 6, 1); });
@@ -38,7 +40,7 @@
   // Pannenkoekhuis De Nachtegaal (east)
   let [px, pz] = POI.pannenkoek; [px, pz] = placeOnLand(px, pz, 20);
   const pav = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 10).translate(0, 2.5, 0), new THREE.MeshLambertMaterial({ map: facadeTex(1, 5, '#ffffff', '#3a3a3a'), color: srgb(0.62, 0.48, 0.34) }));
-  pav.position.set(px, groundH(px, pz, landSDF(px, pz)) - 0.1, pz); pav.rotation.y = 0.5; scene.add(pav);
+  pav.position.set(px, groundH(px, pz, landSDF(px, pz)) - 0.1, pz); pav.rotation.y = 0.5; scene.add(pav); addSolidBox(px, pz, 0.5, 16, 10);
   const pr = new THREE.Mesh(prismGeo(), new THREE.MeshLambertMaterial({ color: srgb(0.25, 0.2, 0.18), side: THREE.DoubleSide }));
   pr.scale.set(17, 4, 11); pr.position.copy(pav.position).y += 5; pr.rotation.y = 0.5; scene.add(pr);
 }

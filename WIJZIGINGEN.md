@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Leven aan wal en niet meer door huizen en bomen lopen
+
+- **Harde dingen** (`src/world/solids.js`): huizen, flats, het clubhuis, het pannenkoekenhuis, boomstammen (~13.000), de molens, de vlaggenmast en de palen van de steigers. Opgeslagen in een raster van 16 m, zodat zoeken snel blijft. Lopen (en de scouts) worden eruit geduwd met `pushOut()`.
+- **Palen van de steigers** staan nu langs beide randen (zoals meerpalen) in plaats van midden op het dek, zodat je over de steiger kunt lopen.
+- **Scouts aan wal** (`src/world/npcs.js`): 4 scouts lopen van steiger naar steiger (via de kant), blijven even staan en kijken rond, en zwaaien als je langs loopt. 3 scouts zitten op de rand van een steiger met hun benen boven het water. Ver weg (> 140 m) worden ze niet bewogen (sneller).
+
 ## 2026-12-19 (avond) – Zeilers mooier, hand aan de helmstok, nieuwe bemanning op de andere boten
 
 - **Zeiler** (`src/render/character.js`): sneakers met witte zool en neus, wanthanden met duim, rits en kraag op de jas, riem met gesp, en de ogen **knipperen** (soms twee keer). Nieuwe functie `reach(hand, punt)` (twee-delige arm-IK) om een hand ergens op te leggen.

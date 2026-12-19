@@ -10,6 +10,7 @@
   "src/render/water.js",
   "src/world/terrain.js",
   "src/world/start.js",
+  "src/world/solids.js",
   "src/world/vegetation.js",
   "src/world/buildings.js",
   "src/world/windmills.js",
@@ -32,6 +33,7 @@
   "src/ui/hud.js",
   "src/core/collide.js",
   "src/core/walker.js",
+  "src/world/npcs.js",
   "src/ui/wardrobe.js",
   "src/core/loop.js"
 ]

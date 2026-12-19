@@ -15,7 +15,7 @@ function latticeTex() {
   const lat = new THREE.MeshLambertMaterial({ map: latticeTex(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
   for (const [mx, mz] of POI.mills) {
     const [x, z] = placeOnLand(mx, mz, 26);
-    const g = new THREE.Group(), y = groundH(x, z, landSDF(x, z));
+    const g = new THREE.Group(), y = groundH(x, z, landSDF(x, z)); addSolidCircle(x, z, 5);
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5, 6, 8).translate(0, 3, 0), base));
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.4, 13, 8).translate(0, 12.5, 0), body));
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 0.4, 16).translate(0, 6.2, 0), white));
