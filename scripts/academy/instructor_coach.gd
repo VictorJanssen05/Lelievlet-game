@@ -316,8 +316,8 @@ func update(phys: BoatPhysics, env: EnvState, inp: Dictionary, detector: Manoeuv
 						_bail_timer = 0.0
 						_mark_checklist("overeind", true)
 						_record_attempt_success("Goed overeind gebleven!", out)
-		"quiz_onderdelen", "bpr_quiz":
-			pass # Wordt via record_quiz_pass() bijgewerkt
+		"quiz_onderdelen", "bpr_quiz", "dock_target", "mob_target":
+			pass # Wordt via record_quiz_pass() / DockChecker bijgewerkt
 
 	return out
 

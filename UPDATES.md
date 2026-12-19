@@ -33,6 +33,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Echte steigers & dummy drenkeling (MOB) in het Manoeuvre-Lab
+- **Door:** Casper (via Antigravity)
+- **Werkpakket:** uitbreiding Fase 2 (koppeling `CourseProps` + `DockChecker` + `BoatPhysics.obstacles` uit `WP-3.3` in Manoeuvre-Lab)
+- **Wat is er veranderd:**
+  - `M11` (**Hogerwal: Sliplanding**), `M12` (**Lagerwal: Voor top en takel**) en `M17` (**Hogerwal: Opschieter**) plaatsen nu een echte **3D houten steiger + live kleurend aanlegvak** (groen < 0,4 m/s, geel < 0,8, rood daarboven) precies op het juiste punt langs de demo-baan! De steiger van `M11` staat aan de **loefzijde** (echte hogerwal), de steiger van `M12` staat aan de **lijzijde** (echte lagerwal).
+  - `M14` (**Man Over Boord**) plaatst nu een oranje **3D dummy drenkeling (`mob`)** aan de loefzijde langs de boot!
+  - In **"Nu jij!"-oefenstand** zijn de steigers **echt botsbaar** (`phys.obstacles` + `phys.impact` → melding bij zachte touch of harde klap!) en telt een geslaagde landing (`DockChecker.is_done()`) of drenkeling-redding direct als poging (`1/3..3/3`) bij `InstructorCoach` (`dock_target` / `mob_target`).
+- **Gewijzigde bestanden:** `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `m12_aanleggen_lager_wal.json`, `m14_man_over_boord.json`, `m17_opschieter_hogerwal.json`, `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/instructor_coach.gd`, `tests/test_manoeuvre_lab.gd`, `UPDATES.md`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Windows): `test_manoeuvre_lab.gd` (incl. hogerwal-/lagerwal-check, botsbare steigers en MOB-redding → 1/3 poging), `test_instructor_coach.gd`, `test_dock.gd` (39/39), `test_menu.gd`. Nog niet met beeld in de editor bekeken.
+
+---
+
 ### 2026-12-19 — WSA-upgrade (ex-CWO), 3D Bootonderdelen-Lab & Maasgroep 18 boekjes (`M01`–`M21`)
 - **Door:** Casper (via Antigravity, parallelle agents)
 - **Werkpakket:** uitbreiding Fase 2 (`WP-2.5` — CWO 1 & 2 boekjes Maasgroep 18 + *Leidraad voor Zeilers* / `scoutingcwo.nl` + interactieve 3D Bootonderdelen per WSA-niveau)

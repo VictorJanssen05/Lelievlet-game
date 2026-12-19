@@ -37,6 +37,10 @@ var audio_sys: SailingAudio
 var detector: ManoeuvreDetector
 var autopilot: DemoAutopilot
 var coach: InstructorCoach
+var target_props: CourseProps
+var dock_checker: DockChecker = null
+var _dock_event_msg: String = ""
+var _dock_reported_done: bool = false
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -124,6 +128,7 @@ func _setup_world() -> void:
 	phys = BoatPhysics.new()
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
+	phys.impact.connect(_on_boat_impact)
 
 	detector = ManoeuvreDetector.new()
 	detector.manoeuvre.connect(_on_manoeuvre_detected)
@@ -196,6 +201,10 @@ func _setup_world() -> void:
 	audio_sys = SailingAudio.new()
 	add_child(audio_sys)
 
+	target_props = CourseProps.new()
+	target_props.name = "LabTargetProps"
+	add_child(target_props)
+
 
 # ---------------------------------------------------------------- publieke API
 
@@ -263,6 +272,7 @@ func _reset_practice_boat() -> void:
 	water_sys.sync_wave_uniforms()
 	water_sys.clear_wake()
 	detector.reset()
+	_setup_target_prop(true)
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	_sync_boat_visuals()
 
@@ -277,6 +287,7 @@ func restart_demo() -> void:
 	water_sys.sync_wave_uniforms()
 	water_sys.clear_wake()
 	detector.reset()
+	_setup_target_prop(false)
 	_step_snapshots[0] = DemoAutopilot.capture_snapshot(phys, env, 0.0)
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd := phys.get_forward_xz()
@@ -370,6 +381,7 @@ func _step_simulation(dt: float) -> void:
 	env.sim_time += dt
 	demo_t += dt
 	detector.update_from_physics(phys, env, dt, input_state)
+	_update_target_prop(demo_t, false)
 	var new_step_idx := autopilot.current_step_index(demo_t)
 	if new_step_idx != prev_step_idx and not _step_snapshots.has(new_step_idx):
 		_step_snapshots[new_step_idx] = DemoAutopilot.capture_snapshot(phys, env, demo_t)
@@ -380,6 +392,7 @@ func _step_practice_simulation(dt: float) -> void:
 	env.sim_time += dt
 	practice_t += dt
 	detector.update_from_physics(phys, env, dt, input_state)
+	_update_target_prop(practice_t, true)
 	var det_events := detector.pop_events()
 	if coach != null:
 		var coach_events := coach.update(phys, env, input_state, detector, dt, det_events)
@@ -411,6 +424,115 @@ func _process_practice_input(dt: float) -> void:
 
 func _on_manoeuvre_detected(ev: Dictionary) -> void:
 	_last_manoeuvre_msg = str(ev.get("tekst", ""))
+
+
+func _on_boat_impact(speed: float, what: String, point: Vector2) -> void:
+	if dock_checker != null:
+		dock_checker.report_impact(speed, what, point)
+
+
+func _setup_target_prop(with_collision: bool) -> void:
+	dock_checker = null
+	_dock_event_msg = ""
+	_dock_reported_done = false
+	phys.obstacles = []
+	if target_props == null:
+		return
+	target_props.clear()
+	var def := autopilot.definition if autopilot != null else {}
+	if not def.has("doel_prop"):
+		return
+	var dp: Dictionary = def["doel_prop"]
+	var ptype := str(dp.get("type", ""))
+	var off_arr: Array = dp.get("offset_from_start", [0.0, 0.0])
+	var center := Vector2(phys.pos.x + float(off_arr[0]), phys.pos.z + float(off_arr[1]))
+	var gates: Array = []
+	var obstacles: Array = []
+	if ptype == "dock":
+		var d_arr: Array = dp.get("dir", [1.0, 0.0])
+		var n_arr: Array = dp.get("normal", [0.0, 1.0])
+		var d := Vector2(float(d_arr[0]), float(d_arr[1])).normalized()
+		var n := Vector2(float(n_arr[0]), float(n_arr[1])).normalized()
+		var length := float(dp.get("length", 14.0))
+		var jl := float(dp.get("jetty_length", length + 8.0))
+		var depth := float(dp.get("depth", 3.8))
+		var jc := center - n * (CourseLoader.JETTY_WIDTH * 0.5)
+		var jetty := {"a": jc - d * jl * 0.5, "b": jc + d * jl * 0.5, "r": CourseLoader.JETTY_WIDTH * 0.5}
+		obstacles.append(jetty)
+		var gate := {
+			"type": "dock",
+			"label": str(dp.get("label", "Steiger")),
+			"wal": str(dp.get("wal", "hoger")),
+			"side": str(dp.get("side", "port")),
+			"center": center,
+			"dir": d,
+			"normal": n,
+			"left": center - d * length * 0.5,
+			"right": center + d * length * 0.5,
+			"length": length,
+			"depth": depth,
+			"hold_s": float(dp.get("hold_s", 3.0)),
+			"bow_either_way": bool(dp.get("bow_either_way", false)),
+			"max_angle_deg": float(dp.get("max_angle_deg", 25.0)),
+			"jetty": jetty,
+		}
+		gates.append(gate)
+		dock_checker = DockChecker.new(gate)
+	elif ptype == "mob":
+		var rad := float(dp.get("radius", 2.5))
+		var gate := {
+			"type": "mob",
+			"label": str(dp.get("label", "Drenkeling (MOB)")),
+			"center": center,
+			"dir": Vector2.RIGHT,
+			"normal": Vector2.DOWN,
+			"left": center - Vector2(rad, 0.0),
+			"right": center + Vector2(rad, 0.0),
+			"radius": rad,
+			"jetty": {},
+		}
+		gates.append(gate)
+		dock_checker = DockChecker.new(gate)
+	else:
+		return
+
+	if dock_checker != null:
+		dock_checker.event.connect(_on_dock_event)
+	if with_collision:
+		phys.obstacles = obstacles
+	var fake_course := {
+		"start": {"pos": Vector2(phys.pos.x, phys.pos.z)},
+		"gates": gates,
+		"obstacles": obstacles,
+	}
+	target_props.build(fake_course)
+	target_props.set_next(0)
+	target_props.update_props(env, env.sim_time)
+
+
+func _on_dock_event(_kind: String, text: String) -> void:
+	_dock_event_msg = text
+	_last_manoeuvre_msg = text
+	if practice_mode and coach != null:
+		coach.status_message = text
+		_coach_status_t = 4.0
+
+
+func _update_target_prop(t: float, in_practice: bool) -> void:
+	if dock_checker == null or target_props == null:
+		return
+	var f3 := phys.get_forward_xz()
+	dock_checker.update(Vector2(phys.pos.x, phys.pos.z), Vector2(f3.x, f3.z), t)
+	if dock_checker.kind == "dock":
+		target_props.set_zone_level(0, -1 if dock_checker.is_done() else dock_checker.level())
+	if in_practice and dock_checker.is_done() and not _dock_reported_done:
+		_dock_reported_done = true
+		var msg := "Drenkeling opgepikt! Top!" if dock_checker.kind == "mob" else "Aangelegd (%d/3 sterren)!" % dock_checker.grade()
+		_last_manoeuvre_msg = msg
+		if coach != null:
+			coach.status_message = msg
+			coach.record_quiz_pass()
+			_coach_status_t = 5.0
 
 
 func _process(delta: float) -> void:
@@ -460,6 +582,8 @@ func _process(delta: float) -> void:
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 	sun.look_at_from_position(phys.pos + sun_dir * 40.0, phys.pos, Vector3.UP)
 	world_builder.update_world(env.sim_time, eff_dt)
+	if target_props != null:
+		target_props.update_props(env, env.sim_time)
 	effects.update_effects(env, camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, float(last_out["gust"]), eff_dt)
 
 	_controls_panel.update_state(phys, input_state, detector)
