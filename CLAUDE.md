@@ -72,6 +72,15 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 **Fok:** `input.jibMode` `normal` | `bak` | `los`; `input.jibAuto` (alleen bij normal). Bak staat op `input.bakSide` (loefkant op het moment van bak zetten) en blijft daar, ook als de boeg door de wind gaat. Toetsen: F = bak aan/uit, J = auto/zelf, Q/E = zelf trimmen.
 **Model-fixes in code** (het STL zelf is niet aangepast): mast omgedraaid (tap zat boven), gaffel een halve slag om zijn lengteas (klauw naar de mast), stations-piek bij x = 0,55 m gladgestreken (`smoothStations` in model-data.js), geen gele rand op de spiegel, roer en zwaard zwart onder de waterlijn (`antifoulMaterial`).
 
+**Zeilers in de boot:** `seat(S, x, side, mode, t, heel)` (walker.js) zet een zeiler op het zijdek; `holdTiller` legt de achterste hand van de stuurman op de helmstok (`parts.tillerTip`); `updateSheets` tekent groot- en fokkenschoot naar de handen. `character.js` heeft `reach(hand, punt)` (arm-IK) en `hand(i, punt)`. Gezicht: `pose({ mood: 'happy' | 'oh' })`, knipperen vanzelf.
+**Verklikkers:** `parts.tells` (alleen eigen boot), `updateTelltales(parts, {aoa, jaoa, jibMode}, t)` in boat.js.
+**Detail en snelheid:** zeilers op laag 2 (camera + zonschaduw, niet in de waterspiegeling); detailniveau in `pose()` (> 24 m geen kleine onderdelen, > 170 m niet tekenen). Nieuwe objecten met veel kleine onderdelen ook zo doen.
+**Wereld:** `src/world/solids.js` (harde dingen, `pushOut`), `src/world/npcs.js` (scouts lopen/zitten/zwaaien), haven met meertouwen/stootkussens/bankjes/lantaarns/clubhuisbord in `marina.js` (`BENCHES` in start.js), eenden in `ai-boats.js` (`updateDucks`).
+**Lessen en wedstrijd:** `src/core/lessons.js`: `LESSONS` (id, titel, intro, tip, optioneel `setup`/`start`, `steps[{txt, ok(state, dt)}]`), boeien met `makeBuoy`, `openWaterPoint` voor veilige plekken, `held()` voor "x seconden volhouden". Logboek (`logbook`, `lv_log`). Overstag/gijp = wind wisselt van kant (twa < 90 / > 90).
+**Sfeer:** tijd van de dag `TIMES`/`setTimeOfDay` en weer `WEATHER`/`setWeather` in sky.js (lucht-uniforms, zon, licht, nevel, `GLOW_MATS` voor ramen/lantaarns 's avonds); regen in spray.js; fotomodus (`togglePhoto`, `takePhoto`) in input.js; geluiden (`sfx`, klapperend zeil, regen) in audio.js.
+**Samen spelen:** presence heeft `id`, `m` (`boat`/`foot`/`ride`), `f` (lopen), `ride` (id van de schipper), `lk` (uiterlijk). `placePeerSailor`/`hostBoat`/`ridersOf` in multiplayer.js; meevaren = `me.mode = 'ride'` (walker.js).
+**Toetsen** (alle): WASD/pijltjes, Shift, spatie, Enter (in/uit/meevaren), Q/E, F (bak), J (fok auto), Z, K, C, V, +/−, R, H, P (zeiler), O (polar), L (lessen), X (foto), T (tijd), G (weer). Kies voor nieuwe toetsen een vrije letter en zet hem in de hulp en de README.
+
 **Omslaan:** ligt de boot > 1 s plat (up.y < 0.35) dan melding, na 5 s `rightBoat()` (rechtop op dezelfde plek, schoten gevierd).
 
 **Shaders:** GLSL `smoothstep(a, b, x)` moet a < b hebben (omgekeerd = undefined → NaN → zwarte blokken door bloom). Er zit een NaN-kill pass vóór de bloom.
