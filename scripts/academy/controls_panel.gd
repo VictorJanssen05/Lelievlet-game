@@ -10,6 +10,8 @@ var rudder: float = 0.0           # -1..1 (+ = stuurboord draaien → helmstok n
 var main_sheet: float = 0.35      # 0..1
 var jib_sheet: float = 0.35       # 0..1
 var jib_mode: String = "normal"
+var main_struck: bool = false
+var jib_struck: bool = false
 var board_down: bool = true
 var crew_z: float = 0.0           # -1 = bakboord, +1 = stuurboord
 var heel_deg: float = 0.0
@@ -37,6 +39,8 @@ func update_state(phys: BoatPhysics, inp: Dictionary, detector: ManoeuvreDetecto
 	main_sheet = clampf(float(inp.get("sheet", phys.sheet)), 0.0, 1.0)
 	jib_sheet = clampf(float(inp.get("jib_sheet", phys.jib_sheet)), 0.0, 1.0)
 	jib_mode = str(inp.get("jib_mode", "normal"))
+	main_struck = phys.main_hoist < 0.5
+	jib_struck = phys.jib_hoist < 0.5
 	board_down = float(inp.get("board", phys.board)) > 0.5
 	crew_z = clampf(phys.crew_side, -1.0, 1.0)
 	heel_deg = rad_to_deg(phys.phi)
@@ -78,13 +82,15 @@ func _draw() -> void:
 
 	# 2. Schoten (Grootschoot & Fokkeschoot balken)
 	var y_sheets := 152.0
-	_draw_bar(font, Vector2(12, y_sheets), w - 24, "Grootschoot", main_sheet, COL_CYAN)
+	_draw_bar(font, Vector2(12, y_sheets), w - 24, "Grootschoot (gestreken)" if main_struck else "Grootschoot", main_sheet, COL_CYAN)
 	_draw_bar(font, Vector2(12, y_sheets + 34), w - 24, "Fokkeschoot", jib_sheet, COL_GREEN)
 
 	# Badges: Fok-stand & Midzwaard
 	var y_badge := 224.0
 	var jib_col := COL_ACCENT if jib_mode == "bak" else (COL_WARN if jib_mode == "los" else COL_GREEN)
-	draw_string(font, Vector2(12, y_badge), "Fok: %s" % jib_mode.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 110, 12, jib_col)
+	if jib_struck:
+		jib_col = COL_WARN
+	draw_string(font, Vector2(12, y_badge), "Fok: %s" % ("GESTREKEN" if jib_struck else jib_mode.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, 110, 12, jib_col)
 	var z_col := COL_CYAN if board_down else COL_WARN
 	draw_string(font, Vector2(118, y_badge), "Zwaard: %s" % ("NEER" if board_down else "OP"), HORIZONTAL_ALIGNMENT_LEFT, 100, 12, z_col)
 

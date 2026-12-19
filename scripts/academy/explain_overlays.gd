@@ -130,7 +130,7 @@ static func compute(phys: BoatPhysics, env: EnvState) -> Dictionary:
 	out["schijnbare_wind"] = _entry_into(mast_top, aw, M_PER_MS, "Schijnbare wind %.1f m/s (%d°)" % [aw.length(), roundi(awa)])
 
 	# Zeilkracht (grootzeil + fok, VLM) in het zeildrukpunt.
-	var sf := basis * phys.vlm.total_force
+	var sf := basis * phys.sail_force_vec
 	sf.y = 0.0
 	var ce := xf * phys.vlm.ce_local
 	out["zeilkracht"] = _entry_from(ce, sf, M_PER_N, "Zeilkracht %d N (vooruit %d N)" % [roundi(sf.length()), roundi(sf.dot(fwd))])

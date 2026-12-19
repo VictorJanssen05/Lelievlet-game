@@ -665,6 +665,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					var cur_jib := str(input_state.get("jib_mode", "normal"))
 					var ji := JIB_CYCLE.find(cur_jib)
 					input_state["jib_mode"] = JIB_CYCLE[(ji + 1) % JIB_CYCLE.size()]
+			KEY_7, KEY_8:
+				if practice_mode:
+					var hk := "main_hoist" if event.keycode == KEY_7 else "jib_hoist"
+					input_state[hk] = 1.0 if float(input_state.get(hk, 1.0)) < 0.5 else 0.0
 			KEY_Z:
 				if practice_mode:
 					input_state["board"] = 0.0 if float(input_state.get("board", 1.0)) > 0.5 else 1.0
@@ -1011,7 +1015,7 @@ func _update_mode_ui() -> void:
 	if practice_mode:
 		_step_title_lbl.text = "Nu jij! — Bestuur de vlet zelf"
 		_step_text_lbl.text = str(autopilot.definition.get("korte_uitleg", "Probeer de manoeuvre zelf uit!"))
-		_hint_lbl.text = "A/D roer · W/S grootschoot · Q/E fok · F fokstand · Z zwaard · L hozen · R opnieuw"
+		_hint_lbl.text = "A/D roer · W/S grootschoot · Q/E fok · F fokstand · 7/8 groot/fok strijken · Z zwaard · L hozen · R opnieuw"
 		_exp_note_lbl.visible = false
 	else:
 		_update_experiment_ui()

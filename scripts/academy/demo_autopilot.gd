@@ -254,6 +254,8 @@ static func default_input() -> Dictionary:
 		"jib_mode": "normal",
 		"board": 1.0,
 		"piekeval": 0.55,
+		"main_hoist": 1.0,
+		"jib_hoist": 1.0,
 		"outhaul": 0.50,
 		"jib_lead": 0.45,
 		"crew_trim_x": 0.0,
@@ -285,7 +287,7 @@ func compute_input(phys: BoatPhysics, env: EnvState, demo_t: float, dt: float) -
 			"gybe":
 				_apply_gybe(inp, phys, env, act, dt)
 			"set_trim":
-				for k in ["sheet", "jib_sheet", "jib_mode", "board", "auto_hike", "crew_hike_z", "crew_trim_x", "bailing"]:
+				for k in ["sheet", "jib_sheet", "jib_mode", "board", "auto_hike", "crew_hike_z", "crew_trim_x", "bailing", "main_hoist", "jib_hoist"]:
 					if act.has(k):
 						inp[k] = act[k]
 			"rudder":
@@ -326,6 +328,10 @@ func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dic
 		inp["crew_trim_x"] = float(act["crew_trim_x"])
 	if act.has("bailing"):
 		inp["bailing"] = bool(act["bailing"])
+	if act.has("main_hoist"):
+		inp["main_hoist"] = float(act["main_hoist"])
+	if act.has("jib_hoist"):
+		inp["jib_hoist"] = float(act["jib_hoist"])
 
 
 func _apply_gybe(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:

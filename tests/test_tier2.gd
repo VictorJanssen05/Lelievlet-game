@@ -89,6 +89,8 @@ func _init() -> void:
 		for dk: Dictionary in sc.get("docks", []):
 			_assert(bool(dk["done"]) and int(dk["stars"]) == 3, "%s: %s %s met %.2f m/s, %.0f° scheef → %d sterren" % [
 				crs["id"], dk["label"], "aangelegd" if dk["type"] == "dock" else "opgepikt", dk["arrival_speed"], dk["angle_err_deg"], int(dk["stars"])])
+		if crs["id"] == "T2-02":
+			_assert(float(ph["min_main_hoist"]) == 0.0, "T2-02: grootzeil gestreken voor de steiger (CWO lager wal)")
 		_assert(int(sc["stars"]) == 3, "%s: 3 sterren, nettotijd %s (grens %s)" % [crs["id"], Scoring.format_time(float(sc["net"])), Scoring.format_time(lim3)])
 		_assert(float(sc["net"]) > lim3 * 0.8, "%s: 3-sterrentijd is geen weggevertje (%.0f s > 80%% van %.0f s)" % [crs["id"], sc["net"], lim3])
 	_finish()
@@ -143,6 +145,7 @@ func _sail_course(course: Dictionary, lake: LakeData) -> Dictionary:
 	var nan := false
 	var max_steps := int(float(course["time_limit_s"]) / dt)
 	var t_wall := Time.get_ticks_msec()
+	var min_main_hoist := 1.0
 	for i in range(max_steps):
 		var g := runner.next_gate()
 		if g.is_empty():
@@ -150,6 +153,7 @@ func _sail_course(course: Dictionary, lake: LakeData) -> Dictionary:
 		env.wind_from = env.wind_base_from + 0.07 * sin(env.sim_time / 47.0) + 0.04 * sin(env.sim_time / 13.7 + 1.0)
 		var ctl := ap.controls(g, Vector2(phys.pos.x, phys.pos.z), phys, env, dt)
 		phys.step(ctl, env, lake, dt)
+		min_main_hoist = minf(min_main_hoist, phys.main_hoist)
 		env.sim_time += dt
 		t += dt
 		if is_nan(phys.pos.x) or is_nan(phys.u):
@@ -167,4 +171,4 @@ func _sail_course(course: Dictionary, lake: LakeData) -> Dictionary:
 	var sc := Scoring.evaluate(course, runner.result())
 	print("    %s: gesimuleerd %.0f s in %.1f s rekentijd; tussentijden %s; max. klap %.2f m/s" % [
 		course["id"], t, (Time.get_ticks_msec() - t_wall) / 1000.0, str(runner.splits.map(func(x): return snappedf(x, 0.1))), imp[0]])
-	return {"score": sc, "log": log, "nan": nan, "hard": runner.hard_impacts, "max_impact": imp[0]}
+	return {"score": sc, "log": log, "nan": nan, "hard": runner.hard_impacts, "max_impact": imp[0], "min_main_hoist": min_main_hoist}

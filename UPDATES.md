@@ -27,11 +27,27 @@
   - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
   - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
   - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af), en `tests/test_tier2.gd` (~3 min, Tier 2 met steigers en drenkeling). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Zeilen strijken (toets 7 = grootzeil, 8 = fok):** `BoatPhysics` kent de inputs `"main_hoist"` / `"jib_hoist"` (1 = gehesen, 0 = gestreken, standaard 1). Wie eigen input-dicts bouwt (AI-vletten, demo's) hoeft niets te doen; wil je strijken, geef ze mee. In manoeuvre-JSON's kan het per stap in `hold_twa` / `set_trim`.
+- **Physics-bevinding:** een vlet glijdt in de fysica erg lang door. Na strijken op halve wind (3 Bft, zwaard op) zit er na een minuut nog ~0,45 m/s vooruit in; met zwaard neer vaart hij "voor top en takel" op de windvang van romp en tuig nog ~0,2 m/s vanuit stilstand. Hoort bij de physics-eigenaar.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af), `tests/test_tier2.gd` (~3 min, Tier 2 met steigers en drenkeling) en `tests/test_strijken.gd` (13/13, zeilen strijken/hijsen). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — Grootzeil en fok strijken en hijsen
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** buiten de WP's; nodig voor lager wal (`WP-3.4`, `M12`).
+- **Wat is er veranderd:**
+  - Je kunt nu het **grootzeil (toets 7)** en de **fok (toets 8)** strijken en weer hijsen, in het vrije spel, in parkoersen en in "Nu jij!" van het Manoeuvre-Lab. Strijken duurt ~2 s, hijsen ~4 s. Een gestreken zeil vangt geen wind meer; een gestreken fok hangt los.
+  - In 3D zakt het doek in elkaar op de giek / het voordek en zakt de gaffel langs de mast tot op de giek. Wolletjes verdwijnen op een gestreken zeil.
+  - De **M12-demo (lager wal, voor top en takel)** strijkt nu echt: eerst het grootzeil, vlak voor de kant ook de fok. Het controlepaneel toont "gestreken".
+  - **T2-02 Aanleggen aan lager wal** volgt nu de CWO-aanpak: de stuurautomaat strijkt bovenwinds het grootzeil en regelt de vaart met de fok (bij / los / bak). Hij komt nu aan met 0,34 m/s (was 0,39) en sneller binnen, dus de sterrentijden zijn strenger: 1:55 / 2:30 / 4:00. Uitleg in het parkoers aangepast.
+- **Bestanden:** nieuw `tests/test_strijken.gd` (+ `.uid`); gewijzigd `scripts/core/boat_physics.gd` (inputs `main_hoist`/`jib_hoist`, kracht van gestreken zeil eraf, var `sail_force_vec`), `scripts/render/boat_builder.gd`, `scripts/main.gd`, `scripts/ui/hud_controller.gd` (help), `scripts/academy/manoeuvre_lab.gd`, `controls_panel.gd`, `demo_autopilot.gd`, `explain_overlays.gd` (zeilkracht-pijl telt gestreken zeil niet mee), `scripts/ai/course_autopilot.gd`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `data/courses/t2_02_lager_wal.json`, `tests/test_tier2.gd`, `.github/workflows/release.yml`. `sail_vlm.gd` en `sail_cloth.gd` niet aangeraakt.
+- **Getest:** headless alles groen: `test_strijken` 13/13 (strijk-/hijssnelheid; halve wind 3 Bft: vol 1,96 · alleen groot 1,44 · alleen fok 1,22 m/s; beide gestreken 0 N zeilkracht; geen NaN bij ruime wind 4 Bft of fok bak met gestreken grootzeil), `test_tier2` 44/44, `test_sail` 43/43, `test_tier1`, `test_course`, `test_dock`, `test_manoeuvres`, `test_manoeuvre_lab`, `test_explain` en de rest. Het 3D-strijken is headless doorgerekend (gaffel van 2,71 m naar 0,12 m), **nog niet met beeld bekeken**.
+- **Let op:** toetsen 7/8 waren nog vrij; in het Manoeuvre-Lab werken ze alleen in "Nu jij!". M11/M17 (hoger wal) strijken in de demo nog niet na het aanleggen.
+
+---
 
 ### 2026-12-19 — Tier 2-parkoertjes: aanleggen, afvaren en man-over-boord (WP-3.4)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
@@ -44,7 +60,7 @@
 - **Getest:** `test_tier2.gd`: alle vier geldig, wal-soort klopt (hoger/lager uit de wind), T2-03 start echt tegen een lager-wal-steiger en "Vrij!" ligt 20+ m weg; met de echte fysica legt de stuurautomaat zacht aan bij hoger wal (0,25 m/s) en lager wal (~0,39 m/s), vaart vrij van de lager wal zonder klap en pikt de drenkeling op met 0,34 m/s: overal 3 sterren, geen harde klap. Ook `test_tier1`, `test_course`, `test_menu`, `test_dock` en `test_course_editor` opnieuw groen.
 - **Nog niet getest:** zelf gevaren met toetsenbord; in-editor visuals van de steigers op deze plekken.
 - **Let op voor teamgenoten:**
-  - Lager wal is in de fysica krap: de stuurautomaat komt met ~0,39 m/s aan (grens 3 sterren 0,4). Met killende zeilen vaart de vlet op halve wind nog ~0,7 m/s door; pas fok bak (bijliggen) remt echt af. Een "grootzeil strijken"-knop zou realistischer zijn (kern/HUD, niet in dit WP gedaan).
+  - Lager wal is in de fysica krap: de stuurautomaat komt met ~0,39 m/s aan (grens 3 sterren 0,4). Met killende zeilen vaart de vlet op halve wind nog ~0,7 m/s door; pas fok bak (bijliggen) remt echt af. *(Inmiddels opgelost: zie "Grootzeil en fok strijken" hierboven.)*
   - De sterrentijd van T2-04 is ruim (10 min): de stuurautomaat heeft een paar pogingen nodig om de drenkeling langzaam genoeg te raken; het oppikken zelf bepaalt de sterren (< 0,4 m/s = 3).
   - T2-01 heeft `"max_angle_deg": 35` (je ligt met de kop bijna in de wind) en een korte steiger (`jetty_length` 9), zodat je langs het eind kunt aanvaren.
 

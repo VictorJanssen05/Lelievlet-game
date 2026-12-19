@@ -45,11 +45,11 @@
       "t_start": 6.0,
       "t_end": 12.0,
       "titel": "2. Grootzeil strijken bovenwinds",
-      "tekst": "Haal bij het bovenwindse punt de vaart eruit door de zeilen te laten killen, laat het grootzeil strijken en ruim het direct op! (In de demo simuleren we het gestreken grootzeil met ruim gevierde grootschoot en focussen we op de fok.)",
+      "tekst": "Haal bij het bovenwindse punt de vaart eruit door de zeilen te laten killen, laat het grootzeil strijken en ruim het direct op! (Toets 7 = grootzeil strijken/hijsen, 8 = fok.)",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Vaart eruit · Grootzeil strijken & opruimen · Alleen nog op de fok",
+      "controls_hint": "Vaart eruit · Grootzeil strijken (7) & opruimen · Alleen nog op de fok",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.65, "jib_sheet": 0.30, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.65, "jib_sheet": 0.30, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0}
       ]
     },
     {
@@ -60,7 +60,7 @@
       "camera_preset": "tactiekbord",
       "controls_hint": "Fok bak (F) · Voor/ruim voor de wind (135°) · Gecontroleerd naderen",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 135.0, "sheet": 0.80, "jib_sheet": 0.35, "jib_mode": "bak", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 135.0, "sheet": 0.80, "jib_sheet": 0.35, "jib_mode": "bak", "board": 1.0, "main_hoist": 0.0}
       ]
     },
     {
@@ -69,9 +69,9 @@
       "titel": "4. Fok strijken (voor top en takel), dwars & afstoppen",
       "tekst": "Vlak voor de kant strijk je ook de fok: je drijft nu voor top en takel (alleen wind op mast, verstaging en romp). Draai de boot dwars op de wal zodat alle stootwillen dragen, en rem gecontroleerd af met de afstoplijn / achtertros! Houd handen en benen altijd binnenboord.",
       "camera_preset": "stuurman",
-      "controls_hint": "Fok strijken · Voor top en takel · Dwars (90°) & afstoplijn",
+      "controls_hint": "Fok strijken (8) · Voor top en takel · Dwars (90°) & afstoplijn",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.80, "jib_sheet": 0.80, "jib_mode": "los", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.80, "jib_sheet": 0.80, "jib_mode": "los", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0}
       ]
     }
   ],
