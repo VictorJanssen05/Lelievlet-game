@@ -35,3 +35,12 @@ test('jib backed with main eased bears the bow away', () => {
 test('boat does not capsize in a normal breeze with sensible trim', () => {
   assert.ok(sim(P, 90, 0.5, 0.55, 6.2).maxHeel < 45);
 });
+
+test('backed jib stays on the side it was backed to, also when the bow goes through the wind', () => {
+  const P = loadPhysics();
+  // backed to starboard (+1) with the bow first a little to one side, then to the other: the jib must not jump across
+  for (const twa of [6, -6]) {
+    const r = sim(P, twa, 1, 0.5, 6.2, { free: true, mode: 'bak', bakSide: 1, secs: 4 });
+    assert.equal(r.jside, 1, `start ${twa} deg: jib side ${r.jside}`);
+  }
+});

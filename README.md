@@ -26,11 +26,18 @@ Open de map in Claude Code; het leest `CLAUDE.md` automatisch. Zeg wat er moet v
 | Laptop | Wat |
 |---|---|
 | WASD / pijltjes | lopen (te voet) · Shift rennen · spatie springen |
-| Enter | instappen bij je boot / uitstappen naast steiger of kant |
+| Enter | instappen bij je boot / uitstappen naast steiger of kant / op een bankje zitten |
+| Y | zwaaien |
 | A / D | sturen |
 | W / S | grootschoot aantrekken / vieren |
-| Q / E | fokkenschoot aantrekken / vieren |
-| F | fok: normaal → bak → los |
+| Q / E | fokkenschoot zelf aantrekken / vieren (zet de automatische fok uit) |
+| J | fok automatisch / zelf |
+| F | fok bak (te loevert) aan / uit |
+| O | polardiagram |
+| L | lessen |
+| X | fotomodus (📷: foto opslaan) |
+| T | tijd van de dag (ochtend / middag / avond) |
+| G | weer (zonnig / bewolkt / regen) |
 | Z | midzwaard op/neer |
 | K | koershouden aan/uit |
 | C | camera · V windrichting · + / − windkracht · R reset · H hulp |

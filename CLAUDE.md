@@ -9,7 +9,7 @@ Lees dit bestand helemaal voordat je iets verandert. Lees ook `DECISIONS.md`.
 ```bash
 npm install          # eenmalig
 npm run dev          # spel op http://localhost:5173, herbouwt bij elke wijziging in src/
-npm test             # zeilfysica-tests + build-test (±5 s)
+npm test             # zeilfysica-, polar- en build-tests; browsertest als Playwright + Chromium er zijn (anders overgeslagen)
 npm run lint         # ESLint
 npm run check        # lint + test + build: draai dit vóór elke push
 npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
@@ -67,7 +67,21 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 - `look` = `{ skin, hair, hairCol, hat, hatCol, jacket, pants, vest, das:[c1,c2] }` (indexen in de `LOOK_*`-lijsten), bewaard in `localStorage` `lv_look`; `cleanLook()` repareert oude of kapotte waarden.
 - `src/core/walker.js`: `me.mode` = `'foot'` of `'boat'`. Lopen ten opzichte van de camera, hoogte uit `groundMeshH()` (dezelfde 3D-grond als terrain.js) en steigers (`PIERS`, dek 0.695 m), dieper dan 0.45 m = zwemmen. Enter = `toggleAboard()`: instappen binnen `BOARD_R` van de boot, uitstappen alleen bijna stil (< 0.8 m/s) naast een droge plek (steiger/kant). Zonder iemand aan boord ligt de boot aan `B.moor` (veer) met losse schoten (`unmanned`). Start: op de middelste steiger, boot langszij (`mooredStart()`); R te voet = terug naar de steiger.
 - `src/ui/wardrobe.js`: paneel "Jouw zeiler" (tabbladen Gezicht, Haar, Hoofd, Kleding, Scouting, Naam). Opent vanzelf na "Beginnen" als er nog geen `lv_look` is, daarna via 👕 of P (alleen aan wal). Camera zoomt in (`cam.offSide` schuift het figuur links van het paneel). Uiterlijk gaat mee bij samen varen als `lk` (`lookToArr`/`arrToLook`); andere spelers zien jouw zeiler aan het roer (`m: 'foot'` = verborgen).
-- Gebouwen en bomen blokkeren lopen nog niet; andere spelers lopend zien kan nog niet (alleen hun boot).
+- Gebouwen, bomen, molens en palen blokkeren lopen via `src/world/solids.js` (`addSolidCircle`/`addSolidBox`, `pushOut`). Scouts aan wal: `src/world/npcs.js`.
+- Lopen door elkaar heen (spelers, scouts) kan nog; andere spelers lopend zien kan nog niet (alleen hun boot).
+
+**Polar en trim:** `tools/polar.mjs` (`npm run polar`, ~10 min) zoekt met de echte fysica per windsterkte en koers de snelste schoten en schrijft `src/core/polar-data.js` (snelheid, invalshoek groot/fok, schoten). **Na elke fysica-wijziging opnieuw draaien**; `tests/polar.test.mjs` faalt als tabel en fysica uit elkaar lopen. `polarAt(twa, wind)` in `src/core/polar.js`. Gebruikt voor: het polardiagram (`src/ui/polar-chart.js`, knop 📈 / O), de kleur van de invalshoek in het kompas (beste hoek per koers) en de automatische fok (`input.jibAuto`, standaard aan).
+**Fok:** `input.jibMode` `normal` | `bak` | `los`; `input.jibAuto` (alleen bij normal). Bak staat op `input.bakSide` (loefkant op het moment van bak zetten) en blijft daar, ook als de boeg door de wind gaat. Toetsen: F = bak aan/uit, J = auto/zelf, Q/E = zelf trimmen.
+**Model-fixes in code** (het STL zelf is niet aangepast): mast omgedraaid (tap zat boven), gaffel een halve slag om zijn lengteas (klauw naar de mast), stations-piek bij x = 0,55 m gladgestreken (`smoothStations` in model-data.js), geen gele rand op de spiegel, roer en zwaard zwart onder de waterlijn (`antifoulMaterial`).
+
+**Zeilers in de boot:** `seat(S, x, side, mode, t, heel)` (walker.js) zet een zeiler op het zijdek; `holdTiller` legt de achterste hand van de stuurman op de helmstok (`parts.tillerTip`); `updateSheets` tekent groot- en fokkenschoot naar de handen. `character.js` heeft `reach(hand, punt)` (arm-IK) en `hand(i, punt)`. Gezicht: `pose({ mood: 'happy' | 'oh' })`, knipperen vanzelf.
+**Verklikkers:** `parts.tells` (alleen eigen boot), `updateTelltales(parts, {aoa, jaoa, jibMode}, t)` in boat.js.
+**Detail en snelheid:** zeilers op laag 2 (camera + zonschaduw, niet in de waterspiegeling); detailniveau in `pose()` (> 24 m geen kleine onderdelen, > 170 m niet tekenen). Nieuwe objecten met veel kleine onderdelen ook zo doen.
+**Wereld:** `src/world/solids.js` (harde dingen, `pushOut`), `src/world/npcs.js` (scouts lopen/zitten/zwaaien), haven met meertouwen/stootkussens/bankjes/lantaarns/clubhuisbord in `marina.js` (`BENCHES` in start.js), eenden in `ai-boats.js` (`updateDucks`).
+**Lessen en wedstrijd:** `src/core/lessons.js`: `LESSONS` (id, titel, intro, tip, optioneel `setup`/`start`, `steps[{txt, ok(state, dt)}]`), boeien met `makeBuoy`, `openWaterPoint` voor veilige plekken, `held()` voor "x seconden volhouden". Logboek (`logbook`, `lv_log`). Overstag/gijp = wind wisselt van kant (twa < 90 / > 90).
+**Sfeer:** tijd van de dag `TIMES`/`setTimeOfDay` en weer `WEATHER`/`setWeather` in sky.js (lucht-uniforms, zon, licht, nevel, `GLOW_MATS` voor ramen/lantaarns 's avonds); regen in spray.js; fotomodus (`togglePhoto`, `takePhoto`) in input.js; geluiden (`sfx`, klapperend zeil, regen) in audio.js.
+**Samen spelen:** presence heeft `id`, `m` (`boat`/`foot`/`ride`), `f` (lopen), `ride` (id van de schipper), `lk` (uiterlijk). `placePeerSailor`/`hostBoat`/`ridersOf` in multiplayer.js; meevaren = `me.mode = 'ride'` (walker.js).
+**Toetsen** (alle): WASD/pijltjes, Shift, spatie, Enter (in/uit/meevaren), Q/E, F (bak), J (fok auto), Z, K, C, V, +/−, R, H, P (zeiler), O (polar), L (lessen), X (foto), T (tijd), G (weer). Kies voor nieuwe toetsen een vrije letter en zet hem in de hulp en de README.
 
 **Omslaan:** ligt de boot > 1 s plat (up.y < 0.35) dan melding, na 5 s `rightBoat()` (rechtop op dezelfde plek, schoten gevierd).
 

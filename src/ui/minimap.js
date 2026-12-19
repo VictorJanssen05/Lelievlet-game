@@ -36,6 +36,8 @@ function drawMinimap() {
   mg.drawImage(mapBase, 0, 0, W, W);
   // smooth wind field over the water: darker = more wind, lighter = less; small arrows = local wind direction
   mg.drawImage(gustCanvas, 0, 0, W, W);
+  // lesson buoys
+  for (const b of lesson.buoys) { const [px, pz] = P(b.x, b.z); mg.fillStyle = '#ff7a1a'; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.arc(px, pz, 7, 0, 6.29); mg.fill(); mg.stroke(); }
   // other players
   for (const p of peers.values()) { if (!p.s) continue; const [px, pz] = P(p.s.x, p.s.z); mg.fillStyle = p.color || '#ffd23c'; mg.beginPath(); mg.arc(px, pz, 6, 0, 6.29); mg.fill(); }
   // me

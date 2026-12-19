@@ -57,20 +57,32 @@ function hullMaterial() {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uSheer = { value: sheer }; sh.uniforms.uRail = { value: rail }; sh.uniforms.uSx = { value: new THREE.Vector2(st[0][0], st[1][0] - st[0][0]) };
     sh.uniforms.uRed = { value: COL.hull }; sh.uniforms.uYel = { value: COL.stripe }; sh.uniforms.uBei = { value: COL.rail };
-    sh.vertexShader = 'varying vec3 vLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLoc = position;');
-    sh.fragmentShader = 'varying vec3 vLoc; uniform float uSheer[64]; uniform float uRail[64]; uniform vec2 uSx; uniform vec3 uRed, uYel, uBei;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    sh.vertexShader = 'varying vec3 vLoc; varying vec3 vNrm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLoc = position; vNrm = normal;');
+    sh.fragmentShader = 'varying vec3 vLoc; varying vec3 vNrm; uniform float uSheer[64]; uniform float uRail[64]; uniform vec2 uSx; uniform vec3 uRed, uYel, uBei;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { float f = clamp((vLoc.x - uSx.x) / uSx.y, 0.0, 62.99); int i = int(f); float u = f - float(i);
         float ys = mix(uSheer[i], uSheer[i + 1], u), yr = mix(uRail[i], uRail[i + 1], u);
         if (vColor.r > 0.1 && vColor.g < 0.03) { // outer skin (wine red only)
           vec3 c = uRed;                                             // wine-red planking
           float e = fwidth(vLoc.y) * 0.8;
-          c = mix(c, uYel, (1.0 - smoothstep(0.024 - e, 0.024 + e, abs(vLoc.y - yr))));  // yellow lower rubbing strake
+          float transom = step(vLoc.x, uSx.x + 0.3) * step(vNrm.x, -0.55);  // the flat stern: no strake there
+          c = mix(c, uYel, (1.0 - smoothstep(0.024 - e, 0.024 + e, abs(vLoc.y - yr))) * (1.0 - transom));  // yellow lower rubbing strake
           c = mix(c, uBei, smoothstep(ys - 0.052 - e, ys - 0.052 + e, vLoc.y));  // varnished gunwale on top
           c = mix(vec3(0.012, 0.012, 0.014), c, smoothstep(-0.062 - e, -0.062 + e, vLoc.y)); // black underwater body (antifouling)
           diffuseColor.rgb = c;
         } }`);
   };
   return (MODEL_MATS.hull = m);
+}
+function antifoulMaterial(key, yOff) { // like the hull: black antifouling below the waterline (boat-local y < -0.062)
+  if (MODEL_MATS[key]) return MODEL_MATS[key];
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uOff = { value: yOff };
+    sh.vertexShader = 'varying float vY; uniform float uOff;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vY = position.y + uOff;');
+    sh.fragmentShader = 'varying float vY;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float e = fwidth(vY) * 0.8; diffuseColor.rgb = mix(vec3(0.012, 0.012, 0.014), diffuseColor.rgb, smoothstep(-0.062 - e, -0.062 + e, vY)); }`);
+  };
+  return (MODEL_MATS[key] = m);
 }
 function modelMesh(name, rough = 0.42) {
   const g = modelGeo(name); if (!g) return null;
@@ -226,7 +238,8 @@ function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = f
   if (MM) {
     group.add(modelMesh(lowDetail ? 'hull_lo' : 'hull'));
     mastX = MM.mastX; mastTop = MM.mastFoot + MM.mastLen; boomY = 0.95; boomLen = MM.boomLen; gaffLen = MM.gaffLen; stem = MM.stem;
-    group.add(modelMesh('mast', 0.4));
+    const mast = modelMesh('mast', 0.4), mc = MM.mastFoot + MM.mastLen / 2; // the STL is upside down (heel tenon at the top)
+    mast.geometry = mast.geometry.clone().translate(0, -mc, 0).rotateX(Math.PI).translate(0, mc, 0); group.add(mast);
     const brownM = new THREE.MeshStandardMaterial({ color: COL.brown, roughness: 0.55 });
     for (const tx of [-0.575, 0.375]) { const t = (tx - XS) / HL, w = 2 * (hullHB(t) - 0.075); const d = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, w), brownM); d.position.set(tx, 0.392, 0); d.castShadow = d.receiveShadow = true; group.add(d); }
     if (!lowDetail) for (const [nm, x, y, z, rz] of [['oar', -0.8, 0.44, 0.5, 0.0], ['oar', -0.8, 0.44, -0.5, 0.0], ['soar', 1.3, 0.5, -0.27, 0.075]]) { const o = modelMesh(nm, 0.45); o.position.set(x, y, z); o.rotation.z = rz; group.add(o); }
@@ -261,6 +274,7 @@ function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = f
   const throatY = MM ? (MM.mastFoot + MM.mastLen * 0.71) - boomY : 2.6, gAng = MM ? 54 * Math.PI / 180 : 0.95;
   const throat = [0.06, throatY], peak = [0.06 - Math.cos(gAng) * (gaffLen - 0.1), throatY + Math.sin(gAng) * (gaffLen - 0.1)];
   const gaff = MM ? modelMesh('gaff', 0.4) : new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, gaffLen, 8).translate(0, gaffLen / 2, 0), woodM);
+  if (MM) gaff.geometry = gaff.geometry.clone().rotateY(Math.PI); // the jaws must embrace the mast (they pointed aft)
   gaff.position.set(0, throatY, 0); gaff.rotation.z = Math.PI / 2 - gAng; gaff.castShadow = true; boom.add(gaff);
   const mc = [[0.07, 0.05], [-(boomLen - 0.12), 0.06], peak, throat], L = sailUVFrame(mc);
   const poly = mc.map((p) => toUV(L, p)), at = (x, y) => toUV(L, [x, y]);
@@ -276,24 +290,55 @@ function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = f
   // rudder on its raked hinge + centreboard on its pivot
   if (MM) {
     const ha = new THREE.Vector3(...MM.hinge[0]), hb = new THREE.Vector3(...MM.hinge[1]), hp = ha.clone().lerp(hb, 0.5);
-    const rud = new THREE.Group(); rud.position.copy(hp); const rm = modelMesh('rudder', 0.42); rm.geometry = rm.geometry.clone().translate(-hp.x, -hp.y, -hp.z); rud.add(rm); group.add(rud);
+    const rud = new THREE.Group(); rud.position.copy(hp); const rm = modelMesh('rudder', 0.42); rm.geometry = rm.geometry.clone().translate(-hp.x, -hp.y, -hp.z); rm.material = antifoulMaterial('rudder', hp.y); rud.add(rm); group.add(rud);
     parts.rud = rud; parts.rudAxis = hb.clone().sub(ha).normalize();
+    { const p = rm.geometry.attributes.position; let k = 0; for (let i = 1; i < p.count; i++) if (p.getX(i) > p.getX(k)) k = i; parts.tillerTip = new THREE.Vector3(p.getX(k) - 0.06, p.getY(k), 0); } // hand grip, rudder-local
     const pv = new THREE.Vector3(...MM.pivot), brd = new THREE.Group(); brd.position.copy(pv);
-    const bm = modelMesh('board', 0.5); bm.geometry = bm.geometry.clone().translate(-pv.x, -pv.y, -pv.z); brd.add(bm); group.add(brd); parts.board = brd;
+    const bm = modelMesh('board', 0.5); bm.geometry = bm.geometry.clone().translate(-pv.x, -pv.y, -pv.z); bm.material = antifoulMaterial('board', pv.y); brd.add(bm); group.add(brd); parts.board = brd;
   } else {
     const rud = new THREE.Group(); rud.position.set(XS - 0.04, 0.32, 0); group.add(rud);
     const rb = new THREE.Shape([new THREE.Vector2(0, 0.15), new THREE.Vector2(-0.12, 0.15), new THREE.Vector2(-0.42, -0.25), new THREE.Vector2(-0.38, -0.75), new THREE.Vector2(0, -0.75)]);
     rud.add(add(new THREE.Mesh(new THREE.ExtrudeGeometry(rb, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015), new THREE.MeshStandardMaterial({ color: COL.hull, roughness: 0.42 }))));
     rud.add(add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 1.2, 8).rotateZ(Math.PI / 2 + 0.12).translate(0.58, 0.2, 0), woodM)));
-    parts.rud = rud; parts.rudAxis = new THREE.Vector3(0, 1, 0);
+    parts.rud = rud; parts.rudAxis = new THREE.Vector3(0, 1, 0); parts.tillerTip = new THREE.Vector3(1.1, 0.3, 0);
   }
   if (crew) {
     const helm = person(srgb(0.95, 0.45, 0.08)); group.add(helm); helm.userData = { x: -1.6, s: 1 };
     const mate = person(srgb(0.95, 0.75, 0.1)); group.add(mate); mate.userData = { x: -0.25, s: 1 };
     parts.crew.push(helm, mate);
   }
-  Object.assign(parts, { boom, main, jib });
+  Object.assign(parts, { boom, main, jib, gaff });
+  // telltales (verklikkers) on main and jib, both sides; only on your own boat (they teach trimming)
+  if (logo) {
+    const rg = new THREE.PlaneGeometry(0.28, 0.032, 6, 1).translate(0.14, 0, 0);
+    parts.tells = [];
+    for (const [sail, i, j] of [[main, 2, 4], [main, 2, 8], [jib, 3, 3], [jib, 3, 7]]) for (const s of [-1, 1]) {
+      const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: s > 0 ? 0x2ecc40 : 0xff3b30, side: THREE.DoubleSide }));
+      (sail === main ? boom : group).add(m); parts.tells.push({ m, sail, i, j, s, ph: Math.random() * 9 });
+    }
+  }
   return { group, parts };
+}
+// telltales: streaming aft when the sail is trimmed well; the windward one lifts and spins when the sail luffs
+// (angle of attack too small), the leeward one when the sail is stalled (too big).
+const _tp = new THREE.Vector3(), _tq = new THREE.Vector3(), _tu = new THREE.Vector3(), _tn = new THREE.Vector3(), _tm = new THREE.Vector3(), _tM = new THREE.Matrix4(), _tQ = new THREE.Quaternion(), _tE = new THREE.Euler();
+function updateTelltales(P, st, t) {
+  if (!P.tells) return;
+  const vtx = (g, i, j, out) => out.fromBufferAttribute(g.attributes.position, j * (SAIL_NU + 1) + i);
+  for (const T of P.tells) {
+    const g = T.sail.geometry, isMain = T.sail === P.main;
+    vtx(g, T.i, T.j, _tp); vtx(g, T.i + 1, T.j, _tq); vtx(g, T.i, T.j + 1, _tu); vtx(g, Math.round(SAIL_NU / 2), T.j, _tm);
+    const chord = _tq.sub(_tp).normalize(), up = _tu.sub(_tp), n = _tn.crossVectors(chord, up).normalize();
+    up.crossVectors(n, chord);
+    const leeward = Math.sign(_tm.sub(_tp).dot(n)) || 1;            // the sail bulges to leeward
+    const aoa = isMain ? st.aoa : st.jaoa, mode = isMain ? 'normal' : (st.jibMode || 'normal');
+    const luff = mode === 'los' || (aoa ?? 0.3) < 0.09, stall = (aoa ?? 0.3) > 0.45;
+    const bad = (luff && T.s !== leeward) || (stall && T.s === leeward), k = t * 1.0 + T.ph;
+    const lift = bad ? 0.5 + 0.6 * Math.sin(k * 11) : 0.04 * Math.sin(k * 23);
+    const flap = bad ? T.s * (0.6 + 0.7 * Math.sin(k * 7)) : T.s * (0.15 + 0.08 * Math.sin(k * 19));
+    _tM.makeBasis(chord, up, n); _tQ.setFromRotationMatrix(_tM).multiply(new THREE.Quaternion().setFromEuler(_tE.set(0, -flap, lift)));
+    T.m.quaternion.copy(_tQ); T.m.position.copy(_tp).addScaledVector(n, T.s * 0.014);
+  }
 }
 function poseBoat(P, st, t, animSails = true) {
   P.boom.rotation.y = st.boom;

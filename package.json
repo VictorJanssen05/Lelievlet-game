@@ -13,7 +13,8 @@
     "lint": "eslint src scripts tests",
     "format": "prettier --write \"src/**/*.{js,html}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\"",
     "check": "npm run lint && npm test && npm run build",
-    "test:phys4": "node --test tests/physics4-accept.mjs"
+    "test:phys4": "node --test tests/physics4-accept.mjs",
+    "polar": "node tools/polar.mjs"
   },
   "dependencies": {
     "cannon-es": "0.20.0",
@@ -23,6 +24,7 @@
     "eslint": "^9.0.0",
     "@eslint/js": "^9.0.0",
     "globals": "^15.0.0",
-    "prettier": "^3.3.0"
+    "prettier": "^3.3.0",
+    "playwright": "1.66.1"
   }
 }

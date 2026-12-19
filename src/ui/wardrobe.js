@@ -4,7 +4,7 @@
 let wardrobeOpen = false;
 const wr = { tab: 'gezicht', undo: [], cam: null };
 const WR_TABS = [['gezicht', 'Gezicht'], ['haar', 'Haar'], ['hoofd', 'Hoofd'], ['kleding', 'Kleding'], ['scouting', 'Scouting'], ['naam', 'Naam']];
-const WR_NAMES = { kort: 'Kort', lang: 'Lang', staart: 'Staart', krullen: 'Krullen', knot: 'Knot', kaal: 'Kaal', geen: 'Geen', pet: 'Pet', muts: 'Muts', zonnehoed: 'Zonnehoed' };
+const WR_NAMES = { kort: 'Kort', lang: 'Lang', staart: 'Staart', krullen: 'Krullen', knot: 'Knot', kaal: 'Kaal', geen: 'Geen', pet: 'Pet', muts: 'Muts', zonnehoed: 'Zonnehoed', pony: 'Pony', stekels: 'Stekeltjes', scoutshoed: 'Scoutshoed' };
 function hasSavedLook() { try { return localStorage.getItem('lv_look') !== null; } catch (e) { return true; } }
 function saveLook() { try { localStorage.setItem('lv_look', JSON.stringify(sailor.look)); } catch (e) {} }
 

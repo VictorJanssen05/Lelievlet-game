@@ -8,8 +8,14 @@ function facadeTex(floors, cols, base, win) {
     g.fillStyle = '#f4f1ea'; g.fillRect(k * cw + cw * 0.2 - 3, f * fh + fh * 0.22 - 3, cw * 0.6 + 6, fh * 0.56 + 6);
     g.fillStyle = win; g.fillRect(k * cw + cw * 0.2, f * fh + fh * 0.22, cw * 0.6, fh * 0.56);
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  // glow map for the evening: about 60% of the windows lit, warm
+  const e = document.createElement('canvas'); e.width = e.height = 256; const eg = e.getContext('2d'); eg.fillStyle = '#000'; eg.fillRect(0, 0, 256, 256);
+  for (let f = 0; f < floors; f++) for (let k = 0; k < cols; k++) if (Math.random() < 0.6) { eg.fillStyle = `rgb(${200 + Math.random() * 55},${150 + Math.random() * 60},${70 + Math.random() * 50})`; eg.fillRect(k * cw + cw * 0.2, f * fh + fh * 0.22, cw * 0.6, fh * 0.56); }
+  t.userData.glow = new THREE.CanvasTexture(e); t.userData.glow.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
+function glowMat(tex) { const m = new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex.userData.glow, emissive: 0x000000 }); GLOW_MATS.push(m); return m; }
 function prismGeo() { // unit gable roof: base 1x1 at y=0, ridge along x at y=1
   const v = [-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 1, 0, -0.5, 1, 0, -0.5, 0, 0.5, 0.5, 0, 0.5];
   const idx = [0, 3, 1, 1, 3, 2, 4, 5, 2, 4, 2, 3, 0, 4, 3, 1, 2, 5];
@@ -19,8 +25,8 @@ function prismGeo() { // unit gable roof: base 1x1 at y=0, ridge along x at y=1
 {
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const roofG = prismGeo(); roofG.computeVertexNormals();
-  const villaMat = new THREE.MeshLambertMaterial({ map: facadeTex(2, 3, '#ffffff', '#2a3238') });
-  const flatMat = new THREE.MeshLambertMaterial({ map: facadeTex(5, 6, '#ffffff', '#2c343a') });
+  const villaMat = glowMat(facadeTex(2, 3, '#ffffff', '#2a3238'));
+  const flatMat = glowMat(facadeTex(5, 6, '#ffffff', '#2c343a'));
   const roofMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const towerMat = new THREE.MeshLambertMaterial({ map: facadeTex(14, 8, '#d0d6dc', '#56636e') });
   const villas = [], flats = [], towers = [];
@@ -46,6 +52,7 @@ function prismGeo() { // unit gable roof: base 1x1 at y=0, ridge along x at y=1
     const walls = new THREE.InstancedMesh(box, mat, list.length);
     const roofs = withRoof ? new THREE.InstancedMesh(roofG, roofMat, list.length) : null;
     list.forEach((b, i) => {
+      if (!b.y) addSolidBox(b.x, b.z, b.rot, b.w, b.d);
       const y = b.y ?? (groundH(b.x, b.z, landSDF(b.x, b.z)) - 0.3);
       q.setFromAxisAngle(Y, b.rot);
       m.compose(p.set(b.x, y, b.z), q, s.set(b.w, b.h, b.d)); walls.setMatrixAt(i, m); walls.setColorAt(i, b.wall);
@@ -53,6 +60,7 @@ function prismGeo() { // unit gable roof: base 1x1 at y=0, ridge along x at y=1
     });
     scene.add(walls); if (roofs) scene.add(roofs);
   }
+  applyGlow();
   inst(villas, villaMat, true); inst(flats, flatMat, false); inst(towers.map((t) => ({ ...t, y: 0.5 })), towerMat, false);
   // Euromast-like observation tower
   const em = new THREE.Group(), conc = new THREE.MeshLambertMaterial({ color: srgb(0.8, 0.8, 0.78) });

@@ -8,4 +8,13 @@ async function loadModelData() {
   } catch (e) { console.warn('model not loaded, using built-in hull', e); return null; }
 }
 const MODEL = await loadModelData();
+// The traced hull stations have a spike at x = 0.55 m (sheer and rubbing strake ~3.5 cm too high): that made a kink
+// in the yellow strake and the gunwale. Smooth single-station spikes in those two columns (2 = sheer, 5 = strake).
+function smoothStations(st) {
+  for (const k of [2, 5]) for (let i = 1; i < st.length - 1; i++) {
+    const avg = (st[i - 1][k] + st[i + 1][k]) / 2;
+    if (Math.abs(st[i][k] - avg) > 0.015) st[i][k] = avg;
+  }
+}
+if (MODEL) smoothStations(MODEL.meta.stations);
 if (MODEL) { BOAT.mastX = MODEL.meta.mastX; setHullPoints(MODEL.meta.stations); }
