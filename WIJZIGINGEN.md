@@ -2,6 +2,19 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 – "Jouw zeiler" (stap 3 van PLAN-PERSONAGES.md)
+
+- **Paneel "Jouw zeiler"** (`src/ui/wardrobe.js`, CSS in `src/index.html`): tabbladen Gezicht (huidskleur), Haar (kapsel en kleur), Hoofd (hoed en kleur), Kleding (jas, broek), Scouting (zwemvest, das en rand van de das) en Naam. Elke keuze is meteen te zien op je zeiler op de steiger en wordt bewaard op je apparaat.
+- Knoppen 🎲 **Willekeurig**, ↶ **Terug** (stap voor stap terug) en ✔ **Klaar**. Bij Klaar zwaait je zeiler (nieuwe beweging `wave`).
+- **Eerste keer** opent het paneel vanzelf na "Beginnen". Daarna via de knop 👕 of toets **P**, alleen aan wal. Escape of P sluit het. Terwijl het open is staat lopen stil.
+- Camera zoomt in op je zeiler; op de laptop staat het paneel rechts, op de telefoon onderin.
+- Het **naamveld** is van het hulpscherm naar het tabblad Naam verhuisd.
+- **Samen varen:** je uiterlijk gaat mee (`lk`, 10 getallen) en andere spelers zien jouw zeiler aan het roer van jouw boot. Sta je aan wal, dan zien zij je boot zonder stuurman (lopend zien komt in stap 4).
+- Invoervelden zijn weer selecteerbaar (nodig voor typen op de iPhone).
+
+**Getest** in Chromium: paneel opent de eerste keer vanzelf, keuzes veranderen het figuur en worden bewaard, Terug en Willekeurig, naam opslaan, Escape sluit en zwaait, P opent (in de boot niet), na herladen bewaard en niet meer vanzelf open, kapotte opgeslagen gegevens → spel start met het standaarduiterlijk. Laptop 900×560 en telefoon 390×844. `npm run check` groen.
+**Nog niet:** de extra spullen (bril, sproeten, baard, scoutingblouse, rugzak, handschoenen) en de Maasgroep-das wachten op Sasha.
+
 ## 2026-12-19 – Personage, lopen en in- en uitstappen (stap 1 en 2 van PLAN-PERSONAGES.md)
 
 Gekozen: optie A (eigen figuur in code), later optie B (kant-en-klare figuren).

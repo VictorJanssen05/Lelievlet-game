@@ -15,16 +15,18 @@ function nameTag(text, col) {
 function myState() {
   const p = B.body.position, q = B.body.quaternion, r = (v, k = 100) => Math.round(v * k) / k;
   return { v: 1, n: myName, x: r(p.x), y: r(p.y), z: r(p.z), q: [r(q.x, 1e4), r(q.y, 1e4), r(q.z, 1e4), r(q.w, 1e4)], b: r(B.boom), j: r(B.jib), ru: r(B.rudder), bd: r(B.board), sd: B.side, cs: B.crewSide || 1,
-    sf: Math.round(B.sailForce), fa: r(B.fa), fr: r(B.fr), h: r(B.heel), w: { l: windLevel, f: r(windBaseFrom, 1000), t: windChangedAt }, t: Date.now() };
+    sf: Math.round(B.sailForce), fa: r(B.fa), fr: r(B.fr), h: r(B.heel), w: { l: windLevel, f: r(windBaseFrom, 1000), t: windChangedAt }, lk: lookToArr(sailor.look), m: me.mode, t: Date.now() };
 }
 function peerBoat(P, st) {
   if (!P.boat) {
     P.color = `hsl(${hue(P.id)},85%,60%)`;
-    P.boat = buildLelievlet({ logo: false, crew: true, lowDetail: true }); scene.add(P.boat.group);
+    P.boat = buildLelievlet({ logo: false, crew: false, lowDetail: true }); scene.add(P.boat.group);
+    P.sailor = makeSailor(arrToLook(st.lk)); P.boat.group.add(P.sailor.group); P.lk = JSON.stringify(st.lk || null); P.side = 1; // their own sailor at the helm
     shapeSail(P.boat.parts.main, 1, 0.18, 0, 0);
     P.st = { boom: 0, jib: 0, rudder: 0, sailForce: 160, side: 1, flap: 0, fa: -1, fr: 0, heel: 0, board: 1, crewSide: 1 };
     P.pos = new THREE.Vector3(st.x, st.y, st.z); P.quat = new THREE.Quaternion(...st.q);
   }
+  const lk = JSON.stringify(st.lk || null); if (lk !== P.lk) { P.lk = lk; P.sailor.setLook(arrToLook(st.lk)); }
   if (P.tagName !== st.n) { if (P.tag) P.boat.group.remove(P.tag); P.tag = nameTag(st.n || 'Zeiler', P.color); P.tag.position.set(0, 6.4, 0); P.boat.group.add(P.tag); P.tagName = st.n; }
 }
 function applyPeers(list) {
@@ -49,6 +51,10 @@ function updatePeers(dt) {
     Object.assign(P.st, { boom: lerp(P.st.boom, st.b, k), jib: lerp(P.st.jib, st.j, k), rudder: st.ru, board: st.bd, side: st.sd, fa: st.fa, fr: st.fr, heel: st.h, sailForce: st.sf, crewSide: st.cs });
     P.boat.parts.main.scale.z = st.sd;
     poseBoat(P.boat.parts, P.st, simT, false);
+    // their sailor: at the helm, or not in the boat when they are walking (seeing them walk comes in step 4)
+    P.side += clamp((st.cs || 1) - P.side, -dt * 2.2, dt * 2.2);
+    P.sailor.group.visible = st.m !== 'foot';
+    if (P.sailor.group.visible) seat(P.sailor, -1.6, P.side, 'helm', simT, st.h || 0);
   }
 }
 (async () => {

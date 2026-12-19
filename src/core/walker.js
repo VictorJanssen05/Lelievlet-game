@@ -2,7 +2,7 @@
 // me.mode: 'foot' (walking or swimming) or 'boat' (at the helm). The game starts on the jetty next to the boat.
 // While nobody is aboard the boat is held at its mooring spot (B.moor) with its sheets let go.
 const WALK_V = 1.7, RUN_V = 3.6, SWIM_V = 0.9, BOARD_R = 3.0, PIER_DECK = 0.695;
-const me = { mode: 'foot', x: 0, y: 0, z: 0, yaw: 0, vy: 0, speed: 0, phase: 0, swim: false, air: false, jump: false, near: false };
+const me = { wave: 0, mode: 'foot', x: 0, y: 0, z: 0, yaw: 0, vy: 0, speed: 0, phase: 0, swim: false, air: false, jump: false, near: false };
 const move = { x: 0, z: 0, run: false };       // walking input: x = right, z = forward (screen), -1..1
 const unmanned = { rudder: 0, sheet: 1, jibSheet: 1, jibMode: 'los', board: 1 };
 function loadLook() { try { return cleanLook(JSON.parse(localStorage.getItem('lv_look') || 'null') || DEFAULT_LOOK); } catch (e) { return cleanLook(DEFAULT_LOOK); } }
@@ -131,7 +131,8 @@ function updateWalker(dt) {
     me.phase += dt * (me.swim ? 2.6 : 2 * Math.PI * (0.9 + me.speed * 0.42) / 2) * (me.swim ? 1 : Math.min(1, me.speed / 0.3 + 0.2));
     sailor.group.position.set(me.x, me.y, me.z);
     sailor.group.rotation.set(0, Math.PI / 2 - me.yaw, 0);
-    const mode = me.air ? 'jump' : me.swim ? 'swim' : me.speed > 2.4 ? 'run' : me.speed > 0.15 ? 'walk' : 'stand';
+    if (me.wave > 0) me.wave -= dt;
+    const mode = me.air ? 'jump' : me.swim ? 'swim' : me.speed > 2.4 ? 'run' : me.speed > 0.15 ? 'walk' : me.wave > 0 ? 'wave' : 'stand';
     sailor.pose({ mode, phase: me.phase, speed: me.speed, t });
     me.near = distToBoat(me.x, me.z) < BOARD_R && Math.abs(me.y - B.body.position.y) < 1.6;
   } else {
@@ -145,10 +146,10 @@ function updateWalker(dt) {
   seatSide.mate += clamp((B.crewSide || 1) - seatSide.mate, -dt * 2.2, dt * 2.2);
   seat(mate, -0.35, seatSide.mate, me.mode === 'boat' ? 'hike' : 'sit', t + 3);
 }
-function seat(S, x, side, mode, t) { // place a sailor on the side deck at station x; side -1..1 (port..starboard)
+function seat(S, x, side, mode, t, heel = B.heel) { // place a sailor on the side deck at station x; side -1..1 (port..starboard)
   const tt = (x - XS) / HL, w = hullHB(tt) - 0.14, ys = hullYS(tt) - 0.04;
   S.group.position.set(x, ys - HIP_H, side * w);
   S.group.rotation.set(0, side * (Math.PI / 2 - 0.45), 0);     // facing in and a bit forward; crossing over = facing forward
-  const lean = mode === 'sit' ? 0 : clamp(0.12 + Math.abs(B.heel || 0) * 1.3, 0, 0.75) * Math.abs(side);
+  const lean = mode === 'sit' ? 0 : clamp(0.12 + Math.abs(heel || 0) * 1.3, 0, 0.75) * Math.abs(side);
   S.pose({ mode, lean, t });
 }

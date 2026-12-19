@@ -45,6 +45,26 @@
   body.foot #rudderWrap, body.foot #sheetWrap, body.foot #jibBtn, body.foot #boardBtn, body.foot #compass { display: none; }
   body.foot.touch #joy { display: block; position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; touch-action: none; }
   #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #e8d4a8; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; }
+  /* "Jouw zeiler" */
+  input { user-select: text; -webkit-user-select: text; }
+  #wardrobe { position: fixed; right: calc(12px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 350px; padding: 14px; display: flex; flex-direction: column; gap: 10px; z-index: 8; }
+  #wardrobe.hidden { display: none; }
+  .wr-head { font-size: 20px; font-weight: 800; }
+  .wr-tabs { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
+  .wr-tab, .wr-pick { white-space: nowrap; padding: 9px 12px; min-height: 44px; border-radius: 12px; }
+  .wr-tab.on, .wr-pick.on { background: #c0392b; border-color: #fff8; }
+  .wr-scroll { flex: 1; overflow-y: auto; touch-action: pan-y; min-height: 0; }
+  .wr-label { font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; opacity: .85; margin: 10px 0 6px; }
+  .wr-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .sw.on { border: 4px solid #fff; transform: scale(1.06); }
+  #nameInput { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid #fff4; background: #0005; color: #fff; width: 100%; }
+  .wr-foot { display: flex; gap: 6px; flex-shrink: 0; }
+  .wr-foot button { flex: 1; min-height: 46px; border-radius: 12px; }
+  .wr-foot .go { flex: 1.3; background: #c0392b; border: none; font-weight: 800; font-size: 15px; }
+  .wr-foot button:disabled { opacity: .4; }
+  body.wardrobe #hud, body.wardrobe #buttons, body.wardrobe #minimap, body.wardrobe #compass, body.wardrobe #joy, body.wardrobe #jumpBtn, body.wardrobe #tip { display: none !important; }
+  @media (max-width: 700px) { .wr-tabs { flex-wrap: nowrap; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; } #wardrobe { left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; height: 50vh; } }
   body.foot.touch #jumpBtn { display: block; position: fixed; right: calc(22px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); width: 86px; height: 86px; border-radius: 50%; font-weight: 700; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #9fb7c9; z-index: 20; font-size: 16px; font-weight: 600; }
   @media (max-width: 600px) { #compass { width: 132px; height: 132px; top: calc(150px + env(safe-area-inset-top)); bottom: auto; left: 12px; transform: none; } #tip { top: calc(290px + env(safe-area-inset-top)); } }
@@ -74,7 +94,7 @@
   <button class="glass" id="boardBtn">⬇ Zwaard neer</button>
   <button class="glass" id="jibBtn">⛵ Fok normaal</button>
   <button class="glass" id="inBtn" style="background:rgba(192,57,43,.75)">⛵ Instappen</button>
-  <div class="r"><button class="glass" id="soundBtn">🔊</button><button class="glass" id="resetBtn">⟲</button><button class="glass" id="helpBtn">?</button></div>
+  <div class="r"><button class="glass" id="wrBtn" title="Jouw zeiler (P)">👕</button><button class="glass" id="soundBtn">🔊</button><button class="glass" id="resetBtn">⟲</button><button class="glass" id="helpBtn">?</button></div>
 </div>
 
 <div id="rudderWrap" class="glass">
@@ -88,6 +108,15 @@
   </div>
 </div>
 
+<div id="wardrobe" class="glass hidden">
+  <div class="wr-head">Jouw zeiler</div>
+  <div id="wrTabs" class="wr-tabs"></div>
+  <div class="wr-scroll">
+    <div id="wrBody"></div>
+    <div id="wrName" class="hidden"><div class="wr-label">Jouw naam (zien andere zeilers)</div><input id="nameInput" maxlength="14" autocomplete="off"></div>
+  </div>
+  <div class="wr-foot"><button class="glass" id="wrRandom">🎲 Willekeurig</button><button class="glass" id="wrUndo">↶ Terug</button><button class="go" id="wrDone">✔ Klaar</button></div>
+</div>
 <div id="joy" class="glass"><div id="joyKnob"></div></div>
 <button id="jumpBtn" class="glass">Springen</button>
 
@@ -123,7 +152,7 @@
       <li>De bemanning hangt vanzelf uit. Helt de boot te veel, vier dan de schoot. Sla je toch om, dan wordt de boot na een paar seconden rechtgezet.</li>
       <li>Andere boten, de steigers en de aangemeerde boten zijn hard: je kunt ertegen botsen. De andere boten kruisen op tegen de wind in, net als jij.</li>
     </ul>
-    <div style="margin-top:10px;font-size:13px">Jouw naam (zien andere zeilers): <input id="nameInput" maxlength="14" style="font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid #fff4;background:#0004;color:#fff;width:150px"></div>
+    <div style="margin-top:10px;font-size:13px">Je naam en hoe je zeiler eruitziet pas je aan met de knop 👕 of toets <b>P</b> (als je aan wal staat).</div>
     <div style="font-size:12px;opacity:.85;margin-top:4px">Samen varen werkt alleen in de Claude-versie van dit spel: iedereen die die tegelijk open heeft, vaart mee op dezelfde plas. Op de gewone website vaar je alleen.</div>
     <button class="go" id="helpClose">Verder zeilen</button>
   </div>

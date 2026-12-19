@@ -44,9 +44,11 @@ function tick(now) {
   } else {
     // on foot: WASD / arrows / joystick move the sailor (relative to the camera), Shift = run
     input.rudder = 0; input.player = 0;
+    if (wardrobeOpen) { move.x = move.z = 0; move.run = false; } else {
     move.z = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
     move.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
     move.run = !!(keys.ShiftLeft || keys.ShiftRight) || Math.hypot(joy.x, joy.y) > 0.92;
+    }
   }
 
   // natural wind shifts
@@ -121,6 +123,7 @@ function tick(now) {
   // camera
   const onFoot = me.mode === 'foot';
   const target = onFoot ? tmpV.set(me.x, me.y + 1.15 + cam.offY, me.z) : tmpV.set(bp.x, bp.y + 1.3 + cam.offY, bp.z);
+  if (cam.offSide) target.add(new THREE.Vector3(-Math.sin(cam.yaw) * cam.offSide, 0, -Math.cos(cam.yaw) * cam.offSide)); // "Jouw zeiler": figure left of the panel
   const boatYaw = onFoot ? Math.atan2(Math.cos(me.yaw), Math.sin(me.yaw)) : Math.atan2(-fz, fx);
   cam.idle += dt;
   if (cam.mode === 2 && !onFoot) {

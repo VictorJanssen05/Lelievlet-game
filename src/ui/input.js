@@ -4,12 +4,14 @@ const assist = { on: true, hold: null, idle: 0, luff: 0 };
 const keys = {};
 addEventListener('keydown', (e) => {
   if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return; // typing a name: not steering
+  if (wardrobeOpen) { if (e.code === 'Escape' || e.code === 'KeyP') closeWardrobe(); return; } // panel open: no game keys
   if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') e.preventDefault(); // not 'clicking' the last button again
   keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyR') resetGame();
   if (e.code === 'Enter' || e.code === 'NumpadEnter') toggleAboard();
   if (e.code === 'Space') me.jump = true;
+  if (e.code === 'KeyP') openWardrobe();
   if (e.code === 'KeyF') cycleJib();
   if (e.code === 'KeyC') cycleCam();
   if (e.code === 'Equal' || e.code === 'NumpadAdd') setWind(windLevel + 1, true);
@@ -34,7 +36,7 @@ sliderSetup($('sheetTrack'), $('sheetKnob'), true, (v) => { input.sheet = v; });
 sliderSetup($('jibTrack'), $('jibKnob'), true, (v) => { input.jibSheet = v; });
 
 // camera orbit
-const cam = { yaw: 0, pitch: 0.22, dist: 12, distBoat: 12, distFoot: 5.5, idle: 0, mode: 0, tgt: new THREE.Vector3(), offY: 0 };
+const cam = { yaw: 0, pitch: 0.22, dist: 12, distBoat: 12, distFoot: 5.5, idle: 0, mode: 0, tgt: new THREE.Vector3(), offY: 0, offSide: 0 };
 const CAM_MODES = ['Volgen', 'Vrij', 'Aan boord'];
 function cycleCam() { cam.mode = (cam.mode + 1) % 3; $('camBtn').textContent = '🎥 ' + CAM_MODES[cam.mode]; if (cam.mode === 2) { cam.yaw = 0; cam.pitch = 0.05; } }
 const ptrs = new Map(); let pinch0 = 0, dist0 = 0;

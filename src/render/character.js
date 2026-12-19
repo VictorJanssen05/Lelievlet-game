@@ -2,7 +2,7 @@
 // Option A from PLAN-PERSONAGES.md: built from simple shapes and animated in code. Keep this interface when the
 // figure is swapped for glTF models later (option B):
 //   makeSailor(look) -> { group, look, setLook(look), pose(state) }
-//   state = { mode: 'stand'|'walk'|'run'|'jump'|'swim'|'sit'|'helm'|'hike', phase, speed, lean, t }
+//   state = { mode: 'stand'|'wave'|'walk'|'run'|'jump'|'swim'|'sit'|'helm'|'hike', phase, speed, lean, t }
 // The figure faces +x (like the boat), +z is its right side, feet at y = 0 when standing.
 // HIP_H is the height of the hip joint: when sitting, place the group at seatY - HIP_H.
 const HIP_H = 0.75;
@@ -17,6 +17,8 @@ function randomLook(r = Math.random) {
   return { skin: pick(LOOK_SKIN), hair: pick(LOOK_HAIR), hairCol: pick(LOOK_HAIRCOL), hat: pick(LOOK_HAT), hatCol: pick(LOOK_COL),
     jacket: pick(LOOK_COL), pants: pick(LOOK_COL), vest: r() < 0.7, das: [pick(LOOK_COL), pick(LOOK_COL)] };
 }
+function lookToArr(l) { return [l.skin, l.hair, l.hairCol, l.hat, l.hatCol, l.jacket, l.pants, l.vest ? 1 : 0, l.das[0], l.das[1]]; } // compact, for multiplayer
+function arrToLook(a) { if (!Array.isArray(a)) return cleanLook(null); return cleanLook({ skin: a[0], hair: a[1], hairCol: a[2], hat: a[3], hatCol: a[4], jacket: a[5], pants: a[6], vest: a[7] === 1, das: [a[8], a[9]] }); }
 function cleanLook(l) { // fill in missing or broken fields (e.g. an old saved look)
   const o = { ...DEFAULT_LOOK, ...(l || {}) }, ok = (v, a) => (Number.isInteger(v) && v >= 0 && v < a.length ? v : 0);
   o.skin = ok(o.skin, LOOK_SKIN); o.hair = ok(o.hair, LOOK_HAIR); o.hairCol = ok(o.hairCol, LOOK_HAIRCOL); o.hat = ok(o.hat, LOOK_HAT);
@@ -156,6 +158,9 @@ function makeSailor(look0) {
         head.rotation.y = Math.sin(t * 0.4) * 0.25;
         break;
       }
+      case 'wave': // hello: right arm up, forearm waving
+        armsDown(0.1); AR.sh.rotation.x = -2.5; AR.el.rotation.x = Math.sin(t * 10) * 0.55; AR.el.rotation.z = 0.2; head.rotation.z = 0.08; head.rotation.x = 0.12;
+        break;
       default: // stand: breathing and looking around
         armsDown(0.1); chest.scale.y = 1 + Math.sin(t * 2.2) * 0.012; head.rotation.y = Math.sin(t * 0.35) * 0.35; head.rotation.z = Math.sin(t * 0.23) * 0.06;
     }

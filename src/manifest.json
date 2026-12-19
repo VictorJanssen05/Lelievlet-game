@@ -29,5 +29,6 @@
   "src/ui/hud.js",
   "src/core/collide.js",
   "src/core/walker.js",
+  "src/ui/wardrobe.js",
   "src/core/loop.js"
 ]
