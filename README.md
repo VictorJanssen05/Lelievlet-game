@@ -50,7 +50,7 @@ Volledige Godot 4.8-port van de scouting-lelievlet zeilsimulator op de Kralingse
 ## Openen en spelen in Godot 4.8
 
 1. Open **Godot 4.8** → **Import** → selecteer `project.godot`.
-2. Druk op **F5** om `scenes/main.tscn` te starten.
+2. Druk op **F5**: je komt in het hoofdmenu (Vrij rondzeilen, Parkoers varen, CWO-oefenen). Esc in het spel = terug naar het menu.
 
 ## Headless 30-punts physics-validatie draaien
 
@@ -132,9 +132,11 @@ scripts/
   audio/                          sailing_audio.gd (procedurele wind- & water-audio)
   main.gd                         Hoofdcontroller
 scenes/
-  main.tscn                       Hoofdscène
+  main.tscn                       Hoofdscène (het zeilen zelf)
+  menus/main_menu.tscn            Hoofdmenu met spelmodi (GameState-autoload)
 tests/
   test_sail.gd                    30-punts headless natuurkunde-validatiesuite
+  test_menu.gd                    hoofdmenu → spelmodus → Esc terug naar menu
   test_physics4.gd                4-DOF-fysica: tekenchecks + gelijk aan de JavaScript-versie
   physics4_golden.json            referentiewaarden uit de JavaScript-versie (tools/physics4_golden.mjs)
 ```

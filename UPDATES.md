@@ -17,7 +17,7 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
-  - `WP-1.1` (Hoofdmenu & `GameState` autoload) is de basis waarop alle andere schermen aanhaken.
+  - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
 - **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
@@ -29,6 +29,24 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — Hoofdmenu met spelmodi + `GameState` (WP-1.1)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-1.1` (Autoload `GameState` & scène-architectuur)
+- **Wat is er veranderd:**
+  - Het spel opent nu met een **hoofdmenu** (`scenes/menus/main_menu.tscn`) met drie keuzes: **Vrij rondzeilen**, **Parkoers varen** en **CWO-oefenen**, plus een windkracht-keuze (2–6 Bft) en Afsluiten.
+  - **CWO-oefenen** toont de 16 manoeuvres uit `GAMEPLAN.md` §3.2. 13 zijn al te kiezen: je vaart dan vrij rond met een kaartje bovenin met uitleg + opdracht (Tab = in/uitklappen). Automatisch nakijken komt met `WP-1.2`/Fase 2. M01, M14 en M16 staan op "binnenkort".
+  - **Parkoers varen** laat de 19 parkoersen per tier zien (allemaal "binnenkort", Fase 3) met een knop om ondertussen vrij te zeilen.
+  - Nieuwe autoload **`GameState`** (`mode`, `selection`, `selection_info`, `wind_level`, `start()`, `back_to_menu()`). In het spel: **Esc = terug naar het menu**.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd`, `scripts/ui/mode_banner.gd`, `scenes/menus/main_menu.tscn`, `tests/test_menu.gd`; gewijzigd `project.godot` (autoload), `scripts/main.gd` (+17 regels: wind uit menu, Esc/Tab, opdrachtkaartje), `scripts/launcher/launcher.gd` (gaat nu naar het menu).
+- **Getest:** headless `test_sail.gd` 43/43, `test_physics4.gd` groen, nieuwe `test_menu.gd` 17/17 (menu → manoeuvre → spel → Esc → menu → vrij varen). Menu met beeld bekeken via schermafbeeldingen (Linux). **Niet met beeld getest:** het opdrachtkaartje in het 3D-spel (alleen headless), de Godot-editor en Windows.
+- **Let op voor teamgenoten:**
+  - `launcher.gd`: de "versie startte goed"-check keek of `main.tscn` draaide; nu telt elke scène behalve de opstarter (anders zou wie binnen 5 s op Uitvaren klikt een goede download weggegooid krijgen).
+  - `main.tscn` los starten (F6) werkt nog gewoon als vrij varen; `main.gd` gebruikt `GameState` alleen als die er is.
+  - De manoeuvre-/parkoerslijst staat voorlopig in `scripts/ui/menu_catalog.gd`. Zodra `data/manoeuvres/*.json` of `data/courses/*.json` bestaan, kan het menu die lezen.
+  - Nieuwe test draaien: `--headless --path . --script res://tests/test_menu.gd`.
+
+---
 
 ### 2026-12-19 — `WP-1.2`: ManoeuvreDetector herkent koersen en manoeuvres
 - **Door:** Casper (via Claude Code)
