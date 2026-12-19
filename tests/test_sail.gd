@@ -238,10 +238,10 @@ func _initialize() -> void:
 
 	# ---- 2. Polar Speed Matrix vs VletSim polair_log.txt (uniform 6.0 m/s wind-tunnel benchmark!) ----
 	print("\n2. Polar Speed Matrix (uniform 6.0 m/s vs VletSim polair_log.txt: 55°~4.1, 90°~4.4, 135°~4.2, 160°~4.0 kn):")
-	# Trim 0.10/0.12: with the physical rudder, weather helm costs real rudder drag, so the
-	# fastest trim at 55° moved to a tighter main and a freer jib (balance ~1° helm).
-	var r55 := _sim(55.0, 0.10, 0.12, 6.0)
-	var r90 := _sim(90.0, 0.58, 0.54, 6.0)
+	# Trims 0.12/0.04 (55°) and 0.35/0.25 (90°): with the physical rudder (MMG flow straightening,
+	# no kick) weather helm costs real rudder drag, so the fastest trims moved (search in UPDATES.md).
+	var r55 := _sim(55.0, 0.12, 0.04, 6.0)
+	var r90 := _sim(90.0, 0.35, 0.25, 6.0)
 	var r135 := _sim(135.0, 0.85, 0.85, 6.0)
 	var r160 := _sim(160.0, 0.96, 0.95, 6.0, {"secs": 20})
 	for pair in [[55, r55, 2.8, 4.9], [90, r90, 3.6, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:

@@ -123,10 +123,11 @@ func controls(gate: Dictionary, pos: Vector2, phys: BoatPhysics, env: EnvState, 
 	if side != 0.0:
 		_last_side = side
 	var sheet := sheet_for(rad_to_deg(absf(rel)))
+	var jib_sheet := jib_sheet_for(rad_to_deg(absf(rel)))
 	var main_sheet := 1.0 if irons else sheet
 	return {
 		"rudder": rudder * BoatPhysics.HELM_HARD_OVER,
-		"sheet": main_sheet, "jib_sheet": sheet, "jib_mode": jib_mode, "board": 1.0,
+		"sheet": main_sheet, "jib_sheet": jib_sheet, "jib_mode": jib_mode, "board": 1.0,
 		"piekeval": 0.55, "outhaul": 0.5, "jib_lead": 0.45,
 		"crew_trim_x": 0.0, "crew_hike_z": 0.0, "crew_count": 2, "auto_hike": true, "bailing": false,
 	}
@@ -185,8 +186,18 @@ static func aim_dir(g: Dictionary, p: Vector2) -> Vector2:
 
 
 ## Schoot (0 = strak, 1 = helemaal gevierd) bij een ware windhoek in graden.
+## Grootschoot per TWA (graden). Na het echte roer (dec 2026) zijn de snelste standen verschoven: aan de wind
+## en halve wind strakker, want loefgierigheid kost nu echte roerweerstand (gezocht met de fysica, zie UPDATES.md).
 static func sheet_for(twa: float) -> float:
-	var pts := [[40.0, 0.12], [55.0, 0.16], [90.0, 0.56], [135.0, 0.85], [160.0, 0.96], [180.0, 0.98]]
+	return _lerp_table([[40.0, 0.10], [55.0, 0.12], [90.0, 0.35], [135.0, 0.85], [160.0, 0.96], [180.0, 0.98]], twa)
+
+
+## Fokkenschoot per TWA (graden): de fok mag aan de wind veel strakker dan het grootzeil.
+static func jib_sheet_for(twa: float) -> float:
+	return _lerp_table([[40.0, 0.02], [55.0, 0.04], [90.0, 0.25], [135.0, 0.85], [160.0, 0.95], [180.0, 0.98]], twa)
+
+
+static func _lerp_table(pts: Array, twa: float) -> float:
 	if twa <= pts[0][0]:
 		return pts[0][1]
 	for i in range(1, pts.size()):
@@ -337,7 +348,7 @@ func _final_controls(fin: Dictionary, hdg: float, phys: BoatPhysics, dt: float) 
 	_err_i = clampf(_err_i + err * dt, -0.5, 0.5)
 	var k := 1.0 if phys.u >= 0.0 else -1.0   # achteruit werkt het roer andersom
 	return {
-		"rudder": clampf((err * 2.2 + _err_i * 0.8) * k - phys.r * 1.4, -1.0, 1.0),
+		"rudder": clampf((err * 2.2 + _err_i * 0.8) * k - phys.r * 1.4, -1.0, 1.0) * BoatPhysics.HELM_HARD_OVER,
 		"sheet": float(fin["main"]), "jib_sheet": float(fin["jib"]), "jib_mode": str(fin["jib_mode"]), "board": float(fin.get("board", 1.0)),
 		"piekeval": float(fin.get("piekeval", 0.55)), "outhaul": 0.5, "jib_lead": 0.45,
 		"crew_trim_x": 0.0, "crew_hike_z": 0.0, "crew_count": 2, "auto_hike": true, "bailing": false,
