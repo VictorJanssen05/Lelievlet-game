@@ -1,6 +1,6 @@
 # Masterplan: Lelievlet Zeilgame — Racen, Leren & Multiplayer (Godot 4.8)
 
-*Branch: `godot-port` — Versie 1.0 (19 december 2026)*  
+*Branch: `main` (vroeger `godot-port`) — Versie 1.0 (19 december 2026)*  
 *Status: Levend werkplan. Werkpakketten worden hier stap voor stap afgevinkt (`[x]`) na afronding.*
 
 ---

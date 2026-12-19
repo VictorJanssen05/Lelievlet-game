@@ -1,6 +1,6 @@
-# Team-Updates & Overdracht (`godot-port`)
+# Team-Updates & Overdracht (`main`)
 
-> **Voor teamleden & AI-assistenten:** Dit bestand is het centrale prikbord voor iedereen die aan de Godot 4.8-branch (`godot-port`) werkt. Claude/AI leest dit bestand automatisch aan het begin van elke sessie (via [`CLAUDE.md`](CLAUDE.md)) om jou direct bij te praten over wat anderen hebben aangepast, en vult het aan het einde van elke update weer aan.
+> **Voor teamleden & AI-assistenten:** Dit bestand is het centrale prikbord voor iedereen die aan de Godot 4.8-branch (`main`) werkt. Claude/AI leest dit bestand automatisch aan het begin van elke sessie (via [`CLAUDE.md`](CLAUDE.md)) om jou direct bij te praten over wat anderen hebben aangepast, en vult het aan het einde van elke update weer aan.
 
 ---
 
@@ -20,11 +20,25 @@
   - `WP-1.1` (Hoofdmenu & `GameState` autoload) is de basis waarop alle andere schermen aanhaken.
   - `WP-1.2` (`ManoeuvreDetector` + headless test) kan volledig parallel en conflictvrij naast `WP-1.1` gebouwd worden.
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**).
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`. De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — Godot-versie is nu `main` + downloadbaar spel (dubbelklikken = spelen)
+- **Door:** Victor (via Claude Code)
+- **Werkpakket:** Fundament (distributie), geen `WP`-nummer
+- **Wat is er veranderd:**
+  - **`main` is nu de Godot-versie.** Werk voortaan op `main` (`godot-port` is gelijkgetrokken met `main`). De oude three.js-webversie staat op branch `web`.
+  - Nieuwe workflow `.github/workflows/release.yml`: bij elke push naar `main` draait GitHub de tests, exporteert het spel voor Windows en Linux en zet het als download op *Releases → nieuwste* (`Lelievlet-Windows.zip`).
+  - `export_presets.cfg` (Windows + Linux, `data/*.json` meegenomen), `SPELEN.txt` (uitleg voor spelers, zit in de zip), README begint nu met "Spelen".
+  - `CLAUDE.md`, `UPDATES.md` en `GAMEPLAN.md`: `godot-port` → `main`.
+- **Gewijzigde / nieuwe bestanden:** `.github/workflows/release.yml`, `export_presets.cfg`, `SPELEN.txt`, `.gitignore` (`build/`), `README.md`, `CLAUDE.md`, `UPDATES.md`, `GAMEPLAN.md`.
+- **Getest:** export voor Windows en Linux lokaal gelukt; de Linux-export start zelfstandig en laadt plas, boot en data. `test_sail.gd` 43/43 en `test_physics4.gd` groen. De Windows-`.exe` zelf is niet op Windows gestart.
+- **Let op voor teamgenoten:** pull voortaan van `main`. Nieuwe datamappen met `.json` worden automatisch meegenomen in de export; andere niet-Godot-bestanden moet je in `export_presets.cfg` (`include_filter`) toevoegen.
+
+---
 
 ### 2026-12-19 — 4-DOF-fysica van de webversie overgezet naar GDScript (`scripts/physics4/`)
 - **Door:** Victor (via Claude Code)

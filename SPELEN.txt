@@ -1,0 +1,22 @@
+LELIEVLET OP DE KRALINGSE PLAS - zo speel je het
+================================================
+
+Windows:  dubbelklik Lelievlet.exe
+          (Windows zegt misschien "Windows heeft uw pc beschermd":
+           klik "Meer informatie" en dan "Toch uitvoeren".)
+Linux:    dubbelklik Lelievlet.x86_64 (of start het in een terminal)
+
+Klik in het spel op "Uitvaren".
+
+Besturing
+  A / D       roer (links / rechts), ook de pijltjes
+  W / S       grootschoot aantrekken / vieren
+  Q / E       fokkenschoot aantrekken / vieren
+  F           fok: normaal / bak / los
+  Z           zwaard op / neer
+  C           camera wisselen
+  R           boot terug naar de start
+  + / -       meer / minder wind
+  H           hulp met alle toetsen
+
+Nieuwste versie: https://github.com/VictorJanssen05/Lelievlet-game/releases/latest

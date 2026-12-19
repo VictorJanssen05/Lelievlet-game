@@ -1,0 +1,51 @@
+# Bouwt bij elke push naar main het spel voor Windows en Linux en zet het als download op
+# https://github.com/VictorJanssen05/Lelievlet-game/releases/latest
+# (Windows: Lelievlet-Windows.zip uitpakken en Lelievlet.exe dubbelklikken.)
+name: Spel bouwen en downloaden
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: release, cancel-in-progress: true }
+env:
+  GODOT: "4.8"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot en exportsjablonen installeren
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && mv Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -sSL -o tpl.tpz "$base/Godot_v${GODOT}-stable_export_templates.tpz"
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
+          unzip -q -j tpl.tpz 'templates/windows_release_x86_64.exe' 'templates/linux_release.x86_64' 'templates/version.txt' \
+            -d ~/.local/share/godot/export_templates/${GODOT}.stable
+          rm tpl.tpz godot.zip
+      - name: Project importeren
+        run: godot --headless --path . --import || true
+      - name: Fysicatests
+        run: |
+          godot --headless --path . --script res://tests/test_sail.gd | tee sail.log
+          grep -q "DONE: 0 failure" sail.log
+          godot --headless --path . --script res://tests/test_physics4.gd
+      - name: Exporteren
+        run: |
+          mkdir -p build/windows build/linux
+          godot --headless --path . --export-release "Windows" build/windows/Lelievlet.exe
+          godot --headless --path . --export-release "Linux" build/linux/Lelievlet.x86_64
+          cp SPELEN.txt build/windows/ && cp SPELEN.txt build/linux/
+          (cd build/windows && zip -q -r ../Lelievlet-Windows.zip .)
+          (cd build/linux && chmod +x Lelievlet.x86_64 && zip -q -r ../Lelievlet-Linux.zip .)
+          ls -la build
+      - name: Download bijwerken (releases/latest)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete nieuwste --yes --cleanup-tag || true
+          gh release create nieuwste build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip \
+            --title "Lelievlet – nieuwste versie" --latest \
+            --notes "Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken."

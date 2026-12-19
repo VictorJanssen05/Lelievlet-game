@@ -1,6 +1,6 @@
-# CLAUDE.md — Instructies voor Claude Code & AI-assistenten (`godot-port`)
+# CLAUDE.md — Instructies voor Claude Code & AI-assistenten (`main`)
 
-Dit is de **Godot 4.8-branch (`godot-port`)** van het scouting-lelievlet zeilspel op de Kralingse Plas. We werken met **meerdere mensen** tegelijk aan deze branch.
+Dit is de **Godot 4.8-versie (op `main`; vroeger branch `godot-port`)** van het scouting-lelievlet zeilspel op de Kralingse Plas. We werken met **meerdere mensen** tegelijk aan deze versie.
 
 **Taalregel:** Communiceer altijd in het **Nederlands** met de gebruiker (tenzij de gebruiker expliciet om Engels vraagt).
 
@@ -11,7 +11,7 @@ Dit is de **Godot 4.8-branch (`godot-port`)** van het scouting-lelievlet zeilspe
 Voordat je begint met coderen, plannen of aanpassingen maken, voer je **altijd** deze drie stappen uit:
 
 1. **Synchroniseer & bekijk de laatste stand:**
-   - Draai `git fetch origin godot-port` en `git log -n 10 --stat --oneline origin/godot-port` (en `git pull --rebase` als de lokale working tree schoon is).
+   - Draai `git fetch origin main` en `git log -n 10 --stat --oneline origin/main` (en `git pull --rebase` als de lokale working tree schoon is).
    - Lees **`UPDATES.md`** (vooral *Actief in bewerking*, *Openstaande aandachtspunten* en de bovenste 3–5 updates).
    - Bekijk de statusvinkjes in **`GAMEPLAN.md`** voor het onderdeel waar de gebruiker aan wil werken.
 2. **Brief de gebruiker ALTIJD EERST overzichtelijk over recente updates van anderen:**
@@ -27,7 +27,7 @@ Voordat je begint met coderen, plannen of aanpassingen maken, voer je **altijd**
 
 ## 2. VERPLICHTE AFSLUITROUTINE (VÓÓR ELKE PUSH!)
 
-Laat een teamgenoot nooit in het duister tasten. Voordat je een wijziging afrondt en pusht naar `godot-port`:
+Laat een teamgenoot nooit in het duister tasten. Voordat je een wijziging afrondt en pusht naar `main`:
 
 1. **Draai de tests:**
    ```powershell
@@ -46,13 +46,13 @@ Laat een teamgenoot nooit in het duister tasten. Voordat je een wijziging afrond
    - Werk de tabel *Actief in bewerking* en *Openstaande aandachtspunten* bij (haal opgeloste punten weg!).
 3. **Werk `GAMEPLAN.md` bij:**
    - Vink afgeronde werkpakketten af (`[x]`) of markeer halverwege als `[~]`.
-4. **Commit & push netjes naar `godot-port`:**
+4. **Commit & push netjes naar `main`:**
    - Gebruik een duidelijke Nederlandse commit-message.
-   - Is `origin/godot-port` intussen bijgewerkt door een teamgenoot? Doe dan eerst `git pull --rebase origin godot-port`, los eventuele conflicten netjes op, controleer de tests opnieuw en push daarna.
+   - Is `origin/main` intussen bijgewerkt door een teamgenoot? Doe dan eerst `git pull --rebase origin main`, los eventuele conflicten netjes op, controleer de tests opnieuw en push daarna.
 
 ---
 
-## 3. Projectoverzicht & Technische Spelregels (`godot-port`)
+## 3. Projectoverzicht & Technische Spelregels (`main`)
 
 - **Engine:** Godot **4.8** (Forward+ renderer).
 - **Masterplan:** [`GAMEPLAN.md`](GAMEPLAN.md) — bevat het complete ontwerp (Manoeuvre-Lab, Tier 1–5 parkoertjes incl. hoger/lager wal, nauw vaarwater, stromend water & BPR-regels, speltak- & leeftijdsklassementen, #1 Ghost-vlet en Live Multiplayer) opgeknipt in kleine werkpakketten (`WP-1.1` t/m `WP-8.4`).

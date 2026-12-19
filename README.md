@@ -1,4 +1,21 @@
-# Lelievlet op de Kralingse Plas — Godot 4.8 (3D VLM + FSI Zeilfysica) ⛵
+# Lelievlet op de Kralingse Plas ⛵
+
+## Spelen (zonder iets te installeren)
+
+1. Download **[Lelievlet-Windows.zip](https://github.com/VictorJanssen05/Lelievlet-game/releases/latest/download/Lelievlet-Windows.zip)**
+   (Linux: [Lelievlet-Linux.zip](https://github.com/VictorJanssen05/Lelievlet-game/releases/latest/download/Lelievlet-Linux.zip)).
+2. Pak de zip uit (rechtsklik → *Alles uitpakken*).
+3. Dubbelklik **`Lelievlet.exe`** en klik op **Uitvaren**.
+   Zegt Windows "Windows heeft uw pc beschermd"? Klik *Meer informatie* → *Toch uitvoeren*.
+
+De download wordt bij elke wijziging op `main` vanzelf opnieuw gebouwd (`.github/workflows/release.yml`).
+Toetsen: A/D roer, W/S grootschoot, Q/E fokkenschoot, F fok, Z zwaard, C camera, H hulp.
+
+> De oude webversie (three.js, speelbaar in de browser) staat op branch [`web`](https://github.com/VictorJanssen05/Lelievlet-game/tree/web).
+
+---
+
+## Over de Godot-versie (3D VLM + FSI Zeilfysica)
 
 > **Planning & Samenwerking:**  
 > - [**`GAMEPLAN.md`**](GAMEPLAN.md) — Groot masterplan & stapsgewijze werkpakketten (`WP-1.1` t/m `WP-8.4`)  

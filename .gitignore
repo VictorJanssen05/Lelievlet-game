@@ -15,3 +15,6 @@ mono_crash.*.json
 Thumbs.db
 *.tmp
 *.bak
+
+# Exports (gebouwd door .github/workflows/release.yml)
+build/
