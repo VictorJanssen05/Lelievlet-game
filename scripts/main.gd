@@ -4,7 +4,7 @@ extends Node3D
 ## with interactive 3D sail pressure heatmap (P), extra sail trims & crew weight controls (B/I/J/U/N/M/1-6).
 
 const WIND_LEVELS: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]
-const CAM_MODES: Array[String] = ["Volgen", "Vrij", "Aan boord"]
+const CAM_MODES: Array[String] = ["Volgen", "Vrij", "Aan boord", "Tactiekbord"]
 const FIXED_DT := 1.0 / 60.0
 
 var env: EnvState
@@ -24,6 +24,8 @@ var game_state: Node = null
 var mode_banner: ModeBanner = null
 ## Parkoertjes (WP-3.1, scripts/gameplay/course_mode.gd): Y = parkoerskeuze.
 var course_mode: CourseMode
+## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
+var explain: ExplainOverlays
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -256,6 +258,11 @@ func _ready() -> void:
 	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
 		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
+	# 6. Uitlegpijlen (WP-1.3): na de physics-stap in de boom, dus elke frame actueel
+	explain = ExplainOverlays.new()
+	add_child(explain)
+	explain.setup(self)
+
 
 func _reset_boat() -> void:
 	var st := lake.start_point
@@ -304,6 +311,8 @@ func _cycle_cam() -> void:
 	if cam_mode == 2:
 		cam_yaw = 0.0
 		cam_pitch = 0.05
+	elif cam_mode == 3 and explain != null and not explain.active:
+		hud.flash_tip("Tactiekbord (bovenaf, noorden boven) · X = uitleg-pijlen · scrollen = zoomen")
 	_sync_hud_buttons(audio_sys.enabled)
 
 
@@ -485,6 +494,10 @@ func _process(delta: float) -> void:
 		var lp := cam_pitch - 0.05
 		var look_tgt := helm_pos + Vector3(cos(ly) * cos(lp) * 10.0, sin(lp) * 10.0, -sin(ly) * cos(lp) * 10.0)
 		camera.look_at_from_position(helm_pos, look_tgt, Vector3.UP)
+	elif cam_mode == 3:
+		# Tactiekbord: recht van boven, noorden (-Z) boven in beeld; scrollen = hoogte
+		cam_tgt = cam_tgt.lerp(phys.pos, minf(1.0, dt * 6.0))
+		camera.look_at_from_position(cam_tgt + Vector3(0.0, cam_dist * 3.0, 0.0), cam_tgt, Vector3.FORWARD)
 	else:
 		if cam_mode == 0 and cam_idle > 2.5:
 			var d := atan2(sin((boat_yaw + PI) - cam_yaw), cos((boat_yaw + PI) - cam_yaw))

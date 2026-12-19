@@ -19,6 +19,7 @@
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
+  - `WP-1.3` (3D-uitlegpijlen + Tactiekbord-camera) is af: `WP-2.1` (Manoeuvre-Lab) kan nu starten, met pijlen en camera per stap.
   - `WP-3.1` (parkoers-engine) is af: `WP-3.2` (Tier 1-parkoertjes) kan nu met de parkoers-editor in het spel (F8) of als JSON in `data/courses/` (uitleg in `data/courses/README.md`). `WP-3.3` (`DockChecker`) kan los gestart worden.
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
 - **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
@@ -26,11 +27,25 @@
   - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
   - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
   - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd` en `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica) en `tests/test_course_editor.gd` (30/30). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30) en `tests/test_explain.gd` (48/48). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — 3D-uitlegpijlen en Tactiekbord-camera (WP-1.3)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-1.3` (3D Uitleg-Overlays `ExplainOverlays` & Tactiekbord-Camera)
+- **Wat is er veranderd:**
+  - Nieuwe **3D-uitlegpijlen** die live meebewegen op de 6-DOF physics: **ware wind** (blauw), **schijnbare wind** (cyaan, met hoek), **zeilkracht** (groen, in het zeildrukpunt, met "vooruit"-deel), **zwaardkracht** (oranje), **roerkracht** (rood) en **drifthoek** (gele vaarrichting naast een witte koerslijn). Elke pijl heeft een naambordje met de waarde (m/s, N of graden) en is altijd zichtbaar (ook door het zeil heen).
+  - **X** (of de HUD-knop **Pijlen**) zet de pijlen aan/uit; **F1–F6** of de vinkjes in het paneel links zetten losse pijlen aan/uit.
+  - Nieuwe camera-stand **Tactiekbord**: recht van boven, noorden boven in beeld, scrollen = hoger/lager. Via **C** (Volgen → Vrij → Aan boord → Tactiekbord).
+- **Nieuwe / gewijzigde bestanden:** nieuw `scripts/academy/explain_overlays.gd`, `tests/test_explain.gd`; klein aangepast `scripts/main.gd` (+13 regels: `CAM_MODES`, camera, overlay toevoegen), `scripts/ui/hud_controller.gd` (knop `btn_explain` + 2 helpregels), `.github/workflows/release.yml` (test erbij). **`scripts/core/boat_physics.gd`: alleen 2 uitlees-variabelen** (`board_side_force`, `rudder_side_force`, zijkracht van zwaard en roer in N, + = bakboord) die al bestaande tussenwaarden bewaren; de fysica rekent niets anders.
+- **Getest:** nieuwe `test_explain.gd` 48/48 (pijlen kloppen met de physics: schijnbare = ware − vaarsnelheid, zwaard duwt tegen de zeil-zijkracht in, drift = `leeway`, roer naar stuurboord duwt spiegel naar bakboord; toggles; in de spelscène knop + Tactiekbord recht naar beneden en noorden boven). `test_sail.gd` 43/43, `test_physics4.gd`, `test_manoeuvres.gd` 33/33, `test_menu.gd`, `test_bpr.gd` 36/36 en `test_course.gd` 36/36 groen. Bekeken in screenshots (Linux, OpenGL).
+- **Nog niet getest:** Forward+ op Windows en in de editor. In de OpenGL-screenshot is het water recht van boven heel donker; als dat in Forward+ ook zo is, kan de Tactiekbord-camera een lichtere watertint of een paar graden schuin kijken gebruiken.
+- **Let op voor teamgenoten:** `WP-2.1` (Manoeuvre-Lab) kan pijlen per stap aanzetten met `explain.set_active(true)` en `explain.set_layer("zeilkracht", true/false)`; laagnamen staan in `ExplainOverlays.LAYERS`. Losse berekening zonder scène: `ExplainOverlays.compute(phys, env)`. De Tactiekbord-camera is `cam_mode = 3` in `main.gd`. Nieuwe toetsen: X en F1–F6.
+
+---
 
 ### 2026-12-19 — Parkoers-editor in het spel (admin-modus)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
