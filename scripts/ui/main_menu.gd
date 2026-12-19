@@ -136,6 +136,9 @@ func _build_sub() -> Control:
 func _build_footer() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
+	var me_btn := _button("Jouw zeiler", false)   # choose how your sailor looks (scripts/ui/wardrobe.gd)
+	me_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/menus/wardrobe.tscn"))
+	row.add_child(me_btn)
 	row.add_child(_label("Wind:", 16, TEXT_DIM))
 	var minus := _button(" - ", false)
 	minus.pressed.connect(func(): _change_wind(-1))

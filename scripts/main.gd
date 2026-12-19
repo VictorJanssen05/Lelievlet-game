@@ -205,7 +205,7 @@ func _ready() -> void:
 	world_builder.build_all(env, lake, boat_builder)
 	add_child(world_builder)
 
-	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true})
+	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()})
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 

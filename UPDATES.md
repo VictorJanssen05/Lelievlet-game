@@ -10,7 +10,7 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
-| Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's): zeilers ✓, nu lopen + in-/uitstappen, daarna Jouw zeiler, wereld (scouts, haven, eenden), sfeer (tijd/weer/foto) | `scripts/render/sailor.gd`, `scripts/render/boat_builder.gd` (bemanning), straks `scripts/player/*` | Bezig | 2026-12-19 |
+| Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler. **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/bankjes/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | `scripts/render/sailor.gd`, `scripts/player/walker.gd`, `scripts/ui/wardrobe.gd` | Gepauzeerd (gaat verder vanaf de laptop) | 2026-12-19 |
 
 ---
 
@@ -34,6 +34,17 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — "Jouw zeiler": je uiterlijk kiezen
+- **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
+- **Werkpakket:** buiten de WP's — overzetten van de webonderdelen
+- **Wat is er veranderd:**
+  - Knop **"Jouw zeiler"** onderin het hoofdmenu → scherm met een draaiende 3D-zeiler (slepen = draaien) en tabbladen **Gezicht, Haar, Hoofd, Kleding, Scouting, Naam**; knoppen Willekeurig, Terug, Klaar (zwaait en gaat terug naar het menu, ook met Esc).
+  - Bewaard in `user://jouw_zeiler.json` (`SailorStore`, kapotte bestanden → standaard). Jouw stuurman (Vrij rondzeilen en Manoeuvre-Lab) en je lopende zeiler hebben dit uiterlijk.
+- **Bestanden:** nieuw `scripts/core/sailor_store.gd`, `scripts/ui/wardrobe.gd`, `scenes/menus/wardrobe.tscn`, `tests/test_wardrobe.gd` (+ `.uid`); gewijzigd `scripts/ui/main_menu.gd` (knop), `scripts/main.gd` en `scripts/academy/manoeuvre_lab.gd` (`helm_look`).
+- **Getest:** headless: `test_wardrobe.gd` (knop, keuzes, Terug, opslaan/inlezen, kapot bestand), `test_menu`, `test_walker`, `test_sailor`, `test_manoeuvre_lab`, `test_explain` groen. Niet met beeld bekeken.
+
+---
 
 ### 2026-12-19 — Lopen op de steigers, in- en uitstappen (Vrij rondzeilen)
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
