@@ -11,6 +11,7 @@ var last_vx: float = 0.0
 
 var _aoa_shown: float = 0.0
 var _jaoa_shown: float = 0.0
+var _ce_side: float = 0.0
 var _ce_shown: float = 0.3
 var _clr_shown: float = 0.2
 var _smooth_lee: float = 0.0
@@ -124,12 +125,15 @@ func _draw() -> void:
 	_draw_quad_bezier(j_start, j_ctrl, j_end, Color.html("#e0533f"), 2.4)
 	draw_circle(m_start, 2.2, Color.html("#3a2a1a"))
 
-	# D (CE) and L (CLR) markers along hull centerline
-	_ce_shown = lerpf(_ce_shown, clampf(phys.ce, -1.6, 2.4), 0.05)
+	# D = zeilpunt (oppervlakte-zwaartepunt van de zeilen, ligt op het zeil: achter de mast, bij uitgevierde giek
+	# ook opzij; zie sail_centroid.gd) and L = lateraal punt (CLR) on the hull centerline
+	var ce3 := SailCentroid.of_rig(phys.main_cloth, phys.jib_cloth, jib_mode != "los")
+	_ce_shown = lerpf(_ce_shown, clampf(ce3.x, -1.6, 2.4), 0.08)
+	_ce_side = lerpf(_ce_side, clampf(ce3.z, -2.0, 2.0), 0.08)
 	_clr_shown = lerpf(_clr_shown, clampf(phys.clr, -1.6, 2.4), 0.05)
 	var l_col := Color.html("#ff4a3a") if (phys.board_load > 1.0 and last_vx > 0.3) else Color.html("#2f7de1")
 	_draw_marker(center + Vector2(0.0, -(_clr_shown - 0.1) * sc), l_col, "L", font)
-	_draw_marker(center + Vector2(0.0, -(_ce_shown - 0.1) * sc), Color.html("#e07b1f"), "D", font)
+	_draw_marker(center + Vector2(_ce_side * sc, -(_ce_shown - 0.1) * sc), Color.html("#e07b1f"), "D", font)
 
 	# Leeway track dashed line
 	_smooth_lee = lerpf(_smooth_lee, phys.leeway if last_vx > 0.3 else 0.0, 0.05)

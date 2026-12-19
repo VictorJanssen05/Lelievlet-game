@@ -44,6 +44,18 @@
 
 ---
 
+### 2026-12-19 — Zeilpunt (D in het kompas) op de juiste plek
+- **Door:** Victor (via Claude Code)
+- **Werkpakket:** UI / zeilleer, geen `WP`-nummer
+- **Wat is er veranderd:**
+  - De D in het kompas was het aangrijpingspunt van de luchtkracht (`vlm.ce_local.x`) en stond altijd op de middellijn: bij halve wind op de mast, voor de wind zelfs vóór de mast.
+  - Nu is D het **zeilpunt uit de zeilleer**: het oppervlakte-zwaartepunt van grootzeil + fok (Larsson & Eliasson; CWO), berekend uit de echte vorm van het zeildoek. Het ligt op het zeil: achter de mast, en bij een uitgevierde giek ook opzij. Fok "los" telt niet mee.
+  - Rustpositie (zeilen midscheeps): x 0,27 m (grootzeil −0,24 m, 9,0 m²; fok 1,72 m, 3,2 m²). Halve wind: x 0,68 m, 0,84 m opzij.
+- **Gewijzigde / nieuwe bestanden:** `scripts/ui/sail_centroid.gd` (nieuw), `scripts/ui/compass_view.gd`. Fysica (`scripts/physics/`, `boat_physics.gd`) niet veranderd.
+- **Getest:** `test_sail.gd` 43/43, `test_physics4.gd` groen, kompas bekeken in een screenshot.
+
+---
+
 ### 2026-12-19 — Spel werkt zichzelf bij (automatische update bij elke start)
 - **Door:** Victor (via Claude Code)
 - **Werkpakket:** Fundament (distributie), geen `WP`-nummer
