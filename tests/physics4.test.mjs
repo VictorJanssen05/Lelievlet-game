@@ -6,8 +6,8 @@ import { loadPhys4 } from './phys4-load.mjs';
 const P = loadPhys4();
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} != ${b}`);
 
-test('feature flag is off by default', () => {
-  assert.equal(P.USE_NEW_PHYSICS, false);
+test('feature flag is on by default (?phys=old = old physics)', () => {
+  assert.equal(P.USE_NEW_PHYSICS, true);
 });
 
 test('fase 1: mast point (0, 0, -2.1) at phi = +30 deg gives (0, +1.05, -1.82)', () => {

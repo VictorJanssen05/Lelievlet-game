@@ -44,7 +44,7 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 
 **Model** (`tools/build_model.py`, van STL in mm): game = ((x−3475)/1000, z/1000 − 0.291, −y/1000). Mast x 0.895, voet −0.17, lengte 5.39 m; giek 2.88 m; gaffel 2.84 m, klauw op 71% van de mast, gaffelhoek 54°. Roer draait om de scharnieras [−2.255, −0.091, 0] → [−2.865, 0.729, 0]. Midzwaard draaipunt [0.825, −0.279, 0], ophalen = rotation.z −0.52·(1−board). Kleuren: wijnrode romp, gele berghout-streep ±27 cm onder het boord, gevernist boord, honing/beige binnenkant, zwarte antifouling, bruine vlonders en doften.
 
-**Fysica** (`src/core/physics.js`, cannon-es):
+**Oude fysica** (`src/core/physics.js`, cannon-es; alleen nog met `?phys=old`, golfhoogte/vlagen hieruit worden door beide gebruikt):
 - Massa 800 kg. `applyForce(punt)` in cannon-es: het punt is **relatief aan het zwaartepunt** (wereld-oriëntatie), niet absoluut!
 - Drijfvermogen op 15 punten uit de spantdoorsneden; rustwaterlijn body-y ≈ −0.057.
 - Rompweerstand 7v² + 4v + 560·max(0, v−1.55)² (golfweerstand boven ~3 kn).
@@ -52,7 +52,7 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 - Schijnbare wind wordt 0.6 s gefilterd. Uitvoer op het boot-object: `leeway, boardLoad, ce, clr, aoa, jaoa, mainF, jibF, ...`.
 - Referentie 4 Bft (6.2 m/s), beste trim: aan de wind 45° ≈ 3.2 kn, halve wind ≈ 3.9 kn, ruim 135° ≈ 3.3 kn.
 
-**Nieuwe fysica (in aanbouw):** `src/physics/` = 4-DOF-model (surge, sway, yaw, roll), puur JS met JSDoc, per bestand één object (`P4M`, `P4C`, `P4Foil`, `P4Hull`, `P4Stab`, `P4Sails`, `P4Fleet`, `P4Solver`). `P4Fleet` (fleetWind.js) = vlootwind: andere boten verstoren de wind op je zeilen. Aan met `USE_NEW_PHYSICS` (`src/physics/flag.js`) of `?phys=4dof`; standaard uit. De koppeling met de game staat in `src/core/boat4.js`: `stepBoat4()` heeft dezelfde vorm als `stepBoat()`, het cannon-lichaam is dan STATIC en krijgt zijn houding uit de solver. Tests: `tests/physics4.test.mjs` (in `npm test`) en `npm run test:phys4` (acceptatie).
+**Nieuwe fysica (standaard aan):** `src/physics/` = 4-DOF-model (surge, sway, yaw, roll), puur JS met JSDoc, per bestand één object (`P4M`, `P4C`, `P4Foil`, `P4Hull`, `P4Stab`, `P4Sails`, `P4Fleet`, `P4Solver`). `P4Fleet` (fleetWind.js) = vlootwind: andere boten verstoren de wind op je zeilen. Schakelaar `USE_NEW_PHYSICS` (`src/physics/flag.js`): standaard aan, `?phys=old` = terug naar de oude cannon-es-fysica. De koppeling met de game staat in `src/core/boat4.js`: `stepBoat4()` heeft dezelfde vorm als `stepBoat()`, het cannon-lichaam is dan STATIC en krijgt zijn houding uit de solver. Tests: `tests/physics4.test.mjs` (in `npm test`) en `npm run test:phys4` (acceptatie).
 
 **Water** (`src/render/water.js`): Gerstner-golven, 8 golftreinen — de formule in GLSL en in JS (`waterHeight` in physics.js) moet **identiek** blijven, anders zweeft of zinkt de boot. Vlaagveld: ruisfunctie (`gustAt`/`windDirOffset` in physics.js) wordt **alleen in JS** berekend; `updateGustTex()` in water.js zet het elke paar frames in een textuur (`uGust`) die de shader leest. Niet terug naar een GLSL-kopie van de ruis: de GPU rekent met minder precisie en geeft dan andere vlagen dan de boot voelt. Vlagen drijven mee met de basiswindrichting (`ENV.windBaseFrom`), niet met de kleine windschommelingen; `ENV.gustBase` laat de vlagenklok doorlopen als de golvenklok (2 uur) rondgaat.
 
