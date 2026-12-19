@@ -20,3 +20,5 @@ Korte log van keuzes die iedereen raken. Nieuwste onderaan. Format: datum – be
 - **2026-12-19 – Enter = in-/uitstappen, spatie = springen, Shift = rennen.** E was al de fokkenschoot; Enter en spatie doen ook niets meer met een knop die nog focus had.
 - **2026-12-19 – Het spel begint te voet op de steiger; de boot ligt langszij aan het eind.** Zo zie je meteen dat je kunt lopen en instappen.
 
+- **2026-12-19 – Nieuwe 4-DOF-fysica in `src/physics/`, achter `USE_NEW_PHYSICS` (standaard uit, `?phys=4dof` om te testen).** De werkende game blijft op `src/core/physics.js` tot het nieuwe model de tests haalt. `src/physics/` is puur (geen THREE, CANNON of DOM), alles zit in één object `Phys4` (gedeelde scope), en `stepBoat4()` heeft dezelfde vorm als `stepBoat()` zodat render, HUD en multiplayer niet veranderen.
+- **2026-12-19 – `src/physics/` in JavaScript met JSDoc en `// @ts-check`, geen TypeScript.** Zo blijft de build zonder compileerstap; de types zijn wel te controleren in de editor.

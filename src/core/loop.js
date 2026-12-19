@@ -64,7 +64,7 @@ function tick(now) {
   const waiting = !$('intro').classList.contains('hidden');
   acc = waiting ? 0 : acc + dt; let steps = 0;
   while (acc >= 1 / 60 && steps < 4) {
-    lastOut = stepBoat(B, me.mode === 'boat' ? input : unmanned, { landSDF }, 1 / 60);
+    lastOut = (USE_NEW_PHYSICS ? stepBoat4 : stepBoat)(B, me.mode === 'boat' ? input : unmanned, { landSDF }, 1 / 60);
     if (me.mode !== 'boat') holdMooring(B);
     collideBoat(B);
     world.step(1 / 60);

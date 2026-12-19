@@ -52,6 +52,8 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 - Schijnbare wind wordt 0.6 s gefilterd. Uitvoer op het boot-object: `leeway, boardLoad, ce, clr, aoa, jaoa, mainF, jibF, ...`.
 - Referentie 4 Bft (6.2 m/s), beste trim: aan de wind 45° ≈ 3.2 kn, halve wind ≈ 3.9 kn, ruim 135° ≈ 3.3 kn.
 
+**Nieuwe fysica (in aanbouw):** `src/physics/` = 4-DOF-model (surge, sway, yaw, roll), puur JS met JSDoc, alles in `Phys4`. Aan met `USE_NEW_PHYSICS` (`src/physics/flag.js`) of `?phys=4dof`; standaard uit. `stepBoat4()` heeft dezelfde vorm als `stepBoat()`. Test: `tests/physics4.test.mjs`.
+
 **Water** (`src/render/water.js`): Gerstner-golven, 8 golftreinen — de formule in GLSL en in JS (`waterHeight` in physics.js) moet **identiek** blijven, anders zweeft of zinkt de boot. Vlaagveld: ruisfunctie (`gustAt`/`windDirOffset` in physics.js) wordt **alleen in JS** berekend; `updateGustTex()` in water.js zet het elke paar frames in een textuur (`uGust`) die de shader leest. Niet terug naar een GLSL-kopie van de ruis: de GPU rekent met minder precisie en geeft dan andere vlagen dan de boot voelt. Vlagen drijven mee met de basiswindrichting (`ENV.windBaseFrom`), niet met de kleine windschommelingen; `ENV.gustBase` laat de vlagenklok doorlopen als de golvenklok (2 uur) rondgaat.
 
 **Kielzog:** `wake` in loop.js, elke `WAKE_DT` s een punt in wereldcoördinaten (`WAKE_N` punten). De Kelvin-armen in de fragment shader volgen dat spoor (afstand langs het spoor → armen op 0.36× die afstand opzij), zodat ze blijven liggen waar de boot voer. Het stukje golf dat aan de boot vastzit (`boatH`) is bewust kort.
