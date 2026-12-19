@@ -1,5 +1,10 @@
 # Lelievlet op de Kralingse Plas — Godot 4.8 (3D VLM + FSI Zeilfysica) ⛵
 
+> **Planning & Samenwerking:**  
+> - [**`GAMEPLAN.md`**](GAMEPLAN.md) — Groot masterplan & stapsgewijze werkpakketten (`WP-1.1` t/m `WP-8.4`)  
+> - [**`UPDATES.md`**](UPDATES.md) — Overzicht van recente updates van teamgenoten (wat is er nieuw?)  
+> - [**`CLAUDE.md`**](CLAUDE.md) — Instructies voor Claude/AI (o.a. verplichte start-briefing uit `UPDATES.md`)
+
 Volledige Godot 4.8-port van de scouting-lelievlet zeilsimulator op de Kralingse Plas met een **geavanceerd 6-DOF scheepsbouwkundig & aerodynamisch fysicamodel**:
 
 1. **Gekoppelde 3D Vortex Lattice Method (`scripts/physics/sail_vlm.gd`)**:
