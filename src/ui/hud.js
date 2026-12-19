@@ -30,7 +30,7 @@ function updateHUD() {
   else if (B.onLand) tip = 'Aan de grond! Stuur van de kant af.' + (input.board > 0.5 ? ' Tip: haal het zwaard op (Z).' : '');
   else if (Math.abs(B.heel) > 0.6) tip = 'Je gaat bijna om!';
   else if (B.bumped) tip = 'Botsing! Stuur vrij.';
-  else if (polarOn && B.trimHint && lastOut.speed > 0.3) tip = B.trimHint;
+  else if ((polarOn || lesson.active) && B.trimHint && lastOut.speed > 0.3) tip = B.trimHint;
   if (!tip && flash.until > performance.now()) tip = flash.text;
   const foot = me.mode === 'foot';
   const flashing = flash.until > performance.now();

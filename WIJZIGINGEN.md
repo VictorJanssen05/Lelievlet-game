@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Schoten zichtbaar en in handen
+
+- **Grootschoot** van het eind van de giek naar een blok op de achterste doft en dan naar de **voorste hand van de stuurman**; **fokkenschoot** van de schoothoek naar een geleider aan lij en dan naar de **binnenste hand van het bemanningslid** (`updateSheets` in `walker.js`, alleen op je eigen boot). Ligt de boot aangemeerd, dan hangt de grootschoot los bij het blok.
+- Nieuwe functie `hand(i, punt)` in `character.js` (wereldpositie van een hand).
+- De trimtips ("Grootzeil killt: trek de schoot iets aan") verschijnen nu ook tijdens een les, niet alleen met het polardiagram open.
+
 ## 2026-12-19 (avond) – Fotomodus en tijd van de dag
 
 - **Fotomodus** (📷 of **X**): alle knoppen weg, camera vrij; "📸 Foto opslaan" downloadt een PNG van het beeld (`takePhoto`, direct na het tekenen, dus zonder `preserveDrawingBuffer`).

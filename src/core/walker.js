@@ -217,10 +217,32 @@ function updateWalker(dt) {
   // the mate sits forward of the helmsman (also in a moored boat)
   seatSide.mate += clamp((B.crewSide || 1) - seatSide.mate, -dt * 2.2, dt * 2.2);
   seat(mate, -0.35, seatSide.mate, me.mode === 'boat' ? 'hike' : 'sit', t + 3);
+  updateSheets(seatSide.me);
   // other players sailing along with me take the crew seats; my own crew mate makes room
   const riders = peers.size ? ridersOf(myId) : []; mate.group.visible = riders.length === 0;
 }
 const _tip = new THREE.Vector3();
+// sheets of your own boat: main sheet boom -> block at the stern -> helmsman's hand; jib sheet clew -> fairlead -> crew's hand
+const sheetLines = ['main', 'jib'].map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 3), 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xe8dcc0 })); l.frustumCulled = false; player.group.add(l); return l; });
+const _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), _s3 = new THREE.Vector3();
+function setLine(l, a, b, c) { const p = l.geometry.attributes.position; p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, b.x, b.y, b.z); p.setXYZ(2, c.x, c.y, c.z); p.needsUpdate = true; }
+function updateSheets(helmSide) {
+  const P = player.parts, g = player.group, aboard = me.mode === 'boat';
+  g.updateMatrixWorld(true);
+  // main sheet: block on the aft thwart, the helmsman's forward hand holds the tail
+  const tB = (-2.3 - XS) / HL, block = _s2.set(-2.3, hullYS(tB) - 0.12, 0);
+  _s1.set(-(P.boom.children[0] ? 2.45 : 2.3), -0.02, 0).applyMatrix4(P.boom.matrix);
+  if (aboard) { const fwd = helmSide >= 0 ? 1 : 0; sailor.reach(fwd, g.localToWorld(_s3.set(-1.2, hullYS((-1.2 - XS) / HL) + 0.05, helmSide * 0.3))); g.worldToLocal(sailor.hand(fwd, _s3)); }
+  else _s3.copy(block).add(new THREE.Vector3(0.3, 0, 0.1));
+  setLine(sheetLines[0], _s1, block, _s3);
+  // jib sheet: from the clew to a fairlead on the leeward side deck, the crew's inboard hand holds it
+  const jp = P.jib.geometry.attributes.position, clew = _s1.fromBufferAttribute(jp, SAIL_NU);
+  const lee = -(B.crewSide || 1), tF = (0.35 - XS) / HL, lead = _s2.set(0.35, hullYS(tF) - 0.02, lee * (hullHB(tF) - 0.06));
+  if (mate.group.visible && mate.group.parent === g) { const inb = seatSide.mate >= 0 ? 0 : 1; mate.reach(inb, g.localToWorld(_s3.set(-0.05, hullYS((-0.05 - XS) / HL) + 0.1, seatSide.mate * 0.15))); g.worldToLocal(mate.hand(inb, _s3)); }
+  else _s3.copy(lead);
+  setLine(sheetLines[1], clew, lead, _s3);
+}
 function holdTiller(S, boat, side) { // helmsman's aft hand on the end of the tiller (follows the rudder)
   const P = boat.parts; if (!P.tillerTip) return;
   boat.group.updateMatrixWorld(true);

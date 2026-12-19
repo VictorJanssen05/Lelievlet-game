@@ -202,7 +202,8 @@ function makeSailor(look0) {
     const a = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), e = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
     A.sh.rotateZ(-a); A.el.rotation.set(0, 0, e);
   }
-  const api = { group, look: null, setLook, pose, reach };
+  const hand = (i, out) => arms[i].el.localToWorld(out.set(0, -0.255, 0)); // world position of hand i
+  const api = { group, look: null, setLook, pose, reach, hand };
   setLook(look0);
   pose({ mode: 'stand', t: 0 });
   return api;
