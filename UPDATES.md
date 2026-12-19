@@ -18,10 +18,14 @@
 
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState` autoload) is de basis waarop alle andere schermen aanhaken.
-  - `WP-1.2` (`ManoeuvreDetector` + headless test) kan volledig parallel en conflictvrij naast `WP-1.1` gebouwd worden.
+  - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
 - **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`. De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
+  - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
+  - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
+  - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd` en `tests/test_manoeuvres.gd` (33/33). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
@@ -37,6 +41,21 @@
 - **Gewijzigde / nieuwe bestanden:** `scripts/gameplay/bpr_referee.gd` (nieuw), `tests/test_bpr.gd` (nieuw), `.github/workflows/release.yml` (1 regel), `GAMEPLAN.md`, `UPDATES.md`.
 - **Getest:** headless (Godot 4.8, Linux): `test_bpr.gd` 36/36, `test_sail.gd` 43/43 en `test_physics4.gd` groen. Nog niet in het spel zelf gebruikt.
 - **Let op voor teamgenoten:** nog niet aangesloten op het spel; dat gebeurt met de verkeersboten (`WP-5.1`) en Tier 5-parkoertjes (`WP-5.3`). Boten gaan erin als Dictionary via `BPRReferee.make_vessel(naam, pos, yaw, snelheid, "zeil"|"spier"|"motor", lengte, stuurboordwal)`, in wereld-`Vector2(x, z)`; wind zoals `EnvState.wind_vec()`. Het uitlegkaartje op het scherm (HUD) moet nog gebouwd worden. `main.gd` en `project.godot` zijn niet aangeraakt.
+
+---
+
+### 2026-12-19 — `WP-1.2`: ManoeuvreDetector herkent koersen en manoeuvres
+- **Door:** Casper (via Claude Code)
+- **Werkpakket:** `WP-1.2` — `ManoeuvreDetector` (Live Zeilmanoeuvre-Herkenning)
+- **Wat is er veranderd:**
+  - Nieuw `scripts/gameplay/manoeuvre_detector.gd` (`class_name ManoeuvreDetector`): pure logica, leest alleen `BoatPhysics` + `EnvState`, verandert niets aan de fysica.
+  - Herkent live de **5 koersen** (in de wind, aan de wind, halve, ruime, voor de wind; met hysterese) en de boeg (wind van stuurboord/bakboord), plus de manoeuvres **overstag**, **overstag_mislukt** (terugvallen of in de wind blijven hangen), **gijp**, **klapgijp**, **oploeven**, **afvallen**, **opstoppen** en **bijliggen** (+ `bijliggen_einde`).
+  - Gebruik: `detector.update_from_physics(phys, env, dt, input_state)` per physics-stap, dan `pop_events()` of het signaal `manoeuvre(event)`. Elk event is een Dictionary met `type`, een kindvriendelijke `tekst` en extra meetwaarden (bv. `duur_s`, `min_snelheid_ms`, `zwaai_deg`). Er is ook `update_sample(dict, dt)` zonder `BoatPhysics` (voor `BoatPhysics4`, ghosts of tests).
+  - Klapgijp = giek zwaait over ≥ 65° of slaat sneller dan 3 rad/s om. De grootschoot-klap (`gybe_roll_Nm`) zit bij elke giekwissel al tegen zijn maximum en is daarom geen goede maat.
+- **Gewijzigde / nieuwe bestanden:** `scripts/gameplay/manoeuvre_detector.gd`, `tests/test_manoeuvres.gd` (+ `.uid`'s, nieuw), `GAMEPLAN.md` (WP-1.2 afgevinkt), `UPDATES.md`. Niet aangeraakt: `main.gd`, UI en de physics-kern.
+- **Getest:** `tests/test_manoeuvres.gd` 33/33 groen (koersgrenzen, 5 koersen, overstag, gijp, klapgijp, oploeven/afvallen, opstoppen en bijliggen op de echte 6-DOF physics; mislukte overstag met een gescript koersspoor; 60 s rechtdoor met vlagen geeft geen valse meldingen). `test_sail.gd` 43/43 en `test_physics4.gd` groen. Draai `-- --verbose` achter het testcommando voor een spoor per seconde.
+- **Nog niet:** de detector hangt nog niet in de game (`main.gd`/HUD); dat hoort bij `WP-2.2` of een kleine vervolgstap. Drempels zijn afgesteld op 4 Bft; bij 2 of 5 Bft nog niet in het spel uitgeprobeerd.
+- **Let op voor teamgenoten:** zie de drie physics-bevindingen bij *Openstaande aandachtspunten* (NaN bij ruime wind, stilvallen bij overstag, giek by the lee).
 
 ---
 
