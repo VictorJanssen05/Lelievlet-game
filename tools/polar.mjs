@@ -1,15 +1,18 @@
 // Makes the polar diagram from the game's own physics: for every wind strength and true wind angle it searches the
 // main and jib sheet that give the highest boat speed, and stores speed, sheet and angle of attack.
 // Run after changing the physics:  npm run polar   (writes src/core/polar-data.js, takes a few minutes)
+// Uses the 4-DOF physics (the game's default). --old: the old cannon-es physics (?phys=old).
 import { writeFileSync } from 'node:fs';
 import { loadPhysics, CANNON } from '../tests/sim.mjs';
+import { sim4 } from '../tests/sim4.mjs';
 
 const P = loadPhysics();
 const WINDS = [2.5, 4.5, 6.2, 8.6, 11.2];          // = WIND_LEVELS in src/ui/input.js
 const TWAS = [35, 40, 45, 52, 60, 75, 90, 105, 120, 135, 150, 165, 180];
-const quick = process.argv.includes('--quick');
+const quick = process.argv.includes('--quick'), old = process.argv.includes('--old');
 
 function run(twa, sheet, jibSheet, wind, secs = quick ? 16 : 26) {
+  if (!old) return sim4(twa, sheet, jibSheet, wind, { secs });
   P.ENV.windSpeed = wind; P.rebuildWaves(); P.ENV.time = 0;
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0) });
   const B = P.createBoatBody(world);

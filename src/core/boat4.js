@@ -51,7 +51,7 @@ function p4Moved(B) {
 // env:   { landSDF(x,z) -> metres (positive on land) }
 function stepBoat4(B, input, env, dt) {
   const body = B.body, t = ENV.time;
-  if (!B.p4 || p4Moved(B)) { B.p4 = p4FromBody(B); B.p4crewY = 0; B.p4bak = null; }
+  if (!B.p4 || p4Moved(B)) { B.p4 = p4FromBody(B); B.p4mem = P4Ctl.createMemory(); }
   const S = B.p4, last = S.diag;
   const p = body.position;
 
@@ -76,18 +76,9 @@ function stepBoat4(B, input, env, dt) {
   B.rudder += (input.rudder - B.rudder) * Math.min(1, dt * 4);
   B.board += ((input.board ?? 1) - B.board) * Math.min(1, dt * 0.6);
   B.sheet = input.sheet;
-  const mode = input.jibMode || 'normal';
-  let jibMode = 'auto', jibSheetMax = 0.1 + (input.jibSheet ?? 0.4) * 1.1;
-  if (mode === 'los') jibSheetMax = P4Sails.MAIN_MAX;                     // let fly
-  if (mode === 'bak') { if (!B.p4bak) B.p4bak = last && last.apparentAngle < 0 ? 'backed_bb' : 'backed_sb'; jibMode = B.p4bak; } // held to windward
-  else B.p4bak = null;
-  // crew moves to windward as the boat heels to leeward (0.6 m/s, at most 0.6 m off the centreline)
-  const windSide = last ? Math.sign(last.apparentAngle) || 1 : 1;     // + = wind from SB
-  const lean = Math.max(0, -S.phi * windSide);
-  const crewTarget = windSide * 0.6 * clamp(lean / 0.21, 0, 1);
-  B.p4crewY += clamp(crewTarget - B.p4crewY, -0.6 * dt, 0.6 * dt);
-  const crew = P4C.DEFAULT_CREW.map((c) => ({ ...c, y: B.p4crewY }));
-  const ctrl = { tillerAngle: -B.rudder * 0.6, mainSheetMax: Math.min(P4Sails.MAIN_MAX, 0.08 + input.sheet * 1.4), jibSheetMax, jibMode, boardDepth: B.board, crew };
+  if (!B.p4mem) B.p4mem = P4Ctl.createMemory();
+  const ctrl = P4Ctl.gameControls({ ...input, rudder: B.rudder, board: B.board }, S, last, dt, B.p4mem);
+  const mode = input.jibMode || 'normal', jibMode = ctrl.jibMode;
 
   // ---- wind at the boat (gusts and shifts as in the old physics), SNAME world
   const wv = windVecAt(p.x, p.z, t), gust = gustAt(p.x, p.z, t), ws = ENV.windSpeed * gust;

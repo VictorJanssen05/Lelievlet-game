@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { loadPhysics, sim } from './sim.mjs';
+import { sim4 } from './sim4.mjs';
 
 const ctx = {}; vm.runInNewContext(readFileSync(new URL('../src/core/polar-data.js', import.meta.url), 'utf8') + '\nthis.POLAR = POLAR;', ctx);
 const POLAR = ctx.POLAR, wi = POLAR.winds.indexOf(6.2), col = (a) => POLAR.twa.indexOf(a);
@@ -22,7 +22,7 @@ test('best angle of attack grows from close-hauled to reaching to running', () =
   assert.ok(down > 60, `running ${down} (sail stalled, across the wind)`);
 });
 test('the physics still sails as fast as the polar says (beam reach, 4 Bft)', () => {
-  const P = loadPhysics(), i = col(90), r = sim(P, 90, POLAR.sheet[wi][i], POLAR.jibSheet[wi][i], 6.2, { v0: 1.5, secs: 30 });
+  const i = col(90), r = sim4(90, POLAR.sheet[wi][i], POLAR.jibSheet[wi][i], 6.2, { v0: 1.5, secs: 30 }); // 4-DOF = the game's default
   const want = POLAR.v[wi][i];
   assert.ok(Math.abs(r.v - want) / want < 0.1, `physics ${r.v.toFixed(2)} m/s vs polar ${want} m/s: run npm run polar`);
 });

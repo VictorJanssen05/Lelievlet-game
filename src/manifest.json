@@ -9,6 +9,7 @@
   "src/physics/sails.js",
   "src/physics/fleetWind.js",
   "src/physics/solver.js",
+  "src/physics/controls.js",
   "src/core/model-data.js",
   "src/core/polar-data.js",
   "src/core/polar.js",
