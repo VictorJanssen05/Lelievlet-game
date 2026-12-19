@@ -3,6 +3,9 @@
 // Buoys are placed relative to the boat and the wind, always in open water. Results are kept in localStorage lv_lessen.
 const lesson = { active: null, step: 0, t: 0, hold: 0, tacks: 0, jibes: 0, side: 0, buoys: [], done: {} };
 try { lesson.done = JSON.parse(localStorage.getItem('lv_lessen') || '{}') || {}; } catch (e) { lesson.done = {}; }
+// logbook: kept always while you sail (shown in the lessons menu), saved every 10 s
+const logbook = { m: 0, max: 0, tacks: 0, jibes: 0, caps: 0, side: 0, wasCap: false, save: 0 };
+try { Object.assign(logbook, JSON.parse(localStorage.getItem('lv_log') || '{}')); } catch (e) {}
 
 // ---- buoys
 const buoyMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.45 }), buoyFlag = new THREE.MeshLambertMaterial({ color: 0xffe14d, side: THREE.DoubleSide });
@@ -82,6 +85,17 @@ const LESSONS = [
       { txt: 'Stuur naar de wind toe en houd het roer daar vast', ok: (s, dt) => held(input.jibMode === 'bak' && input.rudder * s.side > 0.5, 1, dt) },
       { txt: 'Lig 8 seconden bijna stil (minder dan 1,2 knoop)', ok: (s, dt) => held(input.jibMode === 'bak' && s.kn < 1.2, 8, dt) },
     ] },
+  { id: 'mob', title: 'Man over boord', intro: 'Er is iemand overboord gevallen! Draai zo snel mogelijk terug en lig stil naast de drenkeling.',
+    tip: 'Hou de drenkeling in het oog. Draai terug (overstag of gijpen), vaar het laatste stuk aan de wind en vier de schoten om af te remmen.',
+    start(s) { // a swimmer 25 m behind the boat
+      const b = s.hdg + Math.PI, p = openWaterPoint(s.p.x, s.p.z, b, 25) || [s.p.x - Math.sin(s.hdg) * 25, s.p.z + Math.cos(s.hdg) * 25];
+      const S = makeSailor(randomLook()); S.group.position.set(p[0], 0, p[1]); scene.add(S.group); lesson.swimmer = { S, x: p[0], z: p[1] };
+      lesson.buoys.push(makeBuoy(p[0] + 1.5, p[1] + 1.5)); // the life ring that was thrown
+    },
+    steps: [
+      { txt: 'Draai terug naar de drenkeling', ok: (s) => lesson.swimmer && Math.hypot(lesson.swimmer.x - s.p.x, lesson.swimmer.z - s.p.z) < 15 },
+      { txt: 'Lig stil naast de drenkeling: binnen 3 m en minder dan 1 knoop', ok: (s, dt) => held(lesson.swimmer && Math.hypot(lesson.swimmer.x - s.p.x, lesson.swimmer.z - s.p.z) < 3.5 && s.kn < 1, 1, dt) },
+    ] },
   { id: 'aanleggen', title: 'Aanleggen', intro: 'Terug naar de steiger, en zo langzaam aankomen dat je zonder klap stilligt.',
     tip: 'Vaar het laatste stuk aan de wind (of schiet op in de wind) en vier de schoten: dan rem je af. Te hard? Draai nog een rondje.',
     setup(s) { const j = nearestJetty(s.p.x, s.p.z); return j ? [[j[2] + (j[2] - j[0]) / Math.hypot(j[2] - j[0], j[3] - j[1]) * 6, j[3] + (j[3] - j[1]) / Math.hypot(j[2] - j[0], j[3] - j[1]) * 6]] : []; },
@@ -97,12 +111,21 @@ function startLesson(i) {
   if (me.mode !== 'boat') { flashTip('Stap eerst in je boot (Enter bij je boot), dan kan de les beginnen.'); return; }
   clearBuoys();
   const s = boatState();
+  if (L.start) L.start(s);
   if (L.setup) for (const p of L.setup(s)) { if (p) lesson.buoys.push(makeBuoy(p[0], p[1])); else { flashTip('Hier is te weinig ruimte. Vaar eerst wat verder het meer op.'); return; } }
-  Object.assign(lesson, { active: L, step: 0, t: 0, hold: 0, tacks: 0, jibes: 0, side: s.side });
+  Object.assign(lesson, { active: L, step: 0, t: 0, hold: 0, tacks: 0, jibes: 0, side: s.side, finished: false });
   document.body.classList.add('lesson'); renderLesson();
 }
-function stopLesson() { lesson.active = null; clearBuoys(); document.body.classList.remove('lesson'); $('lessonCard').classList.add('hidden'); }
+function stopLesson() { lesson.active = null; clearBuoys(); if (lesson.swimmer) { scene.remove(lesson.swimmer.S.group); lesson.swimmer = null; } document.body.classList.remove('lesson'); $('lessonCard').classList.add('hidden'); }
 function updateLesson(dt) {
+  // logbook (always, while you are at the helm)
+  if (me.mode === 'boat') {
+    const s0 = boatState(); logbook.m += lastOut.speed * dt; logbook.max = Math.max(logbook.max, s0.kn);
+    if (s0.twa > 15 && s0.twa < 165) { if (logbook.side && s0.side !== logbook.side) { if (s0.twa < 90) logbook.tacks++; else logbook.jibes++; } logbook.side = s0.side; }
+    if (B.capsized && !logbook.wasCap) logbook.caps++; logbook.wasCap = !!B.capsized;
+    if ((logbook.save += dt) > 10) { logbook.save = 0; try { const { side, wasCap, save, ...keep } = logbook; void side; void wasCap; void save; localStorage.setItem('lv_log', JSON.stringify(keep)); } catch (e) {} }
+  }
+  if (lesson.swimmer) { const W = lesson.swimmer; W.S.group.position.y = waterHeight(W.x, W.z, ENV.time) - 0.3; W.S.group.rotation.y = simT * 0.3; W.S.pose({ mode: 'swim', phase: simT * 3, t: simT }); }
   if (!lesson.active) return;
   updateBuoys();
   const L = lesson.active, s = boatState(); lesson.t += dt;
@@ -129,6 +152,8 @@ function renderLesson(win) {
 }
 function openLessonMenu() {
   $('lessonList').innerHTML = LESSONS.map((L, i) => `<button class="glass ls-pick" data-i="${i}"><b>${i + 1}. ${L.title}</b>${lesson.done[L.id] ? ` <span class="ls-done">✔ ${lesson.done[L.id]} s</span>` : ''}<br><small>${L.intro}</small></button>`).join('');
+  const lg = logbook;
+  $('lessonList').insertAdjacentHTML('beforeend', `<div class="ls-log">📒 <b>Logboek</b>: ${(lg.m / 1000).toFixed(1).replace('.', ',')} km gezeild · hoogste snelheid ${lg.max.toFixed(1).replace('.', ',')} kn · ${lg.tacks}× overstag · ${lg.jibes}× gijp · ${lg.caps}× omgeslagen</div>`);
   $('lessons').classList.remove('hidden');
 }
 function closeLessonMenu() { $('lessons').classList.add('hidden'); }

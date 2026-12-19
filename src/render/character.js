@@ -7,9 +7,9 @@
 // HIP_H is the height of the hip joint: when sitting, place the group at seatY - HIP_H.
 const HIP_H = 0.75;
 const LOOK_SKIN = ['#f7d5bb', '#eab792', '#cd9064', '#94613f', '#5e3b27'];
-const LOOK_HAIR = ['kort', 'lang', 'staart', 'krullen', 'knot', 'kaal'];
+const LOOK_HAIR = ['kort', 'lang', 'staart', 'krullen', 'knot', 'kaal', 'pony', 'stekels'];
 const LOOK_HAIRCOL = ['#2a1c13', '#5b3a1f', '#9c6330', '#d8b26a', '#c0442c', '#e7e2d8'];
-const LOOK_HAT = ['geen', 'pet', 'muts', 'zonnehoed'];
+const LOOK_HAT = ['geen', 'pet', 'muts', 'zonnehoed', 'scoutshoed'];
 const LOOK_COL = ['#c0392b', '#1f5fa8', '#2e8b57', '#f1c40f', '#e67e22', '#8e44ad', '#1d2b3a', '#ecf0f1', '#16a085', '#d35480'];
 const DEFAULT_LOOK = { skin: 1, hair: 0, hairCol: 1, hat: 1, hatCol: 1, jacket: 0, pants: 6, vest: true, das: [3, 1] };
 function randomLook(r = Math.random) {
@@ -51,7 +51,8 @@ const SG = (() => {
     hairBack: cap(0.13, 0.2).scale(0.7, 1, 1.3), tail: cap(0.055, 0.22), curl: new THREE.SphereGeometry(0.07, 10, 8), bun: new THREE.SphereGeometry(0.085, 12, 10),
     capDome: new THREE.SphereGeometry(0.205, 22, 10, 0, Math.PI * 2, 0, 1.5), brim: new THREE.CylinderGeometry(0.16, 0.16, 0.018, 18, 1, false, 0, Math.PI),
     beanie: new THREE.SphereGeometry(0.205, 22, 12, 0, Math.PI * 2, 0, 1.62).scale(1, 1.18, 1), pom: new THREE.SphereGeometry(0.06, 10, 8),
-    sunBrim: new THREE.CylinderGeometry(0.33, 0.33, 0.016, 26),
+    sunBrim: new THREE.CylinderGeometry(0.33, 0.33, 0.016, 26), fringe: new THREE.SphereGeometry(0.2, 18, 8, -1.1, 2.2, 0.45, 0.72),
+    spike: new THREE.ConeGeometry(0.045, 0.12, 6), scoutCrown: new THREE.CylinderGeometry(0.13, 0.2, 0.17, 4, 1).rotateY(Math.PI / 4), scoutBrim: new THREE.CylinderGeometry(0.34, 0.34, 0.016, 26), scoutBand: new THREE.CylinderGeometry(0.205, 0.205, 0.035, 22, 1, true),
     dasBack: new THREE.ConeGeometry(0.15, 0.26, 3).rotateZ(Math.PI).scale(0.18, 1, 1), collar: new THREE.TorusGeometry(0.085, 0.024, 6, 16).rotateX(Math.PI / 2),
     woggle: new THREE.TorusGeometry(0.025, 0.012, 6, 10).rotateY(Math.PI / 2),
   };
@@ -127,6 +128,9 @@ function makeSailor(look0) {
     if (style === 'krullen') for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, b = mesh(SG.curl, M.hair, hairG); b.position.set(-0.03 + Math.cos(a) * 0.15 * (Math.cos(a) > 0.3 ? 0.6 : 1), 0.1 + (i % 2) * 0.05, Math.sin(a) * 0.16); }
     if (hat === 'pet') { mesh(SG.capDome, M.hat, hatG).position.y = 0.02; const br = mesh(SG.brim, M.hat, hatG); br.position.set(0.08, 0.05, 0); br.rotation.z = -0.12; }
     if (hat === 'muts') { mesh(SG.beanie, M.hat, hatG).position.y = 0.0; mesh(SG.pom, M.white, hatG).position.y = 0.25; }
+    if (style === 'pony') { const f = mesh(SG.fringe, M.hair, hairG); f.rotation.y = Math.PI; f.position.set(0.004, 0.01, 0); } // band over the forehead (phi 0 = back, so turned to the front)
+    if (style === 'stekels') for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, s = mesh(SG.spike, M.hair, hairG); s.position.set(-0.02 + Math.cos(a) * 0.09, 0.19, Math.sin(a) * 0.09); s.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }
+    if (hat === 'scoutshoed') { mesh(SG.scoutBrim, M.hat, hatG).position.y = 0.075; const c = mesh(SG.scoutCrown, M.hat, hatG); c.position.y = 0.17; mesh(SG.scoutBand, M.strap, hatG).position.y = 0.1; }
     if (hat === 'zonnehoed') { mesh(SG.capDome, M.hat, hatG).position.y = 0.03; mesh(SG.sunBrim, M.hat, hatG).position.y = 0.06; }
     if (hat !== 'geen') hairG.children.forEach((o, i) => { if (i === 0) o.scale.set(0.97, 0.9, 0.97); });
   }

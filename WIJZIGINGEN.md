@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Man over boord, logboek, meer kapsels en een scoutshoed
+
+- **Les 7 "Man over boord"** (`lessons.js`): 25 m achter de boot ligt een zwemmende drenkeling met een reddingsboei. Terugdraaien en binnen 3,5 m stilliggen (< 1 kn).
+- **Logboek** (onder in het lessenmenu): afstand gezeild, hoogste snelheid, aantal keer overstag, gijpen en omgeslagen. Telt altijd mee als je aan het roer zit; bewaard in `localStorage` `lv_log`.
+- **Jouw zeiler:** kapsels **pony** en **stekeltjes**, en een **scoutshoed** (brede rand, ingedeukte bol, band). Nieuwe keuzes staan achteraan de lijsten, dus bewaarde zeilers blijven hetzelfde.
+
 ## 2026-12-19 (avond) – Lesmodus: zes lessen
 
 Knop 🎓 of toets **L** (`src/core/lessons.js`). Begin in je boot; de stappen worden vanzelf afgevinkt, met een tip per les. Oranje boeien (ook op de kaart) liggen altijd in open water. Gehaalde lessen en je snelste tijd worden bewaard (`localStorage` `lv_lessen`).
