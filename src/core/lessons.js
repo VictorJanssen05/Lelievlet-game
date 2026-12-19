@@ -9,11 +9,12 @@ try { Object.assign(logbook, JSON.parse(localStorage.getItem('lv_log') || '{}'))
 
 // ---- buoys
 const buoyMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.45 }), buoyFlag = new THREE.MeshLambertMaterial({ color: 0xffe14d, side: THREE.DoubleSide });
-function makeBuoy(x, z) {
+const BUOY_FLAGS = [0xffe14d, 0x4dd2ff, 0xffffff];
+function makeBuoy(x, z, n = 0) {
   const g = new THREE.Group();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 12), buoyMat); ball.castShadow = true; g.add(ball);
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6).translate(0, 1.2, 0), new THREE.MeshLambertMaterial({ color: 0x333333 })));
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.38).translate(0.3, 1.8, 0), buoyFlag); g.add(flag);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.38).translate(0.3, 1.8, 0), n ? new THREE.MeshLambertMaterial({ color: BUOY_FLAGS[n % 3], side: THREE.DoubleSide }) : buoyFlag); g.add(flag);
   g.position.set(x, 0, z); scene.add(g);
   return { g, x, z };
 }
@@ -36,6 +37,7 @@ function boatState() {
   return { hdg, twa: Math.abs(rel) * 57.3, side: Math.sign(rel), kn: lastOut.speed * 1.944, p: B.body.position };
 }
 const nearBuoy = (s, r = 10) => lesson.buoys.some((b) => Math.hypot(b.x - s.p.x, b.z - s.p.z) < r);
+const nearBuoyN = (s, i, r = 12) => !!lesson.buoys[i] && Math.hypot(lesson.buoys[i].x - s.p.x, lesson.buoys[i].z - s.p.z) < r;
 function nearestJetty(x, z) { let best = null, bd = 1e9; for (const s of PIERS) { const d = Math.hypot(s[2] - x, s[3] - z); if (d < bd) { bd = d; best = s; } } return best; }
 function distToJetties(x, z) {
   let bd = 1e9;
@@ -96,6 +98,18 @@ const LESSONS = [
       { txt: 'Draai terug naar de drenkeling', ok: (s) => lesson.swimmer && Math.hypot(lesson.swimmer.x - s.p.x, lesson.swimmer.z - s.p.z) < 15 },
       { txt: 'Lig stil naast de drenkeling: binnen 3 m en minder dan 1 knoop', ok: (s, dt) => held(lesson.swimmer && Math.hypot(lesson.swimmer.x - s.p.x, lesson.swimmer.z - s.p.z) < 3.5 && s.kn < 1, 1, dt) },
     ] },
+  { id: 'wedstrijd', title: 'Wedstrijd: rondje om de boeien', race: true, intro: 'Een rondje langs drie boeien, zo snel als je kunt: eerst tegen de wind in, dan halve wind, dan terug naar de start.',
+    tip: 'Kruis naar boei 1 (beste hoogte in het polardiagram), zet de schoten goed op elke koers en kies de vlagen (donkere plekken op het water).',
+    setup(s) {
+      const p1 = openWaterPoint(s.p.x, s.p.z, ENV.windFrom, 200); if (!p1) return [null];
+      const p2 = openWaterPoint(p1[0], p1[1], ENV.windFrom + 2.3 * (Math.sin(ENV.windFrom - s.hdg) > 0 ? -1 : 1), 160) || openWaterPoint(p1[0], p1[1], ENV.windFrom - 2.3, 160);
+      return [p1, p2, [s.p.x, s.p.z]];
+    },
+    steps: [
+      { txt: 'Boei 1, gele vlag (tegen de wind in)', ok: (s) => nearBuoyN(s, 0) },
+      { txt: 'Boei 2, blauwe vlag', ok: (s) => nearBuoyN(s, 1) },
+      { txt: 'Finish bij boei 3, witte vlag (de start)', ok: (s) => nearBuoyN(s, 2) },
+    ] },
   { id: 'aanleggen', title: 'Aanleggen', intro: 'Terug naar de steiger, en zo langzaam aankomen dat je zonder klap stilligt.',
     tip: 'Vaar het laatste stuk aan de wind (of schiet op in de wind) en vier de schoten: dan rem je af. Te hard? Draai nog een rondje.',
     setup(s) { const j = nearestJetty(s.p.x, s.p.z); return j ? [[j[2] + (j[2] - j[0]) / Math.hypot(j[2] - j[0], j[3] - j[1]) * 6, j[3] + (j[3] - j[1]) / Math.hypot(j[2] - j[0], j[3] - j[1]) * 6]] : []; },
@@ -112,7 +126,7 @@ function startLesson(i) {
   clearBuoys();
   const s = boatState();
   if (L.start) L.start(s);
-  if (L.setup) for (const p of L.setup(s)) { if (p) lesson.buoys.push(makeBuoy(p[0], p[1])); else { flashTip('Hier is te weinig ruimte. Vaar eerst wat verder het meer op.'); return; } }
+  if (L.setup) for (const p of L.setup(s)) { if (p) lesson.buoys.push(makeBuoy(p[0], p[1], lesson.buoys.length)); else { flashTip('Hier is te weinig ruimte. Vaar eerst wat verder het meer op.'); return; } }
   Object.assign(lesson, { active: L, step: 0, t: 0, hold: 0, tacks: 0, jibes: 0, side: s.side, finished: false });
   document.body.classList.add('lesson'); renderLesson();
 }
@@ -131,6 +145,7 @@ function updateLesson(dt) {
   const L = lesson.active, s = boatState(); lesson.t += dt;
   // count tacks and jibes: the wind changes side (only when clearly on one side, to ignore wobbling)
   if (s.twa > 15 && s.twa < 165) { if (lesson.side && s.side !== lesson.side) { if (s.twa < 90) lesson.tacks++; else lesson.jibes++; } lesson.side = s.side; }
+  if (L.race && Math.floor(lesson.t) !== Math.floor(lesson.t - dt)) renderLesson(); // stopwatch
   const st = L.steps[lesson.step];
   if (st && st.ok(s, dt)) { lesson.step++; lesson.hold = 0; sfx('wood', 0.8); renderLesson(); }
   if (lesson.step >= L.steps.length && !lesson.finished) {
@@ -145,7 +160,7 @@ function renderLesson(win) {
   const L = lesson.active; if (!L) return;
   $('lessonCard').classList.remove('hidden');
   $('lessonCard').innerHTML = `<div class="ls-head">🎓 ${L.title}<button class="glass ls-x" id="lsStop">✕</button></div>
-    <div class="ls-intro">${L.intro}</div>
+    <div class="ls-intro">${L.intro}</div>${L.race ? `<div class="ls-clock">⏱ ${Math.floor(lesson.t / 60)}:${String(Math.floor(lesson.t % 60)).padStart(2, '0')}${lesson.done[L.id] ? ` · beste ${Math.floor(lesson.done[L.id] / 60)}:${String(lesson.done[L.id] % 60).padStart(2, '0')}` : ''}</div>` : ''}
     <ol>${L.steps.map((st, i) => `<li class="${i < lesson.step ? 'ok' : i === lesson.step ? 'now' : ''}">${i < lesson.step ? '✔ ' : ''}${st.txt}</li>`).join('')}</ol>
     <div class="ls-tip">${win ? '🎉 Gelukt! Goed gedaan.' : '💡 ' + L.tip}</div>`;
   $('lsStop').onclick = stopLesson;

@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Wedstrijd om de boeien
+
+- In het lessenmenu: **"Wedstrijd: rondje om de boeien"**. Boei 1 (gele vlag) 200 m tegen de wind in, boei 2 (blauwe vlag) halve wind verderop, finish bij boei 3 (witte vlag, de start). Stopwatch in de kaart; je beste tijd wordt bewaard (bij de lessen).
+- Boeien hebben nu een eigen vlagkleur per nummer (`makeBuoy(x, z, n)`).
+
 ## 2026-12-19 (avond) – Avondlicht, eenden, bungelende benen
 
 - **Avond:** ongeveer 60% van de ramen in de huizen en flats licht warm op (eigen gloedtextuur per gevel), en de lantaarns krijgen een gloed (sprite, ook in de waterspiegeling). Overdag uit. (`GLOW_MATS` in `scene.js`, `applyGlow` in `sky.js`.)

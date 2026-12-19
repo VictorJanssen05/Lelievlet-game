@@ -11,7 +11,7 @@ Lijst van 19-12-2026. Nog niets hiervan is gekozen. Het grote volgende onderdeel
 
 ## Spel en wereld
 
-- **Boeien en een wedstrijdbaan**, met tijden en een startprocedure (zoals een echte wedstrijd).
+- ~~**Boeien en een wedstrijdbaan**~~: rondje om 3 boeien met stopwatch gebouwd (19-12-2026). Nog: echte startprocedure met startlijn en aftellen, tegen andere spelers.
 - **Geluid:** klapperend zeil is er (19-12-2026). Nog: kraken van de mast, een windvlaag die je hoort aankomen.
 - **Weer en tijd:** ochtend, middag en avond, bewolking, regen, en een dag zonder wind.
 - **Fotomodus:** camera vrij, geen schermknoppen, foto opslaan.
