@@ -50,6 +50,7 @@ Elk bestand hier is één parkoers. **Makkelijkst: maak het in het spel met de p
 ## Tips
 
 - Een lelievlet vaart bij 3 Bft ongeveer **1,7 m/s** (halve wind). Reken de 3-sterrentijd daarmee uit en test hem.
+- Sterrentijden ijken: `tests/test_tier1.gd` laat de `CourseAutopilot` (`scripts/ai/course_autopilot.gd`) elk Tier 1-parkoers met de echte fysica varen; hij kan ook opkruisen en gijpen. Kopieer die aanpak voor een nieuwe tier en zet 3 sterren ~10 % boven zijn tijd. Opkruisen gaat traag (~0,6 m/s richting de wind, inclusief wenden).
 - Vanaf het startpunt ligt het open water tussen kompaskoers ~60° en ~200° (zeker 400 m ver). Ligt een boei op of vlak bij het land, dan meldt de loader dat (zie het Godot-uitvoervenster of `tests/test_course.gd`).
 - Halve wind = 90° van `from_deg` af. Met wind uit 225° is 135° halve wind en 125° iets ruimer.
 

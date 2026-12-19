@@ -1,0 +1,19 @@
+{
+	"id": "T1-01",
+	"name": "Eerste rak over de plas",
+	"tier": 1,
+	"order": 1,
+	"description": "Je eerste tocht! Vaar halve wind (de wind dwars van opzij) rechtdoor over de plas, door de twee brede poortjes en over de finish. Houd je koers recht en de schoot half gevierd.",
+	"anchor": "start",
+	"wind": {"from_deg": 225, "bft": 3, "seed": 2101},
+	"start": {"brg": 0, "dist": 0, "heading_deg": 135},
+	"gates": [
+		{"type": "start", "brg": 135, "dist": 35, "width": 30},
+		{"type": "gate", "brg": 133, "dist": 150, "width": 24},
+		{"type": "gate", "brg": 136, "dist": 270, "width": 24},
+		{"type": "finish", "brg": 135, "dist": 380, "width": 28}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 225, "2": 280, "1": 420},
+	"time_limit_s": 480
+}
