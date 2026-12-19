@@ -9,7 +9,7 @@ function loadPhys4() {
   const code = manifest.filter((f) => f.startsWith('src/physics/'))
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\) module\.exports.*$/m, ''))
     .join('\n');
-  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, Phys4 });`, { Math, console });
+  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, Phys4 });`, { Math, console });
 }
 const P = loadPhys4();
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} != ${b}`);
@@ -84,4 +84,31 @@ test('fase 2.3: rudder ahead (u = 2, delta = +15 deg) -> Fy < 0, N > 0 (bow to S
 test('fase 2.4: rudder astern (u = -1, delta = +15 deg) -> Fy > 0, N < 0 (bow to port, reversed)', () => {
   const f = P.P4Foil.computeFoilForce(blade(P.P4Foil.rudderCoeffs(1.6), -2.65, deg(15)), { u: -1, v: 0, p: 0, r: 0, phi: 0 }, still);
   assert.ok(f.F_0.y > 0 && f.N < 0, `Fy = ${f.F_0.y}, N = ${f.N}`);
+});
+
+// ---- fase 3: hull & stability
+test('fase 3.1: hull resistance at u = 2.7 m/s, phi = 0, roughness 0.25 is about 509 N', () => {
+  const r = P.P4Hull.longitudinalForce(2.7, 0, 0.25);
+  near(-r.Fx_hull, 509, 5, 'resistance');
+});
+
+test('fase 3.2: boardDepth = 0 gives no centreboard force', () => {
+  const h = P.P4Hull.computeHullForces({ u: 2, v: 0.3, p: 0, r: 0, phi: 0.1 }, { boardDepth: 0, tillerAngle: 0, hullRoughness: 0.25 });
+  assert.equal(h.centerboard.F_0.x, 0); assert.equal(h.centerboard.F_0.y, 0);
+  const d = P.P4Hull.computeHullForces({ u: 2, v: 0.3, p: 0, r: 0, phi: 0.1 }, { boardDepth: 1, tillerAngle: 0, hullRoughness: 0.25 });
+  assert.ok(d.centerboard.F_0.y < 0, 'board down does push');
+});
+
+test('fase 3.3: crew to windward gives a righting moment', () => {
+  const phi = deg(15); // heeled to SB, windward = port (-y)
+  const centre = P.P4Stab.rollMoments(phi, 0, P.P4C.DEFAULT_CREW);
+  const hiked = P.P4Stab.rollMoments(phi, 0, P.P4C.DEFAULT_CREW.map((c) => ({ ...c, y: -0.7 })));
+  assert.ok(hiked.K_crew < 0, `K_crew = ${hiked.K_crew}`);
+  assert.ok(hiked.K < centre.K, 'more righting than crew on the centreline');
+  assert.ok(centre.K_hull_gz < 0, 'hull itself rights the boat');
+});
+
+test('fase 3.4: lee freeboard reaches 0 at about 39-41 deg with 225 kg crew', () => {
+  assert.equal(P.P4Stab.flooding(deg(39), 225).isFlooding, false);
+  assert.equal(P.P4Stab.flooding(deg(41), 225).isFlooding, true);
 });

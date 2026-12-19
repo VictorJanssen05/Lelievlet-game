@@ -4,6 +4,8 @@
   "src/physics/math.js",
   "src/physics/constants.js",
   "src/physics/foil.js",
+  "src/physics/hull.js",
+  "src/physics/stability.js",
   "src/physics/boat4.js",
   "src/core/model-data.js",
   "src/render/quality.js",
