@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Telefoon: lessenkaart en meldingen passen
+
+- Op smalle schermen (≤ 600 px) toont de lessenkaart alleen de huidige stap (en de stopwatch), linksonder boven het roer, zodat de schuiven van fok en grootzeil vrij blijven.
+- Meldingen staan op de telefoon links onder het kompas (max. 245 px breed) in plaats van over de knoppen.
+
 ## 2026-12-19 (avond) – Wedstrijd om de boeien
 
 - In het lessenmenu: **"Wedstrijd: rondje om de boeien"**. Boei 1 (gele vlag) 200 m tegen de wind in, boei 2 (blauwe vlag) halve wind verderop, finish bij boei 3 (witte vlag, de start). Stopwatch in de kaart; je beste tijd wordt bewaard (bij de lessen).
