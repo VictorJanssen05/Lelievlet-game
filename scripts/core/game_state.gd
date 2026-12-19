@@ -1,0 +1,41 @@
+extends Node
+## Autoload "GameState" (WP-1.1): onthoudt welke spelmodus gekozen is en wisselt tussen hoofdmenu en spel.
+## Puur state + scènewissel, geen UI. Het hoofdmenu zet de modus, `main.gd` leest hem bij het starten.
+
+enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE }
+
+const MENU_SCENE := "res://scenes/menus/main_menu.tscn"
+const GAME_SCENE := "res://scenes/main.tscn"
+const MODE_NAMES := {
+	Mode.VRIJ_VAREN: "Vrij rondzeilen",
+	Mode.PARKOERS: "Parkoers varen",
+	Mode.MANOEUVRE_LAB: "CWO-oefenen",
+	Mode.RACE: "Racen",
+}
+
+var mode: Mode = Mode.VRIJ_VAREN
+## Gekozen parkoers-id (bv. "T1-01") of manoeuvre-id (bv. "M06"); leeg bij vrij varen.
+var selection: String = ""
+## Extra info over de keuze (naam, uitleg, opdracht) zodat de spelscène niets hoeft op te zoeken.
+var selection_info: Dictionary = {}
+## Windkracht-stand 0..4 (zie main.gd WIND_LEVELS), wordt bewaard tussen potjes.
+var wind_level: int = 2
+
+
+func mode_name(m: int = -1) -> String:
+	return String(MODE_NAMES.get(mode if m < 0 else m, "?"))
+
+
+## Start de spelscène in de gekozen modus.
+func start(new_mode: Mode, sel: String = "", info: Dictionary = {}) -> void:
+	mode = new_mode
+	selection = sel
+	selection_info = info
+	get_tree().paused = false
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+## Terug naar het hoofdmenu (Esc in het spel).
+func back_to_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MENU_SCENE)

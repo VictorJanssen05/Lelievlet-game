@@ -19,6 +19,9 @@ var world_builder: WorldBuilder
 var effects: SprayAndStreaks
 var audio_sys: SailingAudio
 var hud: HudController
+## Gekozen spelmodus uit het hoofdmenu (autoload GameState, WP-1.1); null als de scène los gestart wordt.
+var game_state: Node = null
+var mode_banner: ModeBanner = null
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -235,7 +238,12 @@ func _ready() -> void:
 	hud.slider_jib_changed.connect(func(val: float): input_state["jib_sheet"] = clampf(val, 0.0, 1.0))
 	hud.trim_changed.connect(func(key: String, val: Variant): input_state[key] = val)
 
-	_set_wind(2)
+	game_state = get_node_or_null("/root/GameState")
+	_set_wind(game_state.wind_level if game_state != null else 2)
+	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN:
+		mode_banner = ModeBanner.new()
+		mode_banner.setup(game_state.mode_name(), game_state.selection_info)
+		add_child(mode_banner)
 	_reset_boat()
 	_sync_hud_buttons(false)
 
@@ -268,6 +276,8 @@ func _set_wind(lvl: int) -> void:
 	env.wind_speed = WIND_LEVELS[wind_level]
 	env.rebuild_waves()
 	water_sys.sync_wave_uniforms()
+	if game_state != null:
+		game_state.wind_level = wind_level
 
 
 func _rotate_wind() -> void:
@@ -322,6 +332,12 @@ func _sync_hud_buttons(sound_on: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_ESCAPE:
+				if game_state != null:
+					game_state.back_to_menu()
+			KEY_TAB:
+				if mode_banner != null:
+					mode_banner.toggle()
 			KEY_R: _reset_boat()
 			KEY_F: _cycle_jib()
 			KEY_C: _cycle_cam()

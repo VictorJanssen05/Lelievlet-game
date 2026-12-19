@@ -1,0 +1,97 @@
+extends SceneTree
+## Headless test voor het hoofdmenu + GameState (WP-1.1): menu laadt, knoppen bestaan, modus kiezen start
+## scenes/main.tscn in de juiste modus, Esc gaat terug naar het menu.
+## Run: godot --headless --path . --script res://tests/test_menu.gd
+
+var _failures := 0
+
+
+func _assert(cond: bool, msg: String) -> void:
+	print("  [PASS] " if cond else "  [FAIL] ", msg)
+	if not cond:
+		_failures += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _wait(frames: int) -> void:
+	for i in frames:
+		await process_frame
+
+
+func _buttons(n: Node, out: Array) -> Array:
+	if n is Button:
+		out.append(n)
+	for c in n.get_children():
+		_buttons(c, out)
+	return out
+
+
+func _find(text: String) -> Button:
+	for b in _buttons(current_scene, []):
+		if (b as Button).text.begins_with(text) and (b as Button).is_visible_in_tree():
+			return b
+	return null
+
+
+func _run() -> void:
+	print("=== Hoofdmenu & GameState (WP-1.1) ===")
+	var gs: Node = root.get_node_or_null("GameState")
+	_assert(gs != null, "autoload GameState bestaat")
+	var launcher: GDScript = load("res://scripts/launcher/launcher.gd")
+	_assert(launcher.get_script_constant_map()["GAME_SCENE"] == "res://scenes/menus/main_menu.tscn", "opstarter gaat naar het hoofdmenu")
+
+	change_scene_to_file("res://scenes/menus/main_menu.tscn")
+	await _wait(3)
+	_assert(current_scene != null and current_scene.name == "MainMenu", "hoofdmenu laadt")
+	for t in ["Uitvaren", "Kies parkoers", "Kies manoeuvre"]:
+		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
+
+	# CWO-oefenen -> lijst met manoeuvres, overstag is speelbaar
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	var tack := _find("M06")
+	_assert(tack != null and not tack.disabled, "CWO-lijst toont 'Overstag gaan' (speelbaar)")
+	var mob := _find("M14")
+	_assert(mob != null and mob.disabled, "nog niet speelbare manoeuvre staat uit")
+	_find("< Terug").pressed.emit()
+	await _wait(2)
+	_assert(_find("Uitvaren") != null, "terug naar het startscherm")
+
+	# Parkoers: alles nog 'binnenkort', maar er is een uitweg
+	_find("Kies parkoers").pressed.emit()
+	await _wait(2)
+	_assert(_find("Ondertussen vrij rondzeilen") != null, "parkoerslijst heeft knop voor vrij rondzeilen")
+	_find("< Terug").pressed.emit()
+	await _wait(2)
+
+	# Manoeuvre starten -> spelscène in modus MANOEUVRE_LAB met banner
+	gs.wind_level = 3
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	_find("M06").pressed.emit()
+	await _wait(5)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn", "manoeuvre start de spelscène")
+	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M06", "GameState: modus CWO-oefenen, M06")
+	_assert(current_scene.mode_banner != null, "opdrachtkaartje in beeld")
+	_assert(current_scene.wind_level == 3, "windkracht uit het menu wordt gebruikt")
+
+	# Esc -> terug naar menu
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	current_scene._unhandled_input(esc)
+	await _wait(5)
+	_assert(current_scene != null and current_scene.name == "MainMenu", "Esc gaat terug naar het hoofdmenu")
+
+	# Vrij rondzeilen: geen banner
+	_find("Uitvaren").pressed.emit()
+	await _wait(5)
+	_assert(gs.mode == gs.Mode.VRIJ_VAREN and current_scene.mode_banner == null, "vrij rondzeilen zonder opdrachtkaartje")
+	await _wait(30)
+	_assert(current_scene.sim_t > 0.0, "boot vaart (simulatie loopt)")
+
+	print("\n=== DONE: %d failure(s) ===" % _failures)
+	quit(1 if _failures > 0 else 0)
