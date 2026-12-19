@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – `main` is nu de Godot-versie; deze webversie staat op tak `web`
+
+- Om ~20:18 heeft het team de Godot-versie tot `main` gemaakt. Al het webwerk van vanavond staat op `web` (pushes na 20:18 gaan daarheen).
+- **Let op:** GitHub Pages en CI draaien alleen bij pushes naar `main`, dus deze tak wordt niet meer vanzelf online gezet of getest in CI. Lokaal: `npm run check` (en de browsertest).
+- **`OVERDRACHT-NAAR-GODOT.md`**: overzicht van alle onderdelen van de webversie (zeilers, lopen, wereld, lessen, insignes, polar, samen spelen) met de bestanden, zodat het Godot-team ze kan overnemen.
+
 ## 2026-12-19 (avond) – Clubhuis 's avonds verlicht, schermindeling nagelopen
 
 - 's Avonds hebben ook het **clubhuis en het pannenkoekenhuis verlichte ramen**, en het bord MAASGROEP 18 gloeit zacht.
