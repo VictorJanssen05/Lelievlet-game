@@ -33,6 +33,9 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Versie en update-status onder in het hoofdmenu
+- **Door:** Victor (via Claude Code)
+- Rechtsonder in het hoofdmenu staat nu welke versie draait (commit en buildtijd) en wat de update-check bij het opstarten deed (al de nieuwste, bijgewerkt, geen verbinding, download mislukt, kon niet starten). De opstarter schrijft dat in `user://update_status.txt`. `launcher.gd` heeft nu `class_name Launcher`.
 ### 2026-12-19 — Nieuwe zeilers (personages) uit de webversie
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
 - **Werkpakket:** buiten de WP's — overzetten van de webonderdelen (zie `OVERDRACHT-NAAR-GODOT.md` op branch `web`)

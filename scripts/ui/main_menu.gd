@@ -152,6 +152,11 @@ func _build_footer() -> Control:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 	row.add_child(_label("In het spel: Esc = terug naar dit menu", 14, TEXT_DIM))
+	# welke versie draait, en wat de update-check bij het opstarten deed
+	var st := FileAccess.get_file_as_string(Launcher.STATUS) if FileAccess.file_exists(Launcher.STATUS) else ""
+	var ver := _label("Versie " + Launcher.version_text() + ("\nUpdate " + st if st != "" else ""), 12, TEXT_DIM)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(ver)
 	if not OS.has_feature("web"):
 		var quit := _button("Afsluiten", false)
 		quit.pressed.connect(func(): get_tree().quit())
