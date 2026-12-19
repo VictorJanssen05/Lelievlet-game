@@ -282,6 +282,8 @@ func _reset_boat() -> void:
 	input_state["auto_hike"] = true
 	input_state["bailing"] = false
 	water_sys.clear_wake()
+	if mode_banner != null:
+		mode_banner.restart_clock()
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd := phys.get_forward_xz()
 	cam_yaw = atan2(-fwd.z, fwd.x) + PI
