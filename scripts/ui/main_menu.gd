@@ -166,7 +166,7 @@ func _open_manoeuvres() -> void:
 	var parts_btn := _entry("3D Bootonderdelen oefenen (WSA 1–4)",
 		"Interactieve 3D-lelievlet: ontdek en quiz alle 40 onderdelen uit het Maasgroep 18-boekje per WSA-niveau.", true)
 	parts_btn.pressed.connect(func(): GameState.open_boat_parts())
-	_sub_list.add_child(_note("Alle manoeuvres openen het Manoeuvre-Lab met uitleg, pauze, slow-motion, camera's en \"Nu jij!\"-oefenstand. (WSA 1–4 is sinds 2026 de opvolger van CWO 1–3.)"))
+	_sub_list.add_child(_note("De 5 kernmanoeuvres (overstag, gijp, hogerwal, lagerwal, MOB) openen het Manoeuvre-Lab met uitleg, pauze, slow-motion, camera's en \"Nu jij!\"-oefenstand."))
 	var groep := ""
 	var first: Button = null
 	for m in MenuCatalog.MANOEUVRES:

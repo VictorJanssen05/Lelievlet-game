@@ -33,6 +33,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — WSA-manoeuvre-menu opgeschoond tot de 5 kernmanoeuvres
+- **Door:** Casper (via Antigravity)
+- **Werkpakket:** verfijning Fase 2 (`menu_catalog.gd`)
+- **Wat is er veranderd:**
+  - Het **WSA-oefenen** menu toont nu alleen de **5 echte praktijkmanoeuvres** (naast het **3D Bootonderdelen-Lab**): **Overstag (`M06`)**, **Gijpen (`M07`)**, **Hogerwal: Sliplanding (`M11`)**, **Lagerwal: Voor top en takel (`M12`)** en **Man over boord (`M14`)**.
+  - De overige onderwerpen (`M01`–`M05`, `M08`–`M10`, `M13`, `M15`–`M21`) blijven als JSON-data bewaard in `data/manoeuvres/` zodat ze later netjes in een losse **Theorie-module** kunnen worden ondergebracht.
+- **Gewijzigde bestanden:** `scripts/ui/menu_catalog.gd`, `scripts/ui/main_menu.gd`, `tests/test_menu.gd`, `UPDATES.md`.
+- **Getest:** headless `test_menu.gd` groen (controleert exact 5 manoeuvres + `M11` in Manoeuvre-Lab).
+
+---
+
 ### 2026-12-19 — Echte steigers & dummy drenkeling (MOB) in het Manoeuvre-Lab
 - **Door:** Casper (via Antigravity)
 - **Werkpakket:** uitbreiding Fase 2 (koppeling `CourseProps` + `DockChecker` + `BoatPhysics.obstacles` uit `WP-3.3` in Manoeuvre-Lab)
