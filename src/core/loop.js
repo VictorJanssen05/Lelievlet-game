@@ -201,6 +201,9 @@ function tick(now) {
     audio.flap.g.gain.setTargetAtTime(on * clamp(flapAmt * lastOut.apparent / 30, 0, 0.35), t, 0.15);
     audio.flap.lfo.frequency.setTargetAtTime(6 + lastOut.apparent * 0.9, t, 0.3);
     audio.rain.gain.setTargetAtTime(on * (weather === 'regen' ? 0.12 : 0), t, 0.8);
+    // now and then a gull or a duck nearby
+    if (weather !== 'regen' && rnd() < dt / 25) { const G = gulls[Math.floor(rnd() * gulls.length)]; const d = G ? G.g.position.distanceTo(camera.position) : 999; if (d < 90) birdCall('gull', clamp(1.2 - d / 90, 0.2, 1)); }
+    if (rnd() < dt / 12) { const F = ducks.find((D) => Math.hypot(D.x - camera.position.x, D.z - camera.position.z) < 30); if (F) { birdCall('duck', 0.8); setTimeout(() => birdCall('duck', 0.7), 180); } }
   }
 
   renderReflection();

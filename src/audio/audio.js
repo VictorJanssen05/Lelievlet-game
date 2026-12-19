@@ -29,6 +29,17 @@ function sfx(kind, vol = 1) {
   g.gain.setValueAtTime(P[4] * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + P[3]);
   s.connect(f).connect(g).connect(ac.destination); s.start(t, Math.random() * 0.5, P[3] + 0.05);
 }
+// a gull's call (falling, then rising) or a duck's quack, synthesised; quiet and rare (see loop.js)
+function birdCall(kind, vol = 0.5) {
+  if (!audio || !audio.ac || !audio.on) return;
+  const ac = audio.ac, t = ac.currentTime, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = kind === 'gull' ? 'sawtooth' : 'square'; f.type = 'bandpass'; f.Q.value = kind === 'gull' ? 6 : 3;
+  if (kind === 'gull') { o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.18); o.frequency.exponentialRampToValueAtTime(1500, t + 0.42); f.frequency.setValueAtTime(1600, t); }
+  else { o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.14); f.frequency.setValueAtTime(900, t); }
+  const len = kind === 'gull' ? 0.45 : 0.16;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 * vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(f).connect(g).connect(ac.destination); o.start(t); o.stop(t + len + 0.05);
+}
 $('soundBtn').onclick = () => {
   if (!audio) { startAudio(); } // first tap: switch the sound on (it was not started yet)
   else if (audio.ac) audio.on = !audio.on;

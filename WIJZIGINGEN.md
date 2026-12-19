@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Plons, vissende scout, vogelgeluiden
+
+- **Plons met spatwater** als je in het water springt of valt (`emitSpray` rondom je zeiler).
+- **Vissende scout** aan de kop van de laatste steiger: zit op de rand met de hengel in beide handen (`reach`), de lijn hangt in het water en af en toe "bijt er een" (de top buigt).
+- **Vogelgeluiden** (gesynthetiseerd, `birdCall` in `audio.js`): af en toe een meeuw (alleen als er een in de buurt vliegt, niet bij regen) en eendengekwaak als je bij een eendenfamilie bent. Zacht en zelden.
+
 ## 2026-12-19 (avond) – Waterlelies, landen na een sprong, gewicht verplaatsen
 
 - **Waterlelies** (`vegetation.js`): plukjes van 10–30 bladeren (met inkeping) in ondiep, rustig water langs de kant, ~14% met een witte bloem. Niet bij de haven. Telefoon 500, laptop 1300 bladeren (één InstancedMesh).
