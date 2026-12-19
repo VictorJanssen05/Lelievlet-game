@@ -26,6 +26,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — 4-DOF-fysica van de webversie overgezet naar GDScript (`scripts/physics4/`)
+- **Door:** Victor (via Claude Code)
+- **Werkpakket:** Fundament (Physics), geen `WP`-nummer
+- **Wat is er veranderd:**
+  - De 4-DOF-lelievletfysica van de webversie (`src/physics/` op `main`) één-op-één naar GDScript gezet: surge, sway, gieren en rollen (RK4, 120 Hz), zeilen/zwaard/roer/romp als foils, Gentry-sleufeffect, klapgijp, fokstanden (normaal/bak/los) en vlootwind.
+  - `BoatPhysics4` koppelt het model aan de game en rekent om naar Godot-assen. Aan met `-- --phys4` op de commandoregel; **standaard blijft `BoatPhysics` (6-DOF VLM) de fysica**. Met de vlag vormt `BoatPhysics` alleen nog de doekzeilen.
+  - Nieuwe headless test `tests/test_physics4.gd`: tekenchecks + vergelijking met referentiewaarden uit de JavaScript-versie (`tests/physics4_golden.json`, gemaakt met `tools/physics4_golden.mjs`).
+- **Gewijzigde / nieuwe bestanden:** `scripts/physics4/*` (nieuw), `tests/test_physics4.gd`, `tests/physics4_golden.json`, `tools/physics4_golden.mjs` (nieuw), `scripts/main.gd` (vlag `--phys4`, 7 regels), `README.md`.
+- **Getest:** `tests/test_physics4.gd` groen (krachten gelijk aan JS; na 22 s incl. overstag < 3e-7 m verschil); `tests/test_sail.gd` 43/43 groen; game start headless met en zonder `--phys4` zonder fouten.
+- **Nog niet getest:** in de editor met beeld (hoe giek/doek eruitzien als het 4-DOF-model stuurt).
+- **Let op voor teamgenoten:** `scripts/physics4/` raakt `scripts/physics/` en `boat_physics.gd` niet aan. Bekende open punten van het 4-DOF-model: vaart te hoog aan de wind (35° bijna even snel als 45°), boot is erg stijf, en acceptatietest "zwaard op" (1,47× drift i.p.v. 1,7×) staat nog open.
+
+---
+
 ### 2026-12-19 — Groot Masterplan (`GAMEPLAN.md`) + Team-overdrachtsysteem (`CLAUDE.md` & `UPDATES.md`)
 - **Door:** Casper (`ariekeeskanarie`)
 - **Werkpakket:** Voorbereiding / Planning (vóór Fase 1)
