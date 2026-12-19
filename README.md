@@ -35,6 +35,31 @@ Volledige Godot 4.8-port van de scouting-lelievlet zeilsimulator op de Kralingse
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd
 ```
 
+## 4-DOF-fysica uit de webversie (`scripts/physics4/`)
+
+De 4-DOF-lelievletfysica van de webversie (`src/physics/` op `main`) is één-op-één naar GDScript overgezet:
+surge, sway, gieren en rollen (RK4, 120 Hz), zeilen als foils met Gentry-sleufeffect, klapgijp, fokstanden
+(normaal / bak / los), vlootwind van andere boten. Zelfde formules, zelfde constanten.
+
+- `p4_math.gd`, `p4_constants.gd`, `p4_foil.gd`, `p4_hull.gd`, `p4_stability.gd`, `p4_sails.gd`,
+  `p4_fleet_wind.gd`, `p4_solver.gd`, `p4_controls.gd`: het model, puur (geen nodes), SNAME-assen
+  (X noord, Y oost, Z omlaag).
+- `boat_physics4.gd` (`BoatPhysics4`): de koppeling met de game, rekent om naar Godot-assen.
+- Spelen met de 4-DOF-fysica (`BoatPhysics` vormt dan alleen nog de doekzeilen):
+
+```powershell
+Godot_v4.8-stable_win64_console.exe --path . -- --phys4
+```
+
+- Test (vergelijkt met de JavaScript-versie tot op ~1e-7 m na een overstag):
+
+```powershell
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_physics4.gd
+```
+
+- Fysica in de webversie veranderd? Maak de referentiewaarden opnieuw (vanuit de webrepository):
+  `node <godot-repo>/tools/physics4_golden.mjs . > <godot-repo>/tests/physics4_golden.json`
+
 ## Besturing
 
 | Toets | Functie |
@@ -87,4 +112,6 @@ scenes/
   main.tscn                       Hoofdscène
 tests/
   test_sail.gd                    30-punts headless natuurkunde-validatiesuite
+  test_physics4.gd                4-DOF-fysica: tekenchecks + gelijk aan de JavaScript-versie
+  physics4_golden.json            referentiewaarden uit de JavaScript-versie (tools/physics4_golden.mjs)
 ```

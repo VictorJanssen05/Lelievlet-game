@@ -11,6 +11,8 @@ var env: EnvState
 var lake: LakeData
 var model: ModelData
 var phys: BoatPhysics
+## 4-DOF physics (scripts/physics4/), on with: godot --path . -- --phys4. BoatPhysics then only shapes the cloth sails.
+var phys4: BoatPhysics4 = null
 var boat_builder: BoatBuilder
 var water_sys: WaterSystem
 var world_builder: WorldBuilder
@@ -82,6 +84,9 @@ func _ready() -> void:
 	phys = BoatPhysics.new()
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
+	if "--phys4" in OS.get_cmdline_user_args() or "--phys4" in OS.get_cmdline_args():
+		phys4 = BoatPhysics4.new()
+		print("Physics: 4-DOF (scripts/physics4/)")
 
 	# 2. Sky, lighting, atmosphere
 	var sun_az := deg_to_rad(212.0)
@@ -195,6 +200,8 @@ func _reset_boat() -> void:
 	if d2 < d1:
 		best = wf - PI * 0.5
 	phys.reset_state(float(st["x"]), float(st["z"]), best)
+	if phys4 != null:
+		phys4.reset_state(float(st["x"]), float(st["z"]), best)
 	input_state["sheet"] = 0.45
 	input_state["jib_sheet"] = 0.45
 	input_state["crew_trim_x"] = 0.0
@@ -373,6 +380,9 @@ func _process(delta: float) -> void:
 	var steps := 0
 	while acc >= FIXED_DT and steps < 4:
 		last_out = phys.step(input_state, env, lake, FIXED_DT)
+		if phys4 != null:
+			last_out = phys4.step(input_state, env, lake, FIXED_DT)
+			phys4.copy_to(phys)
 		env.sim_time += FIXED_DT
 		sim_t += FIXED_DT
 		acc -= FIXED_DT
