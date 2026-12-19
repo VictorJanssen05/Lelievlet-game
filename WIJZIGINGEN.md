@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Haven: meertouwen en stootkussens
+
+- Aangemeerde boten liggen met een **voor- en achterlijn** (doorhangend touw) aan de rand van de steiger en hebben twee witte **stootkussens** aan de steigerkant (`src/world/marina.js`).
+- **Je eigen boot** krijgt meertouwen naar de dichtstbijzijnde steigerrand zolang hij aangemeerd ligt en jij aan wal bent (`updateMyLines` in `walker.js`); stap je in, dan zijn ze weg.
+
 ## 2026-12-19 (avond) – Leven aan wal en niet meer door huizen en bomen lopen
 
 - **Harde dingen** (`src/world/solids.js`): huizen, flats, het clubhuis, het pannenkoekenhuis, boomstammen (~13.000), de molens, de vlaggenmast en de palen van de steigers. Opgeslagen in een raster van 16 m, zodat zoeken snel blijft. Lopen (en de scouts) worden eruit geduwd met `pushOut()`.

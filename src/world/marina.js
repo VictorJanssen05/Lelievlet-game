@@ -9,6 +9,10 @@
     // piles along both edges (they stick up above the deck as mooring posts), solid for walking
     for (let k = -len / 2; k <= len / 2; k += 4) for (const sd of [-1, 1]) { const px = cx + Math.cos(a) * k - Math.sin(a) * sd * (wid / 2 - 0.08), pz = cz + Math.sin(a) * k + Math.cos(a) * sd * (wid / 2 - 0.08); const p = new THREE.Mesh(post, woodD); p.position.set(px, -0.4, pz); piers.add(p); addSolidCircle(px, pz, 0.12); } };
   const N_PIER = 5, SP = 16, LEN = 34;
+  // mooring lines (sagging rope from the boat to the jetty edge) and fenders between boat and jetty
+  const ropeM = new THREE.MeshLambertMaterial({ color: srgb(0.86, 0.80, 0.62) }), fenderM = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.5 });
+  const fenderG = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 10); fenderG.translate(0, -0.15, 0);
+  const rope = (a, b, sag = 0.35) => { const m = a.clone().lerp(b, 0.5); m.y -= sag; const g = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 12, 0.012, 4); const o = new THREE.Mesh(g, ropeM); piers.add(o); return o; };
   for (let k = 0; k < N_PIER; k++) {
     const off = (k - (N_PIER - 1) / 2) * SP, bx = START.sx + vx * off, bz = START.sz + vz * off;
     pierAt(bx + ux * (LEN / 2 - 4), bz + uz * (LEN / 2 - 4), LEN, 1.8, Math.atan2(uz, ux));
@@ -20,6 +24,12 @@
       const along = 4 + f * 7.5, px = bx + ux * along + vx * sd * 2.6, pz = bz + uz * along + vz * sd * 2.6;
       b.group.position.set(px, 0.1, pz); b.group.rotation.y = -Math.atan2(uz, ux);
       scene.add(b.group); moored.push(b.group);
+      for (const fx of [-0.9, 0.7]) { const f = new THREE.Mesh(fenderG, fenderM); f.position.set(fx, 0.5, -sd * 0.93); f.castShadow = true; b.group.add(f); } // local +z = along the shore (v)
+      for (const [bo, pa] of [[2.45, 3.4], [-2.6, -3.2]]) { // bow and stern line to the jetty edge
+        const a = new THREE.Vector3(px + ux * bo - vx * sd * 0.3, 0.75, pz + uz * bo - vz * sd * 0.3);
+        const e = new THREE.Vector3(bx + ux * (along + pa) + vx * sd * 0.85, 0.85, bz + uz * (along + pa) + vz * sd * 0.85);
+        rope(a, e, 0.3);
+      }
     }
   }
   scene.add(piers);

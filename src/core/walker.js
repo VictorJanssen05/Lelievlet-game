@@ -11,6 +11,30 @@ scene.add(sailor.group);
 const mate = makeSailor(randomLook(rnd));        // a crew mate who stays in the boat
 player.group.add(mate.group);
 const seatSide = { me: 1, mate: 1 };
+// mooring lines of your own boat while it lies next to a jetty and nobody is aboard (updated every frame)
+const myLines = [0, 1].map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(13 * 3), 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xd8ccA0 })); l.frustumCulled = false; l.visible = false; scene.add(l); return l; });
+const _la = new THREE.Vector3(), _lb = new THREE.Vector3();
+function updateMyLines() {
+  let show = me.mode === 'foot' && !!B.moor;
+  const p = B.body.position, h = boatHeading(), fx = Math.sin(h), fz = -Math.cos(h);
+  [0, 1].forEach((k) => {
+    const l = myLines[k], off = k ? -2.5 : 2.4;
+    _la.set(off, 0.72, 0).applyQuaternion(player.group.quaternion).add(player.group.position);
+    // nearest jetty edge point
+    let best = null, bd = 4.5;
+    for (const s of PIERS) {
+      const dx = s[2] - s[0], dz = s[3] - s[1], l2 = dx * dx + dz * dz, t = clamp(((_la.x - s[0]) * dx + (_la.z - s[1]) * dz) / l2, 0, 1);
+      const cx = s[0] + dx * t, cz = s[1] + dz * t, d = Math.hypot(_la.x - cx, _la.z - cz);
+      if (d < bd) { bd = d; const k2 = Math.min(1, 0.85 / (d || 1)); best = [cx + (_la.x - cx) * k2 + fx * (k ? -0.8 : 0.8), cz + (_la.z - cz) * k2 + fz * (k ? -0.8 : 0.8)]; }
+    }
+    l.visible = show && !!best; if (!l.visible) return;
+    _lb.set(best[0], 0.85, best[1]);
+    const a = l.geometry.attributes.position;
+    for (let i = 0; i <= 12; i++) { const u = i / 12; a.setXYZ(i, lerp(_la.x, _lb.x, u), lerp(_la.y, _lb.y, u) - Math.sin(Math.PI * u) * 0.25, lerp(_la.z, _lb.z, u)); }
+    a.needsUpdate = true;
+  });
+}
 
 // height of the ground mesh (same grid as terrain.js, bilinear) so the feet stand on what you see
 const GROUND_N = Q.ground, GROUND_CELL = SDF_SIZE / GROUND_N;
@@ -144,6 +168,7 @@ function updateWalker(dt) {
     sailor.group.visible = cam.mode !== 2;    // first-person view from the helm
     me.near = false;
   }
+  updateMyLines();
   // the mate sits forward of the helmsman (also in a moored boat)
   seatSide.mate += clamp((B.crewSide || 1) - seatSide.mate, -dt * 2.2, dt * 2.2);
   seat(mate, -0.35, seatSide.mate, me.mode === 'boat' ? 'hike' : 'sit', t + 3);
