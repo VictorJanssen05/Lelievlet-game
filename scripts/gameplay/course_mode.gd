@@ -5,7 +5,7 @@ extends Node
 ## main.gd hoeft alleen `CourseMode.new()` toe te voegen en `setup(self)` te roepen.
 ##
 ## Starten vanaf de commandoregel: godot --path . -- --course=T0-01
-## Toetsen: Y = parkoerskeuze · R = parkoers opnieuw (tijdens een rit) · Esc = stoppen / terug naar vrij zeilen.
+## Toetsen: F8 = parkoers-editor (admin) · Y = parkoerskeuze · R = parkoers opnieuw (tijdens een rit) · Esc = stoppen / terug naar vrij zeilen.
 ## Voor het hoofdmenu (WP-1.1): open_select() en start_course_by_id("T0-01") zijn de publieke ingangen.
 
 signal course_started(course: Dictionary)
@@ -22,6 +22,8 @@ var props: CourseProps
 var hud: CourseHud
 var select_ui: CourseSelectUi
 var debrief_ui: DebriefUi
+## Parkoers-editor (admin-modus, F8): parkoersen maken in het spel.
+var editor: CourseEditor
 
 var _last_xz: Vector2 = Vector2.ZERO
 var _wind_lock: Vector2 = Vector2.ZERO   # (speed, base_from) tijdens een rit
@@ -43,6 +45,10 @@ func setup(main_scene: Node3D) -> void:
 	debrief_ui.retry_pressed.connect(restart)
 	debrief_ui.choose_pressed.connect(open_select)
 	debrief_ui.free_sail_pressed.connect(stop_course)
+	editor = CourseEditor.new()
+	add_child(editor)
+	editor.setup(self)
+	select_ui.editor_requested.connect(func(c: Dictionary): editor.open(c))
 	var mm: MinimapView = main.hud.minimap
 	mm.overlay_cb = func(canvas: CanvasItem, origin: float, scale_px: float):
 		if is_active():

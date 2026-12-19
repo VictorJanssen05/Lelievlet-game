@@ -22,6 +22,8 @@ extends RefCounted
 ## Een poortje zonder "heading_deg" krijgt automatisch de richting vanaf het vorige punt.
 
 const COURSE_DIR := "res://data/courses"
+## Parkoersen die met de editor in het spel gemaakt zijn (geëxporteerd spel: res:// is alleen-lezen).
+const USER_COURSE_DIR := "user://courses"
 
 ## Beaufort → main.gd WIND_LEVELS-index (2.5 / 4.5 / 6.2 / 8.6 / 11.2 m/s).
 const BFT_TO_MS := {1: 1.5, 2: 2.5, 3: 4.5, 4: 6.2, 5: 8.6, 6: 11.2}
@@ -55,10 +57,21 @@ static func list_course_files(dir_path: String = COURSE_DIR) -> PackedStringArra
 
 
 ## Laadt alle parkoersen (ook ongeldige, met "errors" gevuld) en sorteert ze voor het keuzescherm.
-static func load_all(lake: LakeData = null, dir_path: String = COURSE_DIR) -> Array:
+## Ook de eigen parkoersen uit user://courses; heeft er een dezelfde id, dan wint de eigen versie.
+static func load_all(lake: LakeData = null, dir_path: String = COURSE_DIR, user_dir: String = USER_COURSE_DIR) -> Array:
+	var by_id: Dictionary = {}
 	var list: Array = []
-	for p in list_course_files(dir_path):
-		list.append(load_file(p, lake))
+	var paths := list_course_files(dir_path)
+	if user_dir != "" and DirAccess.dir_exists_absolute(user_dir):
+		paths.append_array(list_course_files(user_dir))
+	for p in paths:
+		var c := load_file(p, lake)
+		c["user_made"] = p.begins_with("user://")
+		if by_id.has(c["id"]):
+			list[by_id[c["id"]]] = c
+		else:
+			by_id[c["id"]] = list.size()
+			list.append(c)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["tier"]) != int(b["tier"]):
 			return int(a["tier"]) < int(b["tier"])
