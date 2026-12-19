@@ -20,11 +20,25 @@
   - `WP-1.1` (Hoofdmenu & `GameState` autoload) is de basis waarop alle andere schermen aanhaken.
   - `WP-1.2` (`ManoeuvreDetector` + headless test) kan volledig parallel en conflictvrij naast `WP-1.1` gebouwd worden.
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
+- **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
 - **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`. De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — BPR-scheidsrechter: wie moet wijken? (`WP-5.2`)
+- **Door:** Casper (via Claude Code)
+- **Werkpakket:** `WP-5.2` — `BPRReferee` (Scheidsrechter & Leer-Feedback)
+- **Wat is er veranderd:**
+  - Nieuwe losse logica-module `BPRReferee` (geen nodes/UI/physics): rekent de dichtste nadering uit (CPA: gevaar als < 14 m binnen 18 s) en beslist met de BPR-beslisboom wie moet wijken: klein voor groot (≥ 20 m), oplopen, stuurboordwal, Zeil > Spier > Motor, wind van bakboord wijkt voor wind van stuurboord, loef wijkt voor lij, en motor/motor (kruisen of recht op elkaar af).
+  - Kindvriendelijke Nederlandse uitleg per situatie (`explain`) met artikel en regelnaam, plus live beoordeling (`update`): leer-indicator groen ("Jij hebt voorrang — houd koers!") of oranje ("Jij moet wijken — stuur ruim achterlangs!"), en events `overtreding` (voor de boeg langs / te dichtbij, +10 s), `aanvaring` (altijd fout, ook mét voorrang, +20 s) en `goed` ("Netjes uitgeweken — BPR ✓").
+  - Nieuwe headless test `tests/test_bpr.gd` (36 asserts): assen/boeg, CPA, alle regels, uitlegteksten en 4 gesimuleerde ontmoetingen (achterlangs, voorlangs, botsing mét voorrang, koershouder). Toegevoegd aan de release-workflow.
+- **Gewijzigde / nieuwe bestanden:** `scripts/gameplay/bpr_referee.gd` (nieuw), `tests/test_bpr.gd` (nieuw), `.github/workflows/release.yml` (1 regel), `GAMEPLAN.md`, `UPDATES.md`.
+- **Getest:** headless (Godot 4.8, Linux): `test_bpr.gd` 36/36, `test_sail.gd` 43/43 en `test_physics4.gd` groen. Nog niet in het spel zelf gebruikt.
+- **Let op voor teamgenoten:** nog niet aangesloten op het spel; dat gebeurt met de verkeersboten (`WP-5.1`) en Tier 5-parkoertjes (`WP-5.3`). Boten gaan erin als Dictionary via `BPRReferee.make_vessel(naam, pos, yaw, snelheid, "zeil"|"spier"|"motor", lengte, stuurboordwal)`, in wereld-`Vector2(x, z)`; wind zoals `EnvState.wind_vec()`. Het uitlegkaartje op het scherm (HUD) moet nog gebouwd worden. `main.gd` en `project.godot` zijn niet aangeraakt.
+
+---
 
 ### 2026-12-19 — Zeilpunt (D in het kompas) op de juiste plek
 - **Door:** Victor (via Claude Code)
