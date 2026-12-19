@@ -21,6 +21,7 @@
       if (moored.length >= (isMobile ? 14 : 26) || rnd() < 0.25) continue;
       const b = buildLelievlet({ logo: false, crew: false, lowDetail: true });
       b.parts.main.visible = b.parts.jib.visible = false;
+      b.parts.gaff.position.set(0.02, 0.09, 0.05); b.parts.gaff.rotation.set(0, 0, Math.PI / 2 + 0.02); // gaff lowered onto the boom
       const along = 4 + f * 7.5, px = bx + ux * along + vx * sd * 2.6, pz = bz + uz * along + vz * sd * 2.6;
       b.group.position.set(px, 0.1, pz); b.group.rotation.y = -Math.atan2(uz, ux);
       scene.add(b.group); moored.push(b.group);
@@ -47,6 +48,41 @@
   const ft = new THREE.CanvasTexture(fc); ft.magFilter = THREE.NearestFilter; ft.colorSpace = THREE.SRGBColorSpace;
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2, 8, 1).translate(0.9, 8.3, 0), new THREE.MeshLambertMaterial({ map: ft, side: THREE.DoubleSide }));
   fp.add(flag); scene.add(fp); window.__flag = flag;
+  // sign on the lake side of the clubhouse (local +z faces the lake)
+  {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 200; const g = c.getContext('2d');
+    g.fillStyle = '#1d3a5f'; g.fillRect(0, 0, 1024, 200); g.strokeStyle = '#e9d9a8'; g.lineWidth = 10; g.strokeRect(8, 8, 1008, 184);
+    g.save(); g.translate(110, 100); g.scale(1.15, -1.15); lilyPath(g); g.fillStyle = '#f2e6c4'; g.fill('nonzero'); g.restore();
+    g.fillStyle = '#f2e6c4'; g.font = 'bold 92px "Arial Black", Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText('MAASGROEP 18', 205, 88);
+    g.font = '600 34px Arial, sans-serif'; g.fillText('scouting · waterwerk · Kralingse Plas', 210, 160);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.76), new THREE.MeshLambertMaterial({ map: tex }));
+    sign.position.set(0, 3.35, 4.56); club.add(sign);
+  }
+  // benches along the water near the club (facing the lake) and a few lamp posts
+  {
+    const wood = new THREE.MeshLambertMaterial({ color: srgb(0.52, 0.36, 0.22) }), iron = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.5, metalness: 0.6 });
+    const glow = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
+    const benchG = new THREE.Group();
+    const part = (w, h, d, x, y, z, m, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; benchG.add(o); };
+    part(1.7, 0.05, 0.42, 0, 0.45, 0, wood); part(1.7, 0.32, 0.04, 0, 0.72, -0.23, wood, -0.15);
+    for (const sx of [-0.7, 0.7]) { part(0.05, 0.45, 0.4, sx, 0.22, 0, iron); part(0.05, 0.36, 0.04, sx, 0.66, -0.24, iron, -0.15); }
+    let nb = 0;
+    for (const off of [-9, 9, -26, 26, -40]) {
+      let x = START.sx + vx * off + START.gx * 7, z = START.sz + vz * off + START.gz * 7;
+      for (let k = 0; k < 20 && landSDF(x, z) < 4; k++) { x += START.gx; z += START.gz; }
+      if (landSDF(x, z) > 30) continue;
+      const y = groundH(x, z, landSDF(x, z)), b = benchG.clone(); b.position.set(x, y, z); b.rotation.y = -Math.atan2(uz, ux) + Math.PI / 2; scene.add(b);
+      addSolidBox(x, z, b.rotation.y, 1.7, 0.5); BENCHES.push([x, z, Math.atan2(ux, -uz), y + 0.47]); nb++;
+      if (nb % 2) { // lamp post next to every other bench
+        const lx = x + vx * 1.6, lz = z + vz * 1.6, lp = new THREE.Group(); lp.position.set(lx, groundH(lx, lz, landSDF(lx, lz)), lz);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.6, 8).translate(0, 1.8, 0), iron); pole.castShadow = true; lp.add(pole);
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.12, 0.3, 8).translate(0, 3.7, 0), iron); lp.add(head);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8).translate(0, 3.5, 0), glow); lp.add(bulb);
+        scene.add(lp); addSolidCircle(lx, lz, 0.1);
+      }
+    }
+  }
   // Pannenkoekhuis De Nachtegaal (east)
   let [px, pz] = POI.pannenkoek; [px, pz] = placeOnLand(px, pz, 20);
   const pav = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 10).translate(0, 2.5, 0), new THREE.MeshLambertMaterial({ map: facadeTex(1, 5, '#ffffff', '#3a3a3a'), color: srgb(0.62, 0.48, 0.34) }));

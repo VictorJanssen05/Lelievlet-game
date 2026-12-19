@@ -2,6 +2,14 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Verklikkers, gezichten, clubhuis en kant
+
+- **Verklikkers** (lintjes op grootzeil en fok, groen en rood aan de twee kanten, alleen op je eigen boot; `updateTelltales` in `boat.js`): stromen naar achteren als het zeil goed staat; de verklikker aan de loefkant fladdert als het zeil killt, die aan de lijzijde als het overtrokken is. Uitleg in de hulp.
+- **Gezichten:** brede lach als je hard vaart (> 1,9 m/s) of zwaait, rond "oh!"-mondje met grote ogen als de boot bijna omgaat, bij omslaan, zwemmen en springen.
+- **Clubhuis:** bord "MAASGROEP 18 · scouting · waterwerk · Kralingse Plas" met de lelie aan de waterkant.
+- **Kant:** 5 bankjes langs het water (met een scout die van het uitzicht geniet) en lantaarnpalen; bankjes en palen zijn hard.
+- **Aangemeerde boten:** de gaffel ligt omlaag op de giek (stond rechtop zonder zeil).
+
 ## 2026-12-19 (avond) – Samen spelen: andere spelers lopen, meevaren in elkaars boot (stap 4)
 
 Werkt alleen in de Claude-versie (daar zit samen spelen), getest met nagemaakte spelers.

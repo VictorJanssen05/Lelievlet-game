@@ -17,6 +17,8 @@ const npcs = [];
       scene.add(S.group); npcs.push({ S, walk: false, t0: rnd() * 10 });
     }
   }
+  // somebody enjoying the view on a bench
+  if (BENCHES.length) { const [x, z, yaw, sy] = BENCHES[0], S = makeSailor(randomLook(rnd)); S.group.position.set(x, sy - HIP_H, z); S.group.rotation.y = Math.PI / 2 - yaw; scene.add(S.group); npcs.push({ S, walk: false, t0: rnd() * 10 }); }
   // new route for a walker: to the root of its jetty, along the shore to another jetty, out to a spot on it
   npcs.plan = (n) => {
     const k2 = Math.floor(rnd() * J.length), a2 = 3 + rnd() * 24;

@@ -97,7 +97,8 @@ function makeSailor(look0) {
     const ear = mesh(SG.ear, M.skin, head); ear.position.set(-0.01, 0, sd * 0.185);
   }
   mesh(SG.nose, M.skin, head, false).position.set(0.19, -0.01, 0);
-  mesh(SG.mouth, M.mouth, head, false).position.set(0.18, -0.07, 0);
+  const mouth = mesh(SG.mouth, M.mouth, head, false); mouth.position.set(0.18, -0.07, 0);
+  const mouthO = mesh(new THREE.SphereGeometry(0.026, 10, 8).scale(0.5, 1.2, 1), M.mouth, head, false); mouthO.position.set(0.178, -0.078, 0); mouthO.visible = false;
   // scouting neckerchief: collar + triangle on the back + woggle in front
   const das = grp(chest, 0, 0.47, 0);
   mesh(SG.collar, M.das1, das);
@@ -131,6 +132,10 @@ function makeSailor(look0) {
     const t = st.t || 0, ph = st.phase || 0, lean = st.lean || 0;
     const bl = (t + blinkSeed) % 4.3, blink = bl < 0.13 ? 0.12 : (bl > 2.1 && bl < 2.2 && blinkSeed > 5) ? 0.12 : 1; // blink, sometimes twice
     for (const e of eyes) e.scale.y = blink;
+    // face: 'happy' = big smile, 'oh' = round mouth and wide eyes, otherwise a friendly smile
+    const mood = st.mood || (st.mode === 'wave' ? 'happy' : st.mode === 'swim' || st.mode === 'jump' ? 'oh' : '');
+    mouth.visible = mood !== 'oh'; mouthO.visible = mood === 'oh'; mouth.scale.set(1, mood === 'happy' ? 1.7 : 1, mood === 'happy' ? 1.25 : 1);
+    if (mood === 'oh' && blink === 1) for (const e of eyes) e.scale.y = 1.25;
     body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); hips.position.y = HIP_H; hips.rotation.set(0, 0, 0);
     chest.rotation.set(0, 0, 0); neck.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); chest.scale.set(1, 1, 1);
     for (const g of [...legs.map((l) => l.thigh), ...legs.map((l) => l.knee), ...arms.map((a) => a.sh), ...arms.map((a) => a.el)]) g.rotation.set(0, 0, 0);

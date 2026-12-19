@@ -307,8 +307,38 @@ function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = f
     const mate = person(srgb(0.95, 0.75, 0.1)); group.add(mate); mate.userData = { x: -0.25, s: 1 };
     parts.crew.push(helm, mate);
   }
-  Object.assign(parts, { boom, main, jib });
+  Object.assign(parts, { boom, main, jib, gaff });
+  // telltales (verklikkers) on main and jib, both sides; only on your own boat (they teach trimming)
+  if (logo) {
+    const rg = new THREE.PlaneGeometry(0.28, 0.032, 6, 1).translate(0.14, 0, 0);
+    parts.tells = [];
+    for (const [sail, i, j] of [[main, 2, 4], [main, 2, 8], [jib, 3, 3], [jib, 3, 7]]) for (const s of [-1, 1]) {
+      const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: s > 0 ? 0x2ecc40 : 0xff3b30, side: THREE.DoubleSide }));
+      (sail === main ? boom : group).add(m); parts.tells.push({ m, sail, i, j, s, ph: Math.random() * 9 });
+    }
+  }
   return { group, parts };
+}
+// telltales: streaming aft when the sail is trimmed well; the windward one lifts and spins when the sail luffs
+// (angle of attack too small), the leeward one when the sail is stalled (too big).
+const _tp = new THREE.Vector3(), _tq = new THREE.Vector3(), _tu = new THREE.Vector3(), _tn = new THREE.Vector3(), _tm = new THREE.Vector3(), _tM = new THREE.Matrix4(), _tQ = new THREE.Quaternion(), _tE = new THREE.Euler();
+function updateTelltales(P, st, t) {
+  if (!P.tells) return;
+  const vtx = (g, i, j, out) => out.fromBufferAttribute(g.attributes.position, j * (SAIL_NU + 1) + i);
+  for (const T of P.tells) {
+    const g = T.sail.geometry, isMain = T.sail === P.main;
+    vtx(g, T.i, T.j, _tp); vtx(g, T.i + 1, T.j, _tq); vtx(g, T.i, T.j + 1, _tu); vtx(g, Math.round(SAIL_NU / 2), T.j, _tm);
+    const chord = _tq.sub(_tp).normalize(), up = _tu.sub(_tp), n = _tn.crossVectors(chord, up).normalize();
+    up.crossVectors(n, chord);
+    const leeward = Math.sign(_tm.sub(_tp).dot(n)) || 1;            // the sail bulges to leeward
+    const aoa = isMain ? st.aoa : st.jaoa, mode = isMain ? 'normal' : (st.jibMode || 'normal');
+    const luff = mode === 'los' || (aoa ?? 0.3) < 0.09, stall = (aoa ?? 0.3) > 0.45;
+    const bad = (luff && T.s !== leeward) || (stall && T.s === leeward), k = t * 1.0 + T.ph;
+    const lift = bad ? 0.5 + 0.6 * Math.sin(k * 11) : 0.04 * Math.sin(k * 23);
+    const flap = bad ? T.s * (0.6 + 0.7 * Math.sin(k * 7)) : T.s * (0.15 + 0.08 * Math.sin(k * 19));
+    _tM.makeBasis(chord, up, n); _tQ.setFromRotationMatrix(_tM).multiply(new THREE.Quaternion().setFromEuler(_tE.set(0, -flap, lift)));
+    T.m.quaternion.copy(_tQ); T.m.position.copy(_tp).addScaledVector(n, T.s * 0.014);
+  }
 }
 function poseBoat(P, st, t, animSails = true) {
   P.boom.rotation.y = st.boom;

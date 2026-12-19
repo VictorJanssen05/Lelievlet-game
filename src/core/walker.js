@@ -227,5 +227,6 @@ function seat(S, x, side, mode, t, heel = B.heel) { // place a sailor on the sid
   S.group.position.set(x, ys - HIP_H, side * w);
   S.group.rotation.set(0, side * (Math.PI / 2 - 0.45), 0);     // facing in and a bit forward; crossing over = facing forward
   const lean = mode === 'sit' ? 0 : clamp(0.12 + Math.abs(heel || 0) * 1.3, 0, 0.75) * Math.abs(side);
-  S.pose({ mode, lean, t });
+  const spd = Math.hypot(B.body.velocity.x, B.body.velocity.z);
+  S.pose({ mode, lean, t, mood: S === sailor || S === mate ? (Math.abs(B.heel || 0) > 0.55 || B.capsized ? 'oh' : spd > 1.9 ? 'happy' : '') : '' });
 }
