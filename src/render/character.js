@@ -195,7 +195,10 @@ function makeSailor(look0) {
         armsDown(0.1); AR.sh.rotation.x = -2.5; AR.el.rotation.x = Math.sin(t * 10) * 0.55; AR.el.rotation.z = 0.2; head.rotation.z = 0.08; head.rotation.x = 0.12;
         if (st.seated) { L.thigh.rotation.z = R.thigh.rotation.z = 1.45; L.knee.rotation.z = R.knee.rotation.z = -1.35; }
         break;
-      default: // stand: breathing and looking around
+      case 'land': // touching down after a jump: knees give
+        L.thigh.rotation.z = R.thigh.rotation.z = 0.7; L.knee.rotation.z = R.knee.rotation.z = -1.2; hips.position.y = HIP_H - 0.14; chest.rotation.z = -0.25; armsDown(0.3); break;
+      default: // stand: breathing, looking around and shifting weight from one leg to the other
+        hips.rotation.x = Math.sin(t * 0.45) * 0.04; L.knee.rotation.z = -Math.max(0, Math.sin(t * 0.45)) * 0.12; R.knee.rotation.z = -Math.max(0, -Math.sin(t * 0.45)) * 0.12;
         armsDown(0.1); chest.scale.y = 1 + Math.sin(t * 2.2) * 0.012; head.rotation.y = Math.sin(t * 0.35) * 0.35; head.rotation.z = Math.sin(t * 0.23) * 0.06;
     }
   }

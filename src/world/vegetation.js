@@ -86,4 +86,27 @@ function addSway(mat, amount) {
     reeds.setMatrixAt(rn++, m);
   }
   reeds.count = rn; scene.add(reeds);
+
+  // water lilies (waterlelies) in sheltered shallow corners: pads with a notch, some with a white flower
+  const padGeo = new THREE.CircleGeometry(0.32, 14, 0.25, Math.PI * 2 - 0.5).rotateX(-Math.PI / 2);
+  const padMat = new THREE.MeshLambertMaterial({ color: srgb(0.20, 0.42, 0.16), side: THREE.DoubleSide });
+  const flowerGeo = new THREE.ConeGeometry(0.11, 0.12, 8, 1, true).rotateX(Math.PI).translate(0, 0.08, 0);
+  const flowerMat = new THREE.MeshLambertMaterial({ color: 0xf8f4ee, side: THREE.DoubleSide, emissive: 0x221f18 });
+  const nPads = isMobile ? 500 : 1300, pads = new THREE.InstancedMesh(padGeo, padMat, nPads), flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, Math.ceil(nPads * 0.12));
+  let pn = 0, fn = 0, pt = 0;
+  while (pn < nPads && pt++ < 4000) { // a cluster: 10-30 pads within a few metres around a calm, shallow spot
+    const P = LAKE[Math.floor(rnd() * LAKE.length)];
+    const cx = P[0] + (rnd() - 0.5) * 22, cz = P[1] + (rnd() - 0.5) * 22, s0 = landSDF(cx, cz);
+    if (s0 > -4 || s0 < -14 || ampAt(cx, cz, 0) > 0.6 || Math.hypot(cx - START.x, cz - START.z) < 90) continue;
+    const n = 10 + Math.floor(rnd() * 20), R = 2 + rnd() * 3;
+    for (let i = 0; i < n && pn < nPads; i++) {
+      const a = rnd() * 6.28, r = Math.sqrt(rnd()) * R, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, s = landSDF(x, z);
+      if (s > -2 || s < -17) continue;
+      const k = 0.6 + rnd() * 0.7;
+      m.compose(ps.set(x, 0.035, z), qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), sc.set(k, 1, k));
+      pads.setMatrixAt(pn++, m);
+      if (fn < flowers.count && rnd() < 0.14) { m.compose(ps.set(x + 0.05, 0.035, z), qq, sc.set(1, 1, 1)); flowers.setMatrixAt(fn++, m); }
+    }
+  }
+  pads.count = pn; flowers.count = fn; scene.add(pads, flowers);
 }

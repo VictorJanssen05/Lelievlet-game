@@ -204,7 +204,8 @@ function updateWalker(dt) {
     sailor.group.position.set(me.x, me.y, me.z);
     sailor.group.rotation.set(0, Math.PI / 2 - me.yaw, 0);
     if (me.wave > 0) me.wave -= dt;
-    const mode = me.air ? 'jump' : me.swim ? 'swim' : me.speed > 2.4 ? 'run' : me.speed > 0.15 ? 'walk' : me.wave > 0 ? 'wave' : 'stand';
+    if (me.wasAir && !me.air && !me.swim) me.land = 0.22; me.wasAir = me.air; if (me.land > 0) me.land -= dt;
+    const mode = me.land > 0 ? 'land' : me.air ? 'jump' : me.swim ? 'swim' : me.speed > 2.4 ? 'run' : me.speed > 0.15 ? 'walk' : me.wave > 0 ? 'wave' : 'stand';
     sailor.pose({ mode, phase: me.phase, speed: me.speed, t });
     me.near = distToBoat(me.x, me.z) < BOARD_R && Math.abs(me.y - B.body.position.y) < 1.6;
     me.nearPeer = null; me.nearBench = -1;

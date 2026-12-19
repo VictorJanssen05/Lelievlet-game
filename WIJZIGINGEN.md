@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Waterlelies, landen na een sprong, gewicht verplaatsen
+
+- **Waterlelies** (`vegetation.js`): plukjes van 10–30 bladeren (met inkeping) in ondiep, rustig water langs de kant, ~14% met een witte bloem. Niet bij de haven. Telefoon 500, laptop 1300 bladeren (één InstancedMesh).
+- **Landen:** na een sprong zakt je zeiler even door de knieën (houding `land`).
+- **Stilstaan:** je zeiler verplaatst zijn gewicht langzaam van het ene been naar het andere.
+
 ## 2026-12-19 (avond) – Wimpels en scouts in de boten
 
 - **Wimpels** (blauw/geel, taps) op een paaltje aan de kop van elke steiger; ze wapperen en draaien met de wind (`PENNANTS`).
