@@ -377,7 +377,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 1 — Fundament: Menu, Spelmodi & Manoeuvre-Herkenning
 *Doel: de huidige vrij-varen sandbox omzetten naar een nette app-structuur zonder iets kapot te maken.*
 
-- [ ] **WP-1.1 — Autoload `GameState` & Scène-architectuur**
+- [x] **WP-1.1 — Autoload `GameState` & Scène-architectuur**
   - *Doel*: Centrale state (`Vrij Varen`, `Manoeuvre-Lab`, `Parkoers`, `Race`) en schoon hoofdmenu zodat `main.tscn` in elke modus gestart kan worden.
   - *Bestanden*: nieuw `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scenes/menus/main_menu.tscn`, aanpassing `project.godot` & `scripts/main.gd`.
   - *Klaar als*: spel opent met hoofdmenu, knop "Vrij Varen" start de huidige Kralingse Plas zonder regressies en `tests/test_sail.gd` blijft 43/43 groen.

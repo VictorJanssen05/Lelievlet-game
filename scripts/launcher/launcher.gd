@@ -8,7 +8,7 @@ extends Control
 ## In de editor en met "-- --gestart" gaat hij meteen door naar het spel.
 
 const RELEASE := "https://github.com/VictorJanssen05/Lelievlet-game/releases/latest/download/"
-const GAME_SCENE := "res://scenes/main.tscn"
+const GAME_SCENE := "res://scenes/menus/main_menu.tscn"   # hoofdmenu (WP-1.1), van daaruit naar scenes/main.tscn
 const SPEL_DIR := "user://spel/"
 const CACHE_VER := "user://spel/versie.txt"
 const PENDING := "user://start_bezig.txt"   # bestaat nog bij de volgende start = de gedownloade versie startte niet
@@ -189,8 +189,9 @@ static func _size(path: String) -> int:
 
 func _start_game() -> void:
 	var tree := get_tree()
+	var own_scene := scene_file_path   # de opstarter zelf; elke andere scène (menu of spel) = gestart
 	tree.change_scene_to_file(GAME_SCENE)
 	# draait het spel na een paar seconden echt? Dan is deze versie goed en mag de vlag weg
 	tree.create_timer(5.0).timeout.connect(func() -> void:
-		if tree.current_scene != null and tree.current_scene.scene_file_path == GAME_SCENE and FileAccess.file_exists(PENDING):
+		if tree.current_scene != null and tree.current_scene.scene_file_path != own_scene and FileAccess.file_exists(PENDING):
 			DirAccess.remove_absolute(PENDING))
