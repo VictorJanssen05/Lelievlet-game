@@ -9,7 +9,7 @@ function loadPhys4() {
   const code = manifest.filter((f) => f.startsWith('src/physics/'))
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\) module\.exports.*$/m, ''))
     .join('\n');
-  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, P4Sails, Phys4 });`, { Math, console });
+  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, P4Hull, P4Stab, P4Sails, P4Solver, Phys4 });`, { Math, console });
 }
 const P = loadPhys4();
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} != ${b}`);
@@ -140,4 +140,38 @@ test('fase 4.3: 15-20 deg by the lee switches isByTheLee on', () => {
     assert.ok(s.tauLeechGybe < 0, 'leech pushes the boom over to port');
   }
   assert.equal(sails(75, -75, 'whisker_bb', -165).isByTheLee, false, 'wind from the other quarter is a normal run');
+});
+
+// ---- fase 5: solver stays stable (no NaN or explosions) at 25 kn with fast gybes
+test('fase 5: stable at 25 kn wind with fast gybes', () => {
+  const W = 25 * 0.5144, env = { windX: -W, windY: 0 }; // wind from the north
+  let gybes = 0, sideChanges = 0, steps = 0;
+  for (const startDeg of [-160, -155, -150, 150, 155, 160, -90, -45]) { // 20-30 deg by the lee, beam, close-hauled
+    const b = P.P4Solver.createBoat({ psi: deg(startDeg), u: 2 });
+    b.sail.deltaMain = deg(startDeg < 0 ? 70 : -70); // boom on the "wrong" side: by the lee -> it slams over
+    const inp = { tillerAngle: 0, mainSheetMax: deg(80), jibSheetMax: deg(80), jibMode: 'auto', boardDepth: 1 };
+    let side = Math.sign(b.sail.deltaMain);
+    for (let i = 0; i < 30 * 120; i++) {
+      inp.tillerAngle = deg(30) * Math.sin((i / 120) * (2 * Math.PI / 6)); // tiller swept hard over and back
+      const D = P.P4Solver.stepFixed(b, inp, env); steps++;
+      if (D.gybeEvent) gybes++;
+      const s = Math.sign(b.sail.deltaMain); if (s && s !== side) { sideChanges++; side = s; }
+      for (const k of ['X', 'Y', 'psi', 'phi', 'u', 'v', 'p', 'r']) assert.ok(Number.isFinite(b[k]), `${k} is ${b[k]} (start ${startDeg})`);
+      assert.ok(Number.isFinite(b.sail.deltaMain) && Number.isFinite(b.sail.omegaMain) && Number.isFinite(b.sail.deltaJib));
+      assert.ok(Math.abs(b.u) < 8 && Math.abs(b.v) < 8, `speed exploded: u ${b.u} v ${b.v}`);
+      assert.ok(Math.abs(b.p) < 10 && Math.abs(b.r) < 5, `rates exploded: p ${b.p} r ${b.r}`);
+      assert.ok(Math.abs(b.sail.deltaMain) <= P.P4Sails.MAIN_MAX + 1e-9);
+    }
+  }
+  assert.ok(gybes >= 6, `gybe events: ${gybes}`);
+  assert.ok(sideChanges >= 6, `boom side changes: ${sideChanges}`); // every by-the-lee start gybes
+  assert.ok(steps === 8 * 30 * 120);
+});
+
+test('fase 5: fixed step accumulator clamps a long frame to 0.05 s', () => {
+  const b = P.P4Solver.createBoat({ u: 1 });
+  const inp = { tillerAngle: 0, mainSheetMax: deg(40), jibSheetMax: deg(40), jibMode: 'auto', boardDepth: 1 };
+  P.P4Solver.advance(b, inp, { windX: -5, windY: 0 }, 1.0); // a 1 s hitch counts as 0.05 s = 6 steps
+  near(b.time, 6 / 120, 1e-9, 'time');
+  assert.ok(b.diag && 'x_CE' in b.diag && 'x_pivot' in b.diag && 'isFlooding' in b.diag && 'telltales' in b.diag);
 });

@@ -20,7 +20,8 @@ const P4Sails = (() => {
   const { computeFoilForce, mainCoeffs, jibCoeffs } = P4Foil;
 
   const MAIN_MAX = 1.45;          // rad, boom fully out (from the twist formula), schatting/tuning
-  const K_GYBE = 1.2;             // m2, leech gybe torque scale, schatting/tuning
+  const K_GYBE = 9;               // m2, leech gybe torque scale, schatting/tuning: from ~19 deg by the lee it beats the
+                                  // outward aero hinge torque (~5.4 q_high c_high), so the boom comes over (fase 5)
   const K_GYBE_ROLL = 1.0;        // schatting/tuning
   const K_GYBE_YAW = 0.5;         // schatting/tuning
   const GYBE_OMEGA = 1.2;         // rad/s: a boom hitting the sheet faster than this gives a gybe impulse
