@@ -9,7 +9,7 @@ function loadPhys4() {
   const code = manifest.filter((f) => f.startsWith('src/physics/'))
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\) module\.exports.*$/m, ''))
     .join('\n');
-  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, Phys4 });`, { Math, console });
+  return vm.runInNewContext(`${code}\n({ USE_NEW_PHYSICS, P4M, P4C, P4Foil, Phys4 });`, { Math, console });
 }
 const P = loadPhys4();
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} != ${b}`);
@@ -58,4 +58,30 @@ test('fase 1: constants', () => {
   assert.equal(m.mCrew, 225); assert.equal(m.m_total, 1175);
   near(m.m11, 94, 1e-9, 'm11'); near(m.m22, 998.75, 1e-9, 'm22');
   assert.ok(m.I_xx > 650 && m.I_zz > 3100);
+});
+
+// ---- fase 2: the 4 required sign checks of computeFoilForce()
+const still = { x: 0, y: 0, z: 0 };
+const deg = (d) => (d * Math.PI) / 180;
+const blade = (coeffs, x, delta, area = 0.2) => ({ pivot_b: { x, y: 0, z: 0.3 }, delta, cpDist: 0, area, rho: 1000, getCoeffs: coeffs });
+
+test('fase 2.1: sail close-hauled (w_b = (-1, +0.3), delta = 0) -> force towards (+x, +y)', () => {
+  const sail = { pivot_b: { x: 1.05, y: 0, z: -1.6 }, delta: 0, cpDist: 0, chord: 2.4, area: 4.89, rho: 1.225, getCoeffs: P.P4Foil.mainCoeffs };
+  const f = P.P4Foil.computeFoilForce(sail, { u: 0, v: 0, p: 0, r: 0, phi: 0 }, { x: -1, y: 0.3, z: 0 });
+  assert.ok(f.F_0.x > 0 && f.F_0.y > 0, `F = (${f.F_0.x}, ${f.F_0.y})`);
+});
+
+test('fase 2.2: centreboard drifting to SB (u = 2, v = +0.2) -> Fy < 0 (pushes to port)', () => {
+  const f = P.P4Foil.computeFoilForce(blade(P.P4Foil.boardCoeffs(1.1), 0.15, 0), { u: 2, v: 0.2, p: 0, r: 0, phi: 0 }, still);
+  assert.ok(f.F_0.y < 0, `Fy = ${f.F_0.y}`);
+});
+
+test('fase 2.3: rudder ahead (u = 2, delta = +15 deg) -> Fy < 0, N > 0 (bow to SB)', () => {
+  const f = P.P4Foil.computeFoilForce(blade(P.P4Foil.rudderCoeffs(1.6), -2.65, deg(15)), { u: 2, v: 0, p: 0, r: 0, phi: 0 }, still);
+  assert.ok(f.F_0.y < 0 && f.N > 0, `Fy = ${f.F_0.y}, N = ${f.N}`);
+});
+
+test('fase 2.4: rudder astern (u = -1, delta = +15 deg) -> Fy > 0, N < 0 (bow to port, reversed)', () => {
+  const f = P.P4Foil.computeFoilForce(blade(P.P4Foil.rudderCoeffs(1.6), -2.65, deg(15)), { u: -1, v: 0, p: 0, r: 0, phi: 0 }, still);
+  assert.ok(f.F_0.y > 0 && f.N < 0, `Fy = ${f.F_0.y}, N = ${f.N}`);
 });
