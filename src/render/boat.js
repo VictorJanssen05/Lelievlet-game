@@ -332,7 +332,9 @@ function updateTelltales(P, st, t) {
     up.crossVectors(n, chord);
     const leeward = Math.sign(_tm.sub(_tp).dot(n)) || 1;            // the sail bulges to leeward
     const aoa = isMain ? st.aoa : st.jaoa, mode = isMain ? 'normal' : (st.jibMode || 'normal');
-    const luff = mode === 'los' || (aoa ?? 0.3) < 0.09, stall = (aoa ?? 0.3) > 0.45;
+    // the 4-DOF physics says how the telltales stand ('luffing' | 'ok' | 'stalled'); otherwise from the angle of attack
+    const tt = st.tt ? (isMain ? st.tt.mainLow : st.tt.jib) : null;
+    const luff = mode === 'los' || (tt ? tt === 'luffing' : (aoa ?? 0.3) < 0.09), stall = tt ? tt === 'stalled' : (aoa ?? 0.3) > 0.45;
     const bad = (luff && T.s !== leeward) || (stall && T.s === leeward), k = t * 1.0 + T.ph;
     const lift = bad ? 0.5 + 0.6 * Math.sin(k * 11) : 0.04 * Math.sin(k * 23);
     const flap = bad ? T.s * (0.6 + 0.7 * Math.sin(k * 7)) : T.s * (0.15 + 0.08 * Math.sin(k * 19));

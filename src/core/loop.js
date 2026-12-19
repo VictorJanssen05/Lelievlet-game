@@ -93,7 +93,7 @@ function tick(now) {
   player.group.position.set(bp.x, bp.y, bp.z);
   player.group.quaternion.set(B.body.quaternion.x, B.body.quaternion.y, B.body.quaternion.z, B.body.quaternion.w);
   poseBoat(player.parts, B, simT, true);
-  updateTelltales(player.parts, { aoa: B.aoa, jaoa: B.jaoa, jibMode: me.mode === 'boat' ? input.jibMode : 'los' }, simT);
+  updateTelltales(player.parts, { aoa: B.aoa, jaoa: B.jaoa, tt: USE_NEW_PHYSICS && B.p4diag ? B.p4diag.telltales : null, jibMode: me.mode === 'boat' ? input.jibMode : 'los' }, simT);
   if (waiting) { move.x = move.z = 0; me.jump = false; }
   updateWalker(dt);
   updateNPCs(dt);

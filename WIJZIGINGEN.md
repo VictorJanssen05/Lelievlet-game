@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Verklikkers volgen de 4-DOF-fysica
+
+- De 4-DOF-fysica (`src/physics/`, standaard aan) rekent zelf uit hoe de verklikkers staan (`telltales`: killen < 6°, goed 6–19°, overtrokken > 19°). De verklikkers op de zeilen (`updateTelltales`) volgen die standen nu; met `?phys=old` zoals eerst (uit de invalshoek).
+- Het polardiagram uit de 4-DOF-fysica en de gedeelde bediening (`P4Ctl`) zijn tegelijk door een teamgenoot gebouwd (commit `6b79ad5`); die versie is aangehouden.
+
 ## 2026-12-19 (avond) – Meeuwen, eigen records in het polardiagram
 
 - **Meeuwen:** 7 meeuwen cirkelen op 14–32 m hoogte boven de plas, klapperen een tijdje en zweven dan (`updateGulls` in `ai-boats.js`).
