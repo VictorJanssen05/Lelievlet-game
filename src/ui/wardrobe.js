@@ -23,7 +23,7 @@ function renderWardrobe() {
   if (wr.tab === 'gezicht') h = wrSwatches('skin', LOOK_SKIN, l.skin, 'Huidskleur');
   if (wr.tab === 'haar') h = wrChoices('hair', LOOK_HAIR, l.hair, 'Kapsel') + wrSwatches('hairCol', LOOK_HAIRCOL, l.hairCol, 'Haarkleur');
   if (wr.tab === 'hoofd') h = wrChoices('hat', LOOK_HAT, l.hat, 'Op je hoofd') + (LOOK_HAT[l.hat] === 'geen' ? '' : wrSwatches('hatCol', LOOK_COL, l.hatCol, 'Kleur'));
-  if (wr.tab === 'kleding') h = wrSwatches('jacket', LOOK_COL, l.jacket, 'Jas') + wrSwatches('pants', LOOK_COL, l.pants, 'Broek');
+  if (wr.tab === 'kleding') h = wrSwatches('jacket', LOOK_COL, l.jacket, 'Jas') + wrChoices('shorts', ['Lang', 'Kort'], l.shorts ? 1 : 0, 'Broek') + wrSwatches('pants', LOOK_COL, l.pants, 'Kleur broek');
   if (wr.tab === 'scouting') h = wrChoices('vest', ['Zonder', 'Met'], l.vest ? 1 : 0, 'Zwemvest') + wrSwatches('das0', LOOK_COL, l.das[0], 'Das') + wrSwatches('das1', LOOK_COL, l.das[1], 'Rand van de das');
   $('wrBody').innerHTML = h;
   $('wrName').classList.toggle('hidden', wr.tab !== 'naam');
@@ -56,7 +56,7 @@ $('wrTabs').addEventListener('click', (e) => { const b = e.target.closest('[data
 $('wrBody').addEventListener('click', (e) => {
   const b = e.target.closest('[data-k]'); if (!b) return;
   const k = b.dataset.k, v = +b.dataset.v, next = { ...sailor.look, das: [...sailor.look.das] };
-  if (k === 'vest') next.vest = v === 1; else if (k === 'das0') next.das[0] = v; else if (k === 'das1') next.das[1] = v; else next[k] = v;
+  if (k === 'vest') next.vest = v === 1; else if (k === 'shorts') next.shorts = v === 1; else if (k === 'das0') next.das[0] = v; else if (k === 'das1') next.das[1] = v; else next[k] = v;
   wrApply(next);
 });
 $('wrRandom').onclick = () => wrApply(randomLook());

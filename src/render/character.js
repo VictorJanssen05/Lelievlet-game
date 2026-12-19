@@ -11,18 +11,18 @@ const LOOK_HAIR = ['kort', 'lang', 'staart', 'krullen', 'knot', 'kaal', 'pony', 
 const LOOK_HAIRCOL = ['#2a1c13', '#5b3a1f', '#9c6330', '#d8b26a', '#c0442c', '#e7e2d8'];
 const LOOK_HAT = ['geen', 'pet', 'muts', 'zonnehoed', 'scoutshoed'];
 const LOOK_COL = ['#c0392b', '#1f5fa8', '#2e8b57', '#f1c40f', '#e67e22', '#8e44ad', '#1d2b3a', '#ecf0f1', '#16a085', '#d35480'];
-const DEFAULT_LOOK = { skin: 1, hair: 0, hairCol: 1, hat: 1, hatCol: 1, jacket: 0, pants: 6, vest: true, das: [3, 1] };
+const DEFAULT_LOOK = { skin: 1, hair: 0, hairCol: 1, hat: 1, hatCol: 1, jacket: 0, pants: 6, vest: true, das: [3, 1], shorts: false };
 function randomLook(r = Math.random) {
   const pick = (a) => Math.floor(r() * a.length);
   return { skin: pick(LOOK_SKIN), hair: pick(LOOK_HAIR), hairCol: pick(LOOK_HAIRCOL), hat: pick(LOOK_HAT), hatCol: pick(LOOK_COL),
-    jacket: pick(LOOK_COL), pants: pick(LOOK_COL), vest: r() < 0.7, das: [pick(LOOK_COL), pick(LOOK_COL)] };
+    jacket: pick(LOOK_COL), pants: pick(LOOK_COL), vest: r() < 0.7, das: [pick(LOOK_COL), pick(LOOK_COL)], shorts: r() < 0.35 };
 }
-function lookToArr(l) { return [l.skin, l.hair, l.hairCol, l.hat, l.hatCol, l.jacket, l.pants, l.vest ? 1 : 0, l.das[0], l.das[1]]; } // compact, for multiplayer
-function arrToLook(a) { if (!Array.isArray(a)) return cleanLook(null); return cleanLook({ skin: a[0], hair: a[1], hairCol: a[2], hat: a[3], hatCol: a[4], jacket: a[5], pants: a[6], vest: a[7] === 1, das: [a[8], a[9]] }); }
+function lookToArr(l) { return [l.skin, l.hair, l.hairCol, l.hat, l.hatCol, l.jacket, l.pants, l.vest ? 1 : 0, l.das[0], l.das[1], l.shorts ? 1 : 0]; } // compact, for multiplayer
+function arrToLook(a) { if (!Array.isArray(a)) return cleanLook(null); return cleanLook({ skin: a[0], hair: a[1], hairCol: a[2], hat: a[3], hatCol: a[4], jacket: a[5], pants: a[6], vest: a[7] === 1, das: [a[8], a[9]], shorts: a[10] === 1 }); }
 function cleanLook(l) { // fill in missing or broken fields (e.g. an old saved look)
   const o = { ...DEFAULT_LOOK, ...(l || {}) }, ok = (v, a) => (Number.isInteger(v) && v >= 0 && v < a.length ? v : 0);
   o.skin = ok(o.skin, LOOK_SKIN); o.hair = ok(o.hair, LOOK_HAIR); o.hairCol = ok(o.hairCol, LOOK_HAIRCOL); o.hat = ok(o.hat, LOOK_HAT);
-  o.hatCol = ok(o.hatCol, LOOK_COL); o.jacket = ok(o.jacket, LOOK_COL); o.pants = ok(o.pants, LOOK_COL); o.vest = !!o.vest;
+  o.hatCol = ok(o.hatCol, LOOK_COL); o.jacket = ok(o.jacket, LOOK_COL); o.pants = ok(o.pants, LOOK_COL); o.vest = !!o.vest; o.shorts = !!o.shorts;
   o.das = Array.isArray(o.das) ? [ok(o.das[0], LOOK_COL), ok(o.das[1], LOOK_COL)] : [...DEFAULT_LOOK.das];
   return o;
 }
@@ -65,7 +65,7 @@ function makeSailor(look0) {
   const group = new THREE.Group();
   const mat = (c, r = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: r }); // hex = sRGB, three converts
   const M = { skin: mat('#fff'), hair: mat('#000', 0.9), hat: mat('#fff'), jacket: mat('#fff', 0.8), pants: mat('#fff', 0.85), vest: mat('#ff6a13', 0.6),
-    das1: mat('#fff'), das2: mat('#fff'), shoe: mat('#2b2622', 0.6), sole: mat('#f1efe8', 0.7), metal: new THREE.MeshStandardMaterial({ color: '#c9c3b5', roughness: 0.35, metalness: 0.7 }), eye: mat('#1a1410', 0.3), white: mat('#ffffff', 0.2), cheek: mat('#f09a8a', 0.9), mouth: mat('#7a3326', 0.8), strap: mat('#1d1d1d', 0.7) };
+    shin: mat('#fff', 0.85), das1: mat('#fff'), das2: mat('#fff'), shoe: mat('#2b2622', 0.6), sole: mat('#f1efe8', 0.7), metal: new THREE.MeshStandardMaterial({ color: '#c9c3b5', roughness: 0.35, metalness: 0.7 }), eye: mat('#1a1410', 0.3), white: mat('#ffffff', 0.2), cheek: mat('#f09a8a', 0.9), mouth: mat('#7a3326', 0.8), strap: mat('#1d1d1d', 0.7) };
   M.cheek.transparent = true; M.cheek.opacity = 0.55;
   // layer 2: seen by the main camera and the sun's shadow camera, not by the water reflection (saves a lot of draw calls)
   const mesh = (g, m, parent, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast && !SG_DETAIL.has(g); o.layers.set(2); parent.add(o); return o; };
@@ -77,7 +77,7 @@ function makeSailor(look0) {
   const belt = mesh(SG.belt, M.strap, hips); belt.position.y = 0.045; mesh(SG.buckle, M.metal, hips).position.set(0.128, 0.045, 0);
   const legs = [-1, 1].map((sd) => {                // -1 = left (-z), +1 = right (+z)
     const thigh = grp(hips, 0, 0, sd * 0.085); mesh(SG.thigh, M.pants, thigh);
-    const knee = grp(thigh, 0, -0.34, 0); mesh(SG.shin, M.pants, knee); mesh(SG.shoe, M.shoe, knee); mesh(SG.toe, M.shoe, knee); mesh(SG.sole, M.sole, knee);
+    const knee = grp(thigh, 0, -0.34, 0); mesh(SG.shin, M.shin, knee); mesh(SG.shoe, M.shoe, knee); mesh(SG.toe, M.shoe, knee); mesh(SG.sole, M.sole, knee);
     return { thigh, knee };
   });
   const chest = grp(hips, 0, 0.02, 0);              // torso pivots at the hips
@@ -116,14 +116,15 @@ function makeSailor(look0) {
     const l = cleanLook(l0); api.look = l;
     const set = (m, c) => m.color.set(c);
     set(M.skin, LOOK_SKIN[l.skin]); set(M.hair, LOOK_HAIRCOL[l.hairCol]); set(M.hat, LOOK_COL[l.hatCol]); set(M.jacket, LOOK_COL[l.jacket]);
-    set(M.pants, LOOK_COL[l.pants]); set(M.das1, LOOK_COL[l.das[0]]); set(M.das2, LOOK_COL[l.das[1]]);
+    set(M.pants, LOOK_COL[l.pants]); set(M.shin, l.shorts ? LOOK_SKIN[l.skin] : LOOK_COL[l.pants]); set(M.das1, LOOK_COL[l.das[0]]); set(M.das2, LOOK_COL[l.das[1]]);
     vest.visible = l.vest; // the neckerchief sits on top of the life jacket when it is worn
     tri.position.x = l.vest ? -0.19 : -0.13; edge.position.x = tri.position.x - 0.007; das.children[0].scale.setScalar(l.vest ? 1.4 : 1);
     hairG.clear(); hatG.clear();
     const style = LOOK_HAIR[l.hair], hat = LOOK_HAT[l.hat];
     if (style !== 'kaal') { const c = mesh(SG.hairCap, M.hair, hairG); c.position.set(-0.012, 0.012, 0); c.rotation.z = 0.32; }
     if (style === 'lang') { const b = mesh(SG.hairBack, M.hair, hairG); b.position.set(-0.1, -0.14, 0); }
-    if (style === 'staart') { const t = mesh(SG.tail, M.hair, hairG); t.position.set(-0.24, -0.05, 0); t.rotation.z = -0.5; }
+    api.tail = null;
+    if (style === 'staart') { const t = mesh(SG.tail, M.hair, hairG); t.position.set(-0.24, -0.05, 0); t.rotation.z = -0.5; api.tail = t; }
     if (style === 'knot') { const b = mesh(SG.bun, M.hair, hairG); b.position.set(-0.1, 0.17, 0); }
     if (style === 'krullen') for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, b = mesh(SG.curl, M.hair, hairG); b.position.set(-0.03 + Math.cos(a) * 0.15 * (Math.cos(a) > 0.3 ? 0.6 : 1), 0.1 + (i % 2) * 0.05, Math.sin(a) * 0.16); }
     if (hat === 'pet') { mesh(SG.capDome, M.hat, hatG).position.y = 0.02; const br = mesh(SG.brim, M.hat, hatG); br.position.set(0.08, 0.05, 0); br.rotation.z = -0.12; }
@@ -145,6 +146,7 @@ function makeSailor(look0) {
     const t = st.t || 0, ph = st.phase || 0, lean = st.lean || 0;
     const bl = (t + blinkSeed) % 4.3, blink = bl < 0.13 ? 0.12 : (bl > 2.1 && bl < 2.2 && blinkSeed > 5) ? 0.12 : 1; // blink, sometimes twice
     for (const e of eyes) e.scale.y = blink;
+    if (api.tail) { const sw = st.mode === 'run' ? 0.35 : st.mode === 'walk' ? 0.18 : 0.04; api.tail.rotation.z = -0.5 + Math.abs(Math.sin(ph)) * sw * 0.8; api.tail.rotation.x = Math.sin(ph) * sw; }
     // face: 'happy' = big smile, 'oh' = round mouth and wide eyes, otherwise a friendly smile
     const mood = st.mood || (st.mode === 'wave' ? 'happy' : st.mode === 'swim' || st.mode === 'jump' ? 'oh' : '');
     mouth.visible = mood !== 'oh' && !far; mouthO.visible = mood === 'oh' && !far; mouth.scale.set(1, mood === 'happy' ? 1.7 : 1, mood === 'happy' ? 1.25 : 1);

@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Korte broek, zwaaiende paardenstaart
+
+- **Jouw zeiler, tabblad Kleding:** broek **lang of kort** (kort = blote onderbenen in je huidskleur). Nieuw veld `shorts` in het uiterlijk (ook bij samen varen, `lk[10]`; oude bewaarde zeilers krijgen een lange broek).
+- De **paardenstaart** zwaait mee bij lopen en rennen.
+
 ## 2026-12-19 (avond) – Verklikkers volgen de 4-DOF-fysica
 
 - De 4-DOF-fysica (`src/physics/`, standaard aan) rekent zelf uit hoe de verklikkers staan (`telltales`: killen < 6°, goed 6–19°, overtrokken > 19°). De verklikkers op de zeilen (`updateTelltales`) volgen die standen nu; met `?phys=old` zoals eerst (uit de invalshoek).
