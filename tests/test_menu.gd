@@ -69,7 +69,7 @@ func _run() -> void:
 	_assert(t01 != null and not t01.disabled, "parkoerslijst toont testparkoers T0-01 (speelbaar)")
 	var mk := _find("Zelf een parkoers maken")
 	_assert(mk != null and not mk.disabled, "parkoerslijst heeft knop 'Zelf een parkoers maken'")
-	var soon := _find("Eerste rak over de plas")
+	var soon := _find("De smalle vaargeul")
 	_assert(soon != null and soon.disabled, "nog niet gebouwd parkoers staat uit")
 	t01.pressed.emit()
 	await _wait(6)

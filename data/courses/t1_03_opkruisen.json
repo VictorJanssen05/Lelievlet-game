@@ -1,0 +1,18 @@
+{
+	"id": "T1-03",
+	"name": "Opkruisen naar de loefboei",
+	"tier": 1,
+	"order": 3,
+	"description": "De gele boei ligt recht in de wind: daar kun je niet rechtstreeks heen. Kruis op met een paar nette overstag-wendingen (schoten strak, zo scherp als het gaat), rond de boei over bakboord (boei aan je linkerhand) en vaar ruim terug naar de finish.",
+	"anchor": "start",
+	"wind": {"from_deg": 135, "bft": 3, "seed": 2103},
+	"start": {"brg": 0, "dist": 0, "heading_deg": 75},
+	"gates": [
+		{"type": "start", "brg": 80, "dist": 30, "width": 30, "heading_deg": 75},
+		{"type": "mark", "brg": 125, "dist": 160, "rounding": "port", "label": "Loefboei"},
+		{"type": "finish", "brg": 163, "dist": 105, "width": 28}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 480, "2": 600, "1": 840},
+	"time_limit_s": 900
+}

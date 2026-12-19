@@ -417,9 +417,9 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: Laadt een parkoers uit `data/courses/*.json`, plaatst boeien/poortjes met lichtkolom & minikaart-markers, start/stopt de timer, registreert poort-passages en berekent 1–3 sterren.
   - *Bestanden*: nieuw `scripts/gameplay/course_loader.gd`, `course_runner.gd`, `scoring.gd`, `scripts/world/course_props.gd`, `scripts/ui/course_select_ui.gd`, `debrief_ui.gd`.
   - *Klaar als*: een test-parkoers van 3 poortjes werkt van selectiescherm t/m eindscore en opnieuw spelen.
-- [ ] **WP-3.2 — Tier 1 Parkoertjes: Basis & Koersen (`T1-01` t/m `T1-04`)**
+- [x] **WP-3.2 — Tier 1 Parkoertjes: Basis & Koersen (`T1-01` t/m `T1-04`)**
   - *Doel*: 4 instap-parkoertjes met vaste wind-seed en sterren-drempels.
-  - *Bestanden*: nieuw `data/courses/t1_01.json` t/m `t1_04.json`.
+  - *Bestanden*: nieuw `data/courses/t1_01_eerste_rak.json` t/m `t1_04_gijpen.json`, `scripts/ai/course_autopilot.gd`, `tests/test_tier1.gd`.
   - *Klaar als*: alle 4 parkoertjes zijn speelbaar en met 3 sterren haalbaar getest.
 - [x] **WP-3.3 — `DockChecker` & Aanleg-Feedback (Hoger Wal & Lager Wal)**
   - *Doel*: 3D aanlegvak naast steiger met live kleur-snelheidsindicator, botskracht-meting, hoek-check en 3-seconden stilstand-detectie + aparte MOB-ophaalzone.

@@ -20,18 +20,32 @@
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
   - `WP-1.3` (3D-uitlegpijlen + Tactiekbord-camera) is af: `WP-2.1` (Manoeuvre-Lab) kan nu starten, met pijlen en camera per stap.
-  - `WP-3.1` (parkoers-engine) is af: `WP-3.2` (Tier 1-parkoertjes) kan nu met de parkoers-editor in het spel (F8) of als JSON in `data/courses/` (uitleg in `data/courses/README.md`). `WP-3.3` (`DockChecker`) is af: `WP-3.4` (Tier 2: hoger/lager wal, afvaren, MOB) kan nu met `"type": "dock"`, `"type": "mob"` en `"jetties"` (uitleg onderaan `data/courses/README.md`).
+  - `WP-3.1` (parkoers-engine) en `WP-3.2` (Tier 1: `T1-01` t/m `T1-04`) zijn af. Nieuwe parkoersen ijken kan met de `CourseAutopilot` (`scripts/ai/course_autopilot.gd`, zie `tests/test_tier1.gd`). `WP-3.3` (`DockChecker`) is af: `WP-3.4` (Tier 2: hoger/lager wal, afvaren, MOB) kan nu met `"type": "dock"`, `"type": "mob"` en `"jetties"` (uitleg onderaan `data/courses/README.md`).
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
 - **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
 - **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
   - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
   - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
   - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) en `tests/test_dock.gd` (39/39). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — Tier 1-parkoertjes T1-01 t/m T1-04 (WP-3.2)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-3.2` (Tier 1 Parkoertjes: Basis & Koersen)
+- **Wat is er veranderd:**
+  - Vier instap-parkoersen (3 Bft, vaste vlagen-seed, uitleg voor de speler) in het keuzescherm onder Tier 1: **T1-01 Eerste rak over de plas** (halve wind rechtdoor door brede poortjes), **T1-02 Oploeven & afvallen slalom** (5 poortjes, steeds ruim ↔ scherp), **T1-03 Opkruisen naar de loefboei** (boei recht in de wind, ronden over bakboord, ruim terug) en **T1-04 Veilig gijpen & finish** (ruim naar de lijboei, over stuurboord ronden = gijpen, ruim naar de finish).
+  - Nieuwe **`CourseAutopilot`** (`scripts/ai/course_autopilot.gd`): stuurautomaat op de echte fysica die poortjes en boeien vaart, **opkruist** (wenden met vol roer + fok bak, afbreken als hij in de wind blijft hangen, eerst vaart maken), uit "in irons" komt (grootschoot los, fok bak) en mee gijpt. Bruikbaar om nieuwe parkoersen te ijken en later als basis voor AI-vletten (`WP-7.x`).
+  - Sterrentijden geijkt met die stuurautomaat: 3 sterren ligt ~10 % boven zijn tijd (T1-01 3:45, T1-02 6:00, T1-03 8:00, T1-04 3:55).
+- **Nieuwe / gewijzigde bestanden:** nieuw `data/courses/t1_01_eerste_rak.json`, `t1_02_slalom.json`, `t1_03_opkruisen.json`, `t1_04_gijpen.json`, `scripts/ai/course_autopilot.gd`, `tests/test_tier1.gd`; aangepast `.github/workflows/release.yml` (test erbij), `tests/test_menu.gd` (de "binnenkort"-check gebruikt nu een Tier 3-parkoers, want Tier 1 is speelbaar), `data/courses/README.md`, `GAMEPLAN.md`, `UPDATES.md`. Physics-kern en bestaande scripts niet aangeraakt.
+- **Getest:** `test_tier1.gd` 52/52: alle vier geldig en ruim op het water, de rakken passen bij de les (halve wind, slalom-wissels, loefboei in de wind, gijp nodig), opkruis-logica, en de echte VLM-fysica vaart elk parkoers met de stuurautomaat uit met 3 sterren zonder boei te raken (T1-03 met 4 wendingen, T1-04 met een gijp). Ook groen: `test_sail` 43/43, `test_physics4`, `test_bpr` 36/36, `test_menu`, `test_course` 40/40, `test_course_editor` 30/30, `test_explain` 48/48, `test_dock` 39/39, `test_manoeuvres` 33/33, `test_manoeuvre_lab`, `test_instructor_coach`.
+- **Nog niet getest:** zelf met toetsenbord gevaren op Windows. Een mens die netjes wendt is bij T1-03 waarschijnlijk sneller dan de stuurautomaat; voelt de 3-sterrentijd te ruim, verlaag dan `stars` in `t1_03_opkruisen.json`.
+- **Let op voor teamgenoten:** overstag gaan blijft in de fysica lastig (zie physics-bevindingen): de stuurautomaat redt het met vaart > 0,9 m/s, vol roer en fok bak, maar valt nog steeds bijna stil in de wending. Wordt dat in de kern opgelost, dan wordt T1-03 sneller en kunnen de sterren van T1-03 strakker.
+
+---
 
 ### 2026-12-19 — Aanleggen aan de steiger en drenkeling oppikken (WP-3.3)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
