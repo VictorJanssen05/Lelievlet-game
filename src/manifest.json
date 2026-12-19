@@ -1,6 +1,8 @@
 [
   "src/core/physics.js",
   "src/physics/flag.js",
+  "src/physics/math.js",
+  "src/physics/constants.js",
   "src/physics/boat4.js",
   "src/core/model-data.js",
   "src/render/quality.js",
