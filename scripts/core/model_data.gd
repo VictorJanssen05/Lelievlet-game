@@ -9,15 +9,15 @@ var meta: Dictionary = {}
 var parts_by_name: Dictionary = {}
 var _mesh_cache: Dictionary = {}
 
-## Exact sRGB colors from src/render/boat.js
-static var COL_BROWN := Color(0.42, 0.26, 0.14)
-static var COL_HULL := Color(0.40, 0.11, 0.14)
-static var COL_STRIPE := Color(0.88, 0.66, 0.10)
-static var COL_BEIGE := Color(0.80, 0.63, 0.40)
-static var COL_RAIL := Color(0.74, 0.52, 0.29)
-static var COL_WOOD := Color(0.74, 0.54, 0.31)
-static var COL_DARK := Color(0.32, 0.10, 0.10)
-static var COL_SAIL := Color.html("#7a2826")
+## Rich AAA marine sRGB colors for Scouting Lelievlet nr. 95
+static var COL_BROWN := Color(0.34, 0.17, 0.08)
+static var COL_HULL := Color(0.36, 0.045, 0.075)
+static var COL_STRIPE := Color(0.98, 0.72, 0.08)
+static var COL_BEIGE := Color(0.74, 0.54, 0.30)
+static var COL_RAIL := Color(0.56, 0.30, 0.12)
+static var COL_WOOD := Color(0.64, 0.40, 0.18)
+static var COL_DARK := Color(0.24, 0.06, 0.07)
+static var COL_SAIL := Color.html("#882118")
 
 var hl: float = 5.65
 var xs: float = -2.8

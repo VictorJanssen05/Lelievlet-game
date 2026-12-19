@@ -35,23 +35,59 @@ void sky() {
 	vec3 d = normalize(EYEDIR);
 	float y = d.y;
 	vec3 sun_n = normalize(u_sun);
-	vec3 zen = vec3(0.11, 0.27, 0.62);
-	vec3 hor = vec3(0.62, 0.74, 0.86);
-	vec3 col = mix(zen, hor, pow(1.0 - max(y, 0.0), 3.5));
 	float sd = max(dot(d, sun_n), 0.0);
-	col += vec3(1.0, 0.82, 0.55) * (pow(sd, 6.0) * 0.28 + pow(sd, 90.0) * 0.8);
-	if (y > 0.0) {
-		vec2 uv = d.xz / (y + 0.10) * 1.1 + u_wind * u_time * 0.0025;
+	float sun_az_match = max(dot(normalize(vec2(d.x, d.z) + vec2(1e-5)), normalize(sun_n.xz + vec2(1e-5))), 0.0);
+
+	// AAA Golden-Hour / Late-Afternoon Dutch Sky: rich royal cobalt-indigo zenith to vivid sunset coral-amber & mauve-violet horizon (360° luminous!)
+	vec3 zen = vec3(0.055, 0.14, 0.36);
+	vec3 mid = vec3(0.14, 0.29, 0.58);
+	vec3 hor_cool = vec3(0.38, 0.32, 0.52);
+	vec3 hor_warm = vec3(0.92, 0.42, 0.20);
+	vec3 hor = mix(hor_cool, hor_warm, pow(sun_az_match, 1.5) * 0.85 + 0.15);
+
+	float t_hi = pow(clamp(y, 0.0, 1.0), 0.52);
+	vec3 col = mix(mid, zen, t_hi);
+	col = mix(col, hor, pow(1.0 - max(y, 0.0), 2.8));
+
+	// Warm horizon rose-gold belt visible around the entire lake
+	float belt = exp(-abs(y) * 12.0) * (0.35 + 0.65 * pow(sun_az_match, 1.8));
+	col += vec3(0.72, 0.28, 0.18) * belt * 0.32;
+
+	// Balanced Mie solar scattering aura (keeps sunset clouds crisp and visible near sun!)
+	col += vec3(1.0, 0.54, 0.20) * (pow(sd, 5.0) * 0.24 + pow(sd, 26.0) * 0.42);
+	col += vec3(1.0, 0.82, 0.48) * pow(sd, 130.0) * 0.95;
+
+	if (y > 0.002) {
+		// Layer 1: High altitude wispy cirrus streaks catching rose-gold & lavender sunset
+		vec2 cuv = d.xz / (y + 0.24) * 1.65 + u_wind * u_time * 0.0014;
+		float ci = fbm(vec2(cuv.x * 2.4, cuv.y * 0.75) + vec2(4.2, 1.9));
+		float cirrus = smoothstep(0.50, 0.80, ci) * smoothstep(0.03, 0.30, y) * (1.0 - smoothstep(0.58, 0.96, y)) * 0.50;
+		vec3 cirrus_col = mix(vec3(0.84, 0.52, 0.66), vec3(1.12, 0.74, 0.44), pow(sun_az_match, 1.2));
+		col = mix(col, cirrus_col, cirrus);
+
+		// Layer 2: Dramatic volumetric-lit cumulus clouds with 2-step directional self-shadowing
+		vec2 uv = d.xz / (y + 0.12) * 1.15 + u_wind * u_time * 0.0028;
 		float c = fbm(uv);
-		float c2 = fbm(uv * 0.37 + 3.1);
-		float cov = smoothstep(0.52, 0.82, c * 0.72 + c2 * 0.5);
-		float lit = clamp(0.55 + (c - fbm(uv + sun_n.xz * 0.22)) * 3.5, 0.0, 1.0);
-		vec3 cc = mix(vec3(0.50, 0.55, 0.64), vec3(1.05, 1.0, 0.95), lit) + vec3(1.0, 0.75, 0.45) * pow(sd, 10.0) * 0.5;
-		col = mix(col, cc, cov * smoothstep(0.0, 0.2, y));
+		float c2 = fbm(uv * 0.38 + 3.1);
+		float density = c * 0.72 + c2 * 0.52;
+		float cov = smoothstep(0.47, 0.80, density);
+		float sh1 = fbm(uv + sun_n.xz * 0.14);
+		float sh2 = fbm(uv + sun_n.xz * 0.32);
+		float lit = clamp(0.46 + (c - sh1) * 3.2 + (c - sh2) * 1.5, 0.0, 1.0);
+		float edge_rim = smoothstep(0.45, 0.64, density) * (1.0 - smoothstep(0.64, 0.82, density));
+
+		vec3 cloud_dark = mix(vec3(0.18, 0.21, 0.36), vec3(0.36, 0.20, 0.30), pow(sun_az_match, 1.6));
+		vec3 cloud_lit = mix(vec3(0.86, 0.66, 0.72), vec3(1.14, 0.74, 0.44), pow(sun_az_match, 1.3));
+		vec3 cc = mix(cloud_dark, cloud_lit, lit);
+		// Fiery golden-orange silver lining on cloud edges facing sun
+		cc += vec3(1.05, 0.50, 0.18) * (pow(sd, 7.0) * (0.35 + 0.55 * lit) + edge_rim * pow(sd, 3.0) * 0.65);
+		col = mix(col, cc, cov * smoothstep(0.0, 0.18, y) * 0.90);
 	} else {
-		col = mix(hor, vec3(0.30, 0.36, 0.33), clamp(-y * 5.0, 0.0, 1.0));
+		col = mix(hor * 0.68, vec3(0.04, 0.08, 0.16), clamp(-y * 5.0, 0.0, 1.0));
 	}
-	col += vec3(1.0, 0.94, 0.82) * smoothstep(0.99955, 0.99975, sd) * 6.0;
-	col = mix(col, u_fog, pow(1.0 - abs(y), 14.0) * 0.75);
+
+	// Crisp glowing golden sun disc
+	col += vec3(1.0, 0.88, 0.60) * smoothstep(0.99945, 0.99974, sd) * 5.5;
+	col = mix(col, u_fog, pow(1.0 - abs(y), 15.0) * 0.52);
 	COLOR = col;
 }
