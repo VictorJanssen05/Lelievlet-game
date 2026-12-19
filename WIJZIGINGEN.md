@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Weer: zonnig, bewolkt, regen
+
+- Toets **G** of knoppen in de hulp (`WEATHER`/`setWeather` in `sky.js`, werkt bovenop de tijd van de dag). **Bewolkt:** meer en grijzere wolken, zon bijna weg, zachter licht, meer nevel. **Regen:** nog donkerder en nevelig, regendruppels rond de camera die met de wind meewaaien (`updateRain` in `spray.js`, niet in de waterspiegeling) en het geluid van regen. Bewaard in `localStorage` `lv_weer`.
+- De wind (en dus het zeilen) verandert niet met het weer.
+
 ## 2026-12-19 (avond) – Telefoon: lessenkaart en meldingen passen
 
 - Op smalle schermen (≤ 600 px) toont de lessenkaart alleen de huidige stap (en de stopwatch), linksonder boven het roer, zodat de schuiven van fok en grootzeil vrij blijven.

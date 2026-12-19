@@ -17,6 +17,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyJ') { input.jibAuto = !input.jibAuto; if (input.jibMode !== 'normal') input.jibMode = 'normal'; setJibUI(); flashTip(input.jibAuto ? 'Fok automatisch: de bemanning trimt de fok.' : 'Fok zelf trimmen: Q/E of de linker schuif.'); }
   if (e.code === 'KeyO') togglePolar();
   if (e.code === 'KeyX') togglePhoto();
+  if (e.code === 'KeyG') { cycleWeather(); flashTip({ zonnig: 'Zonnig', bewolkt: 'Bewolkt', regen: 'Regen' }[weather]); renderTimeButtons(); }
   if (e.code === 'KeyT') { cycleTimeOfDay(); flashTip({ ochtend: 'Ochtend', middag: 'Middag', avond: 'Avond' }[timeOfDay]); renderTimeButtons(); }
   if (e.code === 'KeyL') { if ($('lessons').classList.contains('hidden')) openLessonMenu(); else closeLessonMenu(); }
   if (e.code === 'KeyC') cycleCam();
@@ -98,8 +99,9 @@ function cycleJib() {
 }
 $('jibBtn').onclick = cycleJib;
 $('polarBtn').onclick = () => togglePolar();
-function renderTimeButtons() { document.querySelectorAll('[data-tod]').forEach((b) => b.classList.toggle('on', b.dataset.tod === timeOfDay)); }
+function renderTimeButtons() { document.querySelectorAll('[data-tod]').forEach((b) => b.classList.toggle('on', b.dataset.tod === timeOfDay)); document.querySelectorAll('[data-wx]').forEach((b) => b.classList.toggle('on', b.dataset.wx === weather)); }
 document.querySelectorAll('[data-tod]').forEach((b) => { b.onclick = () => { setTimeOfDay(b.dataset.tod); renderTimeButtons(); }; });
+document.querySelectorAll('[data-wx]').forEach((b) => { b.onclick = () => { setWeather(b.dataset.wx); renderTimeButtons(); }; });
 renderTimeButtons();
 // photo mode: hide all buttons, free camera; the snapshot is taken right after the next frame is drawn
 let photoOn = false, photoReq = false, photoCam = null;

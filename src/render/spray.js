@@ -14,3 +14,20 @@ function emitSpray(n, bx, bz, fx, fz, spd, side) {
     p.vx = fx * spd * 0.5 - fz * s * (0.8 + rnd() * 1.4); p.vz = fz * spd * 0.5 + fx * s * (0.8 + rnd() * 1.4); p.vy = 1.2 + rnd() * 1.8 * spd / 2.5; p.life = 0.8 + rnd() * 0.5;
   }
 }
+// ===================== RAIN (weather 'regen'): streaks falling around the camera =====================
+const RAIN_N = isMobile ? 700 : 1600;
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RAIN_N * 6), 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xc8d4e0, transparent: true, opacity: 0.6 }));
+rain.frustumCulled = false; rain.visible = false; rain.layers.set(2); scene.add(rain);
+const rainP = Array.from({ length: RAIN_N }, () => ({ x: (Math.random() - 0.5) * 30, y: Math.random() * 16, z: (Math.random() - 0.5) * 30 }));
+function updateRain(dt) {
+  rain.visible = weather === 'regen'; if (!rain.visible) return;
+  const a = rainGeo.attributes.position.array, c = camera.position, wv = windVec(), drift = ENV.windSpeed * 0.35;
+  for (let i = 0; i < RAIN_N; i++) {
+    const p = rainP[i]; p.y -= 9 * dt; p.x += wv.x * drift * dt; p.z += wv.z * drift * dt;
+    if (p.y < -1) { p.y += 16; p.x = (Math.random() - 0.5) * 30; p.z = (Math.random() - 0.5) * 30; }
+    const x = c.x + p.x, y = c.y - 6 + p.y, z = c.z + p.z;
+    a.set([x, y, z, x - wv.x * drift * 0.04, y + 0.45, z - wv.z * drift * 0.04], i * 6);
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+}

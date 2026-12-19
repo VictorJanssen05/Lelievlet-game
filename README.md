@@ -36,6 +36,7 @@ Open de map in Claude Code; het leest `CLAUDE.md` automatisch. Zeg wat er moet v
 | L | lessen |
 | X | fotomodus (📷: foto opslaan) |
 | T | tijd van de dag (ochtend / middag / avond) |
+| G | weer (zonnig / bewolkt / regen) |
 | Z | midzwaard op/neer |
 | K | koershouden aan/uit |
 | C | camera · V windrichting · + / − windkracht · R reset · H hulp |

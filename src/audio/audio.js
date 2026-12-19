@@ -15,7 +15,8 @@ function startAudio() {
     const fg = ac.createGain(); fg.gain.value = 0; const chop = ac.createGain(); chop.gain.value = 0.5;
     const lfo = ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 9; const lg = ac.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(chop.gain);
     fs.connect(ff).connect(chop).connect(fg).connect(ac.destination); fs.start(); lfo.start();
-    audio = { ac, wbuf, wind: mk('bandpass', 500, 0.6), water: mk('lowpass', 900, 0.5), flap: { g: fg, lfo }, on: true };
+    const rs = ac.createBufferSource(); rs.buffer = wbuf; rs.loop = true; const rf = ac.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 2500; const rg = ac.createGain(); rg.gain.value = 0; rs.connect(rf).connect(rg).connect(ac.destination); rs.start();
+    audio = { ac, wbuf, wind: mk('bandpass', 500, 0.6), water: mk('lowpass', 900, 0.5), flap: { g: fg, lfo }, rain: rg, on: true };
   } catch (e) { audio = { on: false }; }
 }
 // one short burst of filtered noise: footsteps (wood or grass) and splashes

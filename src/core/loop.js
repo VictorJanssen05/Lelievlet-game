@@ -124,6 +124,7 @@ function tick(now) {
     s.g.position.set(s.x, waterHeight(s.x, s.z, ENV.time), s.z); s.g.rotation.y = -s.a;
   }
   updateDucks(dt);
+  updateRain(dt);
   for (const m of mills) { m.rotor.rotation.z -= dt * 0.25 * ENV.windSpeed / 6; m.g.rotation.y = -ENV.windFrom + Math.PI; }
   if (window.__flag) { const p = window.__flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(simT * 6 + x * 3) * 0.12 * (x / 1.8)); } p.needsUpdate = true; window.__flag.parent.rotation.y = Math.atan2(windVec().z, windVec().x) * -1; }
 
@@ -189,6 +190,7 @@ function tick(now) {
     const flapAmt = me.mode === 'boat' || me.mode === 'ride' || camera.position.distanceTo(player.group.position) < 25 ? Math.max(B.flap || 0, (B.jflap || 0) * 0.7) : 0;
     audio.flap.g.gain.setTargetAtTime(on * clamp(flapAmt * lastOut.apparent / 30, 0, 0.35), t, 0.15);
     audio.flap.lfo.frequency.setTargetAtTime(6 + lastOut.apparent * 0.9, t, 0.3);
+    audio.rain.gain.setTargetAtTime(on * (weather === 'regen' ? 0.12 : 0), t, 0.8);
   }
 
   renderReflection();
