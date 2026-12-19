@@ -18,7 +18,7 @@ function myState() {
   const p = B.body.position, q = B.body.quaternion, r = (v, k = 100) => Math.round(v * k) / k;
   return { v: 1, n: myName, x: r(p.x), y: r(p.y), z: r(p.z), q: [r(q.x, 1e4), r(q.y, 1e4), r(q.z, 1e4), r(q.w, 1e4)], b: r(B.boom), j: r(B.jib), ru: r(B.rudder), bd: r(B.board), sd: B.side, cs: B.crewSide || 1,
     sf: Math.round(B.sailForce), fa: r(B.fa), fr: r(B.fr), h: r(B.heel), w: { l: windLevel, f: r(windBaseFrom, 1000), t: windChangedAt }, lk: lookToArr(sailor.look), m: me.mode, id: myId,
-    f: me.mode === 'foot' ? [r(me.x), r(me.y), r(me.z), r(me.yaw), r(me.speed), me.swim ? 1 : 0, me.air ? 1 : 0, me.wave > 0 ? 1 : 0] : null, ride: me.mode === 'ride' ? (peers.get(me.ride)?.s?.id || '') : '', t: Date.now() };
+    f: me.mode === 'foot' ? [r(me.x), r(me.y), r(me.z), r(me.yaw), r(me.speed), me.swim ? 1 : 0, me.air ? 1 : 0, me.wave > 0 ? 1 : 0, me.bench >= 0 ? 1 : 0] : null, ride: me.mode === 'ride' ? (peers.get(me.ride)?.s?.id || '') : '', t: Date.now() };
 }
 function peerBoat(P, st) {
   if (!P.boat) {
@@ -73,12 +73,12 @@ function placePeerSailor(P, st, dt) {
   const S = P.sailor, tagTo = (g, y) => { if (P.tag && P.tag.parent !== g) { g.add(P.tag); P.tag.position.set(0, y, 0); } };
   if (st.m === 'foot' && Array.isArray(st.f)) {
     if (S.group.parent !== scene) scene.add(S.group);
-    const [x, y, z, yaw, spd, swim, air, wave] = st.f, k = Math.min(1, dt * 10);
+    const [x, y, z, yaw, spd, swim, air, wave, seated] = st.f, k = Math.min(1, dt * 10);
     if (!P.walk) P.walk = { x, y, z, yaw, ph: 0 };
     const w = P.walk; w.x = lerp(w.x, x, k); w.y = lerp(w.y, y, k); w.z = lerp(w.z, z, k); w.yaw += Math.atan2(Math.sin(yaw - w.yaw), Math.cos(yaw - w.yaw)) * k;
     w.ph += dt * 2 * Math.PI * (0.9 + spd * 0.42) / 2 * Math.min(1, spd / 0.3 + 0.2);
-    S.group.position.set(w.x, w.y, w.z); S.group.rotation.set(0, Math.PI / 2 - w.yaw, 0);
-    S.pose({ mode: air ? 'jump' : swim ? 'swim' : wave ? 'wave' : spd > 2.4 ? 'run' : spd > 0.15 ? 'walk' : 'stand', phase: w.ph, speed: spd, t: simT });
+    S.group.position.set(w.x, seated ? w.y + 0.02 - HIP_H : w.y, w.z); S.group.rotation.set(0, Math.PI / 2 - w.yaw, 0);
+    S.pose({ mode: seated ? (wave ? 'wave' : 'sit') : air ? 'jump' : swim ? 'swim' : wave ? 'wave' : spd > 2.4 ? 'run' : spd > 0.15 ? 'walk' : 'stand', seated: !!seated, swing: !!seated, phase: w.ph, speed: spd, t: simT });
     tagTo(S.group, 2.15); S.group.visible = true; return;
   }
   P.walk = null;

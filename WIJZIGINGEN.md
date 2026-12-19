@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Randgevallen rond zitten
+
+- R (reset) of instappen terwijl je zat: je bleef "vast" aan het bankje. Nu sta je eerst op.
+- Andere spelers zien je nu zitten (status `f[8]`), in plaats van staand boven het bankje.
+
 ## 2026-12-19 (avond) – Insignes, op de steigerrand zitten, scrollende kaarten
 
 - **Insignes** (12, `BADGES` in `lessons.js`, `localStorage` `lv_insignes`): eerste overstag, eerste gijp, 1 en 10 km gezeild, harder dan 4 kn, omgeslagen, 3 lessen, alle lessen, man over boord gered, wedstrijd binnen 5 min, zeilen bij zonsondergang, zeilen in de regen. Melding "Insigne verdiend" en een overzicht in het lessenmenu (behaalde in kleur).

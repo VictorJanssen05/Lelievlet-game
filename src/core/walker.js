@@ -82,7 +82,7 @@ function mooredStart() {
 function resetGame() { if (me.mode === 'boat') resetBoat(); else mooredStart(); } // R / reset button
 function toFoot(x, z, yaw) {
   if (me.mode === 'ride') document.body.classList.remove('ride');
-  me.mode = 'foot'; me.ride = null; me.x = x; me.z = z; me.yaw = yaw; me.vy = 0; me.speed = 0; me.air = false;
+  me.mode = 'foot'; me.ride = null; me.bench = -1; me.x = x; me.z = z; me.yaw = yaw; me.vy = 0; me.speed = 0; me.air = false;
   const s = surfaceAt(x, z); me.swim = s.water; me.y = s.water ? waterHeight(x, z, ENV.time) - 0.3 : s.h;
   scene.add(sailor.group); sailor.group.visible = true;
   if (cam.dist < 9) cam.distFoot = cam.dist; else cam.distBoat = cam.dist; cam.dist = cam.distFoot || 5.5;
@@ -90,7 +90,7 @@ function toFoot(x, z, yaw) {
   document.body.classList.add('foot');
 }
 function boardBoat() {
-  me.mode = 'boat'; B.moor = null;
+  me.mode = 'boat'; me.bench = -1; B.moor = null;
   player.group.add(sailor.group);
   seatSide.me = B.crewSide || 1;
   input.sheet = 0.55; input.jibSheet = 0.5; input.jibMode = 'normal'; setJibUI();
