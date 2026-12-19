@@ -24,4 +24,5 @@ Korte log van keuzes die iedereen raken. Nieuwste onderaan. Format: datum – be
 - **2026-12-19 – Fok standaard automatisch.** Grootzeil en fok tegelijk trimmen was te lastig; de bemanning trimt de fok naar de polar. Zelf trimmen kan (J, Q/E, schuif). Bak en los blijven.
 - **2026-12-19 – Fok bak blijft aan de kant waar hij bak gezet is.** Hij sprong eerst mee als de boeg door de wind ging en werkte overstag dan tegen. F = bak aan/uit (was: normaal → bak → los).
 - **2026-12-19 – Fouten in het 3D-model worden in code rechtgezet** (mast, gaffel, stations), omdat `public/lelievlet.json` alleen via `tools/` gemaakt mag worden en de STL's daar nodig voor zijn. Beter later in `tools/build_model.py`.
+- **2026-12-19 – Zeilers niet in de waterspiegeling (laag 2) en met detailniveau.** Scheelt ~60% tekenopdrachten; nodig om op telefoons 30+ fps te halen. Nieuwe objecten met veel kleine onderdelen: ook op laag 2 zetten.
 

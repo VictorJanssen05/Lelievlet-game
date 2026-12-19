@@ -57,13 +57,17 @@ const SG = (() => {
   };
 })();
 
+// small parts that are hidden when the sailor is further than ~24 m away
+const SG_DETAIL = new Set([SG.eye, SG.glint, SG.cheek, SG.brow, SG.ear, SG.nose, SG.mouth, SG.thumb, SG.toe, SG.sole, SG.belt, SG.buckle, SG.zip, SG.jcollar, SG.woggle, SG.curl]);
+const _sw = new THREE.Vector3();
 function makeSailor(look0) {
   const group = new THREE.Group();
   const mat = (c, r = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: r }); // hex = sRGB, three converts
   const M = { skin: mat('#fff'), hair: mat('#000', 0.9), hat: mat('#fff'), jacket: mat('#fff', 0.8), pants: mat('#fff', 0.85), vest: mat('#ff6a13', 0.6),
     das1: mat('#fff'), das2: mat('#fff'), shoe: mat('#2b2622', 0.6), sole: mat('#f1efe8', 0.7), metal: new THREE.MeshStandardMaterial({ color: '#c9c3b5', roughness: 0.35, metalness: 0.7 }), eye: mat('#1a1410', 0.3), white: mat('#ffffff', 0.2), cheek: mat('#f09a8a', 0.9), mouth: mat('#7a3326', 0.8), strap: mat('#1d1d1d', 0.7) };
   M.cheek.transparent = true; M.cheek.opacity = 0.55;
-  const mesh = (g, m, parent, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; parent.add(o); return o; };
+  // layer 2: seen by the main camera and the sun's shadow camera, not by the water reflection (saves a lot of draw calls)
+  const mesh = (g, m, parent, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast && !SG_DETAIL.has(g); o.layers.set(2); parent.add(o); return o; };
   const grp = (parent, x = 0, y = 0, z = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
 
   const body = grp(group);                         // whole figure: bob and lean (swimming)
@@ -129,12 +133,17 @@ function makeSailor(look0) {
 
   // ---- pose: rotations around z = swing forward/back, around x = sideways (positive moves a limb to -z)
   function pose(st) {
+    // level of detail: far away = no small parts, very far = not drawn at all
+    const d2 = group.getWorldPosition(_sw).distanceToSquared(camera.position);
+    body.visible = d2 < 170 * 170; if (!body.visible) return;
+    const far = d2 > 24 * 24;
+    if (far !== api.far) { api.far = far; group.traverse((o) => { if (o.isMesh && SG_DETAIL.has(o.geometry)) o.visible = !far; }); }
     const t = st.t || 0, ph = st.phase || 0, lean = st.lean || 0;
     const bl = (t + blinkSeed) % 4.3, blink = bl < 0.13 ? 0.12 : (bl > 2.1 && bl < 2.2 && blinkSeed > 5) ? 0.12 : 1; // blink, sometimes twice
     for (const e of eyes) e.scale.y = blink;
     // face: 'happy' = big smile, 'oh' = round mouth and wide eyes, otherwise a friendly smile
     const mood = st.mood || (st.mode === 'wave' ? 'happy' : st.mode === 'swim' || st.mode === 'jump' ? 'oh' : '');
-    mouth.visible = mood !== 'oh'; mouthO.visible = mood === 'oh'; mouth.scale.set(1, mood === 'happy' ? 1.7 : 1, mood === 'happy' ? 1.25 : 1);
+    mouth.visible = mood !== 'oh' && !far; mouthO.visible = mood === 'oh' && !far; mouth.scale.set(1, mood === 'happy' ? 1.7 : 1, mood === 'happy' ? 1.25 : 1);
     if (mood === 'oh' && blink === 1) for (const e of eyes) e.scale.y = 1.25;
     body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); hips.position.y = HIP_H; hips.rotation.set(0, 0, 0);
     chest.rotation.set(0, 0, 0); neck.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); chest.scale.set(1, 1, 1);

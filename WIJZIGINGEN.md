@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Sneller: 62% minder tekenopdrachten
+
+Met ~19 zeilers in beeld (elk ~45 onderdelen) werd het zwaar. Gemeten bij het beginbeeld (`renderer.info.render.calls`): **1035 → 398** tekenopdrachten per beeld (de waterspiegeling alleen: 467 → 122).
+- Zeilers staan op **laag 2**: de gewone camera en de schaduw van de zon zien ze, de waterspiegeling niet (`scene.js`).
+- **Detailniveau** (`pose()` in `character.js`): verder dan 24 m verdwijnen de kleine onderdelen (ogen, wangen, duim, zool, riem, rits...), verder dan 170 m wordt de zeiler niet getekend. Kleine onderdelen werpen geen schaduw.
+
 ## 2026-12-19 (avond) – Verklikkers, gezichten, clubhuis en kant
 
 - **Verklikkers** (lintjes op grootzeil en fok, groen en rood aan de twee kanten, alleen op je eigen boot; `updateTelltales` in `boat.js`): stromen naar achteren als het zeil goed staat; de verklikker aan de loefkant fladdert als het zeil killt, die aan de lijzijde als het overtrokken is. Uitleg in de hulp.
