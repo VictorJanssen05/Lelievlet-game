@@ -3,6 +3,15 @@
 // now, the target speed for your course and the best main sail angle of attack (which differs per course).
 const pc = $('polar'), pg2 = pc.getContext('2d');
 let polarOn = false;
+// your own best speed per course (10 degree bins) and wind level, kept in localStorage lv_polar
+let polarRec = {}; try { polarRec = JSON.parse(localStorage.getItem('lv_polar') || '{}') || {}; } catch (e) { polarRec = {}; }
+let polarRecSave = 0;
+function recordPolar(dt) {
+  if (me.mode !== 'boat' || lastOut.speed < 0.3) return;
+  const bin = Math.min(17, Math.floor(currentTWA() / 10)), key = windLevel, row = polarRec[key] || (polarRec[key] = []);
+  if (!(row[bin] >= lastOut.speed)) row[bin] = +lastOut.speed.toFixed(2);
+  if ((polarRecSave += dt) > 15) { polarRecSave = 0; try { localStorage.setItem('lv_polar', JSON.stringify(polarRec)); } catch (e) {} }
+}
 function togglePolar() { polarOn = !polarOn; pc.classList.toggle('hidden', !polarOn); if (polarOn) drawPolar(); }
 function drawPolar() {
   if (!polarOn) return;
@@ -24,6 +33,8 @@ function drawPolar() {
   // best upwind / downwind angles
   const best = polarBestVMG(wind);
   for (const [a, txt] of [[best.up, 'beste hoogte'], [best.down, 'beste voor de wind']]) { const [x, y] = P(a, polarAt(a, wind).v * 1.944); pg2.fillStyle = '#4fb3ff'; pg2.beginPath(); pg2.arc(x, y, 6, 0, 6.29); pg2.fill(); pg2.font = '600 14px system-ui'; pg2.fillText(`${txt} ${a}°`, x + 9, y + 5); }
+  // your records on this wind level (orange dots)
+  (polarRec[windLevel] || []).forEach((v, b) => { if (!v) return; const [x, y] = P(b * 10 + 5, v * 1.944); pg2.fillStyle = 'rgba(255,138,60,0.75)'; pg2.beginPath(); pg2.arc(x, y, 3.5, 0, 6.29); pg2.fill(); });
   // you, and the target for your course
   const twa = currentTWA(), tgt = polarAt(twa, wind), me = (lastOut.speed || 0) * 1.944;
   const [tx, ty] = P(twa, tgt.v * 1.944), [mx, my] = P(twa, me);

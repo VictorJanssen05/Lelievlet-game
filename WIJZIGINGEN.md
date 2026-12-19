@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Meeuwen, eigen records in het polardiagram
+
+- **Meeuwen:** 7 meeuwen cirkelen op 14–32 m hoogte boven de plas, klapperen een tijdje en zweven dan (`updateGulls` in `ai-boats.js`).
+- **Eigen records** (`recordPolar` in `polar-chart.js`, `localStorage` `lv_polar`): per windkracht en per 10° koers je hoogste snelheid; kleine oranje stipjes in het polardiagram, zodat je ziet op welke koers je nog sneller kunt.
+
 ## 2026-12-19 (avond) – Randgevallen rond zitten
 
 - R (reset) of instappen terwijl je zat: je bleef "vast" aan het bankje. Nu sta je eerst op.
