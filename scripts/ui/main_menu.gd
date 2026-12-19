@@ -205,7 +205,11 @@ func _open_courses() -> void:
 		_sub_list.add_child(_label(tier["naam"], 18, ACCENT))
 		for naam in todo:
 			_entry(naam, "", false)
-	_sub_list.add_child(_note("In het spel: Y = ander parkoers, R = opnieuw, Esc = stoppen."))
+	var make := _entry("Zelf een parkoers maken (editor)", "Klik op de kaart van de plas poortjes en boeien neer, testvaar meteen en sla op.", true)
+	make.pressed.connect(func(): GameState.start(GameState.Mode.PARKOERS, CourseMode.EDITOR_ID, {"naam": "Parkoers maken"}))
+	if first == null:
+		first = make
+	_sub_list.add_child(_note("In het spel: knoppen Parkoertjes / Parkoers maken rechtsboven, Y = ander parkoers, R = opnieuw, Esc = stoppen."))
 	_show_sub(first)
 
 

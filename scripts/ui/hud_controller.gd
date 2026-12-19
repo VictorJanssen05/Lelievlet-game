@@ -20,6 +20,9 @@ signal slider_rudder_changed(val: float, active: bool)
 signal slider_sheet_changed(val: float)
 signal slider_jib_changed(val: float)
 signal trim_changed(key: String, val: Variant)
+## Parkoertjes (WP-3.1): knoppen "Parkoertjes" en "Parkoers maken" (editor).
+signal courses_pressed
+signal course_editor_pressed
 
 const PhysicsGraphsScript := preload("res://scripts/ui/physics_graphs.gd")
 
@@ -303,6 +306,16 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	r_phys2.add_child(_btn_bail)
 	tr_box.add_child(r_phys2)
 
+	var r_course := HBoxContainer.new()
+	r_course.alignment = BoxContainer.ALIGNMENT_END
+	var b_courses := _make_btn("Parkoertjes (Y)")
+	b_courses.pressed.connect(func(): courses_pressed.emit())
+	var b_editor := _make_btn("Parkoers maken (F4)")
+	b_editor.pressed.connect(func(): course_editor_pressed.emit())
+	r_course.add_child(b_courses)
+	r_course.add_child(b_editor)
+	tr_box.add_child(r_course)
+
 	var r2 := HBoxContainer.new()
 	r2.alignment = BoxContainer.ALIGNMENT_END
 	_btn_sound = _make_btn("Geluid")
@@ -415,7 +428,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 		"• F: fok normaal/bak/los · Z: midzwaard op/neer · L: water hozen · K: koers houden\n" +
 		"• +/−: windkracht · V: windrichting · C: camera (Volgen / Vrij / Aan boord / Tactiekbord) · R: reset\n" +
 		"• X: 3D-uitlegpijlen · F1–F6: ware wind, schijnbare wind, zeilkracht, zwaardkracht, roerkracht, drift\n" +
-		"• Y: parkoertjes (poortjes & boeien op tijd, 1–3 sterren) · Esc: parkoers stoppen · F8: parkoers-editor (admin)\n\n" +
+		"• Y: parkoertjes (poortjes & boeien op tijd, 1–3 sterren) · Esc: parkoers stoppen · F4 of knop \"Parkoers maken\": parkoers-editor\n\n" +
 		"Zeiltrim, Bemanning & 3D Windtunnel-visualisatie:\n" +
 		"• P: 3D Drukkaart + drukpijlen + CG/CB stabiliteitspunten (blauw=bakken, geel=klapperen, groen=lift, rood=overtrek)\n" +
 		"• O: 3D Biot-Savart Luchtstroomlijnen (zichtbare Gentry-spleetwerking rond fok & grootzeil!)\n" +
