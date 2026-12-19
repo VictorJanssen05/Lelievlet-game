@@ -33,6 +33,7 @@ Open de map in Claude Code; het leest `CLAUDE.md` automatisch. Zeg wat er moet v
 | J | fok automatisch / zelf |
 | F | fok bak (te loevert) aan / uit |
 | O | polardiagram |
+| L | lessen |
 | Z | midzwaard op/neer |
 | K | koershouden aan/uit |
 | C | camera · V windrichting · + / − windkracht · R reset · H hulp |

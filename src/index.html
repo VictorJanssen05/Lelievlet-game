@@ -49,6 +49,15 @@
   #polar { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(190px + env(safe-area-inset-top)); width: 240px; height: 240px; pointer-events: none; }
   body.foot #polar, body.wardrobe #polar { display: none; }
   @media (max-width: 600px) { #polar { width: 170px; height: 170px; top: auto; bottom: calc(110px + env(safe-area-inset-bottom)); left: calc(8px + env(safe-area-inset-left)); } }
+  /* lessons */
+  #lessonCard { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(190px + env(safe-area-inset-top)); width: 290px; padding: 12px 14px; font-size: 13px; line-height: 1.4; z-index: 4; }
+  #lessonCard ol { margin: 8px 0; padding-left: 20px; } #lessonCard li { margin: 3px 0; opacity: .7; } #lessonCard li.now { opacity: 1; font-weight: 700; } #lessonCard li.ok { opacity: .85; color: #7dff9a; }
+  .ls-head { font-weight: 800; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ls-x { padding: 4px 9px; } .ls-intro { opacity: .9; margin-top: 4px; } .ls-tip { margin-top: 6px; padding-top: 6px; border-top: 1px solid #fff3; opacity: .95; }
+  .ls-pick { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; line-height: 1.35; } .ls-pick small { opacity: .8; } .ls-done { color: #7dff9a; font-weight: 700; }
+  body.lesson #polar { top: auto; bottom: calc(110px + env(safe-area-inset-bottom)); }
+  body.foot #lessonCard { opacity: .92; }
+  @media (max-width: 600px) { #lessonCard { left: 22%; right: 22%; width: auto; top: auto; bottom: calc(108px + env(safe-area-inset-bottom)); font-size: 11.5px; padding: 8px 10px; max-height: 38vh; overflow-y: auto; } .ls-intro { display: none; } body.lesson #polar { display: none; } }
   /* "Jouw zeiler" */
   input { user-select: text; -webkit-user-select: text; }
   #wardrobe { position: fixed; right: calc(12px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 350px; padding: 14px; display: flex; flex-direction: column; gap: 10px; z-index: 8; }
@@ -99,7 +108,7 @@
   <button class="glass" id="boardBtn">⬇ Zwaard neer</button>
   <button class="glass" id="jibBtn">⛵ Fok auto</button>
   <button class="glass" id="inBtn" style="background:rgba(192,57,43,.75)">⛵ Instappen</button>
-  <div class="r"><button class="glass" id="polarBtn" title="Polardiagram (O)">📈</button><button class="glass" id="wrBtn" title="Jouw zeiler (P)">👕</button><button class="glass" id="soundBtn">🔊</button><button class="glass" id="resetBtn">⟲</button><button class="glass" id="helpBtn">?</button></div>
+  <div class="r"><button class="glass" id="lessonBtn" title="Lessen (L)">🎓</button><button class="glass" id="polarBtn" title="Polardiagram (O)">📈</button><button class="glass" id="wrBtn" title="Jouw zeiler (P)">👕</button><button class="glass" id="soundBtn">🔊</button><button class="glass" id="resetBtn">⟲</button><button class="glass" id="helpBtn">?</button></div>
 </div>
 
 <div id="rudderWrap" class="glass">
@@ -113,6 +122,15 @@
   </div>
 </div>
 
+<div id="lessonCard" class="glass hidden"></div>
+<div id="lessons" class="overlay hidden">
+  <div class="card glass">
+    <h1>🎓 Lessen</h1>
+    <div style="font-size:13px;opacity:.9;margin-bottom:8px">Kies een les. De stappen worden vanzelf afgevinkt. Begin in je boot.</div>
+    <div id="lessonList"></div>
+    <button class="go" id="lessonClose">Sluiten</button>
+  </div>
+</div>
 <div id="wardrobe" class="glass hidden">
   <div class="wr-head">Jouw zeiler</div>
   <div id="wrTabs" class="wr-tabs"></div>
@@ -146,7 +164,7 @@
     <ul>
       <li><b>Te voet:</b> <b>WASD</b> of pijltjes lopen · <b>Shift</b> rennen · <b>spatie</b> springen · <b>Enter</b> instappen als je bij je boot staat. In diep water zwem je.</li>
       <li><b>In de boot:</b> <b>A/D</b> of ←/→: sturen · <b>W/S</b> of ↑/↓: grootschoot aantrekken/vieren · <b>Enter</b>: uitstappen (stil liggen, naast een steiger of de kant; je boot blijft daar liggen)</li>
-      <li>De <b>fok</b> staat op <b>automatisch</b>: de bemanning trimt hem. <b>J</b>: zelf trimmen met <b>Q/E</b> (of de linker schuif) of weer automatisch · <b>F</b>: fok bak zetten (te loevert) en weer los · de knop ⛵ wisselt: auto → zelf → bak → los · <b>Z</b>: zwaard op/neer</li><li><b>+/−</b>: windkracht · <b>V</b>: windrichting · <b>C</b>: camera · <b>K</b>: koers houden · <b>R</b>: reset (te voet: terug naar de steiger) · <b>O</b>: polardiagram · <b>H</b>: deze hulp</li>
+      <li>De <b>fok</b> staat op <b>automatisch</b>: de bemanning trimt hem. <b>J</b>: zelf trimmen met <b>Q/E</b> (of de linker schuif) of weer automatisch · <b>F</b>: fok bak zetten (te loevert) en weer los · de knop ⛵ wisselt: auto → zelf → bak → los · <b>Z</b>: zwaard op/neer</li><li><b>+/−</b>: windkracht · <b>V</b>: windrichting · <b>C</b>: camera · <b>K</b>: koers houden · <b>R</b>: reset (te voet: terug naar de steiger) · <b>O</b>: polardiagram · <b>L</b>: lessen · <b>H</b>: deze hulp</li>
       <li>Het windvaantje in de top laat de schijnbare wind zien.</li><li>Voor de wind kun je het zwaard ophalen: minder weerstand. Aan de wind moet het neer, anders drijf je weg.</li>
       <li>Donkere, ruwe plekken op het water zijn vlagen, lichte gladde plekken zijn luwtes. Ze drijven met de wind mee. Op de kaart (tik erop om te vergroten) zie je ze ook: plan je route langs de vlagen.</li>
       <li>Vlak achter de bomen aan de loefwal waait het minder en is het water vlakker.</li>
@@ -155,6 +173,7 @@
       <li><b>D</b> is het drukkingspunt (waar de zeilen trekken), <b>L</b> het lateraalpunt (waar zwaard en romp tegenhouden). Ligt D achter L, dan loeft de boot op; ligt D voor L, dan valt hij af. Grootzeil aantrekken schuift D naar achteren, grootzeil vieren en fok bak schuift D naar voren.</li>
       <li><b>Fok bak</b> blijft aan de kant waar je hem bak zette, ook als de boeg door de wind gaat. Zo duwt hij de boeg weg van de wind, helpt hij bij overstag (zet hem bak als je door de wind bent) en kun je bijliggen (fok bak, grootzeil gevierd).</li>
       <li><b>Invalshoek</b> (de hoek tussen de wind en je grootzeil, onderin het kompas): de beste hoek hangt af van je koers. Aan de wind ongeveer 15–20° (het zeil werkt als een vleugel), halve wind 20–25°, ruime wind groter, en voor de wind staat het zeil dwars op de wind (helemaal vieren). Groen = goed, oranje = het zeil killt (aantrekken), geel = overtrokken (vieren).</li>
+      <li><b>Lessen</b> (🎓 of L): zes korte lessen (halve wind, overstag, gijpen, kruisen, bijliggen, aanleggen). De stappen worden vanzelf afgevinkt; het spel onthoudt welke je gehaald hebt en je snelste tijd.</li>
       <li><b>Verklikkers</b> (de lintjes op de zeilen, groen en rood aan de twee kanten): stromen ze allebei netjes naar achteren, dan staat het zeil goed. Fladdert de verklikker aan de loefkant (de kant waar de wind vandaan komt), dan killt het zeil: aantrekken of afvallen. Fladdert die aan de lijzijde, dan is het zeil overtrokken: vieren of oploeven.</li>
       <li><b>Polardiagram</b> (📈 of O): hoe hard de boot kan op elke koers bij deze wind. Oranje = jij, wit rondje = het doel voor jouw koers, blauw = de beste hoek aan de wind en voor de wind.</li>
       <li>Te langzaam? Dan kan het zwaard te weinig tegendruk geven en drijf je af (L wordt rood). Val eerst af om vaart te maken.</li>

@@ -16,6 +16,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') toggleBak();
   if (e.code === 'KeyJ') { input.jibAuto = !input.jibAuto; if (input.jibMode !== 'normal') input.jibMode = 'normal'; setJibUI(); flashTip(input.jibAuto ? 'Fok automatisch: de bemanning trimt de fok.' : 'Fok zelf trimmen: Q/E of de linker schuif.'); }
   if (e.code === 'KeyO') togglePolar();
+  if (e.code === 'KeyL') { if ($('lessons').classList.contains('hidden')) openLessonMenu(); else closeLessonMenu(); }
   if (e.code === 'KeyC') cycleCam();
   if (e.code === 'Equal' || e.code === 'NumpadAdd') setWind(windLevel + 1, true);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') setWind(windLevel - 1, true);

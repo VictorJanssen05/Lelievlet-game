@@ -4,7 +4,7 @@ Lijst van 19-12-2026. Nog niets hiervan is gekozen. Het grote volgende onderdeel
 
 ## Leren zeilen (de kern)
 
-- **Lesmodus met opdrachten:** overstag gaan, gijpen, aanleggen aan de steiger, een man-over-boord-oefening, een rondje om de boeien. Bij elke opdracht een korte uitleg, en na afloop wat goed ging en wat beter kan.
+- ~~**Lesmodus met opdrachten:**~~ gebouwd 19-12-2026 (6 lessen, zie WIJZIGINGEN.md). Nog over: overstag gaan, gijpen, aanleggen aan de steiger, een man-over-boord-oefening, een rondje om de boeien. Bij elke opdracht een korte uitleg, en na afloop wat goed ging en wat beter kan.
 - **Aanleggen aan de steiger:** hoe hard je aankomt, telt mee. Hoort straks bij uitstappen (personages).
 - **Instructeur-tips tijdens het varen:** bijvoorbeeld "je zeil killt: trek de schoot aan". De gegevens zijn er al: invalshoek, helling, drift.
 - **Logboek:** afstand, hoogste snelheid, aantal keer overstag en gijpen, aantal keer omgeslagen.

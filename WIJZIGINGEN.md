@@ -2,6 +2,19 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Lesmodus: zes lessen
+
+Knop 🎓 of toets **L** (`src/core/lessons.js`). Begin in je boot; de stappen worden vanzelf afgevinkt, met een tip per les. Oranje boeien (ook op de kaart) liggen altijd in open water. Gehaalde lessen en je snelste tijd worden bewaard (`localStorage` `lv_lessen`).
+1. **Halve wind varen:** dwars op de wind, zeil goed (groen), naar de boei.
+2. **Overstag gaan:** aan de wind, overstag, aan de wind op de andere boeg.
+3. **Gijpen:** ruime wind, gijpen, ruim op de andere boeg.
+4. **Kruisen naar een boei:** boei 150 m tegen de wind in, minstens twee keer overstag.
+5. **Bijliggen:** fok bak, grootzeil vieren, **roer naar de wind toe vasthouden**, 8 s bijna stil. (Zonder die roerstap ging de boot gewoon varen, ~2 kn; met roer ligt hij stabiel bij met ~0,7 kn, nagerekend met de fysica.)
+6. **Aanleggen:** naar de steigers, binnen 3 m en < 1 kn zonder botsing, uitstappen op de steiger.
+
+Overstag en gijpen worden geteld als de wind van kant wisselt (alleen als hij duidelijk van één kant komt, zodat wiebelen niet telt): door de wind = overstag, met de achterkant = gijp.
+**Getest** in de browser: menu, les starten (te voet: eerst instappen), boei geplaatst, overstag geteld, bijliggen tot stilliggen.
+
 ## 2026-12-19 (avond) – Geluid: klapperend zeil, voetstappen, plons
 
 - **Klapperend zeil** (`src/audio/audio.js`): ruis die snel aan en uit gaat (zoals doek dat heen en weer slaat) als het grootzeil killt of de fok los staat. Harder en sneller bij meer wind; alleen bij je eigen boot.
