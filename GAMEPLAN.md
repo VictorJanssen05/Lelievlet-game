@@ -385,7 +385,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: Pure logica-module die uit `BoatPhysics` + `EnvState` herkent: actuele koers (in de wind / aan de wind / halve / ruim / voor de wind), overstag, gecontroleerde gijp, klapgijp, oploeven, afvallen, opstoppen en bijliggen.
   - *Bestanden*: nieuw `scripts/gameplay/manoeuvre_detector.gd`, uitbreiding `tests/test_manoeuvres.gd` (headless).
   - *Klaar als*: headless test bevestigt detectie van overstag, gijp, klapgijp, bijliggen en alle 5 koersen.
-- [ ] **WP-1.3 — 3D Uitleg-Overlays (`ExplainOverlays`) & Tactiekbord-Camera**
+- [x] **WP-1.3 — 3D Uitleg-Overlays (`ExplainOverlays`) & Tactiekbord-Camera**
   - *Doel*: Schakelbare 3D pijlen voor ware wind, schijnbare wind, zeilkracht, zwaardkracht, roerkracht en drifthoek + nieuwe camera-stand "Tactiekbord (Bovenaf)".
   - *Bestanden*: nieuw `scripts/academy/explain_overlays.gd`, kleine toevoeging aan `scripts/main.gd` (`CAM_MODES`) en `scripts/ui/hud_controller.gd`.
   - *Klaar als*: pijlen bewegen live mee op de 6-DOF physics en zijn per toggle aan/uit te zetten.

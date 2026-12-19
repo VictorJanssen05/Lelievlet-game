@@ -121,6 +121,8 @@ var board_load: float = 0.0
 var ce: float = 0.3
 var clr: float = 0.2
 var lat_force: float = 0.0
+var board_side_force: float = 0.0  # N, horizontal sideways force of the centreboard (+ = to port); diagnostic for ExplainOverlays
+var rudder_side_force: float = 0.0 # N, horizontal sideways force of the rudder (+ = to port); diagnostic for ExplainOverlays
 var stall_main: bool = false
 var stall_jib: bool = false
 var on_land: bool = false
@@ -658,6 +660,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var uyz := (v_water + r * (x_z - x_cg_vs) - p_roll * z_z) * cphi
 	var vl_z := sqrt(uxz * uxz + uyz * uyz)
 	var fz_val := 0.0; var a_z := 0.0; var cl_z := 0.0
+	board_side_force = 0.0
+	rudder_side_force = 0.0
 	var ar_z := 2.0 * diep_z * diep_z / maxf(opp_z, 1e-4)
 	if vl_z >= 1e-4 and opp_z > 0.0 and in_water > 0.5:
 		a_z = atan2(uyz, absf(uxz))
@@ -670,6 +674,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fh_z := q_z * (-cd_z * ey - sg_z * cl_z * ex)
 		fz_val = fh_z
 		var fy_z := fh_z * cphi
+		board_side_force = fy_z
 		fx_tot += fx_z; fy_tot += fy_z
 		k_tot += y_z * (fh_z * sphi) - z_z * fy_z
 		var dn_z := (x_z - x_cg_vs) * fy_z - y_z * fx_z
@@ -746,6 +751,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fh_ro := q_ro * (-cdcl_ro.y * ey - sg_ro * cl_ro * ex)
 		froer = fh_ro
 		var fy_ro := fh_ro * cphi
+		rudder_side_force = fy_ro
 		fx_tot += fx_ro; fy_tot += fy_ro
 		k_tot += y_ro * (fh_ro * sphi) - z_ro * fy_ro
 		n_tot += (x_ro - x_cg_vs) * fy_ro - y_ro * fx_ro
