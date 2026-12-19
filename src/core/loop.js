@@ -133,6 +133,7 @@ function tick(now) {
   }
   updateDucks(dt);
   updateRain(dt);
+  updateGulls(dt);
   for (const m of mills) { m.rotor.rotation.z -= dt * 0.25 * ENV.windSpeed / 6; m.g.rotation.y = -ENV.windFrom + Math.PI; }
   if (window.__flag) { const p = window.__flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(simT * 6 + x * 3) * 0.12 * (x / 1.8)); } p.needsUpdate = true; window.__flag.parent.rotation.y = Math.atan2(windVec().z, windVec().x) * -1; }
 
@@ -212,6 +213,7 @@ function tick(now) {
   if (frame % 10 === 0) drawMinimap();
   if (frame % 2 === 0) drawCompass();
   if (frame % 8 === 0) drawPolar();
+  recordPolar(dt);
   if (frame === 2) $('loading').classList.add('hidden');
 }
 requestAnimationFrame(tick);

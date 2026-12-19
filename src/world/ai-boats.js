@@ -113,3 +113,25 @@ function updateDucks(dt) {
     });
   }
 }
+// gulls: circling over the lake, flapping now and then and gliding
+const gulls = [];
+{
+  const white = new THREE.MeshLambertMaterial({ color: 0xf4f4f0, side: THREE.DoubleSide }), grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a8, side: THREE.DoubleSide });
+  const wingG = new THREE.BufferGeometry(); wingG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.18, 0, 0.55, 0.12, 0, 0.5, 0.05, 0, 0.9, -0.12, 0, 0.85], 3)); wingG.setIndex([0, 1, 2, 2, 1, 3, 1, 4, 3]); wingG.computeVertexNormals();
+  for (let i = 0; i < 7; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6).scale(0.28, 0.08, 0.08), white));
+    const wl = new THREE.Mesh(wingG, grey), wr = new THREE.Mesh(wingG, grey); wr.scale.z = -1; g.add(wl, wr);
+    const P = LAKE[Math.floor(rnd() * LAKE.length)];
+    scene.add(g); gulls.push({ g, wl, wr, cx: P[0] * 0.6, cz: P[1] * 0.6, r: 30 + rnd() * 60, h: 14 + rnd() * 18, a: rnd() * 6.28, sp: (0.12 + rnd() * 0.1) * (rnd() < 0.5 ? 1 : -1), ph: rnd() * 10 });
+  }
+}
+function updateGulls(dt) {
+  for (const G of gulls) {
+    G.a += G.sp * dt; G.cx += Math.sin(simT * 0.03 + G.ph) * dt * 0.8;
+    const x = G.cx + Math.cos(G.a) * G.r, z = G.cz + Math.sin(G.a) * G.r, y = G.h + Math.sin(simT * 0.4 + G.ph) * 2;
+    G.g.position.set(x, y, z); G.g.rotation.set(Math.sign(G.sp) * 0.25, -G.a - Math.sign(G.sp) * Math.PI / 2, 0);
+    const flap = (Math.sin(simT * 0.5 + G.ph) > 0.3) ? Math.sin(simT * 9 + G.ph) * 0.6 : 0.12; // flap for a while, then glide
+    G.wl.rotation.x = -flap; G.wr.rotation.x = flap;
+  }
+}
