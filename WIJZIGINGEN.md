@@ -2,6 +2,28 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 – Boot-model, fok, invalshoek per koers en polardiagram (lijst van Sasha)
+
+**Hoe de boot eruitziet** (`src/render/boat.js`, `src/core/model-data.js`):
+- **Mast stond ondersteboven:** de tap (het plaatje dat in de mastvoet hoort) zat bovenaan. Nu omgedraaid; beslag en windvaantje zitten boven.
+- **Gaffel:** de klauw wees van de mast af; nu een halve slag om zijn lengte gedraaid, zodat de klauw om de mast zit.
+- **Gele rand op de achterkant (spiegel):** weg. De rand loopt alleen nog langs de zijkanten.
+- **Knik in de gele rand en het dolboord:** kwam door één verkeerd meetpunt van de romp (x = 0,55 m, ~3,5 cm te hoog). Wordt bij het laden gladgestreken (`smoothStations`).
+- **Roer en zwaard** zijn onder de waterlijn zwart (antifouling), net als de romp.
+
+**Zeilen** (`src/core/physics.js`):
+- **Invalshoek per koers:** het zeil overtrekt nu bij ~23° (was 26°). De beste invalshoek volgt uit de natuurkunde en verschilt per koers, zoals in het echt: aan de wind ~17–20° (bij harde wind kleiner, 6–12°: laten killen om minder te hellen), halve wind ~20–25°, ruime wind 30–60°, voor de wind ~80° (overtrokken, het zeil duwt). Het kompas kleurt de invalshoek nu groen bij de beste hoek **voor jouw koers** (was altijd 12–40°) en toont `groot 19° (best 20°)`.
+- **Fok bak** blijft aan de loefkant waar je hem bak zette (`input.bakSide`), ook als de boeg door de wind gaat. Eerst sprong hij mee en werkte hij overstag tegen. Bijliggen en de boeg wegduwen werken zoals voorheen (~6° per seconde vanuit kop in de wind).
+- **Fok automatisch** (standaard): de bemanning trimt de fok naar de beste stand uit de polar. **J** = automatisch/zelf, **Q/E** of de schuif = zelf trimmen (zet automatisch uit), **F** = fok bak aan/uit. De knop ⛵ wisselt auto → zelf → bak → los.
+
+**Polardiagram** (knop 📈 of **O**; `src/ui/polar-chart.js`, `src/core/polar.js`):
+- Hoe hard de boot kan op elke koers bij de huidige windkracht, jouw snelheid (oranje), het doel voor jouw koers (wit rondje, met percentage), de beste hoek aan de wind en voor de wind (blauw) en de beste invalshoek.
+- De tabel (`src/core/polar-data.js`) wordt gemaakt door **`npm run polar`** (`tools/polar.mjs`, ~10 min): die zoekt met de echte fysica per windkracht en koers de snelste schoten. Na een fysica-wijziging opnieuw draaien; `tests/polar.test.mjs` waarschuwt als tabel en fysica niet meer kloppen.
+- Bij beam reach 4 Bft: 3,5 kn; aan de wind 45°: 3,2 kn; voor de wind: 3,3 kn.
+
+**Tests:** 11 groen: de bestaande zeiltests, 3 nieuwe polartests (tabel compleet, invalshoek groeit van aan de wind naar voor de wind, fysica = polar) en 1 nieuwe test voor de fok bak die aan zijn kant blijft. In de browser: mast, gaffel, spiegel, romp zonder knik, zwart onderwaterschip (boot even opgetild), fokknop en -toetsen, polardiagram.
+**Bronnen voor de invalshoek:** [Forces on sails (Wikipedia)](https://www.Wikipedia.org/wiki/Effort_on_sail), [Point of sail](https://Www.Wikipedia.org/wiki/Dead_run), [Telltales (PBO)](https://www.pbo.co.uk/seamanship/troubleshooting-your-telltales-24274), [Force generation of downwind sails (Strathclyde)](https://strathprints.strath.ac.uk/75835/1/Arredondo_Galeana_HPYD_2021_Force_generation_mechanisms_of_downwind_sails.pdf).
+
 ## 2026-12-19 – "Jouw zeiler" (stap 3 van PLAN-PERSONAGES.md)
 
 - **Paneel "Jouw zeiler"** (`src/ui/wardrobe.js`, CSS in `src/index.html`): tabbladen Gezicht (huidskleur), Haar (kapsel en kleur), Hoofd (hoed en kleur), Kleding (jas, broek), Scouting (zwemvest, das en rand van de das) en Naam. Elke keuze is meteen te zien op je zeiler op de steiger en wordt bewaard op je apparaat.

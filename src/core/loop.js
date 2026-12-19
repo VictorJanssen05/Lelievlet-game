@@ -39,8 +39,11 @@ function tick(now) {
     }
     if (keys.KeyW || keys.ArrowUp) input.sheet = clamp(input.sheet - dt * 0.3, 0, 1);
     if (keys.KeyS || keys.ArrowDown) input.sheet = clamp(input.sheet + dt * 0.3, 0, 1);
+    if ((keys.KeyQ || keys.KeyE) && input.jibAuto) { input.jibAuto = false; setJibUI(); }
     if (keys.KeyQ) input.jibSheet = clamp(input.jibSheet - dt * 0.3, 0, 1);
     if (keys.KeyE) input.jibSheet = clamp(input.jibSheet + dt * 0.3, 0, 1);
+    // jib on automatic: the crew trims it to the best setting for this course and wind (from the polar)
+    if (input.jibAuto && input.jibMode === 'normal') input.jibSheet = lerp(input.jibSheet, polarAt(currentTWA(), ENV.windSpeed).jibSheet, Math.min(1, dt * 1.5));
   } else {
     // on foot: WASD / arrows / joystick move the sailor (relative to the camera), Shift = run
     input.rudder = 0; input.player = 0;
@@ -188,6 +191,7 @@ function tick(now) {
   if (frame % 30 === 0) updateGustMap();
   if (frame % 10 === 0) drawMinimap();
   if (frame % 2 === 0) drawCompass();
+  if (frame % 8 === 0) drawPolar();
   if (frame === 2) $('loading').classList.add('hidden');
 }
 requestAnimationFrame(tick);

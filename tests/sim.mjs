@@ -29,13 +29,13 @@ export function sim(P, twa, sheet, jibSheet, wind, opts = {}) {
     const f = B.body.quaternion.vmult(new CANNON.Vec3(1, 0, 0)), hdg = Math.atan2(f.x, -f.z);
     let e = H - hdg; e = Math.atan2(Math.sin(e), Math.cos(e));
     const rud = opts.free ? (opts.rudder || 0) : Math.max(-1, Math.min(1, e * 2.2 + B.body.angularVelocity.y * 1.4));
-    const o = P.stepBoat(B, { rudder: rud, sheet, jibSheet, jibMode: opts.mode || 'normal', board: opts.board ?? 1 }, null, 1 / 60);
+    const o = P.stepBoat(B, { rudder: rud, sheet, jibSheet, jibMode: opts.mode || 'normal', bakSide: opts.bakSide, board: opts.board ?? 1 }, null, 1 / 60);
     world.step(1 / 60); P.ENV.time += 1 / 60;
     r.maxHeel = Math.max(r.maxHeel, Math.abs(B.heel));
     if (i > secs * 30) { r.v += o.speed; r.lee += B.leeway; r.heel += Math.abs(B.heel); r.n++; }
     r.turned = Math.atan2(Math.sin(hdg - H), Math.cos(hdg - H)) * 57.3;
   }
   r.v /= r.n; r.lee = (r.lee / r.n) * 57.3; r.heel = (r.heel / r.n) * 57.3; r.maxHeel *= 57.3;
-  r.kn = r.v * 1.944;
+  r.kn = r.v * 1.944; r.jside = B.jside;
   return r;
 }

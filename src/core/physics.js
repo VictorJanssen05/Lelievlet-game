@@ -235,9 +235,11 @@ function stepBoat(B, input, env, dt) {
   if (Math.abs(phi) > 2.95 && Math.sign(phi) !== Math.sign(B.boom || 1)) phi = Math.sign(B.boom || 1) * Math.abs(phi);
   const heelCos = Math.max(0, _up.y), depower = heelCos * heelCos;
   const qa = 0.5 * RHO_A * aSpd * aSpd;
-  // sail coefficients vs angle of attack (rad): luffing < ~6 deg, best ~15-25 deg, stall beyond ~26 deg, flat plate at 90
-  const sailCL = (al) => { const as = 0.45, lf = Math.min(1, Math.max(0, (al - 0.04) / 0.1)); return lf * (al < as ? 1.55 * Math.sin(al / as * Math.PI / 2) : Math.max(0, 1.55 - (al - as) * 1.25)); };
-  const sailCD = (al) => { const as = 0.45, cl = sailCL(al); return 0.05 + 0.07 * cl * cl + (al > as ? 1.3 : 0.45) * Math.sin(al) * Math.sin(al); };
+  // sail coefficients vs angle of attack (rad): luffing < ~6 deg, max lift ~23 deg, stalled beyond, flat plate at 90.
+  // Upwind the best drive comes a bit below max lift (better lift/drag, less heel): ~15-20 deg; reaching ~20-25;
+  // broad reach partly stalled; running fully stalled at ~80-90 deg (drag pushes). See tools/polar.mjs.
+  const sailCL = (al) => { const as = 0.40, lf = Math.min(1, Math.max(0, (al - 0.04) / 0.1)); return lf * (al < as ? 1.55 * Math.sin(al / as * Math.PI / 2) : Math.max(0, 1.55 - (al - as) * 1.25)); };
+  const sailCD = (al) => { const as = 0.40, cl = sailCL(al); return 0.05 + 0.07 * cl * cl + (al > as ? 1.3 : 0.45) * Math.sin(al) * Math.sin(al); };
   // one sail: chord angle beta (from aft, + = to starboard), area, centre of effort (local)
   let ceSum = 0, ceMom = 0, drive = 0;
   const sail = (beta, area, cex, cey, cez) => {
@@ -260,7 +262,10 @@ function stepBoat(B, input, env, dt) {
   // jib: normal (leeward, own sheet) | bak (held on the windward side: pushes the bow away) | los (let fly)
   const mode = input.jibMode || 'normal', Sj = 0.1 + (input.jibSheet ?? 0.4) * 1.1;
   let jt;
-  if (mode === 'bak') jt = -Math.sign(phi || 1) * 0.5;
+  // bak: held on the side chosen when it was backed (input.bakSide, the windward side at that moment, 'te loevert').
+  // It stays there when the bow goes through the wind, so it helps a tack instead of fighting it.
+  const bakSide = input.bakSide || -Math.sign(phi || 1);
+  if (mode === 'bak') jt = bakSide * 0.5;
   else if (mode === 'los') jt = phi;                          // flies freely: no angle of attack, no force
   else jt = Math.max(-Sj, Math.min(Sj, phi * 0.95));
   B.jib += (jt - B.jib) * Math.min(1, dt * 3.5);
@@ -268,7 +273,7 @@ function stepBoat(B, input, env, dt) {
   // results for HUD, compass and sail visuals
   B.aoa = ms.al; B.jaoa = js.al;
   B.flap = Math.max(0, 1 - ms.al / 0.1); B.jflap = mode === 'los' ? 1 : Math.max(0, 1 - js.al / 0.1);
-  B.side = Math.sign(B.boom || 1) || 1; B.jside = mode === 'bak' ? -Math.sign(phi || 1) : B.side;
+  B.side = Math.sign(B.boom || 1) || 1; B.jside = mode === 'bak' ? bakSide : B.side;
   B.sailForce = ms.F + js.F; B.mainF = ms.F; B.jibF = js.F; B.drive = drive;
   B.ce = Math.abs(ceSum) > 1 ? ceMom / ceSum : BOAT.mastX - 0.5;   // centre of effort (x, m)
   B.stallMain = ms.al > 0.5; B.stallJib = js.al > 0.5 && mode === 'normal';

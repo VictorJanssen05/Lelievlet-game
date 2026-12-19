@@ -15,7 +15,7 @@ function resetBoat() {
   B.boom = 0; B.jib = 0; B.rudder = 0; B.awx = B.awz = undefined; wake.length = 0;
   input.sheet = 0.45; input.jibSheet = 0.45; input.player = 0;
   input.board = 1; B.board = 1; $('boardBtn').textContent = '⬇ Zwaard neer';
-  input.jibMode = 'normal'; $('jibBtn').textContent = JIB_MODES.normal;
+  input.jibMode = 'normal'; setJibUI();
   assist.hold = null; assist.idle = 0; // course keeping must not steer back to the heading from before the reset
 }
 function rightBoat() { // capsized: put the boat upright where it is, same heading, sheets eased

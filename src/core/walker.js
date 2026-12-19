@@ -68,7 +68,7 @@ function boardBoat() {
   me.mode = 'boat'; B.moor = null;
   player.group.add(sailor.group);
   seatSide.me = B.crewSide || 1;
-  input.sheet = 0.55; input.jibSheet = 0.5; input.jibMode = 'normal'; $('jibBtn').textContent = JIB_MODES.normal;
+  input.sheet = 0.55; input.jibSheet = 0.5; input.jibMode = 'normal'; setJibUI();
   assist.hold = null; assist.idle = 0; B.awx = B.awz = undefined;
   cam.distFoot = cam.dist; cam.dist = cam.distBoat || 12;
   document.body.classList.remove('foot');

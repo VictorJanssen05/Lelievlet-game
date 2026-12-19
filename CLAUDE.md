@@ -67,6 +67,10 @@ npm run build        # dist/index.html (laadt three.js en cannon-es van de CDN)
 - `src/ui/wardrobe.js`: paneel "Jouw zeiler" (tabbladen Gezicht, Haar, Hoofd, Kleding, Scouting, Naam). Opent vanzelf na "Beginnen" als er nog geen `lv_look` is, daarna via 👕 of P (alleen aan wal). Camera zoomt in (`cam.offSide` schuift het figuur links van het paneel). Uiterlijk gaat mee bij samen varen als `lk` (`lookToArr`/`arrToLook`); andere spelers zien jouw zeiler aan het roer (`m: 'foot'` = verborgen).
 - Gebouwen en bomen blokkeren lopen nog niet; andere spelers lopend zien kan nog niet (alleen hun boot).
 
+**Polar en trim:** `tools/polar.mjs` (`npm run polar`, ~10 min) zoekt met de echte fysica per windsterkte en koers de snelste schoten en schrijft `src/core/polar-data.js` (snelheid, invalshoek groot/fok, schoten). **Na elke fysica-wijziging opnieuw draaien**; `tests/polar.test.mjs` faalt als tabel en fysica uit elkaar lopen. `polarAt(twa, wind)` in `src/core/polar.js`. Gebruikt voor: het polardiagram (`src/ui/polar-chart.js`, knop 📈 / O), de kleur van de invalshoek in het kompas (beste hoek per koers) en de automatische fok (`input.jibAuto`, standaard aan).
+**Fok:** `input.jibMode` `normal` | `bak` | `los`; `input.jibAuto` (alleen bij normal). Bak staat op `input.bakSide` (loefkant op het moment van bak zetten) en blijft daar, ook als de boeg door de wind gaat. Toetsen: F = bak aan/uit, J = auto/zelf, Q/E = zelf trimmen.
+**Model-fixes in code** (het STL zelf is niet aangepast): mast omgedraaid (tap zat boven), gaffel een halve slag om zijn lengteas (klauw naar de mast), stations-piek bij x = 0,55 m gladgestreken (`smoothStations` in model-data.js), geen gele rand op de spiegel, roer en zwaard zwart onder de waterlijn (`antifoulMaterial`).
+
 **Omslaan:** ligt de boot > 1 s plat (up.y < 0.35) dan melding, na 5 s `rightBoat()` (rechtop op dezelfde plek, schoten gevierd).
 
 **Shaders:** GLSL `smoothstep(a, b, x)` moet a < b hebben (omgekeerd = undefined → NaN → zwarte blokken door bloom). Er zit een NaN-kill pass vóór de bloom.

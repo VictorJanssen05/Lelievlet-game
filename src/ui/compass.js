@@ -59,8 +59,12 @@ function drawCompass() {
   cg.fillStyle = '#fff'; cg.font = 'bold 24px system-ui'; cg.textAlign = 'center';
   cg.fillText(Math.round(deg(hdg)).toString().padStart(3, '0') + '°', 0, -R + 22 + 0);
   aoaShown = lerp(aoaShown, B.aoa, 0.04); jaoaShown = lerp(jaoaShown, B.jaoa || 0, 0.04); const aoa = Math.round(aoaShown * 57.3), jaoa = Math.round(jaoaShown * 57.3);
-  cg.font = '600 19px system-ui'; cg.fillStyle = aoa >= 12 && aoa <= 40 ? '#7dff9a' : aoa < 12 ? '#ffb347' : '#ffd23c';
-  cg.fillText('groot ' + aoa + '° · fok ' + (input.jibMode === 'normal' ? jaoa + '°' : input.jibMode), 0, R - 18);
+  // the best angle of attack depends on the course: ~15-20 deg close-hauled, ~20-25 reaching, stalled (large) downwind
+  const best = polarAt(currentTWA(), ENV.windSpeed), tol = best.aoa > 40 ? 18 : best.aoa > 24 ? 8 : 5, d = aoa - best.aoa;
+  const downwindOk = best.aoa > 40 && input.sheet > 0.92; // fully eased downwind is right even if the angle cannot get bigger
+  cg.font = '600 19px system-ui'; cg.fillStyle = Math.abs(d) <= tol || downwindOk ? '#7dff9a' : d < 0 ? '#ffb347' : '#ffd23c';
+  cg.fillText(`groot ${aoa}° (best ${Math.round(best.aoa)}°) · fok ${input.jibMode === 'normal' ? jaoa + '°' : input.jibMode}`, 0, R - 18);
+  B.trimHint = Math.abs(d) <= tol || downwindOk ? '' : d < 0 ? 'Grootzeil killt: trek de schoot iets aan.' : 'Grootzeil overtrokken: vier de schoot iets.';
   cg.font = '600 15px system-ui'; cg.textAlign = 'left';
   cg.fillStyle = '#4fb3ff'; cg.fillText('■ wind', -R + 8, -R + 14);
   cg.fillStyle = '#ffd23c'; cg.textAlign = 'right'; cg.fillText('schijnbaar ■', R - 8, -R + 14);

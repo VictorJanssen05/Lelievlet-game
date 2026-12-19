@@ -12,7 +12,8 @@
     "test:sail": "node --test tests/sail.test.mjs",
     "lint": "eslint src scripts tests",
     "format": "prettier --write \"src/**/*.{js,html}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\"",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run build",
+    "polar": "node tools/polar.mjs"
   },
   "dependencies": {
     "cannon-es": "0.20.0",

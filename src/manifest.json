@@ -1,6 +1,8 @@
 [
   "src/core/physics.js",
   "src/core/model-data.js",
+  "src/core/polar-data.js",
+  "src/core/polar.js",
   "src/render/quality.js",
   "src/render/scene.js",
   "src/world/lake.js",
@@ -24,6 +26,7 @@
   "src/audio/audio.js",
   "src/ui/minimap.js",
   "src/ui/compass.js",
+  "src/ui/polar-chart.js",
   "src/render/resize.js",
   "src/render/reflection.js",
   "src/ui/hud.js",
