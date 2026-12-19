@@ -377,15 +377,15 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 1 — Fundament: Menu, Spelmodi & Manoeuvre-Herkenning
 *Doel: de huidige vrij-varen sandbox omzetten naar een nette app-structuur zonder iets kapot te maken.*
 
-- [ ] **WP-1.1 — Autoload `GameState` & Scène-architectuur**
+- [x] **WP-1.1 — Autoload `GameState` & Scène-architectuur**
   - *Doel*: Centrale state (`Vrij Varen`, `Manoeuvre-Lab`, `Parkoers`, `Race`) en schoon hoofdmenu zodat `main.tscn` in elke modus gestart kan worden.
   - *Bestanden*: nieuw `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scenes/menus/main_menu.tscn`, aanpassing `project.godot` & `scripts/main.gd`.
   - *Klaar als*: spel opent met hoofdmenu, knop "Vrij Varen" start de huidige Kralingse Plas zonder regressies en `tests/test_sail.gd` blijft 43/43 groen.
-- [ ] **WP-1.2 — `ManoeuvreDetector` (Live Zeilmanoeuvre-Herkenning)**
+- [x] **WP-1.2 — `ManoeuvreDetector` (Live Zeilmanoeuvre-Herkenning)**
   - *Doel*: Pure logica-module die uit `BoatPhysics` + `EnvState` herkent: actuele koers (in de wind / aan de wind / halve / ruim / voor de wind), overstag, gecontroleerde gijp, klapgijp, oploeven, afvallen, opstoppen en bijliggen.
   - *Bestanden*: nieuw `scripts/gameplay/manoeuvre_detector.gd`, uitbreiding `tests/test_manoeuvres.gd` (headless).
   - *Klaar als*: headless test bevestigt detectie van overstag, gijp, klapgijp, bijliggen en alle 5 koersen.
-- [ ] **WP-1.3 — 3D Uitleg-Overlays (`ExplainOverlays`) & Tactiekbord-Camera**
+- [x] **WP-1.3 — 3D Uitleg-Overlays (`ExplainOverlays`) & Tactiekbord-Camera**
   - *Doel*: Schakelbare 3D pijlen voor ware wind, schijnbare wind, zeilkracht, zwaardkracht, roerkracht en drifthoek + nieuwe camera-stand "Tactiekbord (Bovenaf)".
   - *Bestanden*: nieuw `scripts/academy/explain_overlays.gd`, kleine toevoeging aan `scripts/main.gd` (`CAM_MODES`) en `scripts/ui/hud_controller.gd`.
   - *Klaar als*: pijlen bewegen live mee op de 6-DOF physics en zijn per toggle aan/uit te zetten.
@@ -393,19 +393,19 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 2 — Losse Manoeuvre-Uitlegmodule ("Manoeuvre-Lab")
 *Doel: direct bruikbaar lesmateriaal voor kinderen en leiding op het scherm!*
 
-- [ ] **WP-2.1 — Manoeuvre-Lab Raamwerk (Tijdlijn, Pauze & Slow-Motion)**
+- [x] **WP-2.1 — Manoeuvre-Lab Raamwerk (Tijdlijn, Pauze & Slow-Motion)**
   - *Doel*: Losse scène/controller met afspeelbalk (Pauze, `0.25×/0.5×/1.0×`, Stap vooruit/terug), stap-tekstkaart, camera-knoppen en visueel live bedieningspaneel (helmstok + schoten + bemanning).
   - *Bestanden*: nieuw `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/demo_autopilot.gd`, `scenes/academy/manoeuvre_lab.tscn`.
   - *Klaar als*: één voorbeeldmanoeuvre (*Overstag gaan*) speelt soepel af met pauze, slow-motion en vrije camera.
-- [ ] **WP-2.2 — `InstructorCoach` & "Nu jij!"-Oefenmodus**
+- [x] **WP-2.2 — `InstructorCoach` & "Nu jij!"-Oefenmodus**
   - *Doel*: Live kindvriendelijke tips tijdens het zeilen (klapperend zeil, te veel roer, te veel helling, goede spleet) + checklist die met `ManoeuvreDetector` afvinkt wanneer een poging lukt.
   - *Bestanden*: nieuw `scripts/academy/instructor_coach.gd`, koppeling in `scripts/academy/manoeuvre_lab.gd`.
   - *Klaar als*: na demo kun je op "Nu jij!" drukken, krijg je live tips en telt de module 3 geslaagde pogingen.
-- [ ] **WP-2.3 — Manoeuvre-Pakket 1: Basis & Wenden (`M01`–`M10`)**
+- [x] **WP-2.3 — Manoeuvre-Pakket 1: Basis & Wenden (`M01`–`M10`)**
   - *Doel*: JSON-definities en demo-scripts voor de eerste 10 manoeuvres (incl. klikbare 3D-tour van de vlet, 5 koersen, trim/wolletjes, overstag, gijpen vs. klapgijp, opkruisen, opstoppen, bijliggen) + "Wat gebeurt er als…?"-knoppen.
   - *Bestanden*: nieuw `data/manoeuvres/m01_*.json` t/m `m10_*.json`.
   - *Klaar als*: alle 10 modules starten zonder fout, demo loopt natuurgetrouw af en "Nu jij!" is haalbaar.
-- [ ] **WP-2.4 — Manoeuvre-Pakket 2: Wal, Veiligheid & BPR-uitleg (`M11`–`M16`)**
+- [x] **WP-2.4 — Manoeuvre-Pakket 2: Wal, Veiligheid & BPR-uitleg (`M11`–`M16`)**
   - *Doel*: Aanleggen hoger wal, aanleggen lager wal, afvaren, MOB, helling/vollopen/hozen, en visuele BPR-uitleg.
   - *Bestanden*: nieuw `data/manoeuvres/m11_*.json` t/m `m16_*.json`.
   - *Klaar als*: alle 16 losse manoeuvre-uitlegmodules werken compleet vanuit het Manoeuvre-Lab menu.
@@ -413,15 +413,15 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 3 — Parkoers-Systeem, Tier 1 (Basis) & Tier 2 (Hoger/Lager Wal + MOB)
 *Doel: de eerste 8 speelbare parkoertjes met sterren, timer en debriefing.*
 
-- [ ] **WP-3.1 — Datagedreven Parkoers-Engine (`CourseLoader`, `CourseRunner`, `CourseProps`)**
+- [x] **WP-3.1 — Datagedreven Parkoers-Engine (`CourseLoader`, `CourseRunner`, `CourseProps`)**
   - *Doel*: Laadt een parkoers uit `data/courses/*.json`, plaatst boeien/poortjes met lichtkolom & minikaart-markers, start/stopt de timer, registreert poort-passages en berekent 1–3 sterren.
   - *Bestanden*: nieuw `scripts/gameplay/course_loader.gd`, `course_runner.gd`, `scoring.gd`, `scripts/world/course_props.gd`, `scripts/ui/course_select_ui.gd`, `debrief_ui.gd`.
   - *Klaar als*: een test-parkoers van 3 poortjes werkt van selectiescherm t/m eindscore en opnieuw spelen.
-- [ ] **WP-3.2 — Tier 1 Parkoertjes: Basis & Koersen (`T1-01` t/m `T1-04`)**
+- [x] **WP-3.2 — Tier 1 Parkoertjes: Basis & Koersen (`T1-01` t/m `T1-04`)**
   - *Doel*: 4 instap-parkoertjes met vaste wind-seed en sterren-drempels.
-  - *Bestanden*: nieuw `data/courses/t1_01.json` t/m `t1_04.json`.
+  - *Bestanden*: nieuw `data/courses/t1_01_eerste_rak.json` t/m `t1_04_gijpen.json`, `scripts/ai/course_autopilot.gd`, `tests/test_tier1.gd`.
   - *Klaar als*: alle 4 parkoertjes zijn speelbaar en met 3 sterren haalbaar getest.
-- [ ] **WP-3.3 — `DockChecker` & Aanleg-Feedback (Hoger Wal & Lager Wal)**
+- [x] **WP-3.3 — `DockChecker` & Aanleg-Feedback (Hoger Wal & Lager Wal)**
   - *Doel*: 3D aanlegvak naast steiger met live kleur-snelheidsindicator, botskracht-meting, hoek-check en 3-seconden stilstand-detectie + aparte MOB-ophaalzone.
   - *Bestanden*: nieuw `scripts/gameplay/dock_checker.gd`, aanpassing `scripts/core/boat_physics.gd` (botsimpuls-signaal bij wal/steiger).
   - *Klaar als*: zacht aanleggen (< 0,4 m/s) geeft 3 sterren; te hard tegen de steiger knallen geeft direct feedback.
@@ -457,7 +457,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: 4 herkenbare boottypes (Zeilvlet met duidelijke giekstand, Motorsloep, Roeiboot/Kano, Groot schip ≥ 20 m) die realistische routes varen met snelheid, koers en optioneel uitwijkgedrag als zíj moeten wijken.
   - *Bestanden*: nieuw `scripts/ai/bpr_vessel.gd`, `scripts/ai/traffic_manager.gd`, extra boot-meshes in `scripts/render/boat_builder.gd` (of los `vessel_builder.gd`).
   - *Klaar als*: alle 4 boottypes varen vloeiend rond met zichtbare romp-collision en herkenbare zeil-/boot-identiteit.
-- [ ] **WP-5.2 — `BPRReferee` (Scheidsrechter & Leer-Feedback)**
+- [x] **WP-5.2 — `BPRReferee` (Scheidsrechter & Leer-Feedback)**
   - *Doel*: CPA-berekening + volledige BPR-beslisboom (Art. 1.04, 6.02, 6.03, 6.09, 6.17), leer-indicator (aan/uit) en heldere Nederlandse uitlegkaart bij overtreding of correct uitwijken.
   - *Bestanden*: nieuw `scripts/gameplay/bpr_referee.gd`, unit-tests `tests/test_bpr.gd` (headless).
   - *Klaar als*: headless `test_bpr.gd` bewijst 100% juiste beslissingen voor alle 7 BPR-regels (incl. bakboord-zeil vs. stuurboord-zeil, loef/lij, oplopen, groot vs. klein, stuurboordwal).

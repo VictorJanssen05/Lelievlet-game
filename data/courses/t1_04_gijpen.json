@@ -1,0 +1,18 @@
+{
+	"id": "T1-04",
+	"name": "Veilig gijpen & finish",
+	"tier": 1,
+	"order": 4,
+	"description": "Vaar ruim voor de wind naar de gele lijboei en rond hem over stuurboord (boei aan je rechterhand). Daarbij gijp je: haal eerst de schoot in, roep \"klaar om te gijpen?\" en laat de giek gecontroleerd overkomen, dus geen klapgijp! Daarna ruim naar de finish.",
+	"anchor": "start",
+	"wind": {"from_deg": 315, "bft": 3, "seed": 2104},
+	"start": {"brg": 0, "dist": 0, "heading_deg": 100},
+	"gates": [
+		{"type": "start", "brg": 100, "dist": 35, "width": 30},
+		{"type": "mark", "brg": 100, "dist": 220, "rounding": "starboard", "label": "Lijboei"},
+		{"type": "finish", "brg": 127.5, "dist": 306, "width": 28}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 235, "2": 290, "1": 420},
+	"time_limit_s": 480
+}

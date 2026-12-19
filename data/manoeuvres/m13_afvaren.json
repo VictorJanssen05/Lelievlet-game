@@ -1,0 +1,88 @@
+{
+  "id": "M13",
+  "titel": "Afvaren van hogerwal (Deinzen & afvaren)",
+  "categorie": "Wal",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Vaart weg van een hogerwal door te deinzen: alle schoten los, recht naar achter afduwen, roer voor deinzend schip + fok bak, draaien tot de zeilen wind vangen, dan aantrekken en wegvaren!",
+  "start_setup": {
+    "wind_speed": 5.5,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 25.0,
+    "boat_speed": 0.65,
+    "sheet": 0.75,
+    "jib_sheet": 0.75,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 5.0,
+      "titel": "1. Alle schoten los & afduwen",
+      "tekst": "Kijk eerst of het water vrij is en zet het zwaard omlaag. Stap 1: maak alle schoten helemaal los (de fok hangt los tegen de voorstag). Stap 2: duw de boot recht naar achteren van de steiger af — je ligt met de neus in de wind en gaat nu deinzen!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Alle schoten los · Fok tegen voorstag · Recht naar achter afduwen",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 28.0, "sheet": 0.75, "jib_sheet": 0.75, "jib_mode": "los", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 5.0,
+      "t_end": 12.0,
+      "titel": "2. Deinzen, roerwerking & fok bak",
+      "tekst": "Deinzen is achteruit varen met het schip in de wind. Let op: achteruit werkt het roer averechts! Duw je de helmstok naar bakboord, dan gaat de kont naar stuurboord en draait de voorkant naar bakboord — ezelsbruggetje: \"de helmstok wijst naar de kant waar de voorkant naartoe draait!\" Stap 3: gebruik het roer voor een deinzend schip en zet de fok bak (F) zodat de boeg mooi wegdraait van de wal.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Deinzen: helmstok wijst naar draairichting boeg! · Fok bak (F)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.72, "jib_sheet": 0.30, "jib_mode": "bak", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 12.0,
+      "t_end": 20.0,
+      "titel": "3. Draaien tot zeilen wind vangen",
+      "tekst": "Stap 4: laat de vlet doordraaien tot je goed vrij bent van de wal en zowel grootzeil als fok weer mooi wind vangen. Zet dan de fok over naar de normale kant en haal de schoten rustig aan — de voorwaartse vaart komt direct terug.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Fok normaal · Schoten aanhalen (42%) · Zeilen vangen wind (85°)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 85.0, "sheet": 0.42, "jib_sheet": 0.42, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 20.0,
+      "t_end": 28.0,
+      "titel": "4. Zeilen aantrekken & wegvaren",
+      "tekst": "Stap 5: trek de zeilen goed aan, zet het roer weer recht vooruit varend en zeil op halve wind (90°) vlot weg van de hogerwal. Nu heb je weer volledige stuurvaart en alle ruimte! (Kanttekening lagerwal afvaren: maak eerst alles vaarklaar vóór het hijsen, en gebruik een voorspring of duw krachtig af met de vaarboom om weg te komen.)",
+      "camera_preset": "stuurman",
+      "controls_hint": "Halve wind (90°) · Schoten op 46% · Veilig vrij van de hogerwal",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.46, "jib_sheet": 0.46, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "fok_niet_bak",
+      "label": "Fok niet bak",
+      "uitleg": "Zonder bakke fok heb je vanuit het deinzen veel minder draaikracht op de boeg en blijf je langer in de wind hangen of dicht bij de wal.",
+      "overrides": {"jib_mode": "normal", "sheet": 0.25, "jib_sheet": 0.25}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard glijdt de vlet zijwaarts terug of weg (verlijeren) in plaats van gecontroleerd weg te draaien en vrij te zeilen.",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event_types": ["afvallen"],
+    "stappen_checklist": [
+      {"id": "los_en_afduwen", "label": "Alle schoten los en recht naar achter afduwen (deinzen)"},
+      {"id": "roer_en_fok_bak", "label": "Roer voor deinzend schip en fok bak (F) zetten"},
+      {"id": "aantrekken_wegvaren", "label": "Draaien tot zeilen wind vangen, aantrekken en wegvaren"}
+    ]
+  }
+}

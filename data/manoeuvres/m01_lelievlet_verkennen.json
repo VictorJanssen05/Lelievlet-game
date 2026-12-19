@@ -1,0 +1,186 @@
+{
+  "id": "M01",
+  "titel": "De lelievlet verkennen",
+  "categorie": "Basis",
+  "moeilijkheid": 1,
+  "korte_uitleg": "Maak kennis met alle belangrijke onderdelen van onze stalen scouting-lelievlet (Maasgroep 18): van casco en vlonders tot zwaard, gaffel en helmstok.",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 90.0,
+    "boat_speed": 1.2,
+    "sheet": 0.55,
+    "jib_sheet": 0.55,
+    "board": 1.0,
+    "gusts": false
+  },
+  "tour_onderdelen": [
+    {
+      "id": "casco_vlet",
+      "naam": "Casco vlet",
+      "uitleg": "De stevige stalen romp van de lelievlet zelf. De ronde, diepe vorm houdt de vlet stabiel en zorgt dat hij niet zomaar omslaat.",
+      "lokaal_pos": [0.0, 0.35, 0.85]
+    },
+    {
+      "id": "vlonders",
+      "naam": "Vlonders (buikdenningen)",
+      "uitleg": "De houten vloerdelen op de bodem van de vlet. Zo sta je droog en bescherm je het stalen vlak van het casco; eronder staat het hoosblik klaar.",
+      "lokaal_pos": [-0.15, -0.08, 0.35]
+    },
+    {
+      "id": "doft",
+      "naam": "Doft",
+      "uitleg": "De houten dwarsbank in de vlet waarop de bemanning zit tijdens het roeien en zeilen.",
+      "lokaal_pos": [-0.575, 0.392, 0.0]
+    },
+    {
+      "id": "mast",
+      "naam": "Mast",
+      "uitleg": "De lange houten paal waarop het grootzeil en de fok worden gehesen. Helemaal bovenin zit het windvaantje!",
+      "lokaal_pos": [0.895, 2.6, 0.0]
+    },
+    {
+      "id": "mastkoker",
+      "naam": "Mastkoker",
+      "uitleg": "De stevige stalen koker bij de voordoft waar de mastvoet precies in rust en door de mastbout wordt geborgd.",
+      "lokaal_pos": [0.895, 0.25, 0.0]
+    },
+    {
+      "id": "giek",
+      "naam": "Giek",
+      "uitleg": "Het horizontale rondhout onder aan het grootzeil. Pas op je hoofd als hij overkomt bij overstag gaan of gijpen!",
+      "lokaal_pos": [-0.6, 0.95, 0.0]
+    },
+    {
+      "id": "gaffel",
+      "naam": "Gaffel",
+      "uitleg": "Het schuine rondhout boven aan het grootzeil. Samen met de mast en giek geeft die het lelievletzeil zijn herkenbare vierkante vorm.",
+      "lokaal_pos": [0.15, 4.75, 0.0]
+    },
+    {
+      "id": "piekenval_klauwval",
+      "naam": "Piekenval & klauwval",
+      "uitleg": "De twee vallen waarmee je de gaffel hijst: de klauwval trekt de voorkant (klauw) omhoog en de piekenval hijst de achterkant (piek) mooi strak.",
+      "lokaal_pos": [0.78, 3.9, 0.05]
+    },
+    {
+      "id": "kraanlijn",
+      "naam": "Kraanlijn (dirk)",
+      "uitleg": "De lijn van de masttop naar het uiteinde van de giek. Die houdt de giek omhoog tijdens het hijsen en strijken van het grootzeil.",
+      "lokaal_pos": [-0.35, 3.1, 0.0]
+    },
+    {
+      "id": "hoefijzer",
+      "naam": "Hoefijzer",
+      "uitleg": "De schuifbeugel op de giek waaraan het grootschoot-blok vastzit. Bij het rolreven schuif je het hoefijzer eerst naar achteren!",
+      "lokaal_pos": [-0.72, 0.96, 0.16]
+    },
+    {
+      "id": "grootzeil",
+      "naam": "Grootzeil",
+      "uitleg": "Het grote rode zeil achter de mast, langs mast en gaffel gebonden met de rijglijn en marllijn. Dit levert de meeste kracht.",
+      "lokaal_pos": [-0.45, 2.6, 0.15]
+    },
+    {
+      "id": "fok",
+      "naam": "Fok",
+      "uitleg": "Het kleinere driehoekige zeil langs de voorstag vóór de mast. Hij helpt sturen en blaast extra wind langs het grootzeil.",
+      "lokaal_pos": [1.75, 2.1, 0.1]
+    },
+    {
+      "id": "schoten",
+      "naam": "Schoten (groot- en fokkeschoot)",
+      "uitleg": "De lijnen waarmee je de zeilen aantrekt (inhalen) of losser zet (vieren). De grootschoot is voor het grootzeil, de fokkeschoot voor de fok.",
+      "lokaal_pos": [0.15, 0.85, 0.45]
+    },
+    {
+      "id": "zwaard",
+      "naam": "Zwaard (en zwaardkast)",
+      "uitleg": "De stalen plaat die via de zwaardkast onder de boot uitsteekt. Hij voorkomt dat de vlet zijwaarts wegwaait (verlijeren).",
+      "lokaal_pos": [0.38, -0.32, 0.0]
+    },
+    {
+      "id": "roer_helmstok",
+      "naam": "Roer & helmstok",
+      "uitleg": "Het roer met de helmstok achterin de boot. Duw je de helmstok naar links, dan gaat de neus van de boot naar rechts!",
+      "lokaal_pos": [-2.35, 0.9, 0.0]
+    },
+    {
+      "id": "lummelbout",
+      "naam": "Lummelbout",
+      "uitleg": "Het scharnierende beslag waarmee de voorkant van de giek aan de mast vastzit, zodat de giek vrij opzij kan zwaaien.",
+      "lokaal_pos": [0.80, 0.95, 0.0]
+    }
+  ],
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Casco, vlonders, doft & zwaard",
+      "tekst": "Kijk goed naar het stevige stalen casco vlet. Binnenin liggen de vlonders (buikdenningen) met een hoosblik om water uit te scheppen, zitten de houten doften en steekt het zwaard door de zwaardkast. Aan de zijkant hangt een stootwil tegen het beschadigen bij de steiger.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Draai de 3D-camera om casco, vlonders, doft en zwaard (en zwaardkast) te bekijken",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.55, "jib_sheet": 0.55, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 12.0,
+      "titel": "2. Mast, verstaging & rondhouten",
+      "tekst": "De mast staat in de mastkoker en wordt overeind gehouden door de voorstag en aan beide kanten een zijstag. Aan de mast zitten de giek (met de lummelbout) en de schuine gaffel (met het hoefijzer). Je hijst ze met piekenval & klauwval, terwijl de kraanlijn (dirk) de giek omhoog houdt. Helemaal bovenin waait het windvaantje!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Let op mastkoker, voorstag, zijstag, giek, gaffel, hoefijzer en windvaantje",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.55, "jib_sheet": 0.55, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 12.0,
+      "t_end": 18.0,
+      "titel": "3. Grootzeil, fok & schoten",
+      "tekst": "Het vierkante grootzeil zit langs mast en gaffel vast met de rijglijn en de marllijn; vóór de mast hangt de driehoekige fok aan de voorstag. Met de schoten (groot- en fokkeschoot) bepaal je hoe strak ze staan: aanhalen bij hogere koers, vieren bij ruimere koers.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Bekijk grootzeil (rijglijn/marllijn), fok en schoten vanaf de stuurman",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.55, "jib_sheet": 0.55, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 18.0,
+      "t_end": 24.0,
+      "titel": "4. Roer & helmstok",
+      "tekst": "Achteraan hangt het roer met de helmstok. Onthoud het gouden ezelsbruggetje: duw de helmstok naar bakboord (links) en de boeg draait naar stuurboord (rechts)! Vergeet na het aanleggen niet het hoosblik en de stootwil klaar te leggen.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Kijk van bovenaf hoe roer, helmstok en boot elkaar volgen",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 85.0, "sheet": 0.5, "jib_sheet": 0.5, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard in het water glijdt de vlet dwars weg (verlijeren). Probeer het maar eens!",
+      "overrides": {"board": 0.0}
+    },
+    {
+      "id": "schoten_los",
+      "label": "Schoten vieren",
+      "uitleg": "Met losse schoten bollen de zeilen niet mooi meer en gaat de vaart er direct uit.",
+      "overrides": {"sheet": 0.82, "jib_sheet": 0.82}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "quiz_onderdelen",
+    "aantal_onderdelen": 5,
+    "stappen_checklist": [
+      {"id": "romp_en_rondhouten", "label": "Herken casco, vlonders, doft, mastkoker, giek en gaffel"},
+      {"id": "zeilen_en_schoten", "label": "Wijs grootzeil, fok, vallen, kraanlijn en schoten aan"},
+      {"id": "besturing_en_zwaard", "label": "Vind zwaard (en zwaardkast), lummelbout en roer & helmstok"}
+    ]
+  }
+}

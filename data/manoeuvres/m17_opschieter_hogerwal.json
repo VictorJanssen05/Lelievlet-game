@@ -1,0 +1,89 @@
+{
+  "id": "M17",
+  "titel": "Hogerwal: Aanleggen met een opschieter",
+  "categorie": "Wal",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Een opschieter is minder gecontroleerd dan een sliplanding (M11), maar handig in smal water of bij weinig ruimte — let op: je hebt maar 1 kans!",
+  "start_setup": {
+    "wind_speed": 5.8,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 70.0,
+    "boat_speed": 1.8,
+    "sheet": 0.32,
+    "jib_sheet": 0.34,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 5.0,
+      "titel": "1. Plan maken & taken verdelen",
+      "tekst": "Anders dan bij de sliplanding (M11) is een opschieter minder gecontroleerd: je hebt maar 1 kans! Toch is hij handig in smal water of bij weinig ruimte. Maak vooraf een duidelijk plan en verdeel de taken: wie stuurt, wie viert de schoten, wie staat klaar met de landvast en wie let op de voorstag?",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Aan/halve wind (70°) · Plan & taken verdelen · Schoten klaar",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 70.0, "sheet": 0.32, "jib_sheet": 0.34, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 5.0,
+      "t_end": 9.0,
+      "titel": "2. Vrij water & anderen voorlaten",
+      "tekst": "Check eerst of het water rondom de steiger vrij is en laat andere boten voorgaan. Omdat je straks recht in de wind oploeft en niet zomaar even weg kunt sturen, wil je alle ruimte die je nodig hebt. Maak de landvast vast aan boord en leg stootwillen klaar.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Vrij water checken · Anderen voorlaten · Landvast & stootwillen klaar",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.30, "jib_sheet": 0.32, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 9.0,
+      "t_end": 22.0,
+      "titel": "3. Op tijd in de wind oploeven & uitglijden",
+      "tekst": "Stuur op tijd recht in de wind (0°). Moet je nog veel vaart remmen? Gebruik dan veel roer! Wil je nog een stukje doorrollen? Stuur dan juist met weinig roer. Gooi groot- en fokkeschoot meteen los zodat de zeilen gaan klapperen en de vlet rustig uitglijdt tot stilstand.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Neus naar 0° (in de wind) · Veel/weinig roer om te remmen · Schoten los (78%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 10.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "los", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 22.0,
+      "t_end": 31.0,
+      "titel": "4. Aan land, afhouden & zeilen strijken",
+      "tekst": "Stap pas aan land met de landvast als de boot stil ligt. Houd de vlet rustig af aan de voorstag (niet te hard duwen!). Daarna strijk je in de juiste volgorde: eerst het zwaard omhoog → dan eerst de fok strijken → dan pas het grootzeil!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Stil met neus in de wind · Landvast & voorstag · Zwaard op → fok → grootzeil",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 10.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "los", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zeilen_niet_los",
+      "label": "Zeilen niet los",
+      "uitleg": "Houd je de schoten tijdens de opschieter strak, dan blijven de zeilen trekken en schiet je veel te hard langs of tegen de steiger!",
+      "overrides": {"sheet": 0.22, "jib_sheet": 0.22, "jib_mode": "normal"}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zet je het zwaard al omhoog terwijl je nog vaart, dan verlies je grip en verlijert de vlet zijwaarts weg bij de steiger.",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "opstoppen",
+    "max_snelheid_ms": 0.3,
+    "stappen_checklist": [
+      {"id": "plan_en_vrij", "label": "Eerst vaart maken, vrij water checken en taken verdelen"},
+      {"id": "in_de_wind_los", "label": "Op tijd in de wind oploeven en beide schoten losgooien"},
+      {"id": "opstop_volgorde", "label": "Uitglijden tot stilstand (daarna: zwaard op → fok → grootzeil)"}
+    ]
+  }
+}

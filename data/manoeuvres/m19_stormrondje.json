@@ -1,0 +1,89 @@
+{
+  "id": "M19",
+  "titel": "Gijp vermijden: Het Stormrondje",
+  "categorie": "Wenden",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Bij harde wind (5 Bft met vlagen) is een gijp gevaarlijk: kans op klapgijp, schade of water scheppen! Vervang de gijp daarom door een veilig stormrondje: oploeven → overstag → afvallen.",
+  "start_setup": {
+    "wind_speed": 8.6,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 125.0,
+    "boat_speed": 2.2,
+    "sheet": 0.62,
+    "jib_sheet": 0.60,
+    "board": 1.0,
+    "gusts": true
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 4.0,
+      "titel": "1. Situatie inschatten: geen gijp!",
+      "tekst": "Het waait stevig: windkracht 5 (8,6 m/s) met vlagen! Op een ruime koers (125°) lijkt gijpen korter, maar een klapgijp kan schade geven, de giek hard omslaan of zelfs water laten scheppen. Kies daarom voor het veilige stormrondje!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "5 Bft + vlagen · Ruime wind (125°) · Gijp vermijden!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 125.0, "sheet": 0.62, "jib_sheet": 0.60, "jib_mode": "normal", "board": 1.0, "auto_hike": true}
+      ]
+    },
+    {
+      "t_start": 4.0,
+      "t_end": 16.0,
+      "titel": "2. Rustig oploeven tot aan de wind",
+      "tekst": "Trek de helmstok rustig naar loef en loef van ruime wind geleidelijk op richting aan de wind (~70–75°). Haal tegelijk de groot- en fokkeschoot stevig aan (25%) zodat je lekker veel vaart houdt voor de wending. Vergeet niet aan loef uit te zitten!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Oploeven 125° → 75° · Schoten inhalen (25%) · Vaart opbouwen & uitzitten",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0, "auto_hike": true}
+      ]
+    },
+    {
+      "t_start": 16.0,
+      "t_end": 27.0,
+      "titel": "3. Overstag op een rustig moment",
+      "tekst": "Wacht op een iets rustiger moment tussen de vlagen of hoge golven. Roep \"Klaar om te wenden? ... Ree!\" en stuur resoluut met de boeg door de wind. De giek gaat nu veilig aan de wind over — geen klapgijp!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Tussen vlagen \"Ree!\" · Schoten strak (15%) · Overstag naar -55°",
+      "demo_actions": [
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.15, "jib_sheet": 0.15, "bak_until_twa": -40.0}
+      ]
+    },
+    {
+      "t_start": 27.0,
+      "t_end": 35.0,
+      "titel": "4. Rustig afvallen naar de nieuwe koers",
+      "tekst": "Op de nieuwe boeg (-55°) val je rustig af naar de gewenste ruime koers aan de andere kant (-115°). Vier tegelijk de schoten uit naar ~68%. Zo heb je precies dezelfde boegwissel gemaakt als met een gijp, maar dan helemaal veilig!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Afvallen naar -115° · Schoten vieren (68%) · Veilige boegwissel!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": -115.0, "sheet": 0.68, "jib_sheet": 0.66, "jib_mode": "normal", "board": 1.0, "auto_hike": true}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "schoot_strak_in_vlaag",
+      "label": "Schoot strak in vlaag",
+      "uitleg": "Houd je bij 5 Bft de schoten veel te strak tijdens een vlaag, dan krijgt de boot enorme zijwaartse druk en helt hij diep over.",
+      "overrides": {"sheet": 0.14, "jib_sheet": 0.14}
+    },
+    {
+      "id": "bemanning_lij",
+      "label": "Bemanning blijft aan lij",
+      "uitleg": "Als de bemanning aan de lage (lij) kant blijft zitten tijdens het stormrondje, telt het gewicht mee met de wind en loop je kans om water te scheppen.",
+      "overrides": {"auto_hike": false, "crew_hike_z": -0.9}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "overstag",
+    "min_snelheid_kn": 0.0,
+    "stappen_checklist": [
+      {"id": "oploeven_storm", "label": "Rustig oploeven tot aan de wind en schoten inhalen"},
+      {"id": "overstag_rustig", "label": "Overstag gaan tussen de vlagen (geen klapgijp!)"},
+      {"id": "afvallen_storm", "label": "Weer rustig afvallen en schoten vieren naar de nieuwe koers"}
+    ]
+  }
+}

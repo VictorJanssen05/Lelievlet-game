@@ -1,0 +1,90 @@
+{
+  "id": "M02",
+  "titel": "Wind & schijnbare wind",
+  "categorie": "Basis",
+  "moeilijkheid": 1,
+  "korte_uitleg": "Leer waar de wind vandaan komt en ontdek waarom de wind op de boot (schijnbare wind) bij vaart verder van voren lijkt te komen.",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 90.0,
+    "boat_speed": 1.3,
+    "sheet": 0.55,
+    "jib_sheet": 0.55,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Ware wind herkennen",
+      "tekst": "De ware wind is de echte wind over het water. Je herkent hem aan de rimpels en golven op de plas — de wind waait recht met de schuimstrepen mee.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Let op de windrichting over het water · Halve wind (90°)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.55, "jib_sheet": 0.55, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 12.0,
+      "titel": "2. Rijwind + ware wind = schijnbare wind",
+      "tekst": "Zodra je vooruit vaart, voel je ook je eigen rijwind (net als op de fiets!). De rode windvaan in de masttop wijst altijd de schijnbare wind aan: de mix van ware wind en rijwind.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Kijk naar de rode windvaan in de masttop · Zet Stroomlijnen (O) aan",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.52, "jib_sheet": 0.5, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 12.0,
+      "t_end": 19.0,
+      "titel": "3. Verschil bij aan de wind",
+      "tekst": "Oploeven naar aan de wind: hoe harder je zeilt, hoe verder de schijnbare wind naar voren draait. Daarom moeten de schoten strakker staan dan je soms denkt!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Draai naar 55° · Schoten aanhalen (25%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 19.0,
+      "t_end": 28.0,
+      "titel": "4. Verschil bij ruime wind",
+      "tekst": "Val je weer af naar ruime wind, dan vaar je een stukje met de wind mee. Daardoor voelt de schijnbare wind juist iets zwakker aan. Goed blijven kijken naar windvaan en water!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Afvallen naar 130° · Schoten vieren (72%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 130.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "schoten_los_stilstaan",
+      "label": "Vaart eruit halen",
+      "uitleg": "Zonder snelheid heb je geen rijwind meer: de schijnbare wind is dan bijna gelijk aan de ware wind.",
+      "overrides": {"sheet": 0.82, "jib_sheet": 0.82, "jib_mode": "los"}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder zwaard drift je zijwaarts weg en verandert ook de wind die je op de windvaan voelt.",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "hold_koers",
+    "doel_twa_deg": 90.0,
+    "tolerantie_deg": 20.0,
+    "duur_s": 5.0,
+    "stappen_checklist": [
+      {"id": "ware_wind", "label": "Kijk naar de rimpels en vind de ware wind"},
+      {"id": "windvaan", "label": "Bekijk de schijnbare wind op de windvaan"},
+      {"id": "koers_houden", "label": "Houd halve wind 5 seconden stabiel vast"}
+    ]
+  }
+}

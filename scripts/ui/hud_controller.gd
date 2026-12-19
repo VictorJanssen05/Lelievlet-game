@@ -20,6 +20,9 @@ signal slider_rudder_changed(val: float, active: bool)
 signal slider_sheet_changed(val: float)
 signal slider_jib_changed(val: float)
 signal trim_changed(key: String, val: Variant)
+## Parkoertjes (WP-3.1): knoppen "Parkoertjes" en "Parkoers maken" (editor).
+signal courses_pressed
+signal course_editor_pressed
 
 const PhysicsGraphsScript := preload("res://scripts/ui/physics_graphs.gd")
 
@@ -70,6 +73,8 @@ var _updating_sliders: bool = false
 
 var _intro_overlay: ColorRect
 var _help_overlay: ColorRect
+## Knop voor de 3D-uitlegpijlen (WP-1.3); ExplainOverlays koppelt en benoemt hem zelf.
+var btn_explain: Button
 
 var _flash_text: String = ""
 var _flash_until: float = 0.0
@@ -295,9 +300,21 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	b_trim.pressed.connect(toggle_trim_panel)
 	_btn_bail = _make_btn("Hozen (L)")
 	_btn_bail.pressed.connect(func(): bail_pressed.emit())
+	btn_explain = _make_btn("Pijlen (X)")
+	r_phys2.add_child(btn_explain)
 	r_phys2.add_child(b_trim)
 	r_phys2.add_child(_btn_bail)
 	tr_box.add_child(r_phys2)
+
+	var r_course := HBoxContainer.new()
+	r_course.alignment = BoxContainer.ALIGNMENT_END
+	var b_courses := _make_btn("Parkoertjes (Y)")
+	b_courses.pressed.connect(func(): courses_pressed.emit())
+	var b_editor := _make_btn("Parkoers maken (F4)")
+	b_editor.pressed.connect(func(): course_editor_pressed.emit())
+	r_course.add_child(b_courses)
+	r_course.add_child(b_editor)
+	tr_box.add_child(r_course)
 
 	var r2 := HBoxContainer.new()
 	r2.alignment = BoxContainer.ALIGNMENT_END
@@ -409,7 +426,9 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 		"Basis:\n" +
 		"• A/D (←/→): roer · W/S (↑/↓): grootschoot · Q/E: fokkenschoot\n" +
 		"• F: fok normaal/bak/los · Z: midzwaard op/neer · L: water hozen · K: koers houden\n" +
-		"• +/−: windkracht · V: windrichting · C: camera · R: reset\n\n" +
+		"• +/−: windkracht · V: windrichting · C: camera (Volgen / Vrij / Aan boord / Tactiekbord) · R: reset\n" +
+		"• X: 3D-uitlegpijlen · F1–F6: ware wind, schijnbare wind, zeilkracht, zwaardkracht, roerkracht, drift\n" +
+		"• Y: parkoertjes (poortjes & boeien op tijd, 1–3 sterren) · Esc: parkoers stoppen · F4 of knop \"Parkoers maken\": parkoers-editor\n\n" +
 		"Zeiltrim, Bemanning & 3D Windtunnel-visualisatie:\n" +
 		"• P: 3D Drukkaart + drukpijlen + CG/CB stabiliteitspunten (blauw=bakken, geel=klapperen, groen=lift, rood=overtrek)\n" +
 		"• O: 3D Biot-Savart Luchtstroomlijnen (zichtbare Gentry-spleetwerking rond fok & grootzeil!)\n" +

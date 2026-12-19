@@ -1,0 +1,89 @@
+{
+  "id": "M12",
+  "titel": "Aanleggen aan lagerwal (Voor top en takel)",
+  "categorie": "Wal",
+  "moeilijkheid": 3,
+  "korte_uitleg": "De wind waait naar de wal toe: kies een bovenwindse plek, strijk daar het grootzeil, stuur op de fok (fok bak) voor de wind naar de wal, strijk vlak voor de kant ook de fok (voor top en takel), draai dwars en stop af met de afstoplijn!",
+  "start_setup": {
+    "wind_speed": 4.8,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 55.0,
+    "boat_speed": 1.8,
+    "sheet": 0.25,
+    "jib_sheet": 0.25,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Voorbereiding & bovenwindse plek kiezen",
+      "tekst": "Bespreek eerst de taken met je bemanning (wie strijkt, wie doet de afstoplijn, wie houdt af?). Hang de stootwillen aan de lage kant en houd een afstoplijn klaar (bijv. vanaf de mastkoker of voorspring). Vaar aan de wind naar een punt bovenwinds van de afmeerplek.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Aan de wind (55°) · Taken verdelen · Stootwillen & afstoplijn klaar",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 12.0,
+      "titel": "2. Grootzeil strijken bovenwinds",
+      "tekst": "Haal bij het bovenwindse punt de vaart eruit door de zeilen te laten killen, laat het grootzeil strijken en ruim het direct op! (In de demo simuleren we het gestreken grootzeil met ruim gevierde grootschoot en focussen we op de fok.)",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Vaart eruit · Grootzeil strijken & opruimen · Alleen nog op de fok",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.65, "jib_sheet": 0.30, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 12.0,
+      "t_end": 26.0,
+      "titel": "3. Op de fok voor de wind naar de wal (fok bak)",
+      "tekst": "Zet de fok bak om de boeg voor de wind te draaien richting de afmeerplek! Stuur rustig ruim / voor de wind op je plek af; de fok geeft nog net genoeg stuurkracht. (Tip: bij harde wind eerst bovenwinds ankeren en gecontroleerd de ankerlijn vieren!)",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Fok bak (F) · Voor/ruim voor de wind (135°) · Gecontroleerd naderen",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 135.0, "sheet": 0.80, "jib_sheet": 0.35, "jib_mode": "bak", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 26.0,
+      "t_end": 36.0,
+      "titel": "4. Fok strijken (voor top en takel), dwars & afstoppen",
+      "tekst": "Vlak voor de kant strijk je ook de fok: je drijft nu voor top en takel (alleen wind op mast, verstaging en romp). Draai de boot dwars op de wal zodat alle stootwillen dragen, en rem gecontroleerd af met de afstoplijn / achtertros! Houd handen en benen altijd binnenboord.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Fok strijken · Voor top en takel · Dwars (90°) & afstoplijn",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.80, "jib_sheet": 0.80, "jib_mode": "los", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "gehesen_zeilen",
+      "label": "Toch met gehesen zeilen (te hard!)",
+      "uitleg": "Met grootzeil en fok nog vol in de wind blaas je keihard recht op de lagerwal af — veel te gevaarlijk!",
+      "overrides": {"sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal"}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard verlijer je tijdens het sturen extra sterk naar de wal, waardoor je moeilijker precies op je plek uitkomt.",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "hold_koers",
+    "koers": "halve wind",
+    "hold_s": 5.0,
+    "stappen_checklist": [
+      {"id": "grootzeil_bovenwinds", "label": "Bovenwinds grootzeil strijken"},
+      {"id": "fok_bak_naar_wal", "label": "Met fok bak naar de wal sturen"},
+      {"id": "dwars_afstoplijn", "label": "Dwars draaien en afstoppen met afstoplijn"}
+    ]
+  }
+}

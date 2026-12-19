@@ -1,0 +1,90 @@
+{
+  "id": "M08",
+  "titel": "Opkruisen",
+  "categorie": "Wenden",
+  "moeilijkheid": 3,
+  "korte_uitleg": "Recht tegen de wind in kan geen enkele zeilboot varen. Door in zigzag-slagen aan de wind te kruisen kom je toch bovenwinds!",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 60.0,
+    "boat_speed": 1.9,
+    "sheet": 0.25,
+    "jib_sheet": 0.25,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Lange slag (zo scherp mogelijk)",
+      "tekst": "We kunnen niet recht in de dode hoek (0°–35°) zeilen. Bij opkruisen gebruik je de techniek lange slag / korte slag: op je lange slag zeil je zo scherp mogelijk aan de wind (met zwaard omlaag en schoten strak) om maximaal hoogte te winnen!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Lange slag: zo scherp mogelijk aan de wind voor hoogte · Zwaard omlaag",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 19.0,
+      "titel": "2. Eerste wending (tip: bomenluwte)",
+      "tekst": "We naderen de grens van onze slag. Tijd om netjes overstag te gaan naar bakboordboeg (-60°)! Tip: is er bomenluwte langs de oever, ga dan langzaam en beheerst overstag zodat je met de weinig wind toch genoeg vaart houdt om door de wind te komen.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "\"Ree, fok los\" · Draai overstag naar -60° · Langzaam bij bomenluwte",
+      "demo_actions": [
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -60.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -40.0}
+      ]
+    },
+    {
+      "t_start": 19.0,
+      "t_end": 27.0,
+      "titel": "3. Korte slag (iets ruimer voor snelheid)",
+      "tekst": "De kortere slag over bakboordboeg vaar je iets ruimer aan de wind (-62°) om extra snelheid op te bouwen! Elke wending kost vaart, dus wissel je slagen slim af: korte slag voor snelheid, lange slag voor hoogte.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Korte slag (-62°): iets ruimer voor snelheid · Vaart opbouwen",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": -62.0, "sheet": 0.26, "jib_sheet": 0.26, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 27.0,
+      "t_end": 35.0,
+      "titel": "4. Layline & lange/korte slag naar de boei",
+      "tekst": "Kijk steeds schuin omhoog naar je doel: de aanvaarlijn waarvandaan je in één slag de loefboei haalt heet de layline. Gebruik de korte slag voor snelheid en de lange slag zo scherp mogelijk voor hoogte (-55°), en zigzag in zo min mogelijk slagen naar bovenwinds!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Scherp aan de wind (-55°) · Layline naar de loefboei",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": -55.0, "sheet": 0.24, "jib_sheet": 0.24, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard verlijer je enorm: je maakt dan wel slagen, maar je komt bijna niet hoger tegen de wind in!",
+      "overrides": {"board": 0.0}
+    },
+    {
+      "id": "schoten_los",
+      "label": "Schoten te los",
+      "uitleg": "Met te losse schoten kun je niet hoog aan de wind varen en kom je veel minder ver bovenwinds.",
+      "overrides": {"sheet": 0.65, "jib_sheet": 0.65}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "overstag",
+    "max_wendingen": 3,
+    "min_snelheid_kn": 0.0,
+    "stappen_checklist": [
+      {"id": "hoog_zeilen", "label": "Zeil scherp aan de wind met het zwaard omlaag"},
+      {"id": "eerste_slag", "label": "Ga netjes overstag om de andere slag te maken"},
+      {"id": "layline", "label": "Wacht op de layline voor je terugwendt (max. 3 keer)"}
+    ]
+  }
+}

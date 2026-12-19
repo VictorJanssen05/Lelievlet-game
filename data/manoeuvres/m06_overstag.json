@@ -1,0 +1,89 @@
+{
+  "id": "M06",
+  "titel": "Overstag gaan",
+  "categorie": "Wenden",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Met de boeg door de wind draaien naar de andere boeg, zonder stil te vallen.",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 60.0,
+    "boat_speed": 1.6,
+    "sheet": 0.25,
+    "jib_sheet": 0.25,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. 0.1 Aan de wind & 0.2 Snelheid hebben",
+      "tekst": "We zeilen aan de wind over stuurboordboeg (wind van stuurboord). Zorg eerst voor voldoende vaart — zonder snelheid kom je niet door de wind! Zet grootzeil en fok strak aan.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "0.1 Aan de wind · 0.2 Eerst vaart maken · Schoten strak (25%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 10.0,
+      "titel": "2. 1. Klaarmaken — \"Klaar om te wenden?\"",
+      "tekst": "Kijk om je heen of het water vrij is. De stuurman roept: \"Klaar om te wenden?\" De fokkenist maakt zich klaar bij de fokkeschoot en antwoordt: \"Klaar!\"",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Water vrij? · \"Klaar om te wenden?\" · Fokkenist maakt zich klaar",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 10.0,
+      "t_end": 20.0,
+      "titel": "3. 2–3. \"Ree, fok los\" & \"Fok bak\"",
+      "tekst": "Roep \"Ree, fok los\"! De stuurman draait met een rustig roer (te veel roer remt!) naar de wind en trekt het grootzeil rustig aan. De fokkenist viert eerst 10–15 cm zodat het achterlijk klappert (dat helpt oploeven!) en houdt in de wind de fok bak om de boeg erdoor te trekken. De stuurman verzit en laat het grootzeil even klapperen.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Rustig roer · Fok eerst 10–15 cm vieren → in de wind fok bak · Verzetten",
+      "demo_actions": [
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -40.0}
+      ]
+    },
+    {
+      "t_start": 20.0,
+      "t_end": 29.0,
+      "titel": "4. 4–5. \"Fok over\" & \"Fok aan\"",
+      "tekst": "Zet het roer recht zodat je niet te ver doordraait en trek het grootzeil rustig aan. Roep \"Fok over\": zet de fok over en houd de fok killend bij (subtiel laten vieren tegen afremmen en lawaai). Daarna \"Fok aan\": rustig aanhalen zonder te strak te zetten tegen koersverlies!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Roer recht · \"Fok over\" (killend bij) · \"Fok aan\" (niet te strak!)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard drift de vlet zijwaarts weg (verlijeren) en kom je veel moeilijker door de wind.",
+      "overrides": {"board": 0.0}
+    },
+    {
+      "id": "schoot_los",
+      "label": "Schoten te los",
+      "uitleg": "Met losse schoten klapperen de zeilen, verlies je vaart en blijf je in de wind hangen.",
+      "overrides": {"sheet": 0.8, "jib_sheet": 0.8}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "overstag",
+    "min_snelheid_kn": 0.0,
+    "stappen_checklist": [
+      {"id": "vaart_en_commando", "label": "0.1–1: Vaart maken en \"Klaar om te wenden?\" roepen"},
+      {"id": "door_de_wind", "label": "2–3: \"Ree, fok los\" (10–15 cm vieren) en \"Fok bak\" met rustig roer"},
+      {"id": "opvangen", "label": "4–5: Roer recht, \"Fok over\" (killend bij) en \"Fok aan\" zonder te strak"}
+    ]
+  }
+}

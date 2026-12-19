@@ -1,0 +1,88 @@
+{
+  "id": "M04",
+  "titel": "Oploeven & afvallen",
+  "categorie": "Basis",
+  "moeilijkheid": 1,
+  "korte_uitleg": "Leer soepel naar de wind toe sturen (oploeven) en van de wind af sturen (afvallen), en laat de zeilen meteen meebewegen.",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 120.0,
+    "boat_speed": 1.6,
+    "sheet": 0.72,
+    "jib_sheet": 0.72,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Start op ruime wind",
+      "tekst": "We varen ruime wind (120°) met de schoten lekker ver gevierd. De wind komt over stuurboord. Zo dadelijk gaan we eerst oploeven naar de wind toe.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Ruime wind (120°) · Schoten ruim uit (72%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 120.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 15.0,
+      "titel": "2. Oploeven (helmstok naar lij)",
+      "tekst": "Duw de helmstok rustig naar lij (van de wind af). De boeg draait naar de wind toe: dat heet oploeven! Haal tegelijk beide schoten strak aan naar 25%.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Helmstok naar lij · Oploeven naar 55° · Schoten aanhalen (25%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 15.0,
+      "t_end": 24.0,
+      "titel": "3. Afvallen (helmstok naar loef)",
+      "tekst": "Trek de helmstok rustig naar loef (naar de wind toe). De neus van de boot draait van de wind af: dat heet afvallen! Vier meteen de schoten uit naar 72%.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Helmstok naar loef · Afvallen naar 120° · Schoten vieren (72%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 120.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 24.0,
+      "t_end": 30.0,
+      "titel": "4. Koers opvangen & nazitten",
+      "tekst": "Zet de helmstok weer recht zodra je de nieuwe koers hebt. Op tijd de schoten meebewegen voorkomt te veel helling bij afvallen en klapperen bij oploeven.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Roer recht · Koers vasthouden op 120°",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 120.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "schoten_vast",
+      "label": "Schoten vergeten te vieren",
+      "uitleg": "Als je afvalt maar de schoten strak houdt, gaat de vlet erg schuin liggen en stuurt hij zwaar terug naar de wind!",
+      "overrides": {"sheet": 0.2, "jib_sheet": 0.2}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard wil de vlet bij het oploeven niet lekker omhoog en drift hij zijwaarts weg.",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "oploeven",
+    "stappen_checklist": [
+      {"id": "oploeven", "label": "Loef op door de helmstok naar lij te duwen"},
+      {"id": "schoten_in", "label": "Haal tijdens het oploeven de schoten aan"},
+      {"id": "afvallen", "label": "Val weer af en vier de schoten op tijd"}
+    ]
+  }
+}

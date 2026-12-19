@@ -1,0 +1,18 @@
+{
+	"id": "T0-02",
+	"name": "Testparkoers: rondje om de boei",
+	"tier": 0,
+	"order": 2,
+	"description": "Over de startlijn, de gele boei over bakboord ronden (boei aan je linkerhand) en terug over de finish bij de steiger.",
+	"anchor": "start",
+	"wind": {"from_deg": 225, "bft": 3, "seed": 1337},
+	"start": {"brg": 0, "dist": 0, "heading_deg": 125},
+	"gates": [
+		{"type": "start", "brg": 125, "dist": 35, "width": 28},
+		{"type": "mark", "brg": 110, "dist": 220, "rounding": "port", "label": "Gele boei"},
+		{"type": "finish", "brg": 120, "dist": 60, "width": 24}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 270, "2": 340, "1": 600},
+	"time_limit_s": 600
+}

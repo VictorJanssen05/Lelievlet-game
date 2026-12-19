@@ -4,7 +4,7 @@ extends Node3D
 ## with interactive 3D sail pressure heatmap (P), extra sail trims & crew weight controls (B/I/J/U/N/M/1-6).
 
 const WIND_LEVELS: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]
-const CAM_MODES: Array[String] = ["Volgen", "Vrij", "Aan boord"]
+const CAM_MODES: Array[String] = ["Volgen", "Vrij", "Aan boord", "Tactiekbord"]
 const FIXED_DT := 1.0 / 60.0
 
 var env: EnvState
@@ -14,13 +14,20 @@ var phys: BoatPhysics
 ## 4-DOF physics (scripts/physics4/), on with: godot --path . -- --phys4. BoatPhysics then only shapes the cloth sails.
 var phys4: BoatPhysics4 = null
 var boat_builder: BoatBuilder
-const RUDDER_OLD_RANGE := 40.0 / 85.0  # assist gains were tuned for a 40 deg rudder
+const RUDDER_OLD_RANGE := BoatPhysics.HELM_HARD_OVER  # assist gains were tuned for a 40 deg rudder
 var hull_in: HullInterior = null  # lake mask + shipped (bilge) water
 var water_sys: WaterSystem
 var world_builder: WorldBuilder
 var effects: SprayAndStreaks
 var audio_sys: SailingAudio
 var hud: HudController
+## Gekozen spelmodus uit het hoofdmenu (autoload GameState, WP-1.1); null als de scène los gestart wordt.
+var game_state: Node = null
+var mode_banner: ModeBanner = null
+## Parkoertjes (WP-3.1, scripts/gameplay/course_mode.gd): Y = parkoerskeuze.
+var course_mode: CourseMode
+## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
+var explain: ExplainOverlays
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -242,9 +249,26 @@ func _ready() -> void:
 	hud.slider_jib_changed.connect(func(val: float): input_state["jib_sheet"] = clampf(val, 0.0, 1.0))
 	hud.trim_changed.connect(func(key: String, val: Variant): input_state[key] = val)
 
-	_set_wind(2)
+	game_state = get_node_or_null("/root/GameState")
+	_set_wind(game_state.wind_level if game_state != null else 2)
+	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS:
+		mode_banner = ModeBanner.new()
+		mode_banner.setup(game_state.mode_name(), game_state.selection_info)
+		add_child(mode_banner)
 	_reset_boat()
 	_sync_hud_buttons(false)
+
+	# 5. Parkoertjes (WP-3.1): eigen input (Y / R / Esc), HUD en minikaart-laag
+	course_mode = CourseMode.new()
+	add_child(course_mode)
+	course_mode.setup(self)
+	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
+		course_mode.start_course_by_id.call_deferred(game_state.selection)
+
+	# 6. Uitlegpijlen (WP-1.3): na de physics-stap in de boom, dus elke frame actueel
+	explain = ExplainOverlays.new()
+	add_child(explain)
+	explain.setup(self)
 
 
 func _reset_boat() -> void:
@@ -265,6 +289,8 @@ func _reset_boat() -> void:
 	input_state["auto_hike"] = true
 	input_state["bailing"] = false
 	water_sys.clear_wake()
+	if mode_banner != null:
+		mode_banner.restart_clock()
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd := phys.get_forward_xz()
 	cam_yaw = atan2(-fwd.z, fwd.x) + PI
@@ -275,6 +301,8 @@ func _set_wind(lvl: int) -> void:
 	env.wind_speed = WIND_LEVELS[wind_level]
 	env.rebuild_waves()
 	water_sys.sync_wave_uniforms()
+	if game_state != null:
+		game_state.wind_level = wind_level
 
 
 func _rotate_wind() -> void:
@@ -290,6 +318,8 @@ func _cycle_cam() -> void:
 	if cam_mode == 2:
 		cam_yaw = 0.0
 		cam_pitch = 0.05
+	elif cam_mode == 3 and explain != null and not explain.active:
+		hud.flash_tip("Tactiekbord (bovenaf, noorden boven) · X = uitleg-pijlen · scrollen = zoomen")
 	_sync_hud_buttons(audio_sys.enabled)
 
 
@@ -329,6 +359,12 @@ func _sync_hud_buttons(sound_on: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_ESCAPE:
+				if game_state != null:
+					game_state.back_to_menu()
+			KEY_TAB:
+				if mode_banner != null:
+					mode_banner.toggle()
 			KEY_R: _reset_boat()
 			KEY_F: _cycle_jib()
 			KEY_C: _cycle_cam()
@@ -465,6 +501,10 @@ func _process(delta: float) -> void:
 		var lp := cam_pitch - 0.05
 		var look_tgt := helm_pos + Vector3(cos(ly) * cos(lp) * 10.0, sin(lp) * 10.0, -sin(ly) * cos(lp) * 10.0)
 		camera.look_at_from_position(helm_pos, look_tgt, Vector3.UP)
+	elif cam_mode == 3:
+		# Tactiekbord: recht van boven, noorden (-Z) boven in beeld; scrollen = hoogte
+		cam_tgt = cam_tgt.lerp(phys.pos, minf(1.0, dt * 6.0))
+		camera.look_at_from_position(cam_tgt + Vector3(0.0, cam_dist * 3.0, 0.0), cam_tgt, Vector3.FORWARD)
 	else:
 		if cam_mode == 0 and cam_idle > 2.5:
 			var d := atan2(sin((boat_yaw + PI) - cam_yaw), cos((boat_yaw + PI) - cam_yaw))

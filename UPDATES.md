@@ -17,10 +17,17 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
-  - `WP-1.1` (Hoofdmenu & `GameState` autoload) is de basis waarop alle andere schermen aanhaken.
-  - `WP-1.2` (`ManoeuvreDetector` + headless test) kan volledig parallel en conflictvrij naast `WP-1.1` gebouwd worden.
+  - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
+  - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
+  - `WP-1.3` (3D-uitlegpijlen + Tactiekbord-camera) is af: `WP-2.1` (Manoeuvre-Lab) kan nu starten, met pijlen en camera per stap.
+  - `WP-3.1` (parkoers-engine) en `WP-3.2` (Tier 1: `T1-01` t/m `T1-04`) zijn af. Nieuwe parkoersen ijken kan met de `CourseAutopilot` (`scripts/ai/course_autopilot.gd`, zie `tests/test_tier1.gd`). `WP-3.3` (`DockChecker`) is af: `WP-3.4` (Tier 2: hoger/lager wal, afvaren, MOB) kan nu met `"type": "dock"`, `"type": "mob"` en `"jetties"` (uitleg onderaan `data/courses/README.md`).
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`. De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
+- **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
+  - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
+  - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
+  - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
@@ -34,6 +41,180 @@
 - **Balans:** de empirische term `480·heel_asymmetry·u|u|` is weg (te veel loefgierigheid met het echte roer), en `stroming_rechttrekken` is 1.0 (het zwaard trekt de stroming al recht via de neerstroming, anders dubbel geteld).
 - **Tests:** de testroerganger stuurt maximaal 25° (daarna overtrekt het roer); 55° getrimd op 0.10/0.12; "in de wind" controleert nu geen vooruitgang (achteruit drijven is juist goed). 43/43 en `test_physics4` groen.
 - **Nog open:** de Munk-term heeft nog een factor (`munk_factor` 0.5); de romp drijft in de echte hydrostatica 5,6 cm hoger dan de tabel in `vlet_physics.json`.
+### 2026-12-19 — WSA-upgrade (ex-CWO), 3D Bootonderdelen-Lab & Maasgroep 18 boekjes (`M01`–`M21`)
+- **Door:** Casper (via Antigravity, parallelle agents)
+- **Werkpakket:** uitbreiding Fase 2 (`WP-2.5` — CWO 1 & 2 boekjes Maasgroep 18 + *Leidraad voor Zeilers* / `scoutingcwo.nl` + interactieve 3D Bootonderdelen per WSA-niveau)
+- **Wat is er veranderd:**
+  - **Overstap CWO → WSA (Watersport Academy, sinds 2026):** hoofdmenu en labels bijgewerkt naar **WSA 1–4** (*WSA 1 Basis, WSA 2 Zelfstandig ≈ oud CWO 1, WSA 3 Wisselend weer ≈ oud CWO 2, WSA 4 Tochtleider ≈ oud CWO 3*).
+  - **Nieuw interactief 3D Bootonderdelen-Lab (`scenes/academy/boat_parts_lab.tscn`, `scripts/academy/boat_parts_lab.gd`, `data/wsa_onderdelen.json`):** draai-/zoombare 3D-lelievlet met **40 onderdelen** uit het Maasgroep 18-boekje, kleurgecodeerd en filterbaar per **WSA 1 / 2 / 3 / 4 / Alle**, met **Ontdekken** (klik pinnetje → camera focust + uitleg + camera-presets) en **Quiz oefenen** (score, foutloze reeks, overzicht oefenpunten).
+  - **Hogerwal (`M11`) & Lagerwal (`M12`) helemaal gecorrigeerd:**
+    - `M11` is nu een echte **Sliplanding** (aan de wind naderen, snelheid doseren door zeilen te *killen*/aantrekken, zwaard op → eerst fok → dan grootzeil; eindigt `+53°` aan de wind!).
+    - `M12` is nu een echte **Lagerwal (Voor top en takel)** volgens `scoutingcwo.nl` (bovenwinds grootzeil strijken → op de *fok bak* ruim/voor de wind naar de wal → vlak ervoor fok strijken, dwars draaien & afstoppen met afstoplijn).
+  - **Alle overige manoeuvres verrijkt met de Maasgroep 18 CWO 1 & 2 boekjes:** `M01` (16 `tour_onderdelen`, `hoefijzer` op de giek gecorrigeerd!), `M03` (*fok te loevert*), `M05` (*killen, doorzetten, vieren, knijpen*), `M06` (exacte overstag-commando's + *fok killend bij*), `M07` (stuurman aan lij, helmstok onder oksel, *binnen de wind*), `M08` (*lange/korte slag*), `M13` (*deinzen & averechtse roerwerking*), `M14` (**exacte 9-stappen MOB** zonder gijp, eindigend in `bijliggen`), `M15` (*rolrif/bindrif, reddingsvest-eisen, onweer ÷ 3, veiligheid*), `M16` (BPR-rangorde 0–6 incl. *hoofdvaarwater vs. nevenvaarwater*, 7 situaties).
+  - **5 nieuwe CWO 2 / WSA-modules (`M17`–`M21`):** `M17` Hogerwal met opschieter (`opstoppen`), `M18` Hogerwal aan-de-windse gebied & dwarspeiling (`overstag`), `M19` Stormrondje bij 5 Bft (`overstag`, geen klapgijp!), `M20` Koppels, krachten & roer (`25°/45°/80°`), `M21` Afmeren (3 landvasten + spring), peilingen & grote schepen (4 quizvragen).
+- **Nieuwe / gewijzigde bestanden:** nieuw `data/wsa_onderdelen.json`, `scripts/academy/boat_parts_lab.gd`, `scenes/academy/boat_parts_lab.tscn`, `tests/test_boat_parts_lab.gd`, `data/manoeuvres/m17..m21*.json` (+ `.uid`-bestanden); gewijzigd `data/manoeuvres/m01,m03,m05,m06,m07,m08,m11..m16*.json`, `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd`, `tests/test_menu.gd`, `tests/test_manoeuvre_lab.gd`, `UPDATES.md`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Windows): `test_boat_parts_lab.gd`, `test_menu.gd`, `test_manoeuvre_lab.gd` (21/21 JSON's), `test_instructor_coach.gd`, `test_bpr.gd`, en alle 21 demo's + kernexperimenten op de echte 6-DOF physics (**0 NaN's, 0 failures**). Nog niet met beeld in de Godot-editor bekeken.
+- **Let op voor teamgenoten:** `tests/test_boat_parts_lab.gd`, `tests/test_manoeuvre_lab.gd` en `tests/test_instructor_coach.gd` kunnen desgewenst handmatig worden toegevoegd aan `.github/workflows/release.yml` (lokale OAuth-token heeft geen `workflow`-scope).
+
+---
+
+### 2026-12-19 — Tier 1-parkoertjes T1-01 t/m T1-04 (WP-3.2)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-3.2` (Tier 1 Parkoertjes: Basis & Koersen)
+- **Wat is er veranderd:**
+  - Vier instap-parkoersen (3 Bft, vaste vlagen-seed, uitleg voor de speler) in het keuzescherm onder Tier 1: **T1-01 Eerste rak over de plas** (halve wind rechtdoor door brede poortjes), **T1-02 Oploeven & afvallen slalom** (5 poortjes, steeds ruim ↔ scherp), **T1-03 Opkruisen naar de loefboei** (boei recht in de wind, ronden over bakboord, ruim terug) en **T1-04 Veilig gijpen & finish** (ruim naar de lijboei, over stuurboord ronden = gijpen, ruim naar de finish).
+  - Nieuwe **`CourseAutopilot`** (`scripts/ai/course_autopilot.gd`): stuurautomaat op de echte fysica die poortjes en boeien vaart, **opkruist** (wenden met vol roer + fok bak, afbreken als hij in de wind blijft hangen, eerst vaart maken), uit "in irons" komt (grootschoot los, fok bak) en mee gijpt. Bruikbaar om nieuwe parkoersen te ijken en later als basis voor AI-vletten (`WP-7.x`).
+  - Sterrentijden geijkt met die stuurautomaat: 3 sterren ligt ~10 % boven zijn tijd (T1-01 3:45, T1-02 6:00, T1-03 8:00, T1-04 3:55).
+- **Nieuwe / gewijzigde bestanden:** nieuw `data/courses/t1_01_eerste_rak.json`, `t1_02_slalom.json`, `t1_03_opkruisen.json`, `t1_04_gijpen.json`, `scripts/ai/course_autopilot.gd`, `tests/test_tier1.gd`; aangepast `.github/workflows/release.yml` (test erbij), `tests/test_menu.gd` (de "binnenkort"-check gebruikt nu een Tier 3-parkoers, want Tier 1 is speelbaar), `data/courses/README.md`, `GAMEPLAN.md`, `UPDATES.md`. Physics-kern en bestaande scripts niet aangeraakt.
+- **Getest:** `test_tier1.gd` 52/52: alle vier geldig en ruim op het water, de rakken passen bij de les (halve wind, slalom-wissels, loefboei in de wind, gijp nodig), opkruis-logica, en de echte VLM-fysica vaart elk parkoers met de stuurautomaat uit met 3 sterren zonder boei te raken (T1-03 met 4 wendingen, T1-04 met een gijp). Ook groen: `test_sail` 43/43, `test_physics4`, `test_bpr` 36/36, `test_menu`, `test_course` 40/40, `test_course_editor` 30/30, `test_explain` 48/48, `test_dock` 39/39, `test_manoeuvres` 33/33, `test_manoeuvre_lab`, `test_instructor_coach`.
+- **Nog niet getest:** zelf met toetsenbord gevaren op Windows. Een mens die netjes wendt is bij T1-03 waarschijnlijk sneller dan de stuurautomaat; voelt de 3-sterrentijd te ruim, verlaag dan `stars` in `t1_03_opkruisen.json`.
+- **Let op voor teamgenoten:** overstag gaan blijft in de fysica lastig (zie physics-bevindingen): de stuurautomaat redt het met vaart > 0,9 m/s, vol roer en fok bak, maar valt nog steeds bijna stil in de wending. Wordt dat in de kern opgelost, dan wordt T1-03 sneller en kunnen de sterren van T1-03 strakker.
+
+---
+
+### 2026-12-19 — Aanleggen aan de steiger en drenkeling oppikken (WP-3.3)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-3.3` (`DockChecker` & aanleg-feedback hoger wal / lager wal)
+- **Wat is er veranderd:**
+  - Parkoersen kennen twee nieuwe doelen: **aanlegplek** (`"type": "dock"`) en **drenkeling** (`"type": "mob"`), plus losse **steigers** (`"jetties"`). Uitleg en velden onderaan `data/courses/README.md`.
+  - Bij een aanlegplek bouwt het spel een **houten steiger** en een **aanlegvak** op het water dat live kleurt op je snelheid: groen < 0,4 m/s, geel < 0,8, rood daarboven. De HUD toont de snelheid in dezelfde kleur en "stil 2/3 s".
+  - Je hebt aangelegd als je **3 seconden stil** in het vak ligt. Sterren: aankomen < 0,4 m/s = 3, < 0,8 = 2; meer dan 25° scheef = 1 ster minder; **harde klap** (≥ 0,8 m/s) = direct een melding en max. 1 ster. Ook doorschieten en te hard het vak in geven meteen een melding. Hoger of lager wal wordt uit de wind berekend en de tips op het eindscherm passen zich daarop aan.
+  - **Drenkeling:** oranje pop; opgepikt als je hem met < 0,8 m/s naast je romp hebt, te hard langs = melding.
+  - Steigers zijn nu **echt botsbaar** in de fysica (de boot gaat er niet meer doorheen) en elke nieuwe aanraking met een steiger of de wal geeft de naderingssnelheid door. Een harde klap tegen de wal tijdens een parkoers geeft ook max. 1 ster.
+- **Nieuwe / gewijzigde bestanden:** nieuw `scripts/gameplay/dock_checker.gd`, `tests/test_dock.gd`. Aangepast: `course_loader.gd` (types `dock`/`mob`, `jetties` → `course["obstacles"]`), `course_runner.gd` (DockChecker per punt, `report_impact`), `scoring.gd` (laagste van tijd- en aanlegsterren), `course_mode.gd`, `scripts/world/course_props.gd` (steiger, aanlegvak, pop), `course_hud.gd`, `debrief_ui.gd`, `data/courses/README.md`, `release.yml`. **`scripts/core/boat_physics.gd`:** nieuw blok 9b (steigers als capsule met veer/demping op het contactpunt, alleen actief als `obstacles` gevuld is) en een `impact`-signaal + uitleesvariabelen (`impact_speed`, `in_contact`, `contact_force`). Zonder parkoers met steigers rekent de fysica precies als eerst.
+- **Getest:** nieuwe `test_dock.gd` 39/39 (loader, hoger/lager wal, DockChecker met getekende vaarsporen, runner + sterren, **echte VLM-fysica**: met 1,6 m/s op de steiger = botsing gemeld, boot gaat er niet doorheen en stopt; zacht langszij in de wind uitschieten = aangelegd met 3 sterren; en in de echte spelscène). `test_sail` 43/43, `test_physics4`, `test_manoeuvres` 33/33, `test_bpr` 36/36, `test_menu`, `test_course` 36/36, `test_course_editor` 30/30 en `test_explain` 48/48 groen.
+- **Nog niet getest:** het aanlegvak en de steiger in beeld (geen screenshot gemaakt) en met echte besturing op Windows. Aanleggen met echte fysica is alleen getest met de wind langs de steiger; echte hoger/lager-wal-ritten volgen met de Tier 2-parkoersen.
+- **Let op voor teamgenoten:** `WP-3.4` kan nu de T2-parkoersen maken. De parkoers-editor (F4) kent `dock`/`mob`/`jetties` nog niet: maak die met de hand in JSON. De 4-DOF-fysica (`--phys4`) heeft nog geen steigerbotsing. Een vlet ramt bij 1,6 m/s ~0,2 m "in" de steiger (zachte fender-veer), dat is zo bedoeld.
+
+---
+
+### 2026-12-19 — Fase 2 compleet: Manoeuvre-Lab, `InstructorCoach` & alle 16 modules (`WP-2.1` t/m `WP-2.4`)
+- **Door:** Casper (via Antigravity, parallelle agents)
+- **Werkpakket:** `WP-2.1`, `WP-2.2`, `WP-2.3`, `WP-2.4` (volledige Fase 2!)
+- **Wat is er veranderd:**
+  - **WP-2.1 (Manoeuvre-Lab Raamwerk):** losse instructiemodule `scenes/academy/manoeuvre_lab.tscn` + `scripts/academy/manoeuvre_lab.gd`, aangedreven door echte 6-DOF physics via `scripts/academy/demo_autopilot.gd` (`hold_twa`, `tack`, `gybe`, `set_trim`, `rudder`, snapshots voor stap terug/vooruit). 4-stappen tijdlijn, afspeelbalk (`Spatie`, `0.25×/0.5×/1.0×`, `◀/▶`, `R`), 3 camera's (Tactiekbord, Stuurman, Vrije 3D ook op pauze!), **"Wat gebeurt er als…?"**-experimenten, live bedieningspaneel (`controls_panel.gd`) en koppeling met Drukkaart (`P`) & Stroomlijnen (`O`).
+  - **WP-2.2 (`InstructorCoach` & "Nu jij!"-Oefenmodus):** nieuw `scripts/academy/instructor_coach.gd` met 9 geprioriteerde, kindvriendelijke live tips (met cooldown), live checklist, pogingenteller (`0/3`) en badge. Knop **"Nu jij! (Oefenen)"** in `manoeuvre_lab.gd` laat kinderen zelf varen op exact dezelfde startpositie en wind met toetsenbordbesturing (`A/D`, `W/S`, `Q/E`, `F`, `Z`, `L`, `R`).
+  - **WP-2.3 (`M01`–`M10`) & WP-2.4 (`M11`–`M16`):** alle **16 datagedreven JSON-modules** in `data/manoeuvres/`, allemaal op de echte 6-DOF physics getest (0 NaN's, `sheet` ≤ `0.82` ter vermijding van het bekende VLM NaN-randgeval). Inclusief `tour_onderdelen` in `M01` (10 klikbare bootonderdelen), `klapgijp`-experiment in `M07`, 5 Bft vlagen & vollopen (`flooded: true` bij *"Bemanning aan lij"*) in `M15`, en 5 `bpr_situaties` in `M16` exact afgestemd op `BPRReferee.RULES`.
+  - **Menu-integratie:** alle 16 manoeuvres zijn nu **speelbaar** in het hoofdmenu (`menu_catalog.gd`, `main_menu.gd`, `game_state.gd`) en openen direct het Manoeuvre-Lab.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/academy/{demo_autopilot,controls_panel,manoeuvre_lab,instructor_coach}.gd`, `scenes/academy/manoeuvre_lab.tscn`, `data/manoeuvres/m01_*.json` t/m `m16_*.json`, `tests/test_manoeuvre_lab.gd`, `tests/test_instructor_coach.gd` (+ `.uid`-bestanden); gewijzigd `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd`, `tests/test_menu.gd`, `.github/workflows/release.yml`, `GAMEPLAN.md`, `UPDATES.md`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Windows): `test_manoeuvre_lab.gd`, `test_instructor_coach.gd` (47/47), `test_menu.gd`, `test_bpr.gd` (36/36), `test_physics4.gd`, `test_manoeuvres.gd` (33/33), `test_sail.gd` (43/43), `test_explain.gd`, `test_course_editor.gd` en alle 16 JSON-demo's + kernexperimenten (0 NaN's). Nog niet met beeld op Forward+ in de editor bekeken.
+- **Let op voor teamgenoten:** `ExplainOverlays` (`WP-1.3`, net samengevoegd!) kan in een volgende kleine stap ook in `manoeuvre_lab.gd` aangezet worden per uitlegstap (`set_active` / `set_layer`). `M01` (`tour_onderdelen`) en `M16` (`bpr_situaties`) bevatten al de complete data voor interactieve 3D-klik/quiz-overlays.
+
+---
+
+### 2026-12-19 — Knop "Parkoers maken" (editor niet meer alleen via F8)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** uitbreiding op `WP-3.1` (parkoers-editor)
+- **Wat is er veranderd:**
+  - Rechtsboven in het spel staan nu de knoppen **"Parkoertjes (Y)"** en **"Parkoers maken (F4)"**. In het hoofdmenu onder *Parkoers varen* staat **"Zelf een parkoers maken (editor)"**.
+  - De sneltoets is van **F8 naar F4** gegaan: F8 stopt in de Godot-editor het draaiende spel, daardoor leek de editor niet te werken.
+- **Gewijzigde bestanden:** `scripts/ui/hud_controller.gd`, `scripts/gameplay/course_mode.gd`, `course_editor.gd`, `scripts/ui/course_select_ui.gd`, `main_menu.gd`, `tests/test_course_editor.gd`, `tests/test_menu.gd`, `data/courses/README.md`.
+- **Getest:** `test_course_editor.gd` 30/30 (opent nu via de knop), `test_menu.gd` groen (incl. menu → editor), knop bekeken in een screenshot.
+
+---
+
+### 2026-12-19 — 3D-uitlegpijlen en Tactiekbord-camera (WP-1.3)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-1.3` (3D Uitleg-Overlays `ExplainOverlays` & Tactiekbord-Camera)
+- **Wat is er veranderd:**
+  - Nieuwe **3D-uitlegpijlen** die live meebewegen op de 6-DOF physics: **ware wind** (blauw), **schijnbare wind** (cyaan, met hoek), **zeilkracht** (groen, in het zeildrukpunt, met "vooruit"-deel), **zwaardkracht** (oranje), **roerkracht** (rood) en **drifthoek** (gele vaarrichting naast een witte koerslijn). Elke pijl heeft een naambordje met de waarde (m/s, N of graden) en is altijd zichtbaar (ook door het zeil heen).
+  - **X** (of de HUD-knop **Pijlen**) zet de pijlen aan/uit; **F1–F6** of de vinkjes in het paneel links zetten losse pijlen aan/uit.
+  - Nieuwe camera-stand **Tactiekbord**: recht van boven, noorden boven in beeld, scrollen = hoger/lager. Via **C** (Volgen → Vrij → Aan boord → Tactiekbord).
+- **Nieuwe / gewijzigde bestanden:** nieuw `scripts/academy/explain_overlays.gd`, `tests/test_explain.gd`; klein aangepast `scripts/main.gd` (+13 regels: `CAM_MODES`, camera, overlay toevoegen), `scripts/ui/hud_controller.gd` (knop `btn_explain` + 2 helpregels), `.github/workflows/release.yml` (test erbij). **`scripts/core/boat_physics.gd`: alleen 2 uitlees-variabelen** (`board_side_force`, `rudder_side_force`, zijkracht van zwaard en roer in N, + = bakboord) die al bestaande tussenwaarden bewaren; de fysica rekent niets anders.
+- **Getest:** nieuwe `test_explain.gd` 48/48 (pijlen kloppen met de physics: schijnbare = ware − vaarsnelheid, zwaard duwt tegen de zeil-zijkracht in, drift = `leeway`, roer naar stuurboord duwt spiegel naar bakboord; toggles; in de spelscène knop + Tactiekbord recht naar beneden en noorden boven). `test_sail.gd` 43/43, `test_physics4.gd`, `test_manoeuvres.gd` 33/33, `test_menu.gd`, `test_bpr.gd` 36/36 en `test_course.gd` 36/36 groen. Bekeken in screenshots (Linux, OpenGL).
+- **Nog niet getest:** Forward+ op Windows en in de editor. In de OpenGL-screenshot is het water recht van boven heel donker; als dat in Forward+ ook zo is, kan de Tactiekbord-camera een lichtere watertint of een paar graden schuin kijken gebruiken.
+- **Let op voor teamgenoten:** `WP-2.1` (Manoeuvre-Lab) kan pijlen per stap aanzetten met `explain.set_active(true)` en `explain.set_layer("zeilkracht", true/false)`; laagnamen staan in `ExplainOverlays.LAYERS`. Losse berekening zonder scène: `ExplainOverlays.compute(phys, env)`. De Tactiekbord-camera is `cam_mode = 3` in `main.gd`. Nieuwe toetsen: X en F1–F6.
+
+---
+
+### 2026-12-19 — Parkoers-editor in het spel (admin-modus)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** uitbreiding op `WP-3.1` (handig voor `WP-3.2`, `WP-3.4` en alle latere parkoersen)
+- **Wat is er veranderd:**
+  - **F8** (of "Parkoers-editor (admin)" in het keuzescherm **Y**) opent een grote kaart van de plas. Klik op het water om **startlijn, poortjes, rondingsboeien, finish** en de **startplek van de boot** te zetten; sleep ze, draai poortjes per 15°, maak ze breder/smaller, rond een boei andersom, Del = verwijderen. Rechtermuis = kaart schuiven, wiel = zoomen.
+  - Code, naam, uitleg, wind (richting + Bft) en sterrentijden (automatisch geschat op 1,6 m/s, of zelf invullen). De editor controleert live of alles klopt (bv. boei op het land).
+  - **Testvaren** start het parkoers meteen; **F8** brengt je terug in de editor. **Opslaan** schrijft het JSON-bestand: vanuit de Godot-editor naar `data/courses/` (committen!), in het gedownloade spel naar `user://courses/`. Eigen parkoersen staan met ✎ in de keuzelijst; "Dit parkoers bewerken" opent een bestaand parkoers in de editor.
+- **Nieuwe / gewijzigde bestanden:** nieuw `scripts/gameplay/course_draft.gd` (bewerkbaar parkoers, opslaan), `scripts/gameplay/course_editor.gd`, `scripts/ui/course_editor_map.gd`, `scripts/ui/course_editor_ui.gd`, `tests/test_course_editor.gd`. Aangepast: `course_loader.gd` (leest ook `user://courses/`), `course_mode.gd`, `course_select_ui.gd`, `hud_controller.gd` (helpregel), `data/courses/README.md`, `release.yml`.
+- **Getest:** `test_course_editor.gd` 30/30 (concept bouwen, draaien, verslepen, opslaan, opnieuw laden en bewerken, en de editor in de echte spelscène: F8, klikken, testvaren, terug). `test_course.gd` 36/36 en de andere tests groen. Editor bekeken in een screenshot.
+- **Nog niet getest:** met echte muis/toetsenbord op Windows; opslaan vanuit de Godot-editor op Windows.
+- **Let op voor teamgenoten:** er is nog geen wachtwoord op de admin-modus; iedereen met F8 kan parkoersen maken (ze komen alleen lokaal te staan). Parkoersen uit de editor krijgen `"tier": 9` (Eigen parkoersen); zet de tier met de hand op 1–5 als het een campagneparkoers wordt.
+
+---
+
+### 2026-12-19 — Wedstrijdzeilen in het hoofdmenu (aftellen + wedstrijdklok)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** uitbreiding op `WP-1.1`, kleine voorloper van `WP-7.3` (`RaceManager`)
+- **Wat is er veranderd:**
+  - Vierde kaart in het hoofdmenu: **Wedstrijdzeilen**, met de banen Up-and-down, Olympische driehoek en Rondje Kralingse Plas, en de tegenstanders (AI-vletten, ghost, vrienden) als "binnenkort".
+  - Een baan kiezen start het spel in modus `RACE` met een **wedstrijdklok**: 30 s aftellen, grote 10-3-2-1-signalen, "TOETER! Start!" en daarna een lopende racetijd. R = boot terug + opnieuw aftellen.
+  - Nieuw `RaceClock` (`scripts/gameplay/race_clock.gd`): pure logica (aftellen, signalen, racetijd) die `RaceManager` later kan hergebruiken.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/gameplay/race_clock.gd`; gewijzigd `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd` (`RACES`, `RACE_OPPONENTS`), `scripts/ui/mode_banner.gd` (klok), `scripts/main.gd` (2 regels: R herstart de klok), `tests/test_menu.gd` (+9 checks).
+- **Getest:** headless `test_menu.gd`, `test_course.gd`, `test_sail.gd` 43/43, `test_physics4.gd`, `test_manoeuvres.gd` en `test_bpr.gd` groen (na samenvoegen met `WP-3.1`). Menu en wedstrijdlijst met beeld bekeken (schermafbeelding). Klok in het 3D-spel alleen headless getest.
+- **Let op voor teamgenoten:** de drie banen hebben nog **geen boeien of startlijn**; ze verschillen nu alleen in naam en uitleg. Wie `WP-7.3` oppakt: `data/courses/race_*.json` + boeien, en `RaceClock` gebruiken voor de startprocedure. De baan-id's staan in `MenuCatalog.RACES` (`R-UPDOWN`, `R-DRIEHOEK`, `R-PLAS`).
+
+---
+
+### 2026-12-19 — Parkoers-engine: poortjes, boeien, klok, sterren en eindscherm (WP-3.1)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-3.1` (Datagedreven parkoers-engine)
+- **Wat is er veranderd:**
+  - Parkoersen staan nu als JSON in **`data/courses/`** (formaat: `data/courses/README.md`). Twee testparkoersen: **T0-01** (startlijn, 2 poortjes, finish) en **T0-02** (gele boei over bakboord ronden).
+  - **`CourseLoader`** leest en controleert ze (volgorde, sterren-drempels, boeien niet op het land). **`CourseRunner`** doet de spelregels: klok start bij de startlijn, poortjes in volgorde en in pijlrichting, boeironding (bakboord/stuurboord), boei raken = +5 s, tijdslimiet, finish. **`Scoring`** geeft 1–3 sterren + tips, **`CourseRecords`** bewaart je beste tijd (`user://course_records.json`, tijdelijk tot Fase 6).
+  - In het spel: **3D-boeien** (rood links, groen rechts, oranje start, wit finish, geel rondingsboei) met een lichtkolom, pijl en naambordje bij het volgende doel, het parkoers op de **minikaart**, een **klok-paneel** bovenin en een **eindscherm** met sterren, tussentijden en Opnieuw / Ander parkoers / Vrij zeilen.
+  - Bediening: **Y** = parkoerskeuze, **R** = opnieuw, **Esc** = parkoers stoppen. Het hoofdmenu ("Parkoers varen") toont nu de echte parkoersen en start ze via `GameState`. Direct starten kan ook: `godot --path . -- --course=T0-01`.
+  - De wind ligt vast tijdens een rit (vaste wind-seed per parkoers). Wind veranderen met +/−/V = rit telt niet.
+- **Nieuwe / gewijzigde bestanden:** nieuw `scripts/gameplay/course_loader.gd`, `course_runner.gd`, `course_mode.gd`, `course_records.gd`, `scoring.gd`, `scripts/world/course_props.gd`, `scripts/ui/course_hud.gd`, `course_select_ui.gd`, `debrief_ui.gd`, `course_ui_style.gd`, `data/courses/*.json` + `README.md`, `tests/test_course.gd`. Klein aangepast: `scripts/main.gd` (CourseMode toevoegen, ~10 regels), `scripts/ui/minimap_view.gd` (`overlay_cb`-haakje), `scripts/ui/hud_controller.gd` (helpregel), `scripts/ui/main_menu.gd` + `tests/test_menu.gd` (echte parkoerslijst), `.github/workflows/release.yml` (test_course erbij). Fysica niet aangeraakt.
+- **Getest:** `test_course.gd` 36/36 (incl. de echte VLM-fysica die met een stuurautomaat T0-01 en T0-02 uitvaart en 3 sterren haalt), `test_sail.gd` 43/43, `test_physics4.gd`, `test_manoeuvres.gd` 33/33 en `test_menu.gd` groen. Spel, keuzescherm en eindscherm bekeken in screenshots (Linux, OpenGL).
+- **Nog niet getest:** zelf met toetsenbord een heel parkoers varen in de editor op Windows; hoe de lichtkolom eruitziet met de Forward+-renderer.
+- **Let op voor teamgenoten:** de sterren-drempels zijn afgesteld op de stuurautomaat (T0-01 ≈ 3:33 → 3 sterren ≤ 3:45). Een lelievlet vaart bij 3 Bft ~1,7 m/s; reken daarmee bij nieuwe parkoersen. `CourseRunner` is pure logica (2D, x = Oost, y = wereld-Z): `DockChecker` (WP-3.3), Ghost (WP-6.4) en races (Fase 7) kunnen erop aanhaken via het `event`-signaal.
+
+---
+
+### 2026-12-19 — BPR-scheidsrechter: wie moet wijken? (`WP-5.2`)
+- **Door:** Casper (via Claude Code)
+- **Werkpakket:** `WP-5.2` — `BPRReferee` (Scheidsrechter & Leer-Feedback)
+- **Wat is er veranderd:**
+  - Nieuwe losse logica-module `BPRReferee` (geen nodes/UI/physics): rekent de dichtste nadering uit (CPA: gevaar als < 14 m binnen 18 s) en beslist met de BPR-beslisboom wie moet wijken: klein voor groot (≥ 20 m), oplopen, stuurboordwal, Zeil > Spier > Motor, wind van bakboord wijkt voor wind van stuurboord, loef wijkt voor lij, en motor/motor (kruisen of recht op elkaar af).
+  - Kindvriendelijke Nederlandse uitleg per situatie (`explain`) met artikel en regelnaam, plus live beoordeling (`update`): leer-indicator groen ("Jij hebt voorrang — houd koers!") of oranje ("Jij moet wijken — stuur ruim achterlangs!"), en events `overtreding` (voor de boeg langs / te dichtbij, +10 s), `aanvaring` (altijd fout, ook mét voorrang, +20 s) en `goed` ("Netjes uitgeweken — BPR ✓").
+  - Nieuwe headless test `tests/test_bpr.gd` (36 asserts): assen/boeg, CPA, alle regels, uitlegteksten en 4 gesimuleerde ontmoetingen (achterlangs, voorlangs, botsing mét voorrang, koershouder). Toegevoegd aan de release-workflow.
+- **Gewijzigde / nieuwe bestanden:** `scripts/gameplay/bpr_referee.gd` (nieuw), `tests/test_bpr.gd` (nieuw), `.github/workflows/release.yml` (1 regel), `GAMEPLAN.md`, `UPDATES.md`.
+- **Getest:** headless (Godot 4.8, Linux): `test_bpr.gd` 36/36, `test_sail.gd` 43/43 en `test_physics4.gd` groen. Nog niet in het spel zelf gebruikt.
+- **Let op voor teamgenoten:** nog niet aangesloten op het spel; dat gebeurt met de verkeersboten (`WP-5.1`) en Tier 5-parkoertjes (`WP-5.3`). Boten gaan erin als Dictionary via `BPRReferee.make_vessel(naam, pos, yaw, snelheid, "zeil"|"spier"|"motor", lengte, stuurboordwal)`, in wereld-`Vector2(x, z)`; wind zoals `EnvState.wind_vec()`. Het uitlegkaartje op het scherm (HUD) moet nog gebouwd worden. `main.gd` en `project.godot` zijn niet aangeraakt.
+
+---
+
+### 2026-12-19 — Hoofdmenu met spelmodi + `GameState` (WP-1.1)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** `WP-1.1` (Autoload `GameState` & scène-architectuur)
+- **Wat is er veranderd:**
+  - Het spel opent nu met een **hoofdmenu** (`scenes/menus/main_menu.tscn`) met drie keuzes: **Vrij rondzeilen**, **Parkoers varen** en **CWO-oefenen**, plus een windkracht-keuze (2–6 Bft) en Afsluiten.
+  - **CWO-oefenen** toont de 16 manoeuvres uit `GAMEPLAN.md` §3.2. 13 zijn al te kiezen: je vaart dan vrij rond met een kaartje bovenin met uitleg + opdracht (Tab = in/uitklappen). Automatisch nakijken komt met `WP-1.2`/Fase 2. M01, M14 en M16 staan op "binnenkort".
+  - **Parkoers varen** laat de 19 parkoersen per tier zien (allemaal "binnenkort", Fase 3) met een knop om ondertussen vrij te zeilen.
+  - Nieuwe autoload **`GameState`** (`mode`, `selection`, `selection_info`, `wind_level`, `start()`, `back_to_menu()`). In het spel: **Esc = terug naar het menu**.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd`, `scripts/ui/mode_banner.gd`, `scenes/menus/main_menu.tscn`, `tests/test_menu.gd`; gewijzigd `project.godot` (autoload), `scripts/main.gd` (+17 regels: wind uit menu, Esc/Tab, opdrachtkaartje), `scripts/launcher/launcher.gd` (gaat nu naar het menu).
+- **Getest:** headless `test_sail.gd` 43/43, `test_physics4.gd` groen, nieuwe `test_menu.gd` 17/17 (menu → manoeuvre → spel → Esc → menu → vrij varen). Menu met beeld bekeken via schermafbeeldingen (Linux). **Niet met beeld getest:** het opdrachtkaartje in het 3D-spel (alleen headless), de Godot-editor en Windows.
+- **Let op voor teamgenoten:**
+  - `launcher.gd`: de "versie startte goed"-check keek of `main.tscn` draaide; nu telt elke scène behalve de opstarter (anders zou wie binnen 5 s op Uitvaren klikt een goede download weggegooid krijgen).
+  - `main.tscn` los starten (F6) werkt nog gewoon als vrij varen; `main.gd` gebruikt `GameState` alleen als die er is.
+  - De manoeuvre-/parkoerslijst staat voorlopig in `scripts/ui/menu_catalog.gd`. Zodra `data/manoeuvres/*.json` of `data/courses/*.json` bestaan, kan het menu die lezen.
+  - Nieuwe test draaien: `--headless --path . --script res://tests/test_menu.gd`.
+
+---
+
+### 2026-12-19 — `WP-1.2`: ManoeuvreDetector herkent koersen en manoeuvres
+- **Door:** Casper (via Claude Code)
+- **Werkpakket:** `WP-1.2` — `ManoeuvreDetector` (Live Zeilmanoeuvre-Herkenning)
+- **Wat is er veranderd:**
+  - Nieuw `scripts/gameplay/manoeuvre_detector.gd` (`class_name ManoeuvreDetector`): pure logica, leest alleen `BoatPhysics` + `EnvState`, verandert niets aan de fysica.
+  - Herkent live de **5 koersen** (in de wind, aan de wind, halve, ruime, voor de wind; met hysterese) en de boeg (wind van stuurboord/bakboord), plus de manoeuvres **overstag**, **overstag_mislukt** (terugvallen of in de wind blijven hangen), **gijp**, **klapgijp**, **oploeven**, **afvallen**, **opstoppen** en **bijliggen** (+ `bijliggen_einde`).
+  - Gebruik: `detector.update_from_physics(phys, env, dt, input_state)` per physics-stap, dan `pop_events()` of het signaal `manoeuvre(event)`. Elk event is een Dictionary met `type`, een kindvriendelijke `tekst` en extra meetwaarden (bv. `duur_s`, `min_snelheid_ms`, `zwaai_deg`). Er is ook `update_sample(dict, dt)` zonder `BoatPhysics` (voor `BoatPhysics4`, ghosts of tests).
+  - Klapgijp = giek zwaait over ≥ 65° of slaat sneller dan 3 rad/s om. De grootschoot-klap (`gybe_roll_Nm`) zit bij elke giekwissel al tegen zijn maximum en is daarom geen goede maat.
+- **Gewijzigde / nieuwe bestanden:** `scripts/gameplay/manoeuvre_detector.gd`, `tests/test_manoeuvres.gd` (+ `.uid`'s, nieuw), `GAMEPLAN.md` (WP-1.2 afgevinkt), `UPDATES.md`. Niet aangeraakt: `main.gd`, UI en de physics-kern.
+- **Getest:** `tests/test_manoeuvres.gd` 33/33 groen (koersgrenzen, 5 koersen, overstag, gijp, klapgijp, oploeven/afvallen, opstoppen en bijliggen op de echte 6-DOF physics; mislukte overstag met een gescript koersspoor; 60 s rechtdoor met vlagen geeft geen valse meldingen). `test_sail.gd` 43/43 en `test_physics4.gd` groen. Draai `-- --verbose` achter het testcommando voor een spoor per seconde.
+- **Nog niet:** de detector hangt nog niet in de game (`main.gd`/HUD); dat hoort bij `WP-2.2` of een kleine vervolgstap. Drempels zijn afgesteld op 4 Bft; bij 2 of 5 Bft nog niet in het spel uitgeprobeerd.
+- **Let op voor teamgenoten:** zie de drie physics-bevindingen bij *Openstaande aandachtspunten* (NaN bij ruime wind, stilvallen bij overstag, giek by the lee).
+
+---
 
 ### 2026-12-19 — Zeilpunt (D in het kompas) op de juiste plek
 - **Door:** Victor (via Claude Code)

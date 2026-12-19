@@ -1,0 +1,94 @@
+{
+  "id": "M05",
+  "titel": "Zeiltrim, wolletjes & spleetwerking",
+  "categorie": "Basis",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Leer de zeilen scherp zetten met de wolletjes (telltales) en zie hoe fok en grootzeil samenwerken in de spleet.",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 65.0,
+    "boat_speed": 1.6,
+    "sheet": 0.45,
+    "jib_sheet": 0.48,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 7.0,
+      "titel": "1. Te los: voorlijk gaat killen",
+      "tekst": "Ga je de schoten te ver vieren (lijn iets extra lengte geven), dan gaat het voorlijk killen (tegenbollen en klapperen) en fladdert het binnenste (loef) wolletje wild omhoog. De wind geeft dan bijna geen duwkracht meer.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Te ver gevierde schoten (65%) · Let op het killen van het voorlijk",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.65, "jib_sheet": 0.68, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 7.0,
+      "t_end": 14.0,
+      "titel": "2. Te strak of knijpen",
+      "tekst": "Trek je de schoten helemaal dicht, dan raakt het buitenste (lij) wolletje in de war en remt de boot af! Ook als je probeert te knijpen (té scherp aan de wind varen) gaat het voorlijk killen en verlies je direct vaart.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Te strakke schoten (10%) / niet knijpen · Zet Drukkaart (P) of Stroomlijnen (O) aan",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.1, "jib_sheet": 0.1, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 14.0,
+      "t_end": 22.0,
+      "titel": "3. Doorzetten, vieren & spleetwerking",
+      "tekst": "Zorg dat de vallen goed zijn doorgezet (val strak aantrekken) voor een glad zeilprofiel, en ga de schoten een klein stukje vieren naar de sweet spot (30–35%). De fok leidt een snelle luchtstroom door de spleet achter de mast, zodat het grootzeil nog beter trekt!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Goede trim (32% / 34%) · Bekijk de spleet met Stroomlijnen (O)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.32, "jib_sheet": 0.34, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 22.0,
+      "t_end": 29.0,
+      "titel": "4. Beide wolletjes strak naar achteren",
+      "tekst": "Nu stromen de wolletjes aan de loef- én lijzijde rustig recht naar achteren. Dat is het teken van toptrim: maximale snelheid en fijne helling!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Houd wolletjes mooi glad · Schoten 32% / 34%",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.32, "jib_sheet": 0.34, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "fok_te_strak",
+      "label": "Fok te strak",
+      "uitleg": "Een te strak aangehaalde fok blaast zijn wind recht tegen de achterkant van het grootzeil. De spleet gaat dicht en het grootzeil valt in (bakt)!",
+      "overrides": {"jib_sheet": 0.08, "sheet": 0.36}
+    },
+    {
+      "id": "schoten_te_los",
+      "label": "Schoten te los",
+      "uitleg": "Met te losse schoten klapperen de zeilen en verlies je direct veel vaart.",
+      "overrides": {"sheet": 0.78, "jib_sheet": 0.78}
+    },
+    {
+      "id": "bemanning_lij",
+      "label": "Bemanning blijft aan lij",
+      "uitleg": "Als de scouts aan de lage (lij) kant blijven zitten, helt de boot veel te ver door en varen de zeilen minder efficiënt.",
+      "overrides": {"auto_hike": false, "crew_hike_z": -1.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "good_trim",
+    "duur_s": 10.0,
+    "stappen_checklist": [
+      {"id": "niet_klapperen", "label": "Doorzetten en aanhalen tot het voorlijk niet meer kilt"},
+      {"id": "spleet_open", "label": "Vieren tot de spleet open blijft en niet knijpen"},
+      {"id": "wolletjes_groen", "label": "Houd de wolletjes 10 seconden netjes aanliggend"}
+    ]
+  }
+}

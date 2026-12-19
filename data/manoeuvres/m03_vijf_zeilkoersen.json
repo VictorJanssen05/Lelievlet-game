@@ -1,0 +1,88 @@
+{
+  "id": "M03",
+  "titel": "De 5 zeilkoersen",
+  "categorie": "Basis",
+  "moeilijkheid": 1,
+  "korte_uitleg": "In de wind, aan de wind, halve wind, ruime wind en voor de wind: ontdek welke schootstand bij elke koers hoort.",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 20.0,
+    "boat_speed": 1.2,
+    "sheet": 0.25,
+    "jib_sheet": 0.25,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 8.0,
+      "titel": "1. In de wind & Aan de wind",
+      "tekst": "Recht in de wind (0°–35°, de dode hoek) klapperen de zeilen en val je stil. We vallen daarom iets af naar aan de wind (55°): schoten strak op 25%!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Van dode hoek (20°) naar aan de wind (55°) · Schoten strak (25%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 8.0,
+      "t_end": 16.0,
+      "titel": "2. Halve wind (90°)",
+      "tekst": "De wind komt dwars van opzij. Vier de groot- en fokkeschoot naar ongeveer halverwege (55%). Dit is vaak de lekkerste en snelste koers!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Koers 90° · Schoten half open (55%) · Zwaard omlaag",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.55, "jib_sheet": 0.55, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 16.0,
+      "t_end": 24.0,
+      "titel": "3. Ruime wind (130°)",
+      "tekst": "De wind komt schuin van achteren. Vier de schoten verder uit (72%) zodat het grootzeil mooi vol blijft staan en de boot lekker vooruit wordt geduwd.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Koers 130° · Schoten ruim uit (72%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 130.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 24.0,
+      "t_end": 32.0,
+      "titel": "4. Voor de wind (160°)",
+      "tekst": "De wind komt bijna recht van achteren. Voor de wind is de enige koers waarbij de zeilen niet over dezelfde kant hoeven te staan: het grootzeil kan de wind weghouden voor de fok. Varen met de fok aan de andere kant heet fok te loevert! Laat de giek ver uit staan, maar let goed op dat je niet per ongeluk een klapgijp maakt. De boot helt nu bijna niet.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Koers 160° · Schoten ver gevierd (80%) · Pas op voor gijpen!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 160.0, "sheet": 0.8, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "schoten_te_strak",
+      "label": "Schoten te strak",
+      "uitleg": "Op halve of ruime wind te strakke schoten houdt de boot tegen en geeft veel te veel helling.",
+      "overrides": {"sheet": 0.15, "jib_sheet": 0.15}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Op ruime en voor de wind heb je het zwaard minder nodig, maar aan de wind verlijer je direct!",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "hold_all_koersen",
+    "duur_per_koers_s": 5.0,
+    "stappen_checklist": [
+      {"id": "hoog_en_half", "label": "Zeil aan de wind en halve wind met passende schoten"},
+      {"id": "ruim_en_voor", "label": "Zeil ruime wind en voor de wind met gevierde schoten"},
+      {"id": "dode_hoek", "label": "Voel wat er gebeurt in de wind (dode hoek)"}
+    ]
+  }
+}

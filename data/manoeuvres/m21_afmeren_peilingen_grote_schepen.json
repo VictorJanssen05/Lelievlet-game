@@ -1,0 +1,137 @@
+{
+  "id": "M21",
+  "titel": "Afmeren, Peilingen & Grote Schepen",
+  "categorie": "Veiligheid",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Drie echte CWO 2-vaarskills bij elkaar: stevig afmeren met 3 landvasten, drift en aanvaringen herkennen met peilingen, en veilig omgaan met grote schepen (≥ 20 m).",
+  "start_setup": {
+    "wind_speed": 5.0,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 75.0,
+    "boat_speed": 1.7,
+    "sheet": 0.36,
+    "jib_sheet": 0.38,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 8.0,
+      "titel": "1. Afmeren met 3 landvasten (voor, achter & spring)",
+      "tekst": "Met maar 2 lijnen (voor en achter) kan een boot nog naar voren en achteren bewegen of draaien! Gebruik daarom 3 landvasten: een voorlandvast, een achterlandvast én een spring. Leg altijd eerst de loefkant vast (waar de wind vandaan komt) en hang op tijd stootwillen klaar!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Voorlandvast + achterlandvast + spring · Eerst loefkant · Stootwillen!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.36, "jib_sheet": 0.38, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 8.0,
+      "t_end": 15.0,
+      "titel": "2. Achtergrondpeiling (drijf ik vooruit of achteruit?)",
+      "tekst": "Zoek op de wal 2 stilstaande punten precies achter elkaar op één lijn — bijvoorbeeld een boom en een lantaarnpaal. Zie je ze uit elkaar schuiven? Dan zie je meteen of jouw boot vooruit of achteruit drijft (of zelfs verlijert)!",
+      "camera_preset": "stuurman",
+      "controls_hint": "2 vaste punten op 1 lijn · Let op of de lijn verschuift",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.32, "jib_sheet": 0.34, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 15.0,
+      "t_end": 23.0,
+      "titel": "3. Aanvaringspeiling (op het land achter de ander)",
+      "tekst": "Kijk naar het land achter het andere schip: zie je steeds meer land vrijkomen bij de achterkant → jij gaat achterlangs. Meer land bij de voorkant → jij gaat voorlangs. Verandert er niets aan de achtergrond en wordt de boot groter? Aanvaringskoers! Wijk op tijd ruim achterlangs.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Achterkant vrij = achterlangs · Voorkant vrij = voorlangs · Stil = gevaar!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.36, "jib_sheet": 0.38, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 23.0,
+      "t_end": 31.0,
+      "titel": "4. Grote schepen (≥ 20 m): dode hoek & zuiging",
+      "tekst": "Onthoud de regel voor de dode hoek: als jij de stuurhut kunt zien, kan de schipper jou zien! Grote lege schepen verlijeren zelf ook en pakken tijdelijk jouw wind weg. Let extra op de waterbeweging: de voorkant duwt water (en jou) weg, en de achterkant zuigt jullie juist naar elkaar toe!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Zie stuurhut = gezien! · Wind weg & verlijeren · Voor duwt, achter zuigt",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 70.0, "sheet": 0.34, "jib_sheet": 0.36, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "wind_valt_weg",
+      "label": "Schoten los (wind weg!)",
+      "uitleg": "Vaar je in de windschaduw van een groot schip, dan verliezen je zeilen opeens hun druk en heb je veel minder stuurkracht — blijf dus ruim uit de buurt!",
+      "overrides": {"sheet": 0.78, "jib_sheet": 0.78}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog (drift checken)",
+      "uitleg": "Zonder zwaard drijf je zijwaarts weg: gebruik een achtergrondpeiling (2 vaste punten) om meteen te zien hoeveel je verlijert!",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "bpr_quiz",
+    "stappen_checklist": [
+      {"id": "drie_lijnen", "label": "Ken de 3 landvasten (voor, achter, spring) en begin aan loef"},
+      {"id": "peilingen", "label": "Haal achtergrondpeiling en aanvaringspeiling niet door elkaar"},
+      {"id": "grote_schepen", "label": "Herken dode hoek, windschaduw en duw-/zuigwerking"}
+    ]
+  },
+  "quiz_vragen": [
+    {
+      "id": "drie_landvasten",
+      "titel": "1. Afmeren met 3 landvasten",
+      "vraag": "Waarom heb je bij het afmeren behalve een voor- en achterlandvast ook een spring nodig, en welke kant leg je het eerst vast?",
+      "opties": [
+        "Met 2 lijnen beweegt/draait de boot nog; je legt altijd eerst de loefkant vast (waar de wind vandaan komt)",
+        "Een spring is alleen voor de sier; je legt altijd eerst de lijkant vast",
+        "Met 1 lijn in het midden ligt een lelievlet altijd het stilste"
+      ],
+      "juist_index": 0,
+      "uitleg": "Met alleen een voor- en achterlandvast kan de boot nog langs de steiger schuiven of draaien. Een spring voorkomt dat! Leg altijd eerst de loefkant vast en hang stootwillen klaar."
+    },
+    {
+      "id": "achtergrondpeiling",
+      "titel": "2. Achtergrondpeiling",
+      "vraag": "Je zet twee stilstaande punten op de wal (een boom en een paal) precies achter elkaar op één lijn. Waar gebruik je die achtergrondpeiling voor?",
+      "opties": [
+        "Om te meten hoe hard de wind waait in Beaufort",
+        "Om meteen te zien of jouw boot vooruit of achteruit drijft",
+        "Om te bepalen hoeveel graden je roer uitslaat"
+      ],
+      "juist_index": 1,
+      "uitleg": "Een achtergrondpeiling werkt met twee vaste punten op één lijn. Schuiven ze uit elkaar? Dan beweeg je ten opzichte van de wal (vooruit, achteruit of zijwaarts)."
+    },
+    {
+      "id": "aanvaringspeiling",
+      "titel": "3. Aanvaringspeiling",
+      "vraag": "Je peilt een ander schip langs het land erachter. Wat betekent het als de achtergrond achter het andere schip helemaal NIET verandert?",
+      "opties": [
+        "Je vaart veilig ver achter het andere schip langs",
+        "Het andere schip ligt voor anker",
+        "Aanvaringskoers! Jullie varen recht op elkaar af als je niets verandert"
+      ],
+      "juist_index": 2,
+      "uitleg": "Meer land vrij aan de achterkant = achterlangs; meer aan de voorkant = voorlangs. Verandert het land erachter niet en komt het schip dichterbij? Dan is het aanvaringskoers!"
+    },
+    {
+      "id": "dode_hoek",
+      "titel": "4. Dode hoek & zuiging bij grote schepen",
+      "vraag": "Wanneer weet je zeker dat de schipper van een groot schip (≥ 20 m) jou kan zien, en wat doet het water rond dat schip?",
+      "opties": [
+        "Als jij de stuurhut kunt zien, kan de schipper jou zien; de voorkant duwt weg en de achterkant zuigt naar elkaar toe",
+        "Als jij de boeg kunt zien, ziet de schipper jou; de voorkant zuigt aan en de achterkant duwt weg",
+        "De schipper ziet kleine zeilvletten altijd, zelfs vlak voor zijn eigen boeg"
+      ],
+      "juist_index": 0,
+      "uitleg": "Grote schepen hebben een flinke dode hoek vóór de boeg: zie jij de stuurhut, dan ziet de schipper jou! Blijf ook weg bij de romp: voor duwt het water je weg, achter zuigt het je naar het schip toe."
+    }
+  ]
+}

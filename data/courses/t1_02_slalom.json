@@ -1,0 +1,21 @@
+{
+	"id": "T1-02",
+	"name": "Oploeven & afvallen slalom",
+	"tier": 1,
+	"order": 2,
+	"description": "Slalom door de poortjes: afwisselend ruimer (afvallen, schoot vieren) en scherper (oploeven, schoot aanhalen). Beweeg de schoten mee met je koers, dan blijven de wolletjes netjes stromen.",
+	"anchor": "start",
+	"wind": {"from_deg": 225, "bft": 3, "seed": 2102},
+	"start": {"brg": 0, "dist": 0, "heading_deg": 130},
+	"gates": [
+		{"type": "start", "x": 27, "z": 22, "width": 30, "heading_deg": 130},
+		{"type": "gate", "x": 115, "z": 38, "width": 20},
+		{"type": "gate", "x": 143, "z": 113, "width": 20},
+		{"type": "gate", "x": 233, "z": 121, "width": 20},
+		{"type": "gate", "x": 260, "z": 196, "width": 20},
+		{"type": "finish", "x": 335, "z": 223, "width": 26}
+	],
+	"penalties": {"buoy_hit_s": 5},
+	"stars": {"3": 360, "2": 440, "1": 600},
+	"time_limit_s": 660
+}

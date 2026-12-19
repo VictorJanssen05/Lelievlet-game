@@ -1,0 +1,168 @@
+extends SceneTree
+## Headless test voor het hoofdmenu + GameState (WP-1.1): menu laadt, knoppen bestaan, modus kiezen start
+## scenes/main.tscn in de juiste modus, Esc gaat terug naar het menu.
+## Run: godot --headless --path . --script res://tests/test_menu.gd
+
+var _failures := 0
+
+
+func _assert(cond: bool, msg: String) -> void:
+	print("  [PASS] " if cond else "  [FAIL] ", msg)
+	if not cond:
+		_failures += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _wait(frames: int) -> void:
+	for i in frames:
+		await process_frame
+
+
+func _buttons(n: Node, out: Array) -> Array:
+	if n is Button:
+		out.append(n)
+	for c in n.get_children():
+		_buttons(c, out)
+	return out
+
+
+func _find(text: String) -> Button:
+	for b in _buttons(current_scene, []):
+		if (b as Button).text.begins_with(text) and (b as Button).is_visible_in_tree():
+			return b
+	return null
+
+
+func _run() -> void:
+	print("=== Hoofdmenu & GameState (WP-1.1) ===")
+	var gs: Node = root.get_node_or_null("GameState")
+	_assert(gs != null, "autoload GameState bestaat")
+	var launcher: GDScript = load("res://scripts/launcher/launcher.gd")
+	_assert(launcher.get_script_constant_map()["GAME_SCENE"] == "res://scenes/menus/main_menu.tscn", "opstarter gaat naar het hoofdmenu")
+
+	change_scene_to_file("res://scenes/menus/main_menu.tscn")
+	await _wait(3)
+	_assert(current_scene != null and current_scene.name == "MainMenu", "hoofdmenu laadt")
+	for t in ["Uitvaren", "Kies parkoers", "Kies manoeuvre", "Kies wedstrijd"]:
+		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
+
+	# WSA-oefenen -> 3D Bootonderdelen-Lab + alle 21 manoeuvres speelbaar in Manoeuvre-Lab
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	var parts_entry := _find("3D Bootonderdelen")
+	_assert(parts_entry != null and not parts_entry.disabled, "WSA-lijst toont '3D Bootonderdelen oefenen (WSA 1–4)'")
+	parts_entry.pressed.emit()
+	await _wait(5)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/boat_parts_lab.tscn", "3D Bootonderdelen opent boat_parts_lab.tscn")
+	gs.back_to_menu()
+	await _wait(5)
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	var tack := _find("M06")
+	_assert(tack != null and not tack.disabled, "WSA-lijst toont 'Overstag gaan' (speelbaar)")
+	var mob := _find("M14")
+	_assert(mob != null and not mob.disabled, "M14 'Man over boord' is nu ook speelbaar in Manoeuvre-Lab")
+	var all_ids := DemoAutopilot.list_manoeuvre_ids()
+	_assert(all_ids.size() == 21, "alle 21 manoeuvre-JSON's gevonden (%d/21)" % all_ids.size())
+	_find("< Terug").pressed.emit()
+	await _wait(2)
+	_assert(_find("Uitvaren") != null, "terug naar het startscherm")
+
+	# Parkoers: echte parkoersen uit data/courses/ (WP-3.1) speelbaar, campagne nog 'binnenkort'
+	_find("Kies parkoers").pressed.emit()
+	await _wait(2)
+	var t01 := _find("T0-01")
+	_assert(t01 != null and not t01.disabled, "parkoerslijst toont testparkoers T0-01 (speelbaar)")
+	var mk := _find("Zelf een parkoers maken")
+	_assert(mk != null and not mk.disabled, "parkoerslijst heeft knop 'Zelf een parkoers maken'")
+	var soon := _find("De smalle vaargeul")
+	_assert(soon != null and soon.disabled, "nog niet gebouwd parkoers staat uit")
+	t01.pressed.emit()
+	await _wait(6)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn" and gs.mode == gs.Mode.PARKOERS and gs.selection == "T0-01", "parkoers start de spelscène in modus Parkoers varen")
+	_assert(current_scene.course_mode.is_active() and str(current_scene.course_mode.current["id"]) == "T0-01", "parkoers T0-01 staat klaar (boeien + klok)")
+	gs.back_to_menu()
+	await _wait(5)
+	_find("Kies parkoers").pressed.emit()
+	await _wait(2)
+	_find("Zelf een parkoers maken").pressed.emit()
+	await _wait(6)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn" and current_scene.course_mode.editor.active, "'Zelf een parkoers maken' opent het spel met de parkoers-editor")
+	gs.back_to_menu()
+	await _wait(5)
+
+	# Wedstrijdzeilen: banen speelbaar, tegenstanders nog niet
+	_find("Kies wedstrijd").pressed.emit()
+	await _wait(2)
+	var updown := _find("Up-and-down")
+	_assert(updown != null and not updown.disabled, "wedstrijdlijst toont 'Up-and-down' (speelbaar)")
+	var ai := _find("Tegen AI-vletten")
+	_assert(ai != null and ai.disabled, "tegen AI-vletten staat nog uit")
+	updown.pressed.emit()
+	await _wait(5)
+	_assert(gs.mode == gs.Mode.RACE and gs.selection == "R-UPDOWN", "GameState: modus Racen, Up-and-down")
+	var banner: ModeBanner = current_scene.mode_banner
+	_assert(banner != null and banner.clock != null, "wedstrijdklok in beeld")
+	banner.clock.t = 25.0
+	current_scene._reset_boat()
+	_assert(banner.clock.t == 0.0, "R zet het aftellen opnieuw op 30 s")
+	var esc0 := InputEventKey.new()
+	esc0.keycode = KEY_ESCAPE
+	esc0.pressed = true
+	current_scene._unhandled_input(esc0)
+	await _wait(5)
+
+	# RaceClock los: 30 s aftellen, signalen 10-3-2-1-toeter, daarna racetijd
+	var rc := RaceClock.new(30.0)
+	var sigs: Array[String] = []
+	for i in 40 * 60:
+		rc.tick(1.0 / 60.0)
+		sigs.append_array(rc.pop_signals())
+	_assert(sigs == ["10", "3", "2", "1", "TOETER"], "startsignalen 10-3-2-1-toeter (kreeg %s)" % [sigs])
+	_assert(rc.phase == RaceClock.Phase.GESTART and absf(rc.race_time() - 10.0) < 0.05, "racetijd loopt na de toeter (%.2f s)" % rc.race_time())
+	_assert(rc.text().begins_with("Racetijd 0:10"), "klok-tekst '%s'" % rc.text())
+
+	# Manoeuvre met Manoeuvre-Lab (M06) -> start scenes/academy/manoeuvre_lab.tscn
+	gs.wind_level = 3
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	_find("M06").pressed.emit()
+	await _wait(5)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M06 start het Manoeuvre-Lab")
+	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M06", "GameState: modus CWO-oefenen, M06")
+	var esc_lab := InputEventKey.new()
+	esc_lab.keycode = KEY_ESCAPE
+	esc_lab.pressed = true
+	current_scene._unhandled_input(esc_lab)
+	await _wait(5)
+	_assert(current_scene != null and current_scene.name == "MainMenu", "Esc in Manoeuvre-Lab gaat terug naar het hoofdmenu")
+
+	# Andere manoeuvre (M03) -> start ook het Manoeuvre-Lab (alle 16 zijn nu in data/manoeuvres/)
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	_find("M03").pressed.emit()
+	await _wait(5)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M03 opent het Manoeuvre-Lab")
+	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M03", "GameState: modus CWO-oefenen, M03")
+	_assert(current_scene.autopilot.definition.get("id", "") == "M03", "Manoeuvre-Lab laadt M03 JSON")
+
+	# Esc -> terug naar menu
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	current_scene._unhandled_input(esc)
+	await _wait(5)
+	_assert(current_scene != null and current_scene.name == "MainMenu", "Esc gaat terug naar het hoofdmenu")
+
+	# Vrij rondzeilen: geen banner
+	_find("Uitvaren").pressed.emit()
+	await _wait(5)
+	_assert(gs.mode == gs.Mode.VRIJ_VAREN and current_scene.mode_banner == null, "vrij rondzeilen zonder opdrachtkaartje")
+	await _wait(30)
+	_assert(current_scene.sim_t > 0.0, "boot vaart (simulatie loopt)")
+
+	print("\n=== DONE: %d failure(s) ===" % _failures)
+	quit(1 if _failures > 0 else 0)
