@@ -10,7 +10,7 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
-| *(niemand actief — kies vrij een open `WP` uit `GAMEPLAN.md`!)* | — | — | Vrij | 2026-12-19 |
+| Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's): zeilers ✓, nu lopen + in-/uitstappen, daarna Jouw zeiler, wereld (scouts, haven, eenden), sfeer (tijd/weer/foto) | `scripts/render/sailor.gd`, `scripts/render/boat_builder.gd` (bemanning), straks `scripts/player/*` | Bezig | 2026-12-19 |
 
 ---
 
@@ -32,6 +32,20 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — Nieuwe zeilers (personages) uit de webversie
+- **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
+- **Werkpakket:** buiten de WP's — overzetten van de webonderdelen (zie `OVERDRACHT-NAAR-GODOT.md` op branch `web`)
+- **Wat is er veranderd:**
+  - Nieuwe **`Sailor`** (`scripts/render/sailor.gd`): scout uit eenvoudige vormen met gezicht (ogen die knipperen, wenkbrauwen, wangen, glimlach / brede lach / "oh"), 8 kapsels, 5 hoeden (incl. scoutshoed), jas met rits, zwemvest, scoutingdas in twee kleuren, riem, lange of korte broek, sneakers. Houdingen in code: staan, lopen, rennen, springen, landen, zwemmen, zitten, sturen, uithangen, bukken (onder de giek bij overstag/gijp), zwaaien. Arm-IK (`reach`).
+  - **Alle bemanning in `BoatBuilder` is nu een `Sailor`** (speler: 2–4 scouts op de posities uit de fysica; AI-boten: 2). De **stuurman houdt de helmstok vast** en beweegt mee met het roer (`parts["tiller_tip"]`). Elke zeiler heeft een eigen uiterlijk (`opts.helm_look` voor de stuurman, `opts.crew_seed`).
+  - Zeilers staan op **render-laag 3** (waarde 4): niet in de planaire waterspiegeling (`refl_cam.cull_mask = 1`). Kleine onderdelen verdwijnen na 24 m, de hele zeiler na 170 m (`visibility_range_end`).
+  - `_build_person()` (de oude capsule-poppetjes) is weg.
+- **Bestanden:** nieuw `scripts/render/sailor.gd`, `tests/test_sailor.gd` (+ `.uid`); gewijzigd `scripts/render/boat_builder.gd`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Linux): `test_sailor.gd` (9/9: uiterlijk repareren, alle kapsels × hoeden, alle 11 houdingen, voeten op de grond, arm-IK, hand aan de helmstok binnen 3 cm), `test_sail.gd` 43/43, `test_menu.gd`, `test_manoeuvre_lab.gd`, `test_boat_parts_lab.gd`, `test_instructor_coach.gd`, `test_physics4.gd` groen. **Nog niet met beeld bekeken** (geen scherm op deze machine).
+- **Let op:** `tests/test_sailor.gd` kan aan `.github/workflows/release.yml` worden toegevoegd (deze token heeft geen `workflow`-scope).
+
+---
 
 ### 2026-12-19 — WSA-manoeuvre-menu opgeschoond tot de 5 kernmanoeuvres
 - **Door:** Casper (via Antigravity)
