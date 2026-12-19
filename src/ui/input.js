@@ -16,6 +16,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') toggleBak();
   if (e.code === 'KeyJ') { input.jibAuto = !input.jibAuto; if (input.jibMode !== 'normal') input.jibMode = 'normal'; setJibUI(); flashTip(input.jibAuto ? 'Fok automatisch: de bemanning trimt de fok.' : 'Fok zelf trimmen: Q/E of de linker schuif.'); }
   if (e.code === 'KeyO') togglePolar();
+  if (e.code === 'KeyX') togglePhoto();
+  if (e.code === 'KeyT') { cycleTimeOfDay(); flashTip({ ochtend: 'Ochtend', middag: 'Middag', avond: 'Avond' }[timeOfDay]); renderTimeButtons(); }
   if (e.code === 'KeyL') { if ($('lessons').classList.contains('hidden')) openLessonMenu(); else closeLessonMenu(); }
   if (e.code === 'KeyC') cycleCam();
   if (e.code === 'Equal' || e.code === 'NumpadAdd') setWind(windLevel + 1, true);
@@ -96,6 +98,20 @@ function cycleJib() {
 }
 $('jibBtn').onclick = cycleJib;
 $('polarBtn').onclick = () => togglePolar();
+function renderTimeButtons() { document.querySelectorAll('[data-tod]').forEach((b) => b.classList.toggle('on', b.dataset.tod === timeOfDay)); }
+document.querySelectorAll('[data-tod]').forEach((b) => { b.onclick = () => { setTimeOfDay(b.dataset.tod); renderTimeButtons(); }; });
+renderTimeButtons();
+// photo mode: hide all buttons, free camera; the snapshot is taken right after the next frame is drawn
+let photoOn = false, photoReq = false, photoCam = null;
+function togglePhoto() {
+  photoOn = !photoOn; document.body.classList.toggle('photo', photoOn); $('photoBar').classList.toggle('hidden', !photoOn);
+  if (photoOn) { photoCam = cam.mode; cam.mode = 1; flashTip(''); } else if (photoCam !== null) cam.mode = photoCam;
+}
+$('photoBtn').onclick = togglePhoto; $('photoExit').onclick = togglePhoto; $('photoSnap').onclick = () => { photoReq = true; };
+function takePhoto() { // called by the loop right after rendering (the picture is still in the canvas)
+  photoReq = false;
+  try { const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png'); a.download = `lelievlet-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`; a.click(); flashTip('Foto opgeslagen.'); } catch (e) { flashTip('Foto lukte niet in deze browser.'); }
+}
 function toggleBoard() { input.board = input.board > 0.5 ? 0 : 1; $('boardBtn').textContent = input.board ? '⬇ Zwaard neer' : '⬆ Zwaard op'; }
 $('boardBtn').onclick = toggleBoard;
 $('camBtn').onclick = cycleCam;

@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Fotomodus en tijd van de dag
+
+- **Fotomodus** (📷 of **X**): alle knoppen weg, camera vrij; "📸 Foto opslaan" downloadt een PNG van het beeld (`takePhoto`, direct na het tekenen, dus zonder `preserveDrawingBuffer`).
+- **Tijd van de dag** (toets **T** of knoppen in de hulp; `TIMES` en `setTimeOfDay` in `src/render/sky.js`): **ochtend** (lage zon in het oosten, nevelig licht), **middag** (zoals het was) en **avond** (zonsondergang in het westen, oranje licht, roze wolken). Zon, zonkleur op het water, lucht, wolken, licht van boven/onder, nevel en belichting veranderen mee. Bewaard in `localStorage` `lv_tijd`.
+
 ## 2026-12-19 (avond) – Man over boord, logboek, meer kapsels en een scoutshoed
 
 - **Les 7 "Man over boord"** (`lessons.js`): 25 m achter de boot ligt een zwemmende drenkeling met een reddingsboei. Terugdraaien en binnen 3,5 m stilliggen (< 1 kn).

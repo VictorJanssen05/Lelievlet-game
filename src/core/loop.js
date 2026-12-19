@@ -192,6 +192,7 @@ function tick(now) {
 
   renderReflection();
   if (window.__noPost) renderer.render(scene, camera); else composer.render();
+  if (photoReq) takePhoto();
   if (frame % 6 === 0) updateHUD();
   window.__cam = cam; window.__B = B; window.__P = player; window.__input = input; window.__dbg = { frame, x: bp.x, z: bp.z, y: bp.y, spd: lastOut.speed, boom: B.boom, F: B.sailForce, land: B.onLand, t: simT };
   updatePeers(dt);

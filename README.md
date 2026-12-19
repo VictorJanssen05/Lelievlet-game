@@ -34,6 +34,8 @@ Open de map in Claude Code; het leest `CLAUDE.md` automatisch. Zeg wat er moet v
 | F | fok bak (te loevert) aan / uit |
 | O | polardiagram |
 | L | lessen |
+| X | fotomodus (📷: foto opslaan) |
+| T | tijd van de dag (ochtend / middag / avond) |
 | Z | midzwaard op/neer |
 | K | koershouden aan/uit |
 | C | camera · V windrichting · + / − windkracht · R reset · H hulp |
