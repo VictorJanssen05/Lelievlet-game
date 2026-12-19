@@ -437,11 +437,14 @@ func _make_hslider(mn: float, mx: float, val: float) -> HSlider:
 func _make_glass_panel() -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.11, 0.15, 0.58)
-	sb.border_color = Color(1, 1, 1, 0.18)
+	sb.bg_color = Color(0.035, 0.055, 0.10, 0.72)
+	sb.border_color = Color(1.0, 0.86, 0.68, 0.24)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(10)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 2)
 	p.add_theme_stylebox_override("panel", sb)
 	return p
 
@@ -460,12 +463,20 @@ func _make_btn(txt: String) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 12)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.11, 0.15, 0.64)
-	sb.border_color = Color(1, 1, 1, 0.22)
+	sb.bg_color = Color(0.04, 0.065, 0.12, 0.76)
+	sb.border_color = Color(1.0, 0.84, 0.62, 0.26)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(8)
 	sb.set_content_margin_all(5)
+	var sb_h := sb.duplicate() as StyleBoxFlat
+	sb_h.bg_color = Color(0.10, 0.15, 0.24, 0.86)
+	sb_h.border_color = Color(1.0, 0.78, 0.42, 0.65)
+	var sb_p := sb.duplicate() as StyleBoxFlat
+	sb_p.bg_color = Color(0.18, 0.10, 0.12, 0.90)
+	sb_p.border_color = Color(1.0, 0.72, 0.30, 0.85)
 	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", sb_h)
+	b.add_theme_stylebox_override("pressed", sb_p)
 	return b
 
 

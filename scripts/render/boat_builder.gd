@@ -57,8 +57,11 @@ func _get_part_material(rough: float) -> StandardMaterial3D:
 		return _part_mats[key]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
-	m.roughness = rough
-	m.metallic = 0.0
+	m.roughness = minf(rough, 0.34)
+	m.metallic = 0.03
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.48
+	m.clearcoat_roughness = 0.22
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_part_mats[key] = m
 	return m
@@ -335,14 +338,14 @@ static func _to_uv(frame: Dictionary, p: Array) -> Array:
 	return [(float(p[0]) - float(frame["x0"])) / float(frame["s"]), (float(p[1]) - float(frame["y0"])) / float(frame["s"])]
 
 
-func _make_sail_mat(tex: ImageTexture, front_side: bool) -> ShaderMaterial:
+func _make_sail_mat(tex: ImageTexture, _front_side: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _sail_shader
 	m.set_shader_parameter("u_albedo", tex)
 	m.set_shader_parameter("u_bump", _bump_tex)
 	m.set_shader_parameter("u_sun_world", _sun_dir)
-	m.set_shader_parameter("u_roughness", 0.82)
-	m.set_shader_parameter("u_translucency", 0.45)
+	m.set_shader_parameter("u_roughness", 0.78)
+	m.set_shader_parameter("u_translucency", 0.62)
 	return m
 
 
@@ -512,28 +515,49 @@ static func shape_jib(sail_data: Dictionary, angle: float, side_sign: float, cam
 	_update_sail_buffers(sail_data, verts)
 
 
-func _build_person(jacket: Color) -> Node3D:
+func _build_person(jacket: Color, cap_col: Color = Color(0.10, 0.24, 0.56)) -> Node3D:
 	var g := Node3D.new()
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.93, 0.74, 0.6)
-	skin.roughness = 0.7
+	skin.albedo_color = Color(0.92, 0.71, 0.56)
+	skin.roughness = 0.62
 	var jm := StandardMaterial3D.new()
 	jm.albedo_color = jacket
-	jm.roughness = 0.6
+	jm.roughness = 0.42
+	jm.clearcoat_enabled = true
+	jm.clearcoat = 0.25
+	jm.clearcoat_roughness = 0.35
+	var vest_m := StandardMaterial3D.new()
+	vest_m.albedo_color = Color(0.95, 0.96, 0.98)
+	vest_m.metallic = 0.35
+	vest_m.roughness = 0.25
 	var legs := StandardMaterial3D.new()
-	legs.albedo_color = Color(0.15, 0.2, 0.35)
-	legs.roughness = 0.8
+	legs.albedo_color = Color(0.09, 0.14, 0.26)
+	legs.roughness = 0.75
 	var cap_m := StandardMaterial3D.new()
-	cap_m.albedo_color = Color(0.15, 0.3, 0.6)
+	cap_m.albedo_color = cap_col
+	cap_m.roughness = 0.55
 
 	var torso := MeshInstance3D.new()
 	var t_mesh := CapsuleMesh.new()
-	t_mesh.radius = 0.16
+	t_mesh.radius = 0.165
 	t_mesh.height = 0.64
 	torso.mesh = t_mesh
 	torso.material_override = jm
 	torso.position = Vector3(0.0, 0.38, 0.0)
+	torso.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	g.add_child(torso)
+
+	# Reflective marine life-vest chest stripe
+	var stripe := MeshInstance3D.new()
+	var s_mesh := CylinderMesh.new()
+	s_mesh.top_radius = 0.171
+	s_mesh.bottom_radius = 0.171
+	s_mesh.height = 0.055
+	s_mesh.radial_segments = 14
+	stripe.mesh = s_mesh
+	stripe.material_override = vest_m
+	stripe.position = Vector3(0.0, 0.44, 0.0)
+	g.add_child(stripe)
 
 	var head := MeshInstance3D.new()
 	var h_mesh := SphereMesh.new()
@@ -542,11 +566,12 @@ func _build_person(jacket: Color) -> Node3D:
 	head.mesh = h_mesh
 	head.material_override = skin
 	head.position = Vector3(0.0, 0.78, 0.0)
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	g.add_child(head)
 
 	var cap := MeshInstance3D.new()
 	var c_mesh := SphereMesh.new()
-	c_mesh.radius = 0.122
+	c_mesh.radius = 0.123
 	c_mesh.height = 0.16
 	cap.mesh = c_mesh
 	cap.material_override = cap_m
@@ -670,10 +695,13 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	if mast_mi != null:
 		group.add_child(mast_mi)
 
-	# Thwarts (doften)
+	# Thwarts (doften) — deep varnished mahogany
 	var brown_m := StandardMaterial3D.new()
 	brown_m.albedo_color = ModelData.COL_BROWN
-	brown_m.roughness = 0.55
+	brown_m.roughness = 0.34
+	brown_m.clearcoat_enabled = true
+	brown_m.clearcoat = 0.55
+	brown_m.clearcoat_roughness = 0.20
 	for tx: float in [-0.575, 0.375]:
 		var t_n: float = (tx - model.xs) / model.hl
 		var w := 2.0 * (model.hull_hb(t_n) - 0.075)
@@ -735,7 +763,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["gaff_mi"] = gaff_mi
 	parts["gaff_base_ang"] = g_ang
 
-	var sail_hex := "#eeeae2" if white_sails else "#7a2826"
+	var sail_hex := str(opts.get("sail_col", "#eae0cc" if white_sails else "#882118"))
 	var mc := [[0.07, 0.05], [-(boom_len - 0.12), 0.06], peak, throat]
 	var uv_f := _sail_uv_frame(mc)
 	var poly := []
@@ -892,17 +920,17 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	# Hiking crew (2 primary + 2 optional scouts for 2/3/4 crew load!)
 	if with_crew:
-		var helm := _build_person(Color(0.95, 0.45, 0.08))
+		var helm := _build_person(Color(0.98, 0.36, 0.05), Color(0.10, 0.22, 0.52))
 		group.add_child(helm)
-		var mate := _build_person(Color(0.95, 0.75, 0.10))
+		var mate := _build_person(Color(0.98, 0.74, 0.06), Color(0.76, 0.12, 0.14))
 		group.add_child(mate)
 		parts["crew"].append({"node": helm, "x": -1.6, "s": 1.0})
 		parts["crew"].append({"node": mate, "x": -0.25, "s": 1.0})
 		if bool(opts.get("fsi", false)):
-			var s3 := _build_person(Color(0.22, 0.68, 0.35))
+			var s3 := _build_person(Color(0.08, 0.68, 0.34), Color(0.95, 0.70, 0.08))
 			s3.visible = false
 			group.add_child(s3)
-			var s4 := _build_person(Color(0.22, 0.52, 0.88))
+			var s4 := _build_person(Color(0.12, 0.46, 0.95), Color(0.96, 0.34, 0.08))
 			s4.visible = false
 			group.add_child(s4)
 			parts["crew"].append({"node": s3, "x": -0.75, "s": 1.0})

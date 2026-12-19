@@ -13,6 +13,8 @@ var water_inner: MeshInstance3D
 var water_outer: MeshInstance3D
 var mat_inner: ShaderMaterial
 var mat_outer: ShaderMaterial
+var refl_vp: SubViewport = null
+var refl_cam: Camera3D = null
 
 var wake: Array = []          # [{x, z, age, s}]
 var wake_timer: float = 0.0
@@ -29,6 +31,27 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	mat_outer = ShaderMaterial.new()
 	mat_outer.shader = sh
 
+	# Real-time Planar Reflection SubViewport (renders layer 1: sky, boat, sails, trees, windmills, skyline)
+	refl_vp = SubViewport.new()
+	refl_vp.name = "WaterReflectionViewport"
+	refl_vp.size = Vector2i(640, 360)
+	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	refl_vp.msaa_3d = Viewport.MSAA_DISABLED
+	refl_vp.use_occlusion_culling = false
+	refl_vp.positional_shadow_atlas_size = 0
+	add_child(refl_vp)
+
+	refl_cam = Camera3D.new()
+	refl_cam.name = "WaterReflectionCamera"
+	refl_cam.cull_mask = 1 # Exclude water (layer 2) from reflections
+	refl_cam.fov = 55.0
+	refl_cam.near = 0.35
+	refl_cam.far = 12000.0
+	refl_cam.current = true
+	refl_vp.add_child(refl_cam)
+
+	var refl_tex := refl_vp.get_texture()
+
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_sdf", lake.sdf_tex)
 		m.set_shader_parameter("u_sdf_xf", lake.sdf_xf)
@@ -36,14 +59,16 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 		m.set_shader_parameter("u_sun", sun_dir.normalized())
 		m.set_shader_parameter("u_sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b))
 		m.set_shader_parameter("u_fog_col", Vector3(fog_col.r, fog_col.g, fog_col.b))
-		m.set_shader_parameter("u_fog_density", 0.0003)
-		m.set_shader_parameter("u_has_refl", false)
+		m.set_shader_parameter("u_fog_density", 0.00028)
+		m.set_shader_parameter("u_refl", refl_tex)
+		m.set_shader_parameter("u_has_refl", true)
 		m.set_shader_parameter("u_inner", Vector3(0.0, 0.0, WATER_HALF))
 	mat_inner.set_shader_parameter("u_outer", 0.0)
 	mat_outer.set_shader_parameter("u_outer", 1.0)
 
 	water_inner = MeshInstance3D.new()
 	water_inner.name = "WaterInner"
+	water_inner.layers = 2
 	water_inner.mesh = _make_inner_water_mesh(WATER_SEG, WATER_HALF)
 	water_inner.material_override = mat_inner
 	water_inner.extra_cull_margin = 500.0
@@ -52,6 +77,7 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 
 	water_outer = MeshInstance3D.new()
 	water_outer.name = "WaterOuter"
+	water_outer.layers = 2
 	var outer_plane := PlaneMesh.new()
 	outer_plane.size = Vector2(9000.0, 9000.0)
 	outer_plane.subdivide_width = 8
@@ -122,7 +148,26 @@ func clear_wake() -> void:
 	wake.clear()
 
 
-func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float) -> void:
+func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null) -> void:
+	# Sync real-time planar reflection camera (mirrored across water plane y = 0)
+	if main_cam != null and refl_vp != null and refl_cam != null:
+		var root_vp := get_viewport()
+		if root_vp != null:
+			if refl_vp.world_3d != root_vp.world_3d:
+				refl_vp.world_3d = root_vp.world_3d
+			var vs := root_vp.get_visible_rect().size
+			var tw := maxi(320, int(vs.x * 0.5))
+			var th := maxi(180, int(vs.y * 0.5))
+			if refl_vp.size.x != tw or refl_vp.size.y != th:
+				refl_vp.size = Vector2i(tw, th)
+		var p := main_cam.global_position
+		var fwd := -main_cam.global_transform.basis.z
+		var r_pos := Vector3(p.x, -p.y, p.z)
+		var r_fwd := Vector3(fwd.x, -fwd.y, fwd.z).normalized()
+		if absf(r_fwd.y) < 0.995:
+			refl_cam.fov = main_cam.fov
+			refl_cam.look_at_from_position(r_pos, r_pos + r_fwd * 20.0, Vector3.UP)
+
 	# Snap inner grid to 4 m around camera
 	const SNAP := 4.0
 	var ix := roundf(cam_pos.x / SNAP) * SNAP

@@ -56,21 +56,21 @@ func _build_terrain() -> void:
 			var l := lake.lu_at(x, z)
 			var c: Color
 			if s < 0.0:
-				c = Color(0.26, 0.23, 0.15)
+				c = Color(0.14, 0.14, 0.10)
 			elif lake.is_beach(x, z, s) or (l == 5 and s < 90.0):
-				c = Color(0.82, 0.74, 0.55)
+				c = Color(0.76, 0.60, 0.36)
 			elif s < 3.5:
-				c = Color(0.40, 0.37, 0.25)
+				c = Color(0.24, 0.22, 0.14)
 			elif l == 4:
-				c = Color(0.62, 0.59, 0.52)
+				c = Color(0.46, 0.42, 0.36)
 			elif l == 6:
-				c = Color(0.70, 0.33, 0.20)
+				c = Color(0.66, 0.24, 0.14)
 			elif l == 3:
-				c = Color(0.44, 0.43, 0.41).lerp(Color(0.32, 0.42, 0.22), nv * 0.5)
+				c = Color(0.32, 0.30, 0.31).lerp(Color(0.22, 0.32, 0.14), nv * 0.5)
 			elif l == 2:
-				c = Color(0.38, 0.55, 0.22).lerp(Color(0.45, 0.60, 0.26), nv)
+				c = Color(0.24, 0.42, 0.12).lerp(Color(0.34, 0.50, 0.16), nv)
 			else:
-				c = Color(0.20, 0.30, 0.12).lerp(Color(0.26, 0.36, 0.15), nv)
+				c = Color(0.11, 0.22, 0.08).lerp(Color(0.18, 0.28, 0.10), nv)
 			cols[k] = c
 
 	var indices := PackedInt32Array()
@@ -98,10 +98,8 @@ func _build_terrain() -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
-	mat.metallic = 0.0
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/terrain.gdshader")
 
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
@@ -134,7 +132,7 @@ func _build_terrain() -> void:
 	var r_mesh := ArrayMesh.new()
 	r_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r_arr)
 	var far_mat := StandardMaterial3D.new()
-	far_mat.albedo_color = Color(0.30, 0.40, 0.22)
+	far_mat.albedo_color = Color(0.14, 0.22, 0.11)
 	far_mat.roughness = 0.95
 	var far := MeshInstance3D.new()
 	far.name = "FarGround"
@@ -272,17 +270,29 @@ func _build_vegetation() -> void:
 		if s < 15.0 and t_type < 0.7:
 			r = 4.0 + env.rnd() * 2.0
 			h = 7.0 + env.rnd() * 3.0
-			col = Color(0.42, 0.52, 0.24)
+			col = Color(0.34, 0.44, 0.14) if env.rnd() > 0.28 else Color(0.72, 0.52, 0.12)
 			sc = Vector3(r, r * 0.7, r)
 		elif t_type < 0.15:
 			r = 1.8 + env.rnd() * 0.6
 			h = 20.0 + env.rnd() * 8.0
-			col = Color(0.20, 0.32, 0.12)
+			col = Color(0.09, 0.22, 0.09)
 			sc = Vector3(r, h * 0.33, r)
 		else:
 			r = 3.4 + env.rnd() * 3.0
 			h = 11.0 + env.rnd() * 9.0
-			col = Color(0.18 + env.rnd() * 0.1, 0.30 + env.rnd() * 0.12, 0.10 + env.rnd() * 0.05)
+			var hue_pick := env.rnd()
+			if hue_pick < 0.12:
+				# Vivid golden birch / poplar
+				col = Color(0.78 + env.rnd() * 0.14, 0.52 + env.rnd() * 0.14, 0.08)
+			elif hue_pick < 0.22:
+				# Rich burnt copper / beech
+				col = Color(0.68 + env.rnd() * 0.12, 0.26 + env.rnd() * 0.10, 0.08)
+			elif hue_pick < 0.29:
+				# Deep autumn crimson maple
+				col = Color(0.56 + env.rnd() * 0.14, 0.11 + env.rnd() * 0.06, 0.09)
+			else:
+				# Rich deep emerald & pine forest greens
+				col = Color(0.10 + env.rnd() * 0.10, 0.24 + env.rnd() * 0.14, 0.07 + env.rnd() * 0.05)
 			sc = Vector3(r, r * (0.8 + env.rnd() * 0.4), r)
 
 		var rot := Basis(Vector3.UP, env.rnd() * TAU)
@@ -383,17 +393,25 @@ func _build_vegetation() -> void:
 	add_child(reeds_n)
 
 
-static func _make_facade_tex(floors: int, cols_n: int, base_hex: String, win_hex: String) -> ImageTexture:
+static func _make_facade_pair(floors: int, cols_n: int, base_hex: String, win_hex: String, lit_prob: float, seed_val: int) -> Dictionary:
 	var s := 128
 	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
+	var em_img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
 	var base_c := Color.html(base_hex)
 	var win_c := Color.html(win_hex)
-	var frame_c := Color.html("#f4f1ea")
+	var frame_c := Color.html("#e8dfd2")
+	var lit_warm1 := Color.html("#ffbe5c")
+	var lit_warm2 := Color.html("#ff9642")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
 	img.fill(base_c)
+	em_img.fill(Color(0.0, 0.0, 0.0, 1.0))
 	var fh := float(s) / float(floors)
 	var cw := float(s) / float(cols_n)
 	for f in range(floors):
 		for c in range(cols_n):
+			var is_lit := rng.randf() < lit_prob
+			var lc := lit_warm1.lerp(lit_warm2, rng.randf())
 			var x0 := int(c * cw + cw * 0.2)
 			var y0 := int(f * fh + fh * 0.22)
 			var x1 := int(c * cw + cw * 0.8)
@@ -401,11 +419,21 @@ static func _make_facade_tex(floors: int, cols_n: int, base_hex: String, win_hex
 			for y in range(maxi(0, y0 - 2), mini(s, y1 + 2)):
 				for x in range(maxi(0, x0 - 2), mini(s, x1 + 2)):
 					if x >= x0 and x < x1 and y >= y0 and y < y1:
-						img.set_pixel(x, y, win_c)
+						img.set_pixel(x, y, lc if is_lit else win_c)
+						if is_lit:
+							em_img.set_pixel(x, y, lc)
 					else:
 						img.set_pixel(x, y, frame_c)
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	em_img.generate_mipmaps()
+	return {
+		"albedo": ImageTexture.create_from_image(img),
+		"emission": ImageTexture.create_from_image(em_img),
+	}
+
+
+static func _make_facade_tex(floors: int, cols_n: int, base_hex: String, win_hex: String) -> ImageTexture:
+	return _make_facade_pair(floors, cols_n, base_hex, win_hex, 0.0, 101)["albedo"]
 
 
 static func _make_gable_prism_mesh() -> ArrayMesh:
@@ -437,29 +465,42 @@ func _build_buildings() -> void:
 	box.size = Vector3.ONE
 	var roof_mesh := _make_gable_prism_mesh()
 
+	var villa_pair := _make_facade_pair(2, 3, "#ffffff", "#18222e", 0.58, 1001)
 	var villa_mat := StandardMaterial3D.new()
-	villa_mat.albedo_texture = _make_facade_tex(2, 3, "#ffffff", "#2a3238")
+	villa_mat.albedo_texture = villa_pair["albedo"]
 	villa_mat.vertex_color_use_as_albedo = true
-	villa_mat.roughness = 0.85
+	villa_mat.roughness = 0.82
+	villa_mat.emission_enabled = true
+	villa_mat.emission_texture = villa_pair["emission"]
+	villa_mat.emission_energy_multiplier = 0.75
 
+	var flat_pair := _make_facade_pair(5, 6, "#ffffff", "#1a2430", 0.42, 2002)
 	var flat_mat := StandardMaterial3D.new()
-	flat_mat.albedo_texture = _make_facade_tex(5, 6, "#ffffff", "#2c343a")
+	flat_mat.albedo_texture = flat_pair["albedo"]
 	flat_mat.vertex_color_use_as_albedo = true
-	flat_mat.roughness = 0.85
+	flat_mat.roughness = 0.82
+	flat_mat.emission_enabled = true
+	flat_mat.emission_texture = flat_pair["emission"]
+	flat_mat.emission_energy_multiplier = 0.65
 
 	var roof_mat := StandardMaterial3D.new()
 	roof_mat.vertex_color_use_as_albedo = true
-	roof_mat.roughness = 0.9
+	roof_mat.roughness = 0.84
 	roof_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
+	var tower_pair := _make_facade_pair(14, 8, "#8c96a4", "#24303e", 0.36, 3003)
 	var tower_mat := StandardMaterial3D.new()
-	tower_mat.albedo_texture = _make_facade_tex(14, 8, "#d0d6dc", "#56636e")
+	tower_mat.albedo_texture = tower_pair["albedo"]
 	tower_mat.vertex_color_use_as_albedo = true
-	tower_mat.roughness = 0.75
+	tower_mat.roughness = 0.55
+	tower_mat.metallic = 0.25
+	tower_mat.emission_enabled = true
+	tower_mat.emission_texture = tower_pair["emission"]
+	tower_mat.emission_energy_multiplier = 0.85
 
-	var wall_cols := [Color(0.58, 0.27, 0.2), Color(0.92, 0.9, 0.85), Color(0.38, 0.22, 0.17), Color(0.75, 0.62, 0.48)]
-	var flat_cols := [Color(0.62, 0.36, 0.28), Color(0.80, 0.76, 0.68), Color(0.50, 0.48, 0.45), Color(0.55, 0.30, 0.24)]
-	var roof_cols := [Color(0.22, 0.18, 0.18), Color(0.48, 0.20, 0.14), Color(0.18, 0.20, 0.22)]
+	var wall_cols := [Color(0.56, 0.19, 0.13), Color(0.84, 0.76, 0.64), Color(0.32, 0.15, 0.11), Color(0.72, 0.48, 0.28)]
+	var flat_cols := [Color(0.54, 0.24, 0.17), Color(0.68, 0.60, 0.50), Color(0.36, 0.36, 0.40), Color(0.46, 0.20, 0.16)]
+	var roof_cols := [Color(0.14, 0.14, 0.18), Color(0.56, 0.19, 0.10), Color(0.16, 0.22, 0.28)]
 
 	var villas: Array = []
 	var flats: Array = []
@@ -512,6 +553,20 @@ func _build_buildings() -> void:
 		mi.material_override = conc
 		mi.position.y = float(part[3])
 		em.add_child(mi)
+	var em_beacon := MeshInstance3D.new()
+	var bs_m := SphereMesh.new()
+	bs_m.radius = 4.2
+	bs_m.height = 8.4
+	var b_mat := StandardMaterial3D.new()
+	b_mat.albedo_color = Color(1.0, 0.18, 0.12)
+	b_mat.emission_enabled = true
+	b_mat.emission = Color(1.0, 0.20, 0.10)
+	b_mat.emission_energy_multiplier = 4.5
+	em_beacon.mesh = bs_m
+	em_beacon.material_override = b_mat
+	em_beacon.position.y = 186.0
+	em.add_child(em_beacon)
+
 	var eb := deg_to_rad(243.0)
 	em.position = Vector3(sin(eb) * 4300.0, 0.0, -cos(eb) * 4300.0)
 	add_child(em)
@@ -733,13 +788,17 @@ func _build_marina() -> void:
 				add_child(bg)
 				moored.append(bg)
 
-	# Maasgroep 18 Clubhouse
+	# Maasgroep 18 Clubhouse (warm golden lit windows!)
 	var club_x := sx + gx * 24.0
 	var club_z := sz + gz * 24.0
 	var club_y := lake.ground_h(club_x, club_z, lake.land_sdf(club_x, club_z)) - 0.2
+	var club_pair := _make_facade_pair(1, 6, "#ffffff", "#1c2630", 0.75, 4004)
 	var club_mat := StandardMaterial3D.new()
-	club_mat.albedo_texture = _make_facade_tex(1, 6, "#ffffff", "#2a3540")
-	club_mat.albedo_color = Color(0.55, 0.42, 0.30)
+	club_mat.albedo_texture = club_pair["albedo"]
+	club_mat.albedo_color = Color(0.46, 0.30, 0.19)
+	club_mat.emission_enabled = true
+	club_mat.emission_texture = club_pair["emission"]
+	club_mat.emission_energy_multiplier = 1.15
 	var club := MeshInstance3D.new()
 	var cb := BoxMesh.new()
 	cb.size = Vector3(20.0, 4.5, 9.0)
@@ -791,13 +850,17 @@ func _build_marina() -> void:
 	flag_mesh_node.position = Vector3(0.9, 8.3, 0.0)
 	flag_pivot.add_child(flag_mesh_node)
 
-	# Pannenkoekhuis De Nachtegaal (east shore)
+	# Pannenkoekhuis De Nachtegaal (east shore — warm cozy lit windows!)
 	var pk_arr: Array = lake.poi.get("pannenkoek", [800.5, -346.4])
 	var pk_p := lake.place_on_land(float(pk_arr[0]), float(pk_arr[1]), 20.0)
 	var pk_y := lake.ground_h(pk_p.x, pk_p.y, lake.land_sdf(pk_p.x, pk_p.y)) - 0.1
+	var pav_pair := _make_facade_pair(1, 5, "#ffffff", "#22262e", 0.80, 5005)
 	var pav_mat := StandardMaterial3D.new()
-	pav_mat.albedo_texture = _make_facade_tex(1, 5, "#ffffff", "#3a3a3a")
-	pav_mat.albedo_color = Color(0.62, 0.48, 0.34)
+	pav_mat.albedo_texture = pav_pair["albedo"]
+	pav_mat.albedo_color = Color(0.52, 0.36, 0.22)
+	pav_mat.emission_enabled = true
+	pav_mat.emission_texture = pav_pair["emission"]
+	pav_mat.emission_energy_multiplier = 1.15
 	var pav := MeshInstance3D.new()
 	var pb := BoxMesh.new()
 	pb.size = Vector3(16.0, 5.0, 10.0)
@@ -840,9 +903,10 @@ func _build_ai_and_swans() -> void:
 		[-60.0, -250.0, 140.0, 170.0, 0.015],
 		[180.0, -20.0, 110.0, 190.0, -0.011],
 	]
+	var ai_sail_cols: Array[String] = ["#882118", "#1b468c", "#c87a14", "#ede2cc"]
 	for spec in specs:
 		var el := _safe_ellipse(float(spec[0]), float(spec[1]), float(spec[2]), float(spec[3]))
-		var b := boat_builder.build_lelievlet({"logo": false, "crew": true, "low_detail": true, "white": ai_boats.size() % 2 == 1})
+		var b := boat_builder.build_lelievlet({"logo": false, "crew": true, "low_detail": true, "sail_col": ai_sail_cols[ai_boats.size() % ai_sail_cols.size()]})
 		add_child(b["group"])
 		ai_boats.append({
 			"b": b,

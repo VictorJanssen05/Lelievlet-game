@@ -83,12 +83,12 @@ func _ready() -> void:
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
 
-	# 2. Sky, lighting, atmosphere
-	var sun_az := deg_to_rad(212.0)
-	var sun_el := deg_to_rad(27.0)
+	# 2. AAA Golden-Hour Sky, Volumetric Atmosphere, Lighting & Post-Processing
+	var sun_az := deg_to_rad(218.0)
+	var sun_el := deg_to_rad(17.0)
 	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
-	var fog_col := Color(0.70, 0.77, 0.83)
-	var sun_col := Color(1.0, 0.90, 0.75)
+	var fog_col := Color(0.26, 0.24, 0.36)
+	var sun_col := Color(1.0, 0.68, 0.36)
 
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
@@ -98,27 +98,77 @@ func _ready() -> void:
 
 	var sky_res := Sky.new()
 	sky_res.sky_material = sky_mat
+	sky_res.radiance_size = Sky.RADIANCE_SIZE_256
 	var world_env := WorldEnvironment.new()
 	var env_res := Environment.new()
 	env_res.background_mode = Environment.BG_SKY
 	env_res.sky = sky_res
 	env_res.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env_res.ambient_light_sky_contribution = 0.75
-	env_res.ambient_light_energy = 0.85
+	env_res.ambient_light_sky_contribution = 0.86
+	env_res.ambient_light_energy = 0.74
+	env_res.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+
+	# ACES Filmic tonemapping + rich golden-hour depth without crushing shadow detail
 	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env_res.tonemap_exposure = 1.05
+	env_res.tonemap_exposure = 0.92
+	env_res.tonemap_white = 6.5
+
+	# Grounded cockpit & deck contact shadows (SSAO) + subtle sky/sun bounce (SSIL)
+	env_res.ssao_enabled = true
+	env_res.ssao_radius = 1.15
+	env_res.ssao_intensity = 1.45
+	env_res.ssao_power = 1.4
+	env_res.ssao_detail = 0.6
+	env_res.ssil_enabled = true
+	env_res.ssil_radius = 4.0
+	env_res.ssil_intensity = 0.50
+
+	# Subtle cinematic golden-hour Bloom / Glow
+	env_res.glow_enabled = true
+	env_res.glow_normalized = false
+	env_res.glow_intensity = 0.34
+	env_res.glow_strength = 0.82
+	env_res.glow_bloom = 0.08
+	env_res.glow_hdr_threshold = 1.15
+	env_res.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+
+	# Richer darker color grading with vibrant colors
+	env_res.adjustment_enabled = true
+	env_res.adjustment_brightness = 0.98
+	env_res.adjustment_contrast = 1.09
+	env_res.adjustment_saturation = 1.24
+
+	# Exponential distance haze (keep fog_sky_affect = 0 so our volumetric clouds & sunset sky shine crisply!)
 	env_res.fog_enabled = true
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env_res.fog_light_color = fog_col
-	env_res.fog_density = 0.0003
+	env_res.fog_light_energy = 0.85
+	env_res.fog_sun_scatter = 0.28
+	env_res.fog_density = 0.00022
+	env_res.fog_sky_affect = 0.0
+	env_res.volumetric_fog_enabled = true
+	env_res.volumetric_fog_density = 0.00055
+	env_res.volumetric_fog_albedo = Color(0.88, 0.68, 0.56)
+	env_res.volumetric_fog_emission = Color(0.05, 0.04, 0.09)
+	env_res.volumetric_fog_emission_energy = 0.20
+	env_res.volumetric_fog_anisotropy = 0.62
+	env_res.volumetric_fog_length = 240.0
+	env_res.volumetric_fog_sky_affect = 0.0
+
 	world_env.environment = env_res
 	add_child(world_env)
 
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color.html("#fff0dc")
-	sun.light_energy = 2.0
+	sun.light_color = Color.html("#ffbe76")
+	sun.light_energy = 2.35
+	sun.light_volumetric_fog_energy = 0.95
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 60.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 140.0
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_blur = 1.35
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.2
 	sun.look_at_from_position(sun_dir * 40.0, Vector3.ZERO, Vector3.UP)
 	add_child(sun)
 
@@ -411,9 +461,9 @@ func _process(delta: float) -> void:
 			cpos.y = wh + 0.5
 		camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
 
-	# Water, sky, world, effects, audio
+	# Water, planar reflection, sky, world, effects, audio
 	var boat_dir := Vector2(fwd.x, fwd.z)
-	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), dt)
+	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
 	sky_mat.set_shader_parameter("u_time", sim_t)
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 	sun.look_at_from_position(phys.pos + sun_dir * 40.0, phys.pos, Vector3.UP)

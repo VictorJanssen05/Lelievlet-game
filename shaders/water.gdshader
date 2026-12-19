@@ -9,7 +9,7 @@ uniform float u_outer = 0.0;
 uniform sampler2D u_sdf : filter_linear, repeat_disable;
 uniform vec4 u_sdf_xf = vec4(-1200.0, -1200.0, 2400.0, 0.0);
 uniform sampler2D u_amp : filter_linear, repeat_disable;
-uniform sampler2D u_refl : filter_linear, repeat_disable;
+uniform sampler2D u_refl : source_color, filter_linear, repeat_disable;
 uniform bool u_has_refl = false;
 uniform vec3 u_sun = vec3(-0.47, 0.45, 0.76);
 uniform vec3 u_sun_col = vec3(1.0, 0.9, 0.75);
@@ -103,11 +103,18 @@ vec2 ripple(vec2 p, float t, float ang) {
 
 vec3 sample_fallback_sky(vec3 d) {
 	float y = max(d.y, 0.0);
-	vec3 zen = vec3(0.11, 0.27, 0.62);
-	vec3 hor = vec3(0.62, 0.74, 0.86);
-	vec3 col = mix(zen, hor, pow(1.0 - y, 3.5));
-	float sd = max(dot(d, normalize(u_sun)), 0.0);
-	col += vec3(1.0, 0.82, 0.55) * (pow(sd, 6.0) * 0.28 + pow(sd, 90.0) * 0.6);
+	vec3 sun_n = normalize(u_sun);
+	float sd = max(dot(d, sun_n), 0.0);
+	float sun_az_match = max(dot(normalize(vec2(d.x, d.z) + vec2(1e-5)), normalize(sun_n.xz + vec2(1e-5))), 0.0);
+	vec3 zen = vec3(0.055, 0.14, 0.36);
+	vec3 mid = vec3(0.14, 0.29, 0.58);
+	vec3 hor_cool = vec3(0.38, 0.32, 0.52);
+	vec3 hor_warm = vec3(0.90, 0.40, 0.19);
+	vec3 hor = mix(hor_cool, hor_warm, pow(sun_az_match, 1.8) * 0.85 + 0.15);
+	vec3 col = mix(mid, zen, pow(y, 0.52));
+	col = mix(col, hor, pow(1.0 - y, 3.2));
+	col += vec3(1.0, 0.56, 0.22) * (pow(sd, 4.5) * 0.42 + pow(sd, 28.0) * 0.50);
+	col += vec3(1.0, 0.78, 0.44) * pow(sd, 95.0) * 0.75;
 	return col;
 }
 
@@ -214,40 +221,57 @@ void fragment() {
 		rp += ripple(wp * 2.2, u_time * 1.5, wa) * (wake_n + bow) * 1.4;
 	}
 
-	vec3 N = normalize(v_normal + vec3(-rp.x, 0.0, -rp.y) * (detail + foam_w * 0.6));
+	vec3 N = normalize(v_normal + vec3(-rp.x, 0.0, -rp.y) * (detail + foam_w * 0.65));
 	float ndv = max(dot(N, V), 0.0);
-	float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+	float fres = 0.025 + 0.975 * pow(1.0 - ndv, 4.6);
 	vec3 R = reflect(-V, N);
 
 	vec3 refl;
 	if (u_has_refl) {
-		vec2 ruv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(-N.x, N.z) * 0.045 * (1.0 - smoothstep(40.0, 700.0, dist));
-		refl = texture(u_refl, clamp(ruv, vec2(0.001), vec2(0.999))).rgb * 0.9;
+		float dist_damp = 1.0 - smoothstep(30.0, 520.0, dist);
+		vec2 ruv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(-N.x, N.z) * (0.030 * dist_damp + 0.005);
+		refl = texture(u_refl, clamp(ruv, vec2(0.002), vec2(0.998))).rgb * 0.84;
 	} else {
-		refl = sample_fallback_sky(R) * 0.9;
+		refl = sample_fallback_sky(R) * 0.72;
 	}
 
-	float shallow_f = smoothstep(-12.0, -0.5, v_sdf);
-	vec3 body = mix(vec3(0.014, 0.040, 0.038), vec3(0.085, 0.11, 0.065), shallow_f * 0.85);
+	// Beer-Lambert depth absorption: deep midnight sapphire-teal open water -> luminous emerald shallows
+	float shallow_f = smoothstep(-14.0, -0.4, v_sdf);
+	vec3 body = mix(vec3(0.005, 0.028, 0.058), vec3(0.018, 0.115, 0.098), shallow_f * 0.90);
 	vec3 sun_n = normalize(u_sun);
-	float sun_up = max(sun_n.y, 0.1);
-	body *= 0.6 + 1.7 * sun_up;
-	body += vec3(0.025, 0.07, 0.05) * clamp(v_crest * 2.5, 0.0, 1.0) * (0.4 + 0.6 * max(dot(-V.xz, sun_n.xz), 0.0));
+	float sun_up = max(sun_n.y, 0.12);
+	body *= 0.62 + 1.40 * sun_up;
+	// Subsurface emerald-turquoise scattering through thin backlit wave crests
+	float sss_back = pow(max(dot(-V, sun_n - N * 0.45), 0.0), 3.0);
+	float crest_f = clamp(v_crest * 2.8, 0.0, 1.0);
+	body += vec3(0.012, 0.16, 0.17) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
 
-	vec3 col = mix(body, refl, fres);
+	vec3 col = mix(body, refl, fres * 0.88);
 	float sd = max(dot(R, sun_n), 0.0);
-	col += u_sun_col * (pow(sd, 1100.0) * 9.0 + pow(sd, 90.0) * 0.22);
+	// Crisp sparkling golden-copper solar glitter path across capillary ripples
+	col += u_sun_col * (pow(sd, 950.0) * 5.8 + pow(sd, 85.0) * 0.30 + pow(sd, 18.0) * 0.07);
 
 	float far_f = 1.0 - smoothstep(250.0, 1400.0, dist);
-	col *= mix(1.0, 0.62, smoothstep(1.04, 1.38, g) * far_f);
-	col = mix(col, col * 1.12 + vec3(0.02, 0.025, 0.03), (1.0 - smoothstep(0.6, 0.92, g)) * far_f);
+	// Rich dark indigo wind-gust patches ("vlagen") vs warm shimmering lulls
+	col *= mix(1.0, 0.54, smoothstep(1.04, 1.38, g) * far_f);
+	col = mix(col, col * 1.16 + vec3(0.022, 0.014, 0.010), (1.0 - smoothstep(0.6, 0.92, g)) * far_f);
 
-	float fn = vns(wp * 1.3 + vec2(u_time * 0.3, 0.0)) * vns(wp * 3.1 - u_time * 0.2);
-	float shore_foam = smoothstep(-3.8, -0.3, v_sdf) * smoothstep(0.12, 0.42, fn + 0.22 * sin(u_time * 1.3 + v_sdf * 2.0));
-	float foam = clamp(max(shore_foam * 0.55, foam_w * smoothstep(0.12, 0.5, fn + 0.18)), 0.0, 0.85);
-	col = mix(col, vec3(0.86, 0.9, 0.88) * (0.55 + 0.7 * sun_up), foam);
+	// Multi-scale lacy foam filaments for wake, bow wave, shoreline surf & strong-wind whitecaps
+	float fn1 = vns(wp * 1.45 + vec2(u_time * 0.32, -u_time * 0.12));
+	float fn2 = vns(wp * 4.2 - vec2(u_time * 0.24, u_time * 0.31));
+	float fn3 = vns(wp * 9.5 + vec2(u_time * 0.45, u_time * 0.2));
+	float lace = fn1 * 0.55 + fn2 * 0.30 + fn3 * 0.15;
+	float shore_foam = smoothstep(-3.6, -0.25, v_sdf) * smoothstep(0.42, 0.74, lace + 0.14 * sin(u_time * 1.5 + v_sdf * 2.2));
+	float whitecap = smoothstep(0.28, 0.55, v_crest) * smoothstep(0.48, 0.76, lace) * smoothstep(6.5, 11.0, u_wind_spd) * 0.65;
+	float wake_foam = foam_w * smoothstep(0.26, 0.62, lace + foam_w * 0.22);
+	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), whitecap), 0.0, 0.88);
+	// Warm golden-lit foam crest with cool indigo shadow depth
+	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.96, 0.84, 0.72), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
+	col = mix(col, foam_col, foam);
 
 	float fog_f = 1.0 - exp(-pow(dist * u_fog_density, 2.0));
-	col = mix(col, u_fog_col, clamp(fog_f, 0.0, 1.0));
+	// Warm atmospheric sun-scatter inside distance haze
+	vec3 fog_tinted = u_fog_col + u_sun_col * pow(max(dot(-V, sun_n), 0.0), 4.0) * 0.18;
+	col = mix(col, fog_tinted, clamp(fog_f, 0.0, 1.0));
 	ALBEDO = col;
 }

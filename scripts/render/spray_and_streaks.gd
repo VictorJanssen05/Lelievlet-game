@@ -25,7 +25,7 @@ func setup(env: EnvState) -> void:
 	drop.rings = 4
 	var smat := StandardMaterial3D.new()
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.albedo_color = Color(0.96, 0.98, 0.99, 0.78)
+	smat.albedo_color = Color(1.0, 0.90, 0.78, 0.76)
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.no_depth_test = false
 	drop.material = smat
@@ -125,5 +125,5 @@ func update_effects(env: EnvState, cam_pos: Vector3, boat_pos: Vector3, boat_dir
 		_streaks_im.surface_add_vertex(Vector3(sx, sy, sz))
 		_streaks_im.surface_add_vertex(Vector3(sx - wv.x * length, sy, sz - wv.y * length))
 	_streaks_im.surface_end()
-	var op := clampf(env.wind_speed / 90.0, 0.03, 0.11) * (1.0 - EnvState.smooth_step(8.0, 30.0, cam_pos.y))
-	_streaks_mat.albedo_color = Color(1.0, 1.0, 1.0, op)
+	var op := clampf(env.wind_speed / 95.0, 0.03, 0.10) * (1.0 - EnvState.smooth_step(8.0, 30.0, cam_pos.y))
+	_streaks_mat.albedo_color = Color(1.0, 0.88, 0.72, op)
