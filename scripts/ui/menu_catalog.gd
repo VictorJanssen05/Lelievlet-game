@@ -65,3 +65,22 @@ const TIERS: Array[Dictionary] = [
 	{"naam": "Tier 4: Stromend water", "parkoersen": ["De stromende rivier oversteken", "Stroom mee, stroom tegen", "Aanleggen op stromend water", "De stromende geul & kribben"]},
 	{"naam": "Tier 5: BPR & druk vaarwater", "parkoersen": ["Bakboord vs. stuurboord", "Loef wijkt voor lij & inhalen", "Drukke vaargeul", "Eindexamen: zondagmiddag op de plas"]},
 ]
+
+## Wedstrijdzeilen (GAMEPLAN.md §6.1 / Fase 7). Nu: aftellen + wedstrijdklok, nog zonder boeien en tegenstanders.
+const RACES: Array[Dictionary] = [
+	{"id": "R-UPDOWN", "naam": "Up-and-down", "speelbaar": true, "aftellen": 30.0,
+		"uitleg": "Kruisen naar de loefboei, voor de wind terug naar de lijboei. 2 rondes.",
+		"opdracht": "Wacht het aftellen af en ga pas op de toeter van start."},
+	{"id": "R-DRIEHOEK", "naam": "Olympische driehoek", "speelbaar": true, "aftellen": 30.0,
+		"uitleg": "Kruisrak, ruim rak, voor de wind en weer een kruisrak.",
+		"opdracht": "Wacht het aftellen af en ga pas op de toeter van start."},
+	{"id": "R-PLAS", "naam": "Rondje Kralingse Plas", "speelbaar": true, "aftellen": 30.0,
+		"uitleg": "Lange baan langs de molens, eilandjes en windschaduw.",
+		"opdracht": "Wacht het aftellen af en ga pas op de toeter van start."},
+]
+
+const RACE_OPPONENTS: Array[Dictionary] = [
+	{"naam": "Tegen AI-vletten", "uitleg": "3 computer-vletten op echte fysica (WP-7.2 en WP-7.3)."},
+	{"naam": "Tegen de snelste tijd (ghost)", "uitleg": "Race tegen het baanrecord (WP-6.3)."},
+	{"naam": "Met vrienden (LAN of online)", "uitleg": "Samen op het water in het clubhuis of via een kamercode (Fase 8)."},
+]

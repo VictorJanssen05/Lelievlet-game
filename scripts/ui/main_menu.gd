@@ -70,7 +70,7 @@ func _build_home() -> Control:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 20)
 	center.add_child(row)
 	_first_button = _mode_card(row, "Vrij rondzeilen",
 		"Vaar vrij over de Kralingse Plas. Geen opdrachten, gewoon lekker zeilen en uitproberen.",
@@ -81,12 +81,15 @@ func _build_home() -> Control:
 	_mode_card(row, "CWO-oefenen",
 		"Oefen losse manoeuvres: overstag, gijpen, opstoppen, bijliggen, aanleggen en meer.",
 		"Kies manoeuvre", _open_manoeuvres)
+	_mode_card(row, "Wedstrijdzeilen",
+		"Start met aftellen en race over een wedstrijdbaan. Later ook tegen AI-vletten en vrienden.",
+		"Kies wedstrijd", _open_races)
 	return center
 
 
 func _mode_card(parent: Control, title: String, text: String, button: String, on_press: Callable) -> Button:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(320, 300)
+	panel.custom_minimum_size = Vector2(270, 300)
 	panel.add_theme_stylebox_override("panel", _box(CARD, 16, 24))
 	parent.add_child(panel)
 	var vb := VBoxContainer.new()
@@ -187,6 +190,24 @@ func _open_courses() -> void:
 	free.pressed.connect(func(): GameState.start(GameState.Mode.VRIJ_VAREN))
 	_sub_list.add_child(free)
 	_show_sub(free)
+
+
+func _open_races() -> void:
+	_clear_sub("Wedstrijdzeilen: kies een baan")
+	_sub_list.add_child(_note("Je start met het officiële aftellen (30 s, 10 s, toeter) en de klok loopt tot je stopt. Boeien, startlijn en tegenstanders komen later (Fase 7)."))
+	_sub_list.add_child(_label("Wedstrijdbanen", 18, ACCENT))
+	var first: Button = null
+	for r in MenuCatalog.RACES:
+		var b := _entry(r["naam"], r["uitleg"], r["speelbaar"])
+		if r["speelbaar"]:
+			var info: Dictionary = r
+			b.pressed.connect(func(): GameState.start(GameState.Mode.RACE, info["id"], info))
+			if first == null:
+				first = b
+	_sub_list.add_child(_label("Tegenstanders", 18, ACCENT))
+	for t in MenuCatalog.RACE_OPPONENTS:
+		_entry(t["naam"], t["uitleg"], false)
+	_show_sub(first)
 
 
 func _clear_sub(title: String) -> void:

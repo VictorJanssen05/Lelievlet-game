@@ -31,6 +31,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Wedstrijdzeilen in het hoofdmenu (aftellen + wedstrijdklok)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** uitbreiding op `WP-1.1`, kleine voorloper van `WP-7.3` (`RaceManager`)
+- **Wat is er veranderd:**
+  - Vierde kaart in het hoofdmenu: **Wedstrijdzeilen**, met de banen Up-and-down, Olympische driehoek en Rondje Kralingse Plas, en de tegenstanders (AI-vletten, ghost, vrienden) als "binnenkort".
+  - Een baan kiezen start het spel in modus `RACE` met een **wedstrijdklok**: 30 s aftellen, grote 10-3-2-1-signalen, "TOETER! Start!" en daarna een lopende racetijd. R = boot terug + opnieuw aftellen.
+  - Nieuw `RaceClock` (`scripts/gameplay/race_clock.gd`): pure logica (aftellen, signalen, racetijd) die `RaceManager` later kan hergebruiken.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/gameplay/race_clock.gd`; gewijzigd `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd` (`RACES`, `RACE_OPPONENTS`), `scripts/ui/mode_banner.gd` (klok), `scripts/main.gd` (2 regels: R herstart de klok), `tests/test_menu.gd` (+9 checks).
+- **Getest:** headless `test_menu.gd` 26/26, `test_sail.gd` 43/43, `test_physics4.gd`, `test_manoeuvres.gd` en `test_bpr.gd` groen. Menu en wedstrijdlijst met beeld bekeken (schermafbeelding). Klok in het 3D-spel alleen headless getest.
+- **Let op voor teamgenoten:** de drie banen hebben nog **geen boeien of startlijn**; ze verschillen nu alleen in naam en uitleg. Wie `WP-7.3` oppakt: `data/courses/race_*.json` + boeien, en `RaceClock` gebruiken voor de startprocedure. De baan-id's staan in `MenuCatalog.RACES` (`R-UPDOWN`, `R-DRIEHOEK`, `R-PLAS`).
+
+---
+
 ### 2026-12-19 — BPR-scheidsrechter: wie moet wijken? (`WP-5.2`)
 - **Door:** Casper (via Claude Code)
 - **Werkpakket:** `WP-5.2` — `BPRReferee` (Scheidsrechter & Leer-Feedback)
