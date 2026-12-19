@@ -1,6 +1,6 @@
 # Plan: personages, rondlopen en op- en afstappen
 
-Status: **gekozen: optie A, later B** (Sasha, 19-12-2026). **Stap 1 en 2 zijn gebouwd** (lopen, zwemmen, in- en uitstappen, stuurman en bemanningslid in de boot). Volgende: stap 3 (scherm om je zeiler aan te passen).
+Status: **gekozen: optie A, later B** (Sasha, 19-12-2026). **Stap 1 en 2 zijn gebouwd** (lopen, zwemmen, in- en uitstappen, stuurman en bemanningslid in de boot). Volgende: stap 3 (scherm om je zeiler aan te passen), zie het plan van aanpak hieronder.
 
 ## Wat we willen
 
@@ -91,6 +91,51 @@ Net als Lil Gator Game: je speelt een **eend, fuut, bever, reiger of kikker** me
 3. **Aanpassen:** scherm "Jouw zeiler" bij de start, keuze bewaard op het apparaat.
 4. **Meerdere personages:** samen in één boot (stoel kiezen, fok bedienen), andere spelers lopend zien.
 5. **Extra's:** zwemmen na omslaan, zwaaien, het clubhuis in, en spullen die je kunt vinden of verdienen (zoals de verzamelspullen in Lil Gator Game).
+
+## Stap 3: plan van aanpak "Jouw zeiler" (voorstel 19-12-2026)
+
+**Doel:** in een paar tikken een zeiler maken die je herkent als "van jou", op de laptop en op de telefoon, zonder dat het spel daar zwaarder van wordt.
+
+### Hoe het eruitziet
+- **Geen apart 3D-venster.** De camera zoomt in op je eigen zeiler op de steiger (van voren, licht van opzij). Zo zie je hem meteen in de echte wereld, en kost het geen extra rekenkracht. Slepen draait het figuur rond.
+- **Paneel:** op de laptop rechts, op de telefoon onderin (het figuur blijft dan bovenin zichtbaar). Tabbladen:
+  1. **Gezicht:** huidskleur.
+  2. **Haar:** kapsel (6) en haarkleur (6).
+  3. **Hoofd:** hoed (geen / pet / muts / zonnehoed) en kleur.
+  4. **Kleding:** kleur jas en broek.
+  5. **Scouting:** zwemvest aan/uit, das met twee kleuren.
+  6. **Naam:** het naamveld (staat nu in het hulpscherm) komt hierheen.
+- **Knoppen onderin:** 🎲 **Willekeurig**, ↶ **Terug** (vorige keuze), ✔ **Klaar**. Bij Klaar zwaait je zeiler even.
+- Kleuren als ronde vakjes, kapsels en hoeden als knoppen met naam. Alles groot genoeg voor een vinger (minstens 44 px).
+
+### Wanneer
+- **Eerste keer:** na "Beginnen" opent "Jouw zeiler" vanzelf. Daarna nooit meer vanzelf.
+- **Later:** knop 👕 in het rijtje knoppen en toets **P** ("pak"). Alleen te voet; in de boot zegt de knop "Stap eerst uit".
+- Terwijl het paneel open is, staat lopen stil en doen de toetsen niets in het spel.
+
+### Opslaan en samen varen
+- Bewaard op je eigen apparaat (`localStorage` `lv_look`, zoals nu). Kapotte of oude gegevens worden gerepareerd door `cleanLook()`.
+- **Samen varen:** je uiterlijk gaat mee in je status (een rijtje van ~10 getallen). Andere spelers zien dan **jouw zeiler aan het roer van jouw boot**, in plaats van het oude poppetje. Lopend zien van andere spelers blijft voor stap 4.
+
+### Bouwen in deze volgorde
+| | Wat | Bestand |
+|---|---|---|
+| 3a | Paneel met tabbladen, keuzes werken direct op het figuur, opslaan | nieuw `src/ui/wardrobe.js`, CSS in `src/index.html` |
+| 3b | Camera-close-up en ronddraaien met slepen, lopen pauzeren | `src/core/walker.js`, `src/core/loop.js` |
+| 3c | Willekeurig, Terug, Klaar met zwaaien (nieuwe beweging `wave`) | `src/render/character.js` |
+| 3d | Eerste keer vanzelf openen, knop 👕 en toets P, naamveld verhuist | `src/ui/input.js`, `src/core/multiplayer.js` |
+| 3e | Uiterlijk meesturen; zeilers aan het roer van andere spelers | `src/core/multiplayer.js` |
+| 3f | Testen (laptop, telefoon, licht/donker water op de achtergrond), documenten bijwerken | `WIJZIGINGEN.md`, `CLAUDE.md` |
+
+### Testen
+- In de browser (Playwright): paneel openen, elke keuze aanklikken, controleren dat het figuur verandert, pagina herladen en controleren dat de keuze er nog is, kapotte `lv_look` in `localStorage` zetten en controleren dat het spel gewoon start.
+- Telefoonformaat 390×844: paneel past, figuur zichtbaar, knoppen groot genoeg. Foto's maken van een paar zeilers.
+- `npm run check` groen.
+
+### Te beslissen door Sasha
+1. **Extra spullen**, nu of later? Bijvoorbeeld: bril of zonnebril, sproeten, baard, scoutingblouse in plaats van jas, rugzak, zeilhandschoenen.
+2. **Kleuren van de das:** moet de das van de Maasgroep er standaard in, en welke kleuren zijn dat?
+3. **Bemanningslid** ook kunnen aanpassen, of blijft dat een willekeurige zeiler?
 
 ## Bronnen
 
