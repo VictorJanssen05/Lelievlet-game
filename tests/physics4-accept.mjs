@@ -1,6 +1,6 @@
 // Fase 6: headless acceptance tests for the 4-DOF physics (no canvas, no DOM). Each test logs
 // u, v, heelDeg, leewayDeg, alphaMain, alphaJib, headerDeg, upwashDeg, dumpingFactor, x_CE, x_CLR, x_pivot, rudderStalled.
-// Run with: npm run test:phys4 (not part of npm test while tests 2 and 6 are open, see DECISIONS.md)
+// Run with: npm run test:phys4 (not part of npm test while test 2 is open, see DECISIONS.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPhys4 } from './phys4-load.mjs';
@@ -178,4 +178,32 @@ test('9. Gentry: auto vs hoisted_none -> header op mainLow, dumping > 1 op fok; 
   const D = avg(b, inp, envKn(10), 4, psiFor(50));
   log('strakke fok, gevierd groot', D);
   assert.equal(D.telltales.mainLow, 'luffing');
+});
+
+// Fase 7 (game): a player must be able to tack and gybe with full helm. Tiller 0.6 rad = full rudder in the game.
+test('10. overstag en gijpen met vol roer (10 kn): lukt binnen 20 s, boot houdt vaart', () => {
+  const env = envKn(10);
+  // tack: SB tack at 50 deg, then full helm to windward until the wind is on the other side
+  const b = P.P4Solver.createBoat({ psi: psiFor(50), u: 1.4 });
+  const inp = controls({ mainSheetMax: 0.43, jibSheetMax: 0.375 });
+  run(b, inp, env, 40, psiFor(50));
+  const kn0 = b.u / KN; let t = 0, maxR = 0;
+  inp.tillerAngle = -0.6;                                         // bow to SB = towards the wind (wind from SB)
+  while (b.psi < deg(40) && t < 25) { run(b, inp, env, 0.1); t += 0.1; maxR = Math.max(maxR, toDeg(Math.abs(b.r))); }
+  run(b, inp, env, 15, psiFor(50, 'bb'));
+  console.log(`# overstag: ${t.toFixed(1)} s, max ${maxR.toFixed(1)} deg/s, ${f(kn0)} kn -> ${f(b.u / KN)} kn`);
+  assert.ok(t < 20, `overstag duurde ${t.toFixed(1)} s`);
+  assert.ok(b.u / KN > 1.5, 'weer op snelheid na overstag');
+
+  // gybe: broad reach on SB tack (wind from SB, boom to port), full helm away from the wind until the boom comes over
+  const g = P.P4Solver.createBoat({ psi: psiFor(120), u: 1.4 });
+  const gi = controls({ mainSheetMax: 1.06, jibSheetMax: 0.87 });
+  run(g, gi, env, 30, psiFor(120));
+  const side0 = Math.sign(g.sail.deltaMain); let tg = 0;
+  gi.tillerAngle = 0.6;                                           // bow to port = away from the wind
+  while (Math.sign(g.sail.deltaMain) === side0 && tg < 25) { run(g, gi, env, 0.1); tg += 0.1; }
+  run(g, gi, env, 15, psiFor(130, 'bb'));
+  console.log(`# gijp: giek over na ${tg.toFixed(1)} s, daarna ${f(g.u / KN)} kn`);
+  assert.ok(tg < 20, `gijp duurde ${tg.toFixed(1)} s`);
+  assert.ok(g.u / KN > 1.5, 'weer op snelheid na gijp');
 });

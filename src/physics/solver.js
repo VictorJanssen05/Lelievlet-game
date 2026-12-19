@@ -73,7 +73,7 @@ const P4Solver = (() => {
       (f.sumFx + M_v * v * r) / M_u,           // du/dt (Coriolis / Munk)
       (f.sumFy - M_u * u * r) / M_v,           // dv/dt
       f.sumK / J_x,                            // dp/dt
-      f.sumN / J_z,                            // dr/dt
+      (f.sumN - (mp.m22 - mp.m11) * u * v) / J_z, // dr/dt (+ Munk moment: added mass turns a sliding hull broadside)
     ];
   }
 
