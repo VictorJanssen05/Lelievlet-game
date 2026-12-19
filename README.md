@@ -26,7 +26,8 @@ Open de map in Claude Code; het leest `CLAUDE.md` automatisch. Zeg wat er moet v
 | Laptop | Wat |
 |---|---|
 | WASD / pijltjes | lopen (te voet) · Shift rennen · spatie springen |
-| Enter | instappen bij je boot / uitstappen naast steiger of kant |
+| Enter | instappen bij je boot / uitstappen naast steiger of kant / op een bankje zitten |
+| Y | zwaaien |
 | A / D | sturen |
 | W / S | grootschoot aantrekken / vieren |
 | Q / E | fokkenschoot zelf aantrekken / vieren (zet de automatische fok uit) |

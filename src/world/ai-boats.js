@@ -62,7 +62,10 @@ function updateAI(A, dt) {
   A.side += clamp((A.st.crewSide || 1) - A.side, -dt * 2, dt * 2);
   const heelVis = (0.05 + 0.12 * Math.sin(Math.min(twaR, Math.PI / 2))) * ENV.windSpeed / 6 * clamp(A.v / 1.6, 0, 1);
   seat(A.helm, -1.6, A.side, 'helm', simT + A.ph, heelVis); holdTiller(A.helm, A.b, A.side);
+  const myPos = me.mode === 'foot' ? [me.x, me.z] : [B.body.position.x, B.body.position.z], dMe = Math.hypot(myPos[0] - A.x, myPos[1] - A.z);
+  if (dMe < 18 && !A.waved) { A.waved = true; A.waveT = 2.5; } if (dMe > 40) A.waved = false; if (A.waveT > 0) A.waveT -= dt;
   seat(A.crew, -0.35, A.side, 'hike', simT + A.ph * 2, heelVis);
+  if (A.waveT > 0 && Math.abs(A.side) > 0.7) A.crew.pose({ mode: 'wave', seated: true, t: simT + A.ph }); // a friendly wave to you
 }
 const swans = [];
 {

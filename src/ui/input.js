@@ -17,6 +17,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') toggleBak();
   if (e.code === 'KeyJ') { input.jibAuto = !input.jibAuto; if (input.jibMode !== 'normal') input.jibMode = 'normal'; setJibUI(); flashTip(input.jibAuto ? 'Fok automatisch: de bemanning trimt de fok.' : 'Fok zelf trimmen: Q/E of de linker schuif.'); }
   if (e.code === 'KeyO') togglePolar();
+  if (e.code === 'KeyY' && me.mode === 'foot') me.wave = 2; // wave hello (other players see it too)
   if (e.code === 'KeyX') togglePhoto();
   if (e.code === 'KeyG') { cycleWeather(); flashTip({ zonnig: 'Zonnig', bewolkt: 'Bewolkt', regen: 'Regen' }[weather]); renderTimeButtons(); }
   if (e.code === 'KeyT') { cycleTimeOfDay(); flashTip({ ochtend: 'Ochtend', middag: 'Middag', avond: 'Avond' }[timeOfDay]); renderTimeButtons(); }

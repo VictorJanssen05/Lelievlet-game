@@ -2,7 +2,7 @@
 // me.mode: 'foot' (walking or swimming) or 'boat' (at the helm). The game starts on the jetty next to the boat.
 // While nobody is aboard the boat is held at its mooring spot (B.moor) with its sheets let go.
 const WALK_V = 1.7, RUN_V = 3.6, SWIM_V = 0.9, BOARD_R = 3.0, PIER_DECK = 0.695;
-const me = { ride: null, nearPeer: null, wave: 0, mode: 'foot', x: 0, y: 0, z: 0, yaw: 0, vy: 0, speed: 0, phase: 0, swim: false, air: false, jump: false, near: false };
+const me = { bench: -1, nearBench: -1, ride: null, nearPeer: null, wave: 0, mode: 'foot', x: 0, y: 0, z: 0, yaw: 0, vy: 0, speed: 0, phase: 0, swim: false, air: false, jump: false, near: false };
 const move = { x: 0, z: 0, run: false };       // walking input: x = right, z = forward (screen), -1..1
 const unmanned = { rudder: 0, sheet: 1, jibSheet: 1, jibMode: 'los', board: 1 };
 function loadLook() { try { return cleanLook(JSON.parse(localStorage.getItem('lv_look') || 'null') || DEFAULT_LOOK); } catch (e) { return cleanLook(DEFAULT_LOOK); } }
@@ -115,12 +115,17 @@ function leaveBoat() { // only when (almost) still, next to a jetty or the shore
   flashTip('Je staat aan wal. Je boot blijft hier liggen.');
 }
 function toggleAboard() {
+  if (me.mode === 'foot' && me.bench >= 0) { standUp(); return; }
+  if (me.mode === 'foot' && me.nearBench >= 0 && !me.near && !me.nearPeer) { sitDown(me.nearBench); return; }
   if (me.mode === 'boat') leaveBoat();
   else if (me.mode === 'ride') leaveRide();
   else if (me.near) boardBoat();
   else if (me.nearPeer) rideWith(me.nearPeer);
   else flashTip('Loop eerst naar je boot (het rode pijltje op de kaart).');
 }
+// ---- sitting on a bench (Enter near a bench; walking or Enter again stands you up)
+function sitDown(i) { const b = BENCHES[i]; if (!b) return; me.bench = i; me.x = b[0]; me.z = b[1]; me.yaw = b[2]; me.speed = 0; flashTip('Even zitten. Lopen of Enter: opstaan.'); }
+function standUp() { const b = BENCHES[me.bench]; me.bench = -1; if (b) { me.x = b[0] + Math.sin(b[2]) * 0.7; me.z = b[1] - Math.cos(b[2]) * 0.7; } }
 // ---- sailing along in someone else's boat (multiplayer): you sit as crew, they steer
 function rideWith(id) {
   const P = peers.get(id); if (!P || !P.boat) return;
@@ -152,7 +157,15 @@ function holdMooring(Bt) {
 
 function updateWalker(dt) {
   const t = simT;
-  if (me.mode === 'foot') {
+  if (me.mode === 'foot' && me.bench >= 0) {
+    const b = BENCHES[me.bench];
+    if (Math.hypot(move.x, move.z) > 0.3 || !b) standUp();
+    else {
+      me.y = b[3] - 0.02; sailor.group.position.set(b[0], b[3] - HIP_H, b[1]); sailor.group.rotation.set(0, Math.PI / 2 - b[2], 0);
+      sailor.pose({ mode: me.wave > 0 ? 'wave' : 'sit', seated: true, swing: true, t }); if (me.wave > 0) me.wave -= dt;
+      me.near = false; me.nearPeer = null; me.nearBench = -1;
+    }
+  } else if (me.mode === 'foot') {
     // direction from the keys / joystick, relative to the camera
     const fwx = -Math.cos(cam.yaw), fwz = Math.sin(cam.yaw), rx = -fwz, rz = fwx;
     let dx = fwx * move.z + rx * move.x, dz = fwz * move.z + rz * move.x; const mag = Math.min(1, Math.hypot(dx, dz));
@@ -191,7 +204,8 @@ function updateWalker(dt) {
     const mode = me.air ? 'jump' : me.swim ? 'swim' : me.speed > 2.4 ? 'run' : me.speed > 0.15 ? 'walk' : me.wave > 0 ? 'wave' : 'stand';
     sailor.pose({ mode, phase: me.phase, speed: me.speed, t });
     me.near = distToBoat(me.x, me.z) < BOARD_R && Math.abs(me.y - B.body.position.y) < 1.6;
-    me.nearPeer = null;
+    me.nearPeer = null; me.nearBench = -1;
+    BENCHES.forEach((b, i) => { if (Math.hypot(me.x - b[0], me.z - b[1]) < 1.3) me.nearBench = i; });
     if (!me.near) for (const [id, P] of peers) { // someone else's boat with its skipper aboard: you can sail along
       if (!P.boat || !P.s || P.s.m !== 'boat') continue;
       const f = new THREE.Vector3(1, 0, 0).applyQuaternion(P.quat), t = clamp((me.x - P.pos.x) * f.x + (me.z - P.pos.z) * f.z, -2.3, 2.3);

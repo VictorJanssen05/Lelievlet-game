@@ -53,7 +53,7 @@ function updateHUD() {
   const foot = me.mode === 'foot';
   const flashing = flash.until > performance.now();
   if (me.mode === 'ride') tip = flashing ? flash.text : '';
-  if (foot) tip = flashing ? flash.text : me.near ? 'Enter of ⛵-knop: instappen' : me.nearPeer ? `Enter of ⛵-knop: meevaren met ${peers.get(me.nearPeer)?.s?.n || 'deze zeiler'}` : me.swim ? 'Je zwemt. Zwem naar de kant, een steiger of je boot.' : '';
+  if (foot) tip = flashing ? flash.text : me.near ? 'Enter of ⛵-knop: instappen' : me.nearPeer ? `Enter of ⛵-knop: meevaren met ${peers.get(me.nearPeer)?.s?.n || 'deze zeiler'}` : me.swim ? 'Je zwemt. Zwem naar de kant, een steiger of je boot.' : me.nearBench >= 0 && me.bench < 0 ? 'Enter: op het bankje zitten' : '';
   $('tip').textContent = tip; $('tip').style.opacity = tip ? 1 : 0;
   $('inBtn').textContent = foot ? '⛵ Instappen' : '🚶 Uitstappen';
   $('inBtn').classList.toggle('hidden', foot && !me.near && !me.nearPeer);

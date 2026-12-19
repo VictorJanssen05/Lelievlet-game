@@ -2,6 +2,13 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Op een bankje zitten, zwaaien
+
+- **Bankje:** loop naar een bankje en druk op Enter ("Enter: op het bankje zitten"); je zit met bungelende benen en uitzicht over de haven. Lopen of Enter = opstaan (`sitDown`/`standUp` in `walker.js`).
+- **Zwaaien:** toets **Y** (aan wal of op een bankje). Andere spelers zien het ook (zat al in je status).
+- **Bemanning van de AI-boten zwaait** als ze binnen 18 m langs je varen (één keer per keer dat ze langskomen).
+- Zwaaien kan nu ook zittend (`pose({ mode: 'wave', seated: true })`).
+
 ## 2026-12-19 (avond) – Browsertest in CI
 
 - **`tests/browser.test.mjs`**: start het echte spel in een headless Chromium (software-3D), wacht tot het draait, loopt een stukje, opent polar, lessen, "Jouw zeiler", tijd/weer en fotomodus, en controleert dat er **geen fouten** in de browser komen en de spellus blijft lopen. Vangt opstartfouten die `node --check` niet ziet.

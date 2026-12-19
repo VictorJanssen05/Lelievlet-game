@@ -191,6 +191,7 @@ function makeSailor(look0) {
         break;
       case 'wave': // hello: right arm up, forearm waving
         armsDown(0.1); AR.sh.rotation.x = -2.5; AR.el.rotation.x = Math.sin(t * 10) * 0.55; AR.el.rotation.z = 0.2; head.rotation.z = 0.08; head.rotation.x = 0.12;
+        if (st.seated) { L.thigh.rotation.z = R.thigh.rotation.z = 1.45; L.knee.rotation.z = R.knee.rotation.z = -1.35; }
         break;
       default: // stand: breathing and looking around
         armsDown(0.1); chest.scale.y = 1 + Math.sin(t * 2.2) * 0.012; head.rotation.y = Math.sin(t * 0.35) * 0.35; head.rotation.z = Math.sin(t * 0.23) * 0.06;
