@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Zeilers mooier, hand aan de helmstok, nieuwe bemanning op de andere boten
+
+- **Zeiler** (`src/render/character.js`): sneakers met witte zool en neus, wanthanden met duim, rits en kraag op de jas, riem met gesp, en de ogen **knipperen** (soms twee keer). Nieuwe functie `reach(hand, punt)` (twee-delige arm-IK) om een hand ergens op te leggen.
+- **Stuurman houdt de helmstok vast:** zijn achterste hand ligt op het eind van de helmstok en beweegt mee als je stuurt (`holdTiller` in `walker.js`, punt `parts.tillerTip` uit het roermodel).
+- **Andere boten** (AI en andere spelers) hebben nu ook de nieuwe zeilers: stuurman met hand aan de helmstok en een bemanningslid, die naar de hoge kant gaan en uithangen. De oude poppetjes zitten nergens meer in.
+
 ## 2026-12-19 – Boot-model, fok, invalshoek per koers en polardiagram (lijst van Sasha)
 
 **Hoe de boot eruitziet** (`src/render/boat.js`, `src/core/model-data.js`):

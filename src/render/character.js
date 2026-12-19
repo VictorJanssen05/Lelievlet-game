@@ -32,11 +32,14 @@ const SG = (() => {
   const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
   return {
     thigh: cap(0.072, 0.24).translate(0, -0.17, 0), shin: cap(0.062, 0.24).translate(0, -0.17, 0),
-    shoe: new THREE.BoxGeometry(0.2, 0.08, 0.11).translate(0.04, -0.37, 0),
+    shoe: new THREE.BoxGeometry(0.17, 0.075, 0.105).translate(0.02, -0.365, 0), toe: new THREE.SphereGeometry(0.056, 12, 8).scale(1.1, 0.72, 0.95).translate(0.1, -0.375, 0),
+    sole: new THREE.BoxGeometry(0.235, 0.026, 0.115).translate(0.04, -0.41, 0),
     pelvis: new THREE.SphereGeometry(0.15, 14, 10).scale(0.85, 0.6, 1.05),
     torso: cap(0.155, 0.24).translate(0, 0.25, 0), vest: cap(0.175, 0.17).translate(0, 0.27, 0),
     upper: cap(0.05, 0.19).translate(0, -0.13, 0), lower: cap(0.045, 0.17).translate(0, -0.12, 0),
-    hand: new THREE.SphereGeometry(0.052, 10, 8).translate(0, -0.25, 0),
+    hand: new THREE.SphereGeometry(0.05, 12, 10).scale(0.85, 1.15, 0.75).translate(0, -0.255, 0), thumb: new THREE.SphereGeometry(0.022, 8, 6).scale(1, 1.5, 1).translate(0.03, -0.235, 0),
+    zip: new THREE.BoxGeometry(0.012, 0.42, 0.016).translate(0.158, 0.25, 0), jcollar: new THREE.TorusGeometry(0.075, 0.03, 6, 16).rotateX(Math.PI / 2),
+    belt: new THREE.TorusGeometry(0.135, 0.022, 6, 20).rotateX(Math.PI / 2).scale(0.92, 1, 1.08), buckle: new THREE.BoxGeometry(0.02, 0.045, 0.06),
     neck: new THREE.CylinderGeometry(0.05, 0.055, 0.08, 10).translate(0, 0.04, 0),
     head: new THREE.SphereGeometry(0.19, 22, 18).scale(1, 0.98, 0.96),
     eye: new THREE.SphereGeometry(0.03, 10, 8).scale(0.6, 1.15, 1), glint: new THREE.SphereGeometry(0.01, 6, 4),
@@ -58,7 +61,7 @@ function makeSailor(look0) {
   const group = new THREE.Group();
   const mat = (c, r = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: r }); // hex = sRGB, three converts
   const M = { skin: mat('#fff'), hair: mat('#000', 0.9), hat: mat('#fff'), jacket: mat('#fff', 0.8), pants: mat('#fff', 0.85), vest: mat('#ff6a13', 0.6),
-    das1: mat('#fff'), das2: mat('#fff'), shoe: mat('#2b2622', 0.6), eye: mat('#1a1410', 0.3), white: mat('#ffffff', 0.2), cheek: mat('#f09a8a', 0.9), mouth: mat('#7a3326', 0.8), strap: mat('#1d1d1d', 0.7) };
+    das1: mat('#fff'), das2: mat('#fff'), shoe: mat('#2b2622', 0.6), sole: mat('#f1efe8', 0.7), metal: new THREE.MeshStandardMaterial({ color: '#c9c3b5', roughness: 0.35, metalness: 0.7 }), eye: mat('#1a1410', 0.3), white: mat('#ffffff', 0.2), cheek: mat('#f09a8a', 0.9), mouth: mat('#7a3326', 0.8), strap: mat('#1d1d1d', 0.7) };
   M.cheek.transparent = true; M.cheek.opacity = 0.55;
   const mesh = (g, m, parent, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; parent.add(o); return o; };
   const grp = (parent, x = 0, y = 0, z = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
@@ -66,26 +69,29 @@ function makeSailor(look0) {
   const body = grp(group);                         // whole figure: bob and lean (swimming)
   const hips = grp(body, 0, HIP_H, 0);              // hip joint
   mesh(SG.pelvis, M.pants, hips);
+  const belt = mesh(SG.belt, M.strap, hips); belt.position.y = 0.045; mesh(SG.buckle, M.metal, hips).position.set(0.128, 0.045, 0);
   const legs = [-1, 1].map((sd) => {                // -1 = left (-z), +1 = right (+z)
     const thigh = grp(hips, 0, 0, sd * 0.085); mesh(SG.thigh, M.pants, thigh);
-    const knee = grp(thigh, 0, -0.34, 0); mesh(SG.shin, M.pants, knee); mesh(SG.shoe, M.shoe, knee);
+    const knee = grp(thigh, 0, -0.34, 0); mesh(SG.shin, M.pants, knee); mesh(SG.shoe, M.shoe, knee); mesh(SG.toe, M.shoe, knee); mesh(SG.sole, M.sole, knee);
     return { thigh, knee };
   });
   const chest = grp(hips, 0, 0.02, 0);              // torso pivots at the hips
-  mesh(SG.torso, M.jacket, chest);
+  mesh(SG.torso, M.jacket, chest); mesh(SG.zip, M.strap, chest, false);
+  mesh(SG.jcollar, M.jacket, chest).position.y = 0.5;
   const vest = new THREE.Group(); chest.add(vest);
   mesh(SG.vest, M.vest, vest);
   const strap = mesh(new THREE.BoxGeometry(0.36, 0.035, 0.37), M.strap, vest); strap.position.y = 0.2;
   const arms = [-1, 1].map((sd) => {
     const sh = grp(chest, 0, 0.42, sd * 0.215); mesh(SG.upper, M.jacket, sh);
-    const el = grp(sh, 0, -0.26, 0); mesh(SG.lower, M.jacket, el); mesh(SG.hand, M.skin, el);
+    const el = grp(sh, 0, -0.26, 0); mesh(SG.lower, M.jacket, el); mesh(SG.hand, M.skin, el); const th = mesh(SG.thumb, M.skin, el); th.position.z = -sd * 0.012;
     return { sh, el };
   });
   const neck = grp(chest, 0, 0.5, 0); mesh(SG.neck, M.skin, neck);
   const head = grp(neck, 0, 0.2, 0); mesh(SG.head, M.skin, head);
+  const eyes = [], blinkSeed = Math.random() * 10;
   for (const sd of [-1, 1]) {
-    const e = mesh(SG.eye, M.eye, head, false); e.position.set(0.165, 0.025, sd * 0.07);
-    const g = mesh(SG.glint, M.white, head, false); g.position.set(0.183, 0.04, sd * 0.07 - 0.008);
+    const e = mesh(SG.eye, M.eye, head, false); e.position.set(0.165, 0.025, sd * 0.07); eyes.push(e);
+    const g = mesh(SG.glint, M.white, head, false); g.position.set(0.183, 0.04, sd * 0.07 - 0.008); eyes.push(g);
     const c = mesh(SG.cheek, M.cheek, head, false); c.position.set(0.165, -0.045, sd * 0.11); c.rotation.y = -sd * 0.55;
     const b = mesh(SG.brow, M.hair, head, false); b.position.set(0.17, 0.085, sd * 0.07); b.rotation.x = sd * 0.15;
     const ear = mesh(SG.ear, M.skin, head); ear.position.set(-0.01, 0, sd * 0.185);
@@ -123,6 +129,8 @@ function makeSailor(look0) {
   // ---- pose: rotations around z = swing forward/back, around x = sideways (positive moves a limb to -z)
   function pose(st) {
     const t = st.t || 0, ph = st.phase || 0, lean = st.lean || 0;
+    const bl = (t + blinkSeed) % 4.3, blink = bl < 0.13 ? 0.12 : (bl > 2.1 && bl < 2.2 && blinkSeed > 5) ? 0.12 : 1; // blink, sometimes twice
+    for (const e of eyes) e.scale.y = blink;
     body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); hips.position.y = HIP_H; hips.rotation.set(0, 0, 0);
     chest.rotation.set(0, 0, 0); neck.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); chest.scale.set(1, 1, 1);
     for (const g of [...legs.map((l) => l.thigh), ...legs.map((l) => l.knee), ...arms.map((a) => a.sh), ...arms.map((a) => a.el)]) g.rotation.set(0, 0, 0);
@@ -165,7 +173,18 @@ function makeSailor(look0) {
         armsDown(0.1); chest.scale.y = 1 + Math.sin(t * 2.2) * 0.012; head.rotation.y = Math.sin(t * 0.35) * 0.35; head.rotation.z = Math.sin(t * 0.23) * 0.06;
     }
   }
-  const api = { group, look: null, setLook, pose };
+  // reach: put hand i (0 = left, 1 = right) on a point in the world (two-bone IK); call after pose().
+  // The group's matrices must be up to date (parent.updateMatrixWorld(true)).
+  const _rv = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
+  function reach(i, world) {
+    const A = arms[i]; chest.updateMatrixWorld(true);
+    chest.worldToLocal(_rv.copy(world)).sub(A.sh.position);
+    const L1 = 0.26, L2 = 0.255, d = clamp(_rv.length(), 0.1, L1 + L2 - 0.005);
+    A.sh.quaternion.setFromUnitVectors(DOWN, _rv.normalize());
+    const a = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), e = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
+    A.sh.rotateZ(-a); A.el.rotation.set(0, 0, e);
+  }
+  const api = { group, look: null, setLook, pose, reach };
   setLook(look0);
   pose({ mode: 'stand', t: 0 });
   return api;

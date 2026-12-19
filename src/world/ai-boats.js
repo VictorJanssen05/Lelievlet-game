@@ -12,12 +12,13 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const AI_NOGO = 46 * Math.PI / 180;
 for (const [cx0, cz0, rx0, rz0, sp] of [[0, -80, 260, 160, 0.010], [100, 150, 170, 110, -0.013], [-60, -250, 140, 170, 0.015], [180, -20, 110, 190, -0.011]]) {
   const [cx, cz, rx, rz] = safeEllipse(cx0, cz0, rx0, rz0);
-  const b = buildLelievlet({ logo: false, crew: true, lowDetail: true, white: ai.length % 2 === 1 });
+  const b = buildLelievlet({ logo: false, crew: false, lowDetail: true, white: ai.length % 2 === 1 });
+  const helm = makeSailor(randomLook(rnd)), crew = makeSailor(randomLook(rnd)); b.group.add(helm.group, crew.group);
   // a round of 8 marks on a safe ellipse; the boat sails from mark to mark and tacks when a mark is upwind
   const th0 = rnd() * 6.28, dir = Math.sign(sp) || 1, wps = [];
   for (let k = 0; k < 8; k++) { const a = th0 + dir * k * Math.PI / 4; wps.push([cx + Math.cos(a) * rx, cz + Math.sin(a) * rz]); }
   const [x0, z0] = wps[0], [x1, z1] = wps[1];
-  scene.add(b.group); ai.push({ b, wps, wi: 1, x: x0, z: z0, hd: Math.atan2(x1 - x0, -(z1 - z0)), v: 1.2, tack: 0, tackT: 0, ph: rnd() * 6.28,
+  scene.add(b.group); ai.push({ helm, crew, side: 1, b, wps, wi: 1, x: x0, z: z0, hd: Math.atan2(x1 - x0, -(z1 - z0)), v: 1.2, tack: 0, tackT: 0, ph: rnd() * 6.28,
     st: { boom: 0, jib: 0, rudder: 0, sailForce: 160, side: 1, flap: 0, fa: -1, fr: 0, heel: 0, board: 1 } });
   shapeSail(b.parts.main, 1, 0.18, 0, 0);
 }
@@ -57,6 +58,11 @@ function updateAI(A, dt) {
   A.b.group.rotation.set(0, Math.PI / 2 - hd, 0);
   A.b.group.rotateX(-sd * (0.05 + 0.12 * Math.sin(Math.min(twaR, Math.PI / 2))) * ENV.windSpeed / 6 * clamp(A.v / 1.6, 0, 1));
   A.b.group.rotateZ(Math.sin(simT * 1.3 + A.ph) * 0.03);
+  // the crew sits on the high side and leans out a bit more when it blows
+  A.side += clamp((A.st.crewSide || 1) - A.side, -dt * 2, dt * 2);
+  const heelVis = (0.05 + 0.12 * Math.sin(Math.min(twaR, Math.PI / 2))) * ENV.windSpeed / 6 * clamp(A.v / 1.6, 0, 1);
+  seat(A.helm, -1.6, A.side, 'helm', simT + A.ph, heelVis); holdTiller(A.helm, A.b, A.side);
+  seat(A.crew, -0.35, A.side, 'hike', simT + A.ph * 2, heelVis);
 }
 const swans = [];
 {

@@ -292,6 +292,7 @@ function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = f
     const ha = new THREE.Vector3(...MM.hinge[0]), hb = new THREE.Vector3(...MM.hinge[1]), hp = ha.clone().lerp(hb, 0.5);
     const rud = new THREE.Group(); rud.position.copy(hp); const rm = modelMesh('rudder', 0.42); rm.geometry = rm.geometry.clone().translate(-hp.x, -hp.y, -hp.z); rm.material = antifoulMaterial('rudder', hp.y); rud.add(rm); group.add(rud);
     parts.rud = rud; parts.rudAxis = hb.clone().sub(ha).normalize();
+    { const p = rm.geometry.attributes.position; let k = 0; for (let i = 1; i < p.count; i++) if (p.getX(i) > p.getX(k)) k = i; parts.tillerTip = new THREE.Vector3(p.getX(k) - 0.06, p.getY(k), 0); } // hand grip, rudder-local
     const pv = new THREE.Vector3(...MM.pivot), brd = new THREE.Group(); brd.position.copy(pv);
     const bm = modelMesh('board', 0.5); bm.geometry = bm.geometry.clone().translate(-pv.x, -pv.y, -pv.z); bm.material = antifoulMaterial('board', pv.y); brd.add(bm); group.add(brd); parts.board = brd;
   } else {
@@ -299,7 +300,7 @@ function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = f
     const rb = new THREE.Shape([new THREE.Vector2(0, 0.15), new THREE.Vector2(-0.12, 0.15), new THREE.Vector2(-0.42, -0.25), new THREE.Vector2(-0.38, -0.75), new THREE.Vector2(0, -0.75)]);
     rud.add(add(new THREE.Mesh(new THREE.ExtrudeGeometry(rb, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015), new THREE.MeshStandardMaterial({ color: COL.hull, roughness: 0.42 }))));
     rud.add(add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 1.2, 8).rotateZ(Math.PI / 2 + 0.12).translate(0.58, 0.2, 0), woodM)));
-    parts.rud = rud; parts.rudAxis = new THREE.Vector3(0, 1, 0);
+    parts.rud = rud; parts.rudAxis = new THREE.Vector3(0, 1, 0); parts.tillerTip = new THREE.Vector3(1.1, 0.3, 0);
   }
   if (crew) {
     const helm = person(srgb(0.95, 0.45, 0.08)); group.add(helm); helm.userData = { x: -1.6, s: 1 };

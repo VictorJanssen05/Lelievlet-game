@@ -54,7 +54,7 @@ function updatePeers(dt) {
     // their sailor: at the helm, or not in the boat when they are walking (seeing them walk comes in step 4)
     P.side += clamp((st.cs || 1) - P.side, -dt * 2.2, dt * 2.2);
     P.sailor.group.visible = st.m !== 'foot';
-    if (P.sailor.group.visible) seat(P.sailor, -1.6, P.side, 'helm', simT, st.h || 0);
+    if (P.sailor.group.visible) { seat(P.sailor, -1.6, P.side, 'helm', simT, st.h || 0); holdTiller(P.sailor, P.boat, P.side); }
   }
 }
 (async () => {

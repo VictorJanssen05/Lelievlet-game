@@ -139,12 +139,20 @@ function updateWalker(dt) {
     // at the helm: sit on the windward side, lean out when the boat heels
     seatSide.me += clamp((B.crewSide || 1) - seatSide.me, -dt * 2.2, dt * 2.2);
     seat(sailor, -1.6, seatSide.me, 'helm', t);
+    holdTiller(sailor, player, seatSide.me);
     sailor.group.visible = cam.mode !== 2;    // first-person view from the helm
     me.near = false;
   }
   // the mate sits forward of the helmsman (also in a moored boat)
   seatSide.mate += clamp((B.crewSide || 1) - seatSide.mate, -dt * 2.2, dt * 2.2);
   seat(mate, -0.35, seatSide.mate, me.mode === 'boat' ? 'hike' : 'sit', t + 3);
+}
+const _tip = new THREE.Vector3();
+function holdTiller(S, boat, side) { // helmsman's aft hand on the end of the tiller (follows the rudder)
+  const P = boat.parts; if (!P.tillerTip) return;
+  boat.group.updateMatrixWorld(true);
+  P.rud.localToWorld(_tip.copy(P.tillerTip));
+  S.reach(side >= 0 ? 0 : 1, _tip);
 }
 function seat(S, x, side, mode, t, heel = B.heel) { // place a sailor on the side deck at station x; side -1..1 (port..starboard)
   const tt = (x - XS) / HL, w = hullHB(tt) - 0.14, ys = hullYS(tt) - 0.04;
