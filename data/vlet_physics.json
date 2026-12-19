@@ -297,13 +297,18 @@
       "clmax": 1.0,
       "cd0": 0.015,
       "rendement_e": 0.75,
-      "max_hoek_graden": 40.0,
+      "max_hoek_graden": 85.0,
+      "_max_hoek_uitleg": "Hoe ver het roerblad om de roerkoning kan draaien (graden). 85 = bijna dwars: dan remt het vooral.",
       "max_draaisnelheid_graden_s": 150.0,
       "neerstroming_factor": 0.8,
       "_neerstroming_uitleg": "Deel van de neerstroming achter het zwaard (2*CL/(pi*AR)) dat het roer voelt. 1 = volledige zoghoek, 0 = geen. Schatting 0.6-1.0.",
-      "max_extra_invalshoek_graden": 8.0,
-      "max_kick_N": 300.0,
-      "_extra_uitleg": "Snel uitduwen geeft tijdelijk extra invalshoek (hoogstens max_extra_invalshoek_graden) en een korte duw van het meebewegende water (hoogstens max_kick_N, ca. wat een stuurman met de helmstok kan duwen x hefboom)."
+      "zogfractie": 0.10,
+      "_zog_uitleg": "Taylor-zogfractie: het water achter de romp stroomt bij vooruit varen zoveel langzamer langs het roer (0.05-0.15 voor een spiegelroer). Achteruit: schoon water.",
+      "stroming_rechttrekken": 1.0,
+      "_rechttrekken_uitleg": "MMG gamma_R (Yasukawa & Yoshimura 2015) is voor schepen zonder zwaard. Bij de vlet trekt vooral het midzwaard de stroming recht, en dat rekenen we al apart uit met de neerstroming (neerstroming_factor). Een gamma_R kleiner dan 1 zou dat dubbel tellen, dus 1.0",
+      "clmax_achteruit_factor": 0.7,
+      "cd0_achteruit_factor": 1.5,
+      "_blad_uitleg": "De vorm van het blad (koorde per strook, hark van de roerkoning) komt uit het 3D-model. oppervlak_m2, diepte_m en koorde_m zijn alleen nog referentie. Achteruit: lagere CLmax en hogere cd0 (Sheldahl & Klimas 1981)."
     },
     "romp_lateraal": {
       "x": 2.9,

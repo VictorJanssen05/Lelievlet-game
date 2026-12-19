@@ -26,6 +26,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Geen water meer in de boot, echt roer (tot 85°), water in de boot met eigen zwaartepunt
+- **Door:** Victor (via Claude Code)
+- **Water in de romp:** het meer wordt niet meer binnen de romp getekend (`shaders/water.gdshader`, breedtetabel van de echte romp). Alleen geschept water is zichtbaar (`shaders/bilge.gdshader`, `scripts/render/hull_interior.gd`).
+- **Geschept water = echte fysica** (`scripts/physics/hull_volume.gd`): de binnenkant van de romp is bemonsterd (4,65 m³). Het water zoekt het laagste punt van de romp, dus bij helling schuift het naar lij en verschuift het zwaartepunt mee. Klotsen is een gedempte trilling met de golfsnelheid in de romp. De boot wordt zwaarder, ligt dieper en de romp- en zwaard-dwarskracht schaalt met de werkelijke diepgang. Weg: `stab_fac`, het losse FSC-moment en het geschatte waterzwaartepunt.
+- **Roer** (`boat_physics.gd`): `max_hoek_graden` 85. Per strook van 5 cm de echte stroming op het blad (golfbeweging, boot, draaien, zog vooruit, neerstroming van het zwaard), invalshoek over ±180° (ook achteruit), DATCOM-lift, overtrek naar vlakke plaat, meebewegend water en het roermoment om de as. Weg: de oude roer-kick.
+- **Balans:** de empirische term `480·heel_asymmetry·u|u|` is weg (te veel loefgierigheid met het echte roer), en `stroming_rechttrekken` is 1.0 (het zwaard trekt de stroming al recht via de neerstroming, anders dubbel geteld).
+- **Tests:** de testroerganger stuurt maximaal 25° (daarna overtrekt het roer); 55° getrimd op 0.10/0.12; "in de wind" controleert nu geen vooruitgang (achteruit drijven is juist goed). 43/43 en `test_physics4` groen.
+- **Nog open:** de Munk-term heeft nog een factor (`munk_factor` 0.5); de romp drijft in de echte hydrostatica 5,6 cm hoger dan de tabel in `vlet_physics.json`.
+
 ### 2026-12-19 — Zeilpunt (D in het kompas) op de juiste plek
 - **Door:** Victor (via Claude Code)
 - **Werkpakket:** UI / zeilleer, geen `WP`-nummer

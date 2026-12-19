@@ -14,6 +14,8 @@ var phys: BoatPhysics
 ## 4-DOF physics (scripts/physics4/), on with: godot --path . -- --phys4. BoatPhysics then only shapes the cloth sails.
 var phys4: BoatPhysics4 = null
 var boat_builder: BoatBuilder
+const RUDDER_OLD_RANGE := 40.0 / 85.0  # assist gains were tuned for a 40 deg rudder
+var hull_in: HullInterior = null  # lake mask + shipped (bilge) water
 var water_sys: WaterSystem
 var world_builder: WorldBuilder
 var effects: SprayAndStreaks
@@ -195,6 +197,11 @@ func _ready() -> void:
 	add_child(world_builder)
 
 	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true})
+	hull_in = HullInterior.new()
+	if hull_in.build(phys.hydro.vol):
+		add_child(hull_in.make_bilge_node())
+	else:
+		hull_in = null
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 
@@ -383,7 +390,7 @@ func _process(delta: float) -> void:
 			assist_hold = hdg
 		if assist_hold != null:
 			var err := atan2(sin(float(assist_hold) - hdg), cos(float(assist_hold) - hdg))
-			input_state["rudder"] = clampf(err * 2.2 - phys.r * 1.4, -0.45, 0.45)
+			input_state["rudder"] = clampf((err * 2.2 - phys.r * 1.4) * RUDDER_OLD_RANGE, -0.45 * RUDDER_OLD_RANGE, 0.45 * RUDDER_OLD_RANGE)
 		else:
 			input_state["rudder"] = float(input_state["player"])
 
@@ -473,6 +480,9 @@ func _process(delta: float) -> void:
 
 	# Water, planar reflection, sky, world, effects, audio
 	var boat_dir := Vector2(fwd.x, fwd.z)
+	water_sys.set_hull(hull_in, grp.transform)
+	if hull_in != null:
+		hull_in.update_bilge(grp.transform, phys.hydro.water_in_boat_kg)
 	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
 	sky_mat.set_shader_parameter("u_time", sim_t)
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())

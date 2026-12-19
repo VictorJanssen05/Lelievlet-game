@@ -37,6 +37,7 @@ var cfg: Dictionary = {}
 var mass: float = 900.0
 var x_cg_vs: float = 2.75
 var z_wl: float = 0.295
+var draft_body: float = 0.29   # live draft at midships along the boat's vertical (m)
 var lwl: float = 4.06
 var bwl: float = 1.54
 var s_nat: float = 5.73
@@ -82,7 +83,22 @@ var crew_count: int = 2
 var _actual_crew_trim_x: float = 0.0
 var _actual_crew_hike_z: float = 0.0
 var auto_hike: bool = true
-var rudder_ventilation: float = 0.0
+var rudder_ventilation: float = 0.0  # share of the blade's design area that is out of the water
+# Rudder blade from the 3D model (init_geometry): spanwise strips along the raked stock, each with its
+# leading- and trailing-edge point (boat local, blade at 0 deg). Forces are worked out per strip.
+var rud_hinge: Vector3 = Vector3(-2.255, -0.091, 0.0)
+var rud_axis: Vector3 = Vector3(-0.596864, 0.802342, 0.0)
+var rud_le: PackedVector3Array = PackedVector3Array()
+var rud_te: PackedVector3Array = PackedVector3Array()
+var rud_ds: float = 0.05
+var rud_area_ref: float = 0.0        # blade area below the design waterline (m2)
+var rudder_delta: float = 0.0        # actual blade angle about the stock (rad, + = trailing edge to SB)
+var rudder_force_local: Vector3 = Vector3.ZERO   # total water force on the blade, boat local (N)
+var rudder_helm_Nm: float = 0.0      # moment about the stock that the helmsman holds (N m)
+var rudder_aoa_deg: float = 0.0      # area-weighted angle of attack (deg, -180..180)
+var rudder_flow_ms: float = 0.0      # area-weighted water speed over the blade (m/s)
+var rudder_area_wet: float = 0.0     # immersed blade area (m2)
+var rudder_ar: float = 0.0           # effective aspect ratio of the immersed blade
 var awa_leeway_shift_deg: float = 0.0
 var twa_deg: float = 0.0
 var boom_in_water: bool = false
@@ -166,6 +182,52 @@ func init_geometry(model: ModelData) -> void:
 
 	hydro.build_from_model(model, cfg)
 	mass = hydro.total_mass
+	_build_rudder_blade(model)
+
+
+## Rudder blade planform from the "rudder" mesh: cut into 5 cm strips along the stock (hinge axis from the
+## model). Per strip: leading edge = point nearest the stock, trailing edge = furthest point aft, in the
+## blade's symmetry plane. Only the blade (chord > 12 cm, below the stock-only part) is kept.
+func _build_rudder_blade(model: ModelData) -> void:
+	var hinge: Array = model.meta.get("hinge", [[-2.255, -0.091, 0.0], [-2.865, 0.729, 0.0]])
+	var ha := Vector3(float(hinge[0][0]), float(hinge[0][1]), float(hinge[0][2]))
+	var hb := Vector3(float(hinge[1][0]), float(hinge[1][1]), float(hinge[1][2]))
+	rud_hinge = ha
+	rud_axis = (hb - ha).normalized()
+	var e1 := Vector3(0.0, 0.0, 1.0).cross(rud_axis).normalized()  # chord direction at 0 deg (aft, down)
+	rud_le = PackedVector3Array(); rud_te = PackedVector3Array()
+	var mesh := model.get_part_mesh("rudder", Vector3.ZERO)
+	if mesh == null:
+		return
+	var v: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var lo := {}; var hi := {}
+	for p in v:
+		var k := int(floorf((p - ha).dot(rud_axis) / rud_ds))
+		var c := (p - ha).dot(e1)
+		lo[k] = minf(float(lo.get(k, INF)), c)
+		hi[k] = maxf(float(hi.get(k, -INF)), c)
+	var ks: Array = lo.keys()
+	ks.sort()
+	var started := false
+	for k in ks:
+		var chord := float(hi[k]) - float(lo[k])
+		if chord < 0.12:
+			if started:
+				break   # reached the stock: the blade ends here
+			continue
+		started = true
+		var mid := ha + rud_axis * ((float(k) + 0.5) * rud_ds)
+		rud_le.append(mid + e1 * float(lo[k]))
+		rud_te.append(mid + e1 * float(hi[k]))
+	_rudder_ref_area()
+
+
+## Blade area below the design waterline (reference for the "ventilation" share).
+func _rudder_ref_area() -> void:
+	rud_area_ref = 0.0
+	var y_wl_design := z_wl - 0.291   # VletSim height -> boat local y
+	for i in range(rud_le.size()):
+		rud_area_ref += _strip_wet_fraction(rud_le[i].y, rud_te[i].y, y_wl_design) * rud_le[i].distance_to(rud_te[i]) * rud_ds
 
 
 static func _interp(x: float, xs: Array, ys: Array) -> float:
@@ -199,6 +261,41 @@ static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: f
 	var cl := (1.0 - w) * cl_aan + w * cn * cos(a)
 	var cd := (1.0 - w) * cd_aan + w * (cn * sin(a) + cd0)
 	return Vector2(s * cl, cd)
+
+
+## Section force coefficients of a symmetric foil over the full -180..180 deg range (CL, CD on the
+## local dynamic pressure; lift is + towards the blade's +normal side, see the rudder block).
+## - attached flow, forward (|a| < 90 deg) and reversed (trailing edge first): DATCOM lift slope
+##   2 pi A / (2 + sqrt(A^2 (1 + tan^2 sweep) + 4)) with a CLmax limit; induced drag CL^2 / (pi A e)
+## - separated flow: flat plate, CN = CN90 sin a (CN90 from Lindenburg 2004: 2 - 0.82 (1 - exp(-17/A))),
+##   CL = CN cos a, CD = CN sin a + cd0; a smooth blend from 3 deg past the attached stall angle.
+## - reversed flow: CLmax and cd0 scaled (sharp trailing edge leads: Sheldahl & Klimas 1981, NACA 0012).
+static func _foil_full_range(alpha: float, ar: float, clmax: float, cd0: float, eff: float, rev_clmax_f: float, rev_cd0_f: float, sweep: float = 0.0) -> Vector2:
+	var a := wrapf(alpha, -PI, PI)
+	var fwd := absf(a) <= PI * 0.5
+	var af := a if fwd else a - PI * signf(a)          # angle to the leading chord line, -90..90 deg
+	var cm := clmax if fwd else clmax * rev_clmax_f
+	var c0 := cd0 if fwd else cd0 * rev_cd0_f
+	# DATCOM lift slope of a swept low-aspect-ratio wing, on the full inflow and its angle to the blade
+	var tl := tan(sweep)
+	var cla := TAU * ar / (2.0 + sqrt(ar * ar * (1.0 + tl * tl) + 4.0))
+	var cl_att := cm * tanh(cla * af / maxf(cm, 1e-6))
+	var cd_att := c0 + cl_att * cl_att / (PI * ar * eff)
+	var a_st := cm / cla + deg_to_rad(3.0)
+	var w := 1.0 / (1.0 + exp(clampf(-(absf(af) - a_st) / deg_to_rad(3.0), -40.0, 40.0)))
+	var cn90 := 2.0 - 0.82 * (1.0 - exp(-17.0 / maxf(ar, 0.1)))
+	var cn := cn90 * sin(a)
+	var cl := (1.0 - w) * cl_att + w * cn * cos(a)
+	var cd := (1.0 - w) * cd_att + w * (cn * sin(a) + c0)
+	return Vector2(cl, cd)
+
+
+## Share of a strip's chord (leading edge at height y_le, trailing edge at y_te, boat local) below y_wl.
+static func _strip_wet_fraction(y_le: float, y_te: float, y_wl: float) -> float:
+	var lo := minf(y_le, y_te); var hi := maxf(y_le, y_te)
+	if hi - lo < 1e-6:
+		return 1.0 if lo < y_wl else 0.0
+	return clampf((y_wl - lo) / (hi - lo), 0.0, 1.0)
 
 
 static func _bessel_i1(x: float) -> float:
@@ -254,6 +351,7 @@ func recalculate() -> void:
 		bwl_a.append(float(row["bwl"]))
 		awp_a.append(float(row["waterlijnoppervlak"]))
 	z_wl = _interp(mass, mk, wl_a)
+	_rudder_ref_area()
 	lwl = _interp(mass, mk, lwl_a)
 	bwl = _interp(mass, mk, bwl_a)
 	s_nat = float(h_cfg["nat_oppervlak_factor"]) * _interp(mass, mk, awp_a)
@@ -446,6 +544,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var ro_cfg: Dictionary = cfg["aanhangsels"]["roer"]
 	var max_roer_rad := deg_to_rad(float(ro_cfg.get("max_hoek_graden", 40.0)))
 	var roer_vs := -rudder * max_roer_rad
+	rudder_delta = rudder * max_roer_rad
 	var max_rate := deg_to_rad(float(ro_cfg.get("max_draaisnelheid_graden_s", 150.0)))
 	rudder_rate = clampf((roer_vs - _prev_roer_vs) / maxf(dt, 1e-4), -max_rate, max_rate)
 	rudder_accel = clampf((rudder_rate - _prev_roer_rate) / maxf(dt, 1e-4), -12.0, 12.0)
@@ -453,6 +552,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	_prev_roer_rate = rudder_rate
 
 	# ---- 1. Dynamic 3D crew weight CG (2..4 scouts) + Gerstner 3D wave orbitals + 102-tri exact waterline hydrostatics ----
+	hydro.step_bilge(basis, dt)
 	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count)
 	mass = hydro.total_mass
 	x_cg_vs = hydro.cg_local.x + 2.85
@@ -561,12 +661,9 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var m_pitch := t_local.z         # Pitch about +Z (+ = bow up, - = bow down!)
 
 	# Add exact 3D submerged hull hydrostatic & damping torques + Analytical Free-Surface Effect + Gybe Impulse + Boom-in-Water!
-	var stab_fac := 0.55 if hydro.gunwale_min_freeboard < -0.02 else 1.0
-	k_tot += hydro_torque_local.x * stab_fac
-	# Residual open-boat Free-Surface Effect (Rawson & Tupper: FSC = I_fs / V) beyond sloshed water CG shift
-	if hydro.fsc_live > 0.001:
-		var fsc_extra_nm := maxf(0.0, mass * G * hydro.fsc_live - hydro.water_in_boat_kg * G * 0.62) * sin(phi)
-		k_tot += fsc_extra_nm
+	# (shipped water is in the mass and CG: its free surface moves the CG to the low side, so the
+	#  free-surface loss of stability comes out of the hydrostatic moment itself, no extra term)
+	k_tot += hydro_torque_local.x
 	m_pitch += hydro_torque_local.z
 	n_tot += hydro_torque_local.y * 0.25
 
@@ -644,7 +741,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# ---- 8. 3D Hydrodynamic Foils (centreboard, lateral hull, 6-strip cross-flow, rudder + downwash + kick) ----
 	var ah: Dictionary = cfg["aanhangsels"]
-	var diep := -(z_wl - float(cfg["hydrostatica"]["kiel_z"])) * 0.5
+	# Live draft: the keel at midships, measured to the actual (wavy) water surface, along the boat's
+	# own vertical axis. More weight (crew, shipped water) or a wave crest = deeper = more lateral plane.
+	var keel_w := pos + basis * Vector3(0.0, hydro.keel_y_local, 0.0)
+	var keel_depth := env.water_height(keel_w.x, keel_w.z, t) - keel_w.y
+	draft_body = clampf(keel_depth / maxf(cphi * cos(pitch), 0.3), 0.0, 1.2)
+	# the configured lateral areas hold at the design float; they scale with the change from it
+	var draft_fac := clampf(draft_body / maxf(hydro.rest_keel_depth, 0.05), 0.0, 2.5)
+	var draft_ref := z_wl - float(cfg["hydrostatica"]["kiel_z"])   # design draft (config table)
+	var diep := -draft_ref * draft_fac * 0.5
 	var water_fy := 0.0; var water_n := 0.0
 
 	# Centreboard
@@ -677,7 +782,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# Hull lateral foil (CLR shifts forward when bow is pushed down -> realistic trim-helm coupling!)
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
-	var opp_rl := float(rl_cfg["oppervlak_m2"])
+	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
+	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
 	var x_rl := float(rl_cfg["x"]) - pitch * 2.2
 	var y_rl := -diep * sphi
 	var uxrl := u_water - r * y_rl
@@ -686,7 +792,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fr_val := 0.0
 	if vl_rl >= 1e-4 and opp_rl > 0.0 and in_water > 0.5:
 		var a_rl := atan2(uyrl, absf(uxrl))
-		var ar_rl := 2.0 * pow(float(rl_cfg["diepte_m"]), 2.0) / opp_rl
+		var ar_rl := 2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) / maxf(opp_rl, 1e-4)
 		var cdcl_rl := _vleugel_coefficienten(a_rl, ar_rl, float(rl_cfg["clmax"]), float(rl_cfg["cd0"]), float(rl_cfg["rendement_e"]))
 		var q_rl := 0.5 * RHO_W * vl_rl * vl_rl * opp_rl
 		var ex := uxrl / vl_rl; var ey := uyrl / vl_rl
@@ -705,7 +811,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	if ah.has("romp_dwarsstroming") and in_water > 0.5:
 		var dw_cfg: Dictionary = ah["romp_dwarsstroming"]
 		var n_str := int(dw_cfg["stroken"])
-		var diepgang_h := z_wl - float(cfg["hydrostatica"]["kiel_z"])
+		var diepgang_h := draft_ref * draft_fac
 		var a_strook := lwl_cur * diepgang_h * float(dw_cfg.get("oppervlak_factor", 1.0)) / float(n_str)
 		var x_achter := float(dw_cfg["midden_x"]) - 0.5 * lwl_cur
 		var cd_dw := float(dw_cfg["cd"])
@@ -720,49 +826,133 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 			var dn_i := (xi - x_cg_vs) * fy_i
 			n_tot += dn_i; water_fy += fy_i; water_n += dn_i; som_dw += f_i
 
-	# Rudder with Prandtl centreboard downwash + angular rate AoA + high-heel ventilation + added-mass kick
-	rudder_ventilation = clampf((absf(phi) - deg_to_rad(24.0)) / deg_to_rad(26.0), 0.0, 0.65)
-	var x_ro := float(ro_cfg["x"])
-	var opp_ro := float(ro_cfg["oppervlak_m2"])
-	var diep_ro := float(ro_cfg["diepte_m"])
-	var koorde_ro := float(ro_cfg["koorde_m"])
-	var z_ro := diep - diep_ro * 0.5
-	var y_ro := -z_ro * sphi
-	var ux_ro := u_water - r * y_ro
-	var uy_ro := (v_water + r * (x_ro - x_cg_vs) - p_roll * z_ro) * cphi
-	var vl_ro := sqrt(ux_ro * ux_ro + uy_ro * uy_ro)
-	var extra_aoa := clampf(rudder_rate * 0.75 * koorde_ro / maxf(0.3, absf(ux_ro)), -deg_to_rad(8.0), deg_to_rad(8.0))
-	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * 2.0 * cl_z / (PI * ar_z)) if (board > 0.05 and opp_z > 0.0) else 0.0
-	var froer := 0.0; var a_roer := 0.0
-	if vl_ro >= 1e-4 and opp_ro > 0.0 and in_water > 0.5:
-		var sg_ro := 1.0 if ux_ro >= 0.0 else -1.0
-		a_roer = atan2(uy_ro, absf(ux_ro)) - neer + sg_ro * (roer_vs + extra_aoa)
-		var ar_ro := 2.0 * diep_ro * diep_ro / opp_ro
-		var cdcl_ro := _vleugel_coefficienten(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]))
-		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
-		var q_ro := 0.5 * RHO_W * vl_ro * vl_ro * opp_ro
-		var ex := ux_ro / vl_ro; var ey := uy_ro / vl_ro
-		var fx_ro := q_ro * (-cdcl_ro.y * ex + sg_ro * cl_ro * ey)
-		var fh_ro := q_ro * (-cdcl_ro.y * ey - sg_ro * cl_ro * ex)
-		froer = fh_ro
-		var fy_ro := fh_ro * cphi
-		fx_tot += fx_ro; fy_tot += fy_ro
-		k_tot += y_ro * (fh_ro * sphi) - z_ro * fy_ro
-		n_tot += (x_ro - x_cg_vs) * fy_ro - y_ro * fx_ro
+	# Rudder: blade strip theory on the real blade (from the 3D model), every step, up to 85 deg.
+	# Per strip: water velocity relative to the blade at its 3/4-chord point = wave orbital water
+	# - (boat velocity + omega x r) - stock rotation (d delta/dt x r) + sidewash behind the centreboard,
+	# with the hull's wake (Taylor wake fraction) and flow straightening (MMG gamma_R) when sailing
+	# ahead. Angle of attack = angle between the water and the blade plane, full -180..180 deg; lift
+	# slope DATCOM (aspect ratio + rake); lift, drag and added mass give force, roll/yaw/pitch moment
+	# and the helm moment about the stock.
+	var froer := 0.0
+	var w_t := float(ro_cfg.get("zogfractie", 0.10))
+	var gamma_r := float(ro_cfg.get("stroming_rechttrekken", 0.5))
+	var eps_cb := (float(ro_cfg.get("neerstroming_factor", 0.8)) * 2.0 * absf(cl_z) / (PI * ar_z)) if (board > 0.05 and opp_z > 0.0) else 0.0
+	var cb_side := signf(fz_val)       # centreboard force + = port; its trailing vortices push water the other way
+	var rot := Basis(rud_axis, rudder_delta)
+	var n_hat := rot * Vector3(0.0, 0.0, 1.0)          # blade normal (+ = SB at 0 deg)
+	var cg_w := pos + basis * cg_l
+	var f_r := Vector3.ZERO; var t_r := Vector3.ZERO; var helm := 0.0
+	var a_wet := 0.0; var a_sum := 0.0; var u_sum := 0.0
+	var m_add := RHO_W * PI * 0.25      # 2D added mass of a plate: rho pi c^2 / 4 per metre span
+	# blade span (immersed) for the aspect ratio: hull bottom and free surface reflect it (A = 2 b^2 / S)
+	var wet: Array[float] = []
+	var b_wet := 0.0; var s_wet := 0.0
+	for i in range(rud_le.size()):
+		var le_w := pos + basis * (rud_hinge + rot * (rud_le[i] - rud_hinge))
+		var te_w := pos + basis * (rud_hinge + rot * (rud_te[i] - rud_hinge))
+		var mid_w := (le_w + te_w) * 0.5
+		var wl := env.water_height(mid_w.x, mid_w.z, t)
+		var fr := _strip_wet_fraction(le_w.y, te_w.y, wl) * in_water
+		wet.append(fr)
+		if fr > 0.0:
+			b_wet += rud_ds   # span = extent of the wetted blade: a half-wet strip still spans its width
+		s_wet += fr * rud_le[i].distance_to(rud_te[i]) * rud_ds
+	var ar_r := 2.0 * b_wet * b_wet / maxf(s_wet, 1e-4)
+	rudder_ar = ar_r
+	for i in range(rud_le.size()):
+		var fr: float = wet[i]
+		if fr <= 0.0:
+			continue
+		var le := rud_hinge + rot * (rud_le[i] - rud_hinge)
+		var te := rud_hinge + rot * (rud_te[i] - rud_hinge)
+		var chord_v := te - le
+		var chord := chord_v.length()
+		var c_hat := chord_v / maxf(chord, 1e-6)
+		var s_hat := n_hat.cross(c_hat).normalized()
+		# immersed part of the chord: from the wetted end
+		var c_wet := chord * fr
+		var p34 := le + c_hat * (0.75 * chord) if fr >= 0.999 else (le if le.y < te.y else te - c_hat * c_wet) + c_hat * (0.75 * c_wet)
+		var p14 := p34 - c_hat * (0.5 * c_wet)
+		# velocities, world frame
+		var p34_w := pos + basis * p34
+		var v_pt_w := vel_w + omega_w.cross(p34_w - cg_w) + basis * ((rud_axis * rudder_rate).cross(p34 - rud_hinge))
+		var v_wat_w := env.wave_orbital_vel(p34_w.x, p34_w.z, p34_w.y, t)
+		var uu := basis_inv * (v_wat_w - v_pt_w)       # water relative to the blade, boat local
+		if uu.x < 0.0:
+			uu.x *= (1.0 - w_t)                        # ahead: blade sits in the hull's slowed wake
+			uu.z *= gamma_r                            # ahead: the hull straightens the cross-flow (MMG gamma_R)
+		uu.z += eps_cb * absf(uu.x) * cb_side          # centreboard sidewash (port force -> water to SB)
+		var vn := uu.length()
+		var ds := rud_ds
+		a_sum += fr * chord * ds
+		if vn < 1e-4:
+			continue
+		# angle between the water and the blade plane, over the full -180..180 deg (reversed flow:
+		# water from trailing to leading edge). c_ip = direction of the in-plane flow, + = LE -> TE.
+		var u_hat := uu / vn
+		var un_n := u_hat.dot(n_hat)
+		var u_ip := u_hat - n_hat * un_n
+		var ip_len := u_ip.length()
+		var c_ip := (u_ip / ip_len) if ip_len > 1e-6 else c_hat
+		if c_ip.dot(c_hat) < 0.0:
+			c_ip = -c_ip
+		var al := atan2(un_n, u_hat.dot(c_ip))
+		var sweep := asin(clampf(absf(u_hat.dot(s_hat)), 0.0, 0.95))   # span against the flow
+		var cdcl := _foil_full_range(al, ar_r, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]),
+				float(ro_cfg.get("clmax_achteruit_factor", 0.7)), float(ro_cfg.get("cd0_achteruit_factor", 1.5)), sweep)
+		var l_hat := (-sin(al) * c_ip + cos(al) * n_hat)
+		var area := c_wet * ds
+		var q := 0.5 * RHO_W * vn * vn * area
+		var f := q * (cdcl.x * l_hat + cdcl.y * u_hat)
+		# added mass: the blade swinging through the water (normal acceleration at mid-chord)
+		var p_mid := p14 + c_hat * (0.25 * c_wet)
+		var r_ax := (p_mid - rud_hinge) - rud_axis * (p_mid - rud_hinge).dot(rud_axis)
+		var a_n := rudder_accel * r_ax.length() * signf(r_ax.dot(rud_axis.cross(n_hat)) if r_ax.length() > 1e-6 else 0.0)
+		var f_am := -m_add * c_wet * c_wet * ds * a_n * n_hat
+		f_r += f + f_am
+		t_r += (p14 - cg_l).cross(f) + (p_mid - cg_l).cross(f_am)
+		helm += ((p14 - rud_hinge).cross(f) + (p_mid - rud_hinge).cross(f_am)).dot(rud_axis)
+		a_wet += area
+		u_sum += vn * area
+		rudder_aoa_deg = rad_to_deg(al)   # overwritten below by the area-weighted value
+	rudder_area_wet = a_wet
+	rudder_flow_ms = u_sum / maxf(a_wet, 1e-6)
+	rudder_force_local = f_r
+	rudder_helm_Nm = helm
+	rudder_ventilation = clampf(1.0 - a_wet / maxf(rud_area_ref, 1e-4), 0.0, 1.0)
+	# angle of attack telemetry at the strip with the most wetted chord (the blade's working section)
+	if a_wet > 0.0:
+		var best := -1.0
+		for i in range(rud_le.size()):
+			var cw: float = wet[i] * rud_le[i].distance_to(rud_te[i])
+			if cw > best:
+				best = cw
+				var le := rud_hinge + rot * (rud_le[i] - rud_hinge)
+				var c_hat := (rot * (rud_te[i] - rud_le[i])).normalized()
+				var p_w := pos + basis * (le + c_hat * (0.75 * rud_le[i].distance_to(rud_te[i])))
+				var uu := basis_inv * (env.wave_orbital_vel(p_w.x, p_w.z, p_w.y, t) - vel_w - omega_w.cross(p_w - cg_w))
+				if uu.x < 0.0:
+					uu.x *= (1.0 - w_t)
+					uu.z *= gamma_r
+				uu.z += eps_cb * absf(uu.x) * cb_side
+				var uh := uu.normalized()
+				var ip := uh - n_hat * uh.dot(n_hat)
+				var ci := ip.normalized() if ip.length() > 1e-6 else c_hat
+				if ci.dot(c_hat) < 0.0:
+					ci = -ci
+				rudder_aoa_deg = rad_to_deg(atan2(uh.dot(n_hat), uh.dot(ci)))
+	froer = -f_r.z
+	fx_tot += f_r.x; fy_tot += -f_r.z
+	k_tot += t_r.x; n_tot += t_r.y; m_pitch += t_r.z
+	water_fy += -f_r.z; water_n += t_r.y
 
-	var m_a_ro := RHO_W * PI * 0.25 * koorde_ro * koorde_ro * diep_ro
-	var f_kick := clampf(-m_a_ro * rudder_accel * koorde_ro * 0.5, -float(ro_cfg.get("max_kick_N", 300.0)), float(ro_cfg.get("max_kick_N", 300.0))) * in_water
-	fy_tot += f_kick * cphi
-	k_tot += -diep * (f_kick * cphi)
-	n_tot += (x_ro - x_cg_vs) * (f_kick * cphi)
-
-	# Damping, Munk moment & real asymmetric submerged hull weather helm
+	# Damping and Munk moment (the old empirical heel-asymmetry yaw term 480*asym*u|u| is gone:
+	#  it was a fitted shortcut that, with the physical rudder, gave far too much weather helm)
 	var d_cfg: Dictionary = cfg["dynamica"]
 	k_tot += -c_roll * 0.55 * p_roll
 	n_tot += -float(d_cfg["gierdemping"]) * r
 	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u * v * in_water
 	n_tot += munk
-	n_tot += 480.0 * hydro.heel_asymmetry * u * absf(u) * in_water
 
 	# ---- 9. Shore beaching collision (landSDF) ----
 	on_land = false
@@ -908,8 +1098,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"golf_kracht_y_N": golf_f.y,
 		"drifthoek_graden": rad_to_deg(leeway),
 		"roer_N": froer,
-		"roer_neerstroming_graden": rad_to_deg(neer),
-		"roer_kick_N": f_kick,
+		"roer_hoek_graden": rad_to_deg(rudder_delta),
+		"roer_invalshoek_graden": rudder_aoa_deg,
+		"roer_stroming_ms": rudder_flow_ms,
+		"roer_moment_Nm": rudder_helm_Nm,
+		"roer_nat_m2": rudder_area_wet,
+		"roer_neerstroming_graden": rad_to_deg(eps_cb),
 		"roer_ventilatie": rudder_ventilation,
 		"munk_moment_Nm": munk,
 		"helling_graden": rad_to_deg(phi),

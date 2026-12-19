@@ -1,4 +1,8 @@
 extends SceneTree
+
+# The test helmsman steers like a sailor: at most ~25° helm. Past that the rudder
+# stalls (see the rudder sweep in UPDATES.md), so more helm only brakes.
+const HELM_MAX := 25.0 / 85.0
 ## Comprehensive 42-assertion Maritime Engineering Validation Suite for Scouting Lelievlet (Godot 4.8):
 ##  0. Performance: VLM 32x32 + 102-tri indexed waterline-clipped hydrostatics
 ##  1. Static Rest Equilibrium, Exact Naval Stability (BM_T, GM_T) & Crew Count (2 vs 4 scouts)
@@ -71,7 +75,7 @@ func _sim(twa_deg: float, sheet: float, jib_sheet: float, wind: float, opts: Dic
 	var dt := 1.0 / 60.0
 	var steps := secs * 60
 	var err_i := 0.0
-	var sum_v := 0.0; var sum_lee := 0.0; var sum_heel := 0.0; var sum_heel_signed := 0.0; var sum_pitch := 0.0
+	var sum_u := 0.0; var sum_v := 0.0; var sum_lee := 0.0; var sum_heel := 0.0; var sum_heel_signed := 0.0; var sum_pitch := 0.0
 	var sum_upwash := 0.0; var sum_downwash := 0.0; var sum_drive := 0.0; var sum_fsep := 0.0; var sum_mast_b := 0.0
 	var sum_dp_f := 0.0; var sum_dp_b := 0.0; var sum_lf_f := 0.0; var sum_lf_b := 0.0
 	var sum_rbow := 0.0; var sum_rtr := 0.0; var sum_rtot := 0.0
@@ -86,7 +90,7 @@ func _sim(twa_deg: float, sheet: float, jib_sheet: float, wind: float, opts: Dic
 		var hdg := phys.get_compass_heading()
 		var err := atan2(sin(h_target - hdg), cos(h_target - hdg))
 		err_i = clampf(err_i + err * dt, -0.6, 0.6)
-		var rud := fixed_rudder if free_steer else clampf(err * 2.6 + err_i * 1.1 - phys.r * 1.4, -1.0, 1.0)
+		var rud := fixed_rudder if free_steer else clampf((err * 2.6 + err_i * 1.1 - phys.r * 1.4) * 40.0 / 85.0, -HELM_MAX, HELM_MAX)
 		var out := phys.step({
 			"rudder": rud,
 			"sheet": sheet,
@@ -107,6 +111,7 @@ func _sim(twa_deg: float, sheet: float, jib_sheet: float, wind: float, opts: Dic
 		max_vent = maxf(max_vent, phys.rudder_ventilation)
 		if i > steps / 2:
 			sum_v += float(out["speed"])
+			sum_u += phys.u
 			sum_lee += phys.leeway
 			sum_heel += absf(phys.phi)
 			sum_heel_signed += phys.phi
@@ -146,6 +151,7 @@ func _sim(twa_deg: float, sheet: float, jib_sheet: float, wind: float, opts: Dic
 	var v_avg := sum_v / d
 	return {
 		"kn": v_avg * 1.94384,
+		"u_kn": sum_u / d * 1.94384,
 		"v": v_avg,
 		"vmg": sum_vmg / d,
 		"lee": rad_to_deg(sum_lee / d),
@@ -232,7 +238,9 @@ func _initialize() -> void:
 
 	# ---- 2. Polar Speed Matrix vs VletSim polair_log.txt (uniform 6.0 m/s wind-tunnel benchmark!) ----
 	print("\n2. Polar Speed Matrix (uniform 6.0 m/s vs VletSim polair_log.txt: 55°~4.1, 90°~4.4, 135°~4.2, 160°~4.0 kn):")
-	var r55 := _sim(55.0, 0.16, 0.16, 6.0)
+	# Trim 0.10/0.12: with the physical rudder, weather helm costs real rudder drag, so the
+	# fastest trim at 55° moved to a tighter main and a freer jib (balance ~1° helm).
+	var r55 := _sim(55.0, 0.10, 0.12, 6.0)
 	var r90 := _sim(90.0, 0.58, 0.54, 6.0)
 	var r135 := _sim(135.0, 0.85, 0.85, 6.0)
 	var r160 := _sim(160.0, 0.96, 0.95, 6.0, {"secs": 20})
@@ -376,13 +384,21 @@ func _initialize() -> void:
 	dp.hydro.integrate_hydrostatics(Vector3(0.0, 0.04, 0.0), Basis.IDENTITY, Vector3.ZERO, Vector3.ZERO, denv)
 	var gm_dry := dp.hydro.gm_t_fluid; var cg_z_dry := dp.hydro.cg_local.z
 	dp.hydro.water_in_boat_kg = 180.0
-	dp.hydro.update_crew_mass(0.0, 0.0, false, deg_to_rad(18.0), 0.0)
+	# upright: free-surface correction from the real free surface (small-angle stability, GM_T)
+	dp.hydro.step_bilge(Basis.IDENTITY, 1.0 / 60.0)
+	dp.hydro.update_crew_mass(0.0, 0.0, false, 0.0, 0.0)
 	dp.hydro.integrate_hydrostatics(Vector3(0.0, 0.04, 0.0), Basis.IDENTITY, Vector3.ZERO, Vector3.ZERO, denv)
-	var gm_wet := dp.hydro.gm_t_fluid; var fsc_wet := dp.hydro.fsc_live; var cg_z_wet := dp.hydro.cg_local.z
+	var gm_wet := dp.hydro.gm_t_fluid; var fsc_wet := dp.hydro.fsc_live
+	# heeled 18 deg to SB: the water runs to the low side in the real hull volume
+	dp.hydro.water_in_boat_kg = 0.0; dp.hydro.step_bilge(Basis.IDENTITY, 1.0 / 60.0)
+	dp.hydro.water_in_boat_kg = 180.0
+	dp.hydro.step_bilge(Basis(Vector3(1.0, 0.0, 0.0), deg_to_rad(18.0)), 1.0 / 60.0)
+	dp.hydro.update_crew_mass(0.0, 0.0, false, deg_to_rad(18.0), 0.0)
+	var cg_z_wet := dp.hydro.cg_local.z
 	_assert(w_before_bail > 12.0 and w_after_bail < w_before_bail - minf(w_before_bail * 0.5, 45.0),
 		"Gunwale flooding takes on water (%.0f kg) and bailing ('hozen') removes %.0f kg -> %.0f kg" % [w_before_bail, w_before_bail - w_after_bail, w_after_bail])
 	_assert(cg_z_wet > cg_z_dry + 0.025 and fsc_wet > 0.12 and gm_wet < gm_dry - 0.10,
-		"Analytical Free-Surface Effect: FSC=%.2f m drops GM_T from %.2f m -> %.2f m & shifts CG_z +%+.3f m" % [fsc_wet, gm_dry, gm_wet, cg_z_wet])
+		"Free surface in the real hull volume: FSC=%.2f m drops GM_T from %.2f m -> %.2f m & shifts CG_z +%+.3f m" % [fsc_wet, gm_dry, gm_wet, cg_z_wet])
 	_assert(float(r_flood["max_vent"]) > 0.10,
 		"High heel induces rudder ventilation (%.0f%% lift attenuation at %.1f° heel)" % [float(r_flood["max_vent"]) * 100.0, r_flood["max_heel"]])
 
@@ -410,7 +426,10 @@ func _initialize() -> void:
 	_assert(absf(float(up["lee"])) > absf(float(r55["lee"])) * 1.4,
 		"Centreboard up leeway %.1f° vs down %.1f°" % [up["lee"], r55["lee"]])
 	var htw := _sim(0.0, 0.1, 0.1, 6.0, {"secs": 18})
-	_assert(float(htw["kn"]) < 1.2, "Head to wind speed %.2f kn (< 1.2 kn)" % htw["kn"])
+	# In irons the boat must not make headway. Drifting backwards (deinzen) is correct physics:
+	# with the physical rudder the helmsman can now hold her head to wind while she drifts back.
+	_assert(float(htw["u_kn"]) < 0.2 and float(htw["kn"]) < 1.6,
+		"Head to wind: no headway (surge %+.2f kn, |v| %.2f kn, mean TWA %.1f°)" % [htw["u_kn"], htw["kn"], htw["twa"]])
 	var bak := _sim(10.0, 1.0, 0.25, 6.0, {"free": true, "secs": 14, "mode": "bak"})
 	_assert(absf(float(bak["turned"])) > 35.0, "Backed jib powerfully bears bow off: %.1f° (> 35°)" % bak["turned"])
 	_assert(float(r90["max_heel"]) < 40.0, "No capsize in 4 Bft (max heel %.1f°)" % r90["max_heel"])

@@ -954,7 +954,7 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 
 	var rud_piv: Node3D = parts["rud"]
 	var rud_axis: Vector3 = parts["rud_axis"]
-	rud_piv.basis = Basis(rud_axis, float(st.get("rudder", 0.0)) * 0.6)
+	rud_piv.basis = Basis(rud_axis, float(st.get("rudder", 0.0)) * deg_to_rad(85.0))
 
 	var brd_piv: Node3D = parts["board"]
 	brd_piv.rotation.z = -0.52 * (1.0 - float(st.get("board", 1.0)))
@@ -1210,7 +1210,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 	# Rudder & Centreboard
 	var rud_piv: Node3D = parts["rud"]
 	var rud_axis: Vector3 = parts["rud_axis"]
-	rud_piv.basis = Basis(rud_axis, phys.rudder * 0.6)
+	rud_piv.basis = Basis(rud_axis, phys.rudder_delta)
 	parts["board"].rotation.z = -0.52 * (1.0 - phys.board)
 
 	# Update FSI mainsail & jib meshes with live cloth deformation + pressure heatmap
