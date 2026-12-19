@@ -2,6 +2,12 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Insignes, op de steigerrand zitten, scrollende kaarten
+
+- **Insignes** (12, `BADGES` in `lessons.js`, `localStorage` `lv_insignes`): eerste overstag, eerste gijp, 1 en 10 km gezeild, harder dan 4 kn, omgeslagen, 3 lessen, alle lessen, man over boord gered, wedstrijd binnen 5 min, zeilen bij zonsondergang, zeilen in de regen. Melding "Insigne verdiend" en een overzicht in het lessenmenu (behaalde in kleur).
+- **Op de rand van de steiger zitten:** Enter als je vlak bij de rand staat; je zit tussen twee palen met je benen boven het water. Opstaan zet je terug op het dek (niet het water in).
+- **Kaarten scrollen** (lessen, hulp, beginscherm) als ze langer zijn dan het scherm; anders viel de knop Sluiten buiten beeld.
+
 ## 2026-12-19 (avond) – Op een bankje zitten, zwaaien
 
 - **Bankje:** loop naar een bankje en druk op Enter ("Enter: op het bankje zitten"); je zit met bungelende benen en uitzicht over de haven. Lopen of Enter = opstaan (`sitDown`/`standUp` in `walker.js`).

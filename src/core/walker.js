@@ -124,8 +124,11 @@ function toggleAboard() {
   else flashTip('Loop eerst naar je boot (het rode pijltje op de kaart).');
 }
 // ---- sitting on a bench (Enter near a bench; walking or Enter again stands you up)
-function sitDown(i) { const b = BENCHES[i]; if (!b) return; me.bench = i; me.x = b[0]; me.z = b[1]; me.yaw = b[2]; me.speed = 0; flashTip('Even zitten. Lopen of Enter: opstaan.'); }
-function standUp() { const b = BENCHES[me.bench]; me.bench = -1; if (b) { me.x = b[0] + Math.sin(b[2]) * 0.7; me.z = b[1] - Math.cos(b[2]) * 0.7; } }
+function seatAt(i) { return i >= 1000 ? me.edgeSeat : BENCHES[i]; }
+function sitDown(i) { const b = seatAt(i); if (!b) return; me.bench = i; me.x = b[0]; me.z = b[1]; me.yaw = b[2]; me.speed = 0; flashTip('Even zitten. Lopen of Enter: opstaan.'); }
+function standUp() { // off a bench: a step forward; off the jetty edge: a step back onto the deck
+  const b = seatAt(me.bench), k = me.bench >= 1000 ? -0.6 : 0.7; me.bench = -1; if (b) { me.x = b[0] + Math.sin(b[2]) * k; me.z = b[1] - Math.cos(b[2]) * k; }
+}
 // ---- sailing along in someone else's boat (multiplayer): you sit as crew, they steer
 function rideWith(id) {
   const P = peers.get(id); if (!P || !P.boat) return;
@@ -158,7 +161,7 @@ function holdMooring(Bt) {
 function updateWalker(dt) {
   const t = simT;
   if (me.mode === 'foot' && me.bench >= 0) {
-    const b = BENCHES[me.bench];
+    const b = seatAt(me.bench);
     if (Math.hypot(move.x, move.z) > 0.3 || !b) standUp();
     else {
       me.y = b[3] - 0.02; sailor.group.position.set(b[0], b[3] - HIP_H, b[1]); sailor.group.rotation.set(0, Math.PI / 2 - b[2], 0);
@@ -206,6 +209,17 @@ function updateWalker(dt) {
     me.near = distToBoat(me.x, me.z) < BOARD_R && Math.abs(me.y - B.body.position.y) < 1.6;
     me.nearPeer = null; me.nearBench = -1;
     BENCHES.forEach((b, i) => { if (Math.hypot(me.x - b[0], me.z - b[1]) < 1.3) me.nearBench = i; });
+    // standing near the edge of a jetty: you can sit on the edge with your legs over the water
+    if (me.nearBench < 0 && !me.air && !me.swim) for (const s of PIERS) {
+      const dx = s[2] - s[0], dz = s[3] - s[1], L = Math.hypot(dx, dz), t = ((me.x - s[0]) * dx + (me.z - s[1]) * dz) / (L * L);
+      if (t < 0.15 || t > 1) continue;
+      const vx = -dz / L, vz = dx / L, lat = (me.x - s[0]) * vx + (me.z - s[1]) * vz;
+      if (Math.abs(lat) > 0.3 && Math.abs(lat) < s[4] + 0.05) {
+        // seat between two piles (they stand every 4 m from the middle of the jetty)
+        const mid = L / 2, a = clamp(Math.round((t * L - mid - 2) / 4) * 4 + 2 + mid, 0.15 * L, L - 0.5) / L;
+        const sd = Math.sign(lat), cx = s[0] + dx * a + vx * sd * 0.72, cz = s[1] + dz * a + vz * sd * 0.72;
+        me.edgeSeat = [cx, cz, Math.atan2(vx * sd, -vz * sd), PIER_DECK + 0.04]; me.nearBench = 1000; break; }
+    }
     if (!me.near) for (const [id, P] of peers) { // someone else's boat with its skipper aboard: you can sail along
       if (!P.boat || !P.s || P.s.m !== 'boat') continue;
       const f = new THREE.Vector3(1, 0, 0).applyQuaternion(P.quat), t = clamp((me.x - P.pos.x) * f.x + (me.z - P.pos.z) * f.z, -2.3, 2.3);

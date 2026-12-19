@@ -7,6 +7,30 @@ try { lesson.done = JSON.parse(localStorage.getItem('lv_lessen') || '{}') || {};
 const logbook = { m: 0, max: 0, tacks: 0, jibes: 0, caps: 0, side: 0, wasCap: false, save: 0 };
 try { Object.assign(logbook, JSON.parse(localStorage.getItem('lv_log') || '{}')); } catch (e) {}
 
+// ---- badges (insignes): earned once, kept in localStorage lv_insignes
+let badges = {}; try { badges = JSON.parse(localStorage.getItem('lv_insignes') || '{}') || {}; } catch (e) { badges = {}; }
+const BADGES = [
+  ['overstag', '⛵', 'Eerste overstag', () => logbook.tacks >= 1],
+  ['gijp', '↪️', 'Eerste gijp', () => logbook.jibes >= 1],
+  ['km1', '🧭', '1 km gezeild', () => logbook.m >= 1000],
+  ['km10', '🗺️', '10 km gezeild', () => logbook.m >= 10000],
+  ['snel', '💨', 'Harder dan 4 knopen', () => logbook.max >= 4],
+  ['om', '💦', 'Omgeslagen (en weer rechtop)', () => logbook.caps >= 1],
+  ['lessen3', '🎓', '3 lessen gehaald', () => Object.keys(lesson.done).filter((k) => k !== 'wedstrijd').length >= 3],
+  ['lessen', '🏅', 'Alle lessen gehaald', () => LESSONS.filter((L) => !L.race).every((L) => lesson.done[L.id] !== undefined)],
+  ['redder', '🛟', 'Man over boord gered', () => lesson.done.mob !== undefined],
+  ['wedstrijd', '🏁', 'Wedstrijd binnen 5 minuten', () => lesson.done.wedstrijd !== undefined && lesson.done.wedstrijd < 300],
+  ['avond', '🌇', 'Zeilen bij zonsondergang', () => timeOfDay === 'avond' && me.mode === 'boat' && lastOut.speed > 1],
+  ['regen', '🌧️', 'Zeilen in de regen', () => weather === 'regen' && me.mode === 'boat' && lastOut.speed > 1],
+];
+let badgeCheck = 0;
+function checkBadges(dt) {
+  if ((badgeCheck += dt) < 1) return; badgeCheck = 0;
+  for (const [id, icon, name, ok] of BADGES) if (!badges[id] && ok()) {
+    badges[id] = Date.now(); try { localStorage.setItem('lv_insignes', JSON.stringify(badges)); } catch (e) {}
+    flashTip(`${icon} Insigne verdiend: ${name}!`); sfx('wood', 1.2);
+  }
+}
 // ---- buoys
 const buoyMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.45 }), buoyFlag = new THREE.MeshLambertMaterial({ color: 0xffe14d, side: THREE.DoubleSide });
 const BUOY_FLAGS = [0xffe14d, 0x4dd2ff, 0xffffff];
@@ -139,6 +163,7 @@ function updateLesson(dt) {
     if (B.capsized && !logbook.wasCap) logbook.caps++; logbook.wasCap = !!B.capsized;
     if ((logbook.save += dt) > 10) { logbook.save = 0; try { const { side, wasCap, save, ...keep } = logbook; void side; void wasCap; void save; localStorage.setItem('lv_log', JSON.stringify(keep)); } catch (e) {} }
   }
+  checkBadges(dt);
   if (lesson.swimmer) { const W = lesson.swimmer; W.S.group.position.y = waterHeight(W.x, W.z, ENV.time) - 0.3; W.S.group.rotation.y = simT * 0.3; W.S.pose({ mode: 'swim', phase: simT * 3, t: simT }); }
   if (!lesson.active) return;
   updateBuoys();
@@ -169,6 +194,7 @@ function openLessonMenu() {
   $('lessonList').innerHTML = LESSONS.map((L, i) => `<button class="glass ls-pick" data-i="${i}"><b>${i + 1}. ${L.title}</b>${lesson.done[L.id] ? ` <span class="ls-done">✔ ${lesson.done[L.id]} s</span>` : ''}<br><small>${L.intro}</small></button>`).join('');
   const lg = logbook;
   $('lessonList').insertAdjacentHTML('beforeend', `<div class="ls-log">📒 <b>Logboek</b>: ${(lg.m / 1000).toFixed(1).replace('.', ',')} km gezeild · hoogste snelheid ${lg.max.toFixed(1).replace('.', ',')} kn · ${lg.tacks}× overstag · ${lg.jibes}× gijp · ${lg.caps}× omgeslagen</div>`);
+  $('lessonList').insertAdjacentHTML('beforeend', `<div class="ls-log">🎖️ <b>Insignes</b> (${Object.keys(badges).length}/${BADGES.length}):<div class="ls-badges">${BADGES.map(([id, icon, name]) => `<span class="ls-badge${badges[id] ? ' on' : ''}" title="${name}">${icon}<small>${name}</small></span>`).join('')}</div></div>`);
   $('lessons').classList.remove('hidden');
 }
 function closeLessonMenu() { $('lessons').classList.add('hidden'); }
