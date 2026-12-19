@@ -425,9 +425,9 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: 3D aanlegvak naast steiger met live kleur-snelheidsindicator, botskracht-meting, hoek-check en 3-seconden stilstand-detectie + aparte MOB-ophaalzone.
   - *Bestanden*: nieuw `scripts/gameplay/dock_checker.gd`, aanpassing `scripts/core/boat_physics.gd` (botsimpuls-signaal bij wal/steiger).
   - *Klaar als*: zacht aanleggen (< 0,4 m/s) geeft 3 sterren; te hard tegen de steiger knallen geeft direct feedback.
-- [ ] **WP-3.4 — Tier 2 Parkoertjes: Hoger Wal, Lager Wal, Afvaren & MOB (`T2-01` t/m `T2-04`)**
+- [x] **WP-3.4 — Tier 2 Parkoertjes: Hoger Wal, Lager Wal, Afvaren & MOB (`T2-01` t/m `T2-04`)**
   - *Doel*: De 4 precisie-parkoertjes rond Maasgroep 18 en op de plas.
-  - *Bestanden*: nieuw `data/courses/t2_01.json` t/m `t2_04.json`.
+  - *Bestanden*: nieuw `data/courses/t2_01_hoger_wal.json` t/m `t2_04_man_over_boord.json`, aanleg-/MOB-routines in `scripts/ai/course_autopilot.gd`, `tests/test_tier2.gd`.
   - *Klaar als*: zowel hoger wal als lager wal aanleggen en afvaren voelen realistisch en zijn getest.
 
 ### Fase 4 — Nauw Vaarwater & Stromend Water (Tier 3 & Tier 4)
