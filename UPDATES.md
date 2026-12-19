@@ -20,6 +20,7 @@
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
   - `WP-6.1` (Spelersprofielen met leeftijd/speltak + login) kan ook vrijwel zelfstandig gestart worden.
+- **BPR-artikelnummers controleren:** de nummers in `BPRReferee.RULES` (`scripts/gameplay/bpr_referee.gd`) komen uit `GAMEPLAN.md` en zijn nog niet regel voor regel naast de officiële BPR-tekst gelegd. Wie het BPR bij de hand heeft: pas ze daar aan (één plek), de test hoeft dan niet te veranderen.
 - **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
   - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
   - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
@@ -29,6 +30,19 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-19 — BPR-scheidsrechter: wie moet wijken? (`WP-5.2`)
+- **Door:** Casper (via Claude Code)
+- **Werkpakket:** `WP-5.2` — `BPRReferee` (Scheidsrechter & Leer-Feedback)
+- **Wat is er veranderd:**
+  - Nieuwe losse logica-module `BPRReferee` (geen nodes/UI/physics): rekent de dichtste nadering uit (CPA: gevaar als < 14 m binnen 18 s) en beslist met de BPR-beslisboom wie moet wijken: klein voor groot (≥ 20 m), oplopen, stuurboordwal, Zeil > Spier > Motor, wind van bakboord wijkt voor wind van stuurboord, loef wijkt voor lij, en motor/motor (kruisen of recht op elkaar af).
+  - Kindvriendelijke Nederlandse uitleg per situatie (`explain`) met artikel en regelnaam, plus live beoordeling (`update`): leer-indicator groen ("Jij hebt voorrang — houd koers!") of oranje ("Jij moet wijken — stuur ruim achterlangs!"), en events `overtreding` (voor de boeg langs / te dichtbij, +10 s), `aanvaring` (altijd fout, ook mét voorrang, +20 s) en `goed` ("Netjes uitgeweken — BPR ✓").
+  - Nieuwe headless test `tests/test_bpr.gd` (36 asserts): assen/boeg, CPA, alle regels, uitlegteksten en 4 gesimuleerde ontmoetingen (achterlangs, voorlangs, botsing mét voorrang, koershouder). Toegevoegd aan de release-workflow.
+- **Gewijzigde / nieuwe bestanden:** `scripts/gameplay/bpr_referee.gd` (nieuw), `tests/test_bpr.gd` (nieuw), `.github/workflows/release.yml` (1 regel), `GAMEPLAN.md`, `UPDATES.md`.
+- **Getest:** headless (Godot 4.8, Linux): `test_bpr.gd` 36/36, `test_sail.gd` 43/43 en `test_physics4.gd` groen. Nog niet in het spel zelf gebruikt.
+- **Let op voor teamgenoten:** nog niet aangesloten op het spel; dat gebeurt met de verkeersboten (`WP-5.1`) en Tier 5-parkoertjes (`WP-5.3`). Boten gaan erin als Dictionary via `BPRReferee.make_vessel(naam, pos, yaw, snelheid, "zeil"|"spier"|"motor", lengte, stuurboordwal)`, in wereld-`Vector2(x, z)`; wind zoals `EnvState.wind_vec()`. Het uitlegkaartje op het scherm (HUD) moet nog gebouwd worden. `main.gd` en `project.godot` zijn niet aangeraakt.
+
+---
 
 ### 2026-12-19 — Hoofdmenu met spelmodi + `GameState` (WP-1.1)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)

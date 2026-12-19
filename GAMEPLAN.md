@@ -457,7 +457,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: 4 herkenbare boottypes (Zeilvlet met duidelijke giekstand, Motorsloep, Roeiboot/Kano, Groot schip ≥ 20 m) die realistische routes varen met snelheid, koers en optioneel uitwijkgedrag als zíj moeten wijken.
   - *Bestanden*: nieuw `scripts/ai/bpr_vessel.gd`, `scripts/ai/traffic_manager.gd`, extra boot-meshes in `scripts/render/boat_builder.gd` (of los `vessel_builder.gd`).
   - *Klaar als*: alle 4 boottypes varen vloeiend rond met zichtbare romp-collision en herkenbare zeil-/boot-identiteit.
-- [ ] **WP-5.2 — `BPRReferee` (Scheidsrechter & Leer-Feedback)**
+- [x] **WP-5.2 — `BPRReferee` (Scheidsrechter & Leer-Feedback)**
   - *Doel*: CPA-berekening + volledige BPR-beslisboom (Art. 1.04, 6.02, 6.03, 6.09, 6.17), leer-indicator (aan/uit) en heldere Nederlandse uitlegkaart bij overtreding of correct uitwijken.
   - *Bestanden*: nieuw `scripts/gameplay/bpr_referee.gd`, unit-tests `tests/test_bpr.gd` (headless).
   - *Klaar als*: headless `test_bpr.gd` bewijst 100% juiste beslissingen voor alle 7 BPR-regels (incl. bakboord-zeil vs. stuurboord-zeil, loef/lij, oplopen, groot vs. klein, stuurboordwal).
