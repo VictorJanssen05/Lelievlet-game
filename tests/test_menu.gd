@@ -46,7 +46,7 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/menus/main_menu.tscn")
 	await _wait(3)
 	_assert(current_scene != null and current_scene.name == "MainMenu", "hoofdmenu laadt")
-	for t in ["Uitvaren", "Kies parkoers", "Kies manoeuvre"]:
+	for t in ["Uitvaren", "Kies parkoers", "Kies manoeuvre", "Kies wedstrijd"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
 
 	# CWO-oefenen -> lijst met manoeuvres, overstag is speelbaar
@@ -73,6 +73,37 @@ func _run() -> void:
 	_assert(current_scene.course_mode.is_active() and str(current_scene.course_mode.current["id"]) == "T0-01", "parkoers T0-01 staat klaar (boeien + klok)")
 	gs.back_to_menu()
 	await _wait(5)
+
+	# Wedstrijdzeilen: banen speelbaar, tegenstanders nog niet
+	_find("Kies wedstrijd").pressed.emit()
+	await _wait(2)
+	var updown := _find("Up-and-down")
+	_assert(updown != null and not updown.disabled, "wedstrijdlijst toont 'Up-and-down' (speelbaar)")
+	var ai := _find("Tegen AI-vletten")
+	_assert(ai != null and ai.disabled, "tegen AI-vletten staat nog uit")
+	updown.pressed.emit()
+	await _wait(5)
+	_assert(gs.mode == gs.Mode.RACE and gs.selection == "R-UPDOWN", "GameState: modus Racen, Up-and-down")
+	var banner: ModeBanner = current_scene.mode_banner
+	_assert(banner != null and banner.clock != null, "wedstrijdklok in beeld")
+	banner.clock.t = 25.0
+	current_scene._reset_boat()
+	_assert(banner.clock.t == 0.0, "R zet het aftellen opnieuw op 30 s")
+	var esc0 := InputEventKey.new()
+	esc0.keycode = KEY_ESCAPE
+	esc0.pressed = true
+	current_scene._unhandled_input(esc0)
+	await _wait(5)
+
+	# RaceClock los: 30 s aftellen, signalen 10-3-2-1-toeter, daarna racetijd
+	var rc := RaceClock.new(30.0)
+	var sigs: Array[String] = []
+	for i in 40 * 60:
+		rc.tick(1.0 / 60.0)
+		sigs.append_array(rc.pop_signals())
+	_assert(sigs == ["10", "3", "2", "1", "TOETER"], "startsignalen 10-3-2-1-toeter (kreeg %s)" % [sigs])
+	_assert(rc.phase == RaceClock.Phase.GESTART and absf(rc.race_time() - 10.0) < 0.05, "racetijd loopt na de toeter (%.2f s)" % rc.race_time())
+	_assert(rc.text().begins_with("Racetijd 0:10"), "klok-tekst '%s'" % rc.text())
 
 	# Manoeuvre starten -> spelscène in modus MANOEUVRE_LAB met banner
 	gs.wind_level = 3
