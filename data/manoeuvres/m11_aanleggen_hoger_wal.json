@@ -1,0 +1,88 @@
+{
+  "id": "M11",
+  "titel": "Aanleggen aan hoger wal",
+  "categorie": "Wal",
+  "moeilijkheid": 2,
+  "korte_uitleg": "De wind waait van de wal af. Kom onder een hoek aan, loef op tijd op en schiet in de wind uit tot stilstand naast de steiger.",
+  "start_setup": {
+    "wind_speed": 4.8,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 90.0,
+    "boat_speed": 1.8,
+    "sheet": 0.45,
+    "jib_sheet": 0.45,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Situatie & Wind",
+      "tekst": "We varen naar een hoger wal: de wind waait van de steiger af het water op. Dat is fijn, want als je op tijd in de wind draait, remt de wind je rustig af.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Halve wind aanvaren · Schoten op 45% · Windrichting checken",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.45, "jib_sheet": 0.45, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 12.0,
+      "titel": "2. Hoek kiezen & Klaarmaken",
+      "tekst": "Stuur onder een mooie hoek (ongeveer aan de wind) naar de plek net benedenwinds van de steiger. Maak de landvast klaar en kijk of het water vrij is.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Licht oploeven · Schoten aanhalen (35%) · Bemanning klaar met landvast",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.35, "jib_sheet": 0.35, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 12.0,
+      "t_end": 20.0,
+      "titel": "3. Op tijd oploeven & Zeilen los",
+      "tekst": "Duw de helmstok rustig naar lij zodat de neus in de wind draait. Laat tegelijk grootzeil en fok helemaal los (W/E of F), dan vangen ze geen wind meer.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Helmstok naar lij · Neus in de wind (0°) · Schoten & fok los",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 0.0, "sheet": 0.80, "jib_sheet": 0.80, "jib_mode": "los", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 20.0,
+      "t_end": 30.0,
+      "titel": "4. Uitschieten & Aanleggen",
+      "tekst": "De lelievlet glijdt nog even door op eigen vaart en komt stil te liggen met de neus in de wind. Stap pas uit als de boot stilligt en leg de landvast vast!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Neus in de wind houden · Klapperende zeilen · Rustig opstoppen",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 0.0, "sheet": 0.82, "jib_sheet": 0.82, "jib_mode": "los", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zeilen_niet_los",
+      "label": "Zeilen niet los",
+      "uitleg": "Als je de schoten strak houdt, blijven de zeilen trekken en schiet je veel te hard langs of tegen de steiger!",
+      "overrides": {"sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal"}
+    },
+    {
+      "id": "te_laat_oploeven",
+      "label": "Te laat oploeven",
+      "uitleg": "Stuur je niet op tijd naar de wind toe, dan blijf je op volle snelheid doorvaren in plaats van rustig af te remmen.",
+      "overrides": {"rudder": 0.0, "player": 0.0, "sheet": 0.40, "jib_sheet": 0.40}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event_types": ["oploeven", "opstoppen"],
+    "stappen_checklist": [
+      {"id": "hoek_aanvaren", "label": "Kom rustig en onder een hoek op de steiger af"},
+      {"id": "zeilen_los", "label": "Loef op tijd in de wind en vier de schoten helemaal los"},
+      {"id": "stil_liggen", "label": "Laat de vlet gecontroleerd uitschieten tot bijna stilstand"}
+    ]
+  }
+}

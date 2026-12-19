@@ -1,0 +1,92 @@
+{
+  "id": "M10",
+  "titel": "Bijliggen (Even pauzeren)",
+  "categorie": "Wenden",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Wil je even rustig pauzeren, een boterham eten of op de andere boten wachten? Zet de fok bak en de grootschoot los, dan blijft de vlet kalm liggen!",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 60.0,
+    "boat_speed": 1.5,
+    "sheet": 0.25,
+    "jib_sheet": 0.25,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Rustig aan de wind varen",
+      "tekst": "We varen aan de wind over stuurboordboeg (60°). Straks zetten we de fok 'bak' (aan de verkeerde kant), zodat fok en roer elkaar netjes in balans houden.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Aan de wind (60°) · Voorbereiden op fok bak en grootschoot los",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 16.0,
+      "titel": "2. Fok bak & grootschoot los",
+      "tekst": "Zet de fok bak (wind duwt de boeg weg van de wind), vier de grootschoot helemaal los (klappert!) en duw de helmstok naar lij (duwt de boeg juist naar de wind toe).",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Fok bak (F) · Grootschoot los (82%) · Helmstok naar lij",
+      "demo_actions": [
+        {"type": "set_trim", "sheet": 0.82, "jib_sheet": 0.25, "jib_mode": "bak", "board": 1.0},
+        {"type": "rudder", "value": 0.6}
+      ]
+    },
+    {
+      "t_start": 16.0,
+      "t_end": 26.0,
+      "titel": "3. Rustig stil blijven drijven",
+      "tekst": "Kijk eens hoe kalm de vlet nu ligt! De fok duwt de neus terug, het roer wil juist oploeven — samen houden ze de boot rustig dwars op de golven met heel weinig vaart.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Blijf bijliggen: fok bak, grootschoot los, roer naar lij",
+      "demo_actions": [
+        {"type": "set_trim", "sheet": 0.82, "jib_sheet": 0.25, "jib_mode": "bak", "board": 1.0},
+        {"type": "rudder", "value": 0.6}
+      ]
+    },
+    {
+      "t_start": 26.0,
+      "t_end": 34.0,
+      "titel": "4. Weer wegvaren",
+      "tekst": "Klaar met pauzeren? Zet de fok weer normaal (F), stuur iets af naar halve wind en haal beide schoten aan. Je zeilt meteen weer soepel weg!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Fok normaal · Afvallen naar 90° · Schoten aanhalen (55%)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.55, "jib_sheet": 0.55, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "zonder_fok_bak",
+      "label": "Zonder fok bak",
+      "uitleg": "Zonder bakstaande fok mis je de rem en de balans voorin: de boot blijft dan ronddraaien of schiet gewoon in de wind!",
+      "overrides": {"jib_mode": "normal", "jib_sheet": 0.5}
+    },
+    {
+      "id": "grootschoot_strak",
+      "label": "Grootschoot strak laten",
+      "uitleg": "Als je de grootschoot niet viert, blijft het grootzeil vol wind vangen en vaar je te hard en schuin door.",
+      "overrides": {"sheet": 0.2}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "bijliggen",
+    "duur_s": 8.0,
+    "max_snelheid_kn": 0.6,
+    "stappen_checklist": [
+      {"id": "fok_bak", "label": "Zet de fok bak (F)"},
+      {"id": "grootzeil_los_roer", "label": "Vier de grootschoot los en duw de helmstok naar lij"},
+      {"id": "rustig_liggen", "label": "Blijf 8 seconden rustig bijliggen (< 0,6 kn)"}
+    ]
+  }
+}

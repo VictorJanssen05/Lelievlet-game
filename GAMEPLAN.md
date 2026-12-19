@@ -393,19 +393,19 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 2 — Losse Manoeuvre-Uitlegmodule ("Manoeuvre-Lab")
 *Doel: direct bruikbaar lesmateriaal voor kinderen en leiding op het scherm!*
 
-- [ ] **WP-2.1 — Manoeuvre-Lab Raamwerk (Tijdlijn, Pauze & Slow-Motion)**
+- [x] **WP-2.1 — Manoeuvre-Lab Raamwerk (Tijdlijn, Pauze & Slow-Motion)**
   - *Doel*: Losse scène/controller met afspeelbalk (Pauze, `0.25×/0.5×/1.0×`, Stap vooruit/terug), stap-tekstkaart, camera-knoppen en visueel live bedieningspaneel (helmstok + schoten + bemanning).
   - *Bestanden*: nieuw `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/demo_autopilot.gd`, `scenes/academy/manoeuvre_lab.tscn`.
   - *Klaar als*: één voorbeeldmanoeuvre (*Overstag gaan*) speelt soepel af met pauze, slow-motion en vrije camera.
-- [ ] **WP-2.2 — `InstructorCoach` & "Nu jij!"-Oefenmodus**
+- [x] **WP-2.2 — `InstructorCoach` & "Nu jij!"-Oefenmodus**
   - *Doel*: Live kindvriendelijke tips tijdens het zeilen (klapperend zeil, te veel roer, te veel helling, goede spleet) + checklist die met `ManoeuvreDetector` afvinkt wanneer een poging lukt.
   - *Bestanden*: nieuw `scripts/academy/instructor_coach.gd`, koppeling in `scripts/academy/manoeuvre_lab.gd`.
   - *Klaar als*: na demo kun je op "Nu jij!" drukken, krijg je live tips en telt de module 3 geslaagde pogingen.
-- [ ] **WP-2.3 — Manoeuvre-Pakket 1: Basis & Wenden (`M01`–`M10`)**
+- [x] **WP-2.3 — Manoeuvre-Pakket 1: Basis & Wenden (`M01`–`M10`)**
   - *Doel*: JSON-definities en demo-scripts voor de eerste 10 manoeuvres (incl. klikbare 3D-tour van de vlet, 5 koersen, trim/wolletjes, overstag, gijpen vs. klapgijp, opkruisen, opstoppen, bijliggen) + "Wat gebeurt er als…?"-knoppen.
   - *Bestanden*: nieuw `data/manoeuvres/m01_*.json` t/m `m10_*.json`.
   - *Klaar als*: alle 10 modules starten zonder fout, demo loopt natuurgetrouw af en "Nu jij!" is haalbaar.
-- [ ] **WP-2.4 — Manoeuvre-Pakket 2: Wal, Veiligheid & BPR-uitleg (`M11`–`M16`)**
+- [x] **WP-2.4 — Manoeuvre-Pakket 2: Wal, Veiligheid & BPR-uitleg (`M11`–`M16`)**
   - *Doel*: Aanleggen hoger wal, aanleggen lager wal, afvaren, MOB, helling/vollopen/hozen, en visuele BPR-uitleg.
   - *Bestanden*: nieuw `data/manoeuvres/m11_*.json` t/m `m16_*.json`.
   - *Klaar als*: alle 16 losse manoeuvre-uitlegmodules werken compleet vanuit het Manoeuvre-Lab menu.

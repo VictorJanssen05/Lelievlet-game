@@ -33,6 +33,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Fase 2 compleet: Manoeuvre-Lab, `InstructorCoach` & alle 16 modules (`WP-2.1` t/m `WP-2.4`)
+- **Door:** Casper (via Antigravity, parallelle agents)
+- **Werkpakket:** `WP-2.1`, `WP-2.2`, `WP-2.3`, `WP-2.4` (volledige Fase 2!)
+- **Wat is er veranderd:**
+  - **WP-2.1 (Manoeuvre-Lab Raamwerk):** losse instructiemodule `scenes/academy/manoeuvre_lab.tscn` + `scripts/academy/manoeuvre_lab.gd`, aangedreven door echte 6-DOF physics via `scripts/academy/demo_autopilot.gd` (`hold_twa`, `tack`, `gybe`, `set_trim`, `rudder`, snapshots voor stap terug/vooruit). 4-stappen tijdlijn, afspeelbalk (`Spatie`, `0.25×/0.5×/1.0×`, `◀/▶`, `R`), 3 camera's (Tactiekbord, Stuurman, Vrije 3D ook op pauze!), **"Wat gebeurt er als…?"**-experimenten, live bedieningspaneel (`controls_panel.gd`) en koppeling met Drukkaart (`P`) & Stroomlijnen (`O`).
+  - **WP-2.2 (`InstructorCoach` & "Nu jij!"-Oefenmodus):** nieuw `scripts/academy/instructor_coach.gd` met 9 geprioriteerde, kindvriendelijke live tips (met cooldown), live checklist, pogingenteller (`0/3`) en badge. Knop **"Nu jij! (Oefenen)"** in `manoeuvre_lab.gd` laat kinderen zelf varen op exact dezelfde startpositie en wind met toetsenbordbesturing (`A/D`, `W/S`, `Q/E`, `F`, `Z`, `L`, `R`).
+  - **WP-2.3 (`M01`–`M10`) & WP-2.4 (`M11`–`M16`):** alle **16 datagedreven JSON-modules** in `data/manoeuvres/`, allemaal op de echte 6-DOF physics getest (0 NaN's, `sheet` ≤ `0.82` ter vermijding van het bekende VLM NaN-randgeval). Inclusief `tour_onderdelen` in `M01` (10 klikbare bootonderdelen), `klapgijp`-experiment in `M07`, 5 Bft vlagen & vollopen (`flooded: true` bij *"Bemanning aan lij"*) in `M15`, en 5 `bpr_situaties` in `M16` exact afgestemd op `BPRReferee.RULES`.
+  - **Menu-integratie:** alle 16 manoeuvres zijn nu **speelbaar** in het hoofdmenu (`menu_catalog.gd`, `main_menu.gd`, `game_state.gd`) en openen direct het Manoeuvre-Lab.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/academy/{demo_autopilot,controls_panel,manoeuvre_lab,instructor_coach}.gd`, `scenes/academy/manoeuvre_lab.tscn`, `data/manoeuvres/m01_*.json` t/m `m16_*.json`, `tests/test_manoeuvre_lab.gd`, `tests/test_instructor_coach.gd` (+ `.uid`-bestanden); gewijzigd `scripts/core/game_state.gd`, `scripts/ui/main_menu.gd`, `scripts/ui/menu_catalog.gd`, `tests/test_menu.gd`, `.github/workflows/release.yml`, `GAMEPLAN.md`, `UPDATES.md`. Physics-kern niet aangeraakt.
+- **Getest:** headless (Godot 4.8, Windows): `test_manoeuvre_lab.gd`, `test_instructor_coach.gd` (47/47), `test_menu.gd`, `test_bpr.gd` (36/36), `test_physics4.gd`, `test_manoeuvres.gd` (33/33), `test_sail.gd` (43/43), `test_explain.gd`, `test_course_editor.gd` en alle 16 JSON-demo's + kernexperimenten (0 NaN's). Nog niet met beeld op Forward+ in de editor bekeken.
+- **Let op voor teamgenoten:** `ExplainOverlays` (`WP-1.3`, net samengevoegd!) kan in een volgende kleine stap ook in `manoeuvre_lab.gd` aangezet worden per uitlegstap (`set_active` / `set_layer`). `M01` (`tour_onderdelen`) en `M16` (`bpr_situaties`) bevatten al de complete data voor interactieve 3D-klik/quiz-overlays.
+
+---
+
 ### 2026-12-19 — Knop "Parkoers maken" (editor niet meer alleen via F8)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
 - **Werkpakket:** uitbreiding op `WP-3.1` (parkoers-editor)

@@ -6,6 +6,7 @@ enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE }
 
 const MENU_SCENE := "res://scenes/menus/main_menu.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
+const LAB_SCENE := "res://scenes/academy/manoeuvre_lab.tscn"
 const MODE_NAMES := {
 	Mode.VRIJ_VAREN: "Vrij rondzeilen",
 	Mode.PARKOERS: "Parkoers varen",
@@ -26,13 +27,14 @@ func mode_name(m: int = -1) -> String:
 	return String(MODE_NAMES.get(mode if m < 0 else m, "?"))
 
 
-## Start de spelscène in de gekozen modus.
+## Start de spelscène (of Manoeuvre-Lab voor manoeuvres met demo) in de gekozen modus.
 func start(new_mode: Mode, sel: String = "", info: Dictionary = {}) -> void:
 	mode = new_mode
 	selection = sel
 	selection_info = info
 	get_tree().paused = false
-	get_tree().change_scene_to_file(GAME_SCENE)
+	var target := LAB_SCENE if (new_mode == Mode.MANOEUVRE_LAB and DemoAutopilot.has_manoeuvre(sel)) else GAME_SCENE
+	get_tree().change_scene_to_file(target)
 
 
 ## Terug naar het hoofdmenu (Esc in het spel).

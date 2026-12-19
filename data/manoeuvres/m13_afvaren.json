@@ -1,0 +1,88 @@
+{
+  "id": "M13",
+  "titel": "Afvaren",
+  "categorie": "Wal",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Eerst ruimte maken en kijken waar de wind vandaan komt. Zet de fok bak om de boeg netjes vrij te duwen van de steiger en zeil daarna pas weg.",
+  "start_setup": {
+    "wind_speed": 5.5,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 25.0,
+    "boat_speed": 0.65,
+    "sheet": 0.75,
+    "jib_sheet": 0.75,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 4.0,
+      "titel": "1. Ruimte maken & plan maken",
+      "tekst": "Check eerst of het water voor en naast je vrij is en waar de wind vandaan komt. Zorg dat het zwaard omlaag staat en de zeilen nog los liggen terwijl je de landvast losmaakt en rustig afduwt.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Zwaard omlaag · Schoten los · Vrij water & windrichting checken",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 28.0, "sheet": 0.75, "jib_sheet": 0.75, "jib_mode": "los", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 4.0,
+      "t_end": 11.0,
+      "titel": "2. Fok bak om de boeg vrij te duwen",
+      "tekst": "Met de neus dicht bij de wind heb je nog weinig stuurvaart. Zet de fok bak (F): de wind duwt de punt van de boot meteen weg van de steiger zodat je mooi vrij draait!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Fok bak (F) · Grootschoot nog los (72%) · Boeg valt af naar 65°",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.72, "jib_sheet": 0.30, "jib_mode": "bak", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 11.0,
+      "t_end": 19.0,
+      "titel": "3. Fok normaal & vaart opbouwen",
+      "tekst": "Zodra de boeg goed vrij van de steiger wijst, zet je de fok weer normaal over en haal je beide schoten rustig aan. Nu vangen de zeilen wind en maakt de vlet snelheid!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Fok normaal · Schoten aanhalen (42%) · Vaart opbouwen (85°)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 85.0, "sheet": 0.42, "jib_sheet": 0.42, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 19.0,
+      "t_end": 28.0,
+      "titel": "4. Vrij varen van de wal",
+      "tekst": "Val door naar halve wind (90°) om lekker snel ruimte te maken bij de steiger vandaan. Nu heb je weer alle controle om verder te zeilen.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Halve wind (90°) · Schoten op 46% · Veilig vrij van de steiger",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.46, "jib_sheet": 0.46, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "fok_niet_bak",
+      "label": "Fok niet bak",
+      "uitleg": "Zonder bakke fok heb je vanuit stilstand bijna geen duwkracht op de boeg en blijf je langer in de wind hangen of dicht bij de wal.",
+      "overrides": {"jib_mode": "normal", "sheet": 0.25, "jib_sheet": 0.25}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard glijdt de vlet zijwaarts terug naar de steiger (verlijeren) in plaats van scherp vrij te zeilen.",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event_types": ["afvallen"],
+    "stappen_checklist": [
+      {"id": "ruimte_check", "label": "Kijk eerst vrij water en zet het zwaard omlaag"},
+      {"id": "fok_bak", "label": "Zet de fok bak (F) om de neus vrij te duwen"},
+      {"id": "normaal_zeilen", "label": "Zet de fok terug naar normaal en zeil rustig vrij"}
+    ]
+  }
+}

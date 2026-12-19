@@ -1,0 +1,93 @@
+{
+  "id": "M15",
+  "titel": "Helling, vollopen & hozen",
+  "categorie": "Veiligheid",
+  "moeilijkheid": 3,
+  "korte_uitleg": "Bij 5 Bft met vlagen krijgt een lelievlet flinke helling. Blijf rustig: ga aan loef zitten (uitzitten), vier de schoot in een vlaag en hoos met L als er water binnenkomt.",
+  "start_setup": {
+    "wind_speed": 8.6,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 75.0,
+    "boat_speed": 2.0,
+    "sheet": 0.28,
+    "jib_sheet": 0.30,
+    "board": 1.0,
+    "gusts": true
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. 5 Bft & vlagen herkennen",
+      "tekst": "We zeilen met windkracht 5 (8,6 m/s) en stevige vlagen, met de wind van stuurboord. De boot helt dus naar bakboord. Kijk naar donkere vegen op het water om vlagen te zien aankomen!",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Wind 5 Bft + vlagen · Let op helling (bakboord = lij)",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.30, "jib_sheet": 0.32, "jib_mode": "normal", "board": 1.0, "auto_hike": true, "bailing": false}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 14.0,
+      "titel": "2. Uitzitten aan de loefzijde",
+      "tekst": "De bemanning schuift meteen naar loef (de hoge kant, hier stuurboord) en leunt rustig naar buiten. Door dat tegenwicht blijft het boord vrij van het water en zeil je sneller!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Bemanning naar loef · Helling onder controle houden",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 70.0, "sheet": 0.32, "jib_sheet": 0.35, "jib_mode": "normal", "board": 1.0, "auto_hike": true, "bailing": false}
+      ]
+    },
+    {
+      "t_start": 14.0,
+      "t_end": 22.0,
+      "titel": "3. Schoot vieren in een vlaag",
+      "tekst": "Komt er een harde vlaag? Laat de grootschoot direct een flink stuk vieren! De druk valt uit het zeil en de vlet richt zich meteen weer op. Zo voorkom je vollopen en omslaan.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Vlaag? Grootschoot vieren (65%)! · Boot komt weer rechtop",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 75.0, "sheet": 0.65, "jib_sheet": 0.60, "jib_mode": "normal", "board": 1.0, "auto_hike": true, "bailing": false}
+      ]
+    },
+    {
+      "t_start": 22.0,
+      "t_end": 30.0,
+      "titel": "4. Hozen (L) als er water in staat",
+      "tekst": "Klotsend water in de kuip maakt de boot zwaar en wiebelig. Houd de schoot wat ruimer en druk op L om te hozen! Met een droge boot blijft de vlet stabiel en veilig.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Hozen met L · Schoten ruim (58%) · Uitzitten blijven",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 80.0, "sheet": 0.58, "jib_sheet": 0.58, "jib_mode": "normal", "board": 1.0, "auto_hike": true, "bailing": true}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "bemanning_lij",
+      "label": "Bemanning blijft aan lij zitten",
+      "uitleg": "Als het gewicht aan de lage (lij) kant blijft zitten, telt de bemanning mee met de wind in plaats van ertegen. De helling wordt veel groter en je kunt water scheppen!",
+      "overrides": {"auto_hike": false, "crew_hike_z": -0.9}
+    },
+    {
+      "id": "schoot_strak",
+      "label": "Schoot strak in vlaag",
+      "uitleg": "Houd je de schoten strak in een windvlaag, dan krijgt het zeil enorme zijwaartse kracht en helt de lelievlet extreem diep over.",
+      "overrides": {"sheet": 0.12, "jib_sheet": 0.12}
+    },
+    {
+      "id": "niet_hozen",
+      "label": "Niet hozen",
+      "uitleg": "Zonder hozen blijft eventueel ingeschept water heen en weer klotsen, waardoor de stabiliteit nog verder afneemt.",
+      "overrides": {"bailing": false}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "no_capsize_bail",
+    "stappen_checklist": [
+      {"id": "uitzitten", "label": "Ga aan loef zitten zodra de vlet begint te hellen"},
+      {"id": "vieren_in_vlaag", "label": "Vier de grootschoot in een windvlaag om overeind te blijven"},
+      {"id": "hozen", "label": "Druk op L om te hozen zodra er water in de boot staat"}
+    ]
+  }
+}

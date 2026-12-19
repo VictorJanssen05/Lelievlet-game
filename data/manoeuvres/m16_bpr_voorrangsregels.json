@@ -1,0 +1,154 @@
+{
+  "id": "M16",
+  "titel": "Voorrangsregels (BPR)",
+  "categorie": "Verkeer",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Op het water gelden verkeersregels (BPR). Leer de beslisvolgorde: groot schip, oplopen, stuurboordwal, zeil > spier > motor en zeil tegen zeil!",
+  "start_setup": {
+    "wind_speed": 5.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 60.0,
+    "boat_speed": 1.8,
+    "sheet": 0.30,
+    "jib_sheet": 0.30,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Goed uitkijken & risico inschatten",
+      "tekst": "Kijk altijd goed om je heen! Blijft een andere boot op dezelfde plek in jouw gezichtsveld groter worden? Dan is er gevaar voor aanvaring en moet je op tijd kijken wie er moet wijken.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Aan de wind (60°) · Kijk rondom · Goed zeemanschap",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.30, "jib_sheet": 0.30, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 12.0,
+      "titel": "2. De BPR-beslisvolgorde",
+      "tekst": "Check altijd van boven naar beneden: 1) Klein wijkt voor groot (20 m+). 2) Wie inhaalt (oplopen), wijkt. 3) Stuurboordwal gaat voor. 4) Zeil > Spier > Motor. 5) Zeil tegen zeil: bakboord wijkt voor stuurboord, zelfde boeg: loef wijkt voor lij.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Groot → Oplopen → Stuurboordwal → Z>S>M → Zeil",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.30, "jib_sheet": 0.30, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 12.0,
+      "t_end": 20.0,
+      "titel": "3. Duidelijk & ruim achterlangs wijken",
+      "tekst": "Moet jij wijken? Doe dat duidelijk en vroeg, zodat de ander het meteen ziet! Val ruim af en vaar achter de andere boot langs — snijd nooit vlak voor iemands boeg door.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Ruim afvallen (95°) · Schoten vieren (48%) · Achterlangs!",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 95.0, "sheet": 0.48, "jib_sheet": 0.48, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 20.0,
+      "t_end": 28.0,
+      "titel": "4. Terug op koers & goed zeemanschap",
+      "tekst": "Zodra het water weer vrij is, loef je rustig terug naar je eigen koers. Onthoud Art. 1.04 (goed zeemanschap): een aanvaring is altijd fout, óók als je eigenlijk voorrang had!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Terug aan de wind (65°) · Schoten aanhalen · Veilig voorbij",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 65.0, "sheet": 0.32, "jib_sheet": 0.32, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "koers_houden_te_laat",
+      "label": "Niet uitwijken",
+      "uitleg": "Als je niet duidelijk van koers verandert, weet de andere schipper niet of je hem gezien hebt en wordt de kans op een aanvaring groot.",
+      "overrides": {"rudder": 0.0, "player": 0.0}
+    },
+    {
+      "id": "schoot_los",
+      "label": "Schoten te los",
+      "uitleg": "Met klapperende zeilen verlies je snelheid en stuurkracht, waardoor uitwijken langer duurt.",
+      "overrides": {"sheet": 0.80, "jib_sheet": 0.80}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "bpr_quiz",
+    "stappen_checklist": [
+      {"id": "beslisvolgorde", "label": "Ken de BPR-volgorde (groot, oplopen, stuurboordwal, Z>S>M, zeil)"},
+      {"id": "kruisingen", "label": "Los alle 5 de kruisingen in de quiz goed op"},
+      {"id": "zeemanschap", "label": "Wijk altijd ruim achterlangs en voorkom aanvaringen"}
+    ]
+  },
+  "bpr_situaties": [
+    {
+      "id": "stuurboordwal",
+      "titel": "1. Stuurboordwal in nauw vaarwater",
+      "vraag": "In een smalle vaargeul vaart jouw zeilvlet netjes langs de stuurboordwal (rechteroever). Een andere zeilvlet komt je tegemoet, maar vaart niet aan zijn stuurboordwal. Wie heeft voorrang?",
+      "opties": [
+        "Jouw vlet, want jij houdt netjes de stuurboordwal aan",
+        "De andere vlet, want die heeft altijd voorrang op een kruisende koers",
+        "Degene die het hardst vaart mag eerst"
+      ],
+      "juist_index": 0,
+      "artikel": "Art. 6.03",
+      "uitleg": "In nauw vaarwater gaat stuurboordwal houden vóór gewone zeilregels: wie de stuurboordwal NIET volgt, moet wijken."
+    },
+    {
+      "id": "klein_voor_groot",
+      "titel": "2. Klein schip vs. groot schip",
+      "vraag": "Jullie zeilen met een lelievlet (4,9 m) en kruisen een grote rondvaartboot van 25 meter lang. Wie moet wijken?",
+      "opties": [
+        "De rondvaartboot, want een zeilboot heeft altijd voorrang op een motorboot",
+        "Jullie lelievlet, want een klein schip wijkt voor een groot schip (20 m of langer)",
+        "Allebei stoppen en wachten tot iemand zwaait"
+      ],
+      "juist_index": 1,
+      "artikel": "Art. 6.02",
+      "uitleg": "Groot gaat altijd vóór klein! Een schip van 20 meter of langer is een groot schip en kan veel minder snel stoppen of uitwijken."
+    },
+    {
+      "id": "motor_spier_zeil",
+      "titel": "3. Motor, spierkracht en zeil",
+      "vraag": "Drie kleine boten (allemaal korter dan 20 m) kruisen elkaar op open water zonder in te halen: een zeilvlet, een roeiboot en een motorboot. Wat is de juiste volgorde van voorrang?",
+      "opties": [
+        "Motor heeft voorrang op spierkracht, en spierkracht op zeil",
+        "Roeiboot (spierkracht) heeft voorrang op zeil en motor",
+        "Zeil heeft voorrang op spierkracht, en spierkracht heeft voorrang op motor"
+      ],
+      "juist_index": 2,
+      "artikel": "Art. 6.17",
+      "uitleg": "Onthoud het ezelsbruggetje Zeil > Spier > Motor: een motorboot wijkt voor roeiboot/kano en zeilboot, en een roeiboot/kano wijkt voor een zeilboot."
+    },
+    {
+      "id": "zeil_bakboord_stuurboord",
+      "titel": "4. Zeil tegen zeil: verschillende boeg",
+      "vraag": "Twee lelievletten kruisen elkaar op open water. Jij hebt de wind van bakboord (giek aan stuurboord) en de andere vlet heeft de wind van stuurboord (giek aan bakboord). Wie moet wijken?",
+      "opties": [
+        "Jouw vlet, want wind van bakboord wijkt voor wind van stuurboord",
+        "De andere vlet, want die moet altijd voor jou uitwijken",
+        "Allebei tegelijk naar bakboord sturen"
+      ],
+      "juist_index": 0,
+      "artikel": "Art. 6.17",
+      "uitleg": "Wind van bakboord wijkt voor wind van stuurboord! Kijk naar waar de wind vandaan komt (dat is altijd de kant tegenover je giek). Let wel: haal je iemand in, dan gaat oplopen (Art. 6.09) altijd voor!"
+    },
+    {
+      "id": "loef_lij_oplopen",
+      "titel": "5. Zelfde boeg (loef vs. lij) & oplopen",
+      "vraag": "Twee zeilvletten varen naast elkaar met de wind van dezelfde kant (allebei stuurboord). Jij ligt aan loef (bovenwinds) en de andere vlet ligt aan lij (benedenwinds). Wie moet wijken?",
+      "opties": [
+        "De lij-vlet, want die ligt het dichtst bij het midden van de plas",
+        "Jouw vlet aan loef, want loef wijkt voor lij",
+        "Niemand, want jullie varen allebei op dezelfde boeg"
+      ],
+      "juist_index": 1,
+      "artikel": "Art. 6.17",
+      "uitleg": "Bij gelijke boeg wijkt de bovenwindse boot (loef) voor de benedenwindse boot (lij). En let op: als je een andere boot van achteren inhaalt (meer dan 22,5° achter dwars), geldt oplopen (Art. 6.09) — dan moet wie inhaalt altijd wijken!"
+    }
+  ]
+}

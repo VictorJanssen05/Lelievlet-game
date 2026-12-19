@@ -49,13 +49,15 @@ func _run() -> void:
 	for t in ["Uitvaren", "Kies parkoers", "Kies manoeuvre", "Kies wedstrijd"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
 
-	# CWO-oefenen -> lijst met manoeuvres, overstag is speelbaar
+	# CWO-oefenen -> alle 16 manoeuvres speelbaar in Manoeuvre-Lab
 	_find("Kies manoeuvre").pressed.emit()
 	await _wait(2)
 	var tack := _find("M06")
 	_assert(tack != null and not tack.disabled, "CWO-lijst toont 'Overstag gaan' (speelbaar)")
 	var mob := _find("M14")
-	_assert(mob != null and mob.disabled, "nog niet speelbare manoeuvre staat uit")
+	_assert(mob != null and not mob.disabled, "M14 'Man over boord' is nu ook speelbaar in Manoeuvre-Lab")
+	var all_ids := DemoAutopilot.list_manoeuvre_ids()
+	_assert(all_ids.size() == 16, "alle 16 manoeuvre-JSON's gevonden (%d/16)" % all_ids.size())
 	_find("< Terug").pressed.emit()
 	await _wait(2)
 	_assert(_find("Uitvaren") != null, "terug naar het startscherm")
@@ -114,16 +116,29 @@ func _run() -> void:
 	_assert(rc.phase == RaceClock.Phase.GESTART and absf(rc.race_time() - 10.0) < 0.05, "racetijd loopt na de toeter (%.2f s)" % rc.race_time())
 	_assert(rc.text().begins_with("Racetijd 0:10"), "klok-tekst '%s'" % rc.text())
 
-	# Manoeuvre starten -> spelscène in modus MANOEUVRE_LAB met banner
+	# Manoeuvre met Manoeuvre-Lab (M06) -> start scenes/academy/manoeuvre_lab.tscn
 	gs.wind_level = 3
 	_find("Kies manoeuvre").pressed.emit()
 	await _wait(2)
 	_find("M06").pressed.emit()
 	await _wait(5)
-	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn", "manoeuvre start de spelscène")
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M06 start het Manoeuvre-Lab")
 	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M06", "GameState: modus CWO-oefenen, M06")
-	_assert(current_scene.mode_banner != null, "opdrachtkaartje in beeld")
-	_assert(current_scene.wind_level == 3, "windkracht uit het menu wordt gebruikt")
+	var esc_lab := InputEventKey.new()
+	esc_lab.keycode = KEY_ESCAPE
+	esc_lab.pressed = true
+	current_scene._unhandled_input(esc_lab)
+	await _wait(5)
+	_assert(current_scene != null and current_scene.name == "MainMenu", "Esc in Manoeuvre-Lab gaat terug naar het hoofdmenu")
+
+	# Andere manoeuvre (M03) -> start ook het Manoeuvre-Lab (alle 16 zijn nu in data/manoeuvres/)
+	_find("Kies manoeuvre").pressed.emit()
+	await _wait(2)
+	_find("M03").pressed.emit()
+	await _wait(5)
+	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M03 opent het Manoeuvre-Lab")
+	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M03", "GameState: modus CWO-oefenen, M03")
+	_assert(current_scene.autopilot.definition.get("id", "") == "M03", "Manoeuvre-Lab laadt M03 JSON")
 
 	# Esc -> terug naar menu
 	var esc := InputEventKey.new()

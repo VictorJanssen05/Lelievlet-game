@@ -8,7 +8,7 @@ extends RefCounted
 const WIND_BFT: Array[String] = ["2 Bft (zwak)", "3 Bft (matig)", "4 Bft (vrij krachtig)", "5 Bft (krachtig)", "6 Bft (stevig)"]
 
 const MANOEUVRES: Array[Dictionary] = [
-	{"id": "M01", "groep": "Basis", "naam": "De lelievlet verkennen", "speelbaar": false,
+	{"id": "M01", "groep": "Basis", "naam": "De lelievlet verkennen", "speelbaar": true,
 		"uitleg": "Een rondleiding langs romp, mast, giek, gaffel, zeilen, schoten, zwaard en helmstok.",
 		"opdracht": "Wijs 5 onderdelen aan."},
 	{"id": "M02", "groep": "Basis", "naam": "Wind & schijnbare wind", "speelbaar": true,
@@ -47,13 +47,13 @@ const MANOEUVRES: Array[Dictionary] = [
 	{"id": "M13", "groep": "Wal", "naam": "Afvaren", "speelbaar": true,
 		"uitleg": "Bij hoger wal rustig afvallen. Bij lager wal eerst ruimte maken, fok bak en de boeg vrij sturen.",
 		"opdracht": "Vaar 20 meter vrij van de steiger zonder de wal te raken."},
-	{"id": "M14", "groep": "Veiligheid", "naam": "Man over boord", "speelbaar": false,
+	{"id": "M14", "groep": "Veiligheid", "naam": "Man over boord", "speelbaar": true,
 		"uitleg": "Blijf de drenkeling aanwijzen, vaar een halve-windkoers weg en kom met weinig vaart naast hem terug.",
 		"opdracht": "Kom langzamer dan 0,5 m/s bij de MOB-pop."},
 	{"id": "M15", "groep": "Veiligheid", "naam": "Helling, vollopen & hozen", "speelbaar": true,
 		"uitleg": "Uitzitten, schoot vieren in een vlaag en hozen met L als er water in de boot staat.",
 		"opdracht": "Zet de wind op 5 Bft en blijf overeind. Hoos leeg als je water maakt."},
-	{"id": "M16", "groep": "Verkeer", "naam": "Voorrangsregels (BPR)", "speelbaar": false,
+	{"id": "M16", "groep": "Verkeer", "naam": "Voorrangsregels (BPR)", "speelbaar": true,
 		"uitleg": "Stuurboordwal, klein voor groot, bakboord- en stuurboordboeg, loef wijkt voor lij en oplopen.",
 		"opdracht": "Los 5 kruisingen goed op."},
 ]

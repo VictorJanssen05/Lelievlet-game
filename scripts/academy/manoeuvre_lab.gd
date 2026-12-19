@@ -1,0 +1,948 @@
+class_name ManoeuvreLab
+extends Node3D
+## WP-2.1 — Losse Manoeuvre-Uitlegmodule ("Manoeuvre-Lab").
+##
+## Laat elke manoeuvre echt op de 6-DOF physics varen via DemoAutopilot, met:
+##   - 4-stappen tijdlijn + klikbare stap-knoppen + stap-tekstkaart
+##   - Afspeelbalk: Afspelen/Pauze (Spatie), Stap terug/vooruit, Slow-motion (0.25x/0.5x/1.0x), Herstart (R)
+##   - 3 uitleg-camera's: Tactiekbord (bovenaf), Stuurman (aan boord), Vrije 3D (ook op pauze!)
+##   - Visueel live bedieningspaneel (helmstok, schoten, fok, zwaard, bemanning, helling)
+##   - "Wat gebeurt er als...?"-experimentknoppen + koppeling met Drukkaart (P) en Stroomlijnen (O)
+
+const FIXED_DT := 1.0 / 60.0
+const SPEED_PRESETS: Array[float] = [0.25, 0.5, 1.0]
+const CAM_NAMES: Array[String] = ["Tactiekbord", "Stuurman", "Vrije 3D"]
+
+const COL_PANEL := Color(0.08, 0.11, 0.19, 0.88)
+const COL_BORDER := Color(0.32, 0.42, 0.62, 0.65)
+const COL_ACCENT := Color(1.0, 0.68, 0.36)
+const COL_ACTIVE := Color(0.24, 0.45, 0.72, 0.95)
+const COL_BTN := Color(0.14, 0.19, 0.30, 0.92)
+const COL_DIM := Color(0.75, 0.80, 0.90)
+const COL_TIP_GOOD := Color(0.45, 0.92, 0.58)
+const COL_TIP_WARN := Color(1.0, 0.65, 0.30)
+const COL_TIP_INFO := Color(0.62, 0.84, 1.0)
+const COL_PRACTICE := Color(0.18, 0.58, 0.38, 0.95)
+const JIB_CYCLE: Array[String] = ["normal", "bak", "los"]
+
+var env: EnvState
+var lake: LakeData
+var model: ModelData
+var phys: BoatPhysics
+var boat_builder: BoatBuilder
+var water_sys: WaterSystem
+var world_builder: WorldBuilder
+var effects: SprayAndStreaks
+var audio_sys: SailingAudio
+var detector: ManoeuvreDetector
+var autopilot: DemoAutopilot
+var coach: InstructorCoach
+
+var camera: Camera3D
+var sun: DirectionalLight3D
+var sky_mat: ShaderMaterial
+var sun_dir: Vector3
+var player_boat: Dictionary = {}
+var game_state: Node = null
+
+# Afspelen & tijdlijn
+var demo_t: float = 0.0
+var paused: bool = false
+var time_scale: float = 1.0
+var acc: float = 0.0
+var current_step: int = -1
+var _step_snapshots: Dictionary = {} # step_idx -> snapshot dict
+var input_state: Dictionary = {}
+var last_out: Dictionary = {"speed": 0.0, "apparent": 0.0, "gust": 1.0, "vx": 0.0}
+var heatmap_on: bool = false
+var streamlines_on: bool = false
+var _last_manoeuvre_msg: String = ""
+var practice_mode: bool = false
+var practice_t: float = 0.0
+var _coach_status_t: float = 0.0
+
+# Camera-state (0 = Tactiekbord, 1 = Stuurman, 2 = Vrije 3D)
+var cam_mode: int = 0
+var cam_yaw: float = 0.6
+var cam_pitch: float = 0.32
+var cam_dist: float = 13.5
+var tactical_height: float = 24.0
+var cam_tgt: Vector3 = Vector3.ZERO
+var _dragging: bool = false
+
+# UI-referenties
+var _ui_layer: CanvasLayer
+var _title_lbl: Label
+var _step_title_lbl: Label
+var _step_text_lbl: Label
+var _hint_lbl: Label
+var _exp_note_lbl: Label
+var _time_lbl: Label
+var _progress_bar: ProgressBar
+var _play_btn: Button
+var _speed_btns: Array[Button] = []
+var _cam_btns: Array[Button] = []
+var _step_btns: Array[Button] = []
+var _exp_btns: Dictionary = {}
+var _heat_btn: Button
+var _stream_btn: Button
+var _controls_panel: LabControlsPanel
+var _step_row: HBoxContainer
+var _exp_row: HBoxContainer
+var _mode_btn: Button
+var _coach_panel: PanelContainer
+var _coach_tip_lbl: Label
+var _coach_status_lbl: Label
+var _coach_checklist_box: VBoxContainer
+var _coach_progress_lbl: Label
+var _coach_checklist_sig: String = ""
+
+
+func _ready() -> void:
+	game_state = get_node_or_null("/root/GameState")
+	_setup_world()
+	_build_ui()
+
+	var man_id := "M06"
+	if game_state != null and str(game_state.selection) != "":
+		man_id = str(game_state.selection)
+	load_manoeuvre_by_id(man_id)
+
+
+func _setup_world() -> void:
+	env = EnvState.new()
+	lake = LakeData.new()
+	lake.load_from_file("res://data/plas.json")
+	model = ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+
+	env.amp_scale_cb = Callable(lake, "amp_scale")
+	env.shelter_cb = Callable(lake, "shelter_at")
+	env.fetch_cb = Callable(lake, "fetch_at")
+	lake.rebuild_fetch(env.wind_base_from)
+
+	phys = BoatPhysics.new()
+	phys.load_config("res://data/vlet_physics.json")
+	phys.init_geometry(model)
+
+	detector = ManoeuvreDetector.new()
+	detector.manoeuvre.connect(_on_manoeuvre_detected)
+
+	# Golden-hour belichting (identiek aan main.gd voor consistente uitstraling)
+	var sun_az := deg_to_rad(218.0)
+	var sun_el := deg_to_rad(17.0)
+	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
+	var fog_col := Color(0.26, 0.24, 0.36)
+	var sun_col := Color(1.0, 0.68, 0.36)
+
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("u_sun", sun_dir)
+	sky_mat.set_shader_parameter("u_fog", Vector3(fog_col.r, fog_col.g, fog_col.b))
+	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
+
+	var sky_res := Sky.new()
+	sky_res.sky_material = sky_mat
+	sky_res.radiance_size = Sky.RADIANCE_SIZE_256
+	var world_env := WorldEnvironment.new()
+	var env_res := Environment.new()
+	env_res.background_mode = Environment.BG_SKY
+	env_res.sky = sky_res
+	env_res.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env_res.ambient_light_sky_contribution = 0.86
+	env_res.ambient_light_energy = 0.74
+	env_res.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env_res.tonemap_exposure = 0.92
+	env_res.fog_enabled = true
+	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env_res.fog_light_color = fog_col
+	env_res.fog_density = 0.00022
+	env_res.fog_sky_affect = 0.0
+	world_env.environment = env_res
+	add_child(world_env)
+
+	sun = DirectionalLight3D.new()
+	sun.light_color = Color.html("#ffbe76")
+	sun.light_energy = 2.35
+	sun.shadow_enabled = true
+	sun.look_at_from_position(sun_dir * 40.0, Vector3.ZERO, Vector3.UP)
+	add_child(sun)
+
+	camera = Camera3D.new()
+	camera.fov = 55.0
+	camera.near = 0.1
+	camera.far = 12000.0
+	camera.current = true
+	add_child(camera)
+
+	boat_builder = BoatBuilder.new(model, sun_dir)
+	water_sys = WaterSystem.new()
+	water_sys.setup(env, lake, sun_dir, sun_col, fog_col)
+	add_child(water_sys)
+
+	world_builder = WorldBuilder.new()
+	world_builder.build_all(env, lake, boat_builder)
+	add_child(world_builder)
+
+	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true})
+	player_boat["group"].name = "DemoLelievlet"
+	add_child(player_boat["group"])
+
+	effects = SprayAndStreaks.new()
+	effects.setup(env)
+	add_child(effects)
+
+	audio_sys = SailingAudio.new()
+	add_child(audio_sys)
+
+
+# ---------------------------------------------------------------- publieke API
+
+func load_manoeuvre_by_id(id: String) -> void:
+	var def := DemoAutopilot.load_manoeuvre(id)
+	if def.is_empty():
+		def = DemoAutopilot.builtin_m06()
+	autopilot = DemoAutopilot.new(def)
+	coach = InstructorCoach.new(def)
+	practice_mode = false
+	_rebuild_dynamic_buttons()
+	restart_demo()
+
+
+func start_practice() -> void:
+	if autopilot == null:
+		return
+	if coach == null:
+		coach = InstructorCoach.new(autopilot.definition)
+	else:
+		coach.reset(autopilot.definition)
+	practice_mode = true
+	paused = false
+	time_scale = 1.0
+	_reset_practice_boat()
+	_update_coach_ui()
+	_update_mode_ui()
+	_update_playback_ui()
+
+
+func stop_practice() -> void:
+	practice_mode = false
+	_update_mode_ui()
+	restart_demo()
+
+
+func toggle_practice() -> void:
+	if practice_mode:
+		stop_practice()
+	else:
+		start_practice()
+
+
+func restart_practice_attempt() -> void:
+	if not practice_mode:
+		restart_demo()
+		return
+	if coach != null:
+		coach.restart_attempt()
+	paused = false
+	_reset_practice_boat()
+	_update_coach_ui()
+	_update_playback_ui()
+
+
+func _reset_practice_boat() -> void:
+	practice_t = 0.0
+	acc = 0.0
+	_last_manoeuvre_msg = ""
+	_coach_status_t = 0.0
+	input_state = autopilot.apply_start_setup(phys, env, lake)
+	input_state["player"] = 0.0
+	input_state["rudder"] = 0.0
+	input_state["bailing"] = false
+	water_sys.sync_wave_uniforms()
+	water_sys.clear_wake()
+	detector.reset()
+	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
+	_sync_boat_visuals()
+
+
+func restart_demo() -> void:
+	demo_t = 0.0
+	acc = 0.0
+	current_step = -1
+	_step_snapshots.clear()
+	_last_manoeuvre_msg = ""
+	input_state = autopilot.apply_start_setup(phys, env, lake)
+	water_sys.sync_wave_uniforms()
+	water_sys.clear_wake()
+	detector.reset()
+	_step_snapshots[0] = DemoAutopilot.capture_snapshot(phys, env, 0.0)
+	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
+	var fwd := phys.get_forward_xz()
+	cam_yaw = atan2(-fwd.z, fwd.x) + PI * 0.75
+	_sync_step_ui(true)
+	_sync_boat_visuals()
+	_update_playback_ui()
+
+
+func toggle_pause() -> void:
+	set_paused(not paused)
+
+
+func set_paused(p: bool) -> void:
+	paused = p
+	_update_playback_ui()
+
+
+func set_speed(scale: float) -> void:
+	time_scale = clampf(scale, 0.1, 2.0)
+	_update_playback_ui()
+
+
+func set_camera_mode(idx: int) -> void:
+	cam_mode = clampi(idx, 0, CAM_NAMES.size() - 1)
+	if cam_mode == 1:
+		cam_yaw = 0.0
+		cam_pitch = 0.04
+	_update_playback_ui()
+
+
+func prev_step() -> void:
+	var target := maxi(0, current_step - 1)
+	jump_to_step(target)
+
+
+func next_step() -> void:
+	var target := mini(autopilot.step_count() - 1, current_step + 1)
+	jump_to_step(target)
+
+
+func jump_to_step(step_idx: int) -> void:
+	var idx := clampi(step_idx, 0, autopilot.step_count() - 1)
+	var target_t := float(autopilot.get_step(idx).get("t_start", 0.0))
+	if _step_snapshots.has(idx):
+		demo_t = DemoAutopilot.restore_snapshot(phys, env, _step_snapshots[idx])
+		autopilot.reset()
+		detector.reset()
+	else:
+		# Deterministisch doorspoelen vanaf de laatst bekende snapshot vóór idx
+		var start_idx := 0
+		for k in range(idx, -1, -1):
+			if _step_snapshots.has(k):
+				start_idx = k
+				break
+		if _step_snapshots.has(start_idx):
+			demo_t = DemoAutopilot.restore_snapshot(phys, env, _step_snapshots[start_idx])
+		else:
+			input_state = autopilot.apply_start_setup(phys, env, lake)
+			demo_t = 0.0
+			_step_snapshots[0] = DemoAutopilot.capture_snapshot(phys, env, 0.0)
+		autopilot.reset()
+		detector.reset()
+		while demo_t < target_t:
+			_step_simulation(FIXED_DT)
+		_step_snapshots[idx] = DemoAutopilot.capture_snapshot(phys, env, demo_t)
+
+	acc = 0.0
+	water_sys.clear_wake()
+	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
+	_sync_step_ui(true)
+	_sync_boat_visuals()
+	_update_playback_ui()
+
+
+func select_experiment(exp_id: String) -> void:
+	if exp_id == "":
+		autopilot.clear_experiment()
+	else:
+		autopilot.set_experiment(exp_id)
+	restart_demo()
+	_update_experiment_ui()
+
+
+# ---------------------------------------------------------------- simulatie & loop
+
+func _step_simulation(dt: float) -> void:
+	var prev_step_idx := autopilot.current_step_index(demo_t)
+	input_state = autopilot.compute_input(phys, env, demo_t, dt)
+	last_out = phys.step(input_state, env, lake, dt)
+	env.sim_time += dt
+	demo_t += dt
+	detector.update_from_physics(phys, env, dt, input_state)
+	var new_step_idx := autopilot.current_step_index(demo_t)
+	if new_step_idx != prev_step_idx and not _step_snapshots.has(new_step_idx):
+		_step_snapshots[new_step_idx] = DemoAutopilot.capture_snapshot(phys, env, demo_t)
+
+
+func _step_practice_simulation(dt: float) -> void:
+	last_out = phys.step(input_state, env, lake, dt)
+	env.sim_time += dt
+	practice_t += dt
+	detector.update_from_physics(phys, env, dt, input_state)
+	var det_events := detector.pop_events()
+	if coach != null:
+		var coach_events := coach.update(phys, env, input_state, detector, dt, det_events)
+		for ce in coach_events:
+			var ct := str(ce.get("type", ""))
+			if ct == "attempt_success" or ct == "attempt_fail" or ct == "badge_earned":
+				_coach_status_t = 4.0
+
+
+func _process_practice_input(dt: float) -> void:
+	var kr := 0.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		kr -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		kr += 1.0
+	var p := lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (3.0 if kr != 0.0 else 5.0)))
+	input_state["player"] = p
+	input_state["rudder"] = p
+
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_Q):
+		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
+	if Input.is_key_pressed(KEY_E):
+		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
+
+
+func _on_manoeuvre_detected(ev: Dictionary) -> void:
+	_last_manoeuvre_msg = str(ev.get("tekst", ""))
+
+
+func _process(delta: float) -> void:
+	var dt := clampf(delta, 0.0, 0.05)
+
+	if practice_mode:
+		if not paused:
+			_process_practice_input(dt)
+			acc += dt * time_scale
+			var steps := 0
+			while acc >= FIXED_DT and steps < 4:
+				_step_practice_simulation(FIXED_DT)
+				acc -= FIXED_DT
+				steps += 1
+			if steps == 4:
+				acc = 0.0
+		if _coach_status_t > 0.0:
+			_coach_status_t = maxf(0.0, _coach_status_t - dt)
+		_update_coach_ui()
+	elif not paused:
+		var total := autopilot.total_duration()
+		if demo_t < total:
+			acc += dt * time_scale
+			var steps := 0
+			while acc >= FIXED_DT and steps < 4 and demo_t < total:
+				_step_simulation(FIXED_DT)
+				acc -= FIXED_DT
+				steps += 1
+			if steps == 4:
+				acc = 0.0
+			if demo_t >= total:
+				demo_t = total
+				paused = true
+				_update_playback_ui()
+
+	if not practice_mode:
+		_sync_step_ui(false)
+	_sync_boat_visuals()
+	_update_camera(dt)
+
+	# Water, lucht, effecten (ook als demo op pauze staat blijft camera vloeiend!)
+	var fwd := phys.get_forward_xz()
+	var boat_dir := Vector2(fwd.x, fwd.z)
+	var eff_dt := 0.0 if paused else dt * time_scale
+	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), eff_dt, camera)
+	sky_mat.set_shader_parameter("u_time", env.sim_time)
+	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
+	sun.look_at_from_position(phys.pos + sun_dir * 40.0, phys.pos, Vector3.UP)
+	world_builder.update_world(env.sim_time, eff_dt)
+	effects.update_effects(env, camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, float(last_out["gust"]), eff_dt)
+
+	_controls_panel.update_state(phys, input_state, detector)
+	if practice_mode:
+		_progress_bar.value = 0.0
+		if coach != null:
+			_progress_bar.max_value = float(coach.attempts_target)
+			_progress_bar.value = float(coach.attempts_done)
+		var extra_p := ("  ·  " + _last_manoeuvre_msg) if _last_manoeuvre_msg != "" else ""
+		_time_lbl.text = "Oefenen  %.1f s  (%.2fx)%s" % [practice_t, time_scale, extra_p]
+	else:
+		_progress_bar.max_value = autopilot.total_duration()
+		_progress_bar.value = demo_t
+		var extra := ("  ·  " + _last_manoeuvre_msg) if _last_manoeuvre_msg != "" else ""
+		_time_lbl.text = "%.1f / %.1f s  (%.2fx)%s" % [demo_t, autopilot.total_duration(), time_scale, extra]
+
+
+func _sync_boat_visuals() -> void:
+	var grp: Node3D = player_boat["group"]
+	grp.transform = phys.get_boat_transform()
+	boat_builder.pose_boat_fsi(player_boat["parts"], phys, env.sim_time, heatmap_on, streamlines_on)
+
+
+func _update_camera(dt: float) -> void:
+	var grp: Node3D = player_boat["group"]
+	var fwd := phys.get_forward_xz()
+	var boat_yaw := atan2(-fwd.z, fwd.x)
+
+	if cam_mode == 0:
+		# Tactiekbord: recht van boven, noord/wind-georiënteerd, uitzoombaar
+		var target := phys.pos
+		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 8.0))
+		var cpos := Vector3(cam_tgt.x, cam_tgt.y + tactical_height, cam_tgt.z + 0.01)
+		camera.look_at_from_position(cpos, cam_tgt, Vector3(0.0, 0.0, -1.0))
+	elif cam_mode == 1:
+		# Stuurman-camera (aan boord)
+		var helm_pos := grp.transform * Vector3(-1.6, 1.05, phys.crew_side * 0.45)
+		var ly := boat_yaw + cam_yaw
+		var lp := cam_pitch - 0.05
+		var look_tgt := helm_pos + Vector3(cos(ly) * cos(lp) * 10.0, sin(lp) * 10.0, -sin(ly) * cos(lp) * 10.0)
+		camera.look_at_from_position(helm_pos, look_tgt, Vector3.UP)
+	else:
+		# Vrije 3D-camera (werkt ook op pauze!)
+		var target := phys.pos + Vector3(0.0, 1.3, 0.0)
+		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 8.0))
+		var cp := cos(cam_pitch)
+		var cpos := Vector3(
+			cam_tgt.x + cos(cam_yaw) * cp * cam_dist,
+			cam_tgt.y + sin(cam_pitch) * cam_dist,
+			cam_tgt.z - sin(cam_yaw) * cp * cam_dist
+		)
+		var wh := env.water_height(cpos.x, cpos.z, env.sim_time)
+		if cpos.y < wh + 0.6:
+			cpos.y = wh + 0.6
+		camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_ESCAPE:
+				if game_state != null:
+					game_state.back_to_menu()
+			KEY_SPACE:
+				toggle_pause()
+			KEY_R:
+				if practice_mode:
+					restart_practice_attempt()
+				else:
+					restart_demo()
+			KEY_LEFT:
+				if not practice_mode:
+					prev_step()
+			KEY_RIGHT:
+				if not practice_mode:
+					next_step()
+			KEY_F:
+				if practice_mode:
+					var cur_jib := str(input_state.get("jib_mode", "normal"))
+					var ji := JIB_CYCLE.find(cur_jib)
+					input_state["jib_mode"] = JIB_CYCLE[(ji + 1) % JIB_CYCLE.size()]
+			KEY_Z:
+				if practice_mode:
+					input_state["board"] = 0.0 if float(input_state.get("board", 1.0)) > 0.5 else 1.0
+			KEY_L:
+				if practice_mode:
+					input_state["bailing"] = not bool(input_state.get("bailing", false))
+			KEY_1:
+				set_speed(0.25)
+			KEY_2:
+				set_speed(0.5)
+			KEY_3:
+				set_speed(1.0)
+			KEY_C:
+				set_camera_mode((cam_mode + 1) % CAM_NAMES.size())
+			KEY_P:
+				heatmap_on = not heatmap_on
+				_update_playback_ui()
+			KEY_O:
+				streamlines_on = not streamlines_on
+				_update_playback_ui()
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = event.pressed
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			if cam_mode == 0:
+				tactical_height = clampf(tactical_height * 0.88, 10.0, 65.0)
+			else:
+				cam_dist = clampf(cam_dist * 0.9, 5.0, 55.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			if cam_mode == 0:
+				tactical_height = clampf(tactical_height * 1.12, 10.0, 65.0)
+			else:
+				cam_dist = clampf(cam_dist * 1.11, 5.0, 55.0)
+	elif event is InputEventMouseMotion and _dragging:
+		if cam_mode == 0:
+			set_camera_mode(2) # slepen vanuit Tactiekbord schakelt soepel naar Vrije 3D
+		cam_yaw -= event.relative.x * 0.006
+		cam_pitch = clampf(cam_pitch + event.relative.y * 0.004, -0.30, 1.35)
+
+
+# ---------------------------------------------------------------- UI-opbouw
+
+func _build_ui() -> void:
+	_ui_layer = CanvasLayer.new()
+	_ui_layer.name = "LabUI"
+	add_child(_ui_layer)
+
+	var root_ctrl := Control.new()
+	root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_layer.add_child(root_ctrl)
+
+	# Linksboven: Stap-tekstkaart + Experiment-knoppen
+	var card := PanelContainer.new()
+	card.position = Vector2(16, 16)
+	card.custom_minimum_size = Vector2(460, 0)
+	card.add_theme_stylebox_override("panel", _box(COL_PANEL, 12, 14))
+	root_ctrl.add_child(card)
+
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 6)
+	card.add_child(cv)
+
+	var head := HBoxContainer.new()
+	cv.add_child(head)
+	_title_lbl = _label("Manoeuvre-Lab", 18, COL_ACCENT)
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_title_lbl)
+	_mode_btn = _btn("Nu jij! (Oefenen)", toggle_practice)
+	_style_btn_color(_mode_btn, COL_PRACTICE)
+	head.add_child(_mode_btn)
+	var menu_btn := _btn("Menu (Esc)", func():
+		if game_state != null:
+			game_state.back_to_menu()
+	)
+	head.add_child(menu_btn)
+
+	_step_title_lbl = _label("", 15, Color.WHITE)
+	cv.add_child(_step_title_lbl)
+
+	_step_text_lbl = _label("", 13, COL_DIM)
+	_step_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_step_text_lbl.custom_minimum_size = Vector2(430, 0)
+	cv.add_child(_step_text_lbl)
+
+	_hint_lbl = _label("", 12, Color(0.55, 0.90, 0.65))
+	_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cv.add_child(_hint_lbl)
+
+	_exp_row = HBoxContainer.new()
+	_exp_row.add_theme_constant_override("separation", 6)
+	cv.add_child(_exp_row)
+
+	_exp_note_lbl = _label("", 12, COL_ACCENT)
+	_exp_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_exp_note_lbl.visible = false
+	cv.add_child(_exp_note_lbl)
+
+	# Rechtsboven: Live bedieningspaneel
+	_controls_panel = LabControlsPanel.new()
+	_controls_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_controls_panel.offset_left = -244
+	_controls_panel.offset_right = -16
+	_controls_panel.offset_top = 16
+	_controls_panel.offset_bottom = 326
+	root_ctrl.add_child(_controls_panel)
+
+	# Rechtsonder (boven de afspeelbalk): Compacte Coach-box voor "Nu jij!"-modus
+	_coach_panel = PanelContainer.new()
+	_coach_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_coach_panel.offset_left = -316
+	_coach_panel.offset_right = -16
+	_coach_panel.offset_top = -350
+	_coach_panel.offset_bottom = -136
+	_coach_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, 12, 12))
+	_coach_panel.visible = false
+	root_ctrl.add_child(_coach_panel)
+
+	var coach_v := VBoxContainer.new()
+	coach_v.add_theme_constant_override("separation", 6)
+	_coach_panel.add_child(coach_v)
+
+	var coach_head := HBoxContainer.new()
+	coach_v.add_child(coach_head)
+	var coach_title := _label("INSTRUCTEUR", 13, COL_ACCENT)
+	coach_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coach_head.add_child(coach_title)
+	_coach_progress_lbl = _label("Pogingen: 0 / 3", 12, COL_TIP_GOOD)
+	coach_head.add_child(_coach_progress_lbl)
+
+	_coach_tip_lbl = _label("Succes! Probeer de manoeuvre zelf.", 12, COL_TIP_INFO)
+	_coach_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_coach_tip_lbl.custom_minimum_size = Vector2(276, 0)
+	coach_v.add_child(_coach_tip_lbl)
+
+	_coach_status_lbl = _label("", 12, COL_TIP_GOOD)
+	_coach_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_coach_status_lbl.visible = false
+	coach_v.add_child(_coach_status_lbl)
+
+	_coach_checklist_box = VBoxContainer.new()
+	_coach_checklist_box.add_theme_constant_override("separation", 2)
+	coach_v.add_child(_coach_checklist_box)
+
+	# Onderin: Afspeelbalk + Tijdlijn + Camera- & Laag-knoppen
+	var bar_panel := PanelContainer.new()
+	bar_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar_panel.offset_left = 16
+	bar_panel.offset_right = -16
+	bar_panel.offset_top = -124
+	bar_panel.offset_bottom = -14
+	bar_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, 12, 10))
+	root_ctrl.add_child(bar_panel)
+
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 6)
+	bar_panel.add_child(bv)
+
+	# Rij 1: klikbare stap-knoppen + voortgangsbalk
+	_step_row = HBoxContainer.new()
+	_step_row.add_theme_constant_override("separation", 6)
+	bv.add_child(_step_row)
+
+	_progress_bar = ProgressBar.new()
+	_progress_bar.show_percentage = false
+	_progress_bar.custom_minimum_size = Vector2(0, 8)
+	bv.add_child(_progress_bar)
+
+	# Rij 2: Transport + Slow-motion + Camera + 3D-lagen
+	var ctrl_row := HBoxContainer.new()
+	ctrl_row.add_theme_constant_override("separation", 6)
+	bv.add_child(ctrl_row)
+
+	ctrl_row.add_child(_btn("◀ Stap", prev_step))
+	_play_btn = _btn("Pauze (Spatie)", toggle_pause)
+	ctrl_row.add_child(_play_btn)
+	ctrl_row.add_child(_btn("Stap ▶", next_step))
+	ctrl_row.add_child(_btn("Herstart (R)", restart_demo))
+
+	ctrl_row.add_child(_vsep())
+	_speed_btns.clear()
+	var speed_labels := ["0.25x", "0.5x", "1.0x"]
+	for i in range(SPEED_PRESETS.size()):
+		var spd: float = SPEED_PRESETS[i]
+		var b := _btn(speed_labels[i], func(): set_speed(spd))
+		ctrl_row.add_child(b)
+		_speed_btns.append(b)
+
+	ctrl_row.add_child(_vsep())
+	_cam_btns.clear()
+	for i in range(CAM_NAMES.size()):
+		var ci: int = i
+		var b := _btn(CAM_NAMES[i], func(): set_camera_mode(ci))
+		ctrl_row.add_child(b)
+		_cam_btns.append(b)
+
+	ctrl_row.add_child(_vsep())
+	_heat_btn = _btn("Drukkaart (P)", func():
+		heatmap_on = not heatmap_on
+		_update_playback_ui()
+	)
+	ctrl_row.add_child(_heat_btn)
+	_stream_btn = _btn("Stroomlijnen (O)", func():
+		streamlines_on = not streamlines_on
+		_update_playback_ui()
+	)
+	ctrl_row.add_child(_stream_btn)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ctrl_row.add_child(spacer)
+
+	_time_lbl = _label("0.0 / 0.0 s", 12, COL_DIM)
+	ctrl_row.add_child(_time_lbl)
+
+
+func _rebuild_dynamic_buttons() -> void:
+	for c in _step_row.get_children():
+		c.queue_free()
+	_step_btns.clear()
+	for i in range(autopilot.step_count()):
+		var idx: int = i
+		var st := autopilot.get_step(i)
+		var b := _btn(str(st.get("titel", "Stap %d" % (i + 1))), func(): jump_to_step(idx))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_step_row.add_child(b)
+		_step_btns.append(b)
+
+	for c in _exp_row.get_children():
+		c.queue_free()
+	_exp_btns.clear()
+	var exps: Array = autopilot.definition.get("experimenten", [])
+	_exp_row.visible = not exps.is_empty()
+	if not exps.is_empty():
+		_exp_row.add_child(_label("Wat als:", 12, COL_DIM))
+		var norm := _btn("Normaal", func(): select_experiment(""))
+		_exp_row.add_child(norm)
+		_exp_btns[""] = norm
+		for e in exps:
+			var eid := str(e.get("id", ""))
+			var b := _btn(str(e.get("label", eid)), func(): select_experiment(eid))
+			_exp_row.add_child(b)
+			_exp_btns[eid] = b
+
+	_progress_bar.min_value = 0.0
+	_progress_bar.max_value = autopilot.total_duration()
+	var d := autopilot.definition
+	_title_lbl.text = "%s — %s (%s)" % [str(d.get("id", "")), str(d.get("titel", "Manoeuvre")), str(d.get("categorie", ""))]
+	_update_experiment_ui()
+
+
+func _sync_step_ui(apply_cam: bool) -> void:
+	var idx := autopilot.current_step_index(demo_t)
+	if idx == current_step and not apply_cam:
+		return
+	current_step = idx
+	var st := autopilot.get_step(idx)
+	_step_title_lbl.text = "Stap %d / %d — %s" % [idx + 1, autopilot.step_count(), str(st.get("titel", ""))]
+	_step_text_lbl.text = str(st.get("tekst", ""))
+	_hint_lbl.text = str(st.get("controls_hint", ""))
+
+	if apply_cam:
+		var preset := str(st.get("camera_preset", ""))
+		if preset == "tactiekbord":
+			cam_mode = 0
+		elif preset == "stuurman":
+			cam_mode = 1
+		elif preset == "vrije_3d":
+			cam_mode = 2
+	_update_playback_ui()
+
+
+func _update_playback_ui() -> void:
+	if _play_btn == null:
+		return
+	_play_btn.text = "Afspelen (Spatie)" if paused else "Pauze (Spatie)"
+	for i in range(_speed_btns.size()):
+		_style_btn(_speed_btns[i], absf(SPEED_PRESETS[i] - time_scale) < 0.02)
+	for i in range(_cam_btns.size()):
+		_style_btn(_cam_btns[i], i == cam_mode)
+	for i in range(_step_btns.size()):
+		_style_btn(_step_btns[i], i == current_step)
+	_style_btn(_heat_btn, heatmap_on)
+	_style_btn(_stream_btn, streamlines_on)
+
+
+func _update_experiment_ui() -> void:
+	var active := autopilot.get_active_experiment()
+	var aid := str(active.get("id", ""))
+	for k in _exp_btns.keys():
+		_style_btn(_exp_btns[k], str(k) == aid)
+	if active.is_empty():
+		_exp_note_lbl.visible = false
+	else:
+		_exp_note_lbl.text = "Experiment: " + str(active.get("uitleg", ""))
+		_exp_note_lbl.visible = true
+
+
+static func _label(text: String, sz: int, col: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+
+static func _box(col: Color, radius: int, pad: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.border_color = COL_BORDER
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = pad
+	sb.content_margin_right = pad
+	sb.content_margin_top = pad
+	sb.content_margin_bottom = pad
+	return sb
+
+
+func _btn(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", 12)
+	b.pressed.connect(cb)
+	_style_btn(b, false)
+	return b
+
+
+func _update_mode_ui() -> void:
+	if _mode_btn != null:
+		if practice_mode:
+			_mode_btn.text = "Terug naar uitleg"
+			_style_btn(_mode_btn, true)
+		else:
+			_mode_btn.text = "Nu jij! (Oefenen)"
+			_style_btn_color(_mode_btn, COL_PRACTICE)
+	if _coach_panel != null:
+		_coach_panel.visible = practice_mode
+	if _step_row != null:
+		_step_row.visible = not practice_mode
+	if _exp_row != null:
+		var has_exps := not (autopilot.definition.get("experimenten", []) as Array).is_empty()
+		_exp_row.visible = (not practice_mode) and has_exps
+	if practice_mode:
+		_step_title_lbl.text = "Nu jij! — Bestuur de vlet zelf"
+		_step_text_lbl.text = str(autopilot.definition.get("korte_uitleg", "Probeer de manoeuvre zelf uit!"))
+		_hint_lbl.text = "A/D roer · W/S grootschoot · Q/E fok · F fokstand · Z zwaard · L hozen · R opnieuw"
+		_exp_note_lbl.visible = false
+	else:
+		_update_experiment_ui()
+
+
+func _update_coach_ui() -> void:
+	if _coach_panel == null or coach == null:
+		return
+	_coach_progress_lbl.text = coach.get_progress_text()
+	_coach_progress_lbl.add_theme_color_override("font_color", COL_ACCENT if coach.badge_earned else COL_TIP_GOOD)
+
+	if coach.current_tip != "":
+		_coach_tip_lbl.text = coach.current_tip
+		var tip_col := COL_TIP_INFO
+		if coach.current_tip_kind == "good":
+			tip_col = COL_TIP_GOOD
+		elif coach.current_tip_kind == "warn":
+			tip_col = COL_TIP_WARN
+		_coach_tip_lbl.add_theme_color_override("font_color", tip_col)
+	else:
+		_coach_tip_lbl.text = "Let op de windvaan en je schoten!"
+		_coach_tip_lbl.add_theme_color_override("font_color", COL_TIP_INFO)
+
+	if coach.status_message != "" and (_coach_status_t > 0.0 or coach.badge_earned):
+		_coach_status_lbl.text = coach.status_message
+		_coach_status_lbl.visible = true
+	else:
+		_coach_status_lbl.visible = false
+
+	var sig := ""
+	for item in coach.checklist:
+		sig += ("1" if bool(item.get("done", false)) else "0") + str(item.get("id", "")) + "|"
+	if sig != _coach_checklist_sig:
+		_coach_checklist_sig = sig
+		for c in _coach_checklist_box.get_children():
+			c.queue_free()
+		for item in coach.checklist:
+			var done := bool(item.get("done", false))
+			var mark := "[✓] " if done else "[ ] "
+			var lbl := _label(mark + str(item.get("label", "")), 12, COL_TIP_GOOD if done else COL_DIM)
+			_coach_checklist_box.add_child(lbl)
+
+
+static func _style_btn(b: Button, active: bool) -> void:
+	_style_btn_color(b, COL_ACTIVE if active else COL_BTN)
+
+
+static func _style_btn_color(b: Button, col: Color) -> void:
+	var sb := _box(col, 6, 6)
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", _box(col.lightened(0.14), 6, 6))
+	b.add_theme_color_override("font_color", Color.WHITE)
+
+
+static func _vsep() -> VSeparator:
+	var v := VSeparator.new()
+	v.custom_minimum_size = Vector2(6, 0)
+	return v

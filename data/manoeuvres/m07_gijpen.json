@@ -1,0 +1,89 @@
+{
+  "id": "M07",
+  "titel": "Gecontroleerd gijpen",
+  "categorie": "Wenden",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Met de achterkant door de wind draaien door eerst de grootschoot in te halen, zodat de giek nooit hard omslaat (geen klapgijp!).",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 120.0,
+    "boat_speed": 1.5,
+    "sheet": 0.72,
+    "jib_sheet": 0.72,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Situatie & Ruime wind",
+      "tekst": "We varen ruime wind over stuurboordboeg (120°). Bij gijpen draait het achterschip door de wind. De giek gaat van de ene kant naar de andere — dus blijf laag en let op je hoofd!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Ruime wind (120°) · Check of het water achter en naast je vrij is",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 120.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 12.0,
+      "titel": "2. Grootschoot inhalen! (\"Klaar om te gijpen?\")",
+      "tekst": "Val rustig af naar 155° en haal de grootschoot helemaal naar binnen (15%). Zo heeft de giek straks maar een klein stukje om over te zwaaien en voorkom je een gevaarlijke klapgijp.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Afvallen naar 155° · Grootschoot ver inhalen (15%) · \"Klaar!\"",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 155.0, "sheet": 0.18, "jib_sheet": 0.18, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 12.0,
+      "t_end": 23.0,
+      "titel": "3. Rustig gijpen (\"Gijpen!\")",
+      "tekst": "Roep \"Gijpen!\" en stuur heel rustig door 180°. Omdat de grootschoot strak staat, komt de giek kalm en gecontroleerd over naar de andere kant. Bemanning verzet zich rustig mee.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Rustig roer door 180° · Grootschoot strak houden tijdens omslag",
+      "demo_actions": [
+        {"type": "gybe", "dir": -1.0, "target_twa_deg": -135.0, "sheet_in": 0.18, "sheet_out": 0.72, "rudder": 0.38}
+      ]
+    },
+    {
+      "t_start": 23.0,
+      "t_end": 31.0,
+      "titel": "4. Opvangen & weer vieren",
+      "tekst": "Zodra de giek netjes over is en je ruime wind op de nieuwe boeg (-135°) vaart, vier je de grootschoot weer uit (72%) en vang je de koers op met recht roer!",
+      "camera_preset": "stuurman",
+      "controls_hint": "Roer recht · Grootschoot weer vieren (72%) · Nieuwe koers",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": -135.0, "sheet": 0.72, "jib_sheet": 0.72, "jib_mode": "normal", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "klapgijp_niet_vieren",
+      "label": "Grootschoot niet inhalen (klapgijp!)",
+      "uitleg": "Laat je de grootschoot ver uit staan (80%) tijdens het gijpen, dan slaat de giek met een enorme klap dwars over de boot: een gevaarlijke klapgijp!",
+      "overrides": {"sheet": 0.8}
+    },
+    {
+      "id": "bemanning_blijft_zitten",
+      "label": "Bemanning blijft aan lij",
+      "uitleg": "Blijft de bemanning na de gijp aan de lage kant zitten, dan maakt de vlet een extra diepe zwieper naar opzij.",
+      "overrides": {"auto_hike": false, "crew_hike_z": -1.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "gijp",
+    "verboden_event": "klapgijp",
+    "stappen_checklist": [
+      {"id": "schoot_in", "label": "Haal de grootschoot eerst strak naar binnen"},
+      {"id": "rustig_door_180", "label": "Stuur rustig met het achterschip door de wind"},
+      {"id": "weer_vieren", "label": "Vier de grootschoot weer rustig uit na de overgang"}
+    ]
+  }
+}

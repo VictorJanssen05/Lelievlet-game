@@ -163,14 +163,15 @@ func _build_footer() -> Control:
 
 func _open_manoeuvres() -> void:
 	_clear_sub("CWO-oefenen: kies een manoeuvre")
-	_sub_list.add_child(_note("Je vaart vrij rond met de opdracht in beeld. Uitleg-animaties en automatisch nakijken komen later (Manoeuvre-Lab)."))
+	_sub_list.add_child(_note("Alle 16 manoeuvres openen het Manoeuvre-Lab met uitleg, pauze, slow-motion, camera's en \"Nu jij!\"-oefenstand."))
 	var groep := ""
 	var first: Button = null
 	for m in MenuCatalog.MANOEUVRES:
 		if m["groep"] != groep:
 			groep = m["groep"]
 			_sub_list.add_child(_label(groep, 18, ACCENT))
-		var b := _entry(m["id"] + "  " + m["naam"], m["uitleg"], m["speelbaar"])
+		var tag := "  [Manoeuvre-Lab]" if DemoAutopilot.has_manoeuvre(m["id"]) else ""
+		var b := _entry(m["id"] + "  " + m["naam"] + tag, m["uitleg"], m["speelbaar"])
 		if m["speelbaar"]:
 			var info: Dictionary = m
 			b.pressed.connect(func(): GameState.start(GameState.Mode.MANOEUVRE_LAB, info["id"], info))

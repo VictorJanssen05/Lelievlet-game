@@ -1,0 +1,89 @@
+{
+  "id": "M09",
+  "titel": "Opstoppen / In de wind schieten",
+  "categorie": "Wenden",
+  "moeilijkheid": 2,
+  "korte_uitleg": "Haal rustig alle vaart uit de boot door met de neus recht in de wind te draaien en de schoten helemaal los te gooien.",
+  "start_setup": {
+    "wind_speed": 6.2,
+    "wind_from_deg": 225.0,
+    "boat_pos": [0.0, 0.0],
+    "twa_deg": 70.0,
+    "boat_speed": 1.6,
+    "sheet": 0.3,
+    "jib_sheet": 0.3,
+    "board": 1.0,
+    "gusts": false
+  },
+  "stappen": [
+    {
+      "t_start": 0.0,
+      "t_end": 6.0,
+      "titel": "1. Aanvaren met vaart",
+      "tekst": "We varen vlot over stuurboordboeg (70°). Straks willen we precies stil liggen — handig bij een steiger, boei of een drenkeling!",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Aan/halve wind (70°) · Ruimte voor je vrijhouden",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 70.0, "sheet": 0.3, "jib_sheet": 0.3, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 6.0,
+      "t_end": 10.0,
+      "titel": "2. Uitglij-afstand inschatten",
+      "tekst": "Een zware stalen lelievlet heeft geen rem! Hij glijdt nog flink door als je in de wind draait. Zorg dat je schoten klaarliggen om los te vieren.",
+      "camera_preset": "vrije_3d",
+      "controls_hint": "Schoten klaar · Doel recht in de wind in beeld houden",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 55.0, "sheet": 0.35, "jib_sheet": 0.55, "jib_mode": "normal", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 10.0,
+      "t_end": 22.0,
+      "titel": "3. In de wind schieten & schoten los",
+      "tekst": "Duw de helmstok naar lij en stuur de neus recht in de wind (0°). Gooi de groot- en fokkeschoot helemaal los zodat de zeilen gaan klapperen en niet meer trekken.",
+      "camera_preset": "tactiekbord",
+      "controls_hint": "Neus naar 0° (in de wind) · Beide schoten los · Fok los",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 0.0, "sheet": 0.82, "jib_sheet": 0.82, "jib_mode": "los", "board": 1.0}
+      ]
+    },
+    {
+      "t_start": 22.0,
+      "t_end": 30.0,
+      "titel": "4. Stil liggen met de neus in de wind",
+      "tekst": "De vlet remt af op het water en ligt nu netjes stil met de neus in de wind. Mooi opgestopt! Houd het roer recht tot je weer wilt wegvaren.",
+      "camera_preset": "stuurman",
+      "controls_hint": "Snelheid < 0,3 m/s · Neus in de wind houden",
+      "demo_actions": [
+        {"type": "hold_twa", "twa_deg": 0.0, "sheet": 0.82, "jib_sheet": 0.82, "jib_mode": "los", "board": 1.0}
+      ]
+    }
+  ],
+  "experimenten": [
+    {
+      "id": "schoten_strak",
+      "label": "Schoten te strak houden",
+      "uitleg": "Als je de schoten strak houdt tijdens het opstoppen, pakt het zeil toch wind zodra de boeg iets wegdraait en schiet je te ver door!",
+      "overrides": {"sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal"}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder zwaard glijdt de vlet sneller opzij weg zodra de vaart eruit gaat.",
+      "overrides": {"board": 0.0}
+    }
+  ],
+  "oefen_criteria": {
+    "doel_pogingen": 3,
+    "type": "manoeuvre_event",
+    "event": "opstoppen",
+    "max_snelheid_ms": 0.3,
+    "stappen_checklist": [
+      {"id": "in_de_wind", "label": "Stuur de neus van de boot recht in de wind"},
+      {"id": "schoten_los", "label": "Vier groot- en fokkeschoot helemaal los"},
+      {"id": "stilstand", "label": "Laat de boot uitglijden tot stilstand (< 0,3 m/s)"}
+    ]
+  }
+}
