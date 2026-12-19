@@ -5,12 +5,16 @@ extends CanvasLayer
 
 signal course_chosen(course: Dictionary)
 signal closed
+## Parkoers-editor openen: leeg = nieuw / laatste concept, anders dit parkoers bewerken.
+signal editor_requested(course: Dictionary)
 
 var _bg: ColorRect
 var _list: VBoxContainer
 var _detail_title: Label
 var _detail_body: Label
 var _go: Button
+var _edit: Button
+var _shown: Dictionary = {}
 var _selected: Dictionary = {}
 
 
@@ -56,6 +60,24 @@ func _ready() -> void:
 			course_chosen.emit(_selected)
 	)
 	vb.add_child(_go)
+	var erow := HBoxContainer.new()
+	erow.add_theme_constant_override("separation", 6)
+	vb.add_child(erow)
+	_edit = CourseUiStyle.button("Dit parkoers bewerken", 12)
+	_edit.disabled = true
+	_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_edit.pressed.connect(func():
+		visible = false
+		editor_requested.emit(_shown)
+	)
+	erow.add_child(_edit)
+	var newb := CourseUiStyle.button("Parkoers-editor (admin, F8)", 12)
+	newb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	newb.pressed.connect(func():
+		visible = false
+		editor_requested.emit({})
+	)
+	erow.add_child(newb)
 	visible = false
 
 
@@ -63,7 +85,9 @@ func open(courses: Array, records: CourseRecords, preselect_id: String = "") -> 
 	for ch in _list.get_children():
 		ch.queue_free()
 	_selected = {}
+	_shown = {}
 	_go.disabled = true
+	_edit.disabled = true
 	_detail_title.text = "Kies een parkoers"
 	_detail_body.text = ""
 	var last_tier := -1
@@ -79,7 +103,8 @@ func open(courses: Array, records: CourseRecords, preselect_id: String = "") -> 
 			right = "%s  %s" % [Scoring.star_string(int(rec.get("stars", 0))), Scoring.format_time(float(rec["best_net"]))]
 		else:
 			right = Scoring.star_string(0)
-		var b := CourseUiStyle.button("%s  %s      %s" % [c["id"], c["name"], right], 14)
+		var mine := " ✎" if bool(c.get("user_made", false)) else ""
+		var b := CourseUiStyle.button("%s  %s%s      %s" % [c["id"], c["name"], mine, right], 14)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.pressed.connect(_select.bind(c, rec))
 		_list.add_child(b)
@@ -96,7 +121,9 @@ func close_ui() -> void:
 
 func _select(c: Dictionary, rec: Dictionary) -> void:
 	_selected = c if bool(c["valid"]) else {}
+	_shown = _selected
 	_go.disabled = _selected.is_empty()
+	_edit.disabled = _selected.is_empty()
 	_detail_title.text = "%s · %s" % [c["id"], c["name"]]
 	if not bool(c["valid"]):
 		_detail_body.text = "Dit parkoers kan niet geladen worden:\n• " + "\n• ".join(c["errors"])
@@ -125,6 +152,7 @@ static func _tier_name(t: int) -> String:
 		3: return "Tier 3 · Nauw vaarwater"
 		4: return "Tier 4 · Stromend water"
 		5: return "Tier 5 · BPR & druk vaarwater"
+		9: return "Eigen parkoersen (editor)"
 	return "Overig"
 
 
