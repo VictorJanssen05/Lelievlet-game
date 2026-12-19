@@ -1,3 +1,4 @@
+/* global window, document */ // the functions passed to page.evaluate run in the browser
 // Starts the real game in a headless browser and checks that it runs without errors (catches mistakes that only show
 // up at start-up, e.g. using a variable before the file that declares it has run). Needs Playwright with Chromium:
 // in CI it is installed; elsewhere the test is skipped when no browser is available.
