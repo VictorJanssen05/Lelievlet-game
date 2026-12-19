@@ -185,6 +185,10 @@ function makeSailor(look0) {
         head.rotation.y = Math.sin(t * 0.4) * 0.25;
         break;
       }
+      case 'duck': // crossing the boat during a tack or gybe: low, under the boom
+        L.thigh.rotation.z = R.thigh.rotation.z = 1.9; L.knee.rotation.z = R.knee.rotation.z = -2.3; L.thigh.rotation.x = 0.15; R.thigh.rotation.x = -0.15;
+        chest.rotation.z = -0.6; neck.rotation.z = 0.45; AL.sh.rotation.z = AR.sh.rotation.z = 0.9; AL.el.rotation.z = AR.el.rotation.z = 0.6; AL.sh.rotation.x = 0.2; AR.sh.rotation.x = -0.2;
+        break;
       case 'wave': // hello: right arm up, forearm waving
         armsDown(0.1); AR.sh.rotation.x = -2.5; AR.el.rotation.x = Math.sin(t * 10) * 0.55; AR.el.rotation.z = 0.2; head.rotation.z = 0.08; head.rotation.x = 0.12;
         break;

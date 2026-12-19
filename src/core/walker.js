@@ -251,7 +251,9 @@ function holdTiller(S, boat, side) { // helmsman's aft hand on the end of the ti
 }
 function seat(S, x, side, mode, t, heel = B.heel) { // place a sailor on the side deck at station x; side -1..1 (port..starboard)
   const tt = (x - XS) / HL, w = hullHB(tt) - 0.14, ys = hullYS(tt) - 0.04;
-  S.group.position.set(x, ys - HIP_H, side * w);
+  const crossing = Math.abs(side) < 0.7 && mode !== 'sit'; // going about: duck under the boom
+  if (crossing) mode = 'duck';
+  S.group.position.set(x, ys - HIP_H - (crossing ? 0.22 : 0), side * w);
   S.group.rotation.set(0, side * (Math.PI / 2 - 0.45), 0);     // facing in and a bit forward; crossing over = facing forward
   const lean = mode === 'sit' ? 0 : clamp(0.12 + Math.abs(heel || 0) * 1.3, 0, 0.75) * Math.abs(side);
   const spd = Math.hypot(B.body.velocity.x, B.body.velocity.z);

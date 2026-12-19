@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Bukken onder de giek
+
+- Bij overstag en gijpen bukken de zeilers als ze naar de andere kant gaan (nieuwe houding `duck`: laag, voorover, onder de giek door). Geldt voor alle boten.
+- `CLAUDE.md` beschrijft nu alle nieuwe onderdelen van vanavond en alle toetsen.
+
 ## 2026-12-19 (avond) – Weer: zonnig, bewolkt, regen
 
 - Toets **G** of knoppen in de hulp (`WEATHER`/`setWeather` in `sky.js`, werkt bovenop de tijd van de dag). **Bewolkt:** meer en grijzere wolken, zon bijna weg, zachter licht, meer nevel. **Regen:** nog donkerder en nevelig, regendruppels rond de camera die met de wind meewaaien (`updateRain` in `spray.js`, niet in de waterspiegeling) en het geluid van regen. Bewaard in `localStorage` `lv_weer`.
