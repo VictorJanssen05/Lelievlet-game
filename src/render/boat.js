@@ -206,16 +206,6 @@ function shapeJib(mesh, angle, side, camber, flap, t) {
   }
   mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.computeVertexNormals(); fixNormals(mesh.geometry);
 }
-function person(jacket) {
-  const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: srgb(0.93, 0.74, 0.6), roughness: 0.7 });
-  const jm = new THREE.MeshStandardMaterial({ color: jacket, roughness: 0.6 }), legs = new THREE.MeshStandardMaterial({ color: srgb(0.15, 0.2, 0.35), roughness: 0.8 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.32, 4, 8).translate(0, 0.38, 0), jm);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10).translate(0, 0.78, 0), skin);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 6, 0, 6.3, 0, 1.4).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: srgb(0.15, 0.3, 0.6) }));
-  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.5, 4, 6).rotateZ(Math.PI / 2).translate(0.3, 0.06, 0), legs);
-  for (const o of [torso, head, cap, leg]) { o.castShadow = true; g.add(o); }
-  return g;
-}
 // windvaantje: a long wire leg through two holes in the masthead, a pivoting arm with a red flag
 function windVane() {
   const wire = new THREE.MeshStandardMaterial({ color: 0xb8bcc0, metalness: 0.8, roughness: 0.35 });
@@ -229,7 +219,7 @@ function windVane() {
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.2, 4, 1).translate(0.12, -0.105, 0), red); vane.add(flag);
   g.userData = { vane, flag }; return g;
 }
-function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = false } = {}) {
+function buildLelievlet({ logo = true, lowDetail = false, white = false } = {}) { // the sailors are separate (character.js)
   const group = new THREE.Group(), NT = 40;
   const parts = { hullParts: [], crew: [] };
   const add = (o, cast = true) => { o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
@@ -301,11 +291,6 @@ function buildLelievlet({ logo = true, crew = true, lowDetail = false, white = f
     rud.add(add(new THREE.Mesh(new THREE.ExtrudeGeometry(rb, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015), new THREE.MeshStandardMaterial({ color: COL.hull, roughness: 0.42 }))));
     rud.add(add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 1.2, 8).rotateZ(Math.PI / 2 + 0.12).translate(0.58, 0.2, 0), woodM)));
     parts.rud = rud; parts.rudAxis = new THREE.Vector3(0, 1, 0); parts.tillerTip = new THREE.Vector3(1.1, 0.3, 0);
-  }
-  if (crew) {
-    const helm = person(srgb(0.95, 0.45, 0.08)); group.add(helm); helm.userData = { x: -1.6, s: 1 };
-    const mate = person(srgb(0.95, 0.75, 0.1)); group.add(mate); mate.userData = { x: -0.25, s: 1 };
-    parts.crew.push(helm, mate);
   }
   Object.assign(parts, { boom, main, jib, gaff });
   // telltales (verklikkers) on main and jib, both sides; only on your own boat (they teach trimming)

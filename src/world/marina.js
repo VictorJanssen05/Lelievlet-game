@@ -26,7 +26,7 @@
     }
     for (let f = 0; f < 4; f++) for (const sd of [-1, 1]) { // moored lelievlets on both sides
       if (moored.length >= (isMobile ? 14 : 26) || rnd() < 0.25) continue;
-      const b = buildLelievlet({ logo: false, crew: false, lowDetail: true });
+      const b = buildLelievlet({ logo: false, lowDetail: true });
       b.parts.main.visible = b.parts.jib.visible = false;
       b.parts.gaff.position.set(0.02, 0.09, 0.05); b.parts.gaff.rotation.set(0, 0, Math.PI / 2 + 0.02); // gaff lowered onto the boom
       const along = 4 + f * 7.5, px = bx + ux * along + vx * sd * 2.6, pz = bz + uz * along + vz * sd * 2.6;

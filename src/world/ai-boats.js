@@ -12,7 +12,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const AI_NOGO = 46 * Math.PI / 180;
 for (const [cx0, cz0, rx0, rz0, sp] of [[0, -80, 260, 160, 0.010], [100, 150, 170, 110, -0.013], [-60, -250, 140, 170, 0.015], [180, -20, 110, 190, -0.011]]) {
   const [cx, cz, rx, rz] = safeEllipse(cx0, cz0, rx0, rz0);
-  const b = buildLelievlet({ logo: false, crew: false, lowDetail: true, white: ai.length % 2 === 1 });
+  const b = buildLelievlet({ logo: false, lowDetail: true, white: ai.length % 2 === 1 });
   const helm = makeSailor(randomLook(rnd)), crew = makeSailor(randomLook(rnd)); b.group.add(helm.group, crew.group);
   // a round of 8 marks on a safe ellipse; the boat sails from mark to mark and tacks when a mark is upwind
   const th0 = rnd() * 6.28, dir = Math.sign(sp) || 1, wps = [];

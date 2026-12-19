@@ -2,6 +2,11 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Opruimen
+
+- De oude poppetjes (`person()` in `boat.js`, optie `crew` van `buildLelievlet`) zijn weg; alle bemanning komt uit `character.js`.
+- README: duidelijk dat dit de webtak is, met een verwijzing naar de Godot-versie op `main` en naar `OVERDRACHT-NAAR-GODOT.md`.
+
 ## 2026-12-19 (avond) – `main` is nu de Godot-versie; deze webversie staat op tak `web`
 
 - Om ~20:18 heeft het team de Godot-versie tot `main` gemaakt. Al het webwerk van vanavond staat op `web` (pushes na 20:18 gaan daarheen).

@@ -23,7 +23,7 @@ function myState() {
 function peerBoat(P, st) {
   if (!P.boat) {
     P.color = `hsl(${hue(P.id)},85%,60%)`;
-    P.boat = buildLelievlet({ logo: false, crew: false, lowDetail: true }); scene.add(P.boat.group);
+    P.boat = buildLelievlet({ logo: false, lowDetail: true }); scene.add(P.boat.group);
     P.sailor = makeSailor(arrToLook(st.lk)); P.boat.group.add(P.sailor.group); P.lk = JSON.stringify(st.lk || null); P.side = 1; // their own sailor at the helm
     shapeSail(P.boat.parts.main, 1, 0.18, 0, 0);
     P.st = { boom: 0, jib: 0, rudder: 0, sailForce: 160, side: 1, flap: 0, fa: -1, fr: 0, heel: 0, board: 1, crewSide: 1 };
