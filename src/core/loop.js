@@ -117,7 +117,7 @@ function tick(now) {
 
   // AI boats
   for (const A of ai) updateAI(A, dt);
-  for (const b of moored) { b.position.y = waterHeight(b.position.x, b.position.z, ENV.time) + 0.12; }
+  for (const b of moored) { b.position.y = waterHeight(b.position.x, b.position.z, ENV.time) + 0.12; const ph = b.position.x * 0.7 + b.position.z; b.rotation.x = Math.sin(simT * 1.1 + ph) * 0.025 * ENV.windSpeed / 6; b.rotation.z = Math.sin(simT * 0.8 + ph * 1.3) * 0.015; }
   for (const s of swans) {
     s.a += dt * 0.05; s.x += Math.cos(s.a) * dt * 0.25; s.z += Math.sin(s.a) * dt * 0.25;
     if (landSDF(s.x, s.z) > -4) s.a += Math.PI * 0.7;

@@ -2,6 +2,13 @@
 
 Wat er veranderd is, waarom, en waar het in de code zit. Nieuwste bovenaan. Beslissingen die iedereen raken staan ook kort in `DECISIONS.md`.
 
+## 2026-12-19 (avond) – Tips voor beginners, lessen vanaf het beginscherm
+
+- **Tips voor beginners** (`beginnerTip` in `hud.js`, standaard aan, uit te zetten in de hulp; `localStorage` `lv_tips`): korte hint als iets duidelijk niet goed gaat: in de no-go zone, te veel helling, zwaard op/neer, killend grootzeil, stilliggen. Elke hint komt hooguit eens per 45 s terug en blijft 5 s staan.
+- Beginscherm: knop **"🎓 Beginnen met lessen"** zet je meteen in je boot en opent het lessenmenu.
+- Aangemeerde boten deinen een beetje mee (rollen en stampen).
+- Gevonden in de browsertest en meteen opgelost (niet gepusht): een instelling werd gelezen voordat hij bestond, waardoor het spel niet startte. Let op: `npm test` vangt alleen syntaxfouten, niet zulke fouten bij het opstarten. Daarom is een browsertest in CI (Playwright) een goed idee (staat in IDEEEN.md).
+
 ## 2026-12-19 (avond) – Bukken onder de giek
 
 - Bij overstag en gijpen bukken de zeilers als ze naar de andere kant gaan (nieuwe houding `duck`: laag, voorover, onder de giek door). Geldt voor alle boten.

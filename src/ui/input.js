@@ -1,6 +1,7 @@
 // ===================== INPUT =====================
 const input = { jibAuto: true, bakSide: 0, rudder: 0, player: 0, sheet: 0.45, jibSheet: 0.45, jibMode: 'normal', board: 1, keyL: false, keyR: false, touchRudder: null };
 const assist = { on: true, hold: null, idle: 0, luff: 0 };
+let beginnerTips = true; try { beginnerTips = localStorage.getItem('lv_tips') !== 'uit'; } catch (e) {} // used by hud.js
 const keys = {};
 addEventListener('keydown', (e) => {
   if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return; // typing a name: not steering
@@ -99,6 +100,10 @@ function cycleJib() {
 }
 $('jibBtn').onclick = cycleJib;
 $('polarBtn').onclick = () => togglePolar();
+function renderTipsBtn() { $('tipsBtn').textContent = beginnerTips ? 'aan' : 'uit'; $('tipsBtn').classList.toggle('on', beginnerTips); }
+$('tipsBtn').onclick = () => { beginnerTips = !beginnerTips; try { localStorage.setItem('lv_tips', beginnerTips ? 'aan' : 'uit'); } catch (e) {} renderTipsBtn(); };
+renderTipsBtn();
+$('startLessonBtn').onclick = () => { $('startBtn').click(); setTimeout(() => { if (me.mode === 'foot') boardBoat(); openLessonMenu(); }, 80); }; // straight into the boat
 function renderTimeButtons() { document.querySelectorAll('[data-tod]').forEach((b) => b.classList.toggle('on', b.dataset.tod === timeOfDay)); document.querySelectorAll('[data-wx]').forEach((b) => b.classList.toggle('on', b.dataset.wx === weather)); }
 document.querySelectorAll('[data-tod]').forEach((b) => { b.onclick = () => { setTimeOfDay(b.dataset.tod); renderTimeButtons(); }; });
 document.querySelectorAll('[data-wx]').forEach((b) => { b.onclick = () => { setWeather(b.dataset.wx); renderTimeButtons(); }; });
