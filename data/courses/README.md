@@ -1,6 +1,6 @@
 # Parkoersen (`data/courses/*.json`)
 
-Elk bestand hier is één parkoers. **Makkelijkst: maak het in het spel met de parkoers-editor (F8, of "Parkoers-editor (admin)" in het keuzescherm).** Klik op de kaart, test meteen, en sla op. Vanuit de Godot-editor komt het bestand hier terecht (committen!); in het gedownloade spel in `user://courses/` (Windows: `%APPDATA%\Godot\app_userdata\Lelievlet op de Kralingse Plas\courses\`), dat bestand kun je hierheen kopiëren.
+Elk bestand hier is één parkoers. **Makkelijkst: maak het in het spel met de parkoers-editor (knop **"Parkoers maken"** rechtsboven in het spel, F4, of "Zelf een parkoers maken" in het hoofdmenu onder *Parkoers varen*).** Klik op de kaart, test meteen, en sla op. Vanuit de Godot-editor komt het bestand hier terecht (committen!); in het gedownloade spel in `user://courses/` (Windows: `%APPDATA%\Godot\app_userdata\Lelievlet op de Kralingse Plas\courses\`), dat bestand kun je hierheen kopiëren.
 
  Het spel (`CourseLoader`, WP-3.1) leest ze vanzelf in: een nieuw bestand verschijnt meteen in het keuzescherm (**Y** in het spel) en in het hoofdmenu onder *Parkoers varen*. Test het daarna met `tests/test_course.gd` (die controleert alle bestanden in deze map).
 

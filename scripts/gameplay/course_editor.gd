@@ -1,10 +1,11 @@
 class_name CourseEditor
 extends Node
-## Parkoers-editor (admin-modus) in het spel. F8 (of "Parkoers-editor" in het keuzescherm) opent hem.
+## Parkoers-editor (admin-modus) in het spel. Knop "Parkoers maken" (rechtsboven), F4 of "Parkoers-editor" in het
+## keuzescherm opent hem. (Niet F8: dat stopt in de Godot-editor het spel.)
 ## Grote kaart van de plas (noord boven); klik op het water om startlijn, poortjes, boeien en finish neer te zetten,
 ## sleep ze, draai poortjes en kies wind en sterrentijden. "Testvaren" start het parkoers meteen,
 ## "Opslaan" schrijft JSON (in de Godot-editor naar data/courses/ zodat je het kunt committen,
-## in het geëxporteerde spel naar user://courses/). F8 na het testvaren brengt je terug in de editor.
+## in het geëxporteerde spel naar user://courses/). F4 of de knop na het testvaren brengt je terug in de editor.
 
 var mode: CourseMode
 var main: Node3D
@@ -121,7 +122,7 @@ func _rebuild() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
 		if active:
 			close()
 		else:
@@ -258,4 +259,4 @@ func _test_sail() -> void:
 	var c := course
 	close()
 	mode.start_course(c)
-	mode.hud.flash("Testvaren · F8 = terug naar de editor", Color.WHITE, 4.0)
+	mode.hud.flash("Testvaren · knop Parkoers maken (F4) = terug naar de editor", Color.WHITE, 4.0)

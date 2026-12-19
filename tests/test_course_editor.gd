@@ -110,11 +110,11 @@ func _run() -> void:
 	await _wait(3)
 	var ed: CourseEditor = main.course_mode.editor
 	var f8 := InputEventKey.new()
-	f8.keycode = KEY_F8
+	f8.keycode = KEY_F4
 	f8.pressed = true
-	ed._unhandled_input(f8)
+	main.hud.course_editor_pressed.emit()   # knop "Parkoers maken" rechtsboven
 	await _wait(2)
-	_assert(ed.active and ed.ui.visible and ed.map.is_visible_in_tree() and not main.hud.visible, "F8 opent de editor met kaart (spel-HUD weg)")
+	_assert(ed.active and ed.ui.visible and ed.map.is_visible_in_tree() and not main.hud.visible, "Knop 'Parkoers maken' opent de editor met kaart (spel-HUD weg)")
 	_assert(ed.draft.id.begins_with("EIGEN-") and ed.tool == "start", "Nieuw concept met vrije code %s, begint met de startlijn" % ed.draft.id)
 	ed._on_left_click(at.call(125.0, 35.0))
 	_assert(ed.tool == "gate", "Na de startlijn gaat het gereedschap naar Poortje")
@@ -141,7 +141,7 @@ func _run() -> void:
 	_assert(bp.distance_to(ed.draft.start_pos) < 1.0, "Boot staat op de startplek van het parkoers")
 	ed._unhandled_input(f8)
 	await _wait(2)
-	_assert(ed.active and not main.course_mode.is_active() and ed.draft.points.size() == 3, "F8 terug naar de editor met hetzelfde concept")
+	_assert(ed.active and not main.course_mode.is_active() and ed.draft.points.size() == 3, "F4 terug naar de editor met hetzelfde concept")
 	ed._on_action("close")
 	_assert(not ed.active and main.hud.visible, "Sluiten: spel-HUD terug")
 	main.queue_free()

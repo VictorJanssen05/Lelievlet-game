@@ -33,6 +33,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-19 — Knop "Parkoers maken" (editor niet meer alleen via F8)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** uitbreiding op `WP-3.1` (parkoers-editor)
+- **Wat is er veranderd:**
+  - Rechtsboven in het spel staan nu de knoppen **"Parkoertjes (Y)"** en **"Parkoers maken (F4)"**. In het hoofdmenu onder *Parkoers varen* staat **"Zelf een parkoers maken (editor)"**.
+  - De sneltoets is van **F8 naar F4** gegaan: F8 stopt in de Godot-editor het draaiende spel, daardoor leek de editor niet te werken.
+- **Gewijzigde bestanden:** `scripts/ui/hud_controller.gd`, `scripts/gameplay/course_mode.gd`, `course_editor.gd`, `scripts/ui/course_select_ui.gd`, `main_menu.gd`, `tests/test_course_editor.gd`, `tests/test_menu.gd`, `data/courses/README.md`.
+- **Getest:** `test_course_editor.gd` 30/30 (opent nu via de knop), `test_menu.gd` groen (incl. menu → editor), knop bekeken in een screenshot.
+
+---
+
 ### 2026-12-19 — 3D-uitlegpijlen en Tactiekbord-camera (WP-1.3)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
 - **Werkpakket:** `WP-1.3` (3D Uitleg-Overlays `ExplainOverlays` & Tactiekbord-Camera)

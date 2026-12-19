@@ -5,8 +5,11 @@ extends Node
 ## main.gd hoeft alleen `CourseMode.new()` toe te voegen en `setup(self)` te roepen.
 ##
 ## Starten vanaf de commandoregel: godot --path . -- --course=T0-01
-## Toetsen: F8 = parkoers-editor (admin) · Y = parkoerskeuze · R = parkoers opnieuw (tijdens een rit) · Esc = stoppen / terug naar vrij zeilen.
+## Toetsen: F4 / knop "Parkoers maken" = parkoers-editor · Y = parkoerskeuze · R = parkoers opnieuw (tijdens een rit) · Esc = stoppen / terug naar vrij zeilen.
 ## Voor het hoofdmenu (WP-1.1): open_select() en start_course_by_id("T0-01") zijn de publieke ingangen.
+
+## GameState.selection voor "Zelf een parkoers maken" vanuit het hoofdmenu.
+const EDITOR_ID := "__editor__"
 
 signal course_started(course: Dictionary)
 signal course_finished(course: Dictionary, score: Dictionary)
@@ -22,7 +25,7 @@ var props: CourseProps
 var hud: CourseHud
 var select_ui: CourseSelectUi
 var debrief_ui: DebriefUi
-## Parkoers-editor (admin-modus, F8): parkoersen maken in het spel.
+## Parkoers-editor (admin-modus, knop "Parkoers maken" / F4): parkoersen maken in het spel.
 var editor: CourseEditor
 
 var _last_xz: Vector2 = Vector2.ZERO
@@ -49,12 +52,17 @@ func setup(main_scene: Node3D) -> void:
 	add_child(editor)
 	editor.setup(self)
 	select_ui.editor_requested.connect(func(c: Dictionary): editor.open(c))
+	main.hud.courses_pressed.connect(open_select)
+	main.hud.course_editor_pressed.connect(func(): editor.open())
 	var mm: MinimapView = main.hud.minimap
 	mm.overlay_cb = func(canvas: CanvasItem, origin: float, scale_px: float):
 		if is_active():
 			props.draw_minimap(canvas, origin, scale_px)
 	reload_courses()
 	# Direct een parkoers starten: godot --path . -- --course=T0-01
+	# Hoofdmenu → "Zelf een parkoers maken": GameState.selection = EDITOR_ID.
+	if main.game_state != null and main.game_state.mode == main.game_state.Mode.PARKOERS and main.game_state.selection == EDITOR_ID:
+		editor.open.call_deferred()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--course="):
 			start_course_by_id.call_deferred(a.trim_prefix("--course="))
