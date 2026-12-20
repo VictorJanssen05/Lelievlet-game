@@ -105,6 +105,8 @@ func _build_terrain() -> void:
 
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terrain.gdshader")
+	mat.set_shader_parameter("t_gras", TerreinMaterialen.tex("grasgrond_kleur.jpg"))
+	mat.set_shader_parameter("u_gras", 1.0 if Grafisch.wil("detail") else 0.0)
 
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
@@ -167,7 +169,7 @@ static func _compute_smooth_normals(verts: PackedVector3Array, indices: PackedIn
 	return norms
 
 
-func _make_tree_crown_mesh() -> ArrayMesh:
+func _make_tree_crown_mesh(segments: int, rings: int) -> ArrayMesh:
 	var blobs := [
 		[0.0, 0.1, 0.0, 0.75],
 		[0.45, -0.15, 0.2, 0.55],
@@ -179,8 +181,8 @@ func _make_tree_crown_mesh() -> ArrayMesh:
 	var sph := SphereMesh.new()
 	sph.radius = 1.0
 	sph.height = 2.0
-	sph.radial_segments = 10
-	sph.rings = 6
+	sph.radial_segments = segments
+	sph.rings = rings
 	var base_arr := sph.get_mesh_arrays()
 	var b_verts: PackedVector3Array = base_arr[Mesh.ARRAY_VERTEX]
 	var b_idx: PackedInt32Array = base_arr[Mesh.ARRAY_INDEX]
@@ -217,9 +219,9 @@ func _make_tree_crown_mesh() -> ArrayMesh:
 	return m
 
 
-func _make_sway_mat(amount: float) -> ShaderMaterial:
+func _make_sway_mat(amount: float, shader: String = "res://shaders/sway.gdshader") -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/sway.gdshader")
+	m.shader = load(shader)
 	m.set_shader_parameter("u_amount", amount)
 	m.set_shader_parameter("u_sway_t", 0.0)
 	sway_mats.append(m)
@@ -227,15 +229,27 @@ func _make_sway_mat(amount: float) -> ShaderMaterial:
 
 
 func _build_vegetation() -> void:
-	var crown_mesh := _make_tree_crown_mesh()
-	var crown_mat := _make_sway_mat(0.012)
+	var crown_mesh: ArrayMesh
+	var crown_far: ArrayMesh
+	var crown_mat: ShaderMaterial
+	if Grafisch.wil("bosblad"):
+		crown_mesh = Bos.kroon_mesh(78, true)
+		crown_far = Bos.kroon_mesh(26, false)
+		crown_mat = _make_sway_mat(0.012, "res://shaders/terrein/boomkroon.gdshader")
+		crown_mat.set_shader_parameter("t_pluk", TerreinMaterialen.tex("bladpluk.png"))
+	else:
+		crown_mesh = _make_tree_crown_mesh(8, 5)
+		crown_far = _make_tree_crown_mesh(5, 3)
+		crown_mat = _make_sway_mat(0.012)
 	crown_mesh.surface_set_material(0, crown_mat)
+	crown_far.surface_set_material(0, crown_mat)
 
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.55
 	trunk_mesh.bottom_radius = 1.0
 	trunk_mesh.height = 1.0
 	trunk_mesh.radial_segments = 6
+	trunk_mesh.rings = 0
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.28, 0.22, 0.17)
 	trunk_mat.roughness = 0.95
@@ -310,31 +324,7 @@ func _build_vegetation() -> void:
 		var tr := 0.22 + r * 0.04
 		trunk_transforms.append(Transform3D(rot.scaled(Vector3(tr, trunk_h, tr)), Vector3(x, y - 0.2 + trunk_h * 0.5, z)))
 
-	var crown_mm := MultiMesh.new()
-	crown_mm.transform_format = MultiMesh.TRANSFORM_3D
-	crown_mm.use_colors = true
-	crown_mm.mesh = crown_mesh
-	crown_mm.instance_count = tree_transforms.size()
-	var trunk_mm := MultiMesh.new()
-	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
-	trunk_mm.mesh = trunk_mesh
-	trunk_mm.instance_count = trunk_transforms.size()
-	for i in range(tree_transforms.size()):
-		crown_mm.set_instance_transform(i, tree_transforms[i])
-		crown_mm.set_instance_color(i, tree_colors[i])
-		trunk_mm.set_instance_transform(i, trunk_transforms[i])
-
-	var crowns_n := MultiMeshInstance3D.new()
-	crowns_n.name = "TreeCrowns"
-	crowns_n.multimesh = crown_mm
-	crowns_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(crowns_n)
-
-	var trunks_n := MultiMeshInstance3D.new()
-	trunks_n.name = "TreeTrunks"
-	trunks_n.multimesh = trunk_mm
-	trunks_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(trunks_n)
+	Bos.zet(self, crown_mesh, crown_far, trunk_mesh, tree_transforms, tree_colors, trunk_transforms)
 
 	# ---- Shoreline Reeds (Riet) ----
 	var r_verts := PackedVector3Array()

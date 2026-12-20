@@ -6,6 +6,7 @@ extends Node3D
 
 const H := MaasgroepSite.QUAY_H
 const SEAT := 0.47
+const TAFEL := [[Vector2(-36.12, 11.0), Vector2(1, 0)], [Vector2(-34.28, 12.0), Vector2(-1, 0)], [Vector2(-36.10, 12.1), Vector2(1, 0)]]
 
 var site: MaasgroepSite
 var root: Node3D
@@ -21,18 +22,18 @@ func build_scouts(site_in: MaasgroepSite) -> void:
 	add_child(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1818
-	# Picknicktafel op het grasveld (tafel op d -28, a 18; banken op d +-0.7)
-	_add(rng, {"mode": "sit", "p": Vector2(-28.7, 17.6), "face": Vector2(1, 0)})
-	_add(rng, {"mode": "sit", "p": Vector2(-27.3, 18.4), "face": Vector2(-1, 0)})
-	_add(rng, {"mode": "sit", "p": Vector2(-28.7, 18.6), "face": Vector2(1, 0)})
+	# Picknicktafel bij het Ravennest (midden op d -35.2, a 11.4)
+	for q: Array in TAFEL:
+		_add(rng, {"mode": "sit", "p": q[0], "face": q[1]})
 	# Kletsen voor de hal, één zwaait af en toe naar het water
 	_add(rng, {"mode": "chat", "p": Vector2(-2.6, 10.2), "face": Vector2(0.3, -1), "wave": true})
 	_add(rng, {"mode": "chat", "p": Vector2(-2.9, 9.0), "face": Vector2(0.2, 1)})
 	# Bij de mastenkraan
-	_add(rng, {"mode": "chat", "p": Vector2(-1.6, 21.0), "face": Vector2(1, 0.3)})
+	_add(rng, {"mode": "chat", "p": Vector2(-1.9, 24.6), "face": Vector2(1, 0.3)})
 	# Heen en weer over de onderste steiger en over het erf
 	_add(rng, {"mode": "walk", "a": Vector2(-1.0, 12.0), "b": Vector2(28.0, 12.0), "y": MaasgroepSite.JETTY_H, "v": 1.1})
-	_add(rng, {"mode": "walk", "a": Vector2(-44.0, 8.5), "b": Vector2(-26.0, 8.5), "y": H, "v": 1.3})
+	_add(rng, {"mode": "walk", "a": Vector2(-44.5, 20.0), "b": Vector2(-34.5, 20.0), "y": H, "v": 1.3})
+	_add(rng, {"mode": "walk", "a": Vector2(-38.0, 9.8), "b": Vector2(-25.0, 12.0), "y": H, "v": 1.2})
 	# Stella Maris: twee bij de vuurplaats
 	_add(rng, {"mode": "chat", "p": Vector2(-5.6, -7.0), "face": Vector2(1, -0.6)})
 	_add(rng, {"mode": "sit", "p": Vector2(-3.3, -8.9), "face": Vector2(-0.8, 0.9), "ground": true})

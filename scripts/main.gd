@@ -189,6 +189,7 @@ func _ready() -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.look_at_from_position(sun_dir * 40.0, Vector3.ZERO, Vector3.UP)
 	add_child(sun)
+	Grafisch.pas_toe(env_res, sun, get_viewport())   # beeldkwaliteit uit het menu
 
 	camera = Camera3D.new()
 	camera.fov = 55.0

@@ -148,6 +148,12 @@ func _build_footer() -> Control:
 	plus.pressed.connect(func(): _change_wind(1))
 	row.add_child(plus)
 	_change_wind(0)
+	var beeld := _button("Beeld: " + Grafisch.naam(), false)   # beeldkwaliteit (scripts/core/grafisch.gd)
+	beeld.tooltip_text = "Laag: voor laptops zonder losse videokaart. Ultra: alles aan, voor een sterke videokaart."
+	beeld.pressed.connect(func():
+		Grafisch.zet((Grafisch.niveau() + 1) % Grafisch.NAMEN.size())
+		beeld.text = "Beeld: " + Grafisch.naam())
+	row.add_child(beeld)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)

@@ -119,7 +119,7 @@ func launch_from_shed() -> void:
 	node.visible = true
 	var w = main.walker
 	_prev = {"on_foot": true, "p": w.p if w != null else Vector3(p.x, 0.7, p.y), "hdg": w.hdg if w != null else 0.0}
-	_flash("De RIB ligt in het haventje bij de A-framehal. Loop erheen en stap in met Enter.")
+	_flash("De RIB ligt in het haventje naast het hoofdgebouw. Loop erheen en stap in met Enter.")
 
 
 ## RIB weer uit het water halen (de motor hangt dan weer op de bok).

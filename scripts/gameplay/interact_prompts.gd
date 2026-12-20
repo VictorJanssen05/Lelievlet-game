@@ -79,7 +79,7 @@ func _find() -> Dictionary:
 	var best := {}
 	var bd := 1e9
 	# Schuifdeur van de loods
-	var dl := site.to_world(float(MaasgroepSite.SHED["a1"]), float(MaasgroepSite.SHED["door_d"]))
+	var dl := site.to_world(float(MaasgroepSite.SHED["a0"]), float(MaasgroepSite.SHED["door_d"]))
 	var dd := Vector2(p.x - dl.x, p.z - dl.y).length()
 	if dd < DOOR_R and dd < bd:
 		bd = dd

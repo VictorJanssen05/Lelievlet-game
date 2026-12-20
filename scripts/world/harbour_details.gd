@@ -1,7 +1,7 @@
 class_name HarbourDetails
 extends MaasgroepParts
 ## Kleine haven-details bij de terreinen van MaasgroepSite: meertouwen en meerpalen bij de
-## afgemeerde boten, stootkussens langs MS Bink, een clubhuisbord op de A-framehal, eenden die
+## afgemeerde boten, stootkussens langs MS Bink, een clubhuisbord op het balkon, eenden die
 ## rustig rondpeddelen en waterlelies in de hoeken. Puur beeld (geen botsing).
 ## Aangemaakt door MaasgroepBuilder.build(); update() elk frame vanuit MaasgroepBuilder.update().
 
@@ -94,8 +94,8 @@ func _build_fenders() -> void:
 
 
 func _build_sign() -> void:
-	# Clubhuisbord op het balkon van de A-framehal (naar het water)
-	var board := _box(Vector3(0.08, 0.7, 3.6), -3.42, MaasgroepSite.QUAY_H + 3.05, 7.0, _mat("sign_board", Color(0.08, 0.20, 0.42), 0.6))
+	# Clubhuisbord op het balkon van het hoofdgebouw (naar het water)
+	var board := _box(Vector3(0.08, 0.7, 3.6), -8.52, MaasgroepSite.QUAY_H + 3.45, 7.8, _mat("sign_board", Color(0.08, 0.20, 0.42), 0.6))
 	board.name = "Clubhuisbord"
 	var lbl := Label3D.new()
 	lbl.text = "SCOUTING MAASGROEP 18"
@@ -104,7 +104,7 @@ func _build_sign() -> void:
 	lbl.modulate = Color(1.0, 0.86, 0.2)
 	lbl.outline_size = 6
 	lbl.outline_modulate = Color(0.02, 0.05, 0.12)
-	lbl.position = Vector3(-3.37, MaasgroepSite.QUAY_H + 3.05, 7.0)
+	lbl.position = Vector3(-8.47, MaasgroepSite.QUAY_H + 3.45, 7.8)
 	lbl.rotation.y = PI * 0.5
 	root.add_child(lbl)
 
@@ -116,7 +116,7 @@ func _build_lilies() -> void:
 	var pink := _mat("lily_pink", Color(0.95, 0.62, 0.75), 0.6)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1808
-	for patch: Array in [[-32.0, 4.0, 2.6], [-27.5, 2.2, 1.8], [36.0, 9.0, 2.4]]:
+	for patch: Array in [[-32.0, 4.0, 2.6], [-27.5, 2.2, 1.8], [42.0, 9.0, 2.4]]:
 		for i in 14:
 			var ang := rng.randf() * TAU
 			var r := sqrt(rng.randf()) * float(patch[2])
@@ -139,7 +139,7 @@ func _build_ducks() -> void:
 	var head_m := _mat("duck_head", Color(0.10, 0.36, 0.18), 0.5)
 	var beak := _mat("duck_beak", Color(0.95, 0.70, 0.12), 0.6)
 	var white := _m_white()
-	var spots := [[2.0, 6.0, 2.2], [9.0, 14.0, 1.5], [22.0, 10.0, 3.0], [-4.0, 16.0, 2.5], [17.8, -6.0, 0.6], [26.0, 18.0, 2.0], [-24.0, 6.0, 1.8]]
+	var spots := [[2.0, 6.0, 2.2], [9.0, 14.0, 1.5], [22.0, 10.0, 3.0], [-4.0, 16.0, 2.5], [21.0, -5.0, 0.7], [26.0, 18.0, 2.0], [-24.0, 6.0, 1.8]]
 	for i in spots.size():
 		var sp: Array = spots[i]
 		var n := Node3D.new()

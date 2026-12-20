@@ -59,7 +59,7 @@ func _run() -> void:
 
 	# Bij de deur: aanwijzing + E opent de deur
 	var s := MaasgroepSite.SHED
-	_put(w, site, float(s["a1"]) + 1.0, float(s["door_d"]))
+	_put(w, site, float(s["a0"]) - 1.0, float(s["door_d"]))
 	await _wait(30)
 	_assert(t.prompts.current_text() == "E: Deur openen", "bij de deur: '%s'" % t.prompts.current_text())
 	_assert(t.prompts._box.visible, "aanwijzing staat op het scherm")
@@ -69,7 +69,7 @@ func _run() -> void:
 	_assert(absf(sb.shed_door.position.x - float(s["door_d"])) > 2.0, "deur is opzij geschoven")
 
 	# Naar binnen lopen (W, camera kijkt naar de deur toe)
-	var din := site.to_world(float(s["a1"]) - 1.5, float(s["door_d"]))
+	var din := site.to_world(float(s["a0"]) + 1.5, float(s["door_d"]))
 	m.cam_yaw = atan2(-(din.y - w.p.z), din.x - w.p.x) + PI
 	var ev := InputEventKey.new(); ev.keycode = KEY_W; ev.physical_keycode = KEY_W; ev.pressed = true
 	Input.parse_input_event(ev)
@@ -79,8 +79,8 @@ func _run() -> void:
 	await _wait(3)
 	_assert(site.in_shed(w.p.x, w.p.z), "door de open deur de loods in gelopen")
 	# Tegen de achtermuur lopen: je blijft binnen
-	_put(w, site, float(s["a0"]) + 1.5, float(s["d0"]) + 1.5)
-	var dback := site.to_world(float(s["a0"]) - 3.0, float(s["d0"]) + 1.5)
+	_put(w, site, float(s["a1"]) - 1.5, float(s["d0"]) + 1.5)
+	var dback := site.to_world(float(s["a1"]) + 3.0, float(s["d0"]) + 1.5)
 	m.cam_yaw = atan2(-(dback.y - w.p.z), dback.x - w.p.x) + PI
 	Input.parse_input_event(ev)
 	await _wait(90)

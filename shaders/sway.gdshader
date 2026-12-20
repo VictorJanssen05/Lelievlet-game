@@ -6,8 +6,10 @@ uniform float u_amount = 0.012;
 
 varying vec3 v_wpos;
 
-float f_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+float f_hash(vec2 p) {   // zonder sin(): die gaf door afronding harde blokken
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float f_noise(vec2 p) {

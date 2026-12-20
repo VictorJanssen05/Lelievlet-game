@@ -6,10 +6,10 @@ extends RefCounted
 ##   noord  Scoutinggroep Stella Maris: bruin houten gebouw, betonnen erf met vuurplaats,
 ##          grasveld, bovenste steiger met vingersteigers en witte boten.
 ##   ----   hek (gescheiden terreinen)
-##   midden Maasgroep 18: groene loods (lang), A-framehal met glasgevel naar het water,
-##          drie sloepen tegen de kade, onderste steiger met lelievletten (noordkant) en
-##          MS Bink (zuidkant), insteekhaventje met drijvende steiger, grasveld, ingang.
-##   ----   hek
+##   midden Maasgroep 18: hoofdgebouw met de ingang in de binnenhoek, Ravennest, welpenlokaal,
+##          groene loods tegen het hek, grasveld, vlonder, insteekhaventje met hellinkje,
+##          onderste steiger met lelievletten (noordkant) en MS Bink (zuidkant).
+##   ----   haag
 ##   zuid   Rotterdamse Watersportvereniging met witte tent.
 ##
 ## Eén plek voor de maten, gebruikt door MaasgroepBuilder (3D), Walker (lopen + botsen met
@@ -21,23 +21,26 @@ extends RefCounted
 ## In 3D: site_xform() zet lokaal X = d, Y = omhoog, Z = a.
 
 const A0 := -34.0        # noordrand (Stella Maris)
-const A1 := 38.0         # zuidrand (RWV)
+const A1 := 44.0         # zuidrand (RWV)
 const D0 := -52.0        # westrand (Langepad, ingang)
 const QUAY_H := 0.70     # bovenkant kade / terrein boven het water (m)
 const JETTY_H := 0.69    # bovenkant steigerdek
 const WALL_T := 0.3      # dikte kademuur (beschoeiing)
-const B_SM := -1.0       # grens Stella Maris | Maasgroep 18
-const B_RWV := 24.0      # grens Maasgroep 18 | RWV
-## Insteekhaventje bij de A-framehal (water tot in het terrein): a0, a1, d0 (kop), d1 = 0
-const INLET := [16.0, 19.5, -8.5]
+const B_SM := 1.8        # grens Stella Maris | Maasgroep 18
+const HAAG_A := 29.45    # haag tussen Maasgroep 18 en de RWV
+const SCHETS_A := 12.0   # de schets-assen (scripts/world/terrein/) hebben z = a - SCHETS_A
+const POORT := [18.4, 21.6]   # ingang aan het Langepad, d = -47
+## Insteekhaventje naast het hoofdgebouw (water tot in het terrein): a0, a1, d0 (kop), d1 = 0
+const INLET := [18.5, 22.5, -14.0]
+const HELLING_D := -10.0      # hier is het hellinkje te ondiep voor een boot
 
 const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
 const BINK_LEN := 25.0
 const BINK_BEAM := 4.6
 
-## Groene loods (Maasgroep 18): hol gebouw met een deur aan de zuidkant (grasveld)
-const SHED := {"a0": 0.5, "a1": 6.5, "d0": -40.0, "d1": -24.0, "h": 3.2, "door_d": -29.0, "door_w": 2.6}
+## Groene loods (Maasgroep 18): hol gebouw tegen het hek, met de schuifdeur aan de noordkant (a0)
+const SHED := {"a0": 22.0, "a1": 29.0, "d0": -47.0, "d1": -36.5, "h": 2.9, "door_d": -39.9, "door_w": 2.2}
 
 var origin := Vector2.ZERO   # wereld-xz van (a=0, d=0)
 var u := Vector2(1, 0)       # wereld-richting van +d (het water op)
@@ -51,6 +54,8 @@ var berths: Array = []
 var buildings: Array = []
 ## Hekken en losse muren: [a1, d1, a2, d2] (niet doorheen lopen)
 var walls: Array = []
+## De hekken daaruit die als gaashek getekend worden
+var fences: Array = []
 ## Ligplaats van jouw eigen vlet (Vrij rondzeilen) + waar je op de steiger begint
 var player_berth := {}
 var player_spawn := Vector2.ZERO
@@ -71,6 +76,7 @@ func _layout() -> void:
 	berths.clear()
 	buildings.clear()
 	walls.clear()
+	fences.clear()
 	# ---- Stella Maris: bovenste steiger met T-kop en 5 vingersteigers naar het zuiden
 	jetties.append([-12.3, -0.2, -12.3, 33.5, 1.8])
 	jetties.append([-13.2, 33.5, -3.4, 33.5, 1.8])
@@ -78,7 +84,7 @@ func _layout() -> void:
 		jetties.append([-12.3, dd, -7.4, dd, 0.7])
 	# ---- Maasgroep 18: onderste steiger + drijvende steiger in het haventje
 	jetties.append([12.0, -0.2, 12.0, 37.5, 1.8])
-	jetties.append([float(INLET[0]) + 0.4, float(INLET[2]) + 0.3, float(INLET[0]) + 0.4, -0.3, 0.8])
+	jetties.append([float(INLET[0]) + 0.4, -8.5, float(INLET[0]) + 0.4, -0.3, 0.8])
 
 	# Stella Maris: witte boten aan de noordkant van hun steiger, kop naar het noorden
 	for k in 9:
@@ -95,30 +101,41 @@ func _layout() -> void:
 	# Onderste steiger, zuidkant: MS Bink langszij, kop het water op (vrij van de monding van het haventje)
 	berths.append({"a": 12.0 + 0.9 + BINK_BEAM * 0.5 + 0.3, "d": 5.5 + BINK_LEN * 0.5, "dir": Vector2(0, 1), "kind": "bink"})
 	# RWV: drie witte boten met de kop naar de kade (satellietfoto, onderrand)
-	for aa: float in [28.0, 31.4, 34.8]:
+	for aa: float in [32.0, 35.4, 38.8]:
 		berths.append({"a": aa, "d": 3.2, "dir": Vector2(0, -1), "kind": "wit"})
 	# Jouw vlet: zuidkant van de onderste steiger, voorbij MS Bink, kop het water op
 	player_berth = {"a": 12.0 + 0.9 + VLET_HALF_BEAM + 0.4, "d": 34.0, "dir": Vector2(0, 1)}
 	player_spawn = Vector2(12.0, 31.8)
 
-	# ---- gebouwen (massief)
-	buildings.append({"name": "stella_maris", "a0": -31.0, "a1": -16.0, "d0": -29.0, "d1": -8.0})
-	buildings.append({"name": "aframe", "a0": 1.6, "a1": 15.4, "d0": -22.2, "d1": -4.8})
-	buildings.append({"name": "tussenlid", "a0": 1.2, "a1": 5.5, "d0": -24.0, "d1": -22.0})
-	buildings.append({"name": "rwv", "a0": 26.0, "a1": 37.0, "d0": -38.0, "d1": -15.0})
-	buildings.append({"name": "tent", "a0": 28.0, "a1": 31.5, "d0": -13.0, "d1": -5.0})
+	# ---- gebouwen (massief), volgens de goedgekeurde 3D-schets (a = schets-z + SCHETS_A)
+	for g: Array in [
+			["stella_maris", -18.5, -10.0, -32.0, -10.0],
+			["hal", 2.3, 13.3, -20.7, -11.0], ["hal_kop_noord", 2.3, 4.6, -11.0, -9.5], ["hal_kop_zuid", 11.0, 13.3, -11.0, -9.5],
+			["hal_west", 2.3, 7.8, -26.2, -20.7], ["wenteltrap", 11.6, 13.3, -9.5, -7.7],
+			["ravennest", 2.6, 8.7, -39.2, -30.4], ["ravennest_deur", 2.6, 7.1, -30.4, -26.2],
+			["tussengang", 2.6, 7.6, -40.6, -39.2], ["welpen", 3.4, 16.0, -47.0, -40.6],
+			["afdak", 24.2, 29.0, -36.5, -33.0], ["fietsen", 26.9, 28.3, -32.3, -28.4], ["fietsen2", 24.8, 26.2, -32.3, -30.1],
+			["magnolia", 14.2, 14.8, -23.2, -22.6], ["picknicktafel", 9.9, 12.9, -36.3, -34.1],
+			["vuurplaats", 18.0, 19.2, -33.6, -32.4], ["vlaggenmast", 18.7, 19.1, -18.0, -17.6],
+			["rwv", 30.6, 40.5, -34.0, -17.5], ["tent", 32.0, 37.0, -12.0, -4.5]]:
+		buildings.append({"name": g[0], "a0": g[1], "a1": g[2], "d0": g[3], "d1": g[4]})
 	# ---- groene loods: muren met een deuropening (de deur zelf zit in blocked())
 	var s := SHED
 	var a0: float = s["a0"]; var a1: float = s["a1"]; var d0: float = s["d0"]; var d1: float = s["d1"]
 	var dd0: float = float(s["door_d"]) - float(s["door_w"]) * 0.5
 	var dd1: float = float(s["door_d"]) + float(s["door_w"]) * 0.5
-	walls.append([a0, d0, a0, d1]); walls.append([a0, d0, a1, d0]); walls.append([a0, d1, a1, d1])
-	walls.append([a1, d0, a1, dd0]); walls.append([a1, dd1, a1, d1])
-	# ---- hekken: grens met Stella Maris en met de RWV, westrand met de ingang (poort a 7..10)
-	walls.append([B_SM, D0, B_SM, -0.6])
-	walls.append([B_RWV, D0, B_RWV, -0.6])
-	walls.append([A0, D0, B_SM - 4.0, D0]); walls.append([B_SM - 1.5, D0, 7.0, D0])
-	walls.append([10.0, D0, A1, D0])
+	walls.append([a1, d0, a1, d1]); walls.append([a0, d0, a1, d0]); walls.append([a0, d1, a1, d1])
+	walls.append([a0, d0, a0, dd0]); walls.append([a0, dd1, a0, d1])
+	walls.append([HAAG_A, -47.0, HAAG_A, -1.0])   # haag op de grens met de RWV
+	# ---- hekken: grens met Stella Maris (de gebouwen vormen de rest), poort (a POORT, open), westrand van de buren
+	fences.append([B_SM, D0, B_SM, -47.0]); fences.append([B_SM, -9.4, B_SM, -0.6])
+	fences.append([16.0, -47.0, POORT[0], -47.0]); fences.append([POORT[1], -47.0, 22.0, -47.0])
+	fences.append([A0, D0, -4.0, D0]); fences.append([-1.5, D0, B_SM, D0])
+	fences.append([HAAG_A, -47.0, 33.0, -47.0]); fences.append([36.0, -47.0, A1, -47.0])
+	walls.append_array(fences)
+	# de twee opengeslagen poortvleugels
+	for a: float in POORT:
+		walls.append([a, -47.0, a, -45.45])
 
 
 # ---------------------------------------------------------------- omrekenen
@@ -193,7 +210,7 @@ func blocked(x: float, z: float, r: float = 0.28) -> bool:
 	if not shed_door_open:
 		var dd0: float = float(SHED["door_d"]) - float(SHED["door_w"]) * 0.5
 		var dd1: float = float(SHED["door_d"]) + float(SHED["door_w"]) * 0.5
-		if _seg_dist(l, Vector2(SHED["a1"], dd0), Vector2(SHED["a1"], dd1)) < r + 0.1:
+		if _seg_dist(l, Vector2(SHED["a0"], dd0), Vector2(SHED["a0"], dd1)) < r + 0.1:
 			return true
 	return false
 
@@ -206,11 +223,11 @@ func in_shed(x: float, z: float) -> bool:
 
 ## Wereldpositie van het midden van de loodsdeur (aan de buitenkant) en van de motorstandaard binnen.
 func shed_door_world() -> Vector2:
-	return to_world(float(SHED["a1"]) + 0.6, float(SHED["door_d"]))
+	return to_world(float(SHED["a0"]) - 0.6, float(SHED["door_d"]))
 
 
 func shed_motor_local() -> Vector2:   # (a, d)
-	return Vector2(float(SHED["a0"]) + 3.0, float(SHED["door_d"]) - 3.0)
+	return Vector2(float(SHED["a0"]) + 3.6, float(SHED["door_d"]) - 3.0)
 
 
 ## Waar de RIB te water gaat als je de Mariner van de bok pakt: in het insteekhaventje,
@@ -238,7 +255,7 @@ func obstacles() -> Array:
 	out.append(_cap(ia1, -hw, A1, -hw, hw))
 	out.append(_cap(ia0 - hw, 0.0, ia0 - hw, id0, hw))
 	out.append(_cap(ia1 + hw, 0.0, ia1 + hw, id0, hw))
-	out.append(_cap(ia0, id0 - hw, ia1, id0 - hw, hw))
+	out.append(_cap(ia0, HELLING_D, ia1, HELLING_D, hw))
 	# Zij-kades (noord en zuid)
 	out.append(_cap(A1 - hw, 0.0, A1 - hw, D0, hw))
 	out.append(_cap(A0 + hw, 0.0, A0 + hw, D0, hw))

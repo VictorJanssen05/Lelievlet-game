@@ -5,8 +5,10 @@ uniform float u_time = 0.0;
 uniform vec2 u_wind = vec2(0.707, -0.707);
 uniform vec3 u_fog = vec3(0.70, 0.77, 0.83);
 
-float hsh(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+float hsh(vec2 p) {   // zonder sin(): die gaf door afronding harde blokken
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float vns(vec2 p) {

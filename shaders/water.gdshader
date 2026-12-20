@@ -34,8 +34,10 @@ varying float v_sdf;
 varying float v_boat_h;
 varying vec2 v_amp;
 
-float hsh(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+float hsh(vec2 p) {   // zonder sin(): die gaf door afronding harde blokken
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float vns(vec2 p) {

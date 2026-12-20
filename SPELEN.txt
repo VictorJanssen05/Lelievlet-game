@@ -7,6 +7,7 @@ Windows:  dubbelklik Lelievlet.exe
 Linux:    dubbelklik Lelievlet.x86_64 (of start het in een terminal)
 
 Klik in het spel op "Uitvaren".
+Loopt het spel niet soepel? Zet onderin het hoofdmenu "Beeld" op Laag.
 
 Laat Lelievlet.exe en Lelievlet.pck samen in dezelfde map staan.
 Het spel zoekt bij elke start zelf de nieuwste versie op (internet nodig;
