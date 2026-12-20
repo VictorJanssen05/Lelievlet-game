@@ -22,6 +22,7 @@ var _undo_btn: Button
 
 
 func _ready() -> void:
+	PadController.start(get_tree())
 	_build_scene()
 	_build_ui()
 	_render()
@@ -223,7 +224,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag = event.pressed
 	elif event is InputEventMouseMotion and _drag:
 		turn += event.relative.x * 0.01
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	elif event.is_action_pressed("ui_cancel"):
 		_done()
 
 

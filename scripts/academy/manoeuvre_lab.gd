@@ -102,7 +102,13 @@ var _coach_progress_lbl: Label
 var _coach_checklist_sig: String = ""
 
 
+## Voor de controller: zelf zeilen ("Nu jij!") of de demo met aanwijzer bedienen.
+func pad_situatie() -> String:
+	return "lab" if practice_mode else "demo"
+
+
 func _ready() -> void:
+	PadController.start(get_tree())
 	game_state = get_node_or_null("/root/GameState")
 	_setup_world()
 	_build_ui()
@@ -409,7 +415,8 @@ func _process_practice_input(dt: float) -> void:
 		kr -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		kr += 1.0
-	var p := lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (3.0 if kr != 0.0 else 5.0)))
+	kr = clampf(kr + Pad.links.x, -1.0, 1.0)
+	var p := lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 	input_state["player"] = p
 	input_state["rudder"] = p
 
@@ -417,6 +424,7 @@ func _process_practice_input(dt: float) -> void:
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
+	input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.45 * (Pad.rem - Pad.gas), 0.0, 1.0)
 	if Input.is_key_pressed(KEY_Q):
 		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_E):

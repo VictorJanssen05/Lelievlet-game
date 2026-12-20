@@ -24,4 +24,13 @@ Besturing
   + / -       meer / minder wind
   H           hulp met alle toetsen
 
+Met een controller (Xbox, PlayStation, Switch Pro)
+  linkerstick    sturen / lopen
+  rechterstick   rondkijken
+  RT / LT        grootschoot aantrekken / vieren
+  RB / LB        fokkenschoot aantrekken / vieren
+  X              in- en uitstappen
+  View / Share   alle knoppen in beeld
+  Menu / Options menu: wind, zeilen, parkoertjes, hoofdmenu
+
 Nieuwste versie: https://github.com/VictorJanssen05/Lelievlet-game/releases/latest

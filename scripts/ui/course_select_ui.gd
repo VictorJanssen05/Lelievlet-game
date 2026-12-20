@@ -24,6 +24,7 @@ func _ready() -> void:
 	_bg = m[0]
 	var vb: VBoxContainer = m[1]
 	add_child(_bg)
+	PadController.meld_menu(_bg, close_ui)
 
 	var head := HBoxContainer.new()
 	vb.add_child(head)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	head.add_child(title)
 	var close := CourseUiStyle.button("✕", 14)
 	close.pressed.connect(close_ui)
+	close.set_meta("pad_niet", true)      # met de controller is B = terug
 	head.add_child(close)
 	vb.add_child(CourseUiStyle.label("Vaar door de poortjes (rood links, groen rechts) en rond de boeien zo snel mogelijk. Boei geraakt = strafseconden.", 12, CourseUiStyle.TEXT_DIM))
 	(vb.get_child(vb.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -125,6 +127,9 @@ func _select(c: Dictionary, rec: Dictionary) -> void:
 	_go.disabled = _selected.is_empty()
 	_edit.disabled = _selected.is_empty()
 	_detail_title.text = "%s · %s" % [c["id"], c["name"]]
+	if Pad.actief and visible and not _go.disabled:
+		_go.focus_mode = Control.FOCUS_ALL
+		_go.grab_focus()      # gekozen: meteen door naar "Varen!"
 	if not bool(c["valid"]):
 		_detail_body.text = "Dit parkoers kan niet geladen worden:\n• " + "\n• ".join(c["errors"])
 		return

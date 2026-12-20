@@ -55,6 +55,12 @@ func frame(mn: Vector2, mx: Vector2, panel_px: float = 350.0) -> void:
 	center = (mn + mx) * 0.5 - Vector2(panel_px * 0.5, 0.0) / px_per_m
 
 
+## Kaart verschuiven in schermpixels (controller).
+func schuif(px: Vector2) -> void:
+	center += px / px_per_m
+	queue_redraw()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton

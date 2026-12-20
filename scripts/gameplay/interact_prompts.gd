@@ -133,7 +133,7 @@ func update(_dt: float) -> void:
 	if _cur.is_empty() or main.hud.hulp_open() or cam == null or cam.is_position_behind(_cur["pos"]):
 		_box.visible = false
 		return
-	_key.text = _cur["key"]
+	_key.text = Pad.toets(_cur["key"])
 	_txt.text = _cur["text"]
 	var sp := cam.unproject_position(_cur["pos"])
 	_box.reset_size()

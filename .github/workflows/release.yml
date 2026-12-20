@@ -44,6 +44,7 @@ jobs:
           godot --headless --path . --script res://tests/test_tier1.gd
           godot --headless --path . --script res://tests/test_tier2.gd
           godot --headless --path . --script res://tests/test_strijken.gd
+          godot --headless --path . --script res://tests/test_pad.gd
       - name: Exporteren
         run: |
           echo "$(date +%s) ${GITHUB_SHA::7} ${GODOT}" > version.txt

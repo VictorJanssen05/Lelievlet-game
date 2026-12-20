@@ -76,7 +76,13 @@ var _mode_btns: Dictionary = {}   # mode_str -> Button
 var _status_lbl: Label
 
 
+## Voor de controller: alles hier is klikken en draaien.
+func pad_situatie() -> String:
+	return "aanwijzer"
+
+
 func _ready() -> void:
+	PadController.start(get_tree())
 	game_state = get_node_or_null("/root/GameState")
 	_load_data()
 	_setup_scene()

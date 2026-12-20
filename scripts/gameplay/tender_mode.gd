@@ -34,6 +34,7 @@ var _hud: CanvasLayer
 var _speed_lbl: Label
 var _info_lbl: Label
 var _air_lbl: Label
+var _hint: Label
 
 # Motorgeluid
 var _snd: AudioStreamPlayer
@@ -274,6 +275,8 @@ func physics(dt: float) -> void:
 			rib.trim = clampf(rib.trim - dt * 0.5, 0.0, 1.0)
 		if Input.is_key_pressed(KEY_E):
 			rib.trim = clampf(rib.trim + dt * 0.5, 0.0, 1.0)
+		thr = clampf(thr + Pad.gas - Pad.rem, -1.0, 1.0)
+		st = clampf(st + Pad.links.x, -1.0, 1.0)
 	throttle_cmd = move_toward(throttle_cmd, thr, dt * (1.6 if absf(thr) > absf(throttle_cmd) else 2.5))
 	steer_cmd = move_toward(steer_cmd, st, dt * (3.5 if st != 0.0 else 4.5))
 	rib.throttle = throttle_cmd
@@ -284,7 +287,10 @@ func physics(dt: float) -> void:
 	var c := Vector2(ph.pos.x, ph.pos.z)
 	var fv := Vector2(f.x, f.z)
 	rib.obstacles = ph.static_obstacles + [{"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9}]
+	var los: bool = rib.airborne and rib.air_time > 0.15
 	rib.step(main.env, main.lake, dt)
+	if driving and los and not rib.airborne:
+		Pad.tril(0.5, 0.9, 0.22)      # klap van het neerkomen
 	best_air = maxf(best_air, rib.air_time)
 	wheelie_t = wheelie_t + dt if rib.wheelie > 0.0 and rib.speed > 3.0 else 0.0
 	best_wheelie = maxf(best_wheelie, wheelie_t)
@@ -362,8 +368,13 @@ func _build_hud() -> void:
 	_air_lbl = _lbl(box, 30, Color(1.0, 0.85, 0.15))
 	_speed_lbl = _lbl(box, 44, Color.WHITE)
 	_info_lbl = _lbl(box, 17, Color(0.92, 0.95, 1.0))
-	var hint := _lbl(box, 14, Color(1, 1, 1, 0.65))
-	hint.text = "W gas · S achteruit · A/D sturen · Q/E motor trimmen (uitgetrimd + gasstoot = wheelie) · Enter uitstappen bij de kant"
+	_hint = _lbl(box, 14, Color(1, 1, 1, 0.65))
+
+
+func _hint_tekst() -> String:
+	if Pad.actief:
+		return "%s gas · %s achteruit · linkerstick sturen · %s/%s motor trimmen (uitgetrimd + gasstoot = wheelie) · %s uitstappen bij de kant" % [Pad.naam(Pad.TRIGGER_R), Pad.naam(Pad.TRIGGER_L), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_X)]
+	return "W gas · S achteruit · A/D sturen · Q/E motor trimmen (uitgetrimd + gasstoot = wheelie) · Enter uitstappen bij de kant"
 
 
 func _lbl(parent: Control, size: int, col: Color) -> Label:
@@ -378,6 +389,7 @@ func _lbl(parent: Control, size: int, col: Color) -> Label:
 
 
 func _update_hud() -> void:
+	_hint.text = _hint_tekst()
 	_speed_lbl.text = "%d km/u" % int(round(rib.speed * 3.6))
 	var warn := feel.warning(rib)
 	_warn_lbl.text = warn

@@ -16,6 +16,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
@@ -35,6 +36,25 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-20 — Speelbaar met een controller
+- **Door:** Sasha
+- **Werkpakket:** *Extra* (besturing)
+- **Wat is er veranderd:**
+  - Het spel is te spelen met een controller (Xbox, PlayStation, Switch Pro): lopen, zeilen, RIB, menu's, parkoerskeuze, Jouw zeiler, Bootonderdelen, Manoeuvre-Lab en parkoers maken.
+  - Sturen, lopen, schoten en gas zijn traploos: een beetje stick is een beetje roer.
+  - **Menu** (Start/Options) opent een boordmenu met wind, zeilen hijsen/strijken, trim, uitlegpijlen, parkoertjes en hoofdmenu. **View** (Select/Share) laat alle knoppen zien voor wat je op dat moment doet.
+  - Aanwijzingen en tips in beeld tonen de knop van je eigen controller zodra je die aanraakt, en weer de toets zodra je het toetsenbord of de muis pakt.
+  - In de parkoers-editor, de Bootonderdelen en de demo's van het Lab beweegt de linkerstick een aanwijzer en klik je met A.
+  - Raakt de controller los, dan gaat het spel op pauze. De controller trilt bij botsen en bij het neerkomen van de RIB (uit te zetten in het boordmenu).
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/input/` (`pad.gd`, `pad_controller.gd`, `pad_menu.gd`, `pad_lagen.gd`) en `tests/test_pad.gd`; kleine haakjes in `main.gd`, `walker.gd`, `tender_mode.gd`, `interact_prompts.gd`, `hud_controller.gd`, de menu- en parkoersschermen en de twee labs; `SPELEN.txt`, `release.yml`.
+- **Getest:** `test_pad.gd` speelt met een nagebootste controller door alle situaties; schermen in beeld bekeken. Een echte PS4-controller wordt herkend met de goede knopnamen. Andere tests groen, behalve de al bekende `T2-04` in `test_tier2.gd`. **Nog niet mee gespeeld** (gevoel van de sticks, trillen, losraken).
+- **Let op voor teamgenoten:**
+  - Nieuwe toets in de boot? Zet hem ook in `KNOPPEN` (`pad_controller.gd`) of als regel in `pad_menu.gd`, en in `UITLEG` (`pad_lagen.gd`).
+  - Nieuw scherm over het spel heen? Roep `PadController.meld_menu(jouw_scherm, terug_functie)` aan, dan werkt het met de controller.
+  - Een naam typen (Jouw zeiler, parkoers) kan alleen met het toetsenbord.
+
+---
 
 ### 2026-12-20 — Wachtschip Avontuur nagemaakt naar de foto's
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)

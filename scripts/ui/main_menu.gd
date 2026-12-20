@@ -17,6 +17,7 @@ var _first_button: Button
 
 
 func _ready() -> void:
+	PadController.start(get_tree())
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_build_background()
 	var margin := MarginContainer.new()

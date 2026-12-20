@@ -285,6 +285,10 @@ func _ready() -> void:
 	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
 		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
+	# Controller: nagemaakte toetsen + analoge sticks (scripts/input/)
+	PadController.start(get_tree())
+	phys.impact.connect(func(v: float, _soort: String, _waar: Vector2): Pad.tril(v * 0.4, v * 0.7, 0.25))
+
 	# 6. Uitlegpijlen (WP-1.3): na de physics-stap in de boom, dus elke frame actueel
 	explain = ExplainOverlays.new()
 	add_child(explain)
@@ -390,6 +394,25 @@ func in_vlet() -> bool:
 	return not (walker != null and walker.on_foot) and not (tender != null and tender.driving)
 
 
+## Voor de controller (scripts/input/pad_controller.gd): wat ben je aan het doen?
+func pad_situatie() -> String:
+	if course_mode != null and course_mode.editor.active:
+		return "aanwijzer"
+	if walker != null and walker.on_foot:
+		return "lopen"
+	return "rib" if tender != null and tender.driving else "zeilen"
+
+
+## Toets voor "gebruiken" te voet: wat er als aanwijzing in beeld staat, anders instappen.
+func pad_gebruik() -> int:
+	var op_e := tender != null and tender.prompts != null and tender.prompts.current_text().begins_with("E:")
+	return KEY_E if op_e else KEY_ENTER
+
+
+func pad_kaart() -> CourseEditorMap:
+	return course_mode.editor.map if course_mode.editor.active else null
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if tender != null and tender.handle_key(event):
@@ -455,10 +478,11 @@ func _boot_toetsen(dt: float) -> void:
 		kr -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		kr += 1.0
+	kr = clampf(kr + Pad.links.x, -1.0, 1.0)
 	if bool(input_state["touch_rudder"]):
 		input_state["player"] = float(input_state["touch_rudder_val"])
 	else:
-		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (3.0 if kr != 0.0 else 5.0)))
+		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 
 	# Course-keeping assist
 	var hdg := phys.get_compass_heading()
@@ -481,6 +505,7 @@ func _boot_toetsen(dt: float) -> void:
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.3, 0.0, 1.0)
+	input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.45 * (Pad.rem - Pad.gas), 0.0, 1.0)
 	if Input.is_key_pressed(KEY_Q):
 		input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_E):

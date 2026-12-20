@@ -19,6 +19,7 @@ func _ready() -> void:
 	_bg = m[0]
 	var vb: VBoxContainer = m[1]
 	add_child(_bg)
+	PadController.meld_menu(_bg, func(): visible = false; free_sail_pressed.emit())
 	_title = CourseUiStyle.label("", 22, Color.WHITE)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_title)

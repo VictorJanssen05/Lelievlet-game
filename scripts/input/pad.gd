@@ -1,0 +1,81 @@
+class_name Pad
+extends RefCounted
+## Stand van de controller (Xbox, PlayStation, Switch Pro, ...) voor de rest van het spel. PadController vult dit elke
+## frame; spelcode leest alleen: Pad.links.x voor sturen, Pad.gas / Pad.rem voor de triggers, Pad.naam() voor teksten.
+## Zonder controller of met een menu open staat alles op nul.
+
+const TRIGGER_L := 100      # geen echte knop: voor naam()
+const TRIGGER_R := 101
+const DPAD := 102
+const STICK_L := 103
+const STICK_R := 104
+
+static var actief := false          # laatst gebruikte invoer is de controller
+static var apparaat := 0
+static var links := Vector2.ZERO    # x rechts, y omlaag, dode zone er al af
+static var gas := 0.0               # rechter trigger 0..1
+static var rem := 0.0               # linker trigger 0..1
+static var rennen := false
+static var trillen := true
+static var stijl := "xbox"          # "xbox" | "ps" | "nintendo"
+
+const NAMEN := {
+	"xbox": {0: "A", 1: "B", 2: "X", 3: "Y", 4: "View", 6: "Menu", 7: "L3", 8: "R3", 9: "LB", 10: "RB", TRIGGER_L: "LT", TRIGGER_R: "RT"},
+	"ps": {0: "Kruisje", 1: "Rondje", 2: "Vierkant", 3: "Driehoek", 4: "Share", 6: "Options", 7: "L3", 8: "R3", 9: "L1", 10: "R1", TRIGGER_L: "L2", TRIGGER_R: "R2"},
+	"nintendo": {0: "B", 1: "A", 2: "Y", 3: "X", 4: "−", 6: "+", 7: "L3", 8: "R3", 9: "L", 10: "R", TRIGGER_L: "ZL", TRIGGER_R: "ZR"},
+}
+
+
+## Naam van een knop zoals die op deze controller staat.
+static func naam(knop: int) -> String:
+	match knop:
+		DPAD: return "Pijltjes"
+		STICK_L: return "Linkerstick"
+		STICK_R: return "Rechterstick"
+	return str(NAMEN[stijl].get(knop, "?"))
+
+
+static func stijl_van(joy_naam: String) -> String:
+	var n := joy_naam.to_lower()
+	for k: String in ["playstation", "dualsense", "dualshock", "ps3", "ps4", "ps5", "sony"]:
+		if n.contains(k):
+			return "ps"
+	for k: String in ["nintendo", "switch", "joy-con", "joycon"]:
+		if n.contains(k):
+			return "nintendo"
+	return "xbox"
+
+
+## Dode zone eraf en een zachte kromme, zodat klein sturen ook echt klein is.
+static func stick(v: Vector2) -> Vector2:
+	const DOOD := 0.18
+	var l := v.length()
+	if l <= DOOD:
+		return Vector2.ZERO
+	var r := minf((l - DOOD) / (0.95 - DOOD), 1.0)
+	return v / l * pow(r, 1.35)
+
+
+static func tril(zwak: float, sterk: float, duur: float) -> void:
+	if actief and trillen:
+		Input.start_joy_vibration(apparaat, clampf(zwak, 0.0, 1.0), clampf(sterk, 0.0, 1.0), duur)
+
+
+## Toets in een aanwijzing ("E", "Enter") omzetten naar de knop op de controller.
+static func toets(t: String) -> String:
+	return naam(JOY_BUTTON_X) if actief and t in ["E", "Enter"] else t
+
+
+## Tip met toetsen omzetten naar een tip met controllerknoppen.
+static func tekst(t: String) -> String:
+	if not actief:
+		return t
+	var x := naam(JOY_BUTTON_X)
+	for r: Array in [
+			["X = uitleg-pijlen · scrollen = zoomen", "%s = zoomen" % naam(JOY_BUTTON_RIGHT_STICK)],
+			["WASD, Shift = rennen, spatie = springen", "linkerstick, %s = rennen" % naam(JOY_BUTTON_B)],
+			["(N/M)", "(pijltjes links/rechts)"], ["(S)", "(%s)" % naam(TRIGGER_L)], ["(W)", "(%s)" % naam(TRIGGER_R)],
+			["(Z)", "(%s)" % naam(JOY_BUTTON_B)], ["(J)", "(pijltje omlaag)"], ["(I)", "(pijltje omhoog)"], ["hoos met L", "hoos (%s)" % naam(JOY_BUTTON_START)],
+			["met Enter", "met " + x], ["Enter bij", x + " bij"], ["Enter =", x + " ="], ["Enter:", x + ":"]]:
+		t = t.replace(r[0], r[1])
+	return t

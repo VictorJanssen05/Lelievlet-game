@@ -75,6 +75,7 @@ var _intro_overlay: ColorRect
 var _help_overlay: ColorRect
 ## Knop voor de 3D-uitlegpijlen (WP-1.3); ExplainOverlays koppelt en benoemt hem zelf.
 var btn_explain: Button
+var _muisknoppen: Array = []      # niet in beeld met de controller: daar zit dit in het boordmenu
 var _boot_delen: Array[Control] = []   # alleen zichtbaar als je in de boot zit
 var _aan_boord := true
 var _hulp_wal: ColorRect                # uitleg voor als je loopt
@@ -319,6 +320,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	r_course.add_child(b_courses)
 	r_course.add_child(b_editor)
 	tr_box.add_child(r_course)
+	_muisknoppen = [r_phys, r_phys2, r_course]
 
 	var r2 := HBoxContainer.new()
 	r2.alignment = BoxContainer.ALIGNMENT_END
@@ -418,7 +420,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 		"Je ligt bij Maasgroep 18 aan de Kralingse Plas met een volledig natuurkundig 3D-zeilmodel:\n" +
 		"• 3D Vortex Lattice Method (VLM) + vervormbare FSI doek-mesh: echte lokale druk per paneel, echte Gentry-spleetwerking, dubbele wolletjes & voorlijk dat los van het achterlijk kan bakken/klapperen.\n" +
 		"• 3D waterlijn-geclipte romp-hydrostatica: verschuif de bemanning naar voren ('blok in het water') of achteren ('spiegel sleept'), plus vollopen & vrij-vloeistofoppervlak.\n\n" +
-		"De zeilknoppen zie je zodra je in de boot zit. Druk op H voor alle toetsen.",
+		"De zeilknoppen zie je zodra je in de boot zit. Druk op H voor alle toetsen. Met een controller: View / Share voor de knoppen, Menu / Options voor alle opties.",
 		"Uitvaren",
 		func():
 			_intro_overlay.visible = false
@@ -448,6 +450,8 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	)
 	_help_overlay.visible = false
 	root.add_child(_help_overlay)
+	PadController.meld_menu(_intro_overlay)
+	PadController.meld_menu(_help_overlay, toggle_help)
 	_hulp_wal = _build_modal(
 		"Aan wal",
 		"• W/A/S/D of pijltjes: lopen · Shift: rennen · Spatie: springen\n" +
@@ -462,6 +466,9 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	)
 	_hulp_wal.visible = false
 	root.add_child(_hulp_wal)
+	PadController.meld_menu(_hulp_wal, toggle_help)
+	for s: Slider in [_rudder_slider, _jib_slider, _sheet_slider]:
+		s.focus_mode = Control.FOCUS_NONE      # anders pakken ze de stick en de pijltjes af
 
 
 func _make_hslider(mn: float, mx: float, val: float) -> HSlider:
@@ -667,7 +674,9 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 		tip = "Spiegel sleept! Schuif bemanning iets naar voren (I)."
 	if tip == "" and _flash_until > Time.get_ticks_msec() / 1000.0:
 		tip = _flash_text
-	_lbl_tip.text = tip
+	_lbl_tip.text = Pad.tekst(tip)
+	for r: Control in _muisknoppen:
+		r.modulate.a = 0.0 if Pad.actief else 1.0
 	_tip_panel.visible = tip != ""
 
 	var deg_w := int(roundf(fposmod(rad_to_deg(env.wind_from), 360.0)))
