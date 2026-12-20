@@ -564,13 +564,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	board += (target_board - board) * minf(1.0, dt * 0.6)
 
 	var target_rudder := clampf(float(input.get("rudder", 0.0)), -1.0, 1.0)
-	rudder += (target_rudder - rudder) * minf(1.0, dt * 4.5)
 	var ro_cfg: Dictionary = cfg["aanhangsels"]["roer"]
 	var max_roer_rad := deg_to_rad(float(ro_cfg.get("max_hoek_graden", 85.0)))
 	rudder_max_angle_rad = max_roer_rad
-	var roer_vs := -rudder * max_roer_rad
+	var target_roer_vs := -target_rudder * max_roer_rad
 	var max_rate := deg_to_rad(float(ro_cfg.get("max_draaisnelheid_graden_s", 150.0)))
-	rudder_rate = clampf((roer_vs - _prev_roer_vs) / maxf(dt, 1e-4), -max_rate, max_rate)
+	# Limit actual blade motion, not only the derivative used by the added-mass model.
+	var roer_vs := move_toward(-rudder * max_roer_rad, target_roer_vs, max_rate * maxf(dt, 0.0))
+	rudder = -roer_vs / max_roer_rad if max_roer_rad > 1e-8 else 0.0
+	rudder_rate = (roer_vs - _prev_roer_vs) / maxf(dt, 1e-4)
 	rudder_accel = clampf((rudder_rate - _prev_roer_rate) / maxf(dt, 1e-4), -12.0, 12.0)
 	_prev_roer_vs = roer_vs
 	_prev_roer_rate = rudder_rate
