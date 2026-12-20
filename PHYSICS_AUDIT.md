@@ -125,6 +125,10 @@ De arrays `panel_lift_force`, `panel_drag_force`, `panel_span_force` en `panel_d
 
 ## 5. Roer: wat er al gebeurt en wat nog ontbreekt
 
+### Correctie in deze branch: volledige roeruitslag
+
+De standaardengine gebruikt nu een instelbare maximale roeruitslag van **85° naar bakboord en 85° naar stuurboord** (±85° vanaf midscheeps). De waarde staat in `data/vlet_physics.json` als `aanhangsels.roer.max_hoek_graden`. De hydrodynamische invalshoek gebruikt dezelfde limiet; de 3D-roerweergave en het roerdiagram in het instructiepaneel volgen die hoek in plaats van hun oude, kleinere visuele schaalfactor. De bestaande maximale draaisnelheid blijft ongewijzigd. Bij grote roerhoeken moet het model stall/loslatende stroming en vooral extra weerstand blijven tonen; een grotere geometrische uitslag betekent niet automatisch meer effectieve stuurkracht.
+
 Het huidige model berekent onder meer:
 - lokale watersnelheid bij het roer;
 - roerhoek en extra invalshoek door roerbewegingssnelheid;
