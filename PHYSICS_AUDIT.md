@@ -91,6 +91,17 @@ De eerdere code gebruikte voor alle drie `2 × diepte² / oppervlak`. Dat behand
 
 De actuele `AR`-waarden zijn ook beschikbaar in de telemetrie (`zwaard_aspect_ratio`, `roer_aspect_ratio`, `romp_lateraal_aspect_ratio`) zodat het effect zichtbaar en controleerbaar blijft. Dit is een geometrisch beter onderbouwde benadering; het maakt de romp nog niet tot een gevalideerde 2D/3D foil-oplossing.
 
+### Correctie in deze branch: gekoppelde rotatiedynamica
+
+De vorige integrator behandelde rollen, gieren en stampen als drie volledig onafhankelijke rotaties: `α = M / I`. Dat klopt alleen wanneer de inertia-tensor diagonaal is én de assen hoofdtraagheidsassen zijn. Door bemanning die voor/achter en aan lij uitzit, verschuift het zwaartepunt en ontstaan producten van traagheid. Die worden nu per frame uit de actuele massa-verdeling berekend (`Ixy`, `Ixz`, `Iyz`) voor casco, tuig, bemanning en water in de kuip. De rotaties gebruiken vervolgens de volledige symmetrische tensor en Euler's vergelijking:
+
+```
+M = I · ω̇ + ω × (I · ω)
+ω̇ = I⁻¹ · (M − ω × (I · ω))
+```
+
+De bestaande diagonale toegevoegde-traagheidsfactoren en ondergrenzen zijn bewust behouden om niet tegelijk de kalibratie te veranderen. De intrinsieke producten van traagheid van casco en tuig worden nog als nul benaderd; hun diagonale traagheden blijven de bestaande schattingen. Ook de slosh-inertie van water is niet gemodelleerd. Telemetrie toont nu de drie diagonale traagheden, de drie producten en de resulterende hoekversnellingen. Bij een singuliere tensor valt de berekening terug op de oude diagonale oplossing.
+
 ### Correctie in deze branch: gedeeltelijk opgehaald zwaard
 
 De ondergedompelde span van het draaizwaard werd al gemodelleerd als `diepte × (0,25 + 0,75 × stand)`, maar het oppervlak liep terug met `max(0,03, stand)`. Daardoor kreeg het model bij een opgehaald zwaard nog maar 3% oppervlak terwijl het tegelijk 25% van de span onder water hield. Dat leverde een kunstmatig hoge aspectverhouding en een onjuiste kracht op. Het oppervlak schaalt nu met dezelfde blootstellingsfractie als de span. De telemetrie toont zowel `zwaard_ondergedompeld_oppervlak_m2` als `zwaard_blootstellingsfractie`.
