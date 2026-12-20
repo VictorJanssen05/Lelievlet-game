@@ -932,6 +932,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# Damping, Munk moment & real asymmetric submerged hull weather helm
 	var d_cfg: Dictionary = cfg["dynamica"]
+	# Recompute the roll damping scale from the live hydrostatic GM and live roll inertia.
+	# 0.55 below remains a calibrated residual factor because the hull already has radiation damping.
+	var roll_stiffness_live := maxf(0.0, mass * G * hydro.gm_t_fluid)
+	c_roll = 2.0 * float(d_cfg["helldemping_ratio"]) * sqrt(maxf(1.0, roll_stiffness_live * hydro.inertia_local.x))
 	k_tot += -c_roll * 0.55 * p_roll
 	n_tot += -float(d_cfg["gierdemping"]) * r
 	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u * v * in_water
