@@ -50,6 +50,7 @@
   - Het lateraalpunt (CLR) corrigeert nu ook voor het giermoment van voor-/achterwaartse hydrodynamische krachten op een lateraal verschoven aangrijpingspunt.
   - Live telemetrie bevat nu CE/CLR, hun geldigheidsstatus, CE-CLR-lead, zwaard-/roer-zijdelingse kracht en totale kracht-/momentsommen; het T-paneel toont deze waarden nu ook. De lokale instroomsnelheid, invalshoek en dynamische druk bij zwaard en roer worden eveneens live getoond. De krachtcomponenten van grootzeil, fok, zwaard, lateraal rompoppervlak en roer zijn apart beschikbaar.
   - Het instantane draaicentrum (ICR), de draaicirkel en gierbeweging worden nu uit de bootsnelheid en giersnelheid berekend en in T-telemetrie getoond.
+  - De windvangkracht op romp/bemanning levert nu het volledige 3D-moment via `r × F`, dus niet alleen rol maar ook gier en stamp.
   - De VLM-LU-solver vervangt een singuliere pivot niet langer stilzwijgend door 1.0. Een ongeldige matrix wordt afgewezen; de laatste geldige zeilkracht blijft tijdelijk staan en de foutreden/pivotratio komen in telemetrie. Dit is een veiligheidsmaatregel, nog geen oplossing van de onderliggende geometrische singulariteit.
   - Eerste regressietest toegevoegd: `tests/test_force_centres.gd`. Ook `tests/test_vlm_solver_guards.gd` controleert de numerieke pivotgrenzen.
   - De uitgebreide code-audit en de formules/verbeterprioriteiten staan in `PHYSICS_AUDIT.md`. Daarin staat ook dat de casco-traagheid nog niet rechtstreeks uit de volledige CAD-massaverdeling komt.
