@@ -146,6 +146,18 @@ Een speler kan op toetsenbord geen echte kracht voelen, maar de game kan de helm
 
 Niet iedere constante is verkeerd: `g`, luchtdichtheid en waterdichtheid zijn fysische constanten. Maar kalibratie- en correctiefactoren horen niet verstopt in de code.
 
+### Massatraagheid: nog niet rechtstreeks uit het casco afgeleid
+
+In `hull_hydrostatics.gd` wordt het zwaartepunt dynamisch samengesteld uit casco, tuig, bemanning en water. Dat is nuttig, maar de traagheidsmomenten zijn nog deels empirisch opgebouwd: voor casco en tuig worden vaste basisbijdragen per kg gebruikt en de dwars-/langsscheepse momenten krijgen daarna extra factoren (`1.25` en `1.20`). De volledige massaverdeling van het 3D-casco wordt dus nog niet uit de CAD-geometrie geïntegreerd.
+
+De fysisch consistente opbouw is de parallelle-asstelling voor ieder onderdeel:
+
+```
+I_G = Σ [ I_i,CG_i + m_i ( (d_i · d_i) 1 - d_i d_iᵀ ) ]
+```
+
+Daarbij moet `I_i,CG_i` de eigen traagheidstensor van het onderdeel rond zijn eigen zwaartepunt zijn. Voor het casco kunnen we die uit de CAD-massaeigenschappen of een gediscretiseerde massaverdeling halen; tuig en bemanning kunnen afzonderlijke componenten blijven. Dit is belangrijk omdat een fout in `I_zz` direct de berekende gieracceleratie en draaicirkel beïnvloedt.
+
 Voorbeelden die eerst een bron, meetmethode en onzekerheidsmarge nodig hebben:
 - `480.0` voor de asymmetrische gier-/weerhelmcorrectie;
 - `0.55` als factor op roldemping;
