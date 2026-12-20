@@ -435,7 +435,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 		"Bediening & Geavanceerde Zeilfysica",
 		"Basis:\n" +
 		"• A/D (←/→): roer · W/S (↑/↓): grootschoot · Q/E: fokkenschoot\n" +
-		"• F: fok normaal/bak/los · Z: midzwaard op/neer · L: water hozen · K: koers houden\n" +
+		"• F: fok normaal/bak/los · Z: midzwaard op/neer · L: water hozen\n" +
 		"• 7: grootzeil strijken/hijsen · 8: fok strijken/hijsen (bv. aanleggen aan lager wal)\n" +
 		"• +/−: windkracht · V: windrichting · C: camera (Volgen / Vrij / Aan boord / Tactiekbord) · R: reset\n" +
 		"• X: 3D-uitlegpijlen · F1–F6: ware wind, schijnbare wind, zeilkracht, zwaardkracht, roerkracht, drift\n" +
