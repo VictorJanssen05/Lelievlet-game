@@ -117,8 +117,8 @@ func _setup_scene() -> void:
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
 	phys.reset_state(0.0, 0.0, 0.0)
-	phys.boom = 0.38
-	phys.jib = 0.36
+	phys.boom = 0.0
+	phys.jib = 0.0
 	phys.rudder = 0.0
 	phys.board = 1.0
 
@@ -167,7 +167,7 @@ func _setup_scene() -> void:
 	add_child(water_sys)
 
 	boat_builder = BoatBuilder.new(model, sun_dir)
-	boat = boat_builder.build_lelievlet({"logo": true, "crew": false, "low_detail": false, "fsi": false})
+	boat = boat_builder.build_lelievlet({"logo": true, "crew": false, "low_detail": false, "fsi": true})
 	boat_grp = boat["group"]
 	boat_grp.name = "InspectorLelievlet"
 	add_child(boat_grp)

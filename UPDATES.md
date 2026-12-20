@@ -37,6 +37,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Fix: grootzeil in 3D Bootonderdelen-Lab hing te hoog
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - In `scripts/academy/boat_parts_lab.gd` werd de boot gebouwd met `"fsi": false`, maar geposeerd met `pose_boat_fsi(...)`. Daardoor hing `main_sail` aan `boom_node` (`y = 1,027 m`) met boot-lokale cloth-coördinaten (`y = 1,055..5,507 m`) en zweefde het grootzeil ~1 meter boven de giek.
+  - Opgelost door `"fsi": true` te gebruiken (net als `main.gd`), zodat grootzeil en fok exact op de giek en gaffel aansluiten.
+  - Regressie-asserts toegevoegd aan `tests/test_boat_parts_lab.gd` (parent van grootzeil en fok == `boat_grp`).
+- **Gewijzigde bestanden:** `scripts/academy/boat_parts_lab.gd`, `tests/test_boat_parts_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_boat_parts_lab.gd` (0 failures) + Y-coördinaat check (`boom_y=1.027`, `cloth_min_y=1.055`, `main_parent_y=0.000`).
+
+---
+
 ### 2026-12-20 — Hoofdmenu weer recht, schoten op L1/L2 en R1/R2, camera mee de loods in
 - **Door:** Sasha
 - **Werkpakket:** *Bugfix / besturing*
