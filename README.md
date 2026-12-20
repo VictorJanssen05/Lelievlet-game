@@ -85,6 +85,7 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/tes
 
 # Regressietest voor het resulterende zeilpunt (CE) en lateraalpunt (CLR)
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_force_centres.gd
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_vlm_solver_guards.gd
 ```
 
 - Fysica in de webversie veranderd? Maak de referentiewaarden opnieuw (vanuit de webrepository):
