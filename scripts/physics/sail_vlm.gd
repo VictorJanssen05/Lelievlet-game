@@ -516,12 +516,14 @@ func solve(
 	rebuild_aic: bool = true,
 	main_node_vel: PackedVector3Array = PackedVector3Array(),
 	jib_node_vel: PackedVector3Array = PackedVector3Array(),
-	dt_vlm: float = 0.0333
+	dt_vlm: float = 0.0333,
+	main_active: bool = true
 ) -> void:
 	var n := n_total
-	var need_lu := rebuild_aic or not _lu_valid
+	var use_jib := jib_active and jib_mode != "los"
+	var need_lu := rebuild_aic or not _lu_valid or (_panel_active[0] != 0) != main_active or (_panel_active[n_main] != 0) != use_jib
 	if need_lu:
-		_build_sail_panels(main_nodes, n_main_u, n_main_v, 0, 0, wind_fn, true)
+		_build_sail_panels(main_nodes, n_main_u, n_main_v, 0, 0, wind_fn, main_active)
 		_build_sail_panels(jib_nodes, n_jib_u, n_jib_v, n_main, n_main_v, wind_fn, jib_active and jib_mode != "los")
 		_rebuild_aic_and_lu()
 		if not _lu_valid:
@@ -577,11 +579,35 @@ func solve(
 			var alpha_w := minf(1.0, dt_vlm / maxf(tau_w, 0.025))
 			_gamma_eff[k] += (_gamma[k] - _gamma_eff[k]) * alpha_w
 
+	var circulation := _gamma_eff.duplicate()
+	for s in n_strips:
+		var is_m := s < n_main_v
+		# Limit opposing circulation spikes on folded cloth. Integrate |dGamma|
+		# over the chord so refinement alone does not raise the load budget.
+		var count := n_main_u if is_m else n_jib_u
+		var start := s * count if is_m else n_main + (s - n_main_v) * count
+		var variation := 0.0
+		var last := 0.0
+		for i in count:
+			var g := _gamma_eff[start + i]
+			variation += absf(g - last)
+			last = g
+		var spd_st := v_inf[start].length()
+		# Empirical envelope on the sum of absolute section loads. At
+		# greater incidence allow more circulation before separation.
+		var cross_flow := absf(v_inf[start].dot(_strip_norm[s])) / maxf(spd_st, 0.1)
+		var budget := lerpf(1.12, 2.0, EnvState.smooth_step(0.10, 0.38, cross_flow))
+		var limit := 0.5 * budget * spd_st * _strip_chord_len[s]
+		var recovery := minf(1.0, limit / maxf(variation, 1e-5))
+		for i in count:
+			circulation[start + i] *= recovery
+
 	# Pass 2: Compute cross-sail Biot-Savart induced velocities & update Kirchhoff–Goman–Khrabrov strip separation f_sep(j)!
 	var v_cross_arr := PackedVector3Array(); v_cross_arr.resize(n)
 	var v_self_arr := PackedVector3Array(); v_self_arr.resize(n)
 	var strip_v_sum := PackedVector3Array(); strip_v_sum.resize(n_strips)
 	var strip_dn_sum := PackedFloat32Array(); strip_dn_sum.resize(n_strips)
+	var strip_load := PackedFloat32Array(); strip_load.resize(n_strips)
 	var strip_cnt := PackedInt32Array(); strip_cnt.resize(n_strips)
 
 	for k in range(n):
@@ -593,7 +619,7 @@ func solve(
 		var row_k := k * n
 		var k_sail := _panel_sail[k]
 		for m in range(n):
-			var gm := _gamma_eff[m]
+			var gm := circulation[m]
 			if absf(gm) < 1e-7:
 				continue
 			var idx := row_k + m
@@ -637,6 +663,12 @@ func solve(
 		# True strip chordwise angle of attack (measures the whole cambered airfoil, NOT aft panel tangent!)
 		var a_chord_deg := rad_to_deg(absf(atan2(vn_s, maxf(0.05, absf(vc_s)))))
 		strip_alpha_deg[s] = a_chord_deg
+		# A flexible sail cannot hold its designed camber against reversed
+		# pressure. Use signed incidence including slot flow and a camber
+		# allowance. A deliberately backed jib remains supported.
+		var incidence := atan2(vn_s * lee_s, maxf(0.05, absf(vc_s)))
+		var fill := EnvState.smooth_step(-0.20, 0.04, incidence + minf(_strip_camber[s], 0.12))
+		strip_load[s] = (1.0 if (not is_m and jib_mode == "bak") else fill)
 		# Stall onset: ~23 deg on clean cambered sail; Gentry/Wilkinson slot downwash delays main stall by up to +6 deg!
 		var a_stall := 23.0 + (_strip_camber[s] - 0.08) * 28.0
 		if is_m and slot_active:
@@ -699,7 +731,7 @@ func solve(
 
 		if _panel_active[k] == 0:
 			var spd0 := v_base.length()
-			var f_drag := v_base * (0.5 * RHO_A * spd0 * 0.055 * area)
+			var f_drag := Vector3.ZERO if is_main else v_base * (0.5 * RHO_A * spd0 * 0.055 * area)
 			panel_dp_n[k] = 0.0; panel_dp_lee[k] = 0.0
 			panel_luff[k] = 1.0; panel_backwind[k] = 0.0; panel_stall[k] = 0.0; panel_alpha_deg[k] = 0.0
 			panel_wrong_side[k] = 0; panel_v_eff[k] = v_base
@@ -714,7 +746,8 @@ func solve(
 			var r_cg0 := b_pt - cg_local
 			jib_torque += r_cg0.cross(f_drag)
 			total_force += f_drag; total_torque += r_cg0.cross(f_drag)
-			sum_j_luff += area; sum_j_area += area
+			if not is_main:
+				sum_j_luff += area; sum_j_area += area
 			continue
 
 		var v_cross := v_cross_arr[k]
@@ -743,22 +776,13 @@ func solve(
 			slot_downwash_span[j_idx] += dn_deg * 0.5
 
 		# Bound circulation jump ΔΓ (using Wagner-lagged _gamma_eff, unclamped at leading-edge suction peak!)
-		var d_gamma := _gamma_eff[k] if i_idx == 0 else (_gamma_eff[k] - _gamma_eff[k - 1])
+		var d_gamma := circulation[k] if i_idx == 0 else (circulation[k] - circulation[k - 1])
 		var max_dg := maxf(1.5, minf(v_eff_spd, 3.0 * vb_spd) * _chord_len[k] * 3.2)
 		d_gamma = clampf(d_gamma, -max_dg, max_dg)
-		var f_kj := v_eff.cross(dl * d_gamma) * RHO_A
+		var fill := strip_load[s_idx]
+		var f_kj := v_eff.cross(dl * d_gamma) * RHO_A * fill
 		var dp_pot_n := f_kj.dot(n_vec) / area
 
-		# Local panel inflow & wrong-side leeway check (verlijeren / pinching / over-trimmed jib!)
-		var vn_eff := v_eff.dot(n_vec)
-		var vc_eff := v_eff.dot(c_hat)
-		var vn_lee := vn_eff * lee_s
-		var is_wrong := (vn_lee < -0.02) and not (jib_mode == "bak" and not is_main)
-		panel_wrong_side[k] = 1 if is_wrong else 0
-		if is_main and is_wrong:
-			cnt_wrong_side += 1
-
-		var alpha_abs := absf(atan2(vn_eff, maxf(0.05, absf(vc_eff))))
 		var alpha_strip := strip_alpha_deg[s_idx]
 		var alpha_strip_rad := deg_to_rad(alpha_strip)
 
@@ -782,33 +806,33 @@ func solve(
 		var vn_strip := v_eff.dot(n_strip)
 		var dp_sep_n := q_dyn * cn_lev * sin(alpha_strip_rad) * (1.0 if vn_strip >= 0.0 else -1.0)
 		var dp_att_n := dp_pot_n * eta_kirchhoff
-		var dp_n := (1.0 - w_sep) * dp_att_n + w_sep * dp_sep_n
+		var dp_n := (1.0 - w_sep) * dp_att_n + w_sep * dp_sep_n * n_strip.dot(n_vec)
 		var dp_lee := dp_n * lee_s
 
-		# Wrong-side inflow (leeway "verlijeren" or pinching) flips soft-cloth pressure negative (backwinding!)
-		if is_wrong and dp_lee > 0.0:
-			var wrong_p := q_dyn * 1.15 * sin(alpha_abs)
-			dp_lee = lerpf(dp_lee, -wrong_p, clampf(-vn_lee / maxf(v_eff_spd * 0.18, 0.25), 0.0, 1.0))
-			dp_n = dp_lee * lee_s
-
-		var q_ref := maxf(q_dyn, 0.5)
-		var bw := 0.0; var luff := 0.0
-		if jib_mode == "bak" and not is_main:
-			bw = clampf(-dp_lee / (q_ref * 0.45), 0.0, 1.0)
-			luff = clampf(1.0 - absf(dp_lee) / (q_ref * 0.14), 0.0, 1.0)
-		else:
-			if dp_lee < -0.2:
-				bw = clampf(-dp_lee / (q_ref * 0.40), 0.0, 1.0)
-				luff = clampf(0.45 + 0.55 * bw, 0.0, 1.0)
-			else:
-				luff = clampf(1.0 - dp_lee / (q_ref * 0.22), 0.0, 1.0)
+		# Fossati 5.7: use the coupled pressure solution. Local flow from the
+		# other panels diagnoses reverse inflow but must not flip pressure again.
+		var vn_lee := (v_eff + v_self_arr[k]).dot(n_vec) * lee_s
+		var backed := jib_mode == "bak" and not is_main
+		var is_wrong := vn_lee < -0.02 and not backed
+		panel_wrong_side[k] = 1 if is_wrong else 0
+		if is_main and is_wrong:
+			cnt_wrong_side += 1
+		# Slack cloth near zero pressure; a filled, backed sail is loaded.
+		var cp := dp_lee / maxf(q_dyn, 0.5)
+		var bw := EnvState.smooth_step(0.0, 0.40, -cp)
+		var luff := 1.0 - EnvState.smooth_step(0.0, 0.18, absf(cp))
+		if not backed:
+			var reversed_flow := EnvState.smooth_step(0.0, 0.08, -vn_lee / maxf(v_eff_spd, 0.5))
+			luff = maxf(luff, bw * reversed_flow * (1.0 - w_sep))
 
 		# Dual-side telltales ("wolletjes"): windward lifts on luff/backwind, leeward shakes on trailing-edge separation!
 		panel_tt_windward[k] = clampf(maxf(luff, bw), 0.0, 1.0)
 		panel_tt_leeward[k] = clampf(w_sep, 0.0, 1.0)
 
 		# Viscous skin friction + Wilkinson (1984) round wooden mast drag + separated wake base drag
-		var cd_visc := ((0.088 + 0.30 * mast_bubble_deficit) if (is_main and i_idx == 0) else 0.050) + 0.055 * luff + 0.10 * w_sep
+		# Empirical two-sided profile drag for filled cloth. Blend toward
+		# Cd 0.10 for slack cloth, as in SailCloth. Stall drag is separate.
+		var cd_visc := ((0.088 + 0.30 * mast_bubble_deficit) if (is_main and i_idx == 0) else 0.025) + 0.075 * luff + 0.10 * w_sep
 		var v_hat := (v_eff / v_eff_spd) if v_eff_spd > 1e-4 else Vector3.ZERO
 		var f_visc := v_hat * (q_dyn * area * cd_visc)
 
@@ -825,12 +849,15 @@ func solve(
 		# Exact Prandtl 3D trailing-vortex induced drag from STRIP circulation CL(j) = 2*|Γ_te(j)| / (U * c_strip)!
 		# (Avoids Jensen's inequality blowup from squaring leading-edge Cp peaks!)
 		var te_k := (j_idx * n_main_u + (n_main_u - 1)) if is_main else (n_main + j_idx * n_jib_u + (n_jib_u - 1))
-		var cl_strip := clampf(2.0 * absf(_gamma_eff[te_k]) / maxf(v_eff_spd * _strip_chord_len[s_idx], 0.25), 0.0, 2.0) * eta_kirchhoff
+		var cl_strip := clampf(2.0 * fill * absf(circulation[te_k]) / maxf(v_eff_spd * _strip_chord_len[s_idx], 0.25), 0.0, 2.0) * eta_kirchhoff
 		var ar_eff := 3.6 if is_main else 4.4  # Includes Katz & Plotkin water-surface mirror endplate!
 		var cd_ind := (cl_strip * cl_strip) / (PI * ar_eff * 0.85)
 		var f_ind := v_hat * (q_dyn * area * cd_ind * (1.0 - w_sep))
 		var f_sep_vec := n_strip * (dp_sep_n * area)
-		var f_panel := f_att * (1.0 - w_sep) + f_ind + f_sep_vec * w_sep + f_visc
+		var pressure_force := f_att * (1.0 - w_sep) + f_sep_vec * w_sep
+		dp_n = pressure_force.dot(n_vec) / area
+		dp_lee = dp_n * lee_s
+		var f_panel := pressure_force + f_ind + f_visc
 
 		var force_parts := decompose_panel_force(f_panel, v_eff, dl, n_vec)
 		panel_decomposition_valid[k] = 1 if force_parts.valid else 0
