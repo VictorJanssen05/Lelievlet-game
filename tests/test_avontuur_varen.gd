@@ -114,6 +114,11 @@ func _run() -> void:
 	var cap: Dictionary = m.phys.static_obstacles[a._obst_i]
 	_assert(((cap["a"] + cap["b"]) * 0.5).distance_to(Vector2(a.ship.pos.x, a.ship.pos.z)) < 0.1, "botsing van de Avontuur gaat mee")
 	_assert(absf(a.bouw.g.position.x - a.ship.pos.x) < 0.01, "model volgt het schip")
+	a.ship.rudder_cmd = 1.0
+	_spoel(m, 6.0)
+	var achterlijk: Vector3 = a.bouw.roer.transform * Vector3(-1.0, 0.0, 0.0)
+	_assert(a.ship.rudder > 0.5 and absf(a.bouw.roer.rotation.y - a.ship.rudder) < 1e-4 and achterlijk.z > 0.5, "roerblad draait mee: roer stuurboord = achterkant naar stuurboord (%.0f°)" % rad_to_deg(a.ship.rudder))
+	a.ship.rudder_cmd = 0.0
 
 	# stuurhut omlaag
 	await _tap(KEY_U)

@@ -295,6 +295,8 @@ func meters() -> Dictionary:
 # ------------------------------------------------------------------ elke frame
 func update_visual(dt: float) -> void:
 	node.transform = ship.get_transform()
+	if bouw.roer != null:
+		bouw.roer.rotation.y = ship.rudder      # achterlijk naar stuurboord bij roer stuurboord
 	var hut := bouw.hut
 	if hut != null:
 		if absf(hut.stand - hut_f) > 1e-4:

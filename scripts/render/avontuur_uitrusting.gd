@@ -104,8 +104,20 @@ func _achterschip() -> void:
 		_bolder(-10.9, zij * 1.60 * 0.86)
 	b.doos(-9.6, -8.7, AvontuurBuilder.ACHTER_TOP + 0.04, AvontuurBuilder.ACHTER_TOP + 0.20, -0.45, 0.45, m.bruin)
 	_boei(Vector3(-11.40, 1.98, 1.02), Vector3(-0.85, 0.1, 0.5).normalized())
-	# groot roer: hoge plaat achter de steven, met het gele halfrond dat doorloopt vanaf de romp
+	# groot roer: hoge plaat achter de steven, met het gele halfrond dat doorloopt vanaf de romp.
+	# Los onderdeel dat om de roerkoning draait (WachtschipMode zet o.roer.rotation.y = roeruitslag).
 	var x1 := -AvontuurBuilder.LEN * 0.5 - 0.13
+	var pivot := Node3D.new()
+	pivot.name = "Roer"
+	pivot.position = Vector3(x1, 0.0, 0.0)
+	o.g.add_child(pivot)
+	var inhoud := Node3D.new()
+	inhoud.position = Vector3(-x1, 0.0, 0.0)
+	pivot.add_child(inhoud)
+	o.roer = pivot
+	var hoofd := b
+	b = TerreinBouwer.new()
+	b.facet = o.tm.facetten()
 	var geel_y := AvontuurBuilder.lijn(0.0) + 0.045
 	b.buis(Vector3(x1, -0.85, 0), Vector3(x1, 2.15, 0), 0.065, 0.065, m.rood, 12)
 	var omtrek := [Vector2(0.0, -0.85), Vector2(1.30, -0.85), Vector2(1.16, 1.30), Vector2(1.05, 1.72), Vector2(0.78, 2.0), Vector2(0.40, 2.12), Vector2(0.0, 2.15)]
@@ -130,6 +142,8 @@ func _achterschip() -> void:
 			kant = -kant
 		b._vlak([Vector3(x1 - p.x, p.y, -0.045), Vector3(x1 - p.x, p.y, 0.045), Vector3(x1 - q.x, q.y, 0.045), Vector3(x1 - q.x, q.y, -0.045)], kant, m.rood)
 	b.balk(Vector3(x1 - 0.35, 2.17, 0), Vector3(-11.3, 2.28, 0), 0.10, 0.08, m.zwart)
+	b.klaar(inhoud)
+	b = hoofd
 
 
 func _voordek() -> void:
