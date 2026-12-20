@@ -38,20 +38,67 @@ func _ready() -> void:
 		return
 	_base = OS.get_environment("LELIEVLET_UPDATE_URL") if OS.get_environment("LELIEVLET_UPDATE_URL") != "" else RELEASE
 	_build_ui()
-	if FileAccess.file_exists(PENDING):
-		_status("vorige keer startte de nieuwe versie niet, nu de ingebouwde")
-		# vorige keer startte de gedownloade versie niet: die weggooien en de ingebouwde gebruiken
-		DirAccess.remove_absolute(PENDING)
-		DirAccess.remove_absolute(_cache_pck())
-		DirAccess.remove_absolute(CACHE_VER)
+	_bad_version = str(_parse(_read(PENDING)).get("sha", ""))
 	_http = HTTPRequest.new()
-	_http.timeout = 6.0
 	add_child(_http)
-	_http.request_completed.connect(_on_version)
-	_say("Zoeken naar een nieuwe versie...")
-	if _http.request(_base + "versie.txt") != OK:
-		_status("kon niet zoeken naar een update")
+	_check()
+
+
+const MAIN_URL := "https://api.github.com/repos/VictorJanssen05/Lelievlet-game/commits/main"
+var _head := ""
+var _local: Button
+var _retry: Timer
+var _bad_version := ""
+
+
+func _check() -> void:
+	_local.hide()
+	_bar.hide()
+	_http.download_file = ""
+	_http.timeout = 12.0
+	_say("Nieuwste versie controleren...")
+	if _base != RELEASE:
+		_request_version()
+		return
+	_http.request_completed.connect(_on_head, CONNECT_ONE_SHOT)
+	if _http.request(MAIN_URL, ["User-Agent: Lelievlet", "Cache-Control: no-cache"]) != OK:
+		_http.request_completed.disconnect(_on_head)
+		_wait("GitHub is niet bereikbaar.")
+
+
+func _on_head(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var data: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
+	_head = str(data.get("sha", "")).left(7) if data is Dictionary else ""
+	if _head.length() != 7:
+		_wait("Nieuwste versie niet te controleren.")
+		return
+	var best := _best_local()
+	if best.get("sha", "") == _head and _bad_version != _head:
+		_status("Versie %s gecontroleerd" % _head)
 		_start_best()
+		return
+	_request_version()
+
+
+func _asset(name: String) -> String:
+	return _base + name + ("?check=%d" % int(Time.get_unix_time_from_system()) if _base == RELEASE else "")
+
+
+func _request_version() -> void:
+	_http.request_completed.connect(_on_version, CONNECT_ONE_SHOT)
+	if _http.request(_asset("versie.txt")) != OK:
+		_http.request_completed.disconnect(_on_version)
+		_wait("Versiecontrole mislukt.")
+
+
+func _wait(reason: String) -> void:
+	_status(reason)
+	_bar.hide()
+	_say(reason + "\nAutomatische controle over 90 seconden.")
+	var local := _best_local()
+	_local.text = "Toch lokaal spelen (%s)" % local.get("sha", "ingebouwd")
+	_local.show()
+	_retry.start()
 
 
 func _build_ui() -> void:
@@ -75,6 +122,17 @@ func _build_ui() -> void:
 	_bar = ProgressBar.new()
 	_bar.visible = false
 	box.add_child(_bar)
+	_local = Button.new()
+	_local.pressed.connect(func():
+		_retry.stop()
+		_local.hide()
+		_start_best())
+	box.add_child(_local)
+	_retry = Timer.new()
+	_retry.one_shot = true
+	_retry.wait_time = 90
+	_retry.timeout.connect(_check)
+	add_child(_retry)
 
 
 func _say(t: String) -> void:
@@ -122,22 +180,22 @@ func _engine() -> String:
 
 
 func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
-	_http.request_completed.disconnect(_on_version)
 	var remote := _parse(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else {}
 	if remote.is_empty():
-		_status("geen verbinding met GitHub (fout %d, http %d)" % [result, code])
-		_start_best()
+		_wait("Download tijdelijk niet beschikbaar.")
+		return
+	if _head != "" and remote.sha != _head:
+		_wait("Versie %s is nog niet gepubliceerd." % _head)
 		return
 	if remote.engine != _engine():
-		_status("nieuwe versie %s vraagt een nieuwe download" % remote.sha)
-		_say("Er is een nieuwe versie die een nieuwe download nodig heeft:\ngithub.com/VictorJanssen05/Lelievlet-game/releases/latest\nNu start de versie die je hebt.")
-		await get_tree().create_timer(4.0).timeout
-		_start_best()
+		_wait("Nieuwe speler nodig. Download de nieuwste Windows-zip op GitHub.")
 		return
 	var best := _best_local()
-	if remote.time <= best.time:
-		_status("al de nieuwste versie (%s)" % remote.sha)
+	if remote.sha == best.get("sha", "") and _bad_version != remote.sha:
 		_start_best()
+		return
+	if remote.time <= best.time and _bad_version != remote.sha:
+		_wait("De download is ouder dan je lokale versie.")
 		return
 	_remote = remote.text
 	_say("Nieuwe versie (%s) downloaden..." % remote.sha)
@@ -145,9 +203,10 @@ func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByte
 	_http.timeout = 120.0
 	DirAccess.make_dir_recursive_absolute(SPEL_DIR)
 	_http.download_file = _cache_pck() + ".tmp"
-	_http.request_completed.connect(_on_pck)
-	if _http.request(_base + "Lelievlet.pck") != OK:
-		_start_best()
+	_http.request_completed.connect(_on_pck, CONNECT_ONE_SHOT)
+	if _http.request(_asset("Lelievlet.pck")) != OK:
+		_http.request_completed.disconnect(_on_pck)
+		_wait("Download kon niet starten.")
 
 
 func _process(_dt: float) -> void:
@@ -159,17 +218,27 @@ func _on_pck(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray)
 	var tmp := _cache_pck() + ".tmp"
 	var ok := result == HTTPRequest.RESULT_SUCCESS and code == 200 and FileAccess.file_exists(tmp) \
 		and _http.get_downloaded_bytes() > 100000 and _http.get_downloaded_bytes() == _http.get_body_size()
-	if ok:
-		DirAccess.remove_absolute(_cache_pck())
-		ok = DirAccess.rename_absolute(tmp, _cache_pck()) == OK
-	if ok:
-		var f := FileAccess.open(CACHE_VER, FileAccess.WRITE)
-		f.store_string(_remote)
-		f.close()
-		_status("bijgewerkt naar %s" % _parse(_remote).get("sha", "?"))
-	else:
+	var fields := _remote.split(" ", false)
+	if ok and fields.size() >= 4:
+		ok = FileAccess.get_sha256(tmp) == fields[3]
+	if not ok:
 		DirAccess.remove_absolute(tmp)
-		_status("download mislukt (fout %d, http %d)" % [result, code])
+		_wait("Download mislukt of onvolledig.")
+		return
+	var file := FileAccess.open(CACHE_VER + ".tmp", FileAccess.WRITE)
+	if file == null:
+		_wait("Versie opslaan mislukt.")
+		return
+	file.store_string(_remote)
+	file.close()
+	if DirAccess.rename_absolute(tmp, _cache_pck()) != OK:
+		_wait("Sluit andere spelvensters om bij te werken.")
+		return
+	if DirAccess.rename_absolute(CACHE_VER + ".tmp", CACHE_VER) != OK:
+		_wait("Versienummer bijwerken mislukt.")
+		return
+	_bad_version = ""
+	_status("Bijgewerkt naar %s" % fields[1])
 	_start_best()
 
 
@@ -180,6 +249,9 @@ func _best_local() -> Dictionary:
 		built = {"time": 0}
 	var cached := _parse(_read(CACHE_VER))
 	if not cached.is_empty() and FileAccess.file_exists(_cache_pck()) and cached.engine == _engine() and cached.time > built.time:
+		var fields := str(cached.text).split(" ", false)
+		if fields.size() >= 4 and FileAccess.get_sha256(_cache_pck()) != fields[3]:
+			return built
 		cached.cached = true
 		return cached
 	return built
@@ -190,6 +262,9 @@ func _start_best() -> void:
 	if best.get("cached", false):
 		_say("Starten...")
 		var f := FileAccess.open(PENDING, FileAccess.WRITE)
+		if f == null:
+			_wait("Startbestand niet schrijfbaar.")
+			return
 		f.store_string(best.text)
 		f.close()
 		var exe := _spel_exe()
@@ -201,7 +276,9 @@ func _start_best() -> void:
 				get_tree().quit()
 				return
 		DirAccess.remove_absolute(PENDING)
-		_status_append(" - kon de bijgewerkte versie niet starten")
+		_bad_version = best.sha
+		_wait("Nieuwe versie kon niet starten.")
+		return
 	_start_game()
 
 
