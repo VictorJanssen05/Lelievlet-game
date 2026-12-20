@@ -45,7 +45,7 @@ const ACTIES := {
 	"onderlijk_plus": ["trim", "Onderlijk strakker", KEY_4, [], false],
 	"leioog_min": ["trim", "Fok-leioog naar voren", KEY_5, [], false],
 	"leioog_plus": ["trim", "Fok-leioog naar achteren", KEY_6, [], false],
-	"trimpaneel": ["trim", "Boordpaneel bij Boot en trim", KEY_B, [], true],
+	"trimpaneel": ["trim", "Trim tonen of verbergen", KEY_B, [], true],
 
 	"pijlen": ["uitleg", "Uitlegpijlen", KEY_X, [], true],
 	"druk": ["uitleg", "Druk op het zeil in kleur", KEY_P, [], true],

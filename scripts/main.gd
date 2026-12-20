@@ -83,6 +83,7 @@ var _dragging: bool = false
 
 const VASTHOUDEN := 0.7     # s: reset-toets vasthouden, zodat je hem niet per ongeluk raakt
 var paneel: Boordpaneel
+var ontwikkel: OntwikkelPaneel
 var _vast_t := 0.0
 
 
@@ -257,6 +258,9 @@ func _ready() -> void:
 	paneel = Boordpaneel.new()      # Tab: wind, trim en uitleg voor deze tocht
 	paneel.setup(self)
 	add_child(paneel)
+	ontwikkel = OntwikkelPaneel.new()      # alleen te zien als de ontwikkelmodus aanstaat
+	ontwikkel.setup(self)
+	add_child(ontwikkel)
 	audio_sys.start()
 
 	if game_state != null:          # gekozen in het scherm vóór het uitvaren
@@ -520,7 +524,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_O: _toggle_streamlines()
 			KEY_L: _toggle_bailing()
 			KEY_G: hud.wissel_meetpaneel(2)
-			KEY_B: paneel.wissel(Boordpaneel.Tab.BOOT)
+			KEY_B:
+				if ontwikkel.visible:
+					ontwikkel.wissel_trim()
+				else:
+					paneel.wissel(Boordpaneel.Tab.BOOT)
 			KEY_T: hud.wissel_meetpaneel(1)
 			KEY_K: _toggle_punten()
 			KEY_H: PauzeMenu.open_instellingen(self, InstellingenUi.Tab.BESTURING)

@@ -47,6 +47,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Sasha (Claude Code): muisklikken in het boordpaneel hersteld, en een ontwikkelmodus
+- **Fout hersteld:** had je de controller één keer gebruikt, dan deed geen enkele knop in het boordpaneel (Tab) het nog met de muis. Het paneel pakte de knop zijn focus af terwijl de muisknop nog ingedrukt was, en dan vergeet Godot de klik.
+- **Ontwikkelmodus:** Esc > Instellingen > Scherm en hulp. Tijdens het zeilen staan dan het oude trimpaneel (bemanning, piekeval, onderlijk, leioog), de oude knoppen en de schuiven voor roer en schoten vast in beeld. B verbergt of toont het trimpaneel. Staat standaard uit.
+- **Werkpakket:** geen.
+- **Bestanden:** nieuw `scripts/ui/ontwikkel_paneel.gd`; gewijzigd `scripts/ui/boordpaneel.gd`, `scripts/ui/hud_controller.gd`, `scripts/core/voorkeuren.gd`, `scripts/input/toetsen.gd`, `scripts/main.gd`, `tests/test_instellingen.gd`.
+- **Getest:** `test_instellingen` (nu ook met nagemaakte muisklikken na gebruik van de controller), `test_pad`, `test_menu`, `test_walker`, `test_explain`, `test_course_editor`, `test_tender`, `test_boat_parts_lab`, `test_loods`, `test_net`, `test_sail`. Scherm bekeken op 1280x720, ook met Extra grote tekst. Niet getest met een echte controller.
+- **Let op:** een nieuwe trimwaarde voeg je toe met één regel `_schuif(...)` in `ontwikkel_paneel.gd`.
+
 ### 2026-12-20 — Overstag: rompdemping uit het echte zijprofiel, fok bak zoals in het echt, fok los weg
 - **Dwarsstroming van de romp** (`boat_physics.gd`, `hull_hydrostatics.gd`): de stroken gebruiken nu het live natte zijprofiel van het 3D-model, in 14 vakken van 0,5 m over de lengte (`lat_bin_*`), in plaats van overal dezelfde diepgang over de hele waterlijn. De ondiepe boeg en spiegel krijgen daardoor hun echte, kleine zijoppervlak, en juist daar weegt de draaidemping het zwaarst (∝ x³). Overstag met vol roer: draaisnelheid tot 18°/s, ~1 s sneller door de wind.
 - **Fok bak:** de fokkenschoot blijft vast aan de kant waar de fok nu staat, dus de oude schoot wordt niet losgegooid. De fok wordt pas tegen zodra de boeg door de wind is, zoals bij bak houden bij overstag of bijdraaien. Ligt de boeg bij het aanzetten binnen 25° van de wind (in de wind), dan duwt de bemanning de fok naar loef om af te vallen. Overstag met bak en 38° roer vanaf 3,5 kn eindigt op ~52° van de wind met weer vaart.
