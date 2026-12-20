@@ -1022,14 +1022,16 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	var du := (fx_tot + m_y * v * r) / m_x
 	var dv := (fy_tot - m_x * u * r) / m_y
-	var ay := (hydro.buoy_force_world.y + hydro.damp_force_world.y - mass * G) / (mass * 1.45)
+	var heave_added_mass_ratio := maxf(0.0, float(d_cfg.get("toegevoegde_massa_verticaal", 0.45)))
+	var heave_residual_damping := maxf(0.0, float(d_cfg.get("heave_residuele_demping_per_s", 0.35)))
+	var ay := (hydro.buoy_force_world.y + hydro.damp_force_world.y - mass * G) / (mass * (1.0 + heave_added_mass_ratio))
 
 	u += du * dt
 	v += dv * dt
 	r += dr * dt
 	p_roll += dp * dt
 	q_pitch += dq * dt
-	vy = (vy + ay * dt) * (1.0 - 0.35 * dt)
+	vy = (vy + ay * dt) * exp(-heave_residual_damping * maxf(dt, 0.0))
 
 	phi = clampf(phi + p_roll * dt, -1.25, 1.25)
 	pitch = clampf(pitch + q_pitch * dt, -0.35, 0.35)
