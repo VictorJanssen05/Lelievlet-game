@@ -24,6 +24,7 @@ var fijn := true
 var v: BouwVormen
 var m := {}
 var hut: AvontuurStuurhut
+var roer: Node3D                 # roerblad, draait om de roerkoning (rotation.y = uitslag, + = stuurboord)
 
 
 func build(mat: TerreinMaterialen) -> Node3D:

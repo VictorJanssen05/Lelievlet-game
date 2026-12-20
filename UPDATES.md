@@ -47,6 +47,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Roer van de Avontuur draait mee
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:** het roerblad (met het gele halfrond, het beslag en de helmstok erboven) is een los onderdeel `AvontuurBuilder.roer` dat om de roerkoning draait met de echte roeruitslag uit `WachtschipPhysics` (max 35°, ~9°/s). Roer stuurboord = achterkant van het blad naar stuurboord.
+- **Gewijzigde bestanden:** `scripts/render/avontuur_uitrusting.gd`, `avontuur_builder.gd`, `scripts/gameplay/wachtschip_mode.gd`, `tests/test_avontuur_varen.gd`.
+- **Getest:** `test_avontuur_varen` (nieuwe check op het roerblad) en `test_kade` groen. Niet in beeld bekeken.
+
 ### 2026-12-21 — Manoeuvre-Lab: fysieke steiger-afstandsmeting (`DockClearance`) + fix M11, M12 en M14
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
