@@ -728,6 +728,9 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 		var chord_str := ""
 		for i_c in range(c_dp.size()):
 			chord_str += ("%+.0f" % c_dp[i_c]) + (" | " if i_c < c_dp.size() - 1 else "")
+		var icr_text := "ver weg (r ≈ 0)"
+		if bool(t.get("icr_defined", false)):
+			icr_text = "x %+.2f m · bakboord %+.2f m · R %.2f m" % [float(t.get("icr_x_m", 0.0)), float(t.get("icr_y_port_m", 0.0)), float(t.get("turn_radius_m", 0.0))]
 		_lbl_telemetry.text = (
 			"3D VLM + Kirchhoff + Romp Telemetrie\n" +
 			"Schijnb. wind: %.1f m/s (%.0f° · drift ΔAWA %+.1f°)\n" % [float(t["schijnbare_wind"]), float(t["schijnbare_wind_hoek"]), float(t.get("awa_leeway_shift_deg", 0.0))] +
@@ -740,6 +743,8 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 			"Water zwaard %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("zwaard_inflow_speed_ms", 0.0)), float(t.get("zwaard_alpha_deg", 0.0)), float(t.get("zwaard_dynamic_pressure_Pa", 0.0))] +
 			"Water roer %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("roer_inflow_speed_ms", 0.0)), float(t.get("roer_alpha_deg", 0.0)), float(t.get("roer_dynamic_pressure_Pa", 0.0))] +
 			"ΣF: vooruit %+.0f N · bakboord %+.0f N | ΣM: helling %+.0f · gieren %+.0f Nm\n" % [float(t.get("sum_force_surge_N", 0.0)), float(t.get("sum_force_sway_N", 0.0)), float(t.get("sum_moment_roll_Nm", 0.0)), float(t.get("sum_moment_yaw_Nm", 0.0))] +
+			"Draaicentrum t.o.v. CG: %s\\n" % icr_text +
+			"Gieren: %.1f°/s · versnelling %.1f°/s²\\n" % [rad_to_deg(float(t.get("yaw_rate_rad_s", 0.0))), rad_to_deg(float(t.get("yaw_acceleration_rad_s2", 0.0)))] +
 			"Schoot: groot %.0f N · fok %.0f N · twist %.0f°\n" % [float(t.get("main_sheet_tension_N", 0.0)), float(t.get("jib_sheet_tension_N", 0.0)), float(t["gaff_twist_deg"])] +
 			"Stabiliteit: GM_T %.2f m (FSC %.2f m) · GZ %.2f m\n" % [float(t.get("gm_t_fluid_m", 0.5)), float(t.get("fsc_m", 0.0)), float(t.get("gz_m", 0.0))] +
 			"Romp: S_nat %.2f m² · Lwl %.2f m · T_e %.2f m · trim %+.1f°\n" % [float(t["S_nat_live"]), float(t["Lwl_live"]), float(t.get("effective_draft_m", 0.7)), float(t["pitch_deg"])] +
