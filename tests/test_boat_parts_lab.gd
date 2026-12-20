@@ -54,6 +54,11 @@ func _run() -> void:
 	_assert(lab._highlight_ring.visible, "3D highlight-bol is zichtbaar bij geselecteerd onderdeel")
 	lab.set_camera_preset("roer")
 	_assert(lab._lerping_cam, "Camera-preset 'roer' start soepele overgang")
+	# Klikken op een nummerpinnetje op de boot mag de camera niet verplaatsen
+	lab._lerping_cam = false
+	var pin_btn: Button = lab._pin_buttons["giek"]
+	pin_btn.pressed.emit()
+	_assert(lab.selected_id == "giek" and not lab._lerping_cam, "Klikken op getal-pinnetje selecteert 'giek' zonder camera te bewegen")
 
 	# Quiz-modus op WSA 4 (kleine set van 4 vragen)
 	lab.set_level_filter(4)

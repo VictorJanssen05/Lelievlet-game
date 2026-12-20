@@ -47,6 +47,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — 3D Bootonderdelen: camera blijft stil bij klikken op een getal
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - In `scripts/academy/boat_parts_lab.gd` roepen de nummerpinnetjes op de 3D-boot nu `select_part(pid, false)` aan, zodat de camera niet meer automatisch meebeweegt wanneer je op een getal drukt. (De lijst links en de camera-presets focussen nog wel.)
+  - Regressie-check toegevoegd aan `tests/test_boat_parts_lab.gd`.
+- **Gewijzigde bestanden:** `scripts/academy/boat_parts_lab.gd`, `tests/test_boat_parts_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_boat_parts_lab.gd` (0 failures).
+
+---
+
 ### 2026-12-20 — Overstag: dubbele gierdemping weg, koppeling in de bocht met loslating (Claude)
 - **Bug:** de stralingsdemping van de romp (`hull_hydrostatics.gd`, 1800 N s/m³) nam ook de draaiing om de verticale as mee. Draaien werd daardoor twee keer afgeremd (−80 tot −100 Nm bij 15–20°/s), bovenop dwarsstroming, Munk en gierdemping. Die demping is nu alleen voor op-en-neer, rollen en stampen.
 - **Koppeling vooruit/opzij in de bocht:** `du = (X + m_vr·v·r)/m_x` met `m_vr = m + munk_factor·(m_y − m)`. Het star-lichaamsdeel blijft volledig; het toegevoegde-massadeel wordt door loslating net zo verkleind als het Munk-moment (MMG, Inoue/Kijima c_m ≈ 0,5).
