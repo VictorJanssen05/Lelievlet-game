@@ -225,6 +225,25 @@ static func _interp(x: float, xs: Array, ys: Array) -> float:
 	return float(ys[i]) + t * (float(ys[i + 1]) - float(ys[i]))
 
 
+## Resultant aerodynamic centre in the sail plane z=0. The yaw moment is about CG.
+## F_port = -F_z in the Godot boat frame (+Z = starboard).
+static func resultant_lateral_centre_x(cg_x: float, cg_z: float, force: Vector3, moment: Vector3, fallback_x: float, min_lateral_force: float = 1.0) -> Dictionary:
+	var f_port := -force.z
+	if absf(f_port) < min_lateral_force:
+		return {"x": fallback_x, "defined": false, "lateral_force": f_port}
+	# M_y = (z_app - z_G) F_x + (x_app - x_G) F_port; z_app = 0.
+	var x_app := cg_x + (moment.y + cg_z * force.x) / f_port
+	return {"x": x_app, "defined": true, "lateral_force": f_port}
+
+
+## Resultant hydrodynamic lateral centre in the horizontal plane.
+## yaw_moment = Σ[(x_i-x_G) F_port,i - y_i F_x,i], so add Σ(y_i F_x,i) before dividing.
+static func lateral_resistance_centre_x(cg_x: float, lateral_force_port: float, yaw_moment: float, lateral_fx_moment: float, fallback_x: float, min_lateral_force: float = 1.0) -> Dictionary:
+	if absf(lateral_force_port) < min_lateral_force:
+		return {"x": fallback_x, "defined": false, "lateral_force": lateral_force_port}
+	return {"x": cg_x + (yaw_moment + lateral_fx_moment) / lateral_force_port, "defined": true, "lateral_force": lateral_force_port}
+
+
 static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: float, eff: float) -> Vector2:
 	var s := 1.0 if alpha >= 0.0 else -1.0
 	var a := absf(alpha)
@@ -745,7 +764,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var draft_fac := clampf(draft_body / maxf(hydro.rest_keel_depth, 0.05), 0.0, 2.5)
 	var draft_ref := z_wl - float(cfg["hydrostatica"]["kiel_z"])   # design draft (config table)
 	var diep := -draft_ref * draft_fac * 0.5
-	var water_fy := 0.0; var water_n := 0.0
+	var water_fy := 0.0; var water_n := 0.0; var water_yfx := 0.0
 
 	# Centreboard
 	var zw_cfg: Dictionary = ah["zwaard"]
@@ -776,7 +795,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		fx_tot += fx_z; fy_tot += fy_z
 		k_tot += y_z * (fh_z * sphi) - z_z * fy_z
 		var dn_z := (x_z - x_cg_vs) * fy_z - y_z * fx_z
-		n_tot += dn_z; water_fy += fy_z; water_n += dn_z
+		n_tot += dn_z; water_fy += fy_z; water_n += dn_z; water_yfx += y_z * fx_z
 
 	# Hull lateral foil (CLR shifts forward when bow is pushed down -> realistic trim-helm coupling!)
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
@@ -802,7 +821,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		fx_tot += fx_rl; fy_tot += fy_rl
 		k_tot += y_rl * (fh_rl * sphi) - diep * fy_rl
 		var dn_rl := (x_rl - x_cg_vs) * fy_rl - y_rl * fx_rl
-		n_tot += dn_rl; water_fy += fy_rl; water_n += dn_rl
+		n_tot += dn_rl; water_fy += fy_rl; water_n += dn_rl; water_yfx += y_rl * fx_rl
 
 	# 6-strip hull cross-flow drag
 	var som_dw := 0.0
@@ -970,9 +989,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var a_stall_z := float(zw_cfg["clmax"]) / (TAU * ar_z / (ar_z + 2.0)) + deg_to_rad(3.0)
 	board_load = absf(a_z) / maxf(a_stall_z, 0.05)
 
-	ce = vlm.ce_local.x
-	var lp_vs := (x_cg_vs + water_n / water_fy) if absf(water_fy) > 1.0 else x_cg_vs
-	clr = lp_vs - 2.85
+	var ce_result := resultant_lateral_centre_x(cg_l.x, cg_l.z, f_local, t_local, vlm.ce_local.x)
+	ce = float(ce_result.x)
+	var clr_result := lateral_resistance_centre_x(x_cg_vs, water_fy, water_n, water_yfx, x_cg_vs)
+	clr = float(clr_result.x) - 2.85
 	lat_force = -water_fy
 	flooded = hydro.flooded
 	if hydro.crew_positions.size() > 0:
@@ -1050,6 +1070,23 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"golf_kracht_y_N": golf_f.y,
 		"drifthoek_graden": rad_to_deg(leeway),
 		"roer_N": froer,
+		"ce_x_m": ce,
+		"ce_resultant_defined": bool(ce_result.defined),
+		"clr_x_m": clr,
+		"clr_resultant_defined": bool(clr_result.defined),
+		"ce_clr_lead_m": ce - clr,
+		"sail_lateral_force_N": -f_local.z,
+		"sail_yaw_moment_Nm": t_local.y,
+		"water_lateral_force_N": water_fy,
+		"water_yaw_moment_Nm": water_n,
+		"water_lateral_fx_moment_Nm": water_yfx,
+		"zwaard_lateral_force_N": board_side_force,
+		"roer_lateral_force_N": rudder_side_force,
+		"sum_force_surge_N": fx_tot,
+		"sum_force_sway_N": fy_tot,
+		"sum_moment_roll_Nm": k_tot,
+		"sum_moment_yaw_Nm": n_tot,
+		"sum_moment_pitch_Nm": m_pitch,
 		"roer_neerstroming_graden": rad_to_deg(neer),
 		"roer_kick_N": f_kick,
 		"roer_ventilatie": rudder_ventilation,
