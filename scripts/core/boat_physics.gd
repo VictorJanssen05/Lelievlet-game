@@ -714,9 +714,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var cphi := cos(phi); var sphi := sin(phi)
 	var aw_hull: Vector3 = wind_at_local.call(Vector3(0.0, 0.5, 0.0))
 	var qah := 0.5 * RHO_A * float(w_cfg["windvang_cd"]) * float(w_cfg["windvang_romp_bemanning_m2"]) * aw_hull.length()
-	fx_tot += qah * aw_hull.x
-	fy_tot += -qah * aw_hull.z
-	k_tot += (0.5 - cg_l.y) * (qah * aw_hull.z)
+	var f_hull_wind := qah * aw_hull
+	var r_hull_wind := Vector3(0.0, 0.5, 0.0) - cg_l
+	var m_hull_wind := r_hull_wind.cross(f_hull_wind)
+	fx_tot += f_hull_wind.x
+	fy_tot += -f_hull_wind.z
+	k_tot += m_hull_wind.x
+	n_tot += m_hull_wind.y
+	m_pitch += m_hull_wind.z
 
 	var aw_rig: Vector3 = wind_at_local.call(Vector3(mast_x_local, 2.8, 0.0))
 	var qar := 0.5 * RHO_A * 1.1 * float(w_cfg.get("windvang_tuig_m2", 0.6)) * aw_rig.length()
