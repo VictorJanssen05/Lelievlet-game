@@ -15,6 +15,14 @@ var _clr_label: Label3D
 var _cg_label: Label3D
 var _arm_line: MeshInstance3D
 var _arm_mesh: ImmediateMesh
+# Per sail: force point (zeilpunt) and resultant force arrow, 1 m arrow = ARROW_N newton.
+const ARROW_N := 150.0
+var _sail_pt: Array[MeshInstance3D] = []
+var _sail_label: Array[Label3D] = []
+var _sail_arrow: Array[MeshInstance3D] = []
+var _sail_mesh: Array[ImmediateMesh] = []
+const SAIL_COL := [Color(1.0, 0.35, 0.25), Color(1.0, 0.75, 0.15)]
+const SAIL_NAME := ["Grootzeil", "Fok"]
 
 
 func _ready() -> void:
@@ -43,6 +51,20 @@ func _ready() -> void:
 	line_mat.no_depth_test = true
 	_arm_line.material_override = line_mat
 	add_child(_arm_line)
+	for i in range(2):
+		var m := _make_marker(SAIL_COL[i], 0.10)
+		add_child(m); _sail_pt.append(m)
+		var lb := _make_label(SAIL_COL[i])
+		add_child(lb); _sail_label.append(lb)
+		var im := ImmediateMesh.new()
+		var arrow := MeshInstance3D.new()
+		arrow.mesh = im
+		var am := StandardMaterial3D.new()
+		am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		am.albedo_color = SAIL_COL[i]
+		am.no_depth_test = true
+		arrow.material_override = am
+		add_child(arrow); _sail_arrow.append(arrow); _sail_mesh.append(im)
 	visible = false
 
 
@@ -109,6 +131,7 @@ func update_from_physics(phys: BoatPhysics) -> void:
 	_clr_label.text = "CLR  x=%+.2f m" % phys.clr
 	var upwind := float(phys.telemetry.get("luff_rate_deg_s", 0.0))
 	_cg_label.text = "CG  ·  %s %.1f°/s" % ["oploeven" if upwind >= 0.0 else "afvallen", absf(upwind)]
+	_update_sails(phys, boat_xform)
 	_arm_mesh.clear_surfaces()
 	if not (_ce.visible and _clr.visible):
 		return
@@ -119,3 +142,40 @@ func update_from_physics(phys: BoatPhysics) -> void:
 	_arm_mesh.surface_add_vertex(projected)
 	_arm_mesh.surface_add_vertex(clr_world)
 	_arm_mesh.surface_end()
+
+
+func _update_sails(phys: BoatPhysics, boat_xform: Transform3D) -> void:
+	# luffing turns the bow towards the wind: the opposite way of the sails' side force
+	var side := float(phys.telemetry.get("sail_Fport_N", 0.0))
+	var keys := [["grootzeil_punt_local", "grootzeil_kracht_local", "grootzeil_gier_Nm"], ["fok_punt_local", "fok_kracht_local", "fok_gier_Nm"]]
+	for i in range(2):
+		var pl: Vector3 = phys.telemetry.get(keys[i][0], Vector3.ZERO)
+		var fl: Vector3 = phys.telemetry.get(keys[i][1], Vector3.ZERO)
+		var yaw := float(phys.telemetry.get(keys[i][2], 0.0))
+		var on := fl.length() > 2.0
+		_sail_pt[i].visible = on; _sail_label[i].visible = on; _sail_arrow[i].visible = on
+		_sail_mesh[i].clear_surfaces()
+		if not on:
+			continue
+		var p0 := boat_xform * pl
+		var fw := boat_xform.basis * fl
+		var p1 := p0 + fw / ARROW_N
+		_sail_pt[i].global_position = p0
+		var luff := yaw * side < 0.0
+		_sail_label[i].global_position = p1 + Vector3(0.0, 0.18, 0.0)
+		_sail_label[i].text = "%s  %.0f N\n%s %.0f Nm" % [SAIL_NAME[i], fl.length(), "oploevend" if luff else "afvallend", absf(yaw)]
+		var dir := (p1 - p0).normalized()
+		var perp := dir.cross(Vector3.UP)
+		if perp.length_squared() < 1e-4:
+			perp = dir.cross(Vector3.RIGHT)
+		perp = perp.normalized()
+		var head := 0.18
+		_sail_mesh[i].surface_begin(Mesh.PRIMITIVE_LINES, _sail_arrow[i].material_override)
+		for o in [Vector3.ZERO, perp * 0.012, -perp * 0.012, Vector3.UP * 0.012]:
+			_sail_mesh[i].surface_add_vertex(p0 + o)
+			_sail_mesh[i].surface_add_vertex(p1 + o)
+		_sail_mesh[i].surface_add_vertex(p1)
+		_sail_mesh[i].surface_add_vertex(p1 - dir * head + perp * head * 0.5)
+		_sail_mesh[i].surface_add_vertex(p1)
+		_sail_mesh[i].surface_add_vertex(p1 - dir * head - perp * head * 0.5)
+		_sail_mesh[i].surface_end()

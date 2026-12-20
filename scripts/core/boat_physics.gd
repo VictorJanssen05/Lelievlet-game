@@ -51,6 +51,9 @@ var rudder_stock_point_model: Vector3 = Vector3(-2.56, 0.319, 0.0)
 var rudder_stock_axis_model: Vector3 = Vector3(-0.597, 0.802, 0.0).normalized()
 const ROER_CP_DRAAI := -1.0  # draairichting van het roerblad om de as t.o.v. roer_vs (getest: zie tests)
 var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (vorige stap); schuift het drukpunt 25% -> 50% koorde
+var rudder_sep_dyn: float = 0.0   # lagged separation of the rudder (dynamic stall, Leishman-Beddoes T_f)
+var rudder_nc_force: float = 0.0  # non-circulatory (added-mass) blade force, N
+var rudder_pitch_deg: float = 0.0 # extra incidence from the blade's own rotation, deg
 var rudder_stock_moment_Nm: float = 0.0
 var golf_segmenten: Array = []
 
@@ -293,6 +296,21 @@ static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: f
 	return Vector2(s * cl, cd)
 
 
+## Same coefficients, with the stall weight w (0 attached .. 1 separated) given from outside
+## (dynamic stall: a lagged separation instead of the static one).
+static func _vleugel_coefficienten_w(alpha: float, ar: float, clmax: float, cd0: float, eff: float, w: float) -> Vector2:
+	var s := 1.0 if alpha >= 0.0 else -1.0
+	var a := absf(alpha)
+	var cl_a := TAU * ar / (ar + 2.0)
+	var cl_aan := clmax * tanh(cl_a * a / maxf(clmax, 1e-6))
+	var cd_aan := cd0 + (cl_aan * cl_aan) / (PI * ar * eff)
+	var cn := 1.2 * sin(minf(a, PI))
+	var ww := clampf(w, 0.0, 1.0)
+	var cl := (1.0 - ww) * cl_aan + ww * cn * cos(a)
+	var cd := (1.0 - ww) * cd_aan + ww * (cn * sin(a) + cd0)
+	return Vector2(s * cl, cd)
+
+
 ## Stall weight used in _vleugel_coefficienten: 0 = attached flow, 1 = fully separated (flat plate).
 static func _overtrek_fractie(alpha: float, ar: float, clmax: float) -> float:
 	var cl_a := TAU * ar / (ar + 2.0)
@@ -461,7 +479,7 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	boom = 0.0; jib = 0.0
 	rudder = 0.0; rudder_rate = 0.0; rudder_accel = 0.0
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
-	rudder_sep = 0.0
+	rudder_sep = 0.0; rudder_sep_dyn = 0.0; rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
 	board = 1.0
 	_aw_init = false
 	_vlm_counter = 0
@@ -966,16 +984,44 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var rudder_moment := Vector3.ZERO
 	var rudder_vertical := 0.0
 	var rudder_loaded := vl_ro >= 1e-4 and opp_ro > 0.0 and ar_ro > 0.0 and in_water > 0.5
+	rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
 	if rudder_loaded:
 		a_roer = rudder_incidence(ux_ro, uy_ro, roer_vs, neer)
-		var cdcl_ro := _vleugel_coefficienten(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]))
-		rudder_sep = _overtrek_fractie(a_roer, ar_ro, float(ro_cfg["clmax"]))
+		# Unsteady blade (Theodorsen, pivot at the leading edge = the hinge, a = -1):
+		# 1) the swinging blade moves water: at 3/4 chord the blade surface moves at
+		#    rate * 0.75 c normal to the chord. Add it to the inflow -> effective incidence and speed.
+		var w_q := rudder_rate * 0.75 * koorde_ro
+		var vn := vl_ro * sin(a_roer) + w_q
+		var vt := vl_ro * cos(a_roer)
+		var a_eff := atan2(vn, absf(vt))
+		var v_eff := sqrt(vn * vn + vt * vt)
+		var turn := a_eff - a_roer
+		rudder_pitch_deg = rad_to_deg(turn)
+		a_roer = a_eff
+		# 2) dynamic stall: separation needs time to develop, about T_f = 3 chord lengths
+		#    of travel (Leishman-Beddoes). A fast pump keeps the flow attached past static stall.
+		var sep_static := _overtrek_fractie(a_roer, ar_ro, float(ro_cfg["clmax"]))
+		var tau_sep := 3.0 * koorde_ro / maxf(v_eff, 0.2)
+		rudder_sep_dyn += (sep_static - rudder_sep_dyn) * minf(1.0, dt / tau_sep)
+		rudder_sep = rudder_sep_dyn
+		var cdcl_ro := _vleugel_coefficienten_w(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]), rudder_sep_dyn)
 		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
-		roer_qbar = 0.5 * RHO_W * vl_ro * vl_ro
+		roer_qbar = 0.5 * RHO_W * v_eff * v_eff
 		var q_ro := roer_qbar * opp_ro
-		var ex := ux_ro / vl_ro; var ey := uy_ro / vl_ro
+		var ex0 := ux_ro / vl_ro; var ey0 := uy_ro / vl_ro
+		var ct := cos(turn); var st := sin(turn)
+		var ex := ex0 * ct - ey0 * st; var ey := ex0 * st + ey0 * ct
 		var fx_ro := q_ro * (-cdcl_ro.y * ex + cl_ro * ey)
 		var fh_ro := q_ro * (-cdcl_ro.y * ey - cl_ro * ex)
+		# 3) non-circulatory (added-mass) force normal to the blade:
+		#    L_nc = rho pi b^2 S (V a_dot + b a_ddot), b = c/2, S = immersed span.
+		var b_half := 0.5 * koorde_ro
+		rudder_nc_force = RHO_W * PI * b_half * b_half * diep_ro * (vl_ro * rudder_rate + b_half * rudder_accel) * (1.0 - rudder_ventilation)
+		# normal of the plate = cos(a) * lift direction + sin(a) * drag direction
+		var n_x := cos(a_roer) * ey + sin(a_roer) * -ex
+		var n_h := cos(a_roer) * -ex + sin(a_roer) * -ey
+		fx_ro += rudder_nc_force * n_x
+		fh_ro += rudder_nc_force * n_h
 		froer = fh_ro
 		# Use the same point for velocity, stock load and torque about CG.
 		var rudder_force_model := Vector3(fx_ro, 0.0, -fh_ro)
@@ -1158,6 +1204,28 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var separation := basis * (ce_point - clr_point)
 	var side_yaw := (basis * (ce_sum - cg_l * sail_port)).dot(fwd)
 	var drive_yaw := sail_yaw - side_yaw
+	# Per sail: the point on its line of action and its resultant force (boat-local frame).
+	# Point = panel points weighted by each panel force projected on the sail's own resultant.
+	# Yaw = ((point - CG) x F) . up, so direction and lever of each arrow give its moment.
+	var sail_pts := [Vector3.ZERO, Vector3.ZERO]
+	var sail_w := [0.0, 0.0]
+	var sail_f := [vlm.main_force * main_hoist, vlm.jib_force * jib_hoist]
+	for k in range(vlm.panel_force.size()):
+		var si := 0 if k < vlm.n_main else 1
+		var fk: Vector3 = sail_f[si]
+		if fk.length_squared() < 1e-6:
+			continue
+		var wk: float = vlm.panel_force[k].dot(fk.normalized()) * (main_hoist if si == 0 else jib_hoist)
+		sail_pts[si] += vlm.panel_point[k] * wk
+		sail_w[si] += wk
+	var sail_yaws := [0.0, 0.0]
+	for si in range(2):
+		if absf(sail_w[si]) > 1.0:
+			sail_pts[si] = sail_pts[si] / sail_w[si]
+		else:
+			sail_pts[si] = vlm.ce_local
+		var fv: Vector3 = sail_f[si]
+		sail_yaws[si] = (basis * ((sail_pts[si] - cg_l).cross(fv))).dot(Vector3.UP)
 	lat_force = -water_fy
 	flooded = hydro.flooded
 	if hydro.crew_positions.size() > 0:
@@ -1247,6 +1315,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"ce_x_m": ce,
 		"ce_resultant_defined": ce_valid,
 		"ce_local_m": ce_point,
+		"grootzeil_punt_local": sail_pts[0],
+		"fok_punt_local": sail_pts[1],
+		"grootzeil_kracht_local": sail_f[0],
+		"fok_kracht_local": sail_f[1],
+		"grootzeil_gier_Nm": sail_yaws[0],
+		"fok_gier_Nm": sail_yaws[1],
 		"clr_local_m": clr_point,
 		"ce_clr_cross_m": separation.dot(stbd),
 		"heel_drive_yaw_Nm": drive_yaw,
@@ -1293,6 +1367,9 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"roer_local_lateral_flow_ms": uy_ro,
 		"roer_angle_deg": rad_to_deg(roer_vs),
 		"roer_alpha_deg": rad_to_deg(a_roer),
+		"roer_pomp_graden": rudder_pitch_deg,
+		"roer_massa_kracht_N": rudder_nc_force,
+		"roer_loslating": rudder_sep_dyn,
 		"roer_dynamic_pressure_Pa": roer_qbar,
 		"roer_aspect_ratio": ar_ro,
 		"romp_lateraal_aspect_ratio": ar_rl,

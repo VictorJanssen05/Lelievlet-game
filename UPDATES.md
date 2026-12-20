@@ -42,6 +42,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Roer "pompen" en zeilpunt per zeil (Claude)
+- **Roer als bewegend blad (Theodorsen, as aan de voorlijst):** het draaiende blad verplaatst water. Op 3/4 koorde beweegt het blad met roersnelheid·0,75·c; dat telt mee in de invalshoek en snelheid. Plus de meebewegende-watermassa-kracht ρπ(c/2)²·S·(V·α̇ + c/2·α̈) loodrecht op het blad.
+- **Dynamische overtrek:** de stroming laat pas los na ~3 koordelengtes (Leishman-Beddoes T_f = 3), dus een snelle pomp houdt tijdelijk meer lift dan statisch.
+- **Gemeten (12 kn, aan de wind 45°, roer in één keer plat, fok los, groot aan):** door de wind na 4,5 s; daarvoor 5,7 s. Maximaal 18,7°/s.
+- **Kracht-overlay (K):** per zeil een punt op de werklijn (panelen gewogen naar hun kracht langs de zeilkracht) met een pijl (1 m = 150 N) en het giermoment om het zwaartepunt (oploevend/afvallend). Telemetrie: `grootzeil_punt_local`, `fok_punt_local`, `grootzeil_kracht_local`, `fok_kracht_local`, `grootzeil_gier_Nm`, `fok_gier_Nm`, `roer_pomp_graden`, `roer_massa_kracht_N`.
+- **Getest:** CI-testset, overlay in het spel gerenderd.
+
 ### 2026-12-20 — Roer, zwaard en loefgierigheid nagerekend (Claude)
 - **Roer:** effectieve slankheid 2·d²·cosφ/A (romp/spiegel = spiegelvlak, Fossati vgl. 2.37). Drukpunt op het blad: 25% koorde achter de as, naar 50% bij overtrek, en het draait mee met het blad om de schuine roeras.
 - **Zwaard en romp-lateraal:** effectieve slankheid uit de verticale projectie onder helling (·cosφ).
