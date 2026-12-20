@@ -69,9 +69,6 @@ var input_state: Dictionary = {
 	"touch_rudder": false,
 	"touch_rudder_val": 0.0,
 }
-var assist_on: bool = true
-var assist_hold: Variant = null
-var assist_idle: float = 0.0
 
 # Camera orbit state
 var cam_yaw: float = 0.0
@@ -85,7 +82,7 @@ var _dragging: bool = false
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_K, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T]
 
 
 func _ready() -> void:
@@ -476,9 +473,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Z: _toggle_board()
 			KEY_EQUAL, KEY_KP_ADD: _set_wind(wind_level + 1)
 			KEY_MINUS, KEY_KP_SUBTRACT: _set_wind(wind_level - 1)
-			KEY_K:
-				assist_on = not assist_on
-				hud.flash_tip("Koers houden: aan" if assist_on else "Koers houden: uit")
 			KEY_U:
 				input_state["auto_hike"] = not bool(input_state["auto_hike"])
 				hud.flash_tip("Auto-uitzitten: aan" if bool(input_state["auto_hike"]) else "Handmatig uitzitten (N/M)")
@@ -508,22 +502,8 @@ func _boot_toetsen(dt: float) -> void:
 	else:
 		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 
-	# Course-keeping assist
-	var hdg := phys.get_compass_heading()
-	var steering := absf(float(input_state["player"])) > 0.04 or kr != 0.0 or bool(input_state["touch_rudder"]) or str(input_state["jib_mode"]) != "normal"
-	if steering or not assist_on:
-		assist_hold = null
-		assist_idle = 0.0
-		input_state["rudder"] = float(input_state["player"])
-	else:
-		assist_idle += dt
-		if assist_hold == null and assist_idle > 0.25:
-			assist_hold = hdg
-		if assist_hold != null:
-			var err := atan2(sin(float(assist_hold) - hdg), cos(float(assist_hold) - hdg))
-			input_state["rudder"] = clampf(err * 2.2 - phys.r * 1.4, -0.45, 0.45)
-		else:
-			input_state["rudder"] = float(input_state["player"])
+	# Geen koersautomaat: het roer volgt uitsluitend de handmatige stuurinput.
+	input_state["rudder"] = float(input_state["player"])
 
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
@@ -573,7 +553,6 @@ func _process(delta: float) -> void:
 	# On foot: WASD walks (walker.gd), the boat is unmanned (sheets let go, rudder straight)
 	if walking or driving:
 		walker.unmanned_input(input_state)
-		assist_hold = null
 	else:
 		_boot_toetsen(dt)
 
