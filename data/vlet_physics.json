@@ -332,7 +332,10 @@
     "tijdstap_s": 0.008333333,
     "_gierdemping_uitleg": "Kleine extra demping; de echte draaidemping komt nu uit de dwarsstroming over de romp.",
     "munk_factor": 0.5,
-    "_munk_uitleg": "Munk-moment (romp wil dwars op de stroming gaan liggen) x deze factor; deels opgeheven door stroming langs het achterschip. Schatting 0.3-0.7."
+    "_munk_uitleg": "Munk-moment (romp wil dwars op de stroming gaan liggen) x deze factor; deels opgeheven door stroming langs het achterschip. Schatting 0.3-0.7.",
+    "toegevoegde_massa_verticaal": 0.45,
+    "heave_residuele_demping_per_s": 0.35,
+    "_heave_uitleg": "Verticale toegevoegde massa als fractie van de bootmassa en resterende lineaire heave-demping per seconde. Dit zijn voorlopige kalibratieparameters naast de expliciete hydrostatische/radiation damping."
   },
   "_bediening": "roer > 0 = boot draait naar bakboord (links); schoot_* = hoe ver het zeil uit mag (graden vanaf de hartlijn); zwaard 0 = op, 1 = helemaal neer.",
   "_ijking": "19-12-2026: afgesteld op Caspers ervaring dat de vlet aan de wind met de boeg ca. 55 graden van de ware wind vaart (beste hoogte bij 4 m/s). Aangepast: zeilweerstand cd0 0.10 (gaffelzeil met mast ervoor), klapperen tot 16 graden, minimale schoothoek fok 22 en grootzeil 12 graden, zwaard 0.22 m2 effectief met rendement 0.6. Nog te controleren met GPS-metingen.",
