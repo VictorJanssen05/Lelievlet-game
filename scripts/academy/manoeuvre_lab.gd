@@ -539,6 +539,7 @@ func _setup_target_prop(with_collision: bool) -> void:
 	}
 	target_props.build(fake_course)
 	target_props.set_next(0)
+	target_props.set_guides_visible(with_collision)
 	target_props.update_props(env, env.sim_time)
 
 

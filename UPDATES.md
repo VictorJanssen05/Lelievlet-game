@@ -47,6 +47,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Manoeuvre-Lab uitleg: geen zwevende tekst, groen aanlegvlak of gele buis meer
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - `scripts/world/course_props.gd`: nieuwe methode `set_guides_visible(show)` waarmee lichtkolom (`_beam`), richtpijl (`_arrow`), zwevend `Label3D`-naambord (`_tag`) en het doorzichtige aanlegvlak aan/uit gezet kunnen worden (standaard `true`, dus parkoersen blijven ongewijzigd).
+  - `scripts/academy/manoeuvre_lab.gd`: verbergt deze 3 hulplagen in de uitleg/demo-modus (`set_guides_visible(with_collision)`), zodat je tijdens het filmpje alleen de steiger (of drenkeling) en de boot ziet.
+  - `tests/test_manoeuvre_lab.gd`: check toegevoegd voor uitleg (verborgen) vs. oefenmodus (zichtbaar).
+- **Gewijzigde bestanden:** `scripts/world/course_props.gd`, `scripts/academy/manoeuvre_lab.gd`, `tests/test_manoeuvre_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_lab.gd` (0 fouten).
+
+---
+
 ### 2026-12-21 — Lagerwal (M12): fok 0% aangetrokken tijdens strijken, roer plat → snel recht bij voor de wind
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
