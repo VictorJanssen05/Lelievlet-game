@@ -137,6 +137,8 @@ Een speler kan op toetsenbord geen echte kracht voelen, maar de game kan de helm
 
 ### Prioriteit A — eerst betrouwbaarheid en eenheden
 
+- **Rompwindvang-moment:** de windvangkracht op romp/bemanning werd op een lokaal punt toegepast, maar alleen het rolmoment werd meegenomen. De volledige vectoriële momentbijdrage `M = (r_application - r_CG) × F_wind` wordt nu in rol, gier én stamp verwerkt. Dit voorkomt dat de laterale windvang geen giermoment veroorzaakt wanneer het aangrijpingspunt voor/achter het actuele zwaartepunt ligt.
+
 - **VLM-convergentie:** de standaardzeilen gebruiken momenteel 20 grootzeilpanelen en 12 fokpanelen. Vergelijk systematisch grovere en fijnere roosters (bijv. 32, 64, 128+ panelen) op totale kracht, giermoment, CE, stallgedrag en rekentijd. Een fijnere mesh is niet automatisch beter als de wake/AIC slecht geconditioneerd raakt.
 
 - **VLM-singulariteit / NaN:** `UPDATES.md` meldt een instabiele VLM-matrix bij ruime wind/voor de wind rond TWA 150–160°. Dit is een blokkerende numerieke fout. Onderzoek conditionering, paneelgeometrie, LU-pivots en wake-regularisatie. Een kracht hard afkappen is geen oplossing voor een singuliere vergelijking. In deze branch wordt een ongeldige AIC/LU-matrix nu afgewezen in plaats van een kleine pivot kunstmatig door `1.0` te vervangen; de solver houdt dan de laatst geldige krachtverdeling vast en registreert foutreden/pivotratio. Dit voorkomt dat een foutieve matrix stilzwijgend enorme circulaties produceert, maar lost de onderliggende geometrische singulariteit nog niet op.
