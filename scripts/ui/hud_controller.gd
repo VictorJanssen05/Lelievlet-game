@@ -728,6 +728,15 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 		var chord_str := ""
 		for i_c in range(c_dp.size()):
 			chord_str += ("%+.0f" % c_dp[i_c]) + (" | " if i_c < c_dp.size() - 1 else "")
+		var ce_text := "%.2f m" % float(t.get("ce_x_m", phys.ce))
+		var clr_text := "%.2f m" % float(t.get("clr_x_m", phys.clr))
+		var lead_text := "n.v.t."
+		if not bool(t.get("ce_resultant_defined", false)):
+			ce_text = "~" + ce_text
+		if not bool(t.get("clr_resultant_defined", false)):
+			clr_text = "~" + clr_text
+		if bool(t.get("ce_resultant_defined", false)) and bool(t.get("clr_resultant_defined", false)):
+			lead_text = "%+.2f m" % float(t.get("ce_clr_lead_m", 0.0))
 		var icr_text := "ver weg (r ≈ 0)"
 		if bool(t.get("icr_defined", false)):
 			icr_text = "x %+.2f m · bakboord %+.2f m · R %.2f m" % [float(t.get("icr_x_m", 0.0)), float(t.get("icr_y_port_m", 0.0)), float(t.get("turn_radius_m", 0.0))]
@@ -738,7 +747,7 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 			"Klapper: voor %.0f%% · achter %.0f%% · verkeerd %.0f%%\n" % [float(t["vlm_main_luff_front"]) * 100.0, float(t["vlm_main_luff_back"]) * 100.0, float(t.get("vlm_main_wrong_side_frac", 0.0)) * 100.0] +
 			"Gentry Spleet: fok %+.1f° · groot %+.1f° (mastbel %.0f%%)\n" % [float(t["vlm_slot_upwash_jib_deg"]), -float(t["vlm_slot_downwash_main_deg"]), float(t.get("vlm_mast_bubble", 0.06)) * 100.0] +
 			"Stuwkracht: groot %.0f N · fok %.0f N · VMG %+.1f kn\n" % [float(t["main_drive_N"]), float(t["jib_drive_N"]), float(t.get("vmg_kn", 0.0))] +
-			"CE %.2f m · CLR %.2f m · lead %+.2f m\n" % [float(t.get("ce_x_m", phys.ce)), float(t.get("clr_x_m", phys.clr)), float(t.get("ce_clr_lead_m", phys.ce - phys.clr))] +
+			"CE %s · CLR %s · lead %s\n" % [ce_text, clr_text, lead_text] +
 			"Zwaard %.0f N · roer %.0f N · laterale romp/zwaard %.0f N\n" % [float(t.get("zwaard_lateral_force_N", phys.board_side_force)), float(t.get("roer_lateral_force_N", phys.rudder_side_force)), float(t.get("water_lateral_force_N", phys.lat_force))] +
 			"Water zwaard %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("zwaard_inflow_speed_ms", 0.0)), float(t.get("zwaard_alpha_deg", 0.0)), float(t.get("zwaard_dynamic_pressure_Pa", 0.0))] +
 			"Water roer %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("roer_inflow_speed_ms", 0.0)), float(t.get("roer_alpha_deg", 0.0)), float(t.get("roer_dynamic_pressure_Pa", 0.0))] +
