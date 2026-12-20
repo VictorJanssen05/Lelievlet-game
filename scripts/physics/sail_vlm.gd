@@ -427,6 +427,7 @@ func _solve_lu() -> bool:
 			aic_failure_count += 1
 			aic_failure_reason = "Niet-eindige circulatie in paneel %d" % i
 			return false
+	return true
 
 
 ## Exact 3D Biot-Savart total velocity at ANY point in boat-local space (used for 3D slot streamlines & windvane upwash!).
