@@ -976,12 +976,31 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var i_roll := hydro.inertia_local.x
 	var i_yaw := hydro.inertia_local.y
 	var i_pitch := hydro.inertia_local.z
+	# Rebuild the symmetric live inertia tensor. The diagonal scale factors match the existing
+	# added-inertia approximations; products of inertia come from the actual live mass distribution.
+	var ip := hydro.inertia_products_local
+	var ixy := ip.x * sqrt(1.25)
+	var ixz := ip.y * sqrt(1.20)
+	var iyz := ip.z * sqrt(1.25 * 1.20)
+	var inertia_tensor := Basis(
+		Vector3(i_roll, ixy, ixz),
+		Vector3(ixy, i_yaw, iyz),
+		Vector3(ixz, iyz, i_pitch)
+	)
+	var omega_body := Vector3(p_roll, r, q_pitch)
+	var moment_body := Vector3(k_tot, n_tot, m_pitch - 850.0 * q_pitch)
+	# Euler's rigid-body equation: M = I*omega_dot + omega x (I*omega).
+	# Fall back to the former diagonal solve only if invalid mass data makes I singular.
+	var angular_accel := Vector3(k_tot / i_roll, n_tot / i_yaw, (m_pitch - 850.0 * q_pitch) / i_pitch)
+	if inertia_tensor.determinant() > 1e-6:
+		var angular_momentum := inertia_tensor * omega_body
+		angular_accel = inertia_tensor.inverse() * (moment_body - omega_body.cross(angular_momentum))
+	var dr := angular_accel.y
+	var dp := angular_accel.x
+	var dq := angular_accel.z
 
 	var du := (fx_tot + m_y * v * r) / m_x
 	var dv := (fy_tot - m_x * u * r) / m_y
-	var dr := n_tot / i_yaw
-	var dp := k_tot / i_roll
-	var dq := (m_pitch - 850.0 * q_pitch) / i_pitch
 	var ay := (hydro.buoy_force_world.y + hydro.damp_force_world.y - mass * G) / (mass * 1.45)
 
 	u += du * dt
