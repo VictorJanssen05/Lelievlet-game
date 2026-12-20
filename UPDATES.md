@@ -30,11 +30,36 @@
 - **Zeilen strijken (toets 7 = grootzeil, 8 = fok):** `BoatPhysics` kent de inputs `"main_hoist"` / `"jib_hoist"` (1 = gehesen, 0 = gestreken, standaard 1). Wie eigen input-dicts bouwt (AI-vletten, demo's) hoeft niets te doen; wil je strijken, geef ze mee. In manoeuvre-JSON's kan het per stap in `hold_twa` / `set_trim`.
 - **Physics-bevinding:** een vlet glijdt in de fysica erg lang door. Na strijken op halve wind (3 Bft, zwaard op) zit er na een minuut nog ~0,45 m/s vooruit in; met zwaard neer vaart hij "voor top en takel" op de windvang van romp en tuig nog ~0,2 m/s vanuit stilstand. Hoort bij de physics-eigenaar.
 - **`test_tier2.gd` T2-04 (man-over-boord) faalt sinds `9baf95d`** ("geen meerwater in de romp …", nieuwe hydrostatica): de autopilot raakt de drenkeling niet meer goed (3 fails: niet uitgevaren, opgepikt met 0 sterren, nettotijd 14:40). Nagelopen: de fout zit er ook op `9baf95d` zelf, dus vóór het terrein/RIB-werk. Hoort bij de physics-eigenaar (autopilot opnieuw ijken of de hydrostatica nalopen).
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af), `tests/test_tier2.gd` (~3 min, Tier 2 met steigers en drenkeling), `tests/test_strijken.gd` (13/13, zeilen strijken/hijsen), `tests/test_kade.gd` (23/23, terreinen aan de haven, hekken/gebouwen en niet door de kade/steigers zeilen), `tests/test_rib.gd` (15/15), `tests/test_tender.gd` (20/20, RIB-tender) en `tests/test_loods.gd` (18/18, groene loods, Mariner op de bok, RIB in het haventje, toets-aanwijzingen). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af), `tests/test_tier2.gd` (~3 min, Tier 2 met steigers en drenkeling), `tests/test_strijken.gd` (13/13, zeilen strijken/hijsen), `tests/test_kade.gd` (23/23, terreinen aan de haven, hekken/gebouwen en niet door de kade/steigers zeilen), `tests/test_rib.gd` (20/20, incl. wheelie), `tests/test_tender.gd` (20/20, RIB-tender) en `tests/test_loods.gd` (18/18, groene loods, Mariner op de bok, RIB in het haventje, toets-aanwijzingen). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-20 — Mariner 20 opnieuw gemodelleerd (ronde vormen) + RIB-wheelie
+- **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
+- **Wat:**
+  - **Mariner 20 helemaal opnieuw**, naar de foto's van onze RIB. Nieuw bestand `scripts/render/mariner_builder.gd` (`MarinerBuilder`). Alle vormen worden "geloft" uit afgeronde doorsneden met gladde normalen, geen blokken meer.
+    - Kap: bolle kap met een rondere achterkant, gewelfde bovenkant en een handgreep-uitsparing.
+    - Strepen: vier echte strepen (donkerrood/rood/oranje/lichtoranje) die rondom lopen, met MARINER op de zijkanten en achterop.
+    - Onderkap en middenstuk: zwarte afdichtrand, onderkap die naar het middenstuk toe smaller wordt, middenstuk met "20".
+    - Bediening: schakelhendel (REVERSE/FORWARD), stopschakelaar, startkoord en brandstofaansluiting.
+    - Onderwaterdeel: druppelvormige staart, anti-ventilatieplaat, trimvinnetje, torpedo-staartstuk met koelwaterroosters, scheg en een drieblads schroef met spoed en gebogen bladen.
+    - Ophanging: zwenkbeugel en een nieuwe spiegelklem met twee klemmen, kantelbuis en T-schroeven.
+    - Helmstok: taps toelopend, met een geribbeld draaigas.
+  - **RIB-wheelie ("hoog planeren")**:
+    - Zo doe je het: motor helemaal uittrimmen (E) en een gasstoot geven (W), liefst vanuit rustig planeren rond 20–30 km/u. Dan komt de boeg hoog uit het water.
+    - Het is een labiel evenwicht, net als bij een fiets: met het gas doseer je de hoek. Hou je vol gas vast, dan schiet de boeg naar 70°+ en kun je achterover slaan (de RIB wordt dan na even weer rechtop gezet).
+    - Met de motor half ingetrimd (de standaard 40%) gebeurt het niet. Gewoon varen en de topsnelheid blijven zoals ze waren.
+    - Fysica in `RibPhysics`: wheelie-moment van de uitgetrimde motor (∝ trim²) plus een "hole shot" bij een gasstoot. Het moment valt weg naarmate de boot steiler staat (stuwlijn door de spiegel). Verder luchtlift onder de opstaande bodem en extra stampdemping zodra de boeg los is. Uitlezing via `rib.wheelie` (rad).
+  - HUD: "WHEELIE 23° 1,4 s" met de waarschuwing "TE STEIL, GAS TERUG!" boven 50°, plus "langste wheelie". De bestuurder leunt naar voren tijdens een wheelie. De hint onderaan legt de wheelie uit.
+- **Werkpakket:** buiten de WP's (RIB-tender / terrein).
+- **Bestanden:** nieuw `scripts/render/mariner_builder.gd` (+ `.uid`). Gewijzigd: `scripts/render/rib_builder.gd` (`_build_motor` gebruikt `MarinerBuilder`; de API `motor_pivot`/`motor_tilt`/`prop`/`tiller_grip` en de klempositie zijn gelijk gebleven, dus de Mariner op de bok in de loods is ook vernieuwd), `scripts/physics/rib_physics.gd`, `scripts/gameplay/tender_mode.gd` en `tests/test_rib.gd` (+5 checks: vol gas schiet steil omhoog, gedoseerd 3+ s volhouden tussen 8° en 40° zonder omslaan, half ingetrimd geen wheelie).
+- **Getest:**
+  - Alle headless tests zijn groen, behalve de bekende T2-04-fails in `test_tier2` (zie aandachtspunten, niet door deze wijziging).
+  - Visueel gecontroleerd via screenshots van de motor (close-ups) en van een wheelie in het spel.
+  - Nog niet met de hand in de editor gespeeld: hoe de wheelie aanvoelt kan nog wat bijgesteld worden (constanten `WHEELIE_ARM`, `PUNCH_K`, `WHEELIE_DAMP` bovenin `rib_physics.gd`).
+- **Aandachtspunten:** het stuwkrachtmodel zelf is niet veranderd. De wheelie-termen werken alleen bij vooruit gas en zijn met trim ≤ 0,5 nauwelijks merkbaar.
 
 ### 2026-12-20 — Haven-details + scouts aan wal: meertouwen, stootkussens, eenden, waterlelies, clubhuisbord
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)

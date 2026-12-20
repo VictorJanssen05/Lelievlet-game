@@ -17,6 +17,8 @@ var driver: Sailor
 var active := false               # ligt in het water
 var driving := false              # jij zit erin
 var throttle_cmd := 0.0
+var wheelie_t := 0.0              # s, huidige wheelie (boeg > 10° los van het water)
+var best_wheelie := 0.0
 var steer_cmd := 0.0
 var best_air := 0.0
 var _prev := {}                   # waar je vandaan kwam (te voet of in de vlet)
@@ -281,6 +283,8 @@ func physics(dt: float) -> void:
 	rib.obstacles = ph.static_obstacles + [{"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9}]
 	rib.step(main.env, main.lake, dt)
 	best_air = maxf(best_air, rib.air_time)
+	wheelie_t = wheelie_t + dt if rib.wheelie > 0.0 and rib.speed > 3.0 else 0.0
+	best_wheelie = maxf(best_wheelie, wheelie_t)
 	# omgeslagen of gezonken: na even weer rechtop
 	if rib.is_capsized() or rib.pos.y < -2.0 or is_nan(rib.pos.x):
 		_cap_t += dt
@@ -326,7 +330,7 @@ func _pose_driver() -> void:
 	for l in driver.legs:
 		(l["thigh"] as Node3D).rotation.z = 1.35
 		(l["knee"] as Node3D).rotation.z = -1.5
-	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0)   # leunt naar voren bij het opplaneren
+	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) - 0.6 * clampf(rib.wheelie, 0.0, 1.0)   # leunt naar voren bij opplaneren en wheelie
 	driver.reach(1, model.tiller_grip.global_position)
 
 
@@ -352,7 +356,7 @@ func _build_hud() -> void:
 	_speed_lbl = _lbl(box, 44, Color.WHITE)
 	_info_lbl = _lbl(box, 17, Color(0.92, 0.95, 1.0))
 	var hint := _lbl(box, 14, Color(1, 1, 1, 0.65))
-	hint.text = "W gas · S achteruit · A/D sturen · Q/E motor trimmen · Enter uitstappen bij de kant"
+	hint.text = "W gas · S achteruit · A/D sturen · Q/E motor trimmen (uitgetrimd + gasstoot = wheelie) · Enter uitstappen bij de kant"
 
 
 func _lbl(parent: Control, size: int, col: Color) -> Label:
@@ -374,10 +378,18 @@ func _update_hud() -> void:
 		bar += "|" if float(i) < absf(throttle_cmd) * 10.0 - 0.01 else "·"
 	var state := "VLIEGEN" if rib.airborne else ("PLANEREN" if rib.planing else ("varen" if rib.speed > 0.5 else "stil"))
 	_info_lbl.text = "%s [%s] %d%%   ·   trim %d%%   ·   %s   ·   %d tpm" % ["Achteruit" if throttle_cmd < -0.01 else "Gas", bar, gas, int(rib.trim * 100.0), state, int(_rpm / 10.0) * 10]
-	if rib.airborne and rib.air_time > 0.12:
+	if wheelie_t > 0.3:
+		var deg := int(rad_to_deg(rib.wheelie))
+		_air_lbl.text = "WHEELIE %d°  %.1f s%s" % [deg, wheelie_t, "  —  TE STEIL, GAS TERUG!" if deg > 50 else ""]
+	elif rib.airborne and rib.air_time > 0.12:
 		_air_lbl.text = "VLIEGEN! %.1f s" % rib.air_time
-	elif best_air > 0.12:
-		_air_lbl.text = "langste vlucht %.1f s" % best_air
+	elif best_wheelie > 0.5 or best_air > 0.12:
+		var parts := []
+		if best_air > 0.12:
+			parts.append("langste vlucht %.1f s" % best_air)
+		if best_wheelie > 0.5:
+			parts.append("langste wheelie %.1f s" % best_wheelie)
+		_air_lbl.text = "   ·   ".join(parts)
 	else:
 		_air_lbl.text = ""
 

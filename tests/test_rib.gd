@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless test: RIB-tender (2,5 m, 25 pk) — RibPhysics.
-## Drijven in rust, in planee komen, topsnelheid ~50 km/u, sturen, achteruit, stabiliteit, vliegen.
+## Drijven in rust, in planee komen, topsnelheid ~50 km/u, sturen, achteruit, stabiliteit, vliegen, wheelie.
 ## Run: godot --headless --path . --script res://tests/test_rib.gd
 
 var _failures := 0
@@ -19,6 +19,37 @@ func _sim(env: EnvState, rib: RibPhysics, secs: float, cb: Callable = Callable()
 			cb.call(i)
 		rib.step(env, null, 1.0 / 60.0)
 		env.sim_time += 1.0 / 60.0
+
+
+## Planeert eerst rustig (~25 km/u), geeft dan een gasstoot. "hold" = vol gas houden,
+## "ctrl" = gas doseren op de boeghoek (zoals een speler doet), "low_trim" = vol gas met trim 0,4.
+func _wheelie_run(env: EnvState, mode: String) -> Dictionary:
+	var rib := RibPhysics.new()
+	rib.reset_state(0.0, 0.0, 0.0, 0.0)
+	_sim(env, rib, 4.0)
+	rib.trim = 0.4
+	rib.throttle = 0.35
+	_sim(env, rib, 8.0)
+	rib.trim = 0.4 if mode == "low_trim" else 1.0
+	_sim(env, rib, 2.0)
+	var st := {"thr": 0.35, "min": 99.0, "max": 0.0, "peak": 0.0, "t_up": 0.0, "cap": false}
+	_sim(env, rib, 6.0, func(i: int) -> void:
+		var want := 1.0
+		var p := rad_to_deg(rib.trim_angle)
+		if mode == "ctrl" and i > 30:
+			want = clampf(0.55 + (25.0 - p) * 0.03 - rad_to_deg(rib.omega.dot(rib.basis.z)) * 0.012, 0.0, 1.0)
+		st["thr"] = move_toward(st["thr"], want, (1.6 if want > st["thr"] else 2.5) / 60.0)
+		rib.throttle = st["thr"]
+		st["peak"] = maxf(st["peak"], p)
+		if i > 120:   # na 2 s: de gasstoot zelf schiet altijd even door
+			st["min"] = minf(st["min"], p)
+			st["max"] = maxf(st["max"], p)
+		if p > 10.0:
+			st["t_up"] += 1.0 / 60.0
+		if rib.is_capsized():
+			st["cap"] = true)
+	st["v"] = rib.speed * 3.6
+	return st
 
 
 func _initialize() -> void:
@@ -91,6 +122,17 @@ func _initialize() -> void:
 	var max_air: float = air["max"]
 	_assert(max_air > 0.2, "kan vliegen (%.2f s los van het water)" % max_air)
 	_assert(not rib.is_capsized() and not is_nan(rib.pos.x), "landt weer heel")
+
+	# 7. Wheelie: met de motor uitgetrimd een gasstoot geven tilt de boeg hoog uit het water;
+	#    door het gas te doseren hou je hem daar (labiel evenwicht, net als op een fiets)
+	var wh := _wheelie_run(env, "hold")
+	_assert(float(wh["peak"]) > 45.0, "vol gas vasthouden na een gasstoot: boeg schiet steil omhoog (max %.0f°)" % float(wh["peak"]))
+	var wc := _wheelie_run(env, "ctrl")
+	print("     wheelie gedoseerd: %.0f°..%.0f°, %.1f s boven 10°, eind %.0f km/u" % [float(wc["min"]), float(wc["max"]), float(wc["t_up"]), float(wc["v"])])
+	_assert(float(wc["min"]) > 8.0 and float(wc["max"]) < 40.0, "met gas doseren blijft de wheelie tussen 8° en 40°")
+	_assert(float(wc["t_up"]) > 3.0 and not bool(wc["cap"]), "wheelie %.1f s volgehouden zonder om te slaan" % float(wc["t_up"]))
+	var wl := _wheelie_run(env, "low_trim")
+	_assert(float(wl["peak"]) < 22.0, "met de motor half ingetrimd geen wheelie (max %.0f°)" % float(wl["peak"]))
 
 	print("\n=== DONE: %d failure(s) ===" % _failures)
 	quit(1 if _failures > 0 else 0)

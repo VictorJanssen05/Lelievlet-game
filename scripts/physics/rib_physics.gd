@@ -43,6 +43,15 @@ const CG_AFT := 0.30              # m, zwaartepunt achter het midden (motor + be
 const LEG_AREA := 0.06            # m², zijvlak van de motorpoot/skeg (koersstabiliteit)
 const LOW_DRAG := 28.0            # N·s/m per m² nat oppervlak (golfmaken bij lage snelheid)
 const SUBSTEPS := 2
+# --- Wheelie ("vliegen"): boeg hoog op de spiegel door gas te geven met de motor uitgetrimd ---
+# Een uitgetrimde motor duwt de spiegel omlaag en de boeg omhoog (stuwlijn onder en schuin achter het
+# draaipunt), de bestuurder zit achterin en leunt achterover, en zodra de boeg uit het water komt
+# drukt er geen water meer op de voorkant: positieve terugkoppeling. Net als bij een fiets-wheelie
+# is dat een labiel evenwicht: met het gas doseer je de hoek, te veel gas = achterover.
+const WHEELIE_ARM := 0.85         # m, effectieve hefboom van de stuwkracht bij volledig uitgetrimd
+const PUNCH_K := 0.30             # extra moment (N·m per N stuw per 1/s gasstoot): de "hole shot"
+const WHEELIE_DAMP := 160.0      # N·m·s, stampdemping zodra de boeg omhoog staat
+const BOW_AIR := 1.6              # m², luchtlift onder de opstaande bodem (lift ∝ q·sin 2θ)
 
 var pos := Vector3.ZERO
 var basis := Basis.IDENTITY
@@ -74,6 +83,8 @@ var _nrm: Array[Vector3] = []
 var _area: Array[float] = []
 var obstacles: Array = []         # zelfde capsule-formaat als BoatPhysics.obstacles
 var _was_touching := false
+var _prev_throttle := 0.0
+var wheelie := 0.0                # rad, boeghoek t.o.v. het wateroppervlak wanneer de boeg los is (anders 0)
 
 
 func _init() -> void:
@@ -107,7 +118,7 @@ func reset_state(x: float, z: float, compass_heading: float, y: float = 0.0) -> 
 	basis = Basis(Vector3.UP, PI * 0.5 - compass_heading)
 	vel = Vector3.ZERO
 	omega = Vector3.ZERO
-	throttle = 0.0; steer = 0.0
+	throttle = 0.0; steer = 0.0; _prev_throttle = 0.0
 	air_time = 0.0
 	airborne = false
 
@@ -190,6 +201,24 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		thrust = tmag
 		force += tw
 		torque += (basis * prop_local).cross(tw)
+		# wheelie-moment: alleen vooruit, groeit sterk met de trim, plus een gasstoot
+		if tmag > 0.0:
+			var punch := clampf((throttle - _prev_throttle) / dt, 0.0, 3.0)
+			# hoe steiler, hoe meer de stuwlijn door het draaipunt (de spiegel) gaat: het moment valt weg
+			var p_now := asin(clampf(basis.x.y, -1.0, 1.0))
+			var arm_k := clampf(cos(clampf(p_now, 0.0, PI) * 2.0), 0.0, 1.0)
+			var m_w := lerpf(tmag, throttle * T_STATIC, 0.6) * (WHEELIE_ARM * trim * trim + PUNCH_K * punch * trim) * arm_k
+			torque += basis.z * m_w
+	_prev_throttle = throttle
+	# luchtlift onder de opstaande bodem (alleen met boeg omhoog en vaart vooruit)
+	var pitch := asin(clampf(basis.x.y, -1.0, 1.0))
+	var u_air := vel.dot(basis.x)
+	if pitch > 0.05 and u_air > 2.0:
+		var lift := 0.5 * 1.2 * u_air * u_air * BOW_AIR * sin(2.0 * pitch)
+		var lp := basis * Vector3(0.35, 0.0, 0.0)
+		var lf := Vector3.UP * lift
+		force += lf
+		torque += lp.cross(lf)
 
 	# Motorpoot/skeg als kielvlak: zijkracht achterin houdt hem op koers (vinlift ~ 4/rad)
 	var leg_local := Vector3(-LENGTH * 0.5 - 0.15 + CG_AFT, -0.3, 0.0)
@@ -242,6 +271,11 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		impact_count += 1
 	_was_touching = touching
 
+	# Wheelie: de bestuurder vangt het stampen op met zijn lijf (extra stampdemping met de boeg los)
+	var pitch_now := asin(clampf(basis.x.y, -1.0, 1.0))
+	if pitch_now > 0.12:
+		var wq := basis.z * omega.dot(basis.z)
+		torque -= wq * WHEELIE_DAMP * clampf((pitch_now - 0.12) / 0.2, 0.0, 1.0)
 	# Rotatiedemping (water + lucht)
 	torque -= omega * (40.0 + 260.0 * wet_frac)
 
@@ -257,6 +291,8 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	airborne = wet == 0
 	air_time = air_time + dt if airborne else 0.0
 	planing = speed > 5.0 and wet_frac < 0.6
+	var pa := asin(clampf(basis.x.y, -1.0, 1.0))
+	wheelie = pa if pa > deg_to_rad(10.0) and air_time < 0.4 else 0.0   # korte hupjes tellen mee
 	# Veiligheidsnet: nooit NaN of eindeloos zinken
 	if is_nan(pos.x) or is_nan(vel.x):
 		vel = Vector3.ZERO; omega = Vector3.ZERO; pos.y = 0.0; basis = Basis(Vector3.UP, 0.0)

@@ -298,109 +298,25 @@ func _build_tank() -> void:
 
 # ================================================================== Mariner buitenboordmotor
 func _build_motor() -> void:
-	var grey := _mat(Color(0.47, 0.49, 0.52), 0.45)
-	var grey2 := _mat(Color(0.56, 0.58, 0.61), 0.4)        # aluminium poot
-	var dgrey := _mat(Color(0.32, 0.33, 0.35), 0.5)
+	var dgrey := _mat(Color(0.33, 0.34, 0.36), 0.5)
 	var black := _mat(Color(0.04, 0.04, 0.045), 0.45)
-	# spiegelklem (vast aan de boot) met twee T-schroeven
-	_box(Vector3(0.1, 0.24, 0.22), Vector3(TRANSOM_X - 0.06, 0.28, 0.0), dgrey)
-	for zz in [-0.07, 0.07]:
-		_box(Vector3(0.02, 0.02, 0.09), Vector3(TRANSOM_X + 0.06, 0.3, zz), black)
+	var mb := MarinerBuilder.new()
+	# Spiegelklem (vast aan de boot): twee klemmen over de spiegel, kantelbuis, T-schroeven binnen
+	for zz: float in [-0.085, 0.085]:
+		mb._rbox(Vector3(0.05, 0.24, 0.035), 0.01, dgrey, root, Vector3(TRANSOM_X - 0.045, 0.25, zz))
+		mb._rbox(Vector3(0.16, 0.035, 0.035), 0.01, dgrey, root, Vector3(TRANSOM_X + 0.02, 0.385, zz))
+		mb._cyl(0.009, 0.009, 0.1, _mat(Color(0.7, 0.7, 0.72), 0.3), root, Vector3(TRANSOM_X + 0.09, 0.3, zz), Vector3(0.0, 0.0, PI * 0.5), 8)
+		mb._cyl(0.022, 0.022, 0.012, dgrey, root, Vector3(TRANSOM_X + 0.03, 0.3, zz), Vector3(0.0, 0.0, PI * 0.5), 14)
+		mb._rbox(Vector3(0.016, 0.016, 0.09), 0.006, black, root, Vector3(TRANSOM_X + 0.14, 0.3, zz))
+	mb._cyl(0.018, 0.018, 0.22, dgrey, root, Vector3(TRANSOM_X - 0.07, 0.36, 0.0), Vector3(PI * 0.5, 0.0, 0.0), 14)
 	motor_pivot = Node3D.new()
 	motor_pivot.position = Vector3(TRANSOM_X - 0.1, 0.30, 0.0)
 	root.add_child(motor_pivot)
 	motor_tilt = Node3D.new()
 	motor_pivot.add_child(motor_tilt)
-	var t := motor_tilt
-	# bovenkap: grijs, iets schuin aflopende bovenkant, ronde voorkant
-	_box(Vector3(0.46, 0.24, 0.32), Vector3(-0.2, 0.33, 0.0), grey, t)
-	var top := _box(Vector3(0.44, 0.07, 0.3), Vector3(-0.21, 0.47, 0.0), grey, t)
-	top.rotation.z = -0.07
-	var nose := MeshInstance3D.new()
-	var nc := CylinderMesh.new()
-	nc.top_radius = 0.16; nc.bottom_radius = 0.16; nc.height = 0.24
-	nose.mesh = nc
-	nose.material_override = grey
-	nose.position = Vector3(-0.02, 0.33, 0.0)
-	nose.scale = Vector3(0.35, 1.0, 1.0)
-	t.add_child(nose)
-	# rood-oranje streepjes rondom (donkerrood, rood, oranje, lichtoranje)
-	var cols := [Color(0.45, 0.07, 0.08), Color(0.82, 0.12, 0.1), Color(0.95, 0.38, 0.08), Color(0.98, 0.6, 0.16)]
-	for k in 4:
-		_box(Vector3(0.468, 0.017, 0.326), Vector3(-0.2, 0.355 - 0.019 * float(k), 0.0), _mat(cols[k], 0.4), t)
-	# afdekrand (zwart rubber) tussen boven- en onderkap
-	_box(Vector3(0.47, 0.018, 0.33), Vector3(-0.2, 0.215, 0.0), black, t)
-	for zs in [-1.0, 1.0]:
-		var lb := _label("MARINER", 72, 0.00105, Color(0.97, 0.97, 0.97))
-		lb.position = Vector3(-0.21, 0.395, 0.162 * zs)
-		lb.rotation.y = 0.0 if zs > 0.0 else PI
-		t.add_child(lb)
-		var n := _label("20", 80, 0.0011, Color(0.97, 0.97, 0.97))
-		n.position = Vector3(-0.16, 0.12, 0.122 * zs)
-		n.rotation.y = lb.rotation.y
-		t.add_child(n)
-		# schakelhendel + stopschakelaar op de zijkant
-		var sh := _box(Vector3(0.025, 0.12, 0.02), Vector3(-0.05, 0.27, 0.17 * zs), black, t)
-		sh.rotation.z = 0.25
-		_box(Vector3(0.04, 0.03, 0.012), Vector3(0.0, 0.245, 0.166 * zs), dgrey, t)
-	var back := _label("MARINER", 64, 0.0009, Color(0.97, 0.97, 0.97))
-	back.position = Vector3(-0.435, 0.40, 0.0)
-	back.rotation.y = -PI * 0.5
-	t.add_child(back)
-	# onderkap met het "20"-vlak, middenstuk met zwenkas
-	_box(Vector3(0.3, 0.16, 0.24), Vector3(-0.17, 0.13, 0.0), grey, t)
-	_box(Vector3(0.12, 0.3, 0.12), Vector3(-0.02, 0.06, 0.0), dgrey, t)
-	# uitlaathuis + poot
-	_box(Vector3(0.22, 0.14, 0.13), Vector3(-0.17, -0.02, 0.0), grey2, t)
-	_box(Vector3(0.15, 0.5, 0.08), Vector3(-0.17, -0.33, 0.0), grey2, t)
-	_box(Vector3(0.08, 0.08, 0.1), Vector3(-0.06, -0.12, 0.0), grey2, t)
-	# anti-ventilatieplaat, staartstuk, koelwaterrooster, scheg, trimvinnetje
-	_box(Vector3(0.36, 0.014, 0.22), Vector3(-0.2, -0.6, 0.0), grey2, t)
-	var gc := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.055; cm.height = 0.38
-	gc.mesh = cm
-	gc.material_override = grey2
-	gc.position = Vector3(-0.17, -0.72, 0.0)
-	gc.rotation.z = PI * 0.5
-	t.add_child(gc)
-	for zs in [-1.0, 1.0]:
-		_box(Vector3(0.06, 0.035, 0.006), Vector3(-0.12, -0.68, 0.058 * zs), black, t)
-	var sk := _box(Vector3(0.16, 0.14, 0.016), Vector3(-0.13, -0.82, 0.0), grey2, t)
-	sk.rotation.z = 0.25
-	var tab := _box(Vector3(0.08, 0.012, 0.03), Vector3(-0.34, -0.61, 0.0), grey2, t)
-	tab.rotation.z = 0.1
-	# zwarte drieblads schroef
-	prop = Node3D.new()
-	prop.position = Vector3(-0.38, -0.72, 0.0)
-	t.add_child(prop)
-	var hub := MeshInstance3D.new()
-	var hc := CylinderMesh.new()
-	hc.top_radius = 0.035; hc.bottom_radius = 0.045; hc.height = 0.08
-	hub.mesh = hc
-	hub.material_override = black
-	hub.rotation.z = PI * 0.5
-	prop.add_child(hub)
-	for k in 3:
-		var ang := float(k) * TAU / 3.0
-		var bl := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.012, 0.13, 0.085)
-		bl.mesh = bm
-		bl.material_override = black
-		bl.transform = Transform3D(Basis(Vector3.RIGHT, ang) * Basis(Vector3.UP, 0.45), Basis(Vector3.RIGHT, ang) * Vector3(0.0, 0.09, 0.0))
-		prop.add_child(bl)
-	# helmstok: schuin naar voren en naar bakboord, met zwart draaigas
-	var arm_root := Node3D.new()
-	arm_root.position = Vector3(0.02, 0.22, -0.02)
-	arm_root.rotation.y = 0.32
-	t.add_child(arm_root)
-	_rod(Vector3(0.0, 0.0, 0.0), Vector3(0.5, 0.06, 0.0), 0.023, grey, arm_root)
-	_rod(Vector3(0.49, 0.06, 0.0), Vector3(0.62, 0.075, 0.0), 0.025, black, arm_root)
-	tiller_grip = Node3D.new()
-	tiller_grip.position = Vector3(0.56, 0.07, 0.0)
-	arm_root.add_child(tiller_grip)
-
+	mb.build(motor_tilt)
+	prop = mb.prop
+	tiller_grip = mb.tiller_grip
 
 ## motor volgt stuur, trim en toerental
 func pose(steer_ang: float, trim_ang: float, rpm: float, dt: float) -> void:
