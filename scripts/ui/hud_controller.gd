@@ -438,7 +438,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 		"• F: fok normaal/bak/los · Z: midzwaard op/neer · L: water hozen\n" +
 		"• 7: grootzeil strijken/hijsen · 8: fok strijken/hijsen (bv. aanleggen aan lager wal)\n" +
 		"• +/−: windkracht · V: windrichting · C: camera (Volgen / Vrij / Aan boord / Tactiekbord) · R: reset\n" +
-		"• X: 3D-uitlegpijlen · F1–F6: ware wind, schijnbare wind, zeilkracht, zwaardkracht, roerkracht, drift\n" +
+		"• X: 3D-uitlegpijlen · K: 3D CE/CLR/CG-controlepunten (zeilpunt, lateraal punt, zwaartepunt) · F1–F6: wind/krachten/drift\n" +
 		"• Y: parkoertjes (poortjes & boeien op tijd, 1–3 sterren) · Esc: parkoers stoppen · F4 of knop \"Parkoers maken\": parkoers-editor\n\n" +
 		"Zeiltrim, Bemanning & 3D Windtunnel-visualisatie:\n" +
 		"• P: 3D Drukkaart + drukpijlen + CG/CB stabiliteitspunten (blauw=bakken, geel=klapperen, groen=lift, rood=overtrek)\n" +
