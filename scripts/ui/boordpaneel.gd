@@ -94,7 +94,9 @@ func _focus_los() -> void:
 func _process(dt: float) -> void:
 	if not is_open():
 		return
-	if not Pad.actief:      # met het toetsenbord blijven pijltjes en Enter voor de boot
+	# Met het toetsenbord blijven pijltjes en Enter voor de boot. Niet terwijl de muisknop nog ingedrukt is: een knop
+	# die zijn focus kwijtraakt vergeet de klik (na gebruik van de controller kunnen deze knoppen focus krijgen).
+	if not Pad.actief and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_focus_los()
 	_t -= dt
 	if _t <= 0.0:

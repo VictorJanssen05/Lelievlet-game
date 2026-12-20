@@ -112,6 +112,20 @@ func _bewaren() -> void:
 	Voorkeuren.zet("hud", 1)
 
 
+## Echte muisklik midden op een element.
+func _klik(c: Control) -> void:
+	var p: Vector2 = root.get_screen_transform() * (c.get_global_transform_with_canvas() * (c.size * 0.5))
+	for neer: bool in [true, false]:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = neer
+		b.button_mask = MOUSE_BUTTON_MASK_LEFT if neer else 0 as MouseButtonMask
+		b.position = p
+		b.global_position = p
+		Input.parse_input_event(b)
+		await _wait(4)
+
+
 func _spel() -> void:
 	print("-- in het spel")
 	var gs: Node = root.get_node("GameState")
@@ -172,6 +186,48 @@ func _spel() -> void:
 	_assert(m.wind_level == w + 1, "wind mag bij vrij zeilen")
 	await _tik(KEY_TAB)
 	_assert(not m.paneel.is_open(), "Tab sluit het weer")
+
+	# na gebruik van de controller moet de muis het paneel nog steeds kunnen bedienen
+	var pc: PadController = root.get_node("PadController")
+	m.paneel.open(0)
+	pc._zet_actief(0)
+	await _wait(5)
+	await _klik(_knop(m.paneel, "Boot en trim"))
+	_assert(m.paneel._tab == Boordpaneel.Tab.BOOT and not Pad.actief, "na de controller: muisklik op een tabblad van het boordpaneel werkt")
+	await _wait(2)
+	_assert(root.gui_get_focus_owner() == null, "na de klik zijn de pijltjes weer voor de boot")
+	await _klik(_knop(m.paneel, "Sluiten"))
+	_assert(not m.paneel.is_open(), "muisklik op Sluiten werkt")
+
+	# ontwikkelmodus: alle trim vast in beeld
+	_assert(not m.ontwikkel.visible, "ontwikkelmodus staat standaard uit")
+	Voorkeuren.zet("ontwikkel", true)
+	await _wait(3)
+	_assert(m.ontwikkel.visible and m.ontwikkel._trim.visible and m.hud._schuiven[0].visible and m.hud._schuiven[1].visible, "ontwikkelmodus: trimpaneel en schuiven in beeld")
+	for s: String in ["crew_count", "crew_trim_x", "crew_hike_z", "piekeval", "outhaul", "jib_lead"]:
+		var sl: HSlider = m.ontwikkel._trim.find_child(s, true, false)
+		sl.value = sl.max_value
+		_assert(is_equal_approx(float(m.input_state[s]), sl.max_value), "trimschuif %s werkt" % s)
+	_assert(not m.input_state["auto_hike"], "zelf uitzitten zet vanzelf uitzitten uit")
+	bord = m.input_state["board"]
+	await _klik(_knop(m.ontwikkel, "Zwaard"))
+	_assert(m.input_state["board"] != bord, "muisklik op de zwaardknop werkt")
+	m._toggle_board()
+	for t: String in ["Wind −", "Wind:", "Camera", "Fok", "Druk", "Stroom", "Pijlen", "Trim", "Hozen", "Grafiek", "Cijfers"]:
+		_assert(_knop(m.ontwikkel, t) != null, "ontwikkelmodus heeft de knop %s" % t)
+	await _klik(_knop(m.ontwikkel, "Pijlen"))
+	_assert(m.explain.active, "knop Pijlen zet de pijlen aan")
+	m.explain.toggle()
+	await _tik(KEY_B)
+	_assert(not m.ontwikkel._trim.visible and not m.paneel.is_open(), "B verbergt het trimpaneel")
+	await _tik(KEY_TAB)
+	_assert(m.paneel.is_open() and not m.ontwikkel.visible, "het boordpaneel gaat voor")
+	await _tik(KEY_TAB)
+	Voorkeuren.zet("ontwikkel", false)
+	await _wait(3)
+	_assert(not m.ontwikkel.visible and not m.hud._schuiven[0].visible, "ontwikkelmodus uit: alles weer weg")
+	m.input_state["crew_count"] = 2
+	m.input_state["auto_hike"] = true
 
 	# R alleen na vasthouden
 	m.phys.pos.x += 30.0
