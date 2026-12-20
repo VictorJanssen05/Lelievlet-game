@@ -2,8 +2,8 @@ class_name ForceCentreOverlay
 extends Node3D
 ## Live 3D markers for the aerodynamic centre of effort (CE), lateral resistance centre (CLR),
 ## and centre of gravity (CG). Coordinates are in the same boat-local model frame as BoatPhysics.
-## CE/CLR are longitudinal resultant centres; their displayed heights are explanatory projections,
-## not a claim that the full 3D pressure centroid has been solved.
+## Signed centres of horizontal side force. CLR includes hull and board.
+## Forces along the boat also contribute to yaw, reported separately in T.
 
 var _rudder: MeshInstance3D
 var _rudder_label: Label3D
@@ -91,11 +91,10 @@ func update_from_physics(phys: BoatPhysics) -> void:
 	_rudder.global_position = boat_xform * cp
 	_rudder_label.global_position = _rudder.global_position + Vector3.DOWN * 0.4
 	_rudder_label.text = "Roer  %+.0f Nm" % float(phys.telemetry.get("roer_gier_Nm", 0.0))
-	# CE is the resultant aerodynamic lateral-force centre. Its x comes from the live force/moment
-	# resultant; y is taken from the VLM sail-force centroid for a useful 3D indication.
-	var ce_local := Vector3(phys.ce, phys.vlm.ce_local.y, 0.0)
-	# CLR is the resultant of the modelled underwater lateral forces. Show it below the live waterline.
-	var clr_local := Vector3(phys.clr, -maxf(0.08, phys.draft_body * 0.55), 0.0)
+	# Transform from body to world only once: heel already moves the
+	# sail panels to lee and the immersed centreline to windward.
+	var ce_local: Vector3 = phys.telemetry.get("ce_local_m", Vector3.ZERO)
+	var clr_local: Vector3 = phys.telemetry.get("clr_local_m", Vector3.ZERO)
 	var cg_local := phys.hydro.cg_local
 	var ce_world := boat_xform * ce_local
 	var clr_world := boat_xform * clr_local
@@ -108,11 +107,15 @@ func update_from_physics(phys: BoatPhysics) -> void:
 	_cg_label.global_position = cg_world + Vector3(0.0, 0.28, 0.0)
 	_ce_label.text = "CE  x=%+.2f m" % phys.ce
 	_clr_label.text = "CLR  x=%+.2f m" % phys.clr
-	_cg_label.text = "CG"
+	var upwind := float(phys.telemetry.get("luff_rate_deg_s", 0.0))
+	_cg_label.text = "CG  ·  %s %.1f°/s" % ["oploeven" if upwind >= 0.0 else "afvallen", absf(upwind)]
 	_arm_mesh.clear_surfaces()
 	if not (_ce.visible and _clr.visible):
 		return
 	_arm_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _arm_line.material_override)
+	var projected := Vector3(ce_world.x, clr_world.y, ce_world.z)
 	_arm_mesh.surface_add_vertex(ce_world)
+	_arm_mesh.surface_add_vertex(projected)
+	_arm_mesh.surface_add_vertex(projected)
 	_arm_mesh.surface_add_vertex(clr_world)
 	_arm_mesh.surface_end()

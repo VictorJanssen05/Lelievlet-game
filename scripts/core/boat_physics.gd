@@ -705,10 +705,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	sail_force_vec = f_local
 
 	# Convert into VletSim surge/sway/roll/yaw + Godot pitch/heave
-	var fx_tot := f_local.x
-	var fy_tot := -f_local.z         # VletSim +y = port = -Z_godot
+	# Fossati §7.2, figs 7.5–7.6. Heading rotates about world up.
+	# Project r × F once. This includes the drive acting to leeward at heel.
+	var sail_world := basis * f_local
+	var sail_yaw := (basis * t_local).y
+	var sail_port := sail_world.dot(port)
+	var fx_tot := sail_world.dot(fwd)
+	var fy_tot := sail_port         # VletSim +y = port = -Z_godot
 	var k_tot := t_local.x           # Roll about +X (+ = heel to starboard)
-	var n_tot := t_local.y           # Yaw about +Y (+ = turn to port)
+	var n_tot := sail_yaw           # Yaw about +Y (+ = turn to port)
 	var m_pitch := t_local.z         # Pitch about +Z (+ = bow up, - = bow down!)
 
 	# Add exact 3D submerged hull hydrostatic & damping torques + Analytical Free-Surface Effect + Gybe Impulse + Boom-in-Water!
@@ -716,7 +721,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	#  free-surface loss of stability comes out of the hydrostatic moment itself, no extra term)
 	k_tot += hydro_torque_local.x
 	m_pitch += hydro_torque_local.z
-	n_tot += hydro_torque_local.y * 0.25
+	n_tot += (hydro.buoy_torque_world.y + hydro.damp_torque_world.y) * 0.25
 
 	# Accidental gybe ("klapgijp") angular-momentum jolt when boom slams the grootschoot stop
 	k_tot += main_cloth.gybe_roll_Nm
@@ -747,7 +752,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	fx_tot += f_hull_wind.x
 	fy_tot += -f_hull_wind.z
 	k_tot += m_hull_wind.x
-	n_tot += m_hull_wind.y
+	n_tot += (basis * m_hull_wind).y
 	m_pitch += m_hull_wind.z
 
 	var aw_rig: Vector3 = wind_at_local.call(Vector3(mast_x_local, 2.8, 0.0))
@@ -756,7 +761,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var r_rig := Vector3(mast_x_local, 2.8, 0.0) - cg_l
 	var t_rig := r_rig.cross(f_rig)
 	fx_tot += f_rig.x; fy_tot += -f_rig.z
-	k_tot += t_rig.x; n_tot += t_rig.y; m_pitch += t_rig.z
+	k_tot += t_rig.x; n_tot += (basis * t_rig).y; m_pitch += t_rig.z
 
 	# ---- 6. Trim-Coupled Hull Resistance (ITTC-1957 + Delft Froude + Bow Blockage + Transom + Wave Orbital Surfing) ----
 	var u_water := u - u_orb
@@ -819,7 +824,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var diep_z := float(zw_cfg["diepte_m"]) * board_exposed_fraction
 	var x_z := float(zw_cfg["x"]) - (1.0 - board) * 0.25
 	var z_z := diep - diep_z * 0.5
-	var y_z := -z_z * sphi
+	var waterline_y := hydro.keel_y_local + draft_body
+	var board_y := waterline_y + z_z
+	var hull_y := hydro.lateral_centre.y
+	var y_z := (basis * (Vector3(x_z - 2.85, board_y, 0.0) - cg_l)).dot(port)
 	var uxz := u_water - r * y_z
 	var uyz := (v_water + r * (x_z - x_cg_vs) - p_roll * z_z) * cphi
 	var vl_z := sqrt(uxz * uxz + uyz * uyz)
@@ -853,8 +861,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
 	# For side force the span is vertical. Mirror the immersed draft at the waterline.
 	var ar_rl := (2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) / opp_rl) if opp_rl > 1e-4 else 0.0
-	var x_rl := float(rl_cfg["x"]) - pitch * 2.2
-	var y_rl := -diep * sphi
+	var x_rl := float(rl_cfg["x"]) + hydro.lateral_centre.x - hydro.lateral_rest_x
+	var y_rl := (basis * (Vector3(x_rl - 2.85, hull_y, hydro.lateral_centre.z) - cg_l)).dot(port)
 	var uxrl := u_water - r * y_rl
 	var uyrl := (v_water + r * (x_rl - x_cg_vs) - p_roll * diep) * cphi
 	var vl_rl := sqrt(uxrl * uxrl + uyrl * uyrl)
@@ -877,6 +885,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# 6-strip hull cross-flow drag
 	var som_dw := 0.0
+	var strip_load := 0.0
 	if ah.has("romp_dwarsstroming") and in_water > 0.5:
 		var dw_cfg: Dictionary = ah["romp_dwarsstroming"]
 		var n_str := int(dw_cfg["stroken"])
@@ -894,6 +903,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 			k_tot += y_dw * (f_i * sphi) - diep * fy_i
 			var dn_i := (xi - x_cg_vs) * fy_i
 			n_tot += dn_i; water_fy += fy_i; water_n += dn_i; som_dw += f_i
+			strip_load += absf(fy_i)
 
 	# Local through-water velocity at the stern includes yaw, leeway, waves and roll.
 	rudder_ventilation = clampf((absf(phi) - deg_to_rad(24.0)) / deg_to_rad(26.0), 0.0, 0.65)
@@ -944,7 +954,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		rudder_side_force = roer_fy
 		fx_tot += roer_fx; fy_tot += roer_fy
 		k_tot += rudder_moment.x
-		n_tot += rudder_moment.y
+		n_tot += (basis * rudder_moment).y
 		m_pitch += rudder_moment.z
 
 	# No independent helm impulse: at zero local flow all rudder loads vanish.
@@ -959,7 +969,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	n_tot += -float(d_cfg["gierdemping"]) * r
 	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u * v * in_water
 	n_tot += munk
-	n_tot += 480.0 * hydro.heel_asymmetry * u * absf(u) * in_water
+	# First estimate of resistance line through the submerged hull.
+	var drag_yaw := (basis * (hydro.cb_local - cg_l)).dot(port) * signf(u_water) * r_tot
+	# Retain the empirical asymmetric hull couple, separate from the
+	# lateral-force centre. Use water-relative speed, including in waves.
+	var asym_yaw := 480.0 * hydro.heel_asymmetry * u_water * absf(u_water) * in_water
+	n_tot += drag_yaw + asym_yaw
 
 	# ---- 9. Shore beaching collision (landSDF) ----
 	on_land = false
@@ -1075,7 +1090,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	main_f = vlm.main_force.length() * main_hoist
 	jib_f = vlm.jib_force.length() * jib_hoist
 	sail_force = main_f + jib_f
-	drive = sail_force_vec.x
+	drive = sail_world.dot(fwd)
 	stall_main = vlm.main_stall_avg > 0.5
 	stall_jib = vlm.jib_stall_avg > 0.5 and jib_mode == "normal"
 
@@ -1083,10 +1098,27 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var a_stall_z := float(zw_cfg["clmax"]) / (TAU * ar_z / (ar_z + 2.0)) + deg_to_rad(3.0)
 	board_load = absf(a_z) / maxf(a_stall_z, 0.05)
 
-	var ce_result := resultant_lateral_centre_x(cg_l.x, cg_l.z, f_local, t_local, vlm.ce_local.x)
-	ce = float(ce_result.x)
-	var clr_result := lateral_resistance_centre_x(x_cg_vs, water_fy, water_n, water_yfx, x_cg_vs)
+	# Signed first moments of the lateral forces, separate from the yaw
+	# produced by fore/aft forces. A cancelling force couple has no centre.
+	var ce_sum := Vector3.ZERO
+	var ce_load := 0.0
+	var port_local := basis_inv * port
+	for k in range(vlm.panel_force.size()):
+		var side_load := vlm.panel_force[k].dot(port_local) * (main_hoist if k < vlm.n_main else jib_hoist)
+		ce_sum += vlm.panel_point[k] * side_load
+		ce_load += absf(side_load)
+	var ce_valid := absf(sail_port) >= maxf(1.0, 0.10 * ce_load)
+	var ce_point := ce_sum / sail_port if ce_valid else vlm.ce_local
+	ce = ce_point.x
+	var clr_load := absf(zwaard_fy) + absf(romp_lateraal_fy) + strip_load
+	var clr_result := lateral_resistance_centre_x(x_cg_vs, water_fy, water_n, water_yfx, x_cg_vs, maxf(1.0, 0.10 * clr_load))
 	clr = float(clr_result.x) - 2.85
+	var clr_y := hull_y + (board_y - hull_y) * zwaard_fy / water_fy if clr_result.defined else hull_y
+	var clr_z := hydro.lateral_centre.z * (romp_lateraal_fy + som_dw * cphi) / water_fy if clr_result.defined else 0.0
+	var clr_point := Vector3(clr, clr_y, clr_z)
+	var separation := basis * (ce_point - clr_point)
+	var side_yaw := (basis * (ce_sum - cg_l * sail_port)).dot(fwd)
+	var drive_yaw := sail_yaw - side_yaw
 	lat_force = -water_fy
 	flooded = hydro.flooded
 	if hydro.crew_positions.size() > 0:
@@ -1127,8 +1159,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"vlm_slot_downwash_span": vlm.slot_downwash_span.duplicate(),
 		"vlm_slot_upwash_jib_deg": vlm.slot_upwash_jib_deg,
 		"vlm_slot_downwash_main_deg": vlm.slot_downwash_main_deg,
-		"main_drive_N": vlm.main_force.x,
-		"jib_drive_N": vlm.jib_force.x,
+		"main_drive_N": (basis * vlm.main_force).dot(fwd) * main_hoist,
+		"jib_drive_N": (basis * vlm.jib_force).dot(fwd) * jib_hoist,
 		"main_sheet_tension_N": main_cloth.main_sheet_tension_N,
 		"jib_sheet_tension_N": jib_cloth.jib_sheet_tension_N,
 		"gaff_twist_deg": rad_to_deg(absf(main_cloth.gaff_twist_rad)),
@@ -1174,19 +1206,29 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"drifthoek_graden": rad_to_deg(leeway),
 		"roer_N": froer,
 		"ce_x_m": ce,
-		"ce_resultant_defined": bool(ce_result.defined),
+		"ce_resultant_defined": ce_valid,
+		"ce_local_m": ce_point,
+		"clr_local_m": clr_point,
+		"ce_clr_cross_m": separation.dot(stbd),
+		"heel_drive_yaw_Nm": drive_yaw,
+		"hull_asym_yaw_Nm": asym_yaw,
+		"hull_drag_yaw_Nm": drag_yaw,
+		"luff_rate_deg_s": rad_to_deg(r) * signf(sin(wr)) if ws_eff > 0.1 else 0.0,
+		"zeil_zij_gier_Nm": side_yaw,
+		"main_yaw_Nm": (basis * vlm.main_torque).y * main_hoist,
+		"jib_yaw_Nm": (basis * vlm.jib_torque).y * jib_hoist,
 		"clr_x_m": clr,
 		"clr_resultant_defined": bool(clr_result.defined),
-		"ce_clr_lead_m": ce - clr,
-		"sail_Fx_N": f_local.x,
-		"sail_Fport_N": -f_local.z,
-		"sail_Fup_N": f_local.y,
-		"grootzeil_Fx_N": vlm.main_force.x * main_hoist,
-		"grootzeil_Fport_N": -vlm.main_force.z * main_hoist,
-		"fok_Fx_N": vlm.jib_force.x * jib_hoist,
-		"fok_Fport_N": -vlm.jib_force.z * jib_hoist,
-		"sail_lateral_force_N": -f_local.z,
-		"sail_yaw_moment_Nm": t_local.y,
+		"ce_clr_lead_m": separation.dot(fwd),
+		"sail_Fx_N": sail_world.dot(fwd),
+		"sail_Fport_N": sail_port,
+		"sail_Fup_N": sail_world.y,
+		"grootzeil_Fx_N": (basis * vlm.main_force).dot(fwd) * main_hoist,
+		"grootzeil_Fport_N": (basis * vlm.main_force).dot(port) * main_hoist,
+		"fok_Fx_N": (basis * vlm.jib_force).dot(fwd) * jib_hoist,
+		"fok_Fport_N": (basis * vlm.jib_force).dot(port) * jib_hoist,
+		"sail_lateral_force_N": sail_port,
+		"sail_yaw_moment_Nm": sail_yaw,
 		"water_lateral_force_N": water_fy,
 		"water_yaw_moment_Nm": water_n,
 		"water_lateral_fx_moment_Nm": water_yfx,
@@ -1204,8 +1246,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"zwaard_blootstellingsfractie": board_exposed_fraction,
 		"roer_inflow_speed_ms": vl_ro,
 		"roer_zog_factor": lerpf(1.0, wake_speed, wake_share),
-		"roer_gier_Nm": rudder_moment.y,
-		"zeilen_gier_Nm": t_local.y,
+		"roer_gier_Nm": (basis * rudder_moment).y,
+		"zeilen_gier_Nm": sail_yaw,
 		"romp_zwaard_gier_Nm": water_n,
 		"roer_cp_local": rudder_cp_model,
 		"roer_local_forward_flow_ms": ux_ro,

@@ -90,6 +90,7 @@ var panel_backwind: PackedFloat32Array = PackedFloat32Array()
 var panel_stall: PackedFloat32Array = PackedFloat32Array()
 var panel_alpha_deg: PackedFloat32Array = PackedFloat32Array()
 var panel_wrong_side: PackedByteArray = PackedByteArray()
+var panel_point := PackedVector3Array()
 var panel_force: PackedVector3Array = PackedVector3Array()
 # Orthogonal decomposition of each resultant panel load in its local flow/span basis.
 var panel_lift_force: PackedVector3Array = PackedVector3Array()
@@ -179,6 +180,7 @@ func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int 
 	panel_dp_n.resize(n_total); panel_dp_lee.resize(n_total)
 	panel_luff.resize(n_total); panel_backwind.resize(n_total); panel_stall.resize(n_total)
 	panel_alpha_deg.resize(n_total); panel_wrong_side.resize(n_total)
+	panel_point.resize(n_total)
 	panel_force.resize(n_total); panel_lift_force.resize(n_total); panel_drag_force.resize(n_total); panel_span_force.resize(n_total); panel_decomposition_valid.resize(n_total)
 	panel_center.resize(n_total); panel_normal.resize(n_total)
 	panel_chord_dir.resize(n_total); panel_v_eff.resize(n_total)
@@ -670,6 +672,7 @@ func solve(
 		var s_idx := j_idx if is_main else (n_main_v + j_idx)
 		var area := _area[k]
 		var b_pt := Vector3(_bnd_xyz[k3], _bnd_xyz[k3 + 1], _bnd_xyz[k3 + 2])
+		panel_point[k] = b_pt
 		var n_vec := Vector3(_norm_xyz[k3], _norm_xyz[k3 + 1], _norm_xyz[k3 + 2])
 		var c_hat := Vector3(_chord_xyz[k3], _chord_xyz[k3 + 1], _chord_xyz[k3 + 2])
 		var dl := Vector3(_bnd_dl[k3], _bnd_dl[k3 + 1], _bnd_dl[k3 + 2])

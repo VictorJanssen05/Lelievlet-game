@@ -82,5 +82,46 @@ func _init() -> void:
 	_assert(peak_force < 1e-6 and absf(boat.rudder_stock_moment_Nm) < 1e-6, "No rudder load in still water at rest")
 	_assert(absf(rad_to_deg(boat.rudder * boat.rudder_max_angle_rad) - 85.0) < 1e-5, "Manual helm reaches 85 degrees")
 
+	# Compare the same free manoeuvre on both tacks. No course controller.
+	for side in [1.0, -1.0]:
+		var loose := _round_up(model, side, true)
+		var trimmed := _round_up(model, side, false)
+		_assert(loose.angle < trimmed.angle and loose.angle < 50.0 and loose.peak > 0.0,
+			"Centred helm, loose jib: %.1f° vs trimmed %.1f° after 10 s, peak %.1f°/s" % [loose.angle, trimmed.angle, loose.peak])
+		_assert(loose.helm < 1e-6 and trimmed.helm < 1e-6, "No steering input on either run")
+		_assert(loose.moment_error < 0.05, "Sail yaw matches independent world-vertical sum over panels")
+
 	print("\n%s: %d failure(s)" % ["OK" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _round_up(model: ModelData, side: float, loose: bool) -> Dictionary:
+	var env := EnvState.new()
+	env.wind_speed = 6.2
+	env.gust_enabled = false
+	env.wind_from = 0.0
+	env.wind_base_from = 0.0
+	env.rebuild_waves()
+	var b := BoatPhysics.new()
+	b.load_config()
+	b.init_geometry(model)
+	b.reset_state(0.0, 0.0, deg_to_rad(50.0) * side)
+	b.u = 2.5
+	var peak := 0.0
+	var helm := 0.0
+	var moment_error := 0.0
+	for frame in range(600):
+		var basis := b.get_boat_basis()
+		b.step({"rudder": 0.0, "sheet": 0.0, "jib_sheet": 1.0 if loose else 0.16,
+			"jib_mode": "los" if loose else "normal", "board": 1.0}, env, null, 1.0 / 60.0)
+		env.sim_time += 1.0 / 60.0
+		peak = maxf(peak, float(b.telemetry.luff_rate_deg_s))
+		helm = maxf(helm, absf(b.rudder))
+		# Compare only on fresh VLM steps, before cached torques age by a tick.
+		if frame % b.vlm_rhs_stride == 0:
+			var moment := 0.0
+			for k in range(b.vlm.panel_force.size()):
+				var arm := basis * (b.vlm.panel_point[k] - b.hydro.cg_local)
+				moment += arm.cross(basis * b.vlm.panel_force[k]).y
+			moment_error = maxf(moment_error, absf(moment - float(b.telemetry.zeilen_gier_Nm)))
+	return {"angle": absf(rad_to_deg(b.get_compass_heading())), "peak": peak, "helm": helm, "moment_error": moment_error}

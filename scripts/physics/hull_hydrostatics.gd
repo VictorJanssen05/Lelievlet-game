@@ -92,6 +92,13 @@ var transom_area: float = 0.0
 var gunwale_min_freeboard: float = 0.45
 var flooded: bool = false
 var wet_count: int = 0
+# Side projection of the clipped wet mesh, accumulated in model coordinates.
+# A geometric approximation for the hull part of CLR, not the buoyancy centre.
+var lateral_centre := Vector3.ZERO
+var lateral_rest_x := 0.0
+var _transverse := Vector3.BACK
+var _lateral_area := 0.0
+var _lateral_sum := Vector3.ZERO
 var heel_asymmetry: float = 0.0
 
 # Zero-allocation scratch accumulators for integrate_hydrostatics()
@@ -268,6 +275,9 @@ func _accum_sub_tri(
 		damp_torque_world += r_cg.cross(f_damp)
 
 	_acc_s_wet += area
+	var projected := area * absf(wn.dot(_transverse))
+	_lateral_area += projected
+	_lateral_sum += (l0 + l1 + l2) * (projected / 3.0)
 	if wn.y < -0.05:
 		var a_wp_i := area * (-wn.y)
 		_acc_awp += a_wp_i
@@ -334,7 +344,9 @@ func _clip_and_accum_tri(
 
 func _calibrate_upright_reference() -> void:
 	var y_test := 0.0
+	_transverse = Vector3.BACK
 	for _it in range(30):
+		_lateral_area = 0.0; _lateral_sum = Vector3.ZERO
 		buoy_force_world = Vector3.ZERO
 		buoy_torque_world = Vector3.ZERO
 		_acc_s_wet = 0.0; _acc_bow_a = 0.0; _acc_tr_a = 0.0
@@ -352,6 +364,7 @@ func _calibrate_upright_reference() -> void:
 				continue
 			var ln := _tri_n[i]
 			_clip_and_accum_tri(_v_world[ia], _v_world[ib], _v_world[ic], _v_local[ia], _v_local[ib], _v_local[ic], da, db, dc, ln, ln, _tri_zone[i], false)
+		lateral_rest_x = _lateral_sum.x / maxf(_lateral_area, 1e-6)
 		ref_bow_proj_area = maxf(_acc_bow_a, 0.03)
 		ref_stern_area = maxf(_acc_tr_a, 0.05)
 		ref_s_nat = maxf(_acc_s_wet, 4.0)
@@ -507,6 +520,8 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 ## Transforms the 64 shared hull vertices ONCE (with inlined wave lookup) -> ultra-fast (< 1 ms/step)!
 func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omega_w: Vector3, env: EnvState, orb_y: float = 0.0) -> void:
 	_sample_wave_patch(pos_w, basis_w, env)
+	_transverse = basis_w.x.cross(Vector3.UP).normalized()
+	_lateral_area = 0.0; _lateral_sum = Vector3.ZERO
 	_cur_cg_w = pos_w + basis_w * cg_local
 	_cur_vel_y = vel_w.y
 	_cur_orb_y = orb_y
@@ -579,6 +594,9 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 			damp_force_world += f_damp
 			damp_torque_world += r_cg.cross(f_damp)
 			_acc_s_wet += area
+			var projected := area * absf(wn.dot(_transverse))
+			_lateral_area += projected
+			_lateral_sum += (_v_local[ia] + _v_local[ib] + _v_local[ic]) * (projected / 3.0)
 			if wn.y < -0.05:
 				var a_wp_i := area * (-wn.y)
 				_acc_awp += a_wp_i
@@ -608,6 +626,7 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 	gunwale_min_freeboard = min_fb
 
 	submerged_volume = maxf(buoy_force_world.y, 0.0) / (RHO_W * G)
+	lateral_centre = _lateral_sum / _lateral_area if _lateral_area > 1e-6 else Vector3(lateral_rest_x, 0.0, 0.0)
 	s_nat_live = maxf(_acc_s_wet, 0.5)
 	awp_live = maxf(_acc_awp, 0.5)
 	draft_live = clampf(max_d, 0.05, 0.85)
