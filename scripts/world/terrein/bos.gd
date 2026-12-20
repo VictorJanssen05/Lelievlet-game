@@ -1,82 +1,148 @@
 class_name Bos
 extends RefCounted
-## De duizenden bomen rond de plas. Ze staan in vakken, zodat wat buiten beeld is niet getekend wordt, en elk vak
-## heeft een dichtbij- en een veraf-versie van de kronen.
+## Het bos rond de plas: duizenden kaartjes met foto's van onze eigen terreinbomen (assets/bos, gemaakt met
+## tools/foto_bomen.gd). Een kaartje draait met de camera mee en kiest de foto die bij de kijkrichting hoort.
+## Het bos is alleen uiterlijk: de luwte komt uit LakeData.shelter_at.
 
-const VAK := 200.0
-const DICHTBIJ := 260.0      # vanaf hier de eenvoudige kroon
+const MAP := "res://assets/bos/"
+const VAK := 200.0           # wat buiten beeld is wordt per vak overgeslagen
+const HOEKEN := 8            # foto's rondom per soort
+const DIEP := 170.0          # zo ver vanaf de oever loopt het bos door
 
+## Gewone boom; elke soort wijkt daarvan af. Velden: zie TerreinGroen.boom().
+const BASIS := {"zaad": 21, "stammen": 1, "schuin": 0.03, "voet": 0.0, "niv_blad": false, "hoog": 8.5, "dik": 0.24, "niv": 3,
+	"kids": [0, 8, 10, 18], "vanaf": 0.22, "spreid": 1.0, "kort": 0.42, "krom": 0.10, "licht": 0.20, "stap": 0.4,
+	"blad": 7, "blad_m": 0.21, "blad_op": 0.2, "kleur": Vector3(0.62, 0.72, 0.36)}
+const SOORTEN := {
+	"eik": {"kort": 0.45, "kleur": Vector3(0.58, 0.69, 0.34)},
+	"beuk": {"zaad": 23, "hoog": 9.5, "kort": 0.36, "kleur": Vector3(0.64, 0.73, 0.36)},
+	"linde": {"zaad": 64, "hoog": 9.0, "spreid": 0.85, "kort": 0.38, "kleur": Vector3(0.60, 0.74, 0.38)},
+	"els": {"zaad": 22, "hoog": 7.5, "spreid": 0.85, "kleur": Vector3(0.52, 0.66, 0.36)},
+	"berk": {"zaad": 31, "hoog": 11.0, "spreid": 0.45, "kort": 0.30, "licht": 0.5, "kids": [0, 5, 7, 18], "kleur": Vector3(0.70, 0.76, 0.38), "schors": Vector3(3.0, 3.0, 2.8)},
+	"wilg": {"zaad": 41, "hoog": 5.5, "stammen": 2, "schuin": 0.35, "voet": 0.2, "licht": -0.55, "kort": 0.62, "kleur": Vector3(0.72, 0.82, 0.54)},
+	"hazelaar": {"zaad": 51, "hoog": 2.6, "stammen": 5, "schuin": 0.7, "voet": 0.3, "dik": 0.06, "vanaf": 0.05, "kort": 0.55, "kids": [0, 5, 6, 8], "blad": 8, "kleur": Vector3(0.62, 0.74, 0.38)},
+	"vlier": {"zaad": 57, "hoog": 3.0, "stammen": 6, "schuin": 0.45, "voet": 0.35, "dik": 0.06, "vanaf": 0.05, "kort": 0.48, "kids": [0, 5, 6, 8], "blad": 8, "kleur": Vector3(0.54, 0.68, 0.36)},
+}
 
-## Boomkroon voor de duizenden bomen rond de plas: plukken blad op kaartjes rond een donkere kern (straal ongeveer 1).
-static func kroon_mesh(kaartjes: int, kern: bool) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 12
-	var bollen := [[Vector3(0, 0.1, 0), 0.75], [Vector3(0.45, -0.15, 0.2), 0.55], [Vector3(-0.4, -0.1, -0.25), 0.58], [Vector3(0.1, -0.25, -0.5), 0.5], [Vector3(-0.15, 0.45, 0.2), 0.5], [Vector3(0.3, 0.3, -0.3), 0.45]]
-	var groot := sqrt(78.0 / kaartjes)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in kaartjes:
-		var bol: Array = bollen[i % bollen.size()]
-		var d := Vector3(rng.randfn(), rng.randfn() + 0.25, rng.randfn()).normalized()
-		var c: Vector3 = bol[0] + d * float(bol[1]) * rng.randf_range(0.60, 1.0)
-		var n := (d + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.35).normalized()
-		var x := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized().rotated(n, rng.randf() * TAU)
-		var y := n.cross(x)
-		var h := rng.randf_range(0.34, 0.50) * minf(groot, 1.6)
-		var id := rng.randf()
-		for q in [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]:
-			var p: Vector3 = c + x * h * q[0] + y * h * q[1]
-			var ao := 0.45 + 0.55 * clampf((p.y + 0.9) / 1.6, 0.0, 1.0)
-			st.set_color(Color(ao, ao, ao))
-			st.set_uv(Vector2(q[0] * 0.5 + 0.5, q[1] * 0.5 + 0.5))
-			st.set_uv2(Vector2(id, 0))
-			st.set_normal((c + (p - c) * 0.6 + Vector3(0, 0.25, 0)).normalized())
-			st.add_vertex(p)
-	if not kern:
-		return st.commit()
-	var sph := SphereMesh.new()
-	sph.radius = 1.0
-	sph.height = 2.0
-	sph.radial_segments = 7
-	sph.rings = 4
-	var a := sph.get_mesh_arrays()
-	for bol in bollen.slice(0, 4):
-		for k in a[Mesh.ARRAY_INDEX]:
-			var v: Vector3 = a[Mesh.ARRAY_VERTEX][k]
-			st.set_color(Color(0.7, 0.7, 0.7))
-			st.set_uv(Vector2(-1, 0))
-			st.set_uv2(Vector2.ZERO)
-			st.set_normal(v)
-			st.add_vertex(bol[0] + v * float(bol[1]) * 0.60)
-	return st.commit()
+## Van de oever naar binnen: meter vanaf de waterlijn, planten per 100 m2, hoogte en welke soorten.
+const ZONES := [
+	{"van": 1.5, "tot": 7.0, "dicht": 9.0, "laag": 2.2, "hoog": 4.6, "soorten": ["hazelaar", "vlier"]},
+	{"van": 4.0, "tot": 13.0, "dicht": 1.6, "laag": 8.0, "hoog": 14.0, "soorten": ["els", "wilg", "els", "wilg", "berk"]},
+	{"van": 11.0, "tot": 45.0, "dicht": 2.7, "laag": 14.0, "hoog": 23.0, "soorten": ["eik", "beuk", "linde", "eik", "els", "berk"]},
+	{"van": 45.0, "tot": DIEP, "dicht": 1.2, "laag": 17.0, "hoog": 26.0, "soorten": ["eik", "beuk", "linde", "berk"]},
+]
+
+var mat: ShaderMaterial = null
+## Voor BosDichtbij: per vak [plek, soort, schaal, breedte, draaiing (0..1), kleur]
+var bomen := {}
 
 
-static func zet(ouder: Node3D, dichtbij: Mesh, veraf: Mesh, stam: Mesh, kronen: Array[Transform3D], kleuren: Array[Color], stammen: Array[Transform3D]) -> void:
+static func opties(soort: String) -> Dictionary:
+	var o := BASIS.duplicate()
+	o.merge(SOORTEN[soort], true)
+	return o
+
+
+## Zet het hele bos neer.
+## vrij = [[Vector2 van, Vector2 tot, straal], ...]: hier geen bomen, zoals tussen een molen en het water.
+func zet(ouder: Node3D, lake: LakeData, site: MaasgroepSite, vrij: Array, materiaal: ShaderMaterial) -> void:
+	mat = materiaal
+	mat.set_shader_parameter("t_kleur", load(MAP + "kleur.webp"))
+	mat.set_shader_parameter("t_vorm", load(MAP + "vorm.webp"))
+	mat.set_shader_parameter("u_hoeken", HOEKEN)
+	var vakken := _plekken(lake, site, vrij)
+	var kaart := QuadMesh.new()
+	kaart.material = mat
+	for k: Vector2i in vakken:
+		var lijst: Array = vakken[k]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = kaart
+		mm.instance_count = lijst.size()
+		bomen[k] = []
+		for i in lijst.size():
+			mm.set_instance_transform(i, lijst[i][0])
+			mm.set_instance_color(i, lijst[i][1])
+			mm.set_instance_custom_data(i, lijst[i][2])
+			bomen[k].append(lijst[i][3])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Bos"
+		mi.multimesh = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		# de kaartjes draaien pas in de shader, dus Godot kan de grootte niet zelf weten
+		mi.custom_aabb = AABB(Vector3(k.x * VAK - 20.0, -3.0, k.y * VAK - 20.0), Vector3(VAK + 40.0, 45.0, VAK + 40.0))
+		ouder.add_child(mi, true)
+
+
+func aantal() -> int:
+	var n := 0
+	for k in bomen:
+		n += bomen[k].size()
+	return n
+
+
+func _plekken(lake: LakeData, site: MaasgroepSite, vrij: Array) -> Dictionary:
+	var maten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAP + "maten.json"))
+	var namen: Array = SOORTEN.keys()
+	var rng := RandomNumberGenerator.new()      # niet env.rnd(): die reeks bepaalt ook waar huizen en boten staan
+	rng.seed = 5
+	var ruis := FastNoiseLite.new()
+	ruis.seed = 3
+	ruis.frequency = 0.012
 	var vakken := {}
-	for i in kronen.size():
-		var k := Vector2i((Vector2(kronen[i].origin.x, kronen[i].origin.z) / VAK).floor())
-		if not vakken.has(k):
-			vakken[k] = []
-		vakken[k].append(i)
-	for k in vakken:
-		var ids: Array = vakken[k]
-		for soort in 3:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = soort < 2
-			mm.mesh = [dichtbij, veraf, stam][soort]
-			mm.instance_count = ids.size()
-			for i in ids.size():
-				mm.set_instance_transform(i, stammen[ids[i]] if soort == 2 else kronen[ids[i]])
-				if soort < 2:
-					mm.set_instance_color(i, kleuren[ids[i]])
-			var mi := MultiMeshInstance3D.new()
-			mi.name = ["Kronen", "KronenVer", "Stammen"][soort]
-			mi.multimesh = mm
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			if soort == 0:
-				mi.visibility_range_end = DICHTBIJ
-			elif soort == 1:
-				mi.visibility_range_begin = DICHTBIJ
-			ouder.add_child(mi, true)
+	var cel := lake.sdf_cell
+	for j in lake.sdf_n:
+		for i in lake.sdf_n:
+			var grof: float = lake.sdf_grid[j * lake.sdf_n + i]
+			if grof < -cel or grof > DIEP + cel:
+				continue
+			for zone: Dictionary in ZONES:
+				if grof < zone["van"] - cel or grof > zone["tot"] + cel:
+					continue
+				for q in int(zone["dicht"] * cel * cel / 100.0 + rng.randf()):
+					var x := lake.sdf_min + (i + rng.randf() - 0.5) * cel
+					var z := lake.sdf_min + (j + rng.randf() - 0.5) * cel
+					var s := lake.land_sdf(x, z)
+					if s < zone["van"] or s > zone["tot"] or not _mag(lake, site, vrij, x, z, s):
+						continue
+					var soort: String = zone["soorten"][rng.randi() % zone["soorten"].size()]
+					# de ruis maakt groepen hoge en lage bomen: een golvende bovenrand in plaats van een heg
+					var groei := clampf(0.5 + ruis.get_noise_2d(x, z) * 0.9 + rng.randf_range(-0.3, 0.3), 0.0, 1.0)
+					var hoog := lerpf(zone["laag"], zone["hoog"], groei)
+					var maat: float = hoog / maten[soort]["hoog"] * maten[soort]["maat"]
+					var breed := maat * rng.randf_range(0.95, 1.22)
+					var k := Vector2i((Vector2(x, z) / VAK).floor())
+					if not vakken.has(k):
+						vakken[k] = []
+					var voet := Vector3(x, lake.ground_h(x, z, s) - 0.1, z)
+					var kleur := _kleur(rng)
+					var draai := rng.randf()
+					vakken[k].append([Transform3D(Basis.from_scale(Vector3(breed, maat, 1.0)), voet), kleur,
+						Color(namen.find(soort), draai, smoothstep(8.0, 30.0, s), 0.0),
+						[voet, namen.find(soort), maat / maten[soort]["maat"], breed / maat, draai, kleur]])
+	return vakken
+
+
+static func _mag(lake: LakeData, site: MaasgroepSite, vrij: Array, x: float, z: float, s: float) -> bool:
+	if site.contains(x, z, 8.0) or (s < 25.0 and lake.is_beach(x, z, s)):
+		return false
+	var p := Vector2(x, z)
+	for v: Array in vrij:
+		if Geometry2D.get_closest_point_to_segment(p, v[0], v[1]).distance_to(p) < v[2]:
+			return false
+	return true
+
+
+## Ongeveer 80% groen, de rest goud en bruin. Geen felrood.
+static func _kleur(rng: RandomNumberGenerator) -> Color:
+	var c := Color(0.82, 0.94, 0.80).lerp(Color(1.12, 1.04, 0.78), rng.randf())
+	var g := rng.randf()
+	if g > 0.95:
+		c = Color(1.75, 1.0, 0.45)
+	elif g > 0.82:
+		c = Color(1.65, 1.22, 0.52)
+	var t := rng.randf_range(0.80, 1.14)
+	return Color(c.r * t, c.g * t, c.b * t)

@@ -13,7 +13,7 @@ extends RefCounted
 ##   niveaus  waarde per niveau [Laag, Normaal, Hoog, Ultra]: verandert mee met het niveau
 ##   vast     in plaats van niveaus: persoonlijke keuze, het niveau laat hem met rust
 ##   direct   true: meteen zichtbaar. false: pas na opnieuw laden van de wereld
-##   gepland  true: werkt nog niet, hoort bij het nieuwe bos (ONDERZOEK-BOS.md). Het menu slaat deze over
+##   gepland  true: werkt nog niet (ONDERZOEK-BOS.md). Het menu slaat deze over
 ##   kosten   zwaarte voor de videokaart: 0 = niets, 1 = licht, 2 = merkbaar, 3 = zwaar
 
 const GROEPEN := {
@@ -82,8 +82,8 @@ const LIJST := {
 	# ------------------------------------------------------------ nevel en gloed
 	"nevel": {"groep": "sfeer", "naam": "Nevel in de verte", "uitleg": "100% is zoals het spel bedoeld is. Hoger laat de overkant vervagen.",
 		"soort": "schuif", "min": 0.0, "max": 5.0, "stap": 0.1, "eenheid": "%", "vast": 1.0, "direct": true, "kosten": 0},
-	"nevel_lucht": {"groep": "sfeer", "naam": "Verte kleurt mee met de lucht", "uitleg": "Verre bomen krijgen de kleur van de lucht erachter.",
-		"soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "eenheid": "%", "vast": 0.0, "direct": true, "kosten": 0},
+	"nevel_lucht": {"groep": "sfeer", "naam": "Verte kleurt mee met de lucht", "uitleg": "Verre bomen en water krijgen de kleur van de lucht erachter.",
+		"soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "eenheid": "%", "vast": 0.75, "direct": true, "kosten": 0},
 	"mist": {"groep": "sfeer", "naam": "Zonnestralen en mist", "uitleg": "Echte mist waar de zon doorheen schijnt (volumetrisch).",
 		"soort": "aanuit", "niveaus": [false, false, true, true], "direct": true, "kosten": 3},
 	"mist_dicht": {"groep": "sfeer", "naam": "Dikte van de mist", "uitleg": "Werkt alleen als Zonnestralen en mist aan staat.",
@@ -118,18 +118,11 @@ const LIJST := {
 		"soort": "aanuit", "niveaus": [true, true, true, true], "direct": false, "kosten": 1},
 	"bladeren": {"groep": "natuur", "naam": "Bladeren aan de terreinbomen", "uitleg": "Deel van alle bladeren.",
 		"soort": "schuif", "min": 0.1, "max": 1.0, "stap": 0.05, "eenheid": "%", "niveaus": [0.22, 0.45, 0.75, 1.0], "direct": false, "kosten": 3},
-	"bosblad": {"groep": "natuur", "naam": "Bladerkronen rond de plas", "uitleg": "Bomen met bladeren in plaats van gladde bollen.",
-		"soort": "aanuit", "niveaus": [false, true, true, true], "direct": false, "kosten": 2},
-
-	# --- nieuw bos: volledige bomen dichtbij, lichte bomen halfver, fotokaartjes ver weg
-	"bos_dichtbij": {"groep": "natuur", "naam": "Volledige bomen om je heen", "uitleg": "Straal rond jou waarin bomen echte takken, losse bladeren en schaduw hebben.",
-		"soort": "schuif", "min": 0.0, "max": 150.0, "stap": 5.0, "eenheid": "m", "niveaus": [0.0, 25.0, 50.0, 80.0], "direct": true, "kosten": 3, "gepland": true},
-	"bos_halfver": {"groep": "natuur", "naam": "Lichte bomen tot", "uitleg": "Tot hier eenvoudige bomen met diepte, daarachter fotokaartjes.",
-		"soort": "schuif", "min": 0.0, "max": 400.0, "stap": 10.0, "eenheid": "m", "niveaus": [40.0, 90.0, 150.0, 220.0], "direct": true, "kosten": 2, "gepland": true},
-	"bos_dichtheid": {"groep": "natuur", "naam": "Dichtheid van het bos", "uitleg": "Hoeveel bomen er rond de plas staan.",
-		"soort": "schuif", "min": 0.3, "max": 1.0, "stap": 0.1, "eenheid": "%", "niveaus": [0.6, 0.8, 1.0, 1.0], "direct": false, "kosten": 2, "gepland": true},
-	"bos_schaduw": {"groep": "natuur", "naam": "Schaduw van het bos", "uitleg": "Bomen dichtbij werpen schaduw op de oever en het water.",
-		"soort": "aanuit", "niveaus": [false, false, true, true], "direct": true, "kosten": 2, "gepland": true},
+	# --- bos rond de plas: volledige bomen dichtbij, fotokaartjes verder weg (scripts/world/terrein/bos.gd)
+	"bos_dichtbij": {"groep": "natuur", "naam": "Volledige bomen om je heen", "uitleg": "Straal rond jou waarin bomen echte takken en losse bladeren hebben. Daarbuiten staan foto's van bomen. 0 is uit.",
+		"soort": "schuif", "min": 0.0, "max": 120.0, "stap": 5.0, "eenheid": "m", "niveaus": [0.0, 20.0, 30.0, 45.0], "direct": true, "kosten": 3},
+	"bos_schaduw": {"groep": "natuur", "naam": "Schaduw van het bos", "uitleg": "De volledige bomen om je heen werpen schaduw op de oever en op elkaar.",
+		"soort": "aanuit", "niveaus": [false, false, true, true], "direct": true, "kosten": 2},
 	"dwarrelblad": {"groep": "natuur", "naam": "Dwarrelende blaadjes", "uitleg": "Blaadjes in de wind bij de oever.",
 		"soort": "aanuit", "niveaus": [false, true, true, true], "direct": true, "kosten": 1, "gepland": true},
 

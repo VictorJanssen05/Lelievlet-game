@@ -47,6 +47,46 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Sasha (Claude Code): volledige bomen rond de speler (stap 4 van het bosplan)
+- **Wat:** binnen een straal rond de camera staan nu echte bomen met takken, losse bladeren en schaduw: dezelfde terreinbomen als op de foto's van het bos, op precies dezelfde plek. Ze vloeien in 6 m over in de fotokaartjes, zonder gat of dubbel beeld. Verder weg krijgen ze minder maar grotere bladeren en kalere takken.
+- **Bosgrond:** onder het bos is de grond nu donker blad en mos in plaats van zand.
+- **Instellingen:** "Volledige bomen om je heen" (Normaal 20 m, Hoog 30 m, Ultra 45 m, schuif tot 120 m) en "Schaduw van het bos" (Hoog en Ultra) werken nu. "Dichtheid van het bos" en "Lichte bomen tot" zijn weg.
+- **Laden:** de bomen worden in de achtergrond opgebouwd; ze verschijnen ±2 s na het laden, tot dan staan er kaartjes. Laden duurt op Ultra ±1,4 s langer.
+- **Werkpakket:** geen.
+- **Bestanden:** nieuw `scripts/world/terrein/bos_dichtbij.gd`, `shaders/terrein/{bosblad,bosstam}.gdshader`, `shaders/terrein/bos_overgang.gdshaderinc`; gewijzigd `scripts/world/terrein/{bos,terrein_groen}.gd`, `shaders/terrein/boomkaart.gdshader`, `scripts/world/world_builder.gd`, `scripts/core/beeld_lijst.gd`, `tools/foto_bomen.gd`.
+- **Gemeten (RTX 4060, Ultra, om en om):** aan de oever 3,7 → 6,3 ms per beeld, met schaduw ook 6,3 ms. Midden in het bos 4,3 → 6,5 ms, met schaduw 13,2 ms. Midden op de plas geen verschil.
+- **Getest:** beelden op Normaal, Hoog en Ultra (oever, water, tussen de bomen, steiger); kleur van bomen en kaartjes vergeleken. Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_course_editor`, `test_dock`, `test_walker`, `test_tender`, `test_loods`, `test_net` (los, 41/41; naast andere tests kan hij geen server starten). `test_manoeuvre_lab` heeft nog de 2 bekende fouten. Niet getest: een laptop zonder losse videokaart, en rondlopen of varen langs de oever (alleen stilstaande beelden).
+- **Let op:** `TerreinGroen.boom()` heeft een nieuwe parameter `deel` en gebruikt nu `TerreinGroen.boom_vorm()`; de terreinbomen zien er hetzelfde uit. Gebruik `boom_vorm()` niet tegelijk met `boom()` (gedeelde toevalsgenerator). In de overgangsstrook zie je van heel dichtbij een fijn rasterpatroon.
+
+### 2026-12-20 — Sasha (Claude Code): bos rond de plas (stap 3 van het bosplan)
+- **Wat:** de bollenbomen zijn weg. Rond de hele plas staat nu een bos van ongeveer 16.000 bomen in vier stroken: struiken aan de waterkant, els en wilg, dan eik, beuk, linde en berk tot 170 m landinwaarts. Elke boom is een kaartje met foto's van onze eigen terreinbomen uit 8 hoeken.
+- **Huizen:** villa's die in het bos zouden staan zijn weg (388 → 101). Van de molens en het pannenkoekenhuis loopt een open strook naar het water.
+- **Zelfde wereld:** riet, huizen, zwanen en AI-vletten staan op precies dezelfde plek als eerst (`env.reset_rng(1559787123)` na het bos).
+- **Instellingen:** "Dichtheid van het bos" werkt nu en is meteen zichtbaar. "Bladerkronen rond de plas" (`bosblad`) is weg.
+- **Foto's opnieuw maken** (alleen als je `Bos.SOORTEN` of de terreinbomen verandert): `godot --path . --script res://tools/foto_bomen.gd -- --kwaliteit=ultra`, daarna `--import`.
+- **Werkpakket:** geen.
+- **Bestanden:** `scripts/world/terrein/bos.gd` (herschreven), `shaders/terrein/boomkaart.gdshader` (nieuw), `assets/bos/` (nieuw, 5 MB), `tools/foto_bomen.gd` (nieuw), `scripts/world/world_builder.gd`, `scripts/core/beeld_lijst.gd`.
+- **Getest:** beelden op Ultra vanaf het water, de steiger, de oever, bovenaf en tussen de bomen. Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_course_editor`, `test_dock`, `test_walker`, `test_tender`, `test_loods`. `test_manoeuvre_lab` heeft nog de 2 bekende fouten. `test_net` gaf los 40 goed en 1 fout (boot liep even 0,9 m uit de pas met de server); er draaiden toen ook andere Godot-programma's, niet verder uitgezocht.
+- **Niet getest:** Laag, Normaal en Hoog; snelheid na het bos (één losse meting, niet betrouwbaar); een laptop zonder losse videokaart; of de molens vanaf het water te zien zijn (ze staan ±340 m landinwaarts).
+- **Nog niet goed:** vlak bij of tussen de bomen zie je dat het kaartjes zijn. Dat lost stap 4 op (volledige bomen rond de speler). Het witte riet en de kale oeverstrook komen in stap 5.
+
+### 2026-12-20 — Sasha (Claude Code): muisklikken in het boordpaneel hersteld, en een ontwikkelmodus
+- **Fout hersteld:** had je de controller één keer gebruikt, dan deed geen enkele knop in het boordpaneel (Tab) het nog met de muis. Het paneel pakte de knop zijn focus af terwijl de muisknop nog ingedrukt was, en dan vergeet Godot de klik.
+- **Ontwikkelmodus:** Esc > Instellingen > Scherm en hulp. Tijdens het zeilen staan dan het oude trimpaneel (bemanning, piekeval, onderlijk, leioog), de oude knoppen en de schuiven voor roer en schoten vast in beeld. B verbergt of toont het trimpaneel. Staat standaard uit.
+- **Werkpakket:** geen.
+- **Bestanden:** nieuw `scripts/ui/ontwikkel_paneel.gd`; gewijzigd `scripts/ui/boordpaneel.gd`, `scripts/ui/hud_controller.gd`, `scripts/core/voorkeuren.gd`, `scripts/input/toetsen.gd`, `scripts/main.gd`, `tests/test_instellingen.gd`.
+- **Getest:** `test_instellingen` (nu ook met nagemaakte muisklikken na gebruik van de controller), `test_pad`, `test_menu`, `test_walker`, `test_explain`, `test_course_editor`, `test_tender`, `test_boat_parts_lab`, `test_loods`, `test_net`, `test_sail`. Scherm bekeken op 1280x720, ook met Extra grote tekst. Niet getest met een echte controller.
+- **Let op:** een nieuwe trimwaarde voeg je toe met één regel `_schuif(...)` in `ontwikkel_paneel.gd`.
+
+### 2026-12-20 — Sasha (Claude Code): nevel die meekleurt met de lucht (stap 1 en 2 van het bosplan)
+- **Wat:** de overkant van de plas vervaagt nu in de kleur van de lucht. Water, oever en boten krijgen dezelfde nevel; het water had een eigen berekening die daar niet bij paste.
+- **Instellingen:** "Verte kleurt mee met de lucht" staat standaard op 75% (was 0%). "Nevel in de verte" op 100% is nu dichter dan eerst.
+- **Vergelijken:** `tools/kiekjes.gd` maakt beelden vanaf vier vaste plekken. Het proefbos en het bosontwerp (soorten en zones) staan in `tools/bosproef/`; die zitten niet in de download. Het bos zelf zit nog niet in het spel.
+- **Werkpakket:** geen.
+- **Bestanden:** `shaders/water.gdshader`, `scripts/render/water_system.gd`, `scripts/main.gd`, `scripts/academy/{manoeuvre_lab,boat_parts_lab}.gd`, `scripts/core/beeld_lijst.gd`; nieuw `tools/kiekjes.gd`, `tools/bosproef/`.
+- **Getest:** beelden op Ultra en Laag, het lab en de bootonderdelen. Even snel als eerst (7,14 tegen 7,09 ms, om en om gemeten op een RTX 4060). Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_dock`, `test_walker`, `test_tender`, `test_net`. `test_manoeuvre_lab` heeft nog de 2 bekende fouten. Niet getest op een laptop zonder losse videokaart.
+- **Let op:** `WaterSystem.setup()` heeft geen nevelkleur meer nodig. De nevel van het water komt uit de `Environment`; een eigen scène moet daar `fog_enabled` aanzetten.
+
 ### 2026-12-20 — Sasha (Claude Code): nieuwe menu's, instellingen, eigen toetsen en een rustig scherm
 - **Regel:** hoofdmenu = wat ga ik doen; **Esc** = wat altijd geldt; **Tab** = wat voor deze tocht geldt.
 - **Hoofdmenu:** vijf spelvormen (Vrij zeilen, Leren, Parkoersen, Wedstrijd, Samen zeilen). Wind, windrichting en aantal scouts kies je in een scherm vóór het uitvaren.

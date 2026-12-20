@@ -342,7 +342,7 @@ static func _tak(st: SurfaceTool, bl: Array, p: Vector3, d: Vector3, l: float, r
 			var bult := 1.0 + (0.10 * sin(u * 3.0 + t * 5.0) if niveau >= 2 else 0.0)
 			rv.append(p + nn * rr * bult)
 			rn.append(nn)
-		if i > 0:
+		if i > 0 and niveau >= o.get("kaal", 0):     # kaal: dunste takken weglaten (vorm blijft gelijk)
 			for k in zij:
 				for q in [[0, k], [0, k + 1], [1, k + 1], [0, k], [1, k + 1], [1, k]]:
 					var oud: bool = q[0] == 0
@@ -359,6 +359,12 @@ static func _tak(st: SurfaceTool, bl: Array, p: Vector3, d: Vector3, l: float, r
 			kid_i += 1
 		if niveau == 0 or (niveau == 1 and t > 0.5):
 			for q in o.blad:
+				if o.has("kaal"):      # alleen takken: wel evenveel toevalsgetallen, anders verandert de vorm
+					_rng.randf()
+					_rng.randf_range(0.65, 1.2)
+					_rng.randfn(0, 0.5)
+					_rng.randf()
+					continue
 				var h := _rng.randf() * TAU
 				var ud := a * cos(h) + b * sin(h)
 				var ld: Vector3 = (d * 0.55 + ud * 0.85 + Vector3(0, o.blad_op, 0)).normalized()
@@ -374,9 +380,32 @@ static func _tak(st: SurfaceTool, bl: Array, p: Vector3, d: Vector3, l: float, r
 		p += d * l / n
 		lengte += l / n
 
-static func boom(ouder: Node3D, pos: Vector3, o: Dictionary, wereld: Transform3D, schors: Material, bladmat: ShaderMaterial) -> Dictionary:
+## deel: deel van de bladeren. Standaard de beeldinstelling; het bos geeft 1, zodat de vorm gelijk blijft aan de foto's.
+static func boom(ouder: Node3D, pos: Vector3, o: Dictionary, wereld: Transform3D, schors: Material, bladmat: ShaderMaterial, deel := -1.0) -> Dictionary:
+	if deel < 0.0:
+		deel = Grafisch.wil("bladeren")
+	var v := boom_vorm(o, deel)
+	var n := Node3D.new()
+	n.position = pos
+	ouder.add_child(n)
+	var mi := MeshInstance3D.new()
+	var takken := ArrayMesh.new()
+	takken.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, v["takken"])
+	mi.mesh = takken
+	mi.material_override = schors
+	n.add_child(mi)
+	var bm: ShaderMaterial = bladmat.duplicate()
+	bm.set_shader_parameter("kroon", wereld * (pos + Vector3(0, o.hoog * 0.75, 0)))
+	bm.set_shader_parameter("tint", o.kleur)
+	veel(n, _blad_mesh() if o.niv_blad else _blad_simpel(), bm, v["bladeren"], v["extra"])
+	return {"n": v["bladeren"].size(), "knoop": n, "hoog": o.hoog}
+
+
+## Alleen de vorm van een boom: takken als arrays (Mesh.ARRAY_*), bladeren als [Transform3D] met extra [Color].
+## Zet niets in de wereld en vraagt niets aan de videokaart, dus mag in een achtergrondtaak (BosDichtbij).
+## Let op: gebruikt _rng, dus niet tegelijk met boom() laten lopen.
+static func boom_vorm(o: Dictionary, deel: float) -> Dictionary:
 	_rng.seed = o.zaad
-	var deel: float = Grafisch.wil("bladeren")
 	o = o.duplicate()
 	o.blad = maxi(1, roundi(o.blad * deel))
 	o.blad_m = o.blad_m / sqrt(maxf(deel, 0.3)) * (1.0 if deel >= 0.75 else 0.9)
@@ -388,13 +417,6 @@ static func boom(ouder: Node3D, pos: Vector3, o: Dictionary, wereld: Transform3D
 		_tak(st, bl, Vector3(cos(h), 0, sin(h)) * o.voet - Vector3(0, 0.05, 0), d, o.hoog * _rng.randf_range(0.8, 1.1), o.dik, o.niv, o)
 	st.index()
 	st.generate_tangents()
-	var n := Node3D.new()
-	n.position = pos
-	ouder.add_child(n)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = schors
-	n.add_child(mi)
 	# door elkaar husselen: bomen ver weg tonen dan simpelweg het eerste deel van de bladeren
 	for i in range(bl.size() - 1, 0, -1):
 		var j := _rng.randi() % (i + 1)
@@ -404,11 +426,7 @@ static func boom(ouder: Node3D, pos: Vector3, o: Dictionary, wereld: Transform3D
 	var cu := []
 	for i in bl.size():
 		cu.append(Color(_rng.randf(), _rng.randf(), 0, 0))
-	var bm: ShaderMaterial = bladmat.duplicate()
-	bm.set_shader_parameter("kroon", wereld * (pos + Vector3(0, o.hoog * 0.75, 0)))
-	bm.set_shader_parameter("tint", o.kleur)
-	veel(n, _blad_mesh() if o.niv_blad else _blad_simpel(), bm, bl, cu)
-	return {"n": bl.size(), "knoop": n, "hoog": o.hoog}
+	return {"takken": st.commit_to_arrays(), "bladeren": bl, "extra": cu}
 
 
 ## Graspolletjes langs gevels en in voegen. plekken = Array[Vector3]

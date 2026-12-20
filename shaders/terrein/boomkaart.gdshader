@@ -1,0 +1,71 @@
+shader_type spatial;
+// Een boom als kaartje, zie Bos (scripts/world/terrein/bos.gd). Lagen: per soort u_hoeken foto's rondom.
+// INSTANCE_CUSTOM: x = soort, y = draaiing (0..1), z = hoe diep in het bos (onderkant donkerder)
+render_mode cull_disabled, world_vertex_coords, alpha_to_coverage;
+#include "res://shaders/terrein/bos_overgang.gdshaderinc"
+
+uniform sampler2DArray t_kleur : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray t_vorm : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
+uniform int u_hoeken = 8;
+uniform float u_amount = 0.0;
+uniform float u_sway_t = 0.0;
+
+varying flat vec3 v_lagen;      // eerste foto, tweede foto, menging
+varying flat vec3 v_r;
+varying flat vec3 v_u;
+varying flat vec3 v_f;
+varying float v_donker;
+varying flat vec3 v_voet;
+
+void vertex() {
+	vec3 o = MODEL_MATRIX[3].xyz;
+	v_voet = o;
+	float b = length(MODEL_MATRIX[0].xyz);
+	float h = length(MODEL_MATRIX[1].xyz);
+	vec2 q = vec2(UV.x - 0.5, 1.0 - UV.y);
+	vec3 oog = CAMERA_POSITION_WORLD - o;
+	vec2 plat = normalize(oog.xz + vec2(1e-4, 0.0));
+	v_r = vec3(plat.y, 0.0, -plat.x);
+	// van bovenaf (tactiekbord) leunt het kaartje achterover, anders zie je alleen een streep
+	float op = clamp(atan(oog.y - h * 0.5, length(oog.xz)) - 0.25, 0.0, 1.2);
+	v_u = vec3(-plat.x * sin(op), cos(op), -plat.y * sin(op));
+	v_f = cross(v_r, v_u);
+
+	float n = float(u_hoeken);
+	float stand = fract(INSTANCE_CUSTOM.y - atan(plat.x, plat.y) / TAU) * n;
+	float eerste = floor(stand);
+	float laag = floor(INSTANCE_CUSTOM.x + 0.5) * n;
+	v_lagen = vec3(laag + mod(eerste, n), laag + mod(eerste + 1.0, n), smoothstep(0.3, 0.7, stand - eerste));
+	v_donker = mix(1.0, 0.38, (1.0 - smoothstep(0.0, 0.45, q.y)) * mix(0.45, 1.0, INSTANCE_CUSTOM.z));
+
+	float zwaai = sin(u_sway_t * 1.3 + o.x * 0.13 + o.z * 0.09) * u_amount * h * q.y * q.y;
+	VERTEX = o + v_r * (q.x * b + zwaai) + v_u * q.y * h;
+	NORMAL = v_f;
+}
+
+void fragment() {
+	// dichtbij staat hier een volledige boom (BosDichtbij); de spiegelcamera van het water ziet alleen kaartjes
+	if (distance(CAMERA_POSITION_WORLD, u_oog) < 0.5 && bos_patroon(FRAGCOORD.xy) >= bos_ver(v_voet)) {
+		discard;
+	}
+	vec4 k = mix(texture(t_kleur, vec3(UV, v_lagen.x)), texture(t_kleur, vec3(UV, v_lagen.y)), v_lagen.z);
+	vec3 vorm = mix(texture(t_vorm, vec3(UV, v_lagen.x)), texture(t_vorm, vec3(UV, v_lagen.y)), v_lagen.z).rgb;
+	// kleinere foto's in de verte hebben minder dekking: bijvullen, anders worden kronen kaal
+	vec2 px = UV * vec2(textureSize(t_kleur, 0).xy);
+	float lod = max(0.0, 0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
+	ALPHA = clamp(k.a * (1.0 + lod * 0.28), 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = 0.42;
+	ALPHA_ANTIALIASING_EDGE = 0.3;
+	ALPHA_TEXTURE_COORDINATE = px;
+
+	vec2 xy = vorm.rg * 2.0 - 1.0;
+	vec3 w = v_r * xy.x + v_u * xy.y + v_f * sqrt(max(0.05, 1.0 - dot(xy, xy)));
+	float ao = mix(0.42, 1.0, smoothstep(0.25, 1.0, vorm.b)) * v_donker;
+	vec3 c = k.rgb * COLOR.rgb * ao * 1.75;
+	ALBEDO = c;
+	BACKLIGHT = c * vec3(0.9, 1.0, 0.35) * 0.9;
+	AO = ao;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.1;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(w), 0.0)).xyz);
+}

@@ -4,7 +4,6 @@ extends Node3D
 ## villas/flats/Rotterdam skyline + Euromast, De Ster & De Lelie windmills, Maasgroep 18 marina
 ## with moored vlets & Dutch flag, Pannenkoekhuis De Nachtegaal, 4 AI sailing vlets, and 7 swans.
 
-const MAX_TREES := 4500
 const MAX_REEDS := 3000
 const GROUND_SEG := 260
 
@@ -19,6 +18,7 @@ var ai_boats: Array = []       # [{b, cx, cz, rx, rz, sp, th, st}]
 var swans: Array = []          # [{node, x, z, a}]
 var site: MaasgroepSite = null          # indeling terrein Maasgroep 18 (kade, steigers, gebouwen)
 var site_builder: MaasgroepBuilder = null
+var bos: Bos = null
 
 
 func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder) -> void:
@@ -62,7 +62,7 @@ func _build_terrain() -> void:
 			var c: Color
 			if s < 0.0:
 				c = Color(0.14, 0.14, 0.10)
-			elif lake.is_beach(x, z, s) or (l == 5 and s < 90.0):
+			elif lake.is_beach(x, z, s) and s < 25.0:
 				c = Color(0.76, 0.60, 0.36)
 			elif s < 3.5:
 				c = Color(0.24, 0.22, 0.14)
@@ -76,6 +76,12 @@ func _build_terrain() -> void:
 				c = Color(0.24, 0.42, 0.12).lerp(Color(0.34, 0.50, 0.16), nv)
 			else:
 				c = Color(0.11, 0.22, 0.08).lerp(Color(0.18, 0.28, 0.10), nv)
+			# bosgrond: blad, mos en schaduw onder het bos (Bos), met een zachte rand
+			if s > 0.0 and not site.contains(x, z, 6.0):
+				var bos_f := smoothstep(1.0, 6.0, s) * (1.0 - smoothstep(Bos.DIEP - 20.0, Bos.DIEP + 10.0, s))
+				if lake.is_beach(x, z, s):
+					bos_f *= smoothstep(20.0, 32.0, s)
+				c = c.lerp(Color(0.15, 0.13, 0.07).lerp(Color(0.11, 0.17, 0.07), nv), bos_f)
 			cols[k] = c
 
 	var indices := PackedInt32Array()
@@ -169,56 +175,6 @@ static func _compute_smooth_normals(verts: PackedVector3Array, indices: PackedIn
 	return norms
 
 
-func _make_tree_crown_mesh(segments: int, rings: int) -> ArrayMesh:
-	var blobs := [
-		[0.0, 0.1, 0.0, 0.75],
-		[0.45, -0.15, 0.2, 0.55],
-		[-0.4, -0.1, -0.25, 0.58],
-		[0.1, -0.25, -0.5, 0.5],
-		[-0.15, 0.45, 0.2, 0.5],
-		[0.3, 0.3, -0.3, 0.45],
-	]
-	var sph := SphereMesh.new()
-	sph.radius = 1.0
-	sph.height = 2.0
-	sph.radial_segments = segments
-	sph.rings = rings
-	var base_arr := sph.get_mesh_arrays()
-	var b_verts: PackedVector3Array = base_arr[Mesh.ARRAY_VERTEX]
-	var b_idx: PackedInt32Array = base_arr[Mesh.ARRAY_INDEX]
-
-	var pos := PackedVector3Array()
-	var nor := PackedVector3Array()
-	var col := PackedColorArray()
-	var idx := PackedInt32Array()
-
-	for b in blobs:
-		var bx := float(b[0])
-		var by := float(b[1])
-		var bz := float(b[2])
-		var br := float(b[3])
-		var v_off := pos.size()
-		for v in b_verts:
-			var k := br * (0.9 + 0.2 * EnvState.vnoise(v.x * 3.0 + bx * 7.0, v.y * 3.0 + v.z * 2.0))
-			var wp := Vector3(bx + v.x * k, by + v.y * k, bz + v.z * k)
-			pos.append(wp)
-			nor.append(Vector3(v.x, v.y + 0.25, v.z).normalized())
-			var ao := 0.5 + 0.5 * clampf((wp.y + 0.9) / 1.6, 0.0, 1.0)
-			col.append(Color(ao, ao, ao))
-		for ii in b_idx:
-			idx.append(v_off + ii)
-
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = pos
-	arr[Mesh.ARRAY_NORMAL] = nor
-	arr[Mesh.ARRAY_COLOR] = col
-	arr[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return m
-
-
 func _make_sway_mat(amount: float, shader: String = "res://shaders/sway.gdshader") -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(shader)
@@ -228,103 +184,24 @@ func _make_sway_mat(amount: float, shader: String = "res://shaders/sway.gdshader
 	return m
 
 
+## Strook van een punt op het land tot in het water: [van, tot, halve breedte].
+func _zicht(p: Vector2) -> Array:
+	var g := lake.land_grad(p.x, p.y).normalized()
+	return [p, p - g * (lake.land_sdf(p.x, p.y) + 10.0), 24.0]
+
+
 func _build_vegetation() -> void:
-	var crown_mesh: ArrayMesh
-	var crown_far: ArrayMesh
-	var crown_mat: ShaderMaterial
-	if Grafisch.wil("bosblad"):
-		crown_mesh = Bos.kroon_mesh(78, true)
-		crown_far = Bos.kroon_mesh(26, false)
-		crown_mat = _make_sway_mat(0.012, "res://shaders/terrein/boomkroon.gdshader")
-		crown_mat.set_shader_parameter("t_pluk", TerreinMaterialen.tex("bladpluk.png"))
-	else:
-		crown_mesh = _make_tree_crown_mesh(8, 5)
-		crown_far = _make_tree_crown_mesh(5, 3)
-		crown_mat = _make_sway_mat(0.012)
-	crown_mesh.surface_set_material(0, crown_mat)
-	crown_far.surface_set_material(0, crown_mat)
-
-	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.55
-	trunk_mesh.bottom_radius = 1.0
-	trunk_mesh.height = 1.0
-	trunk_mesh.radial_segments = 6
-	trunk_mesh.rings = 0
-	var trunk_mat := StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.28, 0.22, 0.17)
-	trunk_mat.roughness = 0.95
-	trunk_mesh.material = trunk_mat
-
-	var tree_transforms: Array[Transform3D] = []
-	var tree_colors: Array[Color] = []
-	var trunk_transforms: Array[Transform3D] = []
-
-	var tries := 0
-	while tree_transforms.size() < MAX_TREES and tries < MAX_TREES * 40:
-		tries += 1
-		var x := (env.rnd() * 2.0 - 1.0) * 1150.0
-		var z := (env.rnd() * 2.0 - 1.0) * 1150.0
-		var s := lake.land_sdf(x, z)
-		if s < 6.0 or (s > 15.0 and s < 23.0):
-			continue
-		if site.contains(x, z, 8.0):
-			continue
-		if lake.is_beach(x, z, s + 8.0) or (lake.is_city(x, z, s) and env.rnd() > 0.12):
-			continue
-		var prob := 0.0
-		if s < 15.0:
-			prob = 0.35
-		elif s < 40.0:
-			prob = 0.85
-		elif lake.is_villa(x, z, s):
-			prob = 0.5
-		else:
-			prob = lake.forest_dens(x, z)
-		if env.rnd() > prob:
-			continue
-		var y := lake.ground_h(x, z, s)
-		var r := 4.0
-		var h := 12.0
-		var col := Color(0.22, 0.34, 0.12)
-		var sc := Vector3.ONE
-		var t_type := env.rnd()
-		if s < 15.0 and t_type < 0.7:
-			r = 4.0 + env.rnd() * 2.0
-			h = 7.0 + env.rnd() * 3.0
-			col = Color(0.34, 0.44, 0.14) if env.rnd() > 0.28 else Color(0.72, 0.52, 0.12)
-			sc = Vector3(r, r * 0.7, r)
-		elif t_type < 0.15:
-			r = 1.8 + env.rnd() * 0.6
-			h = 20.0 + env.rnd() * 8.0
-			col = Color(0.09, 0.22, 0.09)
-			sc = Vector3(r, h * 0.33, r)
-		else:
-			r = 3.4 + env.rnd() * 3.0
-			h = 11.0 + env.rnd() * 9.0
-			var hue_pick := env.rnd()
-			if hue_pick < 0.12:
-				# Vivid golden birch / poplar
-				col = Color(0.78 + env.rnd() * 0.14, 0.52 + env.rnd() * 0.14, 0.08)
-			elif hue_pick < 0.22:
-				# Rich burnt copper / beech
-				col = Color(0.68 + env.rnd() * 0.12, 0.26 + env.rnd() * 0.10, 0.08)
-			elif hue_pick < 0.29:
-				# Deep autumn crimson maple
-				col = Color(0.56 + env.rnd() * 0.14, 0.11 + env.rnd() * 0.06, 0.09)
-			else:
-				# Rich deep emerald & pine forest greens
-				col = Color(0.10 + env.rnd() * 0.10, 0.24 + env.rnd() * 0.14, 0.07 + env.rnd() * 0.05)
-			sc = Vector3(r, r * (0.8 + env.rnd() * 0.4), r)
-
-		var rot := Basis(Vector3.UP, env.rnd() * TAU)
-		var cy := y + h - sc.y * 0.7
-		tree_transforms.append(Transform3D(rot.scaled(sc), Vector3(x, cy, z)))
-		tree_colors.append(col)
-		var trunk_h := maxf(1.0, cy - y)
-		var tr := 0.22 + r * 0.04
-		trunk_transforms.append(Transform3D(rot.scaled(Vector3(tr, trunk_h, tr)), Vector3(x, y - 0.2 + trunk_h * 0.5, z)))
-
-	Bos.zet(self, crown_mesh, crown_far, trunk_mesh, tree_transforms, tree_colors, trunk_transforms)
+	# Open plekken: van de molens en het pannenkoekenhuis recht naar het water, zodat je ze vanaf de plas ziet
+	var vrij: Array = []
+	for mp in lake.poi.get("mills", [[566.1, 860.6], [653.6, 888.6]]):
+		vrij.append(_zicht(lake.place_on_land(float(mp[0]), float(mp[1]), 26.0)))
+	var pk: Array = lake.poi.get("pannenkoek", [800.5, -346.4])
+	vrij.append(_zicht(lake.place_on_land(float(pk[0]), float(pk[1]), 20.0)))
+	bos = Bos.new()
+	bos.zet(self, lake, site, vrij, _make_sway_mat(0.010, "res://shaders/terrein/boomkaart.gdshader"))
+	add_child(BosDichtbij.new(bos))
+	# Hier eindigde de toevalsreeks van de oude bomen: zo blijven riet, huizen, zwanen en AI-vletten staan waar ze stonden
+	env.reset_rng(1559787123)
 
 	# ---- Shoreline Reeds (Riet) ----
 	var r_verts := PackedVector3Array()
@@ -529,6 +406,8 @@ func _build_buildings() -> void:
 		var d := 2700.0 + env.rnd() * 1500.0
 		towers.append({"x": sin(brg) * d, "z": -cos(brg) * d, "y": 0.5, "rot": env.rnd() * 3.0, "w": 22.0 + env.rnd() * 26.0, "d": 22.0 + env.rnd() * 20.0, "h": 50.0 + env.rnd() * env.rnd() * 160.0, "wall": Color(0.62 + env.rnd() * 0.15, 0.66 + env.rnd() * 0.14, 0.72 + env.rnd() * 0.12)})
 
+	# De oever is nu bos: huizen die daarin zouden staan blijven weg
+	villas = villas.filter(func(v: Dictionary) -> bool: return lake.land_sdf(v["x"], v["z"]) > Bos.DIEP + 12.0)
 	_spawn_building_batch("Villas", villas, box, villa_mat, roof_mesh, roof_mat)
 	_spawn_building_batch("Flats", flats, box, flat_mat, null, null)
 	_spawn_building_batch("SkylineTowers", towers, box, tower_mat, null, null)

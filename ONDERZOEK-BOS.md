@@ -1,6 +1,6 @@
 # Onderzoek: bos en sfeer rond de Kralingse Plas
 
-Datum: 2026-12-20. Onderzoek door Gemini; links, licenties en modelgroottes nagekeken door Claude. Er is nog niets gebouwd.
+Datum: 2026-12-20. Onderzoek door Gemini; links, licenties en modelgroottes nagekeken door Claude. Klaar: nevel en luchtkleur, het verre bos en de volledige bomen dichtbij. Volgende: oeverrand (riet, struiken, huizen) en daarna leven en licht.
 De cijfers zijn een inschatting, geen meting, tenzij er "gemeten" staat.
 
 ## 1. Waar zit het probleem?

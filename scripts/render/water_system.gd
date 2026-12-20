@@ -5,7 +5,6 @@ extends Node3D
 
 const WATER_HALF := 150.0
 const WAKE_N := 20
-const FOG_DENSITY := 0.00028
 const HULL_MAX := 32          # arrays in water.gdshader
 const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
@@ -24,7 +23,7 @@ var wake_timer: float = 0.0
 var bob_smooth: float = 0.0
 
 
-func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color, fog_col: Color) -> void:
+func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color) -> void:
 	env = env_state
 	lake = lake_data
 
@@ -61,7 +60,6 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 		m.set_shader_parameter("u_amp", lake.amp_tex)
 		m.set_shader_parameter("u_sun", sun_dir.normalized())
 		m.set_shader_parameter("u_sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b))
-		m.set_shader_parameter("u_fog_col", Vector3(fog_col.r, fog_col.g, fog_col.b))
 		m.set_shader_parameter("u_refl", refl_tex)
 		m.set_shader_parameter("u_inner", Vector3(0.0, 0.0, WATER_HALF))
 	mat_inner.set_shader_parameter("u_outer", 0.0)
@@ -93,7 +91,7 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	Grafisch.luister(_pas_beeld_toe)
 
 
-## Beeldinstellingen (scripts/core/beeld_lijst.gd, groep "water" en de nevel), ook tijdens het spelen.
+## Beeldinstellingen (scripts/core/beeld_lijst.gd, groep "water"), ook tijdens het spelen.
 func _pas_beeld_toe() -> void:
 	var aan: bool = Grafisch.wil("waterspiegel")
 	_refl_schaal = Grafisch.wil("waterspiegel_schaal")
@@ -101,7 +99,6 @@ func _pas_beeld_toe() -> void:
 	refl_cam.far = Grafisch.wil("waterspiegel_ver")
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_has_refl", aan)
-		m.set_shader_parameter("u_fog_density", FOG_DENSITY * float(Grafisch.wil("nevel")))
 
 
 func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:

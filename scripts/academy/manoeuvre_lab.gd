@@ -175,7 +175,7 @@ func _setup_world() -> void:
 	env_res.fog_enabled = true
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env_res.fog_light_color = fog_col
-	env_res.fog_density = 0.00022
+	env_res.fog_density = 0.0006
 	env_res.fog_sky_affect = 0.0
 	world_env.environment = env_res
 	add_child(world_env)
@@ -197,7 +197,7 @@ func _setup_world() -> void:
 
 	boat_builder = BoatBuilder.new(model, sun_dir)
 	water_sys = WaterSystem.new()
-	water_sys.setup(env, lake, sun_dir, sun_col, fog_col)
+	water_sys.setup(env, lake, sun_dir, sun_col)
 	add_child(water_sys)
 	# Geen meerwater in de kuip: van de demo-boot, de haven en de AI-vletten
 	var hull_in := HullInterior.new()

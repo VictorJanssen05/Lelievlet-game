@@ -146,6 +146,12 @@ func _setup_scene() -> void:
 	env_res.ambient_light_energy = 0.85
 	env_res.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env_res.tonemap_exposure = 0.96
+	env_res.fog_enabled = true
+	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env_res.fog_light_color = fog_col
+	env_res.fog_density = 0.0006
+	env_res.fog_aerial_perspective = 0.75
+	env_res.fog_sky_affect = 0.0
 	world_env.environment = env_res
 	add_child(world_env)
 
@@ -164,7 +170,7 @@ func _setup_scene() -> void:
 	add_child(camera)
 
 	water_sys = WaterSystem.new()
-	water_sys.setup(env, lake, sun_dir, sun_col, fog_col)
+	water_sys.setup(env, lake, sun_dir, sun_col)
 	add_child(water_sys)
 
 	boat_builder = BoatBuilder.new(model, sun_dir)

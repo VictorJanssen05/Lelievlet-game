@@ -1,0 +1,54 @@
+{
+  "seizoen": "nazomer",
+  "stijl": "rustige groentinten, geen felrood, ca. 80% groen / 20% goud-bruin",
+  "zones": {
+    "riet": { "afstand_van": -4.0, "afstand_tot": 2.0, "planten_per_100m2": 45 },
+    "oeverstruik": { "afstand_van": 2.0, "afstand_tot": 9.0, "planten_per_100m2": 14 },
+    "bosrand": { "afstand_van": 8.0, "afstand_tot": 20.0, "planten_per_100m2": 7 },
+    "hoogbos": { "afstand_van": 18.0, "afstand_tot": 120.0, "planten_per_100m2": 3.5 }
+  },
+  "soorten": [
+    {
+      "naam": "Riet",
+      "hoogte_min": 1.5, "hoogte_max": 2.6, "kroonbreedte": 0.9,
+      "kleur_hex": "#7D8B52", "kroonvorm": "sprietpluim",
+      "aandeel": { "riet": 1.0, "oeverstruik": 0.0, "bosrand": 0.0, "hoogbos": 0.0 }
+    },
+    {
+      "naam": "Hazelaar",
+      "hoogte_min": 3.0, "hoogte_max": 6.0, "kroonbreedte": 4.0,
+      "kleur_hex": "#4E6A36", "kroonvorm": "breed_struik",
+      "aandeel": { "riet": 0.0, "oeverstruik": 0.45, "bosrand": 0.15, "hoogbos": 0.0 }
+    },
+    {
+      "naam": "Zwarte els",
+      "hoogte_min": 8.0, "hoogte_max": 16.0, "kroonbreedte": 7.0,
+      "kleur_hex": "#3B572E", "kroonvorm": "eivormig_dicht",
+      "aandeel": { "riet": 0.0, "oeverstruik": 0.35, "bosrand": 0.25, "hoogbos": 0.10 }
+    },
+    {
+      "naam": "Schietwilg",
+      "hoogte_min": 10.0, "hoogte_max": 20.0, "kroonbreedte": 10.0,
+      "kleur_hex": "#5E7550", "kroonvorm": "overhangend_zacht",
+      "aandeel": { "riet": 0.0, "oeverstruik": 0.20, "bosrand": 0.25, "hoogbos": 0.10 }
+    },
+    {
+      "naam": "Ruwe berk",
+      "hoogte_min": 12.0, "hoogte_max": 22.0, "kroonbreedte": 6.5,
+      "kleur_hex": "#8B8A42", "kroonvorm": "smal_luchtig",
+      "aandeel": { "riet": 0.0, "oeverstruik": 0.0, "bosrand": 0.20, "hoogbos": 0.15 }
+    },
+    {
+      "naam": "Zomereik",
+      "hoogte_min": 15.0, "hoogte_max": 26.0, "kroonbreedte": 14.0,
+      "kleur_hex": "#354F27", "kroonvorm": "koepel_breed",
+      "aandeel": { "riet": 0.0, "oeverstruik": 0.0, "bosrand": 0.15, "hoogbos": 0.40 }
+    },
+    {
+      "naam": "Beuk",
+      "hoogte_min": 16.0, "hoogte_max": 28.0, "kroonbreedte": 13.0,
+      "kleur_hex": "#5B5B2E", "kroonvorm": "hoog_afgerond",
+      "aandeel": { "riet": 0.0, "oeverstruik": 0.0, "bosrand": 0.0, "hoogbos": 0.25 }
+    }
+  ]
+}

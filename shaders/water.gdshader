@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, fog_disabled;
+render_mode unshaded, cull_disabled;
 
 uniform float u_time = 0.0;
 uniform vec4 u_waves[8];
@@ -19,8 +19,6 @@ uniform vec4 u_wake[20];
 uniform vec4 u_boat = vec4(0.0);
 uniform vec2 u_boat_dir = vec2(1.0, 0.0);
 uniform float u_boat_bob = 0.0;
-uniform vec3 u_fog_col = vec3(0.70, 0.77, 0.83);
-uniform float u_fog_density = 0.0003;
 // open hulls: no lake inside any lelievlet (half-width of the hull skin per boat-local x, y; hull_interior.gd)
 uniform sampler2D u_hull_w : filter_linear, repeat_disable;
 uniform vec4 u_hull_box = vec4(-2.9, -0.36, 5.8, 1.08);
@@ -293,9 +291,6 @@ void fragment() {
 	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.96, 0.84, 0.72), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
 	col = mix(col, foam_col, foam);
 
-	float fog_f = 1.0 - exp(-pow(dist * u_fog_density, 2.0));
-	// Warm atmospheric sun-scatter inside distance haze
-	vec3 fog_tinted = u_fog_col + u_sun_col * pow(max(dot(-V, sun_n), 0.0), 4.0) * 0.18;
-	col = mix(col, fog_tinted, clamp(fog_f, 0.0, 1.0));
+	// Nevel komt van de Environment (zelfde als voor bomen en boten), zodat water en oever op elke afstand bij elkaar passen
 	ALBEDO = col;
 }

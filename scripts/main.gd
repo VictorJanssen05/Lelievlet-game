@@ -176,7 +176,7 @@ func _ready() -> void:
 	env_res.fog_light_color = fog_col
 	env_res.fog_light_energy = 0.85
 	env_res.fog_sun_scatter = 0.28
-	env_res.fog_density = 0.00022
+	env_res.fog_density = 0.0006
 	env_res.fog_sky_affect = 0.0
 	env_res.volumetric_fog_enabled = true
 	env_res.volumetric_fog_density = 0.00055
@@ -215,7 +215,7 @@ func _ready() -> void:
 	# 3. Boat builder (player uses live FSI cloth sails + 3D pressure heatmap!), Water, World, Effects, Audio
 	boat_builder = BoatBuilder.new(model, sun_dir)
 	water_sys = WaterSystem.new()
-	water_sys.setup(env, lake, sun_dir, sun_col, fog_col)
+	water_sys.setup(env, lake, sun_dir, sun_col)
 	add_child(water_sys)
 
 	world_builder = WorldBuilder.new()
