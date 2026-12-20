@@ -47,6 +47,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Lagerwal (M12): fok 0% aangetrokken tijdens strijken, roer plat → snel recht bij voor de wind
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - `scripts/academy/controls_panel.gd`: schootbalken tonen nu intuïtief **% aangetrokken** (`100%` = strak vast, `0%` = helemaal los gevierd) met duidelijke labels (`Grootschoot (gestreken, strak)` / `Fokkeschoot (los)`).
+  - `scripts/academy/demo_autopilot.gd`: nieuwe actie `bear_away_bak` — houdt bij fok bak het **roer helemaal plat (`-1.0`)** totdat de boot voor de wind vaart (`release_twa_deg: 168°`), en zet dan het roer snel weer recht op `178°`.
+  - `data/manoeuvres/m12_aanleggen_lager_wal.json`: `jib_sheet: 1.0` (`0%` aangetrokken, helemaal los klapperend) tijdens indraaien, strijken (`7,9 s`) en oprollen (`4,9 s`) van het grootzeil; `bear_away_bak` voor het afvallen naar voor de wind; eindigt met `17,0 m` startafstand, `0,25 m` speling, **`+93,4°`** (`3,4°` parallel) en `1,1 km/u` (`0,5 km/u` loodrecht).
+  - `tests/test_manoeuvre_clearance.gd`: controleert nu ook `jib_sheet == 1.0` tijdens strijken & oprollen.
+- **Gewijzigde bestanden:** `scripts/academy/controls_panel.gd`, `scripts/academy/demo_autopilot.gd`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_clearance.gd` (ALL PASS, 0 fouten), `test_manoeuvre_lab.gd` (0 fouten).
+
+---
+
 ### 2026-12-21 — Lagerwal (M12): +19,8 m ruimte, parallel +90° eindigen, 8 s strijken & oprol-animaties (stuurman + fokkenist)
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

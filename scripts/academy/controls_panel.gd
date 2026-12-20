@@ -80,10 +80,14 @@ func _draw() -> void:
 	draw_circle(pivot, 5.0, COL_TEXT)
 	draw_circle(tip, 4.0, COL_ACCENT)
 
-	# 2. Schoten (Grootschoot & Fokkeschoot balken)
+	# 2. Schoten (Grootschoot & Fokkeschoot balken: 100% = strak aangetrokken, 0% = helemaal los)
 	var y_sheets := 152.0
-	_draw_bar(font, Vector2(12, y_sheets), w - 24, "Grootschoot (gestreken)" if main_struck else "Grootschoot", main_sheet, COL_CYAN)
-	_draw_bar(font, Vector2(12, y_sheets + 34), w - 24, "Fokkeschoot", jib_sheet, COL_GREEN)
+	var main_pull := 1.0 - main_sheet
+	var jib_pull := 1.0 - jib_sheet
+	var main_lbl := "Grootschoot (gestreken, strak)" if main_struck else "Grootschoot aangetrokken"
+	var jib_lbl := "Fokkeschoot (los)" if (not jib_struck and jib_pull <= 0.02) else "Fokkeschoot aangetrokken"
+	_draw_bar(font, Vector2(12, y_sheets), w - 24, main_lbl, main_pull, COL_CYAN)
+	_draw_bar(font, Vector2(12, y_sheets + 34), w - 24, jib_lbl, jib_pull, COL_GREEN)
 
 	# Badges: Fok-stand & Midzwaard
 	var y_badge := 224.0

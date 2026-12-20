@@ -110,6 +110,7 @@ func _run() -> void:
 	var jr_end_t := -1.0
 	var bak_start_t := -1.0
 	var sheet_tight_ok := true
+	var jib_loose_ok := true
 	var end_twa12 := 0.0
 	var start_dn12 := 0.0
 	t = 0.0
@@ -136,8 +137,12 @@ func _run() -> void:
 			mh_end_t = t
 		if prev_jh >= 0.99 and phys.jib_hoist < 0.99 and jib_drop_twa < 0.0:
 			jib_drop_twa = twa
+		if str(inp.get("jib_mode", "normal")) == "bak" and bak_start_t < 0.0:
+			bak_start_t = t
 		if mh_start_t >= 0.0 and float(inp.get("sheet", 1.0)) > 0.01:
 			sheet_tight_ok = false
+		if mh_start_t >= 0.0 and bak_start_t < 0.0 and float(inp.get("jib_sheet", 0.0)) < 0.99:
+			jib_loose_ok = false
 		var mr := float(inp.get("main_roll", 0.0))
 		if mr > 0.01 and mr_start_t < 0.0:
 			mr_start_t = t
@@ -148,8 +153,6 @@ func _run() -> void:
 			jr_start_t = t
 		if jr >= 0.99 and jr_end_t < 0.0:
 			jr_end_t = t
-		if str(inp.get("jib_mode", "normal")) == "bak" and bak_start_t < 0.0:
-			bak_start_t = t
 		prev_mh = phys.main_hoist
 		prev_jh = phys.jib_hoist
 
@@ -162,6 +165,7 @@ func _run() -> void:
 	_assert(start_dn12 >= 15.0, "M12 start ruim van de lagerwal (%.1f m >= 15.0 m)" % start_dn12)
 	_assert(main_drop_twa >= 0.0 and main_drop_twa <= 30.0, "M12 laat grootzeil pas zakken scherp aan de wind (~10°; gemeten %.1f°)" % main_drop_twa)
 	_assert(sheet_tight_ok, "M12 zet grootschoot strak vast (0.0) bij strijken grootzeil")
+	_assert(jib_loose_ok, "M12 laat fok helemaal los klapperen (0% aangetrokken / jib_sheet=1.0) tijdens strijken & oprollen")
 	_assert(mh_end_t - mh_start_t >= 7.5 and mh_end_t - mh_start_t <= 8.5, "M12 grootzeil strijken duurt ~8 s (%.1f s)" % (mh_end_t - mh_start_t))
 	_assert(mr_end_t - mr_start_t >= 4.5 and bak_start_t >= mr_end_t - 0.1, "M12 rolt grootzeil ~5 s op (%.1f s) vóór fok bak (%.1f s)" % [mr_end_t - mr_start_t, bak_start_t])
 	_assert(jib_drop_twa >= 145.0, "M12 laat fok pas zakken voor de wind (gemeten %.1f°)" % jib_drop_twa)

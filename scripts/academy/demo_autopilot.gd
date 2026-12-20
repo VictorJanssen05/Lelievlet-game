@@ -314,6 +314,8 @@ func compute_input(phys: BoatPhysics, env: EnvState, demo_t: float, dt: float) -
 			"rudder":
 				inp["rudder"] = clampf(float(act.get("value", 0.0)), -1.0, 1.0)
 				inp["player"] = inp["rudder"]
+			"bear_away_bak":
+				_apply_bear_away_bak(inp, phys, env, act, dt)
 
 	# Pas eventueel actief "Wat gebeurt er als...?" experiment toe
 	var exp := get_active_experiment()
@@ -370,6 +372,27 @@ func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dic
 		inp["jib_roll"] = float(act["jib_roll"])
 	if act.has("jib_hoist"):
 		inp["jib_hoist"] = float(act["jib_hoist"])
+
+
+func _apply_bear_away_bak(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:
+	# Afvallen naar voor de wind met fok bak en roer helemaal plat; zodra perfect voor de wind, roer snel recht!
+	var target_deg := float(act.get("target_twa_deg", 177.0))
+	var cur_twa_deg := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
+	for k in ["sheet", "board", "main_hoist", "jib_hoist", "main_roll", "jib_roll"]:
+		if act.has(k):
+			inp[k] = act[k]
+	var stop_deg := float(act.get("release_twa_deg", target_deg - 4.0))
+	if cur_twa_deg < stop_deg:
+		inp["jib_mode"] = "bak"
+		inp["jib_sheet"] = float(act.get("bak_jib_sheet", 0.16))
+		var rdir := float(act.get("dir", -1.0))
+		inp["rudder"] = clampf(rdir, -1.0, 1.0)
+		inp["player"] = inp["rudder"]
+	else:
+		# Perfect voor de wind: fok normaal en roer snel weer helemaal recht!
+		inp["jib_mode"] = "normal"
+		inp["jib_sheet"] = float(act.get("run_jib_sheet", 0.50))
+		_apply_hold_twa(inp, phys, env, {"twa_deg": target_deg, "sheet": inp["sheet"], "jib_sheet": inp["jib_sheet"]}, dt)
 
 
 func _apply_gybe(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:
