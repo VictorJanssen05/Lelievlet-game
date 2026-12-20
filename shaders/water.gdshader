@@ -36,6 +36,7 @@ varying float v_crest;
 varying float v_sdf;
 varying float v_boat_h;
 varying vec2 v_amp;
+varying vec2 v_boatn;
 
 float hsh(vec2 p) {   // zonder sin(): die gaf door afronding harde blokken
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -88,7 +89,11 @@ float gust(vec2 p) {
 	q += wq * 1.4;
 	float v = 0.55 * vns(q) + 0.3 * vns(q * 2.07 + vec2(5.3, 2.9)) + 0.15 * vns(q * 4.3 + vec2(9.1, 6.4));
 	float g = 1.0 + (v - 0.5) * 1.25 * min(1.0, u_wind_spd / 3.0);
-	return clamp(g * v_amp.g, 0.3, 1.8);
+	// Wind shelter per pixel from the lake's fetch map (not the per-vertex v_amp: the outer water mesh has
+	// huge triangles, so a varying gave a square around the camera with jagged edges).
+	vec2 uv = clamp((p - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999));
+	float shelter = textureLod(u_amp, uv, 0.0).g;
+	return clamp(g * shelter, 0.3, 1.8);
 }
 
 vec2 wind_at(vec2 p) {
@@ -158,12 +163,14 @@ void vertex() {
 	}
 	p += disp;
 	float bh = 0.0;
+	v_boatn = vec2(0.0);
 	if (u_outer < 0.5) {
 		bh = boat_h(p.xz);
 		if (bh != 0.0) {
 			float e = 0.25;
-			n.x -= (boat_h(p.xz + vec2(e, 0.0)) - bh) / e;
-			n.z -= (boat_h(p.xz + vec2(0.0, e)) - bh) / e;
+			v_boatn = vec2(-(boat_h(p.xz + vec2(e, 0.0)) - bh) / e, -(boat_h(p.xz + vec2(0.0, e)) - bh) / e);
+			n.x += v_boatn.x;
+			n.z += v_boatn.y;
 		}
 		p.y += bh;
 	}
@@ -176,6 +183,31 @@ void vertex() {
 	v_amp = amp;
 
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;
+}
+
+// Per-pixel lake data and wave normal. The outer water mesh has triangles of tens of metres, so the
+// per-vertex varyings (sdf, shelter, Gerstner normal) were smeared there and the near-camera square
+// looked different from the rest of the lake. Same waves as the vertex stage, without its edge fade.
+vec2 lake_uv(vec2 p) {
+	return clamp((p - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999));
+}
+
+vec4 wave_normal_px(vec2 p, float sdf, float amp_r, float dist) {
+	float shore = clamp(-sdf / 14.0, 0.15, 1.0) * max(amp_r, 0.15);
+	vec3 n = vec3(0.0, 1.0, 0.0);
+	float crest = 0.0;
+	for (int i = 0; i < 8; i++) {
+		vec4 W = u_waves[i];
+		float L = 6.2831853 / max(W.z, 0.01);
+		float a = W.w * shore * (1.0 - smoothstep(L * 10.0, L * 26.0, dist));
+		float q = min(u_waves2[i].y, 1.0);
+		float ph = W.z * (W.x * p.x + W.y * p.y) - u_waves2[i].x * u_time + u_waves2[i].z;
+		float c = cos(ph);
+		float s = sin(ph);
+		n -= vec3(W.x * W.z * a * c, q * W.z * a * s, W.y * W.z * a * c);
+		crest += a * s * W.z;
+	}
+	return vec4(n, crest);
 }
 
 void fragment() {
@@ -199,6 +231,11 @@ void fragment() {
 	vec3 cam_pos = CAMERA_POSITION_WORLD;
 	vec3 V = normalize(cam_pos - v_world);
 	float dist = length(cam_pos - v_world);
+	vec2 luv = lake_uv(v_world.xz);
+	float sdf_px = textureLod(u_sdf, luv, 0.0).r;
+	vec4 wn = wave_normal_px(v_world.xz, sdf_px, textureLod(u_amp, luv, 0.0).r, length(v_world.xz - cam_pos.xz));
+	vec3 n_px = wn.xyz + vec3(v_boatn.x, 0.0, v_boatn.y);
+	float crest_px = wn.w + max(v_boat_h, 0.0) * 6.0;
 	float g = gust(v_world.xz);
 	float wind_f = clamp(u_wind_spd / 7.0, 0.15, 1.6);
 
@@ -245,7 +282,7 @@ void fragment() {
 		rp += ripple(wp * 2.2, u_time * 1.5, wa) * (wake_n + bow) * 1.4;
 	}
 
-	vec3 N = normalize(v_normal + vec3(-rp.x, 0.0, -rp.y) * (detail + foam_w * 0.65));
+	vec3 N = normalize(n_px + vec3(-rp.x, 0.0, -rp.y) * (detail + foam_w * 0.65));
 	float ndv = max(dot(N, V), 0.0);
 	float fres = 0.025 + 0.975 * pow(1.0 - ndv, 4.6);
 	vec3 R = reflect(-V, N);
@@ -260,14 +297,14 @@ void fragment() {
 	}
 
 	// Beer-Lambert depth absorption: deep midnight sapphire-teal open water -> luminous emerald shallows
-	float shallow_f = smoothstep(-14.0, -0.4, v_sdf);
+	float shallow_f = smoothstep(-14.0, -0.4, sdf_px);
 	vec3 body = mix(vec3(0.005, 0.028, 0.058), vec3(0.018, 0.115, 0.098), shallow_f * 0.90);
 	vec3 sun_n = normalize(u_sun);
 	float sun_up = max(sun_n.y, 0.12);
 	body *= 0.62 + 1.40 * sun_up;
 	// Subsurface emerald-turquoise scattering through thin backlit wave crests
 	float sss_back = pow(max(dot(-V, sun_n - N * 0.45), 0.0), 3.0);
-	float crest_f = clamp(v_crest * 2.8, 0.0, 1.0);
+	float crest_f = clamp(crest_px * 2.8, 0.0, 1.0);
 	body += vec3(0.012, 0.16, 0.17) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
 
 	vec3 col = mix(body, refl, fres * 0.88);
@@ -285,8 +322,8 @@ void fragment() {
 	float fn2 = vns(wp * 4.2 - vec2(u_time * 0.24, u_time * 0.31));
 	float fn3 = vns(wp * 9.5 + vec2(u_time * 0.45, u_time * 0.2));
 	float lace = fn1 * 0.55 + fn2 * 0.30 + fn3 * 0.15;
-	float shore_foam = smoothstep(-3.6, -0.25, v_sdf) * smoothstep(0.42, 0.74, lace + 0.14 * sin(u_time * 1.5 + v_sdf * 2.2));
-	float whitecap = smoothstep(0.28, 0.55, v_crest) * smoothstep(0.48, 0.76, lace) * smoothstep(6.5, 11.0, u_wind_spd) * 0.65;
+	float shore_foam = smoothstep(-3.6, -0.25, sdf_px) * smoothstep(0.42, 0.74, lace + 0.14 * sin(u_time * 1.5 + sdf_px * 2.2));
+	float whitecap = smoothstep(0.28, 0.55, crest_px) * smoothstep(0.48, 0.76, lace) * smoothstep(6.5, 11.0, u_wind_spd) * 0.65;
 	float wake_foam = foam_w * smoothstep(0.26, 0.62, lace + foam_w * 0.22);
 	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), whitecap), 0.0, 0.88);
 	// Warm golden-lit foam crest with cool indigo shadow depth

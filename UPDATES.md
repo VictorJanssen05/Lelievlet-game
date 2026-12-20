@@ -47,6 +47,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Water: vlagen en golven over het hele meer, geen vierkant meer (Claude)
+- **Probleem:** rond de camera lag een vierkant (het fijne watermesh) dat er anders uitzag dan de rest van het meer, met rafelige randen. Vlagen, oeverkleur, schuim en golfnormalen kwamen uit waarden per hoekpunt; het buitenste watermesh heeft driehoeken van tientallen meters, dus daar werden ze uitgesmeerd.
+- **Fix (`shaders/water.gdshader`):** windschaduw (vlagen), oeverafstand en de Gerstner-golfnormaal worden nu per pixel berekend uit `u_sdf`/`u_amp` en dezelfde 8 golftreinen. Het hoekpunt verplaatst het water nog steeds zoals eerst; alleen de kleuring is per pixel.
+- **Getest:** render met Forward+ (Vulkan, software) van boven en vanaf de steiger.
+
 ### 2026-12-20 — Sasha (Claude Code): nieuwe menu's, instellingen, eigen toetsen en een rustig scherm
 - **Regel:** hoofdmenu = wat ga ik doen; **Esc** = wat altijd geldt; **Tab** = wat voor deze tocht geldt.
 - **Hoofdmenu:** vijf spelvormen (Vrij zeilen, Leren, Parkoersen, Wedstrijd, Samen zeilen). Wind, windrichting en aantal scouts kies je in een scherm vóór het uitvaren.
