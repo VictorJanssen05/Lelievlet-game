@@ -1,0 +1,49 @@
+extends SceneTree
+## Unit tests for force-resultant locations (CE and CLR).
+## Run: godot --headless --path . --script res://tests/test_force_centres.gd
+
+var failures := 0
+
+
+func _assert(condition: bool, message: String) -> void:
+	print("  [PASS] " if condition else "  [FAIL] ", message)
+	if not condition:
+		failures += 1
+
+
+func _init() -> void:
+	print("=== Resultant centre of effort (CE) ===")
+	# F_port = -F_z = 200 N. M_y = 600 Nm about CG.
+	# CG=(0.2, z=0.1), sail plane z=0:
+	# x_CE = 0.2 + (600 + 0.1*100)/200 = 3.25 m.
+	var ce := BoatPhysics.resultant_lateral_centre_x(
+		0.2, 0.1, Vector3(100.0, 0.0, -200.0), Vector3(0.0, 600.0, 0.0), 9.0
+	)
+	_assert(bool(ce["defined"]) and absf(float(ce["x"]) - 3.25) < 1e-6,
+		"CE follows the resultant force and yaw moment, including CG lateral offset")
+
+	# A reversed lateral force and reversed moment must preserve the same line of action.
+	var ce_reverse := BoatPhysics.resultant_lateral_centre_x(
+		0.2, 0.1, Vector3(100.0, 0.0, 200.0), Vector3(0.0, -600.0, 0.0), 9.0
+	)
+	_assert(bool(ce_reverse["defined"]) and absf(float(ce_reverse["x"]) - 3.25) < 1e-6,
+		"CE is invariant when the complete force system reverses")
+
+	var ce_zero := BoatPhysics.resultant_lateral_centre_x(
+		0.2, 0.1, Vector3(100.0, 0.0, 0.0), Vector3.ZERO, 7.0
+	)
+	_assert(not bool(ce_zero["defined"]) and absf(float(ce_zero["x"]) - 7.0) < 1e-6,
+		"CE is reported undefined when lateral resultant is near zero")
+
+	print("=== Resultant centre of lateral resistance (CLR) ===")
+	# x_CLR = x_G + (N + Σ(y_i F_x,i))/ΣF_port,i
+	var clr := BoatPhysics.lateral_resistance_centre_x(2.85, 200.0, 300.0, 100.0, 2.85)
+	_assert(bool(clr["defined"]) and absf(float(clr["x"]) - 4.85) < 1e-6,
+		"CLR includes the yaw moment contribution from longitudinal force at lateral offset")
+
+	var clr_zero := BoatPhysics.lateral_resistance_centre_x(2.85, 0.2, 300.0, 100.0, 2.85)
+	_assert(not bool(clr_zero["defined"]) and absf(float(clr_zero["x"]) - 2.85) < 1e-6,
+		"CLR is reported undefined when lateral resultant is near zero")
+
+	print("\\n%s: %d failure(s)" % ["OK" if failures == 0 else "FAILED", failures])
+	quit(1 if failures > 0 else 0)
