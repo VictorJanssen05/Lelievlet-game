@@ -10,7 +10,7 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
-| ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/ui/hud_controller.gd`, `scripts/physics/`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — eerste CE/CLR-correctie; tests nog draaien | 2026-12-20 |
+| ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/physics/sail_vlm.gd`, `scripts/ui/hud_controller.gd`, `tests/`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — eerste CE/CLR-correctie; tests nog draaien | 2026-12-20 |
 | Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
 ---
@@ -50,9 +50,10 @@
   - Het lateraalpunt (CLR) corrigeert nu ook voor het giermoment van voor-/achterwaartse hydrodynamische krachten op een lateraal verschoven aangrijpingspunt.
   - Live telemetrie bevat nu CE/CLR, hun geldigheidsstatus, CE-CLR-lead, zwaard-/roer-zijdelingse kracht en totale kracht-/momentsommen; het T-paneel toont deze waarden nu ook. De lokale instroomsnelheid, invalshoek en dynamische druk bij zwaard en roer worden eveneens live getoond. De krachtcomponenten van grootzeil, fok, zwaard, lateraal rompoppervlak en roer zijn apart beschikbaar.
   - Het instantane draaicentrum (ICR), de draaicirkel en gierbeweging worden nu uit de bootsnelheid en giersnelheid berekend en in T-telemetrie getoond.
-  - Eerste regressietest toegevoegd: `tests/test_force_centres.gd`.
+  - De VLM-LU-solver vervangt een singuliere pivot niet langer stilzwijgend door 1.0. Een ongeldige matrix wordt afgewezen; de laatste geldige zeilkracht blijft tijdelijk staan en de foutreden/pivotratio komen in telemetrie. Dit is een veiligheidsmaatregel, nog geen oplossing van de onderliggende geometrische singulariteit.
+  - Eerste regressietest toegevoegd: `tests/test_force_centres.gd`. Ook `tests/test_vlm_solver_guards.gd` controleert de numerieke pivotgrenzen.
   - De uitgebreide code-audit en de formules/verbeterprioriteiten staan in `PHYSICS_AUDIT.md`. Daarin staat ook dat de casco-traagheid nog niet rechtstreeks uit de volledige CAD-massaverdeling komt.
-- **Gewijzigde / nieuwe bestanden:** `scripts/core/boat_physics.gd`, `scripts/ui/hud_controller.gd`, `tests/test_force_centres.gd`, `PHYSICS_AUDIT.md`.
+- **Gewijzigde / nieuwe bestanden:** `scripts/core/boat_physics.gd`, `scripts/physics/sail_vlm.gd`, `scripts/ui/hud_controller.gd`, `tests/test_force_centres.gd`, `tests/test_vlm_solver_guards.gd`, `PHYSICS_AUDIT.md`.
 - **Getest:** code en testbron gecontroleerd via GitHub. Godot-headless tests zijn in deze omgeving nog niet uitgevoerd; branch dus nog niet samenvoegen.
 - **Aandachtspunt:** de bekende VLM-NaN bij ruime wind, het bijna stilvallen tijdens overstag en de kalibratie van meerdere dempings-/correctiefactoren blijven open. Zie `PHYSICS_AUDIT.md`.
 
