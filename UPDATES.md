@@ -37,6 +37,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Fix: geen water meer in de boot bij 3D Bootonderdelen-Lab
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - `HullInterior` watermasker (`water_sys.set_hull(hull_in, boat_grp.transform)`) toegevoegd aan `scripts/academy/boat_parts_lab.gd` (identiek aan `main.gd`), zodat `water.gdshader` het water netjes uit de kuip wegknipt.
+  - Regressie-asserts toegevoegd aan `tests/test_boat_parts_lab.gd` (`hull_in.width_tex != null` en `u_hull_on == true`).
+- **Gewijzigde bestanden:** `scripts/academy/boat_parts_lab.gd`, `tests/test_boat_parts_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_boat_parts_lab.gd` (0 failures).
+
+---
+
 ### 2026-12-20 — Fix: grootzeil in 3D Bootonderdelen-Lab hing te hoog
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

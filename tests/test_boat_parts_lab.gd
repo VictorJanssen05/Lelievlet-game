@@ -29,6 +29,8 @@ func _run() -> void:
 	_assert(lab != null, "scenes/academy/boat_parts_lab.tscn laadt als BoatPartsLab")
 	_assert(lab.boat["parts"]["main"]["node"].get_parent() == lab.boat_grp, "Grootzeil hangt direct aan boat_grp (fsi=true, niet dubbel omhoog op giek)")
 	_assert(lab.boat["parts"]["jib"]["node"].get_parent() == lab.boat_grp, "Fok hangt direct aan boat_grp (fsi=true)")
+	_assert(lab.hull_in != null and lab.hull_in.width_tex != null, "HullInterior watermasker is actief (geen water in de kuip)")
+	_assert(bool(lab.water_sys.mat_inner.get_shader_parameter("u_hull_on")), "Water-shader u_hull_on staat aan")
 	_assert(lab.levels.size() == 4, "4 WSA-niveaus geladen (%d)" % lab.levels.size())
 	_assert(lab.all_parts.size() >= 36, "minstens 36 bootonderdelen geladen (%d)" % lab.all_parts.size())
 
