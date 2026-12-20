@@ -75,6 +75,8 @@ var cg_local: Vector3 = Vector3(-0.08, 0.25, 0.0)
 var cb_local: Vector3 = Vector3.ZERO
 var crew_positions: Array[Vector3] = []
 var inertia_local: Vector3 = Vector3(360.0, 2200.0, 1950.0)
+# Products of inertia about the live CG: Vector3(Ixy, Ixz, Iyz). Intrinsic hull/rig products assumed zero.
+var inertia_products_local: Vector3 = Vector3.ZERO
 
 var buoy_force_world: Vector3 = Vector3.ZERO
 var buoy_torque_world: Vector3 = Vector3.ZERO
@@ -461,26 +463,43 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 	var ix := casco_kg * 0.32 + rig_kg * 1.4
 	var iy := casco_kg * 2.15 + rig_kg * 0.5
 	var iz := casco_kg * 2.05 + rig_kg * 1.6
+	var ixy := 0.0
+	var ixz := 0.0
+	var iyz := 0.0
 	var dc := casco_local - cg_local
 	ix += casco_kg * (dc.y * dc.y + dc.z * dc.z)
 	iy += casco_kg * (dc.x * dc.x + dc.z * dc.z)
 	iz += casco_kg * (dc.x * dc.x + dc.y * dc.y)
+	ixy -= casco_kg * dc.x * dc.y
+	ixz -= casco_kg * dc.x * dc.z
+	iyz -= casco_kg * dc.y * dc.z
 	var dr := rig_local - cg_local
 	ix += rig_kg * (dr.y * dr.y + dr.z * dr.z)
 	iy += rig_kg * (dr.x * dr.x + dr.z * dr.z)
 	iz += rig_kg * (dr.x * dr.x + dr.y * dr.y)
+	ixy -= rig_kg * dr.x * dr.y
+	ixz -= rig_kg * dr.x * dr.z
+	iyz -= rig_kg * dr.y * dr.z
 	for i in range(crew_positions.size()):
 		var m_i := float(active_specs[i]["kg"])
 		var d: Vector3 = crew_positions[i] - cg_local
 		ix += m_i * (d.y * d.y + d.z * d.z)
 		iy += m_i * (d.x * d.x + d.z * d.z)
 		iz += m_i * (d.x * d.x + d.y * d.y)
+		ixy -= m_i * d.x * d.y
+		ixz -= m_i * d.x * d.z
+		iyz -= m_i * d.y * d.z
 	if water_in_boat_kg > 0.1:
-		# a free liquid does not turn with the hull: it only adds inertia through its CG (point mass)
+		# Free liquid contributes as a point mass at its current CG; slosh inertia is not modelled here.
 		var dw := water_cg_local - cg_local
 		ix += water_in_boat_kg * (dw.y * dw.y + dw.z * dw.z)
 		iy += water_in_boat_kg * (dw.x * dw.x + dw.z * dw.z)
 		iz += water_in_boat_kg * (dw.x * dw.x + dw.y * dw.y)
+		ixy -= water_in_boat_kg * dw.x * dw.y
+		ixz -= water_in_boat_kg * dw.x * dw.z
+		iyz -= water_in_boat_kg * dw.y * dw.z
+	inertia_products_local = Vector3(ixy, ixz, iyz)
+	# Existing diagonal added-inertia/floor approximations are retained pending calibration.
 	inertia_local = Vector3(maxf(ix, 200.0), maxf(iy * 1.25, 1400.0), maxf(iz * 1.20, 1400.0))
 
 
