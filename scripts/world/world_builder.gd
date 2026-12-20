@@ -776,7 +776,7 @@ func _build_ai_and_swans() -> void:
 		[-60.0, -250.0, 140.0, 170.0, 0.015],
 		[180.0, -20.0, 110.0, 190.0, -0.011],
 	]
-	var ai_sail_cols: Array[String] = ["#882118", "#1b468c", "#c87a14", "#ede2cc"]
+	var ai_sail_cols: Array[String] = ["#7d1f24", "#1b468c", "#c87a14", "#ede2cc"]
 	for spec in specs:
 		var el := _safe_ellipse(float(spec[0]), float(spec[1]), float(spec[2]), float(spec[3]))
 		var b := boat_builder.build_lelievlet({"logo": false, "crew": true, "low_detail": true, "sail_col": ai_sail_cols[ai_boats.size() % ai_sail_cols.size()]})

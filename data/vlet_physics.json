@@ -384,5 +384,16 @@
     "_waterdiepte_uitleg": "Gemiddelde diepte van de plas: schatting (niet gevonden); de golfjes zijn zo kort dat het weinig uitmaakt.",
     "spectrum_gamma": 3.3,
     "spectrum_stappen": 8
+  },
+  "tuig": {
+    "_uitleg": "Echte maten van het gaffeltuig, gemeten in tools/bron/lelievletgoed.3dm (meters, boot-lokaal; x vanaf mast-x 0.895). De zeil-fysica (sail_cloth.gd) en de getekende giek en gaffel (boat_builder.gd) lezen allebei deze waarden, zodat het zeil op de giek en onder de gaffel aansluit, met ruimte voor de rijglijn achter de mast.",
+    "giek_y": 1.027,
+    "giek_lengte_achter_mast": 2.77,
+    "gaffel_y": 3.597,
+    "gaffel_hoek_gr": 47.7,
+    "gaffel_lengte": 2.54,
+    "voorlijk_achter_mast": 0.10,
+    "onderlijk_boven_giek": 0.028,
+    "bovenlijk_onder_gaffel": 0.027
   }
 }

@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/lijn.gdshader" id="1_fn4j5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_fn4j5")
+shader_parameter/u_kleur = Color(0.93, 0.93, 0.91, 1)
+shader_parameter/u_stip = null
+shader_parameter/u_stippen = 0.22
+shader_parameter/u_soort = 1
+shader_parameter/u_slag = 0.03
+shader_parameter/u_ruw = 0.6
+shader_parameter/u_glans = 0.25
+shader_parameter/u_cilinder = null

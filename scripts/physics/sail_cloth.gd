@@ -39,6 +39,11 @@ var boom_len: float = 2.88
 var throat_y: float = 3.65
 var gaff_len: float = 2.84
 var gaff_base_angle: float = deg_to_rad(54.0)
+# Where the cloth sits relative to the spars (data/vlet_physics.json "tuig"): luff this far aft of the
+# mast centre (room for the lacing line), foot this far above the boom axis, head below the gaff axis.
+var luff_off: float = 0.10
+var foot_dy: float = 0.04
+var head_dy: float = 0.045
 
 # Jib rig anchors (boat-local coords)
 var jib_tack: Vector3 = Vector3(2.815, 0.774, 0.0)
@@ -104,16 +109,17 @@ func _alloc_buffers() -> void:
 
 func _mainsail_corner_points(boom_ang: float, gaff_ang: float, piekeval: float) -> Array[Vector3]:
 	# Corners in boat-local frame: A (tack), B (clew), C (peak), D (throat)
-	var a_pt := Vector3(mast_x + 0.04, boom_y + 0.05, 0.0)
-	var bl := boom_len - 0.12
-	var b_pt := Vector3(mast_x - cos(boom_ang) * bl, boom_y + 0.06, sin(boom_ang) * bl)
-	var d_pt := Vector3(mast_x + 0.04, boom_y + throat_y, 0.0)
+	# Foot along the top of the boom (boom_len = mast centre to clew), luff luff_off aft of the mast,
+	# head along the underside of the gaff (its axis crosses the mast line at boom_y + throat_y).
+	var fy := boom_y + foot_dy
+	var a_pt := Vector3(mast_x - cos(boom_ang) * luff_off, fy, sin(boom_ang) * luff_off)
+	var b_pt := Vector3(mast_x - cos(boom_ang) * boom_len, fy, sin(boom_ang) * boom_len)
 	# Peak halyard (piekeval 0..1): higher lifts gaff steeper and cuts twist; lower drops peak & adds twist
 	var elev := gaff_base_angle + lerpf(-0.18, 0.14, piekeval)
-	var gl := gaff_len - 0.10
-	var horiz := cos(elev) * gl
-	var vert := sin(elev) * gl
-	var c_pt := Vector3(mast_x + 0.04 - cos(gaff_ang) * horiz, boom_y + throat_y + vert, sin(gaff_ang) * horiz)
+	var ty := boom_y + throat_y + luff_off * tan(elev) - head_dy / cos(elev)
+	var d_pt := Vector3(mast_x - cos(gaff_ang) * luff_off, ty, sin(gaff_ang) * luff_off)
+	var reach := luff_off + cos(elev) * gaff_len
+	var c_pt := Vector3(mast_x - cos(gaff_ang) * reach, ty + sin(elev) * gaff_len, sin(gaff_ang) * reach)
 	return [a_pt, b_pt, c_pt, d_pt]
 
 

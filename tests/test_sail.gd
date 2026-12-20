@@ -236,7 +236,10 @@ func _initialize() -> void:
 	var r90 := _sim(90.0, 0.58, 0.54, 6.0)
 	var r135 := _sim(135.0, 0.85, 0.85, 6.0)
 	var r160 := _sim(160.0, 0.96, 0.95, 6.0, {"secs": 20})
-	for pair in [[55, r55, 2.8, 4.9], [90, r90, 3.6, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
+	# 55° lower bound 2.6 (was 2.8): since 20-12-2026 the sail sits on the real boom and under the real gaff
+	# of the 3D model (data/vlet_physics.json "tuig"), 8.15 m² instead of 8.95 m² (it used to run into the
+	# mast with a too-steep gaff), so close-hauled is ~0.15 kn slower.
+	for pair in [[55, r55, 2.6, 4.9], [90, r90, 3.6, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
 		var r: Dictionary = pair[1]
 		var kn := float(r["kn"])
 		_assert(not is_nan(kn) and kn > float(pair[2]) and kn < float(pair[3]),

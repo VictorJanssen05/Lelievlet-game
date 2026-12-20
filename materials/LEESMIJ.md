@@ -16,6 +16,9 @@ bijstellen. Opnieuw maken: `godot --headless --path . --script res://tools/make_
 | `blok` | houten blokken | gelakt hout |
 | `beslag`, `staaldraad` | metaal | metallic |
 | `touw` | lijnen | mat |
+| `beslag_rondhout` | stalen ringen op de mast, kappen op de giek | hoogglans verf in de kleur van de bak (per boot: `bak_kleur`) |
+| `zeil` | Dacron zeilen (`shaders/zeil.gdshader`) | weving, tegenlicht; maps: `textures/zeil/normal_gl.*`, `roughness.*` (1K) |
+| `marl`, `val`, `schoot` | marlijn/rijglijn, vallen, schoten (`shaders/lijn.gdshader`) | procedureel: geslagen of gevlochten, geen maps nodig |
 
 ## Echte foto-texturen erin zetten
 

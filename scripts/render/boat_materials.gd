@@ -15,8 +15,8 @@ const MAP := "res://materials"
 ## palette index (ModelData) -> material name
 const PALET := {
 	0: "casco_rood", 1: "berghout_geel", 2: "casco_binnen", 3: "oregon_pine",
-	7: "beslag", 8: "touw", 9: "antifouling", 10: "staaldraad", 11: "blok",
-	12: "doft", 13: "vlonder",
+	7: "beslag", 8: "val", 9: "antifouling", 10: "staaldraad", 11: "blok",
+	12: "doft", 13: "vlonder", 14: "beslag_rondhout", 15: "schoot",
 }
 
 ## uv1_scale used once a real albedo map is in place (repeats per metre; a 1K wood set covers ~1-2 m)
@@ -30,6 +30,18 @@ static var _cache := {}
 
 
 ## Material for a palette index, or null if that index has no own material (caller falls back).
+## Same material in another colour (e.g. the spar fittings in the colour of this boat's bak), cached per colour.
+static func in_kleur(naam: String, kleur: Color) -> Material:
+	var key := "%s#%s" % [naam, kleur.to_html(false)]
+	if _cache.has(key):
+		return _cache[key]
+	var m := haal(naam).duplicate()
+	if m is BaseMaterial3D:
+		(m as BaseMaterial3D).albedo_color = kleur
+	_cache[key] = m
+	return m
+
+
 static func voor_palet(index: int) -> Material:
 	if not PALET.has(index):
 		return null
@@ -45,9 +57,13 @@ static func haal(naam: String) -> Material:
 	if m is BaseMaterial3D:
 		_echte_maps(naam, m)
 	elif m is ShaderMaterial:
-		var nor := _vind(naam, ["normal_gl", "normal"])
+		var sm := m as ShaderMaterial
+		var nor := _vind(naam, ["normal_gl", "normal", "nor_gl"])
 		if nor != null:
-			(m as ShaderMaterial).set_shader_parameter("u_huid", nor)
+			sm.set_shader_parameter("u_weving" if naam == "zeil" else "u_huid", nor)
+		var ruw := _vind(naam, ["roughness", "rough"])
+		if ruw != null and naam == "zeil":
+			sm.set_shader_parameter("u_ruw", ruw)
 	_cache[naam] = m
 	return m
 
@@ -171,6 +187,30 @@ static func _verf(kleur: Color, ruw: float, lak: float, lak_ruw: float) -> Stand
 	return m
 
 
+## Rope (shaders/lijn.gdshader): soort 0 = laid (3 strands), 1 = braided; slag = lay length (m).
+static func _lijn(kleur: Color, soort: int, slag: float, ruw: float, glans: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/lijn.gdshader")
+	m.set_shader_parameter("u_kleur", kleur)
+	m.set_shader_parameter("u_soort", soort)
+	m.set_shader_parameter("u_slag", slag)
+	m.set_shader_parameter("u_ruw", ruw)
+	m.set_shader_parameter("u_glans", glans)
+	return m
+
+
+## Same rope material for the unit cylinders of the moving ropes (along = vertex y times the scale).
+static func lijn_cilinder(naam: String) -> Material:
+	var key := naam + "#cil"
+	if _cache.has(key):
+		return _cache[key]
+	var m := haal(naam).duplicate()
+	if m is ShaderMaterial:
+		(m as ShaderMaterial).set_shader_parameter("u_cilinder", true)
+	_cache[key] = m
+	return m
+
+
 static func _effen(kleur: Color, ruw: float, metaal: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = kleur
@@ -180,8 +220,29 @@ static func _effen(kleur: Color, ruw: float, metaal: float) -> StandardMaterial3
 	return m
 
 
+## Weave of the Dacron: tileable 64 px normal map of over/under threads (16 per tile).
+static func weving() -> ImageTexture:
+	var n := 64
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGB8)
+	var k := TAU / 4.0
+	for y in range(n):
+		for x in range(n):
+			# height h = sin(kx) sin(ky): warp and weft crossing over and under
+			var dx := k * cos(k * x) * sin(k * y)
+			var dy := k * sin(k * x) * cos(k * y)
+			var v := Vector3(-dx * 0.35, -dy * 0.35, 1.0).normalized()
+			img.set_pixel(x, y, Color(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, v.z * 0.5 + 0.5))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 static func build(naam: String) -> Material:
 	match naam:
+		"zeil":
+			var z := ShaderMaterial.new()
+			z.shader = load("res://shaders/zeil.gdshader")
+			z.set_shader_parameter("u_weving", weving())
+			return z
 		"casco_rood":
 			var s := ShaderMaterial.new()
 			s.shader = load("res://shaders/casco.gdshader")
@@ -206,18 +267,28 @@ static func build(naam: String) -> Material:
 			return _hout(ModelData.COL_FLOOR, 1.12, 0.7, 0.35, 0.3, 0.6, 37, Vector2(0.8, 7.0))
 		"blok":  # houten blokken
 			return _hout(ModelData.COL_BLOCK, 1.1, 0.75, 0.9, 0.12, 0.45, 41, Vector2(3.0, 18.0))
+		"beslag_rondhout":  # staal op mast en giek, hoogglans geverfd in de kleur van de bak
+			return _verf(ModelData.COL_SPARFIT, 0.3, 1.0, 0.06)
 		"beslag":  # gegalvaniseerd / rvs
 			return _effen(ModelData.COL_METAL, 0.28, 1.0)
 		"staaldraad":
 			return _effen(ModelData.COL_WIRE, 0.32, 1.0)
 		"touw":
 			return _effen(ModelData.COL_ROPE, 0.85, 0.0)
+		"val":  # geslagen polypropyleen, licht bruin
+			return _lijn(ModelData.COL_ROPE, 0, 0.024, 0.55, 0.35)
+		"schoot":  # gevlochten schootlijn, wit met blauwe vakjes
+			var sc := _lijn(ModelData.COL_SHEET, 1, 0.03, 0.6, 0.25)
+			sc.set_shader_parameter("u_stippen", 0.22)
+			return sc
+		"marl":  # dun geslagen wit nylon
+			return _lijn(Color(0.95, 0.94, 0.91), 0, 0.009, 0.42, 0.55)
 	return null
 
 
 ## Names of all materials (for tools/make_materials.gd)
 static func alle_namen() -> Array:
-	var out := []
+	var out := ["zeil", "marl", "touw"]
 	for k: int in PALET:
 		out.append(PALET[k])
 	return out

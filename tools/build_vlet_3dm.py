@@ -24,7 +24,7 @@ SRC = os.path.join(ROOT, 'tools', 'bron', 'lelievletgoed.3dm.xz')
 OUT = os.path.join(ROOT, 'data', 'lelievlet_3d.json')
 
 # Paletindex (zie ModelData.PALETTE)
-RED, YEL, BEIGE, WOOD, DARK, BROWN, RAIL, METAL, ROPE, BLACK, WIRE, BLOCK, THWART, FLOOR = range(14)
+RED, YEL, BEIGE, WOOD, DARK, BROWN, RAIL, METAL, ROPE, BLACK, WIRE, BLOCK, THWART, FLOOR, SPARFIT, SHEET = range(16)
 # THWART = doften + knieen, FLOOR = vlonders (buikdenning): eigen materiaal in res://materials/
 
 # Antifouling tot net boven de waterlijn. Handboek Lelievlet (spantenlijst) en vlet_physics.json "hydrostatica":
@@ -122,14 +122,17 @@ THWARTS = [139, 140, 177, 178, 179, 180]  # doften, knieen
 FLOORS = list(range(114, 134))  # buikdenning (vlonders)
 DECKS = [166, 200]                                     # achter- en voordek: beige zoals de binnenkant (Victor, 20-12-2026)
 BEIGES = [146, 147, 148, 149, 150, 151, 152, 201, 202, 203, 155, 156, 159, 160]  # spanten, zwaardkast, mastkoker
-METALS = [161, 162, 163, 164, 167, 168, 170, 171, 172, 182, 183, 184, 185, 186, 187, 188,
-          189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199]          # beslag, dollen, putting, kikkers
+# kikkers (klampen): achterdek, voordek, bij de mastbank en twee paar laag in de boot: beige (Victor, 20-12-2026)
+KIKKERS = [171, 172, 187, 188, 183, 184, 185, 186, 163, 167, 164, 168]
+METALS = [161, 162, 170, 182, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199]  # beslag, dollen, putting
 OARS = [141, 142, 143]
 SKEG = [169]
 
-RUDDER = {173: 'blade', 174: 'blade', 175: WOOD, 176: WOOD, 138: WOOD, 211: METAL, 212: METAL, 213: METAL}
+# 175/176 = roerkop (het 'hoedje' waar de helmstok in zit): rood zoals de romp (Victor); 138 = helmstok, Oregon pine
+RUDDER = {173: 'blade', 174: 'blade', 175: RED, 176: RED, 138: WOOD, 211: METAL, 212: METAL, 213: METAL}
 BOARD = [158]
 MAST = [135]
+MAST_BANDS = [(1280.0, 1345.0), (4755.0, 4800.0), (5630.0, 5672.0)]   # mm: stalen ringen bij de lummel, de wanten (met ogen) en de top
 MAST_FIT = [8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 32, 33, 34, 35, 36, 37, 38, 46, 47, 48, 49, 50, 51, 52, 62, 63, 64, 65]
 BOOM = {136: WOOD, 137: METAL}
 BOOM_FIT = list(range(85, 101))                       # grootschoot-blok en beugel onder de giek
@@ -259,7 +262,7 @@ def build(objs):
         parts['vhull'].add_split(v, n, f, np.where(below, RED, BEIGE).astype(np.uint8))
 
     # --- vast beslag en hout ---
-    groups = [(STRIPE, YEL), (RAILS, BEIGE), (THWARTS, THWART), (FLOORS, FLOOR), (BEIGES + DECKS, BEIGE), (METALS, METAL), (OARS, WOOD),
+    groups = [(STRIPE, YEL), (RAILS, BEIGE), (THWARTS, THWART), (FLOORS, FLOOR), (BEIGES + DECKS + KIKKERS, BEIGE), (METALS, METAL), (OARS, WOOD),
               (STATIC_FIT, BLOCK), (WIRES, WIRE), (STATIC_ROPES, ROPE)]
     for ids, col in groups:
         for i in ids_with_mesh(ids):
@@ -276,7 +279,7 @@ def build(objs):
 
     # grootschoot: het eind over de bodem blijft vast
     v, n, f = rope_cut(*get(MAINSHEET), lambda c: c[:, 2] > 345.0)
-    parts['vfit'].add(v, n, f, ROPE)
+    parts['vfit'].add(v, n, f, SHEET)      # schoten gevlochten, vallen (ROPE) geslagen
     # piekeval en klauwval: het stuk langs de mast blijft vast
     v, n, f = rope_cut(*get(PEAK_HAL), lambda c: (c[:, 0] < 4300.0) & (c[:, 2] > 5000.0))
     parts['vfit'].add(v, n, f, ROPE)
@@ -286,7 +289,12 @@ def build(objs):
     # --- mast ---
     for i in MAST:
         v, n, f = get(i)
-        parts['vmast'].add(v, n, f, WOOD)
+        # stalen ringen: in het model verdikkingen van hetzelfde lichaam; het hout houdt ervoor en erna op
+        cz = v[f][:, :, 2].mean(1)
+        band = np.zeros(len(f), bool)
+        for z0, z1 in MAST_BANDS:
+            band |= (cz > z0) & (cz < z1)
+        parts['vmast'].add_split(v, n, f, np.where(band, SPARFIT, WOOD).astype(np.uint8))
     for i in ids_with_mesh(MAST_FIT):
         v, n, f = detail(*get(i))
         parts['vmast'].add(v, n, f, METAL if len(f) < 160 else BLOCK)
@@ -299,7 +307,12 @@ def build(objs):
     xf['vboom'] = ('shift', np.array([MAST_X, boom_y, 0.0]))
     for i, col in BOOM.items():
         v, n, f = get(i)
-        parts['vboom'].add(v, n, f, col)
+        if i == 136:
+            # stalen kappen op beide uiteinden: het hout loopt van x 1550 tot 4104 mm
+            cx = v[f][:, :, 0].mean(1)
+            parts['vboom'].add_split(v, n, f, np.where((cx < 1550.0) | (cx > 4104.0), SPARFIT, WOOD).astype(np.uint8))
+        else:
+            parts['vboom'].add(v, n, f, SPARFIT)
     for i in ids_with_mesh(BOOM_FIT):
         v, n, f = detail(*get(i))
         parts['vboom'].add(v, n, f, METAL if len(f) < 160 else BLOCK)
@@ -367,10 +380,10 @@ def build(objs):
 
     meta['antifoulY'] = WL_Z / 1000.0 - 0.291
     meta['ropes'] = [
-        {'r': 0.0035, 'a': anchor('hull', [2502, 4, 340]), 'b': anchor('boom', [2490, 3, 1085])},
-        {'r': 0.0035, 'a': anchor('hull', [2516, -2, 340]), 'b': anchor('boom', [2498, -3, 1085])},
-        {'r': 0.0035, 'a': anchor('hull', [4278, 2, 5596]), 'b': anchor('gaff', [3777, 4, 5098])},
-        {'r': 0.0035, 'a': anchor('hull', [4289, -1, 4712]), 'b': anchor('gaff', [4259, -1, 4114])},
+        {'r': 0.0035, 'soort': 'schoot', 'a': anchor('hull', [2502, 4, 340]), 'b': anchor('boom', [2490, 3, 1085])},
+        {'r': 0.0035, 'soort': 'schoot', 'a': anchor('hull', [2516, -2, 340]), 'b': anchor('boom', [2498, -3, 1085])},
+        {'r': 0.0035, 'soort': 'val', 'a': anchor('hull', [4278, 2, 5596]), 'b': anchor('gaff', [3777, 4, 5098])},
+        {'r': 0.0035, 'soort': 'val', 'a': anchor('hull', [4289, -1, 4712]), 'b': anchor('gaff', [4259, -1, 4114])},
     ]
     return parts, xf, meta
 

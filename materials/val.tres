@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/lijn.gdshader" id="1_ss7mv"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ss7mv")
+shader_parameter/u_kleur = Color(0.72, 0.56, 0.36, 1)
+shader_parameter/u_stip = null
+shader_parameter/u_stippen = null
+shader_parameter/u_soort = 0
+shader_parameter/u_slag = 0.024
+shader_parameter/u_ruw = 0.55
+shader_parameter/u_glans = 0.35
+shader_parameter/u_cilinder = null

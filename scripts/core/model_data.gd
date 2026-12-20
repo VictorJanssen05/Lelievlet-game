@@ -17,15 +17,19 @@ static var COL_BEIGE := Color(0.74, 0.54, 0.30)
 static var COL_RAIL := Color(0.56, 0.30, 0.12)
 static var COL_WOOD := Color(0.64, 0.40, 0.18)
 static var COL_DARK := Color(0.24, 0.06, 0.07)
-static var COL_SAIL := Color.html("#882118")
+static var COL_SAIL := Color.html("#7d1f24")
 ## Extra kleuren voor het nieuwe 3D-model (data/lelievlet_3d.json): beslag, touw, antifouling, staaldraad, blokken
 static var COL_METAL := Color(0.58, 0.59, 0.61)
-static var COL_ROPE := Color(0.88, 0.84, 0.72)
+## vallen: geslagen polypropyleen, licht bruin; schoten: gevlochten, wit (met blauwe vakjes in de shader)
+static var COL_ROPE := Color(0.72, 0.56, 0.36)
+static var COL_SHEET := Color(0.93, 0.93, 0.91)
 static var COL_BLACK := Color(0.03, 0.03, 0.035)
 static var COL_WIRE := Color(0.70, 0.71, 0.73)
 static var COL_BLOCK := Color(0.42, 0.24, 0.11)
 static var COL_THWART := Color(0.34, 0.17, 0.08)
 static var COL_FLOOR := Color(0.30, 0.16, 0.08)
+## stalen beslag op mast en giek: de kleur van de bak (per boot instelbaar in build_lelievlet "bak_kleur")
+static var COL_SPARFIT := Color.html("#c8102e")
 
 var hl: float = 5.65
 var xs: float = -2.8
@@ -141,7 +145,7 @@ func get_part_mesh(part_name: String, pivot_offset: Vector3 = Vector3.ZERO) -> A
 	var lz := float(lo[2]) - pivot_offset.z
 
 	var pal: Array[Color] = [COL_HULL, COL_STRIPE, COL_BEIGE, COL_WOOD, COL_DARK, COL_BROWN,
-		COL_RAIL, COL_METAL, COL_ROPE, COL_BLACK, COL_WIRE, COL_BLOCK, COL_THWART, COL_FLOOR]
+		COL_RAIL, COL_METAL, COL_ROPE, COL_BLACK, COL_WIRE, COL_BLOCK, COL_THWART, COL_FLOOR, COL_SPARFIT, COL_SHEET]
 
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()

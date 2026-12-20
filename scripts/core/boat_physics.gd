@@ -184,14 +184,20 @@ func init_geometry(model: ModelData) -> void:
 	var mast_foot := float(mm.get("mastFoot", -0.17))
 	var mast_len := float(mm.get("mastLen", 5.388))
 	var mast_top := mast_foot + mast_len
-	var boom_y := 0.95
-	var boom_len := float(mm.get("boomLen", 2.88))
-	var gaff_len := float(mm.get("gaffLen", 2.84))
-	var throat_y := (mast_foot + mast_len * 0.71) - boom_y
+	# Real rig (data/vlet_physics.json "tuig", measured in the new 3D model)
+	var tuig: Dictionary = cfg.get("tuig", {})
+	var boom_y := float(tuig.get("giek_y", 0.95))
+	var boom_len := float(tuig.get("giek_lengte_achter_mast", float(mm.get("boomLen", 2.88)) - 0.12))
+	var gaff_len := float(tuig.get("gaffel_lengte", float(mm.get("gaffLen", 2.84)) - 0.10))
+	var throat_y := float(tuig.get("gaffel_y", mast_foot + mast_len * 0.71)) - boom_y
 	var stem_arr: Array = mm.get("stem", [2.855, 0.754, 0.0])
 	var stem := Vector3(float(stem_arr[0]), float(stem_arr[1]), float(stem_arr[2]))
 
 	vlm.configure(5, 4, 4, 3)
+	main_cloth.gaff_base_angle = deg_to_rad(float(tuig.get("gaffel_hoek_gr", 54.0)))
+	main_cloth.luff_off = float(tuig.get("voorlijk_achter_mast", 0.10))
+	main_cloth.foot_dy = float(tuig.get("onderlijk_boven_giek", 0.028))
+	main_cloth.head_dy = float(tuig.get("bovenlijk_onder_gaffel", 0.027))
 	main_cloth.init_mainsail(5, 4, mast_x_local, boom_y, boom_len, throat_y, gaff_len)
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
 	var jib_h := jib_t.lerp(Vector3(mast_x_local + 0.04, mast_top - 0.10, 0.0), 0.97)

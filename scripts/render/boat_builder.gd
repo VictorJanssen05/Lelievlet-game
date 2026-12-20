@@ -9,10 +9,7 @@ const SAIL_NV := 12
 var model: ModelData
 var _hull_mat: ShaderMaterial = null
 var _part_mats: Dictionary = {}
-var _bump_tex: ImageTexture = null
-var _sail_tex_cache: Dictionary = {}
 var _hull_shader: Shader = null
-var _sail_shader: Shader = null
 var _vhull_mat: ShaderMaterial = null
 var _sun_dir: Vector3 = Vector3(-0.47, 0.45, 0.76)
 
@@ -21,8 +18,6 @@ func _init(model_data: ModelData, sun_dir: Vector3) -> void:
 	model = model_data
 	_sun_dir = sun_dir.normalized()
 	_hull_shader = load("res://shaders/hull.gdshader")
-	_sail_shader = load("res://shaders/sail.gdshader")
-	_bump_tex = _make_bump_texture()
 
 
 func _get_hull_material() -> ShaderMaterial:
@@ -56,6 +51,74 @@ func _get_hull_material() -> ShaderMaterial:
 ## gedeeld door alle boten. Zonder dat bestand valt de bouwer terug op de onderdelen uit lelievlet.json.
 static var _vis_model: ModelData = null
 static var _vis_tried: bool = false
+
+
+static var _tuig: Dictionary = {}
+
+
+## Marling on boom and gaff through the eyelets of foot and head, and the lacing line round the mast
+## through the luff eyelets (same eyelet spacing as SailArt draws them on the cloth).
+func _build_lacing(parts: Dictionary, boom_node: Node3D, gaff_mi: MeshInstance3D, tg: Dictionary, throat_y: float, g_ang: float) -> void:
+	var lo := float(tg.get("voorlijk_achter_mast", 0.10))
+	var fdy := float(tg.get("onderlijk_boven_giek", 0.028))
+	var hdy := float(tg.get("bovenlijk_onder_gaffel", 0.027))
+	var bl := float(tg.get("giek_lengte_achter_mast", 2.77))
+	var gl := float(tg.get("gaffel_lengte", 2.54))
+	var mat := BoatMaterials.haal("marl")
+	var oog := SailArt.TAPE_M * 0.5          # eyelets sit in the middle of the tape
+	# boom (round, r 25 mm in the model): marline hitch through every eyelet of the foot
+	var xs := []
+	for f in SailArt.oog_t(bl - lo):
+		xs.append(-lo - f * (bl - lo))
+	var bm := MeshInstance3D.new()
+	bm.name = "MarlGiek"
+	bm.mesh = SailArt.buizen(SailArt.marlsteek(xs, fdy + oog, 0.025))
+	bm.material_override = mat
+	boom_node.add_child(bm)
+	# gaff (r 24 mm): gaff mesh frame has the axis along local y, the sail under it at local -x
+	if gaff_mi != null:
+		var y0 := lo / cos(g_ang)
+		var ys := []
+		for f in SailArt.oog_t(gl):
+			ys.append(y0 + f * gl)
+		var lijn: Array = SailArt.marlsteek(ys, hdy + oog, 0.024)[0]
+		var in_gaffel := []
+		for p: Vector3 in lijn:
+			in_gaffel.append(Vector3(-p.y, p.x, p.z))
+		var gm := MeshInstance3D.new()
+		gm.name = "MarlGaffel"
+		gm.mesh = SailArt.buizen([in_gaffel])
+		gm.material_override = mat
+		gaff_mi.add_child(gm)
+	# mast: lacing from the tack up to the throat of the sail. Mast in the boom frame (from the model):
+	# centre 18 mm behind mast-x and r 39 mm just above the gooseneck, 9 mm and r 35 mm under the hounds.
+	var ty := throat_y + lo * tan(g_ang) - hdy / cos(g_ang)
+	var ls := []
+	for f in SailArt.oog_t(ty - fdy):
+		ls.append(fdy + f * (ty - fdy))
+	var mast := func(y: float) -> Vector2:
+		var t := clampf((y - 0.017) / 2.83, 0.0, 1.0)
+		return Vector2(lerpf(-0.018, -0.009, t), lerpf(0.0394, 0.0353, t))
+	var rl := MeshInstance3D.new()
+	rl.name = "Rijglijn"
+	rl.mesh = SailArt.buizen(SailArt.rijglijn(ls, -lo - oog, mast))
+	rl.material_override = mat
+	boom_node.add_child(rl)
+	parts["rijglijn"] = rl
+	parts["rijg_top"] = ty
+
+
+## Rig measurements shared with the sail physics (data/vlet_physics.json "tuig").
+static func tuig() -> Dictionary:
+	if _tuig.is_empty():
+		var f := FileAccess.open("res://data/vlet_physics.json", FileAccess.READ)
+		if f != null:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_tuig = (d as Dictionary).get("tuig", {"_leeg": true})
+		if _tuig.is_empty():
+			_tuig = {"_leeg": true}
+	return _tuig
 
 
 static func vis_model() -> ModelData:
@@ -125,6 +188,10 @@ static var _roer_rood: Material = null
 
 
 ## New 3D model: one surface per colour, each with its own shared material from res://materials/.
+## colour of the steel on mast and boom for the boat being built (its bak); set by build_lelievlet
+var _bak_kleur := ModelData.COL_SPARFIT
+
+
 func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshInstance3D:
 	var sf := src.get_part_surfaces(part_name, pivot, VIS_NERF.get(part_name, {}))
 	if sf.is_empty():
@@ -136,6 +203,8 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 	for i in range(keys.size()):
 		var k: int = keys[i]
 		var m := BoatMaterials.voor_palet(k)
+		if k == 14:
+			m = BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur)
 		if k == 0 and part_name != "vhull" and part_name != "vhull_lo":
 			# the antifouling line of casco_rood is in hull coordinates; the rudder (own pivot) has its
 			# black underwater part as its own colour already
@@ -149,27 +218,6 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 		mi.set_surface_override_material(i, m if m != null else _get_part_material(0.1))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi
-
-
-func _make_bump_texture() -> ImageTexture:
-	var s := 256
-	var img := Image.create_empty(s, s, false, Image.FORMAT_L8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242
-	for y in range(s):
-		var seam := (y >= 18 and (y - 18) % 23 < 2)
-		var row_noise := rng.randf_range(-0.08, 0.08)
-		for x in range(s):
-			var v := 0.5 + row_noise
-			if y % 2 == 0:
-				v -= 0.06
-			if x % 2 == 0:
-				v += 0.05
-			if seam:
-				v = 0.78
-			img.set_pixel(x, y, Color(clampf(v, 0.0, 1.0), 0.0, 0.0, 1.0))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
 
 
 static func _draw_thick_line(img: Image, p0: Vector2, p1: Vector2, col: Color, radius: float) -> void:
@@ -313,83 +361,6 @@ static func _draw_sail_number_95(img: Image, cx: float, cy: float, h_px: float, 
 		_draw_thick_line(img, pt.call(seg[0].x, seg[0].y), pt.call(seg[1].x, seg[1].y), col, stroke * 0.5)
 
 
-func _get_sail_texture(opt: Dictionary) -> ImageTexture:
-	var key := JSON.stringify(opt)
-	if _sail_tex_cache.has(key):
-		return _sail_tex_cache[key]
-	var s := 512
-	var base_col := Color.html(str(opt.get("col", "#7a2826")))
-	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
-	img.fill(base_col)
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9595
-	# Woven texture + horizontal cross-cut seams
-	for y in range(s):
-		var seam := (y >= 35 and (y - 35) % 46 < 3)
-		var seam_hi := (y >= 35 and (y - 35) % 46 == 3)
-		for x in range(s):
-			var c := base_col
-			if y % 2 == 0:
-				c = c.darkened(0.03)
-			if x % 2 == 0:
-				c = c.lightened(0.02)
-			if seam:
-				c = c.lerp(Color(0.12, 0.02, 0.015), 0.30)
-			elif seam_hi:
-				c = c.lerp(Color(1.0, 0.86, 0.78), 0.10)
-			img.set_pixel(x, y, c)
-
-	var mirror: bool = bool(opt.get("mirror", false))
-	var poly_uv: Array = opt.get("poly", [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
-	var pts := PackedVector2Array()
-	for p in poly_uv:
-		var u := (1.0 - float(p[0])) if mirror else float(p[0])
-		var v := 1.0 - float(p[1])
-		pts.append(Vector2(u * float(s), v * float(s)))
-
-	# Corner reinforcement patches
-	for i in range(pts.size()):
-		var c_pt := pts[i]
-		var a_pt := pts[(i + pts.size() - 1) % pts.size()]
-		var b_pt := pts[(i + 1) % pts.size()]
-		for layer in [[0.16, 0.20], [0.10, 0.18], [0.05, 0.16]]:
-			var f := float(layer[0])
-			var al := float(layer[1])
-			var tri := PackedVector2Array([c_pt, c_pt.lerp(a_pt, f), c_pt.lerp(b_pt, f)])
-			_draw_filled_poly(img, tri, Color(0.16, 0.03, 0.02, al))
-
-	# Bolt rope outline
-	for i in range(pts.size()):
-		_draw_thick_line(img, pts[i], pts[(i + 1) % pts.size()], Color(0.12, 0.02, 0.015, 0.5), 4.0)
-
-	# Reef points
-	if bool(opt.get("reef", false)) and pts.size() >= 2:
-		var t0 := pts[0]
-		var t1 := pts[1]
-		var k := 0.08
-		while k < 0.92:
-			var rx := lerpf(t0.x, t1.x, k)
-			var ry := lerpf(t0.y, t1.y, k) - 0.12 * float(s)
-			_draw_thick_line(img, Vector2(rx, ry - 6.0), Vector2(rx, ry + 6.0), Color(0.94, 0.90, 0.86, 0.75), 1.2)
-			k += 0.07
-
-	# Scouting fleur-de-lis + sail number 95
-	if bool(opt.get("logo", false)):
-		var lx := ((1.0 - float(opt["lx"])) if mirror else float(opt["lx"])) * float(s)
-		var ly := (1.0 - float(opt["ly"])) * float(s)
-		var nx := ((1.0 - float(opt["nx"])) if mirror else float(opt["nx"])) * float(s)
-		var ny := (1.0 - float(opt["ny"])) * float(s)
-		var off_white := Color.html("#f6f2ea")
-		_draw_fleur_de_lis(img, lx, ly, 0.88, off_white)
-		_draw_sail_number_95(img, nx, ny, 56.0, mirror, off_white)
-
-	img.generate_mipmaps()
-	var tex := ImageTexture.create_from_image(img)
-	_sail_tex_cache[key] = tex
-	return tex
-
-
 static func _sail_uv_frame(corners: Array) -> Dictionary:
 	var x0 := INF
 	var x1 := -INF
@@ -407,25 +378,22 @@ static func _to_uv(frame: Dictionary, p: Array) -> Array:
 	return [(float(p[0]) - float(frame["x0"])) / float(frame["s"]), (float(p[1]) - float(frame["y0"])) / float(frame["s"])]
 
 
-func _make_sail_mat(tex: ImageTexture, _front_side: bool) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = _sail_shader
-	m.set_shader_parameter("u_albedo", tex)
-	m.set_shader_parameter("u_bump", _bump_tex)
-	m.set_shader_parameter("u_sun_world", _sun_dir)
-	m.set_shader_parameter("u_roughness", 0.78)
-	m.set_shader_parameter("u_translucency", 0.62)
+## Per sail a copy of the shared Dacron material (res://materials/zeil.tres) with its own artwork.
+func _make_sail_mat(tex: Array, _front_side: bool) -> ShaderMaterial:
+	var m: ShaderMaterial = BoatMaterials.haal("zeil").duplicate()
+	m.set_shader_parameter("u_albedo", tex[0])
+	m.set_shader_parameter("u_dikte", tex[1])
 	return m
 
 
-func _create_sail_node(corners: Array, tex_front: ImageTexture, tex_back: ImageTexture, is_triangle: bool) -> Dictionary:
+func _create_sail_node(corners: Array, tex_front: Array, tex_back: Array, is_triangle: bool) -> Dictionary:
 	var n_verts := (SAIL_NU + 1) * (SAIL_NV + 1)
 	var uvs := PackedVector2Array()
 	uvs.resize(n_verts)
 	var uvs_back := PackedVector2Array()
 	uvs_back.resize(n_verts)
 
-	var frame := _sail_uv_frame(corners) if (corners.size() == 4 and not is_triangle) else {}
+	var frame := _sail_uv_frame(corners) if corners.size() >= 3 else {}
 	for j in range(SAIL_NV + 1):
 		for i in range(SAIL_NU + 1):
 			var u := float(i) / float(SAIL_NU)
@@ -438,6 +406,11 @@ func _create_sail_node(corners: Array, tex_front: ImageTexture, tex_back: ImageT
 				var y := lerpf(lerpf(float(corners[0][1]), float(corners[1][1]), u), lerpf(float(corners[3][1]), float(corners[2][1]), u), v)
 				uv_x = (x - float(frame["x0"])) / float(frame["s"])
 				uv_y = 1.0 - (y - float(frame["y0"])) / float(frame["s"])
+			elif corners.size() == 3 and is_triangle:
+				# jib: planar UVs in its own plane (tack, clew, head), same mapping as the cloth grid
+				var pj: Vector2 = SailArt._v(corners[0]).lerp(SailArt._v(corners[1]), u).lerp(SailArt._v(corners[2]), v)
+				uv_x = (pj.x - float(frame["x0"])) / float(frame["s"])
+				uv_y = 1.0 - (pj.y - float(frame["y0"])) / float(frame["s"])
 			uvs[k] = Vector2(uv_x, uv_y)
 			uvs_back[k] = Vector2(1.0 - uv_x, uv_y)
 
@@ -459,15 +432,27 @@ func _create_sail_node(corners: Array, tex_front: ImageTexture, tex_back: ImageT
 	back_mi.mesh = ArrayMesh.new()
 	front_mi.material_override = _make_sail_mat(tex_front, true)
 	back_mi.material_override = _make_sail_mat(tex_back, false)
-	front_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	back_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# The two faces lie on top of each other: if they cast the shadow themselves, the sail shades
+	# itself and the sun can't shine through it (BACKLIGHT is shadowed too). So a shadow-only copy of
+	# the same mesh, a few cm away from the sun (_zeil_schaduw), casts the shadow on deck and water.
+	front_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	back_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(front_mi)
 	root.add_child(back_mi)
+	var sch := MeshInstance3D.new()
+	sch.name = "ZeilSchaduw"
+	sch.mesh = front_mi.mesh
+	var sch_mat := StandardMaterial3D.new()
+	sch_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sch.material_override = sch_mat
+	sch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	root.add_child(sch)
 
 	return {
 		"node": root,
 		"front": front_mi,
 		"back": back_mi,
+		"schaduw": sch,
 		"uvs_front": uvs,
 		"uvs_back": uvs_back,
 		"idx_front": idx_front,
@@ -688,6 +673,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var low_detail: bool = bool(opts.get("low_detail", false))
 	var white_sails: bool = bool(opts.get("white", false))
 	var show_sails: bool = bool(opts.get("sails", true))
+	# steel on mast and boom in the colour of the bak that owns the boat (boats are told apart by it)
+	_bak_kleur = Color.html(str(opts.get("bak_kleur", ModelData.COL_SPARFIT.to_html(false))))
 
 	var group := Node3D.new()
 	var parts: Dictionary = {"crew": []}
@@ -698,6 +685,9 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var boom_y := 0.95
 	var boom_len := float(mm.get("boomLen", 2.88))
 	var gaff_len := float(mm.get("gaffLen", 2.84))
+	var tg := tuig()
+	if vis_model() != null:
+		boom_y = float(tg.get("giek_y", boom_y))
 	var stem_arr: Array = mm.get("stem", [2.855, 0.754, 0.0])
 	var stem := Vector3(float(stem_arr[0]), float(stem_arr[1]), float(stem_arr[2]))
 
@@ -774,6 +764,21 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var g_ang := deg_to_rad(54.0)
 	var throat := [0.06, throat_y]
 	var peak := [0.06 - cos(g_ang) * (gaff_len - 0.1), throat_y + sin(g_ang) * (gaff_len - 0.1)]
+	var tack := [0.07, 0.05]
+	var clew := [-(boom_len - 0.12), 0.06]
+	if vis_model() != null:
+		# Same rig as the sail physics (data/vlet_physics.json "tuig"): sail on the boom, under the gaff,
+		# luff a little aft of the mast for the lacing line.
+		throat_y = float(tg.get("gaffel_y", 3.597)) - boom_y
+		g_ang = deg_to_rad(float(tg.get("gaffel_hoek_gr", 47.7)))
+		var lo := float(tg.get("voorlijk_achter_mast", 0.10))
+		var fdy := float(tg.get("onderlijk_boven_giek", 0.028))
+		var ty := throat_y + lo * tan(g_ang) - float(tg.get("bovenlijk_onder_gaffel", 0.027)) / cos(g_ang)
+		var gl := float(tg.get("gaffel_lengte", 2.54))
+		tack = [-lo, fdy]
+		clew = [-float(tg.get("giek_lengte_achter_mast", 2.77)), fdy]
+		throat = [-lo, ty]
+		peak = [-lo - cos(g_ang) * gl, ty + sin(g_ang) * gl]
 	# Gaff (rotates with physical gaff_twist_rad for FSI mainsail)
 	var gaff_piv := Node3D.new()
 	gaff_piv.position = Vector3(0.0, throat_y, 0.0)
@@ -788,18 +793,14 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["gaff_base_ang"] = g_ang
 	parts["gaff_throat_y"] = throat_y
 
-	var sail_hex := str(opts.get("sail_col", "#eae0cc" if white_sails else "#882118"))
-	var mc := [[0.07, 0.05], [-(boom_len - 0.12), 0.06], peak, throat]
+	var sail_hex := str(opts.get("sail_col", "#eae0cc" if white_sails else "#7d1f24"))
+	var mc := [tack, clew, peak, throat]
 	var uv_f := _sail_uv_frame(mc)
-	var poly := []
-	for p in mc:
-		poly.append(_to_uv(uv_f, p))
-	var lily := _to_uv(uv_f, [-1.15, throat_y * 1.22])
-	var num_hi := _to_uv(uv_f, [-1.05, throat_y * 0.78])
-	var num_lo := _to_uv(uv_f, [-1.05, throat_y * 0.50])
 
-	var port_t := _get_sail_texture({"col": sail_hex, "logo": with_logo and not white_sails, "reef": true, "poly": poly, "lx": lily[0], "ly": lily[1], "nx": num_lo[0], "ny": num_lo[1], "mirror": true})
-	var stbd_t := _get_sail_texture({"col": sail_hex, "logo": with_logo and not white_sails, "reef": true, "poly": poly, "lx": lily[0], "ly": lily[1], "nx": num_hi[0], "ny": num_hi[1], "mirror": false})
+	var sail_k := Color.html(sail_hex)
+	# front mesh = port face (UVs as is), back mesh = starboard face (UVs mirrored)
+	var port_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, false)
+	var stbd_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, true)
 	var main_sail := _create_sail_node(mc, port_t, stbd_t, false)
 	if bool(opts.get("fsi", false)):
 		# FSI sails live directly in boat-local coordinates so cloth nodes map 1-to-1!
@@ -899,7 +900,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		var js_im := ImmediateMesh.new()
 		var js_mat := StandardMaterial3D.new()
 		js_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		js_mat.albedo_color = Color(0.92, 0.88, 0.78)
+		js_mat.albedo_color = ModelData.COL_SHEET
 		var js_mi := MeshInstance3D.new()
 		js_mi.name = "JibSheetLine"
 		js_mi.mesh = js_im; js_mi.material_override = js_mat
@@ -913,8 +914,15 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	# Jib on the forestay
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
 	var jib_h := jib_t.lerp(Vector3(mast_x + 0.04, mast_top - 0.1, 0.0), 0.97)
-	var jt := _get_sail_texture({"col": sail_hex, "logo": false, "reef": false})
-	var jib_sail := _create_sail_node([], jt, jt, true)
+	# jib in its own plane: tack at the origin, foot along +x towards the clew, head above
+	var jc0 := Vector3(1.25, 0.95, 0.0)
+	var jf := jc0 - jib_t
+	var je1 := jf.normalized()
+	var jl := jib_h - jib_t
+	var jh2 := Vector2(jl.dot(je1), (jl - je1 * jl.dot(je1)).length())
+	var jcorn := [Vector2(0.0, 0.0), Vector2(jf.length(), 0.0), jh2]
+	var jf_frame := _sail_uv_frame(jcorn)
+	var jib_sail := _create_sail_node(jcorn, SailArt.fok(jcorn, jf_frame, sail_k, false), SailArt.fok(jcorn, jf_frame, sail_k, true), true)
 	jib_sail["jib"] = {"T": jib_t, "H": jib_h, "C0": Vector3(1.25, 0.95, 0.0)}
 	group.add_child(jib_sail["node"])
 	jib_sail["node"].visible = show_sails
@@ -967,6 +975,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	parts["boom"] = boom_node
 	parts["main"] = main_sail
+	if vis_model() != null and not low_detail:
+		_build_lacing(parts, boom_node, gaff_mi, tg, throat_y, g_ang)
 
 	# Lijnen die met giek en gaffel meebewegen (grootschoot, piek- en klauwval)
 	if vm != null and not low_detail:
@@ -983,8 +993,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 func _build_ropes(group: Node3D, defs: Array) -> Array:
 	var out: Array = []
-	var mat := BoatMaterials.haal("touw")
 	for d in defs:
+		var mat := BoatMaterials.lijn_cilinder(str(d.get("soort", "val")))
 		var cyl := CylinderMesh.new()
 		var r := float(d.get("r", 0.0035))
 		cyl.top_radius = r
@@ -1038,6 +1048,7 @@ static func update_ropes(parts: Dictionary) -> void:
 
 
 func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = true) -> void:
+	_zeil_schaduw(parts)
 	var boom_node: Node3D = parts["boom"]
 	boom_node.rotation.y = float(st.get("boom", 0.0))
 
@@ -1294,7 +1305,20 @@ func _update_slot_streamlines(parts: Dictionary, phys: BoatPhysics) -> void:
 	im.surface_end()
 
 
+## Keep the sails' shadow copies 6 cm away from the sun (see _create_sail_node).
+func _zeil_schaduw(parts: Dictionary) -> void:
+	for k in ["main", "jib"]:
+		if not parts.has(k):
+			continue
+		var sd: Dictionary = parts[k]
+		var sch: MeshInstance3D = sd.get("schaduw")
+		var root: Node3D = sd["node"]
+		if sch != null and root.is_inside_tree():
+			sch.position = root.global_basis.inverse() * (-_sun_dir * 0.06)
+
+
 func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: bool, streamlines_on: bool = false) -> void:
+	_zeil_schaduw(parts)
 	# Boom & gaff physical angles (gaff rotates with gaff_twist_rad and pitches with piekeval!)
 	var boom_node: Node3D = parts["boom"]
 	boom_node.rotation.y = phys.main_cloth.boom_angle
@@ -1303,6 +1327,9 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		# Grootzeil strijken: de gaffel zakt langs de mast en komt plat op de giek te liggen.
 		if parts.has("gaff_throat_y"):
 			parts["gaff_piv"].position.y = lerpf(0.12, float(parts["gaff_throat_y"]), phys.main_hoist)
+			# the lacing line follows the luff when the sail is lowered
+			if parts.has("rijglijn"):
+				(parts["rijglijn"] as Node3D).scale.y = maxf(0.03, parts["gaff_piv"].position.y / float(parts["gaff_throat_y"]))
 		if parts.has("gaff_mi") and parts["gaff_mi"] != null:
 			var elev := float(parts["gaff_base_ang"]) + lerpf(-0.18, 0.14, phys.piekeval)
 			elev = lerpf(0.04, elev, phys.main_hoist)

@@ -37,6 +37,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Dacron-zeilen zoals het echte zeil, rood beslag op mast en giek
+- **Door:** Claude (voor Victor)
+- **Werkpakket:** *Graphics* (zeilen, tuig) en *Fysica* (zeilgeometrie)
+- **Wat is er veranderd:**
+  - Zeilen hebben een eigen shader `shaders/zeil.gdshader` met gedeeld materiaal `materials/zeil.tres`: weving, glans, zijdeachtige rand en tegenlicht (zon schijnt door het doek; naden, zomen, tape, latzakken en hoeklappen houden licht tegen). Textuur getekend in `scripts/render/sail_art.gd`.
+  - Zeil zoals op de foto's: bordeauxrood (`#7d1f24`), cross-cut banen, zwarte tape met rvs ogen op voorlijk, onderlijk en bovenlijk (fok: alleen bij de voorstag), drie zwarte latzakken op het achterlijk, rij rifogen, zeilmakerslabel, lelie met V en zeilnummer 95 hoog in het zeil.
+  - Marlsteek strak om giek en gaffel door elk oog (onderlijk en bovenlijk liggen nu tegen het hout), rijglijn strak om de mast binnen de vallen; tussen voorlijk en mast zit 10 cm ruimte.
+  - Lijnen met eigen shader `shaders/lijn.gdshader`: marlijn en rijglijn dun geslagen wit nylon, schoten gevlochten wit met blauwe vakjes, vallen geslagen polypropyleen licht bruin.
+  - Zeil sluit aan op de echte giek en gaffel uit het 3D-model: nieuwe sectie `"tuig"` in `data/vlet_physics.json`, gelezen door de zeilfysica én de bouwer. Grootzeil nu 8,15 m² (was 8,95); aan de wind ca. 0,15 kn langzamer, ondergrens in `test_sail.gd` daarom 2,6 kn.
+  - Stalen ringen op de mast (lummel, wanten, top) en de kappen op de giekuiteinden: hoogglans rood, de kleur van de bak. Per boot in te stellen met `build_lelievlet({"bak_kleur": "#..."})`, zodat boten later aan beslag en zeilnummer te herkennen zijn.
+  - Roerkop rood, kikkers beige, helmstok Oregon pine.
+- **Gewijzigde / nieuwe bestanden:** `shaders/zeil.gdshader` (oude `sail.gdshader` weg), `shaders/lijn.gdshader`, `scripts/render/sail_art.gd`, `boat_builder.gd`, `boat_materials.gd`, `model_data.gd`, `sail_cloth.gd`, `boat_physics.gd`, `data/vlet_physics.json`, `tools/build_vlet_3dm.py`, `data/lelievlet_3d.json`, `materials/zeil.tres`, `beslag_rondhout.tres`, `marl.tres`, `val.tres`, `schoot.tres`, `world_builder.gd`, `tests/test_sail.gd`.
+- **Getest:** CI-testset; boot, zeilen en beslag van dichtbij gerenderd.
+
 ### 2026-12-20 — Nieuw 3D-model van de lelievlet, met echte materialen
 - **Door:** Claude (voor Victor)
 - **Werkpakket:** *Graphics* (boot)
