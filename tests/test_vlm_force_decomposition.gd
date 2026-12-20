@@ -1,4 +1,6 @@
 extends SceneTree
+
+const SailVLMClass = preload("res://scripts/physics/sail_vlm.gd")
 ## Tests the orthogonal force decomposition used for per-panel sail diagnostics.
 ## Run: godot --headless --path . --script res://tests/test_vlm_force_decomposition.gd
 
@@ -18,7 +20,7 @@ func _init() -> void:
 	var span := Vector3(0.0, 1.0, 0.0)
 	var normal := Vector3(0.0, 0.0, 1.0)
 	var force := Vector3(12.0, 3.0, -8.0)
-	var parts: Dictionary = SailVLM.decompose_panel_force(force, flow, span, normal)
+	var parts: Dictionary = SailVLMClass.decompose_panel_force(force, flow, span, normal)
 	_assert(parts.valid, "Build a valid local flow/span basis")
 	var reconstructed: Vector3 = parts.lift + parts.drag + parts.span
 	_assert(reconstructed.distance_to(force) < 1e-5, "Lift + drag + span exactly reconstruct the original panel force")
