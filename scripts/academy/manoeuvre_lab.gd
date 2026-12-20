@@ -811,7 +811,7 @@ func _build_ui() -> void:
 	_controls_panel.offset_left = -244
 	_controls_panel.offset_right = -16
 	_controls_panel.offset_top = 16
-	_controls_panel.offset_bottom = 326
+	_controls_panel.offset_bottom = 302
 	root_ctrl.add_child(_controls_panel)
 
 	# Rechtsonder (boven de afspeelbalk): Compacte Coach-box voor "Nu jij!"-modus

@@ -30,7 +30,7 @@ const COL_DIM := Color(0.68, 0.74, 0.86)
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(228, 310)
+	custom_minimum_size = Vector2(228, 286)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -89,18 +89,9 @@ func _draw() -> void:
 	_draw_bar(font, Vector2(12, y_sheets), w - 24, main_lbl, main_pull, COL_CYAN)
 	_draw_bar(font, Vector2(12, y_sheets + 34), w - 24, jib_lbl, jib_pull, COL_GREEN)
 
-	# Badges: Fok-stand & Midzwaard
-	var y_badge := 224.0
-	var jib_col := COL_ACCENT if jib_mode == "bak" else (COL_WARN if jib_mode == "los" else COL_GREEN)
-	if jib_struck:
-		jib_col = COL_WARN
-	draw_string(font, Vector2(12, y_badge), "Fok: %s" % ("GESTREKEN" if jib_struck else jib_mode.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, 110, 12, jib_col)
-	var z_col := COL_CYAN if board_down else COL_WARN
-	draw_string(font, Vector2(118, y_badge), "Zwaard: %s" % ("NEER" if board_down else "OP"), HORIZONTAL_ALIGNMENT_LEFT, 100, 12, z_col)
-
 	# 3. Bemanning & Helling (dwarsdoorsnede romp)
-	var y_crew := 274.0
-	draw_string(font, Vector2(12, 248), "Bemanning & Helling (%+.0f°)" % heel_deg, HORIZONTAL_ALIGNMENT_LEFT, w - 24, 11, COL_DIM)
+	var y_crew := 250.0
+	draw_string(font, Vector2(12, 224), "Bemanning & Helling (%+.0f°)" % heel_deg, HORIZONTAL_ALIGNMENT_LEFT, w - 24, 11, COL_DIM)
 	# Waterlijn
 	draw_line(Vector2(20, y_crew + 10), Vector2(w - 20, y_crew + 10), Color(0.28, 0.62, 0.88, 0.55), 1.5)
 	# Gekantelde romp-doorsnede

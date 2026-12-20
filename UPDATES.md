@@ -47,6 +47,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Live Bediening: Fok/Zwaard-tekstregel weggehaald
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:** de statusregel `Fok: ...` / `Zwaard: ...` in `scripts/academy/controls_panel.gd` is verwijderd en het paneel is netjes iets compacter gemaakt (`scripts/academy/manoeuvre_lab.gd`).
+- **Gewijzigde bestanden:** `scripts/academy/controls_panel.gd`, `scripts/academy/manoeuvre_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_lab.gd` (0 fouten).
+
+---
+
 ### 2026-12-21 — Manoeuvre-Lab uitleg: geen zwevende tekst, groen aanlegvlak of gele buis meer
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
