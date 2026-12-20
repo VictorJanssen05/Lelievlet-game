@@ -91,6 +91,12 @@ De eerdere code gebruikte voor alle drie `2 × diepte² / oppervlak`. Dat behand
 
 De actuele `AR`-waarden zijn ook beschikbaar in de telemetrie (`zwaard_aspect_ratio`, `roer_aspect_ratio`, `romp_lateraal_aspect_ratio`) zodat het effect zichtbaar en controleerbaar blijft. Dit is een geometrisch beter onderbouwde benadering; het maakt de romp nog niet tot een gevalideerde 2D/3D foil-oplossing.
 
+### Eerste roerkoningmoment uit de echte scharnierlijn
+
+De scharnierlijn van het roer wordt nu uit `meta.hinge` van `data/lelievlet.json` gelezen, in plaats van alleen in de renderer te bestaan. De resulterende roerkracht en het huidige aangrijpingspunt (midden van het gemodelleerde roeroppervlak, met het live ondergedompelde midden) worden naar het bootmodelstelsel omgezet. Het moment `r × F` wordt geprojecteerd op de werkelijke, schuin staande roerkoningas. Ook de tijdelijke added-mass-kick draagt bij. De uitkomst staat als `roer_roerkoningmoment_Nm` in de telemetrie.
+
+Dit is nadrukkelijk een eerste momentbenadering: de hydrodynamische kracht grijpt nog aan in het geometrische midden, niet in een dynamisch drukcentrum dat met invalshoek en overtrek verschuift. De lengte en aangrijpingsplek van de echte helmstok/handgreep zijn nog niet betrouwbaar uit de mesh vastgesteld. Daarom wordt hier nog geen helmstok-kracht aan de besturing teruggekoppeld en verandert het directe roercommando niet.
+
 ### Correctie in deze branch: gekoppelde rotatiedynamica
 
 De vorige integrator behandelde rollen, gieren en stampen als drie volledig onafhankelijke rotaties: `α = M / I`. Dat klopt alleen wanneer de inertia-tensor diagonaal is én de assen hoofdtraagheidsassen zijn. Door bemanning die voor/achter en aan lij uitzit, verschuift het zwaartepunt en ontstaan producten van traagheid. Die worden nu per frame uit de actuele massa-verdeling berekend (`Ixy`, `Ixz`, `Iyz`) voor casco, tuig, bemanning en water in de kuip. De rotaties gebruiken vervolgens de volledige symmetrische tensor en Euler's vergelijking:
