@@ -137,6 +137,8 @@ Een speler kan op toetsenbord geen echte kracht voelen, maar de game kan de helm
 
 ### Prioriteit A — eerst betrouwbaarheid en eenheden
 
+- **VLM-convergentie:** de standaardzeilen gebruiken momenteel 20 grootzeilpanelen en 12 fokpanelen. Vergelijk systematisch grovere en fijnere roosters (bijv. 32, 64, 128+ panelen) op totale kracht, giermoment, CE, stallgedrag en rekentijd. Een fijnere mesh is niet automatisch beter als de wake/AIC slecht geconditioneerd raakt.
+
 - **VLM-singulariteit / NaN:** `UPDATES.md` meldt een instabiele VLM-matrix bij ruime wind/voor de wind rond TWA 150–160°. Dit is een blokkerende numerieke fout. Onderzoek conditionering, paneelgeometrie, LU-pivots en wake-regularisatie. Een kracht hard afkappen is geen oplossing voor een singuliere vergelijking.
 - **Vector- en momentbalans:** log elke component en controleer dat de som van componenten exact de gebruikte `fx_tot`, `fy_tot`, `k_tot`, `n_tot` en `m_pitch` oplevert.
 - **Tijdintegratie:** de standaardengine integreert de 6-DOF-toestand met een expliciete stap op de vaste gametijdstap. Test stapgrootte-onafhankelijkheid (bijv. 120, 60 en 30 Hz) en energie-/momentumgedrag vóór een overstap naar midpoint/RK4 of een andere integrator.
@@ -159,6 +161,7 @@ I_G = Σ [ I_i,CG_i + m_i ( (d_i · d_i) 1 - d_i d_iᵀ ) ]
 Daarbij moet `I_i,CG_i` de eigen traagheidstensor van het onderdeel rond zijn eigen zwaartepunt zijn. Voor het casco kunnen we die uit de CAD-massaeigenschappen of een gediscretiseerde massaverdeling halen; tuig en bemanning kunnen afzonderlijke componenten blijven. Dit is belangrijk omdat een fout in `I_zz` direct de berekende gieracceleratie en draaicirkel beïnvloedt.
 
 Voorbeelden die eerst een bron, meetmethode en onzekerheidsmarge nodig hebben:
+- **VLM-instellingen:** paneelverdeling, vortex-core-radius (0,065 m), wake-lengte (18 m), effectieve aspectverhoudingen en viscose LE-suction-factoren. Leg vast welke uit geometrie/literatuur volgen en welke numeriek gekalibreerd zijn; test gevoeligheid en convergentie.
 - `480.0` voor de asymmetrische gier-/weerhelmcorrectie;
 - `0.55` als factor op roldemping;
 - `850.0` voor pitchdemping;
