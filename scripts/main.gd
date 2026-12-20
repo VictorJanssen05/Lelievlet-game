@@ -130,8 +130,8 @@ func _ready() -> void:
 	env_res.ambient_light_energy = 0.74
 	env_res.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
-	# ACES Filmic tonemapping + rich golden-hour depth without crushing shadow detail
-	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
+	# AgX tonemapping: keeps the highlights of the glossy paint and varnish (clearcoat) from clipping
+	env_res.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env_res.tonemap_exposure = 0.92
 	env_res.tonemap_white = 6.5
 
@@ -220,6 +220,7 @@ func _ready() -> void:
 		hull_in = null
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
+	_boot_spiegel(player_boat["group"])
 	# Niet door de kade, de steigers of de afgemeerde boten van Maasgroep 18 heen zeilen
 	phys.static_obstacles = world_builder.site.obstacles()
 
@@ -644,3 +645,26 @@ func _process(delta: float) -> void:
 		hud.minimap.update_gust_map()
 	if frame_idx % 10 == 0:
 		hud.minimap.queue_redraw()
+
+
+## Ultra: a reflection probe that moves with the player's boat, so water, shore and other boats show
+## in the glossy hull. The boat itself is on render layer 5 (value 16) and the sailors on layer 3, both
+## left out of the probe (otherwise the hull would mirror its own inside). The planar water reflection
+## camera also sees layer 5 (water_system.gd).
+func _boot_spiegel(grp: Node3D) -> void:
+	if not Grafisch.wil("bootspiegel"):
+		return
+	for n in grp.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.layers == 1:
+			mi.layers = 16
+	var rp := ReflectionProbe.new()
+	rp.name = "BootSpiegel"
+	rp.size = Vector3(10.0, 7.0, 7.0)
+	rp.position = Vector3(0.0, 1.0, 0.0)
+	rp.update_mode = ReflectionProbe.UPDATE_ALWAYS
+	rp.enable_shadows = false
+	rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	rp.max_distance = 300.0
+	rp.cull_mask = 0xFFFFF & ~16 & ~4
+	grp.add_child(rp)

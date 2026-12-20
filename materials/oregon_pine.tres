@@ -1,0 +1,53 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[sub_resource type="Gradient" id="Gradient_j2o1f"]
+offsets = PackedFloat32Array(0, 0.16, 0.27, 0.42, 0.55, 0.66, 0.8, 1)
+colors = PackedColorArray(0.7168, 0.448, 0.20160002, 1, 0.4992, 0.312, 0.1404, 1, 0.7168, 0.448, 0.20160002, 1, 0.64, 0.4, 0.18, 1, 0.4992, 0.312, 0.1404, 1, 0.7168, 0.448, 0.20160002, 1, 0.64, 0.4, 0.18, 1, 0.4992, 0.312, 0.1404, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_l3qvr"]
+seed = 11
+frequency = 0.012
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_xl7mt"]
+noise = SubResource("FastNoiseLite_l3qvr")
+color_ramp = SubResource("Gradient_j2o1f")
+seamless = true
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_4t13h"]
+seed = 11
+frequency = 0.012
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_cq1oh"]
+noise = SubResource("FastNoiseLite_4t13h")
+seamless = true
+as_normal_map = true
+bump_strength = 3.0
+
+[sub_resource type="Gradient" id="Gradient_23mwd"]
+colors = PackedColorArray(0.7, 0.7, 0.7, 1, 1, 1, 1, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_uy2io"]
+seed = 11
+frequency = 0.012
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_0ngtf"]
+noise = SubResource("FastNoiseLite_uy2io")
+color_ramp = SubResource("Gradient_23mwd")
+seamless = true
+
+[resource]
+albedo_texture = SubResource("NoiseTexture2D_xl7mt")
+roughness = 0.45
+roughness_texture = SubResource("NoiseTexture2D_0ngtf")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.25
+normal_texture = SubResource("NoiseTexture2D_cq1oh")
+clearcoat_enabled = true
+clearcoat = 0.9
+clearcoat_roughness = 0.12
+uv1_scale = Vector3(0.7, 7, 1)
+texture_filter = 5

@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/casco.gdshader" id="1_rhpye"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_8r5i3"]
+seed = 77
+frequency = 0.06
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_13xmn"]
+noise = SubResource("FastNoiseLite_8r5i3")
+seamless = true
+as_normal_map = true
+bump_strength = 1.5
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_rhpye")
+shader_parameter/u_kleur = Color(0.36, 0.045, 0.075, 1)
+shader_parameter/u_ruwheid = null
+shader_parameter/u_lak = null
+shader_parameter/u_lak_ruwheid = null
+shader_parameter/u_huid = SubResource("NoiseTexture2D_13xmn")
+shader_parameter/u_huid_schaal = null
+shader_parameter/u_huid_sterkte = null
+shader_parameter/u_anti = null
+shader_parameter/u_anti_kleur = null
+shader_parameter/u_anti_ruwheid = null

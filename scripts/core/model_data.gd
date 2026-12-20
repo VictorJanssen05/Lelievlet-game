@@ -18,6 +18,14 @@ static var COL_RAIL := Color(0.56, 0.30, 0.12)
 static var COL_WOOD := Color(0.64, 0.40, 0.18)
 static var COL_DARK := Color(0.24, 0.06, 0.07)
 static var COL_SAIL := Color.html("#882118")
+## Extra kleuren voor het nieuwe 3D-model (data/lelievlet_3d.json): beslag, touw, antifouling, staaldraad, blokken
+static var COL_METAL := Color(0.58, 0.59, 0.61)
+static var COL_ROPE := Color(0.88, 0.84, 0.72)
+static var COL_BLACK := Color(0.03, 0.03, 0.035)
+static var COL_WIRE := Color(0.70, 0.71, 0.73)
+static var COL_BLOCK := Color(0.42, 0.24, 0.11)
+static var COL_THWART := Color(0.34, 0.17, 0.08)
+static var COL_FLOOR := Color(0.30, 0.16, 0.08)
 
 var hl: float = 5.65
 var xs: float = -2.8
@@ -132,7 +140,8 @@ func get_part_mesh(part_name: String, pivot_offset: Vector3 = Vector3.ZERO) -> A
 	var ly := float(lo[1]) - pivot_offset.y
 	var lz := float(lo[2]) - pivot_offset.z
 
-	var pal: Array[Color] = [COL_HULL, COL_STRIPE, COL_BEIGE, COL_WOOD, COL_DARK, COL_BROWN]
+	var pal: Array[Color] = [COL_HULL, COL_STRIPE, COL_BEIGE, COL_WOOD, COL_DARK, COL_BROWN,
+		COL_RAIL, COL_METAL, COL_ROPE, COL_BLACK, COL_WIRE, COL_BLOCK, COL_THWART, COL_FLOOR]
 
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -185,3 +194,69 @@ func get_part_mesh(part_name: String, pivot_offset: Vector3 = Vector3.ZERO) -> A
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_mesh_cache[cache_key] = mesh
 	return mesh
+
+
+## Same part, split into one surface per palette index (so every colour gets its own material),
+## with UVs in metres: u runs along the grain axis (0 = x, 1 = y, 2 = z; per palette index in
+## `grain`, default x), v across it on the face (box projection on the other axis that lies most
+## in the face). The meshes have no UVs of their own; wood maps and the hull's orange peel need them.
+## Returns {"mesh": ArrayMesh, "keys": Array[int]} with keys[i] = palette index of surface i.
+func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, grain: Dictionary = {}) -> Dictionary:
+	var cache_key := "S_%s_%s_%s" % [part_name, str(pivot_offset), str(grain)]
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key]
+	var whole := get_part_mesh(part_name, pivot_offset)
+	if whole == null:
+		return {}
+	var arr := whole.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	# palette index per vertex, read back from the raw colour byte
+	var p: Dictionary = parts_by_name[part_name]
+	var col_off := data_base + int(p["off"][2])
+	var by_key := {}
+	for t in range(idx.size() / 3):
+		var k: int = raw_buf[col_off + idx[t * 3]]
+		if not by_key.has(k):
+			by_key[k] = PackedInt32Array()
+		var lst: PackedInt32Array = by_key[k]
+		lst.append(idx[t * 3]); lst.append(idx[t * 3 + 1]); lst.append(idx[t * 3 + 2])
+		by_key[k] = lst
+	var mesh := ArrayMesh.new()
+	var keys: Array[int] = []
+	var ks: Array = by_key.keys()
+	ks.sort()
+	for k: int in ks:
+		var tri: PackedInt32Array = by_key[k]
+		var g: int = int(grain.get(k, 0))
+		var remap := {}
+		var v2 := PackedVector3Array(); var n2 := PackedVector3Array(); var c2 := PackedColorArray()
+		var uv := PackedVector2Array(); var i2 := PackedInt32Array()
+		i2.resize(tri.size())
+		for j in range(tri.size()):
+			var o: int = tri[j]
+			if not remap.has(o):
+				remap[o] = v2.size()
+				var pv: Vector3 = verts[o]
+				var nv: Vector3 = norms[o]
+				v2.append(pv); n2.append(nv); c2.append(cols[o])
+				var a1 := (g + 1) % 3
+				var a2 := (g + 2) % 3
+				# across-grain axis: the one of the other two that lies most in the face
+				var cross_ax := a1 if absf(nv[a1]) < absf(nv[a2]) else a2
+				uv.append(Vector2(pv[g], pv[cross_ax]))
+			i2[j] = remap[o]
+		var sa := []
+		sa.resize(Mesh.ARRAY_MAX)
+		sa[Mesh.ARRAY_VERTEX] = v2
+		sa[Mesh.ARRAY_NORMAL] = n2
+		sa[Mesh.ARRAY_COLOR] = c2
+		sa[Mesh.ARRAY_TEX_UV] = uv
+		sa[Mesh.ARRAY_INDEX] = i2
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
+		keys.append(k)
+	var res := {"mesh": mesh, "keys": keys}
+	_mesh_cache[cache_key] = res
+	return res

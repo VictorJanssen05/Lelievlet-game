@@ -43,7 +43,7 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 
 	refl_cam = Camera3D.new()
 	refl_cam.name = "WaterReflectionCamera"
-	refl_cam.cull_mask = 1 # Exclude water (layer 2) from reflections
+	refl_cam.cull_mask = 1 | 16 # Exclude water (layer 2) from reflections; 16 = player boat (main.gd _boot_spiegel)
 	refl_cam.fov = 55.0
 	refl_cam.near = 0.35
 	refl_cam.far = 12000.0

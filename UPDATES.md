@@ -37,6 +37,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Nieuw 3D-model van de lelievlet, met echte materialen
+- **Door:** Claude (voor Victor)
+- **Werkpakket:** *Graphics* (boot)
+- **Wat is er veranderd:**
+  - De boot komt uit het nieuwe Rhino-model `tools/bron/lelievletgoed.3dm.xz` (romp, beslag, blokken, lijnen, roer, zwaard), via `tools/build_vlet_3dm.py` naar `data/lelievlet_3d.json`. Kleuren zoals bij ons: wijnrood buiten, beige binnen, dolboord en dekken beige, geel berghout, zwarte antifouling onder de waterlijn (uit het handboek).
+  - Elke kleur heeft een eigen gedeeld materiaal in `res://materials/` (Oregon pine met nerf, doften, vlonders, hoogglans verf met blanke lak). Echte CC0-foto's kun je erin zetten, zie `materials/LEESMIJ.md`.
+  - Tonemap AgX in plaats van ACES (in het spel en de twee labs), zodat glans niet dichtloopt.
+  - Op Ultra vaart er een reflection probe met de eigen boot mee (water en wal spiegelen in de romp).
+  - De boten aan de steiger (laag detail) hadden gescheurde platen; die worden niet meer gedecimeerd.
+- **Gewijzigde / nieuwe bestanden:** `tools/build_vlet_3dm.py`, `tools/make_materials.gd`, `materials/`, `scripts/render/boat_materials.gd`, `shaders/casco.gdshader`, `model_data.gd` (`get_part_surfaces`: één surface per kleur, UV's langs de nerf), `boat_builder.gd`, `main.gd`, `water_system.gd`, `grafisch.gd` (`bootspiegel`), de twee labs.
+- **Getest:** alle tests groen met het nieuwe model; boot van dichtbij en in het spel bekeken.
+- **Let op voor teamgenoten:** `data/lelievlet_3d.json` niet met de hand aanpassen, maar het script draaien. Het oude model (`data/lelievlet.json`) blijft de fysica en de terugval.
+
 ### 2026-12-20 — Speelbaar met een controller
 - **Door:** Sasha
 - **Werkpakket:** *Extra* (besturing)

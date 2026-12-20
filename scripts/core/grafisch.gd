@@ -25,6 +25,7 @@ const TABEL := {
 	"mist": [false, false, true, true],            # volumetrische mist
 	"gi": [false, false, false, true],             # SDFGI: licht dat van muren en gras weerkaatst
 	"spiegel": [false, false, true, true],         # reflection probe voor de ramen
+	"bootspiegel": [false, false, false, true],    # probe die met de boot meevaart (elk frame, zwaar)
 }
 
 static var _niveau := -1

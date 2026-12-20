@@ -13,6 +13,7 @@ var _bump_tex: ImageTexture = null
 var _sail_tex_cache: Dictionary = {}
 var _hull_shader: Shader = null
 var _sail_shader: Shader = null
+var _vhull_mat: ShaderMaterial = null
 var _sun_dir: Vector3 = Vector3(-0.47, 0.45, 0.76)
 
 
@@ -51,33 +52,101 @@ func _get_hull_material() -> ShaderMaterial:
 	return mat
 
 
+## Het zichtbare 3D-model (data/lelievlet_3d.json, gemaakt door tools/build_vlet_3dm.py). Eenmalig ingelezen en
+## gedeeld door alle boten. Zonder dat bestand valt de bouwer terug op de onderdelen uit lelievlet.json.
+static var _vis_model: ModelData = null
+static var _vis_tried: bool = false
+
+
+static func vis_model() -> ModelData:
+	if not _vis_tried:
+		_vis_tried = true
+		var m := ModelData.new()
+		if m.load_from_file("res://data/lelievlet_3d.json"):
+			_vis_model = m
+	return _vis_model
+
+
+func _get_vhull_material() -> ShaderMaterial:
+	if _vhull_mat != null:
+		return _vhull_mat
+	var mat: ShaderMaterial = _get_hull_material().duplicate()
+	mat.set_shader_parameter("u_bands", false)
+	var vm := vis_model()
+	if vm != null:
+		mat.set_shader_parameter("u_anti", float(vm.meta.get("antifoulY", -0.062)))
+	_vhull_mat = mat
+	return mat
+
+
 func _get_part_material(rough: float) -> StandardMaterial3D:
 	var key := "%.2f" % rough
 	if _part_mats.has(key):
 		return _part_mats[key]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
-	m.roughness = minf(rough, 0.34)
-	m.metallic = 0.03
+	# Strakke hoogglans (lak), geen matte plekken
+	m.roughness = minf(rough, 0.12)
+	m.metallic = 0.0
 	m.clearcoat_enabled = true
-	m.clearcoat = 0.48
-	m.clearcoat_roughness = 0.22
+	m.clearcoat = 1.0
+	m.clearcoat_roughness = 0.04
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_part_mats[key] = m
 	return m
 
 
-func _make_mesh_node(part_name: String, rough: float = 0.42, pivot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	var mesh := model.get_part_mesh(part_name, pivot)
+func _make_mesh_node(part_name: String, rough: float = 0.42, pivot: Vector3 = Vector3.ZERO, src: ModelData = null) -> MeshInstance3D:
+	if src != null and src == vis_model():
+		return _make_vis_node(part_name, pivot, src)
+	var mesh := (src if src != null else model).get_part_mesh(part_name, pivot)
 	if mesh == null:
 		return null
 	var mi := MeshInstance3D.new()
 	mi.name = part_name
 	mi.mesh = mesh
-	if part_name.begins_with("hull"):
+	if part_name.begins_with("vhull"):
+		mi.material_override = _get_vhull_material()
+	elif part_name.begins_with("hull"):
 		mi.material_override = _get_hull_material()
 	else:
 		mi.material_override = _get_part_material(rough)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return mi
+
+
+## Grain axis per palette index for each part of the new model (0 = x, 1 = y, 2 = z in the part's
+## own frame): mast and gaff run along y, boom along x, thwarts athwartships (z), floorboards along x.
+const VIS_NERF := {
+	"vmast": {3: 1}, "vgaff": {3: 1}, "vboom": {3: 0}, "vrudder": {3: 0},
+	"vhull": {12: 2, 13: 0, 3: 0}, "vhull_lo": {12: 2, 13: 0, 3: 0}, "vfit": {3: 0, 11: 1},
+}
+static var _roer_rood: Material = null
+
+
+## New 3D model: one surface per colour, each with its own shared material from res://materials/.
+func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshInstance3D:
+	var sf := src.get_part_surfaces(part_name, pivot, VIS_NERF.get(part_name, {}))
+	if sf.is_empty():
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = sf["mesh"]
+	var keys: Array = sf["keys"]
+	for i in range(keys.size()):
+		var k: int = keys[i]
+		var m := BoatMaterials.voor_palet(k)
+		if k == 0 and part_name != "vhull" and part_name != "vhull_lo":
+			# the antifouling line of casco_rood is in hull coordinates; the rudder (own pivot) has its
+			# black underwater part as its own colour already
+			if _roer_rood == null:
+				_roer_rood = m.duplicate()
+				(_roer_rood as ShaderMaterial).set_shader_parameter("u_anti", -100.0)
+			m = _roer_rood
+		elif k == 0:
+			var vm := vis_model()
+			(m as ShaderMaterial).set_shader_parameter("u_anti", float(vm.meta.get("antifoulY", 0.019)))
+		mi.set_surface_override_material(i, m if m != null else _get_part_material(0.1))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi
 
@@ -632,11 +701,20 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var stem_arr: Array = mm.get("stem", [2.855, 0.754, 0.0])
 	var stem := Vector3(float(stem_arr[0]), float(stem_arr[1]), float(stem_arr[2]))
 
+	# Het nieuwe 3D-model (romp met beslag, katrollen en lijnen) als het er is; anders de oude onderdelen.
+	var vm := vis_model()
+	if vm != null:
+		mast_top = float(vm.meta.get("mastTop", mast_top))
+
 	# Hull + Mast
-	var hull_mi := _make_mesh_node("hull_lo" if low_detail else "hull")
+	var hull_mi := _make_mesh_node(("vhull_lo" if low_detail else "vhull") if vm != null else ("hull_lo" if low_detail else "hull"), 0.42, Vector3.ZERO, vm)
 	if hull_mi != null:
 		group.add_child(hull_mi)
-	var mast_mi := _make_mesh_node("mast", 0.4)
+	if vm != null and not low_detail:
+		var fit_mi := _make_mesh_node("vfit", 0.4, Vector3.ZERO, vm)
+		if fit_mi != null:
+			group.add_child(fit_mi)
+	var mast_mi := _make_mesh_node("vmast" if vm != null else "mast", 0.4, Vector3.ZERO, vm)
 	if mast_mi != null:
 		group.add_child(mast_mi)
 
@@ -647,7 +725,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	brown_m.clearcoat_enabled = true
 	brown_m.clearcoat = 0.55
 	brown_m.clearcoat_roughness = 0.20
-	for tx: float in [-0.575, 0.375]:
+	for tx: float in ([] if vm != null else [-0.575, 0.375]):
 		var t_n: float = (tx - model.xs) / model.hl
 		var w := 2.0 * (model.hull_hb(t_n) - 0.075)
 		var d_mi := MeshInstance3D.new()
@@ -659,7 +737,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		group.add_child(d_mi)
 
 	# Oars (high detail)
-	if not low_detail:
+	if not low_detail and vm == null:
 		for oar_spec in [["oar", -0.8, 0.44, 0.5, 0.0], ["oar", -0.8, 0.44, -0.5, 0.0], ["soar", 1.3, 0.5, -0.27, 0.075]]:
 			var o_mi := _make_mesh_node(str(oar_spec[0]), 0.45)
 			if o_mi != null:
@@ -681,13 +759,14 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		[Vector3(mast_x, hounds, 0.0), Vector3(mast_x - 0.15, model.hull_ys(t_s), model.hull_hb(t_s) - 0.02)],
 		[Vector3(mast_x, hounds, 0.0), Vector3(mast_x - 0.15, model.hull_ys(t_s), -(model.hull_hb(t_s) - 0.02))],
 	]
-	group.add_child(_build_rigging_lines(rig_lines))
+	if vm == null:
+		group.add_child(_build_rigging_lines(rig_lines))
 
 	# Boom + Gaff + Mainsail
 	var boom_node := Node3D.new()
 	boom_node.position = Vector3(mast_x, boom_y, 0.0)
 	group.add_child(boom_node)
-	var bm_mi := _make_mesh_node("boom", 0.4)
+	var bm_mi := _make_mesh_node("vboom" if vm != null else "boom", 0.4, Vector3.ZERO, vm)
 	if bm_mi != null:
 		boom_node.add_child(bm_mi)
 
@@ -699,7 +778,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var gaff_piv := Node3D.new()
 	gaff_piv.position = Vector3(0.0, throat_y, 0.0)
 	boom_node.add_child(gaff_piv)
-	var gaff_mi := _make_mesh_node("gaff", 0.4)
+	var gaff_mi := _make_mesh_node("vgaff" if vm != null else "gaff", 0.4, Vector3.ZERO, vm)
 	if gaff_mi != null:
 		gaff_mi.rotation.z = PI * 0.5 - g_ang
 		gaff_mi.visible = show_sails
@@ -847,7 +926,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var hp := ha.lerp(hb, 0.5)
 	var rud_piv := Node3D.new()
 	rud_piv.position = hp
-	var rm := _make_mesh_node("rudder", 0.42, hp)
+	var rm := _make_mesh_node("vrudder" if vm != null else "rudder", 0.42, hp, vm)
 	if rm != null:
 		rud_piv.add_child(rm)
 	group.add_child(rud_piv)
@@ -859,7 +938,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var pv := Vector3(float(pv_arr[0]), float(pv_arr[1]), float(pv_arr[2]))
 	var brd_piv := Node3D.new()
 	brd_piv.position = pv
-	var brd_mi := _make_mesh_node("board", 0.5, pv)
+	var brd_mi := _make_mesh_node("vboard" if vm != null else "board", 0.5, pv, vm)
 	if brd_mi != null:
 		brd_piv.add_child(brd_mi)
 	group.add_child(brd_piv)
@@ -888,6 +967,10 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	parts["boom"] = boom_node
 	parts["main"] = main_sail
+
+	# Lijnen die met giek en gaffel meebewegen (grootschoot, piek- en klauwval)
+	if vm != null and not low_detail:
+		parts["ropes"] = _build_ropes(group, vm.meta.get("ropes", []))
 	parts["jib"] = jib_sail
 
 	# Initial sail shape
@@ -896,6 +979,62 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		shape_jib(jib_sail, 0.3, 1.0, 0.14, 0.0, 0.0)
 
 	return {"group": group, "parts": parts}
+
+
+func _build_ropes(group: Node3D, defs: Array) -> Array:
+	var out: Array = []
+	var mat := BoatMaterials.haal("touw")
+	for d in defs:
+		var cyl := CylinderMesh.new()
+		var r := float(d.get("r", 0.0035))
+		cyl.top_radius = r
+		cyl.bottom_radius = r
+		cyl.height = 1.0
+		cyl.radial_segments = 6
+		cyl.rings = 1
+		cyl.cap_top = false
+		cyl.cap_bottom = false
+		var mi := MeshInstance3D.new()
+		mi.name = "Rope"
+		mi.mesh = cyl
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		group.add_child(mi)
+		var a: Array = d["a"]
+		var b: Array = d["b"]
+		out.append({"mi": mi, "fa": str(a[0]), "a": Vector3(a[1][0], a[1][1], a[1][2]), "fb": str(b[0]), "b": Vector3(b[1][0], b[1][1], b[1][2])})
+	return out
+
+
+static func _rope_frame(parts: Dictionary, frame: String) -> Transform3D:
+	var boom_node: Node3D = parts["boom"]
+	if frame == "boom":
+		return boom_node.transform
+	if frame == "gaff" and parts.get("gaff_mi") != null:
+		var gp: Node3D = parts["gaff_piv"]
+		var gm: Node3D = parts["gaff_mi"]
+		return boom_node.transform * gp.transform * gm.transform
+	return Transform3D.IDENTITY
+
+
+## Zet elke bewegende lijn als dunne cilinder tussen zijn twee aanhechtpunten (romp, giek of gaffel).
+static func update_ropes(parts: Dictionary) -> void:
+	if not parts.has("ropes"):
+		return
+	for rp in parts["ropes"]:
+		var pa: Vector3 = _rope_frame(parts, rp["fa"]) * (rp["a"] as Vector3)
+		var pb: Vector3 = _rope_frame(parts, rp["fb"]) * (rp["b"] as Vector3)
+		var mi: MeshInstance3D = rp["mi"]
+		var d := pb - pa
+		var ln := d.length()
+		if ln < 1e-4:
+			mi.visible = false
+			continue
+		mi.visible = true
+		var y_ax := d / ln
+		var x_ax := y_ax.cross(Vector3.FORWARD if absf(y_ax.z) < 0.9 else Vector3.RIGHT).normalized()
+		var z_ax := x_ax.cross(y_ax)
+		mi.transform = Transform3D(Basis(x_ax, y_ax * ln, z_ax), (pa + pb) * 0.5)
 
 
 func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = true) -> void:
@@ -908,6 +1047,7 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 
 	var brd_piv: Node3D = parts["board"]
 	brd_piv.rotation.z = -0.52 * (1.0 - float(st.get("board", 1.0)))
+	update_ropes(parts)
 
 	var sf := float(st.get("sail_force", 160.0))
 	var load_f := clampf(sf / 260.0, 0.15, 1.0)
@@ -1173,6 +1313,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 	var rud_axis: Vector3 = parts["rud_axis"]
 	rud_piv.basis = Basis(rud_axis, phys.rudder * 0.6)
 	parts["board"].rotation.z = -0.52 * (1.0 - phys.board)
+	update_ropes(parts)
 
 	# Update FSI mainsail & jib meshes with live cloth deformation + pressure heatmap
 	var hm_blend := 0.88 if heatmap_on else 0.0

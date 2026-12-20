@@ -143,7 +143,7 @@ func _setup_scene() -> void:
 	env_res.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env_res.ambient_light_sky_contribution = 0.90
 	env_res.ambient_light_energy = 0.85
-	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env_res.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env_res.tonemap_exposure = 0.96
 	world_env.environment = env_res
 	add_child(world_env)

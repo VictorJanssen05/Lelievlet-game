@@ -163,7 +163,7 @@ func _setup_world() -> void:
 	env_res.ambient_light_sky_contribution = 0.86
 	env_res.ambient_light_energy = 0.74
 	env_res.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env_res.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env_res.tonemap_exposure = 0.92
 	env_res.fog_enabled = true
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
