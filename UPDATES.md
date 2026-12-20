@@ -16,6 +16,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **Multiplayer: voorstel klaar om op te reageren** in [`MULTIPLAYER.md`](MULTIPLAYER.md) (Sasha, 2026-12-20): wifi en eigen wedstrijdserver met dezelfde code, met metingen en openstaande keuzes. Eerste stap raakt `scripts/main.gd` flink; stem af voordat je daar groot in verbouwt.
 - **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.

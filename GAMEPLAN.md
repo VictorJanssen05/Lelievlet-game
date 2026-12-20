@@ -501,6 +501,8 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 8 — Live Multiplayer & Gedeelde Online Scorebord/Ghost-Sync
 *Doel: live met meerdere spelers tegelijk racen (clubhuis LAN én online) en wereld-/groepsrecords delen.*
 
+> **Voorstel met metingen (2026-12-20): zie [`MULTIPLAYER.md`](MULTIPLAYER.md).** Eén server die alles berekent, zowel voor wifi als voor wedstrijden. Nog niet gebouwd; graag reactie van Victor en Casper.
+
 - [ ] **WP-8.1 — LAN Multiplayer (`ENetMultiplayerPeer` + `BoatSync` + Lobby)**
   - *Doel*: Host & Join op lokaal netwerk met automatische LAN-discovery, wachtkamer (baan/wind kiezen, spelerslijst), gedeelde `wind_seed` en 20 Hz vloeiende boot-interpolatie + vlootwind tussen spelers.
   - *Bestanden*: nieuw `scripts/net/multiplayer_manager.gd`, `boat_sync.gd`, `lobby_ui.gd`.
