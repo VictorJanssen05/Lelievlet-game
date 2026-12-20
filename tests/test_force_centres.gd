@@ -24,7 +24,7 @@ func _init() -> void:
 
 	# A reversed lateral force and reversed moment must preserve the same line of action.
 	var ce_reverse := BoatPhysics.resultant_lateral_centre_x(
-		0.2, 0.1, Vector3(100.0, 0.0, 200.0), Vector3(0.0, -600.0, 0.0), 9.0
+		0.2, 0.1, Vector3(-100.0, 0.0, 200.0), Vector3(0.0, -600.0, 0.0), 9.0
 	)
 	_assert(bool(ce_reverse["defined"]) and absf(float(ce_reverse["x"]) - 3.25) < 1e-6,
 		"CE is invariant when the complete force system reverses")
@@ -45,5 +45,5 @@ func _init() -> void:
 	_assert(not bool(clr_zero["defined"]) and absf(float(clr_zero["x"]) - 2.85) < 1e-6,
 		"CLR is reported undefined when lateral resultant is near zero")
 
-	print("\\n%s: %d failure(s)" % ["OK" if failures == 0 else "FAILED", failures])
+	print("\n%s: %d failure(s)" % ["OK" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)
