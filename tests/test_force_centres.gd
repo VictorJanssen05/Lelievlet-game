@@ -45,5 +45,15 @@ func _init() -> void:
 	_assert(not bool(clr_zero["defined"]) and absf(float(clr_zero["x"]) - 2.85) < 1e-6,
 		"CLR is reported undefined when lateral resultant is near zero")
 
+	print("=== Instantaneous centre of rotation (ICR) ===")
+	var icr := BoatPhysics.instantaneous_centre_of_rotation(2.0, 0.5, 0.25)
+	_assert(bool(icr["defined"]) and absf(float(icr["x"]) + 2.0) < 1e-6
+		and absf(float(icr["y_port"]) - 8.0) < 1e-6
+		and absf(float(icr["radius"]) - sqrt(4.25) / 0.25) < 1e-6,
+		"ICR follows rigid-body velocity kinematics relative to CG")
+
+	var icr_straight := BoatPhysics.instantaneous_centre_of_rotation(2.0, 0.0, 0.001)
+	_assert(not bool(icr_straight["defined"]), "ICR is undefined at near-zero yaw rate")
+
 	print("\n%s: %d failure(s)" % ["OK" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)
