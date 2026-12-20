@@ -94,6 +94,25 @@ x_CLR = x_G + (N_water + Σ(y_i F_x,i)) / ΣF_port,i
 
 De correctie wordt nu meegenomen voor zwaard en lateraal rompoppervlak. De dwarsstromingsstroken leveren in dit model alleen een zijdelingse kracht en hebben daarom geen extra `y F_x`-term. Bij een vrijwel nul zijwaartse resultante wordt CLR als ongedefinieerd behandeld.
 
+### Instantaan draaicentrum (ICR)
+
+Het draaicentrum van een bewegende boot is geen vast scharnierpunt. Voor de vlakke beweging van een star lichaam geldt in het lokale horizontale stelsel (`x` vooruit, `y` bakboord):
+
+```
+u_P = u_G - r y
+v_P = v_G + r x
+```
+
+Door `u_P = 0` en `v_P = 0` te stellen volgt het instantane draaicentrum ten opzichte van het zwaartepunt:
+
+```
+x_ICR = -v_G / r
+y_ICR =  u_G / r
+R_ICR = sqrt(u_G² + v_G²) / |r|
+```
+
+Deze waarden worden nu live berekend en getoond. Bij `r ≈ 0` ligt het ICR wiskundig zeer ver weg en wordt het als onbepaald getoond. Dit is een kinematisch draaicentrum op dat moment, niet automatisch het fysieke draaipunt of de draaicirkel over een volledige manoeuvre.
+
 ## 5. Roer: wat er al gebeurt en wat nog ontbreekt
 
 Het huidige model berekent onder meer:
