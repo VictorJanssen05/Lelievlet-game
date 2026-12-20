@@ -240,7 +240,8 @@ func werk_bij(phys: BoatPhysics) -> void:
 		_resets = -1
 		tempo = 1.0
 	else:
-		tempo = clampf(1.0 + fout * 0.006, 0.94, 1.06)
+		# achter op de server (het spel haperde even): dan wordt onze boot niet verbeterd, dus snel inhalen
+		tempo = 2.0 if tik <= t else 1.25 if marge < 0.0 else clampf(1.0 + fout * 0.006, 0.94, 1.06)
 	if int(s["resets"]) != _resets:
 		_resets = int(s["resets"])
 		_neem_over(phys, s, true)
@@ -277,6 +278,7 @@ static func _tel_op(p: BoatPhysics, d: Dictionary) -> void:
 	p.vy += d["vy"]
 	p.q_pitch += d["q"]
 	p.rudder += d["rudder"]
+	p._prev_roer_vs -= float(d["rudder"]) * p.rudder_max_angle_rad   # een correctie is geen roerbeweging
 	p.board += d["board"]
 	p.main_hoist = clampf(p.main_hoist + float(d["main_hoist"]), 0.0, 1.0)
 	p.jib_hoist = clampf(p.jib_hoist + float(d["jib_hoist"]), 0.0, 1.0)
@@ -297,6 +299,8 @@ func _neem_over(p: BoatPhysics, s: Dictionary, opnieuw: bool) -> void:
 	p.vy = s["vy"]
 	p.q_pitch = s["q"]
 	p.rudder = s["rudder"]
+	p._prev_roer_vs = -p.rudder * p.rudder_max_angle_rad   # het roer sprong, maar bewoog niet
+	p._prev_roer_rate = 0.0
 	p.board = s["board"]
 	p.main_hoist = s["main_hoist"]
 	p.jib_hoist = s["jib_hoist"]

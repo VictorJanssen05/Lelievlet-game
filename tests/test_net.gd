@@ -237,12 +237,20 @@ func _samen() -> void:
 	b.env.wind_from = b.env.wind_base_from
 	_assert(absf(a.env.gust_at(30.0, 40.0, 500.0) - b.env.gust_at(30.0, 40.0, 500.0)) < 1e-9 and absf(a.env.water_height(3.0, 4.0, 500.0) - b.env.water_height(3.0, 4.0, 500.0)) < 1e-9, "zelfde vlaag en zelfde golf op dezelfde plek en tijd")
 
+	# een computer die even hapert loopt achter op de server: snel inhalen, anders wordt hij al die tijd niet verbeterd
+	b.set_process(false)
+	await _wacht(0.6)
+	b.set_process(true)
+	await _wacht(1.5)
+	_assert(b.net.tik > b.net.laatste_stand_tik and b.net.marge >= 0.0, "na een hapering snel weer gelijk (%d stappen voor, voorraad %d)" % [b.net.tik - b.net.laatste_stand_tik, int(b.net.marge)])
+
 	# valsspelen: de boot lokaal verzetten helpt niet
 	var voor: Vector3 = srv.wereld.boten[b.net.mijn_id]["phys"].pos
 	b.phys.pos += Vector3(40.0, 0.0, 0.0)
 	await _wacht(1.0)
 	var na: Vector3 = srv.wereld.boten[b.net.mijn_id]["phys"].pos
-	_assert(na.distance_to(voor) < 5.0 and b.phys.pos.distance_to(na) < 3.0, "jezelf verplaatsen kan niet: de server zet je terug")
+	_assert(na.distance_to(voor) < 5.0 and b.phys.pos.distance_to(na) < 3.0, "jezelf verplaatsen kan niet: de server zet je terug (server %.1f m verder, verschil %.1f m, %d keer teruggezet)"
+		% [na.distance_to(voor), b.phys.pos.distance_to(na), b.net.harde_sprongen])
 
 	# rommel sturen
 	for i in 50:

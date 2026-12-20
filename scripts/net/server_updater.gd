@@ -99,7 +99,11 @@ func _haal(daar: Dictionary) -> void:
 	klaar.emit()
 
 
-## Begint elke pck van Godot met "GDPC"; een foutpagina niet.
+## Is dit een leesbare pck van Godot? Met een kapotte blijft het programma bij het starten op een melding wachten.
+## Laden met "false" vervangt niets van wat nu draait.
 static func is_pck(p: String) -> bool:
 	var f := FileAccess.open(p, FileAccess.READ)
-	return f != null and f.get_length() > 100000 and f.get_buffer(4).get_string_from_ascii() == "GDPC"
+	if f == null or f.get_length() < 100000 or f.get_buffer(4).get_string_from_ascii() != "GDPC":
+		return false
+	f.close()
+	return ProjectSettings.load_resource_pack(p, false)

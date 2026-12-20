@@ -5,19 +5,22 @@ $ErrorActionPreference = "Stop"
 $naam = "Lelievlet Server"
 $prog = "$env:ProgramFiles\$naam"
 $data = "$env:ProgramData\$naam"
+$script:mislukt = 0
 
 function Wacht($wat, $sec, [scriptblock]$klopt) {
   $t = Get-Date
+  $fout = ""
   while (((Get-Date) - $t).TotalSeconds -lt $sec) {
     $ok = $false
-    try { $ok = [bool](& $klopt) } catch {}
+    try { $ok = [bool](& $klopt) } catch { $fout = "$_" }
     if ($ok) { Write-Host ("  [PASS] {0} ({1:n1} s)" -f $wat, ((Get-Date) - $t).TotalSeconds); return }
     Start-Sleep -Milliseconds 500
   }
-  Write-Host "  [FAIL] $wat"
+  Write-Host "  [FAIL] $wat  $fout"
+  $script:mislukt++   # doorgaan, dan laat één ronde alles zien
   Get-Content "$data\server.log", "$data\status.json" -ErrorAction SilentlyContinue
   schtasks /Query /TN $naam /V /FO LIST
-  exit 1
+  Get-Process "Lelievlet-Server" -IncludeUserName -ErrorAction SilentlyContinue | Format-Table Id, UserName, Path -AutoSize | Out-String | Write-Host
 }
 function Status { Get-Content "$data\status.json" -Raw -Encoding utf8 | ConvertFrom-Json }
 function Zoek {
@@ -40,7 +43,7 @@ Wacht "server staat aan na installeren" 90 { (Status).aan }
 Wacht "gevonden op het netwerk" 20 { (Zoek).poort -eq 48780 }
 Wacht "draait als Local Service, niet als beheerder" 10 {
   $p = @(Get-CimInstance Win32_Process -Filter "Name='Lelievlet-Server.exe'")
-  $p.Count -eq 2 -and -not ($p | Where-Object { (Invoke-CimMethod $_ GetOwnerSid).Sid -ne "S-1-5-19" })
+  $p.Count -eq 2 -and -not ($p | Where-Object { (Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid).Sid -ne "S-1-5-19" })
 }
 Wacht "gewone gebruikers mogen instellingen wijzigen, maar niets in update\ zetten" 5 {
   $u = "S-1-5-32-545"
@@ -61,5 +64,5 @@ Wacht "verwijderen laat niets achter" 60 {
   -not (Get-Process "Lelievlet-Server" -ErrorAction SilentlyContinue) -and
   -not (Get-NetFirewallRule -DisplayName $naam -ErrorAction SilentlyContinue)
 }
-Write-Host "DONE: 0 failure(s)"
-exit 0
+Write-Host "DONE: $script:mislukt failure(s)"
+exit [int]($script:mislukt -gt 0)

@@ -85,7 +85,7 @@ Op de downloadpagina staat naast het spel `Lelievlet-Server-Setup.exe`, met uitl
 - **Gewone gebruikers mogen alleen `server.json` wijzigen.** In `update\` mag alleen de server zelf schrijven, anders kan iemand er een ander programma neerzetten.
 - **Lukt de installer niet op GitHub, dan komt het spel gewoon uit** zonder nieuwe server. Een branch `proef/...` bouwt en test alles zonder te publiceren.
 - **Proberen zonder installer:** `Lelievlet.exe --headless -- --server --dienst --map=C:/een/map`, en het venster met `-- --serverbeheer --map=C:/een/map`.
-- Gemeten op de laptop van Sasha: zonder spelers 1,2% van één kern en ongeveer 200 MB geheugen, dienst en server samen.
+- Gemeten op de laptop van Sasha: zonder spelers 1 tot 8% van één kern en ongeveer 200 MB geheugen, dienst en server samen.
 
 Nog te doen: de wind en de baan van een andere computer af kiezen met een beheerderssleutel. Nu kan het alleen op de server zelf.
 
