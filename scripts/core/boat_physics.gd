@@ -51,6 +51,7 @@ var rudder_stock_point_model: Vector3 = Vector3(-2.56, 0.319, 0.0)
 var rudder_stock_axis_model: Vector3 = Vector3(-0.597, 0.802, 0.0).normalized()
 const ROER_CP_DRAAI := -1.0  # draairichting van het roerblad om de as t.o.v. roer_vs (getest: zie tests)
 var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (vorige stap); schuift het drukpunt 25% -> 50% koorde
+var board_sep: float = 0.0       # 0 = flow attached on the centreboard, 1 = stalled (previous step)
 var rudder_sep_dyn: float = 0.0   # lagged separation of the rudder (dynamic stall, Leishman-Beddoes T_f)
 var rudder_nc_force: float = 0.0  # non-circulatory (added-mass) blade force, N
 var rudder_pitch_deg: float = 0.0 # extra incidence from the blade's own rotation, deg
@@ -479,6 +480,7 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	boom = 0.0; jib = 0.0
 	rudder = 0.0; rudder_rate = 0.0; rudder_accel = 0.0
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
+	board_sep = 0.0
 	rudder_sep = 0.0; rudder_sep_dyn = 0.0; rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
 	board = 1.0
 	_aw_init = false
@@ -861,7 +863,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var board_exposed_fraction := 0.25 + 0.75 * board
 	var opp_z := float(zw_cfg["oppervlak_m2"]) * board_exposed_fraction
 	var diep_z := float(zw_cfg["diepte_m"]) * board_exposed_fraction
-	var x_z := float(zw_cfg["x"]) - (1.0 - board) * 0.25
+	# Lift of a foil acts at 1/4 chord from its leading edge (thin-airfoil theory), not at the
+	# middle of the blade ("x" = blade centre, 1/2 chord). Separated flow (flat plate) moves it
+	# back to 1/2 chord. Uses last step's separation, like the rudder.
+	var koorde_z := float(zw_cfg["oppervlak_m2"]) / maxf(float(zw_cfg["diepte_m"]), 0.05)
+	var x_z := float(zw_cfg["x"]) - (1.0 - board) * 0.25 + koorde_z * (0.25 - 0.25 * board_sep)
 	var z_z := diep - diep_z * 0.5
 	var waterline_y := hydro.keel_y_local + draft_body
 	var board_y := waterline_y + z_z
@@ -881,6 +887,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		a_z = atan2(uyz, absf(uxz))
 		var cdcl := _vleugel_coefficienten(a_z, ar_z, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
 		cl_z = cdcl.x; var cd_z := cdcl.y
+		board_sep = _overtrek_fractie(a_z, ar_z, float(zw_cfg["clmax"]))
 		zwaard_qbar = 0.5 * RHO_W * vl_z * vl_z
 		var q_z := zwaard_qbar * opp_z
 		var ex := uxz / vl_z; var ey := uyz / vl_z

@@ -42,6 +42,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Zwaardkracht op 1/4 koorde (Claude)
+- Lift van het zwaard grijpt nu aan op 1/4 koorde vanaf de voorkant van het blad (dunne-vleugeltheorie), bij overtrek schuivend naar 1/2 koorde, net als het roer. Was: midden van het blad. Ligt ~0,16 m verder naar voren: meer loefgierig.
+- **Gemeten (55° ware wind, 12 kn, roer recht, 6 s):** bemanning helemaal loef −1,4° (was −3,9°), midden +2,0°, helemaal lij +4,7°.
+- **Getest:** CI-testset.
+
 ### 2026-12-20 — Roer "pompen" en zeilpunt per zeil (Claude)
 - **Roer als bewegend blad (Theodorsen, as aan de voorlijst):** het draaiende blad verplaatst water. Op 3/4 koorde beweegt het blad met roersnelheid·0,75·c; dat telt mee in de invalshoek en snelheid. Plus de meebewegende-watermassa-kracht ρπ(c/2)²·S·(V·α̇ + c/2·α̈) loodrecht op het blad.
 - **Dynamische overtrek:** de stroming laat pas los na ~3 koordelengtes (Leishman-Beddoes T_f = 3), dus een snelle pomp houdt tijdelijk meer lift dan statisch.
