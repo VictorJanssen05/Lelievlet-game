@@ -790,8 +790,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# Centreboard
 	var zw_cfg: Dictionary = ah["zwaard"]
-	var opp_z := float(zw_cfg["oppervlak_m2"]) * maxf(0.03, board)
-	var diep_z := float(zw_cfg["diepte_m"]) * (0.25 + 0.75 * board)
+	# The deployed span and planform area must shrink together as the pivoting board is raised.
+	var board_exposed_fraction := 0.25 + 0.75 * board
+	var opp_z := float(zw_cfg["oppervlak_m2"]) * board_exposed_fraction
+	var diep_z := float(zw_cfg["diepte_m"]) * board_exposed_fraction
 	var x_z := float(zw_cfg["x"]) - (1.0 - board) * 0.25
 	var z_z := diep - diep_z * 0.5
 	var y_z := -z_z * sphi
@@ -1135,6 +1137,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"zwaard_alpha_deg": rad_to_deg(a_z),
 		"zwaard_dynamic_pressure_Pa": zwaard_qbar,
 		"zwaard_aspect_ratio": ar_z,
+		"zwaard_ondergedompeld_oppervlak_m2": opp_z,
+		"zwaard_blootstellingsfractie": board_exposed_fraction,
 		"roer_inflow_speed_ms": vl_ro,
 		"roer_local_forward_flow_ms": ux_ro,
 		"roer_local_lateral_flow_ms": uy_ro,
