@@ -803,6 +803,51 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var uv_f := _sail_uv_frame(mc)
 
 	var sail_k := Color.html(sail_hex)
+	# Opgerolde grootzeil-bundel op de giek (zichtbaar tijdens/na oprollen)
+	var roll_len := maxf(1.8, absf(float(clew[0])) - absf(float(tack[0])))
+	var roll_pivot := Node3D.new()
+	roll_pivot.name = "MainSailRollPivot"
+	roll_pivot.position = Vector3(float(clew[0]), 0.085, 0.0)
+	roll_pivot.visible = false
+	boom_node.add_child(roll_pivot)
+	var roll_mat := StandardMaterial3D.new()
+	roll_mat.albedo_color = sail_k
+	roll_mat.roughness = 0.85
+	var roll_cyl := CylinderMesh.new()
+	roll_cyl.top_radius = 0.072
+	roll_cyl.bottom_radius = 0.086
+	roll_cyl.height = roll_len
+	roll_cyl.radial_segments = 14
+	var roll_mi := MeshInstance3D.new()
+	roll_mi.mesh = roll_cyl
+	roll_mi.material_override = roll_mat
+	roll_mi.rotation.z = -PI * 0.5
+	roll_mi.position = Vector3(roll_len * 0.5, 0.0, 0.0)
+	roll_pivot.add_child(roll_mi)
+	var band_mat := StandardMaterial3D.new()
+	band_mat.albedo_color = Color(0.92, 0.89, 0.80)
+	band_mat.roughness = 0.9
+	var band_nodes: Array[MeshInstance3D] = []
+	for bf in [0.28, 0.72]:
+		var bc := CylinderMesh.new()
+		bc.top_radius = 0.088
+		bc.bottom_radius = 0.088
+		bc.height = 0.045
+		bc.radial_segments = 14
+		var bmi := MeshInstance3D.new()
+		bmi.mesh = bc
+		bmi.material_override = band_mat
+		bmi.rotation.z = -PI * 0.5
+		bmi.position = Vector3(roll_len * bf, 0.0, 0.0)
+		bmi.visible = false
+		roll_pivot.add_child(bmi)
+		band_nodes.append(bmi)
+	parts["main_roll_node"] = roll_pivot
+	parts["main_roll_bands"] = band_nodes
+	parts["main_roll_len"] = roll_len
+	parts["main_roll_clew_x"] = float(clew[0])
+	parts["mast_x"] = mast_x
+	parts["boom_y"] = boom_y
 	# front mesh = port face (UVs as is), back mesh = starboard face (UVs mirrored)
 	var port_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, false)
 	var stbd_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, true)
@@ -918,6 +963,44 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	# Jib on the forestay
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
+	# Opgerolde fok-bundel op het voordek (zichtbaar tijdens/na oprollen)
+	var jroll_len := maxf(0.9, (jib_t.x - 0.12) - (mast_x + 0.12))
+	var jroll_piv := Node3D.new()
+	jroll_piv.name = "JibRollPivot"
+	jroll_piv.position = Vector3(jib_t.x - 0.12, stem.y + 0.055, 0.0)
+	jroll_piv.visible = false
+	group.add_child(jroll_piv)
+	var jroll_cyl := CylinderMesh.new()
+	jroll_cyl.top_radius = 0.058
+	jroll_cyl.bottom_radius = 0.072
+	jroll_cyl.height = jroll_len
+	jroll_cyl.radial_segments = 12
+	var jroll_mi := MeshInstance3D.new()
+	jroll_mi.mesh = jroll_cyl
+	jroll_mi.material_override = roll_mat
+	jroll_mi.rotation.z = PI * 0.5
+	jroll_mi.position = Vector3(-jroll_len * 0.5, 0.0, 0.0)
+	jroll_piv.add_child(jroll_mi)
+	var jband_nodes: Array[MeshInstance3D] = []
+	for jbf in [0.32, 0.72]:
+		var jbc := CylinderMesh.new()
+		jbc.top_radius = 0.074
+		jbc.bottom_radius = 0.074
+		jbc.height = 0.036
+		jbc.radial_segments = 12
+		var jbmi := MeshInstance3D.new()
+		jbmi.mesh = jbc
+		jbmi.material_override = band_mat
+		jbmi.rotation.z = PI * 0.5
+		jbmi.position = Vector3(-jroll_len * jbf, 0.0, 0.0)
+		jbmi.visible = false
+		jroll_piv.add_child(jbmi)
+		jband_nodes.append(jbmi)
+	parts["jib_roll_node"] = jroll_piv
+	parts["jib_roll_bands"] = jband_nodes
+	parts["jib_roll_len"] = jroll_len
+	parts["jib_roll_start_x"] = jib_t.x - 0.12
+	parts["jib_roll_y"] = stem.y + 0.055
 	var jib_h := jib_t.lerp(Vector3(mast_x + 0.04, mast_top - 0.1, 0.0), 0.97)
 	# jib in its own plane: tack at the origin, foot along +x towards the clew, head above
 	var jc0 := Vector3(1.25, 0.95, 0.0)
@@ -1316,13 +1399,15 @@ func _zeil_schaduw(parts: Dictionary) -> void:
 			sch.position = root.global_basis.inverse() * (-_sun_dir * 0.06)
 
 
-func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: bool, streamlines_on: bool = false) -> void:
+func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: bool, streamlines_on: bool = false, main_roll: float = 0.0, jib_roll: float = 0.0) -> void:
 	_zeil_schaduw(parts)
 	# Boom & gaff physical angles (gaff rotates with gaff_twist_rad and pitches with piekeval!)
+	# Bij gestreken grootzeil wordt de grootschoot strak vastgezet: giek en gaffel blijven midscheeps.
+	var hoist_swing := clampf(phys.main_hoist, 0.0, 1.0)
 	var boom_node: Node3D = parts["boom"]
-	boom_node.rotation.y = phys.main_cloth.boom_angle
+	boom_node.rotation.y = phys.main_cloth.boom_angle * hoist_swing
 	if parts.has("gaff_piv"):
-		parts["gaff_piv"].rotation.y = phys.main_cloth.gaff_twist_rad
+		parts["gaff_piv"].rotation.y = phys.main_cloth.gaff_twist_rad * hoist_swing
 		# Grootzeil strijken: de gaffel zakt langs de mast en komt plat op de giek te liggen.
 		if parts.has("gaff_throat_y"):
 			parts["gaff_piv"].position.y = lerpf(0.12, float(parts["gaff_throat_y"]), phys.main_hoist)
@@ -1343,6 +1428,30 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 
 	# Update FSI mainsail & jib meshes with live cloth deformation + pressure heatmap
 	var hm_blend := 0.88 if heatmap_on else 0.0
+	var roll_clamped := clampf(main_roll, 0.0, 1.0)
+	var show_roll := phys.main_hoist < 0.08 and roll_clamped > 0.01
+	if parts.has("main_roll_node"):
+		var rn: Node3D = parts["main_roll_node"]
+		rn.visible = show_roll
+		if show_roll:
+			rn.scale = Vector3(maxf(0.08, roll_clamped), lerpf(0.65, 1.0, roll_clamped), lerpf(0.65, 1.0, roll_clamped))
+			var bands: Array = parts.get("main_roll_bands", [])
+			for bi in range(bands.size()):
+				(bands[bi] as MeshInstance3D).visible = roll_clamped >= (0.45 if bi == 0 else 0.82)
+	var main_node: Node3D = parts["main"]["node"]
+	main_node.visible = not (show_roll and roll_clamped >= 0.96)
+	var jroll_clamped := clampf(jib_roll, 0.0, 1.0)
+	var show_jroll := phys.jib_hoist < 0.08 and jroll_clamped > 0.01
+	if parts.has("jib_roll_node"):
+		var jrn: Node3D = parts["jib_roll_node"]
+		jrn.visible = show_jroll
+		if show_jroll:
+			jrn.scale = Vector3(maxf(0.10, jroll_clamped), lerpf(0.65, 1.0, jroll_clamped), lerpf(0.65, 1.0, jroll_clamped))
+			var jbands: Array = parts.get("jib_roll_bands", [])
+			for jbi in range(jbands.size()):
+				(jbands[jbi] as MeshInstance3D).visible = jroll_clamped >= (0.45 if jbi == 0 else 0.80)
+	var jib_node: Node3D = parts["jib"]["node"]
+	jib_node.visible = not (show_jroll and jroll_clamped >= 0.96)
 	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend, phys.main_hoist)
 	_update_fsi_sail_mesh(parts["jib"], phys.jib_cloth, phys.vlm, phys.vlm.n_main, hm_blend, phys.jib_hoist)
 
@@ -1464,6 +1573,47 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		var sl := node as Sailor
 		if sl == null:
 			continue
-		sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
-		if i == 0:
-			_hold_tiller(parts, sl, float(c["s"]))
+		var rolling_now := i == 0 and phys.main_hoist < 0.08 and roll_clamped > 0.01 and roll_clamped < 0.99
+		var jib_rolling_now := i == 1 and phys.jib_hoist < 0.08 and jroll_clamped > 0.01 and jroll_clamped < 0.99
+		if rolling_now:
+			var mx := float(parts.get("mast_x", 1.1))
+			var rlen := float(parts.get("main_roll_len", 2.4))
+			var clew_x := float(parts.get("main_roll_clew_x", -2.5))
+			var roll_x := mx + lerpf(clew_x + 0.15, clew_x + rlen - 0.15, roll_clamped)
+			var rx := clampf(roll_x - 0.12, model.xs + 0.55, mx - 0.25)
+			var by := float(parts.get("boom_y", 0.9)) + 0.08
+			var rz := 0.34
+			sl.seat_on(model, rx, 0.72, "sit", t, 0.0, rz)
+			sl.rotation.y = PI * 0.5  # kijk naar de giek
+			var grp_node: Node3D = parts["boom"].get_parent() as Node3D
+			if grp_node != null and sl.is_inside_tree():
+				var ph := t * 7.5
+				var roll_pt_l := Vector3(roll_x, by + 0.06 + sin(ph) * 0.09, 0.05 * cos(ph))
+				var roll_pt_r := Vector3(roll_x + 0.16, by + 0.06 + sin(ph + PI) * 0.09, -0.05 * cos(ph))
+				sl.reach(0, grp_node.to_global(roll_pt_l))
+				sl.reach(1, grp_node.to_global(roll_pt_r))
+		elif jib_rolling_now:
+			# Voorste poppetje zit 3 s op z'n knieën op het voordek en rolt de fok netjes op!
+			var jx0 := float(parts.get("jib_roll_start_x", 2.6))
+			var jlen := float(parts.get("jib_roll_len", 1.4))
+			var jy := float(parts.get("jib_roll_y", 0.65))
+			var deck_x := jx0 - jlen * 0.55
+			sl.position = Vector3(deck_x - 0.28, jy - 0.14, 0.0)
+			sl.rotation = Vector3(0.0, 0.0, 0.0) # gezicht naar voren (richting de fok op het voordek)
+			sl.pose({"mode": "sit", "lean": 0.0, "t": t})
+			sl.hips.position.y = Sailor.HIP_H - 0.34
+			for li in range(sl.legs.size()):
+				(sl.legs[li]["thigh"] as Node3D).rotation.z = 0.18
+				(sl.legs[li]["knee"] as Node3D).rotation.z = -1.68
+			sl.chest.rotation.z = -0.38
+			sl.neck.rotation.z = 0.24
+			var grp_j: Node3D = parts["boom"].get_parent() as Node3D
+			if grp_j != null and sl.is_inside_tree():
+				var jph := t * 8.5
+				var jtarget_x := lerpf(jx0 - 0.12, jx0 - jlen + 0.18, jroll_clamped)
+				sl.reach(0, grp_j.to_global(Vector3(jtarget_x, jy + 0.06 + sin(jph) * 0.07, -0.09 + 0.04 * cos(jph))))
+				sl.reach(1, grp_j.to_global(Vector3(jtarget_x, jy + 0.06 + sin(jph + PI) * 0.07, 0.09 - 0.04 * cos(jph))))
+		else:
+			sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
+			if i == 0:
+				_hold_tiller(parts, sl, float(c["s"]))

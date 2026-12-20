@@ -47,6 +47,23 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Lagerwal (M12): +19,8 m ruimte, parallel +90° eindigen, 8 s strijken & oprol-animaties (stuurman + fokkenist)
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - `scripts/academy/demo_autopilot.gd`: ondersteuning voor `main_hoist_start/end` (8 s strijken zonder `BoatPhysics` aan te raken), `main_roll_start/end` (5 s oprollen grootzeil) en `jib_roll_start/end` (3 s oprollen fok), plus `act_frac` over `[t_from, t_to)` voor nauwkeurigere ramps in manoeuvres.
+  - `scripts/render/boat_builder.gd`:
+    - Bij gestreken grootzeil blijven giek en gaffel midscheeps (`boom_angle`/`gaff_twist_rad` schalen met `main_hoist`), zodat de giek niet meer buitenboord kan zwaaien.
+    - Nieuwe opgerolde zeilbundels (+ bindbandjes) voor grootzeil (op de giek) en fok (op het voordek).
+    - **Achterste poppetje (stuurman):** verplaatst tijdens `main_roll` langs de giek en rolt het grootzeil met beide armen (IK) netjes op.
+    - **Voorste poppetje (fokkenist):** zit tijdens `jib_roll` op z'n knieën op het voordek en rolt de fok met beide armen (IK) netjes op.
+  - `scripts/academy/manoeuvre_lab.gd`: geeft `main_roll` en `jib_roll` door aan `boat_builder.pose_boat_fsi(...)`.
+  - `data/manoeuvres/m12_aanleggen_lager_wal.json`: `19,8 m` afstand tot de lagerwal aan het begin, `7,9 s` grootzeil strijken met grootschoot strak vast (`sheet: 0.0`), `4,9 s` oprollen grootzeil **vóór** fok bak (`t = 23,5 s`), langere rak voor de wind, fok strijken (`176,7°`) & `2,9 s` oprollen, eindigt precies parallel (`2,0°`) in dezelfde richting als de start (`TWA = +92,0°`), `0,12 m` speling, `1,1 km/u` (`0,5 km/u` loodrecht).
+  - `tests/test_manoeuvre_clearance.gd`: uitgebreid met checks voor startafstand, grootschoot strak, strijk-/oproltijden, `+90°` eindrichting en parallel `<= 5°` (ALL PASS, 0 fouten; ook `M14` scherper terug naar `0,85 m`).
+- **Gewijzigde bestanden:** `scripts/academy/demo_autopilot.gd`, `scripts/render/boat_builder.gd`, `scripts/academy/manoeuvre_lab.gd`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_clearance.gd` (ALL PASS, 0 fouten), `test_manoeuvre_lab.gd` (0 failures), `test_strijken.gd` (13/13), `test_boat_parts_lab.gd` (0 failures).
+
+---
+
 ### 2026-12-21 — Lopen in Vrij rondzeilen 2x zo snel
 - **Door:** Casper (via Claude)
 - **Wat is er veranderd:**
@@ -62,6 +79,8 @@
 - **Wat is er veranderd:** het roerblad (met het gele halfrond, het beslag en de helmstok erboven) is een los onderdeel `AvontuurBuilder.roer` dat om de roerkoning draait met de echte roeruitslag uit `WachtschipPhysics` (max 35°, ~9°/s). Roer stuurboord = achterkant van het blad naar stuurboord.
 - **Gewijzigde bestanden:** `scripts/render/avontuur_uitrusting.gd`, `avontuur_builder.gd`, `scripts/gameplay/wachtschip_mode.gd`, `tests/test_avontuur_varen.gd`.
 - **Getest:** `test_avontuur_varen` (nieuwe check op het roerblad) en `test_kade` groen. Niet in beeld bekeken.
+
+---
 
 ### 2026-12-21 — Manoeuvre-Lab: fysieke steiger-afstandsmeting (`DockClearance`) + fix M11, M12 en M14
 - **Door:** Casper (via Antigravity)

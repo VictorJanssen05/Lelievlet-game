@@ -102,6 +102,16 @@ func _run() -> void:
 	var jib_drop_twa := -1.0
 	var prev_mh := 1.0
 	var prev_jh := 1.0
+	var mh_start_t := -1.0
+	var mh_end_t := -1.0
+	var mr_start_t := -1.0
+	var mr_end_t := -1.0
+	var jr_start_t := -1.0
+	var jr_end_t := -1.0
+	var bak_start_t := -1.0
+	var sheet_tight_ok := true
+	var end_twa12 := 0.0
+	var start_dn12 := 0.0
 	t = 0.0
 	while t < ap12.total_duration():
 		var inp := ap12.compute_input(phys, env, t, DT)
@@ -114,24 +124,52 @@ func _run() -> void:
 		var f3 := phys.get_forward_xz()
 		var f2 := Vector2(f3.x, f3.z).normalized()
 		clr12.update(Vector2(phys.pos.x, phys.pos.z), f2, _vel_world_xz(phys), j12["jetty"], j12["normal"], j12["dir"], t)
-		var twa := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
+		var signed_twa := rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
+		var twa := absf(signed_twa)
+		end_twa12 = signed_twa
+		if t < 0.05:
+			start_dn12 = (Vector2(phys.pos.x, phys.pos.z) - j12["center"]).dot(j12["normal"])
 		if prev_mh >= 0.99 and phys.main_hoist < 0.99 and main_drop_twa < 0.0:
 			main_drop_twa = twa
+			mh_start_t = t
+		if mh_start_t >= 0.0 and mh_end_t < 0.0 and phys.main_hoist <= 0.01:
+			mh_end_t = t
 		if prev_jh >= 0.99 and phys.jib_hoist < 0.99 and jib_drop_twa < 0.0:
 			jib_drop_twa = twa
+		if mh_start_t >= 0.0 and float(inp.get("sheet", 1.0)) > 0.01:
+			sheet_tight_ok = false
+		var mr := float(inp.get("main_roll", 0.0))
+		if mr > 0.01 and mr_start_t < 0.0:
+			mr_start_t = t
+		if mr >= 0.99 and mr_end_t < 0.0:
+			mr_end_t = t
+		var jr := float(inp.get("jib_roll", 0.0))
+		if jr > 0.01 and jr_start_t < 0.0:
+			jr_start_t = t
+		if jr >= 0.99 and jr_end_t < 0.0:
+			jr_end_t = t
+		if str(inp.get("jib_mode", "normal")) == "bak" and bak_start_t < 0.0:
+			bak_start_t = t
 		prev_mh = phys.main_hoist
 		prev_jh = phys.jib_hoist
 
 	var s12 := clr12.summary()
-	print("    M12: %s | hoek parallel %.1f° | main_drop@TWA=%.1f° jib_drop@TWA=%.1f°" % [
-		clr12.format_status(), float(s12["angle_to_dock_deg"]), main_drop_twa, jib_drop_twa
+	print("    M12: %s | eind-TWA %+.1f° | parallel %.1f° | start-afstand %.1f m | strike %.1fs roll %.1fs bak@%.1f jibroll %.1fs" % [
+		clr12.format_status(), end_twa12, float(s12["angle_to_dock_deg"]), start_dn12,
+		mh_end_t - mh_start_t, mr_end_t - mr_start_t, bak_start_t, jr_end_t - jr_start_t
 	])
 	_assert(not nan12, "M12 draait zonder NaN of zinken")
+	_assert(start_dn12 >= 15.0, "M12 start ruim van de lagerwal (%.1f m >= 15.0 m)" % start_dn12)
 	_assert(main_drop_twa >= 0.0 and main_drop_twa <= 30.0, "M12 laat grootzeil pas zakken scherp aan de wind (~10°; gemeten %.1f°)" % main_drop_twa)
+	_assert(sheet_tight_ok, "M12 zet grootschoot strak vast (0.0) bij strijken grootzeil")
+	_assert(mh_end_t - mh_start_t >= 7.5 and mh_end_t - mh_start_t <= 8.5, "M12 grootzeil strijken duurt ~8 s (%.1f s)" % (mh_end_t - mh_start_t))
+	_assert(mr_end_t - mr_start_t >= 4.5 and bak_start_t >= mr_end_t - 0.1, "M12 rolt grootzeil ~5 s op (%.1f s) vóór fok bak (%.1f s)" % [mr_end_t - mr_start_t, bak_start_t])
 	_assert(jib_drop_twa >= 145.0, "M12 laat fok pas zakken voor de wind (gemeten %.1f°)" % jib_drop_twa)
+	_assert(jr_end_t - jr_start_t >= 2.8, "M12 rolt fok ~3 s op na het zakken (%.1f s)" % (jr_end_t - jr_start_t))
 	_assert(float(s12["min_clearance_m"]) >= DockClearance.EGG_MIN_M, "M12 raakt de steiger niet (min speling %.2f m)" % float(s12["min_clearance_m"]))
 	_assert(bool(s12["egg_fit"]), "M12 eindigt met precies een eitje ertussen (eind %.2f m <= %.2f m)" % [float(s12["clearance_m"]), DockClearance.EGG_MAX_M])
-	_assert(float(s12["angle_to_dock_deg"]) <= 25.0, "M12 ligt parallel aan de steiger (afwijking %.1f° <= 25°)" % float(s12["angle_to_dock_deg"]))
+	_assert(end_twa12 >= 80.0 and end_twa12 <= 100.0, "M12 eindigt met de punt in dezelfde richting als de start (+90°; gemeten %+.1f°)" % end_twa12)
+	_assert(float(s12["angle_to_dock_deg"]) <= 5.0, "M12 ligt precies parallel aan de steiger (afwijking %.1f° <= 5°)" % float(s12["angle_to_dock_deg"]))
 	_assert(float(s12["speed_kmh"]) <= 1.5 and float(s12["normal_speed_kmh"]) <= 1.0, "M12 komt heel zacht tegen de steiger aan (%.2f km/u, loodrecht %.2f km/u)" % [float(s12["speed_kmh"]), float(s12["normal_speed_kmh"])])
 
 	# ---------------- M14: Man over boord ----------------

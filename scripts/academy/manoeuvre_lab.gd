@@ -643,7 +643,7 @@ func _process(delta: float) -> void:
 func _sync_boat_visuals() -> void:
 	var grp: Node3D = player_boat["group"]
 	grp.transform = phys.get_boat_transform()
-	boat_builder.pose_boat_fsi(player_boat["parts"], phys, env.sim_time, heatmap_on, streamlines_on)
+	boat_builder.pose_boat_fsi(player_boat["parts"], phys, env.sim_time, heatmap_on, streamlines_on, float(input_state.get("main_roll", 0.0)), float(input_state.get("jib_roll", 0.0)))
 
 
 func _update_camera(dt: float) -> void:
