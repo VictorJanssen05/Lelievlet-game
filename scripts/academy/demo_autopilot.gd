@@ -320,7 +320,7 @@ func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dic
 	var target_hdg := fposmod(env.wind_from - target_twa, TAU)
 	var err := wrapf(target_hdg - phys.get_compass_heading(), -PI, PI)
 	_err_i = clampf(_err_i + err * dt, -0.5, 0.5)
-	var rud := clampf(err * 2.4 + _err_i * 0.9 - phys.r * 1.4, -0.85, 0.85)
+	var rud := phys.pilot_helm(clampf(err * 2.4 + _err_i * 0.9 + phys.r * 1.4, -0.85, 0.85))
 	inp["rudder"] = rud
 	inp["player"] = rud
 	if act.has("sheet_start") and act.has("sheet_end"):
@@ -370,7 +370,7 @@ func _apply_gybe(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 	if dir == 0.0:
 		dir = -1.0
 	var rud_rate := clampf(float(act.get("rudder", 0.45)), 0.15, 0.9)
-	inp["rudder"] = dir * rud_rate
+	inp["rudder"] = phys.pilot_helm(dir * rud_rate)
 	inp["player"] = inp["rudder"]
 	# Tijdens het passeren van 180° grootschoot inhalen om klapgijp te voorkomen
 	var near_dead_downwind := absf(cur_twa_deg) > 152.0
@@ -399,7 +399,7 @@ func _apply_tack(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 		return
 
 	# Anders: stuur resoluut door de wind en houd fok even bak zodra de neus door de wind is
-	inp["rudder"] = dir * 1.0
+	inp["rudder"] = phys.pilot_helm(dir)
 	inp["player"] = inp["rudder"]
 	var past_wind := (cur_twa_deg < 0.0 and cur_twa_deg > bak_until_deg) if target_twa_deg < 0.0 else (cur_twa_deg > 0.0 and cur_twa_deg < bak_until_deg)
 	inp["jib_mode"] = "bak" if past_wind else "normal"

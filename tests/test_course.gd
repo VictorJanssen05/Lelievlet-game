@@ -256,7 +256,7 @@ func _sail_course(course: Dictionary, lake: LakeData) -> Dictionary:
 		var sheet := _sheet_for(twa)
 		env.wind_from = env.wind_base_from + 0.07 * sin(env.sim_time / 47.0) + 0.04 * sin(env.sim_time / 13.7 + 1.0)
 		phys.step({
-			"rudder": clampf(err * 2.2 + err_i * 0.8 - phys.r * 1.4, -1.0, 1.0),
+			"rudder": phys.pilot_helm(err * 2.2 + err_i * 0.8 + phys.r * 1.4),
 			"sheet": sheet, "jib_sheet": sheet, "jib_mode": "normal", "board": 1.0,
 			"piekeval": 0.55, "outhaul": 0.5, "jib_lead": 0.45,
 			"crew_trim_x": 0.0, "crew_hike_z": 0.0, "crew_count": 2, "auto_hike": true, "bailing": false,

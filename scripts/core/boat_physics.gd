@@ -520,6 +520,12 @@ func _register_impact(speed: float, kind: String, point: Vector2) -> void:
 	impact.emit(speed, kind, point)
 
 
+# Lesson and benchmark pilots were tuned in units of 40 degrees. Manual
+# steering bypasses this conversion and always has the full blade travel.
+func pilot_helm(command: float) -> float:
+	return clampf(command, -1.0, 1.0) * minf(1.0, deg_to_rad(40.0) / maxf(rudder_max_angle_rad, 1e-6))
+
+
 func get_forward_xz() -> Vector3:
 	return Vector3(cos(yaw), 0.0, -sin(yaw))
 

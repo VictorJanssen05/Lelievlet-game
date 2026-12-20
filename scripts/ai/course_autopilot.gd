@@ -87,7 +87,7 @@ func controls(gate: Dictionary, pos: Vector2, phys: BoatPhysics, env: EnvState, 
 			want = fposmod(env.wind_from + signf(rel) * maxf(absf(rel), deg_to_rad(BEAT_DEG + 10.0)), TAU)
 	var err := wrapf(want - hdg, -PI, PI)
 	_err_i = clampf(_err_i + err * dt, -0.5, 0.5)
-	var rudder := clampf(err * 2.2 + _err_i * 0.8 - phys.r * 1.4, -1.0, 1.0)
+	var rudder := clampf(err * 2.2 + _err_i * 0.8 + phys.r * 1.4, -1.0, 1.0)
 	var jib_mode := "normal"
 	if tacking:
 		# Overstag zoals op de vlet geleerd: vol roer, en zodra de boeg door de wind is de fok bak
@@ -125,7 +125,7 @@ func controls(gate: Dictionary, pos: Vector2, phys: BoatPhysics, env: EnvState, 
 	var sheet := sheet_for(rad_to_deg(absf(rel)))
 	var main_sheet := 1.0 if irons else sheet
 	return {
-		"rudder": rudder,
+		"rudder": phys.pilot_helm(rudder),
 		"sheet": main_sheet, "jib_sheet": sheet, "jib_mode": jib_mode, "board": 1.0,
 		"piekeval": 0.55, "outhaul": 0.5, "jib_lead": 0.45,
 		"crew_trim_x": 0.0, "crew_hike_z": 0.0, "crew_count": 2, "auto_hike": true, "bailing": false,
@@ -337,7 +337,7 @@ func _final_controls(fin: Dictionary, hdg: float, phys: BoatPhysics, dt: float) 
 	_err_i = clampf(_err_i + err * dt, -0.5, 0.5)
 	var k := 1.0 if phys.u >= 0.0 else -1.0   # achteruit werkt het roer andersom
 	return {
-		"rudder": clampf((err * 2.2 + _err_i * 0.8) * k - phys.r * 1.4, -1.0, 1.0),
+		"rudder": phys.pilot_helm((err * 2.2 + _err_i * 0.8) * k + phys.r * 1.4),
 		"sheet": float(fin["main"]), "jib_sheet": float(fin["jib"]), "jib_mode": str(fin["jib_mode"]), "board": float(fin.get("board", 1.0)),
 		"piekeval": float(fin.get("piekeval", 0.55)), "outhaul": 0.5, "jib_lead": 0.45,
 		"main_hoist": float(fin.get("main_hoist", 1.0)), "jib_hoist": float(fin.get("jib_hoist", 1.0)),

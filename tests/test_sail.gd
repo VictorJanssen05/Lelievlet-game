@@ -86,7 +86,7 @@ func _sim(twa_deg: float, sheet: float, jib_sheet: float, wind: float, opts: Dic
 		var hdg := phys.get_compass_heading()
 		var err := atan2(sin(h_target - hdg), cos(h_target - hdg))
 		err_i = clampf(err_i + err * dt, -0.6, 0.6)
-		var rud := fixed_rudder if free_steer else clampf(err * 2.6 + err_i * 1.1 - phys.r * 1.4, -1.0, 1.0)
+		var rud := fixed_rudder if free_steer else phys.pilot_helm(err * 2.6 + err_i * 1.1 + phys.r * 1.4)
 		var out := phys.step({
 			"rudder": rud,
 			"sheet": sheet,
