@@ -10,12 +10,14 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
-| ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/physics/sail_vlm.gd`, `scripts/ui/hud_controller.gd`, `tests/`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — eerste CE/CLR-correctie; tests nog draaien | 2026-12-20 |
+| ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/render/boat_builder.gd`, `scripts/academy/controls_panel.gd`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — standaardroeruitslag vergroot naar ±85°; hierna roerdrukpunt en helmstokmoment | 2026-12-20 |
 | Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
 ---
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
+
+- **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De bestaande maximale draaisnelheid is niet gewijzigd. Volgende stap: werkelijke drukpunt-/roerkoningmoment- en helmstokbelasting afleiden uit de roergeometrie; geen willekeurige stuurkracht toevoegen.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode`, lopen en de RIB staan dan uit. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Nog proberen: samen zeilen op twee echte laptops** (firewallvraag, wifi van het clubhuis). Tot nu toe alleen getest op één computer.
