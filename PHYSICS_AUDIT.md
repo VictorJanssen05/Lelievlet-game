@@ -91,6 +91,10 @@ De eerdere code gebruikte voor alle drie `2 × diepte² / oppervlak`. Dat behand
 
 De actuele `AR`-waarden zijn ook beschikbaar in de telemetrie (`zwaard_aspect_ratio`, `roer_aspect_ratio`, `romp_lateraal_aspect_ratio`) zodat het effect zichtbaar en controleerbaar blijft. Dit is een geometrisch beter onderbouwde benadering; het maakt de romp nog niet tot een gevalideerde 2D/3D foil-oplossing.
 
+### Roll-demping gekoppeld aan actuele stabiliteit
+
+De schaal van de extra roll-demping wordt nu iedere stap opnieuw berekend met de actuele hydrostatische `GM_fluid`, totale massa en live roll-traagheid: `c = 2 ζ √(Kφ Ixx)`, met `Kφ = m g GM_fluid`. Daarmee volgt de demping de actuele belading, bemanningspositie en ondergedompelde waterlijn in plaats van een vaste aangenomen `GM = 0,72 m`. De bestaande factor `0,55` blijft behouden als residuele kalibratiefactor omdat het rompmodel al eigen hydrodynamische/radiation damping bevat. De demping is dus beter gekoppeld aan de actuele stabiliteit, maar die factor moet nog met meetdata worden gekalibreerd.
+
 ### Eerste roerkoningmoment uit de echte scharnierlijn
 
 De scharnierlijn van het roer wordt nu uit `meta.hinge` van `data/lelievlet.json` gelezen, in plaats van alleen in de renderer te bestaan. De resulterende roerkracht en het huidige aangrijpingspunt (midden van het gemodelleerde roeroppervlak, met het live ondergedompelde midden) worden naar het bootmodelstelsel omgezet. Het moment `r × F` wordt geprojecteerd op de werkelijke, schuin staande roerkoningas. Ook de tijdelijke added-mass-kick draagt bij. De uitkomst staat als `roer_roerkoningmoment_Nm` in de telemetrie.
