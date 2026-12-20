@@ -62,6 +62,7 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 - **"Spel openzetten" start hetzelfde programma nog een keer, zonder beeld, als server.** De host is daar gewoon een speler van. De losse server is dus geen nieuw programma, alleen een andere manier van starten.
 - **Poorten:** het spel gebruikt UDP 48780, het zoeken UDP 48777 (bezet: 48778 of 48779).
 - **Zoeken:** de speler roept "wie is er?" en de server antwoordt. Alleen de host hoeft daardoor iets toe te staan in de firewall.
+- **Tailscale:** staat het aan bij de host, dan toont het spel ook dat adres (`100.…`). Vinden via de lijst werkt daar niet, het adres typen wel.
 - **De server starten met de hand:** `Lelievlet.exe --headless -- --server --naam=Clubhuis --poort=48780 --max=8 --wind=2`, of met `--config=server.json` (zelfde namen).
 - Gemeten op de laptop van Sasha: 8 boten kosten 3 tot 4 ms per stap (van de 16,7). Met 100 ms vertraging en 2% verlies bleef de eigen boot binnen 0,15 m van de server.
 

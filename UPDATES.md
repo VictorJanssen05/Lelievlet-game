@@ -39,6 +39,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Samen zeilen: Tailscale-adres in beeld bij de host
+- **Door:** Sasha (via Claude Code)
+- **Werkpakket:** `WP-8.1`
+- **Wat is er veranderd:**
+  - Staat Tailscale aan bij wie het spel openzet, dan staat onder het wifi-adres ook het Tailscale-adres. Zo kun je samen varen vanuit verschillende huizen, door dat adres in te typen.
+- **Gewijzigde bestanden:** `scripts/net/net_protocol.gd`, `scripts/net/net_spel.gd`, `tests/test_net.gd`, `SPELEN.txt`, `MULTIPLAYER.md`.
+- **Getest:** `test_net.gd` op Windows. **Nog niet getest:** echt samen varen via Tailscale.
+
+---
+
 ### 2026-12-20 — Fix: spel kon crashen als de host van Samen zeilen stopt
 - **Door:** Sasha (via Claude Code)
 - **Werkpakket:** `WP-8.1` (bugfix)

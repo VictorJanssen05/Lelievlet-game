@@ -102,9 +102,12 @@ func _ververs_lijst() -> void:
 			str(s["naam"]).replace("[", "[lb]"), " (jij)" if id == net.mijn_id else ""]
 	if net.beheerder:
 		var a := NetProtocol.eigen_adressen()
+		var ts := NetProtocol.tailscale_adres()
+		var poort := ":" + net.adres.get_slice(":", 1) if ":" in net.adres else ""
 		if not a.is_empty():
-			var poort := net.adres.get_slice(":", 1) if ":" in net.adres else ""
-			t += "\n[color=#9aa3b8]Anderen kiezen Samen zeilen. Niet te vinden? Adres: %s[/color]" % (a[0] + (":" + poort if poort != "" else ""))
+			t += "\n[color=#9aa3b8]Anderen kiezen Samen zeilen. Niet te vinden? Adres: %s[/color]" % (a[0] + poort)
+		if ts != "":
+			t += "\n[color=#9aa3b8]Via Tailscale: %s[/color]" % (ts + poort)
 	_lijst.text = t.strip_edges()
 
 

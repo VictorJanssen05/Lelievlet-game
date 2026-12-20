@@ -193,3 +193,17 @@ static func eigen_adressen() -> Array[String]:
 			uit.append(a)
 	uit.sort_custom(func(p: String, q: String) -> bool: return p.begins_with("192.168.") and not q.begins_with("192.168."))
 	return uit
+
+
+## Adres van deze computer in Tailscale (100.64.0.0 t/m 100.127.255.255), of "" als Tailscale uit staat.
+## Ook op de naam van de netwerkkaart letten: sommige mobiele netwerken gebruiken dezelfde reeks.
+static func tailscale_adres(kaarten: Array = IP.get_local_interfaces()) -> String:
+	for k: Dictionary in kaarten:
+		var naam := (str(k.get("name", "")) + " " + str(k.get("friendly", ""))).to_lower()
+		if not ("tailscale" in naam or "utun" in naam):   # utun = zo heet hij op een Mac
+			continue
+		for a: String in k.get("addresses", []):
+			var d := a.split(".")
+			if d.size() == 4 and d[0] == "100" and int(d[1]) >= 64 and int(d[1]) <= 127:
+				return a
+	return ""

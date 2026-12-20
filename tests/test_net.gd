@@ -103,6 +103,10 @@ func _berichten() -> void:
 	_assert(NetProtocol.lees(PackedByteArray([0, 1, 2])).is_empty(), "een kapot bericht geeft niets terug")
 	_assert(NetProtocol.nette_naam("  Jan\n\t de zeer lange naam ") == "Jan de zeer la" and NetProtocol.nette_naam("") == "Zeiler", "bijnaam wordt netjes gemaakt")
 	_assert(NetProtocol.lees_adres("192.168.1.5") == ["192.168.1.5", NetProtocol.POORT] and NetProtocol.lees_adres("zeil.nl:5000") == ["zeil.nl", 5000] and NetProtocol.lees_adres("a b")[0] == "", "adres lezen")
+	var ts := {"name": "x", "friendly": "Tailscale", "addresses": ["fd7a:115c:a1e0::1", "100.101.102.103"]}
+	_assert(NetProtocol.tailscale_adres([{"name": "y", "friendly": "Wi-Fi", "addresses": ["192.168.1.5"]}, ts]) == "100.101.102.103"
+		and NetProtocol.tailscale_adres([{"name": "z", "friendly": "Mobiel", "addresses": ["100.80.1.2"]}]) == ""
+		and NetProtocol.tailscale_adres([{"name": "x", "friendly": "Tailscale", "addresses": ["169.254.3.4"]}]) == "", "Tailscale-adres herkennen, alleen als Tailscale aanstaat")
 	var f := FileAccess.open("user://test_server.json", FileAccess.WRITE)
 	f.store_string('{"naam": "Clubhuis", "poort": 5000, "max": 4}')
 	f.close()

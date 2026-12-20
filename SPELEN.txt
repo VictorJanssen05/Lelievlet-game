@@ -29,6 +29,8 @@ Samen zeilen op dezelfde wifi
   Vraagt Windows om toestemming voor het netwerk? Kies "Toestaan".
   De anderen kiezen ook "Samen zeilen" en klikken op het spel in de lijst.
   Staat het er niet bij? Typ dan het adres over dat bij de host boven in beeld staat.
+  Niet op dezelfde wifi? Zet allebei Tailscale aan en typ het Tailscale-adres
+  over dat bij de host in beeld staat.
   Een gastwifi houdt computers vaak bij elkaar weg; neem dan het gewone netwerk.
 
 Met een controller (Xbox, PlayStation, Switch Pro)
