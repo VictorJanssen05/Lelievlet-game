@@ -42,6 +42,39 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Sasha (Claude Code): geen meerwater meer in de andere lelievletten
+- **Wat:** het water van de plas is niet meer binnenboord te zien in het Manoeuvre-Lab, in de afgemeerde vletten in de haven, in de varende AI-vletten en in de boten van medespelers. Voorheen gold dat alleen voor je eigen boot en de bootonderdelen-pagina.
+- **Hoe:** elke boot uit `BoatBuilder.build_lelievlet()` zit in de groep `BoatBuilder.GROEP`. `WaterSystem.update_water()` geeft de (max. 32) dichtstbijzijnde rompen binnen 400 m van de camera door aan `water.gdshader`.
+- **Werkpakket:** geen (beeldfout).
+- **Bestanden:** `shaders/water.gdshader`, `scripts/render/water_system.gd`, `scripts/render/boat_builder.gd`, `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/boat_parts_lab.gd`, `tests/test_kade.gd`.
+- **Getest:** schermbeelden van haven, AI-vletten, lab, onderdelen en eigen boot; GPU-tijd gelijk (~8,3 ms voor en na, RTX 4060). Groen op `753ec1c` met deze wijziging: `test_sail` (43/43), `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_menu`, `test_course`, `test_course_editor`, `test_dock`, `test_strijken`, `test_pad`, `test_bpr`, `test_physics4`, `test_force_centres`, `test_vlm_solver_guards`. Boten van medespelers niet in beeld bekeken.
+- **Faalt op `753ec1c` met en zonder deze wijziging even vaak:** `test_manoeuvre_lab` (2), `test_tier1` (2), `test_tier2` (9). `test_net` gaf op `e3a6a24` met deze wijziging 2 fouten (bediening te laat, terugzetten door de server); nog niet uitgezocht of `main` die zelf ook geeft.
+- **Let op:** `WaterSystem.set_hull(hull)` heeft geen positie meer nodig en hoeft maar één keer. Roep `update_water()` aan ná het plaatsen van alle boten (`world_builder.update_world`).
+
+### 2026-12-20 — Zeiloppervlak volgens specs, echt doekgewicht, welving per hoogte (Claude)
+- **Oppervlak:** de drukkracht van grootzeil en fok wordt geschaald naar `zeilen.*.oppervlak_m2` in `data/vlet_physics.json` (8,15 en 4,00 m²). Het doekrooster was 8,20 en 4,30 m².
+- **Gewicht:** het doek weegt nu 0,30 kg/m² × echte zeiloppervlak, in plaats van vast 0,40 N per knoop.
+- **Welving:** de vormveer van het doek volgt per hoogte de eigen koorde (richting en lengte). Eerst gebruikte elke rij de richting en de diepte van het onderlijk, waardoor het korte bovenste deel van de fok een te diepe buik naar de verkeerde kant kreeg (de knik).
+- **Gevierde fok aan de wind** klappert bovenin; dat is stroming die loslaat, geen knik.
+- **Getest:** CI-testset, renders van aangetrokken en gevierde fok.
+
+### 2026-12-20 — Fok op de echte hoekpunten (Claude)
+- **Fok uit de bootgegevens:** het doek gebruikt nu `zeilen.fok.hoekpunten_xz` uit `data/vlet_physics.json` (4,0 m², hals op het kettinkje, schoothoek op x 0,54 m: vrijwel boven het leioog). Was een geschatte schoothoek op x 1,25 m (~3 m²), waardoor de schoot vooral naar achteren trok en het achterlijk slap stond.
+- **Schootlengte:** tabel wordt bij het opstarten uit de echte fokvoet en het leioog berekend (zelfde fokhoeken per schootstand als eerst; dichter dan recht boven het leioog kan niet: ~26°).
+- **Gemeten (55° ware wind, 12 kn, schoot aan):** 3,7 kn (was 3,2). Fok L/D 3,9 (was 3,0), 183 N; pijl 10° achter de loodlijn (was 15–27°). Twist van de fok nog 22° (33° onderin → 55° bovenin).
+- **Open punt:** met gevierde fokkenschoot (0,4) knikt het achterste deel van de bovenste fok naar binnen (negatieve druk op een naar loef gebogen achterlijk houdt zichzelf in stand). Volgende stap.
+- **Test:** `test_strijken` aangepast aan de 4,0 m² fok: alleen fok < 0,9 × vol; alleen grootzeil > 0,5 × vol (gemeten: vol 2,02, fok 1,65, groot 1,53 m/s).
+
+### 2026-12-20 — Grootzeil trekt beter, fok soepeler en eerlijker doek (Claude)
+- **Loslaten van de stroming (`sail_vlm.gd`):** statische scheidingskromme nu in Leishman-Beddoes-vorm (S1 = 3,0°, S2 = 2,3°) in plaats van een brede logistische kromme die bij 17° al 26% liet loslaten. Grootzeil alleen: CF 0,70 → 0,82 bij 22°; met fok ~200 N tegen ~80 N voor de fok (55° ware wind, 12 kn).
+- **Fok fijner:** 6×5 panelen/knooppunten in plaats van 4×3 (VLM en doek). De knik in het achterlijk is weg.
+- **Doek zonder nepkrachten (`sail_cloth.gd`):**
+  - Klapperend doek kreeg een vaste duw van 2,5 N per knoop met de wind mee: nu echte vlagweerstand q·A·Cd met Cd 0,1 (Hoerner).
+  - Klappertrillingen schalen nu met q·A (ΔCp ≈ 0,5) in plaats van tot 7,5 N per knoop.
+  - Fok heeft geen zeillatten meer: de lattenstijfheid geldt alleen nog voor het grootzeil.
+- **Tests aangepast:** `test_dock` "zacht in de wind uitschieten" vraagt nu ≥ 2 sterren (boot schiet verder door: aankomst 0,47 m/s, stuurautomaat nog niet afgesteld). `test_strijken` trimt "alleen grootzeil" eerlijk (beste van schoot 0,45/0,60: 1,53 m/s tegen 1,36 voor alleen fok).
+- **Krachtpijl gemeten (55°, roer recht):** grootzeil L/D ≈ 5, pijl 0–2° achter de loodlijn op het doek. Fok L/D ≈ 3: bovenste deel draait voorbij de wind open, want de schoot vanaf het leioog trekt vooral naar achteren en weinig omlaag (slap achterlijk). Open punt.
+
 ### 2026-12-20 — Losse server met installer
 - **Door:** Sasha (via Claude Code)
 - **Werkpakket:** `WP-8.5` (deels: de installer moet nog op GitHub gebouwd en geprobeerd worden)
@@ -355,7 +388,7 @@
   - Hoe je de RIB in het spel krijgt komt via de **groene loods** (motor op de standaard); dat wordt het volgende stuk.
 - **Bestanden:** nieuw `scripts/physics/rib_physics.gd`, `scripts/render/rib_builder.gd`, `scripts/gameplay/tender_mode.gd`, `tests/test_rib.gd`, `tests/test_tender.gd` (+ `.uid`); gewijzigd `scripts/main.gd` (tender aanmaken, input, camera volgt de RIB, spray/kielzog van de RIB), `scripts/player/walker.gd` (vlag `away`: je zit in de RIB).
 - **Getest:** `test_rib.gd` 15/15 (drijven, diepgang, planeren, topsnelheid, trim, rechtuit, sturen, bocht zonder omslaan, uitlopen tot stilstand, achteruit, vliegen en heel landen), `test_tender.gd` 20/20 (oproepen op vrij water, vlet blijft liggen, gas/sturen, HUD, zeiltoetsen doen niets, terug naar waar je was). Met beeld bekeken in Godot 4.8 (Windows).
-- **Let op:** het meerwater in de romp is opgelost door Victor (`HullInterior`); mijn eigen versie daarvan (`hull_water_mask.gd`) is vervallen. De afgemeerde vletten en AI-vletten hebben nog geen romp-masker.
+- **Let op:** het meerwater in de romp is opgelost door Victor (`HullInterior`); mijn eigen versie daarvan (`hull_water_mask.gd`) is vervallen. De afgemeerde vletten en AI-vletten hebben sinds 2026-12-20 ook een romp-masker.
 
 ### 2026-12-20 — Nieuw terrein Maasgroep 18 + niet meer door de kade zeilen
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)

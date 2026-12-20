@@ -177,7 +177,7 @@ func _setup_scene() -> void:
 	# Houd de kuip droog: masker voor water.gdshader (identiek aan main.gd)
 	hull_in = HullInterior.new()
 	hull_in.build(phys.hydro.vol)
-	water_sys.set_hull(hull_in, boat_grp.transform)
+	water_sys.set_hull(hull_in)
 
 	# Gloeiende 3D highlight-bol voor het geselecteerde onderdeel
 	_highlight_ring = MeshInstance3D.new()
@@ -370,7 +370,6 @@ func _process(delta: float) -> void:
 		cam_tgt.z - sin(cam_yaw) * cp * cam_dist
 	)
 	camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
-	water_sys.set_hull(hull_in, boat_grp.transform)
 	water_sys.update_water(camera.position, boat_grp.position, Vector2(1.0, 0.0), 0.0, 0.0, 0.0, dt, camera)
 	sky_mat.set_shader_parameter("u_time", _sim_t)
 

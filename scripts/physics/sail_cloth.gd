@@ -349,21 +349,37 @@ func step_cloth(
 	node_luff.resize(n_nodes)
 	var node_w := PackedFloat32Array()
 	node_w.resize(n_nodes)
+	var node_qa := PackedFloat32Array()   # q * area carried by each node (N per unit pressure coefficient)
+	node_qa.resize(n_nodes)
 
 	for j in range(nv):
 		for i in range(nu):
 			var k := panel_offset + j * nu + i
 			var dp_n := vlm.panel_dp_n[k]
 			var n_vec := vlm.panel_normal[k]
-			var area := vlm._area[k]
+			var area := vlm._area[k] * (vlm.area_scale_jib if is_jib else vlm.area_scale_main)
 			var luff_k := vlm.panel_luff[k]
 			# Distribute panel pressure force across its 4 corner nodes
 			var f_q := n_vec * (dp_n * area * 0.25)
+			# Luffing cloth streams like a flag: its drag along the local flow is q * A * Cd with
+			# Cd ~ 0.1 for a flapping flag (Hoerner, Fluid-Dynamic Drag 3-25), not a fixed push.
+			var v_loc := vlm.panel_v_eff[k]
+			f_q += v_loc * (0.5 * 1.225 * v_loc.length() * area * 0.10 * luff_k * 0.25)
 			var idxs := [j * stride + i, j * stride + i + 1, (j + 1) * stride + i + 1, (j + 1) * stride + i]
+			var qa_k := 0.5 * 1.225 * v_loc.length_squared() * area * 0.25
 			for ni in idxs:
 				node_force[ni] += f_q
+				node_qa[ni] += qa_k
 				node_luff[ni] += luff_k
 				node_w[ni] += 1.0
+
+	# Cloth weight: Dacron ~0.30 kg/m2 over the sail area, shared by the nodes (was a fixed 0.40 N per
+	# node, so a finer grid made the sail heavier).
+	var sail_area := 0.0
+	for j in range(nv):
+		for i in range(nu):
+			sail_area += vlm._area[panel_offset + j * nu + i] * (vlm.area_scale_jib if is_jib else vlm.area_scale_main)
+	var node_weight := sail_area * 0.30 * 9.81 / float(n_nodes)
 
 	# ---- 3. Verlet integration of free cloth nodes ----
 	var damping := 0.85
@@ -381,10 +397,21 @@ func step_cloth(
 		var jib_fill_side := -lee_side if jib_mode == "bak" else lee_side
 		sail_n_lee = Vector3(sin(jib_clew_angle), 0.0, cos(jib_clew_angle)) * jib_fill_side
 
+	var foot_chord := maxf((pos[nu] - pos[0]).length(), 0.3)
 	for j in range(nv + 1):
 		var v_frac := float(j) / float(nv)
 		var luff_row := pos[j * stride]
 		var leech_row := pos[j * stride + nu]
+		# Camber per row: perpendicular to THAT row's chord (a twisted-off upper leech keeps its own
+		# section shape) and scaled with that row's chord length (same camber/chord ratio as the foot).
+		var row_chord := leech_row - luff_row
+		var row_len := Vector2(row_chord.x, row_chord.z).length()
+		var row_n := sail_n_lee
+		if row_len > 0.15:
+			row_n = Vector3(-row_chord.z, 0.0, row_chord.x) / row_len
+			if row_n.dot(sail_n_lee) < 0.0:
+				row_n = -row_n
+		var row_depth := camber_depth * clampf(row_len / foot_chord, 0.0, 1.2)
 		for i in range(nu + 1):
 			var idx := j * stride + i
 			if pinned[idx] == 1:
@@ -398,7 +425,7 @@ func step_cloth(
 			# soft in the unbattened luff u < 0.38 so the front freely inverts/luffs when Δp drops!)
 			var base_chord_pt := luff_row.lerp(leech_row, u_frac)
 			var airfoil_prof := sin(PI * pow(u_frac, 0.72)) * (0.35 + 0.65 * sin(PI * clampf(v_frac * 0.85 + 0.12, 0.05, 0.95)))
-			var target_pt := base_chord_pt + sail_n_lee * (camber_depth * airfoil_prof)
+			var target_pt := base_chord_pt + row_n * (row_depth * airfoil_prof)
 
 			# Jib lead car aft opens upper jib leech twist (widens upper slot); forward closes upper leech!
 			if is_jib and jib_mode == "normal" and i == nu and j >= 1:
@@ -406,17 +433,18 @@ func step_cloth(
 				target_pt.z += twist_off
 
 			var lf := node_luff[idx] / maxf(node_w[idx], 1.0)
-			var batten_k := (14.0 if u_frac >= 0.38 else 4.0) * (1.0 - 0.80 * lf)
+			var batten_k := (14.0 if (u_frac >= 0.38 and not is_jib) else 4.0) * (1.0 - 0.80 * lf)
 			f_tot += (target_pt - cur) * batten_k
 
 			# Local aerodynamic luffing flutter (ONLY where this specific part of the sail has low/unstable pressure!)
 			if lf > 0.15:
 				var phase := sim_t * (17.0 + 3.0 * v_frac) - u_frac * 9.5 + v_frac * 3.8
-				var wave_amp := lf * lf * 7.5 * (0.35 + 0.65 * sin(PI * clampf(u_frac, 0.05, 0.95)))
+				# Flapping cloth sees a pressure swing of about half the dynamic pressure (dCp ~ 0.5), so the
+				# shaking force scales with q * area, not a fixed 7.5 N that dwarfed the real sail load.
+				var wave_amp := lf * lf * 0.5 * node_qa[idx] * (0.35 + 0.65 * sin(PI * clampf(u_frac, 0.05, 0.95)))
 				f_tot += wind_perp * (sin(phase) * wave_amp)
-				f_tot += wind_dir_local * (lf * 2.5)
 
-			f_tot.y -= 0.40
+			f_tot.y -= node_weight
 
 			var acc := f_tot * inv_mass
 			var acc_l := acc.length()
@@ -434,7 +462,7 @@ func step_cloth(
 	jib_lead_pt = lead_pt
 	# Sheet length from the lead on the gunwale (measured with the lead in its base position, the shroud eye):
 	# sheet 0..1 gives the same jib angles as before (about 21 deg - the gunwale line - to 68 deg).
-	var rope_len := _schootlengte(sheet_norm)
+	var rope_len := sheet_length(sheet_norm)
 	var jib_rope_taut := false
 
 	for _iter in range(6):
@@ -457,7 +485,7 @@ func step_cloth(
 			var clew_idx := nu  # j = 0, i = nu
 			if jib_mode == "bak":
 				# Backed jib pulled firmly to WINDWARD gunwale (jib_lead_side = windward!) to push bow off wind!
-				var target_bak := Vector3(1.36, 0.90, jib_lead_side * 0.84)
+				var target_bak := Vector3(jib_clew_ref.x + 0.15, maxf(0.90, jib_clew_ref.y), jib_lead_side * 0.84)
 				pos[clew_idx] = pos[clew_idx].lerp(target_bak, 0.60)
 				jib_rope_taut = true
 			elif jib_mode != "los":
@@ -503,10 +531,39 @@ func step_cloth(
 const SCHOOT_LENGTE := [[0.0, 0.94], [0.2, 0.975], [0.3, 1.043], [0.4, 1.128], [0.5, 1.226], [0.6, 1.333], [0.8, 1.568], [1.0, 1.819]]
 
 
-static func _schootlengte(s: float) -> float:
-	var a: Array = SCHOOT_LENGTE[0]
-	for k in range(1, SCHOOT_LENGTE.size()):
-		var b: Array = SCHOOT_LENGTE[k]
+## Jib angle (deg from the centreline, at the clew) per sheet setting, kept from the old tuned table.
+const SCHOOT_HOEK := [[0.0, 21.4], [0.2, 27.4], [0.3, 33.0], [0.4, 39.2], [0.5, 44.2], [0.6, 49.1], [0.8, 58.7], [1.0, 68.3]]
+var sheet_table: Array = []
+
+
+## Sheet length (clew to lead) per sheet setting for the real jib: the clew swings on the foot round the
+## tack, at the angle of SCHOOT_HOEK, but never closer in than straight above the lead (the sheet cannot
+## pull the clew past its own lead).
+func build_sheet_table() -> void:
+	sheet_table = []
+	if not is_jib:
+		return
+	var foot := jib_clew_ref - jib_tack
+	var h := Vector2(foot.x, foot.z).length()
+	var lead := lead_punt(0.45, 1.0)
+	var d_min := 1e9
+	for k in range(0, 901):
+		var th := deg_to_rad(float(k) * 0.1)
+		var c := Vector3(jib_tack.x - h * cos(th), jib_clew_ref.y, h * sin(th))
+		d_min = minf(d_min, c.distance_to(lead))
+	for e in SCHOOT_HOEK:
+		var th := deg_to_rad(float(e[1]))
+		var c := Vector3(jib_tack.x - h * cos(th), jib_clew_ref.y, h * sin(th))
+		sheet_table.append([float(e[0]), maxf(c.distance_to(lead), d_min + 0.02)])
+	for k in range(1, sheet_table.size()):
+		sheet_table[k][1] = maxf(float(sheet_table[k][1]), float(sheet_table[k - 1][1]) + 0.005)
+
+
+func sheet_length(s: float) -> float:
+	var tab: Array = sheet_table if sheet_table.size() >= 2 else SCHOOT_LENGTE
+	var a: Array = tab[0]
+	for k in range(1, tab.size()):
+		var b: Array = tab[k]
 		if s <= float(b[0]):
 			return lerpf(float(a[1]), float(b[1]), clampf((s - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0))
 		a = b
