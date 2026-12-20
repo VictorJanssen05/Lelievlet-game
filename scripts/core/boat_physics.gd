@@ -838,7 +838,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
 	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
 	# Hull lateral plane spans approximately the live waterline length.
-	var ar_rl := lwl_cur * lwl_cur / maxf(opp_rl, 1e-4)
+	var ar_rl := (lwl_cur * lwl_cur / opp_rl) if opp_rl > 1e-4 else 0.0
 	var x_rl := float(rl_cfg["x"]) - pitch * 2.2
 	var y_rl := -diep * sphi
 	var uxrl := u_water - r * y_rl
