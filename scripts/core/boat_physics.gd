@@ -765,9 +765,9 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var draft_ref := z_wl - float(cfg["hydrostatica"]["kiel_z"])   # design draft (config table)
 	var diep := -draft_ref * draft_fac * 0.5
 	var water_fy := 0.0; var water_n := 0.0; var water_yfx := 0.0
-	var zwaard_fx := 0.0; var zwaard_fy := 0.0
+	var zwaard_fx := 0.0; var zwaard_fy := 0.0; var zwaard_qbar := 0.0
 	var romp_lateraal_fx := 0.0; var romp_lateraal_fy := 0.0
-	var roer_fx := 0.0; var roer_fy := 0.0
+	var roer_fx := 0.0; var roer_fy := 0.0; var roer_qbar := 0.0
 
 	# Centreboard
 	var zw_cfg: Dictionary = ah["zwaard"]
@@ -787,7 +787,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		a_z = atan2(uyz, absf(uxz))
 		var cdcl := _vleugel_coefficienten(a_z, ar_z, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
 		cl_z = cdcl.x; var cd_z := cdcl.y
-		var q_z := 0.5 * RHO_W * vl_z * vl_z * opp_z
+		zwaard_qbar = 0.5 * RHO_W * vl_z * vl_z
+		var q_z := zwaard_qbar * opp_z
 		var ex := uxz / vl_z; var ey := uyz / vl_z
 		var sg_z := 1.0 if uxz >= 0.0 else -1.0
 		var fx_z := q_z * (-cd_z * ex + sg_z * cl_z * ey)
@@ -868,7 +869,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var ar_ro := 2.0 * diep_ro * diep_ro / opp_ro
 		var cdcl_ro := _vleugel_coefficienten(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]))
 		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
-		var q_ro := 0.5 * RHO_W * vl_ro * vl_ro * opp_ro
+		roer_qbar = 0.5 * RHO_W * vl_ro * vl_ro
+		var q_ro := roer_qbar * opp_ro
 		var ex := ux_ro / vl_ro; var ey := uy_ro / vl_ro
 		var fx_ro := q_ro * (-cdcl_ro.y * ex + sg_ro * cl_ro * ey)
 		var fh_ro := q_ro * (-cdcl_ro.y * ey - sg_ro * cl_ro * ex)
@@ -1099,6 +1101,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"romp_lateraal_Fport_N": romp_lateraal_fy,
 		"roer_Fx_N": roer_fx,
 		"roer_Fport_N": roer_fy,
+		"zwaard_inflow_speed_ms": vl_z,
+		"zwaard_alpha_deg": rad_to_deg(a_z),
+		"zwaard_dynamic_pressure_Pa": zwaard_qbar,
+		"roer_inflow_speed_ms": vl_ro,
+		"roer_local_forward_flow_ms": ux_ro,
+		"roer_local_lateral_flow_ms": uy_ro,
+		"roer_angle_deg": rad_to_deg(roer_vs),
+		"roer_alpha_deg": rad_to_deg(a_roer),
+		"roer_dynamic_pressure_Pa": roer_qbar,
 		"zwaard_lateral_force_N": board_side_force,
 		"roer_lateral_force_N": rudder_side_force,
 		"sum_force_surge_N": fx_tot,
