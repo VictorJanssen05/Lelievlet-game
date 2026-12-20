@@ -1131,6 +1131,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"bow_area": hydro.bow_proj_area,
 		"transom_area": hydro.transom_area,
 		"pitch_deg": rad_to_deg(pitch),
+		"heave_added_mass_ratio": heave_added_mass_ratio,
+		"heave_residual_damping_per_s": heave_residual_damping,
 		"crew_count": crew_count,
 		"total_mass_kg": mass,
 		"kb_m": hydro.kb_live,
