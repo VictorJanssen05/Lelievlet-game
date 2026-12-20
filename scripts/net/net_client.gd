@@ -49,6 +49,8 @@ var _verleden := {}                 # tik -> stand van onszelf
 var _bediening := {}                # tik -> bytes
 var _enet: ENetMultiplayerPeer = null
 var _hallo := {}
+## Alleen onthouden: de verbinding opruimen tijdens haar eigen poll() laat Godot crashen.
+var _server_weg := false
 var _sinds := 0
 var _laatst_iets := 0
 var lijn: NetLijn = null            # alleen voor proeven
@@ -86,7 +88,8 @@ func verbind(naar: String, poort: int, naam: String, look: Dictionary, sleutel :
 	_enet.peer_connected.connect(func(_id: int) -> void:
 		_enet.get_peer(1).set_timeout(32, 8000, 20000)
 		_stuur(NetProtocol.pak(NetProtocol.HALLO, _hallo)))
-	_enet.peer_disconnected.connect(func(_id: int) -> void: _verbroken("De verbinding met het spel is weg. Misschien is de host gestopt."))
+	_server_weg = false
+	_enet.peer_disconnected.connect(func(_id: int) -> void: _server_weg = true)
 	return true
 
 
@@ -125,7 +128,10 @@ func lees_berichten() -> void:
 	if _enet == null:
 		return
 	_enet.poll()
-	if _enet != null and _enet.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
+	if _server_weg:
+		_verbroken("De verbinding met het spel is weg. Misschien is de host gestopt." if staat == Staat.BINNEN else "Geen verbinding gekregen met %s." % adres)
+		return
+	if _enet.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
 		_verbroken("Geen verbinding gekregen met %s." % adres)
 		return
 	while _enet != null and _enet.get_available_packet_count() > 0:
