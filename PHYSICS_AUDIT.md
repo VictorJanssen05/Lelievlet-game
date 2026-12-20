@@ -1,7 +1,7 @@
 # Fysica-audit Lelievlet-game
 
 Status: eerste technische audit, 20 december 2026  
-Werkbranch: `physics/raw-helm-no-assist`  
+Werkbranch: `physics/raw-helm-no-assist-v2`  
 Reikwijdte: standaardengine `BoatPhysics` (`scripts/core/boat_physics.gd`), niet alleen het experimentele `--phys4`-model.
 
 ## 1. Welke engine vaart de speler?
