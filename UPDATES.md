@@ -51,7 +51,7 @@
   - Live telemetrie bevat nu CE/CLR, hun geldigheidsstatus, CE-CLR-lead, zwaard-/roer-zijdelingse kracht en totale kracht-/momentsommen; het T-paneel toont deze waarden nu ook. De lokale instroomsnelheid, invalshoek en dynamische druk bij zwaard en roer worden eveneens live getoond. De krachtcomponenten van grootzeil, fok, zwaard, lateraal rompoppervlak en roer zijn apart beschikbaar.
   - Het instantane draaicentrum (ICR), de draaicirkel en gierbeweging worden nu uit de bootsnelheid en giersnelheid berekend en in T-telemetrie getoond.
   - Eerste regressietest toegevoegd: `tests/test_force_centres.gd`.
-  - De uitgebreide code-audit en de formules/verbeterprioriteiten staan in `PHYSICS_AUDIT.md`.
+  - De uitgebreide code-audit en de formules/verbeterprioriteiten staan in `PHYSICS_AUDIT.md`. Daarin staat ook dat de casco-traagheid nog niet rechtstreeks uit de volledige CAD-massaverdeling komt.
 - **Gewijzigde / nieuwe bestanden:** `scripts/core/boat_physics.gd`, `scripts/ui/hud_controller.gd`, `tests/test_force_centres.gd`, `PHYSICS_AUDIT.md`.
 - **Getest:** code en testbron gecontroleerd via GitHub. Godot-headless tests zijn in deze omgeving nog niet uitgevoerd; branch dus nog niet samenvoegen.
 - **Aandachtspunt:** de bekende VLM-NaN bij ruime wind, het bijna stilvallen tijdens overstag en de kalibratie van meerdere dempings-/correctiefactoren blijven open. Zie `PHYSICS_AUDIT.md`.
