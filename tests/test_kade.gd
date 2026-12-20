@@ -53,6 +53,12 @@ func _run() -> void:
 	_assert(site != null and m.world_builder.site_builder != null, "terrein gebouwd")
 	_assert(m.phys.static_obstacles.size() >= 20, "kade, steigers en boten zijn botsbaar (%d obstakels)" % m.phys.static_obstacles.size())
 	_assert(m.world_builder.moored.size() >= 12, "%d lelievletten afgemeerd" % m.world_builder.moored.size())
+	var droog := int(m.water_sys.mat_inner.get_shader_parameter("u_hull_n"))
+	_assert(bool(m.water_sys.mat_inner.get_shader_parameter("u_hull_on")) and droog > m.world_builder.moored.size(), "geen meerwater in de haven-vletten en je eigen vlet (%d rompen)" % droog)
+	var in_groep := true
+	for a: Dictionary in m.world_builder.ai_boats:
+		in_groep = in_groep and a["b"]["group"].is_in_group(BoatBuilder.GROEP)
+	_assert(in_groep, "ook de varende AI-vletten houden het meerwater buiten")
 	_assert(m.world_builder.site_builder.find_child("MSBink", true, false) != null, "MS Bink staat op de kant")
 	_assert(m.world_builder.site_builder.find_child("Avontuur", true, false) != null, "wachtschip Avontuur ligt aan de steiger")
 

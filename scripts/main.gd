@@ -226,6 +226,7 @@ func _ready() -> void:
 		add_child(hull_in.make_bilge_node())
 	else:
 		hull_in = null
+	water_sys.set_hull(hull_in)
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 	_boot_spiegel(player_boat["group"])
@@ -652,7 +653,6 @@ func _process(delta: float) -> void:
 
 	# Water, planar reflection, sky, world, effects, audio
 	var boat_dir := Vector2(fwd.x, fwd.z)
-	water_sys.set_hull(hull_in, grp.transform)
 	if hull_in != null:
 		hull_in.update_bilge(grp.transform, phys.hydro.water_in_boat_kg)
 	var fx_pos := phys.pos
@@ -661,13 +661,13 @@ func _process(delta: float) -> void:
 	if driving:   # kielzog en spray van de RIB
 		var rf := tender.rib.basis.x
 		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
+	world_builder.update_world(sim_t, dt)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
 	sky_mat.set_shader_parameter("u_time", sim_t)
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 	var sun_tgt: Vector3 = walker.p if walking else fx_pos
 	sun.look_at_from_position(sun_tgt + sun_dir * 40.0, sun_tgt, Vector3.UP)
 
-	world_builder.update_world(sim_t, dt)
 	effects.update_effects(env, camera.position, fx_pos, boat_dir, fx_spd, fx_vy, float(last_out["gust"]), dt)
 	audio_sys.update_params(float(last_out["apparent"]), float(last_out["speed"]))
 

@@ -6,6 +6,8 @@ extends Node3D
 const WATER_HALF := 150.0
 const WATER_SEG := 220
 const WAKE_N := 20
+const HULL_MAX := 32          # arrays in water.gdshader
+const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
 var env: EnvState
 var lake: LakeData
@@ -144,8 +146,9 @@ func sync_wave_uniforms() -> void:
 		m.set_shader_parameter("u_amp", lake.amp_tex)
 
 
-## Keep the lake out of the open hull: hull = HullInterior, xf = boat local -> world.
-func set_hull(hull: HullInterior, xf: Transform3D) -> void:
+## Shape of the open hull (the same for every lelievlet). From then on update_water() keeps the lake out of
+## every boat in the group BoatBuilder.GROEP: your own, the moored ones, the AI boats and other players.
+func set_hull(hull: HullInterior) -> void:
 	for m in [mat_inner, mat_outer]:
 		if hull == null or hull.width_tex == null:
 			m.set_shader_parameter("u_hull_on", false)
@@ -153,14 +156,44 @@ func set_hull(hull: HullInterior, xf: Transform3D) -> void:
 		m.set_shader_parameter("u_hull_on", true)
 		m.set_shader_parameter("u_hull_w", hull.width_tex)
 		m.set_shader_parameter("u_hull_box", hull.box)
-		m.set_shader_parameter("u_boat_inv", Projection(xf.affine_inverse()))
+
+
+## The HULL_MAX nearest visible lelievletten, as they are placed right now.
+func _sync_hulls(cam_pos: Vector3) -> void:
+	var boats: Array = []
+	for n in get_tree().get_nodes_in_group(BoatBuilder.GROEP):
+		var b := n as Node3D
+		if b == null or not b.is_visible_in_tree():
+			continue
+		var d := b.global_position.distance_squared_to(cam_pos)
+		if d < HULL_DIST * HULL_DIST:
+			boats.append([d, b])
+	boats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var n_hulls := mini(boats.size(), HULL_MAX)
+	var pos := PackedVector4Array()
+	var rows := PackedVector4Array()
+	pos.resize(HULL_MAX)
+	rows.resize(HULL_MAX * 3)
+	for i in range(n_hulls):
+		var xf: Transform3D = (boats[i][1] as Node3D).global_transform
+		var inv := xf.affine_inverse()
+		pos[i] = Vector4(xf.origin.x, xf.origin.y, xf.origin.z, 0.0)
+		for r in range(3):
+			rows[i * 3 + r] = Vector4(inv.basis.x[r], inv.basis.y[r], inv.basis.z[r], inv.origin[r])
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_hull_n", n_hulls)
+		m.set_shader_parameter("u_hull_pos", pos)
+		m.set_shader_parameter("u_hull_inv", rows)
 
 
 func clear_wake() -> void:
 	wake.clear()
 
 
+## Call after all boats have been placed for this frame (world_builder.update_world).
 func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null) -> void:
+	_sync_hulls(cam_pos)
+
 	# Sync real-time planar reflection camera (mirrored across water plane y = 0)
 	if main_cam != null and refl_vp != null and refl_cam != null:
 		var root_vp := get_viewport()

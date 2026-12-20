@@ -27,6 +27,12 @@ const AIC_MAX_ABS_VALUE := 1e30
 var n_main_u: int = 5
 var n_main_v: int = 4
 var n_jib_u: int = 4
+## Sail areas from the sail plan (data/vlet_physics.json zeilen.*.oppervlak_m2). The cloth carries a
+## few percent extra for its draft; the q*area force terms are scaled back to these. 0 = use the cloth.
+var spec_area_main: float = 0.0
+var spec_area_jib: float = 0.0
+var area_scale_main: float = 1.0
+var area_scale_jib: float = 1.0
 var n_jib_v: int = 3
 var n_main: int = 20
 var n_jib: int = 12
@@ -636,7 +642,12 @@ func solve(
 		if is_m and slot_active:
 			var dn_s := strip_dn_sum[s] / float(strip_cnt[s])
 			a_stall += clampf(dn_s * 0.85, 0.0, 6.5)
-		var f_st := clampf(1.0 / (1.0 + exp(clampf((a_chord_deg - a_stall) / 5.5, -25.0, 25.0))), 0.0, 1.0)
+		# Static separation point, Leishman-Beddoes form (Leishman 2006, eq. 8.67): the flow stays
+		# attached (f near 1) until close to stall, f = 0.7 at the stall angle alpha_1, then drops
+		# fast: f = 1 - 0.3 exp((a - a1)/S1) below, 0.04 + 0.66 exp((a1 - a)/S2) above;
+		# S1 = 3.0 deg, S2 = 2.3 deg. (Was a logistic of width 5.5 deg: already 26% separated
+		# at 17 deg, which robbed the main of a third of its lift.)
+		var f_st := 1.0 - 0.3 * exp(minf(0.0, a_chord_deg - a_stall) / 3.0) if a_chord_deg <= a_stall else 0.04 + 0.66 * exp((a_stall - a_chord_deg) / 2.3)
 		# Goman-Khrabrov state-space convective dynamic stall lag: τ_sep = 1.6 * c / U
 		var tau_sep := 1.6 * _strip_chord_len[s] / spd_st
 		strip_f_sep[s] = clampf(strip_f_sep[s] + (f_st - strip_f_sep[s]) * minf(1.0, dt_vlm / maxf(tau_sep, 0.04)), 0.0, 1.0)
@@ -664,13 +675,20 @@ func solve(
 	var sum_main_downwash := 0.0; var cnt_main_dn := 0
 	var ce_weight := 0.0; var ce_accum := Vector3.ZERO
 
+	var cloth_area_main := 0.0; var cloth_area_jib := 0.0
+	for k in range(n):
+		if _panel_sail[k] == 0: cloth_area_main += _area[k]
+		else: cloth_area_jib += _area[k]
+	area_scale_main = spec_area_main / cloth_area_main if (spec_area_main > 0.0 and cloth_area_main > 0.1) else 1.0
+	area_scale_jib = spec_area_jib / cloth_area_jib if (spec_area_jib > 0.0 and cloth_area_jib > 0.1) else 1.0
+
 	for k in range(n):
 		var k3 := k * 3
 		var is_main := (_panel_sail[k] == 0)
 		var i_idx := _panel_i[k]; var j_idx := _panel_j[k]
 		var nu_s := n_main_u if is_main else n_jib_u
 		var s_idx := j_idx if is_main else (n_main_v + j_idx)
-		var area := _area[k]
+		var area := _area[k] * (area_scale_main if is_main else area_scale_jib)
 		var b_pt := Vector3(_bnd_xyz[k3], _bnd_xyz[k3 + 1], _bnd_xyz[k3 + 2])
 		panel_point[k] = b_pt
 		var n_vec := Vector3(_norm_xyz[k3], _norm_xyz[k3 + 1], _norm_xyz[k3 + 2])
