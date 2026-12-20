@@ -101,7 +101,6 @@ func _bouw() -> void:
 	if main.in_vlet():
 		_regel(func(): return "Grootzeil: " + ("gehesen" if float(st["main_hoist"]) > 0.5 else "gestreken"), func(): main._toggle_hoist("main_hoist", "Grootzeil"))
 		_regel(func(): return "Fok: " + ("gehesen" if float(st["jib_hoist"]) > 0.5 else "gestreken"), func(): main._toggle_hoist("jib_hoist", "Fok"))
-		_regel(func(): return "Koers houden: " + _ja(main.assist_on), func(): main.assist_on = not main.assist_on)
 		_regel(func(): return "Hozen: " + _ja(bool(st["bailing"])), main._toggle_bailing)
 		_regel(func(): return "Uitlegpijlen: " + _ja(main.explain.active), main.explain.toggle)
 		_regel(func(): return "Drukkaart op het zeil: " + _ja(main.heatmap_on), main._toggle_heatmap)
