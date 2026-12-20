@@ -62,7 +62,6 @@ func _boei(c: Vector3, n: Vector3) -> void:
 
 func _bij_de_hut() -> void:
 	var x: float = AvontuurBuilder.HUT[1]
-	var top := AvontuurBuilder.HUT_TOP
 	# twee uitlaten aan stuurboord, voor de hut
 	for pijp: Array in [[1.36, 0.10, 3.62], [1.60, 0.055, 3.50]]:
 		var z: float = pijp[0]
@@ -72,22 +71,13 @@ func _bij_de_hut() -> void:
 		b.buis(Vector3(x + 0.34, 2.02, z), Vector3(x + 0.34, 2.09, z), r + 0.004, r + 0.004, m.geel if r > 0.08 else m.rood, 16)
 		b.buis(Vector3(x + 0.34, h, z), Vector3(x + 0.34, h + 0.10, z), r * 0.75, r * 0.65, t.staal, 12)
 		b.balk(Vector3(x + 0.34 - r, h + 0.12, z), Vector3(x + 0.34 + r * 1.3, h + 0.22, z), r * 1.8, 0.015, t.staal)
-	# rode beugel voor de hut, met reddingsboei
-	var y := 2.36
+	# rode beugel voor de hut, met reddingsboei; bij een gestreken stuurhut rusten de voorste ramen erop
+	var y := 1.98
 	b.buis(Vector3(x + 0.42, y, -1.45), Vector3(x + 0.42, y, 1.18), 0.03, 0.03, m.rood, 10)
 	for z: float in [-1.45, -0.15, 1.18]:
 		b.buis(Vector3(x + 0.42, 0.9, z), Vector3(x + 0.42, y, z), 0.03, 0.03, m.rood, 10)
-	_boei(Vector3(x + 0.50, 2.18, -0.72), Vector3(1, 0.12, 0).normalized())
-	# dak: twee gele zwaailichten, antennes, navigatielichten
-	for z: float in [-0.12, 0.12]:
-		b.buis(Vector3(-7.0, top + 0.12, z), Vector3(-7.0, top + 0.22, z), 0.035, 0.03, t.rubber, 10)
-		b.buis(Vector3(-7.0, top + 0.22, z), Vector3(-7.0, top + 0.32, z), 0.045, 0.04, m.geel, 12)
-	b.buis(Vector3(-7.3, top + 0.1, -1.1), Vector3(-7.3, top + 2.0, -1.1), 0.012, 0.005, m.wit, 6)
-	b.buis(Vector3(-7.6, top + 0.1, 0.8), Vector3(-7.6, top + 1.5, 0.8), 0.010, 0.005, m.wit, 6)
-	for zij: float in [-1.0, 1.0]:
-		b.doos(-5.75, -5.50, 3.05, 3.20, zij * 1.30, zij * 1.43, t.rubber)
-		var licht := BinkBuilder._lak(Color(0.0, 0.35, 0.10) if zij > 0.0 else Color(0.65, 0.02, 0.02), 0.2, 0.5)
-		b.buis(Vector3(-5.56, 3.07, zij * 1.44), Vector3(-5.56, 3.18, zij * 1.44), 0.045, 0.045, licht, 12)
+	_boei(Vector3(x + 0.50, 1.60, -0.72), Vector3(1, 0.12, 0).normalized())
+	# zwaailichten, antennes en navigatielichten staan op het dak van de stuurhut (AvontuurStuurhut: dat kan eraf)
 
 
 func _bolder(x: float, z: float) -> void:
