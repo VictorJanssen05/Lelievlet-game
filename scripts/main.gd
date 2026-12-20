@@ -27,6 +27,7 @@ var mode_banner: ModeBanner = null
 var course_mode: CourseMode
 ## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
 var explain: ExplainOverlays
+var force_centres: ForceCentreOverlay
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
@@ -69,9 +70,6 @@ var input_state: Dictionary = {
 	"touch_rudder": false,
 	"touch_rudder_val": 0.0,
 }
-var assist_on: bool = true
-var assist_hold: Variant = null
-var assist_idle: float = 0.0
 
 # Camera orbit state
 var cam_yaw: float = 0.0
@@ -85,7 +83,7 @@ var _dragging: bool = false
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_K, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
 
 
 func _ready() -> void:
@@ -308,9 +306,13 @@ func _ready() -> void:
 	explain = ExplainOverlays.new()
 	add_child(explain)
 	explain.setup(self)
+	force_centres = ForceCentreOverlay.new()
+	add_child(force_centres)
 
 
 func _reset_boat() -> void:
+	input_state["touch_rudder"] = false
+	input_state["player"] = 0.0
 	if net_spel != null:
 		net.vraag_reset()   # de server kiest een vrije plek
 		return
@@ -471,14 +473,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G: hud.toggle_graphs()
 			KEY_B: hud.toggle_trim_panel()
 			KEY_T: hud.toggle_telemetry()
+			KEY_K:
+				force_centres.toggle()
+				hud.flash_tip("3D CE / CLR / CG-punten: " + ("AAN" if force_centres.visible else "UIT"))
 			KEY_H: hud.toggle_help()
 			KEY_V: _rotate_wind()
 			KEY_Z: _toggle_board()
 			KEY_EQUAL, KEY_KP_ADD: _set_wind(wind_level + 1)
 			KEY_MINUS, KEY_KP_SUBTRACT: _set_wind(wind_level - 1)
-			KEY_K:
-				assist_on = not assist_on
-				hud.flash_tip("Koers houden: aan" if assist_on else "Koers houden: uit")
 			KEY_U:
 				input_state["auto_hike"] = not bool(input_state["auto_hike"])
 				hud.flash_tip("Auto-uitzitten: aan" if bool(input_state["auto_hike"]) else "Handmatig uitzitten (N/M)")
@@ -503,27 +505,17 @@ func _boot_toetsen(dt: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		kr += 1.0
 	kr = clampf(kr + Pad.links.x, -1.0, 1.0)
-	if bool(input_state["touch_rudder"]):
+	if absf(kr) > 0.0 or Input.is_key_pressed(KEY_0):
+		input_state["touch_rudder"] = false
+	if Input.is_key_pressed(KEY_0):
+		input_state["player"] = 0.0
+	elif bool(input_state["touch_rudder"]):
 		input_state["player"] = float(input_state["touch_rudder_val"])
 	else:
 		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 
-	# Course-keeping assist
-	var hdg := phys.get_compass_heading()
-	var steering := absf(float(input_state["player"])) > 0.04 or kr != 0.0 or bool(input_state["touch_rudder"]) or str(input_state["jib_mode"]) != "normal"
-	if steering or not assist_on:
-		assist_hold = null
-		assist_idle = 0.0
-		input_state["rudder"] = float(input_state["player"])
-	else:
-		assist_idle += dt
-		if assist_hold == null and assist_idle > 0.25:
-			assist_hold = hdg
-		if assist_hold != null:
-			var err := atan2(sin(float(assist_hold) - hdg), cos(float(assist_hold) - hdg))
-			input_state["rudder"] = clampf(err * 2.2 - phys.r * 1.4, -0.45, 0.45)
-		else:
-			input_state["rudder"] = float(input_state["player"])
+	# Geen koersautomaat: het roer volgt uitsluitend de handmatige stuurinput.
+	input_state["rudder"] = float(input_state["player"])
 
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
@@ -572,8 +564,9 @@ func _process(delta: float) -> void:
 	hud.set_aan_boord(not walking)
 	# On foot: WASD walks (walker.gd), the boat is unmanned (sheets let go, rudder straight)
 	if walking or driving:
+		input_state["touch_rudder"] = false
+		input_state["player"] = 0.0
 		walker.unmanned_input(input_state)
-		assist_hold = null
 	else:
 		_boot_toetsen(dt)
 
@@ -609,6 +602,11 @@ func _process(delta: float) -> void:
 	# Sync player boat mesh, live FSI cloth sails, 3D pressure heatmap, telltales, streamlines & crew positions
 	var grp: Node3D = player_boat["group"]
 	grp.transform = phys.get_boat_transform()
+	if force_centres != null:
+		if not in_vlet():
+			force_centres.hide()
+		else:
+			force_centres.update_from_physics(phys)
 	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
 	if walker != null:
 		walker.update(dt)

@@ -16,7 +16,7 @@ extends RefCounted
 ##  4. VletSim Naval Hydrodynamics: ITTC-1957 viscous drag, Delft Systematic Yacht Hull Series Froude
 ##     wave-making resistance, JONSWAP + Faltinsen-Fujii-Takahashi added wave resistance, 3D mirror-plane
 ##     foils (centreboard, lateral hull, rudder with high-heel ventilation), 6-strip cross-flow hull drag,
-##     Prandtl centreboard->rudder downwash, dynamic rudder rate AoA & added-mass kick, Munk moment, and landSDF grounding.
+##     Prandtl centreboard->rudder downwash, local rudder inflow, Munk moment, and landSDF grounding.
 ##
 ## World axes (Godot): +X = East, +Y = Up, -Z = North (+Z = South).
 ## Boat local axes: +X = Bow, +Y = Up, +Z = Starboard (-Z = Port).
@@ -46,6 +46,10 @@ var m_y: float = 1350.0
 var i_z_vs: float = 2460.0
 var i_x_vs: float = 346.0
 var c_roll: float = 500.0
+# Rudder stock geometry in the boat-model frame (+X bow, +Y up, +Z starboard).
+var rudder_stock_point_model: Vector3 = Vector3(-2.56, 0.319, 0.0)
+var rudder_stock_axis_model: Vector3 = Vector3(-0.597, 0.802, 0.0).normalized()
+var rudder_stock_moment_Nm: float = 0.0
 var golf_segmenten: Array = []
 
 # Dynamic 6-DOF state
@@ -67,6 +71,7 @@ var zeilkant_jib: int = -1
 var boom: float = 0.3           # Visual/compass boom angle (rad, + = starboard)
 var jib: float = 0.3            # Visual/compass jib angle (rad, + = starboard)
 var rudder: float = 0.0         # -1..1 (+ = turn starboard)
+var rudder_max_angle_rad: float = deg_to_rad(85.0)
 var rudder_rate: float = 0.0
 var rudder_accel: float = 0.0
 var _prev_roer_vs: float = 0.0
@@ -180,6 +185,11 @@ func load_config(path: String = "res://data/vlet_physics.json") -> bool:
 
 func init_geometry(model: ModelData) -> void:
 	var mm: Dictionary = model.meta
+	var hinge: Array = mm.get("hinge", [[-2.255, -0.091, 0.0], [-2.865, 0.729, 0.0]])
+	var hinge_a := Vector3(float(hinge[0][0]), float(hinge[0][1]), float(hinge[0][2]))
+	var hinge_b := Vector3(float(hinge[1][0]), float(hinge[1][1]), float(hinge[1][2]))
+	rudder_stock_point_model = hinge_a.lerp(hinge_b, 0.5)
+	rudder_stock_axis_model = (hinge_b - hinge_a).normalized()
 	mast_x_local = float(mm.get("mastX", 0.895))
 	var mast_foot := float(mm.get("mastFoot", -0.17))
 	var mast_len := float(mm.get("mastLen", 5.388))
@@ -223,6 +233,43 @@ static func _interp(x: float, xs: Array, ys: Array) -> float:
 	var denom := float(xs[i + 1]) - float(xs[i])
 	var t := (x - float(xs[i])) / denom if absf(denom) > 1e-12 else 0.0
 	return float(ys[i]) + t * (float(ys[i + 1]) - float(ys[i]))
+
+
+## Resultant aerodynamic centre in the sail plane z=0. The yaw moment is about CG.
+## F_port = -F_z in the Godot boat frame (+Z = starboard).
+static func resultant_lateral_centre_x(cg_x: float, cg_z: float, force: Vector3, moment: Vector3, fallback_x: float, min_lateral_force: float = 1.0) -> Dictionary:
+	var f_port := -force.z
+	if absf(f_port) < min_lateral_force:
+		return {"x": fallback_x, "defined": false, "lateral_force": f_port}
+	# M_y = (z_app - z_G) F_x + (x_app - x_G) F_port; z_app = 0.
+	var x_app := cg_x + (moment.y + cg_z * force.x) / f_port
+	return {"x": x_app, "defined": true, "lateral_force": f_port}
+
+
+## Resultant hydrodynamic lateral centre in the horizontal plane.
+## yaw_moment = Σ[(x_i-x_G) F_port,i - y_i F_x,i], so add Σ(y_i F_x,i) before dividing.
+static func lateral_resistance_centre_x(cg_x: float, lateral_force_port: float, yaw_moment: float, lateral_fx_moment: float, fallback_x: float, min_lateral_force: float = 1.0) -> Dictionary:
+	if absf(lateral_force_port) < min_lateral_force:
+		return {"x": fallback_x, "defined": false, "lateral_force": lateral_force_port}
+	return {"x": cg_x + (yaw_moment + lateral_fx_moment) / lateral_force_port, "defined": true, "lateral_force": lateral_force_port}
+
+
+## Instantaneous centre of rotation (ICR) for planar body motion.
+## Local convention: +x forward, +y port; x/y are relative to the centre of gravity.
+static func instantaneous_centre_of_rotation(u_forward: float, v_port: float, yaw_rate: float, min_yaw_rate: float = 0.02) -> Dictionary:
+	if absf(yaw_rate) < min_yaw_rate:
+		return {"defined": false, "x": 0.0, "y_port": 0.0, "radius": 0.0}
+	var x_icr := -v_port / yaw_rate
+	var y_icr := u_forward / yaw_rate
+	return {"defined": true, "x": x_icr, "y_port": y_icr, "radius": sqrt(u_forward * u_forward + v_port * v_port) / absf(yaw_rate)}
+
+
+# Port-positive helm. Use the full inflow direction for force projection and
+# the nearest blade edge for incidence, including sternway and lateral drift.
+static func rudder_incidence(forward: float, port: float, helm: float, downwash: float) -> float:
+	if forward * forward + port * port < 1e-8:
+		return 0.0
+	return wrapf(atan2(port, forward) + helm - downwash, -PI * 0.5, PI * 0.5)
 
 
 static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: float, eff: float) -> Vector2:
@@ -534,12 +581,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	board += (target_board - board) * minf(1.0, dt * 0.6)
 
 	var target_rudder := clampf(float(input.get("rudder", 0.0)), -1.0, 1.0)
-	rudder += (target_rudder - rudder) * minf(1.0, dt * 4.5)
 	var ro_cfg: Dictionary = cfg["aanhangsels"]["roer"]
-	var max_roer_rad := deg_to_rad(float(ro_cfg.get("max_hoek_graden", 40.0)))
-	var roer_vs := -rudder * max_roer_rad
+	var max_roer_rad := deg_to_rad(float(ro_cfg.get("max_hoek_graden", 85.0)))
+	rudder_max_angle_rad = max_roer_rad
+	var target_roer_vs := -target_rudder * max_roer_rad
 	var max_rate := deg_to_rad(float(ro_cfg.get("max_draaisnelheid_graden_s", 150.0)))
-	rudder_rate = clampf((roer_vs - _prev_roer_vs) / maxf(dt, 1e-4), -max_rate, max_rate)
+	# Slew the physical blade towards the chosen helm angle.
+	var roer_vs := move_toward(-rudder * max_roer_rad, target_roer_vs, max_rate * maxf(dt, 0.0))
+	rudder = -roer_vs / max_roer_rad if max_roer_rad > 1e-8 else 0.0
+	rudder_rate = (roer_vs - _prev_roer_vs) / maxf(dt, 1e-4)
 	rudder_accel = clampf((rudder_rate - _prev_roer_rate) / maxf(dt, 1e-4), -12.0, 12.0)
 	_prev_roer_vs = roer_vs
 	_prev_roer_rate = rudder_rate
@@ -685,9 +735,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var cphi := cos(phi); var sphi := sin(phi)
 	var aw_hull: Vector3 = wind_at_local.call(Vector3(0.0, 0.5, 0.0))
 	var qah := 0.5 * RHO_A * float(w_cfg["windvang_cd"]) * float(w_cfg["windvang_romp_bemanning_m2"]) * aw_hull.length()
-	fx_tot += qah * aw_hull.x
-	fy_tot += -qah * aw_hull.z
-	k_tot += (0.5 - cg_l.y) * (qah * aw_hull.z)
+	var f_hull_wind := qah * aw_hull
+	var r_hull_wind := Vector3(0.0, 0.5, 0.0) - cg_l
+	var m_hull_wind := r_hull_wind.cross(f_hull_wind)
+	fx_tot += f_hull_wind.x
+	fy_tot += -f_hull_wind.z
+	k_tot += m_hull_wind.x
+	n_tot += m_hull_wind.y
+	m_pitch += m_hull_wind.z
 
 	var aw_rig: Vector3 = wind_at_local.call(Vector3(mast_x_local, 2.8, 0.0))
 	var qar := 0.5 * RHO_A * 1.1 * float(w_cfg.get("windvang_tuig_m2", 0.6)) * aw_rig.length()
@@ -734,7 +789,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		fy_tot += golf_f.y
 		n_tot += golf_f.z
 
-	# ---- 8. 3D Hydrodynamic Foils (centreboard, lateral hull, 6-strip cross-flow, rudder + downwash + kick) ----
+	# ---- 8. 3D Hydrodynamic Foils (centreboard, lateral hull, 6-strip cross-flow, rudder + downwash) ----
 	var ah: Dictionary = cfg["aanhangsels"]
 	# Live draft: the keel at midships, measured to the actual (wavy) water surface, along the boat's
 	# own vertical axis. More weight (crew, shipped water) or a wave crest = deeper = more lateral plane.
@@ -745,12 +800,17 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var draft_fac := clampf(draft_body / maxf(hydro.rest_keel_depth, 0.05), 0.0, 2.5)
 	var draft_ref := z_wl - float(cfg["hydrostatica"]["kiel_z"])   # design draft (config table)
 	var diep := -draft_ref * draft_fac * 0.5
-	var water_fy := 0.0; var water_n := 0.0
+	var water_fy := 0.0; var water_n := 0.0; var water_yfx := 0.0
+	var zwaard_fx := 0.0; var zwaard_fy := 0.0; var zwaard_qbar := 0.0
+	var romp_lateraal_fx := 0.0; var romp_lateraal_fy := 0.0
+	var roer_fx := 0.0; var roer_fy := 0.0; var roer_qbar := 0.0
 
 	# Centreboard
 	var zw_cfg: Dictionary = ah["zwaard"]
-	var opp_z := float(zw_cfg["oppervlak_m2"]) * maxf(0.03, board)
-	var diep_z := float(zw_cfg["diepte_m"]) * (0.25 + 0.75 * board)
+	# The deployed span and planform area must shrink together as the pivoting board is raised.
+	var board_exposed_fraction := 0.25 + 0.75 * board
+	var opp_z := float(zw_cfg["oppervlak_m2"]) * board_exposed_fraction
+	var diep_z := float(zw_cfg["diepte_m"]) * board_exposed_fraction
 	var x_z := float(zw_cfg["x"]) - (1.0 - board) * 0.25
 	var z_z := diep - diep_z * 0.5
 	var y_z := -z_z * sphi
@@ -760,37 +820,41 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fz_val := 0.0; var a_z := 0.0; var cl_z := 0.0
 	board_side_force = 0.0
 	rudder_side_force = 0.0
-	var ar_z := 2.0 * diep_z * diep_z / maxf(opp_z, 1e-4)
+	# Planform aspect ratio of a single-sided fin: span^2 / planform area (not 2*span^2/S).
+	var ar_z := diep_z * diep_z / maxf(opp_z, 1e-4)
 	if vl_z >= 1e-4 and opp_z > 0.0 and in_water > 0.5:
 		a_z = atan2(uyz, absf(uxz))
 		var cdcl := _vleugel_coefficienten(a_z, ar_z, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
 		cl_z = cdcl.x; var cd_z := cdcl.y
-		var q_z := 0.5 * RHO_W * vl_z * vl_z * opp_z
+		zwaard_qbar = 0.5 * RHO_W * vl_z * vl_z
+		var q_z := zwaard_qbar * opp_z
 		var ex := uxz / vl_z; var ey := uyz / vl_z
 		var sg_z := 1.0 if uxz >= 0.0 else -1.0
 		var fx_z := q_z * (-cd_z * ex + sg_z * cl_z * ey)
 		var fh_z := q_z * (-cd_z * ey - sg_z * cl_z * ex)
 		fz_val = fh_z
 		var fy_z := fh_z * cphi
+		zwaard_fx = fx_z; zwaard_fy = fy_z
 		board_side_force = fy_z
 		fx_tot += fx_z; fy_tot += fy_z
 		k_tot += y_z * (fh_z * sphi) - z_z * fy_z
 		var dn_z := (x_z - x_cg_vs) * fy_z - y_z * fx_z
-		n_tot += dn_z; water_fy += fy_z; water_n += dn_z
+		n_tot += dn_z; water_fy += fy_z; water_n += dn_z; water_yfx += y_z * fx_z
 
 	# Hull lateral foil (CLR shifts forward when bow is pushed down -> realistic trim-helm coupling!)
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
 	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
 	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
+	# Hull lateral plane spans approximately the live waterline length.
+	var ar_rl := (lwl_cur * lwl_cur / opp_rl) if opp_rl > 1e-4 else 0.0
 	var x_rl := float(rl_cfg["x"]) - pitch * 2.2
 	var y_rl := -diep * sphi
 	var uxrl := u_water - r * y_rl
 	var uyrl := (v_water + r * (x_rl - x_cg_vs) - p_roll * diep) * cphi
 	var vl_rl := sqrt(uxrl * uxrl + uyrl * uyrl)
 	var fr_val := 0.0
-	if vl_rl >= 1e-4 and opp_rl > 0.0 and in_water > 0.5:
+	if vl_rl >= 1e-4 and ar_rl > 0.0 and in_water > 0.5:
 		var a_rl := atan2(uyrl, absf(uxrl))
-		var ar_rl := 2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) / maxf(opp_rl, 1e-4)
 		var cdcl_rl := _vleugel_coefficienten(a_rl, ar_rl, float(rl_cfg["clmax"]), float(rl_cfg["cd0"]), float(rl_cfg["rendement_e"]))
 		var q_rl := 0.5 * RHO_W * vl_rl * vl_rl * opp_rl
 		var ex := uxrl / vl_rl; var ey := uyrl / vl_rl
@@ -799,10 +863,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fh_rl := q_rl * (-cdcl_rl.y * ey - sg_rl * cdcl_rl.x * ex)
 		fr_val = fh_rl
 		var fy_rl := fh_rl * cphi
+		romp_lateraal_fx = fx_rl; romp_lateraal_fy = fy_rl
 		fx_tot += fx_rl; fy_tot += fy_rl
 		k_tot += y_rl * (fh_rl * sphi) - diep * fy_rl
 		var dn_rl := (x_rl - x_cg_vs) * fy_rl - y_rl * fx_rl
-		n_tot += dn_rl; water_fy += fy_rl; water_n += dn_rl
+		n_tot += dn_rl; water_fy += fy_rl; water_n += dn_rl; water_yfx += y_rl * fx_rl
 
 	# 6-strip hull cross-flow drag
 	var som_dw := 0.0
@@ -824,45 +889,52 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 			var dn_i := (xi - x_cg_vs) * fy_i
 			n_tot += dn_i; water_fy += fy_i; water_n += dn_i; som_dw += f_i
 
-	# Rudder with Prandtl centreboard downwash + angular rate AoA + high-heel ventilation + added-mass kick
+	# Local through-water velocity at the stern includes yaw, leeway, waves and roll.
 	rudder_ventilation = clampf((absf(phi) - deg_to_rad(24.0)) / deg_to_rad(26.0), 0.0, 0.65)
 	var x_ro := float(ro_cfg["x"])
 	var opp_ro := float(ro_cfg["oppervlak_m2"])
 	var diep_ro := float(ro_cfg["diepte_m"])
-	var koorde_ro := float(ro_cfg["koorde_m"])
+	# Rudder planform aspect ratio: submerged span^2 / planform area.
+	var ar_ro := diep_ro * diep_ro / maxf(opp_ro, 1e-4)
 	var z_ro := diep - diep_ro * 0.5
 	var y_ro := -z_ro * sphi
 	var ux_ro := u_water - r * y_ro
 	var uy_ro := (v_water + r * (x_ro - x_cg_vs) - p_roll * z_ro) * cphi
 	var vl_ro := sqrt(ux_ro * ux_ro + uy_ro * uy_ro)
-	var extra_aoa := clampf(rudder_rate * 0.75 * koorde_ro / maxf(0.3, absf(ux_ro)), -deg_to_rad(8.0), deg_to_rad(8.0))
-	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * 2.0 * cl_z / (PI * ar_z)) if (board > 0.05 and opp_z > 0.0) else 0.0
+	# Prandtl lifting-line downwash: alpha_i = CL / (pi * e * AR), scaled by the configured transfer factor.
+	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * cl_z / (PI * maxf(0.1, float(zw_cfg["rendement_e"])) * ar_z)) if (board > 0.05 and ar_z > 0.0 and ux_ro > 0.0) else 0.0
 	var froer := 0.0; var a_roer := 0.0
-	if vl_ro >= 1e-4 and opp_ro > 0.0 and in_water > 0.5:
-		var sg_ro := 1.0 if ux_ro >= 0.0 else -1.0
-		a_roer = atan2(uy_ro, absf(ux_ro)) - neer + sg_ro * (roer_vs + extra_aoa)
-		var ar_ro := 2.0 * diep_ro * diep_ro / opp_ro
+	rudder_stock_moment_Nm = 0.0
+	var rudder_loaded := vl_ro >= 1e-4 and opp_ro > 0.0 and ar_ro > 0.0 and in_water > 0.5
+	if rudder_loaded:
+		a_roer = rudder_incidence(ux_ro, uy_ro, roer_vs, neer)
 		var cdcl_ro := _vleugel_coefficienten(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]))
 		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
-		var q_ro := 0.5 * RHO_W * vl_ro * vl_ro * opp_ro
+		roer_qbar = 0.5 * RHO_W * vl_ro * vl_ro
+		var q_ro := roer_qbar * opp_ro
 		var ex := ux_ro / vl_ro; var ey := uy_ro / vl_ro
-		var fx_ro := q_ro * (-cdcl_ro.y * ex + sg_ro * cl_ro * ey)
-		var fh_ro := q_ro * (-cdcl_ro.y * ey - sg_ro * cl_ro * ex)
+		var fx_ro := q_ro * (-cdcl_ro.y * ex + cl_ro * ey)
+		var fh_ro := q_ro * (-cdcl_ro.y * ey - cl_ro * ex)
 		froer = fh_ro
 		var fy_ro := fh_ro * cphi
+		# Convert the force and its application point to the model frame, then project r x F onto the actual raked stock axis.
+		var rudder_cp_model := Vector3(x_ro - 2.85, z_wl + z_ro, -y_ro)
+		var rudder_force_model := Vector3(fx_ro, fh_ro * sphi, -fy_ro)
+		rudder_stock_moment_Nm = (rudder_cp_model - rudder_stock_point_model).cross(rudder_force_model).dot(rudder_stock_axis_model)
+		roer_fx = fx_ro; roer_fy = fy_ro
 		rudder_side_force = fy_ro
 		fx_tot += fx_ro; fy_tot += fy_ro
 		k_tot += y_ro * (fh_ro * sphi) - z_ro * fy_ro
 		n_tot += (x_ro - x_cg_vs) * fy_ro - y_ro * fx_ro
 
-	var m_a_ro := RHO_W * PI * 0.25 * koorde_ro * koorde_ro * diep_ro
-	var f_kick := clampf(-m_a_ro * rudder_accel * koorde_ro * 0.5, -float(ro_cfg.get("max_kick_N", 300.0)), float(ro_cfg.get("max_kick_N", 300.0))) * in_water
-	fy_tot += f_kick * cphi
-	k_tot += -diep * (f_kick * cphi)
-	n_tot += (x_ro - x_cg_vs) * (f_kick * cphi)
+	# No independent helm impulse: at zero local flow all rudder loads vanish.
 
 	# Damping, Munk moment & real asymmetric submerged hull weather helm
 	var d_cfg: Dictionary = cfg["dynamica"]
+	# Recompute the roll damping scale from the live hydrostatic GM and live roll inertia.
+	# 0.55 below remains a calibrated residual factor because the hull already has radiation damping.
+	var roll_stiffness_live := maxf(0.0, mass * G * hydro.gm_t_fluid)
+	c_roll = 2.0 * float(d_cfg["helldemping_ratio"]) * sqrt(maxf(1.0, roll_stiffness_live * hydro.inertia_local.x))
 	k_tot += -c_roll * 0.55 * p_roll
 	n_tot += -float(d_cfg["gierdemping"]) * r
 	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u * v * in_water
@@ -924,20 +996,41 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var i_roll := hydro.inertia_local.x
 	var i_yaw := hydro.inertia_local.y
 	var i_pitch := hydro.inertia_local.z
+	# Rebuild the symmetric live inertia tensor. The diagonal scale factors match the existing
+	# added-inertia approximations; products of inertia come from the actual live mass distribution.
+	var ip := hydro.inertia_products_local
+	var ixy := ip.x * sqrt(1.25)
+	var ixz := ip.y * sqrt(1.20)
+	var iyz := ip.z * sqrt(1.25 * 1.20)
+	var inertia_tensor := Basis(
+		Vector3(i_roll, ixy, ixz),
+		Vector3(ixy, i_yaw, iyz),
+		Vector3(ixz, iyz, i_pitch)
+	)
+	var omega_body := Vector3(p_roll, r, q_pitch)
+	var moment_body := Vector3(k_tot, n_tot, m_pitch - 850.0 * q_pitch)
+	# Euler's rigid-body equation: M = I*omega_dot + omega x (I*omega).
+	# Fall back to the former diagonal solve only if invalid mass data makes I singular.
+	var angular_accel := Vector3(k_tot / i_roll, n_tot / i_yaw, (m_pitch - 850.0 * q_pitch) / i_pitch)
+	if inertia_tensor.determinant() > 1e-6:
+		var angular_momentum := inertia_tensor * omega_body
+		angular_accel = inertia_tensor.inverse() * (moment_body - omega_body.cross(angular_momentum))
+	var dr := angular_accel.y
+	var dp := angular_accel.x
+	var dq := angular_accel.z
 
 	var du := (fx_tot + m_y * v * r) / m_x
 	var dv := (fy_tot - m_x * u * r) / m_y
-	var dr := n_tot / i_yaw
-	var dp := k_tot / i_roll
-	var dq := (m_pitch - 850.0 * q_pitch) / i_pitch
-	var ay := (hydro.buoy_force_world.y + hydro.damp_force_world.y - mass * G) / (mass * 1.45)
+	var heave_added_mass_ratio := maxf(0.0, float(d_cfg.get("toegevoegde_massa_verticaal", 0.45)))
+	var heave_residual_damping := maxf(0.0, float(d_cfg.get("heave_residuele_demping_per_s", 0.35)))
+	var ay := (hydro.buoy_force_world.y + hydro.damp_force_world.y - mass * G) / (mass * (1.0 + heave_added_mass_ratio))
 
 	u += du * dt
 	v += dv * dt
 	r += dr * dt
 	p_roll += dp * dt
 	q_pitch += dq * dt
-	vy = (vy + ay * dt) * (1.0 - 0.35 * dt)
+	vy = (vy + ay * dt) * exp(-heave_residual_damping * maxf(dt, 0.0))
 
 	phi = clampf(phi + p_roll * dt, -1.25, 1.25)
 	pitch = clampf(pitch + q_pitch * dt, -0.35, 0.35)
@@ -970,9 +1063,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var a_stall_z := float(zw_cfg["clmax"]) / (TAU * ar_z / (ar_z + 2.0)) + deg_to_rad(3.0)
 	board_load = absf(a_z) / maxf(a_stall_z, 0.05)
 
-	ce = vlm.ce_local.x
-	var lp_vs := (x_cg_vs + water_n / water_fy) if absf(water_fy) > 1.0 else x_cg_vs
-	clr = lp_vs - 2.85
+	var ce_result := resultant_lateral_centre_x(cg_l.x, cg_l.z, f_local, t_local, vlm.ce_local.x)
+	ce = float(ce_result.x)
+	var clr_result := lateral_resistance_centre_x(x_cg_vs, water_fy, water_n, water_yfx, x_cg_vs)
+	clr = float(clr_result.x) - 2.85
 	lat_force = -water_fy
 	flooded = hydro.flooded
 	if hydro.crew_positions.size() > 0:
@@ -985,6 +1079,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var spd_now := sqrt(u * u + v * v)
 	var vmg_kn := spd_now * cos(wr) * 1.94384
 
+	var icr := instantaneous_centre_of_rotation(u, v, r)
 	telemetry = {
 		"twa_deg": twa_deg,
 		"vmg_kn": vmg_kn,
@@ -998,6 +1093,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"vlm_main_backwind": vlm.main_backwind_front,
 		"vlm_main_wrong_side_frac": vlm.main_wrong_side_frac,
 		"vlm_main_f_sep": vlm.main_f_sep_avg,
+		"vlm_aic_valid": vlm._lu_valid,
+		"vlm_aic_failure_count": vlm.aic_failure_count,
+		"vlm_aic_failure_reason": vlm.aic_failure_reason,
+		"vlm_aic_pivot_ratio": vlm.aic_pivot_ratio,
+		"vlm_aic_min_pivot": vlm.aic_min_pivot,
+		"vlm_aic_max_pivot": vlm.aic_max_pivot,
 		"vlm_jib_f_sep": vlm.jib_f_sep_avg,
 		"vlm_mast_bubble": vlm.mast_bubble_deficit,
 		"vlm_main_chord_dp": vlm.main_chord_dp.duplicate(),
@@ -1029,6 +1130,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"bow_area": hydro.bow_proj_area,
 		"transom_area": hydro.transom_area,
 		"pitch_deg": rad_to_deg(pitch),
+		"heave_added_mass_ratio": heave_added_mass_ratio,
+		"heave_residual_damping_per_s": heave_residual_damping,
 		"crew_count": crew_count,
 		"total_mass_kg": mass,
 		"kb_m": hydro.kb_live,
@@ -1050,8 +1153,69 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"golf_kracht_y_N": golf_f.y,
 		"drifthoek_graden": rad_to_deg(leeway),
 		"roer_N": froer,
+		"ce_x_m": ce,
+		"ce_resultant_defined": bool(ce_result.defined),
+		"clr_x_m": clr,
+		"clr_resultant_defined": bool(clr_result.defined),
+		"ce_clr_lead_m": ce - clr,
+		"sail_Fx_N": f_local.x,
+		"sail_Fport_N": -f_local.z,
+		"sail_Fup_N": f_local.y,
+		"grootzeil_Fx_N": vlm.main_force.x * main_hoist,
+		"grootzeil_Fport_N": -vlm.main_force.z * main_hoist,
+		"fok_Fx_N": vlm.jib_force.x * jib_hoist,
+		"fok_Fport_N": -vlm.jib_force.z * jib_hoist,
+		"sail_lateral_force_N": -f_local.z,
+		"sail_yaw_moment_Nm": t_local.y,
+		"water_lateral_force_N": water_fy,
+		"water_yaw_moment_Nm": water_n,
+		"water_lateral_fx_moment_Nm": water_yfx,
+		"zwaard_Fx_N": zwaard_fx,
+		"zwaard_Fport_N": zwaard_fy,
+		"romp_lateraal_Fx_N": romp_lateraal_fx,
+		"romp_lateraal_Fport_N": romp_lateraal_fy,
+		"roer_Fx_N": roer_fx,
+		"roer_Fport_N": roer_fy,
+		"zwaard_inflow_speed_ms": vl_z,
+		"zwaard_alpha_deg": rad_to_deg(a_z),
+		"zwaard_dynamic_pressure_Pa": zwaard_qbar,
+		"zwaard_aspect_ratio": ar_z,
+		"zwaard_ondergedompeld_oppervlak_m2": opp_z,
+		"zwaard_blootstellingsfractie": board_exposed_fraction,
+		"roer_inflow_speed_ms": vl_ro,
+		"roer_local_forward_flow_ms": ux_ro,
+		"roer_local_lateral_flow_ms": uy_ro,
+		"roer_angle_deg": rad_to_deg(roer_vs),
+		"roer_alpha_deg": rad_to_deg(a_roer),
+		"roer_dynamic_pressure_Pa": roer_qbar,
+		"roer_aspect_ratio": ar_ro,
+		"romp_lateraal_aspect_ratio": ar_rl,
+		"zwaard_lateral_force_N": board_side_force,
+		"roer_lateral_force_N": rudder_side_force,
+		"roer_roerkoningmoment_Nm": rudder_stock_moment_Nm,
+		"sum_force_surge_N": fx_tot,
+		"sum_force_sway_N": fy_tot,
+		"sum_moment_roll_Nm": k_tot,
+		"sum_moment_yaw_Nm": n_tot,
+		"sum_moment_pitch_Nm": m_pitch,
+		"inertia_roll_kgm2": i_roll,
+		"inertia_yaw_kgm2": i_yaw,
+		"inertia_pitch_kgm2": i_pitch,
+		"inertia_Ixy_kgm2": ip.x,
+		"inertia_Ixz_kgm2": ip.y,
+		"inertia_Iyz_kgm2": ip.z,
+		"angular_accel_roll_rad_s2": dp,
+		"angular_accel_yaw_rad_s2": dr,
+		"angular_accel_pitch_rad_s2": dq,
+		"icr_defined": bool(icr.defined),
+		"icr_x_m": float(icr.x),
+		"icr_y_port_m": float(icr.y_port),
+		"turn_radius_m": float(icr.radius),
+		"yaw_rate_rad_s": r,
+		"yaw_acceleration_rad_s2": dr,
 		"roer_neerstroming_graden": rad_to_deg(neer),
-		"roer_kick_N": f_kick,
+		"roer_kick_N": 0.0, # Legacy telemetry key.
+		"roer_alpha_defined": rudder_loaded,
 		"roer_ventilatie": rudder_ventilation,
 		"munk_moment_Nm": munk,
 		"helling_graden": rad_to_deg(phi),

@@ -10,11 +10,14 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
+| ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/render/boat_builder.gd`, `scripts/academy/controls_panel.gd`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — ±85° roeruitslag, werkelijke draaisnelheidslimiet en geometrisch gecorrigeerde roerpositie; drukpunt/helmstokmoment nog uitwerken | 2026-12-20 |
 | Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
 ---
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
+
+- **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode`, lopen en de RIB staan dan uit. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Nog proberen: samen zeilen op twee echte laptops** (firewallvraag, wifi van het clubhuis). Tot nu toe alleen getest op één computer.
@@ -39,6 +42,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Vrije roeruitslag en lokale aanstroming
+- De roerschuif houdt een hoek vast tot 85° aan beide kanten. A/D neemt over en 0 zet het roer midscheeps.
+- Het HUD toont de werkelijke uitslag en de grootte van de lokale invalshoek α. Zonder aanstroming geeft het roer geen kracht, ook tijdens het omleggen.
+- K toont het zeilpunt en lateraalpunt alleen als de bijbehorende resultante is bepaald. Het lateraalpunt omvat romp en zwaard, exclusief roer.
+
+---
+
 ### 2026-12-20 — Samen zeilen: Tailscale-adres in beeld bij de host
 - **Door:** Sasha (via Claude Code)
 - **Werkpakket:** `WP-8.1`
@@ -59,6 +69,25 @@
 - **Let op voor teamgenoten:** sluit een verbinding nooit direct in `peer_connected` of `peer_disconnected`; onthoud het en doe het na `poll()`.
 
 ---
+
+### 2026-12-20 — Eerste natuurkundige audit: CE/CLR uit resulterende krachten
+
+- **Door:** ChatGPT (op verzoek van Victor)
+- **Werkpakket:** eerste fysica-audit; nog geen bestaand WP in GAMEPLAN
+- **Wat is er veranderd:**
+  - Vastgesteld dat `BoatPhysics` de standaard 6-DOF-engine is; `BoatPhysics4` is alleen actief met `--phys4`.
+  - Het zeilpunt (CE) wordt nu, waar de zijdelingse resultante groot genoeg is, berekend uit de resulterende zeilkracht en het giermoment. De oude krachtgrootte-gewogen positie blijft alleen een expliciete terugval voor de visuele uitvoer als het CE wiskundig onbepaald is.
+  - Het lateraalpunt (CLR) corrigeert nu ook voor het giermoment van voor-/achterwaartse hydrodynamische krachten op een lateraal verschoven aangrijpingspunt.
+  - Live telemetrie bevat nu CE/CLR, hun geldigheidsstatus, CE-CLR-lead, zwaard-/roer-zijdelingse kracht en totale kracht-/momentsommen; het T-paneel toont deze waarden nu ook. De lokale instroomsnelheid, invalshoek en dynamische druk bij zwaard en roer worden eveneens live getoond. De krachtcomponenten van grootzeil, fok, zwaard, lateraal rompoppervlak en roer zijn apart beschikbaar.
+  - Het instantane draaicentrum (ICR), de draaicirkel en gierbeweging worden nu uit de bootsnelheid en giersnelheid berekend en in T-telemetrie getoond.
+  - De windvangkracht op romp/bemanning levert nu het volledige 3D-moment via `r × F`, dus niet alleen rol maar ook gier en stamp.
+  - De VLM-LU-solver vervangt een singuliere pivot niet langer stilzwijgend door 1.0. Een ongeldige matrix wordt afgewezen; de laatste geldige zeilkracht blijft tijdelijk staan en de foutreden/pivotratio komen in telemetrie. Dit is een veiligheidsmaatregel, nog geen oplossing van de onderliggende geometrische singulariteit.
+  - Eerste regressietest toegevoegd: `tests/test_force_centres.gd`. Ook `tests/test_vlm_solver_guards.gd` controleert de numerieke pivotgrenzen.
+  - De uitgebreide code-audit en de formules/verbeterprioriteiten staan in `PHYSICS_AUDIT.md`. Daarin staat ook dat de casco-traagheid nog niet rechtstreeks uit de volledige CAD-massaverdeling komt.
+- **Gewijzigde / nieuwe bestanden:** `scripts/core/boat_physics.gd`, `scripts/physics/sail_vlm.gd`, `scripts/ui/hud_controller.gd`, `tests/test_force_centres.gd`, `tests/test_vlm_solver_guards.gd`, `PHYSICS_AUDIT.md`.
+- **Getest:** code en testbron gecontroleerd via GitHub. Godot-headless tests zijn in deze omgeving nog niet uitgevoerd; branch dus nog niet samenvoegen.
+- **Aandachtspunt:** de bekende VLM-NaN bij ruime wind, het bijna stilvallen tijdens overstag en de kalibratie van meerdere dempings-/correctiefactoren blijven open. Zie `PHYSICS_AUDIT.md`.
+
 
 ### 2026-12-20 — Samen zeilen op dezelfde wifi
 - **Door:** Sasha (via Claude Code)
@@ -706,3 +735,10 @@
 - **Getest:** <bv. `test_sail.gd` 43/43 groen; in Godot-editor getest op ... / nog niet getest op ...>
 - **Let op voor teamgenoten:** <Eventuele nieuwe knoppen, gewijzigde dataformaten, of openstaande vervolgstap>
 ```
+
+
+## 20 december 2026 — VLM-paneelkrachten ontbinden
+- Per zeilpaneel zijn nu lift-, drag- en spanwise krachtvectoren beschikbaar als orthogonale ontbinding van de bestaande resulterende paneelkracht.
+- De ontbinding verandert de geïntegreerde krachten of momenten niet; zij is uitsluitend diagnostisch.
+- Nieuwe headless test: `tests/test_vlm_force_decomposition.gd`.
+- Godot-tests moeten nog lokaal worden uitgevoerd; geen runtime-resultaat geclaimd.

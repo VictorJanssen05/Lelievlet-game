@@ -54,6 +54,7 @@ var _btn_streamlines: Button
 var _btn_bail: Button
 
 var _rudder_slider: HSlider
+var _rudder_label: Label
 var _sheet_slider: VSlider
 var _jib_slider: VSlider
 var _sl_crew_x: HSlider
@@ -362,18 +363,17 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	rud_panel.add_child(rv)
 	var rl := _make_label("ROER (A / D)", 11, Color(0.9, 0.9, 0.9))
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rudder_label = rl
 	rv.add_child(rl)
 	_rudder_slider = HSlider.new()
 	_rudder_slider.min_value = -1.0
 	_rudder_slider.max_value = 1.0
-	_rudder_slider.step = 0.01
+	_rudder_slider.step = 1.0 / 85.0
+	_rudder_slider.tooltip_text = "Kies een vaste roerhoek. A/D neemt over, 0 zet het roer midscheeps."
 	_rudder_slider.value = 0.0
 	_rudder_slider.value_changed.connect(func(val: float):
 		if not _updating_sliders:
 			slider_rudder_changed.emit(val, true)
-	)
-	_rudder_slider.drag_ended.connect(func(_changed: bool):
-		slider_rudder_changed.emit(0.0, false)
 	)
 	rv.add_child(_rudder_slider)
 
@@ -434,11 +434,11 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	_help_overlay = _build_modal(
 		"Bediening & Geavanceerde Zeilfysica",
 		"Basis:\n" +
-		"• A/D (←/→): roer · W/S (↑/↓): grootschoot · Q/E: fokkenschoot\n" +
-		"• F: fok normaal/bak/los · Z: midzwaard op/neer · L: water hozen · K: koers houden\n" +
+		"• A/D (←/→): roer · schuif houdt hoek vast · 0: midscheeps · W/S (↑/↓): grootschoot · Q/E: fokkenschoot\n" +
+		"• F: fok normaal/bak/los · Z: midzwaard op/neer · L: water hozen\n" +
 		"• 7: grootzeil strijken/hijsen · 8: fok strijken/hijsen (bv. aanleggen aan lager wal)\n" +
 		"• +/−: windkracht · V: windrichting · C: camera (Volgen / Vrij / Aan boord / Tactiekbord) · R: reset\n" +
-		"• X: 3D-uitlegpijlen · F1–F6: ware wind, schijnbare wind, zeilkracht, zwaardkracht, roerkracht, drift\n" +
+		"• X: 3D-uitlegpijlen · K: 3D CE/CLR/CG-controlepunten (zeilpunt, lateraal punt, zwaartepunt) · F1–F6: wind/krachten/drift\n" +
 		"• Y: parkoertjes (poortjes & boeien op tijd, 1–3 sterren) · Esc: parkoers stoppen · F4 of knop \"Parkoers maken\": parkoers-editor\n\n" +
 		"Zeiltrim, Bemanning & 3D Windtunnel-visualisatie:\n" +
 		"• P: 3D Drukkaart + drukpijlen + CG/CB stabiliteitspunten (blauw=bakken, geel=klapperen, groen=lift, rood=overtrek)\n" +
@@ -692,7 +692,10 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 	_btn_wind_dir.text = "Wind: " + dirs[int(roundf(float(deg_w) / 45.0)) % 8]
 
 	_updating_sliders = true
-	_rudder_slider.value = phys.rudder
+	_rudder_slider.value = float(input_state.get("touch_rudder_val", 0.0)) if bool(input_state.get("touch_rudder", false)) else phys.rudder
+	var helm_deg := rad_to_deg(phys.rudder * phys.rudder_max_angle_rad)
+	var alpha_text := "%.0f°" % absf(float(phys.telemetry.get("roer_alpha_deg", 0.0))) if bool(phys.telemetry.get("roer_alpha_defined", false)) else "–"
+	_rudder_label.text = "ROER %s %.0f°   ·   α %s" % ["SB" if helm_deg > 0.5 else ("BB" if helm_deg < -0.5 else ""), absf(helm_deg), alpha_text]
 	_sheet_slider.value = 1.0 - float(input_state.get("sheet", 0.45))
 	_jib_slider.value = 1.0 - float(input_state.get("jib_sheet", 0.45))
 
@@ -728,13 +731,36 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 		var chord_str := ""
 		for i_c in range(c_dp.size()):
 			chord_str += ("%+.0f" % c_dp[i_c]) + (" | " if i_c < c_dp.size() - 1 else "")
+		var ce_text := "%.2f m" % float(t.get("ce_x_m", phys.ce))
+		var clr_text := "%.2f m" % float(t.get("clr_x_m", phys.clr))
+		var lead_text := "n.v.t."
+		if not bool(t.get("ce_resultant_defined", false)):
+			ce_text = "~" + ce_text
+		if not bool(t.get("clr_resultant_defined", false)):
+			clr_text = "~" + clr_text
+		if bool(t.get("ce_resultant_defined", false)) and bool(t.get("clr_resultant_defined", false)):
+			lead_text = "%+.2f m" % float(t.get("ce_clr_lead_m", 0.0))
+		var aic_text := "OK"
+		if not bool(t.get("vlm_aic_valid", true)):
+			aic_text = "MISLUKT: " + str(t.get("vlm_aic_failure_reason", "onbekende matrixfout"))
+		var icr_text := "ver weg (r ≈ 0)"
+		if bool(t.get("icr_defined", false)):
+			icr_text = "x %+.2f m · bakboord %+.2f m · R %.2f m" % [float(t.get("icr_x_m", 0.0)), float(t.get("icr_y_port_m", 0.0)), float(t.get("turn_radius_m", 0.0))]
 		_lbl_telemetry.text = (
 			"3D VLM + Kirchhoff + Romp Telemetrie\n" +
 			"Schijnb. wind: %.1f m/s (%.0f° · drift ΔAWA %+.1f°)\n" % [float(t["schijnbare_wind"]), float(t["schijnbare_wind_hoek"]), float(t.get("awa_leeway_shift_deg", 0.0))] +
 			"Groot Δp (V→A): [ %s ] Pa (f_sep %.0f%%)\n" % [chord_str, float(t.get("vlm_main_f_sep", 1.0)) * 100.0] +
+			"VLM AIC: %s · fouten %d · pivotratio %.2e\n" % [aic_text, int(t.get("vlm_aic_failure_count", 0)), float(t.get("vlm_aic_pivot_ratio", 0.0))] +
 			"Klapper: voor %.0f%% · achter %.0f%% · verkeerd %.0f%%\n" % [float(t["vlm_main_luff_front"]) * 100.0, float(t["vlm_main_luff_back"]) * 100.0, float(t.get("vlm_main_wrong_side_frac", 0.0)) * 100.0] +
 			"Gentry Spleet: fok %+.1f° · groot %+.1f° (mastbel %.0f%%)\n" % [float(t["vlm_slot_upwash_jib_deg"]), -float(t["vlm_slot_downwash_main_deg"]), float(t.get("vlm_mast_bubble", 0.06)) * 100.0] +
 			"Stuwkracht: groot %.0f N · fok %.0f N · VMG %+.1f kn\n" % [float(t["main_drive_N"]), float(t["jib_drive_N"]), float(t.get("vmg_kn", 0.0))] +
+			"CE %s · CLR %s · lead %s\n" % [ce_text, clr_text, lead_text] +
+			"Zwaard %.0f N · roer %.0f N · laterale romp/zwaard %.0f N\n" % [float(t.get("zwaard_lateral_force_N", phys.board_side_force)), float(t.get("roer_lateral_force_N", phys.rudder_side_force)), float(t.get("water_lateral_force_N", phys.lat_force))] +
+			"Water zwaard %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("zwaard_inflow_speed_ms", 0.0)), float(t.get("zwaard_alpha_deg", 0.0)), float(t.get("zwaard_dynamic_pressure_Pa", 0.0))] +
+			"Water roer %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("roer_inflow_speed_ms", 0.0)), float(t.get("roer_alpha_deg", 0.0)), float(t.get("roer_dynamic_pressure_Pa", 0.0))] +
+			"ΣF: vooruit %+.0f N · bakboord %+.0f N | ΣM: helling %+.0f · gieren %+.0f Nm\n" % [float(t.get("sum_force_surge_N", 0.0)), float(t.get("sum_force_sway_N", 0.0)), float(t.get("sum_moment_roll_Nm", 0.0)), float(t.get("sum_moment_yaw_Nm", 0.0))] +
+			"Draaicentrum t.o.v. CG: %s\n" % icr_text +
+			"Gieren: %.1f°/s · versnelling %.1f°/s²\n" % [rad_to_deg(float(t.get("yaw_rate_rad_s", 0.0))), rad_to_deg(float(t.get("yaw_acceleration_rad_s2", 0.0)))] +
 			"Schoot: groot %.0f N · fok %.0f N · twist %.0f°\n" % [float(t.get("main_sheet_tension_N", 0.0)), float(t.get("jib_sheet_tension_N", 0.0)), float(t["gaff_twist_deg"])] +
 			"Stabiliteit: GM_T %.2f m (FSC %.2f m) · GZ %.2f m\n" % [float(t.get("gm_t_fluid_m", 0.5)), float(t.get("fsc_m", 0.0)), float(t.get("gz_m", 0.0))] +
 			"Romp: S_nat %.2f m² · Lwl %.2f m · T_e %.2f m · trim %+.1f°\n" % [float(t["S_nat_live"]), float(t["Lwl_live"]), float(t.get("effective_draft_m", 0.7)), float(t["pitch_deg"])] +

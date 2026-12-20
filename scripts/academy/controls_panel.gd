@@ -73,7 +73,7 @@ func _draw() -> void:
 	draw_string(font, Vector2(cx - 72, cy_helm + 14), "BB", HORIZONTAL_ALIGNMENT_LEFT, 24, 10, COL_DIM)
 	draw_string(font, Vector2(cx + 52, cy_helm + 14), "SB", HORIZONTAL_ALIGNMENT_LEFT, 24, 10, COL_DIM)
 	# Helmstok wijst naar voren (omhoog); rudder > 0 = boeg naar SB → helmstok naar BB (links)
-	var tiller_angle := -rudder * 0.75
+	var tiller_angle := -rudder * deg_to_rad(85.0)
 	var pivot := Vector2(cx, cy_helm + 14.0)
 	var tip := pivot + Vector2(sin(tiller_angle), -cos(tiller_angle)) * 38.0
 	draw_line(pivot, tip, COL_ACCENT, 4.5, true)

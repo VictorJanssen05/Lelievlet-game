@@ -20,6 +20,9 @@ const RHO_A := 1.225
 const INV_4PI := 1.0 / (4.0 * PI)
 const CORE_R2 := 0.065 * 0.065
 const WAKE_LEN := 18.0
+const AIC_PIVOT_REL_TOL := 1e-8
+const AIC_PIVOT_ABS_TOL := 1e-12
+const AIC_MAX_ABS_VALUE := 1e30
 
 var n_main_u: int = 5
 var n_main_v: int = 4
@@ -73,6 +76,11 @@ var _gamma: PackedFloat32Array = PackedFloat32Array()
 var _gamma_eff: PackedFloat32Array = PackedFloat32Array()      # Wagner unsteady lagged circulation!
 var _lu_valid: bool = false
 var _wagner_init: bool = false
+var aic_failure_count: int = 0
+var aic_failure_reason: String = ""
+var aic_min_pivot: float = 0.0
+var aic_max_pivot: float = 0.0
+var aic_pivot_ratio: float = 0.0
 
 # Per-panel aerodynamic outputs
 var panel_dp_n: PackedFloat32Array = PackedFloat32Array()
@@ -83,6 +91,14 @@ var panel_stall: PackedFloat32Array = PackedFloat32Array()
 var panel_alpha_deg: PackedFloat32Array = PackedFloat32Array()
 var panel_wrong_side: PackedByteArray = PackedByteArray()
 var panel_force: PackedVector3Array = PackedVector3Array()
+# Orthogonal decomposition of each resultant panel load in its local flow/span basis.
+var panel_lift_force: PackedVector3Array = PackedVector3Array()
+var panel_drag_force: PackedVector3Array = PackedVector3Array()
+var panel_span_force: PackedVector3Array = PackedVector3Array()
+var panel_decomposition_valid: PackedByteArray = PackedByteArray()
+var total_lift_force: Vector3 = Vector3.ZERO
+var total_drag_force: Vector3 = Vector3.ZERO
+var total_span_force: Vector3 = Vector3.ZERO
 var panel_center: PackedVector3Array = PackedVector3Array()
 var panel_normal: PackedVector3Array = PackedVector3Array()
 var panel_chord_dir: PackedVector3Array = PackedVector3Array()
@@ -163,7 +179,8 @@ func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int 
 	panel_dp_n.resize(n_total); panel_dp_lee.resize(n_total)
 	panel_luff.resize(n_total); panel_backwind.resize(n_total); panel_stall.resize(n_total)
 	panel_alpha_deg.resize(n_total); panel_wrong_side.resize(n_total)
-	panel_force.resize(n_total); panel_center.resize(n_total); panel_normal.resize(n_total)
+	panel_force.resize(n_total); panel_lift_force.resize(n_total); panel_drag_force.resize(n_total); panel_span_force.resize(n_total); panel_decomposition_valid.resize(n_total)
+	panel_center.resize(n_total); panel_normal.resize(n_total)
 	panel_chord_dir.resize(n_total); panel_v_eff.resize(n_total)
 	panel_tt_windward.resize(n_total); panel_tt_leeward.resize(n_total)
 
@@ -285,7 +302,40 @@ func _build_sail_panels(nodes: PackedVector3Array, nu: int, nv: int, offset: int
 			panel_chord_dir[k] = c_hat
 
 
+## Decompose a panel resultant into orthogonal lift, drag and spanwise components.
+## relative_air_velocity uses the solver's force convention: viscous drag is parallel to it.
+## Returns valid=false when the flow/span basis is degenerate; the original force is never altered.
+static func decompose_panel_force(force: Vector3, relative_air_velocity: Vector3, span_direction: Vector3, panel_normal_dir: Vector3) -> Dictionary:
+	var speed_sq := relative_air_velocity.length_squared()
+	if speed_sq < 1e-10:
+		return {"valid": false, "lift": Vector3.ZERO, "drag": Vector3.ZERO, "span": Vector3.ZERO}
+	var drag_dir := relative_air_velocity / sqrt(speed_sq)
+	var span_perp := span_direction - drag_dir * span_direction.dot(drag_dir)
+	if span_perp.length_squared() < 1e-10:
+		span_perp = panel_normal_dir - drag_dir * panel_normal_dir.dot(drag_dir)
+	if span_perp.length_squared() < 1e-10:
+		return {"valid": false, "lift": Vector3.ZERO, "drag": Vector3.ZERO, "span": Vector3.ZERO}
+	var span_dir := span_perp.normalized()
+	var lift_dir := drag_dir.cross(span_dir).normalized()
+	var drag_force := drag_dir * force.dot(drag_dir)
+	var lift_force := lift_dir * force.dot(lift_dir)
+	var span_force := span_dir * force.dot(span_dir)
+	return {"valid": true, "lift": lift_force, "drag": drag_force, "span": span_force}
+
+
+static func pivot_is_usable(pivot: float, matrix_scale: float) -> bool:
+	if pivot != pivot or absf(pivot) > AIC_MAX_ABS_VALUE:
+		return false
+	return absf(pivot) > maxf(AIC_PIVOT_ABS_TOL, matrix_scale * AIC_PIVOT_REL_TOL)
+
+
 func _rebuild_aic_and_lu() -> void:
+	_lu_valid = false
+	aic_failure_reason = ""
+	aic_min_pivot = INF
+	aic_max_pivot = 0.0
+	aic_pivot_ratio = 0.0
+	var matrix_scale := 0.0
 	var n := n_total
 	for k in range(n):
 		var row_k := k * n
@@ -338,7 +388,13 @@ func _rebuild_aic_and_lu() -> void:
 						var ifac := INV_4PI * ((r0x * r1x + ir0y * ir1y + r0z * r1z) / ir1_l - (r0x * r2x + ir0y * ir2y + r0z * r2z) / ir2_l) / iden
 						vx -= icx * ifac; vy -= icy * ifac; vz -= icz * ifac
 			_vx_mat[idx] = vx; _vy_mat[idx] = vy; _vz_mat[idx] = vz
-			_lu[idx] = vx * nx + vy * ny + vz * nz
+			var aic_value := vx * nx + vy * ny + vz * nz
+			if aic_value != aic_value or absf(aic_value) > AIC_MAX_ABS_VALUE:
+				aic_failure_count += 1
+				aic_failure_reason = "Niet-eindige AIC-coëfficiënt in rij %d, kolom %d" % [k, m]
+				return
+			_lu[idx] = aic_value
+			matrix_scale = maxf(matrix_scale, absf(aic_value))
 
 	for i in range(n):
 		_piv[i] = i
@@ -349,9 +405,14 @@ func _rebuild_aic_and_lu() -> void:
 			var v := absf(_lu[i * n + k])
 			if v > max_val:
 				max_val = v; max_row = i
-		if max_val < 1e-9:
-			_lu[k * n + k] = 1.0
-			continue
+		var pivot_tol := maxf(AIC_PIVOT_ABS_TOL, matrix_scale * AIC_PIVOT_REL_TOL)
+		if max_val != max_val or max_val > AIC_MAX_ABS_VALUE or max_val <= pivot_tol:
+			aic_failure_count += 1
+			aic_failure_reason = "Singuliere/ongunstige AIC-pivot %d (%.3e; grens %.3e)" % [k, max_val, pivot_tol]
+			aic_pivot_ratio = 0.0
+			return
+		aic_min_pivot = minf(aic_min_pivot, max_val)
+		aic_max_pivot = maxf(aic_max_pivot, max_val)
 		if max_row != k:
 			var tp := _piv[k]; _piv[k] = _piv[max_row]; _piv[max_row] = tp
 			var rk := k * n; var rm := max_row * n
@@ -367,10 +428,11 @@ func _rebuild_aic_and_lu() -> void:
 				continue
 			for j in range(k + 1, n):
 				_lu[ri + j] -= f * _lu[rk + j]
+	aic_pivot_ratio = aic_min_pivot / maxf(aic_max_pivot, AIC_PIVOT_ABS_TOL)
 	_lu_valid = true
 
 
-func _solve_lu() -> void:
+func _solve_lu() -> bool:
 	var n := n_total
 	for i in range(n):
 		var sum := _rhs[_piv[i]]
@@ -384,7 +446,18 @@ func _solve_lu() -> void:
 		for j in range(i + 1, n):
 			sum -= _lu[ri + j] * _gamma[j]
 		var diag := _lu[ri + i]
-		_gamma[i] = sum / diag if absf(diag) > 1e-9 else 0.0
+		if not pivot_is_usable(absf(diag), aic_max_pivot):
+			_lu_valid = false
+			aic_failure_count += 1
+			aic_failure_reason = "Ongeldige diagonaal tijdens terugsubstitutie (rij %d)" % i
+			return false
+		_gamma[i] = sum / diag
+		if _gamma[i] != _gamma[i] or absf(_gamma[i]) > AIC_MAX_ABS_VALUE:
+			_lu_valid = false
+			aic_failure_count += 1
+			aic_failure_reason = "Niet-eindige circulatie in paneel %d" % i
+			return false
+	return true
 
 
 ## Exact 3D Biot-Savart total velocity at ANY point in boat-local space (used for 3D slot streamlines & windvane upwash!).
@@ -443,6 +516,8 @@ func solve(
 		_build_sail_panels(main_nodes, n_main_u, n_main_v, 0, 0, wind_fn, true)
 		_build_sail_panels(jib_nodes, n_jib_u, n_jib_v, n_main, n_main_v, wind_fn, jib_active and jib_mode != "los")
 		_rebuild_aic_and_lu()
+		if not _lu_valid:
+			return
 
 	var has_m_vel := main_node_vel.size() == (n_main_u + 1) * (n_main_v + 1)
 	var has_j_vel := jib_node_vel.size() == (n_jib_u + 1) * (n_jib_v + 1)
@@ -475,7 +550,8 @@ func solve(
 		else:
 			_rhs[k] = -(vi.x * _norm_xyz[k3] + vi.y * _norm_xyz[k3 + 1] + vi.z * _norm_xyz[k3 + 2])
 
-	_solve_lu()
+	if not _solve_lu():
+		return
 
 	# Unsteady Wagner indicial circulation lag (Katz & Plotkin): Γ_eff relaxes over convective time τ_w = 0.26 * c / U
 	if not _wagner_init:
@@ -565,6 +641,7 @@ func solve(
 
 	# Pass 3: Per-panel Kutta-Joukowski + Kirchhoff Lift + Viola LE Suction + Arredondo-Galeana LEV
 	total_force = Vector3.ZERO; total_torque = Vector3.ZERO
+	total_lift_force = Vector3.ZERO; total_drag_force = Vector3.ZERO; total_span_force = Vector3.ZERO
 	main_force = Vector3.ZERO; jib_force = Vector3.ZERO
 	main_torque = Vector3.ZERO; jib_torque = Vector3.ZERO
 	main_boom_torque_y = 0.0; main_gaff_torque_y = 0.0
@@ -607,6 +684,11 @@ func solve(
 			panel_wrong_side[k] = 0; panel_v_eff[k] = v_base
 			panel_tt_windward[k] = 1.0; panel_tt_leeward[k] = 1.0
 			panel_force[k] = f_drag
+			var inactive_parts := decompose_panel_force(f_drag, v_base, dl, n_vec)
+			panel_decomposition_valid[k] = 1 if inactive_parts.valid else 0
+			panel_lift_force[k] = inactive_parts.lift; panel_drag_force[k] = inactive_parts.drag; panel_span_force[k] = inactive_parts.span
+			if inactive_parts.valid:
+				total_lift_force += inactive_parts.lift; total_drag_force += inactive_parts.drag; total_span_force += inactive_parts.span
 			jib_force += f_drag
 			var r_cg0 := b_pt - cg_local
 			jib_torque += r_cg0.cross(f_drag)
@@ -728,6 +810,12 @@ func solve(
 		var f_ind := v_hat * (q_dyn * area * cd_ind * (1.0 - w_sep))
 		var f_sep_vec := n_strip * (dp_sep_n * area)
 		var f_panel := f_att * (1.0 - w_sep) + f_ind + f_sep_vec * w_sep + f_visc
+
+		var force_parts := decompose_panel_force(f_panel, v_eff, dl, n_vec)
+		panel_decomposition_valid[k] = 1 if force_parts.valid else 0
+		panel_lift_force[k] = force_parts.lift; panel_drag_force[k] = force_parts.drag; panel_span_force[k] = force_parts.span
+		if force_parts.valid:
+			total_lift_force += force_parts.lift; total_drag_force += force_parts.drag; total_span_force += force_parts.span
 
 		panel_dp_n[k] = dp_n; panel_dp_lee[k] = dp_lee
 		panel_luff[k] = luff; panel_backwind[k] = bw; panel_stall[k] = w_sep; panel_alpha_deg[k] = alpha_strip
