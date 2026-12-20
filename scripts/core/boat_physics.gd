@@ -71,7 +71,7 @@ var zeilkant_jib: int = -1
 var boom: float = 0.3           # Visual/compass boom angle (rad, + = starboard)
 var jib: float = 0.3            # Visual/compass jib angle (rad, + = starboard)
 var rudder: float = 0.0         # -1..1 (+ = turn starboard)
-var rudder_max_angle_rad: float = deg_to_rad(85.0) # Configured maximum blade deflection; shared with visuals.
+var rudder_max_angle_rad: float = deg_to_rad(40.0) # Provisional realistic dinghy rudder stop; calibrate against the real vlet.
 var rudder_rate: float = 0.0
 var rudder_accel: float = 0.0
 var _prev_roer_vs: float = 0.0
@@ -574,7 +574,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	var target_rudder := clampf(float(input.get("rudder", 0.0)), -1.0, 1.0)
 	var ro_cfg: Dictionary = cfg["aanhangsels"]["roer"]
-	var max_roer_rad := deg_to_rad(float(ro_cfg.get("max_hoek_graden", 85.0)))
+	var max_roer_rad := deg_to_rad(float(ro_cfg.get("max_hoek_graden", 40.0)))
 	rudder_max_angle_rad = max_roer_rad
 	var target_roer_vs := -target_rudder * max_roer_rad
 	var max_rate := deg_to_rad(float(ro_cfg.get("max_draaisnelheid_graden_s", 150.0)))
