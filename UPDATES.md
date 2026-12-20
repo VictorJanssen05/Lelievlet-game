@@ -47,6 +47,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Overstag: dubbele gierdemping weg, koppeling in de bocht met loslating (Claude)
+- **Bug:** de stralingsdemping van de romp (`hull_hydrostatics.gd`, 1800 N s/m³) nam ook de draaiing om de verticale as mee. Draaien werd daardoor twee keer afgeremd (−80 tot −100 Nm bij 15–20°/s), bovenop dwarsstroming, Munk en gierdemping. Die demping is nu alleen voor op-en-neer, rollen en stampen.
+- **Koppeling vooruit/opzij in de bocht:** `du = (X + m_vr·v·r)/m_x` met `m_vr = m + munk_factor·(m_y − m)`. Het star-lichaamsdeel blijft volledig; het toegevoegde-massadeel wordt door loslating net zo verkleind als het Munk-moment (MMG, Inoue/Kijima c_m ≈ 0,5).
+- **Gemeten** (aan de wind 50°, 1,81 m/s, roer vast): 38° roer in de wind na 3,6 s met 0,92 m/s, op 40° nieuwe boeg na 8,4 s, eindigt op 50° met 0,72 m/s en neemt toe. 59° en 85° roer: in de wind na 2,9 s, nieuwe boeg na ~6 s. Eerst bleef hij op 20–38° van de wind liggen.
+- **Getest:** test_sail, test_physics4, test_force_centres, test_vlm_solver_guards, test_bpr, test_explain, test_strijken, test_weather_helm, test_menu, test_course_editor, test_pad, test_instellingen: 0 fouten.
+
 ### 2026-12-20 — Sasha (Claude Code): muisklikken in het boordpaneel hersteld, en een ontwikkelmodus
 - **Fout hersteld:** had je de controller één keer gebruikt, dan deed geen enkele knop in het boordpaneel (Tab) het nog met de muis. Het paneel pakte de knop zijn focus af terwijl de muisknop nog ingedrukt was, en dan vergeet Godot de klik.
 - **Ontwikkelmodus:** Esc > Instellingen > Scherm en hulp. Tijdens het zeilen staan dan het oude trimpaneel (bemanning, piekeval, onderlijk, leioog), de oude knoppen en de schuiven voor roer en schoten vast in beeld. B verbergt of toont het trimpaneel. Staat standaard uit.

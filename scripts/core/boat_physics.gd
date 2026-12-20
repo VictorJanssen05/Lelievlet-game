@@ -1217,7 +1217,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var dp := angular_accel.x
 	var dq := angular_accel.z
 
-	var du := (fx_tot + m_y * v * r) / m_x
+	# Surge/sway coupling in a turn. The rigid-body part (mass * v * r) is pure kinematics. The added-mass
+	# part is the ideal-fluid Munk/Kirchhoff term; flow separation along a drifting hull cuts it the same
+	# way it cuts the Munk yaw moment above (MMG, Inoue/Kijima: X_vr = c_m * m_y_added, c_m ~ 0.5).
+	var m_vr := mass + float(d_cfg.get("munk_factor", 0.5)) * (m_y - mass)
+	var du := (fx_tot + m_vr * v * r) / m_x
 	var dv := (fy_tot - m_x * u * r) / m_y
 	var heave_added_mass_ratio := maxf(0.0, float(d_cfg.get("toegevoegde_massa_verticaal", 0.45)))
 	var heave_residual_damping := maxf(0.0, float(d_cfg.get("heave_residuele_demping_per_s", 0.35)))
