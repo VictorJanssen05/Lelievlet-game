@@ -125,9 +125,12 @@ func _draw() -> void:
 	_draw_quad_bezier(j_start, j_ctrl, j_end, Color.html("#e0533f"), 2.4)
 	draw_circle(m_start, 2.2, Color.html("#3a2a1a"))
 
-	# D = zeilpunt (oppervlakte-zwaartepunt van de zeilen, ligt op het zeil: achter de mast, bij uitgevierde giek
-	# ook opzij; zie sail_centroid.gd) and L = lateraal punt (CLR) on the hull centerline
-	var ce3 := SailCentroid.of_rig(phys.main_cloth, phys.jib_cloth, jib_mode != "los")
+	# D = zeilpunt: waar de echte zijkracht van grootzeil + fok samen aangrijpt (som van de paneelkrachten,
+	# zelfde punt als de 3D-weergave K). Valt terug op het oppervlakte-zwaartepunt van het doek als de
+	# zijkracht te klein is om een punt te bepalen. L = lateraal punt (CLR).
+	var ce3: Vector3 = phys.telemetry.get("ce_local_m", Vector3.ZERO)
+	if not bool(phys.telemetry.get("ce_resultant_defined", false)):
+		ce3 = SailCentroid.of_rig(phys.main_cloth, phys.jib_cloth, jib_mode != "los")
 	_ce_shown = lerpf(_ce_shown, clampf(ce3.x, -1.6, 2.4), 0.08)
 	_ce_side = lerpf(_ce_side, clampf(ce3.z, -2.0, 2.0), 0.08)
 	_clr_shown = lerpf(_clr_shown, clampf(phys.clr, -1.6, 2.4), 0.05)

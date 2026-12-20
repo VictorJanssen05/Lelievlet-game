@@ -42,6 +42,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Kompas: zeilpunt D = krachtpunt van de zeilen
+- **Wat:** de D in het kompas staat nu op hetzelfde punt als de roze CE in de 3D-weergave (toets K): waar de zijkracht van grootzeil + fok samen aangrijpt (som van de VLM-paneelkrachten). Alleen als die zijkracht te klein is valt hij terug op het oppervlakte-zwaartepunt van het doek.
+- **Gemeten (4 Bft):** aan de wind 55°: x 0,63 m (mast 0,90), 0,48 m naar lij; halve wind: x 0,82, 0,73 m naar lij; ruim 135°: x 1,15, 1,05 m naar lij. Zwaard x 0,23.
+- **Bestand:** `scripts/ui/compass_view.gd`. Fysica niet veranderd.
+
 ### 2026-12-20 — Fokkenschoot naar het leioog op het dolboord, onderlijk op de giek, rustiger stroomlijnen
 - **Fokkenschoot:** loopt naar het leioog op het dolboord bij de want (`tuig.fokleioog`, 0.563 / 0.525 / ±0.881) en schuift met `jib_lead` langs de lijn van het dolboord (`tuig.dolboord`, gemeten uit het 3D-model). Schootlengte per stand: `SCHOOT_LENGTE` in `sail_cloth.gd`. Strakste fokhoek is nu ~29° (was 22°): aan de wind ~0,3 kn langzamer, testgrenzen in `test_sail.gd` aangepast met reden.
 - **Onderlijk:** ligt echt op de giek (gemarld). De uithaler schuift de schoothoek tot 15 cm langs de giek en geeft de onderste en middelste banen meer doek; doekbreedte per baan zo afgesteld dat strak ~6% en los ~9% bolling geeft.
