@@ -1,0 +1,186 @@
+extends SceneTree
+## Headless test voor fysieke steiger-afstandsmeting (DockClearance) en de drie gecorrigeerde manoeuvres:
+##   - M11 (Hogerwal / sliplanding ~50° wind / ~40° steiger, eitje speling, geen botsing)
+##   - M12 (Lagerwal: halve wind → indraaien → bij 10° grootzeil → fok bak → 180° fok strijken → roer plat parallel, km/u)
+##   - M14 (MOB: afvallen 4-5 lengtes → oploeven → dwarspeiling + overstag + aanspringen → rechte sliplijn aan loef)
+## Run: Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_manoeuvre_clearance.gd
+
+const DT := 1.0 / 60.0
+var _failures := 0
+
+
+func _assert(cond: bool, msg: String) -> void:
+	print("  [PASS] " if cond else "  [FAIL] ", msg)
+	if not cond:
+		_failures += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _make_jetty_from_dp(dp: Dictionary, p0: Vector2) -> Dictionary:
+	var off_arr: Array = dp.get("offset_from_start", [0.0, 0.0])
+	var center := p0 + Vector2(float(off_arr[0]), float(off_arr[1]))
+	var d_arr: Array = dp.get("dir", [1.0, 0.0])
+	var n_arr: Array = dp.get("normal", [0.0, 1.0])
+	var d := Vector2(float(d_arr[0]), float(d_arr[1])).normalized()
+	var n := Vector2(float(n_arr[0]), float(n_arr[1])).normalized()
+	var length := float(dp.get("length", 14.0))
+	var jl := float(dp.get("jetty_length", length + 8.0))
+	var jc := center - n * (CourseLoader.JETTY_WIDTH * 0.5)
+	return {
+		"jetty": {"a": jc - d * jl * 0.5, "b": jc + d * jl * 0.5, "r": CourseLoader.JETTY_WIDTH * 0.5},
+		"dir": d,
+		"normal": n,
+		"center": center,
+	}
+
+
+func _vel_world_xz(phys: BoatPhysics) -> Vector2:
+	var f3 := phys.get_forward_xz()
+	var fn := Vector2(f3.x, f3.z).normalized()
+	var port := Vector2(fn.y, -fn.x)
+	return fn * phys.u + port * phys.v
+
+
+func _run() -> void:
+	print("=== Fysieke Romp-tot-Steiger Afstandstest (M11 / M12 / M14) ===")
+
+	# ---------------- M11: Hogerwal (Sliplanding) ----------------
+	print("\n-- 1. M11 Hogerwal (sliplanding ~50° wind / ~40° steiger, eitje speling) --")
+	var env := EnvState.new()
+	var model := ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+	var phys := BoatPhysics.new()
+	phys.load_config("res://data/vlet_physics.json")
+	phys.init_geometry(model)
+
+	var def11 := DemoAutopilot.load_manoeuvre("M11")
+	var ap11 := DemoAutopilot.new(def11)
+	ap11.apply_start_setup(phys, env, null)
+	var p0_11 := Vector2(phys.pos.x, phys.pos.z)
+	var j11 := _make_jetty_from_dp(def11["doel_prop"], p0_11)
+	var clr11 := DockClearance.new()
+	var nan11 := false
+	var min_twa11 := 999.0
+	var max_twa11 := -999.0
+	var t := 0.0
+	while t < ap11.total_duration():
+		var inp := ap11.compute_input(phys, env, t, DT)
+		phys.step(inp, env, null, DT)
+		env.sim_time += DT
+		t += DT
+		if is_nan(phys.pos.x) or is_nan(phys.yaw) or phys.pos.y < -2.0:
+			nan11 = true
+			break
+		var f3 := phys.get_forward_xz()
+		var f2 := Vector2(f3.x, f3.z).normalized()
+		clr11.update(Vector2(phys.pos.x, phys.pos.z), f2, _vel_world_xz(phys), j11["jetty"], j11["normal"], j11["dir"], t)
+		var twa := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
+		min_twa11 = minf(min_twa11, twa)
+		max_twa11 = maxf(max_twa11, twa)
+
+	var s11 := clr11.summary()
+	print("    M11: %s | TWA %.1f°..%.1f° | hoek met steiger %.1f°" % [clr11.format_status(), min_twa11, max_twa11, float(s11["angle_to_dock_deg"])])
+	_assert(not nan11, "M11 draait zonder NaN of zinken")
+	_assert(float(s11["min_clearance_m"]) >= DockClearance.EGG_MIN_M, "M11 raakt de steiger niet (min speling %.2f m >= %.2f m)" % [float(s11["min_clearance_m"]), DockClearance.EGG_MIN_M])
+	_assert(bool(s11["egg_fit"]), "M11 eindigt met precies een eitje ertussen (eind %.2f m <= %.2f m)" % [float(s11["clearance_m"]), DockClearance.EGG_MAX_M])
+	_assert(min_twa11 >= 25.0 and max_twa11 <= 65.0, "M11 houdt aan-de-windse sliplijn vast (niet recht tegen wind in: %.1f°..%.1f°)" % [min_twa11, max_twa11])
+	_assert(float(s11["speed_kmh"]) <= 1.5, "M11 komt bijna stil vóór de steiger (%.2f km/u)" % float(s11["speed_kmh"]))
+
+	# ---------------- M12: Lagerwal ----------------
+	print("\n-- 2. M12 Lagerwal (volgorde strijken + roer plat parallel + km/u) --")
+	var def12 := DemoAutopilot.load_manoeuvre("M12")
+	var ap12 := DemoAutopilot.new(def12)
+	ap12.apply_start_setup(phys, env, null)
+	var p0_12 := Vector2(phys.pos.x, phys.pos.z)
+	var j12 := _make_jetty_from_dp(def12["doel_prop"], p0_12)
+	var clr12 := DockClearance.new()
+	var nan12 := false
+	var main_drop_twa := -1.0
+	var jib_drop_twa := -1.0
+	var prev_mh := 1.0
+	var prev_jh := 1.0
+	t = 0.0
+	while t < ap12.total_duration():
+		var inp := ap12.compute_input(phys, env, t, DT)
+		phys.step(inp, env, null, DT)
+		env.sim_time += DT
+		t += DT
+		if is_nan(phys.pos.x) or is_nan(phys.yaw) or phys.pos.y < -2.0:
+			nan12 = true
+			break
+		var f3 := phys.get_forward_xz()
+		var f2 := Vector2(f3.x, f3.z).normalized()
+		clr12.update(Vector2(phys.pos.x, phys.pos.z), f2, _vel_world_xz(phys), j12["jetty"], j12["normal"], j12["dir"], t)
+		var twa := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
+		if prev_mh >= 0.99 and phys.main_hoist < 0.99 and main_drop_twa < 0.0:
+			main_drop_twa = twa
+		if prev_jh >= 0.99 and phys.jib_hoist < 0.99 and jib_drop_twa < 0.0:
+			jib_drop_twa = twa
+		prev_mh = phys.main_hoist
+		prev_jh = phys.jib_hoist
+
+	var s12 := clr12.summary()
+	print("    M12: %s | hoek parallel %.1f° | main_drop@TWA=%.1f° jib_drop@TWA=%.1f°" % [
+		clr12.format_status(), float(s12["angle_to_dock_deg"]), main_drop_twa, jib_drop_twa
+	])
+	_assert(not nan12, "M12 draait zonder NaN of zinken")
+	_assert(main_drop_twa >= 0.0 and main_drop_twa <= 30.0, "M12 laat grootzeil pas zakken scherp aan de wind (~10°; gemeten %.1f°)" % main_drop_twa)
+	_assert(jib_drop_twa >= 145.0, "M12 laat fok pas zakken voor de wind (gemeten %.1f°)" % jib_drop_twa)
+	_assert(float(s12["min_clearance_m"]) >= DockClearance.EGG_MIN_M, "M12 raakt de steiger niet (min speling %.2f m)" % float(s12["min_clearance_m"]))
+	_assert(bool(s12["egg_fit"]), "M12 eindigt met precies een eitje ertussen (eind %.2f m <= %.2f m)" % [float(s12["clearance_m"]), DockClearance.EGG_MAX_M])
+	_assert(float(s12["angle_to_dock_deg"]) <= 25.0, "M12 ligt parallel aan de steiger (afwijking %.1f° <= 25°)" % float(s12["angle_to_dock_deg"]))
+	_assert(float(s12["speed_kmh"]) <= 1.5 and float(s12["normal_speed_kmh"]) <= 1.0, "M12 komt heel zacht tegen de steiger aan (%.2f km/u, loodrecht %.2f km/u)" % [float(s12["speed_kmh"]), float(s12["normal_speed_kmh"])])
+
+	# ---------------- M14: Man over boord ----------------
+	print("\n-- 3. M14 Man over boord (lus + dwarspeiling + overstag + sliplijn) --")
+	var def14 := DemoAutopilot.load_manoeuvre("M14")
+	var ap14 := DemoAutopilot.new(def14)
+	ap14.apply_start_setup(phys, env, null)
+	var det14 := ManoeuvreDetector.new()
+	var p0_14 := Vector2(phys.pos.x, phys.pos.z)
+	var ev_types14: Array[String] = []
+	var nan14 := false
+	var best_d14 := INF
+	var best_t14 := 0.0
+	var best_spd14 := 0.0
+	var best_stbd14 := 0.0
+	var best_twa14 := 0.0
+	t = 0.0
+	while t < ap14.total_duration():
+		var inp := ap14.compute_input(phys, env, t, DT)
+		phys.step(inp, env, null, DT)
+		env.sim_time += DT
+		t += DT
+		det14.update_from_physics(phys, env, DT, inp)
+		for e in det14.pop_events():
+			ev_types14.append(str(e["type"]))
+		if is_nan(phys.pos.x) or is_nan(phys.yaw) or phys.pos.y < -2.0:
+			nan14 = true
+			break
+		var rel := Vector2(phys.pos.x, phys.pos.z) - p0_14
+		if t > 45.0 and rel.length() < best_d14:
+			best_d14 = rel.length()
+			best_t14 = t
+			best_spd14 = _vel_world_xz(phys).length()
+			var f3 := phys.get_forward_xz()
+			var f2 := Vector2(f3.x, f3.z).normalized()
+			var cas_local := -rel
+			best_stbd14 = cas_local.dot(Vector2(-f2.y, f2.x))
+			best_twa14 = rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
+
+	var windward_ok := (best_twa14 < 0.0 and best_stbd14 < 0.0) or (best_twa14 > 0.0 and best_stbd14 > 0.0)
+	print("    M14: events=%s | best_t=%.1f d=%.2f m spd=%.2f m/s (%.2f km/u) TWA=%+.1f° cas_stbd=%.2f m" % [
+		str(ev_types14), best_t14, best_d14, best_spd14, best_spd14 * 3.6, best_twa14, best_stbd14
+	])
+	_assert(not nan14, "M14 draait zonder NaN of zinken")
+	_assert(ev_types14.count("overstag") >= 1, "M14 herkent overstag na dwarspeiling (%s)" % str(ev_types14))
+	_assert(ev_types14.count("gijp") + ev_types14.count("klapgijp") == 0, "M14 maakt geen gijp bij afvallen naar voor de wind")
+	_assert(best_d14 <= 2.8, "M14 keert terug naast de drenkeling op (0,0) (%.2f m <= 2.8 m)" % best_d14)
+	_assert(best_spd14 <= 0.75, "M14 komt rustig remmend aan op de sliplijn (%.2f m/s)" % best_spd14)
+	_assert(windward_ok, "M14 pakt drenkeling aan loefzijde op (TWA %+.1f°, cas_stbd %.2f m)" % [best_twa14, best_stbd14])
+
+	print("\n=== Resultaat: %s (%d fouten) ===" % ["ALL PASS" if _failures == 0 else "FAIL", _failures])
+	quit(1 if _failures > 0 else 0)

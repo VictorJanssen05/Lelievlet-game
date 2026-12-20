@@ -47,6 +47,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Manoeuvre-Lab: fysieke steiger-afstandsmeting (`DockClearance`) + fix M11, M12 en M14
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - Nieuwe module `scripts/academy/dock_clearance.gd` (`DockClearance`): meet de signed distance (in m) van alle 16 romprandpunten (+ segmentmiddens) van de echte stalen lelievlet-romp (`5,6 m × 1,8 m`) tot een steiger-rechthoek, plus live snelheid in `km/u` en loodrechte naderingssnelheid tegen de steiger in `km/u`.
+  - Live gekoppeld in `scripts/academy/manoeuvre_lab.gd` (speling en km/u zichtbaar in de statusbalk bij demo én oefenmodus).
+  - `data/manoeuvres/m11_aanleggen_hoger_wal.json`: constante aan-de-windse sliplijn (~50° met de wind / ~40° met de steiger, licht oploevend tot ~35°), exact gekalibreerd op `0,16 m` speling (precies een eitje tussen boeg en steiger, `0,9 km/u`).
+  - `data/manoeuvres/m12_aanleggen_lager_wal.json`: exacte volgorde: halve wind → indraaien met fok klapperend → grootzeil strijken bij scherp aan de wind (~10–26°) → fok bak tot loodrecht voor de wind → fok strijken (`166,5°`) → roer helemaal plat tot parallel naast de steiger (`19,9°`), `0,16 m` speling, `0,5 km/u`.
+  - `data/manoeuvres/m14_man_over_boord.json`: standaard MOB-lus volgens het lesdiagram: afvallen zonder gijp (4–5 bootlengtes) → oploeven (2–3 bootlengtes) → dwarspeiling + overstag + aanspringen → lange rechte aan-de-windse sliplijn terug naar `(0, 0)` aan loef (`d = 2,65 m`, `0,55 m/s`).
+  - Nieuwe headless test `tests/test_manoeuvre_clearance.gd` (alle 18 checks groen).
+- **Gewijzigde bestanden:** `scripts/academy/dock_clearance.gd`, `scripts/academy/manoeuvre_lab.gd`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `data/manoeuvres/m14_man_over_boord.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_clearance.gd` (ALL PASS, 0 fouten), `test_manoeuvre_lab.gd` (0 failures), `test_dock.gd` (38/38), `test_instructor_coach.gd` (0 failures), `test_menu.gd` (0 failures).
+
+---
+
 ### 2026-12-21 — Aanwijzing "Enter: Aan boord van de Avontuur"
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
 - **Werkpakket:** buiten de WP's
@@ -69,6 +83,8 @@
   - Maten van de schroef, het roer en de keerkoppeling zijn aannames (niet gemeten); alleen 2100 tpm ≈ 9 km/u komt van boord. Stel bij in de constanten bovenaan `wachtschip_physics.gd`.
   - Toetsen.waar kent nu ook `"schip"`. Nieuwe toets voor de Avontuur? In de groep `schip` in `toetsen.gd` en in `WachtschipMode.handle_key`.
   - `main.gd` is nu > 780 regels; nieuwe varende boten liever via een eigen modus zoals `TenderMode` / `WachtschipMode`.
+
+---
 
 ### 2026-12-20 — 3D Bootonderdelen: camera blijft stil bij klikken op een getal
 - **Door:** Casper (via Antigravity)

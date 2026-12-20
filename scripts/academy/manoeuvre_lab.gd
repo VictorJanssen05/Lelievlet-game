@@ -39,6 +39,10 @@ var autopilot: DemoAutopilot
 var coach: InstructorCoach
 var target_props: CourseProps
 var dock_checker: DockChecker = null
+var dock_clearance: DockClearance = null
+var _dock_jetty: Dictionary = {}
+var _dock_normal: Vector2 = Vector2.UP
+var _dock_dir: Vector2 = Vector2.RIGHT
 var _dock_event_msg: String = ""
 var _dock_reported_done: bool = false
 
@@ -454,6 +458,8 @@ func _on_boat_impact(speed: float, what: String, point: Vector2) -> void:
 
 func _setup_target_prop(with_collision: bool) -> void:
 	dock_checker = null
+	dock_clearance = null
+	_dock_jetty = {}
 	_dock_event_msg = ""
 	_dock_reported_done = false
 	phys.obstacles = []
@@ -500,6 +506,10 @@ func _setup_target_prop(with_collision: bool) -> void:
 		}
 		gates.append(gate)
 		dock_checker = DockChecker.new(gate)
+		dock_clearance = DockClearance.new()
+		_dock_jetty = jetty
+		_dock_normal = n
+		_dock_dir = d
 	elif ptype == "mob":
 		var rad := float(dp.get("radius", 2.5))
 		var gate := {
@@ -544,7 +554,13 @@ func _update_target_prop(t: float, in_practice: bool) -> void:
 	if dock_checker == null or target_props == null:
 		return
 	var f3 := phys.get_forward_xz()
-	dock_checker.update(Vector2(phys.pos.x, phys.pos.z), Vector2(f3.x, f3.z), t)
+	var f2 := Vector2(f3.x, f3.z)
+	dock_checker.update(Vector2(phys.pos.x, phys.pos.z), f2, t)
+	if dock_checker.kind == "dock" and dock_clearance != null and not _dock_jetty.is_empty():
+		var fn := f2.normalized() if f2.length() > 1e-4 else Vector2.RIGHT
+		var port := Vector2(fn.y, -fn.x)
+		var vel2 := fn * phys.u + port * phys.v
+		dock_clearance.update(Vector2(phys.pos.x, phys.pos.z), fn, vel2, _dock_jetty, _dock_normal, _dock_dir, t)
 	if dock_checker.kind == "dock":
 		target_props.set_zone_level(0, -1 if dock_checker.is_done() else dock_checker.level())
 	if in_practice and dock_checker.is_done() and not _dock_reported_done:
@@ -609,18 +625,19 @@ func _process(delta: float) -> void:
 	effects.update_effects(env, camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, float(last_out["gust"]), eff_dt)
 
 	_controls_panel.update_state(phys, input_state, detector)
+	var clr_txt := ("  ·  " + dock_clearance.format_status()) if (dock_clearance != null and dock_clearance.last_clearance_m < INF) else ""
 	if practice_mode:
 		_progress_bar.value = 0.0
 		if coach != null:
 			_progress_bar.max_value = float(coach.attempts_target)
 			_progress_bar.value = float(coach.attempts_done)
 		var extra_p := ("  ·  " + _last_manoeuvre_msg) if _last_manoeuvre_msg != "" else ""
-		_time_lbl.text = "Oefenen  %.1f s  (%.2fx)%s" % [practice_t, time_scale, extra_p]
+		_time_lbl.text = "Oefenen  %.1f s  (%.2fx)%s%s" % [practice_t, time_scale, clr_txt, extra_p]
 	else:
 		_progress_bar.max_value = autopilot.total_duration()
 		_progress_bar.value = demo_t
 		var extra := ("  ·  " + _last_manoeuvre_msg) if _last_manoeuvre_msg != "" else ""
-		_time_lbl.text = "%.1f / %.1f s  (%.2fx)%s" % [demo_t, autopilot.total_duration(), time_scale, extra]
+		_time_lbl.text = "%.1f / %.1f s  (%.2fx)%s%s" % [demo_t, autopilot.total_duration(), time_scale, clr_txt, extra]
 
 
 func _sync_boat_visuals() -> void:

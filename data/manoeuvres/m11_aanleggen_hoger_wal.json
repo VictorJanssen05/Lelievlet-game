@@ -7,25 +7,25 @@
     "type": "dock",
     "wal": "hoger",
     "label": "Steiger (Hogerwal)",
-    "offset_from_start": [8.02, 33.55],
+    "offset_from_start": [4.52, 31.45],
     "dir": [0.7071, 0.7071],
     "normal": [0.7071, -0.7071],
     "side": "port",
-    "length": 14.0,
-    "jetty_length": 26.0,
+    "length": 16.0,
+    "jetty_length": 28.0,
     "depth": 6.0,
     "hold_s": 3.0,
-    "approach_head_in": true,
-    "bow_either_way": false,
-    "max_angle_deg": 35.0
+    "approach_head_in": false,
+    "bow_either_way": true,
+    "max_angle_deg": 55.0
   },
-  "korte_uitleg": "De steiger staat loodrecht op de wind. Vaar er in een rechte aan-de-windse lijn (hoek ~30° met de steiger, TWA ~60°) op af, rem rustig af door je zeilen killend bij te houden en draai op het laatst met een heel klein boogje op tot je punt recht in de wind stil ligt.",
+  "korte_uitleg": "De steiger staat loodrecht op de wind. Houd de hele sliplanding dezelfde aan-de-windse koers van ~50° met de wind (~40° met de steiger), rem rustig af met killende zeilen (niet helemaal los!) en draai op het laatst maar een heel klein beetje naar de wind toe tot je met een eitje speling stil vóór de steiger ligt.",
   "start_setup": {
     "wind_speed": 4.8,
     "wind_from_deg": 225.0,
     "boat_pos": [0.0, 0.0],
-    "twa_deg": 60.0,
-    "boat_speed": 1.7,
+    "twa_deg": 50.0,
+    "boat_speed": 1.6,
     "sheet": 0.25,
     "jib_sheet": 0.25,
     "board": 1.0,
@@ -35,45 +35,45 @@
     {
       "t_start": 0.0,
       "t_end": 7.0,
-      "titel": "1. Rechte aan-de-windse lijn (hoek 30° met steiger)",
-      "tekst": "De steiger staat loodrecht op de windrichting. Je vaart er aan de wind (wind op ~60° in de boot, dus een hoek van ~30° met de steiger) in een rechte lijn rustig op af. Verdeel de taken: wie doet de fok, wie stapt straks voorop aan land?",
+      "titel": "1. Rechte aan-de-windse lijn (50° wind / 40° steiger)",
+      "tekst": "De steiger staat loodrecht op de windrichting. Vaar de hele tijd rustig aan de wind op de steiger af: ~50° met de wind, dus een hoek van ~40° met de steiger. Verdeel de taken (wie doet de fok, wie stapt straks voorop aan land?).",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Aan de wind (60°) · Rechte lijn op het aanlegpunt · Hoek ~30° met steiger",
+      "controls_hint": "Aan de wind (50°) · Hoek ~40° met de steiger · Rechte lijn",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 50.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 7.0,
       "t_end": 16.0,
       "titel": "2. Afremmen met zeilen killend bij (niet helemaal los!)",
-      "tekst": "Begin op tijd af te remmen door je zeilen killend bij te houden: de voorkant klappert, maar de achterkant vangt nog druk! Zet de zeilen niet helemaal los, anders ga je verlijeren en zak je onder je kritische stuursnelheid. Moet je even bij-versnellen (of kom je net uit een overstag), laat de boot dan rustig aanspringen: trek de zeilen heel geleidelijk aan met een recht roer zodat je constante druk houdt zonder te verlijeren.",
+      "tekst": "Rem geleidelijk af door de zeilen killend bij te houden: de voorkant klappert, maar de achterkant vangt nog druk! Zet ze niet helemaal los, anders zak je onder je kritische snelheid en ga je verlijeren. Houd de koers constant op ~50° met de wind.",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Zeilen killend bij (voorlijk klappert, achterkant draagt) · Niet verlijeren!",
+      "controls_hint": "Koers ~50° vasthouden · Zeilen killend bij · Niet helemaal los!",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 60.0, "sheet_start": 0.42, "sheet_end": 0.56, "jib_sheet_start": 0.40, "jib_sheet_end": 0.52, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 50.0, "sheet_start": 0.36, "sheet_end": 0.56, "jib_sheet_start": 0.35, "jib_sheet_end": 0.54, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 16.0,
       "t_end": 25.0,
-      "titel": "3. Schijnbare wind wordt ruimer → heel klein boogje",
-      "tekst": "Hoe langzamer je vaart, hoe ruimer de schijnbare wind inkomt. Daardoor kun je stap voor stap iets scherper varen: je maakt een heel klein, geleidelijk boogje waarin je zachtjes blijft oploeven terwijl je de druk in het zeil constant houdt — zonder hard op te loeven of plots stil te vallen.",
+      "titel": "3. Constante druk & heel klein beetje oploeven",
+      "tekst": "Omdat je langzamer vaart komt de schijnbare wind iets ruimer in. Je hoeft daarom maar een heel klein beetje naar de wind toe te draaien (~50° → ~40°) — dus NIET recht tegen de wind in! Speel met de schoten voor constante druk.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Steeds iets scherper (60° → 20°) · Constante druk houden · Klein boogje",
+      "controls_hint": "Klein beetje oploeven (50° → 40°) · Constante druk in het zeil",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": 60.0, "twa_end_deg": 8.0, "sheet_start": 0.48, "sheet_end": 0.70, "jib_sheet_start": 0.45, "jib_sheet_end": 0.66, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": 50.0, "twa_end_deg": 40.0, "sheet_start": 0.56, "sheet_end": 0.72, "jib_sheet_start": 0.54, "jib_sheet_end": 0.70, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 25.0,
       "t_end": 32.0,
-      "titel": "4. Punt in de wind stil bij de steiger & strijken",
-      "tekst": "Op het laatste stukje draai je helemaal door tot je punt perfect in de wind (loodrecht tegen de steiger) stil ligt bij het aanlegpunt! Stap voorop met een landvast aan wal en houd af aan de voorstag. Daarna: eerst zwaard op, dan fok strijken (8), en als laatste het grootzeil (7).",
+      "titel": "4. Stil vóór de steiger (eitje ertussen!) & strijken",
+      "tekst": "Kom heel rustig en zonder te botsen stil te liggen vóór de steiger — er past precies een eitje tussen boeg en steiger! Stap voorop met een landvast aan wal en houd af aan de voorstag. Daarna: eerst zwaard op, dan fok (8), en als laatste grootzeil (7).",
       "camera_preset": "stuurman",
-      "controls_hint": "Punt in de wind (0°) stil bij de steiger · Zwaard op → Fok → Grootzeil",
+      "controls_hint": "Stoppen vóór de steiger (eitje speling!) · Zwaard op → Fok → Grootzeil",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": 8.0, "twa_end_deg": 2.0, "sheet_start": 0.70, "sheet_end": 0.78, "jib_sheet_start": 0.66, "jib_sheet_end": 0.76, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": 40.0, "twa_end_deg": 35.0, "sheet_start": 0.72, "sheet_end": 0.78, "jib_sheet_start": 0.70, "jib_sheet_end": 0.76, "jib_mode": "normal", "board": 1.0}
       ]
     }
   ],
@@ -81,19 +81,19 @@
     {
       "id": "zeilen_niet_killen",
       "label": "Zeilen niet killend bij (te hard!)",
-      "uitleg": "Blijf je met strakke schoten doorvaren, dan houd je veel te veel snelheid en klap je hard tegen de hogerwal-steiger!",
+      "uitleg": "Blijf je met strakke schoten doorvaren, dan klap je met veel te veel snelheid tegen de hogerwal-steiger!",
       "overrides": {"sheet": 0.22, "jib_sheet": 0.22}
     },
     {
       "id": "zeilen_helemaal_los",
       "label": "Zeilen te vroeg helemaal los",
-      "uitleg": "Gooi je de schoten meteen helemaal los, dan verlies je onder je kritische snelheid stuurkracht en ga je zijwaarts verlijeren weg van je aanlegpunt!",
+      "uitleg": "Gooi je de schoten helemaal los, dan verlies je onder je kritische snelheid stuurkracht en verlijer je weg van je aanlegpunt!",
       "overrides": {"sheet": 0.80, "jib_sheet": 0.80}
     },
     {
       "id": "zwaard_omhoog",
-      "label": "Zwaard omhoog tijdens aanloop",
-      "uitleg": "Zonder midzwaard verlijer je sterk zijwaarts op de aan-de-windse lijn en haal je het aanlegpunt niet meer.",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard verlijer je sterk zijwaarts op de aan-de-windse lijn.",
       "overrides": {"board": 0.0}
     }
   ],
@@ -103,9 +103,9 @@
     "koers": "aan de wind",
     "hold_s": 3.0,
     "stappen_checklist": [
-      {"id": "rechte_lijn", "label": "Aan de wind (60°, hoek 30° met steiger) in rechte lijn aanlopen"},
-      {"id": "killend_bij", "label": "Snelheid doseren met zeilen killend bij (constante druk)"},
-      {"id": "punt_in_wind", "label": "Met klein boogje oploeven tot punt in de wind stil bij steiger"}
+      {"id": "rechte_lijn", "label": "Koers ~50° wind (~40° met steiger) vasthouden"},
+      {"id": "killend_bij", "label": "Afremmen met zeilen killend bij (niet botsen!)"},
+      {"id": "eitje_speling", "label": "Heel klein beetje oploeven → stil vóór de steiger"}
     ]
   }
 }
