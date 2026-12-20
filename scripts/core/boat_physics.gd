@@ -876,6 +876,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var opp_ro := float(ro_cfg["oppervlak_m2"])
 	var diep_ro := float(ro_cfg["diepte_m"])
 	var koorde_ro := float(ro_cfg["koorde_m"])
+	# Rudder planform aspect ratio: submerged span^2 / planform area.
+	var ar_ro := diep_ro * diep_ro / maxf(opp_ro, 1e-4)
 	var z_ro := diep - diep_ro * 0.5
 	var y_ro := -z_ro * sphi
 	var ux_ro := u_water - r * y_ro
@@ -888,8 +890,6 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	if vl_ro >= 1e-4 and opp_ro > 0.0 and in_water > 0.5:
 		var sg_ro := 1.0 if ux_ro >= 0.0 else -1.0
 		a_roer = atan2(uy_ro, absf(ux_ro)) - neer + sg_ro * (roer_vs + extra_aoa)
-		# Rudder planform aspect ratio: submerged span^2 / planform area.
-		var ar_ro := diep_ro * diep_ro / opp_ro
 		var cdcl_ro := _vleugel_coefficienten(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]))
 		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
 		roer_qbar = 0.5 * RHO_W * vl_ro * vl_ro
@@ -1134,12 +1134,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"zwaard_inflow_speed_ms": vl_z,
 		"zwaard_alpha_deg": rad_to_deg(a_z),
 		"zwaard_dynamic_pressure_Pa": zwaard_qbar,
+		"zwaard_aspect_ratio": ar_z,
 		"roer_inflow_speed_ms": vl_ro,
 		"roer_local_forward_flow_ms": ux_ro,
 		"roer_local_lateral_flow_ms": uy_ro,
 		"roer_angle_deg": rad_to_deg(roer_vs),
 		"roer_alpha_deg": rad_to_deg(a_roer),
 		"roer_dynamic_pressure_Pa": roer_qbar,
+		"roer_aspect_ratio": ar_ro,
+		"romp_lateraal_aspect_ratio": ar_rl,
 		"zwaard_lateral_force_N": board_side_force,
 		"roer_lateral_force_N": rudder_side_force,
 		"sum_force_surge_N": fx_tot,
