@@ -10,6 +10,7 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
+| ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/physics/`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — eerste CE/CLR-correctie; tests nog draaien | 2026-12-20 |
 | Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
 ---
@@ -37,6 +38,22 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-20 — Eerste natuurkundige audit: CE/CLR uit resulterende krachten
+
+- **Door:** ChatGPT (op verzoek van Victor)
+- **Werkpakket:** eerste fysica-audit; nog geen bestaand WP in GAMEPLAN
+- **Wat is er veranderd:**
+  - Vastgesteld dat `BoatPhysics` de standaard 6-DOF-engine is; `BoatPhysics4` is alleen actief met `--phys4`.
+  - Het zeilpunt (CE) wordt nu, waar de zijdelingse resultante groot genoeg is, berekend uit de resulterende zeilkracht en het giermoment. De oude krachtgrootte-gewogen positie blijft alleen een expliciete terugval voor de visuele uitvoer als het CE wiskundig onbepaald is.
+  - Het lateraalpunt (CLR) corrigeert nu ook voor het giermoment van voor-/achterwaartse hydrodynamische krachten op een lateraal verschoven aangrijpingspunt.
+  - Live telemetrie bevat nu CE/CLR, hun geldigheidsstatus, CE-CLR-lead, zwaard-/roer-zijdelingse kracht en totale kracht-/momentsommen.
+  - Eerste regressietest toegevoegd: `tests/test_force_centres.gd`.
+  - De uitgebreide code-audit en de formules/verbeterprioriteiten staan in `PHYSICS_AUDIT.md`.
+- **Gewijzigde / nieuwe bestanden:** `scripts/core/boat_physics.gd`, `tests/test_force_centres.gd`, `PHYSICS_AUDIT.md`.
+- **Getest:** code en testbron gecontroleerd via GitHub. Godot-headless tests zijn in deze omgeving nog niet uitgevoerd; branch dus nog niet samenvoegen.
+- **Aandachtspunt:** de bekende VLM-NaN bij ruime wind, het bijna stilvallen tijdens overstag en de kalibratie van meerdere dempings-/correctiefactoren blijven open. Zie `PHYSICS_AUDIT.md`.
+
 
 ### 2026-12-20 — Fix: geen water meer in de boot bij 3D Bootonderdelen-Lab
 - **Door:** Casper (via Antigravity)
