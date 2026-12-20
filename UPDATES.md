@@ -47,6 +47,22 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — De Avontuur is vaarbaar (motor, stuurhut, first person)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** buiten de WP's (terrein en spelvorm Vrij rondzeilen)
+- **Wat is er veranderd:**
+  - **Varen:** loop naar het wachtschip en druk Enter: je staat in de stuurhut. E = Bedford starten (alleen met de handel in neutraal), L = trossen los/vast, W/S = de handel (vooruit, neutraal, achteruit; verder = meer toeren), Q = handel neutraal, A/D = stuurwiel, U = stuurhut omhoog/omlaag, Spatie = scheepshoorn, C = camera (*Aan boord* = first person vanuit de stuurhut, *Volgen* = third person). Uitstappen met Enter als hij stil langs de steiger of de kant ligt. Eigen toetsengroep "Avontuur varen" in Instellingen.
+  - **Fysica (`WachtschipPhysics`):** 40 t, 25 m. Motor = Bedford 466 diesel met de netto koppelkromme uit het werkplaatsboek (Casper's blad) en een regulateur (stationair 575, max 2800 tpm). Keerkoppeling 3:1, schroef D 0,75 m met Kt/Kq. Afgesteld op Casper's meting: **2100 tpm ≈ 8,7 km/u**; vol gas haalt de motor maar ~2430 tpm (≈ 10 km/u): de schroef is "zwaar", vandaar dat 2100 het vaarbare maximum is. Romp volgens Clarke (1983) + dwarsstroom in stroken, roer in de schroefstroom (een gasstoot met roer zet de kont weg, ook uit stilstand), **linksdraaiende schroef**: achteruit trekt het achterschip licht naar stuurboord. **Verlijeren:** wind op romp en opbouw (58 m² zijaanzicht): stil liggend drijft hij af, varend ~5° drift bij 4 Bft dwars. Botsen met kade, steigers, boten en je vlet; je vlet en de RIB botsen ook met de varende Avontuur.
+  - **Stuurhut (nieuw `AvontuurStuurhut`):** stuurwiel en handel bewegen mee. Aan stuurboord het meterpaneel in een houten lessenaar zoals op de foto: oliedruk (bar), toerenteller (U/min ×100), ampère, Hobbs-urenteller (begint op de stand van de foto en telt door), temperatuur, oliedruklampje en contactsleutel. Aan bakboord het eiken kastje met de marifoons (groene Sailor, Icom met oranje scherm, Explorer A4, hoorn met krulsnoer, handmarifoon).
+  - **Stuurhut omlaag (naar Casper's foto):** het dak gaat eraf en ligt achterop de reling van de roef achter, de voorste ramen klappen naar voren (rusten op de rode beugel), de achterste naar achteren (op de roef achter) en de zijwanden zakken in de onderbouw. Zwaailichten, antennes en navigatielichten zitten op het dak en gaan dus mee.
+  - Stootkussens en trossen aan de steiger verdwijnen als de Avontuur van zijn ligplaats weg is.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/physics/wachtschip_physics.gd`, `scripts/gameplay/wachtschip_mode.gd`, `scripts/render/avontuur_stuurhut.gd`, `tests/test_wachtschip.gd`, `tests/test_avontuur_varen.gd`; gewijzigd `scripts/render/avontuur_builder.gd` (stuurhut naar eigen bestand), `avontuur_uitrusting.gd` (dakspullen weg, beugel lager), `scripts/world/maasgroep_builder.gd` (`avontuur`), `scripts/world/harbour_details.gd` (`wacht_lijnen`), `scripts/input/toetsen.gd` (groep `schip`), `scripts/main.gd` (koppeling, camera), `.github/workflows/release.yml` (twee nieuwe tests).
+- **Getest:** `test_wachtschip` (motor, 2100 tpm ≈ 9 km/u, stoppen, draaicirkel ≈ 1,5 L, schroefeffect, verlijeren, botsen) en `test_avontuur_varen` (instappen, starten, trossen, handel, meters, stuurhut omlaag/omhoog, first/third person) groen; ook `test_sail`, `test_physics4`, `test_force_centres`, `test_vlm_solver_guards`, `test_bpr`, `test_menu`, `test_course_editor`, `test_explain`, `test_strijken`, `test_pad`, `test_instellingen`, `test_tender`, `test_walker`, `test_kade` en `test_loods` groen. Beelden bekeken met OpenGL (third person, stuurhut van binnen, meterpaneel, gestreken stuurhut). **Niet getest:** met de hand varen op een echte pc, controller, geluid (diesel en hoorn zijn synthetisch).
+- **Let op voor teamgenoten:**
+  - Maten van de schroef, het roer en de keerkoppeling zijn aannames (niet gemeten); alleen 2100 tpm ≈ 9 km/u komt van boord. Stel bij in de constanten bovenaan `wachtschip_physics.gd`.
+  - Toetsen.waar kent nu ook `"schip"`. Nieuwe toets voor de Avontuur? In de groep `schip` in `toetsen.gd` en in `WachtschipMode.handle_key`.
+  - `main.gd` is nu > 780 regels; nieuwe varende boten liever via een eigen modus zoals `TenderMode` / `WachtschipMode`.
+
 ### 2026-12-20 — 3D Bootonderdelen: camera blijft stil bij klikken op een getal
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

@@ -23,6 +23,7 @@ var tm: TerreinMaterialen
 var fijn := true
 var v: BouwVormen
 var m := {}
+var hut: AvontuurStuurhut
 
 
 func build(mat: TerreinMaterialen) -> Node3D:
@@ -379,57 +380,7 @@ func _achterroef() -> void:
 
 
 # ================================================================ stuurhut
+## Stuurhut met beweegbare ramen en dak, stuurwiel, handel, meterpaneel en marifoons: AvontuurStuurhut.
 func _stuurhut() -> void:
-	var x0: float = HUT[0]
-	var x1: float = HUT[1]
-	const D := 0.04
-	# onderkant: rode opbouw, hol, met een vloer
-	b.doos(x0, x1, 1.10, 1.14, -HUT_B, HUT_B, m.binnen)
-	for zij: float in [-1.0, 1.0]:
-		b.doos(x0, x1, 0.75, RAAM_Y, zij * (HUT_B - D), zij * HUT_B, m.rood)
-		b.buis(Vector3(x1, 0.75, zij * HUT_B), Vector3(x1, RAAM_Y, zij * HUT_B), 0.03, 0.03, m.rood, 8)
-	for x: float in [x0 + D * 0.5, x1 - D * 0.5]:
-		b.doos(x - D * 0.5, x + D * 0.5, 0.75, RAAM_Y, -HUT_B + D, HUT_B - D, m.rood)
-	b.doos(x1, x1 + 0.025, 1.10, 1.92, -0.35, 0.35, m.rood)
-	b.buis(Vector3(x1, 1.62, 0.62), Vector3(x1 + 0.05, 1.62, 0.62), 0.085, 0.085, tm.m.rubber, 16)
-	# bruine bovenkant met afgeronde ramen: drie voor, twee opzij (voorste in de deur), drie achter
-	const Y1 := HUT_TOP
-	var br := 2.0 * HUT_B / 3.0
-	for k in 3:
-		var z0 := -HUT_B + br * k
-		var paneel := [Vector2(z0, RAAM_Y), Vector2(z0 + br, RAAM_Y), Vector2(z0 + br, Y1), Vector2(z0, Y1)]
-		var raam := v.rond([Vector2(z0 + 0.10, RAAM_Y + 0.16), Vector2(z0 + br - 0.10, RAAM_Y + 0.16), Vector2(z0 + br - 0.10, Y1 - 0.13), Vector2(z0 + 0.10, Y1 - 0.13)], 0.10)
-		for r: float in [1.0, -1.0]:
-			var x := x1 if r > 0.0 else x0
-			v.wand(paneel, raam, func(p: Vector2, uit: float) -> Vector3: return Vector3(x + r * uit, p.y, p.x), Vector3(r, 0, 0), m.bruin, m.binnen, m.ruit)
-	for zij: float in [-1.0, 1.0]:
-		var op := func(p: Vector2, uit: float) -> Vector3: return Vector3(p.x, p.y, zij * (HUT_B + uit))
-		var n := Vector3(0, 0, zij)
-		for deel: Array in [[x0, -6.72], [-6.72, -5.95], [-5.95, x1]]:
-			var a: float = deel[0]
-			var c: float = deel[1]
-			v.wand([Vector2(a, RAAM_Y), Vector2(c, RAAM_Y), Vector2(c, Y1), Vector2(a, Y1)],
-				v.rond([Vector2(a + 0.10, RAAM_Y + 0.16), Vector2(c - 0.10, RAAM_Y + 0.16), Vector2(c - 0.10, Y1 - 0.13), Vector2(a + 0.10, Y1 - 0.13)], 0.10), op, n, m.bruin, m.binnen, m.ruit)
-		for x: float in [x0, x1]:
-			b.buis(Vector3(x, RAAM_Y, zij * HUT_B), Vector3(x, Y1, zij * HUT_B), 0.03, 0.03, m.bruin, 8)
-		# deur in het midden: lijst, onderpaneel, klink
-		for x: float in [-6.72, -5.95]:
-			b.doos(x - 0.025, x + 0.025, 1.05, Y1 - 0.02, zij * HUT_B, zij * (HUT_B + 0.03), m.bruin)
-		b.doos(-6.69, -5.98, 1.08, RAAM_Y, zij * HUT_B, zij * (HUT_B + 0.018), m.bruin)
-		b.buis(Vector3(-6.60, 1.98, zij * (HUT_B + 0.05)), Vector3(-6.48, 1.98, zij * (HUT_B + 0.05)), 0.012, 0.012, tm.m.rvs, 8)
-	b.doos(x1, x1 + 0.03, RAAM_Y - 0.03, RAAM_Y + 0.02, -HUT_B - 0.02, HUT_B + 0.02, m.bruin)
-	# wit dak met overstek, twee zonnepanelen
-	b.doos(x0 - 0.16, x1 + 0.20, Y1, Y1 + 0.035, -HUT_B - 0.17, HUT_B + 0.17, m.bruin)
-	_bol_dak(x0 - 0.18, x1 + 0.22, HUT_B + 0.19, Y1 + 0.095, 0.05, m.wit)
-	for zij: float in [-1.0, 1.0]:
-		b.doos(x0 - 0.18, x1 + 0.22, Y1 + 0.035, Y1 + 0.10, zij * (HUT_B + 0.17), zij * (HUT_B + 0.19), m.wit)
-		b.doos(-6.40, -5.35, Y1 + 0.17, Y1 + 0.20, zij * 0.06, zij * 1.12, tm.m.zonnepaneel)
-		for z: float in [0.06, 1.12]:
-			b.doos(-6.42, -5.33, Y1 + 0.13, Y1 + 0.205, zij * z - 0.015, zij * z + 0.015, tm.m.zink)
-	# stuurstand
-	b.doos(-5.95, x1 - D, 1.14, 2.06, -0.75, 0.75, m.binnen)
-	var mid := Vector3(-6.12, 2.06, 0.0)
-	v.ring(mid, Vector3.RIGHT, 0.36, 0.02, tm.m.bord)
-	for k in 8:
-		var r := Vector3(0, cos(TAU * k / 8.0), sin(TAU * k / 8.0))
-		b.buis(mid, mid + r * 0.46, 0.014, 0.018, tm.m.bord, 6)
+	hut = AvontuurStuurhut.new(self)
+	hut.bouw()

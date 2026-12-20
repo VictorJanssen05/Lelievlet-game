@@ -16,6 +16,7 @@ const GROEPEN := {
 	"uitleg": ["Uitleg en meten", "zeilen"],
 	"wal": ["Aan wal", "wal"],
 	"rib": ["RIB varen", "rib"],
+	"schip": ["Avontuur varen", "schip"],
 	"algemeen": ["Algemeen", "altijd"],
 }
 
@@ -69,6 +70,16 @@ const ACTIES := {
 	"rib_trim_in": ["rib", "Motor intrimmen", KEY_Q, [], false],
 	"rib_trim_uit": ["rib", "Motor uittrimmen", KEY_E, [], false],
 
+	"schip_vooruit": ["schip", "Handel naar voren (vooruit, meer toeren)", KEY_W, [KEY_UP], false],
+	"schip_achteruit": ["schip", "Handel naar achteren (minder toeren, achteruit)", KEY_S, [KEY_DOWN], false],
+	"schip_bb": ["schip", "Stuurwiel naar bakboord", KEY_A, [KEY_LEFT], false],
+	"schip_sb": ["schip", "Stuurwiel naar stuurboord", KEY_D, [KEY_RIGHT], false],
+	"schip_neutraal": ["schip", "Handel in neutraal", KEY_Q, [], true],
+	"schip_motor": ["schip", "Motor starten of stoppen", KEY_E, [], true],
+	"schip_stuurhut": ["schip", "Stuurhut omhoog of omlaag", KEY_U, [], true],
+	"schip_trossen": ["schip", "Trossen los of vast", KEY_L, [], true],
+	"schip_hoorn": ["schip", "Scheepshoorn", KEY_SPACE, [], false],
+
 	"boordpaneel": ["algemeen", "Boordpaneel", KEY_TAB, [], true],
 	"instappen": ["algemeen", "In- en uitstappen", KEY_ENTER, [KEY_KP_ENTER], true],
 	"camera": ["algemeen", "Andere camera", KEY_C, [], true],
@@ -97,7 +108,7 @@ const NAMEN := {KEY_SPACE: "Spatie", KEY_LEFT: "Links", KEY_RIGHT: "Rechts", KEY
 	KEY_KP_ADD: "Num +", KEY_KP_SUBTRACT: "Num -", KEY_COMMA: ",", KEY_PERIOD: ".", KEY_SLASH: "/", KEY_SEMICOLON: ";",
 	KEY_BRACKETLEFT: "[", KEY_BRACKETRIGHT: "]", KEY_BACKSLASH: "\\", KEY_APOSTROPHE: "'", KEY_QUOTELEFT: "`"}
 
-## Wat de speler nu doet: "zeilen", "wal" of "rib". main.gd houdt dit bij.
+## Wat de speler nu doet: "zeilen", "wal", "rib" of "schip" (de Avontuur). main.gd houdt dit bij.
 static var waar := "zeilen"
 ## true = een menu ligt over het spel terwijl het doorloopt (samen zeilen): toetsen sturen de boot dan niet.
 static var blok := false
