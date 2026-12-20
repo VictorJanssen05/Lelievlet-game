@@ -80,6 +80,17 @@ C_D,i = C_L² / (π e AR)
 
 De relatieve snelheid moet op het aangrijpingspunt worden berekend. Dus niet alleen de snelheid van het zwaartepunt: ook gier- en rolbeweging dragen bij via `ω × r`. Het model doet dit op meerdere plaatsen al.
 
+### Correctie in deze branch: aspectverhouding en zwaard-neerstroming
+
+De aspectverhouding is nu per type vlak op de juiste geometrische span gebaseerd:
+
+- zwaard en roer: `AR = ondergedompelde span² / planform-oppervlak`;
+- lateraal rompoppervlak: `AR = live waterlijnlengte² / lateraal geprojecteerd oppervlak` (de langsscheepse romp is hier de span, niet de diepgang).
+
+De eerdere code gebruikte voor alle drie `2 × diepte² / oppervlak`. Dat behandelde de romp alsof de diepgang de span was en verdubbelde bovendien de aspectverhouding van zwaard en roer zonder geometrische grond. Dat gaf een onjuiste lifthelling en geïnduceerde weerstand. De Prandtl-neerstromingshoek achter het zwaard gebruikt nu `αᵢ = CL / (π e AR)`, met de ingestelde overdrachtsfactor als aparte schaal voor hoeveel van die zoghoek het roer bereikt. De oude factor `2` en het ontbreken van `e` zijn verwijderd.
+
+De actuele `AR`-waarden zijn ook beschikbaar in de telemetrie (`zwaard_aspect_ratio`, `roer_aspect_ratio`, `romp_lateraal_aspect_ratio`) zodat het effect zichtbaar en controleerbaar blijft. Dit is een geometrisch beter onderbouwde benadering; het maakt de romp nog niet tot een gevalideerde 2D/3D foil-oplossing.
+
 De huidige CLR-diagnose is bedoeld voor de vaste laterale vlakken (zwaard + romp), zodat de natuurlijke balans van de boot niet door de stuurinput van het roer wordt weggerekend. Het roer wordt apart gerapporteerd.
 
 ### Correctie in deze branch: exacte CLR uit resulterende belasting
