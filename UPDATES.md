@@ -10,7 +10,7 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
-| Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), interieur A-framehal. | Klaar (deze ronde) | 2026-12-20 |
+| Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Volgende kleine stappen: scouts aan wal, meer aanwijzingen (vlaggen hijsen, mastenkraan), interieur A-framehal, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
 ---
 
@@ -35,6 +35,19 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-20 — Haven-details: meertouwen, stootkussens, eenden, waterlelies, clubhuisbord
+- **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
+- **Werkpakket:** buiten de WP's — wereld (lijstje "haven" uit *Actief in bewerking*)
+- **Wat is er veranderd:**
+  - Afgemeerde vletten en boten hebben **meertouwen**: hek naar de steiger, boeg naar een **meerpaal** (wit kopje). De binnenste sloep ligt met twee lijnen aan de kade, de RWV-boten met de kop naar de kade.
+  - **MS Bink** ligt met blauwe **stootkussens** en twee lijnen tegen de onderste steiger.
+  - **Clubhuisbord** "SCOUTING MAASGROEP 18" op het balkon van de A-framehal (naar het water).
+  - **Eenden** (woerd + vrouwtje) peddelen rustig rondjes in de haven en in het haventje; **waterlelies** met witte en roze bloemen in de hoeken bij Stella Maris en de RWV.
+  - Drie witte boten aan de RWV-kade (satellietfoto); de botsing van de A-framehal past nu ook om de aanbouw.
+- **Bestanden:** nieuw `scripts/world/harbour_details.gd` (+ `.uid`); gewijzigd `scripts/world/maasgroep_builder.gd` (aanroepen + `update`), `scripts/world/maasgroep_site.gd`.
+- **Getest:** `test_kade`, `test_loods`, `test_tender`, `test_walker`, `test_sail`, `test_menu` groen; met beeld bekeken (steiger, MS Bink, hal, waterlelies).
+- **Let op:** alles is puur beeld, geen botsing (eenden en lelies zijn klein genoeg).
 
 ### 2026-12-20 — Terreinen aan de haven opnieuw naar de satellietfoto + groene loods met de Mariner
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)

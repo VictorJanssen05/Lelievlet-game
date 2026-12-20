@@ -94,13 +94,16 @@ func _layout() -> void:
 		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 13.5 + 2.6 * float(k), "dir": Vector2(-1, 0), "kind": "vlet"})
 	# Onderste steiger, zuidkant: MS Bink langszij, kop het water op (vrij van de monding van het haventje)
 	berths.append({"a": 12.0 + 0.9 + BINK_BEAM * 0.5 + 0.3, "d": 5.5 + BINK_LEN * 0.5, "dir": Vector2(0, 1), "kind": "bink"})
+	# RWV: drie witte boten met de kop naar de kade (satellietfoto, onderrand)
+	for aa: float in [28.0, 31.4, 34.8]:
+		berths.append({"a": aa, "d": 3.2, "dir": Vector2(0, -1), "kind": "wit"})
 	# Jouw vlet: zuidkant van de onderste steiger, voorbij MS Bink, kop het water op
 	player_berth = {"a": 12.0 + 0.9 + VLET_HALF_BEAM + 0.4, "d": 34.0, "dir": Vector2(0, 1)}
 	player_spawn = Vector2(12.0, 31.8)
 
 	# ---- gebouwen (massief)
 	buildings.append({"name": "stella_maris", "a0": -31.0, "a1": -16.0, "d0": -29.0, "d1": -8.0})
-	buildings.append({"name": "aframe", "a0": 1.5, "a1": 13.6, "d0": -22.0, "d1": -5.0})
+	buildings.append({"name": "aframe", "a0": 1.6, "a1": 15.4, "d0": -22.2, "d1": -4.8})
 	buildings.append({"name": "tussenlid", "a0": 1.2, "a1": 5.5, "d0": -24.0, "d1": -22.0})
 	buildings.append({"name": "rwv", "a0": 26.0, "a1": 37.0, "d0": -38.0, "d1": -15.0})
 	buildings.append({"name": "tent", "a0": 28.0, "a1": 31.5, "d0": -13.0, "d1": -5.0})
