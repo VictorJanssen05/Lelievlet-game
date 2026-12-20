@@ -91,6 +91,14 @@ var panel_stall: PackedFloat32Array = PackedFloat32Array()
 var panel_alpha_deg: PackedFloat32Array = PackedFloat32Array()
 var panel_wrong_side: PackedByteArray = PackedByteArray()
 var panel_force: PackedVector3Array = PackedVector3Array()
+# Orthogonal decomposition of each resultant panel load in its local flow/span basis.
+var panel_lift_force: PackedVector3Array = PackedVector3Array()
+var panel_drag_force: PackedVector3Array = PackedVector3Array()
+var panel_span_force: PackedVector3Array = PackedVector3Array()
+var panel_decomposition_valid: PackedByteArray = PackedByteArray()
+var total_lift_force: Vector3 = Vector3.ZERO
+var total_drag_force: Vector3 = Vector3.ZERO
+var total_span_force: Vector3 = Vector3.ZERO
 var panel_center: PackedVector3Array = PackedVector3Array()
 var panel_normal: PackedVector3Array = PackedVector3Array()
 var panel_chord_dir: PackedVector3Array = PackedVector3Array()
@@ -171,7 +179,8 @@ func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int 
 	panel_dp_n.resize(n_total); panel_dp_lee.resize(n_total)
 	panel_luff.resize(n_total); panel_backwind.resize(n_total); panel_stall.resize(n_total)
 	panel_alpha_deg.resize(n_total); panel_wrong_side.resize(n_total)
-	panel_force.resize(n_total); panel_center.resize(n_total); panel_normal.resize(n_total)
+	panel_force.resize(n_total); panel_lift_force.resize(n_total); panel_drag_force.resize(n_total); panel_span_force.resize(n_total); panel_decomposition_valid.resize(n_total)
+	panel_center.resize(n_total); panel_normal.resize(n_total)
 	panel_chord_dir.resize(n_total); panel_v_eff.resize(n_total)
 	panel_tt_windward.resize(n_total); panel_tt_leeward.resize(n_total)
 
@@ -291,6 +300,27 @@ func _build_sail_panels(nodes: PackedVector3Array, nu: int, nv: int, offset: int
 			panel_center[k] = bnd
 			panel_normal[k] = n_vec
 			panel_chord_dir[k] = c_hat
+
+
+## Decompose a panel resultant into orthogonal lift, drag and spanwise components.
+## relative_air_velocity uses the solver's force convention: viscous drag is parallel to it.
+## Returns valid=false when the flow/span basis is degenerate; the original force is never altered.
+static func decompose_panel_force(force: Vector3, relative_air_velocity: Vector3, span_direction: Vector3, panel_normal_dir: Vector3) -> Dictionary:
+	var speed_sq := relative_air_velocity.length_squared()
+	if speed_sq < 1e-10:
+		return {"valid": false, "lift": Vector3.ZERO, "drag": Vector3.ZERO, "span": Vector3.ZERO}
+	var drag_dir := relative_air_velocity / sqrt(speed_sq)
+	var span_perp := span_direction - drag_dir * span_direction.dot(drag_dir)
+	if span_perp.length_squared() < 1e-10:
+		span_perp = panel_normal_dir - drag_dir * panel_normal_dir.dot(drag_dir)
+	if span_perp.length_squared() < 1e-10:
+		return {"valid": false, "lift": Vector3.ZERO, "drag": Vector3.ZERO, "span": Vector3.ZERO}
+	var span_dir := span_perp.normalized()
+	var lift_dir := drag_dir.cross(span_dir).normalized()
+	var drag_force := drag_dir * force.dot(drag_dir)
+	var lift_force := lift_dir * force.dot(lift_dir)
+	var span_force := span_dir * force.dot(span_dir)
+	return {"valid": true, "lift": lift_force, "drag": drag_force, "span": span_force}
 
 
 static func pivot_is_usable(pivot: float, matrix_scale: float) -> bool:
@@ -611,6 +641,7 @@ func solve(
 
 	# Pass 3: Per-panel Kutta-Joukowski + Kirchhoff Lift + Viola LE Suction + Arredondo-Galeana LEV
 	total_force = Vector3.ZERO; total_torque = Vector3.ZERO
+	total_lift_force = Vector3.ZERO; total_drag_force = Vector3.ZERO; total_span_force = Vector3.ZERO
 	main_force = Vector3.ZERO; jib_force = Vector3.ZERO
 	main_torque = Vector3.ZERO; jib_torque = Vector3.ZERO
 	main_boom_torque_y = 0.0; main_gaff_torque_y = 0.0
@@ -653,6 +684,11 @@ func solve(
 			panel_wrong_side[k] = 0; panel_v_eff[k] = v_base
 			panel_tt_windward[k] = 1.0; panel_tt_leeward[k] = 1.0
 			panel_force[k] = f_drag
+			var inactive_parts := decompose_panel_force(f_drag, v_base, dl, n_vec)
+			panel_decomposition_valid[k] = 1 if inactive_parts.valid else 0
+			panel_lift_force[k] = inactive_parts.lift; panel_drag_force[k] = inactive_parts.drag; panel_span_force[k] = inactive_parts.span
+			if inactive_parts.valid:
+				total_lift_force += inactive_parts.lift; total_drag_force += inactive_parts.drag; total_span_force += inactive_parts.span
 			jib_force += f_drag
 			var r_cg0 := b_pt - cg_local
 			jib_torque += r_cg0.cross(f_drag)
@@ -774,6 +810,12 @@ func solve(
 		var f_ind := v_hat * (q_dyn * area * cd_ind * (1.0 - w_sep))
 		var f_sep_vec := n_strip * (dp_sep_n * area)
 		var f_panel := f_att * (1.0 - w_sep) + f_ind + f_sep_vec * w_sep + f_visc
+
+		var force_parts := decompose_panel_force(f_panel, v_eff, dl, n_vec)
+		panel_decomposition_valid[k] = 1 if force_parts.valid else 0
+		panel_lift_force[k] = force_parts.lift; panel_drag_force[k] = force_parts.drag; panel_span_force[k] = force_parts.span
+		if force_parts.valid:
+			total_lift_force += force_parts.lift; total_drag_force += force_parts.drag; total_span_force += force_parts.span
 
 		panel_dp_n[k] = dp_n; panel_dp_lee[k] = dp_lee
 		panel_luff[k] = luff; panel_backwind[k] = bw; panel_stall[k] = w_sep; panel_alpha_deg[k] = alpha_strip
