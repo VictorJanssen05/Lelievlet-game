@@ -765,6 +765,9 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var draft_ref := z_wl - float(cfg["hydrostatica"]["kiel_z"])   # design draft (config table)
 	var diep := -draft_ref * draft_fac * 0.5
 	var water_fy := 0.0; var water_n := 0.0; var water_yfx := 0.0
+	var zwaard_fx := 0.0; var zwaard_fy := 0.0
+	var romp_lateraal_fx := 0.0; var romp_lateraal_fy := 0.0
+	var roer_fx := 0.0; var roer_fy := 0.0
 
 	# Centreboard
 	var zw_cfg: Dictionary = ah["zwaard"]
@@ -791,6 +794,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fh_z := q_z * (-cd_z * ey - sg_z * cl_z * ex)
 		fz_val = fh_z
 		var fy_z := fh_z * cphi
+		zwaard_fx = fx_z; zwaard_fy = fy_z
 		board_side_force = fy_z
 		fx_tot += fx_z; fy_tot += fy_z
 		k_tot += y_z * (fh_z * sphi) - z_z * fy_z
@@ -818,6 +822,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fh_rl := q_rl * (-cdcl_rl.y * ey - sg_rl * cdcl_rl.x * ex)
 		fr_val = fh_rl
 		var fy_rl := fh_rl * cphi
+		romp_lateraal_fx = fx_rl; romp_lateraal_fy = fy_rl
 		fx_tot += fx_rl; fy_tot += fy_rl
 		k_tot += y_rl * (fh_rl * sphi) - diep * fy_rl
 		var dn_rl := (x_rl - x_cg_vs) * fy_rl - y_rl * fx_rl
@@ -869,6 +874,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fh_ro := q_ro * (-cdcl_ro.y * ey - sg_ro * cl_ro * ex)
 		froer = fh_ro
 		var fy_ro := fh_ro * cphi
+		roer_fx = fx_ro; roer_fy = fy_ro
 		rudder_side_force = fy_ro
 		fx_tot += fx_ro; fy_tot += fy_ro
 		k_tot += y_ro * (fh_ro * sphi) - z_ro * fy_ro
@@ -1075,11 +1081,24 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"clr_x_m": clr,
 		"clr_resultant_defined": bool(clr_result.defined),
 		"ce_clr_lead_m": ce - clr,
+		"sail_Fx_N": f_local.x,
+		"sail_Fport_N": -f_local.z,
+		"sail_Fup_N": f_local.y,
+		"grootzeil_Fx_N": vlm.main_force.x * main_hoist,
+		"grootzeil_Fport_N": -vlm.main_force.z * main_hoist,
+		"fok_Fx_N": vlm.jib_force.x * jib_hoist,
+		"fok_Fport_N": -vlm.jib_force.z * jib_hoist,
 		"sail_lateral_force_N": -f_local.z,
 		"sail_yaw_moment_Nm": t_local.y,
 		"water_lateral_force_N": water_fy,
 		"water_yaw_moment_Nm": water_n,
 		"water_lateral_fx_moment_Nm": water_yfx,
+		"zwaard_Fx_N": zwaard_fx,
+		"zwaard_Fport_N": zwaard_fy,
+		"romp_lateraal_Fx_N": romp_lateraal_fx,
+		"romp_lateraal_Fport_N": romp_lateraal_fy,
+		"roer_Fx_N": roer_fx,
+		"roer_Fport_N": roer_fy,
 		"zwaard_lateral_force_N": board_side_force,
 		"roer_lateral_force_N": rudder_side_force,
 		"sum_force_surge_N": fx_tot,
