@@ -297,7 +297,7 @@
       "clmax": 1.0,
       "cd0": 0.015,
       "rendement_e": 0.75,
-      "max_hoek_graden": 40.0,
+      "max_hoek_graden": 85.0,
       "max_draaisnelheid_graden_s": 150.0,
       "neerstroming_factor": 0.8,
       "_neerstroming_uitleg": "Deel van de neerstroming achter het zwaard (2*CL/(pi*AR)) dat het roer voelt. 1 = volledige zoghoek, 0 = geen. Schatting 0.6-1.0.",
