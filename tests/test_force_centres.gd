@@ -55,5 +55,32 @@ func _init() -> void:
 	var icr_straight := BoatPhysics.instantaneous_centre_of_rotation(2.0, 0.0, 0.001)
 	_assert(not bool(icr_straight["defined"]), "ICR is undefined at near-zero yaw rate")
 
+	# +/-85 degrees at the stock can be only +/-25 relative to the water.
+	for side in [-1.0, 1.0]:
+		var alpha := BoatPhysics.rudder_incidence(1.0, -side * sqrt(3.0), side * deg_to_rad(85.0), 0.0)
+		_assert(absf(rad_to_deg(alpha) - side * 25.0) < 1e-5, "Local incidence follows lateral inflow on either tack")
+
+	var boat := BoatPhysics.new()
+	var model := ModelData.new()
+	var water := EnvState.new()
+	water.wind_speed = 0.0
+	water.gust_enabled = false
+	water.rebuild_waves()
+	if not model.load_from_file() or not boat.load_config():
+		quit(1)
+		return
+	boat.init_geometry(model)
+	boat.reset_state(0.0, 0.0, 0.0)
+	var peak_force := 0.0
+	for frame in range(60):
+		# Hold all six velocities at zero, including heave and pitch.
+		boat.u = 0.0; boat.v = 0.0; boat.vy = 0.0
+		boat.p_roll = 0.0; boat.q_pitch = 0.0; boat.r = 0.0
+		boat.step({"rudder": 1.0}, water, null, 1.0 / 60.0)
+		peak_force = maxf(peak_force, absf(float(boat.telemetry.roer_Fx_N)) + absf(boat.rudder_side_force))
+		water.sim_time += 1.0 / 60.0
+	_assert(peak_force < 1e-6 and absf(boat.rudder_stock_moment_Nm) < 1e-6, "No rudder load in still water at rest")
+	_assert(absf(rad_to_deg(boat.rudder * boat.rudder_max_angle_rad) - 85.0) < 1e-5, "Manual helm reaches 85 degrees")
+
 	print("\n%s: %d failure(s)" % ["OK" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)

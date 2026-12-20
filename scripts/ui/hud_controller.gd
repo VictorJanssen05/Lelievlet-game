@@ -757,6 +757,7 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 			"CE %s · CLR %s · lead %s\n" % [ce_text, clr_text, lead_text] +
 			"Zwaard %.0f N · roer %.0f N · laterale romp/zwaard %.0f N\n" % [float(t.get("zwaard_lateral_force_N", phys.board_side_force)), float(t.get("roer_lateral_force_N", phys.rudder_side_force)), float(t.get("water_lateral_force_N", phys.lat_force))] +
 			"Water zwaard %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("zwaard_inflow_speed_ms", 0.0)), float(t.get("zwaard_alpha_deg", 0.0)), float(t.get("zwaard_dynamic_pressure_Pa", 0.0))] +
+			"Gier (+ BB) · zeil %+.0f · romp/zwaard %+.0f · roer %+.0f Nm\n" % [float(t.get("zeilen_gier_Nm", 0.0)), float(t.get("romp_zwaard_gier_Nm", 0.0)), float(t.get("roer_gier_Nm", 0.0))] +
 			"Water roer %.2f m/s · α %.1f° · q %.0f Pa\n" % [float(t.get("roer_inflow_speed_ms", 0.0)), float(t.get("roer_alpha_deg", 0.0)), float(t.get("roer_dynamic_pressure_Pa", 0.0))] +
 			"ΣF: vooruit %+.0f N · bakboord %+.0f N | ΣM: helling %+.0f · gieren %+.0f Nm\n" % [float(t.get("sum_force_surge_N", 0.0)), float(t.get("sum_force_sway_N", 0.0)), float(t.get("sum_moment_roll_Nm", 0.0)), float(t.get("sum_moment_yaw_Nm", 0.0))] +
 			"Draaicentrum t.o.v. CG: %s\n" % icr_text +

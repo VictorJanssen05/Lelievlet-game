@@ -299,8 +299,10 @@
       "rendement_e": 0.75,
       "max_hoek_graden": 85,
       "max_draaisnelheid_graden_s": 150,
+      "zog_snelheidsfactor": 0.9,
+      "_zog_uitleg": "Fossati §7.2.1, vgl. 7.9. Geschatte verhouding van lokale langsstroming in het zog bij rechtuit varen met zwaard neer. Geen meting aan de vlet.",
       "neerstroming_factor": 0.8,
-      "_neerstroming_uitleg": "Deel van de neerstroming achter het zwaard (2*CL/(pi*AR)) dat het roer voelt. 1 = volledige zoghoek, 0 = geen. Schatting 0.6-1.0.",
+      "_neerstroming_uitleg": "Overdracht van de geïnduceerde hoek CL/(π e AR) naar het roer. Het effect neemt af bij dwarsstroming en opgehaald zwaard.",
       "_uitleg": "De roeruitslag is maximaal 85° per kant. De lokale waterstroming bepaalt de invalshoek. Langsscheepse positie van het roerdrukpunt in de fysica-coördinaat (m). Afgeleid uit het midden van de x-bounds van het roermesh in data/lelievlet.json: (-2.9093 + -1.9272)/2 + 2.85 = 0.432 m. Dit is een eerste geometrische benadering van het drukpunt; de werkelijke drukverdeling verschuift met invalshoek en stroming."
     },
     "romp_lateraal": {

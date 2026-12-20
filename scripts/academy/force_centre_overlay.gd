@@ -5,6 +5,8 @@ extends Node3D
 ## CE/CLR are longitudinal resultant centres; their displayed heights are explanatory projections,
 ## not a claim that the full 3D pressure centroid has been solved.
 
+var _rudder: MeshInstance3D
+var _rudder_label: Label3D
 var _ce: MeshInstance3D
 var _clr: MeshInstance3D
 var _cg: MeshInstance3D
@@ -16,6 +18,10 @@ var _arm_mesh: ImmediateMesh
 
 
 func _ready() -> void:
+	_rudder = _make_marker(Color(0.3, 1.0, 0.4), 0.10)
+	_rudder_label = _make_label(Color(0.5, 1.0, 0.6))
+	add_child(_rudder)
+	add_child(_rudder_label)
 	_ce = _make_marker(Color(1.0, 0.20, 0.72), 0.15)
 	_clr = _make_marker(Color(0.10, 0.88, 1.0), 0.15)
 	_cg = _make_marker(Color(1.0, 0.82, 0.12), 0.12)
@@ -79,6 +85,12 @@ func update_from_physics(phys: BoatPhysics) -> void:
 	_ce_label.visible = _ce.visible
 	_clr_label.visible = _clr.visible
 	var boat_xform := phys.get_boat_transform()
+	var cp: Vector3 = phys.telemetry.get("roer_cp_local", Vector3.ZERO)
+	_rudder.visible = phys.telemetry.has("roer_cp_local")
+	_rudder_label.visible = _rudder.visible
+	_rudder.global_position = boat_xform * cp
+	_rudder_label.global_position = _rudder.global_position + Vector3.DOWN * 0.4
+	_rudder_label.text = "Roer  %+.0f Nm" % float(phys.telemetry.get("roer_gier_Nm", 0.0))
 	# CE is the resultant aerodynamic lateral-force centre. Its x comes from the live force/moment
 	# resultant; y is taken from the VLM sail-force centroid for a useful 3D indication.
 	var ce_local := Vector3(phys.ce, phys.vlm.ce_local.y, 0.0)

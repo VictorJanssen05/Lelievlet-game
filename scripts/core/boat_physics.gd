@@ -902,15 +902,26 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var diep_ro := float(ro_cfg["diepte_m"])
 	# Rudder planform aspect ratio: submerged span^2 / planform area.
 	var ar_ro := diep_ro * diep_ro / maxf(opp_ro, 1e-4)
-	var z_ro := diep - diep_ro * 0.5
-	var y_ro := -z_ro * sphi
-	var ux_ro := u_water - r * y_ro
-	var uy_ro := (v_water + r * (x_ro - x_cg_vs) - p_roll * z_ro) * cphi
+	# Fossati §§7.2–7.4: evaluate relative velocity at the appendage, not at CG.
+	# Fixed reference at half span below the calibrated still-water line.
+	var rudder_cp_model := Vector3(x_ro - 2.85, hydro.keel_y_local + hydro.rest_keel_depth - 0.5 * diep_ro, 0.0)
+	var rudder_cp_world := pos + basis * rudder_cp_model
+	var rudder_arm := rudder_cp_model - cg_l
+	var wave_ro := env.wave_orbital_vel(rudder_cp_world.x, rudder_cp_world.z, rudder_cp_world.y, t)
+	var flow_ro := basis_inv * (vel_w - wave_ro) + omega_local.cross(rudder_arm)
+	# Eq. 7.9 is an upright, forward-flow estimate. Fade the wake out of line,
+	# with the board raised and in reverse. Preserve the local cross-flow.
+	var wake_share := board * pow(maxf(0.0, flow_ro.x) / maxf(1e-4, Vector2(flow_ro.x, flow_ro.z).length()), 2.0)
+	var wake_speed := clampf(float(ro_cfg.get("zog_snelheidsfactor", 0.9)), 0.0, 1.0)
+	var ux_ro := flow_ro.x * lerpf(1.0, wake_speed, wake_share)
+	var uy_ro := -flow_ro.z
 	var vl_ro := sqrt(ux_ro * ux_ro + uy_ro * uy_ro)
 	# Prandtl lifting-line downwash: alpha_i = CL / (pi * e * AR), scaled by the configured transfer factor.
-	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * cl_z / (PI * maxf(0.1, float(zw_cfg["rendement_e"])) * ar_z)) if (board > 0.05 and ar_z > 0.0 and ux_ro > 0.0) else 0.0
+	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * wake_share * cl_z / (PI * maxf(0.1, float(zw_cfg["rendement_e"])) * ar_z)) if (board > 0.05 and ar_z > 0.0 and ux_ro > 0.0) else 0.0
 	var froer := 0.0; var a_roer := 0.0
 	rudder_stock_moment_Nm = 0.0
+	var rudder_moment := Vector3.ZERO
+	var rudder_vertical := 0.0
 	var rudder_loaded := vl_ro >= 1e-4 and opp_ro > 0.0 and ar_ro > 0.0 and in_water > 0.5
 	if rudder_loaded:
 		a_roer = rudder_incidence(ux_ro, uy_ro, roer_vs, neer)
@@ -922,16 +933,19 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fx_ro := q_ro * (-cdcl_ro.y * ex + cl_ro * ey)
 		var fh_ro := q_ro * (-cdcl_ro.y * ey - cl_ro * ex)
 		froer = fh_ro
-		var fy_ro := fh_ro * cphi
-		# Convert the force and its application point to the model frame, then project r x F onto the actual raked stock axis.
-		var rudder_cp_model := Vector3(x_ro - 2.85, z_wl + z_ro, -y_ro)
-		var rudder_force_model := Vector3(fx_ro, fh_ro * sphi, -fy_ro)
+		# Use the same point for velocity, stock load and torque about CG.
+		var rudder_force_model := Vector3(fx_ro, 0.0, -fh_ro)
+		var rudder_world := basis * rudder_force_model
 		rudder_stock_moment_Nm = (rudder_cp_model - rudder_stock_point_model).cross(rudder_force_model).dot(rudder_stock_axis_model)
-		roer_fx = fx_ro; roer_fy = fy_ro
-		rudder_side_force = fy_ro
-		fx_tot += fx_ro; fy_tot += fy_ro
-		k_tot += y_ro * (fh_ro * sphi) - z_ro * fy_ro
-		n_tot += (x_ro - x_cg_vs) * fy_ro - y_ro * fx_ro
+		rudder_moment = rudder_arm.cross(rudder_force_model)
+		roer_fx = rudder_world.dot(fwd)
+		roer_fy = rudder_world.dot(port)
+		rudder_vertical = rudder_world.y
+		rudder_side_force = roer_fy
+		fx_tot += roer_fx; fy_tot += roer_fy
+		k_tot += rudder_moment.x
+		n_tot += rudder_moment.y
+		m_pitch += rudder_moment.z
 
 	# No independent helm impulse: at zero local flow all rudder loads vanish.
 
@@ -1029,7 +1043,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var dv := (fy_tot - m_x * u * r) / m_y
 	var heave_added_mass_ratio := maxf(0.0, float(d_cfg.get("toegevoegde_massa_verticaal", 0.45)))
 	var heave_residual_damping := maxf(0.0, float(d_cfg.get("heave_residuele_demping_per_s", 0.35)))
-	var ay := (hydro.buoy_force_world.y + hydro.damp_force_world.y - mass * G) / (mass * (1.0 + heave_added_mass_ratio))
+	var ay := (hydro.buoy_force_world.y + hydro.damp_force_world.y + rudder_vertical - mass * G) / (mass * (1.0 + heave_added_mass_ratio))
 
 	u += du * dt
 	v += dv * dt
@@ -1189,6 +1203,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"zwaard_ondergedompeld_oppervlak_m2": opp_z,
 		"zwaard_blootstellingsfractie": board_exposed_fraction,
 		"roer_inflow_speed_ms": vl_ro,
+		"roer_zog_factor": lerpf(1.0, wake_speed, wake_share),
+		"roer_gier_Nm": rudder_moment.y,
+		"zeilen_gier_Nm": t_local.y,
+		"romp_zwaard_gier_Nm": water_n,
+		"roer_cp_local": rudder_cp_model,
 		"roer_local_forward_flow_ms": ux_ro,
 		"roer_local_lateral_flow_ms": uy_ro,
 		"roer_angle_deg": rad_to_deg(roer_vs),
