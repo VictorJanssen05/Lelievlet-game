@@ -110,6 +110,7 @@ Wat nog ontbreekt voor een volledig inzichtelijke en fysisch controleerbare helm
 3. de resulterende helmstokbelasting via de werkelijke helmstoklengte en overbrenging;
 4. validatie van het snelheidsveld achter zwaard en romp, in plaats van alleen een globale downwashfactor;
 5. een controle dat roerhoek, roerdrukpunt en roerbelasting consistent uit dezelfde lokale stroming komen.
+6. live lokale instroomsnelheid, invalshoek en dynamische druk bij zwaard en roer zichtbaar maken (nu toegevoegd aan T-telemetrie).
 
 Een speler kan op toetsenbord geen echte kracht voelen, maar de game kan de helmstokbelasting wel tonen, laten trillen via controller-feedback en in de uitleg gebruiken.
 
