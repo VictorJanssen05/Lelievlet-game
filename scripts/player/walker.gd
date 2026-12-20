@@ -8,8 +8,8 @@ extends Node3D
 ##   update(dt)         -> after the physics step: move the sailor, keep the moored boat at its spot
 ## The walking sailor has the helmsman's look; while you walk, the helmsman in the boat is hidden.
 
-const WALK_V := 1.7
-const RUN_V := 3.6
+const WALK_V := 3.4             # m/s, bewust 2x een echte wandelpas: het terrein is groot (Casper, 2026-12-21)
+const RUN_V := 7.2              # rennen blijft ruim 2x zo snel als lopen
 const SWIM_V := 0.9
 const BOARD_R := 3.0
 const PIER_DECK := MaasgroepSite.JETTY_H
@@ -285,6 +285,6 @@ func update(dt: float) -> void:
 	phase += dt * (2.6 if swim else TAU * (0.9 + speed * 0.42) / 2.0 * minf(1.0, speed / 0.3 + 0.2))
 	sailor.global_position = p
 	sailor.rotation = Vector3(0.0, PI / 2.0 - hdg, 0.0)
-	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > 2.4 else ("walk" if speed > 0.15 else "stand"))))
+	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > (WALK_V + RUN_V) * 0.5 else ("walk" if speed > 0.15 else "stand"))))
 	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
 	near = _boat_dist() < BOARD_R and absf(p.y - main.phys.pos.y) < 1.6

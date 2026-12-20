@@ -47,6 +47,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Lopen in Vrij rondzeilen 2x zo snel
+- **Door:** Casper (via Claude)
+- **Wat is er veranderd:**
+  - Het poppetje loopt nu 3,4 m/s in plaats van 1,7 m/s (`Walker.WALK_V`); rennen (Shift) gaat mee van 3,6 naar 7,2 m/s, zodat rennen sneller blijft dan lopen. Zwemmen is niet veranderd.
+  - De ren-animatie begint nu pas halverwege lopen en rennen (5,3 m/s), anders zou het gewone lopen er als rennen uitzien.
+- **Werkpakket:** geen (losse wens van Casper).
+- **Gewijzigde bestanden:** `scripts/player/walker.gd`, `UPDATES.md`.
+- **Getest:** headless `test_walker`, `test_kade`, `test_loods`, `test_tender` (0 fouten) en `test_sail` (43/43). Niet in de editor bekeken hoe de loopanimatie er op deze snelheid uitziet.
+
 ### 2026-12-21 — Manoeuvre-Lab: fysieke steiger-afstandsmeting (`DockClearance`) + fix M11, M12 en M14
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
