@@ -226,7 +226,7 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		var g: Node3D = null
 		var y := 0.0
 		if kind == "wachtschip":
-			g = _build_wachtschip()
+			g = AvontuurBuilder.new().build(tm)
 		elif kind == "wit" or kind == "motor":
 			g = _small_boat(kind == "motor")
 		elif boat_builder != null:
@@ -260,49 +260,6 @@ func _small_boat(motor: bool) -> Node3D:
 	else:
 		_box(Vector3(0.25, 0.1, B - 0.2), -0.3, 0.6, 0.0, _m_white(), 0.0, g)
 		_box(Vector3(0.25, 0.1, B - 0.2), -1.4, 0.6, 0.0, _m_white(), 0.0, g)
-	return g
-
-
-## Wachtschip Avontuur: lang woonschip, donkerrode romp met zwarte onderkant, crème opbouw met
-## patrijspoorten, stuurhut achter, zonnepaneel en gele berghoutstreep. Lokaal +X = boeg.
-func _build_wachtschip() -> Node3D:
-	var g := Node3D.new()
-	g.name = "Avontuur"
-	var L := MaasgroepSite.WACHT_LEN; var B := MaasgroepSite.WACHT_BEAM
-	var hull_red := _mat("wacht_red", Color(0.42, 0.08, 0.08), 0.6)
-	var cream := _mat("wacht_cream", Color(0.88, 0.80, 0.62), 0.7)
-	_box(Vector3(L - 3.0, 1.1, B), -1.5, -0.25, 0.0, _m_black(), 0.0, g)
-	_box(Vector3(L - 3.0, 1.0, B), -1.5, 0.75, 0.0, hull_red, 0.0, g)
-	# Spitse boeg: ruit (45° gedraaide doos) waarvan de voorste helft uit de romp steekt
-	var bs := B / sqrt(2.0)
-	_box(Vector3(bs, 1.1, bs), L * 0.5 - 3.0, -0.25, 0.0, _m_black(), PI * 0.25, g)
-	_box(Vector3(bs, 1.0, bs), L * 0.5 - 3.0, 0.75, 0.0, hull_red, PI * 0.25, g)
-	_box(Vector3(bs - 0.07, 0.08, bs - 0.07), L * 0.5 - 3.0, 1.28, 0.0, _m_deck(), PI * 0.25, g)
-	_box(Vector3(L - 2.8, 0.12, B + 0.04), -1.5, 1.1, 0.0, _mat("wacht_yellow", Color(0.95, 0.72, 0.10), 0.5), 0.0, g)
-	_box(Vector3(L - 3.4, 0.08, B - 0.1), -1.5, 1.28, 0.0, _m_deck(), 0.0, g)
-	_box(Vector3(14.0, 1.4, B - 1.2), -1.0, 1.95, 0.0, cream, 0.0, g)
-	_box(Vector3(14.4, 0.12, B - 0.9), -1.0, 2.7, 0.0, _mat("wacht_roof", Color(0.45, 0.30, 0.18), 0.7), 0.0, g)
-	_box(Vector3(2.2, 0.05, 1.6), 1.5, 2.8, 0.0, _m_solar(), 0.0, g)
-	for k in 8:
-		for s: float in [-1.0, 1.0]:
-			var p := _cyl(0.17, 0.06, -7.0 + float(k) * 1.8, 2.0, s * (B - 1.2) * 0.5, _m_black(), g)
-			p.rotation.x = PI * 0.5
-	# Stuurhut achter
-	_box(Vector3(2.8, 2.2, B - 1.2), -10.0, 2.35, 0.0, cream, 0.0, g)
-	_box(Vector3(3.0, 0.14, B - 0.9), -10.0, 3.5, 0.0, _mat("wacht_roof", Color(0.45, 0.30, 0.18), 0.7), 0.0, g)
-	_box(Vector3(0.05, 0.8, B - 1.6), -8.58, 2.9, 0.0, _m_glass(), 0.0, g)
-	# Naam op beide boegen
-	for zij: float in [-1.0, 1.0]:
-		var lbl := Label3D.new()
-		lbl.text = "AVONTUUR"
-		lbl.font_size = 64
-		lbl.pixel_size = 0.006
-		lbl.modulate = Color(0.95, 0.95, 0.95)
-		lbl.outline_modulate = Color(0.1, 0.1, 0.1)
-		lbl.double_sided = false
-		lbl.position = Vector3(L * 0.5 - 5.0, 0.75, zij * (B * 0.5 + 0.03))
-		lbl.rotation.y = 0.0 if zij > 0.0 else PI
-		g.add_child(lbl)
 	return g
 
 

@@ -10,7 +10,7 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
-| Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), wachtschip Avontuur naar de foto's, realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
+| Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
 ---
 
@@ -35,6 +35,17 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-20 — Wachtschip Avontuur nagemaakt naar de foto's
+- **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
+- **Werkpakket:** buiten de WP's (terrein)
+- **Wat is er veranderd:**
+  - De blokkerige Avontuur is vervangen door een echt model: lange donkerrode romp met een volle ronde kop en kont, brede zwarte voorsteven, zwart-gele streep met gele klossen, en een hoog roer met geel halfrond vlak.
+  - Erop: crème roef met patrijspoorten en koekoek, bruine stuurhut met ramen rondom, stuurwiel en zonnepanelen, roef achter, mast met lampen, uitlaten, ankers, ankerlier, reddingsboeien, vlag en de naam in geel op beide boegen.
+  - Ligplaats, lengte, breedte en botsing zijn niet veranderd.
+- **Bestanden:** nieuw `scripts/render/avontuur_builder.gd`, `avontuur_uitrusting.gd` en `bouw_vormen.gd` (ramen, ringen en letters die Bink en Avontuur delen); gewijzigd `bink_builder.gd`, `bink_uitrusting.gd`, `maasgroep_builder.gd`.
+- **Getest:** alle headless tests groen, behalve het al bekende T2-04 in `test_tier2`. Beelden van Ultra en Laag naast de foto's gelegd. Snelheid op Ultra (RTX 4060 laptop): 52-54 fps met en 55-56 fps zonder het nieuwe schip. **Niet getest:** met de hand spelen.
+- **Let op voor teamgenoten:** maten zijn geschat van foto's. Je kunt nog niet aan boord lopen.
 
 ### 2026-12-20 — MS Bink echt nagemaakt (op de kant), zeilknoppen alleen in de boot
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)

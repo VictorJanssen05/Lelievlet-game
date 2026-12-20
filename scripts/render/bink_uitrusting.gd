@@ -35,15 +35,6 @@ static func _rand(x: float) -> float:
 	return BinkBuilder.zeeg(BinkBuilder.s_van(x))
 
 
-func _ring(c: Vector3, as_: Vector3, r: float, dik: float, mat: Material, n := 24) -> void:
-	var u := as_.cross(Vector3.UP if absf(as_.y) < 0.9 else Vector3.RIGHT).normalized()
-	var v := as_.cross(u)
-	for i in n:
-		var p := c + (u * cos(TAU * i / n) + v * sin(TAU * i / n)) * r
-		var q := c + (u * cos(TAU * (i + 1) / n) + v * sin(TAU * (i + 1) / n)) * r
-		b.buis(p, q, dik, dik, mat, 8)
-
-
 func _stuurstand() -> void:
 	var voor := BinkBuilder.HUT_VOOR - 0.07
 	b.doos(0.72, voor, 1.16, 1.22, 0.02, 0.95, t.bord)
@@ -56,7 +47,7 @@ func _stuurstand() -> void:
 	# stuurwiel
 	var as_ := Vector3(-0.93, 0.36, 0.0).normalized()
 	var mid := Vector3(0.60, 1.16, 0.48)
-	_ring(mid, as_, 0.20, 0.016, t.bord)
+	o.v.ring(mid, as_, 0.20, 0.016, t.bord)
 	b.buis(Vector3(0.78, 1.09, 0.48), mid + as_ * 0.02, 0.025, 0.035, t.rvs, 10)
 	var dw := as_.cross(Vector3.BACK).normalized()
 	for k in 3:
@@ -187,7 +178,7 @@ func _dekzeil() -> void:
 			var p := _zeil_pt(l, zij)
 			var s := BinkBuilder.s_van(p.x)
 			b.buis(p, BinkBuilder.huid(s, -0.05, zij) + Vector3(0, 0, zij * 0.012), 0.006, 0.006, m.bies, 5)
-			_ring(p + Vector3(0, 0.02, zij * 0.004), Vector3(0, 0, 1), 0.016, 0.005, t.rvs, 8)
+			o.v.ring(p + Vector3(0, 0.02, zij * 0.004), Vector3(0, 0, 1), 0.016, 0.005, t.rvs, 8)
 
 
 ## Waar de boot op staat: stapels balken onder de kiel en schuine stutten met een klos tegen de kim.
@@ -241,7 +232,7 @@ func _dekspullen() -> void:
 	b.buis(Vector3(3.12, 1.97, 0.0), Vector3(3.18, 1.98, 0.0), 0.034, 0.034, t.lampglas, 10)
 	# opgeschoten landvast op het voordek en pikhaak langs de kajuit
 	for k in 4:
-		_ring(Vector3(3.92, _rand(3.92) + 0.005 + 0.022 * k, 0.26), Vector3.UP, 0.12 - 0.008 * k, 0.011, m.bies, 18)
+		o.v.ring(Vector3(3.92, _rand(3.92) + 0.005 + 0.022 * k, 0.26), Vector3.UP, 0.12 - 0.008 * k, 0.011, m.bies, 18)
 	b.buis(Vector3(1.35, 1.10, -1.27), Vector3(2.90, 1.24, -1.03), 0.014, 0.014, t.bord, 8)
 	b.buis(Vector3(-4.74, 0.22, -0.7), Vector3(-4.80, 0.22, -0.7), 0.04, 0.04, t.rubber, 12)   # uitlaat
 
@@ -257,27 +248,6 @@ func _onderwater() -> void:
 
 
 # ================================================================ letters
-func _letter(tekst: String, hoog: float, pos: Vector3, rechts: Vector3, n: Vector3) -> void:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Cambria", "DejaVu Serif", "Liberation Serif", "serif"])
-	f.font_weight = 700
-	f.generate_mipmaps = true
-	var l := Label3D.new()
-	l.font = f
-	l.text = tekst
-	l.font_size = 96
-	l.pixel_size = hoog / 67.0       # hoofdletters zijn ongeveer 0,7 x de lettergrootte
-	l.modulate = Color(0.86, 0.86, 0.84)
-	l.outline_size = 0
-	l.shaded = true
-	l.double_sided = false
-	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
-	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	var op := n.cross(rechts).normalized()
-	l.transform = Transform3D(Basis(op.cross(n).normalized(), op, n), pos)
-	o.g.add_child(l)
-
-
 func _letters() -> void:
 	const TEKST := "ARM-24"
 	const STAP := [0.0, 0.145, 0.30, 0.425, 0.53, 0.65]
@@ -289,10 +259,10 @@ func _letters() -> void:
 			var y := BinkBuilder.zeeg(s) - 0.27
 			var n := BinkBuilder.huid_n(s, y, zij)
 			var rechts := (BinkBuilder.huid(s + 0.01, y, zij) - BinkBuilder.huid(s - 0.01, y, zij)) * zij
-			_letter(TEKST[i], 0.155, BinkBuilder.huid(s, y, zij) + n * 0.006, rechts, n)
+			o.v.letter(o.g, TEKST[i], 0.155, BinkBuilder.huid(s, y, zij) + n * 0.006, rechts, n)
 		# naambord op de stuurhut
 		var nb := BinkBuilder.hut_n(zij)
 		var mid := Vector3(0.40, 1.27, zij * o.hut_z(1.27))
 		for laag: Array in [[0.80, 0.225, 0.010, m.bies], [0.775, 0.20, 0.016, m.bord]]:
 			b.balk_as(mid + nb * float(laag[2]) * 0.5, Vector3(float(laag[0]) * 0.5, 0, 0), nb.cross(Vector3.RIGHT) * float(laag[1]) * 0.5, nb * float(laag[2]) * 0.5, laag[3])
-		_letter("MS BINK", 0.105, mid + nb * 0.021, Vector3.RIGHT * zij, nb)
+		o.v.letter(o.g, "MS BINK", 0.105, mid + nb * 0.021, Vector3.RIGHT * zij, nb)

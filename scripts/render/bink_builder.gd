@@ -17,6 +17,7 @@ var g := Node3D.new()
 var b := TerreinBouwer.new()
 var tm: TerreinMaterialen
 var fijn := true
+var v: BouwVormen
 var m := {}
 
 
@@ -25,6 +26,7 @@ func build(mat: TerreinMaterialen) -> Node3D:
 	tm = mat
 	fijn = Grafisch.wil("detail")
 	b.facet = tm.facetten()
+	v = BouwVormen.new(b, tm.m.rubber, fijn)
 	_materialen()
 	_romp()
 	_dek()
@@ -239,94 +241,13 @@ func _kajuit() -> void:
 			var k := _kaj(raam[0])
 			var mid := Vector2(raam[0], k.x + k.y * 0.52)
 			var h := Vector2(raam[1], raam[2]) * 0.5
-			var vorm := _rond([mid + Vector2(-h.x, -h.y), mid + Vector2(h.x, -h.y), mid + Vector2(h.x, h.y), mid + Vector2(-h.x, h.y)], h.y * 0.85)
+			var vorm := v.rond([mid + Vector2(-h.x, -h.y), mid + Vector2(h.x, -h.y), mid + Vector2(h.x, h.y), mid + Vector2(-h.x, h.y)], h.y * 0.85)
 			var op := func(p: Vector2, uit: float) -> Vector3:
 				var kk := _kaj(p.x)
 				var f := clampf((p.y - kk.x) / kk.y, 0.0, 0.97)
 				return Vector3(p.x, p.y, zij * (_kaj_w(p.x) * pow(1.0 - pow(f, 8.33), 0.12) + uit))
-			_lijst(vorm, op, Vector3(0, 0, zij), 0.030, 0.016)
-			_schijf(vorm, op, Vector3(0, 0, zij), 0.008, m.gordijn)
-
-
-# ================================================================ vormen met een raam erin
-## Veelhoek met afgeronde hoeken.
-func _rond(h: Array, r: float) -> Array:
-	var uit := []
-	var n := h.size()
-	var stap := 6 if fijn else 3
-	for i in n:
-		var p: Vector2 = h[i]
-		var a: Vector2 = p + ((h[(i + n - 1) % n] as Vector2) - p).limit_length(r)
-		var c: Vector2 = p + ((h[(i + 1) % n] as Vector2) - p).limit_length(r)
-		for k in stap + 1:
-			var t := float(k) / stap
-			uit.append(a.lerp(p, t).lerp(p.lerp(c, t), t))
-	return uit
-
-
-static func _mid(v: Array) -> Vector2:
-	var c := Vector2.ZERO
-	for p: Vector2 in v:
-		c += p
-	return c / v.size()
-
-
-## Waar de straal uit c onder `hoek` de veelhoek raakt.
-static func _straal(v: Array, c: Vector2, hoek: float) -> Vector2:
-	var ver := c + Vector2(cos(hoek), sin(hoek)) * 20.0
-	var beste := c
-	for i in v.size():
-		var q: Variant = Geometry2D.segment_intersects_segment(c, ver, v[i], v[(i + 1) % v.size()])
-		if q != null and c.distance_to(q) > c.distance_to(beste):
-			beste = q
-	return beste
-
-
-func _schijf(vorm: Array, op: Callable, n: Vector3, uit: float, mat: Material) -> void:
-	var c := _mid(vorm)
-	for i in vorm.size():
-		b._vlak([op.call(c, uit), op.call(vorm[i], uit), op.call(vorm[(i + 1) % vorm.size()], uit)], n, mat)
-
-
-## Rubber raamlijst van `br` breed die `dik` uitsteekt.
-func _lijst(vorm: Array, op: Callable, n: Vector3, br: float, dik: float) -> void:
-	var c := _mid(vorm)
-	for i in vorm.size():
-		var p: Vector2 = vorm[i]
-		var q: Vector2 = vorm[(i + 1) % vorm.size()]
-		if p.distance_to(q) < 1e-5:
-			continue
-		var pb := p + (p - c).normalized() * br
-		var qb := q + (q - c).normalized() * br
-		var pm := p.lerp(pb, 0.5)
-		var qm := q.lerp(qb, 0.5)
-		var zij: Vector3 = (op.call(pb, 0.0) - op.call(p, 0.0)).normalized()
-		b._vlak([op.call(p, 0.0), op.call(q, 0.0), op.call(qm, dik), op.call(pm, dik)], (n - zij).normalized(), tm.m.rubber)
-		b._vlak([op.call(pm, dik), op.call(qm, dik), op.call(qb, -0.002), op.call(pb, -0.002)], (n + zij).normalized(), tm.m.rubber)
-
-
-## Vlakke wand met raamopening: buitenkant, binnenkant, dagkant, rubber en glas.
-func _wand(buiten: Array, raam: Array, op: Callable, n: Vector3) -> void:
-	const D := 0.035
-	var c := _mid(raam)
-	var hoeken := []
-	for p: Vector2 in buiten + raam:
-		hoeken.append(fposmod((p - c).angle(), TAU))
-	hoeken.sort()
-	for i in hoeken.size():
-		var h0: float = hoeken[i]
-		var h1: float = hoeken[(i + 1) % hoeken.size()]
-		if absf(h1 - h0) < 1e-4:
-			continue
-		var r0 := _straal(raam, c, h0)
-		var r1 := _straal(raam, c, h1)
-		var w0 := _straal(buiten, c, h0)
-		var w1 := _straal(buiten, c, h1)
-		b._vlak([op.call(r0, 0.0), op.call(r1, 0.0), op.call(w1, 0.0), op.call(w0, 0.0)], n, m.wit)
-		b._vlak([op.call(r0, -D), op.call(r1, -D), op.call(w1, -D), op.call(w0, -D)], -n, m.binnen)
-		b._vlak([op.call(r0, 0.0), op.call(r1, 0.0), op.call(r1, -D), op.call(r0, -D)], (op.call(c, 0.0) - op.call(r0, 0.0)).normalized(), tm.m.rubber)
-	_lijst(raam, op, n, 0.032, 0.016)
-	_schijf(raam, op, n, -0.018, m.ruit)
+			v.lijst(vorm, op, Vector3(0, 0, zij), 0.030, 0.016)
+			v.schijf(vorm, op, Vector3(0, 0, zij), 0.008, m.gordijn)
 
 
 # ================================================================ stuurhut
@@ -347,16 +268,16 @@ func _stuurhut() -> void:
 	for zij: float in [-1.0, 1.0]:
 		var n := hut_n(zij)
 		var op := func(p: Vector2, uit: float) -> Vector3: return Vector3(p.x, p.y, zij * hut_z(p.y)) + n * uit
-		_wand([Vector2(ax, 0.82), Vector2(HUT_VOOR, 0.95), Vector2(HUT_VOOR, RUIT), Vector2(0.80, TOP), Vector2(ax, TOP)],
-			_rond([Vector2(-0.20, 1.50), Vector2(0.92, 1.55), Vector2(0.64, 2.04), Vector2(-0.18, 2.04)], 0.13), op, n)
+		v.wand([Vector2(ax, 0.82), Vector2(HUT_VOOR, 0.95), Vector2(HUT_VOOR, RUIT), Vector2(0.80, TOP), Vector2(ax, TOP)],
+			v.rond([Vector2(-0.20, 1.50), Vector2(0.92, 1.55), Vector2(0.64, 2.04), Vector2(-0.18, 2.04)], 0.13), op, n, m.wit, m.binnen, m.ruit)
 		# ronde hoekstijlen
 		b.buis(Vector3(HUT_VOOR - 0.02, RUIT - 0.02, zij * (hut_z(RUIT) - 0.02)), Vector3(0.78, TOP, zij * (hut_z(TOP) - 0.02)), 0.035, 0.035, m.wit, 12)
 		b.buis(Vector3(HUT_VOOR - 0.03, 0.95, zij * (hut_z(0.95) - 0.03)), Vector3(HUT_VOOR - 0.02, RUIT, zij * (hut_z(RUIT) - 0.02)), 0.035, 0.035, m.wit, 12)
 		# voorruit, in twee helften
 		var opv := func(p: Vector2, uit: float) -> Vector3:
 			return Vector3(lerpf(HUT_VOOR, 0.80, p.y / lang), lerpf(RUIT, TOP, p.y / lang), zij * p.x) + nv * uit
-		_wand([Vector2(0.0, 0.0), Vector2(hut_z(RUIT) - 0.02, 0.0), Vector2(hut_z(TOP) - 0.02, lang), Vector2(0.0, lang)],
-			_rond([Vector2(0.07, 0.13), Vector2(hut_z(RUIT) - 0.13, 0.13), Vector2(hut_z(TOP) - 0.12, lang - 0.10), Vector2(0.07, lang - 0.10)], 0.10), opv, nv)
+		v.wand([Vector2(0.0, 0.0), Vector2(hut_z(RUIT) - 0.02, 0.0), Vector2(hut_z(TOP) - 0.02, lang), Vector2(0.0, lang)],
+			v.rond([Vector2(0.07, 0.13), Vector2(hut_z(RUIT) - 0.13, 0.13), Vector2(hut_z(TOP) - 0.12, lang - 0.10), Vector2(0.07, lang - 0.10)], 0.10), opv, nv, m.wit, m.binnen, m.ruit)
 		b.buis(opv.call(Vector2(0.45, lang - 0.07), 0.03), opv.call(Vector2(0.62, 0.22), 0.025), 0.008, 0.006, tm.m.rubber, 6)
 		# wang onder de zonneklep
 		for dz: float in [0.005, 0.03]:
