@@ -113,6 +113,16 @@ R_ICR = sqrt(u_G² + v_G²) / |r|
 
 Deze waarden worden nu live berekend en getoond. Bij `r ≈ 0` ligt het ICR wiskundig zeer ver weg en wordt het als onbepaald getoond. Dit is een kinematisch draaicentrum op dat moment, niet automatisch het fysieke draaipunt of de draaicirkel over een volledige manoeuvre.
 
+### Nieuwe diagnose: lift/weerstand per zeilpaneel
+
+De VLM bewaart nu voor elk actief paneel een orthogonale ontbinding van de reeds berekende resulterende paneelkracht in lokale lift-, drag- en spanwise componenten. De lokale drag-as ligt langs de relatieve luchtstroming volgens de tekenconventie van de solver; de span-as wordt loodrecht op die stroming geprojecteerd en de lift-as staat loodrecht op beide.
+
+De ontbinding reconstrueert de oorspronkelijke paneelkracht exact:
+`F_panel = F_lift + F_drag + F_span`.
+De arrays `panel_lift_force`, `panel_drag_force`, `panel_span_force` en `panel_decomposition_valid` zijn beschikbaar in `SailVLM`; de totale componentvectoren worden ook geaccumuleerd.
+
+**Belangrijke interpretatie:** dit is een diagnose van de resulterende kracht in een lokaal orthogonaal assenstelsel. Het is nog geen onafhankelijke berekening van afzonderlijke profiel-lift- en profielweerstandscoëfficiënten. De onderliggende paneelkracht bevat de huidige Kutta–Joukowski-, stall-, geïnduceerde- en viscose bijdragen. Bij een ongedefinieerde lokale basis (bijvoorbeeld nul instroomsnelheid) wordt de ontbinding expliciet ongeldig gemarkeerd; de oorspronkelijke kracht blijft ongewijzigd.
+
 ## 5. Roer: wat er al gebeurt en wat nog ontbreekt
 
 Het huidige model berekent onder meer:
