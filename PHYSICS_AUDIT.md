@@ -91,6 +91,10 @@ De eerdere code gebruikte voor alle drie `2 × diepte² / oppervlak`. Dat behand
 
 De actuele `AR`-waarden zijn ook beschikbaar in de telemetrie (`zwaard_aspect_ratio`, `roer_aspect_ratio`, `romp_lateraal_aspect_ratio`) zodat het effect zichtbaar en controleerbaar blijft. Dit is een geometrisch beter onderbouwde benadering; het maakt de romp nog niet tot een gevalideerde 2D/3D foil-oplossing.
 
+### Correctie in deze branch: gedeeltelijk opgehaald zwaard
+
+De ondergedompelde span van het draaizwaard werd al gemodelleerd als `diepte × (0,25 + 0,75 × stand)`, maar het oppervlak liep terug met `max(0,03, stand)`. Daardoor kreeg het model bij een opgehaald zwaard nog maar 3% oppervlak terwijl het tegelijk 25% van de span onder water hield. Dat leverde een kunstmatig hoge aspectverhouding en een onjuiste kracht op. Het oppervlak schaalt nu met dezelfde blootstellingsfractie als de span. De telemetrie toont zowel `zwaard_ondergedompeld_oppervlak_m2` als `zwaard_blootstellingsfractie`.
+
 De huidige CLR-diagnose is bedoeld voor de vaste laterale vlakken (zwaard + romp), zodat de natuurlijke balans van de boot niet door de stuurinput van het roer wordt weggerekend. Het roer wordt apart gerapporteerd.
 
 ### Correctie in deze branch: exacte CLR uit resulterende belasting
