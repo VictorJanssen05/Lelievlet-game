@@ -78,6 +78,8 @@ var boom: float = 0.3           # Visual/compass boom angle (rad, + = starboard)
 var jib: float = 0.3            # Visual/compass jib angle (rad, + = starboard)
 var rudder: float = 0.0         # -1..1 (+ = turn starboard)
 var rudder_max_angle_rad: float = deg_to_rad(85.0)
+var free_helm_drive := 0.0
+var free_helm_added_inertia := 0.0
 var rudder_rate: float = 0.0
 var rudder_accel: float = 0.0
 var _prev_roer_vs: float = 0.0
@@ -495,6 +497,8 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	u = 0.0; v = 0.0; r = 0.0; p_roll = 0.0; vy = 0.0; q_pitch = 0.0
 	boom = 0.0; jib = 0.0
 	rudder = 0.0; rudder_rate = 0.0; rudder_accel = 0.0
+	free_helm_drive = 0.0
+	free_helm_added_inertia = 0.0
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
 	board_sep = 0.0
 	rudder_sep = 0.0; rudder_sep_dyn = 0.0; rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
@@ -644,6 +648,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var max_rate := deg_to_rad(float(ro_cfg.get("max_draaisnelheid_graden_s", 150.0)))
 	# Slew the physical blade towards the chosen helm angle.
 	var roer_vs := move_toward(-rudder * max_roer_rad, target_roer_vs, max_rate * maxf(dt, 0.0))
+	if input.get("free_helm", false):
+		# Blade and tiller inertia (kg m^2), viscous hinge damping (Nm s/rad).
+		# Integrate the water's acceleration reaction as added inertia.
+		var inertia := 2.5 + free_helm_added_inertia
+		var rate := (inertia * rudder_rate + dt * free_helm_drive) / (inertia + dt * 3.0)
+		roer_vs = clampf(_prev_roer_vs + dt * clampf(rate, -max_rate, max_rate), -max_roer_rad, max_roer_rad)
 	rudder = -roer_vs / max_roer_rad if max_roer_rad > 1e-8 else 0.0
 	rudder_rate = (roer_vs - _prev_roer_vs) / maxf(dt, 1e-4)
 	rudder_accel = clampf((rudder_rate - _prev_roer_rate) / maxf(dt, 1e-4), -12.0, 12.0)
@@ -1018,6 +1028,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Prandtl lifting-line downwash: alpha_i = CL / (pi * e * AR), scaled by the configured transfer factor.
 	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * wake_share * cl_z / (PI * maxf(0.1, float(zw_cfg["rendement_e"])) * ar_z)) if (board > 0.05 and ar_z > 0.0 and ux_ro > 0.0) else 0.0
 	var froer := 0.0; var a_roer := 0.0
+	free_helm_drive = 0.0
+	free_helm_added_inertia = 0.0
 	rudder_stock_moment_Nm = 0.0
 	var rudder_moment := Vector3.ZERO
 	var rudder_vertical := 0.0
@@ -1065,6 +1077,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var rudder_force_model := Vector3(fx_ro, 0.0, -fh_ro)
 		var rudder_world := basis * rudder_force_model
 		rudder_stock_moment_Nm = (rudder_cp_model - rudder_stock_point_model).cross(rudder_force_model).dot(rudder_stock_axis_model)
+		var normal := Vector3(n_x, 0.0, -n_h)
+		var lever := (rudder_cp_model - axis_pt).cross(normal).dot(ax_ro) * ROER_CP_DRAAI
+		var added := RHO_W * PI * b_half * b_half * b_half * diep_ro * (1.0 - rudder_ventilation)
+		free_helm_added_inertia = maxf(0.0, -lever * added)
+		free_helm_drive = ROER_CP_DRAAI * rudder_stock_moment_Nm - lever * added * rudder_accel
 		rudder_moment = rudder_arm.cross(rudder_force_model)
 		roer_fx = rudder_world.dot(fwd)
 		roer_fy = rudder_world.dot(port)
