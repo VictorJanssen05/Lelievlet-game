@@ -42,6 +42,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Fok op de echte hoekpunten (Claude)
+- **Fok uit de bootgegevens:** het doek gebruikt nu `zeilen.fok.hoekpunten_xz` uit `data/vlet_physics.json` (4,0 m², hals op het kettinkje, schoothoek op x 0,54 m: vrijwel boven het leioog). Was een geschatte schoothoek op x 1,25 m (~3 m²), waardoor de schoot vooral naar achteren trok en het achterlijk slap stond.
+- **Schootlengte:** tabel wordt bij het opstarten uit de echte fokvoet en het leioog berekend (zelfde fokhoeken per schootstand als eerst; dichter dan recht boven het leioog kan niet: ~26°).
+- **Gemeten (55° ware wind, 12 kn, schoot aan):** 3,7 kn (was 3,2). Fok L/D 3,9 (was 3,0), 183 N; pijl 10° achter de loodlijn (was 15–27°). Twist van de fok nog 22° (33° onderin → 55° bovenin).
+- **Open punt:** met gevierde fokkenschoot (0,4) knikt het achterste deel van de bovenste fok naar binnen (negatieve druk op een naar loef gebogen achterlijk houdt zichzelf in stand). Volgende stap.
+- **Test:** `test_strijken` aangepast aan de 4,0 m² fok: alleen fok < 0,9 × vol; alleen grootzeil > 0,5 × vol (gemeten: vol 2,02, fok 1,65, groot 1,53 m/s).
+
 ### 2026-12-20 — Grootzeil trekt beter, fok soepeler en eerlijker doek (Claude)
 - **Loslaten van de stroming (`sail_vlm.gd`):** statische scheidingskromme nu in Leishman-Beddoes-vorm (S1 = 3,0°, S2 = 2,3°) in plaats van een brede logistische kromme die bij 17° al 26% liet loslaten. Grootzeil alleen: CF 0,70 → 0,82 bij 22°; met fok ~200 N tegen ~80 N voor de fok (55° ware wind, 12 kn).
 - **Fok fijner:** 6×5 panelen/knooppunten in plaats van 4×3 (VLM en doek). De knik in het achterlijk is weg.

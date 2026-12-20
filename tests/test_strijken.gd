@@ -95,8 +95,9 @@ func _initialize() -> void:
 	print("  halve wind 3 Bft: alles %.2f · alleen fok %.2f · alleen groot %.2f · voor top en takel %.2f m/s (vooruit %.2f)" % [full["v"], jib_only["v"], main_only["v"], bare["v"], bare["u"]])
 	_assert(not (full["nan"] or jib_only["nan"] or main_only["nan"] or bare["nan"]), "Geen NaN met gestreken zeilen")
 	_assert(float(full["v"]) > 1.2, "Met beide zeilen vaart hij normaal (> 1,2 m/s)")
-	_assert(float(jib_only["v"]) < float(full["v"]) * 0.8 and float(jib_only["v"]) > 0.3, "Op alleen de fok nog vaart, maar duidelijk minder")
-	_assert(float(main_only["v"]) < float(full["v"]) and float(main_only["v"]) > float(jib_only["v"]), "Alleen grootzeil: trager dan vol, sneller dan alleen fok")
+	# Fok = 4,0 m2 (zeilen.fok in vlet_physics.json, was 2,6 m2): halve wind trekt hij alleen nog een flink eind.
+	_assert(float(jib_only["v"]) < float(full["v"]) * 0.9 and float(jib_only["v"]) > 0.3, "Op alleen de fok nog vaart, maar duidelijk minder")
+	_assert(float(main_only["v"]) < float(full["v"]) and float(main_only["v"]) > 0.5 * float(full["v"]), "Alleen grootzeil: trager dan vol, maar nog goed varen (%.2f m/s)" % float(main_only["v"]))
 	_assert(absf(float(bare["u"])) < float(full["v"]) * 0.3, "Voor top en takel, zwaard op: hooguit 30%% van de normale vaart vooruit (%.2f m/s)" % float(bare["u"]))
 	var pb: BoatPhysics = bare["phys"]
 	_assert(pb.main_hoist == 0.0 and pb.jib_hoist == 0.0 and pb.main_f == 0.0 and pb.jib_f == 0.0, "Gestreken zeilen geven 0 N zeilkracht")

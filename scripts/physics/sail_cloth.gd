@@ -443,7 +443,7 @@ func step_cloth(
 	jib_lead_pt = lead_pt
 	# Sheet length from the lead on the gunwale (measured with the lead in its base position, the shroud eye):
 	# sheet 0..1 gives the same jib angles as before (about 21 deg - the gunwale line - to 68 deg).
-	var rope_len := _schootlengte(sheet_norm)
+	var rope_len := sheet_length(sheet_norm)
 	var jib_rope_taut := false
 
 	for _iter in range(6):
@@ -466,7 +466,7 @@ func step_cloth(
 			var clew_idx := nu  # j = 0, i = nu
 			if jib_mode == "bak":
 				# Backed jib pulled firmly to WINDWARD gunwale (jib_lead_side = windward!) to push bow off wind!
-				var target_bak := Vector3(1.36, 0.90, jib_lead_side * 0.84)
+				var target_bak := Vector3(jib_clew_ref.x + 0.15, maxf(0.90, jib_clew_ref.y), jib_lead_side * 0.84)
 				pos[clew_idx] = pos[clew_idx].lerp(target_bak, 0.60)
 				jib_rope_taut = true
 			elif jib_mode != "los":
@@ -512,10 +512,39 @@ func step_cloth(
 const SCHOOT_LENGTE := [[0.0, 0.94], [0.2, 0.975], [0.3, 1.043], [0.4, 1.128], [0.5, 1.226], [0.6, 1.333], [0.8, 1.568], [1.0, 1.819]]
 
 
-static func _schootlengte(s: float) -> float:
-	var a: Array = SCHOOT_LENGTE[0]
-	for k in range(1, SCHOOT_LENGTE.size()):
-		var b: Array = SCHOOT_LENGTE[k]
+## Jib angle (deg from the centreline, at the clew) per sheet setting, kept from the old tuned table.
+const SCHOOT_HOEK := [[0.0, 21.4], [0.2, 27.4], [0.3, 33.0], [0.4, 39.2], [0.5, 44.2], [0.6, 49.1], [0.8, 58.7], [1.0, 68.3]]
+var sheet_table: Array = []
+
+
+## Sheet length (clew to lead) per sheet setting for the real jib: the clew swings on the foot round the
+## tack, at the angle of SCHOOT_HOEK, but never closer in than straight above the lead (the sheet cannot
+## pull the clew past its own lead).
+func build_sheet_table() -> void:
+	sheet_table = []
+	if not is_jib:
+		return
+	var foot := jib_clew_ref - jib_tack
+	var h := Vector2(foot.x, foot.z).length()
+	var lead := lead_punt(0.45, 1.0)
+	var d_min := 1e9
+	for k in range(0, 901):
+		var th := deg_to_rad(float(k) * 0.1)
+		var c := Vector3(jib_tack.x - h * cos(th), jib_clew_ref.y, h * sin(th))
+		d_min = minf(d_min, c.distance_to(lead))
+	for e in SCHOOT_HOEK:
+		var th := deg_to_rad(float(e[1]))
+		var c := Vector3(jib_tack.x - h * cos(th), jib_clew_ref.y, h * sin(th))
+		sheet_table.append([float(e[0]), maxf(c.distance_to(lead), d_min + 0.02)])
+	for k in range(1, sheet_table.size()):
+		sheet_table[k][1] = maxf(float(sheet_table[k][1]), float(sheet_table[k - 1][1]) + 0.005)
+
+
+func sheet_length(s: float) -> float:
+	var tab: Array = sheet_table if sheet_table.size() >= 2 else SCHOOT_LENGTE
+	var a: Array = tab[0]
+	for k in range(1, tab.size()):
+		var b: Array = tab[k]
 		if s <= float(b[0]):
 			return lerpf(float(a[1]), float(b[1]), clampf((s - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0))
 		a = b

@@ -217,11 +217,22 @@ func init_geometry(model: ModelData) -> void:
 	main_cloth.init_mainsail(5, 4, mast_x_local, boom_y, boom_len, throat_y, gaff_len)
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
 	var jib_h := jib_t.lerp(Vector3(mast_x_local + 0.04, mast_top - 0.10, 0.0), 0.97)
-	jib_cloth.init_jib(6, 5, jib_t, jib_h, Vector3(1.25, 0.95, 0.0))
+	var jib_c := Vector3(1.25, 0.95, 0.0)
+	# Real jib corners (data/vlet_physics.json zeilen.fok.hoekpunten_xz: hals, top, schoothoek in model
+	# metres, x from the transom, z up): game x = x - 2.85, y = z - 0.291. The clew sits almost straight
+	# above the sheet lead on the gunwale, so the sheet pulls the leech down instead of only aft.
+	var fok_cfg: Dictionary = cfg.get("zeilen", {}).get("fok", {})
+	var hp: Array = fok_cfg.get("hoekpunten_xz", [])
+	if hp.size() == 3:
+		jib_t = Vector3(float(hp[0][0]) - 2.85, float(hp[0][1]) - 0.291, 0.0)
+		jib_h = Vector3(float(hp[1][0]) - 2.85, float(hp[1][1]) - 0.291, 0.0)
+		jib_c = Vector3(float(hp[2][0]) - 2.85, float(hp[2][1]) - 0.291, 0.0)
+	jib_cloth.init_jib(6, 5, jib_t, jib_h, jib_c)
 	var oog: Array = tuig.get("fokleioog", [])
 	if oog.size() == 3:
 		jib_cloth.lead_oog = Vector3(float(oog[0]), float(oog[1]), float(oog[2]))
 	jib_cloth.dolboord = tuig.get("dolboord", [])
+	jib_cloth.build_sheet_table()
 
 	hydro.build_from_model(model, cfg)
 	mass = hydro.total_mass
