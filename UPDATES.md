@@ -39,6 +39,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Fix: spel kon crashen als de host van Samen zeilen stopt
+- **Door:** Sasha (via Claude Code)
+- **Werkpakket:** `WP-8.1` (bugfix)
+- **Wat is er veranderd:**
+  - Stopte de host, dan ruimde het spel de verbinding op terwijl Godot er nog mee bezig was. Dat gaf een crash op de Linux-bouwcomputer van GitHub en een vastloper in een proef op Windows. Het opruimen wacht nu tot Godot klaar is, bij de spelers en bij de server.
+- **Gewijzigde bestanden:** `scripts/net/net_client.gd`, `scripts/net/net_server.gd`, `tests/test_net.gd`.
+- **Getest:** `test_net.gd` groen op Windows, met een nieuwe test die de host tien keer laat stoppen. Op Linux pas te zien na de volgende build.
+- **Let op voor teamgenoten:** sluit een verbinding nooit direct in `peer_connected` of `peer_disconnected`; onthoud het en doe het na `poll()`.
+
+---
+
 ### 2026-12-20 — Samen zeilen op dezelfde wifi
 - **Door:** Sasha (via Claude Code)
 - **Werkpakket:** `WP-8.1` (deels: nog geen wedstrijd en geen windschaduw)

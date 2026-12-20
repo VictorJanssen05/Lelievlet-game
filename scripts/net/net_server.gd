@@ -20,6 +20,8 @@ var poort := 0
 var spelers := {}               # id -> {naam, look, plek}
 var _bekend := {}               # id -> {sinds, aantal, venster, beheerder}
 var _enet: ENetMultiplayerPeer = null
+## Wie er wegging: pas na poll() afhandelen, want de verbinding sluiten tijdens poll() laat Godot crashen.
+var _vertrokken: Array[int] = []
 var _zoek: PacketPeerUDP = null
 var _id := ""
 var _acc := 0.0
@@ -43,7 +45,7 @@ func start(instellingen: Dictionary = {}) -> Error:
 		return fout
 	poort = int(inst["poort"])
 	_enet.peer_connected.connect(_verbonden)
-	_enet.peer_disconnected.connect(_weg)
+	_enet.peer_disconnected.connect(func(id: int) -> void: _vertrokken.append(id))
 	_id = "%08x" % randi()
 	if bool(inst["vindbaar"]):
 		for p: int in NetProtocol.ZOEK_POORTEN:
@@ -93,6 +95,8 @@ func reken() -> void:
 
 func lees_berichten() -> void:
 	_enet.poll()
+	while not _vertrokken.is_empty():
+		_weg(_vertrokken.pop_front())
 	while _enet != null and _enet.get_available_packet_count() > 0:
 		var van := _enet.get_packet_peer()
 		var b := _enet.get_packet()

@@ -72,6 +72,7 @@ func _run() -> void:
 	_berichten()
 	_wereld()
 	await _samen()
+	await _host_stopt()
 	await _los_proces()
 	await _echt_spel()
 	print("DONE: %d failure(s)" % _fouten)
@@ -260,6 +261,29 @@ func _samen() -> void:
 	_assert(weg[0] != "" and srv._enet == null, "host weg: server stopt en de ander krijgt een melding")
 	for n: Node in [a, b, srv]:
 		n.free()
+
+
+## Op Linux crashte het spel hier (2026-12-20): verbinding opgeruimd tijdens haar eigen poll().
+func _host_stopt() -> void:
+	print("-- de host stopt, tien keer achter elkaar")
+	var goed := 0
+	for k in 10:
+		var s := NetServer.new()
+		root.add_child(s)
+		s.start({"poort": PP + 20 + k, "sleutel": "x", "stop_zonder_beheerder": true, "vindbaar": false})
+		var a := NetClient.new()
+		var b := NetClient.new()
+		for c: NetClient in [a, b]:
+			root.add_child(c)
+			c.verbind("127.0.0.1", PP + 20 + k, "Zeiler", {}, "x" if c == a else "")
+		await _wacht(5.0, func() -> bool: return a.staat == NetClient.Staat.BINNEN and b.staat == NetClient.Staat.BINNEN)
+		a.stop()
+		await _wacht(5.0, func() -> bool: return b.staat == NetClient.Staat.UIT)
+		goed += int(b.staat == NetClient.Staat.UIT and "host" in NetClient.melding and s._enet == null)
+		NetClient.melding = ""
+		for n: Node in [a, b, s]:
+			n.free()
+	_assert(goed == 10, "iedereen gaat netjes terug, zonder crash (%d van 10)" % goed)
 
 
 func _los_proces() -> void:
