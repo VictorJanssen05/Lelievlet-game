@@ -801,7 +801,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fz_val := 0.0; var a_z := 0.0; var cl_z := 0.0
 	board_side_force = 0.0
 	rudder_side_force = 0.0
-	var ar_z := 2.0 * diep_z * diep_z / maxf(opp_z, 1e-4)
+	# Planform aspect ratio of a single-sided fin: span^2 / planform area (not 2*span^2/S).
+	var ar_z := diep_z * diep_z / maxf(opp_z, 1e-4)
 	if vl_z >= 1e-4 and opp_z > 0.0 and in_water > 0.5:
 		a_z = atan2(uyz, absf(uxz))
 		var cdcl := _vleugel_coefficienten(a_z, ar_z, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
@@ -833,7 +834,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fr_val := 0.0
 	if vl_rl >= 1e-4 and opp_rl > 0.0 and in_water > 0.5:
 		var a_rl := atan2(uyrl, absf(uxrl))
-		var ar_rl := 2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) / maxf(opp_rl, 1e-4)
+		# Hull lateral plane spans approximately the live waterline length; use LWL^2 / lateral projected area.
+		var ar_rl := lwl_cur * lwl_cur / maxf(opp_rl, 1e-4)
 		var cdcl_rl := _vleugel_coefficienten(a_rl, ar_rl, float(rl_cfg["clmax"]), float(rl_cfg["cd0"]), float(rl_cfg["rendement_e"]))
 		var q_rl := 0.5 * RHO_W * vl_rl * vl_rl * opp_rl
 		var ex := uxrl / vl_rl; var ey := uyrl / vl_rl
@@ -880,12 +882,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var uy_ro := (v_water + r * (x_ro - x_cg_vs) - p_roll * z_ro) * cphi
 	var vl_ro := sqrt(ux_ro * ux_ro + uy_ro * uy_ro)
 	var extra_aoa := clampf(rudder_rate * 0.75 * koorde_ro / maxf(0.3, absf(ux_ro)), -deg_to_rad(8.0), deg_to_rad(8.0))
-	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * 2.0 * cl_z / (PI * ar_z)) if (board > 0.05 and opp_z > 0.0) else 0.0
+	# Prandtl lifting-line downwash: alpha_i = CL / (pi * e * AR), scaled by the configured transfer factor.
+	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * cl_z / (PI * maxf(0.1, float(zw_cfg["rendement_e"])) * ar_z)) if (board > 0.05 and opp_z > 0.0) else 0.0
 	var froer := 0.0; var a_roer := 0.0
 	if vl_ro >= 1e-4 and opp_ro > 0.0 and in_water > 0.5:
 		var sg_ro := 1.0 if ux_ro >= 0.0 else -1.0
 		a_roer = atan2(uy_ro, absf(ux_ro)) - neer + sg_ro * (roer_vs + extra_aoa)
-		var ar_ro := 2.0 * diep_ro * diep_ro / opp_ro
+		# Rudder planform aspect ratio: submerged span^2 / planform area.
+		var ar_ro := diep_ro * diep_ro / opp_ro
 		var cdcl_ro := _vleugel_coefficienten(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]))
 		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
 		roer_qbar = 0.5 * RHO_W * vl_ro * vl_ro
