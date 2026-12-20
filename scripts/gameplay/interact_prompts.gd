@@ -6,7 +6,7 @@ extends CanvasLayer
 ## Interacties op het terrein van Maasgroep 18:
 ##   E      bij de schuifdeur van de groene loods   -> deur open/dicht
 ##   E      bij de Mariner op de motorbok           -> RIB te water laten (in het haventje) / ophalen
-##   Enter  bij je vlet of bij de RIB               -> instappen (afgehandeld door Walker/TenderMode)
+##   Enter  bij je vlet, de RIB of de Avontuur        -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
 ## Wordt aangemaakt en bijgewerkt door TenderMode (Vrij rondzeilen).
 
 const DOOR_R := 2.2
@@ -99,6 +99,13 @@ func _find() -> Dictionary:
 		if rd < TenderMode.BOARD_R and rd < bd:
 			bd = rd
 			best = {"key": "Enter", "text": "In de RIB stappen", "pos": tender.rib.pos + Vector3(0, 1.3, 0), "act": Callable()}
+	# Aan boord van de Avontuur (gaat voor de vlet: Enter stapt dan ook op de Avontuur, zie WachtschipMode)
+	var ws = main.get("wachtschip")
+	if ws != null and not ws.driving:
+		var ad: float = ws._foot_dist()
+		if ad < WachtschipMode.BOARD_R and ad < bd:
+			bd = ad
+			best = {"key": "Enter", "text": "Aan boord van de Avontuur", "pos": ws.node.global_transform * Vector3(-6.55, 3.9, 0.0), "act": Callable()}
 	if bool(w.near) and best.is_empty():
 		best = {"key": "Enter", "text": "Instappen", "pos": main.phys.pos + Vector3(0, 1.6, 0), "act": Callable()}
 	return best
