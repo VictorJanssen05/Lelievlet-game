@@ -9,6 +9,7 @@ extends MaasgroepParts
 var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
 var details: HarbourDetails    # meertouwen, stootkussens, eenden, waterlelies, clubhuisbord
+var scouts: ShoreScouts        # scouts aan wal (zitten, kletsen, lopen)
 
 
 func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder) -> void:
@@ -35,6 +36,9 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	details = HarbourDetails.new()
 	details.build_details(site, lake)
 	add_child(details)
+	scouts = ShoreScouts.new()
+	scouts.build_scouts(site)
+	add_child(scouts)
 
 
 # ================================================================ grond & kade
@@ -502,6 +506,8 @@ func update(sim_t: float, wind_vec: Vector2) -> void:
 	_update_shed(1.0 / 60.0)
 	if details != null:
 		details.update(sim_t)
+	if scouts != null:
+		scouts.update(sim_t)
 	for f: Dictionary in flags:
 		var pivot: Node3D = f["pivot"]
 		pivot.global_rotation.y = -atan2(wind_vec.y, wind_vec.x)
