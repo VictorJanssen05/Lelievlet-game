@@ -234,7 +234,6 @@ func _place_boat(course: Dictionary) -> void:
 	inp["crew_trim_x"] = 0.0
 	inp["auto_hike"] = true
 	inp["bailing"] = false
-	main.assist_hold = null
 	main.water_sys.clear_wake()
 	main.cam_tgt = main.phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd: Vector3 = main.phys.get_forward_xz()
