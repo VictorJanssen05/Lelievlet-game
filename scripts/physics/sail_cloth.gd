@@ -58,7 +58,11 @@ var gaff_twist_vel: float = 0.0      # rad/s
 var jib_clew_angle: float = 0.25     # effective jib sheet angle (for compass/telemetry)
 var main_sheet_tension_N: float = 0.0
 var jib_sheet_tension_N: float = 0.0
-var jib_lead_pt: Vector3 = Vector3(0.45, 0.56, 0.92)
+var jib_lead_pt: Vector3 = Vector3(0.563, 0.525, 0.881)
+## Jib sheet lead (leioog) on the gunwale: base point (jib_lead 0.45, starboard) and the gunwale line
+## [x, top y, outer z] it slides along (data/vlet_physics.json "tuig").
+var lead_oog: Vector3 = Vector3(0.563, 0.525, 0.881)
+var dolboord: Array = []
 var boom_tip_local: Vector3 = Vector3(-1.85, 1.01, 0.0)
 var gybe_roll_Nm: float = 0.0       # Reaction roll impulse when boom slams sheet stop during a gybe!
 var gybe_yaw_Nm: float = 0.0        # Reaction yaw kick during accidental gybe ("klapgijp")!
@@ -225,7 +229,9 @@ func step_cloth(
 	var old_pos := pos.duplicate()
 
 	# ---- 1. Physical boom/gaff rotational dynamics + rig boundaries & trim constraints ----
-	var slack_scale := lerpf(1.06, 0.995, outhaul) # Loose outhaul -> deeper belly; tight -> flat sail
+	# Cloth width per row against the as-built (cambered) shape: tight outhaul pulls the cloth taut at ~8%
+	# camber, eased it lets ~5% extra cloth into the lower and middle panels (deeper belly).
+	var slack_scale := lerpf(1.05, 0.955, outhaul)
 	if not is_jib:
 		# Real rotational dynamics for the mainsail boom (I_boom = 24 kg*m^2) stopped by the grootschoot!
 		var max_boom := deg_to_rad(lerpf(8.0, 80.0, sheet_norm))
@@ -282,6 +288,9 @@ func step_cloth(
 		var corners := _mainsail_corner_points(boom_angle, gaff_ang, piekeval)
 		var a_pt := corners[0]; var b_pt := corners[1]; var c_pt := corners[2]; var d_pt := corners[3]
 		boom_tip_local = b_pt
+		# Outhaul (uithaler): pulls the clew aft along the boom. Eased, the clew slides up to 15 cm forward,
+		# the foot gets shorter than the cloth above it and that cloth falls into a deeper belly.
+		b_pt = b_pt + (a_pt - b_pt).normalized() * lerpf(0.15, 0.0, outhaul)
 
 		# Pin luff (i=0), foot (j=0), head (j=nv)
 		for j in range(nv + 1):
@@ -291,10 +300,9 @@ func step_cloth(
 			prev_pos[j * stride] = luff_p
 		for i in range(nu + 1):
 			var u := float(i) / float(nu)
-			# Outhaul controls lower-foot fullness slack along boom!
-			var foot_belly := sin(PI * u) * lerpf(0.16, 0.02, outhaul) * lee_side
-			var n_boom := Vector3(sin(boom_angle), 0.0, cos(boom_angle))
-			var foot_p := a_pt.lerp(b_pt, u) + n_boom * foot_belly
+			# The foot is marled to the boom (lelievlet): it lies on the boom. The outhaul only changes the
+			# fullness above it (rest lengths below).
+			var foot_p := a_pt.lerp(b_pt, u)
 			pos[i] = foot_p
 			prev_pos[i] = foot_p
 			var head_p := d_pt.lerp(c_pt, u)
@@ -304,9 +312,15 @@ func step_cloth(
 		# Scale horizontal rest lengths by outhaul fullness
 		for j in range(nv + 1):
 			var vf := float(j) / float(nv)
-			var loc_scale := lerpf(slack_scale, 1.015, vf)
+			# The foot is fixed on the boom, so the outhaul's slack shows as fullness in the lower and middle
+			# panels (strongest just above the foot, fading out toward the gaff).
+			var loc_scale := lerpf(slack_scale, 0.975, smoothstep(0.15, 0.95, vf))
 			for i in range(nu):
 				rest_u[j * nu + i] = _base_u_len[j * nu + i] * loc_scale
+				# The diagonals must give the same slack, or they hold the cloth flat anyway.
+				if j < nv:
+					rest_d1[j * nu + i] = _base_d1_len[j * nu + i] * loc_scale
+					rest_d2[j * nu + i] = _base_d2_len[j * nu + i] * loc_scale
 	else:
 		# Pin jib luff (i=0) along forestay
 		for j in range(nv + 1):
@@ -416,12 +430,11 @@ func step_cloth(
 	# Jib fairlead point on side-deck coaming (fok-leioog fore/aft: 0 = forward/steep leech, 1 = aft/open twist)
 	# Positioned at z = ±0.56 m (inboard rail) with min_rope = 0.24 m so sheet=0 trims jib cleanly to ~19°!
 	var jib_lead_side := lee_side
-	var lead_x := lerpf(1.42, 0.72, jib_lead)
-	var lead_pt := Vector3(lead_x, 0.62, jib_lead_side * 0.56)
+	var lead_pt := lead_punt(jib_lead, jib_lead_side)
 	jib_lead_pt = lead_pt
-	var min_rope := 0.24
-	var max_rope := 1.48
-	var rope_len := lerpf(min_rope, max_rope, sheet_norm)
+	# Sheet length from the lead on the gunwale (measured with the lead in its base position, the shroud eye):
+	# sheet 0..1 gives the same jib angles as before (about 21 deg - the gunwale line - to 68 deg).
+	var rope_len := _schootlengte(sheet_norm)
 	var jib_rope_taut := false
 
 	for _iter in range(6):
@@ -485,6 +498,43 @@ func step_cloth(
 			var taut_frac := 1.0 if jib_rope_taut else clampf(1.0 - (rope_len - rope_dist) / 0.12, 0.0, 1.0)
 			target_t_jib = vlm.jib_force.length() * 0.65 * taut_frac
 		jib_sheet_tension_N += (target_t_jib - jib_sheet_tension_N) * minf(1.0, dt_c * 10.0)
+
+
+const SCHOOT_LENGTE := [[0.0, 0.94], [0.2, 0.975], [0.3, 1.043], [0.4, 1.128], [0.5, 1.226], [0.6, 1.333], [0.8, 1.568], [1.0, 1.819]]
+
+
+static func _schootlengte(s: float) -> float:
+	var a: Array = SCHOOT_LENGTE[0]
+	for k in range(1, SCHOOT_LENGTE.size()):
+		var b: Array = SCHOOT_LENGTE[k]
+		if s <= float(b[0]):
+			return lerpf(float(a[1]), float(b[1]), clampf((s - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0))
+		a = b
+	return float(a[1])
+
+
+## Jib sheet lead on the gunwale: at jib_lead 0.45 the shroud eye, 0 = 0.54 m forward, 1 = 0.66 m aft,
+## always on the line of the gunwale (same height and inset from its outer edge as the eye).
+func lead_punt(lead: float, side: float) -> Vector3:
+	var x := lead_oog.x + (0.45 - lead) * 1.2
+	if dolboord.size() < 2:
+		return Vector3(x, lead_oog.y, side * lead_oog.z)
+	var g0 := _dolboord_op(lead_oog.x)
+	var g := _dolboord_op(x)
+	return Vector3(x, g.y + (lead_oog.y - g0.y), side * (g.z + (lead_oog.z - g0.z)))
+
+
+func _dolboord_op(x: float) -> Vector3:
+	var a: Array = dolboord[0]
+	if x <= float(a[0]):
+		return Vector3(x, float(a[1]), float(a[2]))
+	for k in range(1, dolboord.size()):
+		var b: Array = dolboord[k]
+		if x <= float(b[0]):
+			var f := (x - float(a[0])) / (float(b[0]) - float(a[0]))
+			return Vector3(x, lerpf(float(a[1]), float(b[1]), f), lerpf(float(a[2]), float(b[2]), f))
+		a = b
+	return Vector3(x, float(a[1]), float(a[2]))
 
 
 func _solve_tension_edge(ia: int, ib: int, rest_len: float, stiffness: float) -> void:

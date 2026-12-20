@@ -397,6 +397,9 @@
     "gaffel_lengte": 2.54,
     "voorlijk_achter_mast": 0.1,
     "onderlijk_boven_giek": 0.028,
-    "bovenlijk_onder_gaffel": 0.027
+    "bovenlijk_onder_gaffel": 0.027,
+    "fokleioog": [0.563, 0.525, 0.881],
+    "fokleioog_uitleg": "Leioog van de fokkenschoot = het oog van het zijstag op het dolboord (x, y, z aan stuurboord). Verstellen (jib_lead 0..1, 0.45 = dit oog) schuift het leioog langs de lijn van het dolboord: 1,2 m over het hele bereik.",
+    "dolboord": [[-0.4, 0.467, 0.864], [-0.2, 0.464, 0.877], [0.0, 0.464, 0.888], [0.2, 0.466, 0.898], [0.4, 0.469, 0.902], [0.6, 0.476, 0.903], [0.8, 0.485, 0.896], [1.0, 0.495, 0.886], [1.2, 0.511, 0.863], [1.4, 0.526, 0.837], [1.6, 0.544, 0.788]]
   }
 }

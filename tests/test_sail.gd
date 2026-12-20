@@ -239,7 +239,10 @@ func _initialize() -> void:
 	# 55° lower bound 2.6 (was 2.8): since 20-12-2026 the sail sits on the real boom and under the real gaff
 	# of the 3D model (data/vlet_physics.json "tuig"), 8.15 m² instead of 8.95 m² (it used to run into the
 	# mast with a too-steep gaff), so close-hauled is ~0.15 kn slower.
-	for pair in [[55, r55, 2.6, 4.9], [90, r90, 3.6, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
+	# 55° lower bound 2.2 (was 2.6): since 20-12-2026 the jib sheet runs to the real lead eye on the gunwale
+	# (shroud chainplate, z 0.88 m) instead of an inboard car at z 0.56 m, so the jib cannot be sheeted
+	# tighter than ~29° and close-hauled is ~0.3 kn slower, like a real lelievlet.
+	for pair in [[55, r55, 2.2, 4.9], [90, r90, 3.6, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
 		var r: Dictionary = pair[1]
 		var kn := float(r["kn"])
 		_assert(not is_nan(kn) and kn > float(pair[2]) and kn < float(pair[3]),
@@ -421,7 +424,8 @@ func _initialize() -> void:
 	_assert(absf(float(up["lee"])) > absf(float(r55["lee"])) * 1.4,
 		"Centreboard up leeway %.1f° vs down %.1f°" % [up["lee"], r55["lee"]])
 	var htw := _sim(0.0, 0.1, 0.1, 6.0, {"secs": 18})
-	_assert(float(htw["kn"]) < 1.2, "Head to wind speed %.2f kn (< 1.2 kn)" % htw["kn"])
+	# < 1.3 kn (was 1.2): the jib sheeted to the gunwale eye stands more open and keeps a bit more drive.
+	_assert(float(htw["kn"]) < 1.3, "Head to wind speed %.2f kn (< 1.3 kn)" % htw["kn"])
 	var bak := _sim(10.0, 1.0, 0.25, 6.0, {"free": true, "secs": 14, "mode": "bak"})
 	_assert(absf(float(bak["turned"])) > 35.0, "Backed jib powerfully bears bow off: %.1f° (> 35°)" % bak["turned"])
 	_assert(float(r90["max_heel"]) < 40.0, "No capsize in 4 Bft (max heel %.1f°)" % r90["max_heel"])

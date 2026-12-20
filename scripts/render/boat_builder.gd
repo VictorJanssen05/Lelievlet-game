@@ -1204,9 +1204,9 @@ func _update_telltales(parts: Dictionary, phys: BoatPhysics, t: float) -> void:
 	var col_port := Color(1.0, 0.22, 0.20)  # Port ribbon = Red
 	var col_stbd := Color(0.18, 0.95, 0.38) # Starboard ribbon = Green
 
-	# Selected mainsail telltale panels: luff (i=0,1), mid-belly (i=2), and leech ribbons (i=4)
+	# Twee wolletjes per zeil, net achter het voorlijk: een laag en een hoog (zoals op het echte zeil).
 	# Wolletjes alleen op een gehesen zeil.
-	var main_tt_coords := [[0, 1], [0, 2], [1, 1], [1, 2], [2, 2], [4, 1], [4, 2], [4, 3]] if phys.main_hoist > 0.9 else []
+	var main_tt_coords := [[0, vlm.n_main_v / 4], [0, (vlm.n_main_v * 3) / 4]] if phys.main_hoist > 0.9 else []
 	for c in main_tt_coords:
 		var i_p: int = c[0]; var j_p: int = c[1]
 		if i_p >= vlm.n_main_u or j_p >= vlm.n_main_v:
@@ -1224,8 +1224,7 @@ func _update_telltales(parts: Dictionary, phys: BoatPhysics, t: float) -> void:
 		_draw_telltale_ribbon(im, ctr + n_stbd * 0.03, c_dir, n_stbd, col_stbd, dis_stbd, ph)
 		_draw_telltale_ribbon(im, ctr - n_stbd * 0.03, c_dir, -n_stbd, col_port, dis_port, ph + 1.1)
 
-	# Selected jib telltale panels: luff (i=0) & mid (i=1) across 3 heights!
-	var jib_tt_coords := [[0, 0], [0, 1], [0, 2], [1, 1], [3, 1]] if phys.jib_hoist > 0.9 else []
+	var jib_tt_coords := [[0, vlm.n_jib_v / 4], [0, (vlm.n_jib_v * 3) / 4]] if phys.jib_hoist > 0.9 else []
 	for c in jib_tt_coords:
 		var i_p: int = c[0]; var j_p: int = c[1]
 		if i_p >= vlm.n_jib_u or j_p >= vlm.n_jib_v:
@@ -1250,7 +1249,7 @@ func _update_slot_streamlines(parts: Dictionary, phys: BoatPhysics) -> void:
 		return
 	var tick := int(parts.get("streamlines_tick", 0))
 	parts["streamlines_tick"] = tick + 1
-	if tick % 3 != 0 and tick > 1:
+	if tick % 2 != 0 and tick > 1:
 		return
 
 	var im: ImmediateMesh = parts["streamlines_im"]
@@ -1258,48 +1257,43 @@ func _update_slot_streamlines(parts: Dictionary, phys: BoatPhysics) -> void:
 	im.clear_surfaces()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 
+	# Start the lines from a wind direction that is smoothed over ~1 s, so gusts do not make them jump.
 	var v_ref := phys.eval_wind_at_local(Vector3(phys.mast_x_local, 2.5, 0.0))
-	var v_ref_spd := maxf(v_ref.length(), 0.5)
-	var v_hat := Vector3(v_ref.x, 0.0, v_ref.z).normalized()
-	if v_hat.length_squared() < 0.01:
-		v_hat = Vector3(-1.0, 0.0, 0.0)
+	var v_new := Vector3(v_ref.x, 0.0, v_ref.z).normalized()
+	if v_new.length_squared() < 0.01:
+		v_new = Vector3(-1.0, 0.0, 0.0)
+	var v_hat: Vector3 = parts.get("streamlines_vhat", v_new)
+	v_hat = v_hat.lerp(v_new, 0.06).normalized()
+	parts["streamlines_vhat"] = v_hat
 	var perp := Vector3(-v_hat.z, 0.0, v_hat.x) * phys.side  # + = toward leeward
 
-	# 9 streamlines: 3 heights (lower, mid-slot, upper-slot) x 3 lateral tracks (windward, slot, leeward)
-	var heights: Array[float] = [1.55, 2.55, 3.55]
+	# 6 calm streamlines: 2 heights x 3 lateral tracks (windward, through the slot, leeward)
+	var heights: Array[float] = [1.8, 3.0]
 	var offsets: Array[float] = [-0.45, 0.12, 0.72]
 	var anchor := Vector3(1.55, 0.0, 0.0)
 
 	for h_y in heights:
 		for lat in offsets:
 			var pt := Vector3(anchor.x, h_y, 0.0) - v_hat * 2.1 + perp * lat
-			for s_i in range(18):
+			var dir_prev := v_hat
+			for s_i in range(36):
 				var v_free := phys.eval_wind_at_local(pt)
 				var v_tot := vlm.eval_velocity_at(pt, v_free)
 				var spd := v_tot.length()
 				if spd < 0.08:
 					break
-				var dir := v_tot / spd
-				var p_next := pt + dir * 0.34
-				# Color by speedup ratio |v_tot| / |v_free|: deep blue (slow) -> cyan (1.0) -> green-gold (accelerated!)
+				# follow the flow, but bend gently (no kinks from single panels close to the line)
+				var dir := dir_prev.slerp(v_tot / spd, 0.5).normalized()
+				dir_prev = dir
+				var p_next := pt + dir * 0.17
 				var ratio := spd / maxf(v_free.length(), 0.4)
 				var col: Color
 				if ratio < 1.0:
-					col = Color(0.22, 0.38, 1.0).lerp(Color(0.22, 0.88, 1.0), clampf((ratio - 0.65) / 0.35, 0.0, 1.0))
+					col = Color(0.30, 0.50, 0.95).lerp(Color(0.45, 0.85, 0.95), clampf((ratio - 0.65) / 0.35, 0.0, 1.0))
 				else:
-					col = Color(0.22, 0.88, 1.0).lerp(Color(1.0, 0.92, 0.25), clampf((ratio - 1.0) / 0.35, 0.0, 1.0))
+					col = Color(0.45, 0.85, 0.95).lerp(Color(0.95, 0.88, 0.45), clampf((ratio - 1.0) / 0.35, 0.0, 1.0))
 				im.surface_set_color(col); im.surface_add_vertex(pt)
 				im.surface_set_color(col); im.surface_add_vertex(p_next)
-
-				# Small directional arrowhead every 6 segments so airflow direction & upwash bend pop visually
-				if s_i == 5 or s_i == 11 or s_i == 17:
-					var side_a := dir.cross(Vector3.UP)
-					side_a = side_a.normalized() if side_a.length_squared() > 1e-4 else Vector3.RIGHT
-					var back := p_next - dir * 0.11
-					im.surface_set_color(col); im.surface_add_vertex(p_next)
-					im.surface_set_color(col); im.surface_add_vertex(back + side_a * 0.055)
-					im.surface_set_color(col); im.surface_add_vertex(p_next)
-					im.surface_set_color(col); im.surface_add_vertex(back - side_a * 0.055)
 				pt = p_next
 
 	im.surface_end()

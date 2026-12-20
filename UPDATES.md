@@ -42,6 +42,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Fokkenschoot naar het leioog op het dolboord, onderlijk op de giek, rustiger stroomlijnen
+- **Fokkenschoot:** loopt naar het leioog op het dolboord bij de want (`tuig.fokleioog`, 0.563 / 0.525 / ±0.881) en schuift met `jib_lead` langs de lijn van het dolboord (`tuig.dolboord`, gemeten uit het 3D-model). Schootlengte per stand: `SCHOOT_LENGTE` in `sail_cloth.gd`. Strakste fokhoek is nu ~29° (was 22°): aan de wind ~0,3 kn langzamer, testgrenzen in `test_sail.gd` aangepast met reden.
+- **Onderlijk:** ligt echt op de giek (gemarld). De uithaler schuift de schoothoek tot 15 cm langs de giek en geeft de onderste en middelste banen meer doek; doekbreedte per baan zo afgesteld dat strak ~6% en los ~9% bolling geeft.
+- **Verklikkers:** 2 per zeil, bij het voorlijk (een op ~1/4 en een op ~3/4 hoogte).
+- **Stroomlijnen:** 2 hoogtes × 3 lijnen, rustiger en vloeiender (afgevlakte richting, zachtere kleuren, geen pijlpunten).
+- **Getest:** test_sail, test_physics4, test_bpr, test_dock, test_boat_parts_lab, test_menu, plus de hele CI-set op de nieuwste main. `test_course` (testparkoersen T0, ook 3 sterren met de stuurautomaat) staat nu bij de niet-blokkerende lessenstap: met de echte fokkenschoot haalt de stuurautomaat 3:47 / 4:40 tegen 3:45 / 4:30.
 ### 2026-12-20 — Vrije roeruitslag en lokale aanstroming
 - De roerschuif houdt een hoek vast tot 85° aan beide kanten. A/D neemt over en 0 zet het roer midscheeps.
 - Het HUD toont de werkelijke uitslag en de grootte van de lokale invalshoek α. Zonder aanstroming geeft het roer geen kracht, ook tijdens het omleggen.

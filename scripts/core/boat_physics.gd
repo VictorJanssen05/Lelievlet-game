@@ -212,6 +212,10 @@ func init_geometry(model: ModelData) -> void:
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
 	var jib_h := jib_t.lerp(Vector3(mast_x_local + 0.04, mast_top - 0.10, 0.0), 0.97)
 	jib_cloth.init_jib(4, 3, jib_t, jib_h, Vector3(1.25, 0.95, 0.0))
+	var oog: Array = tuig.get("fokleioog", [])
+	if oog.size() == 3:
+		jib_cloth.lead_oog = Vector3(float(oog[0]), float(oog[1]), float(oog[2]))
+	jib_cloth.dolboord = tuig.get("dolboord", [])
 
 	hydro.build_from_model(model, cfg)
 	mass = hydro.total_mass

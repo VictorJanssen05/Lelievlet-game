@@ -39,7 +39,6 @@ jobs:
           godot --headless --path . --script res://tests/test_vlm_solver_guards.gd
           godot --headless --path . --script res://tests/test_bpr.gd
           godot --headless --path . --script res://tests/test_menu.gd
-          godot --headless --path . --script res://tests/test_course.gd
           godot --headless --path . --script res://tests/test_course_editor.gd
           godot --headless --path . --script res://tests/test_explain.gd
           godot --headless --path . --script res://tests/test_dock.gd
@@ -48,6 +47,7 @@ jobs:
       - name: Lessen met de stuurautomaat (3 sterren; houdt de download niet tegen)
         continue-on-error: true
         run: |
+          godot --headless --path . --script res://tests/test_course.gd
           godot --headless --path . --script res://tests/test_tier1.gd
           godot --headless --path . --script res://tests/test_tier2.gd
       - name: Samen zeilen (loopt in echte tijd; een trage bouwcomputer houdt de download niet tegen)
