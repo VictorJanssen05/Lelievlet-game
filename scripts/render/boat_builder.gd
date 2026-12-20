@@ -667,6 +667,10 @@ func _build_rigging_lines(lines: Array) -> MeshInstance3D:
 	return mi
 
 
+## Every lelievlet is in this group; WaterSystem keeps the lake out of all of them.
+const GROEP := &"lelievletten"
+
+
 func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var with_logo: bool = bool(opts.get("logo", true))
 	var with_crew: bool = bool(opts.get("crew", true))
@@ -677,6 +681,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	_bak_kleur = Color.html(str(opts.get("bak_kleur", ModelData.COL_SPARFIT.to_html(false))))
 
 	var group := Node3D.new()
+	group.add_to_group(GROEP)
 	var parts: Dictionary = {"crew": []}
 	var mm: Dictionary = model.meta
 

@@ -192,6 +192,10 @@ func _setup_world() -> void:
 	water_sys = WaterSystem.new()
 	water_sys.setup(env, lake, sun_dir, sun_col, fog_col)
 	add_child(water_sys)
+	# Geen meerwater in de kuip: van de demo-boot, de haven en de AI-vletten
+	var hull_in := HullInterior.new()
+	if hull_in.build(phys.hydro.vol):
+		water_sys.set_hull(hull_in)
 
 	world_builder = WorldBuilder.new()
 	world_builder.build_all(env, lake, boat_builder)
@@ -588,11 +592,11 @@ func _process(delta: float) -> void:
 	var fwd := phys.get_forward_xz()
 	var boat_dir := Vector2(fwd.x, fwd.z)
 	var eff_dt := 0.0 if paused else dt * time_scale
+	world_builder.update_world(env.sim_time, eff_dt)
 	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), eff_dt, camera)
 	sky_mat.set_shader_parameter("u_time", env.sim_time)
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 	sun.look_at_from_position(phys.pos + sun_dir * 40.0, phys.pos, Vector3.UP)
-	world_builder.update_world(env.sim_time, eff_dt)
 	if target_props != null:
 		target_props.update_props(env, env.sim_time)
 	effects.update_effects(env, camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, float(last_out["gust"]), eff_dt)

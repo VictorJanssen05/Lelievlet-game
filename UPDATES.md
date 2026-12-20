@@ -42,6 +42,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Sasha (Claude Code): geen meerwater meer in de andere lelievletten
+- **Wat:** het water van de plas is niet meer binnenboord te zien in het Manoeuvre-Lab, in de afgemeerde vletten in de haven, in de varende AI-vletten en in de boten van medespelers. Voorheen gold dat alleen voor je eigen boot en de bootonderdelen-pagina.
+- **Hoe:** elke boot uit `BoatBuilder.build_lelievlet()` zit in de groep `BoatBuilder.GROEP`. `WaterSystem.update_water()` geeft de (max. 32) dichtstbijzijnde rompen binnen 400 m van de camera door aan `water.gdshader`.
+- **Werkpakket:** geen (beeldfout).
+- **Bestanden:** `shaders/water.gdshader`, `scripts/render/water_system.gd`, `scripts/render/boat_builder.gd`, `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/boat_parts_lab.gd`, `tests/test_kade.gd`.
+- **Getest:** schermbeelden van haven, AI-vletten, lab, onderdelen en eigen boot; GPU-tijd gelijk (~8,3 ms voor en na, RTX 4060). Groen op `753ec1c` met deze wijziging: `test_sail` (43/43), `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_menu`, `test_course`, `test_course_editor`, `test_dock`, `test_strijken`, `test_pad`, `test_bpr`, `test_physics4`, `test_force_centres`, `test_vlm_solver_guards`. Boten van medespelers niet in beeld bekeken.
+- **Faalt op `753ec1c` met en zonder deze wijziging even vaak:** `test_manoeuvre_lab` (2), `test_tier1` (2), `test_tier2` (9). `test_net` gaf op `e3a6a24` met deze wijziging 2 fouten (bediening te laat, terugzetten door de server); nog niet uitgezocht of `main` die zelf ook geeft.
+- **Let op:** `WaterSystem.set_hull(hull)` heeft geen positie meer nodig en hoeft maar één keer. Roep `update_water()` aan ná het plaatsen van alle boten (`world_builder.update_world`).
+
 ### 2026-12-20 — Zeiloppervlak volgens specs, echt doekgewicht, welving per hoogte (Claude)
 - **Oppervlak:** de drukkracht van grootzeil en fok wordt geschaald naar `zeilen.*.oppervlak_m2` in `data/vlet_physics.json` (8,15 en 4,00 m²). Het doekrooster was 8,20 en 4,30 m².
 - **Gewicht:** het doek weegt nu 0,30 kg/m² × echte zeiloppervlak, in plaats van vast 0,40 N per knoop.
@@ -365,7 +374,7 @@
   - Hoe je de RIB in het spel krijgt komt via de **groene loods** (motor op de standaard); dat wordt het volgende stuk.
 - **Bestanden:** nieuw `scripts/physics/rib_physics.gd`, `scripts/render/rib_builder.gd`, `scripts/gameplay/tender_mode.gd`, `tests/test_rib.gd`, `tests/test_tender.gd` (+ `.uid`); gewijzigd `scripts/main.gd` (tender aanmaken, input, camera volgt de RIB, spray/kielzog van de RIB), `scripts/player/walker.gd` (vlag `away`: je zit in de RIB).
 - **Getest:** `test_rib.gd` 15/15 (drijven, diepgang, planeren, topsnelheid, trim, rechtuit, sturen, bocht zonder omslaan, uitlopen tot stilstand, achteruit, vliegen en heel landen), `test_tender.gd` 20/20 (oproepen op vrij water, vlet blijft liggen, gas/sturen, HUD, zeiltoetsen doen niets, terug naar waar je was). Met beeld bekeken in Godot 4.8 (Windows).
-- **Let op:** het meerwater in de romp is opgelost door Victor (`HullInterior`); mijn eigen versie daarvan (`hull_water_mask.gd`) is vervallen. De afgemeerde vletten en AI-vletten hebben nog geen romp-masker.
+- **Let op:** het meerwater in de romp is opgelost door Victor (`HullInterior`); mijn eigen versie daarvan (`hull_water_mask.gd`) is vervallen. De afgemeerde vletten en AI-vletten hebben sinds 2026-12-20 ook een romp-masker.
 
 ### 2026-12-20 — Nieuw terrein Maasgroep 18 + niet meer door de kade zeilen
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
