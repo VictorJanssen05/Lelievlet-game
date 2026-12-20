@@ -244,6 +244,16 @@ static func lateral_resistance_centre_x(cg_x: float, lateral_force_port: float, 
 	return {"x": cg_x + (yaw_moment + lateral_fx_moment) / lateral_force_port, "defined": true, "lateral_force": lateral_force_port}
 
 
+## Instantaneous centre of rotation (ICR) for planar body motion.
+## Local convention: +x forward, +y port; x/y are relative to the centre of gravity.
+static func instantaneous_centre_of_rotation(u_forward: float, v_port: float, yaw_rate: float, min_yaw_rate: float = 0.02) -> Dictionary:
+	if absf(yaw_rate) < min_yaw_rate:
+		return {"defined": false, "x": 0.0, "y_port": 0.0, "radius": 0.0}
+	var x_icr := -v_port / yaw_rate
+	var y_icr := u_forward / yaw_rate
+	return {"defined": true, "x": x_icr, "y_port": y_icr, "radius": sqrt(u_forward * u_forward + v_port * v_port) / absf(yaw_rate)}
+
+
 static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: float, eff: float) -> Vector2:
 	var s := 1.0 if alpha >= 0.0 else -1.0
 	var a := absf(alpha)
@@ -1013,6 +1023,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var spd_now := sqrt(u * u + v * v)
 	var vmg_kn := spd_now * cos(wr) * 1.94384
 
+	var icr := instantaneous_centre_of_rotation(u, v, r)
 	telemetry = {
 		"twa_deg": twa_deg,
 		"vmg_kn": vmg_kn,
@@ -1117,6 +1128,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"sum_moment_roll_Nm": k_tot,
 		"sum_moment_yaw_Nm": n_tot,
 		"sum_moment_pitch_Nm": m_pitch,
+		"icr_defined": bool(icr.defined),
+		"icr_x_m": float(icr.x),
+		"icr_y_port_m": float(icr.y_port),
+		"turn_radius_m": float(icr.radius),
+		"yaw_rate_rad_s": r,
+		"yaw_acceleration_rad_s2": dr,
 		"roer_neerstroming_graden": rad_to_deg(neer),
 		"roer_kick_N": f_kick,
 		"roer_ventilatie": rudder_ventilation,
