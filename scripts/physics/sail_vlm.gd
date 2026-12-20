@@ -20,6 +20,9 @@ const RHO_A := 1.225
 const INV_4PI := 1.0 / (4.0 * PI)
 const CORE_R2 := 0.065 * 0.065
 const WAKE_LEN := 18.0
+const AIC_PIVOT_REL_TOL := 1e-8
+const AIC_PIVOT_ABS_TOL := 1e-12
+const AIC_MAX_ABS_VALUE := 1e30
 
 var n_main_u: int = 5
 var n_main_v: int = 4
@@ -73,6 +76,11 @@ var _gamma: PackedFloat32Array = PackedFloat32Array()
 var _gamma_eff: PackedFloat32Array = PackedFloat32Array()      # Wagner unsteady lagged circulation!
 var _lu_valid: bool = false
 var _wagner_init: bool = false
+var aic_failure_count: int = 0
+var aic_failure_reason: String = ""
+var aic_min_pivot: float = 0.0
+var aic_max_pivot: float = 0.0
+var aic_pivot_ratio: float = 0.0
 
 # Per-panel aerodynamic outputs
 var panel_dp_n: PackedFloat32Array = PackedFloat32Array()
@@ -285,7 +293,19 @@ func _build_sail_panels(nodes: PackedVector3Array, nu: int, nv: int, offset: int
 			panel_chord_dir[k] = c_hat
 
 
+static func pivot_is_usable(pivot: float, matrix_scale: float) -> bool:
+	if pivot != pivot or absf(pivot) > AIC_MAX_ABS_VALUE:
+		return false
+	return absf(pivot) > maxf(AIC_PIVOT_ABS_TOL, matrix_scale * AIC_PIVOT_REL_TOL)
+
+
 func _rebuild_aic_and_lu() -> void:
+	_lu_valid = false
+	aic_failure_reason = ""
+	aic_min_pivot = INF
+	aic_max_pivot = 0.0
+	aic_pivot_ratio = 0.0
+	var matrix_scale := 0.0
 	var n := n_total
 	for k in range(n):
 		var row_k := k * n
@@ -338,7 +358,13 @@ func _rebuild_aic_and_lu() -> void:
 						var ifac := INV_4PI * ((r0x * r1x + ir0y * ir1y + r0z * r1z) / ir1_l - (r0x * r2x + ir0y * ir2y + r0z * r2z) / ir2_l) / iden
 						vx -= icx * ifac; vy -= icy * ifac; vz -= icz * ifac
 			_vx_mat[idx] = vx; _vy_mat[idx] = vy; _vz_mat[idx] = vz
-			_lu[idx] = vx * nx + vy * ny + vz * nz
+			var aic_value := vx * nx + vy * ny + vz * nz
+			if aic_value != aic_value or absf(aic_value) > AIC_MAX_ABS_VALUE:
+				aic_failure_count += 1
+				aic_failure_reason = "Niet-eindige AIC-coëfficiënt in rij %d, kolom %d" % [k, m]
+				return
+			_lu[idx] = aic_value
+			matrix_scale = maxf(matrix_scale, absf(aic_value))
 
 	for i in range(n):
 		_piv[i] = i
@@ -349,9 +375,14 @@ func _rebuild_aic_and_lu() -> void:
 			var v := absf(_lu[i * n + k])
 			if v > max_val:
 				max_val = v; max_row = i
-		if max_val < 1e-9:
-			_lu[k * n + k] = 1.0
-			continue
+		var pivot_tol := maxf(AIC_PIVOT_ABS_TOL, matrix_scale * AIC_PIVOT_REL_TOL)
+		if max_val != max_val or max_val > AIC_MAX_ABS_VALUE or max_val <= pivot_tol:
+			aic_failure_count += 1
+			aic_failure_reason = "Singuliere/ongunstige AIC-pivot %d (%.3e; grens %.3e)" % [k, max_val, pivot_tol]
+			aic_pivot_ratio = 0.0
+			return
+		aic_min_pivot = minf(aic_min_pivot, max_val)
+		aic_max_pivot = maxf(aic_max_pivot, max_val)
 		if max_row != k:
 			var tp := _piv[k]; _piv[k] = _piv[max_row]; _piv[max_row] = tp
 			var rk := k * n; var rm := max_row * n
@@ -367,10 +398,11 @@ func _rebuild_aic_and_lu() -> void:
 				continue
 			for j in range(k + 1, n):
 				_lu[ri + j] -= f * _lu[rk + j]
+	aic_pivot_ratio = aic_min_pivot / maxf(aic_max_pivot, AIC_PIVOT_ABS_TOL)
 	_lu_valid = true
 
 
-func _solve_lu() -> void:
+func _solve_lu() -> bool:
 	var n := n_total
 	for i in range(n):
 		var sum := _rhs[_piv[i]]
@@ -384,7 +416,17 @@ func _solve_lu() -> void:
 		for j in range(i + 1, n):
 			sum -= _lu[ri + j] * _gamma[j]
 		var diag := _lu[ri + i]
-		_gamma[i] = sum / diag if absf(diag) > 1e-9 else 0.0
+		if not pivot_is_usable(absf(diag), aic_max_pivot):
+			_lu_valid = false
+			aic_failure_count += 1
+			aic_failure_reason = "Ongeldige diagonaal tijdens terugsubstitutie (rij %d)" % i
+			return false
+		_gamma[i] = sum / diag
+		if _gamma[i] != _gamma[i] or absf(_gamma[i]) > AIC_MAX_ABS_VALUE:
+			_lu_valid = false
+			aic_failure_count += 1
+			aic_failure_reason = "Niet-eindige circulatie in paneel %d" % i
+			return false
 
 
 ## Exact 3D Biot-Savart total velocity at ANY point in boat-local space (used for 3D slot streamlines & windvane upwash!).
@@ -443,6 +485,8 @@ func solve(
 		_build_sail_panels(main_nodes, n_main_u, n_main_v, 0, 0, wind_fn, true)
 		_build_sail_panels(jib_nodes, n_jib_u, n_jib_v, n_main, n_main_v, wind_fn, jib_active and jib_mode != "los")
 		_rebuild_aic_and_lu()
+		if not _lu_valid:
+			return
 
 	var has_m_vel := main_node_vel.size() == (n_main_u + 1) * (n_main_v + 1)
 	var has_j_vel := jib_node_vel.size() == (n_jib_u + 1) * (n_jib_v + 1)
@@ -475,7 +519,8 @@ func solve(
 		else:
 			_rhs[k] = -(vi.x * _norm_xyz[k3] + vi.y * _norm_xyz[k3 + 1] + vi.z * _norm_xyz[k3 + 2])
 
-	_solve_lu()
+	if not _solve_lu():
+		return
 
 	# Unsteady Wagner indicial circulation lag (Katz & Plotkin): Γ_eff relaxes over convective time τ_w = 0.26 * c / U
 	if not _wagner_init:
