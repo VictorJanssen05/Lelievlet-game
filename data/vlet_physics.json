@@ -297,14 +297,14 @@
       "clmax": 1,
       "cd0": 0.015,
       "rendement_e": 0.75,
-      "max_hoek_graden": 85,
+      "max_hoek_graden": 40,
       "max_draaisnelheid_graden_s": 150,
       "neerstroming_factor": 0.8,
       "_neerstroming_uitleg": "Deel van de neerstroming achter het zwaard (2*CL/(pi*AR)) dat het roer voelt. 1 = volledige zoghoek, 0 = geen. Schatting 0.6-1.0.",
       "max_extra_invalshoek_graden": 8,
       "max_kick_N": 300,
       "_extra_uitleg": "Snel uitduwen geeft tijdelijk extra invalshoek (hoogstens max_extra_invalshoek_graden) en een korte duw van het meebewegende water (hoogstens max_kick_N, ca. wat een stuurman met de helmstok kan duwen x hefboom).",
-      "_uitleg": "Langsscheepse positie van het roerdrukpunt in de fysica-coördinaat (m). Afgeleid uit het midden van de x-bounds van het roermesh in data/lelievlet.json: (-2.9093 + -1.9272)/2 + 2.85 = 0.432 m. Dit is een eerste geometrische benadering van het drukpunt; de werkelijke drukverdeling verschuift met invalshoek en stroming."
+      "_uitleg": "Voorlopige mechanische roeruitslag ±40°: voorkomt dat volle helm op 85° vrijwel dwars op de stroming staat en in de post-stall-regio vooral weerstand geeft. Nog kalibreren aan de echte vlet en helmstokstops. Langsscheepse positie van het roerdrukpunt in de fysica-coördinaat (m). Afgeleid uit het midden van de x-bounds van het roermesh in data/lelievlet.json: (-2.9093 + -1.9272)/2 + 2.85 = 0.432 m. Dit is een eerste geometrische benadering van het drukpunt; de werkelijke drukverdeling verschuift met invalshoek en stroming."
     },
     "romp_lateraal": {
       "x": 2.9,
