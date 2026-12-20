@@ -78,6 +78,22 @@ func _run() -> void:
 	Input.parse_input_event(up)
 	await _wait(3)
 	_assert(site.in_shed(w.p.x, w.p.z), "door de open deur de loods in gelopen")
+	# Camera gaat mee naar binnen, ook ver uitgezoomd en welke kant je ook op kijkt
+	_put(w, site, float(s["a0"]) + 3.5, float(s["door_d"]) - 2.5)
+	m.cam_dist = 12.0
+	for hoek in 8:
+		m.cam_yaw = hoek * TAU / 8.0
+		m.cam_idle = 0.0
+		await _wait(2)
+		var c: Vector3 = m.camera.position
+		_assert(site.in_shed(c.x, c.z) and c.y < MaasgroepSite.QUAY_H + float(s["h"]), "camera binnen bij kijkhoek %d" % (hoek * 45))
+	_put(w, site, float(s["a0"]) - 1.5, float(s["d0"]) + 2.0)      # buiten, met de loods in de rug
+	m.cam_yaw = atan2(-(site.to_world(float(s["a1"]), float(s["d0"]) + 2.0).y - w.p.z), site.to_world(float(s["a1"]), float(s["d0"]) + 2.0).x - w.p.x)
+	m.cam_idle = 0.0
+	await _wait(2)
+	_assert(not site.in_shed(m.camera.position.x, m.camera.position.z), "buiten blijft de camera buiten")
+	m.cam_dist = 5.5
+
 	# Tegen de achtermuur lopen: je blijft binnen
 	_put(w, site, float(s["a1"]) - 1.5, float(s["d0"]) + 1.5)
 	var dback := site.to_world(float(s["a1"]) + 3.0, float(s["d0"]) + 1.5)

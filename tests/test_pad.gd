@@ -86,7 +86,7 @@ func _run() -> void:
 	_assert(Pad.stijl_van("PS5 Controller") == "ps" and Pad.stijl_van("DualSense") == "ps" and Pad.stijl_van("Nintendo Switch Pro") == "nintendo" and Pad.stijl_van("XInput Gamepad") == "xbox", "merk van de controller herkend")
 
 	Pad.actief = true
-	_assert(Pad.tekst("Vier de schoot (S) en hoos met L!") == "Vier de schoot (LT) en hoos (Menu)!" and Pad.toets("Enter") == "X", "tips tonen de controllerknop")
+	_assert(Pad.tekst("Vier de schoot (S) en hoos met L!") == "Vier de schoot (RB) en hoos (Menu)!" and Pad.toets("Enter") == "X", "tips tonen de controllerknop")
 	Pad.actief = false
 	_assert(Pad.tekst("schoot (S)") == "schoot (S)" and Pad.toets("Enter") == "Enter", "zonder controller gewoon de toets")
 
@@ -150,19 +150,26 @@ func _run() -> void:
 	_as(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	var sh2: float = m.input_state["sheet"]
 	_assert(sh2 < sh - 0.02, "rechter trigger haalt de grootschoot aan (%.2f -> %.2f)" % [sh, sh2])
-	_as(JOY_AXIS_TRIGGER_LEFT, 1.0)
-	await _wait(25)
-	_as(JOY_AXIS_TRIGGER_LEFT, 0.0)
-	_assert(m.input_state["sheet"] > sh2 + 0.02, "linker trigger viert de grootschoot")
-	var js: float = m.input_state["jib_sheet"]
 	_knop(JOY_BUTTON_RIGHT_SHOULDER, true)
 	await _wait(25)
 	_knop(JOY_BUTTON_RIGHT_SHOULDER, false)
+	_assert(m.input_state["sheet"] > sh2 + 0.02, "RB / R1 viert de grootschoot")
+	var js: float = m.input_state["jib_sheet"]
+	var sh3: float = m.input_state["sheet"]
+	_as(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _wait(25)
+	_as(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _wait(3)
+	var js1: float = m.input_state["jib_sheet"]
+	_assert(js1 < js - 0.02 and absf(m.input_state["sheet"] - sh3) < 0.02, "LT / L2 haalt alleen de fokkenschoot aan")
+	_knop(JOY_BUTTON_LEFT_SHOULDER, true)
+	await _wait(25)
+	_knop(JOY_BUTTON_LEFT_SHOULDER, false)
 	await _wait(3)
 	var js2: float = m.input_state["jib_sheet"]
-	_assert(js2 < js - 0.02, "RB haalt de fokkenschoot aan")
+	_assert(js2 > js1 + 0.02, "LB / L1 viert de fokkenschoot")
 	await _wait(10)
-	_assert(is_equal_approx(m.input_state["jib_sheet"], js2), "RB los = schoot blijft staan")
+	_assert(is_equal_approx(m.input_state["jib_sheet"], js2), "LB los = schoot blijft staan")
 	var jm: String = m.input_state["jib_mode"]
 	await _tik(JOY_BUTTON_A)
 	_assert(m.input_state["jib_mode"] != jm, "A wisselt de fok")

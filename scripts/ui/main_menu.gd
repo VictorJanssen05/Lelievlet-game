@@ -161,7 +161,13 @@ func _build_footer() -> Control:
 	row.add_child(_label("In het spel: Esc = terug naar dit menu", 14, TEXT_DIM))
 	# welke versie draait, en wat de update-check bij het opstarten deed
 	var st := FileAccess.get_file_as_string(Launcher.STATUS) if FileAccess.file_exists(Launcher.STATUS) else ""
-	var ver := _label("Versie " + Launcher.version_text() + ("\nUpdate " + st if st != "" else ""), 12, TEXT_DIM)
+	# zonder bestandspad: een lange regel maakt het hele menu breder dan het scherm
+	var ver := _label("Versie " + Launcher.version_text() + ("\nUpdate " + st.get_slice(" - gestart", 0).substr(11).strip_edges() if st != "" else ""), 12, TEXT_DIM)
+	ver.custom_minimum_size = Vector2(230, 0)
+	ver.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ver.clip_text = true
+	ver.tooltip_text = st
+	ver.mouse_filter = Control.MOUSE_FILTER_PASS
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(ver)
 	if not OS.has_feature("web"):

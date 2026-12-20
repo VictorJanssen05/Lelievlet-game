@@ -46,6 +46,21 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/menus/main_menu.tscn")
 	await _wait(3)
 	_assert(current_scene != null and current_scene.name == "MainMenu", "hoofdmenu laadt")
+	# Een lange updatemelding (met bestandspad) mag het menu niet breder maken dan het scherm
+	var oud := FileAccess.get_file_as_string(Launcher.STATUS) if FileAccess.file_exists(Launcher.STATUS) else ""
+	var fs := FileAccess.open(Launcher.STATUS, FileAccess.WRITE)
+	fs.store_string("2026-12-20 13:42:33 bijgewerkt naar 0e20a70 - gestart vanuit " + "C:/een/heel/lang/pad/".repeat(12))
+	fs.close()
+	var rij: Control = current_scene._build_footer()
+	current_scene.add_child(rij)
+	_assert(rij.get_combined_minimum_size().x <= 1280.0 - 96.0, "onderbalk past op het scherm (%d px)" % int(rij.get_combined_minimum_size().x))
+	rij.free()
+	if oud == "":
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Launcher.STATUS))
+	else:
+		fs = FileAccess.open(Launcher.STATUS, FileAccess.WRITE)
+		fs.store_string(oud)
+		fs.close()
 	for t in ["Uitvaren", "Kies oefening of parkoers", "Kies wedstrijd"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
 

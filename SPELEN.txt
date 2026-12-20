@@ -27,8 +27,8 @@ Besturing
 Met een controller (Xbox, PlayStation, Switch Pro)
   linkerstick    sturen / lopen
   rechterstick   rondkijken
-  RT / LT        grootschoot aantrekken / vieren
-  RB / LB        fokkenschoot aantrekken / vieren
+  RT / RB        grootschoot aantrekken / vieren (PlayStation: R2 / R1)
+  LT / LB        fokkenschoot aantrekken / vieren (PlayStation: L2 / L1)
   X              in- en uitstappen
   View / Share   alle knoppen in beeld
   Menu / Options menu: wind, zeilen, parkoertjes, hoofdmenu

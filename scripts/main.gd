@@ -74,6 +74,7 @@ var assist_idle: float = 0.0
 var cam_yaw: float = 0.0
 var cam_pitch: float = 0.22
 var cam_dist: float = 12.0
+var binnen_cam: BinnenCamera
 var cam_idle: float = 0.0
 var cam_mode: int = 0
 var cam_tgt: Vector3 = Vector3.ZERO
@@ -506,7 +507,8 @@ func _boot_toetsen(dt: float) -> void:
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.3, 0.0, 1.0)
-	input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.45 * (Pad.rem - Pad.gas), 0.0, 1.0)
+	input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
+	input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.45 * Pad.rem, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_Q):
 		input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_E):
@@ -595,7 +597,7 @@ func _process(delta: float) -> void:
 		var lp := cam_pitch - 0.05
 		var look_tgt := helm_pos + Vector3(cos(ly) * cos(lp) * 10.0, sin(lp) * 10.0, -sin(ly) * cos(lp) * 10.0)
 		camera.look_at_from_position(helm_pos, look_tgt, Vector3.UP)
-	elif cam_mode == 3:
+	elif cam_mode == 3 and not (walking and walker.site.in_shed(walker.p.x, walker.p.z)):   # binnen zie je van boven alleen het dak
 		# Tactiekbord: recht van boven, noorden (-Z) boven in beeld; scrollen = hoogte
 		cam_tgt = cam_tgt.lerp(walker.p if walking else (tender.rib.pos if driving else phys.pos), minf(1.0, dt * 6.0))
 		camera.look_at_from_position(cam_tgt + Vector3(0.0, (cam_dist + (6.5 if walking else 0.0)) * 3.0, 0.0), cam_tgt, Vector3.FORWARD)
@@ -613,6 +615,11 @@ func _process(delta: float) -> void:
 			wh = maxf(wh, walker.ground_mesh_h(cpos.x, cpos.z))
 		if cpos.y < wh + 0.5:
 			cpos.y = wh + 0.5
+		if walking:
+			if binnen_cam == null:
+				binnen_cam = BinnenCamera.new(walker.site)
+			cpos = binnen_cam.klem(cam_tgt, cpos, dt)
+			walker.sailor.visible = cpos.distance_to(cam_tgt) > BinnenCamera.DICHTBIJ
 		camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
 
 	# Water, planar reflection, sky, world, effects, audio

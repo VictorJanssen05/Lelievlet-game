@@ -74,7 +74,7 @@ static func tekst(t: String) -> String:
 	for r: Array in [
 			["X = uitleg-pijlen · scrollen = zoomen", "%s = zoomen" % naam(JOY_BUTTON_RIGHT_STICK)],
 			["WASD, Shift = rennen, spatie = springen", "linkerstick, %s = rennen" % naam(JOY_BUTTON_B)],
-			["(N/M)", "(pijltjes links/rechts)"], ["(S)", "(%s)" % naam(TRIGGER_L)], ["(W)", "(%s)" % naam(TRIGGER_R)],
+			["(N/M)", "(pijltjes links/rechts)"], ["(S)", "(%s)" % naam(JOY_BUTTON_RIGHT_SHOULDER)], ["(W)", "(%s)" % naam(TRIGGER_R)],
 			["(Z)", "(%s)" % naam(JOY_BUTTON_B)], ["(J)", "(pijltje omlaag)"], ["(I)", "(pijltje omhoog)"], ["hoos met L", "hoos (%s)" % naam(JOY_BUTTON_START)],
 			["met Enter", "met " + x], ["Enter bij", x + " bij"], ["Enter =", x + " ="], ["Enter:", x + ":"]]:
 		t = t.replace(r[0], r[1])

@@ -6,8 +6,8 @@ extends CanvasLayer
 const UITLEG := {
 	"zeilen": ["Zeilen met de controller", [
 		[Pad.STICK_L, "sturen (roer)"], [Pad.STICK_R, "rondkijken"],
-		[Pad.TRIGGER_R, "grootschoot aanhalen"], [Pad.TRIGGER_L, "grootschoot vieren"],
-		[JOY_BUTTON_RIGHT_SHOULDER, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
+		[Pad.TRIGGER_R, "grootschoot aanhalen"], [JOY_BUTTON_RIGHT_SHOULDER, "grootschoot vieren"],
+		[Pad.TRIGGER_L, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
 		[JOY_BUTTON_A, "fok normaal / bak / los"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "uitstappen"], [JOY_BUTTON_Y, "andere camera"],
 		[Pad.DPAD, "links/rechts uitzitten, op/neer bemanning naar voren/achteren"], [JOY_BUTTON_LEFT_STICK, "auto-uitzitten aan/uit"],
@@ -26,8 +26,8 @@ const UITLEG := {
 		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu"]]],
 	"lab": ["Nu jij! met de controller", [
 		[Pad.STICK_L, "sturen (roer)"], [Pad.STICK_R, "rondkijken"],
-		[Pad.TRIGGER_R, "grootschoot aanhalen"], [Pad.TRIGGER_L, "grootschoot vieren"],
-		[JOY_BUTTON_RIGHT_SHOULDER, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
+		[Pad.TRIGGER_R, "grootschoot aanhalen"], [JOY_BUTTON_RIGHT_SHOULDER, "grootschoot vieren"],
+		[Pad.TRIGGER_L, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
 		[JOY_BUTTON_A, "fok normaal / bak / los"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "opnieuw proberen"], [JOY_BUTTON_Y, "andere camera"],
 		[JOY_BUTTON_START, "aanwijzer aan, om knoppen op het scherm aan te klikken"]]],

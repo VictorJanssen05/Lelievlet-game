@@ -424,7 +424,8 @@ func _process_practice_input(dt: float) -> void:
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
-	input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.45 * (Pad.rem - Pad.gas), 0.0, 1.0)
+	input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
+	input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.45 * Pad.rem, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_Q):
 		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
 	if Input.is_key_pressed(KEY_E):

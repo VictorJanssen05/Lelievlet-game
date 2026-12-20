@@ -37,6 +37,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Hoofdmenu weer recht, schoten op L1/L2 en R1/R2, camera mee de loods in
+- **Door:** Sasha
+- **Werkpakket:** *Bugfix / besturing*
+- **Wat is er veranderd:**
+  - Het hoofdmenu stond scheef en viel half buiten beeld na een automatische update: de updatemelding met het hele bestandspad maakte het menu breder dan het scherm. De melding is nu kort en kan het menu niet meer oprekken.
+  - Controller bij het zeilen en in het Manoeuvre-Lab: **L1** fok vieren, **L2** fok aantrekken, **R1** grootzeil vieren, **R2** grootzeil aantrekken (Xbox: LB/LT en RB/RT). De RIB is niet veranderd.
+  - Loop je de groene loods in, dan gaat de camera mee naar binnen en blijft hij binnen de wanden en onder het dak. Buiten zakt hij niet meer door de loodswand.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/player/binnen_camera.gd`; `main_menu.gd`, `main.gd`, `manoeuvre_lab.gd`, `scripts/input/*`, `SPELEN.txt`, `test_menu.gd`, `test_pad.gd`, `test_loods.gd`.
+- **Getest:** alle tests gedraaid; menu bekeken in drie venstergroottes, loods bekeken in beeld. L1/L2/R1/R2 alleen met een nagebootste controller.
+- **Let op voor teamgenoten:** vier tests falen ook op `0e20a70` zonder deze wijziging, dus waarschijnlijk door het nieuwe bootmodel en zeil: `test_sailor` (hand 0,73 m van de helmstok), `test_tier1` T1-03 en `test_tier2` T2-02 (2x, sterrentijden/aanleggen). Graag nakijken door wie het model maakte (Victor). `T2-04` is nu juist groen.
+
+---
+
 ### 2026-12-20 — Dacron-zeilen zoals het echte zeil, rood beslag op mast en giek
 - **Door:** Claude (voor Victor)
 - **Werkpakket:** *Graphics* (zeilen, tuig) en *Fysica* (zeilgeometrie)
