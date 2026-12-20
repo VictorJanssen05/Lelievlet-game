@@ -271,7 +271,10 @@ func step_cloth(
 
 		# Dynamic gaff twist: gust torque (main_gaff_torque_y) twists the gaff open leeward,
 		# resisted by piekeval (peak halyard tension) + leech/sheet tension!
-		var rest_twist := lee_side * (deg_to_rad(lerpf(12.0, 2.5, piekeval)) + absf(boom_angle) * lerpf(0.20, 0.06, piekeval))
+		# A close-hauled sheet tensions the leech even before gust loading.
+		# As the boom opens, restore the free twist set by the halyard.
+		var twist_share := lerpf(0.52, 1.0, EnvState.smooth_step(0.15, 1.0, sheet_norm))
+		var rest_twist := twist_share * lee_side * (deg_to_rad(lerpf(12.0, 2.5, piekeval)) + absf(boom_angle) * lerpf(0.20, 0.06, piekeval))
 		var k_twist := lerpf(42.0, 230.0, piekeval) + (1.0 - sheet_norm) * 145.0
 		var tau_gaff := vlm.main_gaff_torque_y * 0.28 - k_twist * (gaff_twist_rad - rest_twist) - 22.0 * gaff_twist_vel
 		gaff_twist_vel = clampf(gaff_twist_vel + (tau_gaff / 8.0) * dt_c, -3.0, 3.0)
@@ -442,7 +445,7 @@ func step_cloth(
 				# Flapping cloth sees a pressure swing of about half the dynamic pressure (dCp ~ 0.5), so the
 				# shaking force scales with q * area, not a fixed 7.5 N that dwarfed the real sail load.
 				var wave_amp := lf * lf * 0.5 * node_qa[idx] * (0.35 + 0.65 * sin(PI * clampf(u_frac, 0.05, 0.95)))
-				f_tot += wind_perp * (sin(phase) * wave_amp)
+				f_tot += wind_perp * lee_side * (sin(phase) * wave_amp)
 
 			f_tot.y -= node_weight
 

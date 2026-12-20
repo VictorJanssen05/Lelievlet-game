@@ -683,7 +683,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var ws_local := env.wind_speed * gust
 	var target_wx := wv_world.x * ws_local
 	var target_wz := wv_world.y * ws_local
-	if not _aw_init:
+	var first_wind := not _aw_init
+	if first_wind:
 		awx_world = target_wx
 		awz_world = target_wz
 		_aw_init = true
@@ -743,11 +744,18 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var lee_main := -float(zeilkant_main) # +1 = starboard, -1 = port
 	var lee_jib := -float(zeilkant_jib)
 
+	# Start on the actual leeward side, without a spurious opening gybe.
+	if first_wind:
+		if lee_main < 0.0:
+			main_cloth.reset_to_side(lee_main, piekeval, outhaul)
+		if lee_jib < 0.0:
+			jib_cloth.reset_to_side(lee_jib)
+
 	# ---- 3. Coupled 3D VLM Aerodynamics (Kirchhoff stall, Wagner lag, Viola LE suction) + two-way FSI Cloth ----
 	if _vlm_counter <= 0:
 		var rebuild_aic := (_vlm_aic_counter <= 0)
 		var dt_vlm := dt * float(vlm_rhs_stride)
-		vlm.solve(main_cloth.pos, jib_cloth.pos, wind_at_local, cg_l, mast_x_local, lee_main, lee_jib, true, jib_mode, rebuild_aic, main_cloth.node_vel, jib_cloth.node_vel, dt_vlm)
+		vlm.solve(main_cloth.pos, jib_cloth.pos, wind_at_local, cg_l, mast_x_local, lee_main, lee_jib, true, jib_mode, rebuild_aic, main_cloth.node_vel, jib_cloth.node_vel, dt_vlm, main_hoist > 0.001)
 		_vlm_counter = vlm_rhs_stride
 		if rebuild_aic:
 			_vlm_aic_counter = vlm_aic_stride
@@ -1095,13 +1103,17 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	c_roll = 2.0 * float(d_cfg["helldemping_ratio"]) * sqrt(maxf(1.0, roll_stiffness_live * hydro.inertia_local.x))
 	k_tot += -c_roll * 0.55 * p_roll
 	n_tot += -float(d_cfg["gierdemping"]) * r
-	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u * v * in_water
+	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u_water * v_water * in_water
 	n_tot += munk
 	yaw_parts["gierdemping"] = -float(d_cfg["gierdemping"]) * r; yaw_parts["munk"] = munk
 	# First estimate of resistance line through the submerged hull.
-	var drag_yaw := (basis * (hydro.cb_local - cg_l)).dot(port) * signf(u_water) * r_tot
+	# Use the actual horizontal components, including sideways skin friction.
+	var resistance_arm := basis * (hydro.cb_local - cg_l)
+	var friction_scale := r_wrijving * in_water / v_tw if v_tw > 1e-6 else 0.0
+	var drag_x := -friction_scale * u_water - (signf(u_water) * r_vorm if v_abs > 1e-6 else 0.0)
+	var drag_yaw := resistance_arm.dot(fwd) * (-friction_scale * v_water) - resistance_arm.dot(port) * drag_x
 	# No separate empirical "asymmetric hull" yaw couple any more (was 480 * asymmetry * u|u|).
-	# Fossati §7.1: the heel-yaw link from hull shape is "quite negligible compared with the
+	# Fossati §7.2: the heel-yaw link from hull shape is "quite negligible compared with the
 	# enormous influence exercised by the sail plan": heel moves the drive force outboard while
 	# the resistance stays on the submerged hull, which makes the boat luff. That moment is
 	# already in the VLM sail torque (r x F about the CG) and in drag_yaw, and the shift of the
