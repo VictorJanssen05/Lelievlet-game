@@ -735,6 +735,9 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 			"Klapper: voor %.0f%% · achter %.0f%% · verkeerd %.0f%%\n" % [float(t["vlm_main_luff_front"]) * 100.0, float(t["vlm_main_luff_back"]) * 100.0, float(t.get("vlm_main_wrong_side_frac", 0.0)) * 100.0] +
 			"Gentry Spleet: fok %+.1f° · groot %+.1f° (mastbel %.0f%%)\n" % [float(t["vlm_slot_upwash_jib_deg"]), -float(t["vlm_slot_downwash_main_deg"]), float(t.get("vlm_mast_bubble", 0.06)) * 100.0] +
 			"Stuwkracht: groot %.0f N · fok %.0f N · VMG %+.1f kn\n" % [float(t["main_drive_N"]), float(t["jib_drive_N"]), float(t.get("vmg_kn", 0.0))] +
+			"CE %.2f m · CLR %.2f m · lead %+.2f m\n" % [float(t.get("ce_x_m", phys.ce)), float(t.get("clr_x_m", phys.clr)), float(t.get("ce_clr_lead_m", phys.ce - phys.clr))] +
+			"Zwaard %.0f N · roer %.0f N · laterale romp/zwaard %.0f N\n" % [float(t.get("zwaard_lateral_force_N", phys.board_side_force)), float(t.get("roer_lateral_force_N", phys.rudder_side_force)), float(t.get("water_lateral_force_N", phys.lat_force))] +
+			"ΣF: X %+.0f N · Y %+.0f N | ΣM: rol %+.0f · gier %+.0f Nm\n" % [float(t.get("sum_force_surge_N", 0.0)), float(t.get("sum_force_sway_N", 0.0)), float(t.get("sum_moment_roll_Nm", 0.0)), float(t.get("sum_moment_yaw_Nm", 0.0))] +
 			"Schoot: groot %.0f N · fok %.0f N · twist %.0f°\n" % [float(t.get("main_sheet_tension_N", 0.0)), float(t.get("jib_sheet_tension_N", 0.0)), float(t["gaff_twist_deg"])] +
 			"Stabiliteit: GM_T %.2f m (FSC %.2f m) · GZ %.2f m\n" % [float(t.get("gm_t_fluid_m", 0.5)), float(t.get("fsc_m", 0.0)), float(t.get("gz_m", 0.0))] +
 			"Romp: S_nat %.2f m² · Lwl %.2f m · T_e %.2f m · trim %+.1f°\n" % [float(t["S_nat_live"]), float(t["Lwl_live"]), float(t.get("effective_draft_m", 0.7)), float(t["pitch_deg"])] +
