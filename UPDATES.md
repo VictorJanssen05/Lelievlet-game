@@ -48,7 +48,7 @@
   - Vastgesteld dat `BoatPhysics` de standaard 6-DOF-engine is; `BoatPhysics4` is alleen actief met `--phys4`.
   - Het zeilpunt (CE) wordt nu, waar de zijdelingse resultante groot genoeg is, berekend uit de resulterende zeilkracht en het giermoment. De oude krachtgrootte-gewogen positie blijft alleen een expliciete terugval voor de visuele uitvoer als het CE wiskundig onbepaald is.
   - Het lateraalpunt (CLR) corrigeert nu ook voor het giermoment van voor-/achterwaartse hydrodynamische krachten op een lateraal verschoven aangrijpingspunt.
-  - Live telemetrie bevat nu CE/CLR, hun geldigheidsstatus, CE-CLR-lead, zwaard-/roer-zijdelingse kracht en totale kracht-/momentsommen; het T-paneel toont deze waarden nu ook.
+  - Live telemetrie bevat nu CE/CLR, hun geldigheidsstatus, CE-CLR-lead, zwaard-/roer-zijdelingse kracht en totale kracht-/momentsommen; het T-paneel toont deze waarden nu ook. De lokale instroomsnelheid, invalshoek en dynamische druk bij zwaard en roer worden eveneens live getoond.
   - Eerste regressietest toegevoegd: `tests/test_force_centres.gd`.
   - De uitgebreide code-audit en de formules/verbeterprioriteiten staan in `PHYSICS_AUDIT.md`.
 - **Gewijzigde / nieuwe bestanden:** `scripts/core/boat_physics.gd`, `scripts/ui/hud_controller.gd`, `tests/test_force_centres.gd`, `PHYSICS_AUDIT.md`.
