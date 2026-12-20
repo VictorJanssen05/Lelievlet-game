@@ -30,11 +30,32 @@
 - **Zeilen strijken (toets 7 = grootzeil, 8 = fok):** `BoatPhysics` kent de inputs `"main_hoist"` / `"jib_hoist"` (1 = gehesen, 0 = gestreken, standaard 1). Wie eigen input-dicts bouwt (AI-vletten, demo's) hoeft niets te doen; wil je strijken, geef ze mee. In manoeuvre-JSON's kan het per stap in `hold_twa` / `set_trim`.
 - **Physics-bevinding:** een vlet glijdt in de fysica erg lang door. Na strijken op halve wind (3 Bft, zwaard op) zit er na een minuut nog ~0,45 m/s vooruit in; met zwaard neer vaart hij "voor top en takel" op de windvang van romp en tuig nog ~0,2 m/s vanuit stilstand. Hoort bij de physics-eigenaar.
 - **`test_tier2.gd` T2-04 (man-over-boord) faalt sinds `9baf95d`** ("geen meerwater in de romp …", nieuwe hydrostatica): de autopilot raakt de drenkeling niet meer goed (3 fails: niet uitgevaren, opgepikt met 0 sterren, nettotijd 14:40). Nagelopen: de fout zit er ook op `9baf95d` zelf, dus vóór het terrein/RIB-werk. Hoort bij de physics-eigenaar (autopilot opnieuw ijken of de hydrostatica nalopen).
-- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af), `tests/test_tier2.gd` (~3 min, Tier 2 met steigers en drenkeling), `tests/test_strijken.gd` (13/13, zeilen strijken/hijsen), `tests/test_kade.gd` (23/23, terreinen aan de haven, hekken/gebouwen en niet door de kade/steigers zeilen), `tests/test_rib.gd` (20/20, incl. wheelie), `tests/test_tender.gd` (20/20, RIB-tender) en `tests/test_loods.gd` (18/18, groene loods, Mariner op de bok, RIB in het haventje, toets-aanwijzingen). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
+- **Physics-tests draaien vóór elke push:** `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd` (huidige stand: **43/43 groen**). Ook `tests/test_physics4.gd`, `tests/test_manoeuvres.gd` (33/33), `tests/test_menu.gd`, `tests/test_course.gd` (36/36, ~45 s want hij vaart twee parkoersen met de echte fysica), `tests/test_course_editor.gd` (30/30), `tests/test_explain.gd` (48/48) `tests/test_dock.gd` (39/39) en `tests/test_tier1.gd` (52/52, ~2,5 min want hij vaart alle vier de Tier 1-parkoersen met de echte fysica; `AP_ONLY=T1-03` vaart er één, `AP_DEBUG=1` drukt het vaarspoor af), `tests/test_tier2.gd` (~3 min, Tier 2 met steigers en drenkeling), `tests/test_strijken.gd` (13/13, zeilen strijken/hijsen), `tests/test_kade.gd` (23/23, terreinen aan de haven, hekken/gebouwen en niet door de kade/steigers zeilen), `tests/test_rib.gd` (30/30, incl. wheelie en overpowered gedrag), `tests/test_tender.gd` (20/20, RIB-tender) en `tests/test_loods.gd` (18/18, groene loods, Mariner op de bok, RIB in het haventje, toets-aanwijzingen). De download (Releases) wordt na elke push naar `main` vanzelf gebouwd.
 
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-20 — RIB voelt overpowered: schroefkoppel, doorslaan, chine walk, stampen + camera/geluid/HUD
+- **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
+- **Wat:**
+  - **Uitgangspunt:** fabrikanten keuren een 2,5 m-rubberboot voor 6–10 pk, wij hangen er 25 pk aan. Dat gedrag is nu in `RibPhysics` nagebootst:
+    - **Schroefkoppel:** bij gas helt de RIB naar bakboord en trekt hij zachtjes die kant op, dus je moet bijsturen.
+    - **Doorslaan (ventilatie):** bij vol gas in een krappe bocht, met de schroef te hoog, of op topsnelheid met de motor helemaal uitgetrimd happen de bladen lucht. De stuw valt weg, de motor giert en de spiegel breekt uit (spin-out). Dat blijft zo tot je even gas terugneemt.
+    - **Chine walk en stampen:** op topsnelheid met de motor uitgetrimd gaat de korte V-bodem heen en weer rollen en stampen. Intrimmen (Q) of gas terug haalt het eruit.
+  - **Gevoel (nieuw `scripts/gameplay/rib_feel.gd`):**
+    - Camera: de beeldhoek wordt groter met de snelheid, de camera rukt bij een gasstoot, trilt op het water en klapt bij een landing (camera-offsets, dus geen gedoe met `main.gd`).
+    - HUD: knipperende rode waarschuwingen (schroef slaat door, chine walk, boeg stampt, hij gaat om) en een 0–40 km/u-stopwatch met record.
+  - **Motorgeluid en bestuurder:** de tweetakt schiet sneller op in toeren, giert bij doorslaan en heeft een toerenbegrenzer. De bestuurder wordt bij een gasstoot achterover geduwd.
+- **Testgrens aangepast (bewust):**
+  - `test_rib` "vaart rechtdoor" is nu "schroefkoppel trekt zachtjes naar bakboord": na 25 s zonder bijsturen moet hij tussen −40° en 0° uitkomen.
+  - De ondergrens van de gedoseerde wheelie is van 8° naar 5° gegaan, omdat stampen op topsnelheid hem soms even omlaag tikt.
+  - 10 nieuwe checks: 0–40 in < 3 s, helling door koppel, chine walk, stampen, doorslaan en uitbreken in de bocht, herstel na gas terug, de stopwatch en de waarschuwingen.
+- **Bestanden:** `scripts/physics/rib_physics.gd`, `scripts/gameplay/tender_mode.gd`, nieuw `scripts/gameplay/rib_feel.gd` (+ `.uid`), `tests/test_rib.gd`.
+- **Getest:**
+  - Headless: `test_rib` (30/30) en `test_tender` zijn groen.
+  - De volledige testsuite is na deze ronde niet opnieuw gedraaid (alleen de RIB-bestanden zijn veranderd).
+  - Camera, geluid en HUD zijn niet visueel of met de hand gecontroleerd.
 
 ### 2026-12-20 — Mariner 20 opnieuw gemodelleerd (ronde vormen) + RIB-wheelie
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)

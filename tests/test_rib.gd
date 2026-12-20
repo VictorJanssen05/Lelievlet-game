@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless test: RIB-tender (2,5 m, 25 pk) — RibPhysics.
-## Drijven in rust, in planee komen, topsnelheid ~50 km/u, sturen, achteruit, stabiliteit, vliegen, wheelie.
+## Drijven in rust, in planee komen, topsnelheid ~50 km/u, sturen, achteruit, stabiliteit, vliegen, wheelie,\n## overpowered gedrag (schroefkoppel, doorslaan in bochten, chine walk, stampen).
 ## Run: godot --headless --path . --script res://tests/test_rib.gd
 
 var _failures := 0
@@ -52,6 +52,25 @@ func _wheelie_run(env: EnvState, mode: String) -> Dictionary:
 	return st
 
 
+## Vol gas rechtuit vanuit stilstand met een vaste trim; meet 0-40, rol en stampen na 10 s.
+func _top_run(env: EnvState, trim: float) -> Dictionary:
+	var rib := RibPhysics.new()
+	rib.reset_state(0.0, 0.0, 0.0, 0.0)
+	_sim(env, rib, 4.0)
+	rib.trim = trim
+	rib.throttle = 1.0
+	var st := {"t40": -1.0, "rmin": 99.0, "rmax": -99.0, "pmin": 99.0, "pmax": -99.0, "rib": rib}
+	_sim(env, rib, 20.0, func(i: int) -> void:
+		if float(st["t40"]) < 0.0 and rib.speed * 3.6 >= 40.0:
+			st["t40"] = float(i) / 60.0
+		if i > 600:
+			var r := rad_to_deg(asin(clampf(rib.basis.z.y, -1.0, 1.0)))   # + = naar bakboord
+			var p := rad_to_deg(rib.trim_angle)
+			st["rmin"] = minf(st["rmin"], r); st["rmax"] = maxf(st["rmax"], r)
+			st["pmin"] = minf(st["pmin"], p); st["pmax"] = maxf(st["pmax"], p))
+	return st
+
+
 func _initialize() -> void:
 	print("=== RIB-tender: glijboot-fysica ===")
 	var env := EnvState.new()
@@ -89,7 +108,10 @@ func _initialize() -> void:
 	_assert(max_trim > deg_to_rad(2.0), "boeg komt omhoog bij het opplaneren (max %.1f°)" % rad_to_deg(max_trim))
 	_assert(not rib.is_capsized(), "blijft rechtop op topsnelheid")
 	var hdg0 := rib.get_compass_heading()
-	_assert(absf(atan2(sin(hdg0), cos(hdg0))) < 0.15, "vaart rechtdoor (koers %.1f°)" % rad_to_deg(hdg0))
+	# 25 pk op 2,5 m: het schroefkoppel laat hem overhellen naar bakboord en zachtjes die kant op trekken
+	# (je moet een beetje bijsturen), maar hij slingert niet alle kanten op
+	var hdg_w := rad_to_deg(atan2(sin(hdg0), cos(hdg0)))
+	_assert(hdg_w < 0.0 and hdg_w > -40.0, "schroefkoppel trekt zachtjes naar bakboord (koers %.1f° na 25 s zonder bijsturen)" % hdg_w)
 
 	# 3. Sturen: D (steer +) draait de boeg naar stuurboord (kompaskoers neemt toe)
 	rib.steer = 1.0
@@ -129,10 +151,44 @@ func _initialize() -> void:
 	_assert(float(wh["peak"]) > 45.0, "vol gas vasthouden na een gasstoot: boeg schiet steil omhoog (max %.0f°)" % float(wh["peak"]))
 	var wc := _wheelie_run(env, "ctrl")
 	print("     wheelie gedoseerd: %.0f°..%.0f°, %.1f s boven 10°, eind %.0f km/u" % [float(wc["min"]), float(wc["max"]), float(wc["t_up"]), float(wc["v"])])
-	_assert(float(wc["min"]) > 8.0 and float(wc["max"]) < 40.0, "met gas doseren blijft de wheelie tussen 8° en 40°")
+	_assert(float(wc["min"]) > 5.0 and float(wc["max"]) < 40.0, "met gas doseren blijft de boeg tussen 5° en 40° (stampen op topsnelheid tikt hem soms even omlaag)")
 	_assert(float(wc["t_up"]) > 3.0 and not bool(wc["cap"]), "wheelie %.1f s volgehouden zonder om te slaan" % float(wc["t_up"]))
 	var wl := _wheelie_run(env, "low_trim")
 	_assert(float(wl["peak"]) < 22.0, "met de motor half ingetrimd geen wheelie (max %.0f°)" % float(wl["peak"]))
+
+	# 8. Overpowered (25 pk op 2,5 m, fabrikanten keuren 6-10 pk): koppel, doorslaan, chine walk
+	var o4 := _top_run(env, 0.4)
+	var o1 := _top_run(env, 1.0)
+	print("     trim 0,4: 0-40 in %.2f s, rol %.1f°..%.1f°  ·  trim 1,0: rol %.1f°..%.1f°, stampen %.1f°..%.1f°" % [float(o4["t40"]), float(o4["rmin"]), float(o4["rmax"]), float(o1["rmin"]), float(o1["rmax"]), float(o1["pmin"]), float(o1["pmax"])])
+	_assert(float(o4["t40"]) > 0.0 and float(o4["t40"]) < 3.0, "beest van een motor: 0-40 km/u in %.1f s" % float(o4["t40"]))
+	_assert(float(o4["rmin"]) > 0.3, "schroefkoppel laat hem naar bakboord hellen (min %.1f°)" % float(o4["rmin"]))
+	var r4: float = float(o4["rmax"]) - float(o4["rmin"])
+	var r1: float = float(o1["rmax"]) - float(o1["rmin"])
+	_assert(r1 > 2.0 * r4 and r1 > 8.0, "chine walk op topsnelheid met de motor uitgetrimd (rolt %.0f° heen en weer, ingetrimd %.0f°)" % [r1, r4])
+	_assert(float(o1["pmax"]) - float(o1["pmin"]) > 5.0, "stampt (porpoising) met de motor uitgetrimd (%.0f°)" % (float(o1["pmax"]) - float(o1["pmin"])))
+	var rb: RibPhysics = o4["rib"]
+	rb.steer = 1.0
+	var bend := {"vent": 0.0, "yr": 0.0}
+	_sim(env, rb, 2.0, func(_i: int) -> void:
+		bend["vent"] = maxf(bend["vent"], rb.vent)
+		bend["yr"] = maxf(bend["yr"], absf(rb.omega.y)))
+	_assert(float(bend["vent"]) > 0.15, "vol gas in een krappe bocht: schroef slaat door (%.2f)" % float(bend["vent"]))
+	_assert(rad_to_deg(float(bend["yr"])) > 90.0, "en de spiegel breekt uit (draait %.0f°/s)" % rad_to_deg(float(bend["yr"])))
+	rb.steer = 0.0
+	rb.throttle = 0.3
+	_sim(env, rb, 1.5)
+	_assert(rb.vent < 0.05, "gas terug: schroef pakt weer (%.2f)" % rb.vent)
+	# 9. Gevoel: 0-40-stopwatch en waarschuwingen (RibFeel, zonder camera)
+	var fr := RibPhysics.new()
+	var feel := RibFeel.new()
+	fr.reset_state(0.0, 0.0, 0.0, 0.0)
+	_sim(env, fr, 3.0, func(_i: int) -> void: feel.update(1.0 / 60.0, fr, null, 0.0))
+	fr.throttle = 1.0
+	_sim(env, fr, 5.0, func(_i: int) -> void: feel.update(1.0 / 60.0, fr, null, 1.0))
+	_assert(feel.last_040 > 1.5 and feel.last_040 < 3.5 and feel.stopwatch_text().begins_with("0–40"), "stopwatch: %s" % feel.stopwatch_text())
+	_assert(feel.warning(fr) == "", "rustig rechtuit: geen waarschuwing")
+	fr.vent = 0.8
+	_assert(feel.warning(fr).begins_with("SCHROEF"), "waarschuwing bij doorslaan: %s" % feel.warning(fr))
 
 	print("\n=== DONE: %d failure(s) ===" % _failures)
 	quit(1 if _failures > 0 else 0)

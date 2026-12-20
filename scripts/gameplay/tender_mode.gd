@@ -25,6 +25,8 @@ var _prev := {}                   # waar je vandaan kwam (te voet of in de vlet)
 var _cap_t := 0.0
 var _t := 0.0
 var prompts: InteractPrompts
+var feel := RibFeel.new()
+var _warn_lbl: Label
 var _rpm := 0.0
 
 # HUD
@@ -213,6 +215,7 @@ func _exit_driving() -> void:
 	rib.throttle = 0.0
 	rib.steer = 0.0
 	driver.visible = false
+	feel.reset(main.camera)
 	_hud.visible = false
 	if main.hud != null:
 		main.hud.visible = true
@@ -314,9 +317,12 @@ func update_visual(dt: float) -> void:
 	var target_rpm := 0.0 if not driving else 900.0 + 4800.0 * absf(throttle_cmd) * (1.0 if rib.thrust > 0.0 or throttle_cmd == 0.0 else 1.15)
 	if rib.airborne or rib.thrust == 0.0 and absf(throttle_cmd) > 0.1:
 		target_rpm = 900.0 + 5600.0 * absf(throttle_cmd)   # schroef uit het water: toeren schieten omhoog
-	_rpm = lerpf(_rpm, target_rpm, minf(1.0, dt * 4.0))
+	target_rpm += 1700.0 * rib.vent * absf(throttle_cmd)    # schroef slaat door: motor giert
+	target_rpm = minf(target_rpm, 6600.0)                    # toerenbegrenzer
+	_rpm = lerpf(_rpm, target_rpm, minf(1.0, dt * (9.0 if target_rpm > _rpm else 4.0)))   # tweetakt: toeren schieten op
 	model.pose(rib.steer * RibPhysics.STEER_MAX, lerpf(-0.05, 0.12, rib.trim), _rpm, dt)
 	if driving:
+		feel.update(dt, rib, main.camera, throttle_cmd)
 		_pose_driver()
 		_update_hud()
 	_feed_sound()
@@ -330,7 +336,7 @@ func _pose_driver() -> void:
 	for l in driver.legs:
 		(l["thigh"] as Node3D).rotation.z = 1.35
 		(l["knee"] as Node3D).rotation.z = -1.5
-	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) - 0.6 * clampf(rib.wheelie, 0.0, 1.0)   # leunt naar voren bij opplaneren en wheelie
+	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) - 0.6 * clampf(rib.wheelie, 0.0, 1.0) + 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0)   # voorover bij opplaneren en wheelie, achterover geduwd bij een gasstoot
 	driver.reach(1, model.tiller_grip.global_position)
 
 
@@ -349,9 +355,10 @@ func _build_hud() -> void:
 	box.anchor_left = 0.5; box.anchor_right = 0.5
 	box.anchor_top = 1.0; box.anchor_bottom = 1.0
 	box.offset_left = -260; box.offset_right = 260
-	box.offset_top = -170; box.offset_bottom = -34
+	box.offset_top = -210; box.offset_bottom = -34
 	box.alignment = BoxContainer.ALIGNMENT_END
 	_hud.add_child(box)
+	_warn_lbl = _lbl(box, 26, Color(1.0, 0.3, 0.22))
 	_air_lbl = _lbl(box, 30, Color(1.0, 0.85, 0.15))
 	_speed_lbl = _lbl(box, 44, Color.WHITE)
 	_info_lbl = _lbl(box, 17, Color(0.92, 0.95, 1.0))
@@ -372,6 +379,9 @@ func _lbl(parent: Control, size: int, col: Color) -> Label:
 
 func _update_hud() -> void:
 	_speed_lbl.text = "%d km/u" % int(round(rib.speed * 3.6))
+	var warn := feel.warning(rib)
+	_warn_lbl.text = warn
+	_warn_lbl.modulate.a = 1.0 if warn == "" or fmod(_t, 0.5) < 0.33 else 0.35   # knippert
 	var gas := int(round(absf(throttle_cmd) * 100.0))
 	var bar := ""
 	for i in 10:
@@ -380,9 +390,11 @@ func _update_hud() -> void:
 	_info_lbl.text = "%s [%s] %d%%   ·   trim %d%%   ·   %s   ·   %d tpm" % ["Achteruit" if throttle_cmd < -0.01 else "Gas", bar, gas, int(rib.trim * 100.0), state, int(_rpm / 10.0) * 10]
 	if wheelie_t > 0.3:
 		var deg := int(rad_to_deg(rib.wheelie))
-		_air_lbl.text = "WHEELIE %d°  %.1f s%s" % [deg, wheelie_t, "  —  TE STEIL, GAS TERUG!" if deg > 50 else ""]
+		_air_lbl.text = "WHEELIE %d°  %.1f s" % [deg, wheelie_t]
 	elif rib.airborne and rib.air_time > 0.12:
 		_air_lbl.text = "VLIEGEN! %.1f s" % rib.air_time
+	elif feel.stopwatch_text() != "":
+		_air_lbl.text = feel.stopwatch_text()
 	elif best_wheelie > 0.5 or best_air > 0.12:
 		var parts := []
 		if best_air > 0.12:
@@ -406,7 +418,7 @@ func _build_sound() -> void:
 	gen.buffer_length = 0.15
 	_snd = AudioStreamPlayer.new()
 	_snd.stream = gen
-	_snd.volume_db = -14.0
+	_snd.volume_db = -11.0
 	add_child(_snd)
 
 
@@ -425,12 +437,13 @@ func _feed_sound() -> void:
 	var cam: Camera3D = main.camera
 	var dist := cam.global_position.distance_to(rib.pos) if cam != null else 5.0
 	var vol := clampf(1.6 / maxf(dist * 0.25, 1.0), 0.05, 1.0) * (0.35 + 0.65 * absf(throttle_cmd))
+	var limiter := _rpm > 6400.0 and fmod(_t * 14.0, 1.0) < 0.4   # begrenzer knipt de ontsteking
 	var fire := _rpm / 60.0 * 2.0            # ontstekingen per seconde
 	var n := _gen.get_frames_available()
 	var inc := fire / 22050.0
 	for i in n:
 		_ph = fmod(_ph + inc, 1.0)
 		_ph2 = fmod(_ph2 + inc * 0.5, 1.0)
-		var pulse := exp(-_ph * 7.0) * 2.0 - 0.6
+		var pulse := (exp(-_ph * 7.0) * 2.0 - 0.6) * (0.15 if limiter else 1.0)
 		var s := (pulse * 0.55 + (0.5 - _ph2) * 0.35 + (randf() - 0.5) * 0.18) * vol * 0.5
 		_gen.push_frame(Vector2(s, s))

@@ -1,6 +1,6 @@
 class_name RibPhysics
 extends RefCounted
-## 6-DOF fysica van een kleine RIB (2,5 m) met een 25 pk buitenboordmotor.
+## 6-DOF fysica van een kleine RIB (2,5 m) met een (veel te grote) 25 pk buitenboordmotor.
 ##
 ## De romp is een rij druk-/liftpunten onder een V-bodem (deadrise). Per punt dat onder het
 ## (golvende) wateroppervlak zit:
@@ -51,6 +51,13 @@ const SUBSTEPS := 2
 const WHEELIE_ARM := 0.85         # m, effectieve hefboom van de stuwkracht bij volledig uitgetrimd
 const PUNCH_K := 0.30             # extra moment (N·m per N stuw per 1/s gasstoot): de "hole shot"
 const WHEELIE_DAMP := 160.0      # N·m·s, stampdemping zodra de boeg omhoog staat
+# --- Overpowered: 25 pk op 2,5 m (fabrikanten keuren hier 6-10 pk voor) ---
+const PROP_Q := 75.0              # N·m schroefkoppel bij vol gas: rolt de boot naar bakboord
+const PROP_WALK := 0.015          # zijdelingse schroefkracht (deel van de stuw): trekt de boeg naar bakboord
+const VENT_DEPTH := 0.16          # m, ondieper dan dit begint de schroef lucht te happen
+const VENT_LOSS := 0.75           # deel van de stuw dat wegvalt als de schroef doorslaat
+const CW_K := 135.0               # N·m·s, chine walk: negatieve rolldemping op topsnelheid met de motor uitgetrimd
+const PP_K := 120.0               # N·m·s, stampen (porpoising) idem in de stamprichting
 const BOW_AIR := 1.6              # m², luchtlift onder de opstaande bodem (lift ∝ q·sin 2θ)
 
 var pos := Vector3.ZERO
@@ -84,6 +91,10 @@ var _area: Array[float] = []
 var obstacles: Array = []         # zelfde capsule-formaat als BoatPhysics.obstacles
 var _was_touching := false
 var _prev_throttle := 0.0
+var vent := 0.0                   # 0..1, schroef slaat door (lucht in de schroef): toeren omhoog, stuw weg
+var chine_walk := 0.0             # 0..1, hoe sterk de rol-instabiliteit nu speelt
+var porpoise := 0.0               # 0..1, idem stampen
+var _leg_slip := 0.0
 var wheelie := 0.0                # rad, boeghoek t.o.v. het wateroppervlak wanneer de boeg los is (anders 0)
 
 
@@ -118,7 +129,7 @@ func reset_state(x: float, z: float, compass_heading: float, y: float = 0.0) -> 
 	basis = Basis(Vector3.UP, PI * 0.5 - compass_heading)
 	vel = Vector3.ZERO
 	omega = Vector3.ZERO
-	throttle = 0.0; steer = 0.0; _prev_throttle = 0.0
+	throttle = 0.0; steer = 0.0; _prev_throttle = 0.0; vent = 0.0; _leg_slip = 0.0
 	air_time = 0.0
 	airborne = false
 
@@ -186,7 +197,20 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	var prop_local := Vector3(-LENGTH * 0.5 - 0.15 + CG_AFT, -0.42, 0.0)
 	var prop_w := pos + basis * prop_local
 	thrust = 0.0
-	if prop_w.y < env.water_height(prop_w.x, prop_w.z, t) - 0.03:
+	var prop_depth := env.water_height(prop_w.x, prop_w.z, t) - prop_w.y
+	# Doorslaan (ventilatie): schroef te dicht bij het oppervlak, of de poot glijdt dwars in een
+	# krappe bocht op snelheid en zuigt lucht mee. Blijft hangen tot je gas terugneemt.
+	var load_k := clampf((throttle - 0.4) / 0.4, 0.0, 1.0)
+	var v_k := clampf((speed - 5.0) / 4.0, 0.0, 1.0)
+	var trig := maxf(clampf((VENT_DEPTH - prop_depth) / 0.12, 0.0, 1.0), clampf((_leg_slip - 0.16) / 0.14, 0.0, 1.0) * v_k)
+	if basis.x.y < 0.1:   # in een wheelie zit de schroef juist diep
+		trig = maxf(trig, clampf((trim - 0.85) / 0.15, 0.0, 1.0) * clampf((speed - 12.0) / 2.0, 0.0, 1.0) * 0.5)
+	trig *= load_k
+	if trig > vent:
+		vent = move_toward(vent, trig, dt * 8.0)
+	else:
+		vent = move_toward(vent, trig, dt * (2.0 if throttle < 0.5 else 0.35))
+	if prop_depth > 0.03:
 		var u_fwd := vel.dot(basis.x)
 		var p_eff := P_MAX * PROP_EFF
 		var tmag := 0.0
@@ -197,8 +221,16 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var steer_ang := steer * STEER_MAX                    # + = schroef duwt de spiegel naar bakboord = boeg naar stuurboord
 		var trim_ang := lerpf(-0.05, 0.12, trim)
 		var dir_local := Vector3(cos(steer_ang) * cos(trim_ang), sin(trim_ang), -sin(steer_ang) * cos(trim_ang))
+		if tmag > 0.0:
+			tmag *= 1.0 - VENT_LOSS * vent
 		var tw := basis * dir_local * tmag
 		thrust = tmag
+		if tmag > 0.0:
+			# schroefkoppel (rechtsdraaiend: boot rolt naar bakboord) en zijkracht van de schroef
+			torque -= basis.x * PROP_Q * throttle * (1.0 - 0.6 * vent)
+			var fw := basis.z * PROP_WALK * tmag
+			force += fw
+			torque += (basis * prop_local).cross(fw)
 		force += tw
 		torque += (basis * prop_local).cross(tw)
 		# wheelie-moment: alleen vooruit, groeit sterk met de trim, plus een gasstoot
@@ -231,7 +263,9 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var leg_side := basis * Vector3(sin(sa), 0.0, cos(sa))
 		var uf := absf(vl.dot(basis.x))
 		var vs_l := clampf(vl.dot(leg_side), -0.35 * uf - 0.5, 0.35 * uf + 0.5)
-		var fl := -leg_side * (0.5 * RHO * LEG_AREA * (4.0 * uf * vs_l + 1.2 * vs_l * absf(vs_l)))
+		_leg_slip = absf(vl.dot(leg_side)) / (uf + 1.0)
+		# een poot vol lucht heeft weinig grip: de spiegel glijdt weg (spin-out)
+		var fl := -leg_side * (0.5 * RHO * LEG_AREA * (4.0 * uf * vs_l + 1.2 * vs_l * absf(vs_l))) * (1.0 - 0.6 * vent)
 		force += fl
 		torque += leg_r.cross(fl)
 
@@ -276,6 +310,16 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	if pitch_now > 0.12:
 		var wq := basis.z * omega.dot(basis.z)
 		torque -= wq * WHEELIE_DAMP * clampf((pitch_now - 0.12) / 0.2, 0.0, 1.0)
+	# Chine walk en stampen: een korte V-bodem die op topsnelheid met de motor uitgetrimd alleen nog op
+	# zijn kiel loopt, heeft bijna geen rol- en stampstabiliteit: kleine schommelingen groeien aan
+	# tot de tubes het water raken. Gas terug of intrimmen haalt het eruit.
+	var hi := clampf((speed - 12.5) / 2.5, 0.0, 1.0) * clampf(1.6 - wet_frac * 2.0, 0.0, 1.0)
+	chine_walk = hi * clampf((trim - 0.55) / 0.3, 0.0, 1.0)
+	porpoise = clampf((speed - 11.0) / 3.0, 0.0, 1.0) * clampf((trim - 0.65) / 0.3, 0.0, 1.0)
+	if chine_walk > 0.0:
+		torque += basis.x * (CW_K * omega.dot(basis.x) + 10.0 * sin(t * 5.1)) * chine_walk
+	if porpoise > 0.0 and pitch_now < 0.12:
+		torque += basis.z * (PP_K * omega.dot(basis.z) + 8.0 * sin(t * 6.3)) * porpoise
 	# Rotatiedemping (water + lucht)
 	torque -= omega * (40.0 + 260.0 * wet_frac)
 
