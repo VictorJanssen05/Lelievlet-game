@@ -23,6 +23,9 @@ var selection: String = ""
 var selection_info: Dictionary = {}
 ## Windkracht-stand 0..4 (zie main.gd WIND_LEVELS), wordt bewaard tussen potjes.
 var wind_level: int = 2
+## Waar de wind vandaan komt (rad, 0 = noord, PI/2 = oost) en hoeveel scouts er aan boord zijn.
+var wind_van: float = deg_to_rad(225.0)
+var scouts: int = 2
 
 
 func mode_name(m: int = -1) -> String:
@@ -48,7 +51,7 @@ func open_boat_parts() -> void:
 	get_tree().change_scene_to_file(PARTS_SCENE)
 
 
-## Terug naar het hoofdmenu (Esc in het spel).
+## Terug naar het hoofdmenu (onderaan het Esc-menu).
 func back_to_menu() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(MENU_SCENE)

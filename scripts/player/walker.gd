@@ -221,12 +221,12 @@ func update(dt: float) -> void:
 		return
 	# direction from the keys, relative to the camera (W = away from the camera)
 	var mv := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): mv.y += 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mv.y -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mv.x += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): mv.x -= 1.0
+	if Toetsen.ingedrukt("loop_voor"): mv.y += 1.0
+	if Toetsen.ingedrukt("loop_achter"): mv.y -= 1.0
+	if Toetsen.ingedrukt("loop_rechts"): mv.x += 1.0
+	if Toetsen.ingedrukt("loop_links"): mv.x -= 1.0
 	mv += Vector2(Pad.links.x, -Pad.links.y)
-	var run := Input.is_key_pressed(KEY_SHIFT) or Pad.rennen
+	var run := Toetsen.ingedrukt("rennen") or Pad.rennen
 	var cy: float = main.cam_yaw
 	var fw := Vector2(-cos(cy), sin(cy))
 	var rt := Vector2(-fw.y, fw.x)

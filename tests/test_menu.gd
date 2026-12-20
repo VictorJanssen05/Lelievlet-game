@@ -36,6 +36,18 @@ func _find(text: String) -> Button:
 	return null
 
 
+## Na Esc: het menu staat open, het spel staat stil en "Naar het hoofdmenu" werkt.
+func _menu_naar_hoofdmenu(waar: String) -> void:
+	var m := PauzeMenu.huidig(self)
+	_assert(m != null and m.is_open() and paused, "Esc in %s opent het menu en zet alles stil" % waar)
+	for b: Button in _buttons(m, []):
+		if b.text == "Naar het hoofdmenu" and b.is_visible_in_tree():
+			b.pressed.emit()
+			break
+	await _wait(5)
+	_assert(current_scene != null and current_scene.name == "MainMenu" and not paused, "via het menu terug naar het hoofdmenu")
+
+
 func _run() -> void:
 	print("=== Hoofdmenu & GameState (WP-1.1) ===")
 	var gs: Node = root.get_node_or_null("GameState")
@@ -61,11 +73,11 @@ func _run() -> void:
 		fs = FileAccess.open(Launcher.STATUS, FileAccess.WRITE)
 		fs.store_string(oud)
 		fs.close()
-	for t in ["Uitvaren", "Kies oefening of parkoers", "Kies wedstrijd", "Samen zeilen"]:
+	for t in ["Vrij zeilen", "Leren", "Parkoersen", "Wedstrijd", "Samen zeilen", "Jouw zeiler", "Instellingen"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
 
 	var kaarten: Control = current_scene._home.get_child(0)
-	_assert(kaarten.get_combined_minimum_size().x <= 1280.0 - 96.0, "kaarten passen naast elkaar op het scherm (%d px)" % int(kaarten.get_combined_minimum_size().x))
+	_assert(kaarten.get_combined_minimum_size().x <= 1280.0 - 96.0, "spelvormen passen op het scherm (%d px)" % int(kaarten.get_combined_minimum_size().x))
 	_find("Samen zeilen").pressed.emit()
 	await _wait(2)
 	_assert(_find("Spel openzetten") != null and _find("Meedoen") != null, "Samen zeilen: openzetten en meedoen")
@@ -73,16 +85,16 @@ func _run() -> void:
 	await _wait(2)
 
 	# Gecombineerde module WSA-oefenen & Parkoersen -> 3D Bootonderdelen + 5 manoeuvres + parkoersen
-	_find("Kies oefening of parkoers").pressed.emit()
+	_find("Leren").pressed.emit()
 	await _wait(2)
-	var parts_entry := _find("3D Bootonderdelen")
-	_assert(parts_entry != null and not parts_entry.disabled, "WSA-lijst toont '3D Bootonderdelen oefenen (WSA 1–4)'")
+	var parts_entry := _find("Onderdelen van de boot")
+	_assert(parts_entry != null and not parts_entry.disabled, "Leren toont de onderdelen van de boot")
 	parts_entry.pressed.emit()
 	await _wait(5)
 	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/boat_parts_lab.tscn", "3D Bootonderdelen opent boat_parts_lab.tscn")
 	gs.back_to_menu()
 	await _wait(5)
-	_find("Kies oefening of parkoers").pressed.emit()
+	_find("Leren").pressed.emit()
 	await _wait(2)
 	var tack := _find("M06")
 	_assert(tack != null and not tack.disabled, "WSA-lijst toont 'Overstag gaan' (speelbaar)")
@@ -92,10 +104,10 @@ func _run() -> void:
 	_assert(all_ids.size() == 21, "alle 21 manoeuvre-JSON's gevonden (%d/21)" % all_ids.size())
 	_find("< Terug").pressed.emit()
 	await _wait(2)
-	_assert(_find("Uitvaren") != null, "terug naar het startscherm")
+	_assert(_find("Vrij zeilen") != null, "terug naar het startscherm")
 
 	# Parkoersen in hetzelfde gecombineerde scherm: echte parkoersen speelbaar, campagne nog 'binnenkort'
-	_find("Kies oefening of parkoers").pressed.emit()
+	_find("Parkoersen").pressed.emit()
 	await _wait(2)
 	var t01 := _find("T0-01")
 	_assert(t01 != null and not t01.disabled, "parkoerslijst toont testparkoers T0-01 (speelbaar)")
@@ -109,7 +121,7 @@ func _run() -> void:
 	_assert(current_scene.course_mode.is_active() and str(current_scene.course_mode.current["id"]) == "T0-01", "parkoers T0-01 staat klaar (boeien + klok)")
 	gs.back_to_menu()
 	await _wait(5)
-	_find("Kies oefening of parkoers").pressed.emit()
+	_find("Parkoersen").pressed.emit()
 	await _wait(2)
 	_find("Zelf een parkoers maken").pressed.emit()
 	await _wait(6)
@@ -118,13 +130,16 @@ func _run() -> void:
 	await _wait(5)
 
 	# Wedstrijdzeilen: banen speelbaar, tegenstanders nog niet
-	_find("Kies wedstrijd").pressed.emit()
+	_find("Wedstrijd").pressed.emit()
 	await _wait(2)
 	var updown := _find("Up-and-down")
 	_assert(updown != null and not updown.disabled, "wedstrijdlijst toont 'Up-and-down' (speelbaar)")
 	var ai := _find("Tegen AI-vletten")
 	_assert(ai != null and ai.disabled, "tegen AI-vletten staat nog uit")
 	updown.pressed.emit()
+	await _wait(2)
+	_assert(_find("Uitvaren") != null and _find("<") != null, "eerst het scherm met wind en scouts")
+	_find("Uitvaren").pressed.emit()
 	await _wait(5)
 	_assert(gs.mode == gs.Mode.RACE and gs.selection == "R-UPDOWN", "GameState: modus Racen, Up-and-down")
 	var banner: ModeBanner = current_scene.mode_banner
@@ -136,7 +151,8 @@ func _run() -> void:
 	esc0.keycode = KEY_ESCAPE
 	esc0.pressed = true
 	current_scene._unhandled_input(esc0)
-	await _wait(5)
+	await _wait(2)
+	await _menu_naar_hoofdmenu("een wedstrijd")
 
 	# RaceClock los: 30 s aftellen, signalen 10-3-2-1-toeter, daarna racetijd
 	var rc := RaceClock.new(30.0)
@@ -150,7 +166,7 @@ func _run() -> void:
 
 	# Manoeuvre met Manoeuvre-Lab (M06) -> start scenes/academy/manoeuvre_lab.tscn
 	gs.wind_level = 3
-	_find("Kies oefening of parkoers").pressed.emit()
+	_find("Leren").pressed.emit()
 	await _wait(2)
 	_find("M06").pressed.emit()
 	await _wait(5)
@@ -160,14 +176,14 @@ func _run() -> void:
 	esc_lab.keycode = KEY_ESCAPE
 	esc_lab.pressed = true
 	current_scene._unhandled_input(esc_lab)
-	await _wait(5)
-	_assert(current_scene != null and current_scene.name == "MainMenu", "Esc in Manoeuvre-Lab gaat terug naar het hoofdmenu")
+	await _wait(2)
+	await _menu_naar_hoofdmenu("het Manoeuvre-Lab")
 
 	# Controleer dat het WSA-menu exact de 5 gekozen manoeuvres toont
 	_assert(MenuCatalog.MANOEUVRES.size() == 5, "WSA-menu bevat exact de 5 manoeuvres (overstag, gijp, hogerwal, lagerwal, MOB)")
 
 	# Andere manoeuvre (M11 Hogerwal: Sliplanding) -> start ook het Manoeuvre-Lab
-	_find("Kies oefening of parkoers").pressed.emit()
+	_find("Leren").pressed.emit()
 	await _wait(2)
 	_find("M11").pressed.emit()
 	await _wait(5)
@@ -180,15 +196,30 @@ func _run() -> void:
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
 	current_scene._unhandled_input(esc)
-	await _wait(5)
-	_assert(current_scene != null and current_scene.name == "MainMenu", "Esc gaat terug naar het hoofdmenu")
+	await _wait(2)
+	await _menu_naar_hoofdmenu("M11")
 
 	# Vrij rondzeilen: geen banner
+	_find("Vrij zeilen").pressed.emit()
+	await _wait(2)
+	gs.scouts = 3
+	gs.wind_van = PI * 0.5
 	_find("Uitvaren").pressed.emit()
 	await _wait(5)
+	_assert(int(current_scene.input_state["crew_count"]) == 3 and is_equal_approx(current_scene.env.wind_base_from, PI * 0.5), "scouts en windrichting van het scherm vóór het uitvaren gelden in het spel")
 	_assert(gs.mode == gs.Mode.VRIJ_VAREN and current_scene.mode_banner == null, "vrij rondzeilen zonder opdrachtkaartje")
 	await _wait(30)
 	_assert(current_scene.sim_t > 0.0, "boot vaart (simulatie loopt)")
+
+	# Echte toetsdruk (door de hele boom): Esc opent, en pas de volgende druk sluit
+	for open: bool in [true, false]:
+		for neer: bool in [true, false]:
+			var k := InputEventKey.new()
+			k.keycode = KEY_ESCAPE
+			k.pressed = neer
+			Input.parse_input_event(k)
+			await _wait(2)
+		_assert(PauzeMenu.huidig(self).is_open() == open, "Esc %s het menu" % ("opent" if open else "sluit"))
 
 	print("\n=== DONE: %d failure(s) ===" % _failures)
 	quit(1 if _failures > 0 else 0)

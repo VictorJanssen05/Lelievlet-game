@@ -73,7 +73,7 @@ func _ready() -> void:
 		editor_requested.emit(_shown)
 	)
 	erow.add_child(_edit)
-	var newb := CourseUiStyle.button("Zelf een parkoers maken (F4)", 12)
+	var newb := CourseUiStyle.button(Toetsen.tekst("Zelf een parkoers maken (F4)"), 12)
 	newb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	newb.pressed.connect(func():
 		visible = false

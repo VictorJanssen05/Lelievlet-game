@@ -4,8 +4,8 @@ extends Node3D
 ## and live shader uniform sync with EnvState & LakeData.
 
 const WATER_HALF := 150.0
-const WATER_SEG := 220
 const WAKE_N := 20
+const FOG_DENSITY := 0.00028
 const HULL_MAX := 32          # arrays in water.gdshader
 const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
@@ -17,6 +17,7 @@ var mat_inner: ShaderMaterial
 var mat_outer: ShaderMaterial
 var refl_vp: SubViewport = null
 var refl_cam: Camera3D = null
+var _refl_schaal := 0.5       # deel van de schermgrootte
 
 var wake: Array = []          # [{x, z, age, s}]
 var wake_timer: float = 0.0
@@ -61,9 +62,7 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 		m.set_shader_parameter("u_sun", sun_dir.normalized())
 		m.set_shader_parameter("u_sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b))
 		m.set_shader_parameter("u_fog_col", Vector3(fog_col.r, fog_col.g, fog_col.b))
-		m.set_shader_parameter("u_fog_density", 0.00028)
 		m.set_shader_parameter("u_refl", refl_tex)
-		m.set_shader_parameter("u_has_refl", true)
 		m.set_shader_parameter("u_inner", Vector3(0.0, 0.0, WATER_HALF))
 	mat_inner.set_shader_parameter("u_outer", 0.0)
 	mat_outer.set_shader_parameter("u_outer", 1.0)
@@ -71,7 +70,7 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	water_inner = MeshInstance3D.new()
 	water_inner.name = "WaterInner"
 	water_inner.layers = 2
-	water_inner.mesh = _make_inner_water_mesh(WATER_SEG, WATER_HALF)
+	water_inner.mesh = _make_inner_water_mesh(int(Grafisch.wil("golfdetail")), WATER_HALF)
 	water_inner.material_override = mat_inner
 	water_inner.extra_cull_margin = 500.0
 	water_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -91,6 +90,18 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	add_child(water_outer)
 
 	sync_wave_uniforms()
+	Grafisch.luister(_pas_beeld_toe)
+
+
+## Beeldinstellingen (scripts/core/beeld_lijst.gd, groep "water" en de nevel), ook tijdens het spelen.
+func _pas_beeld_toe() -> void:
+	var aan: bool = Grafisch.wil("waterspiegel")
+	_refl_schaal = Grafisch.wil("waterspiegel_schaal")
+	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if aan else SubViewport.UPDATE_DISABLED
+	refl_cam.far = Grafisch.wil("waterspiegel_ver")
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_has_refl", aan)
+		m.set_shader_parameter("u_fog_density", FOG_DENSITY * float(Grafisch.wil("nevel")))
 
 
 func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
@@ -201,8 +212,8 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 			if refl_vp.world_3d != root_vp.world_3d:
 				refl_vp.world_3d = root_vp.world_3d
 			var vs := root_vp.get_visible_rect().size
-			var tw := maxi(320, int(vs.x * 0.5))
-			var th := maxi(180, int(vs.y * 0.5))
+			var tw := maxi(320, int(vs.x * _refl_schaal))
+			var th := maxi(180, int(vs.y * _refl_schaal))
 			if refl_vp.size.x != tw or refl_vp.size.y != th:
 				refl_vp.size = Vector2i(tw, th)
 		var p := main_cam.global_position

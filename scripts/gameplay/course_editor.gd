@@ -122,7 +122,7 @@ func _rebuild() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
+	if event is InputEventKey and event.pressed and not event.echo and Toetsen.code(event) == KEY_F4:
 		if active:
 			close()
 		else:
@@ -259,4 +259,4 @@ func _test_sail() -> void:
 	var c := course
 	close()
 	mode.start_course(c)
-	mode.hud.flash("Testvaren · knop Parkoers maken (F4) = terug naar de editor", Color.WHITE, 4.0)
+	mode.hud.flash(Toetsen.tekst("Testvaren · Parkoers maken (F4) = terug naar de editor"), Color.WHITE, 4.0)

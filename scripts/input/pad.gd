@@ -17,6 +17,7 @@ static var gas := 0.0               # rechter trigger 0..1
 static var rem := 0.0               # linker trigger 0..1
 static var rennen := false
 static var trillen := true
+static var toetsen := {}            # standaardtoetsen die de controller nu nagemaakt ingedrukt houdt
 static var stijl := "xbox"          # "xbox" | "ps" | "nintendo"
 
 const NAMEN := {
@@ -63,19 +64,21 @@ static func tril(zwak: float, sterk: float, duur: float) -> void:
 
 ## Toets in een aanwijzing ("E", "Enter") omzetten naar de knop op de controller.
 static func toets(t: String) -> String:
-	return naam(JOY_BUTTON_X) if actief and t in ["E", "Enter"] else t
+	if actief and t in ["E", "Enter"]:
+		return naam(JOY_BUTTON_X)
+	return Toetsen.naam({"E": "gebruiken", "Enter": "instappen"}[t]) if t in ["E", "Enter"] else t
 
 
 ## Tip met toetsen omzetten naar een tip met controllerknoppen.
 static func tekst(t: String) -> String:
 	if not actief:
-		return t
+		return Toetsen.tekst(t)
 	var x := naam(JOY_BUTTON_X)
 	for r: Array in [
 			["X = uitleg-pijlen · scrollen = zoomen", "%s = zoomen" % naam(JOY_BUTTON_RIGHT_STICK)],
 			["WASD, Shift = rennen, spatie = springen", "linkerstick, %s = rennen" % naam(JOY_BUTTON_B)],
 			["(N/M)", "(pijltjes links/rechts)"], ["(S)", "(%s)" % naam(JOY_BUTTON_RIGHT_SHOULDER)], ["(W)", "(%s)" % naam(TRIGGER_R)],
-			["(Z)", "(%s)" % naam(JOY_BUTTON_B)], ["(J)", "(pijltje omlaag)"], ["(I)", "(pijltje omhoog)"], ["hoos met L", "hoos (%s)" % naam(JOY_BUTTON_START)],
+			["(Z)", "(%s)" % naam(JOY_BUTTON_B)], ["(J)", "(pijltje omlaag)"], ["(I)", "(pijltje omhoog)"], ["hoos met L", "hoos (%s, boordpaneel)" % naam(JOY_BUTTON_START)],
 			["met Enter", "met " + x], ["Enter bij", x + " bij"], ["Enter =", x + " ="], ["Enter:", x + ":"]]:
 		t = t.replace(r[0], r[1])
 	return t

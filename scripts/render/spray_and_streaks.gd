@@ -10,6 +10,7 @@ var _spray_data: Array = []
 var _spray_idx: int = 0
 var _last_vy: float = 0.0
 
+var _spray_mi: MultiMeshInstance3D
 var _streaks_mi: MeshInstance3D
 var _streaks_im: ImmediateMesh
 var _streaks_mat: StandardMaterial3D
@@ -44,6 +45,7 @@ func setup(env: EnvState) -> void:
 	spray_mmi.extra_cull_margin = 500.0
 	spray_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(spray_mmi)
+	_spray_mi = spray_mmi
 
 	# ---- Wind Streaks ImmediateMesh ----
 	_streaks_im = ImmediateMesh.new()
@@ -67,6 +69,13 @@ func setup(env: EnvState) -> void:
 			"z": (env.rnd() - 0.5) * 80.0,
 			"l": 0.6 + env.rnd() * 1.6,
 		})
+	Grafisch.luister(_pas_beeld_toe)
+
+
+## Beeldinstellingen (scripts/core/beeld_lijst.gd), ook tijdens het spelen.
+func _pas_beeld_toe() -> void:
+	_spray_mi.visible = Grafisch.wil("spetters")
+	_streaks_mi.visible = Grafisch.wil("windstrepen")
 
 
 func _emit_spray(count: int, bx: float, bz: float, fx: float, fz: float, spd: float, env: EnvState) -> void:

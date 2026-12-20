@@ -391,8 +391,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE and game_state != null:
-			game_state.back_to_menu()
+		if event.keycode == KEY_ESCAPE:
+			PauzeMenu.open_voor(self)
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
@@ -407,8 +407,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging:
 		_lerping_cam = false
 		_drag_moved += event.relative.length()
-		cam_yaw -= event.relative.x * 0.007
-		cam_pitch = clampf(cam_pitch + event.relative.y * 0.005, -0.25, 1.42)
+		var kijk := Voorkeuren.kijk(event.relative)
+		cam_yaw -= kijk.x * 0.007
+		cam_pitch = clampf(cam_pitch + kijk.y * 0.005, -0.25, 1.42)
 
 
 # ---------------------------------------------------------------- UI
@@ -505,10 +506,7 @@ func _build_ui() -> void:
 	br.add_child(sp)
 	_status_lbl = _label("", 12, COL_DIM)
 	br.add_child(_status_lbl)
-	br.add_child(_btn("Menu (Esc)", func():
-		if game_state != null:
-			game_state.back_to_menu()
-	))
+	br.add_child(_btn("Menu (Esc)", func(): PauzeMenu.open_voor(self)))
 
 
 func _rebuild_part_list() -> void:

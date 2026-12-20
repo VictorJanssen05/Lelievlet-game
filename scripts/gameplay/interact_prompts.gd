@@ -118,7 +118,7 @@ func _motor() -> void:
 
 ## E afhandelen (aangeroepen via TenderMode.handle_key). true = afgehandeld.
 func handle_key(ev: InputEventKey) -> bool:
-	if ev.keycode != KEY_E:
+	if Toetsen.code(ev) != KEY_E:
 		return false
 	var c := _find()
 	if c.is_empty() or not (c["act"] as Callable).is_valid():
@@ -130,7 +130,7 @@ func handle_key(ev: InputEventKey) -> bool:
 func update(_dt: float) -> void:
 	_cur = _find()
 	var cam: Camera3D = main.get("camera")
-	if _cur.is_empty() or main.hud.hulp_open() or cam == null or cam.is_position_behind(_cur["pos"]):
+	if _cur.is_empty() or cam == null or cam.is_position_behind(_cur["pos"]):
 		_box.visible = false
 		return
 	_key.text = Pad.toets(_cur["key"])

@@ -342,7 +342,12 @@ func _echt_spel() -> void:
 	await _wacht(2.0)
 	var m: Node = current_scene
 	_assert(m != null and m.get("net_spel") != null and c.gestart and m.phys.pos.is_finite(), "spelscherm vaart mee met de server")
-	_assert(m.course_mode == null and not m.hud._parkoersrij.is_visible_in_tree(), "geen parkoertjes bij samen zeilen")
+	_assert(m.course_mode == null and not str(m.menu_regels()).contains("arkoers"), "geen parkoertjes bij samen zeilen")
+	PauzeMenu.open_voor(m)
+	var t0: float = m.sim_t
+	await _wacht(0.5)
+	_assert(PauzeMenu.huidig(self).is_open() and not paused and m.sim_t > t0, "menu bij samen zeilen: het spel loopt door")
+	PauzeMenu.huidig(self).sluit()
 	m._set_wind(1)
 	await _wacht(3.0, func() -> bool: return m.wind_level == 1)
 	_assert(m.wind_level == 1, "de host stelt de wind in")

@@ -40,7 +40,9 @@ func setup(hoofdmenu: Control) -> void:
 	add_child(menu._label("Zelf een spel openzetten", 18, menu.ACCENT))
 	eerste = _knop("Spel openzetten op deze wifi", openzetten)
 	add_child(eerste)
-	add_child(menu._note("Jouw computer rekent dan de wind en de boten uit voor maximaal %d zeilers. Vraagt Windows om toestemming voor het netwerk? Kies dan Toestaan, anders kan niemand meedoen. De wind stel je onderin het menu in." % NetProtocol.MAX_SPELERS))
+	add_child(InstelRegels.regel({"naam": "Windkracht", "soort": "keuze", "opties": Boordpaneel.wind_opties()},
+		func() -> int: return GameState.wind_level, func(i: int) -> void: GameState.wind_level = i))
+	add_child(menu._note("Jouw computer rekent dan de wind en de boten uit voor maximaal %d zeilers. Vraagt Windows om toestemming voor het netwerk? Kies dan Toestaan, anders kan niemand meedoen. De wind kun je onderweg nog veranderen in het boordpaneel." % NetProtocol.MAX_SPELERS))
 
 	add_child(menu._label("Meedoen", 18, menu.ACCENT))
 	_lijst = VBoxContainer.new()

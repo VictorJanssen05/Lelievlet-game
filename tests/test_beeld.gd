@@ -1,0 +1,104 @@
+extends SceneTree
+## Headless test voor de beeldinstellingen: klopt de lijst (BeeldLijst), en werken opvragen, wijzigen, bewaren,
+## herstellen en toepassen (Grafisch)? Gebruikt een eigen bestand, dus niet dat van de speler.
+## Run: godot --headless --path . --script res://tests/test_beeld.gd
+
+const PROEF := "user://grafisch_test.cfg"
+var _failures := 0
+var _keren := 0
+
+
+func _assert(cond: bool, msg: String) -> void:
+	print("  [PASS] " if cond else "  [FAIL] ", msg)
+	if not cond:
+		_failures += 1
+
+
+func _tel() -> void:
+	_keren += 1
+
+
+func _opnieuw() -> void:      # alsof het spel opnieuw start
+	Grafisch._niveau = -1
+
+
+func _initialize() -> void:
+	print("== lijst")
+	var fout: Array[String] = []
+	for s in BeeldLijst.LIJST:
+		var d: Dictionary = BeeldLijst.LIJST[s]
+		for veld in ["groep", "naam", "uitleg", "soort", "direct", "kosten"]:
+			if not d.has(veld):
+				fout.append("%s mist %s" % [s, veld])
+		if not BeeldLijst.GROEPEN.has(d["groep"]) or d.has("vast") == d.has("niveaus"):
+			fout.append(s + ": groep, of vast/niveaus")
+		for w in ([d["vast"]] if d.has("vast") else d["niveaus"]):
+			var past: bool = w is bool if d["soort"] == "aanuit" else (w >= d["min"] and w <= d["max"] if d["soort"] == "schuif" else d["opties"].any(func(o: Array) -> bool: return o[0] == w))
+			if not past:
+				fout.append("%s: %s past niet" % [s, w])
+		if d.has("niveaus") and d["niveaus"].size() != 4:
+			fout.append(s + ": geen vier niveaus")
+	_assert(fout.is_empty(), "elke instelling is compleet en de waarden passen %s" % [fout])
+	var n := 0
+	for g in BeeldLijst.GROEPEN:
+		n += Grafisch.in_groep(g).size()
+		_assert(Grafisch.in_groep(g).size() > 0, "groep %s heeft instellingen" % g)
+	_assert(n == BeeldLijst.LIJST.values().filter(func(d: Dictionary) -> bool: return not d.has("gepland")).size(), "alle %d werkende instellingen zitten in een groep" % n)
+
+	print("== opvragen en wijzigen")
+	_assert(Grafisch.niveau() == Grafisch.Niveau.LAAG, "headless draait op Laag")
+	Grafisch.bestand = PROEF
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROEF))
+	_opnieuw()
+	Grafisch.zet(2)
+	_assert(Grafisch.wil("msaa") == 2 and not Grafisch.is_aangepast(), "niveau Hoog zet alles op de waarden van Hoog")
+	Grafisch.zet_los("msaa", 3.0)
+	_assert(Grafisch.wil("msaa") is int and Grafisch.wil("msaa") == 3 and Grafisch.is_aangepast("msaa") and Grafisch.is_aangepast(), "een losse waarde wint van het niveau")
+	Grafisch.zet_los("schaal", 99)
+	_assert(is_equal_approx(Grafisch.wil("schaal"), 1.5), "te grote waarde wordt begrensd")
+	Grafisch.zet_los("msaa", 77)
+	_assert(Grafisch.wil("msaa") == 2, "onbekende keuze valt terug op het niveau")
+	Grafisch.zet_los("bladeren", 0.75)
+	_assert(not Grafisch.is_aangepast("bladeren"), "zelfde waarde als het niveau telt niet als afwijking")
+	Grafisch.zet_los("kijkhoek", 70)
+	Grafisch.zet_los("gi", true)
+	_opnieuw()
+	_assert(Grafisch.niveau() == 2 and Grafisch.wil("gi") and is_equal_approx(Grafisch.wil("schaal"), 1.5) and is_equal_approx(Grafisch.wil("kijkhoek"), 70.0), "bewaard en terug na opnieuw starten")
+	Grafisch.zet(0)
+	_assert(not Grafisch.is_aangepast() and not Grafisch.wil("gi") and is_equal_approx(Grafisch.wil("kijkhoek"), 70.0), "ander niveau wist afwijkingen, niet de persoonlijke keuzes")
+	_assert(Grafisch.tekst("schaal") == "75%" and Grafisch.tekst("schaduw_ver") == "60 m" and Grafisch.tekst("msaa", 2) == "4x" and Grafisch.tekst("gi") == "Uit", "waarden als tekst")
+
+	print("== toepassen")
+	var e := Environment.new()
+	e.ssao_enabled = true
+	e.fog_density = 0.001
+	var zon := DirectionalLight3D.new()
+	root.add_child(zon)
+	Grafisch.pas_toe(e, zon, root)
+	_assert(not e.ssao_enabled and zon.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "Laag: geen SSAO, 2 schaduwstappen")
+	Grafisch.zet_los("ssao", true)
+	Grafisch.zet_los("ssil", true)
+	Grafisch.zet_los("nevel", 2.0)
+	Grafisch.zet_los("nevel", 3.0)
+	_assert(e.ssao_enabled and not e.ssil_enabled, "meteen aan te zetten, behalve wat de scene zelf niet gebruikt")
+	_assert(is_equal_approx(e.fog_density, 0.003), "nevel rekent steeds vanaf de basis")
+	_assert(not Grafisch.herladen_nodig(), "directe instellingen vragen geen herladen")
+	Grafisch.zet_los("detail", true)
+	_assert(Grafisch.herladen_nodig(), "detail vraagt om herladen")
+	Grafisch.zet_los("detail", false)
+	_assert(not Grafisch.herladen_nodig(), "terugzetten: herladen niet meer nodig")
+	var luister := Node.new()
+	luister.set_script(load("res://tests/test_beeld_luisteraar.gd"))
+	Grafisch.luister(luister.tel)
+	Grafisch.luister(_tel)
+	Grafisch.zet_los("gloed", false)
+	_assert(_keren == 2 and luister.keren == 2, "luisteraars krijgen een seintje")
+	luister.free()
+	Grafisch.zet_los("gloed", true)
+	_assert(_keren == 3, "een verdwenen luisteraar geeft geen fout")
+	Grafisch.herstel()
+	_assert(not Grafisch.is_aangepast("kijkhoek") and not e.ssao_enabled and is_equal_approx(e.fog_density, 0.001), "herstel zet alles terug")
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROEF))
+	print("\n%s (%d fout)" % ["ALLES GROEN" if _failures == 0 else "FOUTEN", _failures])
+	quit(1 if _failures > 0 else 0)

@@ -26,7 +26,7 @@ const RICHTING := {JOY_BUTTON_DPAD_UP: "ui_up", JOY_BUTTON_DPAD_DOWN: "ui_down",
 const SPELEN := ["zeilen", "lopen", "rib", "lab"]
 const ZOOM := [7.0, 12.0, 20.0, 32.0]
 
-var menu: PadMenu
+var menu: PauzeMenu
 var lagen: PadLagen
 var _vast := {}                     # knop -> toets die nu ingedrukt is
 var _lab_muis := false              # aanwijzer aan tijdens "Nu jij!" in het Manoeuvre-Lab
@@ -66,11 +66,16 @@ func _ready() -> void:
 	process_priority = -100
 	if "ignore_joypad_on_unfocused_application" in Input:
 		Input.set("ignore_joypad_on_unfocused_application", true)
-	menu = PadMenu.new()
+	menu = PauzeMenu.new()
 	add_child(menu)
 	lagen = PadLagen.new()
 	add_child(lagen)
 	Input.joy_connection_changed.connect(_verbinding)
+	Voorkeuren.luister(_voorkeuren)
+
+
+func _voorkeuren() -> void:
+	Voorkeuren.pas_toe(get_window())
 
 
 func _exit_tree() -> void:
@@ -163,6 +168,10 @@ func _aanwijzen() -> bool:
 
 
 func _toets(code: int, neer: bool) -> void:
+	if neer:
+		Pad.toetsen[code] = true
+	else:
+		Pad.toetsen.erase(code)
 	var k := InputEventKey.new()
 	k.device = APPARAAT
 	k.keycode = code as Key
@@ -375,6 +384,7 @@ func _camera(dt: float, s: Node, r: Vector2) -> void:
 	if "_lerping_cam" in s:
 		s.set("_lerping_cam", false)
 	var aan_boord: bool = s.has_method("in_vlet") and int(s.get("cam_mode")) == 2 and s.in_vlet()
+	r = Voorkeuren.kijk(r)
 	s.set("cam_yaw", float(s.get("cam_yaw")) - r.x * 2.6 * dt)
 	s.set("cam_pitch", clampf(float(s.get("cam_pitch")) + r.y * (-1.5 if aan_boord else 1.5) * dt, -0.25, 1.3))
 	if "cam_idle" in s:

@@ -5,7 +5,7 @@ extends Node
 ## main.gd hoeft alleen `CourseMode.new()` toe te voegen en `setup(self)` te roepen.
 ##
 ## Starten vanaf de commandoregel: godot --path . -- --course=T0-01
-## Toetsen: F4 / knop "Parkoers maken" = parkoers-editor · Y = parkoerskeuze · R = parkoers opnieuw (tijdens een rit) · Esc = stoppen / terug naar vrij zeilen.
+## Toetsen: F4 / knop "Parkoers maken" = parkoers-editor · Y = parkoerskeuze · R vasthouden = parkoers opnieuw · opnieuw en stoppen staan ook in het Esc-menu.
 ## Voor het hoofdmenu (WP-1.1): open_select() en start_course_by_id("T0-01") zijn de publieke ingangen.
 
 ## GameState.selection voor "Zelf een parkoers maken" vanuit het hoofdmenu.
@@ -52,8 +52,6 @@ func setup(main_scene: Node3D) -> void:
 	add_child(editor)
 	editor.setup(self)
 	select_ui.editor_requested.connect(func(c: Dictionary): editor.open(c))
-	main.hud.courses_pressed.connect(open_select)
-	main.hud.course_editor_pressed.connect(func(): editor.open())
 	var mm: MinimapView = main.hud.minimap
 	mm.overlay_cb = func(canvas: CanvasItem, origin: float, scale_px: float):
 		if is_active():
@@ -138,7 +136,7 @@ func _process(_delta: float) -> void:
 	if xz.distance_to(_last_xz) > CourseRunner.TELEPORT_DIST and not runner.is_done():
 		_last_xz = xz
 		restart()
-		hud.flash("Boot gereset: parkoers opnieuw.", Color.WHITE)
+		hud.flash("Parkoers opnieuw.", Color.WHITE)
 		return
 	_last_xz = xz
 	if not runner.is_done() and (not is_equal_approx(main.env.wind_speed, _wind_lock.x) or not is_equal_approx(main.env.wind_base_from, _wind_lock.y)):
@@ -156,19 +154,15 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	match event.keycode:
+	match Toetsen.code(event):
 		KEY_Y:
 			if select_ui.visible:
 				select_ui.close_ui()
 			else:
 				open_select()
 			get_viewport().set_input_as_handled()
-		KEY_R:
-			if is_active():
-				restart()
-				get_viewport().set_input_as_handled()
-		KEY_ESCAPE:
-			if debrief_ui.visible or is_active():
+		KEY_ESCAPE:      # onderweg opent Esc gewoon het menu (main.gd)
+			if debrief_ui.visible:
 				stop_course()
 				hud.flash("", Color.WHITE, 0.0)
 				get_viewport().set_input_as_handled()

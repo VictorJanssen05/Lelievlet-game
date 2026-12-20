@@ -66,9 +66,9 @@ func setup(m: Node) -> void:
 
 
 # ------------------------------------------------------------------ invoer
-## De oproeptoets gaat vóór de uitlegpijlen (die ook F1–F6 gebruiken): alleen in Vrij rondzeilen.
+## De oproeptoets: alleen in Vrij rondzeilen.
 func _input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F6:
+	if ev is InputEventKey and ev.pressed and not ev.echo and Toetsen.code(ev) == KEY_F6:
 		if driving:
 			_despawn()
 		else:
@@ -80,14 +80,15 @@ func _input(ev: InputEvent) -> void:
 func handle_key(ev: InputEventKey) -> bool:
 	if not driving and prompts != null and prompts.handle_key(ev):
 		return true
-	if ev.keycode == KEY_ENTER or ev.keycode == KEY_KP_ENTER:
+	var code := Toetsen.code(ev)
+	if code == KEY_ENTER:
 		if driving:
 			_leave()
 			return true
 		if active and main.walker != null and main.walker.on_foot and _foot_dist() < BOARD_R:
 			_board()
 			return true
-	if driving and ev.keycode in [KEY_R, KEY_SPACE, KEY_F, KEY_Z, KEY_7, KEY_8, KEY_L, KEY_K, KEY_U]:
+	if driving and code in [KEY_SPACE, KEY_F, KEY_Z, KEY_7, KEY_8, KEY_L, KEY_K, KEY_U]:
 		return true   # zeiltoetsen doen niets in de RIB
 	return false
 
@@ -263,17 +264,17 @@ func physics(dt: float) -> void:
 	var thr := 0.0
 	var st := 0.0
 	if driving:
-		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		if Toetsen.ingedrukt("rib_gas"):
 			thr += 1.0
-		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		if Toetsen.ingedrukt("rib_achteruit"):
 			thr -= 1.0
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		if Toetsen.ingedrukt("rib_links"):
 			st -= 1.0
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		if Toetsen.ingedrukt("rib_rechts"):
 			st += 1.0
-		if Input.is_key_pressed(KEY_Q):
+		if Toetsen.ingedrukt("rib_trim_in"):
 			rib.trim = clampf(rib.trim - dt * 0.5, 0.0, 1.0)
-		if Input.is_key_pressed(KEY_E):
+		if Toetsen.ingedrukt("rib_trim_uit"):
 			rib.trim = clampf(rib.trim + dt * 0.5, 0.0, 1.0)
 		thr = clampf(thr + Pad.gas - Pad.rem, -1.0, 1.0)
 		st = clampf(st + Pad.links.x, -1.0, 1.0)
@@ -374,7 +375,7 @@ func _build_hud() -> void:
 func _hint_tekst() -> String:
 	if Pad.actief:
 		return "%s gas · %s achteruit · linkerstick sturen · %s/%s motor trimmen (uitgetrimd + gasstoot = wheelie) · %s uitstappen bij de kant" % [Pad.naam(Pad.TRIGGER_R), Pad.naam(Pad.TRIGGER_L), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_X)]
-	return "W gas · S achteruit · A/D sturen · Q/E motor trimmen (uitgetrimd + gasstoot = wheelie) · Enter uitstappen bij de kant"
+	return "%s gas · %s achteruit · %s/%s sturen · %s/%s motor trimmen (uitgetrimd + gasstoot = wheelie) · %s uitstappen bij de kant" % ["rib_gas", "rib_achteruit", "rib_links", "rib_rechts", "rib_trim_in", "rib_trim_uit", "instappen"].map(Toetsen.naam)
 
 
 func _lbl(parent: Control, size: int, col: Color) -> Label:
@@ -430,8 +431,12 @@ func _build_sound() -> void:
 	gen.buffer_length = 0.15
 	_snd = AudioStreamPlayer.new()
 	_snd.stream = gen
-	_snd.volume_db = -11.0
 	add_child(_snd)
+	Voorkeuren.luister(_volume)
+
+
+func _volume() -> void:
+	_snd.volume_db = -11.0 + linear_to_db(maxf(float(Voorkeuren.wil("vol_motor")), 0.0001))
 
 
 func _feed_sound() -> void:

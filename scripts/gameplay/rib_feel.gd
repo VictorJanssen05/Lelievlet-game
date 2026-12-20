@@ -5,8 +5,6 @@ extends RefCounted
 ## (schroef slaat door, chine walk, stampen, te schuin) en een 0-40 km/u-stopwatch.
 ## TenderMode roept update() aan zolang je stuurt, reset() bij uitstappen.
 
-const FOV_BASE := 55.0
-
 var accel := 0.0                  # m/s², vooruit (gefilterd), voor de bestuurder en de camera
 var shake := 0.0                  # kortstondige klap (landing, gasstoot)
 var best_040 := -1.0
@@ -37,7 +35,7 @@ func update(dt: float, rib: RibPhysics, cam: Camera3D, throttle: float) -> void:
 	if cam == null:
 		return
 	var v := clampf((rib.speed - 3.0) / 12.0, 0.0, 1.0)
-	var fov_t := FOV_BASE + 16.0 * v * v * (3.0 - 2.0 * v) + clampf(accel * 0.6, 0.0, 5.0)
+	var fov_t: float = Grafisch.wil("kijkhoek") + 16.0 * v * v * (3.0 - 2.0 * v) + clampf(accel * 0.6, 0.0, 5.0)
 	cam.fov = lerpf(cam.fov, fov_t, minf(1.0, dt * 3.0))
 	var buzz := 0.0
 	if not rib.airborne:
@@ -94,6 +92,6 @@ func reset(cam: Camera3D) -> void:
 	accel = 0.0
 	_t040 = -1.0
 	if cam != null:
-		cam.fov = FOV_BASE
+		cam.fov = Grafisch.wil("kijkhoek")
 		cam.h_offset = 0.0
 		cam.v_offset = 0.0

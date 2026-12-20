@@ -152,10 +152,9 @@ func _test_nodes() -> void:
 
 	var ev := InputEventKey.new()
 	ev.pressed = true
-	ev.keycode = KEY_F3
-	ov._unhandled_input(ev)
+	ov.set_layer("zeilkracht", false)
 	ov.update_from(phys, env)
-	_assert(not ov.is_arrow_shown("zeilkracht") and ov.is_arrow_shown("ware_wind"), "F3 zet alleen de zeilkracht uit")
+	_assert(not ov.is_arrow_shown("zeilkracht") and ov.is_arrow_shown("ware_wind"), "losse laag uit: alleen de zeilkracht weg")
 	ov.toggle_layer("drift")
 	ov.update_from(phys, env)
 	_assert(not ov.is_arrow_shown("drift") and not ov.is_arrow_shown("koers"), "drift-laag uit verbergt de gele én witte pijl")
@@ -182,12 +181,18 @@ func _test_scene() -> void:
 		main.walker._board()   # de pijlen zijn er alleen als je in de boot zit
 		for i in 3:
 			await process_frame
-	var btn: Button = main.hud.btn_explain
-	_assert(btn != null and btn.text == "Pijlen (X)", "HUD-knop 'Pijlen (X)'")
-	btn.pressed.emit()
+	main.paneel.open(Boordpaneel.Tab.UITLEG)
+	await process_frame
+	var btn: CheckButton = null
+	for r in main.paneel._lijst.get_children():
+		if str(r.get_meta("ververs", "")) != "" and r is HBoxContainer and (r.get_child(0).get_child(0) as Label).text == "Pijlen met uitleg":
+			btn = r.get_child(1)
+	_assert(btn != null and not btn.button_pressed, "boordpaneel: schakelaar 'Pijlen met uitleg'")
+	btn.button_pressed = true
 	for i in 3:
 		await process_frame
-	_assert(main.explain.active and btn.text == "Pijlen: AAN", "knop zet de pijlen aan")
+	_assert(main.explain.active, "schakelaar zet de pijlen aan")
+	main.paneel.sluit()
 	_assert(main.explain.is_arrow_shown("ware_wind"), "ware-windpijl zichtbaar in het spel")
 	_assert("Tactiekbord" in main.CAM_MODES, "camera-stand 'Tactiekbord' bestaat")
 	while main.CAM_MODES[main.cam_mode] != "Tactiekbord":

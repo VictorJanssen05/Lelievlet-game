@@ -86,7 +86,7 @@ func _run() -> void:
 	_assert(Pad.stijl_van("PS5 Controller") == "ps" and Pad.stijl_van("DualSense") == "ps" and Pad.stijl_van("Nintendo Switch Pro") == "nintendo" and Pad.stijl_van("XInput Gamepad") == "xbox", "merk van de controller herkend")
 
 	Pad.actief = true
-	_assert(Pad.tekst("Vier de schoot (S) en hoos met L!") == "Vier de schoot (RB) en hoos (Menu)!" and Pad.toets("Enter") == "X", "tips tonen de controllerknop")
+	_assert(Pad.tekst("Vier de schoot (S) en hoos met L!") == "Vier de schoot (RB) en hoos (Menu, boordpaneel)!" and Pad.toets("Enter") == "X", "tips tonen de controllerknop")
 	Pad.actief = false
 	_assert(Pad.tekst("schoot (S)") == "schoot (S)" and Pad.toets("Enter") == "Enter", "zonder controller gewoon de toets")
 
@@ -100,11 +100,11 @@ func _run() -> void:
 	_assert(not Pad.actief, "zonder controller verandert er niets")
 
 	print("=== lopen ===")
-	if m.hud._intro_overlay.visible:
+	_assert(m.hud._welkom != null, "eerste keer: welkomstkaartje")
+	await _tik(JOY_BUTTON_A)
+	if m.hud._welkom != null:
 		await _tik(JOY_BUTTON_A)
-		if m.hud._intro_overlay.visible:
-			await _tik(JOY_BUTTON_A)
-		_assert(not m.hud._intro_overlay.visible, "welkomstscherm weg met A")
+	_assert(m.hud._welkom == null, "welkomstkaartje weg met A")
 	_assert(pc.situatie() == "lopen", "situatie: te voet")
 	var p0 := w.p
 	_as(JOY_AXIS_LEFT_Y, -0.55)
@@ -183,21 +183,35 @@ func _run() -> void:
 	await _wait(3)
 	_assert(Pad.actief, "stootje tegen de muis: controller blijft aan")
 
-	print("=== boordmenu en uitleg ===")
+	print("=== menu, boordpaneel en uitleg ===")
 	await _tik(JOY_BUTTON_START)
 	_assert(pc.menu.is_open() and paused, "Menu-knop opent het menu en het spel staat stil")
 	await _wait(3)
 	_assert(_focus_tekst() == "Verder", "eerste knop is gekozen")
-	var kracht: int = m.wind_level
-	_assert(await _zoek("Windkracht"), "met de pijltjes naar Windkracht")
-	await _tik(JOY_BUTTON_A)
-	_assert(m.wind_level != kracht and _focus_tekst().contains(str(m.wind_level + 1)), "A verandert de wind, tekst klopt mee")
-	_assert(await _zoek("Grootzeil"), "naar Grootzeil")
-	var h0: float = m.input_state["main_hoist"]
-	await _tik(JOY_BUTTON_A)
-	_assert(m.input_state["main_hoist"] != h0 and pc.menu.is_open(), "A strijkt het grootzeil, menu blijft open")
 	await _tik(JOY_BUTTON_B)
 	_assert(not pc.menu.is_open() and not paused, "B sluit het menu, spel loopt weer")
+	await _tik(JOY_BUTTON_START)
+	_assert(await _zoek("Boordpaneel"), "met de pijltjes naar het boordpaneel")
+	await _tik(JOY_BUTTON_A)
+	_assert(m.paneel.is_open() and not paused and pc.situatie() == "menu", "boordpaneel open, spel loopt door")
+	var kracht: int = m.wind_level
+	for kn: Button in m.paneel._lijst.find_children("*", "Button", true, false):
+		if kn.text == ">":
+			kn.grab_focus()      # eerste regel: windkracht
+			break
+	await _tik(JOY_BUTTON_A)
+	_assert(m.wind_level == kracht + 1, "A verandert de wind (%d -> %d)" % [kracht, m.wind_level])
+	m.paneel.toon(Boordpaneel.Tab.BOOT)
+	await _wait(3)
+	var h0: float = m.input_state["main_hoist"]
+	(m.paneel._lijst.find_children("*", "CheckButton", true, false)[0] as Control).grab_focus()
+	await _tik(JOY_BUTTON_DPAD_DOWN)
+	_assert(root.gui_get_focus_owner() is CheckButton and root.gui_get_focus_owner() != m.paneel._lijst.find_children("*", "CheckButton", true, false)[0], "met de pijltjes naar de volgende schakelaar")
+	await _tik(JOY_BUTTON_DPAD_UP)
+	await _tik(JOY_BUTTON_A)
+	_assert(m.input_state["main_hoist"] != h0 and m.paneel.is_open(), "A strijkt het grootzeil, paneel blijft open")
+	await _tik(JOY_BUTTON_B)
+	_assert(not m.paneel.is_open() and pc.situatie() == "zeilen", "B sluit het paneel, je stuurt weer")
 	await _tik(JOY_BUTTON_BACK)
 	_assert(pc.lagen.uitleg_open(), "View toont alle knoppen")
 	await _tik(JOY_BUTTON_B)

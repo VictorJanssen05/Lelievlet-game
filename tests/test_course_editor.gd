@@ -112,9 +112,10 @@ func _run() -> void:
 	var f8 := InputEventKey.new()
 	f8.keycode = KEY_F4
 	f8.pressed = true
-	main.hud.course_editor_pressed.emit()   # knop "Parkoers maken" rechtsboven
+	main.course_mode._unhandled_input(f8)
+	ed._unhandled_input(f8)   # toets Parkoers maken
 	await _wait(2)
-	_assert(ed.active and ed.ui.visible and ed.map.is_visible_in_tree() and not main.hud.visible, "Knop 'Parkoers maken' opent de editor met kaart (spel-HUD weg)")
+	_assert(ed.active and ed.ui.visible and ed.map.is_visible_in_tree() and not main.hud.visible, "Toets 'Parkoers maken' opent de editor met kaart (spel-HUD weg)")
 	_assert(ed.draft.id.begins_with("EIGEN-") and ed.tool == "start", "Nieuw concept met vrije code %s, begint met de startlijn" % ed.draft.id)
 	ed._on_left_click(at.call(125.0, 35.0))
 	_assert(ed.tool == "gate", "Na de startlijn gaat het gereedschap naar Poortje")

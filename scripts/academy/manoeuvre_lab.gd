@@ -107,7 +107,14 @@ func pad_situatie() -> String:
 	return "lab" if practice_mode else "demo"
 
 
+## Wat er in het Esc-menu bij komt (scripts/ui/pauze_menu.gd).
+func menu_regels() -> Array:
+	return [["Poging opnieuw" if practice_mode else "Uitleg opnieuw", restart_practice_attempt if practice_mode else restart_demo],
+		["Terug naar de uitleg" if practice_mode else "Nu jij! (zelf oefenen)", toggle_practice]]
+
+
 func _ready() -> void:
+	Toetsen.waar = "zeilen"
 	PadController.start(get_tree())
 	game_state = get_node_or_null("/root/GameState")
 	_setup_world()
@@ -182,7 +189,7 @@ func _setup_world() -> void:
 	Grafisch.pas_toe(env_res, sun, get_viewport())   # beeldkwaliteit uit het menu
 
 	camera = Camera3D.new()
-	camera.fov = 55.0
+	camera.fov = Grafisch.wil("kijkhoek")
 	camera.near = 0.1
 	camera.far = 12000.0
 	camera.current = true
@@ -415,24 +422,24 @@ func _step_practice_simulation(dt: float) -> void:
 
 func _process_practice_input(dt: float) -> void:
 	var kr := 0.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Toetsen.ingedrukt("roer_bb"):
 		kr -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Toetsen.ingedrukt("roer_sb"):
 		kr += 1.0
 	kr = clampf(kr + Pad.links.x, -1.0, 1.0)
 	var p := lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 	input_state["player"] = p
 	input_state["rudder"] = p
 
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Toetsen.ingedrukt("groot_vier"):
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
 	input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
 	input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.45 * Pad.rem, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_Q):
+	if Toetsen.ingedrukt("fok_aan"):
 		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_E):
+	if Toetsen.ingedrukt("fok_vier"):
 		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
 
 
@@ -658,10 +665,10 @@ func _update_camera(dt: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
+		var code := Toetsen.code(event)
+		match code:
 			KEY_ESCAPE:
-				if game_state != null:
-					game_state.back_to_menu()
+				PauzeMenu.open_voor(self)
 			KEY_SPACE:
 				toggle_pause()
 			KEY_R:
@@ -682,7 +689,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					input_state["jib_mode"] = JIB_CYCLE[(ji + 1) % JIB_CYCLE.size()]
 			KEY_7, KEY_8:
 				if practice_mode:
-					var hk := "main_hoist" if event.keycode == KEY_7 else "jib_hoist"
+					var hk := "main_hoist" if code == KEY_7 else "jib_hoist"
 					input_state[hk] = 1.0 if float(input_state.get(hk, 1.0)) < 0.5 else 0.0
 			KEY_Z:
 				if practice_mode:
@@ -720,8 +727,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging:
 		if cam_mode == 0:
 			set_camera_mode(2) # slepen vanuit Tactiekbord schakelt soepel naar Vrije 3D
-		cam_yaw -= event.relative.x * 0.006
-		cam_pitch = clampf(cam_pitch + event.relative.y * 0.004, -0.30, 1.35)
+		var kijk := Voorkeuren.kijk(event.relative)
+		cam_yaw -= kijk.x * 0.006
+		cam_pitch = clampf(cam_pitch + kijk.y * 0.004, -0.30, 1.35)
 
 
 # ---------------------------------------------------------------- UI-opbouw
@@ -755,10 +763,7 @@ func _build_ui() -> void:
 	_mode_btn = _btn("Nu jij! (Oefenen)", toggle_practice)
 	_style_btn_color(_mode_btn, COL_PRACTICE)
 	head.add_child(_mode_btn)
-	var menu_btn := _btn("Menu (Esc)", func():
-		if game_state != null:
-			game_state.back_to_menu()
-	)
+	var menu_btn := _btn("Menu (Esc)", func(): PauzeMenu.open_voor(self))
 	head.add_child(menu_btn)
 
 	_step_title_lbl = _label("", 15, Color.WHITE)
@@ -861,7 +866,7 @@ func _build_ui() -> void:
 	_play_btn = _btn("Pauze (Spatie)", toggle_pause)
 	ctrl_row.add_child(_play_btn)
 	ctrl_row.add_child(_btn("Stap ▶", next_step))
-	ctrl_row.add_child(_btn("Herstart (R)", restart_demo))
+	ctrl_row.add_child(_btn(Toetsen.tekst("Herstart (R)"), restart_demo))
 
 	ctrl_row.add_child(_vsep())
 	_speed_btns.clear()
@@ -881,12 +886,12 @@ func _build_ui() -> void:
 		_cam_btns.append(b)
 
 	ctrl_row.add_child(_vsep())
-	_heat_btn = _btn("Drukkaart (P)", func():
+	_heat_btn = _btn(Toetsen.tekst("Drukkaart (P)"), func():
 		heatmap_on = not heatmap_on
 		_update_playback_ui()
 	)
 	ctrl_row.add_child(_heat_btn)
-	_stream_btn = _btn("Stroomlijnen (O)", func():
+	_stream_btn = _btn(Toetsen.tekst("Stroomlijnen (O)"), func():
 		streamlines_on = not streamlines_on
 		_update_playback_ui()
 	)

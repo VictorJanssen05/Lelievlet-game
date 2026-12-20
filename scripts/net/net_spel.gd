@@ -38,7 +38,6 @@ func setup(m: Node, c: NetClient) -> void:
 	_bouw_lijst()
 	_vloot_bijwerken()
 	main.hud.minimap.overlay_cb = _teken_kaart
-	main.hud.zonder_parkoersen()
 
 
 func _exit_tree() -> void:

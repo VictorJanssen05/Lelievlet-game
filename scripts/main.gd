@@ -81,6 +81,10 @@ var cam_mode: int = 0
 var cam_tgt: Vector3 = Vector3.ZERO
 var _dragging: bool = false
 
+const VASTHOUDEN := 0.7     # s: reset-toets vasthouden, zodat je hem niet per ongeluk raakt
+var paneel: Boordpaneel
+var _vast_t := 0.0
+
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
 const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
@@ -201,7 +205,7 @@ func _ready() -> void:
 	Grafisch.pas_toe(env_res, sun, get_viewport())   # beeldkwaliteit uit het menu
 
 	camera = Camera3D.new()
-	camera.fov = 55.0
+	camera.fov = Grafisch.wil("kijkhoek")
 	camera.near = 0.1
 	camera.far = 12000.0
 	camera.current = true
@@ -244,39 +248,27 @@ func _ready() -> void:
 	hud = HudController.new()
 	add_child(hud)
 	hud.build_ui(env, lake, phys, model)
-	hud.wind_minus_pressed.connect(func(): _set_wind(wind_level - 1))
-	hud.wind_plus_pressed.connect(func(): _set_wind(wind_level + 1))
-	hud.wind_dir_pressed.connect(_rotate_wind)
-	hud.cam_pressed.connect(_cycle_cam)
-	hud.board_pressed.connect(_toggle_board)
-	hud.jib_pressed.connect(_cycle_jib)
-	hud.heatmap_pressed.connect(_toggle_heatmap)
-	hud.streamlines_pressed.connect(_toggle_streamlines)
-	hud.bail_pressed.connect(_toggle_bailing)
-	hud.sound_pressed.connect(func():
-		var on := audio_sys.toggle()
-		_sync_hud_buttons(on)
-	)
-	hud.reset_pressed.connect(_reset_boat)
-	hud.start_pressed.connect(func():
-		audio_sys.start()
-		_sync_hud_buttons(audio_sys.enabled)
-	)
 	hud.slider_rudder_changed.connect(func(val: float, active: bool):
 		input_state["touch_rudder"] = active
 		input_state["touch_rudder_val"] = val
 	)
 	hud.slider_sheet_changed.connect(func(val: float): input_state["sheet"] = clampf(val, 0.0, 1.0))
 	hud.slider_jib_changed.connect(func(val: float): input_state["jib_sheet"] = clampf(val, 0.0, 1.0))
-	hud.trim_changed.connect(func(key: String, val: Variant): input_state[key] = val)
+	paneel = Boordpaneel.new()      # Tab: wind, trim en uitleg voor deze tocht
+	paneel.setup(self)
+	add_child(paneel)
+	audio_sys.start()
 
+	if game_state != null:          # gekozen in het scherm vóór het uitvaren
+		input_state["crew_count"] = game_state.scouts
+		if net == null:
+			_set_wind_van(game_state.wind_van)
 	_set_wind(game_state.wind_level if game_state != null else 2)
 	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS and net == null:
 		mode_banner = ModeBanner.new()
 		mode_banner.setup(game_state.mode_name(), game_state.selection_info)
 		add_child(mode_banner)
 	_reset_boat()
-	_sync_hud_buttons(false)
 	walker = Walker.new()
 	add_child(walker)
 	var helm_look: Dictionary = (player_boat["parts"]["crew"][0]["node"] as Sailor).look if player_boat["parts"]["crew"].size() > 0 else {}
@@ -286,8 +278,9 @@ func _ready() -> void:
 		tender = TenderMode.new()
 		add_child(tender)
 		tender.setup(self)
+		hud.welkom()
 
-	# 5. Parkoertjes (WP-3.1): eigen input (Y / R / Esc), HUD en minikaart-laag
+	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
 	if net != null:
 		net_spel = NetSpel.new()
 		add_child(net_spel)
@@ -343,7 +336,23 @@ func _reset_boat() -> void:
 	cam_yaw = atan2(-fwd.z, fwd.x) + PI
 
 
+## Waarom je nu niet aan de wind mag komen (leeg = het mag wel).
+func wind_op_slot() -> String:
+	if net_spel != null:
+		return "" if net.beheerder else "Wie het spel opende, kiest de wind."
+	return "Ligt vast, zodat tijden eerlijk te vergelijken zijn." if course_mode != null and course_mode.is_active() else ""
+
+
+func _wind_mag() -> bool:
+	var slot := wind_op_slot()
+	if slot != "":
+		hud.flash_tip("Wind: " + slot)
+	return slot == ""
+
+
 func _set_wind(lvl: int) -> void:
+	if not _wind_mag():
+		return
 	if net_spel != null:
 		net_spel.vraag_wind(lvl, env.wind_base_from)
 		return
@@ -356,10 +365,18 @@ func _set_wind(lvl: int) -> void:
 
 
 func _rotate_wind() -> void:
-	if net_spel != null:
-		net_spel.vraag_wind(wind_level, env.wind_base_from + PI * 0.25)
+	_set_wind_van(env.wind_base_from + PI * 0.25)
+
+
+func _set_wind_van(rad: float) -> void:
+	if not _wind_mag():
 		return
-	env.wind_base_from = fposmod(env.wind_base_from + PI * 0.25, TAU)
+	if net_spel != null:
+		net_spel.vraag_wind(wind_level, rad)
+		return
+	env.wind_base_from = fposmod(rad, TAU)
+	if game_state != null:
+		game_state.wind_van = env.wind_base_from
 	env.wind_from = env.wind_base_from
 	env.rebuild_waves()
 	lake.rebuild_fetch(env.wind_base_from)
@@ -367,24 +384,31 @@ func _rotate_wind() -> void:
 
 
 func _cycle_cam() -> void:
-	cam_mode = (cam_mode + 1) % CAM_MODES.size()
+	_zet_cam((cam_mode + 1) % CAM_MODES.size())
+	if cam_mode != 3:
+		hud.flash_tip("Camera: " + CAM_MODES[cam_mode])
+
+
+func _zet_cam(m: int) -> void:
+	cam_mode = m
 	if cam_mode == 2:
 		cam_yaw = 0.0
 		cam_pitch = 0.05
 	elif cam_mode == 3 and explain != null and not explain.active:
 		hud.flash_tip("Tactiekbord (bovenaf, noorden boven) · X = uitleg-pijlen · scrollen = zoomen")
-	_sync_hud_buttons(audio_sys.enabled)
+	elif cam_mode == 3:
+		hud.flash_tip("Camera: Tactiekbord")
 
 
 func _toggle_board() -> void:
 	input_state["board"] = 0.0 if float(input_state["board"]) > 0.5 else 1.0
-	_sync_hud_buttons(audio_sys.enabled)
+	hud.flash_tip("Zwaard omlaag" if float(input_state["board"]) > 0.5 else "Zwaard omhoog")
 
 
 func _cycle_jib() -> void:
 	var m := str(input_state["jib_mode"])
 	input_state["jib_mode"] = "bak" if m == "normal" else ("los" if m == "bak" else "normal")
-	_sync_hud_buttons(audio_sys.enabled)
+	hud.flash_tip({"normal": "Fok normaal", "bak": "Fok bak", "los": "Fok los"}[input_state["jib_mode"]])
 
 
 ## Zeil strijken of weer hijsen (7 = grootzeil, 8 = fok).
@@ -396,24 +420,51 @@ func _toggle_hoist(key: String, naam: String) -> void:
 
 func _toggle_heatmap() -> void:
 	heatmap_on = not heatmap_on
-	_sync_hud_buttons(audio_sys.enabled)
-	hud.flash_tip("3D Drukkaart + CG/CB: AAN" if heatmap_on else "3D Drukkaart + CG/CB: UIT")
+	hud.toon_druk(heatmap_on)
+	hud.flash_tip("Druk op het zeil: aan" if heatmap_on else "Druk op het zeil: uit")
 
 
 func _toggle_streamlines() -> void:
 	streamlines_on = not streamlines_on
-	_sync_hud_buttons(audio_sys.enabled)
-	hud.flash_tip("3D VLM Stroomlijnen (spleetwerking): AAN" if streamlines_on else "3D VLM Stroomlijnen: UIT")
+	hud.flash_tip("Luchtstroom: aan" if streamlines_on else "Luchtstroom: uit")
+
+
+func _toggle_punten() -> void:
+	force_centres.toggle()
+	hud.flash_tip("Zeilpunt, lateraal punt en zwaartepunt: " + ("aan" if force_centres.visible else "uit"))
 
 
 func _toggle_bailing() -> void:
 	input_state["bailing"] = not bool(input_state["bailing"])
-	_sync_hud_buttons(audio_sys.enabled)
-	hud.flash_tip("Hozen: AAN (-24 kg/s)" if bool(input_state["bailing"]) else "Hozen: UIT")
+	hud.flash_tip("Hozen: aan" if bool(input_state["bailing"]) else "Hozen: uit")
 
 
-func _sync_hud_buttons(sound_on: bool) -> void:
-	hud.set_button_states(CAM_MODES[cam_mode], float(input_state["board"]) > 0.5, str(input_state["jib_mode"]), sound_on, heatmap_on, streamlines_on, bool(input_state["bailing"]))
+## Terug naar het begin: van het parkoers, naar de steiger, of naar de startplek op het water.
+func terug_naar_start() -> void:
+	if course_mode != null and course_mode.is_active():
+		course_mode.restart()
+	elif walker != null and walker.on_foot:
+		walker.start_on_jetty()
+	elif in_vlet():
+		_reset_boat()
+
+
+## Regels in het Esc-menu (scripts/ui/pauze_menu.gd).
+func menu_regels() -> Array:
+	var uit := []
+	if course_mode != null and course_mode.is_active():
+		uit += [["Parkoers opnieuw", course_mode.restart], ["Ander parkoers", course_mode.open_select], ["Parkoers stoppen, vrij verder zeilen", course_mode.stop_course]]
+	else:
+		if in_vlet() or walker.on_foot:
+			uit.append(["Wedstrijd opnieuw" if mode_banner != null and mode_banner.clock != null else ("Terug naar de start" if in_vlet() else "Terug naar de steiger"), terug_naar_start])
+		if course_mode != null and mode_banner == null:
+			uit.append(["Parkoers kiezen", course_mode.open_select])
+	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
+	return uit
+
+
+func menu_opdracht() -> String:
+	return mode_banner.opdracht() if mode_banner != null else ""
 
 
 ## Zit je aan het roer van de lelievlet (niet te voet en niet in de RIB)? Alleen dan werken de zeilknoppen.
@@ -444,21 +495,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if tender != null and tender.handle_key(event):
 			return
-		if event.keycode in ZEILTOETSEN and not in_vlet():
+		var code := Toetsen.code(event)
+		if code in ZEILTOETSEN and not in_vlet():
 			return
-		match event.keycode:
+		match code:
 			KEY_ESCAPE:
-				if game_state != null:
-					game_state.back_to_menu()
+				PauzeMenu.open_voor(self)
 			KEY_TAB:
-				if mode_banner != null:
-					mode_banner.toggle()
+				paneel.wissel()
 			KEY_R:
-				if walker != null and walker.on_foot:
-					walker.start_on_jetty()
-				else:
-					_reset_boat()
-			KEY_ENTER, KEY_KP_ENTER:
+				_vast_t = 0.0001      # gaat pas na even vasthouden (_process)
+			KEY_ENTER:
 				if walker != null:
 					walker.toggle_board()
 			KEY_SPACE:
@@ -471,20 +518,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_P: _toggle_heatmap()
 			KEY_O: _toggle_streamlines()
 			KEY_L: _toggle_bailing()
-			KEY_G: hud.toggle_graphs()
-			KEY_B: hud.toggle_trim_panel()
-			KEY_T: hud.toggle_telemetry()
-			KEY_K:
-				force_centres.toggle()
-				hud.flash_tip("3D CE / CLR / CG-punten: " + ("AAN" if force_centres.visible else "UIT"))
-			KEY_H: hud.toggle_help()
+			KEY_G: hud.wissel_meetpaneel(2)
+			KEY_B: paneel.wissel(Boordpaneel.Tab.BOOT)
+			KEY_T: hud.wissel_meetpaneel(1)
+			KEY_K: _toggle_punten()
+			KEY_H: PauzeMenu.open_instellingen(self, InstellingenUi.Tab.BESTURING)
 			KEY_V: _rotate_wind()
 			KEY_Z: _toggle_board()
-			KEY_EQUAL, KEY_KP_ADD: _set_wind(wind_level + 1)
-			KEY_MINUS, KEY_KP_SUBTRACT: _set_wind(wind_level - 1)
+			KEY_EQUAL: _set_wind(wind_level + 1)
+			KEY_MINUS: _set_wind(wind_level - 1)
 			KEY_U:
 				input_state["auto_hike"] = not bool(input_state["auto_hike"])
-				hud.flash_tip("Auto-uitzitten: aan" if bool(input_state["auto_hike"]) else "Handmatig uitzitten (N/M)")
+				hud.flash_tip("Vanzelf uitzitten: aan" if bool(input_state["auto_hike"]) else "Zelf uitzitten (N/M)")
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
@@ -493,22 +538,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
 			cam_dist = clampf(cam_dist * 1.11, 5.0, 60.0)
 	elif event is InputEventMouseMotion and _dragging:
-		cam_yaw -= event.relative.x * 0.006
-		cam_pitch = clampf(cam_pitch + event.relative.y * 0.004, -0.35, 1.3)
+		var kijk := Voorkeuren.kijk(event.relative)
+		cam_yaw -= kijk.x * 0.006
+		cam_pitch = clampf(cam_pitch + kijk.y * 0.004, -0.35, 1.3)
 		cam_idle = 0.0
 
 
 func _boot_toetsen(dt: float) -> void:
 	# Keyboard rudder, sheets, sail trims & crew movement
 	var kr := 0.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Toetsen.ingedrukt("roer_bb"):
 		kr -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Toetsen.ingedrukt("roer_sb"):
 		kr += 1.0
 	kr = clampf(kr + Pad.links.x, -1.0, 1.0)
-	if absf(kr) > 0.0 or Input.is_key_pressed(KEY_0):
+	if absf(kr) > 0.0 or Toetsen.ingedrukt("roer_midden"):
 		input_state["touch_rudder"] = false
-	if Input.is_key_pressed(KEY_0):
+	if Toetsen.ingedrukt("roer_midden"):
 		input_state["player"] = 0.0
 	elif bool(input_state["touch_rudder"]):
 		input_state["player"] = float(input_state["touch_rudder_val"])
@@ -518,41 +564,41 @@ func _boot_toetsen(dt: float) -> void:
 	# Geen koersautomaat: het roer volgt uitsluitend de handmatige stuurinput.
 	input_state["rudder"] = float(input_state["player"])
 
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Toetsen.ingedrukt("groot_vier"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.3, 0.0, 1.0)
 	input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
 	input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.45 * Pad.rem, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_Q):
+	if Toetsen.ingedrukt("fok_aan"):
 		input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.3, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_E):
+	if Toetsen.ingedrukt("fok_vier"):
 		input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) + dt * 0.3, 0.0, 1.0)
 
 	# Crew fore/aft (I/J) & manual lateral hike (N/M)
-	if Input.is_key_pressed(KEY_I):
+	if Toetsen.ingedrukt("bem_voor"):
 		input_state["crew_trim_x"] = clampf(float(input_state["crew_trim_x"]) + dt * 0.8, -1.0, 1.0)
-	if Input.is_key_pressed(KEY_J):
+	if Toetsen.ingedrukt("bem_achter"):
 		input_state["crew_trim_x"] = clampf(float(input_state["crew_trim_x"]) - dt * 0.8, -1.0, 1.0)
-	if Input.is_key_pressed(KEY_N):
+	if Toetsen.ingedrukt("uitzit_bb"):
 		input_state["auto_hike"] = false
 		input_state["crew_hike_z"] = clampf(float(input_state["crew_hike_z"]) - dt * 1.2, -1.0, 1.0)
-	if Input.is_key_pressed(KEY_M):
+	if Toetsen.ingedrukt("uitzit_sb"):
 		input_state["auto_hike"] = false
 		input_state["crew_hike_z"] = clampf(float(input_state["crew_hike_z"]) + dt * 1.2, -1.0, 1.0)
 
 	# Fine sail trims: 1/2 Piekeval, 3/4 Onderlijk, 5/6 Fok-leioog
-	if Input.is_key_pressed(KEY_1):
+	if Toetsen.ingedrukt("piekeval_min"):
 		input_state["piekeval"] = clampf(float(input_state["piekeval"]) - dt * 0.4, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_2):
+	if Toetsen.ingedrukt("piekeval_plus"):
 		input_state["piekeval"] = clampf(float(input_state["piekeval"]) + dt * 0.4, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_3):
+	if Toetsen.ingedrukt("onderlijk_min"):
 		input_state["outhaul"] = clampf(float(input_state["outhaul"]) - dt * 0.4, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_4):
+	if Toetsen.ingedrukt("onderlijk_plus"):
 		input_state["outhaul"] = clampf(float(input_state["outhaul"]) + dt * 0.4, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_5):
+	if Toetsen.ingedrukt("leioog_min"):
 		input_state["jib_lead"] = clampf(float(input_state["jib_lead"]) - dt * 0.4, 0.0, 1.0)
-	if Input.is_key_pressed(KEY_6):
+	if Toetsen.ingedrukt("leioog_plus"):
 		input_state["jib_lead"] = clampf(float(input_state["jib_lead"]) + dt * 0.4, 0.0, 1.0)
 
 
@@ -563,6 +609,14 @@ func _process(delta: float) -> void:
 	var walking := walker != null and walker.on_foot
 	var driving := tender != null and tender.driving
 	hud.set_aan_boord(not walking)
+	Toetsen.waar = "wal" if walking else ("rib" if driving else "zeilen")
+	if _vast_t > 0.0:
+		_vast_t = _vast_t + dt if Toetsen.ingedrukt("reset") else 0.0
+		if _vast_t > VASTHOUDEN:
+			_vast_t = 0.0
+			terug_naar_start()
+		elif _vast_t > 0.0:
+			hud.flash_tip("Terug naar de start: houd vast...", 0.3)
 	# On foot: WASD walks (walker.gd), the boat is unmanned (sheets let go, rudder straight)
 	if walking or driving:
 		input_state["touch_rudder"] = false

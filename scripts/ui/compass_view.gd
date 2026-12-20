@@ -35,7 +35,7 @@ func _draw() -> void:
 		return
 	var w := minf(size.x, size.y)
 	var center := size * 0.5
-	var r := w * 0.5 - 4.0
+	var r := w * 0.5 - 20.0      # rand vrij voor de tekst buiten de cirkel
 	var font := ThemeDB.fallback_font
 
 	var hdg := phys.get_compass_heading()
@@ -155,7 +155,7 @@ func _draw() -> void:
 
 	# Heading & AoA text
 	var hdg_deg := int(roundf(fposmod(rad_to_deg(hdg), 360.0))) % 360
-	draw_string(font, center + Vector2(-18.0, -r + 15.0), "%03d°" % hdg_deg, HORIZONTAL_ALIGNMENT_CENTER, 36, 13, Color.WHITE)
+	_tekst(font, center + Vector2(-20.0, -r - 6.0), "%03d°" % hdg_deg, HORIZONTAL_ALIGNMENT_CENTER, 40, 13, Color.WHITE)
 
 	_aoa_shown = lerpf(_aoa_shown, phys.aoa, 0.06)
 	_jaoa_shown = lerpf(_jaoa_shown, phys.jaoa, 0.06)
@@ -163,10 +163,16 @@ func _draw() -> void:
 	var jaoa_d := int(roundf(rad_to_deg(_jaoa_shown)))
 	var aoa_col := Color.html("#7dff9a") if (aoa_d >= 12 and aoa_d <= 40) else (Color.html("#ffb347") if aoa_d < 12 else Color.html("#ffd23c"))
 	var aoa_txt := "groot %d° · fok %s" % [aoa_d, ("%d°" % jaoa_d) if jib_mode == "normal" else jib_mode]
-	draw_string(font, center + Vector2(-72.0, r - 8.0), aoa_txt, HORIZONTAL_ALIGNMENT_CENTER, 144, 11, aoa_col)
+	_tekst(font, center + Vector2(-80.0, r + 15.0), aoa_txt, HORIZONTAL_ALIGNMENT_CENTER, 160, 12, aoa_col)
 
-	draw_string(font, center + Vector2(-r + 4.0, -r + 10.0), "■ wind", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.html("#4fb3ff"))
-	draw_string(font, center + Vector2(r - 68.0, -r + 10.0), "schijnbaar ■", HORIZONTAL_ALIGNMENT_RIGHT, 64, 10, Color.html("#ffd23c"))
+	_tekst(font, center + Vector2(-w * 0.5, -r - 6.0), "■ wind", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.html("#4fb3ff"))
+	_tekst(font, center + Vector2(w * 0.5 - 76.0, -r - 6.0), "schijnbaar ■", HORIZONTAL_ALIGNMENT_RIGHT, 76, 11, Color.html("#ffd23c"))
+
+
+## Tekst buiten de cirkel: met een donkere rand, want daar is geen achtergrond.
+func _tekst(font: Font, plek: Vector2, t: String, uitlijnen: HorizontalAlignment, breed: float, maat: int, kleur: Color) -> void:
+	draw_string_outline(font, plek, t, uitlijnen, breed, maat, 5, Color(0, 0, 0, 0.75))
+	draw_string(font, plek, t, uitlijnen, breed, maat, kleur)
 
 
 func _draw_quad_bezier(p0: Vector2, p1: Vector2, p2: Vector2, col: Color, width: float) -> void:

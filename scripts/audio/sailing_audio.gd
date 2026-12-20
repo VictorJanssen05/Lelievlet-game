@@ -29,21 +29,20 @@ func _ready() -> void:
 	_player.stream = gen
 	_player.volume_db = -4.0
 	add_child(_player)
+	Voorkeuren.luister(_volume)
+
+
+func _volume() -> void:
+	_player.volume_db = -4.0 + linear_to_db(maxf(float(Voorkeuren.wil("vol_natuur")), 0.001))
 
 
 func start() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	if not _player.playing:
 		_player.play()
 		_playback = _player.get_stream_playback()
 	enabled = true
-
-
-func toggle() -> bool:
-	if not _player.playing:
-		start()
-		return enabled
-	enabled = not enabled
-	return enabled
 
 
 func update_params(apparent_wind: float, boat_speed: float) -> void:

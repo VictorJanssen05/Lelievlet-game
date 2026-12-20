@@ -7,7 +7,7 @@ extends Node3D
 ## frame zelf `main.phys` en `main.env` (hij staat ná main in de boom, dus na de physics-stap).
 ## Losse logica zonder scène: `ExplainOverlays.compute(phys, env)` geeft alle pijlen als Dictionary.
 ##
-## Toetsen: X = uitleg-pijlen aan/uit · F1–F6 = losse pijl aan/uit (ook aanklikbaar in het paneel).
+## X = uitlegpijlen aan of uit. Losse pijlen kies je in het boordpaneel (scripts/ui/boordpaneel.gd).
 ## Kleuren volgen GAMEPLAN.md §3.1: blauw = ware wind, cyaan = schijnbare wind, groen = zeil, oranje = zwaard,
 ## rood = roer, geel = drift (met witte koerslijn als referentie).
 
@@ -15,12 +15,12 @@ signal changed(active: bool)
 
 const LAYERS: Array[String] = ["ware_wind", "schijnbare_wind", "zeilkracht", "zwaardkracht", "roerkracht", "drift"]
 const LAYER_INFO := {
-	"ware_wind": {"naam": "Ware wind", "kleur": Color(0.22, 0.45, 1.0), "toets": KEY_F1},
-	"schijnbare_wind": {"naam": "Schijnbare wind", "kleur": Color(0.2, 0.95, 1.0), "toets": KEY_F2},
-	"zeilkracht": {"naam": "Zeilkracht", "kleur": Color(0.25, 0.9, 0.3), "toets": KEY_F3},
-	"zwaardkracht": {"naam": "Zwaardkracht", "kleur": Color(1.0, 0.55, 0.1), "toets": KEY_F4},
-	"roerkracht": {"naam": "Roerkracht", "kleur": Color(1.0, 0.2, 0.25), "toets": KEY_F5},
-	"drift": {"naam": "Drifthoek", "kleur": Color(1.0, 0.9, 0.2), "toets": KEY_F6},
+	"ware_wind": {"naam": "Ware wind", "kleur": Color(0.22, 0.45, 1.0)},
+	"schijnbare_wind": {"naam": "Schijnbare wind", "kleur": Color(0.2, 0.95, 1.0)},
+	"zeilkracht": {"naam": "Zeilkracht", "kleur": Color(0.25, 0.9, 0.3)},
+	"zwaardkracht": {"naam": "Zwaardkracht", "kleur": Color(1.0, 0.55, 0.1)},
+	"roerkracht": {"naam": "Roerkracht", "kleur": Color(1.0, 0.2, 0.25)},
+	"drift": {"naam": "Drifthoek", "kleur": Color(1.0, 0.9, 0.2)},
 }
 ## Pijl-id -> laag. De drift-laag heeft twee pijlen: de vaarrichting (geel) en de koers/boeg (wit).
 const ARROW_LAYER := {
@@ -40,8 +40,6 @@ var main: Node = null
 var last: Dictionary = {}
 
 var _arrows: Dictionary = {}   # id -> {root, shaft, head, label}
-var _panel_layer: CanvasLayer
-var _checks: Dictionary = {}   # laag -> CheckBox
 
 
 func _init() -> void:
@@ -53,16 +51,11 @@ func _init() -> void:
 		_arrows[id] = _make_arrow(col, 0.035 if id == "koers" else 0.07)
 		# Ware en schijnbare wind liggen vaak bijna over elkaar: tekst van de ware wind onder de pijl
 		_arrows[id]["label_dy"] = -0.4 if id == "ware_wind" else 0.45
-	_build_panel()
 	_apply_visibility()
 
 
 func setup(main_scene: Node) -> void:
 	main = main_scene
-	var btn: Variant = main.hud.get("btn_explain") if main.get("hud") != null else null
-	if btn is Button:
-		(btn as Button).pressed.connect(toggle)
-	_sync_button()
 
 
 # ---------------------------------------------------------------- publieke API
@@ -74,7 +67,6 @@ func toggle() -> void:
 func set_active(on: bool) -> void:
 	active = on
 	_apply_visibility()
-	_sync_button()
 	changed.emit(active)
 
 
@@ -82,9 +74,6 @@ func set_layer(key: String, on: bool) -> void:
 	if not layers_on.has(key):
 		return
 	layers_on[key] = on
-	var cb: CheckBox = _checks.get(key)
-	if cb != null and cb.button_pressed != on:
-		cb.set_pressed_no_signal(on)
 	_apply_visibility()
 
 
@@ -158,8 +147,6 @@ static func compute(phys: BoatPhysics, env: EnvState) -> Dictionary:
 # ---------------------------------------------------------------- per frame
 
 func _process(_delta: float) -> void:
-	if _panel_layer != null:
-		_panel_layer.visible = active and _in_vlet()
 	if active and main != null and main.get("phys") != null:
 		update_from(main.phys, main.env)
 
@@ -184,17 +171,9 @@ func _in_vlet() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo) or not _in_vlet():
 		return
-	if event.keycode == KEY_X:
+	if Toetsen.code(event) == KEY_X:
 		toggle()
 		_handled()
-		return
-	for k in LAYERS:
-		if event.keycode == int(LAYER_INFO[k]["toets"]):
-			if not active:
-				set_active(true)
-			toggle_layer(k)
-			_handled()
-			return
 
 
 # ---------------------------------------------------------------- intern
@@ -294,48 +273,3 @@ func _apply_visibility() -> void:
 		if not on:
 			(a["root"] as Node3D).visible = false
 			(a["label"] as Label3D).visible = false
-	if _panel_layer != null:
-		_panel_layer.visible = active
-
-
-func _sync_button() -> void:
-	if main == null or main.get("hud") == null:
-		return
-	var btn: Variant = main.hud.get("btn_explain")
-	if btn is Button:
-		(btn as Button).text = "Pijlen: AAN" if active else "Pijlen (X)"
-
-
-func _build_panel() -> void:
-	_panel_layer = CanvasLayer.new()
-	_panel_layer.layer = 4
-	add_child(_panel_layer)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.14, 0.72)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", sb)
-	panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	panel.offset_left = 12
-	panel.offset_top = -120
-	_panel_layer.add_child(panel)
-	var box := VBoxContainer.new()
-	panel.add_child(box)
-	var title := Label.new()
-	title.text = "Uitleg-pijlen (X)"
-	title.add_theme_font_size_override("font_size", 15)
-	box.add_child(title)
-	for i in LAYERS.size():
-		var k: String = LAYERS[i]
-		var cb := CheckBox.new()
-		cb.text = "F%d  %s" % [i + 1, LAYER_INFO[k]["naam"]]
-		cb.button_pressed = true
-		cb.focus_mode = Control.FOCUS_NONE
-		var col: Color = LAYER_INFO[k]["kleur"]
-		for st in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
-			cb.add_theme_color_override(st, col.lightened(0.2))
-		cb.add_theme_font_size_override("font_size", 14)
-		cb.toggled.connect(func(on: bool): set_layer(k, on))
-		box.add_child(cb)
-		_checks[k] = cb

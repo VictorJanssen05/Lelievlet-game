@@ -33,7 +33,8 @@ func bouw(site: MaasgroepSite, lake: LakeData, materialen: TerreinMaterialen) ->
 		gm.set_shader_parameter("t_ruis", mats.ruis)
 		gm.set_shader_parameter("gebied", TerreinGroen.GEBIED)
 		TerreinGroen.gras(self, gm, masker)
-		TerreinGroen.bloemetjes(self, masker, ruis)
+		if Grafisch.wil("bloemen"):
+			TerreinGroen.bloemetjes(self, masker, ruis)
 		_onkruid()
 	TerreinGroen.bomen(self, wereld, mats.ruis, func(x: float, z: float) -> float:
 		if x > MaasgroepSite.D0:

@@ -10,6 +10,7 @@
 
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
+| Sasha (Claude Code) | Nieuwe GUI: Esc-menu, instellingen, aanpasbare toetsen, boordpaneel op Tab, rustige HUD, hoofdmenu (buiten de WP's) | `scripts/ui/`, `scripts/input/`, `scripts/main.gd` (invoer en HUD-koppeling), `scripts/ui/main_menu.gd` | Klaar | 2026-12-20 |
 | ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/render/boat_builder.gd`, `scripts/academy/controls_panel.gd`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — ±85° roeruitslag, werkelijke draaisnelheidslimiet en geometrisch gecorrigeerde roerpositie; drukpunt/helmstokmoment nog uitwerken | 2026-12-20 |
 | Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
@@ -23,7 +24,7 @@
 - **Nog proberen: samen zeilen op twee echte laptops** (firewallvraag, wifi van het clubhuis). Tot nu toe alleen getest op één computer.
 - **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
-  - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
+  - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`. Het heeft sinds 2026-12-20 vijf spelvormen en een scherm vóór het uitvaren.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
   - `WP-1.3` (3D-uitlegpijlen + Tactiekbord-camera) is af: `WP-2.1` (Manoeuvre-Lab) kan nu starten, met pijlen en camera per stap.
   - `WP-3.1` (parkoers-engine) en `WP-3.2` (Tier 1: `T1-01` t/m `T1-04`) zijn af. Nieuwe parkoersen ijken kan met de `CourseAutopilot` (`scripts/ai/course_autopilot.gd`, zie `tests/test_tier1.gd`). `WP-3.3` (`DockChecker`) en `WP-3.4` (Tier 2: `T2-01` t/m `T2-04`) zijn af: **fase 3 is compleet**. Volgende parkoersen (Tier 3+) kunnen dezelfde aanpak volgen (`"dock"`, `"mob"`, `"jetties"`, uitleg onderaan `data/courses/README.md`).
@@ -42,6 +43,28 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Sasha (Claude Code): nieuwe menu's, instellingen, eigen toetsen en een rustig scherm
+- **Regel:** hoofdmenu = wat ga ik doen; **Esc** = wat altijd geldt; **Tab** = wat voor deze tocht geldt.
+- **Hoofdmenu:** vijf spelvormen (Vrij zeilen, Leren, Parkoersen, Wedstrijd, Samen zeilen). Wind, windrichting en aantal scouts kies je in een scherm vóór het uitvaren.
+- **Esc-menu:** overal hetzelfde, ook in het Manoeuvre-Lab, bij de bootonderdelen en met de controller. Esc gaat niet meer in één keer naar het hoofdmenu en stopt een parkoers niet meer. Bij samen zeilen loopt het spel door.
+- **Instellingen:** Besturing (alle toetsen aanpasbaar; is een toets bezet, dan ruilen ze), Beeld (niveau plus alle losse beeldinstellingen), Geluid, en Scherm en hulp. Alles wordt bewaard.
+- **Boordpaneel (Tab):** wind en camera, boot en trim, uitleg in beeld. De wind ligt vast tijdens een parkoers, ook voor de toetsen.
+- **Scherm tijdens het varen:** de 18 knoppen, de vaste schuiven, het trimpaneel en de grote welkomst- en hulpvensters zijn weg.
+- **Andere toetsen:** R moet je even vasthouden. F1 t/m F6 voor losse pijlen zijn weg (staan in het boordpaneel); daardoor botsen F4 en F6 niet meer. H opent de toetsenlijst.
+- **Werkpakket:** geen (bouwt voort op `WP-1.1`).
+- **Bestanden:** nieuw `scripts/input/toetsen.gd`, `scripts/core/voorkeuren.gd`, `scripts/ui/{instel_regels,instellingen_ui,pauze_menu,boordpaneel}.gd`, `tests/test_instellingen.gd`; weg `scripts/input/pad_menu.gd`; gewijzigd o.a. `scripts/main.gd`, `scripts/ui/{hud_controller,main_menu,mode_banner,compass_view}.gd`, `scripts/input/{pad,pad_controller,pad_lagen}.gd`, `scripts/academy/*`, `scripts/gameplay/*`, `scripts/player/walker.gd`, `scripts/net/{lobby_ui,net_spel}.gd`, `scripts/audio/sailing_audio.gd`.
+- **Getest:** groen zijn `test_instellingen` (nieuw), `test_menu`, `test_pad`, `test_walker`, `test_explain`, `test_course`, `test_course_editor`, `test_tender`, `test_loods`, `test_dock`, `test_strijken`, `test_instructor_coach`, `test_boat_parts_lab`, `test_wardrobe`, `test_beeld`, `test_force_centres`, `test_net`, `test_sail`, `test_physics4`. Schermen bekeken op 1280x720, ook met Extra grote tekst. `test_manoeuvre_lab` (2), `test_tier1` (2) en `test_tier2` (9) falen net zo vaak als in de update hieronder staat. `test_manoeuvres` faalt op 3 punten (overstag, klapgijp, opstoppen); precies dezelfde 3 falen ook op `0ac199f` zonder deze wijziging. Niet getest: een echte controller en samen zeilen op twee computers.
+- **Tests aangepast omdat het gedrag bewust anders is:** Esc (menu in plaats van hoofdmenu), de knoppen van het hoofdmenu, de verdwenen HUD-knoppen en F3.
+- **Let op:** gebruik geen vaste toetsen meer in code. Nieuwe actie = één regel in `Toetsen.ACTIES`, daarna `Toetsen.ingedrukt("...")` of `match Toetsen.code(event)`. Nieuwe instelling = één regel in `Voorkeuren.LIJST` (altijd) of in `boordpaneel.gd` (deze tocht). Een eigen scène zet regels in het Esc-menu met `menu_regels()`.
+
+### 2026-12-20 — Sasha (Claude Code): losse beeldinstellingen (techniek, nog geen menu) en onderzoek naar het bos
+- **Wat:** naast Laag/Normaal/Hoog/Ultra zijn er nu 46 losse beeldinstellingen (scherpte, schaduw, licht, nevel, water, gras, kleur, scherm). Ze staan allemaal in `scripts/core/beeld_lijst.gd`, met naam, uitleg, bereik en waarde per niveau. De standaardwaarden zijn gelijk aan hoe het al was.
+- **Instellingenscherm:** staat erin (zie de update hierboven). Uitleg over de techniek: [`BEELDINSTELLINGEN.md`](BEELDINSTELLINGEN.md).
+- **Onderzoek:** groot bos rond de plas in [`ONDERZOEK-BOS.md`](ONDERZOEK-BOS.md), grafische technieken in [`ONDERZOEK-TECHNIEKEN.md`](ONDERZOEK-TECHNIEKEN.md). Het bos zelf zit nog niet in het spel.
+- **Werkpakket:** geen.
+- **Bestanden:** nieuw `scripts/core/beeld_lijst.gd`, `tests/test_beeld.gd`, `tests/test_beeld_luisteraar.gd`; gewijzigd `scripts/core/grafisch.gd`, `scripts/render/water_system.gd`, `scripts/render/spray_and_streaks.gd`, `scripts/world/terrein/terrein.gd`, `scripts/gameplay/rib_feel.gd`, `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/ui/main_menu.gd`.
+- **Getest:** `test_beeld` en de meeste bestaande tests headless; alle directe beeldinstellingen live omgezet in de spelwereld (RTX 4060). Niet getest op een laptop zonder losse videokaart.
+- **Let op:** vaste beeldwaarden horen voortaan in `beeld_lijst.gd`. Headless tests lezen en schrijven het instellingenbestand van de speler niet meer.
 ### 2026-12-20 — Sasha (Claude Code): geen meerwater meer in de andere lelievletten
 - **Wat:** het water van de plas is niet meer binnenboord te zien in het Manoeuvre-Lab, in de afgemeerde vletten in de haven, in de varende AI-vletten en in de boten van medespelers. Voorheen gold dat alleen voor je eigen boot en de bootonderdelen-pagina.
 - **Hoe:** elke boot uit `BoatBuilder.build_lelievlet()` zit in de groep `BoatBuilder.GROEP`. `WaterSystem.update_water()` geeft de (max. 32) dichtstbijzijnde rompen binnen 400 m van de camera door aan `water.gdshader`.

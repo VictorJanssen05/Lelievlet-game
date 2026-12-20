@@ -11,13 +11,13 @@ const UITLEG := {
 		[JOY_BUTTON_A, "fok normaal / bak / los"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "uitstappen"], [JOY_BUTTON_Y, "andere camera"],
 		[Pad.DPAD, "links/rechts uitzitten, op/neer bemanning naar voren/achteren"], [JOY_BUTTON_LEFT_STICK, "auto-uitzitten aan/uit"],
-		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu: wind, zeilen strijken, trim, parkoertjes, ..."]]],
+		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu: boordpaneel (wind, trim, uitleg), instellingen"]]],
 	"lopen": ["Lopen met de controller", [
 		[Pad.STICK_L, "lopen"], [Pad.STICK_R, "rondkijken"],
 		[JOY_BUTTON_A, "springen"], [JOY_BUTTON_B, "vasthouden = rennen"],
 		[JOY_BUTTON_X, "instappen, deur openen, iets gebruiken"], [JOY_BUTTON_Y, "andere camera"],
 		[JOY_BUTTON_LEFT_STICK, "rennen aan/uit"], [JOY_BUTTON_RIGHT_STICK, "zoomen"],
-		[JOY_BUTTON_START, "menu: wind, parkoertjes, hoofdmenu, ..."]]],
+		[JOY_BUTTON_START, "menu: boordpaneel, instellingen, hoofdmenu"]]],
 	"rib": ["Varen met de RIB", [
 		[Pad.STICK_L, "sturen"], [Pad.STICK_R, "rondkijken"],
 		[Pad.TRIGGER_R, "gas"], [Pad.TRIGGER_L, "achteruit"],
@@ -36,7 +36,7 @@ const UITLEG := {
 		[JOY_BUTTON_X, "pauze / verder"], [JOY_BUTTON_Y, "andere camera"],
 		[JOY_BUTTON_LEFT_SHOULDER, "vorige stap"], [JOY_BUTTON_RIGHT_SHOULDER, "volgende stap"],
 		[Pad.STICK_R, "rondkijken"], [Pad.TRIGGER_R, "inzoomen"], [Pad.TRIGGER_L, "uitzoomen"],
-		[JOY_BUTTON_B, "terug naar het hoofdmenu"]]],
+		[JOY_BUTTON_B, "menu"]]],
 	"aanwijzer": ["Aanwijzer", [
 		[Pad.STICK_L, "aanwijzer bewegen"], [JOY_BUTTON_A, "klikken (vasthouden = slepen)"],
 		[Pad.STICK_R, "rondkijken / kaart schuiven"], [Pad.TRIGGER_R, "inzoomen"], [Pad.TRIGGER_L, "uitzoomen"],

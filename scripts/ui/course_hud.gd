@@ -69,7 +69,7 @@ func refresh(runner: CourseRunner, boat_xz: Vector2) -> void:
 	var g := runner.next_gate()
 	var prog := runner.progress()
 	if runner.state == CourseRunner.State.READY:
-		_lbl_next.text = "Vaar over de startlijn (%d m) · Esc = stoppen" % int(boat_xz.distance_to(g["center"]))
+		_lbl_next.text = "Vaar over de startlijn (%d m)" % int(boat_xz.distance_to(g["center"]))
 	elif g.is_empty():
 		_lbl_next.text = "Klaar!"
 	else:
