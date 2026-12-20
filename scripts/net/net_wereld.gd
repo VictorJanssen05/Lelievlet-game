@@ -53,6 +53,16 @@ func wind() -> Dictionary:
 	return _wind_straks if not _wind_straks.is_empty() else {"tik": 0, "stand": windstand, "van": env.wind_base_from}
 
 
+## Een server die dagen aanstaat moet de klok af en toe op nul zetten: golven en vlagen in beeld worden
+## schokkerig bij heel grote tijden. Alleen doen als er niemand vaart.
+func klok_terug() -> void:
+	if not _wind_straks.is_empty():
+		windstand = _wind_straks["stand"]
+		zet_wind(env, lake, windstand, _wind_straks["van"])
+		_wind_straks = {}
+	tik = 0
+
+
 func nieuwe_boot(id: int) -> void:
 	var p := BoatPhysics.new()
 	p.load_config("res://data/vlet_physics.json")

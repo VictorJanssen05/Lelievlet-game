@@ -501,7 +501,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 8 — Live Multiplayer & Gedeelde Online Scorebord/Ghost-Sync
 *Doel: live met meerdere spelers tegelijk racen (clubhuis LAN én online) en wereld-/groepsrecords delen.*
 
-> **Voorstel met metingen (2026-12-20): zie [`MULTIPLAYER.md`](MULTIPLAYER.md).** Eén server die alles berekent, zowel voor wifi als voor wedstrijden. Samen varen op de wifi is gebouwd; wedstrijden en de losse server met installer komen later.
+> **Voorstel met metingen (2026-12-20): zie [`MULTIPLAYER.md`](MULTIPLAYER.md).** Eén server die alles berekent, zowel voor wifi als voor wedstrijden. Samen varen op de wifi is gebouwd; de losse server met installer ook; wedstrijden komen later.
 
 - [~] **WP-8.1 — LAN Multiplayer (`ENetMultiplayerPeer` + `BoatSync` + Lobby)**
   - *Doel*: Host & Join op lokaal netwerk met automatische LAN-discovery, wachtkamer (baan/wind kiezen, spelerslijst), gedeelde `wind_seed` en 20 Hz vloeiende boot-interpolatie + vlootwind tussen spelers.
@@ -516,9 +516,10 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: Online races starten vanaf thuis via simpele 6-teken kamercode (bijv. `MG18-42`) met een lichte Godot headless relay-server.
   - *Bestanden*: uitbreiding `scripts/net/multiplayer_manager.gd`, `server/` (kleine headless Godot-relay + deploy-handleiding).
   - *Klaar als*: twee spelers op verschillende netwerken starten samen een race via kamercode.
-- [ ] **WP-8.5 — Losse server met eigen installer**
+- [~] **WP-8.5 — Losse server met eigen installer**
   - *Doel*: `Lelievlet-Server-Setup.exe` op de downloadpagina naast het spel: dubbelklikken en de server draait, start mee met de computer en werkt zichzelf bij.
-  - *Bestanden*: `scripts/net/server_main.gd`, `scripts/launcher/launcher.gd`, `.github/workflows/release.yml`. Ontwerp in `MULTIPLAYER.md`.
+  - *Bestanden*: `server/` (installer, uitleg, proef), `scripts/net/server_*.gd`, `.github/workflows/release.yml`. Indeling in `MULTIPLAYER.md`.
+  - *Stand*: server, zelf bijwerken, beheervenster en installatiescript zijn er. De installer is nog niet gebouwd en uitgevoerd.
   - *Klaar als*: iemand zonder technische kennis hem op een schone Windows-computer installeert en een laptop op dezelfde wifi hem meteen vindt.
 - [ ] **WP-8.4 — Afwerking, Geluid, Performance & Release-Build**
   - *Doel*: Extra geluiden (starttoeter, boei-bel, klapgijp-klap, BPR-scheepshoorn, water langs steiger), grafische kwaliteits-presets (Laag voor oudere laptops t/m Ultra), top-down race-replay, en Windows-export (`.exe` zip) om met de scoutinggroep te delen.

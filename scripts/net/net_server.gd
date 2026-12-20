@@ -8,6 +8,7 @@ extends Node
 ## de wind veranderen; leeg = niemand), stop_zonder_beheerder (wifi-spel: weg als de beheerder weg is), vindbaar.
 
 signal gestopt(reden: String)
+signal andere_versie               # er klopte iemand aan met een andere versie van het spel
 
 const MAX_PER_S := 240          # berichten per speler per seconde
 const HALLO_BINNEN := 5000      # ms
@@ -15,7 +16,7 @@ const BEHEERDER_BINNEN := 60000 # ms
 
 var wereld: NetWereld
 var inst := {"naam": "Spel", "poort": NetProtocol.POORT, "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": deg_to_rad(225.0),
-	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true}
+	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false}
 var poort := 0
 var spelers := {}               # id -> {naam, look, plek}
 var _bekend := {}               # id -> {sinds, aantal, venster, beheerder}
@@ -27,6 +28,7 @@ var _id := ""
 var _acc := 0.0
 var _vorige_us := 0
 var _begin := 0
+var _opgeruimd := 0
 var _beheerder_gezien := false
 ## Proef: het netwerk slechter maken (zie NetLijn). Null = gewoon.
 var lijn: NetLijn = null
@@ -34,6 +36,10 @@ var lijn: NetLijn = null
 
 func start(instellingen: Dictionary = {}) -> Error:
 	inst.merge(instellingen, true)
+	spelers.clear()
+	_bekend.clear()
+	_vertrokken.clear()
+	_acc = 0.0
 	inst["max"] = clampi(int(inst["max"]), 1, NetProtocol.MAX_SPELERS)
 	wereld = NetWereld.new()
 	wereld.windstand = clampi(int(inst["wind"]), 0, NetWereld.WINDKRACHT.size() - 1)
@@ -66,6 +72,8 @@ func stop(reden := "gestopt") -> void:
 	if _zoek != null:
 		_zoek.close()
 		_zoek = null
+	spelers.clear()
+	_bekend.clear()
 	gestopt.emit(reden)
 
 
@@ -77,6 +85,11 @@ func _process(_dt: float) -> void:
 	_acc = minf(_acc + (nu - _vorige_us) / 1e6, 0.25)
 	_vorige_us = nu
 	lees_berichten()
+	if nu - _opgeruimd > 1000000 and _enet != null:
+		_opgeruimd = nu
+		_opruimen()
+	if spelers.is_empty():   # niemand op het water: niets te rekenen
+		_acc = 0.0
 	while _acc >= NetProtocol.TIK and _enet != null:
 		_acc -= NetProtocol.TIK
 		reken()
@@ -89,8 +102,6 @@ func reken() -> void:
 		var b := wereld.pak_standen()
 		for id: int in spelers:
 			_stuur(id, b, false)
-	if wereld.tik % 60 == 0:
-		_opruimen()
 
 
 func lees_berichten() -> void:
@@ -141,6 +152,8 @@ func _weg(id: int) -> void:
 		spelers.erase(id)
 		wereld.weg(id)
 		_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
+		if spelers.is_empty():
+			wereld.klok_terug()
 	if bool(was.get("beheerder", false)) and bool(inst["stop_zonder_beheerder"]):
 		stop("de host is gestopt")
 
@@ -186,7 +199,9 @@ func _bericht(id: int, b: PackedByteArray) -> void:
 
 func _hallo(id: int, d: Dictionary) -> void:
 	if int(d.get("protocol", -1)) != NetProtocol.VERSIE or str(d.get("versie", "")) != NetProtocol.spelversie():
-		_weiger(id, "Jullie hebben niet dezelfde versie van het spel. Start het spel bij allebei opnieuw met internet aan, dan werkt het zichzelf bij.")
+		andere_versie.emit()
+		_weiger(id, "De server heeft een andere versie van het spel. Start je spel opnieuw met internet aan en probeer het over een paar minuten nog eens; de server werkt zichzelf ook bij." if bool(inst["los"])
+			else "Jullie hebben niet dezelfde versie van het spel. Start het spel bij allebei opnieuw met internet aan, dan werkt het zichzelf bij.")
 		return
 	if spelers.size() >= int(inst["max"]):
 		_weiger(id, "Dit spel is vol (%d zeilers)." % int(inst["max"]))
@@ -232,7 +247,13 @@ func _opdracht(id: int, d: Dictionary) -> void:
 		"wind":
 			var van: Variant = d.get("van", 0.0)
 			if bool(_bekend[id]["beheerder"]) and (van is float or van is int) and is_finite(float(van)) and d.get("stand") is int:
-				_allen(NetProtocol.pak(NetProtocol.WIND, wereld.plan_wind(int(d["stand"]), float(van))))
+				zet_wind(int(d["stand"]), float(van))
+
+
+func zet_wind(stand: int, van: float) -> void:
+	_allen(NetProtocol.pak(NetProtocol.WIND, wereld.plan_wind(stand, van)))
+	if spelers.is_empty():
+		wereld.klok_terug()   # de klok staat stil, dus meteen instellen
 
 
 # ---------------------------------------------------------------- op de achtergrond starten (Spel openzetten)

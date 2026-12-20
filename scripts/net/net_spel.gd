@@ -58,7 +58,7 @@ func vraag_wind(stand: int, van: float) -> void:
 	if net.beheerder:
 		net.vraag_wind(clampi(stand, 0, NetWereld.WINDKRACHT.size() - 1), van)
 	else:
-		main.hud.flash_tip("Alleen wie het spel openzette kan de wind veranderen")
+		main.hud.flash_tip("De wind wordt ingesteld door wie het spel openzette")
 
 
 func _bouw_lijst() -> void:

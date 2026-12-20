@@ -42,6 +42,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Losse server met installer
+- **Door:** Sasha (via Claude Code)
+- **Werkpakket:** `WP-8.5` (deels: de installer moet nog op GitHub gebouwd en geprobeerd worden)
+- **Wat is er veranderd:**
+  - `Lelievlet-Server-Setup.exe` komt naast het spel op de downloadpagina. Hij zet een server neer die meestart met de computer en zichzelf bijwerkt als er niemand vaart. Uitleg staat in `SERVER-LEESMIJ.txt`.
+  - Een beheervenster toont of de server aanstaat, het adres en wie er is. Naam, wind en aantal zeilers pas je daar aan terwijl hij draait.
+  - Crasht de server of werkt een update niet, dan start hij vanzelf opnieuw of gaat hij terug naar de geïnstalleerde versie.
+  - GitHub bouwt en test nu in drie stappen: spel, installer proberen, publiceren. Mislukt de installer, dan komt het spel toch uit.
+- **Gewijzigde bestanden:** nieuw: `server/`, `scripts/net/server_dienst.gd`, `server_map.gd`, `server_updater.gd`, `server_beheer.gd`, `scenes/server/beheer.tscn`. Aangepast: `scripts/net/server_main.gd`, `net_server.gd`, `net_wereld.gd`, `net_spel.gd`, `scripts/launcher/launcher.gd`, `.github/workflows/release.yml`.
+- **Getest:** op Windows met het echte programma: opstarten, vinden, meedoen, instellingen wijzigen, bijwerken (pas nadat de speler weg was), crash, kapotte update en het beheervenster. `test_net` en de andere tests uit de build zijn groen, op de bekende fouten in `T1-03` (1) en `T2-02` (2) na. **Nog niet getest:** de installer zelf en de nieuwe GitHub-build, een tweede computer op de wifi.
+- **Let op voor teamgenoten:** een branch die met `proef/` begint wordt gebouwd en getest, maar niet gepubliceerd. Handig om de build te proberen.
+
+---
+
 ### 2026-12-20 — Zwaardkracht op 1/4 koorde (Claude)
 - Lift van het zwaard grijpt nu aan op 1/4 koorde vanaf de voorkant van het blad (dunne-vleugeltheorie), bij overtrek schuivend naar 1/2 koorde, net als het roer. Was: midden van het blad. Ligt ~0,16 m verder naar voren: meer loefgierig.
 - **Gemeten (55° ware wind, 12 kn, roer recht, 6 s):** bemanning helemaal loef −1,4° (was −3,9°), midden +2,0°, helemaal lij +4,7°.

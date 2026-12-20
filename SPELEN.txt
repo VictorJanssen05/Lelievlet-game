@@ -32,6 +32,8 @@ Samen zeilen op dezelfde wifi
   Niet op dezelfde wifi? Zet allebei Tailscale aan en typ het Tailscale-adres
   over dat bij de host in beeld staat.
   Een gastwifi houdt computers vaak bij elkaar weg; neem dan het gewone netwerk.
+  Altijd een spel klaar hebben staan, bijvoorbeeld in het clubhuis? Zet op die
+  computer Lelievlet-Server-Setup.exe van de downloadpagina.
 
 Met een controller (Xbox, PlayStation, Switch Pro)
   linkerstick    sturen / lopen

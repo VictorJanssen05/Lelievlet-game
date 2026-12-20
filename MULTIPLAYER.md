@@ -1,7 +1,7 @@
 # Multiplayer: ontwerp en stand van zaken (20 december 2026)
 
-> **Gebouwd:** samen varen op de wifi (stap 1 en 2, en het botsen uit stap 3), in `scripts/net/`.
-> **Later:** windschaduw, wedstrijden, en de losse server met een eigen installer. Zie "Losse server met installer".
+> **Gebouwd:** samen varen op de wifi (stap 1 en 2, en het botsen uit stap 3) en de losse server met installer, in `scripts/net/` en `server/`.
+> **Later:** windschaduw en wedstrijden.
 
 Doel (Sasha): samen spelen op dezelfde wifi, en zelf een server kunnen draaien die alles uitrekent, zodat wedstrijden eerlijk zijn.
 Dit vult fase 8 van `GAMEPLAN.md` in. De cijfers onder "Wat we hebben gemeten" zijn van vóór het bouwen.
@@ -66,24 +66,28 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 - **De server starten met de hand:** `Lelievlet.exe --headless -- --server --naam=Clubhuis --poort=48780 --max=8 --wind=2`, of met `--config=server.json` (zelfde namen).
 - Gemeten op de laptop van Sasha: 8 boten kosten 3 tot 4 ms per stap (van de 16,7). Met 100 ms vertraging en 2% verlies bleef de eigen boot binnen 0,15 m van de server.
 
-## Losse server met installer (later)
+## Losse server met installer
 
-Doel: op de downloadpagina staat naast het spel een `Lelievlet-Server-Setup.exe`. Dubbelklikken, één keer "Ja" bij de vraag van Windows, klaar. De server staat dan aan en het clubhuis vindt hem vanzelf.
+Op de downloadpagina staat naast het spel `Lelievlet-Server-Setup.exe`, met uitleg in `SERVER-LEESMIJ.txt`. Dubbelklikken, één keer "Ja" bij de vraag van Windows, klaar. Zonder certificaat waarschuwt Windows voor een onbekende uitgever, net als bij het spel.
 
-**Hier is in het ontwerp al ruimte voor:** server zonder beeld, instelbestand, meedoen op adres of naam, en een beheerderssleutel. Zonder `--wifi` blijft de server draaien, ook als iedereen weg is.
+| Onderdeel | Taak |
+|---|---|
+| `server/server.nsi` | De installer (NSIS): programma, firewall, Windows-taak, snelkoppelingen, verwijderen. `/S` = stil |
+| `server/taak.xml` | De Windows-taak: start bij het aanzetten van de computer, als Local Service (bijna geen rechten) |
+| `server/proef.ps1` | Proef die GitHub op een schone Windows draait: installeren, vinden, rechten, nog eens installeren, verwijderen |
+| `scripts/net/server_dienst.gd` | `-- --server --dienst`: start de server, en opnieuw na een crash of als hij hangt. Zet updates klaar en draait een kapotte terug |
+| `scripts/net/server_main.gd` | `--kind`: de server zelf; volgt `server.json` terwijl hij draait en schrijft `status.json` |
+| `scripts/net/server_updater.gd` | Kijkt elke 10 minuten naar een nieuwe versie, en meteen als een speler met een andere versie aanklopt |
+| `scripts/net/server_beheer.gd` | `-- --serverbeheer`: het beheervenster. Heeft geen beheerdersrechten nodig |
+| `scripts/net/server_map.gd` | De bestanden in `C:\ProgramData\Lelievlet Server` |
 
-Wat de installer moet doen, zonder vragen te stellen:
-1. Het spel neerzetten met een `server.json` met goede standaardwaarden en een willekeurige sleutel.
-2. De firewall openzetten voor UDP 48777 tot 48780 (daarvoor is dat ene "Ja" nodig).
-3. De server bij het opstarten van de computer laten starten, en opnieuw als hij stopt.
-4. Een snelkoppeling maken naar een klein venster: aan of uit, wie is er, welk adres, naam van de server.
-5. Weer helemaal weg kunnen via Windows-instellingen.
+- **Bijwerken gebeurt pas als er niemand vaart.** Komt er een nieuwe Godot-versie, dan kan dat niet vanzelf en zegt het beheervenster dat je de installer opnieuw moet downloaden.
+- **Gewone gebruikers mogen alleen `server.json` wijzigen.** In `update\` mag alleen de server zelf schrijven, anders kan iemand er een ander programma neerzetten.
+- **Lukt de installer niet op GitHub, dan komt het spel gewoon uit** zonder nieuwe server. Een branch `proef/...` bouwt en test alles zonder te publiceren.
+- **Proberen zonder installer:** `Lelievlet.exe --headless -- --server --dienst --map=C:/een/map`, en het venster met `-- --serverbeheer --map=C:/een/map`.
+- Gemeten op de laptop van Sasha: zonder spelers 1,2% van één kern en ongeveer 200 MB geheugen, dienst en server samen.
 
-Wat er nog voor gebouwd moet worden:
-- **Zelf bijwerken.** Spelers krijgen elke nieuwe versie vanzelf en de server weigert een andere versie. De server moet dus ook updates ophalen, op een moment dat er niemand vaart. `launcher.gd` slaat dat voor `--server` nu nog over.
-- **De installer laten maken door `release.yml`** (bijvoorbeeld met NSIS of Inno Setup) en bij de release zetten. Het spel zelf is nu een zip; daarvan kan op dezelfde manier een installer komen.
-- **Een beheerder voor een losse server:** de sleutel kunnen invullen in het menu, om van een andere computer de wind en de baan te kiezen.
-- Zonder certificaat waarschuwt Windows voor een onbekende uitgever, net als nu bij het spel.
+Nog te doen: de wind en de baan van een andere computer af kiezen met een beheerderssleutel. Nu kan het alleen op de server zelf.
 
 ## Wat maakt een wedstrijd eerlijk
 
@@ -120,7 +124,7 @@ Een videokaart is niet nodig: Godot draait met `--headless`. De Linux-versie die
 2. ✅ **Samen varen op de wifi** (WP-8.1; nog wel proberen met twee echte laptops): hosten, zoeken, meedoen, elkaar zien. *Klaar als:* twee laptops samen varen, ook met nagebootste vertraging van 100 ms en 2% verlies.
 3. **Windschaduw tussen boten.** Botsen zit er al in.
 4. **Wedstrijd:** wachtkamer, baan en wind kiezen, gezamenlijke start, uitslag van de server.
-5. **Losse server met installer** (zie hierboven), kamercodes, logboek en terugkijken. `-- --server` en het instelbestand zijn er al.
+5. **Losse server met installer** (zie hierboven) is gebouwd. Nog te doen: kamercodes, logboek en terugkijken.
 6. **Via internet** (WP-8.3): poort open of gehuurde server. Een relay is dan niet nodig.
 
 De server moet bij elke nieuwe spelversie mee bijwerken, omdat het spel dat bij de spelers ook automatisch doet.

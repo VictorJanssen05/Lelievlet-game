@@ -1,0 +1,95 @@
+LELIEVLET SERVER - samen zeilen via een eigen computer
+======================================================
+
+Met deze server staat er altijd een spel klaar om samen te zeilen, bijvoorbeeld
+in het clubhuis. Niemand hoeft dan zelf een spel open te zetten.
+Wil je alleen af en toe samen zeilen? Dan heb je dit niet nodig: kies in het
+spel "Samen zeilen" en dan "Spel openzetten".
+
+
+INSTALLEREN (Windows 10 of 11)
+------------------------------
+1. Dubbelklik op Lelievlet-Server-Setup.exe.
+   Zegt Windows "Windows heeft uw pc beschermd"? Klik op "Meer informatie" en
+   dan op "Toch uitvoeren".
+2. Vraagt Windows of de app wijzigingen mag aanbrengen? Klik op "Ja".
+3. Klaar. Het venster "Lelievlet Server" gaat open en zegt na een paar seconden
+   "De server staat aan".
+
+Je mag het venster sluiten. De server draait door en start vanzelf mee als de
+computer aangaat, ook als er niemand inlogt.
+
+LET OP: een computer die slaapt, is geen server. Zet bij Instellingen > Systeem >
+Energie de slaapstand op "Nooit". Laptop? Laat hem opengeklapt aan de stroom.
+
+
+MEEDOEN
+-------
+1. Start het spel op een andere computer op dezelfde wifi.
+2. Kies "Samen zeilen". De server staat in de lijst; klik erop.
+3. Staat hij er niet bij? Typ het adres over uit het venster "Lelievlet Server".
+
+Er kunnen 8 zeilers tegelijk meedoen. De spelers installeren het gewone spel,
+niet deze server.
+
+
+INSTELLEN
+---------
+Open "Lelievlet Server" via het bureaublad of het startmenu. Daar zie je wie er is
+en het adres, en je stelt de naam, de wind en het aantal zeilers in. Alles werkt
+meteen, ook tijdens het varen. Je kunt de server daar ook uit- en aanzetten.
+
+
+BIJWERKEN
+---------
+Dat gaat vanzelf, als de computer internet heeft en er niemand vaart. Spel en
+server moeten dezelfde versie hebben. Is er net een nieuwe versie van het spel,
+dan kan het een paar minuten duren voor de server ook zover is.
+
+
+SPELEN VANUIT HUIS
+------------------
+Het makkelijkst gaat dat met Tailscale (gratis, tailscale.com). Zet het op de
+servercomputer en op de computer van de speler. De speler typt daarna het
+Tailscale-adres uit het venster over. Dat begint met 100.
+Het kan ook zonder: zet in je router UDP-poort 48780 door naar deze computer.
+Dan is de server wel voor iedereen op internet bereikbaar.
+
+
+PROBLEMEN
+---------
+- De server staat niet in de lijst en het adres werkt ook niet:
+  zitten beide computers op hetzelfde netwerk? Een gastwifi houdt computers vaak
+  bij elkaar weg. Een ander beveiligingsprogramma kan de server ook tegenhouden.
+- "Andere versie van het spel": start het spel opnieuw met internet aan en wacht
+  een paar minuten.
+- "De server draait niet": start de computer opnieuw. Helpt dat niet, voer de
+  installer dan nog een keer uit. Je instellingen blijven bewaard.
+- Het spel hapert bij iedereen: de computer is te langzaam. Kies minder zeilers.
+
+
+WAT DE INSTALLER NEERZET
+------------------------
+- Het programma:     C:\Program Files\Lelievlet Server
+- De instellingen:   C:\ProgramData\Lelievlet Server (ook server.log)
+- Een Windows-taak "Lelievlet Server", die de server start. Hij draait met een
+  account van Windows dat bijna niets mag.
+- Een firewallregel: alleen voor dit programma, UDP-poort 48777 tot en met 48789.
+
+De server bewaart geen namen en geen adressen van spelers.
+
+
+VERWIJDEREN
+-----------
+Instellingen > Apps > Lelievlet Server > Verwijderen. Alles hierboven gaat dan
+weg, ook de instellingen.
+
+
+LINUX
+-----
+Er is geen installer voor Linux. Pak Lelievlet-Linux.zip uit en start:
+  ./Lelievlet.x86_64 --headless -- --server --dienst --map=$HOME/lelievlet-server
+De instellingen staan dan in die map, in server.json.
+
+
+Nieuwste versie: https://github.com/VictorJanssen05/Lelievlet-game/releases/latest

@@ -11,6 +11,7 @@ class_name Launcher
 const RELEASE := "https://github.com/VictorJanssen05/Lelievlet-game/releases/latest/download/"
 const GAME_SCENE := "res://scenes/menus/main_menu.tscn"   # hoofdmenu (WP-1.1), van daaruit naar scenes/main.tscn
 const SERVER_SCENE := "res://scenes/server/server.tscn"
+const BEHEER_SCENE := "res://scenes/server/beheer.tscn"
 const SPEL_DIR := "user://spel/"
 const CACHE_VER := "user://spel/versie.txt"
 const PENDING := "user://start_bezig.txt"   # bestaat nog bij de volgende start = de gedownloade versie startte niet
@@ -28,6 +29,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--server" in args:   # geen spel maar de server (scripts/net/server_main.gd); die zoekt niet naar updates
 		get_tree().change_scene_to_file.call_deferred(SERVER_SCENE)
+		return
+	if "--serverbeheer" in args:   # venster van de losse server (scripts/net/server_beheer.gd)
+		get_tree().change_scene_to_file.call_deferred(BEHEER_SCENE)
 		return
 	if "--gestart" in args or not OS.has_feature("template"):
 		_start_game.call_deferred()

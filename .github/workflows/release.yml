@@ -6,11 +6,11 @@
 name: Spel bouwen en downloaden
 on:
   push:
-    branches: [main]
+    branches: [main, 'proef/**']   # proef/...: alles bouwen en testen, maar niets publiceren
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: release, cancel-in-progress: true }
+concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: true }
 env:
   GODOT: "4.8"
 jobs:
@@ -65,10 +65,61 @@ jobs:
           (cd build/windows && zip -q -r ../Lelievlet-Windows.zip .)
           (cd build/linux && chmod +x Lelievlet.x86_64 && zip -q -r ../Lelievlet-Linux.zip .)
           ls -la build
+      - name: Installer van de losse server maken (houdt het spel niet tegen)
+        id: setup
+        continue-on-error: true
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q nsis
+          makensis -V2 -WX -INPUTCHARSET UTF8 -DBRON="$PWD/build/windows" -DUIT="$PWD/build/Lelievlet-Server-Setup.exe" server/server.nsi
+          ls -la build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download
+          path: |
+            build/*.zip
+            build/Lelievlet.pck
+            build/versie.txt
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - if: steps.setup.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with: { name: server, path: build/Lelievlet-Server-Setup.exe, compression-level: 0, retention-days: 3 }
+
+  # De installer echt uitvoeren op een schone Windows. Lukt dat niet, dan komt het spel uit zonder nieuwe server.
+  server:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: server }
+      - name: Installeren, proberen en weer verwijderen
+        shell: pwsh
+        run: ./server/proef.ps1 -Setup "$PWD\Lelievlet-Server-Setup.exe"
+
+  publiceren:
+    needs: [build, server]
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: download, path: build }
+      - if: needs.server.result == 'success'
+        uses: actions/download-artifact@v4
+        with: { name: server, path: build }
       - name: Download bijwerken (releases/latest)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          extra=()
+          if [ -f build/Lelievlet-Server-Setup.exe ]; then
+            extra=(build/Lelievlet-Server-Setup.exe server/SERVER-LEESMIJ.txt)
+          else
+            echo "::warning::De installer van de server is niet gelukt en staat niet bij deze download"
+          fi
           gh release delete nieuwste --yes --cleanup-tag || true
-          gh release create nieuwste build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck build/versie.txt \
-            --title "Lelievlet – nieuwste versie" --latest \
-            --notes "Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start."
+          gh release create nieuwste build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck build/versie.txt "${extra[@]}" \
+            --target "$GITHUB_SHA" --title "Lelievlet – nieuwste versie" --latest \
+            --notes "Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
