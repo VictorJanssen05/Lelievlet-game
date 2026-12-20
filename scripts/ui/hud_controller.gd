@@ -87,6 +87,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	_telemetry_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_telemetry_panel)
 	_lbl_telemetry = _make_label("", 11, Color(0.86, 0.96, 1.0))
+	_lbl_telemetry.add_theme_constant_override("line_spacing", 0)      # past dan boven de roerschuif
 	_telemetry_panel.add_child(_lbl_telemetry)
 
 	_graphs_panel = _make_glass_panel()
@@ -249,9 +250,9 @@ func _voorkeuren() -> void:
 	_lbl_heel.visible = stand >= 2
 	_lbl_meer.visible = stand >= 2
 	for c in _schuiven:
-		c.visible = _aan_boord and bool(Voorkeuren.wil("muis_sturen"))
+		c.visible = _aan_boord and (bool(Voorkeuren.wil("muis_sturen")) or OntwikkelPaneel.staat_aan())
 	_schuiven[1].visible = _schuiven[1].visible and not _paneel_open
-	_hint.visible = not _paneel_open
+	_hint.visible = not _paneel_open and not (_aan_boord and OntwikkelPaneel.staat_aan())
 	_hint.offset_right = -150.0 if _schuiven[1].visible else -16.0
 	_hint.offset_left = _hint.offset_right
 

@@ -286,7 +286,7 @@ func _accum_sub_tri(
 	buoy_torque_world += r_cg.cross(f_p)
 
 	if do_damp:
-		var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + _cur_omega_w.cross(r_cg)
+		var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + Vector3(_cur_omega_w.x, 0.0, _cur_omega_w.z).cross(r_cg)
 		var vn := v_rad.dot(wn)
 		var f_damp := wn * (-1800.0 * area * vn)
 		f_damp.y += -420.0 * area * v_rad.y * absf(wn.y)
@@ -538,6 +538,9 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 
 ## Integrate exact 3D waterline-clipped hydrostatic pressure & vertical/angular radiation damping.
 ## Transforms the 64 shared hull vertices ONCE (with inlined wave lookup) -> ultra-fast (< 1 ms/step)!
+## Radiation damping below (1800 N s/m3 normal, 420 vertical) is for the vertical-plane motions only:
+## heave, roll and pitch. Rotation about world up (yaw) is left out: the hull cross-flow, Munk moment and
+## yaw damping in boat_physics already resist it, so including it braked every turn twice.
 func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omega_w: Vector3, env: EnvState, orb_y: float = 0.0) -> void:
 	_sample_wave_patch(pos_w, basis_w, env)
 	_transverse = basis_w.x.cross(Vector3.UP).normalized()
@@ -610,7 +613,7 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 			buoy_force_world += f_p
 			var r_cg := cp_w - _cur_cg_w
 			buoy_torque_world += r_cg.cross(f_p)
-			var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + _cur_omega_w.cross(r_cg)
+			var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + Vector3(_cur_omega_w.x, 0.0, _cur_omega_w.z).cross(r_cg)
 			var vn := v_rad.dot(wn)
 			var f_damp := wn * (-1800.0 * area * vn)
 			f_damp.y += -420.0 * area * v_rad.y * absf(wn.y)

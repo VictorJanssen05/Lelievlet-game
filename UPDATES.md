@@ -63,6 +63,30 @@
   - Toetsen.waar kent nu ook `"schip"`. Nieuwe toets voor de Avontuur? In de groep `schip` in `toetsen.gd` en in `WachtschipMode.handle_key`.
   - `main.gd` is nu > 780 regels; nieuwe varende boten liever via een eigen modus zoals `TenderMode` / `WachtschipMode`.
 
+### 2026-12-20 — 3D Bootonderdelen: camera blijft stil bij klikken op een getal
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - In `scripts/academy/boat_parts_lab.gd` roepen de nummerpinnetjes op de 3D-boot nu `select_part(pid, false)` aan, zodat de camera niet meer automatisch meebeweegt wanneer je op een getal drukt. (De lijst links en de camera-presets focussen nog wel.)
+  - Regressie-check toegevoegd aan `tests/test_boat_parts_lab.gd`.
+- **Gewijzigde bestanden:** `scripts/academy/boat_parts_lab.gd`, `tests/test_boat_parts_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_boat_parts_lab.gd` (0 failures).
+
+---
+
+### 2026-12-20 — Overstag: dubbele gierdemping weg, koppeling in de bocht met loslating (Claude)
+- **Bug:** de stralingsdemping van de romp (`hull_hydrostatics.gd`, 1800 N s/m³) nam ook de draaiing om de verticale as mee. Draaien werd daardoor twee keer afgeremd (−80 tot −100 Nm bij 15–20°/s), bovenop dwarsstroming, Munk en gierdemping. Die demping is nu alleen voor op-en-neer, rollen en stampen.
+- **Koppeling vooruit/opzij in de bocht:** `du = (X + m_vr·v·r)/m_x` met `m_vr = m + munk_factor·(m_y − m)`. Het star-lichaamsdeel blijft volledig; het toegevoegde-massadeel wordt door loslating net zo verkleind als het Munk-moment (MMG, Inoue/Kijima c_m ≈ 0,5).
+- **Gemeten** (aan de wind 50°, 1,81 m/s, roer vast): 38° roer in de wind na 3,6 s met 0,92 m/s, op 40° nieuwe boeg na 8,4 s, eindigt op 50° met 0,72 m/s en neemt toe. 59° en 85° roer: in de wind na 2,9 s, nieuwe boeg na ~6 s. Eerst bleef hij op 20–38° van de wind liggen.
+- **Getest:** test_sail, test_physics4, test_force_centres, test_vlm_solver_guards, test_bpr, test_explain, test_strijken, test_weather_helm, test_menu, test_course_editor, test_pad, test_instellingen: 0 fouten.
+
+### 2026-12-20 — Sasha (Claude Code): muisklikken in het boordpaneel hersteld, en een ontwikkelmodus
+- **Fout hersteld:** had je de controller één keer gebruikt, dan deed geen enkele knop in het boordpaneel (Tab) het nog met de muis. Het paneel pakte de knop zijn focus af terwijl de muisknop nog ingedrukt was, en dan vergeet Godot de klik.
+- **Ontwikkelmodus:** Esc > Instellingen > Scherm en hulp. Tijdens het zeilen staan dan het oude trimpaneel (bemanning, piekeval, onderlijk, leioog), de oude knoppen en de schuiven voor roer en schoten vast in beeld. B verbergt of toont het trimpaneel. Staat standaard uit.
+- **Werkpakket:** geen.
+- **Bestanden:** nieuw `scripts/ui/ontwikkel_paneel.gd`; gewijzigd `scripts/ui/boordpaneel.gd`, `scripts/ui/hud_controller.gd`, `scripts/core/voorkeuren.gd`, `scripts/input/toetsen.gd`, `scripts/main.gd`, `tests/test_instellingen.gd`.
+- **Getest:** `test_instellingen` (nu ook met nagemaakte muisklikken na gebruik van de controller), `test_pad`, `test_menu`, `test_walker`, `test_explain`, `test_course_editor`, `test_tender`, `test_boat_parts_lab`, `test_loods`, `test_net`, `test_sail`. Scherm bekeken op 1280x720, ook met Extra grote tekst. Niet getest met een echte controller.
+- **Let op:** een nieuwe trimwaarde voeg je toe met één regel `_schuif(...)` in `ontwikkel_paneel.gd`.
+
 ### 2026-12-20 — Overstag: rompdemping uit het echte zijprofiel, fok bak zoals in het echt, fok los weg
 - **Dwarsstroming van de romp** (`boat_physics.gd`, `hull_hydrostatics.gd`): de stroken gebruiken nu het live natte zijprofiel van het 3D-model, in 14 vakken van 0,5 m over de lengte (`lat_bin_*`), in plaats van overal dezelfde diepgang over de hele waterlijn. De ondiepe boeg en spiegel krijgen daardoor hun echte, kleine zijoppervlak, en juist daar weegt de draaidemping het zwaarst (∝ x³). Overstag met vol roer: draaisnelheid tot 18°/s, ~1 s sneller door de wind.
 - **Fok bak:** de fokkenschoot blijft vast aan de kant waar de fok nu staat, dus de oude schoot wordt niet losgegooid. De fok wordt pas tegen zodra de boeg door de wind is, zoals bij bak houden bij overstag of bijdraaien. Ligt de boeg bij het aanzetten binnen 25° van de wind (in de wind), dan duwt de bemanning de fok naar loef om af te vallen. Overstag met bak en 38° roer vanaf 3,5 kn eindigt op ~52° van de wind met weer vaart.
