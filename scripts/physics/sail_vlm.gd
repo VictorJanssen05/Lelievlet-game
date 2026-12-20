@@ -27,6 +27,12 @@ const AIC_MAX_ABS_VALUE := 1e30
 var n_main_u: int = 5
 var n_main_v: int = 4
 var n_jib_u: int = 4
+## Sail areas from the sail plan (data/vlet_physics.json zeilen.*.oppervlak_m2). The cloth carries a
+## few percent extra for its draft; the q*area force terms are scaled back to these. 0 = use the cloth.
+var spec_area_main: float = 0.0
+var spec_area_jib: float = 0.0
+var area_scale_main: float = 1.0
+var area_scale_jib: float = 1.0
 var n_jib_v: int = 3
 var n_main: int = 20
 var n_jib: int = 12
@@ -669,13 +675,20 @@ func solve(
 	var sum_main_downwash := 0.0; var cnt_main_dn := 0
 	var ce_weight := 0.0; var ce_accum := Vector3.ZERO
 
+	var cloth_area_main := 0.0; var cloth_area_jib := 0.0
+	for k in range(n):
+		if _panel_sail[k] == 0: cloth_area_main += _area[k]
+		else: cloth_area_jib += _area[k]
+	area_scale_main = spec_area_main / cloth_area_main if (spec_area_main > 0.0 and cloth_area_main > 0.1) else 1.0
+	area_scale_jib = spec_area_jib / cloth_area_jib if (spec_area_jib > 0.0 and cloth_area_jib > 0.1) else 1.0
+
 	for k in range(n):
 		var k3 := k * 3
 		var is_main := (_panel_sail[k] == 0)
 		var i_idx := _panel_i[k]; var j_idx := _panel_j[k]
 		var nu_s := n_main_u if is_main else n_jib_u
 		var s_idx := j_idx if is_main else (n_main_v + j_idx)
-		var area := _area[k]
+		var area := _area[k] * (area_scale_main if is_main else area_scale_jib)
 		var b_pt := Vector3(_bnd_xyz[k3], _bnd_xyz[k3 + 1], _bnd_xyz[k3 + 2])
 		panel_point[k] = b_pt
 		var n_vec := Vector3(_norm_xyz[k3], _norm_xyz[k3 + 1], _norm_xyz[k3 + 2])

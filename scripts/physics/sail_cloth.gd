@@ -357,7 +357,7 @@ func step_cloth(
 			var k := panel_offset + j * nu + i
 			var dp_n := vlm.panel_dp_n[k]
 			var n_vec := vlm.panel_normal[k]
-			var area := vlm._area[k]
+			var area := vlm._area[k] * (vlm.area_scale_jib if is_jib else vlm.area_scale_main)
 			var luff_k := vlm.panel_luff[k]
 			# Distribute panel pressure force across its 4 corner nodes
 			var f_q := n_vec * (dp_n * area * 0.25)
@@ -372,6 +372,14 @@ func step_cloth(
 				node_qa[ni] += qa_k
 				node_luff[ni] += luff_k
 				node_w[ni] += 1.0
+
+	# Cloth weight: Dacron ~0.30 kg/m2 over the sail area, shared by the nodes (was a fixed 0.40 N per
+	# node, so a finer grid made the sail heavier).
+	var sail_area := 0.0
+	for j in range(nv):
+		for i in range(nu):
+			sail_area += vlm._area[panel_offset + j * nu + i] * (vlm.area_scale_jib if is_jib else vlm.area_scale_main)
+	var node_weight := sail_area * 0.30 * 9.81 / float(n_nodes)
 
 	# ---- 3. Verlet integration of free cloth nodes ----
 	var damping := 0.85
@@ -389,10 +397,21 @@ func step_cloth(
 		var jib_fill_side := -lee_side if jib_mode == "bak" else lee_side
 		sail_n_lee = Vector3(sin(jib_clew_angle), 0.0, cos(jib_clew_angle)) * jib_fill_side
 
+	var foot_chord := maxf((pos[nu] - pos[0]).length(), 0.3)
 	for j in range(nv + 1):
 		var v_frac := float(j) / float(nv)
 		var luff_row := pos[j * stride]
 		var leech_row := pos[j * stride + nu]
+		# Camber per row: perpendicular to THAT row's chord (a twisted-off upper leech keeps its own
+		# section shape) and scaled with that row's chord length (same camber/chord ratio as the foot).
+		var row_chord := leech_row - luff_row
+		var row_len := Vector2(row_chord.x, row_chord.z).length()
+		var row_n := sail_n_lee
+		if row_len > 0.15:
+			row_n = Vector3(-row_chord.z, 0.0, row_chord.x) / row_len
+			if row_n.dot(sail_n_lee) < 0.0:
+				row_n = -row_n
+		var row_depth := camber_depth * clampf(row_len / foot_chord, 0.0, 1.2)
 		for i in range(nu + 1):
 			var idx := j * stride + i
 			if pinned[idx] == 1:
@@ -406,7 +425,7 @@ func step_cloth(
 			# soft in the unbattened luff u < 0.38 so the front freely inverts/luffs when Δp drops!)
 			var base_chord_pt := luff_row.lerp(leech_row, u_frac)
 			var airfoil_prof := sin(PI * pow(u_frac, 0.72)) * (0.35 + 0.65 * sin(PI * clampf(v_frac * 0.85 + 0.12, 0.05, 0.95)))
-			var target_pt := base_chord_pt + sail_n_lee * (camber_depth * airfoil_prof)
+			var target_pt := base_chord_pt + row_n * (row_depth * airfoil_prof)
 
 			# Jib lead car aft opens upper jib leech twist (widens upper slot); forward closes upper leech!
 			if is_jib and jib_mode == "normal" and i == nu and j >= 1:
@@ -425,7 +444,7 @@ func step_cloth(
 				var wave_amp := lf * lf * 0.5 * node_qa[idx] * (0.35 + 0.65 * sin(PI * clampf(u_frac, 0.05, 0.95)))
 				f_tot += wind_perp * (sin(phase) * wave_amp)
 
-			f_tot.y -= 0.40
+			f_tot.y -= node_weight
 
 			var acc := f_tot * inv_mass
 			var acc_l := acc.length()

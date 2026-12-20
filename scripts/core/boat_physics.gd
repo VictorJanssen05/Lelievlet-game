@@ -210,6 +210,9 @@ func init_geometry(model: ModelData) -> void:
 	var stem := Vector3(float(stem_arr[0]), float(stem_arr[1]), float(stem_arr[2]))
 
 	vlm.configure(5, 4, 6, 5)
+	var zeilen: Dictionary = cfg.get("zeilen", {})
+	vlm.spec_area_main = float(zeilen.get("grootzeil", {}).get("oppervlak_m2", 0.0))
+	vlm.spec_area_jib = float(zeilen.get("fok", {}).get("oppervlak_m2", 0.0))
 	main_cloth.gaff_base_angle = deg_to_rad(float(tuig.get("gaffel_hoek_gr", 54.0)))
 	main_cloth.luff_off = float(tuig.get("voorlijk_achter_mast", 0.10))
 	main_cloth.foot_dy = float(tuig.get("onderlijk_boven_giek", 0.028))

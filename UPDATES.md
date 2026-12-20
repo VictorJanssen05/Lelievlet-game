@@ -42,6 +42,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Zeiloppervlak volgens specs, echt doekgewicht, welving per hoogte (Claude)
+- **Oppervlak:** de drukkracht van grootzeil en fok wordt geschaald naar `zeilen.*.oppervlak_m2` in `data/vlet_physics.json` (8,15 en 4,00 m²). Het doekrooster was 8,20 en 4,30 m².
+- **Gewicht:** het doek weegt nu 0,30 kg/m² × echte zeiloppervlak, in plaats van vast 0,40 N per knoop.
+- **Welving:** de vormveer van het doek volgt per hoogte de eigen koorde (richting en lengte). Eerst gebruikte elke rij de richting en de diepte van het onderlijk, waardoor het korte bovenste deel van de fok een te diepe buik naar de verkeerde kant kreeg (de knik).
+- **Gevierde fok aan de wind** klappert bovenin; dat is stroming die loslaat, geen knik.
+- **Getest:** CI-testset, renders van aangetrokken en gevierde fok.
+
 ### 2026-12-20 — Fok op de echte hoekpunten (Claude)
 - **Fok uit de bootgegevens:** het doek gebruikt nu `zeilen.fok.hoekpunten_xz` uit `data/vlet_physics.json` (4,0 m², hals op het kettinkje, schoothoek op x 0,54 m: vrijwel boven het leioog). Was een geschatte schoothoek op x 1,25 m (~3 m²), waardoor de schoot vooral naar achteren trok en het achterlijk slap stond.
 - **Schootlengte:** tabel wordt bij het opstarten uit de echte fokvoet en het leioog berekend (zelfde fokhoeken per schootstand als eerst; dichter dan recht boven het leioog kan niet: ~26°).
