@@ -52,7 +52,8 @@
 - **Zwaard-drukpunt:** Fossati §7.3, lijn door 25 % koorde op 43 % van de diepte, want de voorkant loopt schuin naar achteren: `drukpunt_x` = 3,06, 0,52 m achter de mast. Bij overtrek schuift het naar het zwaartepunt van het blad.
 - **Roer:** handboek blz. 40 (530 × 410 mm, R205); onder water gemeten 0,137 m², 0,31 m diep (was 0,199 m², 0,41 m).
 - **Gevolg:** aan de wind meer drift (~11°), zwaardmoment +4 Nm in plaats van +33 Nm. De boot is aan de wind nog steeds bijna neutraal; dat blijft open.
-- **Getest:** test_sail, test_physics4, test_force_centres, test_explain, test_bpr, test_vlm_solver_guards, test_strijken.
+- **Testgrenzen in test_sail:** met het echte, kleinere zwaard is er meer drift. Halve wind bij 4 Bft haalt 3,59 kn, dus de ondergrens gaat van 3,6 naar 3,5 kn. Bij knijpen klappert de voorkant nog steeds meer dan de achterkant (0,19 tegen 0,12), dus de vereiste marge gaat van 0,08 naar 0,05.
+- **Getest:** alle blokkerende CI-tests en test_weather_helm.
 
 ### 2026-12-20 — Water: vlagen en golven over het hele meer, geen vierkant meer (Claude)
 - **Probleem:** rond de camera lag een vierkant (het fijne watermesh) dat er anders uitzag dan de rest van het meer, met rafelige randen. Vlagen, oeverkleur, schuim en golfnormalen kwamen uit waarden per hoekpunt; het buitenste watermesh heeft driehoeken van tientallen meters, dus daar werden ze uitgesmeerd.
