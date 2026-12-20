@@ -35,6 +35,7 @@ jobs:
           godot --headless --path . --script res://tests/test_sail.gd | tee sail.log
           grep -q "DONE: 0 failure" sail.log
           godot --headless --path . --script res://tests/test_physics4.gd
+          godot --headless --path . --script res://tests/test_force_centres.gd
           godot --headless --path . --script res://tests/test_bpr.gd
           godot --headless --path . --script res://tests/test_menu.gd
           godot --headless --path . --script res://tests/test_course.gd
