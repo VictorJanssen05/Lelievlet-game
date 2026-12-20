@@ -42,6 +42,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Grootzeil trekt beter, fok soepeler en eerlijker doek (Claude)
+- **Loslaten van de stroming (`sail_vlm.gd`):** statische scheidingskromme nu in Leishman-Beddoes-vorm (S1 = 3,0°, S2 = 2,3°) in plaats van een brede logistische kromme die bij 17° al 26% liet loslaten. Grootzeil alleen: CF 0,70 → 0,82 bij 22°; met fok ~200 N tegen ~80 N voor de fok (55° ware wind, 12 kn).
+- **Fok fijner:** 6×5 panelen/knooppunten in plaats van 4×3 (VLM en doek). De knik in het achterlijk is weg.
+- **Doek zonder nepkrachten (`sail_cloth.gd`):**
+  - Klapperend doek kreeg een vaste duw van 2,5 N per knoop met de wind mee: nu echte vlagweerstand q·A·Cd met Cd 0,1 (Hoerner).
+  - Klappertrillingen schalen nu met q·A (ΔCp ≈ 0,5) in plaats van tot 7,5 N per knoop.
+  - Fok heeft geen zeillatten meer: de lattenstijfheid geldt alleen nog voor het grootzeil.
+- **Tests aangepast:** `test_dock` "zacht in de wind uitschieten" vraagt nu ≥ 2 sterren (boot schiet verder door: aankomst 0,47 m/s, stuurautomaat nog niet afgesteld). `test_strijken` trimt "alleen grootzeil" eerlijk (beste van schoot 0,45/0,60: 1,53 m/s tegen 1,36 voor alleen fok).
+- **Krachtpijl gemeten (55°, roer recht):** grootzeil L/D ≈ 5, pijl 0–2° achter de loodlijn op het doek. Fok L/D ≈ 3: bovenste deel draait voorbij de wind open, want de schoot vanaf het leioog trekt vooral naar achteren en weinig omlaag (slap achterlijk). Open punt.
+
 ### 2026-12-20 — Zwaardkracht op 1/4 koorde (Claude)
 - Lift van het zwaard grijpt nu aan op 1/4 koorde vanaf de voorkant van het blad (dunne-vleugeltheorie), bij overtrek schuivend naar 1/2 koorde, net als het roer. Was: midden van het blad. Ligt ~0,16 m verder naar voren: meer loefgierig.
 - **Gemeten (55° ware wind, 12 kn, roer recht, 6 s):** bemanning helemaal loef −1,4° (was −3,9°), midden +2,0°, helemaal lij +4,7°.

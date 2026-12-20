@@ -349,6 +349,8 @@ func step_cloth(
 	node_luff.resize(n_nodes)
 	var node_w := PackedFloat32Array()
 	node_w.resize(n_nodes)
+	var node_qa := PackedFloat32Array()   # q * area carried by each node (N per unit pressure coefficient)
+	node_qa.resize(n_nodes)
 
 	for j in range(nv):
 		for i in range(nu):
@@ -359,9 +361,15 @@ func step_cloth(
 			var luff_k := vlm.panel_luff[k]
 			# Distribute panel pressure force across its 4 corner nodes
 			var f_q := n_vec * (dp_n * area * 0.25)
+			# Luffing cloth streams like a flag: its drag along the local flow is q * A * Cd with
+			# Cd ~ 0.1 for a flapping flag (Hoerner, Fluid-Dynamic Drag 3-25), not a fixed push.
+			var v_loc := vlm.panel_v_eff[k]
+			f_q += v_loc * (0.5 * 1.225 * v_loc.length() * area * 0.10 * luff_k * 0.25)
 			var idxs := [j * stride + i, j * stride + i + 1, (j + 1) * stride + i + 1, (j + 1) * stride + i]
+			var qa_k := 0.5 * 1.225 * v_loc.length_squared() * area * 0.25
 			for ni in idxs:
 				node_force[ni] += f_q
+				node_qa[ni] += qa_k
 				node_luff[ni] += luff_k
 				node_w[ni] += 1.0
 
@@ -406,15 +414,16 @@ func step_cloth(
 				target_pt.z += twist_off
 
 			var lf := node_luff[idx] / maxf(node_w[idx], 1.0)
-			var batten_k := (14.0 if u_frac >= 0.38 else 4.0) * (1.0 - 0.80 * lf)
+			var batten_k := (14.0 if (u_frac >= 0.38 and not is_jib) else 4.0) * (1.0 - 0.80 * lf)
 			f_tot += (target_pt - cur) * batten_k
 
 			# Local aerodynamic luffing flutter (ONLY where this specific part of the sail has low/unstable pressure!)
 			if lf > 0.15:
 				var phase := sim_t * (17.0 + 3.0 * v_frac) - u_frac * 9.5 + v_frac * 3.8
-				var wave_amp := lf * lf * 7.5 * (0.35 + 0.65 * sin(PI * clampf(u_frac, 0.05, 0.95)))
+				# Flapping cloth sees a pressure swing of about half the dynamic pressure (dCp ~ 0.5), so the
+				# shaking force scales with q * area, not a fixed 7.5 N that dwarfed the real sail load.
+				var wave_amp := lf * lf * 0.5 * node_qa[idx] * (0.35 + 0.65 * sin(PI * clampf(u_frac, 0.05, 0.95)))
 				f_tot += wind_perp * (sin(phase) * wave_amp)
-				f_tot += wind_dir_local * (lf * 2.5)
 
 			f_tot.y -= 0.40
 

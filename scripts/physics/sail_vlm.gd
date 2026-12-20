@@ -636,7 +636,12 @@ func solve(
 		if is_m and slot_active:
 			var dn_s := strip_dn_sum[s] / float(strip_cnt[s])
 			a_stall += clampf(dn_s * 0.85, 0.0, 6.5)
-		var f_st := clampf(1.0 / (1.0 + exp(clampf((a_chord_deg - a_stall) / 5.5, -25.0, 25.0))), 0.0, 1.0)
+		# Static separation point, Leishman-Beddoes form (Leishman 2006, eq. 8.67): the flow stays
+		# attached (f near 1) until close to stall, f = 0.7 at the stall angle alpha_1, then drops
+		# fast: f = 1 - 0.3 exp((a - a1)/S1) below, 0.04 + 0.66 exp((a1 - a)/S2) above;
+		# S1 = 3.0 deg, S2 = 2.3 deg. (Was a logistic of width 5.5 deg: already 26% separated
+		# at 17 deg, which robbed the main of a third of its lift.)
+		var f_st := 1.0 - 0.3 * exp(minf(0.0, a_chord_deg - a_stall) / 3.0) if a_chord_deg <= a_stall else 0.04 + 0.66 * exp((a_stall - a_chord_deg) / 2.3)
 		# Goman-Khrabrov state-space convective dynamic stall lag: τ_sep = 1.6 * c / U
 		var tau_sep := 1.6 * _strip_chord_len[s] / spd_st
 		strip_f_sep[s] = clampf(strip_f_sep[s] + (f_st - strip_f_sep[s]) * minf(1.0, dt_vlm / maxf(tau_sep, 0.04)), 0.0, 1.0)

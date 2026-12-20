@@ -85,7 +85,11 @@ func _initialize() -> void:
 	# 2. Halve wind, 3 Bft: alles op vs. alleen fok vs. niets.
 	var full := _run(90.0, 0.45, 1.0, 1.0, 4.4, 30.0)
 	var jib_only := _run(90.0, 0.45, 0.0, 1.0, 4.4, 30.0)
+	# Alleen grootzeil wordt eerlijk getrimd: halve wind zonder fok wil de giek verder uit (0,45 is te strak).
 	var main_only := _run(90.0, 0.45, 1.0, 0.0, 4.4, 30.0)
+	var main_eased := _run(90.0, 0.60, 1.0, 0.0, 4.4, 30.0)
+	if float(main_eased["v"]) > float(main_only["v"]):
+		main_only = main_eased
 	# Voor top en takel met het zwaard op (zoals bij aanleggen aan lager wal): je drijft vooral zijwaarts af.
 	var bare := _run(90.0, 0.45, 0.0, 0.0, 4.4, 80.0, "normal", {}, 0.0)
 	print("  halve wind 3 Bft: alles %.2f · alleen fok %.2f · alleen groot %.2f · voor top en takel %.2f m/s (vooruit %.2f)" % [full["v"], jib_only["v"], main_only["v"], bare["v"], bare["u"]])

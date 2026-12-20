@@ -209,7 +209,7 @@ func init_geometry(model: ModelData) -> void:
 	var stem_arr: Array = mm.get("stem", [2.855, 0.754, 0.0])
 	var stem := Vector3(float(stem_arr[0]), float(stem_arr[1]), float(stem_arr[2]))
 
-	vlm.configure(5, 4, 4, 3)
+	vlm.configure(5, 4, 6, 5)
 	main_cloth.gaff_base_angle = deg_to_rad(float(tuig.get("gaffel_hoek_gr", 54.0)))
 	main_cloth.luff_off = float(tuig.get("voorlijk_achter_mast", 0.10))
 	main_cloth.foot_dy = float(tuig.get("onderlijk_boven_giek", 0.028))
@@ -217,7 +217,7 @@ func init_geometry(model: ModelData) -> void:
 	main_cloth.init_mainsail(5, 4, mast_x_local, boom_y, boom_len, throat_y, gaff_len)
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
 	var jib_h := jib_t.lerp(Vector3(mast_x_local + 0.04, mast_top - 0.10, 0.0), 0.97)
-	jib_cloth.init_jib(4, 3, jib_t, jib_h, Vector3(1.25, 0.95, 0.0))
+	jib_cloth.init_jib(6, 5, jib_t, jib_h, Vector3(1.25, 0.95, 0.0))
 	var oog: Array = tuig.get("fokleioog", [])
 	if oog.size() == 3:
 		jib_cloth.lead_oog = Vector3(float(oog[0]), float(oog[1]), float(oog[2]))
