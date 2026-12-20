@@ -281,18 +281,19 @@
   },
   "aanhangsels": {
     "zwaard": {
-      "x": 3.08,
-      "oppervlak_m2": 0.37,
-      "diepte_m": 0.56,
+      "x": 2.96,
+      "drukpunt_x": 3.06,
+      "oppervlak_m2": 0.218,
+      "diepte_m": 0.43,
       "clmax": 1,
       "cd0": 0.012,
       "rendement_e": 0.6,
-      "_uitleg": "Draaizwaard, neergelaten schuin naar achteren (Casper 19-12-2026: 'alleen schuin naar beneden'; vorm uit lelievlet.py/bouwtekening blz. 38): blad 0,37 m2 (boek), punt 0,56 m onder de kiel, midden van het blad op x = 3,13 m (draaipunt voorin op 3,60 m)."
+      "_uitleg": "Draaizwaard, neergelaten schuin naar achteren. Blad uit het handboek blz. 38 (450 mm breed, achterkant R = 880 rond het draaipunt, heel blad ~0,4 m2); neergelaten steekt alleen het deel onder de kiel in de stroming: gemeten in het 3D-model 0,218 m2, 0,43 m onder de kiel, zwaartepunt x = 2,96. drukpunt_x = Fossati par. 7.3: lijn door 25% koorde aan de kiel en aan de punt, op 43% van de diepte (de voorkant loopt schuin naar achteren), 0,52 m achter de mast. Bij overtrek schuift het naar het zwaartepunt (x)."
     },
     "roer": {
       "x": 0.43,
-      "oppervlak_m2": 0.199,
-      "diepte_m": 0.41,
+      "oppervlak_m2": 0.137,
+      "diepte_m": 0.31,
       "koorde_m": 0.53,
       "clmax": 1,
       "cd0": 0.015,
@@ -303,7 +304,7 @@
       "_zog_uitleg": "Fossati §7.2.1, vgl. 7.9. Geschatte verhouding van lokale langsstroming in het zog bij rechtuit varen met zwaard neer. Geen meting aan de vlet.",
       "neerstroming_factor": 0.8,
       "_neerstroming_uitleg": "Overdracht van de geïnduceerde hoek CL/(π e AR) naar het roer. Het effect neemt af bij dwarsstroming en opgehaald zwaard.",
-      "_uitleg": "De roeruitslag is maximaal 85° per kant. De lokale waterstroming bepaalt de invalshoek. Langsscheepse positie van het roerdrukpunt in de fysica-coördinaat (m). Afgeleid uit het midden van de x-bounds van het roermesh in data/lelievlet.json: (-2.9093 + -1.9272)/2 + 2.85 = 0.432 m. Dit is een eerste geometrische benadering van het drukpunt; de werkelijke drukverdeling verschuift met invalshoek en stroming."
+      "_uitleg": "Roerblad uit het handboek blz. 40: 530 x 410 mm met R205 onderkant (heel blad ~0,20 m2). Onder water gemeten in het 3D-model bij de normale belading: 0,137 m2, 0,31 m diep (0,123 m2 licht, 0,143 m2 zwaar beladen). De roeruitslag is maximaal 85° per kant. De lokale waterstroming bepaalt de invalshoek. Langsscheepse positie van het roerdrukpunt in de fysica-coördinaat (m). Afgeleid uit het midden van de x-bounds van het roermesh in data/lelievlet.json: (-2.9093 + -1.9272)/2 + 2.85 = 0.432 m. Dit is een eerste geometrische benadering van het drukpunt; de werkelijke drukverdeling verschuift met invalshoek en stroming."
     },
     "romp_lateraal": {
       "x": 2.9,

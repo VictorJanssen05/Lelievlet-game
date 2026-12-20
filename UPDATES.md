@@ -47,6 +47,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Zwaard en roer op echte maten (handboek + 3D-model)
+- **Zwaard:** neergelaten deel onder de kiel gemeten in het 3D-model: 0,218 m², 0,43 m diep, zwaartepunt x = 2,96 (was 0,37 m² op x = 3,08). Handboek blz. 38: blad 450 mm breed, R = 880 rond het draaipunt.
+- **Zwaard-drukpunt:** Fossati §7.3, lijn door 25 % koorde op 43 % van de diepte, want de voorkant loopt schuin naar achteren: `drukpunt_x` = 3,06, 0,52 m achter de mast. Bij overtrek schuift het naar het zwaartepunt van het blad.
+- **Roer:** handboek blz. 40 (530 × 410 mm, R205); onder water gemeten 0,137 m², 0,31 m diep (was 0,199 m², 0,41 m).
+- **Gevolg:** aan de wind meer drift (~11°), zwaardmoment +4 Nm in plaats van +33 Nm. De boot is aan de wind nog steeds bijna neutraal; dat blijft open.
+- **Getest:** test_sail, test_physics4, test_force_centres, test_explain, test_bpr, test_vlm_solver_guards, test_strijken.
+
 ### 2026-12-20 — Water: vlagen en golven over het hele meer, geen vierkant meer (Claude)
 - **Probleem:** rond de camera lag een vierkant (het fijne watermesh) dat er anders uitzag dan de rest van het meer, met rafelige randen. Vlagen, oeverkleur, schuim en golfnormalen kwamen uit waarden per hoekpunt; het buitenste watermesh heeft driehoeken van tientallen meters, dus daar werden ze uitgesmeerd.
 - **Fix (`shaders/water.gdshader`):** windschaduw (vlagen), oeverafstand en de Gerstner-golfnormaal worden nu per pixel berekend uit `u_sdf`/`u_amp` en dezelfde 8 golftreinen. Het hoekpunt verplaatst het water nog steeds zoals eerst; alleen de kleuring is per pixel.

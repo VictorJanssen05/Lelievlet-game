@@ -904,8 +904,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Lift of a foil acts at 1/4 chord from its leading edge (thin-airfoil theory), not at the
 	# middle of the blade ("x" = blade centre, 1/2 chord). Separated flow (flat plate) moves it
 	# back to 1/2 chord. Uses last step's separation, like the rudder.
+	# The lelievlet board is swept (leading edge raked ~60 deg aft), so the attached-flow centre of
+	# pressure is Fossati's 25%-chord line at 43% of the draft ("drukpunt_x"), not mid-blade + c/4.
 	var koorde_z := float(zw_cfg["oppervlak_m2"]) / maxf(float(zw_cfg["diepte_m"]), 0.05)
-	var x_z := float(zw_cfg["x"]) - (1.0 - board) * 0.25 + koorde_z * (0.25 - 0.25 * board_sep)
+	var x_z_att := float(zw_cfg.get("drukpunt_x", float(zw_cfg["x"]) + 0.25 * koorde_z))
+	var x_z := lerpf(x_z_att, float(zw_cfg["x"]), board_sep) - (1.0 - board) * 0.25
 	var z_z := diep - diep_z * 0.5
 	var waterline_y := hydro.keel_y_local + draft_body
 	var board_y := waterline_y + z_z
