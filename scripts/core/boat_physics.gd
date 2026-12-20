@@ -49,6 +49,8 @@ var c_roll: float = 500.0
 # Rudder stock geometry in the boat-model frame (+X bow, +Y up, +Z starboard).
 var rudder_stock_point_model: Vector3 = Vector3(-2.56, 0.319, 0.0)
 var rudder_stock_axis_model: Vector3 = Vector3(-0.597, 0.802, 0.0).normalized()
+const ROER_CP_DRAAI := -1.0  # draairichting van het roerblad om de as t.o.v. roer_vs (getest: zie tests)
+var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (vorige stap); schuift het drukpunt 25% -> 50% koorde
 var rudder_stock_moment_Nm: float = 0.0
 var golf_segmenten: Array = []
 
@@ -291,6 +293,13 @@ static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: f
 	return Vector2(s * cl, cd)
 
 
+## Stall weight used in _vleugel_coefficienten: 0 = attached flow, 1 = fully separated (flat plate).
+static func _overtrek_fractie(alpha: float, ar: float, clmax: float) -> float:
+	var cl_a := TAU * ar / (ar + 2.0)
+	var a_st := clmax / cl_a + deg_to_rad(3.0)
+	return 1.0 / (1.0 + exp(clampf(-(absf(alpha) - a_st) / deg_to_rad(3.0), -40.0, 40.0)))
+
+
 static func _bessel_i1(x: float) -> float:
 	if x < 3.75:
 		var t := pow(x / 3.75, 2.0)
@@ -452,6 +461,7 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	boom = 0.0; jib = 0.0
 	rudder = 0.0; rudder_rate = 0.0; rudder_accel = 0.0
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
+	rudder_sep = 0.0
 	board = 1.0
 	_aw_init = false
 	_vlm_counter = 0
@@ -773,10 +783,13 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var v_abs := absf(u_water)
 	var lwl_cur := hydro.lwl_live
 	var s_nat_cur := hydro.s_nat_live
-	var re := maxf(1e4, v_abs * lwl_cur / NU_W)
+	# Skin friction (ITTC-1957) works on the total speed through the water, also while drifting,
+	# and acts along the flow: when the boat slips sideways part of it also brakes the drift.
+	var v_tw := sqrt(u_water * u_water + v_water * v_water)
+	var re := maxf(1e4, v_tw * lwl_cur / NU_W)
 	var log_re := log(re) / log(10.0)
 	var cf := 0.075 / pow(log_re - 2.0, 2.0)
-	var r_wrijving := 0.5 * RHO_W * v_abs * v_abs * s_nat_cur * cf * (1.0 + float(w_cfg["vormfactor"]))
+	var r_wrijving := 0.5 * RHO_W * v_tw * v_tw * s_nat_cur * cf * (1.0 + float(w_cfg["vormfactor"]))
 	var fn_num := v_abs / sqrt(G * lwl_cur)
 	var trim_drag := hydro.compute_trim_drag(u_water, pitch, fn_num)
 	var shallow_fac := 1.0
@@ -790,8 +803,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var r_bow := float(trim_drag["bow_block_N"])
 	var r_transom := float(trim_drag["transom_drag_N"])
 	var r_tot := (r_wrijving + r_golf + r_bow + r_transom) * in_water
+	var r_vorm := (r_golf + r_bow + r_transom) * in_water
 	if v_abs > 1e-6:
-		fx_tot += (-r_tot if u_water > 0.0 else r_tot)
+		fx_tot += (-r_vorm if u_water > 0.0 else r_vorm)
+	if v_tw > 1e-6:
+		fx_tot += -r_wrijving * in_water * u_water / v_tw
+		fy_tot += -r_wrijving * in_water * v_water / v_tw
 
 	# ---- 7. JONSWAP + Faltinsen-Fujii-Takahashi added wave resistance ----
 	var fetch_m := env.fetch_at(pos.x, pos.z)
@@ -838,8 +855,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fz_val := 0.0; var a_z := 0.0; var cl_z := 0.0
 	board_side_force = 0.0
 	rudder_side_force = 0.0
-	# Mirror the board at the hull to account for the root end plate.
-	var ar_z := 2.0 * diep_z * diep_z / maxf(opp_z, 1e-4)
+	# Fossati eq. 2.37: the hull is a mirror plane at the root, so AR_eff = 2 x span^2 / area.
+	# Under heel the water sees the vertical projection: span d*cos(phi), lateral area A*cos(phi),
+	# so AR_eff = 2 (d cos phi)^2 / (A cos phi) = 2 d^2 cos(phi) / A. Lower AR = flatter lift curve.
+	var ar_z := 2.0 * diep_z * diep_z * absf(cphi) / maxf(opp_z, 1e-4)
 	if vl_z >= 1e-4 and opp_z > 0.0 and in_water > 0.5:
 		a_z = atan2(uyz, absf(uxz))
 		var cdcl := _vleugel_coefficienten(a_z, ar_z, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
@@ -864,7 +883,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
 	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
 	# For side force the span is vertical. Mirror the immersed draft at the waterline.
-	var ar_rl := (2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) / opp_rl) if opp_rl > 1e-4 else 0.0
+	var ar_rl := (2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) * absf(cphi) / opp_rl) if opp_rl > 1e-4 else 0.0
 	var x_rl := float(rl_cfg["x"]) + hydro.lateral_centre.x - hydro.lateral_rest_x
 	var y_rl := (basis * (Vector3(x_rl - 2.85, hull_y, hydro.lateral_centre.z) - cg_l)).dot(port)
 	var uxrl := u_water - r * y_rl
@@ -914,11 +933,21 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var x_ro := float(ro_cfg["x"])
 	var opp_ro := float(ro_cfg["oppervlak_m2"])
 	var diep_ro := float(ro_cfg["diepte_m"])
-	# Rudder planform aspect ratio: submerged span^2 / planform area.
-	var ar_ro := diep_ro * diep_ro / maxf(opp_ro, 1e-4)
+	# Fossati eq. 2.37: the blade hangs under the hull/transom near the free surface, which act as a
+	# mirror plane at its root (at these Froude numbers), so AR_eff = 2 x span^2 / area, like the board.
+	var ar_ro := 2.0 * diep_ro * diep_ro * absf(cphi) / maxf(opp_ro, 1e-4)
 	# Fossati §§7.2–7.4: evaluate relative velocity at the appendage, not at CG.
-	# Fixed reference at half span below the calibrated still-water line.
-	var rudder_cp_model := Vector3(x_ro - 2.85, hydro.keel_y_local + hydro.rest_keel_depth - 0.5 * diep_ro, 0.0)
+	# Centre of pressure: on the blade at half the immersed span, 25% chord behind the leading edge
+	# (hinge axis) with attached flow, moving to 50% chord when the blade is stalled (flat plate).
+	# The blade turns about the raked hinge axis, so at large helm the CP swings out to the side:
+	# the braking force then also gives a yaw moment.
+	var cp_y := hydro.keel_y_local + hydro.rest_keel_depth - 0.5 * diep_ro
+	var ax_ro := rudder_stock_axis_model
+	var axis_pt := rudder_stock_point_model + ax_ro * ((cp_y - rudder_stock_point_model.y) / (ax_ro.y if absf(ax_ro.y) > 0.2 else 0.2))
+	var aft_perp := (Vector3(-1.0, 0.0, 0.0) - ax_ro * ax_ro.dot(Vector3(-1.0, 0.0, 0.0))).normalized()
+	var koorde_ro := float(ro_cfg.get("koorde_m", 0.53))
+	var cp_lever := aft_perp * koorde_ro * (0.25 + 0.25 * rudder_sep)
+	var rudder_cp_model := axis_pt + Basis(ax_ro, ROER_CP_DRAAI * roer_vs) * cp_lever
 	var rudder_cp_world := pos + basis * rudder_cp_model
 	var rudder_arm := rudder_cp_model - cg_l
 	var wave_ro := env.wave_orbital_vel(rudder_cp_world.x, rudder_cp_world.z, rudder_cp_world.y, t)
@@ -940,6 +969,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	if rudder_loaded:
 		a_roer = rudder_incidence(ux_ro, uy_ro, roer_vs, neer)
 		var cdcl_ro := _vleugel_coefficienten(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]))
+		rudder_sep = _overtrek_fractie(a_roer, ar_ro, float(ro_cfg["clmax"]))
 		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
 		roer_qbar = 0.5 * RHO_W * vl_ro * vl_ro
 		var q_ro := roer_qbar * opp_ro
@@ -975,9 +1005,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	n_tot += munk
 	# First estimate of resistance line through the submerged hull.
 	var drag_yaw := (basis * (hydro.cb_local - cg_l)).dot(port) * signf(u_water) * r_tot
-	# Retain the empirical asymmetric hull couple, separate from the
-	# lateral-force centre. Use water-relative speed, including in waves.
-	var asym_yaw := 480.0 * hydro.heel_asymmetry * u_water * absf(u_water) * in_water
+	# No separate empirical "asymmetric hull" yaw couple any more (was 480 * asymmetry * u|u|).
+	# Fossati §7.1: the heel-yaw link from hull shape is "quite negligible compared with the
+	# enormous influence exercised by the sail plan": heel moves the drive force outboard while
+	# the resistance stays on the submerged hull, which makes the boat luff. That moment is
+	# already in the VLM sail torque (r x F about the CG) and in drag_yaw, and the shift of the
+	# lateral centre with heel is in the hull lateral foil. The old term flipped sign with
+	# windward heel and gave lee helm when the crew hiked a near-upright boat.
+	var asym_yaw := 0.0
 	n_tot += drag_yaw + asym_yaw
 
 	# ---- 9. Shore beaching collision (landSDF) ----

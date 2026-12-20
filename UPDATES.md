@@ -42,6 +42,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Roer, zwaard en loefgierigheid nagerekend (Claude)
+- **Roer:** effectieve slankheid 2·d²·cosφ/A (romp/spiegel = spiegelvlak, Fossati vgl. 2.37). Drukpunt op het blad: 25% koorde achter de as, naar 50% bij overtrek, en het draait mee met het blad om de schuine roeras.
+- **Zwaard en romp-lateraal:** effectieve slankheid uit de verticale projectie onder helling (·cosφ).
+- **Wrijving** werkt nu langs de stroming met de totale snelheid door het water (ook bij drift), niet alleen langsscheeps.
+- **Weg: de vaste "romp-asymmetrie"-term** (480·asymmetrie·u|u|). Die wisselde van teken bij helling naar loef en maakte de boot leigierig als de bemanning naar loef ging. Fossati §7.1: het hellingseffect van de rompvorm is verwaarloosbaar t.o.v. de aandrijfkracht die bij helling buitenboord komt; die zit al in het VLM-zeilmoment (r×F).
+- **Gemeten (55° ware wind, 6,2 m/s, roer recht, 6 s):** bemanning helemaal lij +4,3° oploeven (helling 19°), midden 0°, helemaal loef −3,9° (helling −3°, boot helt naar loef).
+- **Getest:** CI-testset.
+
 ### 2026-12-20 — Kompas: zeilpunt D = krachtpunt van de zeilen
 - **Wat:** de D in het kompas staat nu op hetzelfde punt als de roze CE in de 3D-weergave (toets K): waar de zijkracht van grootzeil + fok samen aangrijpt (som van de VLM-paneelkrachten). Alleen als die zijkracht te klein is valt hij terug op het oppervlakte-zwaartepunt van het doek.
 - **Gemeten (4 Bft):** aan de wind 55°: x 0,63 m (mast 0,90), 0,48 m naar lij; halve wind: x 0,82, 0,73 m naar lij; ruim 135°: x 1,15, 1,05 m naar lij. Zwaard x 0,23.
