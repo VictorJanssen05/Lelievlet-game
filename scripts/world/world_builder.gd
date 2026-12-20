@@ -50,7 +50,9 @@ func _build_terrain() -> void:
 			var x := (float(i) / float(seg) - 0.5) * size
 			var s := lake.land_sdf(x, z)
 			var y := lake.ground_h(x, z, s)
-			if site.contains(x, z, 3.0):
+			if site.near_inlet(x, z, 7.0):
+				y = -1.4   # insteekhaventje: water tot in het terrein (de kadeplaat dekt de rest af)
+			elif site.contains(x, z, 3.0):
 				y = minf(y, MaasgroepSite.QUAY_H - 0.3)
 			var k := j * (seg + 1) + i
 			verts[k] = Vector3(x, y, z)

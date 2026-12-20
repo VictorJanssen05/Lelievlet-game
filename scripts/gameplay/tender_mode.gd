@@ -21,8 +21,8 @@ var steer_cmd := 0.0
 var best_air := 0.0
 var _prev := {}                   # waar je vandaan kwam (te voet of in de vlet)
 var _cap_t := 0.0
-var _near_tip := false
 var _t := 0.0
+var prompts: InteractPrompts
 var _rpm := 0.0
 
 # HUD
@@ -52,6 +52,12 @@ func setup(m: Node) -> void:
 	node.add_child(driver)
 	_build_hud()
 	_build_sound()
+	prompts = InteractPrompts.new()
+	add_child(prompts)
+	prompts.setup(main, self)
+	var site := _site()
+	if site != null:
+		rib.water_override = func(x: float, z: float) -> bool: return site.near_inlet(x, z, 0.4)
 
 
 # ------------------------------------------------------------------ invoer
@@ -67,6 +73,8 @@ func _input(ev: InputEvent) -> void:
 
 ## true = deze toets is door de tender afgehandeld (aangeroepen vanuit main._unhandled_input)
 func handle_key(ev: InputEventKey) -> bool:
+	if not driving and prompts != null and prompts.handle_key(ev):
+		return true
 	if ev.keycode == KEY_ENTER or ev.keycode == KEY_KP_ENTER:
 		if driving:
 			_leave()
@@ -85,6 +93,40 @@ func _foot_dist() -> float:
 
 
 # ------------------------------------------------------------------ spawnen, in- en uitstappen
+func _site() -> MaasgroepSite:
+	var wb = main.get("world_builder")
+	return wb.site if wb != null else null
+
+
+## De Mariner van de motorbok in de loods pakken: de RIB ligt daarna in het insteekhaventje
+## naast de drijvende steiger. Loop erheen en stap in met Enter.
+func launch_from_shed() -> void:
+	var site := _site()
+	if site == null or driving:
+		return
+	var l := site.rib_launch()
+	var p: Vector2 = l["p"]
+	rib.reset_state(p.x, p.y, float(l["hdg"]), 0.0)
+	rib.trim = 0.4
+	throttle_cmd = 0.0
+	steer_cmd = 0.0
+	best_air = 0.0
+	active = true
+	node.visible = true
+	var w = main.walker
+	_prev = {"on_foot": true, "p": w.p if w != null else Vector3(p.x, 0.7, p.y), "hdg": w.hdg if w != null else 0.0}
+	_flash("De RIB ligt in het haventje bij de A-framehal. Loop erheen en stap in met Enter.")
+
+
+## RIB weer uit het water halen (de motor hangt dan weer op de bok).
+func retrieve() -> void:
+	if not active or driving:
+		return
+	active = false
+	node.visible = false
+	_flash("De RIB is opgeruimd; de Mariner hangt weer op de bok.")
+
+
 func _spawn_and_board() -> void:
 	var w = main.walker
 	var ph = main.phys
@@ -253,11 +295,19 @@ func physics(dt: float) -> void:
 
 # ------------------------------------------------------------------ elke frame: model, bestuurder, HUD, geluid
 func update_visual(dt: float) -> void:
+	if prompts != null:
+		prompts.update(dt)
+	var wb = main.get("world_builder")
+	var sb: MaasgroepBuilder = wb.site_builder if wb != null else null
+	if sb != null and sb.motor_stand != null:
+		var mm := sb.motor_stand.get_node_or_null("MarinerMotor")
+		if mm != null:
+			mm.visible = not active      # de motor zit op de RIB zolang die in het water ligt
 	if not active:
 		return
 	_t += dt
 	node.transform = rib.get_transform()
-	var target_rpm := 900.0 + 4800.0 * absf(throttle_cmd) * (1.0 if rib.thrust > 0.0 or throttle_cmd == 0.0 else 1.15)
+	var target_rpm := 0.0 if not driving else 900.0 + 4800.0 * absf(throttle_cmd) * (1.0 if rib.thrust > 0.0 or throttle_cmd == 0.0 else 1.15)
 	if rib.airborne or rib.thrust == 0.0 and absf(throttle_cmd) > 0.1:
 		target_rpm = 900.0 + 5600.0 * absf(throttle_cmd)   # schroef uit het water: toeren schieten omhoog
 	_rpm = lerpf(_rpm, target_rpm, minf(1.0, dt * 4.0))
@@ -265,11 +315,6 @@ func update_visual(dt: float) -> void:
 	if driving:
 		_pose_driver()
 		_update_hud()
-	elif main.walker != null and main.walker.on_foot:
-		var near := _foot_dist() < BOARD_R
-		if near and not _near_tip:
-			_flash("Enter = in de RIB stappen")
-		_near_tip = near
 	_feed_sound()
 
 
@@ -354,7 +399,7 @@ func _build_sound() -> void:
 
 
 func _feed_sound() -> void:
-	var want: bool = active and main.audio_sys != null and main.audio_sys.enabled and DisplayServer.get_name() != "headless"
+	var want: bool = active and driving and main.audio_sys != null and main.audio_sys.enabled and DisplayServer.get_name() != "headless"
 	if not want:
 		if _snd.playing:
 			_snd.stop()

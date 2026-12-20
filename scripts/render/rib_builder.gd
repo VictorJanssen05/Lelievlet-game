@@ -45,6 +45,16 @@ func build() -> Node3D:
 	return root
 
 
+## Alleen de Mariner-buitenboordmotor (voor op de motorbok in de groene loods).
+## De oorsprong ligt op de spiegelklem; de motor hangt in -X.
+func build_motor_only() -> Node3D:
+	root = Node3D.new()
+	root.name = "MarinerMotor"
+	_build_motor()
+	root.position = Vector3.ZERO
+	return root
+
+
 # ================================================================== tubes
 func _build_path() -> void:
 	_path.clear()

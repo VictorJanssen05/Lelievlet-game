@@ -1,19 +1,13 @@
 class_name MaasgroepBuilder
-extends Node3D
-## 3D-terrein van Maasgroep 18 volgens MaasgroepSite (satellietfoto + foto's):
-## kade met houten beschoeiing en betonstrook, grasvelden, A-framehal met zonnepanelen
-## en rode glasgevel, groene loods, Rotterdamse Watersportvereniging, Stella Maris,
-## witte tent, vlaggenmasten, mastenkraan, ingang met zwart hek, steigers met
-## lelievletten en MS Bink. Alles wordt in site-lokale assen gebouwd (X = d, Z = a).
+extends MaasgroepParts
+## 3D-terreinen aan de haven volgens MaasgroepSite (satellietfoto + foto's): Stella Maris
+## (noord, eigen steiger en erf), hek + haag, Maasgroep 18 (A-framehal met glasgevel,
+## holle groene loods met de Mariner op een motorbok, insteekhaventje, onderste steiger
+## met lelievletten en MS Bink), hek, Rotterdamse Watersportvereniging met witte tent.
+## Alles in site-lokale assen (X = d, Z = a); bouwstenen en materialen in MaasgroepParts.
 
-var site: MaasgroepSite
-var lake: LakeData
-var root: Node3D
 var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
-var _mats: Dictionary = {}
-
-const H := MaasgroepSite.QUAY_H
 
 
 func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder) -> void:
@@ -34,183 +28,48 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	_build_tent()
 	_build_flags()
 	_build_mast_crane()
-	_build_entrance()
-	_build_trees_and_tables()
+	_build_fences_and_entrance()
+	_build_trees_and_props()
 	_build_boats(boat_builder)
 
 
-# ================================================================ materialen
-func _mat(key: String, col: Color, rough: float = 0.85, tex: Texture2D = null, tri_scale: float = 0.0, metal: float = 0.0) -> StandardMaterial3D:
-	if _mats.has(key):
-		return _mats[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = rough
-	m.metallic = metal
-	if tex != null:
-		m.albedo_texture = tex
-		if tri_scale > 0.0:
-			m.uv1_triplanar = true
-			m.uv1_scale = Vector3.ONE * tri_scale
-	_mats[key] = m
-	return m
-
-
-## Procedurele textuur: planken / tegels / panelen (grijswaarden, kleur komt uit albedo_color).
-static func _stripe_tex(n: int, vertical: bool, gap: float, noise: float, cross: int = 0) -> ImageTexture:
-	var sz := 64
-	var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGB8)
-	for y in sz:
-		for x in sz:
-			var c := x if vertical else y
-			var o := y if vertical else x
-			var f := float(c % (sz / n)) / float(sz / n)
-			var g := 0.55 if f < gap else 1.0
-			if cross > 0 and float(o % (sz / cross)) / float(sz / cross) < gap:
-				g = 0.55
-			var nz := 1.0 - noise + noise * fposmod(sin(float(x) * 12.9898 + float(y) * 78.233 + float(c / maxi(1, sz / n)) * 3.1) * 43758.55, 1.0)
-			var v := g * nz
-			img.set_pixel(x, y, Color(v, v, v))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
-
-
-func _m_paving() -> StandardMaterial3D:
-	return _mat("paving", Color(0.66, 0.65, 0.62), 0.92, _stripe_tex(4, false, 0.05, 0.12, 4), 0.33)
-func _m_grass() -> StandardMaterial3D:
-	return _mat("grass", Color(0.33, 0.50, 0.20), 0.95, _stripe_tex(16, true, 0.0, 0.35), 0.5)
-func _m_wood_dark() -> StandardMaterial3D:
-	return _mat("wood_dark", Color(0.30, 0.22, 0.15), 0.9, _stripe_tex(8, true, 0.08, 0.25), 0.8)
-func _m_deck() -> StandardMaterial3D:
-	return _mat("deck", Color(0.56, 0.50, 0.42), 0.9, _stripe_tex(8, false, 0.08, 0.25), 1.2)
-func _m_clad() -> StandardMaterial3D:   # donkerbruine verticale houten delen (hal)
-	return _mat("clad", Color(0.33, 0.22, 0.14), 0.88, _stripe_tex(10, true, 0.07, 0.2), 0.7)
-func _m_red() -> StandardMaterial3D:
-	return _mat("red", Color(0.78, 0.07, 0.08), 0.55)
-func _m_roof() -> StandardMaterial3D:
-	return _mat("roof", Color(0.24, 0.26, 0.30), 0.75, _stripe_tex(16, true, 0.15, 0.05), 1.0)
-func _m_solar() -> StandardMaterial3D:
-	return _mat("solar", Color(0.10, 0.13, 0.22), 0.25, _stripe_tex(6, true, 0.06, 0.05, 3), 0.9, 0.4)
-func _m_glass() -> StandardMaterial3D:
-	return _mat("glass", Color(0.22, 0.30, 0.36), 0.08, null, 0.0, 0.7)
-func _m_white() -> StandardMaterial3D:
-	return _mat("white", Color(0.90, 0.90, 0.87), 0.8)
-func _m_green() -> StandardMaterial3D:
-	return _mat("green", Color(0.20, 0.40, 0.25), 0.85, _stripe_tex(12, true, 0.08, 0.15), 0.8)
-func _m_black() -> StandardMaterial3D:
-	return _mat("black", Color(0.06, 0.06, 0.07), 0.5, null, 0.0, 0.5)
-
-
-# ================================================================ bouwstenen (site-lokaal)
-## Doos met midden op (d, y, a) en maten (lengte langs d, hoogte, breedte langs a).
-func _box(size: Vector3, d: float, y: float, a: float, mat: Material, rot_y: float = 0.0, parent: Node3D = null) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = Vector3(d, y, a)
-	mi.rotation.y = rot_y
-	(parent if parent != null else root).add_child(mi)
-	return mi
-
-
-func _cyl(r: float, h: float, d: float, y: float, a: float, mat: Material, parent: Node3D = null) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r
-	cm.height = h
-	cm.radial_segments = 10
-	mi.mesh = cm
-	mi.material_override = mat
-	mi.position = Vector3(d, y, a)
-	(parent if parent != null else root).add_child(mi)
-	return mi
-
-
-## Driehoekig prisma (zadeldak / A-frame): nok langs lokaal X, breedte langs Z, voet op y = 0.
-static func _prism_mesh(len_x: float, width_z: float, h: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var hx := len_x * 0.5
-	var hz := width_z * 0.5
-	var p := [Vector3(-hx, 0, -hz), Vector3(-hx, 0, hz), Vector3(-hx, h, 0), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(hx, h, 0)]
-	var quads := [[0, 2, 5, 3], [1, 4, 5, 2], [0, 3, 4, 1]]
-	for q in quads:
-		var a: Vector3 = p[q[0]]; var b: Vector3 = p[q[1]]; var c: Vector3 = p[q[2]]; var e: Vector3 = p[q[3]]
-		st.set_uv(Vector2(0, 0)); st.add_vertex(a)
-		st.set_uv(Vector2(0, 1)); st.add_vertex(b)
-		st.set_uv(Vector2(1, 1)); st.add_vertex(c)
-		st.set_uv(Vector2(0, 0)); st.add_vertex(a)
-		st.set_uv(Vector2(1, 1)); st.add_vertex(c)
-		st.set_uv(Vector2(1, 0)); st.add_vertex(e)
-	for tri in [[0, 1, 2], [3, 5, 4]]:
-		for k in tri:
-			var v: Vector3 = p[k]
-			st.set_uv(Vector2(v.z / width_z + 0.5, v.y / maxf(h, 0.01)))
-			st.add_vertex(v)
-	st.generate_normals()
-	return st.commit()
-
-
-func _prism(len_x: float, width_z: float, h: float, d: float, y: float, a: float, mat: Material, parent: Node3D = null) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = _prism_mesh(len_x, width_z, h)
-	mi.material_override = mat
-	mi.position = Vector3(d, y, a)
-	(parent if parent != null else root).add_child(mi)
-	return mi
-
-
-## Dakvlak als schuine plaat: van de goot (y0 op a0) naar de nok (y1 op a1), lengte langs d.
-func _roof_slab(len_d: float, d: float, a0: float, y0: float, a1: float, y1: float, mat: Material, thick: float = 0.18, parent: Node3D = null) -> MeshInstance3D:
-	var run := a1 - a0
-	var rise := y1 - y0
-	var l := sqrt(run * run + rise * rise)
-	var mi := _box(Vector3(len_d, thick, l), d, (y0 + y1) * 0.5, (a0 + a1) * 0.5, mat, 0.0, parent)
-	mi.rotation.x = -atan(rise / run) if absf(run) > 1e-4 else -PI * 0.5
-	return mi
-
-
+# ================================================================ grond & kade
 # ================================================================ grond & kade
 func _build_ground() -> void:
-	var A0 := MaasgroepSite.A0
-	var A1 := MaasgroepSite.A1
-	var D0 := MaasgroepSite.D0
+	var A0 := MaasgroepSite.A0; var A1 := MaasgroepSite.A1; var D0 := MaasgroepSite.D0
 	var w := MaasgroepSite.WALL_T
-	# Massieve terreinplaat (betontegels) tot de kade
-	_box(Vector3(-w - D0, H + 1.5, A1 - A0), (D0 - w) * 0.5, (H - 1.5) * 0.5, (A0 + A1) * 0.5, _m_paving())
-	# Grasvelden (iets hoger dan de tegels)
-	for g in [[-36.0, -14.0, -32.0, -13.0], [-12.0, 6.0, -56.0, -32.0], [12.0, 22.0, -30.0, -12.0], [-46.0, -30.0, -76.0, -64.0], [10.0, 31.0, -76.0, -64.0]]:
-		_box(Vector3(g[3] - g[2], 0.06, g[1] - g[0]), (g[2] + g[3]) * 0.5, H + 0.03, (g[0] + g[1]) * 0.5, _m_grass())
-	# Pad naar de ingang (lichtere tegels)
-	_box(Vector3(18.0, 0.04, 3.2), D0 + 9.0, H + 0.02, 0.0, _mat("path", Color(0.74, 0.72, 0.68), 0.9, _stripe_tex(4, false, 0.05, 0.1, 8), 0.5))
+	var ia0: float = MaasgroepSite.INLET[0]; var ia1: float = MaasgroepSite.INLET[1]; var id0: float = MaasgroepSite.INLET[2]
+	var pav := _m_paving()
+	# Massieve terreinplaat (betontegels), met het insteekhaventje uitgespaard
+	_slab(A0, ia0 - w, D0, -w, H - 1.5, H, pav)
+	_slab(ia1 + w, A1, D0, -w, H - 1.5, H, pav)
+	_slab(ia0 - w, ia1 + w, D0, id0 - w, H - 1.5, H, pav)
+	# Grasvelden: Stella Maris (bij hun gebouw en achterin), Maasgroep (zuid van de hal, achterin)
+	var grass := _m_grass()
+	for g in [[-15.5, -2.2, -26.0, -9.0], [-33.0, -2.2, -50.0, -31.0], [15.8, 23.2, -36.0, -10.5], [11.0, 23.2, -50.5, -39.0], [24.8, 37.0, -50.5, -40.0]]:
+		_slab(g[0], g[1], g[2], g[3], H, H + 0.06, grass)
+	# Lichter tegelpad van de poort naar het erf
+	_slab(7.0, 10.0, D0, -24.5, H, H + 0.04, _mat("path", Color(0.74, 0.72, 0.68), 0.9, _stripe_tex(4, false, 0.05, 0.1, 8), 0.5))
+	# Betonnen erf van Stella Maris aan het water (iets donkerder)
+	_slab(-15.5, -2.2, -9.0, -0.4, H, H + 0.03, _mat("sm_yard", Color(0.58, 0.57, 0.55), 0.92, _stripe_tex(2, false, 0.03, 0.15, 2), 0.25))
 
 
 func _build_quay() -> void:
-	var A0 := MaasgroepSite.A0
-	var A1 := MaasgroepSite.A1
-	var D0 := MaasgroepSite.D0
+	var A0 := MaasgroepSite.A0; var A1 := MaasgroepSite.A1; var D0 := MaasgroepSite.D0
 	var w := MaasgroepSite.WALL_T
-	var wood := _m_wood_dark()
-	# Houten beschoeiing langs het water (oost) en de zuidkant
-	_box(Vector3(w, H + 1.6, A1 - A0), -w * 0.5, (H - 1.6) * 0.5, (A0 + A1) * 0.5, wood)
-	_box(Vector3(-D0, H + 1.6, w), D0 * 0.5, (H - 1.6) * 0.5, A1 - w * 0.5, wood)
-	# Dekbalk bovenop + palen
-	var cap := _mat("cap", Color(0.38, 0.30, 0.22), 0.85)
-	_box(Vector3(0.36, 0.12, A1 - A0), -0.15, H + 0.05, (A0 + A1) * 0.5, cap)
-	_box(Vector3(-D0, 0.12, 0.36), D0 * 0.5, H + 0.05, A1 - 0.15, cap)
-	var aa := A0 + 1.0
-	while aa < A1:
-		_cyl(0.11, H + 1.8, 0.05, (H - 1.8) * 0.5 + 0.12, aa, wood)
-		aa += 2.0
-	var dd := -1.0
-	while dd > D0:
-		_cyl(0.11, H + 1.8, dd, (H - 1.8) * 0.5 + 0.12, A1 + 0.05, wood)
-		dd -= 2.0
+	var ia0: float = MaasgroepSite.INLET[0]; var ia1: float = MaasgroepSite.INLET[1]; var id0: float = MaasgroepSite.INLET[2]
+	# Langs het water, onderbroken door het haventje
+	_quay_wall(A0, -w * 0.5, ia0 - w * 0.5, -w * 0.5)
+	_quay_wall(ia1 + w * 0.5, -w * 0.5, A1, -w * 0.5)
+	# Wanden van het haventje
+	_quay_wall(ia0 - w * 0.5, -w * 0.5, ia0 - w * 0.5, id0)
+	_quay_wall(ia1 + w * 0.5, -w * 0.5, ia1 + w * 0.5, id0)
+	_quay_wall(ia0 - w * 0.5, id0 - w * 0.5, ia1 + w * 0.5, id0 - w * 0.5, false)
+	# Zijkanten van het terrein
+	_quay_wall(A0 + w * 0.5, -w * 0.5, A0 + w * 0.5, D0, false)
+	_quay_wall(A1 - w * 0.5, -w * 0.5, A1 - w * 0.5, D0, false)
 	# Bolders op de kade
-	for ab: float in [-30.0, -14.0, -9.0, 5.0, 9.0, 20.0]:
+	for ab: float in [-20.0, -9.0, -4.0, 3.0, 8.5, 14.5, 21.0, 30.0]:
 		_cyl(0.13, 0.45, -0.5, H + 0.22, ab, _m_black())
 
 
@@ -224,7 +83,6 @@ func _build_jetties() -> void:
 		var ang := atan2(a2 - a1, d2 - d1)   # in het (d, a)-vlak; lokaal X = d
 		var mi := _box(Vector3(jl, 0.14, wdt), (d1 + d2) * 0.5, top - 0.07, (a1 + a2) * 0.5, deck)
 		mi.rotation.y = -ang
-		# Palen langs beide zijden
 		var n := maxi(1, int(jl / 3.0))
 		for k in n + 1:
 			var t := float(k) / float(n)
@@ -236,116 +94,216 @@ func _build_jetties() -> void:
 
 # ================================================================ gebouwen
 func _build_aframe_hall() -> void:
-	# Hoge A-framehal: nok haaks op de kade, glazen kopgevel met rode kozijnen naar het water.
-	var d_w := -29.0; var d_e := -11.0; var half := 6.0; var ridge := 9.5
-	var hl := d_e - d_w
-	var dc := (d_w + d_e) * 0.5
-	var base := H
-	# Romp (prisma) in bruin hout, daken als platen eroverheen
-	_prism(hl, half * 2.0, ridge, dc, base, 0.0, _m_clad())
-	var eave := 0.6
-	_roof_slab(hl + 0.8, dc, -half - eave * 0.6, base + 0.0, 0.05, base + ridge + 0.15, _m_roof())
-	_roof_slab(hl + 0.8, dc, half + eave * 0.6, base + 0.0, -0.05, base + ridge + 0.15, _m_roof())
-	# Zonnepanelen op het noordvlak (-a)
-	var sp := _roof_slab(hl - 2.0, dc, -half + 0.6, base + 0.95, -0.7, base + ridge - 1.0, _m_solar(), 0.06)
-	sp.position += Vector3(0.0, 0.12, 0.0)
-	# Glazen kopgevel (oost) met rode kozijnen
-	var gl := _prism(0.08, half * 2.0 - 0.6, ridge - 0.5, d_e + 0.05, base + 0.1, 0.0, _m_glass())
-	gl.name = "Glasgevel"
-	var red := _m_red()
-	for k in 7:
-		var aa := -half + 0.3 + float(k) * (half * 2.0 - 0.6) / 6.0
-		var hh := (ridge - 0.5) * (1.0 - absf(aa) / (half - 0.3))
-		if hh > 0.3:
-			_box(Vector3(0.14, hh, 0.12), d_e + 0.1, base + 0.1 + hh * 0.5, aa, red)
-	for yy: float in [2.6, 5.4]:
-		var wdt: float = (half * 2.0 - 0.6) * (1.0 - yy / (ridge - 0.5))
-		_box(Vector3(0.14, 0.12, wdt), d_e + 0.1, base + yy, 0.0, red)
-	# Rood balkon voor de gevel
-	_box(Vector3(1.6, 0.14, 7.0), d_e + 0.8, base + 2.6, 0.0, red)
-	_box(Vector3(0.06, 1.0, 7.0), d_e + 1.55, base + 3.15, 0.0, red)
-	# Dakkapel op het zuidvlak met rode kozijnen
-	var dk := Node3D.new()
-	root.add_child(dk)
-	_box(Vector3(6.0, 2.0, 2.6), dc + 1.0, base + 5.0, 3.6, _m_clad(), 0.0, dk)
-	_box(Vector3(6.6, 0.16, 3.0), dc + 1.0, base + 6.08, 3.8, _m_roof(), 0.0, dk)
-	_box(Vector3(5.4, 1.3, 0.06), dc + 1.0, base + 5.0, 4.92, _m_glass(), 0.0, dk)
-	for k in 4:
-		_box(Vector3(0.12, 1.5, 0.1), dc + 1.0 - 2.7 + float(k) * 1.8, base + 5.0, 4.96, red, 0.0, dk)
-	_box(Vector3(5.8, 0.12, 0.1), dc + 1.0, base + 5.7, 4.96, red, 0.0, dk)
-	_box(Vector3(5.8, 0.12, 0.1), dc + 1.0, base + 4.3, 4.96, red, 0.0, dk)
-	# Lage aanbouw aan de zuidkant: bruine delen, rode boeidelen, grote open deur
-	var a_in := half - 0.6; var a_out := half + 4.2; var hb := 3.3
-	_box(Vector3(hl, hb, a_out - a_in), dc, base + hb * 0.5, (a_in + a_out) * 0.5, _m_clad())
-	_roof_slab(hl + 0.6, dc, a_out + 0.4, base + hb - 0.1, a_in, base + hb + 0.6, _m_roof(), 0.14)
-	_box(Vector3(hl + 0.6, 0.28, 0.08), dc, base + hb - 0.05, a_out + 0.42, red)
-	_box(Vector3(0.08, 0.28, a_out - a_in + 0.4), d_e + 0.3, base + hb + 0.2, (a_in + a_out) * 0.5, red)
-	_box(Vector3(3.2, 2.6, 0.05), dc + 2.5, base + 1.3, a_out + 0.03, _mat("dark_in", Color(0.05, 0.05, 0.05), 1.0))
-	for dd: float in [dc + 0.85, dc + 4.15]:
-		_box(Vector3(0.18, 2.8, 0.12), dd, base + 1.4, a_out + 0.06, red)
-	_box(Vector3(3.5, 0.18, 0.12), dc + 2.5, base + 2.75, a_out + 0.06, red)
-	# Ramen aan de oostkant van de aanbouw
-	_box(Vector3(0.05, 1.1, 2.6), d_e + 0.03, base + 1.8, (a_in + a_out) * 0.5, _m_glass())
+	# Hoge A-framehal (Maasgroep 18): nok haaks op de kade, glazen kopgevel met rode
+	# kozijnen en een rood balkon naar het water, zonnepanelen op het noordvlak.
+	_under(0.0, 7.0, func() -> void:
+		var d_w := -22.0; var d_e := -5.0; var half := 5.0; var ridge := 9.0
+		var hl := d_e - d_w
+		var dc := (d_w + d_e) * 0.5
+		var base := H
+		_prism(hl, half * 2.0, ridge, dc, base, 0.0, _m_clad())
+		var eave := 0.6
+		_roof_slab(hl + 0.8, dc, -half - eave * 0.6, base, 0.05, base + ridge + 0.15, _m_roof())
+		_roof_slab(hl + 0.8, dc, half + eave * 0.6, base, -0.05, base + ridge + 0.15, _m_roof())
+		var sp := _roof_slab(hl - 2.0, dc, -half + 0.6, base + 0.95, -0.7, base + ridge - 1.0, _m_solar(), 0.06)
+		sp.position += Vector3(0.0, 0.12, 0.0)
+		for seg: Array in [[d_w + 1.2, dc - 2.0], [dc + 4.0, d_e - 1.0]]:
+			var sl: float = seg[1] - seg[0]
+			var sp2 := _roof_slab(sl, (seg[0] + seg[1]) * 0.5, half - 0.6, base + 0.95, 0.7, base + ridge - 1.0, _m_solar(), 0.06)
+			sp2.position += Vector3(0.0, 0.12, 0.0)
+		var gl := _prism(0.08, half * 2.0 - 0.6, ridge - 0.5, d_e + 0.05, base + 0.1, 0.0, _m_glass())
+		gl.name = "Glasgevel"
+		var red := _m_red()
+		for k in 7:
+			var aa := -half + 0.3 + float(k) * (half * 2.0 - 0.6) / 6.0
+			var hh := (ridge - 0.5) * (1.0 - absf(aa) / (half - 0.3))
+			if hh > 0.3:
+				_box(Vector3(0.14, hh, 0.12), d_e + 0.1, base + 0.1 + hh * 0.5, aa, red)
+		for yy: float in [2.6, 5.4]:
+			var wdt: float = (half * 2.0 - 0.6) * (1.0 - yy / (ridge - 0.5))
+			_box(Vector3(0.14, 0.12, wdt), d_e + 0.1, base + yy, 0.0, red)
+		_box(Vector3(1.6, 0.14, 6.0), d_e + 0.8, base + 2.6, 0.0, red)
+		_box(Vector3(0.06, 1.0, 6.0), d_e + 1.55, base + 3.15, 0.0, red)
+		for s: float in [-2.9, 2.9]:
+			_box(Vector3(0.12, 2.6, 0.12), d_e + 1.5, base + 1.3, s, red)
+		# Dakkapel op het zuidvlak
+		_box(Vector3(5.0, 2.0, 2.2), dc + 1.0, base + 4.6, 3.0, _m_clad())
+		_box(Vector3(5.6, 0.16, 2.6), dc + 1.0, base + 5.68, 3.2, _m_roof())
+		_box(Vector3(4.4, 1.3, 0.06), dc + 1.0, base + 4.6, 4.12, _m_glass())
+		for k in 4:
+			_box(Vector3(0.12, 1.5, 0.1), dc + 1.0 - 2.2 + float(k) * 1.47, base + 4.6, 4.16, red)
+		# Lage aanbouw aan de zuidkant: bruine delen, rode boeidelen, grote open deur
+		var a_in := half - 0.6; var a_out := half + 3.2; var hb := 3.3
+		_box(Vector3(hl, hb, a_out - a_in), dc, base + hb * 0.5, (a_in + a_out) * 0.5, _m_clad())
+		_roof_slab(hl + 0.6, dc, a_out + 0.4, base + hb - 0.1, a_in, base + hb + 0.6, _m_roof(), 0.14)
+		_box(Vector3(hl + 0.6, 0.28, 0.08), dc, base + hb - 0.05, a_out + 0.42, red)
+		_box(Vector3(3.2, 2.6, 0.05), dc + 2.5, base + 1.3, a_out + 0.03, _mat("dark_in", Color(0.05, 0.05, 0.05), 1.0))
+		for dd: float in [dc + 0.85, dc + 4.15]:
+			_box(Vector3(0.18, 2.8, 0.12), dd, base + 1.4, a_out + 0.06, red)
+		_box(Vector3(3.5, 0.18, 0.12), dc + 2.5, base + 2.75, a_out + 0.06, red)
+		_box(Vector3(0.05, 1.1, 2.4), d_e + 0.03, base + 1.8, (a_in + a_out) * 0.5, _m_glass())
+		# Laag tussenlid naar de groene loods (achterkant)
+		_box(Vector3(2.2, 2.8, 4.3), d_w - 1.0, base + 1.4, -3.65, _m_clad())
+		_box(Vector3(2.5, 0.16, 4.6), d_w - 1.0, base + 2.88, -3.65, _m_roof())
+	)
 
+
+## Groene loods (Maasgroep 18): lang en laag, hol, met een schuifdeur aan de zuidkant.
+## Binnen: betonvloer, lamp, werkbank, rekken met zwemvesten en de Mariner op een motorbok.
+var shed_door: Node3D
+var motor_stand: Node3D
+var _door_open_t := 0.0
 
 func _build_green_shed() -> void:
-	# Groene loods: lang en laag, groene delen, grijs zadeldak, witte kozijnen.
-	var a0 := -32.0; var a1 := -7.0; var d0 := -62.0; var d1 := -54.0; var hw := 3.0
+	var s := MaasgroepSite.SHED
+	var a0: float = s["a0"]; var a1: float = s["a1"]; var d0: float = s["d0"]; var d1: float = s["d1"]; var hw: float = s["h"]
+	var door_d: float = s["door_d"]; var door_w: float = s["door_w"]
 	var ac := (a0 + a1) * 0.5; var dc := (d0 + d1) * 0.5
-	_box(Vector3(d1 - d0, hw, a1 - a0), dc, H + hw * 0.5, ac, _m_green())
-	# Zadeldak met de nok langs a: prisma 90° gedraaid
-	var pr := _prism(a1 - a0 + 0.6, d1 - d0 + 0.8, 1.4, dc, H + hw, ac, _m_roof())
-	pr.rotation.y = PI * 0.5
-	_box(Vector3(0.1, 0.25, a1 - a0 + 0.6), d1 + 0.42, H + hw - 0.05, ac, _mat("green_trim", Color(0.10, 0.32, 0.16), 0.7))
-	_box(Vector3(0.1, 0.25, a1 - a0 + 0.6), d0 - 0.42, H + hw - 0.05, ac, _mat("green_trim", Color(0.10, 0.32, 0.16), 0.7))
+	var g := _m_green(); var t := 0.2
+	var trim := _mat("green_trim", Color(0.10, 0.32, 0.16), 0.7)
+	# Muren (met de deuropening in de zuidmuur)
+	_box(Vector3(d1 - d0, hw, t), dc, H + hw * 0.5, a0 + t * 0.5, g)
+	_box(Vector3(t, hw, a1 - a0), d0 + t * 0.5, H + hw * 0.5, ac, g)
+	_box(Vector3(t, hw, a1 - a0), d1 - t * 0.5, H + hw * 0.5, ac, g)
+	var dd0 := door_d - door_w * 0.5; var dd1 := door_d + door_w * 0.5
+	_box(Vector3(dd0 - d0, hw, t), (d0 + dd0) * 0.5, H + hw * 0.5, a1 - t * 0.5, g)
+	_box(Vector3(d1 - dd1, hw, t), (dd1 + d1) * 0.5, H + hw * 0.5, a1 - t * 0.5, g)
+	_box(Vector3(door_w, hw - 2.5, t), door_d, H + 2.5 + (hw - 2.5) * 0.5, a1 - t * 0.5, g)
+	# Puntgevels en zadeldak (nok langs de lengte, d)
+	var roof := _prism(d1 - d0 + 0.6, a1 - a0 + 0.8, 1.3, dc, H + hw, ac, _m_roof())
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	var ceil := _slab(a0, a1, d0, d1, H + hw - 0.02, H + hw, _mat("ceiling", Color(0.55, 0.52, 0.46), 0.9, _stripe_tex(8, false, 0.06, 0.15), 0.8))
+	ceil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	for dd: float in [d0 + 0.1, d1 - 0.1]:
+		_prism(0.2, a1 - a0, 1.2, dd, H + hw, ac, g)
+	_box(Vector3(d1 - d0 + 0.6, 0.25, 0.1), dc, H + hw - 0.05, a1 + 0.42, trim)
+	_box(Vector3(d1 - d0 + 0.6, 0.25, 0.1), dc, H + hw - 0.05, a0 - 0.42, trim)
+	# Ramen met witte kozijnen in de zuidmuur
+	for dd: float in [d0 + 2.5, d0 + 6.0, d1 - 2.0]:
+		_box(Vector3(1.6, 1.0, 0.06), dd, H + 1.8, a1 + 0.02, _m_glass())
+		_box(Vector3(1.8, 1.2, 0.04), dd, H + 1.8, a1 + 0.0, _m_white())
+	# Kozijn + schuifdeur (rail boven de opening)
+	_box(Vector3(door_w + 3.0, 0.1, 0.12), door_d - 1.4, H + 2.62, a1 + 0.08, _m_black())
+	shed_door = Node3D.new()
+	shed_door.name = "LoodsDeur"
+	shed_door.position = Vector3(door_d, 0.0, a1 + 0.12)
+	root.add_child(shed_door)
+	var dm := _mat("door_g", Color(0.16, 0.36, 0.22), 0.8, _stripe_tex(8, true, 0.08, 0.1), 0.8)
+	_box(Vector3(door_w + 0.1, 2.5, 0.06), 0.0, H + 1.25, 0.0, dm, 0.0, shed_door)
+	_box(Vector3(0.05, 0.3, 0.06), door_w * 0.5 - 0.25, H + 1.1, 0.06, _m_black(), 0.0, shed_door)
+	# Binnen: vloer, lamp, werkbank, rek met zwemvesten, peddels
+	_slab(a0 + t, a1 - t, d0 + t, d1 - t, H, H + 0.02, _mat("concrete", Color(0.52, 0.52, 0.50), 0.95))
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(dc, H + hw - 0.4, ac)
+	lamp.omni_range = 11.0
+	lamp.light_energy = 1.3
+	lamp.light_color = Color(1.0, 0.93, 0.8)
+	root.add_child(lamp)
+	var wood := _mat("table", Color(0.55, 0.38, 0.22), 0.85)
+	_box(Vector3(2.6, 0.08, 0.8), d1 - 2.2, H + 0.9, a0 + 0.62, wood)
+	for dd: float in [d1 - 3.4, d1 - 1.0]:
+		_box(Vector3(0.08, 0.9, 0.7), dd, H + 0.45, a0 + 0.62, wood)
+	# Kapstokrek met zwemvesten tegen de noordmuur
+	_box(Vector3(3.2, 0.08, 0.3), dc + 2.5, H + 1.75, a0 + 0.35, wood)
+	var vest := _mat("vest", Color(0.95, 0.42, 0.05), 0.7)
 	for k in 6:
-		var aa := a0 + 2.5 + float(k) * 4.0
-		_box(Vector3(0.06, 1.1, 1.6), d1 + 0.03, H + 1.7, aa, _m_glass())
-		_box(Vector3(0.08, 1.3, 1.8), d1 + 0.01, H + 1.7, aa, _m_white())
-	_box(Vector3(0.06, 2.4, 2.6), d1 + 0.04, H + 1.2, a1 - 2.0, _mat("door_g", Color(0.85, 0.85, 0.80), 0.8))
+		_box(Vector3(0.42, 0.55, 0.14), dc + 1.2 + float(k) * 0.52, H + 1.4, a0 + 0.36, vest)
+	for k in 4:
+		var p := _box(Vector3(0.06, 2.2, 0.16), d0 + 0.5, H + 1.15, a0 + 1.2 + float(k) * 0.35, wood)
+		p.rotation.x = 0.12
+	# Motorbok met de Mariner
+	var mp := site.shed_motor_local()
+	motor_stand = Node3D.new()
+	motor_stand.name = "Motorbok"
+	motor_stand.position = Vector3(mp.y, H, mp.x)
+	root.add_child(motor_stand)
+	# Bok: twee A-poten (langs a), een dwarsbalk met een houten plank als spiegel
+	var steel := _mat("stand_steel", Color(0.25, 0.27, 0.30), 0.5, null, 0.0, 0.6)
+	for s2: float in [-0.32, 0.32]:
+		for k: float in [-1.0, 1.0]:
+			var leg := _box(Vector3(0.05, 1.28, 0.05), k * 0.2, 0.6, s2, steel, 0.0, motor_stand)
+			leg.rotation.z = k * 0.32
+	_box(Vector3(0.06, 0.06, 0.8), 0.0, 1.2, 0.0, steel, 0.0, motor_stand)
+	_box(Vector3(0.05, 0.32, 0.42), 0.0, 1.1, 0.0, _mat("stand_wood", Color(0.62, 0.48, 0.30), 0.85), 0.0, motor_stand)
+	for k in 2:
+		_cyl(0.06, 0.08, 0.25, 0.04, -0.32 + float(k) * 0.64, _m_black(), motor_stand).rotation.x = PI * 0.5
+	# De motor hangt met zijn spiegelklem over de plank (klem in het model op x = -1.0, y = 0.28)
+	var motor := RibBuilder.new().build_motor_only()
+	motor.position = Vector3(1.0 - 0.03, 1.1 - 0.28, 0.0)
+	motor.name = "MarinerMotor"
+	motor_stand.add_child(motor)
+	var tank := _box(Vector3(0.45, 0.28, 0.32), 0.7, 0.14, 0.55, _mat("rib_tank", Color(0.78, 0.08, 0.06), 0.5), 0.0, motor_stand)
+	tank.name = "Tank"
+
+
+## Schuifdeur van de loods open/dicht laten glijden (MaasgroepSite.shed_door_open).
+func _update_shed(dt: float) -> void:
+	if shed_door == null:
+		return
+	var want := 1.0 if site.shed_door_open else 0.0
+	_door_open_t = move_toward(_door_open_t, want, dt * 1.2)
+	var s := MaasgroepSite.SHED
+	shed_door.position.x = float(s["door_d"]) - smoothstep(0.0, 1.0, _door_open_t) * (float(s["door_w"]) + 0.1)
 
 
 func _build_rwv() -> void:
-	# Rotterdamse Watersportvereniging: wit gebouw, rode band/kozijnen, donker dak met zonnepanelen.
-	var a0 := 8.0; var a1 := 30.0; var d0 := -62.0; var d1 := -46.0; var hw := 3.4
+	# Rotterdamse Watersportvereniging: wit met rode band, donker zadeldak met zonnepanelen.
+	var a0 := 26.0; var a1 := 37.0; var d0 := -38.0; var d1 := -15.0; var hw := 3.4
 	var ac := (a0 + a1) * 0.5; var dc := (d0 + d1) * 0.5
 	_box(Vector3(d1 - d0, hw, a1 - a0), dc, H + hw * 0.5, ac, _m_white())
 	_box(Vector3(d1 - d0 + 0.1, 0.35, a1 - a0 + 0.1), dc, H + hw - 0.2, ac, _m_red())
-	var pr := _prism(d1 - d0 + 0.8, a1 - a0 + 0.8, 2.6, dc, H + hw, ac, _m_roof())
-	pr.rotation.y = 0.0
-	_roof_slab(d1 - d0 - 2.0, dc, a0 + 1.0, H + hw + 0.3, ac - 1.0, H + hw + 2.2, _m_solar(), 0.05)
-	_roof_slab(d1 - d0 - 2.0, dc, a1 - 1.0, H + hw + 0.3, ac + 1.0, H + hw + 2.2, _m_solar(), 0.05)
+	_prism(d1 - d0 + 0.8, a1 - a0 + 0.8, 2.6, dc, H + hw, ac, _m_roof())
+	_roof_slab(d1 - d0 - 2.0, dc, a0 + 0.9, H + hw + 0.3, ac - 0.8, H + hw + 2.0, _m_solar(), 0.05)
+	_roof_slab(d1 - d0 - 2.0, dc, a1 - 0.9, H + hw + 0.3, ac + 0.8, H + hw + 2.0, _m_solar(), 0.05)
 	for k in 5:
-		var aa := a0 + 2.5 + float(k) * 4.2
-		_box(Vector3(0.06, 1.3, 2.2), d1 + 0.03, H + 1.8, aa, _m_glass())
-		_box(Vector3(0.08, 1.5, 2.4), d1 + 0.01, H + 1.8, aa, _m_red())
+		var dd := d0 + 2.5 + float(k) * 4.4
+		_box(Vector3(2.2, 1.3, 0.06), dd, H + 1.8, a0 - 0.03, _m_glass())
+		_box(Vector3(2.4, 1.5, 0.04), dd, H + 1.8, a0 - 0.01, _m_red())
+	_box(Vector3(0.06, 2.2, 6.0), d1 + 0.03, H + 1.6, ac, _m_glass())
+	var lbl := Label3D.new()
+	lbl.text = "R.W.V."
+	lbl.font_size = 96
+	lbl.pixel_size = 0.01
+	lbl.modulate = Color(0.75, 0.08, 0.08)
+	lbl.position = Vector3(d1 + 0.05, H + 2.9, ac)
+	lbl.rotation.y = PI * 0.5
+	root.add_child(lbl)
 
 
 func _build_stella_maris() -> void:
-	# Scoutinggroep Stella Maris (noordkant): bruin houten gebouw met een terras aan het water.
-	var a0 := -49.0; var a1 := -38.0; var d0 := -26.0; var d1 := -6.0; var hw := 5.6
+	# Scoutinggroep Stella Maris: bruin houten gebouw (twee lagen), plat dak, vuurplaats op het erf.
+	var a0 := -31.0; var a1 := -16.0; var d0 := -29.0; var d1 := -8.0; var hw := 5.6
 	var ac := (a0 + a1) * 0.5; var dc := (d0 + d1) * 0.5
-	_box(Vector3(d1 - d0, hw, a1 - a0), dc, H + hw * 0.5, ac, _m_clad())
+	_box(Vector3(d1 - d0, hw, a1 - a0), dc, H + hw * 0.5, ac, _mat("sm_clad", Color(0.42, 0.29, 0.18), 0.88, _stripe_tex(10, false, 0.07, 0.2), 0.7))
 	_box(Vector3(d1 - d0 + 0.6, 0.3, a1 - a0 + 0.6), dc, H + hw + 0.15, ac, _m_roof())
 	for k in 4:
 		for yy: float in [1.6, 4.2]:
 			var dd := d0 + 3.0 + float(k) * 4.8
 			_box(Vector3(1.8, 1.2, 0.06), dd, H + yy, a1 + 0.03, _m_glass())
 			_box(Vector3(2.0, 1.4, 0.04), dd, H + yy, a1 + 0.01, _m_white())
-	_box(Vector3(5.5, 0.14, a1 - a0), d1 + 2.75, H + 0.1, ac, _m_deck())
+	for k in 3:
+		_box(Vector3(0.06, 1.4, 2.4), d1 + 0.03, H + 4.2, a0 + 3.0 + float(k) * 4.5, _m_glass())
+	_box(Vector3(0.06, 2.3, 1.6), d1 + 0.03, H + 1.15, a1 - 3.0, _mat("door_sm", Color(0.2, 0.3, 0.55), 0.7))
+	# Vuurplaats (stenen kring) op het betonnen erf
+	var stone := _mat("stone", Color(0.45, 0.44, 0.42), 0.95)
+	for k in 10:
+		var ang := float(k) / 10.0 * TAU
+		_box(Vector3(0.35, 0.25, 0.35), -4.3 + cos(ang) * 1.1, H + 0.12, -7.8 + sin(ang) * 1.1, stone, ang)
+	_cyl(0.85, 0.04, -4.3, H + 0.04, -7.8, _mat("ash", Color(0.12, 0.11, 0.1), 1.0))
 
 
 func _build_tent() -> void:
-	var ac := 25.0; var dc := -26.0
-	_box(Vector3(7.0, 2.5, 5.5), dc, H + 1.25, ac, _m_white())
-	_prism(7.2, 5.7, 1.3, dc, H + 2.5, ac, _m_white())
+	var ac := 29.75; var dc := -9.0
+	_box(Vector3(8.0, 2.4, 3.5), dc, H + 1.2, ac, _m_white())
+	_prism(8.2, 3.7, 1.1, dc, H + 2.4, ac, _m_white())
 
 
-# ================================================================ vlaggen, kraan, ingang, bomen
+# ================================================================ vlaggen, kraan, hekken, ingang, bomen
 func _build_flags() -> void:
 	var specs := [
-		[-9.0, -16.0, [Color.html("#ae1c28"), Color.html("#ffffff"), Color.html("#21468b")]],
-		[-9.0, -19.0, [Color.html("#5a2d82"), Color.html("#f2c500"), Color.html("#5a2d82")]],
+		[-2.6, 1.0, [Color.html("#ae1c28"), Color.html("#ffffff"), Color.html("#21468b")]],
+		[-2.6, 2.8, [Color.html("#5a2d82"), Color.html("#f2c500"), Color.html("#5a2d82")]],
+		[-3.5, -13.0, [Color.html("#1d4f91"), Color.html("#ffffff"), Color.html("#1d4f91")]],
 	]
 	for s in specs:
 		var pivot := Node3D.new()
@@ -373,91 +331,80 @@ func _build_flags() -> void:
 
 
 func _build_mast_crane() -> void:
-	# Witte mastenkraan op de kade (om masten te strijken/zetten)
+	# Witte mastenkraan op de kade tussen het haventje en de RWV
 	var w := _m_white()
-	_box(Vector3(0.9, 0.3, 0.9), -1.2, H + 0.15, 6.0, _m_paving())
-	_cyl(0.11, 6.5, -1.2, H + 3.3, 6.0, w)
-	var boom := _cyl(0.07, 4.5, -0.2, H + 5.6, 6.0, w)
+	_box(Vector3(0.9, 0.3, 0.9), -1.2, H + 0.15, 22.0, _m_paving())
+	_cyl(0.11, 6.5, -1.2, H + 3.3, 22.0, w)
+	var boom := _cyl(0.07, 4.5, -0.2, H + 5.6, 22.0, w)
 	boom.rotation.z = -1.05
-	var stay := _cyl(0.02, 2.6, -0.6, H + 5.0, 6.0, _m_black())
+	var stay := _cyl(0.02, 2.6, -0.6, H + 5.0, 22.0, _m_black())
 	stay.rotation.z = 0.6
 
 
-func _build_entrance() -> void:
-	# Ingang aan de westkant: zwart stalen poorthek, gaashek langs de rand, lantaarnpaal.
-	var D0 := MaasgroepSite.D0
-	var blk := _m_black()
-	var fence := StandardMaterial3D.new()
-	var fimg := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
-	for y in 16:
-		for x in 16:
-			var on := x % 4 == 0 or y % 4 == 0
-			fimg.set_pixel(x, y, Color(0.12, 0.16, 0.13, 1.0 if on else 0.0))
-	fence.albedo_texture = ImageTexture.create_from_image(fimg)
-	fence.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	fence.cull_mode = BaseMaterial3D.CULL_DISABLED
-	fence.uv1_triplanar = true
-	fence.uv1_scale = Vector3.ONE * 2.0
-	fence.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	for seg in [[MaasgroepSite.A0, -2.0], [2.0, MaasgroepSite.A1]]:
-		var a0 := float(seg[0]); var a1 := float(seg[1])
-		_box(Vector3(0.04, 1.8, a1 - a0), D0 + 0.2, H + 0.9, (a0 + a1) * 0.5, fence)
-		var aa := a0
-		while aa <= a1:
-			_cyl(0.04, 1.9, D0 + 0.2, H + 0.95, aa, blk)
-			aa += 2.5
-	# Twee poortdelen met verticale spijlen
-	for s: float in [-1.0, 1.0]:
-		_box(Vector3(0.06, 0.06, 1.9), D0 + 0.2, H + 1.9, s * 1.0, blk)
-		_box(Vector3(0.06, 0.06, 1.9), D0 + 0.2, H + 0.15, s * 1.0, blk)
-		for k in 10:
-			_box(Vector3(0.03, 1.8, 0.03), D0 + 0.2, H + 1.0, s * (0.1 + float(k) * 0.19), blk)
-	for s: float in [-2.05, 2.05]:
-		_box(Vector3(0.12, 2.2, 0.12), D0 + 0.2, H + 1.1, s, blk)
-	# Lantaarnpaal en struiken langs het hek
-	var grey := _mat("lamp", Color(0.6, 0.62, 0.64), 0.5, null, 0.0, 0.5)
-	_cyl(0.07, 6.0, D0 - 1.5, H + 3.0, -4.0, grey)
-	_box(Vector3(0.6, 0.18, 0.3), D0 - 1.25, H + 6.0, -4.0, grey)
+func _build_fences_and_entrance() -> void:
+	# Hekken uit MaasgroepSite.walls (behalve de loodsmuren): grenzen tussen de terreinen + westrand
+	for w: Array in site.walls.slice(5):
+		_fence(float(w[0]), float(w[1]), float(w[2]), float(w[3]))
+	# Haag langs de grens met Stella Maris (aan hun kant)
 	var bush := _mat("bush", Color(0.20, 0.36, 0.14), 0.95)
-	for k in 14:
-		var aa := MaasgroepSite.A0 + 3.0 + float(k) * 5.8
-		if absf(aa) < 4.0:
-			continue
+	var dd := MaasgroepSite.D0 + 2.0
+	while dd < -2.0:
 		var b := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 1.2; sm.height = 1.8
+		sm.radius = 0.9; sm.height = 1.6
 		b.mesh = sm
 		b.material_override = bush
-		b.position = Vector3(D0 + 1.4, H + 0.6, aa)
+		b.position = Vector3(dd, H + 0.6, MaasgroepSite.B_SM - 0.9)
 		root.add_child(b)
+		dd += 1.6
+	# Zwart stalen poorthek bij de ingang (a 7..10), met lantaarnpaal
+	var D0 := MaasgroepSite.D0
+	var blk := _m_black()
+	for s: float in [7.75, 9.25]:
+		_box(Vector3(0.06, 0.06, 1.45), D0, H + 1.9, s, blk)
+		_box(Vector3(0.06, 0.06, 1.45), D0, H + 0.15, s, blk)
+		for k in 8:
+			_box(Vector3(0.03, 1.8, 0.03), D0, H + 1.0, s - 0.63 + float(k) * 0.18, blk)
+	for s: float in [7.0, 10.0]:
+		_box(Vector3(0.12, 2.2, 0.12), D0, H + 1.1, s, blk)
+	var grey := _mat("lamp", Color(0.6, 0.62, 0.64), 0.5, null, 0.0, 0.5)
+	_cyl(0.07, 6.0, D0 + 1.5, H + 3.0, 11.5, grey)
+	_box(Vector3(0.6, 0.18, 0.3), D0 + 1.75, H + 6.0, 11.5, grey)
+	var sign := Label3D.new()
+	sign.text = "Scouting Maasgroep 18"
+	sign.font_size = 72
+	sign.pixel_size = 0.006
+	sign.modulate = Color(0.95, 0.95, 0.9)
+	sign.outline_modulate = Color(0.1, 0.2, 0.1)
+	sign.position = Vector3(D0 - 0.08, H + 2.5, 8.5)
+	sign.rotation.y = PI * 0.5
+	root.add_child(sign)
 
 
-func _tree(d: float, a: float, h: float, r: float, col: Color, key: String) -> void:
-	_cyl(0.22, h * 0.55, d, H + h * 0.27, a, _mat("trunk", Color(0.30, 0.24, 0.18), 0.95))
-	var cm := _mat(key, col, 0.95)
-	for k in 3:
-		var c := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = r; sm.height = r * 1.6
-		c.mesh = sm
-		c.material_override = cm
-		c.position = Vector3(d + (float(k) - 1.0) * r * 0.45, H + h * 0.62 + float(k % 2) * r * 0.4, a + float(k % 2) * r * 0.3 - r * 0.15)
-		root.add_child(c)
-
-
-func _build_trees_and_tables() -> void:
+func _build_trees_and_props() -> void:
 	var leaf := Color(0.25, 0.42, 0.16)
-	for t in [[-62.0, -30.0, 13.0, 3.4], [-70.0, -14.0, 14.0, 3.8], [-44.0, -34.0, 12.0, 3.0], [-34.0, 9.0, 10.0, 2.6], [-70.0, 6.0, 13.0, 3.4], [-40.0, 30.0, 11.0, 3.0], [-74.0, 22.0, 12.0, 3.2], [-50.0, -46.0, 12.0, 3.2]]:
+	for t in [[-46.0, -26.0, 13.0, 3.4], [-40.0, -12.0, 12.0, 3.0], [-47.0, 16.0, 13.0, 3.6], [-33.0, 21.0, 10.0, 2.8], [-45.0, 31.0, 12.0, 3.2], [-48.0, 2.0, 11.0, 3.0], [-21.0, 20.5, 9.0, 2.6]]:
 		_tree(float(t[0]), float(t[1]), float(t[2]), float(t[3]), leaf, "leaf")
-	_tree(-8.0, -9.0, 6.0, 2.0, Color(0.93, 0.70, 0.80), "blossom")   # bloesemboom bij de hal
+	_tree(-12.0, 21.5, 6.0, 2.0, Color(0.93, 0.70, 0.80), "blossom")   # bloesemboom bij het haventje
 	var wood := _mat("table", Color(0.55, 0.38, 0.22), 0.85)
-	for p in [[-20.0, -28.0], [-24.0, -22.0], [-18.0, -18.0]]:
+	for p in [[-28.0, 18.0], [-24.0, 20.5], [-20.0, -9.0], [-14.0, -6.0]]:
 		var d := float(p[0]); var a := float(p[1])
 		_box(Vector3(0.8, 0.06, 2.0), d, H + 0.75, a, wood)
 		for s: float in [-0.7, 0.7]:
 			_box(Vector3(0.3, 0.05, 2.0), d + s, H + 0.45, a, wood)
 		for s: float in [-0.8, 0.8]:
 			_box(Vector3(1.6, 0.72, 0.08), d, H + 0.38, a + s, wood)
+	# Blauwe bootje op een trailer op het grasveld (satellietfoto)
+	var tr := Node3D.new()
+	tr.position = Vector3(-16.6, H, 19.8)
+	tr.rotation.y = 0.3
+	root.add_child(tr)
+	_box(Vector3(3.6, 0.08, 0.1), 0.0, 0.45, -0.6, _m_black(), 0.0, tr)
+	_box(Vector3(3.6, 0.08, 0.1), 0.0, 0.45, 0.6, _m_black(), 0.0, tr)
+	for s: float in [-0.75, 0.75]:
+		_cyl(0.28, 0.18, -0.3, 0.28, s, _m_black(), tr).rotation.x = PI * 0.5
+	_box(Vector3(3.4, 0.55, 1.4), 0.0, 0.8, 0.0, _mat("blue_boat", Color(0.12, 0.30, 0.62), 0.5), 0.0, tr)
+	_box(Vector3(3.3, 0.06, 1.3), 0.0, 1.08, 0.0, _m_white(), 0.0, tr)
 
 
 # ================================================================ boten
@@ -465,18 +412,45 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 	for b: Dictionary in site.berths:
 		var wp := site.to_world(float(b["a"]), float(b["d"]))
 		var yaw := site.yaw_of(b["dir"])
-		if b["kind"] == "bink":
-			var bink := _build_ms_bink()
-			bink.position = Vector3(wp.x, 0.0, wp.y)
-			bink.rotation.y = yaw
-			add_child(bink)
+		var kind: String = b["kind"]
+		var g: Node3D = null
+		var y := 0.0
+		if kind == "bink":
+			g = _build_ms_bink()
+		elif kind == "wit" or kind == "motor":
+			g = _small_boat(kind == "motor")
 		elif boat_builder != null:
 			var vb := boat_builder.build_lelievlet({"logo": false, "crew": false, "low_detail": true, "sails": false})
-			var g: Node3D = vb["group"]
-			g.position = Vector3(wp.x, 0.1, wp.y)
-			g.rotation.y = yaw
-			add_child(g)
+			g = vb["group"]
+			y = 0.1
 			moored.append(g)
+		if g == null:
+			continue
+		g.position = Vector3(wp.x, y, wp.y)
+		g.rotation.y = yaw
+		add_child(g)
+
+
+## Witte sloep / motorboot van Stella Maris (eenvoudig): romp, spitse boeg, blauwe streep, dek.
+func _small_boat(motor: bool) -> Node3D:
+	var g := Node3D.new()
+	var L := 6.4 if motor else 4.8
+	var B := 2.2 if motor else 1.7
+	var wh := _mat("boat_white", Color(0.93, 0.93, 0.92), 0.45)
+	var hl := L - B * 0.7
+	_box(Vector3(hl, 0.75, B), -B * 0.35, 0.15, 0.0, wh, 0.0, g)
+	var bs := B / sqrt(2.0)
+	_box(Vector3(bs, 0.75, bs), hl * 0.5 - B * 0.35, 0.15, 0.0, wh, PI * 0.25, g)
+	_box(Vector3(hl + 0.02, 0.08, B + 0.02), -B * 0.35, 0.3, 0.0, _mat("boat_stripe", Color(0.10, 0.25, 0.55), 0.5), 0.0, g)
+	_box(Vector3(hl - 0.3, 0.04, B - 0.2), -B * 0.35, 0.5, 0.0, _mat("boat_deck", Color(0.80, 0.78, 0.72), 0.8), 0.0, g)
+	if motor:
+		_box(Vector3(2.0, 1.0, B - 0.5), 0.4, 1.0, 0.0, wh, 0.0, g)
+		_box(Vector3(0.05, 0.5, B - 0.7), 1.42, 1.15, 0.0, _m_glass(), 0.0, g)
+		_box(Vector3(0.35, 0.8, 0.35), -L * 0.5 + 0.25, 0.7, 0.0, _m_black(), 0.0, g)
+	else:
+		_box(Vector3(0.25, 0.1, B - 0.2), -0.3, 0.6, 0.0, _m_white(), 0.0, g)
+		_box(Vector3(0.25, 0.1, B - 0.2), -1.4, 0.6, 0.0, _m_white(), 0.0, g)
+	return g
 
 
 ## MS Bink: lang woonschip, donkerrode romp met zwarte onderkant, crème opbouw met
@@ -521,6 +495,7 @@ func _build_ms_bink() -> Node3D:
 
 # ================================================================ elk frame
 func update(sim_t: float, wind_vec: Vector2) -> void:
+	_update_shed(1.0 / 60.0)
 	for f: Dictionary in flags:
 		var pivot: Node3D = f["pivot"]
 		pivot.global_rotation.y = -atan2(wind_vec.y, wind_vec.x)

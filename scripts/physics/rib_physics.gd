@@ -65,6 +65,8 @@ var trim_angle := 0.0             # rad, boeg omhoog = +
 var thrust := 0.0
 var impact_count := 0
 var on_land := false
+## Optioneel: func(x, z) -> bool, true = hier is water ook al zegt de meerdata land (bv. een insteekhaventje)
+var water_override: Callable
 
 # Bodempunten (boot-lokaal) en hun oppervlak/normaal
 var _pts: Array[Vector3] = []
@@ -210,7 +212,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 
 	# Wal (land_sdf) en vaste obstakels (kade, steigers, boten)
 	on_land = false
-	if lake != null:
+	if lake != null and not (water_override.is_valid() and bool(water_override.call(pos.x, pos.z))):
 		var s := lake.land_sdf(pos.x, pos.z)
 		if s > -1.2:
 			on_land = true

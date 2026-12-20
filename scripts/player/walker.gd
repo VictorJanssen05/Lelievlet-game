@@ -72,6 +72,8 @@ func surface_at(x: float, z: float) -> Dictionary:
 	var dh := site.deck_h(x, z)
 	if not is_nan(dh):
 		return {"h": dh, "water": false}
+	if site.near_inlet(x, z, 0.0):
+		return {"h": -1.4, "water": true}
 	var g := ground_mesh_h(x, z)
 	return {"h": maxf(g, -0.45), "water": false} if g > -0.45 else {"h": g, "water": true}
 
@@ -238,6 +240,14 @@ func update(dt: float) -> void:
 		hdg += clampf(atan2(sin(want - hdg), cos(want - hdg)), -dt * 9.0, dt * 9.0)
 	var nx := clampf(p.x + sin(hdg) * speed * dt, -1150.0, 1150.0)
 	var nz := clampf(p.z - cos(hdg) * speed * dt, -1150.0, 1150.0)
+	if site.blocked(nx, nz):   # muren, hekken en gebouwen: langs de muur schuiven
+		if not site.blocked(nx, p.z):
+			nz = p.z
+		elif not site.blocked(p.x, nz):
+			nx = p.x
+		else:
+			nx = p.x; nz = p.z
+		speed *= 0.85
 	var s := surface_at(nx, nz)
 	if not (float(s["h"]) - p.y > 0.55 and not swim and not air):   # a step up > 0.55 m needs a jump (or swimming)
 		p.x = nx; p.z = nz

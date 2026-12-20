@@ -52,7 +52,7 @@ func _run() -> void:
 	var site: MaasgroepSite = m.world_builder.site
 	_assert(site != null and m.world_builder.site_builder != null, "terrein gebouwd")
 	_assert(m.phys.static_obstacles.size() >= 20, "kade, steigers en boten zijn botsbaar (%d obstakels)" % m.phys.static_obstacles.size())
-	_assert(m.world_builder.moored.size() >= 20, "%d vletten afgemeerd" % m.world_builder.moored.size())
+	_assert(m.world_builder.moored.size() >= 12, "%d lelievletten afgemeerd" % m.world_builder.moored.size())
 	_assert(m.world_builder.site_builder.find_child("MSBink", true, false) != null, "MS Bink ligt aan de steiger")
 
 	# Omrekenen heen en terug
@@ -65,6 +65,23 @@ func _run() -> void:
 	_assert(absf(site.deck_h(j.x, j.y) - MaasgroepSite.JETTY_H) < 1e-4, "op de onderste steiger sta je op het dek")
 	var wt := site.to_world(4.0, 20.0)
 	_assert(is_nan(site.deck_h(wt.x, wt.y)), "tussen de steigers is water")
+	var inl := site.to_world(18.6, -4.0)
+	_assert(is_nan(site.deck_h(inl.x, inl.y)) and site.near_inlet(inl.x, inl.y, 0.0), "in het insteekhaventje is water")
+	# Gebouwen, hekken en de loods (lopen)
+	var hall := site.to_world(7.0, -12.0)
+	_assert(site.blocked(hall.x, hall.y), "door de A-framehal loop je niet heen")
+	var pad := site.to_world(8.5, -45.0)
+	_assert(not site.blocked(pad.x, pad.y), "het pad vanaf de poort is vrij")
+	var hek := site.to_world(MaasgroepSite.B_SM, -20.0)
+	_assert(site.blocked(hek.x, hek.y), "hek tussen Maasgroep 18 en Stella Maris")
+	var deur := site.to_world(float(MaasgroepSite.SHED["a1"]), float(MaasgroepSite.SHED["door_d"]))
+	site.shed_door_open = false
+	var dicht := site.blocked(deur.x, deur.y)
+	site.shed_door_open = true
+	_assert(dicht and not site.blocked(deur.x, deur.y), "loodsdeur dicht = muur, open = doorgang")
+	site.shed_door_open = false
+	var binnen := site.to_world(3.5, -30.0)
+	_assert(site.in_shed(binnen.x, binnen.y) and not site.blocked(binnen.x, binnen.y), "binnen in de loods kun je lopen")
 	# Geen bomen of villa's van de rest van de wereld op het terrein (startplek, kade)
 	_assert(not site.contains(float(m.lake.start_point["x"]), float(m.lake.start_point["z"])), "startplek ligt op het water, niet op de kade")
 
@@ -78,15 +95,15 @@ func _run() -> void:
 	w_.enabled = false
 	w_.on_foot = false
 	w_.moor = null
-	var r1: Array = await _ram(m, -14.0, 6.5, Vector2(0, -1), 3.5, 360)
+	var r1: Array = await _ram(m, -3.0, 7.0, Vector2(0, -1), 3.5, 360)
 	_assert(float(r1[0][1]) > 0.5, "met 3,5 m/s recht op de kade: rompmidden blijft vóór de kade (d min = %.2f m)" % float(r1[0][1]))
 	_assert(int(r1[1]) > 0, "botsing met de kade geregistreerd")
 	var r2: Array = await _ram(m, 20.0, 32.0, Vector2(-1, 0), 3.0, 240)
 	_assert(float(r2[0][0]) > 12.0 + 1.2, "dwars op de onderste steiger: niet erdoorheen (a min = %.2f)" % float(r2[0][0]))
 	var r3: Array = await _ram(m, 26.0, 14.0, Vector2(-1, 0), 3.0, 240)
 	_assert(float(r3[0][0]) > 12.0 + 1.2 + MaasgroepSite.BINK_BEAM, "op MS Bink af: niet erdoorheen (a min = %.2f)" % float(r3[0][0]))
-	var r4: Array = await _ram(m, 36.0, -20.0, Vector2(-1, 0), 3.0, 240)
-	_assert(float(r4[0][0]) > MaasgroepSite.A1 + 0.5, "op de zuidkade af: niet erdoorheen (a min = %.2f)" % float(r4[0][0]))
+	var r4: Array = await _ram(m, -2.0, 20.0, Vector2(-1, 0), 3.0, 240)
+	_assert(float(r4[0][0]) > -8.0, "dwars op de steiger van Stella Maris: niet erdoorheen (a min = %.2f)" % float(r4[0][0]))
 	_assert(not is_nan(m.phys.pos.x), "fysica blijft stabiel (geen NaN)")
 
 	print("\n=== DONE: %d failure(s) ===" % _failures)
