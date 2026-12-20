@@ -178,6 +178,10 @@ func _test_scene() -> void:
 	_assert(main != null and main.get("explain") is ExplainOverlays, "main.gd heeft een ExplainOverlays")
 	if main == null or not (main.get("explain") is ExplainOverlays):
 		return
+	if main.walker.on_foot:
+		main.walker._board()   # de pijlen zijn er alleen als je in de boot zit
+		for i in 3:
+			await process_frame
 	var btn: Button = main.hud.btn_explain
 	_assert(btn != null and btn.text == "Pijlen (X)", "HUD-knop 'Pijlen (X)'")
 	btn.pressed.emit()

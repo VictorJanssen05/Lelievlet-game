@@ -8,7 +8,8 @@ extends RefCounted
 ##   ----   hek (gescheiden terreinen)
 ##   midden Maasgroep 18: hoofdgebouw met de ingang in de binnenhoek, Ravennest, welpenlokaal,
 ##          groene loods tegen het hek, grasveld, vlonder, insteekhaventje met hellinkje,
-##          onderste steiger met lelievletten (noordkant) en MS Bink (zuidkant).
+##          onderste steiger met lelievletten (noordkant) en het wachtschip Avontuur (zuidkant);
+##          MS Bink staat op de kant, voor het balkon van het hoofdgebouw.
 ##   ----   haag
 ##   zuid   Rotterdamse Watersportvereniging met witte tent.
 ##
@@ -36,8 +37,9 @@ const HELLING_D := -10.0      # hier is het hellinkje te ondiep voor een boot
 
 const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
-const BINK_LEN := 25.0
-const BINK_BEAM := 4.6
+const WACHT_LEN := 25.0
+const WACHT_BEAM := 4.6
+const BINK := Vector2(7.8, -6.1)   # MS Bink op de kant, voor het balkon (a, d); boeg naar het haventje
 
 ## Groene loods (Maasgroep 18): hol gebouw tegen het hek, met de schuifdeur aan de noordkant (a0)
 const SHED := {"a0": 22.0, "a1": 29.0, "d0": -47.0, "d1": -36.5, "h": 2.9, "door_d": -39.9, "door_w": 2.2}
@@ -48,7 +50,7 @@ var v := Vector2(0, 1)       # wereld-richting van +a (langs de kade)
 
 ## Steigers in site-lokaal: [a1, d1, a2, d2, breedte]
 var jetties: Array = []
-## Ligplaatsen: {"a", "d", "dir": Vector2(da, dd) richting van de boeg, "kind": "vlet" | "wit" | "motor" | "bink"}
+## Ligplaatsen: {"a", "d", "dir": Vector2(da, dd) richting van de boeg, "kind": "vlet" | "wit" | "motor" | "wachtschip"}
 var berths: Array = []
 ## Massieve gebouwen: {"name", "a0", "a1", "d0", "d1"} (niet doorheen lopen)
 var buildings: Array = []
@@ -98,12 +100,12 @@ func _layout() -> void:
 	# Onderste steiger, noordkant: 10 lelievletten zij aan zij, kop naar het noorden
 	for k in 10:
 		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 13.5 + 2.6 * float(k), "dir": Vector2(-1, 0), "kind": "vlet"})
-	# Onderste steiger, zuidkant: MS Bink langszij, kop het water op (vrij van de monding van het haventje)
-	berths.append({"a": 12.0 + 0.9 + BINK_BEAM * 0.5 + 0.3, "d": 5.5 + BINK_LEN * 0.5, "dir": Vector2(0, 1), "kind": "bink"})
+	# Onderste steiger, zuidkant: wachtschip Avontuur langszij, kop het water op (vrij van de monding van het haventje)
+	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, 1), "kind": "wachtschip"})
 	# RWV: drie witte boten met de kop naar de kade (satellietfoto, onderrand)
 	for aa: float in [32.0, 35.4, 38.8]:
 		berths.append({"a": aa, "d": 3.2, "dir": Vector2(0, -1), "kind": "wit"})
-	# Jouw vlet: zuidkant van de onderste steiger, voorbij MS Bink, kop het water op
+	# Jouw vlet: zuidkant van de onderste steiger, voorbij het wachtschip, kop het water op
 	player_berth = {"a": 12.0 + 0.9 + VLET_HALF_BEAM + 0.4, "d": 34.0, "dir": Vector2(0, 1)}
 	player_spawn = Vector2(12.0, 31.8)
 
@@ -112,6 +114,7 @@ func _layout() -> void:
 			["stella_maris", -18.5, -10.0, -32.0, -10.0],
 			["hal", 2.3, 13.3, -20.7, -11.0], ["hal_kop_noord", 2.3, 4.6, -11.0, -9.5], ["hal_kop_zuid", 11.0, 13.3, -11.0, -9.5],
 			["hal_west", 2.3, 7.8, -26.2, -20.7], ["wenteltrap", 11.6, 13.3, -9.5, -7.7],
+			["ms_bink", BINK.x - 4.75, BINK.x + 4.0, BINK.y - 1.5, BINK.y + 1.5],
 			["ravennest", 2.6, 8.7, -39.2, -30.4], ["ravennest_deur", 2.6, 7.1, -30.4, -26.2],
 			["tussengang", 2.6, 7.6, -40.6, -39.2], ["welpen", 3.4, 16.0, -47.0, -40.6],
 			["afdak", 24.2, 29.0, -36.5, -33.0], ["fietsen", 26.9, 28.3, -32.3, -28.4], ["fietsen2", 24.8, 26.2, -32.3, -30.1],
@@ -263,8 +266,14 @@ func obstacles() -> Array:
 		out.append(_cap(j[0], j[1], j[2], j[3], float(j[4]) * 0.5))
 	for b: Dictionary in berths:
 		var kind: String = b["kind"]
-		var half := (BINK_LEN * 0.5 - BINK_BEAM * 0.5) if kind == "bink" else (VLET_HALF_LEN - VLET_HALF_BEAM)
-		var r := (BINK_BEAM * 0.5) if kind == "bink" else (1.1 if kind == "motor" else VLET_HALF_BEAM)
+		var r := VLET_HALF_BEAM
+		var half := VLET_HALF_LEN - r
+		if kind == "wachtschip":
+			r = WACHT_BEAM * 0.5
+			half = WACHT_LEN * 0.5 - r
+		elif kind == "motor":
+			r = 1.1
+			half = VLET_HALF_LEN - VLET_HALF_BEAM
 		var dir: Vector2 = b["dir"]
 		out.append(_cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r))
 	return out

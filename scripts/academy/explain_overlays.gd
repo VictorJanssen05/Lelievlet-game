@@ -158,6 +158,8 @@ static func compute(phys: BoatPhysics, env: EnvState) -> Dictionary:
 # ---------------------------------------------------------------- per frame
 
 func _process(_delta: float) -> void:
+	if _panel_layer != null:
+		_panel_layer.visible = active and _in_vlet()
 	if active and main != null and main.get("phys") != null:
 		update_from(main.phys, main.env)
 
@@ -167,15 +169,20 @@ func update_from(phys: BoatPhysics, env: EnvState) -> void:
 	for id in _arrows:
 		var a: Dictionary = _arrows[id]
 		var e: Dictionary = last.get(id, {})
-		var show := active and bool(layers_on[ARROW_LAYER[id]]) and not e.is_empty()
+		var show := active and _in_vlet() and bool(layers_on[ARROW_LAYER[id]]) and not e.is_empty()
 		if show:
 			(a["label"] as Label3D).text = str(e["text"])
 			show = _place_arrow(a, e["from"], e["to"])
 		(a["root"] as Node3D).visible = show
 
 
+## De pijlen horen bij het zeilen: niet als je te voet bent of in de RIB zit.
+func _in_vlet() -> bool:
+	return main == null or not main.has_method("in_vlet") or main.in_vlet()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo):
+	if not (event is InputEventKey and event.pressed and not event.echo) or not _in_vlet():
 		return
 	if event.keycode == KEY_X:
 		toggle()

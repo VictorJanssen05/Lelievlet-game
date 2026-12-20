@@ -130,7 +130,7 @@ func handle_key(ev: InputEventKey) -> bool:
 func update(_dt: float) -> void:
 	_cur = _find()
 	var cam: Camera3D = main.get("camera")
-	if _cur.is_empty() or cam == null or cam.is_position_behind(_cur["pos"]):
+	if _cur.is_empty() or main.hud.hulp_open() or cam == null or cam.is_position_behind(_cur["pos"]):
 		_box.visible = false
 		return
 	_key.text = _cur["key"]

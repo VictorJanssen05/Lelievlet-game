@@ -2,13 +2,13 @@ class_name MaasgroepBuilder
 extends MaasgroepParts
 ## 3D-terreinen aan de haven volgens MaasgroepSite. De gebouwen, grond, het gras en de bomen maakt
 ## Terrein (scripts/world/terrein/, naar de goedgekeurde 3D-schets); hier staan de kade, steigers, de binnenkant
-## en schuifdeur van de loods, vlaggen, mastenkraan, hekken en alle afgemeerde boten met MS Bink.
+## en schuifdeur van de loods, vlaggen, mastenkraan, hekken en alle afgemeerde boten met het wachtschip Avontuur, en MS Bink op de kant.
 ## Alles in site-lokale assen (X = d, Z = a); bouwstenen en materialen in MaasgroepParts.
 
 var terrein: Terrein
 var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
-var details: HarbourDetails    # meertouwen, stootkussens, eenden, waterlelies, clubhuisbord
+var details: HarbourDetails    # meertouwen, stootkussens, eenden, waterlelies
 var scouts: ShoreScouts        # scouts aan wal (zitten, kletsen, lopen)
 
 
@@ -31,6 +31,11 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	_build_mast_crane()
 	_build_fences_and_entrance()
 	_build_boats(boat_builder)
+	# MS Bink staat op bokken voor het balkon, met de boeg naar het haventje
+	var bink := BinkBuilder.new().build(tm)
+	bink.position = Vector3(MaasgroepSite.BINK.y, H + BinkBuilder.OP_DE_KANT, MaasgroepSite.BINK.x)
+	bink.rotation.y = -PI * 0.5
+	root.add_child(bink)
 	details = HarbourDetails.new()
 	details.build_details(site, lake)
 	add_child(details)
@@ -220,8 +225,8 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		var kind: String = b["kind"]
 		var g: Node3D = null
 		var y := 0.0
-		if kind == "bink":
-			g = _build_ms_bink()
+		if kind == "wachtschip":
+			g = _build_wachtschip()
 		elif kind == "wit" or kind == "motor":
 			g = _small_boat(kind == "motor")
 		elif boat_builder != null:
@@ -258,14 +263,14 @@ func _small_boat(motor: bool) -> Node3D:
 	return g
 
 
-## MS Bink: lang woonschip, donkerrode romp met zwarte onderkant, crème opbouw met
+## Wachtschip Avontuur: lang woonschip, donkerrode romp met zwarte onderkant, crème opbouw met
 ## patrijspoorten, stuurhut achter, zonnepaneel en gele berghoutstreep. Lokaal +X = boeg.
-func _build_ms_bink() -> Node3D:
+func _build_wachtschip() -> Node3D:
 	var g := Node3D.new()
-	g.name = "MSBink"
-	var L := MaasgroepSite.BINK_LEN; var B := MaasgroepSite.BINK_BEAM
-	var hull_red := _mat("bink_red", Color(0.42, 0.08, 0.08), 0.6)
-	var cream := _mat("bink_cream", Color(0.88, 0.80, 0.62), 0.7)
+	g.name = "Avontuur"
+	var L := MaasgroepSite.WACHT_LEN; var B := MaasgroepSite.WACHT_BEAM
+	var hull_red := _mat("wacht_red", Color(0.42, 0.08, 0.08), 0.6)
+	var cream := _mat("wacht_cream", Color(0.88, 0.80, 0.62), 0.7)
 	_box(Vector3(L - 3.0, 1.1, B), -1.5, -0.25, 0.0, _m_black(), 0.0, g)
 	_box(Vector3(L - 3.0, 1.0, B), -1.5, 0.75, 0.0, hull_red, 0.0, g)
 	# Spitse boeg: ruit (45° gedraaide doos) waarvan de voorste helft uit de romp steekt
@@ -273,10 +278,10 @@ func _build_ms_bink() -> Node3D:
 	_box(Vector3(bs, 1.1, bs), L * 0.5 - 3.0, -0.25, 0.0, _m_black(), PI * 0.25, g)
 	_box(Vector3(bs, 1.0, bs), L * 0.5 - 3.0, 0.75, 0.0, hull_red, PI * 0.25, g)
 	_box(Vector3(bs - 0.07, 0.08, bs - 0.07), L * 0.5 - 3.0, 1.28, 0.0, _m_deck(), PI * 0.25, g)
-	_box(Vector3(L - 2.8, 0.12, B + 0.04), -1.5, 1.1, 0.0, _mat("bink_yellow", Color(0.95, 0.72, 0.10), 0.5), 0.0, g)
+	_box(Vector3(L - 2.8, 0.12, B + 0.04), -1.5, 1.1, 0.0, _mat("wacht_yellow", Color(0.95, 0.72, 0.10), 0.5), 0.0, g)
 	_box(Vector3(L - 3.4, 0.08, B - 0.1), -1.5, 1.28, 0.0, _m_deck(), 0.0, g)
 	_box(Vector3(14.0, 1.4, B - 1.2), -1.0, 1.95, 0.0, cream, 0.0, g)
-	_box(Vector3(14.4, 0.12, B - 0.9), -1.0, 2.7, 0.0, _mat("bink_roof", Color(0.45, 0.30, 0.18), 0.7), 0.0, g)
+	_box(Vector3(14.4, 0.12, B - 0.9), -1.0, 2.7, 0.0, _mat("wacht_roof", Color(0.45, 0.30, 0.18), 0.7), 0.0, g)
 	_box(Vector3(2.2, 0.05, 1.6), 1.5, 2.8, 0.0, _m_solar(), 0.0, g)
 	for k in 8:
 		for s: float in [-1.0, 1.0]:
@@ -284,17 +289,20 @@ func _build_ms_bink() -> Node3D:
 			p.rotation.x = PI * 0.5
 	# Stuurhut achter
 	_box(Vector3(2.8, 2.2, B - 1.2), -10.0, 2.35, 0.0, cream, 0.0, g)
-	_box(Vector3(3.0, 0.14, B - 0.9), -10.0, 3.5, 0.0, _mat("bink_roof", Color(0.45, 0.30, 0.18), 0.7), 0.0, g)
+	_box(Vector3(3.0, 0.14, B - 0.9), -10.0, 3.5, 0.0, _mat("wacht_roof", Color(0.45, 0.30, 0.18), 0.7), 0.0, g)
 	_box(Vector3(0.05, 0.8, B - 1.6), -8.58, 2.9, 0.0, _m_glass(), 0.0, g)
-	# Naambord
-	var lbl := Label3D.new()
-	lbl.text = "MS BINK"
-	lbl.font_size = 64
-	lbl.pixel_size = 0.006
-	lbl.modulate = Color(0.95, 0.95, 0.95)
-	lbl.outline_modulate = Color(0.1, 0.1, 0.1)
-	lbl.position = Vector3(L * 0.5 - 4.5, 0.75, B * 0.5 + 0.03)
-	g.add_child(lbl)
+	# Naam op beide boegen
+	for zij: float in [-1.0, 1.0]:
+		var lbl := Label3D.new()
+		lbl.text = "AVONTUUR"
+		lbl.font_size = 64
+		lbl.pixel_size = 0.006
+		lbl.modulate = Color(0.95, 0.95, 0.95)
+		lbl.outline_modulate = Color(0.1, 0.1, 0.1)
+		lbl.double_sided = false
+		lbl.position = Vector3(L * 0.5 - 5.0, 0.75, zij * (B * 0.5 + 0.03))
+		lbl.rotation.y = 0.0 if zij > 0.0 else PI
+		g.add_child(lbl)
 	return g
 
 

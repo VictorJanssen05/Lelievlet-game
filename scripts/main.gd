@@ -80,6 +80,10 @@ var cam_tgt: Vector3 = Vector3.ZERO
 var _dragging: bool = false
 
 
+## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_K, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T]
+
+
 func _ready() -> void:
 	# 1. Core data, environment & 3D VLM+FSI+Hydro physics
 	env = EnvState.new()
@@ -381,9 +385,16 @@ func _sync_hud_buttons(sound_on: bool) -> void:
 	hud.set_button_states(CAM_MODES[cam_mode], float(input_state["board"]) > 0.5, str(input_state["jib_mode"]), sound_on, heatmap_on, streamlines_on, bool(input_state["bailing"]))
 
 
+## Zit je aan het roer van de lelievlet (niet te voet en niet in de RIB)? Alleen dan werken de zeilknoppen.
+func in_vlet() -> bool:
+	return not (walker != null and walker.on_foot) and not (tender != null and tender.driving)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if tender != null and tender.handle_key(event):
+			return
+		if event.keycode in ZEILTOETSEN and not in_vlet():
 			return
 		match event.keycode:
 			KEY_ESCAPE:
@@ -437,10 +448,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		cam_idle = 0.0
 
 
-func _process(delta: float) -> void:
-	var dt := clampf(delta, 0.0, 0.05)
-	frame_idx += 1
-
+func _boot_toetsen(dt: float) -> void:
 	# Keyboard rudder, sheets, sail trims & crew movement
 	var kr := 0.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
@@ -504,11 +512,20 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_6):
 		input_state["jib_lead"] = clampf(float(input_state["jib_lead"]) + dt * 0.4, 0.0, 1.0)
 
-	# On foot: WASD walks (walker.gd), the boat is unmanned (sheets let go, rudder straight)
+
+func _process(delta: float) -> void:
+	var dt := clampf(delta, 0.0, 0.05)
+	frame_idx += 1
+
 	var walking := walker != null and walker.on_foot
 	var driving := tender != null and tender.driving
+	hud.set_aan_boord(not walking)
+	# On foot: WASD walks (walker.gd), the boat is unmanned (sheets let go, rudder straight)
 	if walking or driving:
 		walker.unmanned_input(input_state)
+		assist_hold = null
+	else:
+		_boot_toetsen(dt)
 
 	# Slow natural wind shifts
 	env.wind_from = env.wind_base_from + 0.07 * sin(env.sim_time / 47.0) + 0.04 * sin(env.sim_time / 13.7 + 1.0)

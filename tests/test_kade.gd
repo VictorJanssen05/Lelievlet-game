@@ -53,7 +53,8 @@ func _run() -> void:
 	_assert(site != null and m.world_builder.site_builder != null, "terrein gebouwd")
 	_assert(m.phys.static_obstacles.size() >= 20, "kade, steigers en boten zijn botsbaar (%d obstakels)" % m.phys.static_obstacles.size())
 	_assert(m.world_builder.moored.size() >= 12, "%d lelievletten afgemeerd" % m.world_builder.moored.size())
-	_assert(m.world_builder.site_builder.find_child("MSBink", true, false) != null, "MS Bink ligt aan de steiger")
+	_assert(m.world_builder.site_builder.find_child("MSBink", true, false) != null, "MS Bink staat op de kant")
+	_assert(m.world_builder.site_builder.find_child("Avontuur", true, false) != null, "wachtschip Avontuur ligt aan de steiger")
 
 	# Omrekenen heen en terug
 	var w := site.to_world(-12.5, 7.25)
@@ -70,10 +71,10 @@ func _run() -> void:
 	# Gebouwen, hekken en de loods (lopen)
 	var hall := site.to_world(7.0, -12.0)
 	_assert(site.blocked(hall.x, hall.y), "door het hoofdgebouw loop je niet heen")
-	for pt: Vector2 in [Vector2(3.0, -22.0), Vector2(5.0, -35.0), Vector2(8.0, -43.0), Vector2(35.0, -25.0)]:
+	for pt: Vector2 in [Vector2(3.0, -22.0), Vector2(5.0, -35.0), Vector2(8.0, -43.0), Vector2(35.0, -25.0), MaasgroepSite.BINK]:
 		var g := site.to_world(pt.x, pt.y)
 		_assert(site.blocked(g.x, g.y), "gebouw op a %.0f, d %.0f is dicht" % [pt.x, pt.y])
-	for pt: Vector2 in [Vector2(20.0, -40.0), Vector2(14.0, -28.0), Vector2(9.0, -24.0), Vector2(10.0, -5.0), Vector2(16.0, -12.0)]:
+	for pt: Vector2 in [Vector2(20.0, -40.0), Vector2(14.0, -28.0), Vector2(9.0, -24.0), Vector2(10.0, -3.0), Vector2(8.0, -8.3), Vector2(16.0, -12.0)]:
 		var g := site.to_world(pt.x, pt.y)
 		_assert(not site.blocked(g.x, g.y), "vrije loop op a %.0f, d %.0f (poort, erf, ingang, vlonder)" % [pt.x, pt.y])
 	var pad := site.to_world(20.0, -47.0)
@@ -97,7 +98,7 @@ func _run() -> void:
 	await _wait(30)
 	_assert(m.phys.impact_count == 0, "eigen vlet raakt niets aan zijn ligplaats")
 
-	# Varen: walker uit, dan vol op de kade, op de steiger en op MS Bink af
+	# Varen: walker uit, dan vol op de kade, op de steiger en op het wachtschip af
 	w_.enabled = false
 	w_.on_foot = false
 	w_.moor = null
@@ -107,7 +108,7 @@ func _run() -> void:
 	var r2: Array = await _ram(m, 20.0, 32.0, Vector2(-1, 0), 3.0, 240)
 	_assert(float(r2[0][0]) > 12.0 + 1.2, "dwars op de onderste steiger: niet erdoorheen (a min = %.2f)" % float(r2[0][0]))
 	var r3: Array = await _ram(m, 26.0, 14.0, Vector2(-1, 0), 3.0, 240)
-	_assert(float(r3[0][0]) > 12.0 + 1.2 + MaasgroepSite.BINK_BEAM, "op MS Bink af: niet erdoorheen (a min = %.2f)" % float(r3[0][0]))
+	_assert(float(r3[0][0]) > 12.0 + 1.2 + MaasgroepSite.WACHT_BEAM, "op het wachtschip af: niet erdoorheen (a min = %.2f)" % float(r3[0][0]))
 	var r4: Array = await _ram(m, -2.0, 20.0, Vector2(-1, 0), 3.0, 240)
 	_assert(float(r4[0][0]) > -8.0, "dwars op de steiger van Stella Maris: niet erdoorheen (a min = %.2f)" % float(r4[0][0]))
 	_assert(not is_nan(m.phys.pos.x), "fysica blijft stabiel (geen NaN)")

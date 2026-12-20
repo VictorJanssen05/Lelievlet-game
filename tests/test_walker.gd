@@ -39,6 +39,17 @@ func _run() -> void:
 	var m: Node = current_scene
 	var w: Walker = m.walker
 	_assert(w != null and w.enabled and w.on_foot, "start te voet (vrij rondzeilen)")
+	_assert(not m.hud._sheet_slider.is_visible_in_tree() and not m.hud._btn_jib.is_visible_in_tree() and not m.hud.btn_explain.is_visible_in_tree(), "te voet: geen zeilknoppen in beeld")
+	_assert(m.hud.minimap.is_visible_in_tree() and m.hud._btn_cam.is_visible_in_tree(), "te voet: kaartje en camera wel in beeld")
+	var bord0 := float(m.input_state["board"])
+	var fok0 := float(m.input_state["jib_lead"])
+	_key(KEY_Z, true); _key(KEY_6, true); _key(KEY_T, true); _key(KEY_X, true); _key(KEY_H, true)
+	await _wait(10)
+	_key(KEY_Z, false); _key(KEY_6, false); _key(KEY_T, false); _key(KEY_X, false); _key(KEY_H, false)
+	await _wait(2)
+	_assert(float(m.input_state["board"]) == bord0 and float(m.input_state["jib_lead"]) == fok0 and not m.hud._telemetry_panel.visible and not m.explain.active, "te voet: zeiltoetsen doen niets")
+	_assert(m.hud._hulp_wal.visible and not m.hud._help_overlay.visible, "te voet: H toont de uitleg voor aan wal")
+	m.hud.toggle_help()
 	_assert(absf(w.p.y - Walker.PIER_DECK) < 0.05, "staat op het steigerdek (y = %.2f)" % w.p.y)
 	var moor0 := Vector2(m.phys.pos.x, m.phys.pos.z)
 	# walk forward: W moves away from the camera

@@ -1,7 +1,7 @@
 class_name HarbourDetails
 extends MaasgroepParts
 ## Kleine haven-details bij de terreinen van MaasgroepSite: meertouwen en meerpalen bij de
-## afgemeerde boten, stootkussens langs MS Bink, een clubhuisbord op het balkon, eenden die
+## afgemeerde boten, stootkussens langs het wachtschip, eenden die
 ## rustig rondpeddelen en waterlelies in de hoeken. Puur beeld (geen botsing).
 ## Aangemaakt door MaasgroepBuilder.build(); update() elk frame vanuit MaasgroepBuilder.update().
 
@@ -17,7 +17,6 @@ func build_details(site_in: MaasgroepSite, lake_in: LakeData) -> void:
 	add_child(root)
 	_build_mooring()
 	_build_fenders()
-	_build_sign()
 	_build_lilies()
 	_build_ducks()
 
@@ -49,7 +48,7 @@ func _build_mooring() -> void:
 	var hl := MaasgroepSite.VLET_HALF_LEN
 	for b: Dictionary in site.berths:
 		var kind: String = b["kind"]
-		if kind == "bink" or kind == "motor":
+		if kind in ["wachtschip", "motor"]:
 			continue
 		var a := float(b["a"]); var d := float(b["d"])
 		var dir: Vector2 = b["dir"]
@@ -77,36 +76,20 @@ func _build_mooring() -> void:
 
 
 func _build_fenders() -> void:
-	# MS Bink ligt met bakboord tegen de onderste steiger: blauwe stootkussens + twee lijnen
+	# Het wachtschip ligt met bakboord tegen de onderste steiger: blauwe stootkussens + twee lijnen
 	for b: Dictionary in site.berths:
-		if b["kind"] != "bink":
+		if b["kind"] != "wachtschip":
 			continue
-		var a_side := float(b["a"]) - MaasgroepSite.BINK_BEAM * 0.5 - 0.12
-		var d0 := float(b["d"]) - MaasgroepSite.BINK_LEN * 0.5
+		var a_side := float(b["a"]) - MaasgroepSite.WACHT_BEAM * 0.5 - 0.12
+		var d0 := float(b["d"]) - MaasgroepSite.WACHT_LEN * 0.5
 		var blue := _mat("fender", Color(0.12, 0.22, 0.55), 0.4)
 		var k := 0
-		while k * 3.5 < MaasgroepSite.BINK_LEN - 4.0:
+		while k * 3.5 < MaasgroepSite.WACHT_LEN - 4.0:
 			_cyl(0.13, 0.55, d0 + 2.5 + float(k) * 3.5, 0.55, a_side, blue)
 			_rope(Vector3(d0 + 2.5 + float(k) * 3.5, 0.82, a_side), Vector3(d0 + 2.5 + float(k) * 3.5, 1.25, a_side + 0.1), 0.0)
 			k += 1
-		for dd: float in [d0 + 1.5, d0 + MaasgroepSite.BINK_LEN - 2.0]:
+		for dd: float in [d0 + 1.5, d0 + MaasgroepSite.WACHT_LEN - 2.0]:
 			_rope(Vector3(dd, 1.2, a_side + 0.1), Vector3(dd + (1.5 if dd < float(b["d"]) else -1.5), MaasgroepSite.JETTY_H + 0.02, 12.6), 0.2)
-
-
-func _build_sign() -> void:
-	# Clubhuisbord op het balkon van het hoofdgebouw (naar het water)
-	var board := _box(Vector3(0.08, 0.7, 3.6), -8.52, MaasgroepSite.QUAY_H + 3.45, 7.8, _mat("sign_board", Color(0.08, 0.20, 0.42), 0.6))
-	board.name = "Clubhuisbord"
-	var lbl := Label3D.new()
-	lbl.text = "SCOUTING MAASGROEP 18"
-	lbl.font_size = 64
-	lbl.pixel_size = 0.0042
-	lbl.modulate = Color(1.0, 0.86, 0.2)
-	lbl.outline_size = 6
-	lbl.outline_modulate = Color(0.02, 0.05, 0.12)
-	lbl.position = Vector3(-8.47, MaasgroepSite.QUAY_H + 3.45, 7.8)
-	lbl.rotation.y = PI * 0.5
-	root.add_child(lbl)
 
 
 func _build_lilies() -> void:

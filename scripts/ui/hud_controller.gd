@@ -75,6 +75,10 @@ var _intro_overlay: ColorRect
 var _help_overlay: ColorRect
 ## Knop voor de 3D-uitlegpijlen (WP-1.3); ExplainOverlays koppelt en benoemt hem zelf.
 var btn_explain: Button
+var _boot_delen: Array[Control] = []   # alleen zichtbaar als je in de boot zit
+var _aan_boord := true
+var _hulp_wal: ColorRect                # uitleg voor als je loopt
+var _druk_aan := false
 
 var _flash_text: String = ""
 var _flash_until: float = 0.0
@@ -405,14 +409,16 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	main_col.add_child(_sheet_slider)
 	sh_row.add_child(main_col)
 
+	for c: Control in [hud_panel, _btn_board, _btn_jib, r_phys, r_phys2, b_gr, b_tel, compass, rud_panel, sh_panel]:
+		_boot_delen.append(c)
+
 	# ---- Intro Overlay ----
 	_intro_overlay = _build_modal(
 		"Lelievlet · 3D VLM + FSI Zeilsimulator",
 		"Je ligt bij Maasgroep 18 aan de Kralingse Plas met een volledig natuurkundig 3D-zeilmodel:\n" +
 		"• 3D Vortex Lattice Method (VLM) + vervormbare FSI doek-mesh: echte lokale druk per paneel, echte Gentry-spleetwerking, dubbele wolletjes & voorlijk dat los van het achterlijk kan bakken/klapperen.\n" +
 		"• 3D waterlijn-geclipte romp-hydrostatica: verschuif de bemanning naar voren ('blok in het water') of achteren ('spiegel sleept'), plus vollopen & vrij-vloeistofoppervlak.\n\n" +
-		"• A/D: roer · W/S: grootschoot · Q/E: fokkenschoot · F: fok normaal/bak/los · Z: zwaard\n" +
-		"• P: 3D Drukkaart + CG/CB · O: 3D Stroomlijnen (spleetwerking) · B: Trim & Bemanning · T: Telemetrie · L: Hozen",
+		"De zeilknoppen zie je zodra je in de boot zit. Druk op H voor alle toetsen.",
 		"Uitvaren",
 		func():
 			_intro_overlay.visible = false
@@ -442,6 +448,20 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	)
 	_help_overlay.visible = false
 	root.add_child(_help_overlay)
+	_hulp_wal = _build_modal(
+		"Aan wal",
+		"• W/A/S/D of pijltjes: lopen · Shift: rennen · Spatie: springen\n" +
+		"• Enter: in je boot stappen als je ernaast staat\n" +
+		"• E: deur openen of iets gebruiken (je ziet dan een aanwijzing in beeld)\n" +
+		"• R: terug naar de steiger · C: camera · muis: rondkijken, scrollen = afstand\n" +
+		"• +/−: windkracht · V: windrichting\n" +
+		"• Y: parkoertjes · F4: parkoers maken · Esc: hoofdmenu\n\n" +
+		"De toetsen van de zeilboot staan hier zodra je in de boot zit.",
+		"Verder",
+		func(): _hulp_wal.visible = false
+	)
+	_hulp_wal.visible = false
+	root.add_child(_hulp_wal)
 
 
 func _make_hslider(mn: float, mx: float, val: float) -> HSlider:
@@ -539,7 +559,27 @@ func flash_tip(txt: String) -> void:
 
 
 func toggle_help() -> void:
-	_help_overlay.visible = not _help_overlay.visible
+	var h := _help_overlay if _aan_boord else _hulp_wal
+	h.visible = not h.visible
+
+
+func hulp_open() -> bool:
+	return _help_overlay.visible or _hulp_wal.visible
+
+
+## Zeilknoppen, meters en schuiven alleen tonen als je in de boot zit.
+func set_aan_boord(aan: bool) -> void:
+	if aan == _aan_boord:
+		return
+	_aan_boord = aan
+	for c in _boot_delen:
+		c.visible = aan
+	_heatmap_legend.visible = aan and _druk_aan
+	_help_overlay.visible = false
+	_hulp_wal.visible = false
+	if not aan:
+		for c: Control in [_telemetry_panel, _graphs_panel, _trim_panel]:
+			c.visible = false
 
 
 func toggle_telemetry() -> void:
@@ -563,7 +603,8 @@ func set_button_states(cam_name: String, board_down: bool, jib_mode: String, sou
 	_btn_heatmap.text = "Druk: AAN" if heatmap_on else "Druk (P)"
 	_btn_streamlines.text = "Stroom: AAN" if streamlines_on else "Stroom (O)"
 	_btn_bail.text = "Hozen: AAN" if bailing_on else "Hozen (L)"
-	_heatmap_legend.visible = heatmap_on
+	_druk_aan = heatmap_on
+	_heatmap_legend.visible = heatmap_on and _aan_boord
 
 
 static func _bft(v: float) -> int:
@@ -610,7 +651,9 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 
 	var tip := ""
 	var water_kg := float(phys.telemetry.get("water_in_boat_kg", 0.0))
-	if phys.flooded:
+	if not _aan_boord:
+		pass   # zeiltips alleen in de boot
+	elif phys.flooded:
 		tip = "Water in de boot (%.0f kg)! Vier de schoot (S) en hoos met L!" % water_kg
 	elif phys.boom_in_water:
 		tip = "Giek sleept door het water! Haal de grootschoot iets aan (W) of zit uit!"
