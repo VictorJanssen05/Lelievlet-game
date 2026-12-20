@@ -716,3 +716,10 @@
 - **Getest:** <bv. `test_sail.gd` 43/43 groen; in Godot-editor getest op ... / nog niet getest op ...>
 - **Let op voor teamgenoten:** <Eventuele nieuwe knoppen, gewijzigde dataformaten, of openstaande vervolgstap>
 ```
+
+
+## 20 december 2026 — VLM-paneelkrachten ontbinden
+- Per zeilpaneel zijn nu lift-, drag- en spanwise krachtvectoren beschikbaar als orthogonale ontbinding van de bestaande resulterende paneelkracht.
+- De ontbinding verandert de geïntegreerde krachten of momenten niet; zij is uitsluitend diagnostisch.
+- Nieuwe headless test: `tests/test_vlm_force_decomposition.gd`.
+- Godot-tests moeten nog lokaal worden uitgevoerd; geen runtime-resultaat geclaimd.
