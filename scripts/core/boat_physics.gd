@@ -46,6 +46,10 @@ var m_y: float = 1350.0
 var i_z_vs: float = 2460.0
 var i_x_vs: float = 346.0
 var c_roll: float = 500.0
+# Rudder stock geometry in the boat-model frame (+X bow, +Y up, +Z starboard).
+var rudder_stock_point_model: Vector3 = Vector3(-2.56, 0.319, 0.0)
+var rudder_stock_axis_model: Vector3 = Vector3(-0.597, 0.802, 0.0).normalized()
+var rudder_stock_moment_Nm: float = 0.0
 var golf_segmenten: Array = []
 
 # Dynamic 6-DOF state
@@ -181,6 +185,11 @@ func load_config(path: String = "res://data/vlet_physics.json") -> bool:
 
 func init_geometry(model: ModelData) -> void:
 	var mm: Dictionary = model.meta
+	var hinge: Array = mm.get("hinge", [[-2.255, -0.091, 0.0], [-2.865, 0.729, 0.0]])
+	var hinge_a := Vector3(float(hinge[0][0]), float(hinge[0][1]), float(hinge[0][2]))
+	var hinge_b := Vector3(float(hinge[1][0]), float(hinge[1][1]), float(hinge[1][2]))
+	rudder_stock_point_model = hinge_a.lerp(hinge_b, 0.5)
+	rudder_stock_axis_model = (hinge_b - hinge_a).normalized()
 	mast_x_local = float(mm.get("mastX", 0.895))
 	var mast_foot := float(mm.get("mastFoot", -0.17))
 	var mast_len := float(mm.get("mastLen", 5.388))
@@ -889,6 +898,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Prandtl lifting-line downwash: alpha_i = CL / (pi * e * AR), scaled by the configured transfer factor.
 	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * cl_z / (PI * maxf(0.1, float(zw_cfg["rendement_e"])) * ar_z)) if (board > 0.05 and opp_z > 0.0) else 0.0
 	var froer := 0.0; var a_roer := 0.0
+	rudder_stock_moment_Nm = 0.0
 	if vl_ro >= 1e-4 and opp_ro > 0.0 and in_water > 0.5:
 		var sg_ro := 1.0 if ux_ro >= 0.0 else -1.0
 		a_roer = atan2(uy_ro, absf(ux_ro)) - neer + sg_ro * (roer_vs + extra_aoa)
@@ -901,6 +911,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fh_ro := q_ro * (-cdcl_ro.y * ey - sg_ro * cl_ro * ex)
 		froer = fh_ro
 		var fy_ro := fh_ro * cphi
+		# Convert the force and its application point to the model frame, then project r x F onto the actual raked stock axis.
+		var rudder_cp_model := Vector3(x_ro - 2.85, z_wl + z_ro, -y_ro)
+		var rudder_force_model := Vector3(fx_ro, fh_ro * sphi, -fy_ro)
+		rudder_stock_moment_Nm = (rudder_cp_model - rudder_stock_point_model).cross(rudder_force_model).dot(rudder_stock_axis_model)
 		roer_fx = fx_ro; roer_fy = fy_ro
 		rudder_side_force = fy_ro
 		fx_tot += fx_ro; fy_tot += fy_ro
@@ -909,6 +923,9 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	var m_a_ro := RHO_W * PI * 0.25 * koorde_ro * koorde_ro * diep_ro
 	var f_kick := clampf(-m_a_ro * rudder_accel * koorde_ro * 0.5, -float(ro_cfg.get("max_kick_N", 300.0)), float(ro_cfg.get("max_kick_N", 300.0))) * in_water
+	var kick_cp_model := Vector3(x_ro - 2.85, z_wl + z_ro, -y_ro)
+	var kick_force_model := Vector3(0.0, f_kick * sphi, -f_kick * cphi)
+	rudder_stock_moment_Nm += (kick_cp_model - rudder_stock_point_model).cross(kick_force_model).dot(rudder_stock_axis_model)
 	fy_tot += f_kick * cphi
 	k_tot += -diep * (f_kick * cphi)
 	n_tot += (x_ro - x_cg_vs) * (f_kick * cphi)
@@ -1168,6 +1185,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"romp_lateraal_aspect_ratio": ar_rl,
 		"zwaard_lateral_force_N": board_side_force,
 		"roer_lateral_force_N": rudder_side_force,
+		"roer_roerkoningmoment_Nm": rudder_stock_moment_Nm,
 		"sum_force_surge_N": fx_tot,
 		"sum_force_sway_N": fy_tot,
 		"sum_moment_roll_Nm": k_tot,
