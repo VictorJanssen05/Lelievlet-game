@@ -104,7 +104,6 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/tes
 | `1` / `2` | Piekeval losser / strakker (gaffel-twist) |
 | `3` / `4` | Onderlijk losser / strakker (zeilbolling) |
 | `5` / `6` | Fok-leioog naar voren / achteren (spleetgeometrie) |
-| `K` | Koers houden aan / uit |
 | `C` | Camera (Volgen / Vrij / Aan boord) |
 | `V` / `+` / `−` | Windrichting 45° draaien / windkracht harder & zachter |
 | `R` / `H` | Reset bij Maasgroep 18 / Bediening & uitleg |
