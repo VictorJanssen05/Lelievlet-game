@@ -58,6 +58,10 @@ Volledige Godot 4.8-port van de scouting-lelievlet zeilsimulator op de Kralingse
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_sail.gd
 ```
 
+## Fysica-audit en krachtcentra
+
+Zie [`PHYSICS_AUDIT.md`](PHYSICS_AUDIT.md) voor de eerste technische audit van de standaard 6-DOF-engine, de krachtenbalans, CE/CLR-formules en het validatieplan.
+
 ## 4-DOF-fysica uit de webversie (`scripts/physics4/`)
 
 De 4-DOF-lelievletfysica van de webversie (`src/physics/` op `main`) is één-op-één naar GDScript overgezet:
@@ -78,6 +82,9 @@ Godot_v4.8-stable_win64_console.exe --path . -- --phys4
 
 ```powershell
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_physics4.gd
+
+# Regressietest voor het resulterende zeilpunt (CE) en lateraalpunt (CLR)
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_force_centres.gd
 ```
 
 - Fysica in de webversie veranderd? Maak de referentiewaarden opnieuw (vanuit de webrepository):
