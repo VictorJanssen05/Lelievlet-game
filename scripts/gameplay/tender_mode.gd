@@ -1,0 +1,379 @@
+class_name TenderMode
+extends Node
+## RIB-tender (2,5 m, Mariner 25 pk) als bestuurbare boot naast je lelievlet.
+## Fysica: RibPhysics (scripts/physics/rib_physics.gd), model: RibBuilder.
+## Voorlopig alleen via een ontwikkeltoets op te roepen; later via de motor in de groene loods.
+##
+## Besturing aan boord: W gas · S achteruit · A/D sturen · Q/E motor in-/uittrimmen · Enter uitstappen.
+
+const BOARD_R := 2.6
+const RIGHT_AFTER := 2.0          # s omgeslagen → weer rechtop gezet
+
+var main: Node
+var rib := RibPhysics.new()
+var model := RibBuilder.new()
+var node: Node3D
+var driver: Sailor
+var active := false               # ligt in het water
+var driving := false              # jij zit erin
+var throttle_cmd := 0.0
+var steer_cmd := 0.0
+var best_air := 0.0
+var _prev := {}                   # waar je vandaan kwam (te voet of in de vlet)
+var _cap_t := 0.0
+var _near_tip := false
+var _t := 0.0
+var _rpm := 0.0
+
+# HUD
+var _hud: CanvasLayer
+var _speed_lbl: Label
+var _info_lbl: Label
+var _air_lbl: Label
+
+# Motorgeluid
+var _snd: AudioStreamPlayer
+var _gen: AudioStreamGeneratorPlayback
+var _ph := 0.0
+var _ph2 := 0.0
+
+
+func setup(m: Node) -> void:
+	main = m
+	node = model.build()
+	node.visible = false
+	main.add_child(node)
+	var look: Dictionary = {}
+	var crew: Array = main.player_boat["parts"]["crew"]
+	if crew.size() > 0:
+		look = (crew[0]["node"] as Sailor).look
+	driver = Sailor.new(look)
+	driver.visible = false
+	node.add_child(driver)
+	_build_hud()
+	_build_sound()
+
+
+# ------------------------------------------------------------------ invoer
+## De oproeptoets gaat vóór de uitlegpijlen (die ook F1–F6 gebruiken): alleen in Vrij rondzeilen.
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F6:
+		if driving:
+			_despawn()
+		else:
+			_spawn_and_board()
+		get_viewport().set_input_as_handled()
+
+
+## true = deze toets is door de tender afgehandeld (aangeroepen vanuit main._unhandled_input)
+func handle_key(ev: InputEventKey) -> bool:
+	if ev.keycode == KEY_ENTER or ev.keycode == KEY_KP_ENTER:
+		if driving:
+			_leave()
+			return true
+		if active and main.walker != null and main.walker.on_foot and _foot_dist() < BOARD_R:
+			_board()
+			return true
+	if driving and ev.keycode in [KEY_R, KEY_SPACE, KEY_F, KEY_Z, KEY_7, KEY_8, KEY_L, KEY_K, KEY_U]:
+		return true   # zeiltoetsen doen niets in de RIB
+	return false
+
+
+func _foot_dist() -> float:
+	var w = main.walker
+	return Vector2(w.p.x - rib.pos.x, w.p.z - rib.pos.z).length()
+
+
+# ------------------------------------------------------------------ spawnen, in- en uitstappen
+func _spawn_and_board() -> void:
+	var w = main.walker
+	var ph = main.phys
+	var on_foot: bool = w != null and w.on_foot
+	var ref: Vector3 = w.p if on_foot else ph.pos
+	_prev = {"on_foot": on_foot, "p": ref, "hdg": w.hdg if on_foot else ph.get_compass_heading()}
+	var spot := _find_spot(ref)
+	rib.reset_state(spot.x, spot.y, _out_heading(spot), 0.02)
+	rib.trim = 0.4
+	best_air = 0.0
+	active = true
+	node.visible = true
+	_board()
+
+
+func _board() -> void:
+	var w = main.walker
+	var ph = main.phys
+	if w != null:
+		if not w.on_foot and w.moor == null:
+			w.moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}   # vlet blijft liggen
+		w.on_foot = false
+		w.away = true
+		w.sailor.visible = false
+	driving = true
+	driver.visible = true
+	_hud.visible = true
+	if main.hud != null:
+		main.hud.visible = false
+	main.cam_dist = 7.5
+	main.cam_pitch = 0.2
+	var f := rib.basis.x
+	main.cam_yaw = atan2(-f.z, f.x) + PI
+
+
+func _leave() -> void:
+	if rib.speed > 1.5:
+		_flash("Eerst gas eraf en bijna stil liggen.")
+		return
+	var w = main.walker
+	var best = null
+	var bd := 1e9
+	for a in 24:
+		for r in [1.4, 2.0, 2.8]:
+			var ang := float(a) / 24.0 * TAU
+			var x: float = rib.pos.x + cos(ang) * r
+			var z: float = rib.pos.z + sin(ang) * r
+			var s: Dictionary = w.surface_at(x, z)
+			if bool(s["water"]) or float(s["h"]) < 0.02:
+				continue
+			if r < bd:
+				bd = r
+				best = Vector2(x, z)
+	if best == null:
+		_flash("Te ver van de steiger of de kant: vaar er tot ~2 m naartoe.")
+		return
+	var bv: Vector2 = best
+	_exit_driving()
+	w._to_foot(Vector3(bv.x, 0.0, bv.y), atan2(bv.x - rib.pos.x, -(bv.y - rib.pos.z)))
+	_flash("De RIB blijft hier liggen. Enter bij de RIB = weer instappen.")
+
+
+func _despawn() -> void:
+	_exit_driving()
+	active = false
+	node.visible = false
+	var w = main.walker
+	if w == null:
+		return
+	if bool(_prev.get("on_foot", false)):
+		w._to_foot(_prev["p"], float(_prev["hdg"]))
+	else:
+		w.on_foot = false
+		w.moor = null
+		main.cam_dist = 12.0
+
+
+func _exit_driving() -> void:
+	driving = false
+	throttle_cmd = 0.0
+	steer_cmd = 0.0
+	rib.throttle = 0.0
+	rib.steer = 0.0
+	driver.visible = false
+	_hud.visible = false
+	if main.hud != null:
+		main.hud.visible = true
+	if main.walker != null:
+		main.walker.away = false
+
+
+## open water dicht bij ref: niet op het land en vrij van kade, steigers, boten en je vlet
+func _find_spot(ref: Vector3) -> Vector2:
+	var lake: LakeData = main.lake
+	for r in [5.0, 8.0, 12.0, 16.0, 22.0, 30.0, 42.0, 60.0]:
+		for k in 16:
+			var ang := float(k) / 16.0 * TAU
+			var p := Vector2(ref.x + cos(ang) * r, ref.z + sin(ang) * r)
+			if lake.land_sdf(p.x, p.y) > -3.0:
+				continue
+			if _clear(p, 2.2):
+				return p
+	return Vector2(ref.x, ref.z)
+
+
+func _clear(p: Vector2, margin: float) -> bool:
+	for ob: Dictionary in main.phys.static_obstacles + main.phys.obstacles:
+		var a: Vector2 = ob["a"]
+		var b: Vector2 = ob["b"]
+		var ab := b - a
+		var tt := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		if p.distance_to(a + ab * tt) < float(ob["r"]) + margin:
+			return false
+	return p.distance_to(Vector2(main.phys.pos.x, main.phys.pos.z)) > 5.0
+
+
+func _out_heading(p: Vector2) -> float:
+	var g: Vector2 = main.lake.land_grad(p.x, p.y)
+	if g.length() < 1e-4:
+		return main.phys.get_compass_heading()
+	return atan2(-g.x, g.y)   # weg van de kant
+
+
+# ------------------------------------------------------------------ elke physics-stap (60 Hz)
+func physics(dt: float) -> void:
+	if not active:
+		return
+	var thr := 0.0
+	var st := 0.0
+	if driving:
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			thr += 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			thr -= 1.0
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			st -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			st += 1.0
+		if Input.is_key_pressed(KEY_Q):
+			rib.trim = clampf(rib.trim - dt * 0.5, 0.0, 1.0)
+		if Input.is_key_pressed(KEY_E):
+			rib.trim = clampf(rib.trim + dt * 0.5, 0.0, 1.0)
+	throttle_cmd = move_toward(throttle_cmd, thr, dt * (1.6 if absf(thr) > absf(throttle_cmd) else 2.5))
+	steer_cmd = move_toward(steer_cmd, st, dt * (3.5 if st != 0.0 else 4.5))
+	rib.throttle = throttle_cmd
+	rib.steer = steer_cmd
+	# botsen met kade/steigers/afgemeerde boten en met je eigen vlet
+	var ph = main.phys
+	var f: Vector3 = ph.get_forward_xz()
+	var c := Vector2(ph.pos.x, ph.pos.z)
+	var fv := Vector2(f.x, f.z)
+	rib.obstacles = ph.static_obstacles + [{"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9}]
+	rib.step(main.env, main.lake, dt)
+	best_air = maxf(best_air, rib.air_time)
+	# omgeslagen of gezonken: na even weer rechtop
+	if rib.is_capsized() or rib.pos.y < -2.0 or is_nan(rib.pos.x):
+		_cap_t += dt
+		if _cap_t > RIGHT_AFTER:
+			_cap_t = 0.0
+			var p := rib.pos if not is_nan(rib.pos.x) else Vector3(_prev["p"])
+			rib.reset_state(p.x, p.z, rib.get_compass_heading() if not is_nan(rib.pos.x) else 0.0, 0.05)
+			_flash("Omgeslagen! De RIB is weer rechtop gezet.")
+	else:
+		_cap_t = 0.0
+
+
+# ------------------------------------------------------------------ elke frame: model, bestuurder, HUD, geluid
+func update_visual(dt: float) -> void:
+	if not active:
+		return
+	_t += dt
+	node.transform = rib.get_transform()
+	var target_rpm := 900.0 + 4800.0 * absf(throttle_cmd) * (1.0 if rib.thrust > 0.0 or throttle_cmd == 0.0 else 1.15)
+	if rib.airborne or rib.thrust == 0.0 and absf(throttle_cmd) > 0.1:
+		target_rpm = 900.0 + 5600.0 * absf(throttle_cmd)   # schroef uit het water: toeren schieten omhoog
+	_rpm = lerpf(_rpm, target_rpm, minf(1.0, dt * 4.0))
+	model.pose(rib.steer * RibPhysics.STEER_MAX, lerpf(-0.05, 0.12, rib.trim), _rpm, dt)
+	if driving:
+		_pose_driver()
+		_update_hud()
+	elif main.walker != null and main.walker.on_foot:
+		var near := _foot_dist() < BOARD_R
+		if near and not _near_tip:
+			_flash("Enter = in de RIB stappen")
+		_near_tip = near
+	_feed_sound()
+
+
+func _pose_driver() -> void:
+	# zit op de bakboordtube, benen naar binnen, rechterhand aan het draaigas van de helmstok
+	driver.pose({"mode": "stand", "t": _t})
+	driver.position = Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + 0.03 - Sailor.HIP_H, -0.47)
+	driver.rotation = Vector3(-0.05 - rib.steer * 0.04, -0.35, 0.0)
+	for l in driver.legs:
+		(l["thigh"] as Node3D).rotation.z = 1.35
+		(l["knee"] as Node3D).rotation.z = -1.5
+	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0)   # leunt naar voren bij het opplaneren
+	driver.reach(1, model.tiller_grip.global_position)
+
+
+func yaw() -> float:
+	var f := rib.basis.x
+	return atan2(-f.z, f.x)
+
+
+# ------------------------------------------------------------------ HUD
+func _build_hud() -> void:
+	_hud = CanvasLayer.new()
+	_hud.layer = 6
+	_hud.visible = false
+	add_child(_hud)
+	var box := VBoxContainer.new()
+	box.anchor_left = 0.5; box.anchor_right = 0.5
+	box.anchor_top = 1.0; box.anchor_bottom = 1.0
+	box.offset_left = -260; box.offset_right = 260
+	box.offset_top = -170; box.offset_bottom = -34
+	box.alignment = BoxContainer.ALIGNMENT_END
+	_hud.add_child(box)
+	_air_lbl = _lbl(box, 30, Color(1.0, 0.85, 0.15))
+	_speed_lbl = _lbl(box, 44, Color.WHITE)
+	_info_lbl = _lbl(box, 17, Color(0.92, 0.95, 1.0))
+	var hint := _lbl(box, 14, Color(1, 1, 1, 0.65))
+	hint.text = "W gas · S achteruit · A/D sturen · Q/E motor trimmen · Enter uitstappen bij de kant"
+
+
+func _lbl(parent: Control, size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.add_theme_constant_override("outline_size", 6)
+	parent.add_child(l)
+	return l
+
+
+func _update_hud() -> void:
+	_speed_lbl.text = "%d km/u" % int(round(rib.speed * 3.6))
+	var gas := int(round(absf(throttle_cmd) * 100.0))
+	var bar := ""
+	for i in 10:
+		bar += "|" if float(i) < absf(throttle_cmd) * 10.0 - 0.01 else "·"
+	var state := "VLIEGEN" if rib.airborne else ("PLANEREN" if rib.planing else ("varen" if rib.speed > 0.5 else "stil"))
+	_info_lbl.text = "%s [%s] %d%%   ·   trim %d%%   ·   %s   ·   %d tpm" % ["Achteruit" if throttle_cmd < -0.01 else "Gas", bar, gas, int(rib.trim * 100.0), state, int(_rpm / 10.0) * 10]
+	if rib.airborne and rib.air_time > 0.12:
+		_air_lbl.text = "VLIEGEN! %.1f s" % rib.air_time
+	elif best_air > 0.12:
+		_air_lbl.text = "langste vlucht %.1f s" % best_air
+	else:
+		_air_lbl.text = ""
+
+
+func _flash(txt: String) -> void:
+	if main.hud != null and main.hud.has_method("flash_tip"):
+		main.hud.flash_tip(txt)
+
+
+# ------------------------------------------------------------------ motorgeluid (2-cilinder tweetakt, synthetisch)
+func _build_sound() -> void:
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = 22050.0
+	gen.buffer_length = 0.15
+	_snd = AudioStreamPlayer.new()
+	_snd.stream = gen
+	_snd.volume_db = -14.0
+	add_child(_snd)
+
+
+func _feed_sound() -> void:
+	var want: bool = active and main.audio_sys != null and main.audio_sys.enabled and DisplayServer.get_name() != "headless"
+	if not want:
+		if _snd.playing:
+			_snd.stop()
+			_gen = null
+		return
+	if not _snd.playing:
+		_snd.play()
+		_gen = _snd.get_stream_playback()
+	if _gen == null:
+		return
+	var cam: Camera3D = main.camera
+	var dist := cam.global_position.distance_to(rib.pos) if cam != null else 5.0
+	var vol := clampf(1.6 / maxf(dist * 0.25, 1.0), 0.05, 1.0) * (0.35 + 0.65 * absf(throttle_cmd))
+	var fire := _rpm / 60.0 * 2.0            # ontstekingen per seconde
+	var n := _gen.get_frames_available()
+	var inc := fire / 22050.0
+	for i in n:
+		_ph = fmod(_ph + inc, 1.0)
+		_ph2 = fmod(_ph2 + inc * 0.5, 1.0)
+		var pulse := exp(-_ph * 7.0) * 2.0 - 0.6
+		var s := (pulse * 0.55 + (0.5 - _ph2) * 0.35 + (randf() - 0.5) * 0.18) * vol * 0.5
+		_gen.push_frame(Vector2(s, s))

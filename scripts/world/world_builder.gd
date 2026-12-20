@@ -17,14 +17,15 @@ var mills: Array = []          # [{node, rotor}]
 var moored: Array[Node3D] = []
 var ai_boats: Array = []       # [{b, cx, cz, rx, rz, sp, th, st}]
 var swans: Array = []          # [{node, x, z, a}]
-var flag_pivot: Node3D = null
-var flag_mesh_node: MeshInstance3D = null
+var site: MaasgroepSite = null          # indeling terrein Maasgroep 18 (kade, steigers, gebouwen)
+var site_builder: MaasgroepBuilder = null
 
 
 func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder) -> void:
 	env = env_state
 	lake = lake_data
 	boat_builder = builder
+	site = MaasgroepSite.new(lake)
 
 	_build_terrain()
 	_build_vegetation()
@@ -49,6 +50,8 @@ func _build_terrain() -> void:
 			var x := (float(i) / float(seg) - 0.5) * size
 			var s := lake.land_sdf(x, z)
 			var y := lake.ground_h(x, z, s)
+			if site.contains(x, z, 3.0):
+				y = minf(y, MaasgroepSite.QUAY_H - 0.3)
 			var k := j * (seg + 1) + i
 			verts[k] = Vector3(x, y, z)
 
@@ -248,6 +251,8 @@ func _build_vegetation() -> void:
 		var s := lake.land_sdf(x, z)
 		if s < 6.0 or (s > 15.0 and s < 23.0):
 			continue
+		if site.contains(x, z, 8.0):
+			continue
 		if lake.is_beach(x, z, s + 8.0) or (lake.is_city(x, z, s) and env.rnd() > 0.12):
 			continue
 		var prob := 0.0
@@ -375,7 +380,7 @@ func _build_vegetation() -> void:
 			var s := lake.land_sdf(x, z)
 			if s < -4.5 or s > 4.5 or lake.is_beach(x, z, s) or EnvState.vnoise(x / 45.0, z / 45.0) < 0.32:
 				continue
-			if Vector2(x - sx0, z - sz0).length() < 70.0:
+			if Vector2(x - sx0, z - sz0).length() < 70.0 or site.contains(x, z, 12.0):
 				continue
 			var k := 0.8 + env.rnd() * 0.5
 			reed_xforms.append(Transform3D(Basis(Vector3.UP, env.rnd() * TAU).scaled(Vector3(k, k, k)), Vector3(x, lake.ground_h(x, z, s) - 0.1, z)))
@@ -516,7 +521,7 @@ func _build_buildings() -> void:
 			var jx := float(x) + (env.rnd() - 0.5) * 8.0
 			var jz := float(z) + (env.rnd() - 0.5) * 8.0
 			var s := lake.land_sdf(jx, jz)
-			if lake.lu_at(jx, jz) == 3 and s >= 25.0 and env.rnd() >= 0.18 and Vector2(jx - sx, jz - sz).length() >= 60.0:
+			if lake.lu_at(jx, jz) == 3 and s >= 25.0 and env.rnd() >= 0.18 and Vector2(jx - sx, jz - sz).length() >= 60.0 and not site.contains(jx, jz, 15.0):
 				var g := lake.land_grad(jx, jz)
 				var rot := atan2(-g.y, g.x) + (0.0 if env.rnd() < 0.5 else PI * 0.5)
 				if s < 230.0:
@@ -720,135 +725,11 @@ func _build_windmills() -> void:
 
 
 func _build_marina() -> void:
-	var wood_d := StandardMaterial3D.new()
-	wood_d.albedo_color = Color(0.45, 0.36, 0.26)
-	wood_d.roughness = 0.9
-
-	var st := lake.start_point
-	var sx := float(st["sx"])
-	var sz := float(st["sz"])
-	var gx := float(st["gx"])
-	var gz := float(st["gz"])
-	var ang := atan2(-gz, -gx)
-	var ux := -gx
-	var uz := -gz
-	var vx := -uz
-	var vz := ux
-
-	var deck_m := BoxMesh.new()
-	deck_m.size = Vector3(1.0, 0.15, 1.0)
-	var post_m := CylinderMesh.new()
-	post_m.top_radius = 0.1
-	post_m.bottom_radius = 0.1
-	post_m.height = 3.2
-
-	var piers := Node3D.new()
-	piers.name = "MaasgroepMarina"
-	add_child(piers)
-
-	var n_pier := 5
-	var sp_d := 16.0
-	var length := 34.0
-	var pier_ang := atan2(uz, ux)
-	for k in range(n_pier):
-		var off := (float(k) - float(n_pier - 1) * 0.5) * sp_d
-		var bx := sx + vx * off
-		var bz := sz + vz * off
-		var cx := bx + ux * (length * 0.5 - 4.0)
-		var cz := bz + uz * (length * 0.5 - 4.0)
-
-		var deck := MeshInstance3D.new()
-		deck.mesh = deck_m
-		deck.material_override = wood_d
-		deck.scale = Vector3(length, 1.0, 1.8)
-		deck.position = Vector3(cx, 0.62, cz)
-		deck.rotation.y = -pier_ang
-		piers.add_child(deck)
-
-		var pk := -length * 0.5
-		while pk <= length * 0.5:
-			var post := MeshInstance3D.new()
-			post.mesh = post_m
-			post.material_override = wood_d
-			post.position = Vector3(cx + cos(pier_ang) * pk, -0.4, cz + sin(pier_ang) * pk)
-			piers.add_child(post)
-			pk += 4.0
-
-		for f in range(4):
-			for sd: float in [-1.0, 1.0]:
-				if moored.size() >= 20 or env.rnd() < 0.25:
-					continue
-				var b := boat_builder.build_lelievlet({"logo": false, "crew": false, "low_detail": true, "sails": false})
-				var along: float = 4.0 + float(f) * 7.5
-				var px: float = bx + ux * along + vx * sd * 2.6
-				var pz: float = bz + uz * along + vz * sd * 2.6
-				var bg: Node3D = b["group"]
-				bg.position = Vector3(px, 0.1, pz)
-				bg.rotation.y = -pier_ang
-				add_child(bg)
-				moored.append(bg)
-
-	# Maasgroep 18 Clubhouse (warm golden lit windows!)
-	var club_x := sx + gx * 24.0
-	var club_z := sz + gz * 24.0
-	var club_y := lake.ground_h(club_x, club_z, lake.land_sdf(club_x, club_z)) - 0.2
-	var club_pair := _make_facade_pair(1, 6, "#ffffff", "#1c2630", 0.75, 4004)
-	var club_mat := StandardMaterial3D.new()
-	club_mat.albedo_texture = club_pair["albedo"]
-	club_mat.albedo_color = Color(0.46, 0.30, 0.19)
-	club_mat.emission_enabled = true
-	club_mat.emission_texture = club_pair["emission"]
-	club_mat.emission_energy_multiplier = 1.15
-	var club := MeshInstance3D.new()
-	var cb := BoxMesh.new()
-	cb.size = Vector3(20.0, 4.5, 9.0)
-	club.mesh = cb
-	club.material_override = club_mat
-	club.position = Vector3(club_x, club_y + 2.25, club_z)
-	club.rotation.y = -ang + PI * 0.5
-	add_child(club)
-
-	var roof_m := StandardMaterial3D.new()
-	roof_m.albedo_color = Color(0.18, 0.22, 0.20)
-	var c_roof := MeshInstance3D.new()
-	var rb := BoxMesh.new()
-	rb.size = Vector3(21.5, 0.4, 10.5)
-	c_roof.mesh = rb
-	c_roof.material_override = roof_m
-	c_roof.position = Vector3(club_x, club_y + 4.7, club_z)
-	c_roof.rotation.y = club.rotation.y
-	add_child(c_roof)
-
-	# Flagpole + Dutch flag
-	flag_pivot = Node3D.new()
-	flag_pivot.position = Vector3(club_x - gx * 12.0, club_y, club_z - gz * 12.0)
-	add_child(flag_pivot)
-	var pole := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.06
-	pm.bottom_radius = 0.08
-	pm.height = 9.0
-	pole.mesh = pm
-	pole.position.y = 4.5
-	flag_pivot.add_child(pole)
-
-	var f_img := Image.create_empty(6, 3, false, Image.FORMAT_RGBA8)
-	var f_cols := [Color.html("#ae1c28"), Color.html("#ffffff"), Color.html("#21468b")]
-	for fy in range(3):
-		for fx in range(6):
-			f_img.set_pixel(fx, fy, f_cols[fy])
-	var f_mat := StandardMaterial3D.new()
-	f_mat.albedo_texture = ImageTexture.create_from_image(f_img)
-	f_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	f_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-
-	flag_mesh_node = MeshInstance3D.new()
-	var f_quad := QuadMesh.new()
-	f_quad.size = Vector2(1.8, 1.2)
-	flag_mesh_node.mesh = f_quad
-	flag_mesh_node.material_override = f_mat
-	flag_mesh_node.position = Vector3(0.9, 8.3, 0.0)
-	flag_pivot.add_child(flag_mesh_node)
+	# Terrein van Maasgroep 18: kade, steigers, gebouwen, vlaggen, afgemeerde vletten en MS Bink
+	site_builder = MaasgroepBuilder.new()
+	site_builder.build(site, lake, boat_builder)
+	add_child(site_builder)
+	moored = site_builder.moored
 
 	# Pannenkoekhuis De Nachtegaal (east shore — warm cozy lit windows!)
 	var pk_arr: Array = lake.poi.get("pannenkoek", [800.5, -346.4])
@@ -1032,7 +913,7 @@ func update_world(sim_t: float, dt: float) -> void:
 		var a := float(sw["a"])
 		var x := float(sw["x"]) + cos(a) * dt * 0.25
 		var z := float(sw["z"]) + sin(a) * dt * 0.25
-		if lake.land_sdf(x, z) > -4.0:
+		if lake.land_sdf(x, z) > -4.0 or site.contains(x, z, 50.0):
 			sw["a"] = a + PI * 0.7
 		sw["x"] = x
 		sw["z"] = z
@@ -1045,8 +926,6 @@ func update_world(sim_t: float, dt: float) -> void:
 		m["rotor"].rotation.z -= dt * 0.25 * env.wind_speed / 6.0
 		m["node"].rotation.y = -env.wind_from + PI
 
-	# Clubhouse flag
-	if flag_pivot != null:
-		flag_pivot.rotation.y = -atan2(wv.y, wv.x)
-		if flag_mesh_node != null:
-			flag_mesh_node.rotation.y = sin(sim_t * 6.0) * 0.14
+	# Vlaggen op het terrein van Maasgroep 18
+	if site_builder != null:
+		site_builder.update(sim_t, wv)

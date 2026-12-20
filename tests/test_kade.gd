@@ -1,0 +1,93 @@
+extends SceneTree
+## Headless test: terrein Maasgroep 18 (MaasgroepSite + MaasgroepBuilder) en de botsing met
+## kade, steigers en afgemeerde boten (BoatPhysics.static_obstacles) in "Vrij rondzeilen".
+## Run: godot --headless --path . --script res://tests/test_kade.gd
+
+var _failures := 0
+
+
+func _assert(cond: bool, msg: String) -> void:
+	print("  [PASS] " if cond else "  [FAIL] ", msg)
+	if not cond:
+		_failures += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _wait(frames: int) -> void:
+	for i in frames:
+		await process_frame
+
+
+## Zet de boot op (a, d) met kompaskoers richting (da, dd) en vaart `v0` m/s; geeft de kleinste
+## afstand tot `ref` terug die het rompmidden in `frames` frames bereikte, gemeten langs `axis`.
+func _ram(m: Node, a: float, d: float, dir: Vector2, v0: float, frames: int) -> Array:
+	var site: MaasgroepSite = m.world_builder.site
+	var p := site.to_world(a, d)
+	var wd := site.v * dir.x + site.u * dir.y
+	m.phys.reset_state(p.x, p.y, atan2(wd.x, -wd.y))
+	m.phys.u = v0
+	var min_l := Vector2(a, d)
+	var hits: int = m.phys.impact_count
+	var lows := [a, d]
+	for i in frames:
+		await process_frame
+		var l := site.to_local(m.phys.pos.x, m.phys.pos.z)
+		lows[0] = minf(lows[0], l.x) if dir.x < 0.0 else maxf(lows[0], l.x)
+		lows[1] = minf(lows[1], l.y) if dir.y < 0.0 else maxf(lows[1], l.y)
+		min_l = l
+	return [lows, m.phys.impact_count - hits, min_l]
+
+
+func _run() -> void:
+	print("=== Kade, steigers en terrein van Maasgroep 18 ===")
+	var gs: Node = root.get_node_or_null("GameState")
+	if gs != null:
+		gs.mode = gs.Mode.VRIJ_VAREN
+	change_scene_to_file("res://scenes/main.tscn")
+	await _wait(8)
+	var m: Node = current_scene
+	var site: MaasgroepSite = m.world_builder.site
+	_assert(site != null and m.world_builder.site_builder != null, "terrein gebouwd")
+	_assert(m.phys.static_obstacles.size() >= 20, "kade, steigers en boten zijn botsbaar (%d obstakels)" % m.phys.static_obstacles.size())
+	_assert(m.world_builder.moored.size() >= 20, "%d vletten afgemeerd" % m.world_builder.moored.size())
+	_assert(m.world_builder.site_builder.find_child("MSBink", true, false) != null, "MS Bink ligt aan de steiger")
+
+	# Omrekenen heen en terug
+	var w := site.to_world(-12.5, 7.25)
+	_assert(site.to_local(w.x, w.y).distance_to(Vector2(-12.5, 7.25)) < 1e-4, "site-lokaal <-> wereld klopt")
+	# Lopen: kade, steiger en water
+	var q := site.to_world(-10.0, -20.0)
+	_assert(absf(site.deck_h(q.x, q.y) - MaasgroepSite.QUAY_H) < 1e-4, "op het terrein sta je op kadehoogte")
+	var j := site.to_world(12.0, 30.0)
+	_assert(absf(site.deck_h(j.x, j.y) - MaasgroepSite.JETTY_H) < 1e-4, "op de onderste steiger sta je op het dek")
+	var wt := site.to_world(4.0, 20.0)
+	_assert(is_nan(site.deck_h(wt.x, wt.y)), "tussen de steigers is water")
+	# Geen bomen of villa's van de rest van de wereld op het terrein (startplek, kade)
+	_assert(not site.contains(float(m.lake.start_point["x"]), float(m.lake.start_point["z"])), "startplek ligt op het water, niet op de kade")
+
+	# Je eigen vlet ligt vrij van alle obstakels aan zijn ligplaats
+	var w_: Walker = m.walker
+	_assert(w_ != null and w_.on_foot and w_.on_pier(w_.p.x, w_.p.z), "je begint op de steiger")
+	await _wait(30)
+	_assert(m.phys.impact_count == 0, "eigen vlet raakt niets aan zijn ligplaats")
+
+	# Varen: walker uit, dan vol op de kade, op de steiger en op MS Bink af
+	w_.enabled = false
+	w_.on_foot = false
+	w_.moor = null
+	var r1: Array = await _ram(m, -14.0, 6.5, Vector2(0, -1), 3.5, 360)
+	_assert(float(r1[0][1]) > 0.5, "met 3,5 m/s recht op de kade: rompmidden blijft vóór de kade (d min = %.2f m)" % float(r1[0][1]))
+	_assert(int(r1[1]) > 0, "botsing met de kade geregistreerd")
+	var r2: Array = await _ram(m, 20.0, 32.0, Vector2(-1, 0), 3.0, 240)
+	_assert(float(r2[0][0]) > 12.0 + 1.2, "dwars op de onderste steiger: niet erdoorheen (a min = %.2f)" % float(r2[0][0]))
+	var r3: Array = await _ram(m, 26.0, 14.0, Vector2(-1, 0), 3.0, 240)
+	_assert(float(r3[0][0]) > 12.0 + 1.2 + MaasgroepSite.BINK_BEAM, "op MS Bink af: niet erdoorheen (a min = %.2f)" % float(r3[0][0]))
+	var r4: Array = await _ram(m, 36.0, -20.0, Vector2(-1, 0), 3.0, 240)
+	_assert(float(r4[0][0]) > MaasgroepSite.A1 + 0.5, "op de zuidkade af: niet erdoorheen (a min = %.2f)" % float(r4[0][0]))
+	_assert(not is_nan(m.phys.pos.x), "fysica blijft stabiel (geen NaN)")
+
+	print("\n=== DONE: %d failure(s) ===" % _failures)
+	quit(1 if _failures > 0 else 0)

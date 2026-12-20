@@ -138,6 +138,9 @@ var on_land: bool = false
 ## WP-3.3 — Vaste obstakels zoals steigers, gezet door het parkoers (CourseMode/DockChecker):
 ## [{"a": Vector2, "b": Vector2, "r": float}] = capsule in wereld-XZ (x = Oost, y = wereld-Z), r = halve breedte (m).
 var obstacles: Array = []
+## Vaste obstakels van de wereld (kademuren, steigers en afgemeerde boten bij Maasgroep 18,
+## uit MaasgroepSite.obstacles()). Zelfde formaat als `obstacles`; parkoersen laten deze staan.
+var static_obstacles: Array = []
 ## WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
 ## naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
 signal impact(speed: float, kind: String, point: Vector2)
@@ -880,7 +883,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# ---- 9b. WP-3.3 Steigers (capsule-obstakels): veerkracht + demping op het rompcontactpunt ----
 	contact_force = 0.0
 	var touching := false
-	for ob: Dictionary in obstacles:
+	for ob: Dictionary in (obstacles + static_obstacles if not static_obstacles.is_empty() else obstacles):
 		var hull_a := Vector2(pos.x - fwd.x * HULL_HALF_LEN, pos.z - fwd.z * HULL_HALF_LEN)
 		var hull_b := Vector2(pos.x + fwd.x * HULL_HALF_LEN, pos.z + fwd.z * HULL_HALF_LEN)
 		var cp := closest_points_segments(hull_a, hull_b, ob["a"], ob["b"])

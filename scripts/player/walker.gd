@@ -12,14 +12,14 @@ const WALK_V := 1.7
 const RUN_V := 3.6
 const SWIM_V := 0.9
 const BOARD_R := 3.0
-const PIER_DECK := 0.695
+const PIER_DECK := MaasgroepSite.JETTY_H
 
 var main: Node = null
 var enabled := false
 var on_foot := false
 var sailor: Sailor
-var piers: Array = []          # [a: Vector2, b: Vector2, half_width]
-var jetty := {}                # middle jetty: end point and directions
+var site: MaasgroepSite = null # kade + steigers van Maasgroep 18 (zelfde maten als de 3D en de botsing)
+var jetty := {}                # plek op de steiger naast je ligplaats + richtingen (u = het water op, v = naar je boot)
 var p := Vector3.ZERO          # position (feet)
 var hdg := 0.0                 # compass heading the sailor faces (0 = north, + = clockwise)
 var vy := 0.0
@@ -31,6 +31,7 @@ var land_t := 0.0
 var near := false
 var wave_t := 0.0
 var moor = null                # {x, z, hdg} while nobody is aboard
+var away := false              # in de RIB-tender: niet te voet en niet aan het roer van de vlet
 var t := 0.0
 
 
@@ -40,30 +41,15 @@ func setup(m: Node, look: Dictionary, active: bool) -> void:
 	sailor = Sailor.new(look)
 	sailor.visible = false
 	add_child(sailor)
-	var st: Dictionary = main.lake.start_point
-	var sx := float(st["sx"]); var sz := float(st["sz"])
-	var ux := -float(st["gx"]); var uz := -float(st["gz"])
-	var vx := -uz; var vz := ux
-	for k in 5:   # same jetties as WorldBuilder._build_marina
-		var off := (float(k) - 2.0) * 16.0
-		var bx := sx + vx * off; var bz := sz + vz * off
-		piers.append([Vector2(bx - ux * 4.0, bz - uz * 4.0), Vector2(bx + ux * 30.0, bz + uz * 30.0), 0.9])
-	var mid: Array = piers[2]
-	jetty = {"end": mid[1], "u": Vector2(ux, uz), "v": Vector2(vx, vz)}
+	var wb = main.get("world_builder")
+	site = wb.site if wb != null and wb.site != null else MaasgroepSite.new(main.lake)
+	var pb: Dictionary = site.player_berth
+	jetty = {"end": site.to_world(12.0, float(pb["d"]) + 2.0), "u": site.u, "v": site.v}
 
 
 # ---------------------------------------------------------------- the world under your feet
 func on_pier(x: float, z: float) -> bool:
-	var q := Vector2(x, z)
-	for s in piers:
-		var a: Vector2 = s[0]; var b: Vector2 = s[1]
-		var ab := b - a
-		var tt := (q - a).dot(ab) / ab.length_squared()
-		if tt < 0.0 or tt > 1.0:
-			continue
-		if q.distance_to(a + ab * tt) <= float(s[2]):
-			return true
-	return false
+	return site.on_jetty(x, z)
 
 
 ## height of the ground mesh (same grid as WorldBuilder._build_terrain, bilinear) so the feet stand on what you see
@@ -83,8 +69,9 @@ func ground_mesh_h(x: float, z: float) -> float:
 
 ## what is under your feet: {h, water} (water = too deep to stand: swim)
 func surface_at(x: float, z: float) -> Dictionary:
-	if on_pier(x, z):
-		return {"h": PIER_DECK, "water": false}
+	var dh := site.deck_h(x, z)
+	if not is_nan(dh):
+		return {"h": dh, "water": false}
 	var g := ground_mesh_h(x, z)
 	return {"h": maxf(g, -0.45), "water": false} if g > -0.45 else {"h": g, "water": true}
 
@@ -99,12 +86,14 @@ func _boat_dist() -> float:   # distance to the hull centreline of your boat
 
 # ---------------------------------------------------------------- start, board, leave
 func start_on_jetty() -> void:
-	var e: Vector2 = jetty["end"]; var u: Vector2 = jetty["u"]; var v: Vector2 = jetty["v"]
-	var b := e + u * 2.0 + v * 2.6
-	var bh := atan2(u.x, -u.y)
+	var pb: Dictionary = site.player_berth
+	var dir: Vector2 = pb["dir"]
+	var b := site.to_world(float(pb["a"]), float(pb["d"]))
+	var wd := site.v * dir.x + site.u * dir.y
+	var bh := atan2(wd.x, -wd.y)
 	main.phys.reset_state(b.x, b.y, bh)
 	moor = {"x": b.x, "z": b.y, "hdg": bh}
-	var w := e - u * 4.0
+	var w := site.to_world(site.player_spawn.x, site.player_spawn.y)
 	_to_foot(Vector3(w.x, PIER_DECK, w.y), bh)
 	if main.hud != null and main.hud.has_method("flash_tip"):
 		main.hud.flash_tip("Je staat op de steiger. Loop naar je boot (WASD, Shift = rennen, spatie = springen) en stap in met Enter.")
@@ -221,7 +210,10 @@ func update(dt: float) -> void:
 	_hold_mooring(dt)
 	var crew: Array = main.player_boat["parts"]["crew"]
 	if crew.size() > 0:
-		(crew[0]["node"] as Node3D).visible = not on_foot   # you are the helmsman
+		(crew[0]["node"] as Node3D).visible = not on_foot and not away   # you are the helmsman
+	if away:   # je zit in de RIB-tender (scripts/gameplay/tender_mode.gd)
+		near = false
+		return
 	if not on_foot:
 		near = false
 		return

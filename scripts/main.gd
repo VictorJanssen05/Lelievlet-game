@@ -29,6 +29,7 @@ var course_mode: CourseMode
 var explain: ExplainOverlays
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
+var tender: TenderMode = null
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -214,6 +215,8 @@ func _ready() -> void:
 		hull_in = null
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
+	# Niet door de kade, de steigers of de afgemeerde boten van Maasgroep 18 heen zeilen
+	phys.static_obstacles = world_builder.site.obstacles()
 
 	effects = SprayAndStreaks.new()
 	effects.setup(env)
@@ -266,6 +269,9 @@ func _ready() -> void:
 	walker.setup(self, helm_look, game_state == null or game_state.mode == game_state.Mode.VRIJ_VAREN)
 	if walker.enabled:
 		walker.start_on_jetty()   # you start on the jetty, the boat moored alongside
+		tender = TenderMode.new()
+		add_child(tender)
+		tender.setup(self)
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y / R / Esc), HUD en minikaart-laag
 	course_mode = CourseMode.new()
@@ -376,6 +382,8 @@ func _sync_hud_buttons(sound_on: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if tender != null and tender.handle_key(event):
+			return
 		match event.keycode:
 			KEY_ESCAPE:
 				if game_state != null:
@@ -497,7 +505,8 @@ func _process(delta: float) -> void:
 
 	# On foot: WASD walks (walker.gd), the boat is unmanned (sheets let go, rudder straight)
 	var walking := walker != null and walker.on_foot
-	if walking:
+	var driving := tender != null and tender.driving
+	if walking or driving:
 		walker.unmanned_input(input_state)
 
 	# Slow natural wind shifts
@@ -511,6 +520,8 @@ func _process(delta: float) -> void:
 		if phys4 != null:
 			last_out = phys4.step(input_state, env, lake, FIXED_DT)
 			phys4.copy_to(phys)
+		if tender != null:
+			tender.physics(FIXED_DT)
 		env.sim_time += FIXED_DT
 		sim_t += FIXED_DT
 		acc -= FIXED_DT
@@ -527,12 +538,14 @@ func _process(delta: float) -> void:
 	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
 	if walker != null:
 		walker.update(dt)
+	if tender != null:
+		tender.update_visual(dt)
 
 	# Camera update (Volgen / Vrij / Aan boord)
 	var fwd := phys.get_forward_xz()
 	var boat_yaw := atan2(-fwd.z, fwd.x)
 	cam_idle += dt
-	if cam_mode == 2 and not walking:
+	if cam_mode == 2 and not walking and not driving:
 		var helm_pos := grp.transform * Vector3(-1.6, 1.05, phys.crew_side * 0.45)
 		var ly := boat_yaw + cam_yaw
 		var lp := cam_pitch - 0.05
@@ -540,14 +553,14 @@ func _process(delta: float) -> void:
 		camera.look_at_from_position(helm_pos, look_tgt, Vector3.UP)
 	elif cam_mode == 3:
 		# Tactiekbord: recht van boven, noorden (-Z) boven in beeld; scrollen = hoogte
-		cam_tgt = cam_tgt.lerp(walker.p if walking else phys.pos, minf(1.0, dt * 6.0))
+		cam_tgt = cam_tgt.lerp(walker.p if walking else (tender.rib.pos if driving else phys.pos), minf(1.0, dt * 6.0))
 		camera.look_at_from_position(cam_tgt + Vector3(0.0, (cam_dist + (6.5 if walking else 0.0)) * 3.0, 0.0), cam_tgt, Vector3.FORWARD)
 	else:
-		var follow := walker.follow_yaw() if walking else boat_yaw
-		if cam_mode != 1 and cam_idle > (1.2 if walking else 2.5) and (not walking or walker.speed > 0.6):
+		var follow := walker.follow_yaw() if walking else (tender.yaw() if driving else boat_yaw)
+		if cam_mode != 1 and cam_idle > (1.2 if walking or driving else 2.5) and (not walking or walker.speed > 0.6):
 			var d := atan2(sin((follow + PI) - cam_yaw), cos((follow + PI) - cam_yaw))
 			cam_yaw += d * minf(1.0, dt * 0.8)
-		var target := walker.focus_point() if walking else phys.pos + Vector3(0.0, 1.3, 0.0)
+		var target := walker.focus_point() if walking else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0))
 		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
 		var cp := cos(cam_pitch)
 		var cpos := Vector3(cam_tgt.x + cos(cam_yaw) * cp * cam_dist, cam_tgt.y + sin(cam_pitch) * cam_dist, cam_tgt.z - sin(cam_yaw) * cp * cam_dist)
@@ -563,14 +576,20 @@ func _process(delta: float) -> void:
 	water_sys.set_hull(hull_in, grp.transform)
 	if hull_in != null:
 		hull_in.update_bilge(grp.transform, phys.hydro.water_in_boat_kg)
-	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
+	var fx_pos := phys.pos
+	var fx_spd := float(last_out["speed"])
+	var fx_vy := phys.vy
+	if driving:   # kielzog en spray van de RIB
+		var rf := tender.rib.basis.x
+		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
+	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
 	sky_mat.set_shader_parameter("u_time", sim_t)
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
-	var sun_tgt: Vector3 = walker.p if walking else phys.pos
+	var sun_tgt: Vector3 = walker.p if walking else fx_pos
 	sun.look_at_from_position(sun_tgt + sun_dir * 40.0, sun_tgt, Vector3.UP)
 
 	world_builder.update_world(sim_t, dt)
-	effects.update_effects(env, camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, float(last_out["gust"]), dt)
+	effects.update_effects(env, camera.position, fx_pos, boat_dir, fx_spd, fx_vy, float(last_out["gust"]), dt)
 	audio_sys.update_params(float(last_out["apparent"]), float(last_out["speed"]))
 
 	# UI updates
