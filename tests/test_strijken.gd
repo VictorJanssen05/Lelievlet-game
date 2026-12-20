@@ -50,7 +50,7 @@ func _run(twa_deg: float, sheet: float, main_h: float, jib_h: float, wind: float
 		var hdg := phys.get_compass_heading()
 		var err := atan2(sin(h_target - hdg), cos(h_target - hdg))
 		err_i = clampf(err_i + err * dt, -0.6, 0.6)
-		var rud := clampf(err * 2.6 + err_i * 1.1 - phys.r * 1.4, -1.0, 1.0)
+		var rud := phys.pilot_helm(err * 2.6 + err_i * 1.1 + phys.r * 1.4)
 		var in_pre := i < pre_steps
 		var out := phys.step({
 			"rudder": rud, "sheet": sheet, "jib_sheet": 0.4, "jib_mode": jib_mode, "board": 1.0 if in_pre else board,
