@@ -27,6 +27,7 @@ var mode_banner: ModeBanner = null
 var course_mode: CourseMode
 ## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
 var explain: ExplainOverlays
+var force_centres: ForceCentreOverlay
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
@@ -82,7 +83,7 @@ var _dragging: bool = false
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
 
 
 func _ready() -> void:
@@ -305,6 +306,8 @@ func _ready() -> void:
 	explain = ExplainOverlays.new()
 	add_child(explain)
 	explain.setup(self)
+	force_centres = ForceCentreOverlay.new()
+	add_child(force_centres)
 
 
 func _reset_boat() -> void:
@@ -468,6 +471,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G: hud.toggle_graphs()
 			KEY_B: hud.toggle_trim_panel()
 			KEY_T: hud.toggle_telemetry()
+			KEY_K:
+				force_centres.toggle()
+				hud.flash_tip("3D CE / CLR / CG-punten: " + ("AAN" if force_centres.visible else "UIT"))
 			KEY_H: hud.toggle_help()
 			KEY_V: _rotate_wind()
 			KEY_Z: _toggle_board()
@@ -588,6 +594,8 @@ func _process(delta: float) -> void:
 	# Sync player boat mesh, live FSI cloth sails, 3D pressure heatmap, telltales, streamlines & crew positions
 	var grp: Node3D = player_boat["group"]
 	grp.transform = phys.get_boat_transform()
+	if force_centres != null:
+		force_centres.update_from_physics(phys)
 	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
 	if walker != null:
 		walker.update(dt)
