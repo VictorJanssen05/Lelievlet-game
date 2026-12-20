@@ -826,8 +826,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fz_val := 0.0; var a_z := 0.0; var cl_z := 0.0
 	board_side_force = 0.0
 	rudder_side_force = 0.0
-	# Planform aspect ratio of a single-sided fin: span^2 / planform area (not 2*span^2/S).
-	var ar_z := diep_z * diep_z / maxf(opp_z, 1e-4)
+	# Mirror the board at the hull to account for the root end plate.
+	var ar_z := 2.0 * diep_z * diep_z / maxf(opp_z, 1e-4)
 	if vl_z >= 1e-4 and opp_z > 0.0 and in_water > 0.5:
 		a_z = atan2(uyz, absf(uxz))
 		var cdcl := _vleugel_coefficienten(a_z, ar_z, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
@@ -851,8 +851,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
 	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
 	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
-	# Hull lateral plane spans approximately the live waterline length.
-	var ar_rl := (lwl_cur * lwl_cur / opp_rl) if opp_rl > 1e-4 else 0.0
+	# For side force the span is vertical. Mirror the immersed draft at the waterline.
+	var ar_rl := (2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) / opp_rl) if opp_rl > 1e-4 else 0.0
 	var x_rl := float(rl_cfg["x"]) - pitch * 2.2
 	var y_rl := -diep * sphi
 	var uxrl := u_water - r * y_rl
