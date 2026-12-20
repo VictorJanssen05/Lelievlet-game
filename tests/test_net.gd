@@ -1,0 +1,318 @@
+extends SceneTree
+## Headless test voor samen zeilen (WP-8.1): berichten, server, twee spelers over een (slecht) netwerk,
+## eerlijkheid, botsen, en een los serverproces dat via de wifi-zoeker wordt gevonden.
+## Run: godot --headless --path . --script res://tests/test_net.gd     (duurt ongeveer een minuut, in echte tijd)
+
+const PP := 48900   # eigen poort, dan botst de test niet met een spel dat openstaat
+
+var _fouten := 0
+
+
+func _assert(goed: bool, t: String) -> void:
+	print("  [PASS] " if goed else "  [FAIL] ", t)
+	if not goed:
+		_fouten += 1
+
+
+## Een speler zonder beeld: doet hetzelfde als main.gd.
+class Speler extends Node:
+	var net := NetClient.new()
+	var env := EnvState.new()
+	var lake := LakeData.new()
+	var phys := BoatPhysics.new()
+	var st := {"rudder": 0.0, "sheet": 0.45, "jib_sheet": 0.45, "board": 1.0, "auto_hike": true}
+	var acc := 0.0
+	var ergst := 0.0
+	var meten := false
+	var verschillen: Array[float] = []
+
+	func _init(model: ModelData) -> void:
+		lake.load_from_file("res://data/plas.json")
+		env.amp_scale_cb = Callable(lake, "amp_scale")
+		env.shelter_cb = Callable(lake, "shelter_at")
+		env.fetch_cb = Callable(lake, "fetch_at")
+		phys.load_config()
+		phys.init_geometry(model)
+		phys.static_obstacles = MaasgroepSite.new(lake).obstacles()
+		net.binnen.connect(func() -> void: NetWereld.zet_wind(env, lake, net.wind["stand"], net.wind["van"]))
+		add_child(net)
+
+	func _process(dt: float) -> void:
+		if net.staat != NetClient.Staat.BINNEN:
+			return
+		var voor := net.laatste_stand_tik
+		net.werk_bij(phys)
+		if meten and net.laatste_stand_tik == voor and net._verleden.size() > 60:
+			ergst = maxf(ergst, net.laatste_verschil)
+			verschillen.append(net.laatste_verschil)
+		acc = acc + minf(dt, 0.05) * net.tempo if net.gestart else 0.0
+		var n := 0
+		while acc >= NetProtocol.TIK and n < 4:
+			phys.step(net.voor_stap(st, env, lake, phys), env, lake, NetProtocol.TIK)
+			net.na_stap(phys)
+			acc -= NetProtocol.TIK
+			n += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _wacht(sec: float, tot := Callable()) -> void:
+	var eind := Time.get_ticks_msec() + int(sec * 1000.0)
+	while Time.get_ticks_msec() < eind:
+		await process_frame
+		if tot.is_valid() and tot.call():
+			return
+
+
+func _run() -> void:
+	Engine.max_fps = 120
+	print("=== Samen zeilen (WP-8.1) ===")
+	_berichten()
+	_wereld()
+	await _samen()
+	await _los_proces()
+	await _echt_spel()
+	print("DONE: %d failure(s)" % _fouten)
+	quit(1 if _fouten > 0 else 0)
+
+
+func _berichten() -> void:
+	print("-- berichten")
+	var st := {"rudder": -0.4, "sheet": 0.7, "jib_sheet": 0.2, "jib_mode": "bak", "board": 0.0, "main_hoist": 0.0, "crew_count": 3, "bailing": true, "auto_hike": false, "crew_hike_z": 0.5}
+	var uit := NetProtocol.lees_invoer(NetProtocol.pak_invoer(st))
+	_assert(absf(uit["rudder"] + 0.4) < 1e-3 and absf(uit["sheet"] - 0.7) < 1e-3 and uit["jib_mode"] == "bak" and uit["board"] == 0.0
+		and uit["main_hoist"] == 0.0 and uit["jib_hoist"] == 1.0 and uit["crew_count"] == 3 and uit["bailing"] and not uit["auto_hike"], "bediening komt goed over")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var binnen := true
+	for i in 300:
+		var b := PackedByteArray()
+		for k in NetProtocol.INVOER_BYTES:
+			b.append(rng.randi() & 0xFF)
+		var d := NetProtocol.lees_invoer(b)
+		for n in ["rudder", "crew_trim_x", "crew_hike_z"]:
+			binnen = binnen and absf(d[n]) <= 1.0
+		for n in ["sheet", "jib_sheet", "piekeval", "outhaul", "jib_lead", "board"]:
+			binnen = binnen and d[n] >= 0.0 and d[n] <= 1.0
+		binnen = binnen and d["crew_count"] >= 2 and d["crew_count"] <= 4 and d["jib_mode"] in NetProtocol.FOK
+	_assert(binnen, "willekeurige bytes geven nooit bediening buiten de grenzen")
+	_assert(NetProtocol.pak_invoer({"rudder": NAN, "sheet": INF}).size() == NetProtocol.INVOER_BYTES, "NaN in de bediening wordt opgevangen")
+	_assert(NetProtocol.lees(PackedByteArray([0, 1, 2])).is_empty(), "een kapot bericht geeft niets terug")
+	_assert(NetProtocol.nette_naam("  Jan\n\t de zeer lange naam ") == "Jan de zeer la" and NetProtocol.nette_naam("") == "Zeiler", "bijnaam wordt netjes gemaakt")
+	_assert(NetProtocol.lees_adres("192.168.1.5") == ["192.168.1.5", NetProtocol.POORT] and NetProtocol.lees_adres("zeil.nl:5000") == ["zeil.nl", 5000] and NetProtocol.lees_adres("a b")[0] == "", "adres lezen")
+	var f := FileAccess.open("user://test_server.json", FileAccess.WRITE)
+	f.store_string('{"naam": "Clubhuis", "poort": 5000, "max": 4}')
+	f.close()
+	var sm: GDScript = load("res://scripts/net/server_main.gd")
+	var ins: Dictionary = sm.lees_instellingen(PackedStringArray(["--config=user://test_server.json", "--poort=5001", "--wifi"]))
+	_assert(ins == {"naam": "Clubhuis", "poort": 5001, "max": 4, "stop_zonder_beheerder": true}, "instelbestand en losse instellingen voor de server")
+	DirAccess.remove_absolute("user://test_server.json")
+
+
+func _wereld() -> void:
+	print("-- wereld op de server")
+	var w := NetWereld.new()
+	for i in NetProtocol.MAX_SPELERS:
+		w.nieuwe_boot(i + 10)
+	var ok := true
+	for a: int in w.boten:
+		var p: Vector3 = w.boten[a]["phys"].pos
+		ok = ok and w.lake.land_sdf(p.x, p.z) < -8.0
+		for b: int in w.boten:
+			ok = ok and (a == b or p.distance_to(w.boten[b]["phys"].pos) > 6.0)
+	_assert(ok, "acht startplekken op het water, vrij van elkaar")
+
+	# meerdere kernen of niet, de uitkomst moet gelijk zijn
+	var solo := NetWereld.new()
+	solo.nieuwe_boot(13)
+	solo.boten[13]["phys"].reset_state(w.boten[13]["phys"].pos.x, w.boten[13]["phys"].pos.z, w.startplek(3)["koers"])
+	var t0 := Time.get_ticks_usec()
+	for i in 600:
+		w.stap()
+	var ms := (Time.get_ticks_usec() - t0) / 600000.0
+	for i in 600:
+		solo.stap()
+	var d: float = solo.boten[13]["phys"].pos.distance_to(w.boten[13]["phys"].pos)
+	_assert(d < 1e-4, "acht boten tegelijk rekenen geeft dezelfde uitkomst als één boot (%.6f m)" % d)
+	print("     8 boten: %.1f ms per stap (beschikbaar: 16,7 ms)" % ms)
+
+	# botsen: twee boten recht op elkaar af
+	var b := NetWereld.new()
+	b.nieuwe_boot(1)
+	b.nieuwe_boot(2)
+	var p1: BoatPhysics = b.boten[1]["phys"]
+	var p2: BoatPhysics = b.boten[2]["phys"]
+	p2.reset_state(p1.pos.x + 9.0, p1.pos.z, -PI * 0.5)
+	p1.reset_state(p1.pos.x, p1.pos.z, PI * 0.5)
+	p1.u = 1.5
+	p2.u = 1.5
+	var dichtst := 99.0
+	var geraakt := false
+	for i in 600:
+		b.stap()
+		geraakt = geraakt or p1.in_contact or p2.in_contact
+		var f1 := p1.get_forward_xz() * BoatPhysics.HULL_HALF_LEN
+		var f2 := p2.get_forward_xz() * BoatPhysics.HULL_HALF_LEN
+		var cp := BoatPhysics.closest_points_segments(Vector2(p1.pos.x - f1.x, p1.pos.z - f1.z), Vector2(p1.pos.x + f1.x, p1.pos.z + f1.z),
+			Vector2(p2.pos.x - f2.x, p2.pos.z - f2.z), Vector2(p2.pos.x + f2.x, p2.pos.z + f2.z))
+		dichtst = minf(dichtst, (cp[0] as Vector2).distance_to(cp[1]))
+	_assert(geraakt and dichtst > BoatPhysics.HULL_HALF_BEAM * 2.0 * 0.5, "boten botsen en varen niet door elkaar (hartlijnen minstens %.2f m)" % dichtst)
+
+	# wie niets meer stuurt, laat de schoten los
+	b.boten[1]["laatste"]["sheet"] = 0.2
+	b.boten[1]["stil"] = 0
+	for i in NetWereld.STIL_NA + 1:
+		b.stap()
+	_assert(b.boten[1]["laatste"]["sheet"] == 1.0, "valt een speler stil, dan gaan zijn schoten los")
+
+
+func _samen() -> void:
+	print("-- twee spelers over een slecht netwerk (100 ms heen en terug, 2% weg)")
+	var model := ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+	var srv := NetServer.new()
+	root.add_child(srv)
+	_assert(srv.start({"naam": "Proef", "poort": PP, "sleutel": "geheim", "stop_zonder_beheerder": true, "vindbaar": false, "max": 2}) == OK, "server start")
+	srv.lijn = NetLijn.new(45.0, 10.0, 0.02)
+	var a := Speler.new(model)
+	var b := Speler.new(model)
+	for s: Speler in [a, b]:
+		s.net.lijn = NetLijn.new(45.0, 10.0, 0.02)
+		root.add_child(s)
+	a.net.verbind("127.0.0.1", PP, "Anna", {}, "geheim")
+	await _wacht(3.0, func() -> bool: return a.net.gestart)
+	b.net.verbind("127.0.0.1", PP, "Anna", {"jacket": 2}, "fout")
+	await _wacht(3.0, func() -> bool: return b.net.gestart)
+	_assert(a.net.gestart and b.net.gestart, "allebei binnen")
+	_assert(a.net.spelers.size() == 2 and b.net.spelers[b.net.mijn_id]["naam"] == "Anna 2", "spelerslijst klopt, dubbele naam krijgt een nummer")
+	_assert(a.net.beheerder and not b.net.beheerder, "alleen wie de sleutel heeft is beheerder")
+
+	var vol := NetClient.new()
+	root.add_child(vol)
+	var reden := [""]
+	vol.mislukt.connect(func(r: String) -> void: reden[0] = r)
+	vol.verbind("127.0.0.1", PP, "Te laat", {})
+	await _wacht(4.0, func() -> bool: return reden[0] != "")
+	_assert("vol" in reden[0], "derde speler krijgt te horen dat het vol is")
+	vol.free()
+	NetClient.melding = ""
+
+	await _wacht(4.0)   # klok laten inlopen
+	a.meten = true
+	b.meten = true
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 12000:
+		var t := (Time.get_ticks_msec() - t0) / 1000.0
+		a.st["rudder"] = 0.5 * sin(t * 0.8)
+		b.st["rudder"] = 0.4 if fmod(t, 4.0) < 2.0 else -0.4   # schokkerig sturen is het moeilijkst
+		b.st["sheet"] = 0.3 + 0.3 * absf(sin(t * 0.5))
+		await process_frame
+	for s: Speler in [a, b]:
+		s.verschillen.sort()
+		_assert(s.ergst < 0.5 and s.net.harde_sprongen == 0, "eigen boot blijft gelijk met de server (mediaan %.3f m, ergst %.3f m, voorraad %d stappen)"
+			% [s.verschillen[s.verschillen.size() / 2] if not s.verschillen.is_empty() else -1.0, s.ergst, int(s.net.marge)])
+		_assert(not s.verschillen.is_empty() and s.net.marge >= 0.0, "bediening komt op tijd aan op de server")
+	var gezien := a.net.kijk(b.net.mijn_id)
+	var echt: Vector3 = srv.wereld.boten[b.net.mijn_id]["phys"].pos
+	_assert(not gezien.is_empty() and Vector2(gezien["x"] - echt.x, gezien["z"] - echt.z).length() < 1.5, "A ziet de boot van B waar hij is (%.2f m achter)" % Vector2(gezien["x"] - echt.x, gezien["z"] - echt.z).length())
+
+	# wind: alleen de beheerder, en voor iedereen gelijk
+	b.net.vraag_wind(0, 0.0)
+	await _wacht(1.5)
+	_assert(srv.wereld.windstand == 2, "een gewone speler kan de wind niet veranderen")
+	a.net.vraag_wind(3, deg_to_rad(90.0))
+	await _wacht(2.5)
+	_assert(srv.wereld.windstand == 3 and absf(a.env.wind_speed - 8.6) < 1e-6 and absf(b.env.wind_speed - 8.6) < 1e-6
+		and absf(angle_difference(a.env.wind_base_from, b.env.wind_base_from)) < 1e-6, "de beheerder wel, en iedereen krijgt dezelfde wind")
+	a.env.sim_time = 500.0
+	b.env.sim_time = 500.0
+	a.env.wind_from = a.env.wind_base_from
+	b.env.wind_from = b.env.wind_base_from
+	_assert(absf(a.env.gust_at(30.0, 40.0, 500.0) - b.env.gust_at(30.0, 40.0, 500.0)) < 1e-9 and absf(a.env.water_height(3.0, 4.0, 500.0) - b.env.water_height(3.0, 4.0, 500.0)) < 1e-9, "zelfde vlaag en zelfde golf op dezelfde plek en tijd")
+
+	# valsspelen: de boot lokaal verzetten helpt niet
+	var voor: Vector3 = srv.wereld.boten[b.net.mijn_id]["phys"].pos
+	b.phys.pos += Vector3(40.0, 0.0, 0.0)
+	await _wacht(1.0)
+	var na: Vector3 = srv.wereld.boten[b.net.mijn_id]["phys"].pos
+	_assert(na.distance_to(voor) < 5.0 and b.phys.pos.distance_to(na) < 3.0, "jezelf verplaatsen kan niet: de server zet je terug")
+
+	# rommel sturen
+	for i in 50:
+		var r := PackedByteArray()
+		for k in (i * 7) % 60 + 1:
+			r.append(randi() & 0xFF)
+		b.net._stuur(r)
+	await _wacht(0.7)
+	_assert(srv.spelers.size() == 2 and srv.wereld.boten[b.net.mijn_id]["phys"].pos.is_finite(), "server overleeft rommel")
+
+	a.net.vraag_reset()
+	await _wacht(1.0)
+	var plek: Vector3 = srv.wereld.boten[a.net.mijn_id]["phys"].pos
+	_assert(a.phys.pos.distance_to(plek) < 1.5, "terug naar de start gaat via de server")
+
+	var weg := [""]
+	b.net.mislukt.connect(func(r: String) -> void: weg[0] = r)
+	a.net.stop()
+	await _wacht(3.0, func() -> bool: return weg[0] != "")
+	_assert(weg[0] != "" and srv._enet == null, "host weg: server stopt en de ander krijgt een melding")
+	for n: Node in [a, b, srv]:
+		n.free()
+
+
+func _los_proces() -> void:
+	print("-- los serverproces, gevonden via de zoeker")
+	var poort := PP + 5
+	var pid := NetServer.start_proces("Test & co", poort, "abc", 1)
+	_assert(pid > 0, "serverproces gestart")
+	var z := NetZoeker.new()
+	root.add_child(z)
+	var mijn := func() -> Array: return z.spellen.values().filter(func(s: Dictionary) -> bool: return s["poort"] == poort)
+	await _wacht(30.0, func() -> bool: return not mijn.call().is_empty())
+	var s: Array = mijn.call()
+	_assert(not s.is_empty() and s[0]["naam"] == "Test & co" and s[0]["spelers"] == 0, "spel gevonden op het netwerk, met de goede naam")
+	var model := ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+	var a := Speler.new(model)
+	root.add_child(a)
+	a.net.verbind("127.0.0.1", poort, "Host", {}, "abc")
+	await _wacht(5.0, func() -> bool: return a.net.gestart)
+	await _wacht(3.0)
+	_assert(a.net.gestart and a.net.wind["stand"] == 1 and a.net.harde_sprongen == 0, "meevaren op het losse serverproces")
+	a.net.stop()
+	await _wacht(8.0, func() -> bool: return not OS.is_process_running(pid))
+	_assert(not OS.is_process_running(pid), "serverproces stopt vanzelf als de host weg is")
+	if OS.is_process_running(pid):
+		OS.kill(pid)
+	a.free()
+	z.free()
+
+
+## Het gewone spelscherm in de stand Samen zeilen: verbonden, zonder parkoertjes, en netjes weg bij Esc.
+func _echt_spel() -> void:
+	print("-- het echte spelscherm")
+	var gs: Node = root.get_node("GameState")
+	var poort := PP + 6
+	var pid := NetServer.start_proces("Spel", poort, "abc", 2)
+	var c := NetClient.maak(self)
+	c.verbind("127.0.0.1", poort, "Host", {}, "abc")
+	c.eigen_server = pid
+	await _wacht(20.0, func() -> bool: return c.staat == NetClient.Staat.BINNEN)
+	_assert(c.staat == NetClient.Staat.BINNEN, "binnen bij de eigen server")
+	gs.start(gs.Mode.SAMEN)
+	await _wacht(40.0, func() -> bool: return c.gestart)
+	await _wacht(2.0)
+	var m: Node = current_scene
+	_assert(m != null and m.get("net_spel") != null and c.gestart and m.phys.pos.is_finite(), "spelscherm vaart mee met de server")
+	_assert(m.course_mode == null and not m.hud._parkoersrij.is_visible_in_tree(), "geen parkoertjes bij samen zeilen")
+	m._set_wind(1)
+	await _wacht(3.0, func() -> bool: return m.wind_level == 1)
+	_assert(m.wind_level == 1, "de host stelt de wind in")
+	m._reset_boat()
+	gs.back_to_menu()
+	await _wacht(8.0, func() -> bool: return not OS.is_process_running(pid))
+	_assert(c.staat == NetClient.Staat.UIT and not OS.is_process_running(pid), "terug naar het menu sluit het spel en de server")
+	if OS.is_process_running(pid):
+		OS.kill(pid)

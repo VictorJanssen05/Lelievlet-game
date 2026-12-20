@@ -1,0 +1,363 @@
+class_name NetClient
+extends Node
+## De kant van de speler (WP-8.1): verbinden met een server, bediening opsturen, en de eigen boot gelijk houden
+## met de server. Hangt onder /root, zodat de verbinding blijft bij het wisselen van menu naar spel.
+##
+## Je eigen boot reageert meteen: hij vaart hier met dezelfde fysica. Onze klok loopt een paar stappen voor op
+## die van de server, zodat onze bediening daar op tijd is. Komt er een stand terug, dan vergelijken we die met
+## waar wij op diezelfde stap waren en werken we het verschil in ongeveer 0,3 s weg.
+
+signal binnen                       # welkom ontvangen, het spel kan beginnen
+signal mislukt(reden: String)       # verbinden lukte niet, of de verbinding is weg
+signal spelers_anders
+signal wind_anders
+
+const VOORSPRONG := 5.0             # stappen die onze bediening bij de server op voorraad wil hebben
+const KIJK_ACHTER := 6.0            # stappen; andere boten tonen we 0,1 s later, dan bewegen ze vloeiend
+const ZACHT := 0.22                 # deel van het verschil dat per stand wordt weggewerkt
+const HARD_M := 5.0                 # verschil in meters waarbij we de stand van de server meteen overnemen
+const HARD_HOEK := 0.8
+const GEHEUGEN := 240               # stappen
+
+enum Staat { UIT, VERBINDEN, BINNEN }
+
+## Laatste foutmelding, voor het hoofdmenu na een verbroken spel.
+static var melding := ""
+
+var staat := Staat.UIT
+var mijn_id := 0
+var spelnaam := ""
+var beheerder := false
+var spelers := {}
+var adres := ""
+## Het serverproces dat wij zelf hebben gestart (Spel openzetten); 0 = we doen mee bij een ander.
+var eigen_server := 0
+
+var tik := 0
+var gestart := false                # klok staat gelijk, er mag gevaren worden
+var wind := {"tik": 0, "stand": 2, "van": deg_to_rad(225.0)}
+var _wind_straks := {}
+var tempo := 1.0                    # onze klok iets sneller of langzamer
+var marge := 0.0
+var laatste_stand_tik := 0
+var laatste_verschil := 0.0         # m, voor het scherm en de tests
+var harde_sprongen := 0
+var standen := {}                   # id -> Array van [tik, stand], oud naar nieuw
+var kijk_tik := 0.0
+var _resets := -1
+var _verleden := {}                 # tik -> stand van onszelf
+var _bediening := {}                # tik -> bytes
+var _enet: ENetMultiplayerPeer = null
+var _hallo := {}
+var _sinds := 0
+var _laatst_iets := 0
+var lijn: NetLijn = null            # alleen voor proeven
+
+
+static func huidig(boom: SceneTree) -> NetClient:
+	return boom.root.get_node_or_null("NetClient") as NetClient
+
+
+static func maak(boom: SceneTree) -> NetClient:
+	var oud := huidig(boom)
+	if oud != null:
+		oud.stop()
+		oud.name = "NetClientOud"
+		oud.queue_free()
+	var c := NetClient.new()
+	c.name = "NetClient"
+	boom.root.add_child(c)
+	return c
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # ook als het spel op pauze staat blijven luisteren
+
+
+func verbind(naar: String, poort: int, naam: String, look: Dictionary, sleutel := "") -> bool:
+	_enet = ENetMultiplayerPeer.new()
+	if _enet.create_client(naar, poort, 2) != OK:
+		_enet = null
+		return false
+	adres = naar if poort == NetProtocol.POORT else "%s:%d" % [naar, poort]
+	_hallo = {"protocol": NetProtocol.VERSIE, "versie": NetProtocol.spelversie(), "naam": naam, "look": look, "sleutel": sleutel}
+	staat = Staat.VERBINDEN
+	_sinds = Time.get_ticks_msec()
+	_enet.peer_connected.connect(func(_id: int) -> void:
+		_enet.get_peer(1).set_timeout(32, 8000, 20000)
+		_stuur(NetProtocol.pak(NetProtocol.HALLO, _hallo)))
+	_enet.peer_disconnected.connect(func(_id: int) -> void: _verbroken("De verbinding met het spel is weg. Misschien is de host gestopt."))
+	return true
+
+
+func stop() -> void:
+	staat = Staat.UIT
+	gestart = false
+	if _enet != null:
+		_enet.close()   # meldt ons netjes af; een wifi-server van onszelf stopt dan vanzelf
+		_enet = null
+	eigen_server = 0
+
+
+func _notification(wat: int) -> void:
+	if wat == NOTIFICATION_PREDELETE or wat == NOTIFICATION_WM_CLOSE_REQUEST:
+		stop()
+
+
+func _verbroken(reden: String) -> void:
+	if staat == Staat.UIT:
+		return
+	stop()
+	melding = reden
+	mislukt.emit(reden)
+
+
+func _process(dt: float) -> void:
+	lees_berichten()
+	if gestart:
+		# onze kijk op de andere boten loopt rustig mee met de standen die binnenkomen
+		kijk_tik += dt * 60.0
+		var doel := float(laatste_stand_tik) - KIJK_ACHTER
+		kijk_tik = doel if absf(doel - kijk_tik) > 30.0 else kijk_tik + (doel - kijk_tik) * minf(1.0, dt * 2.0)
+
+
+func lees_berichten() -> void:
+	if _enet == null:
+		return
+	_enet.poll()
+	if _enet != null and _enet.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
+		_verbroken("Geen verbinding gekregen met %s." % adres)
+		return
+	while _enet != null and _enet.get_available_packet_count() > 0:
+		var b := _enet.get_packet()
+		if lijn != null:
+			lijn.leg_in(1, b)
+		else:
+			_bericht(b)
+	if lijn != null:
+		for x: Array in lijn.haal_uit():
+			_bericht(x[1])
+	if staat == Staat.VERBINDEN and Time.get_ticks_msec() - _sinds > 8000:
+		_verbroken("Geen antwoord van %s. Zitten jullie op dezelfde wifi? Een gastwifi laat dit vaak niet toe." % adres)
+
+
+func _stuur(b: PackedByteArray, vast := true) -> void:
+	if _enet == null or _enet.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+	_enet.set_target_peer(1)
+	_enet.transfer_channel = NetProtocol.KANAAL_VAST if vast else NetProtocol.KANAAL_SNEL
+	_enet.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if vast else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
+	_enet.put_packet(b)
+
+
+func _bericht(b: PackedByteArray) -> void:
+	if b.is_empty() or staat == Staat.UIT:
+		return
+	match b[0]:
+		NetProtocol.WELKOM:
+			var d := NetProtocol.lees(b)
+			mijn_id = int(d["id"])
+			spelnaam = str(d["naam"])
+			beheerder = bool(d["beheerder"])
+			spelers = d["spelers"]
+			wind = d["wind"]
+			staat = Staat.BINNEN
+			binnen.emit()
+		NetProtocol.WEIGER:
+			_verbroken(str(NetProtocol.lees(b).get("reden", "De server laat je niet toe.")))
+		NetProtocol.SPELERS:
+			spelers = NetProtocol.lees(b).get("spelers", {})
+			for id: int in standen.keys():
+				if not spelers.has(id):
+					standen.erase(id)
+			spelers_anders.emit()
+		NetProtocol.WIND:
+			_wind_straks = NetProtocol.lees(b)
+		NetProtocol.STAND:
+			_stand(b)
+
+
+func _stand(b: PackedByteArray) -> void:
+	if b.size() < 6 or b.size() != 6 + b.decode_u8(5) * NetProtocol.STAND_BYTES:
+		return
+	var t := b.decode_u32(1)
+	if t <= laatste_stand_tik:
+		return
+	laatste_stand_tik = t
+	_laatst_iets = Time.get_ticks_msec()
+	for i in b.decode_u8(5):
+		var s := NetProtocol.lees_stand(b, 6 + i * NetProtocol.STAND_BYTES)
+		var rij: Array = standen.get_or_add(s["id"], [])
+		if not rij.is_empty() and rij[-1][1]["resets"] != s["resets"]:
+			rij.clear()   # teruggezet naar de start: niet erheen laten glijden
+		rij.append([t, s])
+		while rij.size() > 30:
+			rij.pop_front()
+
+
+## Hoe lang we niets van de server hoorden (s).
+func stilte() -> float:
+	return (Time.get_ticks_msec() - _laatst_iets) / 1000.0 if gestart else 0.0
+
+
+func vraag_reset() -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "reset"}))
+
+
+func vraag_wind(stand: int, van: float) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "wind", "stand": stand, "van": van}))
+
+
+# ---------------------------------------------------------------- varen
+
+## Elk beeldje vóór de rekenstappen: verschil met de server verwerken en onze klok bijstellen.
+func werk_bij(phys: BoatPhysics) -> void:
+	var rij: Array = standen.get(mijn_id, [])
+	if rij.is_empty():
+		return
+	var t: int = rij[-1][0]
+	var s: Dictionary = rij[-1][1]
+	if s.has("klaar"):
+		return
+	s["klaar"] = true
+	if not gestart:
+		tik = t + int(VOORSPRONG) + 6
+		kijk_tik = t - KIJK_ACHTER
+		gestart = true
+	marge = float(s["marge"])
+	# te weinig voorraad: klok iets sneller; te veel: iets langzamer
+	var fout := VOORSPRONG - marge
+	if absf(tik - t) > 90 or (_verleden.has(t) and marge < -60.0):
+		tik = t + int(VOORSPRONG) + 12
+		_verleden.clear()
+		_bediening.clear()
+		_resets = -1
+		tempo = 1.0
+	else:
+		tempo = clampf(1.0 + fout * 0.006, 0.94, 1.06)
+	if int(s["resets"]) != _resets:
+		_resets = int(s["resets"])
+		_neem_over(phys, s, true)
+		return
+	if not _verleden.has(t):
+		return
+	var toen: Dictionary = _verleden[t]
+	var dx := float(s["x"]) - float(toen["x"])
+	var dz := float(s["z"]) - float(toen["z"])
+	laatste_verschil = sqrt(dx * dx + dz * dz)
+	if laatste_verschil > HARD_M or absf(angle_difference(toen["yaw"], s["yaw"])) > HARD_HOEK:
+		harde_sprongen += 1
+		_neem_over(phys, s, false)
+		return
+	var d := {}
+	for n: String in NetProtocol.STAND_FLOATS + ["rudder", "board", "main_hoist", "jib_hoist", "water"]:
+		d[n] = (angle_difference(toen[n], s[n]) if n == "yaw" else float(s[n]) - float(toen[n])) * ZACHT
+	_tel_op(phys, d)
+	for k: int in _verleden:
+		if k >= t:
+			for n: String in d:
+				_verleden[k][n] += d[n]
+
+
+static func _tel_op(p: BoatPhysics, d: Dictionary) -> void:
+	p.pos += Vector3(d["x"], d["y"], d["z"])
+	p.yaw += d["yaw"]
+	p.pitch += d["pitch"]
+	p.phi += d["phi"]
+	p.u += d["u"]
+	p.v += d["v"]
+	p.r += d["r"]
+	p.p_roll += d["p"]
+	p.vy += d["vy"]
+	p.q_pitch += d["q"]
+	p.rudder += d["rudder"]
+	p.board += d["board"]
+	p.main_hoist = clampf(p.main_hoist + float(d["main_hoist"]), 0.0, 1.0)
+	p.jib_hoist = clampf(p.jib_hoist + float(d["jib_hoist"]), 0.0, 1.0)
+	p.hydro.water_in_boat_kg = maxf(0.0, p.hydro.water_in_boat_kg + float(d["water"]))
+
+
+func _neem_over(p: BoatPhysics, s: Dictionary, opnieuw: bool) -> void:
+	if opnieuw or not p.pos.is_finite():
+		p.reset_state(s["x"], s["z"], PI * 0.5 - float(s["yaw"]))
+	p.pos = Vector3(s["x"], s["y"], s["z"])
+	p.yaw = s["yaw"]
+	p.pitch = s["pitch"]
+	p.phi = s["phi"]
+	p.u = s["u"]
+	p.v = s["v"]
+	p.r = s["r"]
+	p.p_roll = s["p"]
+	p.vy = s["vy"]
+	p.q_pitch = s["q"]
+	p.rudder = s["rudder"]
+	p.board = s["board"]
+	p.main_hoist = s["main_hoist"]
+	p.jib_hoist = s["jib_hoist"]
+	p.hydro.water_in_boat_kg = s["water"]
+	_verleden.clear()
+
+
+## Vlak voor elke rekenstap: klok en wind van deze stap, en de bediening zoals de server hem ook krijgt.
+func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatPhysics) -> Dictionary:
+	tik += 1
+	if not _wind_straks.is_empty() and tik >= int(_wind_straks["tik"]):
+		wind = _wind_straks
+		_wind_straks = {}
+		NetWereld.zet_wind(env, lake, wind["stand"], wind["van"])
+		wind_anders.emit()
+	NetWereld.zet_klok(env, tik)
+	var b := NetProtocol.pak_invoer(bediening)
+	_bediening[tik] = b
+	_bediening.erase(tik - 16)
+	if tik % 2 == 0:
+		_stuur_bediening()
+	var anderen := []
+	for id: int in standen:
+		if id != mijn_id and not standen[id].is_empty():
+			var s: Dictionary = standen[id][-1][1]
+			# waar is die boot nu ongeveer: de laatste stand is al een paar stappen oud
+			var f := Vector3(cos(s["yaw"]), 0.0, -sin(s["yaw"]))
+			var links := Vector3(-sin(s["yaw"]), 0.0, -cos(s["yaw"]))
+			var later := clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
+			anderen.append([id, Vector3(s["x"], 0.0, s["z"]) + (f * float(s["u"]) + links * float(s["v"])) * later, f])
+	phys.obstacles = NetWereld.stootranden(anderen, mijn_id)
+	return NetProtocol.lees_invoer(b)
+
+
+func na_stap(phys: BoatPhysics) -> void:
+	_verleden[tik] = NetProtocol.stand_van(phys)
+	_verleden.erase(tik - GEHEUGEN)
+
+
+func _stuur_bediening() -> void:
+	var eerste := tik
+	while _bediening.has(eerste - 1) and tik - eerste < 7:
+		eerste -= 1
+	var b := PackedByteArray()
+	b.resize(6)
+	b.encode_u8(0, NetProtocol.INVOER)
+	b.encode_u32(1, eerste)
+	b.encode_u8(5, tik - eerste + 1)
+	for t in range(eerste, tik + 1):
+		b.append_array(_bediening[t])
+	_stuur(b, false)
+
+
+## Stand van een andere boot op het moment dat we nu tonen, vloeiend tussen twee standen in. {} = nog niets.
+func kijk(id: int) -> Dictionary:
+	var rij: Array = standen.get(id, [])
+	if rij.is_empty():
+		return {}
+	if kijk_tik <= float(rij[0][0]):
+		return rij[0][1]
+	for i in range(rij.size() - 1, 0, -1):
+		if float(rij[i - 1][0]) <= kijk_tik and kijk_tik <= float(rij[i][0]):
+			var a: Dictionary = rij[i - 1][1]
+			var c: Dictionary = rij[i][1]
+			var f := (kijk_tik - float(rij[i - 1][0])) / float(rij[i][0] - rij[i - 1][0])
+			var uit := c.duplicate()
+			for n: String in NetProtocol.STAND_FLOATS + NetProtocol.STAND_KLEIN + ["kracht", "flap"]:
+				uit[n] = lerp_angle(a[n], c[n], f) if n == "yaw" else lerpf(a[n], c[n], f)
+			return uit
+	return rij[-1][1]

@@ -75,6 +75,7 @@ var _intro_overlay: ColorRect
 var _help_overlay: ColorRect
 ## Knop voor de 3D-uitlegpijlen (WP-1.3); ExplainOverlays koppelt en benoemt hem zelf.
 var btn_explain: Button
+var _parkoersrij: Control
 var _muisknoppen: Array = []      # niet in beeld met de controller: daar zit dit in het boordmenu
 var _boot_delen: Array[Control] = []   # alleen zichtbaar als je in de boot zit
 var _aan_boord := true
@@ -312,6 +313,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	tr_box.add_child(r_phys2)
 
 	var r_course := HBoxContainer.new()
+	_parkoersrij = r_course
 	r_course.alignment = BoxContainer.ALIGNMENT_END
 	var b_courses := _make_btn("Parkoertjes (Y)")
 	b_courses.pressed.connect(func(): courses_pressed.emit())
@@ -575,6 +577,12 @@ func hulp_open() -> bool:
 
 
 ## Zeilknoppen, meters en schuiven alleen tonen als je in de boot zit.
+## Bij samen zeilen zijn er geen parkoertjes: knoppen weg.
+func zonder_parkoersen() -> void:
+	_muisknoppen.erase(_parkoersrij)
+	_parkoersrij.visible = false
+
+
 func set_aan_boord(aan: bool) -> void:
 	if aan == _aan_boord:
 		return

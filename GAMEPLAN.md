@@ -501,11 +501,12 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 ### Fase 8 — Live Multiplayer & Gedeelde Online Scorebord/Ghost-Sync
 *Doel: live met meerdere spelers tegelijk racen (clubhuis LAN én online) en wereld-/groepsrecords delen.*
 
-> **Voorstel met metingen (2026-12-20): zie [`MULTIPLAYER.md`](MULTIPLAYER.md).** Eén server die alles berekent, zowel voor wifi als voor wedstrijden. Nog niet gebouwd; graag reactie van Victor en Casper.
+> **Voorstel met metingen (2026-12-20): zie [`MULTIPLAYER.md`](MULTIPLAYER.md).** Eén server die alles berekent, zowel voor wifi als voor wedstrijden. Samen varen op de wifi is gebouwd; wedstrijden en de losse server met installer komen later.
 
-- [ ] **WP-8.1 — LAN Multiplayer (`ENetMultiplayerPeer` + `BoatSync` + Lobby)**
+- [~] **WP-8.1 — LAN Multiplayer (`ENetMultiplayerPeer` + `BoatSync` + Lobby)**
   - *Doel*: Host & Join op lokaal netwerk met automatische LAN-discovery, wachtkamer (baan/wind kiezen, spelerslijst), gedeelde `wind_seed` en 20 Hz vloeiende boot-interpolatie + vlootwind tussen spelers.
-  - *Bestanden*: nieuw `scripts/net/multiplayer_manager.gd`, `boat_sync.gd`, `lobby_ui.gd`.
+  - *Bestanden*: `scripts/net/` (indeling in `MULTIPLAYER.md`), `tests/test_net.gd`.
+  - *Stand*: hosten, vinden, meedoen, elkaar zien, zelfde wind en botsen werken. Nog te doen: windschaduw (WP-7.1), wachtkamer met baankeuze en de wedstrijd zelf (WP-7.3).
   - *Klaar als*: 2 instanties van Godot 4.8 racen live tegen elkaar over localhost/LAN met 0 ms lokale stuurvertraging en identieke windvlagen.
 - [ ] **WP-8.2 — Online Gedeeld Scorebord & Ghost-Cloud Sync**
   - *Doel*: Koppeling van `AccountManager` en `LeaderboardClient` aan een lichte centrale backend (bijv. Supabase / PocketBase REST API) zodat spelers op verschillende laptops elkaars tijden én `#1`-Ghost automatisch binnenhalen.
@@ -515,6 +516,10 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: Online races starten vanaf thuis via simpele 6-teken kamercode (bijv. `MG18-42`) met een lichte Godot headless relay-server.
   - *Bestanden*: uitbreiding `scripts/net/multiplayer_manager.gd`, `server/` (kleine headless Godot-relay + deploy-handleiding).
   - *Klaar als*: twee spelers op verschillende netwerken starten samen een race via kamercode.
+- [ ] **WP-8.5 — Losse server met eigen installer**
+  - *Doel*: `Lelievlet-Server-Setup.exe` op de downloadpagina naast het spel: dubbelklikken en de server draait, start mee met de computer en werkt zichzelf bij.
+  - *Bestanden*: `scripts/net/server_main.gd`, `scripts/launcher/launcher.gd`, `.github/workflows/release.yml`. Ontwerp in `MULTIPLAYER.md`.
+  - *Klaar als*: iemand zonder technische kennis hem op een schone Windows-computer installeert en een laptop op dezelfde wifi hem meteen vindt.
 - [ ] **WP-8.4 — Afwerking, Geluid, Performance & Release-Build**
   - *Doel*: Extra geluiden (starttoeter, boei-bel, klapgijp-klap, BPR-scheepshoorn, water langs steiger), grafische kwaliteits-presets (Laag voor oudere laptops t/m Ultra), top-down race-replay, en Windows-export (`.exe` zip) om met de scoutinggroep te delen.
   - *Bestanden*: uitbreiding `scripts/audio/sailing_audio.gd`, instellingenmenu, Godot export-preset.

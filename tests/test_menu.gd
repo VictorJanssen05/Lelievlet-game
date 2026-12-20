@@ -61,8 +61,16 @@ func _run() -> void:
 		fs = FileAccess.open(Launcher.STATUS, FileAccess.WRITE)
 		fs.store_string(oud)
 		fs.close()
-	for t in ["Uitvaren", "Kies oefening of parkoers", "Kies wedstrijd"]:
+	for t in ["Uitvaren", "Kies oefening of parkoers", "Kies wedstrijd", "Samen zeilen"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
+
+	var kaarten: Control = current_scene._home.get_child(0)
+	_assert(kaarten.get_combined_minimum_size().x <= 1280.0 - 96.0, "kaarten passen naast elkaar op het scherm (%d px)" % int(kaarten.get_combined_minimum_size().x))
+	_find("Samen zeilen").pressed.emit()
+	await _wait(2)
+	_assert(_find("Spel openzetten") != null and _find("Meedoen") != null, "Samen zeilen: openzetten en meedoen")
+	_find("< Terug").pressed.emit()
+	await _wait(2)
 
 	# Gecombineerde module WSA-oefenen & Parkoersen -> 3D Bootonderdelen + 5 manoeuvres + parkoersen
 	_find("Kies oefening of parkoers").pressed.emit()

@@ -45,7 +45,7 @@ func open(scene: Node, titel := "Menu") -> void:
 	_regels.clear()
 	_bouw()
 	_bg.visible = true
-	get_tree().paused = true
+	get_tree().paused = main.get("net_spel") == null   # samen zeilen kan niet op pauze
 
 
 func sluit() -> void:
@@ -90,11 +90,12 @@ func _bouw() -> void:
 	var st: Dictionary = main.input_state
 	var cm: CourseMode = main.course_mode
 	_regel("Verder", func(): pass, true)
-	if cm.is_active():
-		_regel("Parkoers opnieuw", cm.restart, true)
-		_regel("Parkoers stoppen", cm.stop_course, true)
-	_regel("Parkoertjes kiezen", cm.open_select, true)
-	_regel("Parkoers maken", func(): cm.editor.open(), true)
+	if cm != null:   # bij samen zeilen zijn er geen parkoertjes
+		if cm.is_active():
+			_regel("Parkoers opnieuw", cm.restart, true)
+			_regel("Parkoers stoppen", cm.stop_course, true)
+		_regel("Parkoertjes kiezen", cm.open_select, true)
+		_regel("Parkoers maken", func(): cm.editor.open(), true)
 	_regel(func(): return "Windkracht: %d van %d" % [main.wind_level + 1, main.WIND_LEVELS.size()], func(): main._set_wind((main.wind_level + 1) % main.WIND_LEVELS.size()))
 	_regel(func(): return "Wind uit: " + CourseSelectUi._compass_name(rad_to_deg(main.env.wind_base_from)), main._rotate_wind)
 	_regel(func(): return "Camera: " + str(main.CAM_MODES[main.cam_mode]), main._cycle_cam)

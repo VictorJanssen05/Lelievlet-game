@@ -1,7 +1,10 @@
-# Multiplayer: onderzoek en voorstel (20 december 2026)
+# Multiplayer: ontwerp en stand van zaken (20 december 2026)
+
+> **Gebouwd:** samen varen op de wifi (stap 1 en 2, en het botsen uit stap 3), in `scripts/net/`.
+> **Later:** windschaduw, wedstrijden, en de losse server met een eigen installer. Zie "Losse server met installer".
 
 Doel (Sasha): samen spelen op dezelfde wifi, en zelf een server kunnen draaien die alles uitrekent, zodat wedstrijden eerlijk zijn.
-Dit is een voorstel. Er is nog niets van gebouwd. Het vult fase 8 van `GAMEPLAN.md` in.
+Dit vult fase 8 van `GAMEPLAN.md` in. De cijfers onder "Wat we hebben gemeten" zijn van vóór het bouwen.
 
 ## Advies
 
@@ -43,6 +46,44 @@ Niet meegenomen: luwte van de wal, botsingen tussen boten, netwerkverkeer en het
 
 De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons advies is hem nu niet te gebruiken: terugspoelen is juist het dure deel bij onze fysica, en het is extra code van buiten.
 
+## Wat er nu staat
+
+| Bestand in `scripts/net/` | Taak |
+|---|---|
+| `net_protocol.gd` | Berichten, poorten, versiecontrole. Verandert een bericht, verhoog dan `VERSIE` |
+| `net_wereld.gd` | Alle boten, de wind en de klok, zonder beeld |
+| `net_server.gd` | De server: spelers toelaten, bediening controleren, standen rondsturen, gevonden worden |
+| `server_main.gd` | Begin van het serverprogramma: `-- --server` |
+| `net_client.gd` | Verbinding van de speler, klok gelijk houden, verschil met de server wegwerken |
+| `net_zoeker.gd` | Spellen op de wifi vinden |
+| `lobby_ui.gd`, `net_spel.gd` | Scherm "Samen zeilen" en de andere boten in beeld |
+| `net_lijn.gd` | Alleen voor tests: vertraging en verlies nabootsen |
+
+- **"Spel openzetten" start hetzelfde programma nog een keer, zonder beeld, als server.** De host is daar gewoon een speler van. De losse server is dus geen nieuw programma, alleen een andere manier van starten.
+- **Poorten:** het spel gebruikt UDP 48780, het zoeken UDP 48777 (bezet: 48778 of 48779).
+- **Zoeken:** de speler roept "wie is er?" en de server antwoordt. Alleen de host hoeft daardoor iets toe te staan in de firewall.
+- **De server starten met de hand:** `Lelievlet.exe --headless -- --server --naam=Clubhuis --poort=48780 --max=8 --wind=2`, of met `--config=server.json` (zelfde namen).
+- Gemeten op de laptop van Sasha: 8 boten kosten 3 tot 4 ms per stap (van de 16,7). Met 100 ms vertraging en 2% verlies bleef de eigen boot binnen 0,15 m van de server.
+
+## Losse server met installer (later)
+
+Doel: op de downloadpagina staat naast het spel een `Lelievlet-Server-Setup.exe`. Dubbelklikken, één keer "Ja" bij de vraag van Windows, klaar. De server staat dan aan en het clubhuis vindt hem vanzelf.
+
+**Hier is in het ontwerp al ruimte voor:** server zonder beeld, instelbestand, meedoen op adres of naam, en een beheerderssleutel. Zonder `--wifi` blijft de server draaien, ook als iedereen weg is.
+
+Wat de installer moet doen, zonder vragen te stellen:
+1. Het spel neerzetten met een `server.json` met goede standaardwaarden en een willekeurige sleutel.
+2. De firewall openzetten voor UDP 48777 tot 48780 (daarvoor is dat ene "Ja" nodig).
+3. De server bij het opstarten van de computer laten starten, en opnieuw als hij stopt.
+4. Een snelkoppeling maken naar een klein venster: aan of uit, wie is er, welk adres, naam van de server.
+5. Weer helemaal weg kunnen via Windows-instellingen.
+
+Wat er nog voor gebouwd moet worden:
+- **Zelf bijwerken.** Spelers krijgen elke nieuwe versie vanzelf en de server weigert een andere versie. De server moet dus ook updates ophalen, op een moment dat er niemand vaart. `launcher.gd` slaat dat voor `--server` nu nog over.
+- **De installer laten maken door `release.yml`** (bijvoorbeeld met NSIS of Inno Setup) en bij de release zetten. Het spel zelf is nu een zip; daarvan kan op dezelfde manier een installer komen.
+- **Een beheerder voor een losse server:** de sleutel kunnen invullen in het menu, om van een andere computer de wind en de baan te kiezen.
+- Zonder certificaat waarschuwt Windows voor een onbekende uitgever, net als nu bij het spel.
+
 ## Wat maakt een wedstrijd eerlijk
 
 - De server beslist over snelheid, positie, startlijn, boeien, botsingen, straffen en finishtijd. Een aangepaste versie van het spel kan daar niet aan komen.
@@ -66,19 +107,19 @@ Voor een spel met kinderen: bijnamen in plaats van echte namen, kamers met een c
 
 Een videokaart is niet nodig: Godot draait met `--headless`. De Linux-versie die GitHub al bouwt kan dus ook de server worden.
 
-## Wat eerst moet veranderen in het spel
+## Wat nog moet veranderen voor wedstrijden
 
-- `scripts/main.gd` gaat uit van één boot en doet besturing, fysica en beeld door elkaar. De wereld (boten, wind, klok) moet los, zodat die zonder beeld kan draaien.
-- Botsen tussen boten onderling en elkaars wind afpakken zitten nog niet in de gewone fysica. Voor een echte wedstrijd zijn die nodig.
+- Elkaars wind afpakken zit nog niet in de gewone fysica. Voor een echte wedstrijd is dat nodig.
+- Botsen is nu eenvoudig: elke boot ziet de andere als een vaste stootrand, zonder de snelheid van de ander mee te rekenen.
 - `CourseRunner` (klok, boeien) en `BPRReferee` (voorrang) moeten per boot op de server draaien.
 
 ## Stappen
 
-1. **Wereld losmaken** (bij WP-8.1): `scripts/net/wereld.gd` met N boten over de kernen. *Klaar als:* los varen voelt gelijk, alle tests blijven groen en 8 boten halen 60 stappen per seconde.
-2. **Samen varen op de wifi** (WP-8.1): hosten, zoeken, meedoen, elkaar zien. *Klaar als:* twee laptops samen varen, ook met nagebootste vertraging van 100 ms en 2% verlies.
-3. **Botsen en windschaduw tussen boten.**
+1. ✅ **Wereld losmaken** (bij WP-8.1): `scripts/net/net_wereld.gd` met N boten over de kernen. *Klaar als:* los varen voelt gelijk, alle tests blijven groen en 8 boten halen 60 stappen per seconde.
+2. ✅ **Samen varen op de wifi** (WP-8.1; nog wel proberen met twee echte laptops): hosten, zoeken, meedoen, elkaar zien. *Klaar als:* twee laptops samen varen, ook met nagebootste vertraging van 100 ms en 2% verlies.
+3. **Windschaduw tussen boten.** Botsen zit er al in.
 4. **Wedstrijd:** wachtkamer, baan en wind kiezen, gezamenlijke start, uitslag van de server.
-5. **Losse server:** `-- --server`, instelbestand, kamercodes, logboek, terugkijken, en een korte installatie-uitleg.
+5. **Losse server met installer** (zie hierboven), kamercodes, logboek en terugkijken. `-- --server` en het instelbestand zijn er al.
 6. **Via internet** (WP-8.3): poort open of gehuurde server. Een relay is dan niet nodig.
 
 De server moet bij elke nieuwe spelversie mee bijwerken, omdat het spel dat bij de spelers ook automatisch doet.

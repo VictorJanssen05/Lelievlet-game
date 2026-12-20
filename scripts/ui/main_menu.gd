@@ -47,6 +47,8 @@ func _ready() -> void:
 
 	col.add_child(_build_footer())
 	_first_button.grab_focus.call_deferred()
+	if NetClient.melding != "":   # samen zeilen viel weg: laat zien waarom
+		open_samen()
 
 
 # ---------------------------------------------------------------- opbouw
@@ -71,7 +73,7 @@ func _build_home() -> Control:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
+	row.add_theme_constant_override("separation", 16)
 	center.add_child(row)
 	_first_button = _mode_card(row, "Vrij rondzeilen",
 		"Vaar vrij over de Kralingse Plas. Geen opdrachten, gewoon lekker zeilen en uitproberen.",
@@ -80,20 +82,23 @@ func _build_home() -> Control:
 		"Leer & oefen 3D bootonderdelen (WSA 1–4), de 5 kernmanoeuvres met uitleg én de praktijkparkoersen.",
 		"Kies oefening of parkoers", _open_wsa_and_courses)
 	_mode_card(row, "Wedstrijdzeilen",
-		"Start met aftellen en race over een wedstrijdbaan. Later ook tegen AI-vletten en vrienden.",
+		"Start met aftellen en race over een wedstrijdbaan. Later ook tegen AI-vletten.",
 		"Kies wedstrijd", _open_races)
+	_mode_card(row, "Samen zeilen",
+		"Vaar met elkaar over de plas, ieder op een eigen computer op dezelfde wifi. Zet een spel open of doe mee.",
+		"Samen zeilen", open_samen)
 	return center
 
 
 func _mode_card(parent: Control, title: String, text: String, button: String, on_press: Callable) -> Button:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(270, 300)
-	panel.add_theme_stylebox_override("panel", _box(CARD, 16, 24))
+	panel.custom_minimum_size = Vector2(250, 300)   # vier kaarten passen net naast elkaar
+	panel.add_theme_stylebox_override("panel", _box(CARD, 16, 20))
 	parent.add_child(panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
 	panel.add_child(vb)
-	vb.add_child(_label(title, 26, ACCENT))
+	vb.add_child(_label(title, 22, ACCENT))
 	var t := _label(text, 16, TEXT_DIM)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -242,6 +247,15 @@ func _open_races() -> void:
 	_show_sub(first)
 
 
+## Multiplayer op de wifi (WP-8.1, scripts/net/lobby_ui.gd)
+func open_samen() -> void:
+	_clear_sub("Samen zeilen")
+	var lobby := LobbyUi.new()
+	_sub_list.add_child(lobby)
+	lobby.setup(self)
+	_show_sub(lobby.eerste)
+
+
 func _clear_sub(title: String) -> void:
 	_sub_title.text = title
 	for c in _sub_list.get_children():
@@ -270,6 +284,7 @@ func _show_sub(focus: Button) -> void:
 
 func _show_home() -> void:
 	_sub.visible = false
+	_clear_sub("")
 	_home.visible = true
 	_first_button.grab_focus.call_deferred()
 

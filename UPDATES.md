@@ -16,7 +16,8 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
-- **Multiplayer: voorstel klaar om op te reageren** in [`MULTIPLAYER.md`](MULTIPLAYER.md) (Sasha, 2026-12-20): wifi en eigen wedstrijdserver met dezelfde code, met metingen en openstaande keuzes. Eerste stap raakt `scripts/main.gd` flink; stem af voordat je daar groot in verbouwt.
+- **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode`, lopen en de RIB staan dan uit. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
+- **Nog proberen: samen zeilen op twee echte laptops** (firewallvraag, wifi van het clubhuis). Tot nu toe alleen getest op één computer.
 - **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`.
@@ -37,6 +38,21 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-20 — Samen zeilen op dezelfde wifi
+- **Door:** Sasha (via Claude Code)
+- **Werkpakket:** `WP-8.1` (deels: nog geen wedstrijd en geen windschaduw)
+- **Wat is er veranderd:**
+  - Nieuwe kaart **Samen zeilen** in het hoofdmenu: één speler zet een spel open, de anderen zien het vanzelf in de lijst of typen het adres in. Maximaal 8 zeilers.
+  - Iedereen heeft een eigen zeilkleur en een bijnaam boven de boot, en staat op de minikaart. Wind, vlagen en golven zijn voor iedereen gelijk; alleen de host kan de wind veranderen.
+  - Je eigen boot reageert meteen. De server rekent alle boten uit en beslist, dus jezelf verplaatsen of sneller maken kan niet. Boten botsen tegen elkaar.
+  - De host start op de achtergrond hetzelfde serverprogramma dat later los op een computer kan draaien. Het ontwerp voor die losse server met installer staat in `MULTIPLAYER.md` (`WP-8.5`).
+  - Stopt de host, dan krijgen de anderen een melding en stopt de server vanzelf.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/net/`, `scenes/server/server.tscn`, `tests/test_net.gd`; `main.gd`, `game_state.gd`, `launcher.gd`, `main_menu.gd`, `hud_controller.gd`, `pad_menu.gd`, `test_menu.gd`, `release.yml`, `SPELEN.txt`, `GAMEPLAN.md`, `MULTIPLAYER.md`.
+- **Getest:** `test_net.gd` groen, met 100 ms vertraging en 2% verlies nagebootst en een los serverproces. Twee echte spelvensters op één computer samen laten varen en bekeken. Andere tests gedraaid: alleen de al bekende fouten (`test_sailor`, T1-03, T2-02). **Nog niet getest:** twee laptops op de wifi, de firewallvraag van Windows, en hosten vanuit de gedownloade versie.
+- **Let op voor teamgenoten:** bij samen zeilen begin je in de boot; lopen, de RIB en parkoertjes staan dan uit. De controller zet het spel dan niet op pauze.
+
+---
 
 ### 2026-12-20 — Fix: geen water meer in de boot bij 3D Bootonderdelen-Lab
 - **Door:** Casper (via Antigravity)

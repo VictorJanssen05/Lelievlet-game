@@ -2,7 +2,7 @@ extends Node
 ## Autoload "GameState" (WP-1.1): onthoudt welke spelmodus gekozen is en wisselt tussen hoofdmenu en spel.
 ## Puur state + scènewissel, geen UI. Het hoofdmenu zet de modus, `main.gd` leest hem bij het starten.
 
-enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE }
+enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE, SAMEN }
 
 const MENU_SCENE := "res://scenes/menus/main_menu.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
@@ -13,6 +13,7 @@ const MODE_NAMES := {
 	Mode.PARKOERS: "Parkoers varen",
 	Mode.MANOEUVRE_LAB: "WSA-oefenen",
 	Mode.RACE: "Racen",
+	Mode.SAMEN: "Samen zeilen",   # multiplayer, scripts/net/ (WP-8.1)
 }
 
 var mode: Mode = Mode.VRIJ_VAREN

@@ -30,6 +30,9 @@ var explain: ExplainOverlays
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
+## Samen zeilen (WP-8.1, scripts/net/): verbinding en de boten van de anderen; null als je alleen speelt.
+var net: NetClient = null
+var net_spel: NetSpel = null
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -87,6 +90,9 @@ const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_K, KEY_U, KEY_P, KE
 
 func _ready() -> void:
 	# 1. Core data, environment & 3D VLM+FSI+Hydro physics
+	game_state = get_node_or_null("/root/GameState")
+	if game_state != null and game_state.mode == game_state.Mode.SAMEN:
+		net = NetClient.huidig(get_tree())
 	env = EnvState.new()
 	lake = LakeData.new()
 	lake.load_from_file("res://data/plas.json")
@@ -102,7 +108,7 @@ func _ready() -> void:
 	phys = BoatPhysics.new()
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
-	if "--phys4" in OS.get_cmdline_user_args() or "--phys4" in OS.get_cmdline_args():
+	if net == null and ("--phys4" in OS.get_cmdline_user_args() or "--phys4" in OS.get_cmdline_args()):
 		phys4 = BoatPhysics4.new()
 		print("Physics: 4-DOF (scripts/physics4/)")
 
@@ -213,7 +219,10 @@ func _ready() -> void:
 	world_builder.build_all(env, lake, boat_builder)
 	add_child(world_builder)
 
-	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()})
+	var boot_opts := {"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()}
+	if net != null:
+		boot_opts.merge(NetSpel.eigen_opties(net))
+	player_boat = boat_builder.build_lelievlet(boot_opts)
 	hull_in = HullInterior.new()
 	if hull_in.build(phys.hydro.vol):
 		add_child(hull_in.make_bilge_node())
@@ -262,9 +271,8 @@ func _ready() -> void:
 	hud.slider_jib_changed.connect(func(val: float): input_state["jib_sheet"] = clampf(val, 0.0, 1.0))
 	hud.trim_changed.connect(func(key: String, val: Variant): input_state[key] = val)
 
-	game_state = get_node_or_null("/root/GameState")
 	_set_wind(game_state.wind_level if game_state != null else 2)
-	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS:
+	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS and net == null:
 		mode_banner = ModeBanner.new()
 		mode_banner.setup(game_state.mode_name(), game_state.selection_info)
 		add_child(mode_banner)
@@ -281,9 +289,14 @@ func _ready() -> void:
 		tender.setup(self)
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y / R / Esc), HUD en minikaart-laag
-	course_mode = CourseMode.new()
-	add_child(course_mode)
-	course_mode.setup(self)
+	if net != null:
+		net_spel = NetSpel.new()
+		add_child(net_spel)
+		net_spel.setup(self, net)
+	else:
+		course_mode = CourseMode.new()
+		add_child(course_mode)
+		course_mode.setup(self)
 	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
 		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
@@ -298,6 +311,9 @@ func _ready() -> void:
 
 
 func _reset_boat() -> void:
+	if net_spel != null:
+		net.vraag_reset()   # de server kiest een vrije plek
+		return
 	var st := lake.start_point
 	var wf := env.wind_from
 	var out_brg := atan2(-float(st["gx"]), float(st["gz"]))
@@ -325,6 +341,9 @@ func _reset_boat() -> void:
 
 
 func _set_wind(lvl: int) -> void:
+	if net_spel != null:
+		net_spel.vraag_wind(lvl, env.wind_base_from)
+		return
 	wind_level = clampi(lvl, 0, WIND_LEVELS.size() - 1)
 	env.wind_speed = WIND_LEVELS[wind_level]
 	env.rebuild_waves()
@@ -334,6 +353,9 @@ func _set_wind(lvl: int) -> void:
 
 
 func _rotate_wind() -> void:
+	if net_spel != null:
+		net_spel.vraag_wind(wind_level, env.wind_base_from + PI * 0.25)
+		return
 	env.wind_base_from = fposmod(env.wind_base_from + PI * 0.25, TAU)
 	env.wind_from = env.wind_base_from
 	env.rebuild_waves()
@@ -412,7 +434,7 @@ func pad_gebruik() -> int:
 
 
 func pad_kaart() -> CourseEditorMap:
-	return course_mode.editor.map if course_mode.editor.active else null
+	return course_mode.editor.map if course_mode != null and course_mode.editor.active else null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -559,10 +581,16 @@ func _process(delta: float) -> void:
 	env.wind_from = env.wind_base_from + 0.07 * sin(env.sim_time / 47.0) + 0.04 * sin(env.sim_time / 13.7 + 1.0)
 
 	# Fixed-timestep 60 Hz physics stepping (3D VLM + FSI Cloth + 3D Hull Hydrostatics)
-	acc += dt
+	if net_spel != null:
+		net.werk_bij(phys)
+	acc += dt * (net.tempo if net_spel != null else 1.0)
+	if net_spel != null and not net.gestart:
+		acc = 0.0   # wachten op de eerste stand van de server
 	var steps := 0
 	while acc >= FIXED_DT and steps < 4:
-		last_out = phys.step(input_state, env, lake, FIXED_DT)
+		last_out = phys.step(net.voor_stap(input_state, env, lake, phys) if net_spel != null else input_state, env, lake, FIXED_DT)
+		if net_spel != null:
+			net.na_stap(phys)
 		if phys4 != null:
 			last_out = phys4.step(input_state, env, lake, FIXED_DT)
 			phys4.copy_to(phys)
@@ -575,7 +603,7 @@ func _process(delta: float) -> void:
 	if steps == 4:
 		acc = 0.0
 
-	if phys.pos.y < -3.0 or is_nan(phys.pos.x):
+	if net_spel == null and (phys.pos.y < -3.0 or is_nan(phys.pos.x)):
 		_reset_boat()
 
 	# Sync player boat mesh, live FSI cloth sails, 3D pressure heatmap, telltales, streamlines & crew positions
@@ -586,6 +614,8 @@ func _process(delta: float) -> void:
 		walker.update(dt)
 	if tender != null:
 		tender.update_visual(dt)
+	if net_spel != null:
+		net_spel.toon(dt)
 
 	# Camera update (Volgen / Vrij / Aan boord)
 	var fwd := phys.get_forward_xz()

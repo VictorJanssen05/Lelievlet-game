@@ -1,0 +1,195 @@
+class_name NetProtocol
+extends RefCounted
+## Afspraken tussen server en spelers (WP-8.1): poorten, berichtsoorten en het in- en uitpakken van
+## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
+## berichten, verhoog dan VERSIE.
+
+const VERSIE := 1
+const TIK := 1.0 / 60.0            # s, één rekenstap
+const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
+const MAX_SPELERS := 8
+const POORT := 48780               # UDP, het spel zelf
+const ZOEK_POORTEN := [48777, 48778, 48779]   # UDP, "wie is er?" op de wifi
+const ZOEK_VRAAG := "LELIEVLET?"
+const NAAM_MAX := 14
+const MAX_BERICHT := 4096          # bytes; alles wat groter is wordt weggegooid
+
+## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT. Server -> speler: de rest.
+enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND }
+
+const KANAAL_VAST := 0             # moet aankomen, op volgorde
+const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo
+
+const INVOER_BYTES := 20
+const FOK := ["normal", "bak", "los"]
+
+## Stand van een boot als losse getallen. De volgorde is de volgorde op de lijn.
+const STAND_FLOATS := ["x", "y", "z", "yaw", "pitch", "phi", "u", "v", "r", "p", "vy", "q"]
+const STAND_KLEIN := ["boom", "jib", "rudder", "board", "main_hoist", "jib_hoist"]   # x 10000 in 16 bits
+const STAND_BYTES := 72
+
+
+# ---------------------------------------------------------------- bediening
+
+static func _i16(v: Variant) -> int:
+	return int(round(clampf(_getal(v), -1.0, 1.0) * 32767.0))
+
+
+static func _u16(v: Variant) -> int:
+	return int(round(clampf(_getal(v), 0.0, 1.0) * 65535.0))
+
+
+static func _getal(v: Variant) -> float:
+	var f := float(v)
+	return f if is_finite(f) else 0.0
+
+
+static func pak_invoer(st: Dictionary) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(INVOER_BYTES)
+	b.encode_s16(0, _i16(st.get("rudder", 0.0)))
+	b.encode_u16(2, _u16(st.get("sheet", 0.45)))
+	b.encode_u16(4, _u16(st.get("jib_sheet", 0.45)))
+	b.encode_u16(6, _u16(st.get("piekeval", 0.55)))
+	b.encode_u16(8, _u16(st.get("outhaul", 0.5)))
+	b.encode_u16(10, _u16(st.get("jib_lead", 0.45)))
+	b.encode_s16(12, _i16(st.get("crew_trim_x", 0.0)))
+	b.encode_s16(14, _i16(st.get("crew_hike_z", 0.0)))
+	b.encode_u8(16, maxi(0, FOK.find(str(st.get("jib_mode", "normal")))))
+	b.encode_u8(17, clampi(int(st.get("crew_count", 2)), 2, 4))
+	var vlag := 0
+	for i in 5:
+		var aan: bool = [float(st.get("board", 1.0)) > 0.5, float(st.get("main_hoist", 1.0)) > 0.5,
+			float(st.get("jib_hoist", 1.0)) > 0.5, bool(st.get("auto_hike", true)), bool(st.get("bailing", false))][i]
+		vlag |= int(aan) << i
+	b.encode_u8(18, vlag)
+	return b
+
+
+## Uitpakken kan nooit waarden buiten de grenzen geven, wat een speler ook opstuurt.
+static func lees_invoer(b: PackedByteArray, o: int = 0) -> Dictionary:
+	var vlag := b.decode_u8(o + 18)
+	return {
+		"rudder": maxf(-1.0, b.decode_s16(o) / 32767.0),
+		"sheet": b.decode_u16(o + 2) / 65535.0,
+		"jib_sheet": b.decode_u16(o + 4) / 65535.0,
+		"piekeval": b.decode_u16(o + 6) / 65535.0,
+		"outhaul": b.decode_u16(o + 8) / 65535.0,
+		"jib_lead": b.decode_u16(o + 10) / 65535.0,
+		"crew_trim_x": maxf(-1.0, b.decode_s16(o + 12) / 32767.0),
+		"crew_hike_z": maxf(-1.0, b.decode_s16(o + 14) / 32767.0),
+		"jib_mode": FOK[mini(b.decode_u8(o + 16), FOK.size() - 1)],
+		"crew_count": clampi(b.decode_u8(o + 17), 2, 4),
+		"board": float(vlag & 1),
+		"main_hoist": float((vlag >> 1) & 1),
+		"jib_hoist": float((vlag >> 2) & 1),
+		"auto_hike": bool((vlag >> 3) & 1),
+		"bailing": bool((vlag >> 4) & 1),
+	}
+
+
+# ---------------------------------------------------------------- stand van een boot
+
+static func stand_van(p: BoatPhysics) -> Dictionary:
+	return {
+		"x": p.pos.x, "y": p.pos.y, "z": p.pos.z, "yaw": wrapf(p.yaw, -PI, PI), "pitch": p.pitch, "phi": p.phi,
+		"u": p.u, "v": p.v, "r": p.r, "p": p.p_roll, "vy": p.vy, "q": p.q_pitch,
+		"boom": p.boom, "jib": p.jib, "rudder": p.rudder, "board": p.board,
+		"main_hoist": p.main_hoist, "jib_hoist": p.jib_hoist,
+		"water": p.hydro.water_in_boat_kg, "kracht": p.sail_force, "side": p.side, "jside": p.jside, "flap": p.flap,
+	}
+
+
+static func pak_stand(b: PackedByteArray, o: int, id: int, resets: int, marge: int, s: Dictionary) -> void:
+	b.encode_s32(o, id)
+	b.encode_u8(o + 4, resets & 0xFF)
+	b.encode_s8(o + 5, clampi(marge, -127, 127))
+	var k := o + 6
+	for n: String in STAND_FLOATS:
+		b.encode_float(k, float(s[n]))
+		k += 4
+	for n: String in STAND_KLEIN:
+		b.encode_s16(k, int(round(clampf(float(s[n]), -3.2, 3.2) * 10000.0)))
+		k += 2
+	b.encode_u16(k, int(clampf(float(s["water"]) * 20.0, 0.0, 65535.0)))
+	b.encode_u16(k + 2, int(clampf(float(s["kracht"]), 0.0, 65535.0)))
+	b.encode_u8(k + 4, int(float(s["side"]) > 0.0) | (int(float(s["jside"]) > 0.0) << 1))
+	b.encode_u8(k + 5, int(clampf(float(s["flap"]), 0.0, 1.0) * 255.0))
+
+
+static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
+	var s := {"id": b.decode_s32(o), "resets": b.decode_u8(o + 4), "marge": b.decode_s8(o + 5)}
+	var k := o + 6
+	for n: String in STAND_FLOATS:
+		s[n] = b.decode_float(k)
+		k += 4
+	for n: String in STAND_KLEIN:
+		s[n] = b.decode_s16(k) / 10000.0
+		k += 2
+	s["water"] = b.decode_u16(k) / 20.0
+	s["kracht"] = float(b.decode_u16(k + 2))
+	var z := b.decode_u8(k + 4)
+	s["side"] = 1.0 if z & 1 else -1.0
+	s["jside"] = 1.0 if z & 2 else -1.0
+	s["flap"] = b.decode_u8(k + 5) / 255.0
+	return s
+
+
+# ---------------------------------------------------------------- gewone berichten (weinig, mogen groter)
+
+static func pak(soort: int, inhoud: Dictionary) -> PackedByteArray:
+	var b := PackedByteArray([soort])
+	b.append_array(var_to_bytes(inhoud))
+	return b
+
+
+## {} als het geen geldig bericht is. Objecten uitpakken staat uit, dus een bericht kan geen code meebrengen.
+static func lees(b: PackedByteArray) -> Dictionary:
+	if b.size() < 9 or b.size() > MAX_BERICHT:
+		return {}
+	var v: Variant = bytes_to_var(b.slice(1))
+	return v if v is Dictionary else {}
+
+
+static func nette_naam(n: Variant) -> String:
+	var uit := ""
+	for c in str(n).left(60):
+		if c.unicode_at(0) >= 32 and c.unicode_at(0) != 127:
+			uit += c
+	uit = uit.strip_edges().left(NAAM_MAX).strip_edges()
+	return uit if uit != "" else "Zeiler"
+
+
+## Server en spelers moeten precies dezelfde versie van het spel hebben, want ze rekenen met dezelfde code.
+static func spelversie() -> String:
+	var v := FileAccess.get_file_as_string("res://version.txt") if FileAccess.file_exists("res://version.txt") else ""
+	var d := v.strip_edges().split(" ", false)
+	return d[1] if d.size() >= 2 else "ontwikkel"
+
+
+# ---------------------------------------------------------------- adressen
+
+## "192.168.1.5", "192.168.1.5:48780" of "server.voorbeeld.nl" -> [adres, poort]; leeg adres = ongeldig.
+static func lees_adres(t: String) -> Array:
+	t = t.strip_edges()
+	var poort := POORT
+	if t.count(":") == 1:
+		var d := t.split(":")
+		t = d[0]
+		poort = int(d[1]) if d[1].is_valid_int() else 0
+	if poort < 1 or poort > 65535 or t == "" or " " in t:
+		return ["", 0]
+	return [t, poort]
+
+
+## Adressen van deze computer op het eigen netwerk (om aan anderen door te geven).
+static func eigen_adressen() -> Array[String]:
+	var uit: Array[String] = []
+	for a in IP.get_local_addresses():
+		var d := a.split(".")
+		if d.size() != 4:
+			continue
+		if a.begins_with("192.168.") or a.begins_with("10.") or (d[0] == "172" and int(d[1]) >= 16 and int(d[1]) <= 31):
+			uit.append(a)
+	uit.sort_custom(func(p: String, q: String) -> bool: return p.begins_with("192.168.") and not q.begins_with("192.168."))
+	return uit

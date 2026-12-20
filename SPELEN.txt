@@ -24,6 +24,13 @@ Besturing
   + / -       meer / minder wind
   H           hulp met alle toetsen
 
+Samen zeilen op dezelfde wifi
+  Een van jullie kiest "Samen zeilen" en dan "Spel openzetten".
+  Vraagt Windows om toestemming voor het netwerk? Kies "Toestaan".
+  De anderen kiezen ook "Samen zeilen" en klikken op het spel in de lijst.
+  Staat het er niet bij? Typ dan het adres over dat bij de host boven in beeld staat.
+  Een gastwifi houdt computers vaak bij elkaar weg; neem dan het gewone netwerk.
+
 Met een controller (Xbox, PlayStation, Switch Pro)
   linkerstick    sturen / lopen
   rechterstick   rondkijken
