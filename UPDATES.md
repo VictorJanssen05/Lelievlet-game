@@ -49,9 +49,10 @@
   - `Lelievlet-Server-Setup.exe` komt naast het spel op de downloadpagina. Hij zet een server neer die meestart met de computer en zichzelf bijwerkt als er niemand vaart. Uitleg staat in `SERVER-LEESMIJ.txt`.
   - Een beheervenster toont of de server aanstaat, het adres en wie er is. Naam, wind en aantal zeilers pas je daar aan terwijl hij draait.
   - Crasht de server of werkt een update niet, dan start hij vanzelf opnieuw of gaat hij terug naar de geïnstalleerde versie.
+  - Fix in samen zeilen: haperde een computer even, dan liep hij soms seconden achter en werd zijn boot niet verbeterd. Hij haalt nu binnen een seconde of twee in. Een correctie van de server telt ook niet meer als roerbeweging in de nieuwe roerfysica.
   - GitHub bouwt en test nu in drie stappen: spel, installer proberen, publiceren. Mislukt de installer, dan komt het spel toch uit.
-- **Gewijzigde bestanden:** nieuw: `server/`, `scripts/net/server_dienst.gd`, `server_map.gd`, `server_updater.gd`, `server_beheer.gd`, `scenes/server/beheer.tscn`. Aangepast: `scripts/net/server_main.gd`, `net_server.gd`, `net_wereld.gd`, `net_spel.gd`, `scripts/launcher/launcher.gd`, `.github/workflows/release.yml`.
-- **Getest:** op Windows met het echte programma: opstarten, vinden, meedoen, instellingen wijzigen, bijwerken (pas nadat de speler weg was), crash, kapotte update en het beheervenster. `test_net` en de andere tests uit de build zijn groen, op de bekende fouten in `T1-03` (1) en `T2-02` (2) na. **Nog niet getest:** de installer zelf en de nieuwe GitHub-build, een tweede computer op de wifi.
+- **Gewijzigde bestanden:** nieuw: `server/`, `scripts/net/server_dienst.gd`, `server_map.gd`, `server_updater.gd`, `server_beheer.gd`, `scenes/server/beheer.tscn`. Aangepast: `scripts/net/server_main.gd`, `net_server.gd`, `net_client.gd`, `net_wereld.gd`, `net_spel.gd`, `scripts/launcher/launcher.gd`, `.github/workflows/release.yml`.
+- **Getest:** op Windows met het echte programma: opstarten, vinden, meedoen, instellingen wijzigen, bijwerken (pas nadat de speler weg was), crash, kapotte update en het beheervenster. `test_net` en alle blokkerende tests uit de build zijn groen met de nieuwe bootfysica. De stuurautomaat haalt daarmee `T0-02`, `T1-03`, `T2-01` en `T2-02` niet (niet-blokkerende lessenstap, niet door deze wijziging). **Nog niet getest:** de installer zelf en de nieuwe GitHub-build, een tweede computer op de wifi.
 - **Let op voor teamgenoten:** een branch die met `proef/` begint wordt gebouwd en getest, maar niet gepubliceerd. Handig om de build te proberen.
 
 ---
