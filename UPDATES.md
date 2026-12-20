@@ -47,6 +47,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Aanwijzing "Enter: Aan boord van de Avontuur"
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:** te voet bij de Avontuur zweeft nu boven de stuurhut hetzelfde toetsdopje als bij de vlet en de RIB: "Enter  Aan boord van de Avontuur". Staat je vlet er ook vlakbij, dan wint de Avontuur (Enter stapt daar ook op).
+- **Gewijzigde bestanden:** `scripts/gameplay/interact_prompts.gd`, `tests/test_avontuur_varen.gd`.
+- **Getest:** `test_avontuur_varen`, `test_tender`, `test_loods`, `test_walker` groen.
+
 ### 2026-12-20 — De Avontuur is vaarbaar (motor, stuurhut, first person)
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
 - **Werkpakket:** buiten de WP's (terrein en spelvorm Vrij rondzeilen)
