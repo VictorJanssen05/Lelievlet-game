@@ -36,6 +36,7 @@ jobs:
           grep -q "DONE: 0 failure" sail.log
           godot --headless --path . --script res://tests/test_physics4.gd
           godot --headless --path . --script res://tests/test_force_centres.gd
+          godot --headless --path . --script res://tests/test_vlm_solver_guards.gd
           godot --headless --path . --script res://tests/test_bpr.gd
           godot --headless --path . --script res://tests/test_menu.gd
           godot --headless --path . --script res://tests/test_course.gd
