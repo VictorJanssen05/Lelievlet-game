@@ -747,7 +747,7 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 			"3D VLM + Kirchhoff + Romp Telemetrie\n" +
 			"Schijnb. wind: %.1f m/s (%.0f° · drift ΔAWA %+.1f°)\n" % [float(t["schijnbare_wind"]), float(t["schijnbare_wind_hoek"]), float(t.get("awa_leeway_shift_deg", 0.0))] +
 			"Groot Δp (V→A): [ %s ] Pa (f_sep %.0f%%)\n" % [chord_str, float(t.get("vlm_main_f_sep", 1.0)) * 100.0] +
-			"VLM AIC: %s · fouten %d · pivotratio %.2e\\n" % [aic_text, int(t.get("vlm_aic_failure_count", 0)), float(t.get("vlm_aic_pivot_ratio", 0.0))] +
+			"VLM AIC: %s · fouten %d · pivotratio %.2e\n" % [aic_text, int(t.get("vlm_aic_failure_count", 0)), float(t.get("vlm_aic_pivot_ratio", 0.0))] +
 			"Klapper: voor %.0f%% · achter %.0f%% · verkeerd %.0f%%\n" % [float(t["vlm_main_luff_front"]) * 100.0, float(t["vlm_main_luff_back"]) * 100.0, float(t.get("vlm_main_wrong_side_frac", 0.0)) * 100.0] +
 			"Gentry Spleet: fok %+.1f° · groot %+.1f° (mastbel %.0f%%)\n" % [float(t["vlm_slot_upwash_jib_deg"]), -float(t["vlm_slot_downwash_main_deg"]), float(t.get("vlm_mast_bubble", 0.06)) * 100.0] +
 			"Stuwkracht: groot %.0f N · fok %.0f N · VMG %+.1f kn\n" % [float(t["main_drive_N"]), float(t["jib_drive_N"]), float(t.get("vmg_kn", 0.0))] +
