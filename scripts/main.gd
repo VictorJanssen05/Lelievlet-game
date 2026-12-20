@@ -407,8 +407,9 @@ func _toggle_board() -> void:
 
 func _cycle_jib() -> void:
 	var m := str(input_state["jib_mode"])
-	input_state["jib_mode"] = "bak" if m == "normal" else ("los" if m == "bak" else "normal")
-	hud.flash_tip({"normal": "Fok normaal", "bak": "Fok bak", "los": "Fok los"}[input_state["jib_mode"]])
+	# Only "aan" (normal) and "bak": letting the jib fly is just easing its sheet all the way.
+	input_state["jib_mode"] = "bak" if m == "normal" else "normal"
+	hud.flash_tip({"normal": "Fok aan", "bak": "Fok bak"}[input_state["jib_mode"]])
 
 
 ## Zeil strijken of weer hijsen (7 = grootzeil, 8 = fok).

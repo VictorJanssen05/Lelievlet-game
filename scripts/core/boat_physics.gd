@@ -79,6 +79,7 @@ var jib: float = 0.3            # Visual/compass jib angle (rad, + = starboard)
 var rudder: float = 0.0         # -1..1 (+ = turn starboard)
 var rudder_max_angle_rad: float = deg_to_rad(85.0)
 var free_helm_drive := 0.0
+var _prev_jib_mode := "normal"
 var free_helm_added_inertia := 0.0
 var rudder_rate: float = 0.0
 var rudder_accel: float = 0.0
@@ -499,6 +500,7 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	rudder = 0.0; rudder_rate = 0.0; rudder_accel = 0.0
 	free_helm_drive = 0.0
 	free_helm_added_inertia = 0.0
+	_prev_jib_mode = "normal"
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
 	board_sep = 0.0
 	rudder_sep = 0.0; rudder_sep_dyn = 0.0; rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
@@ -735,11 +737,19 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Sail side hysteresis (3 deg)
 	if (gamma0 < -deg_to_rad(3.0) and zeilkant_main == -1) or (gamma0 > deg_to_rad(3.0) and zeilkant_main == 1):
 		zeilkant_main = -zeilkant_main
-	if jib_mode == "bak":
+	# "Bak": the jib sheet stays made fast on the side the jib is on now (the old sheet is not let go).
+	# The jib does not change sides; it only becomes backed once the bow has passed through the wind,
+	# exactly like holding the jib aback in a tack or when heaving to. Before that it draws normally.
+	# In irons (bow within ~25 deg of the wind, jib flogging) "bak" means the crew pushes the clew to
+	# windward by hand, so the bow falls off. Either way the side is fixed from that moment on.
+	if jib_mode == "bak" and _prev_jib_mode != "bak" and absf(gamma0) < deg_to_rad(25.0):
 		zeilkant_jib = 1 if gamma0 >= 0.0 else -1
-	else:
+	_prev_jib_mode = jib_mode
+	if jib_mode != "bak":
 		if (gamma0 < -deg_to_rad(3.0) and zeilkant_jib == -1) or (gamma0 > deg_to_rad(3.0) and zeilkant_jib == 1):
 			zeilkant_jib = -zeilkant_jib
+	elif (gamma0 >= 0.0) != (zeilkant_jib == 1):
+		jib_mode = "normal"
 
 	var lee_main := -float(zeilkant_main) # +1 = starboard, -1 = port
 	var lee_jib := -float(zeilkant_jib)
@@ -979,14 +989,17 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var strip_load := 0.0
 	if ah.has("romp_dwarsstroming") and in_water > 0.5:
 		var dw_cfg: Dictionary = ah["romp_dwarsstroming"]
-		var n_str := int(dw_cfg["stroken"])
-		var diepgang_h := draft_ref * draft_fac
-		var a_strook := lwl_cur * diepgang_h * float(dw_cfg.get("oppervlak_factor", 1.0)) / float(n_str)
-		var x_achter := float(dw_cfg["midden_x"]) - 0.5 * lwl_cur
 		var cd_dw := float(dw_cfg["cd"])
 		var y_dw := -diep * sphi
-		for i in range(n_str):
-			var xi := x_achter + (float(i) + 0.5) * lwl_cur / float(n_str)
+		# Strips = the live wet side profile of the real hull mesh, binned along the length
+		# (HullHydrostatics.lat_bin_*): the shallow cut-away bow and stern only carry their own small
+		# area. A uniform draft over the whole waterline put far too much area at the ends, where
+		# the yaw-damping arm is largest (moment ~ x^3), and made the boat hard to turn.
+		for i in range(hydro.LAT_BINS):
+			var a_strook := hydro.lat_bin_area[i] * float(dw_cfg.get("oppervlak_factor", 1.0))
+			if a_strook < 1e-5:
+				continue
+			var xi := hydro.lat_bin_xsum[i] / hydro.lat_bin_area[i] + 2.85
 			var uy_i := (v_water + r * (xi - x_cg_vs) - p_roll * diep) * cphi
 			var f_i := -0.5 * RHO_W * cd_dw * a_strook * absf(uy_i) * uy_i
 			var fy_i := f_i * cphi

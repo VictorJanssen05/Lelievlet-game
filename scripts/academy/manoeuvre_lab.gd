@@ -23,7 +23,7 @@ const COL_TIP_GOOD := Color(0.45, 0.92, 0.58)
 const COL_TIP_WARN := Color(1.0, 0.65, 0.30)
 const COL_TIP_INFO := Color(0.62, 0.84, 1.0)
 const COL_PRACTICE := Color(0.18, 0.58, 0.38, 0.95)
-const JIB_CYCLE: Array[String] = ["normal", "bak", "los"]
+const JIB_CYCLE: Array[String] = ["normal", "bak"]
 
 var env: EnvState
 var lake: LakeData

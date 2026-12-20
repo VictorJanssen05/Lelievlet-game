@@ -47,6 +47,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-20 — Overstag: rompdemping uit het echte zijprofiel, fok bak zoals in het echt, fok los weg
+- **Dwarsstroming van de romp** (`boat_physics.gd`, `hull_hydrostatics.gd`): de stroken gebruiken nu het live natte zijprofiel van het 3D-model, in 14 vakken van 0,5 m over de lengte (`lat_bin_*`), in plaats van overal dezelfde diepgang over de hele waterlijn. De ondiepe boeg en spiegel krijgen daardoor hun echte, kleine zijoppervlak, en juist daar weegt de draaidemping het zwaarst (∝ x³). Overstag met vol roer: draaisnelheid tot 18°/s, ~1 s sneller door de wind.
+- **Fok bak:** de fokkenschoot blijft vast aan de kant waar de fok nu staat, dus de oude schoot wordt niet losgegooid. De fok wordt pas tegen zodra de boeg door de wind is, zoals bij bak houden bij overstag of bijdraaien. Ligt de boeg bij het aanzetten binnen 25° van de wind (in de wind), dan duwt de bemanning de fok naar loef om af te vallen. Overstag met bak en 38° roer vanaf 3,5 kn eindigt op ~52° van de wind met weer vaart.
+- **Bediening:** fokstand "los" weggehaald (F wisselt tussen aan en bak; boordpaneel en manoeuvrelab idem). Fok los = schoot helemaal vieren.
+- **Gemeten, niet veranderd:** het meeste snelheidsverlies in de bocht komt van de koppeling tussen draaien en zijwaarts glijden (m_y·v·r ≈ −200 N): de achtersteven slipt naar buiten. Dat is echte natuurkunde. De toegevoegde massa in de config komt ongeveer overeen met slanke-romptheorie uit hetzelfde zijprofiel. Zonder bak, met vol roer, komt de boot door de wind maar blijft hij op ~30–38° van de wind liggen.
+- **Getest:** test_sail, test_physics4, test_force_centres, test_vlm_solver_guards, test_bpr, test_menu, test_explain, test_strijken, test_weather_helm, test_instellingen.
+
 ### 2026-12-20 — Zwaard en roer op echte maten (handboek + 3D-model)
 - **Zwaard:** neergelaten deel onder de kiel gemeten in het 3D-model: 0,218 m², 0,43 m diep, zwaartepunt x = 2,96 (was 0,37 m² op x = 3,08). Handboek blz. 38: blad 450 mm breed, R = 880 rond het draaipunt.
 - **Zwaard-drukpunt:** Fossati §7.3, lijn door 25 % koorde op 43 % van de diepte, want de voorkant loopt schuin naar achteren: `drukpunt_x` = 3,06, 0,52 m achter de mast. Bij overtrek schuift het naar het zwaartepunt van het blad.
