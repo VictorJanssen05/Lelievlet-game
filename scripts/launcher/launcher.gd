@@ -61,7 +61,7 @@ func _check() -> void:
 		_request_version()
 		return
 	_http.request_completed.connect(_on_head, CONNECT_ONE_SHOT)
-	if _http.request(MAIN_URL, ["User-Agent: Lelievlet", "Cache-Control: no-cache"]) != OK:
+	if _http.request(MAIN_URL + "?check=%d" % int(Time.get_unix_time_from_system()), ["User-Agent: Lelievlet", "Cache-Control: no-cache"]) != OK:
 		_http.request_completed.disconnect(_on_head)
 		_wait("GitHub is niet bereikbaar.")
 
