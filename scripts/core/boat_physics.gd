@@ -828,6 +828,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
 	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
 	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
+	# Hull lateral plane spans approximately the live waterline length.
+	var ar_rl := lwl_cur * lwl_cur / maxf(opp_rl, 1e-4)
 	var x_rl := float(rl_cfg["x"]) - pitch * 2.2
 	var y_rl := -diep * sphi
 	var uxrl := u_water - r * y_rl
@@ -836,8 +838,6 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var fr_val := 0.0
 	if vl_rl >= 1e-4 and opp_rl > 0.0 and in_water > 0.5:
 		var a_rl := atan2(uyrl, absf(uxrl))
-		# Hull lateral plane spans approximately the live waterline length; use LWL^2 / lateral projected area.
-		var ar_rl := lwl_cur * lwl_cur / maxf(opp_rl, 1e-4)
 		var cdcl_rl := _vleugel_coefficienten(a_rl, ar_rl, float(rl_cfg["clmax"]), float(rl_cfg["cd0"]), float(rl_cfg["rendement_e"]))
 		var q_rl := 0.5 * RHO_W * vl_rl * vl_rl * opp_rl
 		var ex := uxrl / vl_rl; var ey := uyrl / vl_rl
