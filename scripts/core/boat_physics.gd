@@ -165,6 +165,7 @@ var impact_kind: String = ""        # "steiger" | "wal"
 var impact_count: int = 0           # +1 bij elke nieuwe aanraking
 var in_contact: bool = false        # raakt nu een steiger
 var contact_force: float = 0.0      # N, huidige duwkracht van steiger(s)
+var wrik_kracht: float = 0.0        # N, stuwkracht van de wrikriem (0 als je niet wrikt)
 var _was_on_land: bool = false
 var flooded: bool = false
 var crew_side: float = 1.0
@@ -1196,6 +1197,21 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# ---- 10. Integrate 6-DOF Equations of Motion ----
 	m_x = mass * (1.0 + float(d_cfg["toegevoegde_massa_vooruit"]))
 	m_y = mass * (1.0 + float(d_cfg["toegevoegde_massa_opzij"]))
+	# ---- Wrikken: één riem door het wrikgat in de spiegel (x = -2.38 m). Het blad zwaait als een vleugel heen en
+	# weer; de stuwkracht valt weg als de boot zo snel gaat als het blad kan zwaaien (~1,5 m/s:
+	# een slag van ~0,9 Hz, zo snel zwaait het blad dwars door het water). Eén volwassene haalt aan zo'n riem ~110 N in stilstand. Met het roer stuur je de riem
+	# mee: zijwaartse component op de spiegel.
+	var wrik := clampf(float(input.get("wrik", 0.0)), 0.0, 1.0)
+	wrik_kracht = 0.0
+	if wrik > 0.0 and in_water > 0.0:
+		var t_wrik := 110.0 * wrik * clampf(1.0 - u / 1.5, 0.0, 1.2)
+		var stuur := clampf(float(input.get("rudder", 0.0)), -1.0, 1.0) * 0.8   # riem tot ~45 graden schuin
+		var f_fwd_w := t_wrik * cos(stuur)
+		var f_lat_w := t_wrik * sin(stuur)   # zelfde draairichting als het roer (tests/test_wrikken.gd)
+		fx_tot += f_fwd_w
+		fy_tot += f_lat_w
+		n_tot += -2.38 * f_lat_w
+		wrik_kracht = t_wrik
 	var i_roll := hydro.inertia_local.x
 	var i_yaw := hydro.inertia_local.y
 	var i_pitch := hydro.inertia_local.z

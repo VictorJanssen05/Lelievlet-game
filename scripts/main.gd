@@ -31,6 +31,7 @@ var force_centres: ForceCentreOverlay
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
+var haven: VlootHaven = null      # de zes vletten van de vloot in box 4-9 (scripts/gameplay/vloot_haven.gd)
 ## De Avontuur varen (scripts/gameplay/wachtschip_mode.gd): Enter bij het wachtschip.
 var wachtschip: WachtschipMode = null
 ## Samen zeilen (WP-8.1, scripts/net/): verbinding en de boten van de anderen; null als je alleen speelt.
@@ -62,6 +63,7 @@ var input_state: Dictionary = {
 	"board": 1.0,
 	"piekeval": 0.55,
 	"main_hoist": 1.0,
+	"wrik": 0.0,
 	"jib_hoist": 1.0,
 	"outhaul": 0.50,
 	"jib_lead": 0.45,
@@ -91,7 +93,7 @@ var _vast_t := 0.0
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
 
 
 func _ready() -> void:
@@ -286,6 +288,13 @@ func _ready() -> void:
 	add_child(walker)
 	var helm_look: Dictionary = (player_boat["parts"]["crew"][0]["node"] as Sailor).look if player_boat["parts"]["crew"].size() > 0 else {}
 	walker.setup(self, helm_look, game_state == null or game_state.mode == game_state.Mode.VRIJ_VAREN)
+	if net_spel == null and world_builder.site != null:
+		haven = VlootHaven.new()
+		haven.name = "VlootHaven"
+		add_child(haven)
+		haven.setup(self, world_builder.site, boat_builder)
+		haven.zet_obstakels()
+		walker.haven = haven
 	if walker.enabled:
 		walker.start_on_jetty()   # you start on the jetty, the boat moored alongside
 		tender = TenderMode.new()
@@ -566,6 +575,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F: _cycle_jib()
 			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
 			KEY_8: _toggle_hoist("jib_hoist", "Fok")
+			KEY_9:
+				if walker != null:
+					walker.losgooien()
 			KEY_C: _cycle_cam()
 			KEY_P: _toggle_heatmap()
 			KEY_O: _toggle_streamlines()
@@ -625,6 +637,10 @@ func _boot_toetsen(dt: float) -> void:
 	# Geen koersautomaat: het roer volgt uitsluitend de handmatige stuurinput.
 	input_state["rudder"] = float(input_state["player"])
 
+	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem
+	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
+	var los := walker == null or walker.moor == null
+	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) + Pad.gas, 0.0, 1.0) if gestreken and los else 0.0
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
 	if Toetsen.ingedrukt("groot_vier"):
@@ -730,6 +746,8 @@ func _process(delta: float) -> void:
 	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
 	if walker != null:
 		walker.update(dt)
+	if haven != null:
+		haven.update(dt, float(input_state.get("wrik", 0.0)))
 	if tender != null:
 		tender.update_visual(dt)
 	if wachtschip != null:

@@ -97,17 +97,19 @@ func _layout() -> void:
 	# Maasgroep 18: drie sloepen naast elkaar langs de kade, kop naar het noorden
 	for dd: float in [2.3, 5.9, 9.5]:
 		berths.append({"a": 5.8, "d": dd, "dir": Vector2(-1, 0), "kind": "vlet"})
-	# Onderste steiger, noordkant: 10 lelievletten zij aan zij, kop naar het noorden
-	for k in 10:
-		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 13.5 + 2.6 * float(k), "dir": Vector2(-1, 0), "kind": "vlet"})
+	# Onderste steiger, noordkant: 10 boxen zij aan zij (box 1 bij de kade), kop naar het noorden. In box 4 t/m 9
+	# liggen de zes vletten van de vloot (scripts/core/vloot.gd), klaar om in te stappen; de andere boxen zijn leeg.
+	for k in range(3, 9):
+		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 13.5 + 2.6 * float(k), "dir": Vector2(-1, 0), "kind": "vlet",
+			"box": k + 1, "boot": k - 3})
 	# Onderste steiger, zuidkant: wachtschip Avontuur langszij, kop het water op (vrij van de monding van het haventje)
 	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, 1), "kind": "wachtschip"})
 	# RWV: drie witte boten met de kop naar de kade (satellietfoto, onderrand)
 	for aa: float in [32.0, 35.4, 38.8]:
 		berths.append({"a": aa, "d": 3.2, "dir": Vector2(0, -1), "kind": "wit"})
-	# Jouw vlet: zuidkant van de onderste steiger, voorbij het wachtschip, kop het water op
-	player_berth = {"a": 12.0 + 0.9 + VLET_HALF_BEAM + 0.4, "d": 34.0, "dir": Vector2(0, 1)}
-	player_spawn = Vector2(12.0, 31.8)
+	# Jouw vlet: de box van de boot die je gekozen hebt; je begint op de steiger ernaast
+	player_berth = vloot_berth(Vloot.gekozen())
+	player_spawn = Vector2(12.0, float(player_berth["d"]))
 
 	# ---- gebouwen (massief), volgens de goedgekeurde 3D-schets (a = schets-z + SCHETS_A)
 	for g: Array in [
@@ -265,6 +267,8 @@ func obstacles() -> Array:
 	for j: Array in jetties:
 		out.append(_cap(j[0], j[1], j[2], j[3], float(j[4]) * 0.5))
 	for b: Dictionary in berths:
+		if b.has("boot"):
+			continue   # de vloot: VlootHaven geeft hun botsing, ze liggen niet altijd in hun box
 		var kind: String = b["kind"]
 		var r := VLET_HALF_BEAM
 		var half := VLET_HALF_LEN - r
@@ -277,6 +281,20 @@ func obstacles() -> Array:
 		var dir: Vector2 = b["dir"]
 		out.append(_cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r))
 	return out
+
+
+## De ligplaats (box) van vlet i van de vloot.
+func vloot_berth(i: int) -> Dictionary:
+	for b: Dictionary in berths:
+		if int(b.get("boot", -1)) == i:
+			return b
+	return berths[0]
+
+
+## Capsule van een vlet die op wereldpositie (x, z) ligt met kompaskoers hdg (botsing en lopen).
+static func vlet_cap(x: float, z: float, hdg: float) -> Dictionary:
+	var f := Vector2(sin(hdg), -cos(hdg)) * (VLET_HALF_LEN - VLET_HALF_BEAM)
+	return {"a": Vector2(x, z) - f, "b": Vector2(x, z) + f, "r": VLET_HALF_BEAM}
 
 
 func _cap(a1: float, d1: float, a2: float, d2: float, r: float) -> Dictionary:
