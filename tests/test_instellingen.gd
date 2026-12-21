@@ -230,17 +230,21 @@ func _spel() -> void:
 	m.input_state["auto_hike"] = true
 
 	# R alleen na vasthouden
-	m.phys.pos.x += 30.0
+	# terugzetten = naar het vertrekpunt (LakeData.start_point); zet de boot eerst ver daarvandaan
+	var st := Vector2(float(m.lake.start_point["x"]), float(m.lake.start_point["z"]))
+	m.phys.pos.x = st.x + 40.0
+	m.phys.pos.z = st.y + 40.0
 	var x: float = m.phys.pos.x
 	await _tik(KEY_R)
 	_assert(absf(m.phys.pos.x - x) < 5.0, "tikje op R doet niets")
+	var bij_start := func() -> bool: return Vector2(m.phys.pos.x, m.phys.pos.z).distance_to(st) < 5.0
 	Input.parse_input_event(_ev(KEY_R))
 	for i in 400:
 		await process_frame
-		if absf(m.phys.pos.x - x) > 15.0:
+		if bij_start.call():
 			break
 	Input.parse_input_event(_ev(KEY_R, false))
-	_assert(absf(m.phys.pos.x - x) > 15.0, "R vasthouden zet je terug")
+	_assert(bij_start.call(), "R vasthouden zet je terug")
 
 	print("-- Esc-menu en instellingen")
 	await _tik(KEY_ESCAPE)

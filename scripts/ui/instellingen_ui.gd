@@ -227,7 +227,7 @@ func _bouw_beeld() -> void:
 		opties.append([i, Grafisch.NAMEN[i]])
 	_lijst.add_child(InstelRegels.regel({"naam": "Beeldkwaliteit", "soort": "keuze", "opties": opties,
 		"uitleg": "Laag voor een laptop zonder losse videokaart, Ultra voor een sterke."}, Grafisch.niveau, _zet_niveau))
-	for s in ["venster", "max_fps"]:
+	for s in ["venster", "max_fps", "tijdstip"]:
 		_beeldregel(s)
 	var meer := InstelRegels.knop("Minder tonen" if _uitgebreid else "Alle beeldinstellingen tonen")
 	meer.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -237,7 +237,7 @@ func _bouw_beeld() -> void:
 	_lijst.add_child(meer)
 	if _uitgebreid:
 		for g: String in BeeldLijst.GROEPEN:
-			var ss := Grafisch.in_groep(g).filter(func(s: String) -> bool: return not s in ["venster", "max_fps"])
+			var ss := Grafisch.in_groep(g).filter(func(s: String) -> bool: return not s in ["venster", "max_fps", "tijdstip"])
 			if ss.is_empty():
 				continue
 			_kop(BeeldLijst.GROEPEN[g])

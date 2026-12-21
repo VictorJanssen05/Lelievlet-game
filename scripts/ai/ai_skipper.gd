@@ -1,0 +1,138 @@
+class_name AISkipper
+extends RefCounted
+## An AI lelievlet that really sails: the 4-DOF physics (BoatPhysics4: forces on sails, hull, board and
+## rudder) moves the boat; this skipper only does what a helmsman does: steers with the rudder towards
+## the next mark, trims the sheets to the apparent wind, beats up in tacks when the mark lies in the
+## no-go zone and tacks back before the shore. Nothing here sets speed or position.
+##
+## Compass angles: 0 = north (-z), +PI/2 = east (+x), as BoatPhysics.get_compass_heading().
+
+const NO_GO := deg_to_rad(44.0)       # closer to the wind than this it cannot sail
+const BEAT := deg_to_rad(50.0)        # close-hauled course off the true wind
+const RUN_MAX := deg_to_rad(165.0)    # no dead run: it would gybe back and forth
+const MARK_R := 18.0                  # m, mark rounded
+const LANE := 45.0                    # m, tack back after this far off the line to the mark
+const SHORE := -22.0                  # m land_sdf: shore this close ahead -> tack / bear away
+
+var phys := BoatPhysics4.new()
+var marks: Array[Vector2] = []
+var mark_i := 0
+var tack := 1.0                       # +1 = wind over starboard (bow right of the wind), -1 = port
+var rudder := 0.0
+var sheet := 0.5
+var jib_sheet := 0.5
+var board := 1.0
+var solver_dt := 1.0 / 30.0           # fixed physics step: same course and speed as 1/120 s (checked), 4x cheaper
+var _from := Vector2.ZERO
+
+
+## Start on the route at mark i, heading for the next one.
+func setup(route: Array[Vector2], start_i: int, env: EnvState) -> void:
+	marks = route
+	mark_i = (start_i + 1) % marks.size()
+	_from = marks[start_i]
+	var to := marks[mark_i]
+	var hd := atan2(to.x - _from.x, -(to.y - _from.y))
+	var twa := wrapf(hd - env.wind_from, -PI, PI)
+	if absf(twa) < BEAT:
+		hd = env.wind_from + (BEAT if twa >= 0.0 else -BEAT)
+	tack = 1.0 if twa >= 0.0 else -1.0
+	phys.reset_state(_from.x, _from.y, hd)
+	phys.solver.dt_fixed = solver_dt
+	phys.solver.u = 1.5
+
+
+func pos2() -> Vector2:
+	return Vector2(phys.pos.x, phys.pos.z)
+
+
+func heading() -> float:
+	return phys.solver.psi
+
+
+## World velocity (m/s) in Godot x-z.
+func velocity() -> Vector2:
+	var w := phys._world_velocity()
+	return Vector2(w.x, w.z)
+
+
+func step(env: EnvState, lake: LakeData, fleet: Array, dt: float) -> void:
+	var p := pos2()
+	var to := marks[mark_i]
+	if p.distance_to(to) < MARK_R:
+		_from = to
+		mark_i = (mark_i + 1) % marks.size()
+		to = marks[mark_i]
+	var w_from := env.wind_from
+	var bearing := atan2(to.x - p.x, -(to.y - p.y))
+	var rel := wrapf(bearing - w_from, -PI, PI)
+	var target := bearing
+	var speed := velocity().length()
+	if absf(rel) < NO_GO or absf(rel) > RUN_MAX:
+		# Beat (or run): stay on this tack (gybe) until off the lane or near the shore, then change.
+		# A helmsman tacks with way on: not below 1 m/s unless the shore is close.
+		var hd_now := w_from + tack * (BEAT if absf(rel) < NO_GO else RUN_MAX)
+		var line := (to - _from).normalized()
+		var off := (p - _from).cross(line)          # + = right of the line seen towards the mark
+		var lane_out := off * _side_of(line, Vector2(sin(hd_now), -cos(hd_now))) > LANE
+		var shore := _shore_ahead(lake, p, hd_now)
+		if shore or (lane_out and speed > 1.0):
+			tack = -tack
+		target = w_from + tack * (BEAT if absf(rel) < NO_GO else RUN_MAX)
+	else:
+		tack = 1.0 if rel >= 0.0 else -1.0
+		if _shore_ahead(lake, p, target):
+			target = w_from + tack * BEAT
+	# Helm: heading error and yaw rate (SNAME r: + = bow turning to starboard = clockwise).
+	var err := wrapf(target - heading(), -PI, PI)
+	rudder = clampf(1.6 * err - 0.9 * phys.solver.r, -0.75, 0.75)
+	# Sheets to the apparent wind, as a crew watching the telltales: in close-hauled, out on a run.
+	var awa := absf(rad_to_deg(float(phys.last.get("apparent_angle", deg_to_rad(90.0)))))
+	sheet = clampf((awa - 22.0) / 125.0, 0.04, 1.0)
+	jib_sheet = clampf((awa - 18.0) / 110.0, 0.06, 1.0)
+	board = 1.0 if awa < 120.0 else 0.4
+	phys.fleet = fleet
+	phys.step({"rudder": rudder, "sheet": sheet, "jib_sheet": jib_sheet, "jib_mode": "normal", "board": board}, env, lake, dt)
+
+
+## +1 if dir points to the right of line (seen along line), -1 if to the left.
+func _side_of(line: Vector2, dir: Vector2) -> float:
+	return 1.0 if dir.cross(line) < 0.0 else -1.0
+
+
+func _shore_ahead(lake: LakeData, p: Vector2, hd: float) -> bool:
+	if lake == null:
+		return false
+	var d := Vector2(sin(hd), -cos(hd))
+	for k in [12.0, 25.0]:
+		var q: Vector2 = p + d * k
+		if lake.land_sdf(q.x, q.y) > SHORE:
+			return true
+	return false
+
+
+## Pose state for BoatBuilder.pose_boat (same keys as the player's and peers' boats).
+func pose_state(st: Dictionary, env: EnvState) -> void:
+	var s := phys.solver
+	var yaw := phys.yaw
+	var vel := velocity()
+	var wind := env.wind_vec_at(phys.pos.x, phys.pos.z, env.sim_time) * env.wind_speed
+	var fwd := Vector2(cos(yaw), -sin(yaw))
+	var right := Vector2(sin(yaw), cos(yaw))
+	st["boom"] = s.sail.delta_main
+	st["jib"] = s.sail.delta_jib
+	st["side"] = signf(s.sail.delta_main) if s.sail.delta_main != 0.0 else 1.0
+	st["jside"] = signf(s.sail.delta_jib) if s.sail.delta_jib != 0.0 else st["side"]
+	st["rudder"] = rudder
+	st["board"] = board
+	st["heel"] = -s.phi
+	st["fa"] = wind.dot(fwd) - vel.dot(fwd)
+	st["fr"] = wind.dot(right) - vel.dot(right)
+	st["sail_force"] = float(phys.last.get("main_f", 160.0)) + float(phys.last.get("jib_f", 0.0))
+	st["jib_f"] = float(phys.last.get("jib_f", 50.0))
+	st["flap"] = clampf(1.0 - absf(float(phys.last.get("alpha_main", 0.3))) / deg_to_rad(8.0), 0.0, 1.0)
+
+
+func transform() -> Transform3D:
+	var b := Basis(Vector3.UP, phys.yaw) * Basis(Vector3.BACK, phys.pitch) * Basis(Vector3.RIGHT, phys.solver.phi)
+	return Transform3D(b, phys.pos)

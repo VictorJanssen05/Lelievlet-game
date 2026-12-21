@@ -76,6 +76,10 @@ func _run() -> void:
 	for t in ["Vrij zeilen", "Leren", "Parkoersen", "Wedstrijd", "Samen zeilen", "Jouw zeiler", "Instellingen"]:
 		_assert(_find(t) != null, "knop '%s' zichtbaar" % t)
 
+	var film: VideoStreamPlayer = current_scene._film
+	var venster: Control = film.get_parent()
+	_assert(film.stream != null and film.loop, "menufilm is geladen en herhaalt")
+	_assert(absf(venster.size.x - current_scene.size.x * 0.75) < 1 and venster.size.y > 0, "film beslaat driekwart van de breedte")
 	var kaarten: Control = current_scene._home.get_child(0)
 	_assert(kaarten.get_combined_minimum_size().x <= 1280.0 - 96.0, "spelvormen passen op het scherm (%d px)" % int(kaarten.get_combined_minimum_size().x))
 	_find("Samen zeilen").pressed.emit()

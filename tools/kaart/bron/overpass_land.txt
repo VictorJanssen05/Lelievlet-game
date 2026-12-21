@@ -1,0 +1,11 @@
+[out:json][timeout:120];
+(
+ wr["landuse"](51.920,4.495,51.950,4.535);
+ wr["natural"~"wood|scrub|grassland|heath|sand|wetland"](51.920,4.495,51.950,4.535);
+ wr["leisure"~"park|pitch|sports_centre|golf_course|playground|garden|nature_reserve"](51.920,4.495,51.950,4.535);
+ way["highway"](51.920,4.495,51.950,4.535);
+ nwr["amenity"~"restaurant|cafe"](51.920,4.495,51.950,4.535);
+ nwr["tourism"](51.920,4.495,51.950,4.535);
+ wr["bridge"](51.925,4.495,51.945,4.530);
+);
+out geom;

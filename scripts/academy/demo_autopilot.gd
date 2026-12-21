@@ -228,12 +228,13 @@ func apply_start_setup(phys: BoatPhysics, env: EnvState, lake: LakeData = null) 
 	if lake != null:
 		lake.rebuild_fetch(env.wind_base_from)
 
-	# Positie op open water: als [0,0] gevraagd is en lake bestaat, gebruik het veilige startpunt van de plas
+	# Positie op open water: als [0,0] gevraagd is en lake bestaat, gebruik de oefenplek midden op de plas
+	# (volle wind, geen luwte van de oever; daarop zijn de manoeuvres afgesteld)
 	var bx := float(pos_arr[0])
 	var bz := float(pos_arr[1])
 	if lake != null and absf(bx) < 0.01 and absf(bz) < 0.01 and not lake.start_point.is_empty():
-		bx = float(lake.start_point["x"])
-		bz = float(lake.start_point["z"])
+		bx = lake.oefen_punt.x
+		bz = lake.oefen_punt.y
 
 	# Compass heading waarbij TWA = wind_from - heading = twa_deg
 	var heading := fposmod(wind_from - deg_to_rad(twa_deg), TAU)

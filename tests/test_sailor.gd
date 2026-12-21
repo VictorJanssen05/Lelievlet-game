@@ -49,6 +49,9 @@ func _run() -> void:
 	s.pose({"mode": "sit", "t": 0.0})
 	var target := s.to_global(Vector3(0.35, HIP_Y() + 0.25, 0.25))
 	s.reach(1, target)
+	var forearm := s.rig.find_bone("RightLowerArm")
+	var wrist := s.rig.global_transform * s.rig.get_bone_global_pose(forearm) * Vector3(0, -0.255, 0)
+	_assert(wrist.distance_to(s.hand_position(1)) < 0.001, "de mouw volgt de hand na arm-IK")
 	var err := s.hand_position(1).distance_to(target)
 	_assert(err < 0.03, "arm-IK: hand op het doel (%.3f m)" % err)
 	# a crewed lelievlet: sailors on the side deck, helmsman's hand on the tiller

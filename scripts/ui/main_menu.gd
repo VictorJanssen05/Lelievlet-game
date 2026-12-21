@@ -2,8 +2,6 @@ extends Control
 ## Hoofdmenu (WP-1.1): hier kies je alleen WAT je gaat doen. Wind en bemanning kies je in het scherm vóór het
 ## uitvaren, al het andere staat in Instellingen. De keuze gaat via de autoload GameState naar scenes/main.tscn.
 
-const BG_TOP := Color(0.07, 0.09, 0.17)
-const BG_BOTTOM := Color(0.20, 0.16, 0.26)
 const ACCENT := Color(1.0, 0.68, 0.36)
 const CARD := Color(0.10, 0.13, 0.22, 0.92)
 const TEXT_DIM := Color(0.78, 0.82, 0.92)
@@ -17,94 +15,112 @@ var _instellingen: InstellingenUi
 var _terug_naar: Callable      # waar "Terug" heen gaat
 
 
+var _film: VideoStreamPlayer
+var _screen: MarginContainer
+
+
 func _ready() -> void:
 	PadController.start(get_tree())
-	Grafisch.pas_scherm_toe()   # venster, vsync en maximum fps
+	Grafisch.pas_scherm_toe()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_build_background()
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 48 if side in ["left", "right"] else 30)
-	add_child(margin)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 18)
-	margin.add_child(col)
-
-	var title := _label("Lelievlet op de Kralingse Plas", 40, Color.WHITE)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(title)
-	var sub := _label("Zeilen met een scouting-lelievlet bij Maasgroep 18", 18, ACCENT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(sub)
-
-	var body := Control.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(body)
 	_home = _build_home()
-	body.add_child(_home)
+	add_child(_home)
+	_screen = MarginContainer.new()
+	add_child(_screen)
+	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		_screen.add_theme_constant_override("margin_" + side, 44 if side in ["left", "right"] else 28)
 	_sub = _build_sub()
-	body.add_child(_sub)
+	_screen.add_child(_sub)
+	_screen.visible = false
 	_sub.visible = false
-
-	col.add_child(_build_footer())
 	_instellingen = InstellingenUi.maak(self)
 	_instellingen.gesloten.connect(func() -> void: _first_button.grab_focus())
 	_first_button.grab_focus.call_deferred()
-	if NetClient.melding != "":   # samen zeilen viel weg: laat zien waarom
+	if NetClient.melding != "":
 		open_samen()
 
 
-# ---------------------------------------------------------------- opbouw
-
 func _build_background() -> void:
-	var grad := Gradient.new()
-	grad.set_color(0, BG_TOP)
-	grad.set_color(1, BG_BOTTOM)
-	var tex := GradientTexture2D.new()
-	tex.gradient = grad
-	tex.fill_from = Vector2(0, 0)
-	tex.fill_to = Vector2(0, 1)
-	var bg := TextureRect.new()
-	bg.texture = tex
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color("#0c1c29")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(frame)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.anchor_left = 0.25
+	_film = VideoStreamPlayer.new()
+	_film.expand = true
+	_film.loop = true
+	_film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_film)
+	frame.resized.connect(_fit_movie.bind(frame))
+	_fit_movie(frame)
+	if ResourceLoader.exists("res://assets/aan_de_wind.ogv"):
+		_film.stream = load("res://assets/aan_de_wind.ogv")
+		_film.play()
+
+
+func _fit_movie(frame: Control) -> void:
+	# Fill the right pane without stretching the rig or hull.
+	var w := maxf(frame.size.x, frame.size.y * 4.0 / 3.0)
+	_film.size = Vector2(w, w * 0.75)
+	_film.position = (frame.size - _film.size) * 0.5
 
 
 func _build_home() -> Control:
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var lijst := VBoxContainer.new()
-	lijst.add_theme_constant_override("separation", 8)
-	center.add_child(lijst)
-	_first_button = _spelvorm(lijst, "Vrij zeilen", "Vaar over de plas zonder opdracht.", _voor_vrij, true)
-	_spelvorm(lijst, "Leren", "Onderdelen van de boot en de manoeuvres, met uitleg en zelf oefenen.", _open_leren)
-	_spelvorm(lijst, "Parkoersen", "Poortjes en boeien op tijd. Je kunt er ook zelf een maken.", _open_parkoersen)
-	_spelvorm(lijst, "Wedstrijd", "Start met aftellen en vaar een wedstrijdbaan.", _open_races)
-	_spelvorm(lijst, "Samen zeilen", "Met anderen op dezelfde wifi, ieder op een eigen computer.", open_samen)
-	return center
+	var rail := MarginContainer.new()
+	rail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rail.anchor_right = 0.25
+	for side in ["left", "right", "top", "bottom"]:
+		rail.add_theme_constant_override("margin_" + side, 24)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	rail.add_child(col)
+	var brand := HBoxContainer.new()
+	brand.add_theme_constant_override("separation", 12)
+	col.add_child(brand)
+	var mark := TextureRect.new()
+	mark.texture = load("res://icon.png")
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.custom_minimum_size = Vector2(52, 52)
+	brand.add_child(mark)
+	var wordmark := VBoxContainer.new()
+	wordmark.add_theme_constant_override("separation", 0)
+	brand.add_child(wordmark)
+	wordmark.add_child(_label("Lelievlet", 31, Color("#fff4e0")))
+	wordmark.add_child(_label("KRALINGSE PLAS", 13, ACCENT))
+	_space(col)
+	_first_button = _spelvorm(col, "Vrij zeilen", "Vaar over de plas zonder opdracht.", _voor_vrij, true)
+	_spelvorm(col, "Leren", "Leer je boot kennen en oefen manoeuvres.", _open_leren)
+	_spelvorm(col, "Parkoersen", "Vaar op tijd of maak zelf een baan.", _open_parkoersen)
+	_spelvorm(col, "Wedstrijd", "Start met aftellen en vaar een wedstrijdbaan.", _open_races)
+	_spelvorm(col, "Samen zeilen", "Zeil met anderen op hetzelfde netwerk.", open_samen)
+	_space(col)
+	col.add_child(HSeparator.new())
+	col.add_child(_build_footer())
+	return rail
 
 
-## Eén spelvorm: de hele balk is de knop, met de uitleg eronder.
+func _space(col: Control) -> void:
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(gap)
+
+
 func _spelvorm(parent: Control, titel: String, uitleg: String, doe: Callable, hoofd := false) -> Button:
 	var b := _button(titel, hoofd)
-	b.add_theme_font_size_override("font_size", 20)
+	b.tooltip_text = uitleg
+	b.add_theme_font_size_override("font_size", 19)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(640, 64)      # vijf passen ook bij "Extra groot"
-	for st in ["normal", "hover", "pressed"]:      # titel bovenin, zodat de uitleg eronder past
-		var sb := b.get_theme_stylebox(st) as StyleBoxFlat
-		sb.content_margin_left = 20
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 28
-	var l := _label(uitleg, 15, Color(1, 1, 1, 0.82) if hoofd else TEXT_DIM)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	l.offset_left = 20
-	l.offset_top = -29
-	l.offset_bottom = -7
-	b.add_child(l)
+	b.custom_minimum_size = Vector2(0, 51)
+	b.add_theme_stylebox_override("normal", _box(Color("#b93e30") if hoofd else Color("#132b3a"), 7, 13))
+	b.add_theme_stylebox_override("hover", _box(Color("#d95338") if hoofd else Color("#214354"), 7, 13))
 	b.pressed.connect(doe)
 	parent.add_child(b)
 	return b
@@ -112,7 +128,7 @@ func _spelvorm(parent: Control, titel: String, uitleg: String, doe: Callable, ho
 
 func _build_sub() -> Control:
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_theme_stylebox_override("panel", _box(CARD, 16, 20))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
@@ -138,32 +154,35 @@ func _build_sub() -> Control:
 
 
 func _build_footer() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
 	var me_btn := _button("Jouw zeiler", false)   # choose how your sailor looks (scripts/ui/wardrobe.gd)
 	me_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/menus/wardrobe.tscn"))
 	row.add_child(me_btn)
 	var inst := _button("Instellingen", false)
 	inst.pressed.connect(func() -> void: _instellingen.open())
 	row.add_child(inst)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
 	# welke versie draait, en wat de update-check bij het opstarten deed
 	var st := FileAccess.get_file_as_string(Launcher.STATUS) if FileAccess.file_exists(Launcher.STATUS) else ""
 	# zonder bestandspad: een lange regel maakt het hele menu breder dan het scherm
 	var ver := _label("Versie " + Launcher.version_text() + ("\nUpdate " + st.get_slice(" - gestart", 0).substr(11).strip_edges() if st != "" else ""), 12, TEXT_DIM)
-	ver.custom_minimum_size = Vector2(230, 0)
+	ver.custom_minimum_size = Vector2(0, 0)
 	ver.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	ver.clip_text = true
 	ver.tooltip_text = st
 	ver.mouse_filter = Control.MOUSE_FILTER_PASS
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(ver)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if not OS.has_feature("web"):
 		var quit := _button("Afsluiten", false)
 		quit.pressed.connect(func(): get_tree().quit())
 		row.add_child(quit)
+	for item in row.get_children():
+		var b := item as Button
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_stylebox_override("normal", _box(Color.TRANSPARENT, 6, 8))
+		b.add_theme_stylebox_override("hover", _box(Color("#214354"), 6, 8))
+		b.add_theme_color_override("font_color", TEXT_DIM)
+	row.add_child(ver)
 	return row
 
 
@@ -185,6 +204,8 @@ func _voor_vertrek(titel: String, uitleg: String, vaar: Callable, terug: Callabl
 	kolom.add_child(InstelRegels.regel({"naam": "Scouts aan boord", "soort": "keuze", "opties": [[2, "2"], [3, "3"], [4, "4"]],
 		"uitleg": "Meer scouts houden de boot rechter, maar hij is zwaarder."},
 		func() -> int: return GameState.scouts, func(i: int) -> void: GameState.scouts = i))
+	kolom.add_child(InstelRegels.regel(BeeldLijst.LIJST["tijdstip"], Grafisch.wil.bind("tijdstip"),
+		func(i: int) -> void: Grafisch.zet_los("tijdstip", i)))
 	var ga := _button("Uitvaren", true)
 	ga.pressed.connect(vaar)
 	kolom.add_child(ga)
@@ -295,6 +316,8 @@ func _entry(title: String, text: String, enabled: bool) -> Button:
 
 func _show_sub(focus: Button) -> void:
 	_home.visible = false
+	_screen.visible = true
+	_film.paused = true
 	_sub.visible = true
 	if focus != null:
 		focus.grab_focus.call_deferred()
@@ -302,6 +325,8 @@ func _show_sub(focus: Button) -> void:
 
 func _show_home() -> void:
 	_sub.visible = false
+	_screen.visible = false
+	_film.paused = false
 	_clear_sub("")
 	_home.visible = true
 	_first_button.grab_focus.call_deferred()

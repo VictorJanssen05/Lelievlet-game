@@ -38,6 +38,21 @@ var _w_count: int = 0
 var amp_scale_cb: Callable = Callable()        # (x, z) -> 0..1 wave amplitude scale near shore/fetch
 var shelter_cb: Callable = Callable()          # (x, z) -> 0..1 wind shadow behind trees
 var fetch_cb: Callable = Callable()            # (x, z) -> fetch distance in metres (0..480)
+## Windgolven van de plas (GolfVeld): golf_map_cb(U10, wind_from) rekent het Hs/Tp-veld uit en geeft het
+## Tp-bereik terug, golf_at_cb(x, z) geeft Hs en Tp op een punt. Zonder (tests) de oude 8 golven.
+var golf_map_cb: Callable = Callable()
+var golf_at_cb: Callable = Callable()
+var spec_on := false
+var spec_f := PackedFloat32Array()     # frequentie per band (Hz)
+var spec_df := PackedFloat32Array()    # bandbreedte (Hz)
+var _s_dx := PackedFloat32Array()
+var _s_dz := PackedFloat32Array()
+var _s_k := PackedFloat32Array()
+var _s_w := PackedFloat32Array()
+var _s_ph := PackedFloat32Array()
+var _s_wd := PackedFloat32Array()      # sqrt van het richtingsgewicht
+var _s_fi := PackedInt32Array()        # band van de component
+var _s_amp := PackedFloat32Array()     # werkgeheugen: amplitude per band op het gevraagde punt
 
 var _rng_seed: int = 1337
 
@@ -130,6 +145,10 @@ func fetch_at(x: float, z: float) -> float:
 
 
 func rebuild_waves() -> void:
+	spec_on = false
+	if GolfSpectrum.woest == 0 and golf_map_cb.is_valid():
+		_bouw_spectrum(golf_map_cb.call(wind_speed, wind_base_from))
+		return
 	if GolfSpectrum.woest > 0:      # instelling "Soort golven" > Woest (scripts/core/golf_spectrum.gd)
 		_zet_golven(GolfSpectrum.build_waves(wind_speed, wind_from))
 		return
@@ -165,6 +184,36 @@ func rebuild_waves() -> void:
 		})
 
 
+## Het golfveld van de plas (GolfVeld): vaste componenten voor de Tp's op de plas; de amplitudes volgen per
+## punt uit de lokale Hs en Tp.
+func _bouw_spectrum(tp_bereik: Vector2) -> void:
+	var sp := GolfVeld.componenten(tp_bereik.x, tp_bereik.y, wind_base_from)
+	spec_f = sp["f"]
+	spec_df = sp["df"]
+	var comp: Array = sp["comp"]
+	var n := comp.size()
+	for arr in [_s_dx, _s_dz, _s_k, _s_w, _s_ph, _s_wd]:
+		arr.resize(n)
+	_s_fi.resize(n)
+	for c in range(n):
+		var d: Dictionary = comp[c]
+		_s_dx[c] = d["dx"]; _s_dz[c] = d["dz"]; _s_k[c] = d["k"]; _s_w[c] = d["w"]
+		_s_ph[c] = d["ph"]; _s_wd[c] = d["wd"]; _s_fi[c] = d["fi"]
+	_s_amp.resize(GolfVeld.NF)
+	waves.clear()
+	_w_count = 0
+	spec_on = true
+
+
+## Amplitudes per band op (x, z) in _s_amp; false als het daar vlak is.
+func _spec_amps(x: float, z: float) -> bool:
+	var g: Vector2 = golf_at_cb.call(x, z)
+	if g.x <= 1e-3:
+		return false
+	GolfVeld.amplitudes(g.x, g.y, spec_f, spec_df, _s_amp)
+	return true
+
+
 ## Neemt een kant-en-klare lijst golven over (dx, dz, k, a, w, q, ph), zoals de woeste golven.
 func _zet_golven(lijst: Array) -> void:
 	waves = lijst
@@ -179,6 +228,8 @@ func _zet_golven(lijst: Array) -> void:
 
 
 func gerstner(x: float, z: float, t: float) -> Vector3:
+	if spec_on:
+		return Vector3(0.0, water_height(x, z, t), 0.0)
 	var dx := 0.0
 	var dy := 0.0
 	var dz := 0.0
@@ -197,6 +248,13 @@ func gerstner(x: float, z: float, t: float) -> Vector3:
 
 
 func water_height(x: float, z: float, t: float) -> float:
+	if spec_on:
+		if not _spec_amps(x, z):
+			return 0.0
+		var eta := 0.0
+		for c in range(_s_k.size()):
+			eta += _s_amp[_s_fi[c]] * _s_wd[c] * sin(_s_k[c] * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c])
+		return eta
 	var sc := 1.0
 	if amp_scale_cb.is_valid():
 		sc = float(amp_scale_cb.call(x, z))
@@ -223,6 +281,18 @@ func water_height(x: float, z: float, t: float) -> float:
 ## Exact 3D Gerstner/Airy water-particle orbital velocity (m/s) with exponential depth decay exp(k * y).
 ## On wave crests (sin(ph) = +1), water particles move forward with the wave (authentic surf-riding!).
 func wave_orbital_vel(x: float, z: float, y: float, t: float) -> Vector3:
+	if spec_on:
+		if not _spec_amps(x, z):
+			return Vector3.ZERO
+		var ys := clampf(y, -4.0, 0.0)
+		var ox := 0.0; var oy := 0.0; var oz := 0.0
+		for c in range(_s_k.size()):
+			var ph := _s_k[c] * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c]
+			var av := _s_w[c] * _s_amp[_s_fi[c]] * _s_wd[c] * exp(_s_k[c] * ys)
+			ox += av * sin(ph) * _s_dx[c]
+			oz += av * sin(ph) * _s_dz[c]
+			oy -= av * cos(ph)
+		return Vector3(ox, oy, oz)
 	var sc := 1.0
 	if amp_scale_cb.is_valid():
 		sc = float(amp_scale_cb.call(x, z))

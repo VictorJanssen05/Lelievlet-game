@@ -141,7 +141,10 @@ func _setup_world() -> void:
 	env.amp_scale_cb = Callable(lake, "amp_scale")
 	env.shelter_cb = Callable(lake, "shelter_at")
 	env.fetch_cb = Callable(lake, "fetch_at")
+	env.golf_map_cb = Callable(lake, "update_golfgroei")
+	env.golf_at_cb = Callable(lake, "golf_at")
 	lake.rebuild_fetch(env.wind_base_from)
+	env.rebuild_waves()
 
 	phys = BoatPhysics.new()
 	phys.load_config("res://data/vlet_physics.json")
