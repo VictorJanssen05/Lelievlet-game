@@ -22,16 +22,18 @@ var site_builder: MaasgroepBuilder = null
 var bos: Bos = null
 
 
-func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder) -> void:
+func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, shore_only := false) -> void:
 	env = env_state
 	lake = lake_data
 	boat_builder = builder
 	site = MaasgroepSite.new(lake)
 
 	_build_terrain()
-	_build_vegetation()
+	_build_vegetation(shore_only)
 	_build_buildings()
 	_build_windmills()
+	if shore_only:
+		return
 	_build_marina()
 	var sluis := Sluis.new()
 	sluis.bouw(lake)
@@ -138,7 +140,7 @@ func _zicht(p: Vector2) -> Array:
 	return [p, p - g * (lake.land_sdf(p.x, p.y) + 10.0), 24.0]
 
 
-func _build_vegetation() -> void:
+func _build_vegetation(shore_only := false) -> void:
 	# Open plekken: van de molens en het pannenkoekenhuis recht naar het water, zodat je ze vanaf de plas ziet
 	var vrij: Array = []
 	for mp in lake.poi.get("mills", [[566.1, 860.6], [653.6, 888.6]]):
@@ -153,7 +155,8 @@ func _build_vegetation() -> void:
 		vrij.append([bu - (bi - bu).normalized() * 15.0, bi + (bi - bu).normalized() * 60.0, 9.0])
 	bos = Bos.new()
 	bos.zet(self, lake, site, vrij, _make_sway_mat(0.010, "res://shaders/terrein/boomkaart.gdshader"))
-	add_child(BosDichtbij.new(bos))
+	if not shore_only:
+		add_child(BosDichtbij.new(bos))
 	# Hier eindigde de toevalsreeks van de oude bomen: zo blijven riet, huizen, zwanen en AI-vletten staan waar ze stonden
 	env.reset_rng(1559787123)
 

@@ -32,10 +32,10 @@ func _init(scene: Environment, light: DirectionalLight3D) -> void:
 
 # Integrate advection so rotating the wind never teleports the cloud field.
 # Limit sky radiance updates, also when the game runs at high frame rates.
-func update(dt: float, env: EnvState, water_sys: WaterSystem) -> void:
+func update(dt: float, env: EnvState, water_sys: WaterSystem, fixed_period := -1) -> void:
 	cloud_drift += env.wind_vec() * env.wind_speed * dt * 0.0021
 	sky_tick += dt
-	var choice := int(Grafisch.wil("tijdstip"))
+	var choice := fixed_period if fixed_period >= 0 else int(Grafisch.wil("tijdstip"))
 	if sky_tick < 0.08 and choice == period:
 		return
 	var target := smoothstep(2.0, 12.0, env.wind_speed)
