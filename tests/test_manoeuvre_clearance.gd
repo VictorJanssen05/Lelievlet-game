@@ -50,6 +50,11 @@ func _run() -> void:
 	# ---------------- M11: Hogerwal (Sliplanding) ----------------
 	print("\n-- 1. M11 Hogerwal (sliplanding ~50° wind / ~40° steiger, eitje speling) --")
 	var env := EnvState.new()
+	var lake := LakeData.new()
+	lake.load_from_file("res://data/plas.json")
+	env.amp_scale_cb = Callable(lake, "amp_scale")
+	env.shelter_cb = Callable(lake, "shelter_at")
+	env.fetch_cb = Callable(lake, "fetch_at")
 	var model := ModelData.new()
 	model.load_from_file("res://data/lelievlet.json")
 	var phys := BoatPhysics.new()
@@ -58,7 +63,7 @@ func _run() -> void:
 
 	var def11 := DemoAutopilot.load_manoeuvre("M11")
 	var ap11 := DemoAutopilot.new(def11)
-	ap11.apply_start_setup(phys, env, null)
+	ap11.apply_start_setup(phys, env, lake)
 	var p0_11 := Vector2(phys.pos.x, phys.pos.z)
 	var j11 := _make_jetty_from_dp(def11["doel_prop"], p0_11)
 	var clr11 := DockClearance.new()
@@ -68,7 +73,7 @@ func _run() -> void:
 	var t := 0.0
 	while t < ap11.total_duration():
 		var inp := ap11.compute_input(phys, env, t, DT)
-		phys.step(inp, env, null, DT)
+		phys.step(inp, env, lake, DT)
 		env.sim_time += DT
 		t += DT
 		if is_nan(phys.pos.x) or is_nan(phys.yaw) or phys.pos.y < -2.0:
@@ -93,7 +98,7 @@ func _run() -> void:
 	print("\n-- 2. M12 Lagerwal (volgorde strijken + roer plat parallel + km/u) --")
 	var def12 := DemoAutopilot.load_manoeuvre("M12")
 	var ap12 := DemoAutopilot.new(def12)
-	ap12.apply_start_setup(phys, env, null)
+	ap12.apply_start_setup(phys, env, lake)
 	var p0_12 := Vector2(phys.pos.x, phys.pos.z)
 	var j12 := _make_jetty_from_dp(def12["doel_prop"], p0_12)
 	var clr12 := DockClearance.new()
@@ -116,7 +121,7 @@ func _run() -> void:
 	t = 0.0
 	while t < ap12.total_duration():
 		var inp := ap12.compute_input(phys, env, t, DT)
-		phys.step(inp, env, null, DT)
+		phys.step(inp, env, lake, DT)
 		env.sim_time += DT
 		t += DT
 		if is_nan(phys.pos.x) or is_nan(phys.yaw) or phys.pos.y < -2.0:
@@ -174,13 +179,13 @@ func _run() -> void:
 	_assert(bool(s12["egg_fit"]), "M12 eindigt met precies een eitje ertussen (eind %.2f m <= %.2f m)" % [float(s12["clearance_m"]), DockClearance.EGG_MAX_M])
 	_assert(end_twa12 >= 80.0 and end_twa12 <= 100.0, "M12 eindigt met de punt in dezelfde richting als de start (+90°; gemeten %+.1f°)" % end_twa12)
 	_assert(float(s12["angle_to_dock_deg"]) <= 5.0, "M12 ligt precies parallel aan de steiger (afwijking %.1f° <= 5°)" % float(s12["angle_to_dock_deg"]))
-	_assert(float(s12["speed_kmh"]) <= 1.5 and float(s12["normal_speed_kmh"]) <= 1.0, "M12 komt heel zacht tegen de steiger aan (%.2f km/u, loodrecht %.2f km/u)" % [float(s12["speed_kmh"]), float(s12["normal_speed_kmh"])])
+	_assert(float(s12["speed_ms"]) < 0.30 and float(s12["normal_speed_ms"]) < 0.30, "M12 komt zacht tegen de steiger aan (< 0.30 m/s: %.2f m/s, loodrecht %.2f m/s)" % [float(s12["speed_ms"]), float(s12["normal_speed_ms"])])
 
 	# ---------------- M14: Man over boord ----------------
 	print("\n-- 3. M14 Man over boord (lus + dwarspeiling + overstag + sliplijn) --")
 	var def14 := DemoAutopilot.load_manoeuvre("M14")
 	var ap14 := DemoAutopilot.new(def14)
-	ap14.apply_start_setup(phys, env, null)
+	ap14.apply_start_setup(phys, env, lake)
 	var det14 := ManoeuvreDetector.new()
 	var p0_14 := Vector2(phys.pos.x, phys.pos.z)
 	var ev_types14: Array[String] = []
@@ -193,7 +198,7 @@ func _run() -> void:
 	t = 0.0
 	while t < ap14.total_duration():
 		var inp := ap14.compute_input(phys, env, t, DT)
-		phys.step(inp, env, null, DT)
+		phys.step(inp, env, lake, DT)
 		env.sim_time += DT
 		t += DT
 		det14.update_from_physics(phys, env, DT, inp)

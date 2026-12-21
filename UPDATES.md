@@ -47,6 +47,24 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Manoeuvre-Lab: fysieke botsbare steiger, aanlegsnelheid < 0,3 m/s, simpele staptitels & opgeruimde balk
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - `scripts/academy/manoeuvre_lab.gd`:
+    - De steiger is nu **altijd fysiek botsbaar** (`phys.obstacles = obstacles`, ook tijdens uitleg/demo — terwijl de zwevende tekst/groen vlak/gele buis in demo verborgen blijven).
+    - Knoppen `◀ Stap`, `Stap ▶`, `Tactiekbord`, `Stuurman`, `Drukkaart (P)` en `Stroomlijnen (O)` uit de onderste balk gehaald (sneltoetsen blijven werken).
+    - Botssnelheid wordt live gelogd in `m/s` en `km/u` (`Tegen steiger: X m/s (Y km/u)`).
+  - `scripts/academy/dock_clearance.gd`: nieuwe `record_impact(speed_ms)` + weergave van aanleg-/botssnelheid in `m/s` en `km/u`.
+  - Staptitels versimpeld voor alle 5 kernmanoeuvres (`M06`, `M07`, `M11`, `M12`, `M14`) zodat ze kort en duidelijk naast elkaar passen.
+  - `data/manoeuvres/m12_aanleggen_lager_wal.json` + `tests/test_manoeuvre_clearance.gd`: nu **gekalibreerd en getest op de echte plas (`plas.json`)** met expliciete check `< 0,30 m/s`!
+    - `M11`: `0,24 m` speling, `0,25 m/s` (loodrecht `0,10 m/s`), `TWA 34,1°..50,3°`.
+    - `M12`: `24,0 m` startafstand, `0,16 m` speling, `+88,8°` (**`1,2°` parallel!**), `0,25 m/s` (loodrecht `0,14 m/s` — ruim `< 0,30 m/s`!), `7,9 s` strijken, `4,9 s` grootzeil oprollen, `173,8°` fok strijken, `2,9 s` fok oprollen.
+    - `M14`: `d = 1,57 m` aan loef (`TWA -50,9°`, `0,62 m/s`).
+- **Gewijzigde bestanden:** `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/dock_clearance.gd`, `data/manoeuvres/m06_overstag.json`, `data/manoeuvres/m07_gijpen.json`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `data/manoeuvres/m14_man_over_boord.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_clearance.gd` op echte `plas.json` (ALL PASS, 0 fouten), `test_manoeuvre_lab.gd` (0 fouten).
+
+---
+
 ### 2026-12-21 — Sasha (Claude Code): volledige bomen rond de speler (stap 4 van het bosplan)
 - **Wat:** binnen een straal rond de camera staan nu echte bomen met takken, losse bladeren en schaduw: dezelfde terreinbomen als op de foto's van het bos, op precies dezelfde plek. Ze vloeien in 6 m over in de fotokaartjes, zonder gat of dubbel beeld. Verder weg krijgen ze minder maar grotere bladeren en kalere takken.
 - **Bosgrond:** onder het bos is de grond nu donker blad en mos in plaats van zand.
@@ -70,6 +88,9 @@
 - **Getest:** beelden op Ultra vanaf het water, de steiger, de oever, bovenaf en tussen de bomen. Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_course_editor`, `test_dock`, `test_walker`, `test_tender`, `test_loods`. `test_manoeuvre_lab` heeft nog de 2 bekende fouten. `test_net` gaf los 40 goed en 1 fout (boot liep even 0,9 m uit de pas met de server); er draaiden toen ook andere Godot-programma's, niet verder uitgezocht.
 - **Niet getest:** Laag, Normaal en Hoog; snelheid na het bos (één losse meting, niet betrouwbaar); een laptop zonder losse videokaart; of de molens vanaf het water te zien zijn (ze staan ±340 m landinwaarts).
 - **Nog niet goed:** vlak bij of tussen de bomen zie je dat het kaartjes zijn. Dat lost stap 4 op (volledige bomen rond de speler). Het witte riet en de kale oeverstrook komen in stap 5.
+
+---
+
 ### 2026-12-21 — Live Bediening: Fok/Zwaard-tekstregel weggehaald
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:** de statusregel `Fok: ...` / `Zwaard: ...` in `scripts/academy/controls_panel.gd` is verwijderd en het paneel is netjes iets compacter gemaakt (`scripts/academy/manoeuvre_lab.gd`).

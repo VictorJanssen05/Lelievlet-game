@@ -25,7 +25,7 @@
     {
       "t_start": 0.0,
       "t_end": 14.0,
-      "titel": "1. Afvallen naar voor de wind (4-5 bootlengtes, geen gijp)",
+      "titel": "1. Afvallen voor de wind",
       "tekst": "Man valt overboord! Roep 'Man over boord!' en laat iemand blijven wijzen (niet de fokkenist). Direct: fok bak (F), gewicht aan loef, grootzeil helemaal los en roer helemaal plat op afvallen. Voor de wind: gewicht in het midden en 4-5 bootlengtes (~22-26 m) doorvaren zonder gijp.",
       "camera_preset": "tactiekbord",
       "controls_hint": "1. Afvallen: fok bak + loefgewicht + grootzeil los + roer plat → 4-5 bootlengtes",
@@ -38,7 +38,7 @@
     {
       "t_start": 14.0,
       "t_end": 33.0,
-      "titel": "2. Oploeven tot hoog aan de wind (2-3 bootlengtes)",
+      "titel": "2. Oploeven aan de wind",
       "tekst": "Trek het grootzeil rustig aan (druk in het zeil houden!) en loef op tot hoog aan de wind (~55°). Vaar 2-3 bootlengtes (~12-16 m) door tot je de drenkeling dwars over je schip kunt peilen.",
       "camera_preset": "tactiekbord",
       "controls_hint": "2. Oploeven tot hoog aan de wind (55°) · 2-3 bootlengtes doorvaren",
@@ -50,7 +50,7 @@
     {
       "t_start": 33.0,
       "t_end": 46.0,
-      "titel": "3. Drenkeling dwars peilen (90°) → overstag & aanspringen",
+      "titel": "3. Dwarspeiling & overstag",
       "tekst": "Zodra de drenkeling dwars (90°) of iets achterlijker dan dwars ligt, ga je overstag! Daarna direct rustig aanspringen: grootzeil en fok heel geleidelijk aantrekken met recht roer zodat de boot zonder verlijeren snelheid maakt op de sliplijn.",
       "camera_preset": "vrije_3d",
       "controls_hint": "3. Dwarspeiling (90°) → Overstag → Aanspringen op de sliplijn",
@@ -62,7 +62,7 @@
     {
       "t_start": 46.0,
       "t_end": 92.0,
-      "titel": "4. Aankomen langs de sliplijn & oppakken aan loef",
+      "titel": "4. Sliplijn & oppakken",
       "tekst": "Vaar nog een mooi eind in een rechte aan-de-windse sliplijn terug naar de drenkeling! Rem rustig af door de zeilen killend bij te houden (geen opschieter!), tot je bijna stil ligt met de drenkeling aan de loefzijde (hoge kant) achter de zijstag.",
       "camera_preset": "stuurman",
       "controls_hint": "4. Sliplijn killend bij → bijna stil naast de man aan loef achter zijstag",

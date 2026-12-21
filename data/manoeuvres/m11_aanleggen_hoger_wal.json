@@ -35,7 +35,7 @@
     {
       "t_start": 0.0,
       "t_end": 7.0,
-      "titel": "1. Rechte aan-de-windse lijn (50° wind / 40° steiger)",
+      "titel": "1. Aan de wind naderen",
       "tekst": "De steiger staat loodrecht op de windrichting. Vaar de hele tijd rustig aan de wind op de steiger af: ~50° met de wind, dus een hoek van ~40° met de steiger. Verdeel de taken (wie doet de fok, wie stapt straks voorop aan land?).",
       "camera_preset": "tactiekbord",
       "controls_hint": "Aan de wind (50°) · Hoek ~40° met de steiger · Rechte lijn",
@@ -46,7 +46,7 @@
     {
       "t_start": 7.0,
       "t_end": 16.0,
-      "titel": "2. Afremmen met zeilen killend bij (niet helemaal los!)",
+      "titel": "2. Zeilen killend bij",
       "tekst": "Rem geleidelijk af door de zeilen killend bij te houden: de voorkant klappert, maar de achterkant vangt nog druk! Zet ze niet helemaal los, anders zak je onder je kritische snelheid en ga je verlijeren. Houd de koers constant op ~50° met de wind.",
       "camera_preset": "vrije_3d",
       "controls_hint": "Koers ~50° vasthouden · Zeilen killend bij · Niet helemaal los!",
@@ -57,7 +57,7 @@
     {
       "t_start": 16.0,
       "t_end": 25.0,
-      "titel": "3. Constante druk & heel klein beetje oploeven",
+      "titel": "3. Klein beetje oploeven",
       "tekst": "Omdat je langzamer vaart komt de schijnbare wind iets ruimer in. Je hoeft daarom maar een heel klein beetje naar de wind toe te draaien (~50° → ~40°) — dus NIET recht tegen de wind in! Speel met de schoten voor constante druk.",
       "camera_preset": "tactiekbord",
       "controls_hint": "Klein beetje oploeven (50° → 40°) · Constante druk in het zeil",
@@ -68,7 +68,7 @@
     {
       "t_start": 25.0,
       "t_end": 32.0,
-      "titel": "4. Stil vóór de steiger (eitje ertussen!) & strijken",
+      "titel": "4. Stil voor steiger",
       "tekst": "Kom heel rustig en zonder te botsen stil te liggen vóór de steiger — er past precies een eitje tussen boeg en steiger! Stap voorop met een landvast aan wal en houd af aan de voorstag. Daarna: eerst zwaard op, dan fok (8), en als laatste grootzeil (7).",
       "camera_preset": "stuurman",
       "controls_hint": "Stoppen vóór de steiger (eitje speling!) · Zwaard op → Fok → Grootzeil",
