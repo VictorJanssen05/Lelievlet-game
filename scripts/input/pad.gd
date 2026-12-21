@@ -13,6 +13,7 @@ const STICK_R := 104
 static var actief := false          # laatst gebruikte invoer is de controller
 static var apparaat := 0
 static var links := Vector2.ZERO    # x rechts, y omlaag, dode zone er al af
+static var stuur := 0.0             # roer -1..1 uit de linkerstick, exponentiele kromme (stuurkromme)
 static var gas := 0.0               # rechter trigger 0..1
 static var rem := 0.0               # linker trigger 0..1
 static var rennen := false
@@ -55,6 +56,20 @@ static func stick(v: Vector2) -> Vector2:
 		return Vector2.ZERO
 	var r := minf((l - DOOD) / (0.95 - DOOD), 1.0)
 	return v / l * pow(r, 1.35)
+
+
+## Sturen: exponentiele kromme. Rond het midden fijn (25% uitslag = 5% roer, halverwege 18%),
+## vol roer pas als je de stick helemaal opzij duwt.
+const STUUR_EXPO := 3.0
+
+
+static func stuurkromme(x: float) -> float:
+	const DOOD := 0.12
+	var a := absf(x)
+	if a <= DOOD:
+		return 0.0
+	var r := minf((a - DOOD) / (0.95 - DOOD), 1.0)
+	return signf(x) * (exp(STUUR_EXPO * r) - 1.0) / (exp(STUUR_EXPO) - 1.0)
 
 
 static func tril(zwak: float, sterk: float, duur: float) -> void:

@@ -83,6 +83,8 @@ func _run() -> void:
 	Engine.max_fps = 60      # wachten in frames = wachten in tijd
 	root.size = Vector2i(1280, 720)      # zonder beeld is het venster maar 64x64
 	_assert(Pad.stick(Vector2(0.1, 0.1)) == Vector2.ZERO and is_equal_approx(Pad.stick(Vector2(1, 0)).x, 1.0), "dode zone: klein = niets, vol = 1")
+	_assert(Pad.stuurkromme(0.1) == 0.0 and Pad.stuurkromme(0.25) < 0.08 and Pad.stuurkromme(0.5) < 0.25 and is_equal_approx(Pad.stuurkromme(1.0), 1.0) \
+		and is_equal_approx(Pad.stuurkromme(-1.0), -1.0), "stuurkromme exponentieel: 25%% = %.2f, 50%% = %.2f, vol = 1" % [Pad.stuurkromme(0.25), Pad.stuurkromme(0.5)])
 	_assert(Pad.stijl_van("PS5 Controller") == "ps" and Pad.stijl_van("DualSense") == "ps" and Pad.stijl_van("Nintendo Switch Pro") == "nintendo" and Pad.stijl_van("XInput Gamepad") == "xbox", "merk van de controller herkend")
 
 	Pad.actief = true

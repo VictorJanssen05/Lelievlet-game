@@ -232,7 +232,7 @@ func physics(dt: float) -> void:
 			st -= 1.0
 		if Toetsen.ingedrukt("schip_sb"):
 			st += 1.0
-		st = clampf(st + Pad.links.x, -1.0, 1.0)
+		st = clampf(st + Pad.stuur, -1.0, 1.0)
 		ship.rudder_cmd = clampf(ship.rudder_cmd + st * WHEEL_RATE * dt, -1.0, 1.0)
 		_hoorn = Toetsen.ingedrukt("schip_hoorn")
 	else:

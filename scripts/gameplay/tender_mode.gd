@@ -277,7 +277,7 @@ func physics(dt: float) -> void:
 		if Toetsen.ingedrukt("rib_trim_uit"):
 			rib.trim = clampf(rib.trim + dt * 0.5, 0.0, 1.0)
 		thr = clampf(thr + Pad.gas - Pad.rem, -1.0, 1.0)
-		st = clampf(st + Pad.links.x, -1.0, 1.0)
+		st = clampf(st + Pad.stuur, -1.0, 1.0)
 	throttle_cmd = move_toward(throttle_cmd, thr, dt * (1.6 if absf(thr) > absf(throttle_cmd) else 2.5))
 	steer_cmd = move_toward(steer_cmd, st, dt * (3.5 if st != 0.0 else 4.5))
 	rib.throttle = throttle_cmd

@@ -197,6 +197,7 @@ func _alles_los() -> void:
 		_muisknop(false)
 	_nav = ""
 	Pad.links = Vector2.ZERO
+	Pad.stuur = 0.0
 	Pad.gas = 0.0
 	Pad.rem = 0.0
 	Pad.rennen = false
@@ -427,6 +428,7 @@ func _process(dt: float) -> void:
 		_laatst = Time.get_ticks_msec()
 	var spelen := sit in SPELEN
 	Pad.links = l if spelen else Vector2.ZERO
+	Pad.stuur = Pad.stuurkromme(Input.get_joy_axis(Pad.apparaat, JOY_AXIS_LEFT_X)) if spelen else 0.0
 	Pad.gas = _as(JOY_AXIS_TRIGGER_RIGHT) if spelen else 0.0
 	Pad.rem = _as(JOY_AXIS_TRIGGER_LEFT) if spelen else 0.0
 	if l.length() < 0.1:

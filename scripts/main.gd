@@ -621,7 +621,7 @@ func _boot_toetsen(dt: float) -> void:
 		kr -= 1.0
 	if Toetsen.ingedrukt("roer_sb"):
 		kr += 1.0
-	kr = clampf(kr + Pad.links.x, -1.0, 1.0)
+	kr = clampf(kr + Pad.stuur, -1.0, 1.0)
 	if absf(kr) > 0.0 or Toetsen.ingedrukt("roer_midden"):
 		input_state["touch_rudder"] = false
 	if Toetsen.ingedrukt("roer_midden"):
@@ -629,7 +629,7 @@ func _boot_toetsen(dt: float) -> void:
 	elif bool(input_state["touch_rudder"]):
 		input_state["player"] = float(input_state["touch_rudder_val"])
 	else:
-		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
+		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (8.0 if Pad.stuur != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 
 	# No hand on the tiller in solo sailing. Holding centre is an explicit command.
 	input_state["free_helm"] = net_spel == null and is_zero_approx(kr) and not bool(input_state["touch_rudder"]) and not Toetsen.ingedrukt("roer_midden")

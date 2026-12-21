@@ -48,6 +48,10 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Sturen met de controller: exponentiele kromme (Claude)
+- `Pad.stuurkromme()` (`scripts/input/pad.gd`): roer = (e^(3r) - 1) / (e^3 - 1) na een dode zone van 12%. 25% stick = 3% roer, 50% = 15%, vol roer pas met de stick helemaal opzij (Victor).
+- Gebruikt voor de vlet, het Manoeuvre-Lab, de RIB en de Avontuur (`Pad.stuur`); lopen houdt de oude stick-kromme.
+
 ### 2026-12-21 — Wrikken met de echte riem door het wrikgat (Claude)
 - **Riem uit het 3D-model:** riem 141 (3,12 m, bakboord) is een los onderdeel `vriem` in `data/lelievlet_3d.json` (`tools/build_vlet_3dm.py`, `WRIKRIEM`). In rust ligt hij op zijn plek in de boot; de zelfgemaakte riem in `vloot_haven.gd` is weg.
 - **Wrikgat:** de inkeping in de spiegellijst van het 3D-model (object 218): 55 mm breed, 35 mm diep, 0,29 m naar stuurboord. De wrikker staat aan dezelfde kant (Victor). Riem 1,02 m binnenboord, 38° onder de horizon, blad grotendeels onder water.

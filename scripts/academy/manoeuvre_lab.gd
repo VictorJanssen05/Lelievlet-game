@@ -431,8 +431,8 @@ func _process_practice_input(dt: float) -> void:
 		kr -= 1.0
 	if Toetsen.ingedrukt("roer_sb"):
 		kr += 1.0
-	kr = clampf(kr + Pad.links.x, -1.0, 1.0)
-	var p := lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
+	kr = clampf(kr + Pad.stuur, -1.0, 1.0)
+	var p := lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (8.0 if Pad.stuur != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 	input_state["player"] = p
 	input_state["rudder"] = p
 
