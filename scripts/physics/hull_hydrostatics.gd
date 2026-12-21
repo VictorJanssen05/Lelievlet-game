@@ -457,7 +457,7 @@ func step_bilge(basis_w: Basis, dt: float) -> void:
 ## Update dynamic 3D crew positions (2..4 scouts), sloshed bilge water CG + analytical Free-Surface Correction
 ## (Rawson & Tupper: FSC = I_fs / V), exact total Center of Gravity (cg_local), and Inertia tensor!
 ## staand: de stuurman wrikt, staand op het achterdek (zwaartepunt van een staande scout ~0,8 m boven zijn voeten)
-const WRIKKER_POS := Vector3(-1.62, 0.473 + 0.80, -0.12)
+const WRIKKER_POS := Vector3(-1.62, 0.473 + 0.80, 0.34)   # stuurboord, achter het wrikgat
 
 
 func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, phi_rad: float, pitch_rad: float = 0.0, p_crew_count: int = 2, staand: bool = false) -> void:

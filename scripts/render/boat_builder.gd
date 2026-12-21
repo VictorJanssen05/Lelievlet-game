@@ -1681,11 +1681,11 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 
 
 # ---------------------------------------------------------------- wrikken
-## Wrikken met riem 141 uit het 3D-model door het wrikgat in de spiegel. De roerkop en de helmstok zitten midden
-## op de spiegel, dus het wrikgat zit er een hand naast (bakboord). De riem draait in het gat: het handvat zwaait
+## Wrikken met riem 141 uit het 3D-model door het wrikgat: de inkeping in de spiegellijst (object 218) op
+## stuurboord, 0,29 m uit het midden (roerkop en helmstok zitten midden). De wrikker staat aan dezelfde kant. De riem draait in het gat: het handvat zwaait
 ## over het achterdek heen en weer, het blad onder water andersom, en bij elk keerpunt draai je de riem om zijn
 ## as zodat het blad schuin op zijn beweging staat (invalshoek) en het water naar achteren duwt.
-const WRIKGAT := Vector3(-2.752, 0.674, -0.20)   # as van de riem op de bovenrand van de spiegel (947 mm + straal riem)
+const WRIKGAT := Vector3(-2.730, 0.640, 0.290)   # as van de riem in het wrikgat: bodem inkeping 914 mm + straal riem 17 mm
 const WRIK_BINNEN := 1.02        # m riem binnenboord: handvat tot wrikgat
 const WRIK_HELLING := 0.66       # rad (38°) onder de horizon: blad grotendeels onder water, handvat op heuphoogte
 const WRIK_SLAG := 0.40          # rad zwaai naar elke kant bij vol wrikken (handvat ~0,32 m opzij)
@@ -1747,7 +1747,7 @@ func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt:
 func _wrikker(parts: Dictionary, sl: Sailor, t: float) -> void:
 	var h: Array = parts["wrik_hand"]
 	var h0: Vector3 = h[0]
-	sl.position = Vector3(h0.x + 0.34, ACHTERDEK_Y, lerpf(WRIKGAT.z, h0.z, 0.55))
+	sl.position = Vector3(h0.x + 0.34, ACHTERDEK_Y, WRIKGAT.z + 0.06 + 0.55 * (h0.z - WRIKGAT.z))   # stuurboord, achter het wrikgat
 	sl.rotation = Vector3(0.0, PI, 0.0)
 	sl.pose({"mode": "stand", "t": t})
 	sl.hips.position.y = Sailor.HIP_H - 0.05
