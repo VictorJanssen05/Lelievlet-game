@@ -614,39 +614,76 @@ func _build_wind_vane() -> Dictionary:
 	vane.position = Vector3(0.0, 0.37, 0.0)
 	root.add_child(vane)
 
-	var arm := MeshInstance3D.new()
-	var arm_m := CylinderMesh.new()
-	arm_m.top_radius = 0.0035
-	arm_m.bottom_radius = 0.0035
-	arm_m.height = 0.2
-	arm.mesh = arm_m
-	arm.material_override = wire
-	arm.rotation.z = PI * 0.5
-	arm.position = Vector3(0.1, 0.0, 0.0)
-	vane.add_child(arm)
+	# Vaste pen met rood dopje. Alleen de twee ogen, draad en vlag draaien.
+	var cap := MeshInstance3D.new()
+	var rubber := CapsuleMesh.new()
+	rubber.radius = 0.006
+	rubber.height = 0.032
+	rubber.radial_segments = 12
+	rubber.rings = 4
+	cap.mesh = rubber
+	cap.material_override = red
+	cap.position.y = 0.385
+	root.add_child(cap)
 
-	var bead := MeshInstance3D.new()
-	var b_m := CylinderMesh.new()
-	b_m.top_radius = 0.012
-	b_m.bottom_radius = 0.012
-	b_m.height = 0.012
-	bead.mesh = b_m
-	bead.material_override = red
-	bead.position = Vector3(0.0, 0.012, 0.0)
-	vane.add_child(bead)
+	# Eén mesh voor het gebogen rvs-draad en beide lagerogen.
+	# De open neus ligt aan -X, het rode doek loopt met de wind mee naar +X.
+	var frame := SurfaceTool.new()
+	var path := PackedVector2Array([
+		Vector2(0.253, 0), Vector2(-0.248, 0),
+		Vector2(-0.251, -0.001), Vector2(-0.253, -0.004),
+		Vector2(-0.253, -0.008), Vector2(-0.251, -0.011),
+		Vector2(-0.248, -0.012), Vector2(-0.175, -0.026),
+		Vector2(-0.014, -0.136), Vector2(0.014, -0.136),
+		Vector2(0.017, -0.133), Vector2(0.017, 0)
+	])
+	var tube := CylinderMesh.new()
+	tube.radial_segments = 8
+	tube.rings = 0
+	tube.top_radius = 0.0016
+	tube.bottom_radius = 0.0016
+	tube.cap_top = false
+	tube.cap_bottom = false
+	for i in range(1, path.size()):
+		var d := path[i] - path[i - 1]
+		var mid := (path[i] + path[i - 1]) * 0.5
+		tube.height = d.length() + 0.0007
+		var axis := Basis(Vector3.BACK, d.angle() - PI * 0.5)
+		frame.append_from(tube, 0, Transform3D(axis, Vector3(mid.x, mid.y, 0)))
+	var eye := TorusMesh.new()
+	eye.inner_radius = 0.0042
+	eye.outer_radius = 0.008
+	eye.rings = 16
+	eye.ring_segments = 8
+	for y in [0.0, -0.136]:
+		frame.append_from(eye, 0, Transform3D(Basis.IDENTITY, Vector3(0, y, 0)))
+	var metal := MeshInstance3D.new()
+	metal.mesh = frame.commit()
+	metal.material_override = wire
+	vane.add_child(metal)
 
-	var flag_piv := Node3D.new()
-	flag_piv.position = Vector3(0.12, -0.005, 0.0)
-	vane.add_child(flag_piv)
 	var flag := MeshInstance3D.new()
-	var f_m := QuadMesh.new()
-	f_m.size = Vector2(0.14, 0.2)
-	flag.mesh = f_m
+	var cloth := QuadMesh.new()
+	cloth.size = Vector2(0.236, 0.126)
+	flag.mesh = cloth
 	flag.material_override = red
-	flag.position = Vector3(0.0, -0.10, 0.0)
-	flag_piv.add_child(flag)
+	flag.position = Vector3(0.135, -0.063, 0.0)
+	vane.add_child(flag)
+	return {"root": root, "vane": vane, "flag": flag}
 
-	return {"root": root, "vane": vane, "flag": flag_piv}
+
+## De wind projecteert op het vlak haaks op de vaste mastpen.
+static func _aim_vane(data: Dictionary, flow: Vector3, mast_local: bool) -> void:
+	var pivot: Node3D = data["vane"]
+	var air := flow
+	if not mast_local:
+		# AI en netwerk leveren horizontale koerscomponenten.
+		var boat: Node3D = data["root"].get_parent()
+		var axes := boat.basis.orthonormalized()
+		var forward := Vector3(axes.x.x, 0.0, axes.x.z).normalized()
+		air = axes.transposed() * (forward * flow.x + forward.cross(Vector3.UP) * flow.z)
+	if air.x * air.x + air.z * air.z > 0.0001:
+		pivot.rotation.y = atan2(-air.z, air.x)
 
 
 func _build_rigging_lines(lines: Array) -> MeshInstance3D:
@@ -1163,8 +1200,7 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 	var vane_d: Dictionary = parts["vane"]
 	var fa_v := float(st.get("fa", -1.0))
 	var fr_v := float(st.get("fr", 0.0))
-	vane_d["vane"].rotation.y = atan2(-fr_v, fa_v) + sin(t * 7.0) * 0.05
-	vane_d["flag"].rotation.x = sin(t * 11.0) * 0.12
+	_aim_vane(vane_d, Vector3(fa_v, 0.0, fr_v), false)
 
 	# Crew automatically shifts to windward side and hikes out
 	var fm := maxf(sqrt(fa_v * fa_v + fr_v * fr_v), 1e-4)
@@ -1547,10 +1583,9 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 
 	# Masthead Windvane — includes real VLM sail upwash at masthead via eval_velocity_at()!
 	var vane_d: Dictionary = parts["vane"]
-	var vane_pt: Vector3 = vane_d["root"].position + Vector3(0.0, 0.37, 0.0)
+	var vane_pt: Vector3 = vane_d["root"].position + vane_d["vane"].position
 	var v_vane := phys.vlm.eval_velocity_at(vane_pt, phys.eval_wind_at_local(vane_pt))
-	vane_d["vane"].rotation.y = atan2(-v_vane.z, v_vane.x) + sin(t * 7.0) * 0.04
-	vane_d["flag"].rotation.x = sin(t * 11.0) * 0.12
+	_aim_vane(vane_d, v_vane, true)
 
 	# Move 3D crew figures to their EXACT dynamic 3D physics weight positions (2..4 scouts, fore/aft + port/stbd!)
 	var crew_pos := phys.hydro.crew_positions
