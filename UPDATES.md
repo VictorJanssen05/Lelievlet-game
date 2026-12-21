@@ -48,6 +48,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Stromingszeil en drukzeil: overtrek met hysterese (Claude)
+- **Wat:** in `sail_vlm.gd` legt overtrokken stroming pas weer aan als de invalshoek ~4° onder de overtrekhoek zakt, en dat aanleggen gaat 2× trager dan loslaten (McCroskey 1981; Sheng, Galbraith & Coton 2008). Een te dicht getrokken zeil (drukzeil) blijft dus overtrokken tot je viert; soepel aantrekken houdt een stromingszeil.
+- **Doekbolling met richting:** een zeil dat binnenstebuiten of plat klappert vult zich pas weer bij een grotere invalshoek.
+- **Gemeten na overstag (0,4 m/s, 6,2 m/s wind):** schoot dicht: na 18 s nog 17% van het grootzeil overtrokken (zonder hysterese 4%), 13,6 m hoogte gewonnen tegen 13,9 m met de schoot strak maar niet dicht.
+- **Test:** `test_sail` TWA 90 ondergrens 3,5 → 3,4 kn (hysterese kost ~0,05 kn).
+
 ### 2026-12-21 — Eigen spellen op de server: race of vrij zeilen (Claude)
 - **Wat:** bij "Samen zeilen" kan een speler op de clubhuisserver zelf een spel openen: **Race openen** of **Vrij zeilen openen**, met een eigen naam. Het spel staat dan voor iedereen in de lijst, ingesprongen onder de server.
 - **Hoe:** het verzoek gaat over het zoekkanaal (`LELIEVLET-MAAK`). De server start een extra `NetServer` in hetzelfde programma op poort 48781–48788 (max. 8). Spelers thuis hoeven niets aan hun router te doen; alleen de server moet bereikbaar zijn. Een eigen spel stopt na een minuut leeg.

@@ -242,7 +242,8 @@ func _initialize() -> void:
 	# 55° lower bound 2.2 (was 2.6): since 20-12-2026 the jib sheet runs to the real lead eye on the gunwale
 	# (shroud chainplate, z 0.88 m) instead of an inboard car at z 0.56 m, so the jib cannot be sheeted
 	# tighter than ~29° and close-hauled is ~0.3 kn slower, like a real lelievlet.
-	for pair in [[55, r55, 2.2, 4.9], [90, r90, 3.5, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
+	# TWA 90 ondergrens 3.4 kn: overtrokken stroming legt pas weer aan ~4° onder de overtrekhoek (hysterese, McCroskey 1981), dat kost ~0,05 kn.
+	for pair in [[55, r55, 2.2, 4.9], [90, r90, 3.4, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
 		var r: Dictionary = pair[1]
 		var kn := float(r["kn"])
 		_assert(not is_nan(kn) and kn > float(pair[2]) and kn < float(pair[3]),

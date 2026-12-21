@@ -68,6 +68,14 @@ var _strip_chord_hat: PackedVector3Array = PackedVector3Array()
 var _strip_norm: PackedVector3Array = PackedVector3Array()
 var _strip_chord_len: PackedFloat32Array = PackedFloat32Array()
 var _strip_camber: PackedFloat32Array = PackedFloat32Array()
+## Bolling van het doek MET richting: + = de buik ligt aan de kant van _strip_norm. Vermenigvuldigd met
+## lee_side is hij + als het zeil goed vol staat en - als het doek is omgeslagen (killend, naar loef gebold).
+var _strip_camber_n: PackedFloat32Array = PackedFloat32Array()
+## Stroming legt pas weer aan onder (overtrekhoek - REATTACH_DEG) en doet daar REATTACH_TRAAG keer zo lang over.
+const REATTACH_DEG := 4.0
+const REATTACH_TRAAG := 2.0
+var strip_camber_lee: PackedFloat32Array = PackedFloat32Array()   # bolling naar lij (+ = goed vol), per strook
+var strip_fill: PackedFloat32Array = PackedFloat32Array()         # 0 = doek slap, 1 = doek vol
 var strip_f_sep: PackedFloat32Array = PackedFloat32Array()     # 1.0 = fully attached, 0.0 = deep stall
 var strip_alpha_deg: PackedFloat32Array = PackedFloat32Array()
 
@@ -170,7 +178,8 @@ func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int 
 	_panel_sail.resize(n_total); _panel_i.resize(n_total); _panel_j.resize(n_total); _panel_active.resize(n_total)
 
 	_strip_chord_hat.resize(n_strips); _strip_norm.resize(n_strips)
-	_strip_chord_len.resize(n_strips); _strip_camber.resize(n_strips)
+	_strip_chord_len.resize(n_strips); _strip_camber.resize(n_strips); _strip_camber_n.resize(n_strips)
+	strip_camber_lee.resize(n_strips); strip_fill.resize(n_strips)
 	strip_f_sep.resize(n_strips); strip_alpha_deg.resize(n_strips)
 	for s in range(n_strips):
 		strip_f_sep[s] = 1.0
@@ -234,6 +243,7 @@ func _build_sail_panels(nodes: PackedVector3Array, nu: int, nv: int, offset: int
 		_strip_norm[s_idx] = sn_hat
 		_strip_chord_len[s_idx] = c_tot_len
 		_strip_camber[s_idx] = camber_r
+		_strip_camber_n[s_idx] = clampf((belly_pt - chord_proj).dot(sn_hat) / c_tot_len, -0.24, 0.24)
 
 		# Per-strip local wake direction: blend local free-stream wind & strip leech exit tangent!
 		var w_loc: Vector3 = wind_fn.call(leech_mid)
@@ -666,8 +676,16 @@ func solve(
 		# A flexible sail cannot hold its designed camber against reversed
 		# pressure. Use signed incidence including slot flow and a camber
 		# allowance. A deliberately backed jib remains supported.
+		# The allowance is the cloth's OWN camber, with its direction: a filled sail (belly to lee) keeps
+		# its shape a little past zero incidence, but a luffing sail whose cloth has blown flat or inside
+		# out (belly to windward) first has to be pushed back through: it only refills at a higher
+		# incidence than where it collapsed. That hysteresis comes from the cloth shape itself (SailCloth
+		# integrates it with its own mass), so it lags and remembers like real cloth.
 		var incidence := atan2(vn_s * lee_s, maxf(0.05, absf(vc_s)))
-		var fill := EnvState.smooth_step(-0.20, 0.04, incidence + minf(_strip_camber[s], 0.12))
+		var camber_lee := clampf(_strip_camber_n[s] * lee_s, -0.12, 0.12)
+		var fill := EnvState.smooth_step(-0.20, 0.04, incidence + camber_lee)
+		strip_camber_lee[s] = camber_lee
+		strip_fill[s] = fill
 		strip_load[s] = (1.0 if (not is_m and jib_mode == "bak") else fill)
 		# Stall onset: ~23 deg on clean cambered sail; Gentry/Wilkinson slot downwash delays main stall by up to +6 deg!
 		var a_stall := 23.0 + (_strip_camber[s] - 0.08) * 28.0
@@ -679,9 +697,19 @@ func solve(
 		# fast: f = 1 - 0.3 exp((a - a1)/S1) below, 0.04 + 0.66 exp((a1 - a)/S2) above;
 		# S1 = 3.0 deg, S2 = 2.3 deg. (Was a logistic of width 5.5 deg: already 26% separated
 		# at 17 deg, which robbed the main of a third of its lift.)
-		var f_st := 1.0 - 0.3 * exp(minf(0.0, a_chord_deg - a_stall) / 3.0) if a_chord_deg <= a_stall else 0.04 + 0.66 * exp((a_stall - a_chord_deg) / 2.3)
-		# Goman-Khrabrov state-space convective dynamic stall lag: τ_sep = 1.6 * c / U
-		var tau_sep := 1.6 * _strip_chord_len[s] / spd_st
+		# Stromingszeil of drukzeil: once the flow has separated (f below 0.7, the value at stall),
+		# it does not come back at the same angle. Dynamic-stall measurements show reattachment only
+		# well below the static stall angle and more slowly than separation (McCroskey 1981; Sheng,
+		# Galbraith & Coton 2008: reattachment angle a few degrees under static stall). A stalled sail
+		# ("drukzeil") must be eased below about a_stall - 4 deg, or the boat must pick up speed
+		# so the apparent wind comes forward, and then the flow needs ~2x the convective time to
+		# attach again. Sheeting in smoothly keeps it a "stromingszeil".
+		var gestald := strip_f_sep[s] < 0.7
+		var a_crit := a_stall - (REATTACH_DEG if gestald else 0.0)
+		var f_st := 1.0 - 0.3 * exp(minf(0.0, a_chord_deg - a_crit) / 3.0) if a_chord_deg <= a_crit else 0.04 + 0.66 * exp((a_crit - a_chord_deg) / 2.3)
+		# Goman-Khrabrov state-space convective dynamic stall lag: τ_sep = 1.6 * c / U;
+		# reattachment (f rising) takes about twice as long.
+		var tau_sep := 1.6 * _strip_chord_len[s] / spd_st * (REATTACH_TRAAG if f_st > strip_f_sep[s] else 1.0)
 		strip_f_sep[s] = clampf(strip_f_sep[s] + (f_st - strip_f_sep[s]) * minf(1.0, dt_vlm / maxf(tau_sep, 0.04)), 0.0, 1.0)
 
 	# Pass 3: Per-panel Kutta-Joukowski + Kirchhoff Lift + Viola LE Suction + Arredondo-Galeana LEV
