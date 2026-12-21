@@ -53,32 +53,11 @@ float vns(vec2 p) {
 	return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
 }
 
+#include "res://shaders/bootgolven.gdshaderinc"
+
+// Boat waves from linear water-wave theory (scripts/render/boat_waves.gd), not a drawn shape.
 float boat_h(vec2 p) {
-	vec2 rel = p - u_boat.xy;
-	float r2 = dot(rel, rel);
-	if (r2 > 2500.0) {
-		return 0.0;
-	}
-	float lx = dot(rel, u_boat_dir);
-	float lz = dot(rel, vec2(-u_boat_dir.y, u_boat_dir.x));
-	float alz = abs(lz);
-	float v = u_boat.w;
-	float sp = clamp(v / 2.6, 0.0, 1.3);
-	float s2 = sp * sp;
-	float bow = exp(-pow((lx - 2.0) / 0.8, 2.0) - pow((alz - 0.72) / 0.5, 2.0));
-	float mid = exp(-pow(lx / 1.4, 2.0) - pow((alz - 1.05) / 0.75, 2.0));
-	float stern = exp(-pow((lx + 2.9) / 1.0, 2.0) - pow(alz / 0.9, 2.0));
-	float h = s2 * (0.15 * bow - 0.08 * mid + 0.07 * stern);
-	float xb = -lx - 2.4;
-	if (xb > 0.0) {
-		float arm = alz - xb * 0.36;
-		h += s2 * 0.07 * exp(-arm * arm / (0.25 + xb * 0.05)) * cos(arm * 5.0) * exp(-xb / 16.0);
-		float lam = max(0.5, 0.64 * v * v);
-		h += s2 * 0.045 * sin(xb * 6.2831853 / lam) * (1.0 - smoothstep(xb * 0.2, xb * 0.36 + 0.3, alz)) * exp(-xb / 11.0);
-	}
-	float r = sqrt(r2);
-	h += u_boat_bob * 0.06 * sin(r * 3.2 - u_time * 6.5) * exp(-r / 6.0) * smoothstep(1.3, 2.6, r);
-	return h;
+	return bw_h(p);
 }
 
 float gust(vec2 p) {
@@ -232,7 +211,8 @@ void fragment() {
 	vec2 luv = lake_uv(v_world.xz);
 	float sdf_px = textureLod(u_sdf, luv, 0.0).r;
 	vec4 wn = wave_normal_px(v_world.xz, sdf_px, textureLod(u_amp, luv, 0.0).r, length(v_world.xz - cam_pos.xz));
-	vec3 n_px = wn.xyz + vec3(v_boatn.x, 0.0, v_boatn.y);
+	vec2 bwg = bw_grad(v_world.xz);
+	vec3 n_px = wn.xyz + vec3(-bwg.x, 0.0, -bwg.y);
 	float crest_px = wn.w + max(v_boat_h, 0.0) * 6.0;
 	float g = gust(v_world.xz);
 	float wind_f = clamp(u_wind_spd / 7.0, 0.15, 1.6);
@@ -266,16 +246,8 @@ void fragment() {
 			float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
 			wake_n = max(wake_n, st * exp(-dd * dd / (w * w)));
 		}
-		vec2 rel = wp - u_boat.xy;
-		float lx = dot(rel, u_boat_dir);
-		float lz = dot(rel, vec2(-u_boat_dir.y, u_boat_dir.x));
-		float xb = -lx - 2.0;
-		float sp = clamp(spd / 2.5, 0.0, 1.0);
-		float kel = exp(-pow((abs(lz) - max(xb, 0.0) * 0.36) / (0.35 + max(xb, 0.0) * 0.06), 2.0))
-			* smoothstep(0.0, 2.0, xb) * (1.0 - smoothstep(8.0, 32.0, xb)) * sp;
-		float e = sqrt(pow(lx / 2.55, 2.0) + pow(lz / 0.92, 2.0));
-		float bow = exp(-pow((e - 1.0) * 7.0, 2.0)) * sp * (0.4 + 0.6 * smoothstep(-1.0, 2.0, lx));
-		wake_n = max(wake_n, kel * 0.7);
+		// Bow wave breaks where the computed boat waves get steep (slope ~0.3 is near breaking).
+		float bow = smoothstep(0.12, 0.30, length(bw_grad(wp)));
 		foam_w = max(max(wake_n * 0.55, bow * 0.8), smoothstep(0.06, 0.16, v_boat_h) * 0.7);
 		rp += ripple(wp * 2.2, u_time * 1.5, wa) * (wake_n + bow) * 1.4;
 	}

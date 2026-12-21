@@ -785,6 +785,10 @@ func _process(delta: float) -> void:
 		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
 	world_builder.update_world(sim_t, dt)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
+	var golf_bron: Array[Vector3] = []
+	if not schip and not driving:
+		golf_bron = BoatWaves.hull_sources(phys.get_boat_transform(), phys.hydro)
+	water_sys.update_boat_waves(sim_t, Vector2(fx_pos.x, fx_pos.z), golf_bron)
 	sky_mat.set_shader_parameter("u_time", sim_t)
 	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 	var sun_tgt: Vector3 = walker.p if walking else fx_pos

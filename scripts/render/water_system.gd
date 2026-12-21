@@ -21,6 +21,7 @@ var _refl_schaal := 0.5       # deel van de schermgrootte
 var wake: Array = []          # [{x, z, age, s}]
 var wake_timer: float = 0.0
 var bob_smooth: float = 0.0
+var boat_waves: BoatWaves = null
 
 
 func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color) -> void:
@@ -86,6 +87,15 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	water_outer.extra_cull_margin = 5000.0
 	water_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water_outer)
+
+	boat_waves = BoatWaves.new()
+	boat_waves.name = "Bootgolven"
+	add_child(boat_waves)
+	boat_waves.setup(int(Grafisch.wil("bootgolven")))
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_bw_on", boat_waves.on)
+		if boat_waves.on:
+			m.set_shader_parameter("u_bw", boat_waves.texture())
 
 	sync_wave_uniforms()
 	Grafisch.luister(_pas_beeld_toe)
@@ -204,6 +214,19 @@ func _sync_hulls(cam_pos: Vector3) -> void:
 
 func clear_wake() -> void:
 	wake.clear()
+	if boat_waves != null:
+		boat_waves.clear()
+
+
+## Boat waves (scripts/render/boat_waves.gd): press = hull sources of the boat that makes them,
+## center = where the square of computed waves goes. Call once per frame after the boat moved.
+func update_boat_waves(t: float, center: Vector2, press: Array[Vector3]) -> void:
+	if boat_waves == null or not boat_waves.on:
+		return
+	boat_waves.update(t, center, press)
+	var dom := boat_waves.domain()
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_bw_dom", dom)
 
 
 ## Call after all boats have been placed for this frame (world_builder.update_world).

@@ -47,6 +47,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Golven van de boot uit de natuurkunde van watergolven (Claude)
+- **Wat:** de boot maakt nu zijn eigen golven: boeggolf, Kelvin-kielzog (dwarsgolven en schuine golven op ~19,5°), golven in een bocht, bij optrekken en afremmen. De getekende nep-boeggolf, de nep-Kelvinarmen en de "bob"-ringen in `water.gdshader` en `water_woest.gdshader` zijn weg.
+- **Hoe (lineaire watergolftheorie, Havelock / Cauchy-Poisson):** de romp drukt op het water met p = ρ g d. Die druk is verdeeld over 7 bronnen langs de romp, gewogen met het live onderwater-zijprofiel (`lat_bin_*`, dus helling, trim en inzinking doen mee), samen het echte verplaatste volume. Elke 0,2 s laat elke bron een druk V·dt achter op zijn spoor. Het golfveld is de som van de impulsrespons T(r, τ) van alle drukken van de laatste 20 s. T komt uit de dispersierelatie ω² = g k tanh(k H) (diepte 2 m, schatting) en staat als tabel in `data/bootgolf_green.bin` (gemaakt door `tools/build_wave_green.py`, niet met de hand aanpassen). De GPU rekent het veld elke frame uit op een vierkant rond de boot (`shaders/bootgolven_sim.gdshader`, `scripts/render/boat_waves.gd`); de watershaders lezen het via `shaders/bootgolven.gdshaderinc`.
+- **Gemeten:** golfhoogte in het kielzog ~2 cm bij 3,5 kn, ~4–8 cm bij 4,5–5 kn (stijgt sterk met het Froude-getal); golftop van de schuine golven op 18–21°. Stilliggend: water naast de romp vlak (0,3 mm).
+- **Beeldinstelling:** Water > "Golven van de boot" (Uit / Laag 128 / Normaal 192 / Hoog 256 vakjes, ~0,29 m per vakje). Opnieuw starten na wijzigen.
+- **Nog niet:** alleen de eigen boot maakt golven (AI-boten, RIB en de Avontuur nog niet); golven kaatsen niet terug van de kant; de boot voelt dit veld niet (zijn golfweerstand zit al in de fysica).
+- **Export:** `*.bin` staat nu in `include_filter` van beide presets.
+- **Getest:** nieuwe `tests/test_bootgolven.gd` (in de CI): vlak water bij stilliggen, golven binnen de Kelvin-wig en niet erbuiten, hogere golven bij hogere snelheid. In het spel gerenderd (veld en beeld). Verder test_physics4, test_instellingen, test_menu, test_pad, test_explain: 0 fouten.
+
 ### 2026-12-21 — Sasha (Claude Code): woeste golven als keuze, en een FPS-teller
 - **Wat:** Esc > Instellingen > Beeld > Water > **Soort golven**: *Echt* (standaard), *Woest* of *Woest: storm*. Woest = grote, lange, rollende deining (tot ~1,5 m top en 33 m golflengte bij 6 Bft op storm) met schuimkoppen als kantwerk op de toppen. De boot voelt dezelfde golven. **F7** wisselt snel tussen de drie. Bedoeld om te spelen, niet als echte natuurkunde van de plas.
 - **"Echt" is niet veranderd:** `EnvState.WAVE_SHAPE`, `shaders/water.gdshader` en alle tests werken precies zoals eerst. Woest heeft een eigen shader (`shaders/water_woest.gdshader`) en eigen golven (`scripts/core/golf_spectrum.gd`, `GolfSpectrum.woest`); `EnvState.rebuild_waves()` neemt die alleen over als `GolfSpectrum.woest > 0`.
