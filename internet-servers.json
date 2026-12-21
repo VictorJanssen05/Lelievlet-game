@@ -1,4 +1,9 @@
 {
   "_uitleg": "Servers op internet die het spel vanzelf in 'Samen zeilen' laat zien. Adres = IP of naam (bijv. van DDNS), eventueel met :poort. Op de router moeten UDP 48777 (gevonden worden) en 48780 (het spel) doorgestuurd zijn naar de servercomputer. Aanpassen kan hier op GitHub; het spel leest dit bestand bij het openen van Samen zeilen.",
-  "servers": []
+  "servers": [
+    {
+      "adres": "84.85.104.199",
+      "naam": "Clubhuis"
+    }
+  ]
 }
