@@ -49,6 +49,16 @@ var c_roll: float = 500.0
 # Rudder stock geometry in the boat-model frame (+X bow, +Y up, +Z starboard).
 var rudder_stock_point_model: Vector3 = Vector3(-2.56, 0.319, 0.0)
 var rudder_stock_axis_model: Vector3 = Vector3(-0.597, 0.802, 0.0).normalized()
+## Roer en helmstok als puntmassa's [kg, zwaartepunt (model, roer midden), volume m3, deel onder water]:
+## handboek blz. 40 (roerblad staal 520 x 410 x 5,5 mm, roerkoning 1" gaspijp x 1050, houder helmstok 250 x 160 x 2)
+## met volumes en zwaartepunten uit het 3D-model (objecten 173, 174, 175/176, 138; staal 7850, oregon pine 530 kg/m3).
+const ROER_MASSA := [
+	[8.9, Vector3(-2.633, -0.085, 0.0), 0.00113, 0.72],   # roerblad, 0,137 van ~0,19 m2 onder water
+	[6.0, Vector3(-2.604, 0.304, 0.0), 0.00077, 0.0],     # roerkoning en vingerlingen
+	[1.3, Vector3(-2.783, 0.741, 0.0), 0.00016, 0.0],     # houder voor de helmstok
+	[0.6, Vector3(-2.493, 0.807, 0.0), 0.00115, 0.0],     # helmstok
+]
+var roer_gewicht_moment := 0.0   # Nm om de roeras door het gewicht van roer en helmstok (diagnose)
 const ROER_CP_DRAAI := -1.0  # draairichting van het roerblad om de as t.o.v. roer_vs (getest: zie tests)
 var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (vorige stap); schuift het drukpunt 25% -> 50% koorde
 var board_sep: float = 0.0       # 0 = flow attached on the centreboard, 1 = stalled (previous step)
@@ -1053,6 +1063,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	free_helm_drive = 0.0
 	free_helm_added_inertia = 0.0
 	rudder_stock_moment_Nm = 0.0
+	# Gewicht van roer en helmstok om de schuine roeras (ROER_MASSA). Bij een losgelaten helmstok hangt het
+	# zware stalen blad het laagst als het roer midden staat; bij helling trekt het naar lij.
+	var g_boot := basis.inverse() * Vector3(0.0, -G, 0.0)
+	var roer_rot := Basis(ax_ro, ROER_CP_DRAAI * roer_vs)
+	roer_gewicht_moment = 0.0
+	for rm: Array in ROER_MASSA:
+		var m_eff := float(rm[0]) - RHO_W * float(rm[2]) * float(rm[3])   # min opwaartse kracht van wat onder water zit
+		roer_gewicht_moment += (roer_rot * ((rm[1] as Vector3) - rudder_stock_point_model)).cross(g_boot * m_eff).dot(ax_ro)
+	free_helm_drive = ROER_CP_DRAAI * roer_gewicht_moment
 	var rudder_moment := Vector3.ZERO
 	var rudder_vertical := 0.0
 	var rudder_loaded := vl_ro >= 1e-4 and opp_ro > 0.0 and ar_ro > 0.0 and in_water > 0.5
@@ -1103,7 +1122,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var lever := (rudder_cp_model - axis_pt).cross(normal).dot(ax_ro) * ROER_CP_DRAAI
 		var added := RHO_W * PI * b_half * b_half * b_half * diep_ro * (1.0 - rudder_ventilation)
 		free_helm_added_inertia = maxf(0.0, -lever * added)
-		free_helm_drive = ROER_CP_DRAAI * rudder_stock_moment_Nm - lever * added * rudder_accel
+		free_helm_drive += ROER_CP_DRAAI * rudder_stock_moment_Nm - lever * added * rudder_accel
 		rudder_moment = rudder_arm.cross(rudder_force_model)
 		roer_fx = rudder_world.dot(fwd)
 		roer_fy = rudder_world.dot(port)

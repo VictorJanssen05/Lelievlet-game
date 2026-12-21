@@ -48,6 +48,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Gewicht van roer en helmstok bij een losgelaten helmstok (Claude)
+- **Probleem (Victor):** grootzeil los en fok strak, en het roer losgelaten: de boot viel af tot een gijp. Het vrije roer liep tot 28° mee met de stroming, omdat alleen de waterkracht (1-7 Nm) aan de roeras trok.
+- **Ontbrak:** het gewicht. Het roerblad is van staal (handboek blz. 40: 520 x 410 x 5,5 mm) en de roeras helt ~37°, dus het zware blad hangt het laagst als het roer midden staat. Dat geeft ~14 Nm x sin(roerhoek) terug naar het midden; bij helling trekt het naar lij.
+- `ROER_MASSA` in `boat_physics.gd`: blad, roerkoning, houder en helmstok met zwaartepunt en volume uit het 3D-model; opwaartse kracht van het deel onder water eraf. Het moment om de roeras komt bij `free_helm_drive` (`roer_gewicht_moment` als diagnose).
+- **Resultaat** (grootzeil los, fok strak, roer los, 55° ware wind): de boot valt af tot ~119°, het grootzeil haalt hem terug naar ~104° en daarna blijft hij rond 110°. Het roer loopt maximaal 14° mee in plaats van 28°. Bij 9 m/s met vlagen blijft hij tussen 98° en 114°: geen gijp meer.
+
 ### 2026-12-21 — Sturen met de controller: exponentiele kromme (Claude)
 - `Pad.stuurkromme()` (`scripts/input/pad.gd`): roer = (e^(3r) - 1) / (e^3 - 1) na een dode zone van 12%. 25% stick = 3% roer, 50% = 15%, vol roer pas met de stick helemaal opzij (Victor).
 - Gebruikt voor de vlet, het Manoeuvre-Lab, de RIB en de Avontuur (`Pad.stuur`); lopen houdt de oude stick-kromme.
