@@ -14,8 +14,8 @@ var sun := DirectionalLight3D.new()
 var light: Daylight
 var builder: BoatBuilder
 var boat: Dictionary
-var elapsed := 0.0
 var ready_to_sail := false
+var opacity := 0.0
 var trim := {"sheet": 0.16, "jib_sheet": 0.21, "crew_count": 3, "auto_hike": true,
 	"board": 1.0, "main_hoist": 1.0, "jib_hoist": 1.0, "jib_mode": "normal",
 	"piekeval": 0.55, "outhaul": 0.5, "jib_lead": 0.45, "player": 0.0,
@@ -42,12 +42,17 @@ func _ready() -> void:
 	scene.tonemap_mode = Environment.TONE_MAPPER_AGX
 	scene.tonemap_exposure = 0.92
 	scene.fog_enabled = true
-	scene.fog_density = 0.00072
+	scene.fog_density = 0.00094
+	scene.fog_sun_scatter = 0.30
+	scene.adjustment_enabled = true
+	scene.adjustment_saturation = 1.16
+	scene.adjustment_contrast = 1.045
 	scene.fog_sky_affect = 0.0
 	get_viewport().world_3d.environment = scene
 	sun.shadow_enabled = bool(Grafisch.wil("schaduwen"))
 	sun.directional_shadow_max_distance = 30
 	light = Daylight.new(scene, sun)
+	light.golden_menu = true
 	var dir := Daylight.light_direction(1)
 	var model := ModelData.new()
 	model.load_from_file("res://data/lelievlet.json")
@@ -83,27 +88,36 @@ func _ready() -> void:
 	ready_to_sail = true
 
 
+func schedule_water(draw: bool) -> void:
+	var mode := SubViewport.UPDATE_ONCE if draw else SubViewport.UPDATE_DISABLED
+	for vp in water.boat_waves.get_children():
+		if vp is SubViewport:
+			vp.render_target_update_mode = mode
+	water.refl_vp.render_target_update_mode = mode if Grafisch.wil("waterspiegel") else SubViewport.UPDATE_DISABLED
+
+
 func advance(dt: float) -> void:
 	# De schipper houdt koers. De bestaande solver verzorgt zeildruk, helling en beweging.
-	elapsed += minf(dt, 0.06667)
-	while elapsed >= STEP:
+	for i in roundi(dt / STEP):
 		phys.yaw = PI * 0.5 - COURSE
 		phys.r = 0.0
 		phys.step(trim, env, lake, STEP)
 		env.sim_time += STEP
-		elapsed -= STEP
 	if phys.pos.x - START.x >= LEG or lake.land_sdf(phys.pos.x, phys.pos.z) > -25.0:
 		phys.pos.x = START.x
 		phys.pos.z = START.z
 		water.clear_wake()
 	var t := env.sim_time
+	opacity = smoothstep(0.0, 0.65, t) * smoothstep(0.0, 2.5, LEG - (phys.pos.x - START.x))
+	if t > 2.0:
+		opacity *= smoothstep(0.0, 2.5, phys.pos.x - START.x)
 	boat.group.transform = phys.get_boat_transform()
 	light.update(dt, env, water, 1)
 	builder.set_sun_direction(light.direction)
 	builder.pose_boat_fsi(boat.parts, phys, t, false, false)
 	sun.look_at_from_position(phys.pos + light.direction * 40, phys.pos, Vector3.UP)
 	# De camera vaart aan lij mee, schuin voor de boeg. De boeg wijst naar schermlinks.
-	var a := deg_to_rad(46.0 + 5.0 * sin(t * 0.115))
+	var a := deg_to_rad(54.0 + 3.0 * sin(t * 0.115))
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var distance := (11.7 + 0.45 * cos(t * 0.17)) * maxf(1.0, 0.94 / aspect)
 	var target := Vector3(phys.pos.x, 2.74, phys.pos.z)

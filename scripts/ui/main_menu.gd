@@ -20,6 +20,7 @@ var _vaart: MenuVaart
 var _frame: TextureRect
 var _view: SubViewport
 var _elapsed := 0.0
+const FRAME_TIME := 1.0 / 60.0
 var _screen: MarginContainer
 
 
@@ -61,6 +62,7 @@ func _build_background() -> void:
 	_frame = TextureRect.new()
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_frame.modulate.a = 0.0
 	add_child(_frame)
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame.anchor_left = 0.25
@@ -85,18 +87,18 @@ func _fit_view() -> void:
 func _process(delta: float) -> void:
 	if _vaart == null or not _vaart.ready_to_sail:
 		return
-	var mirror := _vaart.water.refl_vp
-	mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	if _screen.visible or _instellingen.is_open() or get_window().mode == Window.MODE_MINIMIZED:
-		return
-	_elapsed += delta
-	if _elapsed < 1.0 / 30.0:
-		return
-	_vaart.advance(1.0 / 15.0 if _elapsed >= 2.0 / 30.0 else 1.0 / 30.0)
-	_elapsed = fmod(_elapsed, 1.0 / 30.0)
-	if Grafisch.wil("waterspiegel"):
-		mirror.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# Alleen renderen op een menuframe, inclusief de spiegeling en golfbuffers.
+	var paused := _screen.visible or _instellingen.is_open() or (DisplayServer.get_name() != "headless" and get_window().mode == Window.MODE_MINIMIZED)
+	if not paused:
+		_elapsed += delta
+	var draw := not paused and _elapsed >= FRAME_TIME
+	if draw:
+		var frames := floorf(_elapsed / FRAME_TIME)
+		_elapsed -= frames * FRAME_TIME
+		_vaart.advance(minf(frames, 4.0) * FRAME_TIME)
+		_frame.modulate.a = _vaart.opacity
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_vaart.schedule_water(draw)
 
 
 func _build_home() -> Control:
