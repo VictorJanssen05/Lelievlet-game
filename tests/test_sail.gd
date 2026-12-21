@@ -242,7 +242,7 @@ func _initialize() -> void:
 	# 55° lower bound 2.2 (was 2.6): since 20-12-2026 the jib sheet runs to the real lead eye on the gunwale
 	# (shroud chainplate, z 0.88 m) instead of an inboard car at z 0.56 m, so the jib cannot be sheeted
 	# tighter than ~29° and close-hauled is ~0.3 kn slower, like a real lelievlet.
-	for pair in [[55, r55, 2.2, 4.9], [90, r90, 3.6, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
+	for pair in [[55, r55, 2.2, 4.9], [90, r90, 3.5, 5.4], [135, r135, 2.8, 5.0], [160, r160, 2.3, 4.8]]:
 		var r: Dictionary = pair[1]
 		var kn := float(r["kn"])
 		_assert(not is_nan(kn) and kn > float(pair[2]) and kn < float(pair[3]),
@@ -278,7 +278,8 @@ func _initialize() -> void:
 	])
 	_assert(float(r_luff["dp_f"]) < float(r_luff["dp_b"]) - 1.0,
 		"Front of mainsail has lower/inverted pressure (%.1f Pa) than back (%.1f Pa)" % [r_luff["dp_f"], r_luff["dp_b"]])
-	_assert(float(r_luff["lf_f"]) > float(r_luff["lf_b"]) + 0.08 and float(r_luff["tt_f"]) > float(r_luff["tt_b"]) + 0.08,
+	# Real (smaller) centreboard from handbook + 3D model: more leeway, so the pinched luff margin is a bit smaller.
+	_assert(float(r_luff["lf_f"]) > float(r_luff["lf_b"]) + 0.05 and float(r_luff["tt_f"]) > float(r_luff["tt_b"]) + 0.08,
 		"Front luffs & lifts windward telltale (luff %.2f vs %.2f, telltale %.2f vs %.2f)" % [r_luff["lf_f"], r_luff["lf_b"], r_luff["tt_f"], r_luff["tt_b"]])
 
 	# ---- 5. Apparent Wind & Leeway ("verlijeren" -> wrong-side wind on luff!) ----

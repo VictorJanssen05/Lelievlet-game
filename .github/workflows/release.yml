@@ -44,6 +44,8 @@ jobs:
           godot --headless --path . --script res://tests/test_strijken.gd
           godot --headless --path . --script res://tests/test_pad.gd
           godot --headless --path . --script res://tests/test_instellingen.gd
+          godot --headless --path . --script res://tests/test_wachtschip.gd
+          godot --headless --path . --script res://tests/test_avontuur_varen.gd
       - name: Missies en lessen (aanleggen, stuurautomaat, sterren; houden de download niet tegen)
         continue-on-error: true
         run: |
@@ -62,7 +64,7 @@ jobs:
           godot --headless --path . --export-release "Windows" build/windows/Lelievlet.exe
           godot --headless --path . --export-release "Linux" build/linux/Lelievlet.x86_64
           cp SPELEN.txt build/windows/ && cp SPELEN.txt build/linux/
-          cp build/windows/Lelievlet.pck build/Lelievlet.pck && cp version.txt build/versie.txt
+          cp build/windows/Lelievlet.pck build/Lelievlet.pck && echo "$(cat version.txt) $(sha256sum build/Lelievlet.pck | cut -d " " -f1)" > build/versie.txt
           (cd build/windows && zip -q -r ../Lelievlet-Windows.zip .)
           (cd build/linux && chmod +x Lelievlet.x86_64 && zip -q -r ../Lelievlet-Linux.zip .)
           ls -la build

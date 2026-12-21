@@ -6,6 +6,8 @@ extends MaasgroepParts
 ## Aangemaakt door MaasgroepBuilder.build(); update() elk frame vanuit MaasgroepBuilder.update().
 
 var ducks: Array = []        # [{node, c: Vector2 (a, d), r, w, ph}]
+## Stootkussens en trossen van het wachtschip: verdwijnen als de Avontuur vertrekt (WachtschipMode).
+var wacht_lijnen: Node3D
 
 
 func build_details(site_in: MaasgroepSite, lake_in: LakeData) -> void:
@@ -77,6 +79,16 @@ func _build_mooring() -> void:
 
 func _build_fenders() -> void:
 	# Het wachtschip ligt met bakboord tegen de onderste steiger: blauwe stootkussens + twee lijnen
+	var echte_root := root
+	wacht_lijnen = Node3D.new()
+	wacht_lijnen.name = "WachtschipLijnen"
+	root.add_child(wacht_lijnen)
+	root = wacht_lijnen
+	_wacht_fenders()
+	root = echte_root
+
+
+func _wacht_fenders() -> void:
 	for b: Dictionary in site.berths:
 		if b["kind"] != "wachtschip":
 			continue

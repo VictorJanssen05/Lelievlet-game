@@ -56,6 +56,7 @@
 - **Bestanden:** nieuw `scripts/world/terrein/bos_dichtbij.gd`, `shaders/terrein/{bosblad,bosstam}.gdshader`, `shaders/terrein/bos_overgang.gdshaderinc`; gewijzigd `scripts/world/terrein/{bos,terrein_groen}.gd`, `shaders/terrein/boomkaart.gdshader`, `scripts/world/world_builder.gd`, `scripts/core/beeld_lijst.gd`, `tools/foto_bomen.gd`.
 - **Gemeten (RTX 4060, Ultra, om en om):** aan de oever 3,7 → 6,3 ms per beeld, met schaduw ook 6,3 ms. Midden in het bos 4,3 → 6,5 ms, met schaduw 13,2 ms. Midden op de plas geen verschil.
 - **Getest:** beelden op Normaal, Hoog en Ultra (oever, water, tussen de bomen, steiger); kleur van bomen en kaartjes vergeleken. Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_course_editor`, `test_dock`, `test_walker`, `test_tender`, `test_loods`, `test_net` (los, 41/41; naast andere tests kan hij geen server starten). `test_manoeuvre_lab` heeft nog de 2 bekende fouten. Niet getest: een laptop zonder losse videokaart, en rondlopen of varen langs de oever (alleen stilstaande beelden).
+- **Na samenvoegen met main (21-12):** alle tests opnieuw gedraaid. `test_course` (1), `test_manoeuvres` (3), `test_sailor` (1) en `test_tier2` (8) gaan fout, maar op `main` zelf precies evenveel: die fouten komen uit de nieuwe zeilfysica, niet uit het bos. `test_manoeuvre_lab` is nu groen.
 - **Let op:** `TerreinGroen.boom()` heeft een nieuwe parameter `deel` en gebruikt nu `TerreinGroen.boom_vorm()`; de terreinbomen zien er hetzelfde uit. Gebruik `boom_vorm()` niet tegelijk met `boom()` (gedeelde toevalsgenerator). In de overgangsstrook zie je van heel dichtbij een fijn rasterpatroon.
 
 ### 2026-12-20 — Sasha (Claude Code): bos rond de plas (stap 3 van het bosplan)
@@ -69,6 +70,76 @@
 - **Getest:** beelden op Ultra vanaf het water, de steiger, de oever, bovenaf en tussen de bomen. Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_course_editor`, `test_dock`, `test_walker`, `test_tender`, `test_loods`. `test_manoeuvre_lab` heeft nog de 2 bekende fouten. `test_net` gaf los 40 goed en 1 fout (boot liep even 0,9 m uit de pas met de server); er draaiden toen ook andere Godot-programma's, niet verder uitgezocht.
 - **Niet getest:** Laag, Normaal en Hoog; snelheid na het bos (één losse meting, niet betrouwbaar); een laptop zonder losse videokaart; of de molens vanaf het water te zien zijn (ze staan ±340 m landinwaarts).
 - **Nog niet goed:** vlak bij of tussen de bomen zie je dat het kaartjes zijn. Dat lost stap 4 op (volledige bomen rond de speler). Het witte riet en de kale oeverstrook komen in stap 5.
+### 2026-12-21 — Lopen in Vrij rondzeilen 2x zo snel
+- **Door:** Casper (via Claude)
+- **Wat is er veranderd:**
+  - Het poppetje loopt nu 3,4 m/s in plaats van 1,7 m/s (`Walker.WALK_V`); rennen (Shift) gaat mee van 3,6 naar 7,2 m/s, zodat rennen sneller blijft dan lopen. Zwemmen is niet veranderd.
+  - De ren-animatie begint nu pas halverwege lopen en rennen (5,3 m/s), anders zou het gewone lopen er als rennen uitzien.
+- **Werkpakket:** geen (losse wens van Casper).
+- **Gewijzigde bestanden:** `scripts/player/walker.gd`, `UPDATES.md`.
+- **Getest:** headless `test_walker`, `test_kade`, `test_loods`, `test_tender` (0 fouten) en `test_sail` (43/43). Niet in de editor bekeken hoe de loopanimatie er op deze snelheid uitziet.
+
+### 2026-12-21 — Roer van de Avontuur draait mee
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:** het roerblad (met het gele halfrond, het beslag en de helmstok erboven) is een los onderdeel `AvontuurBuilder.roer` dat om de roerkoning draait met de echte roeruitslag uit `WachtschipPhysics` (max 35°, ~9°/s). Roer stuurboord = achterkant van het blad naar stuurboord.
+- **Gewijzigde bestanden:** `scripts/render/avontuur_uitrusting.gd`, `avontuur_builder.gd`, `scripts/gameplay/wachtschip_mode.gd`, `tests/test_avontuur_varen.gd`.
+- **Getest:** `test_avontuur_varen` (nieuwe check op het roerblad) en `test_kade` groen. Niet in beeld bekeken.
+
+### 2026-12-21 — Manoeuvre-Lab: fysieke steiger-afstandsmeting (`DockClearance`) + fix M11, M12 en M14
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - Nieuwe module `scripts/academy/dock_clearance.gd` (`DockClearance`): meet de signed distance (in m) van alle 16 romprandpunten (+ segmentmiddens) van de echte stalen lelievlet-romp (`5,6 m × 1,8 m`) tot een steiger-rechthoek, plus live snelheid in `km/u` en loodrechte naderingssnelheid tegen de steiger in `km/u`.
+  - Live gekoppeld in `scripts/academy/manoeuvre_lab.gd` (speling en km/u zichtbaar in de statusbalk bij demo én oefenmodus).
+  - `data/manoeuvres/m11_aanleggen_hoger_wal.json`: constante aan-de-windse sliplijn (~50° met de wind / ~40° met de steiger, licht oploevend tot ~35°), exact gekalibreerd op `0,16 m` speling (precies een eitje tussen boeg en steiger, `0,9 km/u`).
+  - `data/manoeuvres/m12_aanleggen_lager_wal.json`: exacte volgorde: halve wind → indraaien met fok klapperend → grootzeil strijken bij scherp aan de wind (~10–26°) → fok bak tot loodrecht voor de wind → fok strijken (`166,5°`) → roer helemaal plat tot parallel naast de steiger (`19,9°`), `0,16 m` speling, `0,5 km/u`.
+  - `data/manoeuvres/m14_man_over_boord.json`: standaard MOB-lus volgens het lesdiagram: afvallen zonder gijp (4–5 bootlengtes) → oploeven (2–3 bootlengtes) → dwarspeiling + overstag + aanspringen → lange rechte aan-de-windse sliplijn terug naar `(0, 0)` aan loef (`d = 2,65 m`, `0,55 m/s`).
+  - Nieuwe headless test `tests/test_manoeuvre_clearance.gd` (alle 18 checks groen).
+- **Gewijzigde bestanden:** `scripts/academy/dock_clearance.gd`, `scripts/academy/manoeuvre_lab.gd`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `data/manoeuvres/m14_man_over_boord.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_clearance.gd` (ALL PASS, 0 fouten), `test_manoeuvre_lab.gd` (0 failures), `test_dock.gd` (38/38), `test_instructor_coach.gd` (0 failures), `test_menu.gd` (0 failures).
+
+---
+
+### 2026-12-21 — Aanwijzing "Enter: Aan boord van de Avontuur"
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:** te voet bij de Avontuur zweeft nu boven de stuurhut hetzelfde toetsdopje als bij de vlet en de RIB: "Enter  Aan boord van de Avontuur". Staat je vlet er ook vlakbij, dan wint de Avontuur (Enter stapt daar ook op).
+- **Gewijzigde bestanden:** `scripts/gameplay/interact_prompts.gd`, `tests/test_avontuur_varen.gd`.
+- **Getest:** `test_avontuur_varen`, `test_tender`, `test_loods`, `test_walker` groen.
+
+### 2026-12-20 — De Avontuur is vaarbaar (motor, stuurhut, first person)
+- **Door:** Casper (`ariekeeskanarie`, via Claude Code)
+- **Werkpakket:** buiten de WP's (terrein en spelvorm Vrij rondzeilen)
+- **Wat is er veranderd:**
+  - **Varen:** loop naar het wachtschip en druk Enter: je staat in de stuurhut. E = Bedford starten (alleen met de handel in neutraal), L = trossen los/vast, W/S = de handel (vooruit, neutraal, achteruit; verder = meer toeren), Q = handel neutraal, A/D = stuurwiel, U = stuurhut omhoog/omlaag, Spatie = scheepshoorn, C = camera (*Aan boord* = first person vanuit de stuurhut, *Volgen* = third person). Uitstappen met Enter als hij stil langs de steiger of de kant ligt. Eigen toetsengroep "Avontuur varen" in Instellingen.
+  - **Fysica (`WachtschipPhysics`):** 40 t, 25 m. Motor = Bedford 466 diesel met de netto koppelkromme uit het werkplaatsboek (Casper's blad) en een regulateur (stationair 575, max 2800 tpm). Keerkoppeling 3:1, schroef D 0,75 m met Kt/Kq. Afgesteld op Casper's meting: **2100 tpm ≈ 8,7 km/u**; vol gas haalt de motor maar ~2430 tpm (≈ 10 km/u): de schroef is "zwaar", vandaar dat 2100 het vaarbare maximum is. Romp volgens Clarke (1983) + dwarsstroom in stroken, roer in de schroefstroom (een gasstoot met roer zet de kont weg, ook uit stilstand), **linksdraaiende schroef**: achteruit trekt het achterschip licht naar stuurboord. **Verlijeren:** wind op romp en opbouw (58 m² zijaanzicht): stil liggend drijft hij af, varend ~5° drift bij 4 Bft dwars. Botsen met kade, steigers, boten en je vlet; je vlet en de RIB botsen ook met de varende Avontuur.
+  - **Stuurhut (nieuw `AvontuurStuurhut`):** stuurwiel en handel bewegen mee. Aan stuurboord het meterpaneel in een houten lessenaar zoals op de foto: oliedruk (bar), toerenteller (U/min ×100), ampère, Hobbs-urenteller (begint op de stand van de foto en telt door), temperatuur, oliedruklampje en contactsleutel. Aan bakboord het eiken kastje met de marifoons (groene Sailor, Icom met oranje scherm, Explorer A4, hoorn met krulsnoer, handmarifoon).
+  - **Stuurhut omlaag (naar Casper's foto):** het dak gaat eraf en ligt achterop de reling van de roef achter, de voorste ramen klappen naar voren (rusten op de rode beugel), de achterste naar achteren (op de roef achter) en de zijwanden zakken in de onderbouw. Zwaailichten, antennes en navigatielichten zitten op het dak en gaan dus mee.
+  - Stootkussens en trossen aan de steiger verdwijnen als de Avontuur van zijn ligplaats weg is.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/physics/wachtschip_physics.gd`, `scripts/gameplay/wachtschip_mode.gd`, `scripts/render/avontuur_stuurhut.gd`, `tests/test_wachtschip.gd`, `tests/test_avontuur_varen.gd`; gewijzigd `scripts/render/avontuur_builder.gd` (stuurhut naar eigen bestand), `avontuur_uitrusting.gd` (dakspullen weg, beugel lager), `scripts/world/maasgroep_builder.gd` (`avontuur`), `scripts/world/harbour_details.gd` (`wacht_lijnen`), `scripts/input/toetsen.gd` (groep `schip`), `scripts/main.gd` (koppeling, camera), `.github/workflows/release.yml` (twee nieuwe tests).
+- **Getest:** `test_wachtschip` (motor, 2100 tpm ≈ 9 km/u, stoppen, draaicirkel ≈ 1,5 L, schroefeffect, verlijeren, botsen) en `test_avontuur_varen` (instappen, starten, trossen, handel, meters, stuurhut omlaag/omhoog, first/third person) groen; ook `test_sail`, `test_physics4`, `test_force_centres`, `test_vlm_solver_guards`, `test_bpr`, `test_menu`, `test_course_editor`, `test_explain`, `test_strijken`, `test_pad`, `test_instellingen`, `test_tender`, `test_walker`, `test_kade` en `test_loods` groen. Beelden bekeken met OpenGL (third person, stuurhut van binnen, meterpaneel, gestreken stuurhut). **Niet getest:** met de hand varen op een echte pc, controller, geluid (diesel en hoorn zijn synthetisch).
+- **Let op voor teamgenoten:**
+  - Maten van de schroef, het roer en de keerkoppeling zijn aannames (niet gemeten); alleen 2100 tpm ≈ 9 km/u komt van boord. Stel bij in de constanten bovenaan `wachtschip_physics.gd`.
+  - Toetsen.waar kent nu ook `"schip"`. Nieuwe toets voor de Avontuur? In de groep `schip` in `toetsen.gd` en in `WachtschipMode.handle_key`.
+  - `main.gd` is nu > 780 regels; nieuwe varende boten liever via een eigen modus zoals `TenderMode` / `WachtschipMode`.
+
+---
+
+### 2026-12-20 — 3D Bootonderdelen: camera blijft stil bij klikken op een getal
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - In `scripts/academy/boat_parts_lab.gd` roepen de nummerpinnetjes op de 3D-boot nu `select_part(pid, false)` aan, zodat de camera niet meer automatisch meebeweegt wanneer je op een getal drukt. (De lijst links en de camera-presets focussen nog wel.)
+  - Regressie-check toegevoegd aan `tests/test_boat_parts_lab.gd`.
+- **Gewijzigde bestanden:** `scripts/academy/boat_parts_lab.gd`, `tests/test_boat_parts_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_boat_parts_lab.gd` (0 failures).
+
+---
+
+### 2026-12-20 — Overstag: dubbele gierdemping weg, koppeling in de bocht met loslating (Claude)
+- **Bug:** de stralingsdemping van de romp (`hull_hydrostatics.gd`, 1800 N s/m³) nam ook de draaiing om de verticale as mee. Draaien werd daardoor twee keer afgeremd (−80 tot −100 Nm bij 15–20°/s), bovenop dwarsstroming, Munk en gierdemping. Die demping is nu alleen voor op-en-neer, rollen en stampen.
+- **Koppeling vooruit/opzij in de bocht:** `du = (X + m_vr·v·r)/m_x` met `m_vr = m + munk_factor·(m_y − m)`. Het star-lichaamsdeel blijft volledig; het toegevoegde-massadeel wordt door loslating net zo verkleind als het Munk-moment (MMG, Inoue/Kijima c_m ≈ 0,5).
+- **Gemeten** (aan de wind 50°, 1,81 m/s, roer vast): 38° roer in de wind na 3,6 s met 0,92 m/s, op 40° nieuwe boeg na 8,4 s, eindigt op 50° met 0,72 m/s en neemt toe. 59° en 85° roer: in de wind na 2,9 s, nieuwe boeg na ~6 s. Eerst bleef hij op 20–38° van de wind liggen.
+- **Getest:** test_sail, test_physics4, test_force_centres, test_vlm_solver_guards, test_bpr, test_explain, test_strijken, test_weather_helm, test_menu, test_course_editor, test_pad, test_instellingen: 0 fouten.
 
 ### 2026-12-20 — Sasha (Claude Code): muisklikken in het boordpaneel hersteld, en een ontwikkelmodus
 - **Fout hersteld:** had je de controller één keer gebruikt, dan deed geen enkele knop in het boordpaneel (Tab) het nog met de muis. Het paneel pakte de knop zijn focus af terwijl de muisknop nog ingedrukt was, en dan vergeet Godot de klik.
@@ -86,6 +157,25 @@
 - **Bestanden:** `shaders/water.gdshader`, `scripts/render/water_system.gd`, `scripts/main.gd`, `scripts/academy/{manoeuvre_lab,boat_parts_lab}.gd`, `scripts/core/beeld_lijst.gd`; nieuw `tools/kiekjes.gd`, `tools/bosproef/`.
 - **Getest:** beelden op Ultra en Laag, het lab en de bootonderdelen. Even snel als eerst (7,14 tegen 7,09 ms, om en om gemeten op een RTX 4060). Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_dock`, `test_walker`, `test_tender`, `test_net`. `test_manoeuvre_lab` heeft nog de 2 bekende fouten. Niet getest op een laptop zonder losse videokaart.
 - **Let op:** `WaterSystem.setup()` heeft geen nevelkleur meer nodig. De nevel van het water komt uit de `Environment`; een eigen scène moet daar `fog_enabled` aanzetten.
+### 2026-12-20 — Overstag: rompdemping uit het echte zijprofiel, fok bak zoals in het echt, fok los weg
+- **Dwarsstroming van de romp** (`boat_physics.gd`, `hull_hydrostatics.gd`): de stroken gebruiken nu het live natte zijprofiel van het 3D-model, in 14 vakken van 0,5 m over de lengte (`lat_bin_*`), in plaats van overal dezelfde diepgang over de hele waterlijn. De ondiepe boeg en spiegel krijgen daardoor hun echte, kleine zijoppervlak, en juist daar weegt de draaidemping het zwaarst (∝ x³). Overstag met vol roer: draaisnelheid tot 18°/s, ~1 s sneller door de wind.
+- **Fok bak:** de fokkenschoot blijft vast aan de kant waar de fok nu staat, dus de oude schoot wordt niet losgegooid. De fok wordt pas tegen zodra de boeg door de wind is, zoals bij bak houden bij overstag of bijdraaien. Ligt de boeg bij het aanzetten binnen 25° van de wind (in de wind), dan duwt de bemanning de fok naar loef om af te vallen. Overstag met bak en 38° roer vanaf 3,5 kn eindigt op ~52° van de wind met weer vaart.
+- **Bediening:** fokstand "los" weggehaald (F wisselt tussen aan en bak; boordpaneel en manoeuvrelab idem). Fok los = schoot helemaal vieren.
+- **Gemeten, niet veranderd:** het meeste snelheidsverlies in de bocht komt van de koppeling tussen draaien en zijwaarts glijden (m_y·v·r ≈ −200 N): de achtersteven slipt naar buiten. Dat is echte natuurkunde. De toegevoegde massa in de config komt ongeveer overeen met slanke-romptheorie uit hetzelfde zijprofiel. Zonder bak, met vol roer, komt de boot door de wind maar blijft hij op ~30–38° van de wind liggen.
+- **Getest:** test_sail, test_physics4, test_force_centres, test_vlm_solver_guards, test_bpr, test_menu, test_explain, test_strijken, test_weather_helm, test_instellingen.
+
+### 2026-12-20 — Zwaard en roer op echte maten (handboek + 3D-model)
+- **Zwaard:** neergelaten deel onder de kiel gemeten in het 3D-model: 0,218 m², 0,43 m diep, zwaartepunt x = 2,96 (was 0,37 m² op x = 3,08). Handboek blz. 38: blad 450 mm breed, R = 880 rond het draaipunt.
+- **Zwaard-drukpunt:** Fossati §7.3, lijn door 25 % koorde op 43 % van de diepte, want de voorkant loopt schuin naar achteren: `drukpunt_x` = 3,06, 0,52 m achter de mast. Bij overtrek schuift het naar het zwaartepunt van het blad.
+- **Roer:** handboek blz. 40 (530 × 410 mm, R205); onder water gemeten 0,137 m², 0,31 m diep (was 0,199 m², 0,41 m).
+- **Gevolg:** aan de wind meer drift (~11°), zwaardmoment +4 Nm in plaats van +33 Nm. De boot is aan de wind nog steeds bijna neutraal; dat blijft open.
+- **Testgrenzen in test_sail:** met het echte, kleinere zwaard is er meer drift. Halve wind bij 4 Bft haalt 3,59 kn, dus de ondergrens gaat van 3,6 naar 3,5 kn. Bij knijpen klappert de voorkant nog steeds meer dan de achterkant (0,19 tegen 0,12), dus de vereiste marge gaat van 0,08 naar 0,05.
+- **Getest:** alle blokkerende CI-tests en test_weather_helm.
+
+### 2026-12-20 — Water: vlagen en golven over het hele meer, geen vierkant meer (Claude)
+- **Probleem:** rond de camera lag een vierkant (het fijne watermesh) dat er anders uitzag dan de rest van het meer, met rafelige randen. Vlagen, oeverkleur, schuim en golfnormalen kwamen uit waarden per hoekpunt; het buitenste watermesh heeft driehoeken van tientallen meters, dus daar werden ze uitgesmeerd.
+- **Fix (`shaders/water.gdshader`):** windschaduw (vlagen), oeverafstand en de Gerstner-golfnormaal worden nu per pixel berekend uit `u_sdf`/`u_amp` en dezelfde 8 golftreinen. Het hoekpunt verplaatst het water nog steeds zoals eerst; alleen de kleuring is per pixel.
+- **Getest:** render met Forward+ (Vulkan, software) van boven en vanaf de steiger.
 
 ### 2026-12-20 — Sasha (Claude Code): nieuwe menu's, instellingen, eigen toetsen en een rustig scherm
 - **Regel:** hoofdmenu = wat ga ik doen; **Esc** = wat altijd geldt; **Tab** = wat voor deze tocht geldt.

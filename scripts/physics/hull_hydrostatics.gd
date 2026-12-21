@@ -100,6 +100,14 @@ var _transverse := Vector3.BACK
 var _lateral_area := 0.0
 var _lateral_sum := Vector3.ZERO
 var heel_asymmetry: float = 0.0
+# Live side profile of the wet hull, binned along the length (one side, model x). Used for the
+# hull cross-flow drag per strip, so the shallow bow and stern carry their real (small) lateral area.
+const LAT_BINS := 14
+const LAT_BIN_X0 := -3.7
+const LAT_BIN_DX := 0.5
+var lat_bin_area := PackedFloat32Array()
+var lat_bin_xsum := PackedFloat32Array()
+var lat_bin_zsum := PackedFloat32Array()
 
 # Zero-allocation scratch accumulators for integrate_hydrostatics()
 var _acc_s_wet: float = 0.0
@@ -240,6 +248,17 @@ func _add_tri_idx(ia: int, ib: int, ic: int, inside_ref: Vector3, zone: int) -> 
 
 
 ## Zero-allocation exact submerged sub-triangle accumulator (exact area + exact 2/3-depth center of pressure!).
+func _bin_lateral(cp_l: Vector3, projected: float) -> void:
+	# Both hull sides project onto the centre plane: half of it is the side profile.
+	if lat_bin_area.size() != LAT_BINS:
+		lat_bin_area.resize(LAT_BINS); lat_bin_xsum.resize(LAT_BINS); lat_bin_zsum.resize(LAT_BINS)
+	var bi := clampi(int(floor((cp_l.x - LAT_BIN_X0) / LAT_BIN_DX)), 0, LAT_BINS - 1)
+	var a := 0.5 * projected
+	lat_bin_area[bi] += a
+	lat_bin_xsum[bi] += a * cp_l.x
+	lat_bin_zsum[bi] += a * cp_l.y
+
+
 func _accum_sub_tri(
 	p0: Vector3, p1: Vector3, p2: Vector3,
 	l0: Vector3, l1: Vector3, l2: Vector3,
@@ -267,7 +286,7 @@ func _accum_sub_tri(
 	buoy_torque_world += r_cg.cross(f_p)
 
 	if do_damp:
-		var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + _cur_omega_w.cross(r_cg)
+		var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + Vector3(_cur_omega_w.x, 0.0, _cur_omega_w.z).cross(r_cg)
 		var vn := v_rad.dot(wn)
 		var f_damp := wn * (-1800.0 * area * vn)
 		f_damp.y += -420.0 * area * v_rad.y * absf(wn.y)
@@ -278,6 +297,7 @@ func _accum_sub_tri(
 	var projected := area * absf(wn.dot(_transverse))
 	_lateral_area += projected
 	_lateral_sum += (l0 + l1 + l2) * (projected / 3.0)
+	_bin_lateral(cp_l, projected)
 	if wn.y < -0.05:
 		var a_wp_i := area * (-wn.y)
 		_acc_awp += a_wp_i
@@ -518,10 +538,16 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 
 ## Integrate exact 3D waterline-clipped hydrostatic pressure & vertical/angular radiation damping.
 ## Transforms the 64 shared hull vertices ONCE (with inlined wave lookup) -> ultra-fast (< 1 ms/step)!
+## Radiation damping below (1800 N s/m3 normal, 420 vertical) is for the vertical-plane motions only:
+## heave, roll and pitch. Rotation about world up (yaw) is left out: the hull cross-flow, Munk moment and
+## yaw damping in boat_physics already resist it, so including it braked every turn twice.
 func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omega_w: Vector3, env: EnvState, orb_y: float = 0.0) -> void:
 	_sample_wave_patch(pos_w, basis_w, env)
 	_transverse = basis_w.x.cross(Vector3.UP).normalized()
 	_lateral_area = 0.0; _lateral_sum = Vector3.ZERO
+	if lat_bin_area.size() != LAT_BINS:
+		lat_bin_area.resize(LAT_BINS); lat_bin_xsum.resize(LAT_BINS); lat_bin_zsum.resize(LAT_BINS)
+	lat_bin_area.fill(0.0); lat_bin_xsum.fill(0.0); lat_bin_zsum.fill(0.0)
 	_cur_cg_w = pos_w + basis_w * cg_local
 	_cur_vel_y = vel_w.y
 	_cur_orb_y = orb_y
@@ -587,7 +613,7 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 			buoy_force_world += f_p
 			var r_cg := cp_w - _cur_cg_w
 			buoy_torque_world += r_cg.cross(f_p)
-			var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + _cur_omega_w.cross(r_cg)
+			var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + Vector3(_cur_omega_w.x, 0.0, _cur_omega_w.z).cross(r_cg)
 			var vn := v_rad.dot(wn)
 			var f_damp := wn * (-1800.0 * area * vn)
 			f_damp.y += -420.0 * area * v_rad.y * absf(wn.y)
@@ -597,6 +623,7 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 			var projected := area * absf(wn.dot(_transverse))
 			_lateral_area += projected
 			_lateral_sum += (_v_local[ia] + _v_local[ib] + _v_local[ic]) * (projected / 3.0)
+			_bin_lateral(cp_l, projected)
 			if wn.y < -0.05:
 				var a_wp_i := area * (-wn.y)
 				_acc_awp += a_wp_i

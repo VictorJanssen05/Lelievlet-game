@@ -31,6 +31,8 @@ var force_centres: ForceCentreOverlay
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
+## De Avontuur varen (scripts/gameplay/wachtschip_mode.gd): Enter bij het wachtschip.
+var wachtschip: WachtschipMode = null
 ## Samen zeilen (WP-8.1, scripts/net/): verbinding en de boten van de anderen; null als je alleen speelt.
 var net: NetClient = null
 var net_spel: NetSpel = null
@@ -282,6 +284,11 @@ func _ready() -> void:
 		tender = TenderMode.new()
 		add_child(tender)
 		tender.setup(self)
+		wachtschip = WachtschipMode.new()
+		add_child(wachtschip)
+		if not wachtschip.setup(self):
+			wachtschip.queue_free()
+			wachtschip = null
 		hud.welkom()
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
@@ -411,8 +418,9 @@ func _toggle_board() -> void:
 
 func _cycle_jib() -> void:
 	var m := str(input_state["jib_mode"])
-	input_state["jib_mode"] = "bak" if m == "normal" else ("los" if m == "bak" else "normal")
-	hud.flash_tip({"normal": "Fok normaal", "bak": "Fok bak", "los": "Fok los"}[input_state["jib_mode"]])
+	# Only "aan" (normal) and "bak": letting the jib fly is just easing its sheet all the way.
+	input_state["jib_mode"] = "bak" if m == "normal" else "normal"
+	hud.flash_tip({"normal": "Fok aan", "bak": "Fok bak"}[input_state["jib_mode"]])
 
 
 ## Zeil strijken of weer hijsen (7 = grootzeil, 8 = fok).
@@ -473,7 +481,12 @@ func menu_opdracht() -> String:
 
 ## Zit je aan het roer van de lelievlet (niet te voet en niet in de RIB)? Alleen dan werken de zeilknoppen.
 func in_vlet() -> bool:
-	return not (walker != null and walker.on_foot) and not (tender != null and tender.driving)
+	return not (walker != null and walker.on_foot) and not (tender != null and tender.driving) and not op_schip()
+
+
+## Sta je aan het stuurwiel van de Avontuur?
+func op_schip() -> bool:
+	return wachtschip != null and wachtschip.driving
 
 
 ## Voor de controller (scripts/input/pad_controller.gd): wat ben je aan het doen?
@@ -482,7 +495,7 @@ func pad_situatie() -> String:
 		return "aanwijzer"
 	if walker != null and walker.on_foot:
 		return "lopen"
-	return "rib" if tender != null and tender.driving else "zeilen"
+	return "rib" if (tender != null and tender.driving) or op_schip() else "zeilen"
 
 
 ## Toets voor "gebruiken" te voet: wat er als aanwijzing in beeld staat, anders instappen.
@@ -497,7 +510,11 @@ func pad_kaart() -> CourseEditorMap:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if op_schip() and wachtschip.handle_key(event):
+			return
 		if tender != null and tender.handle_key(event):
+			return
+		if wachtschip != null and wachtschip.handle_key(event):
 			return
 		var code := Toetsen.code(event)
 		if code in ZEILTOETSEN and not in_vlet():
@@ -569,6 +586,10 @@ func _boot_toetsen(dt: float) -> void:
 	else:
 		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (8.0 if Pad.links.x != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 
+	# No hand on the tiller in solo sailing. Holding centre is an explicit command.
+	input_state["free_helm"] = net_spel == null and is_zero_approx(kr) and not bool(input_state["touch_rudder"]) and not Toetsen.ingedrukt("roer_midden")
+	if input_state["free_helm"]:
+		input_state["player"] = phys.rudder
 	# Geen koersautomaat: het roer volgt uitsluitend de handmatige stuurinput.
 	input_state["rudder"] = float(input_state["player"])
 
@@ -615,9 +636,10 @@ func _process(delta: float) -> void:
 	frame_idx += 1
 
 	var walking := walker != null and walker.on_foot
-	var driving := tender != null and tender.driving
+	var schip := op_schip()
+	var driving := tender != null and tender.driving or schip
 	hud.set_aan_boord(not walking)
-	Toetsen.waar = "wal" if walking else ("rib" if driving else "zeilen")
+	Toetsen.waar = "wal" if walking else ("schip" if schip else ("rib" if driving else "zeilen"))
 	if _vast_t > 0.0:
 		_vast_t = _vast_t + dt if Toetsen.ingedrukt("reset") else 0.0
 		if _vast_t > VASTHOUDEN:
@@ -629,6 +651,7 @@ func _process(delta: float) -> void:
 	if walking or driving:
 		input_state["touch_rudder"] = false
 		input_state["player"] = 0.0
+		input_state["free_helm"] = false
 		walker.unmanned_input(input_state)
 	else:
 		_boot_toetsen(dt)
@@ -652,6 +675,8 @@ func _process(delta: float) -> void:
 			phys4.copy_to(phys)
 		if tender != null:
 			tender.physics(FIXED_DT)
+		if wachtschip != null:
+			wachtschip.physics(FIXED_DT)
 		env.sim_time += FIXED_DT
 		sim_t += FIXED_DT
 		acc -= FIXED_DT
@@ -675,6 +700,8 @@ func _process(delta: float) -> void:
 		walker.update(dt)
 	if tender != null:
 		tender.update_visual(dt)
+	if wachtschip != null:
+		wachtschip.update_visual(dt)
 	if net_spel != null:
 		net_spel.toon(dt)
 
@@ -682,7 +709,11 @@ func _process(delta: float) -> void:
 	var fwd := phys.get_forward_xz()
 	var boat_yaw := atan2(-fwd.z, fwd.x)
 	cam_idle += dt
-	if cam_mode == 2 and not walking and not driving:
+	if cam_mode == 2 and schip:   # vanuit de stuurhut van de Avontuur
+		var eye := wachtschip.cam_eye()
+		var ly := wachtschip.yaw() + cam_yaw
+		camera.look_at_from_position(eye, eye + Vector3(cos(ly) * cos(cam_pitch), sin(cam_pitch), -sin(ly) * cos(cam_pitch)) * 10.0, Vector3.UP)
+	elif cam_mode == 2 and not walking and not driving:
 		var helm_pos := grp.transform * Vector3(-1.6, 1.05, phys.crew_side * 0.45)
 		var ly := boat_yaw + cam_yaw
 		var lp := cam_pitch - 0.05
@@ -690,14 +721,14 @@ func _process(delta: float) -> void:
 		camera.look_at_from_position(helm_pos, look_tgt, Vector3.UP)
 	elif cam_mode == 3 and not (walking and walker.site.in_shed(walker.p.x, walker.p.z)):   # binnen zie je van boven alleen het dak
 		# Tactiekbord: recht van boven, noorden (-Z) boven in beeld; scrollen = hoogte
-		cam_tgt = cam_tgt.lerp(walker.p if walking else (tender.rib.pos if driving else phys.pos), minf(1.0, dt * 6.0))
+		cam_tgt = cam_tgt.lerp(walker.p if walking else (wachtschip.ship.pos if schip else (tender.rib.pos if driving else phys.pos)), minf(1.0, dt * 6.0))
 		camera.look_at_from_position(cam_tgt + Vector3(0.0, (cam_dist + (6.5 if walking else 0.0)) * 3.0, 0.0), cam_tgt, Vector3.FORWARD)
 	else:
-		var follow := walker.follow_yaw() if walking else (tender.yaw() if driving else boat_yaw)
+		var follow := walker.follow_yaw() if walking else (wachtschip.yaw() if schip else (tender.yaw() if driving else boat_yaw))
 		if cam_mode != 1 and cam_idle > (1.2 if walking or driving else 2.5) and (not walking or walker.speed > 0.6):
 			var d := atan2(sin((follow + PI) - cam_yaw), cos((follow + PI) - cam_yaw))
 			cam_yaw += d * minf(1.0, dt * 0.8)
-		var target := walker.focus_point() if walking else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0))
+		var target := walker.focus_point() if walking else (wachtschip.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
 		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
 		var cp := cos(cam_pitch)
 		var cpos := Vector3(cam_tgt.x + cos(cam_yaw) * cp * cam_dist, cam_tgt.y + sin(cam_pitch) * cam_dist, cam_tgt.z - sin(cam_yaw) * cp * cam_dist)
@@ -720,7 +751,9 @@ func _process(delta: float) -> void:
 	var fx_pos := phys.pos
 	var fx_spd := float(last_out["speed"])
 	var fx_vy := phys.vy
-	if driving:   # kielzog en spray van de RIB
+	if schip:     # kielzog van de Avontuur
+		fx_pos = wachtschip.ship.pos; boat_dir = Vector2(cos(wachtschip.ship.yaw), -sin(wachtschip.ship.yaw)); fx_spd = wachtschip.ship.speed; fx_vy = 0.0
+	elif driving:   # kielzog en spray van de RIB
 		var rf := tender.rib.basis.x
 		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
 	world_builder.update_world(sim_t, dt)

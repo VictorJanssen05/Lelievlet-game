@@ -1,0 +1,440 @@
+class_name WachtschipMode
+extends Node
+## De Avontuur varen (Vrij rondzeilen): loop naar het wachtschip en stap in met Enter, dan sta je in de stuurhut.
+## Fysica: WachtschipPhysics (scripts/physics/wachtschip_physics.gd). Model: AvontuurBuilder + AvontuurStuurhut.
+##
+## Besturing: W/S handel (vooruit, neutraal, achteruit; verder = meer toeren) · Q handel neutraal · A/D stuurwiel ·
+## E motor starten/stoppen · L trossen los/vast · U stuurhut omhoog/omlaag · Spatie scheepshoorn · C camera
+## ("Aan boord" = vanuit de stuurhut, first person) · Enter uitstappen (stil, langs de steiger of de kant).
+
+const BOARD_R := 3.0              # m van de romp: dan kun je aan boord stappen
+const LEVER_RATE := 0.55          # handel per seconde
+const WHEEL_RATE := 0.9           # stuurwiel per seconde (−1..1)
+const HUT_TIJD := 8.0             # s om de stuurhut te strijken of op te zetten
+const WIEL_OMW := 2.0             # omwentelingen van het stuurwiel van midden tot hard over
+
+var main: Node
+var ship := WachtschipPhysics.new()
+var bouw: AvontuurBuilder
+var node: Node3D
+var driver: Sailor
+var driving := false
+var moored := true                # ligt vast aan de steiger (trossen vast)
+var hut_doel := 0.0               # 0 = stuurhut omhoog, 1 = omlaag
+var hut_f := 0.0
+var contact := false              # contactsleutel om
+var uren := 6711.52               # Hobbs-urenteller (stand op de foto)
+var olie := 0.0                   # bar
+var temp := 14.0                  # °C koelwater
+var amp := 0.0
+var _laad := 0.0                  # s sinds het starten (dynamo laadt de accu bij)
+var _obst_i := -1                 # plek van de Avontuur in phys.static_obstacles
+var _hoorn := false
+var _t := 0.0
+var _prev := {}
+var _thuis := Vector3.ZERO        # ligplaats aan de onderste steiger (x, yaw, z)
+
+var _hud: CanvasLayer
+var _info: Label
+var _hint: Label
+var _snd: AudioStreamPlayer
+var _gen: AudioStreamGeneratorPlayback
+var _ph := 0.0
+var _hph := 0.0
+
+
+func setup(m: Node) -> bool:
+	main = m
+	var wb = main.get("world_builder")
+	var sb = wb.site_builder if wb != null else null
+	if sb == null or sb.avontuur == null:
+		return false
+	bouw = sb.avontuur
+	node = bouw.g
+	ship.reset_state(node.position.x, node.position.z, node.rotation.y)
+	_thuis = Vector3(ship.pos.x, ship.yaw, ship.pos.z)
+	# de Avontuur in de vaste botsing opzoeken: die capsule gaat straks met het schip mee
+	var c := Vector2(node.position.x, node.position.z)
+	var obs: Array = main.phys.static_obstacles
+	for i in obs.size():
+		var ob: Dictionary = obs[i]
+		var mid: Vector2 = (ob["a"] + ob["b"]) * 0.5
+		if mid.distance_to(c) < 0.5 and absf(float(ob["r"]) - WachtschipPhysics.BEAM * 0.5) < 0.05:
+			_obst_i = i
+	var look: Dictionary = {}
+	var crew: Array = main.player_boat["parts"]["crew"]
+	if crew.size() > 0:
+		look = (crew[0]["node"] as Sailor).look
+	driver = Sailor.new(look)
+	driver.visible = false
+	node.add_child(driver)
+	_build_hud()
+	_build_sound()
+	return true
+
+
+# ------------------------------------------------------------------ invoer
+## true = deze toets is door de Avontuur afgehandeld (aangeroepen vanuit main._unhandled_input)
+func handle_key(ev: InputEventKey) -> bool:
+	var code := Toetsen.code(ev)
+	if code == KEY_ENTER:
+		if driving:
+			_leave()
+			return true
+		var w = main.walker
+		if w != null and w.on_foot and _foot_dist() < BOARD_R:
+			_board()
+			return true
+		return false
+	if not driving:
+		return false
+	match code:
+		KEY_Q:
+			ship.lever = 0.0
+			_flash("Handel in neutraal")
+		KEY_E:
+			_motor()
+		KEY_U:
+			hut_doel = 0.0 if hut_doel > 0.5 else 1.0
+			_flash("Stuurhut omlaag: dak eraf, ramen klappen weg" if hut_doel > 0.5 else "Stuurhut omhoog")
+		KEY_L:
+			_trossen()
+		KEY_C:
+			return false                 # camera: main
+		_:
+			if code in [KEY_F, KEY_Z, KEY_7, KEY_8, KEY_K, KEY_SPACE, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T]:
+				return true              # zeiltoetsen doen niets op de Avontuur
+			return false
+	return true
+
+
+func _motor() -> void:
+	if ship.running:
+		ship.stop_engine()
+		contact = false
+		_flash("Motor uit (stopkabel)")
+		return
+	contact = true
+	if ship.start_engine():
+		_laad = 0.0
+		_flash("Bedford start: tuk-tuk-tuk")
+	else:
+		_flash("Eerst de handel in neutraal (Q), dan starten")
+
+
+func _trossen() -> void:
+	if not moored:
+		if ship.speed > 0.4:
+			_flash("Eerst stil liggen, dan vastmaken")
+		elif _naast_kant() == Vector2.INF:
+			_flash("Te ver van de steiger of de kant om vast te maken")
+		else:
+			moored = true
+			ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
+			_flash("Trossen vast")
+		return
+	moored = false
+	_flash("Trossen los: je vaart vrij")
+
+
+func _foot_dist() -> float:
+	var w = main.walker
+	var cap := ship.capsule()
+	var p := Vector2(w.p.x, w.p.z)
+	var a: Vector2 = cap["a"]
+	var b: Vector2 = cap["b"]
+	var ab := b - a
+	var tt := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return maxf(p.distance_to(a + ab * tt) - float(cap["r"]), 0.0)
+
+
+# ------------------------------------------------------------------ in- en uitstappen
+func _board() -> void:
+	var w = main.walker
+	var ph = main.phys
+	if w != null:
+		_prev = {"p": w.p, "hdg": w.hdg}
+		if not w.on_foot and w.moor == null:
+			w.moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
+		w.on_foot = false
+		w.away = true
+		w.sailor.visible = false
+	driving = true
+	_hud.visible = true
+	if main.hud != null:
+		main.hud.visible = false
+	if main.cam_mode != 2:
+		main.cam_dist = 26.0
+		main.cam_pitch = 0.32
+		main.cam_yaw = ship.yaw + PI
+	_flash("Aan boord van de Avontuur. E = motor starten, L = trossen los, C = camera (Aan boord = vanuit de stuurhut)")
+
+
+func _leave() -> void:
+	if ship.speed > 0.4:
+		_flash("Eerst stil liggen (handel neutraal en even achteruit slaan)")
+		return
+	var spot := _naast_kant()
+	if spot == Vector2.INF:
+		_flash("Te ver van de steiger of de kant: leg aan tot ~2 m ervan")
+		return
+	driving = false
+	ship.lever = 0.0
+	ship.rudder_cmd = 0.0
+	driver.visible = false
+	_hud.visible = false
+	if main.hud != null:
+		main.hud.visible = true
+	var w = main.walker
+	if w != null:
+		w.away = false
+		w._to_foot(Vector3(spot.x, 0.0, spot.y), atan2(spot.x - ship.pos.x, -(spot.y - ship.pos.z)))
+	if not moored:
+		moored = true
+		ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
+		_flash("Trossen vast; de Avontuur blijft hier liggen. Enter bij het schip = weer aan boord.")
+
+
+## Een plek om op te stappen (steiger of wal) naast de stuurhut, of INF.
+func _naast_kant() -> Vector2:
+	var w = main.walker
+	if w == null:
+		return Vector2.INF
+	var f := ship.forward()
+	var s := ship.starboard()
+	for lx: float in [-6.5, -4.0, -9.0, -1.0, 2.0]:
+		for zij: float in [-1.0, 1.0]:
+			for uit: float in [0.6, 1.2, 2.0, 2.8]:
+				var p := ship.pos + f * lx + s * zij * (WachtschipPhysics.BEAM * 0.5 + uit)
+				var su: Dictionary = w.surface_at(p.x, p.z)
+				if not bool(su["water"]) and float(su["h"]) > 0.02:
+					return Vector2(p.x, p.z)
+	return Vector2.INF
+
+
+# ------------------------------------------------------------------ elke physics-stap (60 Hz)
+func physics(dt: float) -> void:
+	_t += dt
+	if driving:
+		var lv := 0.0
+		if Toetsen.ingedrukt("schip_vooruit"):
+			lv += 1.0
+		if Toetsen.ingedrukt("schip_achteruit"):
+			lv -= 1.0
+		lv += Pad.gas - Pad.rem
+		var old := ship.lever
+		ship.lever = clampf(ship.lever + lv * LEVER_RATE * dt, -1.0, 1.0)
+		# de handel klikt in neutraal: even blijven hangen bij het doorschakelen
+		if signf(old) != signf(ship.lever) and old != 0.0:
+			ship.lever = 0.0
+		var st := 0.0
+		if Toetsen.ingedrukt("schip_bb"):
+			st -= 1.0
+		if Toetsen.ingedrukt("schip_sb"):
+			st += 1.0
+		st = clampf(st + Pad.links.x, -1.0, 1.0)
+		ship.rudder_cmd = clampf(ship.rudder_cmd + st * WHEEL_RATE * dt, -1.0, 1.0)
+		_hoorn = Toetsen.ingedrukt("schip_hoorn")
+	else:
+		_hoorn = false
+	hut_f = move_toward(hut_f, hut_doel, dt / HUT_TIJD)
+	_motor_meters(dt)
+	var ph = main.phys
+	if moored:
+		# vast aan de trossen: motor mag draaien, het schip blijft liggen (een beetje deinen)
+		ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
+		var lv := ship.lever
+		ship.lever = 0.0 if absf(lv) > WachtschipPhysics.NEUTRAL else lv
+		var p := ship.pos
+		var y := ship.yaw
+		ship.step(main.env, null, dt)
+		ship.pos = p
+		ship.yaw = y
+		ship.lever = lv
+	else:
+		var f: Vector3 = ph.get_forward_xz()
+		var c := Vector2(ph.pos.x, ph.pos.z)
+		var fv := Vector2(f.x, f.z)
+		var obs: Array = []
+		for i in ph.static_obstacles.size():
+			if i != _obst_i:
+				obs.append(ph.static_obstacles[i])
+		obs.append({"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9})
+		ship.obstacles = obs
+		var n0 := ship.impact_count
+		ship.step(main.env, main.lake, dt)
+		if ship.impact_count > n0 and driving:
+			Pad.tril(0.6, 0.9, 0.35)
+			_flash("Bonk! %.1f km/u" % (ship.last_impact * 3.6))
+	# de vlet (en de RIB) botsen met de Avontuur waar hij nu ligt
+	if _obst_i >= 0 and _obst_i < ph.static_obstacles.size():
+		ph.static_obstacles[_obst_i] = ship.capsule()
+
+
+## Olie, temperatuur, ampère en de urenteller, zoals de meters in de stuurhut.
+func _motor_meters(dt: float) -> void:
+	var rpm := ship.rpm
+	if ship.running:
+		uren += dt / 3600.0
+		_laad += dt
+		olie = clampf(1.7 + 2.6 * clampf((rpm - 450.0) / 1700.0, 0.0, 1.0) - 0.5 * clampf((temp - 40.0) / 40.0, 0.0, 1.0), 0.0, 5.0)
+		var last := clampf(ship.engine_q / maxf(WachtschipPhysics.net_torque_nm(rpm), 1.0), 0.0, 1.0)
+		var doel := 78.0 + 8.0 * last * clampf((rpm - 1800.0) / 800.0, 0.0, 1.0)
+		temp += (doel - temp) * dt / (60.0 if temp < doel else 120.0)
+		amp = lerpf(amp, 3.0 + 22.0 * exp(-_laad / 40.0), minf(1.0, dt * 2.0))
+	else:
+		olie = move_toward(olie, 0.0, dt * 2.0)
+		temp += (14.0 - temp) * dt / 900.0
+		amp = lerpf(amp, -4.0 if contact else 0.0, minf(1.0, dt * 3.0))
+
+
+func meters() -> Dictionary:
+	return {"olie": olie, "toeren": ship.rpm, "amp": amp, "temp": temp, "uren": uren, "olielamp": contact and olie < 0.5}
+
+
+# ------------------------------------------------------------------ elke frame
+func update_visual(dt: float) -> void:
+	node.transform = ship.get_transform()
+	if bouw.roer != null:
+		bouw.roer.rotation.y = ship.rudder      # achterlijk naar stuurboord bij roer stuurboord
+	var hut := bouw.hut
+	if hut != null:
+		if absf(hut.stand - hut_f) > 1e-4:
+			hut.zet_stand(hut_f)
+		hut.toon(ship.rudder / WachtschipPhysics.RUDDER_MAX * WIEL_OMW * TAU, ship.lever, meters())
+	var wb = main.get("world_builder")
+	var sb = wb.site_builder if wb != null else null
+	if sb != null and sb.details != null and sb.details.wacht_lijnen != null:
+		sb.details.wacht_lijnen.visible = moored and _bij_ligplaats()
+	if driving:
+		_pose_driver()
+		_update_hud()
+	_feed_sound()
+
+
+## Ligt hij nog op zijn eigen plek aan de onderste steiger? (dan horen de stootkussens en trossen erbij)
+func _bij_ligplaats() -> bool:
+	return Vector2(ship.pos.x - _thuis.x, ship.pos.z - _thuis.z).length() < 0.5 and absf(ship.yaw - _thuis.y) < 0.05
+
+
+func first_person() -> bool:
+	return driving and main.cam_mode == 2
+
+
+func _pose_driver() -> void:
+	driver.visible = not first_person()
+	driver.pose({"mode": "stand", "t": _t})
+	driver.position = Vector3(AvontuurStuurhut.OOG.x, AvontuurStuurhut.VLOER, 0.0)
+	driver.rotation = Vector3(0.0, 0.0, 0.0)
+	var hut := bouw.hut
+	if hut != null:
+		var wiel_g := node.global_transform * AvontuurStuurhut.WIEL
+		var sb := node.global_transform.basis.z
+		var up := node.global_transform.basis.y
+		var a := ship.rudder / WachtschipPhysics.RUDDER_MAX * WIEL_OMW * TAU
+		driver.reach(0, wiel_g + (up * cos(a + 0.9) + sb * sin(a + 0.9)) * 0.42)
+		driver.reach(1, wiel_g + (up * cos(a - 0.9) + sb * sin(a - 0.9)) * 0.42)
+
+
+## Camera: vanuit de stuurhut (ogen van de stuurman) of erachter.
+func cam_eye() -> Vector3:
+	return node.global_transform * AvontuurStuurhut.OOG
+
+
+func cam_target() -> Vector3:
+	return ship.pos + Vector3(0.0, 2.6, 0.0)
+
+
+func yaw() -> float:
+	return ship.yaw
+
+
+# ------------------------------------------------------------------ HUD
+func _build_hud() -> void:
+	_hud = CanvasLayer.new()
+	_hud.layer = 6
+	_hud.visible = false
+	add_child(_hud)
+	var box := VBoxContainer.new()
+	box.anchor_left = 0.5; box.anchor_right = 0.5
+	box.anchor_top = 1.0; box.anchor_bottom = 1.0
+	box.offset_left = -330; box.offset_right = 330
+	box.offset_top = -120; box.offset_bottom = -24
+	box.alignment = BoxContainer.ALIGNMENT_END
+	_hud.add_child(box)
+	_info = _lbl(box, 20, Color(0.95, 0.97, 1.0))
+	_hint = _lbl(box, 14, Color(1, 1, 1, 0.65))
+
+
+func _lbl(parent: Control, size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.add_theme_constant_override("outline_size", 6)
+	parent.add_child(l)
+	return l
+
+
+func handel_tekst() -> String:
+	if absf(ship.lever) < WachtschipPhysics.NEUTRAL:
+		return "neutraal"
+	return "%s %d%%" % ["vooruit" if ship.lever > 0.0 else "achteruit", int(round((absf(ship.lever) - WachtschipPhysics.NEUTRAL) / (1.0 - WachtschipPhysics.NEUTRAL) * 100.0))]
+
+
+func _update_hud() -> void:
+	var roer := rad_to_deg(ship.rudder)
+	var roer_s := "midden" if absf(roer) < 1.0 else "%d° %s" % [int(absf(roer)), "SB" if roer > 0.0 else "BB"]
+	var motor := "%d tpm" % int(round(ship.rpm / 10.0) * 10.0) if ship.running else "motor uit"
+	_info.text = "%s  ·  handel %s  ·  roer %s  ·  %.1f km/u  ·  koers %03d°%s" % [motor, handel_tekst(), roer_s, ship.speed * 3.6, int(ship.compass_deg()), "  ·  VAST" if moored else ""]
+	_hint.text = "%s/%s handel · %s neutraal · %s/%s stuurwiel · %s motor · %s trossen · %s stuurhut omhoog/omlaag · %s hoorn · %s camera · %s uitstappen" % ["schip_vooruit", "schip_achteruit", "schip_neutraal", "schip_bb", "schip_sb", "schip_motor", "schip_trossen", "schip_stuurhut", "schip_hoorn", "camera", "instappen"].map(Toetsen.naam)
+
+
+func _flash(txt: String) -> void:
+	if main.hud != null and main.hud.has_method("flash_tip"):
+		main.hud.flash_tip(txt)
+
+
+# ------------------------------------------------------------------ geluid: Bedford-diesel (6 cilinders) en scheepshoorn
+func _build_sound() -> void:
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = 22050.0
+	gen.buffer_length = 0.15
+	_snd = AudioStreamPlayer.new()
+	_snd.stream = gen
+	add_child(_snd)
+	Voorkeuren.luister(_volume)
+
+
+func _volume() -> void:
+	_snd.volume_db = -9.0 + linear_to_db(maxf(float(Voorkeuren.wil("vol_motor")), 0.0001))
+
+
+func _feed_sound() -> void:
+	var want: bool = (ship.rpm > 50.0 or _hoorn) and main.audio_sys != null and main.audio_sys.enabled and DisplayServer.get_name() != "headless"
+	if not want:
+		if _snd.playing:
+			_snd.stop()
+			_gen = null
+		return
+	if not _snd.playing:
+		_snd.play()
+		_gen = _snd.get_stream_playback()
+	if _gen == null:
+		return
+	var cam: Camera3D = main.camera
+	var dist := cam.global_position.distance_to(ship.pos) if cam != null else 8.0
+	var vol := clampf(6.0 / maxf(dist, 6.0), 0.04, 1.0)
+	var fire := ship.rpm / 60.0 * 3.0          # viertakt zes cilinders: 3 ontstekingen per omwenteling
+	var last := clampf(ship.fuel, 0.15, 1.0)
+	var n := _gen.get_frames_available()
+	for i in n:
+		_ph = fmod(_ph + fire / 22050.0, 1.0)
+		var klop := (exp(-_ph * 9.0) * 2.2 - 0.5) * (0.45 + 0.55 * last)
+		var s := (klop * 0.45 + (randf() - 0.5) * 0.10 * last) * vol * 0.5 if ship.rpm > 50.0 else 0.0
+		if _hoorn:
+			_hph = fmod(_hph + 155.0 / 22050.0, 1.0)
+			s += (sin(_hph * TAU) * 0.6 + sin(_hph * TAU * 2.0) * 0.3 + sin(_hph * TAU * 3.0) * 0.15) * 0.35
+		_gen.push_frame(Vector2(s, s))

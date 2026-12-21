@@ -538,7 +538,7 @@ func _rebuild_pins() -> void:
 		b.custom_minimum_size = Vector2(28, 28)
 		b.size = Vector2(28, 28)
 		b.add_theme_font_size_override("font_size", 11)
-		b.pressed.connect(func(): select_part(pid))
+		b.pressed.connect(func(): select_part(pid, false))
 		_pin_layer.add_child(b)
 		_pin_buttons[pid] = b
 	_refresh_pin_styles()

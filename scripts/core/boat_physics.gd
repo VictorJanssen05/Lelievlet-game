@@ -78,6 +78,9 @@ var boom: float = 0.3           # Visual/compass boom angle (rad, + = starboard)
 var jib: float = 0.3            # Visual/compass jib angle (rad, + = starboard)
 var rudder: float = 0.0         # -1..1 (+ = turn starboard)
 var rudder_max_angle_rad: float = deg_to_rad(85.0)
+var free_helm_drive := 0.0
+var _prev_jib_mode := "normal"
+var free_helm_added_inertia := 0.0
 var rudder_rate: float = 0.0
 var rudder_accel: float = 0.0
 var _prev_roer_vs: float = 0.0
@@ -495,6 +498,9 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	u = 0.0; v = 0.0; r = 0.0; p_roll = 0.0; vy = 0.0; q_pitch = 0.0
 	boom = 0.0; jib = 0.0
 	rudder = 0.0; rudder_rate = 0.0; rudder_accel = 0.0
+	free_helm_drive = 0.0
+	free_helm_added_inertia = 0.0
+	_prev_jib_mode = "normal"
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
 	board_sep = 0.0
 	rudder_sep = 0.0; rudder_sep_dyn = 0.0; rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
@@ -644,6 +650,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var max_rate := deg_to_rad(float(ro_cfg.get("max_draaisnelheid_graden_s", 150.0)))
 	# Slew the physical blade towards the chosen helm angle.
 	var roer_vs := move_toward(-rudder * max_roer_rad, target_roer_vs, max_rate * maxf(dt, 0.0))
+	if input.get("free_helm", false):
+		# Blade and tiller inertia (kg m^2), viscous hinge damping (Nm s/rad).
+		# Integrate the water's acceleration reaction as added inertia.
+		var inertia := 2.5 + free_helm_added_inertia
+		var rate := (inertia * rudder_rate + dt * free_helm_drive) / (inertia + dt * 3.0)
+		roer_vs = clampf(_prev_roer_vs + dt * clampf(rate, -max_rate, max_rate), -max_roer_rad, max_roer_rad)
 	rudder = -roer_vs / max_roer_rad if max_roer_rad > 1e-8 else 0.0
 	rudder_rate = (roer_vs - _prev_roer_vs) / maxf(dt, 1e-4)
 	rudder_accel = clampf((rudder_rate - _prev_roer_rate) / maxf(dt, 1e-4), -12.0, 12.0)
@@ -673,7 +685,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var ws_local := env.wind_speed * gust
 	var target_wx := wv_world.x * ws_local
 	var target_wz := wv_world.y * ws_local
-	if not _aw_init:
+	var first_wind := not _aw_init
+	if first_wind:
 		awx_world = target_wx
 		awz_world = target_wz
 		_aw_init = true
@@ -724,20 +737,35 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Sail side hysteresis (3 deg)
 	if (gamma0 < -deg_to_rad(3.0) and zeilkant_main == -1) or (gamma0 > deg_to_rad(3.0) and zeilkant_main == 1):
 		zeilkant_main = -zeilkant_main
-	if jib_mode == "bak":
+	# "Bak": the jib sheet stays made fast on the side the jib is on now (the old sheet is not let go).
+	# The jib does not change sides; it only becomes backed once the bow has passed through the wind,
+	# exactly like holding the jib aback in a tack or when heaving to. Before that it draws normally.
+	# In irons (bow within ~25 deg of the wind, jib flogging) "bak" means the crew pushes the clew to
+	# windward by hand, so the bow falls off. Either way the side is fixed from that moment on.
+	if jib_mode == "bak" and _prev_jib_mode != "bak" and absf(gamma0) < deg_to_rad(25.0):
 		zeilkant_jib = 1 if gamma0 >= 0.0 else -1
-	else:
+	_prev_jib_mode = jib_mode
+	if jib_mode != "bak":
 		if (gamma0 < -deg_to_rad(3.0) and zeilkant_jib == -1) or (gamma0 > deg_to_rad(3.0) and zeilkant_jib == 1):
 			zeilkant_jib = -zeilkant_jib
+	elif (gamma0 >= 0.0) != (zeilkant_jib == 1):
+		jib_mode = "normal"
 
 	var lee_main := -float(zeilkant_main) # +1 = starboard, -1 = port
 	var lee_jib := -float(zeilkant_jib)
+
+	# Start on the actual leeward side, without a spurious opening gybe.
+	if first_wind:
+		if lee_main < 0.0:
+			main_cloth.reset_to_side(lee_main, piekeval, outhaul)
+		if lee_jib < 0.0:
+			jib_cloth.reset_to_side(lee_jib)
 
 	# ---- 3. Coupled 3D VLM Aerodynamics (Kirchhoff stall, Wagner lag, Viola LE suction) + two-way FSI Cloth ----
 	if _vlm_counter <= 0:
 		var rebuild_aic := (_vlm_aic_counter <= 0)
 		var dt_vlm := dt * float(vlm_rhs_stride)
-		vlm.solve(main_cloth.pos, jib_cloth.pos, wind_at_local, cg_l, mast_x_local, lee_main, lee_jib, true, jib_mode, rebuild_aic, main_cloth.node_vel, jib_cloth.node_vel, dt_vlm)
+		vlm.solve(main_cloth.pos, jib_cloth.pos, wind_at_local, cg_l, mast_x_local, lee_main, lee_jib, true, jib_mode, rebuild_aic, main_cloth.node_vel, jib_cloth.node_vel, dt_vlm, main_hoist > 0.001)
 		_vlm_counter = vlm_rhs_stride
 		if rebuild_aic:
 			_vlm_aic_counter = vlm_aic_stride
@@ -886,8 +914,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Lift of a foil acts at 1/4 chord from its leading edge (thin-airfoil theory), not at the
 	# middle of the blade ("x" = blade centre, 1/2 chord). Separated flow (flat plate) moves it
 	# back to 1/2 chord. Uses last step's separation, like the rudder.
+	# The lelievlet board is swept (leading edge raked ~60 deg aft), so the attached-flow centre of
+	# pressure is Fossati's 25%-chord line at 43% of the draft ("drukpunt_x"), not mid-blade + c/4.
 	var koorde_z := float(zw_cfg["oppervlak_m2"]) / maxf(float(zw_cfg["diepte_m"]), 0.05)
-	var x_z := float(zw_cfg["x"]) - (1.0 - board) * 0.25 + koorde_z * (0.25 - 0.25 * board_sep)
+	var x_z_att := float(zw_cfg.get("drukpunt_x", float(zw_cfg["x"]) + 0.25 * koorde_z))
+	var x_z := lerpf(x_z_att, float(zw_cfg["x"]), board_sep) - (1.0 - board) * 0.25
 	var z_z := diep - diep_z * 0.5
 	var waterline_y := hydro.keel_y_local + draft_body
 	var board_y := waterline_y + z_z
@@ -958,14 +989,17 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var strip_load := 0.0
 	if ah.has("romp_dwarsstroming") and in_water > 0.5:
 		var dw_cfg: Dictionary = ah["romp_dwarsstroming"]
-		var n_str := int(dw_cfg["stroken"])
-		var diepgang_h := draft_ref * draft_fac
-		var a_strook := lwl_cur * diepgang_h * float(dw_cfg.get("oppervlak_factor", 1.0)) / float(n_str)
-		var x_achter := float(dw_cfg["midden_x"]) - 0.5 * lwl_cur
 		var cd_dw := float(dw_cfg["cd"])
 		var y_dw := -diep * sphi
-		for i in range(n_str):
-			var xi := x_achter + (float(i) + 0.5) * lwl_cur / float(n_str)
+		# Strips = the live wet side profile of the real hull mesh, binned along the length
+		# (HullHydrostatics.lat_bin_*): the shallow cut-away bow and stern only carry their own small
+		# area. A uniform draft over the whole waterline put far too much area at the ends, where
+		# the yaw-damping arm is largest (moment ~ x^3), and made the boat hard to turn.
+		for i in range(hydro.LAT_BINS):
+			var a_strook := hydro.lat_bin_area[i] * float(dw_cfg.get("oppervlak_factor", 1.0))
+			if a_strook < 1e-5:
+				continue
+			var xi := hydro.lat_bin_xsum[i] / hydro.lat_bin_area[i] + 2.85
 			var uy_i := (v_water + r * (xi - x_cg_vs) - p_roll * diep) * cphi
 			var f_i := -0.5 * RHO_W * cd_dw * a_strook * absf(uy_i) * uy_i
 			var fy_i := f_i * cphi
@@ -1010,6 +1044,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Prandtl lifting-line downwash: alpha_i = CL / (pi * e * AR), scaled by the configured transfer factor.
 	var neer := (float(ro_cfg.get("neerstroming_factor", 0.8)) * wake_share * cl_z / (PI * maxf(0.1, float(zw_cfg["rendement_e"])) * ar_z)) if (board > 0.05 and ar_z > 0.0 and ux_ro > 0.0) else 0.0
 	var froer := 0.0; var a_roer := 0.0
+	free_helm_drive = 0.0
+	free_helm_added_inertia = 0.0
 	rudder_stock_moment_Nm = 0.0
 	var rudder_moment := Vector3.ZERO
 	var rudder_vertical := 0.0
@@ -1057,6 +1093,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var rudder_force_model := Vector3(fx_ro, 0.0, -fh_ro)
 		var rudder_world := basis * rudder_force_model
 		rudder_stock_moment_Nm = (rudder_cp_model - rudder_stock_point_model).cross(rudder_force_model).dot(rudder_stock_axis_model)
+		var normal := Vector3(n_x, 0.0, -n_h)
+		var lever := (rudder_cp_model - axis_pt).cross(normal).dot(ax_ro) * ROER_CP_DRAAI
+		var added := RHO_W * PI * b_half * b_half * b_half * diep_ro * (1.0 - rudder_ventilation)
+		free_helm_added_inertia = maxf(0.0, -lever * added)
+		free_helm_drive = ROER_CP_DRAAI * rudder_stock_moment_Nm - lever * added * rudder_accel
 		rudder_moment = rudder_arm.cross(rudder_force_model)
 		roer_fx = rudder_world.dot(fwd)
 		roer_fy = rudder_world.dot(port)
@@ -1078,13 +1119,17 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	c_roll = 2.0 * float(d_cfg["helldemping_ratio"]) * sqrt(maxf(1.0, roll_stiffness_live * hydro.inertia_local.x))
 	k_tot += -c_roll * 0.55 * p_roll
 	n_tot += -float(d_cfg["gierdemping"]) * r
-	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u * v * in_water
+	var munk := -float(d_cfg.get("munk_factor", 0.5)) * (m_y - m_x) * u_water * v_water * in_water
 	n_tot += munk
 	yaw_parts["gierdemping"] = -float(d_cfg["gierdemping"]) * r; yaw_parts["munk"] = munk
 	# First estimate of resistance line through the submerged hull.
-	var drag_yaw := (basis * (hydro.cb_local - cg_l)).dot(port) * signf(u_water) * r_tot
+	# Use the actual horizontal components, including sideways skin friction.
+	var resistance_arm := basis * (hydro.cb_local - cg_l)
+	var friction_scale := r_wrijving * in_water / v_tw if v_tw > 1e-6 else 0.0
+	var drag_x := -friction_scale * u_water - (signf(u_water) * r_vorm if v_abs > 1e-6 else 0.0)
+	var drag_yaw := resistance_arm.dot(fwd) * (-friction_scale * v_water) - resistance_arm.dot(port) * drag_x
 	# No separate empirical "asymmetric hull" yaw couple any more (was 480 * asymmetry * u|u|).
-	# Fossati §7.1: the heel-yaw link from hull shape is "quite negligible compared with the
+	# Fossati §7.2: the heel-yaw link from hull shape is "quite negligible compared with the
 	# enormous influence exercised by the sail plan": heel moves the drive force outboard while
 	# the resistance stays on the submerged hull, which makes the boat luff. That moment is
 	# already in the VLM sail torque (r x F about the CG) and in drag_yaw, and the shift of the
@@ -1172,7 +1217,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var dp := angular_accel.x
 	var dq := angular_accel.z
 
-	var du := (fx_tot + m_y * v * r) / m_x
+	# Surge/sway coupling in a turn. The rigid-body part (mass * v * r) is pure kinematics. The added-mass
+	# part is the ideal-fluid Munk/Kirchhoff term; flow separation along a drifting hull cuts it the same
+	# way it cuts the Munk yaw moment above (MMG, Inoue/Kijima: X_vr = c_m * m_y_added, c_m ~ 0.5).
+	var m_vr := mass + float(d_cfg.get("munk_factor", 0.5)) * (m_y - mass)
+	var du := (fx_tot + m_vr * v * r) / m_x
 	var dv := (fy_tot - m_x * u * r) / m_y
 	var heave_added_mass_ratio := maxf(0.0, float(d_cfg.get("toegevoegde_massa_verticaal", 0.45)))
 	var heave_residual_damping := maxf(0.0, float(d_cfg.get("heave_residuele_demping_per_s", 0.35)))
