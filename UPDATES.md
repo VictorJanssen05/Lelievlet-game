@@ -48,6 +48,10 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Slingeren onderzocht, extra gierdemping weg (Claude)
+- **Wat:** `dynamica.gierdemping` 50 → 0 in `vlet_physics.json`: dat was de enige verzonnen dempingsterm. De draaidemping komt nu alleen uit romp-dwarsstroming, het losse roer en de zeilen.
+- **Gemeten (grootzeil los, fok strak, helmstok los, 6,2 m/s):** 60° → 122° → 102° → rust rond 110°. Arbeid tijdens de slinger: los roer −30 J, grootzeil −21 J, dwarsstroom −9 J, Munk +19 J, fok +18 J. Een blijvende slinger komt niet vanzelf uit de fysica; in het echt waarschijnlijk door vlagen, golven en bemanning.
+
 ### 2026-12-21 — Knikspant-romp bij helling (Claude)
 - **Wat:** de zijkracht van de romp (`romp_lateraal` in `boat_physics.gd`) rekent nu met het live ondergedompelde profiel van het 3D-model (`hydro.lateral_area_live`), geprojecteerd op het verticale vlak. Bij helling duikt de lij-kim en telt de platte bodem mee; de diepgang is het diepste punt (lij-kim) in plaats van kieldiepte × cos(helling). Geen extra factor: de config-waarde geldt rechtop, de rest volgt uit de geometrie.
 - **Gemeten aan de wind, 8,6 m/s:** profiel ×1,01 / ×1,22 / ×1,74 bij gewicht loef / midden / lij (helling 1,5° / 12° / 27°). Drift 14,3° / 14,1° / 18,9° (was 15,0° / 15,8° / 25,3°). Roer nodig bij gewicht aan lij 0,10 (was ~0,02): meer loefgierig, en trager.
