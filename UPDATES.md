@@ -48,6 +48,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Fok bak = andere kant aantrekken (twee fokkenschoten) (Claude)
+- **Wat:** de fok heeft twee schoten, één door elk leioog bij de want. "Bak" (F) zet de schoothoek niet meer met een trucje op de loefkant: de bemanning laat de lijschoot los en trekt de loefschoot aan (`sail_cloth.gd`: dezelfde touwlengte naar het loef-leioog). Q/E trimt die schoot; vier je hem, dan kan de fok terugwaaien. Gaat de boeg door de wind, dan is het weer de lijschoot (fok aan).
+- **`boat_physics.gd`:** bij F gaat de schoot altijd naar de loefkant (eerst alleen binnen 25° van de wind).
+- **Gemeten (6,2 m/s):** schoot strak, groot los, roer los: afvallen tot ~135°; overstag en dan fok andere kant + roer naar lij: bijliggen op ~65–70° van de wind, 0,4 m/s.
+- **Teksten:** toets, controller en boordpaneel heten nu "lijschoot / andere kant (bak)".
+
 ### 2026-12-21 — Losse helmstok ook bij samen zeilen en in het Manoeuvre-Lab (Claude)
 - **Wat:** zonder stuurinput hangt de helmstok nu overal los, zoals bij vrij zeilen. Eerst hield samen zeilen (`main.gd`) en het Manoeuvre-Lab het roer recht vast, waardoor de boot daar niet loefgierig leek.
 - **Netwerk:** `free_helm` gaat mee in de bediening (bit 5 van de vlaggen in `net_protocol.gd`), zodat server en speler hetzelfde rekenen.

@@ -748,12 +748,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Sail side hysteresis (3 deg)
 	if (gamma0 < -deg_to_rad(3.0) and zeilkant_main == -1) or (gamma0 > deg_to_rad(3.0) and zeilkant_main == 1):
 		zeilkant_main = -zeilkant_main
-	# "Bak": the jib sheet stays made fast on the side the jib is on now (the old sheet is not let go).
-	# The jib does not change sides; it only becomes backed once the bow has passed through the wind,
-	# exactly like holding the jib aback in a tack or when heaving to. Before that it draws normally.
-	# In irons (bow within ~25 deg of the wind, jib flogging) "bak" means the crew pushes the clew to
-	# windward by hand, so the bow falls off. Either way the side is fixed from that moment on.
-	if jib_mode == "bak" and _prev_jib_mode != "bak" and absf(gamma0) < deg_to_rad(25.0):
+	# "Bak" = haul the jib sheet on the OTHER side: the crew lets the lee sheet go and pulls the
+	# windward one. The sheeted side is windward from that moment and stays there (the bow may pass
+	# through the wind: then that sheet is the lee sheet again and the jib simply draws, mode normal).
+	# The jib sheet length (jib_sheet) now trims that windward sheet; the cloth does the rest.
+	if jib_mode == "bak" and _prev_jib_mode != "bak":
 		zeilkant_jib = 1 if gamma0 >= 0.0 else -1
 	_prev_jib_mode = jib_mode
 	if jib_mode != "bak":

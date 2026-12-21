@@ -461,7 +461,7 @@ func _cycle_jib() -> void:
 	var m := str(input_state["jib_mode"])
 	# Only "aan" (normal) and "bak": letting the jib fly is just easing its sheet all the way.
 	input_state["jib_mode"] = "bak" if m == "normal" else "normal"
-	hud.flash_tip({"normal": "Fok aan", "bak": "Fok bak"}[input_state["jib_mode"]])
+	hud.flash_tip({"normal": "Fok aan (lijschoot)", "bak": "Fok bak: andere kant aangetrokken (Q/E trimt die schoot)"}[input_state["jib_mode"]])
 
 
 ## Zeil strijken of weer hijsen (7 = grootzeil, 8 = fok).
