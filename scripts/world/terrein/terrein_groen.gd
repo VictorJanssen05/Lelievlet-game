@@ -183,16 +183,21 @@ static func heg(ouder: Node3D, a: Vector3, b: Vector3, hoog: float, dik: float, 
 
 const LAAG_KLEIN := 4     # laag 3: gras en bloemetjes, die tellen niet mee in de weerspiegeling van het water
 
-static func veel(ouder: Node3D, mesh: Mesh, mat: Material, tr: Array, custom: Array = [], schaduw := true) -> MultiMeshInstance3D:
+static func _instanties(mesh: Mesh, tr: Array, custom: Array, aantal: int) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = custom.size() > 0
 	mm.mesh = mesh
-	mm.instance_count = tr.size()
-	for i in tr.size():
+	mm.instance_count = aantal
+	for i in aantal:
 		mm.set_instance_transform(i, tr[i])
 		if custom.size() > 0:
 			mm.set_instance_custom_data(i, custom[i])
+	return mm
+
+
+static func veel(ouder: Node3D, mesh: Mesh, mat: Material, tr: Array, custom: Array = [], schaduw := true) -> MultiMeshInstance3D:
+	var mm := _instanties(mesh, tr, custom, tr.size())
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
@@ -398,7 +403,8 @@ static func boom(ouder: Node3D, pos: Vector3, o: Dictionary, wereld: Transform3D
 	bm.set_shader_parameter("kroon", wereld * (pos + Vector3(0, o.hoog * 0.75, 0)))
 	bm.set_shader_parameter("tint", o.kleur)
 	veel(n, _blad_mesh() if o.niv_blad else _blad_simpel(), bm, v["bladeren"], v["extra"])
-	return {"n": v["bladeren"].size(), "knoop": n, "hoog": o.hoog}
+	return {"n": v["bladeren"].size(), "knoop": n, "hoog": o.hoog,
+		"bladeren": v["bladeren"], "extra": v["extra"]}
 
 
 ## Alleen de vorm van een boom: takken als arrays (Mesh.ARRAY_*), bladeren als [Transform3D] met extra [Color].
@@ -513,6 +519,9 @@ static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Ca
 			(kn.get_child(0) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			lv.material_override.set_shader_parameter("door", 0.8)
 			lv.material_override.set_shader_parameter("tint", Vector3(0.55, 0.64, 0.32))
-			lv.multimesh = lv.multimesh.duplicate()
-			lv.multimesh.visible_instance_count = int(lv.multimesh.instance_count * 0.4)
+			# Gebruik per soort één kleine buffer van de al geschudde bladeren.
+			# Zo hoeft Godot geen volledige MultiMesh van de GPU terug te lezen.
+			if not br.has("padblad"):
+				br["padblad"] = _instanties(lv.multimesh.mesh, br.bladeren, br.extra, int(br.n * 0.4))
+			lv.multimesh = br["padblad"]
 			lv.material_override.set_shader_parameter("groot", 1.5)
