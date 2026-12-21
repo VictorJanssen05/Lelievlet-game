@@ -22,7 +22,7 @@ var site_builder: MaasgroepBuilder = null
 var bos: Bos = null
 
 
-func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder) -> void:
+func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, shore_only := false) -> void:
 	env = env_state
 	lake = lake_data
 	boat_builder = builder
@@ -32,6 +32,8 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder) -
 	_build_vegetation()
 	_build_buildings()
 	_build_windmills()
+	if shore_only:
+		return
 	_build_marina()
 	var sluis := Sluis.new()
 	sluis.bouw(lake)
@@ -638,7 +640,11 @@ func _build_ai_and_swans() -> void:
 	var ai_sail_cols: Array[String] = ["#7d1f24", "#1b468c", "#c87a14", "#ede2cc"]
 	for spec in specs:
 		var el := _safe_ellipse(float(spec[0]), float(spec[1]), float(spec[2]), float(spec[3]))
-		var b := boat_builder.build_lelievlet({"logo": false, "crew": true, "low_detail": true, "sail_col": ai_sail_cols[ai_boats.size() % ai_sail_cols.size()]})
+		# de andere boten van de vloot: eigen beslagkleur en zeilnummer (scripts/core/vloot.gd)
+		var andere := Vloot.anderen()
+		var ai_opts := {"logo": true, "crew": true, "low_detail": true, "sail_col": ai_sail_cols[ai_boats.size() % ai_sail_cols.size()]}
+		ai_opts.merge(Vloot.opties(int(andere[ai_boats.size() % andere.size()])), true)
+		var b := boat_builder.build_lelievlet(ai_opts)
 		add_child(b["group"])
 		# A route of 6 marks round the safe ellipse, sailed clockwise or anticlockwise.
 		var route: Array[Vector2] = []

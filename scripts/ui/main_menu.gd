@@ -15,7 +15,11 @@ var _instellingen: InstellingenUi
 var _terug_naar: Callable      # waar "Terug" heen gaat
 
 
-var _film: VideoStreamPlayer
+const MenuVaart := preload("res://scripts/ui/menu_vaart.gd")
+var _vaart: MenuVaart
+var _frame: TextureRect
+var _view: SubViewport
+var _elapsed := 0.0
 var _screen: MarginContainer
 
 
@@ -54,29 +58,45 @@ func _build_background() -> void:
 	bg.color = Color("#0c1c29")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var frame := Control.new()
-	frame.clip_contents = true
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(frame)
-	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.anchor_left = 0.25
-	_film = VideoStreamPlayer.new()
-	_film.expand = true
-	_film.loop = true
-	_film.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(_film)
-	frame.resized.connect(_fit_movie.bind(frame))
-	_fit_movie(frame)
-	if ResourceLoader.exists("res://assets/aan_de_wind.ogv"):
-		_film.stream = load("res://assets/aan_de_wind.ogv")
-		_film.play()
+	_frame = TextureRect.new()
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	add_child(_frame)
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frame.anchor_left = 0.25
+	_view = SubViewport.new()
+	_view.own_world_3d = true
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_view.gui_disable_input = true
+	_frame.add_child(_view)
+	_frame.texture = _view.get_texture()
+	_frame.resized.connect(_fit_view)
+	_fit_view()
+	if DisplayServer.get_name() != "headless":
+		_vaart = MenuVaart.new()
+		_view.add_child(_vaart)
 
 
-func _fit_movie(frame: Control) -> void:
-	# Fill the right pane without stretching the rig or hull.
-	var w := maxf(frame.size.x, frame.size.y * 4.0 / 3.0)
-	_film.size = Vector2(w, w * 0.75)
-	_film.position = (frame.size - _film.size) * 0.5
+func _fit_view() -> void:
+	var scale_factor := minf(1.0, minf(1440.0 / maxf(1, _frame.size.x), 1080.0 / maxf(1, _frame.size.y)))
+	_view.size = Vector2i((_frame.size * scale_factor).round()).maxi(2)
+
+
+func _process(delta: float) -> void:
+	if _vaart == null or not _vaart.ready_to_sail:
+		return
+	var mirror := _vaart.water.refl_vp
+	mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if _screen.visible or _instellingen.is_open() or get_window().mode == Window.MODE_MINIMIZED:
+		return
+	_elapsed += delta
+	if _elapsed < 1.0 / 30.0:
+		return
+	_vaart.advance(1.0 / 15.0 if _elapsed >= 2.0 / 30.0 else 1.0 / 30.0)
+	_elapsed = fmod(_elapsed, 1.0 / 30.0)
+	if Grafisch.wil("waterspiegel"):
+		mirror.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _build_home() -> Control:
@@ -324,7 +344,6 @@ func _entry(title: String, text: String, enabled: bool) -> Button:
 func _show_sub(focus: Button) -> void:
 	_home.visible = false
 	_screen.visible = true
-	_film.paused = true
 	_sub.visible = true
 	if focus != null:
 		focus.grab_focus.call_deferred()
@@ -333,7 +352,6 @@ func _show_sub(focus: Button) -> void:
 func _show_home() -> void:
 	_sub.visible = false
 	_screen.visible = false
-	_film.paused = false
 	_clear_sub("")
 	_home.visible = true
 	_first_button.grab_focus.call_deferred()
