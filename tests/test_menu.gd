@@ -78,7 +78,7 @@ func _run() -> void:
 
 	var venster: Control = current_scene._frame
 	var view: SubViewport = current_scene._view
-	_assert(view.own_world_3d and view.get_texture() == venster.texture, "eigen 3D-wereld in het menu")
+	_assert(view.world_3d != root.find_world_3d() and view.get_texture() == venster.texture, "eigen 3D-wereld in het menu")
 	_assert(absf(venster.size.x - current_scene.size.x * 0.75) < 1 and venster.size.y > 0, "livebeeld beslaat driekwart van de breedte")
 	var kaarten: Control = current_scene._home.get_child(0)
 	_assert(kaarten.get_combined_minimum_size().x <= 1280.0 - 96.0, "spelvormen passen op het scherm (%d px)" % int(kaarten.get_combined_minimum_size().x))

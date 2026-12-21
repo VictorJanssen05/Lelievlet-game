@@ -65,7 +65,7 @@ func _build_background() -> void:
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame.anchor_left = 0.25
 	_view = SubViewport.new()
-	_view.own_world_3d = true
+	_view.world_3d = World3D.new()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_view.gui_disable_input = true
 	_frame.add_child(_view)

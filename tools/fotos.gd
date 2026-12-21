@@ -4,9 +4,9 @@ func _initialize():
 func run():
 	create_timer(8.0).timeout.connect(func(): quit(2))
 	change_scene_to_file("res://scenes/menus/main_menu.tscn")
-	for i in 58:
+	for i in 36:
 		await process_frame
-		if i in [12,35,55]:
+		if i in [12,24,34]:
 			await RenderingServer.frame_post_draw
 			var v=current_scene._vaart
 			print("MENU ",v.phys.pos," ",v.env.sim_time," ",v.light.period," ",v.phys.u," ",v.camera.global_basis.x.dot(v.phys.get_forward_xz()))
