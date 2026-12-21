@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Server op internet staat vanzelf in "Samen zeilen" (Claude)
+- Victor wil dat kinderen vanuit huis meedoen zonder iets extra's te installeren. `NetZoeker` haalt `internet-servers.json` uit de repo (raw.githubusercontent, bewaard in `user://` voor als GitHub weg is) en stuurt die servers rechtstreeks "wie is er?". Antwoordt er een, dan staat hij in de lijst zoals een server op de wifi.
+- Adres = IP of naam (DNS wordt op de achtergrond opgezocht), eventueel met `:poort`; hooguit 8 servers. De lijst is nu leeg: vul het adres in zodra de router klaar is.
+- Op de router van de server: UDP 48777 (gevonden worden) en 48780 (het spel) doorsturen. Uitleg in `server/SERVER-LEESMIJ.txt`. Test in `tests/test_net.gd` (`_internet_lijst`).
+
 ### 2026-12-21 — Gewicht van roer en helmstok bij een losgelaten helmstok (Claude)
 - **Probleem (Victor):** grootzeil los en fok strak, en het roer losgelaten: de boot viel af tot een gijp. Het vrije roer liep tot 28° mee met de stroming, omdat alleen de waterkracht (1-7 Nm) aan de roeras trok.
 - **Ontbrak:** het gewicht. Het roerblad is van staal (handboek blz. 40: 520 x 410 x 5,5 mm) en de roeras helt ~37°, dus het zware blad hangt het laagst als het roer midden staat. Dat geeft ~14 Nm x sin(roerhoek) terug naar het midden; bij helling trekt het naar lij.

@@ -74,6 +74,7 @@ func _run() -> void:
 	await _samen()
 	await _host_stopt()
 	await _los_proces()
+	await _internet_lijst()
 	await _echt_spel()
 	print("DONE: %d failure(s)" % _fouten)
 	quit(1 if _fouten > 0 else 0)
@@ -323,6 +324,24 @@ func _los_proces() -> void:
 	if OS.is_process_running(pid):
 		OS.kill(pid)
 	a.free()
+	z.free()
+
+
+func _internet_lijst() -> void:
+	print("-- servers op internet uit internet-servers.json")
+	var z := NetZoeker.new()
+	root.add_child(z)
+	_assert(not z.zet_internet_lijst("geen json") and z.zet_internet_lijst(FileAccess.get_file_as_string("res://internet-servers.json")),
+		"internet-servers.json in de repo is een geldige lijst")
+	_assert(z.zet_internet_lijst('{"servers": [{"adres": "localhost:48780"}, {"adres": "1.2.3.4"}, {"adres": "kapot adres"}]}') \
+		and z.internet == ["localhost", "1.2.3.4"], "lijst gelezen, kapotte adressen eruit (%s)" % [z.internet])
+	var ips: Array[String] = []
+	for i in 40:
+		ips = z._internet_ips()
+		if ips.size() == 2:
+			break
+		await _wacht(0.1)
+	_assert(ips.has("1.2.3.4") and ips.has("127.0.0.1"), "naam opgezocht zonder te wachten (%s)" % [ips])
 	z.free()
 
 
