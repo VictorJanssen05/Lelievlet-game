@@ -52,19 +52,9 @@ func on_pier(x: float, z: float) -> bool:
 	return site.on_jetty(x, z)
 
 
-## height of the ground mesh (same grid as WorldBuilder._build_terrain, bilinear) so the feet stand on what you see
+## height of the ground mesh (same grid as WorldBuilder._build_terrain / GrondMesh, bilinear) so the feet stand on what you see
 func ground_mesh_h(x: float, z: float) -> float:
-	var n := WorldBuilder.GROUND_SEG
-	var size := LakeData.SDF_SIZE
-	var cell := size / float(n)
-	var fx := clampf((x + size * 0.5) / cell, 0.0, n - 1e-4)
-	var fz := clampf((z + size * 0.5) / cell, 0.0, n - 1e-4)
-	var i := int(fx); var j := int(fz)
-	var u := fx - i; var v := fz - j
-	var h := func(a: int, b: int) -> float:
-		var px := -size * 0.5 + a * cell; var pz := -size * 0.5 + b * cell
-		return main.lake.ground_h(px, pz, main.lake.land_sdf(px, pz))
-	return lerpf(lerpf(h.call(i, j), h.call(i + 1, j), u), lerpf(h.call(i, j + 1), h.call(i + 1, j + 1), u), v)
+	return GrondMesh.loop_h(main.lake, x, z)
 
 
 ## what is under your feet: {h, water} (water = too deep to stand: swim)

@@ -129,6 +129,11 @@ func _plekken(lake: LakeData, site: MaasgroepSite, vrij: Array) -> Dictionary:
 static func _mag(lake: LakeData, site: MaasgroepSite, vrij: Array, x: float, z: float, s: float) -> bool:
 	if site.contains(x, z, 8.0) or (s < 25.0 and lake.is_beach(x, z, s)):
 		return false
+	# landgebruik uit OpenStreetMap: geen bomen op straten, paden, sportvelden en in de stad;
+	# op grasland en in parken alleen de strook langs het water
+	var l := lake.lu_at(x, z)
+	if l == 3 or l == 4 or l == 6 or (l == 2 and s > 13.0):
+		return false
 	var p := Vector2(x, z)
 	for v: Array in vrij:
 		if Geometry2D.get_closest_point_to_segment(p, v[0], v[1]).distance_to(p) < v[2]:

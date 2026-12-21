@@ -16,6 +16,6 @@
 		{"type": "finish", "x": 335, "z": 223, "width": 26}
 	],
 	"penalties": {"buoy_hit_s": 5},
-	"stars": {"3": 360, "2": 440, "1": 600},
+	"stars": {"3": 325, "2": 440, "1": 600},
 	"time_limit_s": 660
 }

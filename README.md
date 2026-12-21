@@ -122,7 +122,8 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/tes
 project.godot                     Godot 4.8 projectconfiguratie
 data/
   lelievlet.json                  3D STL-onderdelen + 58 rompspanten
-  plas.json                       512×512 Kralingse Plas SDF, landgebruik & POI's
+  plas.json                       1024×1024 Kralingse Plas SDF uit OpenStreetMap, landgebruik & POI's (tools/kaart/maak_plas.py)
+  stad.json                       gebouwen rond de plas + skyline (3D Rotterdam + 3D BAG, tools/kaart/maak_stad.py)
   vlet_physics.json               Alle scheepsbouwkundige VletSim-parameters
 shaders/
   water.gdshader                  8 Gerstner-golven, Kelvin-zog, vlagen, rimpels, schuim

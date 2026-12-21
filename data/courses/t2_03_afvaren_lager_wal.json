@@ -12,6 +12,6 @@
 		{"type": "finish", "x": 44.0, "z": 101.9, "heading_deg": 170, "width": 30, "label": "Vrij!"}
 	],
 	"penalties": {"buoy_hit_s": 5},
-	"stars": {"3": 55, "2": 75, "1": 120},
+	"stars": {"3": 48, "2": 75, "1": 120},
 	"time_limit_s": 150
 }

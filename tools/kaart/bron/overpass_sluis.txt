@@ -1,0 +1,12 @@
+[out:json][timeout:60];
+(
+ way(id:617002866,617002885,451455537,135594045);
+ nwr["waterway"="lock_gate"](51.930,4.498,51.938,4.508);
+ nwr["name"="Uitkijktoren"](51.930,4.498,51.940,4.512);
+ nwr["name"="Maasgroep 18"](51.930,4.498,51.940,4.512);
+ nwr["name"~"[Kk]limbos|Fun Forest"](51.920,4.495,51.950,4.535);
+ nwr["sport"="tennis"](51.920,4.495,51.950,4.535);
+ nwr["man_made"="bridge"](51.930,4.498,51.938,4.508);
+ way["bridge"](51.931,4.499,51.937,4.507);
+);
+out geom;
