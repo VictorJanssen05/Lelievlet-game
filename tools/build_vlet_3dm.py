@@ -361,7 +361,8 @@ def build(objs):
         v, n, f = get(i)
         # niet decimeren: de dunne platen scheuren daarvan (omgeklapte driehoeken, Victor zag stekels)
         lo.add_split(v, n, f, plate_colours(v, f))
-    for ids, col in [(STRIPE, YEL), ([216, 217, 218], BEIGE), ([139, 140], THWART), ([166, 200], BEIGE)]:
+    # vlonders, spanten en zwaardkast ook: zonder bodem keek je door de romp heen het water in (Victor, 21-12-2026)
+    for ids, col in [(STRIPE, YEL), ([216, 217, 218], BEIGE), ([139, 140], THWART), ([166, 200], BEIGE), (FLOORS, FLOOR), (BEIGES, BEIGE)]:
         for i in ids:
             v, n, f = get(i)   # ook niet decimeren: dolboord en dekken scheuren dan net zo
             lo.add(v, n, f, col)

@@ -48,6 +48,10 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Geen water meer in de AI-boten (Claude)
+- Het lichte rompmodel van de andere boten (`vhull_lo`, `tools/build_vlet_3dm.py`) had geen vlonders, spanten en
+  zwaardkast: je keek door de romp heen het water in. Die zitten er nu in (niet gedecimeerd, net als de platen).
+
 ### 2026-12-21 — Windgolven op de plas volgens het golfmodel van een vriend, eigen golf, AI-boten op fysica (Claude)
 - **Windgolven** (`scripts/core/golf_veld.gd`, naar golfgroei.m / beaufort.m / strijklengte.m / golfveld_init.m):
   groeikrommen van Young & Verhagen (ook voor het IJsselmeer) met diepte uit de bodem van de plas, strijklengte per punt
