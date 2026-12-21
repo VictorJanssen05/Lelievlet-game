@@ -92,9 +92,10 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	boat_waves.name = "Bootgolven"
 	add_child(boat_waves)
 	boat_waves.setup(int(Grafisch.wil("bootgolven")))
+	var bw_drawn := boat_waves.texture() != null
 	for m in [mat_inner, mat_outer]:
-		m.set_shader_parameter("u_bw_on", boat_waves.on)
-		if boat_waves.on:
+		m.set_shader_parameter("u_bw_on", bw_drawn)
+		if bw_drawn:
 			m.set_shader_parameter("u_bw", boat_waves.texture())
 
 	sync_wave_uniforms()
@@ -218,12 +219,13 @@ func clear_wake() -> void:
 		boat_waves.clear()
 
 
-## Boat waves (scripts/render/boat_waves.gd): press = hull sources of the boat that makes them,
-## center = where the square of computed waves goes. Call once per frame after the boat moved.
-func update_boat_waves(t: float, center: Vector2, press: Array[Vector3]) -> void:
+## Boat waves (scripts/render/boat_waves.gd): boats = [{id, press, vel}] (player first, id "self"),
+## center = where the square of drawn waves goes, points = where the player's hull samples the water.
+## Call once per frame after the boats moved.
+func update_boat_waves(t: float, center: Vector2, boats: Array, points: PackedVector2Array) -> void:
 	if boat_waves == null or not boat_waves.on:
 		return
-	boat_waves.update(t, center, press)
+	boat_waves.update(t, center, boats, points)
 	var dom := boat_waves.domain()
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_bw_dom", dom)

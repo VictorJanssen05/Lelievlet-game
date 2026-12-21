@@ -771,6 +771,7 @@ func update_world(sim_t: float, dt: float) -> void:
 		var dx := -sin(th) * float(a_d["rx"]) * signf(float(a_d["sp"]))
 		var dz := cos(th) * float(a_d["rz"]) * signf(float(a_d["sp"]))
 		var hd := atan2(dx, -dz)
+		a_d["vel"] = Vector2(dx, dz) * absf(float(a_d["sp"])) * 60.0 * 0.03   # m/s, for its boat waves
 		var y := env.water_height(x, z, env.sim_time)
 		var fa := wv.x * sin(hd) + wv.y * -cos(hd)
 		var fr := wv.x * cos(hd) + wv.y * sin(hd)

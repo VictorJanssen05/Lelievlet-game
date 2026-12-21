@@ -27,6 +27,9 @@ var n_tris: int = 0
 
 # Local 5x3 Gerstner wave height patch cache (fast bilinear wave surface, <1 mm error)
 var _wh_patch: PackedFloat32Array = PackedFloat32Array()
+## Extra water height (m) at the 15 patch points from other sources than the wind waves: the waves that
+## boats make (scripts/render/boat_waves.gd). Same order as the patch (patch_point). Empty = none.
+var extra_wh: PackedFloat32Array = PackedFloat32Array()
 
 # Reference upright values (calibrated at exact static rest)
 var ref_bow_proj_area: float = 0.08
@@ -398,12 +401,15 @@ func _calibrate_upright_reference() -> void:
 
 func _sample_wave_patch(pos_w: Vector3, basis_w: Basis, env: EnvState) -> void:
 	var t := env.sim_time
-	for iz in range(3):
-		var lz := -0.95 + float(iz) * 0.95
-		for ix in range(5):
-			var lx := -2.85 + float(ix) * 1.425
-			var wp := pos_w + basis_w * Vector3(lx, 0.0, lz)
-			_wh_patch[iz * 5 + ix] = env.water_height(wp.x, wp.z, t)
+	var extra := extra_wh.size() >= 15
+	for i in range(15):
+		var wp := patch_point(i, pos_w, basis_w)
+		_wh_patch[i] = env.water_height(wp.x, wp.z, t) + (extra_wh[i] if extra else 0.0)
+
+
+## World position of water sample i (0..14) of the patch under the hull: 5 along x, 3 across.
+static func patch_point(i: int, pos_w: Vector3, basis_w: Basis) -> Vector3:
+	return pos_w + basis_w * Vector3(-2.85 + float(i % 5) * 1.425, 0.0, -0.95 + float(i / 5) * 0.95)
 
 
 ## Update continuous open-boat flooding (broad-crested weir inflow) and bailing ("hozen", -24 kg/s).

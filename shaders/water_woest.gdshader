@@ -280,14 +280,16 @@ void fragment() {
 			float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
 			wake_n = max(wake_n, st * exp(-dd * dd / (w * w)));
 		}
-		// Bow wave breaks where the computed boat waves get steep (slope ~0.3 is near breaking).
-		float bow = smoothstep(0.12, 0.30, length(bw_grad(wp)));
-		foam_w = max(max(wake_n * 0.55, bow * 0.8), smoothstep(0.06, 0.16, v_boat_h) * 0.7);
+		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
+		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
+		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
+		float bow = smoothstep(0.25, 0.42, length(bw_grad(wp)));
+		foam_w = bow * 0.8;
 		vec2 wg = vns_d(wp * 2.6 - wl * u_time * 1.4).yz * 0.28 + vns_d(wp * 5.8 + vec2(u_time * 1.1, -u_time * 0.9)).yz * 0.16;
-		rp += wg * (wake_n + bow) * 1.3;
+		rp += wg * bow * 1.3;
 	}
 
-	vec3 N = normalize(v_normal + wave_n + vec3(-rp.x, 0.0, -rp.y));
+	vec3 N = normalize(v_normal + wave_n + vec3(-rp.x, 0.0, -rp.y) * (1.0 - 0.7 * wake_n));
 	float ndv = max(dot(N, V), 0.0);
 	float fres = 0.025 + 0.975 * pow(max(1.0 - ndv, 0.0), 4.6);
 	vec3 R = reflect(-V, N);

@@ -788,10 +788,7 @@ func _process(delta: float) -> void:
 		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
 	world_builder.update_world(sim_t, dt)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
-	var golf_bron: Array[Vector3] = []
-	if not schip and not driving:
-		golf_bron = BoatWaves.hull_sources(phys.get_boat_transform(), phys.hydro)
-	water_sys.update_boat_waves(sim_t, Vector2(fx_pos.x, fx_pos.z), golf_bron)
+	_update_boat_waves(dt, fx_pos, not schip and not driving)
 	daylight.update(dt, env, water_sys)
 	var sun_tgt: Vector3 = walker.p if walking else fx_pos
 	sun.look_at_from_position(sun_tgt + sun_dir * 40.0, sun_tgt, Vector3.UP)
@@ -831,3 +828,38 @@ func _boot_spiegel(grp: Node3D) -> void:
 	rp.max_distance = 300.0
 	rp.cull_mask = 0xFFFFF & ~16 & ~4
 	grp.add_child(rp)
+
+
+## Boat waves: the player's boat and the nearest AI boats press on the water; the player's hull gets the
+## heights of the waves at its 15 water samples back (a frame or two late), so it rides other boats'
+## waves and its own old wake (scripts/render/boat_waves.gd).
+func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
+	var bw: BoatWaves = water_sys.boat_waves
+	if bw == null or not bw.on:
+		return
+	var boats: Array = []
+	var xf := phys.get_boat_transform()
+	if own:
+		var vw := phys.get_world_velocity()
+		var bow := xf.basis.x
+		boats.append({"id": "self", "press": bw.player_sources(xf, phys.hydro, dt), "vel": Vector2(vw.x, vw.z),
+			"pose": Vector3(xf.origin.x, xf.origin.z, atan2(bow.z, bow.x))})
+	var near: Array = []
+	for i in range(world_builder.ai_boats.size()):
+		var a_d: Dictionary = world_builder.ai_boats[i]
+		var grp: Node3D = a_d["b"]["group"]
+		var d := Vector2(grp.position.x - center.x, grp.position.z - center.z).length()
+		if d < 110.0:
+			near.append([d, i])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for k in range(mini(near.size(), BoatWaves.SLOTS - 1)):
+		var a_d: Dictionary = world_builder.ai_boats[near[k][1]]
+		var grp: Node3D = a_d["b"]["group"]
+		boats.append({"id": "ai%d" % near[k][1], "press": BoatWaves.generic_sources(grp.transform), "vel": a_d.get("vel", Vector2.ZERO)})
+	var pts := PackedVector2Array()
+	var basis := xf.basis
+	for i in range(15):
+		var p := HullHydrostatics.patch_point(i, xf.origin, basis)
+		pts.append(Vector2(p.x, p.z))
+	water_sys.update_boat_waves(sim_t, Vector2(center.x, center.z), boats, pts)
+	phys.hydro.extra_wh = bw.felt if own else PackedFloat32Array()
