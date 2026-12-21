@@ -539,6 +539,7 @@ func _setup_target_prop(with_collision: bool) -> void:
 	}
 	target_props.build(fake_course)
 	target_props.set_next(0)
+	target_props.set_guides_visible(with_collision)
 	target_props.update_props(env, env.sim_time)
 
 
@@ -643,7 +644,7 @@ func _process(delta: float) -> void:
 func _sync_boat_visuals() -> void:
 	var grp: Node3D = player_boat["group"]
 	grp.transform = phys.get_boat_transform()
-	boat_builder.pose_boat_fsi(player_boat["parts"], phys, env.sim_time, heatmap_on, streamlines_on)
+	boat_builder.pose_boat_fsi(player_boat["parts"], phys, env.sim_time, heatmap_on, streamlines_on, float(input_state.get("main_roll", 0.0)), float(input_state.get("jib_roll", 0.0)))
 
 
 func _update_camera(dt: float) -> void:
@@ -810,7 +811,7 @@ func _build_ui() -> void:
 	_controls_panel.offset_left = -244
 	_controls_panel.offset_right = -16
 	_controls_panel.offset_top = 16
-	_controls_panel.offset_bottom = 326
+	_controls_panel.offset_bottom = 302
 	root_ctrl.add_child(_controls_panel)
 
 	# Rechtsonder (boven de afspeelbalk): Compacte Coach-box voor "Nu jij!"-modus

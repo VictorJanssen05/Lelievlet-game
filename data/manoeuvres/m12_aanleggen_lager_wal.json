@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "lager",
     "label": "Steiger (Lagerwal)",
-    "offset_from_start": [17.21, 12.22],
+    "offset_from_start": [26.76, 2.72],
     "dir": [0.7071, 0.7071],
     "normal": [-0.7071, 0.7071],
     "side": "port",
@@ -18,7 +18,7 @@
     "bow_either_way": true,
     "max_angle_deg": 25.0
   },
-  "korte_uitleg": "Vaar halve wind langs de steiger, draai bij je punt tegen de wind in (zeilen nog omhoog, fok klappert!), strijk pas bij 10° het grootzeil, zet daarna fok bak tot loodrecht voor de wind, strijk de fok, en gooi op het juiste moment je roer helemaal plat zodat je parallel met heel lage snelheid naast de steiger uitkomt!",
+  "korte_uitleg": "Vaar halve wind langs de steiger met genoeg ruimte (~18 m!), draai tegen de wind in (fok klappert!), strijk bij 10° rustig het grootzeil (8 s) met de grootschoot strak vast, rol het grootzeil netjes op (5 s), zet dan pas fok bak tot voor de wind voor een lange rak recht op de steiger af, strijk de fok, en gooi je roer plat zodat je precies parallel en in dezelfde richting (+90°) naast de steiger eindigt!",
   "start_setup": {
     "wind_speed": 4.8,
     "wind_from_deg": 225.0,
@@ -34,50 +34,51 @@
     {
       "t_start": 0.0,
       "t_end": 5.5,
-      "titel": "1. Halve wind langs de steiger & punt uitkiezen",
-      "tekst": "De steiger ligt loodrecht op de wind en de wind waait recht op de steiger af! Vaar op halve wind (90°) parallel langs de steiger en kies precies het punt uit waar je wilt aanleggen. Stootwillen hangen klaar!",
+      "titel": "1. Halve wind langs de steiger (veel ruimte!)",
+      "tekst": "De steiger ligt loodrecht op de wind en de wind waait recht op de steiger af! Vaar op halve wind (90°) parallel langs de steiger met ruim 15–18 meter afstand tot de lagerwal en kies precies het punt uit waar je wilt aanleggen. Stootwillen hangen klaar!",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Halve wind (90°) parallel langs de steiger · Punt uitkiezen",
+      "controls_hint": "Halve wind (90°) · Ruim afstand tot lagerwal (~18 m) · Punt uitkiezen",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 90.0, "sheet": 0.48, "jib_sheet": 0.48, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 5.5,
-      "t_end": 14.0,
-      "titel": "2. Indraaien (fok klappert!) → bij 10° grootzeil strijken",
-      "tekst": "Draai tegen de wind in — laat de zeilen NOG NIET zakken tijdens het indraaien, laat de fok lekker klapperen! Pas zodra je scherp aan de wind op zo'n 10° van de wind ligt, laat je het grootzeil helemaal zakken (toets 7).",
+      "t_end": 23.5,
+      "titel": "2. Indraaien → grootzeil strijken (8 s) & oprollen (5 s)",
+      "tekst": "Draai tegen de wind in terwijl de fok helemaal los klappert (0% aangetrokken), zodat je zo langzaam mogelijk uit de wind draait. Zodra je op 10° van de wind ligt, zet je de grootschoot strak vast en strijk je het grootzeil rustig in 8 seconden. Daarna rolt de stuurman (achterste poppetje) het grootzeil in 5 seconden netjes op de giek — pas daarna mag de fok bak!",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Eerst indraaien met fok klapperend → pas bij 10° grootzeil strijken (7)",
+      "controls_hint": "Fok 0% aangetrokken (los!) · Grootschoot strak · Strijken (8 s) · Oprollen (5 s)",
       "demo_actions": [
-        {"type": "hold_twa", "t_from": 5.5, "t_to": 10.5, "twa_deg": 10.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 1.0, "jib_hoist": 1.0},
-        {"type": "hold_twa", "t_from": 10.5, "t_to": 14.0, "twa_deg": 10.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0}
+        {"type": "hold_twa", "t_from": 5.5, "t_to": 10.5, "twa_deg": 10.0, "sheet": 1.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 1.0, "jib_hoist": 1.0, "main_roll": 0.0},
+        {"type": "hold_twa", "t_from": 10.5, "t_to": 18.5, "twa_deg": 10.0, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist_start": 1.0, "main_hoist_end": 0.0, "jib_hoist": 1.0, "main_roll": 0.0},
+        {"type": "hold_twa", "t_from": 18.5, "t_to": 23.5, "twa_deg": 10.0, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0, "main_roll_start": 0.0, "main_roll_end": 1.0}
       ]
     },
     {
-      "t_start": 14.0,
-      "t_end": 30.5,
-      "titel": "3. Fok bak → loodrecht voor de wind → fok strijken",
-      "tekst": "Pas zodra het grootzeil helemaal beneden is, begin je met fok bak (F)! Draai door tot je perfect loodrecht op de steiger staat en dus perfect voor de wind (180°) vaart. Maak een beetje vaart zodat je roer goed pakt en laat dan de fok helemaal zakken (toets 8).",
+      "t_start": 23.5,
+      "t_end": 62.5,
+      "titel": "3. Fok bak → lange rak voor de wind → fok strijken & oprollen",
+      "tekst": "Pas nu het grootzeil helemaal opgerold op de giek ligt, gaat de fok bak (F) met het roer helemaal plat! Zodra je perfect voor de wind (180°) vaart, zet je het roer snel weer helemaal recht en vaar je een lange rak richting de lagerwal. Daarna strijk je de fok (toets 8) en rolt het voorste poppetje hem in 3 seconden op het voordek netjes op.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Fok bak (F) → perfect voor de wind (180°) → beetje vaart → fok strijken (8)",
+      "controls_hint": "Fok bak + roer plat → bij 180° roer snel recht! → fok strijken (8) & 3 s oprollen",
       "demo_actions": [
-        {"type": "set_trim", "t_from": 14.0, "t_to": 21.5, "sheet": 0.78, "jib_sheet": 0.16, "jib_mode": "bak", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0},
-        {"type": "rudder", "t_from": 14.0, "t_to": 21.5, "value": -1.0},
-        {"type": "hold_twa", "t_from": 21.5, "t_to": 29.5, "twa_deg": 178.0, "sheet": 0.78, "jib_sheet": 0.65, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0},
-        {"type": "hold_twa", "t_from": 29.5, "t_to": 30.5, "twa_deg": 178.0, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0}
+        {"type": "bear_away_bak", "t_from": 23.5, "t_to": 57.5, "dir": -1.0, "target_twa_deg": 178.0, "release_twa_deg": 168.0, "bak_jib_sheet": 0.16, "run_jib_sheet": 0.50, "sheet": 0.0, "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0, "main_roll": 1.0, "jib_roll": 0.0},
+        {"type": "hold_twa", "t_from": 57.5, "t_to": 59.5, "twa_deg": 178.0, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 0.0},
+        {"type": "hold_twa", "t_from": 59.5, "t_to": 62.5, "twa_deg": 178.0, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll_start": 0.0, "jib_roll_end": 1.0}
       ]
     },
     {
-      "t_start": 30.5,
-      "t_end": 46.5,
-      "titel": "4. Roer helemaal plat → parallel naast de steiger!",
-      "tekst": "Kies het juiste moment om op te draaien en gooi je roer helemaal plat (vol uitslaan)! Draai door tot je parallel aan de steiger ligt met stootwillen aan de kant en hele lage snelheid (km/u loodrecht tegen de steiger!).",
+      "t_start": 62.5,
+      "t_end": 77.5,
+      "titel": "4. Roer helemaal plat → precies parallel (+90°) aanleggen!",
+      "tekst": "Gooi je roer helemaal plat om op te draaien naar dezelfde richting als bij de start (+90°). Zet het roer precies op tijd weer recht zodat je kaarsrecht parallel naast de steiger eindigt met stootwillen aan de kant en lage snelheid (km/u loodrecht tegen de steiger!).",
       "camera_preset": "stuurman",
-      "controls_hint": "Roer helemaal plat → draaien tot parallel naast de steiger (lage km/u!)",
+      "controls_hint": "Roer helemaal plat → precies parallel (+90°) in dezelfde richting!",
       "demo_actions": [
-        {"type": "set_trim", "t_from": 30.5, "t_to": 46.5, "sheet": 0.78, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0},
-        {"type": "rudder", "t_from": 30.5, "t_to": 46.5, "value": -1.0}
+        {"type": "set_trim", "t_from": 62.5, "t_to": 77.5, "sheet": 0.0, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 1.0},
+        {"type": "rudder", "t_from": 62.5, "t_to": 71.2, "value": 1.0},
+        {"type": "rudder", "t_from": 71.2, "t_to": 77.5, "value": 0.0}
       ]
     }
   ],

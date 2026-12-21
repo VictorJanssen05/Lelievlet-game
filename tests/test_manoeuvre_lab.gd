@@ -158,9 +158,11 @@ func _run() -> void:
 	await _wait(2)
 	_assert(lab.dock_checker != null and lab.dock_checker.kind == "dock", "M12 (Lagerwal) bouwt steiger + aanlegvak")
 	_assert(lab.dock_checker.zone["normal"].dot(lab.env.wind_vec()) < -0.5, "M12 steiger staat aan de lijzijde (echte lagerwal)")
+	_assert(not lab.target_props._beam.visible and not lab.target_props._tag.visible and not (lab.target_props._zones[0]["node"] as Node3D).visible, "Uitleg verbergt lichtkolom, zwevende tekst en aanlegvlak")
 	lab.start_practice()
 	await _wait(2)
 	_assert(lab.phys.obstacles.size() == 1, "M12 'Nu jij!' zet botsbare steiger actief in BoatPhysics")
+	_assert(lab.target_props._beam.visible and lab.target_props._tag.visible and (lab.target_props._zones[0]["node"] as Node3D).visible, "Oefenmodus toont lichtkolom, tekst en aanlegvlak")
 	lab.stop_practice()
 
 	lab.load_manoeuvre_by_id("M17")

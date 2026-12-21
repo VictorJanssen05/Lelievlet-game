@@ -21,6 +21,7 @@ var _beam: MeshInstance3D
 var _arrow: MeshInstance3D
 var _tag: Label3D
 var _next: int = -1
+var _guides_visible: bool = true
 var _mat_cache: Dictionary = {}
 var _zones: Dictionary = {}       # gate-index → {node: MeshInstance3D, mat: StandardMaterial3D, pos: Vector2}
 
@@ -103,6 +104,21 @@ func clear() -> void:
 	_next = -1
 
 
+func set_guides_visible(show: bool) -> void:
+	_guides_visible = show
+	var gates: Array = _course.get("gates", [])
+	var has_next := _next >= 0 and _next < gates.size()
+	if _beam != null:
+		_beam.visible = show and has_next
+	if _arrow != null:
+		_arrow.visible = show and has_next and not gates[_next]["type"] in ["mark", "mob"]
+	if _tag != null:
+		_tag.visible = show and has_next
+	for k in _zones:
+		var z: Dictionary = _zones[k]
+		(z["node"] as Node3D).visible = show
+
+
 ## Markeert doel `idx` als het volgende (lichtkolom, pijl en naambordje); -1 of voorbij het einde = verbergen.
 func set_next(idx: int) -> void:
 	_next = idx
@@ -110,9 +126,9 @@ func set_next(idx: int) -> void:
 		return
 	var gates: Array = _course.get("gates", [])
 	var show := idx >= 0 and idx < gates.size()
-	_beam.visible = show
-	_arrow.visible = show and not gates[idx]["type"] in ["mark", "mob"]
-	_tag.visible = show
+	_beam.visible = show and _guides_visible
+	_arrow.visible = show and _guides_visible and not gates[idx]["type"] in ["mark", "mob"]
+	_tag.visible = show and _guides_visible
 	if show:
 		var g: Dictionary = gates[idx]
 		_tag.text = str(g["label"])
@@ -252,6 +268,7 @@ func _add_dock_zone(gate_idx: int, g: Dictionary) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(c.x, 0.05, c.y)
 	mi.rotation.y = atan2(-dir.y, dir.x)
+	mi.visible = _guides_visible
 	add_child(mi)
 	_zones[gate_idx] = {"node": mi, "mat": m, "pos": c}
 

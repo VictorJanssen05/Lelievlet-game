@@ -256,6 +256,8 @@ static func default_input() -> Dictionary:
 		"piekeval": 0.55,
 		"main_hoist": 1.0,
 		"jib_hoist": 1.0,
+		"main_roll": 0.0,
+		"jib_roll": 0.0,
 		"outhaul": 0.50,
 		"jib_lead": 0.45,
 		"crew_trim_x": 0.0,
@@ -286,21 +288,34 @@ func compute_input(phys: BoatPhysics, env: EnvState, demo_t: float, dt: float) -
 			continue
 		if act.has("t_to") and demo_t >= float(act["t_to"]):
 			continue
+		var act_frac := step_frac
+		if act.has("t_from") and act.has("t_to"):
+			var af0 := float(act["t_from"])
+			var af1 := float(act["t_to"])
+			act_frac = clampf((demo_t - af0) / maxf(0.01, af1 - af0), 0.0, 1.0)
 		var atype := str(act.get("type", ""))
 		match atype:
 			"hold_twa":
-				_apply_hold_twa(inp, phys, env, act, dt, step_frac)
+				_apply_hold_twa(inp, phys, env, act, dt, act_frac)
 			"tack":
 				_apply_tack(inp, phys, env, act, dt)
 			"gybe":
 				_apply_gybe(inp, phys, env, act, dt)
 			"set_trim":
-				for k in ["sheet", "jib_sheet", "jib_mode", "board", "auto_hike", "crew_hike_z", "crew_trim_x", "bailing", "main_hoist", "jib_hoist"]:
+				for k in ["sheet", "jib_sheet", "jib_mode", "board", "auto_hike", "crew_hike_z", "crew_trim_x", "bailing", "main_hoist", "jib_hoist", "main_roll", "jib_roll"]:
 					if act.has(k):
 						inp[k] = act[k]
+				if act.has("main_hoist_start") and act.has("main_hoist_end"):
+					inp["main_hoist"] = lerpf(float(act["main_hoist_start"]), float(act["main_hoist_end"]), act_frac)
+				if act.has("main_roll_start") and act.has("main_roll_end"):
+					inp["main_roll"] = lerpf(float(act["main_roll_start"]), float(act["main_roll_end"]), act_frac)
+				if act.has("jib_roll_start") and act.has("jib_roll_end"):
+					inp["jib_roll"] = lerpf(float(act["jib_roll_start"]), float(act["jib_roll_end"]), act_frac)
 			"rudder":
 				inp["rudder"] = clampf(float(act.get("value", 0.0)), -1.0, 1.0)
 				inp["player"] = inp["rudder"]
+			"bear_away_bak":
+				_apply_bear_away_bak(inp, phys, env, act, dt)
 
 	# Pas eventueel actief "Wat gebeurt er als...?" experiment toe
 	var exp := get_active_experiment()
@@ -343,10 +358,41 @@ func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dic
 		inp["crew_trim_x"] = float(act["crew_trim_x"])
 	if act.has("bailing"):
 		inp["bailing"] = bool(act["bailing"])
-	if act.has("main_hoist"):
+	if act.has("main_hoist_start") and act.has("main_hoist_end"):
+		inp["main_hoist"] = lerpf(float(act["main_hoist_start"]), float(act["main_hoist_end"]), step_frac)
+	elif act.has("main_hoist"):
 		inp["main_hoist"] = float(act["main_hoist"])
+	if act.has("main_roll_start") and act.has("main_roll_end"):
+		inp["main_roll"] = lerpf(float(act["main_roll_start"]), float(act["main_roll_end"]), step_frac)
+	elif act.has("main_roll"):
+		inp["main_roll"] = float(act["main_roll"])
+	if act.has("jib_roll_start") and act.has("jib_roll_end"):
+		inp["jib_roll"] = lerpf(float(act["jib_roll_start"]), float(act["jib_roll_end"]), step_frac)
+	elif act.has("jib_roll"):
+		inp["jib_roll"] = float(act["jib_roll"])
 	if act.has("jib_hoist"):
 		inp["jib_hoist"] = float(act["jib_hoist"])
+
+
+func _apply_bear_away_bak(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:
+	# Afvallen naar voor de wind met fok bak en roer helemaal plat; zodra perfect voor de wind, roer snel recht!
+	var target_deg := float(act.get("target_twa_deg", 177.0))
+	var cur_twa_deg := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
+	for k in ["sheet", "board", "main_hoist", "jib_hoist", "main_roll", "jib_roll"]:
+		if act.has(k):
+			inp[k] = act[k]
+	var stop_deg := float(act.get("release_twa_deg", target_deg - 4.0))
+	if cur_twa_deg < stop_deg:
+		inp["jib_mode"] = "bak"
+		inp["jib_sheet"] = float(act.get("bak_jib_sheet", 0.16))
+		var rdir := float(act.get("dir", -1.0))
+		inp["rudder"] = clampf(rdir, -1.0, 1.0)
+		inp["player"] = inp["rudder"]
+	else:
+		# Perfect voor de wind: fok normaal en roer snel weer helemaal recht!
+		inp["jib_mode"] = "normal"
+		inp["jib_sheet"] = float(act.get("run_jib_sheet", 0.50))
+		_apply_hold_twa(inp, phys, env, {"twa_deg": target_deg, "sheet": inp["sheet"], "jib_sheet": inp["jib_sheet"]}, dt)
 
 
 func _apply_gybe(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:
