@@ -89,7 +89,8 @@ func start_on_jetty() -> void:
 	main.input_state["main_hoist"] = 0.0   # afgemeerd liggen de zeilen gestreken
 	main.input_state["jib_hoist"] = 0.0
 	var w := site.to_world(site.player_spawn.x, site.player_spawn.y)
-	_to_foot(Vector3(w.x, PIER_DECK, w.y), bh)
+	var langs := -site.u   # gezicht langs de steiger naar de kade, de vloot links of rechts van je
+	_to_foot(Vector3(w.x, PIER_DECK, w.y), atan2(langs.x, -langs.y))
 	if main.hud != null and main.hud.has_method("flash_tip"):
 		main.hud.flash_tip("Je staat op de steiger bij de vloot. Loop naar een vlet (WASD, Shift = rennen, spatie = springen) en stap in met Enter.")
 
