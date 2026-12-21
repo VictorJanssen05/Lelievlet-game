@@ -48,6 +48,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Kies je boot uit de vloot van zes (Claude)
+- `scripts/core/vloot.gd`: Cassiopeia (groen, 483), Andromeda (zwart, 1571), Gemini (bruin, 1572), Draak (rood, 95,
+  standaard), Hercules (geel, 1528), Orion (blauw, 94). Je herkent ze aan de kleur van het beslag en het zeilnummer.
+- Kiezen: "Jouw zeiler" > tabblad Boot (bewaard in `user://jouw_boot.json`).
+- Zeilnummers zijn nu elk getal (7-segment-cijfers, `BoatBuilder._draw_sail_number`), niet alleen 95.
+- De AI-boten zijn de andere boten van de vloot, met hun eigen beslagkleur, lelie en nummer.
+- Samen zeilen: de beslagkleur blijft de spelerkleur die de anderen ook zien; het zeilnummer is dat van je boot.
+
 ### 2026-12-21 — Geen water meer in de AI-boten (Claude)
 - Het lichte rompmodel van de andere boten (`vhull_lo`, `tools/build_vlet_3dm.py`) had geen vlonders, spanten en
   zwaardkast: je keek door de romp heen het water in. Die zitten er nu in (niet gedecimeerd, net als de platen).

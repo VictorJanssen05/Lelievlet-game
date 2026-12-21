@@ -39,8 +39,8 @@ static func oog_t(lengte: float) -> Array[float]:
 ## BoatBuilder._sail_uv_frame. Returns [albedo, dikte] ImageTextures.
 ## spiegel: for the starboard face (back mesh, whose UVs run 1 - u). Letters are always drawn
 ## mirrored in the image: both faces show the image flipped, so the number reads right on both.
-static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: bool, spiegel: bool) -> Array:
-	var key := "G%s%s%s%s%s" % [str(corners), str(frame), kleur.to_html(), logo, spiegel]
+static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: bool, spiegel: bool, nummer := "95") -> Array:
+	var key := "G%s%s%s%s%s%s" % [str(corners), str(frame), kleur.to_html(), logo, spiegel, nummer]
 	if _cache.has(key):
 		return _cache[key]
 	var t := _Tekening.new(frame, spiegel)
@@ -86,7 +86,7 @@ static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: boo
 		var ly := y0 + hoog * 0.72
 		var ny := y0 + hoog * 0.585
 		t.lelie(Vector2(0.5 * (_x_voor(a, d, c, ly) + _x_op(b, c, ly)), ly), 0.46)
-		t.nummer(Vector2(lerpf(_x_voor(a, d, c, ny), _x_op(b, c, ny), 0.55), ny), 0.30)
+		t.nummer(Vector2(lerpf(_x_voor(a, d, c, ny), _x_op(b, c, ny), 0.55), ny), 0.30 if nummer.length() <= 3 else 0.26, nummer)
 	var res := t.klaar()
 	_cache[key] = res
 	return res
@@ -257,10 +257,10 @@ class _Tekening:
 		alb.fill_rect(Rect2i(r.position.x, r.position.y + int(h * 0.75), r.size.x, maxi(1, int(h * 0.18))), Color(0.1, 0.2, 0.6))
 		dik.fill_rect(r, Color(0.6, 0, 0))
 
-	func nummer(p: Vector2, h_m: float) -> void:
+	func nummer(p: Vector2, h_m: float, tekst: String) -> void:
 		var c := px(p)
-		BoatBuilder._draw_sail_number_95(alb, c.x, c.y, m(h_m), true, SailArt.WIT)
-		BoatBuilder._draw_sail_number_95(dik, c.x, c.y, m(h_m), true, Color(0.8, 0, 0))
+		BoatBuilder._draw_sail_number(alb, c.x, c.y, m(h_m), true, SailArt.WIT, tekst)
+		BoatBuilder._draw_sail_number(dik, c.x, c.y, m(h_m), true, Color(0.8, 0, 0), tekst)
 
 	func klaar() -> Array:
 		alb.generate_mipmaps()

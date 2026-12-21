@@ -229,6 +229,7 @@ func _ready() -> void:
 	add_child(world_builder)
 
 	var boot_opts := {"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()}
+	boot_opts.merge(Vloot.opties(Vloot.gekozen()), true)
 	if net != null:
 		boot_opts.merge(NetSpel.eigen_opties(net))
 	player_boat = boat_builder.build_lelievlet(boot_opts)

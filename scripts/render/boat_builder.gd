@@ -324,41 +324,29 @@ static func _draw_fleur_de_lis(img: Image, cx: float, cy: float, sc: float, col:
 	_draw_filled_poly(img, bar, col)
 
 
-static func _draw_sail_number_95(img: Image, cx: float, cy: float, h_px: float, mirror_x: bool, col: Color) -> void:
-	# Draw crisp bold "95" using thick strokes so it reads cleanly on both faces
+## Zeilnummer (elk aantal cijfers) in dikke strepen, zodat het aan beide kanten van het zeil goed leest.
+const _SEG := {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
+	"6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}
+
+static func _draw_sail_number(img: Image, cx: float, cy: float, h_px: float, mirror_x: bool, col: Color, tekst: String) -> void:
 	var w_d := h_px * 0.55
 	var gap := h_px * 0.18
 	var stroke := h_px * 0.15
 	var sgn := -1.0 if mirror_x else 1.0
-	var pt := func(dx: float, dy: float) -> Vector2:
-		return Vector2(cx + dx * sgn, cy + dy)
-
-	# Digit "9" centered left
-	var x9 := -(w_d * 0.5 + gap * 0.5)
+	var n := tekst.length()
+	var breed := n * w_d + (n - 1) * gap
 	var top := -h_px * 0.5
-	var mid := 0.0
 	var bot := h_px * 0.5
-	var segs9 := [
-		[Vector2(x9 - w_d * 0.45, top), Vector2(x9 + w_d * 0.45, top)],
-		[Vector2(x9 - w_d * 0.45, top), Vector2(x9 - w_d * 0.45, mid)],
-		[Vector2(x9 + w_d * 0.45, top), Vector2(x9 + w_d * 0.45, bot)],
-		[Vector2(x9 - w_d * 0.45, mid), Vector2(x9 + w_d * 0.45, mid)],
-		[Vector2(x9 - w_d * 0.45, bot), Vector2(x9 + w_d * 0.45, bot)],
-	]
-	for seg in segs9:
-		_draw_thick_line(img, pt.call(seg[0].x, seg[0].y), pt.call(seg[1].x, seg[1].y), col, stroke * 0.5)
-
-	# Digit "5" centered right
-	var x5 := +(w_d * 0.5 + gap * 0.5)
-	var segs5 := [
-		[Vector2(x5 - w_d * 0.45, top), Vector2(x5 + w_d * 0.45, top)],
-		[Vector2(x5 - w_d * 0.45, top), Vector2(x5 - w_d * 0.45, mid)],
-		[Vector2(x5 - w_d * 0.45, mid), Vector2(x5 + w_d * 0.45, mid)],
-		[Vector2(x5 + w_d * 0.45, mid), Vector2(x5 + w_d * 0.45, bot)],
-		[Vector2(x5 - w_d * 0.45, bot), Vector2(x5 + w_d * 0.45, bot)],
-	]
-	for seg in segs5:
-		_draw_thick_line(img, pt.call(seg[0].x, seg[0].y), pt.call(seg[1].x, seg[1].y), col, stroke * 0.5)
+	for i in n:
+		var segs: String = _SEG.get(tekst[i], "")
+		var xc := -breed * 0.5 + w_d * 0.5 + i * (w_d + gap)
+		var l := xc - w_d * 0.45
+		var r := xc + w_d * 0.45
+		var lijnen := {"a": [l, top, r, top], "b": [r, top, r, 0.0], "c": [r, 0.0, r, bot], "d": [l, bot, r, bot],
+			"e": [l, 0.0, l, bot], "f": [l, top, l, 0.0], "g": [l, 0.0, r, 0.0]}
+		for sg in segs:
+			var q: Array = lijnen[sg]
+			_draw_thick_line(img, Vector2(cx + float(q[0]) * sgn, cy + float(q[1])), Vector2(cx + float(q[2]) * sgn, cy + float(q[3])), col, stroke * 0.5)
 
 
 static func _sail_uv_frame(corners: Array) -> Dictionary:
@@ -886,8 +874,9 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["mast_x"] = mast_x
 	parts["boom_y"] = boom_y
 	# front mesh = port face (UVs as is), back mesh = starboard face (UVs mirrored)
-	var port_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, false)
-	var stbd_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, true)
+	var nummer := str(opts.get("nummer", "95"))
+	var port_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, false, nummer)
+	var stbd_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, true, nummer)
 	var main_sail := _create_sail_node(mc, port_t, stbd_t, false)
 	if bool(opts.get("fsi", false)):
 		# FSI sails live directly in boat-local coordinates so cloth nodes map 1-to-1!
