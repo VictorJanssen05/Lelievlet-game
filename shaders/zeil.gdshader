@@ -36,16 +36,26 @@ void fragment() {
 	vec2 phase = UV * vec2(186.0, 254.0) + 4.0 * sin(UV.yx * vec2(17.0, 12.0));
 	vec2 visible_fold = 1.0 - smoothstep(vec2(0.55), vec2(2.8), fwidth(phase));
 	vec2 wrinkle = sin(phase) * visible_fold * (0.024 + 0.075 * (1.0 - d)) * smoothstep(0.05, 0.34, d);
-	vec3 n = normalize(vec3(wrinkle + w.xy * u_weving_sterkte * wfade + vec2(ddx, ddy) * u_naad_relief, 1.0));
-	NORMAL_MAP = n * 0.5 + 0.5;
+	// FSI cloth meshes have no fixed tangent frame. Derive warp and weft
+	// from the *deformed* triangle, including mirrored UVs on the back.
+	vec3 dp1 = dFdx(VERTEX), dp2 = dFdy(VERTEX);
+	vec2 uv1 = dFdx(UV), uv2 = dFdy(UV);
+	vec3 a = cross(dp2, NORMAL), b = cross(NORMAL, dp1);
+	vec3 warp = a * uv1.x + b * uv2.x;
+	vec3 weft = a * uv1.y + b * uv2.y;
+	float inv = inversesqrt(max(max(dot(warp, warp), dot(weft, weft)), 1e-20));
+	vec2 slope = wrinkle + w.xy * u_weving_sterkte * wfade + vec2(ddx, ddy) * u_naad_relief;
+	NORMAL = normalize(NORMAL + (warp * slope.x + weft * slope.y) * inv * (1.0 - u_heatmap_blend));
 
 	vec3 base = mix(tex, mix(tex * 0.28, COLOR.rgb, 0.86), u_heatmap_blend);
-	ALBEDO = base;
+	float eye = 1.0 - smoothstep(0.01, 0.18, d);
+	ALBEDO = base * (1.0 - 0.055 * (1.0 - d) * (1.0 - u_heatmap_blend));
 	float cloth = u_ruwheid * texture(u_ruw, wuv).r;
 	ROUGHNESS = clamp(cloth + 0.09 * (1.0 - d) + 0.04 * (1.0 - wfade), 0.32, 0.92);
 	SPECULAR = 0.32;
-	METALLIC = 0.0;
-	RIM = u_rim;
+	METALLIC = eye * (1.0 - u_heatmap_blend);
+	ROUGHNESS = mix(ROUGHNESS, 0.28, METALLIC);
+	RIM = u_rim * d;
 	RIM_TINT = u_rim_tint;
 
 	// Doorlicht: het licht neemt de kleur van het doek aan; dubbele lagen (naden, tape, latzakken,

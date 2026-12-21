@@ -20,10 +20,13 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	VERTEX = o + (VERTEX - o) * groot;
 	float v = textureLod(t_ruis, VERTEX.xz * 0.06 - vec2(0.9, 0.4) * TIME * 0.11, 0.0).r;
+	// Different leaf spans per shoot. Keep the stalk fixed during flutter.
+	float tip = 1.0 - (UV.y - q.y) / q.w;
+	VERTEX = o + (VERTEX - o) * (0.83 + 0.32 * v_r);
 	float zw = 0.5 + v;
 	float h = max(VERTEX.y - voet.y, 0.0);
 	VERTEX += vec3(sin(TIME * 1.3 + VERTEX.y * 0.8), 0.0, cos(TIME * 1.1 + VERTEX.x)) * 0.012 * zw * h * 0.5;
-	VERTEX += NORMAL * sin(TIME * 6.0 * (0.7 + v_r) + v_r * 40.0) * 0.008 * zw;
+	VERTEX += NORMAL * sin(TIME * 6.0 * (0.7 + v_r) + v_r * 40.0) * 0.012 * zw * tip;
 	v_out = normalize(VERTEX - kroon + vec3(0.0, 0.6, 0.0));
 	v_wn = NORMAL;
 }

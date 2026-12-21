@@ -175,6 +175,10 @@ class _Tekening:
 		while y < y_boven:
 			var py := int(px(Vector2(0.0, y)).y)
 			var hb := maxi(3, int(m(0.02)))
+			var height := maxi(1, roundi(m(SailArt.PANEL_M)))
+			# Fractional shade differences between successive rolls of cloth.
+			var panel := k.darkened(0.011 + 0.009 * sin(2.4 * i))
+			alb.fill_rect(Rect2i(0, py, SailArt.S, mini(height, SailArt.S - py)), panel)
 			alb.fill_rect(Rect2i(0, py - hb, SailArt.S, hb), k.darkened(0.015 if i % 2 == 0 else 0.0))
 			alb.fill_rect(Rect2i(0, py - hb, SailArt.S, 1), k.darkened(0.14))
 			alb.fill_rect(Rect2i(0, py - 1, SailArt.S, 1), k.darkened(0.14))

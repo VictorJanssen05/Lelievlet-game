@@ -75,6 +75,8 @@ static func haal(naam: String) -> Material:
 	elif m is ShaderMaterial:
 		var sm := m as ShaderMaterial
 		var nor := _vind(naam, ["normal_gl", "normal", "nor_gl"])
+		if nor == null and naam == "zeil" and sm.get_shader_parameter("u_weving") == null:
+			sm.set_shader_parameter("u_weving", weving())
 		if nor != null:
 			sm.set_shader_parameter("u_weving" if naam == "zeil" else "u_huid", nor)
 		var ruw := _vind(naam, ["roughness", "rough"])
