@@ -2,28 +2,41 @@ extends SceneTree
 func _initialize():
 	run.call_deferred()
 func run():
-	create_timer(8.0).timeout.connect(func(): quit(2))
+	create_timer(6.0).timeout.connect(func(): quit(2))
 	change_scene_to_file("res://scenes/menus/main_menu.tscn")
-	for i in 9:
-		await process_frame
+	for i in 10: await process_frame
 	var m=current_scene
 	m.set_process(false)
 	var v=m._vaart
-	for i in 50:
-		v.advance(1.0/60)
+	var bw=v.water.boat_waves
 	m._frame.modulate.a=1
-	var e=m._view.world_3d.environment
-	for k in ["Helder","Minder","Voor"]:
-		if k=="Minder":
-			e.fog_density=0.000055
-		if k=="Voor":
-			e.fog_density=0.00094
-			e.fog_light_energy=1.0
-			e.fog_sun_scatter=0.30
-		for j in 4:
-			v.schedule_water(true)
-			m._view.render_target_update_mode=SubViewport.UPDATE_ONCE
-			await process_frame
-			await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_jpg("res://beelden/"+k+".jpg",0.98)
+	for age in [0.9,8.0]:
+		while v.env.sim_time<age-0.001:
+			v.advance(1.0/60)
+		var pos=v.phys.pos
+		var bow=v.phys.get_forward_xz()
+		var port=Vector3.UP.cross(bow)
+		print("METING ",v.env.sim_time," ",pos," ",bow," ",v.phys.get_world_velocity()," ",bw.domain()," ",bw.on," ",bw._slot_press[0])
+		for k in ["Menu","Boven","Boeg"]:
+			if k=="Boven":
+				v.camera.look_at_from_position(pos-bow*6+port*3+Vector3.UP*15,pos-bow*4,port)
+			if k=="Boeg":
+				v.camera.look_at_from_position(pos+bow*4.8+port*5+Vector3.UP*1.6,pos+bow*1.2,Vector3.UP)
+			v.water.update_water(v.camera.position,pos,Vector2(bow.x,bow.z),v.phys.u,0,0,0,v.camera)
+			for on in [true,false]:
+				v.water.mat_inner.set_shader_parameter("u_bw_on",on)
+				for i in 3:
+					v.schedule_water(true)
+					m._view.render_target_update_mode=SubViewport.UPDATE_ONCE
+					await process_frame
+					await RenderingServer.frame_post_draw
+				var nm="res://beelden/%d%s%s"%[roundi(age),k,"Aan" if on else "Uit"]
+				m._view.get_texture().get_image().save_png(nm+".png")
+				if k=="Menu" and on:
+					var img=bw.texture().get_image()
+					img.convert(Image.FORMAT_RF)
+					var f=FileAccess.open(nm+".bin",FileAccess.WRITE)
+					f.store_buffer(img.get_data())
+					f.close()
+		v.water.mat_inner.set_shader_parameter("u_bw_on",true)
 	quit()
