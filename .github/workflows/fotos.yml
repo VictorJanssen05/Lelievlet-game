@@ -7,7 +7,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,7 +19,7 @@ jobs:
           /tmp/godot --headless --import > /tmp/import.log
           if ! ls /usr/share/vulkan/icd.d/*lvp* ; then sudo apt-get update -q && sudo apt-get install -y mesa-vulkan-drivers xvfb; fi
           mkdir beelden
-          xvfb-run -a -s '-screen 0 1280x1024x24' /tmp/godot --audio-driver Dummy --resolution 1152x864 --rendering-driver vulkan --script res://tools/fotos.gd -- --kwaliteit=hoog
+          timeout 1750 xvfb-run -a -s '-screen 0 1280x1024x24' /tmp/godot --fixed-fps 24 --audio-driver Dummy --resolution 992x744 --rendering-driver vulkan --script res://tools/fotos.gd -- --kwaliteit=normaal
       - uses: actions/upload-artifact@v4
         if: always()
         with:
