@@ -61,9 +61,10 @@ static func pak_invoer(st: Dictionary) -> PackedByteArray:
 	b.encode_u8(16, maxi(0, FOK.find(str(st.get("jib_mode", "normal")))))
 	b.encode_u8(17, clampi(int(st.get("crew_count", 2)), 2, 4))
 	var vlag := 0
-	for i in 5:
+	for i in 6:
 		var aan: bool = [float(st.get("board", 1.0)) > 0.5, float(st.get("main_hoist", 1.0)) > 0.5,
-			float(st.get("jib_hoist", 1.0)) > 0.5, bool(st.get("auto_hike", true)), bool(st.get("bailing", false))][i]
+			float(st.get("jib_hoist", 1.0)) > 0.5, bool(st.get("auto_hike", true)), bool(st.get("bailing", false)),
+			bool(st.get("free_helm", false))][i]
 		vlag |= int(aan) << i
 	b.encode_u8(18, vlag)
 	return b
@@ -88,6 +89,7 @@ static func lees_invoer(b: PackedByteArray, o: int = 0) -> Dictionary:
 		"jib_hoist": float((vlag >> 2) & 1),
 		"auto_hike": bool((vlag >> 3) & 1),
 		"bailing": bool((vlag >> 4) & 1),
+		"free_helm": bool((vlag >> 5) & 1),   # helmstok losgelaten: het roer zoekt zelf zijn stand
 	}
 
 

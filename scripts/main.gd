@@ -632,7 +632,7 @@ func _boot_toetsen(dt: float) -> void:
 		input_state["player"] = lerpf(float(input_state["player"]), kr, minf(1.0, dt * (8.0 if Pad.stuur != 0.0 else (3.0 if kr != 0.0 else 5.0))))
 
 	# No hand on the tiller in solo sailing. Holding centre is an explicit command.
-	input_state["free_helm"] = net_spel == null and is_zero_approx(kr) and not bool(input_state["touch_rudder"]) and not Toetsen.ingedrukt("roer_midden")
+	input_state["free_helm"] = is_zero_approx(kr) and not bool(input_state["touch_rudder"]) and not Toetsen.ingedrukt("roer_midden")
 	if input_state["free_helm"]:
 		input_state["player"] = phys.rudder
 	# Geen koersautomaat: het roer volgt uitsluitend de handmatige stuurinput.

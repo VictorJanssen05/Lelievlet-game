@@ -432,7 +432,17 @@ func _process_practice_input(dt: float) -> void:
 	if Toetsen.ingedrukt("roer_sb"):
 		kr += 1.0
 	kr = clampf(kr + Pad.stuur, -1.0, 1.0)
-	var p := lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (8.0 if Pad.stuur != 0.0 else (3.0 if kr != 0.0 else 5.0))))
+	# Zoals bij vrij zeilen: zonder stuurinput hangt de helmstok los (de boot laat zijn loefgierigheid
+	# zien); vasthouden in het midden is een eigen opdracht (Roer recht).
+	var vrij := is_zero_approx(kr) and not Toetsen.ingedrukt("roer_midden")
+	var p := 0.0
+	if Toetsen.ingedrukt("roer_midden"):
+		p = 0.0
+	elif vrij:
+		p = phys.rudder
+	else:
+		p = lerpf(float(input_state.get("player", 0.0)), kr, minf(1.0, dt * (8.0 if Pad.stuur != 0.0 else (3.0 if kr != 0.0 else 5.0))))
+	input_state["free_helm"] = vrij
 	input_state["player"] = p
 	input_state["rudder"] = p
 

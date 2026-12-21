@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Losse helmstok ook bij samen zeilen en in het Manoeuvre-Lab (Claude)
+- **Wat:** zonder stuurinput hangt de helmstok nu overal los, zoals bij vrij zeilen. Eerst hield samen zeilen (`main.gd`) en het Manoeuvre-Lab het roer recht vast, waardoor de boot daar niet loefgierig leek.
+- **Netwerk:** `free_helm` gaat mee in de bediening (bit 5 van de vlaggen in `net_protocol.gd`), zodat server en speler hetzelfde rekenen.
+- **Tests:** `test_manoeuvre_lab` slaagt; `test_net` alleen de bekende timingfouten.
+
 ### 2026-12-21 — Slingeren onderzocht, extra gierdemping weg (Claude)
 - **Wat:** `dynamica.gierdemping` 50 → 0 in `vlet_physics.json`: dat was de enige verzonnen dempingsterm. De draaidemping komt nu alleen uit romp-dwarsstroming, het losse roer en de zeilen.
 - **Gemeten (grootzeil los, fok strak, helmstok los, 6,2 m/s):** 60° → 122° → 102° → rust rond 110°. Arbeid tijdens de slinger: los roer −30 J, grootzeil −21 J, dwarsstroom −9 J, Munk +19 J, fok +18 J. Een blijvende slinger komt niet vanzelf uit de fysica; in het echt waarschijnlijk door vlagen, golven en bemanning.
