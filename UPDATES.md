@@ -48,6 +48,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Fok over, vuile wind tussen boten, vaste wedstrijdwind, roerdrukpunt (Claude)
+- **Fok over (was "bak")**: de fok voelt nu de windschaduw van het grootzeil. Op ruime wind staat het grootzeil overtrokken en daarachter blijft maar ~40% van de wind over (Hoerner, plaat dwars op de stroming). Fok aan dezelfde kant: weinig wind; fok over aan de andere kant: vrije wind. Op 160° ruim met het grootzeil aan lij: 1,73 → 1,89 m/s met fok over. In alle teksten heet het nu "fok over (loefschoot)".
+- **Vuile wind tussen boten**: de echte bootfysica (BoatPhysics) voelt nu de verstoring van andere zeilboten (Gentry 1971: lijboeg, vuile wind, voor de boeg; zelfde model als de AI-boten). Op de server voor alle spelers onderling, alleen op de AI-boten.
+- **Zeilen van anderen**: de stand bevat nu hoe vol of slap grootzeil en fok echt staan (uit de doekvulling) en de fokkracht. Protocol naar versie 2 (server werkt zichzelf bij).
+- **Wedstrijdwind**: wedstrijdzeilen (parkoersen) en races op de server waaien altijd windkracht 5 (8,6 m/s), overal gelijk: geen vlagen, geen luwte onder de wal, geen winddraaiing.
+- **Drukweergave**: op ruime wind (schijnbare wind achterlijker dan 110°) heet een overtrokken zeil "Drukzeil" (violet) in plaats van "Te strak" (rood).
+- **Stroomlijnen**: starten over de breedte van beide zeilen, dus ook langs een grootzeil dat ver uit staat.
+- **Roerdrukpunt**: zelfde bladvorm als voor het gewicht (3D-model): het blad begint een paar cm achter de schuine as, drukpunt = voorlijk + 25% koorde (~0,19 m i.p.v. 0,13 m). Het water houdt het losse roer daardoor sterker recht.
+
 ### 2026-12-21 — Fok bak = andere kant aantrekken (twee fokkenschoten) (Claude)
 - **Wat:** de fok heeft twee schoten, één door elk leioog bij de want. "Bak" (F) zet de schoothoek niet meer met een trucje op de loefkant: de bemanning laat de lijschoot los en trekt de loefschoot aan (`sail_cloth.gd`: dezelfde touwlengte naar het loef-leioog). Q/E trimt die schoot; vier je hem, dan kan de fok terugwaaien. Gaat de boeg door de wind, dan is het weer de lijschoot (fok aan).
 - **`boat_physics.gd`:** bij F gaat de schoot altijd naar de loefkant (eerst alleen binnen 25° van de wind).

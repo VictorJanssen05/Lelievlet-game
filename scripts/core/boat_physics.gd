@@ -167,6 +167,12 @@ var obstacles: Array = []
 ## Vaste obstakels van de wereld (kademuren, steigers en afgemeerde boten bij Maasgroep 18,
 ## uit MaasgroepSite.obstacles()). Zelfde formaat als `obstacles`; parkoersen laten deze staan.
 var static_obstacles: Array = []
+## Andere zeilboten in de buurt, [{x, z, yaw}] in de Godot-wereld. Hun zeilen verstoren de wind die jouw
+## zeilen voelen (Gentry 1971: lijboeg, vuile wind, voor de boeg; P4Fleet). Leeg = vrije wind.
+var fleet: Array = []
+var fleet_zone := ""        # in welke verstoorde zone van een andere boot je zit ("" = vrije wind)
+var fleet_speed := 1.0      # windsnelheid t.o.v. vrije wind
+var fleet_shift_deg := 0.0  # windrichting t.o.v. vrije wind (+ = ruimer)
 ## WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
 ## naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
 signal impact(speed: float, kind: String, point: Vector2)
@@ -696,6 +702,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var ws_local := env.wind_speed * gust
 	var target_wx := wv_world.x * ws_local
 	var target_wz := wv_world.y * ws_local
+	# Andere boten: hun zeilen buigen de stroming af en laten een zog achter (Gentry). Zelfde model als de AI-boten.
+	fleet_zone = ""; fleet_speed = 1.0; fleet_shift_deg = 0.0
+	if not fleet.is_empty():
+		var others: Array = []
+		for o: Dictionary in fleet:
+			others.append({"X": -float(o["z"]), "Y": float(o["x"]), "psi": PI * 0.5 - float(o["yaw"])})
+		var fw := P4Fleet.apply(-target_wz, target_wx, -pos.z, pos.x, PI * 0.5 - yaw, others)
+		target_wx = float(fw["y"]); target_wz = -float(fw["x"])
+		fleet_zone = str(fw["zone"]); fleet_speed = float(fw["speed_scale"]); fleet_shift_deg = rad_to_deg(float(fw["angle_shift"]))
 	var first_wind := not _aw_init
 	if first_wind:
 		awx_world = target_wx
@@ -1052,8 +1067,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var ax_ro := rudder_stock_axis_model
 	var axis_pt := rudder_stock_point_model + ax_ro * ((cp_y - rudder_stock_point_model.y) / (ax_ro.y if absf(ax_ro.y) > 0.2 else 0.2))
 	var aft_perp := (Vector3(-1.0, 0.0, 0.0) - ax_ro * ax_ro.dot(Vector3(-1.0, 0.0, 0.0))).normalized()
-	var koorde_ro := float(ro_cfg.get("koorde_m", 0.53))
-	var cp_lever := aft_perp * koorde_ro * (0.25 + 0.25 * rudder_sep)
+	# Same blade geometry as the weight (ROER_MASSA, from the 3D model): the blade's area centre lies
+	# ~0.30 m from the raked hinge axis, so its leading edge sits a few cm behind the axis (pintle straps).
+	# Mean immersed chord = area / depth. CP = leading edge + 25% chord (attached) .. 50% (stalled).
+	var koorde_ro := float(ro_cfg["oppervlak_m2"]) / maxf(float(ro_cfg["diepte_m"]), 0.05)
+	var blad_r: Vector3 = (ROER_MASSA[0][1] as Vector3) - rudder_stock_point_model
+	var blad_d := (blad_r - ax_ro * blad_r.dot(ax_ro)).length()
+	var voorlijk := maxf(0.0, blad_d - 0.5 * koorde_ro)
+	var cp_lever := aft_perp * (voorlijk + koorde_ro * (0.25 + 0.25 * rudder_sep))
 	var rudder_cp_model := axis_pt + Basis(ax_ro, ROER_CP_DRAAI * roer_vs) * cp_lever
 	var rudder_cp_world := pos + basis * rudder_cp_model
 	var rudder_arm := rudder_cp_model - cg_l

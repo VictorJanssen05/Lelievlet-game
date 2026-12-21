@@ -8,7 +8,7 @@ const UITLEG := {
 		[Pad.STICK_L, "sturen (roer)"], [Pad.STICK_R, "rondkijken"],
 		[Pad.TRIGGER_R, "grootschoot aanhalen"], [JOY_BUTTON_RIGHT_SHOULDER, "grootschoot vieren"],
 		[Pad.TRIGGER_L, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
-		[JOY_BUTTON_A, "fok lijschoot / andere kant (bak)"], [JOY_BUTTON_B, "zwaard op / neer"],
+		[JOY_BUTTON_A, "fok lijschoot / fok over"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "uitstappen"], [JOY_BUTTON_Y, "andere camera"],
 		[Pad.DPAD, "links/rechts uitzitten, op/neer bemanning naar voren/achteren"], [JOY_BUTTON_LEFT_STICK, "auto-uitzitten aan/uit"],
 		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu: boordpaneel (wind, trim, uitleg), instellingen"]]],
@@ -28,7 +28,7 @@ const UITLEG := {
 		[Pad.STICK_L, "sturen (roer)"], [Pad.STICK_R, "rondkijken"],
 		[Pad.TRIGGER_R, "grootschoot aanhalen"], [JOY_BUTTON_RIGHT_SHOULDER, "grootschoot vieren"],
 		[Pad.TRIGGER_L, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
-		[JOY_BUTTON_A, "fok lijschoot / andere kant (bak)"], [JOY_BUTTON_B, "zwaard op / neer"],
+		[JOY_BUTTON_A, "fok lijschoot / fok over"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "opnieuw proberen"], [JOY_BUTTON_Y, "andere camera"],
 		[JOY_BUTTON_START, "aanwijzer aan, om knoppen op het scherm aan te klikken"]]],
 	"demo": ["Manoeuvre-Lab", [

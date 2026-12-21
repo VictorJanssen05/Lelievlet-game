@@ -36,6 +36,7 @@ static func eigen_opties(c: NetClient) -> Dictionary:
 func setup(m: Node, c: NetClient) -> void:
 	main = m
 	net = c
+	main.env.gust_enabled = net.soort != "race"   # wedstrijd: vaste wind, gelijk aan de server
 	NetWereld.zet_wind(main.env, main.lake, int(net.wind["stand"]), float(net.wind["van"]))
 	_wind_naar_spel()
 	net.spelers_anders.connect(_vloot_bijwerken)
@@ -54,6 +55,7 @@ func setup(m: Node, c: NetClient) -> void:
 
 
 func _exit_tree() -> void:
+	main.env.gust_enabled = true
 	net.stop()
 
 
@@ -188,7 +190,7 @@ func toon(dt: float) -> void:
 		var rechts := Vector2(sin(s["yaw"]), cos(s["yaw"]))
 		var st: Dictionary = v["st"]
 		st.merge({"boom": s["boom"], "jib": s["jib"], "rudder": s["rudder"], "board": s["board"], "sail_force": s["kracht"],
-			"side": s["side"], "jside": s["jside"], "flap": s["flap"], "heel": -float(s["phi"]),
+			"side": s["side"], "jside": s["jside"], "flap": s["flap"], "jflap": s["jflap"], "jib_f": s["jib_f"], "heel": -float(s["phi"]),
 			"fa": wind.dot(vooruit) - float(s["u"]), "fr": wind.dot(rechts) + float(s["v"])}, true)
 		var ver := g.position.distance_to(cam)
 		main.boat_builder.pose_boat(v["parts"], st, _t + id % 7, ver < ZEIL_BEWEEGT)

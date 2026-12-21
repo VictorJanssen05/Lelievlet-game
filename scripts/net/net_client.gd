@@ -341,6 +341,7 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 			var later := clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
 			anderen.append([id, Vector3(s["x"], 0.0, s["z"]) + (f * float(s["u"]) + links * float(s["v"])) * later, f])
 	phys.obstacles = NetWereld.stootranden(anderen, mijn_id)
+	phys.fleet = NetWereld.vloot(anderen, mijn_id)
 	return NetProtocol.lees_invoer(b)
 
 

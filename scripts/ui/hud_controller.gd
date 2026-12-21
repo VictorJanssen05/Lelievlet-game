@@ -118,8 +118,8 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	_heatmap_legend = _make_glass_panel()
 	_heatmap_legend.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_heatmap_legend.offset_top = 56
-	_heatmap_legend.offset_left = -235
-	_heatmap_legend.offset_right = 235
+	_heatmap_legend.offset_left = -285
+	_heatmap_legend.offset_right = 285
 	_heatmap_legend.visible = false
 	_heatmap_legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_heatmap_legend)
@@ -131,6 +131,7 @@ func build_ui(env: EnvState, lake: LakeData, phys: BoatPhysics, model: ModelData
 	leg_row.add_child(_make_label("■ Klappert", 11, Color(1.0, 0.95, 0.55)))
 	leg_row.add_child(_make_label("■ Trekt goed", 11, Color(0.22, 0.96, 0.48)))
 	leg_row.add_child(_make_label("■ Te strak", 11, Color(1.0, 0.25, 0.16)))
+	leg_row.add_child(_make_label("■ Drukzeil", 11, Color(0.80, 0.50, 1.0)))
 
 	# ---- Kaartje rechtsboven (klik = groter) ----
 	minimap = MinimapView.new()

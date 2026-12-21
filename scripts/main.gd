@@ -461,7 +461,7 @@ func _cycle_jib() -> void:
 	var m := str(input_state["jib_mode"])
 	# Only "aan" (normal) and "bak": letting the jib fly is just easing its sheet all the way.
 	input_state["jib_mode"] = "bak" if m == "normal" else "normal"
-	hud.flash_tip({"normal": "Fok aan (lijschoot)", "bak": "Fok bak: andere kant aangetrokken (Q/E trimt die schoot)"}[input_state["jib_mode"]])
+	hud.flash_tip({"normal": "Fok aan (lijschoot)", "bak": "Fok over: loefschoot aangetrokken (Q/E trimt die schoot)"}[input_state["jib_mode"]])
 
 
 ## Zeil strijken of weer hijsen (7 = grootzeil, 8 = fok).
@@ -707,11 +707,16 @@ func _process(delta: float) -> void:
 		_boot_toetsen(dt)
 
 	# Slow natural wind shifts
-	env.wind_from = env.wind_base_from + 0.07 * sin(env.sim_time / 47.0) + 0.04 * sin(env.sim_time / 13.7 + 1.0)
+	if env.gust_enabled:
+		env.wind_from = env.wind_base_from + 0.07 * sin(env.sim_time / 47.0) + 0.04 * sin(env.sim_time / 13.7 + 1.0)
+	else:
+		env.wind_from = env.wind_base_from   # vaste wind (wedstrijd): overal en altijd gelijk
 
 	# Fixed-timestep 60 Hz physics stepping (3D VLM + FSI Cloth + 3D Hull Hydrostatics)
 	if net_spel != null:
 		net.werk_bij(phys)
+	else:
+		phys.fleet = world_builder.ai_fleet()   # vuile wind en lijboeg van de AI-boten
 	acc += dt * (net.tempo if net_spel != null else 1.0)
 	if net_spel != null and not net.gestart:
 		acc = 0.0   # wachten op de eerste stand van de server

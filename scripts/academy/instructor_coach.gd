@@ -132,7 +132,7 @@ func _rebuild_checklist() -> void:
 					checklist.append({"id": "vaart", "label": "Eerst vaart maken", "done": false})
 					checklist.append({"id": "opstop", "label": "In de wind stilvallen", "done": false})
 				"bijliggen":
-					checklist.append({"id": "fok_bak", "label": "Fok bak zetten (F)", "done": false})
+					checklist.append({"id": "fok_bak", "label": "Fok over zetten (F)", "done": false})
 					checklist.append({"id": "stil", "label": "Rustig dwars stilliggen", "done": false})
 				_:
 					checklist.append({"id": "uitvoeren", "label": "Manoeuvre uitvoeren", "done": false})

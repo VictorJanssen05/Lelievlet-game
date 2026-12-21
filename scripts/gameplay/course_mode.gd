@@ -118,6 +118,7 @@ func restart() -> void:
 
 ## Terug naar vrij zeilen: parkoers weg, wind blijft zoals hij is.
 func stop_course() -> void:
+	main.env.gust_enabled = true
 	runner = null
 	current = {}
 	main.phys.obstacles = []
@@ -197,10 +198,12 @@ func _finish() -> void:
 func _apply_conditions(course: Dictionary) -> void:
 	var w: Dictionary = course["wind"]
 	var env: EnvState = main.env
-	env.wind_speed = float(w["speed"])
+	# Wedstrijdzeilen: windkracht 5 (8,6 m/s) en overal dezelfde wind: geen vlagen, geen luwte onder de
+	# wal en geen winddraaiing. Alleen de richting komt uit het parkoers.
+	env.wind_speed = 8.6
 	env.wind_base_from = float(w["from"])
 	env.wind_from = env.wind_base_from
-	env.gust_enabled = bool(w["gusts"])
+	env.gust_enabled = false
 	env.reset_rng(int(w["seed"]))
 	env.sim_time = 0.0
 	env.rebuild_waves()

@@ -29,7 +29,7 @@ const ACTIES := {
 	"groot_vier": ["zeilen", "Grootschoot vieren", KEY_S, [KEY_DOWN], false],
 	"fok_aan": ["zeilen", "Fokkenschoot aantrekken", KEY_Q, [], false],
 	"fok_vier": ["zeilen", "Fokkenschoot vieren", KEY_E, [], false],
-	"fok_stand": ["zeilen", "Fok: lijschoot / andere kant aantrekken (bak)", KEY_F, [], true],
+	"fok_stand": ["zeilen", "Fok: lijschoot / fok over (loefschoot aantrekken)", KEY_F, [], true],
 	"zwaard": ["zeilen", "Zwaard op en neer", KEY_Z, [], true],
 	"hijs_groot": ["zeilen", "Grootzeil strijken of hijsen", KEY_7, [], true],
 	"hijs_fok": ["zeilen", "Fok strijken of hijsen", KEY_8, [], true],

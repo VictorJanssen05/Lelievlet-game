@@ -4,6 +4,7 @@ extends RefCounted
 ## Elke boot is een gewone BoatPhysics; de boten worden over de processorkernen verdeeld.
 
 const WINDKRACHT: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]   # zelfde standen als main.gd WIND_LEVELS
+const RACE_WINDSTAND := 3   # races: altijd windkracht 5 (8,6 m/s), overal gelijk
 const STIL_NA := 180        # stappen zonder bediening: schoten los
 
 var env := EnvState.new()
@@ -41,7 +42,8 @@ static func zet_wind(e: EnvState, l: LakeData, stand: int, van: float) -> void:
 ## De klok en de langzame winddraaiing horen bij de stap, niet bij de computer.
 static func zet_klok(e: EnvState, t: int) -> void:
 	e.sim_time = t * NetProtocol.TIK
-	e.wind_from = e.wind_base_from + 0.07 * sin(e.sim_time / 47.0) + 0.04 * sin(e.sim_time / 13.7 + 1.0)
+	# Vaste wind (races): geen langzame winddraaiing, geen vlagen, geen luwte (gust_enabled uit).
+	e.wind_from = e.wind_base_from if not e.gust_enabled else e.wind_base_from + 0.07 * sin(e.sim_time / 47.0) + 0.04 * sin(e.sim_time / 13.7 + 1.0)
 
 
 ## Wind veranderen op een stap in de toekomst, zodat iedereen het op tijd weet.
@@ -136,6 +138,16 @@ func invoer(id: int, t: int, data: PackedByteArray) -> void:
 		b["invoer"][t] = data
 
 
+## De andere boten als windverstoorders (vuile wind, lijboeg) voor de zeilen.
+static func vloot(standen: Array, behalve: int) -> Array:
+	var uit := []
+	for s: Array in standen:   # [id, positie, vooruit]
+		if s[0] == behalve:
+			continue
+		uit.append({"x": s[1].x, "z": s[1].z, "yaw": atan2(-float(s[2].z), float(s[2].x))})
+	return uit
+
+
 ## De andere boten als bewegende stootranden, zodat je niet door elkaar heen vaart.
 static func stootranden(standen: Array, behalve: int) -> Array:
 	var uit := []
@@ -183,6 +195,7 @@ func stap() -> void:
 				nieuwste = maxi(nieuwste, t)
 		b["marge"] = nieuwste - tik
 		b["phys"].obstacles = stootranden(standen, id)
+		b["phys"].fleet = vloot(standen, id)
 		werk.append(b)
 	if werk.size() > 1:
 		var g := WorkerThreadPool.add_group_task(func(i: int) -> void: _stap_boot(werk[i]), werk.size(), -1, true)
