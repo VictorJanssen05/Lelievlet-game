@@ -879,8 +879,13 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		fy_tot += -r_wrijving * in_water * v_water / v_tw
 
 	# ---- 7. JONSWAP + Faltinsen-Fujii-Takahashi added wave resistance ----
-	var fetch_m := env.fetch_at(pos.x, pos.z)
-	var jonswap := golven_uit_wind(ws_eff, fetch_m)
+	# Hs en Tp van de golven waar de boot ligt: hetzelfde golfveld als het water (GolfVeld: Young & Verhagen
+	# met de echte strijklengte en diepte); zonder plas (tests) de oude schatting uit wind en fetch.
+	var jonswap: Vector2
+	if env.spec_on and env.golf_at_cb.is_valid():
+		jonswap = env.golf_at_cb.call(pos.x, pos.z)
+	else:
+		jonswap = golven_uit_wind(ws_eff, env.fetch_at(pos.x, pos.z))
 	var hs := jonswap.x; var tp := jonswap.y
 	var golf_f := Vector3.ZERO
 	if in_water > 0.5 and hs > 0.01:

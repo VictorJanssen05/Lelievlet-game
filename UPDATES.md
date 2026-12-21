@@ -48,6 +48,22 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Windgolven op de plas volgens het golfmodel van een vriend, eigen golf, AI-boten op fysica (Claude)
+- **Windgolven** (`scripts/core/golf_veld.gd`, naar golfgroei.m / beaufort.m / strijklengte.m / golfveld_init.m):
+  groeikrommen van Young & Verhagen (ook voor het IJsselmeer) met diepte uit de bodem van de plas, strijklengte per punt
+  tot de wal (hogerwal vlak, lagerwal hoogst, luwte achter eilanden), en het wateroppervlak als som van 64
+  JONSWAP-componenten (cos^2s-spreiding rond de wind, vaste willekeurige fase) met per punt de eigen Hs/Tp.
+  Dezelfde som op de CPU (fysica, `env_state.gd`) en GPU (`water.gdshader`). De oude sinussen blijven voor de
+  woeste modus. Golfweerstand in de fysica leest nu de Hs/Tp van de kaart.
+  Controles (`tests/test_golven_plas.gd`): Bft 5 open zee Hs 2,15 m / Tp 7,2 s; Bft 6, 3 km, 4 m diep Hs 0,32 / Tp 2,4;
+  4 Bft op de plas max Hs ~10 cm aan lagerwal, hogerwal ~0.
+- **Eigen golf** (`scripts/core/eigen_golf.gd`, naar froude.m / golfgetal_stil.m / kelvinhoek.m / kochin.m /
+  golfweerstand.m): Kelvin-hoek op eindige diepte, Froude, Michell-golfweerstand. Gebruikt als controle
+  (`tests/test_eigengolf.gd`): op de plas (2,6 m, Fh <= 0,6) blijft het kielzog 19,5 graden, zoals de bootgolven doen.
+  De fysica houdt de DSYHS-tabel: Michell (dunne romp) geeft voor een brede vlet 1,3-2,7x meer golfweerstand.
+- **AI-boten varen op de 4-DOF-fysica** (`scripts/ai/ai_skipper.gd`): roer, schoten en zwaard door een schipper,
+  rondje van 6 boeien, kruisen met overstag, vlootwind onderling en met de speler. Solver op 1/30 s (0,5 ms per boot).
+
 ### 2026-12-21 — Sasha (Claude Code): de echte Kralingse Plas (OpenStreetMap), sluis Kralingseverlaat en de Rotterdamse skyline
 - **Wat:**
   - **Nieuwe kaart:** `data/plas.json` komt nu uit OpenStreetMap (`tools/kaart/maak_plas.py`), niet meer uit een vage schermafbeelding. Het raster is 1024×1024 (cellen van 2,3 m, was 4,7 m) en het formaat is `"fmt": "f32"`; dat leest veel sneller. De plas is ±7% groter dan eerst, met de echte eilandjes, havens, de vaargeul naar de sluis en een stuk Boezem. De oorsprong is het midden van de plas, RD (95044, 438938).

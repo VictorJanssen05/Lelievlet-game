@@ -23,6 +23,7 @@ var p := 0.0
 var r := 0.0
 var sail: Dictionary = P4Sails.create_state()
 var acc := 0.0
+var dt_fixed := DT                    # fixed step; AI boats use a coarser one (cheaper, still stable)
 var time := 0.0
 var diag: Dictionary = {}
 
@@ -208,9 +209,9 @@ func diagnostics(f: Dictionary, crew: Array, gybe: bool) -> Dictionary:
 func advance(ctl: Dictionary, env: Dictionary, frame_dt: float) -> Dictionary:
 	acc += clampf(frame_dt, 0.0, MAX_FRAME)
 	var gybe := false
-	while acc >= DT:
-		acc -= DT
-		gybe = step_fixed(ctl, env).gybe_event or gybe
+	while acc >= dt_fixed:
+		acc -= dt_fixed
+		gybe = step_fixed(ctl, env, dt_fixed).gybe_event or gybe
 	if not diag.is_empty():
 		diag.gybe_event = gybe
 	return diag

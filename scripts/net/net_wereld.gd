@@ -23,6 +23,8 @@ func _init() -> void:
 	env.amp_scale_cb = Callable(lake, "amp_scale")
 	env.shelter_cb = Callable(lake, "shelter_at")
 	env.fetch_cb = Callable(lake, "fetch_at")
+	env.golf_map_cb = Callable(lake, "update_golfgroei")
+	env.golf_at_cb = Callable(lake, "golf_at")
 	vast = MaasgroepSite.new(lake).obstacles()
 	zet_wind(env, lake, windstand, env.wind_base_from)
 

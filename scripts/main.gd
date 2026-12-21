@@ -109,7 +109,10 @@ func _ready() -> void:
 	env.amp_scale_cb = Callable(lake, "amp_scale")
 	env.shelter_cb = Callable(lake, "shelter_at")
 	env.fetch_cb = Callable(lake, "fetch_at")
+	env.golf_map_cb = Callable(lake, "update_golfgroei")
+	env.golf_at_cb = Callable(lake, "golf_at")
 	lake.rebuild_fetch(env.wind_base_from)
+	env.rebuild_waves()
 
 	phys = BoatPhysics.new()
 	phys.load_config("res://data/vlet_physics.json")
@@ -786,6 +789,7 @@ func _process(delta: float) -> void:
 	elif driving:   # kielzog en spray van de RIB
 		var rf := tender.rib.basis.x
 		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
+	world_builder.player_fleet = {"x": phys.pos.x, "z": phys.pos.z, "yaw": phys.yaw}
 	world_builder.update_world(sim_t, dt)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
 	_update_boat_waves(dt, fx_pos, not schip and not driving)

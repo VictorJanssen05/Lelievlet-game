@@ -171,6 +171,20 @@ func sync_wave_uniforms() -> void:
 		m.set_shader_parameter("u_amp", lake.amp_tex)
 		if GolfSpectrum.woest > 0:
 			m.set_shader_parameter("u_woest", 1.0 if GolfSpectrum.woest >= 2 else 0.5)
+		m.set_shader_parameter("u_spec_on", env.spec_on and GolfSpectrum.woest == 0)
+		if env.spec_on:
+			var sw: Array[Vector4] = []
+			var sw2: Array[Vector4] = []
+			for c in range(env._s_k.size()):
+				sw.append(Vector4(env._s_dx[c], env._s_dz[c], env._s_k[c], env._s_w[c]))
+				sw2.append(Vector4(env._s_ph[c], env._s_wd[c], float(env._s_fi[c]), 0.0))
+			var sb: Array[Vector4] = []
+			for i in range(env.spec_f.size()):
+				sb.append(Vector4(env.spec_f[i], env.spec_df[i], 0.0, 0.0))
+			m.set_shader_parameter("u_sw", sw)
+			m.set_shader_parameter("u_sw2", sw2)
+			m.set_shader_parameter("u_sband", sb)
+			m.set_shader_parameter("u_gamma", GolfVeld.GAMMA)
 
 
 ## Shape of the open hull (the same for every lelievlet). From then on update_water() keeps the lake out of

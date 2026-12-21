@@ -14,7 +14,8 @@ var boat_builder: BoatBuilder
 var sway_mats: Array[ShaderMaterial] = []
 var mills: Array = []          # [{node, rotor}]
 var moored: Array[Node3D] = []
-var ai_boats: Array = []       # [{b, cx, cz, rx, rz, sp, th, st}]
+var ai_boats: Array = []       # [{b, sk: AISkipper, st, vel}]
+var player_fleet: Dictionary = {}   # {x, z, yaw} of the player's boat (main.gd), for the AI's dirty wind
 var swans: Array = []          # [{node, x, z, a}]
 var site: MaasgroepSite = null          # indeling terrein Maasgroep 18 (kade, steigers, gebouwen)
 var site_builder: MaasgroepBuilder = null
@@ -639,14 +640,18 @@ func _build_ai_and_swans() -> void:
 		var el := _safe_ellipse(float(spec[0]), float(spec[1]), float(spec[2]), float(spec[3]))
 		var b := boat_builder.build_lelievlet({"logo": false, "crew": true, "low_detail": true, "sail_col": ai_sail_cols[ai_boats.size() % ai_sail_cols.size()]})
 		add_child(b["group"])
+		# A route of 6 marks round the safe ellipse, sailed clockwise or anticlockwise.
+		var route: Array[Vector2] = []
+		var dirn := signf(float(spec[4]))
+		for k in range(6):
+			var a := dirn * TAU * float(k) / 6.0
+			route.append(Vector2(float(el[0]) + cos(a) * float(el[2]), float(el[1]) + sin(a) * float(el[3])))
+		var sk := AISkipper.new()
+		sk.setup(route, int(env.rnd() * 6.0) % 6, env)
 		ai_boats.append({
 			"b": b,
-			"cx": float(el[0]),
-			"cz": float(el[1]),
-			"rx": float(el[2]),
-			"rz": float(el[3]),
-			"sp": float(spec[4]),
-			"th": env.rnd() * TAU,
+			"sk": sk,
+			"vel": Vector2.ZERO,
 			"st": {"boom": 0.0, "jib": 0.0, "rudder": 0.0, "sail_force": 160.0, "side": 1.0, "flap": 0.0, "fa": -1.0, "fr": 0.0, "heel": 0.0, "board": 1.0},
 		})
 
@@ -724,35 +729,25 @@ func update_world(sim_t: float, dt: float) -> void:
 
 	var wv := env.wind_vec()
 
-	# AI sailing vlets
+	# AI sailing vlets: really sailed (AISkipper: 4-DOF physics, a helmsman steers and trims)
+	var fleet: Array = []
 	for a_d in ai_boats:
-		a_d["th"] = float(a_d["th"]) + float(a_d["sp"]) * dt * 60.0 * 0.03
-		var th := float(a_d["th"])
-		var x := float(a_d["cx"]) + cos(th) * float(a_d["rx"])
-		var z := float(a_d["cz"]) + sin(th) * float(a_d["rz"])
-		var dx := -sin(th) * float(a_d["rx"]) * signf(float(a_d["sp"]))
-		var dz := cos(th) * float(a_d["rz"]) * signf(float(a_d["sp"]))
-		var hd := atan2(dx, -dz)
-		a_d["vel"] = Vector2(dx, dz) * absf(float(a_d["sp"])) * 60.0 * 0.03   # m/s, for its boat waves
-		var y := env.water_height(x, z, env.sim_time)
-		var fa := wv.x * sin(hd) + wv.y * -cos(hd)
-		var fr := wv.x * cos(hd) + wv.y * sin(hd)
-		var phi_w := atan2(fr, -fa)
-		var sd := 1.0 if phi_w >= 0.0 else -1.0
-		var twa := PI - absf(phi_w)
+		var ph: BoatPhysics4 = a_d["sk"].phys
+		fleet.append({"x": ph.pos.x, "z": ph.pos.z, "yaw": ph.yaw})
+	if not player_fleet.is_empty():
+		fleet.append(player_fleet)
+	for i in range(ai_boats.size()):
+		var a_d: Dictionary = ai_boats[i]
+		var sk: AISkipper = a_d["sk"]
+		var others := fleet.duplicate()
+		others.remove_at(i)
+		sk.step(env, lake, others, dt)
+		a_d["vel"] = sk.velocity()   # m/s, for its boat waves
 		var st: Dictionary = a_d["st"]
-		st["boom"] = lerpf(float(st["boom"]), sd * clampf(absf(phi_w) - 0.35, 0.12, 1.4), 0.03)
-		st["jib"] = float(st["boom"]) * 0.8
-		st["fa"] = fa
-		st["fr"] = fr
-		st["side"] = sd
-		st["jside"] = sd
-		st["heel"] = -sd * (0.05 + 0.12 * sin(minf(twa, PI * 0.5))) * env.wind_speed / 6.0
+		sk.pose_state(st, env)
 		boat_builder.pose_boat(a_d["b"]["parts"], st, sim_t, false)
 		var grp: Node3D = a_d["b"]["group"]
-		grp.position = Vector3(x, y + 0.1, z)
-		var b_rot := Basis(Vector3.UP, PI * 0.5 - hd) * Basis(Vector3.RIGHT, float(st["heel"])) * Basis(Vector3.BACK, sin(sim_t * 1.3 + th) * 0.03)
-		grp.basis = b_rot
+		grp.transform = sk.transform()
 
 	# Moored boats bobbing
 	for mb in moored:
