@@ -11,6 +11,7 @@ const MANOEUVRE_DIR := "res://data/manoeuvres"
 
 var definition: Dictionary = {}
 var _err_i: float = 0.0
+var _bak_done: bool = false
 var _active_experiment: String = ""
 
 
@@ -161,6 +162,7 @@ static func builtin_m06() -> Dictionary:
 
 func reset() -> void:
 	_err_i = 0.0
+	_bak_done = false
 
 
 func set_experiment(exp_id: String) -> void:
@@ -375,24 +377,32 @@ func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dic
 
 
 func _apply_bear_away_bak(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:
-	# Afvallen naar voor de wind met fok bak en roer helemaal plat; zodra perfect voor de wind, roer snel recht!
-	var target_deg := float(act.get("target_twa_deg", 177.0))
+	# Afvallen naar voor de wind met fok bak en roer helemaal plat; zodra perfect voor de wind,
+	# vergrendelen (_bak_done) en roer rustig recht houden richting het aanlegpunt!
+	var target_deg := float(act.get("target_twa_deg", 180.0))
 	var cur_twa_deg := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
 	for k in ["sheet", "board", "main_hoist", "jib_hoist", "main_roll", "jib_roll"]:
 		if act.has(k):
 			inp[k] = act[k]
 	var stop_deg := float(act.get("release_twa_deg", target_deg - 4.0))
-	if cur_twa_deg < stop_deg:
+	if not _bak_done and cur_twa_deg >= stop_deg:
+		_bak_done = true
+		_err_i = 0.0
+	if not _bak_done:
 		inp["jib_mode"] = "bak"
 		inp["jib_sheet"] = float(act.get("bak_jib_sheet", 0.16))
 		var rdir := float(act.get("dir", -1.0))
 		inp["rudder"] = clampf(rdir, -1.0, 1.0)
 		inp["player"] = inp["rudder"]
 	else:
-		# Perfect voor de wind: fok normaal en roer snel weer helemaal recht!
+		# Vergrendeld voor de wind: fok normaal en roer rustig recht houden (geen heen-en-weer klapperen!)
 		inp["jib_mode"] = "normal"
 		inp["jib_sheet"] = float(act.get("run_jib_sheet", 0.50))
-		_apply_hold_twa(inp, phys, env, {"twa_deg": target_deg, "sheet": inp["sheet"], "jib_sheet": inp["jib_sheet"]}, dt)
+		var target_hdg := fposmod(env.wind_from - deg_to_rad(target_deg), TAU)
+		var err := wrapf(target_hdg - phys.get_compass_heading(), -PI, PI)
+		var rud := phys.pilot_helm(clampf(err * 1.2 + phys.r * 1.8, -0.35, 0.35))
+		inp["rudder"] = rud
+		inp["player"] = rud
 
 
 func _apply_gybe(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float) -> void:

@@ -47,6 +47,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Lagerwal (M12): kaarsrecht voor de wind (vergrendelde `bear_away_bak`, geen slingerend roer)
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - `scripts/academy/demo_autopilot.gd`: `_bak_done`-vergrendeling (latch) in `_apply_bear_away_bak()` en zacht gedempte stuurregeling (`clampf(err * 1.2 + phys.r * 1.8, -0.35, 0.35)`). Zodra de boot eenmaal voor de wind komt (`170°`), blijft hij rustig en **kaarsrecht** (`roer ≈ 0.00..0.01`, `TWA ≈ 175–180°`) richting het aanlegpunt varen — zonder heen en weer te klapperen met `fok bak`!
+  - `data/manoeuvres/m12_aanleggen_lager_wal.json`: `target_twa_deg: 180.0`, tijdens fok strijken & oprollen roer recht (`0.0`), en `t_end: 96.5` (roerstop `91.6`): **`0,18 m` speling**, **`0,26 m/s`** (`0,13 m/s` loodrecht, `< 0,30 m/s`!), **`+85,3°`** (`4,7°` parallel), `177,6°` bij fok strijken, `34,9 m` startafstand.
+- **Gewijzigde bestanden:** `scripts/academy/demo_autopilot.gd`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_clearance.gd` op echte `plas.json` (ALL PASS, 0 fouten).
+
+---
+
 ### 2026-12-21 — Manoeuvre-Lab: afspeelsnelheid 1.5x en 2.0x toegevoegd
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

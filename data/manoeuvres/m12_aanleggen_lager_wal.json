@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "lager",
     "label": "Steiger (Lagerwal)",
-    "offset_from_start": [28.28, -5.63],
+    "offset_from_start": [35.24, -14.15],
     "dir": [0.7071, 0.7071],
     "normal": [-0.7071, 0.7071],
     "side": "port",
@@ -63,22 +63,24 @@
       "camera_preset": "tactiekbord",
       "controls_hint": "Fok bak + roer plat → bij 180° roer snel recht! → fok strijken (8) & 3 s oprollen",
       "demo_actions": [
-        {"type": "bear_away_bak", "t_from": 23.5, "t_to": 75.5, "dir": -1.0, "target_twa_deg": 178.0, "release_twa_deg": 168.0, "bak_jib_sheet": 0.16, "run_jib_sheet": 0.50, "sheet": 0.0, "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0, "main_roll": 1.0, "jib_roll": 0.0},
-        {"type": "hold_twa", "t_from": 75.5, "t_to": 77.5, "twa_deg": 178.0, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 0.0},
-        {"type": "hold_twa", "t_from": 77.5, "t_to": 80.5, "twa_deg": 178.0, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll_start": 0.0, "jib_roll_end": 1.0}
+        {"type": "bear_away_bak", "t_from": 23.5, "t_to": 75.5, "dir": -1.0, "target_twa_deg": 180.0, "release_twa_deg": 170.0, "bak_jib_sheet": 0.16, "run_jib_sheet": 0.50, "sheet": 0.0, "board": 1.0, "main_hoist": 0.0, "jib_hoist": 1.0, "main_roll": 1.0, "jib_roll": 0.0},
+        {"type": "set_trim", "t_from": 75.5, "t_to": 77.5, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 0.0},
+        {"type": "rudder", "t_from": 75.5, "t_to": 77.5, "value": 0.0},
+        {"type": "set_trim", "t_from": 77.5, "t_to": 80.5, "sheet": 0.0, "jib_sheet": 1.0, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll_start": 0.0, "jib_roll_end": 1.0},
+        {"type": "rudder", "t_from": 77.5, "t_to": 80.5, "value": 0.0}
       ]
     },
     {
       "t_start": 80.5,
-      "t_end": 95.5,
+      "t_end": 96.5,
       "titel": "4. Opdraaien langs steiger",
       "tekst": "Gooi je roer helemaal plat om op te draaien naar dezelfde richting als bij de start (+90°). Zet het roer precies op tijd weer recht zodat je kaarsrecht parallel naast de steiger eindigt met stootwillen aan de kant en lage snelheid (< 0,3 m/s!).",
       "camera_preset": "stuurman",
       "controls_hint": "Roer helemaal plat → precies parallel (+90°) in dezelfde richting!",
       "demo_actions": [
-        {"type": "set_trim", "t_from": 80.5, "t_to": 95.5, "sheet": 0.0, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 1.0},
-        {"type": "rudder", "t_from": 80.5, "t_to": 93.5, "value": 1.0},
-        {"type": "rudder", "t_from": 93.5, "t_to": 95.5, "value": 0.0}
+        {"type": "set_trim", "t_from": 80.5, "t_to": 96.5, "sheet": 0.0, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 1.0},
+        {"type": "rudder", "t_from": 80.5, "t_to": 91.6, "value": 1.0},
+        {"type": "rudder", "t_from": 91.6, "t_to": 96.5, "value": 0.0}
       ]
     }
   ],
