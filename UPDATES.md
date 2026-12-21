@@ -47,6 +47,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Sasha (Claude Code): woeste golven als keuze, en een FPS-teller
+- **Wat:** Esc > Instellingen > Beeld > Water > **Soort golven**: *Echt* (standaard), *Woest* of *Woest: storm*. Woest = grote, lange, rollende deining (tot ~1,5 m top en 33 m golflengte bij 6 Bft op storm) met schuimkoppen als kantwerk op de toppen. De boot voelt dezelfde golven. **F7** wisselt snel tussen de drie. Bedoeld om te spelen, niet als echte natuurkunde van de plas.
+- **"Echt" is niet veranderd:** `EnvState.WAVE_SHAPE`, `shaders/water.gdshader` en alle tests werken precies zoals eerst. Woest heeft een eigen shader (`shaders/water_woest.gdshader`) en eigen golven (`scripts/core/golf_spectrum.gd`, `GolfSpectrum.woest`); `EnvState.rebuild_waves()` neemt die alleen over als `GolfSpectrum.woest > 0`.
+- **Samen zeilen:** daar zijn de golven altijd Echt (de server rekent met de echte golven). Andere scènes (lab, tests) houden ook Echt: `main.gd` zet `GolfSpectrum.woest` bij het afsluiten terug op 0. Parkoersen volgen nog wel je keuze, dus tijden met woeste golven zijn niet te vergelijken.
+- **Beeldniveaus:** nieuwe instelling "Schuim en rimpels bij woeste golven" (Laag: alleen vlekken, Normaal: één laag schuimdraden, Hoog: twee lagen, Ultra: verder reikend) gaat mee met Laag/Normaal/Hoog/Ultra. Bij Echt doet hij niets.
+- **FPS-teller:** linksonder, als de ontwikkelmodus aanstaat (Esc > Instellingen > Scherm en hulp). Eigen schakelaar "FPS-teller" om hem uit te zetten. Groen ≥ 55 fps, geel ≥ 30, rood daaronder; ook de traagste beeldtijd van het laatste kwart seconde.
+- **Werkpakket:** geen.
+- **Bestanden:** nieuw `scripts/core/golf_spectrum.gd`, `shaders/water_woest.gdshader`, `scripts/ui/fps_teller.gd`, `tests/test_woeste_golven.gd`; gewijzigd `scripts/core/env_state.gd` (`rebuild_waves`, `_zet_golven`), `scripts/render/water_system.gd` (shaderkeuze), `scripts/main.gd` (`_pas_golfsoort_toe`, F7, FPS-teller), `scripts/core/beeld_lijst.gd`, `scripts/core/voorkeuren.gd`.
+- **Getest:** `test_woeste_golven` (28/28: Echt precies gelijk, woest deterministisch, `water_height` past bij `gerstner`, toppen klappen niet om) en de bestaande tests (zie de commit). Beelden van Woest op Laag en Ultra bij 2,5 tot 11,2 m/s bekeken. **Niet getest:** met de hand varen in 1,5 m golven (de vlet kan vollopen), een laptop zonder losse videokaart, en samen met de nog niet gepushte "golfhoogte-schuif" uit een andere sessie (die raakt ook `env_state.rebuild_waves` en `main.gd`; bij samenvoegen kijken).
+- **Let op:** de woeste shader is een kopie van de watershader van vóór `bd4fb78` (vlagen en oeverkleur per pixel); verbeteringen aan `water.gdshader` komen niet vanzelf in `water_woest.gdshader`.
+
 ### 2026-12-21 — Lagerwal (M12): kaarsrecht voor de wind (vergrendelde `bear_away_bak`, geen slingerend roer)
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

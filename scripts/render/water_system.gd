@@ -99,6 +99,7 @@ func _pas_beeld_toe() -> void:
 	refl_cam.far = Grafisch.wil("waterspiegel_ver")
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_has_refl", aan)
+		m.set_shader_parameter("u_detail", int(Grafisch.wil("watereffecten")))   # alleen water_woest.gdshader
 
 
 func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
@@ -148,10 +149,17 @@ func sync_wave_uniforms() -> void:
 	for w in env.waves:
 		w1.append(Vector4(float(w["dx"]), float(w["dz"]), float(w["k"]), float(w["a"])))
 		w2.append(Vector3(float(w["w"]), float(w["q"]), float(w["ph"])))
+	# woeste golven hebben een eigen shader; "Echt" houdt shaders/water.gdshader
+	var sh: Shader = load("res://shaders/water_woest.gdshader" if GolfSpectrum.woest > 0 else "res://shaders/water.gdshader")
 	for m in [mat_inner, mat_outer]:
+		if m.shader != sh:
+			m.shader = sh
+			_pas_beeld_toe()
 		m.set_shader_parameter("u_waves", w1)
 		m.set_shader_parameter("u_waves2", w2)
 		m.set_shader_parameter("u_amp", lake.amp_tex)
+		if GolfSpectrum.woest > 0:
+			m.set_shader_parameter("u_woest", 1.0 if GolfSpectrum.woest >= 2 else 0.5)
 
 
 ## Shape of the open hull (the same for every lelievlet). From then on update_water() keeps the lake out of

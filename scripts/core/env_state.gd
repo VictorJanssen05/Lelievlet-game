@@ -130,6 +130,9 @@ func fetch_at(x: float, z: float) -> float:
 
 
 func rebuild_waves() -> void:
+	if GolfSpectrum.woest > 0:      # instelling "Soort golven" > Woest (scripts/core/golf_spectrum.gd)
+		_zet_golven(GolfSpectrum.build_waves(wind_speed, wind_from))
+		return
 	var wv := wind_vec()
 	var base := atan2(wv.y, wv.x)
 	var a0 := minf(0.09, 0.0029 * pow(maxf(wind_speed, 0.0), 1.5))
@@ -160,6 +163,19 @@ func rebuild_waves() -> void:
 			"ph": ph,
 			"q": q_v,
 		})
+
+
+## Neemt een kant-en-klare lijst golven over (dx, dz, k, a, w, q, ph), zoals de woeste golven.
+func _zet_golven(lijst: Array) -> void:
+	waves = lijst
+	_w_count = waves.size()
+	_w_dx.resize(_w_count); _w_dz.resize(_w_count); _w_k.resize(_w_count)
+	_w_a.resize(_w_count); _w_w.resize(_w_count); _w_ph.resize(_w_count); _w_qa.resize(_w_count)
+	for wi in range(_w_count):
+		var w: Dictionary = waves[wi]
+		_w_dx[wi] = w["dx"]; _w_dz[wi] = w["dz"]; _w_k[wi] = w["k"]
+		_w_a[wi] = w["a"]; _w_w[wi] = w["w"]; _w_ph[wi] = w["ph"]
+		_w_qa[wi] = minf(float(w["q"]), 1.0) * float(w["a"])
 
 
 func gerstner(x: float, z: float, t: float) -> Vector3:

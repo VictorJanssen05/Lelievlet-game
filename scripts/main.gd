@@ -263,6 +263,8 @@ func _ready() -> void:
 	ontwikkel = OntwikkelPaneel.new()      # alleen te zien als de ontwikkelmodus aanstaat
 	ontwikkel.setup(self)
 	add_child(ontwikkel)
+	add_child(FpsTeller.new())       # linksonder, alleen in de ontwikkelmodus
+	Grafisch.luister(_pas_golfsoort_toe)   # Soort golven: Echt of Woest
 	audio_sys.start()
 
 	if game_state != null:          # gekozen in het scherm vóór het uitvaren
@@ -373,6 +375,30 @@ func _set_wind(lvl: int) -> void:
 	water_sys.sync_wave_uniforms()
 	if game_state != null:
 		game_state.wind_level = wind_level
+
+
+## Instelling "Soort golven": Echt of Woest (scripts/core/golf_spectrum.gd). Samen zeilen altijd Echt,
+## want de server en de andere spelers rekenen met de echte golven.
+func _pas_golfsoort_toe() -> void:
+	var soort: int = 0 if net != null else int(Grafisch.wil("golfsoort"))
+	if soort == GolfSpectrum.woest:
+		return
+	GolfSpectrum.woest = soort
+	env.rebuild_waves()
+	water_sys.sync_wave_uniforms()
+
+
+## F7: Echt > Woest > Woest: storm.
+func _wissel_golfsoort() -> void:
+	if net != null:
+		hud.flash_tip("Samen zeilen: altijd echte golven")
+		return
+	Grafisch.zet_los("golfsoort", (int(Grafisch.wil("golfsoort")) + 1) % 3)
+	hud.flash_tip("Golven: " + ["Echt", "Woest", "Woest: storm"][GolfSpectrum.woest])
+
+
+func _exit_tree() -> void:
+	GolfSpectrum.woest = 0       # andere scènes (lab, tests) houden de echte golven
 
 
 func _rotate_wind() -> void:
@@ -552,6 +578,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Z: _toggle_board()
 			KEY_EQUAL: _set_wind(wind_level + 1)
 			KEY_MINUS: _set_wind(wind_level - 1)
+			KEY_F7: _wissel_golfsoort()
 			KEY_U:
 				input_state["auto_hike"] = not bool(input_state["auto_hike"])
 				hud.flash_tip("Vanzelf uitzitten: aan" if bool(input_state["auto_hike"]) else "Zelf uitzitten (N/M)")
