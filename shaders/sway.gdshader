@@ -22,7 +22,7 @@ float f_noise(vec2 p) {
 
 void vertex() {
 	vec3 ip = MODEL_MATRIX[3].xyz;
-	float h = max(VERTEX.y + 1.0, 0.0);
+	float h = max(VERTEX.y, 0.0);
 	float sw = sin(u_sway_t * 1.6 + ip.x * 0.11 + ip.z * 0.07) * 0.6 + sin(u_sway_t * 3.1 + ip.x * 0.3) * 0.25;
 	VERTEX.x += sw * u_amount * h * h;
 	VERTEX.z += sw * (u_amount * 0.6) * h * h;
@@ -35,6 +35,6 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.84 - 0.14 * leaf;
 	METALLIC = 0.0;
-	// Warm golden-hour backlit foliage translucency
-	BACKLIGHT = col * vec3(1.1, 0.72, 0.34) * 0.48;
+	// Translucency at the reed tips
+	BACKLIGHT = col * vec3(0.91, 1.0, 0.58) * 0.42;
 }

@@ -39,7 +39,8 @@ var net_spel: NetSpel = null
 
 var camera: Camera3D
 var sun: DirectionalLight3D
-var sky_mat: ShaderMaterial
+const Daylight := preload("res://scripts/render/daylight.gd")
+var daylight: Daylight
 var sun_dir: Vector3
 
 var player_boat: Dictionary = {}
@@ -117,18 +118,16 @@ func _ready() -> void:
 		phys4 = BoatPhysics4.new()
 		print("Physics: 4-DOF (scripts/physics4/)")
 
-	# 2. AAA Golden-Hour Sky, Volumetric Atmosphere, Lighting & Post-Processing
+	# 2. Maritime daylight, atmosphere and post-processing
 	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(17.0)
+	var sun_el := deg_to_rad(27.0)
 	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
-	var fog_col := Color(0.26, 0.24, 0.36)
-	var sun_col := Color(1.0, 0.68, 0.36)
+	var fog_col := Color(0.82, 0.87, 0.91)
+	var sun_col := Color(1.0, 0.86, 0.67)
 
-	sky_mat = ShaderMaterial.new()
+	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
 	sky_mat.set_shader_parameter("u_sun", sun_dir)
-	sky_mat.set_shader_parameter("u_fog", Vector3(fog_col.r, fog_col.g, fog_col.b))
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 
 	var sky_res := Sky.new()
 	sky_res.sky_material = sky_mat
@@ -157,22 +156,22 @@ func _ready() -> void:
 	env_res.ssil_radius = 4.0
 	env_res.ssil_intensity = 0.50
 
-	# Subtle cinematic golden-hour Bloom / Glow
+	# Subtle cinematic Bloom / Glow
 	env_res.glow_enabled = true
 	env_res.glow_normalized = false
-	env_res.glow_intensity = 0.34
+	env_res.glow_intensity = 0.21
 	env_res.glow_strength = 0.82
-	env_res.glow_bloom = 0.08
+	env_res.glow_bloom = 0.025
 	env_res.glow_hdr_threshold = 1.15
 	env_res.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
-	# Richer darker color grading with vibrant colors
+	# Keep reds and greens in gamut
 	env_res.adjustment_enabled = true
 	env_res.adjustment_brightness = 0.98
-	env_res.adjustment_contrast = 1.09
-	env_res.adjustment_saturation = 1.24
+	env_res.adjustment_contrast = 1.04
+	env_res.adjustment_saturation = 1.06
 
-	# Exponential distance haze (keep fog_sky_affect = 0 so our volumetric clouds & sunset sky shine crisply!)
+	# Exponential distance haze (keep fog_sky_affect = 0 so our cloud layers remain visible)
 	env_res.fog_enabled = true
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env_res.fog_light_color = fog_col
@@ -182,8 +181,8 @@ func _ready() -> void:
 	env_res.fog_sky_affect = 0.0
 	env_res.volumetric_fog_enabled = true
 	env_res.volumetric_fog_density = 0.00055
-	env_res.volumetric_fog_albedo = Color(0.88, 0.68, 0.56)
-	env_res.volumetric_fog_emission = Color(0.05, 0.04, 0.09)
+	env_res.volumetric_fog_albedo = Color(0.86, 0.90, 0.95)
+	env_res.volumetric_fog_emission = Color(0.035, 0.045, 0.055)
 	env_res.volumetric_fog_emission_energy = 0.20
 	env_res.volumetric_fog_anisotropy = 0.62
 	env_res.volumetric_fog_length = 240.0
@@ -193,18 +192,22 @@ func _ready() -> void:
 	add_child(world_env)
 
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color.html("#ffbe76")
+	sun.light_color = Color.html("#ffe9d0")
 	sun.light_energy = 2.35
 	sun.light_volumetric_fog_energy = 0.95
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 140.0
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.35
+	sun.directional_shadow_split_1 = 0.075
+	sun.directional_shadow_split_2 = 0.22
+	sun.directional_shadow_split_3 = 0.50
+	sun.shadow_blur = 1.12
 	sun.shadow_bias = 0.06
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_normal_bias = 0.82
 	sun.look_at_from_position(sun_dir * 40.0, Vector3.ZERO, Vector3.UP)
 	add_child(sun)
+	daylight = Daylight.new(env_res, sun)
 	Grafisch.pas_toe(env_res, sun, get_viewport())   # beeldkwaliteit uit het menu
 
 	camera = Camera3D.new()
@@ -789,8 +792,7 @@ func _process(delta: float) -> void:
 	if not schip and not driving:
 		golf_bron = BoatWaves.hull_sources(phys.get_boat_transform(), phys.hydro)
 	water_sys.update_boat_waves(sim_t, Vector2(fx_pos.x, fx_pos.z), golf_bron)
-	sky_mat.set_shader_parameter("u_time", sim_t)
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
+	daylight.update(dt, env, water_sys)
 	var sun_tgt: Vector3 = walker.p if walking else fx_pos
 	sun.look_at_from_position(sun_tgt + sun_dir * 40.0, sun_tgt, Vector3.UP)
 

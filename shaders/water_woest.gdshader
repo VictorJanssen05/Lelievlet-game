@@ -126,22 +126,12 @@ vec2 wind_at(vec2 p) {
 	return vec2(cos(a), sin(a));
 }
 
+#include "res://shaders/daglicht.gdshaderinc"
+
 vec3 sample_fallback_sky(vec3 d) {
-	float y = max(d.y, 0.0);
-	vec3 sun_n = normalize(u_sun);
-	float sd = max(dot(d, sun_n), 0.0);
-	float sun_az_match = max(dot(normalize(vec2(d.x, d.z) + vec2(1e-5)), normalize(sun_n.xz + vec2(1e-5))), 0.0);
-	vec3 zen = vec3(0.055, 0.14, 0.36);
-	vec3 mid = vec3(0.14, 0.29, 0.58);
-	vec3 hor_cool = vec3(0.38, 0.32, 0.52);
-	vec3 hor_warm = vec3(0.90, 0.40, 0.19);
-	vec3 hor = mix(hor_cool, hor_warm, pow(sun_az_match, 1.8) * 0.85 + 0.15);
-	vec3 col = mix(mid, zen, pow(y, 0.52));
-	col = mix(col, hor, pow(1.0 - y, 3.2));
-	col += vec3(1.0, 0.56, 0.22) * (pow(sd, 4.5) * 0.42 + pow(sd, 28.0) * 0.50);
-	col += vec3(1.0, 0.78, 0.44) * pow(sd, 95.0) * 0.75;
-	return col;
+	return daylight(d, normalize(u_sun));
 }
+
 
 void vertex() {
 	vec3 p0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -313,10 +303,10 @@ void fragment() {
 
 	// waterkleur: diep blauwgroene dalen, ondiep smaragd en woeste stormtint
 	float shallow_f = smoothstep(-14.0, -0.4, v_sdf);
-	vec3 deep_real = vec3(0.005, 0.028, 0.058);
+	vec3 deep_real = vec3(0.011, 0.044, 0.051);
 	vec3 deep_valh = mix(vec3(0.006, 0.038, 0.048), vec3(0.011, 0.028, 0.036), storm_f);
 	vec3 deep_col = mix(deep_real, deep_valh, u_woest);
-	vec3 shal_col = mix(vec3(0.018, 0.115, 0.098), vec3(0.018, 0.090, 0.078), storm_f);
+	vec3 shal_col = mix(vec3(0.043, 0.096, 0.074), vec3(0.018, 0.090, 0.078), storm_f);
 	vec3 body = mix(deep_col, shal_col, shallow_f * mix(0.90, 0.55, u_woest));
 	vec3 sun_n = normalize(u_sun);
 	float sun_up = max(sun_n.y, 0.12);
@@ -327,11 +317,12 @@ void fragment() {
 	float crest_real = clamp(crest_all * 2.8, 0.0, 1.0);
 	float crest_valh = smoothstep(0.08, 0.85, cr_h) * (0.45 + 0.55 * smoothstep(-0.1, 0.6, cr_s));
 	float crest_sss = mix(crest_real, crest_valh, u_woest);
-	vec3 sss_col = mix(vec3(0.012, 0.16, 0.17), vec3(0.022, 0.28, 0.24), u_woest);
+	vec3 sss_col = mix(vec3(0.034, 0.12, 0.115), vec3(0.022, 0.28, 0.24), u_woest);
 	float sss_view = mix(0.35 + 0.85 * sss_back, 0.55 + 0.65 * sss_back + 0.40 * (1.0 - ndv), u_woest);
 	body += sss_col * (crest_sss * sss_view + sss_back * 0.12 * (1.0 - ndv));
 
 	float refl_w = mix(0.88, 0.54 - 0.12 * storm_f, u_woest);
+	body *= 1.0 - 0.24 * u_cover;
 	vec3 col = mix(body, refl, fres * refl_w);
 
 	float sd = max(dot(R, sun_n), 0.0);
@@ -396,7 +387,7 @@ void fragment() {
 	col *= 1.0 - 0.12 * smoothstep(0.1, 0.6, onder);
 
 	vec3 f_shad = mix(vec3(0.34, 0.38, 0.48), vec3(0.28, 0.42, 0.48), u_woest);
-	vec3 f_lit = mix(vec3(0.98, 0.90, 0.80), vec3(0.93, 0.97, 0.98), u_woest);
+	vec3 f_lit = mix(vec3(0.93, 0.94, 0.91), vec3(0.93, 0.97, 0.98), u_woest);
 	vec3 foam_col = mix(f_shad, f_lit, 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
 	col = mix(col, foam_col, foam);
 

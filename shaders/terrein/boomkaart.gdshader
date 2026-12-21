@@ -39,7 +39,10 @@ void vertex() {
 	v_donker = mix(1.0, 0.38, (1.0 - smoothstep(0.0, 0.45, q.y)) * mix(0.45, 1.0, INSTANCE_CUSTOM.z));
 
 	float zwaai = sin(u_sway_t * 1.3 + o.x * 0.13 + o.z * 0.09) * u_amount * h * q.y * q.y;
-	VERTEX = o + v_r * (q.x * b + zwaai) + v_u * q.y * h;
+	// Small irregular lean, projected from a fixed world direction.
+	vec2 lean = vec2(cos(INSTANCE_CUSTOM.y * TAU), sin(INSTANCE_CUSTOM.y * TAU));
+	float skew = dot(v_r.xz, lean) * h * 0.043 * q.y;
+	VERTEX = o + v_r * (q.x * b + zwaai + skew) + v_u * q.y * h;
 	NORMAL = v_f;
 }
 
@@ -62,8 +65,8 @@ void fragment() {
 	vec3 w = v_r * xy.x + v_u * xy.y + v_f * sqrt(max(0.05, 1.0 - dot(xy, xy)));
 	float ao = mix(0.42, 1.0, smoothstep(0.25, 1.0, vorm.b)) * v_donker;
 	vec3 c = k.rgb * COLOR.rgb * ao * 1.75;
-	ALBEDO = c;
-	BACKLIGHT = c * vec3(0.9, 1.0, 0.35) * 0.9;
+	ALBEDO = c * mix(vec3(1.09, 1.05, 0.95), vec3(0.77, 0.86, 0.94), UV.y);
+	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * 0.66;
 	AO = ao;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.1;

@@ -16,19 +16,24 @@ uniform vec3 u_anti_kleur : source_color = vec3(0.015, 0.018, 0.028);
 uniform float u_anti_ruwheid = 0.55;
 
 varying float v_y;
+varying float height_above_lake;
 
 void vertex() {
 	v_y = VERTEX.y;
+	height_above_lake = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 }
 
 void fragment() {
 	float e = max(fwidth(v_y) * 0.8, 0.002);
 	float anti = 1.0 - smoothstep(u_anti - e, u_anti + e, v_y);
-	ALBEDO = mix(u_kleur, u_anti_kleur, anti);
-	ROUGHNESS = mix(u_ruwheid, u_anti_ruwheid, anti);
+	// Mean lake level stays horizontal as the painted waterline heels.
+	vec3 skin = texture(u_huid, UV * u_huid_schaal).rgb;
+	float wet = 1.0 - smoothstep(0.005, 0.105, height_above_lake + (skin.r - 0.5) * 0.04);
+	ALBEDO = mix(u_kleur, u_anti_kleur, anti) * (1.0 - 0.15 * wet);
+	ROUGHNESS = mix(u_ruwheid, u_anti_ruwheid, anti) * (1.0 - 0.48 * wet);
 	METALLIC = 0.0;
-	CLEARCOAT = mix(u_lak, 0.25, anti);
-	CLEARCOAT_ROUGHNESS = mix(u_lak_ruwheid, 0.35, anti);
-	NORMAL_MAP = texture(u_huid, UV * u_huid_schaal).rgb;
+	CLEARCOAT = mix(mix(u_lak, 0.25, anti), 1.0, wet);
+	CLEARCOAT_ROUGHNESS = mix(mix(u_lak_ruwheid, 0.35, anti), 0.055, wet);
+	NORMAL_MAP = skin;
 	NORMAL_MAP_DEPTH = u_huid_sterkte;
 }

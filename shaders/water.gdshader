@@ -93,22 +93,12 @@ vec2 ripple(vec2 p, float t, float ang) {
 	return d;
 }
 
+#include "res://shaders/daglicht.gdshaderinc"
+
 vec3 sample_fallback_sky(vec3 d) {
-	float y = max(d.y, 0.0);
-	vec3 sun_n = normalize(u_sun);
-	float sd = max(dot(d, sun_n), 0.0);
-	float sun_az_match = max(dot(normalize(vec2(d.x, d.z) + vec2(1e-5)), normalize(sun_n.xz + vec2(1e-5))), 0.0);
-	vec3 zen = vec3(0.055, 0.14, 0.36);
-	vec3 mid = vec3(0.14, 0.29, 0.58);
-	vec3 hor_cool = vec3(0.38, 0.32, 0.52);
-	vec3 hor_warm = vec3(0.90, 0.40, 0.19);
-	vec3 hor = mix(hor_cool, hor_warm, pow(sun_az_match, 1.8) * 0.85 + 0.15);
-	vec3 col = mix(mid, zen, pow(y, 0.52));
-	col = mix(col, hor, pow(1.0 - y, 3.2));
-	col += vec3(1.0, 0.56, 0.22) * (pow(sd, 4.5) * 0.42 + pow(sd, 28.0) * 0.50);
-	col += vec3(1.0, 0.78, 0.44) * pow(sd, 95.0) * 0.75;
-	return col;
+	return daylight(d, normalize(u_sun));
 }
+
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -266,20 +256,21 @@ void fragment() {
 		refl = sample_fallback_sky(R) * 0.72;
 	}
 
-	// Beer-Lambert depth absorption: deep midnight sapphire-teal open water -> luminous emerald shallows
+	// Beer-Lambert depth absorption: open lake to silty shallows
 	float shallow_f = smoothstep(-14.0, -0.4, sdf_px);
-	vec3 body = mix(vec3(0.005, 0.028, 0.058), vec3(0.018, 0.115, 0.098), shallow_f * 0.90);
+	vec3 body = mix(vec3(0.011, 0.044, 0.051), vec3(0.043, 0.096, 0.074), shallow_f * 0.90);
 	vec3 sun_n = normalize(u_sun);
 	float sun_up = max(sun_n.y, 0.12);
 	body *= 0.62 + 1.40 * sun_up;
 	// Subsurface emerald-turquoise scattering through thin backlit wave crests
 	float sss_back = pow(max(dot(-V, sun_n - N * 0.45), 0.0), 3.0);
 	float crest_f = clamp(crest_px * 2.8, 0.0, 1.0);
-	body += vec3(0.012, 0.16, 0.17) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
+	body += vec3(0.034, 0.12, 0.115) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
 
+	body *= 1.0 - 0.24 * u_cover;
 	vec3 col = mix(body, refl, fres * 0.88);
 	float sd = max(dot(R, sun_n), 0.0);
-	// Crisp sparkling golden-copper solar glitter path across capillary ripples
+	// Crisp sparkling solar glitter path across capillary ripples
 	col += u_sun_col * (pow(sd, 950.0) * 5.8 + pow(sd, 85.0) * 0.30 + pow(sd, 18.0) * 0.07);
 
 	float far_f = 1.0 - smoothstep(250.0, 1400.0, dist);
@@ -297,7 +288,7 @@ void fragment() {
 	float wake_foam = foam_w * smoothstep(0.26, 0.62, lace + foam_w * 0.22);
 	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), whitecap), 0.0, 0.88);
 	// Warm golden-lit foam crest with cool indigo shadow depth
-	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.96, 0.84, 0.72), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
+	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.93, 0.94, 0.91), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
 	col = mix(col, foam_col, foam);
 
 	// Nevel komt van de Environment (zelfde als voor bomen en boten), zodat water en oever op elke afstand bij elkaar passen

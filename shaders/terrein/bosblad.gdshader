@@ -38,8 +38,10 @@ void fragment() {
 	// binnenin de kroon is het donkerder, net als in de foto's van de kaartjes
 	float ao = mix(0.55, 1.0, smoothstep(-0.2, 0.6, dot(v_out, n)));
 	vec3 c = t.rgb * tint * helder * mix(vec3(0.80, 0.86, 0.55), vec3(1.20, 1.12, 0.75), v_r);
+	float exposed = smoothstep(-0.65, 0.85, v_out.y);
+	c *= mix(vec3(0.77, 0.86, 0.94), vec3(1.09, 1.05, 0.95), exposed);
 	ALBEDO = c * 0.60 * ao;
-	BACKLIGHT = c * vec3(0.9, 1.0, 0.35) * door;
+	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * door * (0.53 + 0.47 * exposed);
 	ROUGHNESS = FRONT_FACING ? 0.42 : 0.7; SPECULAR = 0.25;
 	AO = ao;
 	ALPHA = clamp(t.a * (1.0 + max(textureQueryLod(t_blad, UV).x, 0.0) * 0.30), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.45;

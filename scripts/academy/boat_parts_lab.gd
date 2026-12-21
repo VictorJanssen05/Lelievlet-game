@@ -26,7 +26,8 @@ var water_sys: WaterSystem
 var phys: BoatPhysics
 var camera: Camera3D
 var sun: DirectionalLight3D
-var sky_mat: ShaderMaterial
+const Daylight := preload("res://scripts/render/daylight.gd")
+var daylight: Daylight
 var boat: Dictionary = {}
 var boat_grp: Node3D
 var game_state: Node = null
@@ -124,16 +125,14 @@ func _setup_scene() -> void:
 	phys.board = 1.0
 
 	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(24.0)
+	var sun_el := deg_to_rad(27.0)
 	var sun_dir := Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
-	var fog_col := Color(0.24, 0.28, 0.38)
-	var sun_col := Color(1.0, 0.78, 0.52)
+	var fog_col := Color(0.82, 0.87, 0.91)
+	var sun_col := Color(1.0, 0.86, 0.67)
 
-	sky_mat = ShaderMaterial.new()
+	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
 	sky_mat.set_shader_parameter("u_sun", sun_dir)
-	sky_mat.set_shader_parameter("u_fog", Vector3(fog_col.r, fog_col.g, fog_col.b))
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 
 	var sky_res := Sky.new()
 	sky_res.sky_material = sky_mat
@@ -161,6 +160,7 @@ func _setup_scene() -> void:
 	sun.shadow_enabled = true
 	sun.look_at_from_position(sun_dir * 30.0, Vector3.ZERO, Vector3.UP)
 	add_child(sun)
+	daylight = Daylight.new(env_res, sun)
 
 	camera = Camera3D.new()
 	camera.fov = 50.0
@@ -377,7 +377,7 @@ func _process(delta: float) -> void:
 	)
 	camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
 	water_sys.update_water(camera.position, boat_grp.position, Vector2(1.0, 0.0), 0.0, 0.0, 0.0, dt, camera)
-	sky_mat.set_shader_parameter("u_time", _sim_t)
+	daylight.update(dt, env, water_sys)
 
 	# Projecteer 3D-pinnetjes op schermcoördinaten
 	for p in filtered_parts:

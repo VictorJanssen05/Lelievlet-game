@@ -48,7 +48,8 @@ var _dock_reported_done: bool = false
 
 var camera: Camera3D
 var sun: DirectionalLight3D
-var sky_mat: ShaderMaterial
+const Daylight := preload("res://scripts/render/daylight.gd")
+var daylight: Daylight
 var sun_dir: Vector3
 var player_boat: Dictionary = {}
 var game_state: Node = null
@@ -152,16 +153,14 @@ func _setup_world() -> void:
 
 	# Golden-hour belichting (identiek aan main.gd voor consistente uitstraling)
 	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(17.0)
+	var sun_el := deg_to_rad(27.0)
 	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
-	var fog_col := Color(0.26, 0.24, 0.36)
-	var sun_col := Color(1.0, 0.68, 0.36)
+	var fog_col := Color(0.82, 0.87, 0.91)
+	var sun_col := Color(1.0, 0.86, 0.67)
 
-	sky_mat = ShaderMaterial.new()
+	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
 	sky_mat.set_shader_parameter("u_sun", sun_dir)
-	sky_mat.set_shader_parameter("u_fog", Vector3(fog_col.r, fog_col.g, fog_col.b))
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 
 	var sky_res := Sky.new()
 	sky_res.sky_material = sky_mat
@@ -185,11 +184,12 @@ func _setup_world() -> void:
 	add_child(world_env)
 
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color.html("#ffbe76")
+	sun.light_color = Color.html("#ffe9d0")
 	sun.light_energy = 2.35
 	sun.shadow_enabled = true
 	sun.look_at_from_position(sun_dir * 40.0, Vector3.ZERO, Vector3.UP)
 	add_child(sun)
+	daylight = Daylight.new(env_res, sun)
 	Grafisch.pas_toe(env_res, sun, get_viewport())   # beeldkwaliteit uit het menu
 
 	camera = Camera3D.new()
@@ -622,8 +622,7 @@ func _process(delta: float) -> void:
 	var eff_dt := 0.0 if paused else dt * time_scale
 	world_builder.update_world(env.sim_time, eff_dt)
 	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), eff_dt, camera)
-	sky_mat.set_shader_parameter("u_time", env.sim_time)
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
+	daylight.update(dt, env, water_sys)
 	sun.look_at_from_position(phys.pos + sun_dir * 40.0, phys.pos, Vector3.UP)
 	if target_props != null:
 		target_props.update_props(env, env.sim_time)
