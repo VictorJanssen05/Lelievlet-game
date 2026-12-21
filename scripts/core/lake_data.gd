@@ -36,9 +36,13 @@ func load_from_file(path: String = "res://data/plas.json") -> bool:
 			sdf_cell = SDF_SIZE / float(sdf_n)
 			sdf_min = -1200.0 + sdf_cell * 0.5
 			var raw_sdf := Marshalls.base64_to_raw(d["sdf"])
-			sdf_grid.resize(sdf_n * sdf_n)
-			for i in range(sdf_n * sdf_n):
-				sdf_grid[i] = float(raw_sdf.decode_s16(i * 2)) / 10.0
+			if str(d.get("fmt", "")) == "f32":
+				# tools/kaart/maak_plas.py (OpenStreetMap): float32 in meter, direct bruikbaar
+				sdf_grid = raw_sdf.to_float32_array()
+			else:
+				sdf_grid.resize(sdf_n * sdf_n)
+				for i in range(sdf_n * sdf_n):
+					sdf_grid[i] = float(raw_sdf.decode_s16(i * 2)) / 10.0
 			lu_grid = Marshalls.base64_to_raw(d["lu"])
 			has_lu = lu_grid.size() >= sdf_n * sdf_n
 			poi = d.get("poi", {})
@@ -74,25 +78,34 @@ func load_from_file(path: String = "res://data/plas.json") -> bool:
 	fetch_grid.resize(AMP_N * AMP_N)
 
 	# Build SDF GPU texture (RF float32)
-	var sdf_img := Image.create_empty(sdf_n, sdf_n, false, Image.FORMAT_RF)
-	for j in range(sdf_n):
-		for i in range(sdf_n):
-			var s := clampf(sdf_grid[j * sdf_n + i], -200.0, 200.0)
-			sdf_img.set_pixel(i, j, Color(s, 0.0, 0.0, 1.0))
+	var sdf_img := Image.create_from_data(sdf_n, sdf_n, false, Image.FORMAT_RF, sdf_grid.to_byte_array())
 	sdf_tex = ImageTexture.create_from_image(sdf_img)
 
 	# Compute START point (Maasgroep 18 marina on west shore)
-	var scout: Array = poi.get("scout", [-450.0, -100.0])
-	var sx := float(scout[0])
-	var sz := float(scout[1]) + 60.0
-	for _i in range(400):
-		if land_sdf(sx, sz) <= 0.0:
-			break
-		sx += 2.0
+	var sx: float
+	var sz: float
+	if poi.has("kade"):
+		# de kaderand voor het gebouw van Maasgroep 18 (Langepad 43), uit OpenStreetMap
+		sx = float(poi["kade"][0])
+		sz = float(poi["kade"][1])
+	else:
+		var scout: Array = poi.get("scout", [-450.0, -100.0])
+		sx = float(scout[0])
+		sz = float(scout[1]) + 60.0
+		for _i in range(400):
+			if land_sdf(sx, sz) <= 0.0:
+				break
+			sx += 2.0
 	var g := land_grad(sx, sz)
+	# vertrekpunt op open water (poi "vertrek", zie tools/kaart/zoek_vertrekpunt.py), anders 46 m uit de kade
+	var vx := sx - g.x * 46.0
+	var vz := sz - g.y * 46.0
+	if poi.has("vertrek"):
+		vx = float(poi["vertrek"][0])
+		vz = float(poi["vertrek"][1])
 	start_point = {
-		"x": sx - g.x * 46.0,
-		"z": sz - g.y * 46.0,
+		"x": vx,
+		"z": vz,
 		"sx": sx,
 		"sz": sz,
 		"gx": g.x,

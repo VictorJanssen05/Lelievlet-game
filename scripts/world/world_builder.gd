@@ -32,72 +32,18 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder) -
 	_build_buildings()
 	_build_windmills()
 	_build_marina()
+	var sluis := Sluis.new()
+	sluis.bouw(lake)
+	add_child(sluis)
 	_build_ai_and_swans()
 
 
 func _build_terrain() -> void:
-	var seg := GROUND_SEG
-	var size := LakeData.SDF_SIZE
-	var n := (seg + 1) * (seg + 1)
-	var verts := PackedVector3Array()
-	var cols := PackedColorArray()
-	verts.resize(n)
-	cols.resize(n)
-
-	for j in range(seg + 1):
-		var z := (float(j) / float(seg) - 0.5) * size
-		for i in range(seg + 1):
-			var x := (float(i) / float(seg) - 0.5) * size
-			var s := lake.land_sdf(x, z)
-			var y := lake.ground_h(x, z, s)
-			if site.near_inlet(x, z, 7.0):
-				y = -1.4   # insteekhaventje: water tot in het terrein (de kadeplaat dekt de rest af)
-			elif site.contains(x, z, 3.0):
-				y = minf(y, MaasgroepSite.QUAY_H - 0.3)
-			var k := j * (seg + 1) + i
-			verts[k] = Vector3(x, y, z)
-
-			var nv := EnvState.fbm2(x / 35.0, z / 35.0)
-			var l := lake.lu_at(x, z)
-			var c: Color
-			if s < 0.0:
-				c = Color(0.14, 0.14, 0.10)
-			elif lake.is_beach(x, z, s) and s < 25.0:
-				c = Color(0.76, 0.60, 0.36)
-			elif s < 3.5:
-				c = Color(0.24, 0.22, 0.14)
-			elif l == 4:
-				c = Color(0.46, 0.42, 0.36)
-			elif l == 6:
-				c = Color(0.66, 0.24, 0.14)
-			elif l == 3:
-				c = Color(0.32, 0.30, 0.31).lerp(Color(0.22, 0.32, 0.14), nv * 0.5)
-			elif l == 2:
-				c = Color(0.24, 0.42, 0.12).lerp(Color(0.34, 0.50, 0.16), nv)
-			else:
-				c = Color(0.11, 0.22, 0.08).lerp(Color(0.18, 0.28, 0.10), nv)
-			# bosgrond: blad, mos en schaduw onder het bos (Bos), met een zachte rand
-			if s > 0.0 and not site.contains(x, z, 6.0):
-				var bos_f := smoothstep(1.0, 6.0, s) * (1.0 - smoothstep(Bos.DIEP - 20.0, Bos.DIEP + 10.0, s))
-				if lake.is_beach(x, z, s):
-					bos_f *= smoothstep(20.0, 32.0, s)
-				c = c.lerp(Color(0.15, 0.13, 0.07).lerp(Color(0.11, 0.17, 0.07), nv), bos_f)
-			cols[k] = c
-
-	var indices := PackedInt32Array()
-	indices.resize(seg * seg * 6)
-	var p := 0
-	for j in range(seg):
-		for i in range(seg):
-			var a := j * (seg + 1) + i
-			var b := a + seg + 1
-			indices[p] = a
-			indices[p + 1] = a + 1
-			indices[p + 2] = b
-			indices[p + 3] = a + 1
-			indices[p + 4] = b + 1
-			indices[p + 5] = b
-			p += 6
+	# grof raster met fijne vakjes langs de oever (scherpe waterlijn), zie GrondMesh
+	var g := GrondMesh.bouw(lake, site)
+	var verts: PackedVector3Array = g["verts"]
+	var cols: PackedColorArray = g["cols"]
+	var indices: PackedInt32Array = g["indices"]
 
 	var norms := _compute_smooth_normals(verts, indices)
 	var arr := []
@@ -147,6 +93,7 @@ func _build_terrain() -> void:
 	var far_mat := StandardMaterial3D.new()
 	far_mat.albedo_color = Color(0.14, 0.22, 0.11)
 	far_mat.roughness = 0.95
+	far_mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # de ring was van bovenaf onzichtbaar (je zag er water)
 	var far := MeshInstance3D.new()
 	far.name = "FarGround"
 	far.mesh = r_mesh
@@ -194,9 +141,15 @@ func _build_vegetation() -> void:
 	# Open plekken: van de molens en het pannenkoekenhuis recht naar het water, zodat je ze vanaf de plas ziet
 	var vrij: Array = []
 	for mp in lake.poi.get("mills", [[566.1, 860.6], [653.6, 888.6]]):
-		vrij.append(_zicht(lake.place_on_land(float(mp[0]), float(mp[1]), 26.0)))
+		vrij.append(_zicht(lake.place_on_land(float(mp[0]), float(mp[1]), 6.0)))
 	var pk: Array = lake.poi.get("pannenkoek", [800.5, -346.4])
 	vrij.append(_zicht(lake.place_on_land(float(pk[0]), float(pk[1]), 20.0)))
+	# Sluis Kralingseverlaat: de kolk en de vaargeul ervoor blijven open (geen bomen over het water)
+	var sl: Dictionary = lake.poi.get("sluis", {})
+	if not sl.is_empty():
+		var bu := Vector2(sl["as"][0][0], sl["as"][0][1])
+		var bi := Vector2(sl["as"][1][0], sl["as"][1][1])
+		vrij.append([bu - (bi - bu).normalized() * 15.0, bi + (bi - bu).normalized() * 60.0, 9.0])
 	bos = Bos.new()
 	bos.zet(self, lake, site, vrij, _make_sway_mat(0.010, "res://shaders/terrein/boomkaart.gdshader"))
 	add_child(BosDichtbij.new(bos))
@@ -349,6 +302,12 @@ static func _make_gable_prism_mesh() -> ArrayMesh:
 
 
 func _build_buildings() -> void:
+	# Echte gebouwen (3D Rotterdam + 3D BAG, zie Stad); zonder dat bestand de oude verzonnen huizen en skyline
+	if Stad.beschikbaar():
+		var stad := Stad.new()
+		stad.bouw()
+		add_child(stad)
+		return
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var roof_mesh := _make_gable_prism_mesh()
@@ -538,7 +497,8 @@ func _build_windmills() -> void:
 	lat_m.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	for mp in lake.poi.get("mills", [[566.1, 860.6], [653.6, 888.6]]):
-		var p := lake.place_on_land(float(mp[0]), float(mp[1]), 26.0)
+		# De Lelie en De Ster staan op de smalle Plaszoom (OpenStreetMap): niet verder landinwaarts schuiven
+		var p := lake.place_on_land(float(mp[0]), float(mp[1]), 6.0)
 		var y := lake.ground_h(p.x, p.y, lake.land_sdf(p.x, p.y))
 		var g := Node3D.new()
 		g.name = "Windmill"
@@ -619,7 +579,9 @@ func _build_marina() -> void:
 	add_child(site_builder)
 	moored = site_builder.moored
 
-	# Pannenkoekhuis De Nachtegaal (east shore — warm cozy lit windows!)
+	# Pannenkoekhuis De Nachtegaal (east shore — warm cozy lit windows!); met Stad staat het echte gebouw er al
+	if Stad.beschikbaar():
+		return
 	var pk_arr: Array = lake.poi.get("pannenkoek", [800.5, -346.4])
 	var pk_p := lake.place_on_land(float(pk_arr[0]), float(pk_arr[1]), 20.0)
 	var pk_y := lake.ground_h(pk_p.x, pk_p.y, lake.land_sdf(pk_p.x, pk_p.y)) - 0.1

@@ -1,0 +1,12 @@
+[out:json][timeout:90];
+(
+ wr["natural"="water"](51.918,4.485,51.952,4.535);
+ wr["waterway"~"riverbank|dock|canal|ditch|drain|stream|river"](51.918,4.485,51.952,4.535);
+ wr["man_made"~"pier|breakwater|groyne"](51.918,4.485,51.952,4.535);
+ wr["place"="islet"](51.918,4.485,51.952,4.535);
+ wr["leisure"~"marina|slipway"](51.918,4.485,51.952,4.535);
+ wr["natural"="beach"](51.918,4.485,51.952,4.535);
+ nwr["historic"="windmill"](51.918,4.485,51.952,4.535);
+ nwr["man_made"="windmill"](51.918,4.485,51.952,4.535);
+);
+out geom;
