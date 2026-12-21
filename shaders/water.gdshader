@@ -53,32 +53,11 @@ float vns(vec2 p) {
 	return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
 }
 
+#include "res://shaders/bootgolven.gdshaderinc"
+
+// Boat waves from linear water-wave theory (scripts/render/boat_waves.gd), not a drawn shape.
 float boat_h(vec2 p) {
-	vec2 rel = p - u_boat.xy;
-	float r2 = dot(rel, rel);
-	if (r2 > 2500.0) {
-		return 0.0;
-	}
-	float lx = dot(rel, u_boat_dir);
-	float lz = dot(rel, vec2(-u_boat_dir.y, u_boat_dir.x));
-	float alz = abs(lz);
-	float v = u_boat.w;
-	float sp = clamp(v / 2.6, 0.0, 1.3);
-	float s2 = sp * sp;
-	float bow = exp(-pow((lx - 2.0) / 0.8, 2.0) - pow((alz - 0.72) / 0.5, 2.0));
-	float mid = exp(-pow(lx / 1.4, 2.0) - pow((alz - 1.05) / 0.75, 2.0));
-	float stern = exp(-pow((lx + 2.9) / 1.0, 2.0) - pow(alz / 0.9, 2.0));
-	float h = s2 * (0.15 * bow - 0.08 * mid + 0.07 * stern);
-	float xb = -lx - 2.4;
-	if (xb > 0.0) {
-		float arm = alz - xb * 0.36;
-		h += s2 * 0.07 * exp(-arm * arm / (0.25 + xb * 0.05)) * cos(arm * 5.0) * exp(-xb / 16.0);
-		float lam = max(0.5, 0.64 * v * v);
-		h += s2 * 0.045 * sin(xb * 6.2831853 / lam) * (1.0 - smoothstep(xb * 0.2, xb * 0.36 + 0.3, alz)) * exp(-xb / 11.0);
-	}
-	float r = sqrt(r2);
-	h += u_boat_bob * 0.06 * sin(r * 3.2 - u_time * 6.5) * exp(-r / 6.0) * smoothstep(1.3, 2.6, r);
-	return h;
+	return bw_h(p);
 }
 
 float gust(vec2 p) {
@@ -114,22 +93,12 @@ vec2 ripple(vec2 p, float t, float ang) {
 	return d;
 }
 
+#include "res://shaders/daglicht.gdshaderinc"
+
 vec3 sample_fallback_sky(vec3 d) {
-	float y = max(d.y, 0.0);
-	vec3 sun_n = normalize(u_sun);
-	float sd = max(dot(d, sun_n), 0.0);
-	float sun_az_match = max(dot(normalize(vec2(d.x, d.z) + vec2(1e-5)), normalize(sun_n.xz + vec2(1e-5))), 0.0);
-	vec3 zen = vec3(0.055, 0.14, 0.36);
-	vec3 mid = vec3(0.14, 0.29, 0.58);
-	vec3 hor_cool = vec3(0.38, 0.32, 0.52);
-	vec3 hor_warm = vec3(0.90, 0.40, 0.19);
-	vec3 hor = mix(hor_cool, hor_warm, pow(sun_az_match, 1.8) * 0.85 + 0.15);
-	vec3 col = mix(mid, zen, pow(y, 0.52));
-	col = mix(col, hor, pow(1.0 - y, 3.2));
-	col += vec3(1.0, 0.56, 0.22) * (pow(sd, 4.5) * 0.42 + pow(sd, 28.0) * 0.50);
-	col += vec3(1.0, 0.78, 0.44) * pow(sd, 95.0) * 0.75;
-	return col;
+	return daylight(d, normalize(u_sun));
 }
+
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -232,7 +201,8 @@ void fragment() {
 	vec2 luv = lake_uv(v_world.xz);
 	float sdf_px = textureLod(u_sdf, luv, 0.0).r;
 	vec4 wn = wave_normal_px(v_world.xz, sdf_px, textureLod(u_amp, luv, 0.0).r, length(v_world.xz - cam_pos.xz));
-	vec3 n_px = wn.xyz + vec3(v_boatn.x, 0.0, v_boatn.y);
+	vec2 bwg = bw_grad(v_world.xz);
+	vec3 n_px = wn.xyz + vec3(-bwg.x, 0.0, -bwg.y);
 	float crest_px = wn.w + max(v_boat_h, 0.0) * 6.0;
 	float g = gust(v_world.xz);
 	float wind_f = clamp(u_wind_spd / 7.0, 0.15, 1.6);
@@ -266,21 +236,15 @@ void fragment() {
 			float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
 			wake_n = max(wake_n, st * exp(-dd * dd / (w * w)));
 		}
-		vec2 rel = wp - u_boat.xy;
-		float lx = dot(rel, u_boat_dir);
-		float lz = dot(rel, vec2(-u_boat_dir.y, u_boat_dir.x));
-		float xb = -lx - 2.0;
-		float sp = clamp(spd / 2.5, 0.0, 1.0);
-		float kel = exp(-pow((abs(lz) - max(xb, 0.0) * 0.36) / (0.35 + max(xb, 0.0) * 0.06), 2.0))
-			* smoothstep(0.0, 2.0, xb) * (1.0 - smoothstep(8.0, 32.0, xb)) * sp;
-		float e = sqrt(pow(lx / 2.55, 2.0) + pow(lz / 0.92, 2.0));
-		float bow = exp(-pow((e - 1.0) * 7.0, 2.0)) * sp * (0.4 + 0.6 * smoothstep(-1.0, 2.0, lx));
-		wake_n = max(wake_n, kel * 0.7);
-		foam_w = max(max(wake_n * 0.55, bow * 0.8), smoothstep(0.06, 0.16, v_boat_h) * 0.7);
-		rp += ripple(wp * 2.2, u_time * 1.5, wa) * (wake_n + bow) * 1.4;
+		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
+		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
+		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
+		float bow = smoothstep(0.25, 0.42, length(bw_grad(wp)));
+		foam_w = bow * 0.8;
+		rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
 	}
 
-	vec3 N = normalize(n_px + vec3(-rp.x, 0.0, -rp.y) * (detail + foam_w * 0.65));
+	vec3 N = normalize(n_px + vec3(-rp.x, 0.0, -rp.y) * (detail * (1.0 - 0.7 * wake_n) + foam_w * 0.65));
 	float ndv = max(dot(N, V), 0.0);
 	float fres = 0.025 + 0.975 * pow(1.0 - ndv, 4.6);
 	vec3 R = reflect(-V, N);
@@ -294,20 +258,21 @@ void fragment() {
 		refl = sample_fallback_sky(R) * 0.72;
 	}
 
-	// Beer-Lambert depth absorption: deep midnight sapphire-teal open water -> luminous emerald shallows
+	// Beer-Lambert depth absorption: open lake to silty shallows
 	float shallow_f = smoothstep(-14.0, -0.4, sdf_px);
-	vec3 body = mix(vec3(0.005, 0.028, 0.058), vec3(0.018, 0.115, 0.098), shallow_f * 0.90);
+	vec3 body = mix(vec3(0.011, 0.044, 0.051), vec3(0.043, 0.096, 0.074), shallow_f * 0.90);
 	vec3 sun_n = normalize(u_sun);
 	float sun_up = max(sun_n.y, 0.12);
 	body *= 0.62 + 1.40 * sun_up;
 	// Subsurface emerald-turquoise scattering through thin backlit wave crests
 	float sss_back = pow(max(dot(-V, sun_n - N * 0.45), 0.0), 3.0);
 	float crest_f = clamp(crest_px * 2.8, 0.0, 1.0);
-	body += vec3(0.012, 0.16, 0.17) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
+	body += vec3(0.034, 0.12, 0.115) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
 
+	body *= 1.0 - 0.24 * u_cover;
 	vec3 col = mix(body, refl, fres * 0.88);
 	float sd = max(dot(R, sun_n), 0.0);
-	// Crisp sparkling golden-copper solar glitter path across capillary ripples
+	// Crisp sparkling solar glitter path across capillary ripples
 	col += u_sun_col * (pow(sd, 950.0) * 5.8 + pow(sd, 85.0) * 0.30 + pow(sd, 18.0) * 0.07);
 
 	float far_f = 1.0 - smoothstep(250.0, 1400.0, dist);
@@ -325,7 +290,7 @@ void fragment() {
 	float wake_foam = foam_w * smoothstep(0.26, 0.62, lace + foam_w * 0.22);
 	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), whitecap), 0.0, 0.88);
 	// Warm golden-lit foam crest with cool indigo shadow depth
-	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.96, 0.84, 0.72), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
+	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.93, 0.94, 0.91), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
 	col = mix(col, foam_col, foam);
 
 	// Nevel komt van de Environment (zelfde als voor bomen en boten), zodat water en oever op elke afstand bij elkaar passen

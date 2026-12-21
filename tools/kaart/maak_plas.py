@@ -29,6 +29,9 @@ LAKE_ID = 1825553
 # Vertrekpunt op open water vlak voor de Maasgroep (LakeData.start_point x/z: resetten, parkoersen, samen zeilen).
 # Gezocht met tools/kaart/zoek_vertrekpunt.py zodat alle parkoersen uit data/courses op het water passen.
 VERTREK = [-511.6, 16.6]
+# Oefenwater midden op de plas (LakeData.oefen_punt: Manoeuvre-Lab). Volle wind en golven uit het zuidwesten,
+# precies het oude startpunt (zelfde windruis) waarop M11/M12/M14 zijn afgesteld; ±115 m van de oever.
+OEFENWATER = [-328.0, -83.5]
 SLUIS = {'lijn': 451455537, 'deur_buiten': 617002885, 'deur_binnen': 617002866, 'brug': 635566303}
 
 
@@ -170,6 +173,7 @@ def main():
         'scout': p(mg18),
         'kade': p(kade),
         'vertrek': VERTREK,
+        'oefenwater': OEFENWATER,
         'toren': p(toren),
         'marina': p(zoek(water_els, name='W.S.V.R.')),
         'pannenkoek': p(zoek(land_els, name='Pannenkoekenhuis De Nachtegaal')),

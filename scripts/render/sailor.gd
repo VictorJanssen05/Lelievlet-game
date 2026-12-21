@@ -146,10 +146,80 @@ static func _torus(r: float, tube: float) -> TorusMesh:
 	return t
 
 
+# Elliptical sections (depth, height, half-width) follow the ribs and
+# shoulders. Share both silhouettes across skins and across boats.
+static var _clothing := {}
+
+static func _coat(padded: bool) -> ArrayMesh:
+	if _clothing.has(padded):
+		return _clothing[padded]
+	var profile := [
+		Vector3(0.045, 0.038, 0.048), Vector3(0.10, 0.045, 0.125), Vector3(0.132, 0.07, 0.157),
+		Vector3(0.14, 0.13, 0.16), Vector3(0.132, 0.20, 0.15),
+		Vector3(0.148, 0.34, 0.178), Vector3(0.135, 0.411, 0.202),
+		Vector3(0.105, 0.465, 0.186), Vector3(0.069, 0.505, 0.08),
+		Vector3(0.037, 0.507, 0.044)]
+	const N := 20
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in profile.size():
+		var ring: Vector3 = profile[row]
+		if padded and row > 0 and row < profile.size() - 1:
+			ring.x += 0.032
+			ring.z += 0.018
+		if padded:
+			ring.y += 0.005 if row > 4 else -0.005
+		for i in N:
+			var a := TAU * i / N
+			st.add_vertex(Vector3(ring.x * cos(a), ring.y, ring.z * sin(a)))
+			if row > 0:
+				var j := row * N + i
+				var k := row * N + (i + 1) % N
+				for idx in [j - N, k - N, j, j, k - N, k]:
+					st.add_index(idx)
+	st.generate_normals()
+	_clothing[padded] = st.commit()
+	return _clothing[padded]
+
+
+# Narrow the jaw below the cheekbones and bring the chin forward.
+# All sailors share this mesh, including the character editor.
+static var _face_mesh: ArrayMesh
+
+static func _face() -> ArrayMesh:
+	if _face_mesh != null:
+		return _face_mesh
+	var arrays := _sphere(0.19, 32).surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in vertices.size():
+		var v := vertices[i]
+		var jaw := smoothstep(0.038, 0.19, -v.y)
+		var chin := smoothstep(0.11, 0.19, -v.y)
+		v.x += 0.028 * jaw + 0.044 * chin
+		v.z *= 1.0 - 0.20 * jaw
+		vertices[i] = v
+		var n := normals[i]
+		n.y += (0.32 * jaw + 0.38 * chin) * n.x
+		n.z /= 1.0 - 0.20 * jaw
+		normals[i] = n.normalized()
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	_face_mesh = ArrayMesh.new()
+	_face_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return _face_mesh
+
+
 func _build() -> void:
 	for k in ["skin", "hair", "hat", "jacket", "pants", "shin", "das1", "das2"]:
 		_m[k] = _mat("#ffffff", 0.75)
-	_m["vest"] = _mat("#ff6a13", 0.6)
+	_m["vest"] = _mat("#ed631e", 0.64)
+	for key in ["jacket", "vest", "pants", "hat"]:
+		var fabric: StandardMaterial3D = _m[key]
+		fabric.rim_enabled = true
+		fabric.rim = 0.15
+		fabric.rim_tint = 0.7
+		fabric.metallic_specular = 0.26
 	_m["shoe"] = _mat("#2b2622", 0.6)
 	_m["sole"] = _mat("#f1efe8", 0.7)
 	_m["eye"] = _mat("#1a1410", 0.3)
@@ -159,11 +229,6 @@ func _build() -> void:
 	var metal := _mat("#c9c3b5", 0.35)
 	metal.metallic = 0.7
 	_m["metal"] = metal
-	var cheek := _mat("#f09a8a", 0.9)
-	cheek.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cheek.albedo_color.a = 0.55
-	_m["cheek"] = cheek
-
 	body = _grp(self)
 	hips = _grp(body, Vector3(0, HIP_H, 0))
 	var pelvis := _mesh(_sphere(0.15, 14), _m["pants"], hips)
@@ -182,17 +247,23 @@ func _build() -> void:
 		_mesh(_box(0.235, 0.026, 0.115), _m["sole"], knee, Vector3(0.04, -0.41, 0), true)
 		legs.append({"thigh": thigh, "knee": knee})
 	chest = _grp(hips, Vector3(0, 0.02, 0))
-	_mesh(_capsule(0.155, 0.24), _m["jacket"], chest, Vector3(0, 0.25, 0))
-	_mesh(_box(0.012, 0.42, 0.016), _m["strap"], chest, Vector3(0.158, 0.25, 0), true)
+	_mesh(_coat(false), _m["jacket"], chest)
+	_mesh(_box(0.018, 0.32, 0.012), _m["strap"], chest, Vector3(0.142, 0.25, 0), true)
 	_mesh(_torus(0.075, 0.03), _m["jacket"], chest, Vector3(0, 0.5, 0), true)
 	vest = _grp(chest)
-	_mesh(_capsule(0.175, 0.17), _m["vest"], vest, Vector3(0, 0.27, 0))
-	_mesh(_box(0.36, 0.035, 0.37), _m["strap"], vest, Vector3(0, 0.2, 0))
+	_mesh(_coat(true), _m["vest"], vest)
+	_mesh(_cyl(0.181, 0.181, 0.038, 24), _m["strap"], vest, Vector3(0, 0.2, 0))
+	_mesh(_box(0.016, 0.045, 0.056), _m["metal"], vest, Vector3(0.184, 0.2, 0), true)
+	_mesh(_box(0.02, 0.30, 0.013), _m["strap"], vest, Vector3(0.175, 0.25, 0), true)
 	for sd in [-1.0, 1.0]:
+		var tape := _mesh(_box(0.014, 0.071, 0.042), _m["sole"], vest, Vector3(0.161, 0.364, sd * 0.084), true)
+		tape.rotation.y = -sd * 0.40
+		tape.rotation.z = 0.13
 		var sh := _grp(chest, Vector3(0, 0.42, sd * 0.215))
-		_mesh(_capsule(0.05, 0.19), _m["jacket"], sh, Vector3(0, -0.13, 0))
+		_mesh(_capsule(0.061, 0.19), _m["jacket"], sh, Vector3(0, -0.13, 0))
 		var el := _grp(sh, Vector3(0, -0.26, 0))
 		_mesh(_capsule(0.045, 0.17), _m["jacket"], el, Vector3(0, -0.12, 0))
+		_mesh(_cyl(0.048, 0.042, 0.034), _m["strap"], el, Vector3(0, -0.216, 0), true)
 		var hand := _mesh(_sphere(0.05, 12), _m["skin"], el, Vector3(0, -0.255, 0))
 		hand.scale = Vector3(0.85, 1.15, 0.75)
 		var th := _mesh(_sphere(0.022, 8), _m["skin"], el, Vector3(0.03, -0.235, -sd * 0.012), true)
@@ -200,28 +271,29 @@ func _build() -> void:
 		arms.append({"sh": sh, "el": el})
 	neck = _grp(chest, Vector3(0, 0.5, 0))
 	_mesh(_cyl(0.05, 0.055, 0.08, 10), _m["skin"], neck, Vector3(0, 0.04, 0))
-	head = _grp(neck, Vector3(0, 0.2, 0))
-	var hd := _mesh(_sphere(0.19, 22), _m["skin"], head)
+	head = _grp(neck, Vector3(0, 0.165, 0))
+	head.scale = Vector3(0.59, 0.74, 0.53)
+	var hd := _mesh(_face(), _m["skin"], head)
 	hd.scale = Vector3(1, 0.98, 0.96)
 	for sd in [-1.0, 1.0]:
-		var e := _mesh(_sphere(0.03, 10), _m["eye"], head, Vector3(0.165, 0.025, sd * 0.07), true, false)
-		e.scale = Vector3(0.6, 1.15, 1)
+		var e := _mesh(_sphere(0.014, 10), _m["eye"], head, Vector3(0.179, 0.018, sd * 0.054), true, false)
+		e.scale = Vector3(0.6, 0.76, 1.45)
 		eyes.append(e)
-		eyes.append(_mesh(_sphere(0.01, 6), _m["white"], head, Vector3(0.183, 0.04, sd * 0.07 - 0.008), true, false))
-		var ck := _mesh(_cyl(0.032, 0.032, 0.002, 12), _m["cheek"], head, Vector3(0.163, -0.045, sd * 0.11), true, false)
-		ck.rotation = Vector3(0, -sd * 0.55, PI / 2)
-		var br := _mesh(_box(0.012, 0.013, 0.05), _m["hair"], head, Vector3(0.17, 0.085, sd * 0.07), true, false)
-		br.rotation.x = sd * 0.15
-		var ear := _mesh(_sphere(0.045, 10), _m["skin"], head, Vector3(-0.01, 0, sd * 0.185), true)
+		eyes.append(_mesh(_sphere(0.003, 6), _m["white"], head, Vector3(0.187, 0.021, sd * 0.054 - 0.003), true, false))
+		var br := _mesh(_box(0.012, 0.009, 0.048), _m["hair"], head, Vector3(0.175, 0.047, sd * 0.055), true, false)
+		br.rotation = Vector3(sd * 0.13, -sd * 0.30, 0.0)
+		var ear := _mesh(_sphere(0.036, 10), _m["skin"], head, Vector3(-0.01, 0, sd * 0.185), true)
 		ear.scale = Vector3(0.5, 1, 0.5)
-	_mesh(_sphere(0.03, 10), _m["skin"], head, Vector3(0.19, -0.01, 0), true, false)
+	var nose := _mesh(_sphere(0.021, 10), _m["skin"], head, Vector3(0.185, -0.012, 0), true, false)
+	nose.scale = Vector3(0.84, 1.6, 0.84)
+	nose.rotation.z = 0.31
 	# smile: a thin curved line from three short pieces
-	mouth = _grp(head, Vector3(0.18, -0.07, 0))
+	mouth = _grp(head, Vector3(0.179, -0.07, 0))
 	for i in 3:
-		var a := (i - 1) * 0.55
-		var seg := _mesh(_capsule(0.008, 0.025), _m["mouth"], mouth, Vector3(0, 0.012 * absf(i - 1.0), (i - 1) * 0.024), true, false)
+		var a := (i - 1) * 0.29
+		var seg := _mesh(_capsule(0.005, 0.021), _m["mouth"], mouth, Vector3(0, 0.005 * absf(i - 1.0), (i - 1) * 0.024), true, false)
 		seg.rotation = Vector3(PI / 2 - a, 0, 0)
-	mouth_o = _mesh(_sphere(0.026, 10), _m["mouth"], head, Vector3(0.178, -0.078, 0), true, false)
+	mouth_o = _mesh(_sphere(0.026, 10), _m["mouth"], head, Vector3(0.179, -0.078, 0), true, false)
 	mouth_o.scale = Vector3(0.5, 1.2, 1)
 	mouth_o.visible = false
 	# scouting neckerchief: collar + triangle on the back (two colours) + woggle in front
@@ -267,7 +339,7 @@ func set_look(l0: Dictionary) -> void:
 		var cap := _mesh(_sphere(0.2, 22, true), _m["hair"], hair_g, Vector3(-0.012, 0.012, 0))
 		cap.rotation.z = 0.32
 		if hat != "geen":
-			cap.scale = Vector3(0.97, 0.9, 0.97)
+			cap.scale = Vector3(0.96, 0.88, 0.96)
 	match style:
 		"lang":
 			var b := _mesh(_capsule(0.13, 0.2), _m["hair"], hair_g, Vector3(-0.1, -0.14, 0))
@@ -292,16 +364,17 @@ func set_look(l0: Dictionary) -> void:
 				s.rotation = Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5)
 	match hat:
 		"pet":
-			_mesh(_sphere(0.205, 22, true), _m["hat"], hat_g, Vector3(0, 0.02, 0))
-			var brim := _mesh(_cyl(0.13, 0.13, 0.018, 18), _m["hat"], hat_g, Vector3(0.1, 0.05, 0))
+			_mesh(_sphere(0.205, 22, true), _m["hat"], hat_g, Vector3(0, 0.068, 0)).scale.y = 0.81
+			var brim := _mesh(_cyl(0.13, 0.13, 0.018, 18), _m["hat"], hat_g, Vector3(0.137, 0.084, 0))
 			brim.scale = Vector3(1.2, 1, 0.9)
-			brim.rotation.z = -0.12
+			brim.rotation.z = -0.085
 		"muts":
 			var bean := _mesh(_sphere(0.205, 22, true), _m["hat"], hat_g)
-			bean.scale = Vector3(1, 1.3, 1)
+			bean.position.y = 0.055
+			bean.scale = Vector3(1, 1.12, 1)
 			_mesh(_sphere(0.06, 10), _m["white"], hat_g, Vector3(0, 0.27, 0))
 		"zonnehoed":
-			_mesh(_sphere(0.205, 22, true), _m["hat"], hat_g, Vector3(0, 0.03, 0))
+			_mesh(_sphere(0.205, 22, true), _m["hat"], hat_g, Vector3(0, 0.062, 0))
 			_mesh(_cyl(0.33, 0.33, 0.016, 26), _m["hat"], hat_g, Vector3(0, 0.06, 0))
 		"scoutshoed":
 			_mesh(_cyl(0.34, 0.34, 0.016, 26), _m["hat"], hat_g, Vector3(0, 0.075, 0))
@@ -350,7 +423,7 @@ func pose(st: Dictionary) -> void:
 	var bl := fmod(t + blink_seed, 4.3)
 	var blink := 0.12 if bl < 0.13 or (blink_seed > 5.0 and bl > 2.1 and bl < 2.2) else 1.0
 	for i in eyes.size():
-		eyes[i].scale.y = (1.15 if i % 2 == 0 else 1.0) * blink
+		eyes[i].scale.y = (0.76 if i % 2 == 0 else 1.0) * blink
 	var mood: String = st.get("mood", "happy" if mode == "wave" else ("oh" if mode in ["swim", "jump"] else ""))
 	mouth.visible = mood != "oh"
 	mouth_o.visible = mood == "oh"
@@ -412,7 +485,18 @@ func pose(st: Dictionary) -> void:
 				AL["sh"].rotation.x = 0.15; AR["sh"].rotation.x = -0.15
 			else:
 				_arms_down(0.12)
-			head.rotation.y = sin(t * 0.4) * 0.25
+			# Keep the pelvis planted. Counter the heel and alternate between
+			# watching the course and a brief glance up at the sail.
+			var cycle := t * 1.63 + blink_seed
+			var glance := smoothstep(0.67, 0.99, sin(t * 0.57 + blink_seed))
+			chest.rotation.z += 0.014 * sin(cycle)
+			chest.rotation.y = 0.046 * sin(cycle * 0.51)
+			neck.rotation.z += 0.18 * glance - 0.01 * sin(cycle)
+			head.rotation.y = sin(t * 0.42 + blink_seed) * 0.23 + 0.19 * glance
+			head.rotation.x = -0.04 * sin(cycle * 0.51)
+			if mode != "sit":
+				L["knee"].rotation.z -= 0.10 + lean * 0.13
+				R["thigh"].rotation.z += 0.06 + lean * 0.08
 		"duck":   # crossing the boat during a tack or gybe: low, under the boom
 			L["thigh"].rotation.z = 1.9; R["thigh"].rotation.z = 1.9
 			L["knee"].rotation.z = -2.3; R["knee"].rotation.z = -2.3
@@ -440,7 +524,7 @@ func pose(st: Dictionary) -> void:
 			head.rotation.z = sin(t * 0.23) * 0.06
 	if mood == "oh" and blink == 1.0:
 		for i in range(0, eyes.size(), 2):
-			eyes[i].scale.y = 1.15 * 1.25
+			eyes[i].scale.y = 1.05
 
 
 ## put hand i (0 = left, 1 = right) on a world point (two-bone IK); call after pose()

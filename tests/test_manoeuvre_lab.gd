@@ -112,6 +112,11 @@ func _run() -> void:
 	_assert(absf(lab.time_scale - 0.5) < 0.001, "Slow-motion 0.5x actief")
 	lab.set_speed(1.0)
 	_assert(absf(lab.time_scale - 1.0) < 0.001, "Normale snelheid 1.0x actief")
+	lab.set_speed(1.5)
+	_assert(absf(lab.time_scale - 1.5) < 0.001, "Versneld 1.5x actief")
+	lab.set_speed(2.0)
+	_assert(absf(lab.time_scale - 2.0) < 0.001, "Versneld 2.0x actief")
+	lab.set_speed(1.0)
 
 	# Stap vooruit / stap terug / herstart
 	lab.next_step()

@@ -19,7 +19,7 @@
     {
       "t_start": 0.0,
       "t_end": 6.0,
-      "titel": "1. Klaarmaken (lijzijde van het roer)",
+      "titel": "1. Klaarmaken",
       "tekst": "We varen ruime wind over stuurboordboeg (120°). De stuurman gaat vast aan de lijzijde van het roer zitten. Je hebt bij een gijp beide handen nodig voor het grootzeil, dus houd de helmstok vast met je rug of onder je oksel! Check of het water vrij is.",
       "camera_preset": "tactiekbord",
       "controls_hint": "Aan lijzijde van het roer · Helmstok met rug/oksel · Beide handen vrij voor het zeil",
@@ -30,7 +30,7 @@
     {
       "t_start": 6.0,
       "t_end": 12.0,
-      "titel": "2. \"Fok bak\" & binnen de wind",
+      "titel": "2. Fok bak & voor de wind",
       "tekst": "Roep \"Fok bak\"! De fokkenist trekt de fok bak zodat de boot sneller afvalt naar voor de wind (en iets binnen de wind). Zodra de fok niet meer bak staat maar zelf wind vangt (fok te loevert), vaar je goed voor de wind. Haal ondertussen de grootschoot in.",
       "camera_preset": "vrije_3d",
       "controls_hint": "\"Fok bak\" · Afvallen naar 155° / iets binnen de wind · Fok te loevert = goed!",
@@ -41,7 +41,7 @@
     {
       "t_start": 12.0,
       "t_end": 23.0,
-      "titel": "3. \"Klaar voor de gijp\" → \"Gijp!\"",
+      "titel": "3. Grootschoot in & gijpen",
       "tekst": "Roep \"Klaar voor de gijp\" — iedereen hoofd laag! — en dan \"Gijp!\". Trek het grootzeil met twee handen in terwijl je het roer met je rug/oksel onder controle houdt. Zodra de giek overgaat, moet je de grootschoot direct volledig vieren! Gaat het zeil niet vanzelf over? Dan vaar je niet ver genoeg binnen de wind.",
       "camera_preset": "tactiekbord",
       "controls_hint": "Met twee handen inhalen · Hoofd laag! · Na omslag direct volledig vieren",
@@ -52,7 +52,7 @@
     {
       "t_start": 23.0,
       "t_end": 31.0,
-      "titel": "4. Roer recht houden (tip: stormrondje)",
+      "titel": "4. Roer recht & vieren",
       "tekst": "Houd het roer direct recht zodat je onnodig oploeven na de gijp voorkomt en vang de ruime wind (-135°) rustig op met gevierde grootschoot. Tip: bij harde wind wil je een gijp vermijden — maak dan liever een stormrondje (zie M19)!",
       "camera_preset": "stuurman",
       "controls_hint": "Roer recht houden · Voorkom oploeven · Harde wind? Stormrondje (M19)!",

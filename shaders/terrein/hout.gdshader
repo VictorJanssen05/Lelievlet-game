@@ -11,6 +11,7 @@ uniform float plank = 0.0;     // breedte van de delen (0 = uit een stuk)
 uniform float naad = 1.0;      // diepte van de naden
 uniform float vuil_onder = 0.5;
 varying vec3 w;
+varying float water_y;
 
 float nerf_h(vec2 p, float id) {
 	float a = texture(t_ruis, vec2(p.x * 0.16 + id * 5.3, p.y * 3.1 + id * 2.7)).r;
@@ -18,7 +19,7 @@ float nerf_h(vec2 p, float id) {
 	return a * 0.45 + b * 0.55;
 }
 
-void vertex() { w = VERTEX; }
+void vertex() { w = VERTEX; water_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y; }
 
 void fragment() {
 	vec2 p = UV;
@@ -53,9 +54,10 @@ void fragment() {
 	c = mix(c, kaal, clamp(weg, 0.0, 0.85));
 	c = mix(c, c * vec3(0.50, 0.47, 0.38), vuil_onder * smoothstep(0.55, 0.0, w.y + (klein - 0.5) * 0.5));
 	c *= 1.0 - 0.72 * rand_;
-	ALBEDO = c;
-	ROUGHNESS = clamp(ruw + (h0 - 0.5) * 0.25 + weg * 0.25, 0.3, 1.0);
-	SPECULAR = 0.32;
+	float wet = 1.0 - smoothstep(0.025, 0.19, water_y + 0.17 * (klein - 0.5));
+	ALBEDO = c * mix(vec3(1.0), vec3(0.46, 0.61, 0.51), wet);
+	ROUGHNESS = clamp(ruw + (h0 - 0.5) * 0.25 + weg * 0.25, 0.3, 1.0) * (1.0 - 0.56 * wet);
+	SPECULAR = 0.32 + 0.16 * wet;
 	AO = 1.0 - 0.6 * rand_; AO_LIGHT_AFFECT = 0.4;
 
 	// dwarsrichting van de nerf in beeldruimte, uit de UV afgeleid

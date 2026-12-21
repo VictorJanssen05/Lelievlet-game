@@ -55,6 +55,22 @@ static func haal(naam: String) -> Material:
 	var pad := "%s/%s.tres" % [MAP, naam]
 	var m: Material = load(pad) if ResourceLoader.exists(pad) else build(naam)
 	if m is BaseMaterial3D:
+		if naam == "beslag" and m.roughness_texture == null:
+			# Mottled zinc, shared by every fitting. Imported maps take precedence.
+			var zinc := Gradient.new()
+			zinc.colors = PackedColorArray([Color(0.38, 0.38, 0.38), Color.WHITE])
+			m.roughness_texture = _ruis_tex(_ruis(0.076, 136, 3), zinc)
+			m.roughness = 0.51
+			m.uv1_scale = Vector3(5, 5, 5)
+			m.albedo_color = Color(0.72, 0.74, 0.76)
+		if naam in ["oregon_pine", "doft", "vlonder"] and m.albedo_texture is NoiseTexture2D:
+			# Add fine latewood fibres to the same seed in all three PBR channels.
+			for tex in [m.albedo_texture, m.normal_texture, m.roughness_texture]:
+				if tex is NoiseTexture2D and tex.noise is FastNoiseLite:
+					tex.noise.fractal_octaves = 4
+					tex.noise.fractal_gain = 0.38
+			m.normal_scale = 0.16
+			m.clearcoat_roughness = 0.36 if naam == "vlonder" else 0.21
 		_echte_maps(naam, m)
 	elif m is ShaderMaterial:
 		var sm := m as ShaderMaterial

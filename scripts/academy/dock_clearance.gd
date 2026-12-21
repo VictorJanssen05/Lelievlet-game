@@ -42,6 +42,7 @@ var last_speed_kmh: float = 0.0
 var last_normal_speed_ms: float = 0.0
 var last_normal_speed_kmh: float = 0.0
 var max_normal_impact_kmh: float = 0.0
+var last_impact_kmh: float = 0.0
 var last_angle_err_deg: float = 0.0
 var hit_count: int = 0
 var _was_touching: bool = false
@@ -57,6 +58,7 @@ func reset() -> void:
 	last_normal_speed_ms = 0.0
 	last_normal_speed_kmh = 0.0
 	max_normal_impact_kmh = 0.0
+	last_impact_kmh = 0.0
 	last_angle_err_deg = 0.0
 	hit_count = 0
 	_was_touching = false
@@ -153,6 +155,14 @@ func update(pos: Vector2, fwd: Vector2, vel_xz: Vector2, jetty: Dictionary, dock
 	return summary()
 
 
+## Registreer een echte fysieke steigerbotsing vanuit BoatPhysics.impact (speed in m/s).
+func record_impact(speed_ms: float) -> void:
+	var kmh := maxf(0.0, speed_ms) * 3.6
+	last_impact_kmh = kmh
+	max_normal_impact_kmh = maxf(max_normal_impact_kmh, kmh)
+	hit_count += 1
+
+
 func summary() -> Dictionary:
 	return {
 		"clearance_m": last_clearance_m,
@@ -162,6 +172,7 @@ func summary() -> Dictionary:
 		"speed_kmh": last_speed_kmh,
 		"normal_speed_ms": last_normal_speed_ms,
 		"normal_speed_kmh": last_normal_speed_kmh,
+		"last_impact_kmh": last_impact_kmh,
 		"max_normal_impact_kmh": max_normal_impact_kmh,
 		"angle_to_dock_deg": last_angle_err_deg,
 		"hit_count": hit_count,
@@ -173,6 +184,8 @@ func summary() -> Dictionary:
 ## Korte Nederlandstalige live meetregel voor in de Manoeuvre-Lab UI.
 func format_status() -> String:
 	var c_txt := "%.2f m" % maxf(0.0, last_clearance_m) if last_clearance_m >= 0.0 else "IN STEIGER (%.2f m)" % last_clearance_m
-	return "Speling: %s (min %.2f m)  ·  %.1f km/u (loodrecht: %.1f km/u)" % [
-		c_txt, min_clearance_m, last_speed_kmh, last_normal_speed_kmh
+	var imp_ms := max_normal_impact_kmh / 3.6
+	var imp_txt := ("  ·  Aanleg/botsing: %.2f m/s (%.1f km/u)" % [imp_ms, max_normal_impact_kmh]) if max_normal_impact_kmh > 0.05 else ""
+	return "Speling: %s (min %.2f m)  ·  %.2f m/s (%.1f km/u) · loodrecht: %.2f m/s%s" % [
+		c_txt, min_clearance_m, last_speed_ms, last_speed_kmh, last_normal_speed_ms, imp_txt
 	]

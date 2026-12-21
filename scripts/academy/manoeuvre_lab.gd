@@ -10,7 +10,7 @@ extends Node3D
 ##   - "Wat gebeurt er als...?"-experimentknoppen + koppeling met Drukkaart (P) en Stroomlijnen (O)
 
 const FIXED_DT := 1.0 / 60.0
-const SPEED_PRESETS: Array[float] = [0.25, 0.5, 1.0]
+const SPEED_PRESETS: Array[float] = [0.25, 0.5, 1.0, 1.5, 2.0]
 const CAM_NAMES: Array[String] = ["Tactiekbord", "Stuurman", "Vrije 3D"]
 
 const COL_PANEL := Color(0.08, 0.11, 0.19, 0.88)
@@ -48,7 +48,8 @@ var _dock_reported_done: bool = false
 
 var camera: Camera3D
 var sun: DirectionalLight3D
-var sky_mat: ShaderMaterial
+const Daylight := preload("res://scripts/render/daylight.gd")
+var daylight: Daylight
 var sun_dir: Vector3
 var player_boat: Dictionary = {}
 var game_state: Node = null
@@ -152,16 +153,14 @@ func _setup_world() -> void:
 
 	# Golden-hour belichting (identiek aan main.gd voor consistente uitstraling)
 	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(17.0)
+	var sun_el := deg_to_rad(27.0)
 	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
-	var fog_col := Color(0.26, 0.24, 0.36)
-	var sun_col := Color(1.0, 0.68, 0.36)
+	var fog_col := Color(0.82, 0.87, 0.91)
+	var sun_col := Color(1.0, 0.86, 0.67)
 
-	sky_mat = ShaderMaterial.new()
+	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
 	sky_mat.set_shader_parameter("u_sun", sun_dir)
-	sky_mat.set_shader_parameter("u_fog", Vector3(fog_col.r, fog_col.g, fog_col.b))
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 
 	var sky_res := Sky.new()
 	sky_res.sky_material = sky_mat
@@ -185,11 +184,12 @@ func _setup_world() -> void:
 	add_child(world_env)
 
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color.html("#ffbe76")
+	sun.light_color = Color.html("#ffe9d0")
 	sun.light_energy = 2.35
 	sun.shadow_enabled = true
 	sun.look_at_from_position(sun_dir * 40.0, Vector3.ZERO, Vector3.UP)
 	add_child(sun)
+	daylight = Daylight.new(env_res, sun)
 	Grafisch.pas_toe(env_res, sun, get_viewport())   # beeldkwaliteit uit het menu
 
 	camera = Camera3D.new()
@@ -452,6 +452,10 @@ func _on_manoeuvre_detected(ev: Dictionary) -> void:
 
 
 func _on_boat_impact(speed: float, what: String, point: Vector2) -> void:
+	if dock_clearance != null:
+		dock_clearance.record_impact(speed)
+	var spd := maxf(0.0, speed)
+	_last_manoeuvre_msg = "Tegen steiger: %.2f m/s (%.1f km/u)" % [spd, spd * 3.6]
 	if dock_checker != null:
 		dock_checker.report_impact(speed, what, point)
 
@@ -530,8 +534,8 @@ func _setup_target_prop(with_collision: bool) -> void:
 
 	if dock_checker != null:
 		dock_checker.event.connect(_on_dock_event)
-	if with_collision:
-		phys.obstacles = obstacles
+	# Steiger is altijd een fysiek botsbaar object (zowel in uitleg als tijdens oefenen).
+	phys.obstacles = obstacles
 	var fake_course := {
 		"start": {"pos": Vector2(phys.pos.x, phys.pos.z)},
 		"gates": gates,
@@ -582,11 +586,11 @@ func _process(delta: float) -> void:
 			_process_practice_input(dt)
 			acc += dt * time_scale
 			var steps := 0
-			while acc >= FIXED_DT and steps < 4:
+			while acc >= FIXED_DT and steps < 8:
 				_step_practice_simulation(FIXED_DT)
 				acc -= FIXED_DT
 				steps += 1
-			if steps == 4:
+			if steps == 8:
 				acc = 0.0
 		if _coach_status_t > 0.0:
 			_coach_status_t = maxf(0.0, _coach_status_t - dt)
@@ -596,11 +600,11 @@ func _process(delta: float) -> void:
 		if demo_t < total:
 			acc += dt * time_scale
 			var steps := 0
-			while acc >= FIXED_DT and steps < 4 and demo_t < total:
+			while acc >= FIXED_DT and steps < 8 and demo_t < total:
 				_step_simulation(FIXED_DT)
 				acc -= FIXED_DT
 				steps += 1
-			if steps == 4:
+			if steps == 8:
 				acc = 0.0
 			if demo_t >= total:
 				demo_t = total
@@ -618,8 +622,7 @@ func _process(delta: float) -> void:
 	var eff_dt := 0.0 if paused else dt * time_scale
 	world_builder.update_world(env.sim_time, eff_dt)
 	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), eff_dt, camera)
-	sky_mat.set_shader_parameter("u_time", env.sim_time)
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
+	daylight.update(dt, env, water_sys)
 	sun.look_at_from_position(phys.pos + sun_dir * 40.0, phys.pos, Vector3.UP)
 	if target_props != null:
 		target_props.update_props(env, env.sim_time)
@@ -721,6 +724,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_speed(0.5)
 			KEY_3:
 				set_speed(1.0)
+			KEY_4:
+				set_speed(1.5)
+			KEY_5:
+				set_speed(2.0)
 			KEY_C:
 				set_camera_mode((cam_mode + 1) % CAM_NAMES.size())
 			KEY_P:
@@ -880,15 +887,13 @@ func _build_ui() -> void:
 	ctrl_row.add_theme_constant_override("separation", 6)
 	bv.add_child(ctrl_row)
 
-	ctrl_row.add_child(_btn("◀ Stap", prev_step))
 	_play_btn = _btn("Pauze (Spatie)", toggle_pause)
 	ctrl_row.add_child(_play_btn)
-	ctrl_row.add_child(_btn("Stap ▶", next_step))
 	ctrl_row.add_child(_btn(Toetsen.tekst("Herstart (R)"), restart_demo))
 
 	ctrl_row.add_child(_vsep())
 	_speed_btns.clear()
-	var speed_labels := ["0.25x", "0.5x", "1.0x"]
+	var speed_labels := ["0.25x", "0.5x", "1.0x", "1.5x", "2.0x"]
 	for i in range(SPEED_PRESETS.size()):
 		var spd: float = SPEED_PRESETS[i]
 		var b := _btn(speed_labels[i], func(): set_speed(spd))
@@ -897,23 +902,12 @@ func _build_ui() -> void:
 
 	ctrl_row.add_child(_vsep())
 	_cam_btns.clear()
-	for i in range(CAM_NAMES.size()):
-		var ci: int = i
-		var b := _btn(CAM_NAMES[i], func(): set_camera_mode(ci))
-		ctrl_row.add_child(b)
-		_cam_btns.append(b)
+	var vrije_btn := _btn(CAM_NAMES[2], func(): set_camera_mode(2))
+	ctrl_row.add_child(vrije_btn)
+	_cam_btns.append(vrije_btn)
 
-	ctrl_row.add_child(_vsep())
-	_heat_btn = _btn(Toetsen.tekst("Drukkaart (P)"), func():
-		heatmap_on = not heatmap_on
-		_update_playback_ui()
-	)
-	ctrl_row.add_child(_heat_btn)
-	_stream_btn = _btn(Toetsen.tekst("Stroomlijnen (O)"), func():
-		streamlines_on = not streamlines_on
-		_update_playback_ui()
-	)
-	ctrl_row.add_child(_stream_btn)
+	_heat_btn = null
+	_stream_btn = null
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -986,11 +980,13 @@ func _update_playback_ui() -> void:
 	for i in range(_speed_btns.size()):
 		_style_btn(_speed_btns[i], absf(SPEED_PRESETS[i] - time_scale) < 0.02)
 	for i in range(_cam_btns.size()):
-		_style_btn(_cam_btns[i], i == cam_mode)
+		_style_btn(_cam_btns[i], cam_mode == 2)
 	for i in range(_step_btns.size()):
 		_style_btn(_step_btns[i], i == current_step)
-	_style_btn(_heat_btn, heatmap_on)
-	_style_btn(_stream_btn, streamlines_on)
+	if _heat_btn != null:
+		_style_btn(_heat_btn, heatmap_on)
+	if _stream_btn != null:
+		_style_btn(_stream_btn, streamlines_on)
 
 
 func _update_experiment_ui() -> void:

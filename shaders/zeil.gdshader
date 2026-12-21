@@ -31,12 +31,19 @@ void fragment() {
 	vec3 w = texture(u_weving, wuv).rgb * 2.0 - 1.0;
 	// weving uitfaden als hij kleiner wordt dan een paar pixels (anders moiré op afstand)
 	float wfade = 1.0 - smoothstep(0.08, 0.35, length(fwidth(wuv)));
-	vec3 n = normalize(vec3(w.xy * u_weving_sterkte * wfade + vec2(ddx, ddy) * u_naad_relief, 1.0));
+	// Small bias folds near stitched panels, in cloth space so the highlights
+	// travel with the sail. Do not displace vertices or the pressure overlay.
+	vec2 phase = UV * vec2(186.0, 254.0) + 4.0 * sin(UV.yx * vec2(17.0, 12.0));
+	vec2 visible_fold = 1.0 - smoothstep(vec2(0.55), vec2(2.8), fwidth(phase));
+	vec2 wrinkle = sin(phase) * visible_fold * (0.024 + 0.075 * (1.0 - d)) * smoothstep(0.05, 0.34, d);
+	vec3 n = normalize(vec3(wrinkle + w.xy * u_weving_sterkte * wfade + vec2(ddx, ddy) * u_naad_relief, 1.0));
 	NORMAL_MAP = n * 0.5 + 0.5;
 
 	vec3 base = mix(tex, mix(tex * 0.28, COLOR.rgb, 0.86), u_heatmap_blend);
 	ALBEDO = base;
-	ROUGHNESS = clamp(u_ruwheid * texture(u_ruw, UV * u_weving_schaal).r, 0.05, 1.0);
+	float cloth = u_ruwheid * texture(u_ruw, wuv).r;
+	ROUGHNESS = clamp(cloth + 0.09 * (1.0 - d) + 0.04 * (1.0 - wfade), 0.32, 0.92);
+	SPECULAR = 0.32;
 	METALLIC = 0.0;
 	RIM = u_rim;
 	RIM_TINT = u_rim_tint;

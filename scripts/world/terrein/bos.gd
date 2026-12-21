@@ -119,6 +119,10 @@ func _plekken(lake: LakeData, site: MaasgroepSite, vrij: Array) -> Dictionary:
 						vakken[k] = []
 					var voet := Vector3(x, lake.ground_h(x, z, s) - 0.1, z)
 					var kleur := _kleur(rng)
+					# Cooler, deeper green stands, interspersed with sunlit young growth.
+					# Use the same tint in the near mesh and distant photograph.
+					var streek := smoothstep(-0.55, 0.55, ruis.get_noise_2d(x + 271.0, z - 83.0))
+					kleur *= Color(0.74, 0.87, 1.08).lerp(Color(1.09, 1.04, 0.89), streek)
 					var draai := rng.randf()
 					vakken[k].append([Transform3D(Basis.from_scale(Vector3(breed, maat, 1.0)), voet), kleur,
 						Color(namen.find(soort), draai, smoothstep(8.0, 30.0, s), 0.0),

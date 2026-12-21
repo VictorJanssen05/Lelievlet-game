@@ -19,7 +19,7 @@
     {
       "t_start": 0.0,
       "t_end": 6.0,
-      "titel": "1. 0.1 Aan de wind & 0.2 Snelheid hebben",
+      "titel": "1. Aan de wind varen",
       "tekst": "We zeilen aan de wind over stuurboordboeg (wind van stuurboord). Zorg eerst voor voldoende vaart — zonder snelheid kom je niet door de wind! Zet grootzeil en fok strak aan.",
       "camera_preset": "tactiekbord",
       "controls_hint": "0.1 Aan de wind · 0.2 Eerst vaart maken · Schoten strak (25%)",
@@ -30,7 +30,7 @@
     {
       "t_start": 6.0,
       "t_end": 10.0,
-      "titel": "2. 1. Klaarmaken — \"Klaar om te wenden?\"",
+      "titel": "2. Klaar om te wenden",
       "tekst": "Kijk om je heen of het water vrij is. De stuurman roept: \"Klaar om te wenden?\" De fokkenist maakt zich klaar bij de fokkeschoot en antwoordt: \"Klaar!\"",
       "camera_preset": "vrije_3d",
       "controls_hint": "Water vrij? · \"Klaar om te wenden?\" · Fokkenist maakt zich klaar",
@@ -41,7 +41,7 @@
     {
       "t_start": 10.0,
       "t_end": 20.0,
-      "titel": "3. 2–3. \"Ree, fok los\" & \"Fok bak\"",
+      "titel": "3. Ree & fok bak",
       "tekst": "Roep \"Ree, fok los\"! De stuurman draait met een rustig roer (te veel roer remt!) naar de wind en trekt het grootzeil rustig aan. De fokkenist viert eerst 10–15 cm zodat het achterlijk klappert (dat helpt oploeven!) en houdt in de wind de fok bak om de boeg erdoor te trekken. De stuurman verzit en laat het grootzeil even klapperen.",
       "camera_preset": "tactiekbord",
       "controls_hint": "Rustig roer · Fok eerst 10–15 cm vieren → in de wind fok bak · Verzetten",
@@ -52,7 +52,7 @@
     {
       "t_start": 20.0,
       "t_end": 29.0,
-      "titel": "4. 4–5. \"Fok over\" & \"Fok aan\"",
+      "titel": "4. Fok over & vaart maken",
       "tekst": "Zet het roer recht zodat je niet te ver doordraait en trek het grootzeil rustig aan. Roep \"Fok over\": zet de fok over en houd de fok killend bij (subtiel laten vieren tegen afremmen en lawaai). Daarna \"Fok aan\": rustig aanhalen zonder te strak te zetten tegen koersverlies!",
       "camera_preset": "stuurman",
       "controls_hint": "Roer recht · \"Fok over\" (killend bij) · \"Fok aan\" (niet te strak!)",

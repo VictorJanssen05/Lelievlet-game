@@ -24,6 +24,8 @@ var amp_tex: ImageTexture = null
 var sdf_xf: Vector4 = Vector4.ZERO
 
 var start_point: Dictionary = {}
+## Oefenplek op open water voor het Manoeuvre-Lab (poi "oefenwater"), anders het vertrekpunt.
+var oefen_punt := Vector2.ZERO
 
 
 func load_from_file(path: String = "res://data/plas.json") -> bool:
@@ -111,6 +113,9 @@ func load_from_file(path: String = "res://data/plas.json") -> bool:
 		"gx": g.x,
 		"gz": g.y,
 	}
+	oefen_punt = Vector2(vx, vz)
+	if poi.has("oefenwater"):
+		oefen_punt = Vector2(float(poi["oefenwater"][0]), float(poi["oefenwater"][1]))
 
 	return ok
 

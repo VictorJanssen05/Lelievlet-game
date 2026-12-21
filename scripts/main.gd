@@ -39,7 +39,8 @@ var net_spel: NetSpel = null
 
 var camera: Camera3D
 var sun: DirectionalLight3D
-var sky_mat: ShaderMaterial
+const Daylight := preload("res://scripts/render/daylight.gd")
+var daylight: Daylight
 var sun_dir: Vector3
 
 var player_boat: Dictionary = {}
@@ -117,18 +118,16 @@ func _ready() -> void:
 		phys4 = BoatPhysics4.new()
 		print("Physics: 4-DOF (scripts/physics4/)")
 
-	# 2. AAA Golden-Hour Sky, Volumetric Atmosphere, Lighting & Post-Processing
+	# 2. Maritime daylight, atmosphere and post-processing
 	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(17.0)
+	var sun_el := deg_to_rad(27.0)
 	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
-	var fog_col := Color(0.26, 0.24, 0.36)
-	var sun_col := Color(1.0, 0.68, 0.36)
+	var fog_col := Color(0.82, 0.87, 0.91)
+	var sun_col := Color(1.0, 0.86, 0.67)
 
-	sky_mat = ShaderMaterial.new()
+	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
 	sky_mat.set_shader_parameter("u_sun", sun_dir)
-	sky_mat.set_shader_parameter("u_fog", Vector3(fog_col.r, fog_col.g, fog_col.b))
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
 
 	var sky_res := Sky.new()
 	sky_res.sky_material = sky_mat
@@ -157,22 +156,22 @@ func _ready() -> void:
 	env_res.ssil_radius = 4.0
 	env_res.ssil_intensity = 0.50
 
-	# Subtle cinematic golden-hour Bloom / Glow
+	# Subtle cinematic Bloom / Glow
 	env_res.glow_enabled = true
 	env_res.glow_normalized = false
-	env_res.glow_intensity = 0.34
+	env_res.glow_intensity = 0.21
 	env_res.glow_strength = 0.82
-	env_res.glow_bloom = 0.08
+	env_res.glow_bloom = 0.025
 	env_res.glow_hdr_threshold = 1.15
 	env_res.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
-	# Richer darker color grading with vibrant colors
+	# Keep reds and greens in gamut
 	env_res.adjustment_enabled = true
 	env_res.adjustment_brightness = 0.98
-	env_res.adjustment_contrast = 1.09
-	env_res.adjustment_saturation = 1.24
+	env_res.adjustment_contrast = 1.04
+	env_res.adjustment_saturation = 1.06
 
-	# Exponential distance haze (keep fog_sky_affect = 0 so our volumetric clouds & sunset sky shine crisply!)
+	# Exponential distance haze (keep fog_sky_affect = 0 so our cloud layers remain visible)
 	env_res.fog_enabled = true
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env_res.fog_light_color = fog_col
@@ -182,8 +181,8 @@ func _ready() -> void:
 	env_res.fog_sky_affect = 0.0
 	env_res.volumetric_fog_enabled = true
 	env_res.volumetric_fog_density = 0.00055
-	env_res.volumetric_fog_albedo = Color(0.88, 0.68, 0.56)
-	env_res.volumetric_fog_emission = Color(0.05, 0.04, 0.09)
+	env_res.volumetric_fog_albedo = Color(0.86, 0.90, 0.95)
+	env_res.volumetric_fog_emission = Color(0.035, 0.045, 0.055)
 	env_res.volumetric_fog_emission_energy = 0.20
 	env_res.volumetric_fog_anisotropy = 0.62
 	env_res.volumetric_fog_length = 240.0
@@ -193,18 +192,22 @@ func _ready() -> void:
 	add_child(world_env)
 
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color.html("#ffbe76")
+	sun.light_color = Color.html("#ffe9d0")
 	sun.light_energy = 2.35
 	sun.light_volumetric_fog_energy = 0.95
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 140.0
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.35
+	sun.directional_shadow_split_1 = 0.075
+	sun.directional_shadow_split_2 = 0.22
+	sun.directional_shadow_split_3 = 0.50
+	sun.shadow_blur = 1.12
 	sun.shadow_bias = 0.06
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_normal_bias = 0.82
 	sun.look_at_from_position(sun_dir * 40.0, Vector3.ZERO, Vector3.UP)
 	add_child(sun)
+	daylight = Daylight.new(env_res, sun)
 	Grafisch.pas_toe(env_res, sun, get_viewport())   # beeldkwaliteit uit het menu
 
 	camera = Camera3D.new()
@@ -263,6 +266,8 @@ func _ready() -> void:
 	ontwikkel = OntwikkelPaneel.new()      # alleen te zien als de ontwikkelmodus aanstaat
 	ontwikkel.setup(self)
 	add_child(ontwikkel)
+	add_child(FpsTeller.new())       # linksonder, alleen in de ontwikkelmodus
+	Grafisch.luister(_pas_golfsoort_toe)   # Soort golven: Echt of Woest
 	audio_sys.start()
 
 	if game_state != null:          # gekozen in het scherm vóór het uitvaren
@@ -373,6 +378,30 @@ func _set_wind(lvl: int) -> void:
 	water_sys.sync_wave_uniforms()
 	if game_state != null:
 		game_state.wind_level = wind_level
+
+
+## Instelling "Soort golven": Echt of Woest (scripts/core/golf_spectrum.gd). Samen zeilen altijd Echt,
+## want de server en de andere spelers rekenen met de echte golven.
+func _pas_golfsoort_toe() -> void:
+	var soort: int = 0 if net != null else int(Grafisch.wil("golfsoort"))
+	if soort == GolfSpectrum.woest:
+		return
+	GolfSpectrum.woest = soort
+	env.rebuild_waves()
+	water_sys.sync_wave_uniforms()
+
+
+## F7: Echt > Woest > Woest: storm.
+func _wissel_golfsoort() -> void:
+	if net != null:
+		hud.flash_tip("Samen zeilen: altijd echte golven")
+		return
+	Grafisch.zet_los("golfsoort", (int(Grafisch.wil("golfsoort")) + 1) % 3)
+	hud.flash_tip("Golven: " + ["Echt", "Woest", "Woest: storm"][GolfSpectrum.woest])
+
+
+func _exit_tree() -> void:
+	GolfSpectrum.woest = 0       # andere scènes (lab, tests) houden de echte golven
 
 
 func _rotate_wind() -> void:
@@ -552,6 +581,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Z: _toggle_board()
 			KEY_EQUAL: _set_wind(wind_level + 1)
 			KEY_MINUS: _set_wind(wind_level - 1)
+			KEY_F7: _wissel_golfsoort()
 			KEY_U:
 				input_state["auto_hike"] = not bool(input_state["auto_hike"])
 				hud.flash_tip("Vanzelf uitzitten: aan" if bool(input_state["auto_hike"]) else "Zelf uitzitten (N/M)")
@@ -758,8 +788,8 @@ func _process(delta: float) -> void:
 		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
 	world_builder.update_world(sim_t, dt)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
-	sky_mat.set_shader_parameter("u_time", sim_t)
-	sky_mat.set_shader_parameter("u_wind", env.wind_vec())
+	_update_boat_waves(dt, fx_pos, not schip and not driving)
+	daylight.update(dt, env, water_sys)
 	var sun_tgt: Vector3 = walker.p if walking else fx_pos
 	sun.look_at_from_position(sun_tgt + sun_dir * 40.0, sun_tgt, Vector3.UP)
 
@@ -798,3 +828,38 @@ func _boot_spiegel(grp: Node3D) -> void:
 	rp.max_distance = 300.0
 	rp.cull_mask = 0xFFFFF & ~16 & ~4
 	grp.add_child(rp)
+
+
+## Boat waves: the player's boat and the nearest AI boats press on the water; the player's hull gets the
+## heights of the waves at its 15 water samples back (a frame or two late), so it rides other boats'
+## waves and its own old wake (scripts/render/boat_waves.gd).
+func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
+	var bw: BoatWaves = water_sys.boat_waves
+	if bw == null or not bw.on:
+		return
+	var boats: Array = []
+	var xf := phys.get_boat_transform()
+	if own:
+		var vw := phys.get_world_velocity()
+		var bow := xf.basis.x
+		boats.append({"id": "self", "press": bw.player_sources(xf, phys.hydro, dt), "vel": Vector2(vw.x, vw.z),
+			"pose": Vector3(xf.origin.x, xf.origin.z, atan2(bow.z, bow.x))})
+	var near: Array = []
+	for i in range(world_builder.ai_boats.size()):
+		var a_d: Dictionary = world_builder.ai_boats[i]
+		var grp: Node3D = a_d["b"]["group"]
+		var d := Vector2(grp.position.x - center.x, grp.position.z - center.z).length()
+		if d < 110.0:
+			near.append([d, i])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for k in range(mini(near.size(), BoatWaves.SLOTS - 1)):
+		var a_d: Dictionary = world_builder.ai_boats[near[k][1]]
+		var grp: Node3D = a_d["b"]["group"]
+		boats.append({"id": "ai%d" % near[k][1], "press": BoatWaves.generic_sources(grp.transform), "vel": a_d.get("vel", Vector2.ZERO)})
+	var pts := PackedVector2Array()
+	var basis := xf.basis
+	for i in range(15):
+		var p := HullHydrostatics.patch_point(i, xf.origin, basis)
+		pts.append(Vector2(p.x, p.z))
+	water_sys.update_boat_waves(sim_t, Vector2(center.x, center.z), boats, pts)
+	phys.hydro.extra_wh = bw.felt if own else PackedFloat32Array()

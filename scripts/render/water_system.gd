@@ -21,6 +21,7 @@ var _refl_schaal := 0.5       # deel van de schermgrootte
 var wake: Array = []          # [{x, z, age, s}]
 var wake_timer: float = 0.0
 var bob_smooth: float = 0.0
+var boat_waves: BoatWaves = null
 
 
 func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color) -> void:
@@ -87,6 +88,16 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	water_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water_outer)
 
+	boat_waves = BoatWaves.new()
+	boat_waves.name = "Bootgolven"
+	add_child(boat_waves)
+	boat_waves.setup(int(Grafisch.wil("bootgolven")))
+	var bw_drawn := boat_waves.texture() != null
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_bw_on", bw_drawn)
+		if bw_drawn:
+			m.set_shader_parameter("u_bw", boat_waves.texture())
+
 	sync_wave_uniforms()
 	Grafisch.luister(_pas_beeld_toe)
 
@@ -99,6 +110,7 @@ func _pas_beeld_toe() -> void:
 	refl_cam.far = Grafisch.wil("waterspiegel_ver")
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_has_refl", aan)
+		m.set_shader_parameter("u_detail", int(Grafisch.wil("watereffecten")))   # alleen water_woest.gdshader
 
 
 func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
@@ -148,10 +160,17 @@ func sync_wave_uniforms() -> void:
 	for w in env.waves:
 		w1.append(Vector4(float(w["dx"]), float(w["dz"]), float(w["k"]), float(w["a"])))
 		w2.append(Vector3(float(w["w"]), float(w["q"]), float(w["ph"])))
+	# woeste golven hebben een eigen shader; "Echt" houdt shaders/water.gdshader
+	var sh: Shader = load("res://shaders/water_woest.gdshader" if GolfSpectrum.woest > 0 else "res://shaders/water.gdshader")
 	for m in [mat_inner, mat_outer]:
+		if m.shader != sh:
+			m.shader = sh
+			_pas_beeld_toe()
 		m.set_shader_parameter("u_waves", w1)
 		m.set_shader_parameter("u_waves2", w2)
 		m.set_shader_parameter("u_amp", lake.amp_tex)
+		if GolfSpectrum.woest > 0:
+			m.set_shader_parameter("u_woest", 1.0 if GolfSpectrum.woest >= 2 else 0.5)
 
 
 ## Shape of the open hull (the same for every lelievlet). From then on update_water() keeps the lake out of
@@ -196,6 +215,20 @@ func _sync_hulls(cam_pos: Vector3) -> void:
 
 func clear_wake() -> void:
 	wake.clear()
+	if boat_waves != null:
+		boat_waves.clear()
+
+
+## Boat waves (scripts/render/boat_waves.gd): boats = [{id, press, vel}] (player first, id "self"),
+## center = where the square of drawn waves goes, points = where the player's hull samples the water.
+## Call once per frame after the boats moved.
+func update_boat_waves(t: float, center: Vector2, boats: Array, points: PackedVector2Array) -> void:
+	if boat_waves == null or not boat_waves.on:
+		return
+	boat_waves.update(t, center, boats, points)
+	var dom := boat_waves.domain()
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_bw_dom", dom)
 
 
 ## Call after all boats have been placed for this frame (world_builder.update_world).

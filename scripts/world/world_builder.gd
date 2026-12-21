@@ -160,6 +160,7 @@ func _build_vegetation() -> void:
 	var r_verts := PackedVector3Array()
 	var r_cols := PackedColorArray()
 	var r_norms := PackedVector3Array()
+	var r_indices := PackedInt32Array()
 	for _b in range(9):
 		var a := env.rnd() * TAU
 		var rad := env.rnd() * 0.5
@@ -170,19 +171,25 @@ func _build_vegetation() -> void:
 		var w := 0.035
 		var ca := cos(a + 1.57) * w
 		var sa := sin(a + 1.57) * w
-		r_verts.append(Vector3(bx - ca, 0.0, bz - sa))
-		r_verts.append(Vector3(bx + ca, 0.0, bz + sa))
-		r_verts.append(Vector3(bx + lean, h, bz + lean * 0.5))
-		r_cols.append(Color(0.28, 0.40, 0.16))
-		r_cols.append(Color(0.28, 0.40, 0.16))
-		r_cols.append(Color(0.75, 0.68, 0.42))
-		r_norms.append(Vector3.UP)
-		r_norms.append(Vector3.UP)
-		r_norms.append(Vector3.UP)
+		# Tapered, bowed blades. One batch; leave the shoreline RNG untouched.
+		var base := Vector3(bx, 0.0, bz)
+		var mid := base + Vector3(lean * 0.22, h * 0.62, lean * 0.11)
+		var tip := base + Vector3(lean + bx * 0.45, h, lean * 0.5 + bz * 0.45)
+		var half_width := Vector3(ca, 0, sa)
+		var n := Vector3(cos(a), 0.54, sin(a)).normalized()
+		var points := [base - half_width, base + half_width, mid - half_width * 0.62, mid + half_width * 0.62, tip]
+		var green := Color(0.14, 0.27, 0.085).lerp(Color(0.46, 0.41, 0.16), rad * 1.8)
+		for j in [0, 1, 2, 2, 1, 3, 2, 3, 4]:
+			r_indices.append(r_verts.size() + j)
+		for idx in points.size():
+			r_verts.append(points[idx])
+			r_cols.append(green * 0.44 if idx < 2 else (green if idx < 4 else Color(0.67, 0.59, 0.29)))
+			r_norms.append(n)
 	var reed_arr := []
 	reed_arr.resize(Mesh.ARRAY_MAX)
 	reed_arr[Mesh.ARRAY_VERTEX] = r_verts
 	reed_arr[Mesh.ARRAY_NORMAL] = r_norms
+	reed_arr[Mesh.ARRAY_INDEX] = r_indices
 	reed_arr[Mesh.ARRAY_COLOR] = r_cols
 	var reed_mesh := ArrayMesh.new()
 	reed_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, reed_arr)
@@ -221,7 +228,7 @@ func _build_vegetation() -> void:
 
 
 static func _make_facade_pair(floors: int, cols_n: int, base_hex: String, win_hex: String, lit_prob: float, seed_val: int) -> Dictionary:
-	var s := 128
+	var s := 256
 	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
 	var em_img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
 	var base_c := Color.html(base_hex)
@@ -239,14 +246,21 @@ static func _make_facade_pair(floors: int, cols_n: int, base_hex: String, win_he
 		for c in range(cols_n):
 			var is_lit := rng.randf() < lit_prob
 			var lc := lit_warm1.lerp(lit_warm2, rng.randf())
-			var x0 := int(c * cw + cw * 0.2)
+			var margin := rng.randf_range(0.14, 0.24)
+			var blind := rng.randf_range(0.0, 0.42) if rng.randf() < 0.4 else 0.0
+			var x0 := int(c * cw + cw * margin)
 			var y0 := int(f * fh + fh * 0.22)
-			var x1 := int(c * cw + cw * 0.8)
+			var x1 := int(c * cw + cw * (1.0 - margin))
 			var y1 := int(f * fh + fh * 0.78)
 			for y in range(maxi(0, y0 - 2), mini(s, y1 + 2)):
 				for x in range(maxi(0, x0 - 2), mini(s, x1 + 2)):
 					if x >= x0 and x < x1 and y >= y0 and y < y1:
-						img.set_pixel(x, y, lc if is_lit else win_c)
+						var v := float(y - y0) / maxf(1.0, y1 - y0)
+						if (x == ((x0 + x1) >> 1) and cw > 24) or v < blind:
+							img.set_pixel(x, y, frame_c.darkened(0.32))
+							continue
+						var glass := win_c.lerp(Color(0.52, 0.63, 0.70), (1.0 - v) * 0.76)
+						img.set_pixel(x, y, lc if is_lit else glass)
 						if is_lit:
 							em_img.set_pixel(x, y, lc)
 					else:
@@ -298,7 +312,7 @@ func _build_buildings() -> void:
 	box.size = Vector3.ONE
 	var roof_mesh := _make_gable_prism_mesh()
 
-	var villa_pair := _make_facade_pair(2, 3, "#ffffff", "#18222e", 0.58, 1001)
+	var villa_pair := _make_facade_pair(2, 3, "#ffffff", "#18222e", 0.13, 1001)
 	var villa_mat := StandardMaterial3D.new()
 	villa_mat.albedo_texture = villa_pair["albedo"]
 	villa_mat.vertex_color_use_as_albedo = true
@@ -307,7 +321,7 @@ func _build_buildings() -> void:
 	villa_mat.emission_texture = villa_pair["emission"]
 	villa_mat.emission_energy_multiplier = 0.75
 
-	var flat_pair := _make_facade_pair(5, 6, "#ffffff", "#1a2430", 0.42, 2002)
+	var flat_pair := _make_facade_pair(5, 6, "#ffffff", "#1a2430", 0.10, 2002)
 	var flat_mat := StandardMaterial3D.new()
 	flat_mat.albedo_texture = flat_pair["albedo"]
 	flat_mat.vertex_color_use_as_albedo = true
@@ -321,7 +335,7 @@ func _build_buildings() -> void:
 	roof_mat.roughness = 0.84
 	roof_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
-	var tower_pair := _make_facade_pair(14, 8, "#8c96a4", "#24303e", 0.36, 3003)
+	var tower_pair := _make_facade_pair(14, 8, "#8c96a4", "#24303e", 0.08, 3003)
 	var tower_mat := StandardMaterial3D.new()
 	tower_mat.albedo_texture = tower_pair["albedo"]
 	tower_mat.vertex_color_use_as_albedo = true
@@ -434,10 +448,13 @@ func _spawn_building_batch(batch_name: String, list: Array, box: BoxMesh, mat: M
 		var by := float(b["y"]) if b.has("y") else (lake.ground_h(bx, bz, lake.land_sdf(bx, bz)) - 0.3)
 		var rot := Basis(Vector3.UP, float(b["rot"]))
 		mm.set_instance_transform(i, Transform3D(rot.scaled(Vector3(bw, bh, bd)), Vector3(bx, by + bh * 0.5, bz)))
-		mm.set_instance_color(i, b["wall"])
+		var weathering := 0.5 + 0.5 * sin(bx * 1.41 + bz * 0.39)
+		var wall: Color = b["wall"]
+		mm.set_instance_color(i, wall.lerp(wall.darkened(0.21), weathering))
 		if rmm != null:
-			rmm.set_instance_transform(i, Transform3D(rot.scaled(Vector3(bw * 1.06, bd * 0.55, bd * 1.1)), Vector3(bx, by + bh, bz)))
-			rmm.set_instance_color(i, b["roof"])
+			rmm.set_instance_transform(i, Transform3D(rot.scaled(Vector3(bw * 1.06, bd * lerpf(0.40, 0.62, weathering), bd * 1.1)), Vector3(bx, by + bh, bz)))
+			var tile: Color = b["roof"]
+			rmm.set_instance_color(i, tile.darkened(0.22 * (1.0 - weathering)))
 
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = batch_name
@@ -716,6 +733,7 @@ func update_world(sim_t: float, dt: float) -> void:
 		var dx := -sin(th) * float(a_d["rx"]) * signf(float(a_d["sp"]))
 		var dz := cos(th) * float(a_d["rz"]) * signf(float(a_d["sp"]))
 		var hd := atan2(dx, -dz)
+		a_d["vel"] = Vector2(dx, dz) * absf(float(a_d["sp"])) * 60.0 * 0.03   # m/s, for its boat waves
 		var y := env.water_height(x, z, env.sim_time)
 		var fa := wv.x * sin(hd) + wv.y * -cos(hd)
 		var fr := wv.x * cos(hd) + wv.y * sin(hd)
