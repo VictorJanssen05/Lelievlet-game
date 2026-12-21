@@ -878,6 +878,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var port_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, false, nummer)
 	var stbd_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, true, nummer)
 	var main_sail := _create_sail_node(mc, port_t, stbd_t, false)
+	parts["stijl"] = {"bak": _bak_kleur, "mc": mc, "uv_f": uv_f, "sail_k": sail_k, "logo": with_logo and not white_sails, "nummer": nummer}
 	if bool(opts.get("fsi", false)):
 		# FSI sails live directly in boat-local coordinates so cloth nodes map 1-to-1!
 		group.add_child(main_sail["node"])
@@ -1103,6 +1104,38 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		shape_jib(jib_sail, 0.3, 1.0, 0.14, 0.0, 0.0)
 
 	return {"group": group, "parts": parts}
+
+
+## Een andere boot van de vloot op dezelfde romp: nieuwe beslagkleur (stalen beslag op mast en giek) en een nieuw
+## zeilnummer op het grootzeil. Romp, schoten, fysica en doekzeilen blijven dezelfde.
+func restyle(boat: Dictionary, opts: Dictionary) -> void:
+	var parts: Dictionary = boat["parts"]
+	if not parts.has("stijl"):
+		return
+	var st: Dictionary = parts["stijl"]
+	var nieuw := Color.html(str(opts.get("bak_kleur", (st["bak"] as Color).to_html(false))))
+	var m_oud := BoatMaterials.in_kleur("beslag_rondhout", st["bak"])
+	var m_nieuw := BoatMaterials.in_kleur("beslag_rondhout", nieuw)
+	var stapel: Array[Node] = [boat["group"]]
+	while not stapel.is_empty():
+		var n: Node = stapel.pop_back()
+		stapel.append_array(n.get_children())
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			for i in mi.get_surface_override_material_count():
+				if mi.get_surface_override_material(i) == m_oud:
+					mi.set_surface_override_material(i, m_nieuw)
+	st["bak"] = nieuw
+	var nummer := str(opts.get("nummer", st["nummer"]))
+	if nummer != str(st["nummer"]):
+		st["nummer"] = nummer
+		var ms: Dictionary = parts["main"]
+		for kant: Array in [["front", false], ["back", true]]:
+			var tx: Array = SailArt.grootzeil(st["mc"], st["uv_f"], st["sail_k"], st["logo"], kant[1], nummer)
+			var m := (ms[kant[0]] as MeshInstance3D).material_override as ShaderMaterial
+			if m != null:
+				m.set_shader_parameter("u_albedo", tx[0])
+				m.set_shader_parameter("u_dikte", tx[1])
 
 
 func _build_ropes(group: Node3D, defs: Array) -> Array:

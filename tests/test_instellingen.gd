@@ -152,7 +152,8 @@ func _spel() -> void:
 	await _tik(KEY_G)
 	_assert(m.input_state["board"] != bord and m.hud.meetpaneel == 0, "eigen toets G bedient het zwaard (en niet meer de grafieken)")
 	await _wait(5)
-	_assert(m.hud._lbl_stand.text == "zwaard omhoog", "HUD zegt dat het zwaard omhoog staat")
+	# afgemeerd liggen de zeilen gestreken (vloot in de haven), dus de HUD noemt die ook
+	_assert(m.hud._lbl_stand.text.begins_with("zwaard omhoog"), "HUD zegt dat het zwaard omhoog staat")
 	await _tik(KEY_Z)
 	_assert(m.hud.meetpaneel == 2, "de grafieken zitten nu onder Z")
 	Toetsen.herstel()

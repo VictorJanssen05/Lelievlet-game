@@ -34,6 +34,7 @@ const ACTIES := {
 	"hijs_groot": ["zeilen", "Grootzeil strijken of hijsen", KEY_7, [], true],
 	"hijs_fok": ["zeilen", "Fok strijken of hijsen", KEY_8, [], true],
 	"hozen": ["zeilen", "Water hozen", KEY_L, [], true],
+	"losgooien": ["zeilen", "Losgooien of vastmaken", KEY_9, [], true],
 
 	"uitzit_auto": ["trim", "Vanzelf uitzitten aan of uit", KEY_U, [], true],
 	"uitzit_bb": ["trim", "Uitzitten naar bakboord", KEY_N, [], false],

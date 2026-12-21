@@ -48,6 +48,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — De vloot in de haven: instappen, losgooien, wrikken, zeilen hijsen (Claude)
+- In box 4 t/m 9 van de onderste steiger (box 1 bij de kade) liggen de zes vletten van de vloot, klaar om in te
+  stappen, met botsing (`scripts/gameplay/vloot_haven.gd`). Box 1-3 en 10 zijn leeg. Je begint op de steiger naast de
+  box van je gekozen boot.
+- Stap in elke vlet met Enter. Stap je in een andere vlet, dan wissel je van boot: jouw boot krijgt de beslagkleur en
+  het zeilnummer van die vlet (`BoatBuilder.restyle`) en ligt op zijn plek; de vlet die je verliet blijft liggen waar
+  jouw boot lag.
+- Afgemeerd liggen de zeilen gestreken. 9 = losgooien (of weer vastmaken bij een steiger of de kant).
+- Wrikken: met gestreken zeilen en los geeft W stuwkracht met één riem door de spiegel (input `wrik`,
+  `BoatPhysics`): ~110 N in stilstand, afnemend tot 0 bij 1,5 m/s (zo snel zwaait het blad), dus ~2 kn rechtdoor.
+  Het roer stuurt de riem mee (tot ~45 graden schuin): je draait ook stil liggend. Test: `tests/test_wrikken.gd`.
+- Daarna hijs je de zeilen met 7 (grootzeil) en 8 (fok); de riem verdwijnt dan.
+
 ### 2026-12-21 — Kies je boot uit de vloot van zes (Claude)
 - `scripts/core/vloot.gd`: Cassiopeia (groen, 483), Andromeda (zwart, 1571), Gemini (bruin, 1572), Draak (rood, 95,
   standaard), Hercules (geel, 1528), Orion (blauw, 94). Je herkent ze aan de kleur van het beslag en het zeilnummer.

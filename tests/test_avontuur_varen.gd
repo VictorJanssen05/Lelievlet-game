@@ -108,7 +108,7 @@ func _run() -> void:
 	_key(KEY_W, false)
 	await _wait(1)
 	_assert(a.ship.lever > 0.3, "W zet de handel naar voren (%.2f)" % a.ship.lever)
-	_spoel(m, 30.0)
+	_spoel(m, 15.0)   # na ~25 s rechtdoor ligt de oever; vroeger remde de vlet aan de steiger hem af (die ligt nu in de box)
 	_assert(a.ship.u > 0.6, "de Avontuur vaart vooruit (%.2f m/s)" % a.ship.u)
 	_assert(a.ship.pos.distance_to(start) > 5.0, "weg van de steiger (%.1f m)" % a.ship.pos.distance_to(start))
 	var cap: Dictionary = m.phys.static_obstacles[a._obst_i]

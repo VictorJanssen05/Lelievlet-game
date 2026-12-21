@@ -42,8 +42,10 @@ func _ready() -> void:
 	scene.tonemap_mode = Environment.TONE_MAPPER_AGX
 	scene.tonemap_exposure = 0.92
 	scene.fog_enabled = true
-	scene.fog_density = 0.00094
-	scene.fog_sun_scatter = 0.30
+	# Houd het tegenlicht op het water en laat de skyline door de luchtlaag heen zichtbaar.
+	scene.fog_density = 0.00012
+	scene.fog_light_energy = 0.46
+	scene.fog_sun_scatter = 0.012
 	scene.adjustment_enabled = true
 	scene.adjustment_saturation = 1.16
 	scene.adjustment_contrast = 1.045
