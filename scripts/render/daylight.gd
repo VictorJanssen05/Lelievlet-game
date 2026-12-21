@@ -6,6 +6,7 @@ var sun: DirectionalLight3D
 var cloud_drift := Vector2.ZERO
 var sky_tick := 0.1
 var cloud_cover := 0.35
+var golden_menu := false
 var period := -1
 var direction := Vector3.ZERO
 
@@ -39,20 +40,22 @@ func update(dt: float, env: EnvState, water_sys: WaterSystem, fixed_period := -1
 	if sky_tick < 0.08 and choice == period:
 		return
 	var target := smoothstep(2.0, 12.0, env.wind_speed)
+	if golden_menu:
+		target *= 0.72
 	cloud_cover = lerpf(cloud_cover, target, 1.0 - exp(-sky_tick * 0.55))
 	sky_tick = 0.0
 	sky_mat.set_shader_parameter("u_drift", cloud_drift)
 	sky_mat.set_shader_parameter("u_cover", cloud_cover)
 	period = choice
 	direction = light_direction(period)
-	var horizon: Color = HORIZON[period]
+	var horizon: Color = Color(1.26, 0.59, 0.14) if golden_menu else HORIZON[period]
 	horizon = horizon.lerp(Color(0.50, 0.58, 0.65) * horizon.v, cloud_cover * 0.64)
 	atmosphere.fog_light_color = horizon.linear_to_srgb()
 	atmosphere.volumetric_fog_emission = horizon * 0.05
 	atmosphere.ambient_light_energy = AMBIENT[period] * (1.0 + 0.33 * cloud_cover)
-	var tint: Color = TINT[period]
+	var tint: Color = Color(1.0, 0.68, 0.32) if golden_menu else TINT[period]
 	sun.light_color = tint.lerp(Color(0.93, 0.96, 1.0), cloud_cover * 0.46)
-	sun.light_energy = ENERGY[period] * (1.0 - 0.72 * cloud_cover)
+	sun.light_energy = (3.15 if golden_menu else ENERGY[period]) * (1.0 - 0.72 * cloud_cover)
 	sun.shadow_blur = lerpf(1.05, 1.85, cloud_cover)
 	var light := sun.light_color.srgb_to_linear() * (sun.light_energy / 2.28)
 	for mat in [sky_mat, water_sys.mat_inner, water_sys.mat_outer]:

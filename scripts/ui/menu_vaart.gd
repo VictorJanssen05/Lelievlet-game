@@ -42,12 +42,17 @@ func _ready() -> void:
 	scene.tonemap_mode = Environment.TONE_MAPPER_AGX
 	scene.tonemap_exposure = 0.92
 	scene.fog_enabled = true
-	scene.fog_density = 0.00072
+	scene.fog_density = 0.00094
+	scene.fog_sun_scatter = 0.30
+	scene.adjustment_enabled = true
+	scene.adjustment_saturation = 1.16
+	scene.adjustment_contrast = 1.045
 	scene.fog_sky_affect = 0.0
 	get_viewport().world_3d.environment = scene
 	sun.shadow_enabled = bool(Grafisch.wil("schaduwen"))
 	sun.directional_shadow_max_distance = 30
 	light = Daylight.new(scene, sun)
+	light.golden_menu = true
 	var dir := Daylight.light_direction(1)
 	var model := ModelData.new()
 	model.load_from_file("res://data/lelievlet.json")
@@ -112,7 +117,7 @@ func advance(dt: float) -> void:
 	builder.pose_boat_fsi(boat.parts, phys, t, false, false)
 	sun.look_at_from_position(phys.pos + light.direction * 40, phys.pos, Vector3.UP)
 	# De camera vaart aan lij mee, schuin voor de boeg. De boeg wijst naar schermlinks.
-	var a := deg_to_rad(46.0 + 5.0 * sin(t * 0.115))
+	var a := deg_to_rad(54.0 + 3.0 * sin(t * 0.115))
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var distance := (11.7 + 0.45 * cos(t * 0.17)) * maxf(1.0, 0.94 / aspect)
 	var target := Vector3(phys.pos.x, 2.74, phys.pos.z)

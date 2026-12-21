@@ -20,7 +20,7 @@ var _vaart: MenuVaart
 var _frame: TextureRect
 var _view: SubViewport
 var _elapsed := 0.0
-const FRAME_TIME := 1.0 / 30.0
+const FRAME_TIME := 1.0 / 60.0
 var _screen: MarginContainer
 
 
@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	if draw:
 		var frames := floorf(_elapsed / FRAME_TIME)
 		_elapsed -= frames * FRAME_TIME
-		_vaart.advance(minf(frames, 2.0) * FRAME_TIME)
+		_vaart.advance(minf(frames, 4.0) * FRAME_TIME)
 		_frame.modulate.a = _vaart.opacity
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_vaart.schedule_water(draw)
