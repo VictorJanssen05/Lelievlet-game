@@ -973,14 +973,24 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# Hull lateral foil (CLR shifts forward when bow is pushed down -> realistic trim-helm coupling!)
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
-	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
-	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
-	# For side force the span is vertical. Mirror the immersed draft at the waterline.
-	var ar_rl := (2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) * absf(cphi) / opp_rl) if opp_rl > 1e-4 else 0.0
+	# Hard-chine hull (knikspant): the side profile the water sees is the live projection of the
+	# immersed 3D mesh on the world-vertical plane (hydro.lateral_area_live). Heeled, the flat bottom
+	# and the dipping lee chine add to it, the rising weather chine takes away. The configured area
+	# holds upright at the design float and scales with that live projection; the span is the live
+	# deepest point below the water (the lee chine when heeled), not the keel depth x cos(heel).
+	var lat_fac := clampf(hydro.lateral_area_live / maxf(hydro.lateral_area_rest, 1e-3), 0.0, 3.0)
+	var span_fac := clampf(hydro.draft_live / maxf(hydro.draft_rest, 0.05), 0.0, 3.0)
+	var opp_rl := float(rl_cfg["oppervlak_m2"]) * lat_fac
+	var span_rl := float(rl_cfg["diepte_m"]) * span_fac
+	# Both area and span are already vertical projections, so no extra cos(heel): AR = 2 s^2 / A
+	# (Fossati eq. 2.37, the water surface as mirror plane).
+	var ar_rl := (2.0 * span_rl * span_rl / opp_rl) if opp_rl > 1e-4 else 0.0
 	var x_rl := float(rl_cfg["x"]) + hydro.lateral_centre.x - hydro.lateral_rest_x
 	var y_rl := (basis * (Vector3(x_rl - 2.85, hull_y, hydro.lateral_centre.z) - cg_l)).dot(port)
 	var uxrl := u_water - r * y_rl
-	var uyrl := (v_water + r * (x_rl - x_cg_vs) - p_roll * diep) * cphi
+	# The profile lies in the world-vertical plane, so the cross-flow is the horizontal sway
+	# velocity itself (the centreboard, a tilted plate, sees v x cos(heel) instead).
+	var uyrl := v_water + r * (x_rl - x_cg_vs) - p_roll * diep
 	var vl_rl := sqrt(uxrl * uxrl + uyrl * uyrl)
 	var fr_val := 0.0
 	if vl_rl >= 1e-4 and ar_rl > 0.0 and in_water > 0.5:
@@ -992,10 +1002,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fx_rl := q_rl * (-cdcl_rl.y * ex + sg_rl * cdcl_rl.x * ey)
 		var fh_rl := q_rl * (-cdcl_rl.y * ey - sg_rl * cdcl_rl.x * ex)
 		fr_val = fh_rl
-		var fy_rl := fh_rl * cphi
+		var fy_rl := fh_rl
 		romp_lateraal_fx = fx_rl; romp_lateraal_fy = fy_rl
 		fx_tot += fx_rl; fy_tot += fy_rl
-		k_tot += y_rl * (fh_rl * sphi) - diep * fy_rl
+		k_tot += -diep * fy_rl
 		var dn_rl := (x_rl - x_cg_vs) * fy_rl - y_rl * fx_rl
 		n_tot += dn_rl; water_fy += fy_rl; water_n += dn_rl; water_yfx += y_rl * fx_rl
 		yaw_parts["romp_lat"] = dn_rl; yaw_parts["romp_lat_fy"] = fy_rl; yaw_parts["romp_lat_x"] = x_rl - x_cg_vs

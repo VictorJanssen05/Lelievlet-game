@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Knikspant-romp bij helling (Claude)
+- **Wat:** de zijkracht van de romp (`romp_lateraal` in `boat_physics.gd`) rekent nu met het live ondergedompelde profiel van het 3D-model (`hydro.lateral_area_live`), geprojecteerd op het verticale vlak. Bij helling duikt de lij-kim en telt de platte bodem mee; de diepgang is het diepste punt (lij-kim) in plaats van kieldiepte × cos(helling). Geen extra factor: de config-waarde geldt rechtop, de rest volgt uit de geometrie.
+- **Gemeten aan de wind, 8,6 m/s:** profiel ×1,01 / ×1,22 / ×1,74 bij gewicht loef / midden / lij (helling 1,5° / 12° / 27°). Drift 14,3° / 14,1° / 18,9° (was 15,0° / 15,8° / 25,3°). Roer nodig bij gewicht aan lij 0,10 (was ~0,02): meer loefgierig, en trager.
+- **Test:** `test_weather_helm` "heel trend" mag per stap 3 Nm zakken; bij 45° blijft de loefgierigheid nu ~gelijk (26 → 24 Nm).
+
 ### 2026-12-21 — Stromingszeil en drukzeil: overtrek met hysterese (Claude)
 - **Wat:** in `sail_vlm.gd` legt overtrokken stroming pas weer aan als de invalshoek ~4° onder de overtrekhoek zakt, en dat aanleggen gaat 2× trager dan loslaten (McCroskey 1981; Sheng, Galbraith & Coton 2008). Een te dicht getrokken zeil (drukzeil) blijft dus overtrokken tot je viert; soepel aantrekken houdt een stromingszeil.
 - **Doekbolling met richting:** een zeil dat binnenstebuiten of plat klappert vult zich pas weer bij een grotere invalshoek.

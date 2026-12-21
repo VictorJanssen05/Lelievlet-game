@@ -99,6 +99,12 @@ var wet_count: int = 0
 # A geometric approximation for the hull part of CLR, not the buoyancy centre.
 var lateral_centre := Vector3.ZERO
 var lateral_rest_x := 0.0
+# Live side profile of the immersed hull, projected on the world-vertical plane through the
+# boat's length (both sides add up, half is the shadow). Heeled, the flat bottom and the lee chine
+# dip and project too: this is the hard-chine (knikspant) effect, straight from the 3D mesh.
+var lateral_area_live := 0.0
+var lateral_area_rest := 0.0
+var draft_rest := 0.22
 var _transverse := Vector3.BACK
 var _lateral_area := 0.0
 var _lateral_sum := Vector3.ZERO
@@ -388,6 +394,11 @@ func _calibrate_upright_reference() -> void:
 			var ln := _tri_n[i]
 			_clip_and_accum_tri(_v_world[ia], _v_world[ib], _v_world[ic], _v_local[ia], _v_local[ib], _v_local[ic], da, db, dc, ln, ln, _tri_zone[i], false)
 		lateral_rest_x = _lateral_sum.x / maxf(_lateral_area, 1e-6)
+		lateral_area_rest = 0.5 * _lateral_area
+		var d_max := 0.0
+		for vi in range(n_verts):
+			d_max = maxf(d_max, _v_depth[vi])
+		draft_rest = clampf(d_max, 0.05, 0.85)
 		ref_bow_proj_area = maxf(_acc_bow_a, 0.03)
 		ref_stern_area = maxf(_acc_tr_a, 0.05)
 		ref_s_nat = maxf(_acc_s_wet, 4.0)
@@ -666,6 +677,7 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 
 	submerged_volume = maxf(buoy_force_world.y, 0.0) / (RHO_W * G)
 	lateral_centre = _lateral_sum / _lateral_area if _lateral_area > 1e-6 else Vector3(lateral_rest_x, 0.0, 0.0)
+	lateral_area_live = 0.5 * _lateral_area
 	s_nat_live = maxf(_acc_s_wet, 0.5)
 	awp_live = maxf(_acc_awp, 0.5)
 	draft_live = clampf(max_d, 0.05, 0.85)
