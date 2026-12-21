@@ -26,6 +26,13 @@ func _ready() -> void:
 	_build_background()
 	_home = _build_home()
 	add_child(_home)
+	# De ene kolom blijft met beide assen van de D-pad bedienbaar.
+	var vorige: Button
+	for knop: Button in _home.find_children("*", "Button", true, false):
+		if vorige != null:
+			vorige.focus_neighbor_right = vorige.get_path_to(knop)
+			knop.focus_neighbor_left = knop.get_path_to(vorige)
+		vorige = knop
 	_screen = MarginContainer.new()
 	add_child(_screen)
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
