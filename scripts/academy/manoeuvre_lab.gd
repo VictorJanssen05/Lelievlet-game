@@ -155,9 +155,7 @@ func _setup_world() -> void:
 	detector.manoeuvre.connect(_on_manoeuvre_detected)
 
 	# Golden-hour belichting (identiek aan main.gd voor consistente uitstraling)
-	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(27.0)
-	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
+	sun_dir = Daylight.light_direction(int(Grafisch.wil("tijdstip")))
 	var fog_col := Color(0.82, 0.87, 0.91)
 	var sun_col := Color(1.0, 0.86, 0.67)
 
@@ -626,6 +624,8 @@ func _process(delta: float) -> void:
 	world_builder.update_world(env.sim_time, eff_dt)
 	water_sys.update_water(camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, absf(phys.p_roll) + absf(phys.q_pitch), eff_dt, camera)
 	daylight.update(dt, env, water_sys)
+	boat_builder.set_sun_direction(daylight.direction)
+	sun_dir = daylight.direction
 	sun.look_at_from_position(phys.pos + sun_dir * 40.0, phys.pos, Vector3.UP)
 	if target_props != null:
 		target_props.update_props(env, env.sim_time)

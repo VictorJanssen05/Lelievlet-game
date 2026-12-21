@@ -28,6 +28,7 @@ var neck: Node3D
 var head: Node3D
 var legs: Array = []                 # [{thigh, knee}] left, right
 var arms: Array = []                 # [{sh, el}] left, right
+var _lids: Array[MeshInstance3D] = []
 var eyes: Array = []
 var mouth: Node3D
 var mouth_o: Node3D
@@ -210,6 +211,95 @@ static func _face() -> ArrayMesh:
 	return _face_mesh
 
 
+# The existing pose and two-bone IK remain the control rig. A single skeleton
+# deforms the cloth, so the outside of an elbow stays continuous when steering.
+var rig: Skeleton3D
+var _drivers: Array[Node3D] = []
+static var _sleeves: ArrayMesh
+static var _pants: ArrayMesh
+
+
+func _joint(label: String, driver: Node3D, parent_index: int) -> void:
+	var i := _drivers.size()
+	_drivers.append(driver)
+	rig.add_bone(label)
+	rig.set_bone_parent(i, parent_index)
+	rig.set_bone_rest(i, driver.transform)
+	rig.set_bone_pose(i, driver.transform)
+
+
+func _sync_rig() -> void:
+	if rig == null:
+		return
+	rig.set_bone_pose_scale(0, chest.scale)
+	for i in _drivers.size():
+		rig.set_bone_pose_rotation(i, _drivers[i].quaternion)
+
+
+static func _limbs(sleeve: bool) -> ArrayMesh:
+	# Pairs of distance from shoulder/hip and cloth radius, in metres.
+	var sections := [
+		Vector2(-0.049,0.004),Vector2(-0.038,0.037),Vector2(-0.010,0.059),
+		Vector2(0.038,0.065),Vector2(0.095,0.058),Vector2(0.157,0.055),
+		Vector2(0.203,0.051),Vector2(0.223,0.055),Vector2(0.245,0.050),
+		Vector2(0.26,0.054),Vector2(0.282,0.050),Vector2(0.307,0.053),
+		Vector2(0.356,0.050),Vector2(0.402,0.044),Vector2(0.438,0.041),
+		Vector2(0.455,0.046),Vector2(0.476,0.035)]
+	if not sleeve:
+		sections = [
+			Vector2(-0.045,0.025),Vector2(-0.010,0.070),Vector2(0.055,0.085),
+			Vector2(0.13,0.082),Vector2(0.21,0.076),Vector2(0.26,0.068),
+			Vector2(0.295,0.065),Vector2(0.315,0.069),Vector2(0.34,0.068)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 12
+	for side in 2:
+		var joint := (2 if sleeve else 6) + side * 2
+		var pivot := 0.26 if sleeve else 0.34
+		var z := (0.215 if sleeve else 0.085) * (side * 2 - 1)
+		for row in sections.size():
+			var ring: Vector2 = sections[row]
+			var weight := smoothstep(pivot - 0.055, pivot + 0.055, ring.x)
+			for i in N:
+				var a := TAU * i / N
+				var r := ring.y * (1.0 + 0.035 * sin(3.0 * a + row * 1.6))
+				st.set_bones(PackedInt32Array([joint, joint + 1, 0, 0]))
+				st.set_weights(PackedFloat32Array([1.0 - weight, weight, 0.0, 0.0]))
+				st.add_vertex(Vector3(r * cos(a), (0.44 if sleeve else 0.0) - ring.x, z + r * sin(a)))
+				if row > 0:
+					var j := (side * sections.size() + row) * N
+					var k := j + (i + 1) % N
+					j += i
+					for idx in [j - N, j, k - N, j, k, k - N]:
+						st.add_index(idx)
+	st.generate_normals()
+	return st.commit()
+
+
+func _rig_clothing() -> void:
+	rig = Skeleton3D.new()
+	rig.name = "Skeleton3D"
+	hips.add_child(rig)
+	_joint("Spine", chest, -1)
+	_joint("Neck", neck, 0)
+	for i in 2:
+		var side := "Left" if i == 0 else "Right"
+		_joint(side + "UpperArm", arms[i]["sh"], 0)
+		_joint(side + "LowerArm", arms[i]["el"], 2 + i * 2)
+	for i in 2:
+		var side := "Left" if i == 0 else "Right"
+		_joint(side + "UpperLeg", legs[i]["thigh"], -1)
+		_joint(side + "LowerLeg", legs[i]["knee"], 6 + i * 2)
+	if _sleeves == null:
+		_sleeves = _limbs(true)
+		_pants = _limbs(false)
+	var skin := rig.create_skin_from_rest_transforms()
+	for part in [_mesh(_sleeves, _m["jacket"], rig), _mesh(_pants, _m["pants"], rig)]:
+		part.skeleton = NodePath("..")
+		part.skin = skin
+		part.custom_aabb = AABB(Vector3(-0.8,-0.85,-0.9), Vector3(1.6,1.95,1.8))
+
+
 func _build() -> void:
 	for k in ["skin", "hair", "hat", "jacket", "pants", "shin", "das1", "das2"]:
 		_m[k] = _mat("#ffffff", 0.75)
@@ -222,7 +312,8 @@ func _build() -> void:
 		fabric.metallic_specular = 0.26
 	_m["shoe"] = _mat("#2b2622", 0.6)
 	_m["sole"] = _mat("#f1efe8", 0.7)
-	_m["eye"] = _mat("#1a1410", 0.3)
+	_m["eye"] = _mat("#31231d", 0.21)
+	_m["sclera"] = _mat("#d7cbba", 0.45)
 	_m["white"] = _mat("#ffffff", 0.2)
 	_m["mouth"] = _mat("#7a3326", 0.8)
 	_m["strap"] = _mat("#1d1d1d", 0.7)
@@ -238,7 +329,6 @@ func _build() -> void:
 	_mesh(_box(0.02, 0.045, 0.06), _m["metal"], hips, Vector3(0.128, 0.045, 0), true)
 	for sd in [-1.0, 1.0]:                       # -1 = left (-z), +1 = right (+z)
 		var thigh := _grp(hips, Vector3(0, 0, sd * 0.085))
-		_mesh(_capsule(0.072, 0.24), _m["pants"], thigh, Vector3(0, -0.17, 0))
 		var knee := _grp(thigh, Vector3(0, -0.34, 0))
 		_mesh(_capsule(0.062, 0.24), _m["shin"], knee, Vector3(0, -0.17, 0))
 		_mesh(_box(0.17, 0.075, 0.105), _m["shoe"], knee, Vector3(0.02, -0.365, 0))
@@ -260,14 +350,12 @@ func _build() -> void:
 		tape.rotation.y = -sd * 0.40
 		tape.rotation.z = 0.13
 		var sh := _grp(chest, Vector3(0, 0.42, sd * 0.215))
-		_mesh(_capsule(0.061, 0.19), _m["jacket"], sh, Vector3(0, -0.13, 0))
 		var el := _grp(sh, Vector3(0, -0.26, 0))
-		_mesh(_capsule(0.045, 0.17), _m["jacket"], el, Vector3(0, -0.12, 0))
 		_mesh(_cyl(0.048, 0.042, 0.034), _m["strap"], el, Vector3(0, -0.216, 0), true)
 		var hand := _mesh(_sphere(0.05, 12), _m["skin"], el, Vector3(0, -0.255, 0))
-		hand.scale = Vector3(0.85, 1.15, 0.75)
+		hand.scale = Vector3(0.77, 1.04, 0.55)
 		var th := _mesh(_sphere(0.022, 8), _m["skin"], el, Vector3(0.03, -0.235, -sd * 0.012), true)
-		th.scale = Vector3(1, 1.5, 1)
+		th.scale = Vector3(0.77, 1.32, 0.73)
 		arms.append({"sh": sh, "el": el})
 	neck = _grp(chest, Vector3(0, 0.5, 0))
 	_mesh(_cyl(0.05, 0.055, 0.08, 10), _m["skin"], neck, Vector3(0, 0.04, 0))
@@ -276,22 +364,29 @@ func _build() -> void:
 	var hd := _mesh(_face(), _m["skin"], head)
 	hd.scale = Vector3(1, 0.98, 0.96)
 	for sd in [-1.0, 1.0]:
-		var e := _mesh(_sphere(0.014, 10), _m["eye"], head, Vector3(0.179, 0.018, sd * 0.054), true, false)
-		e.scale = Vector3(0.6, 0.76, 1.45)
+		var lid := _mesh(_sphere(0.017, 12), _m["sclera"], head, Vector3(0.176, 0.018, sd * 0.054), true, false)
+		lid.scale = Vector3(0.52, 0.59, 1.43)
+		lid.rotation.y = -sd * 0.31
+		_lids.append(lid)
+		var e := _mesh(_sphere(0.012, 12), _m["eye"], head, Vector3(0.182, 0.018, sd * 0.054), true, false)
+		e.scale = Vector3(0.49, 0.76, 0.96)
 		eyes.append(e)
 		eyes.append(_mesh(_sphere(0.003, 6), _m["white"], head, Vector3(0.187, 0.021, sd * 0.054 - 0.003), true, false))
-		var br := _mesh(_box(0.012, 0.009, 0.048), _m["hair"], head, Vector3(0.175, 0.047, sd * 0.055), true, false)
+		var br := _mesh(_box(0.009, 0.007, 0.055), _m["hair"], head, Vector3(0.175, 0.044, sd * 0.055), true, false)
 		br.rotation = Vector3(sd * 0.13, -sd * 0.30, 0.0)
 		var ear := _mesh(_sphere(0.036, 10), _m["skin"], head, Vector3(-0.01, 0, sd * 0.185), true)
 		ear.scale = Vector3(0.5, 1, 0.5)
 	var nose := _mesh(_sphere(0.021, 10), _m["skin"], head, Vector3(0.185, -0.012, 0), true, false)
 	nose.scale = Vector3(0.84, 1.6, 0.84)
 	nose.rotation.z = 0.31
+	for sd in [-1,1]:
+		var wing := _mesh(_sphere(0.011, 8), _m["skin"], head, Vector3(0.188, -0.034, sd * 0.014), true, false)
+		wing.scale.y = 0.74
 	# smile: a thin curved line from three short pieces
-	mouth = _grp(head, Vector3(0.179, -0.07, 0))
+	mouth = _grp(head, Vector3(0.18, -0.066, 0))
 	for i in 3:
 		var a := (i - 1) * 0.29
-		var seg := _mesh(_capsule(0.005, 0.021), _m["mouth"], mouth, Vector3(0, 0.005 * absf(i - 1.0), (i - 1) * 0.024), true, false)
+		var seg := _mesh(_capsule(0.004, 0.023), _m["mouth"], mouth, Vector3(0, 0.003 * absf(i - 1.0), (i - 1) * 0.024), true, false)
 		seg.rotation = Vector3(PI / 2 - a, 0, 0)
 	mouth_o = _mesh(_sphere(0.026, 10), _m["mouth"], head, Vector3(0.179, -0.078, 0), true, false)
 	mouth_o.scale = Vector3(0.5, 1.2, 1)
@@ -309,6 +404,7 @@ func _build() -> void:
 	wog.rotation.z = PI / 2
 	hair_g = _grp(head)
 	hat_g = _grp(head)
+	_rig_clothing()
 
 
 func set_look(l0: Dictionary) -> void:
@@ -422,6 +518,8 @@ func pose(st: Dictionary) -> void:
 	# blinking, sometimes twice
 	var bl := fmod(t + blink_seed, 4.3)
 	var blink := 0.12 if bl < 0.13 or (blink_seed > 5.0 and bl > 2.1 and bl < 2.2) else 1.0
+	for lid in _lids:
+		lid.scale.y = 0.59 * blink
 	for i in eyes.size():
 		eyes[i].scale.y = (0.76 if i % 2 == 0 else 1.0) * blink
 	var mood: String = st.get("mood", "happy" if mode == "wave" else ("oh" if mode in ["swim", "jump"] else ""))
@@ -525,6 +623,7 @@ func pose(st: Dictionary) -> void:
 	if mood == "oh" and blink == 1.0:
 		for i in range(0, eyes.size(), 2):
 			eyes[i].scale.y = 1.05
+	_sync_rig()
 
 
 ## put hand i (0 = left, 1 = right) on a world point (two-bone IK); call after pose()
@@ -547,6 +646,8 @@ func reach(i: int, world: Vector3) -> void:
 	var e := PI - acos(clampf((l1 * l1 + l2 * l2 - d * d) / (2.0 * l1 * l2), -1.0, 1.0))
 	sh.rotate_object_local(Vector3(0, 0, 1), -a)
 	el.rotation = Vector3(0, 0, e)
+	rig.set_bone_pose_rotation(2 + 2 * i, sh.quaternion)
+	rig.set_bone_pose_rotation(3 + 2 * i, el.quaternion)
 
 
 ## world position of hand i

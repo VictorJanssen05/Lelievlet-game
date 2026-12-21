@@ -14,7 +14,7 @@ config/name="Lelievlet op de Kralingse Plas"
 config/description="3D zeilsimulator: scouting-lelievlet nr. 95 op de Kralingse Plas met gecombineerde VletSim + 6-DOF golf-physics."
 run/main_scene="res://scenes/launcher.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

@@ -20,13 +20,13 @@ var _streak_data: Array = []
 func setup(env: EnvState) -> void:
 	# ---- Bow Spray MultiMesh ----
 	var drop := SphereMesh.new()
-	drop.radius = 0.075
-	drop.height = 0.15
+	drop.radius = 0.012
+	drop.height = 0.034
 	drop.radial_segments = 6
 	drop.rings = 4
 	var smat := StandardMaterial3D.new()
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.albedo_color = Color(1.0, 0.90, 0.78, 0.76)
+	smat.roughness = 0.26
+	smat.albedo_color = Color(0.88, 0.95, 1.0, 0.48)
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.no_depth_test = false
 	drop.material = smat
@@ -108,7 +108,7 @@ func update_effects(env: EnvState, cam_pos: Vector3, boat_pos: Vector3, boat_dir
 			p["life"] = life
 			p["v"] = pv
 			p["p"] = pp
-			var sc := clampf(life * 1.2, 0.2, 1.0)
+			var sc := clampf(life * 1.2, 0.15, 1.0) * (0.6 + 0.12 * (i % 6))
 			_spray_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * sc), pp))
 		else:
 			_spray_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0.0, -999.0, 0.0)))

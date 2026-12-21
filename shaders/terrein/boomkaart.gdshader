@@ -51,8 +51,13 @@ void fragment() {
 	if (distance(CAMERA_POSITION_WORLD, u_oog) < 0.5 && bos_patroon(FRAGCOORD.xy) >= bos_ver(v_voet)) {
 		discard;
 	}
-	vec4 k = mix(texture(t_kleur, vec3(UV, v_lagen.x)), texture(t_kleur, vec3(UV, v_lagen.y)), v_lagen.z);
-	vec3 vorm = mix(texture(t_vorm, vec3(UV, v_lagen.x)), texture(t_vorm, vec3(UV, v_lagen.y)), v_lagen.z).rgb;
+	// Break up identical crown outlines without moving the base of the trunk.
+	vec2 seed = fract(v_voet.xz * vec2(0.237,0.419));
+	float crown = 1.0 - smoothstep(0.42, 0.84, UV.y);
+	vec2 uv = UV + crown * vec2(0.013,0.010) * sin(UV.yx * vec2(18.0,13.0) + TAU * seed);
+	uv = clamp(uv,vec2(0.001),vec2(0.999));
+	vec4 k = mix(texture(t_kleur, vec3(uv, v_lagen.x)), texture(t_kleur, vec3(uv, v_lagen.y)), v_lagen.z);
+	vec3 vorm = mix(texture(t_vorm, vec3(uv, v_lagen.x)), texture(t_vorm, vec3(uv, v_lagen.y)), v_lagen.z).rgb;
 	// kleinere foto's in de verte hebben minder dekking: bijvullen, anders worden kronen kaal
 	vec2 px = UV * vec2(textureSize(t_kleur, 0).xy);
 	float lod = max(0.0, 0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
@@ -64,7 +69,9 @@ void fragment() {
 	vec2 xy = vorm.rg * 2.0 - 1.0;
 	vec3 w = v_r * xy.x + v_u * xy.y + v_f * sqrt(max(0.05, 1.0 - dot(xy, xy)));
 	float ao = mix(0.42, 1.0, smoothstep(0.25, 1.0, vorm.b)) * v_donker;
-	vec3 c = k.rgb * COLOR.rgb * ao * 1.75;
+	float depth = smoothstep(0.1, 0.9, vorm.b);
+	vec3 leaf = mix(vec3(0.79,0.88,0.96),vec3(1.09,1.04,0.88),depth);
+	vec3 c = k.rgb * COLOR.rgb * ao * 1.75 * mix(vec3(1.0),leaf,crown);
 	ALBEDO = c * mix(vec3(1.09, 1.05, 0.95), vec3(0.77, 0.86, 0.94), UV.y);
 	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * 0.66;
 	AO = ao;

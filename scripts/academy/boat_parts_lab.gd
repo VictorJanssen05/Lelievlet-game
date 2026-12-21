@@ -124,9 +124,7 @@ func _setup_scene() -> void:
 	phys.rudder = 0.0
 	phys.board = 1.0
 
-	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(27.0)
-	var sun_dir := Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
+	var sun_dir := Daylight.light_direction(int(Grafisch.wil("tijdstip")))
 	var fog_col := Color(0.82, 0.87, 0.91)
 	var sun_col := Color(1.0, 0.86, 0.67)
 
@@ -378,6 +376,8 @@ func _process(delta: float) -> void:
 	camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
 	water_sys.update_water(camera.position, boat_grp.position, Vector2(1.0, 0.0), 0.0, 0.0, 0.0, dt, camera)
 	daylight.update(dt, env, water_sys)
+	boat_builder.set_sun_direction(daylight.direction)
+	sun.look_at_from_position(daylight.direction * 30.0, Vector3.ZERO, Vector3.UP)
 
 	# Projecteer 3D-pinnetjes op schermcoördinaten
 	for p in filtered_parts:

@@ -6,6 +6,21 @@ var sun: DirectionalLight3D
 var cloud_drift := Vector2.ZERO
 var sky_tick := 0.1
 var cloud_cover := 0.35
+var period := -1
+var direction := Vector3.ZERO
+
+const HEIGHTS := [27.0, 10.0, 2.5, 23.0]
+const HORIZON := [Color(0.69,0.80,0.87), Color(0.94,0.48,0.26), Color(0.34,0.15,0.19), Color(0.043,0.063,0.105)]
+const TINT := [Color(1.0,0.92,0.81), Color(1.0,0.72,0.43), Color(1.0,0.53,0.38), Color(0.61,0.76,1.0)]
+const ENERGY := [2.28, 2.6, 0.48, 0.31]
+const AMBIENT := [0.78, 1.07, 1.36, 1.72]
+
+
+static func light_direction(index: int) -> Vector3:
+	var az := deg_to_rad(218.0)
+	var el := deg_to_rad(HEIGHTS[index])
+	return Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)).normalized()
+
 
 
 func _init(scene: Environment, light: DirectionalLight3D) -> void:
@@ -20,20 +35,30 @@ func _init(scene: Environment, light: DirectionalLight3D) -> void:
 func update(dt: float, env: EnvState, water_sys: WaterSystem) -> void:
 	cloud_drift += env.wind_vec() * env.wind_speed * dt * 0.0021
 	sky_tick += dt
-	if sky_tick < 0.08:
+	var choice := int(Grafisch.wil("tijdstip"))
+	if sky_tick < 0.08 and choice == period:
 		return
 	var target := smoothstep(2.0, 12.0, env.wind_speed)
 	cloud_cover = lerpf(cloud_cover, target, 1.0 - exp(-sky_tick * 0.55))
 	sky_tick = 0.0
 	sky_mat.set_shader_parameter("u_drift", cloud_drift)
 	sky_mat.set_shader_parameter("u_cover", cloud_cover)
-	var horizon := Color(0.69, 0.80, 0.87).lerp(Color(0.50, 0.58, 0.65), cloud_cover)
+	period = choice
+	direction = light_direction(period)
+	var horizon: Color = HORIZON[period]
+	horizon = horizon.lerp(Color(0.50, 0.58, 0.65) * horizon.v, cloud_cover * 0.64)
 	atmosphere.fog_light_color = horizon.linear_to_srgb()
-	atmosphere.ambient_light_energy = lerpf(0.78, 1.04, cloud_cover)
-	sun.light_color = Color(1.0, 0.92, 0.81).lerp(Color(0.93, 0.96, 1.0), cloud_cover)
-	sun.light_energy = lerpf(2.28, 0.63, cloud_cover)
+	atmosphere.volumetric_fog_emission = horizon * 0.05
+	atmosphere.ambient_light_energy = AMBIENT[period] * (1.0 + 0.33 * cloud_cover)
+	var tint: Color = TINT[period]
+	sun.light_color = tint.lerp(Color(0.93, 0.96, 1.0), cloud_cover * 0.46)
+	sun.light_energy = ENERGY[period] * (1.0 - 0.72 * cloud_cover)
 	sun.shadow_blur = lerpf(1.05, 1.85, cloud_cover)
 	var light := sun.light_color.srgb_to_linear() * (sun.light_energy / 2.28)
-	for water in [water_sys.mat_inner, water_sys.mat_outer]:
-		water.set_shader_parameter("u_cover", cloud_cover)
-		water.set_shader_parameter("u_sun_col", Vector3(light.r, light.g, light.b))
+	for mat in [sky_mat, water_sys.mat_inner, water_sys.mat_outer]:
+		mat.set_shader_parameter("u_sun", direction)
+		mat.set_shader_parameter("u_period", period)
+		mat.set_shader_parameter("u_horizon", Vector3(horizon.r, horizon.g, horizon.b))
+		if mat != sky_mat:
+			mat.set_shader_parameter("u_cover", cloud_cover)
+			mat.set_shader_parameter("u_sun_col", Vector3(light.r, light.g, light.b))

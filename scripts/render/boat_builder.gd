@@ -1617,3 +1617,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
 			if i == 0:
 				_hold_tiller(parts, sl, float(c["s"]))
+
+
+func set_sun_direction(direction: Vector3) -> void:
+	_sun_dir = direction
