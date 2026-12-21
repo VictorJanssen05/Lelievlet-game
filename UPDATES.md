@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Server zet zelf de poorten open in de router (Claude)
+- `ServerRouter` (`scripts/net/server_router.gd`): de losse server vraagt de router via UPnP om UDP 48780 en 48777-48779 door te sturen (elk half uur opnieuw, op een eigen draad) en leest het internetadres uit. Zo hoeft niemand in de router te zoeken.
+- Het venster "Lelievlet Server" toont "Van buitenaf (internet): <adres>", of waarom het niet lukt: UPnP uit, poort geweigerd, of de provider geeft geen eigen adres (CGNAT, 100.64.x.x).
+- Dat adres gaat in `internet-servers.json`; dan staat de server bij iedereen in "Samen zeilen".
+
 ### 2026-12-21 — Server op internet staat vanzelf in "Samen zeilen" (Claude)
 - Victor wil dat kinderen vanuit huis meedoen zonder iets extra's te installeren. `NetZoeker` haalt `internet-servers.json` uit de repo (raw.githubusercontent, bewaard in `user://` voor als GitHub weg is) en stuurt die servers rechtstreeks "wie is er?". Antwoordt er een, dan staat hij in de lijst zoals een server op de wifi.
 - Adres = IP of naam (DNS wordt op de achtergrond opgezocht), eventueel met `:poort`; hooguit 8 servers. De lijst is nu leeg: vul het adres in zodra de router klaar is.

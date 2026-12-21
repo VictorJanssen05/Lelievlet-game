@@ -180,6 +180,10 @@ func _toon_status(s: Dictionary = map.lees("status.json")) -> void:
 	var poort := "" if int(s.get("poort", NetProtocol.POORT)) == NetProtocol.POORT else ":%d" % int(s["poort"])
 	var a: Array = s.get("adressen", [])
 	var t := (str(a[0]) + poort) if not a.is_empty() else "Geen netwerk gevonden. Zit deze computer op de wifi?"
+	if str(s.get("internet", "")) != "":
+		t += "\nVan buitenaf (internet): " + str(s["internet"]) + poort
+	elif str(s.get("router", "")) != "":
+		t += "\nVan buitenaf: " + str(s["router"])
 	if str(s.get("tailscale", "")) != "":
 		t += "\nVia Tailscale: " + str(s["tailscale"]) + poort
 	_adres.text = t

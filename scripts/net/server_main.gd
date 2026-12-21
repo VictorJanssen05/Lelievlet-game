@@ -76,6 +76,7 @@ func _ready() -> void:
 
 var map: ServerMap
 var updater: ServerUpdater
+var router: ServerRouter
 var _inst := {}
 var _draait := false
 var _fout := ""
@@ -92,6 +93,8 @@ func _begin_los() -> void:
 	updater.setup(map)
 	server.gestopt.connect(func(_r: String) -> void: _draait = false)
 	server.andere_versie.connect(updater.kijk_snel)
+	router = ServerRouter.new()
+	add_child(router)
 
 
 func _process(dt: float) -> void:
@@ -143,9 +146,13 @@ func _volg_instellingen() -> void:
 	if not n["aan"]:
 		_fout = ""
 	_inst = n
+	var p: Array[int] = [int(n["poort"])]
+	p.append_array(NetProtocol.ZOEK_POORTEN)
+	router.poorten = p if n["aan"] else ([] as Array[int])
 
 
 func _schrijf_status() -> void:
 	map.schrijf("status.json", {"teller": _teller, "aan": _draait, "fout": _fout, "naam": _inst["naam"], "poort": _inst["poort"],
 		"spelers": server.spelers.values().map(func(p: Dictionary) -> String: return p["naam"]) if _draait else [], "max": _inst["max"],
-		"adressen": NetProtocol.eigen_adressen(), "tailscale": NetProtocol.tailscale_adres(), "versie": Launcher.version_text(), "update": updater.tekst})
+		"adressen": NetProtocol.eigen_adressen(), "tailscale": NetProtocol.tailscale_adres(), "versie": Launcher.version_text(), "update": updater.tekst,
+		"internet": router.adres, "router": router.tekst})
