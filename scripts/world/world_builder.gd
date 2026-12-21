@@ -745,9 +745,9 @@ func update_world(sim_t: float, dt: float) -> void:
 		a_d["vel"] = sk.velocity()   # m/s, for its boat waves
 		var st: Dictionary = a_d["st"]
 		sk.pose_state(st, env)
-		boat_builder.pose_boat(a_d["b"]["parts"], st, sim_t, false)
 		var grp: Node3D = a_d["b"]["group"]
 		grp.transform = sk.transform()
+		boat_builder.pose_boat(a_d["b"]["parts"], st, sim_t, false)
 
 	# Moored boats bobbing
 	for mb in moored:
