@@ -39,7 +39,7 @@ func run():
 		var eye=pos + Vector3(sin(b)*11.25,1.14+0.095*sin(t*TAU/3.0),-cos(b)*11.25)
 		cam.look_at_from_position(eye,pos+Vector3(0,2.77,0),Vector3.UP)
 		main.water_sys.update_water(eye,phys.pos,Vector2(phys.get_forward_xz().x,phys.get_forward_xz().z),phys.u,0,0,0,cam)
-		if i == 0:
+		if i == 15:
 			for k in [0,2,3,1]:
 				Grafisch.zet_los("tijdstip",k)
 				main.daylight.update(0.1,main.env,main.water_sys)
