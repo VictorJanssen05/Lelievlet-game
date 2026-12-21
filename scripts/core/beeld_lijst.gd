@@ -70,6 +70,8 @@ const LIJST := {
 		"soort": "schuif", "min": 0.0, "max": 2.0, "stap": 0.1, "eenheid": "graden", "niveaus": [0.0, 0.0, 0.0, 0.0], "direct": true, "kosten": 2},
 
 	# ------------------------------------------------------------ licht
+	"tijdstip": {"groep": "licht", "naam": "Tijdstip", "uitleg": "Kies het licht op de plas. De wind en de zeilfysica blijven gelijk.",
+		"soort": "keuze", "opties": [[0, "Overdag"], [1, "Golden hour"], [2, "Schemering"], [3, "Donker"]], "vast": 1, "direct": true, "kosten": 0},
 	"ssao": {"groep": "licht", "naam": "Schaduw in hoeken (SSAO)", "uitleg": "Donkere randjes waar dingen elkaar raken.",
 		"soort": "aanuit", "niveaus": [false, true, true, true], "direct": true, "kosten": 2},
 	"ssil": {"groep": "licht", "naam": "Kleur die weerkaatst (SSIL)", "uitleg": "Een rood zeil geeft een rode gloed op wat ernaast staat.",

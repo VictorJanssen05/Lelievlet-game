@@ -322,7 +322,11 @@ void fragment() {
 	body += sss_col * (crest_sss * sss_view + sss_back * 0.12 * (1.0 - ndv));
 
 	float refl_w = mix(0.88, 0.54 - 0.12 * storm_f, u_woest);
-	body *= 1.0 - 0.24 * u_cover;
+	vec3 illumination = vec3(1.0);
+	if (u_period == 1) { illumination = vec3(1.16, 0.84, 0.71); }
+	if (u_period == 2) { illumination = vec3(0.34, 0.31, 0.49); }
+	if (u_period == 3) { illumination = vec3(0.06, 0.09, 0.18); }
+	body *= illumination * (1.0 - 0.24 * u_cover);
 	vec3 col = mix(body, refl, fres * refl_w);
 
 	float sd = max(dot(R, sun_n), 0.0);
@@ -332,7 +336,7 @@ void fragment() {
 	// donkere windvlagen behouden en bij storm licht vergrijzen
 	float far_f = 1.0 - smoothstep(250.0, 1400.0, dist);
 	col *= mix(1.0, 0.54, smoothstep(1.04, 1.38, g) * far_f);
-	col = mix(col, col * 1.16 + vec3(0.022, 0.014, 0.010), (1.0 - smoothstep(0.6, 0.92, g)) * far_f * (1.0 - 0.5 * storm_f));
+	col = mix(col, col * 1.16 + illumination * vec3(0.022, 0.014, 0.010), (1.0 - smoothstep(0.6, 0.92, g)) * far_f * (1.0 - 0.5 * storm_f));
 	float lum = dot(col, vec3(0.3, 0.55, 0.15));
 	col = mix(col, vec3(lum) * vec3(0.76, 0.90, 0.95), 0.26 * storm_f);
 
@@ -389,7 +393,7 @@ void fragment() {
 	vec3 f_shad = mix(vec3(0.34, 0.38, 0.48), vec3(0.28, 0.42, 0.48), u_woest);
 	vec3 f_lit = mix(vec3(0.93, 0.94, 0.91), vec3(0.93, 0.97, 0.98), u_woest);
 	vec3 foam_col = mix(f_shad, f_lit, 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
-	col = mix(col, foam_col, foam);
+	col = mix(col, foam_col * illumination, foam);
 
 	ALBEDO = col;
 }

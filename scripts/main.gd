@@ -119,9 +119,7 @@ func _ready() -> void:
 		print("Physics: 4-DOF (scripts/physics4/)")
 
 	# 2. Maritime daylight, atmosphere and post-processing
-	var sun_az := deg_to_rad(218.0)
-	var sun_el := deg_to_rad(27.0)
-	sun_dir = Vector3(sin(sun_az) * cos(sun_el), sin(sun_el), -cos(sun_az) * cos(sun_el)).normalized()
+	sun_dir = Daylight.light_direction(int(Grafisch.wil("tijdstip")))
 	var fog_col := Color(0.82, 0.87, 0.91)
 	var sun_col := Color(1.0, 0.86, 0.67)
 
@@ -793,6 +791,8 @@ func _process(delta: float) -> void:
 		golf_bron = BoatWaves.hull_sources(phys.get_boat_transform(), phys.hydro)
 	water_sys.update_boat_waves(sim_t, Vector2(fx_pos.x, fx_pos.z), golf_bron)
 	daylight.update(dt, env, water_sys)
+	boat_builder.set_sun_direction(daylight.direction)
+	sun_dir = daylight.direction
 	var sun_tgt: Vector3 = walker.p if walking else fx_pos
 	sun.look_at_from_position(sun_tgt + sun_dir * 40.0, sun_tgt, Vector3.UP)
 

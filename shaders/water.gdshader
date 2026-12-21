@@ -267,7 +267,11 @@ void fragment() {
 	float crest_f = clamp(crest_px * 2.8, 0.0, 1.0);
 	body += vec3(0.034, 0.12, 0.115) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
 
-	body *= 1.0 - 0.24 * u_cover;
+	vec3 illumination = vec3(1.0);
+	if (u_period == 1) { illumination = vec3(1.16, 0.84, 0.71); }
+	if (u_period == 2) { illumination = vec3(0.34, 0.31, 0.49); }
+	if (u_period == 3) { illumination = vec3(0.06, 0.09, 0.18); }
+	body *= illumination * (1.0 - 0.24 * u_cover);
 	vec3 col = mix(body, refl, fres * 0.88);
 	float sd = max(dot(R, sun_n), 0.0);
 	// Crisp sparkling solar glitter path across capillary ripples
@@ -276,7 +280,7 @@ void fragment() {
 	float far_f = 1.0 - smoothstep(250.0, 1400.0, dist);
 	// Rich dark indigo wind-gust patches ("vlagen") vs warm shimmering lulls
 	col *= mix(1.0, 0.54, smoothstep(1.04, 1.38, g) * far_f);
-	col = mix(col, col * 1.16 + vec3(0.022, 0.014, 0.010), (1.0 - smoothstep(0.6, 0.92, g)) * far_f);
+	col = mix(col, col * 1.16 + illumination * vec3(0.022, 0.014, 0.010), (1.0 - smoothstep(0.6, 0.92, g)) * far_f);
 
 	// Multi-scale lacy foam filaments for wake, bow wave, shoreline surf & strong-wind whitecaps
 	float fn1 = vns(wp * 1.45 + vec2(u_time * 0.32, -u_time * 0.12));
@@ -289,7 +293,7 @@ void fragment() {
 	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), whitecap), 0.0, 0.88);
 	// Warm golden-lit foam crest with cool indigo shadow depth
 	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.93, 0.94, 0.91), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
-	col = mix(col, foam_col, foam);
+	col = mix(col, foam_col * illumination, foam);
 
 	// Nevel komt van de Environment (zelfde als voor bomen en boten), zodat water en oever op elke afstand bij elkaar passen
 	ALBEDO = col;
