@@ -614,39 +614,70 @@ func _build_wind_vane() -> Dictionary:
 	vane.position = Vector3(0.0, 0.37, 0.0)
 	root.add_child(vane)
 
+	# +X loopt met de lucht mee, de gevouwen neus zit aan de -X-kant.
 	var arm := MeshInstance3D.new()
 	var arm_m := CylinderMesh.new()
 	arm_m.top_radius = 0.0035
 	arm_m.bottom_radius = 0.0035
-	arm_m.height = 0.2
+	arm_m.radial_segments = 8
+	arm_m.height = 0.44
 	arm.mesh = arm_m
 	arm.material_override = wire
 	arm.rotation.z = PI * 0.5
-	arm.position = Vector3(0.1, 0.0, 0.0)
+	arm.position.x = 0.09
 	vane.add_child(arm)
 
-	var bead := MeshInstance3D.new()
-	var b_m := CylinderMesh.new()
-	b_m.top_radius = 0.012
-	b_m.bottom_radius = 0.012
-	b_m.height = 0.012
-	bead.mesh = b_m
-	bead.material_override = red
-	bead.position = Vector3(0.0, 0.012, 0.0)
-	vane.add_child(bead)
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.009
+	hub_mesh.bottom_radius = 0.009
+	hub_mesh.height = 0.029
+	hub_mesh.radial_segments = 12
+	hub.mesh = hub_mesh
+	hub.material_override = wire
+	vane.add_child(hub)
 
-	var flag_piv := Node3D.new()
-	flag_piv.position = Vector3(0.12, -0.005, 0.0)
-	vane.add_child(flag_piv)
+	# Twee vlakken van één gevouwen plaatje, met de vouw op de hartlijn.
+	var tip := MeshInstance3D.new()
+	var steel := wire.duplicate() as StandardMaterial3D
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		st.add_vertex(Vector3(-0.175, 0, 0))
+		st.add_vertex(Vector3(-0.085, 0, 0))
+		st.add_vertex(Vector3(-0.075, 0.026 * side, 0.016))
+	st.generate_normals()
+	tip.mesh = st.commit()
+	tip.material_override = steel
+	vane.add_child(tip)
+
 	var flag := MeshInstance3D.new()
-	var f_m := QuadMesh.new()
-	f_m.size = Vector2(0.14, 0.2)
-	flag.mesh = f_m
+	var cloth := QuadMesh.new()
+	cloth.size = Vector2(0.28, 0.09)
+	flag.mesh = cloth
 	flag.material_override = red
-	flag.position = Vector3(0.0, -0.10, 0.0)
-	flag_piv.add_child(flag)
+	flag.position = Vector3(0.17, -0.045, 0.0)
+	vane.add_child(flag)
+	return {"root": root, "vane": vane, "flag": flag, "tip": tip}
 
-	return {"root": root, "vane": vane, "flag": flag_piv}
+
+## Richt de bovenstang horizontaal, ook bij helling en stampen.
+## De FSI levert mastlokale luchtstroming, de overige boten koerscomponenten.
+static func _aim_vane(data: Dictionary, flow: Vector3, mast_local: bool) -> void:
+	var pivot: Node3D = data["vane"]
+	var boat: Node3D = data["root"].get_parent()
+	var axes := boat.basis.orthonormalized()
+	var air := axes * flow if mast_local else Basis(Vector3.UP, axes.get_euler().y) * flow
+	air.y = 0.0
+	if air.length_squared() < 0.0001:
+		# Bij windstilte de laatste richting behouden.
+		air = axes * pivot.basis.x
+		air.y = 0.0
+		if air.is_zero_approx():
+			air = Vector3.RIGHT
+	var tail := air.normalized()
+	pivot.basis = axes.transposed() * Basis(tail, Vector3.UP, tail.cross(Vector3.UP))
 
 
 func _build_rigging_lines(lines: Array) -> MeshInstance3D:
@@ -1163,8 +1194,7 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 	var vane_d: Dictionary = parts["vane"]
 	var fa_v := float(st.get("fa", -1.0))
 	var fr_v := float(st.get("fr", 0.0))
-	vane_d["vane"].rotation.y = atan2(-fr_v, fa_v) + sin(t * 7.0) * 0.05
-	vane_d["flag"].rotation.x = sin(t * 11.0) * 0.12
+	_aim_vane(vane_d, Vector3(fa_v, 0.0, fr_v), false)
 
 	# Crew automatically shifts to windward side and hikes out
 	var fm := maxf(sqrt(fa_v * fa_v + fr_v * fr_v), 1e-4)
@@ -1549,8 +1579,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 	var vane_d: Dictionary = parts["vane"]
 	var vane_pt: Vector3 = vane_d["root"].position + Vector3(0.0, 0.37, 0.0)
 	var v_vane := phys.vlm.eval_velocity_at(vane_pt, phys.eval_wind_at_local(vane_pt))
-	vane_d["vane"].rotation.y = atan2(-v_vane.z, v_vane.x) + sin(t * 7.0) * 0.04
-	vane_d["flag"].rotation.x = sin(t * 11.0) * 0.12
+	_aim_vane(vane_d, v_vane, true)
 
 	# Move 3D crew figures to their EXACT dynamic 3D physics weight positions (2..4 scouts, fore/aft + port/stbd!)
 	var crew_pos := phys.hydro.crew_positions
