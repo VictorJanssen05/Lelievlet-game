@@ -213,6 +213,7 @@ func unmanned_input(inp: Dictionary) -> void:
 	inp["sheet"] = 1.0
 	inp["jib_sheet"] = 1.0
 	inp["wrik"] = 0.0
+	inp["wrikstand"] = false
 
 
 func _hold_mooring(dt: float) -> void:

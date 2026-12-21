@@ -126,6 +126,7 @@ BEIGES = [146, 147, 148, 149, 150, 151, 152, 201, 202, 203, 155, 156, 159, 160] 
 KIKKERS = [171, 172, 187, 188, 183, 184, 185, 186, 163, 167, 164, 168]
 METALS = [161, 162, 170, 182, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199]  # beslag, dollen, putting
 OARS = [141, 142, 143]
+WRIKRIEM = 141   # de lange riem (3,12 m) op bakboord: die wordt in het wrikgat gelegd
 SKEG = [169]
 
 # 175/176 = roerkop (het 'hoedje' waar de helmstok in zit): rood zoals de romp (Victor); 138 = helmstok, Oregon pine
@@ -232,7 +233,7 @@ def rope_cut(v, n, f, moving):
 
 
 def build(objs):
-    parts = {nm: Part(nm) for nm in ['vhull', 'vfit', 'vmast', 'vboom', 'vgaff', 'vrudder', 'vboard', 'vhull_lo']}
+    parts = {nm: Part(nm) for nm in ['vhull', 'vfit', 'vmast', 'vboom', 'vgaff', 'vrudder', 'vboard', 'vriem', 'vhull_lo']}
     xf = {}  # extra transformatie (game -> lokaal) per onderdeel
     meta = {}
 
@@ -262,7 +263,7 @@ def build(objs):
         parts['vhull'].add_split(v, n, f, np.where(below, RED, BEIGE).astype(np.uint8))
 
     # --- vast beslag en hout ---
-    groups = [(STRIPE, YEL), (RAILS, BEIGE), (THWARTS, THWART), (FLOORS, FLOOR), (BEIGES + DECKS + KIKKERS, BEIGE), (METALS, METAL), (OARS, WOOD),
+    groups = [(STRIPE, YEL), (RAILS, BEIGE), (THWARTS, THWART), (FLOORS, FLOOR), (BEIGES + DECKS + KIKKERS, BEIGE), (METALS, METAL), ([i for i in OARS if i != WRIKRIEM], WOOD),
               (STATIC_FIT, BLOCK), (WIRES, WIRE), (STATIC_ROPES, ROPE)]
     for ids, col in groups:
         for i in ids_with_mesh(ids):
@@ -349,6 +350,14 @@ def build(objs):
             parts['vrudder'].add_split(v, n, f, waterline_colours(v, f, RED))
         else:
             parts['vrudder'].add(v, n, f, col)
+
+    # --- wrikriem: los onderdeel, oorsprong midden in het eind van het handvat (de bouwer legt hem in het wrikgat) ---
+    v, n, f = get(WRIKRIEM)
+    parts['vriem'].add(v, n, f, WOOD)
+    hand = v[v[:, 0] > v[:, 0].max() - 20.0]
+    eind = np.array([v[:, 0].max(), 0.5 * (hand[:, 1].min() + hand[:, 1].max()), 0.5 * (hand[:, 2].min() + hand[:, 2].max())])
+    xf['vriem'] = ('shift', to_game(eind))
+    meta['riem'] = {'rust': [round(float(x), 4) for x in to_game(eind)], 'lengte': round(float(np.ptp(v[:, 0])) / 1000.0, 4)}
 
     # --- zwaard ---
     for i in BOARD:

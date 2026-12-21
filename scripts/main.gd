@@ -64,6 +64,7 @@ var input_state: Dictionary = {
 	"piekeval": 0.55,
 	"main_hoist": 1.0,
 	"wrik": 0.0,
+	"wrikstand": false,
 	"jib_hoist": 1.0,
 	"outhaul": 0.50,
 	"jib_lead": 0.45,
@@ -641,6 +642,7 @@ func _boot_toetsen(dt: float) -> void:
 	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
 	var los := walker == null or walker.moor == null
 	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) + Pad.gas, 0.0, 1.0) if gestreken and los else 0.0
+	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
 	if Toetsen.ingedrukt("groot_vier"):

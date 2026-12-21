@@ -456,7 +456,11 @@ func step_bilge(basis_w: Basis, dt: float) -> void:
 
 ## Update dynamic 3D crew positions (2..4 scouts), sloshed bilge water CG + analytical Free-Surface Correction
 ## (Rawson & Tupper: FSC = I_fs / V), exact total Center of Gravity (cg_local), and Inertia tensor!
-func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, phi_rad: float, pitch_rad: float = 0.0, p_crew_count: int = 2) -> void:
+## staand: de stuurman wrikt, staand op het achterdek (zwaartepunt van een staande scout ~0,8 m boven zijn voeten)
+const WRIKKER_POS := Vector3(-1.62, 0.473 + 0.80, -0.12)
+
+
+func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, phi_rad: float, pitch_rad: float = 0.0, p_crew_count: int = 2, staand: bool = false) -> void:
 	crew_count = clampi(p_crew_count, 2, 4)
 	var trim_c := clampf(crew_trim_x, -1.0, 1.0)
 	var hike_c := clampf(crew_hike_z, -1.0, 1.0)
@@ -484,6 +488,8 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 		else:
 			cz = hike_c * max_z
 		var p_crew := Vector3(cx, cy, cz)
+		if staand and crew_positions.is_empty():
+			p_crew = WRIKKER_POS
 		crew_positions.append(p_crew)
 		m_sum += kg_b
 		mr_sum += p_crew * kg_b
