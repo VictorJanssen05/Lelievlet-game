@@ -26,15 +26,19 @@ from scipy.special import j0
 
 G = 9.81
 H = 2.0          # m, water depth of the Kralingse Plas around the sailing area (estimate)
-A = 0.45         # m, footprint radius of one pressure source (hull half-beam ~0.9 m, 7 sources)
+# Match the transverse second moment of the submerged upright 900 kg hull.
+# Gaussian var(z) = 2 A^2. See tests/test_golfdruk.gd.
+A = 0.25449
 R_MAX, TAU_MAX = 60.0, 20.0
 NR, NT = 384, 256
 
-w = np.linspace(1e-3, 10.0, 3000)
+w = np.linspace(1e-3, 12.5, 4000)
 dw = w[1] - w[0]
-k = w * w / G
-for _ in range(60):
-    k = w * w / (G * np.tanh(k * H))
+# Newton also converges for long waves, where fixed point iteration oscillates.
+k = np.maximum(w*w/G, w/np.sqrt(G*H))
+for _ in range(8):
+    th = np.tanh(k*H)
+    k -= (k*th - w*w/G) / (th + k*H*(1-th**2))
 dkdw = np.gradient(k, w)
 weight = k * w * np.exp(-(k * A) ** 2) * dkdw * dw / (2.0 * np.pi)
 

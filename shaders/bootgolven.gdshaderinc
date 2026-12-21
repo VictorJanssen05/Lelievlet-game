@@ -26,11 +26,12 @@ float bw_h(vec2 p) {
 	return textureLod(u_bw, uv, 0.0).r * bw_edge(uv) * u_bw_gain;
 }
 
-// Surface slope (dh/dx, dh/dz) by central differences over one texel.
+// Surface slope (dh/dx, dh/dz) by central differences across a single texel.
 vec2 bw_grad(vec2 p) {
 	if (!u_bw_on) {
 		return vec2(0.0);
 	}
-	float e = u_bw_dom.w;
+	float e = u_bw_dom.w * 0.5;
+	if (e <= 0.0) { return vec2(0.0); }
 	return vec2(bw_h(p + vec2(e, 0.0)) - bw_h(p - vec2(e, 0.0)), bw_h(p + vec2(0.0, e)) - bw_h(p - vec2(0.0, e))) / (2.0 * e);
 }

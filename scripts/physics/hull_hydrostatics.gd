@@ -112,6 +112,23 @@ var lat_bin_area := PackedFloat32Array()
 var lat_bin_xsum := PackedFloat32Array()
 var lat_bin_zsum := PackedFloat32Array()
 
+# Vertical pressure / (rho g) integrates to displaced volume. Split each triangle
+# linearly between neighbouring stations so crossing a bin edge cannot emit a ring.
+const WAVE_STATIONS := 7
+const WAVE_DX := 0.65
+var wave_volume := PackedFloat64Array()
+var wave_moment := PackedVector3Array()
+
+func _wave_pressure(cp: Vector3, dv: float) -> void:
+	var j := clampf(cp.x / WAVE_DX + (WAVE_STATIONS - 1) * 0.5, 0.0, WAVE_STATIONS - 1.0)
+	var i := mini(floori(j), WAVE_STATIONS - 2)
+	var b := dv * (j - i)
+	wave_volume[i] += dv - b
+	wave_volume[i + 1] += b
+	wave_moment[i] += cp * (dv - b)
+	wave_moment[i + 1] += cp * b
+
+
 # Zero-allocation scratch accumulators for integrate_hydrostatics()
 var _acc_s_wet: float = 0.0
 var _acc_x_min: float = 0.0
@@ -289,6 +306,7 @@ func _accum_sub_tri(
 	buoy_torque_world += r_cg.cross(f_p)
 
 	if do_damp:
+		_wave_pressure(cp_l, -wn.y * area * d_mean)
 		var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + Vector3(_cur_omega_w.x, 0.0, _cur_omega_w.z).cross(r_cg)
 		var vn := v_rad.dot(wn)
 		var f_damp := wn * (-1800.0 * area * vn)
@@ -553,6 +571,11 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 	_lateral_area = 0.0; _lateral_sum = Vector3.ZERO
 	if lat_bin_area.size() != LAT_BINS:
 		lat_bin_area.resize(LAT_BINS); lat_bin_xsum.resize(LAT_BINS); lat_bin_zsum.resize(LAT_BINS)
+	if wave_volume.is_empty():
+		wave_volume.resize(WAVE_STATIONS)
+		wave_moment.resize(WAVE_STATIONS)
+	wave_volume.fill(0.0)
+	wave_moment.fill(Vector3.ZERO)
 	lat_bin_area.fill(0.0); lat_bin_xsum.fill(0.0); lat_bin_zsum.fill(0.0)
 	_cur_cg_w = pos_w + basis_w * cg_local
 	_cur_vel_y = vel_w.y
@@ -619,6 +642,7 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 			buoy_force_world += f_p
 			var r_cg := cp_w - _cur_cg_w
 			buoy_torque_world += r_cg.cross(f_p)
+			_wave_pressure(cp_l, -wn.y * area * d_mean)
 			var v_rad := Vector3(0.0, _cur_vel_y - _cur_orb_y, 0.0) + Vector3(_cur_omega_w.x, 0.0, _cur_omega_w.z).cross(r_cg)
 			var vn := v_rad.dot(wn)
 			var f_damp := wn * (-1800.0 * area * vn)

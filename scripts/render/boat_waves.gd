@@ -2,7 +2,7 @@ class_name BoatWaves
 extends Node
 ## Boat waves: the Kelvin wake, bow and stern waves and the rings of a turn, from linear water-wave
 ## theory (Havelock; Cauchy-Poisson). A hull presses on the water with its weight, p = rho g d. That
-## press is split into SOURCES Gaussian sources along the hull, weighted by its underwater side profile.
+## press is split into SOURCES Gaussian sources along the hull, weighted by vertical hydrostatic pressure.
 ## Every EMIT_DT seconds each source leaves a press V dt on its track; the field is the sum of the
 ## tabulated impulse response T(r, age) of all presses of the last 20 s
 ## (shaders/bootgolven_sim.gdshader, table from tools/build_wave_green.py).
@@ -45,13 +45,14 @@ var _pvp: SubViewport
 var _pmat: ShaderMaterial
 var _track_img: Image
 var _track_tex: ImageTexture
+var _last_frame := -1.0
 var _ring := 0
 var _t_emit := -1.0
 var _slot_id: Array = []         # boat id per slot, "" = free
 var _slot_press: Array = []      # Array[Vector3] per slot: current sources (x, z, V)
 var _now := PackedVector4Array()
 var _profile := PackedFloat32Array()
-var _profile_x := PackedFloat32Array()
+var _moments := PackedVector3Array()
 var felt := PackedFloat32Array() # heights (m) at the points of the last request, for the physics
 var felt_points := PackedVector2Array()
 var _rb_busy := false
@@ -155,41 +156,30 @@ func clear() -> void:
 	_t_last = -1.0
 
 
-## Sources of the player's hull: the 14 bins of its live underwater side profile paired into 7, averaged
-## over PROFILE_TAU so the wind waves running along the hull do not make the sources breathe. The total
-## is the boat's weight over rho g: the press a hull puts on the water is its weight. (The displaced
-## volume against the wavy surface swings +-11 % as waves pass; a hull that rides the waves radiates
-## almost nothing from that, and using it drew rings around the boat.)
+## Filter volume and first moment together. Normalise to weight / (rho g)
+## so passing wind waves cannot pump extra volume into the wake.
 func player_sources(xf: Transform3D, hydro: HullHydrostatics, dt: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var per := int(ceil(float(hydro.LAT_BINS) / float(SOURCES)))
-	if _profile.size() != SOURCES:
-		_profile.resize(SOURCES)
-		_profile_x.resize(SOURCES)
-		_profile.fill(-1.0)
+	if hydro.wave_volume.size() != SOURCES:
+		return out
 	var k := 1.0 - exp(-maxf(dt, 0.0) / PROFILE_TAU)
+	if _profile.is_empty():
+		_profile.resize(SOURCES)
+		_moments.resize(SOURCES)
+		k = 1.0
 	var tot := 0.0
 	for s in range(SOURCES):
-		var a := 0.0
-		var xs := 0.0
-		for b in range(s * per, mini((s + 1) * per, hydro.LAT_BINS)):
-			a += hydro.lat_bin_area[b]
-			xs += hydro.lat_bin_xsum[b]
-		var x := xs / a if a > 1e-5 else -2.35 + 4.7 * (s + 0.5) / SOURCES
-		if _profile[s] < 0.0:
-			_profile[s] = a
-			_profile_x[s] = x
-		else:
-			_profile[s] += (a - _profile[s]) * k
-			_profile_x[s] += (x - _profile_x[s]) * k
-		tot += _profile[s]
+		_profile[s] = lerpf(_profile[s], hydro.wave_volume[s], k)
+		_moments[s] = _moments[s].lerp(hydro.wave_moment[s], k)
+		if _profile[s] > 1e-5:
+			tot += _profile[s]
 	if tot < 1e-4:
 		return out
 	var vol := hydro.total_mass / RHO_W
 	for s in range(SOURCES):
-		if _profile[s] < 1e-5:
+		if _profile[s] <= 1e-5:
 			continue
-		var w := xf * Vector3(_profile_x[s], 0.0, 0.0)
+		var w := xf * (_moments[s] / _profile[s])
 		out.append(Vector3(w.x, w.z, vol * _profile[s] / tot))
 	return out
 
@@ -218,6 +208,10 @@ static func generic_sources(xf: Transform3D, vol: float = 0.90) -> Array[Vector3
 func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array) -> void:
 	if not on:
 		return
+	var previous := _slot_press.duplicate()
+	var prev_pose := own_pose
+	var last := _last_frame
+	_last_frame = t
 	# Slots: keep boats that are still here, free the rest, give new boats a free slot (prefilled).
 	var want := {}
 	for b in boats:
@@ -246,6 +240,7 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 			s = 0 if id == "self" else _slot_id.find("", 1)
 			if s < 0:
 				continue
+			previous[s] = null
 			_slot_id[s] = id
 			_fill_slot(s, b["press"], b["vel"], t)
 		_slot_press[s] = b["press"]
@@ -253,17 +248,25 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 		_track_tex.update(_track_img)
 
 	var dirty := false
-	while t - _t_emit >= EMIT_DT:
+	while t - _t_emit >= EMIT_DT - 1e-8:
 		_t_emit += EMIT_DT
+		# Sample the trajectory at the exact quadrature time, even at irregular frame rates.
+		var alpha := clampf((_t_emit - last) / maxf(t - last, 1e-8), 0.0, 1.0)
+		var pose := own_pose
+		if previous[0] != null:
+			pose = prev_pose.lerp(own_pose, alpha)
+			pose.z = lerp_angle(prev_pose.z, own_pose.z, alpha)
 		for s in range(SLOTS):
 			var press: Array = _slot_press[s] if _slot_id[s] != "" else []
 			for j in range(SOURCES):
 				var c := Color(0, 0, 0, 0)
 				if j < press.size():
-					# Stamped with the time the positions belong to (this frame), not the grid time.
-					c = Color(press[j].x, press[j].y, t, press[j].z * EMIT_DT)
+					var q: Vector3 = press[j]
+					if previous[s] != null and previous[s].size() == press.size():
+						q = (previous[s][j] as Vector3).lerp(q, alpha)
+					c = Color(q.x, q.y, _t_emit, q.z * EMIT_DT)
 				_track_img.set_pixel((s * SOURCES + j) * keep + _ring, 0, c)
-		_track_img.set_pixel(_ring, 1, Color(own_pose.x, own_pose.y, own_pose.z, 0.0))
+		_track_img.set_pixel(_ring, 1, Color(pose.x, pose.y, pose.z, 0.0))
 		_ring = (_ring + 1) % keep
 		dirty = true
 	if dirty:

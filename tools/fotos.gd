@@ -17,13 +17,17 @@ func run():
 		var bow=v.phys.get_forward_xz()
 		var port=Vector3.UP.cross(bow)
 		print("METING ",v.env.sim_time," ",pos," ",bow," ",v.phys.get_world_velocity()," ",bw.domain()," ",bw.on," ",bw._slot_press[0])
-		for k in ["Menu","Boven","Boeg"]:
+		for k in ["Menu","Boven","Boeg","Hek","Lij"]:
+			if k=="Hek":
+				v.camera.look_at_from_position(pos-bow*14+Vector3.UP*6,pos-bow*3,Vector3.UP)
+			if k=="Lij":
+				v.camera.look_at_from_position(pos-bow*6+port*9+Vector3.UP*4,pos-bow*1.6,Vector3.UP)
 			if k=="Boven":
 				v.camera.look_at_from_position(pos-bow*6+port*3+Vector3.UP*15,pos-bow*4,port)
 			if k=="Boeg":
 				v.camera.look_at_from_position(pos+bow*4.8+port*5+Vector3.UP*1.6,pos+bow*1.2,Vector3.UP)
 			v.water.update_water(v.camera.position,pos,Vector2(bow.x,bow.z),v.phys.u,0,0,0,v.camera)
-			for on in [true,false]:
+			for on in [true]:
 				v.water.mat_inner.set_shader_parameter("u_bw_on",on)
 				for i in 3:
 					v.schedule_water(true)

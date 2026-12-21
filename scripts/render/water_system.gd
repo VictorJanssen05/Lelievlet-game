@@ -113,6 +113,13 @@ func _pas_beeld_toe() -> void:
 		m.set_shader_parameter("u_detail", int(Grafisch.wil("watereffecten")))   # alleen water_woest.gdshader
 
 
+# Keep the existing vertex budget. At 220 segments the first 12 m use
+# 25 cm spacing, then stretch smoothly towards the distant lake.
+static func _grid_offset(u: float, half: float) -> float:
+	var outer := maxf(absf(u) - 0.44, 0.0) / 0.56
+	return signf(u) * (27.5 * absf(u) + (half - 27.5) * outer * outer)
+
+
 func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
 	var n := (seg + 1) * (seg + 1)
 	var verts := PackedVector3Array()
@@ -121,10 +128,10 @@ func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
 	norms.resize(n)
 	for j in range(seg + 1):
 		var uz := (float(j) / float(seg)) * 2.0 - 1.0
-		var pz := signf(uz) * pow(absf(uz), 1.35) * half
+		var pz := _grid_offset(uz, half)
 		for i in range(seg + 1):
 			var ux := (float(i) / float(seg)) * 2.0 - 1.0
-			var px := signf(ux) * pow(absf(ux), 1.35) * half
+			var px := _grid_offset(ux, half)
 			var k := j * (seg + 1) + i
 			verts[k] = Vector3(px, 0.0, pz)
 			norms[k] = Vector3.UP
@@ -268,10 +275,11 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 			refl_cam.fov = main_cam.fov
 			refl_cam.look_at_from_position(r_pos, r_pos + r_fwd * 20.0, Vector3.UP)
 
-	# Snap inner grid to 4 m around camera
+	# Keep the waterline in the detailed region in chase view and the live menu.
+	var focus := boat_pos if cam_pos.distance_squared_to(boat_pos) < 24.0 * 24.0 else cam_pos
 	const SNAP := 4.0
-	var ix := roundf(cam_pos.x / SNAP) * SNAP
-	var iz := roundf(cam_pos.z / SNAP) * SNAP
+	var ix := roundf(focus.x / SNAP) * SNAP
+	var iz := roundf(focus.z / SNAP) * SNAP
 	water_inner.position = Vector3(ix, 0.0, iz)
 
 	# Update wake trail
