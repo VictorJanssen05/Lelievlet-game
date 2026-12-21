@@ -47,6 +47,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Manoeuvre-Lab: afspeelsnelheid 1.5x en 2.0x toegevoegd
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - `scripts/academy/manoeuvre_lab.gd`: knoppen en sneltoetsen voor **1.5x** (`4`) en **2.0x** (`5`) toegevoegd aan `SPEED_PRESETS` en de simulatie-stappenlimiet per frame verhoogd van `4` naar `8` zodat `2.0x` ook echt dubbel zo snel draait.
+  - `tests/test_manoeuvre_lab.gd`: checks toegevoegd voor `1.5x` en `2.0x`.
+- **Gewijzigde bestanden:** `scripts/academy/manoeuvre_lab.gd`, `tests/test_manoeuvre_lab.gd`, `UPDATES.md`.
+- **Getest:** headless `test_manoeuvre_lab.gd` (0 fouten).
+
+---
+
 ### 2026-12-21 — Manoeuvre-Lab: fysieke botsbare steiger, aanlegsnelheid < 0,3 m/s, simpele staptitels & opgeruimde balk
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

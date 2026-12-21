@@ -10,7 +10,7 @@ extends Node3D
 ##   - "Wat gebeurt er als...?"-experimentknoppen + koppeling met Drukkaart (P) en Stroomlijnen (O)
 
 const FIXED_DT := 1.0 / 60.0
-const SPEED_PRESETS: Array[float] = [0.25, 0.5, 1.0]
+const SPEED_PRESETS: Array[float] = [0.25, 0.5, 1.0, 1.5, 2.0]
 const CAM_NAMES: Array[String] = ["Tactiekbord", "Stuurman", "Vrije 3D"]
 
 const COL_PANEL := Color(0.08, 0.11, 0.19, 0.88)
@@ -586,11 +586,11 @@ func _process(delta: float) -> void:
 			_process_practice_input(dt)
 			acc += dt * time_scale
 			var steps := 0
-			while acc >= FIXED_DT and steps < 4:
+			while acc >= FIXED_DT and steps < 8:
 				_step_practice_simulation(FIXED_DT)
 				acc -= FIXED_DT
 				steps += 1
-			if steps == 4:
+			if steps == 8:
 				acc = 0.0
 		if _coach_status_t > 0.0:
 			_coach_status_t = maxf(0.0, _coach_status_t - dt)
@@ -600,11 +600,11 @@ func _process(delta: float) -> void:
 		if demo_t < total:
 			acc += dt * time_scale
 			var steps := 0
-			while acc >= FIXED_DT and steps < 4 and demo_t < total:
+			while acc >= FIXED_DT and steps < 8 and demo_t < total:
 				_step_simulation(FIXED_DT)
 				acc -= FIXED_DT
 				steps += 1
-			if steps == 4:
+			if steps == 8:
 				acc = 0.0
 			if demo_t >= total:
 				demo_t = total
@@ -725,6 +725,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_speed(0.5)
 			KEY_3:
 				set_speed(1.0)
+			KEY_4:
+				set_speed(1.5)
+			KEY_5:
+				set_speed(2.0)
 			KEY_C:
 				set_camera_mode((cam_mode + 1) % CAM_NAMES.size())
 			KEY_P:
@@ -890,7 +894,7 @@ func _build_ui() -> void:
 
 	ctrl_row.add_child(_vsep())
 	_speed_btns.clear()
-	var speed_labels := ["0.25x", "0.5x", "1.0x"]
+	var speed_labels := ["0.25x", "0.5x", "1.0x", "1.5x", "2.0x"]
 	for i in range(SPEED_PRESETS.size()):
 		var spd: float = SPEED_PRESETS[i]
 		var b := _btn(speed_labels[i], func(): set_speed(spd))
