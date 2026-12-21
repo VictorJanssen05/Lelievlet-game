@@ -665,7 +665,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# ---- 1. Dynamic 3D crew weight CG (2..4 scouts) + Gerstner 3D wave orbitals + 102-tri exact waterline hydrostatics ----
 	hydro.step_bilge(basis, dt)
-	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count)
+	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count, bool(input.get("wrikstand", false)))
 	mass = hydro.total_mass
 	x_cg_vs = hydro.cg_local.x + 2.85
 	var vel_w := get_world_velocity()

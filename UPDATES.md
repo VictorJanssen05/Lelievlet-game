@@ -48,6 +48,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Wrikken met de echte riem door het wrikgat (Claude)
+- **Riem uit het 3D-model:** riem 141 (3,12 m, bakboord) is een los onderdeel `vriem` in `data/lelievlet_3d.json` (`tools/build_vlet_3dm.py`, `WRIKRIEM`). In rust ligt hij op zijn plek in de boot; de zelfgemaakte riem in `vloot_haven.gd` is weg.
+- **Wrikgat:** op de bovenrand van de spiegel, 0,20 m naar bakboord. Roerkop en helmstok zitten midden op de spiegel (geen inkeping in het model). 1,02 m binnenboord, 38° onder de horizon, blad grotendeels onder water.
+- **Beweging** (`BoatBuilder.update_wrik`): het handvat zwaait over het achterdek, het blad onder water andersom (±23° bij vol wrikken, 1,6 s per heen-en-weer). Bij elk keerpunt draait de riem om zijn as, zodat het blad ~30° schuin op zijn beweging staat en het water naar achteren duwt. Het handvat beschrijft een platte acht. Roer = riem schuin naar die kant.
+- **Stuurman:** staat op het achterdek met het gezicht naar achteren en houdt het handvat met twee handen vast (`_wrikker`). Zijn gewicht staat in de fysica ook daar: `hydro.update_crew_mass(..., staand)`, zwaartepunt 0,8 m boven het achterdek (`input_state["wrikstand"]`).
+
 ### 2026-12-21 — De vloot in de haven: instappen, losgooien, wrikken, zeilen hijsen (Claude)
 - In box 4 t/m 9 van de onderste steiger (box 1 bij de kade) liggen de zes vletten van de vloot, klaar om in te
   stappen, met botsing (`scripts/gameplay/vloot_haven.gd`). Box 1-3 en 10 zijn leeg. Je begint op de steiger naast de

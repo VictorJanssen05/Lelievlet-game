@@ -89,6 +89,11 @@ func _check_hull() -> void:
 		_ok(absf(sum_v-h.submerged_volume)<0.0001 and absf(total-h.total_mass/1000.0)<0.0001,
 			"volume en belasting bij %.1f graden" % rad_to_deg(roll))
 		if roll == 0.0:
+			var vel := Vector2(2.2,0.0)
+			var drag := bw.pressure_drag(sources,vel)
+			var limited := bw.radiating_sources(sources,vel,0.25*drag)
+			_ok(drag>0 and is_equal_approx(bw.pressure_drag(limited,vel),0.25*drag), "vermogen begrensd door golfweerstand")
+			_ok(bw.radiating_sources(sources,vel,2.0*drag)==sources, "geen versterking als de weerstand hoger is")
 			_ok(absf(center.y/total)<0.001, "rechte romp heeft symmetrische druk")
 
 

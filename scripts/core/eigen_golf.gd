@@ -27,6 +27,8 @@ static func golfgetal_stil(cx: float, h: float = INF) -> float:
 	for _it in range(100):
 		var t := tanh(k * h)
 		var f := G * t - cx * cx * k
+		if absf(f) <= 1e-12 * G:
+			break
 		var df := G * h * (1.0 - t * t) - cx * cx
 		k -= f / df
 	return k if k > 0.0 else NAN

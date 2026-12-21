@@ -13,8 +13,6 @@ var site: MaasgroepSite
 var builder: BoatBuilder
 var mijn := 0                 # index in Vloot.BOTEN van de boot die jij nu hebt
 var liggers: Array = []       # [{i, group, x, z, hdg}] de vijf afgemeerde vletten
-var riem: Node3D = null       # wrikriem op de spiegel van jouw boot
-var _riem_fase := 0.0
 
 
 func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
@@ -30,7 +28,6 @@ func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 		liggers.append({"i": int(berth["boot"]), "group": null, "x": w.x, "z": w.y, "hdg": atan2(wd.x, -wd.y)})
 	for l: Dictionary in liggers:
 		_bouw(l)
-	_bouw_riem()
 
 
 func _bouw(l: Dictionary) -> void:
@@ -103,44 +100,11 @@ func zet_obstakels() -> void:
 	main.phys.static_obstacles = site.obstacles() + obstakels()
 
 
-# ---------------------------------------------------------------- de wrikriem
-func _bouw_riem() -> void:
-	riem = Node3D.new()
-	riem.name = "Wrikriem"
-	var hout := StandardMaterial3D.new()
-	hout.albedo_color = Color(0.72, 0.55, 0.32)
-	hout.roughness = 0.45
-	var steel := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.022; cm.bottom_radius = 0.022; cm.height = 3.0; cm.radial_segments = 8
-	steel.mesh = cm
-	steel.material_override = hout
-	steel.rotation.z = PI * 0.5
-	steel.position = Vector3(-0.6, 0.0, 0.0)   # 1,2 m binnenboord, 1,8 m buitenboord
-	riem.add_child(steel)
-	var blad := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.75, 0.012, 0.15)
-	blad.mesh = bm
-	blad.material_override = hout
-	blad.position = Vector3(-1.75, 0.0, 0.0)
-	riem.add_child(blad)
-	riem.visible = false
-	(main.player_boat["group"] as Node3D).add_child(riem)
-
-
 ## Elk beeldje: de afgemeerde vletten deinen mee en de riem zwaait als je wrikt.
 func update(dt: float, wrik: float) -> void:
 	for l: Dictionary in liggers:
 		_plaats(l, main.env.sim_time)
-	if riem == null:
-		return
-	var zichtbaar: bool = float(main.input_state.get("main_hoist", 1.0)) < 0.5 and float(main.input_state.get("jib_hoist", 1.0)) < 0.5 \
-		and main.walker != null and not main.walker.on_foot
-	riem.visible = zichtbaar
-	if not zichtbaar:
-		return
-	# in de wrikgat in de spiegel, blad schuin het water in; zwaait heen en weer zolang je wrikt
-	_riem_fase += dt * TAU * 0.9 * wrik
-	riem.position = Vector3(-2.38, 0.62, 0.0)
-	riem.rotation = Vector3(sin(_riem_fase) * 0.9 * wrik, sin(_riem_fase) * 0.35 * wrik, 0.42)
+	# riem 141 uit het 3D-model in het wrikgat: zeilen gestreken, los van de wal en jij aan boord
+	var actief: bool = float(main.input_state.get("main_hoist", 1.0)) < 0.5 and float(main.input_state.get("jib_hoist", 1.0)) < 0.5 \
+		and main.walker != null and not main.walker.on_foot and main.walker.moor == null
+	builder.update_wrik(main.player_boat["parts"], actief, wrik, float(main.input_state.get("rudder", 0.0)), dt)

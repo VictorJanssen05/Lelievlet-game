@@ -16,7 +16,6 @@ var builder: BoatBuilder
 var boat: Dictionary
 var ready_to_sail := false
 var opacity := 0.0
-var wave_n := -1.0
 var trim := {"sheet": 0.16, "jib_sheet": 0.21, "crew_count": 3, "auto_hike": true,
 	"board": 1.0, "main_hoist": 1.0, "jib_hoist": 1.0, "jib_mode": "normal",
 	"piekeval": 0.55, "outhaul": 0.5, "jib_lead": 0.45, "player": 0.0,
@@ -104,7 +103,7 @@ func advance(dt: float) -> void:
 	for i in roundi(dt / STEP):
 		phys.yaw = PI * 0.5 - COURSE
 		phys.r = 0.0
-		wave_n = phys.step(trim, env, lake, STEP)["R_golf_N"]
+		phys.step(trim, env, lake, STEP)
 		env.sim_time += STEP
 	if phys.pos.x - START.x >= LEG or lake.land_sdf(phys.pos.x, phys.pos.z) > -25.0:
 		phys.pos.x = START.x
@@ -132,6 +131,6 @@ func advance(dt: float) -> void:
 	if bw.on:
 		var xf := phys.get_boat_transform()
 		var vel := phys.get_world_velocity()
-		var sources := [{"id":"self", "wave_n":wave_n, "press":bw.player_sources(xf,phys.hydro,dt),
+		var sources := [{"id":"self", "wave_n":phys.telemetry.get("R_golf_N", -1.0), "press":bw.player_sources(xf,phys.hydro,dt),
 			"vel":Vector2(vel.x,vel.z), "pose":Vector3(phys.pos.x,phys.pos.z,atan2(bow.z,bow.x))}]
 		water.update_boat_waves(t, Vector2(phys.pos.x,phys.pos.z), sources, PackedVector2Array())

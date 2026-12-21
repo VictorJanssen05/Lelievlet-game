@@ -11,12 +11,12 @@ func run():
 	var bw=v.water.boat_waves
 	m._frame.modulate.a=1
 	for age in [0.9,8.0]:
-		while v.env.sim_time<age-0.001:
+		for n in roundi((age-v.env.sim_time)*60):
 			v.advance(1.0/60)
 		var pos=v.phys.pos
 		var bow=v.phys.get_forward_xz()
 		var port=Vector3.UP.cross(bow)
-		print("METING ",v.wave_n," ",v.env.sim_time," ",pos," ",bow," ",v.phys.get_world_velocity()," ",bw.domain()," ",bw.on," ",bw._slot_press[0])
+		print("METING ",v.phys.telemetry.get("R_golf_N")," ",v.env.sim_time," ",pos," ",bow," ",v.phys.get_world_velocity()," ",bw.domain()," ",bw.on," ",bw._slot_press[0])
 		for k in ["Menu","Boven","Boeg","Hek","Lij"]:
 			if k=="Hek":
 				v.camera.look_at_from_position(pos-bow*14+Vector3.UP*6,pos-bow*3,Vector3.UP)

@@ -182,7 +182,7 @@ func _make_mesh_node(part_name: String, rough: float = 0.42, pivot: Vector3 = Ve
 ## own frame): mast and gaff run along y, boom along x, thwarts athwartships (z), floorboards along x.
 const VIS_NERF := {
 	"vmast": {3: 1}, "vgaff": {3: 1}, "vboom": {3: 0}, "vrudder": {3: 0},
-	"vhull": {12: 2, 13: 0, 3: 0}, "vhull_lo": {12: 2, 13: 0, 3: 0}, "vfit": {3: 0, 11: 1},
+	"vhull": {12: 2, 13: 0, 3: 0}, "vhull_lo": {12: 2, 13: 0, 3: 0}, "vfit": {3: 0, 11: 1}, "vriem": {3: 0},
 }
 static var _roer_rood: Material = null
 
@@ -734,6 +734,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		var fit_mi := _make_mesh_node("vfit", 0.4, Vector3.ZERO, vm)
 		if fit_mi != null:
 			group.add_child(fit_mi)
+		_bouw_wrikriem(group, vm, parts)
 	var mast_mi := _make_mesh_node("vmast" if vm != null else "mast", 0.4, Vector3.ZERO, vm)
 	if mast_mi != null:
 		group.add_child(mast_mi)
@@ -1630,6 +1631,9 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		var sl := node as Sailor
 		if sl == null:
 			continue
+		if i == 0 and bool(parts.get("wrik_actief", false)):
+			_wrikker(parts, sl, t)
+			continue
 		var rolling_now := i == 0 and phys.main_hoist < 0.08 and roll_clamped > 0.01 and roll_clamped < 0.99
 		var jib_rolling_now := i == 1 and phys.jib_hoist < 0.08 and jroll_clamped > 0.01 and jroll_clamped < 0.99
 		if rolling_now:
@@ -1674,6 +1678,89 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
 			if i == 0:
 				_hold_tiller(parts, sl, float(c["s"]))
+
+
+# ---------------------------------------------------------------- wrikken
+## Wrikken met riem 141 uit het 3D-model door het wrikgat in de spiegel. De roerkop en de helmstok zitten midden
+## op de spiegel, dus het wrikgat zit er een hand naast (bakboord). De riem draait in het gat: het handvat zwaait
+## over het achterdek heen en weer, het blad onder water andersom, en bij elk keerpunt draai je de riem om zijn
+## as zodat het blad schuin op zijn beweging staat (invalshoek) en het water naar achteren duwt.
+const WRIKGAT := Vector3(-2.752, 0.674, -0.20)   # as van de riem op de bovenrand van de spiegel (947 mm + straal riem)
+const WRIK_BINNEN := 1.02        # m riem binnenboord: handvat tot wrikgat
+const WRIK_HELLING := 0.66       # rad (38°) onder de horizon: blad grotendeels onder water, handvat op heuphoogte
+const WRIK_SLAG := 0.40          # rad zwaai naar elke kant bij vol wrikken (handvat ~0,32 m opzij)
+const WRIK_PERIODE := 1.6        # s per heen-en-weer
+const WRIK_INVAL := 0.55         # rad: blad staat ~30° schuin op zijn beweging
+const ACHTERDEK_Y := 0.473       # bovenkant achterdek (3D-model, object 166)
+
+
+func _bouw_wrikriem(group: Node3D, vm: ModelData, parts: Dictionary) -> void:
+	var mi := _make_mesh_node("vriem", 0.4, Vector3.ZERO, vm)
+	if mi == null:
+		return
+	var piv := Node3D.new()
+	piv.name = "Wrikriem"
+	var rust: Array = (vm.meta.get("riem", {}) as Dictionary).get("rust", [1.374, 0.414, 0.576])
+	piv.position = Vector3(float(rust[0]), float(rust[1]), float(rust[2]))
+	piv.add_child(mi)
+	group.add_child(piv)
+	parts["riem"] = {"node": piv, "rust": piv.transform, "fase": 0.0, "mix": 0.0, "slag": 0.0}
+
+
+## Elk beeldje: actief = de riem ligt in het wrikgat (zeilen gestreken, los van de wal, iemand aan boord).
+## wrik 0..1 = hoe hard je wrikt, stuur -1..1 = roer (de riem gaat schuin en de boot draait mee).
+func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt: float) -> void:
+	if not parts.has("riem"):
+		return
+	var r: Dictionary = parts["riem"]
+	var piv: Node3D = r["node"]
+	r["mix"] = move_toward(float(r["mix"]), 1.0 if actief else 0.0, dt / 0.8)
+	var mix := float(r["mix"])
+	parts["wrik_actief"] = mix > 0.5
+	if mix <= 0.0:
+		piv.transform = r["rust"]
+		return
+	# vaste slag (tempo), grootte volgt hoe hard je wrikt
+	r["slag"] = move_toward(float(r["slag"]), WRIK_SLAG * (0.35 + 0.65 * wrik) if wrik > 0.0 else 0.0, dt * 0.6)
+	var amp := float(r["slag"])
+	if amp > 0.0:
+		r["fase"] = fmod(float(r["fase"]) + dt * TAU / WRIK_PERIODE, TAU)
+	var f := float(r["fase"])
+	var theta := 0.35 * stuur + amp * sin(f)                          # + = blad naar stuurboord
+	var beta := WRIK_HELLING + 0.04 * (amp / WRIK_SLAG) * sin(2.0 * f) # handvat beschrijft een platte acht
+	var d := Vector3(-cos(beta) * cos(theta), -sin(beta), cos(beta) * sin(theta))   # van handvat naar blad
+	var zij := Vector3.UP.cross(d).normalized()                         # richting waarin het blad beweegt bij + theta
+	var achter := (Vector3(-1.0, 0.0, 0.0) + d * d.x).normalized()      # naar achteren, loodrecht op de riem
+	# richting van de bladbeweging (dtheta/dt ~ cos f); bij het keerpunt draait de riem om zijn as
+	var richting := clampf(cos(f) * 4.0, -1.0, 1.0) if amp > 0.0 else 0.0
+	var a := WRIK_INVAL * richting
+	var n := (achter * cos(a) + zij * sin(a)).normalized()             # normaal van het blad
+	var X := -d                                                          # riem-mesh: +x van blad naar handvat
+	var bas := Basis(X, n, X.cross(n))
+	var hand := WRIKGAT - d * WRIK_BINNEN
+	var t_wrik := Transform3D(bas, hand)
+	piv.transform = (r["rust"] as Transform3D).interpolate_with(t_wrik, mix)
+	parts["wrik_hand"] = [hand + d * 0.04, hand + d * 0.17]
+
+
+## De stuurman staat op het achterdek met het gezicht naar achteren en heeft het handvat in twee handen.
+func _wrikker(parts: Dictionary, sl: Sailor, t: float) -> void:
+	var h: Array = parts["wrik_hand"]
+	var h0: Vector3 = h[0]
+	sl.position = Vector3(h0.x + 0.34, ACHTERDEK_Y, lerpf(WRIKGAT.z, h0.z, 0.55))
+	sl.rotation = Vector3(0.0, PI, 0.0)
+	sl.pose({"mode": "stand", "t": t})
+	sl.hips.position.y = Sailor.HIP_H - 0.05
+	for li in range(sl.legs.size()):
+		(sl.legs[li]["thigh"] as Node3D).rotation.z = 0.18
+		(sl.legs[li]["knee"] as Node3D).rotation.z = -0.32
+	sl.chest.rotation.z = -0.32       # voorover, naar de riem toe
+	sl.head.rotation.y = 0.0
+	sl.neck.rotation.z = 0.15
+	var grp := (parts["riem"]["node"] as Node3D).get_parent() as Node3D
+	if grp != null and sl.is_inside_tree():
+		sl.reach(0, grp.to_global(h[1] if h0.z >= 0.0 else h0))
+		sl.reach(1, grp.to_global(h0 if h0.z >= 0.0 else h[1]))
 
 
 func set_sun_direction(direction: Vector3) -> void:
