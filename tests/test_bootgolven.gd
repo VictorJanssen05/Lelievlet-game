@@ -38,7 +38,23 @@ func _max_band(bw: BoatWaves, u: float, behind: float, a0: float, a1: float) -> 
 		m = maxf(m, absf(bw.height_at(Vector2(x, y), 20.0, green)))
 	return m
 
+func _check_water_grid() -> void:
+	var half_size := WaterSystem.WATER_HALF
+	for segments in [100, 160, 220, 320]:
+		var last := -half_size
+		var valid := is_equal_approx(WaterSystem._grid_offset(-1.0, half_size), last)
+		for i in range(1, segments + 1):
+			var u := 2.0 * i / float(segments) - 1.0
+			var x := WaterSystem._grid_offset(u, half_size)
+			valid = valid and x > last and is_zero_approx(x + WaterSystem._grid_offset(-u, half_size))
+			if segments == 220 and absf(x) <= 11.5:
+				valid = valid and is_equal_approx(x - last, 0.25)
+			last = x
+		_ok(valid and is_equal_approx(last, half_size), "waterrooster symmetrisch en aansluitend (%d)" % segments)
+
+
 func _initialize() -> void:
+	_check_water_grid()
 	green = FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
 	_ok(green.size() == 384 * 256, "tabel geladen (%d waarden)" % green.size())
 
