@@ -75,6 +75,8 @@ func _run() -> void:
 	await _host_stopt()
 	await _los_proces()
 	await _internet_lijst()
+	_race_baan()
+	await _eigen_spel()
 	await _echt_spel()
 	print("DONE: %d failure(s)" % _fouten)
 	quit(1 if _fouten > 0 else 0)
@@ -343,6 +345,90 @@ func _internet_lijst() -> void:
 		await _wacht(0.1)
 	_assert(ips.has("1.2.3.4") and ips.has("127.0.0.1"), "naam opgezocht zonder te wachten (%s)" % [ips])
 	z.free()
+
+
+func _race_baan() -> void:
+	print("-- racebaan voor elke windrichting")
+	var lake := LakeData.new()
+	lake.load_from_file("res://data/plas.json")
+	var goed := 0
+	for k in 8:
+		var baan := NetRace.maak_baan(lake, deg_to_rad(45.0 * k))
+		var c := CourseLoader.parse(baan, lake) if not baan.is_empty() else {}
+		goed += int(not c.is_empty() and bool(c["valid"]))
+		if c.is_empty() or not bool(c["valid"]):
+			print("    wind %d graden: %s" % [45 * k, c.get("errors", ["geen plek"])])
+	_assert(goed == 8, "bij alle 8 windrichtingen een geldige baan op het water (%d van 8)" % goed)
+
+
+## Een speler opent een eigen race op een server met kamers, een tweede ziet hem in de lijst en doet mee.
+func _eigen_spel() -> void:
+	print("-- eigen spel openen op de server: race")
+	var model := ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+	var srv := NetServer.new()
+	root.add_child(srv)
+	_assert(srv.start({"naam": "Clubhuis", "poort": PP + 40, "kamers": 2, "vindbaar": true}) == OK, "server met kamers start")
+	var z := NetZoeker.new()
+	root.add_child(z)
+	var hoofd := func() -> Dictionary:
+		for s: Dictionary in z.spellen.values():
+			if s["poort"] == PP + 40 and not s["kamer"]:
+				return s
+		return {}
+	await _wacht(6.0, func() -> bool: return not hoofd.call().is_empty())
+	_assert(bool(hoofd.call().get("kan_maken", false)), "de zoeker ziet dat je hier een eigen spel kunt openen")
+	var gemaakt := [0]
+	z.kamer_gemaakt.connect(func(_a: String, p: int) -> void: gemaakt[0] = p)
+	z.maak_kamer("127.0.0.1", "Race van Sam", "race")
+	await _wacht(4.0, func() -> bool: return gemaakt[0] != 0)
+	_assert(gemaakt[0] == PP + 41 and srv.kamers.has(PP + 41), "race geopend op de volgende poort (%d)" % gemaakt[0])
+	var fout := [""]
+	z.kamer_fout.connect(func(r: String) -> void: fout[0] = r)
+	z.maak_kamer("127.0.0.1", "Nog een", "vrij")
+	await _wacht(3.0, func() -> bool: return fout[0] != "")
+	_assert("wachten" in fout[0], "niet twee spellen vlak na elkaar van hetzelfde adres")
+	var kamer := func() -> Dictionary:
+		for s: Dictionary in z.spellen.values():
+			if s["kamer"] and s["poort"] == PP + 41:
+				return s
+		return {}
+	await _wacht(4.0, func() -> bool: return not kamer.call().is_empty())
+	var k: Dictionary = kamer.call()
+	_assert(k.get("soort", "") == "race" and k.get("naam", "") == "Race van Sam", "het eigen spel staat in de lijst, als race")
+
+	var a := Speler.new(model)
+	var b := Speler.new(model)
+	for sp: Speler in [a, b]:
+		root.add_child(sp)
+	a.net.verbind("127.0.0.1", PP + 41, "Sam", {})
+	b.net.verbind("127.0.0.1", PP + 41, "Noor", {})
+	await _wacht(6.0, func() -> bool: return a.net.gestart and b.net.gestart)
+	await _wacht(3.0, func() -> bool: return int(b.net.race.get("fase", 0)) == NetRace.Fase.AFTELLEN and b.net.race.get("stand", {}).size() == 2)
+	_assert(a.net.soort == "race" and int(b.net.race.get("fase", -1)) == NetRace.Fase.AFTELLEN and b.net.race.get("stand", {}).size() == 2,
+		"allebei binnen, de race telt af en ze doen allebei mee")
+	var r: NetRace = srv.kamers[PP + 41].race
+	var lijn: Vector2 = CourseLoader.parse(r.baan, a.lake)["gates"][0]["center"]
+	var achter := true
+	for id: int in r.lopers:
+		var p: Vector3 = srv.kamers[PP + 41].wereld.boten[id]["phys"].pos
+		achter = achter and Vector2(p.x, p.z).distance_to(lijn) < 80.0
+	_assert(achter, "iedereen ligt achter de startlijn")
+	# startschot naar voren halen, dan hoeft de test niet 45 s te wachten
+	r.start_tik = srv.kamers[PP + 41].wereld.tik + 30
+	await _wacht(3.0, func() -> bool: return int(a.net.race.get("fase", 0)) == NetRace.Fase.BEZIG)
+	_assert(int(a.net.race.get("fase", 0)) == NetRace.Fase.BEZIG, "startschot: de race loopt")
+	for sp: Speler in [a, b]:
+		sp.net.stop()
+	await _wacht(3.0)
+	var leeg: bool = srv.kamers.has(PP + 41) and srv.kamers[PP + 41].spelers.is_empty()
+	_assert(leeg, "spelers weg: het eigen spel is leeg")
+	srv.kamers[PP + 41].leeg_stop_ms = 0   # niet een hele minuut wachten
+	await _wacht(3.0, func() -> bool: return not srv.kamers.has(PP + 41))
+	_assert(not srv.kamers.has(PP + 41), "een leeg eigen spel stopt vanzelf en de poort komt vrij")
+	srv.stop()
+	for n: Node in [a, b, z, srv]:
+		n.free()
 
 
 ## Het gewone spelscherm in de stand Samen zeilen: verbonden, zonder parkoertjes, en netjes weg bij Esc.

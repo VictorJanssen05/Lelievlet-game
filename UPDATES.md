@@ -48,6 +48,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-21 — Eigen spellen op de server: race of vrij zeilen (Claude)
+- **Wat:** bij "Samen zeilen" kan een speler op de clubhuisserver zelf een spel openen: **Race openen** of **Vrij zeilen openen**, met een eigen naam. Het spel staat dan voor iedereen in de lijst, ingesprongen onder de server.
+- **Hoe:** het verzoek gaat over het zoekkanaal (`LELIEVLET-MAAK`). De server start een extra `NetServer` in hetzelfde programma op poort 48781–48788 (max. 8). Spelers thuis hoeven niets aan hun router te doen; alleen de server moet bereikbaar zijn. Een eigen spel stopt na een minuut leeg.
+- **Race (`scripts/net/net_race.gd`):** baan uit wind en meer (startlijn dwars op de wind, loefboei bovenwinds over bakboord, finish over dezelfde lijn), 45 s aftellen met iedereen achter de lijn, regels per boot met `CourseRunner`, uitslag op volgorde van binnenkomst, daarna vanzelf de volgende race. In beeld: boeien, volgend doel, aftellen en uitslag.
+- **Router:** voor spelen vanuit huis nu UDP 48777–48789 doorsturen (was 48777 en 48780); de server vraagt dat ook via UPnP.
+- **Getest:** `test_net`: baan op het water bij 8 windrichtingen, spel openen, in de lijst, twee spelers, aftellen, startschot, leeg spel stopt.
+
 ### 2026-12-21 — Server zet zelf de poorten open in de router (Claude)
 - `ServerRouter` (`scripts/net/server_router.gd`): de losse server vraagt de router via UPnP om UDP 48780 en 48777-48779 door te sturen (elk half uur opnieuw, op een eigen draad) en leest het internetadres uit. Zo hoeft niemand in de router te zoeken.
 - Het venster "Lelievlet Server" toont "Van buitenaf (internet): <adres>", of waarom het niet lukt: UPnP uit, poort geweigerd, of de provider geeft geen eigen adres (CGNAT, 100.64.x.x).

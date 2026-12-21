@@ -15,6 +15,12 @@ var vloot := {}                 # id -> {groep, parts, st, label, plek}
 var _lijst: RichTextLabel
 var _tip: Label
 var _t := 0.0
+## Race (soort "race"): boeien en startlijn, en een bordje met aftellen, volgend doel en uitslag.
+var _props: CourseProps = null
+var _baan_ruw := {}
+var _baan := {}
+var _race_bord: RichTextLabel = null
+var _laatste_tel := -1
 
 
 static func boot_opties(plek: int) -> Dictionary:
@@ -38,6 +44,13 @@ func setup(m: Node, c: NetClient) -> void:
 	_bouw_lijst()
 	_vloot_bijwerken()
 	main.hud.minimap.overlay_cb = _teken_kaart
+	if net.soort == "race":
+		_props = CourseProps.new()
+		_props.name = "RaceBaan"
+		main.add_child(_props)
+		tree_exiting.connect(_props.queue_free)
+		net.race_anders.connect(_race_bijwerken)
+		_race_bijwerken()
 
 
 func _exit_tree() -> void:
@@ -83,6 +96,20 @@ func _bouw_lijst() -> void:
 	_lijst.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lijst.add_theme_font_size_override("normal_font_size", 14)
 	p.add_child(_lijst)
+	_race_bord = RichTextLabel.new()
+	_race_bord.bbcode_enabled = true
+	_race_bord.fit_content = true
+	_race_bord.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_race_bord.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_race_bord.add_theme_font_size_override("normal_font_size", 18)
+	_race_bord.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_race_bord.add_theme_constant_override("outline_size", 5)
+	_race_bord.anchor_left = 0.5
+	_race_bord.anchor_right = 0.5
+	_race_bord.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_race_bord.offset_top = 130
+	_race_bord.visible = false
+	laag.add_child(_race_bord)
 	_tip = Label.new()
 	_tip.add_theme_font_size_override("font_size", 22)
 	_tip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -169,11 +196,94 @@ func toon(dt: float) -> void:
 		v["parts"]["jib"]["node"].visible = float(s["jib_hoist"]) > 0.3
 		v["label"].visible = ver < NAMEN_TOT
 		v["label"].position = g.transform * Vector3(0.6, 7.0, 0.0)
+	if _props != null:
+		_props.update_props(env, env.sim_time)
+		_toon_race()
 	var stil := net.stilte()
 	_tip.text = "" if net.gestart and stil < 2.0 else ("Wachten op de server..." if net.gestart else "Het spel wordt klaargezet...")
 
 
+# ---------------------------------------------------------------- race
+
+func _race_bijwerken() -> void:
+	var r: Dictionary = net.race
+	var ruw: Variant = r.get("baan", {})
+	if ruw is Dictionary and ruw != _baan_ruw:
+		_baan_ruw = ruw
+		_baan = CourseLoader.parse(ruw, main.lake) if not (ruw as Dictionary).is_empty() else {}
+		if _baan.is_empty() or not bool(_baan.get("valid", false)):
+			_baan = {}
+			_props.clear()
+		else:
+			_props.build(_baan)
+	if not _baan.is_empty():
+		_props.set_next(_mijn_doel())
+
+
+## Volgend doel van onze boot: de startlijn tijdens het aftellen, -1 als we niet meedoen of binnen zijn.
+func _mijn_doel() -> int:
+	var st: Variant = net.race.get("stand", {}).get(net.mijn_id)
+	if not (st is Array) or (st as Array).size() < 2:
+		return -1
+	if int(st[1]) in [CourseRunner.State.FINISHED, CourseRunner.State.FAILED]:
+		return -1
+	return int(st[0])
+
+
+func _toon_race() -> void:
+	var r: Dictionary = net.race
+	var fase := int(r.get("fase", NetRace.Fase.WACHT))
+	var mee: bool = r.get("stand", {}).has(net.mijn_id)
+	var t := ""
+	match fase:
+		NetRace.Fase.WACHT:
+			t = "Race: wachten op zeilers..."
+		NetRace.Fase.AFTELLEN:
+			var over := ceili(float(int(r.get("start_tik", 0)) - net.tik) * NetProtocol.TIK)
+			t = "[b]Start over %d s[/b]" % maxi(0, over) if mee else "Je kijkt deze race toe: de volgende doe je mee."
+			if mee:
+				t += "\nVaar over de startlijn (oranje boeien), de wind in, ná het startschot."
+			if over != _laatste_tel and over in [30, 10, 5, 3, 2, 1]:
+				main.hud.flash_tip("%d" % over if over <= 5 else "Nog %d seconden tot de start" % over)
+			if over <= 0 and _laatste_tel > 0:
+				main.hud.flash_tip("Start!")
+			_laatste_tel = over
+		NetRace.Fase.BEZIG:
+			var tijd := maxf(0.0, float(net.tik - int(r.get("start_tik", 0))) * NetProtocol.TIK)
+			t = "Racetijd %d:%02d" % [int(tijd) / 60, int(tijd) % 60]
+			var doel := _mijn_doel()
+			var gates: Array = _baan.get("gates", [])
+			if doel >= 0 and doel < gates.size():
+				t += "   volgende: [b]%s[/b]" % gates[doel]["label"]
+				if doel == 0:
+					t += " (nog niet over de lijn)"
+			elif mee:
+				t += "   [b]binnen![/b]"
+			t += _uitslag_tekst(r, 3)
+		NetRace.Fase.UITSLAG:
+			t = "[b]Uitslag[/b]" + _uitslag_tekst(r, 8) + "\n[color=#9aa3b8]Zo begint de volgende race.[/color]"
+	_race_bord.visible = t != ""
+	_race_bord.text = "[center]%s[/center]" % t
+
+
+func _uitslag_tekst(r: Dictionary, max_n: int) -> String:
+	var t := ""
+	var n := 0
+	for u: Variant in r.get("uitslag", []):
+		if not (u is Dictionary) or n >= max_n:
+			continue
+		n += 1
+		var tijd := float(u.get("tijd", -1.0))
+		var wie := str(u.get("naam", "?")).replace("[", "[lb]")
+		if int(u.get("id", 0)) == net.mijn_id:
+			wie = "[b]%s (jij)[/b]" % wie
+		t += "\n%d. %s   %s" % [n, wie, "%d:%02d" % [int(tijd) / 60, int(tijd) % 60] if tijd >= 0.0 else "niet binnen"]
+	return t
+
+
 func _teken_kaart(doek: CanvasItem, midden: float, schaal: float) -> void:
+	if _props != null and not _baan.is_empty():
+		_props.draw_minimap(doek, midden, schaal)
 	for id: int in vloot:
 		var s := net.kijk(id)
 		if not s.is_empty():

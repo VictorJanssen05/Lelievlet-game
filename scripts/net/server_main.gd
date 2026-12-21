@@ -7,6 +7,7 @@ extends Node
 ##   --config=pad.json     instellingen uit een bestand (zelfde namen als NetServer.inst)
 ##   --naam=  --poort=  --max=  --wind=0..4  --sleutel=   los in te stellen, gaat voor het bestand
 ##   --wifi                stopt vanzelf als de host weg is
+##   --soort=vrij|race     race: de server telt vanzelf af en houdt de uitslag bij (NetRace)
 ##
 ## De losse server met installer (WP-8.5) gebruikt een map met instellingen en status (ServerMap):
 ##   --dienst              start de server en houdt hem aan de gang (ServerDienst)
@@ -45,6 +46,7 @@ static func lees_instellingen(args: PackedStringArray) -> Dictionary:
 			"--max": uit["max"] = int(w)
 			"--wind": uit["wind"] = int(w)
 			"--wifi": uit["stop_zonder_beheerder"] = true
+			"--soort": uit["soort"] = w
 	if uit.has("naam"):
 		uit["naam"] = NetProtocol.nette_naam(uit["naam"])
 	return uit
@@ -106,10 +108,11 @@ func _process(dt: float) -> void:
 	var s := _acc
 	_acc = 0.0
 	_volg_instellingen()
-	Engine.max_fps = 20 if server.spelers.is_empty() else 120   # niemand: bijna geen stroom
+	var leeg := server.spelers.is_empty() and server.kamers.values().all(func(k: NetServer) -> bool: return k.spelers.is_empty())
+	Engine.max_fps = 20 if leeg else 120   # niemand: bijna geen stroom
 	_teller += 1
 	_schrijf_status()
-	if updater.gereed and server.spelers.is_empty():
+	if updater.gereed and leeg:
 		map.log_regel("Stoppen om bij te werken")
 		server.stop()
 		get_tree().quit()
@@ -133,6 +136,7 @@ func _volg_instellingen() -> void:
 		var i := n.duplicate()
 		i["wind_van"] = deg_to_rad(float(n["wind_van"]))
 		i["los"] = true
+		i["kamers"] = NetProtocol.KAMERS   # spelers mogen hier eigen spellen openen (race of vrij zeilen)
 		_draait = server.start(i) == OK
 		var f := "" if _draait else "UDP-poort %d is bezet. Draait er al een server op deze computer?" % n["poort"]
 		if f != _fout or _draait:
@@ -147,6 +151,8 @@ func _volg_instellingen() -> void:
 		_fout = ""
 	_inst = n
 	var p: Array[int] = [int(n["poort"])]
+	for k in NetProtocol.KAMERS:
+		p.append(int(n["poort"]) + 1 + k)
 	p.append_array(NetProtocol.ZOEK_POORTEN)
 	router.poorten = p if n["aan"] else ([] as Array[int])
 
@@ -154,5 +160,6 @@ func _volg_instellingen() -> void:
 func _schrijf_status() -> void:
 	map.schrijf("status.json", {"teller": _teller, "aan": _draait, "fout": _fout, "naam": _inst["naam"], "poort": _inst["poort"],
 		"spelers": server.spelers.values().map(func(p: Dictionary) -> String: return p["naam"]) if _draait else [], "max": _inst["max"],
+		"kamers": server.kamers.values().map(func(k: NetServer) -> String: return "%s (%s, %d)" % [k.inst["naam"], k.inst["soort"], k.spelers.size()]) if _draait else [],
 		"adressen": NetProtocol.eigen_adressen(), "tailscale": NetProtocol.tailscale_adres(), "versie": Launcher.version_text(), "update": updater.tekst,
 		"internet": router.adres, "router": router.tekst})

@@ -49,8 +49,9 @@ dan kan het een paar minuten duren voor de server ook zover is.
 
 SPELEN VANUIT HUIS (zonder dat spelers iets extra's hoeven te doen)
 ------------------
-1. Zet in je router UDP-poort 48777 en 48780 door naar deze computer
-   (geef de computer in de router eerst een vast adres).
+1. Zet in je router UDP-poort 48777 tot en met 48789 door naar deze computer
+   (geef de computer in de router eerst een vast adres). De server probeert dat
+   zelf (UPnP); in het venster staat of het lukte.
 2. Zet het internetadres van je server in internet-servers.json in de repo op
    GitHub (je IP-adres van buiten, of een vaste naam via DDNS).
 3. Klaar: het spel van iedereen laat de server dan vanzelf zien bij
@@ -59,8 +60,14 @@ SPELEN VANUIT HUIS (zonder dat spelers iets extra's hoeven te doen)
 Alleen voor spelers die je zelf uitnodigt kan ook met Tailscale (gratis, tailscale.com). Zet het op de
 servercomputer en op de computer van de speler. De speler typt daarna het
 Tailscale-adres uit het venster over. Dat begint met 100.
-Het kan ook zonder: zet in je router UDP-poort 48780 door naar deze computer.
-Dan is de server wel voor iedereen op internet bereikbaar.
+
+
+EIGEN SPELLEN
+-------------
+Spelers kunnen op deze server zelf een spel openen: een race of vrij zeilen.
+Dat staat dan voor iedereen in de lijst bij "Samen zeilen". Er passen 8 eigen
+spellen naast het hoofdspel, op UDP-poort 48781 tot en met 48788. Een eigen spel
+stopt vanzelf als er een minuut niemand meer in zit.
 
 
 PROBLEMEN

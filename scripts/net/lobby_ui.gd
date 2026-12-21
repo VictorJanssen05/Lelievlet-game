@@ -14,6 +14,9 @@ var _meld: Label
 var _zoeker: NetZoeker
 var _knoppen: Array[Button] = []
 var _bezig := false
+var _eigen: VBoxContainer       # "Eigen spel op de clubhuisserver": alleen als een server dat toestaat
+var _eigen_naam: LineEdit
+var _wacht_kamer := 0           # ms: tot wanneer we op het antwoord van de server wachten (0 = niet)
 
 
 func setup(hoofdmenu: Control) -> void:
@@ -44,6 +47,27 @@ func setup(hoofdmenu: Control) -> void:
 		func() -> int: return GameState.wind_level, func(i: int) -> void: GameState.wind_level = i))
 	add_child(menu._note("Jouw computer rekent dan de wind en de boten uit voor maximaal %d zeilers. Vraagt Windows om toestemming voor het netwerk? Kies dan Toestaan, anders kan niemand meedoen. De wind kun je onderweg nog veranderen in het boordpaneel." % NetProtocol.MAX_SPELERS))
 
+	_eigen = VBoxContainer.new()
+	_eigen.add_theme_constant_override("separation", 8)
+	_eigen.visible = false
+	add_child(_eigen)
+	_eigen.add_child(menu._label("Eigen spel op de server", 18, menu.ACCENT))
+	var rij3 := HBoxContainer.new()
+	rij3.add_theme_constant_override("separation", 10)
+	_eigen.add_child(rij3)
+	rij3.add_child(menu._label("Naam van je spel:", 16, menu.TEXT_DIM))
+	_eigen_naam = LineEdit.new()
+	_eigen_naam.max_length = NetProtocol.NAAM_MAX
+	_eigen_naam.custom_minimum_size = Vector2(220, 0)
+	_eigen_naam.placeholder_text = "bv. Race van Sam"
+	rij3.add_child(_eigen_naam)
+	var rij4 := HBoxContainer.new()
+	rij4.add_theme_constant_override("separation", 10)
+	_eigen.add_child(rij4)
+	rij4.add_child(_knop("Race openen", func() -> void: _maak_kamer("race")))
+	rij4.add_child(_knop("Vrij zeilen openen", func() -> void: _maak_kamer("vrij")))
+	_eigen.add_child(menu._note("Je spel staat op de server en komt voor iedereen in de lijst hieronder. Bij een race telt de server af, zet iedereen achter de startlijn en houdt de uitslag bij; na de uitslag begint vanzelf de volgende race. Het spel stopt als er een minuut niemand meer in zit."))
+
 	add_child(menu._label("Meedoen", 18, menu.ACCENT))
 	_lijst = VBoxContainer.new()
 	_lijst.add_theme_constant_override("separation", 6)
@@ -62,6 +86,18 @@ func setup(hoofdmenu: Control) -> void:
 	_zoeker = NetZoeker.new()
 	add_child(_zoeker)
 	_zoeker.gevonden_anders.connect(_toon_lijst)
+	_zoeker.kamer_gemaakt.connect(func(adres: String, poort: int) -> void:
+		if _wacht_kamer == 0:
+			return
+		_wacht_kamer = 0
+		_zet_bezig(false)
+		_verbind(adres, poort))
+	_zoeker.kamer_fout.connect(func(reden: String) -> void:
+		if _wacht_kamer == 0:
+			return
+		_wacht_kamer = 0
+		_zet_bezig(false)
+		_zeg(reden))
 	_toon_lijst()
 	if NetClient.melding != "":
 		_zeg(NetClient.melding)
@@ -93,10 +129,14 @@ func _toon_lijst() -> void:
 			_knoppen.erase(c)
 		c.queue_free()
 	if _zoeker.spellen.is_empty():
-		_lijst.add_child(menu._note("Zoeken naar spellen op deze wifi..."))
-	for id: String in _zoeker.spellen:
+		_lijst.add_child(menu._note("Zoeken naar spellen op deze wifi en op internet..."))
+	_eigen.visible = _maak_server() != ""
+	var ids: Array = _zoeker.spellen.keys()
+	ids.sort()   # een eigen spel ("server:poort") komt zo meteen onder zijn server
+	for id: String in ids:
 		var s: Dictionary = _zoeker.spellen[id]
-		var tekst := "%s   (%d van %d zeilers)" % [s["naam"], s["spelers"], s["max"]]
+		var soort := "Race" if s["soort"] == "race" else "Vrij zeilen"
+		var tekst := "%s%s: %s   (%d van %d zeilers)" % ["      " if s["kamer"] else "", soort, s["naam"], s["spelers"], s["max"]]
 		var anders: bool = s["versie"] != NetProtocol.spelversie()
 		if anders:
 			tekst += "   andere versie van het spel"
@@ -112,6 +152,38 @@ func _zet_bezig(aan: bool) -> void:
 		b.disabled = aan
 	if not aan:
 		_toon_lijst()
+
+
+## Server waar je een eigen spel kunt openen (adres), of "" als er geen is. Bij meer: de eerste in de lijst.
+func _maak_server() -> String:
+	var ids: Array = _zoeker.spellen.keys()
+	ids.sort()
+	for id: String in ids:
+		var s: Dictionary = _zoeker.spellen[id]
+		if s["kan_maken"] and s["versie"] == NetProtocol.spelversie():
+			return s["adres"]
+	return ""
+
+
+func _maak_kamer(soort: String) -> void:
+	var adres := _maak_server()
+	if _bezig or adres == "":
+		return
+	var naam := NetProtocol.nette_naam(_eigen_naam.text)
+	if naam == "":
+		var wie := NetProtocol.nette_naam(_naam.text)
+		naam = NetProtocol.nette_naam(("Race " if soort == "race" else "Spel ") + (wie if wie != "" else "van mij"))
+	_zet_bezig(true)
+	_zeg("Je spel wordt geopend...")
+	_wacht_kamer = Time.get_ticks_msec() + 5000
+	_zoeker.maak_kamer(adres, naam, soort)
+
+
+func _process(_dt: float) -> void:
+	if _wacht_kamer != 0 and Time.get_ticks_msec() > _wacht_kamer:
+		_wacht_kamer = 0
+		_zet_bezig(false)
+		_zeg("De server gaf geen antwoord. Probeer het nog eens.")
 
 
 func _mee_adres() -> void:

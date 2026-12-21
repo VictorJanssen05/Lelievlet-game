@@ -11,11 +11,14 @@ const MAX_SPELERS := 8
 const POORT := 48780               # UDP, het spel zelf
 const ZOEK_POORTEN := [48777, 48778, 48779]   # UDP, "wie is er?" op de wifi
 const ZOEK_VRAAG := "LELIEVLET?"
+const MAAK_VRAAG := "LELIEVLET-MAAK"   # + JSON {naam, soort}: een eigen spel op de server openen
+const KAMERS := 8                  # eigen spellen naast het hoofdspel, op POORT+1 .. POORT+KAMERS
+const SOORTEN := ["vrij", "race"]
 const NAAM_MAX := 14
 const MAX_BERICHT := 4096          # bytes; alles wat groter is wordt weggegooid
 
 ## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT. Server -> speler: de rest.
-enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND }
+enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE }
 
 const KANAAL_VAST := 0             # moet aankomen, op volgorde
 const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo

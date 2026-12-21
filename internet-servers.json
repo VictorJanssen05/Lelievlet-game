@@ -1,5 +1,5 @@
 {
-  "_uitleg": "Servers op internet die het spel vanzelf in 'Samen zeilen' laat zien. Adres = IP of naam (bijv. van DDNS), eventueel met :poort. Op de router moeten UDP 48777 (gevonden worden) en 48780 (het spel) doorgestuurd zijn naar de servercomputer. Aanpassen kan hier op GitHub; het spel leest dit bestand bij het openen van Samen zeilen.",
+  "_uitleg": "Servers op internet die het spel vanzelf in 'Samen zeilen' laat zien. Adres = IP of naam (bijv. van DDNS), eventueel met :poort. Op de router moeten UDP 48777 tot en met 48789 (gevonden worden, het spel en eigen spellen) doorgestuurd zijn naar de servercomputer. Aanpassen kan hier op GitHub; het spel leest dit bestand bij het openen van Samen zeilen.",
   "servers": [
     {
       "adres": "84.85.104.199",

@@ -11,6 +11,7 @@ signal binnen                       # welkom ontvangen, het spel kan beginnen
 signal mislukt(reden: String)       # verbinden lukte niet, of de verbinding is weg
 signal spelers_anders
 signal wind_anders
+signal race_anders                  # nieuwe stand van de race (fase, baan, uitslag)
 
 const VOORSPRONG := 5.0             # stappen die onze bediening bij de server op voorraad wil hebben
 const KIJK_ACHTER := 6.0            # stappen; andere boten tonen we 0,1 s later, dan bewegen ze vloeiend
@@ -29,6 +30,8 @@ var mijn_id := 0
 var spelnaam := ""
 var beheerder := false
 var spelers := {}
+var soort := "vrij"                 # "vrij" of "race"
+var race := {}                      # laatste NetRace.bericht() van de server
 var adres := ""
 ## Het serverproces dat wij zelf hebben gestart (Spel openzetten); 0 = we doen mee bij een ander.
 var eigen_server := 0
@@ -167,6 +170,7 @@ func _bericht(b: PackedByteArray) -> void:
 			beheerder = bool(d["beheerder"])
 			spelers = d["spelers"]
 			wind = d["wind"]
+			soort = str(d.get("soort", "vrij"))
 			staat = Staat.BINNEN
 			binnen.emit()
 		NetProtocol.WEIGER:
@@ -181,6 +185,11 @@ func _bericht(b: PackedByteArray) -> void:
 			_wind_straks = NetProtocol.lees(b)
 		NetProtocol.STAND:
 			_stand(b)
+		NetProtocol.RACE:
+			var d := NetProtocol.lees(b)
+			if not d.is_empty():
+				race = d
+				race_anders.emit()
 
 
 func _stand(b: PackedByteArray) -> void:
