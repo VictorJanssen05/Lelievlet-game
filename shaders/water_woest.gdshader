@@ -1,7 +1,8 @@
 shader_type spatial;
 // Woeste golven (instelling "Soort golven" > Woest): grote rollende deining, schuimkoppen als kantwerk.
 // Alleen in gebruik als je alleen vaart; "Echt" gebruikt shaders/water.gdshader, ongewijzigd.
-render_mode unshaded, cull_disabled;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
+varying vec3 sun_part;
 
 uniform float u_time = 0.0;
 uniform vec4 u_waves[8];
@@ -163,11 +164,6 @@ void vertex() {
 	float bh = 0.0;
 	if (u_outer < 0.5) {
 		bh = boat_h(p.xz);
-		if (bh != 0.0) {
-			float e = 0.25;
-			n.x -= (boat_h(p.xz + vec2(e, 0.0)) - bh) / e;
-			n.z -= (boat_h(p.xz + vec2(0.0, e)) - bh) / e;
-		}
 		p.y += bh;
 	}
 
@@ -211,7 +207,8 @@ void fragment() {
 	// detailniveau: hoe ver de fijne golven, rimpels en schuimdraden reiken
 	float det_ver = u_detail == 0 ? 70.0 : (u_detail == 1 ? 110.0 : (u_detail == 2 ? 160.0 : 220.0));
 	float det_f = u_detail == 0 ? 0.45 : (u_detail == 1 ? 0.75 : (u_detail == 2 ? 1.0 : 1.5));
-	vec3 wave_n = vec3(0.0);
+	vec2 bwg = bw_grad(wp);
+	vec3 wave_n = vec3(-bwg.x, 0.0, -bwg.y);
 	float crest_px = 0.0;
 	float sum_ka = 0.0;
 	float wave_y = 0.0;
@@ -283,7 +280,7 @@ void fragment() {
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
-		float bow = smoothstep(0.25, 0.42, length(bw_grad(wp)));
+		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, bw_h(wp));
 		foam_w = bow * 0.8;
 		vec2 wg = vns_d(wp * 2.6 - wl * u_time * 1.4).yz * 0.28 + vns_d(wp * 5.8 + vec2(u_time * 1.1, -u_time * 0.9)).yz * 0.16;
 		rp += wg * bow * 1.3;
@@ -333,7 +330,7 @@ void fragment() {
 
 	float sd = max(dot(R, sun_n), 0.0);
 	float sun_d = mix(1.0, 0.35, storm_f);
-	col += u_sun_col * sun_d * (pow(sd, 950.0) * 5.2 + pow(sd, 85.0) * 0.28 + pow(sd, 18.0) * 0.06);
+	vec3 glitter = u_sun_col * sun_d * (pow(sd, 950.0) * 5.2 + pow(sd, 85.0) * 0.28 + pow(sd, 18.0) * 0.06);
 
 	// donkere windvlagen behouden en bij storm licht vergrijzen
 	float far_f = 1.0 - smoothstep(250.0, 1400.0, dist);
@@ -397,5 +394,15 @@ void fragment() {
 	vec3 foam_col = mix(f_shad, f_lit, 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
 	col = mix(col, foam_col * illumination, foam);
 
-	ALBEDO = col;
+	// Sky reflection stays visible in shade. Only direct sun and glitter use the shadow map.
+	float direct_share = (u_period == 3 ? 0.05 : 0.31) * (1.0 - 0.78 * u_cover);
+	sun_part = col * direct_share + glitter * (1.0 - foam);
+	EMISSION = col * (1.0 - direct_share);
+	ALBEDO = vec3(1.0);
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += sun_part * ATTENUATION;
+	}
 }

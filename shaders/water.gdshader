@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
+varying vec3 sun_part;
 
 uniform float u_time = 0.0;
 uniform vec4 u_waves[8];
@@ -41,7 +42,7 @@ varying float v_crest;
 varying float v_sdf;
 varying float v_boat_h;
 varying vec2 v_amp;
-varying vec2 v_boatn;
+
 
 float hsh(vec2 p) {   // zonder sin(): die gaf door afronding harde blokken
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -183,15 +184,9 @@ void vertex() {
 	}
 	p += disp;
 	float bh = 0.0;
-	v_boatn = vec2(0.0);
+
 	if (u_outer < 0.5) {
 		bh = boat_h(p.xz);
-		if (bh != 0.0) {
-			float e = 0.25;
-			v_boatn = vec2(-(boat_h(p.xz + vec2(e, 0.0)) - bh) / e, -(boat_h(p.xz + vec2(0.0, e)) - bh) / e);
-			n.x += v_boatn.x;
-			n.z += v_boatn.y;
-		}
 		p.y += bh;
 	}
 
@@ -296,7 +291,7 @@ void fragment() {
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
-		float bow = smoothstep(0.25, 0.42, length(bw_grad(wp)));
+		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, bw_h(wp));
 		foam_w = bow * 0.8;
 		rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
 	}
@@ -334,7 +329,7 @@ void fragment() {
 	vec3 col = mix(body, refl, fres * 0.88);
 	float sd = max(dot(R, sun_n), 0.0);
 	// Crisp sparkling solar glitter path across capillary ripples
-	col += u_sun_col * (pow(sd, 950.0) * 5.8 + pow(sd, 85.0) * 0.30 + pow(sd, 18.0) * 0.07);
+	vec3 glitter = u_sun_col * (pow(sd, 950.0) * 5.8 + pow(sd, 85.0) * 0.30 + pow(sd, 18.0) * 0.07);
 
 	float far_f = 1.0 - smoothstep(250.0, 1400.0, dist);
 	// Rich dark indigo wind-gust patches ("vlagen") vs warm shimmering lulls
@@ -355,5 +350,15 @@ void fragment() {
 	col = mix(col, foam_col * illumination, foam);
 
 	// Nevel komt van de Environment (zelfde als voor bomen en boten), zodat water en oever op elke afstand bij elkaar passen
-	ALBEDO = col;
+	// Sky reflection stays visible in shade. Only direct sun and glitter use the shadow map.
+	float direct_share = (u_period == 3 ? 0.05 : 0.31) * (1.0 - 0.78 * u_cover);
+	sun_part = col * direct_share + glitter * (1.0 - foam);
+	EMISSION = col * (1.0 - direct_share);
+	ALBEDO = vec3(1.0);
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += sun_part * ATTENUATION;
+	}
 }

@@ -12,10 +12,13 @@ uniform float u_roughness = 0.10;
 uniform bool u_bands = true;
 uniform float u_anti = -0.062;
 
+uniform sampler2D u_huid : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+varying float world_y;
 varying vec3 v_loc;
 
 void vertex() {
 	v_loc = VERTEX;
+	world_y = (MODEL_MATRIX * vec4(VERTEX,1.0)).y;
 }
 
 void fragment() {
@@ -26,12 +29,12 @@ void fragment() {
 	float ys = mix(u_sheer[i], u_sheer[i + 1], u);
 	float yr = mix(u_rail[i], u_rail[i + 1], u);
 
-	// Strakke hoogglans: egale kleuren zonder houtnerf, ruis of donkere banden.
+	// Older hull mesh: use model coordinates because this mesh has no UVs.
 	bool is_outer = (COLOR.r > 0.3 && COLOR.g < 0.08);
-	float rough = 0.10;
+	float rough = u_roughness;
 	float metal = 0.0;
-	float cc = 1.0;
-	float cc_r = 0.04;
+	float cc = 0.16;
+	float cc_r = 0.30;
 
 	if (is_outer) {
 		vec3 c = u_red;
@@ -47,6 +50,17 @@ void fragment() {
 		c = mix(c, u_bei, rail_m);
 		c = mix(c, vec3(0.015, 0.018, 0.028), anti_m);
 		col = c;
+		vec2 uv_m = vec2(v_loc.x + v_loc.z * 0.41, v_loc.y);
+		vec2 mill = texture(u_huid, uv_m * vec2(0.34,1.65)).rg * 2.0 - 1.0;
+		vec2 peel = texture(u_huid, uv_m * 5.5).rg * 2.0 - 1.0;
+		float wet = 1.0 - smoothstep(0.008,0.105,world_y);
+		col *= 1.0 - 0.13 * wet;
+		rough = mix(0.32 + 0.10 * mill.x, 0.55, anti_m) * (1.0 - 0.44 * wet);
+		cc = mix(0.36, 0.75, wet);
+		cc_r = mix(0.22, 0.11, wet);
+		vec2 slope = mill * 0.052 + peel * 0.19;
+		vec3 tilt = mat3(VIEW_MATRIX * MODEL_MATRIX) * vec3(slope, slope.x * 0.41);
+		NORMAL = normalize(NORMAL + tilt);
 	}
 
 	ALBEDO = col;

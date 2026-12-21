@@ -43,6 +43,8 @@ func _get_hull_material() -> ShaderMaterial:
 	mat.set_shader_parameter("u_yel", ModelData.COL_STRIPE)
 	mat.set_shader_parameter("u_bei", ModelData.COL_RAIL)
 	mat.set_shader_parameter("u_roughness", 0.5)
+	var paint := BoatMaterials.haal("casco_rood") as ShaderMaterial
+	mat.set_shader_parameter("u_huid", paint.get_shader_parameter("u_huid"))
 	_hull_mat = mat
 	return mat
 
@@ -54,6 +56,71 @@ static var _vis_tried: bool = false
 
 
 static var _tuig: Dictionary = {}
+static var _jib_corners: Array[Vector3] = []
+static var _fok_chain: ArrayMesh
+
+
+# Bridge only the remaining gap from the metalwork to the fixed tack.
+# vfit contains a separate palette for the stay (10), so ignore that wire.
+static func _chain_start(vm: ModelData, tack: Vector3, stem: Vector3, base: ModelData) -> Vector3:
+	var anchor := stem
+	if vm == null:
+		# The stem marker is above and ahead of the actual fitting on the old hull.
+		# Intersect the extended luff with the top edge of the centreline fitting.
+		var mesh_old := base.get_part_mesh("hull")
+		if mesh_old == null:
+			return anchor
+		var highest := -INF
+		var head := _jib_corners[1] if _jib_corners.size() == 3 else tack + Vector3.UP
+		var slope := (head.x - tack.x) / maxf(0.1, head.y - tack.y)
+		var points: PackedVector3Array = mesh_old.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for point in points:
+			if absf(point.z) > 0.022 or point.y >= tack.y or point.y < tack.y - 0.4:
+				continue
+			var dx := absf(point.x - tack.x - (point.y - tack.y) * slope)
+			var score_old := point.y - 0.32 * dx - 0.12 * absf(point.z)
+			if dx < 0.115 and score_old > highest:
+				highest = score_old
+				anchor = point
+		return anchor
+	var sf := vm.get_part_surfaces("vfit", Vector3.ZERO, VIS_NERF["vfit"])
+	if sf.is_empty():
+		return anchor
+	var best := INF
+	var mesh: ArrayMesh = sf["mesh"]
+	for i in mesh.get_surface_count():
+		if sf["keys"][i] not in [7, 11]:
+			continue
+		var vertices: PackedVector3Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+		for v in vertices:
+			if absf(v.z) > 0.045 or v.y > tack.y + 0.004 or v.y < tack.y - 0.43:
+				continue
+			if v.x < tack.x - 0.06 or v.x > tack.x + 0.34:
+				continue
+			var score := v.distance_squared_to(tack)
+			if score < best:
+				best = score
+				anchor = v
+	return anchor
+
+
+static func _links(start: Vector3, end: Vector3) -> ArrayMesh:
+	var distance := start.distance_to(end)
+	var axis := start.direction_to(end)
+	var side := axis.cross(Vector3.BACK if absf(axis.z) < 0.9 else Vector3.UP).normalized()
+	var count := maxi(1, roundi(distance / 0.021))
+	var step := distance / count
+	var lines := []
+	for i in count:
+		var centre := start + axis * step * (i + 0.5)
+		var across := side if i % 2 == 0 else axis.cross(side)
+		var ring := []
+		for j in 17:
+			var a := TAU * j / 16.0
+			ring.append(centre + axis * (0.5 * step + 0.002) * cos(a) + across * 0.0065 * sin(a))
+		lines.append(ring)
+	return SailArt.buizen(lines, 0.0019)
+
 
 
 ## Marling on boom and gaff through the eyelets of foot and head, and the lacing line round the mast
@@ -116,6 +183,10 @@ static func tuig() -> Dictionary:
 			var d: Variant = JSON.parse_string(f.get_as_text())
 			if d is Dictionary:
 				_tuig = (d as Dictionary).get("tuig", {"_leeg": true})
+				var hp: Array = d.get("zeilen", {}).get("fok", {}).get("hoekpunten_xz", [])
+				if hp.size() == 3:
+					for point in hp:
+						_jib_corners.append(Vector3(float(point[0]) - 2.85, float(point[1]) - 0.291, 0.0))
 		if _tuig.is_empty():
 			_tuig = {"_leeg": true}
 	return _tuig
@@ -991,6 +1062,24 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	# Jib on the forestay
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
+	var jib_h := jib_t.lerp(Vector3(mast_x + 0.04, mast_top - 0.1, 0.0), 0.97)
+	var jc0 := Vector3(1.25, 0.95, 0.0)
+	if _jib_corners.size() == 3:
+		var old_tack := jib_t
+		jib_t = _jib_corners[0]
+		jc0 = _jib_corners[2]
+		# Preserve the non-FSI head position at the 0.985 luff sample.
+		jib_h += (old_tack - jib_t) * (0.015 / 0.985)
+	if not low_detail:
+		if _fok_chain == null:
+			var start := _chain_start(vm, jib_t, stem, model)
+			_fok_chain = _links(start, jib_t) if start.distance_to(jib_t) > 0.004 else ArrayMesh.new()
+		if _fok_chain.get_surface_count() > 0:
+			var chain := MeshInstance3D.new()
+			chain.name = "Fokkenkettinkje"
+			chain.mesh = _fok_chain
+			chain.material_override = BoatMaterials.haal("beslag")
+			group.add_child(chain)
 	# Opgerolde fok-bundel op het voordek (zichtbaar tijdens/na oprollen)
 	var jroll_len := maxf(0.9, (jib_t.x - 0.12) - (mast_x + 0.12))
 	var jroll_piv := Node3D.new()
@@ -1029,9 +1118,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["jib_roll_len"] = jroll_len
 	parts["jib_roll_start_x"] = jib_t.x - 0.12
 	parts["jib_roll_y"] = stem.y + 0.055
-	var jib_h := jib_t.lerp(Vector3(mast_x + 0.04, mast_top - 0.1, 0.0), 0.97)
 	# jib in its own plane: tack at the origin, foot along +x towards the clew, head above
-	var jc0 := Vector3(1.25, 0.95, 0.0)
 	var jf := jc0 - jib_t
 	var je1 := jf.normalized()
 	var jl := jib_h - jib_t
@@ -1039,7 +1126,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var jcorn := [Vector2(0.0, 0.0), Vector2(jf.length(), 0.0), jh2]
 	var jf_frame := _sail_uv_frame(jcorn)
 	var jib_sail := _create_sail_node(jcorn, SailArt.fok(jcorn, jf_frame, sail_k, false), SailArt.fok(jcorn, jf_frame, sail_k, true), true)
-	jib_sail["jib"] = {"T": jib_t, "H": jib_h, "C0": Vector3(1.25, 0.95, 0.0)}
+	jib_sail["jib"] = {"T": jib_t, "H": jib_h, "C0": jc0}
 	group.add_child(jib_sail["node"])
 	jib_sail["node"].visible = show_sails
 

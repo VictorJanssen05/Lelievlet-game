@@ -1,39 +1,65 @@
 shader_type spatial;
 render_mode cull_back;
 
-// Buitenkant van het stalen casco: hoogglans verf met blanke laklaag, zwarte antifouling onder de
-// waterlijn (boot-lokale hoogte u_anti) en een heel lichte sinaasappelhuid in de verf (normal map op
-// UV in meters), zodat spiegelingen natuurlijk breken. Materiaal: res://materials/casco_rood.tres.
+// Opaque marine enamel on steel. The pigment hides the conducting substrate.
 uniform vec3 u_kleur : source_color = vec3(0.36, 0.045, 0.075);
-uniform float u_ruwheid = 0.35;
-uniform float u_lak = 0.9;
-uniform float u_lak_ruwheid = 0.08;
+uniform float u_ruwheid = 0.32;
+uniform float u_lak = 0.36;
+uniform float u_lak_ruwheid = 0.22;
 uniform sampler2D u_huid : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec2 u_huid_schaal = vec2(3.0, 3.0);
-uniform float u_huid_sterkte = 0.12;
+uniform vec2 u_huid_schaal = vec2(5.5, 5.5);
+uniform float u_huid_sterkte = 0.19;
 uniform float u_anti = 0.019;
 uniform vec3 u_anti_kleur : source_color = vec3(0.015, 0.018, 0.028);
 uniform float u_anti_ruwheid = 0.55;
-
+uniform vec3 u_sun = vec3(0.0,1.0,0.0);
+uniform vec3 u_sun_col = vec3(0.0);
+uniform vec4 u_waves[8];
+uniform vec3 u_waves2[8];
+uniform float u_time = 0.0;
 varying float v_y;
-varying float height_above_lake;
+varying vec3 world_p;
 
 void vertex() {
 	v_y = VERTEX.y;
-	height_above_lake = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	float e = max(fwidth(v_y) * 0.8, 0.002);
 	float anti = 1.0 - smoothstep(u_anti - e, u_anti + e, v_y);
-	// Mean lake level stays horizontal as the painted waterline heels.
-	vec3 skin = texture(u_huid, UV * u_huid_schaal).rgb;
-	float wet = 1.0 - smoothstep(0.005, 0.105, height_above_lake + (skin.r - 0.5) * 0.04);
-	ALBEDO = mix(u_kleur, u_anti_kleur, anti) * (1.0 - 0.15 * wet);
-	ROUGHNESS = mix(u_ruwheid, u_anti_ruwheid, anti) * (1.0 - 0.48 * wet);
+	// The imported hull supplies metre UVs but no tangents. Use the actual face.
+	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
+	vec2 ux = dFdx(UV), uy = dFdy(UV);
+	vec3 a = cross(dy, NORMAL), b = cross(NORMAL, dx);
+	vec3 t = a * ux.x + b * uy.x;
+	vec3 v = a * ux.y + b * uy.y;
+	float inv = inversesqrt(max(max(dot(t,t), dot(v,v)), 1e-20));
+	vec2 skin = texture(u_huid, UV * u_huid_schaal).rg * 2.0 - 1.0;
+	vec2 roller = texture(u_huid, UV * vec2(0.34,1.65)).rg * 2.0 - 1.0;
+	vec2 plate = texture(u_huid, UV * vec2(0.046,0.11)).rg * 2.0 - 1.0;
+	vec2 slope = skin * u_huid_sterkte + roller * 0.052 + plate * 0.034;
+	NORMAL = normalize(NORMAL + (t * slope.x + v * slope.y) * inv);
+	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL,0.0)).xyz;
+	// Approximate reflected sunlight on the topsides from the lake wave phases.
+	float surface = 0.0;
+	float focus = 0.0;
+	for (int i=0; i<8; i++) {
+		vec4 w = u_waves[i];
+		float phase = w.z * dot(w.xy,world_p.xz) - u_waves2[i].x * u_time + u_waves2[i].z;
+		surface += w.w * sin(phase);
+		focus += w.w * w.z * cos(phase + w.z * world_p.y * 0.65);
+	}
+	float height = world_p.y - surface;
+	float wet = 1.0 - smoothstep(0.008,0.105,height + 0.022 * roller.x);
+	vec3 paint = mix(u_kleur, u_anti_kleur, anti);
+	ALBEDO = paint * (1.0 - 0.13 * wet);
+	ROUGHNESS = clamp(mix(u_ruwheid + 0.10*roller.x + 0.045*plate.y, u_anti_ruwheid, anti) * (1.0 - 0.44 * wet),0.12,0.72);
 	METALLIC = 0.0;
-	CLEARCOAT = mix(mix(u_lak, 0.25, anti), 1.0, wet);
-	CLEARCOAT_ROUGHNESS = mix(mix(u_lak_ruwheid, 0.35, anti), 0.055, wet);
-	NORMAL_MAP = skin;
-	NORMAL_MAP_DEPTH = u_huid_sterkte;
+	CLEARCOAT = mix(mix(u_lak, 0.10, anti), 0.75, wet);
+	CLEARCOAT_ROUGHNESS = mix(mix(u_lak_ruwheid, 0.39, anti), 0.11, wet);
+	float incidence = max(dot(n,vec3(u_sun.x,-u_sun.y,u_sun.z)),0.0);
+	float band = smoothstep(-0.02,0.04,height)*(1.0-smoothstep(0.09,0.54,height));
+	float glints = smoothstep(0.018,0.14,focus);
+	EMISSION = u_sun_col * (paint + vec3(0.036,0.046,0.049)) * incidence * band * glints * 0.68;
 }

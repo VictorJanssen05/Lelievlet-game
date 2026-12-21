@@ -10,21 +10,21 @@ uniform sampler2D u_dikte : hint_default_white, filter_linear_mipmap;
 uniform sampler2D u_weving : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D u_ruw : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec2 u_weving_schaal = vec2(90.0, 90.0);   // herhalingen per UV (UV 1 = ~4,6 m)
-uniform float u_weving_sterkte = 0.35;
+uniform float u_weving_sterkte = 0.46;
 uniform float u_ruwheid = 0.62;
-uniform float u_rim = 0.22;
+uniform float u_rim = 0.14;
 uniform float u_rim_tint = 0.5;
 // Zon door het doek (BACKLIGHT werkt alleen op directe lichten, zoals de zon)
 uniform vec3 u_doorlicht : source_color = vec3(1.0, 0.957, 0.863);
-uniform float u_doorlicht_sterkte = 0.45;
-uniform float u_naad_relief = 0.5;
+uniform float u_doorlicht_sterkte = 0.29;
+uniform float u_naad_relief = 0.36;
 uniform float u_heatmap_blend = 0.0;
 
 void fragment() {
 	vec3 tex = texture(u_albedo, UV).rgb;
 	float d = texture(u_dikte, UV).r;
 	// Reliëf van naden en tape uit de dikte (dubbel doek staat iets op), plus de weving
-	vec2 e = vec2(1.0 / 1024.0, 0.0);
+	vec2 e = vec2(1.0 / float(textureSize(u_dikte, 0).x), 0.0);
 	float ddx = texture(u_dikte, UV + e.xy).r - texture(u_dikte, UV - e.xy).r;
 	float ddy = texture(u_dikte, UV + e.yx).r - texture(u_dikte, UV - e.yx).r;
 	vec2 wuv = UV * u_weving_schaal;
@@ -44,13 +44,18 @@ void fragment() {
 	vec3 warp = a * uv1.x + b * uv2.x;
 	vec3 weft = a * uv1.y + b * uv2.y;
 	float inv = inversesqrt(max(max(dot(warp, warp), dot(weft, weft)), 1e-20));
-	vec2 slope = wrinkle + w.xy * u_weving_sterkte * wfade + vec2(ddx, ddy) * u_naad_relief;
+	// Warp tension and small puckers where overlapping panels are sewn.
+	float seam = clamp(length(vec2(ddx, ddy)), 0.0, 1.0);
+	vec2 pull = UV * vec2(472.0, 351.0) + 2.2 * sin(UV.yx * 41.0);
+	vec2 supported = 1.0 - smoothstep(vec2(0.7), vec2(2.7), fwidth(pull));
+	vec2 stitch = sin(pull) * supported * (0.014 + 0.068 * seam);
+	vec2 slope = stitch + wrinkle + w.xy * u_weving_sterkte * wfade + vec2(ddx, ddy) * u_naad_relief;
 	NORMAL = normalize(NORMAL + (warp * slope.x + weft * slope.y) * inv * (1.0 - u_heatmap_blend));
 
 	vec3 base = mix(tex, mix(tex * 0.28, COLOR.rgb, 0.86), u_heatmap_blend);
 	float eye = 1.0 - smoothstep(0.01, 0.18, d);
 	ALBEDO = base * (1.0 - 0.055 * (1.0 - d) * (1.0 - u_heatmap_blend));
-	float cloth = u_ruwheid * texture(u_ruw, wuv).r;
+	float cloth = u_ruwheid * texture(u_ruw, wuv).r + wfade * (0.11 * abs(w.x) - 0.07 * abs(w.y));
 	ROUGHNESS = clamp(cloth + 0.09 * (1.0 - d) + 0.04 * (1.0 - wfade), 0.32, 0.92);
 	SPECULAR = 0.32;
 	METALLIC = eye * (1.0 - u_heatmap_blend);
@@ -61,7 +66,7 @@ void fragment() {
 	// Doorlicht: het licht neemt de kleur van het doek aan; dubbele lagen (naden, tape, latzakken,
 	// versterkingen) houden veel meer tegen, dus die tekenen donker af tegen de zon.
 	float hel = max(max(base.r, base.g), max(base.b, 0.05));
-	float door = d * d;
+	float door = d * d * mix(0.48, 1.0, d);
 	BACKLIGHT = u_doorlicht * u_doorlicht_sterkte * (base / hel) * door * (1.0 - u_heatmap_blend);
 	EMISSION = COLOR.rgb * (0.22 * u_heatmap_blend);
 }

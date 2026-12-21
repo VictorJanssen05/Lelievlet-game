@@ -21,11 +21,13 @@ var _refl_schaal := 0.5       # deel van de schermgrootte
 var wake: Array = []          # [{x, z, age, s}]
 var wake_timer: float = 0.0
 var bob_smooth: float = 0.0
+var _paint: ShaderMaterial
 var boat_waves: BoatWaves = null
 
 
 func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color) -> void:
 	env = env_state
+	_paint = BoatMaterials.haal("casco_rood") as ShaderMaterial
 	lake = lake_data
 
 	var sh: Shader = load("res://shaders/water.gdshader")
@@ -113,6 +115,13 @@ func _pas_beeld_toe() -> void:
 		m.set_shader_parameter("u_detail", int(Grafisch.wil("watereffecten")))   # alleen water_woest.gdshader
 
 
+# Keep the existing vertex budget. At 220 segments the first 12 m use
+# 25 cm spacing, then stretch smoothly towards the distant lake.
+static func _grid_offset(u: float, half: float) -> float:
+	var outer := maxf(absf(u) - 0.44, 0.0) / 0.56
+	return signf(u) * (27.5 * absf(u) + (half - 27.5) * outer * outer)
+
+
 func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
 	var n := (seg + 1) * (seg + 1)
 	var verts := PackedVector3Array()
@@ -121,10 +130,10 @@ func _make_inner_water_mesh(seg: int, half: float) -> ArrayMesh:
 	norms.resize(n)
 	for j in range(seg + 1):
 		var uz := (float(j) / float(seg)) * 2.0 - 1.0
-		var pz := signf(uz) * pow(absf(uz), 1.35) * half
+		var pz := _grid_offset(uz, half)
 		for i in range(seg + 1):
 			var ux := (float(i) / float(seg)) * 2.0 - 1.0
-			var px := signf(ux) * pow(absf(ux), 1.35) * half
+			var px := _grid_offset(ux, half)
 			var k := j * (seg + 1) + i
 			verts[k] = Vector3(px, 0.0, pz)
 			norms[k] = Vector3.UP
@@ -160,6 +169,8 @@ func sync_wave_uniforms() -> void:
 	for w in env.waves:
 		w1.append(Vector4(float(w["dx"]), float(w["dz"]), float(w["k"]), float(w["a"])))
 		w2.append(Vector3(float(w["w"]), float(w["q"]), float(w["ph"])))
+	_paint.set_shader_parameter("u_waves", w1)
+	_paint.set_shader_parameter("u_waves2", w2)
 	# woeste golven hebben een eigen shader; "Echt" houdt shaders/water.gdshader
 	var sh: Shader = load("res://shaders/water_woest.gdshader" if GolfSpectrum.woest > 0 else "res://shaders/water.gdshader")
 	for m in [mat_inner, mat_outer]:
@@ -268,10 +279,11 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 			refl_cam.fov = main_cam.fov
 			refl_cam.look_at_from_position(r_pos, r_pos + r_fwd * 20.0, Vector3.UP)
 
-	# Snap inner grid to 4 m around camera
+	# Keep the waterline in the detailed region in chase view and the live menu.
+	var focus := boat_pos if cam_pos.distance_squared_to(boat_pos) < 24.0 * 24.0 else cam_pos
 	const SNAP := 4.0
-	var ix := roundf(cam_pos.x / SNAP) * SNAP
-	var iz := roundf(cam_pos.z / SNAP) * SNAP
+	var ix := roundf(focus.x / SNAP) * SNAP
+	var iz := roundf(focus.z / SNAP) * SNAP
 	water_inner.position = Vector3(ix, 0.0, iz)
 
 	# Update wake trail
@@ -303,6 +315,9 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 	var bob_now := absf(boat_vy) * 2.0 + boat_ang_xz * 0.3
 	bob_smooth = lerpf(bob_smooth, clampf(bob_now, 0.0, 1.5), minf(1.0, dt * 3.0))
 
+	_paint.set_shader_parameter("u_time", env.sim_time)
+	_paint.set_shader_parameter("u_sun", mat_inner.get_shader_parameter("u_sun"))
+	_paint.set_shader_parameter("u_sun_col", mat_inner.get_shader_parameter("u_sun_col"))
 	var wv := env.wind_vec()
 	var inner_v := Vector3(ix, iz, WATER_HALF)
 	var boat_v := Vector4(boat_pos.x, boat_pos.z, 0.0, boat_speed)
