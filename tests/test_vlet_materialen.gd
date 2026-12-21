@@ -8,7 +8,22 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 
 
+func _check_eye_selection() -> void:
+	# A different spacing than the fallback, with an open outer edge.
+	var faces: Array[PackedVector2Array] = []
+	for rect in [Rect2(2.61,0.73,0.21,0.012), Rect2(2.61,0.756,0.21,0.012),
+			Rect2(2.61,0.74,0.05,0.018), Rect2(2.674,0.74,0.082,0.018),
+			Rect2(2.77,0.74,0.05,0.018)]:
+		var a: Vector2 = rect.position
+		var b: Vector2 = rect.end
+		faces.append(PackedVector2Array([a, Vector2(b.x,a.y), b]))
+		faces.append(PackedVector2Array([a, b, Vector2(a.x,b.y)]))
+	var actual := BoatBuilder._scan_eyes(faces)
+	check(actual.distance_to(Vector3(2.763,0.749,0)) < 0.002, "voorste bestaande opening")
+
+
 func _initialize() -> void:
+	_check_eye_selection()
 	for name in ["casco", "hull", "zeil", "water", "water_woest"]:
 		var shader := load("res://shaders/%s.gdshader" % name) as Shader
 		check(shader != null and not shader.get_shader_uniform_list().is_empty(), name)
@@ -29,13 +44,22 @@ func _initialize() -> void:
 	check(tack.distance_to(phys.jib_cloth.jib_tack) < 0.0001, "halshoek conform tuigplan")
 	var verts: PackedVector3Array = jib.front.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	check(verts[0].distance_to(tack) < 0.0001, "halshoek op het doek")
-	var start := BoatBuilder._chain_start(BoatBuilder.vis_model(), tack, Vector3(2.855,0.754,0), model)
+	var material := builder._get_hull_material()
+	check(material.get_shader_parameter("u_bei") == ModelData.COL_BEIGE, "beige dolboord en hanenkam")
+	check(material.get_shader_parameter("u_yel") == ModelData.COL_STRIPE, "geel berghout")
 	var src := BoatBuilder.vis_model()
-	var fittings := src.get_part_mesh("vfit") if src != null else model.get_part_mesh("hull")
-	var contact := INF
-	for vertex: Vector3 in fittings.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-		contact = minf(contact, vertex.distance_to(start))
-	check(contact < 0.001, "onderkant op bestaand beslag")
+	var eye := BoatBuilder._front_eye(src)
+	if src == null:
+		check(eye.is_equal_approx(Vector3(2.780,0.747,0)), "sluiting op het voorste oog")
+	var pin: MeshInstance3D = boat.group.get_node("HarpSluiting")
+	var left := false
+	var right := false
+	for v: Vector3 in pin.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if Vector2(v.x-eye.x,v.y-eye.y).length() < BoatBuilder.EYE_R:
+			left = left or v.z < -0.015
+			right = right or v.z > 0.015
+	check(left and right, "pen door beide zijden van de hanenkam")
+	var start := eye + Vector3.UP*0.025
 	var chain: MeshInstance3D = boat.group.get_node_or_null("Fokkenkettinkje")
 	if chain != null:
 		var near := INF

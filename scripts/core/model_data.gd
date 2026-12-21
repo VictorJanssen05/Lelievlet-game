@@ -223,6 +223,14 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 	var by_key := {}
 	for t in range(idx.size() / 3):
 		var k: int = raw_buf[col_off + idx[t * 3]]
+		# Separate only the centreline bow plate from the other metal fittings.
+		if part_name == "vfit" and k in [7,11,2]:
+			var a := verts[idx[t*3]]
+			var b := verts[idx[t*3+1]]
+			var c := verts[idx[t*3+2]]
+			var center := (a+b+c)/3.0
+			if center.x > 2.55 and center.x < 2.85 and center.y > 0.70 and center.y < 0.81 and maxf(absf(a.z),maxf(absf(b.z),absf(c.z))) < 0.036:
+				k = 16
 		if not by_key.has(k):
 			by_key[k] = PackedInt32Array()
 		var lst: PackedInt32Array = by_key[k]

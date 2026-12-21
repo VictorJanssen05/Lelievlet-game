@@ -41,7 +41,9 @@ func _get_hull_material() -> ShaderMaterial:
 	mat.set_shader_parameter("u_sx", Vector2(sx0, sdx))
 	mat.set_shader_parameter("u_red", ModelData.COL_HULL)
 	mat.set_shader_parameter("u_yel", ModelData.COL_STRIPE)
-	mat.set_shader_parameter("u_bei", ModelData.COL_RAIL)
+	mat.set_shader_parameter("u_bei", ModelData.COL_BEIGE)
+	mat.set_shader_parameter("u_eyes", EYES)
+	mat.set_shader_parameter("u_eye_radius", EYE_R)
 	mat.set_shader_parameter("u_roughness", 0.5)
 	var paint := BoatMaterials.haal("casco_rood") as ShaderMaterial
 	mat.set_shader_parameter("u_huid", paint.get_shader_parameter("u_huid"))
@@ -60,48 +62,98 @@ static var _jib_corners: Array[Vector3] = []
 static var _fok_chain: ArrayMesh
 
 
-# Bridge only the remaining gap from the metalwork to the fixed tack.
-# vfit contains a separate palette for the stay (10), so ignore that wire.
-static func _chain_start(vm: ModelData, tack: Vector3, stem: Vector3, base: ModelData) -> Vector3:
-	var anchor := stem
+# Local coordinates in metres, +X towards the stem. The old mesh has
+# a solid plate. The same centres drive the openings and shackle.
+const EYES: Array[Vector2] = [Vector2(2.630,0.749), Vector2(2.705,0.748), Vector2(2.780,0.747)]
+const EYE_R := 0.0065
+static var _bow_eye := Vector3.ZERO
+static var _plate_mat: ShaderMaterial
+
+
+# Find an existing drilling in the detailed metal fitting before adding
+# openings. Only consider enclosed gaps in its side projection.
+static func _existing_eye(vm: ModelData) -> Vector3:
 	if vm == null:
-		# The stem marker is above and ahead of the actual fitting on the old hull.
-		# Intersect the extended luff with the top edge of the centreline fitting.
-		var mesh_old := base.get_part_mesh("hull")
-		if mesh_old == null:
-			return anchor
-		var highest := -INF
-		var head := _jib_corners[1] if _jib_corners.size() == 3 else tack + Vector3.UP
-		var slope := (head.x - tack.x) / maxf(0.1, head.y - tack.y)
-		var points: PackedVector3Array = mesh_old.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		for point in points:
-			if absf(point.z) > 0.022 or point.y >= tack.y or point.y < tack.y - 0.4:
-				continue
-			var dx := absf(point.x - tack.x - (point.y - tack.y) * slope)
-			var score_old := point.y - 0.32 * dx - 0.12 * absf(point.z)
-			if dx < 0.115 and score_old > highest:
-				highest = score_old
-				anchor = point
-		return anchor
+		return Vector3.ZERO
 	var sf := vm.get_part_surfaces("vfit", Vector3.ZERO, VIS_NERF["vfit"])
 	if sf.is_empty():
-		return anchor
-	var best := INF
-	var mesh: ArrayMesh = sf["mesh"]
+		return Vector3.ZERO
+	var mesh: ArrayMesh = sf.mesh
+	var faces: Array[PackedVector2Array] = []
 	for i in mesh.get_surface_count():
-		if sf["keys"][i] not in [7, 11]:
+		if sf["keys"][i] != 16:
 			continue
-		var vertices: PackedVector3Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
-		for v in vertices:
-			if absf(v.z) > 0.045 or v.y > tack.y + 0.004 or v.y < tack.y - 0.43:
+		var arr := mesh.surface_get_arrays(i)
+		var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for k in range(0,idx.size(),3):
+			var a := pts[idx[k]]
+			if a.x < 2.54 or a.x > 2.87 or a.y < 0.67 or a.y > 0.83 or absf(a.z) > 0.035:
 				continue
-			if v.x < tack.x - 0.06 or v.x > tack.x + 0.34:
+			var b := pts[idx[k+1]]
+			var c := pts[idx[k+2]]
+			if maxf(absf(b.z),absf(c.z)) > 0.035:
 				continue
-			var score := v.distance_squared_to(tack)
-			if score < best:
-				best = score
-				anchor = v
-	return anchor
+			faces.append(PackedVector2Array([Vector2(a.x,a.y),Vector2(b.x,b.y),Vector2(c.x,c.y)]))
+	if faces.is_empty():
+		return Vector3.ZERO
+	return _scan_eyes(faces)
+
+
+static func _scan_eyes(faces: Array[PackedVector2Array]) -> Vector3:
+	# Rasterize at 1 mm. Look for voids bounded horizontally and vertically.
+	var mask := Image.create_empty(330,120,false,Image.FORMAT_L8)
+	mask.fill(Color.BLACK)
+	var offset := Vector2(2.54,0.69)
+	for tri in faces:
+		var a := (tri[0]-offset)*1000.0
+		var b := (tri[1]-offset)*1000.0
+		var c := (tri[2]-offset)*1000.0
+		if absf((b-a).cross(c-a)) < 0.01:
+			continue
+		var lo := a.min(b).min(c).floor().max(Vector2.ZERO)
+		var hi := a.max(b).max(c).ceil().min(Vector2(329,119))
+		for y in range(int(lo.y),int(hi.y)+1):
+			for x in range(int(lo.x),int(hi.x)+1):
+				if Geometry2D.point_is_inside_triangle(Vector2(x,y),a,b,c):
+					mask.set_pixel(x,y,Color.WHITE)
+	var best := Vector3.ZERO
+	for y in range(20,105):
+		var last := -1
+		for x in 330:
+			if mask.get_pixel(x,y).r < 0.5:
+				continue
+			if last >= 0 and x-last >= 8 and x-last <= 25:
+				var mid := (last+x) >> 1
+				var top := y
+				var bottom := y
+				while top < 119 and mask.get_pixel(mid,top).r < 0.5:
+					top += 1
+				while bottom > 0 and mask.get_pixel(mid,bottom).r < 0.5:
+					bottom -= 1
+				if top < 119 and bottom > 0 and top-bottom >= 8 and top-bottom <= 25:
+					var centre := offset + Vector2(mid,(top+bottom)*0.5)*0.001
+					if centre.x > best.x and centre.x > 2.65:
+						best = Vector3(centre.x,centre.y,0)
+			last = x
+	return best
+
+
+static func _front_eye(vm: ModelData) -> Vector3:
+	if _bow_eye == Vector3.ZERO:
+		_bow_eye = _existing_eye(vm)
+	var front: Vector2 = EYES.back()
+	return _bow_eye if _bow_eye != Vector3.ZERO else Vector3(front.x,front.y,0)
+
+
+static func _shackle(eye: Vector3) -> ArrayMesh:
+	# A transverse pin through the eye and a bow over the plate.
+	var path := [eye + Vector3.BACK*0.021, eye + Vector3.FORWARD*0.021]
+	var arch := []
+	for i in 25:
+		var angle := PI*i/24.0
+		arch.append(eye + Vector3(0,0.025*sin(angle),0.018*cos(angle)))
+	return SailArt.buizen([path,arch],0.0026)
 
 
 static func _links(start: Vector3, end: Vector3) -> ArrayMesh:
@@ -274,6 +326,13 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 	for i in range(keys.size()):
 		var k: int = keys[i]
 		var m := BoatMaterials.voor_palet(k)
+		if k == 16:
+			if _plate_mat == null:
+				_plate_mat = _get_hull_material().duplicate()
+				_plate_mat.set_shader_parameter("u_plate",true)
+				_front_eye(src)
+				_plate_mat.set_shader_parameter("u_drill",_bow_eye == Vector3.ZERO)
+			m = _plate_mat
 		if k == 14:
 			m = BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur)
 		if k == 0 and part_name != "vhull" and part_name != "vhull_lo":
@@ -1072,7 +1131,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		jib_h += (old_tack - jib_t) * (0.015 / 0.985)
 	if not low_detail:
 		if _fok_chain == null:
-			var start := _chain_start(vm, jib_t, stem, model)
+			var start := _front_eye(vm) + Vector3.UP*0.025
 			_fok_chain = _links(start, jib_t) if start.distance_to(jib_t) > 0.004 else ArrayMesh.new()
 		if _fok_chain.get_surface_count() > 0:
 			var chain := MeshInstance3D.new()
@@ -1080,6 +1139,11 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 			chain.mesh = _fok_chain
 			chain.material_override = BoatMaterials.haal("beslag")
 			group.add_child(chain)
+			var shackle := MeshInstance3D.new()
+			shackle.name = "HarpSluiting"
+			shackle.mesh = _shackle(_front_eye(vm))
+			shackle.material_override = chain.material_override
+			group.add_child(shackle)
 	# Opgerolde fok-bundel op het voordek (zichtbaar tijdens/na oprollen)
 	var jroll_len := maxf(0.9, (jib_t.x - 0.12) - (mast_x + 0.12))
 	var jroll_piv := Node3D.new()

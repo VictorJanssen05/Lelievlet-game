@@ -1,6 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+uniform vec2 u_eyes[3];
+uniform float u_eye_radius = 0.0065;
+uniform bool u_plate = false;
+uniform bool u_drill = true;
 uniform float u_sheer[64];
 uniform float u_rail[64];
 uniform vec2 u_sx = vec2(-2.85, 0.1);
@@ -63,6 +67,18 @@ void fragment() {
 		NORMAL = normalize(NORMAL + tilt);
 	}
 
+	bool plate = u_plate || (v_loc.x > 2.58 && v_loc.x < 2.82 && abs(v_loc.z) < 0.019 && v_loc.y > 0.733);
+	if (plate) {
+		if (u_drill) {
+			for (int j=0; j<3; j++) {
+				if (distance(v_loc.xy, u_eyes[j]) < u_eye_radius) { discard; }
+			}
+		}
+		col = u_bei;
+		rough = 0.36;
+		cc = 0.24;
+		cc_r = 0.21;
+	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	METALLIC = metal;
