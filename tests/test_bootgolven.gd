@@ -38,7 +38,62 @@ func _max_band(bw: BoatWaves, u: float, behind: float, a0: float, a1: float) -> 
 		m = maxf(m, absf(bw.height_at(Vector2(x, y), 20.0, green)))
 	return m
 
+## Independently integrate z² times local draft over the horizontal projection
+## of the reference hull. A Gaussian exp(-r²/4A²) has transverse variance 2A².
+func _check_hull() -> void:
+	var model := ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+	var phys := BoatPhysics.new()
+	phys.load_config("res://data/vlet_physics.json")
+	phys.init_geometry(model)
+	var h := phys.hydro
+	var y := -h.rest_keel_depth - h.keel_y_local
+	var volume := 0.0
+	var moment := 0.0
+	const N := 48
+	for i in h.n_tris:
+		var a := h._v_local[h._tri_ia[i]]
+		var b := h._v_local[h._tri_ib[i]]
+		var c := h._v_local[h._tri_ic[i]]
+		var da := -h._tri_n[i].y * (b-a).cross(c-a).length() / (2.0*N*N)
+		for j in N:
+			for k in range(N-j):
+				for u in [1.0/3.0, 2.0/3.0]:
+					if j + k + 2.0*u >= N:
+						continue
+					var p: Vector3 = a + (b-a)*((j+u)/N) + (c-a)*((k+u)/N)
+					var dv := maxf(-p.y-y,0.0)*da
+					volume += dv
+					moment += dv*p.z*p.z
+	var bw := BoatWaves.new()
+	root.add_child(bw)
+	bw.setup(64)
+	var radius := sqrt(moment/(2.0*volume))
+	_ok(absf(radius-bw.footprint_a)<0.001, "drukbreedte uit romp: A = %.4f m" % radius)
+	var env := EnvState.new()
+	env.wind_speed = 0.0
+	env.rebuild_waves()
+	for roll in [0.0, 0.25, -0.25]:
+		var xf := Transform3D(Basis(Vector3.RIGHT, roll), Vector3(0,y,0))
+		h.integrate_hydrostatics(xf.origin, xf.basis, Vector3.ZERO, Vector3.ZERO, env)
+		bw.clear()
+		var sources := bw.player_sources(xf,h,0.016)
+		var total := 0.0
+		var center := Vector2.ZERO
+		for src in sources:
+			total += src.z
+			center += Vector2(src.x,src.y)*src.z
+		var sum_v := 0.0
+		for v in h.wave_volume:
+			sum_v += v
+		_ok(absf(sum_v-h.submerged_volume)<0.0001 and absf(total-h.total_mass/1000.0)<0.0001,
+			"volume en belasting bij %.1f graden" % rad_to_deg(roll))
+		if roll == 0.0:
+			_ok(absf(center.y/total)<0.001, "rechte romp heeft symmetrische druk")
+
+
 func _initialize() -> void:
+	_check_hull()
 	green = FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
 	_ok(green.size() == 384 * 256, "tabel geladen (%d waarden)" % green.size())
 

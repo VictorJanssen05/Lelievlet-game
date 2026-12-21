@@ -184,6 +184,51 @@ func player_sources(xf: Transform3D, hydro: HullHydrostatics, dt: float) -> Arra
 	return out
 
 
+## Steady wave resistance of the moving Gaussian pressure distribution.
+## Integrate the outgoing poles of omega² = g k tanh(kh) = (k dot U)².
+## The finite-depth residue is 1/(1-2kh/sinh(2kh)). D is pressure/(rho g)
+## in Fourier space [m³]. Integrate both port and starboard for a heeled hull.
+func pressure_drag(src: Array, vel: Vector2) -> float:
+	var speed := vel.length()
+	if speed < 0.01 or src.is_empty():
+		return 0.0
+	var axis := vel / speed
+	var center := Vector2(src[0].x,src[0].y)
+	var integral := 0.0
+	const N := 32
+	for i in N:
+		var theta := PI * ((float(i)+0.5)/N - 0.5)
+		var c := cos(theta)
+		var u := speed * c
+		if u*u >= 9.81*depth or 9.81*footprint_a/(u*u) > 4.0:
+			continue
+		var k := EigenGolf.golfgetal_stil(u,depth)
+		if not is_finite(k):
+			continue
+		var q := axis.rotated(theta) * k
+		var d := Vector2.ZERO
+		for p in src:
+			var phase := q.dot(Vector2(p.x,p.y)-center)
+			d += Vector2(cos(phase),sin(phase)) * p.z
+		var kh2 := 2.0*k*depth
+		var residue := 1.0 - kh2/sinh(kh2)
+		integral += k*k*k*c*d.length_squared()*exp(-2.0*pow(k*footprint_a,2.0))/residue
+	return RHO_W*9.81*integral/(2.0*N)
+
+
+## Linear wave power is quadratic in forcing. Do not radiate more steady
+## power than the hull resistance model takes out. Never amplify it.
+func radiating_sources(src: Array, vel: Vector2, resistance: float) -> Array:
+	var drag := pressure_drag(src, vel)
+	if resistance < 0.0 or drag <= resistance or drag < 1e-6:
+		return src
+	var ratio := sqrt(resistance/drag)
+	var result: Array[Vector3] = []
+	for p in src:
+		result.append(Vector3(p.x,p.y,p.z*ratio))
+	return result
+
+
 ## Sources of a boat seen from outside (AI boats): the same lelievlet, its weight spread along a 4.7 m
 ## waterline like a Wigley hull (1 - (2x/L)^2), 0.90 m3 (boat with two scouts).
 static func generic_sources(xf: Transform3D, vol: float = 0.90) -> Array[Vector3]:
@@ -226,6 +271,7 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 	for b in boats:
 		var id := str(b["id"])
 		var s := _slot_id.find(id)
+		var emitted: Array = b["press"]
 		if id == "self":
 			# Mean velocity over PROFILE_TAU: the surge and sway the wind waves give the hull (a few cm/s
 			# back and forth) are no change of course, and the steady wave system follows the mean.
@@ -236,14 +282,16 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 			_vel_hull = _vel_hull.lerp(v_now.rotated(-own_pose.z), k)
 			own_vel = _vel_hull.rotated(own_pose.z)
 			_t_last = t
+			if b.has("wave_n"):
+				emitted = radiating_sources(emitted, own_vel, float(b.wave_n))
 		if s < 0:
 			s = 0 if id == "self" else _slot_id.find("", 1)
 			if s < 0:
 				continue
 			previous[s] = null
 			_slot_id[s] = id
-			_fill_slot(s, b["press"], b["vel"], t)
-		_slot_press[s] = b["press"]
+			_fill_slot(s, emitted, b["vel"], t)
+		_slot_press[s] = emitted
 	if fresh:
 		_track_tex.update(_track_img)
 

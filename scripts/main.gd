@@ -865,7 +865,7 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
 	if own:
 		var vw := phys.get_world_velocity()
 		var bow := xf.basis.x
-		boats.append({"id": "self", "press": bw.player_sources(xf, phys.hydro, dt), "vel": Vector2(vw.x, vw.z),
+		boats.append({"id": "self", "wave_n": last_out.get("R_golf_N", -1.0), "press": bw.player_sources(xf, phys.hydro, dt), "vel": Vector2(vw.x, vw.z),
 			"pose": Vector3(xf.origin.x, xf.origin.z, atan2(bow.z, bow.x))})
 	var near: Array = []
 	for i in range(world_builder.ai_boats.size()):

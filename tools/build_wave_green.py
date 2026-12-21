@@ -27,7 +27,7 @@ from scipy.special import j0
 G = 9.81
 H = 2.0          # m, water depth of the Kralingse Plas around the sailing area (estimate)
 # Match the transverse second moment of the submerged upright 900 kg hull.
-# Gaussian var(z) = 2 A^2. See tests/test_golfdruk.gd.
+# Gaussian var(z) = 2 A^2. See tests/test_bootgolven.gd.
 A = 0.25449
 R_MAX, TAU_MAX = 60.0, 20.0
 NR, NT = 384, 256

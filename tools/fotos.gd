@@ -16,7 +16,7 @@ func run():
 		var pos=v.phys.pos
 		var bow=v.phys.get_forward_xz()
 		var port=Vector3.UP.cross(bow)
-		print("METING ",v.env.sim_time," ",pos," ",bow," ",v.phys.get_world_velocity()," ",bw.domain()," ",bw.on," ",bw._slot_press[0])
+		print("METING ",v.wave_n," ",v.env.sim_time," ",pos," ",bow," ",v.phys.get_world_velocity()," ",bw.domain()," ",bw.on," ",bw._slot_press[0])
 		for k in ["Menu","Boven","Boeg","Hek","Lij"]:
 			if k=="Hek":
 				v.camera.look_at_from_position(pos-bow*14+Vector3.UP*6,pos-bow*3,Vector3.UP)
