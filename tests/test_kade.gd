@@ -85,7 +85,7 @@ func _run() -> void:
 		_assert(site.blocked(g.x, g.y), "gebouw op a %.0f, d %.0f is dicht" % [pt.x, pt.y])
 	for pt: Vector2 in [Vector2(20.0, -40.0), Vector2(14.0, -28.0), Vector2(9.0, -24.0), Vector2(10.0, -3.0), Vector2(8.0, -8.3), Vector2(16.0, -12.0)]:
 		var g := site.to_world(pt.x, pt.y)
-		_assert(not site.blocked(g.x, g.y), "vrije loop op a %.0f, d %.0f (poort, erf, ingang, vlonder)" % [pt.x, pt.y])
+		_assert(not site.blocked(g.x, g.y), "vrije loop op a %.0f, d %.0f (poort, erf, ingang, kade)" % [pt.x, pt.y])
 	# Erf naar de foto's: onder de overkapping lopen, langs de paaltjes de helling op naar het welpenlokaal
 	for pt: Vector2 in [Vector2(23.8, -32.0), Vector2(25.5, -34.8), Vector2(20.5, -39.9), Vector2(9.2, -37.6)]:
 		var g := site.to_world(pt.x, pt.y)
