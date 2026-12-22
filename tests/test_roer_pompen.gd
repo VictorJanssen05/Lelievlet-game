@@ -80,5 +80,29 @@ func _initialize() -> void:
 			c.step({"rudder": c.rudder, "free_helm": true, "sheet": 1.0, "jib_sheet": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "board": 1.0}, env4, null, STAP)
 			var verschil := BoatPhysics.ROER_CP_DRAAI * (b.rudder_stock_moment_Nm - c.rudder_stock_moment_Nm)
 			_ok(verschil * b.rudder_rate < 0.0, "bij %.0f m/s remt het water de zwaai (%.0f Nm bij %.1f rad/s)" % [vaart, verschil, b.rudder_rate])
+
+		# 5. roer plat vastgehouden: geen verplaatst water, geen pompkracht, en de boot krijgt er geen energie bij,
+		#    of hij nu stilligt, vaart, deinst of om zijn as draait
+		for geval: Array in [[0.0, 0.0], [1.0, 0.0], [-0.5, 0.0], [0.0, 0.5]]:
+			var env5: EnvState = _make_sim(0.01)["env"]
+			var d := _boot(soort, 0.0)
+			for i in 60 * 6:
+				_stap(d, env5, 1.0)
+			d.u = geval[0]; d.v = 0.0; d.r = geval[1]
+			var pomp := 0.0; var water := 0.0; var werk := 0.0
+			for i in 60 * 10:
+				_stap(d, env5, 1.0)
+				pomp = maxf(pomp, d.roer_pompkracht.length())
+				water = maxf(water, d.roer_water_m3s)
+				werk += (float(d.telemetry["roer_Fx_N"]) * d.u + float(d.telemetry["roer_Fport_N"]) * d.v + float(d.telemetry["roer_gier_Nm"]) * d.r) * STAP
+			_ok(pomp < 0.5 and water < 1e-3 and werk < 0.1,
+					"roer plat, vaart %.1f m/s, draai %.1f rad/s: pompkracht %.2f N, water %.3f l/s, arbeid op de boot %.1f J" % [geval[0], geval[1], pomp, water * 1000.0, werk])
+		var env6: EnvState = _make_sim(0.01)["env"]
+		var z := _boot(soort, 0.0)
+		var meest := 0.0; var liter := 0.0
+		for i in 60:
+			_stap(z, env6, 1.0)
+			meest = maxf(meest, z.roer_pompkracht.length()); liter = maxf(liter, z.roer_water_m3s * 1000.0)
+		_ok(meest > 20.0 and liter > 10.0, "roer verplaatsen geeft wel kracht: %.0f N bij hooguit %.0f l/s" % [meest, liter])
 	print("DONE %s" % ("FAIL" if _fout > 0 else "OK"))
 	quit(1 if _fout > 0 else 0)
