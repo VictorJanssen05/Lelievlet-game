@@ -546,6 +546,30 @@ func solve(
 	var slot_active := jib_active and jib_mode == "normal"
 	mast_bubble_deficit = lerpf(0.11, 0.03, clampf(slot_downwash_main_deg / 3.2, 0.0, 1.0)) if slot_active else 0.11
 
+	# Wind shadow of a separated mainsail (the potential-flow VLM cannot see a separated wake).
+	# Behind a sail with separated flow (a run, the main square to the wind) the air is slowed: the
+	# near wake of a flat plate normal to the flow keeps ~0.4 U (Hoerner, Fluid-Dynamic Drag 3-14), so
+	# the deficit is ~0.6 U, spreading ~0.15 x distance. A jib in that wake gets little wind; held out
+	# on the other side ("fok over", goosewinged) it is out of the shadow. Attached flow (close-hauled)
+	# has no such wake: the slot effect is already in the coupled VLM, so the deficit scales with the
+	# separated share of the main from the last step.
+	var main_sep := 0.0
+	for s in n_main_v:
+		main_sep += 1.0 - clampf(strip_f_sep[s], 0.0, 1.0)
+	main_sep /= maxf(float(n_main_v), 1.0)
+	var shadow_on := main_sep > 0.05 and jib_active and n_main > 0
+	var w_m := Vector3.ZERO
+	var cell_m := 0.0
+	if shadow_on:
+		var c_m := Vector3.ZERO
+		for km in range(n_main):
+			c_m += Vector3(_col_xyz[km * 3], _col_xyz[km * 3 + 1], _col_xyz[km * 3 + 2])
+		c_m /= float(n_main)
+		var wv: Vector3 = wind_fn.call(c_m)
+		w_m = wv.normalized() if wv.length() > 0.3 else Vector3.ZERO
+		cell_m = sqrt(8.15 / float(n_main))   # main panel size (m)
+		shadow_on = w_m != Vector3.ZERO
+
 	# Pass 1: Evaluate true 3D apparent wind MINUS live FSI cloth velocity & mast bubble wake
 	var v_inf := PackedVector3Array()
 	v_inf.resize(n)
@@ -564,6 +588,18 @@ func solve(
 			vi -= vp * 0.60
 		if is_main and pi == 0:
 			vi *= (1.0 - mast_bubble_deficit)
+		if shadow_on and not is_main:
+			var p_k := Vector3(_col_xyz[k3], _col_xyz[k3 + 1], _col_xyz[k3 + 2])
+			var s_max := 0.0
+			for km in range(n_main):
+				var d := p_k - Vector3(_col_xyz[km * 3], _col_xyz[km * 3 + 1], _col_xyz[km * 3 + 2])
+				var along := d.dot(w_m)
+				if along <= 0.05 or along > 8.0:
+					continue
+				var lat := (d - w_m * along).length()
+				var hw := cell_m * 0.5 + 0.15 * along
+				s_max = maxf(s_max, exp(-(lat * lat) / (hw * hw)))
+			vi *= 1.0 - 0.6 * main_sep * s_max
 		v_inf[k] = vi
 		if _panel_active[k] == 0:
 			_rhs[k] = 0.0

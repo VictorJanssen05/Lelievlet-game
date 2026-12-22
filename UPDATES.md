@@ -48,6 +48,38 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Botsen met andere boten: relatieve snelheid (Claude)
+- Een andere boot werd bij contact behandeld als een stilliggende steiger: demping en wrijving rekenden met je eigen vaart. Twee boten die na een botsing tegen elkaar aan doorvaren remden elkaar daardoor op het raakpunt af, met een draaimoment als gevolg. Nu rekent het contact met de snelheid t.o.v. de andere boot (server en voorspelling bij de speler). Daardoor zijn de krachten op beide boten ook gelijk en tegengesteld.
+
+### 2026-12-21 — Fok over, vuile wind tussen boten, vaste wedstrijdwind, roerdrukpunt (Claude)
+- **Fok over (was "bak")**: de fok voelt nu de windschaduw van het grootzeil. Op ruime wind staat het grootzeil overtrokken en daarachter blijft maar ~40% van de wind over (Hoerner, plaat dwars op de stroming). Fok aan dezelfde kant: weinig wind; fok over aan de andere kant: vrije wind. Op 160° ruim met het grootzeil aan lij: 1,73 → 1,89 m/s met fok over. In alle teksten heet het nu "fok over (loefschoot)".
+- **Vuile wind tussen boten**: de echte bootfysica (BoatPhysics) voelt nu de verstoring van andere zeilboten (Gentry 1971: lijboeg, vuile wind, voor de boeg; zelfde model als de AI-boten). Op de server voor alle spelers onderling, alleen op de AI-boten.
+- **Zeilen van anderen**: de stand bevat nu hoe vol of slap grootzeil en fok echt staan (uit de doekvulling) en de fokkracht. Protocol naar versie 2 (server werkt zichzelf bij).
+- **Wedstrijdwind**: wedstrijdzeilen (parkoersen) en races op de server waaien altijd windkracht 5 (8,6 m/s), overal gelijk: geen vlagen, geen luwte onder de wal, geen winddraaiing.
+- **Drukweergave**: op ruime wind (schijnbare wind achterlijker dan 110°) heet een overtrokken zeil "Drukzeil" (violet) in plaats van "Te strak" (rood).
+- **Stroomlijnen**: starten over de breedte van beide zeilen, dus ook langs een grootzeil dat ver uit staat.
+- **Roerdrukpunt**: zelfde bladvorm als voor het gewicht (3D-model): het blad begint een paar cm achter de schuine as, drukpunt = voorlijk + 25% koorde (~0,19 m i.p.v. 0,13 m). Het water houdt het losse roer daardoor sterker recht.
+
+### 2026-12-21 — Fok bak = andere kant aantrekken (twee fokkenschoten) (Claude)
+- **Wat:** de fok heeft twee schoten, één door elk leioog bij de want. "Bak" (F) zet de schoothoek niet meer met een trucje op de loefkant: de bemanning laat de lijschoot los en trekt de loefschoot aan (`sail_cloth.gd`: dezelfde touwlengte naar het loef-leioog). Q/E trimt die schoot; vier je hem, dan kan de fok terugwaaien. Gaat de boeg door de wind, dan is het weer de lijschoot (fok aan).
+- **`boat_physics.gd`:** bij F gaat de schoot altijd naar de loefkant (eerst alleen binnen 25° van de wind).
+- **Gemeten (6,2 m/s):** schoot strak, groot los, roer los: afvallen tot ~135°; overstag en dan fok andere kant + roer naar lij: bijliggen op ~65–70° van de wind, 0,4 m/s.
+- **Teksten:** toets, controller en boordpaneel heten nu "lijschoot / andere kant (bak)".
+
+### 2026-12-21 — Losse helmstok ook bij samen zeilen en in het Manoeuvre-Lab (Claude)
+- **Wat:** zonder stuurinput hangt de helmstok nu overal los, zoals bij vrij zeilen. Eerst hield samen zeilen (`main.gd`) en het Manoeuvre-Lab het roer recht vast, waardoor de boot daar niet loefgierig leek.
+- **Netwerk:** `free_helm` gaat mee in de bediening (bit 5 van de vlaggen in `net_protocol.gd`), zodat server en speler hetzelfde rekenen.
+- **Tests:** `test_manoeuvre_lab` slaagt; `test_net` alleen de bekende timingfouten.
+
+### 2026-12-21 — Slingeren onderzocht, extra gierdemping weg (Claude)
+- **Wat:** `dynamica.gierdemping` 50 → 0 in `vlet_physics.json`: dat was de enige verzonnen dempingsterm. De draaidemping komt nu alleen uit romp-dwarsstroming, het losse roer en de zeilen.
+- **Gemeten (grootzeil los, fok strak, helmstok los, 6,2 m/s):** 60° → 122° → 102° → rust rond 110°. Arbeid tijdens de slinger: los roer −30 J, grootzeil −21 J, dwarsstroom −9 J, Munk +19 J, fok +18 J. Een blijvende slinger komt niet vanzelf uit de fysica; in het echt waarschijnlijk door vlagen, golven en bemanning.
+
+### 2026-12-21 — Knikspant-romp bij helling (Claude)
+- **Wat:** de zijkracht van de romp (`romp_lateraal` in `boat_physics.gd`) rekent nu met het live ondergedompelde profiel van het 3D-model (`hydro.lateral_area_live`), geprojecteerd op het verticale vlak. Bij helling duikt de lij-kim en telt de platte bodem mee; de diepgang is het diepste punt (lij-kim) in plaats van kieldiepte × cos(helling). Geen extra factor: de config-waarde geldt rechtop, de rest volgt uit de geometrie.
+- **Gemeten aan de wind, 8,6 m/s:** profiel ×1,01 / ×1,22 / ×1,74 bij gewicht loef / midden / lij (helling 1,5° / 12° / 27°). Drift 14,3° / 14,1° / 18,9° (was 15,0° / 15,8° / 25,3°). Roer nodig bij gewicht aan lij 0,10 (was ~0,02): meer loefgierig, en trager.
+- **Test:** `test_weather_helm` "heel trend" mag per stap 3 Nm zakken; bij 45° blijft de loefgierigheid nu ~gelijk (26 → 24 Nm).
+
 ### 2026-12-21 — Stromingszeil en drukzeil: overtrek met hysterese (Claude)
 - **Wat:** in `sail_vlm.gd` legt overtrokken stroming pas weer aan als de invalshoek ~4° onder de overtrekhoek zakt, en dat aanleggen gaat 2× trager dan loslaten (McCroskey 1981; Sheng, Galbraith & Coton 2008). Een te dicht getrokken zeil (drukzeil) blijft dus overtrokken tot je viert; soepel aantrekken houdt een stromingszeil.
 - **Doekbolling met richting:** een zeil dat binnenstebuiten of plat klappert vult zich pas weer bij een grotere invalshoek.

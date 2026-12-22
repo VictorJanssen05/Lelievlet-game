@@ -1331,7 +1331,12 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 			_hold_tiller(parts, sl, float(c["s"]))
 
 
-static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, stall: float) -> Color:
+static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, stall: float, ruim: bool = false) -> Color:
+	# Violet = drukzeil (schijnbare wind achterlijker dan 110 graden): the main stands against the shroud, the
+	# flow is separated and the sail pushes by pressure (drag). Easing cannot reattach it, so this is not
+	# "te strak". Brighter = more pressure difference across the cloth.
+	if ruim and stall > 0.30:
+		return Color(0.42, 0.30, 0.78).lerp(Color(0.86, 0.52, 1.0), clampf(absf(dp_lee) / 20.0, 0.0, 1.0))
 	# Deep cyan/blue = backwinding (bakken, Δp < 0)
 	if backwind > 0.12 or dp_lee < -0.5:
 		var t_bw := clampf(maxf(backwind, -dp_lee / 18.0), 0.0, 1.0)
@@ -1339,7 +1344,7 @@ static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, s
 	# Pale cream/yellow = luffing / fluttering (klapperen, Δp ≈ 0)
 	if luff > 0.42:
 		return Color(0.60, 0.92, 0.40).lerp(Color(1.0, 0.95, 0.55), clampf((luff - 0.42) / 0.58, 0.0, 1.0))
-	# Red/orange = stalled / separated (overtrek)
+	# Red/orange = stalled / separated while easing would help (overtrek: te strak)
 	if stall > 0.30:
 		return Color(1.0, 0.68, 0.14).lerp(Color(1.0, 0.18, 0.12), clampf((stall - 0.30) / 0.55, 0.0, 1.0))
 	# Vibrant emerald green -> bright lime = healthy attached aerodynamic lift!
@@ -1347,7 +1352,7 @@ static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, s
 	return Color(0.10, 0.52, 0.35).lerp(Color(0.18, 0.96, 0.45), lift_t)
 
 
-static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: SailVLM, panel_offset: int, heatmap_blend: float, hoist: float = 1.0, spars: Dictionary = {}) -> void:
+static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: SailVLM, panel_offset: int, heatmap_blend: float, hoist: float = 1.0, ruim: bool = false, spars: Dictionary = {}) -> void:
 	# Smoothly upsample FSI cloth node grid (cloth.nu x cloth.nv) onto the 14x12 visual sail mesh + per-panel VLM pressure colors!
 	var c_nu := cloth.nu
 	var c_nv := cloth.nv
@@ -1371,7 +1376,7 @@ static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: 
 	for j in range(c_nv):
 		for i in range(c_nu):
 			var k := panel_offset + j * c_nu + i
-			p_cols[j * c_nu + i] = _panel_pressure_color(vlm.panel_dp_lee[k], vlm.panel_luff[k], vlm.panel_backwind[k], vlm.panel_stall[k])
+			p_cols[j * c_nu + i] = _panel_pressure_color(vlm.panel_dp_lee[k], vlm.panel_luff[k], vlm.panel_backwind[k], vlm.panel_stall[k], ruim)
 
 	var n_v := (SAIL_NU + 1) * (SAIL_NV + 1)
 	var verts := PackedVector3Array()
@@ -1520,16 +1525,31 @@ func _update_slot_streamlines(parts: Dictionary, phys: BoatPhysics) -> void:
 	parts["streamlines_vhat"] = v_hat
 	var perp := Vector3(-v_hat.z, 0.0, v_hat.x) * phys.side  # + = toward leeward
 
-	# 6 calm streamlines: 2 heights x 3 lateral tracks (windward, through the slot, leeward)
+	# Calm streamlines at 2 heights, spread across BOTH sails as the wind sees them: on a run the main
+	# stands far out to the side, so the tracks must cover the main as well as the jib (and the slot).
 	var heights: Array[float] = [1.8, 3.0]
-	var offsets: Array[float] = [-0.45, 0.12, 0.72]
-	var anchor := Vector3(1.55, 0.0, 0.0)
-
 	for h_y in heights:
-		for lat in offsets:
-			var pt := Vector3(anchor.x, h_y, 0.0) - v_hat * 2.1 + perp * lat
+		var o := Vector3(phys.mast_x_local, h_y, 0.0)
+		var lat_min := 1e9
+		var lat_max := -1e9
+		var up_min := 1e9
+		for cl: SailCloth in [phys.main_cloth, phys.jib_cloth]:
+			if cl == null:
+				continue
+			for p: Vector3 in cl.pos:
+				if absf(p.y - h_y) > 0.7:
+					continue
+				var d := p - o
+				lat_min = minf(lat_min, d.dot(perp)); lat_max = maxf(lat_max, d.dot(perp))
+				up_min = minf(up_min, d.dot(v_hat))
+		if lat_min > lat_max:
+			lat_min = -0.45; lat_max = 0.72; up_min = 0.0
+		var n_tr := 5
+		for tr in range(n_tr):
+			var lat := lerpf(lat_min - 0.35, lat_max + 0.35, float(tr) / float(n_tr - 1))
+			var pt := o + perp * lat + v_hat * (up_min - 1.2)
 			var dir_prev := v_hat
-			for s_i in range(36):
+			for s_i in range(44):
 				var v_free := phys.eval_wind_at_local(pt)
 				var v_tot := vlm.eval_velocity_at(pt, v_free)
 				var spd := v_tot.length()
@@ -1626,8 +1646,10 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 				(jbands[jbi] as MeshInstance3D).visible = jroll_clamped >= (0.45 if jbi == 0 else 0.80)
 	var jib_node: Node3D = parts["jib"]["node"]
 	jib_node.visible = not (show_jroll and jroll_clamped >= 0.96)
-	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend, phys.main_hoist, parts if parts.get("gaff_mi") != null else {})
-	_update_fsi_sail_mesh(parts["jib"], phys.jib_cloth, phys.vlm, phys.vlm.n_main, hm_blend, phys.jib_hoist)
+	var aw := phys.eval_wind_at_local(Vector3(phys.mast_x_local, 2.5, 0.0))
+	var ruim := aw.length() > 0.3 and -aw.x / aw.length() < cos(deg_to_rad(110.0))   # schijnbare wind van achter 110 graden
+	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend, phys.main_hoist, ruim, parts if parts.get("gaff_mi") != null else {})
+	_update_fsi_sail_mesh(parts["jib"], phys.jib_cloth, phys.vlm, phys.vlm.n_main, hm_blend, phys.jib_hoist, ruim)
 
 	# Live Jib Sheet Rope to movable fairlead car
 	if parts.has("jib_sheet_im"):
@@ -1700,7 +1722,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 				if absf(len_a) < 0.04:
 					len_a = 0.05 * (1.0 if dp_n >= 0.0 else -1.0)
 				var p1 := p0 + n_vec * len_a
-				var col := _panel_pressure_color(vlm.panel_dp_lee[k], vlm.panel_luff[k], vlm.panel_backwind[k], vlm.panel_stall[k])
+				var col := _panel_pressure_color(vlm.panel_dp_lee[k], vlm.panel_luff[k], vlm.panel_backwind[k], vlm.panel_stall[k], ruim)
 				im.surface_set_color(col)
 				im.surface_add_vertex(p0)
 				im.surface_set_color(col)

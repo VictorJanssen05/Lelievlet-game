@@ -167,6 +167,12 @@ var obstacles: Array = []
 ## Vaste obstakels van de wereld (kademuren, steigers en afgemeerde boten bij Maasgroep 18,
 ## uit MaasgroepSite.obstacles()). Zelfde formaat als `obstacles`; parkoersen laten deze staan.
 var static_obstacles: Array = []
+## Andere zeilboten in de buurt, [{x, z, yaw}] in de Godot-wereld. Hun zeilen verstoren de wind die jouw
+## zeilen voelen (Gentry 1971: lijboeg, vuile wind, voor de boeg; P4Fleet). Leeg = vrije wind.
+var fleet: Array = []
+var fleet_zone := ""        # in welke verstoorde zone van een andere boot je zit ("" = vrije wind)
+var fleet_speed := 1.0      # windsnelheid t.o.v. vrije wind
+var fleet_shift_deg := 0.0  # windrichting t.o.v. vrije wind (+ = ruimer)
 ## WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
 ## naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
 signal impact(speed: float, kind: String, point: Vector2)
@@ -697,6 +703,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var ws_local := env.wind_speed * gust
 	var target_wx := wv_world.x * ws_local
 	var target_wz := wv_world.y * ws_local
+	# Andere boten: hun zeilen buigen de stroming af en laten een zog achter (Gentry). Zelfde model als de AI-boten.
+	fleet_zone = ""; fleet_speed = 1.0; fleet_shift_deg = 0.0
+	if not fleet.is_empty():
+		var others: Array = []
+		for o: Dictionary in fleet:
+			others.append({"X": -float(o["z"]), "Y": float(o["x"]), "psi": PI * 0.5 - float(o["yaw"])})
+		var fw := P4Fleet.apply(-target_wz, target_wx, -pos.z, pos.x, PI * 0.5 - yaw, others)
+		target_wx = float(fw["y"]); target_wz = -float(fw["x"])
+		fleet_zone = str(fw["zone"]); fleet_speed = float(fw["speed_scale"]); fleet_shift_deg = rad_to_deg(float(fw["angle_shift"]))
 	var first_wind := not _aw_init
 	if first_wind:
 		awx_world = target_wx
@@ -749,12 +764,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# Sail side hysteresis (3 deg)
 	if (gamma0 < -deg_to_rad(3.0) and zeilkant_main == -1) or (gamma0 > deg_to_rad(3.0) and zeilkant_main == 1):
 		zeilkant_main = -zeilkant_main
-	# "Bak": the jib sheet stays made fast on the side the jib is on now (the old sheet is not let go).
-	# The jib does not change sides; it only becomes backed once the bow has passed through the wind,
-	# exactly like holding the jib aback in a tack or when heaving to. Before that it draws normally.
-	# In irons (bow within ~25 deg of the wind, jib flogging) "bak" means the crew pushes the clew to
-	# windward by hand, so the bow falls off. Either way the side is fixed from that moment on.
-	if jib_mode == "bak" and _prev_jib_mode != "bak" and absf(gamma0) < deg_to_rad(25.0):
+	# "Bak" = haul the jib sheet on the OTHER side: the crew lets the lee sheet go and pulls the
+	# windward one. The sheeted side is windward from that moment and stays there (the bow may pass
+	# through the wind: then that sheet is the lee sheet again and the jib simply draws, mode normal).
+	# The jib sheet length (jib_sheet) now trims that windward sheet; the cloth does the rest.
+	if jib_mode == "bak" and _prev_jib_mode != "bak":
 		zeilkant_jib = 1 if gamma0 >= 0.0 else -1
 	_prev_jib_mode = jib_mode
 	if jib_mode != "bak":
@@ -974,14 +988,24 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# Hull lateral foil (CLR shifts forward when bow is pushed down -> realistic trim-helm coupling!)
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
-	# lateral area of the hull grows with the immersed depth (area ~ length x draft)
-	var opp_rl := float(rl_cfg["oppervlak_m2"]) * draft_fac
-	# For side force the span is vertical. Mirror the immersed draft at the waterline.
-	var ar_rl := (2.0 * pow(float(rl_cfg["diepte_m"]) * draft_fac, 2.0) * absf(cphi) / opp_rl) if opp_rl > 1e-4 else 0.0
+	# Hard-chine hull (knikspant): the side profile the water sees is the live projection of the
+	# immersed 3D mesh on the world-vertical plane (hydro.lateral_area_live). Heeled, the flat bottom
+	# and the dipping lee chine add to it, the rising weather chine takes away. The configured area
+	# holds upright at the design float and scales with that live projection; the span is the live
+	# deepest point below the water (the lee chine when heeled), not the keel depth x cos(heel).
+	var lat_fac := clampf(hydro.lateral_area_live / maxf(hydro.lateral_area_rest, 1e-3), 0.0, 3.0)
+	var span_fac := clampf(hydro.draft_live / maxf(hydro.draft_rest, 0.05), 0.0, 3.0)
+	var opp_rl := float(rl_cfg["oppervlak_m2"]) * lat_fac
+	var span_rl := float(rl_cfg["diepte_m"]) * span_fac
+	# Both area and span are already vertical projections, so no extra cos(heel): AR = 2 s^2 / A
+	# (Fossati eq. 2.37, the water surface as mirror plane).
+	var ar_rl := (2.0 * span_rl * span_rl / opp_rl) if opp_rl > 1e-4 else 0.0
 	var x_rl := float(rl_cfg["x"]) + hydro.lateral_centre.x - hydro.lateral_rest_x
 	var y_rl := (basis * (Vector3(x_rl - 2.85, hull_y, hydro.lateral_centre.z) - cg_l)).dot(port)
 	var uxrl := u_water - r * y_rl
-	var uyrl := (v_water + r * (x_rl - x_cg_vs) - p_roll * diep) * cphi
+	# The profile lies in the world-vertical plane, so the cross-flow is the horizontal sway
+	# velocity itself (the centreboard, a tilted plate, sees v x cos(heel) instead).
+	var uyrl := v_water + r * (x_rl - x_cg_vs) - p_roll * diep
 	var vl_rl := sqrt(uxrl * uxrl + uyrl * uyrl)
 	var fr_val := 0.0
 	if vl_rl >= 1e-4 and ar_rl > 0.0 and in_water > 0.5:
@@ -993,10 +1017,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fx_rl := q_rl * (-cdcl_rl.y * ex + sg_rl * cdcl_rl.x * ey)
 		var fh_rl := q_rl * (-cdcl_rl.y * ey - sg_rl * cdcl_rl.x * ex)
 		fr_val = fh_rl
-		var fy_rl := fh_rl * cphi
+		var fy_rl := fh_rl
 		romp_lateraal_fx = fx_rl; romp_lateraal_fy = fy_rl
 		fx_tot += fx_rl; fy_tot += fy_rl
-		k_tot += y_rl * (fh_rl * sphi) - diep * fy_rl
+		k_tot += -diep * fy_rl
 		var dn_rl := (x_rl - x_cg_vs) * fy_rl - y_rl * fx_rl
 		n_tot += dn_rl; water_fy += fy_rl; water_n += dn_rl; water_yfx += y_rl * fx_rl
 		yaw_parts["romp_lat"] = dn_rl; yaw_parts["romp_lat_fy"] = fy_rl; yaw_parts["romp_lat_x"] = x_rl - x_cg_vs
@@ -1044,8 +1068,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var ax_ro := rudder_stock_axis_model
 	var axis_pt := rudder_stock_point_model + ax_ro * ((cp_y - rudder_stock_point_model.y) / (ax_ro.y if absf(ax_ro.y) > 0.2 else 0.2))
 	var aft_perp := (Vector3(-1.0, 0.0, 0.0) - ax_ro * ax_ro.dot(Vector3(-1.0, 0.0, 0.0))).normalized()
-	var koorde_ro := float(ro_cfg.get("koorde_m", 0.53))
-	var cp_lever := aft_perp * koorde_ro * (0.25 + 0.25 * rudder_sep)
+	# Same blade geometry as the weight (ROER_MASSA, from the 3D model): the blade's area centre lies
+	# ~0.30 m from the raked hinge axis, so its leading edge sits a few cm behind the axis (pintle straps).
+	# Mean immersed chord = area / depth. CP = leading edge + 25% chord (attached) .. 50% (stalled).
+	var koorde_ro := float(ro_cfg["oppervlak_m2"]) / maxf(float(ro_cfg["diepte_m"]), 0.05)
+	var blad_r: Vector3 = (ROER_MASSA[0][1] as Vector3) - rudder_stock_point_model
+	var blad_d := (blad_r - ax_ro * blad_r.dot(ax_ro)).length()
+	var voorlijk := maxf(0.0, blad_d - 0.5 * koorde_ro)
+	var cp_lever := aft_perp * (voorlijk + koorde_ro * (0.25 + 0.25 * rudder_sep))
 	var rudder_cp_model := axis_pt + Basis(ax_ro, ROER_CP_DRAAI * roer_vs) * cp_lever
 	var rudder_cp_world := pos + basis * rudder_cp_model
 	var rudder_arm := rudder_cp_model - cg_l
@@ -1197,7 +1227,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var n := d_vec / dist                       # van steiger naar boot
 		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z)
 		# Snelheid van het contactpunt: omega x rel met omega = (0, r, 0) → (r*rel_z, 0, -r*rel_x)
-		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x)
+		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - (ob.get("v", Vector2.ZERO) as Vector2)   # t.o.v. de ander (steiger: 0)
 		var vn := v_pt.dot(n)                       # < 0 = nadert de steiger
 		if not touching and not in_contact:
 			_register_impact(maxf(0.0, -vn), "steiger", cp[1])

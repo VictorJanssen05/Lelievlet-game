@@ -431,7 +431,7 @@ func step_cloth(
 			var target_pt := base_chord_pt + row_n * (row_depth * airfoil_prof)
 
 			# Jib lead car aft opens upper jib leech twist (widens upper slot); forward closes upper leech!
-			if is_jib and jib_mode == "normal" and i == nu and j >= 1:
+			if is_jib and jib_mode != "los" and i == nu and j >= 1:
 				var twist_off := lerpf(-0.07, 0.18, jib_lead) * v_frac * lee_side
 				target_pt.z += twist_off
 
@@ -486,12 +486,10 @@ func step_cloth(
 		# Jib clew sheet rope constraint to movable gunwale fairlead car!
 		if is_jib:
 			var clew_idx := nu  # j = 0, i = nu
-			if jib_mode == "bak":
-				# Backed jib pulled firmly to WINDWARD gunwale (jib_lead_side = windward!) to push bow off wind!
-				var target_bak := Vector3(jib_clew_ref.x + 0.15, maxf(0.90, jib_clew_ref.y), jib_lead_side * 0.84)
-				pos[clew_idx] = pos[clew_idx].lerp(target_bak, 0.60)
-				jib_rope_taut = true
-			elif jib_mode != "los":
+			# Two jib sheets, one through each shroud lead. "Bak" is no special shape: the crew hauls the
+			# OTHER (windward) sheet, so lead_pt is on the windward side (jib_lead_side = the sheeted side)
+			# and the same rope of length rope_len holds the clew there. Ease it and the jib can blow back.
+			if jib_mode != "los":
 				var c_p := pos[clew_idx]
 				var to_c := c_p - lead_pt
 				var d := to_c.length()

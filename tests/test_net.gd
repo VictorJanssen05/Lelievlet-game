@@ -132,10 +132,12 @@ func _wereld() -> void:
 			ok = ok and (a == b or p.distance_to(w.boten[b]["phys"].pos) > 6.0)
 	_assert(ok, "acht startplekken op het water, vrij van elkaar")
 
-	# meerdere kernen of niet, de uitkomst moet gelijk zijn
+	# meerdere kernen of niet, de uitkomst moet gelijk zijn. De boten verstoren elkaars wind (vuile wind,
+	# lijboeg), dus vergelijk met een tweede wereld met dezelfde acht boten: de volgorde waarin de
+	# kernen de boten rekenen mag niets uitmaken.
 	var solo := NetWereld.new()
-	solo.nieuwe_boot(13)
-	solo.boten[13]["phys"].reset_state(w.boten[13]["phys"].pos.x, w.boten[13]["phys"].pos.z, w.startplek(3)["koers"])
+	for i in NetProtocol.MAX_SPELERS:
+		solo.nieuwe_boot(i + 10)
 	var t0 := Time.get_ticks_usec()
 	for i in 600:
 		w.stap()
@@ -143,7 +145,7 @@ func _wereld() -> void:
 	for i in 600:
 		solo.stap()
 	var d: float = solo.boten[13]["phys"].pos.distance_to(w.boten[13]["phys"].pos)
-	_assert(d < 1e-4, "acht boten tegelijk rekenen geeft dezelfde uitkomst als één boot (%.6f m)" % d)
+	_assert(d < 1e-4, "acht boten tegelijk rekenen geeft twee keer dezelfde uitkomst (%.6f m)" % d)
 	print("     8 boten: %.1f ms per stap (beschikbaar: 16,7 ms)" % ms)
 
 	# botsen: twee boten recht op elkaar af

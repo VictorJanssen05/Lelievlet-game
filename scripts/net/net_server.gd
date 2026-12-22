@@ -58,6 +58,10 @@ func start(instellingen: Dictionary = {}) -> Error:
 	race = NetRace.new() if inst["soort"] == "race" else null
 	wereld = NetWereld.new()
 	wereld.windstand = clampi(int(inst["wind"]), 0, NetWereld.WINDKRACHT.size() - 1)
+	if race != null:
+		# Wedstrijd: windkracht 5, overal dezelfde wind (geen vlagen, luwte of winddraaiing).
+		wereld.windstand = NetWereld.RACE_WINDSTAND
+		wereld.env.gust_enabled = false
 	NetWereld.zet_wind(wereld.env, wereld.lake, wereld.windstand, float(inst["wind_van"]))
 	_enet = ENetMultiplayerPeer.new()
 	var fout := _enet.create_server(int(inst["poort"]), int(inst["max"]) + 2, 2)
@@ -359,6 +363,8 @@ func _opdracht(id: int, d: Dictionary) -> void:
 
 
 func zet_wind(stand: int, van: float) -> void:
+	if race != null:
+		stand = NetWereld.RACE_WINDSTAND
 	_allen(NetProtocol.pak(NetProtocol.WIND, wereld.plan_wind(stand, van)))
 	if spelers.is_empty():
 		wereld.klok_terug()   # de klok staat stil, dus meteen instellen

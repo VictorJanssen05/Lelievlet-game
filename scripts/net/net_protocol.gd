@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 1
+const VERSIE := 2
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -29,7 +29,7 @@ const FOK := ["normal", "bak", "los"]
 ## Stand van een boot als losse getallen. De volgorde is de volgorde op de lijn.
 const STAND_FLOATS := ["x", "y", "z", "yaw", "pitch", "phi", "u", "v", "r", "p", "vy", "q"]
 const STAND_KLEIN := ["boom", "jib", "rudder", "board", "main_hoist", "jib_hoist"]   # x 10000 in 16 bits
-const STAND_BYTES := 72
+const STAND_BYTES := 75
 
 
 # ---------------------------------------------------------------- bediening
@@ -61,9 +61,10 @@ static func pak_invoer(st: Dictionary) -> PackedByteArray:
 	b.encode_u8(16, maxi(0, FOK.find(str(st.get("jib_mode", "normal")))))
 	b.encode_u8(17, clampi(int(st.get("crew_count", 2)), 2, 4))
 	var vlag := 0
-	for i in 5:
+	for i in 6:
 		var aan: bool = [float(st.get("board", 1.0)) > 0.5, float(st.get("main_hoist", 1.0)) > 0.5,
-			float(st.get("jib_hoist", 1.0)) > 0.5, bool(st.get("auto_hike", true)), bool(st.get("bailing", false))][i]
+			float(st.get("jib_hoist", 1.0)) > 0.5, bool(st.get("auto_hike", true)), bool(st.get("bailing", false)),
+			bool(st.get("free_helm", false))][i]
 		vlag |= int(aan) << i
 	b.encode_u8(18, vlag)
 	return b
@@ -88,6 +89,7 @@ static func lees_invoer(b: PackedByteArray, o: int = 0) -> Dictionary:
 		"jib_hoist": float((vlag >> 2) & 1),
 		"auto_hike": bool((vlag >> 3) & 1),
 		"bailing": bool((vlag >> 4) & 1),
+		"free_helm": bool((vlag >> 5) & 1),   # helmstok losgelaten: het roer zoekt zelf zijn stand
 	}
 
 
@@ -99,8 +101,22 @@ static func stand_van(p: BoatPhysics) -> Dictionary:
 		"u": p.u, "v": p.v, "r": p.r, "p": p.p_roll, "vy": p.vy, "q": p.q_pitch,
 		"boom": p.boom, "jib": p.jib, "rudder": p.rudder, "board": p.board,
 		"main_hoist": p.main_hoist, "jib_hoist": p.jib_hoist,
-		"water": p.hydro.water_in_boat_kg, "kracht": p.sail_force, "side": p.side, "jside": p.jside, "flap": p.flap,
+		"water": p.hydro.water_in_boat_kg, "kracht": p.sail_force, "side": p.side, "jside": p.jside,
+		# hoe slap de zeilen echt staan (1 - doekvulling uit de zeilfysica), zodat anderen precies zien hoe je trimt
+		"flap": _slap(p.vlm, true), "jflap": _slap(p.vlm, false), "jib_f": p.vlm.jib_force.length(),
 	}
+
+
+## 0 = doek vol, 1 = doek slap (killen, of in de vuile wind van een ander), gemiddeld over de zeilstroken.
+static func _slap(vlm: SailVLM, groot: bool) -> float:
+	if vlm == null or vlm.strip_fill.size() < vlm.n_strips:
+		return 0.0
+	var i0 := 0 if groot else vlm.n_main_v
+	var i1 := vlm.n_main_v if groot else vlm.n_strips
+	var s := 0.0
+	for i in range(i0, i1):
+		s += vlm.strip_fill[i]
+	return clampf(1.0 - s / maxf(float(i1 - i0), 1.0), 0.0, 1.0)
 
 
 static func pak_stand(b: PackedByteArray, o: int, id: int, resets: int, marge: int, s: Dictionary) -> void:
@@ -118,6 +134,8 @@ static func pak_stand(b: PackedByteArray, o: int, id: int, resets: int, marge: i
 	b.encode_u16(k + 2, int(clampf(float(s["kracht"]), 0.0, 65535.0)))
 	b.encode_u8(k + 4, int(float(s["side"]) > 0.0) | (int(float(s["jside"]) > 0.0) << 1))
 	b.encode_u8(k + 5, int(clampf(float(s["flap"]), 0.0, 1.0) * 255.0))
+	b.encode_u8(k + 6, int(clampf(float(s.get("jflap", s["flap"])), 0.0, 1.0) * 255.0))
+	b.encode_u16(k + 7, int(clampf(float(s.get("jib_f", 0.0)), 0.0, 65535.0)))
 
 
 static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
@@ -135,6 +153,8 @@ static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
 	s["side"] = 1.0 if z & 1 else -1.0
 	s["jside"] = 1.0 if z & 2 else -1.0
 	s["flap"] = b.decode_u8(k + 5) / 255.0
+	s["jflap"] = b.decode_u8(k + 6) / 255.0
+	s["jib_f"] = float(b.decode_u16(k + 7))
 	return s
 
 

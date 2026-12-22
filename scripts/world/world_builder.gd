@@ -15,6 +15,15 @@ var sway_mats: Array[ShaderMaterial] = []
 var mills: Array = []          # [{node, rotor}]
 var moored: Array[Node3D] = []
 var ai_boats: Array = []       # [{b, sk: AISkipper, st, vel}]
+## De AI-zeilboten als windverstoorders voor de boot van de speler ([{x, z, yaw}]).
+func ai_fleet() -> Array:
+	var uit: Array = []
+	for a_d in ai_boats:
+		var ph: BoatPhysics4 = a_d["sk"].phys
+		uit.append({"x": ph.pos.x, "z": ph.pos.z, "yaw": ph.yaw})
+	return uit
+
+
 var player_fleet: Dictionary = {}   # {x, z, yaw} of the player's boat (main.gd), for the AI's dirty wind
 var swans: Array = []          # [{node, x, z, a}]
 var site: MaasgroepSite = null          # indeling terrein Maasgroep 18 (kade, steigers, gebouwen)
