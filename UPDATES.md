@@ -49,6 +49,22 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Mijn Vlet: je eigen vlet met naam, blijvende schade en onderhoud
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-8.6`
+- **Wat is er veranderd:**
+  - **Je eigen vlet:** bij de eerste start neem je hem aan de steiger in ontvangst. Je kiest naam, zeilnummer en beslagkleur. In het menu staat hij onder **Mijn Vlet**, met een bootpaspoort. Oude schade aan je boot gaat mee.
+  - **Bootnamen** gaan door een filter (Nederlands, Engels en meer talen, ook met spaties, punten, cijfers en vreemde letters).
+  - **Schade:** krassen, kapotte lak en echte deuken in de romp, naar de kracht van de klap. Blijft zitten tot je repareert. Stootwillen helpen (toets komma). Clubboten krijgen van botsingen niets.
+  - **Uitdeuken:** heet stoken met de gasbrander, kloppen met de hamer, daarna schuren, gronden en verven. Bij de boeg in de loods zit ook een paneel met een volledige onderhoudsbeurt.
+  - **Samen zeilen:** iedereen ziet elkaars naam, nummer, kleur en schade. De server beslist. Alleen jij mag in je eigen vlet. Bootnamen melden en afkeuren via Esc.
+  - **Let op bij uitstappen:** leg je boot zelf vast (9), anders drijft hij weg. Dat kan ook nog vanaf de steiger.
+  - **Fokkenpakketje:** de gestreken fok ligt opgerold tegen de voorstag.
+- **Bestanden:** overzicht, keuzes, beperkingen en metingen in [`MIJN-VLET.md`](MIJN-VLET.md).
+- **Getest:** nieuw `test_naamfilter`, `test_profiel`, `test_schade`, `test_mijn_vlet_spel`, `test_net_vlet`. Verder groen: fysica (`test_sail`, `test_physics4`, `test_force_centres`, `test_explain`, `test_bpr`, `test_vlm_solver_guards`, `test_strijken`, `test_weather_helm`), samen zeilen, menu, loods, klussen, lopen, vloot. Bekeken op beelden zonder videokaart.
+- **Niet getest:** echte videokaart, twee echte computers, geëxporteerde versie, en de parkoersen, lessen en aanlegproeven.
+- **Let op voor teamgenoten:** `NetProtocol.VERSIE` is 10, dus server en spel samen bijwerken. Schade uitrekenen gebeurt op een andere kern: nieuwe code daarin ook opnemen in `SchadeVel.loop_in`.
+
 ### 2026-12-22 — Crash van de computerboten opgelost (rekenen op meer kernen)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (stabiliteit)

@@ -63,3 +63,21 @@ Draaien met `godot --headless --path . --script res://tests/<naam>.gd`.
 | `test_mijn_vlet_spel` | in het echte spel: losraken en vastleggen, stoken en kloppen, paneel in de loods, onderhoudsbeurt |
 | `test_net_vlet` | server met meerdere spelers: later binnenkomen, zelfde schade bij iedereen, weigeren van wat niet mag |
 
+## Prestaties
+
+Gemeten op een bouwcomputer **zonder videokaart**, dus de beeldtijden zeggen alleen iets als vergelijking. Kwaliteit laag.
+
+| | Voor | Na |
+|---|---|---|
+| Hoofdmenu | 2,47 ms per beeld | 2,42 ms |
+| Varen | 507 ms, 2133 tekenopdrachten, 2,73 mln driehoeken | 503 ms, 2114 tekenopdrachten, 2,81 mln driehoeken |
+
+- **20 vletten met samen 260 plekken en 122 deuken** (`tools/meet_schade_vloot.gd`), tegenover 20 gave: 343 in plaats van 214 tekenopdrachten, 15% meer driehoeken, 14% meer tijd per beeld.
+- Een nieuwe deuk is na ongeveer 0,3 s te zien. Het rekenen loopt op een andere kern; het beeld zelf kost één keer ongeveer 20 ms.
+- Een zwaar gebutste boot kost ruim een seconde rekenen, één boot tegelijk. Kom je in een haven met 20 wrakken, dan verschijnen de deuken dus in de loop van een halve minuut.
+- Naamcontrole: 0,13 ms per naam.
+
+## Nog niet gedaan
+
+- Niet geprobeerd op een echte videokaart, met twee echte computers, of met een geëxporteerde versie.
+- Schade die het varen beïnvloedt, en bemanning uitnodigen: bewust later.

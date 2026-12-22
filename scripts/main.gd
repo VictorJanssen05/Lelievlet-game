@@ -278,7 +278,7 @@ func _ready() -> void:
 	water_sys.set_thor(ThorBuilder.masker())
 	if laden != null:
 		await laden.stap(5, 7, "Bemanning en bediening laden")
-	SchadeVel.loop_in()
+	SchadeVel.lees_vast(player_boat["group"])
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 	_boot_spiegel(player_boat["group"])

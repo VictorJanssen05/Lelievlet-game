@@ -40,6 +40,16 @@ static func zet(g: Node3D, staat: Dictionary) -> void:
 	v.set_process(true)
 
 
+## Lees de romp van je eigen vlet alvast in tijdens het laden: anders hapert het beeld bij je allereerste deuk.
+static func lees_vast(g: Node3D) -> void:
+	loop_in()
+	romp(g)
+	for w: Dictionary in RompVorm.werk(g):
+		for s in (w["vlak"] as Array).size():
+			RompVorm.lods(w["mesh"], s)
+			RompVorm._vakken("%d_%d" % [(w["mesh"] as Mesh).get_instance_id(), s], w["vlak"][s])
+
+
 ## Aanslag en groene rand op de romp: 0 = schoon, 1 = al lang niet gewassen.
 static func vuil(g: Node3D, hoeveel: float) -> void:
 	for naam: String in ["vhull", "vhull_lo"]:
