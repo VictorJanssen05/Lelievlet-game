@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "lager",
     "label": "Steiger (Lagerwal)",
-    "offset_from_start": [28.20, 4.08],
+    "offset_from_start": [26.66, 5.38],
     "dir": [0.7071, 0.7071],
     "normal": [-0.7071, 0.7071],
     "side": "port",
@@ -79,8 +79,8 @@
       "controls_hint": "Roer helemaal plat → precies parallel (+90°) in dezelfde richting!",
       "demo_actions": [
         {"type": "set_trim", "t_from": 57.5, "t_to": 86.0, "sheet": 0.0, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 1.0},
-        {"type": "rudder", "t_from": 57.5, "t_to": 64.35, "value": 1.0},
-        {"type": "rudder", "t_from": 64.35, "t_to": 86.0, "value": 0.0}
+        {"type": "rudder", "t_from": 57.5, "t_to": 64.10, "value": 1.0},
+        {"type": "rudder", "t_from": 64.10, "t_to": 86.0, "value": 0.0}
       ]
     }
   ],

@@ -64,6 +64,9 @@ var roer_massa: Array = ROER_MASSA
 var roer_traagheid := 2.5        # kg m2 van blad en helmstok om de roeras
 var hull_half_len := HULL_HALF_LEN
 var hull_half_beam := HULL_HALF_BEAM
+## Optionele exacte romprand-contour (lokaal: x = +boeg, y = +stuurboord) voor nauwkeurige
+## steiger-/obstakelbotsdetectie zonder het ronde capsule-luchtkussen vóór een spitse boeg.
+var hull_outline: PackedVector2Array = PackedVector2Array()
 var wrik_x := -2.38
 ## Zwaarden naast elkaar: afstand tot de hartlijn (m, + = stuurboord). De vlet heeft er een in het midden, de schouw
 ## twee zijzwaarden. zwaard_standen = hoe ver elk zwaard neer staat (0 op .. 1 neer).
@@ -71,6 +74,7 @@ var zwaard_dwars := PackedFloat64Array([0.0])
 var zwaard_standen := PackedFloat64Array([1.0])
 var _zwaard_sep := PackedFloat64Array([0.0])
 var roer_gewicht_moment := 0.0   # Nm om de roeras door het gewicht van roer en helmstok (diagnose)
+const HAND_W := 12.0             # 1/s, how briskly the helmsman's arm follows the chosen helm angle
 const ROER_CP_DRAAI := -1.0  # draairichting van het roerblad om de as t.o.v. roer_vs (getest: zie tests)
 var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (vorige stap); schuift het drukpunt 25% -> 50% koorde
 var board_sep: float = 0.0       # 0 = flow attached on the centreboard, 1 = stalled (previous step)
@@ -241,6 +245,11 @@ func _lees_boottype() -> void:
 	var romp: Dictionary = cfg.get("romp", {})
 	hull_half_len = float(romp.get("half_len", HULL_HALF_LEN))
 	hull_half_beam = float(romp.get("half_breed", HULL_HALF_BEAM))
+	hull_outline = PackedVector2Array()
+	if romp.has("contour"):
+		for pt in romp["contour"]:
+			if pt is Array and (pt as Array).size() >= 2:
+				hull_outline.append(Vector2(float(pt[0]), float(pt[1])))
 	wrik_x = float(romp.get("wrik_x", -2.38))
 	var roer: Dictionary = cfg["aanhangsels"]["roer"]
 	roer_traagheid = float(roer.get("traagheid", 2.5))
@@ -378,6 +387,18 @@ static func rudder_incidence(forward: float, port: float, helm: float, downwash:
 	if forward * forward + port * port < 1e-8:
 		return 0.0
 	return wrapf(atan2(port, forward) + helm - downwash, -PI * 0.5, PI * 0.5)
+
+
+## Water mass [kg] that moves along with a plate of this chord and immersed depth, broadside on. The surface is a
+## mirror plane, so half of a plate of 2 x depth. Rectangular plate, a = short side, b = long side:
+## K rho pi/4 a^2 b, with K a fit through b/a = 1: 0.58, 2: 0.76, 4: 0.87
+## (DNV-RP-C205 app. D, quoted from memory; the table could not be checked online).
+static func plaat_meewater(koorde: float, diepte: float) -> float:
+	var kort := minf(koorde, 2.0 * diepte)
+	var lang := maxf(koorde, 2.0 * diepte)
+	if kort <= 0.0:
+		return 0.0
+	return 0.5 * RHO_W * PI * 0.25 * kort * kort * lang / (1.0 + 0.727 * pow(kort / lang, 1.15))
 
 
 static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: float, eff: float) -> Vector2:
@@ -615,7 +636,9 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	boom = 0.0; jib = 0.0
 	rudder = 0.0; rudder_rate = 0.0; rudder_accel = 0.0
 	free_helm_drive = 0.0
-	free_helm_added_inertia = 0.0
+	var ro_reset: Dictionary = cfg["aanhangsels"]["roer"]
+	var koorde_reset := float(ro_reset["oppervlak_m2"]) / maxf(float(ro_reset["diepte_m"]), 0.05)
+	free_helm_added_inertia = plaat_meewater(koorde_reset, float(ro_reset["diepte_m"])) * 0.25 * koorde_reset * koorde_reset   # estimate for the first step
 	_prev_jib_mode = "normal"
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
 	board_sep = 0.0
@@ -654,6 +677,14 @@ func eval_wind_at_local(lp: Vector3) -> Vector3:
 
 
 ## WP-3.3 — Dichtstbijzijnde punten tussen segment p1-q1 en p2-q2 (2D): [punt op 1, punt op 2].
+static func _closest_point_on_segment(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	if l2 < 1e-9:
+		return a
+	return a + ab * clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+
+
 static func closest_points_segments(p1: Vector2, q1: Vector2, p2: Vector2, q2: Vector2) -> Array:
 	var d1 := q1 - p1
 	var d2 := q2 - p2
@@ -780,17 +811,33 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	rudder_max_angle_rad = max_roer_rad
 	var target_roer_vs := -target_rudder * max_roer_rad
 	var max_rate := deg_to_rad(float(ro_cfg.get("max_draaisnelheid_graden_s", 150.0)))
-	# Slew the physical blade towards the chosen helm angle.
-	var roer_vs := move_toward(-rudder * max_roer_rad, target_roer_vs, max_rate * maxf(dt, 0.0))
+	# Blade and tiller inertia (kg m^2). Integrate the water's acceleration reaction as added inertia.
+	var inertia := roer_traagheid + free_helm_added_inertia
+	var roer_vs := -rudder * max_roer_rad
 	if input.get("free_helm", false):
-		# Blade and tiller inertia (kg m^2), viscous hinge damping (Nm s/rad).
-		# Integrate the water's acceleration reaction as added inertia.
-		var inertia := roer_traagheid + free_helm_added_inertia
+		# Viscous hinge damping (Nm s/rad).
 		var rate := (inertia * rudder_rate + dt * free_helm_drive) / (inertia + dt * 3.0)
 		roer_vs = clampf(_prev_roer_vs + dt * clampf(rate, -max_rate, max_rate), -max_roer_rad, max_roer_rad)
+	elif dt > 0.0:
+		# The hand moves the tiller to the chosen angle with limited strength: against heavy water load the
+		# blade goes slower. The faster the arm already moves, the less it can push (Hill: linear to zero at
+		# max_rate), so peak power is hand_max x max_rate / 4 = ~80 W. 120 Nm = ~11 kg pull on a 1.1 m tiller
+		# (estimate for a scout, not measured). Braking is possible at full strength.
+		# Brake in time (sqrt) so the hand can also stop it at the target.
+		var hand_max := float(ro_cfg.get("helmstok_koppel_nm", 120.0))
+		var rest := target_roer_vs - roer_vs
+		var snel := minf(max_rate, sqrt(hand_max / inertia * absf(rest)))
+		# An arm follows smoothly (critically damped, ~0.2 s), not at full strength for every tenth of a degree.
+		var gewenst := clampf((rudder_rate + dt * HAND_W * HAND_W * rest) / (1.0 + 2.0 * HAND_W * dt + HAND_W * HAND_W * dt * dt), -snel, snel)
+		var vaart := clampf(rudder_rate / max_rate, -1.0, 1.0)
+		var hand := clampf(inertia * (gewenst - rudder_rate) / dt - free_helm_drive,
+				-hand_max * minf(1.0, 1.0 + vaart), hand_max * minf(1.0, 1.0 - vaart))
+		var rate := clampf(rudder_rate + dt * (hand + free_helm_drive) / inertia, -max_rate, max_rate)
+		roer_vs = clampf(roer_vs + dt * rate, -max_roer_rad, max_roer_rad)
 	rudder = -roer_vs / max_roer_rad if max_roer_rad > 1e-8 else 0.0
 	rudder_rate = (roer_vs - _prev_roer_vs) / maxf(dt, 1e-4)
-	rudder_accel = clampf((rudder_rate - _prev_roer_rate) / maxf(dt, 1e-4), -12.0, 12.0)
+	# Not clipped: starting and stopping the blade must give equal and opposite impulses.
+	rudder_accel = (rudder_rate - _prev_roer_rate) / maxf(dt, 1e-4)
 	_prev_roer_vs = roer_vs
 	_prev_roer_rate = rudder_rate
 
@@ -1243,10 +1290,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
 	if rudder_loaded:
 		a_roer = rudder_incidence(ux_ro, uy_ro, roer_vs, neer)
+		# rudder_incidence() measures from the nearest blade edge. With the water coming from behind the blade
+		# the normal used below points the other way, so the blade's own motion must change sign with it.
+		var kant := 1.0 if cos(atan2(uy_ro, ux_ro) + roer_vs - neer) >= 0.0 else -1.0
 		# Unsteady blade (Theodorsen, pivot at the leading edge = the hinge, a = -1):
 		# 1) the swinging blade moves water: at 3/4 chord the blade surface moves at
 		#    rate * 0.75 c normal to the chord. Add it to the inflow -> effective incidence and speed.
-		var w_q := rudder_rate * 0.75 * koorde_ro
+		#    Stalled, the load follows the mean square over the chord: c / sqrt(3) = 0.577 c.
+		var w_q := kant * rudder_rate * lerpf(0.75, 0.577, rudder_sep) * koorde_ro
 		var vn := vl_ro * sin(a_roer) + w_q
 		var vt := vl_ro * cos(a_roer)
 		var a_eff := atan2(vn, absf(vt))
@@ -1259,8 +1310,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var sep_static := _overtrek_fractie(a_roer, ar_ro, float(ro_cfg["clmax"]))
 		var tau_sep := 3.0 * koorde_ro / maxf(v_eff, 0.2)
 		rudder_sep_dyn += (sep_static - rudder_sep_dyn) * minf(1.0, dt / tau_sep)
-		rudder_sep = rudder_sep_dyn
-		var cdcl_ro := _vleugel_coefficienten_w(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]), rudder_sep_dyn)
+		# The delay only stretches so far: beyond ~10-25 deg past static stall a plate is stalled however fast it
+		# swings, and the force is normal to it. Otherwise a blade swept broadside would pull itself along its chord.
+		var a_stall := float(ro_cfg["clmax"]) / (TAU * ar_ro / (ar_ro + 2.0)) + deg_to_rad(3.0)
+		rudder_sep = maxf(rudder_sep_dyn, smoothstep(a_stall + deg_to_rad(10.0), a_stall + deg_to_rad(25.0), absf(a_roer)))
+		var cdcl_ro := _vleugel_coefficienten_w(a_roer, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]), rudder_sep)
 		var cl_ro := cdcl_ro.x * (1.0 - rudder_ventilation)
 		roer_qbar = 0.5 * RHO_W * v_eff * v_eff
 		var q_ro := roer_qbar * opp_ro
@@ -1270,9 +1324,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var fx_ro := q_ro * (-cdcl_ro.y * ex + cl_ro * ey)
 		var fh_ro := q_ro * (-cdcl_ro.y * ey - cl_ro * ex)
 		# 3) non-circulatory (added-mass) force normal to the blade:
-		#    L_nc = rho pi b^2 S (V a_dot + b a_ddot), b = c/2, S = immersed span.
+		#    L_nc = m (V a_dot + b a_ddot), b = c/2, V = flow along the chord. The 2D mass rho pi b^2 S only holds
+		#    for a tall narrow blade: water also escapes under a shallow one (plaat_meewater).
 		var b_half := 0.5 * koorde_ro
-		rudder_nc_force = RHO_W * PI * b_half * b_half * diep_ro * (vl_ro * rudder_rate + b_half * rudder_accel) * (1.0 - rudder_ventilation)
+		var meewater := plaat_meewater(koorde_ro, diep_ro) * (1.0 - rudder_ventilation)
+		rudder_nc_force = meewater * (vt * rudder_rate + kant * b_half * rudder_accel)
 		# normal of the plate = cos(a) * lift direction + sin(a) * drag direction
 		var n_x := cos(a_roer) * ey + sin(a_roer) * -ex
 		var n_h := cos(a_roer) * -ex + sin(a_roer) * -ey
@@ -1283,9 +1339,9 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var rudder_force_model := Vector3(fx_ro, 0.0, -fh_ro)
 		var rudder_world := basis * rudder_force_model
 		rudder_stock_moment_Nm = (rudder_cp_model - rudder_stock_point_model).cross(rudder_force_model).dot(rudder_stock_axis_model)
-		var normal := Vector3(n_x, 0.0, -n_h)
+		var normal := Vector3(n_x, 0.0, -n_h) * kant
 		var lever := (rudder_cp_model - axis_pt).cross(normal).dot(ax_ro) * ROER_CP_DRAAI
-		var added := RHO_W * PI * b_half * b_half * b_half * diep_ro * (1.0 - rudder_ventilation)
+		var added := meewater * b_half
 		free_helm_added_inertia = maxf(0.0, -lever * added)
 		free_helm_drive += ROER_CP_DRAAI * rudder_stock_moment_Nm - lever * added * rudder_accel
 		rudder_moment = rudder_arm.cross(rudder_force_model)
@@ -1354,20 +1410,63 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var hier := havens.bij(pos.x, pos.z)
 		if not hier.is_empty():
 			obs = obs + hier
+	var stbd_xz := Vector2(-fwd.z, fwd.x)
 	for ob: Dictionary in obs:
+		var ob_a: Vector2 = ob["a"]
+		var ob_b: Vector2 = ob["b"]
+		var ob_r := float(ob["r"])
+		var ob_v: Vector2 = ob.get("v", Vector2.ZERO)
+		if hull_outline.size() >= 3:
+			var hits: Array = []
+			var best_vn := 0.0
+			var best_pt := ob_a
+			for lp in hull_outline:
+				var hp := Vector2(pos.x + fwd.x * lp.x + stbd_xz.x * lp.y, pos.z + fwd.z * lp.x + stbd_xz.y * lp.y)
+				var q := _closest_point_on_segment(hp, ob_a, ob_b)
+				var d_vec := hp - q
+				var dist := d_vec.length()
+				if dist >= ob_r or dist < 1e-5:
+					continue
+				var n := d_vec / dist
+				var rel := Vector2(hp.x - pos.x, hp.y - pos.z)
+				var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - ob_v
+				var vn := v_pt.dot(n)
+				if vn < best_vn or hits.is_empty():
+					best_vn = vn
+					best_pt = q
+				hits.append({"n": n, "rel": rel, "v_pt": v_pt, "vn": vn, "pen": ob_r - dist})
+			if hits.is_empty():
+				continue
+			if not touching and not in_contact:
+				_register_impact(maxf(0.0, -best_vn), "steiger", best_pt)
+			touching = true
+			var w_inv := 1.0 / float(hits.size())
+			for h: Dictionary in hits:
+				var hn: Vector2 = h["n"]
+				var hrel: Vector2 = h["rel"]
+				var hv: Vector2 = h["v_pt"]
+				var f_n := maxf(0.0, DOCK_K * float(h["pen"]) - DOCK_C * float(h["vn"])) * w_inv
+				var tang := Vector2(-hn.y, hn.x)
+				var f_t := clampf(-DOCK_FRICTION_C * hv.dot(tang) * w_inv, -0.4 * f_n, 0.4 * f_n)
+				var f_w := hn * f_n + tang * f_t
+				contact_force += f_n
+				fx_tot += f_w.x * fwd.x + f_w.y * fwd.z
+				fy_tot += f_w.x * port.x + f_w.y * port.z
+				n_tot += hrel.y * f_w.x - hrel.x * f_w.y
+			continue
 		var hull_a := Vector2(pos.x - fwd.x * hull_half_len, pos.z - fwd.z * hull_half_len)
 		var hull_b := Vector2(pos.x + fwd.x * hull_half_len, pos.z + fwd.z * hull_half_len)
-		var cp := closest_points_segments(hull_a, hull_b, ob["a"], ob["b"])
+		var cp := closest_points_segments(hull_a, hull_b, ob_a, ob_b)
 		var d_vec: Vector2 = cp[0] - cp[1]
 		var dist := d_vec.length()
-		var reach := float(ob["r"]) + hull_half_beam
+		var reach := ob_r + hull_half_beam
 		if dist >= reach or dist < 1e-5:
 			continue
 		var n := d_vec / dist                       # van steiger naar boot
 		# Contact on the hull side, not on the centreline: the friction along the other hull then has its lever.
 		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z) - n * hull_half_beam
 		# Snelheid van het contactpunt: omega x rel met omega = (0, r, 0) → (r*rel_z, 0, -r*rel_x)
-		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - (ob.get("v", Vector2.ZERO) as Vector2)   # t.o.v. de ander (steiger: 0)
+		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - ob_v   # t.o.v. de ander (steiger: 0)
 		var vn := v_pt.dot(n)                       # < 0 = nadert de steiger
 		if not touching and not in_contact:
 			_register_impact(maxf(0.0, -vn), "steiger", cp[1])
@@ -1674,7 +1773,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"roer_alpha_deg": rad_to_deg(a_roer),
 		"roer_pomp_graden": rudder_pitch_deg,
 		"roer_massa_kracht_N": rudder_nc_force,
-		"roer_loslating": rudder_sep_dyn,
+		"roer_loslating": rudder_sep,
 		"roer_dynamic_pressure_Pa": roer_qbar,
 		"roer_aspect_ratio": ar_ro,
 		"romp_lateraal_aspect_ratio": ar_rl,

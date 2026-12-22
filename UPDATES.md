@@ -60,6 +60,48 @@
 - **Getest:** headless in Vrij rondzeilen (`test_klussen`, `test_schrammen`, `test_botenloods` en de andere loods-, vloot- en looptests) en met beeld bekeken. **Nog niet** met de hand gespeeld. Parkoers- en oefentests zijn op verzoek van Casper niet gedraaid.
 - **Aandachtspunten:** houtwerk telt in `BootSchade` mee als "boot" 100 en 101 (`LoodsHout.EERSTE`). Een nieuw stuk hout toevoegen kan in de lijstjes bovenin `loods_hout.gd`.
 
+### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
+- **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
+- **Werkpakket:** buiten de WP's.
+- **Aangepaste testgrens:** `test_schouw_haven` wacht 2 s in plaats van 1 s tot het roer dwars ligt. Sinds het roer met beperkte kracht beweegt (update hieronder) duurt dat ongeveer 1,5 s.
+- **Bestanden:** `scripts/core/vloot.gd`, `tests/test_schouw_haven.gd`, `UPDATES.md`.
+- **Getest:** `test_vloot`, `test_schouw`, `test_schouw_haven` en `test_sail` groen; namen en nummers bekeken op een beeld van beide schouwen.
+- **Let op:** Njord en de vlet Draak hebben allebei nummer 95; herken een boot in code aan zijn index in `Vloot.BOTEN`, niet aan het nummer.
+
+### 2026-12-22 — Pompen met het roer veel zwakker (Casper, met Claude)
+- **Probleem (Casper):** in de lelieschouw zwiepte de boot met A en D alle kanten op, en na één roerslag met de toets vast tolde hij door.
+- **Oorzaken, in `boat_physics.gd`:**
+  - *Meebewegend water:* de formule gold voor een hoog, smal blad. Het schouwroer is 1,16 m breed en steekt maar 21 cm diep; het water ontsnapt er onderdoor. Nu de massa van een plaat met echte verhoudingen (`plaat_meewater`): schouw van 225 naar ongeveer 75 kg.
+  - *Plus-minfout:* kwam het water van achteren op het blad (achteruit, of roer dwars terwijl de spiegel zwaait), dan duwde het water de roerzwaai mee in plaats van tegen. Dat gaf gratis energie, ook bij de vlet.
+  - *Stuurman zonder grens:* het roer haalde altijd 150 graden/s, wat bij de schouw 1800 Nm aan de helmstok kostte. Nu trekt de hand hooguit 120 Nm (ongeveer 11 kg aan de helmstok, een schatting; instelbaar met `helmstok_koppel_nm`), en minder naarmate de arm sneller gaat.
+  - *Overtrek:* een dwars gezwaaid blad trok zichzelf langs zijn eigen vlak vooruit. Bij grote invalshoek staat de kracht nu haaks op het blad.
+  - De afkapping van de roerversnelling is weg: beginnen en stoppen geven nu even grote, tegengestelde stoten.
+- **Gemeten in Vrij rondzeilen, schouw, A/D om de seconde in de wind:** draait hooguit 7 graden/s (was 47), piekkracht 276 N (was 4497 N). Vlet, overstag vanaf 1,5 m/s: 6,9 s bij 60 en 85 graden roer (was 6,7 en 6,6 s).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/core/boat_physics.gd`, `scripts/net/net_client.gd` (roersprong van de server telt niet als beweging), `.github/workflows/release.yml`; nieuw `tests/test_roer_pompen.gd`; aangepast `tests/test_schouw.gd`, `tests/test_force_centres.gd`.
+- **Aangepaste testgrenzen:** `test_schouw` haalde zijn snelheid doordat de stuurautomaat met een trillend roer de boot vooruit pompte (2600 N). Hij krijgt nu meer tijd om op gang te komen en mag aan de wind 16 graden verlijeren (was 12). `test_force_centres` geeft het roer 2,5 s in plaats van 1 s om op 85 graden te komen.
+- **Getest:** op de nieuwste `main` groen: `test_roer_pompen`, `test_sail`, `test_schouw`, `test_force_centres`, `test_weather_helm`, `test_physics4`, `test_wrikken`, `test_strijken`, `test_net`, `test_vloot`. Daarnaast het echte spel in Vrij rondzeilen zonder beeld gedraaid met nagebootste A- en D-toetsen, oud naast nieuw. Niet met de hand gevaren. De tabel uit DNV-RP-C205 achter `plaat_meewater` kon niet online worden nageslagen.
+- **Let op:** op verzoek van Casper zijn parkoersen en oefeningen niet nagelopen. M11, M12 en M14 zijn op centimeters geijkt en kunnen verschoven zijn. In `test_manoeuvres` faalden met deze roerberekening ook "gecontroleerde gijp" en "60 s halve wind met vlagen" (naast de twee die al rood waren). Bij die laatste stuurt de test zelf verkeerd om: `- phys.r * 1.4` moet `+` zijn; met `+` slaagt hij.
+
+### 2026-12-22 — Exacte 3D Berghout-botsdetectie + M11/M12 herijkt op JONSWAP-golfmodel
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Oorzaak gevonden van de eerdere hogerwal-botsing in het spel:** `tests/test_manoeuvre_clearance.gd` miste `env.golf_map_cb` / `env.golf_at_cb` (`lake.update_golfgroei` / `lake.golf_at`) + `lake.rebuild_fetch()` / `env.rebuild_waves()`. Daardoor draaide de test zonder JONSWAP-golven (`spec_on = false`), terwijl `ManoeuvreLab` mét JONSWAP (`spec_on = true`) draait — in het echte spel botste `M11` daardoor bij `t = 26,17 s` met `0,43 m/s` (`1,53 km/u`).
+  - **Exacte 3D `Berghout`-rompcontour voor steigerbotsdetectie:**
+    - `BoatPhysics` (`scripts/core/boat_physics.gd` + `data/vlet_physics.json` `romp.contour`): gebruikt nu de echte 30-punts `Berghout`-contour gemeten op het 3D-model (boegpunt `x = +2,875 m`, halve breedte tot `0,930 m`), in plaats van de oude ronde capsule (`3,000 m`, die `28–32 cm` luchtkussen vóór de spitse boeg gaf en `13 cm` te smal was midscheeps).
+    - `DockClearance.HULL_OUTLINE` (`scripts/academy/dock_clearance.gd`) gelijkgetrokken met precies dezelfde 30-punts `Berghout`-contour.
+    - `tests/test_dock.gd`: meetlat `min_out` gebruikt nu `phys.hull_outline` (valt terug op capsule als er geen contour is).
+  - **Hogerwal (`data/manoeuvres/m11_aanleggen_hoger_wal.json`) herijkt op `spec_on = true`:**
+    - Snellere, strakkere aanloop (`sheet: 0.22`) met geleidelijk killend afremmen (`0.30 → 0.72 → 1.00`) en licht oploeven (`50° → 40° → 37°`, `t_end: 40.1 s`, `offset_from_start: [4.18, 37.36]`) voor zo min mogelijk verlijeren.
+    - Resultaat: **`0` impacts**, echte `Berghout`-boegpunt op **`0,055 m` (`5,5 cm`, `min = eind`)**, snelheid `0,16 m/s` (`0,6 km/u`), **loodrecht `0,01 m/s`**, sliplijn `36,1°..50,7°`.
+  - **Lagerwal (`data/manoeuvres/m12_aanleggen_lager_wal.json`) herijkt op `spec_on = true`:**
+    - `offset_from_start: [26.66, 5.38]`, roer rechtzetten bij `64.10 s` (i.p.v. `64.35 s`).
+    - Resultaat: **`0` impacts**, speling `0,14 m` (`min 0,14 m`), parallel (`+88,6°`, afwijking `1,4°`), startafstand `15,0 m`, aankomstsnelheid `0,298 m/s` (`1,1 km/u`, loodrecht `0,10 m/s`).
+  - **Test (`tests/test_manoeuvre_clearance.gd`):** gebruikt nu exact dezelfde `env.golf_map_cb` / `env.golf_at_cb` + assert `env.spec_on == true`. *(Opmerking: door de echte JONSWAP-golven valt `M14` nu `4,99 m` buiten de drenkeling en moet apart worden herijkt.)*
+- **Werkpakket:** Manoeuvre-Lab (`M11`/`M12`) + botsdetectie.
+- **Gewijzigde bestanden:** `scripts/core/boat_physics.gd`, `scripts/academy/dock_clearance.gd`, `data/vlet_physics.json`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `tests/test_dock.gd`, `UPDATES.md`.
+- **Getest:** `M11` en `M12` in `test_manoeuvre_clearance.gd` (op `spec_on = true`): **alle asserts groen** (`M14` nog te herijken). `test_dock.gd`: **38/38 groen**. `test_kade.gd`: **0 fouten**. `test_sail.gd`: **43/43 groen**.
+
 ### 2026-12-22 — Hogerwal (M11) & Lagerwal (M12): nul botsingen met fysieke steiger + betere zeilvoering
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
@@ -149,7 +191,7 @@
 - **Werkpakket:** buiten de WP's.
 - **Bestanden:** nieuw `scripts/core/boot_type.gd` (wat er per type verschilt), `scripts/gameplay/boot_wissel.gd` (van vlet naar schouw), `scripts/render/schouw_builder.gd`, `data/lelieschouw.json`, `data/schouw_physics.json`, `data/schouw_dek.json`, `tools/build_schouw_3dm.py`, `tools/bron/lelieschouw.3dm.xz`, `tests/test_schouw.gd`, `tests/test_schouw_haven.gd`. Gewijzigd: o.a. `boat_physics.gd`, `sail_cloth.gd`, `hull_hydrostatics.gd`, `hull_volume.gd`, `boat_builder.gd`, `vloot.gd`, `vloot_haven.gd`, `maasgroep_site.gd`, `walker.gd`, `boot_schade.gd`, beide watershaders.
 - **Getest:** `test_schouw` (13/13), `test_schouw_haven` (17/17), `test_sail` (43/43), `test_vloot` (55/55), `test_vlet_dek`, `test_kade`, `test_helling`, `test_botenloods`, `test_klussen`, `test_net`, `test_course` en de andere headless tests groen; bekeken met beelden van de steiger en varend in het spel. Al rood op `main` en onveranderd: `test_sailor` (hand aan de helmstok) en twee punten van `test_manoeuvres`. Niet gedraaid: `test_tier1`, `test_tier2` en `test_manoeuvre_clearance`. Nog niet met de hand gevaren.
-- **Let op:** `main.phys.soort` zegt of je in een vlet of een schouw zit; vaste maten van je boot haal je uit `BootType.van(soort)`. Na het wisselen zijn `main.player_boat`, `main.model` en `main.boat_builder` andere objecten, dus bewaar ze niet. Een getekende schouw heeft de meta `soort`. In het menu, bij samen zeilen, in het Manoeuvre-Lab en als AI-boot vaar je nog alleen vletten; bij samen zeilen liggen de schouwen wel aan de steiger. De echte namen van de tweede en derde schouw ontbreken nog.
+- **Let op:** `main.phys.soort` zegt of je in een vlet of een schouw zit; vaste maten van je boot haal je uit `BootType.van(soort)`. Na het wisselen zijn `main.player_boat`, `main.model` en `main.boat_builder` andere objecten, dus bewaar ze niet. Een getekende schouw heeft de meta `soort`. In het menu, bij samen zeilen, in het Manoeuvre-Lab en als AI-boot vaar je nog alleen vletten; bij samen zeilen liggen de schouwen wel aan de steiger.
 
 ### 2026-12-22 — Reservevlet met kapotte plekken in de loods (Casper, met Claude)
 - **Nieuw:** Reservevlet 3 staat bij het begin van Vrij rondzeilen binnen, op plek 1 naast de verfhoek, met vier kapotte plekken (twee rode, een gele, een beige). Zijn box aan de steiger is leeg tot je hem naar buiten haalt.

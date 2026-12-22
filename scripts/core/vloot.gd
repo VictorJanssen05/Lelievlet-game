@@ -21,10 +21,10 @@ const BOTEN := [
 	{"naam": "Reservevlet 1", "kleur": "wit", "beslag": "#e8e8e4", "nummer": ""},
 	{"naam": "Reservevlet 2", "kleur": "grijs", "beslag": "#7d8286", "nummer": ""},
 	{"naam": "Reservevlet 3", "kleur": "oranje", "beslag": "#e8700a", "nummer": ""},
-	# De lelieschouwen, met de naam op het boeisel. Van de tweede kennen we alleen het zeilnummer, van de derde niets.
+	# De lelieschouwen, met de naam op het boeisel. Njord heeft hetzelfde zeilnummer als de vlet Draak.
 	{"naam": "Poseidon", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "72", "romp_naam": "Poseidon", "soort": BootType.SCHOUW},
-	{"naam": "Schouw 71", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "71", "soort": BootType.SCHOUW},
-	{"naam": "Reserveschouw", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "", "soort": BootType.SCHOUW},
+	{"naam": "Neptunes", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "71", "romp_naam": "Neptunes", "soort": BootType.SCHOUW},
+	{"naam": "Njord", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "95", "romp_naam": "Njord", "soort": BootType.SCHOUW},
 ]
 
 
