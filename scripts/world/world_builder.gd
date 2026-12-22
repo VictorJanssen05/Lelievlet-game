@@ -64,20 +64,21 @@ func _build_terrain() -> void:
 	arr[Mesh.ARRAY_NORMAL] = norms
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terrain.gdshader")
 	mat.set_shader_parameter("t_gras", TerreinMaterialen.tex("grasgrond_kleur.jpg"))
 	mat.set_shader_parameter("u_gras", 1.0 if Grafisch.wil("detail") else 0.0)
 
-	var ground := MeshInstance3D.new()
+	# In tegels, zodat alleen de grond die in beeld is getekend wordt (het was een mesh van 2400 m).
+	var ground := Node3D.new()
 	ground.name = "Ground"
-	ground.mesh = mesh
-	ground.material_override = mat
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
+	for deel in grond_tegels(arr):
+		var mi := MeshInstance3D.new()
+		mi.mesh = deel
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ground.add_child(mi)
 
 	# Far outer ground ring (1150 .. 9000 m)
 	var ring_verts := PackedVector3Array()
@@ -112,6 +113,62 @@ func _build_terrain() -> void:
 	far.material_override = far_mat
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
+
+
+const GROND_TEGEL := 200.0     # m
+
+## Zelfde punten, normalen en kleuren, alleen de driehoeken verdeeld over vierkante tegels.
+static func grond_tegels(arr: Array) -> Array[ArrayMesh]:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var per := {}
+	for t in range(0, indices.size(), 3):
+		var c := (verts[indices[t]] + verts[indices[t + 1]] + verts[indices[t + 2]]) / 3.0
+		var k := Vector2i(floori(c.x / GROND_TEGEL), floori(c.z / GROND_TEGEL))
+		if not per.has(k):
+			per[k] = [{}, PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array()]
+		var d: Array = per[k]
+		for q in 3:
+			var o := indices[t + q]
+			if not d[0].has(o):
+				d[0][o] = d[1].size()
+				d[1].append(verts[o]); d[2].append(norms[o]); d[3].append(cols[o])
+			d[4].append(d[0][o])
+	var uit: Array[ArrayMesh] = []
+	for d: Array in per.values():
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = d[1]
+		a[Mesh.ARRAY_NORMAL] = d[2]
+		a[Mesh.ARRAY_COLOR] = d[3]
+		a[Mesh.ARRAY_INDEX] = d[4]
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		uit.append(m)
+	return uit
+
+
+## Kleine dingen (bolders, lampen, kratten) niet tekenen als ze in beeld nog maar een paar pixels groot zijn.
+const KLEIN := 4.0            # m, grotere dingen blijven altijd staan
+const KLEIN_VER := 220.0      # x de eigen grootte
+
+static func kleine_dingen(wortel: Node) -> int:
+	var tel := 0
+	var fijn: bool = Grafisch.niveau() >= Grafisch.Niveau.HOOG
+	for n in wortel.find_children("*", "MeshInstance3D", true, false):
+		var g := n as MeshInstance3D
+		if g.mesh == null or g.mesh is ImmediateMesh or g.visibility_range_end > 0.0:
+			continue
+		var maat := (g.global_transform * g.get_aabb()).get_longest_axis_size()
+		if maat <= 0.0 or maat >= KLEIN:
+			continue
+		g.visibility_range_end = maxf(45.0, maat * KLEIN_VER)
+		if not fijn and maat < 0.25:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tel += 1
+	return tel
 
 
 static func _compute_smooth_normals(verts: PackedVector3Array, indices: PackedInt32Array) -> PackedVector3Array:
@@ -737,7 +794,13 @@ func _build_ai_and_swans() -> void:
 		swans.append({"node": g, "x": sx, "z": sz, "a": env.rnd() * TAU})
 
 
+const AI_STAP := 1.0 / 30.0      # s, zo vaak rekent een AI-boot; ertussen schuift hij door op zijn snelheid
+const AI_DICHTBIJ := 120.0       # m, verder weg beweegt het tuig minder vaak
+var _frame := 0
+
+
 func update_world(sim_t: float, dt: float) -> void:
+	_frame += 1
 	# Wind sway shader
 	var sway_t := sim_t * (0.5 + env.wind_speed / 8.0)
 	for sm in sway_mats:
@@ -755,15 +818,25 @@ func update_world(sim_t: float, dt: float) -> void:
 	for i in range(ai_boats.size()):
 		var a_d: Dictionary = ai_boats[i]
 		var sk: AISkipper = a_d["sk"]
-		var others := fleet.duplicate()
-		others.remove_at(i)
-		sk.step(env, lake, others, dt)
-		a_d["vel"] = sk.velocity()   # m/s, for its boat waves
-		var st: Dictionary = a_d["st"]
-		sk.pose_state(st, env)
 		var grp: Node3D = a_d["b"]["group"]
-		grp.transform = sk.transform()
-		boat_builder.pose_boat(a_d["b"]["parts"], st, sim_t, false)
+		var wacht := float(a_d.get("wacht", AI_STAP * float(i) / maxf(ai_boats.size(), 1.0))) + dt
+		if wacht >= AI_STAP - 0.001:
+			var others := fleet.duplicate()
+			others.remove_at(i)
+			sk.step(env, lake, others, wacht)
+			wacht = 0.0
+			a_d["vel"] = sk.velocity()   # m/s, for its boat waves
+			var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+			var ver := cam != null and cam.global_position.distance_to(grp.position) > AI_DICHTBIJ
+			if not ver or (_frame + i) % 8 < 2:
+				var st: Dictionary = a_d["st"]
+				sk.pose_state(st, env)
+				boat_builder.pose_boat(a_d["b"]["parts"], st, sim_t, false)
+		a_d["wacht"] = wacht
+		var xf := sk.transform()
+		var v2: Vector2 = a_d.get("vel", Vector2.ZERO)
+		xf.origin += Vector3(v2.x, 0.0, v2.y) * wacht
+		grp.transform = xf
 
 	# Moored boats bobbing
 	for mb in moored:

@@ -172,7 +172,15 @@ static func heg(ouder: Node3D, a: Vector3, b: Vector3, hoog: float, dik: float, 
 	var bm: ShaderMaterial = bladmat.duplicate()
 	bm.set_shader_parameter("kroon", wereld * ((a + b) / 2 - Vector3(0, 30, 0)))
 	bm.set_shader_parameter("tint", Vector3(0.62, 0.78, 0.45))
-	veel(ouder, _blad_simpel(), bm, tr, cu)
+	# in stukken van ~8 m, zodat elk stuk zijn eigen afstand heeft (de lijst staat al in willekeurige volgorde)
+	var delen := maxi(1, roundi(l.length() / 8.0))
+	for d in delen:
+		var dt := []
+		var dc := []
+		for i in tr.size():
+			if clampi(int(((tr[i] as Transform3D).origin - a).dot(r) / l.length() * delen), 0, delen - 1) == d:
+				dt.append(tr[i]); dc.append(cu[i])
+		blad_lod(veel(ouder, _blad_simpel(), bm, dt, dc), dt, dc, {})
 	var bx := BoxMesh.new()
 	bx.size = Vector3(l.length(), hoog, dik * 0.8)
 	var mi := MeshInstance3D.new()
@@ -205,6 +213,56 @@ static func veel(ouder: Node3D, mesh: Mesh, mat: Material, tr: Array, custom: Ar
 	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	ouder.add_child(mi)
 	return mi
+
+## Heel kleine dingen (klaver, madeliefjes, onkruid) in vakken van 6 m, alleen getekend tot `ver` meter.
+## Als één geheel werden alle 14.000 klaverblaadjes ook getekend als je midden op de plas voer.
+static func veel_dichtbij(ouder: Node3D, mesh: Mesh, mat: Material, tr: Array, ver: float) -> void:
+	var vakken := {}
+	for t: Transform3D in tr:
+		var k := Vector2i(floori(t.origin.x / 6.0), floori(t.origin.z / 6.0))
+		if not vakken.has(k):
+			vakken[k] = []
+		vakken[k].append(t)
+	for k in vakken:
+		var mi := veel(ouder, mesh, mat, vakken[k], [], false)
+		mi.layers = LAAG_KLEIN
+		mi.visibility_range_end = ver + 4.0
+
+
+## Bladeren op afstand: minder maar grotere, zodat de kroon even vol blijft. De bladeren zijn al door elkaar
+## gehusseld, dus het eerste deel is een eerlijke steekproef. [tot m, deel, grootte]
+const BLAD_LOD := [[18.0, 1.0, 1.0], [45.0, 0.52, 1.32], [120.0, 0.28, 1.75], [0.0, 0.12, 2.6]]
+
+static func blad_lod(lv: MultiMeshInstance3D, bl: Array, cu: Array, bewaard: Dictionary) -> void:
+	var tel := lv.multimesh.instance_count
+	var bron := lv.multimesh
+	var groot: Variant = (lv.material_override as ShaderMaterial).get_shader_parameter("groot")
+	var basis := float(groot) if groot != null else 1.0
+	if tel < 200:
+		return
+	if not bewaard.has(bron):
+		var lijst := []
+		for i in range(1, BLAD_LOD.size()):
+			lijst.append(_instanties(_blad_simpel() if i == 1 else _blad_vlak(), bl, cu, maxi(60, int(tel * BLAD_LOD[i][1]))))
+		bewaard[bron] = lijst
+	var van := 0.0
+	for i in range(BLAD_LOD.size()):
+		var mi := lv
+		if i > 0:
+			mi = MultiMeshInstance3D.new()
+			mi.multimesh = bewaard[bron][i - 1]
+			mi.transform = lv.transform
+			mi.cast_shadow = lv.cast_shadow
+			mi.gi_mode = lv.gi_mode
+			mi.layers = lv.layers
+			var m: ShaderMaterial = lv.material_override.duplicate()
+			m.set_shader_parameter("groot", basis * float(BLAD_LOD[i][2]))
+			mi.material_override = m
+			lv.get_parent().add_child(mi)
+		mi.visibility_range_begin = van
+		mi.visibility_range_end = BLAD_LOD[i][0]
+		van = BLAD_LOD[i][0]
+
 
 ## krans van blaadjes rond de oorsprong, kijkt omhoog
 static func _rozet(st: SurfaceTool, n: int, r0: float, r1: float, br: float, op: float, col: Color, y: float) -> void:
@@ -267,20 +325,20 @@ static func bloemetjes(ouder: Node3D, mask: Image, ruis: FastNoiseLite) -> void:
 	_rozet(st, 17, 0.003, 0.0125, 0.0022, 0.002, Color(0.86, 0.86, 0.84), 0.050)
 	_rozet(st, 9, 0.0, 0.0042, 0.002, 0.001, Color(0.82, 0.50, 0.03), 0.0525)
 	_steel(st, 0.050, 0.0007, Color(0.10, 0.18, 0.04))
-	soorten.append([st.commit(), 900, 0.25])
+	soorten.append([st.commit(), 900, 0.25, 22.0])
 	st = _nieuw()        # paardenbloem
 	for q in 4:
 		_rozet(st, 22 - q * 4, 0.0, 0.019 - q * 0.004, 0.0017, 0.002 + q * 0.0035, Color(0.85, 0.56 + q * 0.02, 0.01), 0.09)
 	_steel(st, 0.09, 0.0015, Color(0.16, 0.22, 0.06))
 	_rozet(st, 8, 0.004, 0.070, 0.008, 0.014, Color(0.060, 0.125, 0.014), 0.01)
-	soorten.append([st.commit(), 80, 0.05])
+	soorten.append([st.commit(), 80, 0.05, 40.0])
 	st = _nieuw()        # klaver
 	_klaver(st, 0.027)
 	_steel(st, 0.027, 0.0006, Color(0.08, 0.16, 0.03))
-	soorten.append([st.commit(), 14000, 0.16])
+	soorten.append([st.commit(), 14000, 0.16, 11.0])
 	st = _nieuw()        # weegbree
 	_rozet(st, 7, 0.004, 0.050, 0.011, 0.012, Color(0.062, 0.125, 0.016), 0.010)
-	soorten.append([st.commit(), 240, 0.1])
+	soorten.append([st.commit(), 240, 0.1, 30.0])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var idx := 0
@@ -298,7 +356,7 @@ static func bloemetjes(ouder: Node3D, mask: Image, ruis: FastNoiseLite) -> void:
 			var ba := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.25))
 			ba = Basis(Vector3.RIGHT, rng.randfn(0, 0.2)) * Basis(Vector3.BACK, rng.randfn(0, 0.2)) * ba
 			tr.append(Transform3D(ba, Vector3(x, 0.01, z)))
-		veel(ouder, s[0], m, tr, [], false).layers = LAAG_KLEIN
+		veel_dichtbij(ouder, s[0], m, tr, s[3])
 
 # ---------------------------------------------------------------- bomen
 static func _blad_mesh() -> ArrayMesh:
@@ -311,6 +369,15 @@ static func _blad_mesh() -> ArrayMesh:
 				st.set_uv(Vector2(u, 1.0 - t))
 				st.set_normal(Vector3((0.5 - u) * 0.9, 1, 0.3 * t).normalized())
 				st.add_vertex(Vector3((u - 0.5) * 0.46, absf(u - 0.5) * 0.16 - t * t * 0.16, t))
+	return st.commit()
+
+## plat blad (2 driehoeken) voor ver weg
+static func _blad_vlak() -> ArrayMesh:
+	var st := _nieuw()
+	for q in [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0], [1.0, 1.0], [0.0, 1.0]]:
+		st.set_uv(Vector2(q[0], 1.0 - q[1]))
+		st.set_normal(Vector3((0.5 - q[0]) * 0.8, 1, 0.1).normalized())
+		st.add_vertex(Vector3((q[0] - 0.5) * 0.5, 0.1, q[1]))
 	return st.commit()
 
 ## eenvoudig blad (1 vouw) voor bomen op afstand
@@ -396,7 +463,7 @@ static func boom(ouder: Node3D, pos: Vector3, o: Dictionary, wereld: Transform3D
 	var mi := MeshInstance3D.new()
 	var takken := ArrayMesh.new()
 	takken.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, v["takken"])
-	mi.mesh = takken
+	mi.mesh = MeshLod.maak(takken)
 	mi.material_override = schors
 	n.add_child(mi)
 	var bm: ShaderMaterial = bladmat.duplicate()
@@ -460,7 +527,7 @@ static func onkruid(ouder: Node3D, plekken: Array, rng: RandomNumberGenerator) -
 	var tr := []
 	for p in plekken:
 		tr.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.5, 1.5)), p))
-	veel(ouder, sp.commit(), gm, tr, [], false).layers = LAAG_KLEIN
+	veel_dichtbij(ouder, sp.commit(), gm, tr, 25.0)
 
 
 ## De magnolia bij de ingang en de bomen op en om het terrein. grond = Callable(x, z) -> hoogte t.o.v. de tegels.
@@ -478,7 +545,8 @@ static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Ca
 	bm.set_shader_parameter("t_blad", TerreinMaterialen.tex("blad.png"))
 	bm.set_shader_parameter("t_ruis", ruis)
 	var mag := {"zaad": 4, "stammen": 5, "schuin": 0.62, "voet": 0.13, "niv_blad": true, "hoog": 3.4, "dik": 0.07, "niv": 3, "kids": [0, 5, 6, 6], "vanaf": 0.28, "spreid": 0.85, "kort": 0.50, "krom": 0.10, "licht": 0.22, "stap": 0.13, "blad": 4, "blad_m": 0.145, "blad_op": 0.35, "kleur": Vector3(1.0, 1.08, 0.72)}
-	boom(ouder, Vector3(-22.9, 0, 2.5), mag, wereld, sch, bm)
+	var magnolia := boom(ouder, Vector3(-22.9, 0, 2.5), mag, wereld, sch, bm)
+	var kronen := [[(magnolia.knoop as Node3D).get_child(1), magnolia]]      # voor de lichtere versies op afstand
 	heg(ouder, Vector3(-47, 0, 17.45), Vector3(-1, 0, 17.45), 1.35, 0.6, wereld, bm, TerreinMaterialen.std(Color(0.17, 0.25, 0.10), 1.0))
 	var gr := {"zaad": 21, "stammen": 1, "schuin": 0.03, "voet": 0.0, "niv_blad": false, "hoog": 8.5, "dik": 0.24, "niv": 3, "kids": [0, 6, 7, 13], "vanaf": 0.22, "spreid": 1.0, "kort": 0.42, "krom": 0.07, "licht": 0.25, "stap": 0.4, "blad": 11, "blad_m": 0.25, "blad_op": 0.2, "kleur": Vector3(0.66, 0.74, 0.36)}
 	var soort := []
@@ -493,6 +561,7 @@ static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Ca
 		var p: Vector3 = q[0]
 		p.y = grond.call(p.x, p.z)
 		soort.append(boom(ouder, p, o, wereld, sch, bm))
+		kronen.append([(soort[-1].knoop as Node3D).get_child(1), soort[-1]])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
 	var plek := [[Vector3(-31, 0, 10.8), 3, 0.95], [Vector3(-8, 0, -13.2), 3, 0.75]]
@@ -525,3 +594,7 @@ static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Ca
 				br["padblad"] = _instanties(lv.multimesh.mesh, br.bladeren, br.extra, int(br.n * 0.4))
 			lv.multimesh = br["padblad"]
 			lv.material_override.set_shader_parameter("groot", 1.5)
+		kronen.append([lv, br])
+	var bewaard := {}
+	for k in kronen:
+		blad_lod(k[0], k[1].bladeren, k[1].extra, bewaard)

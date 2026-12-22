@@ -1502,18 +1502,24 @@ func _update_telltales(parts: Dictionary, phys: BoatPhysics, t: float) -> void:
 	im.surface_end()
 
 
+## One line is traced per frame and the others are kept: tracing all ten at once cost ~50 ms.
+const STROOM_HOOGTES: Array[float] = [1.8, 3.0]
+const STROOM_BANEN := 5
+
 func _update_slot_streamlines(parts: Dictionary, phys: BoatPhysics) -> void:
 	if not parts.has("streamlines_im"):
 		return
 	var tick := int(parts.get("streamlines_tick", 0))
 	parts["streamlines_tick"] = tick + 1
-	if tick % 2 != 0 and tick > 1:
-		return
-
-	var im: ImmediateMesh = parts["streamlines_im"]
-	var vlm := phys.vlm
-	im.clear_surfaces()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	var n_lijn := STROOM_HOOGTES.size() * STROOM_BANEN
+	if not parts.has("streamlines_pts"):
+		var leeg_p := []
+		var leeg_c := []
+		for i in range(n_lijn):
+			leeg_p.append(PackedVector3Array())
+			leeg_c.append(PackedColorArray())
+		parts["streamlines_pts"] = leeg_p
+		parts["streamlines_cols"] = leeg_c
 
 	# Start the lines from a wind direction that is smoothed over ~1 s, so gusts do not make them jump.
 	var v_ref := phys.eval_wind_at_local(Vector3(phys.mast_x_local, 2.5, 0.0))
@@ -1521,55 +1527,72 @@ func _update_slot_streamlines(parts: Dictionary, phys: BoatPhysics) -> void:
 	if v_new.length_squared() < 0.01:
 		v_new = Vector3(-1.0, 0.0, 0.0)
 	var v_hat: Vector3 = parts.get("streamlines_vhat", v_new)
-	v_hat = v_hat.lerp(v_new, 0.06).normalized()
+	v_hat = v_hat.lerp(v_new, 0.03).normalized()
 	parts["streamlines_vhat"] = v_hat
+
+	var lijn := (tick * 3) % n_lijn
+	_trek_stroomlijn(parts, phys, lijn, v_hat)
+
+	var im: ImmediateMesh = parts["streamlines_im"]
+	im.clear_surfaces()
+	var begonnen := false
+	for i in range(n_lijn):
+		var pts: PackedVector3Array = parts["streamlines_pts"][i]
+		var cols: PackedColorArray = parts["streamlines_cols"][i]
+		for k in range(pts.size() - 1):
+			if not begonnen:
+				im.surface_begin(Mesh.PRIMITIVE_LINES)
+				begonnen = true
+			im.surface_set_color(cols[k]); im.surface_add_vertex(pts[k])
+			im.surface_set_color(cols[k]); im.surface_add_vertex(pts[k + 1])
+	if begonnen:
+		im.surface_end()
+
+
+## Calm streamlines at 2 heights, spread across BOTH sails as the wind sees them: on a run the main
+## stands far out to the side, so the tracks must cover the main as well as the jib (and the slot).
+func _trek_stroomlijn(parts: Dictionary, phys: BoatPhysics, lijn: int, v_hat: Vector3) -> void:
+	var vlm := phys.vlm
 	var perp := Vector3(-v_hat.z, 0.0, v_hat.x) * phys.side  # + = toward leeward
-
-	# Calm streamlines at 2 heights, spread across BOTH sails as the wind sees them: on a run the main
-	# stands far out to the side, so the tracks must cover the main as well as the jib (and the slot).
-	var heights: Array[float] = [1.8, 3.0]
-	for h_y in heights:
-		var o := Vector3(phys.mast_x_local, h_y, 0.0)
-		var lat_min := 1e9
-		var lat_max := -1e9
-		var up_min := 1e9
-		for cl: SailCloth in [phys.main_cloth, phys.jib_cloth]:
-			if cl == null:
+	var h_y := STROOM_HOOGTES[lijn / STROOM_BANEN]
+	var o := Vector3(phys.mast_x_local, h_y, 0.0)
+	var lat_min := 1e9
+	var lat_max := -1e9
+	var up_min := 1e9
+	for cl: SailCloth in [phys.main_cloth, phys.jib_cloth]:
+		if cl == null:
+			continue
+		for p: Vector3 in cl.pos:
+			if absf(p.y - h_y) > 0.7:
 				continue
-			for p: Vector3 in cl.pos:
-				if absf(p.y - h_y) > 0.7:
-					continue
-				var d := p - o
-				lat_min = minf(lat_min, d.dot(perp)); lat_max = maxf(lat_max, d.dot(perp))
-				up_min = minf(up_min, d.dot(v_hat))
-		if lat_min > lat_max:
-			lat_min = -0.45; lat_max = 0.72; up_min = 0.0
-		var n_tr := 5
-		for tr in range(n_tr):
-			var lat := lerpf(lat_min - 0.35, lat_max + 0.35, float(tr) / float(n_tr - 1))
-			var pt := o + perp * lat + v_hat * (up_min - 1.2)
-			var dir_prev := v_hat
-			for s_i in range(44):
-				var v_free := phys.eval_wind_at_local(pt)
-				var v_tot := vlm.eval_velocity_at(pt, v_free)
-				var spd := v_tot.length()
-				if spd < 0.08:
-					break
-				# follow the flow, but bend gently (no kinks from single panels close to the line)
-				var dir := dir_prev.slerp(v_tot / spd, 0.5).normalized()
-				dir_prev = dir
-				var p_next := pt + dir * 0.17
-				var ratio := spd / maxf(v_free.length(), 0.4)
-				var col: Color
-				if ratio < 1.0:
-					col = Color(0.30, 0.50, 0.95).lerp(Color(0.45, 0.85, 0.95), clampf((ratio - 0.65) / 0.35, 0.0, 1.0))
-				else:
-					col = Color(0.45, 0.85, 0.95).lerp(Color(0.95, 0.88, 0.45), clampf((ratio - 1.0) / 0.35, 0.0, 1.0))
-				im.surface_set_color(col); im.surface_add_vertex(pt)
-				im.surface_set_color(col); im.surface_add_vertex(p_next)
-				pt = p_next
-
-	im.surface_end()
+			var d := p - o
+			lat_min = minf(lat_min, d.dot(perp)); lat_max = maxf(lat_max, d.dot(perp))
+			up_min = minf(up_min, d.dot(v_hat))
+	if lat_min > lat_max:
+		lat_min = -0.45; lat_max = 0.72; up_min = 0.0
+	var lat := lerpf(lat_min - 0.35, lat_max + 0.35, float(lijn % STROOM_BANEN) / float(STROOM_BANEN - 1))
+	var pt := o + perp * lat + v_hat * (up_min - 1.2)
+	var dir_prev := v_hat
+	var pts := PackedVector3Array([pt])
+	var cols := PackedColorArray()
+	for s_i in range(30):
+		var v_free := phys.eval_wind_at_local(pt)
+		var v_tot := vlm.eval_velocity_at(pt, v_free)
+		var spd := v_tot.length()
+		if spd < 0.08:
+			break
+		# follow the flow, but bend gently (no kinks from single panels close to the line)
+		var dir := dir_prev.slerp(v_tot / spd, 0.64).normalized()
+		dir_prev = dir
+		pt += dir * 0.25
+		var ratio := spd / maxf(v_free.length(), 0.4)
+		if ratio < 1.0:
+			cols.append(Color(0.30, 0.50, 0.95).lerp(Color(0.45, 0.85, 0.95), clampf((ratio - 0.65) / 0.35, 0.0, 1.0)))
+		else:
+			cols.append(Color(0.45, 0.85, 0.95).lerp(Color(0.95, 0.88, 0.45), clampf((ratio - 1.0) / 0.35, 0.0, 1.0)))
+		pts.append(pt)
+	parts["streamlines_pts"][lijn] = pts
+	parts["streamlines_cols"][lijn] = cols
 
 
 ## Keep the sails' shadow copies 6 cm away from the sun (see _create_sail_node).

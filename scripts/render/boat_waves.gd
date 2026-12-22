@@ -34,6 +34,8 @@ var tab := Vector4(60.0, 20.0, 384.0, 256.0)
 var footprint_a := 0.45
 var depth := 2.0
 var draw_others := true
+var tempo := 0.0                 # s tussen twee keer tekenen van het golfveld (0 = elke frame)
+var _t_veld := -1.0
 var own_vel := Vector2.ZERO      # player mean velocity (m/s), for the steady part of its own waves
 var own_pose := Vector3.ZERO     # player hull x, z and heading (rad, atan2 of the bow in x-z)
 var _t_last := -1.0
@@ -295,14 +297,21 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 		for j in range(SOURCES):
 			_now[s * SOURCES + j] = Vector4(press[j].x, press[j].y, press[j].z, 0.0) if j < press.size() else Vector4.ZERO
 		draw[s] = 1.0 if _slot_id[s] != "" and (s == 0 or draw_others) else 0.0
+	# The drawn field is a sum over 700 presses per boat for every texel: 30 times a second is enough for
+	# waves of a few m/s. The field lies still in the world in between (origin does not move either).
+	var teken := tempo <= 0.0 or _t_veld < 0.0 or t < _t_veld or t - _t_veld >= tempo - 0.002
+	if teken:
+		_t_veld = t
+	if tempo > 0.0 and _vp != null:
+		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if teken else SubViewport.UPDATE_DISABLED
 	for m in [_mat, _pmat]:
-		if m == null:
+		if m == null or (m == _mat and not teken):
 			continue
 		m.set_shader_parameter("u_time", t)
 		m.set_shader_parameter("u_now", _now)
 		m.set_shader_parameter("u_own_vel", own_vel)
 		m.set_shader_parameter("u_own_pose", own_pose)
-	if _mat != null:
+	if _mat != null and teken:
 		var texel := size_m / float(n_grid)
 		origin = Vector2(snappedf(center.x, texel), snappedf(center.y, texel)) - Vector2(size_m, size_m) * 0.5
 		_mat.set_shader_parameter("u_dom", Vector4(origin.x, origin.y, size_m, 0.0))

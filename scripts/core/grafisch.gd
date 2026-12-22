@@ -18,6 +18,8 @@ static var _luisteraars: Array[Callable] = []
 static var _env: WeakRef = null        # de wereld die nu geladen is
 static var _zon: WeakRef = null
 static var _vp: WeakRef = null
+static var auto_schaal := 1.0          # verlaging door AutoSchaal bovenop de rendergrootte van de speler (1 = geen)
+static var zelf_gekozen := false       # koos de speler zelf een niveau? Dan blijft het spel daar vanaf
 static var _gebouwd := {}              # waarden van de "direct: false"-instellingen toen de wereld geladen werd
 
 
@@ -102,11 +104,26 @@ static func herladen_nodig() -> bool:
 static func zet(n: int) -> void:
 	niveau()
 	_niveau = clampi(n, 0, 3)
+	zelf_gekozen = true
 	for s in _los.keys():
 		if BeeldLijst.LIJST[s].has("niveaus"):
 			_los.erase(s)
 	_bewaar()
 	ververs()
+
+
+## Deze computer haalt het gekozen (gegokte) niveau niet: een niveau lager, en dat onthouden voor de volgende keer.
+## Geeft false als de speler zelf koos of als het al op Laag staat.
+static func lager() -> bool:
+	if niveau() <= 0 or zelf_gekozen or _test():
+		return false
+	_niveau -= 1
+	var cfg := ConfigFile.new()
+	cfg.load(bestand)
+	cfg.set_value("beeld", "auto_niveau", _niveau)
+	cfg.save(bestand)
+	ververs()
+	return true
 
 
 ## Wijzig één instelling. Wordt bewaard, en is meteen zichtbaar als "direct" true is.
@@ -225,7 +242,7 @@ static func _wereld(e: Environment, zon: DirectionalLight3D, vp: Viewport) -> vo
 	zon.directional_shadow_mode = int(wil("schaduw_delen")) as DirectionalLight3D.ShadowMode
 	zon.light_angular_distance = wil("zongrootte")
 	# scherpte en randen
-	var schaal: float = wil("schaal")
+	var schaal: float = maxf(float(wil("schaal")) * (auto_schaal if wil("auto_schaal") else 1.0), 0.4)
 	var methode := int(wil("schaalmethode"))
 	if methode == 1 and schaal >= 1.0:
 		methode = 0      # FSR 1 kan alleen vergroten
@@ -279,6 +296,7 @@ static func _laad() -> void:
 			for i in NAMEN.size():
 				if String(NAMEN[i]).to_lower() == a.get_slice("=", 1).to_lower():
 					_niveau = i
+					zelf_gekozen = true
 					return
 	if _test():
 		_niveau = Niveau.LAAG
@@ -286,6 +304,9 @@ static func _laad() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(bestand) == OK:
 		_niveau = clampi(int(cfg.get_value("beeld", "niveau", -1)), -1, 3)
+	zelf_gekozen = _niveau >= 0
+	if _niveau < 0:
+		_niveau = clampi(int(cfg.get_value("beeld", "auto_niveau", -1)), -1, 3)      # eerder gemeten op deze computer
 	if _niveau < 0:
 		_niveau = _gok()
 	if cfg.has_section("los"):
@@ -301,7 +322,8 @@ static func _bewaar() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.load(bestand)
-	cfg.set_value("beeld", "niveau", _niveau)
+	if zelf_gekozen:
+		cfg.set_value("beeld", "niveau", _niveau)
 	if cfg.has_section("los"):
 		cfg.erase_section("los")
 	for s in _los:

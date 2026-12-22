@@ -6,6 +6,8 @@ extends Node3D
 const WATER_HALF := 150.0
 const WAKE_N := 20
 const HULL_MAX := 32          # arrays in water.gdshader
+const LAAG_ZON := 1 << 18          # de zon met schaduwen: voor alle camera's behalve de spiegelcamera
+const LAAG_SPIEGELZON := 1 << 19   # dezelfde zon zonder schaduwen: alleen voor de spiegelcamera
 const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
 var env: EnvState
@@ -24,6 +26,8 @@ var bob_smooth: float = 0.0
 var _paint: ShaderMaterial
 var boat_waves: BoatWaves = null
 var _far_waves: ImageTexture
+var _zon: DirectionalLight3D = null
+var _spiegelzon: DirectionalLight3D = null
 
 
 func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color) -> void:
@@ -49,7 +53,7 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 
 	refl_cam = Camera3D.new()
 	refl_cam.name = "WaterReflectionCamera"
-	refl_cam.cull_mask = 1 | 16 # Exclude water (layer 2) from reflections; 16 = player boat (main.gd _boot_spiegel)
+	refl_cam.cull_mask = 1 | 16 | LAAG_SPIEGELZON # Exclude water (layer 2) from reflections; 16 = player boat (main.gd _boot_spiegel)
 	refl_cam.fov = 55.0
 	refl_cam.near = 0.35
 	refl_cam.far = 12000.0
@@ -115,6 +119,7 @@ func _pas_beeld_toe() -> void:
 	var aan: bool = Grafisch.wil("waterspiegel")
 	_refl_schaal = Grafisch.wil("waterspiegel_schaal")
 	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if aan else SubViewport.UPDATE_DISABLED
+	refl_vp.mesh_lod_threshold = 3.0   # rimpels vervormen de spiegeling, lichtere modellen zie je daar niet
 	refl_cam.far = Grafisch.wil("waterspiegel_ver")
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_has_refl", aan)
@@ -192,12 +197,15 @@ func sync_wave_uniforms() -> void:
 		if env.spec_on:
 			var sw: Array[Vector4] = []
 			var sw2: Array[Vector4] = []
-			for c in range(env._s_k.size()):
+			# lange golven eerst: de shader stopt zodra de rest te kort is om op die afstand te zien
+			var volgorde := range(env._s_k.size())
+			volgorde.sort_custom(func(a: int, b: int) -> bool: return env._s_k[a] < env._s_k[b])
+			for c: int in volgorde:
 				sw.append(Vector4(env._s_dx[c], env._s_dz[c], env._s_k[c], env._s_w[c]))
 				sw2.append(Vector4(env._s_ph[c], env._s_wd[c], float(env._s_fi[c]), 0.0))
 			var sb: Array[Vector4] = []
 			for i in range(env.spec_f.size()):
-				sb.append(Vector4(env.spec_f[i], env.spec_df[i], 0.0, 0.0))
+				sb.append(Vector4(env.spec_f[i], env.spec_df[i], env.spec_df[i] * pow(env.spec_f[i], -5.0), 0.0))
 			m.set_shader_parameter("u_sw", sw)
 			m.set_shader_parameter("u_sw2", sw2)
 			m.set_shader_parameter("u_sband", sb)
@@ -281,19 +289,39 @@ func update_boat_waves(t: float, center: Vector2, boats: Array, points: PackedVe
 			m.set_shader_parameter("u_far_speed", speeds)
 
 
+## De spiegeling hoeft geen eigen schaduwkaart: dat was elke frame alles nog een keer tekenen. Daarom krijgt
+## de spiegelcamera een kopie van de zon zonder schaduw; de lagen houden de twee uit elkaar.
+func volg_zon(zon: DirectionalLight3D) -> void:
+	_zon = zon
+	_zon.layers = LAAG_ZON
+	_spiegelzon = DirectionalLight3D.new()
+	_spiegelzon.name = "SpiegelZon"
+	_spiegelzon.layers = LAAG_SPIEGELZON
+	_spiegelzon.shadow_enabled = false
+	_spiegelzon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_spiegelzon)
+
+
 ## Call after all boats have been placed for this frame (world_builder.update_world).
 func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null) -> void:
 	_sync_hulls(cam_pos)
 
 	# Sync real-time planar reflection camera (mirrored across water plane y = 0)
+	if main_cam != null and _spiegelzon != null:
+		main_cam.cull_mask &= ~LAAG_SPIEGELZON
+		_spiegelzon.global_basis = _zon.global_basis
+		_spiegelzon.light_color = _zon.light_color
+		_spiegelzon.light_energy = _zon.light_energy
 	if main_cam != null and refl_vp != null and refl_cam != null:
 		var root_vp := get_viewport()
 		if root_vp != null:
 			if refl_vp.world_3d != root_vp.world_3d:
 				refl_vp.world_3d = root_vp.world_3d
 			var vs := root_vp.get_visible_rect().size
-			var tw := maxi(320, int(vs.x * _refl_schaal))
-			var th := maxi(180, int(vs.y * _refl_schaal))
+			# in stappen van 5%, anders maakt elke kleine wijziging het beeld opnieuw aan
+			var deel := _refl_schaal * snappedf(clampf(Grafisch.auto_schaal, 0.5, 1.0), 0.05)
+			var tw := maxi(320, int(vs.x * deel))
+			var th := maxi(180, int(vs.y * deel))
 			if refl_vp.size.x != tw or refl_vp.size.y != th:
 				refl_vp.size = Vector2i(tw, th)
 		var p := main_cam.global_position

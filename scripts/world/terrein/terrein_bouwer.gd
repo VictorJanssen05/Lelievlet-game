@@ -128,7 +128,7 @@ func golf(p: Vector3, breed: Vector3, helling: Vector3, m: Material) -> void:
 func klaar(ouder: Node3D, schaduw := true) -> void:
 	for m in _st:
 		var mi := MeshInstance3D.new()
-		mi.mesh = _st[m].commit()
+		mi.mesh = MeshLod.maak(_st[m].commit())
 		mi.material_override = m
 		mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 		if not schaduw:

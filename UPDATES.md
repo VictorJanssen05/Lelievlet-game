@@ -48,6 +48,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Spel veel lichter voor videokaart en processor (Claude)
+Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeeld, schaduw en spiegeling samen).
+- **LOD's voor eigen meshes** (`MeshLod`): vletten, terrein en stammen krijgen vanzelf lichtere versies op afstand. Nieuwe, zelf gebouwde meshes: `MeshLod.maak(mesh)`.
+- **Klaver, madeliefjes, onkruid** alleen dichtbij (`TerreinGroen.veel_dichtbij`), **bladeren** op afstand minder en groter (`blad_lod`), **grond** in tegels van 200 m, kleine dingen verdwijnen als ze een paar pixels groot zijn (`WorldBuilder.kleine_dingen`).
+- **Waterspiegel zonder eigen schaduwkaart**: de spiegelcamera heeft een eigen zon zonder schaduw (`WaterSystem.volg_zon`, lichtlagen 19 en 20). Een nieuwe scene met water moet `volg_zon(sun)` aanroepen.
+- **Watershader**: golven gesorteerd van lang naar kort; stopt zodra de rest op die afstand niet meer te zien is (zelfde beeld). Golfveld van de boot 30x per seconde.
+- **Processor**: stroomlijnen een lijn per frame (druk + stroom samen 28 -> 4 ms), AI-boten 30x per seconde (tussenin schuiven ze door).
+- **Vlot houden** (`AutoSchaal`, aan/uit in Scherpte en randen): verlaagt de rendergrootte in stappen als de videokaart boven 15,5 ms komt. Lukt het dan nog niet en koos de speler zelf geen niveau, dan gaat het spel een niveau lager en onthoudt dat.
+- **Niveaus**: Hoog zonder SSIL en met MSAA 2x + SMAA; Laag met FXAA, kleinere spiegeling en grover golfrooster. Verscherpen staat standaard op 60%.
+
 ### 2026-12-22 — Draaitraagheid na een botsing nagerekend (Claude)
 - **Traagheid klopt**: gyratiestraal 1,40 m (0,25 x bootlengte), Izz 2190 kg m2 incl. 25% meebewegend water. De stoot (~650 Ns) en de draaisnelheid (~26 gr/s) kloppen met een handberekening.
 - **Contactpunt op de rompzijde** in plaats van op de hartlijn: de wrijving langs de andere boot of steiger heeft nu zijn hefboom (0,8 m).

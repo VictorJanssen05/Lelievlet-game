@@ -282,11 +282,11 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 			var separate := ArrayMesh.new()
 			separate.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
 			separate.resource_name = {1:"Berghout",16:"Hanenkam",17:"Dolboord",18:"HarpSluiting"}[k]
-			trim[separate.resource_name] = separate
+			trim[separate.resource_name] = MeshLod.maak(separate)
 			continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
 		keys.append(k)
-	var res := {"mesh": mesh, "keys": keys, "trim": trim}
+	var res := {"mesh": MeshLod.maak(mesh), "keys": keys, "trim": trim}
 	_mesh_cache[cache_key] = res
 	return res
 

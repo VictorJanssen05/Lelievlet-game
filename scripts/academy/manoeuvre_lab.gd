@@ -203,6 +203,7 @@ func _setup_world() -> void:
 	boat_builder = BoatBuilder.new(model, sun_dir)
 	water_sys = WaterSystem.new()
 	water_sys.setup(env, lake, sun_dir, sun_col)
+	water_sys.volg_zon(sun)
 	add_child(water_sys)
 	# Geen meerwater in de kuip: van de demo-boot, de haven en de AI-vletten
 	var hull_in := HullInterior.new()

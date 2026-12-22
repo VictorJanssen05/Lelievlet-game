@@ -68,6 +68,7 @@ vec4 spec_sum(vec2 p, vec2 hstp, float fade_d) {
 		return vec4(0.0);
 	}
 	float fp = 1.0 / hstp.y;
+	float lg = log(u_gamma);
 	float sb[16];
 	float tot = 0.0;
 	for (int i = 0; i < 16; i++) {
@@ -75,16 +76,23 @@ vec4 spec_sum(vec2 p, vec2 hstp, float fade_d) {
 		float sig = f <= fp ? 0.07 : 0.09;
 		float r = exp(-(f - fp) * (f - fp) / (2.0 * sig * sig * fp * fp));
 		float q = fp / f;
-		float sv = pow(f, -5.0) * exp(-1.25 * q * q * q * q) * pow(u_gamma, r) * u_sband[i].y;
+		float sv = u_sband[i].z * exp(lg * r - 1.25 * q * q * q * q);   // z = f^-5 df
 		sb[i] = sv;
 		tot += sv;
 	}
 	float sc = (hstp.x * 0.25) * (hstp.x * 0.25) / max(tot, 1e-12);
+	for (int i = 0; i < 16; i++) {
+		sb[i] = sqrt(2.0 * sb[i] * sc);
+	}
 	vec4 o = vec4(0.0);
 	for (int c = 0; c < 64; c++) {
 		vec4 W = u_sw[c];
+		// sorted long to short: from here on every wave has faded to nothing at this distance
+		if (fade_d * W.z > 163.36) {   // 26 * 2 pi
+			break;
+		}
 		vec4 W2 = u_sw2[c];
-		float a = sqrt(2.0 * sb[int(W2.z)] * sc) * W2.y;
+		float a = sb[int(W2.z)] * W2.y;
 		if (fade_d > 0.0) {
 			float L = 6.2831853 / max(W.z, 0.01);
 			a *= 1.0 - smoothstep(L * 10.0, L * 26.0, fade_d);
@@ -267,9 +275,12 @@ void fragment() {
 	vec2 wp2 = vec2(dot(v_world.xz, wl), dot(v_world.xz, vec2(-wl.y, wl.x)));
 	float streak = 0.75 + 0.5 * vns(vec2(wp2.x / 90.0 - u_time * 0.05, wp2.y / 7.0));
 	float detail = (1.0 - smoothstep(25.0, 420.0, dist)) * wind_f * smoothstep(0.35, 1.05, g) * (0.6 + 0.9 * smoothstep(0.95, 1.35, g)) * streak;
-	vec2 rp = ripple(v_world.xz, u_time, wa)
-		+ ripple(v_world.xz * 0.47 + 13.0, u_time * 0.7, wa + 0.12) * 0.8
-		+ ripple(v_world.xz * 1.9 + 7.0, u_time * 1.35, wa - 0.1) * 0.45;
+	vec2 rp = vec2(0.0);
+	if (detail > 0.0005 || dist < 80.0) {   // further away the ripples have no strength left
+		rp = ripple(v_world.xz, u_time, wa)
+			+ ripple(v_world.xz * 0.47 + 13.0, u_time * 0.7, wa + 0.12) * 0.8
+			+ ripple(v_world.xz * 1.9 + 7.0, u_time * 1.35, wa - 0.1) * 0.45;
+	}
 
 	float foam_w = 0.0;
 	float wake_n = 0.0;
@@ -296,7 +307,9 @@ void fragment() {
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
 		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
 		foam_w = bow * 0.8;
-		rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
+		if (bow > 0.0) {
+			rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
+		}
 	}
 
 	// Capillary ripples become smoother along the bow shoulders and

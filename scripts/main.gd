@@ -225,6 +225,7 @@ func _ready() -> void:
 	boat_builder = BoatBuilder.new(model, sun_dir)
 	water_sys = WaterSystem.new()
 	water_sys.setup(env, lake, sun_dir, sun_col)
+	water_sys.volg_zon(sun)
 	add_child(water_sys)
 
 	world_builder = WorldBuilder.new()
@@ -271,6 +272,8 @@ func _ready() -> void:
 	ontwikkel = OntwikkelPaneel.new()      # alleen te zien als de ontwikkelmodus aanstaat
 	ontwikkel.setup(self)
 	add_child(ontwikkel)
+	WorldBuilder.kleine_dingen(world_builder)
+	add_child(AutoSchaal.new())      # houdt het spel vlot op een langzame videokaart
 	add_child(FpsTeller.new())       # linksonder, alleen in de ontwikkelmodus
 	Grafisch.luister(_pas_golfsoort_toe)   # Soort golven: Echt of Woest
 	audio_sys.start()
@@ -856,7 +859,7 @@ func _boot_spiegel(grp: Node3D) -> void:
 	rp.enable_shadows = false
 	rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	rp.max_distance = 300.0
-	rp.cull_mask = 0xFFFFF & ~16 & ~4
+	rp.cull_mask = 0xFFFFF & ~16 & ~4 & ~WaterSystem.LAAG_SPIEGELZON
 	grp.add_child(rp)
 
 
@@ -867,6 +870,7 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
 	var bw: BoatWaves = water_sys.boat_waves
 	if bw == null or not bw.on:
 		return
+	bw.tempo = 1.0 / 30.0
 	var boats: Array = []
 	var xf := phys.get_boat_transform()
 	if own:
