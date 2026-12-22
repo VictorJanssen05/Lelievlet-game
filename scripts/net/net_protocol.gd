@@ -32,6 +32,20 @@ const STAND_KLEIN := ["boom", "jib", "rudder", "board", "main_hoist", "jib_hoist
 const STAND_BYTES := 75
 
 
+
+## De klok van server, spelers en nagebootste lijn. Altijd echte tijd; alleen test_net laat hem langzamer lopen op een
+## computer die de server en twee spelers samen niet op volle snelheid kan uitrekenen.
+static var klok_schaal := 1.0
+
+
+static func nu_us() -> int:
+	return int(Time.get_ticks_usec() * klok_schaal)
+
+
+static func nu_ms() -> int:
+	return int(Time.get_ticks_msec() * klok_schaal)
+
+
 # ---------------------------------------------------------------- bediening
 
 static func _i16(v: Variant) -> int:

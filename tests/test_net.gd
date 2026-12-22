@@ -31,6 +31,8 @@ class Speler extends Node:
 		env.amp_scale_cb = Callable(lake, "amp_scale")
 		env.shelter_cb = Callable(lake, "shelter_at")
 		env.fetch_cb = Callable(lake, "fetch_at")
+		env.golf_map_cb = Callable(lake, "update_golfgroei")   # dezelfde golven als de server (en als main.gd)
+		env.golf_at_cb = Callable(lake, "golf_at")
 		phys.load_config()
 		phys.init_geometry(model)
 		phys.static_obstacles = MaasgroepSite.new(lake).obstacles()
@@ -45,7 +47,7 @@ class Speler extends Node:
 		if meten and net.laatste_stand_tik == voor and net._verleden.size() > 60:
 			ergst = maxf(ergst, net.laatste_verschil)
 			verschillen.append(net.laatste_verschil)
-		acc = acc + minf(dt, 0.05) * net.tempo if net.gestart else 0.0
+		acc = acc + minf(dt, 0.05) * NetProtocol.klok_schaal * net.tempo if net.gestart else 0.0
 		var n := 0
 		while acc >= NetProtocol.TIK and n < 4:
 			phys.step(net.voor_stap(st, env, lake, phys), env, lake, NetProtocol.TIK)
@@ -59,8 +61,8 @@ func _initialize() -> void:
 
 
 func _wacht(sec: float, tot := Callable()) -> void:
-	var eind := Time.get_ticks_msec() + int(sec * 1000.0)
-	while Time.get_ticks_msec() < eind:
+	var eind := NetProtocol.nu_ms() + int(sec * 1000.0)
+	while NetProtocol.nu_ms() < eind:
 		await process_frame
 		if tot.is_valid() and tot.call():
 			return
@@ -72,6 +74,7 @@ func _run() -> void:
 	_berichten()
 	_wereld()
 	await _samen()
+	NetProtocol.klok_schaal = 1.0
 	await _host_stopt()
 	await _los_proces()
 	await _internet_lijst()
@@ -178,10 +181,29 @@ func _wereld() -> void:
 	_assert(b.boten[1]["laatste"]["sheet"] == 1.0, "valt een speler stil, dan gaan zijn schoten los")
 
 
+## Welk deel van de echte tijd haalt deze computer met de server (2 boten) en twee spelers in één proces?
+func _haalbaar(model: ModelData) -> float:
+	var w := NetWereld.new()
+	w.nieuwe_boot(1)
+	w.nieuwe_boot(2)
+	var s := Speler.new(model)
+	NetWereld.zet_wind(s.env, s.lake, 2, s.env.wind_base_from)
+	var t0 := Time.get_ticks_usec()
+	for i in 60:
+		w.stap()
+		for k in 2:
+			s.phys.step(s.st, s.env, s.lake, NetProtocol.TIK)
+	var ms := (Time.get_ticks_usec() - t0) / 60000.0
+	s.free()
+	return clampf(0.5 * 16.7 / ms, 0.1, 1.0)   # de helft over: inhalen na een hapering kost dubbel
+
+
 func _samen() -> void:
 	print("-- twee spelers over een slecht netwerk (100 ms heen en terug, 2% weg)")
 	var model := ModelData.new()
 	model.load_from_file("res://data/lelievlet.json")
+	NetProtocol.klok_schaal = _haalbaar(model)
+	print("     klok op %d%%: zo snel kan deze computer de server en twee spelers samen rekenen" % int(NetProtocol.klok_schaal * 100.0))
 	var srv := NetServer.new()
 	root.add_child(srv)
 	_assert(srv.start({"naam": "Proef", "poort": PP, "sleutel": "geheim", "stop_zonder_beheerder": true, "vindbaar": false, "max": 2}) == OK, "server start")
@@ -212,9 +234,9 @@ func _samen() -> void:
 	await _wacht(4.0)   # klok laten inlopen
 	a.meten = true
 	b.meten = true
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 12000:
-		var t := (Time.get_ticks_msec() - t0) / 1000.0
+	var t0 := NetProtocol.nu_ms()
+	while NetProtocol.nu_ms() - t0 < 12000:
+		var t := (NetProtocol.nu_ms() - t0) / 1000.0
 		a.st["rudder"] = 0.5 * sin(t * 0.8)
 		b.st["rudder"] = 0.4 if fmod(t, 4.0) < 2.0 else -0.4   # schokkerig sturen is het moeilijkst
 		b.st["sheet"] = 0.3 + 0.3 * absf(sin(t * 0.5))

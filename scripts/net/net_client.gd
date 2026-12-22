@@ -16,6 +16,7 @@ signal race_anders                  # nieuwe stand van de race (fase, baan, uits
 const VOORSPRONG := 5.0             # stappen die onze bediening bij de server op voorraad wil hebben
 const KIJK_ACHTER := 6.0            # stappen; andere boten tonen we 0,1 s later, dan bewegen ze vloeiend
 const ZACHT := 0.22                 # deel van het verschil dat per stand wordt weggewerkt
+const INHALEN_MS := 1000    # zo lang mag inhalen na een hapering duren
 const HARD_M := 5.0                 # verschil in meters waarbij we de stand van de server meteen overnemen
 const HARD_HOEK := 0.8
 const GEHEUGEN := 240               # stappen
@@ -42,6 +43,7 @@ var wind := {"tik": 0, "stand": 2, "van": deg_to_rad(225.0)}
 var _wind_straks := {}
 var tempo := 1.0                    # onze klok iets sneller of langzamer
 var marge := 0.0
+var _achter_sinds := 0      # ms: sinds wanneer lopen we achter op de server (0 = niet)
 var laatste_stand_tik := 0
 var laatste_verschil := 0.0         # m, voor het scherm en de tests
 var harde_sprongen := 0
@@ -87,7 +89,7 @@ func verbind(naar: String, poort: int, naam: String, look: Dictionary, sleutel :
 	adres = naar if poort == NetProtocol.POORT else "%s:%d" % [naar, poort]
 	_hallo = {"protocol": NetProtocol.VERSIE, "versie": NetProtocol.spelversie(), "naam": naam, "look": look, "sleutel": sleutel}
 	staat = Staat.VERBINDEN
-	_sinds = Time.get_ticks_msec()
+	_sinds = NetProtocol.nu_ms()
 	_enet.peer_connected.connect(func(_id: int) -> void:
 		_enet.get_peer(1).set_timeout(32, 8000, 20000)
 		_stuur(NetProtocol.pak(NetProtocol.HALLO, _hallo)))
@@ -146,7 +148,7 @@ func lees_berichten() -> void:
 	if lijn != null:
 		for x: Array in lijn.haal_uit():
 			_bericht(x[1])
-	if staat == Staat.VERBINDEN and Time.get_ticks_msec() - _sinds > 8000:
+	if staat == Staat.VERBINDEN and NetProtocol.nu_ms() - _sinds > 8000:
 		_verbroken("Geen antwoord van %s. Zitten jullie op dezelfde wifi? Een gastwifi laat dit vaak niet toe." % adres)
 
 
@@ -203,7 +205,7 @@ func _stand(b: PackedByteArray) -> void:
 	if t <= laatste_stand_tik:
 		return
 	laatste_stand_tik = t
-	_laatst_iets = Time.get_ticks_msec()
+	_laatst_iets = NetProtocol.nu_ms()
 	for i in b.decode_u8(5):
 		var s := NetProtocol.lees_stand(b, 6 + i * NetProtocol.STAND_BYTES)
 		var rij: Array = standen.get_or_add(s["id"], [])
@@ -216,7 +218,7 @@ func _stand(b: PackedByteArray) -> void:
 
 ## Hoe lang we niets van de server hoorden (s).
 func stilte() -> float:
-	return (Time.get_ticks_msec() - _laatst_iets) / 1000.0 if gestart else 0.0
+	return (NetProtocol.nu_ms() - _laatst_iets) / 1000.0 if gestart else 0.0
 
 
 func vraag_reset() -> void:
@@ -248,7 +250,15 @@ func werk_bij(phys: BoatPhysics) -> void:
 	marge = float(s["marge"])
 	# te weinig voorraad: klok iets sneller; te veel: iets langzamer
 	var fout := VOORSPRONG - marge
-	if absf(tik - t) > 90 or (_verleden.has(t) and marge < -60.0):
+	# Achter op de server wordt onze boot niet verbeterd. Een korte hapering rekenen we in (tempo 2); lukt dat niet
+	# binnen een seconde, dan is deze computer daar te traag voor en slaan we de gemiste stappen over.
+	var nu := NetProtocol.nu_ms()
+	if tik > t and marge >= 0.0:
+		_achter_sinds = 0
+	elif _achter_sinds == 0:
+		_achter_sinds = nu
+	if absf(tik - t) > 90 or (_verleden.has(t) and marge < -60.0) or (_achter_sinds > 0 and nu - _achter_sinds > INHALEN_MS):
+		_achter_sinds = 0
 		tik = t + int(VOORSPRONG) + 12
 		_verleden.clear()
 		_bediening.clear()

@@ -52,7 +52,6 @@ var _s_w := PackedFloat32Array()
 var _s_ph := PackedFloat32Array()
 var _s_wd := PackedFloat32Array()      # sqrt van het richtingsgewicht
 var _s_fi := PackedInt32Array()        # band van de component
-var _s_amp := PackedFloat32Array()     # werkgeheugen: amplitude per band op het gevraagde punt
 
 var _rng_seed: int = 1337
 
@@ -199,19 +198,21 @@ func _bouw_spectrum(tp_bereik: Vector2) -> void:
 		var d: Dictionary = comp[c]
 		_s_dx[c] = d["dx"]; _s_dz[c] = d["dz"]; _s_k[c] = d["k"]; _s_w[c] = d["w"]
 		_s_ph[c] = d["ph"]; _s_wd[c] = d["wd"]; _s_fi[c] = d["fi"]
-	_s_amp.resize(GolfVeld.NF)
 	waves.clear()
 	_w_count = 0
 	spec_on = true
 
 
-## Amplitudes per band op (x, z) in _s_amp; false als het daar vlak is.
-func _spec_amps(x: float, z: float) -> bool:
+## Amplitudes per band op (x, z); leeg als het daar vlak is. Elke vraag krijgt zijn eigen lijst: op de server rekenen
+## meer kernen tegelijk met dezelfde EnvState, en een gedeelde lijst geeft een boot dan de golven van een ander.
+func _spec_amps(x: float, z: float) -> PackedFloat32Array:
+	var uit := PackedFloat32Array()
 	var g: Vector2 = golf_at_cb.call(x, z)
 	if g.x <= 1e-3:
-		return false
-	GolfVeld.amplitudes(g.x, g.y, spec_f, spec_df, _s_amp)
-	return true
+		return uit
+	uit.resize(GolfVeld.NF)
+	GolfVeld.amplitudes(g.x, g.y, spec_f, spec_df, uit)
+	return uit
 
 
 ## Neemt een kant-en-klare lijst golven over (dx, dz, k, a, w, q, ph), zoals de woeste golven.
@@ -249,11 +250,12 @@ func gerstner(x: float, z: float, t: float) -> Vector3:
 
 func water_height(x: float, z: float, t: float) -> float:
 	if spec_on:
-		if not _spec_amps(x, z):
+		var amp := _spec_amps(x, z)
+		if amp.is_empty():
 			return 0.0
 		var eta := 0.0
 		for c in range(_s_k.size()):
-			eta += _s_amp[_s_fi[c]] * _s_wd[c] * sin(_s_k[c] * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c])
+			eta += amp[_s_fi[c]] * _s_wd[c] * sin(_s_k[c] * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c])
 		return eta
 	var sc := 1.0
 	if amp_scale_cb.is_valid():
@@ -282,13 +284,14 @@ func water_height(x: float, z: float, t: float) -> float:
 ## On wave crests (sin(ph) = +1), water particles move forward with the wave (authentic surf-riding!).
 func wave_orbital_vel(x: float, z: float, y: float, t: float) -> Vector3:
 	if spec_on:
-		if not _spec_amps(x, z):
+		var amp := _spec_amps(x, z)
+		if amp.is_empty():
 			return Vector3.ZERO
 		var ys := clampf(y, -4.0, 0.0)
 		var ox := 0.0; var oy := 0.0; var oz := 0.0
 		for c in range(_s_k.size()):
 			var ph := _s_k[c] * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c]
-			var av := _s_w[c] * _s_amp[_s_fi[c]] * _s_wd[c] * exp(_s_k[c] * ys)
+			var av := _s_w[c] * amp[_s_fi[c]] * _s_wd[c] * exp(_s_k[c] * ys)
 			ox += av * sin(ph) * _s_dx[c]
 			oz += av * sin(ph) * _s_dz[c]
 			oy -= av * cos(ph)

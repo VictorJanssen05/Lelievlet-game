@@ -81,10 +81,10 @@ func start(instellingen: Dictionary = {}) -> Error:
 			if _zoek.bind(p, "0.0.0.0") == OK:
 				break
 			_zoek = null
-	_begin = Time.get_ticks_msec()
+	_begin = NetProtocol.nu_ms()
 	_leeg_sinds = _begin
 	_eerste = true
-	_vorige_us = Time.get_ticks_usec()
+	_vorige_us = NetProtocol.nu_us()
 	return OK
 
 
@@ -107,7 +107,7 @@ func _process(_dt: float) -> void:
 	if _enet == null:
 		return
 	# eigen klok: de server moet op echte tijd lopen, ook als een beeldje lang duurde
-	var nu := Time.get_ticks_usec()
+	var nu := NetProtocol.nu_us()
 	_acc = minf(_acc + (nu - _vorige_us) / 1e6, 0.25)
 	_vorige_us = nu
 	lees_berichten()
@@ -183,7 +183,7 @@ func _maak_kamer(ip: String, json: String) -> Dictionary:
 	if str(d.get("versie", "")) != NetProtocol.spelversie():
 		uit["fout"] = "De server heeft een andere versie van het spel. Probeer het over een paar minuten nog eens."
 		return uit
-	var nu := Time.get_ticks_msec()
+	var nu := NetProtocol.nu_ms()
 	if nu - int(_gemaakt.get(ip, -MAAK_PER_IP)) < MAAK_PER_IP:
 		uit["fout"] = "Even wachten, je hebt net al een spel geopend."
 		return uit
@@ -235,7 +235,7 @@ func _allen(b: PackedByteArray) -> void:
 
 
 func _verbonden(id: int) -> void:
-	_bekend[id] = {"sinds": Time.get_ticks_msec(), "aantal": 0, "venster": 0, "beheerder": false}
+	_bekend[id] = {"sinds": NetProtocol.nu_ms(), "aantal": 0, "venster": 0, "beheerder": false}
 	# ruim: een trage laptop staat tijdens het laden van de plas tientallen seconden stil
 	_enet.get_peer(id).set_timeout(32, 30000, 60000)
 
@@ -258,12 +258,12 @@ func _weg(id: int) -> void:
 func _weiger(id: int, reden: String) -> void:
 	_stuur(id, NetProtocol.pak(NetProtocol.WEIGER, {"reden": reden}))
 	if _bekend.has(id):
-		_bekend[id]["sinds"] = Time.get_ticks_msec() - HALLO_BINNEN + 1000   # over een seconde dicht, dan is de reden aangekomen
+		_bekend[id]["sinds"] = NetProtocol.nu_ms() - HALLO_BINNEN + 1000   # over een seconde dicht, dan is de reden aangekomen
 		_bekend[id]["geweigerd"] = true
 
 
 func _opruimen() -> void:
-	var nu := Time.get_ticks_msec()
+	var nu := NetProtocol.nu_ms()
 	for id: int in _bekend.keys():
 		if not spelers.has(id) and nu - int(_bekend[id]["sinds"]) > HALLO_BINNEN:
 			_enet.disconnect_peer(id)
@@ -283,7 +283,7 @@ func _bericht(id: int, b: PackedByteArray) -> void:
 	if not _bekend.has(id) or b.is_empty() or b.size() > NetProtocol.MAX_BERICHT or _bekend[id].get("geweigerd", false):
 		return
 	var k: Dictionary = _bekend[id]
-	var sec := int(Time.get_ticks_msec() / 1000.0)
+	var sec := int(NetProtocol.nu_ms() / 1000.0)
 	if int(k["venster"]) != sec:
 		k["venster"] = sec
 		k["aantal"] = 0

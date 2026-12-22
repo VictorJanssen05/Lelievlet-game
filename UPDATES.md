@@ -48,6 +48,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Samen zeilen: server en speler rekenen weer precies hetzelfde (Claude)
+- **Oorzaak:** `EnvState._s_amp` was één werkgeheugen voor de golfhoogte. De server rekent de boten op meer kernen tegelijk, dus een boot kreeg soms de golven van een ander. Nu heeft elke vraag zijn eigen lijst. Afwijking tussen speler en server in `test_net`: van enkele mm naar 0,000 m.
+- **Trage computer:** wie na een hapering binnen 1 s niet bij is, slaat de gemiste stappen over (`INHALEN_MS` in `net_client.gd`). Eerst bleef zo'n speler achterlopen en werd zijn boot niet meer verbeterd.
+- **Klok:** netwerkcode gebruikt `NetProtocol.nu_ms()` / `nu_us()`. Alleen `test_net` laat die klok langzamer lopen, als de computer de server en twee spelers samen niet op volle snelheid haalt.
+- **Regel:** geen gedeeld werkgeheugen in `EnvState`, `LakeData` en andere dingen die `NetWereld` met meer boten tegelijk gebruikt.
+
 ### 2026-12-22 — Fok helemaal met de hand, en de V-golf blijft op het water liggen (Claude)
 - **Fok:** `jib_mode` heeft twee nieuwe standen, `"sb"` en `"bb"`: die schoot is aan en blijft aan, ook door de wind heen. Na een overstag staat de fok dus bak tot je zelf wisselt (F, of A op de controller). In beeld staat dan "fok bak: F = fok over". Geldt voor vrij zeilen, samen zeilen, wedstrijd en het oefenen in het Manoeuvre-Lab. Demo's en AI-boten gebruiken nog `"normal"` (altijd lijschoot).
 - **Zelf gebruiken:** of de fok bak staat vraag je met `phys.fok_staat_bak(jib_mode)`, niet door `jib_mode == "bak"` te vergelijken.

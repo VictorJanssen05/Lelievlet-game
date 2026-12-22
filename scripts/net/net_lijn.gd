@@ -21,11 +21,11 @@ func leg_in(van: int, b: PackedByteArray) -> void:
 	var snel := not b.is_empty() and (b[0] == NetProtocol.INVOER or b[0] == NetProtocol.STAND)
 	if snel and _rng.randf() < verlies:
 		return
-	_rij.append([Time.get_ticks_usec() + int((vertraging_ms + (_rng.randf() * wisseling_ms if snel else 0.0)) * 1000.0), van, b])
+	_rij.append([NetProtocol.nu_us() + int((vertraging_ms + (_rng.randf() * wisseling_ms if snel else 0.0)) * 1000.0), van, b])
 
 
 func haal_uit() -> Array:
-	var nu := Time.get_ticks_usec()
+	var nu := NetProtocol.nu_us()
 	var uit := []
 	var rest := []
 	for x: Array in _rij:
