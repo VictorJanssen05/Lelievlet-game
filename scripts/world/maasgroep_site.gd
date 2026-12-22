@@ -240,6 +240,13 @@ func in_inlet_local(l: Vector2, margin: float = 0.0) -> bool:
 	return l.x >= float(INLET[0]) - margin and l.x <= float(INLET[1]) + margin and l.y >= float(INLET[2]) - margin and l.y <= 0.0 + margin
 
 
+## Water vlak voor onze kade, tot aan de kademuur. De kaart heeft hier een ondiepe oever; in het echt is het er diep.
+## marge = ook zover onder de kade zelf.
+func voor_kade(x: float, z: float, marge: float = 0.0) -> bool:
+	var l := to_local(x, z)
+	return l.x > A0 + 4.0 and l.x < A1 and l.y > -marge and l.y < 14.0
+
+
 func near_inlet(x: float, z: float, margin: float) -> bool:
 	return in_inlet_local(to_local(x, z), margin)
 
@@ -345,7 +352,8 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 
 
 ## Botsbare capsules voor BoatPhysics.static_obstacles: kademuren, steigers, afgemeerde boten.
-## Formaat zoals BoatPhysics.obstacles: {"a": Vector2, "b": Vector2, "r": float} in wereld-XZ.
+## Formaat zoals BoatPhysics.obstacles: {"a": Vector2, "b": Vector2, "r": float} in wereld-XZ. "boot": true = een boot
+## (geen kade of steiger): daar zwem je omheen (Walker).
 ## met_vloot: ook de vletten van de vloot in hun box (samen zeilen: daar verplaatst niemand ze).
 func obstacles(met_vloot := false) -> Array:
 	var out: Array = []
@@ -381,7 +389,10 @@ func obstacles(met_vloot := false) -> Array:
 			r = KAJUIT.y * 0.5
 			half = KAJUIT.x * 0.5 - r
 		var dir: Vector2 = b["dir"]
-		out.append(_cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r))
+		var c := _cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r)
+		if kind != "thor":      # de Thor heeft een echt dek: ThorMode regelt waar je langs en op kunt
+			c["boot"] = true
+		out.append(c)
 	return out
 
 
@@ -396,7 +407,7 @@ func vloot_berth(i: int) -> Dictionary:
 ## Capsule van een vlet die op wereldpositie (x, z) ligt met kompaskoers hdg (botsing en lopen).
 static func vlet_cap(x: float, z: float, hdg: float) -> Dictionary:
 	var f := Vector2(sin(hdg), -cos(hdg)) * (VLET_HALF_LEN - VLET_HALF_BEAM)
-	return {"a": Vector2(x, z) - f, "b": Vector2(x, z) + f, "r": VLET_HALF_BEAM}
+	return {"a": Vector2(x, z) - f, "b": Vector2(x, z) + f, "r": VLET_HALF_BEAM, "boot": true}
 
 
 func _cap(a1: float, d1: float, a2: float, d2: float, r: float) -> Dictionary:

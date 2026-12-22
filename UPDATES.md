@@ -48,6 +48,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Zwemmen waar water is, en niet door boten heen (Casper, met Claude)
+- **Niet meer op het water staan:** de grond van de kaart loopt voor onze kade heel langzaam af, dus je kon daar tot 7 m uit de kant staan. Nu is het water er diep tot aan de kademuur (`MaasgroepSite.voor_kade`), ook in beeld. Elders zwem je zodra de bodem meer dan 5 cm onder water ligt; alleen bij strandjes kun je nog pootjebaden.
+- **Boten zijn dicht als je zwemt:** je eigen vlet, de vloot, de Avontuur, de boten in de jachthavens, de RIB en de varende AI-vletten. Vaart een boot op je af, dan duwt hij je opzij. Instappen vanuit het water kan nog, en de kade of steiger op klimmen ook. De Thor regelde dit al zelf.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `walker.gd`, `maasgroep_site.gd`, `havens.gd`, `wachtschip_physics.gd`, `grond_mesh.gd`; nieuw `tests/test_zwemmen.gd` (ook in de build).
+- **Getest:** `test_zwemmen` (nieuw), `test_walker`, `test_kade`, `test_vloot`, `test_thor`, `test_tender`, `test_loods`, `test_helling`, `test_botenloods`, `test_avontuur_varen`, `test_sleep`, `test_havens`, `test_opstarten`, `test_net`, `test_net_thor`, `test_dock`, `test_sail` groen. `test_klussen` hangt van het toeval af: met deze wijziging 1 van de 3 keer rood, op `main` 1 van de 2 keer (steeds andere checks). Beelden van de kade bekeken met OpenGL.
+- **Let op:** botsvormen van boten hebben nu `"boot": true`. Voeg je een nieuwe boot toe aan de botsing, zet dat er dan bij, anders zwem je er doorheen.
+
 ### 2026-12-22 — Op de vletten staan en lopen (Casper, met Claude)
 - **Vrij rondzeilen:** je loopt nu van de steiger zo een vlet in: achterdek, doften, vlonders en voordek zijn echte vloeren op de hoogte van het 3D-model. Je deint met de boot mee, de mast houdt je tegen en over de rand val je in het water. Enter blijft instappen om te varen, ook als je al in de boot staat.
 - **Welke boten:** alle negen vletten aan onze steiger, je eigen boot als hij afgemeerd ligt, en de blauwe vletten van Stella Maris (daar kun je alleen op staan). Niet op de kar of in de loods.
