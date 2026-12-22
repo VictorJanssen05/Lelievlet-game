@@ -16,6 +16,33 @@ concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
 env:
   GODOT: "4.8"
 jobs:
+  # Start het spel en crasht het niet? Loopt naast het maken van het spel. Alle andere tests staan in tests.yml en houden
+  # de download niet tegen.
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot installeren
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && mv Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot
+          rm godot.zip
+      - name: Project importeren
+        run: godot --headless --path . --import || true
+      - name: Korte controle
+        run: |
+          rood=0
+          for t in test_mijn_vlet_spel test_menu test_rekendraad test_physics4; do
+            godot --headless --path . --script "res://tests/$t.gd" > "$t.log" 2>&1 &
+            pid[$!]=$t
+          done
+          for p in "${!pid[@]}"; do
+            if wait "$p"; then echo "GROEN ${pid[$p]}"; else echo "::error::ROOD ${pid[$p]}"; tail -60 "${pid[$p]}.log"; rood=1; fi
+          done
+          exit $rood
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -32,74 +59,22 @@ jobs:
           rm tpl.tpz godot.zip
       - name: Project importeren
         run: godot --headless --path . --import || true
-      - name: Fysicatests
-        run: |
-          godot --headless --path . --script res://tests/test_sail.gd | tee sail.log
-          grep -q "DONE: 0 failure" sail.log
-          godot --headless --path . --script res://tests/test_physics4.gd
-          godot --headless --path . --script res://tests/test_force_centres.gd
-          godot --headless --path . --script res://tests/test_vlm_solver_guards.gd
-          godot --headless --path . --script res://tests/test_bpr.gd
-          godot --headless --path . --script res://tests/test_menu.gd
-          godot --headless --path . --script res://tests/test_course_editor.gd
-          godot --headless --path . --script res://tests/test_explain.gd
-          godot --headless --path . --script res://tests/test_strijken.gd
-          godot --headless --path . --script res://tests/test_bootgolven.gd
-          godot --headless --path . --script res://tests/test_golf_sporen.gd
-          godot --headless --path . --script res://tests/test_fok_kant.gd
-          godot --headless --path . --script res://tests/test_golven_plas.gd
-          godot --headless --path . --script res://tests/test_eigengolf.gd
-          godot --headless --path . --script res://tests/test_wrikken.gd
-          godot --headless --path . --script res://tests/test_pad.gd
-          godot --headless --path . --script res://tests/test_actiewiel.gd
-          godot --headless --path . --script res://tests/test_instellingen.gd
-          godot --headless --path . --script res://tests/test_beeld.gd
-          godot --headless --path . --script res://tests/test_rekendraad.gd
-          godot --headless --path . --script res://tests/test_wachtschip.gd
-          godot --headless --path . --script res://tests/test_avontuur_varen.gd
-          godot --headless --path . --script res://tests/test_thor.gd
-          godot --headless --path . --script res://tests/test_sleep.gd
-          godot --headless --path . --script res://tests/test_helling.gd
-          godot --headless --path . --script res://tests/test_havens.gd
-          godot --headless --path . --script res://tests/test_omgeving.gd
-          godot --headless --path . --script res://tests/test_botenloods.gd
-          godot --headless --path . --script res://tests/test_zwemmen.gd
-          godot --headless --path . --script res://tests/test_schrammen.gd
-          godot --headless --path . --script res://tests/test_klussen.gd
-          godot --headless --path . --script res://tests/test_vloot.gd
-          godot --headless --path . --script res://tests/test_vlet_dek.gd
-          godot --headless --path . --script res://tests/test_schijnbare_wind.gd
-          godot --headless --path . --script res://tests/test_roer_pompen.gd
-          godot --headless --path . --script res://tests/test_schoot_loop.gd
-          godot --headless --path . --script res://tests/test_naamfilter.gd
-          godot --headless --path . --script res://tests/test_profiel.gd
-          godot --headless --path . --script res://tests/test_schade.gd
-          godot --headless --path . --script res://tests/test_mijn_vlet_spel.gd
-      - name: Samen zeilen (loopt in echte tijd; een trage bouwcomputer houdt de download niet tegen)
-        continue-on-error: true
-        run: |
-          godot --headless --path . --script res://tests/test_net.gd
-          godot --headless --path . --script res://tests/test_net_thor.gd
-          godot --headless --path . --script res://tests/test_net_voet.gd
-          godot --headless --path . --script res://tests/test_net_vlet.gd
       - name: Exporteren
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          echo "$(date +%s) ${GITHUB_SHA::7} ${GODOT}" > version.txt
+          # Alleen wat uitgebracht wordt krijgt een nummer (10.1, 10.2 ...); een proefbouw heet naar zijn commit
+          nummer=""
+          if [ "$GITHUB_REF" = refs/heads/main ]; then nummer=$(tools/versienummer.sh); fi
+          echo "$(date +%s) ${GITHUB_SHA::7} ${GODOT} ${nummer}" | sed 's/ *$//' > version.txt
           cat version.txt
           mkdir -p build/windows build/linux
           godot --headless --path . --export-release "Windows" build/windows/Lelievlet.exe
           godot --headless --path . --export-release "Linux" build/linux/Lelievlet.x86_64
           cp SPELEN.txt build/windows/ && cp SPELEN.txt build/linux/
-          cp build/windows/Lelievlet.pck build/Lelievlet.pck && echo "$(cat version.txt) $(sha256sum build/Lelievlet.pck | cut -d " " -f1)" > build/versie.txt
+          cp build/windows/Lelievlet.pck build/Lelievlet.pck && \
+            echo "$(cut -d " " -f1-3 version.txt) $(sha256sum build/Lelievlet.pck | cut -d " " -f1) ${nummer}" | sed 's/ *$//' > build/versie.txt   # spellen van vóór 10.1 verwachten de hash op plek 4, dus het nummer staat achteraan
           (cd build/windows && zip -q -r ../Lelievlet-Windows.zip .)
           (cd build/linux && chmod +x Lelievlet.x86_64 && zip -q -r ../Lelievlet-Linux.zip .)
-          ls -la build
-      - name: Installer van de losse server maken (houdt het spel niet tegen)
-        id: setup
-        continue-on-error: true
-        run: |
-          sudo apt-get update -q && sudo apt-get install -y -q nsis
-          makensis -V2 -WX -INPUTCHARSET UTF8 -DBRON="$PWD/build/windows" -DUIT="$PWD/build/Lelievlet-Server-Setup.exe" server/server.nsi
           ls -la build
       - uses: actions/upload-artifact@v4
         with:
@@ -111,13 +86,27 @@ jobs:
           compression-level: 0
           retention-days: 3
           if-no-files-found: error
-      - if: steps.setup.outcome == 'success'
-        uses: actions/upload-artifact@v4
+
+  # De losse server: maken, uitproberen op een schone Windows en dan pas bij de download zetten. Het spel wacht hier niet op.
+  installer:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: download, path: build }
+      - name: Installer van de losse server maken
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q nsis
+          unzip -q build/Lelievlet-Windows.zip -d build/windows
+          makensis -V2 -WX -INPUTCHARSET UTF8 -DBRON="$PWD/build/windows" -DUIT="$PWD/build/Lelievlet-Server-Setup.exe" server/server.nsi
+      - uses: actions/upload-artifact@v4
         with: { name: server, path: build/Lelievlet-Server-Setup.exe, compression-level: 0, retention-days: 3 }
 
-  # De installer echt uitvoeren op een schone Windows. Lukt dat niet, dan komt het spel uit zonder nieuwe server.
+  # De installer echt uitvoeren op een schone Windows. Lukt dat niet, dan blijft de vorige installer bij de download staan.
   server:
-    needs: build
+    needs: installer
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -129,32 +118,35 @@ jobs:
         run: ./server/proef.ps1 -Setup "$PWD\Lelievlet-Server-Setup.exe"
 
   publiceren:
-    needs: [build, server]
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    needs: [controle, build]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: download, path: build }
-      - if: needs.server.result == 'success'
-        uses: actions/download-artifact@v4
-        with: { name: server, path: build }
       - name: Download bijwerken (releases/latest)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          extra=()
-          if [ -f build/Lelievlet-Server-Setup.exe ]; then
-            extra=(build/Lelievlet-Server-Setup.exe server/SERVER-LEESMIJ.txt)
-          else
-            echo "::warning::De installer van de server is niet gelukt en staat niet bij deze download"
-          fi
           # De release blijft bestaan en krijgt nieuwe bestanden; versie.txt als laatste, want daar kijkt het spel naar.
           # Niet eerst weggooien en opnieuw maken op deze commit: is main intussen verder en is dit bestand daar gewijzigd,
           # dan weigert GitHub dat (403) en is er helemaal geen download meer.
-          titel="Lelievlet – nieuwste versie"
-          uitleg="Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
+          nummer=$(cut -d " " -f5 build/versie.txt)
+          titel="Lelievlet $nummer"      # tools/versienummer.sh leest dit terug
+          uitleg="Versie $nummer. Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
           gh release view nieuwste >/dev/null 2>&1 || gh release create nieuwste --latest --title "$titel" --notes "$uitleg"
-          gh release upload nieuwste --clobber build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck "${extra[@]}"
-          [ ${#extra[@]} -gt 0 ] || gh release delete-asset nieuwste Lelievlet-Server-Setup.exe --yes || true      # een oude server past niet bij dit spel
+          gh release upload nieuwste --clobber build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck server/SERVER-LEESMIJ.txt
           gh release upload nieuwste --clobber build/versie.txt
           gh release edit nieuwste --latest --title "$titel" --notes "$uitleg"
+          # Zo is bij elk nummer de code terug te vinden. Weigert GitHub de tag, dan staat de commit nog in de tekst.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$nummer" -f sha="$GITHUB_SHA" >/dev/null || echo "::warning::Tag v$nummer niet gemaakt"
+
+  server_erbij:
+    needs: [server, publiceren]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: server, path: build }
+      - name: Nieuwe installer van de server bij de download zetten
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: gh release upload nieuwste --clobber build/Lelievlet-Server-Setup.exe

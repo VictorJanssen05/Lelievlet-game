@@ -108,7 +108,7 @@ func _zet_update_klaar() -> void:
 	DirAccess.remove_absolute(_update_pck())
 	if DirAccess.rename_absolute(map.bestand("update/nieuw.pck"), _update_pck()) == OK:
 		map.schrijf_tekst("update/versie.txt", n["text"])
-		map.log_regel("Bijgewerkt naar versie " + str(n["sha"]))
+		map.log_regel("Bijgewerkt naar versie " + str(n["naam"]))
 	DirAccess.remove_absolute(map.bestand("update/nieuw.txt"))
 
 

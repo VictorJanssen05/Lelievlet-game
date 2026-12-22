@@ -1,7 +1,7 @@
 extends Control
 class_name Launcher
 ## Opstarter met automatische update. Dit is de eerste scène van het geëxporteerde spel (.exe):
-##  1. haalt versie.txt van de nieuwste GitHub-release op ("<buildtijd> <commit> <godot-versie>")
+##  1. haalt versie.txt van de nieuwste GitHub-release op ("<buildtijd> <commit> <godot-versie> <sha256> <nummer>")
 ##  2. is die nieuwer dan wat we hebben: download Lelievlet.pck (alleen het spel, een paar MB) naar user://
 ##  3. zet een kopie van de exe naast die pck in user://spel/ en start die (Godot laadt dan "<exe-naam>.pck"
 ##     ernaast: alles klopt, ook nieuwe scripts en klassen). Daarom staat de pck NIET in de exe (embed_pck=false).
@@ -77,7 +77,7 @@ func _on_head(result: int, code: int, _headers: PackedStringArray, body: PackedB
 		return
 	var best := _best_local()
 	if best.get("sha", "") == _head and _bad_version != _head:
-		_status("Versie %s gecontroleerd" % _head)
+		_status("Versie %s gecontroleerd" % best.naam)
 		_start_best()
 		return
 	_request_version()
@@ -99,7 +99,7 @@ func _wait(reason: String) -> void:
 	_bar.hide()
 	_say(reason + "\nAutomatische controle over 90 seconden.")
 	var local := _best_local()
-	_local.text = "Toch lokaal spelen (%s)" % local.get("sha", "ingebouwd")
+	_local.text = "Toch lokaal spelen (%s)" % local.get("naam", "ingebouwd")
 	_local.show()
 	_retry.start()
 
@@ -157,20 +157,24 @@ static func _status_append(t: String) -> void:
 		f.close()
 
 
-## "dad8bec, 19-12 22:40" from res://version.txt, for the menu.
+## "10.1 (dad8bec), 19-12 22:40" from res://version.txt, for the menu.
 static func version_text() -> String:
 	var v := _parse(_read("res://version.txt"))
 	if v.is_empty():
 		return "ontwikkelversie"
 	var d := Time.get_datetime_dict_from_unix_time(int(v.time) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
-	return "%s, %02d-%02d %02d:%02d" % [v.sha, d.day, d.month, d.hour, d.minute]
+	var naam := "%s (%s)" % [v.nummer, v.sha] if v.nummer != "" else str(v.sha)
+	return "%s, %02d-%02d %02d:%02d" % [naam, d.day, d.month, d.hour, d.minute]
 
 
+## version.txt: "<buildtijd> <commit> <godot> <nummer>". versie.txt van de download heeft de sha256 vóór het nummer.
+## Het nummer (10.1) is voor mensen en ontbreekt bij oudere versies en proefbouwen; vergelijken gaat op commit en tijd.
 static func _parse(v: String) -> Dictionary:
 	var p := v.strip_edges().split(" ", false)
 	if p.size() < 3 or not p[0].is_valid_int():
 		return {}
-	return {"time": int(p[0]), "sha": p[1], "engine": p[2], "text": v.strip_edges()}
+	var nummer := p[p.size() - 1] if p.size() > 3 and p[p.size() - 1].length() < 12 else ""
+	return {"time": int(p[0]), "sha": p[1], "engine": p[2], "text": v.strip_edges(), "nummer": nummer, "naam": nummer if nummer != "" else p[1]}
 
 
 static func _read(path: String) -> String:
@@ -188,7 +192,7 @@ func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByte
 		_wait("Download tijdelijk niet beschikbaar.")
 		return
 	if _head != "" and remote.sha != _head:
-		_wait("Versie %s is nog niet gepubliceerd." % _head)
+		_wait("Er wordt net een nieuwere versie gebouwd (%s)." % _head)
 		return
 	if remote.engine != _engine():
 		_wait("Nieuwe speler nodig. Download de nieuwste Windows-zip op GitHub.")
@@ -201,7 +205,7 @@ func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByte
 		_wait("De download is ouder dan je lokale versie.")
 		return
 	_remote = remote.text
-	_say("Nieuwe versie (%s) downloaden..." % remote.sha)
+	_say("Versie %s downloaden..." % remote.naam)
 	_bar.visible = true
 	_http.timeout = 120.0
 	DirAccess.make_dir_recursive_absolute(SPEL_DIR)
@@ -241,7 +245,7 @@ func _on_pck(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray)
 		_wait("Versienummer bijwerken mislukt.")
 		return
 	_bad_version = ""
-	_status("Bijgewerkt naar %s" % fields[1])
+	_status("Bijgewerkt naar %s" % _parse(_remote).naam)
 	_start_best()
 
 

@@ -1,0 +1,44 @@
+# Deze tests draait GitHub na elke push (.github/workflows/tests.yml). Ze houden de download niet tegen.
+# Nieuwe test? Zet hem er op een eigen regel bij: naam zonder .gd, en ongeveer hoeveel seconden hij duurt.
+# De tijden zijn alleen om het werk eerlijk te verdelen over de bouwcomputers (tools/draai_tests.sh).
+test_sail 127
+test_physics4 6
+test_force_centres 10
+test_vlm_solver_guards 1
+test_bpr 1
+test_menu 43
+test_course_editor 14
+test_explain 23
+test_strijken 43
+test_bootgolven 2
+test_golf_sporen 39
+test_fok_kant 5
+test_golven_plas 1
+test_eigengolf 1
+test_wrikken 5
+test_pad 30
+test_actiewiel 42
+test_instellingen 15
+test_beeld 1
+test_rekendraad 17
+test_wachtschip 3
+test_avontuur_varen 20
+test_thor 16
+test_sleep 33
+test_helling 86
+test_havens 5
+test_omgeving 30
+test_botenloods 60
+test_zwemmen 31
+test_schrammen 22
+test_klussen 221
+test_vloot 21
+test_vlet_dek 15
+test_schijnbare_wind 2
+test_roer_pompen 43
+test_schoot_loop 4
+test_naamfilter 2
+test_profiel 2
+test_schade 38
+test_mijn_vlet_spel 31
+test_boxpalen 10

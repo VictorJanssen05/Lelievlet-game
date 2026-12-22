@@ -54,6 +54,13 @@ func _run() -> void:
 	_assert(gs != null, "autoload GameState bestaat")
 	var launcher: GDScript = load("res://scripts/launcher/launcher.gd")
 	_assert(launcher.get_script_constant_map()["GAME_SCENE"] == "res://scenes/menus/main_menu.tscn", "opstarter gaat naar het hoofdmenu")
+	# Versienummers: met nummer (10.1), van vóór de nummers, en de download met zijn sha256 op plek 4
+	var hash64 := "a".repeat(64)
+	_assert(Launcher._parse("1766400000 dad8bec 4.8 10.1").naam == "10.1", "versie heet naar zijn nummer")
+	_assert(Launcher._parse("1766400000 dad8bec 4.8").naam == "dad8bec", "zonder nummer heet hij naar de commit")
+	var dl := Launcher._parse("1766400000 dad8bec 4.8 %s 10.12\n" % hash64)
+	_assert(dl.naam == "10.12" and dl.sha == "dad8bec" and str(dl.text).split(" ")[3] == hash64, "download heeft nummer, commit en sha256")
+	_assert(Launcher._parse("1766400000 dad8bec 4.8 " + hash64).naam == "dad8bec", "oude download zonder nummer blijft leesbaar")
 
 	change_scene_to_file("res://scenes/menus/main_menu.tscn")
 	await _wait(3)

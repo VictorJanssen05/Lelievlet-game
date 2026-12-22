@@ -54,7 +54,7 @@
 - **Gemeten:** van het midden tot 60 graden uit in 0,7 s, dat was 1,9 s. De schoot hield het zeil tegen, niet de wind; de fysica is hiervoor niet veranderd.
 - Geldt bij zeilen en bij *Probeer zelf* in het Manoeuvre-Lab, niet voor de voorbeelden en de stuurautomaten.
 - **Werkpakket:** buiten de WP's.
-- **Bestanden:** nieuw `scripts/input/schoot_loop.gd`, `tests/test_schoot_loop.gd` (ook in de bouw); gewijzigd `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `.github/workflows/release.yml`.
+- **Bestanden:** nieuw `scripts/input/schoot_loop.gd`, `tests/test_schoot_loop.gd` (ook in de bouw); gewijzigd `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `tests/bouw.txt`, `tests/nacht.txt` (`test_manoeuvres` heeft geen bekende fouten meer).
 - **Getest (headless):** groen: `test_schoot_loop`, `test_sail`, `test_manoeuvres`, `test_manoeuvre_clearance`, `test_manoeuvre_lab`, `test_instructor_coach`, `test_pad`, `test_menu`, `test_walker`, `test_dock`, `test_boxpalen`, `test_net`. **Niet getest:** met de hand gevaren.
 - **Aandachtspunt:** tempo en duur staan bovenaan `schoot_loop.gd` (`NA_GIJP`, `NA_GIJP_S`).
 
@@ -68,6 +68,39 @@
 - **Bestanden:** `scripts/physics/sail_vlm.gd`, `tests/test_manoeuvres.gd`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `UPDATES.md`.
 - **Getest (headless):** groen: `test_manoeuvres` 33/33, `test_sail`, `test_manoeuvre_clearance`, `test_manoeuvre_lab`, `test_physics4`, `test_force_centres`, `test_vlm_solver_guards`, `test_weather_helm`, `test_strijken`, `test_roer_pompen`, `test_schouw`, `test_dock`, `test_course`, `test_fok_kant`, `test_explain` en `test_net` (los gedraaid; naast drie andere tests ging hij één keer fout, hij loopt in echte tijd). `test_tier1` (1 fout) en `test_tier2` (9) falen op `main` even vaak. **Niet getest:** met de hand gevaren of met beeld.
 - **Let op:** gaat de boeg bij opstoppen net door de wind, dan meldt `ManoeuvreDetector` een overstag in plaats van opstoppen. Dat is niet veranderd.
+
+### 2026-12-23 — Nachtronde: de overgeslagen tests draaien elke nacht om 4 uur
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (testen)
+- **Wat is er veranderd:** alle tests die niet in `tests/bouw.txt` staan (nu 25, waaronder Tier 1 en 2, de manoeuvres, kade en lopen) draaien elke nacht rond 04:00 Nederlandse tijd, zomer en winter. Staat er niets nieuws op `main` sinds de vorige ronde, dan gebeurt er niets.
+- **Nieuw of al bekend:** in `tests/nacht.txt` staat per test hoeveel fouten al bekend zijn (Tier 1, Tier 2, manoeuvres, opstarten, zeiler). De ronde wordt alleen rood als er meer fouten bij komen of een test crasht.
+- **Let op voor teamgenoten:** een nieuwe test die je niet in `tests/bouw.txt` zet, gaat vanzelf 's nachts mee. Fout opgelost? Verlaag het getal in `tests/nacht.txt`. Zelf starten: *Actions > Nachtronde > Run workflow*.
+- **Bestanden:** nieuw `.github/workflows/nacht.yml`, `tools/nacht_lijst.sh`, `tests/nacht.txt`; gewijzigd `tools/draai_tests.sh`.
+- **Getest:** de verdeling en het oordeel (groen, al bekend, nieuw rood, crash) met een nagebootste Godot. De ronde zelf kan pas op GitHub draaien als hij op `main` staat.
+
+### 2026-12-23 — De download wacht niet meer op alle tests
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat is er veranderd:** voor een nieuwe download draait alleen nog een korte controle (start het spel, crasht het niet), tegelijk met het maken van het spel. Alle tests uit `tests/bouw.txt` en samen zeilen lopen ernaast in `tests.yml`, verdeeld over zeven computers. De installer van de losse server komt een paar minuten later bij de download; tot dan staat de vorige er, en die werkt zichzelf bij. Doel: een download na 2 à 3 minuten.
+- **Let op voor teamgenoten:** een rode test houdt een versie dus **niet** meer tegen. Kijk na je push bij Actions of "Tests" groen is, en herstel het snel als dat niet zo is.
+- **Bestanden:** `.github/workflows/release.yml`, nieuw `.github/workflows/tests.yml`, `tests/bouw.txt` (ook `test_boxpalen`).
+
+### 2026-12-23 — Versies heten voortaan 10.1, 10.2, 10.3
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat is er veranderd:** elke uitgebrachte versie krijgt vanzelf het volgende nummer. Je ziet het in het opstartscherm, onder in het hoofdmenu, in het serverbeheer en als naam van de download op GitHub. De commit staat er in het menu klein achter: `10.1 (dad8bec)`.
+- **Hoe het telt:** `tools/versienummer.sh` pakt het hoogste nummer dat al is uitgebracht en telt er één bij op. Een mislukte bouw slaat dus geen nummer over. Naar 11.1? Zet `HOOFD` in dat bestand op 11.
+- **Let op:** bijwerken en samen zeilen vergelijken nog steeds op commit en bouwtijd, dus al geïnstalleerde spellen werken zichzelf gewoon bij. In `versie.txt` staat het nummer daarom achteraan. Elke versie krijgt ook een tag (`v10.1`).
+- **Bestanden:** `.github/workflows/release.yml`, `scripts/launcher/launcher.gd`, `scripts/net/server_updater.gd`, `scripts/net/server_dienst.gd`, `tests/test_menu.gd`, nieuw `tools/versienummer.sh`.
+- **Getest:** `test_menu`, `test_sail`, `test_net`, en het tellen met een nagebootste GitHub. Het uitgeven zelf gebeurt pas bij de eerste bouw op `main`.
+
+### 2026-12-22 — Bouw veel sneller: tests verdeeld over zes computers
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat was er:** een bouw duurde ongeveer 25 minuten. Daarvan ging 18 minuten naar 38 tests die één voor één liepen, en bijna 3 minuten naar samen zeilen.
+- **Wat is er veranderd:** de tests lopen verdeeld over zes computers van GitHub, tegelijk met het maken van het spel. Er is geen test weggelaten: zonder groene tests komt er nog steeds geen download. Is er een rood, dan lopen de andere door, zodat je alle fouten in één keer ziet.
+- **Let op, nieuwe test toevoegen:** niet meer in `release.yml`, maar als regel in `tests/bouw.txt` (naam en ongeveer hoeveel seconden). De verdeling gaat vanzelf.
+- **Bestanden:** `.github/workflows/release.yml`, nieuw `tests/bouw.txt` en `tools/draai_tests.sh`.
 
 ### 2026-12-22 — Boxpalen zijn nu botsbaar
 - **Door:** Casper (via Antigravity)
