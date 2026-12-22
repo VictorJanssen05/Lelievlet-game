@@ -110,6 +110,9 @@ func launch_from_shed() -> void:
 	var site := _site()
 	if site == null or driving:
 		return
+	if main.helling != null and main.helling.in_gebruik():
+		_flash("De helling is bezet: er staat een vlet op de kar.")
+		return
 	var l := site.rib_launch()
 	var p: Vector2 = l["p"]
 	rib.reset_state(p.x, p.y, float(l["hdg"]), 0.0)

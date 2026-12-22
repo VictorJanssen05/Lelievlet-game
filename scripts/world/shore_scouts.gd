@@ -2,6 +2,7 @@ class_name ShoreScouts
 extends Node3D
 ## Scouts aan wal op het terrein van Maasgroep 18 (en een paar bij Stella Maris): ze zitten aan
 ## de picknicktafel, kletsen bij de hal, zwaaien, en lopen heen en weer over de steiger en het erf.
+## Wie bij Maasgroep 18 hoort kun je roepen om mee te trekken op de helling (HellingHulp zet dan mode "hulp").
 ## Puur beeld (geen botsing). Gebouwd door MaasgroepBuilder; update() elk frame.
 
 const H := MaasgroepSite.QUAY_H

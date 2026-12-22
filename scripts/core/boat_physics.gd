@@ -173,6 +173,8 @@ var obstacles: Array = []
 var static_obstacles: Array = []
 ## Lijnen die aan de boot trekken (sleeplijn, anker): [[punt boot-lokaal, kracht wereld in N], ...]
 var trek: Array = []
+## Is (x, z) toch water, ook al is het op de kaart land? (func(x, z) -> bool; het haventje met de botenhelling)
+var water_override := Callable()
 ## Andere zeilboten in de buurt, [{x, z, yaw}] in de Godot-wereld. Hun zeilen verstoren de wind die jouw
 ## zeilen voelen (Gentry 1971: lijboeg, vuile wind, voor de boeg; P4Fleet). Leeg = vrije wind.
 var fleet: Array = []
@@ -1249,7 +1251,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	on_land = false
 	if lake != null:
 		var sdf_val := lake.land_sdf(pos.x, pos.z)
-		if sdf_val > -2.2:
+		if sdf_val > -2.2 and not (water_override.is_valid() and water_override.call(pos.x, pos.z)):
 			on_land = true
 			var grad := lake.land_grad(pos.x, pos.z)
 			var push := 2600.0 * (sdf_val + 2.2)

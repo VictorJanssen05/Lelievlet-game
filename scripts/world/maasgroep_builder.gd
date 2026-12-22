@@ -10,6 +10,7 @@ var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
 var details: HarbourDetails    # meertouwen, stootkussens, eenden, waterlelies
 var scouts: ShoreScouts        # scouts aan wal (zitten, kletsen, lopen)
+var kar: HellingKar                # botenkar op de rails; HellingMode laat hem rijden
 var thor: ThorBuilder              # sleepboot; ThorMode laat hem varen
 var avontuur: AvontuurBuilder     # wachtschip; de Avontuur-node is avontuur.g (WachtschipMode laat hem varen)
 
@@ -38,6 +39,10 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	bink.position = Vector3(MaasgroepSite.BINK.y, H + BinkBuilder.OP_DE_KANT, MaasgroepSite.BINK.x)
 	bink.rotation.y = -PI * 0.5
 	root.add_child(bink)
+	kar = HellingKar.new()
+	root.add_child(kar)
+	kar.bouw(tm)
+	kar.zet(HellingKar.D_ONDER)
 	details = HarbourDetails.new()
 	details.build_details(site, lake)
 	add_child(details)
@@ -57,7 +62,7 @@ func _build_quay() -> void:
 	# Wanden van het haventje
 	_quay_wall(ia0 - w * 0.5, -w * 0.5, ia0 - w * 0.5, id0)
 	_quay_wall(ia1 + w * 0.5, -w * 0.5, ia1 + w * 0.5, id0)
-	_quay_wall(ia0 - w * 0.5, id0 - w * 0.5, ia1 + w * 0.5, id0 - w * 0.5, false)
+	# (de kop is open: daar loopt de botenhelling het terrein op, zie Terrein)
 	# Zijkanten van het terrein
 	_quay_wall(A0 + w * 0.5, -w * 0.5, A0 + w * 0.5, D0, false)
 	_quay_wall(A1 - w * 0.5, -w * 0.5, A1 - w * 0.5, D0, false)

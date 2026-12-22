@@ -36,6 +36,8 @@ var haven: VlootHaven = null      # de zes vletten van de vloot in box 4-9 (scri
 var wachtschip: WachtschipMode = null
 ## Sleepboot Thor (scripts/gameplay/thor_mode.gd): lopen aan boord en varen.
 var thor: ThorMode = null
+## De botenhelling: vlet op de kar varen en aan het touw de kant op trekken (scripts/gameplay/helling_mode.gd).
+var helling: HellingMode = null
 ## Samen zeilen (WP-8.1, scripts/net/): verbinding en de boten van de anderen; null als je alleen speelt.
 var net: NetClient = null
 var net_spel: NetSpel = null
@@ -339,6 +341,11 @@ func _ready() -> void:
 		else:
 			thor.queue_free()
 			thor = null
+		if phys4 == null:
+			helling = HellingMode.new()
+			add_child(helling)
+			helling.setup(self)
+			walker.helling = helling
 		hud.welkom()
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
@@ -599,6 +606,7 @@ func pad_situatie() -> String:
 ## Toets voor "gebruiken" te voet: wat er als aanwijzing in beeld staat, anders instappen.
 func pad_gebruik() -> int:
 	var op_e := tender != null and tender.prompts != null and tender.prompts.current_text().begins_with("E:")
+	op_e = op_e or (helling != null and helling.trekt)
 	return KEY_E if op_e else KEY_ENTER
 
 
@@ -609,6 +617,8 @@ func pad_kaart() -> CourseEditorMap:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if op_schip() and schip_nu().handle_key(event):
+			return
+		if helling != null and helling.handle_key(event):
 			return
 		if thor != null and (thor.aan_boord or net != null or (thor.aangehaakt() and Toetsen.code(event) == KEY_9)) and thor.handle_key(event):
 			return
@@ -789,7 +799,9 @@ func _process(delta: float) -> void:
 		var inv := input_state
 		if net_spel != null:
 			inv = net.voor_stap(thor.bediening() if aan_thor else input_state, env, lake, phys, thor.ship if thor != null else null)
-		if not aan_thor or last_out.is_empty():
+		if helling != null and helling.droog:
+			pass      # de vlet staat op de kar: HellingMode zet hem neer
+		elif not aan_thor or last_out.is_empty():
 			last_out = phys.step(inv, env, lake, FIXED_DT)
 		if net_spel != null and not aan_thor:
 			net.na_stap(phys)
@@ -800,6 +812,8 @@ func _process(delta: float) -> void:
 			tender.physics(FIXED_DT)
 		if wachtschip != null:
 			wachtschip.physics(FIXED_DT)
+		if helling != null:
+			helling.physics(FIXED_DT)
 		if thor != null:
 			thor.physics(FIXED_DT)
 			if aan_thor:
@@ -825,6 +839,8 @@ func _process(delta: float) -> void:
 	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
 	if walker != null:
 		walker.update(dt)
+	if helling != null:
+		helling.update_visual(dt)
 	if haven != null:
 		haven.update(dt, float(input_state.get("wrik", 0.0)))
 	if tender != null:
@@ -903,7 +919,7 @@ func _process(delta: float) -> void:
 	world_builder.update_world(sim_t, dt)
 	var beweging := Vector2(rib.omega.x, rib.omega.z).length() if rib != null else absf(phys.p_roll) + absf(phys.q_pitch)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, beweging, dt, camera, rib)
-	_update_boat_waves(dt, fx_pos, not schip and not driving, rib)
+	_update_boat_waves(dt, fx_pos, not schip and not driving and not (helling != null and helling.droog), rib)
 	daylight.update(dt, env, water_sys)
 	boat_builder.set_sun_direction(daylight.direction)
 	sun_dir = daylight.direction

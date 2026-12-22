@@ -34,6 +34,12 @@ const POORT := [18.4, 21.6]   # ingang aan het Langepad, d = -47
 ## Insteekhaventje naast het hoofdgebouw (water tot in het terrein): a0, a1, d0 (kop), d1 = 0
 const INLET := [18.5, 22.5, -14.0]
 const HELLING_D := -10.0      # hier is het hellinkje te ondiep voor een boot
+## De botenhelling in het haventje: een betonnen vlak met twee rails. Hij loopt van de kop van het haventje
+## (d = INLET[2], kadehoogte) af tot SLIP_EIND, ver genoeg onder water om een vlet boven de kar te laten drijven.
+const SLIP_A := 20.9          # hart van de rails (naast de drijvende steiger)
+const SLIP_EIND := -0.4       # onderkant van het betonvlak (d)
+const SLIP_STEIL := 0.16      # m zakken per m (9 graden)
+const SLIP_SPOOR := 0.75      # halve spoorbreedte van de kar en de rails
 
 const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
@@ -63,6 +69,8 @@ var fences: Array = []
 var player_berth := {}
 var player_spawn := Vector2.ZERO
 var shed_door_open := false
+## Losse dingen waar je niet doorheen loopt (de kar op de helling): zelfde vorm als buildings
+var losse_blokken: Array = []
 
 
 func _init(lake: LakeData) -> void:
@@ -185,6 +193,18 @@ func near_inlet(x: float, z: float, margin: float) -> bool:
 	return in_inlet_local(to_local(x, z), margin)
 
 
+## Hoogte van het beton van de botenhelling op afstand d (landinwaarts gelijk met de tegels).
+static func slip_h(d: float) -> float:
+	return QUAY_H - SLIP_STEIL * clampf(d - float(INLET[2]), 0.0, SLIP_EIND - float(INLET[2]))
+
+
+## Vaargeul naar de helling: het haventje en het stukje water ervoor. Hier houdt de oever op de kaart
+## (LakeData, die het haventje niet kent) een boot niet tegen; dat doen de kademuren.
+func in_slipgeul(x: float, z: float) -> bool:
+	var l := to_local(x, z)
+	return l.x > float(INLET[0]) and l.x < float(INLET[1]) and l.y > float(INLET[2]) and l.y < 4.0
+
+
 ## Hoogte van wat je hier betreedt (kade of steigerdek), of NAN als het hier water/elders is.
 func deck_h(x: float, z: float) -> float:
 	var l := to_local(x, z)
@@ -209,7 +229,7 @@ func blocked(x: float, z: float, r: float = 0.28) -> bool:
 	var l := to_local(x, z)
 	if l.x < A0 - 2.0 or l.x > A1 + 2.0 or l.y < D0 - 2.0 or l.y > 1.0:
 		return false
-	for b: Dictionary in buildings:
+	for b: Dictionary in buildings + losse_blokken:
 		if l.x > float(b["a0"]) - r and l.x < float(b["a1"]) + r and l.y > float(b["d0"]) - r and l.y < float(b["d1"]) + r:
 			return true
 	for w: Array in walls:

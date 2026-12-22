@@ -110,6 +110,12 @@ func _touw(a: Vector3, b: Vector3, zak: float, env: EnvState) -> void:
 		var p := a.lerp(b, t) - Vector3(0, 4.0 * zak * t * (1.0 - t), 0)
 		p.y = maxf(p.y, env.water_height(p.x, p.z, env.sim_time) + STRAAL)   # polypropyleen drijft
 		pts.append(p)
+	_buis(pts)
+
+
+## Touw door de punten pts.
+func _buis(pts: Array[Vector3]) -> void:
+	var n := pts.size() - 1
 	var s := 0.0
 	var ringen: Array = []
 	for i in n + 1:
