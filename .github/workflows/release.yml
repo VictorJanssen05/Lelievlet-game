@@ -140,14 +140,4 @@ jobs:
         with: { name: server, path: build }
       - name: Download bijwerken (releases/latest)
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          extra=()
-          if [ -f build/Lelievlet-Server-Setup.exe ]; then
-            extra=(build/Lelievlet-Server-Setup.exe server/SERVER-LEESMIJ.txt)
-          else
-            echo "::warning::De installer van de server is niet gelukt en staat niet bij deze download"
-          fi
-          gh release delete nieuwste --yes --cleanup-tag || true
-          gh release create nieuwste build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck build/versie.txt "${extra[@]}" \
-            --target "$GITHUB_SHA" --title "Lelievlet – nieuwste versie" --latest \
-            --notes "Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
+        run: bash tools/publiceer.sh   # de oude download gaat pas weg als de nieuwe er staat

@@ -49,6 +49,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — De download verdwijnt niet meer als het publiceren mislukt
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat was er:** de workflow haalde eerst de oude download weg en zette daarna de nieuwe erop. Om 23:04 weigerde GitHub dat laatste (403) en was er bijna 25 minuten geen download. Waarschijnlijke oorzaak: `release.yml` was op `main` veranderd terwijl de bouw liep, en dan mag de workflow geen tag op de oudere commit zetten.
+- **Wat is er veranderd:** eerst komt de nieuwe download er helemaal op, pas daarna gaat de oude weg. Lukt het niet, dan volgen nog twee pogingen en blijft de oude staan. De tag komt op `main` in plaats van op de gebouwde commit, zodat je `release.yml` ook tijdens een bouw mag wijzigen.
+- **Let op:** de tag heet nu `bouw-<nummer>` in plaats van `nieuwste`. Deel dus de vaste link `releases/latest`; die blijft werken, ook voor het bijwerken vanuit het spel. Welke commit erin zit staat in `versie.txt` en bij de download.
+- **Bestanden:** `.github/workflows/release.yml`, nieuw `tools/publiceer.sh`. Ook twee ontbrekende `.uid`-bestanden van de widgets in het Manoeuvre-Lab.
+- **Getest:** het script met een nagebootste `gh`: gewoon, één keer en steeds een 403, een ontbrekend bestand, opruimen dat mislukt, met en zonder serverinstaller. **Nog niet** op GitHub zelf; dat gebeurt bij de eerste bouw na deze wijziging.
+
 ### 2026-12-22 — Echte omgeving van de Kralingse Plas 
 - **Gemeten op een RTX 3080, 4K-scherm, begrensd op 60 fps:** alle niveaus halen 60 (Ultra in de haven 59, daar is de processor de rem). De videokaart doet er 4 tot 10 ms per beeld over, hooguit 0,7 ms meer dan met de oude omgeving. Videogeheugen +110 MB, laden 13 tot 17 in plaats van 7 tot 9 s. Zelf meten: `godot --path . res://tools/meting/start.tscn -- --stop --niveau=1`.
 - **Pipeline `tools/omgeving/`:** haalt 3D BAG, AHN, BGT, luchtfoto en Poly Haven op en schrijft `data/omgeving/*.bin` (20 MB). Volgorde: `haal` → `maak_grond` → `maak_gebouwen` → `maak_groen` → `maak_texturen` → `maak_bouwwerken`. Bronnen en licenties: `ONDERZOEK-KAART.md`.
