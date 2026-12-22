@@ -123,6 +123,13 @@ func _run() -> void:
 	_check(not kl.schade.bewaren, "een test raakt je eigen boot niet aan")
 	var w: Walker = m.walker
 
+	var zaad := randi() % 100000
+	for a in OS.get_cmdline_user_args():      # -- --zaad=123 om een rode test na te spelen
+		if a.begins_with("--zaad="):
+			zaad = int(a.get_slice("=", 1))
+	kl.schade._rng.seed = zaad
+	print("zaad ", zaad)
+
 	# --- schade
 	w.on_foot = false
 	m.phys.impact.emit(0.3, "steiger", Vector2(m.phys.pos.x, m.phys.pos.z + 1.0))
@@ -136,6 +143,18 @@ func _run() -> void:
 		var k := kl.schade.maak_schade(q[1], q[2], 1.6, q[0])
 		_check(k != null and k.zone == q[0] and signf(k.p.z) == q[2] and k.n.z * q[2] > 0.3, "schram op %s bij x %.1f: %s" % [q[0], q[1], "geen" if k == null else "%s, %d vakjes" % [k.p, k.grootte()]])
 	_check(kl.schade.maak_schade(0.6, 1.0, 1.6, "rood") == null or kl.schade.plekken.size() <= BootSchade.MAX_PLEKKEN, "niet eindeloos veel schrammen")
+	var goed := kl.schade.plekken.duplicate()
+	kl.schade.plekken.clear()
+	var mis := 0
+	for i in 60:      # een harde klap geeft altijd een schram, waar en in welke kleur ook
+		var k := kl.schade.maak_schade(-2.4 + 4.8 * (i % 20) / 19.0, -1.0 if i % 2 == 0 else 1.0, 1.6, ["rood", "geel", "beige"][i / 20])
+		if k == null:
+			mis += 1
+			continue
+		kl.schade._weg(k)
+		kl.schade.plekken.erase(k)
+	_check(mis == 0, "60 klappen rondom, %d zonder schram" % mis)
+	kl.schade.plekken.assign(goed)
 	while kl.schade.plekken.size() > 3:
 		var z: KlusPlek = kl.schade.plekken.pop_back()
 		kl.schade._weg(z)
@@ -191,10 +210,11 @@ func _run() -> void:
 			if t > 1.0 and kl.handen.doop_t <= 0.0 and k.stap == KlusPlek.Stap.SCHUREN:
 				hand = maxf(hand, kl.handen.hand_plek().distance_to(b * op))
 		kl.werkt = false
-		_check(k.stap == KlusPlek.Stap.KLAAR, "%s plek gerepareerd in %.0f s" % [k.zone, t])
+		_check(k.stap == KlusPlek.Stap.KLAAR, "%s plek gerepareerd in %.0f s (stap %d, %s, %d vakjes)" % [k.zone, t, k.stap, k.p, k.grootte()])
 		_check(hand < 0.35, "je hand volgt de plek waar je werkt (hoogstens %.2f m ernaast)" % hand)
 	_speel(BootSchade.VERS + 0.5)
 	_check(kl.schade.plekken.is_empty() and kl.schade.open_plekken() == 0, "de vlet is weer gaaf")
+	_gaaf()
 	await _toets(KEY_ENTER)
 	_check(not kl.actief and w.on_foot, "Enter stopt het klussen")
 
@@ -242,6 +262,63 @@ func _binnen() -> void:
 	await process_frame
 
 
+func _knop(neer: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = neer
+	kl.handle_input(ev)
+
+
+## Een vlet zonder schrammen: de knop doet altijd iets, en opschuren en verven kan overal.
+func _gaaf() -> void:
+	print("=== Klussen op een gave vlet ===")
+	var b: Transform3D = m.player_boat["group"].global_transform
+	for wat: Array in [["rood", Vector3(0.2, 0.45, 2.0), Vector3(0.2, 0.42, 0.0)], ["spiegel", Vector3(-3.6, 0.45, 0.35), Vector3(-2.0, 0.42, 0.35)]]:
+		var van: Vector3 = wat[1]
+		var h := kl.schade.op_romp(van, (wat[2] - van).normalized(), 3.0)
+		_check(not h.is_empty() and h["zone"] == "rood", "vizier vindt de verf (%s): %s" % [wat[0], h])
+		if h.is_empty():
+			continue
+		var doel: Vector3 = b * (h["punt"] as Vector3)
+		_sta(doel + ((b.basis * (h["normaal"] as Vector3)) * Vector3(1, 0, 1)).normalized() * 0.85)
+		_kijk_naar(doel)
+		kl.kies("ammonia")
+		_speel(0.2)
+		_knop(true)
+		_check(kl.hud.tip_tekst().contains("Eerst schuren") and kl.schade.plekken.is_empty(), "wassen op goede verf: '%s'" % kl.hud.tip_tekst())
+		var f: float = kl.handen._fase
+		_speel(0.3)
+		_check(kl.handen._fase > f, "maar je hand beweegt wel")
+		_knop(false)
+		_speel(1.5)
+		kl.kies("p80")
+		_speel(0.2)
+		_knop(true)
+		_speel(0.8)
+		_check(kl.schade.plekken.size() == 1 and kl.schade.plekken[0].gaaf, "linkermuisknop met schuurpapier opent een plek")
+		if kl.schade.plekken.is_empty():
+			continue
+		var k: KlusPlek = kl.schade.plekken[0]
+		var midden := KlusPlek.N / 2 * (KlusPlek.N + 1)
+		_check(k.zichtbaar(midden) > 0.3 and k.zichtbaar(midden + 20) < 0.1, "alleen waar je schuurt gaat de glans eraf (%.2f, %.2f)" % [k.zichtbaar(midden), k.zichtbaar(midden + 20)])
+		var t := 0.0
+		while t < 100.0 and k.stap != KlusPlek.Stap.KLAAR:
+			if k.stap != KlusPlek.Stap.DROGEN:
+				kl.kies(k.nodig()[0])
+			_kijk_naar(b * (k.p + k.t * k.r * 0.84 * sin(t * 2.6) + k.b() * k.r * 0.5 * sin(t * 0.9)))
+			m._process(DT)
+			t += DT
+		_knop(false)
+		_check(k.stap == KlusPlek.Stap.KLAAR and kl.schade.plekken.size() == 1, "en die kun je helemaal afmaken (%.0f s)" % t)
+		_speel(BootSchade.VERS + 0.5)
+	# de knop in de lucht
+	kl.kijk_p = 1.1
+	_speel(0.1)
+	_knop(true)
+	_check(kl.hud.tip_tekst().contains("Kijk naar de romp"), "in de lucht schuren: '%s'" % kl.hud.tip_tekst())
+	_knop(false)
+
+
 ## Drie scouts die blijven klussen, van karwei wisselen en opzij gaan voor de kar.
 func _klussers() -> void:
 	print("=== Scouts in de loods ===")
@@ -263,7 +340,7 @@ func _klussers() -> void:
 				muur += 1
 			if (w["pad"] as Array).is_empty():
 				n += 1
-				if (w["s"] as Sailor).is_inside_tree() and i % 60 == 0 and fmod(lk._t + float(w["maat"]), 13.0) > 3.0:
+				if w.has("doel") and i % 60 == 0 and fmod(lk._t + float(w["maat"]), 13.0) > 3.0:
 					for h in 2:
 						hand = maxf(hand, (w["s"] as Sailor).hand_position(h).distance_to(w["doel"][h]))
 			wissels["%s%s" % [lk.werkers.find(w), w["werk"][0]]] = true

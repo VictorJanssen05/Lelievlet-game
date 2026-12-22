@@ -124,6 +124,7 @@ func _kies(w: Dictionary) -> void:
 			return
 	var k: Array = boot[_rng.randi() % boot.size()] if not boot.is_empty() and _rng.randf() < 0.65 else kan[_rng.randi() % kan.size()]
 	w["werk"] = k
+	w.erase("doel")
 	w["pad"] = _pad(w["p"], k[0])
 	w["t"] = _rng.randf_range(6.0, 9.0) if k[2] == "" else _rng.randf_range(18.0, 45.0)
 
@@ -189,6 +190,7 @@ func _werk(w: Dictionary, dt: float) -> void:
 	w["t"] = float(w["t"]) - dt
 	if float(w["t"]) <= 0.0:
 		_kies(w)
+		return
 	var schuur := KlusSpullen.soort(k[2]) == "schuur"
 	# af en toe even rechtop kijken hoe het wordt
 	if fmod(_t + float(w["maat"]), 13.0) < 1.8:

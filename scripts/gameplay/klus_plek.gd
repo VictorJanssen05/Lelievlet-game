@@ -26,6 +26,7 @@ var n := Vector3.BACK
 var t := Vector3.RIGHT            # langs de boot
 var r := 0.2                      # m, halve zijde van het raster
 var zaad := 0
+var gaaf := false                 # geen schram: hier ben je zelf gaan schuren op goede verf
 var stap := Stap.SCHUREN
 var droog_t := 0.0                # s die het nog nat is
 var klaar_t := 0.0                # s sinds de verf erop zit
@@ -46,7 +47,8 @@ static func maak(z: String, op: Vector3, normaal: Vector3, straal: float, zd: in
 	k.zone = z
 	k.p = op
 	k.n = normaal.normalized()
-	k.t = (Vector3.RIGHT - k.n * k.n.x).normalized()
+	var as_ := Vector3.RIGHT if absf(k.n.x) < 0.8 else Vector3.BACK      # op de spiegel loopt "langs" dwarsscheeps
+	k.t = (as_ - k.n * k.n.dot(as_)).normalized()
 	k.r = straal
 	k.zaad = zd
 	for a: String in ["vorm", "schade", "fijn", "vuil", "sop", "nat", "verf"]:
@@ -134,10 +136,26 @@ func nodig() -> Array[String]:
 	return []
 
 
+## Hoe erg de plek is bij (u, v), 0 = hoort er niet bij.
+func vorm_op(op: Vector2) -> float:
+	var c := Vector2i((op * N).floor()).clampi(0, N - 1)
+	return vorm[c.y * N + c.x]
+
+
+## Hoeveel er van vakje i te zien is: op goede verf alleen waar je al geschuurd hebt.
+func zichtbaar(i: int) -> float:
+	return vorm[i] - schade[i] if gaaf and stap == Stap.SCHUREN else vorm[i]
+
+
+## Zelf begonnen, maar nog nauwelijks geschuurd?
+func onaangeraakt() -> bool:
+	return gaaf and stap == Stap.SCHUREN and gemiddeld(schade) > 0.9 * gemiddeld(vorm)
+
+
 func opdracht() -> String:
 	match stap:
 		Stap.SCHUREN:
-			return {"p80": "Schuur de losse verf weg met korrel 80", "p120": "Nu fijner: korrel 120 of 150",
+			return {"p80": "Schuur de oude verf op met korrel 80" if gaaf else "Schuur de losse verf weg met korrel 80", "p120": "Nu fijner: korrel 120 of 150",
 				"p150": "Nog fijner: korrel 150 of 240", "p240": "Maak het glad met korrel 240"}[nodig()[0]]
 		Stap.WASSEN: return "Was stof en vet eraf met de spons en ammonia"
 		Stap.SPOELEN: return "Spoel na met schoon water"
@@ -291,7 +309,7 @@ func voortgang() -> float:
 
 # ------------------------------------------------------------------ bewaren
 func bewaar() -> Dictionary:
-	return {"zone": zone, "p": [p.x, p.y, p.z], "n": [n.x, n.y, n.z], "r": r, "zaad": zaad, "stap": int(stap)}
+	return {"zone": zone, "p": [p.x, p.y, p.z], "n": [n.x, n.y, n.z], "r": r, "zaad": zaad, "stap": int(stap), "gaaf": gaaf}
 
 
 ## Leeg (null) als de gegevens niet kloppen.
@@ -302,4 +320,5 @@ static func laad(d: Dictionary) -> KlusPlek:
 		return null
 	var k := maak(str(d["zone"]), Vector3(q[0], q[1], q[2]), Vector3(m[0], m[1], m[2]), clampf(float(d.get("r", 0.2)), 0.08, 0.4), int(d.get("zaad", 0)))
 	k.stap = clampi(int(d.get("stap", 0)), 0, Stap.VERVEN) as Stap
+	k.gaaf = d.get("gaaf", false) == true
 	return k

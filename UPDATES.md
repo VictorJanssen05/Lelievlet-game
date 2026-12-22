@@ -48,6 +48,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Ook gave verf schuren en opnieuw verven (Casper, met Claude)
+- **Oorzaak:** bij het klussen deed de linkermuisknop niets als je vlet geen schram had.
+- **Nu:** met schuurpapier open je overal op de rode, gele of beige verf een plek, ook op de spiegel. Alleen waar je schuurt gaat de glans eraf. Daarna dezelfde stappen: wassen, spoelen, drogen, verven. Hooguit zes open plekken per vlet.
+- **Ook opgelost:** een harde klap gaf soms geen schram, en van twee schrammen vlak bij elkaar was er soms een niet af te maken.
+- **De knop doet altijd iets:** met ammonia, water of verf op ongeschuurde verf beweegt je hand en zegt het spel dat je eerst moet schuren. Sta je te ver weg of is je hand leeg, dan staat dat er ook.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `klus_mode.gd`, `klus_plek.gd` (`gaaf`), `klus_hud.gd`, `boot_schade.gd` (`op_romp`, `begin_plek`), `tests/test_klussen.gd`.
+- **Getest:** `test_klussen`, `test_botenloods`, `test_helling`, `test_loods`, `test_pad`, `test_walker`, `test_vloot`, `test_kade`, `test_menu`, `test_opstarten`, `test_instellingen`, `test_beeld` groen. Beelden bekeken met een softwarerenderer; niet met de hand gespeeld.
+- **Let op:** een zelf begonnen plek die nog in de schuurstap zit, wordt niet bewaard als je het spel afsluit.
+
 ### 2026-12-22 — Over de Avontuur lopen, deur open en zelf naar het stuurwiel (Casper, met Claude)
 - **Aan boord lopen zoals op de Thor:** het dek, de gangboorden, de reling, de roefen en de stuurhut zijn nu echte vloeren en wanden (`AvontuurLopen`). Je komt aan boord over een loopplank aan stuurboord naast de stuurhut (alleen als hij op zijn eigen plek vastligt), en loopt mee als het schip vaart. Over de reling stap je niet zomaar overboord (wel met een sprong).
 - **Geen Enter-instappen meer:** de stuurhut heeft aan beide kanten een deur die met **E** open zwaait (onder- en bovenhelft; de bovenhelft zakt mee als de stuurhut omlaag gaat). Binnen pak je met **Enter** het stuurwiel; Enter tijdens het varen laat het wiel los en je staat weer in de stuurhut, ook midden op de plas. Binnen kijk je door je eigen ogen.
