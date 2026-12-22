@@ -57,8 +57,8 @@ func load_from_file(path: String = "res://data/lelievlet.json") -> bool:
 	parts_by_name.clear()
 	for p in meta.get("parts", []):
 		parts_by_name[p["name"]] = p
-	hl = 5.65
-	xs = -2.8
+	hl = float(meta.get("hl", 5.65))
+	xs = float(meta.get("xs", -2.8))
 	loaded = true
 	return true
 
@@ -304,12 +304,15 @@ const FRONT_EYE := Vector3(2.78917,0.73555,0.0)
 const JIB_TOP := 0.985
 const SHACKLE := 0.033
 
-static func jib_geometry(hp: Array) -> Array[Vector3]:
+## vast = de hoekpunten kloppen al met het voorstag (lelieschouw); anders draait het doek naar het voorste oog van de vlet.
+static func jib_geometry(hp: Array, vast := false) -> Array[Vector3]:
 	var corners: Array[Vector3] = []
 	if hp.size() != 3:
 		return corners
 	for point in hp:
 		corners.append(Vector3(float(point[0]) - 2.85, float(point[1]) - 0.291, 0.0))
+	if vast:
+		return corners
 	var top := corners[0].lerp(corners[1], JIB_TOP)
 	var original := corners[0] - top
 	var target := FRONT_EYE - top

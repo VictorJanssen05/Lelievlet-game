@@ -267,6 +267,7 @@ func _ready() -> void:
 	else:
 		hull_in = null
 	water_sys.set_hull(hull_in)
+	water_sys.set_schouw(BootWissel.masker(BootType.SCHOUW))
 	water_sys.set_thor(ThorBuilder.masker())
 	if laden != null:
 		await laden.stap(5, 7, "Bemanning en bediening laden")
@@ -801,6 +802,8 @@ func _process(delta: float) -> void:
 		walker.unmanned_input(input_state)
 	else:
 		_boot_toetsen(dt)
+		if walker != null:
+			walker.roer_opzij(input_state)
 
 	# Slow natural wind shifts
 	if env.gust_enabled:
@@ -1041,7 +1044,7 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 	var pts := PackedVector2Array()
 	var basis := xf.basis
 	for i in range(15):
-		var p := HullHydrostatics.patch_point(i, xf.origin, basis)
+		var p := HullHydrostatics.patch_point(i, xf.origin, basis, phys.hydro.golf_x0, phys.hydro.golf_dx)
 		pts.append(Vector2(p.x, p.z))
 	water_sys.update_boat_waves(sim_t, focus, boats, pts, remote)
 	phys.hydro.extra_wh = bw.felt if own else PackedFloat32Array()

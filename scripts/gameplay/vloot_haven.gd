@@ -1,17 +1,17 @@
 class_name VlootHaven
 extends Node3D
-## Alle vletten van Maasgroep 18 (scripts/core/vloot.gd) aan de onderste steiger. Eén ervan is jouw boot
-## (de fysica, main.player_boat); de andere acht liggen afgemeerd, met botsing, klaar om in te stappen. Stap je in een
+## Alle vletten en schouwen van Maasgroep 18 (scripts/core/vloot.gd) aan de onderste steiger. Eén ervan is jouw boot
+## (de fysica, main.player_boat); de andere liggen afgemeerd, met botsing, klaar om in te stappen. Stap je in een
 ## andere vlet, dan wisselen ze: jouw boot neemt de kleur en het nummer van die vlet over en ligt op zijn plek, en de
-## vlet die je verlaat blijft liggen waar jouw boot lag.
-## Bij samen zeilen lopen we niet: dan liggen ze er alle negen, op de plek waar de server ze ook verwacht.
+## boot die je verlaat blijft liggen waar jouw boot lag. Van vlet naar schouw (of terug) wisselt ook de fysica: BootWissel.
+## Bij samen zeilen lopen we niet: dan liggen ze er allemaal, op de plek waar de server ze ook verwacht.
 ## Ook de wrikriem: met gestreken zeilen en losgegooid wrik je met één riem over de spiegel (W).
 
 const BOARD_R := 3.0
 
 var main: Node
 var site: MaasgroepSite
-var builder: BoatBuilder
+var bouwers := {}             # BootType -> BoatBuilder
 var mijn := 0                 # index in Vloot.BOTEN van de boot die jij nu hebt
 var liggers: Array = []       # [{i, boot, group, x, z, hdg}] de afgemeerde vletten
 
@@ -19,7 +19,7 @@ var liggers: Array = []       # [{i, boot, group, x, z, hdg}] de afgemeerde vlet
 func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 	main = m
 	site = s
-	builder = b
+	bouwers = {BootType.VLET: b, BootType.SCHOUW: BootType.bouwer(BootType.SCHOUW, m.sun_dir)}
 	mijn = Vloot.gekozen() if main.net == null else -1
 	for berth: Dictionary in site.berths:
 		if not berth.has("boot") or int(berth["boot"]) == mijn:
@@ -33,7 +33,9 @@ func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 
 func _bouw(l: Dictionary) -> void:
 	var stijl := Vloot.opties(int(l["i"]))
-	if l["group"] != null and not bool(l.get("kaal", false)):      # zelfde vlet, andere kleur en nummer
+	var soort := Vloot.soort(int(l["i"]))
+	var builder: BoatBuilder = bouwers[soort]
+	if l["group"] != null and str(l["soort"]) == soort and not bool(l.get("kaal", false)):      # zelfde vlet, andere kleur en nummer
 		builder.restyle(l["boot"], stijl)
 	else:
 		if l["group"] != null:
@@ -42,6 +44,7 @@ func _bouw(l: Dictionary) -> void:
 		opts.merge(stijl, true)
 		l["boot"] = builder.build_lelievlet(opts)
 		l["group"] = l["boot"]["group"]
+		l["soort"] = soort
 		add_child(l["group"])
 	var g: Node3D = l["group"]
 	g.name = "Vloot_" + str(Vloot.BOTEN[int(l["i"])]["naam"])
@@ -55,10 +58,10 @@ func _plaats(l: Dictionary, t: float) -> void:
 	var g: Node3D = l["group"]
 	var x := float(l["x"]); var z := float(l["z"])
 	if in_loods(l):      # op bokken in de botenloods
-		g.position = Vector3(x, LoodsMode.BOOT_Y, z)
+		g.position = Vector3(x, LoodsMode.boot_y(l["soort"]), z)
 		g.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
 		return
-	g.position = Vector3(x, main.env.water_height(x, z, t) + 0.04, z)
+	g.position = Vector3(x, main.env.water_height(x, z, t) + float(BootType.van(l["soort"])["hart"]), z)
 	g.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
 
 
@@ -80,7 +83,7 @@ func obstakels() -> Array:
 	for l: Dictionary in liggers:
 		if in_loods(l):
 			continue
-		uit.append(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"])))
+		uit.append(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"]), l["soort"]))
 	return uit
 
 
@@ -109,7 +112,8 @@ func afstand(k: int, p: Vector3) -> float:
 ## De box waar je vlet in hoort. Ligt daar een andere, dan de eerste vrije box.
 func vrije_box() -> Dictionary:
 	var eigen := site.vloot_berth(mijn)
-	for b: Dictionary in [eigen] + site.berths:
+	var zelfde := func(b: Dictionary) -> bool: return b.has("boot") and Vloot.soort(int(b["boot"])) == Vloot.soort(mijn)
+	for b: Dictionary in [eigen] + site.berths.filter(zelfde) + site.berths:
 		var w := site.to_world(float(b["a"]), float(b["d"]))
 		if b.has("boot") and liggers.all(func(l: Dictionary) -> bool: return in_loods(l) or Vector2(float(l["x"]), float(l["z"])).distance_to(w) > 2.5):
 			return b
@@ -127,7 +131,8 @@ func wissel(k: int, moor: Dictionary) -> void:
 	moor.erase("loods")
 	_bouw(l)
 	mijn = nieuw
-	builder.restyle(main.player_boat, Vloot.opties(mijn))
+	BootWissel.zet(main, Vloot.soort(mijn), bouwers)
+	main.boat_builder.restyle(main.player_boat, Vloot.opties(mijn))
 	main.phys.reset_state(plek["x"], plek["z"], plek["hdg"])
 	moor["x"] = plek["x"]; moor["z"] = plek["z"]; moor["hdg"] = plek["hdg"]
 	main.input_state["main_hoist"] = 0.0
@@ -146,4 +151,4 @@ func update(dt: float, wrik: float) -> void:
 	# riem 141 uit het 3D-model in het wrikgat: zeilen gestreken, los van de wal en jij aan boord
 	# (wrikstand, zie main.gd); in de sleep van de Thor stuurt hij gewoon
 	var actief: bool = bool(main.input_state.get("wrikstand", false)) and main.walker != null and not main.walker.on_foot
-	builder.update_wrik(main.player_boat["parts"], actief, wrik, float(main.input_state.get("rudder", 0.0)), dt)
+	main.boat_builder.update_wrik(main.player_boat["parts"], actief, wrik, float(main.input_state.get("rudder", 0.0)), dt)

@@ -18,6 +18,13 @@ const NX := 117      # 0.05 m per column
 const NY := 55       # 0.02 m per row
 const DXG := (X1 - X0) / float(NX - 1)
 const DYG := (Y1 - Y0) / float(NY - 1)
+## Raster van deze romp: standaard dat van de lelievlet, een ander model geeft zijn eigen maten (meta "raster").
+var x0 := X0
+var x1 := X1
+var y0 := Y0
+var y1 := Y1
+var dxg := DXG
+var dyg := DYG
 const SKIN := 0.006  # m, plate thickness: the water ends on the inner skin
 const RHO := 1000.0  # kg/m3, fresh water (Kralingse Plas)
 
@@ -45,6 +52,10 @@ func build(model: ModelData) -> bool:
 	var mesh := model.get_part_mesh("hull", Vector3.ZERO)
 	if mesh == null:
 		return false
+	var rs: Array = model.meta.get("raster", [X0, X1, Y0, Y1])
+	x0 = float(rs[0]); x1 = float(rs[1]); y0 = float(rs[2]); y1 = float(rs[3])
+	dxg = (x1 - x0) / float(NX - 1)
+	dyg = (y1 - y0) / float(NY - 1)
 	width.resize(NX * NY)
 	width.fill(0.0)
 	# rasterise every triangle onto the (x, y) grid: |z| on the triangle at each grid point it covers
@@ -61,14 +72,14 @@ func build(model: ModelData) -> bool:
 			var det := (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y)
 			if absf(det) < 1e-12:
 				continue  # seen edge-on from the side: its edges belong to the neighbours
-			var i0 := maxi(0, int(ceilf((minf(a.x, minf(b.x, c.x)) - X0) / DXG)))
-			var i1 := mini(NX - 1, int(floorf((maxf(a.x, maxf(b.x, c.x)) - X0) / DXG)))
-			var j0 := maxi(0, int(ceilf((minf(a.y, minf(b.y, c.y)) - Y0) / DYG)))
-			var j1 := mini(NY - 1, int(floorf((maxf(a.y, maxf(b.y, c.y)) - Y0) / DYG)))
+			var i0 := maxi(0, int(ceilf((minf(a.x, minf(b.x, c.x)) - x0) / dxg)))
+			var i1 := mini(NX - 1, int(floorf((maxf(a.x, maxf(b.x, c.x)) - x0) / dxg)))
+			var j0 := maxi(0, int(ceilf((minf(a.y, minf(b.y, c.y)) - y0) / dyg)))
+			var j1 := mini(NY - 1, int(floorf((maxf(a.y, maxf(b.y, c.y)) - y0) / dyg)))
 			for ix in range(i0, i1 + 1):
-				var px := X0 + float(ix) * DXG
+				var px := x0 + float(ix) * dxg
 				for iy in range(j0, j1 + 1):
-					var py := Y0 + float(iy) * DYG
+					var py := y0 + float(iy) * dyg
 					var l1 := ((b.y - c.y) * (px - c.x) + (c.x - b.x) * (py - c.y)) / det
 					var l2 := ((c.y - a.y) * (px - c.x) + (a.x - c.x) * (py - c.y)) / det
 					var l3 := 1.0 - l1 - l2
@@ -83,8 +94,8 @@ func build(model: ModelData) -> bool:
 
 ## Half-width of the hull skin at boat-local (x, y), bilinear (the GPU texture lookup does the same).
 func half_width(x: float, y: float) -> float:
-	var fx := clampf((x - X0) / DXG, 0.0, float(NX - 1))
-	var fy := (y - Y0) / DYG
+	var fx := clampf((x - x0) / dxg, 0.0, float(NX - 1))
+	var fy := (y - y0) / dyg
 	if fy < 0.0 or fy > float(NY - 1):
 		return 0.0
 	var ix := mini(int(fx), NX - 2)
@@ -107,10 +118,10 @@ func _build_samples(model: ModelData) -> void:
 	samples = PackedVector3Array()
 	var g1 := 0.8191725134; var g2 := 0.6710436067; var g3 := 0.5497004779  # R3 low-discrepancy sequence
 	var k := 0
-	var x := X0
-	while x < X1:
+	var x := x0
+	while x < x1:
 		var ys := model.st_at(x + VDX * 0.5, 2)
-		var y := Y0
+		var y := y0
 		while y < ys:
 			var z := -1.0
 			while z < 1.0:

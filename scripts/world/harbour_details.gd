@@ -54,7 +54,11 @@ func _build_mooring() -> void:
 			continue
 		var a := float(b["a"]); var d := float(b["d"])
 		var dir: Vector2 = b["dir"]
-		var half := hl
+		var half := hl if kind != "schouw" else MaasgroepSite.SCHOUW_LEN
+		if b.has("langszij"):      # de schouw aan de buitenkant van de dwarse tak: lijnen naar het dek van die tak
+			for e: float in [-2.2, 2.2]:
+				_rope(Vector3(d - 0.8, 0.75, a + e), Vector3(37.5 + 0.75, top + 0.02, a + e * 1.2), 0.05)
+			continue
 		if kind == "sleper":
 			for e: float in [-2.4, 2.4]:      # langs de kade: twee lijnen naar de kaderand
 				_rope(Vector3(d - 1.2, 1.0, a + e), Vector3(-0.35, MaasgroepSite.QUAY_H + 0.05, a + e * 1.3), 0.1)

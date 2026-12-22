@@ -20,14 +20,10 @@ const TUSSEN := 1.1                # m tussen de trekkers
 ## Kracht en vermogen. Omhoog: gewicht langs de helling + rolweerstand. Een mens levert kort ~250 W; de snelheid is
 ## vermogen / kracht. In je eentje kruipt de kar dus omhoog, met zijn achten gaat het vlot.
 const KAR_KG := 180.0
-const VLET_KG := 750.0             # casco + tuig, niemand aan boord
 const ROL := 0.03
 const MENS_W := 250.0
 const TREK_MAX := 0.7              # m/s
 const VIER_V := 0.5                # m/s, rustig laten zakken
-
-const KIEL := -0.336               # onderkant van de scheg in boot-assen (m)
-const DRIJF_Y := 0.02              # hoogte van de boot als hij vrij drijft
 
 var main: Node
 var site: MaasgroepSite
@@ -66,6 +62,11 @@ func setup(m: Node) -> void:
 
 
 # ------------------------------------------------------------------ vragen
+## Maten van de boot die je nu hebt (vlet of schouw): "kiel", "kg" en "drijf".
+func _boot(wat: String) -> float:
+	return BootType.van(main.phys.soort)[wat]
+
+
 ## Staat er een vlet op de kar, of is iemand ermee bezig?
 func in_gebruik() -> bool:
 	return vast or trekt
@@ -117,13 +118,13 @@ func _cos_land() -> float:       # +1 = boeg recht de kant op
 func nodig(d: float) -> float:
 	var h := HellingKar.assen(d)
 	var steil := (h.x - h.y) / (2.0 * HellingKar.AS)
-	var kg := KAR_KG + (VLET_KG * _gelicht(d) if vast else 0.0)
+	var kg := KAR_KG + (_boot("kg") * _gelicht(d) if vast else 0.0)
 	return kg * 9.81 * (steil + ROL)
 
 
 ## Deel van het gewicht van de vlet dat op de balken rust (0 = drijft, 1 = helemaal uit het water).
 func _gelicht(d: float) -> float:
-	var h := HellingKar.assen(d) + Vector2.ONE * (HellingKar.HOOG - KIEL - DRIJF_Y)
+	var h := HellingKar.assen(d) + Vector2.ONE * (HellingKar.HOOG - _boot("kiel") - _boot("drijf"))
 	return 0.5 * (clampf(h.x / 0.3, 0.0, 1.0) + clampf(h.y / 0.3, 0.0, 1.0))
 
 
@@ -283,7 +284,7 @@ func _zet_droog(ja: bool) -> void:
 ## De vlet op de balken: voor- en achterkant rusten op de kar of drijven nog. De kant aan de wal komt het eerst omhoog.
 func _draag(dt: float) -> void:
 	_meer()
-	var drijf := DRIJF_Y + KIEL
+	var drijf := _boot("drijf") + _boot("kiel")
 	var h := HellingKar.assen(kar_d) + Vector2.ONE * HellingKar.HOOG
 	_zet_droog(h.x > drijf and trekt or droog and h.x > drijf)
 	if not droog:
@@ -294,7 +295,7 @@ func _draag(dt: float) -> void:
 	var k := minf(1.0, dt * 8.0)
 	var m: Dictionary = main.walker.moor
 	var op := atan2(voor - achter, 2.0 * HellingKar.AS)
-	ph.pos = ph.pos.lerp(Vector3(m["x"], (voor + achter) * 0.5 - KIEL, m["z"]), k)
+	ph.pos = ph.pos.lerp(Vector3(m["x"], (voor + achter) * 0.5 - _boot("kiel"), m["z"]), k)
 	ph.yaw = lerp_angle(ph.yaw, PI * 0.5 - float(m["hdg"]), k)
 	ph.pitch = lerpf(ph.pitch, op if boeg_land else -op, k)
 	ph.phi = lerpf(ph.phi, 0.0, k)
@@ -332,7 +333,7 @@ func update_visual(dt: float) -> void:
 	site.losse_blokken = []
 	loods.werk_bij(dt)
 	if (kar_d < -8.0 or droog and vast) and not loods.vrij:
-		var half := 2.75 if vast else 1.4
+		var half := _boot("half_len") if vast else 1.4
 		site.losse_blokken = [{"name": "kar", "a0": MaasgroepSite.SLIP_A - 1.0, "a1": MaasgroepSite.SLIP_A + 1.0, "d0": kar_d - half, "d1": kar_d + half}]
 	var hand := MaasgroepSite.QUAY_H + 0.98
 	var bezet := trekt or hulp.aan_touw() > 0

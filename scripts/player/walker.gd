@@ -117,7 +117,7 @@ func _bij_strand(x: float, z: float) -> bool:
 ## (De Thor en de Avontuur doen dat zelf: ThorMode.mag en AvontuurLopen.mag, via schepen.)
 func _rompen(x: float, z: float) -> Array:
 	var ph = main.phys
-	var uit: Array = [MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading())]
+	var uit: Array = [MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading(), ph.soort)]
 	uit.append_array((ph.static_obstacles + site.havens.bij(x, z)).filter(func(o: Dictionary) -> bool: return o.has("boot")))
 	if main.tender != null and main.tender.active:
 		var rib: RibPhysics = main.tender.rib
@@ -170,11 +170,12 @@ func start_on_jetty() -> void:
 	moor = {"x": b.x, "z": b.y, "hdg": bh}
 	main.input_state["main_hoist"] = 0.0   # afgemeerd liggen de zeilen gestreken
 	main.input_state["jib_hoist"] = 0.0
-	var w := site.to_world(site.player_spawn.x, float(pb["d"]))
+	var wal: Vector2 = pb.get("wal", Vector2(site.player_spawn.x, float(pb["d"])))
+	var w := site.to_world(wal.x, wal.y)
 	var langs := -site.u   # gezicht langs de steiger naar de kade, de vloot links of rechts van je
 	_to_foot(Vector3(w.x, PIER_DECK, w.y), atan2(langs.x, -langs.y))
 	if main.hud != null and main.hud.has_method("flash_tip"):
-		main.hud.flash_tip("Je staat op de steiger bij de vloot. Je kunt in elke vlet stappen: loop erheen (WASD, Shift = rennen, spatie = springen) en druk op Enter.")
+		main.hud.flash_tip("Je staat op de steiger bij de vloot. Je kunt in elke vlet en schouw stappen: loop erheen (WASD, Shift = rennen, spatie = springen) en druk op Enter.")
 
 
 func _to_foot(pos: Vector3, heading: float) -> void:
@@ -201,10 +202,10 @@ func instap() -> Dictionary:
 	if k >= 0 and haven.afstand(k, p) < af:
 		var l: Dictionary = haven.liggers[k]
 		return {"k": k, "naam": Vloot.BOTEN[int(l["i"])]["naam"], "pos": (l["group"] as Node3D).position,
-			"romp": _tot_romp(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"])))}
+			"romp": _tot_romp(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"]), l["soort"]))}
 	if af < BOARD_R:
 		return {"k": -1, "naam": Vloot.BOTEN[haven.mijn]["naam"] if haven != null else "boot", "pos": ph.pos,
-			"romp": _tot_romp(MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading()))}
+			"romp": _tot_romp(MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading(), ph.soort))}
 	return {}
 
 
@@ -224,9 +225,12 @@ func toggle_board() -> void:
 		return
 	var s := instap()
 	if s.is_empty():
-		main.hud.flash_tip("Loop eerst naar een vlet (Enter = instappen).")
+		main.hud.flash_tip("Loop eerst naar een vlet of schouw (Enter = instappen).")
 		return
 	if int(s["k"]) >= 0:
+		if main.get("phys4") != null and Vloot.soort(int(haven.liggers[int(s["k"])]["i"])) != main.phys.soort:
+			main.hud.flash_tip("Met de 4-DOF-testfysica kun je alleen in een vlet stappen.", 4.0)
+			return
 		haven.wissel(int(s["k"]), moor)
 	_board()
 
@@ -260,13 +264,18 @@ func losgooien() -> void:
 		return
 	for a in 16:
 		var ang := float(a) / 16.0 * TAU
-		for r in [1.4, 2.2, 3.2]:      # 3,2 m: met de spiegel naar de steiger, zoals in de boxen
+		for r: float in [1.4, 2.2, _reik()]:      # verste: met de spiegel naar de steiger, zoals in de boxen
 			var s := _aan_wal(ph.pos.x + cos(ang) * r, ph.pos.z + sin(ang) * r)
 			if not bool(s["water"]) and float(s["h"]) > 0.02:
 				moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
 				main.hud.flash_tip("Vastgemaakt.")
 				return
 	main.hud.flash_tip("Hier kun je niet vastmaken: leg eerst aan bij een steiger of de kant.")
+
+
+## m van het midden van je boot tot waar je nog op de steiger kunt stappen
+func _reik() -> float:
+	return BootType.van(main.phys.soort)["reik"]
 
 
 func _leave_boat() -> void:
@@ -277,7 +286,7 @@ func _leave_boat() -> void:
 	var best = null
 	var bd := 1e9
 	for a in 24:
-		for r in [1.6, 2.4, 3.2]:
+		for r: float in [1.6, 2.4, _reik()]:
 			var ang := float(a) / 24.0 * TAU
 			var x: float = ph.pos.x + cos(ang) * r
 			var z: float = ph.pos.z + sin(ang) * r
@@ -319,6 +328,13 @@ func unmanned_input(inp: Dictionary) -> void:
 	inp["jib_sheet"] = 1.0
 	inp["wrik"] = 0.0
 	inp["wrikstand"] = false
+	roer_opzij(inp)
+
+
+## Zolang de schouw vastligt, ligt zijn lange roer dwars achter de spiegel; anders steekt het onder de steiger.
+func roer_opzij(inp: Dictionary) -> void:
+	if moor != null and main.phys.soort == BootType.SCHOUW:
+		inp["rudder"] = 1.0
 
 
 func _hold_mooring(dt: float) -> void:

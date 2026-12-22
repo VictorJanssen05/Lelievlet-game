@@ -44,6 +44,13 @@ var gaff_base_angle: float = deg_to_rad(54.0)
 var luff_off: float = 0.10
 var foot_dy: float = 0.04
 var head_dy: float = 0.045
+## Per tuig (config "tuig"): los onderlijk (alleen hals en schoothoorn vast), kromme gaffel [[deel, uitwijking m], ...],
+## traagheid van giek en gaffel (kg m2) en de arm van de grootschoot (m).
+var losse_broek := false
+var kop_kromming: Array = []
+var giek_traagheid := 24.0
+var gaffel_traagheid := 8.0
+var schoot_arm := 1.30
 
 # Jib rig anchors (boat-local coords)
 var jib_tack: Vector3 = Vector3(2.815, 0.774, 0.0)
@@ -127,6 +134,25 @@ func _mainsail_corner_points(boom_ang: float, gaff_ang: float, piekeval: float) 
 	return [a_pt, b_pt, c_pt, d_pt]
 
 
+## Uitwijking (m, haaks op de koorde, omhoog) van een kromme gaffel op deel u van zijn lengte.
+func kop_uitwijking(u: float) -> float:
+	for k in range(1, kop_kromming.size()):
+		if u <= float(kop_kromming[k][0]) or k == kop_kromming.size() - 1:
+			var a: Array = kop_kromming[k - 1]
+			var b: Array = kop_kromming[k]
+			return lerpf(float(a[1]), float(b[1]), clampf((u - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0))
+	return 0.0
+
+
+## Punt van het bovenlijk: langs de koorde van klauw (d) naar piek (c), plus de kromming van de gaffel.
+func _kop_punt(d: Vector3, c: Vector3, u: float) -> Vector3:
+	var p := d.lerp(c, u)
+	if kop_kromming.is_empty():
+		return p
+	var as_ := (c - d).normalized()
+	return p + (Vector3.UP - as_ * as_.y).normalized() * kop_uitwijking(u)
+
+
 func _reset_mainsail_geometry(ang: float, piekeval: float, outhaul: float) -> void:
 	boom_angle = ang
 	boom_vel = 0.0
@@ -147,13 +173,14 @@ func _reset_mainsail_geometry(ang: float, piekeval: float, outhaul: float) -> vo
 			var u := float(i) / float(nu)
 			var k := j * stride + i
 			var bot := a_pt.lerp(b_pt, u)
-			var top := d_pt.lerp(c_pt, u)
+			var top := _kop_punt(d_pt, c_pt, u)
 			var base_p := bot.lerp(top, v)
 			var prof := sin(PI * pow(u, 0.82)) * sin(PI * clampf(v * 0.85 + 0.12, 0.05, 0.95))
 			pos[k] = base_p if j == 0 or j == nv else base_p + n_dir * (camber * prof)
+			var vast := i == 0 or j == nv or (j == 0 and (not losse_broek or i == nu))
 			prev_pos[k] = pos[k]
 			node_vel[k] = Vector3.ZERO
-			pinned[k] = 1 if (i == 0 or j == 0 or j == nv) else 0
+			pinned[k] = 1 if vast else 0
 
 
 func _reset_jib_geometry(ang: float) -> void:
@@ -239,7 +266,7 @@ func step_cloth(
 		# Weathercock alignment torque keeps unloaded/luffing boom trailing into apparent wind
 		var tau_vane := 28.0 * sin(aw_angle_from_aft - boom_angle)
 		var tau_tot := tau_aero + tau_vane - 42.0 * boom_vel
-		boom_vel = clampf(boom_vel + (tau_tot / 24.0) * dt_c, -3.5, 3.5)
+		boom_vel = clampf(boom_vel + (tau_tot / giek_traagheid) * dt_c, -3.5, 3.5)
 		boom_angle += boom_vel * dt_c
 
 		# Grootschoot rope constraint: stops boom at ±max_boom, computes sheet tension & gybe reaction impulse!
@@ -250,7 +277,7 @@ func step_cloth(
 			boom_angle = max_boom
 			if boom_vel > 0.0:
 				if boom_vel > 0.60:
-					var jolt := clampf(24.0 * boom_vel / maxf(dt_c, 0.008), 0.0, 2600.0)
+					var jolt := clampf(giek_traagheid * boom_vel / maxf(dt_c, 0.008), 0.0, 2600.0)
 					gybe_roll_Nm = jolt * 0.55
 					gybe_yaw_Nm = -jolt * 0.35
 				boom_vel = 0.0
@@ -259,14 +286,14 @@ func step_cloth(
 			boom_angle = -max_boom
 			if boom_vel < 0.0:
 				if boom_vel < -0.60:
-					var jolt := clampf(24.0 * boom_vel / maxf(dt_c, 0.008), -2600.0, 0.0)
+					var jolt := clampf(giek_traagheid * boom_vel / maxf(dt_c, 0.008), -2600.0, 0.0)
 					gybe_roll_Nm = jolt * 0.55
 					gybe_yaw_Nm = -jolt * 0.35
 				boom_vel = 0.0
 			taut_main = (tau_aero + tau_vane) < 0.0
 
 		# Lelievlet grootschoot attaches ~2.25 m aft of mast at ~35 deg traveler angle -> effective arm ~1.30 m
-		var target_t_main := (absf(tau_aero) / 1.30) if taut_main else 0.0
+		var target_t_main := (absf(tau_aero) / schoot_arm) if taut_main else 0.0
 		main_sheet_tension_N += (target_t_main - main_sheet_tension_N) * minf(1.0, dt_c * 10.0)
 
 		# Dynamic gaff twist: gust torque (main_gaff_torque_y) twists the gaff open leeward,
@@ -277,7 +304,7 @@ func step_cloth(
 		var rest_twist := twist_share * lee_side * (deg_to_rad(lerpf(12.0, 2.5, piekeval)) + absf(boom_angle) * lerpf(0.20, 0.06, piekeval))
 		var k_twist := lerpf(42.0, 230.0, piekeval) + (1.0 - sheet_norm) * 145.0
 		var tau_gaff := vlm.main_gaff_torque_y * 0.28 - k_twist * (gaff_twist_rad - rest_twist) - 22.0 * gaff_twist_vel
-		gaff_twist_vel = clampf(gaff_twist_vel + (tau_gaff / 8.0) * dt_c, -3.0, 3.0)
+		gaff_twist_vel = clampf(gaff_twist_vel + (tau_gaff / gaffel_traagheid) * dt_c, -3.0, 3.0)
 		gaff_twist_rad = clampf(gaff_twist_rad + gaff_twist_vel * dt_c, -deg_to_rad(36.0), deg_to_rad(36.0))
 
 		var gaff_ang := clampf(boom_angle + gaff_twist_rad, -deg_to_rad(88.0), deg_to_rad(88.0))
@@ -305,10 +332,11 @@ func step_cloth(
 			var u := float(i) / float(nu)
 			# The foot is marled to the boom (lelievlet): it lies on the boom. The outhaul only changes the
 			# fullness above it (rest lengths below).
-			var foot_p := a_pt.lerp(b_pt, u)
-			pos[i] = foot_p
-			prev_pos[i] = foot_p
-			var head_p := d_pt.lerp(c_pt, u)
+			if not losse_broek or i == 0 or i == nu:
+				var foot_p := a_pt.lerp(b_pt, u)
+				pos[i] = foot_p
+				prev_pos[i] = foot_p
+			var head_p := _kop_punt(d_pt, c_pt, u)
 			pos[nv * stride + i] = head_p
 			prev_pos[nv * stride + i] = head_p
 

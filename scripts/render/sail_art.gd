@@ -39,8 +39,8 @@ static func oog_t(lengte: float) -> Array[float]:
 ## BoatBuilder._sail_uv_frame. Returns [albedo, dikte] ImageTextures.
 ## spiegel: for the starboard face (back mesh, whose UVs run 1 - u). Letters are always drawn
 ## mirrored in the image: both faces show the image flipped, so the number reads right on both.
-static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: bool, spiegel: bool, nummer := "95") -> Array:
-	var key := "G%s%s%s%s%s%s" % [str(corners), str(frame), kleur.to_html(), logo, spiegel, nummer]
+static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: bool, spiegel: bool, nummer := "95", schouw := false) -> Array:
+	var key := "G%s%s%s%s%s%s%s" % [str(corners), str(frame), kleur.to_html(), logo, spiegel, nummer, schouw]
 	if _cache.has(key):
 		return _cache[key]
 	var t := _Tekening.new(frame, spiegel)
@@ -56,7 +56,7 @@ static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: boo
 	if binnen.dot((a + d) * 0.5 - b) < 0.0:
 		binnen = -binnen
 	var naar_mast := Vector2(signf(a.x - b.x), 0.0)
-	for f: float in [0.25, 0.5, 0.75]:
+	for f: float in ([] if schouw else [0.25, 0.5, 0.75]):      # de schouw heeft geen latten
 		var p := b + leech * f
 		t.strook(p, p + naar_mast * 0.6, 0.025, ZWART, 0.25)
 	# rij rifogen ca. 0,7 m boven het onderlijk, met een rond versterkingslapje
@@ -72,13 +72,25 @@ static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: boo
 	t.label(a + Vector2(-naar_mast.x * 0.35, 0.22))
 	# zoom van Dacron op het achterlijk, zwarte tape met rvs ogen op voorlijk, onderlijk en bovenlijk
 	t.rand(b, c, HEM_M, kleur.darkened(0.12), 0.5, binnen)
-	for rnd in [[a, d], [a, b], [d, c]]:
+	if schouw:      # losse broek: het onderlijk heeft een gewone zoom
+		t.rand(a, b, HEM_M, kleur.darkened(0.12), 0.5, _naar_binnen(a, b, (a + b + c + d) * 0.25))
+	for rnd in ([[a, d], [d, c]] if schouw else [[a, d], [a, b], [d, c]]):
 		var p0: Vector2 = rnd[0]; var p1: Vector2 = rnd[1]
 		var inw := _naar_binnen(p0, p1, (a + b + c + d) * 0.25)
 		t.rand(p0, p1, TAPE_M, ZWART, 0.15, inw)
 		for f: float in oog_t(p0.distance_to(p1)):
 			t.oog(p0.lerp(p1, f) + inw * TAPE_M * 0.5, 0.011 if (f > 0.0 and f < 1.0) else 0.02)
-	if logo:
+	if logo and schouw:
+		# naar de foto's: grote lelie zonder V op ~60 % van de hoogte, het nummer eronder
+		var hs := c.y - minf(a.y, b.y)
+		for q: Array in [[0.60, true], [0.47, false]]:
+			var qy := minf(a.y, b.y) + hs * float(q[0])
+			var mid := Vector2(lerpf(_x_voor(a, d, c, qy), _x_op(b, c, qy), 0.5), qy)
+			if q[1]:
+				t.lelie(mid, 0.95, false)
+			else:
+				t.nummer(mid, 0.36, nummer)
+	elif logo:
 		# zoals op de foto: lelie met de V eronder op ~72 % van de hoogte, midden tussen gaffel en achterlijk;
 		# het nummer daaronder op ~60 %, iets naar het achterlijk
 		var y0 := minf(a.y, b.y)
@@ -223,13 +235,15 @@ class _Tekening:
 		BoatBuilder._draw_thick_line(dik, c, c, Color(0, 0, 0), rp)
 
 	## Lily (h_m = height of lily + V) with the V-shaped band under it, as on the lelievlet sails.
-	func lelie(p: Vector2, h_m: float) -> void:
+	func lelie(p: Vector2, h_m: float, met_v := true) -> void:
 		var c := px(p)
 		var lh := h_m * 0.62
 		var sc := m(lh) / 72.0
 		var top := c.y - m(h_m) * 0.5
 		BoatBuilder._draw_fleur_de_lis(alb, c.x, top + m(lh) * 0.95, sc, SailArt.WIT)
 		BoatBuilder._draw_fleur_de_lis(dik, c.x, top + m(lh) * 0.95, sc, Color(0.8, 0, 0))
+		if not met_v:
+			return
 		# V: two bands from the sides of the lily's foot down to a point under it
 		var w := m(h_m) * 0.32
 		var vy0 := top + m(lh) * 1.45

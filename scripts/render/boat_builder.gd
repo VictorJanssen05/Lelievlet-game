@@ -14,6 +14,75 @@ var _vhull_mat: ShaderMaterial = null
 var _sun_dir: Vector3 = Vector3(-0.47, 0.45, 0.76)
 
 
+# ---- wat per boottype anders is; SchouwBuilder vult het in voor de lelieschouw
+## Het zichtbare model van deze boot (null = de oude onderdelen uit lelievlet.json).
+func _vm() -> ModelData:
+	return vis_model()
+
+
+func _tg() -> Dictionary:
+	return tuig()
+
+
+## Hoekpunten van de fok [hals, top, schoothoorn], leeg = schatten uit het model.
+func _fok_hoeken() -> Array[Vector3]:
+	tuig()
+	return _jib_corners
+
+
+func _zeil_tekening(mc: Array, uv_f: Dictionary, k: Color, logo: bool, spiegel: bool, nummer: String) -> Array:
+	return SailArt.grootzeil(mc, uv_f, k, logo, spiegel, nummer)
+
+
+## Materiaal van paletkleur 0 op de romp (de antifouling begint op de waterlijn van dit model).
+func _romp_verf(m: Material) -> Material:
+	(m as ShaderMaterial).set_shader_parameter("u_anti", float(_vm().meta.get("antifoulY", 0.019)))
+	return m
+
+
+func _bouw_zwaard(parts: Dictionary, group: Node3D, vm: ModelData) -> void:
+	var pv_arr: Array = model.meta.get("pivot", [0.807, -0.317, 0.0])
+	var pv := Vector3(float(pv_arr[0]), float(pv_arr[1]), float(pv_arr[2]))
+	var brd_piv := Node3D.new()
+	brd_piv.position = pv
+	var brd_mi := _make_mesh_node("vboard" if vm != null else "board", 0.5, pv, vm)
+	if brd_mi != null:
+		brd_piv.add_child(brd_mi)
+	group.add_child(brd_piv)
+	parts["board"] = brd_piv
+
+
+## standen = hoe ver elk zwaard neer staat (0 op .. 1 neer), zie BoatPhysics.zwaard_standen.
+func _zet_zwaard(parts: Dictionary, standen: Array) -> void:
+	(parts["board"] as Node3D).rotation.z = zwaard_hoek(float(standen[0]))
+
+
+## Het fokkenkettinkje tussen de hanenkam en de hals van de fok.
+func _bouw_fokhals(group: Node3D, jib_t: Vector3, vm: ModelData) -> void:
+	var eye := ModelData.FRONT_EYE
+	var direction := eye.direction_to(jib_t)
+	if _fok_chain == null:
+		var start := eye + direction * ModelData.SHACKLE
+		_fok_chain = _links(start, jib_t) if start.distance_to(jib_t) > 0.004 else ArrayMesh.new()
+	if _fok_chain.get_surface_count() > 0:
+		var chain := MeshInstance3D.new()
+		chain.name = "Fokkenkettinkje"
+		chain.mesh = _fok_chain
+		chain.material_override = BoatMaterials.haal("beslag")
+		group.add_child(chain)
+		if vm == null:
+			var shackle := MeshInstance3D.new()
+			shackle.name = "HarpSluiting"
+			shackle.mesh = _shackle(eye, direction)
+			shackle.material_override = chain.material_override
+			group.add_child(shackle)
+
+
+## Wat er alleen bij dit type op zit (naam en nummer op de romp van de schouw).
+func _versier(_group: Node3D, _parts: Dictionary, _opts: Dictionary) -> void:
+	pass
+
+
 func _init(model_data: ModelData, sun_dir: Vector3) -> void:
 	model = model_data
 	_sun_dir = sun_dir.normalized()
@@ -186,7 +255,7 @@ func _get_vhull_material() -> ShaderMaterial:
 		return _vhull_mat
 	var mat: ShaderMaterial = _get_hull_material().duplicate()
 	mat.set_shader_parameter("u_bands", false)
-	var vm := vis_model()
+	var vm := _vm()
 	if vm != null:
 		mat.set_shader_parameter("u_anti", float(vm.meta.get("antifoulY", -0.062)))
 	_vhull_mat = mat
@@ -211,7 +280,7 @@ func _get_part_material(rough: float) -> StandardMaterial3D:
 
 
 func _make_mesh_node(part_name: String, rough: float = 0.42, pivot: Vector3 = Vector3.ZERO, src: ModelData = null) -> MeshInstance3D:
-	if src != null and src == vis_model():
+	if src != null and src == _vm():
 		return _make_vis_node(part_name, pivot, src)
 	var mesh := (src if src != null else model).get_part_mesh(part_name, pivot)
 	if mesh == null:
@@ -232,7 +301,7 @@ func _make_mesh_node(part_name: String, rough: float = 0.42, pivot: Vector3 = Ve
 ## Grain axis per palette index for each part of the new model (0 = x, 1 = y, 2 = z in the part's
 ## own frame): mast and gaff run along y, boom along x, thwarts athwartships (z), floorboards along x.
 const VIS_NERF := {
-	"vmast": {3: 1}, "vgaff": {3: 1}, "vboom": {3: 0}, "vrudder": {3: 0},
+	"vmast": {3: 1}, "vgaff": {3: 1}, "vboom": {3: 0}, "vrudder": {3: 0}, "vboard_sb": {3: 0}, "vboard_bb": {3: 0}, "vspriet": {3: 0},
 	"vhull": {12: 2, 13: 0, 3: 0}, "vhull_lo": {12: 2, 13: 0, 3: 0}, "vfit": {3: 0, 11: 1}, "vriem": {3: 0},
 }
 static var _roer_rood: Material = null
@@ -282,8 +351,7 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 				(_roer_rood as ShaderMaterial).set_shader_parameter("u_anti", -100.0)
 			m = _roer_rood
 		elif k == 0:
-			var vm := vis_model()
-			(m as ShaderMaterial).set_shader_parameter("u_anti", float(vm.meta.get("antifoulY", 0.019)))
+			m = _romp_verf(m)
 		if _romp_kleur.a > 0.0:
 			m = _andere_verf(k, m)
 		mi.set_surface_override_material(i, m if m != null else _get_part_material(0.1))
@@ -814,18 +882,20 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	var group := Node3D.new()
 	group.add_to_group(GROEP)
+	if model.meta.has("soort"):
+		group.set_meta("soort", model.meta["soort"])
 	var parts: Dictionary = {"crew": []}
 	var mm: Dictionary = model.meta
 
 	var mast_x := float(mm.get("mastX", 0.895))
 	var mast_top := float(mm.get("mastFoot", -0.17)) + float(mm.get("mastLen", 5.388))
-	var tg := tuig()
+	var tg := _tg()
 	var boom_y := float(tg.get("giek_y", 1.027))
 	var stem_arr: Array = mm.get("stem", [2.855, 0.754, 0.0])
 	var stem := Vector3(float(stem_arr[0]), float(stem_arr[1]), float(stem_arr[2]))
 
 	# Het nieuwe 3D-model (romp met beslag, katrollen en lijnen) als het er is; anders de oude onderdelen.
-	var vm := vis_model()
+	var vm := _vm()
 	if vm != null:
 		mast_top = float(vm.meta.get("mastTop", mast_top))
 
@@ -970,8 +1040,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["boom_y"] = boom_y
 	# front mesh = port face (UVs as is), back mesh = starboard face (UVs mirrored)
 	var nummer := str(opts.get("nummer", "95"))
-	var port_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, false, nummer)
-	var stbd_t := SailArt.grootzeil(mc, uv_f, sail_k, with_logo and not white_sails, true, nummer)
+	var port_t := _zeil_tekening(mc, uv_f, sail_k, with_logo and not white_sails, false, nummer)
+	var stbd_t := _zeil_tekening(mc, uv_f, sail_k, with_logo and not white_sails, true, nummer)
 	var main_sail := _create_sail_node(mc, port_t, stbd_t, false)
 	parts["stijl"] = {"bak": _bak_kleur, "mc": mc, "uv_f": uv_f, "sail_k": sail_k, "logo": with_logo and not white_sails, "nummer": nummer}
 	if bool(opts.get("fsi", false)):
@@ -1087,28 +1157,13 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
 	var jib_h := jib_t.lerp(Vector3(mast_x + 0.04, mast_top - 0.1, 0.0), 0.97)
 	var jc0 := Vector3(1.25, 0.95, 0.0)
-	if _jib_corners.size() == 3:
-		jib_t = _jib_corners[0]
-		jib_h = _jib_corners[1]
-		jc0 = _jib_corners[2]
+	var fh := _fok_hoeken()
+	if fh.size() == 3:
+		jib_t = fh[0]
+		jib_h = fh[1]
+		jc0 = fh[2]
 	if not low_detail or vm != null:
-		var eye := ModelData.FRONT_EYE
-		var direction := eye.direction_to(jib_t)
-		if _fok_chain == null:
-			var start := eye + direction * ModelData.SHACKLE
-			_fok_chain = _links(start, jib_t) if start.distance_to(jib_t) > 0.004 else ArrayMesh.new()
-		if _fok_chain.get_surface_count() > 0:
-			var chain := MeshInstance3D.new()
-			chain.name = "Fokkenkettinkje"
-			chain.mesh = _fok_chain
-			chain.material_override = BoatMaterials.haal("beslag")
-			group.add_child(chain)
-			if vm == null:
-				var shackle := MeshInstance3D.new()
-				shackle.name = "HarpSluiting"
-				shackle.mesh = _shackle(eye, direction)
-				shackle.material_override = chain.material_override
-				group.add_child(shackle)
+		_bouw_fokhals(group, jib_t, vm)
 	# Opgerolde fok-bundel op het voordek (zichtbaar tijdens/na oprollen)
 	var jroll_len := maxf(0.9, (jib_t.x - 0.12) - (mast_x + 0.12))
 	var jroll_piv := Node3D.new()
@@ -1174,15 +1229,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["tiller_tip"] = _tiller_tip(rm)
 	parts["rud_axis"] = (hb - ha).normalized()
 
-	var pv_arr: Array = mm.get("pivot", [0.807, -0.317, 0.0])
-	var pv := Vector3(float(pv_arr[0]), float(pv_arr[1]), float(pv_arr[2]))
-	var brd_piv := Node3D.new()
-	brd_piv.position = pv
-	var brd_mi := _make_mesh_node("vboard" if vm != null else "board", 0.5, pv, vm)
-	if brd_mi != null:
-		brd_piv.add_child(brd_mi)
-	group.add_child(brd_piv)
-	parts["board"] = brd_piv
+	_bouw_zwaard(parts, group, vm)
 
 	# Hiking crew (2 primary + 2 optional scouts for 2/3/4 crew load!): Sailor figures (scripts/render/sailor.gd).
 	# opts "helm_look": the look of the helmsman (your own sailor), the others get a random look.
@@ -1214,6 +1261,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	if vm != null and not low_detail:
 		parts["ropes"] = _build_ropes(group, vm.meta.get("ropes", []))
 	parts["jib"] = jib_sail
+	parts["soort"] = str(mm.get("soort", "vlet"))
+	_versier(group, parts, opts)
 	if bool(opts.get("opgedoekt", false)):
 		_doek_op(parts, vm)
 
@@ -1244,7 +1293,7 @@ func _doek_op(parts: Dictionary, vm: ModelData) -> void:
 	for k: String in ["rijglijn", "marl_boom", "marl_gaff"]:      # de zeilen zitten er niet aan
 		if parts.has(k):
 			(parts[k] as Node3D).visible = false
-	(parts["board"] as Node3D).rotation.z = zwaard_hoek(0.0)
+	_zet_zwaard(parts, [0.0, 0.0])
 	update_ropes(parts)
 	for r: Dictionary in parts.get("ropes", []):
 		(r["mi"] as GeometryInstance3D).visibility_range_end = LIJN_VER
@@ -1278,7 +1327,7 @@ func restyle(boat: Dictionary, opts: Dictionary) -> void:
 		st["nummer"] = nummer
 		var ms: Dictionary = parts["main"]
 		for kant: Array in [["front", false], ["back", true]]:
-			var tx: Array = SailArt.grootzeil(st["mc"], st["uv_f"], st["sail_k"], st["logo"], kant[1], nummer)
+			var tx: Array = _zeil_tekening(st["mc"], st["uv_f"], st["sail_k"], st["logo"], kant[1], nummer)
 			var m := (ms[kant[0]] as MeshInstance3D).material_override as ShaderMaterial
 			if m != null:
 				m.set_shader_parameter("u_albedo", tx[0])
@@ -1350,8 +1399,8 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 	var rud_axis: Vector3 = parts["rud_axis"]
 	rud_piv.basis = Basis(rud_axis, float(st.get("rudder", 0.0)) * float(st.get("rudder_max_angle_rad", deg_to_rad(85.0))))
 
-	var brd_piv: Node3D = parts["board"]
-	brd_piv.rotation.z = zwaard_hoek(float(st.get("board", 1.0)))
+	var stand := float(st.get("board", 1.0))
+	_zet_zwaard(parts, [stand, stand])
 	update_ropes(parts)
 
 	var sf := float(st.get("sail_force", 160.0))
@@ -1470,8 +1519,8 @@ static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: 
 			if fixed_edges:
 				# Apply only the difference between raised and displayed spar
 				# positions. Keep the solved belly while lowering or reefing.
-				var foot := foot_frame * Vector3(-cloth.luff_off-u_f*foot_length,cloth.foot_dy,0)
-				var head := head_frame * Vector3(-cloth.head_dy,h0+u_f*cloth.gaff_len,0)
+				var foot := foot_frame * Vector3(-cloth.luff_off-u_f*foot_length,cloth.foot_dy,0) if not cloth.losse_broek else c_pos[i0].lerp(c_pos[i0 + 1], tu)
+				var head := head_frame * Vector3(-cloth.head_dy+cloth.kop_uitwijking(u_f),h0+u_f*cloth.gaff_len,0)
 				var old_foot := c_pos[i0].lerp(c_pos[i0+1],tu)
 				var old_head := c_pos[c_nv*c_stride+i0].lerp(c_pos[c_nv*c_stride+i0+1],tu)
 				var lift := maxf(hoist,0.03) if hoist < 0.999 else 1.0
@@ -1700,7 +1749,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 	var rud_piv: Node3D = parts["rud"]
 	var rud_axis: Vector3 = parts["rud_axis"]
 	rud_piv.basis = Basis(rud_axis, phys.rudder * phys.rudder_max_angle_rad)
-	parts["board"].rotation.z = zwaard_hoek(phys.board)
+	_zet_zwaard(parts, phys.zwaard_standen)
 	update_ropes(parts)
 
 	# Update FSI mainsail & jib meshes with live cloth deformation + pressure heatmap
@@ -1905,13 +1954,13 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 ## stuurboord, 0,29 m uit het midden (roerkop en helmstok zitten midden). De wrikker staat aan dezelfde kant. De riem draait in het gat: het handvat zwaait
 ## over het achterdek heen en weer, het blad onder water andersom, en bij elk keerpunt draai je de riem om zijn
 ## as zodat het blad schuin op zijn beweging staat (invalshoek) en het water naar achteren duwt.
-const WRIKGAT := Vector3(-2.730, 0.640, 0.290)   # as van de riem in het wrikgat: bodem inkeping 914 mm + straal riem 17 mm
+var wrikgat := Vector3(-2.730, 0.640, 0.290)   # as van de riem in het wrikgat: bodem inkeping 914 mm + straal riem 17 mm
 const WRIK_BINNEN := 1.02        # m riem binnenboord: handvat tot wrikgat
 const WRIK_HELLING := 0.66       # rad (38°) onder de horizon: blad grotendeels onder water, handvat op heuphoogte
 const WRIK_SLAG := 0.40          # rad zwaai naar elke kant bij vol wrikken (handvat ~0,32 m opzij)
 const WRIK_PERIODE := 1.6        # s per heen-en-weer
 const WRIK_INVAL := 0.55         # rad: blad staat ~30° schuin op zijn beweging
-const ACHTERDEK_Y := 0.473       # bovenkant achterdek (3D-model, object 166)
+var wrik_dek := 0.473       # bovenkant achterdek (3D-model, object 166)
 
 
 func _bouw_wrikriem(group: Node3D, vm: ModelData, parts: Dictionary) -> void:
@@ -1957,7 +2006,7 @@ func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt:
 	var n := (achter * cos(a) + zij * sin(a)).normalized()             # normaal van het blad
 	var X := -d                                                          # riem-mesh: +x van blad naar handvat
 	var bas := Basis(X, n, X.cross(n))
-	var hand := WRIKGAT - d * WRIK_BINNEN
+	var hand := wrikgat - d * WRIK_BINNEN
 	var t_wrik := Transform3D(bas, hand)
 	piv.transform = (r["rust"] as Transform3D).interpolate_with(t_wrik, mix)
 	parts["wrik_hand"] = [hand + d * 0.04, hand + d * 0.17]
@@ -1967,7 +2016,7 @@ func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt:
 func _wrikker(parts: Dictionary, sl: Sailor, t: float) -> void:
 	var h: Array = parts["wrik_hand"]
 	var h0: Vector3 = h[0]
-	sl.position = Vector3(h0.x + 0.34, ACHTERDEK_Y, WRIKGAT.z + 0.06 + 0.55 * (h0.z - WRIKGAT.z))   # stuurboord, achter het wrikgat
+	sl.position = Vector3(h0.x + 0.34, wrik_dek, wrikgat.z + 0.06 + 0.55 * (h0.z - wrikgat.z))   # stuurboord, achter het wrikgat
 	sl.rotation = Vector3(0.0, PI, 0.0)
 	sl.pose({"mode": "stand", "t": t})
 	sl.hips.position.y = Sailor.HIP_H - 0.05

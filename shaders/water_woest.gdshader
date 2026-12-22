@@ -31,6 +31,9 @@ uniform int u_hull_n = 0;
 uniform vec4 u_hull_pos[32];
 uniform vec4 u_hull_inv[96];
 // the tug Thor has its own hull shape (u_hull_pos[i].w = 1; thor_builder.gd)
+// the lelieschouw (w = 2)
+uniform sampler2D u_schouw_w : filter_linear, repeat_disable;
+uniform vec4 u_schouw_box = vec4(0.0, 0.0, 1.0, 1.0);
 uniform sampler2D u_thor_w : filter_linear, repeat_disable;
 uniform vec4 u_thor_box = vec4(0.0, 0.0, 1.0, 1.0);
 
@@ -188,15 +191,16 @@ void fragment() {
 	if (u_hull_on) {
 		for (int i = 0; i < u_hull_n; i++) {
 			vec2 hd = v_world.xz - u_hull_pos[i].xz;
-			bool thor = u_hull_pos[i].w > 0.5;
-			if (dot(hd, hd) > (thor ? 20.0 : 10.0)) {
+			bool schouw = u_hull_pos[i].w > 1.5;
+			bool thor = u_hull_pos[i].w > 0.5 && !schouw;
+			if (dot(hd, hd) > (thor ? 20.0 : 11.0)) {
 				continue;
 			}
 			vec4 wp4 = vec4(v_world, 1.0);
 			vec3 lp = vec3(dot(u_hull_inv[i * 3], wp4), dot(u_hull_inv[i * 3 + 1], wp4), dot(u_hull_inv[i * 3 + 2], wp4));
-			vec4 hbox = thor ? u_thor_box : u_hull_box;
+			vec4 hbox = thor ? u_thor_box : (schouw ? u_schouw_box : u_hull_box);
 			vec2 huv = (lp.xy - hbox.xy) / hbox.zw;
-			if (huv.x > 0.0 && huv.x < 1.0 && huv.y > 0.0 && huv.y < 1.0 && abs(lp.z) < (thor ? textureLod(u_thor_w, huv, 0.0).r : textureLod(u_hull_w, huv, 0.0).r - 0.004)) {
+			if (huv.x > 0.0 && huv.x < 1.0 && huv.y > 0.0 && huv.y < 1.0 && abs(lp.z) < (thor ? textureLod(u_thor_w, huv, 0.0).r : (schouw ? textureLod(u_schouw_w, huv, 0.0).r : textureLod(u_hull_w, huv, 0.0).r) - 0.004)) {
 				discard;
 			}
 		}
