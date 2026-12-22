@@ -35,6 +35,14 @@ const POORT := [18.4, 21.6]   # ingang aan het Langepad, d = -47
 const INLET := [18.5, 22.5, -14.0]
 const HELLING_D := -10.0      # hier is het hellinkje te ondiep voor een boot
 
+## Schuin paadje langs het welpenlokaal naar de deur (assen van de schets): begin, vlak stuk en gevel (z), hoogte (m)
+const HELLING_Z0 := 3.2
+const HELLING_VLAK := -1.4
+const HELLING_Z1 := -3.3
+const HELLING_H := 0.26
+const HELLING_PAAL := 1.25                 # z van het eerste houten paaltje
+const WELPENBOOM := Vector2(-35.7, 0.2)    # (x, z) boom in het klimopbed
+
 const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
 const WACHT_LEN := 25.0
@@ -121,9 +129,14 @@ func _layout() -> void:
 			["hal_west", 2.3, 7.8, -26.2, -20.7], ["wenteltrap", 11.6, 13.3, -9.5, -7.7],
 			["ms_bink", BINK.x - 4.75, BINK.x + 4.0, BINK.y - 1.5, BINK.y + 1.5],
 			["ravennest", 2.6, 8.7, -39.2, -30.4], ["ravennest_deur", 2.6, 7.1, -30.4, -26.2],
-			["tussengang", 2.6, 7.6, -40.6, -39.2], ["welpen", 3.4, 16.0, -47.0, -40.6],
-			["afdak", 24.2, 29.0, -36.5, -33.0], ["fietsen", 26.9, 28.3, -32.3, -28.4], ["fietsen2", 24.8, 26.2, -32.3, -30.1],
-			["magnolia", 14.2, 14.8, -23.2, -22.6], ["picknicktafel", 9.9, 12.9, -36.3, -34.1],
+			["tussengang", 2.6, 8.7, -40.6, -39.2], ["welpen", 3.4, 16.0, -47.0, -40.6],
+			# het erf (scripts/world/terrein/erf.gd); onder de overkapping kun je lopen
+			["pionierpalen", 22.3, 29.0, -36.5, -35.2], ["aanhanger", 24.5, 27.6, -34.35, -32.25], ["dissel", 23.0, 24.5, -33.4, -33.2],
+			["pallets", 27.75, 28.8, -33.6, -31.9], ["ton", 23.5, 24.1, -34.9, -34.3], ["kruiwagen", 21.6, 22.9, -36.3, -35.6],
+			["banken", 20.1, 21.0, -36.2, -34.4], ["fietsen", 27.2, 28.6, -30.4, -27.0], ["fietsenrek", 23.75, 24.2, -30.5, -27.2],
+			["achttien", 21.55, 23.05, -29.75, -28.6], ["stronk", 22.9, 23.4, -31.15, -30.65], ["welpenboom", 11.9, 12.5, -36.0, -35.4],
+			["welpenmast", 20.35, 20.75, -32.3, -31.9],
+			["magnolia", 14.2, 14.8, -23.2, -22.6], ["picknicktafel", 9.9, 12.9, -33.1, -30.9],
 			["vuurplaats", 18.0, 19.2, -33.6, -32.4], ["vlaggenmast", 18.7, 19.1, -18.0, -17.6],
 			["rwv", 30.6, 40.5, -34.0, -17.5], ["tent", 32.0, 37.0, -12.0, -4.5]]:
 		buildings.append({"name": g[0], "a0": g[1], "a1": g[2], "d0": g[3], "d1": g[4]})
@@ -135,6 +148,7 @@ func _layout() -> void:
 	walls.append([a1, d0, a1, d1]); walls.append([a0, d0, a1, d0]); walls.append([a0, d1, a1, d1])
 	walls.append([a0, d0, a0, dd0]); walls.append([a0, dd1, a0, d1])
 	walls.append([HAAG_A, -47.0, HAAG_A, -1.0])   # haag op de grens met de RWV
+	walls.append([SCHETS_A - 0.1, helling_rand(-0.1) + 0.12, SCHETS_A + HELLING_PAAL, helling_rand(1.0) + 0.12])   # hoge paaltjes langs de helling
 	# ---- hekken: grens met Stella Maris (de gebouwen vormen de rest), poort (a POORT, open), westrand van de buren
 	fences.append([B_SM, D0, B_SM, -47.0]); fences.append([B_SM, -9.4, B_SM, -0.6])
 	fences.append([16.0, -47.0, POORT[0], -47.0]); fences.append([POORT[1], -47.0, 22.0, -47.0])
@@ -169,6 +183,19 @@ func site_xform() -> Transform3D:
 	return Transform3D(Basis(bx, Vector3.UP, bz), Vector3(origin.x, 0.0, origin.y))
 
 
+# ---------------------------------------------------------------- helling naar het welpenlokaal
+## Buitenrand (x = d) van het schuine paadje bij z (assen van de schets); bij de deur is het breder.
+static func helling_rand(z: float) -> float:
+	return lerpf(-37.9, -36.95, smoothstep(0.0, HELLING_Z1, z))
+
+
+## Hoogte boven de tegels van het paadje dat langs het welpenlokaal oploopt naar de deur (0 ernaast).
+static func helling_h(x: float, z: float) -> float:
+	if z > HELLING_Z0 or z < HELLING_Z1 or x < -40.6 or x > helling_rand(z):
+		return 0.0
+	return HELLING_H * clampf((HELLING_Z0 - z) / (HELLING_Z0 - HELLING_VLAK), 0.0, 1.0)
+
+
 # ---------------------------------------------------------------- vragen
 ## Ligt (x, z) op het kadeterrein (met extra rand `margin`)?
 func contains(x: float, z: float, margin: float = 0.0) -> bool:
@@ -192,7 +219,7 @@ func deck_h(x: float, z: float) -> float:
 		if _seg_dist(l, Vector2(j[0], j[1]), Vector2(j[2], j[3])) <= float(j[4]) * 0.5:
 			return JETTY_H
 	if l.x >= A0 and l.x <= A1 and l.y >= D0 and l.y <= 0.0 and not in_inlet_local(l):
-		return QUAY_H
+		return QUAY_H + helling_h(l.y, l.x - SCHETS_A)
 	return NAN
 
 

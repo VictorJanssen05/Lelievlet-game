@@ -48,6 +48,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Erf van Maasgroep 18 naar Caspers foto's (Casper, met Claude)
+- **Nieuw op het erf:** de betonnen 18 in het gras, de houten welpenvlaggenmast met twee armen en vlaggenlijnen, het pionierpalenrek tegen de loods, en een open overkapping met de aanhanger, pallets, tonnen, kruiwagen, bank en fietsenrekken. Onder de overkapping kun je lopen.
+- **Helling naar het welpenlokaal:** het tegelpad loopt 26 cm op naar de deur, met ronde houten paaltjes en een boom in een klimopbed. Je loopt echt omhoog (`MaasgroepSite.helling_h`, gebruikt door `deck_h`).
+- **Groene loods:** donkerder groen, het dak loopt nu af van de overkapping naar het hek, met rode kopstukken erop. Maten, schuifdeur en binnenkant zijn gelijk gebleven.
+- **Gevel tussen welpenlokaal en Ravennest:** loopt nu recht door, met twee rode deuren zoals op de foto's.
+- **Verplaatst:** picknicktafel met scouts 3 m richting het water, de boom voor de loods staat nu erachter, looproutes van twee scouts.
+- **Werkpakket:** buiten de WP's (terrein).
+- **Bestanden:** nieuw `scripts/world/terrein/erf.gd`, `tools/kiek_terrein.gd` (beelden van alleen het terrein, ~30 s); gewijzigd `maasgroep_site.gd`, `maasgroep_builder.gd`, `shore_scouts.gd`, `terrein/{bijgebouwen,hoofdgebouw,terrein,terrein_groen,terrein_materialen}.gd`, `tests/test_kade.gd`.
+- **Getest:** groen: `test_kade` (nu ook helling, paaltjes en overkapping), `test_loods`, `test_walker`, `test_tender`, `test_thor`, `test_avontuur_varen`, `test_menu`, `test_opstarten`, `test_beeld`, `test_instellingen`, `test_explain`, `test_sail` (43/43). Beelden van het terrein naast de foto's gelegd (Forward+, zonder water en boten). Nog niet in het volledige spel op een echte videokaart bekeken; de beeldsnelheid is niet gemeten.
+- **Let op:** plaatsen en maten van spullen op het erf zijn geschat vanaf de foto's. Verplaats je iets in `erf.gd`, pas dan ook het botsvak in `MaasgroepSite` aan.
+
 ### 2026-12-22 — Kompas: ware en schijnbare wind kloppen met elkaar (Claude)
 - **Fout:** de blauwe pijl (ware wind) en de tekst linksboven gebruikten de gemiddelde wind van de plas (`env.wind_from`), terwijl de boot de wind op zijn eigen plek voelt. Die draait tot 12° weg. Stil liggend stonden blauw en geel daardoor uit elkaar.
 - **Nu:** beide pijlen komen uit dezelfde wind bij de boot (`BoatPhysics.wind_van`, `schijn_hoek`). Stil = samen; harder varen of verlijeren = verder uit elkaar. De zeilkrachten rekenden al goed en zijn niet veranderd.

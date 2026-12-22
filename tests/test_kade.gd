@@ -84,6 +84,21 @@ func _run() -> void:
 	for pt: Vector2 in [Vector2(20.0, -40.0), Vector2(14.0, -28.0), Vector2(9.0, -24.0), Vector2(10.0, -3.0), Vector2(8.0, -8.3), Vector2(16.0, -12.0)]:
 		var g := site.to_world(pt.x, pt.y)
 		_assert(not site.blocked(g.x, g.y), "vrije loop op a %.0f, d %.0f (poort, erf, ingang, vlonder)" % [pt.x, pt.y])
+	# Erf naar de foto's: onder de overkapping lopen, langs de paaltjes de helling op naar het welpenlokaal
+	for pt: Vector2 in [Vector2(23.8, -32.0), Vector2(25.5, -34.8), Vector2(20.5, -39.9), Vector2(9.2, -37.6)]:
+		var g := site.to_world(pt.x, pt.y)
+		_assert(not site.blocked(g.x, g.y), "vrije loop op a %.1f, d %.1f (overkapping, loodsdeur, welpendeur)" % [pt.x, pt.y])
+	for pt: Vector2 in [Vector2(25.5, -36.0), Vector2(26.0, -33.3), Vector2(20.55, -32.1), Vector2(22.2, -29.2), Vector2(13.0, -37.78)]:
+		var g := site.to_world(pt.x, pt.y)
+		_assert(site.blocked(g.x, g.y), "dicht op a %.1f, d %.1f (pionierpalen, aanhanger, welpenmast, 18, paaltjes)" % [pt.x, pt.y])
+	var vorig := MaasgroepSite.QUAY_H
+	var vloeiend := true
+	for i in 60:      # van het erf de helling op tot voor de deur
+		var g := site.to_world(16.5 - 7.4 * i / 59.0, -38.8)
+		var h := site.deck_h(g.x, g.y)
+		vloeiend = vloeiend and h >= vorig - 1e-4 and h - vorig < 0.02 and not site.blocked(g.x, g.y)
+		vorig = h
+	_assert(vloeiend and absf(vorig - MaasgroepSite.QUAY_H - MaasgroepSite.HELLING_H) < 1e-4, "helling naar het welpenlokaal loopt geleidelijk op (%.2f m)" % (vorig - MaasgroepSite.QUAY_H))
 	var pad := site.to_world(20.0, -47.0)
 	_assert(not site.blocked(pad.x, pad.y), "je kunt door de poort")
 	var hek := site.to_world(MaasgroepSite.B_SM, -5.0)
