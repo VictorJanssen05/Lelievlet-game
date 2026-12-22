@@ -76,15 +76,16 @@ func _run() -> void:
 	m = current_scene
 	w = m.walker
 	site = m.world_builder.site
+	# de reservevlet staat bij het begin in de botenloods: haal hem naar zijn box, dan liggen ze er alle negen
+	m.haven.wissel(m.haven.liggers.find_custom(func(q: Dictionary) -> bool: return VlootHaven.in_loods(q)), w.moor)
+	w.start_on_jetty()
+	await _wait(3)
 	m.process_mode = Node.PROCESS_MODE_DISABLED      # de test zet zelf de stappen
 	w.process_mode = Node.PROCESS_MODE_DISABLED
 
 	_check(VletDek.hoogte(-2.2, 0.3) > 0.35 and absf(VletDek.hoogte(-0.9, 0.3) + 0.1) < 0.06 and absf(VletDek.hoogte(0.38, 0.3) - 0.38) < 0.03 and VletDek.hoogte(1.7, 0.2) > 0.28, "achterdek, vlonder, doft en voordek op de juiste hoogte")
 	_check(is_nan(VletDek.hoogte(0.0, 1.0)) and is_nan(VletDek.hoogte(3.0, 0.0)), "buiten de romp is geen dek")
 
-	# de reservevlet staat bij het begin in de botenloods: haal hem naar zijn box, dan liggen ze er alle negen
-	m.haven.wissel(m.haven.liggers.find_custom(func(q: Dictionary) -> bool: return VlootHaven.in_loods(q)), w.moor)
-	w.start_on_jetty()
 	var fout := []
 	for b: Dictionary in site.berths:
 		if b["kind"] != "vlet":
