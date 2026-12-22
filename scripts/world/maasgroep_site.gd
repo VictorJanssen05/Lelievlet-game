@@ -147,8 +147,8 @@ func _layout() -> void:
 	# ---- gebouwen (massief), volgens de goedgekeurde 3D-schets (a = schets-z + SCHETS_A)
 	for g: Array in [
 			["stella_maris", -18.5, -10.0, -32.0, -10.0],
-			# in de botenloods (begane grond van de hal): verfkast, riemen, werkbank, olievat, stijlen
-			["verfkast", 2.3, 3.4, -11.65, -11.0], ["riemen", 4.9, 5.65, -11.55, -11.0], ["werkbank", 3.6, 6.6, -20.6, -19.8], ["olievat", 2.45, 3.1, -19.0, -18.35],
+			# in de botenloods (begane grond van de hal): verfhoek, riemen, werkbank, schragen met een rondhout, olievat, stijlen
+			["verfhoek", 2.3, 4.9, -11.70, -11.0], ["schragen", 8.5, 11.5, -20.45, -20.05], ["riemen", 4.9, 5.65, -11.55, -11.0], ["werkbank", 3.6, 6.6, -20.6, -19.8], ["olievat", 2.45, 3.1, -19.0, -18.35],
 			["stijl", 7.94, 8.06, -13.72, -13.6], ["stijl", 7.94, 8.06, -18.46, -18.34],
 			["hal_kop_noord", 2.3, 4.6, -11.0, -9.5], ["hal_kop_zuid", 11.0, 13.3, -11.0, -9.5],
 			["hal_west", 2.3, 7.8, -26.2, -20.7], ["wenteltrap", 11.6, 13.3, -9.5, -7.7],

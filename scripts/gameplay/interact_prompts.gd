@@ -7,6 +7,7 @@ extends CanvasLayer
 ##   E      bij de schuifdeur van de groene loods   -> deur open/dicht
 ##   E      bij de Mariner op de motorbok           -> RIB te water laten (in het haventje) / ophalen
 ##   E      bij het touw van de kar op de helling    -> touw pakken (HellingMode)
+##   E      bij de verfhoek in de loods           -> klussen in first person (KlusMode)
 ##   Enter  bij je vlet, de RIB of de Avontuur        -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
 ## Wordt aangemaakt en bijgewerkt door TenderMode (Vrij rondzeilen).
 
@@ -92,6 +93,14 @@ func _find() -> Dictionary:
 		if not la.is_empty() and float(la["afstand"]) < bd:
 			bd = la["afstand"]
 			best = la
+	# De verfhoek
+	var kl = main.get("klus")
+	if kl != null:
+		if kl.actief:
+			return {}
+		var ka: Dictionary = kl.aanwijzing()
+		if not ka.is_empty():
+			return ka
 	# Schuifdeur van de loods
 	var dl := site.to_world(float(MaasgroepSite.SHED["a0"]), float(MaasgroepSite.SHED["door_d"]))
 	var dd := Vector2(p.x - dl.x, p.z - dl.y).length()

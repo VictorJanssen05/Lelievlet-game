@@ -15,6 +15,8 @@ const KNOPPEN := {
 		JOY_BUTTON_LEFT_SHOULDER: KEY_E, JOY_BUTTON_RIGHT_SHOULDER: KEY_S, JOY_BUTTON_LEFT_STICK: KEY_U,
 		JOY_BUTTON_DPAD_LEFT: KEY_N, JOY_BUTTON_DPAD_RIGHT: KEY_M, JOY_BUTTON_DPAD_UP: KEY_I, JOY_BUTTON_DPAD_DOWN: KEY_J},
 	"lopen": {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_SHIFT, JOY_BUTTON_Y: KEY_C},
+	"klussen": {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_ENTER, JOY_BUTTON_X: KEY_E, JOY_BUTTON_Y: KEY_F,
+		JOY_BUTTON_LEFT_SHOULDER: KEY_Q, JOY_BUTTON_RIGHT_SHOULDER: KEY_TAB},
 	"rib": {JOY_BUTTON_X: KEY_ENTER, JOY_BUTTON_Y: KEY_C, JOY_BUTTON_LEFT_SHOULDER: KEY_Q, JOY_BUTTON_RIGHT_SHOULDER: KEY_E},
 	"lab": {JOY_BUTTON_A: KEY_F, JOY_BUTTON_B: KEY_Z, JOY_BUTTON_X: KEY_R, JOY_BUTTON_Y: KEY_C,
 		JOY_BUTTON_LEFT_SHOULDER: KEY_E, JOY_BUTTON_RIGHT_SHOULDER: KEY_S},
@@ -23,7 +25,7 @@ const KNOPPEN := {
 	"aanwijzer": {JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_X: KEY_DELETE},
 }
 const RICHTING := {JOY_BUTTON_DPAD_UP: "ui_up", JOY_BUTTON_DPAD_DOWN: "ui_down", JOY_BUTTON_DPAD_LEFT: "ui_left", JOY_BUTTON_DPAD_RIGHT: "ui_right"}
-const SPELEN := ["zeilen", "lopen", "rib", "lab"]
+const SPELEN := ["zeilen", "lopen", "klussen", "rib", "lab"]
 const ZOOM := [7.0, 12.0, 20.0, 32.0]
 
 var menu: PauzeMenu
@@ -417,6 +419,8 @@ func _process(dt: float) -> void:
 		_vorige = sit
 	var muis_weg := Pad.actief and not sit in ["aanwijzer", "demo"]
 	var stand := Input.MOUSE_MODE_HIDDEN if muis_weg else Input.MOUSE_MODE_VISIBLE
+	if Pad.muis_vast and sit == "klussen":
+		stand = Input.MOUSE_MODE_CAPTURED
 	if Input.mouse_mode != stand:
 		Input.mouse_mode = stand
 	if not Pad.actief:

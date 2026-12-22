@@ -1,7 +1,7 @@
 class_name Botenloods
 extends Node3D
 ## Binnenkant van de botenloods (begane grond van het hoofdgebouw) naar Caspers foto's: schuifdeuren van donkere delen,
-## betonvloer, rode stijlen en balken, masten en een ladder aan het plafond, verfkast met riemen, werkbank, olievat, ramen
+## betonvloer, rode stijlen en balken, masten en een ladder aan het plafond, riemen, werkbank, schragen met een rondhout, olievat, ramen
 ## en nooduitgang. De losse rommel van de foto's is weggelaten. Assen van Terrein: X = d, Z = a - SCHETS_A, y = 0 op de tegels.
 
 const Z := MaasgroepSite.SCHETS_A
@@ -92,6 +92,15 @@ func bouw(tm: TerreinMaterialen) -> void:
 		for xx in [x0 + 0.08, x0 + 0.66]:
 			b.doos(xx - 0.04, xx + 0.04, 0.05, 0.84, zz - 0.04, zz + 0.04, delen)
 	b.doos(x0 + 0.02, x0 + 0.6, 0.3, 0.34, -8.3, -5.5, delen)
+	# op de werkbank een riem om te schuren, ernaast een giek op schragen die in de lak gaat (LoodsKlussers)
+	b.buis(Vector3(-19.94, 0.945, -8.3), Vector3(-19.94, 0.945, -6.3), 0.024, 0.024, riem, 10)
+	b.balk(Vector3(-19.94, 0.945, -6.3), Vector3(-19.94, 0.945, -5.5), 0.12, 0.03, riem)
+	for zz in [-3.2, -0.9]:
+		b.doos(-20.42, -20.08, 0.78, 0.85, zz - 0.04, zz + 0.04, delen)
+		for k in [-1.0, 1.0]:
+			for j in [-1.0, 1.0]:
+				b.balk(Vector3(-20.25 + 0.12 * k, 0.80, zz), Vector3(-20.25 + 0.17 * k, 0.05, zz + 0.22 * j), 0.04, 0.04, delen)
+	b.buis(Vector3(-20.25, 0.91, -3.55), Vector3(-20.25, 0.90, -0.45), 0.058, 0.045, lak, 16)
 	var vat := TerreinMaterialen.std(Color(0.05, 0.16, 0.42), 0.45, 0.2)
 	var vz := 2.78 - Z
 	b.buis(Vector3(-18.67, 0.05, vz), Vector3(-18.67, 0.93, vz), 0.29, 0.29, vat, 20)
@@ -135,24 +144,6 @@ func bouw(tm: TerreinMaterialen) -> void:
 		add_child(l)
 	_schuifdeuren(delen, rood, alu, dx0, dx1)
 	_plekken(m)
-	_verfkast(x1, z0 + 0.02, rood)
-
-
-## Kast met verfblikken in de verfhoek (MaasgroepSite.VERFHOEK).
-func _verfkast(x1: float, kz: float, rood: Material) -> void:
-	var b := TerreinBouwer.new()
-	b.doos(x1 - 0.5, x1 - 0.02, 0.05, 2.4, kz, kz + 0.04, rood)
-	b.doos(x1 - 0.5, x1 - 0.02, 0.05, 2.4, kz + 0.86, kz + 0.9, rood)
-	var blik := [Color(0.8, 0.8, 0.78), Color(0.12, 0.25, 0.55), Color(0.55, 0.08, 0.07), Color(0.75, 0.62, 0.12)]
-	for r in 5:
-		var y := 0.1 + r * 0.46
-		b.doos(x1 - 0.48, x1 - 0.02, y, y + 0.03, kz + 0.04, kz + 0.86, rood)
-		for i in 6:
-			if (r * 7 + i * 5) % 4 == 3:
-				continue
-			var zb := kz + 0.12 + i * 0.13
-			b.buis(Vector3(x1 - 0.27, y + 0.03, zb), Vector3(x1 - 0.27, y + 0.17 + 0.04 * (i % 3), zb), 0.055, 0.055, TerreinMaterialen.std(blik[(r + i) % 4], 0.4, 0.3), 10)
-	b.klaar(self)
 
 
 ## Twee deuren van overnaadse delen aan een rail; ze schuiven elk naar hun eigen kant over de gevel.

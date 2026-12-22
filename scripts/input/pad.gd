@@ -18,6 +18,7 @@ static var gas := 0.0               # rechter trigger 0..1
 static var rem := 0.0               # linker trigger 0..1
 static var rennen := false
 static var trillen := true
+static var muis_vast := false       # muis vangen om rond te kijken (klussen in first person); een menu laat hem weer los
 static var toetsen := {}            # standaardtoetsen die de controller nu nagemaakt ingedrukt houdt
 static var stijl := "xbox"          # "xbox" | "ps" | "nintendo"
 
