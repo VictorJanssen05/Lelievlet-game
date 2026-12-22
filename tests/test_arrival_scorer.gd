@@ -112,6 +112,18 @@ func _run() -> void:
 	_assert(int(rm4["stars"]) == 5 and int(rm4["wsa_level"]) == 4, "Goede MOB = 5 sterren / WSA 4")
 	_assert(int(rm1["stars"]) == 1 and int(rm1["wsa_level"]) == 1, "Snelle MOB aan lij = 1 ster / WSA 1")
 
+	# 6b. Overstag scoring (1–5 sterren) op basis van 6-DOF analyse
+	var rt5 := ArrivalScorer.score_tack({
+		"tack_done": true, "gybe_hit": false, "min_spd_ms": 0.71, "end_spd_ms": 1.02,
+		"avg_lee_deg": 4.6, "max_rudder": 0.56, "max_trim_x": 0.0, "elapsed_s": 18.0,
+	})
+	_assert(int(rt5["stars"]) == 5 and int(rt5["wsa_level"]) == 4, "Optimale overstag = 5 sterren / WSA 4 (%d★, WSA %d)" % [int(rt5["stars"]), int(rt5["wsa_level"])])
+	var rt_bad := ArrivalScorer.score_tack({
+		"tack_done": true, "gybe_hit": false, "min_spd_ms": 0.42, "end_spd_ms": 0.70,
+		"avg_lee_deg": 14.5, "max_rudder": 1.0, "max_trim_x": 0.65, "elapsed_s": 25.0,
+	})
+	_assert(int(rt_bad["stars"]) <= 2 and (rt_bad["tips"] as Array).size() >= 3, "Slechte overstag (vol roer, voorin, veel verlijeren) = max 2★ + tips (%d★)" % int(rt_bad["stars"]))
+
 	# 7. Scène-integratie in ManoeuvreLab
 	print("-- Scène-integratie: uitleg & onderbalk verborgen + auto-stop scorekaart --")
 	change_scene_to_file("res://scenes/academy/manoeuvre_lab.tscn")

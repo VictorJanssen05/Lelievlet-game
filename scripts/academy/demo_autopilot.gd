@@ -512,6 +512,14 @@ func _apply_tack(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 	var bak_until_deg := float(act.get("bak_until_twa", -24.0))
 	var target_sheet := float(act.get("sheet", 0.25))
 	var target_jib := float(act.get("jib_sheet", 0.25))
+	var main_bak_val := float(act.get("main_bak", 0.90))
+	var rud_p0_val := float(act.get("rud_p0", 0.56))
+	var rud_p1_val := float(act.get("rud_p1", 0.72))
+	var bak_min_t_val := float(act.get("bak_min_t", 0.8))
+	var main_dur_val := float(act.get("main_dur", 3.5))
+	var jib_delay_val := float(act.get("jib_delay", 2.0))
+	var jib_dur_val := float(act.get("jib_dur", 2.5))
+	var jib_start_val := float(act.get("jib_start", 0.58))
 	var cur_twa_deg := rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
 	inp["board"] = float(act.get("board", 1.0))
 
@@ -532,35 +540,35 @@ func _apply_tack(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 			inp["jib_mode"] = "normal"
 			inp["auto_hike"] = false
 			inp["crew_hike_z"] = (-1.0 if cur_twa_deg > 0.0 else 1.0) * 0.30
-			inp["rudder"] = phys.pilot_helm(dir * 0.56)
+			inp["rudder"] = phys.pilot_helm(dir * rud_p0_val)
 			inp["player"] = inp["rudder"]
 			return
 
-	# Fase 1: wind van voren → fok bak (even strakker om wind te vangen!), grootzeil helemaal laten klapperen.
+	# Fase 1: wind van voren → fok bak (even strakker om wind te vangen!), grootzeil op ingestelde druk.
 	if _tack_phase == 1:
 		_tack_bak_t += dt
-		inp["sheet"] = 0.90
+		inp["sheet"] = main_bak_val
 		inp["jib_sheet"] = 0.15
 		inp["jib_mode"] = "bak"
-		inp["rudder"] = phys.pilot_helm(dir * 0.72)
+		inp["rudder"] = phys.pilot_helm(dir * rud_p1_val)
 		inp["player"] = inp["rudder"]
-		if past_bak and _tack_bak_t >= 0.8:
+		if past_bak and _tack_bak_t >= bak_min_t_val:
 			_tack_phase = 2
 			_tack_aanspring_t = 0.0
 		return
 
 	# Fase 2: roer PERFECT recht, fok over (eerst killend bij!), grootzeil aanspringen,
-	# 2 seconden later begint de fok met aanspringen.
+	# en na jib_delay begint de fok met aanspringen.
 	if _tack_phase == 2:
 		_tack_aanspring_t += dt
 		inp["rudder"] = 0.0
 		inp["player"] = 0.0
 		inp["jib_mode"] = "normal"
-		var main_frac := clampf(_tack_aanspring_t / 3.5, 0.0, 1.0)
-		var jib_frac := clampf((_tack_aanspring_t - 2.0) / 2.5, 0.0, 1.0)
-		inp["sheet"] = lerpf(0.90, target_sheet, main_frac)
-		inp["jib_sheet"] = lerpf(0.58, target_jib, jib_frac)
-		if _tack_aanspring_t >= 4.5:
+		var main_frac := clampf(_tack_aanspring_t / maxf(0.2, main_dur_val), 0.0, 1.0)
+		var jib_frac := clampf((_tack_aanspring_t - jib_delay_val) / maxf(0.2, jib_dur_val), 0.0, 1.0)
+		inp["sheet"] = lerpf(main_bak_val, target_sheet, main_frac)
+		inp["jib_sheet"] = lerpf(jib_start_val, target_jib, jib_frac)
+		if _tack_aanspring_t >= maxf(main_dur_val, jib_delay_val + jib_dur_val):
 			_tack_phase = 3
 		return
 

@@ -49,6 +49,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Hogerwal eindcurve & vlaagveiligheid (M11), HogerwalWidget & OverstagWidget (1–5★)
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Minder verlijeren ná de overstag (`scripts/academy/demo_autopilot.gd`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`):** optionele parameters in `DemoAutopilot._apply_tack()` (`main_bak`, `rud_p0`, `rud_p1`, `bak_min_t`, `main_dur`, `jib_delay`, `jib_dur`, `jib_start`); standaarden ongewijzigd zodat `M06` en `M14` onaangeroerd blijven. In `M11` wordt de winnende `COMBO` gebruikt (`bak_until_twa: -18°`, `main_bak: 0,22`, `rud_p1: 0,55`, `jib_start: 0,42`, `main_dur: 2,5 s`, `jib_delay: 1,2 s`, `jib_dur: 2,0 s`): in de eerste 8 s na *fok over* daalt de zijwaartse drift van `0,87 m` → `0,49 m` (**−44%**), gemiddeld verlijeren van `7,5°` → `4,6°` (**−39%**), piekverlijeren van `15,5°` → `8,8°` (**−43%**) en stijgt de hoogtewinst van `+3,52 m` → `+4,40 m` (**+0,88 m**).
+  - **Hogerwal eindcurve & `+40%` zijvlaag (`data/manoeuvres/m11_aanleggen_hoger_wal.json`):** `offset_from_start: [-15.08, 15.50]`, eindrak op `-24°` (`TWA −25,6°`, `AWA −24,2°`, hoek met steiger `64,4°`). Door de lagere snelheid valt de schijnbare wind ruimer in; bij een `+40%` zijvlaag in de laatste 5 s (`4,8 → 6,7 m/s`) blijft de extra voorwaartse snelheid op `Δu = 0,00 m`. Resultaat `M11`: `tack=1`, `start_uit_midden = 0,30 m`, **`mikpunt = 0,01 m`**, **`min/eind = 0,051 m` (`5,1 cm`)**, **`0` impacts**, **`0,15 m/s`** (`0,55 km/u`, loodrecht `0,02 m/s`).
+  - **Nieuwe `HogerwalWidget` (`scripts/academy/hogerwal_widget.gd`):** compact paneel in `M11` (alleen in uitlegmodus, verborgen in *Probeer zelf*) met uitklapbare analyse (`COMBO` vs `BASE`, eindcurve `-37°..-18°` + `+40%` zijvlaag, WSA 1–4 mikpuntbanden) en live `TWA`, `AWA`, verlijeren, snelheid, steigerspeling, overstagstatus en WSA-niveau.
+  - **Nieuwe `OverstagWidget` + 1–5★ scoresysteem (`scripts/academy/overstag_widget.gd`, `scripts/academy/arrival_scorer.gd`, `scripts/academy/manoeuvre_lab.gd`):** `ArrivalScorer.score_tack()` beoordeelt een overstag op 1–5 sterren, WSA 1–4, snelheidsscore (%) en concrete tips (`min_spd_ms`, `avg_lee_deg`, `max_rudder`, `max_trim_x`, `gybe_hit`, `end_spd_ms`); daarnaast extra hogerwal-tips (`end_twa_abs_deg`, `post_tack_lee_deg`) in `score_dock()`. `OverstagWidget` toont in `M06` zowel de uitklapbare analyse (uitlegmodus) als de live 1–5★ beoordeling (uitleg & *Probeer zelf*). In `ManoeuvreLab` via `preload()` gekoppeld, met `_track_tack_metrics()`, automatische afronding in `M06`-oefenmodus (`_tack_end_t + 3,0 s`) en resultaatpaneel.
+- **Getest:**
+  - `tests/test_arrival_scorer.gd` (incl. nieuwe checks voor `score_tack()`): **0 failure(s)**.
+  - `tests/test_manoeuvre_lab.gd`: **0 failure(s)** (`20,1 s`).
+  - `tests/test_manoeuvre_clearance.gd` (`spec_on = true`): **ALL PASS (0 fouten)** — `M11` (`mikpunt = 0,01 m`, `min = 0,051 m`, `impacts = 0`, `0,15 m/s`), `M12` (`speling = 0,14 m`, `impacts = 0`, `0,28 m/s`, `parallel 3,8°`), `M14` (`d = 1,85 m`, `0,27 m/s`, `cas_stbd = −1,31 m`).
+
 ### 2026-12-22 — Mijn Vlet: je eigen vlet met naam, blijvende schade en onderhoud
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-8.6`
