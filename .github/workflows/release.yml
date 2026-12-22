@@ -65,6 +65,7 @@ jobs:
           godot --headless --path . --script res://tests/test_vloot.gd
           godot --headless --path . --script res://tests/test_vlet_dek.gd
           godot --headless --path . --script res://tests/test_schijnbare_wind.gd
+          godot --headless --path . --script res://tests/test_roer_pompen.gd
       - name: Samen zeilen (loopt in echte tijd; een trage bouwcomputer houdt de download niet tegen)
         continue-on-error: true
         run: |

@@ -552,6 +552,7 @@ func _neem_over(p: BoatPhysics, s: Dictionary, opnieuw: bool) -> void:
 	p.rudder = s["rudder"]
 	p._prev_roer_vs = -p.rudder * p.rudder_max_angle_rad   # het roer sprong, maar bewoog niet
 	p._prev_roer_rate = 0.0
+	p.rudder_rate = 0.0
 	p.board = s["board"]
 	p.main_hoist = s["main_hoist"]
 	p.jib_hoist = s["jib_hoist"]
