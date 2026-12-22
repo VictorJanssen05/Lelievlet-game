@@ -54,13 +54,6 @@ jobs:
           godot --headless --path . --script res://tests/test_thor.gd
           godot --headless --path . --script res://tests/test_sleep.gd
           godot --headless --path . --script res://tests/test_schijnbare_wind.gd
-      - name: Missies en lessen (aanleggen, stuurautomaat, sterren; houden de download niet tegen)
-        continue-on-error: true
-        run: |
-          godot --headless --path . --script res://tests/test_dock.gd
-          godot --headless --path . --script res://tests/test_course.gd
-          godot --headless --path . --script res://tests/test_tier1.gd
-          godot --headless --path . --script res://tests/test_tier2.gd
       - name: Samen zeilen (loopt in echte tijd; een trage bouwcomputer houdt de download niet tegen)
         continue-on-error: true
         run: |

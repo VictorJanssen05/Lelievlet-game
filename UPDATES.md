@@ -58,6 +58,8 @@
 - **Bestanden:** nieuw `scripts/world/terrein/erf.gd`, `tools/kiek_terrein.gd` (beelden van alleen het terrein, ~30 s); gewijzigd `maasgroep_site.gd`, `maasgroep_builder.gd`, `shore_scouts.gd`, `terrein/{bijgebouwen,hoofdgebouw,terrein,terrein_groen,terrein_materialen}.gd`, `tests/test_kade.gd`.
 - **Getest:** groen: `test_kade` (nu ook helling, paaltjes en overkapping), `test_loods`, `test_walker`, `test_tender`, `test_thor`, `test_avontuur_varen`, `test_menu`, `test_opstarten`, `test_beeld`, `test_instellingen`, `test_explain`, `test_sail` (43/43). Beelden van het terrein naast de foto's gelegd (Forward+, zonder water en boten). Nog niet in het volledige spel op een echte videokaart bekeken; de beeldsnelheid is niet gemeten.
 - **Let op:** plaatsen en maten van spullen op het erf zijn geschat vanaf de foto's. Verplaats je iets in `erf.gd`, pas dan ook het botsvak in `MaasgroepSite` aan.
+### 2026-12-22 — Sneller bouwen: missies en lessen uit de build (Claude)
+- Op verzoek van Victor draaien `test_dock`, `test_course`, `test_tier1` en `test_tier2` niet meer op GitHub (scheelt ~8 minuten per build). De testbestanden zelf staan er nog; de missies worden later nagekeken. De fysicatests blijven de download tegenhouden als ze falen.
 
 ### 2026-12-22 — Kompas: ware en schijnbare wind kloppen met elkaar (Claude)
 - **Fout:** de blauwe pijl (ware wind) en de tekst linksboven gebruikten de gemiddelde wind van de plas (`env.wind_from`), terwijl de boot de wind op zijn eigen plek voelt. Die draait tot 12° weg. Stil liggend stonden blauw en geel daardoor uit elkaar.
