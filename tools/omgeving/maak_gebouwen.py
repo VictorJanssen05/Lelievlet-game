@@ -8,10 +8,13 @@ import glob, hashlib, json, math, os, pickle, sys
 import mapbox_earcut as earcut
 import numpy as np
 from shapely import STRtree, Point
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 from PIL import Image
 from scipy import ndimage as nd
 import pak, plek, raster as R, zicht
+import sier as S
+
+OEVER, OEVER_ZICHT = 150.0, 330.0      # m vanaf het water: altijd mooi, en mooi als je het pand vanaf de plas ziet
 
 VAK = 250.0
 STIJL = dict(herenhuis=0, wederopbouw=1, nieuwbouw=2, modern=3, toren=4, schuur=5, hal=6, glas=7)
@@ -69,6 +72,17 @@ class Bak:
                     idx=np.concatenate(self.idx).astype('<i4'))
 
 
+# midden van het achtkant en stelling (m boven de grond), zie scripts/world/omgeving/molen.gd: daarboven tekent het spel de molen
+MOLENS = [(398.9, 456.7, 10.95, 9.5), (431.5, 369.1, 5.3, 8.5)]
+
+
+# Panden aan de Plaszoom die we kennen: (x, z), eigenschappen. Bronnen: luchtfoto PDOK 2026 en Monumentenregister 32921.
+BIJZONDER = [((410, 371), dict(negen=True, steen=(118, 66, 50), dakpan=(176, 88, 52), delen=(38, 62, 48), luiken=False, banden=False)),
+             ((399, 401), dict(glazen=404.0, steen=(150, 142, 128), dakpan=(104, 106, 104), luiken=False, banden=False)),
+             ((381, 474), dict(steen=(150, 116, 90), dakpan=(122, 120, 112), balkon=False)), ((380, 485), dict(steen=(150, 116, 90), dakpan=(116, 116, 110), balkon=False)),
+             ((393, 464), dict(steen=(112, 66, 52), dakpan=(90, 90, 88), balkon=False)), ((427, 375), dict(steen=(118, 66, 50), dakpan=(150, 76, 52), balkon=False))]
+
+
 def kies_stijl(p, h, opp):
     j = p['oorspronkelijkbouwjaar'] or 1960
     if opp < 28 and h < 4.5 or opp < 12:
@@ -83,11 +97,11 @@ def kies_stijl(p, h, opp):
 
 
 def eigen_bouw():
-    """Hier staan gebouwen die het spel zelf mooier maakt: het terrein van Maasgroep 18 en de molens De Ster en De Lelie."""
+    """Hier staan gebouwen die het spel zelf mooier maakt: het terrein van Maasgroep 18 en de molens (alleen het achtkant: MOLENS)."""
     sys.path.insert(0, os.path.join(plek.WORTEL, 'tools', 'kaart'))
     import maak_stad
     poi = json.load(open(os.path.join(plek.WORTEL, 'data', 'plas.json')))['poi']
-    return [maak_stad.site_vlak()] + [Point(m[0], m[1]).buffer(14.0) for m in poi.get('mills', [])]
+    return [maak_stad.site_vlak()]
 
 
 def main():
@@ -127,6 +141,10 @@ def main():
                         vorm.append(g); hoog.append(r[0][:, 2].min()); nr.append(i)
     boom = STRtree(vorm)
     vakken, muren = {}, 0
+    s24 = R.plas_sdf(2400)
+    sdf = lambda x, z: float(s24[min(max(int(z + 1200), 0), 2399), min(max(int(x + 1200), 0), 2399)])
+    mooi = S.Sier(sdf)
+    luxe_n = 0
     telling = {}
     for i, p in enumerate(houd):
         x, zz = p['sp']
@@ -149,6 +167,24 @@ def main():
             dakk = 0.45 * dakk + 0.55 * np.clip(f * 0.95, 30, 215)
         laag = p['b3_bouwlagen'] or max(1, round(h / 3.1))
         k1 = [rnd.integers(256), min(255, laag), STIJL[stijl] * 16 + (8 if plat else 0), 255 * (0 if stijl in ('schuur', 'hal') else 1)]
+        af = sdf(x, zz) if max(abs(x), abs(zz)) < 1195 else 999.0
+        luxe = p['dicht'] and stijl in S.MAAT and opp > 18 and (af < OEVER or af < OEVER_ZICHT and z.speling(x, zz, top - plek.PEIL_NAP) > -1.5)
+        if luxe:
+            luxe_n += 1
+            k = k * 0.72 + k.mean() * 0.28 + 6          # echte baksteen is minder fel
+            wit = buurt.random() < 0.75
+            jaar = p['oorspronkelijkbouwjaar'] or 1960
+            p.update(wit=wit, hout=S.WIT if wit or stijl == 'herenhuis' else (52, 56, 60), luiken=jaar < 1932 and h < 12 and rnd.random() < 0.7, banden=buurt.random() < 0.5,
+                     luik=[S.GROEN, (30, 44, 78), (112, 28, 26)][buurt.integers(3)], deurkleur=[S.GROEN, (28, 40, 74), (110, 26, 24), (54, 56, 60)][rnd.integers(4)],
+                     balkon=h > 8.5 and stijl in ('wederopbouw', 'nieuwbouw', 'modern', 'toren'))
+            k1[3] = 0
+            for (bx, bz), e in BIJZONDER:
+                if math.hypot(x - bx, zz - bz) < 3.0:
+                    p.update(e)
+                    k = np.array(e['steen'], float)
+                    dakk = np.array(e['dakpan'], float)
+        bezet = lambda q, zq, i=i: any(hoog[j] > zq for j in boom.query(Point(q[:2]), predicate='intersects'))
+        dakvl = []
         if p['dicht']:
             sl = (math.floor(x / VAK), math.floor(zz / VAK), 0)
         else:
@@ -158,6 +194,12 @@ def main():
         for t, rs in p['vlakken']:
             if not rs:
                 continue
+            mol = [m for m in MOLENS if math.hypot(x - m[0], zz - m[1]) < 16 and p['b3_z_max'] - voet > 14]
+            if mol:
+                q = rs[0]
+                if t == 'W' and q[:, 2].min() > voet + mol[0][2] - 1.0 or t == 'R' and q[:, 2].max() > voet + mol[0][2] + 0.6:
+                    continue
+                rs = [np.column_stack([r[:, :2], np.minimum(r[:, 2], voet + mol[0][2])]) for r in rs]
             n, a = normaal(rs[0])
             if n is None or a < 0.15:
                 continue
@@ -177,15 +219,38 @@ def main():
                 if br < 0.3:                       # splinters in het model
                     continue
                 o, l = q[:, 2].min(), np.ptp(q[:, 2])
-                if p['dicht'] and o > voet + 2.6 and 0.9 < l < 2.4 and br > 1.0 and not plat and k1[3]:      # dakkapel: eigen raam en lichte bekleding
+                if p['dicht'] and o > voet + 2.6 and 0.9 < l < 2.4 and br > 1.0 and not plat and (k1[3] or luxe):      # dakkapel: eigen raam en lichte bekleding
+                    if luxe:
+                        mooi.gevel(rs, n, p, stijl, voet, rnd, bezet, False, True)
                     b.vlak(rs, n, lambda a_, t_, u0=u.min(), tg=tg, o=o: np.column_stack([a_ @ tg - u0, a_[:, 2] - o]), [br, l],
-                           [*(np.array([188, 186, 178.0]) if k1[0] % 3 else np.array([92, 94, 96.0])), 0], [*k1[:3], 128])
+                           [*(np.array([188, 186, 178.0]) if k1[0] % 3 else np.array([92, 94, 96.0])), 0], [*k1[:3], 0 if luxe else 128])
+                    continue
+                if luxe:
+                    m = q.mean(0)
+                    gx, gz = m[0] - plek.OORSPRONG[0], plek.OORSPRONG[1] - m[1]
+                    mooi.gevel(rs, n, p, stijl, voet, rnd, bezet, sdf(gx + n[0] * 12, gz - n[1] * 12) < sdf(gx, gz) - 5.0)
+                if p.get('delen') and q[:, 2].max() > voet + 2.7:      # bovenste deel van de gevel in geschilderde houten delen
+                    uz = np.column_stack([u, q[:, 2]])
+                    knip = Polygon(uz).buffer(0)
+                    for onder_, stuk in ((True, box(-1e7, -99, 1e7, voet + 2.5)), (False, box(-1e7, voet + 2.5, 1e7, 999))):
+                        for g in getattr(knip.intersection(stuk), 'geoms', [knip.intersection(stuk)]):
+                            if g.geom_type != 'Polygon' or g.area < 0.1:
+                                continue
+                            w = np.array(g.exterior.coords)[:-1]
+                            r3 = q[0] + np.outer(w[:, 0] - u[0], tg)
+                            r3[:, 2] = w[:, 1]
+                            if normaal(r3)[0] @ n < 0:
+                                r3 = r3[::-1]
+                            b.vlak([r3], n, lambda a_, t_, u0=u.min(), tg=tg: np.column_stack([a_ @ tg - u0, a_[:, 2] - voet]), [br, 0.0],
+                                   [*(k if onder_ else np.array(p['delen'], float)), 0], k1 if onder_ else [k1[0], k1[1], STIJL['schuur'] * 16, 0])
                     continue
                 b.vlak(rs, n, lambda a_, t_, u0=u.min(), tg=tg: np.column_stack([a_ @ tg - u0, a_[:, 2] - voet]), [br, max(goot, 0.0)], [*k, 0], k1)
             else:
                 if n[2] < 0 and t == 'R':
                     rs, n = [q[::-1] for q in rs], -n
                 schuin = n[2] < 0.985
+                if luxe and t == 'R':
+                    dakvl.append((n, rs[0]))
                 b.vlak(rs, n, (lambda a_, t_, n=n: np.column_stack([a_ @ t_, a_ @ np.cross(n, t_)])) if schuin else
                        (lambda a_, t_: a_[:, :2] - [p['x'], p['y']]), [1.0 if schuin else 0.0, h], [*dakk, 255], k1)
                 if schuin and t == 'R' and p['dicht']:
@@ -206,9 +271,15 @@ def main():
                 g, g2 = hk[j], hk[(j + 1) % 4]
                 q = np.array([[*g, o], [*g2, o], [*g2, bv], [*g, bv]])
                 b.vlak([q], normaal(q)[0], lambda a_, t_: np.column_stack([a_ @ t_ % 50, a_[:, 2] - voet]), [0.0, 0.0], [*(k * 0.85), 0], k1)
+            if luxe:
+                mooi.schoorsteen(m, as_, l, w, bv)
             q = np.array([[*g, bv] for g in hk])
             b.vlak([q], np.array([0, 0, 1.0]), lambda a_, t_: a_[:, :2] * 0, [0.0, h], [52, 50, 50, 255], k1)
-    print(telling, 'tussenmuren weg:', muren)
+        if luxe:
+            mooi.dak(p, dakvl, stijl, dakk, bezet)
+    print(telling, 'tussenmuren weg:', muren, '; aan het water extra mooi:', luxe_n)
+    mooi.terras_de_tuin()
+    mooi.schrijf()
     delen = []
     for (i, j, ver), b in sorted(vakken.items()):
         s = 3000.0 if ver else VAK

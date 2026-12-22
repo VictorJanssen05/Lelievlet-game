@@ -33,6 +33,8 @@ func bouw_grond(lake: LakeData, site: MaasgroepSite) -> void:
 	var roosters: Array[ArrayMesh] = []
 	for t in TREDEN:
 		roosters.append(_rooster(int(t[0]), TEGEL))
+	# op een lager niveau wordt de grond eerder grof (alleen het beeld: lopen rekent met OmgevingData.hoogte)
+	var ver := clampf(float(Grafisch.wil("zicht")), 0.5, 1.3)
 	var n := int(OmgevingData.FIJN_HALF / TEGEL)
 	for j in range(-n, n):
 		for i in range(-n, n):
@@ -40,8 +42,8 @@ func bouw_grond(lake: LakeData, site: MaasgroepSite) -> void:
 			for t in TREDEN.size():
 				var mi := _tegel(grond, roosters[t], i, j, TEGEL)
 				mi.visibility_range_begin = van
-				mi.visibility_range_end = float(TREDEN[t][1])
-				van = float(TREDEN[t][1])
+				mi.visibility_range_end = float(TREDEN[t][1]) * ver
+				van = float(TREDEN[t][1]) * ver
 	# buiten de fijne kaart: grote tegels met een punt om de 10 m
 	var groot := _rooster(40, TEGEL * 2.0)
 	for j in range(-5, 5):
@@ -147,6 +149,10 @@ func bouw_gebouwen() -> void:
 	for t: Dictionary in d["delen"]:
 		_pand_mesh(stad, t, int(t["ver"]) == 0)
 	bouw_kleine_werken()
+	var sier := Sier.new()
+	sier.name = "Sier"
+	add_child(sier)
+	sier.bouw(beelden["lagen"], beelden["lagen_n"])
 
 
 func _pand_mesh(ouder: Node3D, t: Dictionary, schaduw: bool) -> MeshInstance3D:
@@ -182,7 +188,7 @@ func bouw_kleine_werken() -> void:
 	for t: Dictionary in d["delen"]:
 		if t["soort"] == "vast":
 			var mi := _pand_mesh(ouder, t, false)
-			mi.visibility_range_end = 900.0
+			mi.visibility_range_end = 900.0 * float(Grafisch.wil("zicht"))
 		else:
 			_lampen(ouder, t["pos"])
 
@@ -233,5 +239,5 @@ func _lampen(ouder: Node3D, pos: PackedFloat32Array) -> void:
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 450.0 if deel == 0 else 1500.0
+			mi.visibility_range_end = (450.0 if deel == 0 else 1500.0) * float(Grafisch.wil("zicht"))
 			ouder.add_child(mi)

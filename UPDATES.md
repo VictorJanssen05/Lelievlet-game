@@ -48,6 +48,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Echte omgeving van de Kralingse Plas (branch `echte-plas`, nog niet op main)
+- **Pipeline `tools/omgeving/`:** haalt 3D BAG, AHN, BGT, luchtfoto en Poly Haven op en schrijft `data/omgeving/*.bin` (20 MB). Volgorde: `haal` → `maak_grond` → `maak_gebouwen` → `maak_groen` → `maak_texturen` → `maak_bouwwerken`. Bronnen en licenties: `ONDERZOEK-KAART.md`.
+- **Huizen langs het water:** 1158 panden met losse 3D-kozijnen, goten, windveren, nokken en balkons (`sier.py`, `sier.gd`). Verder weg wordt een raam één vlak.
+- **Plaszoom:** De Ster en De Lelie op echte plek en maat (`molen.gd`), restaurant met terras, fabriekje met houten geveldelen en 9-ruitsvensters.
+- **Fysica gelijk:** `tests/test_omgeving.gd` controleert dat de diepte onder water nergens verandert. Oude omgeving: `-- --oude-plas`.
+
 ### 2026-12-22 — Avontuur: roefdaken in vlet-beige en RVS stuurhutdak
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

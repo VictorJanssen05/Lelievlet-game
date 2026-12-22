@@ -50,6 +50,8 @@ func update(dt: float, env: EnvState, water_sys: WaterSystem, fixed_period := -1
 	period = choice
 	if Omgeving.gevel_mat != null:      # lampen achter de ramen
 		Omgeving.gevel_mat.set_shader_parameter("u_avond", AVOND[period])
+		if Sier.raam_mat != null:
+			Sier.raam_mat.set_shader_parameter("u_avond", AVOND[period])
 		if Omgeving.lamp_mat != null:
 			Omgeving.lamp_mat.emission_energy_multiplier = 6.0 * AVOND[period] if period >= 2 else 0.0
 	direction = light_direction(period)

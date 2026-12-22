@@ -18,6 +18,11 @@
 | Adres Maasgroep 18 | PDOK Locatieserver: *Langepad 43, 3062CJ Rotterdam* → 51,93625 N 4,50679 O (RD 94456, 439010) | open |
 | Gebouwen binnen 2 km | **3D Rotterdam**, thema "Gebouwen (model – LOD1)", als 3D Tiles ([rotterdam.nl/rotterdam-in-3d](https://www.rotterdam.nl/rotterdam-in-3d)) | vrij te gebruiken, gratis |
 | Hoge gebouwen tot 7 km (skyline) | **3D BAG** LoD1.3 via WFS ([3dbag.nl](https://3dbag.nl), `BAG3D:lod13`) | CC BY 4.0 |
+| Echte omgeving (`tools/omgeving` → `data/omgeving`): vormen en daken van de gebouwen, bouwjaar | **3D BAG** LoD2.2 en LoD1.3 ([3dbag.nl](https://3dbag.nl)), © 3DBAG door tudelft3d en 3DGI | CC BY 4.0 |
+| Hoogte van de grond, boomhoogtes, bruggen | **AHN** DTM en DSM 0,5 m via PDOK | CC0 |
+| Wegen, stoepen, paden, gras, bomen, steigers, hekken, beschoeiing, lantaarns | **BGT** via PDOK | CC0 |
+| Kleur van de grond in de verte en van de daken | **Luchtfoto** via PDOK, © Beeldmateriaal Nederland | CC BY 4.0 |
+| Baksteen, dakpannen, klinkers, gras en andere oppervlakken | **Poly Haven** ([polyhaven.com](https://polyhaven.com)) | CC0 |
 
 Wat **niet** is gebruikt: Google Street View, Google-satellietbeelden en losse foto's. Daar is geen open toegang voor zonder sleutel, en de licentie staat niet toe dat je ze overtrekt. OpenStreetMap is wel van luchtfoto's overgetrokken (PDOK), dus de oevers zijn tot op een paar meter goed.
 

@@ -185,6 +185,10 @@ void vertex() {
 }
 
 void fragment() {
+	// land: het polderland achter de dijk ligt lager dan de plas en hoort droog te blijven
+	if (textureLod(u_sdf, clamp((v_world.xz - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999)), 0.0).r > 25.0) {
+		discard;
+	}
 	if (u_outer > 0.5 && max(abs(v_world.x - u_inner.x), abs(v_world.z - u_inner.y)) < u_inner.z * 0.96) {
 		discard;
 	}

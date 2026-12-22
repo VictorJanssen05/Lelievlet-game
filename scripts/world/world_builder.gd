@@ -562,6 +562,15 @@ func _spawn_building_batch(batch_name: String, list: Array, box: BoxMesh, mat: M
 
 
 func _build_windmills() -> void:
+	if OmgevingData.klaar():
+		for m: Dictionary in Molen.MOLENS:      # op de echte plek en maat
+			var mo := Molen.new()
+			mo.name = "Molen" + str(m["naam"]).replace(" ", "")
+			mo.maak(m)
+			mo.position = Vector3(m["x"], OmgevingData.hoogte(m["x"], m["z"]), m["z"])
+			add_child(mo)
+			mills.append({"node": mo.kap, "rotor": mo.rotor})
+		return
 	var body_m := StandardMaterial3D.new()
 	body_m.albedo_color = Color(0.24, 0.26, 0.20)
 	var white_m := StandardMaterial3D.new()
