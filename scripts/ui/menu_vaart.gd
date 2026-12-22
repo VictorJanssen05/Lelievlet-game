@@ -98,9 +98,10 @@ const KIJK := {      # kijkpunt in de boot, richting (rad, 0 = van voren, + = st
 	"": [Vector3(0.0, 1.7, 0.0), -2.15, 0.10, 11.5],
 	"naam": [Vector3(1.75, 0.50, -0.4), -0.95, 0.12, 3.6],
 	"nummer": [Vector3(-0.7, 3.6, 0.0), -1.75, 0.02, 7.2],
-	"beslag": [Vector3(0.1, 1.75, 0.0), -1.9, 0.14, 4.6],
+	"beslag": [Vector3(-0.2, 1.45, 0.0), -1.8, 0.16, 3.1],
 }
 var ligt := false
+var _klank: HavenKlank
 var _haven_klaar := false
 var _shore: WorldBuilder
 var _plek := {}
@@ -115,6 +116,7 @@ func aan_steiger(ja: bool) -> void:
 	if ja == ligt:
 		return
 	ligt = ja
+	_geluid()
 	water.clear_wake()
 	if not ja:
 		env.wind_base_from = _wind_was[0]
@@ -125,6 +127,7 @@ func aan_steiger(ja: bool) -> void:
 		if not _haven_klaar:
 			_haven_klaar = true
 			_shore._build_marina()
+			_shore.site_builder.details.zonder_lijnen()
 		var b: Dictionary = _shore.site.vloot_berth(Vloot.gekozen())
 		_plek = VlootHaven.plek_box(_shore.site, b)
 		_wind_was = [env.wind_base_from, env.wind_speed]
@@ -140,6 +143,18 @@ func aan_steiger(ja: bool) -> void:
 		(c["node"] as Node3D).visible = not ja
 	if ja:
 		toon_schade()
+
+
+## Zacht kabbelen, wind en vogels, zolang je aan de steiger kijkt.
+func _geluid() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if not ligt and _klank != null:
+		_klank.queue_free()
+		_klank = null
+	elif ligt and _klank == null:
+		_klank = HavenKlank.new()
+		add_child(_klank)
 
 
 func toon_schade() -> void:

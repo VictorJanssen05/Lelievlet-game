@@ -170,6 +170,9 @@ func haal(i: int) -> void:
 	if i != laatste and bezet(laatste) >= 0:
 		main.hud.flash_tip("De %s staat ervoor. Haal die eerst naar buiten." % Vloot.naam(bezet(laatste)), 4.0)
 		return
+	if not Vloot.mag_in(bezet(i)):
+		main.hud.flash_tip(Vloot.VAN_ANDER, 4.0)
+		return
 	if van_ander(i) != 0:
 		main.hud.flash_tip("Die boot is van %s." % main.net.spelers.get(van_ander(i), {}).get("naam", "een ander"), 4.0)
 		return

@@ -125,6 +125,8 @@ func _ready() -> void:
 	game_state = get_node_or_null("/root/GameState")
 	if game_state != null and game_state.mode == game_state.Mode.SAMEN:
 		net = NetClient.huidig(get_tree())
+		Vloot.samen = net.mijn_id
+		Vloot.passen = net.passen
 	env = EnvState.new()
 	lake = LakeData.new()
 	lake.load_from_file("res://data/plas.json")
@@ -562,6 +564,8 @@ func zet_stootwillen(uit: bool) -> void:
 	Stootwillen.zet(player_boat["group"], uit)
 	if phys.meter != null:
 		phys.meter.stootwillen = uit
+	if net != null:
+		net.vraag("stootwillen", {"uit": uit})
 
 
 func _toggle_heatmap() -> void:
@@ -607,6 +611,8 @@ func menu_regels() -> Array:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
 	if net_spel != null and net.soort == "race" and net.beheerder:
 		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
+	if net_spel != null:
+		uit.append(["Bootnamen", func() -> void: add_child(BootnamenUi.new(net))])
 	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
 	return uit
 
@@ -669,7 +675,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if wachtschip != null and wachtschip.handle_key(event):
 			return
 		var code := Toetsen.code(event)
-		if code in ZEILTOETSEN and not in_vlet():
+		if code in ZEILTOETSEN and not in_vlet() and not (code == KEY_9 and walker != null and walker.on_foot):
 			return
 		match code:
 			KEY_ESCAPE:

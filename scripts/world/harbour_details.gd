@@ -8,6 +8,7 @@ extends MaasgroepParts
 var ducks: Array = []        # [{node, c: Vector2 (a, d), r, w, ph}]
 ## Stootkussens en trossen van het wachtschip: verdwijnen als de Avontuur vertrekt (WachtschipMode).
 var wacht_lijnen: Node3D
+var _lijnen: Array[Node3D] = []      # meertouwen en meerpalen
 
 
 func build_details(site_in: MaasgroepSite, lake_in: LakeData) -> void:
@@ -33,6 +34,7 @@ func _rope(p0: Vector3, p1: Vector3, sag: float = 0.12) -> void:
 		if l < 0.02:
 			continue
 		var mi := _cyl(0.014, l, 0.0, 0.0, 0.0, mat)
+		_lijnen.append(mi)
 		mi.position = (a + b) * 0.5
 		var dir := (b - a) / l
 		var axis := Vector3.UP.cross(dir)
@@ -41,8 +43,14 @@ func _rope(p0: Vector3, p1: Vector3, sag: float = 0.12) -> void:
 
 
 func _pile(d: float, a: float) -> void:
-	_cyl(0.11, 3.0, d, 0.2, a, _m_wood_dark())
-	_cyl(0.12, 0.06, d, 1.72, a, _mat("pile_cap", Color(0.9, 0.9, 0.88), 0.7))
+	_lijnen.append(_cyl(0.11, 3.0, d, 0.2, a, _m_wood_dark()))
+	_lijnen.append(_cyl(0.12, 0.06, d, 1.72, a, _mat("pile_cap", Color(0.9, 0.9, 0.88), 0.7)))
+
+
+## Voor het scherm Mijn Vlet: de haven is daar verder leeg, dus geen touwen aan boten die er niet liggen.
+func zonder_lijnen() -> void:
+	for n in _lijnen:
+		n.visible = false
 
 
 func _build_mooring() -> void:

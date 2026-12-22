@@ -12,6 +12,7 @@ signal mislukt(reden: String)       # verbinden lukte niet, of de verbinding is 
 signal spelers_anders
 signal wind_anders
 signal gemeld(tekst: String)        # korte boodschap van de server
+signal pas_anders(plek: int, bericht: Dictionary)      # bericht heeft "klap" en "niveau" als onze eigen vlet iets raakte
 signal vloot_anders                 # een boot heeft een andere schipper of ligt ergens anders
 signal ligplaats(d: Dictionary)     # daar ligt je boot nu: {boot, moor, en bij de steiger ook wal}
 signal race_anders                  # nieuwe stand van de race (fase, baan, uitslag)
@@ -73,6 +74,9 @@ var _los_tik := 0
 var _golf_slag_rib := -1
 ## Hoe onze eigen vlet ligt. NetVoet zet dit elk beeldje klaar: vast op {x, z, hdg}, of droog op de kar of in de loods.
 var moor := {}
+## De persoonlijke vletten die de server kent: plek in de vloot -> {speler, id, naam, nummer, beslag, versie, vuil, stoot, plekken, deuken}.
+var passen := {}
+var eigen_pas := {}                 # onze eigen, om te laten zien; leeg = SpelerProfiel (een proef vult iets anders in)
 var droog := false
 var nr := 0                         # volgnummer van onze ligplaats; de server doet niets met meldingen over een oude
 var _resets := -1
@@ -113,7 +117,8 @@ func verbind(naar: String, poort: int, naam: String, look: Dictionary, sleutel :
 		_enet = null
 		return false
 	adres = naar if poort == NetProtocol.POORT else "%s:%d" % [naar, poort]
-	_hallo = {"protocol": NetProtocol.VERSIE, "versie": NetProtocol.spelversie(), "naam": naam, "look": look, "sleutel": sleutel, "boot": Vloot.gekozen()}
+	_hallo = {"protocol": NetProtocol.VERSIE, "versie": NetProtocol.spelversie(), "naam": naam, "look": look, "sleutel": sleutel, "boot": Vloot.gekozen(),
+		"pas": BootPas.pak(eigen_pas if not eigen_pas.is_empty() else SpelerProfiel.pas())}
 	staat = Staat.VERBINDEN
 	_sinds = NetProtocol.nu_ms()
 	_enet.peer_connected.connect(func(_id: int) -> void:
@@ -131,6 +136,7 @@ func stop() -> void:
 		_enet.close()   # meldt ons netjes af; een wifi-server van onszelf stopt dan vanzelf
 		_enet = null
 	eigen_server = 0
+	passen = {}
 
 
 func _notification(wat: int) -> void:
@@ -237,6 +243,22 @@ func _bericht(b: PackedByteArray) -> void:
 				_resets = -1
 				ligplaats.emit(d)
 				vloot_anders.emit()
+		NetProtocol.PAS:
+			var d := NetProtocol.lees(b)
+			if d.get("plek") is int:
+				passen.erase(d["plek"])
+				if d.has("schade"):
+					d.merge(BootPas.lees_schade(d["schade"]))
+					d.erase("schade")
+					passen[d["plek"]] = d
+				pas_anders.emit(d["plek"], d)
+		NetProtocol.SCHADE:
+			var d := NetProtocol.lees(b)
+			var p: Dictionary = passen.get(d.get("plek", -1), {})
+			if not p.is_empty() and int(d["versie"]) > int(p["versie"]):
+				BootPas.voeg(p, BootPas.lees_schade(d["bij"]))
+				p["versie"] = d["versie"]
+				pas_anders.emit(d["plek"], d)
 		NetProtocol.RACE:
 			var d := NetProtocol.lees(b)
 			if not d.is_empty():
@@ -417,6 +439,21 @@ func vraag_wissel(i: int) -> void:
 ## Weet de server nog niet van onze laatste wissel (of wij nog niet van onze nieuwe ligplaats)?
 func wacht_op_wissel() -> bool:
 	return not vloot.is_empty() and int(vloot["eigen"].get(mijn_id, [0, nr, -1])[1]) != nr
+
+
+## Onze vlet kreeg een andere naam, kleur of nummer, of is gerepareerd. De server beslist wat ervan telt.
+func stuur_pas() -> void:
+	var pas := eigen_pas if not eigen_pas.is_empty() else SpelerProfiel.pas()
+	for p: Dictionary in passen.values():
+		if int(p["speler"]) == mijn_id:      # anders komt gerepareerde schade bij de volgende botsing terug
+			p["plekken"] = (pas["plekken"] as Array).duplicate(true)
+			p["deuken"] = (pas["deuken"] as Array).duplicate(true)
+			p["versie"] = int(pas["versie"])
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "pas", "pas": BootPas.pak(pas)}))
+
+
+func vraag(doe: String, wat: Dictionary) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": doe}.merged(wat)))
 
 
 ## Het stuurwiel van de Avontuur pakken of loslaten, en waar hij is zolang jij stuurt.

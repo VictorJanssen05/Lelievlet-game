@@ -29,6 +29,45 @@ const BOTEN := [
 ]
 
 
+const VAN_ANDER := "Dit is de persoonlijke vlet van een andere speler."
+
+## Samen zeilen (gezet door NetSpel): plek -> pas van de persoonlijke vlet die daar hoort (NetClient.passen). Een plek zonder pas
+## is van de club. samen = 0: je speelt alleen; anders jouw nummer op de server.
+static var samen := 0
+static var passen := {}
+
+
+## Wat mag en kan deze boot? Alle spelvormen vragen het hier, dus geen losse regels per soort boot.
+static func eigenschappen(i: int) -> Dictionary:
+	var pas: Dictionary = passen.get(i, {})
+	var persoonlijk := is_eigen(i) or not pas.is_empty()
+	return {"boot_id": str(pas.get("id", SpelerProfiel.vlet().get("id", "") if is_eigen(i) else "club-%d" % i)), "eigenaar": int(pas.get("speler", 0)),
+		"persoonlijk": persoonlijk, "instappen": not persoonlijk or is_eigen(i),      # later eventueel ook: uitgenodigd als bemanning
+		"aan_te_passen": is_eigen(i), "blijvende_schade": persoonlijk, "deuken": persoonlijk, "lakschade": persoonlijk}
+
+
+## Mag jij in deze boot stappen, hem verplaatsen en eraan klussen?
+static func mag_in(i: int) -> bool:
+	return i < 0 or bool(eigenschappen(i)["instappen"])
+
+
+## De plek van jouw persoonlijke vlet, of -1.
+static func eigen_plek() -> int:
+	if samen == 0:
+		return SpelerProfiel.plek()
+	for i: int in passen:
+		if int(passen[i]["speler"]) == samen:
+			return i
+	return -1
+
+
+## Alle schade op boot i. Clubboten houden niets over.
+static func staat(i: int) -> Dictionary:
+	if is_eigen(i):
+		return SpelerProfiel.vlet()
+	return passen.get(i, {"plekken": [], "deuken": [], "vuil": 0.0, "versie": 0})
+
+
 static func gekozen() -> int:
 	if SpelerProfiel.heeft_vlet():
 		return SpelerProfiel.plek()
@@ -52,6 +91,8 @@ static func kies(i: int) -> void:
 static func opties(i: int) -> Dictionary:
 	if is_eigen(i):
 		return eigen_opties()
+	if passen.has(i):
+		return {"bak_kleur": passen[i]["beslag"], "nummer": passen[i]["nummer"], "romp_naam": passen[i]["naam"]}
 	var b: Dictionary = BOTEN[clampi(i, 0, BOTEN.size() - 1)]
 	return {"bak_kleur": b["beslag"], "nummer": b["nummer"], "romp_naam": b.get("romp_naam", b["naam"] if i < KEUS else "")}
 
@@ -63,11 +104,11 @@ static func eigen_opties() -> Dictionary:
 
 ## Is boot i jouw persoonlijke vlet?
 static func is_eigen(i: int) -> bool:
-	return i >= 0 and i == SpelerProfiel.plek()
+	return i >= 0 and i == eigen_plek()
 
 
 static func naam(i: int) -> String:
-	return SpelerProfiel.toon_naam() if is_eigen(i) else str(BOTEN[clampi(i, 0, BOTEN.size() - 1)]["naam"])
+	return SpelerProfiel.toon_naam() if is_eigen(i) else str(passen[i]["naam"] if passen.has(i) else BOTEN[clampi(i, 0, BOTEN.size() - 1)]["naam"])
 
 
 ## Vlet of schouw (BootType)?

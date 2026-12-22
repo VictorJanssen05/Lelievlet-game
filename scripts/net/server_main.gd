@@ -58,6 +58,7 @@ func _ready() -> void:
 		add_child(ServerDienst.new())
 		return
 	Engine.max_fps = 120   # vaker kijken heeft geen zin, en scheelt stroom
+	NetVletten.pad = "user://vletten_server.dat"
 	server = NetServer.new()
 	add_child(server)
 	if "--kind" in args:

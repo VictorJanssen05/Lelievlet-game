@@ -236,10 +236,19 @@ func toggle_board() -> void:
 		main.hud.flash_tip("Je vlet staat op de kar. " + ("Laat hem eerst te water of zet hem in de loods." if helling.droog else "Haal hem daar eerst af, dan kun je een andere vlet nemen."), 4.0)
 		return
 	var s := instap()
+	if s.is_empty() and main.get("net_spel") != null and main.net_spel.naast(p):
+		main.hud.flash_tip(Vloot.VAN_ANDER, 4.0)
+		return
+	if s.is_empty() and moor == null and haven != null and haven.naast(p) >= 0:
+		main.hud.flash_tip("Je eigen boot ligt nog los. Leg hem eerst vast (%s), dan kun je een andere nemen." % Toetsen.naam("losgooien"), 5.0)
+		return
 	if s.is_empty():
 		main.hud.flash_tip("Loop eerst naar een vlet of schouw (Enter = instappen).")
 		return
 	if int(s["k"]) >= 0:
+		if not Vloot.mag_in(int(haven.liggers[int(s["k"])]["i"])):
+			main.hud.flash_tip(Vloot.VAN_ANDER, 4.0)
+			return
 		if main.get("phys4") != null and Vloot.soort(int(haven.liggers[int(s["k"])]["i"])) != main.phys.soort:
 			main.hud.flash_tip("Met de 4-DOF-testfysica kun je alleen in een vlet stappen.", 4.0)
 			return
@@ -263,10 +272,16 @@ func _board() -> void:
 
 ## 9: losgooien (de lijnen los, je drijft vrij) of weer vastmaken als je stil naast een steiger of de kant ligt.
 func losgooien() -> void:
-	if not enabled or on_foot:
+	if not enabled:
 		return
 	var ph = main.phys
-	if moor != null:
+	if on_foot:
+		if moor == null and _boat_dist() > BOARD_R + 1.0:
+			main.hud.flash_tip("Je boot is afgedreven. Zwem erheen of haal hem op met de RIB. In het menu brengt Terug naar de steiger hem ook terug.", 6.0)
+			return
+		if moor != null:
+			return
+	elif moor != null:
 		moor = null
 		var gestreken := float(main.input_state["main_hoist"]) < 0.5 and float(main.input_state["jib_hoist"]) < 0.5
 		main.hud.flash_tip("Los! Wrik weg met W en stuur met A/D. Op open water: 7 = grootzeil hijsen, 8 = fok hijsen." if gestreken \
@@ -312,10 +327,12 @@ func _leave_boat() -> void:
 	if best == null:
 		main.hud.flash_tip("Te ver van de steiger of de kant. Vaar tot ongeveer 2 m ervan en ga stil liggen.")
 		return
-	moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
 	var bv: Vector2 = best
 	_to_foot(Vector3(bv.x, 0.0, bv.y), atan2(bv.x - ph.pos.x, -(bv.y - ph.pos.z)))
-	main.hud.flash_tip("Je staat aan wal. Je boot blijft hier liggen.")
+	if moor != null:
+		main.hud.flash_tip("Je staat aan wal. Je boot ligt vast.")
+	else:
+		main.hud.flash_tip("Let op, je boot ligt nog los en kan wegdrijven! Leg hem vast met %s." % Toetsen.naam("losgooien"), 8.0)
 
 
 func jump() -> void:

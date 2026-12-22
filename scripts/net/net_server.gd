@@ -138,6 +138,7 @@ func reken() -> void:
 		for id: int in spelers:
 			_stuur(id, b, false)
 			_stuur(id, los, false)
+	_bezorg()
 	if wereld.haven.anders and not spelers.is_empty():
 		wereld.haven.anders = false
 		_allen(NetProtocol.pak(NetProtocol.VLOOT, wereld.haven.bericht(wereld.boten, wereld.tik)))
@@ -242,6 +243,20 @@ func _stuur(id: int, b: PackedByteArray, vast := true) -> void:
 	_enet.put_packet(b)
 
 
+func _zeg(id: int, tekst: String) -> void:
+	_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": tekst}))
+
+
+## De berichten over persoonlijke vletten: -id = iedereen behalve die speler.
+func _bezorg() -> void:
+	for x: Array in wereld.vletten.post:
+		var b := NetProtocol.pak(x[1], x[2])
+		for id: int in ([x[0]] if x[0] > 0 else spelers.keys()):
+			if id != -int(x[0]):
+				_stuur(id, b)
+	wereld.vletten.post.clear()
+
+
 func _allen(b: PackedByteArray) -> void:
 	for id: int in spelers:
 		_stuur(id, b)
@@ -259,6 +274,7 @@ func _weg(id: int) -> void:
 	if spelers.has(id):
 		spelers.erase(id)
 		wereld.weg(id)
+		_bezorg()
 		if race != null:
 			race.weg(id)
 			if bool(was.get("beheerder", false)):
@@ -349,13 +365,16 @@ func _hallo(id: int, d: Dictionary) -> void:
 	_enet.get_peer(id).set_timeout(32, 90000, 120000)
 	_bekend[id]["laden"] = true
 	var wens: Variant = d.get("boot", -1)
-	wereld.nieuwe_boot(id, wens if wens is int else -1)
+	var waarom := wereld.nieuwe_boot(id, wens if wens is int else -1, d.get("pas"))
 	if race != null:
 		race.erbij(wereld, id)
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
 	_stuur(id, NetProtocol.pak(NetProtocol.WELKOM, {"id": id, "tik": wereld.tik, "naam": inst["naam"], "wind": wereld.wind(),
 		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"]}))
 	_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
+	wereld.vletten.alles_voor(id)
+	if waarom != "":
+		_zeg(id, waarom)
 	if race != null:
 		_stuur(id, NetProtocol.pak(NetProtocol.RACE, race.bericht()))
 
@@ -412,11 +431,27 @@ func _opdracht(id: int, d: Dictionary) -> void:
 				_stuur(id, NetProtocol.pak(NetProtocol.LIGPLAATS, wereld.naar_steiger(id)))
 		"wissel":
 			if race == null and d.get("naar") is int and d.get("nr") is int:
+				var van_ander: bool = not wereld.vletten.eigenaar(d["naar"]) in [0, id]
 				if not wereld.wissel(id, d["naar"], int(d["nr"]) & 0xFFFF):
 					wereld.boten[id]["nr"] = (int(d["nr"]) + 1) & 0xFFFF
 					wereld.haven.anders = true
 					_stuur(id, NetProtocol.pak(NetProtocol.LIGPLAATS, wereld.ligplaats(id)))
-					_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Die boot is net door een ander genomen."}))
+					_zeg(id, Vloot.VAN_ANDER if van_ander else "Die boot is net door een ander genomen.")
+		"pas":
+			wereld.vletten.wijzig(id, d.get("pas"), wereld.boten[id]["droog"] and int(wereld.haven.van[id]) in [int(wereld.vletten.van.get(id, {}).get("plek", -1))])
+		"stootwillen":
+			wereld.vletten.stootwillen(id, d.get("uit") == true)
+		"meld_naam":
+			_meld_naam(id, d.get("wie"))
+		"keur_naam_af":
+			if bool(_bekend[id]["beheerder"]) and d.get("wie") is int and wereld.vletten.keur_af(d["wie"]):
+				_zeg(id, "De naam is weg. De speler moet een andere kiezen.")
+		"woord":
+			if bool(_bekend[id]["beheerder"]) and d.get("woord") is String:
+				var goed := NaamFilter.voeg_toe((d["woord"] as String).left(NaamFilter.MAX), NetVletten.pad != "")
+				_zeg(id, "Dat woord mag niet meer in een bootnaam." if goed else "Een woord heeft minstens 3 letters.")
+				for s: NetServer in _alle_servers():
+					s.wereld.vletten.keur_opnieuw()
 		"avontuur":
 			if not bool(d.get("aan", false)):
 				wereld.laat_avontuur(id)
@@ -437,6 +472,30 @@ func _opdracht(id: int, d: Dictionary) -> void:
 			var van: Variant = d.get("van", 0.0)
 			if bool(_bekend[id]["beheerder"]) and (van is float or van is int) and is_finite(float(van)) and d.get("stand") is int:
 				zet_wind(int(d["stand"]), float(van))
+
+
+## Een speler vindt een bootnaam niet kunnen: de beheerder hoort het, en het komt in een lijstje op de server.
+func _meld_naam(id: int, wie: Variant) -> void:
+	if not wie is int:
+		return
+	var m := wereld.vletten.meld(id, wie)
+	_zeg(id, "Bedankt voor je melding.")
+	if m.is_empty():
+		return
+	for b: int in spelers:
+		if bool(_bekend[b]["beheerder"]):
+			_zeg(b, "%s meldt de bootnaam \"%s\". Afkeuren kan in het menu bij Bootnamen." % [spelers[id]["naam"], m["naam"]])
+	if NetVletten.pad != "":
+		var f := FileAccess.open("user://naam_meldingen.txt", FileAccess.READ_WRITE if FileAccess.file_exists("user://naam_meldingen.txt") else FileAccess.WRITE)
+		if f != null and f.get_length() < 200000:
+			f.seek_end()
+			f.store_line("%s  %s (van %s), %d keer gemeld" % [Time.get_datetime_string_from_system(), m["naam"], spelers.get(wie, {}).get("naam", "?"), m["keer"]])
+
+
+## Dit spel met alle kamers: het naamfilter is voor allemaal hetzelfde.
+func _alle_servers() -> Array:
+	var hoofd: Node = get_parent() if get_parent() is NetServer else self
+	return [hoofd] + (hoofd as NetServer).kamers.values()
 
 
 func zet_wind(stand: int, van: float) -> void:

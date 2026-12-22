@@ -177,11 +177,17 @@ func _botsingen() -> void:
 	if meter == null:
 		return
 	var mijn: int = main.haven.mijn if main.haven != null else -1
-	if main.net_spel != null or not Vloot.is_eigen(mijn) or main.walker != null and main.walker.moor != null or main.helling != null and main.helling.vast:
+	if not Vloot.is_eigen(mijn) or main.helling != null and main.helling.vast:
 		meter.wis()
 		return
+	var vast: bool = main.walker != null and main.walker.moor != null
 	for k in meter.haal():
-		botsing(k)
+		if vast and not NetVletten.aangevaren(k):      # aan de lijnen schommelt hij de hele dag tegen de steiger
+			continue
+		if main.net_spel == null:
+			botsing(k)
+		elif k["soort"] == "klap" and float(k["v"]) > 0.25:      # samen zeilen: de server bepaalt de schade (NetVletten)
+			SpelerProfiel.tel("botsingen", 1.0)
 
 
 ## Verwerk één gebeurtenis (SchadeMeter) op je eigen vlet en vertel wat er gebeurde. Geeft het niveau 0..5.
@@ -228,7 +234,7 @@ static func oude_schade(i: int) -> Array:
 
 ## De schade van je eigen vlet staat in het profiel: neem over wat daar veranderd is.
 func neem_over() -> void:
-	var i := SpelerProfiel.plek()
+	var i := Vloot.eigen_plek()
 	if i < 0:
 		return
 	var oud: Array = _per_boot.get(i, [])
@@ -298,7 +304,7 @@ func _vel(g: Node3D) -> Node3D:
 func _dichtbij(i: int) -> bool:
 	if not SpelerProfiel.heeft_vlet() or klust and i == _boot:
 		return true
-	if main.haven == null:
+	if main.haven == null or not Vloot.mag_in(i):
 		return false
 	if i == main.haven.mijn:
 		return main.helling != null and main.helling.droog
@@ -306,7 +312,7 @@ func _dichtbij(i: int) -> bool:
 
 
 func _staat(i: int) -> Dictionary:
-	return SpelerProfiel.vlet() if Vloot.is_eigen(i) else {"plekken": [], "deuken": []}
+	return Vloot.staat(i)
 
 
 ## Hang alle schrammen aan de goede vlet. Bij overstappen wisselen de 3D-modellen van boot (VlootHaven.wissel).
@@ -314,11 +320,11 @@ func _hang() -> void:
 	var ruimte := PER_BEELD
 	for i: int in _alles():
 		var g := groep(i)
-		if g == null or not _per_boot.has(i) and not g.has_node("vhull_schade"):
+		if g == null or not _per_boot.has(i) and not g.has_node("vhull_schade") and not Vloot.passen.has(i):
 			continue
 		var c := _vel(g)
 		var los := _dichtbij(i)
-		var stand := [i, los, int(SpelerProfiel.vlet().get("versie", 0)) if Vloot.is_eigen(i) else 0]
+		var stand := [i, los, int(_staat(i).get("versie", 0)), Vloot.eigenschappen(i)["boot_id"]]
 		if _ververs or c.get_meta("stand", []) != stand:
 			var zelfde: bool = not _ververs and c.has_meta("stand") and c.get_meta("stand")[0] == i and c.get_meta("stand")[1] == los and los
 			c.set_meta("stand", stand)
@@ -597,8 +603,8 @@ func bewaar() -> void:
 
 
 func _schrijf() -> void:
-	if SpelerProfiel.heeft_vlet() and _per_boot.has(SpelerProfiel.plek()):
-		_naar_profiel(_per_boot[SpelerProfiel.plek()])
+	if SpelerProfiel.heeft_vlet() and _per_boot.has(Vloot.eigen_plek()):
+		_naar_profiel(_per_boot[Vloot.eigen_plek()])
 	if not bewaren:
 		return
 	var uit := {}

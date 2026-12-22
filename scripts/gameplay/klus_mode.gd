@@ -239,6 +239,8 @@ func _doop() -> void:
 func boot_klaar() -> String:
 	if boot < 0:
 		return "Er staat geen vlet binnen. Trek er een de helling op, of klus aan de giek of de riem."
+	if not LoodsHout.is_hout(boot) and not Vloot.mag_in(boot):
+		return Vloot.VAN_ANDER
 	return ""
 
 
@@ -349,7 +351,7 @@ func _op_gaaf() -> bool:
 		if v["vuil"] == 0.0:
 			geluid.ting(true)
 			hud.tip("Weer schoon! De krassen zitten er nog, die moet je schuren en verven.", 4.0)
-			SpelerProfiel.bewaar_straks()
+			SpelerProfiel.nieuwe_versie()
 		return true
 	if KlusSpullen.soort(nu) == "schuur":
 		var b := schade.begin_plek(_romp)
