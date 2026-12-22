@@ -17,6 +17,7 @@ const PLEK := {
 	"p150": Vector3(-0.44, BANK_H, -0.58), "p240": Vector3(-0.44, BANK_H, -0.36),
 	"ammonia": Vector3(-0.40, BANK_H, -0.12), "water": Vector3(-0.64, 0.0, 0.06),
 	"rood": Vector3(-0.34, 1.10, 0.50), "geel": Vector3(-0.34, 1.10, 0.76), "beige": Vector3(-0.34, 1.10, 1.02),
+	"lak": Vector3(-0.38, 0.63, 0.76),
 }
 
 var spullen := {}                 # id -> Node3D

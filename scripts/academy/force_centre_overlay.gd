@@ -112,7 +112,8 @@ func update_from_physics(phys: BoatPhysics) -> void:
 	_rudder_label.visible = _rudder.visible
 	_rudder.global_position = boat_xform * cp
 	_rudder_label.global_position = _rudder.global_position + Vector3.DOWN * 0.4
-	_rudder_label.text = "Roer  %+.0f Nm" % float(phys.telemetry.get("roer_gier_Nm", 0.0))
+	_rudder_label.text = "Roer  %+.0f Nm\nverplaatst %.0f l/s, pompkracht %.0f N" % [float(phys.telemetry.get("roer_gier_Nm", 0.0)),
+			1000.0 * float(phys.telemetry.get("roer_water_m3s", 0.0)), float(phys.telemetry.get("roer_pompkracht_N", 0.0))]
 	# Transform from body to world only once: heel already moves the
 	# sail panels to lee and the immersed centreline to windward.
 	var ce_local: Vector3 = phys.telemetry.get("ce_local_m", Vector3.ZERO)
