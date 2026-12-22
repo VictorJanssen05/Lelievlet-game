@@ -22,6 +22,8 @@ void vertex() {
 	v_wn = NORMAL;
 }
 void fragment() {
+	vec2 texel_coord = UV * vec2(textureSize(t_blad, 0));
+	float leaf_lod = 0.5 * log2(max(1.0, max(dot(dFdx(texel_coord), dFdx(texel_coord)), dot(dFdy(texel_coord), dFdy(texel_coord)))));
 	vec4 t = texture(t_blad, UV);
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n = v_wn * sign(dot(v_wn, V) + 1e-4);
@@ -30,6 +32,6 @@ void fragment() {
 	ALBEDO = c * 0.60;
 	BACKLIGHT = c * vec3(0.9, 1.0, 0.35) * door;
 	ROUGHNESS = FRONT_FACING ? 0.42 : 0.7; SPECULAR = 0.25;
-	ALPHA = clamp(t.a * (1.0 + max(textureQueryLod(t_blad, UV).x, 0.0) * 0.30), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.45;
+	ALPHA = clamp(t.a * (1.0 + max(leaf_lod, 0.0) * 0.30), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.45;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

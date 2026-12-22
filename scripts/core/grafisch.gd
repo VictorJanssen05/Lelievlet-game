@@ -236,6 +236,8 @@ static func _wereld(e: Environment, zon: DirectionalLight3D, vp: Viewport) -> vo
 	vp.use_debanding = wil("kleurbanden")
 	# schaduwen
 	zon.shadow_enabled = wil("schaduwen")
+	# Preserve some diffuse sky fill under the sails, especially at sunset.
+	zon.shadow_opacity = 0.68
 	RenderingServer.directional_shadow_atlas_set_size(int(wil("schaduw")), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(wil("schaduw_filter")) as RenderingServer.ShadowQuality)
 	zon.directional_shadow_max_distance = wil("schaduw_ver")

@@ -53,7 +53,10 @@ float bw_shoulders(float aft, float across, float speed) {
 		+ 0.073 * smoothstep(3.0, 3.5, speed) + 0.264 * smoothstep(3.5, 4.0, speed)
 		+ 0.466 * smoothstep(4.0, 4.25, speed);
 	float line = run * slope + 0.44 * smoothstep(0.0, 1.5, run);
-	float offset = (abs(across) - line) / (0.17 + 0.065 * run);
+	// Narrow leading edge, gentler fall-off into the disturbed water.
+	float side_dist = abs(across) - line;
+	float width = mix(0.13 + 0.034 * run, 0.078 + 0.018 * run, smoothstep(-0.06, 0.06, side_dist));
+	float offset = side_dist / width;
 	float envelope = smoothstep(0.0, 0.85, run) * (1.0 - smoothstep(4.5, 17.0, run));
 	return smoothstep(0.55, 2.1, speed) * envelope * exp(-offset * offset);
 }

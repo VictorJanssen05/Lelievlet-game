@@ -31,6 +31,8 @@ void vertex() {
 	v_wn = NORMAL;
 }
 void fragment() {
+	vec2 texel_coord = UV * vec2(textureSize(t_blad, 0));
+	float leaf_lod = 0.5 * log2(max(1.0, max(dot(dFdx(texel_coord), dFdx(texel_coord)), dot(dFdy(texel_coord), dFdy(texel_coord)))));
 	if (!IN_SHADOW_PASS && distance(CAMERA_POSITION_WORLD, u_oog) < 0.5 && bos_patroon(FRAGCOORD.xy) < bos_ver(voet)) {
 		discard;
 	}
@@ -47,6 +49,6 @@ void fragment() {
 	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * door * (0.53 + 0.47 * exposed);
 	ROUGHNESS = FRONT_FACING ? 0.42 : 0.7; SPECULAR = 0.25;
 	AO = ao;
-	ALPHA = clamp(t.a * (1.0 + max(textureQueryLod(t_blad, UV).x, 0.0) * 0.30), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.45;
+	ALPHA = clamp(t.a * (1.0 + max(leaf_lod, 0.0) * 0.30), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.45;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

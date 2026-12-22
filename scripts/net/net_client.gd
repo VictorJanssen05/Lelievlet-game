@@ -171,6 +171,10 @@ func _bericht(b: PackedByteArray) -> void:
 			spelers = d["spelers"]
 			wind = d["wind"]
 			soort = str(d.get("soort", "vrij"))
+			# The main thread can block while loading the lake and shaders.
+			# Only an accepted client needs the longer loading grace period.
+			if _enet != null:
+				_enet.get_peer(1).set_timeout(32, 90000, 120000)
 			staat = Staat.BINNEN
 			binnen.emit()
 		NetProtocol.WEIGER:
@@ -239,6 +243,8 @@ func werk_bij(phys: BoatPhysics) -> void:
 		tik = t + int(VOORSPRONG) + 6
 		kijk_tik = t - KIJK_ACHTER
 		gestart = true
+		if _enet != null:
+			_enet.get_peer(1).set_timeout(32, 8000, 20000)
 	marge = float(s["marge"])
 	# te weinig voorraad: klok iets sneller; te veel: iets langzamer
 	var fout := VOORSPRONG - marge

@@ -291,9 +291,13 @@ void fragment() {
 
 	// Capillary ripples become smoother along the bow shoulders and
 	// catch the sky. Modulate with measured wave fronts and moving wind.
-	float shoulder = remote_wave.w * (0.55 + 0.45 * wave_light.x)
-		* (0.50 + 0.65 * vns(wp * 3.4 - wl * u_time * 0.65));
-	rp *= 1.0 - 0.58 * max(wave_light.x, shoulder);
+	float shoulder = 0.0;
+	if (remote_wave.w > 0.001) {
+		float grain = vns(wp * 6.8 - wl * u_time * 0.75);
+		shoulder = remote_wave.w * (0.52 + 0.48 * wave_light.x)
+			* (0.42 + 0.76 * smoothstep(0.22, 0.77, grain));
+	}
+	rp *= 1.0 - 0.37 * max(wave_light.x, shoulder);
 	vec3 N = normalize(v_normal + wave_n + vec3(-rp.x, 0.0, -rp.y) * (1.0 - 0.7 * wake_n));
 	float ndv = max(dot(N, V), 0.0);
 	float fres = 0.025 + 0.975 * pow(max(1.0 - ndv, 0.0), 4.6);
@@ -338,9 +342,9 @@ void fragment() {
 
 	// More sky on the wind-smoothed facets and transmitted light on
 	// positive ridges. Negative ridges shade the water between them.
-	col += wave_light.y * (0.25 * col + illumination * vec3(0.014, 0.031, 0.032));
-	col += shoulder * illumination * vec3(0.026, 0.046, 0.044);
-	col = mix(col, refl, (0.08 * wave_light.x + 0.47 * shoulder) * (1.0 - fres));
+	col += wave_light.y * (0.17 * col + illumination * vec3(0.009, 0.020, 0.021));
+	col += shoulder * illumination * vec3(0.037, 0.061, 0.060);
+	col = mix(col, refl, (0.045 * wave_light.x + 0.43 * shoulder) * (1.0 - fres));
 	float sd = max(dot(R, sun_n), 0.0);
 	float sun_d = mix(1.0, 0.35, storm_f);
 	vec3 glitter = u_sun_col * sun_d * (pow(sd, 950.0) * 5.2 + pow(sd, 85.0) * 0.28 + pow(sd, 18.0) * 0.06);
@@ -408,7 +412,7 @@ void fragment() {
 	col = mix(col, foam_col * illumination, foam);
 
 	// Sky reflection stays visible in shade. Only direct sun and glitter use the shadow map.
-	float direct_share = (u_period == 3 ? 0.05 : 0.31) * (1.0 - 0.78 * u_cover);
+	float direct_share = (u_period == 3 ? 0.05 : 0.21) * (1.0 - 0.78 * u_cover);
 	sun_part = col * direct_share + glitter * (1.0 - foam);
 	EMISSION = col * (1.0 - direct_share);
 	ALBEDO = vec3(1.0);
