@@ -54,6 +54,9 @@
 - **Pipeline `tools/omgeving/`:** haalt 3D BAG, AHN, BGT, luchtfoto en Poly Haven op en schrijft `data/omgeving/*.bin` (20 MB). Volgorde: `haal` → `maak_grond` → `maak_gebouwen` → `maak_groen` → `maak_texturen` → `maak_bouwwerken`. Bronnen en licenties: `ONDERZOEK-KAART.md`.
 - **Huizen langs het water:** 1158 panden met losse 3D-kozijnen, goten, windveren, nokken en balkons (`sier.py`, `sier.gd`). Verder weg wordt een raam één vlak.
 - **Plaszoom:** De Ster en De Lelie op echte plek en maat (`molen.gd`), restaurant met terras, fabriekje met houten geveldelen en 9-ruitsvensters.
+- **Botsen en lopen:** de losse steigers rond de plas staan in `data/omgeving/steigers.json` (`Havens._lees_echt`), ook voor de server. Over de bruggetjes kun je lopen.
+- **Wegstrepen:** loop van de weg uit OpenStreetMap, midden en breedte uit de BGT.
+- **Laden:** `Laadscherm.adem()` tekent tussendoor een beeld bij lange bouwstappen; zonder laadscherm (tests, server) doet het niets. Golftabellen rekenen vast in de achtergrond (`GolfSporen.laad_vast`). Langste stilstand bij het laden van een tocht: 4,1 -> 0,7 s (gemeten zonder videokaart).
 - **Fysica gelijk:** `tests/test_omgeving.gd` controleert dat de diepte onder water nergens verandert. Oude omgeving: `-- --oude-plas`.
 ### 2026-12-22 — Samen zeilen is nu een gewoon spel: uitstappen, lopen en alles doen (Victor, met Claude)
 - **Probleem (Victor):** op de server ging je met Enter (vierkantje op de controller) meteen naar de Thor en weer terug naar je vlet. Verder kon je niets.
