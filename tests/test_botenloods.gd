@@ -74,6 +74,21 @@ func _run() -> void:
 	w = m.walker
 	site = m.world_builder.site
 
+	# --- de reservevlet staat bij het begin binnen
+	_speel(0.2)
+	var rk: int = m.haven.liggers.find_custom(func(q: Dictionary) -> bool: return int(q["i"]) == Vloot.IN_LOODS)
+	var res: Dictionary = m.haven.liggers[rk]
+	_check(l.bezet(0) == Vloot.IN_LOODS and l.vrije_plek() == 1, "Reservevlet 3 staat op plek 1")
+	_check(site.to_world(4.0, -16.1).distance_to(Vector2(res["group"].global_position.x, res["group"].global_position.z)) < 0.05, "op de goede plaats")
+	# je kunt hem ophalen en ermee gaan varen
+	l.haal(0)
+	_speel(10.0, func(): return l._glij.is_empty())
+	_check(m.haven.mijn == Vloot.IN_LOODS and l.vrij and l.bezet(0) == -1 and l.past(l.a, l.d, l.hoek), "de reservevlet kan op de kar")
+	w.start_on_jetty()
+	_speel(0.5)
+	_check(not l.vrij and not h.droog and not l._kaal, "en naar het water")
+	site.loods_open = false
+
 	# --- helling vrij, vlaggenmast tussen de rails
 	var mast: Dictionary = site.buildings.filter(func(b): return b["name"] == "vlaggenmast")[0]
 	_check(is_equal_approx((mast["a0"] + mast["a1"]) * 0.5, MaasgroepSite.SLIP_A), "de vlaggenmast staat precies tussen de rails")

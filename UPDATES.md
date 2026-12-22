@@ -48,6 +48,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Reservevlet met kapotte plekken in de loods (Casper, met Claude)
+- **Nieuw:** Reservevlet 3 staat bij het begin van Vrij rondzeilen binnen, op plek 1 naast de verfhoek, met vier kapotte plekken (twee rode, een gele, een beige). Zijn box aan de steiger is leeg tot je hem naar buiten haalt.
+- **Meteen klussen:** je klust nu aan de vlet waar je in de loods het dichtst bij staat, ook als het niet jouw boot is. F draait die vlet om.
+- **Elke keer weer:** is de reservevlet helemaal gaaf, dan heeft hij bij de volgende start nieuwe kapotte plekken. Ben je nog bezig, dan blijft je werk staan.
+- **Ook nieuw:** schrammen zijn te zien op alle vletten, niet alleen op je eigen boot.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `vloot.gd` (`IN_LOODS`), `vloot_haven.gd`, `boot_schade.gd` (`OUD`, `kies`), `klus_mode.gd`, `klus_hud.gd`, `loods_klussers.gd`; tests `test_klussen`, `test_botenloods`, `test_vloot`, `test_vlet_dek`.
+- **Getest:** die vier tests en `test_kade`, `test_walker`, `test_helling`, `test_loods`, `test_pad`, `test_zwemmen`, `test_opstarten`, `test_net`, `test_menu` groen. Beelden bekeken met een softwarerenderer; niet met de hand gespeeld.
+- **Let op:** bij samen zeilen liggen alle negen vletten nog aan de steiger.
+
 ### 2026-12-22 — Geen aanwijzing meer bij de loopplank van de Avontuur (Casper, met Claude)
 - **Wat:** de zwevende tekst "W: Loop over de loopplank aan boord van de Avontuur" is weg op verzoek van Casper; de loopplank ligt er nog gewoon. De aanwijzingen bij de deur (E) en het stuurwiel (Enter) blijven.
 - **Werkpakket:** buiten de WP's. **Bestanden:** `scripts/gameplay/avontuur_lopen.gd`, `tests/test_avontuur_varen.gd`.
