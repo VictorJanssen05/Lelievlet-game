@@ -49,6 +49,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Bouw veel sneller: tests verdeeld over zes computers
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat was er:** een bouw duurde ongeveer 25 minuten. Daarvan ging 18 minuten naar 38 tests die één voor één liepen, en bijna 3 minuten naar samen zeilen.
+- **Wat is er veranderd:** de tests lopen verdeeld over zes computers van GitHub, tegelijk met het maken van het spel. Er is geen test weggelaten: zonder groene tests komt er nog steeds geen download. Is er een rood, dan lopen de andere door, zodat je alle fouten in één keer ziet.
+- **Let op, nieuwe test toevoegen:** niet meer in `release.yml`, maar als regel in `tests/bouw.txt` (naam en ongeveer hoeveel seconden). De verdeling gaat vanzelf.
+- **Bestanden:** `.github/workflows/release.yml`, nieuw `tests/bouw.txt` en `tools/draai_tests.sh`.
+
 ### 2026-12-22 — Publiceren gooit de download niet meer eerst weg
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (bouwen en downloaden)
