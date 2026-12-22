@@ -230,6 +230,7 @@ func _run() -> void:
 	_speel(BootSchade.VERS + 0.5)
 	_check(kl.schade.plekken.is_empty() and kl.schade.open_plekken() == 0, "de vlet is weer gaaf")
 	_gaaf()
+	_bukken()
 	await _toets(KEY_ENTER)
 	_check(not kl.actief and w.on_foot, "Enter stopt het klussen")
 
@@ -403,6 +404,56 @@ func _gaaf() -> void:
 	_knop(true)
 	_check(kl.hud.tip_tekst().contains("Kijk naar de romp"), "in de lucht schuren: '%s'" % kl.hud.tip_tekst())
 	_knop(false)
+
+
+func _ctrl(neer: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_CTRL
+	ev.physical_keycode = KEY_CTRL
+	ev.pressed = neer
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+
+## Op hoeveel plekken laag op de romp kun je bij het schuren komen, zoals je nu staat?
+func _laag_bereik() -> int:
+	var b: Transform3D = m.player_boat["group"].global_transform
+	var n := 0
+	for i in 17:
+		var x := -2.0 + 0.25 * i
+		for y: float in [0.06, 0.10, 0.14, 0.18]:
+			var van := Vector3(x, y, 2.0)
+			var h := kl.schade.op_romp(van, Vector3(0, 0, -1), 3.0)
+			if h.is_empty():
+				continue
+			_sta(b * Vector3(x, 0, 0) + b.basis.z * 1.55)
+			var oog: Vector3 = b.affine_inverse() * (m.walker.p + Vector3(0, KlusMode.OOG - m.walker.zak(), 0))
+			var g := kl.schade.op_romp(oog, ((h["punt"] as Vector3) - oog).normalized(), KlusMode.BEREIK)
+			if not g.is_empty() and (g["punt"] as Vector3).distance_to(h["punt"]) < 0.03:
+				n += 1
+	return n
+
+
+## Met Ctrl zak je door je knieën en kom je bij lage plekken.
+func _bukken() -> void:
+	print("=== Bukken ===")
+	_speel(1.0)
+	var staand := _laag_bereik()
+	_ctrl(true)
+	_speel(0.5)
+	_check(m.camera.global_position.y < m.walker.p.y + 0.9, "Ctrl: je ogen op %.2f m" % (m.camera.global_position.y - m.walker.p.y))
+	var gebukt := _laag_bereik()
+	_check(gebukt > staand, "laag op de romp: staand bij %d punten, gebukt bij %d" % [staand, gebukt])
+	var rechts := InputEventMouseButton.new()      # Ctrl + klik op een Mac
+	rechts.button_index = MOUSE_BUTTON_RIGHT
+	rechts.pressed = true
+	kl.handle_input(rechts)
+	_check(kl.werkt, "gebukt klussen werkt ook als Ctrl + klik een rechterklik wordt")
+	rechts.pressed = false
+	kl.handle_input(rechts)
+	_ctrl(false)
+	_speel(0.5)
+	_check(not kl.werkt and absf(m.camera.global_position.y - m.walker.p.y - KlusMode.OOG) < 0.01, "los: weer rechtop")
 
 
 ## Drie scouts die blijven klussen, van karwei wisselen en opzij gaan voor de kar.

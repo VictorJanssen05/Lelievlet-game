@@ -12,6 +12,8 @@ const WALK_V := 3.4             # m/s, bewust 2x een echte wandelpas: het terrei
 const RUN_V := 7.2              # rennen blijft ruim 2x zo snel als lopen
 const SWIM_V := 0.9
 const BOARD_R := 3.0
+const BUK_V := 0.5              # zoveel langzamer loop je gebukt
+const BUK_Z := 0.82             # m die je ogen zakken als je bukt
 const LIJF_R := 0.25       # m, je lijf in het water: zover blijf je van een romp
 const PIER_DECK := MaasgroepSite.JETTY_H
 
@@ -40,6 +42,7 @@ var schepen: Array = []
 var vletten: VletDek = null      # op de afgemeerde vletten staan en lopen
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
+var buk := 0.0                  # 0 = rechtop, 1 = diep gebukt (Ctrl vasthouden)
 var t := 0.0
 var houding := "stand"        # wat je poppetje doet; samen zeilen zien de anderen dat ook
 
@@ -184,7 +187,7 @@ func op_steiger(w: Vector2) -> void:
 	var langs := -site.u   # gezicht langs de steiger naar de kade, de vloot links of rechts van je
 	_to_foot(Vector3(w.x, PIER_DECK, w.y), atan2(langs.x, -langs.y))
 	if main.hud != null and main.hud.has_method("flash_tip"):
-		main.hud.flash_tip("Je staat op de steiger bij de vloot. Je kunt in elke vlet en schouw stappen: loop erheen (WASD, Shift = rennen, spatie = springen) en druk op Enter.")
+		main.hud.flash_tip("Je staat op de steiger bij de vloot. Je kunt in elke vlet en schouw stappen: loop erheen (WASD, Shift = rennen, spatie = springen, Ctrl = bukken) en druk op Enter.")
 
 
 func _to_foot(pos: Vector3, heading: float) -> void:
@@ -246,6 +249,7 @@ func toggle_board() -> void:
 
 func _board() -> void:
 	on_foot = false
+	buk = 0.0
 	sailor.visible = false
 	main.input_state["sheet"] = 0.55
 	main.input_state["jib_sheet"] = 0.5
@@ -320,8 +324,13 @@ func jump() -> void:
 		air = true
 
 
+## Zoveel lager zitten je ogen doordat je bukt (m).
+func zak() -> float:
+	return BUK_Z * smoothstep(0.0, 1.0, buk)
+
+
 func focus_point() -> Vector3:
-	return p + Vector3(0.0, 1.15, 0.0)
+	return p + Vector3(0.0, 1.15 - 0.6 * zak(), 0.0)
 
 
 func follow_yaw() -> float:
@@ -381,6 +390,7 @@ func update(dt: float) -> void:
 		near = false
 		return
 	if helling != null and helling.bezig():   # aan het touw of achter de kar
+		buk = 0.0
 		near = false
 		return
 	for sc in schepen:
@@ -394,7 +404,9 @@ func update(dt: float) -> void:
 	if Toetsen.ingedrukt("loop_rechts"): mv.x += 1.0
 	if Toetsen.ingedrukt("loop_links"): mv.x -= 1.0
 	mv += Vector2(Pad.links.x, -Pad.links.y)
-	var run := Toetsen.ingedrukt("rennen") or Pad.rennen
+	var bukt := (Toetsen.ingedrukt("bukken") or Pad.rem > 0.35) and not swim and not air
+	buk = move_toward(buk, 1.0 if bukt else 0.0, dt * 5.0)
+	var run := (Toetsen.ingedrukt("rennen") or Pad.rennen) and not bukt
 	var cy: float = main.cam_yaw
 	var fw := Vector2(-cos(cy), sin(cy))
 	var rt := Vector2(-fw.y, fw.x)
@@ -402,7 +414,7 @@ func update(dt: float) -> void:
 	var mag := minf(1.0, dir.length())
 	if mag > 0.01:
 		dir = dir.normalized()
-	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V) * tempo)
+	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V) * tempo * lerpf(1.0, BUK_V, buk))
 	speed += (vt - speed) * minf(1.0, dt * (6.0 if vt > speed else 9.0))
 	if mag > 0.05:
 		var want := atan2(dir.x, -dir.y)
@@ -467,8 +479,10 @@ func update(dt: float) -> void:
 	sailor.global_position = p
 	sailor.rotation = Vector3(0.0, PI / 2.0 - hdg, 0.0)
 	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > (WALK_V + RUN_V) * 0.5 else ("walk" if speed > 0.15 else "stand"))))
+	if buk > 0.0 and mode in ["stand", "walk", "run"]:
+		mode = "buk"
 	houding = mode
-	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
+	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t, "diep": smoothstep(0.0, 1.0, buk)})
 	for sc in schepen:
 		sc.onthoud(self)
 	if vletten != null:

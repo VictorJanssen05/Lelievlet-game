@@ -370,7 +370,7 @@ func _hint_tekst() -> String:
 			if net != null and net.soort == "race":
 				t = t.left(t.rfind("\n", t.length() - 2) + 1)      # race: geen Thor
 		else:
-			t = "%s %s %s %s  lopen\n%s  rennen\n%s  in je boot stappen\n" % [n.call("loop_voor"), n.call("loop_links"), n.call("loop_achter"), n.call("loop_rechts"), n.call("rennen"), n.call("instappen")]
+			t = "%s %s %s %s  lopen\n%s  rennen     %s  bukken\n%s  in je boot stappen\n" % [n.call("loop_voor"), n.call("loop_links"), n.call("loop_achter"), n.call("loop_rechts"), n.call("rennen"), n.call("bukken"), n.call("instappen")]
 	return t + "%s  boordpaneel     Esc  menu" % n.call("boordpaneel")
 
 

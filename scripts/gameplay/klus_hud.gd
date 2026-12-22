@@ -162,11 +162,11 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 		_kleur = GOUD
 	_vizier.queue_redraw()
 	if Pad.actief:
-		_uitleg.text = "%s = klussen · %s = pakken · %s / %s = ander gereedschap · %s = vlet omdraaien · %s = stoppen" % [Pad.naam(Pad.TRIGGER_R),
-			Pad.naam(JOY_BUTTON_X), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_Y), Pad.naam(JOY_BUTTON_B)]
+		_uitleg.text = "%s = klussen · %s = pakken · %s / %s = ander gereedschap · %s = vlet omdraaien · %s = bukken · %s = stoppen" % [Pad.naam(Pad.TRIGGER_R),
+			Pad.naam(JOY_BUTTON_X), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_Y), Pad.naam(Pad.TRIGGER_L), Pad.naam(JOY_BUTTON_B)]
 	else:
-		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of cijfers = ander gereedschap · F = vlet omdraaien · %s = stoppen" % [
-			Toetsen.naam("gebruiken"), Toetsen.naam("instappen")]
+		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of cijfers = ander gereedschap · %s = bukken · F = vlet omdraaien · %s = stoppen" % [
+			Toetsen.naam("gebruiken"), Toetsen.naam("bukken"), Toetsen.naam("instappen")]
 	if mag != "":
 		_uitleg.text = mag + "\n" + _uitleg.text
 	elif over == 0:

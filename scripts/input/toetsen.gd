@@ -62,6 +62,7 @@ const ACTIES := {
 	"loop_links": ["wal", "Naar links lopen", KEY_A, [KEY_LEFT], false],
 	"loop_rechts": ["wal", "Naar rechts lopen", KEY_D, [KEY_RIGHT], false],
 	"rennen": ["wal", "Rennen", KEY_SHIFT, [], false],
+	"bukken": ["wal", "Bukken (vasthouden)", KEY_CTRL, [], false],
 	"springen": ["wal", "Springen", KEY_SPACE, [], true],
 	"gebruiken": ["wal", "Deur openen of iets gebruiken", KEY_E, [], true],
 
@@ -106,6 +107,7 @@ const IN_TEKST := [
 	["(P)", "(%s)", ["druk"]], ["(O)", "(%s)", ["stroom"]], ["(R)", "(%s)", ["reset"]], ["(F4)", "(%s)", ["parkoers_maken"]],
 	["hoos met L", "hoos met %s", ["hozen"]], ["X = uitleg", "%s = uitleg", ["pijlen"]],
 	["WASD, Shift = rennen, spatie = springen", "%s%s%s%s, %s = rennen, %s = springen", ["loop_voor", "loop_links", "loop_achter", "loop_rechts", "rennen", "springen"]],
+	["Ctrl = bukken", "%s = bukken", ["bukken"]],
 	["met Enter", "met %s", ["instappen"]], ["Enter bij", "%s bij", ["instappen"]], ["Enter =", "%s =", ["instappen"]], ["Enter:", "%s:", ["instappen"]],
 ]
 

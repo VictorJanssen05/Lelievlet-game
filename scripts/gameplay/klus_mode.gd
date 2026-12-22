@@ -148,7 +148,8 @@ func handle_input(ev: InputEvent) -> bool:
 		kijk_p = clampf(kijk_p - k.y * 0.0028, -1.35, 1.2)
 		return true
 	if ev is InputEventMouseButton:
-		if ev.button_index == MOUSE_BUTTON_LEFT:
+		if ev.button_index == MOUSE_BUTTON_LEFT or ev.button_index == MOUSE_BUTTON_RIGHT and (werkt or main.walker.buk > 0.0):
+			# op een Mac wordt Ctrl + klik een rechterklik: gebukt werkt die net zo
 			_druk(ev.pressed)
 		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP:
 			volgende(-1)
@@ -317,7 +318,8 @@ func _waarom_niet() -> void:
 		return
 	if _raak.is_empty():
 		if _romp.is_empty():
-			hud.tip(("Kijk naar de %s en ga er vlak bij staan." if LoodsHout.is_hout(boot) else "Kijk naar de romp van %s en ga er vlak bij staan.") % _naam())
+			hud.tip("Kijk naar de %s en ga er vlak bij staan." % _naam() if LoodsHout.is_hout(boot)
+				else "Kijk naar de romp van %s en ga er vlak bij staan. Laag plekje? Buk met %s." % [_naam(), Pad.toets("Ctrl")], 3.5)
 		elif nu in DEUK or KlusSpullen.soort(nu) != "verf" and Vloot.is_eigen(boot) and float(SpelerProfiel.vlet()["vuil"]) > 0.0:
 			pass
 		elif KlusSpullen.soort(nu) != "schuur":
@@ -417,7 +419,7 @@ func update(dt: float) -> void:
 	main.cam_pitch = 0.0
 	w.sailor.visible = false
 	var cam: Camera3D = main.camera
-	var oog := w.p + Vector3(0, OOG, 0)
+	var oog := w.p + Vector3(0, OOG - w.zak(), 0)
 	var y: float = main.cam_yaw
 	var kijk := Vector3(-cos(y) * cos(kijk_p), sin(kijk_p), sin(y) * cos(kijk_p))
 	cam.look_at_from_position(oog, oog + kijk, Vector3.UP)

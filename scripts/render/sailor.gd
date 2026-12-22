@@ -580,6 +580,22 @@ func pose(st: Dictionary) -> void:
 			neck.rotation.z = -0.16
 			head.rotation.y = 0.10 * sin(t * 0.6)
 			_arms_down(0.15)
+		"buk":    # door de knieen, romp voorover; met speed schuifel je
+			var d := float(st.get("diep", 1.0))
+			var stap := clampf(float(st.get("speed", 0.0)) / 1.5, 0.0, 1.0)
+			body.position.x = -0.10 * d
+			hips.position.y = HIP_H - 0.36 * d
+			for i in 2:
+				var s := sin(ph) * (1.0 if i == 0 else -1.0)
+				var c := maxf(0.0, cos(ph) * (1.0 if i == 0 else -1.0))
+				legs[i]["thigh"].rotation.z = 1.42 * d + s * 0.30 * stap
+				legs[i]["knee"].rotation.z = -1.85 * d - c * 0.35 * stap
+				legs[i]["thigh"].rotation.x = (0.16 if i == 0 else -0.16) * d
+			chest.rotation.z = -0.42 * d
+			neck.rotation.z = 0.30 * d
+			_arms_down(0.12)
+			AL["sh"].rotation.z = 0.75 * d; AR["sh"].rotation.z = 0.75 * d
+			AL["el"].rotation.z = 0.15 + 0.55 * d; AR["el"].rotation.z = 0.15 + 0.55 * d
 		"trek":   # touwtrekken: achterover hangen, kont naar achteren, om de beurt een voet verzetten
 			var kracht := float(st.get("kracht", 1.0))      # 0 = klaarstaan, 1 = vol trekken
 			var stap := float(st.get("speed", 0.0)) * 0.5
