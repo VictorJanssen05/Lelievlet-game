@@ -190,9 +190,9 @@ func _label(txt: String, size: int, px: float, col: Color, parent: Node3D, p: Ve
 # ================================================================== de motor
 ## Bouwt de motor onder `t` (de trim-node). Zet `prop` en `tiller_grip`.
 func build(t: Node3D) -> void:
-	var paint := mat(GREY, 0.42, 0.05)
-	var paint_d := mat(GREY_DARK, 0.5, 0.05)
-	var alu := mat(ALU, 0.42, 0.35)
+	var paint := mat(GREY, 0.34, 0.05, true)
+	var paint_d := mat(GREY_DARK, 0.40, 0.05, true)
+	var alu := mat(ALU, 0.37, 0.80)
 	var black := mat(BLACK, 0.55)
 	_build_cowling(t, paint, paint_d, black)
 	_build_lower(t, paint, paint_d, black)

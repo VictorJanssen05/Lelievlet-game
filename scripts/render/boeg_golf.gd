@@ -32,13 +32,19 @@ func wis() -> void:
 ## Half-width of the V per metre behind the bow; grows when the boat nears the speed of the longest
 ## waves on 2 m of water (samples of EigenGolf.kelvinhoek).
 static func helling(v: float) -> float:
+	# Boven de kritische snelheid wordt de ondiepwaterkegel weer smaller.
+	# tan(asin(c/v)), begrensd rond Fr_h = 1 voor een eindig tekendomein.
+	if v > 4.25:
+		var c2 := 9.81 * 2.0
+		var kegel := sqrt(c2 / maxf(v * v - c2, c2 / 4.0))
+		return lerpf(1.17, kegel, smoothstep(4.25, 4.5, v))
 	return 0.354 + 0.013 * smoothstep(2.5, 3.0, v) + 0.073 * smoothstep(3.0, 3.5, v) \
 		+ 0.264 * smoothstep(3.5, 4.0, v) + 0.466 * smoothstep(4.0, 4.25, v)
 
 
 ## New position of a boat. pos = its origin (x, z), dir = where it goes, v in m/s, t in s.
-func volg(id: String, pos: Vector2, dir: Vector2, v: float, t: float) -> void:
-	var boeg := pos + dir * BOEG
+func volg(id: String, pos: Vector2, dir: Vector2, v: float, t: float, voor := BOEG) -> void:
+	var boeg := pos + dir * voor
 	var s: Array = _spoor.get(id, [])
 	if not s.is_empty() and ((s[-1][0] as Vector2).distance_to(boeg) > 8.0 or t < float(s[-1][3])):
 		s = []

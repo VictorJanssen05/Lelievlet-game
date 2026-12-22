@@ -302,7 +302,7 @@ void fragment() {
 			float l2 = dot(ab, ab) + 1e-4;
 			float tt = clamp(dot(wp - a.xy, ab) / l2, 0.0, 1.0);
 			float age = mix(a.z, b.z, tt);
-			float w = 0.55 + age * 0.3;
+			float w = mix(0.55, 0.16, u_boat.z) + age * 0.3;
 			float dd = length(wp - (a.xy + ab * tt));
 			float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
 			wake_n = max(wake_n, st * exp(-dd * dd / (w * w)));
@@ -311,7 +311,8 @@ void fragment() {
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
 		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
-		foam_w = bow * 0.8;
+		// RIB propeller aeration follows actual submerged thrust along the old track.
+		foam_w = max(bow * 0.8, u_boat.z * wake_n * 0.88);
 		if (bow > 0.0) {
 			rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
 		}
