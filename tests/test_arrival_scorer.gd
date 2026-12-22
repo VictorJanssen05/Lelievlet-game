@@ -1,0 +1,107 @@
+extends SceneTree
+## Headless test voor ArrivalScorer (1-5 sterren, WSA 1-4, snelheidsscore & verbetertips)
+## + "Probeer zelf"-modus UI (uitlegkaart linksboven & onderbalk weg, auto-stop met scorekaart).
+## Run: Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_arrival_scorer.gd
+
+var _failures := 0
+
+
+func _assert(cond: bool, msg: String) -> void:
+	print("  [PASS] " if cond else "  [FAIL] ", msg)
+	if not cond:
+		_failures += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _wait(frames: int) -> void:
+	for _i in frames:
+		await process_frame
+
+
+func _run() -> void:
+	print("=== ArrivalScorer & Probeer-zelf Resultaatkaart ===")
+
+	# 1. WSA 4 (5 sterren): superzacht, parallel, eitje speling
+	var r4 := ArrivalScorer.score_dock({
+		"clearance_m": 0.16, "speed_ms": 0.18, "normal_speed_ms": 0.10, "impact_ms": 0.0,
+		"angle_deg": 2.0, "wal": "lager", "main_hoist": 0.0, "jib_hoist": 0.0, "hit_count": 0, "elapsed_s": 42.0,
+	})
+	_assert(int(r4["stars"]) == 5 and int(r4["wsa_level"]) == 4, "Superzachte strakke lagerwal = 5 sterren / WSA 4 (%d★, WSA %d)" % [int(r4["stars"]), int(r4["wsa_level"])])
+	_assert(int(r4["speed_score_pct"]) >= 90, "Snelheidsscore hoog bij 0,18 m/s (%d%%)" % int(r4["speed_score_pct"]))
+
+	# 2. WSA 3 (4 sterren): netjes & beheerst
+	var r3 := ArrivalScorer.score_dock({
+		"clearance_m": 0.50, "speed_ms": 0.32, "normal_speed_ms": 0.25, "impact_ms": 0.22,
+		"angle_deg": 11.0, "wal": "lager", "main_hoist": 0.0, "jib_hoist": 0.0, "hit_count": 1, "elapsed_s": 48.0,
+	})
+	_assert(int(r3["stars"]) == 4 and int(r3["wsa_level"]) == 3, "Nette aanleg = 4 sterren / WSA 3 (%d★, WSA %d)" % [int(r3["stars"]), int(r3["wsa_level"])])
+	_assert((r3["tips"] as Array).size() >= 1, "WSA 3 geeft concrete verbetertips")
+
+	# 3. WSA 2 (2-3 sterren): redelijk maar te verbeteren
+	var r2 := ArrivalScorer.score_dock({
+		"clearance_m": 0.90, "speed_ms": 0.50, "normal_speed_ms": 0.42, "impact_ms": 0.40,
+		"angle_deg": 18.0, "wal": "lager", "main_hoist": 0.0, "jib_hoist": 0.0, "hit_count": 1, "elapsed_s": 55.0,
+	})
+	_assert(int(r2["wsa_level"]) == 2 and int(r2["stars"]) in [2, 3], "Redelijke aanleg = WSA 2 (%d★, WSA %d)" % [int(r2["stars"]), int(r2["wsa_level"])])
+
+	# 4. WSA 1 (1 ster): veel te hard & scheef & zeilen nog op
+	var r1 := ArrivalScorer.score_dock({
+		"clearance_m": 1.60, "speed_ms": 1.20, "normal_speed_ms": 1.00, "impact_ms": 1.05,
+		"angle_deg": 48.0, "wal": "lager", "main_hoist": 1.0, "jib_hoist": 1.0, "hit_count": 3, "elapsed_s": 30.0,
+	})
+	_assert(int(r1["stars"]) == 1 and int(r1["wsa_level"]) == 1, "Harde scheve aanleg = 1 ster / WSA 1 (%d★, WSA %d)" % [int(r1["stars"]), int(r1["wsa_level"])])
+	_assert((r1["tips"] as Array).size() >= 3, "Harde scheve aanleg geeft meerdere duidelijke verbetertips (%d)" % (r1["tips"] as Array).size())
+
+	# 5. Hogerwal (sliplanding): 42° is ideaal (geen hoekstraf!)
+	var rh := ArrivalScorer.score_dock({
+		"clearance_m": 0.20, "speed_ms": 0.16, "normal_speed_ms": 0.10, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "main_hoist": 1.0, "jib_hoist": 1.0, "hit_count": 0, "elapsed_s": 28.0,
+	})
+	_assert(int(rh["stars"]) == 5 and int(rh["wsa_level"]) == 4, "Sliplanding hogerwal onder 42° = 5 sterren / WSA 4 (%d★, WSA %d)" % [int(rh["stars"]), int(rh["wsa_level"])])
+
+	# 6. MOB scoring: rustig & dichtbij aan loef vs snel aan lij
+	var rm4 := ArrivalScorer.score_mob({"dist_m": 1.2, "speed_ms": 0.25, "windward_ok": true, "elapsed_s": 60.0})
+	var rm1 := ArrivalScorer.score_mob({"dist_m": 3.5, "speed_ms": 1.10, "windward_ok": false, "elapsed_s": 80.0})
+	_assert(int(rm4["stars"]) == 5 and int(rm4["wsa_level"]) == 4, "Goede MOB = 5 sterren / WSA 4")
+	_assert(int(rm1["stars"]) == 1 and int(rm1["wsa_level"]) == 1, "Snelle MOB aan lij = 1 ster / WSA 1")
+
+	# 7. Scène-integratie in ManoeuvreLab
+	print("-- Scène-integratie: uitleg & onderbalk verborgen + auto-stop scorekaart --")
+	change_scene_to_file("res://scenes/academy/manoeuvre_lab.tscn")
+	await _wait(4)
+	var lab: ManoeuvreLab = current_scene as ManoeuvreLab
+	_assert(lab != null, "ManoeuvreLab geladen")
+	lab.load_manoeuvre_by_id("M12")
+	await _wait(2)
+	_assert(lab._intro_card.visible and lab._bar_panel.visible and not lab._practice_top_btns.visible, "Uitlegmodus toont uitlegkaart en onderbalk")
+
+	lab.start_practice()
+	await _wait(2)
+	_assert(not lab._intro_card.visible and not lab._bar_panel.visible, "Probeer-zelf modus verbergt uitlegkaart linksboven en onderbalk")
+	_assert(lab._practice_top_btns.visible and not lab._result_panel.visible, "Compacte knoppen zichtbaar en scorekaart nog verborgen")
+
+	# Simuleer zachte aankomst vlak naast de steiger -> moet automatisch stoppen & scorekaart tonen!
+	var jc: Vector2 = lab.dock_checker.zone["center"]
+	var jn: Vector2 = lab.dock_checker.zone["normal"]
+	var jd: Vector2 = lab.dock_checker.zone["dir"]
+	var boat_pos := jc + jn * 1.05
+	lab.phys.pos = Vector3(boat_pos.x, lab.phys.pos.y, boat_pos.y)
+	lab.phys.yaw = atan2(-jd.y, jd.x)
+	lab.phys.u = 0.16
+	lab.phys.v = 0.0
+	lab.phys.main_hoist = 0.0
+	lab.phys.jib_hoist = 0.0
+	lab.practice_t = 35.0
+	lab._update_target_prop(35.0, true)
+	_assert(lab.paused and lab._result_panel.visible, "Bij aankomst stopt oefenmodus automatisch en verschijnt scorekaart")
+	_assert(int(lab.last_result.get("stars", 0)) >= 4 and int(lab.last_result.get("wsa_level", 0)) >= 3, "Nette aankomst scoort 4-5 sterren / WSA 3-4 (%s)" % str(lab.last_result.get("wsa_label", "")))
+
+	lab.stop_practice()
+	await _wait(2)
+	_assert(lab._intro_card.visible and lab._bar_panel.visible and not lab._result_panel.visible, "Terug naar uitleg herstelt uitlegkaart en onderbalk")
+
+	print("=== DONE: %d failure(s) ===" % _failures)
+	quit(1 if _failures > 0 else 0)

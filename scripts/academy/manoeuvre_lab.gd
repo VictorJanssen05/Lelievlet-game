@@ -67,6 +67,8 @@ var streamlines_on: bool = false
 var _last_manoeuvre_msg: String = ""
 var practice_mode: bool = false
 var practice_t: float = 0.0
+var _practice_finished: bool = false
+var last_result: Dictionary = {}
 var _coach_status_t: float = 0.0
 
 # Camera-state (0 = Tactiekbord, 1 = Stuurman, 2 = Vrije 3D)
@@ -95,6 +97,14 @@ var _exp_btns: Dictionary = {}
 var _heat_btn: Button
 var _stream_btn: Button
 var _controls_panel: LabControlsPanel
+var _intro_card: PanelContainer
+var _bar_panel: PanelContainer
+var _practice_top_btns: HBoxContainer
+var _result_panel: PanelContainer
+var _res_stars_lbl: Label
+var _res_wsa_lbl: Label
+var _res_speed_lbl: Label
+var _res_tips_lbl: Label
 var _step_row: HBoxContainer
 var _exp_row: HBoxContainer
 var _mode_btn: Button
@@ -285,6 +295,10 @@ func restart_practice_attempt() -> void:
 
 func _reset_practice_boat() -> void:
 	practice_t = 0.0
+	_practice_finished = false
+	last_result = {}
+	if _result_panel != null:
+		_result_panel.visible = false
 	acc = 0.0
 	_last_manoeuvre_msg = ""
 	_coach_status_t = 0.0
@@ -470,6 +484,8 @@ func _on_boat_impact(speed: float, what: String, point: Vector2) -> void:
 	_last_manoeuvre_msg = "Tegen steiger: %.2f m/s (%.1f km/u)" % [spd, spd * 3.6]
 	if dock_checker != null:
 		dock_checker.report_impact(speed, what, point)
+	if practice_mode and not _practice_finished and practice_t >= 1.5 and dock_checker != null and dock_checker.kind == "dock":
+		_finish_practice_attempt()
 
 
 func _setup_target_prop(with_collision: bool) -> void:
@@ -580,14 +596,100 @@ func _update_target_prop(t: float, in_practice: bool) -> void:
 		dock_clearance.update(Vector2(phys.pos.x, phys.pos.z), fn, vel2, _dock_jetty, _dock_normal, _dock_dir, t)
 	if dock_checker.kind == "dock":
 		target_props.set_zone_level(0, -1 if dock_checker.is_done() else dock_checker.level())
+	if in_practice and not _practice_finished and t >= 1.5:
+		if dock_checker.kind == "dock" and dock_clearance != null:
+			var dp_zone: Dictionary = dock_checker.zone
+			var d_center: Vector2 = dp_zone["center"]
+			var d_len := float(dp_zone.get("length", 16.0))
+			var along := absf((Vector2(phys.pos.x, phys.pos.z) - d_center).dot(_dock_dir))
+			var spd_now := sqrt(phys.u * phys.u + phys.v * phys.v)
+			if dock_checker.is_done() or (along <= d_len * 0.65 and dock_clearance.last_clearance_m <= 1.2 and spd_now <= 0.95):
+				_finish_practice_attempt()
+		elif dock_checker.kind == "mob":
+			var m_center: Vector2 = dock_checker.zone["center"]
+			var dist_m := Vector2(phys.pos.x, phys.pos.z).distance_to(m_center)
+			var spd_m := sqrt(phys.u * phys.u + phys.v * phys.v)
+			if dock_checker.is_done() or (dist_m <= 2.8 and spd_m <= 0.85):
+				_finish_practice_attempt()
 	if in_practice and dock_checker.is_done() and not _dock_reported_done:
 		_dock_reported_done = true
-		var msg := "Drenkeling opgepikt! Top!" if dock_checker.kind == "mob" else "Aangelegd (%d/3 sterren)!" % dock_checker.grade()
+		var msg := "Drenkeling opgepikt! Top!" if dock_checker.kind == "mob" else "Aangelegd (%d/5 sterren)!" % int(last_result.get("stars", 3))
 		_last_manoeuvre_msg = msg
 		if coach != null:
 			coach.status_message = msg
 			coach.record_quiz_pass()
 			_coach_status_t = 5.0
+
+
+func _finish_practice_attempt() -> void:
+	if _practice_finished or dock_checker == null:
+		return
+	_practice_finished = true
+	paused = true
+	var res: Dictionary = {}
+	if dock_checker.kind == "dock" and dock_clearance != null:
+		var s := dock_clearance.summary()
+		var dp_zone: Dictionary = dock_checker.zone
+		res = ArrivalScorer.score_dock({
+			"clearance_m": float(s["clearance_m"]),
+			"min_clearance_m": float(s["min_clearance_m"]),
+			"speed_ms": float(s["speed_ms"]),
+			"normal_speed_ms": float(s["normal_speed_ms"]),
+			"impact_ms": float(s["max_normal_impact_kmh"]) / 3.6,
+			"angle_deg": float(s["angle_to_dock_deg"]),
+			"wal": str(dp_zone.get("wal", "lager")),
+			"main_hoist": phys.main_hoist,
+			"jib_hoist": phys.jib_hoist,
+			"hit_count": int(s["hit_count"]),
+			"elapsed_s": practice_t,
+		})
+	else:
+		var m_center: Vector2 = dock_checker.zone["center"]
+		var rel := Vector2(phys.pos.x, phys.pos.z) - m_center
+		var f3 := phys.get_forward_xz()
+		var fn := Vector2(f3.x, f3.z).normalized()
+		var cas_stbd := (-rel).dot(Vector2(-fn.y, fn.x))
+		var twa := rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
+		var windward_ok := (twa < 0.0 and cas_stbd < 0.0) or (twa > 0.0 and cas_stbd > 0.0)
+		res = ArrivalScorer.score_mob({
+			"dist_m": rel.length(),
+			"speed_ms": sqrt(phys.u * phys.u + phys.v * phys.v),
+			"windward_ok": windward_ok,
+			"elapsed_s": practice_t,
+		})
+	last_result = res
+	if coach != null and not _dock_reported_done and int(res.get("stars", 1)) >= 2:
+		_dock_reported_done = true
+		coach.record_quiz_pass()
+	_show_result_panel(res)
+	_update_playback_ui()
+
+
+func _show_result_panel(res: Dictionary) -> void:
+	if _result_panel == null:
+		return
+	var stars := int(res.get("stars", 1))
+	_res_stars_lbl.text = "%s   (%d / 5 sterren)" % [ArrivalScorer.star_text(stars), stars]
+	_res_wsa_lbl.text = "Niveau: %s — %s" % [str(res.get("wsa_label", "")), str(res.get("summary", ""))]
+	var spd_pct := int(res.get("speed_score_pct", 0))
+	var eff_ms := float(res.get("eff_speed_ms", 0.0))
+	var imp_ms := float(res.get("impact_ms", 0.0))
+	var elapsed := float(res.get("elapsed_s", 0.0))
+	var imp_txt := (" · botsing: %.2f m/s" % imp_ms) if imp_ms > 0.05 else ""
+	if str(res.get("kind", "dock")) == "mob":
+		_res_speed_lbl.text = "Snelheidsscore: %d%% (%.2f m/s / %.1f km/u) · afstand: %.2f m · tijd: %.1f s" % [
+			spd_pct, eff_ms, eff_ms * 3.6, float(res.get("clearance_m", 0.0)), elapsed
+		]
+	else:
+		_res_speed_lbl.text = "Snelheidsscore: %d%% (%.2f m/s / %.1f km/u%s) · speling: %.2f m · hoek: %.0f° · tijd: %.1f s" % [
+			spd_pct, eff_ms, eff_ms * 3.6, imp_txt, float(res.get("clearance_m", 0.0)), float(res.get("angle_deg", 0.0)), elapsed
+		]
+	var tips: Array = res.get("tips", [])
+	var lines := "Wat je nog kon verbeteren:\n"
+	for tip in tips:
+		lines += "• " + str(tip) + "\n"
+	_res_tips_lbl.text = lines.strip_edges()
+	_result_panel.visible = true
 
 
 func _process(delta: float) -> void:
@@ -781,16 +883,28 @@ func _build_ui() -> void:
 	root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_layer.add_child(root_ctrl)
 
-	# Linksboven: Stap-tekstkaart + Experiment-knoppen
-	var card := PanelContainer.new()
-	card.position = Vector2(16, 16)
-	card.custom_minimum_size = Vector2(460, 0)
-	card.add_theme_stylebox_override("panel", _box(COL_PANEL, 12, 14))
-	root_ctrl.add_child(card)
+	# Linksboven: Stap-tekstkaart + Experiment-knoppen (verborgen in "Probeer zelf"-modus!)
+	_intro_card = PanelContainer.new()
+	_intro_card.position = Vector2(16, 16)
+	_intro_card.custom_minimum_size = Vector2(460, 0)
+	_intro_card.add_theme_stylebox_override("panel", _box(COL_PANEL, 12, 14))
+	root_ctrl.add_child(_intro_card)
 
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", 6)
-	card.add_child(cv)
+	_intro_card.add_child(cv)
+
+	# Compacte knoppen linksboven voor "Probeer zelf"-modus (zonder uitlegkaart!)
+	_practice_top_btns = HBoxContainer.new()
+	_practice_top_btns.position = Vector2(16, 16)
+	_practice_top_btns.add_theme_constant_override("separation", 6)
+	_practice_top_btns.visible = false
+	root_ctrl.add_child(_practice_top_btns)
+	var back_btn := _btn("← Terug naar uitleg", stop_practice)
+	_style_btn(back_btn, true)
+	_practice_top_btns.add_child(back_btn)
+	_practice_top_btns.add_child(_btn("Opnieuw (R)", restart_practice_attempt))
+	_practice_top_btns.add_child(_btn("Menu (Esc)", func(): PauzeMenu.open_voor(self)))
 
 	var head := HBoxContainer.new()
 	cv.add_child(head)
@@ -870,19 +984,54 @@ func _build_ui() -> void:
 	_coach_checklist_box.add_theme_constant_override("separation", 2)
 	coach_v.add_child(_coach_checklist_box)
 
-	# Onderin: Afspeelbalk + Tijdlijn + Camera- & Laag-knoppen
-	var bar_panel := PanelContainer.new()
-	bar_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar_panel.offset_left = 16
-	bar_panel.offset_right = -16
-	bar_panel.offset_top = -124
-	bar_panel.offset_bottom = -14
-	bar_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, 12, 10))
-	root_ctrl.add_child(bar_panel)
+	# Onderin: Afspeelbalk + Tijdlijn + Camera- & Laag-knoppen (verborgen in "Probeer zelf"-modus!)
+	_bar_panel = PanelContainer.new()
+	_bar_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_bar_panel.offset_left = 16
+	_bar_panel.offset_right = -16
+	_bar_panel.offset_top = -124
+	_bar_panel.offset_bottom = -14
+	_bar_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, 12, 10))
+	root_ctrl.add_child(_bar_panel)
 
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 6)
-	bar_panel.add_child(bv)
+	_bar_panel.add_child(bv)
+
+	# Resultaatkaart midden in beeld bij voltooien van aanleg/MOB in "Probeer zelf"-modus
+	_result_panel = PanelContainer.new()
+	_result_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_result_panel.offset_left = -260
+	_result_panel.offset_right = 260
+	_result_panel.offset_top = -165
+	_result_panel.offset_bottom = 165
+	_result_panel.add_theme_stylebox_override("panel", _box(Color(0.06, 0.09, 0.16, 0.95), 14, 18))
+	_result_panel.visible = false
+	root_ctrl.add_child(_result_panel)
+
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 8)
+	_result_panel.add_child(rv)
+	rv.add_child(_label("RESULTAAT AANLEGMANOEUVRE", 13, COL_ACCENT))
+	_res_stars_lbl = _label("★★★★★   (5 / 5 sterren)", 26, Color(1.0, 0.84, 0.25))
+	rv.add_child(_res_stars_lbl)
+	_res_wsa_lbl = _label("", 15, COL_TIP_GOOD)
+	_res_wsa_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rv.add_child(_res_wsa_lbl)
+	_res_speed_lbl = _label("", 13, Color.WHITE)
+	_res_speed_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rv.add_child(_res_speed_lbl)
+	_res_tips_lbl = _label("", 13, COL_DIM)
+	_res_tips_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_res_tips_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rv.add_child(_res_tips_lbl)
+	var rbtn_row := HBoxContainer.new()
+	rbtn_row.add_theme_constant_override("separation", 8)
+	rv.add_child(rbtn_row)
+	var retry_b := _btn("Opnieuw proberen (R)", restart_practice_attempt)
+	_style_btn_color(retry_b, COL_PRACTICE)
+	rbtn_row.add_child(retry_b)
+	rbtn_row.add_child(_btn("Terug naar uitleg", stop_practice))
 
 	# Rij 1: klikbare stap-knoppen + voortgangsbalk
 	_step_row = HBoxContainer.new()
@@ -1051,8 +1200,22 @@ func _update_mode_ui() -> void:
 		else:
 			_mode_btn.text = "Nu jij! (Oefenen)"
 			_style_btn_color(_mode_btn, COL_PRACTICE)
+	if _intro_card != null:
+		_intro_card.visible = not practice_mode
+	if _practice_top_btns != null:
+		_practice_top_btns.visible = practice_mode
+	if _bar_panel != null:
+		_bar_panel.visible = not practice_mode
+	if _result_panel != null and not practice_mode:
+		_result_panel.visible = false
 	if _coach_panel != null:
 		_coach_panel.visible = practice_mode
+		if practice_mode:
+			_coach_panel.offset_top = -230
+			_coach_panel.offset_bottom = -16
+		else:
+			_coach_panel.offset_top = -350
+			_coach_panel.offset_bottom = -136
 	if _step_row != null:
 		_step_row.visible = not practice_mode
 	if _exp_row != null:

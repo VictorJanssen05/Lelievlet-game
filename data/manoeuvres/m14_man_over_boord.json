@@ -37,38 +37,38 @@
     },
     {
       "t_start": 14.0,
-      "t_end": 33.0,
+      "t_end": 30.0,
       "titel": "2. Oploeven aan de wind",
       "tekst": "Trek het grootzeil rustig aan (druk in het zeil houden!) en loef op tot hoog aan de wind (~55°). Vaar 2-3 bootlengtes (~12-16 m) door tot je de drenkeling dwars over je schip kunt peilen.",
       "camera_preset": "tactiekbord",
       "controls_hint": "2. Oploeven tot hoog aan de wind (55°) · 2-3 bootlengtes doorvaren",
       "demo_actions": [
         {"type": "hold_twa", "t_from": 14.0, "t_to": 20.0, "twa_start_deg": 150.0, "twa_end_deg": 55.0, "sheet_start": 0.65, "sheet_end": 0.25, "jib_sheet_start": 0.60, "jib_sheet_end": 0.26, "jib_mode": "normal", "board": 1.0, "auto_hike": true},
-        {"type": "hold_twa", "t_from": 20.0, "t_to": 33.0, "twa_deg": 55.0, "sheet": 0.25, "jib_sheet": 0.26, "jib_mode": "normal", "board": 1.0, "auto_hike": true}
+        {"type": "hold_twa", "t_from": 20.0, "t_to": 30.0, "twa_deg": 55.0, "sheet": 0.25, "jib_sheet": 0.26, "jib_mode": "normal", "board": 1.0, "auto_hike": true}
       ]
     },
     {
-      "t_start": 33.0,
-      "t_end": 46.0,
+      "t_start": 30.0,
+      "t_end": 43.0,
       "titel": "3. Dwarspeiling & overstag",
       "tekst": "Zodra de drenkeling dwars (90°) of iets achterlijker dan dwars ligt, ga je overstag! Daarna direct rustig aanspringen: grootzeil en fok heel geleidelijk aantrekken met recht roer zodat de boot zonder verlijeren snelheid maakt op de sliplijn.",
       "camera_preset": "vrije_3d",
       "controls_hint": "3. Dwarspeiling (90°) → Overstag → Aanspringen op de sliplijn",
       "demo_actions": [
-        {"type": "tack", "t_from": 33.0, "t_to": 42.5, "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -42.0},
-        {"type": "hold_twa", "t_from": 42.5, "t_to": 46.0, "twa_deg": -55.0, "sheet_start": 0.50, "sheet_end": 0.26, "jib_sheet_start": 0.50, "jib_sheet_end": 0.26, "jib_mode": "normal", "board": 1.0}
+        {"type": "tack", "t_from": 30.0, "t_to": 39.5, "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -42.0},
+        {"type": "hold_twa", "t_from": 39.5, "t_to": 43.0, "twa_deg": -55.0, "sheet_start": 0.50, "sheet_end": 0.26, "jib_sheet_start": 0.50, "jib_sheet_end": 0.26, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
-      "t_start": 46.0,
-      "t_end": 92.0,
+      "t_start": 43.0,
+      "t_end": 86.0,
       "titel": "4. Sliplijn & oppakken",
       "tekst": "Vaar nog een mooi eind in een rechte aan-de-windse sliplijn terug naar de drenkeling! Rem rustig af door de zeilen killend bij te houden (geen opschieter!), tot je bijna stil ligt met de drenkeling aan de loefzijde (hoge kant) achter de zijstag.",
       "camera_preset": "stuurman",
       "controls_hint": "4. Sliplijn killend bij → bijna stil naast de man aan loef achter zijstag",
       "demo_actions": [
-        {"type": "hold_twa", "t_from": 46.0, "t_to": 69.0, "twa_deg": -58.0, "sheet": 0.28, "jib_sheet": 0.28, "jib_mode": "normal", "board": 1.0},
-        {"type": "hold_twa", "t_from": 69.0, "t_to": 92.0, "twa_start_deg": -58.0, "twa_end_deg": -44.0, "sheet_start": 0.44, "sheet_end": 0.78, "jib_sheet_start": 0.44, "jib_sheet_end": 0.76, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "t_from": 43.0, "t_to": 58.0, "twa_deg": -58.0, "sheet": 0.28, "jib_sheet": 0.28, "jib_mode": "normal", "board": 1.0},
+        {"type": "hold_twa", "t_from": 58.0, "t_to": 86.0, "twa_start_deg": -58.0, "twa_end_deg": -46.0, "sheet_start": 0.45, "sheet_end": 0.78, "jib_sheet_start": 0.45, "jib_sheet_end": 0.76, "jib_mode": "normal", "board": 1.0}
       ]
     }
   ],

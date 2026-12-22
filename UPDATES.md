@@ -48,6 +48,23 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Probeer-zelf modus (uitleg & onderbalk weg, 1–5 sterren + WSA 1–4) & M11/M12/M14 opnieuw geijkt
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - Nieuwe module `scripts/academy/arrival_scorer.gd` (`ArrivalScorer`): beoordeelt aanleg- en MOB-pogingen met **1–5 sterren**, **WSA-niveau 1–4** (WSA 1 = ruim/hard toegestaan, WSA 4 = superzacht & strak), **aankomstsnelheid-score (%)** en concrete verbetertips. Bij hogerwal is `~25°–58°` (sliplanding) ideaal zonder hoekstraf.
+  - `scripts/academy/manoeuvre_lab.gd`:
+    - In de **Probeer zelf (`practice_mode`)**-modus zijn de grote uitlegkaart linksboven (`_intro_card`) en de onderste balk (`_bar_panel`) verborgen voor veel meer zicht; linksboven staan alleen compacte knoppen (*Terug naar uitleg*, *Opnieuw*, *Menu*).
+    - Zodra je in de buurt van de steiger (of drenkeling) komt of de steiger raakt, stopt de oefenmodus automatisch en toont de **resultaatkaart** met 1–5 sterren, WSA-niveau, aankomstsnelheid en verbetertips.
+  - `M11`, `M12` en `M14` opnieuw gekalibreerd op de **nieuwste physics + echte plas (`plas.json`)**:
+    - `M11` (Hogerwal): **`0,16 m`** speling (min `0,16 m`), **`0,28 m/s`** (`0,14 m/s` loodrecht), `TWA 33,9°..50,2°`.
+    - `M12` (Lagerwal): `32,1 m` startafstand, **`0,15 m`** speling (min `0,15 m`), **`+91,6°`** (**`1,6°`** parallel!), **`0,30 m/s`** (**`0,10 m/s`** loodrecht), `7,9 s` strijken, `4,9 s` grootzeil oprollen, `179,5°` fok strijken, `2,9 s` fok oprollen.
+    - `M14` (MOB): **`0,53 m`** aan loef (`TWA -52,3°`, `0,69 m/s`), geen gijp.
+  - Nieuwe headless test `tests/test_arrival_scorer.gd` (+ `arrival_scorer.gd.uid`).
+- **Gewijzigde bestanden:** `scripts/academy/arrival_scorer.gd`, `scripts/academy/arrival_scorer.gd.uid`, `scripts/academy/manoeuvre_lab.gd`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `data/manoeuvres/m14_man_over_boord.json`, `tests/test_arrival_scorer.gd`, `UPDATES.md`.
+- **Getest:** headless `test_arrival_scorer.gd` (0 fouten), `test_manoeuvre_lab.gd` (0 fouten), `test_instructor_coach.gd` (0 fouten), `test_manoeuvre_clearance.gd` op echte `plas.json` (ALL PASS, 0 fouten).
+
+---
+
 ### 2026-12-22 — De lelieschouw (Casper, met Claude)
 - **Drie lelieschouwen aan onze steiger**, zoals op Caspers satellietfoto: twee op de laatste plekken voor de dwarse tak (Poseidon 72 en Schouw 71) en één op de kopse kant, langszij aan de buitenkant van die tak. Gebouwd uit Caspers Rhino-model, met de kleuren van zijn foto's.
 - **Verschoven:** de zes vletten met een naam liggen dichter bij het gebouw (was 21,3 t/m 34,3 m van de kade, nu 18,0 t/m 30,0 m, met 2,4 m tussen de harten) en de Thor 0,8 m. De reservevletten, de Avontuur en Stella Maris liggen waar ze lagen.
@@ -73,6 +90,8 @@
 - **Wat:** de zwevende tekst "W: Loop over de loopplank aan boord van de Avontuur" is weg op verzoek van Casper; de loopplank ligt er nog gewoon. De aanwijzingen bij de deur (E) en het stuurwiel (Enter) blijven.
 - **Werkpakket:** buiten de WP's. **Bestanden:** `scripts/gameplay/avontuur_lopen.gd`, `tests/test_avontuur_varen.gd`.
 - **Getest:** `test_avontuur_varen`, `test_vloot` groen.
+
+---
 
 ### 2026-12-22 — Ook gave verf schuren en opnieuw verven (Casper, met Claude)
 - **Oorzaak:** bij het klussen deed de linkermuisknop niets als je vlet geen schram had.
