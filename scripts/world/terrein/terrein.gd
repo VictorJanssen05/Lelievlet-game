@@ -99,7 +99,7 @@ func _vlonder_en_helling() -> void:
 		var z: float = MaasgroepSite.SLIP_A - MaasgroepSite.SCHETS_A + MaasgroepSite.SLIP_SPOOR * k
 		# U-profiel: twee staande randen waar het wiel tussen loopt
 		for r in [-0.11, 0.11]:
-			b.balk(Vector3(kop - 0.6, 0.02, z + r), Vector3(kop, 0.02, z + r), 0.02, 0.05, roest)
+			b.balk(Vector3(MaasgroepSite.VLAGGENMAST_D, 0.02, z + r), Vector3(kop, 0.02, z + r), 0.02, 0.05, roest)
 			b.balk(Vector3(kop, 0.02, z + r), Vector3(eind, diep + 0.02, z + r), 0.02, 0.05, roest)
 	# het Langepad langs de poort, en de poort zelf (opengeslagen vleugels)
 	b.doos(-52.0, -48.6, -0.02, 0.01, -14.0, 32.0, m.asfalt)

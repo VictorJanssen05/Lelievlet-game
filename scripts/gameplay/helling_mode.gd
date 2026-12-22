@@ -14,6 +14,7 @@ const BOX_HOEK := 0.52             # rad (30 graden) uit de richting van de rail
 const BOX_V := 1.4                 # m/s, sneller vaar je de kar voorbij
 const TOUW_R := 1.6
 const TOUW_LANG := 11.0            # m van de kar tot de voorste trekker
+const NAAST := 0.62                # m naast het hart van de rails: daar staat de vlaggenmast
 const TUSSEN := 1.1                # m tussen de trekkers
 
 ## Kracht en vermogen. Omhoog: gewicht langs de helling + rolweerstand. Een mens levert kort ~250 W; de snelheid is
@@ -33,6 +34,7 @@ var site: MaasgroepSite
 var kar: HellingKar
 var hulp: HellingHulp
 var beeld := HellingBeeld.new()
+var loods := LoodsMode.new()       # de kar los van de rails: over het erf duwen en in de botenloods parkeren
 var kar_d := HellingKar.D_ONDER
 var kar_v := 0.0                   # m/s, + = de kant op
 var vast := false
@@ -60,6 +62,7 @@ func setup(m: Node) -> void:
 	_bel = HellingHulp.bel()
 	main.walker.sailor.add_child(_bel)
 	main.phys.water_override = site.in_slipgeul
+	loods.setup(self, sb)
 
 
 # ------------------------------------------------------------------ vragen
@@ -68,15 +71,27 @@ func in_gebruik() -> bool:
 	return vast or trekt
 
 
-## Plaats i aan het touw (0 = jij), als (a, d); om en om links en rechts van het touw.
+## Heb jij het touw of de kar vast? Dan zet deze node je poppetje neer.
+func bezig() -> bool:
+	return trekt or loods.duwt
+
+
+## Staat je eigen vlet geparkeerd op een plek in de botenloods? (Welke plek: loods.mijn_plek.)
+func binnen_geparkeerd() -> bool:
+	return loods.mijn_plek >= 0
+
+
+## Plaats i aan het touw (0 = jij), als (a, d); om en om links en rechts van het touw. Jullie lopen naast de vlaggenmast.
 func plek(i: int) -> Vector2:
-	return Vector2(MaasgroepSite.SLIP_A + (0.24 if i % 2 == 0 else -0.24), kar_d - TOUW_LANG - TUSSEN * i)
+	return Vector2(MaasgroepSite.SLIP_A + NAAST + (0.24 if i % 2 == 0 else -0.24), kar_d - TOUW_LANG - TUSSEN * i)
 
 
 ## Afstand van een wandelaar tot het deel van het touw dat op de kant ligt.
 func touw_afstand(p: Vector3) -> float:
+	if loods.vrij:
+		return INF
 	var l := site.to_local(p.x, p.z)
-	return l.distance_to(Vector2(MaasgroepSite.SLIP_A, clampf(l.y, kar_d - TOUW_LANG - 1.5, minf(kar_d - 3.2, float(MaasgroepSite.INLET[2])))))
+	return l.distance_to(Vector2(MaasgroepSite.SLIP_A + NAAST * 0.5, clampf(l.y, kar_d - TOUW_LANG - 1.5, minf(kar_d - 3.2, float(MaasgroepSite.INLET[2])))))
 
 
 ## Ligt een vlet op (a, d) met deze koers en vaart in de hitbox van de kar?
@@ -114,6 +129,8 @@ func _gelicht(d: float) -> float:
 
 # ------------------------------------------------------------------ invoer
 func handle_key(ev: InputEventKey) -> bool:
+	if loods.duwt:
+		return loods.handle_key(Toetsen.code(ev))
 	if not trekt:
 		return false
 	var code := Toetsen.code(ev)
@@ -155,8 +172,8 @@ func roep() -> void:
 	if _roep_t > 0.0:
 		return
 	_roep_t = 3.0
-	var n := hulp.roep(plek(0), plek)
-	_bel.text = "WIE HELPT ER EVEN TREKKEN?!" if hulp.aan_touw() + hulp.onderweg() == n else "WIE NOG MEER?!"
+	var n := hulp.roep(loods.plek(0), loods.plek, LoodsMode.HELPERS) if loods.duwt else hulp.roep(plek(0), plek)
+	_bel.text = ("WIE HELPT ER EVEN DUWEN?!" if loods.duwt else "WIE HELPT ER EVEN TREKKEN?!") if hulp.aan_touw() + hulp.onderweg() == n else "WIE NOG MEER?!"
 	_bel_t = 2.5
 	if n == 0:
 		main.hud.flash_tip("Er is niemand meer in de buurt die je hoort." if hulp.aan_touw() + hulp.onderweg() > 0 else "Niemand hoort je.")
@@ -166,6 +183,9 @@ func roep() -> void:
 
 # ------------------------------------------------------------------ elke rekenstap (60 Hz)
 func physics(dt: float) -> void:
+	loods.physics(dt)
+	if loods.vrij:
+		return
 	if vast and _boot_weg():
 		_geef_vrij()
 	if vast and main.walker.moor == null:
@@ -239,7 +259,7 @@ func _rij(dt: float) -> void:
 	if not trekt or was == kar_d:
 		return
 	if kar_d == HellingKar.D_BOVEN:
-		main.hud.flash_tip("De vlet staat op de kant! Te water laten: pak het touw en houd %s vast." % Toetsen.naam("loop_achter") if vast else "De lege kar staat op de kant.", 7.0)
+		main.hud.flash_tip("De vlet staat op de kant! E bij de kar: naar de loods duwen." if vast else "De lege kar staat op de kant.", 7.0)
 		laat_los(true)
 	elif kar_d == HellingKar.D_ONDER:
 		main.hud.flash_tip("De vlet drijft weer. Stap in met Enter en gooi los met 9." if vast else "De kar staat klaar onder water.", 7.0)
@@ -298,7 +318,10 @@ func update_visual(dt: float) -> void:
 	var w: Walker = main.walker
 	if trekt and (not w.on_foot or w.p.distance_to(_mijn_p) > 0.5):      # weggehaald (terug naar de steiger, parkoers)
 		laat_los()
-	kar.zet(kar_d)
+	if loods.duwt and not w.on_foot:
+		loods.laat_los()
+	if not loods.vrij:
+		kar.zet(kar_d)
 	if droog:      # niemand aan boord op de helling (BoatBuilder zet ze elk beeldje weer neer)
 		for c: Dictionary in main.player_boat["parts"]["crew"]:
 			(c["node"] as Node3D).visible = false
@@ -307,12 +330,16 @@ func update_visual(dt: float) -> void:
 	_bel.visible = _bel_t > 0.0 and w.on_foot
 	# Niet door de kar of de vlet heen lopen
 	site.losse_blokken = []
-	if kar_d < -8.0:
+	loods.werk_bij(dt)
+	if kar_d < -8.0 and not loods.vrij:
 		var half := 2.75 if vast else 1.4
 		site.losse_blokken = [{"name": "kar", "a0": MaasgroepSite.SLIP_A - 1.0, "a1": MaasgroepSite.SLIP_A + 1.0, "d0": kar_d - half, "d1": kar_d + half}]
 	var hand := MaasgroepSite.QUAY_H + 0.98
 	var bezet := trekt or hulp.aan_touw() > 0
-	beeld.lijn(self, bezet, hand)
+	if loods.vrij:
+		beeld.leeg()
+	else:
+		beeld.lijn(self, bezet, hand)
 	if trekt:
 		_mijn_plek()
 		w.sailor.global_position = w.p
@@ -325,12 +352,18 @@ func update_visual(dt: float) -> void:
 			var d0 := plek(0).y
 			w.sailor.reach(0, beeld.punt(d0 + 0.62))
 			w.sailor.reach(1, beeld.punt(d0 + 0.38))
-	hulp.update(dt, w.t, plek, kar_v, _kracht, beeld.punt)
+	if loods.vrij:
+		hulp.update(dt, w.t, loods.plek, loods.v, 0.0, beeld.punt, true, HellingKar.voorkant(loods.hoek))
+	else:
+		hulp.update(dt, w.t, plek, kar_v, _kracht, beeld.punt)
 	_bord()
 
 
 func _bord() -> void:
-	beeld.hoogte(0.80 if trekt else 0.62)
+	beeld.hoogte(0.80 if bezig() else 0.62)
+	if loods.duwt:
+		beeld.bord(loods.tekst(), loods.knoppen())
+		return
 	if trekt:
 		var n := 1 + hulp.aan_touw()
 		var wie := "Je trekt alleen" if n == 1 else "Jullie trekken met z'n %d" % n

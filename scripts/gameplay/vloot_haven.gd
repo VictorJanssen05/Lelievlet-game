@@ -39,20 +39,40 @@ func _bouw(l: Dictionary) -> void:
 	g.name = "Vloot_" + str(Vloot.BOTEN[int(l["i"])]["naam"])
 	add_child(g)
 	l["group"] = g
+	if in_loods(l):
+		kaal(g)
 	_plaats(l, 0.0)
 
 
 func _plaats(l: Dictionary, t: float) -> void:
 	var g: Node3D = l["group"]
 	var x := float(l["x"]); var z := float(l["z"])
+	if in_loods(l):      # op bokken in de botenloods
+		g.position = Vector3(x, LoodsMode.BOOT_Y, z)
+		g.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
+		return
 	g.position = Vector3(x, main.env.water_height(x, z, t) + 0.04, z)
 	g.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
+
+
+## Staat deze vlet op een plek in de botenloods (LoodsMode)?
+static func in_loods(l: Dictionary) -> bool:
+	return int(l.get("loods", -1)) >= 0
+
+
+## Alleen de romp: in de loods gaan mast, zeilen, roer en zwaard eraf.
+static func kaal(g: Node3D) -> void:
+	for c in g.get_children():
+		if c is Node3D and not c.name.begins_with("vhull"):
+			(c as Node3D).visible = false
 
 
 ## Botsing van de afgemeerde vletten (zelfde capsules als de steigers), voor de fysica van jouw boot.
 func obstakels() -> Array:
 	var uit: Array = []
 	for l: Dictionary in liggers:
+		if in_loods(l):
+			continue
 		uit.append(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"])))
 	return uit
 
@@ -72,7 +92,7 @@ func naast(p: Vector3) -> int:
 ## Afstand van p tot de kiellijn van vlet k (INF als je te hoog of te laag staat).
 func afstand(k: int, p: Vector3) -> float:
 	var l: Dictionary = liggers[k]
-	if absf(p.y - 0.3) > 1.8:
+	if in_loods(l) or absf(p.y - 0.3) > 1.8:
 		return INF
 	var f := Vector2(sin(float(l["hdg"])), -cos(float(l["hdg"])))
 	var rel := Vector2(p.x - float(l["x"]), p.z - float(l["z"]))
@@ -86,6 +106,8 @@ func wissel(k: int, moor: Dictionary) -> void:
 	var plek := {"x": float(l["x"]), "z": float(l["z"]), "hdg": float(l["hdg"])}
 	l["i"] = mijn
 	l["x"] = float(moor["x"]); l["z"] = float(moor["z"]); l["hdg"] = float(moor["hdg"])
+	l["loods"] = int(moor.get("loods", -1))
+	moor.erase("loods")
 	_bouw(l)
 	mijn = nieuw
 	builder.restyle(main.player_boat, Vloot.opties(mijn))

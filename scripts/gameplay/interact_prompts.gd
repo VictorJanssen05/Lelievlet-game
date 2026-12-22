@@ -81,12 +81,17 @@ func _find() -> Dictionary:
 	var bd := 1e9
 	# Het touw van de botenkar
 	if w.helling != null:
-		if w.helling.trekt:
+		if w.helling.bezig():
 			return {}
 		var hd: float = w.helling.touw_afstand(p)
 		if hd < HellingMode.TOUW_R:
 			bd = hd
 			best = {"key": "E", "text": "Touw van de kar pakken", "pos": p + Vector3(0, 2.1, 0), "act": w.helling.pak_touw}
+		# De kar duwen, een vlet uit de loods halen, de schuifdeuren
+		var la: Dictionary = w.helling.loods.aanwijzing(p)
+		if not la.is_empty() and float(la["afstand"]) < bd:
+			bd = la["afstand"]
+			best = la
 	# Schuifdeur van de loods
 	var dl := site.to_world(float(MaasgroepSite.SHED["a0"]), float(MaasgroepSite.SHED["door_d"]))
 	var dd := Vector2(p.x - dl.x, p.z - dl.y).length()
@@ -120,7 +125,7 @@ func _find() -> Dictionary:
 		var ta: Dictionary = w.thor.aanwijzing()
 		if not ta.is_empty():
 			return ta
-	if bool(w.near) and best.is_empty():
+	if bool(w.near) and best.is_empty() and not (w.helling != null and w.helling.droog):
 		best = {"key": "Enter", "text": "Instappen", "pos": main.phys.pos + Vector3(0, 1.6, 0), "act": Callable()}
 	return best
 

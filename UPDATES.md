@@ -48,6 +48,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Vlet de botenloods in rijden, vlaggenmast en helling opgeruimd (Casper, met Claude)
+- **Botenloods:** de begane grond van het hoofdgebouw is nu van binnen gemaakt naar Caspers foto's: schuifdeuren (E), rode stijlen en balken, masten en ladder aan het plafond, riemen, verfkast, werkbank, olievat, ramen. De losse rommel is weggelaten.
+- **Naar binnen rijden (Vrij rondzeilen):** staat de vlet op de kar op de kant, loop er dan heen en druk op E. W/S = rijden, A/D = draaien, spatie = hulp roepen (hooguit vijf scouts duwen mee). Binnen zet E hem op een van de drie plekken, op bokken en zonder mast, zeilen, roer en zwaard. De kar gaat terug naar de helling. Bij een geparkeerde vlet zet E hem weer op de kar.
+- **Helling:** de drijvende steiger (houten planken en palen) in het haventje is weg. In de RIB stap je nu vanaf de kade.
+- **Vlaggenmast:** staat precies tussen de rails achter op het beton, met de Nederlandse vlag aan de gaffel en een blauwe scoutingvlag aan de ra. De witte lelie daarop is een gok: op de foto is het embleem niet te zien. De kar stopt met de boeg net voor de mast; de trekkers lopen erlangs.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/loods_mode.gd`, `scripts/world/botenloods.gd`, `tests/test_botenloods.gd`; gewijzigd o.a. `helling_mode.gd`, `helling_hulp.gd`, `helling_beeld.gd`, `helling_kar.gd`, `maasgroep_site.gd`, `maasgroep_builder.gd`, `vloot_haven.gd`, `binnen_camera.gd`, `interact_prompts.gd`, `hoofdgebouw.gd`, `bijgebouwen.gd`, `vlag.gdshader`, `test_loods.gd` (instappen in de RIB vanaf de kade, omdat de steiger weg is).
+- **Getest:** `test_botenloods` (nieuw, ook in de build), `test_helling`, `test_loods`, `test_kade` (het hoofdgebouw is nu hol, dus de test kijkt naar de muren en de dichte deuren), `test_walker`, `test_tender`, `test_thor`, `test_sleep`, `test_wrikken`, `test_pad`, `test_strijken`, `test_dock`, `test_menu`, `test_opstarten`, `test_beeld`, `test_instellingen`, `test_explain`, `test_avontuur_varen`, `test_sail` groen. Beelden naast de foto's gelegd (OpenGL, zonder echt water); nog niet op een echte videokaart.
+- **Let op:** plekken staan in `MaasgroepSite.LOODS_PLEKKEN`, de hoek voor verfspullen in `VERFHOEK`; maten zijn geschat vanaf de foto's. `HellingMode.binnen_geparkeerd()` zegt of je eigen vlet binnen staat. Welke vletten binnen staan, wordt niet bewaard als je het spel afsluit.
+
 ### 2026-12-22 — Vlet via de botenhelling uit het water trekken (Casper, met Claude)
 - **Helling:** in het haventje loopt nu een betonnen vlak met twee rails tot 1,5 m onder water, naar Caspers foto's. De kar heeft vier wielen, houten balken en een sleepoog. De paaltjes op de hoeken staan niet op de foto's: die steken boven water uit, zodat je ziet waar de kar staat.
 - **Zo werkt het (Vrij rondzeilen):** zwaard omhoog (Z), rustig recht de helling in varen; in de hitbox boven de kar ligt de vlet vast. Uitstappen (Enter), touw pakken (E), W = trekken, S = weer laten zakken. Weer in het water: instappen en 9, dan krijg je een duw naar buiten.

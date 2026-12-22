@@ -150,14 +150,13 @@ func _rest_hoofdgebouw() -> void:
 	b.doos(D0 + 0.1, D1, 2.8, 2.95, A0 + 0.1, AM - 0.1, m.vloer)
 	b.doos(DI + 0.1, D1, 2.8, 2.95, AM - 0.2, A1 - 0.1, m.vloer)
 	b.vlak([Vector3(D0, 0, A0), Vector3(D1, 0, A0), Vector3(D1, YE, A0), Vector3(D0, YE, A0)], Vector3(0, 0, -1), m.kiezel)
-	b.vlak([Vector3(-15, 0, A0), Vector3(-15, 0, A1), Vector3(-15, YE, A1), Vector3(-15, YR, AM), Vector3(-15, YE, A0)], Vector3(-1, 0, 0), m.binnen)
+	b.vlak([Vector3(-15, YE, A1), Vector3(-15, YR, AM), Vector3(-15, YE, A0)], Vector3(-1, 0, 0), m.binnen)
 	b.vlak([Vector3(D0, 0, A0), Vector3(D0, 0, AM), Vector3(D0, YE, AM), Vector3(D0, YE, A0)], Vector3(-1, 0, 0), m.kiezel)
-	# erfkant: beton, schuifdeuren van donkere planken, rode balk
-	for v in [[DI, DI + 1.0, m.kiezel], [DI + 1.0, -17.6, m.planken], [-13.8, D1 - 1.4, m.planken], [D1 - 1.4, D1, m.kiezel], [-17.6, -13.8, m.donker]]:
-		var z: float = A1 - 1.2 if v[2] == m.donker else A1
+	# erfkant: beton, donkere planken, rode balk; de opening met de schuifdeuren is van Botenloods
+	for v in [[DI, DI + 1.0, m.kiezel], [DI + 1.0, -17.6, m.planken], [-13.8, D1 - 1.4, m.planken], [D1 - 1.4, D1, m.kiezel]]:
+		var z: float = A1
 		b.vlak([Vector3(v[0], 0, z), Vector3(v[1], 0, z), Vector3(v[1], YE, z), Vector3(v[0], YE, z)], Vector3(0, 0, 1), v[2])
 	b.doos(DI - 0.1, D1 + 0.3, YE - 0.14, YE + 0.10, A1, A1 + 0.12, m.roodlat)
-	b.doos(-15.85, -15.6, 0, YE, A1 - 0.3, A1 - 0.05, m.roodlat)
 
 func _dak() -> void:
 	var o := 0.35
