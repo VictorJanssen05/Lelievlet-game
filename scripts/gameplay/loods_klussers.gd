@@ -11,13 +11,13 @@ const ZICHT := 45.0               # m: verder weg staan ze stil en zie je ze nie
 const VLOER := MaasgroepSite.QUAY_H + 0.05
 ## Vaste karweitjes: [waar je staat, waar je handen zijn (a, hoogte boven de tegels, d), gereedschap]
 const VAST := [
-	[Vector2(4.75, -19.56), Vector3(4.75, 0.99, -19.92), "p120"],
+	[Vector2(4.75, -19.56), Vector3(4.75, 0.99, -19.92), "p150"],
 	[Vector2(6.05, -19.56), Vector3(6.05, 0.99, -19.92), "p240"],
 	[Vector2(9.35, -19.82), Vector3(9.35, 0.99, -20.20), "beige"],
 	[Vector2(3.35, -11.98), Vector3(3.35, 0.99, -11.62), ""],
 ]
 const ACHTER := 3                 # de eerste drie zijn uit de weg van de kar
-const PRAAT := ["Altijd van grof naar fijn schuren.", "Eerst ontvetten, dan pas verven!", "Hou je kwast een beetje schuin.",
+const PRAAT := ["Staal kan tegen korrel 80, hout niet!", "Op hout nooit grover dan 150.", "Eerst ontvetten, dan pas verven!", "Hou je kwast een beetje schuin.",
 	"Niet verven als het nog nat is, hoor.", "Wie heeft korrel 120 gezien?", "Handschoenen aan bij de ammonia!", "Mooi rood is niet lelijk.",
 	"Dit wordt weer een plaatje."]
 
@@ -150,7 +150,7 @@ func update(dt: float) -> void:
 		(w["bel"] as Label3D).visible = float(w["bel_t"]) > 0.0
 		if kar and not w["werk"] in VAST.slice(0, ACHTER):
 			_kies(w)
-		elif klus.actief and not w["werk"] in VAST and _in_de_weg(w["werk"][0]):      # jij wilt daar klussen
+		elif klus.actief and _in_de_weg(w["werk"][0]):      # jij wilt daar klussen
 			_kies(w)
 		if (w["pad"] as Array).is_empty():
 			_werk(w, dt)

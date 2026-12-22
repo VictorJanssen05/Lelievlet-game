@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, cull_back, depth_draw_never;
 
-// Eén beschadigde plek op de vlet, als dun vel over de romp (scripts/gameplay/boot_schade.gd).
+// Eén beschadigde plek op de vlet of op houtwerk, als dun vel eroverheen (scripts/gameplay/boot_schade.gd).
 // u_a = schade, fijn, vuil, sop; u_b = nat, verf, vorm.
 uniform sampler2D u_a : filter_linear, repeat_disable;
 uniform sampler2D u_b : filter_linear, repeat_disable;
@@ -10,6 +10,7 @@ uniform float u_droog = 0.0;      // 0 = net gespoeld, 1 = droog
 uniform float u_zaad = 0.0;
 uniform float u_wijs = 0.0;       // 0..1, oplichten van de rand als je ernaar kijkt
 uniform float u_gaaf = 0.0;       // 1 = opgedroogde verf, niet meer van de romp te onderscheiden
+uniform float u_hout = 0.0;       // 1 = gelakt hout (nerf langs UV.x), 0 = geverfd staal
 uniform float u_maat = 0.4;       // m, zijde van de plek
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + u_zaad) * 43758.5453); }
@@ -50,10 +51,21 @@ void fragment() {
 	float ruw = (1.0 - a.g);
 	float kras = (ruis(m * vec2(70.0, mix(1300.0, 420.0, ruw))) - 0.5) * ruw;
 	dof *= 1.0 + 0.9 * kras;
+	// hout: vergrijsd onder de bladderende lak, licht als het kaal is; te grof papier geeft krassen dwars op de nerf
+	float nerf = 0.65 * ruis(m * vec2(7.0, 260.0)) + 0.35 * ruis(m * vec2(22.0, 700.0));
+	if (u_hout > 0.5) {
+		vec3 grijs = mix(vec3(0.33, 0.29, 0.24), vec3(0.13, 0.11, 0.09), smoothstep(0.35, 0.75, nerf));
+		kapot = mix(mix(u_kleur * 0.55, vec3(0.62, 0.50, 0.34), 0.35), grijs, bladder);
+		dof = mix(u_kleur * 0.85 + vec3(0.06), mix(u_kleur, vec3(0.80, 0.63, 0.41), 0.72), smoothstep(0.10, 0.45, b.z)) * mix(1.10, 0.78, nerf);
+		vec2 s1 = vec2(m.x * 0.80 + m.y * 0.60, m.y * 0.80 - m.x * 0.60);
+		vec2 s2 = vec2(m.x * 0.62 - m.y * 0.78, m.y * 0.62 + m.x * 0.78);
+		float lijnen = max(smoothstep(0.66, 0.78, ruis(s1 * vec2(24.0, 520.0))), smoothstep(0.68, 0.80, ruis(s2 * vec2(30.0, 480.0) + 9.0)));
+		dof = mix(dof, vec3(0.16, 0.09, 0.04), lijnen * smoothstep(0.28, 0.55, ruw) * 0.85);
+	}
 	vec3 c = mix(dof, kapot, smoothstep(0.05, 0.55, a.r));
 
 	// schuurstof, schuim en water
-	vec3 stof = mix(u_kleur, vec3(0.86, 0.80, 0.76), 0.72);
+	vec3 stof = mix(u_kleur, vec3(0.86, 0.80, 0.76), 0.72 - 0.2 * u_hout);
 	c = mix(c, stof, a.b * (1.0 - a.r) * (0.30 + 0.34 * korrel));
 	float bel = bellen(m * 150.0);
 	float schuim = a.a * smoothstep(0.62, 0.30, bel + 0.30 * (1.0 - a.a) + 0.25 * grof);
@@ -65,7 +77,7 @@ void fragment() {
 	// nieuwe verf: eerst banen van de kwast, dan dicht en nat glanzend
 	float baan = ruis(m * vec2(14.0, 330.0));
 	float dekt = smoothstep(0.10, 0.75, b.y + 0.35 * (baan - 0.5));
-	c = mix(c, u_kleur, dekt);
+	c = mix(c, u_kleur * mix(1.0, mix(1.12, 0.82, nerf), u_hout), dekt);
 
 	float r = mix(0.86, 0.95, a.r);
 	r = mix(r, 0.10, nat * (1.0 - schuim));

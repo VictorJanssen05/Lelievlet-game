@@ -1,8 +1,8 @@
 class_name KlusSpullen
 extends RefCounted
-## Alles wat in de verfhoek ligt om mee te klussen. De plek in LIJST is ook de cijfertoets (1 t/m 9).
+## Alles wat in de verfhoek ligt om mee te klussen. De plek in LIJST is ook de cijfertoets (1 t/m 9, dan 0).
 
-const LIJST: Array[String] = ["p80", "p120", "p150", "p240", "ammonia", "water", "rood", "geel", "beige"]
+const LIJST: Array[String] = ["p80", "p120", "p150", "p240", "ammonia", "water", "rood", "geel", "beige", "lak"]
 
 ## id -> [soort, naam, korte naam, kleur]
 const INFO := {
@@ -16,7 +16,13 @@ const INFO := {
 	"rood": ["verf", "Rode verf (romp)", "Rood", Color(0.36, 0.045, 0.075)],
 	"geel": ["verf", "Gele verf (berghout)", "Geel", Color(0.98, 0.72, 0.08)],
 	"beige": ["verf", "Beige verf (dolboord)", "Beige", Color(0.74, 0.54, 0.30)],
+	"lak": ["verf", "Blanke lak (houtwerk)", "Lak", Color(0.62, 0.36, 0.12)],
 }
+
+
+## Wat je van een korrel mag verwachten.
+const KORREL_TIP := {"p80": "Korrel 80: snel, maar er gaat ook goede verf af. Prima op staal.", "p120": "Korrel 120: vlot, met wat minder schade eromheen.",
+	"p150": "Korrel 150: rustiger en netjes. Ook goed voor hout.", "p240": "Korrel 240: langzaam, maar er gaat niets extra stuk."}
 
 
 static func soort(id: String) -> String:

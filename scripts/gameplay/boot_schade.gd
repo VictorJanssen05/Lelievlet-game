@@ -13,13 +13,15 @@ const VAK := 0.25                 # m, breedte van de vakken waarin de romp is o
 const VAKKEN := 24
 const VERS := 5.0                 # s dat nieuwe verf nog nat glanst
 const TIL := 0.003                # m dat het vel van de romp af ligt
-## onderdeel van het 3D-model -> kleur
 const ZELF_R := 0.17              # m, halve zijde van een plek die je zelf opschuurt
+const HOUT_R := 0.15
 ## kleur, x, kant en klap (m/s) van de oude schrammen op de reservevlet; de meeste aan de kant waar je ruimte hebt
 const OUD := [["rood", 0.9, -1.0, 2.0], ["geel", -0.5, -1.0, 1.4], ["beige", -1.5, -1.0, 1.3], ["rood", 0.0, 1.0, 1.4]]
+## onderdeel van het 3D-model -> kleur
 const ZONES := {"vhull": "rood", "Berghout": "geel", "Dolboord": "beige"}
 
 var main: Node
+var hout: LoodsHout                    # giek en riem in de loods: tellen mee als "boot" vanaf LoodsHout.EERSTE
 var plekken: Array[KlusPlek] = []      # van de boot die je nu hebt
 var klust := false                     # plekken hoort bij de vlet waar je aan klust
 var pad := PAD
@@ -46,6 +48,7 @@ func setup(m: Node) -> void:
 	_neem_romp(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	_laad()
 	_oude_vlet()
+	_oud_hout()
 	_wissel(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	main.phys.impact.connect(_klap)
 
@@ -61,10 +64,24 @@ func _oude_vlet() -> void:
 		maak_schade(float(q[1]) + _rng.randf_range(-0.2, 0.2), q[2], q[3], q[0])
 
 
+## Ook aan de giek en de riem is bij het begin altijd iets te doen.
+func _oud_hout() -> void:
+	for j in LoodsHout.NAMEN.size():
+		_wissel(LoodsHout.EERSTE + j)
+		if open_plekken() > 0:
+			continue
+		for x: float in LoodsHout.OUD[j]:
+			var van := Vector3(x + _rng.randf_range(-0.04, 0.04), 0.6, 0.4)
+			var h := op_romp(van, Vector3(0, -0.6, -0.4).normalized(), 2.0)
+			var k := KlusPlek.maak("lak", h["punt"], h["normaal"], HOUT_R, _rng.randi() % 100000)
+			if _toon(k):
+				plekken.append(k)
+
+
 # ------------------------------------------------------------------ de romp
 ## Reken verder met de romp van boot i: alle vletten hebben dezelfde, de schouwen een andere.
 func _neem_romp(i: int) -> void:
-	var soort := Vloot.soort(i)
+	var soort := LoodsHout.naam(i) if LoodsHout.is_hout(i) else Vloot.soort(i)
 	if soort == _soort:
 		return
 	if _soort != "":
@@ -78,6 +95,9 @@ func _neem_romp(i: int) -> void:
 	_net = null
 	_net_zone = []
 	_net_n = PackedVector3Array()
+	if LoodsHout.is_hout(i):
+		_romp = hout.romp(i)
+		return
 	var g: Node3D = main.haven.groep(i) if main.haven != null else _ouder
 	for naam: String in ZONES:
 		var mi := g.find_child(naam, true, false) as MeshInstance3D
@@ -101,7 +121,7 @@ func _lees_romp(g: Node3D, mi: MeshInstance3D, zone: String) -> void:
 		var n0 := nn[ix[i]]
 		var p0 := v[ix[i]]
 		var spiegel := n0.x < -0.6 and p0.x < -2.2
-		if n0.z * p0.z <= 0.0 and n0.x < 0.35 and not spiegel or p0.y < 0.0:      # naar binnen gekeerd of onder water
+		if n0.z * p0.z <= 0.0 and n0.x < 0.35 and not spiegel or maxf(p0.y, maxf(v[ix[i + 1]].y, v[ix[i + 2]].y)) < 0.0:      # naar binnen gekeerd of onder water
 			continue
 		var k := _vak(p0.x)
 		for j in 3:
@@ -203,7 +223,14 @@ func maak_schade(x: float, z: float, snelheid: float, zone := "") -> KlusPlek:
 
 # ------------------------------------------------------------------ beeld
 func groep(i: int) -> Node3D:
+	if LoodsHout.is_hout(i):
+		return hout.stuk(i)
 	return main.haven.groep(i) if main.haven != null else (_ouder if i == _boot else null)
+
+
+## Alles waar schade op kan zitten: de hele vloot en het houtwerk.
+func _alles() -> Array:
+	return range(Vloot.BOTEN.size() if main.haven != null else 0) + range(LoodsHout.EERSTE, LoodsHout.EERSTE + LoodsHout.NAMEN.size())
 
 
 ## Hier hangen de schrammen van een vlet aan. De naam hoort bij de romp: zo blijven ze ook in de loods te zien
@@ -219,7 +246,7 @@ func _vel(g: Node3D) -> Node3D:
 
 ## Hang alle schrammen aan de goede vlet. Bij overstappen wisselen de 3D-modellen van boot (VlootHaven.wissel).
 func _hang() -> void:
-	for i: int in (Vloot.BOTEN.size() if main.haven != null else 0):
+	for i: int in _alles():
 		var g := groep(i)
 		if g == null or not _per_boot.has(i) and not g.has_node("vhull_schade"):
 			continue
@@ -265,14 +292,15 @@ func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/schade_plek.gdshader")
-	mat.set_shader_parameter("u_kleur", KlusSpullen.kleur(k.zone))
+	mat.set_shader_parameter("u_kleur", LoodsHout.kleur(LoodsHout.EERSTE + LoodsHout.NAMEN.find(_soort)) if k.hout() else KlusSpullen.kleur(k.zone))
+	mat.set_shader_parameter("u_hout", 1.0 if k.hout() else 0.0)
 	mat.set_shader_parameter("u_zaad", float(k.zaad % 97))
 	mat.set_shader_parameter("u_maat", k.r * 2.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "Schade"
 	mi.mesh = mesh
 	mi.material_override = mat
-	mi.layers = _lagen
+	mi.layers = 1 if k.hout() else _lagen
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(vel if vel != null else _vel(groep(_boot))).add_child(mi)
 	var e := {"node": mi, "mat": mat, "a": null, "b": null}
@@ -492,7 +520,7 @@ func _laad() -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(pad))
 	if not d is Dictionary:
 		return
-	for i in Vloot.BOTEN.size():
+	for i: int in range(Vloot.BOTEN.size()) + range(LoodsHout.EERSTE, LoodsHout.EERSTE + LoodsHout.NAMEN.size()):
 		var lijst: Array[KlusPlek] = []
 		var ruw: Variant = d.get(str(i), [])
 		if ruw is Array:

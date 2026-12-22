@@ -48,6 +48,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Klussen: één korrel kiezen, en houtwerk om te lakken (buiten de WP's)
+- **Door:** Casper (via Claude Code)
+- **Wat is er veranderd:**
+  - Schuren doe je met **één korrel naar keuze**, niet meer verplicht 80, dan 120/150, dan 240. Grof is snel (80: ±7 s per plek) maar neemt goede verf rondom mee, die je daarna ook moet wassen en verven. Fijn is traag (240: ±21 s) en maakt niets extra stuk.
+  - **Houtwerk:** aan de giek op de schragen en de riem op de werkbank kun je nu zelf klussen. Er zitten bij het begin altijd twee kapotte plekken op. Volgorde: schuren, stof afnemen met een natte spons, laten drogen, blanke lak (nieuwe pot in de verfhoek, toets 0).
+  - Op hout geeft korrel 80 en 120 zichtbare krassen. Die moeten er met 150 of 240 weer uit voordat je verder kunt.
+  - De scouts in de loods schuren de riem nu ook met 150, en gaan opzij als jij bij hun werkbank wilt klussen.
+  - Bronnen: WoodenBoat (kaal hout: 180 is meestal goed, krassen blijven zichtbaar), TotalBoat (80 t/m 120 alleen voor heel ruw hout, daarna fijner om de krassen weg te halen), Epifanes (staal ontroesten met een grove schuurschijf).
+- **Bestanden:** nieuw `scripts/world/loods_hout.gd`; gewijzigd `klus_plek.gd`, `klus_mode.gd`, `klus_hud.gd`, `klus_spullen.gd`, `boot_schade.gd`, `loods_klussers.gd` (in `scripts/gameplay/`), `scripts/world/botenloods.gd`, `scripts/world/terrein/verfhoek.gd`, `shaders/schade_plek.gdshader`, `tests/test_klussen.gd`.
+- **Getest:** headless in Vrij rondzeilen (`test_klussen`, `test_schrammen`, `test_botenloods` en de andere loods-, vloot- en looptests) en met beeld bekeken. **Nog niet** met de hand gespeeld. Parkoers- en oefentests zijn op verzoek van Casper niet gedraaid.
+- **Aandachtspunten:** houtwerk telt in `BootSchade` mee als "boot" 100 en 101 (`LoodsHout.EERSTE`). Een nieuw stuk hout toevoegen kan in de lijstjes bovenin `loods_hout.gd`.
+
 ### 2026-12-22 — Hogerwal (M11) & Lagerwal (M12): nul botsingen met fysieke steiger + betere zeilvoering
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
