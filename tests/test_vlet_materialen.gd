@@ -60,6 +60,11 @@ func _run() -> void:
 	check(top.distance_to(Vector3(1.097206,4.834432,0)) < 0.0001, "bestaande tophoek behouden")
 	check((tack-eye).cross(axis).length() < 0.0001, "ketting en voorlijk in lijn")
 	check(absf(tack.distance_to(cloth.jib_clew_ref)-Vector3(2.5357,0.9556,0).distance_to(Vector3(0.538,0.8592,0))) < 0.0001, "onderlijk even lang")
+	# At the open end of the trim range the clew is clear of the lead limit.
+	# Its height changes as it rotates about the inclined forestay.
+	var setting: Array = SailCloth.SCHOOT_HOEK.back()
+	var clew := tack + (cloth.jib_clew_ref-tack).rotated(axis,deg_to_rad(setting[1]))
+	check(absf(cloth.sheet_length(setting[0])-clew.distance_to(cloth.lead_punt(0.45,1.0))) < 0.0001, "schootlengte volgt schuin voorlijk")
 	for side in [-1.0,1.0]:
 		cloth.reset_to_side(side)
 		var deviation := 0.0

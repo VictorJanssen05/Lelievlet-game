@@ -537,24 +537,24 @@ const SCHOOT_HOEK := [[0.0, 21.4], [0.2, 27.4], [0.3, 33.0], [0.4, 39.2], [0.5, 
 var sheet_table: Array = []
 
 
-## Sheet length (clew to lead) per sheet setting for the real jib: the clew swings on the foot round the
-## tack, at the angle of SCHOOT_HOEK, but never closer in than straight above the lead (the sheet cannot
+## The clew rotates around the actual inclined luff, just as in _reset_jib_geometry.
+## Use the shortest distance on that arc as the limit for SCHOOT_HOEK (the sheet cannot
 ## pull the clew past its own lead).
 func build_sheet_table() -> void:
 	sheet_table = []
 	if not is_jib:
 		return
 	var foot := jib_clew_ref - jib_tack
-	var h := Vector2(foot.x, foot.z).length()
+	var axis := jib_tack.direction_to(jib_head)
 	var lead := lead_punt(0.45, 1.0)
 	var d_min := 1e9
 	for k in range(0, 901):
 		var th := deg_to_rad(float(k) * 0.1)
-		var c := Vector3(jib_tack.x - h * cos(th), jib_clew_ref.y, h * sin(th))
+		var c := jib_tack + foot.rotated(axis, th)
 		d_min = minf(d_min, c.distance_to(lead))
 	for e in SCHOOT_HOEK:
 		var th := deg_to_rad(float(e[1]))
-		var c := Vector3(jib_tack.x - h * cos(th), jib_clew_ref.y, h * sin(th))
+		var c := jib_tack + foot.rotated(axis, th)
 		sheet_table.append([float(e[0]), maxf(c.distance_to(lead), d_min + 0.02)])
 	for k in range(1, sheet_table.size()):
 		sheet_table[k][1] = maxf(float(sheet_table[k][1]), float(sheet_table[k - 1][1]) + 0.005)
