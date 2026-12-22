@@ -25,6 +25,9 @@ var game_state: Node = null
 var mode_banner: ModeBanner = null
 ## Parkoertjes (WP-3.1, scripts/gameplay/course_mode.gd): Y = parkoerskeuze.
 var course_mode: CourseMode
+## Wedstrijd tegen computerboten en voorrang op het water; allebei null bij samen zeilen.
+var wedstrijd: WedstrijdMode = null
+var vaarregels: Vaarregels = null
 ## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
 var explain: ExplainOverlays
 var force_centres: ForceCentreOverlay
@@ -392,6 +395,16 @@ func _ready() -> void:
 		course_mode = CourseMode.new()
 		add_child(course_mode)
 		course_mode.setup(self)
+		vaarregels = Vaarregels.new()
+		add_child(vaarregels)
+		vaarregels.setup(self)
+		if game_state != null and game_state.mode == game_state.Mode.RACE:
+			wedstrijd = WedstrijdMode.new()
+			add_child(wedstrijd)
+			if not wedstrijd.setup(self, game_state.selection, game_state.tegenstanders, vaarregels):
+				wedstrijd.queue_free()
+				wedstrijd = null
+				hud.flash_tip("Bij deze wind past de baan niet op de plas. Kies een andere windrichting.", 10.0)
 	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
 		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
@@ -449,6 +462,9 @@ func _reset_boat() -> void:
 	water_sys.clear_wake()
 	if mode_banner != null:
 		mode_banner.restart_clock()
+	if wedstrijd != null:
+		wedstrijd.leg_klaar()
+		return
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd := phys.get_forward_xz()
 	cam_yaw = atan2(-fwd.z, fwd.x) + PI
@@ -458,6 +474,8 @@ func _reset_boat() -> void:
 func wind_op_slot() -> String:
 	if net_spel != null:
 		return "" if net.beheerder else "Wie het spel opende, kiest de wind."
+	if wedstrijd != null:
+		return "Ligt vast: de baan is op deze wind gelegd."
 	return "Ligt vast, zodat tijden eerlijk te vergelijken zijn." if course_mode != null and course_mode.is_active() else ""
 
 
@@ -621,6 +639,8 @@ func menu_regels() -> Array:
 			uit.append(["Wedstrijd opnieuw" if mode_banner != null and mode_banner.clock != null else ("Terug naar de start" if in_vlet() else "Terug naar de steiger"), terug_naar_start])
 		if course_mode != null and mode_banner == null:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
+	if wedstrijd != null:
+		uit.append(["Wedstrijd stoppen, vrij verder zeilen", wedstrijd.stop])
 	if net_spel != null and net.soort == "race" and net.beheerder:
 		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
 	if net_spel != null:
@@ -950,6 +970,10 @@ func _process(delta: float) -> void:
 	if rekendraad != null:
 		rekendraad.wacht()
 	var dt := clampf(delta, 0.0, 0.05)
+	if vaarregels != null:
+		vaarregels.update(dt)
+	if wedstrijd != null:
+		wedstrijd.update(dt)
 	frame_idx += 1
 
 	var walking := walker != null and walker.on_foot

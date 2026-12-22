@@ -138,8 +138,8 @@ func _run() -> void:
 	await _wait(2)
 	var updown := _find("Up-and-down")
 	_assert(updown != null and not updown.disabled, "wedstrijdlijst toont 'Up-and-down' (speelbaar)")
-	var ai := _find("Tegen AI-vletten")
-	_assert(ai != null and ai.disabled, "tegen AI-vletten staat nog uit")
+	var vrienden := _find("Race tegen vrienden")
+	_assert(vrienden != null and not vrienden.disabled, "race tegen vrienden brengt je naar Samen zeilen")
 	updown.pressed.emit()
 	await _wait(2)
 	_assert(_find("Uitvaren") != null and _find("<") != null, "eerst het scherm met wind en scouts")
@@ -182,6 +182,15 @@ func _run() -> void:
 	current_scene._unhandled_input(esc_lab)
 	await _wait(2)
 	await _menu_naar_hoofdmenu("het Manoeuvre-Lab")
+
+	# De rest van de lessen staat eronder en is allemaal te openen
+	_find("Leren").pressed.emit()
+	await _wait(2)
+	var extra := MenuCatalog.extra_lessen()
+	_assert(extra.size() == DemoAutopilot.list_manoeuvre_ids().size() - MenuCatalog.MANOEUVRES.size(), "elke andere les staat onder Leren (%d)" % extra.size())
+	_assert(extra.all(func(l: Dictionary) -> bool: return _find(l["id"] + "  ") != null and not _find(l["id"] + "  ").disabled), "en je kunt ze allemaal aanklikken")
+	_find("<").pressed.emit()
+	await _wait(2)
 
 	# Controleer dat het WSA-menu exact de 5 gekozen manoeuvres toont
 	_assert(MenuCatalog.MANOEUVRES.size() == 5, "WSA-menu bevat exact de 5 manoeuvres (overstag, gijp, hogerwal, lagerwal, MOB)")

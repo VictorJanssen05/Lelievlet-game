@@ -489,11 +489,11 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: Andere vletten verstoren de wind (vuile wind achter/lij + lijboeg-lift) via `EnvState`.
   - *Bestanden*: nieuw `scripts/ai/fleet_wind.gd`, koppeling in `scripts/core/env_state.gd`, unit-test in `tests/test_sail.gd`.
   - *Klaar als*: een vlet in de vuile wind van een voorligger verliest meetbaar snelheid en hoogte.
-- [ ] **WP-7.2 — `AIHelm` (AI-Wedstrijdvletten op echte `BoatPhysics`)**
+- [~] **WP-7.2 — `AIHelm` (AI-Wedstrijdvletten op echte `BoatPhysics`)**
   - *Doel*: AI-boten zeilen met echte 6-DOF fysica (of lichte polair-stand voor >8 boten), kruisen op laylines, ronden boeien en hebben 3 niveaus.
   - *Bestanden*: nieuw `scripts/ai/ai_helm.gd`, aanpassing `scripts/world/world_builder.gd`.
   - *Klaar als*: 3 AI-vletten varen een complete Up-and-Down baan zonder vast te lopen op de oever.
-- [ ] **WP-7.3 — `RaceManager` (Startprocedure, OCS, Boeironding & Live Stand)**
+- [~] **WP-7.3 — `RaceManager` (Startprocedure, OCS, Boeironding & Live Stand)**
   - *Doel*: Aftellen (`30s → 10s → toeter`), startlijn-laser, valse-start detectie (OCS), rondingspijlen, live positie (1e/2e/3e) en wedstrijduitslag.
   - *Bestanden*: nieuw `scripts/gameplay/race_manager.gd`, wedstrijdbanen `data/courses/race_*.json`.
   - *Klaar als*: complete 2-ronde wedstrijd tegen 3 AI-vletten van aftellen tot finish & uitslag werkt.

@@ -75,10 +75,10 @@ func reset() -> void:
 			chk.event.connect(func(kind: String, text: String): event.emit(kind, text))
 			checkers[i] = chk
 		elif g["type"] == "mark":
-			_buoys.append({"pos": g["center"], "gate": i, "armed": true})
+			_boei_erbij(g["center"], i)
 		elif g["type"] in ["start", "gate", "finish"]:
-			_buoys.append({"pos": g["left"], "gate": i, "armed": true})
-			_buoys.append({"pos": g["right"], "gate": i, "armed": true})
+			_boei_erbij(g["left"], i)
+			_boei_erbij(g["right"], i)
 	if gates.is_empty() or gates[0]["type"] != "start":
 		# Geen startlijn: de klok loopt vanaf de eerste update.
 		state = State.RUNNING
@@ -87,6 +87,14 @@ func reset() -> void:
 	else:
 		_has_start_line = true
 		_clock_pending = false
+
+
+## Een boei die je vaker rondt (twee rondes, start = finish) ligt er maar één keer, dus ook maar één keer straf.
+func _boei_erbij(p: Vector2, poort: int) -> void:
+	for b: Dictionary in _buoys:
+		if (b["pos"] as Vector2).distance_to(p) < 0.5:
+			return
+	_buoys.append({"pos": p, "gate": poort, "armed": true})
 
 
 ## Eén stap. pos/fwd in wereld-XZ (Vector2(x, z)), t = simulatietijd (s).

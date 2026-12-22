@@ -49,6 +49,23 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Wedstrijd tegen computerboten, voorrang en alle lessen zijn nu te spelen
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-5.2` (scheidsrechter nu ook in het spel), `WP-7.2` en `WP-7.3` (deels), `WP-2.3`/`WP-2.4` (bereikbaar)
+- **Wat is er veranderd:**
+  - **Wedstrijd in je eentje:** Up-and-down, Driehoek en Rondje over de plas hebben nu boeien, een startlijn, 0 tot 4 computerboten, een stand en een uitslag. De baan wordt bij elke windrichting passend op de plas gelegd. De wind ligt tijdens de wedstrijd vast.
+  - **Voorrang op het water:** kom je bij een computerboot in de buurt, dan zie je wie moet wijken en waarom. Bij vrij zeilen is dat alleen uitleg, in een wedstrijd kost een overtreding tijd. Uit te zetten met "Hulp bij voorrang". Binnen 25 m van een boei of de lijn telt alleen een aanvaring.
+  - **Je vaart niet meer door computerboten heen**, en ze wijken zelf ook uit.
+  - **De 16 andere lessen** staan onder Leren, bij "Theorie en extra oefeningen". `M01`, `M16` en `M21` hebben nu vragen; die waren eerst niet te halen. De vijf praktijklessen bovenaan en de diploma's zijn niet veranderd.
+  - **Computerboten zeilen beter**, ook bij vrij zeilen: ze maken een overstag af en komen weer op gang als ze stilvallen (grootschoot los, fok strak).
+  - `M13` (afvaren) vroeg om een overstag in plaats van afvallen. Een boei die twee keer in een baan zit geeft nog maar een keer straf, ook bij samen racen.
+- **Gewijzigde / nieuwe bestanden:** nieuw: `scripts/gameplay/wedstrijd_mode.gd`, `wedstrijd_baan.gd`, `vaarregels.gd`, `scripts/ui/debrief_wedstrijd.gd`, `scripts/academy/quiz_paneel.gd`, `tests/test_wedstrijd.gd`, `tests/test_lessen.gd`. Gewijzigd: `scripts/ai/ai_skipper.gd`, `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/gameplay/course_runner.gd`, `scripts/world/course_props.gd`, `scripts/core/game_state.gd`, `voorkeuren.gd`, `scripts/ui/main_menu.gd`, `menu_catalog.gd`, `data/manoeuvres/m13_afvaren.json`, `tests/test_menu.gd`.
+- **Getest:** `test_wedstrijd` en `test_lessen` groen. Losse wedstrijden met vier computerboten: Up-and-down en Driehoek helemaal uitgevaren bij verschillende windrichtingen, het Rondje bij 4 Bft met drie van de vier binnen de testtijd (een ronde duurt ruim 20 minuten). Ook groen: `test_sail`, `test_physics4`, `test_bpr`, `test_menu`, `test_course`, `test_course_editor`, `test_explain`, `test_dock`, `test_rekendraad`, `test_net`, `test_net_vlet` en andere. `test_manoeuvres` (4) en `test_opstarten` (3) zijn rood; op `main` zijn dezelfde zeven controles ook rood. Schermen bekeken op foto. **Nog niet** met de hand een hele wedstrijd gevaren.
+- **Let op voor teamgenoten:**
+  - Bij weinig wind (stand 1) zijn de computerboten traag en halen ze niet altijd de finish; vanaf stand 2 gaat het goed. Windschaduw (`WP-7.1`) zit er nog niet in.
+  - Nieuwe tests staan nog niet in `release.yml`.
+  - Tier 3 tot en met 5 blijven op "binnenkort": daarvoor moeten eerst smalle geulen (`WP-4.1`), stroming (`WP-4.3`) en verkeersboten (`WP-5.1`) gemaakt worden.
+
 ### 2026-12-22 — Publiceren gooit de download niet meer eerst weg
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (bouwen en downloaden)
