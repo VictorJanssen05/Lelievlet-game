@@ -60,7 +60,7 @@ func roep(van: Vector2, plek: Callable) -> int:
 		h["i"] = i
 		i += 1
 		h["pad"] = _pad(h["p"], plek.call(h["i"]))
-		zeg(h, ANTWOORD[randi() % ANTWOORD.size()], 2.5)
+		zeg(h, ANTWOORD[int(h["i"]) % ANTWOORD.size()], 2.5)
 	return nieuw.size()
 
 
@@ -78,8 +78,8 @@ func naar_huis(juich: bool) -> void:
 		h["wacht"] = 3.0 + randf() if juich else 0.4
 		h["juich"] = juich
 		h["pad"] = _pad(h["p"], h["start"])
-		if juich:
-			zeg(h, ["Hij staat!", "Goed zo!", "Lekker gewerkt!"][randi() % 3], 2.6)
+		if juich and int(h["i"]) in [2, 5]:      # niet allemaal door elkaar
+			zeg(h, "Hij staat!" if h["i"] == 2 else "Goed zo!", 2.6)
 
 
 ## Elk beeldje. trek_v = snelheid van het touw (m/s), kracht 0..1, touw = func(d) -> wereldpunt op het touw.

@@ -10,8 +10,13 @@ var _ds := PackedFloat32Array()   # d van elk punt
 
 func setup() -> void:
 	super.setup()
-	_bord.anchor_top = 0.80       # onder in beeld: de ploeg en de kar blijven vrij
-	_bord.anchor_bottom = 0.80
+	hoogte(0.62)
+
+
+## Hoe hoog het bordje staat (0 = boven, 1 = onder): boven het kompas aan boord, lager als je trekt.
+func hoogte(h: float) -> void:
+	_bord.anchor_top = h
+	_bord.anchor_bottom = h
 
 
 ## Punt op het touw bij afstand d langs de helling.

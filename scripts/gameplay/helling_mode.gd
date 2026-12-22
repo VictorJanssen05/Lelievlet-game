@@ -132,9 +132,9 @@ func pak_touw() -> void:
 		return
 	trekt = true
 	_cam_was = main.cam_dist
-	main.cam_dist = 9.0
+	main.cam_dist = 8.0
 	main.cam_pitch = 0.3
-	main.cam_yaw = atan2(-site.u.y, site.u.x) + PI * 0.72      # schuin van opzij: de ploeg, het touw en de kar in beeld
+	main.cam_yaw = atan2(-site.u.y, site.u.x) - PI * 0.6       # van opzij, aan de kant van de haag: daar staan geen bomen voor
 	if vast:
 		main.input_state["main_hoist"] = 0.0
 		main.input_state["jib_hoist"] = 0.0
@@ -258,9 +258,6 @@ func _zet_droog(ja: bool) -> void:
 		main.last_out = main.last_out.duplicate()
 		main.last_out["speed"] = 0.0
 		main.last_out["vx"] = 0.0
-	var crew: Array = main.player_boat["parts"]["crew"]
-	for i in range(1, crew.size()):      # niemand aan boord op de helling
-		(crew[i]["node"] as Node3D).visible = not ja
 
 
 ## De vlet op de balken: voor- en achterkant rusten op de kar of drijven nog. De kant aan de wal komt het eerst omhoog.
@@ -302,6 +299,9 @@ func update_visual(dt: float) -> void:
 	if trekt and (not w.on_foot or w.p.distance_to(_mijn_p) > 0.5):      # weggehaald (terug naar de steiger, parkoers)
 		laat_los()
 	kar.zet(kar_d)
+	if droog:      # niemand aan boord op de helling (BoatBuilder zet ze elk beeldje weer neer)
+		for c: Dictionary in main.player_boat["parts"]["crew"]:
+			(c["node"] as Node3D).visible = false
 	_roep_t -= dt
 	_bel_t -= dt
 	_bel.visible = _bel_t > 0.0 and w.on_foot
@@ -330,6 +330,7 @@ func update_visual(dt: float) -> void:
 
 
 func _bord() -> void:
+	beeld.hoogte(0.80 if trekt else 0.62)
 	if trekt:
 		var n := 1 + hulp.aan_touw()
 		var wie := "Je trekt alleen" if n == 1 else "Jullie trekken met z'n %d" % n

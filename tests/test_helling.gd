@@ -118,6 +118,7 @@ func _run() -> void:
 	var alleen := h.kar_v
 	_speel(8.0)
 	_check(h.droog and h.kar_d < -4.0, "alleen trekken lukt: de boeg komt omhoog (d %.1f, %.2f m/s)" % [h.kar_d, alleen])
+	_check(m.player_boat["parts"]["crew"].all(func(c): return not c["node"].visible), "niemand aan boord op de helling")
 	_check(m.phys.pitch > 0.03, "boeg wijst omhoog (%.1f graden)" % rad_to_deg(m.phys.pitch))
 	var d0 := h.kar_d
 	_speel(5.0)
