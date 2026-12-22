@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Tegels waar de ARM-24 staat (Casper, met Claude)
+- **Wat:** het houten vlak tussen de botenhelling en de steiger is weg; daar liggen nu dezelfde tegels als voor de loodsen. De houten rand langs het water en de steigers zijn gelijk gebleven.
+- **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/terrein/terrein.gd`, `tools/kiek_terrein.gd` (nieuwe plek `arm24`).
+- **Getest:** `test_kade`, `test_loods`, `test_walker`, `test_sail` groen; beeld van het terrein bekeken, niet in het volledige spel.
+
 ### 2026-12-22 — Thor zwaarder en natuurkundig beter, RIB samen varen, olympische race (Victor, met Claude)
 - **Thor, water:** drijfvermogen per strook van de romp uit de echte golfhoogte, met echte massa en traagheid: hij deint, stampt en helt op golven. Op topsnelheid (13 km/u) zakt hij ~10 cm in (squat, Tuck) en komt de boeg ~2° omhoog. De eigen hekgolf wordt niet dieper dan Bernoulli toelaat, dus de schroef blijft onder water.
 - **Thor, sturen:** roer tot 55°, en het roer loopt vanzelf terug naar het midden. Zijkracht van de romp uit de slanke-romptheorie (Jones/Munk) plus dwarsstroming per moot; draaipunt ~1,2 m voor het zwaartepunt. Windvlak uit het zijaanzicht van het model.

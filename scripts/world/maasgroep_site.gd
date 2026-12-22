@@ -7,7 +7,7 @@ extends RefCounted
 ##          grasveld, bovenste steiger met vingersteigers en witte boten.
 ##   ----   hek (gescheiden terreinen)
 ##   midden Maasgroep 18: hoofdgebouw met de ingang in de binnenhoek, Ravennest, welpenlokaal,
-##          groene loods tegen het hek, grasveld, vlonder, insteekhaventje met hellinkje,
+##          groene loods tegen het hek, grasveld, tegels aan het water, insteekhaventje met hellinkje,
 ##          onderste steiger met lelievletten (noordkant) en het wachtschip Avontuur (zuidkant);
 ##          MS Bink staat op de kant, voor het balkon van het hoofdgebouw.
 ##   ----   haag
