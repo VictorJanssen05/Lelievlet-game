@@ -17,8 +17,11 @@ static var fijn := PackedFloat32Array()
 static var grof := PackedFloat32Array()
 
 
+static var oud := false      # vorige omgeving, voor de meting (tools/meting)
+
+
 static func aan() -> bool:
-	return FileAccess.file_exists(MAP + "hoogte.bin") and not "--oude-plas" in OS.get_cmdline_user_args()
+	return not oud and FileAccess.file_exists(MAP + "hoogte.bin") and not "--oude-plas" in OS.get_cmdline_user_args()
 
 
 static func laad_hoogte() -> void:
