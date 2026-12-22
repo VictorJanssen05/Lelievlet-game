@@ -51,7 +51,8 @@
 ### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
 - **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
 - **Werkpakket:** buiten de WP's.
-- **Bestanden:** `scripts/core/vloot.gd`, `UPDATES.md`.
+- **Aangepaste testgrens:** `test_schouw_haven` wacht 2 s in plaats van 1 s tot het roer dwars ligt. Sinds het roer met beperkte kracht beweegt (update hieronder) duurt dat ongeveer 1,5 s.
+- **Bestanden:** `scripts/core/vloot.gd`, `tests/test_schouw_haven.gd`, `UPDATES.md`.
 - **Getest:** `test_vloot`, `test_schouw`, `test_schouw_haven` en `test_sail` groen; namen en nummers bekeken op een beeld van beide schouwen.
 - **Let op:** Njord en de vlet Draak hebben allebei nummer 95; herken een boot in code aan zijn index in `Vloot.BOTEN`, niet aan het nummer.
 
