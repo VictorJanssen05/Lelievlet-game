@@ -390,7 +390,7 @@ func obstacles(met_vloot := false) -> Array:
 			half = KAJUIT.x * 0.5 - r
 		var dir: Vector2 = b["dir"]
 		var c := _cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r)
-		if kind != "thor":      # de Thor heeft een echt dek: ThorMode regelt waar je langs en op kunt
+		if kind != "thor" and kind != "wachtschip":   # de Thor en de Avontuur hebben een echt dek: ThorMode/AvontuurLopen regelen dat
 			c["boot"] = true
 		out.append(c)
 	return out

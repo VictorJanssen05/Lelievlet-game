@@ -343,6 +343,7 @@ func _ready() -> void:
 		add_child(thor)
 		if thor.setup(self):
 			walker.thor = thor
+			walker.schepen.append(thor)
 		else:
 			thor.queue_free()
 			thor = null
@@ -915,7 +916,8 @@ func _process(delta: float) -> void:
 				binnen_cam = BinnenCamera.new(walker.site)
 			cpos = binnen_cam.klem(cam_tgt, cpos, dt)
 			walker.sailor.visible = cpos.distance_to(cam_tgt) > BinnenCamera.DICHTBIJ
-		if walking and thor != null and thor.binnen():   # in de kajuit van de Thor: door je eigen ogen
+		var binnen_schip := (thor != null and thor.binnen()) or (wachtschip != null and wachtschip.lopen.binnen())
+		if walking and binnen_schip:   # in de kajuit van de Thor of de stuurhut van de Avontuur: door je eigen ogen
 			walker.sailor.visible = false
 			cpos = walker.p + Vector3(0.0, 1.64, 0.0)
 			cam_tgt = walker.focus_point()
