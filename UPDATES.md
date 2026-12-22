@@ -48,6 +48,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Avontuur: roefdaken in vlet-beige en RVS stuurhutdak
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - Het dak van de lange roef en de achterroef (`Mat_Roef_Dak`) staat nu in precies hetzelfde beige als de lelievletten (`#BD8A4D` / `ModelData.COL_BEIGE`), in plaats van het eerdere bijna-witte `#E5DCC7`.
+  - Het dak van de stuurhut (`Mat_Dak_RVS`) is aangepast van wit naar geborsteld RVS (`#B8BFC6`, metallic `0,85`, ruwheid `0,34`).
+- **Werkpakket:** buiten de WP's.
+- **Gewijzigde bestanden:** `tools/build_avontuur.py`, `tools/bron/Avontuur.blend`, `assets/schepen/avontuur.glb`, `scripts/render/avontuur_builder.gd`, `UPDATES.md`.
+- **Getest:** visueel gecontroleerd in Blender-renders (hoog achteraanzicht, bovenaanzicht schuifluik en zijprofiel); `test_wachtschip.gd` en `test_avontuur_varen.gd` gedraaid.
+
 ### 2026-12-22 — Nieuw Blender-3D-model voor wachtschip Avontuur & witte mastenkraan weg van de kade
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

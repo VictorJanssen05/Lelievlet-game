@@ -90,6 +90,12 @@ func _bewerk_model(wortel: Node3D) -> void:
 					sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 				elif naam.begins_with("Mat_Vlag_"):
 					sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+				elif naam == "Mat_Roef_Dak":
+					sm.albedo_color = ModelData.COL_BEIGE
+					sm.roughness = 0.68
+				elif naam == "Mat_Dak_RVS":
+					sm.metallic = 0.85
+					sm.roughness = 0.34
 				elif naam in ["Mat_Romp_Rood", "Mat_Romp_Geel", "Mat_Romp_Zwart", "Mat_Antifouling", "Mat_Roef_Creme"]:
 					# Weerschijn van het water houdt ook de schaduwkant van de boeg goed leesbaar
 					sm.emission_enabled = true
@@ -106,7 +112,7 @@ func _materialen() -> void:
 	m.geel = lak.call(Color(0.86, 0.64, 0.06), 0.5, 0.2)
 	m.zwart = lak.call(Color(0.035, 0.035, 0.04), 0.6)
 	m.creme = lak.call(Color(0.84, 0.71, 0.49), 0.6, 0.1)
-	m.dak = lak.call(Color(0.78, 0.64, 0.41), 0.85)
+	m.dak = lak.call(ModelData.COL_BEIGE, 0.68)
 	m.dek = lak.call(Color(0.13, 0.14, 0.155), 0.9)
 	m.bruin = lak.call(Color(0.17, 0.095, 0.085), 0.5, 0.2)
 	m.binnen = lak.call(Color(0.42, 0.27, 0.17), 0.7)

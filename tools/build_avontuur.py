@@ -333,7 +333,8 @@ def create_materials() -> dict[str, bpy.types.Material]:
     m["antifouling"] = make_mat("Mat_Antifouling", hex_rgba("#1C1D20"), roughness=0.72)
     m["geel"] = make_mat("Mat_Romp_Geel", hex_rgba("#E4B012"), roughness=0.42, coat=0.20)
     m["creme"] = make_mat("Mat_Roef_Creme", hex_rgba("#D8BF91"), roughness=0.52, coat=0.10)
-    m["dak"] = make_mat("Mat_Roef_Dak", hex_rgba("#E5DCC7"), roughness=0.76)
+    m["dak"] = make_mat("Mat_Roef_Dak", hex_rgba("#BD8A4D"), roughness=0.68)  # exact zelfde beige als de vletten (ModelData.COL_BEIGE)
+    m["dak_rvs"] = make_mat("Mat_Dak_RVS", hex_rgba("#B8BFC6"), roughness=0.34, metallic=0.85)
     m["dek"] = make_mat("Mat_Dek", hex_rgba("#27292D"), roughness=0.88)
     m["bruin"] = make_mat("Mat_Hut_Bruin", hex_rgba("#41251E"), roughness=0.42, coat=0.22)
     m["binnen"] = make_mat("Mat_Hout_Binnen", hex_rgba("#8A542D"), roughness=0.46, coat=0.28)
@@ -1871,8 +1872,8 @@ def build_stuurhut(mats, col, root):
     half_d = B + 0.19
     # Dunne donkerbruine dakplaat met strakke rand (5.5 cm dik — exact zoals foto 6 & 9!)
     md.box(dx0, dx1, Y1, Y1 + 0.055, -half_d, half_d, "bruin", bevel=0.006)
-    # Witte bovenlaag netjes verzonken binnen de bruine rand
-    md.box(dx0 + 0.03, dx1 - 0.03, Y1 + 0.055, Y1 + 0.070, -half_d + 0.03, half_d - 0.03, "wit")
+    # RVS bovenlaag netjes verzonken binnen de bruine rand
+    md.box(dx0 + 0.03, dx1 - 0.03, Y1 + 0.055, Y1 + 0.070, -half_d + 0.03, half_d - 0.03, "dak_rvs")
     for zij in (-1.0, 1.0):
         # Lage, slanke zonnepanelen
         md.box(-6.45, -5.42, Y1 + 0.085, Y1 + 0.115, zij * 0.06, zij * 1.08, "zonnepaneel")
@@ -2197,6 +2198,7 @@ def render_inspection_views(out_dir: str):
         ("03_companionway_3q",       (3.0, 2.35, 9.2),     (5.8, 1.55, 0.5),    38.0),  # schuin voor-stuurboord (match foto 1)
         ("04_side_starboard",        (-0.3, 1.8, 33.5),    (-0.3, 1.1, 0.0),    42.0),  # volledig zijaanzicht stuurboord
         ("05_side_port",             (-0.3, 1.8, -33.5),   (-0.3, 1.1, 0.0),    42.0),  # volledig zijaanzicht bakboord
+        ("06_top_aft_3q",            (-19.5, 11.5, 5.0),   (-2.5, 1.8, 0.0),    36.0),  # hoog achteraanzicht daken (beige roefdak + RVS stuurhutdak)
     ]
 
     for vname, eye_g, tgt_g, lens in views:
