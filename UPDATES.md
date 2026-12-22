@@ -48,6 +48,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Vlet via de botenhelling uit het water trekken (Casper, met Claude)
+- **Helling:** in het haventje loopt nu een betonnen vlak met twee rails tot 1,5 m onder water, naar Caspers foto's. De kar heeft vier wielen, houten balken en een sleepoog. De paaltjes op de hoeken staan niet op de foto's: die steken boven water uit, zodat je ziet waar de kar staat.
+- **Zo werkt het (Vrij rondzeilen):** zwaard omhoog (Z), rustig recht de helling in varen; in de hitbox boven de kar ligt de vlet vast. Uitstappen (Enter), touw pakken (E), W = trekken, S = weer laten zakken. Weer in het water: instappen en 9, dan krijg je een duw naar buiten.
+- **Om hulp roepen (spatie):** scouts van Maasgroep 18 binnen 30 m lopen om gebouwen en water heen naar het touw en trekken mee. Daarna gaan ze terug.
+- **Snelheid:** vermogen gedeeld door kracht (gewicht langs de helling + rolweerstand; de boot weegt pas mee als hij uit het water komt). Alleen 0,15 m/s, met zijn negenen 0,7 m/s. Dat één persoon het kan (~1700 N) is een spelkeuze.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/helling_{mode,hulp,beeld}.gd`, `scripts/world/helling_kar.gd`, `tests/test_helling.gd`; gewijzigd o.a. `main.gd`, `walker.gd`, `maasgroep_site.gd` (`slip_h`, `in_slipgeul`, `losse_blokken`), `terrein.gd`, `sailor.gd` (houding `trek`), `sleep_beeld.gd`.
+- **Getest:** `test_helling` (nieuw, ook in de build), `test_sail` 43/43, `test_kade`, `test_loods`, `test_walker`, `test_tender`, `test_thor`, `test_sleep`, `test_wrikken`, `test_dock`, `test_pad`, `test_strijken` groen. `test_sailor` heeft 1 fout (hand aan de helmstok) die ook op `main` al bestond. Beelden bekeken met eenvoudig water; nog niet op een echte videokaart.
+- **Let op:** `BoatPhysics.water_override` laat een boot varen waar de kaart land aangeeft (het haventje). Zolang `HellingMode.droog` waar is, rekent `BoatPhysics` niet en zet `HellingMode` de vlet neer. Niet bij samen zeilen.
+
 ### 2026-12-22 — Erf van Maasgroep 18 naar Caspers foto's (Casper, met Claude)
 - **Nieuw op het erf:** de betonnen 18 in het gras, de houten welpenvlaggenmast met twee armen en vlaggenlijnen, het pionierpalenrek tegen de loods, en een open overkapping met de aanhanger, pallets, tonnen, kruiwagen, bank en fietsenrekken. Onder de overkapping kun je lopen.
 - **Helling naar het welpenlokaal:** het tegelpad loopt 26 cm op naar de deur, met ronde houten paaltjes en een boom in een klimopbed. Je loopt echt omhoog (`MaasgroepSite.helling_h`, gebruikt door `deck_h`).

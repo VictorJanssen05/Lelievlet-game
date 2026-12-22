@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Interacties op het terrein van Maasgroep 18:
 ##   E      bij de schuifdeur van de groene loods   -> deur open/dicht
 ##   E      bij de Mariner op de motorbok           -> RIB te water laten (in het haventje) / ophalen
+##   E      bij het touw van de kar op de helling    -> touw pakken (HellingMode)
 ##   Enter  bij je vlet, de RIB of de Avontuur        -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
 ## Wordt aangemaakt en bijgewerkt door TenderMode (Vrij rondzeilen).
 
@@ -78,6 +79,14 @@ func _find() -> Dictionary:
 	var p: Vector3 = w.p
 	var best := {}
 	var bd := 1e9
+	# Het touw van de botenkar
+	if w.helling != null:
+		if w.helling.trekt:
+			return {}
+		var hd: float = w.helling.touw_afstand(p)
+		if hd < HellingMode.TOUW_R:
+			bd = hd
+			best = {"key": "E", "text": "Touw van de kar pakken", "pos": p + Vector3(0, 2.1, 0), "act": w.helling.pak_touw}
 	# Schuifdeur van de loods
 	var dl := site.to_world(float(MaasgroepSite.SHED["a0"]), float(MaasgroepSite.SHED["door_d"]))
 	var dd := Vector2(p.x - dl.x, p.z - dl.y).length()

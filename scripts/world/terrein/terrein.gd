@@ -87,9 +87,20 @@ func _vlonder_en_helling() -> void:
 	var m := mats.m
 	# houten vlonder aan het water voor het hoofdgebouw
 	b.doos(-9.0, -0.2, -0.02, 0.02, -10.0, 6.2, m.dek)
-	# betonnen hellinkje het water in
-	b.vlak([Vector3(-14, -0.02, 6.5), Vector3(-14, -0.02, 10.5), Vector3(-4, -1.6, 10.5), Vector3(-4, -1.6, 6.5)], Vector3(0.16, 1, 0).normalized(), m.beton)
-	b.doos(-20.8, -14.2, -0.02, 0.012, 6.5, 10.5, m.beton)
+	# betonnen botenhelling het water in, met twee rails voor de kar
+	var kop: float = INHAM.x
+	var eind := MaasgroepSite.SLIP_EIND
+	var diep := MaasgroepSite.slip_h(eind) - MaasgroepSite.QUAY_H
+	var schuin := Vector3(MaasgroepSite.SLIP_STEIL, 1, 0).normalized()
+	b.vlak([Vector3(kop, 0.0, INHAM.z), Vector3(kop, 0.0, INHAM.w), Vector3(eind, diep, INHAM.w), Vector3(eind, diep, INHAM.z)], schuin, m.beton)
+	b.doos(-20.8, kop, -0.3, 0.012, INHAM.z, INHAM.w, m.beton)
+	var roest := TerreinMaterialen.std(Color(0.30, 0.17, 0.11), 0.75, 0.5)
+	for k in [-1.0, 1.0]:
+		var z: float = MaasgroepSite.SLIP_A - MaasgroepSite.SCHETS_A + MaasgroepSite.SLIP_SPOOR * k
+		# U-profiel: twee staande randen waar het wiel tussen loopt
+		for r in [-0.11, 0.11]:
+			b.balk(Vector3(kop - 0.6, 0.02, z + r), Vector3(kop, 0.02, z + r), 0.02, 0.05, roest)
+			b.balk(Vector3(kop, 0.02, z + r), Vector3(eind, diep + 0.02, z + r), 0.02, 0.05, roest)
 	# het Langepad langs de poort, en de poort zelf (opengeslagen vleugels)
 	b.doos(-52.0, -48.6, -0.02, 0.01, -14.0, 32.0, m.asfalt)
 	b.doos(-48.6, -47.0, -0.02, 0.008, 6.4, 9.6, m.asfalt)
