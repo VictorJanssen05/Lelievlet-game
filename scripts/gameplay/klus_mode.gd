@@ -30,6 +30,7 @@ var werkt := false                # houd je de knop vast?
 var kijk_p := 0.0                 # omhoog/omlaag kijken (rad, + = omhoog)
 var _vol := 0.0
 var _raak := {}
+var _romp := {}                   # goede verf onder het vizier: {zone, punt, normaal}
 var _spul := ""                   # ding in de verfhoek onder het vizier
 var _cam_was := [5.5, 0.22, 0]
 var _traag_t := 0.0
@@ -110,6 +111,7 @@ func stop() -> void:
 	hud.visible = false
 	geluid.werk("", false)
 	schade.wijs_aan(null)
+	schade.ruim_op()
 	schade.bewaar()
 
 
@@ -220,8 +222,6 @@ func _doop() -> void:
 # ------------------------------------------------------------------ klussen
 ## Waarom je nu nog niet aan de boot kunt werken ("" = het kan).
 func boot_klaar() -> String:
-	if schade.open_plekken() == 0:
-		return "Je vlet is gaaf: er valt niets te repareren."
 	if main.helling == null or not main.helling.binnen_geparkeerd():
 		return "Je vlet staat nog niet binnen. Trek hem de helling op en parkeer hem in de loods."
 	return ""
@@ -241,10 +241,17 @@ func draai_om() -> void:
 
 
 func _waarom_niet() -> void:
-	if _raak.is_empty():
-		return
 	if nu == "":
 		hud.tip("Je hebt niets in je hand. De spullen liggen in de verfhoek.")
+		return
+	if boot_klaar() != "":
+		hud.tip(boot_klaar(), 4.0)
+		return
+	if _raak.is_empty():
+		if _romp.is_empty():
+			hud.tip("Kijk naar de romp van %s en ga er vlak bij staan." % Vloot.BOTEN[main.haven.mijn]["naam"])
+		elif KlusSpullen.soort(nu) != "schuur":
+			hud.tip("Eerst schuren met korrel 80, anders pakt het niet.")
 		return
 	var b: String = (_raak["plek"] as KlusPlek).bezwaar(nu)
 	if b != "":
@@ -255,6 +262,17 @@ func _waarom_niet() -> void:
 
 func _kan_werken() -> bool:
 	return not _raak.is_empty() and nu != "" and (_raak["plek"] as KlusPlek).bezwaar(nu) == "" and not (nu == "ammonia" and not heb.has("water"))
+
+
+## Op goede verf: schuren opent daar een nieuwe plek, met ander gereedschap wrijf je alleen. true = de hand beweegt.
+func _op_gaaf() -> bool:
+	if _romp.is_empty() or nu == "":
+		return false
+	if KlusSpullen.soort(nu) == "schuur":
+		var b := schade.begin_plek(_romp)
+		if b != "" and hud.tip_tekst() != b:
+			hud.tip(b)
+	return true
 
 
 func _werk(dt: float) -> void:
@@ -313,6 +331,8 @@ func update(dt: float) -> void:
 	if bezig:
 		_werk(dt)
 		bezig = handen.doop_t <= 0.0 and not _raak.is_empty() and (_raak["plek"] as KlusPlek).bezwaar(nu) == ""
+	elif druk and _raak.is_empty() and handen.doop_t <= 0.0:
+		bezig = _op_gaaf()
 	handen.update(dt, cam, _hand_doel(), bezig, clampf(w.speed / 1.5, 0.0, 1.0))
 	geluid.werk(nu, bezig)
 	if bezig:
@@ -338,18 +358,27 @@ func _zoek(oog: Vector3, kijk: Vector3) -> void:
 			beste = naast
 			_spul = id
 	_raak = {}
+	_romp = {}
 	if _spul != "" or main.helling == null or not main.helling.binnen_geparkeerd():
 		return
 	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
 	var om := b.affine_inverse()
-	_raak = schade.raak(om * oog, (om.basis * kijk).normalized(), BEREIK)
+	var r := (om.basis * kijk).normalized()
+	_raak = schade.raak(om * oog, r, BEREIK)
+	if _raak.is_empty():
+		_romp = schade.op_romp(om * oog, r, BEREIK)
 
 
 ## Waar de hand heen gaat, in de wereld.
 func _hand_doel() -> Dictionary:
+	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
+	if not _romp.is_empty() and nu != "":
+		var n := (b.basis * (_romp["normaal"] as Vector3)).normalized()
+		var langs := b.basis.x if absf(n.dot(b.basis.x)) < 0.8 else b.basis.z
+		return {"punt": b * (_romp["punt"] as Vector3), "normaal": n, "langs": (langs - n * n.dot(langs)).normalized(),
+			"stof": KlusSpullen.kleur(_romp["zone"]).lerp(Color(0.85, 0.8, 0.76), 0.55)}
 	if _raak.is_empty() or not _kan_werken():
 		return {}
-	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
 	var k: KlusPlek = _raak["plek"]
 	return {"punt": b * (_raak["punt"] as Vector3), "normaal": (b.basis * k.n).normalized(), "langs": (b.basis * k.t).normalized(),
 		"stof": KlusSpullen.kleur(k.zone).lerp(Color(0.85, 0.8, 0.76), 0.55)}

@@ -166,5 +166,7 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 			Toetsen.naam("gebruiken"), Toetsen.naam("instappen")]
 	if mag != "":
 		_uitleg.text = mag + "\n" + _uitleg.text
-	elif over > 0:
+	elif over == 0:
+		_uitleg.text = "Je vlet is gaaf. Je kunt wel elk stuk opschuren en opnieuw verven.\n" + _uitleg.text
+	else:
 		_uitleg.text = "Nog %d %s te repareren\n" % [over, "plek" if over == 1 else "plekken"] + _uitleg.text

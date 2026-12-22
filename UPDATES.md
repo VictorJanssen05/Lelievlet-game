@@ -48,6 +48,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Ook gave verf schuren en opnieuw verven (Casper, met Claude)
+- **Oorzaak:** bij het klussen deed de linkermuisknop niets als je vlet geen schram had.
+- **Nu:** met schuurpapier open je overal op de rode, gele of beige verf een plek, ook op de spiegel. Alleen waar je schuurt gaat de glans eraf. Daarna dezelfde stappen: wassen, spoelen, drogen, verven. Hooguit zes open plekken per vlet.
+- **De knop doet altijd iets:** met ammonia, water of verf op ongeschuurde verf beweegt je hand en zegt het spel dat je eerst moet schuren. Sta je te ver weg of is je hand leeg, dan staat dat er ook.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `klus_mode.gd`, `klus_plek.gd` (`gaaf`), `klus_hud.gd`, `boot_schade.gd` (`op_romp`, `begin_plek`), `tests/test_klussen.gd`.
+- **Getest:** `test_klussen`, `test_botenloods`, `test_helling`, `test_loods`, `test_pad`, `test_walker`, `test_vloot`, `test_kade`, `test_menu`, `test_opstarten`, `test_instellingen`, `test_beeld` groen. Beelden bekeken met een softwarerenderer; niet met de hand gespeeld.
+- **Let op:** een zelf begonnen plek die nog in de schuurstap zit, wordt niet bewaard als je het spel afsluit.
+
 ### 2026-12-22 — Thor zwaarder en natuurkundig beter, RIB samen varen, olympische race (Victor, met Claude)
 - **Thor, water:** drijfvermogen per strook van de romp uit de echte golfhoogte, met echte massa en traagheid: hij deint, stampt en helt op golven. Op topsnelheid (13 km/u) zakt hij ~10 cm in (squat, Tuck) en komt de boeg ~2° omhoog. De eigen hekgolf wordt niet dieper dan Bernoulli toelaat, dus de schroef blijft onder water.
 - **Thor, sturen:** roer tot 55°, en het roer loopt vanzelf terug naar het midden. Zijkracht van de romp uit de slanke-romptheorie (Jones/Munk) plus dwarsstroming per moot; draaipunt ~1,2 m voor het zwaartepunt. Windvlak uit het zijaanzicht van het model.

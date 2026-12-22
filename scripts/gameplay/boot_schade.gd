@@ -14,6 +14,7 @@ const VAKKEN := 24
 const VERS := 5.0                 # s dat nieuwe verf nog nat glanst
 const TIL := 0.003                # m dat het vel van de romp af ligt
 ## onderdeel van het 3D-model -> kleur
+const ZELF_R := 0.17              # m, halve zijde van een plek die je zelf opschuurt
 const ZONES := {"vhull": "rood", "Berghout": "geel", "Dolboord": "beige"}
 
 var main: Node
@@ -27,6 +28,9 @@ var _romp := {}                        # zone -> Array (per vak) van [PackedVect
 var _ouder: Node3D
 var _vel: Node3D                       # hier hangen de schrammen aan
 var _lagen := 1
+var _net: TriangleMesh                 # alle buitenkant bij elkaar, om op te mikken
+var _net_zone: Array = []              # [[eerste driehoek, zone], ...]
+var _net_n := PackedVector3Array()
 var _rng := RandomNumberGenerator.new()
 
 
@@ -61,7 +65,8 @@ func _lees_romp(mi: MeshInstance3D, zone: String) -> void:
 	for i in range(0, ix.size(), 3):
 		var n0 := nn[ix[i]]
 		var p0 := v[ix[i]]
-		if n0.z * p0.z <= 0.0 and n0.x < 0.35 or p0.y < 0.0:      # naar binnen gekeerd of onder water
+		var spiegel := n0.x < -0.6 and p0.x < -2.2
+		if n0.z * p0.z <= 0.0 and n0.x < 0.35 and not spiegel or p0.y < 0.0:      # naar binnen gekeerd of onder water
 			continue
 		var k := _vak(p0.x)
 		for j in 3:
@@ -227,13 +232,13 @@ func _teken(k: KlusPlek) -> void:
 	for i in n * n:
 		if k.vorm[i] <= 0.0:
 			continue
-		a[i * 4] = int(k.schade[i] * 255.0)
+		a[i * 4] = 0 if k.gaaf else int(k.schade[i] * 255.0)
 		a[i * 4 + 1] = int(k.fijn[i] * 255.0)
 		a[i * 4 + 2] = int(k.vuil[i] * 255.0)
 		a[i * 4 + 3] = int(k.sop[i] * 255.0)
 		b[i * 3] = int(k.nat[i] * 255.0)
 		b[i * 3 + 1] = int(k.verf[i] * 255.0)
-		b[i * 3 + 2] = int(k.vorm[i] * 255.0)
+		b[i * 3 + 2] = int(k.zichtbaar(i) * 255.0)
 	var ia := Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, a)
 	var ib := Image.create_from_data(n, n, false, Image.FORMAT_RGB8, b)
 	if e["a"] == null:
@@ -308,6 +313,65 @@ func raak(van: Vector3, richting: Vector3, ver: float) -> Dictionary:
 	return best
 
 
+# ------------------------------------------------------------------ zelf een stuk opschuren
+## Waar raakt een kijklijn (boot-lokaal) de buitenkant van de romp? -> {zone, punt, normaal} of {}.
+func op_romp(van: Vector3, richting: Vector3, ver: float) -> Dictionary:
+	if _net == null:
+		_maak_net()
+	var h := _net.intersect_ray(van, richting)
+	if h.is_empty() or van.distance_to(h["position"]) > ver:
+		return {}
+	var f: int = h["face_index"]
+	var zone := ""
+	for z: Array in _net_zone:
+		if f >= int(z[0]):
+			zone = z[1]
+	var n := (_net_n[f * 3] + _net_n[f * 3 + 1] + _net_n[f * 3 + 2]).normalized()
+	if n.dot(richting) > 0.0:
+		n = -n
+	return {"zone": zone, "punt": h["position"], "normaal": n}
+
+
+func _maak_net() -> void:
+	var v := PackedVector3Array()
+	_net_n.clear()
+	_net_zone.clear()
+	for zone: String in _romp:
+		_net_zone.append([v.size() / 3, zone])
+		for vak: Array in _romp[zone]:
+			v.append_array(vak[0])
+			_net_n.append_array(vak[1])
+	_net = TriangleMesh.new()
+	_net.create_from_faces(v)
+
+
+## Begin een plek op goede verf (h = uitkomst van op_romp). Geeft "" of waarom het hier niet kan.
+func begin_plek(h: Dictionary) -> String:
+	if open_plekken() >= MAX_PLEKKEN:
+		return "Er liggen al %d plekken open. Maak die eerst af." % MAX_PLEKKEN
+	var op: Vector3 = h["punt"]
+	for k in plekken:
+		if k.p.distance_to(op) < BIJ_ELKAAR:
+			return "Net ernaast: werk op de plek die al open ligt."
+	var n: Vector3 = h["normaal"]
+	if h["zone"] != "rood":      # ronde randen: recht van opzij werken
+		n = Vector3(n.x, 0.0, n.z) if Vector2(n.x, n.z).length() > 0.2 else Vector3(0.0, 0.0, signf(op.z))
+	var k := KlusPlek.maak(h["zone"], op, n, ZELF_R, _rng.randi() % 100000)
+	k.gaaf = true
+	if not _toon(k):
+		return "Hier kun je niet goed bij. Probeer het iets verderop."
+	plekken.append(k)
+	return ""
+
+
+## Plekken waar je alleen even overheen hebt geveegd, weer vergeten.
+func ruim_op() -> void:
+	for k: KlusPlek in plekken.duplicate():
+		if k.onaangeraakt():
+			_weg(k)
+			plekken.erase(k)
+
+
 # ------------------------------------------------------------------ bewaren
 func bewaar() -> void:
 	_schrijf()
@@ -320,7 +384,7 @@ func _schrijf() -> void:
 	for i: int in _per_boot:
 		var lijst := []
 		for k: KlusPlek in _per_boot[i]:
-			if k.stap != KlusPlek.Stap.KLAAR:
+			if k.stap != KlusPlek.Stap.KLAAR and not (k.gaaf and k.stap == KlusPlek.Stap.SCHUREN):
 				lijst.append(k.bewaar())
 		if not lijst.is_empty():
 			uit[str(i)] = lijst
