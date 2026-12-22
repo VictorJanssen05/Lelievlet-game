@@ -50,6 +50,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Roer: verplaatst water en pompkracht apart gemeten (Casper, met Claude)
+- **Vraag (Casper):** het roer mag alleen pompen als het beweegt, want alleen dan verplaatst het water. Plat vasthouden moet 0 geven.
+- **Nieuw in `boat_physics.gd`:** elke rekenstap staat vast hoeveel water het blad opzij zet (`roer_water_m3s`) en welk deel van de roerkracht daarvan komt (`roer_pompkracht`, `roer_pompkracht_N`). Dit splitst de bestaande kracht op; de boot vaart er niet anders door.
+- **Zichtbaar:** de krachtweergave (toets K) toont bij het roer de verplaatste liters per seconde en de pompkracht.
+- **Gemeten, windstil, zeilen neer, roer van midden naar plat en vasthouden:** de pompkracht piekt boven de 100 N en is na 3 s 0,0 N, bij vlet en schouw. De boot draait daarna door op zijn eigen vaart (schouw 6,6 graden/s na 3 s, 4,3 na 30 s): de dwarsstroomdemping van de romp is bij lage snelheid klein.
+- **Blijft bestaan:** vaart de boot, dan stroomt er ook langs een stilstaand roer water. Die kracht stuurt en remt.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/core/boat_physics.gd`, `scripts/academy/force_centre_overlay.gd`, `tests/test_roer_pompen.gd`.
+- **Getest:** `test_roer_pompen` (nieuw: roer plat geeft geen water, geen pompkracht en geen energie aan de boot), `test_sail`, `test_schouw`, `test_force_centres`, `test_vloot`. De tekst in de krachtweergave is niet in beeld bekeken.
+
 ### 2026-12-22 — Samen zeilen is nu een gewoon spel: uitstappen, lopen en alles doen (Victor, met Claude)
 - **Probleem (Victor):** op de server ging je met Enter (vierkantje op de controller) meteen naar de Thor en weer terug naar je vlet. Verder kon je niets.
 - **Nu net als in je eentje:** je begint op de steiger met je vlet ernaast. Lopen, zwemmen, in- en uitstappen, losgooien en vastmaken, wrikken, een andere vlet of schouw nemen, de botenloods en de kar, klussen, de RIB, de Avontuur en de Thor. De Thor pak je door aan boord te lopen, naar het stuurwiel.

@@ -80,6 +80,8 @@ var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (v
 var board_sep: float = 0.0       # 0 = flow attached on the centreboard, 1 = stalled (previous step)
 var rudder_sep_dyn: float = 0.0   # lagged separation of the rudder (dynamic stall, Leishman-Beddoes T_f)
 var rudder_nc_force: float = 0.0  # non-circulatory (added-mass) blade force, N
+var roer_water_m3s: float = 0.0   # water the blade sweeps aside by turning relative to the boat, m3/s (0 = helm held still)
+var roer_pompkracht := Vector2.ZERO   # N, part of the rudder force caused by that sweep (forward, to port); 0 with the helm held
 var rudder_pitch_deg: float = 0.0 # extra incidence from the blade's own rotation, deg
 var rudder_stock_moment_Nm: float = 0.0
 var golf_segmenten: Array = []
@@ -1288,6 +1290,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var rudder_vertical := 0.0
 	var rudder_loaded := vl_ro >= 1e-4 and opp_ro > 0.0 and ar_ro > 0.0 and in_water > 0.5
 	rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
+	roer_water_m3s = absf(rudder_rate) * opp_ro * (voorlijk + 0.5 * koorde_ro) if in_water > 0.5 else 0.0
+	roer_pompkracht = Vector2.ZERO
 	if rudder_loaded:
 		a_roer = rudder_incidence(ux_ro, uy_ro, roer_vs, neer)
 		# rudder_incidence() measures from the nearest blade edge. With the water coming from behind the blade
@@ -1297,6 +1301,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		# 1) the swinging blade moves water: at 3/4 chord the blade surface moves at
 		#    rate * 0.75 c normal to the chord. Add it to the inflow -> effective incidence and speed.
 		#    Stalled, the load follows the mean square over the chord: c / sqrt(3) = 0.577 c.
+		var a_stil := a_roer   # incidence without the blade's own motion
 		var w_q := kant * rudder_rate * lerpf(0.75, 0.577, rudder_sep) * koorde_ro
 		var vn := vl_ro * sin(a_roer) + w_q
 		var vt := vl_ro * cos(a_roer)
@@ -1334,6 +1339,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var n_h := cos(a_roer) * -ex + sin(a_roer) * -ey
 		fx_ro += rudder_nc_force * n_x
 		fh_ro += rudder_nc_force * n_h
+		# Split off the pump force: what is left of the load when the blade would not turn (same flow, same
+		# separation) is ordinary flow past the rudder. A blade held still sweeps no water: exactly zero.
+		if rudder_rate != 0.0 or rudder_accel != 0.0:
+			var stil := _vleugel_coefficienten_w(a_stil, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]), rudder_sep)
+			var q_stil := 0.5 * RHO_W * vl_ro * vl_ro * opp_ro
+			var cl_stil := stil.x * (1.0 - rudder_ventilation)
+			var pomp := basis * Vector3(fx_ro - q_stil * (-stil.y * ex0 + cl_stil * ey0), 0.0, -(fh_ro - q_stil * (-stil.y * ey0 - cl_stil * ex0)))
+			roer_pompkracht = Vector2(pomp.dot(fwd), pomp.dot(port))
 		froer = fh_ro
 		# Use the same point for velocity, stock load and torque about CG.
 		var rudder_force_model := Vector3(fx_ro, 0.0, -fh_ro)
@@ -1773,6 +1786,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"roer_alpha_deg": rad_to_deg(a_roer),
 		"roer_pomp_graden": rudder_pitch_deg,
 		"roer_massa_kracht_N": rudder_nc_force,
+		"roer_water_m3s": roer_water_m3s,
+		"roer_pompkracht_N": roer_pompkracht.length(),
 		"roer_loslating": rudder_sep,
 		"roer_dynamic_pressure_Pa": roer_qbar,
 		"roer_aspect_ratio": ar_ro,
