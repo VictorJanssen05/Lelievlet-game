@@ -51,7 +51,7 @@
 ### 2026-12-22 — Thor zwaarder en natuurkundig beter, RIB samen varen, olympische race (Victor, met Claude)
 - **Thor, water:** drijfvermogen per strook van de romp uit de echte golfhoogte, met echte massa en traagheid: hij deint, stampt en helt op golven. Op topsnelheid (13 km/u) zakt hij ~10 cm in (squat, Tuck) en komt de boeg ~2° omhoog. De eigen hekgolf wordt niet dieper dan Bernoulli toelaat, dus de schroef blijft onder water.
 - **Thor, sturen:** roer tot 55°, en het roer loopt vanzelf terug naar het midden. Zijkracht van de romp uit de slanke-romptheorie (Jones/Munk) plus dwarsstroming per moot; draaipunt ~1,2 m voor het zwaartepunt. Windvlak uit het zijaanzicht van het model.
-- **Thor, uiterlijk:** stuurwiel aan bakboord, eigen verfshader (`shaders/thor.gdshader`): lak, antislip dek, onderwaterschip, leer. Je schuift nu langs de wanden van een varend schip in plaats van te blijven haken.
+- **Thor, uiterlijk:** stuurwiel aan bakboord. Zelfde materialen als de vlet uit `res://materials` (casco-lak, binnenverf, antifouling, doft, vlonder, Oregon pine, beslag) in de kleuren van de Thor; foto-texturen die je daar neerzet, krijgt de Thor vanzelf ook. Je schuift nu langs de wanden van een varend schip in plaats van te blijven haken.
 - **Avontuur:** ligt andersom, met de boeg naar de wal.
 - **RIB samen varen:** F6 of het menu. De server rekent hem, de bestuurder rekent vooruit, anderen zien hem varen. Niet tijdens een race.
 - **Race:** start, loefboei en ontwijkboei over bakboord, voor de wind terug door dezelfde lijn. Standaard 120 m. De host (wie het spel opent) kiest wind, afstand en aftellen, en start met Enter of laat het vanzelf gaan. Iedereen begint in het startvak, ook wie tot een minuut na de start binnenkomt.
