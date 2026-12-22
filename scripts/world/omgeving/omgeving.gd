@@ -8,6 +8,7 @@ const TEGEL := 200.0
 const TREDEN := [[100, 260.0], [50, 800.0], [20, 0.0]]
 
 static var gevel_mat: ShaderMaterial = null      # Daylight zet hier het avondlicht in
+static var lamp_mat: StandardMaterial3D = null    # en hier de straatlantaarns
 
 var beelden := {}
 var grond_mat: ShaderMaterial = null
@@ -32,24 +33,33 @@ func bouw_grond(lake: LakeData, site: MaasgroepSite) -> void:
 	var roosters: Array[ArrayMesh] = []
 	for t in TREDEN:
 		roosters.append(_rooster(int(t[0]), TEGEL))
-	var n := int(OmgevingData.GROF_HALF / TEGEL)
+	var n := int(OmgevingData.FIJN_HALF / TEGEL)
 	for j in range(-n, n):
 		for i in range(-n, n):
-			var binnen := maxi(maxi(i, -i - 1), maxi(j, -j - 1)) < 6      # binnen de fijne kaart
 			var van := 0.0
-			for t in (TREDEN.size() if binnen else 1):
-				var mi := MeshInstance3D.new()
-				mi.mesh = roosters[t] if binnen else roosters[TREDEN.size() - 1]
-				mi.material_override = grond_mat
-				mi.position = Vector3((i + 0.5) * TEGEL, 0.0, (j + 0.5) * TEGEL)
-				mi.custom_aabb = AABB(Vector3(-TEGEL * 0.5, -8.0, -TEGEL * 0.5), Vector3(TEGEL, 20.0, TEGEL))
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if binnen:
-					mi.visibility_range_begin = van
-					mi.visibility_range_end = float(TREDEN[t][1])
-					van = float(TREDEN[t][1])
-				grond.add_child(mi)
+			for t in TREDEN.size():
+				var mi := _tegel(grond, roosters[t], i, j, TEGEL)
+				mi.visibility_range_begin = van
+				mi.visibility_range_end = float(TREDEN[t][1])
+				van = float(TREDEN[t][1])
+	# buiten de fijne kaart: grote tegels met een punt om de 10 m
+	var groot := _rooster(40, TEGEL * 2.0)
+	for j in range(-5, 5):
+		for i in range(-5, 5):
+			if maxi(maxi(i, -i - 1), maxi(j, -j - 1)) >= 3:
+				_tegel(grond, groot, i, j, TEGEL * 2.0)
 	_verre_grond()
+
+
+func _tegel(ouder: Node3D, mesh: Mesh, i: int, j: int, maat: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = grond_mat
+	mi.position = Vector3((i + 0.5) * maat, 0.0, (j + 0.5) * maat)
+	mi.custom_aabb = AABB(Vector3(-maat * 0.5, -8.0, -maat * 0.5), Vector3(maat, 20.0, maat))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ouder.add_child(mi)
+	return mi
 
 
 ## Hoogtekaart voor het beeld. Op het scoutingterrein ligt de grond net onder de tegels, en in het haventje onder water.
@@ -134,22 +144,94 @@ func bouw_gebouwen() -> void:
 	var stad := Node3D.new()
 	stad.name = "Stad"
 	add_child(stad)
-	var vlag := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	for t: Dictionary in d["delen"]:
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = OmgevingData.vec3(t["pos"])
-		arr[Mesh.ARRAY_NORMAL] = OmgevingData.vec3(t["nor"])
-		arr[Mesh.ARRAY_TEX_UV] = OmgevingData.vec2(t["uv"])
-		arr[Mesh.ARRAY_TEX_UV2] = OmgevingData.vec2(t["uv2"])
-		arr[Mesh.ARRAY_CUSTOM0] = t["k0"]
-		arr[Mesh.ARRAY_CUSTOM1] = t["k1"]
-		arr[Mesh.ARRAY_INDEX] = t["idx"]
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, vlag)
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.material_override = gevel_mat
-		mi.position = Vector3(float(t["x"]), 0.0, float(t["z"]))
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if int(t["ver"]) == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		stad.add_child(mi)
+		_pand_mesh(stad, t, int(t["ver"]) == 0)
+	bouw_kleine_werken()
+
+
+func _pand_mesh(ouder: Node3D, t: Dictionary, schaduw: bool) -> MeshInstance3D:
+	var vlag := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = OmgevingData.vec3(t["pos"])
+	arr[Mesh.ARRAY_NORMAL] = OmgevingData.vec3(t["nor"])
+	arr[Mesh.ARRAY_TEX_UV] = OmgevingData.vec2(t["uv"])
+	arr[Mesh.ARRAY_TEX_UV2] = OmgevingData.vec2(t["uv2"])
+	arr[Mesh.ARRAY_CUSTOM0] = t["k0"]
+	arr[Mesh.ARRAY_CUSTOM1] = t["k1"]
+	arr[Mesh.ARRAY_INDEX] = t["idx"]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, vlag)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = gevel_mat
+	mi.position = Vector3(float(t["x"]), 0.0, float(t["z"]))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if schaduw else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ouder.add_child(mi)
+	return mi
+
+
+## Steigers, bruggetjes, beschoeiing, hekken en straatlantaarns (BGT).
+func bouw_kleine_werken() -> void:
+	var d := OmgevingData.lees("bouwwerken.bin")
+	if d.is_empty():
+		return
+	var ouder := Node3D.new()
+	ouder.name = "KleineWerken"
+	add_child(ouder)
+	for t: Dictionary in d["delen"]:
+		if t["soort"] == "vast":
+			var mi := _pand_mesh(ouder, t, false)
+			mi.visibility_range_end = 900.0
+		else:
+			_lampen(ouder, t["pos"])
+
+
+const LAMP_VAK := 300.0
+
+func _lampen(ouder: Node3D, pos: PackedFloat32Array) -> void:
+	var mast := CylinderMesh.new()
+	mast.top_radius = 0.045
+	mast.bottom_radius = 0.075
+	mast.height = 1.0
+	mast.radial_segments = 6
+	mast.rings = 0
+	mast.cap_bottom = false
+	var kop := SphereMesh.new()
+	kop.radius = 0.2
+	kop.height = 0.3
+	kop.radial_segments = 8
+	kop.rings = 4
+	var mast_mat := StandardMaterial3D.new()
+	mast_mat.albedo_color = Color(0.20, 0.23, 0.22)
+	mast_mat.roughness = 0.6
+	lamp_mat = StandardMaterial3D.new()
+	lamp_mat.albedo_color = Color(0.75, 0.75, 0.72)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.72, 0.42)
+	lamp_mat.emission_energy_multiplier = 0.0
+	mast.material = mast_mat
+	kop.material = lamp_mat
+	var vakken := {}
+	for i in pos.size() / 4:
+		var k := Vector2i(floori(pos[i * 4] / LAMP_VAK), floori(pos[i * 4 + 2] / LAMP_VAK))
+		if not vakken.has(k):
+			vakken[k] = []
+		vakken[k].append(i)
+	for k: Vector2i in vakken:
+		for deel in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mast if deel == 0 else kop
+			mm.instance_count = vakken[k].size()
+			for q in vakken[k].size():
+				var i: int = vakken[k][q] * 4
+				var h := pos[i + 3]
+				var voet := Vector3(pos[i], pos[i + 1], pos[i + 2])
+				mm.set_instance_transform(q, Transform3D(Basis.from_scale(Vector3(1, h, 1)), voet + Vector3(0, h * 0.5, 0)) if deel == 0
+					else Transform3D(Basis.IDENTITY, voet + Vector3(0, h, 0)))
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 450.0 if deel == 0 else 1500.0
+			ouder.add_child(mi)

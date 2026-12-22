@@ -18,7 +18,7 @@ STIJL = dict(herenhuis=0, wederopbouw=1, nieuwbouw=2, modern=3, toren=4, schuur=
 STEEN = {0: [(122, 62, 46), (134, 72, 52), (104, 56, 44), (146, 88, 62), (92, 52, 44), (168, 120, 84)],
          1: [(150, 104, 74), (166, 128, 92), (138, 88, 64), (176, 150, 116), (120, 78, 60)],
          2: [(158, 96, 70), (172, 132, 98), (190, 164, 130), (134, 84, 66), (148, 112, 90)],
-         3: [(112, 84, 72), (86, 76, 72), (196, 184, 166), (150, 118, 96), (222, 218, 208)],
+         3: [(112, 84, 72), (86, 76, 72), (196, 184, 166), (150, 118, 96), (202, 198, 188)],
          4: [(184, 180, 172), (160, 158, 154), (200, 192, 178), (142, 134, 126), (120, 122, 126)],
          5: [(96, 78, 60), (78, 66, 54), (60, 62, 58), (120, 100, 78)],
          6: [(168, 170, 170), (132, 138, 144), (190, 188, 180), (104, 110, 116)],
@@ -174,6 +174,13 @@ def main():
                 br = u.max() - u.min()
                 bov = q[q[:, 2] > voet + 0.5 * (q[:, 2].max() - voet)]
                 goot = bov[:, 2].min() - voet if len(bov) else h
+                if br < 0.3:                       # splinters in het model
+                    continue
+                o, l = q[:, 2].min(), np.ptp(q[:, 2])
+                if p['dicht'] and o > voet + 2.6 and 0.9 < l < 2.4 and br > 1.0 and not plat and k1[3]:      # dakkapel: eigen raam en lichte bekleding
+                    b.vlak(rs, n, lambda a_, t_, u0=u.min(), tg=tg, o=o: np.column_stack([a_ @ tg - u0, a_[:, 2] - o]), [br, l],
+                           [*(np.array([188, 186, 178.0]) if k1[0] % 3 else np.array([92, 94, 96.0])), 0], [*k1[:3], 128])
+                    continue
                 b.vlak(rs, n, lambda a_, t_, u0=u.min(), tg=tg: np.column_stack([a_ @ tg - u0, a_[:, 2] - voet]), [br, max(goot, 0.0)], [*k, 0], k1)
             else:
                 if n[2] < 0 and t == 'R':

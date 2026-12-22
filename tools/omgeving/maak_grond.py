@@ -71,7 +71,7 @@ def main():
     s05 = R.plas_sdf(4800)
     soort = grond_soort()
     # het spel bepaalt waar de plas is (data/plas.json); wat de BGT daar anders zegt wordt oever
-    soort[(soort == NR['sloot']) & (s05 > 0.0) & (s05 < 4.0)] = NR['planten']
+    soort[(soort == NR['sloot']) & (s05 > -3.0) & (s05 < 4.0)] = NR['planten']
     print({SOORT[i]: '%.1f%%' % (100.0 * n / soort.size) for i, n in enumerate(np.bincount(soort.ravel(), minlength=16))})
 
     # hoogte: maaiveld uit de AHN; onder huizen en bomen aangevuld uit de omgeving

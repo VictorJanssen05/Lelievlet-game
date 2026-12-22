@@ -63,7 +63,11 @@ void fragment() {
 		float goot = v_maat.y;
 		// steen, pleister, hout of plaat
 		float laag = stijl == 5 ? 11.0 : (stijl == 6 || stijl == 7 || stijl == 4 ? 10.0 : 0.0);
-		vec2 uvs = UV / 2.0;
+		bool kapel = v_bewoond > 0.3 && v_bewoond < 0.7;
+		if (kapel) {
+			laag = 10.0;
+		}
+		vec2 uvs = UV / (laag == 0.0 ? 1.05 : 2.0);
 		vec3 q = texture(t_lagen, vec3(uvs, laag)).rgb * 2.2;
 		c *= mix(vec3(1.0), q, laag == 0.0 ? 0.9 : 0.5);
 		vec3 nm = texture(t_lagen_n, vec3(uvs, laag)).rgb * 2.0 - 1.0;
@@ -72,22 +76,27 @@ void fragment() {
 		c *= 0.86 + 0.14 * smoothstep(0.0, 1.2, UV.y);
 		c *= 0.93 + 0.14 * hash(vec2(floor(UV.x * 2.5), v_pand.x * 37.0)) * dicht;
 
-		if (v_bewoond > 0.5 && br > 1.7 && goot > 2.0) {
+		if (v_bewoond > 0.3 && br > (kapel ? 1.2 : 1.7) && goot > (kapel ? 0.8 : 2.0)) {
 			float lagen = max(1.0, floor(goot / (stijl == 0 ? 3.2 : 2.85) + 0.35));
 			float vh = goot / lagen;
 			// maten van een raam per bouwtijd: vak, breedte, hoogte, borstwering
 			vec4 m = stijl == 0 ? vec4(1.75, 1.02, 1.95, 0.62) : stijl == 1 ? vec4(2.7, 2.05, 1.45, 0.85) : stijl == 2 ? vec4(2.4, 1.45, 1.35, 0.9)
 				: stijl == 3 ? vec4(2.9, 2.0, 2.15, 0.25) : stijl == 4 ? vec4(3.1, 2.3, 1.5, 0.85) : vec4(1.6, 1.46, vh - 0.42, 0.24);
+			if (kapel) {
+				lagen = 1.0;
+				vh = goot;
+				m = vec4(1.5, 1.35, goot - 0.42, 0.22);
+			}
 			float vakken = max(1.0, floor((br - 0.5) / m.x + 0.3));
 			float vb = (br - 0.4) / vakken;
 			m.y = min(m.y, vb - 0.35);
-			m.z = min(m.z, vh - m.w - 0.25);
+			m.z = min(m.z, vh - m.w - (kapel ? 0.12 : 0.25));
 			vec2 vak = vec2(floor((UV.x - 0.2) / vb), floor(UV.y / vh));
 			float eigen = hash(vak + vec2(v_pand.x * 251.0, floor(br * 7.0)));
-			float blind = step(5.0, br) * step(hash(vec2(floor(br * 13.0), v_pand.x * 91.0)), stijl <= 2 ? 0.22 : 0.0);
+			float blind = (kapel ? 0.0 : 1.0) * step(5.0, br) * step(hash(vec2(floor(br * 13.0), v_pand.x * 91.0)), stijl <= 2 ? 0.22 : 0.0);
 			float mag = step(0.0, vak.x) * step(vak.x, vakken - 0.5) * step(vak.y, lagen - 0.5) * step(0.0, UV.y) * (1.0 - blind);
 			vec2 r = vec2(UV.x - 0.2 - (vak.x + 0.5) * vb, UV.y - vak.y * vh - m.w - m.z * 0.5);
-			bool deur = vak.y < 0.5 && stijl < 4 && hash(vec2(vak.x, v_pand.x * 311.0)) < (stijl == 0 ? 0.3 : 0.2) && br > 3.0;
+			bool deur = !kapel && vak.y < 0.5 && stijl < 4 && hash(vec2(vak.x, v_pand.x * 311.0)) < (stijl == 0 ? 0.3 : 0.2) && br > 3.0;
 			vec3 deurkleur = vec3(0.02);
 			if (deur) {
 				float dk = hash(vec2(v_pand.x * 17.0, vak.x));
@@ -107,7 +116,7 @@ void fragment() {
 				ruit *= 1.0 - binnen(r.x - m.y * (eigen < 0.5 ? 0.18 : -0.18), 0.035, w.x);
 			}
 			// latei boven en dorpel onder het raam
-			if (stijl <= 2) {
+			if (stijl <= 2 && !kapel) {
 				float latei = binnen(r.x, m.y * 0.5 + 0.1, w.x) * binnen(r.y - m.z * 0.5 - 0.09, 0.09, w.y) * mag;
 				float dorpel = deur ? 0.0 : binnen(r.x, m.y * 0.5 + 0.06, w.x) * binnen(r.y + m.z * 0.5 + 0.045, 0.045, w.y) * mag;
 				c = mix(c, stijl == 0 ? vec3(0.42, 0.39, 0.33) : c * 0.75, latei * 0.8 * (1.0 - ver));
@@ -153,15 +162,15 @@ void fragment() {
 			}
 		}
 		// daklijst of goot
-		if (stijl <= 3 && goot > 2.0 && br > 1.0) {
+		if (stijl <= 3 && goot > 2.0 && br > 1.0 && !kapel) {
 			float lijst = binnen(UV.y - goot + 0.11, 0.11, w.y);
 			c = mix(c, vec3(0.55, 0.54, 0.50), lijst * (stijl == 3 ? 0.25 : 0.85));
 		}
-		c = mix(c, vec3(0.10, 0.09, 0.085), (1.0 - smoothstep(0.28, 0.34, UV.y)) * step(0.0, UV.y) * 0.6);
+		c = mix(c, vec3(0.10, 0.09, 0.085), (kapel ? 0.0 : 1.0) * (1.0 - smoothstep(0.28, 0.34, UV.y)) * step(0.0, UV.y) * 0.6);
 	}
 	ALBEDO = c;
 	ROUGHNESS = ruw;
 	SPECULAR = spec;
-	EMISSION = licht * 1.6;
+	EMISSION = licht * mix(1.6, 0.5, smoothstep(400.0, 2500.0, length(VERTEX)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

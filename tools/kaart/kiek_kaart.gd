@@ -6,6 +6,8 @@ var _main: Node
 var _uit := "user://kiekjes"
 var _naam := "kaart"
 var _alleen := ""
+var _n := 40
+var _tijd := -1
 
 
 func _initialize() -> void:
@@ -14,6 +16,10 @@ func _initialize() -> void:
 			_uit = a.get_slice("=", 1)
 		elif a.begins_with("--naam="):
 			_naam = a.get_slice("=", 1)
+		elif a.begins_with("--tijd="):
+			_tijd = int(a.get_slice("=", 1))
+		elif a.begins_with("--beeldjes="):
+			_n = int(a.get_slice("=", 1))
 		elif a.begins_with("--alleen="):
 			_alleen = a.get_slice("=", 1)
 	_go.call_deferred()
@@ -22,13 +28,17 @@ func _initialize() -> void:
 func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(_uit)
 	change_scene_to_file("res://scenes/main.tscn")
-	for i in 90:
+	for i in int(_n * 2.5):
 		await process_frame
 	_main = current_scene
 	_main.set_process(false)
 	_main.set_physics_process(false)
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
+	if _tijd >= 0:      # vast tijdstip (0 dag, 1 golden hour, 2 schemering, 3 nacht)
+		for i in 3:
+			_main.daylight.sky_tick = 1.0
+			_main.daylight.update(0.1, _main.env, _main.water_sys, _tijd)
 	_main.camera.far = maxf(_main.camera.far, 9000.0)
 	var plekken := _plekken()
 	for k: String in plekken:
@@ -60,6 +70,10 @@ func _plekken() -> Dictionary:
 	p["zuid"] = _kijk(Vector3(-150, 2.0, 330), Vector3(-230, 8, 700))
 	p["noord"] = _kijk(Vector3(0, 2.0, -250), Vector3(60, 8, -700))
 	p["wijk"] = _kijk(Vector3(-430, 70, 330), Vector3(-650, 0, 620))
+	p["huis0"] = _kijk(Vector3(-1079, lake.ground_h(-1079, 565, 30.0) + 2.2, 565), Vector3(-1055, 5.5, 576))
+	p["huis1"] = _kijk(Vector3(-1074, lake.ground_h(-1074, 618, 30.0) + 2.2, 618), Vector3(-1051, 5.5, 630))
+	p["gevels"] = _kijk(Vector3(-395, 3.0, 268), Vector3(-560, 6, 380))
+	p["plaszoom"] = _kijk(Vector3(330, 2.0, 330), Vector3(440, 5, 400))
 	p["straat"] = _kijk(Vector3(-470, 4.4, 300), Vector3(-560, 5, 380))
 	p["skyline"] = _kijk(Vector3(150, 2.4, 300), Vector3(-1700, 30, 2600))
 	p["oostoever"] = _kijk(Vector3(-200, 2.4, 0), Vector3(800, 15, -100))
@@ -67,7 +81,7 @@ func _plekken() -> Dictionary:
 
 
 func _plaat(plek: String, xf: Transform3D) -> void:
-	for f in 40:
+	for f in _n:
 		_main.camera.global_transform = xf
 		_main.water_sys.update_water(xf.origin, _main.cam_tgt, Vector2(1, 0), 0.0, 0.0, 0.0, 0.0, _main.camera)
 		await process_frame

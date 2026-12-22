@@ -52,22 +52,35 @@ void fragment() {
 		float dichtbij = 1.0 - smoothstep(40.0, 170.0, ver);
 		c = foto * (0.85 + 0.3 * ruis(p * 0.11));
 		if (dichtbij > 0.0) {
-			// randen tussen soorten ondergrond: de vier vakjes eromheen, met een smalle overgang
+			// randen tussen soorten ondergrond: de zestien vakjes eromheen stemmen mee, dan worden de trapjes van 0,5 m vloeiend
 			vec2 q = (p + 1200.0) * 2.0 - 0.5;
 			ivec2 i = ivec2(floor(q));
-			vec2 f = smoothstep(0.22, 0.78, fract(q) + (ruis(p * 9.0) - 0.5) * 0.18);
-			int a = int(texelFetch(t_soort, i, 0).r * 255.0 + 0.5);
-			int b = int(texelFetch(t_soort, i + ivec2(1, 0), 0).r * 255.0 + 0.5);
-			int d = int(texelFetch(t_soort, i + ivec2(0, 1), 0).r * 255.0 + 0.5);
-			int g = int(texelFetch(t_soort, i + ivec2(1, 1), 0).r * 255.0 + 0.5);
-			a = min(a, 15); b = min(b, 15); d = min(d, 15); g = min(g, 15);
-			vec3 k = mix(mix(KLEUR[a], KLEUR[b], f.x), mix(KLEUR[d], KLEUR[g], f.x), f.y);
-			int s = f.y < 0.5 ? (f.x < 0.5 ? a : b) : (f.x < 0.5 ? d : g);
+			vec2 f = fract(q);
+			float stem[16] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+			for (int y = -1; y < 3; y++) {
+				for (int x = -1; x < 3; x++) {
+					vec2 o = vec2(float(x), float(y)) - f;
+					stem[min(int(texelFetch(t_soort, i + ivec2(x, y), 0).r * 255.0 + 0.5), 15)] += exp(-dot(o, o) * 0.9);
+				}
+			}
+			int s = 0;
+			int s2 = 0;
+			float w1 = -1.0;
+			float w2 = -1.0;
+			for (int x = 0; x < 16; x++) {
+				if (stem[x] > w1) {
+					w2 = w1; s2 = s; w1 = stem[x]; s = x;
+				} else if (stem[x] > w2) {
+					w2 = stem[x]; s2 = x;
+				}
+			}
+			float rand = w2 <= 0.0 ? 1.0 : (w1 - w2) / (w1 + w2);      // 0 op de grens
+			vec3 k = mix(mix(KLEUR[s], KLEUR[s2], 0.5), KLEUR[s], smoothstep(0.0, 0.1, rand));
 			// stoeprand waar de stoep aan de rijbaan grenst
-			bool weg = a == 3 || b == 3 || d == 3 || g == 3 || a == 4 || b == 4 || d == 4 || g == 4 || a == 10 || b == 10 || d == 10 || g == 10;
-			bool stoep = a == 5 || b == 5 || d == 5 || g == 5;
+			bool weg = s == 3 || s2 == 3 || s == 4 || s2 == 4 || s == 10 || s2 == 10;
+			bool stoep = s == 5 || s2 == 5;
 			if (weg && stoep) {
-				k = mix(k, vec3(0.34, 0.33, 0.31), 0.75);
+				k = mix(k, vec3(0.34, 0.33, 0.31), 0.8 * (1.0 - smoothstep(0.16, 0.24, rand)));
 			}
 			if (LAAG[s] >= 0.0) {
 				vec2 uv = p / MAAT[s];
@@ -91,6 +104,6 @@ void fragment() {
 	c = mix(c, c * vec3(0.45, 0.42, 0.38), nat * 0.7);
 	ALBEDO = c;
 	ROUGHNESS = mix(ruw, 0.35, nat * 0.7);
-	SPECULAR = 0.35;
+	SPECULAR = mix(0.06, 0.5, max(nat * 0.7, 1.0 - smoothstep(0.1, 0.5, ruw)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
