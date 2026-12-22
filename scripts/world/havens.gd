@@ -8,11 +8,13 @@ extends RefCounted
 ## alleen wat in de buurt van dat punt ligt. Wie met BoatPhysics.static_obstacles botst, telt bij() erbij op.
 
 const BESTAND := "res://data/havens.json"
+const ECHT := "res://data/omgeving/steigers.json"      # de andere steigers en bruggetjes rond de plas (BGT, tools/omgeving)
 const VAK := 24.0        # m
 const BEREIK := 16.0     # m rond een punt dat zeker meetelt (halve Avontuur is 12,5 m)
 const DEK_H := 0.69      # bovenkant steigerdek, gelijk aan MaasgroepSite.JETTY_H
 
 static var _gelezen := {}
+static var _echt := {}
 
 var steigers: Array = []     # [{"a", "b", "r"}] wereld-xz
 var palen: Array = []        # [Vector2]
@@ -37,6 +39,7 @@ func _init() -> void:
 		steigers.append(c)
 		_in_vakken(_botsing, c, BEREIK)
 		_in_vakken(_dek, c, 0.0)
+	_lees_echt()
 	for p: Array in _gelezen["palen"]:
 		palen.append(Vector2(p[0], p[1]))
 	for k: Array in _gelezen["kades"]:
@@ -50,6 +53,21 @@ func _init() -> void:
 	var w: Array = _gelezen["woonboot"]
 	woonboot = {"p": Vector2(w[0], w[1]), "yaw": float(w[2]), "lengte": float(w[3]), "breed": float(w[4])}
 	_in_vakken(_botsing, capsule(woonboot), BEREIK)
+
+
+## De losse steigers rond de plas: je botst ertegen en kunt erop lopen. Over de bruggetjes kun je alleen lopen.
+## Altijd uit het bestand, ook op de server: iedereen botst tegen dezelfde steigers.
+func _lees_echt() -> void:
+	if _echt.is_empty() and OmgevingData.aan() and FileAccess.file_exists(ECHT):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ECHT))
+		if d is Dictionary:
+			_echt = d
+	for soort: String in ["steigers", "bruggen"]:
+		for s: Array in _echt.get(soort, []):
+			var c := {"a": Vector2(s[0], s[1]), "b": Vector2(s[2], s[3]), "r": float(s[4]) * 0.5, "h": float(s[5])}
+			_in_vakken(_dek, c, 0.0)
+			if soort == "steigers":
+				_in_vakken(_botsing, c, BEREIK)
 
 
 ## Botsvorm van een boot: zelfde formaat als BoatPhysics.obstacles.
@@ -105,5 +123,5 @@ func deck_h(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	for s: Dictionary in _dek.get(_vak(x, z), []):
 		if Geometry2D.get_closest_point_to_segment(p, s["a"], s["b"]).distance_to(p) <= float(s["r"]):
-			return DEK_H
+			return float(s.get("h", DEK_H))
 	return NAN

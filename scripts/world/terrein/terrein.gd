@@ -6,6 +6,7 @@ extends Node3D
 
 const INHAM := Vector4(-14.0, 0.0, 6.5, 10.5)    # d0, d1, z0, z1 van het haventje
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var mats: TerreinMaterialen
 var grond_mat: ShaderMaterial
 
@@ -23,9 +24,13 @@ func bouw(site: MaasgroepSite, lake: LakeData, materialen: TerreinMaterialen) ->
 	var masker := TerreinGroen.masker(ruis)
 	var mt := ImageTexture.create_from_image(masker)
 	_grond(mt)
+	await Laadscherm.adem("Scoutingterrein bouwen")
 	Hoofdgebouw.new().maak(self, mats)
+	await Laadscherm.adem("Scoutingterrein bouwen")
 	Bijgebouwen.new().maak(self, mats)
+	await Laadscherm.adem("Scoutingterrein bouwen")
 	Erf.new().maak(self, mats, grond_mat, wereld)
+	await Laadscherm.adem("Scoutingterrein bouwen")
 	_helling_en_poort()
 	if int(Grafisch.wil("sprieten")) > 0:
 		var gm := ShaderMaterial.new()
@@ -34,14 +39,17 @@ func bouw(site: MaasgroepSite, lake: LakeData, materialen: TerreinMaterialen) ->
 		gm.set_shader_parameter("t_ruis", mats.ruis)
 		gm.set_shader_parameter("gebied", TerreinGroen.GEBIED)
 		TerreinGroen.gras(self, gm, masker)
+		await Laadscherm.adem("Scoutingterrein bouwen")
 		if Grafisch.wil("bloemen"):
 			TerreinGroen.bloemetjes(self, masker, ruis)
 		_onkruid()
+	await Laadscherm.adem("Scoutingterrein bouwen")
 	TerreinGroen.bomen(self, wereld, mats.ruis, func(x: float, z: float) -> float:
 		if x > MaasgroepSite.D0:
 			return 0.0
 		var p := wereld * Vector3(x, 0, z)
 		return lake.ground_h(p.x, p.z, lake.land_sdf(p.x, p.z)) - MaasgroepSite.QUAY_H - 0.1)
+	await Laadscherm.adem("Scoutingterrein bouwen")
 	_model("picknicktafel", Vector3(-32.0, 0.0, -0.6), 0.0)
 	_model("vuurplaats", Vector3(-33.0, 0.0, 6.6), 0.6)
 	_model("vuurplaats", Vector3(-4.3, 0.0, -19.8), 0.0, 1.5)     # Stella Maris

@@ -4,6 +4,7 @@ extends Node3D
 ## villas/flats/Rotterdam skyline + Euromast, De Ster & De Lelie windmills, Maasgroep 18 marina
 ## with moored vlets & Dutch flag, Pannenkoekhuis De Nachtegaal, 4 AI sailing vlets, and 7 swans.
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 const MAX_REEDS := 3000
 const GROUND_SEG := 260
 
@@ -40,18 +41,21 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 	site = MaasgroepSite.new(lake)
 
 	_build_terrain()
+	await Laadscherm.adem()
 	if na_grond.is_valid():
 		await na_grond.call()
 	_build_vegetation(shore_only)
-	_build_buildings()
+	await Laadscherm.adem()
+	await _build_buildings()
 	_build_windmills()
+	await Laadscherm.adem()
 	if shore_only:
 		return
-	_build_marina()
+	await _build_marina()
 	var sluis := Sluis.new()
 	sluis.bouw(lake)
 	add_child(sluis)
-	_build_ai_and_swans()
+	await _build_ai_and_swans()
 
 
 func _build_terrain() -> void:
@@ -390,7 +394,7 @@ static func _make_gable_prism_mesh() -> ArrayMesh:
 
 func _build_buildings() -> void:
 	if omgeving != null:
-		omgeving.bouw_gebouwen()
+		await omgeving.bouw_gebouwen()
 		return
 	# Echte gebouwen (3D Rotterdam + 3D BAG, zie Stad); zonder dat bestand de oude verzonnen huizen en skyline
 	if Stad.beschikbaar():
@@ -674,7 +678,7 @@ func _build_windmills() -> void:
 func _build_marina() -> void:
 	# Terrein van Maasgroep 18: kade, steigers, gebouwen, vlaggen, afgemeerde vletten en MS Bink
 	site_builder = MaasgroepBuilder.new()
-	site_builder.build(site, lake, boat_builder)
+	await site_builder.build(site, lake, boat_builder)
 	add_child(site_builder)
 	moored = site_builder.moored
 
@@ -756,6 +760,8 @@ func _build_ai_and_swans() -> void:
 			"vel": Vector2.ZERO,
 			"st": {"boom": 0.0, "jib": 0.0, "rudder": 0.0, "sail_force": 160.0, "side": 1.0, "flap": 0.0, "fa": -1.0, "fr": 0.0, "heel": 0.0, "board": 1.0},
 		})
+		await Laadscherm.adem("Andere boten optuigen")
+
 
 	# 7 Swans
 	var wm := StandardMaterial3D.new()

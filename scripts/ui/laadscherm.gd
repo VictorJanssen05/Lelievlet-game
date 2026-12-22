@@ -5,10 +5,18 @@ var _tekst := Label.new()
 var _balk := ProgressBar.new()
 
 
+static var nu: CanvasLayer = null      # het laadscherm dat nu open is
+static var _beeld_ms := 0               # wanneer het vorige beeld klaar was
+var _klaar := 0
+var _totaal := 1
+var _tik := 0
+
 static var actief := DisplayServer.get_name() != "headless"
 
 
 func _ready() -> void:
+	nu = self
+	tree_exiting.connect(func() -> void: nu = null)
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var vlak := ColorRect.new()
@@ -41,9 +49,33 @@ func _ready() -> void:
 
 
 func stap(klaar: int, totaal: int, taak: String) -> void:
+	_klaar = klaar
+	_totaal = totaal
+	_tik = 0
+	_balk.step = 0.001
 	_balk.max_value = totaal
 	_balk.value = klaar
 	_tekst.text = "%s   ·   %d%%" % [taak, roundi(100.0 * klaar / totaal)]
 	# Ook vanuit _ready kan het eerste process_frame nog vóór het tekenen vallen.
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_beeld_ms = Time.get_ticks_msec()
+
+
+## Tussendoor even een beeld tekenen tijdens een lange bouwstap, zodat het venster blijft reageren en de balk doorloopt.
+## Zonder laadscherm (tests, server) gaat het bouwen gewoon in één keer door.
+static func adem(taak := "") -> void:
+	if nu == null or not is_instance_valid(nu) or not actief:
+		return
+	nu._tik += 1
+	if Time.get_ticks_msec() - _beeld_ms < 40:
+		return
+	nu._vooruit(taak)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	_beeld_ms = Time.get_ticks_msec()
+
+
+func _vooruit(taak: String) -> void:
+	_balk.value = _klaar + 1.0 - pow(0.9, _tik)      # kruipt naar de volgende stap toe, er nooit voorbij
+	var naam := taak if taak != "" else _tekst.text.get_slice("   ·", 0)
+	_tekst.text = "%s   ·   %d%%" % [naam, floori(100.0 * _balk.value / _totaal)]

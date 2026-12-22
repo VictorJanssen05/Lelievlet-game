@@ -10,6 +10,7 @@ const TREDEN := [[100, 260.0], [50, 800.0], [20, 0.0]]
 static var gevel_mat: ShaderMaterial = null      # Daylight zet hier het avondlicht in
 static var lamp_mat: StandardMaterial3D = null    # en hier de straatlantaarns
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var beelden := {}
 var grond_mat: ShaderMaterial = null
 var panden := 0
@@ -148,7 +149,9 @@ func bouw_gebouwen() -> void:
 	add_child(stad)
 	for t: Dictionary in d["delen"]:
 		_pand_mesh(stad, t, int(t["ver"]) == 0)
+	await Laadscherm.adem()
 	bouw_kleine_werken()
+	await Laadscherm.adem()
 	var sier := Sier.new()
 	sier.name = "Sier"
 	add_child(sier)
@@ -189,8 +192,45 @@ func bouw_kleine_werken() -> void:
 		if t["soort"] == "vast":
 			var mi := _pand_mesh(ouder, t, false)
 			mi.visibility_range_end = 900.0 * float(Grafisch.wil("zicht"))
+		elif t["soort"] == "strepen":
+			_strepen(ouder, t["lijn"])
 		else:
 			_lampen(ouder, t["pos"])
+
+
+const STREEP_VER := 160.0
+const STREEP_VAK := 150.0
+
+## Onderbroken middenstreep op de asfaltwegen, alleen van dichtbij te zien.
+func _strepen(ouder: Node3D, l: PackedFloat32Array) -> void:
+	var vlak := PlaneMesh.new()
+	vlak.size = Vector2(1.0, 0.1)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/omgeving/streep.gdshader")
+	vlak.material = mat
+	var vakken := {}
+	for i in range(0, l.size(), 6):
+		var a := Vector3(l[i], OmgevingData.hoogte(l[i], l[i + 1]) + 0.02, l[i + 1])
+		var b := Vector3(l[i + 3], OmgevingData.hoogte(l[i + 3], l[i + 4]) + 0.02, l[i + 4])
+		var k := Vector2i(floori(a.x / STREEP_VAK), floori(a.z / STREEP_VAK))
+		if not vakken.has(k):
+			vakken[k] = []
+		var z := (b - a).cross(Vector3.UP).normalized()
+		vakken[k].append(Transform3D(Basis(b - a, z.cross((b - a).normalized()), z), (a + b) * 0.5))
+	for k: Vector2i in vakken:
+		var hart := Vector3((k.x + 0.5) * STREEP_VAK, 0.0, (k.y + 0.5) * STREEP_VAK)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = vlak
+		mm.instance_count = vakken[k].size()
+		for i in vakken[k].size():
+			mm.set_instance_transform(i, (vakken[k][i] as Transform3D).translated(-hart))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.position = hart
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = STREEP_VER + STREEP_VAK * 0.5
+		ouder.add_child(mi)
 
 
 const LAMP_VAK := 300.0

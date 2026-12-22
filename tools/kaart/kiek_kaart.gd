@@ -31,6 +31,10 @@ func _go() -> void:
 	for i in int(_n * 2.5):
 		await process_frame
 	_main = current_scene
+	while _main.process_mode == Node.PROCESS_MODE_DISABLED:      # het laadscherm is nog bezig
+		await process_frame
+	for i in 4:
+		await process_frame
 	_main.set_process(false)
 	_main.set_physics_process(false)
 	for c in root.find_children("*", "CanvasLayer", true, false):
@@ -78,6 +82,7 @@ func _plekken() -> Dictionary:
 	p["molens2"] = _kijk(Vector3(338, 2.2, 455), Vector3(388, 5, 476))
 	p["molens3"] = _kijk(Vector3(368, 2.2, 340), Vector3(412, 4, 371))
 	p["molens4"] = _kijk(Vector3(374, 2.4, 402), Vector3(402, 3.5, 392))
+	p["weg"] = _kijk(Vector3(-315.5, 3.6, 501.1), Vector3(-341.8, 1.3, 486.6))
 	p["straat"] = _kijk(Vector3(-470, 4.4, 300), Vector3(-560, 5, 380))
 	p["skyline"] = _kijk(Vector3(150, 2.4, 300), Vector3(-1700, 30, 2600))
 	p["oostoever"] = _kijk(Vector3(-200, 2.4, 0), Vector3(800, 15, -100))

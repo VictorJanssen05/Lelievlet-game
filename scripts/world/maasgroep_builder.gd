@@ -9,6 +9,7 @@ extends MaasgroepParts
 const BLAUW := Color("#1f6fb5")
 const SM_WIT := Color("#eceeec")
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var terrein: Terrein
 var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
@@ -31,21 +32,24 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	tm = TerreinMaterialen.new()
 	terrein = Terrein.new()
 	root.add_child(terrein)
-	terrein.bouw(site, lake, tm)
+	await terrein.bouw(site, lake, tm)
 	_build_quay()
 	_build_jetties()
 	_build_green_shed()
+	await Laadscherm.adem()
 	_build_flags()
 	_build_fences_and_entrance()
-	_build_boats(boat_builder)
+	await _build_boats(boat_builder)
 	var hb := HavensBuilder.new()
 	add_child(hb)
 	hb.build(site.havens, lake, site, tm)
+	await Laadscherm.adem()
 	# MS Bink staat op bokken voor het balkon, met de boeg naar het haventje
 	var bink := BinkBuilder.new().build(tm)
 	bink.position = Vector3(MaasgroepSite.BINK.y, H + BinkBuilder.OP_DE_KANT, MaasgroepSite.BINK.x)
 	bink.rotation.y = -PI * 0.5
 	root.add_child(bink)
+	await Laadscherm.adem()
 	loods = Botenloods.new()
 	terrein.add_child(loods)
 	loods.bouw(tm)
@@ -53,6 +57,7 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	root.add_child(kar)
 	kar.bouw(tm)
 	kar.zet(HellingKar.D_ONDER)
+	await Laadscherm.adem()
 	details = HarbourDetails.new()
 	details.build_details(site, lake)
 	add_child(details)
@@ -261,6 +266,7 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		g.position = Vector3(wp.x, y, wp.y)
 		g.rotation.y = yaw
 		add_child(g)
+		await Laadscherm.adem("Boten afmeren")
 
 
 # ================================================================ elk frame

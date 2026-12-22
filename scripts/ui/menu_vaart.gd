@@ -26,6 +26,7 @@ const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 
 
 func bouw(laden: Laadscherm) -> void:
+	GolfSporen.laad_vast()
 	add_child(camera)
 	add_child(sun)
 	add_child(water)
@@ -61,6 +62,7 @@ func bouw(laden: Laadscherm) -> void:
 	var model := ModelData.new()
 	model.load_from_file("res://data/lelievlet.json")
 	builder = BoatBuilder.new(model, dir)
+	await Laadscherm.adem()
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
 	phys.reset_state(START.x, START.z, COURSE)
@@ -83,13 +85,17 @@ func bouw(laden: Laadscherm) -> void:
 	if hull.build(phys.hydro.vol):
 		water.set_hull(hull)
 	await laden.stap(4, 10, "Vlet optuigen")
+	BoatBuilder.vis_model()
+	await Laadscherm.adem()
 	var opts := {"logo": true, "crew": true, "fsi": true, "helm_look": SailorStore.load_look()}
 	opts.merge(Vloot.opties(Vloot.gekozen()), true)
 	boat = builder.build_lelievlet(opts)
 	add_child(boat.group)
+	await Laadscherm.adem()
 	await laden.stap(5, 10, "Oevers opbouwen")
 	var shore := WorldBuilder.new()
 	add_child(shore)
+	await Laadscherm.adem()
 	await shore.build_all(env, lake, builder, true, laden.stap.bind(6, 10, "Bomen en gebouwen plaatsen"))
 
 

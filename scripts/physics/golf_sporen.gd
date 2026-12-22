@@ -545,7 +545,26 @@ class VlakWater extends EnvState:
 # ---------------------------------------------------------------- tabel
 
 ## Tabel vast inlezen (tijdens het laden, dan hapert het varen niet).
+static var _taak := -1
+
+## Begin vast op een andere rekenkern (het menu doet dat), zodat laad() straks niet hoeft te rekenen.
+static func laad_vast() -> void:
+	if _taak < 0:
+		_taak = WorkerThreadPool.add_task(_laad, false, "Golftabellen")
+
+
+static func laad_klaar() -> bool:
+	return _taak < 0 or WorkerThreadPool.is_task_completed(_taak)
+
+
 static func laad() -> void:
+	if _taak >= 0:
+		WorkerThreadPool.wait_for_task_completion(_taak)
+		_taak = -1
+	_laad()
+
+
+static func _laad() -> void:
 	_rij_set(0.0, false)
 	_rij_set(0.0, true)
 	for soort: String in BootType.GEGEVENS:

@@ -9,6 +9,7 @@ extends Node3D
 
 const BOARD_R := 3.0
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var main: Node
 var site: MaasgroepSite
 var bouwers := {}             # BootType -> BoatBuilder
@@ -32,6 +33,7 @@ func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 		liggers.append({"i": int(berth["boot"]), "boot": {}, "group": null, "x": w.x, "z": w.y, "hdg": atan2(wd.x, -wd.y)})
 	for l: Dictionary in liggers:
 		_bouw(l)
+		await Laadscherm.adem("Vletten in de haven leggen")
 
 
 ## Een ligger die op plek n in de botenloods staat, met de boeg naar achteren.

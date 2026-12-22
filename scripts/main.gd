@@ -116,6 +116,9 @@ func _ready() -> void:
 	if Laadscherm.actief:
 		set_process(false)
 		set_process_unhandled_input(false)
+		process_mode = Node.PROCESS_MODE_DISABLED      # niets beweegt tot alles er staat
+		get_viewport().disable_3d = true               # en teken achter het laadscherm geen half gebouwde wereld
+		GolfSporen.laad_vast()
 		laden = Laadscherm.new()
 		add_child(laden)
 		na_grond = laden.stap.bind(3, 7, "Oevers en haven opbouwen")
@@ -306,6 +309,8 @@ func _ready() -> void:
 	ontwikkel.setup(self)
 	add_child(ontwikkel)
 	WorldBuilder.kleine_dingen(world_builder)
+	while laden != null and not GolfSporen.laad_klaar():
+		await get_tree().process_frame
 	GolfSporen.laad()
 	golven.voelers = {"self": GolfSporen.voeler_vlet(), "rib": GolfSporen.voeler_rib(), "thor": GolfSporen.voeler_thor(), "avontuur": GolfSporen.voeler_avontuur()}
 	rekendraad = Rekendraad.new()
@@ -334,7 +339,7 @@ func _ready() -> void:
 		haven = VlootHaven.new()
 		haven.name = "VlootHaven"
 		add_child(haven)
-		haven.setup(self, world_builder.site, boat_builder)
+		await haven.setup(self, world_builder.site, boat_builder)
 		haven.zet_obstakels()
 		walker.haven = haven
 	if walker.enabled:
@@ -344,11 +349,13 @@ func _ready() -> void:
 		tender = TenderMode.new()
 		add_child(tender)
 		tender.setup(self)
+		await Laadscherm.adem("Schepen klaarleggen")
 		wachtschip = WachtschipMode.new()
 		add_child(wachtschip)
 		if not wachtschip.setup(self):
 			wachtschip.queue_free()
 			wachtschip = null
+		await Laadscherm.adem()
 		thor = ThorMode.new()
 		add_child(thor)
 		if thor.setup(self):
@@ -365,6 +372,7 @@ func _ready() -> void:
 			klus = KlusMode.new()
 			add_child(klus)
 			klus.setup(self)
+		await Laadscherm.adem()
 		hud.welkom()
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
@@ -389,6 +397,7 @@ func _ready() -> void:
 	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
 		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
+	await Laadscherm.adem()
 	# Controller: nagemaakte toetsen + analoge sticks (scripts/input/)
 	PadController.start(get_tree())
 	phys.impact.connect(func(v: float, _soort: String, _waar: Vector2): Pad.tril(v * 0.4, v * 0.7, 0.25))
@@ -400,10 +409,12 @@ func _ready() -> void:
 	force_centres = ForceCentreOverlay.new()
 	add_child(force_centres)
 	if laden != null:
+		get_viewport().disable_3d = false
 		await laden.stap(6, 7, "Eerste beeld opbouwen")
 		await laden.stap(7, 7, "Klaar")
 		laden.hide()
 		laden.queue_free()
+		process_mode = Node.PROCESS_MODE_INHERIT
 		set_process(true)
 		set_process_unhandled_input(true)
 
