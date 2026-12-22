@@ -58,6 +58,9 @@
 - **Getest:** `test_helling` (nieuw, ook in de build), `test_sail` 43/43, `test_kade`, `test_loods`, `test_walker`, `test_tender`, `test_thor`, `test_sleep`, `test_wrikken`, `test_dock`, `test_pad`, `test_strijken` groen. `test_sailor` heeft 1 fout (hand aan de helmstok) die ook op `main` al bestond. Beelden bekeken met eenvoudig water; nog niet op een echte videokaart.
 - **Let op:** `BoatPhysics.water_override` laat een boot varen waar de kaart land aangeeft (het haventje). Zolang `HellingMode.droog` waar is, rekent `BoatPhysics` niet en zet `HellingMode` de vlet neer. Niet bij samen zeilen.
 
+### 2026-12-22 — Thor: niet meer door de vloer zakken bij de zijwand (Claude)
+- Liep je binnen tegen een wand aan, dan zakte je soms door de vloer het water in: door het deinen viel je plek net in het vakje van de wand. Nu telt dan de vloer ernaast (`ThorData.vloer`). `test_thor` vond dit; het hield de build tegen.
+
 ### 2026-12-22 — Erf van Maasgroep 18 naar Caspers foto's (Casper, met Claude)
 - **Nieuw op het erf:** de betonnen 18 in het gras, de houten welpenvlaggenmast met twee armen en vlaggenlijnen, het pionierpalenrek tegen de loods, en een open overkapping met de aanhanger, pallets, tonnen, kruiwagen, bank en fietsenrekken. Onder de overkapping kun je lopen.
 - **Helling naar het welpenlokaal:** het tegelpad loopt 26 cm op naar de deur, met ronde houten paaltjes en een boom in een klimopbed. Je loopt echt omhoog (`MaasgroepSite.helling_h`, gebruikt door `deck_h`).
@@ -68,6 +71,7 @@
 - **Bestanden:** nieuw `scripts/world/terrein/erf.gd`, `tools/kiek_terrein.gd` (beelden van alleen het terrein, ~30 s); gewijzigd `maasgroep_site.gd`, `maasgroep_builder.gd`, `shore_scouts.gd`, `terrein/{bijgebouwen,hoofdgebouw,terrein,terrein_groen,terrein_materialen}.gd`, `tests/test_kade.gd`.
 - **Getest:** groen: `test_kade` (nu ook helling, paaltjes en overkapping), `test_loods`, `test_walker`, `test_tender`, `test_thor`, `test_avontuur_varen`, `test_menu`, `test_opstarten`, `test_beeld`, `test_instellingen`, `test_explain`, `test_sail` (43/43). Beelden van het terrein naast de foto's gelegd (Forward+, zonder water en boten). Nog niet in het volledige spel op een echte videokaart bekeken; de beeldsnelheid is niet gemeten.
 - **Let op:** plaatsen en maten van spullen op het erf zijn geschat vanaf de foto's. Verplaats je iets in `erf.gd`, pas dan ook het botsvak in `MaasgroepSite` aan.
+
 ### 2026-12-22 — Sneller bouwen: missies en lessen uit de build (Claude)
 - Op verzoek van Victor draaien `test_dock`, `test_course`, `test_tier1` en `test_tier2` niet meer op GitHub (scheelt ~8 minuten per build). De testbestanden zelf staan er nog; de missies worden later nagekeken. De fysicatests blijven de download tegenhouden als ze falen.
 
@@ -657,7 +661,6 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 - **Gewijzigde / nieuwe bestanden:** `scripts/core/boat_physics.gd`, `scripts/physics/sail_vlm.gd`, `scripts/ui/hud_controller.gd`, `tests/test_force_centres.gd`, `tests/test_vlm_solver_guards.gd`, `PHYSICS_AUDIT.md`.
 - **Getest:** code en testbron gecontroleerd via GitHub. Godot-headless tests zijn in deze omgeving nog niet uitgevoerd; branch dus nog niet samenvoegen.
 - **Aandachtspunt:** de bekende VLM-NaN bij ruime wind, het bijna stilvallen tijdens overstag en de kalibratie van meerdere dempings-/correctiefactoren blijven open. Zie `PHYSICS_AUDIT.md`.
-
 
 ### 2026-12-20 — Samen zeilen op dezelfde wifi
 - **Door:** Sasha (via Claude Code)

@@ -2,6 +2,7 @@ class_name ThorData
 extends RefCounted
 ## Leest data/thor.bin (gemaakt door tools/build_thor.py uit het 3D-model van de sleepboot Thor).
 
+const RAND := 0.03                 # m, zo ver mag je in het vakje van een wand staan
 const PAD := "res://data/thor.bin"
 static var _kop := {}
 
@@ -57,6 +58,19 @@ static func dek(x: float, z: float, voet: float, stap := 0.55) -> float:
 	for h: float in _cel(x, z):
 		if h * 0.01 <= voet + stap:
 			return h * 0.01
+	return NAN
+
+
+## Vloer onder iemand die hier al staat. Tegen een wand kan zijn plek door het deinen net in het vakje van die wand
+## vallen; dan telt de vloer ernaast. Buiten het schip (leeg vakje) is er geen vloer.
+static func vloer(x: float, z: float, voet: float, stap := 0.55) -> float:
+	var h := dek(x, z, voet, stap)
+	if not is_nan(h) or _cel(x, z).is_empty():
+		return h
+	for d: Vector2 in [Vector2(0, RAND), Vector2(0, -RAND), Vector2(RAND, 0), Vector2(-RAND, 0)]:
+		h = dek(x + d.x, z + d.y, voet, stap)
+		if not is_nan(h):
+			return h
 	return NAN
 
 

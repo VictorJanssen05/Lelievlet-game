@@ -131,7 +131,7 @@ func dek_op(x: float, z: float, y: float, zwemt: bool) -> float:
 	if Vector2(x - ship.pos.x, z - ship.pos.z).length_squared() > 25.0:
 		return NAN
 	var l := _naar_lokaal(Vector3(x, y, z))
-	var h := ThorData.dek(l.x, l.z, l.y, 0.75 if zwemt else 0.55)
+	var h := ThorData.vloer(l.x, l.z, l.y, 0.75 if zwemt else 0.55)
 	return NAN if is_nan(h) else (ship.get_transform() * Vector3(l.x, h, l.z)).y
 
 
@@ -172,7 +172,7 @@ func onthoud(w: Walker) -> void:
 	if w.swim or not w.on_foot:
 		return
 	var l := _naar_lokaal(w.p)
-	var h := ThorData.dek(l.x, l.z, l.y, 0.55)
+	var h := ThorData.vloer(l.x, l.z, l.y, 0.55)
 	if not is_nan(h) and l.y - h < 1.0:
 		aan_boord = true
 		_lok = l
