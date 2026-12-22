@@ -48,6 +48,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Over de Avontuur lopen, deur open en zelf naar het stuurwiel (Casper, met Claude)
+- **Aan boord lopen zoals op de Thor:** het dek, de gangboorden, de reling, de roefen en de stuurhut zijn nu echte vloeren en wanden (`AvontuurLopen`). Je komt aan boord over een loopplank aan stuurboord naast de stuurhut (alleen als hij op zijn eigen plek vastligt), en loopt mee als het schip vaart. Over de reling stap je niet zomaar overboord (wel met een sprong).
+- **Geen Enter-instappen meer:** de stuurhut heeft aan beide kanten een deur die met **E** open zwaait (onder- en bovenhelft; de bovenhelft zakt mee als de stuurhut omlaag gaat). Binnen pak je met **Enter** het stuurwiel; Enter tijdens het varen laat het wiel los en je staat weer in de stuurhut, ook midden op de plas. Binnen kijk je door je eigen ogen.
+- **Zwemmers:** de romp van de Avontuur houdt je nu via `AvontuurLopen.mag` tegen; de capsule heeft daarom geen `"boot": true` meer (net als de Thor).
+- **Walker:** `walker.schepen` is een lijst schepen met `dek_op/mag/schuif/draag/onthoud/aan_boord` (nu de Thor en de Avontuur); de vletten (`walker.vletten`) blijven apart. `WachtschipMode.kan_aan_boord/_board/_leave` zijn weg.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/avontuur_lopen.gd`; gewijzigd `wachtschip_mode.gd`, `avontuur_stuurhut.gd` (deuropening + deuren), `walker.gd`, `main.gd`, `interact_prompts.gd`, `wachtschip_physics.gd`, `maasgroep_site.gd`, `tests/test_avontuur_varen.gd` (nu: zwemmen tegen de romp, loopplank, dichte/open deur, wanden, stuurwiel, varend naar buiten lopen), `tests/test_vloot.gd` (check "Aan boord van de Avontuur" eruit).
+- **Getest:** `test_avontuur_varen`, `test_vloot`, `test_vlet_dek`, `test_zwemmen`, `test_walker`, `test_helling`, `test_kade`, `test_tender`, `test_thor`, `test_net_thor`, `test_wachtschip`, `test_botenloods`, `test_instellingen`, `test_klussen` groen. Beeld van deur en loopplank bekeken zonder videokaart; nog niet met de hand gespeeld.
+- **Let op:** de vorm is met de hand uit `AvontuurBuilder`/`AvontuurStuurhut` overgenomen (`AvontuurLopen.top`). Verander je de maten van de hut, roefen of het dek, pas `top()` dan mee aan.
+
 ### 2026-12-22 — Zwemmen waar water is, en niet door boten heen (Casper, met Claude)
 - **Niet meer op het water staan:** de grond van de kaart loopt voor onze kade heel langzaam af, dus je kon daar tot 7 m uit de kant staan. Nu is het water er diep tot aan de kademuur (`MaasgroepSite.voor_kade`), ook in beeld. Elders zwem je zodra de bodem meer dan 5 cm onder water ligt; alleen bij strandjes kun je nog pootjebaden.
 - **Boten zijn dicht als je zwemt:** je eigen vlet, de vloot, de Avontuur, de boten in de jachthavens, de RIB en de varende AI-vletten. Vaart een boot op je af, dan duwt hij je opzij. Instappen vanuit het water kan nog, en de kade of steiger op klimmen ook. De Thor regelde dit al zelf.

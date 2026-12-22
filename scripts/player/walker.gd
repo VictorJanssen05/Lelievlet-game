@@ -114,7 +114,7 @@ func _bij_strand(x: float, z: float) -> bool:
 
 
 ## Rompen waar je in het water niet doorheen kunt: jouw vlet, alles wat afgemeerd ligt, de RIB en de varende AI-vletten.
-## (De Thor doet dat zelf: ThorMode.mag, want op zijn zwemplateau kun je klimmen.)
+## (De Thor en de Avontuur doen dat zelf: ThorMode.mag en AvontuurLopen.mag, via schepen.)
 func _rompen(x: float, z: float) -> Array:
 	var ph = main.phys
 	var uit: Array = [MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading())]
