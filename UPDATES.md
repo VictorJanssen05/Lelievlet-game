@@ -50,6 +50,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Actiewiel voor de controller (L3 vasthouden)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (besturing)
+- **Wat is er veranderd:**
+  - Er waren te weinig knoppen op de controller. Houd aan boord **L3** vast: er komt een keuzewiel. Wijs aan met de rechterstick, laat L3 los = doen. A = doen en open houden, B = sluiten. De ring is doorzichtig en ligt om je boot heen, met een leeg midden. Je vaart, stuurt en trekt de schoten gewoon aan met het wiel open.
+  - RB / LB of pijltjes rechts / links = volgend of vorig blad. In de vlet: *Zeilen* (losgooien, zeilen hijsen en strijken, fok over, zwaard, wrikken, hozen), *Trim en bemanning* (met LT / RT instellen), *Uitleg en meten* (grafieken, meetgegevens, druk, luchtstroom, pijlen) en *Camera en wind*.
+  - Op de Thor en de Avontuur: motor, trossen, neutraal, hoorn, sleep of stuurhut, stuurwiel loslaten. Op de Avontuur ook een blad *Landvasten*: voorlijn, voorspring, achterspring en achterlijn los of vast. In de RIB: motor trimmen, uitstappen, opruimen.
+  - Elke knop heeft een simpel getekend icoon (`WielIconen`): groene pijl = omhoog, rode pijl = omlaag, groen = vast of aan, rood = los of uit.
+  - "Wrikken" strijkt in één keer de zeilen en gooit los. L3 kort indrukken blijft "vanzelf uitzitten".
+  - Tips en uitlegregels die bij de controller nog toetsen noemden (7, 8, 9, E, L) noemen nu het wiel. Meldingen zijn aan het stuur van de Thor en de Avontuur nu ook te zien na een keuze in het wiel.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/input/actiewiel.gd`, `scripts/input/wiel_bladen.gd`, `scripts/input/wiel_iconen.gd`, `tests/test_actiewiel.gd`; aangepast `scripts/input/pad_controller.gd`, `pad.gd`, `pad_lagen.gd`, `scripts/ui/hud_controller.gd`, `scripts/gameplay/thor_mode.gd`, `wachtschip_mode.gd`, `SPELEN.txt`, `.github/workflows/release.yml`.
+- **Getest:** headless met een nagebootste controller, groen: `test_actiewiel`, `test_pad`, `test_sail`, `test_menu`, `test_instellingen`, `test_strijken`, `test_wrikken`, `test_explain`, `test_thor`, `test_avontuur_varen`. Het wiel is in het echte spel op een schermafbeelding bekeken (zonder videokaart). Ook geprobeerd bij Samen zeilen op een echte server op één computer (losgooien, zeilen hijsen, wrikken, RIB, Thor). Nog niet met een echte controller gevaren.
+- **Let op voor teamgenoten:** een nieuwe toets voor de boot? Zet hem ook in `WielBladen`, dan is hij met de controller te bedienen. Roeien zit nog niet in het spel, dus ook niet in het wiel. In het Manoeuvre-Lab is er nog geen wiel.
+
 ### 2026-12-22 — Landvasten (PR 53) en schouwnamen (PR 52) teruggezet (Casper, met Claude)
 - **Wat:** de commit "Samen zeilen: uitstappen, lopen en alles doen" ging uit van een oudere `main` (tot en met PR 51) en zette daardoor PR 52 en 53 terug. Beide staan er nu weer, samen met al het nieuwe samen-zeilenwerk. Ander werk van vandaag is niet verdwenen (die commit is precies PR 51 plus het samen-zeilenwerk).
 - **Samen zeilen:** de landvasten gaan nog niet over het net. Wie stuurt heeft de losse lijnen; bij de anderen zijn ze allemaal vast of allemaal los (`WachtschipMode._net_beeld`).
