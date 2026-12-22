@@ -10,8 +10,10 @@ extends RefCounted
 ##  - Keerkoppeling 3:1 (vooruit / neutraal / achteruit) met één handel (zoals aan boord: midden = neutraal).
 ##  - Schroef: linksdraaiend, D = 0,75 m, open-water Kt/Kq lineair in J (B-serie, P/D ≈ 0,6), volgstroom en
 ##    zuiging. Afgesteld op de meting van Casper: 2100 tpm ≈ 9 km/u.
-##  - Romp: weerstand 0,5·ρ·S·V²·(Cf(1+k) + Cr), dwarsafgeleiden volgens Clarke (1983) plus dwarsstroomweerstand
-##    in stroken (draaien op de plaats), toegevoegde massa van een slanke romp.
+##  - Romp, roer en windvang: rechtstreeks ingescand uit het echte 3D-model (assets/schepen/avontuur.glb via
+##    AvontuurVorm): nat oppervlak, waterlijn, blokcoëfficiënt, dwarsstroomstroken met echte loefbijter voor en
+##    achterscheg achter, gekoppelde toegevoegde massa (my, myr, Jz -> echt draaipunt), roeroppervlak/positie en
+##    windvangstroken (inclusief gestreken stuurhut).
 ##  - Roer in de schroefstroom (Fujii-normaalkracht, MMG-koppeling): ook bij stilstand kun je met een gasstoot
 ##    het achterschip wegzetten.
 ##  - Schroefeffect: de Avontuur heeft een linksdraaiende schroef: achteruit trekt het achterschip licht naar
@@ -32,10 +34,11 @@ const DRAFT := 0.95
 const MASS := 40000.0
 const WET_S := 118.0              # m², nat oppervlak
 const CB := 0.70
-const CR := 0.0125                # restweerstand (volle ronde kop en kont), afgesteld op 2100 tpm ≈ 9 km/u
+const CR := 0.0102                # restweerstand (volle ronde kop en kont), afgesteld op 2100 tpm ≈ 9 km/u met gescand nat oppervlak (~132 m²)
 const FORM_K := 0.30
 const ROUGH := 0.0006             # aangroei / oude klinknagelhuid
-const CD_CROSS := 1.25            # dwarsstroom per strook
+const CD_CROSS := 1.10            # dwarsstroom ronde romp (vlakke bodem met ronde kim)
+const CD_FIN := 1.80              # dwarsstroom scherpe stalen vinnen (loefbijter voor & achterscheg achter)
 
 # Motor (Bedford 466 diesel, netto koppel in lb·ft per 200 tpm, uit de kromme op blz. 8)
 const RPM_TAB := [400.0, 600.0, 800.0, 1000.0, 1200.0, 1400.0, 1600.0, 1800.0, 2000.0, 2200.0, 2400.0, 2600.0, 2800.0, 3000.0]
@@ -104,6 +107,30 @@ var t := 0.0
 
 const NEUTRAL := 0.12
 var golf: GolfSporen.Voeler = null   # golven van andere boten
+var hut_f := 0.0                     # 0 = stuurhut omhoog, 1 = stuurhut gestreken (past windvang aan)
+var vorm: Dictionary = {}            # 3D-gescande romp-, roer-, schroef- en windvanggegevens (AvontuurVorm)
+
+
+func _init() -> void:
+	vorm = AvontuurVorm.haal()
+
+
+## Actuele x-positie van het draaipunt (m t.o.v. midscheeps, + = richting boeg).
+## Bij draaien: -v / r; bij stilstand het theoretische draaipunt van een roer-/schroefstoot uit de 3D-romp.
+func draaipunt_x() -> float:
+	if absf(r) > 1e-4:
+		return clampf(-v / r, -LEN, LEN)
+	var lwl: float = vorm["lwl"]
+	var my: float = vorm["my"]
+	var myr: float = vorm["myr"]
+	var jz: float = vorm["jz"]
+	var iz := MASS * pow(0.25 * lwl, 2.0)
+	var m_yy := MASS + my
+	var i_zz := iz + jz
+	var rx_eff: float = (float(vorm["rudder_x"]) + 0.2 * -0.45 * lwl) / 1.2
+	var dv_f := i_zz - myr * rx_eff
+	var dr_f := m_yy * rx_eff - myr
+	return -dv_f / dr_f if absf(dr_f) > 1e-4 else 0.0
 
 
 func reset_state(x: float, z: float, yaw_: float) -> void:
@@ -203,51 +230,65 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	if running and rpm < RPM_STALL:
 		running = false                                     # afgeslagen (overbelast)
 
-	# Romp
-	var U := sqrt(u * u + v * v)
-	var re := maxf(absf(u) * LWL / NU, 1e5)
-	var cf := 0.075 / pow(log(re) / log(10.0) - 2.0, 2.0)
-	var fn := absf(u) / sqrt(9.81 * LWL)
-	var cr := CR * (1.0 + pow(fn / 0.30, 4.0))
-	var x_hull := -0.5 * RHO * WET_S * (cf * (1.0 + FORM_K) + ROUGH + cr) * u * absf(u)
-	# Clarke (1983) lineaire afgeleiden, dimensieloos met ½ρL²U en ½ρL³U
-	var tl := DRAFT / LWL
-	var pt := PI * tl * tl
-	var yv := -pt * (1.0 + 0.40 * CB * BEAM / DRAFT)
-	var yr := -pt * (-0.5 + 2.2 * BEAM / LWL - 0.080 * BEAM / DRAFT)
-	var nv := -pt * (0.5 + 2.4 * tl)
-	var nr := -pt * (0.25 + 0.039 * BEAM / DRAFT - 0.56 * BEAM / LWL)
-	var q1 := 0.5 * RHO * LWL * LWL * U
-	var y_hull := q1 * (yv * v + yr * r * LWL)
-	var n_hull := q1 * LWL * (nv * v + nr * r * LWL)
-	# Dwarsstroom in stroken (zijwaarts schuiven en draaien op de plaats)
-	const STROKEN := 10
-	var dx := LWL / STROKEN
-	for i in STROKEN:
-		var x := -LWL * 0.5 + dx * (i + 0.5)
-		var vl := v + r * x
-		var d := DRAFT * (0.55 if absf(x) > LWL * 0.42 else 1.0)
-		var f := -0.5 * RHO * d * dx * CD_CROSS * vl * absf(vl)
-		y_hull += f
-		n_hull += f * x
+	# Romp (alle maten, nat oppervlak, loefbijter, achterscheg en toegevoegde massa uit het 3D-model via AvontuurVorm)
+	var lwl: float = vorm["lwl"]
+	var bwl: float = vorm["bwl"]
+	var wet_s: float = vorm["wet_s"]
+	var cb: float = vorm["cb"]
+	var a_lat_uw: float = vorm["a_lat_uw"]
+	var x_clr: float = vorm["x_clr"]
+	var my: float = vorm["my"]
+	var myr: float = vorm["myr"]
+	var jz: float = vorm["jz"]
+	var rud_a: float = vorm["rudder_a"]
+	var rud_x: float = vorm["rudder_x"]
+	var rud_lift: float = vorm["rudder_lift"]
 
-	# Roer in de schroefstroom
+	var U := sqrt(u * u + v * v)
+	var re := maxf(absf(u) * lwl / NU, 1e5)
+	var cf := 0.075 / pow(log(re) / log(10.0) - 2.0, 2.0)
+	var fn := absf(u) / sqrt(9.81 * lwl)
+	var cr := CR * (1.0 + pow(fn / 0.30, 4.0))
+	var x_hull := -0.5 * RHO * wet_s * (cf * (1.0 + FORM_K) + ROUGH + cr) * u * absf(u)
+	# Clarke (1983) lineaire afgeleiden op de gescande 3D-romp + verschuiving naar echt lateraal drukpunt x_clr (loefbijter!)
+	var t_eff := a_lat_uw / maxf(lwl, 1.0)
+	var tl := t_eff / lwl
+	var pt := PI * tl * tl
+	var yv := -pt * (1.0 + 0.40 * cb * bwl / t_eff)
+	var yr := -pt * (-0.5 + 2.2 * bwl / lwl - 0.080 * bwl / t_eff)
+	var nv := -pt * (0.5 + 2.4 * tl)
+	var nr := -pt * (0.25 + 0.039 * bwl / t_eff - 0.56 * bwl / lwl)
+	var q1 := 0.5 * RHO * lwl * lwl * U
+	var y_lin := q1 * (yv * v + yr * r * lwl)
+	var n_lin := q1 * lwl * (nv * v + nr * r * lwl) + y_lin * x_clr
+	var y_hull := y_lin
+	var n_hull := n_lin
+	# Dwarsstroom langs de 3D-gescande stroken (ronde romp + diepe loefbijter voor + achterscheg achter)
+	var strips: Array = vorm["strips"]
+	for st: Vector4 in strips:
+		var sx := st.x
+		var vl := v + r * sx
+		var f := -0.5 * RHO * st.y * (CD_CROSS * st.z + CD_FIN * st.w) * vl * absf(vl)
+		y_hull += f
+		n_hull += f * sx
+
+	# Roer in de schroefstroom (oppervlak, positie en Fujii-lift direct uit het gescande 3D-roer)
 	var u_r := va
 	if thrust > 0.0:
 		var slip := 8.0 * thrust / (RHO * PI * PROP_D * PROP_D)
 		var z := va * absf(va) + SLIP_FRAC * slip
 		u_r = signf(z) * sqrt(absf(z))
-	var v_r := 0.5 * (v + r * RUDDER_X)                     # stroming rechtgetrokken door de romp
+	var v_r := 0.5 * (v + r * rud_x)                        # stroming rechtgetrokken door de romp
 	var ur2 := u_r * u_r + v_r * v_r
 	var beta := atan2(v_r, maxf(absf(u_r), 1e-3))
 	var alpha := rudder + beta if u_r >= 0.0 else rudder - beta     # dwarsstroom aan het roer (zwaaien dempt)
 	alpha = clampf(alpha, -0.55, 0.55)                      # overtrek
 	# Roer naar stuurboord (+) bij vooruit: kracht naar bakboord op het achterschip, boeg naar stuurboord.
 	# Achteruit (water van achteren) werkt het omgekeerd en slapper.
-	var f_n := 0.5 * RHO * RUDDER_A * ur2 * RUDDER_LIFT * sin(alpha) * (1.0 if u_r >= 0.0 else -0.5)
+	var f_n := 0.5 * RHO * rud_a * ur2 * rud_lift * sin(alpha) * (1.0 if u_r >= 0.0 else -0.5)
 	var x_rud := -0.3 * f_n * sin(rudder)
 	var y_rud := -1.2 * f_n * cos(rudder)
-	var n_rud := -(RUDDER_X + 0.2 * -0.45 * LWL) * f_n * cos(rudder)
+	var n_rud := -(rud_x + 0.2 * -0.45 * lwl) * f_n * cos(rudder)
 
 	# Schroefeffect: rechtsdraaiend loopt het achterschip achteruit naar bakboord, linksdraaiend naar stuurboord
 	var y_pw := 0.0
@@ -255,9 +296,9 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 		y_pw = -PROP_HAND * PROPWALK_ASTERN * absf(thrust)
 	elif gear > 0:
 		y_pw = PROP_HAND * PROPWALK_AHEAD * absf(thrust) * clampf(1.0 - absf(u) / 1.5, 0.0, 1.0)
-	var n_pw := y_pw * RUDDER_X
+	var n_pw := y_pw * rud_x
 
-	# Wind (relatief, in bootassen)
+	# Wind (relatief, per 3D-gescande windvangstrook; past zich aan als de stuurhut gestreken is)
 	var w2 := Vector2.ZERO
 	if env != null:
 		var g := env.gust_at(pos.x, pos.z, env.sim_time)
@@ -265,14 +306,24 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	var f3 := forward()
 	var s3 := starboard()
 	var vw_x := w2.x * f3.x + w2.y * f3.z - u
-	var vw_y := w2.x * s3.x + w2.y * s3.z - v
-	var vw := sqrt(vw_x * vw_x + vw_y * vw_y)
-	var x_w := 0.5 * RHO_A * WIND_A_FRONT * 0.7 * vw * vw_x
-	var y_w := 0.5 * RHO_A * WIND_A_LAT * 0.9 * vw * vw_y
-	var n_w := y_w * WIND_X_CE
+	var vw_y0 := w2.x * s3.x + w2.y * s3.z - v
+	var vw := sqrt(vw_x * vw_x + vw_y0 * vw_y0)
+	var a_front := lerpf(float(vorm["wind_a_front_up"]), float(vorm["wind_a_front_dn"]), clampf(hut_f, 0.0, 1.0))
+	var x_w := 0.5 * RHO_A * a_front * 0.7 * vw * vw_x
+	var y_w := 0.0
+	var n_w := 0.0
+	var hf := clampf(hut_f, 0.0, 1.0)
+	var w_strips: Array = vorm["wind_strips"]
+	for ws: Vector3 in w_strips:
+		var wa := lerpf(ws.y, ws.z, hf)
+		var vw_yi := vw_y0 - r * ws.x
+		var vwi := sqrt(vw_x * vw_x + vw_yi * vw_yi)
+		var dfy := 0.5 * RHO_A * wa * 0.9 * vwi * vw_yi
+		y_w += dfy
+		n_w += dfy * ws.x
 
-	# Botsen: punten langs de romp tegen capsules en de wal
-	var bots := SchipBotsing.krachten(pos, f3, s3, Vector3(u, v, r), _hull_pts(), obstacles, lake, 6.0e5, 6.0e4)
+	# Botsen: punten langs de gescande 3D-romprand tegen capsules en de wal
+	var bots := SchipBotsing.krachten(pos, f3, s3, Vector3(u, v, r), vorm["hull_pts"], obstacles, lake, 6.0e5, 6.0e4)
 	var x_c: float = bots["x"]
 	var y_c: float = bots["y"]
 	var n_c: float = bots["n"]
@@ -283,17 +334,20 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 		impact_count += 1
 	_touch = touching
 
-	# Bewegingsvergelijkingen met toegevoegde massa
+	# Gekoppelde bewegingsvergelijkingen met 3D-gescande toegevoegde massa (my, myr door loefbijter/scheg, Jz)
 	var mx := MASS * 0.05
-	var my := 0.5 * RHO * PI * DRAFT * DRAFT * LWL * 0.9
-	var iz := MASS * pow(0.25 * LWL, 2.0)
-	var jz := my * LWL * LWL / 12.0 * 0.7
+	var iz := MASS * pow(0.25 * lwl, 2.0)
+	var m_yy := MASS + my
+	var i_zz := iz + jz
+	var det := maxf(m_yy * i_zz - myr * myr, 1.0)
 	var fx := x_hull + (1.0 - THRUST_DED) * thrust + x_rud + x_w + x_c
 	var fy := y_hull + y_rud + y_pw + y_w + y_c
 	var nz := n_hull + n_rud + n_pw + n_w + n_c
-	u += (fx + (MASS + my) * v * r) / (MASS + mx) * dt
-	v += (fy - (MASS + mx) * u * r) / (MASS + my) * dt
-	r += nz / (iz + jz) * dt
+	var rhs_v := fy - (MASS + mx) * u * r
+	var rhs_r := nz - myr * u * r
+	u += (fx + (MASS + my) * v * r + myr * r * r) / (MASS + mx) * dt
+	v += (i_zz * rhs_v - myr * rhs_r) / det * dt
+	r += (m_yy * rhs_r - myr * rhs_v) / det * dt
 	if is_nan(u) or is_nan(v) or is_nan(r):
 		u = 0.0; v = 0.0; r = 0.0
 	# Positie en koers (r naar stuurboord = yaw omlaag)
@@ -327,19 +381,9 @@ func _deinen(env: EnvState, dt: float, side_f: float, fx: float) -> void:
 	pitch += _pitch_v * dt
 
 
-## Punten langs de rand van de romp (boot-assen x = boeg, y = stuurboord), voor botsen.
+## Punten langs de rand van de romp (boot-assen x = boeg, y = stuurboord), direct uit het 3D-model.
 static func _hull_pts() -> Array:
-	var out := []
-	for k in 11:
-		var x := lerpf(-LEN * 0.5 + 1.0, LEN * 0.5 - 1.0, k / 10.0)
-		var f := 1.0
-		if absf(x) > LEN * 0.5 - 2.6:
-			f = sqrt(maxf(1.0 - pow((absf(x) - (LEN * 0.5 - 2.6)) / 2.6, 2.0), 0.0))
-		out.append(Vector2(x, BEAM * 0.5 * f))
-		out.append(Vector2(x, -BEAM * 0.5 * f))
-	out.append(Vector2(LEN * 0.5, 0.0))
-	out.append(Vector2(-LEN * 0.5, 0.0))
-	return out
+	return AvontuurVorm.haal()["hull_pts"]
 
 
 ## Capsule van de romp (voor botsen van andere boten met de Avontuur).

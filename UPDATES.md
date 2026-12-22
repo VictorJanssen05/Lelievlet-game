@@ -53,6 +53,55 @@
 - **Huizen langs het water:** 1158 panden met losse 3D-kozijnen, goten, windveren, nokken en balkons (`sier.py`, `sier.gd`). Verder weg wordt een raam één vlak.
 - **Plaszoom:** De Ster en De Lelie op echte plek en maat (`molen.gd`), restaurant met terras, fabriekje met houten geveldelen en 9-ruitsvensters.
 - **Fysica gelijk:** `tests/test_omgeving.gd` controleert dat de diepte onder water nergens verandert. Oude omgeving: `-- --oude-plas`.
+### 2026-12-22 — Exacte 3D Berghout-botsdetectie + M11/M12 herijkt op JONSWAP-golfmodel
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Oorzaak gevonden van de eerdere hogerwal-botsing in het spel:** `tests/test_manoeuvre_clearance.gd` miste `env.golf_map_cb` / `env.golf_at_cb` (`lake.update_golfgroei` / `lake.golf_at`) + `lake.rebuild_fetch()` / `env.rebuild_waves()`. Daardoor draaide de test zonder JONSWAP-golven (`spec_on = false`), terwijl `ManoeuvreLab` mét JONSWAP (`spec_on = true`) draait — in het echte spel botste `M11` daardoor bij `t = 26,17 s` met `0,43 m/s` (`1,53 km/u`).
+  - **Exacte 3D `Berghout`-rompcontour voor steigerbotsdetectie:**
+    - `BoatPhysics` (`scripts/core/boat_physics.gd` + `data/vlet_physics.json` `romp.contour`): gebruikt nu de echte 30-punts `Berghout`-contour gemeten op het 3D-model (boegpunt `x = +2,875 m`, halve breedte tot `0,930 m`), in plaats van de oude ronde capsule (`3,000 m`, die `28–32 cm` luchtkussen vóór de spitse boeg gaf en `13 cm` te smal was midscheeps).
+    - `DockClearance.HULL_OUTLINE` (`scripts/academy/dock_clearance.gd`) gelijkgetrokken met precies dezelfde 30-punts `Berghout`-contour.
+    - `tests/test_dock.gd`: meetlat `min_out` gebruikt nu `phys.hull_outline` (valt terug op capsule als er geen contour is).
+  - **Hogerwal (`data/manoeuvres/m11_aanleggen_hoger_wal.json`) herijkt op `spec_on = true`:**
+    - Snellere, strakkere aanloop (`sheet: 0.22`) met geleidelijk killend afremmen (`0.30 → 0.72 → 1.00`) en licht oploeven (`50° → 40° → 37°`, `t_end: 40.1 s`, `offset_from_start: [4.18, 37.36]`) voor zo min mogelijk verlijeren.
+    - Resultaat: **`0` impacts**, echte `Berghout`-boegpunt op **`0,055 m` (`5,5 cm`, `min = eind`)**, snelheid `0,16 m/s` (`0,6 km/u`), **loodrecht `0,01 m/s`**, sliplijn `36,1°..50,7°`.
+  - **Lagerwal (`data/manoeuvres/m12_aanleggen_lager_wal.json`) herijkt op `spec_on = true`:**
+    - `offset_from_start: [26.66, 5.38]`, roer rechtzetten bij `64.10 s` (i.p.v. `64.35 s`).
+    - Resultaat: **`0` impacts**, speling `0,14 m` (`min 0,14 m`), parallel (`+88,6°`, afwijking `1,4°`), startafstand `15,0 m`, aankomstsnelheid `0,298 m/s` (`1,1 km/u`, loodrecht `0,10 m/s`).
+  - **Test (`tests/test_manoeuvre_clearance.gd`):** gebruikt nu exact dezelfde `env.golf_map_cb` / `env.golf_at_cb` + assert `env.spec_on == true`. *(Opmerking: door de echte JONSWAP-golven valt `M14` nu `4,99 m` buiten de drenkeling en moet apart worden herijkt.)*
+- **Werkpakket:** Manoeuvre-Lab (`M11`/`M12`) + botsdetectie.
+- **Gewijzigde bestanden:** `scripts/core/boat_physics.gd`, `scripts/academy/dock_clearance.gd`, `data/vlet_physics.json`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `tests/test_dock.gd`, `UPDATES.md`.
+- **Getest:** `M11` en `M12` in `test_manoeuvre_clearance.gd` (op `spec_on = true`): **alle asserts groen** (`M14` nog te herijken). `test_dock.gd`: **38/38 groen**. `test_kade.gd`: **0 fouten**. `test_sail.gd`: **43/43 groen**.
+
+### 2026-12-22 — Hogerwal (M11) & Lagerwal (M12): nul botsingen met fysieke steiger + betere zeilvoering
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Hogerwal (`data/manoeuvres/m11_aanleggen_hoger_wal.json`):**
+    - Oorzaak van de eerdere mid-manoeuvre botsing verholpen: de `BoatPhysics`-botsingscapsule (`hull_half_len = 2,2 m`, `hull_half_beam = 0,8 m`, boegtip op `3,00 m`) stak `0,281 m` verder uit dan de visuele `DockClearance.HULL_OUTLINE`.
+    - Steiger-offset gecorrigeerd naar `[4.22, 33.87]` en remfase verlengd (`t_end: 37.0 s`, `sheet_end: 0.80`, `jib_sheet_end: 0.78`). Resultaat: **0 impacts**, fysieke capsule-afstand **`min = 0,050 m` / `eind = 0,050 m` (exact 5,0 cm)**, romprand `0,33 m`, snelheid `0,15 m/s` (`0,5 km/u`, loodrecht `0,02 m/s`).
+  - **Lagerwal (`data/manoeuvres/m12_aanleggen_lager_wal.json`):**
+    - Grootzeil tijdens het oploeven aan het begin aangetrokken (`sheet: 0.22` i.p.v. `1.0` in stap 2, `5.5–10.5 s`) om vlotter op te loeven.
+    - Fok bak eerder over gezet (`release_twa_deg: 115.0` i.p.v. `170.0`) zodat de boot niet voorbij `180°` doorschiet.
+    - Fok eerder gestreken (`52.5 s` i.p.v. `75.5 s`) en eindtijd op `86.0 s` gezet met steiger-offset `[28.20, 4.08]`. Resultaat: **0 impacts**, speling `0,15 m` (min `0,15 m`), parallel (`+88,5°`, afwijking `1,5°`), startafstand `17,1 m`, aankomstsnelheid `0,29 m/s` (`1,0 km/u`, loodrecht `0,10 m/s`).
+  - **Fysieke botsingscontrole (`tests/test_manoeuvre_clearance.gd`):** test schakelt nu echte `phys.obstacles = [jetty]` en `phys.impact` in voor zowel `M11` als `M12`, en controleert expliciet `0 impacts` en de `~5 cm` capsule-speling bij `M11`.
+- **Werkpakket:** Manoeuvre-Lab (`M11`/`M12`).
+- **Gewijzigde bestanden:** `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** `tests/test_manoeuvre_clearance.gd` **ALL PASS (0 fouten)** op echte `plas.json`.
+
+### 2026-12-22 — Avontuur-fysica scant nu het echte 3D-model (`avontuur.glb`) voor waterweerstand, windvang en draaipunt
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - Nieuwe module `scripts/physics/avontuur_vorm.gd` (`AvontuurVorm`): scant bij het opstarten eenmalig (~`131 ms`, statisch gecached) alle 3D-driehoeken van `res://assets/schepen/avontuur.glb` voor onderwaterromp, roer, schroef, botsingsomtrek en windvang.
+  - **Waterweerstand & draaipunt (`scripts/physics/wachtschip_physics.gd`):**
+    - Nat oppervlak (`132,1 m²`), waterlijn (`23,60 m`), blokcoëfficiënt en `~60` dwarsstroomstroken komen direct uit de 3D-mesh, inclusief het onderscheid tussen de vlakke bodem (`0,95 m`), de diepe loefbijter voor (`1,60 m`) en de achterscheg/roerhak achter.
+    - Gekoppelde 2×2-dwars/gier-traagheidsmatrix met gescande `my`, `myr` (`+43 992 kg·m` door de loefbijter) en `Jz` + lateraal drukpunt `X_CLR = +0,36 m`. Hierdoor schuift het draaipunt (`draaipunt_x()`) natuurgetrouw verder naar voren: `+3,98 m` bij een stoot uit stilstand en `+6,44 m` (24% vanaf de boeg) vooruit in een bocht.
+    - Roeroppervlak (`0,79 m²`), roerarm (`-13,06 m`) en Fujii-lift (`1,55`) komen direct uit het gescande 3D-roer.
+    - `CR` is bijgesteld van `0,0125` naar `0,0102` omdat het echte gescande natte oppervlak (`132,1 m²`) groter is dan de oude schatting (`118 m²`); 2100 tpm blijft daarmee op de gemeten `~8,8 km/u` (9 km/u).
+  - **Windvang (`wachtschip_physics.gd` + `wachtschip_mode.gd`):** zij- en vooraanzicht worden per strook uit de 3D-bovenbouw gescand voor zowel stuurhut omhoog (`59,3 m²` zij, `13,9 m²` voor, `X_ce = -0,95 m`) als gestreken met **U** (`56,1 m²` zij, `11,8 m²` voor).
+  - `tests/test_wachtschip.gd` uitgebreid met assertions voor de 3D-rompscan, loefbijterdetectie, gestreken windvang en het draaipunt.
+- **Werkpakket:** buiten de WP's.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/physics/avontuur_vorm.gd` (+ `.uid`); gewijzigd `scripts/physics/wachtschip_physics.gd`, `scripts/gameplay/wachtschip_mode.gd`, `tests/test_wachtschip.gd`, `UPDATES.md`.
+- **Getest:** `test_wachtschip.gd`, `test_avontuur_varen.gd`, `test_kade.gd` en `test_golf_sporen.gd` allemaal **GROEN (0 fout)**.
+- **Let op:** wijzig je het 3D-model `assets/schepen/avontuur.glb`, dan neemt `AvontuurVorm` de nieuwe waterweerstand, windvang en het nieuwe draaipunt voortaan automatisch over.
 
 ### 2026-12-22 — Avontuur: roefdaken in vlet-beige en RVS stuurhutdak
 - **Door:** Casper (via Antigravity)

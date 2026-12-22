@@ -9,24 +9,39 @@ extends RefCounted
 ##   - speed_kmh         : totale grondsnelheid in km/u
 ##   - normal_speed_kmh  : naderingssnelheid loodrecht op de steiger in km/u (hoe hard je tegen de kant ligt!)
 
-## Realistische romprand-contour (lokaal: +X = boeg, +Y = stuurboord) van de stalen lelievlet (5,6 m x 1,8 m).
+## Exacte romprand-/berghout-contour (lokaal: +X = boeg, +Y = stuurboord), gemeten op het echte 3D-model
+## van de stalen lelievlet (Berghout-boegtip x = +2,875 m, max halve breedte 0,930 m).
 const HULL_OUTLINE: Array[Vector2] = [
-	Vector2(2.82, 0.00),    # boeg (steven)
-	Vector2(2.35, 0.42),
-	Vector2(1.55, 0.74),
-	Vector2(0.55, 0.90),
-	Vector2(-0.55, 0.91),
-	Vector2(-1.55, 0.82),
-	Vector2(-2.35, 0.68),
-	Vector2(-2.76, 0.56),   # spiegel SB
-	Vector2(-2.76, 0.00),   # spiegel midden
-	Vector2(-2.76, -0.56),  # spiegel BB
-	Vector2(-2.35, -0.68),
-	Vector2(-1.55, -0.82),
-	Vector2(-0.55, -0.91),
-	Vector2(0.55, -0.90),
-	Vector2(1.55, -0.74),
-	Vector2(2.35, -0.42),
+	Vector2(2.875, 0.000),   # exacte punt Berghout/boeg (steven)
+	Vector2(2.750, 0.266),
+	Vector2(2.500, 0.455),
+	Vector2(2.250, 0.603),
+	Vector2(2.000, 0.723),
+	Vector2(1.500, 0.854),
+	Vector2(1.000, 0.917),
+	Vector2(0.500, 0.930),
+	Vector2(0.000, 0.925),
+	Vector2(-0.500, 0.894),
+	Vector2(-1.000, 0.844),
+	Vector2(-1.500, 0.773),
+	Vector2(-2.000, 0.675),
+	Vector2(-2.500, 0.559),
+	Vector2(-2.760, 0.495),  # spiegel SB
+	Vector2(-2.760, 0.000),  # spiegel midden
+	Vector2(-2.760, -0.495), # spiegel BB
+	Vector2(-2.500, -0.559),
+	Vector2(-2.000, -0.675),
+	Vector2(-1.500, -0.773),
+	Vector2(-1.000, -0.844),
+	Vector2(-0.500, -0.894),
+	Vector2(0.000, -0.925),
+	Vector2(0.500, -0.930),
+	Vector2(1.000, -0.917),
+	Vector2(1.500, -0.854),
+	Vector2(2.000, -0.723),
+	Vector2(2.250, -0.603),
+	Vector2(2.500, -0.455),
+	Vector2(2.750, -0.266),
 ]
 
 ## "Eitje"-drempels (m) voor de eindspeling in de voorbeeldlesjes.

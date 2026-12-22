@@ -14,6 +14,7 @@ func _assert(cond: bool, msg: String) -> void:
 
 func _initialize() -> void:
 	print("=== Wachtschip Avontuur: motor en vaargedrag ===")
+	_vorm_3d()
 	_motor()
 	_vaart()
 	_stoppen()
@@ -23,6 +24,26 @@ func _initialize() -> void:
 	_botsen()
 	print("Resultaat: %s (%d fout)" % ["GROEN" if _failures == 0 else "ROOD", _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _vorm_3d() -> void:
+	print("-- 3D-rompscan (avontuur.glb)")
+	var t0 := Time.get_ticks_msec()
+	var v: Dictionary = AvontuurVorm.haal()
+	var ms := Time.get_ticks_msec() - t0
+	print("     scan in %d ms: LWL=%.2f m, BWL=%.2f m, T_vlak=%.2f m, T_loefbijter=%.2f m, S_nat=%.1f m², X_CLR=%+.2f m" % [
+		ms, v["lwl"], v["bwl"], v["draft_body"], v["draft_max"], v["wet_s"], v["x_clr"]])
+	print("     roer: A=%.2f m², x=%.2f m, lift=%.2f | wind op: %.1f m² (X_ce=%+.2f m, front %.1f m²) | wind neer: %.1f m² (front %.1f m²)" % [
+		v["rudder_a"], v["rudder_x"], v["rudder_lift"], v["wind_a_lat_up"], v["wind_x_ce_up"], v["wind_a_front_up"], v["wind_a_lat_dn"], v["wind_a_front_dn"]])
+	_assert(bool(v["bron_geladen"]), "3D-model assets/schepen/avontuur.glb ingescand")
+	_assert(float(v["draft_body"]) > 0.85 and float(v["draft_body"]) < 1.05, "vlakke bodem ~0,95 m diep (%.2f m)" % v["draft_body"])
+	_assert(float(v["draft_max"]) > 1.45, "diepe loefbijter voor herkend (%.2f m diep)" % v["draft_max"])
+	_assert(float(v["x_clr"]) > 0.15 and float(v["myr"]) > 10000.0, "loefbijter trekt lateraal drukpunt en dwarsmassa naar voren (X_CLR=%+.2f m, myr=%+.0f)" % [v["x_clr"], v["myr"]])
+	_assert(float(v["wet_s"]) > 120.0 and float(v["wet_s"]) < 155.0, "nat oppervlak uit 3D-model realistisch (%.1f m²)" % v["wet_s"])
+	_assert(float(v["wind_a_lat_up"]) > float(v["wind_a_lat_dn"]) + 1.5 and float(v["wind_a_front_up"]) > float(v["wind_a_front_dn"]) + 1.0, "stuurhut strijken verkleint gescande windvang (%.1f -> %.1f m²)" % [v["wind_a_lat_up"], v["wind_a_lat_dn"]])
+	var s := WachtschipPhysics.new()
+	var xp0 := s.draaipunt_x()
+	_assert(xp0 > 3.0 and xp0 < 7.0, "draaipunt bij stoot uit stilstand ligt voor midscheeps door loefbijter (%+.2f m)" % xp0)
 
 
 func _env() -> EnvState:
@@ -136,8 +157,11 @@ func _draaien() -> void:
 		mn = Vector2(minf(mn.x, p.x), minf(mn.y, p.y))
 		mx = Vector2(maxf(mx.x, p.x), maxf(mx.y, p.y))
 	var diam := ((mx - mn).x + (mx - mn).y) * 0.5
-	print("     draaicirkel vol roer bij 1600 tpm: %.0f m (%.1f L), %.2f km/u" % [diam, diam / 25.0, s.speed * 3.6])
+	var xp_turn := s.draaipunt_x()
+	print("     draaicirkel vol roer bij 1600 tpm: %.0f m (%.1f L), %.2f km/u, draaipunt %+.2f m (%.0f%% van boeg)" % [
+		diam, diam / 25.0, s.speed * 3.6, xp_turn, (12.5 - xp_turn) / 25.0 * 100.0])
 	_assert(diam > 37.0 and diam < 130.0, "draaicirkel 1,5-5 scheepslengtes (%.0f m)" % diam)
+	_assert(xp_turn > 4.5 and xp_turn < 9.5, "draaipunt vooruit in bocht ligt op voorste kwart (%+.2f m)" % xp_turn)
 	# gasstoot uit stilstand met roer: het achterschip zet weg
 	var k := WachtschipPhysics.new()
 	k.start_engine()

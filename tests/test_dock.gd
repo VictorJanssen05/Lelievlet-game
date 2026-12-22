@@ -351,9 +351,14 @@ func _phys_run(course: Dictionary, lake: LakeData, mode: String) -> Dictionary:
 		if not (is_finite(phys.pos.x) and is_finite(phys.u)):
 			finite = false
 			break
-		# Afstand van de romp(zijkant) tot de steigerkant, gemeten bij boeg en spiegel.
-		for e: float in [-BoatPhysics.HULL_HALF_LEN, BoatPhysics.HULL_HALF_LEN]:
-			min_out = minf(min_out, (p + fwd * e - cen).dot(nrm) - BoatPhysics.HULL_HALF_BEAM)
+		# Afstand van de echte romprand tot de steigerkant (val terug op capsule als er geen contour is).
+		if phys.hull_outline.size() >= 3:
+			var stbd := Vector2(-fwd.y, fwd.x)
+			for lp in phys.hull_outline:
+				min_out = minf(min_out, (p + fwd * lp.x + stbd * lp.y - cen).dot(nrm))
+		else:
+			for e: float in [-BoatPhysics.HULL_HALF_LEN, BoatPhysics.HULL_HALF_LEN]:
+				min_out = minf(min_out, (p + fwd * e - cen).dot(nrm) - BoatPhysics.HULL_HALF_BEAM)
 		max_force = maxf(max_force, phys.contact_force)
 		max_v = maxf(max_v, phys.get_world_velocity().length())
 		if mode == "soft" and chk.is_done():
