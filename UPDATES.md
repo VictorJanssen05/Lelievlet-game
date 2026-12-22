@@ -48,6 +48,9 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Botsen met andere boten: relatieve snelheid (Claude)
+- Een andere boot werd bij contact behandeld als een stilliggende steiger: demping en wrijving rekenden met je eigen vaart. Twee boten die na een botsing tegen elkaar aan doorvaren remden elkaar daardoor op het raakpunt af, met een draaimoment als gevolg. Nu rekent het contact met de snelheid t.o.v. de andere boot (server en voorspelling bij de speler). Daardoor zijn de krachten op beide boten ook gelijk en tegengesteld.
+
 ### 2026-12-21 — Fok over, vuile wind tussen boten, vaste wedstrijdwind, roerdrukpunt (Claude)
 - **Fok over (was "bak")**: de fok voelt nu de windschaduw van het grootzeil. Op ruime wind staat het grootzeil overtrokken en daarachter blijft maar ~40% van de wind over (Hoerner, plaat dwars op de stroming). Fok aan dezelfde kant: weinig wind; fok over aan de andere kant: vrije wind. Op 160° ruim met het grootzeil aan lij: 1,73 → 1,89 m/s met fok over. In alle teksten heet het nu "fok over (loefschoot)".
 - **Vuile wind tussen boten**: de echte bootfysica (BoatPhysics) voelt nu de verstoring van andere zeilboten (Gentry 1971: lijboeg, vuile wind, voor de boeg; zelfde model als de AI-boten). Op de server voor alle spelers onderling, alleen op de AI-boten.

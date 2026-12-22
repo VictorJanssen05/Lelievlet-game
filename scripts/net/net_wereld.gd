@@ -151,12 +151,14 @@ static func vloot(standen: Array, behalve: int) -> Array:
 ## De andere boten als bewegende stootranden, zodat je niet door elkaar heen vaart.
 static func stootranden(standen: Array, behalve: int) -> Array:
 	var uit := []
-	for s: Array in standen:   # [id, positie, vooruit]
+	for s: Array in standen:   # [id, positie, vooruit, snelheid (wereld)]
 		if s[0] == behalve:
 			continue
 		var m := Vector2(s[1].x, s[1].z)
 		var f := Vector2(s[2].x, s[2].z) * BoatPhysics.HULL_HALF_LEN
-		uit.append({"a": m - f, "b": m + f, "r": BoatPhysics.HULL_HALF_BEAM})
+		# Een boot vaart: contactdemping en wrijving horen bij de snelheid T.O.V. die boot, niet t.o.v. het water.
+		var v: Vector3 = s[3] if s.size() > 3 else Vector3.ZERO
+		uit.append({"a": m - f, "b": m + f, "r": BoatPhysics.HULL_HALF_BEAM, "v": Vector2(v.x, v.z)})
 	return uit
 
 
@@ -171,7 +173,7 @@ func stap() -> void:
 	var standen := []
 	for id: int in boten:
 		var p: BoatPhysics = boten[id]["phys"]
-		standen.append([id, p.pos, p.get_forward_xz()])
+		standen.append([id, p.pos, p.get_forward_xz(), p.get_forward_xz() * p.u - p.get_right_xz() * p.v])
 	for id: int in boten:
 		var b: Dictionary = boten[id]
 		var wacht: Dictionary = b["invoer"]

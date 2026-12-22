@@ -1226,7 +1226,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var n := d_vec / dist                       # van steiger naar boot
 		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z)
 		# Snelheid van het contactpunt: omega x rel met omega = (0, r, 0) → (r*rel_z, 0, -r*rel_x)
-		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x)
+		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - (ob.get("v", Vector2.ZERO) as Vector2)   # t.o.v. de ander (steiger: 0)
 		var vn := v_pt.dot(n)                       # < 0 = nadert de steiger
 		if not touching and not in_contact:
 			_register_impact(maxf(0.0, -vn), "steiger", cp[1])
