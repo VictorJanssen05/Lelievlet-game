@@ -11,6 +11,17 @@ extends RefCounted
 const G := 9.81
 const RHO_W := 1000.0
 const MAX_WATER_KG := 450.0  # Open cockpit swamped capacity (air tanks fore/aft keep vlet afloat)
+## Maten per boottype (config "romp"; zonder die velden: de lelievlet).
+var max_water_kg: float = MAX_WATER_KG
+var lwl_max: float = 5.5
+var bwl_max: float = 1.9
+var golf_x0: float = -2.85                 # golfmonsters onder de romp: begin en stap langs de boot
+var golf_dx: float = 1.425
+var crew_x_min: float = -2.35
+var crew_x_max: float = 1.85
+var wrikker_pos: Vector3 = WRIKKER_POS
+var casco_k2: Vector3 = Vector3(0.32, 2.15, 2.05)   # traagheidsstraal^2 (m2) om de as langs, omhoog en dwars
+var rig_k2: Vector3 = Vector3(1.4, 0.5, 1.6)
 
 # Indexed hull surface mesh (shared vertices transformed ONCE per step -> 5x faster!)
 var _v_local: PackedVector3Array = PackedVector3Array()
@@ -178,6 +189,12 @@ func build_from_model(model: ModelData, cfg: Dictionary) -> void:
 		{"naam": "midship_3", "kg": 75.0, "base_x": -0.75, "base_y": 0.44, "max_z": 0.66, "fwd_range": 1.40, "aft_range": 0.90},
 		{"naam": "voor_4",    "kg": 75.0, "base_x":  0.35, "base_y": 0.44, "max_z": 0.68, "fwd_range": 1.35, "aft_range": 1.15},
 	]
+	if m_cfg.has("extra_bemanning"):
+		extra_crew_specs.clear()
+		for bm: Dictionary in m_cfg["extra_bemanning"]:
+			extra_crew_specs.append({"naam": str(bm["naam"]), "kg": float(bm["kg"]), "base_x": float(bm["x"]) - x_off, "base_y": float(bm["z"]) - y_off,
+				"max_z": float(bm["max_uitzit_y"]), "fwd_range": 1.35, "aft_range": 1.0})
+	_lees_maten(cfg)
 	keel_y_local = float(cfg["hydrostatica"].get("kiel_z", 0.02)) - y_off
 	vol.build(model)
 	crew_count = 2
@@ -187,6 +204,74 @@ func build_from_model(model: ModelData, cfg: Dictionary) -> void:
 	_tri_ia.clear(); _tri_ib.clear(); _tri_ic.clear()
 	_tri_n.clear(); _tri_zone.clear(); _gunwale_vi.clear()
 
+	if model.meta.has("spanten"):
+		_romp_uit_spanten(model.meta["spanten"])
+	else:
+		_romp_uit_stations(model)
+
+	n_verts = _v_local.size()
+	n_tris = _tri_ia.size()
+	_v_world.resize(n_verts)
+	_v_depth.resize(n_verts)
+	_wh_patch.resize(15)
+	water_in_boat_kg = 0.0
+
+	# Calibrate exact upright rest equilibrium (pitch = 0.000 deg, F_y = m*g)
+	update_crew_mass(0.0, 0.0, true, 0.0, 0.0)
+	_calibrate_upright_reference()
+
+
+## Maten die per boottype verschillen: config "romp" en "massa". Ontbreken ze, dan gelden die van de lelievlet.
+func _lees_maten(cfg: Dictionary) -> void:
+	var r: Dictionary = cfg.get("romp", {})
+	var m: Dictionary = cfg["massa"]
+	max_water_kg = float(r.get("max_water_kg", MAX_WATER_KG))
+	lwl_max = float(r.get("lwl_max", 5.5))
+	bwl_max = float(r.get("bwl_max", 1.9))
+	var gx: Array = r.get("golf_x", [-2.85, 1.425])
+	golf_x0 = float(gx[0]); golf_dx = float(gx[1])
+	var g: Array = m.get("bemanning_x_grens", [-2.35, 1.85])
+	crew_x_min = float(g[0]); crew_x_max = float(g[1])
+	var w: Array = r.get("wrikker", [WRIKKER_POS.x, WRIKKER_POS.y, WRIKKER_POS.z])
+	wrikker_pos = Vector3(float(w[0]), float(w[1]), float(w[2]))
+	var kc: Array = m.get("casco_k2", [0.32, 2.15, 2.05])
+	casco_k2 = Vector3(float(kc[0]), float(kc[1]), float(kc[2]))
+	var kr: Array = m.get("tuigage_k2", [1.4, 0.5, 1.6])
+	rig_k2 = Vector3(float(kr[0]), float(kr[1]), float(kr[2]))
+
+
+## Romp uit de echte doorsneden van het 3D-model (lelieschouw): per spant [x, boord, knik, kim, kiel] met elk
+## [halve breedte, hoogte]. Vlak, kimmen en de schuine spiegels voor en achter komen er precies zo in.
+func _romp_uit_spanten(spanten: Array) -> void:
+	for s_i in spanten.size():
+		var q: Array = spanten[s_i]
+		var x := float(q[0])
+		var base_vi := _v_local.size()
+		for k in [1, 2, 3, 4, 3, 2, 1]:
+			var kant := -1.0 if _v_local.size() - base_vi < 3 else 1.0
+			_v_local.append(Vector3(x, float(q[k][1]), kant * float(q[k][0])))
+		if s_i % 2 == 0 or s_i == spanten.size() - 1:
+			_gunwale_vi.append(base_vi)
+			_gunwale_vi.append(base_vi + 6)
+	var n := spanten.size() - 1
+	for s_i in n:
+		var r0 := s_i * 7
+		var r1 := r0 + 7
+		var x_mid := 0.5 * (_v_local[r0].x + _v_local[r1].x)
+		var zone := 2 if x_mid > 1.6 else (1 if x_mid < -1.7 else 0)
+		for g_i in 6:
+			_add_tri_idx(r0 + g_i, r1 + g_i, r1 + g_i + 1, Vector3(clampf(x_mid, -2.0, 2.0), 0.48, 0.0), zone)
+			_add_tri_idx(r0 + g_i, r1 + g_i + 1, r0 + g_i + 1, Vector3(clampf(x_mid, -2.0, 2.0), 0.48, 0.0), zone)
+	for eind: Array in [[0, 1, 0.5], [n, 2, -0.5]]:      # achter- en voorspiegel dicht
+		var r := int(eind[0]) * 7
+		var dek := _v_local.size()
+		_v_local.append(Vector3(_v_local[r].x, _v_local[r].y, 0.0))
+		for g_i in 6:
+			_add_tri_idx(dek, r + g_i, r + g_i + 1, Vector3(_v_local[r].x + float(eind[2]), 0.48, 0.0), int(eind[1]))
+
+
+## Romp uit de stations van de lelievlet (data/lelievlet.json), met vaste verhoudingen voor knik en kim.
+func _romp_uit_stations(model: ModelData) -> void:
 	var n_lon := 8
 	var x_start := -2.76
 	var x_end := 2.82
@@ -230,17 +315,6 @@ func build_from_model(model: ModelData, cfg: Dictionary) -> void:
 	# Flat transom stern triangles (6 triangles -> 102 total)
 	for g_i in range(6):
 		_add_tri_idx(deck_vi, g_i, g_i + 1, Vector3(x_start + 0.5, 0.48, 0.0), 1)
-
-	n_verts = _v_local.size()
-	n_tris = _tri_ia.size()
-	_v_world.resize(n_verts)
-	_v_depth.resize(n_verts)
-	_wh_patch.resize(15)
-	water_in_boat_kg = 0.0
-
-	# Calibrate exact upright rest equilibrium (pitch = 0.000 deg, F_y = m*g)
-	update_crew_mass(0.0, 0.0, true, 0.0, 0.0)
-	_calibrate_upright_reference()
 
 
 func _add_tri_idx(ia: int, ib: int, ic: int, inside_ref: Vector3, zone: int) -> void:
@@ -414,13 +488,13 @@ func _sample_wave_patch(pos_w: Vector3, basis_w: Basis, env: EnvState) -> void:
 	var t := env.sim_time
 	var extra := extra_wh.size() >= 15
 	for i in range(15):
-		var wp := patch_point(i, pos_w, basis_w)
+		var wp := patch_point(i, pos_w, basis_w, golf_x0, golf_dx)
 		_wh_patch[i] = env.water_height(wp.x, wp.z, t) + (extra_wh[i] if extra else 0.0)
 
 
 ## World position of water sample i (0..14) of the patch under the hull: 5 along x, 3 across.
-static func patch_point(i: int, pos_w: Vector3, basis_w: Basis) -> Vector3:
-	return pos_w + basis_w * Vector3(-2.85 + float(i % 5) * 1.425, 0.0, -0.95 + float(i / 5) * 0.95)
+static func patch_point(i: int, pos_w: Vector3, basis_w: Basis, x0 := -2.85, dx := 1.425) -> Vector3:
+	return pos_w + basis_w * Vector3(x0 + float(i % 5) * dx, 0.0, -0.95 + float(i / 5) * 0.95)
 
 
 ## Update continuous open-boat flooding (broad-crested weir inflow) and bailing ("hozen", -24 kg/s).
@@ -428,7 +502,7 @@ func step_flooding(dt: float, bailing: bool) -> void:
 	if gunwale_min_freeboard < 0.0:
 		var h := -gunwale_min_freeboard
 		var q_in := 0.50 * 2.4 * sqrt(2.0 * G) * pow(h, 1.5) * RHO_W
-		water_in_boat_kg = minf(MAX_WATER_KG, water_in_boat_kg + q_in * dt)
+		water_in_boat_kg = minf(max_water_kg, water_in_boat_kg + q_in * dt)
 	if bailing and water_in_boat_kg > 0.0:
 		water_in_boat_kg = maxf(0.0, water_in_boat_kg - 24.0 * dt)
 	flooded = (gunwale_min_freeboard < -0.02) or (water_in_boat_kg > 40.0)
@@ -490,7 +564,7 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 	for spec in active_specs:
 		var kg_b := float(spec["kg"])
 		var dx := (trim_c * float(spec["fwd_range"])) if trim_c >= 0.0 else (trim_c * float(spec["aft_range"]))
-		var cx := clampf(float(spec["base_x"]) + dx, -2.35, 1.85)
+		var cx := clampf(float(spec["base_x"]) + dx, crew_x_min, crew_x_max)
 		var cy := float(spec["base_y"])
 		var max_z := float(spec["max_z"])
 		var cz: float
@@ -500,7 +574,7 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 			cz = hike_c * max_z
 		var p_crew := Vector3(cx, cy, cz)
 		if staand and crew_positions.is_empty():
-			p_crew = WRIKKER_POS
+			p_crew = wrikker_pos
 		crew_positions.append(p_crew)
 		m_sum += kg_b
 		mr_sum += p_crew * kg_b
@@ -516,9 +590,9 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 	# The effect itself is in the forces: the water's CG really moves to the low side (step_bilge).
 	fsc_live = RHO_W * vol.i_free_surface / maxf(total_mass, 1.0) if water_in_boat_kg > 0.5 else 0.0
 
-	var ix := casco_kg * 0.32 + rig_kg * 1.4
-	var iy := casco_kg * 2.15 + rig_kg * 0.5
-	var iz := casco_kg * 2.05 + rig_kg * 1.6
+	var ix := casco_kg * casco_k2.x + rig_kg * rig_k2.x
+	var iy := casco_kg * casco_k2.y + rig_kg * rig_k2.y
+	var iz := casco_kg * casco_k2.z + rig_kg * rig_k2.z
 	var ixy := 0.0
 	var ixz := 0.0
 	var iyz := 0.0
@@ -578,11 +652,12 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 
 	# Pass 1: Transform all 64 unique vertices ONCE + inlined bilinear Gerstner wave height
 	var max_d := 0.0
+	var inv_dx := 1.0 / golf_dx
 	for vi in range(n_verts):
 		var lp := _v_local[vi]
 		var wp := pos_w + basis_w * lp
 		_v_world[vi] = wp
-		var fx := clampf((lp.x + 2.85) * 0.7017544, 0.0, 3.999)
+		var fx := clampf((lp.x - golf_x0) * inv_dx, 0.0, 3.999)
 		var fz := clampf((lp.z + 0.95) * 1.0526316, 0.0, 1.999)
 		var ix := int(fx); var iz := int(fz)
 		var ux := fx - float(ix); var uz := fz - float(iz)
@@ -681,8 +756,8 @@ func integrate_hydrostatics(pos_w: Vector3, basis_w: Basis, vel_w: Vector3, omeg
 	s_nat_live = maxf(_acc_s_wet, 0.5)
 	awp_live = maxf(_acc_awp, 0.5)
 	draft_live = clampf(max_d, 0.05, 0.85)
-	lwl_live = clampf((_acc_x_max - _acc_x_min) + 0.25, 1.5, 5.5) if wet_count > 6 else 4.05
-	bwl_live = clampf((_acc_z_max - _acc_z_min) + 0.15, 0.5, 1.9) if wet_count > 6 else 1.54
+	lwl_live = clampf((_acc_x_max - _acc_x_min) + 0.25, 1.5, lwl_max) if wet_count > 6 else 4.05
+	bwl_live = clampf((_acc_z_max - _acc_z_min) + 0.15, 0.5, bwl_max) if wet_count > 6 else 1.54
 	bow_proj_area = _acc_bow_a
 	transom_area = _acc_tr_a
 	heel_asymmetry = (_acc_a_stbd - _acc_a_port) / maxf(_acc_a_stbd + _acc_a_port, 1.0)

@@ -58,6 +58,18 @@ const ROER_MASSA := [
 	[1.3, Vector3(-2.783, 0.741, 0.0), 0.00016, 0.0],     # houder voor de helmstok
 	[0.6, Vector3(-2.493, 0.807, 0.0), 0.00115, 0.0],     # helmstok
 ]
+## Per boottype (config, zie _lees_boottype); zonder die velden gelden de maten van de lelievlet.
+var soort := "vlet"
+var roer_massa: Array = ROER_MASSA
+var roer_traagheid := 2.5        # kg m2 van blad en helmstok om de roeras
+var hull_half_len := HULL_HALF_LEN
+var hull_half_beam := HULL_HALF_BEAM
+var wrik_x := -2.38
+## Zwaarden naast elkaar: afstand tot de hartlijn (m, + = stuurboord). De vlet heeft er een in het midden, de schouw
+## twee zijzwaarden. zwaard_standen = hoe ver elk zwaard neer staat (0 op .. 1 neer).
+var zwaard_dwars := PackedFloat64Array([0.0])
+var zwaard_standen := PackedFloat64Array([1.0])
+var _zwaard_sep := PackedFloat64Array([0.0])
 var roer_gewicht_moment := 0.0   # Nm om de roeras door het gewicht van roer en helmstok (diagnose)
 const ROER_CP_DRAAI := -1.0  # draairichting van het roerblad om de as t.o.v. roer_vs (getest: zie tests)
 var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (vorige stap); schuift het drukpunt 25% -> 50% koorde
@@ -218,8 +230,41 @@ func load_config(path: String = "res://data/vlet_physics.json") -> bool:
 		push_error("BoatPhysics: invalid JSON in %s" % path)
 		return false
 	cfg = parsed
+	_lees_boottype()
 	recalculate()
 	return true
+
+
+## Maten die per boottype anders zijn. De rekenregels zelf zijn voor elke boot gelijk.
+func _lees_boottype() -> void:
+	soort = str(cfg.get("soort", "vlet"))
+	var romp: Dictionary = cfg.get("romp", {})
+	hull_half_len = float(romp.get("half_len", HULL_HALF_LEN))
+	hull_half_beam = float(romp.get("half_breed", HULL_HALF_BEAM))
+	wrik_x = float(romp.get("wrik_x", -2.38))
+	var roer: Dictionary = cfg["aanhangsels"]["roer"]
+	roer_traagheid = float(roer.get("traagheid", 2.5))
+	roer_massa = ROER_MASSA
+	if roer.has("delen"):
+		roer_massa = []
+		for d: Array in roer["delen"]:
+			roer_massa.append([float(d[0]), Vector3(float(d[1][0]), float(d[1][1]), float(d[1][2])), float(d[2]), float(d[3])])
+	zwaard_dwars = PackedFloat64Array(cfg["aanhangsels"]["zwaard"].get("dwars_m", [0.0]))
+	_zet_zwaarden(1.0)
+
+
+## Zijzwaarden: alleen aan lij neer, het loefzwaard gaat op.
+func _zwaard_doel(k: int, stand: float) -> float:
+	return stand if zwaard_dwars.size() == 1 or zwaard_dwars[k] * -float(zeilkant_main) > 0.0 else 0.0
+
+
+func _zet_zwaarden(stand: float) -> void:
+	board = stand
+	zwaard_standen.resize(zwaard_dwars.size())
+	_zwaard_sep.resize(zwaard_dwars.size())
+	_zwaard_sep.fill(0.0)
+	for k in zwaard_dwars.size():
+		zwaard_standen[k] = _zwaard_doel(k, stand)
 
 
 func init_geometry(model: ModelData) -> void:
@@ -250,6 +295,11 @@ func init_geometry(model: ModelData) -> void:
 	main_cloth.luff_off = float(tuig.get("voorlijk_achter_mast", 0.10))
 	main_cloth.foot_dy = float(tuig.get("onderlijk_boven_giek", 0.028))
 	main_cloth.head_dy = float(tuig.get("bovenlijk_onder_gaffel", 0.027))
+	main_cloth.losse_broek = bool(tuig.get("losse_broek", false))
+	main_cloth.kop_kromming = tuig.get("bovenlijk_kromming", [])
+	main_cloth.giek_traagheid = float(tuig.get("giek_traagheid", 24.0))
+	main_cloth.schoot_arm = float(tuig.get("schoot_arm", 1.30))
+	main_cloth.gaffel_traagheid = float(tuig.get("gaffel_traagheid", 8.0))
 	main_cloth.init_mainsail(5, 4, mast_x_local, boom_y, boom_len, throat_y, gaff_len)
 	var jib_t := Vector3(stem.x - 0.04, stem.y + 0.02, 0.0)
 	var jib_h := jib_t.lerp(Vector3(mast_x_local + 0.04, mast_top - 0.10, 0.0), 0.97)
@@ -259,7 +309,7 @@ func init_geometry(model: ModelData) -> void:
 	# above the sheet lead on the gunwale, so the sheet pulls the leech down instead of only aft.
 	var fok_cfg: Dictionary = cfg.get("zeilen", {}).get("fok", {})
 	var hp: Array = fok_cfg.get("hoekpunten_xz", [])
-	var corners := ModelData.jib_geometry(hp)
+	var corners := ModelData.jib_geometry(hp, bool(fok_cfg.get("langs_voorstag", false)))
 	if not corners.is_empty():
 		jib_t = corners[0]
 		jib_h = corners[1]
@@ -569,8 +619,8 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	_prev_jib_mode = "normal"
 	_prev_roer_vs = 0.0; _prev_roer_rate = 0.0
 	board_sep = 0.0
+	_zet_zwaarden(1.0)
 	rudder_sep = 0.0; rudder_sep_dyn = 0.0; rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
-	board = 1.0
 	_aw_init = false
 	_vlm_counter = 0
 	_vlm_aic_counter = 0
@@ -718,6 +768,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	var target_board := clampf(float(input.get("board", 1.0)), 0.0, 1.0)
 	board += (target_board - board) * minf(1.0, dt * 0.6)
+	if zwaard_dwars.size() == 1:
+		zwaard_standen[0] = board
+	else:      # lijzwaard laten vallen, loefzwaard ophalen
+		for k in zwaard_dwars.size():
+			zwaard_standen[k] += (_zwaard_doel(k, target_board) - zwaard_standen[k]) * minf(1.0, dt * 0.9)
 
 	var target_rudder := clampf(float(input.get("rudder", 0.0)), -1.0, 1.0)
 	var ro_cfg: Dictionary = cfg["aanhangsels"]["roer"]
@@ -730,7 +785,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	if input.get("free_helm", false):
 		# Blade and tiller inertia (kg m^2), viscous hinge damping (Nm s/rad).
 		# Integrate the water's acceleration reaction as added inertia.
-		var inertia := 2.5 + free_helm_added_inertia
+		var inertia := roer_traagheid + free_helm_added_inertia
 		var rate := (inertia * rudder_rate + dt * free_helm_drive) / (inertia + dt * 3.0)
 		roer_vs = clampf(_prev_roer_vs + dt * clampf(rate, -max_rate, max_rate), -max_roer_rad, max_roer_rad)
 	rudder = -roer_vs / max_roer_rad if max_roer_rad > 1e-8 else 0.0
@@ -1012,45 +1067,58 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var zw_cfg: Dictionary = ah["zwaard"]
 	# The pivoting blade per position (config "standen"): area and depth below the keel, centre of pressure
 	# with attached flow (Fossati §7.3: 25% chord at 43% of the depth) and blade centre (separated flow).
-	var zw_st := zwaard_stand(zw_cfg["standen"], board)
-	var opp_z := zw_st[0]
-	var diep_z := zw_st[1]
-	var x_z := lerpf(zw_st[2], zw_st[3], board_sep)
-	var z_z := diep - diep_z * 0.5
 	var waterline_y := hydro.keel_y_local + draft_body
-	var board_y := waterline_y + z_z
 	var hull_y := hydro.lateral_centre.y
-	var y_z := (basis * (Vector3(x_z - 2.85, board_y, 0.0) - cg_l)).dot(port)
-	var uxz := u_water - r * y_z
-	var uyz := (v_water + r * (x_z - x_cg_vs) - p_roll * z_z) * cphi
-	var vl_z := sqrt(uxz * uxz + uyz * uyz)
-	var fz_val := 0.0; var a_z := 0.0; var cl_z := 0.0
 	board_side_force = 0.0
 	rudder_side_force = 0.0
-	# Fossati eq. 2.37: the hull is a mirror plane at the root, so AR_eff = 2 x span^2 / area.
-	# Under heel the water sees the vertical projection: span d*cos(phi), lateral area A*cos(phi),
-	# so AR_eff = 2 (d cos phi)^2 / (A cos phi) = 2 d^2 cos(phi) / A. Lower AR = flatter lift curve.
-	var ar_z := 2.0 * diep_z * diep_z * absf(cphi) / maxf(opp_z, 1e-4)
-	if vl_z >= 1e-4 and opp_z > 0.0 and in_water > 0.5:
-		a_z = atan2(uyz, absf(uxz))
-		var cdcl := _vleugel_coefficienten(a_z, ar_z, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
-		cl_z = cdcl.x; var cd_z := cdcl.y
-		board_sep = _overtrek_fractie(a_z, ar_z, float(zw_cfg["clmax"]))
-		zwaard_qbar = 0.5 * RHO_W * vl_z * vl_z
-		var q_z := zwaard_qbar * opp_z
-		var ex := uxz / vl_z; var ey := uyz / vl_z
+	var opp_z := 0.0; var diep_z := 0.0; var ar_z := 0.0; var vl_z := 0.0
+	var fz_val := 0.0; var a_z := 0.0; var cl_z := 0.0; var board_y := waterline_y
+	var dn_zwaard := 0.0; var x_zwaard := 0.0; var meest := -1.0
+	# The vlet has one centreboard on the centreline, the schouw a leeboard on each side (only the lee one down).
+	# Every board is the same foil, evaluated at its own place in the boat.
+	for zi in zwaard_dwars.size():
+		var zw_st := zwaard_stand(zw_cfg["standen"], zwaard_standen[zi])
+		var opp_i := zw_st[0]
+		var diep_i := zw_st[1]
+		var x_z := lerpf(zw_st[2], zw_st[3], _zwaard_sep[zi])
+		var z_z := diep - diep_i * 0.5
+		var y_i := waterline_y + z_z
+		var y_z := (basis * (Vector3(x_z - 2.85, y_i, zwaard_dwars[zi]) - cg_l)).dot(port)
+		var uxz := u_water - r * y_z
+		var uyz := (v_water + r * (x_z - x_cg_vs) - p_roll * z_z) * cphi
+		var vl_i := sqrt(uxz * uxz + uyz * uyz)
+		# Fossati eq. 2.37: the hull is a mirror plane at the root, so AR_eff = 2 x span^2 / area.
+		# Under heel the water sees the vertical projection: span d*cos(phi), lateral area A*cos(phi),
+		# so AR_eff = 2 (d cos phi)^2 / (A cos phi) = 2 d^2 cos(phi) / A. Lower AR = flatter lift curve.
+		var ar_i := 2.0 * diep_i * diep_i * absf(cphi) / maxf(opp_i, 1e-4)
+		var grootst := opp_i > meest      # uitlezing: het zwaard dat het diepst staat
+		if grootst:
+			meest = opp_i
+			opp_z = opp_i; diep_z = diep_i; ar_z = ar_i; vl_z = vl_i; board_y = y_i; x_zwaard = x_z
+			fz_val = 0.0; a_z = 0.0; cl_z = 0.0; board_sep = _zwaard_sep[zi]
+		if vl_i < 1e-4 or opp_i <= 0.0 or in_water <= 0.5:
+			continue
+		var a_i := atan2(uyz, absf(uxz))
+		var cdcl := _vleugel_coefficienten(a_i, ar_i, float(zw_cfg["clmax"]), float(zw_cfg["cd0"]), float(zw_cfg["rendement_e"]))
+		var cd_z := cdcl.y
+		_zwaard_sep[zi] = _overtrek_fractie(a_i, ar_i, float(zw_cfg["clmax"]))
+		var qbar_i := 0.5 * RHO_W * vl_i * vl_i
+		var q_z := qbar_i * opp_i
+		var ex := uxz / vl_i; var ey := uyz / vl_i
 		var sg_z := 1.0 if uxz >= 0.0 else -1.0
-		var fx_z := q_z * (-cd_z * ex + sg_z * cl_z * ey)
-		var fh_z := q_z * (-cd_z * ey - sg_z * cl_z * ex)
-		fz_val = fh_z
+		var fx_z := q_z * (-cd_z * ex + sg_z * cdcl.x * ey)
+		var fh_z := q_z * (-cd_z * ey - sg_z * cdcl.x * ex)
 		var fy_z := fh_z * cphi
-		zwaard_fx = fx_z; zwaard_fy = fy_z
-		board_side_force = fy_z
+		if grootst:
+			a_z = a_i; cl_z = cdcl.x; fz_val = fh_z; zwaard_qbar = qbar_i; board_sep = _zwaard_sep[zi]
+		zwaard_fx += fx_z; zwaard_fy += fy_z
+		board_side_force += fy_z
 		fx_tot += fx_z; fy_tot += fy_z
 		k_tot += y_z * (fh_z * sphi) - z_z * fy_z
 		var dn_z := (x_z - x_cg_vs) * fy_z - y_z * fx_z
 		n_tot += dn_z; water_fy += fy_z; water_n += dn_z; water_yfx += y_z * fx_z
-		yaw_parts["zwaard"] = dn_z; yaw_parts["zwaard_fy"] = fy_z; yaw_parts["zwaard_x"] = x_z - x_cg_vs
+		dn_zwaard += dn_z
+		yaw_parts["zwaard"] = dn_zwaard; yaw_parts["zwaard_fy"] = zwaard_fy; yaw_parts["zwaard_x"] = x_zwaard - x_cg_vs
 
 	# Hull lateral foil (CLR shifts forward when bow is pushed down -> realistic trim-helm coupling!)
 	var rl_cfg: Dictionary = ah["romp_lateraal"]
@@ -1138,7 +1206,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# ~0.30 m from the raked hinge axis, so its leading edge sits a few cm behind the axis (pintle straps).
 	# Mean immersed chord = area / depth. CP = leading edge + 25% chord (attached) .. 50% (stalled).
 	var koorde_ro := float(ro_cfg["oppervlak_m2"]) / maxf(float(ro_cfg["diepte_m"]), 0.05)
-	var blad_r: Vector3 = (ROER_MASSA[0][1] as Vector3) - rudder_stock_point_model
+	var blad_r: Vector3 = (roer_massa[0][1] as Vector3) - rudder_stock_point_model
 	var blad_d := (blad_r - ax_ro * blad_r.dot(ax_ro)).length()
 	var voorlijk := maxf(0.0, blad_d - 0.5 * koorde_ro)
 	var cp_lever := aft_perp * (voorlijk + koorde_ro * (0.25 + 0.25 * rudder_sep))
@@ -1165,7 +1233,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var g_boot := basis.inverse() * Vector3(0.0, -G, 0.0)
 	var roer_rot := Basis(ax_ro, ROER_CP_DRAAI * roer_vs)
 	roer_gewicht_moment = 0.0
-	for rm: Array in ROER_MASSA:
+	for rm: Array in roer_massa:
 		var m_eff := float(rm[0]) - RHO_W * float(rm[2]) * float(rm[3])   # min opwaartse kracht van wat onder water zit
 		roer_gewicht_moment += (roer_rot * ((rm[1] as Vector3) - rudder_stock_point_model)).cross(g_boot * m_eff).dot(ax_ro)
 	free_helm_drive = ROER_CP_DRAAI * roer_gewicht_moment
@@ -1287,17 +1355,17 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		if not hier.is_empty():
 			obs = obs + hier
 	for ob: Dictionary in obs:
-		var hull_a := Vector2(pos.x - fwd.x * HULL_HALF_LEN, pos.z - fwd.z * HULL_HALF_LEN)
-		var hull_b := Vector2(pos.x + fwd.x * HULL_HALF_LEN, pos.z + fwd.z * HULL_HALF_LEN)
+		var hull_a := Vector2(pos.x - fwd.x * hull_half_len, pos.z - fwd.z * hull_half_len)
+		var hull_b := Vector2(pos.x + fwd.x * hull_half_len, pos.z + fwd.z * hull_half_len)
 		var cp := closest_points_segments(hull_a, hull_b, ob["a"], ob["b"])
 		var d_vec: Vector2 = cp[0] - cp[1]
 		var dist := d_vec.length()
-		var reach := float(ob["r"]) + HULL_HALF_BEAM
+		var reach := float(ob["r"]) + hull_half_beam
 		if dist >= reach or dist < 1e-5:
 			continue
 		var n := d_vec / dist                       # van steiger naar boot
 		# Contact on the hull side, not on the centreline: the friction along the other hull then has its lever.
-		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z) - n * HULL_HALF_BEAM
+		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z) - n * hull_half_beam
 		# Snelheid van het contactpunt: omega x rel met omega = (0, r, 0) → (r*rel_z, 0, -r*rel_x)
 		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - (ob.get("v", Vector2.ZERO) as Vector2)   # t.o.v. de ander (steiger: 0)
 		var vn := v_pt.dot(n)                       # < 0 = nadert de steiger
@@ -1344,7 +1412,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var f_lat_w := t_wrik * sin(stuur)   # zelfde draairichting als het roer (tests/test_wrikken.gd)
 		fx_tot += f_fwd_w
 		fy_tot += f_lat_w
-		n_tot += -2.38 * f_lat_w
+		n_tot += wrik_x * f_lat_w
 		wrik_kracht = t_wrik
 	var i_roll := hydro.inertia_local.x
 	var i_yaw := hydro.inertia_local.y

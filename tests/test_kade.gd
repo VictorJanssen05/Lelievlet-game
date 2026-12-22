@@ -52,8 +52,8 @@ func _run() -> void:
 	var site: MaasgroepSite = m.world_builder.site
 	_assert(site != null and m.world_builder.site_builder != null, "terrein gebouwd")
 	_assert(m.phys.static_obstacles.size() >= 20, "kade, steigers en boten zijn botsbaar (%d obstakels)" % m.phys.static_obstacles.size())
-	# vijf blauwe vletten bij Stella Maris (MaasgroepBuilder) en onze andere acht vletten (VlootHaven)
-	_assert(m.world_builder.moored.size() == 5 and m.haven.liggers.size() == 8, "%d blauwe vletten en %d vlootvletten afgemeerd" % [m.world_builder.moored.size(), m.haven.liggers.size()])
+	# vijf blauwe vletten bij Stella Maris (MaasgroepBuilder) en onze vloot zonder je eigen boot (VlootHaven)
+	_assert(m.world_builder.moored.size() == 5 and m.haven.liggers.size() == Vloot.BOTEN.size() - 1, "%d blauwe vletten en %d vletten en schouwen van de vloot afgemeerd" % [m.world_builder.moored.size(), m.haven.liggers.size()])
 	var droog := int(m.water_sys.mat_inner.get_shader_parameter("u_hull_n"))
 	_assert(bool(m.water_sys.mat_inner.get_shader_parameter("u_hull_on")) and droog > m.world_builder.moored.size(), "geen meerwater in de haven-vletten en je eigen vlet (%d rompen)" % droog)
 	var in_groep := true
@@ -83,9 +83,21 @@ func _run() -> void:
 		_assert(is_nan(site.deck_h(g.x, g.y)), "naast de tak is water (a %.1f, d %.1f)" % [pt.x, pt.y])
 	var ruimte := INF
 	for b: Dictionary in site.berths:
-		if b.has("boot"):
-			ruimte = minf(ruimte, 37.5 - 0.9 - float(b["d"]) - MaasgroepSite.VLET_HALF_BEAM)
-	_assert(ruimte > 1.0, "de laatste vlet ligt vrij van de tak (%.1f m)" % ruimte)
+		if b.has("boot"):      # de twee schouwen binnen de tak, de derde erbuiten
+			var half := MaasgroepSite.SCHOUW_BREED if b["kind"] == "schouw" else MaasgroepSite.VLET_HALF_BEAM
+			ruimte = minf(ruimte, absf(37.5 - float(b["d"])) - 0.9 - half)
+	_assert(ruimte > 0.2, "de schouwen liggen vrij van de tak (%.1f m)" % ruimte)
+	var per_plek: Array = site.berths.filter(func(b: Dictionary) -> bool: return b["kind"] in ["vlet", "schouw", "thor"] and not b.has("langszij"))
+	per_plek.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p["d"]) < float(q["d"]))
+	_assert(per_plek.slice(-2).all(func(b: Dictionary) -> bool: return b["kind"] == "schouw"), "op de laatste twee plekken voor de tak liggen schouwen")
+	_assert(site.berths.any(func(b: Dictionary) -> bool: return b["kind"] == "schouw" and float(b["d"]) > 38.4), "en eentje op de kopse kant, buiten de tak")
+	var tussen := INF
+	for k in per_plek.size() - 1:
+		var breed := 0.0
+		for b: Dictionary in [per_plek[k], per_plek[k + 1]]:
+			breed += {"vlet": MaasgroepSite.VLET_HALF_BEAM, "schouw": MaasgroepSite.SCHOUW_BREED, "thor": 1.495}[b["kind"]]
+		tussen = minf(tussen, float(per_plek[k + 1]["d"]) - float(per_plek[k]["d"]) - breed)
+	_assert(tussen > 0.3, "overal water tussen de boten aan de steiger (minstens %.1f m)" % tussen)
 	var vertrek := site.to_local(float(m.lake.start_point["x"]), float(m.lake.start_point["z"]))
 	_assert(vertrek.distance_to(Vector2(8.0, 37.5)) > 10.0, "vertrekpunt ligt vrij van de tak (%.0f m)" % vertrek.distance_to(Vector2(8.0, 37.5)))
 	var wt := site.to_world(4.0, 20.0)

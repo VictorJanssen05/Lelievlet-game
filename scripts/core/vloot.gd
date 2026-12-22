@@ -1,6 +1,6 @@
 class_name Vloot
 extends RefCounted
-## De lelievletten aan onze steiger. In alle negen kun je instappen; uit de eerste zes (KEUS) kies je in het menu je
+## De lelievletten en lelieschouwen aan onze steiger. In allemaal kun je instappen; uit de eerste zes (KEUS) kies je in het menu je
 ## eigen boot. Je herkent ze aan de kleur van het stalen beslag op mast en giek
 ## (de kleur van de bak die de boot heeft) en aan het zeilnummer. Je keuze staat in user://jouw_boot.json.
 
@@ -21,6 +21,10 @@ const BOTEN := [
 	{"naam": "Reservevlet 1", "kleur": "wit", "beslag": "#e8e8e4", "nummer": ""},
 	{"naam": "Reservevlet 2", "kleur": "grijs", "beslag": "#7d8286", "nummer": ""},
 	{"naam": "Reservevlet 3", "kleur": "oranje", "beslag": "#e8700a", "nummer": ""},
+	# De lelieschouwen, met de naam op het boeisel. Van de tweede kennen we alleen het zeilnummer, van de derde niets.
+	{"naam": "Poseidon", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "72", "romp_naam": "Poseidon", "soort": BootType.SCHOUW},
+	{"naam": "Schouw 71", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "71", "soort": BootType.SCHOUW},
+	{"naam": "Reserveschouw", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "", "soort": BootType.SCHOUW},
 ]
 
 
@@ -44,7 +48,12 @@ static func kies(i: int) -> void:
 ## Opties voor BoatBuilder.build_lelievlet: beslagkleur en zeilnummer van boot i.
 static func opties(i: int) -> Dictionary:
 	var b: Dictionary = BOTEN[clampi(i, 0, BOTEN.size() - 1)]
-	return {"bak_kleur": b["beslag"], "nummer": b["nummer"]}
+	return {"bak_kleur": b["beslag"], "nummer": b["nummer"], "romp_naam": b.get("romp_naam", "")}
+
+
+## Vlet of schouw (BootType)?
+static func soort(i: int) -> String:
+	return str(BOTEN[clampi(i, 0, BOTEN.size() - 1)].get("soort", BootType.VLET))
 
 
 ## De andere boten met een naam (alles behalve jouw keuze), voor de AI-vloot.

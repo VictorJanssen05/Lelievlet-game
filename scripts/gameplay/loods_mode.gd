@@ -8,12 +8,11 @@ extends RefCounted
 ## jouw eigen vlet staat (-1 = niet). Andere vletten in de loods zijn liggers van VlootHaven met "loods" = plek.
 
 const HELPERS := 5
-const HALF_L := 2.80               # halve lengte en breedte van de vlet op de kar, voor botsen
-const HALF_B := 0.95
+const HALF_B := 0.95               # halve breedte van de boot op de kar, voor botsen (de zijzwaarden van de schouw zijn eraf)
+const BOOT_Y := MaasgroepSite.QUAY_H + HellingKar.HOOG - HellingMode.KIEL      # van een vlet; zie boot_y
 const DRAAI_V := 0.45              # rad/s
 const ERIN := 10.9                 # met het midden van de kar voorbij deze a ben je binnen
 const BINNEN := {"a": 8.7, "d": -15.7, "hoek": -PI * 0.5}      # hier komt een vlet op de kar als je hem ophaalt
-const BOOT_Y := MaasgroepSite.QUAY_H + HellingKar.HOOG - HellingMode.KIEL
 ## Duwplekken om de kar: [langs de voorkant, naar rechts] (m); de eerste ben jij
 const PLEK := [[-3.35, -0.4], [-3.35, 0.45], [-1.6, 1.4], [-1.6, -1.4], [0.6, 1.4], [0.6, -1.4]]
 
@@ -30,6 +29,7 @@ var v := 0.0
 var mijn_plek := -1
 var _glij := {}                    # {van, naar, t, klaar: Callable}: de laatste meters worden met de hand geschoven
 var _kaal := false
+var _kaal_van: Node3D
 var _zicht := {}                   # wat er zichtbaar was voordat de vlet kaal werd
 var _gereden := 0.0
 
@@ -39,6 +39,16 @@ func setup(helling: HellingMode, sb: MaasgroepBuilder) -> void:
 	main = h.main
 	site = h.site
 	beeld = sb.loods
+
+
+## Hoogte van een vlet of schouw op de kar of op bokken.
+static func boot_y(soort: String) -> float:
+	return MaasgroepSite.QUAY_H + HellingKar.HOOG - float(BootType.van(soort)["kiel"])
+
+
+## Halve lengte van de romp op de kar, voor botsen.
+static func half_l(soort: String) -> float:
+	return float(BootType.van(soort)["half_len"]) + 0.05
 
 
 # ------------------------------------------------------------------ plekken in de loods
@@ -73,8 +83,8 @@ func vrije_plek() -> int:
 
 
 ## De kiellijn van een vlet op plek i: [a1, d1, a2, d2, straal], voor botsen.
-static func lijn(pa: float, pd: float, ph: float) -> Array:
-	var f := HellingKar.voorkant(ph) * (HALF_L - HALF_B)
+static func lijn(pa: float, pd: float, ph: float, soort := BootType.VLET) -> Array:
+	var f := HellingKar.voorkant(ph) * (half_l(soort) - HALF_B)
 	return [pa - f.x, pd - f.y, pa + f.x, pd + f.y, HALF_B]
 
 
@@ -82,7 +92,7 @@ static func lijn(pa: float, pd: float, ph: float) -> Array:
 func aanwijzing(p: Vector3) -> Dictionary:
 	var l := site.to_local(p.x, p.z)
 	if h.vast and (vrij or h.kar_d == HellingKar.D_BOVEN):
-		var q := lijn(MaasgroepSite.SLIP_A, h.kar_d, 0.0) if not vrij else lijn(a, d, hoek)
+		var q := lijn(MaasgroepSite.SLIP_A, h.kar_d, 0.0, main.phys.soort) if not vrij else lijn(a, d, hoek, main.phys.soort)
 		var af := MaasgroepSite._seg_dist(l, Vector2(q[0], q[1]), Vector2(q[2], q[3]))
 		if af < 2.6 and _glij.is_empty():
 			return {"key": "E", "text": "De kar duwen", "pos": main.phys.pos + Vector3(0, 1.3, 0), "act": pak_kar, "afstand": af - 1.0}
@@ -93,7 +103,7 @@ func aanwijzing(p: Vector3) -> Dictionary:
 		var af := MaasgroepSite._seg_dist(l, Vector2(q[0], q[1]), Vector2(q[2], q[3]))
 		if k >= 0 and af < 1.9 and site.in_loods(p.x, p.z):
 			var w := site.to_world(s["a"], s["d"])
-			return {"key": "E", "text": "De %s op de kar zetten" % Vloot.BOTEN[k]["naam"], "pos": Vector3(w.x, BOOT_Y + 1.1, w.y), "act": haal.bind(i), "afstand": af}
+			return {"key": "E", "text": "De %s op de kar zetten" % Vloot.BOTEN[k]["naam"], "pos": Vector3(w.x, boot_y(Vloot.soort(k)) + 1.1, w.y), "act": haal.bind(i), "afstand": af}
 	var deur: Array = MaasgroepSite.LOODS["deur"]
 	var dd := MaasgroepSite._seg_dist(l, Vector2(MaasgroepSite.LOODS["a1"], deur[0]), Vector2(MaasgroepSite.LOODS["a1"], deur[1]))
 	if dd < 1.6:
@@ -139,7 +149,7 @@ func laat_los() -> void:
 
 
 func _van_kar(p: Vector3) -> float:
-	var q := lijn(a, d, hoek)
+	var q := lijn(a, d, hoek, main.phys.soort)
 	return MaasgroepSite._seg_dist(site.to_local(p.x, p.z), Vector2(q[0], q[1]), Vector2(q[2], q[3]))
 
 
@@ -274,7 +284,7 @@ func past(pa: float, pd: float, ph: float) -> bool:
 	var r := Vector2(-f.y, f.x)
 	for i in range(-5, 6):
 		# de boeg en de spiegel zijn smaller dan het midden
-		var x := HALF_L * i / 5.0
+		var x := half_l(main.phys.soort) * i / 5.0
 		var b := HALF_B * (1.0 if absi(i) < 4 else 0.8)
 		for k: float in [-1.0, 0.0, 1.0]:
 			var q := Vector2(pa, pd) + f * x + r * b * k
@@ -354,7 +364,7 @@ func _zet_boot(k: float) -> void:
 	var r := site.v * f.x + site.u * f.y
 	var ph: BoatPhysics = main.phys
 	main.walker.moor.merge({"x": w.x, "z": w.y, "hdg": atan2(r.x, -r.y)}, true)
-	ph.pos = Vector3(w.x, lerpf(ph.pos.y, BOOT_Y, k), w.y)
+	ph.pos = Vector3(w.x, lerpf(ph.pos.y, boot_y(ph.soort), k), w.y)
 	ph.yaw = PI * 0.5 - atan2(r.x, -r.y)
 	ph.pitch = lerpf(ph.pitch, 0.0, k)
 	ph.phi = lerpf(ph.phi, 0.0, k)
@@ -389,10 +399,10 @@ func werk_bij(dt: float) -> void:
 	for i in MaasgroepSite.LOODS_PLEKKEN.size():
 		if bezet(i) >= 0:
 			var s: Dictionary = MaasgroepSite.LOODS_PLEKKEN[i]
-			site.losse_lijnen.append(lijn(s["a"], s["d"], s["hoek"]))
+			site.losse_lijnen.append(lijn(s["a"], s["d"], s["hoek"], Vloot.soort(bezet(i))))
 	if vrij:
 		if not duwt:
-			site.losse_lijnen.append(lijn(a, d, hoek))
+			site.losse_lijnen.append(lijn(a, d, hoek, main.phys.soort))
 		h.kar.zet_vrij(a, d, hoek, _gereden)
 		_gereden = 0.0
 	if duwt:
@@ -412,6 +422,12 @@ func werk_bij(dt: float) -> void:
 ## Mast, zeilen, roer en zwaard van je eigen vlet eraf of er weer op.
 func _kleed(ja: bool) -> void:
 	var g: Node3D = main.player_boat["group"]
+	if _kaal and _kaal_van != g:      # van vlet naar schouw of terug: het vorige model weer compleet
+		for c in _zicht:
+			(c as Node3D).visible = _zicht[c]
+		_zicht = {}
+		_kaal = false
+	_kaal_van = g
 	if ja and not _kaal:
 		for c in g.get_children():
 			if c is Node3D:

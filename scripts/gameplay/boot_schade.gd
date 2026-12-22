@@ -29,6 +29,8 @@ var _boot := -1                        # de boot van plekken: je eigen vlet, of 
 var _ververs := false
 var _beeld := {}                       # KlusPlek -> {node, mat, a, b}; ook van de andere vletten
 var _romp := {}                        # zone -> Array (per vak) van [PackedVector3Array punten, PackedVector3Array normalen]
+var _soort := ""                       # BootType van _romp en _net
+var _rompen := {}                      # BootType -> wat hierboven en hieronder over de andere romp staat
 var _ouder: Node3D
 var _lagen := 1
 var _net: TriangleMesh                 # alle buitenkant bij elkaar, om op te mikken
@@ -41,11 +43,7 @@ func setup(m: Node) -> void:
 	main = m
 	_ouder = main.player_boat["group"]
 	_vel(_ouder)
-	for naam: String in ZONES:
-		var mi := _ouder.find_child(naam, true, false) as MeshInstance3D
-		if mi != null:
-			_lees_romp(mi, ZONES[naam])
-			_lagen = mi.layers
+	_neem_romp(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	_laad()
 	_oude_vlet()
 	_wissel(main.haven.mijn if main.haven != null else Vloot.gekozen())
@@ -64,9 +62,33 @@ func _oude_vlet() -> void:
 
 
 # ------------------------------------------------------------------ de romp
+## Reken verder met de romp van boot i: alle vletten hebben dezelfde, de schouwen een andere.
+func _neem_romp(i: int) -> void:
+	var soort := Vloot.soort(i)
+	if soort == _soort:
+		return
+	if _soort != "":
+		_rompen[_soort] = {"romp": _romp, "net": _net, "zone": _net_zone, "n": _net_n}
+	_soort = soort
+	if _rompen.has(soort):
+		var r: Dictionary = _rompen[soort]
+		_romp = r["romp"]; _net = r["net"]; _net_zone = r["zone"]; _net_n = r["n"]
+		return
+	_romp = {}
+	_net = null
+	_net_zone = []
+	_net_n = PackedVector3Array()
+	var g: Node3D = main.haven.groep(i) if main.haven != null else _ouder
+	for naam: String in ZONES:
+		var mi := g.find_child(naam, true, false) as MeshInstance3D
+		if mi != null:
+			_lees_romp(g, mi, ZONES[naam])
+			_lagen = mi.layers
+
+
 ## Buitenkant van een onderdeel, per vak van 25 cm langs de boot, zodat zoeken bij een klap snel gaat.
-func _lees_romp(mi: MeshInstance3D, zone: String) -> void:
-	var naar := _ouder.global_transform.affine_inverse() * mi.global_transform
+func _lees_romp(g: Node3D, mi: MeshInstance3D, zone: String) -> void:
+	var naar := g.global_transform.affine_inverse() * mi.global_transform
 	var a := mi.mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = naar * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 	var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
@@ -162,6 +184,8 @@ func maak_schade(x: float, z: float, snelheid: float, zone := "") -> KlusPlek:
 	if zone == "":      # het berghout steekt het verst uit en vangt de meeste klappen
 		var w := _rng.randf()
 		zone = "geel" if w < 0.4 else ("rood" if w < 0.8 else "beige")
+		if not _romp.has(zone):      # een schouw heeft geen berghout
+			zone = "rood"
 	var hard := clampf((snelheid - V_MIN) / (V_HARD - V_MIN), 0.0, 1.0)
 	for poging in 10:      # vlak bij een rand of stevenplaat past er soms geen schram: dan een ander stukje
 		var q := plek_op_romp(zone, clampf(x, -2.4, 2.45), 1.0 if z >= 0.0 else -1.0)
@@ -203,6 +227,7 @@ func _hang() -> void:
 		if not _ververs and int(c.get_meta("boot", -1)) == i:
 			continue
 		c.set_meta("boot", i)
+		_neem_romp(i)
 		for n in c.get_children():
 			n.queue_free()
 		var lijst: Array = _per_boot.get(i, [])
@@ -211,6 +236,7 @@ func _hang() -> void:
 			if not _toon(k, c):
 				lijst.erase(k)
 	_ververs = false
+	_neem_romp(_boot)
 
 
 func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
@@ -330,6 +356,7 @@ func _weg(k: KlusPlek) -> void:
 
 func _wissel(i: int) -> void:
 	_boot = i
+	_neem_romp(i)
 	if not _per_boot.has(i):
 		_per_boot[i] = [] as Array[KlusPlek]
 	plekken = _per_boot[i]

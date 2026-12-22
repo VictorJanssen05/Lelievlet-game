@@ -234,6 +234,13 @@ func set_hull(hull: HullInterior) -> void:
 		m.set_shader_parameter("u_hull_box", hull.box)
 
 
+## Rompvorm van de lelieschouw; zijn boten hebben de meta "soort" = "schouw".
+func set_schouw(hull: HullInterior) -> void:
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_schouw_w", hull.width_tex)
+		m.set_shader_parameter("u_schouw_box", hull.box)
+
+
 ## Hull shape of the tug Thor (ThorBuilder.masker); her node is in the same group, with the meta "thor".
 func set_thor(masker: Dictionary) -> void:
 	for m in [mat_inner, mat_outer]:
@@ -260,7 +267,9 @@ func _sync_hulls(cam_pos: Vector3) -> void:
 	for i in range(n_hulls):
 		var xf: Transform3D = (boats[i][1] as Node3D).global_transform
 		var inv := xf.affine_inverse()
-		pos[i] = Vector4(xf.origin.x, xf.origin.y, xf.origin.z, 1.0 if (boats[i][1] as Node3D).has_meta("thor") else 0.0)
+		var bn := boats[i][1] as Node3D
+		var vorm := 1.0 if bn.has_meta("thor") else (2.0 if bn.get_meta("soort", BootType.VLET) == BootType.SCHOUW else 0.0)
+		pos[i] = Vector4(xf.origin.x, xf.origin.y, xf.origin.z, vorm)
 		for r in range(3):
 			rows[i * 3 + r] = Vector4(inv.basis.x[r], inv.basis.y[r], inv.basis.z[r], inv.origin[r])
 	for m in [mat_inner, mat_outer]:

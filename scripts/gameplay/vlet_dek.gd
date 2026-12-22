@@ -1,11 +1,10 @@
 class_name VletDek
 extends RefCounted
-## Staan en lopen op afgemeerde lelievletten: onze eigen vloot (VlootHaven), je eigen boot en de blauwe vletten van
+## Staan en lopen op afgemeerde lelievletten en -schouwen: onze eigen vloot (VlootHaven), je eigen boot en de blauwe vletten van
 ## Stella Maris. Je stapt van de steiger op het achterdek, over de doften en de vlonders naar het voordek; de mast houdt
 ## je tegen en je deint met de boot mee. Zelfde functies als ThorMode, aangeroepen door Walker. Enter blijft instappen.
-## De hoogtes komen uit data/vlet_dek.json (tools/maak_vlet_dek.gd meet ze aan het 3D-model).
+## De hoogtes komen uit data/vlet_dek.json en data/schouw_dek.json (tools/maak_vlet_dek.gd meet ze aan het 3D-model).
 
-const PAD := "res://data/vlet_dek.json"
 const CEL := 0.05
 const X0 := -2.95                  # boot-lokaal: +x = boeg, +z = stuurboord
 const Z0 := -1.0
@@ -13,11 +12,10 @@ const NX := 121
 const NZ := 41
 const LEEG := -99                  # cm: hier is geen boot
 const STAP := 0.55                 # m, zo hoog stap je op
-const MAST := Vector2(0.895, 0.0)
 const MAST_R := 0.22               # m, mast plus je lijf
 const BEREIK := 3.2
 
-static var _h: PackedInt32Array
+static var _h := {}               # soort boot -> hoogtes
 
 var main: Node
 var aan_boord := {}                # {"i": index in boten(), "lok": plek in de boot, "yaw"} of leeg
@@ -28,14 +26,20 @@ func setup(m: Node) -> void:
 
 
 ## Hoogte (m, boot-lokaal) van dek, doft of vlonder op (x, z); NAN = overboord.
-static func hoogte(x: float, z: float) -> float:
-	if _h.is_empty():
-		_h = PackedInt32Array(JSON.parse_string(FileAccess.get_file_as_string(PAD))["h"])
+static func hoogte(x: float, z: float, soort := BootType.VLET) -> float:
+	if not _h.has(soort):
+		_h[soort] = PackedInt32Array(JSON.parse_string(FileAccess.get_file_as_string(BootType.van(soort)["dek"]))["h"])
+	var hs: PackedInt32Array = _h[soort]
 	var ix := roundi((x - X0) / CEL)
 	var iz := roundi((z - Z0) / CEL)
-	if ix < 0 or iz < 0 or ix >= NX or iz >= NZ or _h[ix * NZ + iz] == LEEG:
+	if ix < 0 or iz < 0 or ix >= NX or iz >= NZ or hs[ix * NZ + iz] == LEEG:
 		return NAN
-	return _h[ix * NZ + iz] * 0.01
+	return hs[ix * NZ + iz] * 0.01
+
+
+## Soort van een getekende boot (BoatBuilder zet het erop).
+static func soort_van(g: Node3D) -> String:
+	return g.get_meta("soort", BootType.VLET)
 
 
 ## Alle vletten waar je nu op kunt staan. De eerste is je eigen boot (null op de kar of in de loods), daarna op vaste
@@ -57,7 +61,7 @@ func _boot_bij(x: float, z: float) -> int:
 		var o: Vector3 = (b[i] as Node3D).position
 		if Vector2(x - o.x, z - o.z).length_squared() < BEREIK * BEREIK:
 			var l := _lokaal(b[i], Vector3(x, o.y, z))
-			if not is_nan(hoogte(l.x, l.z)):
+			if not is_nan(hoogte(l.x, l.z, soort_van(b[i]))):
 				return i
 	return -1
 
@@ -75,7 +79,7 @@ func dek_op(x: float, z: float, y: float, zwemt: bool) -> float:
 		return NAN
 	var g: Node3D = boten()[i]
 	var l := _lokaal(g, Vector3(x, y, z))
-	var h := (g.transform * Vector3(l.x, hoogte(l.x, l.z), l.z)).y
+	var h := (g.transform * Vector3(l.x, hoogte(l.x, l.z, soort_van(g)), l.z)).y
 	return h if h <= y + STAP else NAN
 
 
@@ -91,8 +95,9 @@ func mag(p: Vector3, x: float, z: float, zwemt: bool) -> bool:
 	if is_nan(dek_op(x, z, p.y, false)):
 		return false
 	var van := _lokaal(g, p)
-	var af := Vector2(l.x, l.z).distance_to(MAST)
-	return af > MAST_R or af > Vector2(van.x, van.z).distance_to(MAST)
+	var mast: Vector2 = BootType.van(soort_van(g))["mast"]
+	var af := Vector2(l.x, l.z).distance_to(mast)
+	return af > MAST_R or af > Vector2(van.x, van.z).distance_to(mast)
 
 
 ## Tegen de mast: schuif erlangs, in de richtingen van de boot.
@@ -133,6 +138,6 @@ func onthoud(w: Walker) -> void:
 		return
 	var g: Node3D = boten()[i]
 	var l := _lokaal(g, w.p)
-	var los := l.y - hoogte(l.x, l.z)
+	var los := l.y - hoogte(l.x, l.z, soort_van(g))
 	if los > -0.1 and los < 1.0:
 		aan_boord = {"i": i, "lok": l, "yaw": g.rotation.y}

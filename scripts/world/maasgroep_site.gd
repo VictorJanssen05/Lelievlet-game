@@ -52,6 +52,8 @@ const WELPENBOOM := Vector2(-35.7, 0.2)    # (x, z) boom in het klimopbed
 
 const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
+const SCHOUW_LEN := 3.05           # m van het midden tot de spiegel van een lelieschouw
+const SCHOUW_BREED := 1.1          # halve breedte met de zijzwaarden
 const WACHT_LEN := 25.0
 const WACHT_BEAM := 4.6
 const KAJUIT := Vector2(7.2, 2.4)  # kajuitzeilboot van Stella Maris: lengte, breedte (HavenBoten "s")
@@ -131,17 +133,24 @@ func _layout() -> void:
 	berths.append({"a": -3.0, "d": 1.95, "dir": Vector2(1, 0), "kind": "sleper"})
 	# Maasgroep 18, onderste steiger, noordkant: alle vletten met de spiegel naar de steiger en de kop naar het noorden,
 	# zodat je in elke vlet kunt stappen (scripts/core/vloot.gd). Bij de kade de drie reservevletten, dan de Thor, en in
-	# box 4 t/m 9 de zes vletten met een naam. De andere boxen zijn leeg.
+	# box 4 t/m 9 de zes vletten met een naam, daarna de schouwen.
 	for k in 3:
 		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 4.4 + 3.3 * float(k), "dir": Vector2(-1, 0), "kind": "vlet",
 			"boot": Vloot.KEUS + k})
 	for k in range(3, 9):
-		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 13.5 + 2.6 * float(k), "dir": Vector2(-1, 0), "kind": "vlet",
+		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 18.0 + 2.4 * float(k - 3), "dir": Vector2(-1, 0), "kind": "vlet",
 			"box": k + 1, "boot": k - 3})
+	# Op de laatste twee plekken voor de dwarse tak de lelieschouwen, en de derde op de kopse kant: langszij aan de
+	# buitenkant van die tak (satellietfoto). "wal" = waar je op de steiger staat om in te stappen.
+	for k in 2:
+		berths.append({"a": 12.0 - 0.9 - SCHOUW_LEN - 0.35, "d": 32.4 + 2.7 * float(k), "dir": Vector2(-1, 0), "kind": "schouw",
+			"box": 10 + k, "boot": Vloot.KEUS + 3 + k})
+	berths.append({"a": 9.0, "d": 37.5 + 0.9 + 0.3 + SCHOUW_BREED, "dir": Vector2(-1, 0), "kind": "schouw", "langszij": true,
+		"wal": Vector2(9.5, 37.9), "boot": Vloot.KEUS + 5})
 	# Onderste steiger, zuidkant: wachtschip Avontuur met stuurboord langszij, kop naar de wal
 	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, -1), "kind": "wachtschip"})
 	# Boxen 1 t/m 3 (vrij): sleepboot Thor, hek naar de steiger, kop naar het noorden. Je stapt over het zwemplateau aan boord.
-	berths.append({"a": 12.0 - 0.9 - 0.12 - THOR_HEK, "d": 15.4, "dir": Vector2(-1, 0), "kind": "thor"})
+	berths.append({"a": 12.0 - 0.9 - 0.12 - THOR_HEK, "d": 14.6, "dir": Vector2(-1, 0), "kind": "thor"})
 	# Jouw vlet: de box van de boot die je gekozen hebt; je begint op de steiger ernaast
 	player_berth = vloot_berth(Vloot.gekozen())
 	player_spawn = Vector2(12.0, float(player_berth["d"]))
@@ -379,7 +388,10 @@ func obstacles(met_vloot := false) -> Array:
 		var kind: String = b["kind"]
 		var r := VLET_HALF_BEAM
 		var half := VLET_HALF_LEN - r
-		if kind == "wachtschip":
+		if kind == "schouw":
+			r = SCHOUW_BREED
+			half = float(BootType.van(BootType.SCHOUW)["half_len"]) - r
+		elif kind == "wachtschip":
 			r = WACHT_BEAM * 0.5
 			half = WACHT_LEN * 0.5 - r
 		elif kind == "thor" or kind == "sleper":
@@ -404,10 +416,12 @@ func vloot_berth(i: int) -> Dictionary:
 	return berths[0]
 
 
-## Capsule van een vlet die op wereldpositie (x, z) ligt met kompaskoers hdg (botsing en lopen).
-static func vlet_cap(x: float, z: float, hdg: float) -> Dictionary:
-	var f := Vector2(sin(hdg), -cos(hdg)) * (VLET_HALF_LEN - VLET_HALF_BEAM)
-	return {"a": Vector2(x, z) - f, "b": Vector2(x, z) + f, "r": VLET_HALF_BEAM, "boot": true}
+## Capsule van een vlet (of schouw) die op wereldpositie (x, z) ligt met kompaskoers hdg (botsing en lopen).
+static func vlet_cap(x: float, z: float, hdg: float, soort := BootType.VLET) -> Dictionary:
+	var t := BootType.van(soort)
+	var r: float = t["half_breed"]
+	var f := Vector2(sin(hdg), -cos(hdg)) * (float(t["half_len"]) - r)
+	return {"a": Vector2(x, z) - f, "b": Vector2(x, z) + f, "r": r, "boot": true}
 
 
 func _cap(a1: float, d1: float, a2: float, d2: float, r: float) -> Dictionary:

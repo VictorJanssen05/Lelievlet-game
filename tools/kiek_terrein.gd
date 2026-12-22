@@ -24,6 +24,8 @@ const PLEKKEN_HAVEN := {
 	"foto_noord": [Vector3(2.0, 2.4, -3.0), Vector3(13.0, 0.6, -24.0), 72.0],
 	"stella": [Vector3(26.0, 5.0, -8.0), Vector3(12.0, 0.5, -23.0), 66.0],
 	"steiger": [Vector3(22.0, 2.4, 24.6), Vector3(40.0, 0.8, 30.0), 72.0],
+	"schouwen": [Vector3(44.0, 5.5, -13.0), Vector3(33.0, 0.4, -3.0), 62.0],
+	"schouwen_boven": [Vector3(27.0, 34.0, -4.0), Vector3(27.1, 0.0, -4.0), 62.0],
 	"lucht": [Vector3(75.0, 55.0, -45.0), Vector3(15.0, 0.0, 60.0), 62.0],
 	"lucht2": [Vector3(60.0, 90.0, 130.0), Vector3(-40.0, 0.0, 230.0), 70.0],
 }
@@ -91,6 +93,17 @@ func _go() -> void:
 	else:
 		site.berths = []      # zonder boten: scheelt veel tijd
 	bouw.build(site, lake, maker)
+	if boten:      # de vloot, die in het spel door VlootHaven gebouwd wordt
+		var bouwers := {BootType.VLET: maker, BootType.SCHOUW: BootType.bouwer(BootType.SCHOUW, Vector3(0.45, 0.75, -0.55).normalized())}
+		for b: Dictionary in site.berths:
+			if b.has("boot"):
+				var opts := {"crew": false, "opgedoekt": true}
+				opts.merge(Vloot.opties(b["boot"]))
+				var g2: Node3D = bouwers[Vloot.soort(b["boot"])].build_lelievlet(opts)["group"]
+				var w := site.to_world(b["a"], b["d"])
+				g2.position = Vector3(w.x, BootType.van(Vloot.soort(b["boot"]))["hart"], w.y)
+				g2.rotation.y = site.yaw_of(b["dir"])
+				root.add_child(g2)
 	zon.look_at_from_position(Vector3.ZERO, bouw.terrein.global_basis * Vector3(-0.45, -0.75, 0.55))
 	var cam := Camera3D.new()
 	root.add_child(cam)

@@ -1,5 +1,5 @@
 extends SceneTree
-## Maakt data/vlet_dek.json: hoe hoog je staat op elke plek in de lelievlet, gemeten aan het 3D-model (romp en beslag).
+## Maakt data/vlet_dek.json en data/schouw_dek.json: hoe hoog je staat op elke plek in de boot, gemeten aan het 3D-model (romp en beslag).
 ## Opnieuw draaien als het model verandert: godot --headless --path . --script res://tools/maak_vlet_dek.gd
 
 const TOP := 0.80      # m: alles daarboven (stag, vallen) is geen vloer
@@ -7,9 +7,16 @@ const DIEP := -13      # cm: de smalle sleuf van de zwaardkast en de hoeken bij 
 
 
 func _initialize() -> void:
-	var vm := BoatBuilder.vis_model()
+	_maak(BootType.VLET, BoatBuilder.vis_model())
+	_maak(BootType.SCHOUW, BootType.model(BootType.SCHOUW))
+	quit()
+
+
+func _maak(soort: String, vm: ModelData) -> void:
 	var ruw := {}
-	for deel: String in ["vhull", "vfit"]:
+	for deel: String in ["vhull", "vfit", "vrand"]:
+		if not vm.parts_by_name.has(deel):      # het losse boord van de schouw
+			continue
 		var sf := vm.get_part_surfaces(deel, Vector3.ZERO, BoatBuilder.VIS_NERF.get(deel, {}))
 		_meet(ruw, (sf["mesh"] as ArrayMesh).get_faces())
 		for k: String in sf["trim"]:
@@ -30,10 +37,9 @@ func _initialize() -> void:
 						buren.append(ruw[Vector2i(ix + dx, iz + dz)])
 			buren.sort()
 			h.append(maxi(DIEP, roundi(float(buren[buren.size() / 2]) * 100.0)))
-	var f := FileAccess.open(VletDek.PAD, FileAccess.WRITE)
+	var f := FileAccess.open(BootType.van(soort)["dek"], FileAccess.WRITE)
 	f.store_string(JSON.stringify({"h": h}))
-	print("klaar: ", ruw.size(), " vakjes")
-	quit()
+	print(soort, " klaar: ", ruw.size(), " vakjes")
 
 
 func _meet(ruw: Dictionary, t: PackedVector3Array) -> void:

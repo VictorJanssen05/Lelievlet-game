@@ -9,8 +9,7 @@ extends RefCounted
 var vol: HullVolume = null
 var width_tex: ImageTexture = null
 # texture box for the shaders: texel centres sit on the grid points X0 + i*dx, Y0 + j*dy
-var box: Vector4 = Vector4(HullVolume.X0 - 0.5 * HullVolume.DXG, HullVolume.Y0 - 0.5 * HullVolume.DYG,
-		float(HullVolume.NX) * HullVolume.DXG, float(HullVolume.NY) * HullVolume.DYG)
+var box := Vector4.ZERO
 
 var bilge_mi: MeshInstance3D = null
 var bilge_mat: ShaderMaterial = null
@@ -20,6 +19,7 @@ func build(hull_volume: HullVolume) -> bool:
 	vol = hull_volume
 	if vol == null or not vol.built:
 		return false
+	box = Vector4(vol.x0 - 0.5 * vol.dxg, vol.y0 - 0.5 * vol.dyg, float(HullVolume.NX) * vol.dxg, float(HullVolume.NY) * vol.dyg)
 	var img := Image.create(HullVolume.NX, HullVolume.NY, false, Image.FORMAT_RF)
 	for iy in range(HullVolume.NY):
 		for ix in range(HullVolume.NX):
@@ -31,7 +31,7 @@ func build(hull_volume: HullVolume) -> bool:
 ## Bilge water mesh: a horizontal sheet that the shader cuts to the hull's inside.
 func make_bilge_node() -> MeshInstance3D:
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(HullVolume.X1 - HullVolume.X0 + 0.4, 2.2)
+	pm.size = Vector2(vol.x1 - vol.x0 + 0.4, 2.2)
 	bilge_mat = ShaderMaterial.new()
 	bilge_mat.shader = load("res://shaders/bilge.gdshader")
 	bilge_mat.set_shader_parameter("u_hull_w", width_tex)
