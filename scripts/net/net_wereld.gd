@@ -37,6 +37,7 @@ var haven: NetVloot
 ## De Avontuur: wie hem stuurt rekent hem zelf uit, de server geeft zijn stand door. Zonder stuurman ligt hij stil.
 var avontuur := WachtschipPhysics.new()
 var avontuur_vast := true
+var avontuur_lijnen := 15            # welke landvasten vastzitten, een bit per lijn
 var avontuur_man := 0
 var _avontuur_tik := 0
 var _avontuur_thuis := Vector3.ZERO      # x, z, yaw
@@ -283,6 +284,7 @@ func avontuur_naar_huis() -> void:
 	avontuur.lever = 0.0
 	avontuur.hut_f = 0.0
 	avontuur_vast = true
+	avontuur_lijnen = 15
 	avontuur_man = 0
 
 
@@ -315,6 +317,7 @@ func avontuur_van(id: int, s: Dictionary) -> void:
 	_avontuur_tik = tik
 	NetProtocol.zet_avontuur(avontuur, s)
 	avontuur_vast = s["vast"]
+	avontuur_lijnen = s["lijnen"]
 	zet_vast()
 
 
@@ -796,5 +799,5 @@ func pak_los() -> PackedByteArray:
 	rest.encode_float(13, kar["hoek"])
 	rest.encode_s32(17, avontuur_man)
 	b.append_array(rest)
-	b.append_array(NetProtocol.pak_avontuur(NetProtocol.avontuur_stand_van(avontuur, avontuur_vast)))
+	b.append_array(NetProtocol.pak_avontuur(NetProtocol.avontuur_stand_van(avontuur, avontuur_vast, avontuur_lijnen)))
 	return b

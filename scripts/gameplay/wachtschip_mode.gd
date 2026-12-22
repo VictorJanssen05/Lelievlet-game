@@ -167,6 +167,9 @@ func _trossen() -> void:
 
 ## 1–4 (of E bij de bolder): één landvast los of vast.
 func lijn_wissel(i: int) -> void:
+	if net != null and not driving:      # alleen wie stuurt rekent het schip uit, dus ook de lijnen
+		_flash("Pak eerst het stuurwiel, daarna zijn de landvasten van jou")
+		return
 	var nm := lijnen.naam(i).capitalize()
 	if lijnen.vast[i]:
 		lijnen.zet(i, false)
@@ -386,9 +389,7 @@ func _net_beeld() -> void:
 		return
 	NetProtocol.zet_avontuur(ship, s)
 	moored = s["vast"]
-	# de landvasten gaan (nog) niet over het net: bij de anderen alles vast of alles los
-	for i in AvontuurLijnen.LIJNEN.size():
-		lijnen.vast[i] = moored and _dichtbij_thuis(0.8)
+	lijnen.zet_bits(s["lijnen"])
 	hut_f = ship.hut_f
 	hut_doel = roundf(hut_f)
 	contact = ship.running
@@ -471,6 +472,9 @@ func _update_hud() -> void:
 	var roer_s := "midden" if absf(roer) < 1.0 else "%d° %s" % [int(absf(roer)), "SB" if roer > 0.0 else "BB"]
 	var motor := "%d tpm" % int(round(ship.rpm / 10.0) * 10.0) if ship.running else "motor uit"
 	_info.text = "%s  ·  handel %s  ·  roer %s  ·  %.1f km/u  ·  koers %03d°%s" % [motor, handel_tekst(), roer_s, ship.speed * 3.6, int(ship.compass_deg()), _lijn_tekst()]
+	if Pad.actief:
+		_hint.text = "%s/%s handel · linkerstick stuurwiel · %s vasthouden: motor, landvasten, stuurhut, hoorn · %s stuurwiel loslaten" % [Pad.TRIGGER_R, Pad.TRIGGER_L, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_X].map(Pad.naam)
+		return
 	_hint.text = "%s/%s handel · %s neutraal · %s/%s stuurwiel · %s motor · %s koplijn · %s voorspring · %s achterspring · %s achterlandvast · %s alle lijnen · %s stuurhut · %s hoorn · %s camera · %s wiel loslaten" % ["schip_vooruit", "schip_achteruit", "schip_neutraal", "schip_bb", "schip_sb", "schip_motor", "schip_koplijn", "schip_voorspring", "schip_achterspring", "schip_achterlandvast", "schip_trossen", "schip_stuurhut", "schip_hoorn", "camera", "instappen"].map(Toetsen.naam)
 
 

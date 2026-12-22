@@ -106,6 +106,24 @@ func aantal_vast() -> int:
 	return vast.count(true)
 
 
+## Samen zeilen: welke lijnen vastzitten als een getal, een bit per lijn.
+func bits() -> int:
+	var uit := 0
+	for i in vast.size():
+		uit |= int(bool(vast[i])) << i
+	return uit
+
+
+## Samen zeilen: de lijnen zoals wie stuurt ze heeft, op de lengte die past bij waar het schip nu ligt.
+func zet_bits(b: int) -> void:
+	var xf := mode.ship.get_transform()
+	for i in vast.size():
+		vast[i] = bool((b >> i) & 1)
+		spanning[i] = 0.0
+		if vast[i]:
+			lengte[i] = maxf(_afstand(i, xf), _thuis_lengte[i])
+
+
 func alles_vast() -> bool:
 	return aantal_vast() == LIJNEN.size()
 

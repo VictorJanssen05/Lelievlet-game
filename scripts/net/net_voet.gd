@@ -49,7 +49,7 @@ func voor_stappen(dt: float) -> void:
 	_stuur_t = 0.0
 	net.stuur_loper(_melding())
 	if main.wachtschip != null and main.wachtschip.driving:
-		net.stuur_avontuur(NetProtocol.avontuur_stand_van(main.wachtschip.ship, main.wachtschip.moored))
+		net.stuur_avontuur(NetProtocol.avontuur_stand_van(main.wachtschip.ship, main.wachtschip.moored, main.wachtschip.lijnen.bits()))
 
 
 func _melding() -> Dictionary:

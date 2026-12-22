@@ -23,7 +23,6 @@
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 9. De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
-- **`test_schouw_haven` rood sinds de nieuwe roerberekening:** "afgemeerd ligt het roer dwars" kijkt na 1 s, en het schouwroer gaat nu langzamer. Ook rood op `main` zonder het lopen bij samen zeilen. Waarschijnlijk alleen de wachttijd in de test.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -49,6 +48,27 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-22 — Actiewiel voor de controller (L3 vasthouden)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (besturing)
+- **Wat is er veranderd:**
+  - Er waren te weinig knoppen op de controller. Houd aan boord **L3** vast: er komt een keuzewiel. Wijs aan met de rechterstick, laat L3 los = doen. A = doen en open houden, B = sluiten. De ring is doorzichtig en ligt om je boot heen, met een leeg midden. Je vaart, stuurt en trekt de schoten gewoon aan met het wiel open.
+  - RB / LB of pijltjes rechts / links = volgend of vorig blad. In de vlet: *Zeilen* (losgooien, zeilen hijsen en strijken, fok over, zwaard, wrikken, hozen), *Trim en bemanning* (met LT / RT instellen), *Uitleg en meten* (grafieken, meetgegevens, druk, luchtstroom, pijlen) en *Camera en wind*.
+  - Op de Thor en de Avontuur: motor, trossen, neutraal, hoorn, sleep of stuurhut, stuurwiel loslaten. Op de Avontuur ook een blad *Landvasten*: voorlijn, voorspring, achterspring en achterlijn los of vast. In de RIB: motor trimmen, uitstappen, opruimen.
+  - Elke knop heeft een simpel getekend icoon (`WielIconen`): groene pijl = omhoog, rode pijl = omlaag, groen = vast of aan, rood = los of uit.
+  - "Wrikken" strijkt in één keer de zeilen en gooit los. L3 kort indrukken blijft "vanzelf uitzitten".
+  - Tips en uitlegregels die bij de controller nog toetsen noemden (7, 8, 9, E, L) noemen nu het wiel. Meldingen zijn aan het stuur van de Thor en de Avontuur nu ook te zien na een keuze in het wiel.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/input/actiewiel.gd`, `scripts/input/wiel_bladen.gd`, `scripts/input/wiel_iconen.gd`, `tests/test_actiewiel.gd`; aangepast `scripts/input/pad_controller.gd`, `pad.gd`, `pad_lagen.gd`, `scripts/ui/hud_controller.gd`, `scripts/gameplay/thor_mode.gd`, `wachtschip_mode.gd`, `SPELEN.txt`, `.github/workflows/release.yml`.
+- **Getest:** headless met een nagebootste controller, groen: `test_actiewiel`, `test_pad`, `test_sail`, `test_menu`, `test_instellingen`, `test_strijken`, `test_wrikken`, `test_explain`, `test_thor`, `test_avontuur_varen`. Het wiel is in het echte spel op een schermafbeelding bekeken (zonder videokaart). Ook geprobeerd bij Samen zeilen op een echte server op één computer (losgooien, zeilen hijsen, wrikken, RIB, Thor). Nog niet met een echte controller gevaren.
+- **Let op voor teamgenoten:** een nieuwe toets voor de boot? Zet hem ook in `WielBladen`, dan is hij met de controller te bedienen. Roeien zit nog niet in het spel, dus ook niet in het wiel. In het Manoeuvre-Lab is er nog geen wiel.
+
+### 2026-12-22 — Landvasten van de Avontuur ook bij samen zeilen (Victor, met Claude)
+- **Nieuw:** iedereen ziet nu welke van de vier landvasten los of vast is. Alleen wie het stuurwiel heeft, maakt ze los of vast.
+- **Excuses:** het samen-zeilenwerk zette per ongeluk PR 52 en 53 terug; Casper heeft dat hersteld (update hieronder).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `avontuur_lijnen.gd` en `wachtschip_mode.gd` in `scripts/gameplay/`; `net_protocol.gd`, `net_wereld.gd` en `net_voet.gd` in `scripts/net/`; `tests/test_net_voet.gd`.
+- **Getest:** `test_net_voet` (nu ook: voorspring los bij de ander), `test_net_thor`, `test_avontuur_varen`, `test_schouw_haven`, `test_vloot`, `test_sail` groen. Niet met de hand of in beeld.
 
 ### 2026-12-22 — Landvasten (PR 53) en schouwnamen (PR 52) teruggezet (Casper, met Claude)
 - **Wat:** de commit "Samen zeilen: uitstappen, lopen en alles doen" ging uit van een oudere `main` (tot en met PR 51) en zette daardoor PR 52 en 53 terug. Beide staan er nu weer, samen met al het nieuwe samen-zeilenwerk. Ander werk van vandaag is niet verdwenen (die commit is precies PR 51 plus het samen-zeilenwerk).
@@ -105,7 +125,7 @@
 - **Werkpakket:** buiten de WP's.
 - **Bestanden:** nieuw `scripts/net/net_voet.gd`, `scripts/net/net_vloot.gd`, `tests/test_net_voet.gd`; gewijzigd de rest van `scripts/net/` (behalve race, lobby en zoeker), `scripts/main.gd`, `scripts/player/walker.gd`, `thor_mode`, `tender_mode`, `wachtschip_mode`, `vloot_haven`, `boot_wissel`, `helling_mode`, `loods_mode`, `vlet_dek` in `scripts/gameplay/`, `MULTIPLAYER.md`, `release.yml`.
 - **Aangepaste tests:** `test_net`, `test_net_thor` en `test_golf_sporen` gingen ervan uit dat je vlet verdween zodra je in de Thor of RIB zat.
-- **Getest:** `test_net_voet` speelt het echte spelscherm op een echte server met een tweede speler die meekijkt. Verder groen: `test_net`, `test_net_thor`, `test_sail` en de tests van lopen, haven, loods, Thor, Avontuur, RIB en klussen. Al rood en niet hierdoor: `test_schouw_haven` (zie aandachtspunten) en "tikje op R doet niets" in `test_instellingen`. **Niet getest:** met de hand, in beeld, of op twee echte computers.
+- **Getest:** `test_net_voet` speelt het echte spelscherm op een echte server met een tweede speler die meekijkt. Verder groen: `test_net`, `test_net_thor`, `test_sail` en de tests van lopen, haven, loods, Thor, Avontuur, RIB en klussen. Al rood en niet hierdoor: "tikje op R doet niets" in `test_instellingen`. **Niet getest:** met de hand, in beeld, of op twee echte computers.
 - **Let op:** deuren en verfschade zie je alleen op je eigen scherm. Bij een race kun je niet uitstappen. Een server met acht vletten en de Thor rekent iets meer dan eerst (ongeveer 14 ms per stap in de test, 16,7 beschikbaar), omdat lege vletten nu blijven meedoen.
 
 ### 2026-12-22 — Pompen met het roer veel zwakker (Casper, met Claude)
