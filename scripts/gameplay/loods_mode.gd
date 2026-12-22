@@ -9,6 +9,7 @@ extends RefCounted
 
 const HELPERS := 5
 const HALF_B := 0.95               # halve breedte van de boot op de kar, voor botsen (de zijzwaarden van de schouw zijn eraf)
+const BOOT_Y := MaasgroepSite.QUAY_H + HellingKar.HOOG - HellingMode.KIEL      # van een vlet; zie boot_y
 const DRAAI_V := 0.45              # rad/s
 const ERIN := 10.9                 # met het midden van de kar voorbij deze a ben je binnen
 const BINNEN := {"a": 8.7, "d": -15.7, "hoek": -PI * 0.5}      # hier komt een vlet op de kar als je hem ophaalt

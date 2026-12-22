@@ -22,6 +22,8 @@ static func zet(main: Node, soort: String, bouwers: Dictionary) -> void:
 	var ph: BoatPhysics = main.phys
 	if ph.soort == soort:
 		return
+	if main.get("rekendraad") != null:      # de fysica rekent op een andere kern: eerst afmaken
+		main.rekendraad.wacht()
 	var kast: Dictionary = main.get_meta("boottypen", {})      # de boot en het water erin van het type dat je nu niet hebt
 	kast[ph.soort] = {"boot": main.player_boat, "hull_in": main.hull_in}
 	main.set_meta("boottypen", kast)

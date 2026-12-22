@@ -25,6 +25,8 @@ const MENS_W := 250.0
 const TREK_MAX := 0.7              # m/s
 const VIER_V := 0.5                # m/s, rustig laten zakken
 
+const KIEL: float = BootType.GEGEVENS["vlet"]["kiel"]      # onderkant van de scheg van een vlet; zie _boot
+
 var main: Node
 var site: MaasgroepSite
 var kar: HellingKar

@@ -96,6 +96,28 @@ func _run() -> void:
 			fout.append("%s %s %s %s" % [naam, aan, voor, terug])
 	_check(fout.is_empty(), "alle negen: van de steiger aan boord, tot op het voordek en weer terug %s" % str(fout))
 
+	# de schouwen: van de steiger over de doften naar de voorplecht en terug
+	fout = []
+	for b: Dictionary in site.berths:
+		if b["kind"] != "schouw":
+			continue
+		var d := float(b["d"]); var a := float(b["a"])
+		var wal: Vector2 = b.get("wal", Vector2(12.0, d))
+		_zet(wal.x, wal.y)
+		var in_: Array = [[a + 0.5, d - 0.4]] if b.has("langszij") else [[a + 2.6, d + 0.25], [a + 1.0, d + 0.3]]
+		var goed := true
+		var voor := [[a - 0.6, d + 0.35], [a - 1.4, d + 0.35], [a - 2.2, d + 0.1], [a - 1.4, d + 0.35], [a - 0.6, d + 0.35]]
+		var uit := in_.duplicate()
+		uit.reverse()
+		for q: Array in in_ + voor + uit:
+			goed = goed and _loop(q[0], q[1]) and not w.swim and not w.vletten.aan_boord.is_empty()
+			if not goed:
+				fout.append("%s bij %s (%s, zwemt %s)" % [Vloot.BOTEN[int(b["boot"])]["naam"], q, site.to_local(w.p.x, w.p.z), w.swim])
+				break
+		if goed and not (_loop(wal.x, wal.y) and not w.swim and w.on_pier(w.p.x, w.p.z)):
+			fout.append("%s: niet terug op de steiger" % Vloot.BOTEN[int(b["boot"])]["naam"])
+	_check(fout.is_empty(), "de drie schouwen: aan boord, tot op de voorplecht en weer terug %s" % str(fout))
+
 	var l: Dictionary = m.haven.liggers[0]
 	var plek := site.to_local(float(l["x"]), float(l["z"]))
 	_zet(12.0, plek.y)

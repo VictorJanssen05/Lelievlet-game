@@ -44,7 +44,7 @@ func _naar(d: float, a := 12.0) -> void:
 
 
 func _overlap() -> String:
-	var caps: Array = m.haven.obstakels() + [MaasgroepSite.vlet_cap(m.phys.pos.x, m.phys.pos.z, m.phys.get_compass_heading())]
+	var caps: Array = m.haven.obstakels() + [MaasgroepSite.vlet_cap(m.phys.pos.x, m.phys.pos.z, m.phys.get_compass_heading(), m.phys.soort)]
 	for i in caps.size():
 		for j in i:
 			var q := Geometry2D.get_closest_points_between_segments(caps[i]["a"], caps[i]["b"], caps[j]["a"], caps[j]["b"])
@@ -64,15 +64,16 @@ func _run() -> void:
 	w = m.walker
 	site = m.world_builder.site
 	var haven: VlootHaven = m.haven
-	var boxen: Array = site.berths.filter(func(b: Dictionary) -> bool: return b["kind"] == "vlet")
-	_check(boxen.size() == Vloot.BOTEN.size() and boxen.all(func(b: Dictionary) -> bool: return b.has("boot")), "alle %d vletten aan onze steiger horen bij de vloot" % boxen.size())
+	var boxen: Array = site.berths.filter(func(b: Dictionary) -> bool: return b["kind"] in ["vlet", "schouw"])
+	_check(boxen.size() == Vloot.BOTEN.size() and boxen.all(func(b: Dictionary) -> bool: return b.has("boot")), "alle %d vletten en schouwen aan onze steiger horen bij de vloot" % boxen.size())
 	_check(_overlap() == "", "geen vlet door een andere %s" % _overlap())
 
 	var gehad := {}
 	for b: Dictionary in boxen:
 		var i := int(b["boot"])
 		var naam: String = Vloot.BOTEN[i]["naam"]
-		await _naar(float(b["d"]))
+		var wal: Vector2 = b.get("wal", Vector2(12.0, float(b["d"])))
+		await _naar(wal.y, wal.x)
 		var tekst: String = m.tender.prompts.current_text()
 		await _enter()
 		var l := site.to_local(m.phys.pos.x, m.phys.pos.z)
@@ -81,7 +82,8 @@ func _run() -> void:
 		goed = goed and (stijl["bak"] as Color).is_equal_approx(Color.html(Vloot.BOTEN[i]["beslag"])) and str(stijl["nummer"]) == str(Vloot.BOTEN[i]["nummer"])
 		_check(goed and tekst == "Enter: In de %s stappen" % naam, "%s: ingestapt ('%s')" % [naam, tekst])
 		gehad[haven.mijn] = true
-		if i in [Vloot.KEUS, Vloot.KEUS + 2, 0]:
+		_check(m.phys.soort == Vloot.soort(i) and m.player_boat["parts"]["soort"] == Vloot.soort(i), "%s: fysica en model van een %s" % [naam, Vloot.soort(i)])
+		if i in [Vloot.KEUS, Vloot.KEUS + 2, 0, Vloot.KEUS + 3, Vloot.KEUS + 5]:
 			await _wegvaren(naam, b)
 		w.toggle_board()
 		await _wait(2)
