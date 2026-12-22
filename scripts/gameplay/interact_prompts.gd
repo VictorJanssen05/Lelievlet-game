@@ -122,13 +122,12 @@ func _find() -> Dictionary:
 		if rd < TenderMode.BOARD_R and rd < bd:
 			bd = rd
 			best = {"key": "Enter", "text": "In de RIB stappen", "pos": tender.rib.pos + Vector3(0, 1.3, 0), "act": Callable()}
-	# Aan boord van de Avontuur (WachtschipMode.kan_aan_boord kiest tussen de Avontuur en een vlet)
+	# Avontuur: loopplank, deuren van de stuurhut en het stuurwiel (gaan voor alles wat ernaast ligt)
 	var ws = main.get("wachtschip")
 	if ws != null and not ws.driving:
-		var ad: float = ws._foot_dist()
-		if ad < bd and ws.kan_aan_boord():
-			bd = ad
-			best = {"key": "Enter", "text": "Aan boord van de Avontuur", "pos": ws.node.global_transform * Vector3(-6.55, 3.9, 0.0), "act": Callable()}
+		var aa: Dictionary = ws.lopen.aanwijzing()
+		if not aa.is_empty():
+			return aa
 	# Sleepboot Thor: de deur en het stuurwiel (gaan voor alles wat ernaast ligt)
 	if w.thor != null:
 		var ta: Dictionary = w.thor.aanwijzing()
