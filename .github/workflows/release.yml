@@ -74,14 +74,19 @@ jobs:
       - name: Project importeren
         run: godot --headless --path . --import || true
       - name: Exporteren
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          echo "$(date +%s) ${GITHUB_SHA::7} ${GODOT}" > version.txt
+          # Alleen wat uitgebracht wordt krijgt een nummer (10.1, 10.2 ...); een proefbouw heet naar zijn commit
+          nummer=""
+          if [ "$GITHUB_REF" = refs/heads/main ]; then nummer=$(tools/versienummer.sh); fi
+          echo "$(date +%s) ${GITHUB_SHA::7} ${GODOT} ${nummer}" | sed 's/ *$//' > version.txt
           cat version.txt
           mkdir -p build/windows build/linux
           godot --headless --path . --export-release "Windows" build/windows/Lelievlet.exe
           godot --headless --path . --export-release "Linux" build/linux/Lelievlet.x86_64
           cp SPELEN.txt build/windows/ && cp SPELEN.txt build/linux/
-          cp build/windows/Lelievlet.pck build/Lelievlet.pck && echo "$(cat version.txt) $(sha256sum build/Lelievlet.pck | cut -d " " -f1)" > build/versie.txt
+          cp build/windows/Lelievlet.pck build/Lelievlet.pck && \
+            echo "$(cut -d " " -f1-3 version.txt) $(sha256sum build/Lelievlet.pck | cut -d " " -f1) ${nummer}" | sed 's/ *$//' > build/versie.txt   # spellen van vóór 10.1 verwachten de hash op plek 4, dus het nummer staat achteraan
           (cd build/windows && zip -q -r ../Lelievlet-Windows.zip .)
           (cd build/linux && chmod +x Lelievlet.x86_64 && zip -q -r ../Lelievlet-Linux.zip .)
           ls -la build
@@ -142,10 +147,13 @@ jobs:
           # De release blijft bestaan en krijgt nieuwe bestanden; versie.txt als laatste, want daar kijkt het spel naar.
           # Niet eerst weggooien en opnieuw maken op deze commit: is main intussen verder en is dit bestand daar gewijzigd,
           # dan weigert GitHub dat (403) en is er helemaal geen download meer.
-          titel="Lelievlet – nieuwste versie"
-          uitleg="Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
+          nummer=$(cut -d " " -f5 build/versie.txt)
+          titel="Lelievlet $nummer"      # tools/versienummer.sh leest dit terug
+          uitleg="Versie $nummer. Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
           gh release view nieuwste >/dev/null 2>&1 || gh release create nieuwste --latest --title "$titel" --notes "$uitleg"
           gh release upload nieuwste --clobber build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck "${extra[@]}"
           [ ${#extra[@]} -gt 0 ] || gh release delete-asset nieuwste Lelievlet-Server-Setup.exe --yes || true      # een oude server past niet bij dit spel
           gh release upload nieuwste --clobber build/versie.txt
           gh release edit nieuwste --latest --title "$titel" --notes "$uitleg"
+          # Zo is bij elk nummer de code terug te vinden. Weigert GitHub de tag, dan staat de commit nog in de tekst.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$nummer" -f sha="$GITHUB_SHA" >/dev/null || echo "::warning::Tag v$nummer niet gemaakt"

@@ -49,6 +49,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Versies heten voortaan 10.1, 10.2, 10.3
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat is er veranderd:** elke uitgebrachte versie krijgt vanzelf het volgende nummer. Je ziet het in het opstartscherm, onder in het hoofdmenu, in het serverbeheer en als naam van de download op GitHub. De commit staat er in het menu klein achter: `10.1 (dad8bec)`.
+- **Hoe het telt:** `tools/versienummer.sh` pakt het hoogste nummer dat al is uitgebracht en telt er één bij op. Een mislukte bouw slaat dus geen nummer over. Naar 11.1? Zet `HOOFD` in dat bestand op 11.
+- **Let op:** bijwerken en samen zeilen vergelijken nog steeds op commit en bouwtijd, dus al geïnstalleerde spellen werken zichzelf gewoon bij. In `versie.txt` staat het nummer daarom achteraan. Elke versie krijgt ook een tag (`v10.1`).
+- **Bestanden:** `.github/workflows/release.yml`, `scripts/launcher/launcher.gd`, `scripts/net/server_updater.gd`, `scripts/net/server_dienst.gd`, `tests/test_menu.gd`, nieuw `tools/versienummer.sh`.
+- **Getest:** `test_menu`, `test_sail`, `test_net`, en het tellen met een nagebootste GitHub. Het uitgeven zelf gebeurt pas bij de eerste bouw op `main`.
+
 ### 2026-12-22 — Bouw veel sneller: tests verdeeld over zes computers
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (bouwen en downloaden)
