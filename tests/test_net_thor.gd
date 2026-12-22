@@ -81,9 +81,10 @@ func _rib(w: NetWereld, a: Speler, b: Speler) -> void:
 	var plek: Dictionary = w.startplek(3)
 	w.boten[ik]["phys"].reset_state(plek["x"], plek["z"], plek["koers"])
 	w.boten[ik]["resets"] += 1
-	a.net.vraag_rib(true)
+	a.net.vraag_rib("in")
 	await _wacht(3.0, func() -> bool: return a.net.op_rib() and not b.net.kijk_rib(ik).is_empty())
-	_assert(a.net.op_rib() and w.ribs.has(ik) and b.net.kijk(ik).is_empty(), "Anna stapt over in de RIB, haar vlet is zolang weg")
+	await _wacht(0.8)
+	_assert(a.net.op_rib() and w.ribs.has(ik) and b.net.in_rib(ik) and bool(b.net.kijk(ik).get("onbemand", false)), "Anna stapt over in de RIB, haar vlet blijft onbemand liggen")
 	await _wacht(1.0)
 	var p0: Vector3 = w.ribs[ik]["phys"].pos
 	a.ergst = 0.0
@@ -100,9 +101,10 @@ func _rib(w: NetWereld, a: Speler, b: Speler) -> void:
 	_assert(a.ergst < 0.6 and a.net.harde_sprongen == 0, "RIB bij Anna gelijk met de server (ergst %.2f m)" % a.ergst)
 	_assert((b.net.kijk_rib(ik)["pos"] as Vector3).distance_to(p1) < 6.0, "Bas ziet haar varen")
 	a.rb["lever"] = 0.0
-	a.net.vraag_rib(false)
-	await _wacht(3.0, func() -> bool: return not a.net.op_rib() and not b.net.kijk(ik).is_empty())
-	_assert(not w.ribs.has(ik) and not a.net.op_rib() and not b.net.kijk(ik).is_empty(), "terug in de vlet")
+	a.net.vraag_rib("weg")
+	await _wacht(3.0, func() -> bool: return not a.net.op_rib() and not b.net.in_rib(ik))
+	await _wacht(0.8)
+	_assert(not w.ribs.has(ik) and not a.net.op_rib() and not b.net.kijk(ik).get("onbemand", true), "terug in de vlet")
 
 
 func _run() -> void:
@@ -133,7 +135,7 @@ func _run() -> void:
 	b.net.vraag_thor(true)
 	await _wacht(1.5)
 	_assert(w.stuurman == a.net.mijn_id and not b.meldingen.is_empty(), "Bas krijgt te horen dat er al iemand stuurt")
-	_assert(b.net.kijk(a.net.mijn_id).is_empty(), "de vlet van Anna is zolang van het water")
+	_assert(bool(b.net.kijk(a.net.mijn_id).get("onbemand", false)), "de vlet van Anna blijft onbemand liggen")
 
 	b.net.vraag_haak(true)
 	await _wacht(1.0)
@@ -169,8 +171,8 @@ func _run() -> void:
 	_assert(gat < Sleep.rust(0) + 0.6, "de lijn houdt hem op %.1f m van de beting" % gat)
 
 	a.net.vraag_thor(false)
-	await _wacht(3.0, func() -> bool: return not a.net.stuur_ik_thor() and w.stuurman == 0 and not b.net.kijk(a.net.mijn_id).is_empty())
-	_assert(w.stuurman == 0 and not b.net.kijk(a.net.mijn_id).is_empty() and w.sleep.ids().size() == 1, "stuurwiel los: Anna heeft haar vlet terug, de sleep blijft hangen")
+	await _wacht(3.0, func() -> bool: return not a.net.stuur_ik_thor() and w.stuurman == 0 and not b.net.kijk(a.net.mijn_id).get("onbemand", true))
+	_assert(w.stuurman == 0 and not b.net.kijk(a.net.mijn_id).get("onbemand", true) and w.sleep.ids().size() == 1, "stuurwiel los: Anna heeft haar vlet terug, de sleep blijft hangen")
 	b.net.vraag_haak(false)
 	await _wacht(3.0, func() -> bool: return b.net.in_sleep(b.net.mijn_id) < 0)
 	_assert(w.sleep.links.is_empty(), "losgooien")

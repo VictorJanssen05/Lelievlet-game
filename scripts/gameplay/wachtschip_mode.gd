@@ -20,6 +20,8 @@ var node: Node3D
 var driver: Sailor
 var lopen: AvontuurLopen           # over het dek lopen, de deur van de stuurhut open, het stuurwiel pakken
 var driving := false
+var net: NetClient = null         # samen zeilen: wie stuurt rekent hem uit, de anderen volgen (NetVoet verstuurt)
+var _wie := 0                     # samen zeilen: wie hem nu stuurt
 var moored := true                # ligt vast aan de steiger (trossen vast)
 var hut_doel := 0.0               # 0 = stuurhut omhoog, 1 = omlaag
 var hut_f := 0.0
@@ -46,6 +48,7 @@ var _hph := 0.0
 
 func setup(m: Node) -> bool:
 	main = m
+	net = main.net
 	var wb = main.get("world_builder")
 	var sb = wb.site_builder if wb != null else null
 	if sb == null or sb.avontuur == null:
@@ -84,14 +87,19 @@ func handle_key(ev: InputEventKey) -> bool:
 	if not driving:
 		if code != KEY_ENTER or not lopen.aan_boord:
 			return false
-		if lopen.bij_wiel():
+		if lopen.bij_wiel() and net != null:
+			net.vraag_avontuur(true)      # zie _net_beeld
+		elif lopen.bij_wiel():
 			_neem_wiel()
 		else:
 			_flash("Loop door een deur de stuurhut in, naar het stuurwiel, en druk op Enter")
 		return true
 	match code:
 		KEY_ENTER:
-			_los_wiel()
+			if net != null:
+				net.vraag_avontuur(false)
+			else:
+				_los_wiel()
 		KEY_Q:
 			ship.lever = 0.0
 			_flash("Handel in neutraal")
@@ -218,12 +226,17 @@ func physics(dt: float) -> void:
 		_hoorn = Toetsen.ingedrukt("schip_hoorn")
 	else:
 		_hoorn = false
-	hut_f = move_toward(hut_f, hut_doel, dt / HUT_TIJD)
+	if net == null or driving:
+		hut_f = move_toward(hut_f, hut_doel, dt / HUT_TIJD)
 	ship.hut_f = hut_f
 	lopen.update(dt)
 	lopen.plank_uit = moored and _bij_ligplaats()
 	_motor_meters(dt)
 	var ph = main.phys
+	if net != null and not driving:
+		if _obst_i >= 0 and _obst_i < ph.static_obstacles.size():
+			ph.static_obstacles[_obst_i] = ship.capsule()
+		return
 	if moored:
 		# vast aan de trossen: motor mag draaien, het schip blijft liggen (een beetje deinen)
 		ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
@@ -244,6 +257,8 @@ func physics(dt: float) -> void:
 			if i != _obst_i:
 				obs.append(ph.static_obstacles[i])
 		obs.append({"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9})
+		if net != null:
+			obs += ph.obstacles
 		ship.obstacles = obs + ph.havens.bij(ship.pos.x, ship.pos.z)
 		var n0 := ship.impact_count
 		ship.step(main.env, main.lake, dt)
@@ -278,6 +293,8 @@ func meters() -> Dictionary:
 
 # ------------------------------------------------------------------ elke frame
 func update_visual(dt: float) -> void:
+	if net != null:
+		_net_beeld()
 	node.transform = ship.get_transform()
 	if bouw.roer != null:
 		bouw.roer.rotation.y = ship.rudder      # achterlijk naar stuurboord bij roer stuurboord
@@ -297,10 +314,36 @@ func update_visual(dt: float) -> void:
 	var sb = wb.site_builder if wb != null else null
 	if sb != null and sb.details != null and sb.details.wacht_lijnen != null:
 		sb.details.wacht_lijnen.visible = moored and _bij_ligplaats()
-	if driving:
+	if driving or _wie != 0:
 		_pose_driver()
+	if driving:
 		_update_hud()
 	_feed_sound()
+
+
+## Samen zeilen: de Avontuur zoals de server hem doorgeeft, en wisselen van stuurman.
+func _net_beeld() -> void:
+	var s := net.kijk_avontuur()
+	if s.is_empty():
+		return
+	var wie := int(net.avontuur_nu()["stuurman"])
+	if wie != _wie:
+		_wie = wie
+		if wie == net.mijn_id:
+			_neem_wiel()
+		elif driving:
+			_los_wiel()
+		driver.visible = wie != 0
+		if net.spelers.has(wie):
+			driver.set_look(Sailor.clean_look(net.spelers[wie].get("look", {})))
+		main.net_spel._ververs_lijst()
+	if driving:
+		return
+	NetProtocol.zet_avontuur(ship, s)
+	moored = s["vast"]
+	hut_f = ship.hut_f
+	hut_doel = roundf(hut_f)
+	contact = ship.running
 
 
 ## Ligt hij nog op zijn eigen plek aan de onderste steiger? (dan horen de stootkussens en trossen erbij)

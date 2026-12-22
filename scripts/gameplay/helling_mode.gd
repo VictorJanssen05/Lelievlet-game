@@ -74,6 +74,35 @@ func in_gebruik() -> bool:
 	return vast or trekt
 
 
+## Samen zeilen: heeft een ander de kar? Zegt het meteen.
+func van_ander(stil := false) -> bool:
+	var wie := int(main.net.kar.get("wie", 0)) if main.net != null else 0
+	if wie == 0 or wie == main.net.mijn_id:
+		return false
+	if not stil:
+		main.hud.flash_tip("%s is bezig met de botenkar." % main.net.spelers.get(wie, {}).get("naam", "Een ander"), 4.0)
+	return true
+
+
+## Samen zeilen: de kar staat waar de ander hem heeft, of waar hij het laatst bleef staan. Was een ander net eerder, dan
+## laat jij hem los.
+func _kar_van_server() -> void:
+	var k: Dictionary = main.net.kar
+	if k.is_empty() or int(k["wie"]) == main.net.mijn_id:
+		return
+	if in_gebruik():
+		if int(k["wie"]) == 0:      # de server weet het nog niet
+			return
+		loods.vrij = false
+		loods.laat_los()
+		_geef_vrij()
+	if bool(k["vrij"]):
+		kar.zet_vrij(k["a"], k["d"], k["hoek"], 0.0)
+	else:
+		kar_d = clampf(k["d"], HellingKar.D_BOVEN, HellingKar.D_ONDER)
+		kar.zet(kar_d)
+
+
 ## Heb jij het touw of de kar vast? Dan zet deze node je poppetje neer.
 func bezig() -> bool:
 	return trekt or loods.duwt
@@ -147,6 +176,8 @@ func handle_key(ev: InputEventKey) -> bool:
 
 
 func pak_touw() -> void:
+	if van_ander():
+		return
 	if _rib_in_de_weg():
 		main.hud.flash_tip("De RIB ligt op de helling. Vaar hem eerst weg of ruim hem op.", 4.0)
 		return
@@ -224,7 +255,7 @@ func _probeer_vast() -> void:
 	if not erin:
 		_mag_vast = _mag_vast or l.y > float(BOX_D[1]) + 1.0
 		return
-	if not _mag_vast or kar_d < HellingKar.D_ONDER - 0.01 or not main.in_vlet() or ph.board > 0.3 or _rib_in_de_weg() \
+	if van_ander(true) or not _mag_vast or kar_d < HellingKar.D_ONDER - 0.01 or not main.in_vlet() or ph.board > 0.3 or _rib_in_de_weg() \
 			or main.course_mode != null and main.course_mode.is_active() or main.thor != null and main.thor.aangehaakt():
 		return
 	vast = true
@@ -325,6 +356,8 @@ func update_visual(dt: float) -> void:
 		loods.laat_los()
 	if not loods.vrij:
 		kar.zet(kar_d)
+	if main.net != null:
+		_kar_van_server()
 	if droog:      # niemand aan boord op de helling (BoatBuilder zet ze elk beeldje weer neer)
 		for c: Dictionary in main.player_boat["parts"]["crew"]:
 			(c["node"] as Node3D).visible = false

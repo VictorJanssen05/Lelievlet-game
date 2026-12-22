@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 8
+const VERSIE := 9
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -17,8 +17,10 @@ const SOORTEN := ["vrij", "race"]
 const NAAM_MAX := 14
 const MAX_BERICHT := 4096          # bytes; alles wat groter is wordt weggegooid
 
-## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT. Server -> speler: de rest.
-enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING }
+## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT, LOPER, AVONTUUR. Server -> speler: de rest.
+## LOPER = waar je loopt en hoe je vlet ligt, AVONTUUR = de Avontuur die jij stuurt, LOS = de RIB's, de lopers, de
+## botenkar en de Avontuur, VLOOT = wie welke boot heeft en waar de rest ligt, LIGPLAATS = daar ligt jouw boot nu.
+enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING, LOPER, AVONTUUR, LOS, VLOOT, LIGPLAATS }
 
 const KANAAL_VAST := 0             # moet aankomen, op volgorde
 const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo
@@ -38,9 +40,18 @@ const THOR_KLEIN := ["rudder", "rudder_cmd", "lever"]
 const THOR_BYTES := 63
 const LIJN_BYTES := 12
 
-## Tussen de boten en de Thor in een STAND: [aantal u8] en per RIB [id s32, resets u8, marge s8, stand]
-const RIB_BYTES := 72
+## In een LOS, per RIB: [id s32, resets u8, marge s8, stand, zit er iemand in u8]
+const RIB_BYTES := 73
 
+## LOPER: [soort u8][nr u16][vlaggen u8][plek in de loods s8][houding u8][schip u8][getallen f32]
+const LOPER_VLAG := ["te_voet", "vast", "droog", "kaal", "kar", "kar_vrij"]
+const LOPER_GETAL := ["x", "y", "z", "yaw", "speed", "mx", "mz", "mh", "px", "py", "pz", "pyaw", "ppitch", "pphi", "ka", "kd", "kh"]
+const HOUDINGEN := ["stand", "walk", "run", "swim", "jump", "land", "wave", "trek", "duw"]
+enum { SCHIP_GEEN, SCHIP_THOR, SCHIP_AVONTUUR }     # dan zijn x, y, z en yaw ten opzichte van dat schip
+const LOPER_BYTES := 26            # in een LOS: [id s32, houding u8, schip u8, x y z yaw speed f32]
+
+const AVONTUUR_GETAL := ["x", "z", "yaw", "u", "v", "heave", "roll", "pitch", "rudder", "lever", "rpm", "hut_f"]
+const AVONTUUR_BYTES := 49         # [vlaggen u8: motor, trossen vast][getallen f32]
 
 
 ## De klok van server, spelers en nagebootste lijn. Altijd echte tijd; alleen test_net laat hem langzamer lopen op een
@@ -90,8 +101,9 @@ static func pak_invoer(st: Dictionary) -> PackedByteArray:
 			float(st.get("jib_hoist", 1.0)) > 0.5, bool(st.get("auto_hike", true)), bool(st.get("bailing", false)),
 			bool(st.get("free_helm", false))][i]
 		vlag |= int(aan) << i
-	b.encode_u8(18, vlag | (int(bool(st.get("motor", false))) << 6))   # motor en handel: alleen aan het stuur van de Thor
-	b.encode_s8(19, int(round(clampf(_getal(st.get("lever", 0.0)), -1.0, 1.0) * 127.0)))
+	var wrikt := bool(st.get("wrikstand", false))      # de wrikriem en de motorhandel delen hetzelfde vakje
+	b.encode_u8(18, vlag | (int(bool(st.get("motor", false))) << 6) | (int(wrikt) << 7))   # motor en handel: alleen aan het stuur van de Thor
+	b.encode_s8(19, int(round(clampf(_getal(st.get("wrik" if wrikt else "lever", 0.0)), -1.0, 1.0) * 127.0)))
 	return b
 
 
@@ -115,7 +127,9 @@ static func lees_invoer(b: PackedByteArray, o: int = 0) -> Dictionary:
 		"auto_hike": bool((vlag >> 3) & 1),
 		"bailing": bool((vlag >> 4) & 1),
 		"motor": bool((vlag >> 6) & 1),
-		"lever": maxf(-1.0, b.decode_s8(o + 19) / 127.0),
+		"lever": 0.0 if vlag & 128 else maxf(-1.0, b.decode_s8(o + 19) / 127.0),
+		"wrikstand": bool(vlag & 128),
+		"wrik": maxf(0.0, b.decode_s8(o + 19) / 127.0) if vlag & 128 else 0.0,
 		"free_helm": bool((vlag >> 5) & 1),   # helmstok losgelaten: het roer zoekt zelf zijn stand
 	}
 
@@ -159,7 +173,8 @@ static func pak_stand(b: PackedByteArray, o: int, id: int, resets: int, marge: i
 		k += 2
 	b.encode_u16(k, int(clampf(float(s["water"]) * 20.0, 0.0, 65535.0)))
 	b.encode_u16(k + 2, int(clampf(float(s["kracht"]), 0.0, 65535.0)))
-	b.encode_u8(k + 4, int(float(s["side"]) > 0.0) | (int(float(s["jside"]) > 0.0) << 1))
+	b.encode_u8(k + 4, int(float(s["side"]) > 0.0) | (int(float(s["jside"]) > 0.0) << 1) | (int(bool(s.get("onbemand", false))) << 2)
+		| (int(bool(s.get("droog", false))) << 3) | (int(bool(s.get("kaal", false))) << 4) | (int(bool(s.get("wrikstand", false))) << 5))
 	b.encode_u8(k + 5, int(clampf(float(s["flap"]), 0.0, 1.0) * 255.0))
 	b.encode_u8(k + 6, int(clampf(float(s.get("jflap", s["flap"])), 0.0, 1.0) * 255.0))
 	b.encode_u16(k + 7, int(clampf(float(s.get("jib_f", 0.0)), 0.0, 65535.0)))
@@ -180,6 +195,10 @@ static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
 	var z := b.decode_u8(k + 4)
 	s["side"] = 1.0 if z & 1 else -1.0
 	s["jside"] = 1.0 if z & 2 else -1.0
+	s["onbemand"] = bool(z & 4)      # niemand aan boord
+	s["droog"] = bool(z & 8)         # op de kar of in de loods
+	s["kaal"] = bool(z & 16)         # zonder mast en roer
+	s["wrikstand"] = bool(z & 32)
 	s["flap"] = b.decode_u8(k + 5) / 255.0
 	s["jflap"] = b.decode_u8(k + 6) / 255.0
 	s["jib_f"] = float(b.decode_u16(k + 7))
@@ -221,7 +240,7 @@ static func zet_rib(r: RibPhysics, s: Dictionary) -> void:
 	r.speed = Vector2(r.vel.x, r.vel.z).length()
 
 
-static func pak_rib(id: int, resets: int, marge: int, s: Dictionary) -> PackedByteArray:
+static func pak_rib(id: int, resets: int, marge: int, bemand: bool, s: Dictionary) -> PackedByteArray:
 	var b := PackedByteArray()
 	b.resize(RIB_BYTES)
 	b.encode_s32(0, id)
@@ -239,6 +258,7 @@ static func pak_rib(id: int, resets: int, marge: int, s: Dictionary) -> PackedBy
 	var druk: PackedFloat32Array = s["druk"]      # per sectie, in 0,1 liter
 	for j in RibPhysics.SECTIES:
 		b.encode_u16(k + j * 2, int(clampf(druk[j] * 10000.0, 0.0, 65535.0)))
+	b.encode_u8(RIB_BYTES - 1, int(bemand))
 	return b
 
 
@@ -257,6 +277,7 @@ static func lees_rib(b: PackedByteArray, o: int) -> Dictionary:
 	for j in RibPhysics.SECTIES:
 		druk.append(b.decode_u16(k + 16 + j * 2) / 10000.0)
 	s["druk"] = druk
+	s["bemand"] = b.decode_u8(o + RIB_BYTES - 1) != 0
 	return s
 
 
@@ -307,6 +328,113 @@ static func lees_thor(b: PackedByteArray, o: int) -> Dictionary:
 			"f": Vector3(b.decode_s16(k + 6), b.decode_s16(k + 8), b.decode_s16(k + 10))})
 		k += LIJN_BYTES
 	return s
+
+
+# ---------------------------------------------------------------- te voet, de botenkar en de Avontuur
+
+static func _getallen(b: PackedByteArray, o: int, namen: Array, uit: Dictionary) -> bool:
+	for i in namen.size():
+		var f := b.decode_float(o + i * 4)
+		if not is_finite(f) or absf(f) > 1e5:
+			return false
+		uit[namen[i]] = f
+	return true
+
+
+static func pak_loper(d: Dictionary) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(7)
+	b.encode_u8(0, LOPER)
+	b.encode_u16(1, int(d.get("nr", 0)) & 0xFFFF)
+	var vlag := 0
+	for i in LOPER_VLAG.size():
+		vlag |= int(bool(d.get(LOPER_VLAG[i], false))) << i
+	b.encode_u8(3, vlag)
+	b.encode_s8(4, int(d.get("loods", -1)))
+	b.encode_u8(5, maxi(0, HOUDINGEN.find(str(d.get("houding", "stand")))))
+	b.encode_u8(6, int(d.get("schip", SCHIP_GEEN)))
+	b.append_array(PackedFloat32Array(LOPER_GETAL.map(func(n: String) -> float: return float(d.get(n, 0.0)))).to_byte_array())
+	return b
+
+
+## {} als het niet klopt.
+static func lees_loper(b: PackedByteArray) -> Dictionary:
+	if b.size() != 7 + LOPER_GETAL.size() * 4 or b.decode_u8(5) >= HOUDINGEN.size() or b.decode_u8(6) > SCHIP_AVONTUUR:
+		return {}
+	var d := {"nr": b.decode_u16(1), "loods": clampi(b.decode_s8(4), -1, 20), "houding": HOUDINGEN[b.decode_u8(5)], "schip": b.decode_u8(6)}
+	for i in LOPER_VLAG.size():
+		d[LOPER_VLAG[i]] = bool((b.decode_u8(3) >> i) & 1)
+	return d if _getallen(b, 7, LOPER_GETAL, d) else {}
+
+
+static func pak_avontuur(s: Dictionary) -> PackedByteArray:
+	var b := PackedByteArray([int(bool(s["motor"])) | (int(bool(s["vast"])) << 1)])
+	b.append_array(PackedFloat32Array(AVONTUUR_GETAL.map(func(n: String) -> float: return float(s[n]))).to_byte_array())
+	return b
+
+
+static func lees_avontuur(b: PackedByteArray, o: int) -> Dictionary:
+	if b.size() < o + AVONTUUR_BYTES:
+		return {}
+	var s := {"motor": bool(b.decode_u8(o) & 1), "vast": bool(b.decode_u8(o) & 2)}
+	return s if _getallen(b, o + 1, AVONTUUR_GETAL, s) else {}
+
+
+## De Avontuur als losse getallen; hut_f en vast horen bij WachtschipMode.
+static func avontuur_stand_van(a: WachtschipPhysics, vast: bool) -> Dictionary:
+	var s := {"x": a.pos.x, "z": a.pos.z, "motor": a.running, "vast": vast}
+	for n: String in AVONTUUR_GETAL.slice(2):
+		s[n] = a.get(n)
+	return s
+
+
+static func zet_avontuur(a: WachtschipPhysics, s: Dictionary) -> void:
+	a.pos = Vector3(s["x"], a.pos.y, s["z"])
+	a.running = s["motor"]
+	for n: String in AVONTUUR_GETAL.slice(2):
+		a.set(n, s[n])
+	a.speed = Vector2(a.u, a.v).length()
+	a.gear = 0 if absf(a.lever) < WachtschipPhysics.NEUTRAL else int(signf(a.lever))
+
+
+## Per loper in een LOS: id, houding, schip, plek, richting en snelheid.
+static func pak_los_loper(id: int, l: Dictionary) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(6)
+	b.encode_s32(0, id)
+	b.encode_u8(4, HOUDINGEN.find(l["houding"]))
+	b.encode_u8(5, l["schip"])
+	b.append_array(PackedFloat32Array([l["x"], l["y"], l["z"], l["yaw"], l["speed"]]).to_byte_array())
+	return b
+
+
+## [soort u8][tik u32][n][RIB's][n][lopers][wie heeft de kar s32][kar los u8][a d hoek f32][stuurman s32][Avontuur]
+static func lees_los(b: PackedByteArray) -> Dictionary:
+	if b.size() < 6:
+		return {}
+	var uit := {"tik": b.decode_u32(1), "ribs": {}, "lopers": {}}
+	var n := b.decode_u8(5)
+	var o := 6
+	if b.size() <= o + n * RIB_BYTES:
+		return {}
+	for i in n:
+		var r := lees_rib(b, o)
+		uit["ribs"][r["id"]] = r
+		o += RIB_BYTES
+	n = b.decode_u8(o)
+	o += 1
+	if b.size() != o + n * LOPER_BYTES + 21 + AVONTUUR_BYTES:
+		return {}
+	for i in n:
+		var l := {"houding": HOUDINGEN[mini(b.decode_u8(o + 4), HOUDINGEN.size() - 1)], "resets": b.decode_u8(o + 5), "schip": b.decode_u8(o + 5)}
+		_getallen(b, o + 6, ["x", "y", "z", "yaw", "speed"], l)
+		uit["lopers"][b.decode_s32(o)] = l
+		o += LOPER_BYTES
+	uit["kar"] = {"wie": b.decode_s32(o), "vrij": b.decode_u8(o + 4) != 0}
+	_getallen(b, o + 5, ["a", "d", "hoek"], uit["kar"])
+	uit["avontuur"] = lees_avontuur(b, o + 21)
+	uit["avontuur"].merge({"stuurman": b.decode_s32(o + 17), "resets": 0})
+	return uit
 
 
 # ---------------------------------------------------------------- gewone berichten (weinig, mogen groter)
