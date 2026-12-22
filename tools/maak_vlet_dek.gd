@@ -14,7 +14,9 @@ func _initialize() -> void:
 
 func _maak(soort: String, vm: ModelData) -> void:
 	var ruw := {}
-	for deel: String in ["vhull", "vfit"]:
+	for deel: String in ["vhull", "vfit", "vrand"]:
+		if not vm.parts_by_name.has(deel):      # het losse boord van de schouw
+			continue
 		var sf := vm.get_part_surfaces(deel, Vector3.ZERO, BoatBuilder.VIS_NERF.get(deel, {}))
 		_meet(ruw, (sf["mesh"] as ArrayMesh).get_faces())
 		for k: String in sf["trim"]:

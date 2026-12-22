@@ -129,6 +129,9 @@ func _bouw_wrikriem(group: Node3D, _model: ModelData, parts: Dictionary) -> void
 
 ## Naam voor en nummer achter, aan beide kanten in de gele vakken op het boeisel (zoals op de foto's).
 func _versier(group: Node3D, parts: Dictionary, opts: Dictionary) -> void:
+	var rand := _make_mesh_node("vrand", 0.4, Vector3.ZERO, _vm())      # los onderdeel, voor schrammen (BootSchade)
+	rand.name = "Dolboord"
+	group.get_node("vhull").add_child(rand)
 	parts["naamplaten"] = {}
 	var t: Dictionary = model.meta["teksten"]
 	for vak: String in t:

@@ -46,6 +46,14 @@ func _run() -> void:
 	_speel(0.3)
 	_check(l.mijn_plek == plek, "geparkeerd op plek %d" % (plek + 1))
 
+	var sch: BootSchade = m.klus.schade
+	_speel(0.1)
+	var rood := sch.maak_schade(0.5, 1.0, 1.5, "rood")
+	var beige := sch.maak_schade(-1.0, -1.0, 1.5, "beige")
+	_check(rood != null and beige != null and absf(rood.p.z) > 0.5 and rood.p.y > 0.05 and beige.p.y > 0.5, "schrammen op de rode romp en het beige boord van de schouw")
+	_check(sch.maak_schade(1.0, 1.0, 1.0) != null, "een klap op een willekeurige plek geeft ook een schram")
+	_check(not sch.op_romp(Vector3(0.0, 0.4, 3.0), Vector3(0, 0, -1), 4.0).is_empty(), "je kunt op de romp van de schouw mikken")
+
 	for i in m.haven.liggers.size():
 		if int(m.haven.liggers[i]["i"]) == vlet:
 			k = i

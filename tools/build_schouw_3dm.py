@@ -304,7 +304,7 @@ def breedte_op(vl, y, z):
 
 
 def bouw(objs, vl):
-    parts = {n: V.Part(n) for n in ['hull', 'vhull', 'vhull_lo', 'vfit', 'vmast', 'vboom', 'vgaff', 'vrudder', 'vboard_sb', 'vboard_bb', 'vspriet']}
+    parts = {n: V.Part(n) for n in ['hull', 'vhull', 'vhull_lo', 'vfit', 'vmast', 'vboom', 'vgaff', 'vrudder', 'vboard_sb', 'vboard_bb', 'vspriet', 'vrand']}
     xf, meta = {}, {}
 
     # romp: buitenhuid rood, een binnenhuid 6 mm ernaast beige; 'hull' = alleen de buitenhuid, voor het rompvolume
@@ -321,7 +321,7 @@ def bouw(objs, vl):
             parts[nm].add(v, n, f, col)
 
     for i in RAILS:      # ronde buizen met heel veel driehoeken: een kwart is genoeg
-        beide(*V.simplify(*objs[i], 0.25), BEIGE, 'vfit', 'vhull_lo')
+        beide(*V.simplify(*objs[i], 0.25), BEIGE, 'vrand', 'vhull_lo')
     # vlonders: planken van 160 mm over de vlakke bodem
     for k in range(-4, 4):
         x0, x1 = k * 160.0 + 4.0, (k + 1) * 160.0 - 4.0

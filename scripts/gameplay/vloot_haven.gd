@@ -137,7 +137,7 @@ func vrije_box() -> Dictionary:
 	var zelfde := func(b: Dictionary) -> bool: return b.has("boot") and Vloot.soort(int(b["boot"])) == Vloot.soort(mijn)
 	for b: Dictionary in [eigen] + site.berths.filter(zelfde) + site.berths:
 		var w := site.to_world(float(b["a"]), float(b["d"]))
-		if b.has("boot") and liggers.all(func(l: Dictionary) -> bool: return in_loods(l) or Vector2(float(l["x"]), float(l["z"])).distance_to(w) > 2.5):
+		if b.has("boot") and liggers.all(func(l: Dictionary) -> bool: return in_loods(l) or Vector2(float(l["x"]), float(l["z"])).distance_to(w) > 2.0):
 			return b
 	return eigen
 

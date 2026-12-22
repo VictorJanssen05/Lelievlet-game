@@ -1519,7 +1519,9 @@ static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: 
 			if fixed_edges:
 				# Apply only the difference between raised and displayed spar
 				# positions. Keep the solved belly while lowering or reefing.
-				var foot := foot_frame * Vector3(-cloth.luff_off-u_f*foot_length,cloth.foot_dy,0) if not cloth.losse_broek else c_pos[i0].lerp(c_pos[i0 + 1], tu)
+				var foot := foot_frame * Vector3(-cloth.luff_off-u_f*foot_length,cloth.foot_dy,0)
+				if cloth.losse_broek:      # het onderlijk bolt vrij uit; gestreken ligt het op de giek
+					foot += (c_pos[i0].lerp(c_pos[i0 + 1], tu) - c_pos[0].lerp(c_pos[c_nu], u_f)) * clampf(hoist, 0.0, 1.0)
 				var head := head_frame * Vector3(-cloth.head_dy+cloth.kop_uitwijking(u_f),h0+u_f*cloth.gaff_len,0)
 				var old_foot := c_pos[i0].lerp(c_pos[i0+1],tu)
 				var old_head := c_pos[c_nv*c_stride+i0].lerp(c_pos[c_nv*c_stride+i0+1],tu)

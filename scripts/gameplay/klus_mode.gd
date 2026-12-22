@@ -266,7 +266,7 @@ func _kies_boot() -> void:
 		if k == boot and (werkt or Pad.gas > 0.35):
 			return
 		var s: Dictionary = MaasgroepSite.LOODS_PLEKKEN[i]
-		var q := LoodsMode.lijn(s["a"], s["d"], s["hoek"])
+		var q := LoodsMode.lijn(s["a"], s["d"], s["hoek"], Vloot.soort(k))
 		var af := MaasgroepSite._seg_dist(p, Vector2(q[0], q[1]), Vector2(q[2], q[3]))
 		if af < bd:
 			bd = af
