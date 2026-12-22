@@ -49,6 +49,36 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Landvasten van de Avontuur ook bij samen zeilen (Victor, met Claude)
+- **Nieuw:** iedereen ziet nu welke van de vier landvasten los of vast is. Alleen wie het stuurwiel heeft, maakt ze los of vast.
+- **Excuses:** het samen-zeilenwerk zette per ongeluk PR 52 en 53 terug; Casper heeft dat hersteld (update hieronder).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `avontuur_lijnen.gd` en `wachtschip_mode.gd` in `scripts/gameplay/`; `net_protocol.gd`, `net_wereld.gd` en `net_voet.gd` in `scripts/net/`; `tests/test_net_voet.gd`.
+- **Getest:** `test_net_voet` (nu ook: voorspring los bij de ander), `test_net_thor`, `test_avontuur_varen`, `test_schouw_haven`, `test_vloot`, `test_sail` groen. Niet met de hand of in beeld.
+
+### 2026-12-22 — Landvasten (PR 53) en schouwnamen (PR 52) teruggezet (Casper, met Claude)
+- **Wat:** de commit "Samen zeilen: uitstappen, lopen en alles doen" ging uit van een oudere `main` (tot en met PR 51) en zette daardoor PR 52 en 53 terug. Beide staan er nu weer, samen met al het nieuwe samen-zeilenwerk. Ander werk van vandaag is niet verdwenen (die commit is precies PR 51 plus het samen-zeilenwerk).
+- **Samen zeilen:** de landvasten gaan nog niet over het net. Wie stuurt heeft de losse lijnen; bij de anderen zijn ze allemaal vast of allemaal los (`WachtschipMode._net_beeld`).
+- **Getest:** `test_avontuur_varen`, `test_schouw_haven`, `test_wachtschip`, `test_net_voet`, `test_net`, `test_net_thor`, `test_instellingen`, `test_vloot`, `test_walker`, `test_sail` groen.
+- **Let op:** haal eerst `origin/main` binnen (`git pull --rebase`) voordat je pusht, anders zet je andermans werk terug.
+
+### 2026-12-22 — Landvasten van de Avontuur één voor één los, en echt in de fysica (Casper, met Claude)
+- **Vier lijnen:** koplijn (voorste bolder BAKBOORD, voor de boeg langs naar de steiger), voorspring (voorste bolder stuurboord, schuin naar achteren), achterspring (achterste bolder stuurboord, schuin naar voren) en achterlandvast (achterste bolder bakboord, achter de kont langs). Op de steiger staan vier zwarte bolders. Zo beschreven door Casper; spring-afvaren getoetst aan BoatUS "Docking with spring lines".
+- **Bediening:** aan het stuurwiel 1 = koplijn, 2 = voorspring, 3 = achterspring, 4 = achterlandvast (los/vast), L = alles los of (bij de ligplaats) alles vast. Lopend aan boord: E bij de bolder.
+- **Fysica:** een vaste lijn is een touw dat alleen trekt (rek 60 kN/m, demping, max 90 kN) via `WachtschipPhysics.lijn_kracht`. Alleen de voorspring vast + roer naar de steiger + langzaam vooruit: de kont draait ~8 m van de steiger. Alle vier vast bij de ligplaats: de bemanning haalt ze in en dan ligt hij weer helemaal stil (`moored`).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/avontuur_lijnen.gd`; gewijzigd `wachtschip_mode.gd`, `wachtschip_physics.gd` (alleen `lijn_kracht` erbij), `avontuur_lopen.gd`, `toetsen.gd`, `harbour_details.gd` (oude vaste touwen weg), `tests/test_avontuur_varen.gd`.
+- **Getest:** `test_avontuur_varen` (nu ook: lijnen los/vast, afvaren op de voorspring, weer inhalen), `test_wachtschip`, `test_instellingen`, `test_vloot`, `test_walker`, `test_zwemmen`, `test_thor`, `test_kade`, `test_tender`, `test_vlet_dek`, `test_sail` groen. Parkoers- en oefeningentests bewust niet gedraaid (Caspers regel: alleen Vrij rondvaren testen). Beeld zonder videokaart bekeken.
+- **Let op:** lijnen bestaan alleen op de eigen ligplaats; elders maakt L het schip zoals vroeger in één keer vast.
+
+### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
+- **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
+- **Werkpakket:** buiten de WP's.
+- **Aangepaste testgrens:** `test_schouw_haven` wacht 2 s in plaats van 1 s tot het roer dwars ligt. Sinds het roer met beperkte kracht beweegt (update hieronder) duurt dat ongeveer 1,5 s.
+- **Bestanden:** `scripts/core/vloot.gd`, `tests/test_schouw_haven.gd`, `UPDATES.md`.
+- **Getest:** `test_vloot`, `test_schouw`, `test_schouw_haven` en `test_sail` groen; namen en nummers bekeken op een beeld van beide schouwen.
+- **Let op:** Njord en de vlet Draak hebben allebei nummer 95; herken een boot in code aan zijn index in `Vloot.BOTEN`, niet aan het nummer.
+
 ### 2026-12-22 — Klussen: één korrel kiezen, en houtwerk om te lakken (buiten de WP's)
 - **Door:** Casper (via Claude Code)
 - **Wat is er veranderd:**
@@ -60,9 +90,6 @@
 - **Bestanden:** nieuw `scripts/world/loods_hout.gd`; gewijzigd `klus_plek.gd`, `klus_mode.gd`, `klus_hud.gd`, `klus_spullen.gd`, `boot_schade.gd`, `loods_klussers.gd` (in `scripts/gameplay/`), `scripts/world/botenloods.gd`, `scripts/world/terrein/verfhoek.gd`, `shaders/schade_plek.gdshader`, `tests/test_klussen.gd`.
 - **Getest:** headless in Vrij rondzeilen (`test_klussen`, `test_schrammen`, `test_botenloods` en de andere loods-, vloot- en looptests) en met beeld bekeken. **Nog niet** met de hand gespeeld. Parkoers- en oefentests zijn op verzoek van Casper niet gedraaid.
 - **Aandachtspunten:** houtwerk telt in `BootSchade` mee als "boot" 100 en 101 (`LoodsHout.EERSTE`). Een nieuw stuk hout toevoegen kan in de lijstjes bovenin `loods_hout.gd`.
-
-### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
-- **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
 
 ### 2026-12-22 — Roer: verplaatst water en pompkracht apart gemeten (Casper, met Claude)
 - **Vraag (Casper):** het roer mag alleen pompen als het beweegt, want alleen dan verplaatst het water. Plat vasthouden moet 0 geven.
@@ -85,25 +112,7 @@
 - **Bestanden:** nieuw `scripts/net/net_voet.gd`, `scripts/net/net_vloot.gd`, `tests/test_net_voet.gd`; gewijzigd de rest van `scripts/net/` (behalve race, lobby en zoeker), `scripts/main.gd`, `scripts/player/walker.gd`, `thor_mode`, `tender_mode`, `wachtschip_mode`, `vloot_haven`, `boot_wissel`, `helling_mode`, `loods_mode`, `vlet_dek` in `scripts/gameplay/`, `MULTIPLAYER.md`, `release.yml`.
 - **Aangepaste tests:** `test_net`, `test_net_thor` en `test_golf_sporen` gingen ervan uit dat je vlet verdween zodra je in de Thor of RIB zat.
 - **Getest:** `test_net_voet` speelt het echte spelscherm op een echte server met een tweede speler die meekijkt. Verder groen: `test_net`, `test_net_thor`, `test_sail` en de tests van lopen, haven, loods, Thor, Avontuur, RIB en klussen. Al rood en niet hierdoor: "tikje op R doet niets" in `test_instellingen`. **Niet getest:** met de hand, in beeld, of op twee echte computers.
-- **Hersteld:** mijn eerste push (`d405e6b`) draaide per ongeluk "Namen van de lelieschouwen" (#52) en "Landvasten van de Avontuur" (#53) terug. De commit erna zet ze allebei terug. Had je net die versie opgehaald, haal dan opnieuw op.
-- **Landvasten van de Avontuur:** werken ook samen; alleen wie het stuurwiel heeft, maakt ze los of vast.
 - **Let op:** deuren en verfschade zie je alleen op je eigen scherm. Bij een race kun je niet uitstappen. Een server met acht vletten en de Thor rekent iets meer dan eerst (ongeveer 14 ms per stap in de test, 16,7 beschikbaar), omdat lege vletten nu blijven meedoen.
-
-### 2026-12-22 — Landvasten van de Avontuur één voor één los, en echt in de fysica (Casper, met Claude)
-- **Vier lijnen:** koplijn (voorste bolder BAKBOORD, voor de boeg langs naar de steiger), voorspring (voorste bolder stuurboord, schuin naar achteren), achterspring (achterste bolder stuurboord, schuin naar voren) en achterlandvast (achterste bolder bakboord, achter de kont langs). Op de steiger staan vier zwarte bolders. Zo beschreven door Casper; spring-afvaren getoetst aan BoatUS "Docking with spring lines".
-- **Bediening:** aan het stuurwiel 1 = koplijn, 2 = voorspring, 3 = achterspring, 4 = achterlandvast (los/vast), L = alles los of (bij de ligplaats) alles vast. Lopend aan boord: E bij de bolder.
-- **Fysica:** een vaste lijn is een touw dat alleen trekt (rek 60 kN/m, demping, max 90 kN) via `WachtschipPhysics.lijn_kracht`. Alleen de voorspring vast + roer naar de steiger + langzaam vooruit: de kont draait ~8 m van de steiger. Alle vier vast bij de ligplaats: de bemanning haalt ze in en dan ligt hij weer helemaal stil (`moored`).
-- **Werkpakket:** buiten de WP's.
-- **Bestanden:** nieuw `scripts/gameplay/avontuur_lijnen.gd`; gewijzigd `wachtschip_mode.gd`, `wachtschip_physics.gd` (alleen `lijn_kracht` erbij), `avontuur_lopen.gd`, `toetsen.gd`, `harbour_details.gd` (oude vaste touwen weg), `tests/test_avontuur_varen.gd`.
-- **Getest:** `test_avontuur_varen` (nu ook: lijnen los/vast, afvaren op de voorspring, weer inhalen), `test_wachtschip`, `test_instellingen`, `test_vloot`, `test_walker`, `test_zwemmen`, `test_thor`, `test_kade`, `test_tender`, `test_vlet_dek`, `test_sail` groen. Parkoers- en oefeningentests bewust niet gedraaid (Caspers regel: alleen Vrij rondvaren testen). Beeld zonder videokaart bekeken.
-- **Let op:** lijnen bestaan alleen op de eigen ligplaats; elders maakt L het schip zoals vroeger in één keer vast.
-### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
-- **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
-- **Werkpakket:** buiten de WP's.
-- **Aangepaste testgrens:** `test_schouw_haven` wacht 2 s in plaats van 1 s tot het roer dwars ligt. Sinds het roer met beperkte kracht beweegt (update hieronder) duurt dat ongeveer 1,5 s.
-- **Bestanden:** `scripts/core/vloot.gd`, `tests/test_schouw_haven.gd`, `UPDATES.md`.
-- **Getest:** `test_vloot`, `test_schouw`, `test_schouw_haven` en `test_sail` groen; namen en nummers bekeken op een beeld van beide schouwen.
-- **Let op:** Njord en de vlet Draak hebben allebei nummer 95; herken een boot in code aan zijn index in `Vloot.BOTEN`, niet aan het nummer.
 
 ### 2026-12-22 — Pompen met het roer veel zwakker (Casper, met Claude)
 - **Probleem (Casper):** in de lelieschouw zwiepte de boot met A en D alle kanten op, en na één roerslag met de toets vast tolde hij door.
