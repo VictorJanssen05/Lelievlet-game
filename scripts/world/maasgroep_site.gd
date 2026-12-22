@@ -52,6 +52,7 @@ const WELPENBOOM := Vector2(-35.7, 0.2)    # (x, z) boom in het klimopbed
 
 const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
+const PAAL_R := 0.11               # straal van een meerpaal (boxpaal) bij de boxen
 const SCHOUW_LEN := 3.05           # m van het midden tot de spiegel van een lelieschouw
 const SCHOUW_BREED := 1.1          # halve breedte met de zijzwaarden
 const WACHT_LEN := 25.0
@@ -385,6 +386,10 @@ func obstacles(met_vloot := false) -> Array:
 		var in_ := (q - p).normalized() * r
 		out.append(_cap(p.x + in_.x, p.y + in_.y, q.x - in_.x, q.y - in_.y, r))
 	for b: Dictionary in berths:
+		var paal: Variant = box_paal(b, berths)
+		if paal != null:
+			var pw := to_world((paal as Vector2).x, (paal as Vector2).y)
+			out.append({"a": pw, "b": pw, "r": PAAL_R})
 		if b.has("boot") and not met_vloot:
 			continue   # de vloot: VlootHaven geeft hun botsing, ze liggen niet altijd in hun box
 		var kind: String = b["kind"]
@@ -410,6 +415,35 @@ func obstacles(met_vloot := false) -> Array:
 			c["mat"] = "staal"
 		out.append(c)
 	return out
+
+
+## Plek (a, d) van de meerpaal (boxpaal) bij een box die haaks op een steiger ligt, of null als daar geen paal staat.
+## Met `alle` erbij schuift de paal op naar het midden tussen twee boten als hij anders de buurboot raakt (bv. Orion / Poseidon).
+static func box_paal(b: Dictionary, alle: Array = []) -> Variant:
+	var kind: String = b["kind"]
+	if kind in ["wachtschip", "thor", "sleper"] or b.has("langszij"):
+		return null
+	var dir: Vector2 = b["dir"]
+	if absf(dir.x) <= 0.5 or absf(float(b["d"])) <= 1.0:
+		return null
+	var half := VLET_HALF_LEN if kind != "schouw" else SCHOUW_LEN
+	var bow_a := float(b["a"]) + dir.x * (half - 0.25)
+	var bd := float(b["d"])
+	var pd := bd + 1.3
+	var hb := VLET_HALF_BEAM if kind != "schouw" else SCHOUW_BREED
+	for o: Dictionary in alle:
+		if o == b or o.has("langszij") or absf(float(o["a"]) - float(b["a"])) > 4.0:
+			continue
+		var od := float(o["d"])
+		if od <= bd or od - bd > 3.0:
+			continue
+		var okind: String = o["kind"]
+		var ohb := SCHOUW_BREED if okind == "schouw" else (1.495 if okind == "thor" else VLET_HALF_BEAM)
+		var rand_links := bd + hb
+		var rand_rechts := od - ohb
+		if rand_rechts - rand_links < 0.8 and pd + PAAL_R > rand_rechts - 0.05:
+			pd = (rand_links + rand_rechts) * 0.5
+	return Vector2(bow_a + dir.x * 0.75, pd)
 
 
 ## De ligplaats (box) van vlet i van de vloot.

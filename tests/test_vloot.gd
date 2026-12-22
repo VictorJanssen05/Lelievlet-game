@@ -128,11 +128,19 @@ func _run() -> void:
 
 
 ## Losgooien en wrikken: de vlet komt vooruit uit zijn box. Daarna weer netjes terug.
+## Windstil, roer recht en koershouden zodat de brede schouw niet blind tegen de boxpaal van de Orion drukt.
 func _wegvaren(naam: String, b: Dictionary) -> void:
 	w.losgooien()
+	var ws: float = m.env.wind_speed
+	m.env.wind_speed = 0.0
+	m.phys.rudder = 0.0
+	var h0: float = m.phys.get_compass_heading()
 	var n: int = m.phys.impact_count
 	for s in 60 * 6:
-		m.phys.step({"rudder": 0.0, "sheet": 1.0, "jib_sheet": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "wrik": 1.0, "wrikstand": true, "board": 1.0}, m.env, m.lake, DT)
+		var err := angle_difference(m.phys.get_compass_heading(), h0)
+		var stuur := clampf(err * 3.0, -0.4, 0.4)
+		m.phys.step({"rudder": stuur, "sheet": 1.0, "jib_sheet": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "wrik": 1.0, "wrikstand": true, "board": 1.0}, m.env, m.lake, DT)
+	m.env.wind_speed = ws
 	var l := site.to_local(m.phys.pos.x, m.phys.pos.z)
 	_check(w.moor == null and float(b["a"]) - l.x > 1.0 and m.phys.impact_count == n, "%s: los en %.1f m de box uit gewrikt, zonder botsing" % [naam, float(b["a"]) - l.x])
 	var q := site.to_world(float(b["a"]), float(b["d"]))
