@@ -26,8 +26,8 @@ const LIJST := {
 		"soort": "keuze", "opties": [[1.0, "Normaal"], [1.1, "Groot"], [1.2, "Extra groot"]], "vast": 1.0},
 	"ontwikkel": {"groep": "scherm", "naam": "Ontwikkelmodus", "uitleg": "Tijdens het zeilen staan alle trimschuiven, knoppen en schuiven voor roer en schoten vast in beeld.",
 		"soort": "aanuit", "vast": false},
-	"fps": {"groep": "scherm", "naam": "FPS-teller", "uitleg": "Klein tellertje linksonder met beelden per seconde. Alleen in de ontwikkelmodus.",
-		"soort": "aanuit", "vast": true},
+	"fps": {"groep": "scherm", "naam": "FPS-teller", "uitleg": "Klein tellertje linksonder met beelden per seconde.",
+		"soort": "aanuit", "vast": false},
 }
 
 static var bestand := BESTAND      # tests zetten hier een eigen bestand neer

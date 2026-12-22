@@ -1,7 +1,7 @@
 class_name FpsTeller
 extends CanvasLayer
-## Klein FPS-tellertje linksonder. Alleen te zien als de ontwikkelmodus én "FPS-teller" aanstaan
-## (Esc > Instellingen > Scherm en hulp). Toont beelden per seconde, gemiddelde en traagste beeldtijd.
+## Klein FPS-tellertje linksonder. Alleen te zien als "FPS-teller" aanstaat
+## (Esc > Instellingen > Beeld). Toont beelden per seconde, gemiddelde en traagste beeldtijd.
 
 const VERVERS := 0.25   # s tussen twee updates van de tekst
 
@@ -26,7 +26,7 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
-	visible = bool(Voorkeuren.wil("ontwikkel")) and bool(Voorkeuren.wil("fps"))
+	visible = bool(Voorkeuren.wil("fps"))
 	if not visible:
 		return
 	_t += dt

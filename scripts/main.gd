@@ -56,6 +56,8 @@ var sim_t: float = 0.0
 var acc: float = 0.0
 var frame_idx: int = 0
 var last_out: Dictionary = {"speed": 0.0, "apparent": 0.0, "gust": 1.0, "vx": 0.0}
+var rekendraad: Rekendraad = null      # rekent onze vlet uit op een andere kern
+var _stappen_af := 0                   # hoeveel stappen daar af zijn
 var heatmap_on: bool = false
 var streamlines_on: bool = false
 
@@ -302,6 +304,9 @@ func _ready() -> void:
 	ontwikkel.setup(self)
 	add_child(ontwikkel)
 	WorldBuilder.kleine_dingen(world_builder)
+	rekendraad = Rekendraad.new()
+	add_child(rekendraad)
+	world_builder.rekendraad = rekendraad
 	add_child(AutoSchaal.new())      # houdt het spel vlot op een langzame videokaart
 	add_child(FpsTeller.new())       # linksonder, alleen in de ontwikkelmodus
 	Grafisch.luister(_pas_golfsoort_toe)   # Soort golven: Echt of Woest
@@ -777,7 +782,89 @@ func _boot_toetsen(dt: float) -> void:
 		input_state["jib_lead"] = clampf(float(input_state["jib_lead"]) + dt * 0.4, 0.0, 1.0)
 
 
+## De vaste rekenstappen van 1/60 s. Normaal rekent een andere kern onze vlet uit terwijl het beeld getekend wordt;
+## hier verwerken we dan de stappen van het vorige beeld en zetten we de volgende klaar. Geeft het aantal stappen terug.
+func _vaar_verder(dt: float) -> int:
+	acc += dt
+	if net_spel != null and not net.gestart:
+		acc = 0.0   # wachten op de eerste stand van de server
+	var n := mini(int(acc / FIXED_DT + 1e-6), 4)
+	acc = 0.0 if n == 4 else maxf(0.0, acc - n * FIXED_DT)
+	var aan_thor := net_spel != null and thor != null and net.op_thor()      # dan ligt je vlet niet op het water
+	var in_rib := net_spel != null and tender != null and net.op_rib()
+	var eind := env.sim_time
+	var af := _stappen_af
+	_stappen_af = 0
+	for k in af:      # de andere vaartuigen lopen dezelfde stappen na
+		env.sim_time = eind - (af - k) * FIXED_DT
+		_stap_anderen()
+	env.sim_time = eind
+	if af > 0:
+		phys.meld_stoten()
+	if Rekendraad.gebruik and rekendraad != null and not (aan_thor or in_rib or phys4 != null or last_out.is_empty() \
+			or (helling != null and helling.droog) or (net_spel == null and thor != null and thor.aangehaakt())):
+		if n > 0:
+			var inv: Dictionary = input_state.duplicate()
+			rekendraad.geef(func() -> void:
+				for k in n:
+					_stap_vlet(inv)
+				_stappen_af = n)
+	else:
+		for k in n:
+			_stap_samen(aan_thor, in_rib)
+		af += n
+	sim_t += af * FIXED_DT
+	return af
+
+
+## Eén stap van onze eigen vlet. Raakt alleen rekenwerk aan (geen beeld), want dit kan op een andere kern lopen.
+func _stap_vlet(inv: Dictionary) -> void:
+	if net_spel != null:
+		inv = net.voor_stap(inv, env, lake, phys)
+	last_out = phys.step(inv, env, lake, FIXED_DT)
+	if net_spel != null:
+		net.na_stap(phys)
+	env.sim_time += FIXED_DT
+
+
+func _stap_anderen() -> void:
+	if tender != null:
+		tender.physics(FIXED_DT)
+	if wachtschip != null:
+		wachtschip.physics(FIXED_DT)
+	if helling != null:
+		helling.physics(FIXED_DT)
+	if thor != null:
+		thor.physics(FIXED_DT)
+
+
+## Eén stap van alles na elkaar op de hoofddraad: als de vlet aan de Thor hangt, op de kar staat of als wij zelf
+## de Thor of de RIB sturen, werken ze binnen dezelfde stap op elkaar in.
+func _stap_samen(aan_thor: bool, in_rib: bool) -> void:
+	var inv := input_state
+	if net_spel != null:
+		inv = net.voor_stap(thor.bediening() if aan_thor else (tender.bediening() if in_rib else input_state), env, lake, phys,
+			thor.ship if thor != null else null, tender.rib if tender != null else null)
+	if helling != null and helling.droog:
+		pass      # de vlet staat op de kar: HellingMode zet hem neer
+	elif not (aan_thor or in_rib) or last_out.is_empty():
+		last_out = phys.step(inv, env, lake, FIXED_DT)
+	if net_spel != null and not (aan_thor or in_rib):
+		net.na_stap(phys)
+	if phys4 != null:
+		last_out = phys4.step(input_state, env, lake, FIXED_DT)
+		phys4.copy_to(phys)
+	_stap_anderen()
+	if net_spel != null and in_rib:
+		net.na_stap(phys, null, tender.rib)
+	elif net_spel != null and aan_thor:
+		net.na_stap(phys, thor.ship)
+	env.sim_time += FIXED_DT
+
+
 func _process(delta: float) -> void:
+	if rekendraad != null:
+		rekendraad.wacht()
 	var dt := clampf(delta, 0.0, 0.05)
 	frame_idx += 1
 
@@ -816,44 +903,7 @@ func _process(delta: float) -> void:
 		net.werk_bij(phys, thor.ship if thor != null else null, tender.rib if tender != null else null)
 	else:
 		phys.fleet = world_builder.ai_fleet()   # vuile wind en lijboeg van de AI-boten
-	acc += dt * (net.tempo if net_spel != null else 1.0)
-	if net_spel != null and not net.gestart:
-		acc = 0.0   # wachten op de eerste stand van de server
-	var steps := 0
-	while acc >= FIXED_DT and steps < 4:
-		var aan_thor := net_spel != null and thor != null and net.op_thor()      # dan ligt je vlet niet op het water
-		var in_rib := net_spel != null and tender != null and net.op_rib()
-		var inv := input_state
-		if net_spel != null:
-			inv = net.voor_stap(thor.bediening() if aan_thor else (tender.bediening() if in_rib else input_state), env, lake, phys,
-				thor.ship if thor != null else null, tender.rib if tender != null else null)
-		if helling != null and helling.droog:
-			pass      # de vlet staat op de kar: HellingMode zet hem neer
-		elif not (aan_thor or in_rib) or last_out.is_empty():
-			last_out = phys.step(inv, env, lake, FIXED_DT)
-		if net_spel != null and not (aan_thor or in_rib):
-			net.na_stap(phys)
-		if phys4 != null:
-			last_out = phys4.step(input_state, env, lake, FIXED_DT)
-			phys4.copy_to(phys)
-		if tender != null:
-			tender.physics(FIXED_DT)
-			if in_rib:
-				net.na_stap(phys, null, tender.rib)
-		if wachtschip != null:
-			wachtschip.physics(FIXED_DT)
-		if helling != null:
-			helling.physics(FIXED_DT)
-		if thor != null:
-			thor.physics(FIXED_DT)
-			if aan_thor:
-				net.na_stap(phys, thor.ship)
-		env.sim_time += FIXED_DT
-		sim_t += FIXED_DT
-		acc -= FIXED_DT
-		steps += 1
-	if steps == 4:
-		acc = 0.0
+	var steps := _vaar_verder(dt * (net.tempo if net_spel != null else 1.0))
 
 	if net_spel == null and (phys.pos.y < -3.0 or is_nan(phys.pos.x)):
 		_reset_boat()
@@ -968,8 +1018,7 @@ func _process(delta: float) -> void:
 		hud.update_hud(env, phys, last_out, input_state)
 	if frame_idx % 2 == 0:
 		hud.compass.refresh("bak" if phys.fok_staat_bak(str(input_state["jib_mode"])) else "normal", float(last_out["vx"]))
-	if frame_idx % 30 == 0:
-		hud.minimap.update_gust_map()
+	hud.minimap.ververs_vlagen()
 	if frame_idx % 10 == 0:
 		hud.minimap.queue_redraw()
 

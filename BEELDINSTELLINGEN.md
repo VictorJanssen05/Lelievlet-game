@@ -1,6 +1,12 @@
 # Beeldinstellingen: uitleg voor wie het menu bouwt
 
-De techniek is klaar, het scherm nog niet. In het hoofdmenu zit nu alleen de knop "Beeld: Hoog" die door de niveaus loopt.
+Het scherm staat in [instellingen_ui.gd](scripts/ui/instellingen_ui.gd), tabblad Beeld.
+
+## Automatisch
+
+- **Meten:** bij de eerste start tekent het hoofdmenu tijdens het laden een vast beeld (1440 x 1080) en meet de tijd van de videokaart en van de zeilfysica. `Hardware.kies()` ([hardware.gd](scripts/core/hardware.gd)) maakt daar een niveau van. Opnieuw meten gebeurt bij een andere videokaart, processor of hoeveelheid geheugen, of met de knop in Instellingen.
+- **Tijdens het varen:** `AutoSchaal` verlaagt eerst de scherpte, dan het niveau. Omhoog gaat hij pas na 45 s ruimte, nooit naar Ultra en nooit terug naar een niveau dat deze keer te zwaar was. Heeft de speler zelf een niveau gekozen, dan verandert alleen de scherpte.
+- **Videogeheugen** kan Godot niet uitlezen; dat telt dus niet mee.
 
 ## Waar staat wat?
 
@@ -31,7 +37,8 @@ for groep in BeeldLijst.GROEPEN:                     # tabblad of kop
 | Huidige waarde | `Grafisch.wil(sleutel)` |
 | Waarde als tekst ("75%", "140 m", "4x") | `Grafisch.tekst(sleutel)` of `Grafisch.tekst(sleutel, waarde)` |
 | Waarde wijzigen (bewaart meteen) | `Grafisch.zet_los(sleutel, waarde)` |
-| Niveau kiezen (0 = Laag tot 3 = Ultra) | `Grafisch.zet(n)` |
+| Niveau kiezen (0 = Zeer laag tot 4 = Ultra) | `Grafisch.zet(n)` |
+| Automatisch (het gemeten niveau) | `Grafisch.zet_automatisch()` |
 | Niveau opvragen | `Grafisch.niveau()`, `Grafisch.naam()` |
 | Wijkt iets af van het niveau? | `Grafisch.is_aangepast()` of `Grafisch.is_aangepast(sleutel)` |
 | Eén instelling of alles terugzetten | `Grafisch.herstel(sleutel)` of `Grafisch.herstel()` |

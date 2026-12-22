@@ -17,6 +17,7 @@ var overlay_cb: Callable = Callable()
 var _base_tex: ImageTexture = null
 var _gust_img: Image = null
 var _gust_tex: ImageTexture = null
+var _rij := 0
 
 
 func setup(env_state: EnvState, lake_data: LakeData, boat_phys: BoatPhysics) -> void:
@@ -66,9 +67,20 @@ func _build_base_map() -> void:
 
 
 func update_gust_map() -> void:
+	_vlagen(0, GUST_N)
+
+
+## Elk beeld een paar rijen: samen elke halve seconde een nieuwe kaart, zonder dat één beeld blijft hangen.
+func ververs_vlagen() -> void:
+	const RIJEN := 3
+	_vlagen(_rij, mini(_rij + RIJEN, GUST_N))
+	_rij = 0 if _rij + RIJEN >= GUST_N else _rij + RIJEN
+
+
+func _vlagen(van: int, tot: int) -> void:
 	if env == null or lake == null or _gust_img == null:
 		return
-	for j in range(GUST_N):
+	for j in range(van, tot):
 		var z := ((float(j) + 0.5) / float(GUST_N) * 2.0 - 1.0) * MAP_R
 		for i in range(GUST_N):
 			var x := ((float(i) + 0.5) / float(GUST_N) * 2.0 - 1.0) * MAP_R
@@ -81,7 +93,8 @@ func update_gust_map() -> void:
 				_gust_img.set_pixel(i, j, Color(8.0 / 255.0, 18.0 / 255.0, 48.0 / 255.0, 0.78 * d))
 			else:
 				_gust_img.set_pixel(i, j, Color(215.0 / 255.0, 235.0 / 255.0, 245.0 / 255.0, -0.66 * d))
-	_gust_tex.update(_gust_img)
+	if tot == GUST_N:
+		_gust_tex.update(_gust_img)
 
 
 func _draw() -> void:
