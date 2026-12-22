@@ -167,6 +167,9 @@ func _trossen() -> void:
 
 ## 1–4 (of E bij de bolder): één landvast los of vast.
 func lijn_wissel(i: int) -> void:
+	if net != null and not driving:      # alleen wie stuurt rekent het schip uit, dus ook de lijnen
+		_flash("Pak eerst het stuurwiel, daarna zijn de landvasten van jou")
+		return
 	var nm := lijnen.naam(i).capitalize()
 	if lijnen.vast[i]:
 		lijnen.zet(i, false)
@@ -386,9 +389,7 @@ func _net_beeld() -> void:
 		return
 	NetProtocol.zet_avontuur(ship, s)
 	moored = s["vast"]
-	# de landvasten gaan (nog) niet over het net: bij de anderen alles vast of alles los
-	for i in AvontuurLijnen.LIJNEN.size():
-		lijnen.vast[i] = moored and _dichtbij_thuis(0.8)
+	lijnen.zet_bits(s["lijnen"])
 	hut_f = ship.hut_f
 	hut_doel = roundf(hut_f)
 	contact = ship.running

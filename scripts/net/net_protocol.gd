@@ -51,7 +51,7 @@ enum { SCHIP_GEEN, SCHIP_THOR, SCHIP_AVONTUUR }     # dan zijn x, y, z en yaw te
 const LOPER_BYTES := 26            # in een LOS: [id s32, houding u8, schip u8, x y z yaw speed f32]
 
 const AVONTUUR_GETAL := ["x", "z", "yaw", "u", "v", "heave", "roll", "pitch", "rudder", "lever", "rpm", "hut_f"]
-const AVONTUUR_BYTES := 49         # [vlaggen u8: motor, trossen vast][getallen f32]
+const AVONTUUR_BYTES := 49         # [vlaggen u8: motor, ligt vast, vier landvasten][getallen f32]
 
 
 ## De klok van server, spelers en nagebootste lijn. Altijd echte tijd; alleen test_net laat hem langzamer lopen op een
@@ -368,7 +368,7 @@ static func lees_loper(b: PackedByteArray) -> Dictionary:
 
 
 static func pak_avontuur(s: Dictionary) -> PackedByteArray:
-	var b := PackedByteArray([int(bool(s["motor"])) | (int(bool(s["vast"])) << 1)])
+	var b := PackedByteArray([int(bool(s["motor"])) | (int(bool(s["vast"])) << 1) | (int(s["lijnen"]) << 2)])
 	b.append_array(PackedFloat32Array(AVONTUUR_GETAL.map(func(n: String) -> float: return float(s[n]))).to_byte_array())
 	return b
 
@@ -376,13 +376,13 @@ static func pak_avontuur(s: Dictionary) -> PackedByteArray:
 static func lees_avontuur(b: PackedByteArray, o: int) -> Dictionary:
 	if b.size() < o + AVONTUUR_BYTES:
 		return {}
-	var s := {"motor": bool(b.decode_u8(o) & 1), "vast": bool(b.decode_u8(o) & 2)}
+	var s := {"motor": bool(b.decode_u8(o) & 1), "vast": bool(b.decode_u8(o) & 2), "lijnen": (b.decode_u8(o) >> 2) & 15}
 	return s if _getallen(b, o + 1, AVONTUUR_GETAL, s) else {}
 
 
-## De Avontuur als losse getallen; hut_f en vast horen bij WachtschipMode.
-static func avontuur_stand_van(a: WachtschipPhysics, vast: bool) -> Dictionary:
-	var s := {"x": a.pos.x, "z": a.pos.z, "motor": a.running, "vast": vast}
+## De Avontuur als losse getallen. vast = hij ligt helemaal stil, lijnen = een bit per landvast (AvontuurLijnen).
+static func avontuur_stand_van(a: WachtschipPhysics, vast: bool, lijnen: int) -> Dictionary:
+	var s := {"x": a.pos.x, "z": a.pos.z, "motor": a.running, "vast": vast, "lijnen": lijnen}
 	for n: String in AVONTUUR_GETAL.slice(2):
 		s[n] = a.get(n)
 	return s
