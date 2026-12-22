@@ -161,8 +161,9 @@ func handle_input(ev: InputEvent) -> bool:
 		KEY_TAB: volgende(1)
 		KEY_F: draai_om()
 		KEY_SPACE: return false
-	if ev.keycode >= KEY_1 and ev.keycode <= KEY_9:
-		kies(KlusSpullen.LIJST[ev.keycode - KEY_1])
+	var i := KlusSpullen.TOETSEN.find(ev.keycode)
+	if i >= 0:
+		kies(KlusSpullen.LIJST[i])
 	return true
 
 
@@ -250,7 +251,7 @@ func draai_om() -> void:
 
 
 func _naam() -> String:
-	return Vloot.BOTEN[boot]["naam"] if boot >= 0 else ""
+	return Vloot.naam(boot) if boot >= 0 else ""
 
 
 ## Aan welke vlet klus je? De dichtstbijzijnde die binnen staat; terwijl je werkt verandert dat niet.
@@ -287,8 +288,12 @@ func _waarom_niet() -> void:
 	if _raak.is_empty():
 		if _romp.is_empty():
 			hud.tip("Kijk naar de romp van %s en ga er vlak bij staan." % _naam())
+		elif nu == "hamer" or KlusSpullen.soort(nu) != "verf" and Vloot.is_eigen(boot) and float(SpelerProfiel.vlet()["vuil"]) > 0.0:
+			pass
 		elif KlusSpullen.soort(nu) != "schuur":
 			hud.tip("Eerst schuren met korrel 80, anders pakt het niet.")
+		return
+	if nu == "hamer":
 		return
 	var b: String = (_raak["plek"] as KlusPlek).bezwaar(nu)
 	if b != "":
@@ -305,10 +310,34 @@ func _kan_werken() -> bool:
 func _op_gaaf() -> bool:
 	if _romp.is_empty() or nu == "":
 		return false
+	if nu == "hamer":
+		return _uitdeuken(get_process_delta_time())
+	var eigen := Vloot.is_eigen(boot)
+	if KlusSpullen.soort(nu) in ["sop", "water"] and eigen and float(SpelerProfiel.vlet()["vuil"]) > 0.0:
+		var v := SpelerProfiel.vlet()
+		v["vuil"] = maxf(0.0, float(v["vuil"]) - get_process_delta_time() * 0.12)
+		if v["vuil"] == 0.0:
+			geluid.ting(true)
+			hud.tip("Weer schoon! De krassen zitten er nog, die moet je schuren en verven.", 4.0)
+			SpelerProfiel.bewaar_straks()
+		return true
 	if KlusSpullen.soort(nu) == "schuur":
 		var b := schade.begin_plek(_romp)
 		if b != "" and hud.tip_tekst() != b:
 			hud.tip(b)
+	return true
+
+
+## Met de hamer van binnenuit: de deuk komt langzaam terug. Kan ook onder een kapotte plek.
+func _uitdeuken(dt: float) -> bool:
+	var q: Vector3 = _raak["punt"] if not _raak.is_empty() else _romp["punt"]
+	match schade.deuk_uit(q, dt):
+		"klaar":
+			geluid.ting(true)
+			hud.tip("Deuk eruit! Nu de lak nog, als die kapot is.", 4.0)
+		"":
+			if hud.tip_tekst() == "":
+				hud.tip("Hier zit geen deuk.")
 	return true
 
 
@@ -369,6 +398,8 @@ func update(dt: float) -> void:
 	if bezig:
 		_werk(dt)
 		bezig = handen.doop_t <= 0.0 and not _raak.is_empty() and (_raak["plek"] as KlusPlek).bezwaar(nu) == ""
+	elif druk and nu == "hamer" and not (_raak.is_empty() and _romp.is_empty()):
+		bezig = _uitdeuken(dt)
 	elif druk and _raak.is_empty() and handen.doop_t <= 0.0:
 		bezig = _op_gaaf()
 	handen.update(dt, cam, _hand_doel(), bezig, clampf(w.speed / 1.5, 0.0, 1.0))
@@ -418,7 +449,7 @@ func _hand_doel() -> Dictionary:
 		var langs := b.basis.x if absf(n.dot(b.basis.x)) < 0.8 else b.basis.z
 		return {"punt": b * (_romp["punt"] as Vector3), "normaal": n, "langs": (langs - n * n.dot(langs)).normalized(),
 			"stof": KlusSpullen.kleur(_romp["zone"]).lerp(Color(0.85, 0.8, 0.76), 0.55)}
-	if _raak.is_empty() or not _kan_werken():
+	if _raak.is_empty() or nu != "hamer" and not _kan_werken():
 		return {}
 	var k: KlusPlek = _raak["plek"]
 	return {"punt": b * (_raak["punt"] as Vector3), "normaal": (b.basis * k.n).normalized(), "langs": (b.basis * k.t).normalized(),

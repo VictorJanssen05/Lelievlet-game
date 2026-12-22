@@ -82,7 +82,7 @@ func _init() -> void:
 	for i in KlusSpullen.LIJST.size():
 		var id := KlusSpullen.LIJST[i]
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(76, 0)
+		p.custom_minimum_size = Vector2(70, 0)
 		var sb := InstelRegels.vak(Color(0.05, 0.07, 0.10, 0.80), 8, 6)
 		p.add_theme_stylebox_override("panel", sb)
 		var v := VBoxContainer.new()
@@ -92,7 +92,7 @@ func _init() -> void:
 		chip.color = KlusSpullen.kleur(id)
 		chip.custom_minimum_size = Vector2(0, 8)
 		v.add_child(chip)
-		var l := InstelRegels.tekst("%d  %s" % [i + 1, KlusSpullen.kort(id)], 13)
+		var l := InstelRegels.tekst("%s  %s" % [OS.get_keycode_string(KlusSpullen.TOETSEN[i]).replace("Minus", "-"), KlusSpullen.kort(id)], 13)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		riem.add_child(p)
@@ -153,8 +153,9 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 		_kleur = GROEN if nodig.has(nu) or klaar else GOUD
 		_deel = f
 		for i in _stappen.size():
-			_stappen[i].text = ("✓ " if i < plek.stap else "") + str(KlusPlek.NAMEN[i])
-			_stappen[i].modulate = GROEN if i < plek.stap else (Color.WHITE if i == plek.stap else Color(1, 1, 1, 0.45))
+			var nu_stap: int = KlusPlek.Stap.VERVEN if plek.stap == KlusPlek.Stap.GRONDEN else plek.stap
+			_stappen[i].text = ("✓ " if i < nu_stap else "") + str(KlusPlek.NAMEN[KlusPlek.Stap.GRONDEN if i == KlusPlek.Stap.VERVEN and plek.stap == KlusPlek.Stap.GRONDEN else i])
+			_stappen[i].modulate = GROEN if i < nu_stap else (Color.WHITE if i == nu_stap else Color(1, 1, 1, 0.45))
 	elif aan != "":
 		_kleur = GOUD
 	_vizier.queue_redraw()
@@ -162,7 +163,7 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 		_uitleg.text = "%s = klussen · %s = pakken · %s / %s = ander gereedschap · %s = vlet omdraaien · %s = stoppen" % [Pad.naam(Pad.TRIGGER_R),
 			Pad.naam(JOY_BUTTON_X), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_Y), Pad.naam(JOY_BUTTON_B)]
 	else:
-		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of 1-9 = ander gereedschap · F = vlet omdraaien · %s = stoppen" % [
+		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of 1-0 = ander gereedschap · F = vlet omdraaien · %s = stoppen" % [
 			Toetsen.naam("gebruiken"), Toetsen.naam("instappen")]
 	if mag != "":
 		_uitleg.text = mag + "\n" + _uitleg.text

@@ -391,4 +391,4 @@ func capsule() -> Dictionary:
 	var f := Vector2(cos(yaw), -sin(yaw))
 	var c := Vector2(pos.x, pos.z)
 	var half := LEN * 0.5 - BEAM * 0.5
-	return {"a": c - f * half, "b": c + f * half, "r": BEAM * 0.5}     # zwemmers: AvontuurLopen.mag houdt ze buiten de romp
+	return {"a": c - f * half, "b": c + f * half, "r": BEAM * 0.5, "mat": "staal"}     # zwemmers: AvontuurLopen.mag houdt ze buiten de romp

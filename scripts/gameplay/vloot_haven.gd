@@ -59,7 +59,7 @@ func _bouw(l: Dictionary) -> void:
 		l["soort"] = soort
 		add_child(l["group"])
 	var g: Node3D = l["group"]
-	g.name = "Vloot_" + str(Vloot.BOTEN[int(l["i"])]["naam"])
+	g.name = "Vloot_" + Vloot.naam(int(l["i"]))
 	l["kaal"] = in_loods(l)
 	if l["kaal"]:
 		kaal(g)

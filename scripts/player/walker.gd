@@ -201,10 +201,10 @@ func instap() -> Dictionary:
 	var k := haven.naast(p) if haven != null and moor != null else -1
 	if k >= 0 and haven.afstand(k, p) < af:
 		var l: Dictionary = haven.liggers[k]
-		return {"k": k, "naam": Vloot.BOTEN[int(l["i"])]["naam"], "pos": (l["group"] as Node3D).position,
+		return {"k": k, "naam": Vloot.naam(int(l["i"])), "pos": (l["group"] as Node3D).position,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"]), l["soort"]))}
 	if af < BOARD_R:
-		return {"k": -1, "naam": Vloot.BOTEN[haven.mijn]["naam"] if haven != null else "boot", "pos": ph.pos,
+		return {"k": -1, "naam": Vloot.naam(haven.mijn) if haven != null else "boot", "pos": ph.pos,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading(), ph.soort))}
 	return {}
 
@@ -242,7 +242,7 @@ func _board() -> void:
 	main.input_state["jib_sheet"] = 0.5
 	main.cam_dist = 12.0
 	if moor != null:
-		var naam: String = Vloot.BOTEN[haven.mijn]["naam"] if haven != null else "je boot"
+		var naam: String = Vloot.naam(haven.mijn) if haven != null else "je boot"
 		main.hud.flash_tip("Aan boord van de %s. 9 = losgooien, dan wrikken met W (A/D sturen). Hijs de zeilen met 7 (grootzeil) en 8 (fok)." % naam, 8.0)
 	else:
 		main.hud.flash_tip("Aan boord! Enter: uitstappen bij de steiger of de kant.")

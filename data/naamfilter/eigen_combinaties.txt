@@ -1,0 +1,132 @@
+# Woorden die los prima zijn maar samen niet. Vorm: deel + deel [+ deel] ; categorie
+# Elk deel moet als woord(deel) voorkomen, in deze volgorde. Een naam die als één zin klinkt (Jan Lul, Ben Dover) hoort hier ook.
+dood + aan ; geweld
+aan + dood ; geweld
+ik + maak + je + dood ; geweld
+maak + je + af ; geweld
+sla + je + dood ; geweld
+steek + je + neer ; geweld
+steek + je + dood ; geweld
+schiet + je ; geweld
+ga + dood ; geweld
+ga + maar + dood ; geweld
+kill + all ; geweld
+kill + you ; geweld
+ik + haat ; haat
+haat + aan ; haat
+weg + met + de ; haat
+buitenlanders + eruit ; haat
+eigen + volk + eerst ; haat
+alle + homos ; haat
+alle + moslims ; haat
+alle + joden ; haat
+white + power ; extremisme
+heil + 88 ; extremisme
+blood + honour ; extremisme
+jan + lul ; schelden
+jan + met + de + korte + achternaam ; schelden
+krijg + de ; ziekte
+krijg + toch ; ziekte
+rot + op ; schelden
+sodemieter + op ; schelden
+donder + op ; schelden
+flikker + op ; schelden
+hou + je + bek ; schelden
+houd + je + bek ; schelden
+hou + je + smoel ; schelden
+je + moeder ; schelden
+jouw + moeder ; schelden
+je + ma ; schelden
+yo + mama ; schelden
+joe + mama ; grap
+zoon + van + een ; schelden
+son + of + a ; schelden
+suck + my ; seks
+suck + it ; seks
+eat + my ; schelden
+kiss + my ; schelden
+lick + my ; seks
+lik + mijn ; seks
+lik + me ; seks
+lik + m ; seks
+zuig + aan ; seks
+zuig + mijn ; seks
+zuig + me ; seks
+zuig + m ; seks
+trek + mij + af ; seks
+trek + me + af ; seks
+ruk + je ; seks
+rukt + zich ; seks
+grote + ballen ; seks
+dikke + ballen ; seks
+blauwe + ballen ; seks
+kale + ballen ; seks
+harige + ballen ; seks
+natte + poes ; seks
+natte + doos ; seks
+kale + poes ; seks
+harige + poes ; seks
+natte + spleet ; seks
+stijve + paal ; seks
+grote + meloenen ; seks
+dikke + jetsers ; seks
+dikke + memmen ; seks
+lekker + ding ; seks
+lekker + wijf ; seks
+lekkere + wijven ; seks
+kleine + jongetjes ; seks
+kleine + meisjes ; seks
+doe + het + met ; seks
+deed + het + met ; seks
+de + kip + neuk ; seks
+wip + je ; seks
+wippen + met ; seks
+op + je + gezicht ; seks
+in + je + reet ; schelden
+in + je + hol ; schelden
+in + de + kont ; schelden
+sleep + with + me ; seks
+netflix + chill ; seks
+send + nudes ; seks
+stuur + naaktfoto ; seks
+ben + dover ; grap
+mike + hunt ; grap
+mike + hawk ; grap
+mike + oxlong ; grap
+mike + oxmaul ; grap
+mike + litoris ; grap
+hugh + janus ; grap
+hugh + jass ; grap
+hugh + jorgan ; grap
+moe + lester ; grap
+dixie + normous ; grap
+dixon + cider ; grap
+phil + mccracken ; grap
+phil + mcrevis ; grap
+seymour + butts ; grap
+jenna + tull ; grap
+jenny + talia ; grap
+barry + mcockiner ; grap
+gabe + itch ; grap
+wayne + kerr ; grap
+justin + sider ; grap
+ivana + tinkle ; grap
+ivana + hump ; grap
+connie + lingus ; grap
+anita + hard ; grap
+anita + man ; grap
+anita + beurt ; grap
+amanda + hugginkiss ; grap
+haywood + jablome ; grap
+eric + shun ; grap
+harry + balls ; grap
+harry + ballzack ; grap
+dang + lin ; grap
+pat + myaz ; grap
+willie + stroker ; grap
+neu + ker ; seks
+bal + len + zak ; seks
+ka + n + ker ; ziekte
+maasgroep + leiding ; voordoen
+team + maasgroep ; voordoen
+game + maker ; voordoen

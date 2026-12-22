@@ -165,6 +165,11 @@ func neem(id: String) -> void:
 					var h := i * 2.4
 					var r := 0.022 * sqrt(float(i))
 					_bol(_in_l.get_child(0), Vector3(cos(h) * r, 0.254, sin(h) * r), Vector3.ONE * (0.030 + 0.012 * (i % 3)), wit)
+		"hamer":
+			var b := TerreinBouwer.new()      # kop naar beneden, de steel in je hand
+			b.buis(Vector3(0, -0.028, 0.10), Vector3(0, -0.028, -0.17), 0.012, 0.011, TerreinMaterialen.std(Color(0.62, 0.40, 0.17), 0.45), 12)
+			b.buis(Vector3(0, -0.080, -0.16), Vector3(0, 0.030, -0.16), 0.018, 0.016, TerreinMaterialen.std(Color(0.55, 0.56, 0.58), 0.3, 0.85), 16)
+			b.klaar(_in_r, false)
 		"verf":
 			var b := TerreinBouwer.new()      # platte kwast, schuin in de hand
 			var steel := TerreinMaterialen.std(Color(0.62, 0.40, 0.17), 0.4)
@@ -217,10 +222,11 @@ func update(dt: float, cam: Camera3D, raakt: Dictionary, bezig: bool, loopt: flo
 			dwars = -dwars
 		var slag := Vector3.ZERO
 		if werkt:
-			_fase += dt * {"schuur": 19.0, "sop": 9.0, "water": 9.0, "verf": 6.5}[soort]
+			_fase += dt * {"schuur": 19.0, "sop": 9.0, "water": 9.0, "verf": 6.5, "hamer": 15.0}[soort]
 			match soort:
 				"schuur": slag = langs * sin(_fase) * 0.045 + dwars * sin(_fase * 0.31) * 0.012
 				"verf": slag = langs * sin(_fase) * 0.055 + dwars * sin(_fase * 0.37) * 0.010
+				"hamer": slag = n * maxf(0.0, sin(_fase)) * 0.07
 				_: slag = (langs * sin(_fase) + dwars * cos(_fase)) * 0.034
 		var los := 0.0 if werkt else 0.055      # zweeft er vlak voor als je nog niet drukt
 		var vingers := (dwars * 0.86 - langs * 0.50).normalized()
@@ -228,6 +234,8 @@ func update(dt: float, cam: Camera3D, raakt: Dictionary, bezig: bool, loopt: flo
 		if soort == "verf":      # kwast onder 45 graden, met de haren op de romp
 			stand = Basis(stand.x, -PI * 0.25) * stand
 			doel = raakt["punt"] + n * (0.004 + los) + slag - stand * Vector3(0, -0.030, -0.140)
+		elif soort == "hamer":      # de kop zit 16 cm voor je hand
+			doel = raakt["punt"] + n * (0.082 + los) + slag - stand * Vector3(0, 0, -0.16)
 		else:
 			doel = raakt["punt"] + n * ((0.049 if soort == "schuur" else 0.058) + los) + slag
 	var glad := 1.0 - exp(-dt * (30.0 if werkt else 12.0))
@@ -244,7 +252,7 @@ func update(dt: float, cam: Camera3D, raakt: Dictionary, bezig: bool, loopt: flo
 	if heeft:
 		links.global_transform = cam.global_transform * Transform3D(Basis.from_euler(Vector3(0.0, -0.25, 0.10)), LINKS + deining * 0.8 + weg)
 		_leg_arm(_arm_l, links.global_transform * Vector3(0, 0, 0.10), cam.global_transform * ELLEBOOG_L)
-	_stof.emitting = werkt and soort != "verf"
+	_stof.emitting = werkt and not soort in ["verf", "hamer"]
 	if werkt:
 		_stof.global_position = raakt["punt"] + (raakt["normaal"] as Vector3) * 0.012
 		_stof.color = raakt["stof"] if soort == "schuur" else Color(0.75, 0.88, 0.92)

@@ -1,0 +1,133 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+alfred nussi
+apara
+bylsia
+haahka
+haista paska
+haista vittu
+hassia
+hatullinen
+helvetisti
+hevonkuusi
+hevonpaska
+hevonperse
+hevonvittu
+hevonvitunperse
+hitosti
+hitto
+huorata
+jatka
+juosten kustu
+jutku
+jutsku
+kananpaska
+koiranpaska
+kuin esterin perseesta
+kulli
+kullinluikaus
+kuppainen
+kusaista
+kuseksia
+kusettaa
+kusi
+kusipaa
+kusta
+kyrpa
+kyrpanaama
+kyrpia
+kyrpiintya
+kyrpiintynyt
+kyrvitys
+lahtari
+lutka
+molo
+molopaa
+mulkero
+mulkku
+mulkvisti
+muna
+munapaa
+munaton
+mutakuono
+mutiainen
+naida
+nainti
+narttu
+neekeri
+nekru
+nuolla persetta
+nussia
+nussija
+nussinta
+paljaalla
+palli
+pallit
+paneskella
+panettaa
+pano
+pantava
+paska
+paskainen
+paskamainen
+paskanmarjat
+paskantaa
+paskapaa
+paskapuhe
+paskattaa
+paskiainen
+paskoa
+pehko
+pentele
+perkele
+perkeleesti
+persaukinen
+perse
+perseaalio
+perseennuolija
+perseet olalla
+persereika
+perslapi
+perspano
+persvako
+pilkunnussija
+pillu
+pillut
+pipari
+piru
+pistaa
+pyllyvako
+rattipaa
+reika
+reva
+ripsipiirakka
+runkata
+runkkari
+runkkaus
+runkku
+ryssa
+saatanasti
+suklaaosasto
+tavara
+toosa
+tuhkaluukku
+tumputtaa
+turpasauna
+tussu
+tussukka
+tussut
+vakipano
+vetaa kateen
+viiksi
+vittu
+vittuilla
+vittuilu
+vittumainen
+vittuuntua
+vittuuntunut
+vitun
+vitusti
+vituttaa
+vitutus

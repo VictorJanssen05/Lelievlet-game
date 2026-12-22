@@ -119,7 +119,7 @@ func _run() -> void:
 	m = current_scene
 	m.set_process(false)
 	kl = m.klus
-	_check(kl != null and kl.hoek.spullen.size() == 9, "verfhoek met negen spullen")
+	_check(kl != null and kl.hoek.spullen.size() == KlusSpullen.LIJST.size(), "verfhoek met alle spullen")
 	_check(not kl.schade.bewaren, "een test raakt je eigen boot niet aan")
 	var w: Walker = m.walker
 
@@ -177,9 +177,9 @@ func _run() -> void:
 		_speel(DT)
 		_check(kl._spul == id, "je kijkt naar %s" % KlusSpullen.naam(id))
 		await _toets(KEY_E)
-	_check(kl.heb.size() == 9, "alles gepakt")
+	_check(kl.heb.size() == KlusSpullen.LIJST.size(), "alles gepakt")
 	kl.stop()
-	_check(kl.heb.size() == 9 and not Pad.muis_vast, "stoppen laat de muis los en je houdt je spullen")
+	_check(kl.heb.size() == KlusSpullen.LIJST.size() and not Pad.muis_vast, "stoppen laat de muis los en je houdt je spullen")
 
 	await _reserve()
 	await _binnen()

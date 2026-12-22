@@ -1,8 +1,9 @@
 class_name KlusSpullen
 extends RefCounted
-## Alles wat in de verfhoek ligt om mee te klussen. De plek in LIJST is ook de cijfertoets (1 t/m 9).
+## Alles wat in de verfhoek ligt om mee te klussen. De plek in LIJST is ook de toets (1 t/m 9, 0 en -).
 
-const LIJST: Array[String] = ["p80", "p120", "p150", "p240", "ammonia", "water", "rood", "geel", "beige"]
+const TOETSEN := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS]
+const LIJST: Array[String] = ["p80", "p120", "p150", "p240", "ammonia", "water", "rood", "geel", "beige", "grond", "hamer"]
 
 ## id -> [soort, naam, korte naam, kleur]
 const INFO := {
@@ -16,6 +17,8 @@ const INFO := {
 	"rood": ["verf", "Rode verf (romp)", "Rood", Color(0.36, 0.045, 0.075)],
 	"geel": ["verf", "Gele verf (berghout)", "Geel", Color(0.98, 0.72, 0.08)],
 	"beige": ["verf", "Beige verf (dolboord)", "Beige", Color(0.74, 0.54, 0.30)],
+	"grond": ["verf", "Grondverf (op blank staal)", "Grond", Color(0.55, 0.56, 0.55)],
+	"hamer": ["hamer", "Uitdeukhamer", "Hamer", Color(0.25, 0.27, 0.30)],
 }
 
 

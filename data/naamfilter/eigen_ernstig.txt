@@ -1,0 +1,166 @@
+# Ernstige woorden: racisme, haat, extremisme, expliciete seks, ziekteverwensingen, bedreigingen.
+# Gezocht op elke plek in de naam, ook over spaties heen, met cijfers voor letters, dubbele letters en andere spelling. Zet hier geen korte woorden in die ook in gewone woorden voorkomen;
+# gewone woorden waar een van deze in zit horen in toegestaan.txt.
+# Vorm: woord ; categorie, en met ; ~ erachter telt ook een woord met één tikfout
+nikker ; racisme ; ~
+nigger ; racisme ; ~
+nigga ; racisme
+niggr ; racisme
+nignog ; racisme
+zwartjoekel ; racisme
+roetmop ; racisme
+kutmarokkaan ; racisme
+kutturk ; racisme
+geitenneuker ; racisme
+kamelenneuker ; racisme
+spleetoog ; racisme ; ~
+poepchinees ; racisme
+kankerjood ; racisme
+kutjood ; racisme
+kechneger ; racisme
+kaffer ; racisme
+tarbaby ; racisme
+wetback ; racisme
+raghead ; racisme
+sandnigger ; racisme
+chingchong ; racisme
+whitepower ; extremisme
+blankemacht ; extremisme
+hitler ; extremisme ; ~
+hitlr ; extremisme
+sieghei ; extremisme
+siegheil ; extremisme
+heilhit ; extremisme
+himmler ; extremisme
+goebbels ; extremisme
+eichmann ; extremisme
+auschwitz ; extremisme
+holocaust ; extremisme
+hakenkruis ; extremisme
+hakenkreuz ; extremisme
+swastika ; extremisme
+kukluxklan ; extremisme
+neonazi ; extremisme
+naziboot ; extremisme
+gaskamer ; extremisme
+osamabin ; extremisme
+binladen ; extremisme
+taliban ; extremisme
+alqaida ; extremisme
+jihad ; extremisme
+terrorist ; extremisme
+zelfmoordaanslag ; extremisme
+kanker ; ziekte ; ~
+tyfus ; ziekte
+tiefus ; ziekte
+teringlijer ; ziekte
+klerelijer ; ziekte
+pleuris ; ziekte
+pestpokken ; ziekte
+pokkenwijf ; ziekte
+mongool ; ziekte ; ~
+debiel ; ziekte
+achterlijk ; ziekte
+godverdom ; vloek ; ~
+kutzooi ; schelden
+kuthoer ; schelden
+hoerenjong ; schelden ; ~
+hoerenzoon ; schelden ; ~
+hoerenkind ; schelden
+klootzak ; schelden ; ~
+klootviool ; schelden
+klotezooi ; schelden
+rotzak ; schelden
+eikelbijter ; seks
+kontneuk ; seks
+neuken ; seks ; ~
+neuker ; seks
+geneukt ; seks
+genaaid ; seks
+moederneuk ; seks ; ~
+schijtluis ; schelden
+paardenlul ; seks
+paardelul ; seks
+slappelul ; seks
+grotelul ; seks
+piemel ; seks ; ~
+penis ; seks
+vagina ; seks
+klitoris ; seks
+clitoris ; seks
+schaamlip ; seks
+sperma ; seks
+ejaculat ; seks
+klaarkomen ; seks
+masturb ; seks
+vingeren ; seks
+beffen ; seks
+pijpbeurt ; seks
+geilneef ; seks
+bukkake ; seks
+condoom ; seks
+dildo ; seks
+porno ; seks
+pornhub ; seks
+xhamster ; seks
+xvideos ; seks
+onlyfans ; seks
+hentai ; seks
+orgasm ; seks
+verkracht ; geweld
+aanrand ; geweld
+pedofiel ; geweld ; ~
+pedofil ; geweld
+kinderlokker ; geweld
+kindermisbruik ; geweld
+seksslaaf ; seks
+gangbang ; seks
+fuck ; schelden
+fukken ; schelden
+fakking ; schelden
+fokking ; schelden
+fuk u ; schelden
+fukyou ; schelden
+fakyou ; schelden
+motherf ; schelden
+bitch ; schelden
+biatch ; schelden
+asshole ; schelden
+cocksuck ; seks
+blowjob ; seks
+handjob ; seks
+boobies ; seks
+pussyli ; seks
+cunt ; schelden
+whore ; schelden
+faggot ; discriminatie ; ~
+kankerhomo ; discriminatie
+kuthomo ; discriminatie
+vuilehomo ; discriminatie
+tranny ; discriminatie
+flikker ; discriminatie ; ~
+zelfmoord ; geweld
+kysnow ; geweld
+killyourself ; geweld
+doodsteken ; geweld
+doodschieten ; geweld
+hoerenloper ; seks
+puta madre ; schelden
+hijodeputa ; schelden
+sharmuta ; schelden
+charmouta ; schelden
+amina koyim ; schelden
+orospu ; schelden
+sikerim ; schelden
+siktir ; schelden
+kurwa ; schelden
+blyat ; schelden
+wichser ; schelden
+arschloch ; schelden
+hurensohn ; schelden
+teringwijf ; ziekte
+teringhond ; ziekte
+teringhoer ; ziekte
+teringzooi ; ziekte
+teringbende ; ziekte
+krijgdetering ; ziekte

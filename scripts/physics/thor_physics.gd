@@ -246,7 +246,7 @@ func capsule() -> Dictionary:
 	var c := Vector2(pos.x, pos.z) + f * X_MID
 	var half := LOA * 0.5 - BEAM * 0.5
 	var w := forward() * u + starboard() * v
-	return {"a": c - f * half, "b": c + f * half, "r": BEAM * 0.5, "v": Vector2(w.x, w.z)}
+	return {"a": c - f * half, "b": c + f * half, "r": BEAM * 0.5, "v": Vector2(w.x, w.z), "mat": "staal"}
 
 
 static func _tabel(xs: Array, ys: Array, x: float) -> float:

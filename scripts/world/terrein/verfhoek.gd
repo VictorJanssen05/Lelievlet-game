@@ -17,6 +17,7 @@ const PLEK := {
 	"p150": Vector3(-0.44, BANK_H, -0.58), "p240": Vector3(-0.44, BANK_H, -0.36),
 	"ammonia": Vector3(-0.40, BANK_H, -0.12), "water": Vector3(-0.64, 0.0, 0.06),
 	"rood": Vector3(-0.34, 1.10, 0.50), "geel": Vector3(-0.34, 1.10, 0.76), "beige": Vector3(-0.34, 1.10, 1.02),
+	"grond": Vector3(-0.30, BANK_H, 0.13), "hamer": Vector3(-0.66, BANK_H, -0.47),
 }
 
 var spullen := {}                 # id -> Node3D
@@ -153,6 +154,10 @@ static func maak_spul(id: String) -> Node3D:
 			b.buis(Vector3(0, 0.16, 0), Vector3(0, 0.1675, 0), 0.066, 0.066, TerreinMaterialen.std(kl, 0.08), 24)
 			_beugel(b, 0.0765, 0.14, staal)
 			_tekst(g, KlusSpullen.kort(id).to_upper(), Vector3(-0.079, 0.112, 0), 0.0005, Color(0.1, 0.1, 0.12), false)
+		"hamer":
+			b.buis(Vector3(-0.13, 0.016, 0), Vector3(0.13, 0.016, 0), 0.011, 0.013, TerreinMaterialen.std(Color(0.62, 0.40, 0.17), 0.45), 12)
+			b.buis(Vector3(0.12, 0.018, -0.055), Vector3(0.12, 0.018, 0.055), 0.017, 0.017, staal, 16)
+			b.buis(Vector3(0.12, 0.018, 0.045), Vector3(0.12, 0.018, 0.062), 0.024, 0.024, staal, 16)
 	b.klaar(g)
 	return g
 
@@ -180,7 +185,7 @@ static func _tekst(g: Node3D, t: String, p: Vector3, maat: float, kleur: Color, 
 
 ## Wereldplek van een ding (het midden, voor het vizier).
 func plek_van(id: String) -> Vector3:
-	return to_global(PLEK[id] + Vector3(0, {"schuur": 0.01, "sop": 0.13, "water": 0.2, "verf": 0.09}[KlusSpullen.soort(id)], 0))
+	return to_global(PLEK[id] + Vector3(0, {"schuur": 0.01, "sop": 0.13, "water": 0.2, "verf": 0.09, "hamer": 0.02}[KlusSpullen.soort(id)], 0))
 
 
 func ligt_er(id: String) -> bool:

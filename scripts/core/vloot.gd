@@ -2,7 +2,8 @@ class_name Vloot
 extends RefCounted
 ## De lelievletten en lelieschouwen aan onze steiger. In allemaal kun je instappen; uit de eerste zes (KEUS) kies je in het menu je
 ## eigen boot. Je herkent ze aan de kleur van het stalen beslag op mast en giek
-## (de kleur van de bak die de boot heeft) en aan het zeilnummer. Je keuze staat in user://jouw_boot.json.
+## (de kleur van de bak die de boot heeft) en aan het zeilnummer. Eén ervan is je eigen vlet (SpelerProfiel): die ligt op de
+## plek van de boot die je vroeger koos (user://jouw_boot.json) en heeft jouw naam, zeilnummer en beslagkleur.
 
 const PATH := "user://jouw_boot.json"
 const STANDAARD := 3   # Draak, 95
@@ -29,6 +30,8 @@ const BOTEN := [
 
 
 static func gekozen() -> int:
+	if SpelerProfiel.heeft_vlet():
+		return SpelerProfiel.plek()
 	if not FileAccess.file_exists(PATH):
 		return STANDAARD
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -47,8 +50,24 @@ static func kies(i: int) -> void:
 
 ## Opties voor BoatBuilder.build_lelievlet: beslagkleur en zeilnummer van boot i.
 static func opties(i: int) -> Dictionary:
+	if is_eigen(i):
+		return eigen_opties()
 	var b: Dictionary = BOTEN[clampi(i, 0, BOTEN.size() - 1)]
-	return {"bak_kleur": b["beslag"], "nummer": b["nummer"], "romp_naam": b.get("romp_naam", "")}
+	return {"bak_kleur": b["beslag"], "nummer": b["nummer"], "romp_naam": b.get("romp_naam", b["naam"] if i < KEUS else "")}
+
+
+static func eigen_opties() -> Dictionary:
+	var v := SpelerProfiel.vlet()
+	return {"bak_kleur": v["beslag"], "nummer": v["nummer"], "romp_naam": SpelerProfiel.toon_naam()}
+
+
+## Is boot i jouw persoonlijke vlet?
+static func is_eigen(i: int) -> bool:
+	return i >= 0 and i == SpelerProfiel.plek()
+
+
+static func naam(i: int) -> String:
+	return SpelerProfiel.toon_naam() if is_eigen(i) else str(BOTEN[clampi(i, 0, BOTEN.size() - 1)]["naam"])
 
 
 ## Vlet of schouw (BootType)?

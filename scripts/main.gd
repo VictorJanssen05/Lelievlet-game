@@ -970,7 +970,8 @@ func _process(delta: float) -> void:
 			force_centres.hide()
 		else:
 			force_centres.update_from_physics(phys)
-	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
+	var opgedoekt := 1.0 if walker != null and walker.moor != null else 0.0      # afgemeerd: grootzeil op de giek, fok in een pakketje
+	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on, opgedoekt, opgedoekt)
 	if walker != null:
 		walker.update(dt)
 	if helling != null:

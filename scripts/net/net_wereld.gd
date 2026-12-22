@@ -229,7 +229,7 @@ static func stuur_rib(r: RibPhysics, inv: Dictionary) -> void:
 static func rib_rand(p: Vector3, voor: Vector3, snel: Vector3) -> Dictionary:
 	var m := Vector2(p.x, p.z)
 	var f := Vector2(voor.x, voor.z) * 0.75
-	return {"a": m - f, "b": m + f, "r": RibPhysics.BEAM * 0.5, "v": Vector2(snel.x, snel.z)}
+	return {"a": m - f, "b": m + f, "r": RibPhysics.BEAM * 0.5, "v": Vector2(snel.x, snel.z), "mat": "rubber"}
 
 
 func _stap_rib(id: int, randen: Array) -> void:
@@ -406,7 +406,7 @@ static func stootranden(standen: Array, behalve: int) -> Array:
 		var f := Vector2(s[2].x, s[2].z) * BoatPhysics.HULL_HALF_LEN
 		# Een boot vaart: contactdemping en wrijving horen bij de snelheid T.O.V. die boot, niet t.o.v. het water.
 		var v: Vector3 = s[3] if s.size() > 3 else Vector3.ZERO
-		uit.append({"a": m - f, "b": m + f, "r": BoatPhysics.HULL_HALF_BEAM, "v": Vector2(v.x, v.z)})
+		uit.append({"a": m - f, "b": m + f, "r": BoatPhysics.HULL_HALF_BEAM, "v": Vector2(v.x, v.z), "mat": "vlet"})
 	return uit
 
 

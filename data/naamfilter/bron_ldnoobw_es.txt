@@ -1,0 +1,67 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+asesinato
+asno
+bastardo
+bollera
+cabron
+caca
+chupada
+chupapollas
+chupeton
+concha
+concha de tu madre
+cono
+coprofagia
+culo
+drogas
+esperma
+fiesta de salchichas
+follador
+follar
+gilipichis
+gilipollas
+hacer una paja
+haciendo el amor
+heroina
+hija de puta
+hijaputa
+hijo de puta
+hijoputa
+idiota
+imbecil
+infierno
+jilipollas
+kapullo
+lameculos
+maciza
+macizorra
+maldito
+mamada
+marica
+maricon
+mariconazo
+martillo
+mierda
+orina
+pendejo
+pervertido
+pezon
+pinche
+prostituta
+puta
+racista
+ramera
+sadico
+semen
+sexo
+sexo oral
+soplagaitas
+soplapollas
+tetas grandes
+tia buena
+travesti
+verga
+vete a la mierda

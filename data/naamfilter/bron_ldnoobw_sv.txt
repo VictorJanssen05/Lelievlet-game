@@ -1,0 +1,39 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+arsle
+brutta
+discofitta
+dra at helvete
+fitta
+fittig
+for helvete
+helvete
+javlar
+knulla
+kotthuvud
+kottnacke
+kuksas
+moona
+moonade
+moonar
+moonat
+mutta
+nigger
+olla
+pippa
+pitt
+prutt
+rovhal
+rovknulla
+runka
+satta pa
+skaggbiff
+skit ner dig
+skita
+snedfitta
+snefitta
+stake
+subba
+tusan

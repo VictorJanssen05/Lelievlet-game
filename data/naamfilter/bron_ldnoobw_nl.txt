@@ -1,0 +1,123 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+aardappels afgieten
+achter het raam zitten
+afberen
+aflebberen
+afrukken
+afzeiken
+aso
+bagger schijten
+befborstel
+beffen
+besodemieterd zijn
+besodemieteren
+boerelul
+bokkelul
+botergeil
+broekhoesten
+buiten de pot piesen
+da s kloten van de bok
+de ballen
+de hoer spelen
+de hond uitlaten
+de koffer induiken
+de pijp uitgaan
+driehoog achter wonen
+drol
+droogkloot
+een beurt geven
+een nummertje maken
+een wip maken
+eikel
+flamoes
+flikker
+gadverdamme
+galbak
+geilneef
+gesodemieter
+godverdomme
+graftak
+gras maaien
+gratenkut
+hoempert
+hoer
+hoerenbuurt
+hoerenloper
+hoerig
+kettingzeug
+klaarkomen
+klerebeer
+klojo
+klootjesvolk
+klootoog
+klootzak
+kloten
+kont
+kontneuken
+kut
+kuttelikkertje
+liefdesgrot
+lul
+lul de behanger
+lulhannes
+naaien
+neuken
+neukstier
+oetlul
+op z n hondjes
+op z n sodemieter geven
+opgeilen
+opkankeren
+oprotten
+opsodemieteren
+ouwe rukker
+ouwehoer
+ouwehoeren
+paardelul
+piesen
+pijpbekkieg
+pijpen
+pik
+pleurislaaier
+poep
+poepen
+portiekslet
+publiciteitsgeil
+reet
+reet trappen voor zijn
+reetridder
+rothoer
+rotzak
+rukhond
+rukken
+schijt
+schijten
+schuinsmarcheerder
+shit
+slet
+sletterig
+slik mijn zaad
+snol
+standje 69
+stoephoer
+stront
+teef
+temeier
+teringlijer
+tongzoeng
+triootjeg
+trottoir prostituee
+trottoirteef
+verkloten
+verneuken
+viespeuk
+vingeren
+vleesroos
+voor jan lul
+zaadje
+zakkenwasser
+zeiken
+zeiker

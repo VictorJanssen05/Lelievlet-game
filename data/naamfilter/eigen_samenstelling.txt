@@ -1,0 +1,46 @@
+# Woorden die ook aan het begin of eind van een samengesteld woord verboden zijn (kutboot, bootlul), maar niet midden in een woord.
+# Losse stukken tellen ook: "k u t", "lu l", "p-i-k". Gewone woorden die er mee beginnen of eindigen staan in toegestaan.txt.
+# Vorm: woord ; categorie
+kut ; schelden
+kutje ; schelden
+lul ; schelden
+lullen ; schelden
+hoer ; schelden
+hoeren ; schelden
+hoertje ; schelden
+slet ; schelden
+sletje ; schelden
+sletten ; schelden
+teringwijf ; schelden
+kloot ; schelden
+kloten ; schelden
+klote ; schelden
+eikel ; schelden
+schijt ; schelden
+stront ; schelden
+poep ; schelden
+tieten ; seks
+tiet ; seks
+borsten ; seks
+porn ; seks
+neuk ; seks
+geil ; seks
+shit ; schelden
+slut ; schelden
+sluts ; schelden
+milf ; seks
+fck ; schelden
+kkr ; ziekte
+knkr ; ziekte
+moderator ; voordoen
+beheerder ; voordoen
+serverbeheer ; voordoen
+administrator ; voordoen
+neger ; racisme
+kuut ; schelden
+luul ; schelden
+hoerr ; schelden
+seks ; seks
+cocks ; seks
+moordenaar ; geweld
+nazis ; extremisme

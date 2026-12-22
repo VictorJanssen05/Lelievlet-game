@@ -201,6 +201,8 @@ var fleet_speed := 1.0      # windsnelheid t.o.v. vrije wind
 var fleet_shift_deg := 0.0  # windrichting t.o.v. vrije wind (+ = ruimer)
 ## WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
 ## naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
+## Luistert mee met botsingen en meet hoe hard ze zijn, voor blijvende schade (SchadeMeter). null = niemand luistert.
+var meter: SchadeMeter = null
 signal impact(speed: float, kind: String, point: Vector2)
 var _stoten: Array = []
 var impact_speed: float = 0.0
@@ -1400,6 +1402,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	if on_land and not _was_on_land:
 		var g_in := lake.land_grad(pos.x, pos.z)
 		_register_impact(maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), "wal", Vector2(pos.x, pos.z))
+		if meter != null:
+			meter.wal(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass)
 	_was_on_land = on_land
 
 	# ---- 9b. WP-3.3 Steigers (capsule-obstakels): veerkracht + demping op het rompcontactpunt ----
@@ -1434,7 +1438,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 				if vn < best_vn or hits.is_empty():
 					best_vn = vn
 					best_pt = q
-				hits.append({"n": n, "rel": rel, "v_pt": v_pt, "vn": vn, "pen": ob_r - dist})
+				hits.append({"n": n, "lp": lp, "rel": rel, "v_pt": v_pt, "vn": vn, "pen": ob_r - dist})
 			if hits.is_empty():
 				continue
 			if not touching and not in_contact:
@@ -1453,6 +1457,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 				fx_tot += f_w.x * fwd.x + f_w.y * fwd.z
 				fy_tot += f_w.x * port.x + f_w.y * port.z
 				n_tot += hrel.y * f_w.x - hrel.x * f_w.y
+				if meter != null:
+					var tl := Vector2(tang.x * fwd.x + tang.y * fwd.z, tang.dot(stbd_xz))
+					meter.contact(ob.get("id", ob_a.snapped(Vector2(0.5, 0.5))) if ob_v == Vector2.ZERO else "boot", ob.get("mat", "vlet" if ob.has("boot") else "hout"), h["lp"],
+						Vector2(hn.x * fwd.x + hn.y * fwd.z, hn.dot(stbd_xz)), h["vn"], hv.dot(tang) * (-1.0 if tl.x < 0.0 else 1.0), f_n, w_inv, dt)
 			continue
 		var hull_a := Vector2(pos.x - fwd.x * hull_half_len, pos.z - fwd.z * hull_half_len)
 		var hull_b := Vector2(pos.x + fwd.x * hull_half_len, pos.z + fwd.z * hull_half_len)
@@ -1482,6 +1490,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		fy_tot += f_port
 		n_tot += rel.y * f_w.x - rel.x * f_w.y
 	in_contact = touching
+	if meter != null:
+		meter.stap(dt)
 
 	# ---- 9c. Sleeplijn en anker: kracht op het punt waar de lijn vastzit ----
 	for l: Array in trek:

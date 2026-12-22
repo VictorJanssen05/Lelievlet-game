@@ -1,0 +1,142 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+amciga
+amcigi
+amcigin
+amcik
+amciklar
+amciklara
+amciklarda
+amciklardan
+amciklari
+amciklarin
+amcikta
+amciktan
+amlar
+cingene
+cingenede
+cingeneden
+cingeneler
+cingenelerde
+cingenelerden
+cingenelere
+cingeneleri
+cingenelerin
+cingenenin
+cingeneye
+cingeneyi
+gote
+gotler
+gotlerde
+gotlerden
+gotlere
+gotleri
+gotlerin
+gotte
+gotten
+gotu
+gotun
+gotveren
+gotverende
+gotverenden
+gotverene
+gotvereni
+gotverenin
+gotverenler
+gotverenlerde
+gotverenlerden
+gotverenlere
+gotverenleri
+gotverenlerin
+kaltaga
+kaltagi
+kaltagin
+kaltak
+kaltaklar
+kaltaklara
+kaltaklarda
+kaltaklardan
+kaltaklari
+kaltaklarin
+kaltakta
+kaltaktan
+orospu
+orospuda
+orospudan
+orospular
+orospulara
+orospularda
+orospulardan
+orospulari
+orospularin
+orospunun
+orospuya
+orospuyu
+otuz birci
+otuz bircide
+otuz birciden
+otuz birciler
+otuz bircilerde
+otuz bircilerden
+otuz bircilere
+otuz bircileri
+otuz bircilerin
+otuz bircinin
+otuz birciye
+otuz birciyi
+saksocu
+saksocuda
+saksocudan
+saksocular
+saksoculara
+saksocularda
+saksoculardan
+saksoculari
+saksocularin
+saksocunun
+saksocuya
+saksocuyu
+sicmak
+sike
+siker sikmez
+siki
+sikilir sikilmez
+sikin
+sikler
+siklerde
+siklerden
+siklere
+sikleri
+siklerin
+sikmek
+sikmemek
+sikte
+sikten
+siktir
+siktirir siktirmez
+tasaga
+tasagi
+tasagin
+tasak
+tasaklar
+tasaklara
+tasaklarda
+tasaklardan
+tasaklari
+tasaklarin
+tasakta
+tasaktan
+yaraga
+yaragi
+yaragin
+yarak
+yaraklar
+yaraklara
+yaraklarda
+yaraklardan
+yaraklari
+yaraklarin
+yarakta
+yaraktan
