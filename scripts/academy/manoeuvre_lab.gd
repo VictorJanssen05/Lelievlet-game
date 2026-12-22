@@ -36,7 +36,6 @@ var audio_sys: SailingAudio
 var detector: ManoeuvreDetector
 var autopilot: DemoAutopilot
 var coach: InstructorCoach
-var eigen: EigenVlet               # je eigen vlet: schade en vaaruren tellen ook in de les
 var target_props: CourseProps
 var dock_checker: DockChecker = null
 var dock_clearance: DockClearance = null
@@ -53,6 +52,8 @@ const DOCK_NEAR_TIMEOUT_S := 5.0
 var camera: Camera3D
 var sun: DirectionalLight3D
 const Daylight := preload("res://scripts/render/daylight.gd")
+const HogerwalWidget := preload("res://scripts/academy/hogerwal_widget.gd")
+const OverstagWidget := preload("res://scripts/academy/overstag_widget.gd")
 var daylight: Daylight
 var sun_dir: Vector3
 var player_boat: Dictionary = {}
@@ -111,6 +112,16 @@ var _res_stars_lbl: Label
 var _res_wsa_lbl: Label
 var _res_speed_lbl: Label
 var _res_tips_lbl: Label
+var _hogerwal_widget: HogerwalWidget
+var _overstag_widget: OverstagWidget
+var _tack_min_spd: float = INF
+var _tack_sum_lee: float = 0.0
+var _tack_n_lee: int = 0
+var _tack_max_rud: float = 0.0
+var _tack_max_trim_x: float = 0.0
+var _tack_gybe_hit: bool = false
+var _tack_done_any: bool = false
+var _tack_end_t: float = -1.0
 var _step_row: HBoxContainer
 var _exp_row: HBoxContainer
 var _mode_btn: Button
@@ -229,12 +240,9 @@ func _setup_world() -> void:
 	world_builder.build_all(env, lake, boat_builder)
 	add_child(world_builder)
 
-	player_boat = boat_builder.build_lelievlet(EigenVlet.opties({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()}))
+	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()})
 	player_boat["group"].name = "DemoLelievlet"
 	add_child(player_boat["group"])
-	eigen = EigenVlet.new()
-	add_child(eigen)
-	eigen.setup(phys, player_boat["group"], func(t: String) -> void: _last_manoeuvre_msg = t)
 
 	effects = SprayAndStreaks.new()
 	effects.setup(env)
@@ -306,6 +314,7 @@ func _reset_practice_boat() -> void:
 	practice_t = 0.0
 	_practice_finished = false
 	_practice_tacked = false
+	_reset_tack_metrics()
 	last_result = {}
 	if _result_panel != null:
 		_result_panel.visible = false
@@ -330,6 +339,7 @@ func restart_demo() -> void:
 	current_step = -1
 	_step_snapshots.clear()
 	_last_manoeuvre_msg = ""
+	_reset_tack_metrics()
 	input_state = autopilot.apply_start_setup(phys, env, lake)
 	water_sys.sync_wave_uniforms()
 	water_sys.clear_wake()
@@ -428,6 +438,7 @@ func _step_simulation(dt: float) -> void:
 	env.sim_time += dt
 	demo_t += dt
 	detector.update_from_physics(phys, env, dt, input_state)
+	_track_tack_metrics(demo_t)
 	_update_target_prop(demo_t, false)
 	var new_step_idx := autopilot.current_step_index(demo_t)
 	if new_step_idx != prev_step_idx and not _step_snapshots.has(new_step_idx):
@@ -441,6 +452,17 @@ func _step_practice_simulation(dt: float) -> void:
 	detector.update_from_physics(phys, env, dt, input_state)
 	_update_target_prop(practice_t, true)
 	var det_events := detector.pop_events()
+	_track_tack_metrics(practice_t)
+	for de in det_events:
+		var dt_str := str(de.get("type", ""))
+		if dt_str == "overstag":
+			_practice_tacked = true
+			_tack_done_any = true
+			_tack_end_t = practice_t
+		elif dt_str == "gijp" or dt_str == "klapgijp":
+			_tack_gybe_hit = true
+	if autopilot != null and str(autopilot.definition.get("id", "")) == "M06" and not _practice_finished and _tack_done_any and _tack_end_t >= 0.0 and practice_t >= _tack_end_t + 3.0:
+		_finish_practice_attempt()
 	if coach != null:
 		var coach_events := coach.update(phys, env, input_state, detector, dt, det_events)
 		for ce in coach_events:
@@ -485,8 +507,49 @@ func _process_practice_input(dt: float) -> void:
 
 func _on_manoeuvre_detected(ev: Dictionary) -> void:
 	_last_manoeuvre_msg = str(ev.get("tekst", ""))
-	if practice_mode and str(ev.get("type", "")) == "overstag":
-		_practice_tacked = true
+	var et := str(ev.get("type", ""))
+	if et == "overstag":
+		_tack_done_any = true
+		_tack_end_t = practice_t if practice_mode else demo_t
+		if practice_mode:
+			_practice_tacked = true
+	elif et == "gijp" or et == "klapgijp":
+		_tack_gybe_hit = true
+
+
+func _reset_tack_metrics() -> void:
+	_tack_min_spd = INF
+	_tack_sum_lee = 0.0
+	_tack_n_lee = 0
+	_tack_max_rud = 0.0
+	_tack_max_trim_x = 0.0
+	_tack_gybe_hit = false
+	_tack_done_any = false
+	_tack_end_t = -1.0
+
+
+func _track_tack_metrics(_t: float) -> void:
+	var spd := sqrt(phys.u * phys.u + phys.v * phys.v)
+	if spd < _tack_min_spd:
+		_tack_min_spd = spd
+	var lee := absf(rad_to_deg(atan2(phys.v, maxf(0.10, absf(phys.u)))))
+	_tack_sum_lee += lee
+	_tack_n_lee += 1
+	_tack_max_rud = maxf(_tack_max_rud, absf(float(input_state.get("rudder", 0.0))))
+	_tack_max_trim_x = maxf(_tack_max_trim_x, absf(float(input_state.get("crew_trim_x", 0.0))))
+
+
+func _tack_stats() -> Dictionary:
+	return {
+		"tack_done": _tack_done_any,
+		"gybe_hit": _tack_gybe_hit,
+		"min_spd_ms": 0.0 if _tack_min_spd == INF else _tack_min_spd,
+		"end_spd_ms": sqrt(phys.u * phys.u + phys.v * phys.v),
+		"avg_lee_deg": _tack_sum_lee / maxf(1.0, float(_tack_n_lee)),
+		"max_rudder": _tack_max_rud,
+		"max_trim_x": _tack_max_trim_x,
+		"elapsed_s": practice_t if practice_mode else demo_t,
+	}
 
 
 func _on_boat_impact(speed: float, what: String, point: Vector2) -> void:
@@ -649,18 +712,23 @@ func _update_target_prop(t: float, in_practice: bool) -> void:
 
 
 func _finish_practice_attempt() -> void:
-	if _practice_finished or dock_checker == null:
+	if _practice_finished:
+		return
+	if dock_checker == null and not (autopilot != null and str(autopilot.definition.get("id", "")) == "M06"):
 		return
 	_practice_finished = true
 	paused = true
 	var res: Dictionary = {}
-	if dock_checker.kind == "dock" and dock_clearance != null:
+	if str(autopilot.definition.get("id", "")) == "M06" and (dock_checker == null):
+		res = ArrivalScorer.score_tack(_tack_stats())
+	elif dock_checker.kind == "dock" and dock_clearance != null:
 		var s := dock_clearance.summary()
 		var dp_zone: Dictionary = dock_checker.zone
 		var d_center: Vector2 = dp_zone["center"]
 		var wal_str := str(dp_zone.get("wal", "lager"))
 		var jl := float(autopilot.definition.get("doel_prop", {}).get("jetty_length", float(dp_zone.get("length", 16.0)) + 8.0))
 		var along_err := absf((dock_clearance.last_closest_hull_pt - d_center).dot(_dock_dir))
+		var end_twa_abs := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
 		res = ArrivalScorer.score_dock({
 			"clearance_m": float(s["clearance_m"]),
 			"min_clearance_m": float(s["min_clearance_m"]),
@@ -676,6 +744,8 @@ func _finish_practice_attempt() -> void:
 			"jetty_half_len": jl * 0.5,
 			"tack_required": wal_str == "hoger",
 			"tack_done": _practice_tacked,
+			"end_twa_abs_deg": end_twa_abs,
+			"post_tack_lee_deg": _tack_sum_lee / maxf(1.0, float(_tack_n_lee)),
 			"elapsed_s": practice_t,
 		})
 	else:
@@ -715,6 +785,10 @@ func _show_result_panel(res: Dictionary) -> void:
 		_res_speed_lbl.text = "Snelheidsscore: %d%% (%.2f m/s / %.1f km/u) · afstand: %.2f m · tijd: %.1f s" % [
 			spd_pct, eff_ms, eff_ms * 3.6, float(res.get("clearance_m", 0.0)), elapsed
 		]
+	elif str(res.get("kind", "dock")) == "tack":
+		_res_speed_lbl.text = "Min-snelheidsscore: %d%% (min %.2f m/s · eind %.2f m/s) · gem. verlijeren: %.1f° · tijd: %.1f s" % [
+			spd_pct, eff_ms, float(res.get("speed_ms", 0.0)), float(res.get("angle_deg", 0.0)), elapsed
+		]
 	else:
 		var along_v := float(res.get("along_err_m", -1.0))
 		var along_txt := (" · mikpunt: %.1f m" % along_v) if along_v >= 0.0 else ""
@@ -731,7 +805,6 @@ func _show_result_panel(res: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	var dt := clampf(delta, 0.0, 0.05)
-	eigen.update(dt, practice_mode and not paused)
 
 	if practice_mode:
 		if not paused:
@@ -783,6 +856,15 @@ func _process(delta: float) -> void:
 	effects.update_effects(env, camera.position, phys.pos, boat_dir, float(last_out["speed"]), phys.vy, float(last_out["gust"]), eff_dt)
 
 	_controls_panel.update_state(phys, input_state, detector)
+	var cur_id := str(autopilot.definition.get("id", "")) if autopilot != null else ""
+	if _hogerwal_widget != null:
+		_hogerwal_widget.visible = (cur_id == "M11") and (not practice_mode)
+		if _hogerwal_widget.visible and dock_checker != null:
+			_hogerwal_widget.update_live(phys, env, dock_clearance, dock_checker.zone["center"], _dock_dir, _tack_done_any)
+	if _overstag_widget != null:
+		_overstag_widget.visible = (cur_id == "M06")
+		if _overstag_widget.visible:
+			_overstag_widget.update_live(_tack_stats(), not practice_mode)
 	var clr_txt := ("  ·  " + dock_clearance.format_status()) if (dock_clearance != null and dock_clearance.last_clearance_m < INF) else ""
 	if practice_mode:
 		_progress_bar.value = 0.0
@@ -984,6 +1066,23 @@ func _build_ui() -> void:
 	_controls_panel.offset_top = 16
 	_controls_panel.offset_bottom = 302
 	root_ctrl.add_child(_controls_panel)
+
+	# Rechtsonder het bedieningspaneel: context-widgets voor M11 (Hogerwal-analyse) en M06 (Overstag-analyse + 1–5★)
+	_hogerwal_widget = HogerwalWidget.new()
+	_hogerwal_widget.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_hogerwal_widget.offset_left = -296
+	_hogerwal_widget.offset_right = -16
+	_hogerwal_widget.offset_top = 312
+	_hogerwal_widget.visible = false
+	root_ctrl.add_child(_hogerwal_widget)
+
+	_overstag_widget = OverstagWidget.new()
+	_overstag_widget.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_overstag_widget.offset_left = -296
+	_overstag_widget.offset_right = -16
+	_overstag_widget.offset_top = 312
+	_overstag_widget.visible = false
+	root_ctrl.add_child(_overstag_widget)
 
 	# Rechtsonder (boven de afspeelbalk): Compacte Coach-box voor "Nu jij!"-modus
 	_coach_panel = PanelContainer.new()

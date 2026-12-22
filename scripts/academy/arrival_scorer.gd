@@ -47,6 +47,8 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	var jetty_half_len := maxf(1.0, float(m.get("jetty_half_len", 14.0)))
 	var tack_required := bool(m.get("tack_required", false))
 	var tack_done := bool(m.get("tack_done", true))
+	var end_twa_abs := float(m.get("end_twa_abs_deg", -1.0))
+	var post_tack_lee := float(m.get("post_tack_lee_deg", -1.0))
 
 	# Effectieve aankomstsnelheid (combineert botsing, loodrechte snelheid en 75% van langs-snelheid)
 	var eff_ms := maxf(impact_ms, maxf(normal_ms, speed_ms * 0.75))
@@ -158,6 +160,14 @@ static func score_dock(m: Dictionary) -> Dictionary:
 		elif along_err_m > 1.5:
 			tips.append("%.1f m uit het midden (binnen WSA 3). Voor WSA 4: binnen ±1,5 m!" % along_err_m)
 
+	if wal == "hoger" and end_twa_abs >= 0.0:
+		if end_twa_abs > 46.0:
+			tips.append("Eindhoek (%.0f°) is nog erg ruim — curve iets scherper naar de wind (20°–35°) zodat een zijvlaag je niet de steiger in blaast." % end_twa_abs)
+		elif end_twa_abs > 36.0:
+			tips.append("Mooie sliplijn (%.0f°). Tip: curve op lage snelheid nog iets scherper (22°–32°) voor maximale vlaagveiligheid." % end_twa_abs)
+	if wal == "hoger" and post_tack_lee > 10.0:
+		tips.append("Na de overstag verlijerde je vrij sterk (%.1f°). Houd druk in het grootzeil, fok kort bak en roer recht tijdens aanspringen." % post_tack_lee)
+
 	if tips.is_empty():
 		tips.append("Alles klopte: superzacht aangekomen, nette hoek en exact op afstand!")
 
@@ -232,6 +242,103 @@ static func score_mob(m: Dictionary) -> Dictionary:
 		"angle_err_deg": 0.0,
 		"angle_deg": 0.0,
 		"clearance_m": dist_m,
+		"elapsed_s": elapsed_s,
+		"tips": tips,
+	}
+
+
+## Beoordeelt een overstag-manoeuvre (M06) op 1 t/m 5 sterren + WSA 1–4 + concrete tips.
+## Gebaseerd op de 33-varianten 6-DOF overstag-analyse op plas.json.
+static func score_tack(m: Dictionary) -> Dictionary:
+	var tack_done := bool(m.get("tack_done", false))
+	var gybe_hit := bool(m.get("gybe_hit", false))
+	var min_spd := maxf(0.0, float(m.get("min_spd_ms", 0.0)))
+	var end_spd := maxf(0.0, float(m.get("end_spd_ms", 0.0)))
+	var avg_lee := maxf(0.0, float(m.get("avg_lee_deg", 0.0)))
+	var max_rud := clampf(absf(float(m.get("max_rudder", 0.5))), 0.0, 1.0)
+	var max_trim_x := absf(float(m.get("max_trim_x", 0.0)))
+	var elapsed_s := maxf(0.0, float(m.get("elapsed_s", 0.0)))
+
+	# Snelheidsscore (0..100%) op basis van minimumsnelheid tijdens de wending (optimaal >= 0,68 m/s).
+	var speed_score := clampi(int(round(clampf(min_spd / 0.72, 0.0, 1.0) * 100.0)), 0, 100)
+
+	var wsa := 1
+	var stars := 1
+	var tips: Array[String] = []
+
+	if not tack_done:
+		wsa = 1
+		stars = 1
+		tips.append("De overstag is nog niet voltooid — stuur rustig door de wind naar de andere boeg.")
+	else:
+		# Puntenmodel (0..5) direct uit de 6-DOF analyse:
+		var pts := 0.0
+		if min_spd >= 0.66:
+			pts += 2.0
+		elif min_spd >= 0.55:
+			pts += 1.3
+		elif min_spd >= 0.38:
+			pts += 0.7
+		else:
+			tips.append("Je viel te ver terug in snelheid (min. %.2f m/s). Bouw eerst vaart op en houd druk in het grootzeil." % min_spd)
+
+		if avg_lee <= 7.5:
+			pts += 1.5
+		elif avg_lee <= 10.5:
+			pts += 1.0
+		elif avg_lee <= 13.5:
+			pts += 0.5
+		else:
+			tips.append("Veel verlijeren (gem. %.1f°). Houd de fok korter bak en het roer kaarsrecht tijdens aanspringen." % avg_lee)
+
+		if max_rud <= 0.75:
+			pts += 0.8
+		elif max_rud <= 0.90:
+			pts += 0.4
+		else:
+			tips.append("Vol roer gebruikt (%.0f%%) — dat remt en verdubbelt je verlijeren! Ideaal is ~45–60%%." % (max_rud * 100.0))
+
+		if max_trim_x <= 0.25:
+			pts += 0.7
+		elif max_trim_x <= 0.45:
+			pts += 0.3
+		else:
+			tips.append("Gewicht te ver voor- of achterin (%.0f%%): dat kost 1,3–1,4 m hoogte! Blijf in het midden." % (max_trim_x * 100.0))
+
+		if gybe_hit:
+			pts -= 1.5
+			tips.append("Ongewenste gijp tijdens de wending gedetecteerd!")
+
+		if pts >= 4.4:
+			wsa = 4; stars = 5
+		elif pts >= 3.4:
+			wsa = 3; stars = 4
+		elif pts >= 2.3:
+			wsa = 2; stars = 3
+		elif pts >= 1.3:
+			wsa = 2; stars = 2
+		else:
+			wsa = 1; stars = 1
+
+	if end_spd < 0.85 and tack_done:
+		tips.append("Eindsnelheid na aanspringen (%.2f m/s) kan hoger: spring het grootzeil rustig aan en 2 s later de fok." % end_spd)
+	if tips.is_empty():
+		tips.append("Top overstag: rustig roer, gewicht in het midden, weinig verlijeren en goed op vaart gebleven!")
+
+	return {
+		"kind": "tack",
+		"stars": stars,
+		"wsa_level": wsa,
+		"wsa_label": str(WSA_LABELS[wsa]),
+		"summary": str(WSA_DESC[wsa]),
+		"speed_score_pct": speed_score,
+		"eff_speed_ms": min_spd,
+		"speed_ms": end_spd,
+		"normal_speed_ms": 0.0,
+		"impact_ms": 0.0,
+		"angle_err_deg": avg_lee,
+		"angle_deg": avg_lee,
+		"clearance_m": 0.0,
 		"elapsed_s": elapsed_s,
 		"tips": tips,
 	}

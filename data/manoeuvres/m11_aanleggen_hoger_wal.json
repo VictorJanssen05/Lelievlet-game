@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "hoger",
     "label": "Steiger (Hogerwal)",
-    "offset_from_start": [-17.92, 17.88],
+    "offset_from_start": [-15.08, 15.50],
     "dir": [0.7071, 0.7071],
     "normal": [0.7071, -0.7071],
     "side": "port",
@@ -19,7 +19,7 @@
     "bow_either_way": true,
     "max_angle_deg": 55.0
   },
-  "korte_uitleg": "Begin recht onder het oranje mikpunt midden op de steiger, vaar aan de wind weg, maak een vloeiende overstag (met aanspringen!) en leg met een rustige sliplanding op ~5 cm voor het mikpunt stil.",
+  "korte_uitleg": "Begin recht onder het oranje mikpunt midden op de steiger, vaar aan de wind weg, maak een strakke overstag met minimaal verlijeren (COMBO) en curve op lage snelheid iets scherper naar ~26° met de wind (vlaagveilig!) tot je op ~5 cm voor het mikpunt stil ligt.",
   "start_setup": {
     "wind_speed": 4.8,
     "wind_from_deg": 225.0,
@@ -34,7 +34,7 @@
   "stappen": [
     {
       "t_start": 0.0,
-      "t_end": 7.3,
+      "t_end": 4.3,
       "titel": "1. Onder mikpunt wegvaren",
       "tekst": "Je start recht benedenwinds van het oranje mikpunt midden op de steiger. Vaar aan de wind (~50°) weg richting je overstagpunt zodat je straks ruim op de goede boeg kunt terugzeilen naar het mikpunt.",
       "camera_preset": "tactiekbord",
@@ -44,36 +44,36 @@
       ]
     },
     {
-      "t_start": 7.3,
-      "t_end": 21.3,
-      "titel": "2. Overstag & aanspringen",
-      "tekst": "Maak een rustige overstag: grootzeil op druk, fok killend bij, rustig roer (~45–56%) en gewicht in het midden. Fok kort bak, dan roer kaarsrecht, fok killend over, grootzeil aanspringen en 2 s later de fok aanspringen.",
+      "t_start": 4.3,
+      "t_end": 16.3,
+      "titel": "2. Overstag (minimaal verlijeren)",
+      "tekst": "Optimale COMBO-overstag: grootzeil op druk (0,22), rustig roer (0,55), fok kort bak (-18°) — dat geeft -44% minder drift en +0,88 m extra hoogte! Dan roer recht, fok killend over en aanspringen (+1,2 s fok).",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Rustig roer · Kort fok bak · Roer recht + aanspringen (+2 s fok)",
+      "controls_hint": "mBak 0,22 · bak -18° · roer 0,55 · roer recht + aanspringen",
       "demo_actions": [
-        {"type": "tack", "dir": 1.0, "target_twa_deg": -50.0, "sheet": 0.22, "jib_sheet": 0.22, "bak_until_twa": -24.0}
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -50.0, "sheet": 0.22, "jib_sheet": 0.22, "bak_until_twa": -18.0, "main_bak": 0.22, "rud_p0": 0.56, "rud_p1": 0.55, "bak_min_t": 0.6, "main_dur": 2.5, "jib_delay": 1.2, "jib_dur": 2.0, "jib_start": 0.42}
       ]
     },
     {
-      "t_start": 21.3,
-      "t_end": 31.3,
+      "t_start": 16.3,
+      "t_end": 26.3,
       "titel": "3. Sliplanding & afremmen",
-      "tekst": "Koers recht op het oranje mikpunt af (~50° → ~40° met de wind). Rem geleidelijk af door de zeilen killend bij te houden zodat je met weinig verlijeren langzaam vaart verliest.",
+      "tekst": "Koers op het oranje mikpunt af (~50° → ~34°). Rem geleidelijk af met killende zeilen; omdat de vaartwind wegvalt, komt de schijnbare wind (AWA) ruimer in en kun je steeds iets scherper varen.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Sliplijn naar mikpunt · Geleidelijk killend afremmen",
+      "controls_hint": "Sliplijn naar mikpunt · Schijnbare wind ruimer → scherper",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": -50.0, "twa_end_deg": -40.0, "sheet_start": 0.25, "sheet_end": 0.85, "jib_sheet_start": 0.25, "jib_sheet_end": 0.82, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": -50.0, "twa_end_deg": -34.0, "sheet_start": 0.25, "sheet_end": 0.85, "jib_sheet_start": 0.25, "jib_sheet_end": 0.82, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
-      "t_start": 31.3,
-      "t_end": 45.3,
-      "titel": "4. Stil bij mikpunt (5 cm)",
-      "tekst": "Kom heel rustig en zonder te botsen stil te liggen pal vóór het oranje mikpunt — 5 cm tussen boeg en steiger! (WSA 1: steiger · WSA 2: ±6 m · WSA 3: ±3 m · WSA 4: ±1,5 m).",
+      "t_start": 26.3,
+      "t_end": 36.3,
+      "titel": "4. Curve & stil (5 cm)",
+      "tekst": "Curve rustig iets scherper door naar ~26° met de wind (vlaagveilig: zelfs een +40% zijvlaag duwt je niet de steiger in!) en stop op 5 cm vóór het oranje mikpunt. (WSA 1: steiger · WSA 2: ±6 m · WSA 3: ±3 m · WSA 4: ±1,5 m).",
       "camera_preset": "stuurman",
-      "controls_hint": "Stoppen vóór mikpunt (5 cm!) · Zwaard op → Fok → Grootzeil",
+      "controls_hint": "Scherp (~26°, vlaagveilig!) · Stoppen 5 cm vóór mikpunt",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": -40.0, "twa_end_deg": -37.0, "sheet_start": 0.85, "sheet_end": 1.00, "jib_sheet_start": 0.82, "jib_sheet_end": 1.00, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": -34.0, "twa_end_deg": -24.0, "sheet_start": 0.85, "sheet_end": 1.00, "jib_sheet_start": 0.82, "jib_sheet_end": 1.00, "jib_mode": "normal", "board": 1.0}
       ]
     }
   ],
