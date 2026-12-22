@@ -331,7 +331,7 @@ func update_visual(dt: float) -> void:
 	# Niet door de kar of de vlet heen lopen
 	site.losse_blokken = []
 	loods.werk_bij(dt)
-	if kar_d < -8.0 and not loods.vrij:
+	if (kar_d < -8.0 or droog and vast) and not loods.vrij:
 		var half := 2.75 if vast else 1.4
 		site.losse_blokken = [{"name": "kar", "a0": MaasgroepSite.SLIP_A - 1.0, "a1": MaasgroepSite.SLIP_A + 1.0, "d0": kar_d - half, "d1": kar_d + half}]
 	var hand := MaasgroepSite.QUAY_H + 0.98
