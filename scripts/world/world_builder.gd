@@ -221,6 +221,7 @@ func _build_vegetation(shore_only := false) -> void:
 		var bu := Vector2(sl["as"][0][0], sl["as"][0][1])
 		var bi := Vector2(sl["as"][1][0], sl["as"][1][1])
 		vrij.append([bu - (bi - bu).normalized() * 15.0, bi + (bi - bu).normalized() * 60.0, 9.0])
+	vrij.append_array(site.havens.kaal())
 	bos = Bos.new()
 	bos.zet(self, lake, site, vrij, _make_sway_mat(0.010, "res://shaders/terrein/boomkaart.gdshader"))
 	if not shore_only:
@@ -285,6 +286,12 @@ func _build_vegetation(shore_only := false) -> void:
 				continue
 			var k := 0.8 + env.rnd() * 0.5
 			reed_xforms.append(Transform3D(Basis(Vector3.UP, env.rnd() * TAU).scaled(Vector3(k, k, k)), Vector3(x, lake.ground_h(x, z, s) - 0.1, z)))
+
+	# geen riet langs de kades van de jachthavens; pas hier weghalen, dan blijft de toevalsreeks gelijk
+	var kaal := site.havens.kaal()
+	reed_xforms = reed_xforms.filter(func(t: Transform3D) -> bool:
+		var p := Vector2(t.origin.x, t.origin.z)
+		return not kaal.any(func(v: Array) -> bool: return Geometry2D.get_closest_point_to_segment(p, v[0], v[1]).distance_to(p) < v[2]))
 
 	var reed_mm := MultiMesh.new()
 	reed_mm.transform_format = MultiMesh.TRANSFORM_3D

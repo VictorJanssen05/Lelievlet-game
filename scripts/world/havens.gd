@@ -85,6 +85,21 @@ func bij(x: float, z: float) -> Array:
 	return _botsing.get(_vak(x, z), [])
 
 
+## Waar geen bomen en riet horen: [[van, tot, straal]] langs de kades en rond de boten op de kant.
+func kaal() -> Array:
+	var uit: Array = []
+	for k: Array in kades:
+		uit.append([k[0], k[1], 3.0])
+	for b: Dictionary in boten:
+		if b["wal"] == 1:
+			var c := capsule(b)
+			uit.append([c["a"], c["b"], float(c["r"]) + 2.5])
+	if not woonboot.is_empty():
+		var w := capsule(woonboot)
+		uit.append([w["a"], w["b"], float(w["r"]) + 3.0])
+	return uit
+
+
 ## Hoogte van het steigerdek op (x, z), of NAN als hier geen steiger ligt.
 func deck_h(x: float, z: float) -> float:
 	var p := Vector2(x, z)
