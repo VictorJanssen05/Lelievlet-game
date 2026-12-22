@@ -14,7 +14,6 @@ var sun := DirectionalLight3D.new()
 var light: Daylight
 var builder: BoatBuilder
 var boat: Dictionary
-var ready_to_sail := false
 var opacity := 0.0
 var trim := {"sheet": 0.16, "jib_sheet": 0.21, "crew_count": 3, "auto_hike": true,
 	"board": 1.0, "main_hoist": 1.0, "jib_hoist": 1.0, "jib_mode": "normal",
@@ -23,7 +22,10 @@ var trim := {"sheet": 0.16, "jib_sheet": 0.21, "crew_count": 3, "auto_hike": tru
 	"touch_rudder": false, "touch_rudder_val": 0.0}
 
 
-func _ready() -> void:
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+
+
+func bouw(laden: Laadscherm) -> void:
 	add_child(camera)
 	add_child(sun)
 	add_child(water)
@@ -63,7 +65,7 @@ func _ready() -> void:
 	phys.init_geometry(model)
 	phys.reset_state(START.x, START.z, COURSE)
 	phys.u = 2.45
-	await get_tree().process_frame
+	await laden.stap(2, 10, "Kralingse Plas inladen")
 	lake.load_from_file("res://data/plas.json")
 	env.wind_base_from = COURSE + deg_to_rad(54)
 	env.wind_from = env.wind_base_from
@@ -74,20 +76,21 @@ func _ready() -> void:
 	env.golf_at_cb = lake.golf_at
 	lake.rebuild_fetch(env.wind_base_from)
 	env.rebuild_waves()
+	await laden.stap(3, 10, "Water en golven voorbereiden")
 	water.setup(env, lake, dir, Color.WHITE)
+	schedule_water(false)
 	var hull := HullInterior.new()
 	if hull.build(phys.hydro.vol):
 		water.set_hull(hull)
-	await get_tree().process_frame
+	await laden.stap(4, 10, "Vlet optuigen")
 	var opts := {"logo": true, "crew": true, "fsi": true, "helm_look": SailorStore.load_look()}
 	opts.merge(Vloot.opties(Vloot.gekozen()), true)
 	boat = builder.build_lelievlet(opts)
 	add_child(boat.group)
-	await get_tree().process_frame
+	await laden.stap(5, 10, "Oevers opbouwen")
 	var shore := WorldBuilder.new()
 	add_child(shore)
-	shore.build_all(env, lake, builder, true)
-	ready_to_sail = true
+	await shore.build_all(env, lake, builder, true, laden.stap.bind(6, 10, "Bomen en gebouwen plaatsen"))
 
 
 func schedule_water(draw: bool) -> void:
@@ -110,7 +113,7 @@ func advance(dt: float) -> void:
 		phys.pos.z = START.z
 		water.clear_wake()
 	var t := env.sim_time
-	opacity = smoothstep(0.0, 0.65, t) * smoothstep(0.0, 2.5, LEG - (phys.pos.x - START.x))
+	opacity = smoothstep(0.0, 2.5, LEG - (phys.pos.x - START.x))
 	if t > 2.0:
 		opacity *= smoothstep(0.0, 2.5, phys.pos.x - START.x)
 	boat.group.transform = phys.get_boat_transform()

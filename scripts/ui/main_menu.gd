@@ -15,6 +15,9 @@ var _instellingen: InstellingenUi
 var _terug_naar: Callable      # waar "Terug" heen gaat
 
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+var _traag := 0
+var _stil := false
 const MenuVaart := preload("res://scripts/ui/menu_vaart.gd")
 var _vaart: MenuVaart
 var _frame: TextureRect
@@ -28,7 +31,32 @@ func _ready() -> void:
 	PadController.start(get_tree())
 	Grafisch.pas_scherm_toe()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_process(false)
+	set_process_unhandled_input(false)
 	_build_background()
+	var laden: Laadscherm
+	if Laadscherm.actief:
+		laden = Laadscherm.new()
+		add_child(laden)
+		await laden.stap(1, 10, "Lelievlet voorbereiden")
+		_vaart = MenuVaart.new()
+		_view.add_child(_vaart)
+		await _vaart.bouw(laden)
+		# Laat de shaders en de waterbuffers hun eerste beelden maken vóór de knoppen verschijnen.
+		var traag := true
+		for i in 3:
+			var begin := Time.get_ticks_msec()
+			_vaart.advance(FRAME_TIME)
+			_vaart.schedule_water(true)
+			_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await laden.stap(7 + i, 10, "Eerste beeld opbouwen")
+			# De eerste shadercompilatie zegt weinig over de normale beeldtijd.
+			if i > 0 and Time.get_ticks_msec() - begin < 120:
+				traag = false
+		_stil = traag
+		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_vaart.schedule_water(false)
+		_frame.modulate.a = 1.0
 	_home = _build_home()
 	add_child(_home)
 	# De ene kolom blijft met beide assen van de D-pad bedienbaar.
@@ -49,6 +77,14 @@ func _ready() -> void:
 	_sub.visible = false
 	_instellingen = InstellingenUi.maak(self)
 	_instellingen.gesloten.connect(func() -> void: _first_button.grab_focus())
+	if laden != null:
+		_home.hide()
+		await laden.stap(10, 10, "Klaar")
+		laden.hide()
+		laden.queue_free()
+		_home.show()
+	set_process(true)
+	set_process_unhandled_input(true)
 	_first_button.grab_focus.call_deferred()
 	if NetClient.melding != "":
 		open_samen()
@@ -74,9 +110,6 @@ func _build_background() -> void:
 	_frame.texture = _view.get_texture()
 	_frame.resized.connect(_fit_view)
 	_fit_view()
-	if DisplayServer.get_name() != "headless":
-		_vaart = MenuVaart.new()
-		_view.add_child(_vaart)
 
 
 func _fit_view() -> void:
@@ -85,10 +118,17 @@ func _fit_view() -> void:
 
 
 func _process(delta: float) -> void:
-	if _vaart == null or not _vaart.ready_to_sail:
+	if _vaart == null or _stil:
 		return
 	# Alleen renderen op een menuframe, inclusief de spiegeling en golfbuffers.
 	var paused := _screen.visible or _instellingen.is_open() or (DisplayServer.get_name() != "headless" and get_window().mode == Window.MODE_MINIMIZED)
+	# Alleen langdurig trage animatie stilzetten. Een losse laadpiek telt niet.
+	_traag = _traag + 1 if not paused and delta > 0.090 else 0
+	if _traag >= 4:
+		_stil = true
+		_vaart.schedule_water(false)
+		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
 	if not paused:
 		_elapsed += delta
 	var draw := not paused and _elapsed >= FRAME_TIME

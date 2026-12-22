@@ -24,6 +24,9 @@ var _remote := ""
 var _base := RELEASE
 
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+
+
 func _ready() -> void:
 	print("Lelievlet versie: ", _read("res://version.txt").strip_edges())
 	var args := OS.get_cmdline_user_args()
@@ -308,6 +311,10 @@ static func _size(path: String) -> int:
 
 
 func _start_game() -> void:
+	if Laadscherm.actief:
+		var laden := Laadscherm.new()
+		add_child(laden)
+		await laden.stap(0, 10, "Hoofdmenu laden")
 	var tree := get_tree()
 	var own_scene := scene_file_path   # de opstarter zelf; elke andere scène (menu of spel) = gestart
 	tree.change_scene_to_file(GAME_SCENE)
