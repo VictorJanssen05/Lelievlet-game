@@ -264,15 +264,6 @@ func update(dt: float) -> void:
 func aanwijzing() -> Dictionary:
 	var xf: Transform3D = mode.node.global_transform
 	if not aan_boord:
-		var w = mode.main.walker
-		if plank_uit and w != null and w.on_foot and not w.swim:
-			var mid := (float(PLANK_X[0]) + float(PLANK_X[1])) * 0.5
-			var voet: Vector3 = xf * Vector3(mid, 0.0, plank_zij * (AvontuurBuilder.breed(AvontuurBuilder.s_van(mid)) + PLANK_L))
-			var l := _naar_lokaal(w.p)
-			var uit := l.z * plank_zij - (AvontuurBuilder.breed(AvontuurBuilder.s_van(mid)) + PLANK_L)
-			var vlet: Dictionary = w.instap()     # een vlet die dichterbij ligt gaat voor
-			if absf(l.x - mid) < 0.8 and uit > -1.2 and uit < 0.15 and (vlet.is_empty() or absf(uit) + 0.5 < float(vlet["romp"])):
-				return {"key": Toetsen.naam("loop_voor"), "text": "Loop over de loopplank aan boord van de Avontuur", "pos": voet + Vector3(0, 1.7, 0), "act": Callable()}
 		return {}
 	if bij_wiel():
 		return {"key": "Enter", "text": "Stuurwiel pakken", "pos": xf * (AvontuurStuurhut.WIEL + Vector3(0.05, 0.6, 0)), "act": Callable()}
