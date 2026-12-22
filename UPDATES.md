@@ -49,6 +49,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Publiceren gooit de download niet meer eerst weg
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat was er:** na de bouw van de crashfix stond er vanaf ongeveer 22:04 UTC geen download online. Het script gooide de oude release weg en mocht de nieuwe niet maken (403): `main` was tijdens de bouw verdergegaan en `release.yml` was daar gewijzigd. Dat kon pas gebeuren doordat bouwen sinds vanavond worden afgemaakt.
+- **Oplossing:** de release `nieuwste` blijft staan en krijgt nieuwe bestanden, `versie.txt` als laatste. De tag `nieuwste` schuift daardoor niet meer mee; de gebouwde commit staat in de tekst van de release en in `versie.txt`.
+- **Bestanden:** `.github/workflows/release.yml`.
+- **Getest:** het script met een nagemaakte `gh`, met en zonder bestaande release.
+
 ### 2026-12-22 — Echte omgeving van de Kralingse Plas 
 - **Gemeten op een RTX 3080, 4K-scherm, begrensd op 60 fps:** alle niveaus halen 60 (Ultra in de haven 59, daar is de processor de rem). De videokaart doet er 4 tot 10 ms per beeld over, hooguit 0,7 ms meer dan met de oude omgeving. Videogeheugen +110 MB, laden 13 tot 17 in plaats van 7 tot 9 s. Zelf meten: `godot --path . res://tools/meting/start.tscn -- --stop --niveau=1`.
 - **Pipeline `tools/omgeving/`:** haalt 3D BAG, AHN, BGT, luchtfoto en Poly Haven op en schrijft `data/omgeving/*.bin` (20 MB). Volgorde: `haal` → `maak_grond` → `maak_gebouwen` → `maak_groen` → `maak_texturen` → `maak_bouwwerken`. Bronnen en licenties: `ONDERZOEK-KAART.md`.

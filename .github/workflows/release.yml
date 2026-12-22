@@ -147,7 +147,13 @@ jobs:
           else
             echo "::warning::De installer van de server is niet gelukt en staat niet bij deze download"
           fi
-          gh release delete nieuwste --yes --cleanup-tag || true
-          gh release create nieuwste build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck build/versie.txt "${extra[@]}" \
-            --target "$GITHUB_SHA" --title "Lelievlet – nieuwste versie" --latest \
-            --notes "Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
+          # De release blijft bestaan en krijgt nieuwe bestanden; versie.txt als laatste, want daar kijkt het spel naar.
+          # Niet eerst weggooien en opnieuw maken op deze commit: is main intussen verder en is dit bestand daar gewijzigd,
+          # dan weigert GitHub dat (403) en is er helemaal geen download meer.
+          titel="Lelievlet – nieuwste versie"
+          uitleg="Automatisch gebouwd uit main (${GITHUB_SHA::7}). Windows: zip uitpakken, Lelievlet.exe dubbelklikken. Daarna werkt het spel zichzelf bij bij elke start. Een eigen server voor Samen zeilen: Lelievlet-Server-Setup.exe, uitleg in SERVER-LEESMIJ.txt."
+          gh release view nieuwste >/dev/null 2>&1 || gh release create nieuwste --latest --title "$titel" --notes "$uitleg"
+          gh release upload nieuwste --clobber build/Lelievlet-Windows.zip build/Lelievlet-Linux.zip build/Lelievlet.pck "${extra[@]}"
+          [ ${#extra[@]} -gt 0 ] || gh release delete-asset nieuwste Lelievlet-Server-Setup.exe --yes || true      # een oude server past niet bij dit spel
+          gh release upload nieuwste --clobber build/versie.txt
+          gh release edit nieuwste --latest --title "$titel" --notes "$uitleg"
