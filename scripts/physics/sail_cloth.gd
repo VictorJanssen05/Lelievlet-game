@@ -150,7 +150,7 @@ func _reset_mainsail_geometry(ang: float, piekeval: float, outhaul: float) -> vo
 			var top := d_pt.lerp(c_pt, u)
 			var base_p := bot.lerp(top, v)
 			var prof := sin(PI * pow(u, 0.82)) * sin(PI * clampf(v * 0.85 + 0.12, 0.05, 0.95))
-			pos[k] = base_p + n_dir * (camber * prof)
+			pos[k] = base_p if j == 0 or j == nv else base_p + n_dir * (camber * prof)
 			prev_pos[k] = pos[k]
 			node_vel[k] = Vector3.ZERO
 			pinned[k] = 1 if (i == 0 or j == 0 or j == nv) else 0
@@ -168,7 +168,7 @@ func _reset_jib_geometry(ang: float) -> void:
 	if n_dir.z * (1.0 if ang >= 0.0 else -1.0) < 0.0:
 		n_dir = -n_dir
 	for j in range(nv + 1):
-		var v := minf(float(j) / float(nv), 0.985)
+		var v := minf(float(j) / float(nv), ModelData.JIB_TOP)
 		for i in range(nu + 1):
 			var u := float(i) / float(nu)
 			var k := j * stride + i
@@ -327,14 +327,14 @@ func step_cloth(
 	else:
 		# Pin jib luff (i=0) along forestay
 		for j in range(nv + 1):
-			var v := minf(float(j) / float(nv), 0.985)
+			var v := minf(float(j) / float(nv), ModelData.JIB_TOP)
 			var luff_p := jib_tack.lerp(jib_head, v)
 			pos[j * stride] = luff_p
 			prev_pos[j * stride] = luff_p
 		# Top head vertex (j=nv) stays tightly near forestay head
 		for i in range(1, nu + 1):
 			var u := float(i) / float(nu)
-			var head_p := jib_tack.lerp(jib_head, 0.985) + Vector3(-0.04 * u, -0.02 * u, 0.0)
+			var head_p := jib_tack.lerp(jib_head, ModelData.JIB_TOP) + Vector3(-0.04 * u, -0.02 * u, 0.0)
 			pos[nv * stride + i] = head_p
 			prev_pos[nv * stride + i] = head_p
 		# Jib lead car fore/aft (0=forward/full foot, 1=aft/flat foot)

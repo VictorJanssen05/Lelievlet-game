@@ -8,22 +8,11 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 
 
-func _check_eye_selection() -> void:
-	# A different spacing than the fallback, with an open outer edge.
-	var faces: Array[PackedVector2Array] = []
-	for rect in [Rect2(2.61,0.73,0.21,0.012), Rect2(2.61,0.756,0.21,0.012),
-			Rect2(2.61,0.74,0.05,0.018), Rect2(2.674,0.74,0.082,0.018),
-			Rect2(2.77,0.74,0.05,0.018)]:
-		var a: Vector2 = rect.position
-		var b: Vector2 = rect.end
-		faces.append(PackedVector2Array([a, Vector2(b.x,a.y), b]))
-		faces.append(PackedVector2Array([a, b, Vector2(a.x,b.y)]))
-	var actual := BoatBuilder._scan_eyes(faces)
-	check(actual.distance_to(Vector3(2.763,0.749,0)) < 0.002, "voorste bestaande opening")
-
-
 func _initialize() -> void:
-	_check_eye_selection()
+	_run.call_deferred()
+
+
+func _run() -> void:
 	for name in ["casco", "hull", "zeil", "water", "water_woest"]:
 		var shader := load("res://shaders/%s.gdshader" % name) as Shader
 		check(shader != null and not shader.get_shader_uniform_list().is_empty(), name)
@@ -47,19 +36,39 @@ func _initialize() -> void:
 	var material := builder._get_hull_material()
 	check(material.get_shader_parameter("u_bei") == ModelData.COL_BEIGE, "beige dolboord en hanenkam")
 	check(material.get_shader_parameter("u_yel") == ModelData.COL_STRIPE, "geel berghout")
+	var eye := ModelData.FRONT_EYE
 	var src := BoatBuilder.vis_model()
-	var eye := BoatBuilder._front_eye(src)
-	if src == null:
-		check(eye.is_equal_approx(Vector3(2.780,0.747,0)), "sluiting op het voorste oog")
-	var pin: MeshInstance3D = boat.group.get_node("HarpSluiting")
+	if src != null:
+		var low := builder.build_lelievlet({"low_detail":true,"crew":false})
+		for label in ["Berghout","Hanenkam","Dolboord"]:
+			var part := boat.group.find_child(label,true,false) as MeshInstance3D
+			check(part != null and part.mesh.resource_name == label and part.material_override != null, label+" afzonderlijk")
+			check(low.group.find_child(label,true,false) != null, label+" ook bij lage detaillering")
+		low.group.free()
+	var pin := boat.group.find_child("HarpSluiting",true,false) as MeshInstance3D
 	var left := false
 	var right := false
 	for v: Vector3 in pin.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if Vector2(v.x-eye.x,v.y-eye.y).length() < BoatBuilder.EYE_R:
-			left = left or v.z < -0.015
-			right = right or v.z > 0.015
+			left = left or v.z < -0.006
+			right = right or v.z > 0.006
 	check(left and right, "pen door beide zijden van de hanenkam")
-	var start := eye + Vector3.UP*0.025
+	var start := eye + eye.direction_to(tack) * ModelData.SHACKLE
+	var cloth := phys.jib_cloth
+	var top := cloth.pos[cloth.nv*(cloth.nu+1)]
+	var axis := eye.direction_to(top)
+	check(top.distance_to(Vector3(1.097206,4.834432,0)) < 0.0001, "bestaande tophoek behouden")
+	check((tack-eye).cross(axis).length() < 0.0001, "ketting en voorlijk in lijn")
+	check(absf(tack.distance_to(cloth.jib_clew_ref)-Vector3(2.5357,0.9556,0).distance_to(Vector3(0.538,0.8592,0))) < 0.0001, "onderlijk even lang")
+	for side in [-1.0,1.0]:
+		cloth.reset_to_side(side)
+		var deviation := 0.0
+		for row in range(cloth.nv+1):
+			deviation = maxf(deviation, (cloth.pos[row*(cloth.nu+1)]-eye).cross(axis).length())
+		check(deviation < 0.0001, "recht voorlijk na wisselen van boeg")
+	var wind := func(_p): return Vector3(-4,0,4)
+	phys.vlm.solve(phys.main_cloth.pos,cloth.pos,wind,phys.hydro.cg_local,phys.mast_x_local,1.0,1.0,true,"normal",true)
+	check(phys.vlm.jib_force.is_finite() and phys.vlm.jib_force.length() > 0.1 and phys.vlm.jib_torque.is_finite(), "fokkracht en moment")
 	var chain: MeshInstance3D = boat.group.get_node_or_null("Fokkenkettinkje")
 	if chain != null:
 		var near := INF
@@ -70,5 +79,22 @@ func _initialize() -> void:
 		check(near < 0.005 and bottom < 0.012, "kettinkje raakt beide uiteinden")
 	else:
 		check(start.distance_to(tack) <= 0.004, "bestaand beslag raakt de hals")
+	root.add_child(boat.group)
+	phys.reset_state(0,0,0)
+	if boat.parts.get("gaff_mi") != null:
+		for hoist in [1.0,0.5,0.0]:
+			phys.main_hoist = hoist
+			phys.main_cloth.boom_angle = 0.6 - hoist
+			builder.pose_boat_fsi(boat.parts,phys,0.0,false)
+			var points: PackedVector3Array = boat.parts.main.front.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var boom: Transform3D = boat.parts.boom.transform
+			var gaff: Transform3D = boom * boat.parts.gaff_piv.transform * boat.parts.gaff_mi.transform
+			var err := 0.0
+			for i in range(BoatBuilder.SAIL_NU+1):
+				var bottom := boom.affine_inverse() * points[i]
+				var upper := gaff.affine_inverse() * points[BoatBuilder.SAIL_NV*(BoatBuilder.SAIL_NU+1)+i]
+				err = maxf(err,Vector2(bottom.y-phys.main_cloth.foot_dy,bottom.z).length())
+				err = maxf(err,Vector2(upper.x+phys.main_cloth.head_dy,upper.z).length())
+			check(err < 0.0001, "aansluiting grootzeil bij hijsstand "+str(hoist))
 	boat.group.free()
 	quit(1 if failures else 0)

@@ -53,106 +53,26 @@ func _get_hull_material() -> ShaderMaterial:
 
 ## Het zichtbare 3D-model (data/lelievlet_3d.json, gemaakt door tools/build_vlet_3dm.py). Eenmalig ingelezen en
 ## gedeeld door alle boten. Zonder dat bestand valt de bouwer terug op de onderdelen uit lelievlet.json.
-static var _vis_model: ModelData = null
-static var _vis_tried: bool = false
-
-
 static var _tuig: Dictionary = {}
 static var _jib_corners: Array[Vector3] = []
 static var _fok_chain: ArrayMesh
 
 
-# Local coordinates in metres, +X towards the stem. The old mesh has
-# a solid plate. The same centres drive the openings and shackle.
-const EYES: Array[Vector2] = [Vector2(2.630,0.749), Vector2(2.705,0.748), Vector2(2.780,0.747)]
-const EYE_R := 0.0065
-static var _bow_eye := Vector3.ZERO
-static var _plate_mat: ShaderMaterial
+static var _dolboord: Material
+static var _hanenkam: Material
+static var _vis_model: ModelData
+static var _vis_tried := false
+const EYES := ModelData.EYES
+const EYE_R := ModelData.EYE_R
 
 
-# Find an existing drilling in the detailed metal fitting before adding
-# openings. Only consider enclosed gaps in its side projection.
-static func _existing_eye(vm: ModelData) -> Vector3:
-	if vm == null:
-		return Vector3.ZERO
-	var sf := vm.get_part_surfaces("vfit", Vector3.ZERO, VIS_NERF["vfit"])
-	if sf.is_empty():
-		return Vector3.ZERO
-	var mesh: ArrayMesh = sf.mesh
-	var faces: Array[PackedVector2Array] = []
-	for i in mesh.get_surface_count():
-		if sf["keys"][i] != 16:
-			continue
-		var arr := mesh.surface_get_arrays(i)
-		var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		for k in range(0,idx.size(),3):
-			var a := pts[idx[k]]
-			if a.x < 2.54 or a.x > 2.87 or a.y < 0.67 or a.y > 0.83 or absf(a.z) > 0.035:
-				continue
-			var b := pts[idx[k+1]]
-			var c := pts[idx[k+2]]
-			if maxf(absf(b.z),absf(c.z)) > 0.035:
-				continue
-			faces.append(PackedVector2Array([Vector2(a.x,a.y),Vector2(b.x,b.y),Vector2(c.x,c.y)]))
-	if faces.is_empty():
-		return Vector3.ZERO
-	return _scan_eyes(faces)
-
-
-static func _scan_eyes(faces: Array[PackedVector2Array]) -> Vector3:
-	# Rasterize at 1 mm. Look for voids bounded horizontally and vertically.
-	var mask := Image.create_empty(330,120,false,Image.FORMAT_L8)
-	mask.fill(Color.BLACK)
-	var offset := Vector2(2.54,0.69)
-	for tri in faces:
-		var a := (tri[0]-offset)*1000.0
-		var b := (tri[1]-offset)*1000.0
-		var c := (tri[2]-offset)*1000.0
-		if absf((b-a).cross(c-a)) < 0.01:
-			continue
-		var lo := a.min(b).min(c).floor().max(Vector2.ZERO)
-		var hi := a.max(b).max(c).ceil().min(Vector2(329,119))
-		for y in range(int(lo.y),int(hi.y)+1):
-			for x in range(int(lo.x),int(hi.x)+1):
-				if Geometry2D.point_is_inside_triangle(Vector2(x,y),a,b,c):
-					mask.set_pixel(x,y,Color.WHITE)
-	var best := Vector3.ZERO
-	for y in range(20,105):
-		var last := -1
-		for x in 330:
-			if mask.get_pixel(x,y).r < 0.5:
-				continue
-			if last >= 0 and x-last >= 8 and x-last <= 25:
-				var mid := (last+x) >> 1
-				var top := y
-				var bottom := y
-				while top < 119 and mask.get_pixel(mid,top).r < 0.5:
-					top += 1
-				while bottom > 0 and mask.get_pixel(mid,bottom).r < 0.5:
-					bottom -= 1
-				if top < 119 and bottom > 0 and top-bottom >= 8 and top-bottom <= 25:
-					var centre := offset + Vector2(mid,(top+bottom)*0.5)*0.001
-					if centre.x > best.x and centre.x > 2.65:
-						best = Vector3(centre.x,centre.y,0)
-			last = x
-	return best
-
-
-static func _front_eye(vm: ModelData) -> Vector3:
-	if _bow_eye == Vector3.ZERO:
-		_bow_eye = _existing_eye(vm)
-	var front: Vector2 = EYES.back()
-	return _bow_eye if _bow_eye != Vector3.ZERO else Vector3(front.x,front.y,0)
-
-
-static func _shackle(eye: Vector3) -> ArrayMesh:
+static func _shackle(eye: Vector3, direction: Vector3) -> ArrayMesh:
 	# A transverse pin through the eye and a bow over the plate.
 	var path := [eye + Vector3.BACK*0.021, eye + Vector3.FORWARD*0.021]
 	var arch := []
 	for i in 25:
 		var angle := PI*i/24.0
-		arch.append(eye + Vector3(0,0.025*sin(angle),0.018*cos(angle)))
+		arch.append(eye + direction * (ModelData.SHACKLE * sin(angle)) + Vector3.BACK * (0.018 * cos(angle)))
 	return SailArt.buizen([path,arch],0.0026)
 
 
@@ -194,9 +114,10 @@ func _build_lacing(parts: Dictionary, boom_node: Node3D, gaff_mi: MeshInstance3D
 	bm.mesh = SailArt.buizen(SailArt.marlsteek(xs, fdy + oog, 0.025))
 	bm.material_override = mat
 	boom_node.add_child(bm)
+	parts["marl_boom"] = bm
 	# gaff (r 24 mm): gaff mesh frame has the axis along local y, the sail under it at local -x
 	if gaff_mi != null:
-		var y0 := lo / cos(g_ang)
+		var y0 := lo / cos(g_ang) - hdy * tan(g_ang)
 		var ys := []
 		for f in SailArt.oog_t(gl):
 			ys.append(y0 + f * gl)
@@ -209,6 +130,8 @@ func _build_lacing(parts: Dictionary, boom_node: Node3D, gaff_mi: MeshInstance3D
 		gm.mesh = SailArt.buizen([in_gaffel])
 		gm.material_override = mat
 		gaff_mi.add_child(gm)
+		parts["marl_gaff"] = gm
+		parts["marl_origin"] = y0
 	# mast: lacing from the tack up to the throat of the sail. Mast in the boom frame (from the model):
 	# centre 18 mm behind mast-x and r 39 mm just above the gooseneck, 9 mm and r 35 mm under the hounds.
 	var ty := throat_y + lo * tan(g_ang) - hdy / cos(g_ang)
@@ -236,9 +159,7 @@ static func tuig() -> Dictionary:
 			if d is Dictionary:
 				_tuig = (d as Dictionary).get("tuig", {"_leeg": true})
 				var hp: Array = d.get("zeilen", {}).get("fok", {}).get("hoekpunten_xz", [])
-				if hp.size() == 3:
-					for point in hp:
-						_jib_corners.append(Vector3(float(point[0]) - 2.85, float(point[1]) - 0.291, 0.0))
+				_jib_corners = ModelData.jib_geometry(hp)
 		if _tuig.is_empty():
 			_tuig = {"_leeg": true}
 	return _tuig
@@ -247,9 +168,10 @@ static func tuig() -> Dictionary:
 static func vis_model() -> ModelData:
 	if not _vis_tried:
 		_vis_tried = true
-		var m := ModelData.new()
-		if m.load_from_file("res://data/lelievlet_3d.json"):
-			_vis_model = m
+		if FileAccess.file_exists("res://data/lelievlet_3d.json"):
+			var loaded_model := ModelData.new()
+			if loaded_model.load_from_file("res://data/lelievlet_3d.json"):
+				_vis_model = loaded_model
 	return _vis_model
 
 
@@ -326,13 +248,6 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 	for i in range(keys.size()):
 		var k: int = keys[i]
 		var m := BoatMaterials.voor_palet(k)
-		if k == 16:
-			if _plate_mat == null:
-				_plate_mat = _get_hull_material().duplicate()
-				_plate_mat.set_shader_parameter("u_plate",true)
-				_front_eye(src)
-				_plate_mat.set_shader_parameter("u_drill",_bow_eye == Vector3.ZERO)
-			m = _plate_mat
 		if k == 14:
 			m = BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur)
 		if k == 0 and part_name != "vhull" and part_name != "vhull_lo":
@@ -346,6 +261,36 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 			var vm := vis_model()
 			(m as ShaderMaterial).set_shader_parameter("u_anti", float(vm.meta.get("antifoulY", 0.019)))
 		mi.set_surface_override_material(i, m if m != null else _get_part_material(0.1))
+	# Each removable part owns a mesh and independent material. Reuse
+	# across the fleet without sharing beige paint with the interior.
+	var trim: Dictionary = sf["trim"].duplicate()
+	if part_name == "vhull_lo":
+		# The simplified hull omits the bow plate. Reuse the actual
+		# plate and pin so the forestay still terminates on the hull.
+		var fittings: Dictionary = src.get_part_surfaces("vfit",pivot,VIS_NERF["vfit"]).get("trim",{})
+		for key in ["Hanenkam","HarpSluiting"]:
+			if fittings.has(key):
+				trim[key] = fittings[key]
+	for key in trim:
+		var item := MeshInstance3D.new()
+		item.name = key
+		item.mesh = trim[key]
+		match key:
+			"Berghout":
+				item.material_override = BoatMaterials.haal("berghout_geel")
+			"Dolboord":
+				if _dolboord == null:
+					_dolboord = BoatMaterials.haal("casco_binnen").duplicate()
+					_dolboord.resource_name = "Dolboord"
+				item.material_override = _dolboord
+			"Hanenkam":
+				if _hanenkam == null:
+					_hanenkam = BoatMaterials.haal("casco_binnen").duplicate()
+					_hanenkam.resource_name = "Hanenkam"
+				item.material_override = _hanenkam
+			"HarpSluiting":
+				item.material_override = BoatMaterials.haal("beslag")
+		mi.add_child(item)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi
 
@@ -654,6 +599,8 @@ static func shape_sail(sail_data: Dictionary, side_sign: float, camber: float, f
 			var z := side_sign * camber * prof
 			if flap_amt > 0.0:
 				z += flap_amt * 0.16 * sin(t * 15.0 + u * 9.0 - v * 4.0) * u * (1.0 - v * 0.5)
+			if not is_tri and (j == 0 or j == SAIL_NV or i == 0):
+				z = 0.0
 			verts[k] = Vector3(x, y, z)
 	_update_sail_buffers(sail_data, verts)
 
@@ -674,7 +621,7 @@ static func shape_jib(sail_data: Dictionary, angle: float, side_sign: float, cam
 	verts.resize((SAIL_NU + 1) * (SAIL_NV + 1))
 	for j in range(SAIL_NV + 1):
 		var v := float(j) / float(SAIL_NV)
-		var vv := minf(v, 0.985)
+		var vv := minf(v, ModelData.JIB_TOP)
 		for i in range(SAIL_NU + 1):
 			var u := float(i) / float(SAIL_NU)
 			var k := j * (SAIL_NU + 1) + i
@@ -842,12 +789,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	var mast_x := float(mm.get("mastX", 0.895))
 	var mast_top := float(mm.get("mastFoot", -0.17)) + float(mm.get("mastLen", 5.388))
-	var boom_y := 0.95
-	var boom_len := float(mm.get("boomLen", 2.88))
-	var gaff_len := float(mm.get("gaffLen", 2.84))
 	var tg := tuig()
-	if vis_model() != null:
-		boom_y = float(tg.get("giek_y", boom_y))
+	var boom_y := float(tg.get("giek_y", 1.027))
 	var stem_arr: Array = mm.get("stem", [2.855, 0.754, 0.0])
 	var stem := Vector3(float(stem_arr[0]), float(stem_arr[1]), float(stem_arr[2]))
 
@@ -921,25 +864,16 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	if bm_mi != null:
 		boom_node.add_child(bm_mi)
 
-	var throat_y := (float(mm.get("mastFoot", -0.17)) + float(mm.get("mastLen", 5.388)) * 0.71) - boom_y
-	var g_ang := deg_to_rad(54.0)
-	var throat := [0.06, throat_y]
-	var peak := [0.06 - cos(g_ang) * (gaff_len - 0.1), throat_y + sin(g_ang) * (gaff_len - 0.1)]
-	var tack := [0.07, 0.05]
-	var clew := [-(boom_len - 0.12), 0.06]
-	if vis_model() != null:
-		# Same rig as the sail physics (data/vlet_physics.json "tuig"): sail on the boom, under the gaff,
-		# luff a little aft of the mast for the lacing line.
-		throat_y = float(tg.get("gaffel_y", 3.597)) - boom_y
-		g_ang = deg_to_rad(float(tg.get("gaffel_hoek_gr", 47.7)))
-		var lo := float(tg.get("voorlijk_achter_mast", 0.10))
-		var fdy := float(tg.get("onderlijk_boven_giek", 0.028))
-		var ty := throat_y + lo * tan(g_ang) - float(tg.get("bovenlijk_onder_gaffel", 0.027)) / cos(g_ang)
-		var gl := float(tg.get("gaffel_lengte", 2.54))
-		tack = [-lo, fdy]
-		clew = [-float(tg.get("giek_lengte_achter_mast", 2.77)), fdy]
-		throat = [-lo, ty]
-		peak = [-lo - cos(g_ang) * gl, ty + sin(g_ang) * gl]
+	var throat_y := float(tg.get("gaffel_y", 3.597)) - boom_y
+	var g_ang := deg_to_rad(float(tg.get("gaffel_hoek_gr", 47.7)))
+	var lo := float(tg.get("voorlijk_achter_mast", 0.10))
+	var fdy := float(tg.get("onderlijk_boven_giek", 0.028))
+	var ty := throat_y + lo * tan(g_ang) - float(tg.get("bovenlijk_onder_gaffel", 0.027)) / cos(g_ang)
+	var gl := float(tg.get("gaffel_lengte", 2.54))
+	var tack := [-lo, fdy]
+	var clew := [-float(tg.get("giek_lengte_achter_mast", 2.77)), fdy]
+	var throat := [-lo, ty]
+	var peak := [-lo - cos(g_ang) * gl, ty + sin(g_ang) * gl]
 	# Gaff (rotates with physical gaff_twist_rad for FSI mainsail)
 	var gaff_piv := Node3D.new()
 	gaff_piv.position = Vector3(0.0, throat_y, 0.0)
@@ -1124,14 +1058,14 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var jib_h := jib_t.lerp(Vector3(mast_x + 0.04, mast_top - 0.1, 0.0), 0.97)
 	var jc0 := Vector3(1.25, 0.95, 0.0)
 	if _jib_corners.size() == 3:
-		var old_tack := jib_t
 		jib_t = _jib_corners[0]
+		jib_h = _jib_corners[1]
 		jc0 = _jib_corners[2]
-		# Preserve the non-FSI head position at the 0.985 luff sample.
-		jib_h += (old_tack - jib_t) * (0.015 / 0.985)
-	if not low_detail:
+	if not low_detail or vm != null:
+		var eye := ModelData.FRONT_EYE
+		var direction := eye.direction_to(jib_t)
 		if _fok_chain == null:
-			var start := _front_eye(vm) + Vector3.UP*0.025
+			var start := eye + direction * ModelData.SHACKLE
 			_fok_chain = _links(start, jib_t) if start.distance_to(jib_t) > 0.004 else ArrayMesh.new()
 		if _fok_chain.get_surface_count() > 0:
 			var chain := MeshInstance3D.new()
@@ -1139,11 +1073,12 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 			chain.mesh = _fok_chain
 			chain.material_override = BoatMaterials.haal("beslag")
 			group.add_child(chain)
-			var shackle := MeshInstance3D.new()
-			shackle.name = "HarpSluiting"
-			shackle.mesh = _shackle(_front_eye(vm))
-			shackle.material_override = chain.material_override
-			group.add_child(shackle)
+			if vm == null:
+				var shackle := MeshInstance3D.new()
+				shackle.name = "HarpSluiting"
+				shackle.mesh = _shackle(eye, direction)
+				shackle.material_override = chain.material_override
+				group.add_child(shackle)
 	# Opgerolde fok-bundel op het voordek (zichtbaar tijdens/na oprollen)
 	var jroll_len := maxf(0.9, (jib_t.x - 0.12) - (mast_x + 0.12))
 	var jroll_piv := Node3D.new()
@@ -1242,7 +1177,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 
 	parts["boom"] = boom_node
 	parts["main"] = main_sail
-	if vis_model() != null and not low_detail:
+	if not low_detail:
 		_build_lacing(parts, boom_node, gaff_mi, tg, throat_y, g_ang)
 
 	# Lijnen die met giek en gaffel meebewegen (grootschoot, piek- en klauwval)
@@ -1412,12 +1347,23 @@ static func _panel_pressure_color(dp_lee: float, luff: float, backwind: float, s
 	return Color(0.10, 0.52, 0.35).lerp(Color(0.18, 0.96, 0.45), lift_t)
 
 
-static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: SailVLM, panel_offset: int, heatmap_blend: float, hoist: float = 1.0) -> void:
+static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: SailVLM, panel_offset: int, heatmap_blend: float, hoist: float = 1.0, spars: Dictionary = {}) -> void:
 	# Smoothly upsample FSI cloth node grid (cloth.nu x cloth.nv) onto the 14x12 visual sail mesh + per-panel VLM pressure colors!
 	var c_nu := cloth.nu
 	var c_nv := cloth.nv
 	var c_stride := c_nu + 1
 	var c_pos := cloth.pos
+	var fixed_edges := not spars.is_empty()
+	var foot_frame := Transform3D.IDENTITY
+	var head_frame := Transform3D.IDENTITY
+	var h0 := 0.0
+	var foot_length := 0.0
+	if fixed_edges:
+		foot_frame = spars["boom"].transform
+		head_frame = foot_frame * spars["gaff_piv"].transform * spars["gaff_mi"].transform
+		var elev := PI * 0.5 - float(spars["gaff_mi"].rotation.z)
+		h0 = cloth.luff_off / cos(elev) - cloth.head_dy * tan(elev)
+		foot_length = c_pos[0].distance_to(c_pos[c_nu])
 
 	# First build panel color grid (c_nu x c_nv)
 	var p_cols: Array[Color] = []
@@ -1456,6 +1402,15 @@ static func _update_fsi_sail_mesh(sail_data: Dictionary, cloth: SailCloth, vlm: 
 				var foot := c_pos[i0].lerp(c_pos[i0 + 1], tu)
 				verts[k_v] = foot.lerp(verts[k_v], maxf(hoist, 0.03))
 
+			if fixed_edges:
+				# Apply only the difference between raised and displayed spar
+				# positions. Keep the solved belly while lowering or reefing.
+				var foot := foot_frame * Vector3(-cloth.luff_off-u_f*foot_length,cloth.foot_dy,0)
+				var head := head_frame * Vector3(-cloth.head_dy,h0+u_f*cloth.gaff_len,0)
+				var old_foot := c_pos[i0].lerp(c_pos[i0+1],tu)
+				var old_head := c_pos[c_nv*c_stride+i0].lerp(c_pos[c_nv*c_stride+i0+1],tu)
+				var lift := maxf(hoist,0.03) if hoist < 0.999 else 1.0
+				verts[k_v] += foot.lerp(head,v_f) - old_foot.lerp(old_head,v_f*lift)
 			# Smooth bilinear color interpolation across adjacent VLM panels
 			var pfu := clampf(u_f * float(c_nu) - 0.5, 0.0, float(c_nu - 1))
 			var pfv := clampf(v_f * float(c_nv) - 0.5, 0.0, float(c_nv - 1))
@@ -1628,6 +1583,15 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			var elev := float(parts["gaff_base_ang"]) + lerpf(-0.18, 0.14, phys.piekeval)
 			elev = lerpf(0.04, elev, phys.main_hoist)
 			parts["gaff_mi"].rotation.z = PI * 0.5 - elev
+			var cloth := phys.main_cloth
+			if parts.has("marl_gaff"):
+				var first := cloth.luff_off / cos(elev) - cloth.head_dy * tan(elev)
+				parts["marl_gaff"].position.y = first - float(parts["marl_origin"])
+			if parts.has("marl_boom"):
+				var span := cloth.boom_len - cloth.luff_off
+				var ratio := cloth.pos[cloth.nu].distance_to(cloth.pos[0]) / span
+				parts["marl_boom"].scale.x = ratio
+				parts["marl_boom"].position.x = cloth.luff_off * (ratio - 1.0)
 
 	# Rudder & Centreboard
 	var rud_piv: Node3D = parts["rud"]
@@ -1662,7 +1626,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 				(jbands[jbi] as MeshInstance3D).visible = jroll_clamped >= (0.45 if jbi == 0 else 0.80)
 	var jib_node: Node3D = parts["jib"]["node"]
 	jib_node.visible = not (show_jroll and jroll_clamped >= 0.96)
-	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend, phys.main_hoist)
+	_update_fsi_sail_mesh(parts["main"], phys.main_cloth, phys.vlm, 0, hm_blend, phys.main_hoist, parts if parts.get("gaff_mi") != null else {})
 	_update_fsi_sail_mesh(parts["jib"], phys.jib_cloth, phys.vlm, phys.vlm.n_main, hm_blend, phys.jib_hoist)
 
 	# Live Jib Sheet Rope to movable fairlead car

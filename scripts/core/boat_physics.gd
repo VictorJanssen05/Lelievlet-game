@@ -242,10 +242,11 @@ func init_geometry(model: ModelData) -> void:
 	# above the sheet lead on the gunwale, so the sheet pulls the leech down instead of only aft.
 	var fok_cfg: Dictionary = cfg.get("zeilen", {}).get("fok", {})
 	var hp: Array = fok_cfg.get("hoekpunten_xz", [])
-	if hp.size() == 3:
-		jib_t = Vector3(float(hp[0][0]) - 2.85, float(hp[0][1]) - 0.291, 0.0)
-		jib_h = Vector3(float(hp[1][0]) - 2.85, float(hp[1][1]) - 0.291, 0.0)
-		jib_c = Vector3(float(hp[2][0]) - 2.85, float(hp[2][1]) - 0.291, 0.0)
+	var corners := ModelData.jib_geometry(hp)
+	if not corners.is_empty():
+		jib_t = corners[0]
+		jib_h = corners[1]
+		jib_c = corners[2]
 	jib_cloth.init_jib(6, 5, jib_t, jib_h, jib_c)
 	var oog: Array = tuig.get("fokleioog", [])
 	if oog.size() == 3:
