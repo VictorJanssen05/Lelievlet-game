@@ -1,4 +1,4 @@
-# Deze tests moeten slagen voordat de bouw op GitHub een download uitgeeft (.github/workflows/release.yml).
+# Deze tests draait GitHub na elke push (.github/workflows/tests.yml). Ze houden de download niet tegen.
 # Nieuwe test? Zet hem er op een eigen regel bij: naam zonder .gd, en ongeveer hoeveel seconden hij duurt.
 # De tijden zijn alleen om het werk eerlijk te verdelen over de bouwcomputers (tools/draai_tests.sh).
 test_sail 127
@@ -40,3 +40,4 @@ test_naamfilter 2
 test_profiel 2
 test_schade 38
 test_mijn_vlet_spel 31
+test_boxpalen 10

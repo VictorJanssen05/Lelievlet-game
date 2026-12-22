@@ -49,6 +49,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — De download wacht niet meer op alle tests
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat is er veranderd:** voor een nieuwe download draait alleen nog een korte controle (start het spel, crasht het niet), tegelijk met het maken van het spel. Alle tests uit `tests/bouw.txt` en samen zeilen lopen ernaast in `tests.yml`, verdeeld over zeven computers. De installer van de losse server komt een paar minuten later bij de download; tot dan staat de vorige er, en die werkt zichzelf bij. Doel: een download na 2 à 3 minuten.
+- **Let op voor teamgenoten:** een rode test houdt een versie dus **niet** meer tegen. Kijk na je push bij Actions of "Tests" groen is, en herstel het snel als dat niet zo is.
+- **Bestanden:** `.github/workflows/release.yml`, nieuw `.github/workflows/tests.yml`, `tests/bouw.txt` (ook `test_boxpalen`).
+
 ### 2026-12-23 — Versies heten voortaan 10.1, 10.2, 10.3
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (bouwen en downloaden)
