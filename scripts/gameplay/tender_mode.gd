@@ -23,6 +23,7 @@ var best_wheelie := 0.0
 var steer_cmd := 0.0
 var trim_cmd := 0.4
 var best_air := 0.0
+var _uit: Variant = null          # samen zeilen: hier sta je straks aan wal, zodra de server je uit de RIB laat
 var _prev := {}                   # waar je vandaan kwam (te voet of in de vlet)
 var _cap_t := 0.0
 var _t := 0.0
@@ -63,8 +64,6 @@ func setup(m: Node) -> void:
 	_build_hud()
 	_build_sound()
 	net = main.net
-	if net != null:
-		return
 	prompts = InteractPrompts.new()
 	add_child(prompts)
 	prompts.setup(main, self)
@@ -74,9 +73,7 @@ func setup(m: Node) -> void:
 ## De oproeptoets: alleen in Vrij rondzeilen.
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and Toetsen.code(ev) == KEY_F6:
-		if net != null:
-			net.vraag_rib(not driving)
-		elif driving:
+		if driving:
 			_despawn()
 		else:
 			_spawn_and_board()
@@ -89,10 +86,6 @@ func handle_key(ev: InputEventKey) -> bool:
 		return true
 	var code := Toetsen.code(ev)
 	if code == KEY_ENTER:
-		if net != null:
-			if driving:
-				net.vraag_rib(false)
-			return driving
 		if driving:
 			_leave()
 			return true
@@ -126,6 +119,10 @@ func launch_from_shed() -> void:
 		return
 	var l := site.rib_launch()
 	var p: Vector2 = l["p"]
+	if net != null:
+		net.vraag_rib("water")
+		_flash("De RIB ligt in het haventje naast het hoofdgebouw. Loop erheen en stap in met Enter.")
+		return
 	rib.reset_state(p.x, p.y, float(l["hdg"]), 0.0)
 	rib.trim = 0.4
 	throttle_cmd = 0.0
@@ -142,6 +139,8 @@ func launch_from_shed() -> void:
 func retrieve() -> void:
 	if not active or driving:
 		return
+	if net != null:
+		net.vraag_rib("weg")
 	active = false
 	node.visible = false
 	_flash("De RIB is opgeruimd; de Mariner hangt weer op de bok.")
@@ -153,6 +152,9 @@ func _spawn_and_board() -> void:
 	var on_foot: bool = w != null and w.on_foot
 	var ref: Vector3 = w.p if on_foot else ph.pos
 	_prev = {"on_foot": on_foot, "p": ref, "hdg": w.hdg if on_foot else ph.get_compass_heading()}
+	if net != null:
+		net.vraag_rib("in")
+		return
 	var spot := _find_spot(ref)
 	rib.reset_state(spot.x, spot.y, _out_heading(spot), 0.02)
 	rib.trim = 0.4
@@ -163,6 +165,9 @@ func _spawn_and_board() -> void:
 
 
 func _board() -> void:
+	if net != null and not net.op_rib():
+		net.vraag_rib("in")      # zodra de server het goedvindt: _net_beeld
+		return
 	var w = main.walker
 	var ph = main.phys
 	if w != null:
@@ -208,12 +213,24 @@ func _leave() -> void:
 		_flash("Te ver van de steiger of de kant: vaar er tot ~2 m naartoe.")
 		return
 	var bv: Vector2 = best
+	if net != null:
+		_uit = bv
+		net.vraag_rib("uit")
+		return
+	_stap_uit(bv)
+
+
+func _stap_uit(bv: Vector2) -> void:
+	var w = main.walker
 	_exit_driving()
 	w._to_foot(Vector3(bv.x, 0.0, bv.y), atan2(bv.x - rib.pos.x, -(bv.y - rib.pos.z)))
 	_flash("De RIB blijft hier liggen. Enter bij de RIB = weer instappen.")
 
 
 func _despawn() -> void:
+	if net != null and net.op_rib():
+		net.vraag_rib("weg")
+		return
 	_exit_driving()
 	active = false
 	node.visible = false
@@ -224,7 +241,8 @@ func _despawn() -> void:
 		w._to_foot(_prev["p"], float(_prev["hdg"]))
 	else:
 		w.on_foot = false
-		w.moor = null
+		if net == null or not net.droog:
+			w.moor = null
 		main.cam_dist = 12.0
 
 
@@ -284,18 +302,30 @@ func bediening() -> Dictionary:
 ## In- en uitstappen zoals de server het ziet.
 func _net_beeld() -> void:
 	var ik := net.op_rib()
-	if ik == driving:
-		return
-	active = ik
-	node.visible = ik
-	if ik:
-		trim_cmd = 0.4
-		best_air = 0.0
-		_achter_het_stuur()
-		_flash("Je vaart de RIB. W = gas, A/D = sturen, Q/E = motor trimmen. Enter = terug in je vlet")
-	else:
-		_exit_driving()
-		main.cam_dist = 12.0
+	if ik != driving:
+		if ik:
+			trim_cmd = rib.trim
+			best_air = 0.0
+			active = true
+			if _prev.is_empty():
+				_prev = {"on_foot": main.walker.on_foot, "p": main.walker.p, "hdg": main.walker.hdg}
+			_uit = null
+			_board()
+			_flash("Je vaart de RIB. W = gas, A/D = sturen, Q/E = motor trimmen. Enter = uitstappen bij de kant")
+		elif _uit != null:
+			_stap_uit(_uit)
+			_uit = null
+		else:
+			_despawn()
+	active = net.rib_standen.has(net.mijn_id)
+	node.visible = active
+	if active and not ik:
+		var s := net.kijk_rib(net.mijn_id)
+		NetProtocol.zet_rib(rib, s)
+		rib.throttle = 0.0
+		rib.steer = s["steer"]
+		rib.trim = s["trim"]
+		rib.pos.y += main.env.water_height(rib.pos.x, rib.pos.z, main.env.sim_time) - main.env.water_height(rib.pos.x, rib.pos.z, net.kijk_tik * NetProtocol.TIK)
 
 
 func _net_stap(dt: float) -> void:
@@ -442,10 +472,6 @@ func _build_hud() -> void:
 
 
 func _hint_tekst() -> String:
-	return _hint_toetsen().replace("uitstappen bij de kant", "terug in je vlet" if net != null else "uitstappen bij de kant")
-
-
-func _hint_toetsen() -> String:
 	if Pad.actief:
 		return "%s gas · %s achteruit · linkerstick sturen · %s/%s motor trimmen (uitgetrimd + gasstoot = wheelie) · %s uitstappen bij de kant" % [Pad.naam(Pad.TRIGGER_R), Pad.naam(Pad.TRIGGER_L), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_X)]
 	return "%s gas · %s achteruit · %s/%s sturen · %s/%s motor trimmen (uitgetrimd + gasstoot = wheelie) · %s uitstappen bij de kant" % ["rib_gas", "rib_achteruit", "rib_links", "rib_rechts", "rib_trim_in", "rib_trim_uit", "instappen"].map(Toetsen.naam)

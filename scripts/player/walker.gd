@@ -1,7 +1,7 @@
 class_name Walker
 extends Node3D
 ## On foot: walking, swimming, jumping, getting in and out of the boat — ported from the web version (walker.js).
-## Only active in "Vrij rondzeilen" (the other modes start aboard as before). main.gd asks:
+## Only active in "Vrij rondzeilen", alone or together (samen zeilen: scripts/net/net_voet.gd) (the other modes start aboard as before). main.gd asks:
 ##   on_foot            -> true while walking (main skips the sailing keys and follows the walker with the camera)
 ##   focus_point()      -> camera target, follow_yaw() -> camera "behind" angle
 ##   toggle_board()     -> Enter: board when next to your boat, step off when (almost) still next to a jetty or the shore
@@ -41,6 +41,7 @@ var vletten: VletDek = null      # op de afgemeerde vletten staan en lopen
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
 var t := 0.0
+var houding := "stand"        # wat je poppetje doet; samen zeilen zien de anderen dat ook
 
 
 func setup(m: Node, look: Dictionary, active: bool) -> void:
@@ -118,7 +119,7 @@ func _bij_strand(x: float, z: float) -> bool:
 func _rompen(x: float, z: float) -> Array:
 	var ph = main.phys
 	var uit: Array = [MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading(), ph.soort)]
-	uit.append_array((ph.static_obstacles + site.havens.bij(x, z)).filter(func(o: Dictionary) -> bool: return o.has("boot")))
+	uit.append_array((ph.static_obstacles + (ph.obstacles if main.net != null else []) + site.havens.bij(x, z)).filter(func(o: Dictionary) -> bool: return o.has("boot")))
 	if main.tender != null and main.tender.active:
 		var rib: RibPhysics = main.tender.rib
 		var f := Vector2(rib.forward().x, rib.forward().z) * 0.55
@@ -161,6 +162,11 @@ func _boat_dist() -> float:   # distance to the hull centreline of your boat
 
 # ---------------------------------------------------------------- start, board, leave
 func start_on_jetty() -> void:
+	if main.net != null:      # de server kiest een box en legt je boot erin; dan volgt op_steiger
+		if not on_foot:
+			_to_foot(Vector3(site.to_world(site.player_spawn.x, 21.0).x, PIER_DECK, site.to_world(site.player_spawn.x, 21.0).y), hdg)
+		main.net.vraag_steiger()
+		return
 	var pb: Dictionary = haven.vrije_box() if haven != null else site.player_berth
 	var dir: Vector2 = pb["dir"]
 	var b := site.to_world(float(pb["a"]), float(pb["d"]))
@@ -168,10 +174,13 @@ func start_on_jetty() -> void:
 	var bh := atan2(wd.x, -wd.y)
 	main.phys.reset_state(b.x, b.y, bh)
 	moor = {"x": b.x, "z": b.y, "hdg": bh}
+	op_steiger(VlootHaven.wal_bij(site, pb))
+
+
+## Jij op de steiger, op plek w (wereld), je boot ligt ernaast.
+func op_steiger(w: Vector2) -> void:
 	main.input_state["main_hoist"] = 0.0   # afgemeerd liggen de zeilen gestreken
 	main.input_state["jib_hoist"] = 0.0
-	var wal: Vector2 = pb.get("wal", Vector2(site.player_spawn.x, float(pb["d"])))
-	var w := site.to_world(wal.x, wal.y)
 	var langs := -site.u   # gezicht langs de steiger naar de kade, de vloot links of rechts van je
 	_to_foot(Vector3(w.x, PIER_DECK, w.y), atan2(langs.x, -langs.y))
 	if main.hud != null and main.hud.has_method("flash_tip"):
@@ -338,7 +347,7 @@ func roer_opzij(inp: Dictionary) -> void:
 
 
 func _hold_mooring(dt: float) -> void:
-	if moor == null:
+	if moor == null or main.net != null:      # samen zeilen: NetWereld.houd_vast, op dezelfde stappen als de server
 		return
 	var ph = main.phys
 	var k := minf(1.0, dt * 1.5)
@@ -458,6 +467,7 @@ func update(dt: float) -> void:
 	sailor.global_position = p
 	sailor.rotation = Vector3(0.0, PI / 2.0 - hdg, 0.0)
 	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > (WALK_V + RUN_V) * 0.5 else ("walk" if speed > 0.15 else "stand"))))
+	houding = mode
 	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
 	for sc in schepen:
 		sc.onthoud(self)

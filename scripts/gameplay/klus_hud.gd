@@ -1,6 +1,6 @@
 class_name KlusHud
 extends CanvasLayer
-## Beeld bij het klussen: een vizier, onderin een riem met de negen spullen (cijfertoets 1-9) en daarboven wat de plek
+## Beeld bij het klussen: een vizier, onderin een riem met de tien spullen (cijfertoets 1-9 en 0) en daarboven wat de plek
 ## waar je naar kijkt nu nodig heeft, met de stappen en een voortgangsbalk.
 
 const GOUD := Color(1.0, 0.82, 0.36)
@@ -92,7 +92,7 @@ func _init() -> void:
 		chip.color = KlusSpullen.kleur(id)
 		chip.custom_minimum_size = Vector2(0, 8)
 		v.add_child(chip)
-		var l := InstelRegels.tekst("%s  %s" % [OS.get_keycode_string(KlusSpullen.TOETSEN[i]).replace("Minus", "-"), KlusSpullen.kort(id)], 13)
+		var l := InstelRegels.tekst("%s  %s" % [OS.get_keycode_string(KlusSpullen.TOETSEN[i]).replace("Minus", "-").replace("Equal", "=").replace("Backspace", "Bksp"), KlusSpullen.kort(id)], 13)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		riem.add_child(p)
@@ -154,7 +154,9 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 		_deel = f
 		for i in _stappen.size():
 			var nu_stap: int = KlusPlek.Stap.VERVEN if plek.stap == KlusPlek.Stap.GRONDEN else plek.stap
-			_stappen[i].text = ("✓ " if i < nu_stap else "") + str(KlusPlek.NAMEN[KlusPlek.Stap.GRONDEN if i == KlusPlek.Stap.VERVEN and plek.stap == KlusPlek.Stap.GRONDEN else i])
+			var stapnaam := plek.naam(KlusPlek.Stap.GRONDEN if i == KlusPlek.Stap.VERVEN and plek.stap == KlusPlek.Stap.GRONDEN else i)
+			_stappen[i].text = ("✓ " if i < nu_stap else "") + stapnaam
+			_stappen[i].visible = stapnaam != ""
 			_stappen[i].modulate = GROEN if i < nu_stap else (Color.WHITE if i == nu_stap else Color(1, 1, 1, 0.45))
 	elif aan != "":
 		_kleur = GOUD
@@ -163,11 +165,11 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 		_uitleg.text = "%s = klussen · %s = pakken · %s / %s = ander gereedschap · %s = vlet omdraaien · %s = stoppen" % [Pad.naam(Pad.TRIGGER_R),
 			Pad.naam(JOY_BUTTON_X), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_Y), Pad.naam(JOY_BUTTON_B)]
 	else:
-		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of 1-0 = ander gereedschap · F = vlet omdraaien · %s = stoppen" % [
+		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of cijfers = ander gereedschap · F = vlet omdraaien · %s = stoppen" % [
 			Toetsen.naam("gebruiken"), Toetsen.naam("instappen")]
 	if mag != "":
 		_uitleg.text = mag + "\n" + _uitleg.text
 	elif over == 0:
-		_uitleg.text = "De %s is gaaf. Je kunt wel elk stuk opschuren en opnieuw verven.\n" % naam + _uitleg.text
+		_uitleg.text = "De %s is gaaf. Je kunt wel elk stuk opschuren en opnieuw %s.\n" % [naam, "lakken" if naam in LoodsHout.NAMEN else "verven"] + _uitleg.text
 	else:
-		_uitleg.text = "%s: nog %d %s te repareren\n" % [naam, over, "plek" if over == 1 else "plekken"] + _uitleg.text
+		_uitleg.text = "%s: nog %d %s te repareren\n" % [naam.left(1).to_upper() + naam.substr(1), over, "plek" if over == 1 else "plekken"] + _uitleg.text

@@ -9,7 +9,7 @@ extends CanvasLayer
 ##   E      bij het touw van de kar op de helling    -> touw pakken (HellingMode)
 ##   E      bij de verfhoek in de loods           -> klussen in first person (KlusMode)
 ##   Enter  bij elke vlet aan onze steiger, de RIB of de Avontuur        -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
-## Wordt aangemaakt en bijgewerkt door TenderMode (Vrij rondzeilen).
+## Wordt aangemaakt en bijgewerkt door TenderMode (Vrij rondzeilen, ook samen).
 
 const DOOR_R := 2.2
 const MOTOR_R := 1.9

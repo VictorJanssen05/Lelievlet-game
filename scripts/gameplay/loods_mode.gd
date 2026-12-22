@@ -59,7 +59,18 @@ func bezet(i: int) -> int:
 	for l: Dictionary in main.haven.liggers:
 		if int(l.get("loods", -1)) == i:
 			return int(l["i"])
-	return -1
+	var ander := van_ander(i)
+	return main.net.boot_van(ander) if ander != 0 else -1
+
+
+## Samen zeilen: id van de speler die zijn eigen boot op plek i heeft staan, 0 = niemand.
+func van_ander(i: int) -> int:
+	if main.net != null:
+		var eigen: Dictionary = main.net.vloot.get("eigen", {})
+		for id: int in eigen:
+			if id != main.net.mijn_id and int(eigen[id][2]) == i:
+				return id
+	return 0
 
 
 ## Staat de vlet op plek i met zijn spiegel naar voren?
@@ -158,6 +169,11 @@ func haal(i: int) -> void:
 	var laatste := MaasgroepSite.LOODS_PLEKKEN.size() - 1
 	if i != laatste and bezet(laatste) >= 0:
 		main.hud.flash_tip("De %s staat ervoor. Haal die eerst naar buiten." % Vloot.naam(bezet(laatste)), 4.0)
+		return
+	if van_ander(i) != 0:
+		main.hud.flash_tip("Die boot is van %s." % main.net.spelers.get(van_ander(i), {}).get("naam", "een ander"), 4.0)
+		return
+	if h.van_ander():
 		return
 	if h.in_gebruik():
 		main.hud.flash_tip("De kar is bezet: er staat al een vlet op.", 4.0)

@@ -97,6 +97,7 @@ var heave := 0.0
 var roll := 0.0
 var pitch := 0.0
 var speed := 0.0
+var lijn_kracht := Vector3.ZERO   # van buiten (landvasten): x vooruit N, y stuurboord N, z moment N·m (+ = naar stuurboord)
 var obstacles: Array = []         # {a: Vector2, b: Vector2, r: float} (kade, steigers, boten)
 var impact_count := 0
 var last_impact := 0.0            # m/s, snelheid van de laatste botsing
@@ -340,9 +341,9 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	var m_yy := MASS + my
 	var i_zz := iz + jz
 	var det := maxf(m_yy * i_zz - myr * myr, 1.0)
-	var fx := x_hull + (1.0 - THRUST_DED) * thrust + x_rud + x_w + x_c
-	var fy := y_hull + y_rud + y_pw + y_w + y_c
-	var nz := n_hull + n_rud + n_pw + n_w + n_c
+	var fx := x_hull + (1.0 - THRUST_DED) * thrust + x_rud + x_w + x_c + lijn_kracht.x
+	var fy := y_hull + y_rud + y_pw + y_w + y_c + lijn_kracht.y
+	var nz := n_hull + n_rud + n_pw + n_w + n_c + lijn_kracht.z
 	var rhs_v := fy - (MASS + mx) * u * r
 	var rhs_r := nz - myr * u * r
 	u += (fx + (MASS + my) * v * r + myr * r * r) / (MASS + mx) * dt

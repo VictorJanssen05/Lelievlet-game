@@ -142,6 +142,21 @@ static func _plek(staat: Dictionary, uit: Array, w: Dictionary, zaad: int, tijd:
 	uit.append(["plek", nieuw])
 
 
+## De gasbrander op een deuk: de lak erboven verbrandt tot op het staal. true = er veranderde iets.
+static func verbrand(staat: Dictionary, deuk: Dictionary, tijd := 0) -> bool:
+	var q := RompVorm.vec(deuk["p"])
+	var beste := 0.5
+	for i in 5:      # op_huid zoekt op hoogte 0..1: neem de hoogte die bij de deuk past
+		var h := op_huid("rood", q.x, 1.0 if q.z >= 0.0 else -1.0, i / 4.0)
+		var nu := op_huid("rood", q.x, 1.0 if q.z >= 0.0 else -1.0, beste)
+		if not h.is_empty() and (nu.is_empty() or q.distance_to(h[0]) < q.distance_to(nu[0])):
+			beste = i / 4.0
+	var uit := []
+	_plek(staat, uit, {"zone": "rood", "x": q.x, "kant": 1.0 if q.z >= 0.0 else -1.0, "hoog": beste, "r": clampf(float(deuk["r"]) * 0.95, 0.15, 0.24),
+		"soort": "schram", "ernst": 0.95, "hoek": 0.0}, int(deuk["zaad"]) + 7, tijd)
+	return not uit.is_empty()
+
+
 static func diepte(e: float) -> float:
 	return minf(DIEP_MAX, ZICHT * sqrt(maxf(0.0, e) / (PI * VLOEI * PLAAT)))
 

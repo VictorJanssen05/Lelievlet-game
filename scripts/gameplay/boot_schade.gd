@@ -19,11 +19,16 @@ const VAKKEN := SchadeVel.VAKKEN
 const VERS := 5.0                 # s dat nieuwe verf nog nat glanst
 const TIL := 0.003                # m dat het vel van de romp af ligt
 const ZELF_R := 0.17              # m, halve zijde van een plek die je zelf opschuurt
+const HOUT_R := 0.15
+const STOOK_T := 4.0              # s stoken tot het staal gloeit
+const KOEL_T := 16.0              # s tot het weer koud is
+const HEET := 0.35                # vanaf hier geeft het staal mee onder de hamer
 ## kleur, x, kant en klap (m/s) van de oude schrammen op de reservevlet; de meeste aan de kant waar je ruimte hebt
 const OUD := [["rood", 0.9, -1.0, 2.0], ["geel", -0.5, -1.0, 1.4], ["beige", -1.5, -1.0, 1.3], ["rood", 0.0, 1.0, 1.4]]
 const ZONES := SchadeVel.ZONES    # onderdeel van het 3D-model -> kleur
 
 var main: Node
+var hout: LoodsHout                    # giek en riem in de loods: tellen mee als "boot" vanaf LoodsHout.EERSTE
 var plekken: Array[KlusPlek] = []      # van de boot die je nu hebt
 var klust := false                     # plekken hoort bij de vlet waar je aan klust
 var pad := PAD
@@ -42,6 +47,8 @@ var _net_zone: Array = []              # [[eerste driehoek, zone], ...]
 var _net_n := PackedVector3Array()
 var _rng := RandomNumberGenerator.new()
 var _deuk_t := 0.0
+var _hitte := {}                       # nummer van de deuk -> 0..1, alleen tijdens het klussen
+var _gloed := {}                       # nummer van de deuk -> plek
 
 
 func setup(m: Node) -> void:
@@ -51,6 +58,7 @@ func setup(m: Node) -> void:
 	_neem_romp(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	_laad()
 	_oude_vlet()
+	_oud_hout()
 	_wissel(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	main.phys.impact.connect(_klap)
 	if SpelerProfiel.heeft_vlet():
@@ -68,10 +76,24 @@ func _oude_vlet() -> void:
 		maak_schade(float(q[1]) + _rng.randf_range(-0.2, 0.2), q[2], q[3], q[0])
 
 
+## Ook aan de giek en de riem is bij het begin altijd iets te doen.
+func _oud_hout() -> void:
+	for j in LoodsHout.NAMEN.size():
+		_wissel(LoodsHout.EERSTE + j)
+		if open_plekken() > 0:
+			continue
+		for x: float in LoodsHout.OUD[j]:
+			var van := Vector3(x + _rng.randf_range(-0.04, 0.04), 0.6, 0.4)
+			var h := op_romp(van, Vector3(0, -0.6, -0.4).normalized(), 2.0)
+			var k := KlusPlek.maak("lak", h["punt"], h["normaal"], HOUT_R, _rng.randi() % 100000)
+			if _toon(k):
+				plekken.append(k)
+
+
 # ------------------------------------------------------------------ de romp
 ## Reken verder met de romp van boot i: alle vletten hebben dezelfde, de schouwen een andere.
 func _neem_romp(i: int) -> void:
-	var soort := Vloot.soort(i)
+	var soort := LoodsHout.naam(i) if LoodsHout.is_hout(i) else Vloot.soort(i)
 	if soort == _soort:
 		return
 	if _soort != "":
@@ -85,6 +107,9 @@ func _neem_romp(i: int) -> void:
 	_net = null
 	_net_zone = []
 	_net_n = PackedVector3Array()
+	if LoodsHout.is_hout(i):
+		_romp = hout.romp(i)
+		return
 	var g: Node3D = main.haven.groep(i) if main.haven != null else _ouder
 	for naam: String in ZONES:
 		var mi := g.find_child(naam, true, false) as MeshInstance3D
@@ -234,7 +259,14 @@ func maak_schade(x: float, z: float, snelheid: float, zone := "") -> KlusPlek:
 
 # ------------------------------------------------------------------ beeld
 func groep(i: int) -> Node3D:
+	if LoodsHout.is_hout(i):
+		return hout.stuk(i)
 	return main.haven.groep(i) if main.haven != null else (_ouder if i == _boot else null)
+
+
+## Alles waar schade op kan zitten: de hele vloot en het houtwerk.
+func _alles() -> Array:
+	return range(Vloot.BOTEN.size() if main.haven != null else 0) + range(LoodsHout.EERSTE, LoodsHout.EERSTE + LoodsHout.NAMEN.size())
 
 
 ## Hier hangen de schrammen van een vlet aan. De naam hoort bij de romp: zo blijven ze ook in de loods te zien
@@ -266,7 +298,7 @@ func _staat(i: int) -> Dictionary:
 ## Hang alle schrammen aan de goede vlet. Bij overstappen wisselen de 3D-modellen van boot (VlootHaven.wissel).
 func _hang() -> void:
 	var ruimte := PER_BEELD
-	for i: int in (Vloot.BOTEN.size() if main.haven != null else 0):
+	for i: int in _alles():
 		var g := groep(i)
 		if g == null or not _per_boot.has(i) and not g.has_node("vhull_schade"):
 			continue
@@ -334,7 +366,8 @@ func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/schade_plek.gdshader")
-	mat.set_shader_parameter("u_kleur", KlusSpullen.kleur(k.zone))
+	mat.set_shader_parameter("u_kleur", LoodsHout.kleur(LoodsHout.EERSTE + LoodsHout.NAMEN.find(_soort)) if k.hout() else KlusSpullen.kleur(k.zone))
+	mat.set_shader_parameter("u_hout", 1.0 if k.hout() else 0.0)
 	mat.set_shader_parameter("u_zaad", float(k.zaad % 97))
 	mat.set_shader_parameter("u_maat", k.r * 2.0)
 	mat.set_shader_parameter("u_ernst", k.ernst)
@@ -343,7 +376,7 @@ func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
 	mi.name = "Schade"
 	mi.mesh = mesh
 	mi.material_override = mat
-	mi.layers = _lagen
+	mi.layers = 1 if k.hout() else _lagen
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vel.add_child(mi)
 	var e := {"node": mi, "mat": mat, "a": null, "b": null}
@@ -407,6 +440,7 @@ func wijs_aan(k: KlusPlek) -> void:
 # ------------------------------------------------------------------ elk beeldje
 func update(dt: float) -> void:
 	_botsingen()
+	_koel(dt)
 	if not klust:
 		_wissel(main.haven.mijn if main.haven != null else _boot)
 	_hang()
@@ -579,29 +613,71 @@ func _naar_profiel(lijst: Array) -> void:
 		SpelerProfiel.nieuwe_versie()
 
 
-## Duw de deuk bij punt q (boot-lokaal) een stukje uit. Geeft "" (hier zit niets), "bezig" of "klaar".
-func deuk_uit(q: Vector3, dt: float) -> String:
-	if not Vloot.is_eigen(_boot):
+## De deuk van je eigen vlet onder punt q (boot-lokaal), of {}.
+func deuk_bij(q: Vector3) -> Dictionary:
+	if Vloot.is_eigen(_boot):
+		for d: Dictionary in SpelerProfiel.vlet()["deuken"]:
+			if RompVorm.vec(d["p"]).distance_to(q) < float(d["r"]) * 0.8 + 0.05:
+				return d
+	return {}
+
+
+## Hoe heet is het staal hier? 0 = koud, 1 = roodgloeiend.
+func warm(d: Dictionary) -> float:
+	return float(_hitte.get(int(d["id"]), 0.0))
+
+
+## Stook de deuk warm met de gasbrander. De verf verbrandt, dus daarna moet je weer schuren, gronden en verven.
+func stook(q: Vector3, dt: float) -> String:
+	var d := deuk_bij(q)
+	if d.is_empty():
 		return ""
-	var v := SpelerProfiel.vlet()
-	for d: Dictionary in v["deuken"]:
-		var af := RompVorm.vec(d["p"]).distance_to(q)
-		if af > float(d["r"]) * 0.8 + 0.05:
-			continue
-		d["diep"] = float(d["diep"]) - dt * 0.012 * (1.0 - 0.5 * af / float(d["r"]))
-		_deuk_t += dt
-		if float(d["diep"]) < 0.0015:
-			(v["deuken"] as Array).erase(d)
-			SpelerProfiel.tel("reparaties", 1.0)
+	var was := warm(d)
+	_hitte[int(d["id"])] = minf(1.0, was + dt / STOOK_T)
+	if was < 0.3 and warm(d) >= 0.3:
+		_schrijf()
+		if SchadeSysteem.verbrand(SpelerProfiel.vlet(), d, int(Time.get_unix_time_from_system())):
 			SpelerProfiel.nieuwe_versie()
-			_ververs = true
-			return "klaar"
-		if _deuk_t > 0.35:      # de romp opnieuw uitrekenen hoeft niet elk beeldje
-			_deuk_t = 0.0
-			SpelerProfiel.nieuwe_versie()
-			_ververs = true
-		return "bezig"
-	return ""
+			neem_over()
+	return "heet" if was < 1.0 and warm(d) >= 1.0 else "bezig"
+
+
+## Sla de deuk eruit; dat lukt alleen zolang het staal heet is. "" = hier zit niets, "koud", "bezig" of "klaar".
+func deuk_uit(q: Vector3, dt: float) -> String:
+	var d := deuk_bij(q)
+	if d.is_empty():
+		return ""
+	if warm(d) < HEET:
+		return "koud"
+	d["diep"] = float(d["diep"]) - dt * 0.007 * (0.4 + 0.6 * warm(d))
+	_deuk_t += dt
+	if float(d["diep"]) < 0.0015:
+		(SpelerProfiel.vlet()["deuken"] as Array).erase(d)
+		SpelerProfiel.tel("reparaties", 1.0)
+		SpelerProfiel.nieuwe_versie()
+		_ververs = true
+		return "klaar"
+	if _deuk_t > 0.35:      # de romp opnieuw uitrekenen hoeft niet elk beeldje
+		_deuk_t = 0.0
+		SpelerProfiel.nieuwe_versie()
+		_ververs = true
+	return "bezig"
+
+
+## Heet staal koelt af en gloeit: de verbrande plek eroverheen licht op.
+func _koel(dt: float) -> void:
+	for id: int in _hitte.keys():
+		_hitte[id] = float(_hitte[id]) - dt / KOEL_T
+		for d: Dictionary in SpelerProfiel.vlet().get("deuken", []):
+			if int(d["id"]) == id:
+				_gloed[id] = RompVorm.vec(d["p"])
+		if _gloed.has(id):
+			for k: KlusPlek in _beeld:
+				if k.zone == "rood" and k.p.distance_to(_gloed[id]) < 0.25:
+					(_beeld[k]["mat"] as ShaderMaterial).set_shader_parameter("u_hitte", clampf(_hitte[id], 0.0, 1.0))
+		if _hitte[id] <= 0.0:
+			_hitte.erase(id)
+			_gloed.erase(id)
 
 
 ## Alle schade in één keer hersteld, voor wie niet wil klussen.
@@ -625,8 +701,8 @@ func _laad() -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(pad))
 	if not d is Dictionary:
 		return
-	for i in Vloot.BOTEN.size():
-		if SpelerProfiel.heeft_vlet() and i != Vloot.IN_LOODS:
+	for i: int in range(Vloot.BOTEN.size()) + range(LoodsHout.EERSTE, LoodsHout.EERSTE + LoodsHout.NAMEN.size()):
+		if SpelerProfiel.heeft_vlet() and i != Vloot.IN_LOODS and not LoodsHout.is_hout(i):
 			continue
 		var lijst: Array[KlusPlek] = []
 		var ruw: Variant = d.get(str(i), [])

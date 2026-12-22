@@ -1167,12 +1167,12 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		_bouw_fokhals(group, jib_t, vm)
 	# Gestreken fok: het fokkenpakketje op de voorsteven
 	var jroll_piv := FokPakket.maak(roll_mat)
-	jroll_piv.position = Vector3(jib_t.x - 0.17, stem.y + 0.015, 0.0)
+	jroll_piv.position = Vector3(jib_t.x - 0.05, stem.y, 0.0)
 	jroll_piv.visible = false
 	group.add_child(jroll_piv)
 	parts["jib_roll_node"] = jroll_piv
-	parts["jib_roll_x"] = jib_t.x - 0.20
-	parts["jib_roll_y"] = stem.y + 0.03 + FokPakket.MAAT.y
+	parts["jib_roll_x"] = jib_t.x - 0.10
+	parts["jib_roll_y"] = stem.y + FokPakket.HOOG
 	# jib in its own plane: tack at the origin, foot along +x towards the clew, head above
 	var jf := jc0 - jib_t
 	var je1 := jf.normalized()

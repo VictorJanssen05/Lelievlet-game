@@ -18,8 +18,9 @@ func _ready() -> void:
 	_ting.volume_db = -9.0
 	# [laagdoorlaat, hoogdoorlaat, slagen per s]
 	for r: Array in [["p80", 0.55, 0.10, 6.0], ["p120", 0.65, 0.20, 6.0], ["p150", 0.75, 0.30, 6.0], ["p240", 0.85, 0.45, 6.0],
-			["sop", 0.16, 0.03, 3.0], ["water", 0.20, 0.04, 3.0], ["verf", 0.10, 0.03, 2.0]]:
+			["sop", 0.16, 0.03, 3.0], ["water", 0.20, 0.04, 3.0], ["verf", 0.10, 0.03, 2.0], ["brander", 0.32, 0.22, 11.0]]:
 		_klank[r[0]] = _wav(_schraap(r[1], r[2], r[3]), true)
+	_klank["hamer"] = _wav(_tik(), true)
 
 
 static func _wav(m: PackedFloat32Array, herhaal: bool) -> AudioStreamWAV:
@@ -35,6 +36,16 @@ static func _wav(m: PackedFloat32Array, herhaal: bool) -> AudioStreamWAV:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_end = m.size()
 	return w
+
+
+## Hamer op staal: per klap een korte, doffe klank (KlusHanden slaat 15 rad/s).
+static func _tik() -> PackedFloat32Array:
+	var uit := PackedFloat32Array()
+	uit.resize(int(HZ * TAU / 15.0))
+	for i in uit.size():
+		var t := float(i) / HZ
+		uit[i] = 0.5 * exp(-t * 26.0) * (sin(TAU * 390.0 * t) + 0.6 * sin(TAU * 1130.0 * t) * exp(-t * 20.0) + 0.35 * sin(TAU * 2290.0 * t) * exp(-t * 45.0))
+	return uit
 
 
 static func _schraap(laag: float, hoog: float, slagen: float) -> PackedFloat32Array:

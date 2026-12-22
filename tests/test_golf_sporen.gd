@@ -235,9 +235,11 @@ func _server_en_speler() -> void:
 				top = maxf(top, absf(ws.nu[j]))
 				fout = maxf(fout, absf(ws.nu[j] - wc.nu[j]))
 		if w.tik % 3 == 0:
-			post.append([w.tik + 12, w.pak_standen()])
+			post.append([w.tik + 12, w.pak_standen(), w.pak_los()])
 		while not post.is_empty() and post[0][0] <= w.tik:
-			c._stand(post.pop_front()[1])
+			var ber: Array = post.pop_front()
+			c._stand(ber[1])
+			c._los(ber[2])
 		c._golven_eigen(mijn, null, null)
 		c.golven.reken("ik")
 	_ok(c.golven.sporen.size() == 3, "de speler kent de golven van iedereen (%s)" % [c.golven.sporen.keys()])
