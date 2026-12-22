@@ -212,6 +212,22 @@ static func generic_sources(xf: Transform3D, vol: float = 0.90) -> Array[Vector3
 	return out
 
 
+## Sort by distance in main.gd together with the AI boats. Distant players
+## use the steady field only, avoiding seven full impulse sums per texel.
+static func nearby(remote: Array, center: Vector2, width: float) -> Array:
+	var result := []
+	for b in remote:
+		var pos: Vector3 = b.xf.origin
+		var distance := center.distance_to(Vector2(pos.x, pos.z))
+		if distance < width * 0.72 + 6.0:
+			result.append({"id": b.id, "xf": b.xf, "vel": b.vel, "d": distance})
+	return result
+
+
+func has_track(id: String) -> bool:
+	return draw_others and _slot_id.has(id)
+
+
 ## boats: [{id: String, press: Array[Vector3], vel: Vector2}], the player first (id "self").
 ## Others beyond SLOTS - 1 are dropped (pass the nearest). points: where the player's hull wants
 ## heights (world x, z), at most POINTS. Once per frame, after the boats moved.
@@ -219,6 +235,7 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 	if not on:
 		return
 	# Slots: keep boats that are still here, free the rest, give new boats a free slot (prefilled).
+	var dirty := false
 	var want := {}
 	for b in boats:
 		want[str(b["id"])] = b
@@ -226,12 +243,14 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 		if _slot_id[s] != "" and not want.has(_slot_id[s]):
 			_slot_id[s] = ""
 			_fill_slot(s, [], Vector2.ZERO, t)
+			dirty = true
 	var fresh := _t_emit < 0.0 or t < _t_emit
 	if fresh:
 		_t_emit = t
 	for b in boats:
 		var id := str(b["id"])
 		var s := _slot_id.find(id)
+		var added := s < 0
 		if id == "self":
 			# Mean velocity over PROFILE_TAU: the surge and sway the wind waves give the hull (a few cm/s
 			# back and forth) are no change of course, and the steady wave system follows the mean.
@@ -247,12 +266,13 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 			if s < 0:
 				continue
 			_slot_id[s] = id
+		var prev: Array = _slot_press[s]
+		var jumped: bool = not prev.is_empty() and not b.press.is_empty() and prev[0].distance_to(b.press[0]) > 8.0
+		if fresh or added or jumped or prev.is_empty() != b.press.is_empty():
+			dirty = true
 			_fill_slot(s, b["press"], b["vel"], t)
 		_slot_press[s] = b["press"]
-	if fresh:
-		_track_tex.update(_track_img)
 
-	var dirty := false
 	while t - _t_emit >= EMIT_DT:
 		_t_emit += EMIT_DT
 		for s in range(SLOTS):
@@ -289,7 +309,10 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 		_mat.set_shader_parameter("u_draw", draw)
 	var slot_on := Vector4.ZERO
 	for s in range(SLOTS):
-		slot_on[s] = 1.0 if _slot_id[s] != "" else 0.0
+		# Network poses are interpolated on the client. The authoritative
+		# server does not simulate their GPU wakes, so keep them visual.
+		var id: String = _slot_id[s]
+		slot_on[s] = 1.0 if id != "" and not id.begins_with("net") else 0.0
 	_pmat.set_shader_parameter("u_draw", slot_on)
 	var pts := PackedVector2Array()
 	pts.resize(POINTS)

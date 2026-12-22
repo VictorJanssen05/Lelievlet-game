@@ -54,9 +54,13 @@ func _check_water_grid() -> void:
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
 	_check_water_grid()
 	green = FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
 	_ok(green.size() == 384 * 256, "tabel geladen (%d waarden)" % green.size())
+	_check_fleet()
 
 	var rest := _sail(0.0)
 	var flat := 0.0
@@ -125,3 +129,56 @@ func _initialize() -> void:
 
 	print("=== DONE: %d failure(s) ===" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+func _check_fleet() -> void:
+	var scene := NetSpel.new()
+	var boats_root := Node3D.new()
+	root.add_child(boats_root)
+	scene.net = NetClient.new()
+	scene.net.mijn_id = 99
+	scene.add_child(scene.net)
+	for i in 9:
+		var g := Node3D.new()
+		boats_root.add_child(g)
+		g.position = Vector3(i * 12.0, 0, 0)
+		g.visible = i != 7
+		scene.vloot[99 if i == 8 else i] = {"groep": g, "golf_vel": Vector2(2.25, 0)}
+	var all := scene.golf_boten()
+	_ok(all.size() == 7 and all[0].id == "net0", "alle zeven zichtbare tegenstanders, zonder eigen boot")
+	var near := BoatWaves.nearby(all, Vector2.ZERO, 36.0)
+	_ok(near.size() == 3, "dichtbij volledige berekening, veraf tabel")
+	var sys := WaterSystem.new()
+	root.add_child(sys)
+	sys.boat_waves = BoatWaves.new()
+	sys.add_child(sys.boat_waves)
+	var bw := sys.boat_waves
+	bw.setup(128)
+	var data := FileAccess.get_file_as_bytes("res://data/bootgolf_ver.bin")
+	_ok(data.size() == 128*48*16*3, "zestien snelheden voor verre boten")
+	sys._far_waves = ImageTexture.create_from_image(Image.create_from_data(128,768,false,Image.FORMAT_RGB8,data))
+	sys.mat_inner = ShaderMaterial.new()
+	sys.mat_outer = ShaderMaterial.new()
+	sys.mat_inner.shader = load("res://shaders/water.gdshader")
+	sys.mat_outer.shader = load("res://shaders/water_woest.gdshader")
+	var boats := []
+	for b in near:
+		boats.append({"id": b.id, "press": BoatWaves.generic_sources(b.xf), "vel": b.vel})
+	sys.update_boat_waves(1.0, Vector2.ZERO, boats, PackedVector2Array(), all)
+	for mat in [sys.mat_inner, sys.mat_outer]:
+		var modes: PackedVector2Array = mat.get_shader_parameter("u_far_speed")
+		_ok(mat.get_shader_parameter("u_far_count") == 7 and modes[0].y == 1 and modes[6].y == 0, "netwerkboten en overlapcorrectie in "+mat.shader.resource_path)
+	_ok(bw._mat.get_shader_parameter("u_draw") == Vector4(0,1,1,1) and bw._pmat.get_shader_parameter("u_draw") == Vector4.ZERO, "netwerksporen zijn zichtbaar zonder extra lokale krachten")
+	# Test one moving ship in isolation. Its pressure field has two shoulders
+	# already beside the hull, well forward of the stern.
+	bw.update(1.01, Vector2.ZERO, [boats[0]], PackedVector2Array())
+	var left := bw.height_at(Vector2(1.75,1.0),1.01,green)
+	var right := bw.height_at(Vector2(1.75,-1.0),1.01,green)
+	_ok(left > 0.005 and absf(left-right) < 0.0001, "boeggolf aan twee zijden naast voorschip (%.1f mm)" % (left*1000))
+	var atlas := (data[((6*48+4)*128+9)*3]-128)*0.001
+	_ok(absf(atlas-left) < 0.008, "verre golf sluit aan op drukveld (%.1f mm)" % (atlas*1000))
+	sys.update_boat_waves(1.02, Vector2.ZERO, [], PackedVector2Array(), [])
+	_ok(not bw.has_track("net0") and sys.mat_inner.get_shader_parameter("u_far_count") == 0 and is_zero_approx(bw.height_at(Vector2(1.75,1),1.02,green)), "vertrokken spelers laten geen vast spoor achter")
+	sys.free()
+	boats_root.free()
+	scene.free()

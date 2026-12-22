@@ -168,6 +168,17 @@ func _vloot_bijwerken() -> void:
 		vloot[id] = {"groep": b["group"], "parts": b["parts"], "st": {}, "label": l, "plek": int(s["plek"])}
 
 
+## Use precisely the interpolated transform on screen, not the latest server tick.
+func golf_boten() -> Array:
+	var result := []
+	for id: int in vloot:
+		var b: Dictionary = vloot[id]
+		var g: Node3D = b["groep"]
+		if g.visible and b.has("golf_vel") and id != net.mijn_id:
+			result.append({"id": "net%d" % id, "xf": g.global_transform, "vel": b["golf_vel"]})
+	return result
+
+
 ## Elk beeldje na de rekenstappen.
 func toon(dt: float) -> void:
 	_t += dt
@@ -188,6 +199,7 @@ func toon(dt: float) -> void:
 		var wind := env.wind_vec_at(s["x"], s["z"], env.sim_time) * env.wind_speed
 		var vooruit := Vector2(cos(s["yaw"]), -sin(s["yaw"]))
 		var rechts := Vector2(sin(s["yaw"]), cos(s["yaw"]))
+		v["golf_vel"] = vooruit * float(s["u"]) - rechts * float(s["v"])
 		var st: Dictionary = v["st"]
 		st.merge({"boom": s["boom"], "jib": s["jib"], "rudder": s["rudder"], "board": s["board"], "sail_force": s["kracht"],
 			"side": s["side"], "jside": s["jside"], "flap": s["flap"], "jflap": s["jflap"], "jib_f": s["jib_f"], "heel": -float(s["phi"]),

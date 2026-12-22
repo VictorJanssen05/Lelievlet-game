@@ -874,22 +874,23 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
 		var bow := xf.basis.x
 		boats.append({"id": "self", "press": bw.player_sources(xf, phys.hydro, dt), "vel": Vector2(vw.x, vw.z),
 			"pose": Vector3(xf.origin.x, xf.origin.z, atan2(bow.z, bow.x))})
-	var near: Array = []
+	var remote: Array = net_spel.golf_boten() if net_spel != null else []
+	var focus := Vector2(center.x, center.z)
+	var near := BoatWaves.nearby(remote, focus, bw.size_m)
 	for i in range(world_builder.ai_boats.size()):
-		var a_d: Dictionary = world_builder.ai_boats[i]
-		var grp: Node3D = a_d["b"]["group"]
-		var d := Vector2(grp.position.x - center.x, grp.position.z - center.z).length()
-		if d < 110.0:
-			near.append([d, i])
-	near.sort_custom(func(a, b): return a[0] < b[0])
+		var ai: Dictionary = world_builder.ai_boats[i]
+		var grp: Node3D = ai["b"]["group"]
+		if grp.visible and grp.position.distance_to(center) < 110.0:
+			near.append({"id": "ai%d" % i, "xf": grp.transform, "vel": ai.get("vel", Vector2.ZERO),
+				"d": grp.position.distance_to(center)})
+	near.sort_custom(func(a, b): return a.d < b.d)
 	for k in range(mini(near.size(), BoatWaves.SLOTS - 1)):
-		var a_d: Dictionary = world_builder.ai_boats[near[k][1]]
-		var grp: Node3D = a_d["b"]["group"]
-		boats.append({"id": "ai%d" % near[k][1], "press": BoatWaves.generic_sources(grp.transform), "vel": a_d.get("vel", Vector2.ZERO)})
+		var other: Dictionary = near[k]
+		boats.append({"id": other.id, "press": BoatWaves.generic_sources(other.xf), "vel": other.vel})
 	var pts := PackedVector2Array()
 	var basis := xf.basis
 	for i in range(15):
 		var p := HullHydrostatics.patch_point(i, xf.origin, basis)
 		pts.append(Vector2(p.x, p.z))
-	water_sys.update_boat_waves(sim_t, Vector2(center.x, center.z), boats, pts)
+	water_sys.update_boat_waves(sim_t, focus, boats, pts, remote)
 	phys.hydro.extra_wh = bw.felt if own else PackedFloat32Array()
