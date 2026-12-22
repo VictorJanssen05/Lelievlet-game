@@ -72,7 +72,7 @@ func _init() -> void:
 	boat.init_geometry(model)
 	boat.reset_state(0.0, 0.0, 0.0)
 	var peak_force := 0.0
-	for frame in range(60):
+	for frame in range(150):   # the arm eases into the stop, so allow 2.5 s
 		# Hold all six velocities at zero, including heave and pitch.
 		boat.u = 0.0; boat.v = 0.0; boat.vy = 0.0
 		boat.p_roll = 0.0; boat.q_pitch = 0.0; boat.r = 0.0

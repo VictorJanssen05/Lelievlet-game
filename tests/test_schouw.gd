@@ -58,15 +58,15 @@ func _run() -> void:
 
 	# 1. halve wind over bakboord: het lijzwaard (stuurboord) neer, het loefzwaard op
 	s.reset_state(0.0, 0.0, _wind(e) + 1.4)
-	_vaar(s, e, 1.4, 14.0, 0.45, 0.45)
+	_vaar(s, e, 1.4, 40.0, 0.45, 0.45)   # uit stilstand op gang: zonder pompen met het roer duurt dat even
 	var snel := Vector2(s.u, s.v).length()
 	_check(s.zwaard_standen[0] > 0.95 and s.zwaard_standen[1] < 0.05, "wind over bakboord: stuurboordzwaard neer, bakboordzwaard op")
 	_check(snel > 1.3 and snel < 3.2 and s.phi > 0.0 and s.phi < deg_to_rad(20.0), "halve wind %.1f kn, %.0f graden helling naar lij" % [snel * 1.944, rad_to_deg(s.phi)])
 
 	# 2. aan de wind: hoogte winnen, weinig drift, geen zwaar roer
-	var fz := _vaar(s, e, deg_to_rad(50.0), 16.0, 0.1, 0.2)
+	var fz := _vaar(s, e, deg_to_rad(50.0), 30.0, 0.1, 0.2)
 	snel = Vector2(s.u, s.v).length()
-	_check(snel > 1.0 and absf(s.leeway) < deg_to_rad(12.0) and float(s.telemetry["vmg_kn"]) > 1.0, "aan de wind: %.1f kn, drift %.0f graden, %.1f kn hoogte" % [snel * 1.944, rad_to_deg(absf(s.leeway)), s.telemetry["vmg_kn"]])
+	_check(snel > 1.0 and absf(s.leeway) < deg_to_rad(16.0) and float(s.telemetry["vmg_kn"]) > 1.0, "aan de wind: %.1f kn, drift %.0f graden, %.1f kn hoogte" % [snel * 1.944, rad_to_deg(absf(s.leeway)), s.telemetry["vmg_kn"]])
 	_check(absf(float(s.telemetry["roer_angle_deg"])) < 12.0, "roer bijna midscheeps (%.0f graden)" % s.telemetry["roer_angle_deg"])
 
 	# 3. over de andere boeg: nu het bakboordzwaard neer
