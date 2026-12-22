@@ -48,6 +48,21 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Hogerwal (M11) & Lagerwal (M12): nul botsingen met fysieke steiger + betere zeilvoering
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Hogerwal (`data/manoeuvres/m11_aanleggen_hoger_wal.json`):**
+    - Oorzaak van de eerdere mid-manoeuvre botsing verholpen: de `BoatPhysics`-botsingscapsule (`hull_half_len = 2,2 m`, `hull_half_beam = 0,8 m`, boegtip op `3,00 m`) stak `0,281 m` verder uit dan de visuele `DockClearance.HULL_OUTLINE`.
+    - Steiger-offset gecorrigeerd naar `[4.22, 33.87]` en remfase verlengd (`t_end: 37.0 s`, `sheet_end: 0.80`, `jib_sheet_end: 0.78`). Resultaat: **0 impacts**, fysieke capsule-afstand **`min = 0,050 m` / `eind = 0,050 m` (exact 5,0 cm)**, romprand `0,33 m`, snelheid `0,15 m/s` (`0,5 km/u`, loodrecht `0,02 m/s`).
+  - **Lagerwal (`data/manoeuvres/m12_aanleggen_lager_wal.json`):**
+    - Grootzeil tijdens het oploeven aan het begin aangetrokken (`sheet: 0.22` i.p.v. `1.0` in stap 2, `5.5–10.5 s`) om vlotter op te loeven.
+    - Fok bak eerder over gezet (`release_twa_deg: 115.0` i.p.v. `170.0`) zodat de boot niet voorbij `180°` doorschiet.
+    - Fok eerder gestreken (`52.5 s` i.p.v. `75.5 s`) en eindtijd op `86.0 s` gezet met steiger-offset `[28.20, 4.08]`. Resultaat: **0 impacts**, speling `0,15 m` (min `0,15 m`), parallel (`+88,5°`, afwijking `1,5°`), startafstand `17,1 m`, aankomstsnelheid `0,29 m/s` (`1,0 km/u`, loodrecht `0,10 m/s`).
+  - **Fysieke botsingscontrole (`tests/test_manoeuvre_clearance.gd`):** test schakelt nu echte `phys.obstacles = [jetty]` en `phys.impact` in voor zowel `M11` als `M12`, en controleert expliciet `0 impacts` en de `~5 cm` capsule-speling bij `M11`.
+- **Werkpakket:** Manoeuvre-Lab (`M11`/`M12`).
+- **Gewijzigde bestanden:** `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** `tests/test_manoeuvre_clearance.gd` **ALL PASS (0 fouten)** op echte `plas.json`.
+
 ### 2026-12-22 — Avontuur: roefdaken in vlet-beige en RVS stuurhutdak
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

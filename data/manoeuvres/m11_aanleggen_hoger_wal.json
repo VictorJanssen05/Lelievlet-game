@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "hoger",
     "label": "Steiger (Hogerwal)",
-    "offset_from_start": [3.81, 32.57],
+    "offset_from_start": [4.22, 33.87],
     "dir": [0.7071, 0.7071],
     "normal": [0.7071, -0.7071],
     "side": "port",
@@ -67,13 +67,13 @@
     },
     {
       "t_start": 25.0,
-      "t_end": 32.0,
+      "t_end": 37.0,
       "titel": "4. Stil voor steiger",
-      "tekst": "Kom heel rustig en zonder te botsen stil te liggen vóór de steiger — er past precies een eitje tussen boeg en steiger! Stap voorop met een landvast aan wal en houd af aan de voorstag. Daarna: eerst zwaard op, dan fok (8), en als laatste grootzeil (7).",
+      "tekst": "Kom heel rustig en zonder te botsen stil te liggen vóór de steiger — er past precies 5 cm tussen boeg en steiger! Stap voorop met een landvast aan wal en houd af aan de voorstag. Daarna: eerst zwaard op, dan fok (8), en als laatste grootzeil (7).",
       "camera_preset": "stuurman",
-      "controls_hint": "Stoppen vóór de steiger (eitje speling!) · Zwaard op → Fok → Grootzeil",
+      "controls_hint": "Stoppen vóór de steiger (5 cm speling!) · Zwaard op → Fok → Grootzeil",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": 40.0, "twa_end_deg": 35.0, "sheet_start": 0.72, "sheet_end": 0.78, "jib_sheet_start": 0.70, "jib_sheet_end": 0.76, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": 40.0, "twa_end_deg": 35.0, "sheet_start": 0.72, "sheet_end": 0.80, "jib_sheet_start": 0.70, "jib_sheet_end": 0.78, "jib_mode": "normal", "board": 1.0}
       ]
     }
   ],

@@ -70,6 +70,12 @@ func _run() -> void:
 	var nan11 := false
 	var min_twa11 := 999.0
 	var max_twa11 := -999.0
+	var impacts11 := 0
+	var min_cap11 := INF
+	var end_cap11 := INF
+	phys.obstacles = [j11["jetty"]]
+	var cb11 := func(_spd: float, _w: String, _pt: Vector2): impacts11 += 1
+	phys.impact.connect(cb11)
 	var t := 0.0
 	while t < ap11.total_duration():
 		var inp := ap11.compute_input(phys, env, t, DT)
@@ -81,18 +87,27 @@ func _run() -> void:
 			break
 		var f3 := phys.get_forward_xz()
 		var f2 := Vector2(f3.x, f3.z).normalized()
-		clr11.update(Vector2(phys.pos.x, phys.pos.z), f2, _vel_world_xz(phys), j11["jetty"], j11["normal"], j11["dir"], t)
+		var pos2 := Vector2(phys.pos.x, phys.pos.z)
+		clr11.update(pos2, f2, _vel_world_xz(phys), j11["jetty"], j11["normal"], j11["dir"], t)
+		var cp11 := BoatPhysics.closest_points_segments(pos2 - f2 * phys.hull_half_len, pos2 + f2 * phys.hull_half_len, j11["jetty"]["a"], j11["jetty"]["b"])
+		end_cap11 = (cp11[0] - cp11[1]).length() - (float(j11["jetty"]["r"]) + phys.hull_half_beam)
+		min_cap11 = minf(min_cap11, end_cap11)
 		var twa := absf(rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI)))
 		min_twa11 = minf(min_twa11, twa)
 		max_twa11 = maxf(max_twa11, twa)
+	phys.impact.disconnect(cb11)
 
 	var s11 := clr11.summary()
-	print("    M11: %s | TWA %.1f°..%.1f° | hoek met steiger %.1f°" % [clr11.format_status(), min_twa11, max_twa11, float(s11["angle_to_dock_deg"])])
+	print("    M11: %s | capsule min=%.3f m eind=%.3f m impacts=%d | TWA %.1f°..%.1f° | hoek met steiger %.1f°" % [
+		clr11.format_status(), min_cap11, end_cap11, impacts11, min_twa11, max_twa11, float(s11["angle_to_dock_deg"])
+	])
 	_assert(not nan11, "M11 draait zonder NaN of zinken")
-	_assert(float(s11["min_clearance_m"]) >= DockClearance.EGG_MIN_M, "M11 raakt de steiger niet (min speling %.2f m >= %.2f m)" % [float(s11["min_clearance_m"]), DockClearance.EGG_MIN_M])
-	_assert(bool(s11["egg_fit"]), "M11 eindigt met precies een eitje ertussen (eind %.2f m <= %.2f m)" % [float(s11["clearance_m"]), DockClearance.EGG_MAX_M])
+	_assert(impacts11 == 0, "M11 heeft op geen enkel moment een aanraking/botsing met de steiger (%d impacts)" % impacts11)
+	_assert(min_cap11 >= 0.03 and end_cap11 <= 0.09, "M11 stopt op ~5 cm voor de fysieke steiger (min %.3f m, eind %.3f m)" % [min_cap11, end_cap11])
+	_assert(float(s11["min_clearance_m"]) >= DockClearance.EGG_MIN_M, "M11 echte romprand raakt de steiger niet (min speling %.2f m)" % float(s11["min_clearance_m"]))
+	_assert(bool(s11["egg_fit"]), "M11 eindigt strak voor de steiger (eind %.2f m <= %.2f m)" % [float(s11["clearance_m"]), DockClearance.EGG_MAX_M])
 	_assert(min_twa11 >= 25.0 and max_twa11 <= 65.0, "M11 houdt aan-de-windse sliplijn vast (niet recht tegen wind in: %.1f°..%.1f°)" % [min_twa11, max_twa11])
-	_assert(float(s11["speed_kmh"]) <= 1.5, "M11 komt bijna stil vóór de steiger (%.2f km/u)" % float(s11["speed_kmh"]))
+	_assert(float(s11["speed_ms"]) <= 0.20, "M11 komt vrijwel stil vóór de steiger (%.2f m/s / %.2f km/u)" % [float(s11["speed_ms"]), float(s11["speed_kmh"])])
 
 	# ---------------- M12: Lagerwal ----------------
 	print("\n-- 2. M12 Lagerwal (volgorde strijken + roer plat parallel + km/u) --")
@@ -118,6 +133,10 @@ func _run() -> void:
 	var jib_loose_ok := true
 	var end_twa12 := 0.0
 	var start_dn12 := 0.0
+	var impacts12 := 0
+	phys.obstacles = [j12["jetty"]]
+	var cb12 := func(_spd: float, _w: String, _pt: Vector2): impacts12 += 1
+	phys.impact.connect(cb12)
 	t = 0.0
 	while t < ap12.total_duration():
 		var inp := ap12.compute_input(phys, env, t, DT)
@@ -161,12 +180,14 @@ func _run() -> void:
 		prev_mh = phys.main_hoist
 		prev_jh = phys.jib_hoist
 
+	phys.impact.disconnect(cb12)
 	var s12 := clr12.summary()
-	print("    M12: %s | eind-TWA %+.1f° | parallel %.1f° | start-afstand %.1f m | strike %.1fs roll %.1fs bak@%.1f jibroll %.1fs" % [
-		clr12.format_status(), end_twa12, float(s12["angle_to_dock_deg"]), start_dn12,
+	print("    M12: %s | impacts=%d | eind-TWA %+.1f° | parallel %.1f° | start-afstand %.1f m | strike %.1fs roll %.1fs bak@%.1f jibroll %.1fs" % [
+		clr12.format_status(), impacts12, end_twa12, float(s12["angle_to_dock_deg"]), start_dn12,
 		mh_end_t - mh_start_t, mr_end_t - mr_start_t, bak_start_t, jr_end_t - jr_start_t
 	])
 	_assert(not nan12, "M12 draait zonder NaN of zinken")
+	_assert(impacts12 == 0, "M12 heeft op geen enkel moment een aanraking/botsing met de steiger (%d impacts)" % impacts12)
 	_assert(start_dn12 >= 15.0, "M12 start ruim van de lagerwal (%.1f m >= 15.0 m)" % start_dn12)
 	_assert(main_drop_twa >= 0.0 and main_drop_twa <= 30.0, "M12 laat grootzeil pas zakken scherp aan de wind (~10°; gemeten %.1f°)" % main_drop_twa)
 	_assert(sheet_tight_ok, "M12 zet grootschoot strak vast (0.0) bij strijken grootzeil")
@@ -185,6 +206,7 @@ func _run() -> void:
 	print("\n-- 3. M14 Man over boord (lus + dwarspeiling + overstag + sliplijn) --")
 	var def14 := DemoAutopilot.load_manoeuvre("M14")
 	var ap14 := DemoAutopilot.new(def14)
+	phys.obstacles = []
 	ap14.apply_start_setup(phys, env, lake)
 	var det14 := ManoeuvreDetector.new()
 	var p0_14 := Vector2(phys.pos.x, phys.pos.z)
