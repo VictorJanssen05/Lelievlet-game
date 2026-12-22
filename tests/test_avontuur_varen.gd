@@ -156,10 +156,50 @@ func _run() -> void:
 	_spoel(m, 5.0)
 	_assert(a.ship.pos.distance_to(start) < 0.05, "met de trossen vast blijft hij liggen")
 	a.ship.lever = 0.0
+
+	# vier losse landvasten; afvaren op de voorspring
+	var lj: AvontuurLijnen = a.lijnen
+	_assert(lj.alles_vast(), "koplijn, voorspring, achterspring en achterlandvast zitten vast")
+	var op_steiger := true
+	for i in AvontuurLijnen.LIJNEN.size():
+		var q: Vector3 = lj._wal[i]
+		op_steiger = op_steiger and w.site.on_jetty(q.x, q.z)
+	_assert(op_steiger, "alle vier de bolders aan de wal staan op de steiger")
+	var thuis := a.ship.get_transform()
+	var kont0 := thuis * Vector3(-12.0, 0.0, 0.0)
+	var boeg0 := thuis * Vector3(12.0, 0.0, 0.0)
+	await _tap(KEY_1)
+	await _tap(KEY_3)
+	await _tap(KEY_4)
+	_assert(lj.aantal_vast() == 1 and lj.vast[1] and not a.moored, "1, 3, 4: koplijn, achterspring en achterlandvast los, alleen de voorspring zit nog vast")
+	_spoel(m, 3.0)
+	_assert(a.ship.pos.distance_to(start) < 0.5, "op één spring blijft hij liggen zonder gas (%.2f m)" % a.ship.pos.distance_to(start))
+	a.ship.rudder_cmd = 1.0          # roer naar de steiger (stuurboord)
+	a.ship.lever = 0.35
+	_spoel(m, 30.0)
+	var kont := a.ship.get_transform() * Vector3(-12.0, 0.0, 0.0)
+	var boeg := a.ship.get_transform() * Vector3(12.0, 0.0, 0.0)
+	var weg := thuis.affine_inverse() * kont
+	_assert(weg.z < -1.5, "vooruit op de voorspring met roer naar de steiger: de kont draait van de steiger af (%.1f m)" % -weg.z)
+	_assert(boeg.distance_to(boeg0) < 2.0 and lj.spanning[1] > 1000.0, "de voorspring houdt de kop vast (%.1f m, %.0f N)" % [boeg.distance_to(boeg0), lj.spanning[1]])
+	print("    kont %.1f m van zijn plek, boeg %.1f m, koers %.0f°" % [kont.distance_to(kont0), boeg.distance_to(boeg0), rad_to_deg(a.ship.yaw - thuis.basis.get_euler().y)])
+	a.ship.lever = 0.0
+	a.ship.rudder_cmd = 0.0
+	_spoel(m, 3.0)
+
+	# weer aanleggen: L geeft alle lijnen over, de bemanning haalt ze in tot hij op zijn plek ligt
+	await _tap(KEY_2)
+	_assert(lj.aantal_vast() == 0, "2: voorspring los")
+	a.ship.reset_state(start.x - thuis.basis.z.x * 1.0, start.z - thuis.basis.z.z * 1.0, a._thuis.y + 0.03)
 	await _tap(KEY_L)
-	_assert(not a.moored, "L: trossen los")
+	_assert(lj.alles_vast(), "L bij de ligplaats: alle vier vast")
+	_spoel(m, 30.0)
+	_assert(a.moored and a.ship.pos.distance_to(start) < 0.01, "ingehaald: hij ligt weer vast op zijn plek (%.2f m)" % a.ship.pos.distance_to(start))
+
+	await _tap(KEY_L)
+	_assert(not a.moored and lj.aantal_vast() == 0, "L: alle landvasten los")
 	_spoel(m, 1.0)
-	_assert(not m.world_builder.site_builder.details.wacht_lijnen.visible, "stootkussens en trossen weg")
+	_assert(not m.world_builder.site_builder.details.wacht_lijnen.visible, "stootkussens weg")
 
 	# hij ligt met de kop naar de wal: eerst met S achteruit van de steiger weg
 	_key(KEY_S, true)

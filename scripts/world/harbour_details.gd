@@ -82,7 +82,7 @@ func _build_mooring() -> void:
 
 
 func _build_fenders() -> void:
-	# Het wachtschip ligt met stuurboord tegen de onderste steiger: blauwe stootkussens + twee lijnen
+	# Het wachtschip ligt met stuurboord tegen de onderste steiger: blauwe stootkussens (de landvasten: AvontuurLijnen)
 	var echte_root := root
 	wacht_lijnen = Node3D.new()
 	wacht_lijnen.name = "WachtschipLijnen"
@@ -104,8 +104,7 @@ func _wacht_fenders() -> void:
 			_cyl(0.13, 0.55, d0 + 2.5 + float(k) * 3.5, 0.55, a_side, blue)
 			_rope(Vector3(d0 + 2.5 + float(k) * 3.5, 0.82, a_side), Vector3(d0 + 2.5 + float(k) * 3.5, 1.25, a_side + 0.1), 0.0)
 			k += 1
-		for dd: float in [d0 + 1.5, d0 + MaasgroepSite.WACHT_LEN - 2.0]:
-			_rope(Vector3(dd, 1.2, a_side + 0.1), Vector3(dd + (1.5 if dd < float(b["d"]) else -1.5), MaasgroepSite.JETTY_H + 0.02, 12.6), 0.2)
+		# de landvasten zelf zijn losse touwen in de fysica: AvontuurLijnen
 
 
 func _build_lilies() -> void:
