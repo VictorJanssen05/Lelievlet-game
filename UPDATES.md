@@ -49,6 +49,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Nachtronde: de overgeslagen tests draaien elke nacht om 4 uur
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (testen)
+- **Wat is er veranderd:** alle tests die niet in `tests/bouw.txt` staan (nu 25, waaronder Tier 1 en 2, de manoeuvres, kade en lopen) draaien elke nacht rond 04:00 Nederlandse tijd, zomer en winter. Staat er niets nieuws op `main` sinds de vorige ronde, dan gebeurt er niets.
+- **Nieuw of al bekend:** in `tests/nacht.txt` staat per test hoeveel fouten al bekend zijn (Tier 1, Tier 2, manoeuvres, opstarten, zeiler). De ronde wordt alleen rood als er meer fouten bij komen of een test crasht.
+- **Let op voor teamgenoten:** een nieuwe test die je niet in `tests/bouw.txt` zet, gaat vanzelf 's nachts mee. Fout opgelost? Verlaag het getal in `tests/nacht.txt`. Zelf starten: *Actions > Nachtronde > Run workflow*.
+- **Bestanden:** nieuw `.github/workflows/nacht.yml`, `tools/nacht_lijst.sh`, `tests/nacht.txt`; gewijzigd `tools/draai_tests.sh`.
+- **Getest:** de verdeling en het oordeel (groen, al bekend, nieuw rood, crash) met een nagebootste Godot. De ronde zelf kan pas op GitHub draaien als hij op `main` staat.
+
 ### 2026-12-23 — De download wacht niet meer op alle tests
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (bouwen en downloaden)

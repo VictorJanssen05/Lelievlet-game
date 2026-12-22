@@ -1,0 +1,30 @@
+# Hoort bij de nachtronde (.github/workflows/nacht.yml). Die draait vanzelf elke test die NIET in de bouw zit, ook nieuwe.
+# Je hoeft hier dus niets in te vullen. Wel kan per test: ongeveer hoeveel seconden hij duurt (voor de verdeling), en
+# hoeveel fouten al bekend zijn. Zijn het er niet meer dan dat, dan kleurt de nachtronde niet rood.
+# Een fout opgelost? Verlaag het getal of haal het weg, anders valt het niet op als hij terugkomt.
+# naam                    seconden  bekende fouten
+test_tier1                313       1
+test_tier2                173       9
+test_course               137
+test_manoeuvres           71        4
+test_schouw_haven         63
+test_manoeuvre_clearance  47
+test_weather_helm         39
+test_kade                 38
+test_schouw               29
+test_dock                 28
+test_loods                26
+test_walker               23
+test_manoeuvre_lab        23
+test_tender               19
+test_instructor_coach     13
+test_arrival_scorer       12
+test_opstarten            10        3
+test_boat_parts_lab       5
+test_rib                  5
+test_vlet_materialen      4
+test_sailor               3         1
+test_wardrobe             3
+test_rib_golven           2
+test_woeste_golven        1
+test_vlm_force_decomposition 1

@@ -1,0 +1,73 @@
+# Nachtronde: om 4 uur 's nachts (Nederlandse tijd) alle tests die de bouw overslaat, als er iets nieuws op main staat.
+# Welke dat zijn zoekt tools/nacht_lijst.sh uit; bekende fouten staan in tests/nacht.txt. Rood = er is iets nieuws stuk.
+# Met de hand draaien: tabblad Actions > Nachtronde > Run workflow (draait dan altijd).
+name: Nachtronde
+on:
+  schedule:
+    - cron: "7 2 * * *"   # 04:07 in de zomertijd
+    - cron: "7 3 * * *"   # 04:07 in de wintertijd
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency: { group: "nacht-${{ github.ref }}", cancel-in-progress: false }
+env:
+  GODOT: "4.8"
+jobs:
+  kijken:
+    runs-on: ubuntu-latest
+    outputs: { draaien: "${{ steps.kijk.outputs.draaien }}" }
+    steps:
+      - name: Is het 4 uur, en staat er iets nieuws op main?
+        id: kijk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEMA: ${{ github.event.schedule }}
+        run: |
+          # GitHub kent alleen UTC, dus er zijn twee tijden. Alleen die van nu telt (ook als GitHub te laat start).
+          if [ "$(TZ=Europe/Amsterdam date +%z)" = "+0200" ]; then goed="7 2 * * *"; else goed="7 3 * * *"; fi
+          draaien=ja
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            if [ "$SCHEMA" != "$goed" ]; then
+              draaien=nee; reden="dit is het tijdstip van de andere helft van het jaar"
+            else
+              # Elke afgemaakte ronde laat een bestand "nacht-<commit>" achter
+              al=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=nacht-$GITHUB_SHA" --jq .total_count)
+              if [ "$al" -gt 0 ]; then draaien=nee; reden="niets nieuws op main sinds de vorige ronde (${GITHUB_SHA::7})"; fi
+            fi
+          fi
+          echo "draaien=$draaien" >> "$GITHUB_OUTPUT"
+          echo "Draaien: $draaien ${reden:-}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  tests:
+    needs: kijken
+    if: needs.kijken.outputs.draaien == 'ja'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { deel: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot installeren
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && mv Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot
+          rm godot.zip
+      - name: Project importeren
+        run: godot --headless --path . --import || true
+      - name: Tests
+        run: |
+          tools/nacht_lijst.sh > /tmp/nacht.txt
+          tools/draai_tests.sh ${{ matrix.deel }} 4 /tmp/nacht.txt
+
+  onthouden:
+    needs: [kijken, tests]
+    # ook na rode tests: die commit is dan wel gecontroleerd. Niet als de ronde is afgebroken.
+    if: ${{ !cancelled() && (needs.tests.result == 'success' || needs.tests.result == 'failure') }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$GITHUB_SHA ${{ needs.tests.result }}" > nacht.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: "nacht-${{ github.sha }}", path: nacht.txt, retention-days: 90 }
