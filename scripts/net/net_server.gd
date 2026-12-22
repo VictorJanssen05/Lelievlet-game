@@ -324,6 +324,9 @@ func _hallo(id: int, d: Dictionary) -> void:
 	if str(inst["sleutel"]) != "" and str(d.get("sleutel", "")) == str(inst["sleutel"]):
 		_bekend[id]["beheerder"] = true
 		_beheerder_gezien = true
+	# Until the first input this client may be compiling the world shaders.
+	_enet.get_peer(id).set_timeout(32, 90000, 120000)
+	_bekend[id]["laden"] = true
 	wereld.nieuwe_boot(id)
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
 	_stuur(id, NetProtocol.pak(NetProtocol.WELKOM, {"id": id, "tik": wereld.tik, "naam": inst["naam"], "wind": wereld.wind(),
@@ -342,6 +345,8 @@ func _invoer(id: int, b: PackedByteArray) -> void:
 	var n := b.decode_u8(5)
 	if n > 16 or b.size() != 6 + n * NetProtocol.INVOER_BYTES:
 		return
+	if n > 0 and _bekend[id].erase("laden"):
+		_enet.get_peer(id).set_timeout(32, 30000, 60000)
 	for i in n:
 		var o := 6 + i * NetProtocol.INVOER_BYTES
 		wereld.invoer(id, eerste + i, b.slice(o, o + NetProtocol.INVOER_BYTES))
