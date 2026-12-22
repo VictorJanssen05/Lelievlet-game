@@ -58,7 +58,12 @@ func _meet() -> void:
 	for s: String in ["auto_schaal"]:
 		Grafisch.zet_los(s, false)
 	var klaar := false
-	for niv: int in [1, 2, 3, 4]:
+	Engine.max_fps = 60
+	var niveaus := [1, 2, 3, 4]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--niveau="):      # één niveau tegelijk: 0 (Zeer laag) t/m 4 (Ultra)
+			niveaus = [int(a.trim_prefix("--niveau="))]
+	for niv: int in niveaus:
 		if klaar:
 			regels.append("%s overgeslagen: het vorige niveau was al te zwaar" % Grafisch.NAMEN[niv])
 			continue
