@@ -50,6 +50,21 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Actiewiel voor de controller (L3 vasthouden)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (besturing)
+- **Wat is er veranderd:**
+  - Er waren te weinig knoppen op de controller. Houd aan boord **L3** vast: er komt een keuzewiel. Wijs aan met de rechterstick, laat L3 los = doen. A = doen en open houden, B = sluiten. De ring is doorzichtig en ligt om je boot heen, met een leeg midden. Je vaart, stuurt en trekt de schoten gewoon aan met het wiel open.
+  - RB / LB of pijltjes rechts / links = volgend of vorig blad. In de vlet: *Zeilen* (losgooien, zeilen hijsen en strijken, fok over, zwaard, wrikken, hozen), *Trim en bemanning* (met LT / RT instellen), *Uitleg en meten* (grafieken, meetgegevens, druk, luchtstroom, pijlen) en *Camera en wind*.
+  - Op de Thor en de Avontuur: motor, trossen, neutraal, hoorn, sleep of stuurhut, stuurwiel loslaten. In de RIB: motor trimmen, uitstappen, opruimen.
+  - Elke knop heeft een simpel getekend icoon (`WielIconen`): groene pijl = omhoog, rode pijl = omlaag, groen = vast of aan, rood = los of uit.
+  - "Wrikken" strijkt in één keer de zeilen en gooit los. L3 kort indrukken blijft "vanzelf uitzitten".
+  - Tips en uitlegregels die bij de controller nog toetsen noemden (7, 8, 9, E, L) noemen nu het wiel. Meldingen zijn aan het stuur van de Thor en de Avontuur nu ook te zien na een keuze in het wiel.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/input/actiewiel.gd`, `scripts/input/wiel_bladen.gd`, `scripts/input/wiel_iconen.gd`, `tests/test_actiewiel.gd`; aangepast `scripts/input/pad_controller.gd`, `pad.gd`, `pad_lagen.gd`, `scripts/ui/hud_controller.gd`, `scripts/gameplay/thor_mode.gd`, `wachtschip_mode.gd`, `SPELEN.txt`, `.github/workflows/release.yml`.
+- **Getest:** headless met een nagebootste controller, groen: `test_actiewiel`, `test_pad`, `test_sail`, `test_menu`, `test_instellingen`, `test_strijken`, `test_wrikken`, `test_explain`, `test_thor`, `test_avontuur_varen`. Het wiel is in het echte spel op een schermafbeelding bekeken (zonder videokaart). Ook geprobeerd bij Samen zeilen op een echte server op één computer (losgooien, zeilen hijsen, wrikken, RIB, Thor). Nog niet met een echte controller gevaren.
+- **Let op voor teamgenoten:** een nieuwe toets voor de boot? Zet hem ook in `WielBladen`, dan is hij met de controller te bedienen. Roeien zit nog niet in het spel, dus ook niet in het wiel. In het Manoeuvre-Lab is er nog geen wiel.
+- **Let op, werk van Casper is weg van `main`:** `d405e6b` (Samen zeilen: uitstappen) heeft #52 (namen van de schouwen) en #53 (landvasten van de Avontuur één voor één) teruggedraaid, waarschijnlijk per ongeluk. Hier niet hersteld. Het wiel en de iconen zijn er wel op voorbereid: komt `lijnen` terug in `WachtschipMode`, dan verschijnt vanzelf het blad *Landvasten* (dat blad is dus nog niet met het echte schip getest).
+
 ### 2026-12-22 — Roer: verplaatst water en pompkracht apart gemeten (Casper, met Claude)
 - **Vraag (Casper):** het roer mag alleen pompen als het beweegt, want alleen dan verplaatst het water. Plat vasthouden moet 0 geven.
 - **Nieuw in `boat_physics.gd`:** elke rekenstap staat vast hoeveel water het blad opzij zet (`roer_water_m3s`) en welk deel van de roerkracht daarvan komt (`roer_pompkracht`, `roer_pompkracht_N`). Dit splitst de bestaande kracht op; de boot vaart er niet anders door.
