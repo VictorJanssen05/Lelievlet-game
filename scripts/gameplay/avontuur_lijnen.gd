@@ -17,14 +17,16 @@ const REIK := 14.0               # m, verder weg kun je een lijn niet meer vastm
 const INHAAL := 0.25             # m/s: zo snel haalt de bemanning een lijn in als alles vast is bij de ligplaats
 const SEGS := 12
 
-## naam, bolder aan boord (x, y boven dek, z), gat/klamp waar hij over de rand gaat (of NAN), plek op de steiger in
-## scheepsassen van de ligplaats (x, z), toets
+## naam; bolderpaal aan boord: x, kant (-1 = bakboord), hoe ver binnen de rand (zoals tools/build_avontuur.py de dubbele
+## bolders zet: voor op x 9,65 ± 0,25, achter op x −10,85 ± 0,16); gat: waar hij over de boeg of kont gaat (x, z, hoogte boven de
+## reling; x NAN = rechtstreeks); plek op de steiger in scheepsassen van de ligplaats (x, z); toets
 const LIJNEN := [
-	{"naam": "koplijn", "bolder": Vector2(10.7, -1.25), "gat": Vector2(12.45, 0.0), "wal": Vector2(16.5, 2.9), "toets": KEY_1},
-	{"naam": "voorspring", "bolder": Vector2(10.7, 1.25), "gat": Vector2(NAN, NAN), "wal": Vector2(1.0, 2.9), "toets": KEY_2},
-	{"naam": "achterspring", "bolder": Vector2(-10.9, 1.376), "gat": Vector2(NAN, NAN), "wal": Vector2(-1.0, 2.9), "toets": KEY_3},
-	{"naam": "achterlandvast", "bolder": Vector2(-10.9, -1.376), "gat": Vector2(-12.45, 0.0), "wal": Vector2(-16.5, 2.9), "toets": KEY_4},
+	{"naam": "koplijn", "paal": Vector3(9.90, -1.0, 0.175), "gat": Vector3(12.22, 0.0, 0.10), "wal": Vector2(16.5, 2.9), "toets": KEY_1},
+	{"naam": "voorspring", "paal": Vector3(9.40, 1.0, 0.175), "gat": Vector3(NAN, 0.0, 0.0), "wal": Vector2(1.0, 2.9), "toets": KEY_2},
+	{"naam": "achterspring", "paal": Vector3(-10.69, 1.0, 0.16), "gat": Vector3(NAN, 0.0, 0.0), "wal": Vector2(-1.0, 2.9), "toets": KEY_3},
+	{"naam": "achterlandvast", "paal": Vector3(-11.01, -1.0, 0.16), "gat": Vector3(-12.40, 0.0, 0.04), "wal": Vector2(-16.5, 2.9), "toets": KEY_4},
 ]
+const WAL_Y := 0.26              # m boven het steigerdek: daar ligt de lijn om de bolder op de steiger
 
 var mode: WachtschipMode
 var vast := [true, true, true, true]
@@ -32,7 +34,9 @@ var lengte := [0.0, 0.0, 0.0, 0.0]     # m, lengte van het touw van de bolder (v
 var spanning := [0.0, 0.0, 0.0, 0.0]   # N, nu
 var _thuis_lengte := [0.0, 0.0, 0.0, 0.0]
 var _wal: Array = []                   # Vector3, wereldplek van de bolder op de steiger
-var _stukken: Array = []               # per lijn SEGS MeshInstance3D's
+var _stukken: Array = []
+var _slagen_wal: Array = []            # per lijn 2 slagen om de steigerbolder
+var _slagen_boord: Array = []          # per lijn 2 slagen om de bolderpaal aan boord (gaan met het schip mee)               # per lijn SEGS MeshInstance3D's
 var _mat: StandardMaterial3D
 
 
@@ -60,7 +64,33 @@ func setup(m: WachtschipMode, thuis: Transform3D) -> void:
 		bo.mesh = bm
 		bo.material_override = zwart
 		bo.position = q + Vector3(0, 0.18, 0)
+		# kop van de bolder
+		var km := CylinderMesh.new()
+		km.top_radius = 0.15; km.bottom_radius = 0.15; km.height = 0.04
+		var ko := MeshInstance3D.new()
+		ko.mesh = km
+		ko.material_override = zwart
+		ko.position = q + Vector3(0, 0.38, 0)
+		add_child(ko)
+		# een paar slagen om de bolder op de steiger
+		var sm := TorusMesh.new()
+		sm.inner_radius = 0.12; sm.outer_radius = 0.155; sm.rings = 16; sm.ring_segments = 6
+		for k in 2:
+			var sl := MeshInstance3D.new()
+			sl.mesh = sm
+			sl.material_override = _mat
+			sl.position = q + Vector3(0, WAL_Y - 0.03 + 0.05 * k, 0)
+			add_child(sl)
+			_slagen_wal.append(sl)
 		add_child(bo)
+		var bm2 := TorusMesh.new()
+		bm2.inner_radius = 0.09; bm2.outer_radius = 0.125; bm2.rings = 16; bm2.ring_segments = 6
+		for k in 2:
+			var sl := MeshInstance3D.new()
+			sl.mesh = bm2
+			sl.material_override = _mat
+			add_child(sl)
+			_slagen_boord.append(sl)
 		var st: Array = []
 		for s in SEGS:
 			var mi := MeshInstance3D.new()
@@ -73,18 +103,20 @@ func setup(m: WachtschipMode, thuis: Transform3D) -> void:
 		_thuis_lengte[i] = lengte[i]
 
 
-## Bolder aan boord, in scheepsassen (met hoogte).
-func _bolder3(i: int) -> Vector3:
-	var b: Vector2 = LIJNEN[i]["bolder"]
-	return Vector3(b.x, AvontuurBuilder.dek(AvontuurBuilder.s_van(b.x)) + 0.30, b.y)
+## Bolderpaal aan boord, in scheepsassen: midden van de paal, waar de slagen om de paal liggen (net boven de reling).
+static func _bolder3(i: int) -> Vector3:
+	var b: Vector3 = LIJNEN[i]["paal"]
+	var s := AvontuurBuilder.s_van(b.x)
+	var p := AvontuurBuilder.rand(s, b.z, b.y)
+	return Vector3(p.x, AvontuurBuilder.reling(s) + 0.10, p.z)
 
 
-## Waar de lijn het schip verlaat (gat in de boeg/kont of de bolder zelf), in scheepsassen.
-func _uit3(i: int) -> Vector3:
-	var g: Vector2 = LIJNEN[i]["gat"]
+## Waar de lijn het schip verlaat (om de paal op de voorsteven / over de kont, of de bolder zelf), in scheepsassen.
+static func _uit3(i: int) -> Vector3:
+	var g: Vector3 = LIJNEN[i]["gat"]
 	if is_nan(g.x):
 		return _bolder3(i)
-	return Vector3(g.x, AvontuurBuilder.reling(AvontuurBuilder.s_van(g.x)) - 0.05, g.y)
+	return Vector3(g.x, AvontuurBuilder.reling(AvontuurBuilder.s_van(g.x)) + g.z, g.y)
 
 
 func _binnen(i: int) -> float:
@@ -187,11 +219,17 @@ func toon() -> void:
 		var st: Array = _stukken[i]
 		for mi: MeshInstance3D in st:
 			mi.visible = vast[i]
+		for k in 2:
+			var sw: MeshInstance3D = _slagen_wal[2 * i + k]
+			var sb: MeshInstance3D = _slagen_boord[2 * i + k]
+			sw.visible = vast[i]
+			sb.visible = vast[i]
+			sb.transform = Transform3D(xf.basis, xf * (_bolder3(i) + Vector3(0, -0.03 + 0.05 * k, 0)))
 		if not vast[i]:
 			continue
 		var a := xf * _bolder3(i)
 		var b := xf * _uit3(i)
-		var q: Vector3 = _wal[i] + Vector3(0, 0.30, 0)
+		var q: Vector3 = _wal[i] + Vector3(0, WAL_Y, 0)
 		var buiten := b.distance_to(q)
 		var slap := maxf(float(lengte[i]) - _binnen(i) - buiten, 0.0)
 		var hang := clampf(sqrt(slap * buiten) * 0.6, 0.02, 1.6) if float(spanning[i]) < 1.0 else 0.02

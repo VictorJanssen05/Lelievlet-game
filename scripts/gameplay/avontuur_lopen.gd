@@ -273,8 +273,8 @@ func aanwijzing() -> Dictionary:
 	var lj := mode.lijnen
 	if lj != null:
 		for i in AvontuurLijnen.LIJNEN.size():
-			var b: Vector2 = AvontuurLijnen.LIJNEN[i]["bolder"]
-			if Vector2(_lok.x - b.x, _lok.z - b.y).length() < 0.9:
+			var b := AvontuurLijnen._bolder3(i)
+			if Vector2(_lok.x - b.x, _lok.z - b.z).length() < 0.9:
 				var nm := lj.naam(i).capitalize()
 				return {"key": "E", "text": ("%s losgooien" if lj.vast[i] else "%s vastmaken") % nm, "pos": lj.bolder_wereld(i) + Vector3(0, 0.9, 0), "act": mode.lijn_wissel.bind(i)}
 	var k := bij_deur()
