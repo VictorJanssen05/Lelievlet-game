@@ -50,6 +50,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
+- **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
+- **Werkpakket:** buiten de WP's.
+- **Aangepaste testgrens:** `test_schouw_haven` wacht 2 s in plaats van 1 s tot het roer dwars ligt. Sinds het roer met beperkte kracht beweegt (update hieronder) duurt dat ongeveer 1,5 s.
+- **Bestanden:** `scripts/core/vloot.gd`, `tests/test_schouw_haven.gd`, `UPDATES.md`.
+- **Getest:** `test_vloot`, `test_schouw`, `test_schouw_haven` en `test_sail` groen; namen en nummers bekeken op een beeld van beide schouwen.
+- **Let op:** Njord en de vlet Draak hebben allebei nummer 95; herken een boot in code aan zijn index in `Vloot.BOTEN`, niet aan het nummer.
 ### 2026-12-22 — Roer: verplaatst water en pompkracht apart gemeten (Casper, met Claude)
 - **Vraag (Casper):** het roer mag alleen pompen als het beweegt, want alleen dan verplaatst het water. Plat vasthouden moet 0 geven.
 - **Nieuw in `boat_physics.gd`:** elke rekenstap staat vast hoeveel water het blad opzij zet (`roer_water_m3s`) en welk deel van de roerkracht daarvan komt (`roer_pompkracht`, `roer_pompkracht_N`). Dit splitst de bestaande kracht op; de boot vaart er niet anders door.
@@ -195,7 +202,7 @@
 - **Werkpakket:** buiten de WP's.
 - **Bestanden:** nieuw `scripts/core/boot_type.gd` (wat er per type verschilt), `scripts/gameplay/boot_wissel.gd` (van vlet naar schouw), `scripts/render/schouw_builder.gd`, `data/lelieschouw.json`, `data/schouw_physics.json`, `data/schouw_dek.json`, `tools/build_schouw_3dm.py`, `tools/bron/lelieschouw.3dm.xz`, `tests/test_schouw.gd`, `tests/test_schouw_haven.gd`. Gewijzigd: o.a. `boat_physics.gd`, `sail_cloth.gd`, `hull_hydrostatics.gd`, `hull_volume.gd`, `boat_builder.gd`, `vloot.gd`, `vloot_haven.gd`, `maasgroep_site.gd`, `walker.gd`, `boot_schade.gd`, beide watershaders.
 - **Getest:** `test_schouw` (13/13), `test_schouw_haven` (17/17), `test_sail` (43/43), `test_vloot` (55/55), `test_vlet_dek`, `test_kade`, `test_helling`, `test_botenloods`, `test_klussen`, `test_net`, `test_course` en de andere headless tests groen; bekeken met beelden van de steiger en varend in het spel. Al rood op `main` en onveranderd: `test_sailor` (hand aan de helmstok) en twee punten van `test_manoeuvres`. Niet gedraaid: `test_tier1`, `test_tier2` en `test_manoeuvre_clearance`. Nog niet met de hand gevaren.
-- **Let op:** `main.phys.soort` zegt of je in een vlet of een schouw zit; vaste maten van je boot haal je uit `BootType.van(soort)`. Na het wisselen zijn `main.player_boat`, `main.model` en `main.boat_builder` andere objecten, dus bewaar ze niet. Een getekende schouw heeft de meta `soort`. In het menu, bij samen zeilen, in het Manoeuvre-Lab en als AI-boot vaar je nog alleen vletten; bij samen zeilen liggen de schouwen wel aan de steiger. De echte namen van de tweede en derde schouw ontbreken nog.
+- **Let op:** `main.phys.soort` zegt of je in een vlet of een schouw zit; vaste maten van je boot haal je uit `BootType.van(soort)`. Na het wisselen zijn `main.player_boat`, `main.model` en `main.boat_builder` andere objecten, dus bewaar ze niet. Een getekende schouw heeft de meta `soort`. In het menu, bij samen zeilen, in het Manoeuvre-Lab en als AI-boot vaar je nog alleen vletten; bij samen zeilen liggen de schouwen wel aan de steiger.
 
 ### 2026-12-22 — Reservevlet met kapotte plekken in de loods (Casper, met Claude)
 - **Nieuw:** Reservevlet 3 staat bij het begin van Vrij rondzeilen binnen, op plek 1 naast de verfhoek, met vier kapotte plekken (twee rode, een gele, een beige). Zijn box aan de steiger is leeg tot je hem naar buiten haalt.
