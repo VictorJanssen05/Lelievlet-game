@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Kompas: ware en schijnbare wind kloppen met elkaar (Claude)
+- **Fout:** de blauwe pijl (ware wind) en de tekst linksboven gebruikten de gemiddelde wind van de plas (`env.wind_from`), terwijl de boot de wind op zijn eigen plek voelt. Die draait tot 12° weg. Stil liggend stonden blauw en geel daardoor uit elkaar.
+- **Nu:** beide pijlen komen uit dezelfde wind bij de boot (`BoatPhysics.wind_van`, `schijn_hoek`). Stil = samen; harder varen of verlijeren = verder uit elkaar. De zeilkrachten rekenden al goed en zijn niet veranderd.
+- **Test:** `test_schijnbare_wind`.
+
 ### 2026-12-22 — Slepen met de Thor, ook bij samen zeilen (Claude)
 - **Samen zeilen:** iedereen kan de Thor nemen: Enter in je vlet, of het Esc-menu ("Naar de sleepboot Thor"). Zolang je stuurt, is je vlet van het water. Enter = terug in je vlet; de Thor gaat dan voor anker en de sleep blijft hangen. R = Thor terug naar zijn box. In een race ligt hij afgemeerd.
 - **Aanhaken:** dicht bij de Thor, of bij de achterste vlet van de sleep, verschijnt de knop **Aanhaken (9)**. Daarna: zeilen strijken, zwaard omhoog, achter je voorganger aan sturen. 9 = losgooien (wie achter je hangt, komt mee los). De schipper van de Thor gooit met 9 of L de hele sleep los. In Vrij zeilen sleep je zo je eigen vlet.

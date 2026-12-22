@@ -412,9 +412,9 @@ static func _point_of_sail(twa_deg: float) -> Array:
 
 func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_state: Dictionary) -> void:
 	var hdg := fposmod(phys.get_compass_heading(), TAU)
-	var rel := atan2(sin(env.wind_from - hdg), cos(env.wind_from - hdg))
+	var rel := atan2(sin(phys.wind_van - hdg), cos(phys.wind_van - hdg))
 	var twa := rad_to_deg(absf(rel))
-	var from_port := sin(env.wind_from - hdg) < 0.0
+	var from_port := sin(phys.wind_van - hdg) < 0.0
 	var pos_info := _point_of_sail(twa)
 
 	var ms := float(last_out.get("speed", 0.0))

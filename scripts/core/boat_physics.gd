@@ -119,6 +119,9 @@ var auto_hike: bool = true
 var rudder_ventilation: float = 0.0
 var awa_leeway_shift_deg: float = 0.0
 var twa_deg: float = 0.0
+## Voor het kompas en het scherm: de wind op de plek van de boot zelf (met draaiingen, vlagen en de wind van andere boten).
+var wind_van: float = 0.0          # rad, kompasrichting waar de ware wind vandaan komt
+var schijn_hoek: float = 0.0       # rad t.o.v. de boeg, + = van stuurboord: ware wind min vaart en verlijeren
 var boom_in_water: bool = false
 var effective_draft_m: float = 0.72
 var last_orb_surge: float = 0.0
@@ -771,6 +774,11 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var twy := w_dir_w.x * port.x + w_dir_w.z * port.z
 	var wr := atan2(-twy, -twx)
 	twa_deg = rad_to_deg(absf(wr))
+	wind_van = atan2(-w_dir_w.x, w_dir_w.z)
+	# Zelfde hoogte als de zeilen (2,5 m). Zonder het zwiepen van de mast in de golven: daar reageert het zeil wel op
+	# (fa, fr), maar een wijzer op het scherm zou ervan trillen.
+	var ws_mast := _wind_op_hoogte(ws_eff, 2.5)
+	schijn_hoek = atan2(twy * ws_mast - v, -(twx * ws_mast - u))
 
 	# 3D apparent wind velocity function at any boat-local point (includes altitude wind shear + 6-DOF velocity!)
 	var vel_local := basis_inv * vel_w

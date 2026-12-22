@@ -45,7 +45,7 @@ func _draw() -> void:
 	draw_arc(center, r, 0.0, TAU, 64, Color(1, 1, 1, 0.25), 2.0, true)
 
 	# No-go zone sector around true wind (rotated by -hdg)
-	var wf := env.wind_from
+	var wf := phys.wind_van      # de wind bij de boot, niet het gemiddelde van de plas: anders staat hij los van schijnbaar
 	var nz := 0.62
 	var nogo_pts := PackedVector2Array([center])
 	for i in range(17):
@@ -144,7 +144,7 @@ func _draw() -> void:
 	draw_dashed_line(center, lee_end, Color(1, 1, 1, 0.8), 1.4, 4.0)
 
 	# Apparent wind arrow (yellow, boat frame: aa < 0 = from port/left, aa > 0 = from starboard/right)
-	var aa := atan2(-phys.fr, -phys.fa)
+	var aa := phys.schijn_hoek
 	var aw_dir := Vector2(sin(aa), -cos(aa))
 	var aw_perp := Vector2(cos(aa), sin(aa))
 	var p_a := center + aw_dir * (r - 22.0)
