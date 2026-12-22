@@ -49,6 +49,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Bukken met Ctrl (buiten de WP's)
+- **Door:** Casper (via Claude Code)
+- **Wat is er veranderd:**
+  - Houd **Ctrl** ingedrukt en je bukt, bij het gewone lopen en bij het klussen. Je ogen zakken van 1,62 naar 0,80 m, zodat je recht tegen lage plekken op de romp aankijkt. Gebukt loop je half zo snel en ren je niet.
+  - Controller: linkertrigger vasthouden. De toets is te veranderen bij Instellingen > Besturing > Aan wal.
+  - Je poppetje zakt door de knieën; bij samen zeilen zien de anderen dat ook.
+- **Bestanden:** `scripts/player/walker.gd`, `scripts/render/sailor.gd` (houding `buk`), `scripts/input/toetsen.gd`, `pad.gd`, `pad_lagen.gd`, `scripts/gameplay/klus_mode.gd`, `klus_hud.gd`, `scripts/ui/hud_controller.gd`, `scripts/net/net_protocol.gd`, `scripts/main.gd`, tests.
+- **Getest:** headless in Vrij rondzeilen en met beeld bekeken. **Nog niet** met de hand of met een echte controller gespeeld. `test_sailor` houdt de bekende rode regel over de hand aan de helmstok.
+- **Aandachtspunten:** `NetProtocol.VERSIE` is nu 10: wie samen zeilt en de losse server moeten allemaal deze versie hebben. Wie de ooghoogte te voet nodig heeft: trek `walker.zak()` eraf.
+
 ### 2026-12-22 — Actiewiel voor de controller (L3 vasthouden)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (besturing)
