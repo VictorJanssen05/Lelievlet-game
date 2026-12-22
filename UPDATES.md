@@ -50,6 +50,21 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Klussen: één korrel kiezen, en houtwerk om te lakken (buiten de WP's)
+- **Door:** Casper (via Claude Code)
+- **Wat is er veranderd:**
+  - Schuren doe je met **één korrel naar keuze**, niet meer verplicht 80, dan 120/150, dan 240. Grof is snel (80: ±7 s per plek) maar neemt goede verf rondom mee, die je daarna ook moet wassen en verven. Fijn is traag (240: ±21 s) en maakt niets extra stuk.
+  - **Houtwerk:** aan de giek op de schragen en de riem op de werkbank kun je nu zelf klussen. Er zitten bij het begin altijd twee kapotte plekken op. Volgorde: schuren, stof afnemen met een natte spons, laten drogen, blanke lak (nieuwe pot in de verfhoek, toets 0).
+  - Op hout geeft korrel 80 en 120 zichtbare krassen. Die moeten er met 150 of 240 weer uit voordat je verder kunt.
+  - De scouts in de loods schuren de riem nu ook met 150, en gaan opzij als jij bij hun werkbank wilt klussen.
+  - Bronnen: WoodenBoat (kaal hout: 180 is meestal goed, krassen blijven zichtbaar), TotalBoat (80 t/m 120 alleen voor heel ruw hout, daarna fijner om de krassen weg te halen), Epifanes (staal ontroesten met een grove schuurschijf).
+- **Bestanden:** nieuw `scripts/world/loods_hout.gd`; gewijzigd `klus_plek.gd`, `klus_mode.gd`, `klus_hud.gd`, `klus_spullen.gd`, `boot_schade.gd`, `loods_klussers.gd` (in `scripts/gameplay/`), `scripts/world/botenloods.gd`, `scripts/world/terrein/verfhoek.gd`, `shaders/schade_plek.gdshader`, `tests/test_klussen.gd`.
+- **Getest:** headless in Vrij rondzeilen (`test_klussen`, `test_schrammen`, `test_botenloods` en de andere loods-, vloot- en looptests) en met beeld bekeken. **Nog niet** met de hand gespeeld. Parkoers- en oefentests zijn op verzoek van Casper niet gedraaid.
+- **Aandachtspunten:** houtwerk telt in `BootSchade` mee als "boot" 100 en 101 (`LoodsHout.EERSTE`). Een nieuw stuk hout toevoegen kan in de lijstjes bovenin `loods_hout.gd`.
+
+### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
+- **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
+
 ### 2026-12-22 — Roer: verplaatst water en pompkracht apart gemeten (Casper, met Claude)
 - **Vraag (Casper):** het roer mag alleen pompen als het beweegt, want alleen dan verplaatst het water. Plat vasthouden moet 0 geven.
 - **Nieuw in `boat_physics.gd`:** elke rekenstap staat vast hoeveel water het blad opzij zet (`roer_water_m3s`) en welk deel van de roerkracht daarvan komt (`roer_pompkracht`, `roer_pompkracht_N`). Dit splitst de bestaande kracht op; de boot vaart er niet anders door.
@@ -66,6 +81,7 @@
 - **Anderen zien het:** ze zien je lopen, ook op het dek van de Thor en de Avontuur, en je vlet blijft liggen waar je hem achterlaat. Iedereen ziet dezelfde boten in de haven; een boot die een ander heeft, kun je niet nemen.
 - **Een tegelijk:** het stuurwiel van de Thor en de Avontuur, en de botenkar.
 - **Weg uit het Esc-menu:** de knoppen naar de Thor en de RIB. F6 roept de RIB nog steeds.
+
 - **Werkpakket:** buiten de WP's.
 - **Bestanden:** nieuw `scripts/net/net_voet.gd`, `scripts/net/net_vloot.gd`, `tests/test_net_voet.gd`; gewijzigd de rest van `scripts/net/` (behalve race, lobby en zoeker), `scripts/main.gd`, `scripts/player/walker.gd`, `thor_mode`, `tender_mode`, `wachtschip_mode`, `vloot_haven`, `boot_wissel`, `helling_mode`, `loods_mode`, `vlet_dek` in `scripts/gameplay/`, `MULTIPLAYER.md`, `release.yml`.
 - **Aangepaste tests:** `test_net`, `test_net_thor` en `test_golf_sporen` gingen ervan uit dat je vlet verdween zodra je in de Thor of RIB zat.
