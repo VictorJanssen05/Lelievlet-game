@@ -1225,7 +1225,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		if dist >= reach or dist < 1e-5:
 			continue
 		var n := d_vec / dist                       # van steiger naar boot
-		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z)
+		# Contact on the hull side, not on the centreline: the friction along the other hull then has its lever.
+		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z) - n * HULL_HALF_BEAM
 		# Snelheid van het contactpunt: omega x rel met omega = (0, r, 0) → (r*rel_z, 0, -r*rel_x)
 		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - (ob.get("v", Vector2.ZERO) as Vector2)   # t.o.v. de ander (steiger: 0)
 		var vn := v_pt.dot(n)                       # < 0 = nadert de steiger
@@ -1241,7 +1242,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var f_port := f_w.x * port.x + f_w.y * port.z
 		fx_tot += f_fwd
 		fy_tot += f_port
-		n_tot += (rel.x * fwd.x + rel.y * fwd.z) * f_port
+		n_tot += rel.y * f_w.x - rel.x * f_w.y
 	in_contact = touching
 
 	# ---- 10. Integrate 6-DOF Equations of Motion ----

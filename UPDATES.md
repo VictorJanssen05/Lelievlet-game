@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Draaitraagheid na een botsing nagerekend (Claude)
+- **Traagheid klopt**: gyratiestraal 1,40 m (0,25 x bootlengte), Izz 2190 kg m2 incl. 25% meebewegend water. De stoot (~650 Ns) en de draaisnelheid (~26 gr/s) kloppen met een handberekening.
+- **Contactpunt op de rompzijde** in plaats van op de hartlijn: de wrijving langs de andere boot of steiger heeft nu zijn hefboom (0,8 m).
+- **Bewust niet ingebouwd**: extra gierdemping van de romp (slanke-romptheorie, hooguit ~200 Nm per m/s x rad/s). Remt het doordraaien met losse helmstok van 136 naar 106 graden, maar dan mislukt overstag met 38 graden roer, ook al bij de halve waarde. Eerst een meting van een echte vlet.
+
 ### 2026-12-22 — Botsen met andere boten: relatieve snelheid (Claude)
 - Een andere boot werd bij contact behandeld als een stilliggende steiger: demping en wrijving rekenden met je eigen vaart. Twee boten die na een botsing tegen elkaar aan doorvaren remden elkaar daardoor op het raakpunt af, met een draaimoment als gevolg. Nu rekent het contact met de snelheid t.o.v. de andere boot (server en voorspelling bij de speler). Daardoor zijn de krachten op beide boten ook gelijk en tegengesteld.
 
