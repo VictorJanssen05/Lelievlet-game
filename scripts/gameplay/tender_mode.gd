@@ -243,7 +243,7 @@ func _find_spot(ref: Vector3) -> Vector2:
 
 
 func _clear(p: Vector2, margin: float) -> bool:
-	for ob: Dictionary in main.phys.static_obstacles + main.phys.obstacles:
+	for ob: Dictionary in main.phys.static_obstacles + main.phys.obstacles + main.phys.havens.bij(p.x, p.y):
 		var a: Vector2 = ob["a"]
 		var b: Vector2 = ob["b"]
 		var ab := b - a
@@ -290,7 +290,7 @@ func physics(dt: float) -> void:
 	var f: Vector3 = ph.get_forward_xz()
 	var c := Vector2(ph.pos.x, ph.pos.z)
 	var fv := Vector2(f.x, f.z)
-	rib.obstacles = ph.static_obstacles + [{"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9}]
+	rib.obstacles = ph.static_obstacles + [{"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9}] + ph.havens.bij(rib.pos.x, rib.pos.z)
 	var los: bool = rib.airborne and rib.air_time > 0.15
 	rib.step(main.env, main.lake, dt)
 	if driving and los and not rib.airborne:

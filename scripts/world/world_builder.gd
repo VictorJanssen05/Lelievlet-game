@@ -746,7 +746,7 @@ func _build_ai_and_swans() -> void:
 				sx = sp.x + (env.rnd() - 0.5) * 40.0
 				sz = sp.y + (env.rnd() - 0.5) * 40.0
 				var sd := lake.land_sdf(sx, sz)
-				if sd <= -8.0 and sd >= -30.0:
+				if sd <= -8.0 and sd >= -30.0 and site.havens.bij(sx, sz).is_empty():
 					break
 		var g := Node3D.new()
 		var body_mi := MeshInstance3D.new()
@@ -850,7 +850,7 @@ func update_world(sim_t: float, dt: float) -> void:
 		var a := float(sw["a"])
 		var x := float(sw["x"]) + cos(a) * dt * 0.25
 		var z := float(sw["z"]) + sin(a) * dt * 0.25
-		if lake.land_sdf(x, z) > -4.0 or site.contains(x, z, 50.0):
+		if lake.land_sdf(x, z) > -4.0 or site.contains(x, z, 50.0) or not site.havens.bij(x, z).is_empty():
 			sw["a"] = a + PI * 0.7
 		sw["x"] = x
 		sw["z"] = z

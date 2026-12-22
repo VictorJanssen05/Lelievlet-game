@@ -48,6 +48,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Jachthavens ten zuiden van ons en blauw-witte boten bij Stella Maris (Casper, met Claude)
+- **Jachthavens:** Aeolus, WSVR, de kade langs de vaargeul naar de sluis en RZV. 171 steigerdelen op hun echte plek (OpenStreetMap) en 267 boten, met de hand afgelezen van de luchtfoto van PDOK: motorboten, zeiljachten, open zeilboten, sloepen en boten onder een dekzeil, ook op bokken aan de kant. Plus de witte woonboot met groene randen naast ons.
+- **Echt in het spel:** je botst tegen steigers en boten (ook met de RIB, Thor, Avontuur en samen zeilen) en je kunt over de steigers lopen.
+- **Stella Maris:** de witte blokkenboten zijn vervangen door onze eigen modellen in blauw met wit, naar Caspers foto: vijf lelievletten en een sleepboot als de Thor, plus een kajuitzeilboot. De drie witte boten voor de RWV zijn weg: daar ligt in het echt de steiger van Aeolus.
+- **Werkpakket:** buiten de WP's (wereld).
+- **Bestanden:** nieuw `data/havens.json`, `tools/kaart/maak_havens.py`, `scripts/world/{havens,havens_builder}.gd`, `scripts/render/haven_boten.gd`, `shaders/terrein/havenboot.gdshader`, `tests/test_havens.gd`; gewijzigd `boat_physics.gd` (`havens`), `maasgroep_{site,builder}.gd`, `harbour_details.gd`, `world_builder.gd`, `boat_builder.gd`, `boat_materials.gd`, `thor_builder.gd`, `water_system.gd`, `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `net_{client,wereld,race}.gd`, `tools/kiek_terrein.gd` (`--boten=1`).
+- **Getest:** @@GETEST@@
+- **Let op:** de havens staan niet in `static_obstacles` maar in vakken: tel `phys.havens.bij(x, z)` erbij op als je zelf botst. Een andere kleur vlet: `build_lelievlet({"romp_kleur": ..., "binnen_kleur": ...})`. `data/havens.json` niet met de hand aanpassen, maar via `maak_havens.py`. De online racebaan ligt nu ook buiten de havens. `NetProtocol.VERSIE` is 5, omdat een oude client de botsing met de havens niet kent.
+
 ### 2026-12-22 — Vlet via de botenhelling uit het water trekken (Casper, met Claude)
 - **Helling:** in het haventje loopt nu een betonnen vlak met twee rails tot 1,5 m onder water, naar Caspers foto's. De kar heeft vier wielen, houten balken en een sleepoog. De paaltjes op de hoeken staan niet op de foto's: die steken boven water uit, zodat je ziet waar de kar staat.
 - **Zo werkt het (Vrij rondzeilen):** zwaard omhoog (Z), rustig recht de helling in varen; in de hitbox boven de kar ligt de vlet vast. Uitstappen (Enter), touw pakken (E), W = trekken, S = weer laten zakken. Weer in het water: instappen en 9, dan krijg je een duw naar buiten.

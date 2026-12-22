@@ -14,6 +14,7 @@
 | Wat | Bron | Licentie |
 |---|---|---|
 | Oevers, eilandjes, havens, vaargeul, sluisdeuren, brug, landgebruik, paden, molens, horeca | OpenStreetMap via Overpass (`tools/kaart/bron/*.json.gz`, vragen in `overpass_*.txt`) | ODbL: "© OpenStreetMap-bijdragers" vermelden |
+| Ligplaatsen in de jachthavens: hoeveel boten, waar en welke soort (`tools/kaart/maak_havens.py` → `data/havens.json`) | PDOK Luchtfoto, laag *Actueel_orthoHR*; met de hand afgelezen. De steigers zelf komen uit OpenStreetMap | CC BY 4.0 (Beeldmateriaal Nederland) |
 | Adres Maasgroep 18 | PDOK Locatieserver: *Langepad 43, 3062CJ Rotterdam* → 51,93625 N 4,50679 O (RD 94456, 439010) | open |
 | Gebouwen binnen 2 km | **3D Rotterdam**, thema "Gebouwen (model – LOD1)", als 3D Tiles ([rotterdam.nl/rotterdam-in-3d](https://www.rotterdam.nl/rotterdam-in-3d)) | vrij te gebruiken, gratis |
 | Hoge gebouwen tot 7 km (skyline) | **3D BAG** LoD1.3 via WFS ([3dbag.nl](https://3dbag.nl), `BAG3D:lod13`) | CC BY 4.0 |
@@ -56,6 +57,6 @@ Nodig: Python met `numpy scipy shapely pyproj pillow`.
 
 - Door de sluis heen varen (de kolk schutten) en de Boezem richting de Rotte.
 - De Langepadbrug botst nog niet met de mast.
-- De echte jachthavensteigers (OSM) staan nog niet in het spel. Het vertrekpunt is daarom zo gekozen dat geen parkoers er doorheen loopt.
+- De jachthavens aan de westkant (Aeolus, WSVR, de kade naar de sluis en RZV) staan in het spel; de andere steigers rond de plas nog niet.
 - De gebouwen hebben nog geen botsing en geen echte gevels. Ze staan allemaal op dezelfde grondhoogte.
 - Bomen uit 3D Rotterdam ("Bomen (model)") zouden het bos nog echter kunnen maken.

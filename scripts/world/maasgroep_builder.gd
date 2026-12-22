@@ -5,6 +5,10 @@ extends MaasgroepParts
 ## en schuifdeur van de loods, vlaggen, mastenkraan, hekken en alle afgemeerde boten met het wachtschip Avontuur, en MS Bink op de kant.
 ## Alles in site-lokale assen (X = d, Z = a); bouwstenen en materialen in MaasgroepParts.
 
+## Stella Maris: dezelfde boten als bij ons, in blauw met wit
+const BLAUW := Color("#1f6fb5")
+const SM_WIT := Color("#eceeec")
+
 var terrein: Terrein
 var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
@@ -34,6 +38,9 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	_build_mast_crane()
 	_build_fences_and_entrance()
 	_build_boats(boat_builder)
+	var hb := HavensBuilder.new()
+	add_child(hb)
+	hb.build(site.havens, lake, site, tm)
 	# MS Bink staat op bokken voor het balkon, met de boeg naar het haventje
 	var bink := BinkBuilder.new().build(tm)
 	bink.position = Vector3(MaasgroepSite.BINK.y, H + BinkBuilder.OP_DE_KANT, MaasgroepSite.BINK.x)
@@ -240,10 +247,15 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		elif kind == "thor":
 			thor = ThorBuilder.new()
 			g = thor.build()
-		elif kind == "wit" or kind == "motor":
-			g = _small_boat(kind == "motor")
+		elif kind == "sleper":
+			g = ThorBuilder.new().build({"rood": BLAUW, "ivoor": SM_WIT, "dek": SM_WIT})
+		elif kind == "kajuit":
+			g = HavensBuilder.losse_boot("s", MaasgroepSite.KAJUIT.x, BLAUW, SM_WIT)
 		elif boat_builder != null:
-			var vb := boat_builder.build_lelievlet({"logo": false, "crew": false, "low_detail": true, "sails": false})
+			var opts := {"logo": false, "crew": false, "low_detail": true, "sails": false}
+			if kind == "blauw":
+				opts.merge({"romp_kleur": BLAUW, "binnen_kleur": SM_WIT})
+			var vb := boat_builder.build_lelievlet(opts)
 			g = vb["group"]
 			y = 0.1
 			moored.append(g)
@@ -252,28 +264,6 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		g.position = Vector3(wp.x, y, wp.y)
 		g.rotation.y = yaw
 		add_child(g)
-
-
-## Witte sloep / motorboot van Stella Maris (eenvoudig): romp, spitse boeg, blauwe streep, dek.
-func _small_boat(motor: bool) -> Node3D:
-	var g := Node3D.new()
-	var L := 6.4 if motor else 4.8
-	var B := 2.2 if motor else 1.7
-	var wh := _mat("boat_white", Color(0.93, 0.93, 0.92), 0.45)
-	var hl := L - B * 0.7
-	_box(Vector3(hl, 0.75, B), -B * 0.35, 0.15, 0.0, wh, 0.0, g)
-	var bs := B / sqrt(2.0)
-	_box(Vector3(bs, 0.75, bs), hl * 0.5 - B * 0.35, 0.15, 0.0, wh, PI * 0.25, g)
-	_box(Vector3(hl + 0.02, 0.08, B + 0.02), -B * 0.35, 0.3, 0.0, _mat("boat_stripe", Color(0.10, 0.25, 0.55), 0.5), 0.0, g)
-	_box(Vector3(hl - 0.3, 0.04, B - 0.2), -B * 0.35, 0.5, 0.0, _mat("boat_deck", Color(0.80, 0.78, 0.72), 0.8), 0.0, g)
-	if motor:
-		_box(Vector3(2.0, 1.0, B - 0.5), 0.4, 1.0, 0.0, wh, 0.0, g)
-		_box(Vector3(0.05, 0.5, B - 0.7), 1.42, 1.15, 0.0, _m_glass(), 0.0, g)
-		_box(Vector3(0.35, 0.8, 0.35), -L * 0.5 + 0.25, 0.7, 0.0, _m_black(), 0.0, g)
-	else:
-		_box(Vector3(0.25, 0.1, B - 0.2), -0.3, 0.6, 0.0, _m_white(), 0.0, g)
-		_box(Vector3(0.25, 0.1, B - 0.2), -1.4, 0.6, 0.0, _m_white(), 0.0, g)
-	return g
 
 
 # ================================================================ elk frame

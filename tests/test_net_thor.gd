@@ -35,6 +35,7 @@ class Speler extends Node:
 		env.golf_at_cb = Callable(lake, "golf_at")
 		phys.load_config()
 		phys.init_geometry(model)
+		phys.havens = MaasgroepSite.new(lake).havens
 		net.gemeld.connect(func(t: String) -> void: meldingen.append(t))
 		net.binnen.connect(func() -> void: NetWereld.zet_wind(env, lake, net.wind["stand"], net.wind["van"]))
 		add_child(net)
