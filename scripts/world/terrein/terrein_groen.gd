@@ -27,7 +27,7 @@ static func _vak(x: float, z: float, x0: float, x1: float, z0: float, z1: float)
 static func afstand(x: float, z: float, r: FastNoiseLite) -> float:
 	var groot := minf(z - rand_z(x, r), minf(16.95 - z, minf(x + 33.6, -14.0 - x)))
 	groot = minf(groot, -_vak(x, z, -21.0, -10.0, 6.35, 10.75))     # bootenhelling
-	groot = minf(groot, -_vak(x, z, -40.0, -28.2, 12.2, 18.0))      # fietsenplek en afdak
+	groot = minf(groot, -maxf(_vak(x, z, -40.0, -30.7, 10.9, 18.0), _vak(x, z, -31.5, -26.6, 11.85, 18.0)))   # overkapping en fietsen
 	return maxf(groot, maxf(_vak(x, z, -13.7, -0.75, 11.0, 16.95), _vak(x, z, -30.0, -9.2, -20.8, -11.0)))
 
 
@@ -530,6 +530,14 @@ static func onkruid(ouder: Node3D, plekken: Array, rng: RandomNumberGenerator) -
 	veel_dichtbij(ouder, sp.commit(), gm, tr, 25.0)
 
 
+static func bladmat(ruis: Texture2D) -> ShaderMaterial:
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://shaders/terrein/blad.gdshader")
+	bm.set_shader_parameter("t_blad", TerreinMaterialen.tex("blad.png"))
+	bm.set_shader_parameter("t_ruis", ruis)
+	return bm
+
+
 ## De magnolia bij de ingang en de bomen op en om het terrein. grond = Callable(x, z) -> hoogte t.o.v. de tegels.
 static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Callable) -> void:
 	var sch := StandardMaterial3D.new()
@@ -540,17 +548,15 @@ static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Ca
 	if Grafisch.wil("detail"):
 		sch.normal_enabled = true
 		sch.normal_texture = TerreinMaterialen.tex("schors_normaal.jpg")
-	var bm := ShaderMaterial.new()
-	bm.shader = load("res://shaders/terrein/blad.gdshader")
-	bm.set_shader_parameter("t_blad", TerreinMaterialen.tex("blad.png"))
-	bm.set_shader_parameter("t_ruis", ruis)
+	var bm := bladmat(ruis)
 	var mag := {"zaad": 4, "stammen": 5, "schuin": 0.62, "voet": 0.13, "niv_blad": true, "hoog": 3.4, "dik": 0.07, "niv": 3, "kids": [0, 5, 6, 6], "vanaf": 0.28, "spreid": 0.85, "kort": 0.50, "krom": 0.10, "licht": 0.22, "stap": 0.13, "blad": 4, "blad_m": 0.145, "blad_op": 0.35, "kleur": Vector3(1.0, 1.08, 0.72)}
 	var magnolia := boom(ouder, Vector3(-22.9, 0, 2.5), mag, wereld, sch, bm)
 	var kronen := [[(magnolia.knoop as Node3D).get_child(1), magnolia]]      # voor de lichtere versies op afstand
 	heg(ouder, Vector3(-47, 0, 17.45), Vector3(-1, 0, 17.45), 1.35, 0.6, wereld, bm, TerreinMaterialen.std(Color(0.17, 0.25, 0.10), 1.0))
 	var gr := {"zaad": 21, "stammen": 1, "schuin": 0.03, "voet": 0.0, "niv_blad": false, "hoog": 8.5, "dik": 0.24, "niv": 3, "kids": [0, 6, 7, 13], "vanaf": 0.22, "spreid": 1.0, "kort": 0.42, "krom": 0.07, "licht": 0.25, "stap": 0.4, "blad": 11, "blad_m": 0.25, "blad_op": 0.2, "kleur": Vector3(0.66, 0.74, 0.36)}
 	var soort := []
-	var eerste := [[Vector3(-37, 0, -13), 21, 7.5], [Vector3(-32, 0, -15.5), 22, 7.0], [Vector3(-54, 0, -20), 23, 9.5], [Vector3(-7, 0, 14.4), 24, 4.6]]
+	var eerste := [[Vector3(-37, 0, -13), 21, 7.5], [Vector3(-32, 0, -15.5), 22, 7.0], [Vector3(-54, 0, -20), 23, 9.5], [Vector3(-7, 0, 14.4), 24, 4.6],
+		[Vector3(MaasgroepSite.WELPENBOOM.x, 0, MaasgroepSite.WELPENBOOM.y), 25, 5.6]]
 	for q in eerste:
 		var o := gr.duplicate()
 		o.zaad = q[1]
@@ -564,7 +570,7 @@ static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Ca
 		kronen.append([(soort[-1].knoop as Node3D).get_child(1), soort[-1]])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
-	var plek := [[Vector3(-31, 0, 10.8), 3, 0.95], [Vector3(-8, 0, -13.2), 3, 0.75]]
+	var plek := [[Vector3(-38.6, 0, 18.9), 3, 1.35], [Vector3(-8, 0, -13.2), 3, 0.75]]
 	for k in 18:
 		var z := -32.0 + k * 4.0
 		plek.append([Vector3(-53.0 - rng.randf() * (4.0 if absf(z - 8.0) > 5.0 else 0.5) - (7.0 if absf(z - 8.0) < 3.5 else 0.0), 0, z), rng.randi() % 3, rng.randf_range(0.8, 1.25)])

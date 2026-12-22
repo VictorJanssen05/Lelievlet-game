@@ -25,6 +25,7 @@ func bouw(site: MaasgroepSite, lake: LakeData, materialen: TerreinMaterialen) ->
 	_grond(mt)
 	Hoofdgebouw.new().maak(self, mats)
 	Bijgebouwen.new().maak(self, mats)
+	Erf.new().maak(self, mats, grond_mat, wereld)
 	_vlonder_en_helling()
 	if int(Grafisch.wil("sprieten")) > 0:
 		var gm := ShaderMaterial.new()
@@ -41,7 +42,7 @@ func bouw(site: MaasgroepSite, lake: LakeData, materialen: TerreinMaterialen) ->
 			return 0.0
 		var p := wereld * Vector3(x, 0, z)
 		return lake.ground_h(p.x, p.z, lake.land_sdf(p.x, p.z)) - MaasgroepSite.QUAY_H - 0.1)
-	_model("picknicktafel", Vector3(-35.2, 0.0, -0.6), 0.0)
+	_model("picknicktafel", Vector3(-32.0, 0.0, -0.6), 0.0)
 	_model("vuurplaats", Vector3(-33.0, 0.0, 6.6), 0.6)
 	_model("vuurplaats", Vector3(-4.3, 0.0, -19.8), 0.0, 1.5)     # Stella Maris
 	if Grafisch.wil("spiegel"):
