@@ -48,6 +48,21 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Pompen met het roer veel zwakker (Casper, met Claude)
+- **Probleem (Casper):** in de lelieschouw zwiepte de boot met A en D alle kanten op, en na één roerslag met de toets vast tolde hij door.
+- **Oorzaken, in `boat_physics.gd`:**
+  - *Meebewegend water:* de formule gold voor een hoog, smal blad. Het schouwroer is 1,16 m breed en steekt maar 21 cm diep; het water ontsnapt er onderdoor. Nu de massa van een plaat met echte verhoudingen (`plaat_meewater`): schouw van 225 naar ongeveer 75 kg.
+  - *Plus-minfout:* kwam het water van achteren op het blad (achteruit, of roer dwars terwijl de spiegel zwaait), dan duwde het water de roerzwaai mee in plaats van tegen. Dat gaf gratis energie, ook bij de vlet.
+  - *Stuurman zonder grens:* het roer haalde altijd 150 graden/s, wat bij de schouw 1800 Nm aan de helmstok kostte. Nu trekt de hand hooguit 120 Nm (ongeveer 11 kg aan de helmstok, een schatting; instelbaar met `helmstok_koppel_nm`), en minder naarmate de arm sneller gaat.
+  - *Overtrek:* een dwars gezwaaid blad trok zichzelf langs zijn eigen vlak vooruit. Bij grote invalshoek staat de kracht nu haaks op het blad.
+  - De afkapping van de roerversnelling is weg: beginnen en stoppen geven nu even grote, tegengestelde stoten.
+- **Gemeten in Vrij rondzeilen, schouw, A/D om de seconde in de wind:** draait hooguit 7 graden/s (was 47), piekkracht 276 N (was 4497 N). Vlet, overstag vanaf 1,5 m/s: 6,9 s bij 60 en 85 graden roer (was 6,7 en 6,6 s).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/core/boat_physics.gd`, `scripts/net/net_client.gd` (roersprong van de server telt niet als beweging), `.github/workflows/release.yml`; nieuw `tests/test_roer_pompen.gd`; aangepast `tests/test_schouw.gd`, `tests/test_force_centres.gd`.
+- **Aangepaste testgrenzen:** `test_schouw` haalde zijn snelheid doordat de stuurautomaat met een trillend roer de boot vooruit pompte (2600 N). Hij krijgt nu meer tijd om op gang te komen en mag aan de wind 16 graden verlijeren (was 12). `test_force_centres` geeft het roer 2,5 s in plaats van 1 s om op 85 graden te komen.
+- **Getest:** op de nieuwste `main` groen: `test_roer_pompen`, `test_sail`, `test_schouw`, `test_force_centres`, `test_weather_helm`, `test_physics4`, `test_wrikken`, `test_strijken`, `test_net`, `test_vloot`. Daarnaast het echte spel in Vrij rondzeilen zonder beeld gedraaid met nagebootste A- en D-toetsen, oud naast nieuw. Niet met de hand gevaren. De tabel uit DNV-RP-C205 achter `plaat_meewater` kon niet online worden nageslagen.
+- **Let op:** op verzoek van Casper zijn parkoersen en oefeningen niet nagelopen. M11, M12 en M14 zijn op centimeters geijkt en kunnen verschoven zijn. In `test_manoeuvres` faalden met deze roerberekening ook "gecontroleerde gijp" en "60 s halve wind met vlagen" (naast de twee die al rood waren). Bij die laatste stuurt de test zelf verkeerd om: `- phys.r * 1.4` moet `+` zijn; met `+` slaagt hij.
+
 ### 2026-12-22 — Exacte 3D Berghout-botsdetectie + M11/M12 herijkt op JONSWAP-golfmodel
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
