@@ -31,6 +31,9 @@ static var _cache := {}
 
 ## Material for a palette index, or null if that index has no own material (caller falls back).
 ## Same material in another colour (e.g. the spar fittings in the colour of this boat's bak), cached per colour.
+## Rompen in een andere kleur dan rood; WaterSystem geeft ze dezelfde golven en zon als casco_rood.
+static var rompen: Array[ShaderMaterial] = []
+
 static func in_kleur(naam: String, kleur: Color) -> Material:
 	var key := "%s#%s" % [naam, kleur.to_html(false)]
 	if _cache.has(key):
@@ -38,6 +41,9 @@ static func in_kleur(naam: String, kleur: Color) -> Material:
 	var m := haal(naam).duplicate()
 	if m is BaseMaterial3D:
 		(m as BaseMaterial3D).albedo_color = kleur
+	elif naam == "casco_rood":
+		(m as ShaderMaterial).set_shader_parameter("u_kleur", kleur)
+		rompen.append(m)
 	_cache[key] = m
 	return m
 

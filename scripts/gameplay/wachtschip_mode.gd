@@ -260,7 +260,7 @@ func physics(dt: float) -> void:
 			if i != _obst_i:
 				obs.append(ph.static_obstacles[i])
 		obs.append({"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9})
-		ship.obstacles = obs
+		ship.obstacles = obs + ph.havens.bij(ship.pos.x, ship.pos.z)
 		var n0 := ship.impact_count
 		ship.step(main.env, main.lake, dt)
 		if ship.impact_count > n0 and driving:

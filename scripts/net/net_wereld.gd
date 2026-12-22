@@ -11,6 +11,7 @@ var env := EnvState.new()
 var lake := LakeData.new()
 var model := ModelData.new()
 var vast: Array = []        # kade, steigers en afgemeerde boten
+var havens: Havens          # de jachthavens ernaast
 var tik := 0
 var windstand := 2
 ## id -> {phys, invoer: {tik: bytes}, laatste: Dictionary, laatste_tik, plek, resets, marge, stil}
@@ -38,6 +39,7 @@ func _init() -> void:
 	env.golf_at_cb = Callable(lake, "golf_at")
 	var site := MaasgroepSite.new(lake)
 	vast = site.obstacles()
+	havens = site.havens
 	for l: Dictionary in site.berths:
 		if l["kind"] == "thor":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
@@ -89,6 +91,7 @@ func nieuwe_boot(id: int) -> void:
 	p.load_config("res://data/vlet_physics.json")
 	p.init_geometry(model)
 	p.static_obstacles = vast
+	p.havens = havens
 	var bezet := boten.values().map(func(b: Dictionary) -> int: return b["plek"])
 	var plek := 0
 	while plek in bezet:
@@ -216,7 +219,7 @@ func _stap_thor(standen: Array) -> void:
 		return
 	if stuurman != 0:
 		stuur_thor(thor, boten[stuurman]["laatste"])
-	thor.obstacles = vast + stootranden(standen, 0)
+	thor.obstacles = vast + stootranden(standen, 0) + havens.bij(thor.pos.x, thor.pos.z)
 	thor.step(env, lake, NetProtocol.TIK)
 	if not thor.pos.is_finite() or not is_finite(thor.yaw):
 		zet_thor_thuis()

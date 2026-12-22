@@ -1,6 +1,7 @@
 extends SceneTree
 ## Snelle beelden van alleen het terrein van Maasgroep 18 (zonder water, boten en fysica), vanaf de plekken van Caspers foto's.
 ## godot --path . --resolution 1280x960 --script res://tools/kiek_terrein.gd -- --uit=C:/map --naam=na [--alleen=welpen] [--niveau=1]
+## Met --boten=1: de havens, met alle afgemeerde boten en een vlak water (PLEKKEN_HAVEN).
 
 ## naam -> [oog, kijkpunt, beeldhoek] in de assen van Terrein (X = richting water, Z = naar de RWV, y = 0 op de tegels)
 const PLEKKEN := {
@@ -13,6 +14,16 @@ const PLEKKEN := {
 	"deur": [Vector3(-39.9, 1.75, 3.4), Vector3(-37.4, 0.8, -3.4), 72.0],
 	"boven": [Vector3(-30.0, 24.0, 5.0), Vector3(-36.0, 0.0, 4.0), 55.0],
 	"loods": [Vector3(-38.0, 1.8, 4.2), Vector3(-41.0, 1.6, 10.5), 70.0],
+}
+
+## Zelfde assen, met de boten erbij
+const PLEKKEN_HAVEN := {
+	"foto_zuid": [Vector3(-3.0, 2.6, 15.0), Vector3(14.0, 1.0, 40.0), 72.0],
+	"foto_noord": [Vector3(2.0, 2.4, -3.0), Vector3(13.0, 0.6, -24.0), 72.0],
+	"stella": [Vector3(26.0, 5.0, -8.0), Vector3(12.0, 0.5, -23.0), 66.0],
+	"steiger": [Vector3(22.0, 2.4, 24.6), Vector3(40.0, 0.8, 30.0), 72.0],
+	"lucht": [Vector3(75.0, 55.0, -45.0), Vector3(15.0, 0.0, 60.0), 62.0],
+	"lucht2": [Vector3(60.0, 90.0, 130.0), Vector3(-40.0, 0.0, 230.0), 70.0],
 }
 
 
@@ -51,16 +62,42 @@ func _go() -> void:
 	var bouw := MaasgroepBuilder.new()
 	root.add_child(bouw)
 	var site := MaasgroepSite.new(lake)
-	site.berths = []      # zonder boten: scheelt veel tijd
-	bouw.build(site, lake, null)
+	var boten := _optie("boten", "") != ""
+	var maker: BoatBuilder = null
+	if boten:
+		var model := ModelData.new()
+		model.load_from_file("res://data/lelievlet.json")
+		maker = BoatBuilder.new(model, Vector3(0.45, 0.75, -0.55).normalized())
+		var vlak := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1600, 1600)
+		vlak.mesh = pm
+		vlak.material_override = TerreinMaterialen.std(Color(0.10, 0.16, 0.17), 0.12)
+		vlak.position = Vector3(site.origin.x, 0.0, site.origin.y)
+		root.add_child(vlak)
+		var g := GrondMesh.bouw(lake, site)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = g["verts"]
+		arr[Mesh.ARRAY_INDEX] = g["indices"]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var grond := MeshInstance3D.new()
+		grond.mesh = am
+		grond.material_override = TerreinMaterialen.std(Color(0.25, 0.33, 0.14), 0.95)
+		root.add_child(grond)
+	else:
+		site.berths = []      # zonder boten: scheelt veel tijd
+	bouw.build(site, lake, maker)
 	zon.look_at_from_position(Vector3.ZERO, bouw.terrein.global_basis * Vector3(-0.45, -0.75, 0.55))
 	var cam := Camera3D.new()
 	root.add_child(cam)
 	cam.current = true
-	for k: String in PLEKKEN:
+	var plekken: Dictionary = PLEKKEN_HAVEN if boten else PLEKKEN
+	for k: String in plekken:
 		if alleen != "" and not k in alleen.split(","):
 			continue
-		var p: Array = PLEKKEN[k]
+		var p: Array = plekken[k]
 		cam.fov = p[2]
 		cam.look_at_from_position(bouw.terrein.to_global(p[0]), bouw.terrein.to_global(p[1]))
 		for i in 2:

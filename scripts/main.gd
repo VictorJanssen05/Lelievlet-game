@@ -273,6 +273,7 @@ func _ready() -> void:
 	_boot_spiegel(player_boat["group"])
 	# Niet door de kade, de steigers of de afgemeerde boten van Maasgroep 18 heen zeilen
 	phys.static_obstacles = world_builder.site.obstacles()
+	phys.havens = world_builder.site.havens
 
 	effects = SprayAndStreaks.new()
 	effects.setup(env)

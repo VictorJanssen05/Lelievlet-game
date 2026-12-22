@@ -221,6 +221,7 @@ func _build_vegetation(shore_only := false) -> void:
 		var bu := Vector2(sl["as"][0][0], sl["as"][0][1])
 		var bi := Vector2(sl["as"][1][0], sl["as"][1][1])
 		vrij.append([bu - (bi - bu).normalized() * 15.0, bi + (bi - bu).normalized() * 60.0, 9.0])
+	vrij.append_array(site.havens.kaal())
 	bos = Bos.new()
 	bos.zet(self, lake, site, vrij, _make_sway_mat(0.010, "res://shaders/terrein/boomkaart.gdshader"))
 	if not shore_only:
@@ -285,6 +286,12 @@ func _build_vegetation(shore_only := false) -> void:
 				continue
 			var k := 0.8 + env.rnd() * 0.5
 			reed_xforms.append(Transform3D(Basis(Vector3.UP, env.rnd() * TAU).scaled(Vector3(k, k, k)), Vector3(x, lake.ground_h(x, z, s) - 0.1, z)))
+
+	# geen riet langs de kades van de jachthavens; pas hier weghalen, dan blijft de toevalsreeks gelijk
+	var kaal := site.havens.kaal()
+	reed_xforms = reed_xforms.filter(func(t: Transform3D) -> bool:
+		var p := Vector2(t.origin.x, t.origin.z)
+		return not kaal.any(func(v: Array) -> bool: return Geometry2D.get_closest_point_to_segment(p, v[0], v[1]).distance_to(p) < v[2]))
 
 	var reed_mm := MultiMesh.new()
 	reed_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -746,7 +753,7 @@ func _build_ai_and_swans() -> void:
 				sx = sp.x + (env.rnd() - 0.5) * 40.0
 				sz = sp.y + (env.rnd() - 0.5) * 40.0
 				var sd := lake.land_sdf(sx, sz)
-				if sd <= -8.0 and sd >= -30.0:
+				if sd <= -8.0 and sd >= -30.0 and site.havens.bij(sx, sz).is_empty():
 					break
 		var g := Node3D.new()
 		var body_mi := MeshInstance3D.new()
@@ -850,7 +857,7 @@ func update_world(sim_t: float, dt: float) -> void:
 		var a := float(sw["a"])
 		var x := float(sw["x"]) + cos(a) * dt * 0.25
 		var z := float(sw["z"]) + sin(a) * dt * 0.25
-		if lake.land_sdf(x, z) > -4.0 or site.contains(x, z, 50.0):
+		if lake.land_sdf(x, z) > -4.0 or site.contains(x, z, 50.0) or not site.havens.bij(x, z).is_empty():
 			sw["a"] = a + PI * 0.7
 		sw["x"] = x
 		sw["z"] = z

@@ -1,0 +1,109 @@
+class_name Havens
+extends RefCounted
+## De jachthavens ten zuiden van Maasgroep 18 (Aeolus/WSVR, de kade langs de vaargeul naar de sluis, RZV): steigers en
+## ligplaatsen uit data/havens.json (tools/kaart/maak_havens.py: OpenStreetMap en de luchtfoto van PDOK).
+## Hier staan de gegevens, de botsing en waar je kunt lopen; het beeld maakt HavensBuilder.
+##
+## Het zijn honderden obstakels. Daarom staan ze niet in MaasgroepSite.obstacles(), maar in vakken: bij(x, z) geeft
+## alleen wat in de buurt van dat punt ligt. Wie met BoatPhysics.static_obstacles botst, telt bij() erbij op.
+
+const BESTAND := "res://data/havens.json"
+const VAK := 24.0        # m
+const BEREIK := 16.0     # m rond een punt dat zeker meetelt (halve Avontuur is 12,5 m)
+const DEK_H := 0.69      # bovenkant steigerdek, gelijk aan MaasgroepSite.JETTY_H
+
+static var _gelezen := {}
+
+var steigers: Array = []     # [{"a", "b", "r"}] wereld-xz
+var palen: Array = []        # [Vector2]
+var kades: Array = []        # [[Vector2, Vector2]]
+## [{"soort", "p": Vector2, "yaw", "lengte", "breed", "romp": Color, "doek": Color, "wal": 0 water, 1 bokken aan land, 2 vlonder}]
+var boten: Array = []
+var woonboot := {}           # {"p", "yaw", "lengte", "breed"}
+var _botsing := {}           # Vector2i -> Array van capsules
+var _dek := {}               # Vector2i -> Array van steigers
+
+
+func _init() -> void:
+	if _gelezen.is_empty() and FileAccess.file_exists(BESTAND):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BESTAND))
+		if d is Dictionary:
+			_gelezen = d
+	if _gelezen.is_empty():
+		push_warning("Havens: %s niet te lezen" % BESTAND)
+		return
+	for s: Array in _gelezen["steigers"]:
+		var c := {"a": Vector2(s[0], s[1]), "b": Vector2(s[2], s[3]), "r": float(s[4]) * 0.5}
+		steigers.append(c)
+		_in_vakken(_botsing, c, BEREIK)
+		_in_vakken(_dek, c, 0.0)
+	for p: Array in _gelezen["palen"]:
+		palen.append(Vector2(p[0], p[1]))
+	for k: Array in _gelezen["kades"]:
+		kades.append([Vector2(k[0], k[1]), Vector2(k[2], k[3])])
+	for b: Array in _gelezen["boten"]:
+		var boot := {"soort": str(b[0]), "p": Vector2(b[1], b[2]), "yaw": float(b[3]), "lengte": float(b[4]),
+			"breed": float(b[4]) * float(_gelezen["breed"][b[0]]), "romp": Color.html(b[5]), "doek": Color.html(b[6]), "wal": int(b[7])}
+		boten.append(boot)
+		if boot["wal"] == 0:
+			_in_vakken(_botsing, capsule(boot), BEREIK)
+	var w: Array = _gelezen["woonboot"]
+	woonboot = {"p": Vector2(w[0], w[1]), "yaw": float(w[2]), "lengte": float(w[3]), "breed": float(w[4])}
+	_in_vakken(_botsing, capsule(woonboot), BEREIK)
+
+
+## Botsvorm van een boot: zelfde formaat als BoatPhysics.obstacles.
+static func capsule(boot: Dictionary) -> Dictionary:
+	var r := float(boot["breed"]) * 0.5
+	var f := Vector2(cos(float(boot["yaw"])), -sin(float(boot["yaw"]))) * (float(boot["lengte"]) * 0.5 - r)
+	var p: Vector2 = boot["p"]
+	return {"a": p - f, "b": p + f, "r": r}
+
+
+static func _vak(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / VAK), floori(z / VAK))
+
+
+static func _in_vakken(vakken: Dictionary, c: Dictionary, extra: float) -> void:
+	var a: Vector2 = c["a"]
+	var b: Vector2 = c["b"]
+	var m := Vector2.ONE * (float(c["r"]) + extra)
+	var van := a.min(b) - m
+	var tot := a.max(b) + m
+	var v0 := _vak(van.x, van.y)
+	var v1 := _vak(tot.x, tot.y)
+	for j in range(v0.y, v1.y + 1):
+		for i in range(v0.x, v1.x + 1):
+			var k := Vector2i(i, j)
+			if not vakken.has(k):
+				vakken[k] = []
+			vakken[k].append(c)
+
+
+## Steigers en afgemeerde boten binnen BEREIK van (x, z) (en soms iets verder). Niet aanpassen: dit is de lijst zelf.
+func bij(x: float, z: float) -> Array:
+	return _botsing.get(_vak(x, z), [])
+
+
+## Waar geen bomen en riet horen: [[van, tot, straal]] langs de kades en rond de boten op de kant.
+func kaal() -> Array:
+	var uit: Array = []
+	for k: Array in kades:
+		uit.append([k[0], k[1], 3.0])
+	for b: Dictionary in boten:
+		if b["wal"] == 1:
+			var c := capsule(b)
+			uit.append([c["a"], c["b"], float(c["r"]) + 2.5])
+	if not woonboot.is_empty():
+		var w := capsule(woonboot)
+		uit.append([w["a"], w["b"], float(w["r"]) + 3.0])
+	return uit
+
+
+## Hoogte van het steigerdek op (x, z), of NAN als hier geen steiger ligt.
+func deck_h(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	for s: Dictionary in _dek.get(_vak(x, z), []):
+		if Geometry2D.get_closest_point_to_segment(p, s["a"], s["b"]).distance_to(p) <= float(s["r"]):
+			return DEK_H
+	return NAN

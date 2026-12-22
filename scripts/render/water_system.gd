@@ -33,6 +33,13 @@ var _zon: DirectionalLight3D = null
 var _spiegelzon: DirectionalLight3D = null
 
 
+## Zet een waarde op de romplak van alle vletten: rood (de vloot) en andere kleuren (Stella Maris).
+func _verf_zet(naam: String, waarde: Variant) -> void:
+	_paint.set_shader_parameter(naam, waarde)
+	for m in BoatMaterials.rompen:
+		m.set_shader_parameter(naam, waarde)
+
+
 func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color) -> void:
 	env = env_state
 	_paint = BoatMaterials.haal("casco_rood") as ShaderMaterial
@@ -183,8 +190,8 @@ func sync_wave_uniforms() -> void:
 	for w in env.waves:
 		w1.append(Vector4(float(w["dx"]), float(w["dz"]), float(w["k"]), float(w["a"])))
 		w2.append(Vector3(float(w["w"]), float(w["q"]), float(w["ph"])))
-	_paint.set_shader_parameter("u_waves", w1)
-	_paint.set_shader_parameter("u_waves2", w2)
+	_verf_zet("u_waves", w1)
+	_verf_zet("u_waves2", w2)
 	# woeste golven hebben een eigen shader; "Echt" houdt shaders/water.gdshader
 	var sh: Shader = load("res://shaders/water_woest.gdshader" if GolfSpectrum.woest > 0 else "res://shaders/water.gdshader")
 	for m in [mat_inner, mat_outer]:
@@ -407,9 +414,9 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 	var bob_now := absf(boat_vy) * 2.0 + boat_ang_xz * 0.3
 	bob_smooth = lerpf(bob_smooth, clampf(bob_now, 0.0, 1.5), minf(1.0, dt * 3.0))
 
-	_paint.set_shader_parameter("u_time", env.sim_time)
-	_paint.set_shader_parameter("u_sun", mat_inner.get_shader_parameter("u_sun"))
-	_paint.set_shader_parameter("u_sun_col", mat_inner.get_shader_parameter("u_sun_col"))
+	_verf_zet("u_time", env.sim_time)
+	_verf_zet("u_sun", mat_inner.get_shader_parameter("u_sun"))
+	_verf_zet("u_sun_col", mat_inner.get_shader_parameter("u_sun_col"))
 	var wv := env.wind_vec()
 	var inner_v := Vector3(ix, iz, WATER_HALF)
 	var boat_v := Vector4(boat_pos.x, boat_pos.z, 1.0 if rib != null else 0.0, boat_speed)

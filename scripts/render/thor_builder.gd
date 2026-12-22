@@ -34,13 +34,20 @@ var _handel := Node3D.new()
 var _naald: Node3D
 var _roos: Node3D
 var _mats := {}
+## andere verf (Stella Maris): materiaalnaam -> kleur; dan ook zonder naam op het bord
+var _verf_anders := {}
 
 
-func build() -> Node3D:
-	g.name = "Thor"
+func build(verf_anders := {}) -> Node3D:
+	_verf_anders = verf_anders
+	g.name = "Thor" if verf_anders.is_empty() else "Sleper"
 	g.add_to_group(BoatBuilder.GROEP)     # de watershader houdt het meer buiten de romp
 	g.set_meta("thor", true)
 	_materialen()
+	for naam: String in _verf_anders:
+		(_mats[naam] as StandardMaterial3D).albedo_color = _verf_anders[naam]
+	if not _verf_anders.is_empty():
+		_mats["letter"] = _mats["mahonie"]      # het is niet de Thor: naambord blank
 	_deel("vast", g)
 	for d: Array in [["deur", deur], ["schroef", schroef], ["roer", roer]]:
 		(d[1] as Node3D).name = str(d[0]).capitalize()

@@ -54,6 +54,7 @@ jobs:
           godot --headless --path . --script res://tests/test_thor.gd
           godot --headless --path . --script res://tests/test_sleep.gd
           godot --headless --path . --script res://tests/test_helling.gd
+          godot --headless --path . --script res://tests/test_havens.gd
           godot --headless --path . --script res://tests/test_botenloods.gd
           godot --headless --path . --script res://tests/test_schijnbare_wind.gd
       - name: Samen zeilen (loopt in echte tijd; een trage bouwcomputer houdt de download niet tegen)

@@ -171,6 +171,8 @@ var obstacles: Array = []
 ## Vaste obstakels van de wereld (kademuren, steigers en afgemeerde boten bij Maasgroep 18,
 ## uit MaasgroepSite.obstacles()). Zelfde formaat als `obstacles`; parkoersen laten deze staan.
 var static_obstacles: Array = []
+## Jachthavens (Havens): honderden steigers en boten, per vak op te vragen met bij(x, z). null = geen.
+var havens: Havens = null
 ## Lijnen die aan de boot trekken (sleeplijn, anker): [[punt boot-lokaal, kracht wereld in N], ...]
 var trek: Array = []
 ## Is (x, z) toch water, ook al is het op de kaart land? (func(x, z) -> bool; het haventje met de botenhelling)
@@ -1267,7 +1269,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# ---- 9b. WP-3.3 Steigers (capsule-obstakels): veerkracht + demping op het rompcontactpunt ----
 	contact_force = 0.0
 	var touching := false
-	for ob: Dictionary in (obstacles + static_obstacles if not static_obstacles.is_empty() else obstacles):
+	var obs := obstacles + static_obstacles if not static_obstacles.is_empty() else obstacles
+	if havens != null:
+		var hier := havens.bij(pos.x, pos.z)
+		if not hier.is_empty():
+			obs = obs + hier
+	for ob: Dictionary in obs:
 		var hull_a := Vector2(pos.x - fwd.x * HULL_HALF_LEN, pos.z - fwd.z * HULL_HALF_LEN)
 		var hull_b := Vector2(pos.x + fwd.x * HULL_HALF_LEN, pos.z + fwd.z * HULL_HALF_LEN)
 		var cp := closest_points_segments(hull_a, hull_b, ob["a"], ob["b"])

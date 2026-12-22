@@ -50,11 +50,21 @@ func _build_mooring() -> void:
 	var hl := MaasgroepSite.VLET_HALF_LEN
 	for b: Dictionary in site.berths:
 		var kind: String = b["kind"]
-		if kind in ["wachtschip", "motor", "thor"]:
+		if kind in ["wachtschip", "thor"]:
 			continue
 		var a := float(b["a"]); var d := float(b["d"])
 		var dir: Vector2 = b["dir"]
-		var half := hl if kind == "vlet" else 2.4
+		var half := hl
+		if kind == "sleper":
+			for e: float in [-2.4, 2.4]:      # langs de kade: twee lijnen naar de kaderand
+				_rope(Vector3(d - 1.2, 1.0, a + e), Vector3(-0.35, MaasgroepSite.QUAY_H + 0.05, a + e * 1.3), 0.1)
+			continue
+		if absf(dir.y) > 0.5:
+			# langszij aan de noordkant van een steiger: twee korte lijnen
+			var l := MaasgroepSite.KAJUIT.x * 0.33 if kind == "kajuit" else 1.7
+			for e: float in [-l, l]:
+				_rope(Vector3(d + e, 0.75, a + 0.7), Vector3(d + e * 1.35, top + 0.02, -12.3 - 0.8), 0.05)
+			continue
 		var bow := Vector2(a + dir.x * (half - 0.25), d + dir.y * (half - 0.25))
 		var stern := Vector2(a - dir.x * (half - 0.3), d - dir.y * (half - 0.3))
 		if absf(dir.x) > 0.5 and absf(d) > 1.0 and absf(a - 5.8) > 0.1:
@@ -71,10 +81,6 @@ func _build_mooring() -> void:
 				continue
 			for e: Vector2 in [bow, stern]:
 				_rope(Vector3(d - 0.8, 0.72, e.x), Vector3(-0.35, MaasgroepSite.QUAY_H + 0.05, e.x), 0.15)
-		else:
-			# kop naar de kade (RWV-boten): twee lijnen van de boeg naar de kaderand
-			for s: float in [-0.5, 0.5]:
-				_rope(Vector3(bow.y, 0.65, a + s), Vector3(-0.35, MaasgroepSite.QUAY_H + 0.05, a + s * 2.2), 0.12)
 
 
 func _build_fenders() -> void:

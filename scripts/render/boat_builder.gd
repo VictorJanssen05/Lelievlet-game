@@ -236,11 +236,29 @@ const VIS_NERF := {
 	"vhull": {12: 2, 13: 0, 3: 0}, "vhull_lo": {12: 2, 13: 0, 3: 0}, "vfit": {3: 0, 11: 1}, "vriem": {3: 0},
 }
 static var _roer_rood: Material = null
+var _roer_anders: ShaderMaterial = null
 
 
 ## New 3D model: one surface per colour, each with its own shared material from res://materials/.
 ## colour of the steel on mast and boom for the boat being built (its bak); set by build_lelievlet
 var _bak_kleur := ModelData.COL_SPARFIT
+## andere verf voor deze boot (opts "romp_kleur" en "binnen_kleur"); doorzichtig = gewoon rood met beige
+var _romp_kleur := Color.TRANSPARENT
+var _binnen_kleur := Color.TRANSPARENT
+
+
+## Materiaal voor paletkleur k van een boot in andere kleuren: romp, binnenkant en berghout; de rest blijft m.
+func _andere_verf(k: int, m: Material) -> Material:
+	if k == 0:
+		var lak := BoatMaterials.in_kleur("casco_rood", _romp_kleur) as ShaderMaterial
+		if m == _roer_rood:
+			if _roer_anders == null:
+				_roer_anders = lak.duplicate()
+				_roer_anders.set_shader_parameter("u_anti", -100.0)
+			return _roer_anders
+		lak.set_shader_parameter("u_anti", (m as ShaderMaterial).get_shader_parameter("u_anti"))
+		return lak
+	return BoatMaterials.in_kleur("casco_binnen", _binnen_kleur) if k in [1, 2] else m
 
 
 func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshInstance3D:
@@ -266,6 +284,8 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 		elif k == 0:
 			var vm := vis_model()
 			(m as ShaderMaterial).set_shader_parameter("u_anti", float(vm.meta.get("antifoulY", 0.019)))
+		if _romp_kleur.a > 0.0:
+			m = _andere_verf(k, m)
 		mi.set_surface_override_material(i, m if m != null else _get_part_material(0.1))
 	# Each removable part owns a mesh and independent material. Reuse
 	# across the fleet without sharing beige paint with the interior.
@@ -296,6 +316,8 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 				item.material_override = _hanenkam
 			"HarpSluiting":
 				item.material_override = BoatMaterials.haal("beslag")
+		if _romp_kleur.a > 0.0 and key != "HarpSluiting":
+			item.material_override = BoatMaterials.in_kleur("casco_binnen", _binnen_kleur)
 		mi.add_child(item)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi
@@ -787,6 +809,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var show_sails: bool = bool(opts.get("sails", true))
 	# steel on mast and boom in the colour of the bak that owns the boat (boats are told apart by it)
 	_bak_kleur = Color.html(str(opts.get("bak_kleur", ModelData.COL_SPARFIT.to_html(false))))
+	_romp_kleur = opts.get("romp_kleur", Color.TRANSPARENT)
+	_binnen_kleur = opts.get("binnen_kleur", Color.TRANSPARENT)
 
 	var group := Node3D.new()
 	group.add_to_group(GROEP)

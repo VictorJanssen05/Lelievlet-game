@@ -54,6 +54,7 @@ const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
 const WACHT_LEN := 25.0
 const WACHT_BEAM := 4.6
+const KAJUIT := Vector2(7.2, 2.4)  # kajuitzeilboot van Stella Maris: lengte, breedte (HavenBoten "s")
 const THOR_HEK := 3.77             # m van het zwaartepunt tot de rand van het zwemplateau (ThorPhysics: LOA 7,77 m)
 const BINK := Vector2(7.8, -6.1)   # MS Bink op de kant, voor het balkon (a, d); boeg naar het haventje
 
@@ -75,7 +76,8 @@ var v := Vector2(0, 1)       # wereld-richting van +a (langs de kade)
 
 ## Steigers in site-lokaal: [a1, d1, a2, d2, breedte]
 var jetties: Array = []
-## Ligplaatsen: {"a", "d", "dir": Vector2(da, dd) richting van de boeg, "kind": "vlet" | "wit" | "motor" | "wachtschip" | "thor"}
+## Ligplaatsen: {"a", "d", "dir": Vector2(da, dd) richting van de boeg, "kind": "vlet" | "wachtschip" | "thor"
+## of van Stella Maris: "blauw" (lelievlet) | "sleper" | "kajuit"}
 var berths: Array = []
 ## Massieve gebouwen: {"name", "a0", "a1", "d0", "d1"} (niet doorheen lopen)
 var buildings: Array = []
@@ -87,6 +89,8 @@ var fences: Array = []
 var player_berth := {}
 var player_spawn := Vector2.ZERO
 var shed_door_open := false
+## De jachthavens ernaast (Aeolus, WSVR, RZV): steigers en boten met hun botsing
+var havens := Havens.new()
 ## Losse dingen waar je niet doorheen loopt (de kar op de helling): zelfde vorm als buildings
 var losse_blokken: Array = []
 ## Losse dingen die schuin kunnen staan (vletten in de loods, de kar op het erf): [a1, d1, a2, d2, straal]
@@ -117,12 +121,13 @@ func _layout() -> void:
 	# ---- Maasgroep 18: onderste steiger
 	jetties.append([12.0, -0.2, 12.0, 37.5, 1.8])
 
-	# Stella Maris: witte boten aan de noordkant van hun steiger, kop naar het noorden
-	for k in 9:
-		berths.append({"a": -12.3 - 0.9 - VLET_HALF_LEN - 0.3, "d": 4.5 + 3.2 * float(k), "dir": Vector2(-1, 0), "kind": "wit"})
-	for dd: float in [10.85, 15.6, 20.35]:
-		berths.append({"a": -9.6, "d": dd, "dir": Vector2(1, 0), "kind": "wit"})
-	berths.append({"a": -8.2, "d": 35.7, "dir": Vector2(1, 0), "kind": "motor"})
+	# Stella Maris, naar Caspers foto: dezelfde boten als bij ons, maar blauw met wit. Vier vletten in de boxen, een vlet en
+	# een kajuitzeilboot langszij aan de noordkant en de sleepboot aan de kade.
+	for dd: float in [10.85, 15.6, 20.35, 25.05]:
+		berths.append({"a": -12.3 + 0.9 + 0.3 + VLET_HALF_LEN, "d": dd, "dir": Vector2(1, 0), "kind": "blauw"})
+	berths.append({"a": -12.3 - 0.9 - 0.25 - VLET_HALF_BEAM, "d": 17.5, "dir": Vector2(0, 1), "kind": "blauw"})
+	berths.append({"a": -12.3 - 0.9 - 0.25 - KAJUIT.y * 0.5, "d": 8.5, "dir": Vector2(0, -1), "kind": "kajuit"})
+	berths.append({"a": -3.0, "d": 1.95, "dir": Vector2(1, 0), "kind": "sleper"})
 	# Maasgroep 18: drie sloepen naast elkaar langs de kade, kop naar het noorden
 	for dd: float in [2.3, 5.9, 9.5]:
 		berths.append({"a": 5.8, "d": dd, "dir": Vector2(-1, 0), "kind": "vlet"})
@@ -135,9 +140,6 @@ func _layout() -> void:
 	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, 1), "kind": "wachtschip"})
 	# Boxen 1 t/m 3 (vrij): sleepboot Thor, hek naar de steiger, kop naar het noorden. Je stapt over het zwemplateau aan boord.
 	berths.append({"a": 12.0 - 0.9 - 0.12 - THOR_HEK, "d": 15.4, "dir": Vector2(-1, 0), "kind": "thor"})
-	# RWV: drie witte boten met de kop naar de kade (satellietfoto, onderrand)
-	for aa: float in [32.0, 35.4, 38.8]:
-		berths.append({"a": aa, "d": 3.2, "dir": Vector2(0, -1), "kind": "wit"})
 	# Jouw vlet: de box van de boot die je gekozen hebt; je begint op de steiger ernaast
 	player_berth = vloot_berth(Vloot.gekozen())
 	player_spawn = Vector2(12.0, float(player_berth["d"]))
@@ -260,7 +262,7 @@ func deck_h(x: float, z: float) -> float:
 			return JETTY_H
 	if l.x >= A0 and l.x <= A1 and l.y >= D0 and l.y <= 0.0 and not in_inlet_local(l):
 		return QUAY_H + helling_h(l.y, l.x - SCHETS_A)
-	return NAN
+	return havens.deck_h(x, z)
 
 
 func on_jetty(x: float, z: float) -> bool:
@@ -268,7 +270,7 @@ func on_jetty(x: float, z: float) -> bool:
 	for j: Array in jetties:
 		if _seg_dist(l, Vector2(j[0], j[1]), Vector2(j[2], j[3])) <= float(j[4]) * 0.5:
 			return true
-	return false
+	return not is_nan(havens.deck_h(x, z))
 
 
 ## Loopt hier een muur, hek of gebouw (niet doorheen lopen)?
@@ -358,12 +360,12 @@ func obstacles() -> Array:
 		if kind == "wachtschip":
 			r = WACHT_BEAM * 0.5
 			half = WACHT_LEN * 0.5 - r
-		elif kind == "thor":
+		elif kind == "thor" or kind == "sleper":
 			r = 1.495
 			half = 7.77 * 0.5 - r
-		elif kind == "motor":
-			r = 1.1
-			half = VLET_HALF_LEN - VLET_HALF_BEAM
+		elif kind == "kajuit":
+			r = KAJUIT.y * 0.5
+			half = KAJUIT.x * 0.5 - r
 		var dir: Vector2 = b["dir"]
 		out.append(_cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r))
 	return out

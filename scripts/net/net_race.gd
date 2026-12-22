@@ -37,9 +37,10 @@ static func maak_baan(lake: LakeData, wind_van: float) -> Dictionary:
 		for k in range(maxi(1, r / 30)):
 			var a := TAU * float(k) / float(maxi(1, r / 30))
 			kandidaten.append(thuis + Vector2(cos(a), sin(a)) * float(r))
+	var havens := Havens.new()
 	for rak: float in RAKKEN:
 		for s: Vector2 in kandidaten:
-			if _past(lake, s, op, dwars, rak):
+			if _past(lake, havens, s, op, dwars, rak):
 				return {"id": "online-race", "name": "Race op de plas", "anchor": "world",
 					"wind": {"from_deg": rad_to_deg(wind_van)},
 					"start": {"x": s.x - op.x * ACHTER_LIJN, "z": s.y - op.y * ACHTER_LIJN, "heading_deg": rad_to_deg(wind_van)},
@@ -54,14 +55,14 @@ static func maak_baan(lake: LakeData, wind_van: float) -> Dictionary:
 	return {}
 
 
-## Past een baan met de lijn in s en de boei op rak meter de wind in? Overal genoeg water, ook achter de lijn.
-static func _past(lake: LakeData, s: Vector2, op: Vector2, dwars: Vector2, rak: float) -> bool:
+## Past een baan met de lijn in s en de boei op rak meter de wind in? Overal genoeg water, ook achter de lijn, en niet door een jachthaven.
+static func _past(lake: LakeData, havens: Havens, s: Vector2, op: Vector2, dwars: Vector2, rak: float) -> bool:
 	var punten: Array[Vector2] = [s + dwars * LIJN_BREED * 0.5, s - dwars * LIJN_BREED * 0.5,
 		s - op * (ACHTER_LIJN + 30.0), s - op * (ACHTER_LIJN + 30.0) + dwars * 20.0, s - op * (ACHTER_LIJN + 30.0) - dwars * 20.0]
 	for i in range(0, 11):
 		punten.append(s + op * rak * float(i) / 10.0)
 	for p in punten:
-		if lake.land_sdf(p.x, p.y) > -VRIJ_WATER:
+		if lake.land_sdf(p.x, p.y) > -VRIJ_WATER or not havens.bij(p.x, p.y).is_empty():
 			return false
 	return true
 

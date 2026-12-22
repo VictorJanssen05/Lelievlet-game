@@ -445,7 +445,7 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 	var randen := NetWereld.stootranden(anderen, mijn_id)
 	phys.trek = []
 	if _op_thor:
-		thor.obstacles = phys.static_obstacles + randen
+		thor.obstacles = phys.static_obstacles + randen + phys.havens.bij(thor.pos.x, thor.pos.z)
 		var l := lijnen()
 		thor.trek = [] if l.is_empty() else [[Sleep.BETING, l[0]["f"]]]
 	elif not thor_standen.is_empty():
