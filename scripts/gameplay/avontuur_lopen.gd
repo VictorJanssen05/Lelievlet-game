@@ -269,14 +269,6 @@ func aanwijzing() -> Dictionary:
 		return {}
 	if bij_wiel():
 		return {"key": "Enter", "text": "Stuurwiel pakken", "pos": xf * (AvontuurStuurhut.WIEL + Vector3(0.05, 0.6, 0)), "act": Callable()}
-	# bij een bolder met een landvast: E = los of vast
-	var lj := mode.lijnen
-	if lj != null:
-		for i in AvontuurLijnen.LIJNEN.size():
-			var b: Vector2 = AvontuurLijnen.LIJNEN[i]["bolder"]
-			if Vector2(_lok.x - b.x, _lok.z - b.y).length() < 0.9:
-				var nm := lj.naam(i).capitalize()
-				return {"key": "E", "text": ("%s losgooien" if lj.vast[i] else "%s vastmaken") % nm, "pos": lj.bolder_wereld(i) + Vector3(0, 0.9, 0), "act": mode.lijn_wissel.bind(i)}
 	var k := bij_deur()
 	if k >= 0:
 		var zij := -1.0 if k == 0 else 1.0

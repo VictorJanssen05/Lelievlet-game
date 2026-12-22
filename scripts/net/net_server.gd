@@ -134,8 +134,13 @@ func reken() -> void:
 			_allen(NetProtocol.pak(NetProtocol.RACE, race.bericht()))
 	if wereld.tik % NetProtocol.STAND_ELKE == 0 and not spelers.is_empty():
 		var b := wereld.pak_standen()
+		var los := wereld.pak_los()
 		for id: int in spelers:
 			_stuur(id, b, false)
+			_stuur(id, los, false)
+	if wereld.haven.anders and not spelers.is_empty():
+		wereld.haven.anders = false
+		_allen(NetProtocol.pak(NetProtocol.VLOOT, wereld.haven.bericht(wereld.boten, wereld.tik)))
 
 
 func lees_berichten() -> void:
@@ -307,6 +312,12 @@ func _bericht(id: int, b: PackedByteArray) -> void:
 		NetProtocol.INVOER:
 			if spelers.has(id):
 				_invoer(id, b)
+		NetProtocol.LOPER:
+			if spelers.has(id) and race == null:
+				wereld.loper(id, NetProtocol.lees_loper(b))
+		NetProtocol.AVONTUUR:
+			if spelers.has(id) and b.size() == 1 + NetProtocol.AVONTUUR_BYTES:
+				wereld.avontuur_van(id, NetProtocol.lees_avontuur(b, 1))
 		NetProtocol.OPDRACHT:
 			if spelers.has(id):
 				_opdracht(id, NetProtocol.lees(b))
@@ -337,7 +348,8 @@ func _hallo(id: int, d: Dictionary) -> void:
 	# Until the first input this client may be compiling the world shaders.
 	_enet.get_peer(id).set_timeout(32, 90000, 120000)
 	_bekend[id]["laden"] = true
-	wereld.nieuwe_boot(id)
+	var wens: Variant = d.get("boot", -1)
+	wereld.nieuwe_boot(id, wens if wens is int else -1)
 	if race != null:
 		race.erbij(wereld, id)
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
@@ -385,10 +397,31 @@ func _opdracht(id: int, d: Dictionary) -> void:
 		"rib":
 			if race != null:
 				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Tijdens een wedstrijd vaart iedereen in een vlet."}))
-			elif bool(d.get("aan", false)):
-				wereld.neem_rib(id)
 			else:
-				wereld.laat_rib(id)
+				match str(d.get("wat", "")):
+					"in":
+						wereld.neem_rib(id)
+					"uit", "weg":
+						wereld.laat_rib(id, d["wat"] == "weg")
+					"water":      # uit de loods: hij ligt daarna in het haventje
+						if not wereld.ribs.has(id):
+							var l := wereld.haven.site.rib_launch()
+							wereld.leg_rib(id, l["p"], float(l["hdg"]))
+		"steiger":
+			if race == null:
+				_stuur(id, NetProtocol.pak(NetProtocol.LIGPLAATS, wereld.naar_steiger(id)))
+		"wissel":
+			if race == null and d.get("naar") is int and d.get("nr") is int:
+				if not wereld.wissel(id, d["naar"], int(d["nr"]) & 0xFFFF):
+					wereld.boten[id]["nr"] = (int(d["nr"]) + 1) & 0xFFFF
+					wereld.haven.anders = true
+					_stuur(id, NetProtocol.pak(NetProtocol.LIGPLAATS, wereld.ligplaats(id)))
+					_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Die boot is net door een ander genomen."}))
+		"avontuur":
+			if not bool(d.get("aan", false)):
+				wereld.laat_avontuur(id)
+			elif not wereld.neem_avontuur(id):
+				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Er staat al iemand aan het stuurwiel van de Avontuur."}))
 		"thor":
 			if bool(d.get("aan", false)):
 				if not wereld.neem_thor(id):

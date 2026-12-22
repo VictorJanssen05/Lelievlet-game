@@ -28,7 +28,7 @@ func _run() -> void:
 			k = i
 	var vlet: int = m.haven.mijn
 	m.haven.wissel(k, w.moor)
-	_speel(2.0)      # de hand heeft ~1,5 s nodig om het brede roer dwars te leggen
+	_speel(1.0)
 	_check(m.haven.mijn == poseidon and m.phys.soort == "schouw" and _zichtbaar("ZijzwaardSB") and _zichtbaar("vspriet"), "overgestapt in de Poseidon")
 	_check(m.phys.pos.y > 0.02 and m.phys.pos.y < 0.2 and absf(m.phys.phi) < 0.1, "hij drijft rechtop (y %.2f)" % m.phys.pos.y)
 	_check(m.phys.rudder > 0.9, "afgemeerd ligt het roer dwars")

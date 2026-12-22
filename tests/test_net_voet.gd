@@ -1,0 +1,236 @@
+extends SceneTree
+## Samen zeilen is een gewoon spel: het echte spelscherm op een echte server, met een tweede speler die meekijkt. Je begint op
+## de steiger, loopt, stapt in, gooit los, legt aan, neemt een andere boot, en vaart de Thor, de Avontuur en de RIB.
+## Run: godot --headless --path . --script res://tests/test_net_voet.gd     (in echte tijd, ongeveer een minuut)
+
+const PP := 48980
+var _fouten := 0
+var m: Node
+var c: NetClient          # wij, in het spelscherm
+var kijker: Kijker        # de ander
+
+
+func _assert(goed: bool, t: String) -> void:
+	print("  [PASS] " if goed else "  [FAIL] ", t)
+	if not goed:
+		_fouten += 1
+
+
+## De ander: ligt stil en kijkt.
+class Kijker extends Node:
+	var net := NetClient.new()
+	var env := EnvState.new()
+	var lake := LakeData.new()
+	var phys := BoatPhysics.new()
+	var st := {"rudder": 0.0, "sheet": 1.0, "jib_sheet": 1.0, "board": 0.0, "auto_hike": true, "main_hoist": 0.0, "jib_hoist": 0.0}
+	var acc := 0.0
+
+	func _init() -> void:
+		var model := ModelData.new()
+		model.load_from_file("res://data/lelievlet.json")
+		lake.load_from_file("res://data/plas.json")
+		phys.load_config()
+		phys.init_geometry(model)
+		add_child(net)
+
+	func _process(dt: float) -> void:
+		if net.staat != NetClient.Staat.BINNEN:
+			return
+		net.werk_bij(phys)
+		if not net.gestart:
+			return
+		acc += minf(dt, 0.1) * net.tempo
+		while acc >= NetProtocol.TIK:
+			phys.step(net.voor_stap(st, env, lake, phys), env, lake, NetProtocol.TIK)
+			net.na_stap(phys)
+			acc -= NetProtocol.TIK
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _wacht(sec: float, tot := Callable()) -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < sec * 1000.0 and not (tot.is_valid() and tot.call()):
+		await process_frame
+
+
+func _toets(code: Key, sec := 0.0) -> void:
+	for neer: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = neer
+		Input.parse_input_event(e)
+		await process_frame
+		if neer and sec > 0.0:
+			await _wacht(sec)
+	await process_frame
+
+
+## Ergens gaan staan (de weg erheen lopen kost alleen tijd).
+func _sta(p: Vector3) -> void:
+	m.thor.aan_boord = false      # anders neemt het dek je mee terug
+	m.wachtschip.lopen.aan_boord = false
+	m.walker.p = p
+	m.walker.speed = 0.0
+	await _wacht(0.3)
+
+
+func _boot_bij_ander() -> Dictionary:
+	return kijker.net.kijk(c.mijn_id)
+
+
+func _run() -> void:
+	print("=== Samen zeilen te voet ===")
+	var gs: Node = root.get_node("GameState")
+	var pid := NetServer.start_proces("Spel", PP, "abc", 4)
+	c = NetClient.maak(self)
+	c.verbind("127.0.0.1", PP, "Anna", {}, "abc")
+	c.eigen_server = pid
+	await _wacht(20.0, func() -> bool: return c.staat == NetClient.Staat.BINNEN)
+	gs.start(gs.Mode.SAMEN)
+	await _wacht(40.0, func() -> bool: return c.gestart and current_scene != null and current_scene.get("net_spel") != null)
+	m = current_scene
+	kijker = Kijker.new()
+	root.add_child(kijker)
+	kijker.net.verbind("127.0.0.1", PP, "Bas", {})
+	await _wacht(10.0, func() -> bool: return kijker.net.gestart and m.walker.moor != null and not _boot_bij_ander().is_empty())
+	await _wacht(1.5)
+	var w: Walker = m.walker
+	var ik := c.mijn_id
+
+	await _steiger(w, ik)
+	await _varen(w)
+	await _andere_boot(w)
+	await _schepen(w, ik)
+	await _rib(w, ik)
+	await _kar(w)
+	_assert(m.phys.pos.is_finite() and c.staat == NetClient.Staat.BINNEN, "nog steeds verbonden")
+	gs.back_to_menu()
+	await _wacht(8.0, func() -> bool: return not OS.is_process_running(pid))
+	_assert(not OS.is_process_running(pid), "terug naar het menu stopt de server")
+	if OS.is_process_running(pid):
+		OS.kill(pid)
+	kijker.free()
+	print("DONE: %d failures" % _fouten)
+	quit(1 if _fouten > 0 else 0)
+
+
+func _steiger(w: Walker, ik: int) -> void:
+	_assert(w.on_foot and w.moor != null and w.on_pier(w.p.x, w.p.z), "je begint te voet op de steiger, je vlet ligt vast")
+	var s := _boot_bij_ander()
+	_assert(bool(s.get("onbemand", false)) and Vector2(s["x"] - m.phys.pos.x, s["z"] - m.phys.pos.z).length() < 0.5, "Bas ziet je lege vlet op dezelfde plek liggen")
+	_assert(m.haven.liggers.size() == Vloot.BOTEN.size() - 2 and m.haven.mijn == c.boot_van(ik) and kijker.net.boot_van(kijker.net.mijn_id) != m.haven.mijn, "ieder een eigen boot, de rest ligt in de haven")
+	var p0 := w.p
+	await _toets(KEY_W, 1.2)
+	await _wacht(0.5)
+	_assert(w.p.distance_to(p0) > 0.7 and w.on_foot, "je loopt (%.1f m)" % w.p.distance_to(p0))
+	var l := kijker.net.kijk_loper(ik)
+	_assert(not l.is_empty() and Vector3(l["x"], l["y"], l["z"]).distance_to(w.p) < 0.5, "Bas ziet je lopen")
+	await _sta(p0)
+	await _toets(KEY_ENTER)
+	await _wacht(0.8)
+	_assert(m.in_vlet() and not m.thor.driving and kijker.net.kijk_loper(ik).is_empty(), "Enter: je zit in je vlet, niet op de Thor")
+	await _toets(KEY_ENTER)
+	await _wacht(0.8)
+	_assert(w.on_foot and not m.thor.driving, "nog eens Enter: je staat weer op de steiger")
+
+
+func _varen(w: Walker) -> void:
+	await _toets(KEY_ENTER)
+	await _wacht(0.4)
+	await _toets(KEY_9)
+	await _wacht(0.5)
+	_assert(m.in_vlet() and w.moor == null, "losgegooid")
+	var p0: Vector3 = m.phys.pos
+	await _toets(KEY_W, 4.0)
+	await _wacht(0.5)
+	var s := _boot_bij_ander()
+	_assert(m.phys.pos.distance_to(p0) > 0.3 and Vector2(s["x"] - m.phys.pos.x, s["z"] - m.phys.pos.z).length() < 1.0, "wegwrikken gaat ook bij de ander (%.1f m)" % m.phys.pos.distance_to(p0))
+	m._reset_boat()
+	await _wacht(2.0)
+	_assert(m.in_vlet() and w.moor == null and float(m.phys.main_hoist) > 0.0, "Opnieuw beginnen: op open water, zeilen gaan omhoog")
+	w.start_on_jetty()
+	await _wacht(4.0, func() -> bool: return w.on_foot and w.moor != null)
+	await _wacht(1.5)
+	_assert(w.on_foot and w.moor != null and w.on_pier(w.p.x, w.p.z) and m.world_builder.site != null and w._boat_dist() < 4.0, "terug naar de steiger: je boot ligt weer naast je")
+
+
+func _andere_boot(w: Walker) -> void:
+	var haven: VlootHaven = m.haven
+	var was := haven.mijn
+	for soort: String in [BootType.VLET, BootType.SCHOUW]:
+		var k := haven.liggers.find_custom(func(l: Dictionary) -> bool: return not VlootHaven.in_loods(l) and Vloot.soort(l["i"]) == soort)
+		var l: Dictionary = haven.liggers[k]
+		var i := int(l["i"])
+		var lag := Vector2(l["x"], l["z"])
+		await _sta(Vector3(lag.x, w.p.y, lag.y))
+		haven.wissel(k, w.moor)
+		await _wacht(2.0)
+		_assert(haven.mijn == i and c.boot_van(c.mijn_id) == i and kijker.net.boot_van(c.mijn_id) == i, "overgestapt in %s, ook voor Bas" % Vloot.BOTEN[i]["naam"])
+		_assert(m.phys.soort == soort and Vector2(m.phys.pos.x, m.phys.pos.z).distance_to(lag) < 1.0, "die ligt nog waar hij lag")
+		_assert(c.harde_sprongen < 5, "en de server rekent dezelfde boot (%d keer teruggezet)" % c.harde_sprongen)
+	_assert(haven.liggers.any(func(l: Dictionary) -> bool: return int(l["i"]) == was), "je oude vlet ligt in de haven")
+	w.start_on_jetty()
+	await _wacht(2.5)
+
+
+func _schepen(w: Walker, ik: int) -> void:
+	for naam: String in ["Thor", "Avontuur"]:
+		var schip: Node = m.thor if naam == "Thor" else m.wachtschip
+		if naam == "Thor":
+			await _sta(m.thor.node.transform * ThorBuilder.STUURPLEK)
+		else:
+			await _sta(schip.node.transform * AvontuurLopen.STUURPLEK)
+		await _toets(KEY_ENTER)
+		await _wacht(3.0, func() -> bool: return schip.driving)
+		await _wacht(0.5)
+		_assert(schip.driving and m.player_boat["group"].visible and not _boot_bij_ander().is_empty(), "aan het stuurwiel van de %s, je vlet blijft liggen" % naam)
+		var wie: Dictionary = kijker.net.thor_nu() if naam == "Thor" else kijker.net.avontuur_nu()
+		_assert(int(wie.get("stuurman", 0)) == ik, "Bas ziet dat jij stuurt")
+		if naam == "Avontuur":
+			schip.ship.pos.x += 0.3
+			await _wacht(0.6)
+			_assert(absf(float(kijker.net.kijk_avontuur()["x"]) - schip.ship.pos.x) < 0.1, "Bas ziet hem waar hij is")
+		await _toets(KEY_ENTER)
+		await _wacht(3.0, func() -> bool: return not schip.driving)
+		await _wacht(0.5)
+		_assert(not schip.driving and w.on_foot, "stuurwiel los: je staat aan boord")
+	w.start_on_jetty()
+	await _wacht(2.5)
+
+
+func _rib(w: Walker, ik: int) -> void:
+	m.tender.launch_from_shed()
+	await _wacht(2.0)
+	_assert(m.tender.active and not m.tender.driving and kijker.net.rib_standen.has(ik), "de RIB ligt in het haventje")
+	var r: Vector3 = m.tender.rib.pos
+	await _sta(Vector3(r.x, w.p.y, r.z))
+	m.tender._board()
+	await _wacht(3.0, func() -> bool: return m.tender.driving)
+	_assert(m.tender.driving and kijker.net.kijk(ik).get("onbemand", false), "ingestapt; je vlet ligt er nog")
+	m.tender._leave()
+	await _wacht(3.0, func() -> bool: return not m.tender.driving)
+	await _wacht(0.5)
+	_assert(not m.tender.driving and w.on_foot and m.tender.active and m.tender.node.visible, "uitgestapt: je staat aan wal en de RIB blijft liggen")
+	m.tender.retrieve()
+	await _wacht(1.0)
+	_assert(not m.tender.active and not kijker.net.rib_standen.has(ik), "en weer opgehaald")
+
+
+## De reservevlet uit de loods halen: die staat daarna op de botenkar, en niemand anders kan die dan pakken.
+func _kar(w: Walker) -> void:
+	var h: HellingMode = m.helling
+	var plek := m.world_builder.site.to_world(MaasgroepSite.LOODS_PLEKKEN[0]["a"], MaasgroepSite.LOODS_PLEKKEN[0]["d"]) as Vector2
+	await _sta(Vector3(plek.x, w.p.y, plek.y))
+	h.loods.haal(0)
+	await _wacht(2.0)
+	_assert(m.haven.mijn == Vloot.IN_LOODS and h.droog and c.boot_van(c.mijn_id) == Vloot.IN_LOODS, "de reservevlet staat op de kar")
+	var s := _boot_bij_ander()
+	_assert(bool(s["droog"]) and Vector3(s["x"], s["y"], s["z"]).distance_to(m.phys.pos) < 0.5, "Bas ziet hem daar ook staan")
+	_assert(int(kijker.net.kar["wie"]) == c.mijn_id, "de kar is nu van jou")
+	w.start_on_jetty()
+	await _wacht(3.0)
+	_assert(w.on_foot and w.moor != null and not h.droog and int(kijker.net.kar["wie"]) == 0 and not bool(_boot_bij_ander()["droog"]), "terug naar de steiger: vlet in het water, kar weer vrij")
