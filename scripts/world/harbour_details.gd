@@ -67,7 +67,7 @@ func _build_mooring() -> void:
 			continue
 		var bow := Vector2(a + dir.x * (half - 0.25), d + dir.y * (half - 0.25))
 		var stern := Vector2(a - dir.x * (half - 0.3), d - dir.y * (half - 0.3))
-		if absf(dir.x) > 0.5 and absf(d) > 1.0 and absf(a - 5.8) > 0.1:
+		if absf(dir.x) > 0.5 and absf(d) > 1.0:
 			# haaks op een steiger: hek naar de steiger, boeg naar een meerpaal
 			var jetty_a := stern.x - dir.x * 0.45
 			_rope(Vector3(stern.y, 0.72, stern.x), Vector3(stern.y, top + 0.02, jetty_a), 0.08)
@@ -75,12 +75,6 @@ func _build_mooring() -> void:
 			var pd := d + 1.3
 			_pile(pd, pa)
 			_rope(Vector3(bow.y, 0.75, bow.x), Vector3(pd, 1.5, pa), 0.25)
-		elif absf(dir.x) > 0.5:
-			# sloepen langs de kade (gerafeld): alleen de binnenste heeft twee lijnen naar de kaderand
-			if d > 4.0:
-				continue
-			for e: Vector2 in [bow, stern]:
-				_rope(Vector3(d - 0.8, 0.72, e.x), Vector3(-0.35, MaasgroepSite.QUAY_H + 0.05, e.x), 0.15)
 
 
 func _build_fenders() -> void:

@@ -151,7 +151,7 @@ func _render() -> void:
 func _boten() -> void:
 	_body.add_child(_label("JOUW BOOT", 13, Color(0.8, 0.84, 0.9)))
 	var cur := Vloot.gekozen()
-	for i in Vloot.BOTEN.size():
+	for i in Vloot.KEUS:
 		var bt: Dictionary = Vloot.BOTEN[i]
 		var rij := HBoxContainer.new()
 		rij.add_theme_constant_override("separation", 10)

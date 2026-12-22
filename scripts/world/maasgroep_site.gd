@@ -128,11 +128,12 @@ func _layout() -> void:
 	berths.append({"a": -12.3 - 0.9 - 0.25 - VLET_HALF_BEAM, "d": 17.5, "dir": Vector2(0, 1), "kind": "blauw"})
 	berths.append({"a": -12.3 - 0.9 - 0.25 - KAJUIT.y * 0.5, "d": 8.5, "dir": Vector2(0, -1), "kind": "kajuit"})
 	berths.append({"a": -3.0, "d": 1.95, "dir": Vector2(1, 0), "kind": "sleper"})
-	# Maasgroep 18: drie sloepen naast elkaar langs de kade, kop naar het noorden
-	for dd: float in [2.3, 5.9, 9.5]:
-		berths.append({"a": 5.8, "d": dd, "dir": Vector2(-1, 0), "kind": "vlet"})
-	# Onderste steiger, noordkant: 10 boxen zij aan zij (box 1 bij de kade), kop naar het noorden. In box 4 t/m 9
-	# liggen de zes vletten van de vloot (scripts/core/vloot.gd), klaar om in te stappen; de andere boxen zijn leeg.
+	# Maasgroep 18, onderste steiger, noordkant: alle vletten met de spiegel naar de steiger en de kop naar het noorden,
+	# zodat je in elke vlet kunt stappen (scripts/core/vloot.gd). Bij de kade de drie reservevletten, dan de Thor, en in
+	# box 4 t/m 9 de zes vletten met een naam. De andere boxen zijn leeg.
+	for k in 3:
+		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 4.4 + 3.3 * float(k), "dir": Vector2(-1, 0), "kind": "vlet",
+			"boot": Vloot.KEUS + k})
 	for k in range(3, 9):
 		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 13.5 + 2.6 * float(k), "dir": Vector2(-1, 0), "kind": "vlet",
 			"box": k + 1, "boot": k - 3})
@@ -336,7 +337,8 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 
 ## Botsbare capsules voor BoatPhysics.static_obstacles: kademuren, steigers, afgemeerde boten.
 ## Formaat zoals BoatPhysics.obstacles: {"a": Vector2, "b": Vector2, "r": float} in wereld-XZ.
-func obstacles() -> Array:
+## met_vloot: ook de vletten van de vloot in hun box (samen zeilen: daar verplaatst niemand ze).
+func obstacles(met_vloot := false) -> Array:
 	var out: Array = []
 	var hw := WALL_T * 0.5
 	var ia0: float = INLET[0]; var ia1: float = INLET[1]; var id0: float = INLET[2]
@@ -352,7 +354,7 @@ func obstacles() -> Array:
 	for j: Array in jetties:
 		out.append(_cap(j[0], j[1], j[2], j[3], float(j[4]) * 0.5))
 	for b: Dictionary in berths:
-		if b.has("boot"):
+		if b.has("boot") and not met_vloot:
 			continue   # de vloot: VlootHaven geeft hun botsing, ze liggen niet altijd in hun box
 		var kind: String = b["kind"]
 		var r := VLET_HALF_BEAM

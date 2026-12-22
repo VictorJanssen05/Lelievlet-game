@@ -36,7 +36,7 @@ class Speler extends Node:
 		phys.load_config()
 		phys.init_geometry(model)
 		var site := MaasgroepSite.new(lake)
-		phys.static_obstacles = site.obstacles()
+		phys.static_obstacles = site.obstacles(true)
 		phys.havens = site.havens
 		net.binnen.connect(func() -> void: NetWereld.zet_wind(env, lake, net.wind["stand"], net.wind["van"]))
 		add_child(net)

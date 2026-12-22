@@ -1214,6 +1214,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	if vm != null and not low_detail:
 		parts["ropes"] = _build_ropes(group, vm.meta.get("ropes", []))
 	parts["jib"] = jib_sail
+	if bool(opts.get("opgedoekt", false)):
+		_doek_op(parts, vm)
 
 	# Initial sail shape
 	if show_sails:
@@ -1221,6 +1223,34 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		shape_jib(jib_sail, 0.3, 1.0, 0.14, 0.0, 0.0)
 
 	return {"group": group, "parts": parts}
+
+
+const FIJN_VER := 60.0           # m: verder weg zie je het losse beslag van een afgemeerde vlet niet meer
+const LIJN_VER := 30.0
+
+
+## Afgemeerd: zeilen eraf en opgerold op giek en voordek, gaffel op de giek. Beslag en lijnen alleen van dichtbij.
+func _doek_op(parts: Dictionary, vm: ModelData) -> void:
+	(parts["main"]["node"] as Node3D).visible = false
+	(parts["jib"]["node"] as Node3D).visible = false
+	for k: String in ["main_roll", "jib_roll"]:
+		(parts[k + "_node"] as Node3D).visible = true
+		for b: MeshInstance3D in parts[k + "_bands"]:
+			b.visible = true
+	(parts["gaff_piv"] as Node3D).position.y = 0.20      # boven op het opgerolde zeil
+	if parts["gaff_mi"] != null:
+		(parts["gaff_mi"] as Node3D).visible = true
+		(parts["gaff_mi"] as Node3D).rotation.z = PI * 0.5 - 0.02
+	for k: String in ["rijglijn", "marl_boom", "marl_gaff"]:      # de zeilen zitten er niet aan
+		if parts.has(k):
+			(parts[k] as Node3D).visible = false
+	(parts["board"] as Node3D).rotation.z = zwaard_hoek(0.0)
+	update_ropes(parts)
+	for r: Dictionary in parts.get("ropes", []):
+		(r["mi"] as GeometryInstance3D).visibility_range_end = LIJN_VER
+	var fit := ((parts["boom"] as Node).get_parent()).get_node_or_null("vfit") as GeometryInstance3D
+	if vm != null and fit != null:
+		fit.visibility_range_end = FIJN_VER
 
 
 ## Een andere boot van de vloot op dezelfde romp: nieuwe beslagkleur (stalen beslag op mast en giek) en een nieuw

@@ -242,7 +242,7 @@ func _build_fences_and_entrance() -> void:
 func _build_boats(boat_builder: BoatBuilder) -> void:
 	for b: Dictionary in site.berths:
 		if b.has("boot"):
-			continue   # de zes vletten van de vloot bouwt VlootHaven (scripts/gameplay/vloot_haven.gd)
+			continue   # de vletten van de vloot bouwt VlootHaven (scripts/gameplay/vloot_haven.gd)
 		var wp := site.to_world(float(b["a"]), float(b["d"]))
 		var yaw := site.yaw_of(b["dir"])
 		var kind: String = b["kind"]

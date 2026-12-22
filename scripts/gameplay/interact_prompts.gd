@@ -8,7 +8,7 @@ extends CanvasLayer
 ##   E      bij de Mariner op de motorbok           -> RIB te water laten (in het haventje) / ophalen
 ##   E      bij het touw van de kar op de helling    -> touw pakken (HellingMode)
 ##   E      bij de verfhoek in de loods           -> klussen in first person (KlusMode)
-##   Enter  bij je vlet, de RIB of de Avontuur        -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
+##   Enter  bij elke vlet aan onze steiger, de RIB of de Avontuur        -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
 ## Wordt aangemaakt en bijgewerkt door TenderMode (Vrij rondzeilen).
 
 const DOOR_R := 2.2
@@ -116,17 +116,17 @@ func _find() -> Dictionary:
 		bd = md
 		best = {"key": "E", "text": "RIB ophalen" if tender.active else "RIB te water laten",
 			"pos": Vector3(mw.x, MaasgroepSite.QUAY_H + 1.9, mw.y), "act": _motor}
-	# Instappen: RIB of je eigen vlet
+	# Instappen: de RIB (de vletten onderaan)
 	if tender.active:
 		var rd: float = tender._foot_dist()
 		if rd < TenderMode.BOARD_R and rd < bd:
 			bd = rd
 			best = {"key": "Enter", "text": "In de RIB stappen", "pos": tender.rib.pos + Vector3(0, 1.3, 0), "act": Callable()}
-	# Aan boord van de Avontuur (gaat voor de vlet: Enter stapt dan ook op de Avontuur, zie WachtschipMode)
+	# Aan boord van de Avontuur (WachtschipMode.kan_aan_boord kiest tussen de Avontuur en een vlet)
 	var ws = main.get("wachtschip")
 	if ws != null and not ws.driving:
 		var ad: float = ws._foot_dist()
-		if ad < WachtschipMode.BOARD_R and ad < bd:
+		if ad < bd and ws.kan_aan_boord():
 			bd = ad
 			best = {"key": "Enter", "text": "Aan boord van de Avontuur", "pos": ws.node.global_transform * Vector3(-6.55, 3.9, 0.0), "act": Callable()}
 	# Sleepboot Thor: de deur en het stuurwiel (gaan voor alles wat ernaast ligt)
@@ -134,8 +134,10 @@ func _find() -> Dictionary:
 		var ta: Dictionary = w.thor.aanwijzing()
 		if not ta.is_empty():
 			return ta
-	if bool(w.near) and best.is_empty() and not (w.helling != null and w.helling.droog):
-		best = {"key": "Enter", "text": "Instappen", "pos": main.phys.pos + Vector3(0, 1.6, 0), "act": Callable()}
+	if best.is_empty():
+		var vlet: Dictionary = w.instap()
+		if not vlet.is_empty():
+			best = {"key": "Enter", "text": "In de %s stappen" % vlet["naam"], "pos": vlet["pos"] + Vector3(0, 1.6, 0), "act": Callable()}
 	return best
 
 

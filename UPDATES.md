@@ -48,6 +48,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — In elke vlet aan onze steiger kun je stappen (Casper, met Claude)
+- **Oorzaak:** overstappen op een andere vlet bestond al, maar alleen je eigen boot had een aanwijzing. Midden op de steiger pakte het wachtschip Avontuur bovendien over zijn hele lengte de Enter-toets af.
+- **Instappen (Vrij rondzeilen):** bij elke vlet staat nu "Enter: In de Cassiopeia stappen" (met de naam van die vlet). Op het midden en aan de kant van de vletten gaat de vlet voor, aan de andere kant van de steiger de Avontuur.
+- **Drie vletten erbij:** de vletten langs de kade waren alleen beeld. Ze liggen nu met de spiegel naar de steiger, tussen de kade en de Thor, en horen bij de vloot als Reservevlet 1, 2 en 3 (wit, grijs en oranje beslag, geen zeilnummer). De echte namen en nummers weten we niet: pas ze aan in `scripts/core/vloot.gd`. In het keuzescherm staan nog steeds de zes met een naam.
+- **Uiterlijk:** afgemeerde vletten hebben nu hetzelfde beslag, dezelfde riemen en lijnen als je eigen boot, met opgerolde zeilen en de gaffel op de giek.
+- **Ook opgelost:** vastmaken met 9 lukte niet in een box (de spiegel ligt 3 m van het midden van de boot), en "Terug naar de steiger" kon je vlet boven op een andere zetten als je van boot gewisseld was.
+- **Samen zeilen:** de server kent nu ook de botsing van alle negen vletten; eerst botste je alleen op je eigen scherm. `NetProtocol.VERSIE` is daarom 6. Overstappen kan daar niet, want bij samen zeilen loop je niet.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `tests/test_vloot.gd` (ook in de build); gewijzigd `vloot.gd`, `vloot_haven.gd`, `walker.gd` (`instap`), `wachtschip_mode.gd` (`kan_aan_boord`), `interact_prompts.gd`, `boat_builder.gd` (optie `opgedoekt`), `maasgroep_{site,builder}.gd`, `harbour_details.gd`, `wardrobe.gd`, `net_{wereld,protocol}.gd`, `main.gd`, `test_kade.gd`, `test_net.gd`.
+- **Getest:** `test_vloot` (nieuw: in alle negen gestapt met Enter, met drie ervan weggewrikt), `test_walker`, `test_kade`, `test_havens`, `test_loods`, `test_botenloods`, `test_helling`, `test_klussen`, `test_wrikken`, `test_strijken`, `test_thor`, `test_sleep`, `test_wachtschip`, `test_avontuur_varen`, `test_tender`, `test_pad`, `test_wardrobe`, `test_menu`, `test_opstarten`, `test_net`, `test_net_thor` en `test_sail` groen. `test_tender` haalde één keer "vol gas" niet toen er drie tests tegelijk draaiden; daarna vier keer wel. Beelden bekeken zonder videokaart en zonder water; de beeldsnelheid met acht volledige vletten is niet op een echte videokaart gemeten.
+- **Let op:** een vlet van Maasgroep 18 toevoegen = een regel in `Vloot.BOTEN` plus een ligplaats met `"boot"` in `MaasgroepSite`. De blauwe vletten van Stella Maris en de boten in de jachthavens blijven decor. Schrammen zie je alleen op de vlet waar je zelf in zit; ze blijven wel per vlet bewaard.
+
 ### 2026-12-22 — Schade aan je vlet en klussen in de verfhoek (Casper, met Claude)
 - **Schade:** vaar je harder dan 0,55 m/s tegen een steiger, boot of de wal (niet tijdens een parkoers), dan zit er op die plek een schram in de rode, gele of beige verf. Elke vlet onthoudt zijn eigen schrammen, hooguit zes, ook na afsluiten. De schade is alleen te zien: hij vaart er niet anders door.
 - **Verfhoek:** naast de roeiriemen in de botenloods staan nu rode, gele en beige verf, schuurpapier 80, 120, 150 en 240, ammonia en een emmer water. De oude verfkast is daardoor vervangen.
