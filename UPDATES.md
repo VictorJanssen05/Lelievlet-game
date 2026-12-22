@@ -58,6 +58,22 @@
 - **Getest:** `test_klussen`, `test_botenloods`, `test_helling`, `test_loods`, `test_pad`, `test_walker`, `test_vloot`, `test_kade`, `test_menu`, `test_opstarten`, `test_instellingen`, `test_beeld` groen. Beelden bekeken met een softwarerenderer; niet met de hand gespeeld.
 - **Let op:** een zelf begonnen plek die nog in de schuurstap zit, wordt niet bewaard als je het spel afsluit.
 
+### 2026-12-22 — Zwemmen waar water is, en niet door boten heen (Casper, met Claude)
+- **Niet meer op het water staan:** de grond van de kaart loopt voor onze kade heel langzaam af, dus je kon daar tot 7 m uit de kant staan. Nu is het water er diep tot aan de kademuur (`MaasgroepSite.voor_kade`), ook in beeld. Elders zwem je zodra de bodem meer dan 5 cm onder water ligt; alleen bij strandjes kun je nog pootjebaden.
+- **Boten zijn dicht als je zwemt:** je eigen vlet, de vloot, de Avontuur, de boten in de jachthavens, de RIB en de varende AI-vletten. Vaart een boot op je af, dan duwt hij je opzij. Instappen vanuit het water kan nog, en de kade of steiger op klimmen ook. De Thor regelde dit al zelf.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `walker.gd`, `maasgroep_site.gd`, `havens.gd`, `wachtschip_physics.gd`, `grond_mesh.gd`; nieuw `tests/test_zwemmen.gd` (ook in de build).
+- **Getest:** `test_zwemmen` (nieuw), `test_walker`, `test_kade`, `test_vloot`, `test_thor`, `test_tender`, `test_loods`, `test_helling`, `test_botenloods`, `test_avontuur_varen`, `test_sleep`, `test_havens`, `test_opstarten`, `test_net`, `test_net_thor`, `test_dock`, `test_sail` groen. `test_klussen` hangt van het toeval af: met deze wijziging 1 van de 3 keer rood, op `main` 1 van de 2 keer (steeds andere checks). Beelden van de kade bekeken met OpenGL.
+- **Let op:** botsvormen van boten hebben nu `"boot": true`. Voeg je een nieuwe boot toe aan de botsing, zet dat er dan bij, anders zwem je er doorheen.
+
+### 2026-12-22 — Op de vletten staan en lopen (Casper, met Claude)
+- **Vrij rondzeilen:** je loopt nu van de steiger zo een vlet in: achterdek, doften, vlonders en voordek zijn echte vloeren op de hoogte van het 3D-model. Je deint met de boot mee, de mast houdt je tegen en over de rand val je in het water. Enter blijft instappen om te varen, ook als je al in de boot staat.
+- **Welke boten:** alle negen vletten aan onze steiger, je eigen boot als hij afgemeerd ligt, en de blauwe vletten van Stella Maris (daar kun je alleen op staan). Niet op de kar of in de loods.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/vlet_dek.gd`, `data/vlet_dek.json` (gemaakt door `tools/maak_vlet_dek.gd`), `tests/test_vlet_dek.gd` (ook in de build); gewijzigd `walker.gd`, `main.gd`.
+- **Getest:** `test_vlet_dek` (nieuw: alle negen op, over en af gelopen), `test_vloot`, `test_walker`, `test_kade`, `test_helling`, `test_botenloods`, `test_loods`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_pad`, `test_wrikken` en `test_sail` groen. Eén beeld bekeken zonder videokaart; nog niet met de hand gespeeld.
+- **Let op:** verandert het 3D-model van de vlet, draai dan `tools/maak_vlet_dek.gd` opnieuw. Je gewicht laat de boot nog niet hellen, en je bukt niet onder de giek door. Zwemmers tegen boten hoort bij een andere taak.
+
 ### 2026-12-22 — Dwarse tak aan het eind van onze steiger (Casper, met Claude)
 - **Wat:** de onderste steiger heeft aan het eind een tak van 5,6 m naar het noorden, naar de luchtfoto. Je kunt erop lopen en ertegenaan varen. De kleine steigers tussen de vletten zijn bewust weggelaten.
 - **Alle steigers op ons terrein:** lopen en botsen stoppen nu bij het zichtbare uiteinde (was 0,9 m erna), en waar twee steigers samenkomen staat geen paal meer op het dek.

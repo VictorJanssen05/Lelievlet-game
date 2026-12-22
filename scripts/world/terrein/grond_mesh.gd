@@ -52,8 +52,8 @@ static func loop_h(lake: LakeData, x: float, z: float) -> float:
 
 static func _hoogte(lake: LakeData, site: MaasgroepSite, x: float, z: float, s: float) -> float:
 	var y := lake.ground_h(x, z, s)
-	if site.near_inlet(x, z, 7.0):
-		y = -1.4   # insteekhaventje: water tot in het terrein (de kadeplaat dekt de rest af)
+	if site.near_inlet(x, z, 7.0) or site.voor_kade(x, z, 1.5):
+		y = minf(y, -1.4)   # insteekhaventje en voor de kade: water tot aan de muur (de kadeplaat dekt de rest af)
 	elif site.contains(x, z, 3.0):
 		y = minf(y, MaasgroepSite.QUAY_H - 0.3)
 	return y

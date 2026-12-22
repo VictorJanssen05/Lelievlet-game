@@ -12,6 +12,7 @@ const WALK_V := 3.4             # m/s, bewust 2x een echte wandelpas: het terrei
 const RUN_V := 7.2              # rennen blijft ruim 2x zo snel als lopen
 const SWIM_V := 0.9
 const BOARD_R := 3.0
+const LIJF_R := 0.25       # m, je lijf in het water: zover blijf je van een romp
 const PIER_DECK := MaasgroepSite.JETTY_H
 
 var main: Node = null
@@ -34,6 +35,7 @@ var moor = null                # {x, z, hdg} while nobody is aboard
 var away := false              # in de RIB-tender: niet te voet en niet aan het roer van de vlet
 var haven: VlootHaven = null   # de andere vletten van de vloot (instappen = van boot wisselen)
 var thor: ThorMode = null       # sleepboot Thor: over het dek en door de kajuit lopen
+var vletten: VletDek = null      # op de afgemeerde vletten staan en lopen
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
 var t := 0.0
@@ -63,6 +65,12 @@ func ground_mesh_h(x: float, z: float) -> float:
 
 ## what is under your feet: {h, water} (water = too deep to stand: swim)
 func surface_at(x: float, z: float) -> Dictionary:
+	var vh := vletten.dek_op(x, z, p.y, swim) if vletten != null else NAN
+	return _aan_wal(x, z) if is_nan(vh) else {"h": vh, "water": false}
+
+
+## zonder de vletten: hier kun je een boot vastmaken of uitstappen
+func _aan_wal(x: float, z: float) -> Dictionary:
 	var th := thor.dek_op(x, z, p.y, swim) if thor != null else NAN
 	return wal_op(x, z) if is_nan(th) else {"h": th, "water": false}
 
@@ -75,8 +83,58 @@ func wal_op(x: float, z: float) -> Dictionary:
 	if site.near_inlet(x, z, 0.0):
 		var hh := MaasgroepSite.slip_h(site.to_local(x, z).y)   # de botenhelling: je loopt het water in
 		return {"h": hh, "water": hh < -0.45}
+	if site.voor_kade(x, z):
+		return {"h": -1.4, "water": true}
 	var g := ground_mesh_h(x, z)
+	if g < -0.05 and g > -0.45 and not _bij_strand(x, z):      # alleen bij een strandje kun je pootjebaden
+		return {"h": g, "water": true}
 	return {"h": maxf(g, -0.45), "water": false} if g > -0.45 else {"h": g, "water": true}
+
+
+func _bij_strand(x: float, z: float) -> bool:
+	for i in 8:
+		var q := Vector2(x, z) + Vector2.from_angle(TAU * i / 8.0) * 8.0
+		if main.lake.lu_at(q.x, q.y) == 5:
+			return true
+	return false
+
+
+## Rompen waar je in het water niet doorheen kunt: jouw vlet, alles wat afgemeerd ligt, de RIB en de varende AI-vletten.
+## (De Thor doet dat zelf: ThorMode.mag, want op zijn zwemplateau kun je klimmen.)
+func _rompen(x: float, z: float) -> Array:
+	var ph = main.phys
+	var uit: Array = [MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading())]
+	uit.append_array((ph.static_obstacles + site.havens.bij(x, z)).filter(func(o: Dictionary) -> bool: return o.has("boot")))
+	if main.tender != null and main.tender.active:
+		var rib: RibPhysics = main.tender.rib
+		var f := Vector2(rib.forward().x, rib.forward().z) * 0.55
+		var c := Vector2(rib.pos.x, rib.pos.z)
+		uit.append({"a": c - f, "b": c + f, "r": 0.7})
+	for ai: Dictionary in main.world_builder.ai_boats:
+		var g: Node3D = ai["b"]["group"]
+		if g.visible and absf(g.position.x - x) < 6.0 and absf(g.position.z - z) < 6.0:
+			uit.append(MaasgroepSite.vlet_cap(g.position.x, g.position.z, PI * 0.5 - g.rotation.y))
+	return uit
+
+
+## Schuif (x, z) uit elke romp; ligt er een boot tegen je aan of vaart er een op je af, dan duwt hij je opzij.
+func _uit_rompen(x: float, z: float) -> Vector2:
+	var q := Vector2(x, z)
+	var rompen := _rompen(x, z)
+	for n in 4:
+		var vrij := true
+		for c: Dictionary in rompen:
+			var op := Geometry2D.get_closest_point_to_segment(q, c["a"], c["b"])
+			var weg := q - op
+			var r := float(c["r"]) + LIJF_R
+			if weg.length_squared() >= r * r - 1e-6:
+				continue
+			vrij = false
+			var ri := weg.normalized() if weg.length() > 0.01 else ((c["b"] - c["a"]) as Vector2).orthogonal().normalized()
+			q = op + ri * r
+		if vrij:
+			break
+	return q
 
 
 func _boat_dist() -> float:   # distance to the hull centreline of your boat
@@ -189,7 +247,7 @@ func losgooien() -> void:
 	for a in 16:
 		var ang := float(a) / 16.0 * TAU
 		for r in [1.4, 2.2, 3.2]:      # 3,2 m: met de spiegel naar de steiger, zoals in de boxen
-			var s := surface_at(ph.pos.x + cos(ang) * r, ph.pos.z + sin(ang) * r)
+			var s := _aan_wal(ph.pos.x + cos(ang) * r, ph.pos.z + sin(ang) * r)
 			if not bool(s["water"]) and float(s["h"]) > 0.02:
 				moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
 				main.hud.flash_tip("Vastgemaakt.")
@@ -209,7 +267,7 @@ func _leave_boat() -> void:
 			var ang := float(a) / 24.0 * TAU
 			var x: float = ph.pos.x + cos(ang) * r
 			var z: float = ph.pos.z + sin(ang) * r
-			var s := surface_at(x, z)
+			var s := _aan_wal(x, z)
 			if bool(s["water"]) or float(s["h"]) < 0.02:
 				continue
 			if r < bd:
@@ -288,6 +346,8 @@ func update(dt: float) -> void:
 		return
 	if thor != null:
 		thor.draag(self)
+	if vletten != null:
+		vletten.draag(self)
 	# direction from the keys, relative to the camera (W = away from the camera)
 	var mv := Vector2.ZERO
 	if Toetsen.ingedrukt("loop_voor"): mv.y += 1.0
@@ -322,6 +382,14 @@ func update(dt: float) -> void:
 		var langs := thor.schuif(p, nx, nz, swim)
 		nx = langs.x; nz = langs.y
 		speed *= 0.85
+	if vletten != null and not vletten.mag(p, nx, nz, swim):      # de mast en de romp van een vlet
+		var om := vletten.schuif(p, nx, nz, swim)
+		nx = om.x; nz = om.y
+		speed *= 0.85
+	if swim:      # om de boten heen (lopen op een dek regelt de boot zelf)
+		var om := _uit_rompen(nx, nz)
+		if not site.blocked(om.x, om.y):
+			nx = om.x; nz = om.y
 	var s := surface_at(nx, nz)
 	if not (float(s["h"]) - p.y > 0.55 and not swim and not air):   # a step up > 0.55 m needs a jump (or swimming)
 		p.x = nx; p.z = nz
@@ -362,4 +430,6 @@ func update(dt: float) -> void:
 	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
 	if thor != null:
 		thor.onthoud(self)
+	if vletten != null:
+		vletten.onthoud(self)
 	near = not instap().is_empty()

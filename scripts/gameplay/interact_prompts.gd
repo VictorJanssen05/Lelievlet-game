@@ -137,7 +137,7 @@ func _find() -> Dictionary:
 	if best.is_empty():
 		var vlet: Dictionary = w.instap()
 		if not vlet.is_empty():
-			best = {"key": "Enter", "text": "In de %s stappen" % vlet["naam"], "pos": vlet["pos"] + Vector3(0, 1.6, 0), "act": Callable()}
+			best = {"key": "Enter", "text": ("Varen met de %s" if w.vletten != null and not w.vletten.aan_boord.is_empty() else "In de %s stappen") % vlet["naam"], "pos": vlet["pos"] + Vector3(0, 1.6, 0), "act": Callable()}
 	return best
 
 
