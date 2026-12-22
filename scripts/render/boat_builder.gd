@@ -65,6 +65,12 @@ static var _vis_tried := false
 const EYES := ModelData.EYES
 const EYE_R := ModelData.EYE_R
 
+## Extra rotation of the centreboard about its bolt. The 3D model has the blade 27.5 deg below level; the
+## handbook (p. 36) lowers it to 41 deg. Raised it lies in the case at -2.3 deg.
+static func zwaard_hoek(stand: float) -> float:
+	return deg_to_rad(lerpf(-2.3, 41.0, stand) - 27.5)
+
+
 
 static func _shackle(eye: Vector3, direction: Vector3) -> ArrayMesh:
 	# A transverse pin through the eye and a bow over the plate.
@@ -1144,7 +1150,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	parts["tiller_tip"] = _tiller_tip(rm)
 	parts["rud_axis"] = (hb - ha).normalized()
 
-	var pv_arr: Array = mm.get("pivot", [0.825, -0.279, 0.0])
+	var pv_arr: Array = mm.get("pivot", [0.807, -0.317, 0.0])
 	var pv := Vector3(float(pv_arr[0]), float(pv_arr[1]), float(pv_arr[2]))
 	var brd_piv := Node3D.new()
 	brd_piv.position = pv
@@ -1291,7 +1297,7 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 	rud_piv.basis = Basis(rud_axis, float(st.get("rudder", 0.0)) * float(st.get("rudder_max_angle_rad", deg_to_rad(85.0))))
 
 	var brd_piv: Node3D = parts["board"]
-	brd_piv.rotation.z = -0.52 * (1.0 - float(st.get("board", 1.0)))
+	brd_piv.rotation.z = zwaard_hoek(float(st.get("board", 1.0)))
 	update_ropes(parts)
 
 	var sf := float(st.get("sail_force", 160.0))
@@ -1640,7 +1646,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 	var rud_piv: Node3D = parts["rud"]
 	var rud_axis: Vector3 = parts["rud_axis"]
 	rud_piv.basis = Basis(rud_axis, phys.rudder * phys.rudder_max_angle_rad)
-	parts["board"].rotation.z = -0.52 * (1.0 - phys.board)
+	parts["board"].rotation.z = zwaard_hoek(phys.board)
 	update_ropes(parts)
 
 	# Update FSI mainsail & jib meshes with live cloth deformation + pressure heatmap

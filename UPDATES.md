@@ -48,6 +48,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Zwaard op de echte plek en diepte: beter door de wind (Claude)
+- **Fout 1, plek:** het zwaarddrukpunt lag 0,16 m te ver naar achteren door een verkeerde omrekening (0,52 m achter de mast klopte, maar de mast staat op x = 3,745 en niet op 3,58). `drukpunt_x` 3,06 -> 3,256; midden van het blad 2,96 -> 3,144.
+- **Fout 2, diepte:** het 3D-model laat het zwaard 27,5 graden zakken; de tekening van de zwaardkast (handboek blz. 36) ongeveer 41 graden. Neer: 0,298 m2 en 0,59 m onder de kiel (was 0,218 m2 en 0,43 m). Het beeld draait mee (`BoatBuilder.zwaard_hoek`).
+- **Per stand:** `standen` in `vlet_physics.json` geeft oppervlak, diepte en drukpunt van op tot neer, berekend uit het gedraaide blad. Opgehaald steekt er bijna niets meer uit (was altijd nog 25%).
+- **Overstag, roer dwars gehouden, 4 Bft (6,2 m/s):** met 38 graden roer nu door de wind in 10,9 s (bleef eerst steken), met 51 graden in 8,6 s (was 11,3).
+- **Met groot vieren, eventueel fok over zodra de boeg door de wind is:** lukt bij 3,5, 6,2 en 8,6 m/s met 30, 38 en 51 graden roer.
+- **Blijft lastig:** bij 5 Bft met beide zeilen strak en maar 30-38 graden roer blijft hij in de wind liggen.
+- AI-boten (4-DOF) hebben hun eigen zwaardmaten; die zijn niet veranderd.
+
 ### 2026-12-22 — Spel veel lichter voor videokaart en processor (Claude)
 Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeeld, schaduw en spiegeling samen).
 - **LOD's voor eigen meshes** (`MeshLod`): vletten, terrein en stammen krijgen vanzelf lichtere versies op afstand. Nieuwe, zelf gebouwde meshes: `MeshLod.maak(mesh)`.

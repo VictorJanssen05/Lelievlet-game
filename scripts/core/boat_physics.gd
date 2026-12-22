@@ -334,6 +334,19 @@ static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: f
 	return Vector2(s * cl, cd)
 
 
+## Centreboard geometry for board position b (0 up .. 1 down), interpolated from the config table:
+## [area below the keel m2, depth below the keel m, x centre of pressure, x blade centre].
+static func zwaard_stand(standen: Array, b: float) -> PackedFloat32Array:
+	var k := 0
+	while k < standen.size() - 2 and b > float(standen[k + 1][0]):
+		k += 1
+	var f := clampf((b - float(standen[k][0])) / (float(standen[k + 1][0]) - float(standen[k][0])), 0.0, 1.0)
+	var uit := PackedFloat32Array()
+	for i in range(1, 5):
+		uit.append(lerpf(float(standen[k][i]), float(standen[k + 1][i]), f))
+	return uit
+
+
 ## Same coefficients, with the stall weight w (0 attached .. 1 separated) given from outside
 ## (dynamic stall: a lagged separation instead of the static one).
 static func _vleugel_coefficienten_w(alpha: float, ar: float, clmax: float, cd0: float, eff: float, w: float) -> Vector2:
@@ -938,18 +951,12 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 
 	# Centreboard
 	var zw_cfg: Dictionary = ah["zwaard"]
-	# The deployed span and planform area must shrink together as the pivoting board is raised.
-	var board_exposed_fraction := 0.25 + 0.75 * board
-	var opp_z := float(zw_cfg["oppervlak_m2"]) * board_exposed_fraction
-	var diep_z := float(zw_cfg["diepte_m"]) * board_exposed_fraction
-	# Lift of a foil acts at 1/4 chord from its leading edge (thin-airfoil theory), not at the
-	# middle of the blade ("x" = blade centre, 1/2 chord). Separated flow (flat plate) moves it
-	# back to 1/2 chord. Uses last step's separation, like the rudder.
-	# The lelievlet board is swept (leading edge raked ~60 deg aft), so the attached-flow centre of
-	# pressure is Fossati's 25%-chord line at 43% of the draft ("drukpunt_x"), not mid-blade + c/4.
-	var koorde_z := float(zw_cfg["oppervlak_m2"]) / maxf(float(zw_cfg["diepte_m"]), 0.05)
-	var x_z_att := float(zw_cfg.get("drukpunt_x", float(zw_cfg["x"]) + 0.25 * koorde_z))
-	var x_z := lerpf(x_z_att, float(zw_cfg["x"]), board_sep) - (1.0 - board) * 0.25
+	# The pivoting blade per position (config "standen"): area and depth below the keel, centre of pressure
+	# with attached flow (Fossati §7.3: 25% chord at 43% of the depth) and blade centre (separated flow).
+	var zw_st := zwaard_stand(zw_cfg["standen"], board)
+	var opp_z := zw_st[0]
+	var diep_z := zw_st[1]
+	var x_z := lerpf(zw_st[2], zw_st[3], board_sep)
 	var z_z := diep - diep_z * 0.5
 	var waterline_y := hydro.keel_y_local + draft_body
 	var board_y := waterline_y + z_z
@@ -1386,7 +1393,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		crew_side = 1.0 if hydro.crew_positions[0].z >= 0.0 else -1.0
 
 	# Keuning & Sonnenberg (1998) / ORC VPP Effective Draft (Te) & hydrodynamic induced drag diagnostic
-	effective_draft_m = (hydro.draft_live + float(zw_cfg["diepte_m"]) * (0.25 + 0.75 * board)) * (0.86 + 0.14 * cphi) * (1.0 - 0.18 * clampf(fn_num, 0.0, 0.5))
+	effective_draft_m = (hydro.draft_live + diep_z) * (0.86 + 0.14 * cphi) * (1.0 - 0.18 * clampf(fn_num, 0.0, 0.5))
 	var spd_w2 := maxf(u_water * u_water + v_water * v_water, 0.15)
 	var r_induced_n := (water_fy * water_fy) / maxf(0.5 * RHO_W * spd_w2 * PI * effective_draft_m * effective_draft_m, 1.0)
 	var spd_now := sqrt(u * u + v * v)
@@ -1510,7 +1517,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"zwaard_dynamic_pressure_Pa": zwaard_qbar,
 		"zwaard_aspect_ratio": ar_z,
 		"zwaard_ondergedompeld_oppervlak_m2": opp_z,
-		"zwaard_blootstellingsfractie": board_exposed_fraction,
+		"zwaard_blootstellingsfractie": (opp_z / maxf(float(zw_cfg["oppervlak_m2"]), 1e-4)),
 		"roer_inflow_speed_ms": vl_ro,
 		"roer_zog_factor": lerpf(1.0, wake_speed, wake_share),
 		"roer_gier_Nm": (basis * rudder_moment).y,
