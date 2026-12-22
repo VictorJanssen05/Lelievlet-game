@@ -26,9 +26,21 @@ func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 			continue
 		var w := site.to_world(float(berth["a"]), float(berth["d"]))
 		var wd := site.v * (berth["dir"] as Vector2).x + site.u * (berth["dir"] as Vector2).y
+		if int(berth["boot"]) == Vloot.IN_LOODS and main.net == null:      # reservevlet: staat binnen op plek 1
+			liggers.append(_binnen(Vloot.IN_LOODS, 0))
+			continue
 		liggers.append({"i": int(berth["boot"]), "boot": {}, "group": null, "x": w.x, "z": w.y, "hdg": atan2(wd.x, -wd.y)})
 	for l: Dictionary in liggers:
 		_bouw(l)
+
+
+## Een ligger die op plek n in de botenloods staat, met de boeg naar achteren.
+func _binnen(i: int, n: int) -> Dictionary:
+	var s: Dictionary = MaasgroepSite.LOODS_PLEKKEN[n]
+	var w := site.to_world(s["a"], s["d"])
+	var f := HellingKar.voorkant(s["hoek"])
+	var r := site.v * f.x + site.u * f.y
+	return {"i": i, "boot": {}, "group": null, "x": w.x, "z": w.y, "hdg": atan2(r.x, -r.y), "loods": n}
 
 
 func _bouw(l: Dictionary) -> void:
@@ -60,6 +72,16 @@ func _plaats(l: Dictionary, t: float) -> void:
 		return
 	g.position = Vector3(x, main.env.water_height(x, z, t) + 0.04, z)
 	g.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
+
+
+## Het 3D-model van boot i, of null als hij er niet is.
+func groep(i: int) -> Node3D:
+	if i == mijn:
+		return main.player_boat["group"]
+	for l: Dictionary in liggers:
+		if int(l["i"]) == i:
+			return l["group"]
+	return null
 
 
 ## Staat deze vlet op een plek in de botenloods (LoodsMode)?

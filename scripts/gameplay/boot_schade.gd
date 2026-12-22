@@ -15,18 +15,21 @@ const VERS := 5.0                 # s dat nieuwe verf nog nat glanst
 const TIL := 0.003                # m dat het vel van de romp af ligt
 ## onderdeel van het 3D-model -> kleur
 const ZELF_R := 0.17              # m, halve zijde van een plek die je zelf opschuurt
+## kleur, x, kant en klap (m/s) van de oude schrammen op de reservevlet; de meeste aan de kant waar je ruimte hebt
+const OUD := [["rood", 0.9, -1.0, 2.0], ["geel", -0.5, -1.0, 1.4], ["beige", -1.5, -1.0, 1.3], ["rood", 0.0, 1.0, 1.4]]
 const ZONES := {"vhull": "rood", "Berghout": "geel", "Dolboord": "beige"}
 
 var main: Node
 var plekken: Array[KlusPlek] = []      # van de boot die je nu hebt
+var klust := false                     # plekken hoort bij de vlet waar je aan klust
 var pad := PAD
 var bewaren := DisplayServer.get_name() != "headless"     # tests laten je eigen boot met rust
 var _per_boot := {}                    # index in Vloot.BOTEN -> Array[KlusPlek]
-var _boot := -1
-var _beeld := {}                       # KlusPlek -> {node, mat, a, b}
+var _boot := -1                        # de boot van plekken: je eigen vlet, of de vlet in de loods waar je aan klust
+var _ververs := false
+var _beeld := {}                       # KlusPlek -> {node, mat, a, b}; ook van de andere vletten
 var _romp := {}                        # zone -> Array (per vak) van [PackedVector3Array punten, PackedVector3Array normalen]
 var _ouder: Node3D
-var _vel: Node3D                       # hier hangen de schrammen aan
 var _lagen := 1
 var _net: TriangleMesh                 # alle buitenkant bij elkaar, om op te mikken
 var _net_zone: Array = []              # [[eerste driehoek, zone], ...]
@@ -37,17 +40,27 @@ var _rng := RandomNumberGenerator.new()
 func setup(m: Node) -> void:
 	main = m
 	_ouder = main.player_boat["group"]
-	_vel = Node3D.new()
-	_vel.name = "vhull_schade"      # hoort bij de romp: blijft ook in de loods zichtbaar (VlootHaven.kaal)
-	_ouder.add_child(_vel)
+	_vel(_ouder)
 	for naam: String in ZONES:
 		var mi := _ouder.find_child(naam, true, false) as MeshInstance3D
 		if mi != null:
 			_lees_romp(mi, ZONES[naam])
 			_lagen = mi.layers
 	_laad()
+	_oude_vlet()
 	_wissel(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	main.phys.impact.connect(_klap)
+
+
+## De reservevlet in de loods heeft bij het begin altijd een paar kapotte plekken, zodat je meteen kunt klussen.
+func _oude_vlet() -> void:
+	if main.haven == null or not main.haven.liggers.any(func(l: Dictionary) -> bool: return int(l["i"]) == Vloot.IN_LOODS and VlootHaven.in_loods(l)):
+		return
+	_wissel(Vloot.IN_LOODS)
+	if open_plekken() > 0:      # daar was je de vorige keer nog mee bezig
+		return
+	for q: Array in OUD:
+		maak_schade(float(q[1]) + _rng.randf_range(-0.2, 0.2), q[2], q[3], q[0])
 
 
 # ------------------------------------------------------------------ de romp
@@ -132,6 +145,7 @@ func _driehoeken(k: KlusPlek) -> Array:      # [punten, normalen] van de romp on
 func _klap(snelheid: float, soort: String, waar: Vector2) -> void:
 	if snelheid < V_MIN or not main.in_vlet() or main.course_mode != null and main.course_mode.is_active():
 		return
+	_wissel(main.haven.mijn if main.haven != null else _boot)
 	var l: Vector3 = main.player_boat["group"].global_transform.affine_inverse() * Vector3(waar.x, main.phys.pos.y, waar.y)
 	if soort == "wal":      # dan is alleen de plek van de boot bekend: de kant die voorop gaat raakt de grond
 		l = Vector3(2.2 if main.phys.u >= 0.0 else -2.2, 0.0, _rng.randf_range(-1.0, 1.0))
@@ -164,7 +178,42 @@ func maak_schade(x: float, z: float, snelheid: float, zone := "") -> KlusPlek:
 
 
 # ------------------------------------------------------------------ beeld
-func _toon(k: KlusPlek) -> bool:
+func groep(i: int) -> Node3D:
+	return main.haven.groep(i) if main.haven != null else (_ouder if i == _boot else null)
+
+
+## Hier hangen de schrammen van een vlet aan. De naam hoort bij de romp: zo blijven ze ook in de loods te zien
+## (VlootHaven.kaal).
+func _vel(g: Node3D) -> Node3D:
+	var c := g.get_node_or_null("vhull_schade") as Node3D
+	if c == null:
+		c = Node3D.new()
+		c.name = "vhull_schade"
+		g.add_child(c)
+	return c
+
+
+## Hang alle schrammen aan de goede vlet. Bij overstappen wisselen de 3D-modellen van boot (VlootHaven.wissel).
+func _hang() -> void:
+	for i: int in (Vloot.BOTEN.size() if main.haven != null else 0):
+		var g := groep(i)
+		if g == null or not _per_boot.has(i) and not g.has_node("vhull_schade"):
+			continue
+		var c := _vel(g)
+		if not _ververs and int(c.get_meta("boot", -1)) == i:
+			continue
+		c.set_meta("boot", i)
+		for n in c.get_children():
+			n.queue_free()
+		var lijst: Array = _per_boot.get(i, [])
+		for k: KlusPlek in lijst.duplicate():
+			_weg(k)
+			if not _toon(k, c):
+				lijst.erase(k)
+	_ververs = false
+
+
+func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
 	var d := _driehoeken(k)
 	var vp: PackedVector3Array = d[0]
 	var vn: PackedVector3Array = d[1]
@@ -199,7 +248,7 @@ func _toon(k: KlusPlek) -> bool:
 	mi.material_override = mat
 	mi.layers = _lagen
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_vel.add_child(mi)
+	(vel if vel != null else _vel(groep(_boot))).add_child(mi)
 	var e := {"node": mi, "mat": mat, "a": null, "b": null}
 	_beeld[k] = e
 	k.veranderd = true
@@ -259,34 +308,41 @@ func wijs_aan(k: KlusPlek) -> void:
 
 # ------------------------------------------------------------------ elk beeldje
 func update(dt: float) -> void:
-	var nu: int = main.haven.mijn if main.haven != null else _boot
-	if nu != _boot:
-		_wissel(nu)
-	for k: KlusPlek in plekken.duplicate():
+	if not klust:
+		_wissel(main.haven.mijn if main.haven != null else _boot)
+	_hang()
+	for k: KlusPlek in _beeld.keys():
 		if k.wacht(dt):
 			_schrijf()
 		_teken(k)
 		if k.klaar_t >= VERS:
 			_weg(k)
-			plekken.erase(k)
+			for i: int in _per_boot:
+				(_per_boot[i] as Array).erase(k)
 
 
 func _weg(k: KlusPlek) -> void:
 	if _beeld.has(k):
-		(_beeld[k]["node"] as Node).queue_free()
+		if is_instance_valid(_beeld[k]["node"]):
+			(_beeld[k]["node"] as Node).queue_free()
 		_beeld.erase(k)
 
 
 func _wissel(i: int) -> void:
-	for k in plekken:
-		_weg(k)
 	_boot = i
 	if not _per_boot.has(i):
 		_per_boot[i] = [] as Array[KlusPlek]
 	plekken = _per_boot[i]
-	for k: KlusPlek in plekken.duplicate():
-		if not _toon(k):
-			plekken.erase(k)
+
+
+## Klus aan boot i (-1 = klaar: terug naar je eigen vlet).
+func kies(i: int) -> void:
+	if klust and i == _boot:
+		return
+	if klust:
+		ruim_op()
+	klust = i >= 0
+	_wissel(i if klust else (main.haven.mijn if main.haven != null else _boot))
 
 
 ## Plekken waar nog iets aan te doen is.
@@ -406,6 +462,7 @@ func _schrijf() -> void:
 
 func _laad() -> void:
 	_per_boot.clear()
+	_ververs = true
 	if not bewaren or not FileAccess.file_exists(pad):
 		return
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(pad))

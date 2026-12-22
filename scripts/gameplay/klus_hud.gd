@@ -126,7 +126,7 @@ func tip_tekst() -> String:
 
 
 ## plek = de KlusPlek onder het vizier (of null); aan = tekst bij iets dat je kunt pakken.
-func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: String, mag: String, over: int) -> void:
+func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: String, mag: String, over: int, naam := "") -> void:
 	_tip_t -= dt
 	_zwart.modulate.a = maxf(0.0, _zwart.modulate.a - dt * 2.5)
 	_tip.visible = _tip_t > 0.0 or aan != ""
@@ -167,6 +167,6 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 	if mag != "":
 		_uitleg.text = mag + "\n" + _uitleg.text
 	elif over == 0:
-		_uitleg.text = "Je vlet is gaaf. Je kunt wel elk stuk opschuren en opnieuw verven.\n" + _uitleg.text
+		_uitleg.text = "De %s is gaaf. Je kunt wel elk stuk opschuren en opnieuw verven.\n" % naam + _uitleg.text
 	else:
-		_uitleg.text = "Nog %d %s te repareren\n" % [over, "plek" if over == 1 else "plekken"] + _uitleg.text
+		_uitleg.text = "%s: nog %d %s te repareren\n" % [naam, over, "plek" if over == 1 else "plekken"] + _uitleg.text

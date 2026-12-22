@@ -108,6 +108,11 @@ func _vrij(k: Array) -> bool:
 	return not klus.main.walker.on_foot or site.to_local(sp.x, sp.z).distance_to(k[0]) > (2.0 if klus.actief else 1.0)
 
 
+func _in_de_weg(p: Vector2) -> bool:
+	var sp: Vector3 = klus.main.walker.p
+	return site.to_local(sp.x, sp.z).distance_to(p) < 1.3
+
+
 func _kies(w: Dictionary) -> void:
 	var kan := karweien().filter(_vrij)
 	if kan.is_empty():
@@ -144,6 +149,8 @@ func update(dt: float) -> void:
 		w["bel_t"] = float(w["bel_t"]) - dt
 		(w["bel"] as Label3D).visible = float(w["bel_t"]) > 0.0
 		if kar and not w["werk"] in VAST.slice(0, ACHTER):
+			_kies(w)
+		elif klus.actief and not w["werk"] in VAST and _in_de_weg(w["werk"][0]):      # jij wilt daar klussen
 			_kies(w)
 		if (w["pad"] as Array).is_empty():
 			_werk(w, dt)

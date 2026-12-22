@@ -29,6 +29,7 @@ var nu := ""                      # wat je in je hand hebt
 var werkt := false                # houd je de knop vast?
 var kijk_p := 0.0                 # omhoog/omlaag kijken (rad, + = omhoog)
 var _vol := 0.0
+var boot := -1                    # de vlet in de loods waar je het dichtst bij staat (index in Vloot.BOTEN), -1 = geen
 var _raak := {}
 var _romp := {}                   # goede verf onder het vizier: {zone, punt, normaal}
 var _spul := ""                   # ding in de verfhoek onder het vizier
@@ -93,6 +94,7 @@ func begin() -> void:
 	handen.visible = true
 	hud.visible = true
 	werkt = false
+	_kies_boot()
 	handen.neem(nu)
 	hud.tip("Kijk naar een ding en pak het met %s. Handschoenen heb je al aan." % Pad.toets("E") if heb.is_empty() else "Verder klussen!", 5.0)
 
@@ -111,7 +113,8 @@ func stop() -> void:
 	hud.visible = false
 	geluid.werk("", false)
 	schade.wijs_aan(null)
-	schade.ruim_op()
+	schade.kies(-1)
+	boot = -1
 	schade.bewaar()
 
 
@@ -222,22 +225,56 @@ func _doop() -> void:
 # ------------------------------------------------------------------ klussen
 ## Waarom je nu nog niet aan de boot kunt werken ("" = het kan).
 func boot_klaar() -> String:
-	if main.helling == null or not main.helling.binnen_geparkeerd():
-		return "Je vlet staat nog niet binnen. Trek hem de helling op en parkeer hem in de loods."
+	if boot < 0:
+		return "Er staat geen vlet binnen. Trek er een de helling op en parkeer hem in de loods."
 	return ""
 
 
 ## De vlet op zijn plek omdraaien: aan de kant van de muur kun je er niet bij.
 func draai_om() -> void:
-	if not main.helling.binnen_geparkeerd() or main.walker.moor == null:
-		hud.tip("Je vlet staat nog niet binnen.")
+	var m: Dictionary = {}
+	if boot >= 0 and boot == main.haven.mijn and main.walker.moor != null:
+		m = main.walker.moor
+	for l: Dictionary in main.haven.liggers:
+		if int(l["i"]) == boot:
+			m = l
+	if m.is_empty():
+		hud.tip("Er staat geen vlet binnen.")
 		return
-	var m: Dictionary = main.walker.moor
 	m["hdg"] = wrapf(float(m["hdg"]) + PI, -PI, PI)
-	main.phys.yaw = PI * 0.5 - float(m["hdg"])
+	if boot == main.haven.mijn:
+		main.phys.yaw = PI * 0.5 - float(m["hdg"])
 	_raak = {}
 	hud.donker()
 	hud.tip("Hup, met z'n allen: omgedraaid!")
+
+
+func _naam() -> String:
+	return Vloot.BOTEN[boot]["naam"] if boot >= 0 else ""
+
+
+## Aan welke vlet klus je? De dichtstbijzijnde die binnen staat; terwijl je werkt verandert dat niet.
+func _kies_boot() -> void:
+	var l: LoodsMode = main.helling.loods if main.helling != null else null
+	var p := site.to_local(main.walker.p.x, main.walker.p.z)
+	var best := -1
+	var bd := INF
+	for i in (MaasgroepSite.LOODS_PLEKKEN.size() if l != null else 0):
+		var k := l.bezet(i)
+		if k < 0:
+			continue
+		if k == boot and (werkt or Pad.gas > 0.35):
+			return
+		var s: Dictionary = MaasgroepSite.LOODS_PLEKKEN[i]
+		var q := LoodsMode.lijn(s["a"], s["d"], s["hoek"])
+		var af := MaasgroepSite._seg_dist(p, Vector2(q[0], q[1]), Vector2(q[2], q[3]))
+		if af < bd:
+			bd = af
+			best = k
+	if best != boot:
+		_raak = {}
+		boot = best
+	schade.kies(boot)
 
 
 func _waarom_niet() -> void:
@@ -249,7 +286,7 @@ func _waarom_niet() -> void:
 		return
 	if _raak.is_empty():
 		if _romp.is_empty():
-			hud.tip("Kijk naar de romp van %s en ga er vlak bij staan." % Vloot.BOTEN[main.haven.mijn]["naam"])
+			hud.tip("Kijk naar de romp van %s en ga er vlak bij staan." % _naam())
 		elif KlusSpullen.soort(nu) != "schuur":
 			hud.tip("Eerst schuren met korrel 80, anders pakt het niet.")
 		return
@@ -300,7 +337,7 @@ func _werk(dt: float) -> void:
 				KlusPlek.Stap.DROGEN: hud.tip("Schoon! Even laten drogen voordat je verft.", 3.5)
 				KlusPlek.Stap.KLAAR:
 					var over := schade.open_plekken()
-					hud.tip("Zo goed als nieuw!" if over > 0 else "Alles gerepareerd. Je vlet is weer als nieuw!", 5.0)
+					hud.tip("Zo goed als nieuw!" if over > 0 else "Alles gerepareerd. De %s is weer als nieuw!" % _naam(), 5.0)
 
 
 # ------------------------------------------------------------------ elk beeldje (na de camera van main.gd)
@@ -325,6 +362,7 @@ func update(dt: float) -> void:
 	var y: float = main.cam_yaw
 	var kijk := Vector3(-cos(y) * cos(kijk_p), sin(kijk_p), sin(y) * cos(kijk_p))
 	cam.look_at_from_position(oog, oog + kijk, Vector3.UP)
+	_kies_boot()
 	_zoek(oog, kijk)
 	var druk := werkt or Pad.gas > 0.35
 	var bezig := druk and _kan_werken() and handen.doop_t <= 0.0
@@ -342,7 +380,7 @@ func update(dt: float) -> void:
 	var aan := ""
 	if _spul != "":
 		aan = "%s  %s %s" % [Pad.toets("E"), KlusSpullen.naam(_spul), "pakken" if hoek.ligt_er(_spul) else "terugzetten"]
-	hud.update(dt, heb, nu, k, aan, boot_klaar(), schade.open_plekken())
+	hud.update(dt, heb, nu, k, aan, boot_klaar(), schade.open_plekken(), _naam())
 
 
 func _zoek(oog: Vector3, kijk: Vector3) -> void:
@@ -360,9 +398,9 @@ func _zoek(oog: Vector3, kijk: Vector3) -> void:
 	var vast: KlusPlek = _raak.get("plek") if werkt or Pad.gas > 0.35 else null
 	_raak = {}
 	_romp = {}
-	if _spul != "" or main.helling == null or not main.helling.binnen_geparkeerd():
+	if _spul != "" or boot < 0:
 		return
-	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
+	var b: Transform3D = schade.groep(boot).global_transform
 	var om := b.affine_inverse()
 	var r := (om.basis * kijk).normalized()
 	_raak = schade.raak(om * oog, r, BEREIK, vast)
@@ -372,7 +410,9 @@ func _zoek(oog: Vector3, kijk: Vector3) -> void:
 
 ## Waar de hand heen gaat, in de wereld.
 func _hand_doel() -> Dictionary:
-	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
+	if boot < 0:
+		return {}
+	var b: Transform3D = schade.groep(boot).global_transform
 	if not _romp.is_empty() and nu != "":
 		var n := (b.basis * (_romp["normaal"] as Vector3)).normalized()
 		var langs := b.basis.x if absf(n.dot(b.basis.x)) < 0.8 else b.basis.z
