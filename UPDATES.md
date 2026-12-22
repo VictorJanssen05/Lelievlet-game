@@ -48,6 +48,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Zwemmen waar water is, en niet door boten heen (Casper, met Claude)
+- **Niet meer op het water staan:** de grond van de kaart loopt voor onze kade heel langzaam af, dus je kon daar tot 7 m uit de kant staan. Nu is het water er diep tot aan de kademuur (`MaasgroepSite.voor_kade`), ook in beeld. Elders zwem je zodra de bodem meer dan 5 cm onder water ligt; alleen bij strandjes kun je nog pootjebaden.
+- **Boten zijn dicht als je zwemt:** je eigen vlet, de vloot, de Avontuur, de boten in de jachthavens, de RIB en de varende AI-vletten. Vaart een boot op je af, dan duwt hij je opzij. Instappen vanuit het water kan nog, en de kade of steiger op klimmen ook. De Thor regelde dit al zelf.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `walker.gd`, `maasgroep_site.gd`, `havens.gd`, `wachtschip_physics.gd`, `grond_mesh.gd`; nieuw `tests/test_zwemmen.gd` (ook in de build).
+- **Getest:** `test_zwemmen` (nieuw), `test_walker`, `test_kade`, `test_vloot`, `test_thor`, `test_tender`, `test_loods`, `test_helling`, `test_botenloods`, `test_avontuur_varen`, `test_sleep`, `test_havens`, `test_opstarten`, `test_net`, `test_net_thor`, `test_dock`, `test_sail` groen. `test_klussen` hangt van het toeval af: met deze wijziging 1 van de 3 keer rood, op `main` 1 van de 2 keer (steeds andere checks). Beelden van de kade bekeken met OpenGL.
+- **Let op:** botsvormen van boten hebben nu `"boot": true`. Voeg je een nieuwe boot toe aan de botsing, zet dat er dan bij, anders zwem je er doorheen.
+
 ### 2026-12-22 — Thor zwaarder en natuurkundig beter, RIB samen varen, olympische race (Victor, met Claude)
 - **Thor, water:** drijfvermogen per strook van de romp uit de echte golfhoogte, met echte massa en traagheid: hij deint, stampt en helt op golven. Op topsnelheid (13 km/u) zakt hij ~10 cm in (squat, Tuck) en komt de boeg ~2° omhoog. De eigen hekgolf wordt niet dieper dan Bernoulli toelaat, dus de schroef blijft onder water.
 - **Thor, sturen:** roer tot 55°, en het roer loopt vanzelf terug naar het midden. Zijkracht van de romp uit de slanke-romptheorie (Jones/Munk) plus dwarsstroming per moot; draaipunt ~1,2 m voor het zwaartepunt. Windvlak uit het zijaanzicht van het model.
