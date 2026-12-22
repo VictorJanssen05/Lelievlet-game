@@ -121,7 +121,6 @@
 - **Wegstrepen:** loop van de weg uit OpenStreetMap, midden en breedte uit de BGT.
 - **Laden:** `Laadscherm.adem()` tekent tussendoor een beeld bij lange bouwstappen; zonder laadscherm (tests, server) doet het niets. Golftabellen rekenen vast in de achtergrond (`GolfSporen.laad_vast`). Langste stilstand bij het laden van een tocht: 4,1 -> 0,7 s (gemeten zonder videokaart).
 - **Fysica gelijk:** `tests/test_omgeving.gd` controleert dat de diepte onder water nergens verandert. Oude omgeving: `-- --oude-plas`.
-
 ### 2026-12-22 — Hogerwal eindcurve & vlaagveiligheid (M11), HogerwalWidget & OverstagWidget (1–5★)
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
@@ -415,7 +414,6 @@
 - **Bestanden:** `vloot.gd` (`IN_LOODS`), `vloot_haven.gd`, `boot_schade.gd` (`OUD`, `kies`), `klus_mode.gd`, `klus_hud.gd`, `loods_klussers.gd`; tests `test_klussen`, `test_botenloods`, `test_vloot`, `test_vlet_dek`.
 - **Getest:** die vier tests en `test_kade`, `test_walker`, `test_helling`, `test_loods`, `test_pad`, `test_zwemmen`, `test_opstarten`, `test_net`, `test_menu` groen. Beelden bekeken met een softwarerenderer; niet met de hand gespeeld.
 - **Let op:** bij samen zeilen liggen alle negen vletten nog aan de steiger.
-
 ### 2026-12-22 — Boten voelen elkaars golven, overal gelijk (Claude)
 
 - **Voelen:** de vlet, RIB, Thor en Avontuur gaan op en neer, rollen en stampen op de golven van elkaar. Ook bij samen zeilen. Dat rekent `scripts/physics/golf_sporen.gd` (`GolfSporen`) op de processor, op de vaste klokslag, met dezelfde theorie en tabel als het getekende golfveld.
@@ -475,7 +473,6 @@
 - **Let op:** box 10 (d = 36,9) bestaat niet meer; daar ligt de tak. Alle vletten liggen nog op hun plek.
 - **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/maasgroep_site.gd`, `scripts/world/maasgroep_builder.gd`, `tests/test_kade.gd`, `tools/kiek_terrein.gd`.
 - **Getest:** groen: `test_kade` (nu ook de tak), `test_havens`, `test_vloot`, `test_walker`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_net`, `test_sail`. Beeld van het terrein bekeken, niet in het volledige spel.
-
 ### 2026-12-22 — Spel meet je computer, en de fysica op een andere processorkern (Claude)
 - **Meten:** bij de eerste start meet het spel tijdens het laden hoe snel je videokaart en processor zijn, kiest een beeldniveau en zet dat aan. In het hoofdmenu staat welk niveau het werd. Zie `scripts/core/hardware.gd`.
 - **Niveaus:** nieuw is "Zeer laag", voor zwakke laptops. Nieuwe instellingen: texturen, wolken, detail van modellen in de verte en afstand van kleine dingen. Oude keuzes blijven gelden.
@@ -530,7 +527,6 @@
 - **Bestanden:** nieuw `data/havens.json`, `tools/kaart/maak_havens.py`, `scripts/world/{havens,havens_builder}.gd`, `scripts/render/haven_boten.gd`, `shaders/terrein/havenboot.gdshader`, `tests/test_havens.gd`; gewijzigd `boat_physics.gd` (`havens`), `maasgroep_{site,builder}.gd`, `harbour_details.gd`, `world_builder.gd`, `boat_builder.gd`, `boat_materials.gd`, `thor_builder.gd`, `water_system.gd`, `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `net_{client,wereld,race}.gd`, `tools/kiek_terrein.gd` (`--boten=1`).
 - **Getest:** `test_havens` (nieuw, ook in de build), `test_sail`, `test_physics4`, `test_kade`, `test_loods`, `test_botenloods`, `test_helling`, `test_walker`, `test_tender`, `test_rib`, `test_thor`, `test_sleep`, `test_avontuur_varen`, `test_wachtschip`, `test_menu`, `test_opstarten`, `test_pad`, `test_course_editor`, `test_net` en `test_net_thor` groen. Beelden bekeken zonder videokaart; de beeldsnelheid op een echte videokaart is niet gemeten.
 - **Let op:** door de boten op de kant loop je nog heen. De havens staan niet in `static_obstacles` maar in vakken: tel `phys.havens.bij(x, z)` erbij op als je zelf botst. Een andere kleur vlet: `build_lelievlet({"romp_kleur": ..., "binnen_kleur": ...})`. `data/havens.json` niet met de hand aanpassen, maar via `maak_havens.py`. De online racebaan ligt nu ook buiten de havens. `NetProtocol.VERSIE` is 5, omdat een oude client de botsing met de havens niet kent.
-
 ### 2026-12-22 — Vlet de botenloods in rijden, vlaggenmast en helling opgeruimd (Casper, met Claude)
 - **Botenloods:** de begane grond van het hoofdgebouw is nu van binnen gemaakt naar Caspers foto's: schuifdeuren (E), rode stijlen en balken, masten en ladder aan het plafond, riemen, verfkast, werkbank, olievat, ramen. De losse rommel is weggelaten.
 - **Naar binnen rijden (Vrij rondzeilen):** staat de vlet op de kar op de kant, loop er dan heen en druk op E. W/S = rijden, A/D = draaien, spatie = hulp roepen (hooguit vijf scouts duwen mee). Binnen zet E hem op een van de drie plekken, op bokken en zonder mast, zeilen, roer en zwaard. De kar gaat terug naar de helling. Bij een geparkeerde vlet zet E hem weer op de kar.
@@ -987,7 +983,6 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 - **Bestanden:** `shaders/water.gdshader`, `scripts/render/water_system.gd`, `scripts/main.gd`, `scripts/academy/{manoeuvre_lab,boat_parts_lab}.gd`, `scripts/core/beeld_lijst.gd`; nieuw `tools/kiekjes.gd`, `tools/bosproef/`.
 - **Getest:** beelden op Ultra en Laag, het lab en de bootonderdelen. Even snel als eerst (7,14 tegen 7,09 ms, om en om gemeten op een RTX 4060). Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_dock`, `test_walker`, `test_tender`, `test_net`. `test_manoeuvre_lab` heeft nog de 2 bekende fouten. Niet getest op een laptop zonder losse videokaart.
 - **Let op:** `WaterSystem.setup()` heeft geen nevelkleur meer nodig. De nevel van het water komt uit de `Environment`; een eigen scène moet daar `fog_enabled` aanzetten.
-
 ### 2026-12-20 — Overstag: rompdemping uit het echte zijprofiel, fok bak zoals in het echt, fok los weg
 - **Dwarsstroming van de romp** (`boat_physics.gd`, `hull_hydrostatics.gd`): de stroken gebruiken nu het live natte zijprofiel van het 3D-model, in 14 vakken van 0,5 m over de lengte (`lat_bin_*`), in plaats van overal dezelfde diepgang over de hele waterlijn. De ondiepe boeg en spiegel krijgen daardoor hun echte, kleine zijoppervlak, en juist daar weegt de draaidemping het zwaarst (∝ x³). Overstag met vol roer: draaisnelheid tot 18°/s, ~1 s sneller door de wind.
 - **Fok bak:** de fokkenschoot blijft vast aan de kant waar de fok nu staat, dus de oude schoot wordt niet losgegooid. De fok wordt pas tegen zodra de boeg door de wind is, zoals bij bak houden bij overstag of bijdraaien. Ligt de boeg bij het aanzetten binnen 25° van de wind (in de wind), dan duwt de bemanning de fok naar loef om af te vallen. Overstag met bak en 38° roer vanaf 3,5 kn eindigt op ~52° van de wind met weer vaart.
@@ -1110,7 +1105,6 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 - **Verklikkers:** 2 per zeil, bij het voorlijk (een op ~1/4 en een op ~3/4 hoogte).
 - **Stroomlijnen:** 2 hoogtes × 3 lijnen, rustiger en vloeiender (afgevlakte richting, zachtere kleuren, geen pijlpunten).
 - **Getest:** test_sail, test_physics4, test_bpr, test_dock, test_boat_parts_lab, test_menu, plus de hele CI-set op de nieuwste main. `test_course` (testparkoersen T0, ook 3 sterren met de stuurautomaat) staat nu bij de niet-blokkerende lessenstap: met de echte fokkenschoot haalt de stuurautomaat 3:47 / 4:40 tegen 3:45 / 4:30.
-
 ### 2026-12-20 — Vrije roeruitslag en lokale aanstroming
 - De roerschuif houdt een hoek vast tot 85° aan beide kanten. A/D neemt over en 0 zet het roer midscheeps.
 - Het HUD toont de werkelijke uitslag en de grootte van de lokale invalshoek α. Zonder aanstroming geeft het roer geen kracht, ook tijdens het omleggen.
@@ -1803,6 +1797,7 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 - **Getest:** <bv. `test_sail.gd` 43/43 groen; in Godot-editor getest op ... / nog niet getest op ...>
 - **Let op voor teamgenoten:** <Eventuele nieuwe knoppen, gewijzigde dataformaten, of openstaande vervolgstap>
 ```
+
 
 ## 20 december 2026 — VLM-paneelkrachten ontbinden
 - Per zeilpaneel zijn nu lift-, drag- en spanwise krachtvectoren beschikbaar als orthogonale ontbinding van de bestaande resulterende paneelkracht.
