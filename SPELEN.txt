@@ -40,6 +40,9 @@ Met een controller (Xbox, PlayStation, Switch Pro)
   rechterstick   rondkijken
   RT / RB        grootschoot aantrekken / vieren (PlayStation: R2 / R1)
   LT / LB        fokkenschoot aantrekken / vieren (PlayStation: L2 / L1)
+  L3 vasthouden  actiewiel: losgooien, zeilen hijsen, wrikken, trim, grafieken,
+                 en op een motorboot de motor, trossen en hoorn. Wijs aan met de
+                 rechterstick en laat L3 los. LB / RB of pijltjes = volgend blad.
   X              in- en uitstappen
   View / Share   alle knoppen in beeld
   Menu / Options menu: wind, zeilen, parkoertjes, hoofdmenu
