@@ -18,11 +18,12 @@ var ship := WachtschipPhysics.new()
 var bouw: AvontuurBuilder
 var node: Node3D
 var driver: Sailor
+var lijnen: AvontuurLijnen         # koplijn, voorspring, achterspring en achterlandvast (echte touwen in de fysica)
 var lopen: AvontuurLopen           # over het dek lopen, de deur van de stuurhut open, het stuurwiel pakken
 var driving := false
 var net: NetClient = null         # samen zeilen: wie stuurt rekent hem uit, de anderen volgen (NetVoet verstuurt)
 var _wie := 0                     # samen zeilen: wie hem nu stuurt
-var moored := true                # ligt vast aan de steiger (trossen vast)
+var moored := true                # ligt helemaal vast (alle landvasten vast op de ligplaats, of elders aan de kant): schip staat stil
 var hut_doel := 0.0               # 0 = stuurhut omhoog, 1 = omlaag
 var hut_f := 0.0
 var contact := false              # contactsleutel om
@@ -72,6 +73,9 @@ func setup(m: Node) -> bool:
 	driver = Sailor.new(look)
 	driver.visible = false
 	node.add_child(driver)
+	lijnen = AvontuurLijnen.new()
+	main.add_child(lijnen)
+	lijnen.setup(self, ship.get_transform())
 	lopen = AvontuurLopen.new(self)
 	if main.walker != null:
 		main.walker.schepen.append(lopen)
@@ -110,6 +114,8 @@ func handle_key(ev: InputEventKey) -> bool:
 			_flash("Stuurhut omlaag: dak eraf, ramen klappen weg" if hut_doel > 0.5 else "Stuurhut omhoog")
 		KEY_L:
 			_trossen()
+		KEY_1, KEY_2, KEY_3, KEY_4:
+			lijn_wissel(code - KEY_1)
 		KEY_C:
 			return false                 # camera: main
 		_:
@@ -133,19 +139,52 @@ func _motor() -> void:
 		_flash("Eerst de handel in neutraal (Q), dan starten")
 
 
+## L: alle landvasten los, of (stil, bij de ligplaats) allemaal vast. Elders vastmaken aan de kant zonder losse lijnen.
 func _trossen() -> void:
-	if not moored:
-		if ship.speed > 0.4:
-			_flash("Eerst stil liggen, dan vastmaken")
-		elif _naast_kant() == Vector2.INF:
-			_flash("Te ver van de steiger of de kant om vast te maken")
-		else:
-			moored = true
-			ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
-			_flash("Trossen vast")
+	if moored or lijnen.aantal_vast() > 0:
+		moored = false
+		for i in AvontuurLijnen.LIJNEN.size():
+			lijnen.zet(i, false)
+		_flash("Alle landvasten los: je vaart vrij")
 		return
-	moored = false
-	_flash("Trossen los: je vaart vrij")
+	if ship.speed > 0.4:
+		_flash("Eerst stil liggen, dan vastmaken")
+		return
+	if _dichtbij_thuis(6.0):
+		var n := 0
+		for i in AvontuurLijnen.LIJNEN.size():
+			if lijnen.zet(i, true):
+				n += 1
+		_flash("%d landvasten vast; de bemanning haalt ze in" % n if n > 0 else "Te ver van de steiger om de lijnen over te geven")
+		return
+	if _naast_kant() == Vector2.INF:
+		_flash("Te ver van de steiger of de kant om vast te maken")
+		return
+	moored = true
+	ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
+	_flash("Trossen vast")
+
+
+## 1–4 (of E bij de bolder): één landvast los of vast.
+func lijn_wissel(i: int) -> void:
+	if net != null and not driving:      # alleen wie stuurt rekent het schip uit, dus ook de lijnen
+		_flash("Pak eerst het stuurwiel, daarna zijn de landvasten van jou")
+		return
+	var nm := lijnen.naam(i).capitalize()
+	if lijnen.vast[i]:
+		lijnen.zet(i, false)
+		moored = false
+		_flash("%s los%s" % [nm, "" if lijnen.aantal_vast() > 0 else ": je vaart vrij"])
+	elif lijnen.zet(i, true):
+		_flash("%s vast" % nm)
+	else:
+		_flash("%s: te ver van de bolder op de steiger, of nog te veel vaart" % nm)
+
+
+## Ligt het midden van het schip binnen r m van zijn ligplaats?
+func _dichtbij_thuis(r: float) -> bool:
+	return Vector2(ship.pos.x - _thuis.x, ship.pos.z - _thuis.z).length() < r
+
 
 
 # ------------------------------------------------------------------ stuurwiel pakken en loslaten
@@ -244,6 +283,7 @@ func physics(dt: float) -> void:
 		ship.lever = 0.0 if absf(lv) > WachtschipPhysics.NEUTRAL else lv
 		var p := ship.pos
 		var y := ship.yaw
+		ship.lijn_kracht = Vector3.ZERO
 		ship.step(main.env, null, dt)
 		ship.pos = p
 		ship.yaw = y
@@ -261,8 +301,15 @@ func physics(dt: float) -> void:
 			obs += ph.obstacles
 		ship.obstacles = obs + ph.havens.bij(ship.pos.x, ship.pos.z)
 		var n0 := ship.impact_count
+		ship.lijn_kracht = lijnen.kracht(dt) if lijnen.aantal_vast() > 0 else Vector3.ZERO
 		ship.step(main.env, main.lake, dt)
-		if ship.impact_count > n0 and driving:
+		# alle lijnen vast en ingehaald: hij ligt weer stil op zijn plek
+		if lijnen.alles_vast() and _dichtbij_thuis(0.25) and absf(wrapf(ship.yaw - _thuis.y, -PI, PI)) < 0.03 and ship.speed < 0.1:
+			moored = true
+			ship.pos = Vector3(_thuis.x, ship.pos.y, _thuis.z)
+			ship.yaw = _thuis.y
+			ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
+		if ship.impact_count > n0 and driving and (lijnen.aantal_vast() == 0 or ship.last_impact > 0.6):   # tegen de stootkussens
 			Pad.tril(0.6, 0.9, 0.35)
 			_flash("Bonk! %.1f km/u" % (ship.last_impact * 3.6))
 	# de vlet (en de RIB) botsen met de Avontuur waar hij nu ligt
@@ -313,7 +360,8 @@ func update_visual(dt: float) -> void:
 	var wb = main.get("world_builder")
 	var sb = wb.site_builder if wb != null else null
 	if sb != null and sb.details != null and sb.details.wacht_lijnen != null:
-		sb.details.wacht_lijnen.visible = moored and _bij_ligplaats()
+		sb.details.wacht_lijnen.visible = (moored or lijnen.aantal_vast() > 0) and _dichtbij_thuis(0.8)
+	lijnen.toon()
 	if driving or _wie != 0:
 		_pose_driver()
 	if driving:
@@ -341,6 +389,7 @@ func _net_beeld() -> void:
 		return
 	NetProtocol.zet_avontuur(ship, s)
 	moored = s["vast"]
+	lijnen.zet_bits(s["lijnen"])
 	hut_f = ship.hut_f
 	hut_doel = roundf(hut_f)
 	contact = ship.running
@@ -422,8 +471,18 @@ func _update_hud() -> void:
 	var roer := rad_to_deg(ship.rudder)
 	var roer_s := "midden" if absf(roer) < 1.0 else "%d° %s" % [int(absf(roer)), "SB" if roer > 0.0 else "BB"]
 	var motor := "%d tpm" % int(round(ship.rpm / 10.0) * 10.0) if ship.running else "motor uit"
-	_info.text = "%s  ·  handel %s  ·  roer %s  ·  %.1f km/u  ·  koers %03d°%s" % [motor, handel_tekst(), roer_s, ship.speed * 3.6, int(ship.compass_deg()), "  ·  VAST" if moored else ""]
-	_hint.text = "%s/%s handel · %s neutraal · %s/%s stuurwiel · %s motor · %s trossen · %s stuurhut omhoog/omlaag · %s hoorn · %s camera · %s uitstappen" % ["schip_vooruit", "schip_achteruit", "schip_neutraal", "schip_bb", "schip_sb", "schip_motor", "schip_trossen", "schip_stuurhut", "schip_hoorn", "camera", "instappen"].map(Toetsen.naam)
+	_info.text = "%s  ·  handel %s  ·  roer %s  ·  %.1f km/u  ·  koers %03d°%s" % [motor, handel_tekst(), roer_s, ship.speed * 3.6, int(ship.compass_deg()), _lijn_tekst()]
+	_hint.text = "%s/%s handel · %s neutraal · %s/%s stuurwiel · %s motor · %s koplijn · %s voorspring · %s achterspring · %s achterlandvast · %s alle lijnen · %s stuurhut · %s hoorn · %s camera · %s wiel loslaten" % ["schip_vooruit", "schip_achteruit", "schip_neutraal", "schip_bb", "schip_sb", "schip_motor", "schip_koplijn", "schip_voorspring", "schip_achterspring", "schip_achterlandvast", "schip_trossen", "schip_stuurhut", "schip_hoorn", "camera", "instappen"].map(Toetsen.naam)
+
+
+func _lijn_tekst() -> String:
+	if lijnen.aantal_vast() == 0:
+		return "  ·  VAST" if moored else ""
+	var uit: Array = []
+	for i in AvontuurLijnen.LIJNEN.size():
+		if lijnen.vast[i]:
+			uit.append(lijnen.naam(i) + (" (strak)" if lijnen.spanning[i] > 3000.0 else ""))
+	return "\nvast: " + ", ".join(uit)
 
 
 func _flash(txt: String) -> void:

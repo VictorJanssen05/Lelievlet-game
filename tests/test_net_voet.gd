@@ -194,6 +194,11 @@ func _schepen(w: Walker, ik: int) -> void:
 			schip.ship.pos.x += 0.3
 			await _wacht(0.6)
 			_assert(absf(float(kijker.net.kijk_avontuur()["x"]) - schip.ship.pos.x) < 0.1, "Bas ziet hem waar hij is")
+			schip.lijn_wissel(1)
+			await _wacht(0.6)
+			_assert(m.wachtschip.lijnen.bits() == 13 and int(kijker.net.avontuur_nu()["lijnen"]) == 13, "voorspring los, ook voor Bas")
+			schip.lijn_wissel(1)
+			await _wacht(0.4)
 		await _toets(KEY_ENTER)
 		await _wacht(3.0, func() -> bool: return not schip.driving)
 		await _wacht(0.5)
