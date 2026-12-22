@@ -110,11 +110,11 @@ func _build_green_shed() -> void:
 	root.add_child(shed_door)
 	var db := TerreinBouwer.new()
 	var hd := door_w * 0.5 + 0.05
-	db.doos(-hd, hd, 0.03, 2.4, -0.025, 0.025, tm.m.deurgroen)
+	db.doos(-hd, hd, 0.03, 2.4, -0.025, 0.025, tm.m.loodsgroen)
 	db.nerf = Vector3.UP
-	db.vlak([Vector3(-hd, 0.03, -0.027), Vector3(hd, 0.03, -0.027), Vector3(hd, 2.4, -0.027), Vector3(-hd, 2.4, -0.027)], Vector3(0, 0, -1), tm.m.deurgroen)
+	db.vlak([Vector3(-hd, 0.03, -0.027), Vector3(hd, 0.03, -0.027), Vector3(hd, 2.4, -0.027), Vector3(-hd, 2.4, -0.027)], Vector3(0, 0, -1), tm.m.loodsgroen)
 	for y: float in [0.3, 2.1]:
-		db.doos(-hd, hd, y - 0.06, y + 0.06, -0.05, -0.025, tm.m.deurgroen)
+		db.doos(-hd, hd, y - 0.06, y + 0.06, -0.05, -0.025, tm.m.loodsgroen)
 	db.doos(-hd + 0.12, -hd + 0.16, 0.95, 1.25, -0.08, -0.045, tm.m.staal)
 	db.klaar(shed_door)
 	# Binnen: vloer, lamp, werkbank, rek met zwemvesten, peddels

@@ -246,17 +246,36 @@ func _stuk(x0: float, x1: float, y0: float, y1: float, z: float) -> void:
 		return
 	b.doos(x0, x1, y0, y1, z - 0.14, z, m.kiezel)
 
+## Rode buitendeur met een ruit boven en liggende delen onder.
+func _erfdeur(x0: float, x1: float, y0: float, y1: float, z: float) -> void:
+	for v in [[x0, x0 + 0.11, y0, y1], [x1 - 0.11, x1, y0, y1], [x0, x1, y1 - 0.13, y1]]:
+		b.doos(v[0], v[1], v[2], v[3], z - 0.08, z + 0.02, m.deurrood)
+	var half := y0 + 0.98
+	for i in 7:
+		b.doos(x0 + 0.11, x1 - 0.11, y0 + i * 0.14 + 0.004, y0 + (i + 1) * 0.14 - 0.004, z - 0.06, z - 0.02, m.deurrood)
+	b.vlak([Vector3(x0 + 0.1, half, z - 0.05), Vector3(x1 - 0.1, half, z - 0.05), Vector3(x1 - 0.1, y1 - 0.12, z - 0.05), Vector3(x0 + 0.1, y1 - 0.12, z - 0.05)], Vector3(0, 0, 1), m.glasdicht)
+	b.doos(x0 - 0.02, x1 + 0.02, y0 - 0.04, y0, z - 0.1, z + 0.06, m.plint)
+	b.doos(x0 + 0.035, x0 + 0.075, half - 0.08, half + 0.12, z + 0.02, z + 0.027, m.rvs)
+	b.buis(Vector3(x0 + 0.055, half + 0.05, z + 0.06), Vector3(x0 + 0.18, half + 0.05, z + 0.06), 0.011, 0.011, m.rvs, 8)
+
+
 func _ravennest() -> void:
 	# lang deel met golfplatendak
 	var z := -3.3
-	var ramen := []
-	for i in 4:
-		ramen.append([-38.9 + i * 2.1, -37.0 + i * 2.1, 0.95, 2.35])
-	_muur_z(-39.2, -30.4, z, 2.72, ramen)
-	for g in ramen:
+	# van de hoek met het welpenlokaal af: raam, deur boven aan de helling, raam, deur, drie ramen
+	var gaten := [[-39.1, -38.25, 0.95, 2.35], [-38.0, -37.1, 0.28, 2.42], [-36.5, -34.95, 0.95, 2.35], [-34.7, -33.8, 0.12, 2.26],
+		[-33.6, -32.9, 0.95, 2.35], [-32.7, -31.65, 0.95, 2.35], [-31.55, -30.6, 0.95, 2.35]]
+	_muur_z(-39.2, -30.4, z, 2.72, gaten)
+	for g in gaten:
+		if g[2] < 0.5:
+			_erfdeur(g[0], g[1], g[2], g[3], z)
+			continue
 		_raam(g[0], g[1], g[2], g[3], z, m.wit, 0.08, 0.35)
-		b.doos(g[0] + 1.2, g[0] + 1.26, g[2], g[3], z - 0.05, z + 0.03, m.wit)
-		b.doos(g[1] + 0.09, g[1] + 0.11, 0.16, 2.6, z - 0.005, z + 0.004, m.naad)
+		if g[1] - g[0] > 1.3:
+			b.doos(g[0] + 0.75, g[0] + 0.81, g[2], g[3], z - 0.05, z + 0.03, m.wit)
+	for x in [-38.13, -36.98, -34.83, -33.7, -32.8, -31.6]:
+		b.doos(x - 0.01, x + 0.01, 0.16, 2.6, z - 0.005, z + 0.004, m.naad)
+	b.buis(Vector3(-36.8, 0.02, z + 0.06), Vector3(-36.8, 2.5, z + 0.06), 0.04, 0.04, m.pijp)
 	b.doos(-39.2, -30.4, 0, 0.16, z - 0.02, z + 0.02, m.plint)
 	b.doos(-30.54, -30.4, 0, 2.72, -9.4, z, m.kiezel)
 	b.doos(-39.2, -39.06, 0, 2.72, -9.4, z, m.kiezel)
