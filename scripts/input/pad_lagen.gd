@@ -14,13 +14,13 @@ const UITLEG := {
 		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu: boordpaneel (wind, trim, uitleg), instellingen"]]],
 	"lopen": ["Lopen met de controller", [
 		[Pad.STICK_L, "lopen"], [Pad.STICK_R, "rondkijken"],
-		[JOY_BUTTON_A, "springen"], [JOY_BUTTON_B, "vasthouden = rennen"],
+		[JOY_BUTTON_A, "springen"], [JOY_BUTTON_B, "vasthouden = rennen"], [Pad.TRIGGER_L, "vasthouden = bukken"],
 		[JOY_BUTTON_X, "instappen, deur openen, iets gebruiken"], [JOY_BUTTON_Y, "andere camera"],
 		[JOY_BUTTON_LEFT_STICK, "rennen aan/uit"], [JOY_BUTTON_RIGHT_STICK, "zoomen"],
 		[JOY_BUTTON_START, "menu: boordpaneel, instellingen, hoofdmenu"]]],
 	"klussen": ["Klussen met de controller", [
 		[Pad.STICK_L, "lopen"], [Pad.STICK_R, "rondkijken"],
-		[Pad.TRIGGER_R, "vasthouden = schuren, wassen of verven"], [JOY_BUTTON_X, "iets pakken of terugzetten"],
+		[Pad.TRIGGER_R, "vasthouden = schuren, wassen of verven"], [Pad.TRIGGER_L, "vasthouden = bukken"], [JOY_BUTTON_X, "iets pakken of terugzetten"],
 		[JOY_BUTTON_LEFT_SHOULDER, "vorige gereedschap"], [JOY_BUTTON_RIGHT_SHOULDER, "volgende gereedschap"],
 		[JOY_BUTTON_Y, "vlet omdraaien (voor de andere kant)"], [JOY_BUTTON_B, "stoppen met klussen"], [JOY_BUTTON_START, "menu"]]],
 	"rib": ["Varen met de RIB", [

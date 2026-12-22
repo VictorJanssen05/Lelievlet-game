@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 9
+const VERSIE := 10
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -46,7 +46,7 @@ const RIB_BYTES := 73
 ## LOPER: [soort u8][nr u16][vlaggen u8][plek in de loods s8][houding u8][schip u8][getallen f32]
 const LOPER_VLAG := ["te_voet", "vast", "droog", "kaal", "kar", "kar_vrij"]
 const LOPER_GETAL := ["x", "y", "z", "yaw", "speed", "mx", "mz", "mh", "px", "py", "pz", "pyaw", "ppitch", "pphi", "ka", "kd", "kh"]
-const HOUDINGEN := ["stand", "walk", "run", "swim", "jump", "land", "wave", "trek", "duw"]
+const HOUDINGEN := ["stand", "walk", "run", "swim", "jump", "land", "wave", "trek", "duw", "buk"]
 enum { SCHIP_GEEN, SCHIP_THOR, SCHIP_AVONTUUR }     # dan zijn x, y, z en yaw ten opzichte van dat schip
 const LOPER_BYTES := 26            # in een LOS: [id s32, houding u8, schip u8, x y z yaw speed f32]
 

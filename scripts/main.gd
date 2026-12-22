@@ -1017,7 +1017,7 @@ func _process(delta: float) -> void:
 		var binnen_schip := (thor != null and thor.binnen()) or (wachtschip != null and wachtschip.lopen.binnen())
 		if walking and binnen_schip:   # in de kajuit van de Thor of de stuurhut van de Avontuur: door je eigen ogen
 			walker.sailor.visible = false
-			cpos = walker.p + Vector3(0.0, 1.64, 0.0)
+			cpos = walker.p + Vector3(0.0, 1.64 - walker.zak(), 0.0)
 			cam_tgt = walker.focus_point()
 			camera.look_at_from_position(cpos, cpos + Vector3(-cos(cam_yaw), -0.55 * cam_pitch, sin(cam_yaw)) * 5.0, Vector3.UP)
 		else:

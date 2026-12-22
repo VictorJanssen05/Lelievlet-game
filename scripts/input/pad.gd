@@ -80,6 +80,8 @@ static func tril(zwak: float, sterk: float, duur: float) -> void:
 
 ## Toets in een aanwijzing ("E", "Enter") omzetten naar de knop op de controller.
 static func toets(t: String) -> String:
+	if t == "Ctrl":
+		return naam(TRIGGER_L) if actief else Toetsen.naam("bukken")
 	if actief and t in ["E", "Enter"]:
 		return naam(JOY_BUTTON_X)
 	return Toetsen.naam({"E": "gebruiken", "Enter": "instappen"}[t]) if t in ["E", "Enter"] else t

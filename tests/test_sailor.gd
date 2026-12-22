@@ -38,9 +38,12 @@ func _run() -> void:
 			s.set_look({"hair": h, "hat": hat, "shorts": hat % 2 == 0})
 	_assert(s.look["hat"] == Sailor.LOOK_HAT.size() - 1, "alle %d kapsels x %d hoeden te bouwen" % [Sailor.LOOK_HAIR.size(), Sailor.LOOK_HAT.size()])
 	# every pose runs and the feet stay near the ground when standing
-	for m in ["stand", "wave", "walk", "run", "jump", "land", "swim", "sit", "helm", "hike", "duck"]:
+	for m in ["stand", "wave", "walk", "run", "jump", "land", "swim", "sit", "helm", "hike", "duck", "buk"]:
 		s.pose({"mode": m, "t": 1.3, "phase": 0.7, "speed": 1.6, "lean": 0.3, "swing": true, "seated": m == "wave"})
-	_assert(true, "alle 11 houdingen lopen zonder fouten")
+	_assert(true, "alle 12 houdingen lopen zonder fouten")
+	s.pose({"mode": "buk", "t": 0.0})
+	var buk_y: float = (s.legs[0]["knee"] as Node3D).to_global(Vector3(0.0, -0.42, 0.0)).y
+	_assert(absf(buk_y) < 0.06 and s.head.global_position.y < 1.15, "gebukt: voeten op de grond (%.2f m), hoofd laag (%.2f m)" % [buk_y, s.head.global_position.y])
 	s.pose({"mode": "stand", "t": 0.0})
 	var foot_y: float = (s.legs[0]["knee"] as Node3D).to_global(Vector3(0, -0.42, 0)).y
 	_assert(absf(foot_y) < 0.05, "staand: voeten op de grond (%.3f m)" % foot_y)

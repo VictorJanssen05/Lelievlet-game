@@ -63,6 +63,20 @@ func _run() -> void:
 	await _wait(150)
 	_key(KEY_W, false)
 	_assert(Vector2(w.p.x - p0.x, w.p.z - p0.z).length() > 0.3, "lopen met W verplaatst de zeiler (%.2f m)" % Vector2(w.p.x - p0.x, w.p.z - p0.z).length())
+	# bukken met Ctrl: lager, langzamer, en weer omhoog als je loslaat
+	await _wait(60)
+	var hoog: float = w.focus_point().y
+	_key(KEY_CTRL, true)
+	_key(KEY_SHIFT, true)
+	_key(KEY_S, true)
+	await _wait(60)
+	_assert(w.buk == 1.0 and w.houding == "buk" and w.focus_point().y < hoog - 0.3, "Ctrl vasthouden: gebukt (%s)" % w.houding)
+	_assert(w.speed > 0.1 and w.speed <= Walker.WALK_V * Walker.BUK_V + 0.05, "gebukt schuifel je, ook met Shift (%.2f m/s)" % w.speed)
+	_key(KEY_S, false)
+	_key(KEY_SHIFT, false)
+	_key(KEY_CTRL, false)
+	await _wait(60)
+	_assert(w.buk == 0.0 and w.houding == "stand", "los: weer rechtop")
 	await _wait(60)
 	_assert(Vector2(m.phys.pos.x, m.phys.pos.z).distance_to(moor0) < 1.0, "aangemeerde boot blijft liggen")
 	var helm: Node3D = m.player_boat["parts"]["crew"][0]["node"]
