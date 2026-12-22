@@ -181,7 +181,8 @@ func golf_boten() -> Array:
 	for id: int in _ribs:
 		var n: Node3D = _ribs[id]["node"]
 		if n.visible:
-			result.append({"id": "nrib%d" % id, "xf": n.global_transform, "vel": _ribs[id]["vel"], "vol": RibPhysics.MASS / 1000.0, "lwl": 2.0})
+			result.append({"id": "nrib%d" % id, "xf": n.global_transform, "vel": _ribs[id]["vel"], "rib": true, "vlet": false, "voor": 1.0,
+				"press": RibPhysics.bronnen_uit(n.global_transform, _ribs[id]["druk"])})
 	return result
 
 
@@ -252,6 +253,7 @@ func _toon_ribs(dt: float, cam: Vector3) -> void:
 		p.y += main.env.water_height(p.x, p.z, main.env.sim_time) - main.env.water_height(p.x, p.z, net.kijk_tik * NetProtocol.TIK)
 		g.transform = Transform3D(Basis(s["q"] as Quaternion), p)
 		r["vel"] = Vector2(s["vel"].x, s["vel"].z)
+		r["druk"] = s["druk"]
 		(r["model"] as RibBuilder).pose(float(s["steer"]) * RibPhysics.STEER_MAX, lerpf(-0.05, 0.12, float(s["trim"])), 900.0 + 4800.0 * absf(float(s["throttle"])), dt)
 		TenderMode.zet_bestuurder(r["zeiler"], r["model"], float(s["steer"]), _t)
 		var l: Label3D = vloot[id]["label"]

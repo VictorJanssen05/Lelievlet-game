@@ -42,6 +42,10 @@ static func helling(v: float) -> float:
 		+ 0.264 * smoothstep(3.5, 4.0, v) + 0.466 * smoothstep(4.0, 4.25, v)
 
 
+func kent(id: String) -> bool:
+	return _spoor.has(id)
+
+
 ## New position of a boat. pos = its origin (x, z), dir = where it goes, v in m/s, t in s.
 func volg(id: String, pos: Vector2, dir: Vector2, v: float, t: float, voor := BOEG) -> void:
 	var boeg := pos + dir * voor

@@ -103,6 +103,7 @@ var _pitch_v := 0.0
 var t := 0.0
 
 const NEUTRAL := 0.12
+var golf: GolfSporen.Voeler = null   # golven van andere boten
 
 
 func reset_state(x: float, z: float, yaw_: float) -> void:
@@ -312,7 +313,7 @@ func _deinen(env: EnvState, dt: float, side_f: float, fx: float) -> void:
 	var s3 := starboard()
 	var h := func(a: float, b: float) -> float:
 		var p := pos + f3 * a + s3 * b
-		return env.water_height(p.x, p.z, env.sim_time)
+		return env.water_height(p.x, p.z, env.sim_time) + (golf.hoogte(a, b) if golf != null else 0.0)
 	var hv: float = h.call(LWL * 0.35, 0.0)
 	var ha: float = h.call(-LWL * 0.35, 0.0)
 	var hs: float = h.call(0.0, BEAM * 0.4)

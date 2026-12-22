@@ -77,6 +77,7 @@ var trim := 0.0                   # 0 = motor ingetrimd, 1 = uitgetrimd (boeg om
 # Uitlezing
 # Per langssectie de eerste momenten in lokale coördinaten en F_y/(rho*g).
 var _druk := PackedVector4Array()
+var golf: GolfSporen.Voeler = null   # golven van andere boten
 var speed := 0.0                  # m/s over grond, horizontaal
 var airborne := false
 var air_time := 0.0
@@ -175,7 +176,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	for i in _pts.size():
 		var rw := basis * _pts[i]
 		var pw := pos + rw
-		var wh := env.water_height(pw.x, pw.z, t)
+		var wh := env.water_height(pw.x, pw.z, t) + (golf.hoogte(_pts[i].x, _pts[i].z) if golf != null else 0.0)
 		var d := wh - pw.y
 		if d <= 0.0:
 			continue
@@ -215,7 +216,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	var prop_local := SCHROEF
 	var prop_w := pos + basis * prop_local
 	thrust = 0.0
-	var prop_depth := env.water_height(prop_w.x, prop_w.z, t) - prop_w.y
+	var prop_depth := env.water_height(prop_w.x, prop_w.z, t) + (golf.hoogte(prop_local.x, prop_local.z) if golf != null else 0.0) - prop_w.y
 	# Doorslaan (ventilatie): schroef te dicht bij het oppervlak, of de poot glijdt dwars in een
 	# krappe bocht op snelheid en zuigt lucht mee. Blijft hangen tot je gas terugneemt.
 	var load_k := clampf((throttle - 0.4) / 0.4, 0.0, 1.0)
@@ -274,7 +275,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	var leg_local := Vector3(-LENGTH * 0.5 - 0.15 + CG_AFT, -0.3, 0.0)
 	var leg_r := basis * leg_local
 	var leg_w := pos + leg_r
-	if leg_w.y < env.water_height(leg_w.x, leg_w.z, t):
+	if leg_w.y < env.water_height(leg_w.x, leg_w.z, t) + (golf.hoogte(leg_local.x, leg_local.z) if golf != null else 0.0):
 		var vl := vel + omega.cross(leg_r)
 		# de poot draait mee met het stuur: invalshoek = drift + stuuruitslag (overtrekt bij ~20°)
 		var sa := steer * STEER_MAX
@@ -373,6 +374,23 @@ func is_capsized() -> bool:
 
 ## Drukmiddelpunt per sectie, in wereldcoördinaten. Houd lege secties op nul
 ## zodat een sprong de oude golven niet uit de geschiedenis wist.
+## Hoeveel water elke langssectie wegdrukt (m³). Reist mee over het netwerk, zodat iedereen dezelfde golven rekent.
+func drukken() -> PackedFloat32Array:
+	var uit := PackedFloat32Array()
+	for m in _druk:
+		uit.append(m.w)
+	return uit
+
+
+## Golfbronnen uit een ontvangen stand: elke druk in het midden van zijn sectie.
+static func bronnen_uit(xf: Transform3D, m3: PackedFloat32Array) -> Array[Vector3]:
+	var uit: Array[Vector3] = []
+	for j in mini(m3.size(), SECTIES):
+		var w := xf * Vector3(-LENGTH * 0.5 + (j + 0.5) / SECTIES * LENGTH + CG_AFT, 0.0, 0.0)
+		uit.append(Vector3(w.x, w.z, m3[j]))
+	return uit
+
+
 func golfbronnen() -> Array[Vector3]:
 	var uit: Array[Vector3] = []
 	for m in _druk:

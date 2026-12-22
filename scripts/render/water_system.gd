@@ -286,32 +286,34 @@ func clear_wake() -> void:
 
 
 ## Boat waves (scripts/render/boat_waves.gd): boats = [{id, press, vel}] (player first, id "self"),
-## center = where the square of drawn waves goes, points = where the player's hull samples the water.
+## center = where the square of drawn waves goes.
+## alle = every other sailing boat, nearest first: {id, xf, vel, voor (m, bow ahead of its origin), vlet}. They get the V;
+## the vlets outside the square also the ready-made wave field.
 ## Call once per frame after the boats moved.
-func update_boat_waves(t: float, center: Vector2, boats: Array, points: PackedVector2Array, remote: Array = []) -> void:
+func update_boat_waves(t: float, center: Vector2, boats: Array, alle: Array = []) -> void:
 	if boat_waves == null or not boat_waves.on:
 		return
-	boat_waves.update(t, center, boats, points)
+	boat_waves.update(t, center, boats)
 	var dom := boat_waves.domain()
 	var fleet := PackedVector4Array()
 	var speeds := PackedVector2Array()
 	if _far_waves != null and boat_waves.draw_others:
-		for b in remote:
+		for b in alle:
 			var v: Vector2 = b.vel
 			var speed := v.length()
-			if speed < 0.5 or fleet.size() >= 7:
+			if not b.get("vlet", true) or speed < 0.5 or fleet.size() >= 7:
 				continue
 			var p: Vector3 = b.xf.origin
 			var dir := v / speed
 			fleet.append(Vector4(p.x, p.z, dir.x, dir.y))
 			speeds.append(Vector2(speed, 1.0 if boat_waves.has_track(b.id) else 0.0))
 	var ids := ["self"]
-	for b in remote:
-		if ids.size() < BoegGolf.BOTEN:
-			var v: Vector2 = b.vel
+	for b in alle:
+		var v: Vector2 = b.vel
+		if ids.size() < BoegGolf.BOTEN and (v.length() > 0.3 or boeg_golf.kent(str(b.id))):
 			var p: Vector3 = b.xf.origin
 			var kop := Vector2(b.xf.basis.x.x, b.xf.basis.x.z).normalized()
-			boeg_golf.volg(str(b.id), Vector2(p.x, p.z), v.normalized() if v.length() > 0.3 else kop, v.length(), _golf_t)
+			boeg_golf.volg(str(b.id), Vector2(p.x, p.z), v.normalized() if v.length() > 0.3 else kop, v.length(), _golf_t, float(b.get("voor", BoegGolf.BOEG)))
 			ids.append(str(b.id))
 	boeg_golf.houd(ids)
 	var count := fleet.size()

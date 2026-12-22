@@ -39,7 +39,7 @@ var n_tris: int = 0
 # Local 5x3 Gerstner wave height patch cache (fast bilinear wave surface, <1 mm error)
 var _wh_patch: PackedFloat32Array = PackedFloat32Array()
 ## Extra water height (m) at the 15 patch points from other sources than the wind waves: the waves that
-## boats make (scripts/render/boat_waves.gd). Same order as the patch (patch_point). Empty = none.
+## boats make (scripts/physics/golf_sporen.gd). Same order as the patch (patch_point). Empty = none.
 var extra_wh: PackedFloat32Array = PackedFloat32Array()
 
 # Reference upright values (calibrated at exact static rest)

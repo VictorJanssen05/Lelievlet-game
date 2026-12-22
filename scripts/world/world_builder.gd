@@ -856,6 +856,7 @@ func update_world(sim_t: float, dt: float) -> void:
 		var xf := sk.transform()
 		var v2: Vector2 = a_d.get("vel", Vector2.ZERO)
 		xf.origin += Vector3(v2.x, 0.0, v2.y) * wacht
+		a_d["golf"] = [xf, v2]      # voor GolfSporen, dat op een andere kern kan lopen
 		grp.transform = xf
 
 	# Moored boats bobbing

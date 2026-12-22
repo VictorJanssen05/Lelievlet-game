@@ -94,6 +94,15 @@
 - **Bestanden:** `vloot.gd` (`IN_LOODS`), `vloot_haven.gd`, `boot_schade.gd` (`OUD`, `kies`), `klus_mode.gd`, `klus_hud.gd`, `loods_klussers.gd`; tests `test_klussen`, `test_botenloods`, `test_vloot`, `test_vlet_dek`.
 - **Getest:** die vier tests en `test_kade`, `test_walker`, `test_helling`, `test_loods`, `test_pad`, `test_zwemmen`, `test_opstarten`, `test_net`, `test_menu` groen. Beelden bekeken met een softwarerenderer; niet met de hand gespeeld.
 - **Let op:** bij samen zeilen liggen alle negen vletten nog aan de steiger.
+### 2026-12-22 — Boten voelen elkaars golven, overal gelijk (Claude)
+
+- **Voelen:** de vlet, RIB, Thor en Avontuur gaan op en neer, rollen en stampen op de golven van elkaar. Ook bij samen zeilen. Dat rekent `scripts/physics/golf_sporen.gd` (`GolfSporen`) op de processor, op de vaste klokslag, met dezelfde theorie en tabel als het getekende golfveld.
+- **Server = speler:** beide rekenen uit dezelfde drukken. In `tests/test_golf_sporen.gd` is het grootste verschil 0,3 mm op een golf van 29 cm. Protocolversie omhoog: het gewicht van de vlet en de druk per sectie van de RIB reizen mee.
+- **Beeld los van fysica:** eerder las de fysica de golfhoogte terug van de videokaart. Dat is weg; de instelling "Golven van de boot" verandert alleen nog het beeld.
+- **RIB van een ander:** maakt nu golven uit dezelfde bronnen als je eigen RIB (nat oppervlak, planeren), verdeeld over zijn baan.
+- **Avontuur:** maakt nu ook golven. De hoogte volgt uit zijn eigen golfweerstand, niet uit een gekozen factor.
+- **V-golf:** elke varende boot in de buurt heeft hem, ook AI-boten verder weg, de Thor en de Avontuur.
+- **Rekentijd:** in twaalf stukken verdeeld, ongeveer 1 ms per boot per stap als er acht vletten vlak bij elkaar varen.
 
 ### 2026-12-22 — Geen aanwijzing meer bij de loopplank van de Avontuur (Casper, met Claude)
 - **Wat:** de zwevende tekst "W: Loop over de loopplank aan boord van de Avontuur" is weg op verzoek van Casper; de loopplank ligt er nog gewoon. De aanwijzingen bij de deur (E) en het stuurwiel (Enter) blijven.

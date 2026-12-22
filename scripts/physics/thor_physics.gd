@@ -117,6 +117,7 @@ var prop_q := 0.0                 # N·m op de schroefas
 var prop_n := 0.0                 # omw/s van de schroef, + = vooruit
 var y_walk := 0.0                 # N, zijkracht van het schroefeffect (+ = stuurboord)
 var f_rudder := 0.0               # N, normaalkracht op het roer
+var golf: GolfSporen.Voeler = null   # golven van andere boten
 var r_hull := 0.0                 # N, langsweerstand
 var speed := 0.0
 var roll := 0.0                   # rad, + = stuurboord omhoog
@@ -460,6 +461,8 @@ func _deinen(env: EnvState, dt: float, y_hull: float, y_achter: float, y_wind: f
 			if env != null:
 				var p := pos + f3 * x + s3 * zz
 				h = env.golfdruk(p.x, p.z, d, t)
+				if golf != null:
+					h += golf.hoogte(x, zz)
 			var nat := h - (heave + x * sp + zz * sr)
 			var dn := clampf((nat - _nat0[i * 2 + kant]) / dt, -1.5, 1.5) if volgend else 0.0
 			_nat0[i * 2 + kant] = nat
@@ -480,7 +483,7 @@ func _deinen(env: EnvState, dt: float, y_hull: float, y_achter: float, y_wind: f
 		var b := mini(i + 1, VAKKEN - 1)
 		_golf_x -= RHO * G * float(_vak[i][3]) * (eta[b] - eta[a]) / (float(_vak[b][0]) - float(_vak[a][0]))
 	if env != null:
-		eta_schroef = env.water_height(pr.x, pr.z, t)
+		eta_schroef = env.water_height(pr.x, pr.z, t) + (golf.hoogte(PROP_X, 0.0) if golf != null else 0.0)
 	# deel van de schroefcirkel onder water
 	var diep := clampf((eta_schroef - (heave + PROP_X * sp + PROP_Y * cos(roll))) / PROP_R, -1.0, 1.0)
 	schroef_nat = 1.0 - (acos(diep) - diep * sqrt(1.0 - diep * diep)) / PI

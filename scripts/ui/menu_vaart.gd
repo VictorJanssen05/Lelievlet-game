@@ -136,4 +136,4 @@ func advance(dt: float) -> void:
 		var vel := phys.get_world_velocity()
 		var sources := [{"id":"self", "press":bw.player_sources(xf,phys.hydro,dt),
 			"vel":Vector2(vel.x,vel.z), "pose":Vector3(phys.pos.x,phys.pos.z,atan2(bow.z,bow.x))}]
-		water.update_boat_waves(t, Vector2(phys.pos.x,phys.pos.z), sources, PackedVector2Array())
+		water.update_boat_waves(t, Vector2(phys.pos.x,phys.pos.z), sources)

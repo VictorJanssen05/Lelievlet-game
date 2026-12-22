@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 7
+const VERSIE := 8
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -29,7 +29,7 @@ const FOK := ["normal", "bak", "los", "sb", "bb"]   # sb/bb: die schoot is aan, 
 ## Stand van een boot als losse getallen. De volgorde is de volgorde op de lijn.
 const STAND_FLOATS := ["x", "y", "z", "yaw", "pitch", "phi", "u", "v", "r", "p", "vy", "q"]
 const STAND_KLEIN := ["boom", "jib", "rudder", "board", "main_hoist", "jib_hoist"]   # x 10000 in 16 bits
-const STAND_BYTES := 75
+const STAND_BYTES := 77
 
 ## Achter de boten in een STAND: [is er een Thor? u8], en zo ja de Thor zelf en de sleep: [aantal u8][per lijn: id van
 ## de vlet s32, lengte in cm u16, kracht op de voorste boot x y z in N s16]
@@ -39,7 +39,7 @@ const THOR_BYTES := 63
 const LIJN_BYTES := 12
 
 ## Tussen de boten en de Thor in een STAND: [aantal u8] en per RIB [id s32, resets u8, marge s8, stand]
-const RIB_BYTES := 58
+const RIB_BYTES := 72
 
 
 
@@ -130,7 +130,7 @@ static func stand_van(p: BoatPhysics) -> Dictionary:
 		"main_hoist": p.main_hoist, "jib_hoist": p.jib_hoist,
 		"water": p.hydro.water_in_boat_kg, "kracht": p.sail_force, "side": p.side, "jside": p.jside,
 		# hoe slap de zeilen echt staan (1 - doekvulling uit de zeilfysica), zodat anderen precies zien hoe je trimt
-		"flap": _slap(p.vlm, true), "jflap": _slap(p.vlm, false), "jib_f": p.vlm.jib_force.length(),
+		"flap": _slap(p.vlm, true), "jflap": _slap(p.vlm, false), "jib_f": p.vlm.jib_force.length(), "massa": p.hydro.total_mass,
 	}
 
 
@@ -163,6 +163,7 @@ static func pak_stand(b: PackedByteArray, o: int, id: int, resets: int, marge: i
 	b.encode_u8(k + 5, int(clampf(float(s["flap"]), 0.0, 1.0) * 255.0))
 	b.encode_u8(k + 6, int(clampf(float(s.get("jflap", s["flap"])), 0.0, 1.0) * 255.0))
 	b.encode_u16(k + 7, int(clampf(float(s.get("jib_f", 0.0)), 0.0, 65535.0)))
+	b.encode_u16(k + 9, int(clampf(float(s.get("massa", 900.0)) * 10.0, 0.0, 65535.0)))
 
 
 static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
@@ -182,6 +183,7 @@ static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
 	s["flap"] = b.decode_u8(k + 5) / 255.0
 	s["jflap"] = b.decode_u8(k + 6) / 255.0
 	s["jib_f"] = float(b.decode_u16(k + 7))
+	s["massa"] = b.decode_u16(k + 9) / 10.0
 	return s
 
 
@@ -207,7 +209,7 @@ static func zet_thor(t: ThorPhysics, s: Dictionary) -> void:
 
 static func rib_stand_van(r: RibPhysics) -> Dictionary:
 	return {"pos": r.pos, "vel": r.vel, "omega": r.omega, "q": r.basis.get_rotation_quaternion(),
-		"throttle": r.throttle, "steer": r.steer, "trim": r.trim, "vent": r.vent}
+		"throttle": r.throttle, "steer": r.steer, "trim": r.trim, "vent": r.vent, "druk": r.drukken()}
 
 
 static func zet_rib(r: RibPhysics, s: Dictionary) -> void:
@@ -234,6 +236,9 @@ static func pak_rib(id: int, resets: int, marge: int, s: Dictionary) -> PackedBy
 	for w: float in [q.x, q.y, q.z, q.w, s["throttle"], s["steer"], s["trim"], s["vent"]]:
 		b.encode_s16(k, _i16(w))
 		k += 2
+	var druk: PackedFloat32Array = s["druk"]      # per sectie, in 0,1 liter
+	for j in RibPhysics.SECTIES:
+		b.encode_u16(k + j * 2, int(clampf(druk[j] * 10000.0, 0.0, 65535.0)))
 	return b
 
 
@@ -248,6 +253,10 @@ static func lees_rib(b: PackedByteArray, o: int) -> Dictionary:
 		g.append(b.decode_s16(k + i * 2) / 32767.0)
 	s["q"] = Quaternion(g[0], g[1], g[2], g[3]).normalized() if absf(g[0]) + absf(g[1]) + absf(g[2]) + absf(g[3]) > 0.1 else Quaternion.IDENTITY
 	s["throttle"] = g[4]; s["steer"] = g[5]; s["trim"] = g[6]; s["vent"] = g[7]
+	var druk := PackedFloat32Array()
+	for j in RibPhysics.SECTIES:
+		druk.append(b.decode_u16(k + 16 + j * 2) / 10000.0)
+	s["druk"] = druk
 	return s
 
 

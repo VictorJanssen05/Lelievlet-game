@@ -42,7 +42,7 @@ func run() -> void:
 	var green := FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
 	var t := 0.0
 	var stil := Vector2(rib.pos.x, rib.pos.z)
-	veld.update(t, stil, [{"id":"self", "press":bron, "vel":Vector2.ZERO, "rib":true}], PackedVector2Array())
+	veld.update(t, stil, [{"id":"self", "press":bron, "vel":Vector2.ZERO, "rib":true}])
 	check(absf(veld.height_at(stil + Vector2(0, 2), t, green)) < 0.002, "Geen hekgolf bij stilstand")
 	var boeg := rib.golfstart(Vector2.RIGHT).x - rib.pos.x
 	check(boeg > 0.0 and boeg <= RibPhysics.LENGTH * 0.5 + RibPhysics.CG_AFT + 0.001, "Boeggolf begint binnen de RIB (%.2f m)" % boeg)
@@ -54,7 +54,7 @@ func run() -> void:
 		env.sim_time += dt
 		t += dt
 		var v := Vector2(rib.vel.x, rib.vel.z)
-		veld.update(t, Vector2(rib.pos.x, rib.pos.z), [{"id":"self", "press":rib.golfbronnen(), "vel":v, "rib":true}], PackedVector2Array())
+		veld.update(t, Vector2(rib.pos.x, rib.pos.z), [{"id":"self", "press":rib.golfbronnen(), "vel":v, "rib":true}])
 	var dir := Vector2(rib.vel.x, rib.vel.z).normalized()
 	var p := Vector2(rib.pos.x, rib.pos.z)
 	var begin := (rib.golfstart(dir) - p).dot(dir)

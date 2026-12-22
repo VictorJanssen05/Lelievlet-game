@@ -23,6 +23,7 @@ var _inham := Callable()    # het haventje: smal water dat de kaart als land zie
 ## Sleepboot Thor en de sleep erachter (scripts/physics/sleep.gd). Wie hem stuurt, heeft zolang geen vlet op het water.
 var met_thor := true        # bij een race ligt hij gewoon afgemeerd
 var thor := ThorPhysics.new()
+var golven := GolfSporen.new()   # de golven die boten bij elkaar voelen
 var sleep := Sleep.new()
 var stuurman := 0           # id van wie aan het stuurwiel staat, 0 = niemand
 var thor_vast := true       # afgemeerd op zijn ligplaats
@@ -51,6 +52,9 @@ func _init() -> void:
 			_thor_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
 	zet_thor_thuis()
 	zet_wind(env, lake, windstand, env.wind_base_from)
+	GolfSporen.laad()
+	thor.golf = GolfSporen.voeler_thor()
+	golven.voelers["thor"] = thor.golf
 
 
 ## Wind instellen. Server en spelers doen dit op precies dezelfde stap, dan zijn golven en vlagen gelijk.
@@ -88,6 +92,7 @@ func klok_terug() -> void:
 		zet_wind(env, lake, windstand, _wind_straks["van"])
 		_wind_straks = {}
 	tik = 0
+	golven.leeg()
 
 
 func nieuwe_boot(id: int) -> void:
@@ -102,6 +107,7 @@ func nieuwe_boot(id: int) -> void:
 		plek += 1
 	boten[id] = {"phys": p, "invoer": {}, "laatste": NetProtocol.lees_invoer(NetProtocol.pak_invoer({})),
 		"laatste_tik": -1, "plek": plek, "resets": 0, "marge": 0, "stil": 0}
+	golven.voelers["vlet%d" % id] = GolfSporen.voeler_vlet()
 	reset(id)
 
 
@@ -111,6 +117,9 @@ func weg(id: int) -> void:
 	sleep.los(id)
 	ribs.erase(id)
 	boten.erase(id)
+	for g: String in ["vlet%d" % id, "rib%d" % id]:
+		golven.vergeet(g)
+		golven.voelers.erase(g)
 
 
 # ---------------------------------------------------------------- de Thor en de sleep
@@ -182,6 +191,8 @@ func neem_rib(id: int) -> void:
 	r.reset_state(p.pos.x, p.pos.z, p.get_compass_heading(), 0.02)
 	r.trim = 0.4
 	ribs[id] = {"phys": r, "om": 0.0}
+	r.golf = GolfSporen.voeler_rib()
+	golven.voelers["rib%d" % id] = r.golf
 	b["laatste"]["lever"] = 0.0
 	b["resets"] = (int(b["resets"]) + 1) & 0xFF
 
@@ -406,6 +417,7 @@ func stap() -> void:
 		zet_wind(env, lake, windstand, _wind_straks["van"])
 		_wind_straks = {}
 	zet_klok(env, tik)
+	golven.op(tik)
 	var werk := []
 	var standen := []
 	for id: int in boten:
@@ -454,6 +466,7 @@ func stap() -> void:
 			continue
 		b["phys"].obstacles = stootranden(standen, id) + rand_thor + rand_rib.values()
 		b["phys"].fleet = vloot(standen, id)
+		b["phys"].hydro.extra_wh = (golven.voelers["vlet%d" % id] as GolfSporen.Voeler).nu
 		werk.append(b)
 	if werk.size() > 1:
 		var g := WorkerThreadPool.add_group_task(func(i: int) -> void: _stap_boot(werk[i]), werk.size(), -1, true)
@@ -468,6 +481,37 @@ func stap() -> void:
 		var p: BoatPhysics = boten[id]["phys"]
 		if p.pos.y < -3.0 or not p.pos.is_finite() or not is_finite(p.yaw):
 			reset(id)
+	_stap_golven()
+
+
+## Vijf keer per seconde laat elke varende boot zijn druk op het water achter. Wat elke boot daarvan voelt, rekenen we in
+## stukjes uit, elke stap één.
+func _stap_golven() -> void:
+	if tik % GolfSporen.DRUK_ELKE == 0:
+		_golf_slag()
+	var wie := golven.voelers.keys().filter(func(id: String) -> bool: return (golven.voelers[id] as GolfSporen.Voeler).bezig())
+	if wie.size() > 1:
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: golven.reken(wie[i]), wie.size(), -1, true))
+	elif wie.size() == 1:
+		golven.reken(wie[0])
+
+
+func _golf_slag() -> void:
+	golven.ruim(tik)
+	for id: int in boten:
+		if id == stuurman or ribs.has(id):
+			continue
+		var p: BoatPhysics = boten[id]["phys"]
+		var v := p.get_world_velocity()
+		golven.druk_vlet("vlet%d" % id, tik, p.get_boat_transform(), Vector2(v.x, v.z), p.phi, p.hydro.total_mass)
+		golven.voel_vlet("vlet%d" % id, tik, p)
+	for id: int in ribs:
+		var r: RibPhysics = ribs[id]["phys"]
+		golven.druk_rib("rib%d" % id, tik, RibPhysics.bronnen_uit(r.get_transform(), r.drukken()), r.pos, r.vel, r.forward())
+		golven.voel_rib("rib%d" % id, tik, r)
+	if met_thor and not thor_vast:
+		golven.druk_thor("thor", tik, thor)
+		golven.voel_thor("thor", tik, thor)
 
 
 func _stap_boot(b: Dictionary) -> void:

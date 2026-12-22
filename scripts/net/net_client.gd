@@ -53,6 +53,11 @@ var kijk_tik := 0.0
 ## Sleepboot Thor: standen [tik, stand] zoals bij de boten; de laatste bevat ook de sleep ("lijnen"). Leeg = geen Thor.
 var thor_standen: Array = []
 var _rand_thor: ThorPhysics = null
+## De golven van de andere boten, uitgerekend uit dezelfde standen als de server (GolfSporen).
+var golven := GolfSporen.new()
+var _golf_slag := -1
+var _golf_soort := ""
+var _golf_thor := ThorPhysics.new()
 var _op_thor := false               # wat we nu voorspellen: de Thor (true) of onze vlet
 ## RIB's: id -> [[tik, stand], ...] zoals bij de boten.
 var rib_standen := {}
@@ -185,6 +190,7 @@ func _bericht(b: PackedByteArray) -> void:
 			# Only an accepted client needs the longer loading grace period.
 			if _enet != null:
 				_enet.get_peer(1).set_timeout(32, 90000, 120000)
+			GolfSporen.laad()
 			staat = Staat.BINNEN
 			binnen.emit()
 		NetProtocol.WEIGER:
@@ -194,6 +200,8 @@ func _bericht(b: PackedByteArray) -> void:
 			for id: int in standen.keys():
 				if not spelers.has(id):
 					standen.erase(id)
+					golven.vergeet("vlet%d" % id)
+					golven.vergeet("rib%d" % id)
 			spelers_anders.emit()
 		NetProtocol.WIND:
 			_wind_straks = NetProtocol.lees(b)
@@ -251,6 +259,7 @@ func _stand(b: PackedByteArray) -> void:
 	for i in b.decode_u8(5):
 		var s := NetProtocol.lees_stand(b, 6 + i * NetProtocol.STAND_BYTES)
 		_erbij(standen.get_or_add(s["id"], []), t, s)
+	_golfdrukken(t)
 
 
 static func _erbij(rij: Array, t: int, s: Dictionary) -> void:
@@ -259,6 +268,69 @@ static func _erbij(rij: Array, t: int, s: Dictionary) -> void:
 	rij.append([t, s])
 	while rij.size() > 30:
 		rij.pop_front()
+
+
+## De druk op het water van de anderen, op dezelfde klokslag als de server. Viel dat bericht weg, dan rekenen we de
+## volgende stand even terug.
+func _golfdrukken(t: int) -> void:
+	var slag := t / GolfSporen.DRUK_ELKE
+	if slag <= _golf_slag and slag > _golf_slag - 50:
+		return
+	_golf_slag = slag
+	var tik0 := slag * GolfSporen.DRUK_ELKE
+	var terug := (t - tik0) * NetProtocol.TIK
+	for id: int in standen:
+		var rij: Array = standen[id]
+		if id == mijn_id or rij.is_empty() or rij[-1][0] != t:
+			continue
+		var s: Dictionary = rij[-1][1]
+		var v := Vector2(cos(s["yaw"]), -sin(s["yaw"])) * float(s["u"]) - Vector2(sin(s["yaw"]), cos(s["yaw"])) * float(s["v"])
+		var xf := Transform3D(Basis(Vector3.UP, s["yaw"]) * Basis(Vector3.BACK, s["pitch"]) * Basis(Vector3.RIGHT, s["phi"]),
+			Vector3(float(s["x"]) - v.x * terug, s["y"], float(s["z"]) - v.y * terug))
+		golven.druk_vlet("vlet%d" % id, tik0, xf, v, s["phi"], s["massa"])
+	for id: int in rib_standen:
+		var s: Dictionary = rib_standen[id][-1][1]
+		if id == mijn_id:
+			continue
+		var xf := Transform3D(Basis(s["q"] as Quaternion), (s["pos"] as Vector3) - (s["vel"] as Vector3) * terug)
+		golven.druk_rib("rib%d" % id, tik0, RibPhysics.bronnen_uit(xf, s["druk"]), xf.origin, s["vel"], xf.basis.x)
+	if not thor_standen.is_empty() and not stuur_ik_thor() and not bool(thor_nu().get("vast", false)):
+		var th := _golf_thor
+		NetProtocol.zet_thor(th, thor_nu())
+		th.pos -= (th.forward() * th.u + th.starboard() * th.v) * terug
+		golven.druk_thor("thor", tik0, th)
+	golven.ruim(tik0)
+
+
+## Onze eigen boot: zijn druk, en wat hij over 0,2 s van alle golven voelt. Op dezelfde stappen als de server.
+func _golven_eigen(phys: BoatPhysics, thor: ThorPhysics, rib: RibPhysics) -> void:
+	if tik % GolfSporen.DRUK_ELKE != 0:
+		return
+	if _op_rib:
+		golven.voel_rib("ik", tik, rib)
+	elif _op_thor:
+		golven.voel_thor("ik", tik, thor)
+	else:
+		var v := phys.get_world_velocity()
+		golven.druk_vlet("ik", tik, phys.get_boat_transform(), Vector2(v.x, v.z), phys.phi, phys.hydro.total_mass)
+		golven.voel_vlet("ik", tik, phys)
+
+
+## Wat ons vaartuig voelt klaarzetten voor deze stap.
+func _golven_op(phys: BoatPhysics, thor: ThorPhysics, rib: RibPhysics) -> void:
+	var soort_nu := "rib" if _op_rib else "thor" if _op_thor else "vlet"
+	if soort_nu != _golf_soort:
+		_golf_soort = soort_nu
+		golven.sporen.erase("ik")
+		golven.voelers["ik"] = GolfSporen.voeler_rib() if _op_rib else GolfSporen.voeler_thor() if _op_thor else GolfSporen.voeler_vlet()
+	var w: GolfSporen.Voeler = golven.voelers["ik"]
+	w.op(tik)
+	if _op_rib:
+		rib.golf = w
+	elif _op_thor:
+		thor.golf = w
+	else:
+		phys.hydro.extra_wh = w.nu
 
 
 ## Hoe lang we niets van de server hoorden (s).
@@ -496,6 +568,7 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 		NetWereld.zet_wind(env, lake, wind["stand"], wind["van"])
 		wind_anders.emit.call_deferred()      # voor_stap kan op een andere kern lopen (Rekendraad)
 	NetWereld.zet_klok(env, tik)
+	_golven_op(phys, thor, rib)
 	var b := NetProtocol.pak_invoer(bediening)
 	_bediening[tik] = b
 	_bediening.erase(tik - 16)
@@ -548,6 +621,8 @@ func _thor_rand() -> Dictionary:
 func na_stap(phys: BoatPhysics, thor: ThorPhysics = null, rib: RibPhysics = null) -> void:
 	_verleden[tik] = NetProtocol.rib_stand_van(rib) if _op_rib else NetProtocol.thor_stand_van(thor) if _op_thor else NetProtocol.stand_van(phys)
 	_verleden.erase(tik - GEHEUGEN)
+	_golven_eigen(phys, thor, rib)
+	golven.reken("ik")
 
 
 func _stuur_bediening() -> void:
