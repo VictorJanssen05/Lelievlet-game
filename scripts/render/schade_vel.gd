@@ -36,6 +36,14 @@ static func zet(g: Node3D, staat: Dictionary) -> void:
 	v.set_process(true)
 
 
+## Aanslag en groene rand op de romp: 0 = schoon, 1 = al lang niet gewassen.
+static func vuil(g: Node3D, hoeveel: float) -> void:
+	for naam: String in ["vhull", "vhull_lo"]:
+		var mi := g.get_node_or_null(naam) as GeometryInstance3D
+		if mi != null:
+			mi.set_instance_shader_parameter("vuil", snappedf(hoeveel, 0.02))
+
+
 ## Buitenkant van een onderdeel, per vak van 25 cm langs de boot, zodat zoeken bij een klap snel gaat.
 static func lees_romp(g: Node3D, mi: MeshInstance3D) -> Array:
 	var naar := Transform3D.IDENTITY
@@ -55,7 +63,7 @@ static func lees_romp(g: Node3D, mi: MeshInstance3D) -> Array:
 		var n0 := nn[ix[i]]
 		var p0 := v[ix[i]]
 		var spiegel := n0.x < -0.6 and p0.x < -2.2
-		if n0.z * p0.z <= 0.0 and n0.x < 0.35 and not spiegel or p0.y < 0.0:      # naar binnen gekeerd of onder water
+		if n0.z * p0.z <= 0.0 and n0.x < 0.35 and not spiegel or maxf(p0.y, maxf(v[ix[i + 1]].y, v[ix[i + 2]].y)) < 0.0:      # naar binnen gekeerd of onder water
 			continue
 		var k := vak(p0.x)
 		for j in 3:

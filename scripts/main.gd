@@ -99,12 +99,13 @@ var _dragging: bool = false
 
 const VASTHOUDEN := 0.7     # s: reset-toets vasthouden, zodat je hem niet per ongeluk raakt
 var paneel: Boordpaneel
+var eigen: EigenVlet                  # alleen zonder KlusMode
 var ontwikkel: OntwikkelPaneel
 var _vast_t := 0.0
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K, KEY_COMMA]
 
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
@@ -366,6 +367,10 @@ func _ready() -> void:
 			add_child(klus)
 			klus.setup(self)
 		hud.welkom()
+	if klus == null and net == null:      # parkoers en wedstrijd: dezelfde vlet, met zijn schade
+		eigen = EigenVlet.new()
+		add_child(eigen)
+		eigen.setup(phys, player_boat["group"], func(t: String) -> void: hud.flash_tip(t, 7.0))
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
 	if net != null:
@@ -543,6 +548,22 @@ func _toggle_hoist(key: String, naam: String) -> void:
 	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)
 
 
+func _stootwillen() -> void:
+	if phys.soort != BootType.VLET:
+		hud.flash_tip("Deze boot heeft geen stootwillen aan boord")
+		return
+	var uit := not bool(player_boat["group"].get_meta("stoot", false))
+	zet_stootwillen(uit)
+	hud.flash_tip("Stootwillen buitenboord" if uit else "Stootwillen binnenboord")
+
+
+func zet_stootwillen(uit: bool) -> void:
+	player_boat["group"].set_meta("stoot", uit)
+	Stootwillen.zet(player_boat["group"], uit)
+	if phys.meter != null:
+		phys.meter.stootwillen = uit
+
+
 func _toggle_heatmap() -> void:
 	heatmap_on = not heatmap_on
 	hud.toon_druk(heatmap_on)
@@ -666,6 +687,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if walker != null:
 					walker.jump()
 			KEY_F: _cycle_jib()
+			KEY_COMMA: _stootwillen()
 			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
 			KEY_8: _toggle_hoist("jib_hoist", "Fok")
 			KEY_9:
@@ -965,6 +987,8 @@ func _process(delta: float) -> void:
 	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on, opgedoekt, opgedoekt)
 	if walker != null:
 		walker.update(dt)
+	if eigen != null:
+		eigen.update(dt, in_vlet())
 	if helling != null:
 		helling.update_visual(dt)
 	if haven != null:

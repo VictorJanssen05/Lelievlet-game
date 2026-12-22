@@ -167,6 +167,10 @@ func _klap(snelheid: float, soort: String, waar: Vector2) -> void:
 			"diepe" if snelheid > 1.3 else "lelijke", KlusSpullen.kort(k.zone).to_lower() + "e" if k.zone != "beige" else "beige"], 6.0)
 
 
+func _eigen_boot() -> bool:
+	return main.haven != null and Vloot.is_eigen(main.haven.mijn)
+
+
 ## Botsingen van je eigen vlet, zoals de fysica ze gemeten heeft. Ook als hij losgeslagen ronddrijft.
 func _botsingen() -> void:
 	var meter: SchadeMeter = main.phys.meter
@@ -182,18 +186,11 @@ func _botsingen() -> void:
 
 ## Verwerk één gebeurtenis (SchadeMeter) op je eigen vlet en vertel wat er gebeurde. Geeft het niveau 0..5.
 func botsing(k: Dictionary) -> int:
-	var v := SpelerProfiel.vlet()
-	var nieuw := SchadeSysteem.verwerk(v, k, int(Time.get_unix_time_from_system()))
-	var niveau := SchadeSysteem.niveau(nieuw)
-	if k["soort"] == "klap" and float(k["v"]) > 0.25:
-		SpelerProfiel.tel("botsingen", 1.0)
-		SpelerProfiel.bewaar_straks()
-	if niveau == 0:
-		return 0
-	SpelerProfiel.nieuwe_versie()
-	neem_over()
-	if k["soort"] == "klap":
-		main.hud.flash_tip(uitleg(k, niveau), 7.0)
+	var niveau := SpelerProfiel.botsing(k)
+	if niveau > 0:
+		neem_over()
+		if k["soort"] == "klap":
+			main.hud.flash_tip(uitleg(k, niveau), 7.0)
 	return niveau
 
 
@@ -210,6 +207,23 @@ static func uitleg(k: Dictionary, niveau: int) -> String:
 	elif float(k["x"]) > 1.8:
 		tip = "Stuur eerder weg en leg langszij aan, dan raakt je boeg niets."
 	return wat + " " + tip
+
+
+## Schrammen die je gekozen boot al had voordat er eigen vletten waren: die gaan mee naar je vlet.
+static func oude_schade(i: int) -> Array:
+	if DisplayServer.get_name() == "headless" or not FileAccess.file_exists(PAD):
+		return []
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PAD))
+	var ruw: Variant = d.get(str(i), []) if d is Dictionary else []
+	if not ruw is Array:
+		return []
+	var uit := []
+	for e: Variant in ruw.slice(0, MAX_PLEKKEN):
+		var k := KlusPlek.laad(e) if e is Dictionary else null
+		if k != null:
+			k.id = uit.size() + 1
+			uit.append(k.bewaar())
+	return uit
 
 
 ## De schade van je eigen vlet staat in het profiel: neem over wat daar veranderd is.
@@ -309,6 +323,7 @@ func _hang() -> void:
 			var zelfde: bool = not _ververs and c.has_meta("stand") and c.get_meta("stand")[0] == i and c.get_meta("stand")[1] == los and los
 			c.set_meta("stand", stand)
 			var st := _staat(i)
+			SchadeVel.vuil(g, float(st.get("vuil", 0.0)))
 			SchadeVel.zet(g, {"plekken": [] if los else st["plekken"], "deuken": st["deuken"]})
 			if not zelfde:
 				for n in c.get_children():
@@ -439,6 +454,8 @@ func wijs_aan(k: KlusPlek) -> void:
 
 # ------------------------------------------------------------------ elk beeldje
 func update(dt: float) -> void:
+	if main.in_vlet() and main.walker != null and main.walker.moor == null and _eigen_boot():
+		EigenVlet.gevaren(Vector2(main.phys.u, main.phys.v).length(), dt)
 	_botsingen()
 	_koel(dt)
 	if not klust:

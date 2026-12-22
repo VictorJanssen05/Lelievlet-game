@@ -36,6 +36,7 @@ var audio_sys: SailingAudio
 var detector: ManoeuvreDetector
 var autopilot: DemoAutopilot
 var coach: InstructorCoach
+var eigen: EigenVlet               # je eigen vlet: schade en vaaruren tellen ook in de les
 var target_props: CourseProps
 var dock_checker: DockChecker = null
 var dock_clearance: DockClearance = null
@@ -223,9 +224,12 @@ func _setup_world() -> void:
 	world_builder.build_all(env, lake, boat_builder)
 	add_child(world_builder)
 
-	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()})
+	player_boat = boat_builder.build_lelievlet(EigenVlet.opties({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()}))
 	player_boat["group"].name = "DemoLelievlet"
 	add_child(player_boat["group"])
+	eigen = EigenVlet.new()
+	add_child(eigen)
+	eigen.setup(phys, player_boat["group"], func(t: String) -> void: _last_manoeuvre_msg = t)
 
 	effects = SprayAndStreaks.new()
 	effects.setup(env)
@@ -694,6 +698,7 @@ func _show_result_panel(res: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	var dt := clampf(delta, 0.0, 0.05)
+	eigen.update(dt, practice_mode and not paused)
 
 	if practice_mode:
 		if not paused:

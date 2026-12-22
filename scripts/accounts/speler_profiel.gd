@@ -108,13 +108,38 @@ static func nieuwe_versie() -> void:
 		_vuil = true
 
 
-static func les_klaar(id: String, sterren: int) -> void:
+## Verwerk een gebeurtenis van SchadeMeter op je eigen vlet: niveau 0..5.
+static func botsing(k: Dictionary) -> int:
+	if not heeft_vlet():
+		return 0
+	if k["soort"] == "klap" and float(k["v"]) > 0.25:
+		tel("botsingen", 1.0)
+		_vuil = true
+	var niveau := SchadeSysteem.niveau(SchadeSysteem.verwerk(vlet(), k, int(Time.get_unix_time_from_system())))
+	if niveau > 0:
+		nieuwe_versie()
+	return niveau
+
+
+## Naam, zeilnummer, beslag en schade zoals anderen ze mogen zien (samen zeilen). Vaaruren en lessen blijven van jou.
+static func pas() -> Dictionary:
+	var v := vlet()
+	return {} if v.is_empty() else {"id": v["id"], "eigenaar": v["eigenaar"], "geheim": d["geheim"], "naam": v["naam"], "nummer": v["nummer"], "beslag": v["beslag"],
+		"plek": v["plek"], "versie": v["versie"], "plekken": v["plekken"], "deuken": v["deuken"], "vuil": snappedf(v["vuil"], 0.01)}
+
+
+## Een poging in een les is gelukt. Met badge = de les is gehaald; heb je alle lessen van een niveau, dan krijg je het speldiploma.
+static func les_klaar(id: String, sterren: int, badge := false) -> void:
 	if not heeft_vlet():
 		return
 	var l: Dictionary = d["lessen"].get(id, {"keer": 0, "sterren": 0})
 	l["keer"] = int(l["keer"]) + 1
 	l["sterren"] = maxi(int(l["sterren"]), sterren)
+	l["badge"] = badge or l.get("badge", false)
 	d["lessen"][id] = l
+	for m: Dictionary in MenuCatalog.MANOEUVRES:
+		if m["id"] == id and badge and MenuCatalog.MANOEUVRES.all(func(a: Dictionary) -> bool: return a.get("wsa") != m.get("wsa") or not a["speelbaar"] or d["lessen"].get(a["id"], {}).get("badge", false)):
+			diploma("Speldiploma " + str(m["wsa"]))
 	_vuil = true
 
 
@@ -207,6 +232,7 @@ static func _zet_om(x: Dictionary) -> Dictionary:
 	for k: String in ["plekken", "deuken"]:
 		if not v.get(k) is Array:
 			v[k] = []
+	v.merge(SchadeSysteem.keur(v), true)
 	for k: String in ["uren", "meters", "vuil", "botsingen", "reparaties"]:
 		var g: Variant = v.get(k, 0.0)
 		v[k] = maxf(0.0, float(g)) if (g is float or g is int) and is_finite(float(g)) else 0.0

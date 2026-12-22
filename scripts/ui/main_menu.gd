@@ -93,6 +93,44 @@ func _ready() -> void:
 	_first_button.grab_focus.call_deferred()
 	if NetClient.melding != "":
 		open_samen()
+	elif _vaart != null and not (SpelerProfiel.heeft_vlet() and SpelerProfiel.naam_goed()):
+		open_mijn_vlet()      # eerste keer: neem je eigen vlet in ontvangst
+
+
+var _mijn: MijnVlet
+
+
+## Mijn Vlet: je eigen boot aan de steiger, met zijn paspoort.
+func open_mijn_vlet() -> void:
+	if _vaart != null and not _vaart.ligt:
+		var laden := Laadscherm.new()
+		add_child(laden)
+		await laden.stap(1, 3, "Je vlet aan de steiger leggen")
+		_vaart.aan_steiger(true)
+		for i in 2:
+			_vaart.advance(FRAME_TIME)
+			_vaart.schedule_water(true)
+			_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await laden.stap(2 + i, 3, "Je vlet aan de steiger leggen")
+		_frame.modulate.a = 1.0
+		_stil = false
+		laden.queue_free()
+	_home.visible = false
+	_mijn = MijnVlet.new()
+	add_child(_mijn)
+	_mijn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mijn.setup(_vaart, _frame)
+	_mijn.klaar.connect(_sluit_mijn_vlet)
+
+
+func _sluit_mijn_vlet() -> void:
+	_mijn.queue_free()
+	_mijn = null
+	if _vaart != null:
+		_vaart.aan_steiger(false)
+		_vaart.restyle(Vloot.opties(Vloot.gekozen()))
+	_home.visible = true
+	_first_button.grab_focus.call_deferred()
 
 
 ## Eerste keer op deze computer: meet hoe snel hij de menuvaart tekent en de zeilfysica rekent, en zet het
@@ -161,13 +199,13 @@ func _fit_view() -> void:
 
 
 func _process(delta: float) -> void:
-	if _vaart == null or _stil:
+	if _vaart == null or _stil and _mijn == null:      # aan je vlet kun je ook op een trage computer draaien
 		return
 	# Alleen renderen op een menuframe, inclusief de spiegeling en golfbuffers.
 	var paused := _screen.visible or _instellingen.is_open() or (DisplayServer.get_name() != "headless" and get_window().mode == Window.MODE_MINIMIZED)
 	# Alleen langdurig trage animatie stilzetten. Een losse laadpiek telt niet.
 	_traag = _traag + 1 if not paused and delta > 0.090 else 0
-	if _traag >= 4:
+	if _traag >= 4 and _mijn == null:
 		_stil = true
 		_vaart.schedule_water(false)
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -279,6 +317,9 @@ func _build_sub() -> Control:
 func _build_footer() -> Control:
 	var row := VBoxContainer.new()
 	row.add_theme_constant_override("separation", 2)
+	var vlet := _button("Mijn Vlet", false)      # je eigen boot en zijn paspoort (scripts/ui/mijn_vlet.gd)
+	vlet.pressed.connect(open_mijn_vlet)
+	row.add_child(vlet)
 	var me_btn := _button("Jouw zeiler", false)   # choose how your sailor looks (scripts/ui/wardrobe.gd)
 	me_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/menus/wardrobe.tscn"))
 	row.add_child(me_btn)

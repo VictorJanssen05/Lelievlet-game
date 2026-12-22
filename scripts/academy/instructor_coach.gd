@@ -425,6 +425,7 @@ func _record_attempt_success(msg: String, out: Array[Dictionary]) -> void:
 			"attempts_done": attempts_done,
 			"attempts_target": attempts_target,
 		})
+	SpelerProfiel.les_klaar(str(definition.get("id", "")), 0, badge_earned)      # hoort bij je eigen vlet
 	# Reset vinkjes voor de volgende poging zolang badge nog niet behaald is
 	if not badge_earned and str(criteria.get("type", "")) != "quiz_onderdelen" and str(criteria.get("type", "")) != "bpr_quiz":
 		_rebuild_checklist()

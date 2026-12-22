@@ -17,6 +17,7 @@ uniform vec3 u_sun_col = vec3(0.0);
 uniform vec4 u_waves[8];
 uniform vec3 u_waves2[8];
 uniform float u_time = 0.0;
+instance uniform float vuil : hint_range(0.0, 1.0) = 0.0;
 varying float v_y;
 varying vec3 world_p;
 
@@ -53,10 +54,17 @@ void fragment() {
 	float height = world_p.y - surface;
 	float wet = 1.0 - smoothstep(0.008,0.105,height + 0.022 * roller.x);
 	vec3 paint = mix(u_kleur, u_anti_kleur, anti);
+	// Use: a thin green waterline, dull film and run-off streaks under the gunwale. Washes off.
+	float streep = texture(u_huid, UV * vec2(3.1,0.11)).r;
+	float rand = (1.0 - smoothstep(0.03, 0.17 + 0.07 * roller.y, v_y)) * (1.0 - anti);
+	float loop = smoothstep(0.50,0.72,streep) * smoothstep(0.10,0.42,v_y);
+	float aanslag = vuil * clamp(0.18 + 0.62 * rand + 0.42 * loop, 0.0, 0.8);
+	paint = mix(paint, mix(vec3(0.10,0.095,0.075), vec3(0.055,0.075,0.030), rand), aanslag);
 	ALBEDO = paint * (1.0 - 0.13 * wet);
 	ROUGHNESS = clamp(mix(u_ruwheid + 0.10*roller.x + 0.045*plate.y, u_anti_ruwheid, anti) * (1.0 - 0.44 * wet),0.12,0.72);
+	ROUGHNESS = mix(ROUGHNESS, 0.78, aanslag);
 	METALLIC = 0.0;
-	CLEARCOAT = mix(mix(u_lak, 0.10, anti), 0.75, wet);
+	CLEARCOAT = mix(mix(u_lak, 0.10, anti), 0.75, wet) * (1.0 - aanslag);
 	CLEARCOAT_ROUGHNESS = mix(mix(u_lak_ruwheid, 0.39, anti), 0.11, wet);
 	float incidence = max(dot(n,vec3(u_sun.x,-u_sun.y,u_sun.z)),0.0);
 	float band = smoothstep(-0.02,0.04,height)*(1.0-smoothstep(0.09,0.54,height));

@@ -28,12 +28,22 @@ var wind_van: float = deg_to_rad(225.0)
 var scouts: int = 2
 
 
+func _process(dt: float) -> void:
+	SpelerProfiel.tik(dt)      # bewaart je vlet, alleen als er iets veranderd is
+
+
+func _notification(wat: int) -> void:
+	if wat in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
+		SpelerProfiel.sluit()
+
+
 func mode_name(m: int = -1) -> String:
 	return String(MODE_NAMES.get(mode if m < 0 else m, "?"))
 
 
 ## Start de spelscène (of Manoeuvre-Lab voor manoeuvres met demo) in de gekozen modus.
 func start(new_mode: Mode, sel: String = "", info: Dictionary = {}) -> void:
+	SpelerProfiel.sluit()
 	mode = new_mode
 	selection = sel
 	selection_info = info
@@ -53,5 +63,6 @@ func open_boat_parts() -> void:
 
 ## Terug naar het hoofdmenu (onderaan het Esc-menu).
 func back_to_menu() -> void:
+	SpelerProfiel.sluit()
 	get_tree().paused = false
 	get_tree().change_scene_to_file(MENU_SCENE)
