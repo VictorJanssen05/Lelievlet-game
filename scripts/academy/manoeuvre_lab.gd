@@ -37,6 +37,7 @@ var detector: ManoeuvreDetector
 var _schoot_loop := SchootLoop.new()
 var autopilot: DemoAutopilot
 var coach: InstructorCoach
+var quiz: QuizPaneel = null
 var target_props: CourseProps
 var dock_checker: DockChecker = null
 var dock_clearance: DockClearance = null
@@ -273,6 +274,9 @@ func load_manoeuvre_by_id(id: String) -> void:
 func start_practice() -> void:
 	if autopilot == null:
 		return
+	if QuizPaneel.past_bij(autopilot.definition):
+		open_quiz()
+		return
 	if coach == null:
 		coach = InstructorCoach.new(autopilot.definition)
 	else:
@@ -284,6 +288,32 @@ func start_practice() -> void:
 	_update_coach_ui()
 	_update_mode_ui()
 	_update_playback_ui()
+
+
+## Lessen met vragen (M01, M16, M21): "Nu jij!" opent de vragen in plaats van zelf varen.
+func open_quiz() -> void:
+	if quiz != null:
+		return
+	set_paused(true)
+	coach.reset(autopilot.definition)
+	quiz = QuizPaneel.new()
+	add_child(quiz)
+	quiz.terug.connect(sluit_quiz)
+	quiz.klaar.connect(_quiz_klaar)
+	quiz.begin(autopilot.definition)
+
+
+func sluit_quiz() -> void:
+	if quiz != null:
+		quiz.queue_free()
+		quiz = null
+
+
+func _quiz_klaar(fouten: int) -> void:
+	coach.attempts_done = coach.attempts_target - 1      # alles goed = de les is af
+	coach.record_quiz_pass()
+	sluit_quiz()
+	_last_manoeuvre_msg = "Alle vragen goed! Badge behaald." if fouten == 0 else "Alle vragen goed, na %d keer fout. Badge behaald." % fouten
 
 
 func stop_practice() -> void:
@@ -925,6 +955,10 @@ func _update_camera(dt: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code := Toetsen.code(event)
+		if quiz != null:
+			if code == KEY_ESCAPE:
+				sluit_quiz()
+			return
 		match code:
 			KEY_ESCAPE:
 				PauzeMenu.open_voor(self)
@@ -1249,6 +1283,7 @@ func _rebuild_dynamic_buttons() -> void:
 	_progress_bar.max_value = autopilot.total_duration()
 	var d := autopilot.definition
 	_title_lbl.text = "%s — %s (%s)" % [str(d.get("id", "")), str(d.get("titel", "Manoeuvre")), str(d.get("categorie", ""))]
+	_mode_btn.text = "Nu jij! (Vragen)" if QuizPaneel.past_bij(d) else "Nu jij! (Oefenen)"
 	_update_experiment_ui()
 
 
@@ -1337,7 +1372,7 @@ func _update_mode_ui() -> void:
 			_mode_btn.text = "Terug naar uitleg"
 			_style_btn(_mode_btn, true)
 		else:
-			_mode_btn.text = "Nu jij! (Oefenen)"
+			_mode_btn.text = "Nu jij! (Vragen)" if autopilot != null and QuizPaneel.past_bij(autopilot.definition) else "Nu jij! (Oefenen)"
 			_style_btn_color(_mode_btn, COL_PRACTICE)
 	if _intro_card != null:
 		_intro_card.visible = not practice_mode

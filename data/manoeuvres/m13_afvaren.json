@@ -78,7 +78,7 @@
   "oefen_criteria": {
     "doel_pogingen": 3,
     "type": "manoeuvre_event",
-    "event_types": ["afvallen"],
+    "event": "afvallen",
     "stappen_checklist": [
       {"id": "los_en_afduwen", "label": "Alle schoten los en recht naar achter afduwen (deinzen)"},
       {"id": "roer_en_fok_bak", "label": "Roer voor deinzend schip en fok bak (F) zetten"},

@@ -26,6 +26,8 @@ var wind_level: int = 2
 ## Waar de wind vandaan komt (rad, 0 = noord, PI/2 = oost) en hoeveel scouts er aan boord zijn.
 var wind_van: float = deg_to_rad(225.0)
 var scouts: int = 2
+## Aantal computerboten in een wedstrijd (0 tot en met 4).
+var tegenstanders: int = 3
 
 
 func _process(dt: float) -> void:

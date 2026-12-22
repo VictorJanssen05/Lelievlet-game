@@ -353,7 +353,7 @@ func _build_footer() -> Control:
 # ---------------------------------------------------------------- submenu's
 
 ## Het scherm vóór het uitvaren: omstandigheden voor deze tocht.
-func _voor_vertrek(titel: String, uitleg: String, vaar: Callable, terug: Callable) -> void:
+func _voor_vertrek(titel: String, uitleg: String, vaar: Callable, terug: Callable, race := false) -> void:
 	_clear_sub(titel, terug)
 	_sub_list.add_child(_note(uitleg))
 	var kolom := VBoxContainer.new()
@@ -361,6 +361,10 @@ func _voor_vertrek(titel: String, uitleg: String, vaar: Callable, terug: Callabl
 	kolom.custom_minimum_size = Vector2(640, 0)
 	kolom.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_sub_list.add_child(kolom)
+	if race:
+		kolom.add_child(InstelRegels.regel({"naam": "Computerboten", "soort": "keuze", "opties": [[0, "Geen"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]],
+			"uitleg": "Zonder computerboten vaar je alleen tegen de klok."},
+			func() -> int: return GameState.tegenstanders, func(i: int) -> void: GameState.tegenstanders = i))
 	kolom.add_child(InstelRegels.regel({"naam": "Windkracht", "soort": "keuze", "opties": Boordpaneel.wind_opties()},
 		func() -> int: return GameState.wind_level, func(i: int) -> void: GameState.wind_level = i))
 	kolom.add_child(InstelRegels.regel({"naam": "Wind", "soort": "keuze", "opties": Boordpaneel.richting_opties()},
@@ -399,6 +403,16 @@ func _open_leren() -> void:
 			var info: Dictionary = m
 			b.pressed.connect(func(): GameState.start(GameState.Mode.MANOEUVRE_LAB, info["id"], info))
 
+	_sub_list.add_child(_label("Theorie en extra oefeningen", 20, ACCENT))
+	_sub_list.add_child(_note("Ook hier eerst de uitleg. Daarna oefen je zelf, of beantwoord je vragen."))
+	var groep := ""
+	for les in MenuCatalog.extra_lessen():
+		if les["groep"] != groep:
+			groep = les["groep"]
+			_sub_list.add_child(_label(groep, 16, ACCENT))
+		var info: Dictionary = les
+		_entry(les["id"] + "  " + les["naam"], les["uitleg"], true).pressed.connect(func(): GameState.start(GameState.Mode.MANOEUVRE_LAB, info["id"], info))
+
 	_show_sub(first)
 
 
@@ -434,19 +448,18 @@ func _open_parkoersen() -> void:
 
 func _open_races() -> void:
 	_clear_sub("Wedstrijd: kies een baan")
-	_sub_list.add_child(_note("Je start met aftellen (30 seconden, 10 seconden, toeter) en de klok loopt tot je stopt. Boeien, startlijn en tegenstanders komen later."))
+	_sub_list.add_child(_note("Na 30 seconden aftellen gaat de toeter. Wie het eerst alle boeien rondt en over de finish vaart, wint. Computerboten kennen de voorrangsregels; een overtreding kost jou tijd."))
 	_sub_list.add_child(_label("Wedstrijdbanen", 18, ACCENT))
 	var first: Button = null
 	for r in MenuCatalog.RACES:
 		var b := _entry(r["naam"], r["uitleg"], r["speelbaar"])
 		if r["speelbaar"]:
 			var info: Dictionary = r
-			b.pressed.connect(func(): _voor_vertrek(info["naam"], info["uitleg"], func() -> void: GameState.start(GameState.Mode.RACE, info["id"], info), _open_races))
+			b.pressed.connect(func(): _voor_vertrek(info["naam"], info["uitleg"], func() -> void: GameState.start(GameState.Mode.RACE, info["id"], info), _open_races, true))
 			if first == null:
 				first = b
-	_sub_list.add_child(_label("Tegenstanders", 18, ACCENT))
-	for t in MenuCatalog.RACE_OPPONENTS:
-		_entry(t["naam"], t["uitleg"], false)
+	_sub_list.add_child(_label("Met anderen", 18, ACCENT))
+	_entry("Race tegen vrienden", "Zet bij Samen zeilen een spel open en kies Race.", true).pressed.connect(open_samen)
 	_show_sub(first)
 
 
