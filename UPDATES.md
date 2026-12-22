@@ -49,6 +49,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Een nieuwe push breekt de lopende bouw niet meer af
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat is er veranderd:** elke push naar `main` brak de bouw van de vorige af. Op 22 december kwam er daardoor na 18:46 UTC urenlang geen nieuwe download uit. Nu maakt een lopende bouw zich af. Komen er intussen meer pushes, dan bouwt GitHub daarna alleen de nieuwste.
+- **Bestanden:** `.github/workflows/release.yml` (`cancel-in-progress: false`).
+- **Let op voor teamgenoten:** jouw push kan nu even wachten op de bouw ervoor. "Cancelled" bij een push die nog in de wachtrij stond is normaal: de nieuwere versie bevat hem al.
+
 ### 2026-12-22 — Bukken met Ctrl (buiten de WP's)
 - **Door:** Casper (via Claude Code)
 - **Wat is er veranderd:**
