@@ -1,10 +1,13 @@
 class_name Vloot
 extends RefCounted
-## De zes lelievletten waaruit je kiest. Je herkent ze aan de kleur van het stalen beslag op mast en giek
+## De lelievletten aan onze steiger. In alle negen kun je instappen; uit de eerste zes (KEUS) kies je in het menu je
+## eigen boot. Je herkent ze aan de kleur van het stalen beslag op mast en giek
 ## (de kleur van de bak die de boot heeft) en aan het zeilnummer. Je keuze staat in user://jouw_boot.json.
 
 const PATH := "user://jouw_boot.json"
 const STANDAARD := 3   # Draak, 95
+
+const KEUS := 6        # zoveel boten staan er in het keuzescherm
 
 const BOTEN := [
 	{"naam": "Cassiopeia", "kleur": "groen", "beslag": "#1d7a3a", "nummer": "483"},
@@ -13,6 +16,10 @@ const BOTEN := [
 	{"naam": "Draak", "kleur": "rood", "beslag": "#c8102e", "nummer": "95"},
 	{"naam": "Hercules", "kleur": "geel", "beslag": "#f0be00", "nummer": "1528"},
 	{"naam": "Orion", "kleur": "blauw", "beslag": "#1f4fa8", "nummer": "94"},
+	# De drie vletten het dichtst bij de kade. Hun echte namen en zeilnummers weten we niet, dus geen nummer in het zeil.
+	{"naam": "Reservevlet 1", "kleur": "wit", "beslag": "#e8e8e4", "nummer": ""},
+	{"naam": "Reservevlet 2", "kleur": "grijs", "beslag": "#7d8286", "nummer": ""},
+	{"naam": "Reservevlet 3", "kleur": "oranje", "beslag": "#e8700a", "nummer": ""},
 ]
 
 
@@ -22,7 +29,7 @@ static func gekozen() -> int:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if d is Dictionary and d.get("boot") is float:
 		var i := int(d["boot"])
-		if i >= 0 and i < BOTEN.size():
+		if i >= 0 and i < KEUS:
 			return i
 	return STANDAARD
 
@@ -30,7 +37,7 @@ static func gekozen() -> int:
 static func kies(i: int) -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"boot": clampi(i, 0, BOTEN.size() - 1)}))
+		f.store_string(JSON.stringify({"boot": clampi(i, 0, KEUS - 1)}))
 
 
 ## Opties voor BoatBuilder.build_lelievlet: beslagkleur en zeilnummer van boot i.
@@ -39,11 +46,11 @@ static func opties(i: int) -> Dictionary:
 	return {"bak_kleur": b["beslag"], "nummer": b["nummer"]}
 
 
-## De andere boten (alles behalve jouw keuze), voor de AI-vloot.
+## De andere boten met een naam (alles behalve jouw keuze), voor de AI-vloot.
 static func anderen() -> Array:
 	var uit: Array = []
 	var mijn := gekozen()
-	for i in BOTEN.size():
+	for i in KEUS:
 		if i != mijn:
 			uit.append(i)
 	return uit

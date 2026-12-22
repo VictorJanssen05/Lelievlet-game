@@ -7,6 +7,7 @@ extends Node
 ## E motor starten/stoppen · L trossen los/vast · U stuurhut omhoog/omlaag · Spatie scheepshoorn · C camera
 ## ("Aan boord" = vanuit de stuurhut, first person) · Enter uitstappen (stil, langs de steiger of de kant).
 
+const VLET_VOOR := 0.5            # m dat de Avontuur dichterbij moet zijn dan een vlet
 const BOARD_R := 3.0              # m van de romp: dan kun je aan boord stappen
 const LEVER_RATE := 0.55          # handel per seconde
 const WHEEL_RATE := 0.9           # stuurwiel per seconde (−1..1)
@@ -82,7 +83,7 @@ func handle_key(ev: InputEventKey) -> bool:
 			_leave()
 			return true
 		var w = main.walker
-		if w != null and w.on_foot and _foot_dist() < BOARD_R:
+		if w != null and w.on_foot and kan_aan_boord():
 			_board()
 			return true
 		return false
@@ -135,6 +136,14 @@ func _trossen() -> void:
 		return
 	moored = false
 	_flash("Trossen los: je vaart vrij")
+
+
+## Brengt Enter je hier op de Avontuur? Hij ligt over zijn hele lengte aan dezelfde steiger als de vletten. Op het midden
+## en aan de kant van de vletten gaat de vlet daarom voor; aan de kant van de Avontuur de Avontuur.
+func kan_aan_boord() -> bool:
+	var af := _foot_dist()
+	var vlet: Dictionary = main.walker.instap()
+	return af < BOARD_R and (vlet.is_empty() or af + VLET_VOOR < float(vlet["romp"]))
 
 
 func _foot_dist() -> float:

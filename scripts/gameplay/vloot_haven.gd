@@ -1,9 +1,10 @@
 class_name VlootHaven
 extends Node3D
-## De zes vletten van de vloot (scripts/core/vloot.gd) in box 4 t/m 9 van de onderste steiger. Eén ervan is jouw boot
-## (de fysica, main.player_boat); de andere vijf liggen afgemeerd, met botsing, klaar om in te stappen. Stap je in een
+## Alle vletten van Maasgroep 18 (scripts/core/vloot.gd) aan de onderste steiger. Eén ervan is jouw boot
+## (de fysica, main.player_boat); de andere acht liggen afgemeerd, met botsing, klaar om in te stappen. Stap je in een
 ## andere vlet, dan wisselen ze: jouw boot neemt de kleur en het nummer van die vlet over en ligt op zijn plek, en de
 ## vlet die je verlaat blijft liggen waar jouw boot lag.
+## Bij samen zeilen lopen we niet: dan liggen ze er alle negen, op de plek waar de server ze ook verwacht.
 ## Ook de wrikriem: met gestreken zeilen en losgegooid wrik je met één riem over de spiegel (W).
 
 const BOARD_R := 3.0
@@ -12,34 +13,40 @@ var main: Node
 var site: MaasgroepSite
 var builder: BoatBuilder
 var mijn := 0                 # index in Vloot.BOTEN van de boot die jij nu hebt
-var liggers: Array = []       # [{i, group, x, z, hdg}] de vijf afgemeerde vletten
+var liggers: Array = []       # [{i, boot, group, x, z, hdg}] de afgemeerde vletten
 
 
 func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 	main = m
 	site = s
 	builder = b
-	mijn = Vloot.gekozen()
+	mijn = Vloot.gekozen() if main.net == null else -1
 	for berth: Dictionary in site.berths:
 		if not berth.has("boot") or int(berth["boot"]) == mijn:
 			continue
 		var w := site.to_world(float(berth["a"]), float(berth["d"]))
 		var wd := site.v * (berth["dir"] as Vector2).x + site.u * (berth["dir"] as Vector2).y
-		liggers.append({"i": int(berth["boot"]), "group": null, "x": w.x, "z": w.y, "hdg": atan2(wd.x, -wd.y)})
+		liggers.append({"i": int(berth["boot"]), "boot": {}, "group": null, "x": w.x, "z": w.y, "hdg": atan2(wd.x, -wd.y)})
 	for l: Dictionary in liggers:
 		_bouw(l)
 
 
 func _bouw(l: Dictionary) -> void:
-	if l["group"] != null:
-		(l["group"] as Node3D).queue_free()
-	var opts := {"logo": true, "crew": false, "low_detail": true, "sails": false}
-	opts.merge(Vloot.opties(int(l["i"])), true)
-	var g: Node3D = builder.build_lelievlet(opts)["group"]
+	var stijl := Vloot.opties(int(l["i"]))
+	if l["group"] != null and not bool(l.get("kaal", false)):      # zelfde vlet, andere kleur en nummer
+		builder.restyle(l["boot"], stijl)
+	else:
+		if l["group"] != null:
+			(l["group"] as Node3D).queue_free()
+		var opts := {"logo": true, "crew": false, "opgedoekt": true}
+		opts.merge(stijl, true)
+		l["boot"] = builder.build_lelievlet(opts)
+		l["group"] = l["boot"]["group"]
+		add_child(l["group"])
+	var g: Node3D = l["group"]
 	g.name = "Vloot_" + str(Vloot.BOTEN[int(l["i"])]["naam"])
-	add_child(g)
-	l["group"] = g
-	if in_loods(l):
+	l["kaal"] = in_loods(l)
+	if l["kaal"]:
 		kaal(g)
 	_plaats(l, 0.0)
 
@@ -97,6 +104,16 @@ func afstand(k: int, p: Vector3) -> float:
 	var f := Vector2(sin(float(l["hdg"])), -cos(float(l["hdg"])))
 	var rel := Vector2(p.x - float(l["x"]), p.z - float(l["z"]))
 	return rel.distance_to(f * clampf(rel.dot(f), -2.3, 2.3))
+
+
+## De box waar je vlet in hoort. Ligt daar een andere, dan de eerste vrije box.
+func vrije_box() -> Dictionary:
+	var eigen := site.vloot_berth(mijn)
+	for b: Dictionary in [eigen] + site.berths:
+		var w := site.to_world(float(b["a"]), float(b["d"]))
+		if b.has("boot") and liggers.all(func(l: Dictionary) -> bool: return in_loods(l) or Vector2(float(l["x"]), float(l["z"])).distance_to(w) > 2.5):
+			return b
+	return eigen
 
 
 ## Stap over naar vlet k: jouw boot neemt zijn plek, kleur en nummer over; hij blijft liggen waar jouw boot lag.

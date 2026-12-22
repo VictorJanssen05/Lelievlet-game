@@ -38,7 +38,7 @@ func _init() -> void:
 	env.golf_map_cb = Callable(lake, "update_golfgroei")
 	env.golf_at_cb = Callable(lake, "golf_at")
 	var site := MaasgroepSite.new(lake)
-	vast = site.obstacles()
+	vast = site.obstacles(true)
 	havens = site.havens
 	for l: Dictionary in site.berths:
 		if l["kind"] == "thor":

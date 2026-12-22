@@ -31,7 +31,7 @@ var force_centres: ForceCentreOverlay
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
-var haven: VlootHaven = null      # de zes vletten van de vloot in box 4-9 (scripts/gameplay/vloot_haven.gd)
+var haven: VlootHaven = null      # alle vletten aan onze steiger (scripts/gameplay/vloot_haven.gd)
 ## De Avontuur varen (scripts/gameplay/wachtschip_mode.gd): Enter bij het wachtschip.
 var wachtschip: WachtschipMode = null
 ## Sleepboot Thor (scripts/gameplay/thor_mode.gd): lopen aan boord en varen.

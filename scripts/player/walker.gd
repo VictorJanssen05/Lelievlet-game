@@ -28,11 +28,11 @@ var phase := 0.0
 var swim := false
 var air := false
 var land_t := 0.0
-var near := false
+var near := false               # sta je naast een vlet waar je in kunt stappen (zie instap)?
 var wave_t := 0.0
 var moor = null                # {x, z, hdg} while nobody is aboard
 var away := false              # in de RIB-tender: niet te voet en niet aan het roer van de vlet
-var haven: VlootHaven = null   # de vijf andere vletten van de vloot (instappen = van boot wisselen)
+var haven: VlootHaven = null   # de andere vletten van de vloot (instappen = van boot wisselen)
 var thor: ThorMode = null       # sleepboot Thor: over het dek en door de kajuit lopen
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
@@ -89,7 +89,7 @@ func _boat_dist() -> float:   # distance to the hull centreline of your boat
 
 # ---------------------------------------------------------------- start, board, leave
 func start_on_jetty() -> void:
-	var pb: Dictionary = site.player_berth
+	var pb: Dictionary = haven.vrije_box() if haven != null else site.player_berth
 	var dir: Vector2 = pb["dir"]
 	var b := site.to_world(float(pb["a"]), float(pb["d"]))
 	var wd := site.v * dir.x + site.u * dir.y
@@ -98,11 +98,11 @@ func start_on_jetty() -> void:
 	moor = {"x": b.x, "z": b.y, "hdg": bh}
 	main.input_state["main_hoist"] = 0.0   # afgemeerd liggen de zeilen gestreken
 	main.input_state["jib_hoist"] = 0.0
-	var w := site.to_world(site.player_spawn.x, site.player_spawn.y)
+	var w := site.to_world(site.player_spawn.x, float(pb["d"]))
 	var langs := -site.u   # gezicht langs de steiger naar de kade, de vloot links of rechts van je
 	_to_foot(Vector3(w.x, PIER_DECK, w.y), atan2(langs.x, -langs.y))
 	if main.hud != null and main.hud.has_method("flash_tip"):
-		main.hud.flash_tip("Je staat op de steiger bij de vloot. Loop naar een vlet (WASD, Shift = rennen, spatie = springen) en stap in met Enter.")
+		main.hud.flash_tip("Je staat op de steiger bij de vloot. Je kunt in elke vlet stappen: loop erheen (WASD, Shift = rennen, spatie = springen) en druk op Enter.")
 
 
 func _to_foot(pos: Vector3, heading: float) -> void:
@@ -118,6 +118,29 @@ func _to_foot(pos: Vector3, heading: float) -> void:
 	main.cam_yaw = atan2(cos(heading), sin(heading)) + PI   # camera behind the sailor
 
 
+## De dichtstbijzijnde vlet waar je in kunt stappen: {"k": -1 = je eigen boot, anders de plek in haven.liggers, "naam",
+## "pos", "romp": m tot de romp}, of leeg.
+func instap() -> Dictionary:
+	if thor != null and thor.aan_boord:
+		return {}
+	var ph = main.phys
+	var af := _boat_dist() if absf(p.y - ph.pos.y) < 1.6 and not (helling != null and helling.droog) else INF
+	var k := haven.naast(p) if haven != null and moor != null else -1
+	if k >= 0 and haven.afstand(k, p) < af:
+		var l: Dictionary = haven.liggers[k]
+		return {"k": k, "naam": Vloot.BOTEN[int(l["i"])]["naam"], "pos": (l["group"] as Node3D).position,
+			"romp": _tot_romp(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"])))}
+	if af < BOARD_R:
+		return {"k": -1, "naam": Vloot.BOTEN[haven.mijn]["naam"] if haven != null else "boot", "pos": ph.pos,
+			"romp": _tot_romp(MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading()))}
+	return {}
+
+
+func _tot_romp(c: Dictionary) -> float:
+	var q := Vector2(p.x, p.z)
+	return maxf(0.0, Geometry2D.get_closest_point_to_segment(q, c["a"], c["b"]).distance_to(q) - float(c["r"]))
+
+
 func toggle_board() -> void:
 	if not enabled:
 		return
@@ -127,16 +150,13 @@ func toggle_board() -> void:
 	if helling != null and helling.vast and (helling.droog or _boat_dist() > BOARD_R):
 		main.hud.flash_tip("Je vlet staat op de kar. " + ("Laat hem eerst te water of zet hem in de loods." if helling.droog else "Haal hem daar eerst af, dan kun je een andere vlet nemen."), 4.0)
 		return
-	# de dichtstbijzijnde vlet: je eigen boot of een van de andere vletten van de vloot
-	var eigen := _boat_dist() if absf(p.y - main.phys.pos.y) < 1.6 else INF
-	var k := haven.naast(p) if haven != null and moor != null else -1
-	if k >= 0 and haven.afstand(k, p) < eigen:
-		haven.wissel(k, moor)
-		_board()
-	elif eigen < BOARD_R:
-		_board()
-	else:
+	var s := instap()
+	if s.is_empty():
 		main.hud.flash_tip("Loop eerst naar een vlet (Enter = instappen).")
+		return
+	if int(s["k"]) >= 0:
+		haven.wissel(int(s["k"]), moor)
+	_board()
 
 
 func _board() -> void:
@@ -168,7 +188,7 @@ func losgooien() -> void:
 		return
 	for a in 16:
 		var ang := float(a) / 16.0 * TAU
-		for r in [1.4, 2.2]:
+		for r in [1.4, 2.2, 3.2]:      # 3,2 m: met de spiegel naar de steiger, zoals in de boxen
 			var s := surface_at(ph.pos.x + cos(ang) * r, ph.pos.z + sin(ang) * r)
 			if not bool(s["water"]) and float(s["h"]) > 0.02:
 				moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
@@ -346,4 +366,4 @@ func update(dt: float) -> void:
 	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
 	if thor != null:
 		thor.onthoud(self)
-	near = _boat_dist() < BOARD_R and absf(p.y - main.phys.pos.y) < 1.6 and not (thor != null and thor.aan_boord) and not (helling != null and helling.droog)
+	near = not instap().is_empty()

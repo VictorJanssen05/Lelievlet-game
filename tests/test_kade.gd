@@ -52,8 +52,8 @@ func _run() -> void:
 	var site: MaasgroepSite = m.world_builder.site
 	_assert(site != null and m.world_builder.site_builder != null, "terrein gebouwd")
 	_assert(m.phys.static_obstacles.size() >= 20, "kade, steigers en boten zijn botsbaar (%d obstakels)" % m.phys.static_obstacles.size())
-	# drie sloepen langs de kade en vijf blauwe vletten bij Stella Maris (MaasgroepBuilder) en de andere vijf vletten van de vloot (VlootHaven)
-	_assert(m.world_builder.moored.size() == 8 and m.haven.liggers.size() >= 5, "%d sloepen en blauwe vletten en %d vlootvletten afgemeerd" % [m.world_builder.moored.size(), m.haven.liggers.size()])
+	# vijf blauwe vletten bij Stella Maris (MaasgroepBuilder) en onze andere acht vletten (VlootHaven)
+	_assert(m.world_builder.moored.size() == 5 and m.haven.liggers.size() == 8, "%d blauwe vletten en %d vlootvletten afgemeerd" % [m.world_builder.moored.size(), m.haven.liggers.size()])
 	var droog := int(m.water_sys.mat_inner.get_shader_parameter("u_hull_n"))
 	_assert(bool(m.water_sys.mat_inner.get_shader_parameter("u_hull_on")) and droog > m.world_builder.moored.size(), "geen meerwater in de haven-vletten en je eigen vlet (%d rompen)" % droog)
 	var in_groep := true
