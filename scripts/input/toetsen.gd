@@ -79,7 +79,11 @@ const ACTIES := {
 	"schip_neutraal": ["schip", "Handel in neutraal", KEY_Q, [], true],
 	"schip_motor": ["schip", "Motor starten of stoppen", KEY_E, [], true],
 	"schip_stuurhut": ["schip", "Stuurhut omhoog of omlaag", KEY_U, [], true],
-	"schip_trossen": ["schip", "Trossen los of vast", KEY_L, [], true],
+	"schip_trossen": ["schip", "Alle landvasten los of vast", KEY_L, [], true],
+	"schip_koplijn": ["schip", "Koplijn los of vast", KEY_1, [], true],
+	"schip_voorspring": ["schip", "Voorspring los of vast", KEY_2, [], true],
+	"schip_achterspring": ["schip", "Achterspring los of vast", KEY_3, [], true],
+	"schip_achterlandvast": ["schip", "Achterlandvast los of vast", KEY_4, [], true],
 	"schip_hoorn": ["schip", "Scheepshoorn", KEY_SPACE, [], false],
 
 	"boordpaneel": ["algemeen", "Boordpaneel", KEY_TAB, [], true],
