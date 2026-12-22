@@ -2,7 +2,7 @@ class_name MaasgroepBuilder
 extends MaasgroepParts
 ## 3D-terreinen aan de haven volgens MaasgroepSite. De gebouwen, grond, het gras en de bomen maakt
 ## Terrein (scripts/world/terrein/, naar de goedgekeurde 3D-schets); hier staan de kade, steigers, de binnenkant
-## en schuifdeur van de loods, vlaggen, mastenkraan, hekken en alle afgemeerde boten met het wachtschip Avontuur, en MS Bink op de kant.
+## en schuifdeur van de loods, vlaggen, hekken en alle afgemeerde boten met het wachtschip Avontuur, en MS Bink op de kant.
 ## Alles in site-lokale assen (X = d, Z = a); bouwstenen en materialen in MaasgroepParts.
 
 ## Stella Maris: dezelfde boten als bij ons, in blauw met wit
@@ -36,7 +36,6 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	_build_jetties()
 	_build_green_shed()
 	_build_flags()
-	_build_mast_crane()
 	_build_fences_and_entrance()
 	_build_boats(boat_builder)
 	var hb := HavensBuilder.new()
@@ -185,7 +184,7 @@ func _update_shed(dt: float) -> void:
 	shed_door.position.x = float(s["door_d"]) + smoothstep(0.0, 1.0, _door_open_t) * (float(s["door_w"]) + 0.1)
 
 
-# ================================================================ vlaggen, kraan, hekken, ingang, bomen
+# ================================================================ vlaggen, hekken, ingang, bomen
 func _build_flags() -> void:
 	# [d, y boven de tegels, a, breedte, kleuren, eigen mast]. De mast van Maasgroep 18 (gaffel naar het land, zonder
 	# stagen) staat in Bijgebouwen.
@@ -221,17 +220,6 @@ func _build_flags() -> void:
 		cloth.position = Vector3(float(s[3]) * 0.5 + 0.05, s[1], 0.0)
 		pivot.add_child(cloth)
 		flags.append({"pivot": pivot, "cloth": cloth})
-
-
-func _build_mast_crane() -> void:
-	# Witte mastenkraan op de kade tussen het haventje en de RWV
-	var w := _m_white()
-	_box(Vector3(0.9, 0.3, 0.9), -1.2, H + 0.15, 25.9, tm.m.beton)
-	_cyl(0.11, 6.5, -1.2, H + 3.3, 25.9, w)
-	var boom := _cyl(0.07, 4.5, -0.2, H + 5.6, 25.9, w)
-	boom.rotation.z = -1.05
-	var stay := _cyl(0.02, 2.6, -0.6, H + 5.0, 25.9, _m_black())
-	stay.rotation.z = 0.6
 
 
 func _build_fences_and_entrance() -> void:

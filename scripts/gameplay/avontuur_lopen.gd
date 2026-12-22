@@ -116,12 +116,14 @@ func top(x: float, z: float) -> float:
 		return 2.0
 	if absf(x - (AvontuurStuurhut.X1 + 0.34)) < 0.14 and az > 1.22 and az < 1.72 and z > 0.0:
 		return WAND
-	if Vector2(x - 7.28, z).length() < 0.14:
+	if Vector2(x - 7.13, z).length() < 0.16:
 		return WAND
-	if x > 8.0 and x < 9.3 and az < 0.65:
-		return AvontuurBuilder.dek(AvontuurBuilder.s_van(8.6)) + 0.27
-	if x > 9.83 and x < 10.47 and az < 0.68:
-		return d + 0.62
+	if x > 8.18 and x < 9.30 and az < 0.58:
+		return AvontuurBuilder.dek(AvontuurBuilder.s_van(8.74)) + 0.11
+	if x > 10.85 and x < 11.72 and az > 0.65 and az < 1.45:
+		return d + 0.09
+	if x > 11.20 and x < 12.15 and az < 0.52:
+		return d + 0.65
 	return d
 
 

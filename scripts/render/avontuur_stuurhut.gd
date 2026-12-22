@@ -64,6 +64,30 @@ func bouw() -> void:
 	zet_stand(0.0)
 
 
+## Koppelt de bewegende stuurhutdelen uit het Blender-model (assets/schepen/avontuur.glb) en plaatst
+## de bewegende meternaalden, Hobbs-urenteller, oliedruklamp en marifoon-kanaalweergave op het paneel.
+func koppel(model: Node3D) -> void:
+	dak = model.find_child("Dak", true, false) as Node3D
+	voor.clear()
+	achter.clear()
+	for k in 3:
+		voor.append(model.find_child("Voorraam%d" % k, true, false) as Node3D)
+		achter.append(model.find_child("Achterraam%d" % k, true, false) as Node3D)
+	zijen = [
+		model.find_child("ZijwandBB", true, false) as Node3D,
+		model.find_child("ZijwandSB", true, false) as Node3D,
+	]
+	deuren = [
+		[model.find_child("DeurOnderBB", true, false) as Node3D, model.find_child("DeurBovenBB", true, false) as Node3D],
+		[model.find_child("DeurOnderSB", true, false) as Node3D, model.find_child("DeurBovenSB", true, false) as Node3D],
+	]
+	wiel = model.find_child("Stuurwiel", true, false) as Node3D
+	handel = model.find_child("Handel", true, false) as Node3D
+	_meterpaneel_dynamisch()
+	_marifoon_tekst()
+	zet_stand(0.0)
+
+
 # ------------------------------------------------------------------ hulpjes
 ## Losse bouwer voor een onderdeel dat beweegt: pivot staat op `as_`, de inhoud wordt in scheepsmaten gebouwd.
 func _deel(naam: String, as_: Vector3) -> Dictionary:
@@ -306,6 +330,44 @@ func _meterpaneel() -> void:
 	b.buis(_p(0.12, -0.14, 0.0), _p(0.12, -0.14, 0.05), 0.006, 0.008, t.rvs, 8)
 
 
+## Bewegende wijzerplaten, naalden, urenteller en oliedruklamp bovenop het Blender-meterpaneel.
+func _meterpaneel_dynamisch() -> void:
+	var b := o.b
+	var lage := Vector3(-5.86, 1.66, 0.0)
+	var hoge := Vector3(-5.46, 1.94, 0.0)
+	_pu = (hoge - lage).normalized()
+	_pr = Vector3.BACK
+	_pn = _pr.cross(_pu).normalized()
+	if _pn.x > 0.0:
+		_pn = -_pn
+	_pc = (lage + hoge) * 0.5 + Vector3(0, 0, 0.87)
+	_meter("olie", Vector2(-0.21, 0.07), 0.068, [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], 0.0, 5.0, -60.0, 60.0, "bar", false)
+	_meter("toeren", Vector2(0.0, 0.08), 0.098, [[200, "2"], [500, "5"], [1000, "10"], [1500, "15"], [2000, "20"], [2500, "25"], [3000, "30"]], 0.0, 3000.0, -132.0, 120.0, "U/min ×100", false)
+	_meter("amp", Vector2(0.215, 0.07), 0.066, [[-30, "30"], [0, "0"], [30, "30"]], -30.0, 30.0, -50.0, 50.0, "AMPS", false)
+	_meter("temp", Vector2(0.215, -0.11), 0.064, [[40, "40"], [60, "60"], [80, "80"], [100, "100"], [130, "130"]], 40.0, 130.0, -55.0, 55.0, "°C", false)
+	hobbs = _tekst("671152", _p(0.0, -0.11, 0.019), 0.019, Color(0.95, 0.93, 0.85))
+	_tekst("Hobbs", _p(0.0, -0.07, 0.019), 0.012, Color(0.85, 0.85, 0.9))
+	_tekst("TOTAL HOURS", _p(0.0, -0.145, 0.019), 0.008, Color(0.85, 0.85, 0.9))
+	olielamp = TerreinMaterialen.std(Color(0.35, 0.02, 0.02), 0.3)
+	olielamp.emission_enabled = true
+	olielamp.emission = Color(1.0, 0.05, 0.03)
+	olielamp.emission_energy_multiplier = 0.0
+	b.buis(_p(-0.26, -0.15, 0.0), _p(-0.26, -0.15, 0.019), 0.022, 0.020, olielamp, 14)
+	_tekst("OIL", _p(-0.26, -0.19, 0.007), 0.010, Color(0.15, 0.15, 0.15))
+
+
+func _marifoon_tekst() -> void:
+	var zb := -B + 0.045
+	marifoon_scherm = Label3D.new()
+	marifoon_scherm.text = "16"
+	marifoon_scherm.font_size = 48
+	marifoon_scherm.pixel_size = 0.04 / 48.0
+	marifoon_scherm.modulate = Color(0.12, 0.05, 0.0)
+	marifoon_scherm.outline_size = 0
+	marifoon_scherm.position = Vector3(-7.37, 1.733, zb + 0.308)
+	o.g.add_child(marifoon_scherm)
+
+
 func _tekst(s: String, p: Vector3, hoog: float, kleur: Color) -> Label3D:
 	var l := Label3D.new()
 	l.text = s
@@ -320,12 +382,13 @@ func _tekst(s: String, p: Vector3, hoog: float, kleur: Color) -> Label3D:
 
 
 ## Meter met wijzerplaat, streepjes, cijfers en een naald (Node3D die om z draait).
-func _meter(naam: String, c2: Vector2, r: float, cijfers: Array, lo: float, hi: float, a_lo: float, a_hi: float, eenheid: String) -> void:
+func _meter(naam: String, c2: Vector2, r: float, cijfers: Array, lo: float, hi: float, a_lo: float, a_hi: float, eenheid: String, met_huis := true) -> void:
 	var b := o.b
-	var zwart := BinkBuilder._lak(Color(0.03, 0.03, 0.035), 0.4)
 	var c := _p(c2.x, c2.y, 0.0)
-	b.buis(c, c + _pn * 0.014, r * 1.18, r * 1.12, BinkBuilder._lak(Color(0.12, 0.11, 0.08), 0.5, 0.6), 28 if fijn else 16)
-	b.buis(c + _pn * 0.014, c + _pn * 0.016, r, r, zwart, 28 if fijn else 16)
+	if met_huis:
+		var zwart := BinkBuilder._lak(Color(0.03, 0.03, 0.035), 0.4)
+		b.buis(c, c + _pn * 0.014, r * 1.18, r * 1.12, BinkBuilder._lak(Color(0.12, 0.11, 0.08), 0.5, 0.6), 28 if fijn else 16)
+		b.buis(c + _pn * 0.014, c + _pn * 0.016, r, r, zwart, 28 if fijn else 16)
 	var wit := TerreinMaterialen.std(Color(0.92, 0.92, 0.88), 0.5)
 	var hoek := func(w: float) -> float: return deg_to_rad(lerpf(a_lo, a_hi, (w - lo) / (hi - lo)))
 	var stappen := 12
