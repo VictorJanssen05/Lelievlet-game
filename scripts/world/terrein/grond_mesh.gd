@@ -29,6 +29,8 @@ static func is_fijn(lake: LakeData, i: int, j: int) -> bool:
 
 ## Hoogte van de grond zoals de loper hem voelt (zonder de kade/het haventje: die regelt Walker zelf).
 static func loop_h(lake: LakeData, x: float, z: float) -> float:
+	if OmgevingData.klaar():
+		return OmgevingData.hoogte(x, z)
 	var seg := WorldBuilder.GROUND_SEG
 	var size := LakeData.SDF_SIZE
 	var cel := size / float(seg)

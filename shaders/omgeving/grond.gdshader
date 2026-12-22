@@ -1,0 +1,96 @@
+shader_type spatial;
+// Grond van de echte plas: hoogte uit de AHN, soort ondergrond uit de BGT (0,5 m), verre kleur uit de luchtfoto. Zie Omgeving.
+uniform sampler2D t_fijn : filter_linear, repeat_disable;      // 1201 punten, elke 2 m
+uniform sampler2D t_grof : filter_linear, repeat_disable;      // 401 punten, elke 10 m
+uniform sampler2D t_soort : filter_nearest, repeat_disable;
+uniform sampler2D t_kleur : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2DArray t_lagen : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray t_lagen_n : filter_linear_mipmap, repeat_enable;
+
+// gras, bosgrond, planten, asfalt, klinkers, stoep, fietspad, pad, zand, erf, parkeren, ballast, sportveld, sloot, plein, vloer
+const vec3 KLEUR[16] = {vec3(0.105, 0.165, 0.045), vec3(0.070, 0.052, 0.028), vec3(0.060, 0.090, 0.028), vec3(0.090, 0.090, 0.095), vec3(0.190, 0.120, 0.095),
+	vec3(0.300, 0.280, 0.250), vec3(0.230, 0.075, 0.055), vec3(0.300, 0.230, 0.140), vec3(0.560, 0.450, 0.290), vec3(0.130, 0.140, 0.075),
+	vec3(0.160, 0.115, 0.100), vec3(0.160, 0.140, 0.120), vec3(0.060, 0.170, 0.050), vec3(0.012, 0.020, 0.018), vec3(0.260, 0.245, 0.215), vec3(0.200, 0.180, 0.160)};
+const float LAAG[16] = {9.0, 6.0, 6.0, 3.0, 4.0, 5.0, 3.0, 8.0, 7.0, 9.0, 4.0, 8.0, 9.0, -1.0, 5.0, 5.0};
+const float MAAT[16] = {2.0, 2.0, 1.4, 3.0, 2.0, 2.4, 3.0, 2.0, 2.0, 2.2, 2.0, 2.0, 3.0, 1.0, 2.4, 3.0};
+
+varying vec3 v_wereld;
+
+float hoogte(vec2 p) {
+	if (max(abs(p.x), abs(p.y)) < 1199.9) {
+		return textureLod(t_fijn, ((p + 1200.0) / 2.0 + 0.5) / 1201.0, 0.0).r;
+	}
+	return textureLod(t_grof, ((p + 2000.0) / 10.0 + 0.5) / 401.0, 0.0).r;
+}
+
+float ruis(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 q = fract(vec4(i, i + 1.0) * 0.1031);
+	vec4 h = fract(sin(vec4(dot(i, vec2(12.9, 78.2)), dot(i + vec2(1, 0), vec2(12.9, 78.2)), dot(i + vec2(0, 1), vec2(12.9, 78.2)), dot(i + 1.0, vec2(12.9, 78.2)))) * 4375.85);
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y = hoogte(w.xz) + VERTEX.y * 1.5;      // y = -1 op de rok
+	v_wereld = vec3(w.x, VERTEX.y, w.z);
+	NORMAL = vec3(0.0, 1.0, 0.0);
+}
+
+void fragment() {
+	vec2 p = v_wereld.xz;
+	float ver = length(VERTEX);
+	bool binnen = max(abs(p.x), abs(p.y)) < 1199.0;
+	float e = binnen ? 2.0 : 10.0;
+	vec3 n = normalize(vec3(hoogte(p - vec2(e, 0)) - hoogte(p + vec2(e, 0)), 2.0 * e, hoogte(p - vec2(0, e)) - hoogte(p + vec2(0, e))));
+	vec3 c = vec3(0.10, 0.12, 0.06) * (0.7 + 0.6 * ruis(p * 0.02));
+	float ruw = 0.92;
+	if (binnen) {
+		vec3 foto = texture(t_kleur, (p + 1200.0) / 2400.0).rgb;
+		float dichtbij = 1.0 - smoothstep(40.0, 170.0, ver);
+		c = foto * (0.85 + 0.3 * ruis(p * 0.11));
+		if (dichtbij > 0.0) {
+			// randen tussen soorten ondergrond: de vier vakjes eromheen, met een smalle overgang
+			vec2 q = (p + 1200.0) * 2.0 - 0.5;
+			ivec2 i = ivec2(floor(q));
+			vec2 f = smoothstep(0.22, 0.78, fract(q) + (ruis(p * 9.0) - 0.5) * 0.18);
+			int a = int(texelFetch(t_soort, i, 0).r * 255.0 + 0.5);
+			int b = int(texelFetch(t_soort, i + ivec2(1, 0), 0).r * 255.0 + 0.5);
+			int d = int(texelFetch(t_soort, i + ivec2(0, 1), 0).r * 255.0 + 0.5);
+			int g = int(texelFetch(t_soort, i + ivec2(1, 1), 0).r * 255.0 + 0.5);
+			a = min(a, 15); b = min(b, 15); d = min(d, 15); g = min(g, 15);
+			vec3 k = mix(mix(KLEUR[a], KLEUR[b], f.x), mix(KLEUR[d], KLEUR[g], f.x), f.y);
+			int s = f.y < 0.5 ? (f.x < 0.5 ? a : b) : (f.x < 0.5 ? d : g);
+			// stoeprand waar de stoep aan de rijbaan grenst
+			bool weg = a == 3 || b == 3 || d == 3 || g == 3 || a == 4 || b == 4 || d == 4 || g == 4 || a == 10 || b == 10 || d == 10 || g == 10;
+			bool stoep = a == 5 || b == 5 || d == 5 || g == 5;
+			if (weg && stoep) {
+				k = mix(k, vec3(0.34, 0.33, 0.31), 0.75);
+			}
+			if (LAAG[s] >= 0.0) {
+				vec2 uv = p / MAAT[s];
+				vec2 dx = dFdx(p) / MAAT[s];
+				vec2 dy = dFdy(p) / MAAT[s];
+				k *= textureGrad(t_lagen, vec3(uv, LAAG[s]), dx, dy).rgb * 2.2;
+				vec3 nm = textureGrad(t_lagen_n, vec3(uv, LAAG[s]), dx, dy).rgb * 2.0 - 1.0;
+				n = normalize(n + vec3(nm.x, 0.0, -nm.y) * 0.6 * dichtbij);
+			} else {
+				ruw = mix(ruw, 0.06, dichtbij);
+			}
+			k *= 0.8 + 0.4 * ruis(p * 0.35);
+			// een beetje van de echte kleurverschillen uit de lucht
+			k = mix(k, foto, 0.25);
+			c = mix(c, k, dichtbij);
+		}
+	}
+	// natte rand langs het water
+	float nat = 1.0 - smoothstep(0.02, 0.42, v_wereld.y);
+	nat *= binnen ? 1.0 - smoothstep(-0.6, -0.2, -v_wereld.y - 0.4) : 0.0;
+	c = mix(c, c * vec3(0.45, 0.42, 0.38), nat * 0.7);
+	ALBEDO = c;
+	ROUGHNESS = mix(ruw, 0.35, nat * 0.7);
+	SPECULAR = 0.35;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+}

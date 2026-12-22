@@ -14,6 +14,7 @@ const HEIGHTS := [27.0, 10.0, 2.5, 23.0]
 const HORIZON := [Color(0.69,0.80,0.87), Color(0.94,0.48,0.26), Color(0.34,0.15,0.19), Color(0.043,0.063,0.105)]
 const TINT := [Color(1.0,0.92,0.81), Color(1.0,0.72,0.43), Color(1.0,0.53,0.38), Color(0.61,0.76,1.0)]
 const ENERGY := [2.28, 2.6, 0.48, 0.31]
+const AVOND := [0.0, 0.12, 0.75, 1.0]
 const AMBIENT := [0.78, 1.07, 1.36, 1.72]
 
 
@@ -47,6 +48,8 @@ func update(dt: float, env: EnvState, water_sys: WaterSystem, fixed_period := -1
 	sky_mat.set_shader_parameter("u_drift", cloud_drift)
 	sky_mat.set_shader_parameter("u_cover", cloud_cover)
 	period = choice
+	if Omgeving.gevel_mat != null:      # lampen achter de ramen
+		Omgeving.gevel_mat.set_shader_parameter("u_avond", AVOND[period])
 	direction = light_direction(period)
 	var horizon: Color = Color(1.26, 0.59, 0.14) if golden_menu else HORIZON[period]
 	horizon = horizon.lerp(Color(0.50, 0.58, 0.65) * horizon.v, cloud_cover * 0.64)

@@ -30,6 +30,7 @@ var swans: Array = []          # [{node, x, z, a}]
 var site: MaasgroepSite = null          # indeling terrein Maasgroep 18 (kade, steigers, gebouwen)
 var site_builder: MaasgroepBuilder = null
 var bos: Bos = null
+var omgeving: Omgeving = null            # de echte plas uit open gegevens (tools/omgeving)
 
 
 func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, shore_only := false, na_grond := Callable()) -> void:
@@ -54,6 +55,12 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 
 
 func _build_terrain() -> void:
+	if OmgevingData.klaar():
+		omgeving = Omgeving.new()
+		omgeving.name = "Omgeving"
+		add_child(omgeving)
+		omgeving.bouw_grond(lake, site)
+		return
 	# grof raster met fijne vakjes langs de oever (scherpe waterlijn), zie GrondMesh
 	var g := GrondMesh.bouw(lake, site)
 	var verts: PackedVector3Array = g["verts"]
@@ -382,6 +389,9 @@ static func _make_gable_prism_mesh() -> ArrayMesh:
 
 
 func _build_buildings() -> void:
+	if omgeving != null:
+		omgeving.bouw_gebouwen()
+		return
 	# Echte gebouwen (3D Rotterdam + 3D BAG, zie Stad); zonder dat bestand de oude verzonnen huizen en skyline
 	if Stad.beschikbaar():
 		var stad := Stad.new()

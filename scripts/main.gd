@@ -205,7 +205,7 @@ func _ready() -> void:
 	env_res.fog_light_color = fog_col
 	env_res.fog_light_energy = 0.85
 	env_res.fog_sun_scatter = 0.28
-	env_res.fog_density = 0.0006
+	env_res.fog_density = 0.00016 if OmgevingData.klaar() else 0.0006     # helder weer: de skyline blijft zichtbaar
 	env_res.fog_sky_affect = 0.0
 	env_res.volumetric_fog_enabled = true
 	env_res.volumetric_fog_density = 0.00055

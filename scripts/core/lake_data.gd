@@ -36,6 +36,7 @@ var oefen_punt := Vector2.ZERO
 
 func load_from_file(path: String = "res://data/plas.json") -> bool:
 	var ok := false
+	OmgevingData.laad_hoogte()
 	if FileAccess.file_exists(path):
 		var text := FileAccess.get_file_as_string(path)
 		var d: Variant = JSON.parse_string(text)
@@ -281,6 +282,8 @@ func shelter_at(x: float, z: float) -> float:
 func ground_h(x: float, z: float, s: float) -> float:
 	if s < 0.0:
 		return maxf(-2.6, 0.12 + s * 0.11)
+	if OmgevingData.klaar():
+		return OmgevingData.hoogte(x, z)      # echte hoogte van het land (AHN)
 	var extra := 0.0
 	if s > 14.0:
 		extra = (EnvState.fbm2(x / 90.0, z / 90.0) - 0.5) * 1.1 * EnvState.smooth_step(14.0, 60.0, s)

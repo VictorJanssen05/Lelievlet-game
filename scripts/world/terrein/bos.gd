@@ -50,7 +50,7 @@ func zet(ouder: Node3D, lake: LakeData, site: MaasgroepSite, vrij: Array, materi
 	mat.set_shader_parameter("t_kleur", load(MAP + "kleur.webp"))
 	mat.set_shader_parameter("t_vorm", load(MAP + "vorm.webp"))
 	mat.set_shader_parameter("u_hoeken", HOEKEN)
-	var vakken := _plekken(lake, site, vrij)
+	var vakken := _echte_plekken(lake, site) if OmgevingData.klaar() else _plekken(lake, site, vrij)
 	var kaart := QuadMesh.new()
 	kaart.material = mat
 	for k: Vector2i in vakken:
@@ -82,6 +82,54 @@ func aantal() -> int:
 	for k in bomen:
 		n += bomen[k].size()
 	return n
+
+
+## De echte bomen (AHN en gemeente): plek, hoogte en kroonbreedte uit data/omgeving/groen.bin.
+func _echte_plekken(lake: LakeData, site: MaasgroepSite) -> Dictionary:
+	var maten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAP + "maten.json"))
+	var d: Dictionary = OmgevingData.lees("groen.bin")
+	var namen: Array = SOORTEN.keys()
+	var volgorde: Array = d["kop"]["soorten"]
+	var pos: PackedFloat32Array = d["delen"][0]["pos"]
+	var k8: PackedByteArray = d["delen"][0]["k"]
+	var kaal: Array = site.havens.kaal()
+	for mp in lake.poi.get("mills", []):
+		var m := Vector2(float(mp[0]), float(mp[1]))
+		kaal.append([m, m + Vector2(0.1, 0.0), 13.0])
+	var sl: Dictionary = lake.poi.get("sluis", {})
+	if not sl.is_empty():
+		kaal.append([Vector2(sl["as"][0][0], sl["as"][0][1]), Vector2(sl["as"][1][0], sl["as"][1][1]), 6.0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var ruis := FastNoiseLite.new()
+	ruis.seed = 3
+	ruis.frequency = 0.012
+	var vakken := {}
+	for i in pos.size() / 5:
+		var x := pos[i * 5]
+		var z := pos[i * 5 + 2]
+		if site.contains(x, z, 8.0):
+			continue
+		var p := Vector2(x, z)
+		var af := k8[i * 4 + 1]
+		if af < 60 and kaal.any(func(v: Array) -> bool: return Geometry2D.get_closest_point_to_segment(p, v[0], v[1]).distance_to(p) < v[2]):
+			continue
+		var soort: String = volgorde[k8[i * 4]]
+		var hoog := pos[i * 5 + 3]
+		var maat: float = hoog / maten[soort]["hoog"] * maten[soort]["maat"]
+		var breed := maat * clampf(1.3 * pos[i * 5 + 4] / (float(maten[soort]["breed"]) * hoog / float(maten[soort]["hoog"])), 0.72, 1.4)
+		var k := Vector2i((p / VAK).floor())
+		if not vakken.has(k):
+			vakken[k] = []
+		var voet := Vector3(x, pos[i * 5 + 1] if maxf(absf(x), absf(z)) > OmgevingData.FIJN_HALF else OmgevingData.hoogte(x, z), z) - Vector3(0, 0.1, 0)
+		var kleur := _kleur(rng)
+		var streek := smoothstep(-0.55, 0.55, ruis.get_noise_2d(x + 271.0, z - 83.0))
+		kleur *= Color(0.74, 0.87, 1.08).lerp(Color(1.09, 1.04, 0.89), streek)
+		var draai := k8[i * 4 + 2] / 255.0
+		var nr := namen.find(soort)
+		vakken[k].append([Transform3D(Basis.from_scale(Vector3(breed, maat, 1.0)), voet), kleur, Color(nr, draai, smoothstep(8.0, 30.0, float(af)), 0.0),
+			[voet, nr, maat / maten[soort]["maat"], breed / maat, draai, kleur]])
+	return vakken
 
 
 func _plekken(lake: LakeData, site: MaasgroepSite, vrij: Array) -> Dictionary:

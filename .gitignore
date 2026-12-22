@@ -20,3 +20,4 @@ Thumbs.db
 build/
 version.txt
 __pycache__/
+tools/omgeving/cache/

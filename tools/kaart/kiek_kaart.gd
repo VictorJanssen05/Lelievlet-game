@@ -56,6 +56,11 @@ func _plekken() -> Dictionary:
 		var oog := bi + r * 90.0
 		p["sluis"] = _kijk(Vector3(oog.x, 3.0, oog.y), Vector3(bu.x, 1.0, bu.y))
 		p["sluis_boven"] = _kijk(Vector3(bi.x + r.x * 50 + 20, 70, bi.y + r.y * 50 + 40), Vector3(bu.x + 8, 0, bu.y))
+	p["zuidwest"] = _kijk(Vector3(-100, 2.0, 60), Vector3(-560, 6, 420))
+	p["zuid"] = _kijk(Vector3(-150, 2.0, 330), Vector3(-230, 8, 700))
+	p["noord"] = _kijk(Vector3(0, 2.0, -250), Vector3(60, 8, -700))
+	p["wijk"] = _kijk(Vector3(-430, 70, 330), Vector3(-650, 0, 620))
+	p["straat"] = _kijk(Vector3(-470, 4.4, 300), Vector3(-560, 5, 380))
 	p["skyline"] = _kijk(Vector3(150, 2.4, 300), Vector3(-1700, 30, 2600))
 	p["oostoever"] = _kijk(Vector3(-200, 2.4, 0), Vector3(800, 15, -100))
 	return p
