@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "hoger",
     "label": "Steiger (Hogerwal)",
-    "offset_from_start": [4.22, 33.87],
+    "offset_from_start": [4.18, 37.36],
     "dir": [0.7071, 0.7071],
     "normal": [0.7071, -0.7071],
     "side": "port",
@@ -26,8 +26,8 @@
     "boat_pos": [0.0, 0.0],
     "twa_deg": 50.0,
     "boat_speed": 1.6,
-    "sheet": 0.25,
-    "jib_sheet": 0.25,
+    "sheet": 0.22,
+    "jib_sheet": 0.22,
     "board": 1.0,
     "gusts": false
   },
@@ -40,7 +40,7 @@
       "camera_preset": "tactiekbord",
       "controls_hint": "Aan de wind (50°) · Hoek ~40° met de steiger · Rechte lijn",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 50.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 50.0, "sheet": 0.22, "jib_sheet": 0.22, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
@@ -51,29 +51,29 @@
       "camera_preset": "vrije_3d",
       "controls_hint": "Koers ~50° vasthouden · Zeilen killend bij · Niet helemaal los!",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 50.0, "sheet_start": 0.36, "sheet_end": 0.56, "jib_sheet_start": 0.35, "jib_sheet_end": 0.54, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 50.0, "sheet_start": 0.30, "sheet_end": 0.72, "jib_sheet_start": 0.28, "jib_sheet_end": 0.70, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 16.0,
-      "t_end": 25.0,
+      "t_end": 26.0,
       "titel": "3. Klein beetje oploeven",
-      "tekst": "Omdat je langzamer vaart komt de schijnbare wind iets ruimer in. Je hoeft daarom maar een heel klein beetje naar de wind toe te draaien (~50° → ~40°) — dus NIET recht tegen de wind in! Speel met de schoten voor constante druk.",
+      "tekst": "Omdat je langzamer vaart komt de schijnbare wind iets ruimer in. Je hoeft daarom maar een heel klein beetje naar de wind toe te draaien (~50° → ~40°) — dus NIET recht tegen de wind in! Vier de schoten geleidelijk om soepel af te remmen met zo min mogelijk verlijeren.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Klein beetje oploeven (50° → 40°) · Constante druk in het zeil",
+      "controls_hint": "Klein beetje oploeven (50° → 40°) · Geleidelijk killend afremmen",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": 50.0, "twa_end_deg": 40.0, "sheet_start": 0.56, "sheet_end": 0.72, "jib_sheet_start": 0.54, "jib_sheet_end": 0.70, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": 50.0, "twa_end_deg": 40.0, "sheet_start": 0.72, "sheet_end": 1.00, "jib_sheet_start": 0.70, "jib_sheet_end": 1.00, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
-      "t_start": 25.0,
-      "t_end": 37.0,
+      "t_start": 26.0,
+      "t_end": 40.1,
       "titel": "4. Stil voor steiger",
       "tekst": "Kom heel rustig en zonder te botsen stil te liggen vóór de steiger — er past precies 5 cm tussen boeg en steiger! Stap voorop met een landvast aan wal en houd af aan de voorstag. Daarna: eerst zwaard op, dan fok (8), en als laatste grootzeil (7).",
       "camera_preset": "stuurman",
       "controls_hint": "Stoppen vóór de steiger (5 cm speling!) · Zwaard op → Fok → Grootzeil",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": 40.0, "twa_end_deg": 35.0, "sheet_start": 0.72, "sheet_end": 0.80, "jib_sheet_start": 0.70, "jib_sheet_end": 0.78, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": 40.0, "twa_end_deg": 37.0, "sheet": 1.00, "jib_sheet": 1.00, "jib_mode": "normal", "board": 1.0}
       ]
     }
   ],

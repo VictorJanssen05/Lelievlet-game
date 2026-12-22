@@ -64,6 +64,9 @@ var roer_massa: Array = ROER_MASSA
 var roer_traagheid := 2.5        # kg m2 van blad en helmstok om de roeras
 var hull_half_len := HULL_HALF_LEN
 var hull_half_beam := HULL_HALF_BEAM
+## Optionele exacte romprand-contour (lokaal: x = +boeg, y = +stuurboord) voor nauwkeurige
+## steiger-/obstakelbotsdetectie zonder het ronde capsule-luchtkussen vóór een spitse boeg.
+var hull_outline: PackedVector2Array = PackedVector2Array()
 var wrik_x := -2.38
 ## Zwaarden naast elkaar: afstand tot de hartlijn (m, + = stuurboord). De vlet heeft er een in het midden, de schouw
 ## twee zijzwaarden. zwaard_standen = hoe ver elk zwaard neer staat (0 op .. 1 neer).
@@ -241,6 +244,11 @@ func _lees_boottype() -> void:
 	var romp: Dictionary = cfg.get("romp", {})
 	hull_half_len = float(romp.get("half_len", HULL_HALF_LEN))
 	hull_half_beam = float(romp.get("half_breed", HULL_HALF_BEAM))
+	hull_outline = PackedVector2Array()
+	if romp.has("contour"):
+		for pt in romp["contour"]:
+			if pt is Array and (pt as Array).size() >= 2:
+				hull_outline.append(Vector2(float(pt[0]), float(pt[1])))
 	wrik_x = float(romp.get("wrik_x", -2.38))
 	var roer: Dictionary = cfg["aanhangsels"]["roer"]
 	roer_traagheid = float(roer.get("traagheid", 2.5))
@@ -654,6 +662,14 @@ func eval_wind_at_local(lp: Vector3) -> Vector3:
 
 
 ## WP-3.3 — Dichtstbijzijnde punten tussen segment p1-q1 en p2-q2 (2D): [punt op 1, punt op 2].
+static func _closest_point_on_segment(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	if l2 < 1e-9:
+		return a
+	return a + ab * clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+
+
 static func closest_points_segments(p1: Vector2, q1: Vector2, p2: Vector2, q2: Vector2) -> Array:
 	var d1 := q1 - p1
 	var d2 := q2 - p2
@@ -1354,20 +1370,63 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var hier := havens.bij(pos.x, pos.z)
 		if not hier.is_empty():
 			obs = obs + hier
+	var stbd_xz := Vector2(-fwd.z, fwd.x)
 	for ob: Dictionary in obs:
+		var ob_a: Vector2 = ob["a"]
+		var ob_b: Vector2 = ob["b"]
+		var ob_r := float(ob["r"])
+		var ob_v: Vector2 = ob.get("v", Vector2.ZERO)
+		if hull_outline.size() >= 3:
+			var hits: Array = []
+			var best_vn := 0.0
+			var best_pt := ob_a
+			for lp in hull_outline:
+				var hp := Vector2(pos.x + fwd.x * lp.x + stbd_xz.x * lp.y, pos.z + fwd.z * lp.x + stbd_xz.y * lp.y)
+				var q := _closest_point_on_segment(hp, ob_a, ob_b)
+				var d_vec := hp - q
+				var dist := d_vec.length()
+				if dist >= ob_r or dist < 1e-5:
+					continue
+				var n := d_vec / dist
+				var rel := Vector2(hp.x - pos.x, hp.y - pos.z)
+				var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - ob_v
+				var vn := v_pt.dot(n)
+				if vn < best_vn or hits.is_empty():
+					best_vn = vn
+					best_pt = q
+				hits.append({"n": n, "rel": rel, "v_pt": v_pt, "vn": vn, "pen": ob_r - dist})
+			if hits.is_empty():
+				continue
+			if not touching and not in_contact:
+				_register_impact(maxf(0.0, -best_vn), "steiger", best_pt)
+			touching = true
+			var w_inv := 1.0 / float(hits.size())
+			for h: Dictionary in hits:
+				var hn: Vector2 = h["n"]
+				var hrel: Vector2 = h["rel"]
+				var hv: Vector2 = h["v_pt"]
+				var f_n := maxf(0.0, DOCK_K * float(h["pen"]) - DOCK_C * float(h["vn"])) * w_inv
+				var tang := Vector2(-hn.y, hn.x)
+				var f_t := clampf(-DOCK_FRICTION_C * hv.dot(tang) * w_inv, -0.4 * f_n, 0.4 * f_n)
+				var f_w := hn * f_n + tang * f_t
+				contact_force += f_n
+				fx_tot += f_w.x * fwd.x + f_w.y * fwd.z
+				fy_tot += f_w.x * port.x + f_w.y * port.z
+				n_tot += hrel.y * f_w.x - hrel.x * f_w.y
+			continue
 		var hull_a := Vector2(pos.x - fwd.x * hull_half_len, pos.z - fwd.z * hull_half_len)
 		var hull_b := Vector2(pos.x + fwd.x * hull_half_len, pos.z + fwd.z * hull_half_len)
-		var cp := closest_points_segments(hull_a, hull_b, ob["a"], ob["b"])
+		var cp := closest_points_segments(hull_a, hull_b, ob_a, ob_b)
 		var d_vec: Vector2 = cp[0] - cp[1]
 		var dist := d_vec.length()
-		var reach := float(ob["r"]) + hull_half_beam
+		var reach := ob_r + hull_half_beam
 		if dist >= reach or dist < 1e-5:
 			continue
 		var n := d_vec / dist                       # van steiger naar boot
 		# Contact on the hull side, not on the centreline: the friction along the other hull then has its lever.
 		var rel := Vector2(cp[0].x - pos.x, cp[0].y - pos.z) - n * hull_half_beam
 		# Snelheid van het contactpunt: omega x rel met omega = (0, r, 0) → (r*rel_z, 0, -r*rel_x)
-		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - (ob.get("v", Vector2.ZERO) as Vector2)   # t.o.v. de ander (steiger: 0)
+		var v_pt := Vector2(vel_w.x + r * rel.y, vel_w.z - r * rel.x) - ob_v   # t.o.v. de ander (steiger: 0)
 		var vn := v_pt.dot(n)                       # < 0 = nadert de steiger
 		if not touching and not in_contact:
 			_register_impact(maxf(0.0, -vn), "steiger", cp[1])

@@ -48,6 +48,25 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Exacte 3D Berghout-botsdetectie + M11/M12 herijkt op JONSWAP-golfmodel
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Oorzaak gevonden van de eerdere hogerwal-botsing in het spel:** `tests/test_manoeuvre_clearance.gd` miste `env.golf_map_cb` / `env.golf_at_cb` (`lake.update_golfgroei` / `lake.golf_at`) + `lake.rebuild_fetch()` / `env.rebuild_waves()`. Daardoor draaide de test zonder JONSWAP-golven (`spec_on = false`), terwijl `ManoeuvreLab` mét JONSWAP (`spec_on = true`) draait — in het echte spel botste `M11` daardoor bij `t = 26,17 s` met `0,43 m/s` (`1,53 km/u`).
+  - **Exacte 3D `Berghout`-rompcontour voor steigerbotsdetectie:**
+    - `BoatPhysics` (`scripts/core/boat_physics.gd` + `data/vlet_physics.json` `romp.contour`): gebruikt nu de echte 30-punts `Berghout`-contour gemeten op het 3D-model (boegpunt `x = +2,875 m`, halve breedte tot `0,930 m`), in plaats van de oude ronde capsule (`3,000 m`, die `28–32 cm` luchtkussen vóór de spitse boeg gaf en `13 cm` te smal was midscheeps).
+    - `DockClearance.HULL_OUTLINE` (`scripts/academy/dock_clearance.gd`) gelijkgetrokken met precies dezelfde 30-punts `Berghout`-contour.
+    - `tests/test_dock.gd`: meetlat `min_out` gebruikt nu `phys.hull_outline` (valt terug op capsule als er geen contour is).
+  - **Hogerwal (`data/manoeuvres/m11_aanleggen_hoger_wal.json`) herijkt op `spec_on = true`:**
+    - Snellere, strakkere aanloop (`sheet: 0.22`) met geleidelijk killend afremmen (`0.30 → 0.72 → 1.00`) en licht oploeven (`50° → 40° → 37°`, `t_end: 40.1 s`, `offset_from_start: [4.18, 37.36]`) voor zo min mogelijk verlijeren.
+    - Resultaat: **`0` impacts**, echte `Berghout`-boegpunt op **`0,055 m` (`5,5 cm`, `min = eind`)**, snelheid `0,16 m/s` (`0,6 km/u`), **loodrecht `0,01 m/s`**, sliplijn `36,1°..50,7°`.
+  - **Lagerwal (`data/manoeuvres/m12_aanleggen_lager_wal.json`) herijkt op `spec_on = true`:**
+    - `offset_from_start: [26.66, 5.38]`, roer rechtzetten bij `64.10 s` (i.p.v. `64.35 s`).
+    - Resultaat: **`0` impacts**, speling `0,14 m` (`min 0,14 m`), parallel (`+88,6°`, afwijking `1,4°`), startafstand `15,0 m`, aankomstsnelheid `0,298 m/s` (`1,1 km/u`, loodrecht `0,10 m/s`).
+  - **Test (`tests/test_manoeuvre_clearance.gd`):** gebruikt nu exact dezelfde `env.golf_map_cb` / `env.golf_at_cb` + assert `env.spec_on == true`. *(Opmerking: door de echte JONSWAP-golven valt `M14` nu `4,99 m` buiten de drenkeling en moet apart worden herijkt.)*
+- **Werkpakket:** Manoeuvre-Lab (`M11`/`M12`) + botsdetectie.
+- **Gewijzigde bestanden:** `scripts/core/boat_physics.gd`, `scripts/academy/dock_clearance.gd`, `data/vlet_physics.json`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `tests/test_dock.gd`, `UPDATES.md`.
+- **Getest:** `M11` en `M12` in `test_manoeuvre_clearance.gd` (op `spec_on = true`): **alle asserts groen** (`M14` nog te herijken). `test_dock.gd`: **38/38 groen**. `test_kade.gd`: **0 fouten**. `test_sail.gd`: **43/43 groen**.
+
 ### 2026-12-22 — Hogerwal (M11) & Lagerwal (M12): nul botsingen met fysieke steiger + betere zeilvoering
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
