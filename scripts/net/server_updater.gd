@@ -63,14 +63,14 @@ func _zoek() -> void:
 	elif daar["engine"] != hier["engine"]:
 		tekst = "er is een nieuwe versie die je zelf moet installeren: download Lelievlet-Server-Setup.exe opnieuw"
 	elif map.lees_tekst("update/kapot.txt").strip_edges() == daar["text"]:
-		tekst = "versie %s startte hier niet, wacht op de volgende" % daar["sha"]
+		tekst = "versie %s startte hier niet, wacht op de volgende" % daar["naam"]
 	else:
 		await _haal(daar)
 
 
 func _haal(daar: Dictionary) -> void:
 	_nieuw = daar["text"]
-	tekst = "versie %s downloaden" % daar["sha"]
+	tekst = "versie %s downloaden" % daar["naam"]
 	DirAccess.make_dir_recursive_absolute(map.bestand("update"))
 	var doel := map.bestand("update/nieuw.pck")
 	_http.timeout = 600.0
@@ -91,11 +91,11 @@ func _haal(daar: Dictionary) -> void:
 		goed = map.schrijf_tekst("update/nieuw.txt", _nieuw)
 	if not goed:
 		DirAccess.remove_absolute(doel)
-		tekst = "downloaden van versie %s mislukte, straks opnieuw" % daar["sha"]
+		tekst = "downloaden van versie %s mislukte, straks opnieuw" % daar["naam"]
 		_nieuw = ""
 		return
 	gereed = true
-	tekst = "versie %s staat klaar en start zodra er niemand vaart" % daar["sha"]
+	tekst = "versie %s staat klaar en start zodra er niemand vaart" % daar["naam"]
 	klaar.emit()
 
 
