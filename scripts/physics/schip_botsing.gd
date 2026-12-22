@@ -25,6 +25,7 @@ static func krachten(pos: Vector3, f3: Vector3, s3: Vector3, v: Vector3, pts: Ar
 		var wp := Vector2(pos.x, pos.z) + Vector2(f3.x, f3.z) * p.x + Vector2(s3.x, s3.z) * p.y
 		var push := Vector2.ZERO
 		var depth := 0.0
+		var ander := Vector2.ZERO          # snelheid van waar je tegenaan komt
 		for ob: Dictionary in obstakels:
 			var a: Vector2 = ob["a"]
 			var ab: Vector2 = ob["b"] - a
@@ -35,18 +36,20 @@ static func krachten(pos: Vector3, f3: Vector3, s3: Vector3, v: Vector3, pts: Ar
 			if dd < rr and dd > 1e-5 and rr - dd > depth:
 				depth = rr - dd
 				push = dv / dd
+				ander = ob.get("v", Vector2.ZERO)
 		if lake != null:
 			var sdf := lake.land_sdf(wp.x, wp.y)
 			if sdf > -0.6 and sdf + 0.6 > depth:
 				depth = sdf + 0.6
 				var gr := lake.land_grad(wp.x, wp.y)
+				ander = Vector2.ZERO
 				push = -gr.normalized() if gr.length() > 1e-5 else Vector2.ZERO
 		if depth <= 0.0 or push == Vector2.ZERO:
 			continue
 		uit["raak"] = true
 		# snelheid van dit punt (bootassen) langs de normaal
-		var pvx := v.x - v.z * p.y
-		var pvy := v.y + v.z * p.x
+		var pvx := v.x - v.z * p.y - (ander.x * f3.x + ander.y * f3.z)
+		var pvy := v.y + v.z * p.x - (ander.x * s3.x + ander.y * s3.z)
 		var nb := Vector2(push.x * f3.x + push.y * f3.z, push.x * s3.x + push.y * s3.z)
 		var vn := pvx * nb.x + pvy * nb.y
 		uit["klap"] = maxf(uit["klap"], -vn)

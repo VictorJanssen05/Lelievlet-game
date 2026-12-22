@@ -11,6 +11,7 @@ signal binnen                       # welkom ontvangen, het spel kan beginnen
 signal mislukt(reden: String)       # verbinden lukte niet, of de verbinding is weg
 signal spelers_anders
 signal wind_anders
+signal gemeld(tekst: String)        # korte boodschap van de server
 signal race_anders                  # nieuwe stand van de race (fase, baan, uitslag)
 
 const VOORSPRONG := 5.0             # stappen die onze bediening bij de server op voorraad wil hebben
@@ -49,6 +50,10 @@ var laatste_verschil := 0.0         # m, voor het scherm en de tests
 var harde_sprongen := 0
 var standen := {}                   # id -> Array van [tik, stand], oud naar nieuw
 var kijk_tik := 0.0
+## Sleepboot Thor: standen [tik, stand] zoals bij de boten; de laatste bevat ook de sleep ("lijnen"). Leeg = geen Thor.
+var thor_standen: Array = []
+var _rand_thor: ThorPhysics = null
+var _op_thor := false               # wat we nu voorspellen: de Thor (true) of onze vlet
 var _resets := -1
 var _verleden := {}                 # tik -> stand van onszelf
 var _bediening := {}                # tik -> bytes
@@ -196,16 +201,35 @@ func _bericht(b: PackedByteArray) -> void:
 			if not d.is_empty():
 				race = d
 				race_anders.emit()
+		NetProtocol.MELDING:
+			gemeld.emit(str(NetProtocol.lees(b).get("tekst", "")))
 
 
 func _stand(b: PackedByteArray) -> void:
-	if b.size() < 6 or b.size() != 6 + b.decode_u8(5) * NetProtocol.STAND_BYTES:
+	if b.size() < 7:
+		return
+	var eind := 6 + b.decode_u8(5) * NetProtocol.STAND_BYTES
+	if b.size() <= eind:
+		return
+	var ts := {}
+	if b.decode_u8(eind) != 0:
+		ts = NetProtocol.lees_thor(b, eind + 1)
+		if ts.is_empty():
+			return
+	elif b.size() != eind + 1:
 		return
 	var t := b.decode_u32(1)
 	if t <= laatste_stand_tik:
 		return
 	laatste_stand_tik = t
 	_laatst_iets = NetProtocol.nu_ms()
+	if not ts.is_empty():
+		if not thor_standen.is_empty() and thor_standen[-1][1]["resets"] != ts["resets"]:
+			thor_standen.clear()
+		thor_standen.append([t, ts])
+		while thor_standen.size() > 30:
+			thor_standen.pop_front()
+		standen.erase(int(ts["stuurman"]))      # die heeft nu geen vlet op het water
 	for i in b.decode_u8(5):
 		var s := NetProtocol.lees_stand(b, 6 + i * NetProtocol.STAND_BYTES)
 		var rij: Array = standen.get_or_add(s["id"], [])
@@ -225,6 +249,42 @@ func vraag_reset() -> void:
 	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "reset"}))
 
 
+## Het stuurwiel van de Thor pakken of loslaten.
+func vraag_thor(aan: bool) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "thor", "aan": aan}))
+
+
+## Aanhaken aan de sleep of losgooien.
+func vraag_haak(aan: bool) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "haak", "aan": aan}))
+
+
+func thor_nu() -> Dictionary:
+	return {} if thor_standen.is_empty() else thor_standen[-1][1]
+
+
+func stuur_ik_thor() -> bool:
+	return mijn_id != 0 and int(thor_nu().get("stuurman", 0)) == mijn_id
+
+
+## Rekenen we nu de Thor vooruit in plaats van onze vlet? (gezet door werk_bij)
+func op_thor() -> bool:
+	return _op_thor
+
+
+## De sleeplijnen, van voor naar achter: [{id, lang, f}]
+func lijnen() -> Array:
+	return thor_nu().get("lijnen", [])
+
+
+func in_sleep(id: int) -> int:
+	var l := lijnen()
+	for i in l.size():
+		if int(l[i]["id"]) == id:
+			return i
+	return -1
+
+
 func vraag_wind(stand: int, van: float) -> void:
 	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "wind", "stand": stand, "van": van}))
 
@@ -232,8 +292,13 @@ func vraag_wind(stand: int, van: float) -> void:
 # ---------------------------------------------------------------- varen
 
 ## Elk beeldje vóór de rekenstappen: verschil met de server verwerken en onze klok bijstellen.
-func werk_bij(phys: BoatPhysics) -> void:
-	var rij: Array = standen.get(mijn_id, [])
+func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null) -> void:
+	var op_thor := thor != null and stuur_ik_thor()
+	if op_thor != _op_thor:
+		_op_thor = op_thor
+		_verleden.clear()
+		_resets = -1
+	var rij: Array = thor_standen if op_thor else standen.get(mijn_id, [])
 	if rij.is_empty():
 		return
 	var t: int = rij[-1][0]
@@ -269,7 +334,11 @@ func werk_bij(phys: BoatPhysics) -> void:
 		tempo = 2.0 if tik <= t else 1.25 if marge < 0.0 else clampf(1.0 + fout * 0.006, 0.94, 1.06)
 	if int(s["resets"]) != _resets:
 		_resets = int(s["resets"])
-		_neem_over(phys, s, true)
+		if op_thor:
+			NetProtocol.zet_thor(thor, s)
+			_verleden.clear()
+		else:
+			_neem_over(phys, s, true)
 		return
 	if not _verleden.has(t):
 		return
@@ -279,9 +348,25 @@ func werk_bij(phys: BoatPhysics) -> void:
 	laatste_verschil = sqrt(dx * dx + dz * dz)
 	if laatste_verschil > HARD_M or absf(angle_difference(toen["yaw"], s["yaw"])) > HARD_HOEK:
 		harde_sprongen += 1
-		_neem_over(phys, s, false)
+		if op_thor:
+			NetProtocol.zet_thor(thor, s)
+			_verleden.clear()
+		else:
+			_neem_over(phys, s, false)
 		return
 	var d := {}
+	if op_thor:
+		for n: String in NetProtocol.THOR_FLOATS + ["rudder", "rpm"]:
+			d[n] = (angle_difference(toen[n], s[n]) if n == "yaw" else float(s[n]) - float(toen[n])) * ZACHT
+		var nieuw := NetProtocol.thor_stand_van(thor)
+		for n: String in d:
+			nieuw[n] += d[n]
+		NetProtocol.zet_thor(thor, nieuw)
+		for k: int in _verleden:
+			if k >= t:
+				for n: String in d:
+					_verleden[k][n] += d[n]
+		return
 	for n: String in NetProtocol.STAND_FLOATS + ["rudder", "board", "main_hoist", "jib_hoist", "water"]:
 		d[n] = (angle_difference(toen[n], s[n]) if n == "yaw" else float(s[n]) - float(toen[n])) * ZACHT
 	_tel_op(phys, d)
@@ -334,7 +419,7 @@ func _neem_over(p: BoatPhysics, s: Dictionary, opnieuw: bool) -> void:
 
 
 ## Vlak voor elke rekenstap: klok en wind van deze stap, en de bediening zoals de server hem ook krijgt.
-func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatPhysics) -> Dictionary:
+func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatPhysics, thor: ThorPhysics = null) -> Dictionary:
 	tik += 1
 	if not _wind_straks.is_empty() and tik >= int(_wind_straks["tik"]):
 		wind = _wind_straks
@@ -357,13 +442,35 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 			var later := clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
 			var snel := f * float(s["u"]) + links * float(s["v"])
 			anderen.append([id, Vector3(s["x"], 0.0, s["z"]) + snel * later, f, snel])
-	phys.obstacles = NetWereld.stootranden(anderen, mijn_id)
+	var randen := NetWereld.stootranden(anderen, mijn_id)
+	phys.trek = []
+	if _op_thor:
+		thor.obstacles = phys.static_obstacles + randen
+		var l := lijnen()
+		thor.trek = [] if l.is_empty() else [[Sleep.BETING, l[0]["f"]]]
+	elif not thor_standen.is_empty():
+		randen.append(_thor_rand())
+		var i := in_sleep(mijn_id)
+		if i >= 0:
+			var l := lijnen()
+			phys.trek = [[Sleep.BOEG, -(l[i]["f"] as Vector3)], [Sleep.HEK, l[i + 1]["f"] if i + 1 < l.size() else Vector3.ZERO]]
+	phys.obstacles = randen
 	phys.fleet = NetWereld.vloot(anderen, mijn_id)
 	return NetProtocol.lees_invoer(b)
 
 
-func na_stap(phys: BoatPhysics) -> void:
-	_verleden[tik] = NetProtocol.stand_van(phys)
+## De Thor als stootrand, waar hij nu ongeveer is.
+func _thor_rand() -> Dictionary:
+	var s := thor_nu()
+	var t := ThorPhysics.new() if _rand_thor == null else _rand_thor
+	_rand_thor = t
+	NetProtocol.zet_thor(t, s)
+	t.pos += (t.forward() * t.u + t.starboard() * t.v) * clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
+	return t.capsule()
+
+
+func na_stap(phys: BoatPhysics, thor: ThorPhysics = null) -> void:
+	_verleden[tik] = NetProtocol.thor_stand_van(thor) if _op_thor else NetProtocol.stand_van(phys)
 	_verleden.erase(tik - GEHEUGEN)
 
 
@@ -383,7 +490,14 @@ func _stuur_bediening() -> void:
 
 ## Stand van een andere boot op het moment dat we nu tonen, vloeiend tussen twee standen in. {} = nog niets.
 func kijk(id: int) -> Dictionary:
-	var rij: Array = standen.get(id, [])
+	return _tussen(standen.get(id, []), NetProtocol.STAND_FLOATS + NetProtocol.STAND_KLEIN + ["kracht", "flap"])
+
+
+func kijk_thor() -> Dictionary:
+	return _tussen(thor_standen, NetProtocol.THOR_FLOATS + NetProtocol.THOR_KLEIN + ["rpm"])
+
+
+func _tussen(rij: Array, namen: Array) -> Dictionary:
 	if rij.is_empty():
 		return {}
 	if kijk_tik <= float(rij[0][0]):
@@ -394,7 +508,7 @@ func kijk(id: int) -> Dictionary:
 			var c: Dictionary = rij[i][1]
 			var f := (kijk_tik - float(rij[i - 1][0])) / float(rij[i][0] - rij[i - 1][0])
 			var uit := c.duplicate()
-			for n: String in NetProtocol.STAND_FLOATS + NetProtocol.STAND_KLEIN + ["kracht", "flap"]:
+			for n: String in namen:
 				uit[n] = lerp_angle(a[n], c[n], f) if n == "yaw" else lerpf(a[n], c[n], f)
 			return uit
 	return rij[-1][1]

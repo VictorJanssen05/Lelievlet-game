@@ -105,6 +105,6 @@ func update(dt: float, wrik: float) -> void:
 	for l: Dictionary in liggers:
 		_plaats(l, main.env.sim_time)
 	# riem 141 uit het 3D-model in het wrikgat: zeilen gestreken, los van de wal en jij aan boord
-	var actief: bool = float(main.input_state.get("main_hoist", 1.0)) < 0.5 and float(main.input_state.get("jib_hoist", 1.0)) < 0.5 \
-		and main.walker != null and not main.walker.on_foot and main.walker.moor == null
+	# (wrikstand, zie main.gd); in de sleep van de Thor stuurt hij gewoon
+	var actief: bool = bool(main.input_state.get("wrikstand", false)) and main.walker != null and not main.walker.on_foot
 	builder.update_wrik(main.player_boat["parts"], actief, wrik, float(main.input_state.get("rudder", 0.0)), dt)

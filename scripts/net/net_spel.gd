@@ -127,7 +127,7 @@ func _ververs_lijst() -> void:
 	for id: int in net.spelers:
 		var s: Dictionary = net.spelers[id]
 		t += "[color=%s]■[/color] %s%s   " % [Color.html(KLEUREN[int(s["plek"]) % KLEUREN.size()]).lightened(0.35).to_html(false),
-			str(s["naam"]).replace("[", "[lb]"), " (jij)" if id == net.mijn_id else ""]
+			str(s["naam"]).replace("[", "[lb]"), (" (jij)" if id == net.mijn_id else "") + (" (Thor)" if int(net.thor_nu().get("stuurman", 0)) == id else "")]
 	if net.beheerder:
 		var a := NetProtocol.eigen_adressen()
 		var ts := NetProtocol.tailscale_adres()
@@ -298,6 +298,11 @@ func _uitslag_tekst(r: Dictionary, max_n: int) -> String:
 func _teken_kaart(doek: CanvasItem, midden: float, schaal: float) -> void:
 	if _props != null and not _baan.is_empty():
 		_props.draw_minimap(doek, midden, schaal)
+	var th := net.kijk_thor()
+	if not th.is_empty():
+		var pt := Vector2(midden + float(th["x"]) * schaal, midden + float(th["z"]) * schaal)
+		doek.draw_rect(Rect2(pt - Vector2(5, 5), Vector2(10, 10)), Color.WHITE)
+		doek.draw_rect(Rect2(pt - Vector2(3.8, 3.8), Vector2(7.6, 7.6)), ThorBuilder.ROOD)
 	for id: int in vloot:
 		var s := net.kijk(id)
 		if not s.is_empty():

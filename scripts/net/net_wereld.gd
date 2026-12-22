@@ -16,6 +16,16 @@ var windstand := 2
 ## id -> {phys, invoer: {tik: bytes}, laatste: Dictionary, laatste_tik, plek, resets, marge, stil}
 var boten := {}
 var _wind_straks := {}
+## Sleepboot Thor en de sleep erachter (scripts/physics/sleep.gd). Wie hem stuurt, heeft zolang geen vlet op het water.
+var met_thor := true        # bij een race ligt hij gewoon afgemeerd
+var thor := ThorPhysics.new()
+var sleep := Sleep.new()
+var stuurman := 0           # id van wie aan het stuurwiel staat, 0 = niemand
+var thor_vast := true       # afgemeerd op zijn ligplaats
+var thor_resets := 0
+var _thor_thuis := Vector3.ZERO     # x, z, yaw
+var _anker := Vector2.ZERO
+var _krachten: Array = []   # per sleeplijn: gemiddelde kracht op de voorste boot over de laatste stand
 
 
 func _init() -> void:
@@ -26,7 +36,14 @@ func _init() -> void:
 	env.fetch_cb = Callable(lake, "fetch_at")
 	env.golf_map_cb = Callable(lake, "update_golfgroei")
 	env.golf_at_cb = Callable(lake, "golf_at")
-	vast = MaasgroepSite.new(lake).obstacles()
+	var site := MaasgroepSite.new(lake)
+	vast = site.obstacles()
+	for l: Dictionary in site.berths:
+		if l["kind"] == "thor":
+			var w := site.to_world(float(l["a"]), float(l["d"]))
+			var wd := site.v * (l["dir"] as Vector2).x + site.u * (l["dir"] as Vector2).y
+			_thor_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
+	zet_thor_thuis()
 	zet_wind(env, lake, windstand, env.wind_base_from)
 
 
@@ -82,7 +99,138 @@ func nieuwe_boot(id: int) -> void:
 
 
 func weg(id: int) -> void:
+	if id == stuurman:
+		laat_thor(id)
+	sleep.los(id)
 	boten.erase(id)
+
+
+# ---------------------------------------------------------------- de Thor en de sleep
+
+## De vaste randen zonder de afgemeerde Thor: die rekent zelf mee, waar hij ook ligt.
+static func zonder_thor(randen: Array, plek: Vector2) -> Array:
+	return randen.filter(func(o: Dictionary) -> bool: return ((o["a"] + o["b"]) * 0.5 as Vector2).distance_to(plek) > 0.5)
+
+
+func zet_thor_thuis() -> void:
+	vast = zonder_thor(vast, Vector2(_thor_thuis.x, _thor_thuis.y))
+	sleep.links.clear()
+	thor.stop_engine()
+	thor.lever = 0.0
+	thor.rudder_cmd = 0.0
+	thor.rpm = 0.0
+	thor.reset_state(_thor_thuis.x, _thor_thuis.y, _thor_thuis.z)
+	thor_vast = true
+	thor_resets = (thor_resets + 1) & 0xFF
+
+
+## De Thor zonder schipper, vast in de haven (races).
+func thor_uit() -> void:
+	met_thor = false
+	zet_thor_thuis()
+	vast.append(thor.capsule())
+
+
+func neem_thor(id: int) -> bool:
+	if not met_thor or stuurman != 0 or not boten.has(id):
+		return false
+	sleep.los(id)
+	stuurman = id
+	thor_vast = false
+	boten[id]["laatste"]["lever"] = 0.0
+	boten[id]["laatste"]["motor"] = false
+	thor_resets = (thor_resets + 1) & 0xFF
+	return true
+
+
+## Stuurwiel loslaten: hij gaat voor anker waar hij is (of vast, als hij in zijn box ligt). De sleep blijft hangen.
+func laat_thor(id: int) -> void:
+	if id != stuurman:
+		return
+	stuurman = 0
+	thor.stop_engine()
+	thor.lever = 0.0
+	thor.rudder_cmd = 0.0
+	var b := thor.get_transform() * Vector3(3.5, 0.5, 0.0)
+	_anker = Vector2(b.x, b.z)
+	if sleep.links.is_empty() and Vector2(thor.pos.x - _thor_thuis.x, thor.pos.z - _thor_thuis.y).length() < 1.5 and thor.speed < 0.5 \
+			and absf(angle_difference(thor.yaw, _thor_thuis.z)) < 0.3:
+		zet_thor_thuis()
+	reset(id)
+
+
+func _vletten() -> Dictionary:
+	var uit := {}
+	for id: int in sleep.ids():
+		uit[id] = (boten[id]["phys"] as BoatPhysics).get_boat_transform()
+	return uit
+
+
+func haak_aan(id: int) -> bool:
+	if not met_thor or thor_vast or id == stuurman or not boten.has(id) or sleep.plek(id) >= 0:
+		return false
+	var p: BoatPhysics = boten[id]["phys"]
+	var punt := sleep.eind(thor.get_transform(), _vletten())
+	var boeg := p.get_boat_transform() * Sleep.BOEG
+	var v_punt := thor.forward() * thor.u + thor.starboard() * thor.v if sleep.links.is_empty() \
+		else (boten[sleep.links[-1]["id"]]["phys"] as BoatPhysics).get_world_velocity()
+	if not Sleep.kan(punt, boeg, Vector3(v_punt.x, 0, v_punt.z), Vector3(p.get_world_velocity().x, 0, p.get_world_velocity().z)):
+		return false
+	sleep.haak(id, punt.distance_to(boeg))
+	return sleep.plek(id) >= 0
+
+
+## Een vlet gooit zichzelf los; de schipper van de Thor gooit de hele sleep los.
+func gooi_los(id: int) -> void:
+	if id == stuurman:
+		if not sleep.links.is_empty():
+			sleep.los(sleep.links[0]["id"])
+	else:
+		sleep.los(id)
+
+
+## Vóór de boten: de kracht in elke sleeplijn, op beide boten.
+func _trek_sleep() -> void:
+	for id: int in boten:
+		boten[id]["phys"].trek = []
+	thor.trek = []
+	if sleep.links.is_empty():
+		_krachten = []
+	else:
+		var f := sleep.stap(thor.get_transform(), _vletten(), NetProtocol.TIK)
+		thor.trek = [[Sleep.BETING, f["thor"]]]
+		_krachten.resize(sleep.links.size())
+		var i := 0
+		for id: int in sleep.ids():
+			boten[id]["phys"].trek = [[Sleep.BOEG, f[id][0]], [Sleep.HEK, f[id][1]]]
+			var oud: Vector3 = _krachten[i] if _krachten[i] != null else Vector3.ZERO
+			_krachten[i] = oud.lerp(-(f[id][0] as Vector3), 1.0 / NetProtocol.STAND_ELKE)
+			i += 1
+	if stuurman == 0 and not thor_vast:
+		var b := thor.get_transform() * Vector3(3.5, 0.5, 0.0)
+		thor.trek.append([Vector3(3.5, 0.5, 0.0), Sleep.anker(b, _anker)])
+
+
+func _stap_thor(standen: Array) -> void:
+	if thor_vast:
+		return
+	if stuurman != 0:
+		stuur_thor(thor, boten[stuurman]["laatste"])
+	thor.obstacles = vast + stootranden(standen, 0)
+	thor.step(env, lake, NetProtocol.TIK)
+	if not thor.pos.is_finite() or not is_finite(thor.yaw):
+		zet_thor_thuis()
+		thor_vast = stuurman == 0
+
+
+## Bediening van de schipper op de Thor; server en speler doen hetzelfde.
+static func stuur_thor(t: ThorPhysics, inv: Dictionary) -> void:
+	t.lever = inv["lever"]
+	t.rudder_cmd = inv["rudder"]
+	if bool(inv["motor"]):
+		t.start_engine()
+	else:
+		t.stop_engine()
 
 
 ## Startplek nummer n: naast elkaar op halve wind, vrij van de wal, en 8 m uit elkaar.
@@ -109,6 +257,11 @@ func startplek(n: int) -> Dictionary:
 
 
 func reset(id: int) -> void:
+	if id == stuurman:
+		zet_thor_thuis()
+		thor_vast = false
+		return
+	sleep.los(id)
 	var b: Dictionary = boten[id]
 	# een plek waar nu niemand ligt; de eigen plek eerst
 	var keus := startplek(b["plek"])
@@ -117,7 +270,7 @@ func reset(id: int) -> void:
 		var vrij := true
 		for ander: int in boten:
 			var q: Vector3 = boten[ander]["phys"].pos
-			if ander != id and Vector2(q.x - s["x"], q.z - s["z"]).length() < 6.0:
+			if ander != id and ander != stuurman and Vector2(q.x - s["x"], q.z - s["z"]).length() < 6.0:
 				vrij = false
 		if vrij:
 			keus = s
@@ -172,8 +325,13 @@ func stap() -> void:
 	var werk := []
 	var standen := []
 	for id: int in boten:
+		if id == stuurman:
+			continue
 		var p: BoatPhysics = boten[id]["phys"]
 		standen.append([id, p.pos, p.get_forward_xz(), p.get_forward_xz() * p.u - p.get_right_xz() * p.v])
+	if met_thor:
+		_trek_sleep()
+	var rand_thor := [thor.capsule()] if met_thor else []
 	for id: int in boten:
 		var b: Dictionary = boten[id]
 		var wacht: Dictionary = b["invoer"]
@@ -188,6 +346,7 @@ func stap() -> void:
 				b["laatste"]["sheet"] = 1.0
 				b["laatste"]["jib_sheet"] = 1.0
 				b["laatste"]["rudder"] = 0.0
+				b["laatste"]["lever"] = 0.0
 		# hoeveel stappen vooruit hebben we bediening? de speler stelt daar zijn klok op bij
 		var nieuwste := int(b["laatste_tik"])
 		for t: int in wacht.keys():
@@ -196,7 +355,9 @@ func stap() -> void:
 			else:
 				nieuwste = maxi(nieuwste, t)
 		b["marge"] = nieuwste - tik
-		b["phys"].obstacles = stootranden(standen, id)
+		if id == stuurman:
+			continue
+		b["phys"].obstacles = stootranden(standen, id) + rand_thor
 		b["phys"].fleet = vloot(standen, id)
 		werk.append(b)
 	if werk.size() > 1:
@@ -204,7 +365,11 @@ func stap() -> void:
 		WorkerThreadPool.wait_for_group_task_completion(g)
 	elif werk.size() == 1:
 		_stap_boot(werk[0])
+	if met_thor:
+		_stap_thor(standen)
 	for id: int in boten:
+		if id == stuurman:
+			continue
 		var p: BoatPhysics = boten[id]["phys"]
 		if p.pos.y < -3.0 or not p.pos.is_finite() or not is_finite(p.yaw):
 			reset(id)
@@ -216,13 +381,20 @@ func _stap_boot(b: Dictionary) -> void:
 
 func pak_standen() -> PackedByteArray:
 	var b := PackedByteArray()
-	b.resize(6 + boten.size() * NetProtocol.STAND_BYTES)
+	var n := boten.size() - int(stuurman != 0)      # wie de Thor stuurt, heeft geen vlet op het water
+	b.resize(7 + n * NetProtocol.STAND_BYTES)
 	b.encode_u8(0, NetProtocol.STAND)
 	b.encode_u32(1, tik)
-	b.encode_u8(5, boten.size())
+	b.encode_u8(5, n)
 	var o := 6
 	for id: int in boten:
+		if id == stuurman:
+			continue
 		var x: Dictionary = boten[id]
 		NetProtocol.pak_stand(b, o, id, x["resets"], x["marge"], NetProtocol.stand_van(x["phys"]))
 		o += NetProtocol.STAND_BYTES
+	b.encode_u8(o, int(met_thor))
+	if met_thor:
+		b.append_array(NetProtocol.pak_thor(stuurman, thor_resets, boten[stuurman]["marge"] if stuurman != 0 else 0, thor_vast,
+			NetProtocol.thor_stand_van(thor), sleep, _krachten))
 	return b

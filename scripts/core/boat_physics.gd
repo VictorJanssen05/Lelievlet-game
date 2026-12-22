@@ -168,6 +168,8 @@ var obstacles: Array = []
 ## Vaste obstakels van de wereld (kademuren, steigers en afgemeerde boten bij Maasgroep 18,
 ## uit MaasgroepSite.obstacles()). Zelfde formaat als `obstacles`; parkoersen laten deze staan.
 var static_obstacles: Array = []
+## Lijnen die aan de boot trekken (sleeplijn, anker): [[punt boot-lokaal, kracht wereld in N], ...]
+var trek: Array = []
 ## Andere zeilboten in de buurt, [{x, z, yaw}] in de Godot-wereld. Hun zeilen verstoren de wind die jouw
 ## zeilen voelen (Gentry 1971: lijboeg, vuile wind, voor de boeg; P4Fleet). Leeg = vrije wind.
 var fleet: Array = []
@@ -1284,6 +1286,18 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		fy_tot += f_port
 		n_tot += rel.y * f_w.x - rel.x * f_w.y
 	in_contact = touching
+
+	# ---- 9c. Sleeplijn en anker: kracht op het punt waar de lijn vastzit ----
+	for l: Array in trek:
+		var f_lijn: Vector3 = l[1]
+		var m_lijn := (basis * ((l[0] as Vector3) - cg_l)).cross(f_lijn)
+		var m_boot := basis_inv * m_lijn
+		fx_tot += f_lijn.dot(fwd)
+		fy_tot += f_lijn.dot(port)
+		k_tot += m_boot.x
+		n_tot += m_lijn.y
+		m_pitch += m_boot.z
+		rudder_vertical += f_lijn.y
 
 	# ---- 10. Integrate 6-DOF Equations of Motion ----
 	m_x = mass * (1.0 + float(d_cfg["toegevoegde_massa_vooruit"]))

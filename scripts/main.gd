@@ -326,6 +326,12 @@ func _ready() -> void:
 		net_spel = NetSpel.new()
 		add_child(net_spel)
 		net_spel.setup(self, net)
+		if net.soort != "race":      # sleepboot Thor: iedereen kan hem varen en vletten slepen
+			thor = ThorMode.new()
+			add_child(thor)
+			if not thor.setup(self):
+				thor.queue_free()
+				thor = null
 	else:
 		course_mode = CourseMode.new()
 		add_child(course_mode)
@@ -513,7 +519,7 @@ func terug_naar_start() -> void:
 		course_mode.restart()
 	elif walker != null and walker.on_foot:
 		walker.start_on_jetty()
-	elif in_vlet():
+	elif in_vlet() or (net_spel != null and op_schip()):
 		_reset_boat()
 
 
@@ -527,6 +533,8 @@ func menu_regels() -> Array:
 			uit.append(["Wedstrijd opnieuw" if mode_banner != null and mode_banner.clock != null else ("Terug naar de start" if in_vlet() else "Terug naar de steiger"), terug_naar_start])
 		if course_mode != null and mode_banner == null:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
+	if net_spel != null and thor != null:
+		uit.append(["Terug in je vlet" if thor.driving else "Naar de sleepboot Thor", net.vraag_thor.bind(not thor.driving)])
 	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
 	return uit
 
@@ -575,7 +583,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if op_schip() and schip_nu().handle_key(event):
 			return
-		if thor != null and thor.aan_boord and thor.handle_key(event):
+		if thor != null and (thor.aan_boord or net != null or (thor.aangehaakt() and Toetsen.code(event) == KEY_9)) and thor.handle_key(event):
 			return
 		if tender != null and tender.handle_key(event):
 			return
@@ -667,7 +675,7 @@ func _boot_toetsen(dt: float) -> void:
 
 	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem
 	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
-	var los := walker == null or walker.moor == null
+	var los := (walker == null or walker.moor == null) and not (thor != null and thor.aangehaakt())
 	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) + Pad.gas, 0.0, 1.0) if gestreken and los else 0.0
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
@@ -742,7 +750,7 @@ func _process(delta: float) -> void:
 
 	# Fixed-timestep 60 Hz physics stepping (3D VLM + FSI Cloth + 3D Hull Hydrostatics)
 	if net_spel != null:
-		net.werk_bij(phys)
+		net.werk_bij(phys, thor.ship if thor != null else null)
 	else:
 		phys.fleet = world_builder.ai_fleet()   # vuile wind en lijboeg van de AI-boten
 	acc += dt * (net.tempo if net_spel != null else 1.0)
@@ -750,8 +758,13 @@ func _process(delta: float) -> void:
 		acc = 0.0   # wachten op de eerste stand van de server
 	var steps := 0
 	while acc >= FIXED_DT and steps < 4:
-		last_out = phys.step(net.voor_stap(input_state, env, lake, phys) if net_spel != null else input_state, env, lake, FIXED_DT)
+		var aan_thor := net_spel != null and thor != null and net.op_thor()      # dan ligt je vlet niet op het water
+		var inv := input_state
 		if net_spel != null:
+			inv = net.voor_stap(thor.bediening() if aan_thor else input_state, env, lake, phys, thor.ship if thor != null else null)
+		if not aan_thor or last_out.is_empty():
+			last_out = phys.step(inv, env, lake, FIXED_DT)
+		if net_spel != null and not aan_thor:
 			net.na_stap(phys)
 		if phys4 != null:
 			last_out = phys4.step(input_state, env, lake, FIXED_DT)
@@ -762,6 +775,8 @@ func _process(delta: float) -> void:
 			wachtschip.physics(FIXED_DT)
 		if thor != null:
 			thor.physics(FIXED_DT)
+			if aan_thor:
+				net.na_stap(phys, thor.ship)
 		env.sim_time += FIXED_DT
 		sim_t += FIXED_DT
 		acc -= FIXED_DT

@@ -6,6 +6,10 @@ extends Node
 ## Te voet aan boord: E = deur open/dicht · Enter bij het stuurwiel = sturen.
 ## Aan het stuurwiel: W/S handel · Q neutraal · A/D stuurwiel · E motor · L trossen · Spatie hoorn · C camera
 ## ("Aan boord" = door de ogen van de stuurman) · Enter = stuurwiel loslaten en rondlopen.
+##
+## Slepen (Sleep, SleepBeeld): een vlet dicht bij de beting, of bij de achterste vlet van de sleep, haakt aan met 9.
+## Samen zeilen: de server rekent de Thor en de sleep uit. Enter in je vlet = overstappen op de Thor, Enter aan het
+## stuurwiel = terug in je vlet. Rijdt een ander, dan zie je hem hier varen.
 
 const LEVER_RATE := 0.6
 const WHEEL_RATE := 1.0
@@ -32,6 +36,12 @@ var _hoorn := false
 var _t := 0.0
 var _thuis := Vector3.ZERO
 var _lijnen := Node3D.new()
+
+var net: NetClient = null         # samen zeilen; null = alleen
+var sleep := Sleep.new()          # alleen varen: je eigen vlet kan erachter
+var beeld := SleepBeeld.new()
+var _wie := -1                    # samen zeilen: wie de Thor nu stuurt
+var _naam: Label3D
 
 var _hud: CanvasLayer
 var _info: Label
@@ -65,6 +75,21 @@ func setup(m: Node) -> bool:
 	driver.visible = false
 	node.add_child(driver)
 	_build_lijnen(sb)
+	add_child(beeld)
+	beeld.setup()
+	net = main.net
+	if net != null:
+		main.phys.static_obstacles = NetWereld.zonder_thor(obs, c)
+		_obst_i = -1
+		net.gemeld.connect(_flash)
+		_naam = Label3D.new()
+		_naam.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_naam.font_size = 40
+		_naam.outline_size = 12
+		_naam.pixel_size = 0.0009
+		_naam.fixed_size = true
+		_naam.position = Vector3(0.0, 4.2, 0.0)
+		node.add_child(_naam)
 	_build_hud()
 	_build_sound()
 	return true
@@ -185,6 +210,15 @@ func aanwijzing() -> Dictionary:
 # ------------------------------------------------------------------ invoer
 func handle_key(ev: InputEventKey) -> bool:
 	var code := Toetsen.code(ev)
+	if net != null:
+		if code == KEY_9 or (code == KEY_L and driving) or (code == KEY_ENTER and kan_aanhaken()):
+			_haak_wissel()
+			return true
+		if code == KEY_ENTER:
+			net.vraag_thor(not driving)
+			return true
+		if not driving:
+			return false
 	if not driving:
 		if code != KEY_ENTER or not aan_boord:
 			return false
@@ -207,6 +241,8 @@ func handle_key(ev: InputEventKey) -> bool:
 				_flash("De diesel loopt" if ship.start_engine() else "Eerst de handel in neutraal (Q), dan starten")
 		KEY_L:
 			_trossen()
+		KEY_9:
+			_haak_wissel()
 		_:
 			return code in [KEY_F, KEY_Z, KEY_7, KEY_8, KEY_K, KEY_SPACE, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_U]
 	return true
@@ -214,9 +250,10 @@ func handle_key(ev: InputEventKey) -> bool:
 
 func _neem_wiel() -> void:
 	var w: Walker = main.walker
-	w.on_foot = false
-	w.away = true
-	w.sailor.visible = false
+	if net == null:
+		w.on_foot = false
+		w.away = true
+		w.sailor.visible = false
 	aan_boord = false
 	driving = true
 	_hud.visible = true
@@ -235,6 +272,8 @@ func _los_wiel() -> void:
 	driver.visible = false
 	_hud.visible = false
 	main.hud.visible = true
+	if net != null:
+		return
 	var w: Walker = main.walker
 	w.away = false
 	w._to_foot(ship.get_transform() * ThorBuilder.STUURPLEK, PI * 0.5 - ship.yaw)
@@ -259,6 +298,154 @@ func _trossen() -> void:
 		_flash("Trossen vast")
 
 
+# ------------------------------------------------------------------ slepen
+## Bediening zoals hij naar de server gaat.
+func bediening() -> Dictionary:
+	return {"rudder": ship.rudder_cmd, "lever": ship.lever, "motor": ship.running}
+
+
+## [transform van de laatste boot in de sleep, is dat de Thor zelf?]
+func _staart() -> Array:
+	var l := net.lijnen() if net != null else sleep.links
+	if l.is_empty():
+		return [node.transform, true]
+	return [_vlet_xf(l[-1]["id"]), false]
+
+
+func _vlet_xf(id: Variant) -> Transform3D:
+	if net != null and int(id) != net.mijn_id and main.net_spel.vloot.has(int(id)):
+		return (main.net_spel.vloot[int(id)]["groep"] as Node3D).transform
+	return main.phys.get_boat_transform()
+
+
+func aangehaakt() -> bool:
+	return net.in_sleep(net.mijn_id) >= 0 if net != null else sleep.plek("vlet") >= 0
+
+
+## Ligt je vlet dicht genoeg bij het eind van de sleep? (De server controleert ook de snelheid.)
+func kan_aanhaken() -> bool:
+	if moored or aangehaakt() or (net != null and (driving or net.thor_nu().is_empty())):
+		return false
+	var s := _staart()
+	var punt: Vector3 = (s[0] as Transform3D) * (Sleep.BETING if s[1] else Sleep.HEK)
+	var boeg: Vector3 = main.phys.get_boat_transform() * Sleep.BOEG
+	return Sleep.kan(punt, boeg, Vector3.ZERO, Vector3.ZERO)
+
+
+func _haak_wissel() -> void:
+	if net != null:
+		if aangehaakt() or (driving and not net.lijnen().is_empty()):
+			net.vraag_haak(false)
+		elif kan_aanhaken():
+			net.vraag_haak(true)
+		elif not driving:
+			_flash("Vaar eerst tot vlak achter de Thor, of achter de laatste vlet van de sleep")
+		return
+	if aangehaakt():
+		sleep.los("vlet")
+		main.phys.trek = []
+		_flash("Sleep losgegooid")
+	elif not kan_aanhaken():
+		_flash("Je vlet ligt te ver weg: leg de Thor er vlak voor")
+	elif not Sleep.kan(Vector3.ZERO, Vector3.ZERO, ship.forward() * ship.u + ship.starboard() * ship.v, main.phys.get_world_velocity() * Vector3(1, 0, 1)):
+		_flash("Vaar even hard als de vlet, dan kan de lijn over")
+	else:
+		var punt := ship.get_transform() * Sleep.BETING
+		sleep.haak("vlet", punt.distance_to(main.phys.get_boat_transform() * Sleep.BOEG))
+		main.walker.moor = null
+		main.input_state["main_hoist"] = 0.0
+		main.input_state["jib_hoist"] = 0.0
+		_flash("Je vlet hangt achter de Thor. 9 = losgooien")
+
+
+## Alleen varen: je eigen, onbemande vlet achter de Thor. Het roer hangt los, dus hij kan gaan slingeren.
+func _sleep_alleen(dt: float) -> void:
+	ship.trek = []
+	if not aangehaakt():
+		return
+	if main.walker.moor != null:
+		sleep.los("vlet")
+		main.phys.trek = []
+		return
+	var f := sleep.stap(ship.get_transform(), {"vlet": main.phys.get_boat_transform()}, dt)
+	main.phys.trek = [[Sleep.BOEG, f["vlet"][0]]]
+	if main.walker.on_foot or driving:
+		main.input_state["free_helm"] = true
+	if not moored:
+		ship.trek = [[Sleep.BETING, f["thor"]]]
+
+
+## Samen zeilen: de Thor zoals de server hem ziet, en wisselen van stuurman.
+func _net_beeld(dt: float) -> void:
+	var s := net.kijk_thor()
+	if s.is_empty():
+		return
+	var wie := int(net.thor_nu()["stuurman"])
+	moored = bool(net.thor_nu()["vast"])
+	if wie != _wie:
+		_wie = wie
+		var ik := wie == net.mijn_id
+		if ik and not driving:
+			ship.stop_engine()
+			ship.lever = 0.0
+			ship.rudder_cmd = 0.0
+			ship.rpm = 0.0
+			_neem_wiel()
+			_flash("Jij stuurt de Thor. E = motor starten, W = vooruit, A/D = sturen. Enter = terug in je vlet")
+		elif driving and not ik:
+			_los_wiel()
+		driver.visible = wie > 0
+		_naam.text = ""
+		if wie > 0 and net.spelers.has(wie):
+			driver.set_look(Sailor.clean_look(net.spelers[wie].get("look", {})))
+			_naam.text = "" if ik else "Thor: " + str(net.spelers[wie]["naam"])
+		main.player_boat["group"].visible = not ik
+		main.net_spel._ververs_lijst()
+	if not driving:
+		NetProtocol.zet_thor(ship, s)
+		ship.lever = s["lever"]
+		ship.running = bool(s["motor"])
+		ship.gear = 0 if absf(ship.lever) < ThorPhysics.NEUTRAL else int(signf(ship.lever))
+		ship.prop_n = ship.rpm / 60.0 / ThorPhysics.GEAR * ship.gear
+		_draai = fposmod(_draai + ship.prop_n * TAU * ThorPhysics.PROP_HAND * dt, TAU)
+
+
+func _sleep_tekst() -> String:
+	var l := net.lijnen() if net != null else sleep.links
+	if l.is_empty():
+		return ""
+	var f := (l[0]["f"] as Vector3).length() if net != null else float(l[0]["f"])
+	return "  ·  sleep: %d %s, %.1f kN" % [l.size(), "vlet" if l.size() == 1 else "vletten", f / 1000.0]
+
+
+func _sleep_beeld() -> void:
+	var uit := []
+	var van := node.transform
+	var thor_ := true
+	for l: Dictionary in (net.lijnen() if net != null else sleep.links):
+		var naar := _vlet_xf(l["id"])
+		uit.append({"van": van, "thor": thor_, "naar": naar, "lang": l["lang"], "f": (l["f"] as Vector3).length() if net != null else l["f"]})
+		van = naar
+		thor_ = false
+	beeld.teken(uit, main.env)
+	var toets := " (%s)" % Toetsen.naam("losgooien")
+	var in_vlet: bool = main.in_vlet()
+	if in_vlet and aangehaakt():
+		var op := float(main.input_state["main_hoist"]) > 0.5 or float(main.input_state["jib_hoist"]) > 0.5
+		beeld.bord("In de sleep. " + ("Strijk je zeilen." if op else "Stuur netjes achter je voorganger aan." if float(main.input_state["board"]) < 0.5 else "Zwaard omhoog sleept rustiger (%s)." % Toetsen.naam("zwaard")),
+			[["Losgooien" + toets, _haak_wissel]] + ([["Zeilen strijken", _strijk]] if op else []))
+	elif (in_vlet or (net == null and driving)) and kan_aanhaken():
+		beeld.bord("", [["Aanhaken" + toets, _haak_wissel]])
+	else:
+		beeld.bord("", [])
+
+
+func _strijk() -> void:
+	main.input_state["main_hoist"] = 0.0
+	main.input_state["jib_hoist"] = 0.0
+	_flash("Zeilen strijken")
+
+
 ## Ligt er een steiger of kant binnen 1 m van de romp?
 func _naast_kant() -> bool:
 	for pt: Vector2 in ship._omtrek:
@@ -274,6 +461,8 @@ func _naast_kant() -> bool:
 # ------------------------------------------------------------------ elke physics-stap (60 Hz)
 func physics(dt: float) -> void:
 	_t += dt
+	if net != null and not net.op_thor():
+		return
 	_hoorn = false
 	if driving:
 		var lv := Pad.gas - Pad.rem
@@ -289,6 +478,12 @@ func physics(dt: float) -> void:
 		ship.rudder_cmd = clampf(ship.rudder_cmd + clampf(st, -1.0, 1.0) * WHEEL_RATE * dt, -1.0, 1.0)
 		_hoorn = Toetsen.ingedrukt("schip_hoorn")
 	var ph = main.phys
+	if net != null:                       # samen zeilen: vooruitrekenen, de server heeft het laatste woord
+		NetWereld.stuur_thor(ship, NetProtocol.lees_invoer(NetProtocol.pak_invoer(bediening())))
+		ship.step(main.env, main.lake, dt)
+		_draai = fposmod(_draai + ship.prop_n * TAU * ThorPhysics.PROP_HAND * dt, TAU)
+		return
+	_sleep_alleen(dt)
 	if moored:
 		# vast aan de trossen: de motor mag draaien, het schip blijft liggen en deint een beetje
 		var p := ship.pos
@@ -323,18 +518,22 @@ func physics(dt: float) -> void:
 
 # ------------------------------------------------------------------ elke frame
 func update_visual(dt: float) -> void:
+	if net != null:
+		_net_beeld(dt)
 	deur_f = move_toward(deur_f, 1.0 if deur_open else 0.0, dt * 1.8)
 	node.transform = ship.get_transform()
 	bouw.toon(ship.rudder, ship.lever, ship.rpm, ship.yaw, deur_f, _draai)
 	_lijnen.visible = moored and Vector2(ship.pos.x - _thuis.x, ship.pos.z - _thuis.z).length() < 0.4 and absf(angle_difference(ship.yaw, _thuis.y)) < 0.05
-	if driving:
+	if driving or _wie > 0:
 		_pose_driver()
+	if driving:
 		_update_hud()
+	_sleep_beeld()
 	_feed_sound()
 
 
 func _pose_driver() -> void:
-	driver.visible = main.cam_mode != 2
+	driver.visible = main.cam_mode != 2 or not driving
 	driver.pose({"mode": "stand", "t": _t})
 	driver.position = ThorBuilder.STUURPLEK
 	driver.rotation = Vector3.ZERO
@@ -394,8 +593,10 @@ func _update_hud() -> void:
 	var roer := rad_to_deg(ship.rudder)
 	var roer_s := "midden" if absf(roer) < 1.0 else "%d° %s" % [int(absf(roer)), "SB" if roer > 0.0 else "BB"]
 	var motor := "%d tpm" % int(round(ship.rpm / 10.0) * 10.0) if ship.running else "motor uit"
-	_info.text = "%s  ·  handel %s  ·  roer %s  ·  %.1f km/u  ·  koers %03d°%s" % [motor, handel_tekst(), roer_s, ship.speed * 3.6, int(ship.compass_deg()), "  ·  VAST" if moored else ""]
+	_info.text = "%s  ·  handel %s  ·  roer %s  ·  %.1f km/u  ·  koers %03d°%s" % [motor, handel_tekst(), roer_s, ship.speed * 3.6, int(ship.compass_deg()), "  ·  VAST" if moored else _sleep_tekst()]
 	_hint.text = "%s/%s handel · %s neutraal · %s/%s stuurwiel · %s motor · %s trossen · %s hoorn · %s camera · %s stuurwiel loslaten" % ["schip_vooruit", "schip_achteruit", "schip_neutraal", "schip_bb", "schip_sb", "schip_motor", "schip_trossen", "schip_hoorn", "camera", "instappen"].map(Toetsen.naam)
+	if _sleep_tekst() != "":
+		_hint.text += " · %s sleep losgooien" % Toetsen.naam("losgooien")
 
 
 func _flash(txt: String) -> void:

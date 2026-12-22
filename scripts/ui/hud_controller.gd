@@ -362,9 +362,13 @@ func _hint_tekst() -> String:
 		return "%s  menu     %s  alle knoppen" % [Pad.naam(JOY_BUTTON_START), Pad.naam(JOY_BUTTON_BACK)]
 	var n := func(id: String) -> String: return Toetsen.naam(id)
 	var t := ""
+	var net := NetClient.huidig(get_tree())
 	if keuze == 2 or _hint_t > 0.0:
 		if _aan_boord:
-			t = "%s %s  sturen\n%s %s  grootschoot aan / los\n%s %s  fokkenschoot aan / los\n%s  uitstappen bij de kant\n" % [n.call("roer_bb"), n.call("roer_sb"), n.call("groot_aan"), n.call("groot_vier"), n.call("fok_aan"), n.call("fok_vier"), n.call("instappen")]
+			t = "%s %s  sturen\n%s %s  grootschoot aan / los\n%s %s  fokkenschoot aan / los\n%s  %s\n" % [n.call("roer_bb"), n.call("roer_sb"), n.call("groot_aan"), n.call("groot_vier"), n.call("fok_aan"), n.call("fok_vier"), n.call("instappen"),
+				"uitstappen bij de kant" if net == null else "naar de sleepboot Thor"]
+			if net != null and net.soort == "race":
+				t = t.left(t.rfind("\n", t.length() - 2) + 1)      # race: geen Thor
 		else:
 			t = "%s %s %s %s  lopen\n%s  rennen\n%s  in je boot stappen\n" % [n.call("loop_voor"), n.call("loop_links"), n.call("loop_achter"), n.call("loop_rechts"), n.call("rennen"), n.call("instappen")]
 	return t + "%s  boordpaneel     Esc  menu" % n.call("boordpaneel")

@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 3
+const VERSIE := 4
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -18,7 +18,7 @@ const NAAM_MAX := 14
 const MAX_BERICHT := 4096          # bytes; alles wat groter is wordt weggegooid
 
 ## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT. Server -> speler: de rest.
-enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE }
+enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING }
 
 const KANAAL_VAST := 0             # moet aankomen, op volgorde
 const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo
@@ -30,6 +30,13 @@ const FOK := ["normal", "bak", "los", "sb", "bb"]   # sb/bb: die schoot is aan, 
 const STAND_FLOATS := ["x", "y", "z", "yaw", "pitch", "phi", "u", "v", "r", "p", "vy", "q"]
 const STAND_KLEIN := ["boom", "jib", "rudder", "board", "main_hoist", "jib_hoist"]   # x 10000 in 16 bits
 const STAND_BYTES := 75
+
+## Achter de boten in een STAND: [is er een Thor? u8], en zo ja de Thor zelf en de sleep: [aantal u8][per lijn: id van
+## de vlet s32, lengte in cm u16, kracht op de voorste boot x y z in N s16]
+const THOR_FLOATS := ["x", "z", "yaw", "u", "v", "r", "heave", "roll", "pitch", "_roll_v", "_pitch_v", "_heave_v"]
+const THOR_KLEIN := ["rudder", "rudder_cmd", "lever"]
+const THOR_BYTES := 63
+const LIJN_BYTES := 12
 
 
 
@@ -80,7 +87,8 @@ static func pak_invoer(st: Dictionary) -> PackedByteArray:
 			float(st.get("jib_hoist", 1.0)) > 0.5, bool(st.get("auto_hike", true)), bool(st.get("bailing", false)),
 			bool(st.get("free_helm", false))][i]
 		vlag |= int(aan) << i
-	b.encode_u8(18, vlag)
+	b.encode_u8(18, vlag | (int(bool(st.get("motor", false))) << 6))   # motor en handel: alleen aan het stuur van de Thor
+	b.encode_s8(19, int(round(clampf(_getal(st.get("lever", 0.0)), -1.0, 1.0) * 127.0)))
 	return b
 
 
@@ -103,6 +111,8 @@ static func lees_invoer(b: PackedByteArray, o: int = 0) -> Dictionary:
 		"jib_hoist": float((vlag >> 2) & 1),
 		"auto_hike": bool((vlag >> 3) & 1),
 		"bailing": bool((vlag >> 4) & 1),
+		"motor": bool((vlag >> 6) & 1),
+		"lever": maxf(-1.0, b.decode_s8(o + 19) / 127.0),
 		"free_helm": bool((vlag >> 5) & 1),   # helmstok losgelaten: het roer zoekt zelf zijn stand
 	}
 
@@ -169,6 +179,73 @@ static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
 	s["flap"] = b.decode_u8(k + 5) / 255.0
 	s["jflap"] = b.decode_u8(k + 6) / 255.0
 	s["jib_f"] = float(b.decode_u16(k + 7))
+	return s
+
+
+# ---------------------------------------------------------------- de Thor en de sleep
+
+static func thor_stand_van(t: ThorPhysics) -> Dictionary:
+	var s := {"x": t.pos.x, "z": t.pos.z, "yaw": wrapf(t.yaw, -PI, PI), "rpm": t.rpm, "motor": t.running}
+	for n: String in THOR_FLOATS.slice(3) + THOR_KLEIN:
+		s[n] = t.get(n)
+	return s
+
+
+static func zet_thor(t: ThorPhysics, s: Dictionary) -> void:
+	t.pos = Vector3(s["x"], 0.0, s["z"])
+	t.yaw = s["yaw"]
+	t.rpm = s["rpm"]
+	for n: String in THOR_FLOATS.slice(3) + ["rudder"]:
+		t.set(n, s[n])
+	t.speed = Vector2(t.u, t.v).length()
+
+
+static func pak_thor(stuurman: int, resets: int, marge: int, vast: bool, s: Dictionary, sleep: Sleep, krachten: Array) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(THOR_BYTES + 1 + sleep.links.size() * LIJN_BYTES)
+	b.encode_s32(0, stuurman)
+	b.encode_u8(4, resets & 0xFF)
+	b.encode_s8(5, clampi(marge, -127, 127))
+	b.encode_u8(6, int(vast) | (int(bool(s["motor"])) << 1))
+	b.encode_u16(7, int(clampf(s["rpm"], 0.0, 65535.0)))
+	var k := 9
+	for n: String in THOR_FLOATS:
+		b.encode_float(k, float(s[n]))
+		k += 4
+	for n: String in THOR_KLEIN:
+		b.encode_s16(k, int(round(clampf(float(s[n]), -3.2, 3.2) * 10000.0)))
+		k += 2
+	b.encode_u8(k, sleep.links.size())
+	k += 1
+	for i in sleep.links.size():
+		b.encode_s32(k, sleep.links[i]["id"])
+		b.encode_u16(k + 4, int(float(sleep.links[i]["lang"]) * 100.0))
+		var f: Vector3 = krachten[i] if i < krachten.size() else Vector3.ZERO
+		for a in 3:
+			b.encode_s16(k + 6 + a * 2, int(clampf(f[a], -32767.0, 32767.0)))
+		k += LIJN_BYTES
+	return b
+
+
+## {} als het niet klopt. "lijnen": [{id, lang, f: Vector3}], van voor naar achter.
+static func lees_thor(b: PackedByteArray, o: int) -> Dictionary:
+	if b.size() < o + THOR_BYTES + 1 or b.size() != o + THOR_BYTES + 1 + b.decode_u8(o + THOR_BYTES) * LIJN_BYTES:
+		return {}
+	var vlag := b.decode_u8(o + 6)
+	var s := {"stuurman": b.decode_s32(o), "resets": b.decode_u8(o + 4), "marge": b.decode_s8(o + 5), "vast": bool(vlag & 1),
+		"motor": bool(vlag & 2), "rpm": float(b.decode_u16(o + 7)), "lijnen": []}
+	var k := o + 9
+	for n: String in THOR_FLOATS:
+		s[n] = b.decode_float(k)
+		k += 4
+	for n: String in THOR_KLEIN:
+		s[n] = b.decode_s16(k) / 10000.0
+		k += 2
+	k += 1
+	while k < b.size():
+		s["lijnen"].append({"id": b.decode_s32(k), "lang": b.decode_u16(k + 4) / 100.0,
+			"f": Vector3(b.decode_s16(k + 6), b.decode_s16(k + 8), b.decode_s16(k + 10))})
+		k += LIJN_BYTES
 	return s
 
 

@@ -5,7 +5,9 @@ extends RefCounted
 ##
 ## Uit het 3D-model (data/thor.bin, tools/build_thor.py): waterverplaatsing, spanten (oppervlak, breedte, diepte),
 ## roerblad (0,54 x 0,70 m), schroef (3 bladen, 0,51 m, spoed 0,33 m) en de plek van alles.
-## Aannames (niet op te meten): motor ~22 kW (30 pk) bij 2700 tpm, keerkoppeling 2,6 : 1, zwaartepunt 0,15 m boven water.
+## Motor: ~43 pk (32 kW) bij 2700 tpm (opgave van de groep: 40 a 45 pk). Aannames: keerkoppeling 2,6 : 1, zwaartepunt
+## 0,15 m boven water. De schroef is groot met weinig spoed (werkschroef): los varend houdt de regulateur de motor op
+## toeren en is er vermogen over; pas met een sleep erachter trekt hij alle 43 pk weg (~4,6 kN aan de beting).
 ##
 ## Zes bewegingen: vooruit, opzij, draaien (krachten), rollen, stampen, deinen (veer van het water, met demping).
 ##  - Weerstand: wrijving (ITTC-57) + golfweerstand naar het getal van Froude. Die loopt vanaf ~10 km/u steil op: een
@@ -42,7 +44,7 @@ const FN_TAB := [0.0, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.425, 0.45, 0.475, 0.
 const RR_TAB := [0.0, 0.0003, 0.0008, 0.0020, 0.0050, 0.0115, 0.0240, 0.0340, 0.0450, 0.0560, 0.0660, 0.0800, 0.0900]
 
 const RPM_TAB := [500.0, 800.0, 1200.0, 1600.0, 2000.0, 2400.0, 2700.0, 2900.0]
-const NM_TAB := [55.0, 74.0, 85.0, 89.0, 87.0, 83.0, 78.0, 0.0]
+const NM_TAB := [79.0, 106.0, 121.0, 127.0, 124.0, 118.0, 112.0, 0.0]
 const RPM_IDLE := 750.0
 const RPM_MAX := 2700.0
 const RPM_STALL := 380.0
@@ -105,10 +107,13 @@ var roll := 0.0                   # rad, + = stuurboord omhoog
 var pitch := 0.0                  # rad, + = boeg omhoog
 var heave := 0.0
 var obstacles: Array = []
+var trek: Array = []              # lijnen aan de boot: [[punt boot-lokaal, kracht wereld in N], ...]
 var impact_count := 0
 var last_impact := 0.0
 var spanten: Array = []           # [x, oppervlak, breedte, diepte, drukpunt] uit het model
 var _touch := false
+var _m_rol_lijn := 0.0
+var _m_stamp_lijn := 0.0
 var _roll_v := 0.0
 var _pitch_v := 0.0
 var _heave_v := 0.0
@@ -172,7 +177,8 @@ func capsule() -> Dictionary:
 	var f := Vector2(cos(yaw), -sin(yaw))
 	var c := Vector2(pos.x, pos.z) + f * X_MID
 	var half := LOA * 0.5 - BEAM * 0.5
-	return {"a": c - f * half, "b": c + f * half, "r": BEAM * 0.5}
+	var w := forward() * u + starboard() * v
+	return {"a": c - f * half, "b": c + f * half, "r": BEAM * 0.5, "v": Vector2(w.x, w.z)}
 
 
 static func _tabel(xs: Array, ys: Array, x: float) -> float:
@@ -316,9 +322,24 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 		last_impact = bots["klap"]
 	_touch = bots["raak"]
 
-	var fx: float = (1.0 - THRUST_DED) * thrust - r_hull + x_rud + 0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx + float(bots["x"])
-	var fy: float = y_hull + y_rud + y_walk + y_w + float(bots["y"])
-	var nz: float = n_hull + n_rud + y_walk * PROP_X + y_w * WIND_X_CE + float(bots["n"])
+	# Sleeplijn en anker. De beting staat achter het zwaartepunt en hoog: een lijn die dwars trekt, helt de boot, en
+	# hij laat het achterschip vrij zwaaien (daarom staat een sleephaak niet helemaal achterop).
+	var x_t := 0.0; var y_t := 0.0; var n_t := 0.0
+	_m_rol_lijn = 0.0; _m_stamp_lijn = 0.0
+	for l: Array in trek:
+		var p: Vector3 = l[0]
+		var k: Vector3 = l[1]
+		var kx := k.dot(f3)
+		var ky := k.dot(s3)
+		x_t += kx
+		y_t += ky
+		n_t += p.x * ky - p.z * kx
+		_m_rol_lijn -= ky * (p.y - KG)
+		_m_stamp_lijn += -kx * (p.y - KG) + k.y * p.x
+
+	var fx: float = x_t + (1.0 - THRUST_DED) * thrust - r_hull + x_rud + 0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx + float(bots["x"])
+	var fy: float = y_t + y_hull + y_rud + y_walk + y_w + float(bots["y"])
+	var nz: float = n_t + n_hull + n_rud + y_walk * PROP_X + y_w * WIND_X_CE + float(bots["n"])
 	var mx := MASS * 1.06
 	var my := MASS + _dwars_m
 	var iz := MASS * pow(0.25 * LOA, 2.0) + _dwars_i
@@ -356,11 +377,11 @@ func _deinen(env: EnvState, dt: float, y_hull: float, y_achter: float, y_wind: f
 	heave += _heave_v * dt
 	# rollen: zijkrachten onder het zwaartepunt laten de boot in de bocht naar buiten hellen; het schroefkoppel helt mee
 	var i_x := MASS * pow(0.40 * BWL, 2.0) * 1.2
-	var m_rol := y_hull * (KG + 0.28) + y_achter * (KG - RUDDER_Y) - y_wind * (0.85 - KG) + PROP_HAND * prop_q * float(gear)
+	var m_rol := y_hull * (KG + 0.28) + y_achter * (KG - RUDDER_Y) - y_wind * (0.85 - KG) + PROP_HAND * prop_q * float(gear) + _m_rol_lijn
 	_roll_v += (m_rol - MASS * G * _gm * (sin(roll) - (hs - hp) / (BWL * 0.7)) - 2.0 * 0.12 * sqrt(MASS * G * _gm * i_x) * _roll_v) / i_x * dt
 	roll = clampf(roll + _roll_v * dt, -0.6, 0.6)
 	# stampen: boven Fn 0,35 klimt de boeg op de boeggolf en zakt het hek in het dal
 	var trim_vaart := deg_to_rad(_tabel([0.0, 0.25, 0.35, 0.45, 0.55], [0.0, 0.1, 0.6, 2.4, 3.6], fn)) * (1.0 if u > 0.0 else 0.3)
-	var pitch_t := atan2(hv - ha, LWL * 0.6) * 0.7 + trim_vaart
+	var pitch_t := atan2(hv - ha, LWL * 0.6) * 0.7 + trim_vaart + _m_stamp_lijn / (RHO * G * AWP * LWL * LWL / 14.0)
 	_pitch_v += ((pitch_t - pitch) * 14.0 - _pitch_v * 3.2) * dt
 	pitch += _pitch_v * dt

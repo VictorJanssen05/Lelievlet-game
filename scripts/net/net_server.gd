@@ -62,6 +62,7 @@ func start(instellingen: Dictionary = {}) -> Error:
 		# Wedstrijd: windkracht 5, overal dezelfde wind (geen vlagen, luwte of winddraaiing).
 		wereld.windstand = NetWereld.RACE_WINDSTAND
 		wereld.env.gust_enabled = false
+		wereld.thor_uit()
 	NetWereld.zet_wind(wereld.env, wereld.lake, wereld.windstand, float(inst["wind_van"]))
 	_enet = ENetMultiplayerPeer.new()
 	var fout := _enet.create_server(int(inst["poort"]), int(inst["max"]) + 2, 2)
@@ -361,6 +362,17 @@ func _opdracht(id: int, d: Dictionary) -> void:
 				wereld.boten[id]["resets"] = (int(wereld.boten[id]["resets"]) + 1) & 0xFF
 			else:
 				wereld.reset(id)
+		"thor":
+			if bool(d.get("aan", false)):
+				if not wereld.neem_thor(id):
+					_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Er staat al iemand aan het stuurwiel van de Thor."}))
+			else:
+				wereld.laat_thor(id)
+		"haak":
+			if not bool(d.get("aan", false)):
+				wereld.gooi_los(id)
+			elif not wereld.haak_aan(id):
+				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Dat lukt niet: kom dichter bij en vaar even hard als de sleep."}))
 		"wind":
 			var van: Variant = d.get("van", 0.0)
 			if bool(_bekend[id]["beheerder"]) and (van is float or van is int) and is_finite(float(van)) and d.get("stand") is int:

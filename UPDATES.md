@@ -48,6 +48,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Slepen met de Thor, ook bij samen zeilen (Claude)
+- **Samen zeilen:** iedereen kan de Thor nemen: Enter in je vlet, of het Esc-menu ("Naar de sleepboot Thor"). Zolang je stuurt, is je vlet van het water. Enter = terug in je vlet; de Thor gaat dan voor anker en de sleep blijft hangen. R = Thor terug naar zijn box. In een race ligt hij afgemeerd.
+- **Aanhaken:** dicht bij de Thor, of bij de achterste vlet van de sleep, verschijnt de knop **Aanhaken (9)**. Daarna: zeilen strijken, zwaard omhoog, achter je voorganger aan sturen. 9 = losgooien (wie achter je hangt, komt mee los). De schipper van de Thor gooit met 9 of L de hele sleep los. In Vrij zeilen sleep je zo je eigen vlet.
+- **Natuurkunde (`scripts/physics/sleep.gd`):** 20 mm sleeplijn van 4 m tussen de boten, die alleen kan trekken en rekt (EA 270 kN). De kracht grijpt aan op de beting, de boeg en de spiegel van de vlet, op beide boten even groot. Uitscheren, bochten afsnijden en snokken volgen daaruit.
+- **Motor Thor:** 43 pk (was 30). Topsnelheid blijft 13 km/u; de extra kracht merk je met een sleep erachter (paaltrek 3,8 kN).
+- **Tests:** `test_sleep`, `test_net_thor`. Protocolversie 4.
+
 ### 2026-12-22 — Sleepboot Thor vaart (Claude)
 - **Model:** `tools/build_thor.py` maakt `data/thor.bin` uit het STEP-model (`tools/bron/Thor.step.xz`). Niet met de hand bewerken. `ThorBuilder` geeft de RAL-kleuren (romp 3020, opbouw 1015, dek 9001, antifouling 7023), gelakt hout, draaiende schroef, roer en deur. Vloer, stuurstand, bankje en kooien zaten niet in het model en zijn erbij gemaakt.
 - **Ligplaats:** boxen 1-3 van de onderste steiger, hek naar de steiger. De MS Bink op de kant is niet veranderd.
