@@ -178,7 +178,7 @@ func get_live_tips(phys: BoatPhysics, _env: EnvState, inp: Dictionary, detector:
 	var koers_str := ManoeuvreDetector.koers_naam(koers_idx)
 	var in_wind := (koers_idx == ManoeuvreDetector.Koers.IN_DE_WIND)
 	var is_tacking := detector.bezig_met_overstag if detector != null else false
-	var jib_mode := str(inp.get("jib_mode", "normal"))
+	var fok_bak := phys.fok_staat_bak(str(inp.get("jib_mode", "normal")))
 	var tel: Dictionary = phys.telemetry
 
 	# 1. Vollopen (hoogste prioriteit — veiligheid)
@@ -207,7 +207,7 @@ func get_live_tips(phys: BoatPhysics, _env: EnvState, inp: Dictionary, detector:
 		return {"id": "main_flap", "kind": "tip", "text": "Je voorlijk wappert — trek je grootschoot iets aan!"}
 
 	# 7. Fok klappert
-	if phys.jflap > 0.35 and jib_mode == "normal":
+	if phys.jflap > 0.35 and not fok_bak:
 		return {"id": "jib_flap", "kind": "tip", "text": "Je fok klappert — haal je fokkeschoot iets aan!"}
 
 	# 8. Zeil overtrokken (niet in de wind)
@@ -350,7 +350,7 @@ func _update_manoeuvre_event(
 		if speed_ms > 1.0:
 			_mark_checklist("vaart", true)
 	elif target_ev == "bijliggen":
-		if str(inp.get("jib_mode", "normal")) == "bak":
+		if phys != null and phys.fok_staat_bak(str(inp.get("jib_mode", "normal"))):
 			_mark_checklist("fok_bak", true)
 
 	for ev in events:

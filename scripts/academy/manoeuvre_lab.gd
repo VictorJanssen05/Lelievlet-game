@@ -23,7 +23,6 @@ const COL_TIP_GOOD := Color(0.45, 0.92, 0.58)
 const COL_TIP_WARN := Color(1.0, 0.65, 0.30)
 const COL_TIP_INFO := Color(0.62, 0.84, 1.0)
 const COL_PRACTICE := Color(0.18, 0.58, 0.38, 0.95)
-const JIB_CYCLE: Array[String] = ["normal", "bak"]
 
 var env: EnvState
 var lake: LakeData
@@ -446,6 +445,7 @@ func _process_practice_input(dt: float) -> void:
 	input_state["free_helm"] = vrij
 	input_state["player"] = p
 	input_state["rudder"] = p
+	phys.kies_fok_kant(input_state)   # de fok gaat nooit vanzelf over
 
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
@@ -719,9 +719,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					next_step()
 			KEY_F:
 				if practice_mode:
-					var cur_jib := str(input_state.get("jib_mode", "normal"))
-					var ji := JIB_CYCLE.find(cur_jib)
-					input_state["jib_mode"] = JIB_CYCLE[(ji + 1) % JIB_CYCLE.size()]
+					phys.wissel_fok(input_state)
 			KEY_7, KEY_8:
 				if practice_mode:
 					var hk := "main_hoist" if code == KEY_7 else "jib_hoist"

@@ -118,7 +118,7 @@ func _bouw_knoppen() -> void:
 	_rij([[func() -> String: return "Wind: " + Boordpaneel.RICHTINGEN[Boordpaneel.richting_van(main.env.wind_base_from)], main._rotate_wind]])
 	_rij([[func() -> String: return "Camera: " + main.CAM_MODES[main.cam_mode], main._cycle_cam]])
 	_rij([[func() -> String: return "Zwaard: " + ("neer" if float(st["board"]) > 0.5 else "op"), main._toggle_board],
-		[func() -> String: return "Fok: " + {"normal": "normaal"}.get(st["jib_mode"], str(st["jib_mode"])), main._cycle_jib]])
+		[func() -> String: return "Fok: " + {"normal": "normaal", "sb": "stuurboord", "bb": "bakboord"}.get(st["jib_mode"], str(st["jib_mode"])), main._cycle_jib]])
 	_rij([[func() -> String: return aan.call("Druk", main.heatmap_on), main._toggle_heatmap], [func() -> String: return aan.call("Stroom", main.streamlines_on), main._toggle_streamlines],
 		[func() -> String: return aan.call("Pijlen", main.explain != null and main.explain.active), func() -> void: main.explain.toggle()]])
 	_rij([["Trim", wissel_trim], [func() -> String: return aan.call("Hozen", bool(st["bailing"])), main._toggle_bailing],

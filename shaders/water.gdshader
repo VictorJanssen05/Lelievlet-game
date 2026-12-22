@@ -25,7 +25,6 @@ uniform vec2 u_wind = vec2(0.707, -0.707);
 uniform float u_wind_spd = 6.2;
 uniform vec4 u_wake[20];
 uniform vec4 u_boat = vec4(0.0);
-uniform vec2 u_boat_dir = vec2(1.0, 0.0);
 uniform float u_boat_bob = 0.0;
 // open hulls: no lake inside any lelievlet (half-width of the hull skin per boat-local x, y; hull_interior.gd)
 uniform sampler2D u_hull_w : filter_linear, repeat_disable;
@@ -261,7 +260,8 @@ void fragment() {
 	vec2 luv = lake_uv(v_world.xz);
 	float sdf_px = textureLod(u_sdf, luv, 0.0).r;
 	vec4 wn = wave_normal_px(v_world.xz, sdf_px, textureLod(u_amp, luv, 0.0).r, length(v_world.xz - cam_pos.xz));
-	vec4 remote_wave = bw_remote(v_world.xz);
+	vec3 remote_wave = bw_remote(v_world.xz);
+	float arms = bw_arms(v_world.xz);
 	vec2 bwg = bw_grad(v_world.xz) + remote_wave.yz;
 	float ship_h = bw_h(v_world.xz) + remote_wave.x;
 	vec2 wave_light = bw_optics(ship_h, bwg, dist);
@@ -315,9 +315,9 @@ void fragment() {
 	// Capillary ripples become smoother along the bow shoulders and
 	// catch the sky. Modulate with measured wave fronts and moving wind.
 	float shoulder = 0.0;
-	if (remote_wave.w > 0.001) {
+	if (arms > 0.001) {
 		float grain = vns(wp * 6.8 - wl * u_time * 0.75);
-		shoulder = remote_wave.w * (0.52 + 0.48 * wave_light.x)
+		shoulder = arms * (0.52 + 0.48 * wave_light.x)
 			* (0.42 + 0.76 * smoothstep(0.22, 0.77, grain));
 	}
 	rp *= 1.0 - 0.37 * max(wave_light.x, shoulder);

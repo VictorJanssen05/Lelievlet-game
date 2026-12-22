@@ -90,6 +90,7 @@ var rudder: float = 0.0         # -1..1 (+ = turn starboard)
 var rudder_max_angle_rad: float = deg_to_rad(85.0)
 var free_helm_drive := 0.0
 var _prev_jib_mode := "normal"
+var fok_over := false            # the hauled jib sheet is the windward one: the jib stands aback
 var free_helm_added_inertia := 0.0
 var rudder_rate: float = 0.0
 var rudder_accel: float = 0.0
@@ -332,6 +333,30 @@ static func _vleugel_coefficienten(alpha: float, ar: float, clmax: float, cd0: f
 	var cl := (1.0 - w) * cl_aan + w * cn * cos(a)
 	var cd := (1.0 - w) * cd_aan + w * (cn * sin(a) + cd0)
 	return Vector2(s * cl, cd)
+
+
+## Which jib sheet is hauled now, as jib_mode: "sb" (starboard) or "bb" (port).
+func fok_kant() -> String:
+	return "sb" if zeilkant_jib == -1 else "bb"
+
+
+## Does the jib stand aback with this jib_mode? For "sb"/"bb" that depends on the wind.
+func fok_staat_bak(jib_mode: String) -> bool:
+	return jib_mode == "bak" or ((jib_mode == "sb" or jib_mode == "bb") and fok_over)
+
+
+## The player sails with one sheet of their own choice: pin the side the jib is on now, once there is wind in it.
+func kies_fok_kant(inp: Dictionary) -> void:
+	if _aw_init and str(inp.get("jib_mode", "normal")) == "normal" and float(inp.get("jib_hoist", 1.0)) > 0.5:
+		inp["jib_mode"] = fok_kant()
+
+
+## Let go of the hauled jib sheet and take the one on the other side.
+func wissel_fok(inp: Dictionary) -> String:
+	var m := str(inp.get("jib_mode", "normal"))
+	var nu := m if m == "sb" or m == "bb" else fok_kant()
+	inp["jib_mode"] = "bb" if nu == "sb" else "sb"
+	return inp["jib_mode"]
 
 
 ## Centreboard geometry for board position b (0 up .. 1 down), interpolated from the config table:
@@ -781,6 +806,13 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	# windward one. The sheeted side is windward from that moment and stays there (the bow may pass
 	# through the wind: then that sheet is the lee sheet again and the jib simply draws, mode normal).
 	# The jib sheet length (jib_sheet) now trims that windward sheet; the cloth does the rest.
+	# "sb" / "bb" (the player): the starboard or port sheet is hauled and stays hauled, whatever the wind
+	# does. After a tack that sheet is the windward one and the jib stands aback until the crew takes the
+	# other one. "normal" (scripted crew, AI) always takes the lee sheet.
+	if jib_mode == "sb" or jib_mode == "bb":
+		zeilkant_jib = -1 if jib_mode == "sb" else 1
+		jib_mode = "bak"
+		_prev_jib_mode = "bak"
 	if jib_mode == "bak" and _prev_jib_mode != "bak":
 		zeilkant_jib = 1 if gamma0 >= 0.0 else -1
 	_prev_jib_mode = jib_mode
@@ -789,6 +821,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 			zeilkant_jib = -zeilkant_jib
 	elif (gamma0 >= 0.0) != (zeilkant_jib == 1):
 		jib_mode = "normal"
+	fok_over = jib_mode == "bak"
 
 	var lee_main := -float(zeilkant_main) # +1 = starboard, -1 = port
 	var lee_jib := -float(zeilkant_jib)

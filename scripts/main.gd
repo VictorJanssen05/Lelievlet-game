@@ -359,6 +359,7 @@ func _reset_boat() -> void:
 	input_state["crew_trim_x"] = 0.0
 	input_state["auto_hike"] = true
 	input_state["bailing"] = false
+	input_state["jib_mode"] = "normal"   # kiest zo de kant waar de fok staat
 	water_sys.clear_wake()
 	if mode_banner != null:
 		mode_banner.restart_clock()
@@ -461,10 +462,11 @@ func _toggle_board() -> void:
 
 
 func _cycle_jib() -> void:
-	var m := str(input_state["jib_mode"])
-	# Only "aan" (normal) and "bak": letting the jib fly is just easing its sheet all the way.
-	input_state["jib_mode"] = "bak" if m == "normal" else "normal"
-	hud.flash_tip({"normal": "Fok aan (lijschoot)", "bak": "Fok over: loefschoot aangetrokken (Q/E trimt die schoot)"}[input_state["jib_mode"]])
+	if phys4 != null:   # the 4-DOF test model only knows lee sheet / aback
+		input_state["jib_mode"] = "bak" if str(input_state["jib_mode"]) == "normal" else "normal"
+		return
+	var kant := phys.wissel_fok(input_state)
+	hud.flash_tip("Fok over: %sschoot aangetrokken (Q/E trimt)" % ("stuurboord" if kant == "sb" else "bakboord"))
 
 
 ## Zeil strijken of weer hijsen (7 = grootzeil, 8 = fok).
@@ -640,6 +642,9 @@ func _boot_toetsen(dt: float) -> void:
 		input_state["player"] = phys.rudder
 	# Geen koersautomaat: het roer volgt uitsluitend de handmatige stuurinput.
 	input_state["rudder"] = float(input_state["player"])
+	# De fok gaat nooit vanzelf over: de schoot die je hebt blijft aan tot je zelf wisselt (F).
+	if phys4 == null:
+		phys.kies_fok_kant(input_state)
 
 	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem
 	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
@@ -833,7 +838,7 @@ func _process(delta: float) -> void:
 	if frame_idx % 4 == 0:
 		hud.update_hud(env, phys, last_out, input_state)
 	if frame_idx % 2 == 0:
-		hud.compass.refresh(str(input_state["jib_mode"]), float(last_out["vx"]))
+		hud.compass.refresh("bak" if phys.fok_staat_bak(str(input_state["jib_mode"])) else "normal", float(last_out["vx"]))
 	if frame_idx % 30 == 0:
 		hud.minimap.update_gust_map()
 	if frame_idx % 10 == 0:

@@ -60,6 +60,7 @@ func _run() -> void:
 	_check_water_grid()
 	green = FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
 	_ok(green.size() == 384 * 256, "tabel geladen (%d waarden)" % green.size())
+	_check_v()
 	_check_fleet()
 
 	var rest := _sail(0.0)
@@ -129,6 +130,37 @@ func _run() -> void:
 
 	print("=== DONE: %d failure(s) ===" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+## The V stays on the water: straight on it is the old V, and what was made before a turn does not turn along.
+func _check_v() -> void:
+	var g := BoegGolf.new()
+	var p := Vector2.ZERO
+	var dir := Vector2(1, 0)
+	var t := 0.0
+	for i in 600:
+		t += 1.0 / 60.0
+		p += dir * 2.0 / 60.0
+		g.volg("self", p, dir, 2.0, t)
+	var a := g.arm("self", 1.0)
+	var boeg := p + dir * BoegGolf.BOEG
+	var fout := 0.0
+	for j in a.size():
+		var af := BoegGolf.AF[j] as float
+		fout = maxf(fout, Vector2(a[j].x, a[j].y).distance_to(boeg + Vector2(-af, af * 0.354 + 0.44 * smoothstep(0.0, 1.5, af))))
+	_ok(fout < 0.05, "rechtdoor is het de gewone V (%.3f m)" % fout)
+	var kant := g.arm("self", 1.0)[8]
+	for i in 90:      # 90 graden in 1,5 s
+		t += 1.0 / 60.0
+		dir = dir.rotated(-PI / 2.0 / 90.0)
+		p += dir * 2.0 / 60.0
+		g.volg("self", p, dir, 2.0, t)
+	var naar := Vector2(kant.x, kant.y) + Vector2(1, 0) * 1.0 + Vector2(0, 1) * (2.0 * 1.5 * 2.0 / 3.0 * 0.354)
+	var dicht := INF
+	var b := g.arm("self", 1.0)
+	for j in range(1, b.size()):
+		dicht = minf(dicht, naar.distance_to(Geometry2D.get_closest_point_to_segment(naar, Vector2(b[j - 1].x, b[j - 1].y), Vector2(b[j].x, b[j].y))))
+	_ok(dicht < 0.1, "na een bocht van 90 graden loopt de oude golf gewoon door in zijn eigen richting (%.2f m)" % dicht)
 
 
 func _check_fleet() -> void:

@@ -371,7 +371,7 @@ func _hint_tekst() -> String:
 
 
 ## Alleen wat afwijkt van normaal varen: dan hoeft er geen knop voor in beeld.
-func _stand_tekst(st: Dictionary) -> String:
+func _stand_tekst(st: Dictionary, bak: bool) -> String:
 	var uit: Array[String] = []
 	if float(st.get("board", 1.0)) < 0.5:
 		uit.append("zwaard omhoog")
@@ -379,8 +379,8 @@ func _stand_tekst(st: Dictionary) -> String:
 		uit.append("grootzeil gestreken")
 	if float(st.get("jib_hoist", 1.0)) < 0.5:
 		uit.append("fok gestreken")
-	elif str(st.get("jib_mode", "normal")) != "normal":
-		uit.append("fok " + str(st["jib_mode"]))
+	elif bak:
+		uit.append("fok bak: %s = fok over" % (Pad.naam(JOY_BUTTON_A) if Pad.actief else Toetsen.naam("fok_stand")))
 	if bool(st.get("bailing", false)):
 		uit.append("hozen")
 	return "\n".join(uit)
@@ -429,7 +429,7 @@ func update_hud(env: EnvState, phys: BoatPhysics, last_out: Dictionary, input_st
 	_lbl_heel.text = "helling %d° · trim %+.1f° · drift %s" % [int(roundf(absf(rad_to_deg(phys.phi)))), pitch_d, drift_str]
 	_lbl_board.text = "Te weinig vaart: je drijft af" if (phys.board_load > 1.0 and vx_now > 0.3) else ""
 	_lbl_board.visible = _lbl_board.text != ""
-	_lbl_stand.text = _stand_tekst(input_state)
+	_lbl_stand.text = _stand_tekst(input_state, phys.fok_staat_bak(str(input_state.get("jib_mode", "normal"))))
 	_lbl_stand.visible = _lbl_stand.text != ""
 
 	var tip := ""

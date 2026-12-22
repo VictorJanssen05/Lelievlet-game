@@ -38,7 +38,7 @@ func update_state(phys: BoatPhysics, inp: Dictionary, detector: ManoeuvreDetecto
 	rudder = clampf(phys.rudder, -1.0, 1.0)
 	main_sheet = clampf(float(inp.get("sheet", phys.sheet)), 0.0, 1.0)
 	jib_sheet = clampf(float(inp.get("jib_sheet", phys.jib_sheet)), 0.0, 1.0)
-	jib_mode = str(inp.get("jib_mode", "normal"))
+	jib_mode = "bak" if phys.fok_staat_bak(str(inp.get("jib_mode", "normal"))) else "normal"
 	main_struck = phys.main_hoist < 0.5
 	jib_struck = phys.jib_hoist < 0.5
 	board_down = float(inp.get("board", phys.board)) > 0.5

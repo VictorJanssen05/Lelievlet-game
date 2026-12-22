@@ -22,7 +22,6 @@ uniform int u_detail = 2;   // Schuim en golfdetail: 0 Laag, 1 Normaal, 2 Hoog, 
 uniform float u_woest = 0.0;   // 0 = echt, 0.5 = flink, 1 = woeste storm
 uniform vec4 u_wake[20];
 uniform vec4 u_boat = vec4(0.0);
-uniform vec2 u_boat_dir = vec2(1.0, 0.0);
 uniform float u_boat_bob = 0.0;
 // open rompen: geen meerwater binnenin een lelievlet
 uniform sampler2D u_hull_w : filter_linear, repeat_disable;
@@ -207,7 +206,8 @@ void fragment() {
 	// detailniveau: hoe ver de fijne golven, rimpels en schuimdraden reiken
 	float det_ver = u_detail == 0 ? 70.0 : (u_detail == 1 ? 110.0 : (u_detail == 2 ? 160.0 : 220.0));
 	float det_f = u_detail == 0 ? 0.45 : (u_detail == 1 ? 0.75 : (u_detail == 2 ? 1.0 : 1.5));
-	vec4 remote_wave = bw_remote(v_world.xz);
+	vec3 remote_wave = bw_remote(v_world.xz);
+	float arms = bw_arms(v_world.xz);
 	vec2 bwg = bw_grad(v_world.xz) + remote_wave.yz;
 	float ship_h = bw_h(v_world.xz) + remote_wave.x;
 	vec2 wave_light = bw_optics(ship_h, bwg, dist);
@@ -292,9 +292,9 @@ void fragment() {
 	// Capillary ripples become smoother along the bow shoulders and
 	// catch the sky. Modulate with measured wave fronts and moving wind.
 	float shoulder = 0.0;
-	if (remote_wave.w > 0.001) {
+	if (arms > 0.001) {
 		float grain = vns(wp * 6.8 - wl * u_time * 0.75);
-		shoulder = remote_wave.w * (0.52 + 0.48 * wave_light.x)
+		shoulder = arms * (0.52 + 0.48 * wave_light.x)
 			* (0.42 + 0.76 * smoothstep(0.22, 0.77, grain));
 	}
 	rp *= 1.0 - 0.37 * max(wave_light.x, shoulder);

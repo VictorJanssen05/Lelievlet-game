@@ -43,6 +43,7 @@ jobs:
           godot --headless --path . --script res://tests/test_explain.gd
           godot --headless --path . --script res://tests/test_strijken.gd
           godot --headless --path . --script res://tests/test_bootgolven.gd
+          godot --headless --path . --script res://tests/test_fok_kant.gd
           godot --headless --path . --script res://tests/test_golven_plas.gd
           godot --headless --path . --script res://tests/test_eigengolf.gd
           godot --headless --path . --script res://tests/test_wrikken.gd

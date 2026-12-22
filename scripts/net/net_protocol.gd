@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 2
+const VERSIE := 3
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -24,7 +24,7 @@ const KANAAL_VAST := 0             # moet aankomen, op volgorde
 const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo
 
 const INVOER_BYTES := 20
-const FOK := ["normal", "bak", "los"]
+const FOK := ["normal", "bak", "los", "sb", "bb"]   # sb/bb: die schoot is aan, de speler kiest
 
 ## Stand van een boot als losse getallen. De volgorde is de volgorde op de lijn.
 const STAND_FLOATS := ["x", "y", "z", "yaw", "pitch", "phi", "u", "v", "r", "p", "vy", "q"]

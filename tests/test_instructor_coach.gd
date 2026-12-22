@@ -267,8 +267,10 @@ func _run() -> void:
 	var key_f := InputEventKey.new()
 	key_f.keycode = KEY_F
 	key_f.pressed = true
+	var kant_voor := str(lab.input_state["jib_mode"])
 	lab._unhandled_input(key_f)
-	_assert(str(lab.input_state["jib_mode"]) == "bak", "F schakelt fok naar 'bak' in oefenmodus")
+	var kant_na := str(lab.input_state["jib_mode"])
+	_assert(kant_na != kant_voor and kant_voor in ["sb", "bb"] and kant_na in ["sb", "bb"], "F pakt de andere fokkenschoot in oefenmodus")
 
 	var key_z := InputEventKey.new()
 	key_z.keycode = KEY_Z

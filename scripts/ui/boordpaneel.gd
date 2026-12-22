@@ -197,8 +197,8 @@ func _boot() -> void:
 	_kop("Zeilen en zwaard")
 	_schakel("Grootzeil gehesen", "", func() -> bool: return float(st["main_hoist"]) > 0.5, main._toggle_hoist.bind("main_hoist", "Grootzeil"))
 	_schakel("Fok gehesen", "", func() -> bool: return float(st["jib_hoist"]) > 0.5, main._toggle_hoist.bind("jib_hoist", "Fok"))
-	_regel({"naam": "Stand van de fok", "soort": "keuze", "opties": [["normal", "Lijschoot"], ["bak", "Fok over (loefschoot)"]]},
-		func() -> String: return str(st["jib_mode"]), func(w: String) -> void: st["jib_mode"] = w)
+	_regel({"naam": "Stand van de fok", "soort": "keuze", "opties": [["bb", "Bakboord"], ["sb", "Stuurboord"]], "uitleg": "Welke schoot je aantrekt. Na een overstag zet je de fok zelf over."},
+		func() -> String: return str(st["jib_mode"]) if str(st["jib_mode"]) in ["sb", "bb"] else main.phys.fok_kant(), func(w: String) -> void: st["jib_mode"] = w)
 	_schakel("Zwaard omlaag", "", func() -> bool: return float(st["board"]) > 0.5, main._toggle_board)
 	_schakel("Water hozen", "", func() -> bool: return bool(st["bailing"]), main._toggle_bailing)
 	_kop("Bemanning")

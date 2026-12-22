@@ -10,6 +10,8 @@ const LAAG_ZON := 1 << 18          # de zon met schaduwen: voor alle camera's be
 const LAAG_SPIEGELZON := 1 << 19   # dezelfde zon zonder schaduwen: alleen voor de spiegelcamera
 const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
+var boeg_golf := BoegGolf.new()   # the V behind the boats
+var _golf_t := 0.0
 var env: EnvState
 var lake: LakeData
 var water_inner: MeshInstance3D
@@ -254,6 +256,7 @@ func _sync_hulls(cam_pos: Vector3) -> void:
 
 func clear_wake() -> void:
 	wake.clear()
+	boeg_golf.wis()
 	if boat_waves != null:
 		boat_waves.clear()
 
@@ -278,6 +281,15 @@ func update_boat_waves(t: float, center: Vector2, boats: Array, points: PackedVe
 			var dir := v / speed
 			fleet.append(Vector4(p.x, p.z, dir.x, dir.y))
 			speeds.append(Vector2(speed, 1.0 if boat_waves.has_track(b.id) else 0.0))
+	var ids := ["self"]
+	for b in remote:
+		if ids.size() < BoegGolf.BOTEN:
+			var v: Vector2 = b.vel
+			var p: Vector3 = b.xf.origin
+			var kop := Vector2(b.xf.basis.x.x, b.xf.basis.x.z).normalized()
+			boeg_golf.volg(str(b.id), Vector2(p.x, p.z), v.normalized() if v.length() > 0.3 else kop, v.length(), _golf_t)
+			ids.append(str(b.id))
+	boeg_golf.houd(ids)
 	var count := fleet.size()
 	fleet.resize(7)
 	speeds.resize(7)
@@ -339,6 +351,11 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 	var iz := roundf(focus.z / SNAP) * SNAP
 	water_inner.position = Vector3(ix, 0.0, iz)
 
+	# The V: bow positions of this frame; the other boats came in with update_boat_waves
+	_golf_t += dt
+	boeg_golf.volg("self", Vector2(boat_pos.x, boat_pos.z), boat_dir_xz.normalized(), maxf(boat_speed, 0.0), _golf_t)
+	boeg_golf.zet([mat_inner, mat_outer])
+
 	# Update wake trail
 	wake_timer += dt
 	for w in wake:
@@ -382,5 +399,4 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 		m.set_shader_parameter("u_wind_spd", env.wind_speed)
 		m.set_shader_parameter("u_wake", wu)
 		m.set_shader_parameter("u_boat", boat_v)
-		m.set_shader_parameter("u_boat_dir", boat_dir_xz)
 		m.set_shader_parameter("u_boat_bob", bob_smooth)

@@ -136,7 +136,7 @@ func reset() -> void:
 ## input_state (optioneel) is dezelfde Dictionary die naar phys.step() gaat (voor "jib_mode").
 func update_from_physics(phys: BoatPhysics, env: EnvState, dt: float, input_state: Dictionary = {}) -> void:
 	var wind_from := env.wind_from + env.wind_dir_offset(phys.pos.x, phys.pos.z, env.sim_time)
-	var fok_bak := str(input_state.get("jib_mode", "normal")) == "bak"
+	var fok_bak := phys.fok_staat_bak(str(input_state.get("jib_mode", "normal")))
 	update_sample({
 		"heading": phys.get_compass_heading(),
 		"wind_from": wind_from,

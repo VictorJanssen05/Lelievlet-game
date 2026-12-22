@@ -48,6 +48,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Fok helemaal met de hand, en de V-golf blijft op het water liggen (Claude)
+- **Fok:** `jib_mode` heeft twee nieuwe standen, `"sb"` en `"bb"`: die schoot is aan en blijft aan, ook door de wind heen. Na een overstag staat de fok dus bak tot je zelf wisselt (F, of A op de controller). In beeld staat dan "fok bak: F = fok over". Geldt voor vrij zeilen, samen zeilen, wedstrijd en het oefenen in het Manoeuvre-Lab. Demo's en AI-boten gebruiken nog `"normal"` (altijd lijschoot).
+- **Zelf gebruiken:** of de fok bak staat vraag je met `phys.fok_staat_bak(jib_mode)`, niet door `jib_mode == "bak"` te vergelijken.
+- **Protocol 3:** server en spel moeten allebei bijgewerkt zijn.
+- **V-golf** (`scripts/render/boeg_golf.gd`, `bw_arms` in `bootgolven.gdshaderinc`): de lichtlijnen van de V zaten star aan de boot vast. Nu onthoudt elk stuk waar en in welke richting het bij de boeg ontstond en loopt het zo door (Kelvin: 1/3 van de vaart mee vooruit, opzij volgens de kelvinhoek). In een bocht wordt de V krom. Ook voor medespelers.
+- **Nog recht:** het golfhoogteveld van medespelers die ver weg zijn (de tabel buiten het rekenvierkant).
+
 ### 2026-12-22 — Zwaard op de echte plek en diepte: beter door de wind (Claude)
 - **Fout 1, plek:** het zwaarddrukpunt lag 0,16 m te ver naar achteren door een verkeerde omrekening (0,52 m achter de mast klopte, maar de mast staat op x = 3,745 en niet op 3,58). `drukpunt_x` 3,06 -> 3,256; midden van het blad 2,96 -> 3,144.
 - **Fout 2, diepte:** het 3D-model laat het zwaard 27,5 graden zakken; de tekening van de zwaardkast (handboek blz. 36) ongeveer 41 graden. Neer: 0,298 m2 en 0,59 m onder de kiel (was 0,218 m2 en 0,43 m). Het beeld draait mee (`BoatBuilder.zwaard_hoek`).

@@ -43,30 +43,49 @@ uniform int u_far_count = 0;
 uniform vec4 u_far_boats[7]; // world xz, direction of travel
 uniform vec2 u_far_speed[7]; // m/s, represented in local height field
 
-// Capillary roughness at the two shoulders of the bow wave. Measure aft
-// from the 4.7 m waterline entry. Slope samples follow EigenGolf.kelvinhoek
-// at 2 m depth. Only guide the light, never add displacement or white paint.
-float bw_shoulders(float aft, float across, float speed) {
-	float run = aft + 2.35;
-	if (speed < 0.55 || run < 0.0 || run > 17.0) { return 0.0; }
-	float slope = 0.354 + 0.013 * smoothstep(2.5, 3.0, speed)
-		+ 0.073 * smoothstep(3.0, 3.5, speed) + 0.264 * smoothstep(3.5, 4.0, speed)
-		+ 0.466 * smoothstep(4.0, 4.25, speed);
-	float line = run * slope + 0.44 * smoothstep(0.0, 1.5, run);
-	// Narrow leading edge, gentler fall-off into the disturbed water.
-	float side_dist = abs(across) - line;
-	float width = mix(0.13 + 0.034 * run, 0.078 + 0.018 * run, smoothstep(-0.06, 0.06, side_dist));
-	float offset = side_dist / width;
-	float envelope = smoothstep(0.0, 0.85, run) * (1.0 - smoothstep(4.5, 17.0, run));
-	return smoothstep(0.55, 2.1, speed) * envelope * exp(-offset * offset);
+// Capillary roughness at the two shoulders of the bow wave, along lines that lie on the water: every
+// stretch stays where it was made and runs on in the direction of then (scripts/render/boeg_golf.gd).
+// Only guides the light, never adds displacement or white paint.
+const int ARM_P = 16;
+uniform int u_arm_n = 0;
+uniform vec4 u_arm[256];        // x, z, strength, metres behind the bow: 8 boats x 2 arms x 16 points
+uniform vec4 u_arm_cirkel[8];   // x, z, radius around the arms of a boat
+
+float bw_arms(vec2 p) {
+	if (!u_bw_on) { return 0.0; }
+	float best = 0.0;
+	for (int n = 0; n < u_arm_n; n++) {
+		vec4 c = u_arm_cirkel[n];
+		vec2 dc = p - c.xy;
+		if (dot(dc, dc) > c.z * c.z) { continue; }
+		for (int k = 0; k < 2; k++) {
+			float side = k == 0 ? 1.0 : -1.0;
+			int i0 = (n * 2 + k) * ARM_P;
+			vec4 a = u_arm[i0];
+			for (int i = 1; i < ARM_P; i++) {
+				vec4 b = u_arm[i0 + i];
+				vec2 ab = b.xy - a.xy;
+				vec2 ap = p - a.xy;
+				float f = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0);
+				float strength = mix(a.z, b.z, f);
+				float run = mix(a.w, b.w, f);
+				float d = length(ap - ab * f);
+				// Narrow leading edge on the outside, gentler fall-off into the disturbed water.
+				float out_dist = d * sign(ab.y * ap.x - ab.x * ap.y) * side;
+				float width = mix(0.13 + 0.034 * run, 0.078 + 0.018 * run, smoothstep(-0.06, 0.06, out_dist));
+				float offset = d / width;
+				float envelope = smoothstep(0.0, 0.85, run) * (1.0 - smoothstep(4.5, 17.0, run));
+				best = max(best, strength * envelope * exp(-offset * offset));
+				a = b;
+			}
+		}
+	}
+	return best;
 }
 
-vec4 bw_remote(vec2 p) {
-	if (!u_bw_on) { return vec4(0.0); }
+vec3 bw_remote(vec2 p) {
+	if (!u_bw_on) { return vec3(0.0); }
 	vec3 total = vec3(0.0);
-	vec2 local_d = p - u_boat.xy;
-	float shoulder = bw_shoulders(-dot(local_d, u_boat_dir),
-		dot(local_d, vec2(-u_boat_dir.y, u_boat_dir.x)), u_boat.w);
 	float grid = bw_edge(bw_uv(p));
 	for (int i = 0; i < u_far_count; i++) {
 		float weight = 1.0 - grid * u_far_speed[i].y;
@@ -78,7 +97,6 @@ vec4 bw_remote(vec2 p) {
 		float across = dot(d, side);
 		if (aft < -4.0 || aft > 27.75 || abs(across) > 11.75) { continue; }
 		float speed = u_far_speed[i].x;
-		shoulder = max(shoulder, bw_shoulders(aft, across, speed));
 		if (weight < 0.001) { continue; }
 		weight *= smoothstep(0.5, 1.0, speed) * smoothstep(-4.0, -2.6, aft)
 			* (1.0 - smoothstep(21.0, 27.75, aft)) * (1.0 - smoothstep(9.0, 11.75, abs(across)));
@@ -90,7 +108,7 @@ vec4 bw_remote(vec2 p) {
 		vec3 field = (mix(sample0, sample1, layer - base) * 255.0 - 128.0) * vec3(0.001, 0.0025, 0.0025);
 		total += weight * vec3(field.x, -field.y * boat.zw + sign(across) * field.z * side);
 	}
-	return vec4(total * u_bw_gain, shoulder);
+	return total * u_bw_gain;
 }
 
 // Resolve the actual small divergent crests against the wind ripples. The
