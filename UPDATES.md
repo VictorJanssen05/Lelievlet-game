@@ -50,6 +50,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Landvasten van de Avontuur één voor één los, en echt in de fysica (Casper, met Claude)
+- **Vier lijnen:** koplijn (voorste bolder BAKBOORD, voor de boeg langs naar de steiger), voorspring (voorste bolder stuurboord, schuin naar achteren), achterspring (achterste bolder stuurboord, schuin naar voren) en achterlandvast (achterste bolder bakboord, achter de kont langs). Op de steiger staan vier zwarte bolders. Zo beschreven door Casper; spring-afvaren getoetst aan BoatUS "Docking with spring lines".
+- **Bediening:** aan het stuurwiel 1 = koplijn, 2 = voorspring, 3 = achterspring, 4 = achterlandvast (los/vast), L = alles los of (bij de ligplaats) alles vast. Lopend aan boord: E bij de bolder.
+- **Fysica:** een vaste lijn is een touw dat alleen trekt (rek 60 kN/m, demping, max 90 kN) via `WachtschipPhysics.lijn_kracht`. Alleen de voorspring vast + roer naar de steiger + langzaam vooruit: de kont draait ~8 m van de steiger. Alle vier vast bij de ligplaats: de bemanning haalt ze in en dan ligt hij weer helemaal stil (`moored`).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/avontuur_lijnen.gd`; gewijzigd `wachtschip_mode.gd`, `wachtschip_physics.gd` (alleen `lijn_kracht` erbij), `avontuur_lopen.gd`, `toetsen.gd`, `harbour_details.gd` (oude vaste touwen weg), `tests/test_avontuur_varen.gd`.
+- **Getest:** `test_avontuur_varen` (nu ook: lijnen los/vast, afvaren op de voorspring, weer inhalen), `test_wachtschip`, `test_instellingen`, `test_vloot`, `test_walker`, `test_zwemmen`, `test_thor`, `test_kade`, `test_tender`, `test_vlet_dek`, `test_sail` groen. Parkoers- en oefeningentests bewust niet gedraaid (Caspers regel: alleen Vrij rondvaren testen). Beeld zonder videokaart bekeken.
+- **Let op:** lijnen bestaan alleen op de eigen ligplaats; elders maakt L het schip zoals vroeger in één keer vast.
 ### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
 - **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
 - **Werkpakket:** buiten de WP's.
