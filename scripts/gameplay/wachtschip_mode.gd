@@ -219,6 +219,7 @@ func physics(dt: float) -> void:
 	else:
 		_hoorn = false
 	hut_f = move_toward(hut_f, hut_doel, dt / HUT_TIJD)
+	ship.hut_f = hut_f
 	lopen.update(dt)
 	lopen.plank_uit = moored and _bij_ligplaats()
 	_motor_meters(dt)

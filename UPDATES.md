@@ -63,6 +63,22 @@
 - **Gewijzigde bestanden:** `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
 - **Getest:** `tests/test_manoeuvre_clearance.gd` **ALL PASS (0 fouten)** op echte `plas.json`.
 
+### 2026-12-22 — Avontuur-fysica scant nu het echte 3D-model (`avontuur.glb`) voor waterweerstand, windvang en draaipunt
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - Nieuwe module `scripts/physics/avontuur_vorm.gd` (`AvontuurVorm`): scant bij het opstarten eenmalig (~`131 ms`, statisch gecached) alle 3D-driehoeken van `res://assets/schepen/avontuur.glb` voor onderwaterromp, roer, schroef, botsingsomtrek en windvang.
+  - **Waterweerstand & draaipunt (`scripts/physics/wachtschip_physics.gd`):**
+    - Nat oppervlak (`132,1 m²`), waterlijn (`23,60 m`), blokcoëfficiënt en `~60` dwarsstroomstroken komen direct uit de 3D-mesh, inclusief het onderscheid tussen de vlakke bodem (`0,95 m`), de diepe loefbijter voor (`1,60 m`) en de achterscheg/roerhak achter.
+    - Gekoppelde 2×2-dwars/gier-traagheidsmatrix met gescande `my`, `myr` (`+43 992 kg·m` door de loefbijter) en `Jz` + lateraal drukpunt `X_CLR = +0,36 m`. Hierdoor schuift het draaipunt (`draaipunt_x()`) natuurgetrouw verder naar voren: `+3,98 m` bij een stoot uit stilstand en `+6,44 m` (24% vanaf de boeg) vooruit in een bocht.
+    - Roeroppervlak (`0,79 m²`), roerarm (`-13,06 m`) en Fujii-lift (`1,55`) komen direct uit het gescande 3D-roer.
+    - `CR` is bijgesteld van `0,0125` naar `0,0102` omdat het echte gescande natte oppervlak (`132,1 m²`) groter is dan de oude schatting (`118 m²`); 2100 tpm blijft daarmee op de gemeten `~8,8 km/u` (9 km/u).
+  - **Windvang (`wachtschip_physics.gd` + `wachtschip_mode.gd`):** zij- en vooraanzicht worden per strook uit de 3D-bovenbouw gescand voor zowel stuurhut omhoog (`59,3 m²` zij, `13,9 m²` voor, `X_ce = -0,95 m`) als gestreken met **U** (`56,1 m²` zij, `11,8 m²` voor).
+  - `tests/test_wachtschip.gd` uitgebreid met assertions voor de 3D-rompscan, loefbijterdetectie, gestreken windvang en het draaipunt.
+- **Werkpakket:** buiten de WP's.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/physics/avontuur_vorm.gd` (+ `.uid`); gewijzigd `scripts/physics/wachtschip_physics.gd`, `scripts/gameplay/wachtschip_mode.gd`, `tests/test_wachtschip.gd`, `UPDATES.md`.
+- **Getest:** `test_wachtschip.gd`, `test_avontuur_varen.gd`, `test_kade.gd` en `test_golf_sporen.gd` allemaal **GROEN (0 fout)**.
+- **Let op:** wijzig je het 3D-model `assets/schepen/avontuur.glb`, dan neemt `AvontuurVorm` de nieuwe waterweerstand, windvang en het nieuwe draaipunt voortaan automatisch over.
+
 ### 2026-12-22 — Avontuur: roefdaken in vlet-beige en RVS stuurhutdak
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
