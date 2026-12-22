@@ -119,10 +119,10 @@ func _run() -> void:
 	_assert(Vector2(t.rib.pos.x - p0.x, t.rib.pos.z - p0.z).length() < 0.6 and not t.rib.on_land, "RIB blijft rustig in het haventje liggen (%.2f m)" % Vector2(t.rib.pos.x - p0.x, t.rib.pos.z - p0.z).length())
 	_assert(t.prompts.current_text() == "E: RIB ophalen", "bij de bok nu: '%s'" % t.prompts.current_text())
 
-	# Naar de drijvende steiger en instappen
-	_put(w, site, float(MaasgroepSite.INLET[0]) + 0.4, -4.2)
+	# Naar de kade langs het haventje en instappen
+	_put(w, site, float(MaasgroepSite.INLET[1]) + 0.4, -4.2)
 	await _wait(3)
-	_assert(t.prompts.current_text() == "Enter: In de RIB stappen", "op de drijvende steiger: '%s'" % t.prompts.current_text())
+	_assert(t.prompts.current_text() == "Enter: In de RIB stappen", "op de kade langs het haventje: '%s'" % t.prompts.current_text())
 	await _tap(KEY_ENTER)
 	_assert(t.driving and not t.prompts._box.visible, "ingestapt, geen aanwijzing meer")
 	# Het haventje uit varen

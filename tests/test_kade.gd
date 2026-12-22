@@ -76,8 +76,10 @@ func _run() -> void:
 	var inl := site.to_world(21.0, -4.0)
 	_assert(is_nan(site.deck_h(inl.x, inl.y)) and site.near_inlet(inl.x, inl.y, 0.0), "in het insteekhaventje is water")
 	# Gebouwen, hekken en de loods (lopen)
-	var hall := site.to_world(7.0, -12.0)
-	_assert(site.blocked(hall.x, hall.y), "door het hoofdgebouw loop je niet heen")
+	# het hoofdgebouw is hol (de botenloods): je komt er alleen in door de schuifdeuren (zie test_botenloods)
+	for pt: Vector2 in [Vector2(2.3, -15.0), Vector2(13.3, -12.5), Vector2(13.3, -19.0), Vector2(13.3, -15.7), Vector2(7.0, -11.0), Vector2(7.0, -20.7)]:
+		var hall := site.to_world(pt.x, pt.y)
+		_assert(site.blocked(hall.x, hall.y), "door de muur van het hoofdgebouw loop je niet heen (a %.1f, d %.1f)" % [pt.x, pt.y])
 	for pt: Vector2 in [Vector2(3.0, -22.0), Vector2(5.0, -35.0), Vector2(8.0, -43.0), Vector2(35.0, -25.0), MaasgroepSite.BINK]:
 		var g := site.to_world(pt.x, pt.y)
 		_assert(site.blocked(g.x, g.y), "gebouw op a %.0f, d %.0f is dicht" % [pt.x, pt.y])

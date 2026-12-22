@@ -559,6 +559,17 @@ func pose(st: Dictionary) -> void:
 			hips.position.y = HIP_H - 0.14
 			chest.rotation.z = -0.25
 			_arms_down(0.3)
+		"duw":    # de kar duwen: voorover, armen gestrekt vooruit, benen lopen
+			var tred := float(st.get("speed", 0.0)) * 0.45
+			body.rotation.z = -0.22
+			L["thigh"].rotation.z = 0.15 + sin(ph) * tred
+			R["thigh"].rotation.z = 0.15 - sin(ph) * tred
+			L["knee"].rotation.z = -0.15 - tred * (0.2 + maxf(0.0, cos(ph)))
+			R["knee"].rotation.z = -0.15 - tred * (0.2 + maxf(0.0, -cos(ph)))
+			chest.rotation.z = -0.12
+			neck.rotation.z = 0.25
+			AL["sh"].rotation.z = 1.55; AR["sh"].rotation.z = 1.55
+			AL["el"].rotation.z = 0.2; AR["el"].rotation.z = 0.2
 		"trek":   # touwtrekken: achterover hangen, kont naar achteren, om de beurt een voet verzetten
 			var kracht := float(st.get("kracht", 1.0))      # 0 = klaarstaan, 1 = vol trekken
 			var stap := float(st.get("speed", 0.0)) * 0.5

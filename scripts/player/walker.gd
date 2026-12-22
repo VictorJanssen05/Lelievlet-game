@@ -124,7 +124,7 @@ func toggle_board() -> void:
 		_leave_boat()
 		return
 	if helling != null and helling.vast and (helling.droog or _boat_dist() > BOARD_R):
-		main.hud.flash_tip("Je vlet staat op de kar. " + ("Laat hem eerst te water: pak het touw met E." if helling.droog else "Haal hem daar eerst af, dan kun je een andere vlet nemen."), 4.0)
+		main.hud.flash_tip("Je vlet staat op de kar. " + ("Laat hem eerst te water of zet hem in de loods." if helling.droog else "Haal hem daar eerst af, dan kun je een andere vlet nemen."), 4.0)
 		return
 	# de dichtstbijzijnde vlet: je eigen boot of een van de andere vletten van de vloot
 	var eigen := _boat_dist() if absf(p.y - main.phys.pos.y) < 1.6 else INF
@@ -262,7 +262,7 @@ func update(dt: float) -> void:
 	if not on_foot:
 		near = false
 		return
-	if helling != null and helling.trekt:   # aan het touw van de kar
+	if helling != null and helling.bezig():   # aan het touw of achter de kar
 		near = false
 		return
 	if thor != null:
