@@ -51,6 +51,7 @@
 ### 2026-12-22 — Ook gave verf schuren en opnieuw verven (Casper, met Claude)
 - **Oorzaak:** bij het klussen deed de linkermuisknop niets als je vlet geen schram had.
 - **Nu:** met schuurpapier open je overal op de rode, gele of beige verf een plek, ook op de spiegel. Alleen waar je schuurt gaat de glans eraf. Daarna dezelfde stappen: wassen, spoelen, drogen, verven. Hooguit zes open plekken per vlet.
+- **Ook opgelost:** een harde klap gaf soms geen schram, en van twee schrammen vlak bij elkaar was er soms een niet af te maken.
 - **De knop doet altijd iets:** met ammonia, water of verf op ongeschuurde verf beweegt je hand en zegt het spel dat je eerst moet schuren. Sta je te ver weg of is je hand leeg, dan staat dat er ook.
 - **Werkpakket:** buiten de WP's.
 - **Bestanden:** `klus_mode.gd`, `klus_plek.gd` (`gaaf`), `klus_hud.gd`, `boot_schade.gd` (`op_romp`, `begin_plek`), `tests/test_klussen.gd`.

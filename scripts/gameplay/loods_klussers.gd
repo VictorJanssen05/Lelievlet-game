@@ -190,6 +190,7 @@ func _werk(w: Dictionary, dt: float) -> void:
 	w["t"] = float(w["t"]) - dt
 	if float(w["t"]) <= 0.0:
 		_kies(w)
+		return
 	var schuur := KlusSpullen.soort(k[2]) == "schuur"
 	# af en toe even rechtop kijken hoe het wordt
 	if fmod(_t + float(w["maat"]), 13.0) < 1.8:

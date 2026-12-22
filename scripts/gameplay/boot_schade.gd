@@ -148,19 +148,19 @@ func maak_schade(x: float, z: float, snelheid: float, zone := "") -> KlusPlek:
 	if zone == "":      # het berghout steekt het verst uit en vangt de meeste klappen
 		var w := _rng.randf()
 		zone = "geel" if w < 0.4 else ("rood" if w < 0.8 else "beige")
-	var q := plek_op_romp(zone, clampf(x, -2.4, 2.45), 1.0 if z >= 0.0 else -1.0)
-	if q.is_empty():
-		return null
-	for k in plekken:
-		if k.p.distance_to(q[0]) < BIJ_ELKAAR:
-			return null
 	var hard := clampf((snelheid - V_MIN) / (V_HARD - V_MIN), 0.0, 1.0)
-	var nieuw := KlusPlek.maak(zone, q[0], q[1], lerpf(0.15, 0.24, hard), _rng.randi() % 100000)
-	if not _toon(nieuw):
-		return null
-	plekken.append(nieuw)
-	_schrijf()
-	return nieuw
+	for poging in 10:      # vlak bij een rand of stevenplaat past er soms geen schram: dan een ander stukje
+		var q := plek_op_romp(zone, clampf(x, -2.4, 2.45), 1.0 if z >= 0.0 else -1.0)
+		if q.is_empty():
+			return null
+		if plekken.any(func(k: KlusPlek) -> bool: return k.p.distance_to(q[0]) < BIJ_ELKAAR):
+			continue
+		var nieuw := KlusPlek.maak(zone, q[0], q[1], lerpf(0.15, 0.24, hard), _rng.randi() % 100000)
+		if _toon(nieuw):
+			plekken.append(nieuw)
+			_schrijf()
+			return nieuw
+	return null
 
 
 # ------------------------------------------------------------------ beeld
@@ -294,20 +294,31 @@ func open_plekken() -> int:
 	return plekken.filter(func(k: KlusPlek) -> bool: return k.stap != KlusPlek.Stap.KLAAR).size()
 
 
-## Welke plek raakt een kijklijn (boot-lokaal) binnen ver meter? -> {plek, uv, punt} of {}.
-func raak(van: Vector3, richting: Vector3, ver: float) -> Dictionary:
+## Welke plek raakt een kijklijn (boot-lokaal) binnen ver meter? -> {plek, uv, punt} of {}. Liggen er twee over elkaar,
+## dan telt de plek met de kleur van het onderdeel dat je echt aankijkt (geel berghout met een rode schram erlangs).
+## houd = de plek waar je al mee bezig bent: die houd je zolang je er niet vanaf gaat.
+func raak(van: Vector3, richting: Vector3, ver: float, houd: KlusPlek = null) -> Dictionary:
 	var best := {}
-	var bd := ver
+	var bd := INF
+	var h := op_romp(van, richting, ver) if plekken.size() > 1 else {}
 	for k in plekken:
 		var m := richting.dot(k.n)
 		if m > -0.05:      # van achteren of precies langs de romp
 			continue
 		var d := (k.p - van).dot(k.n) / m
-		if d < 0.0 or d > bd:
+		if d < 0.0 or d > ver:
 			continue
 		var q := van + richting * d
 		var w := k.uv(q)
-		if Rect2(0, 0, 1, 1).grow(0.04).has_point(w):
+		if not Rect2(0, 0, 1, 1).grow(0.04).has_point(w):
+			continue
+		if k == houd:
+			d -= 1000.0
+		if not h.is_empty() and k.zone != h["zone"]:
+			d += 100.0
+		if k.vorm_op(w) <= 0.05:      # ernaast
+			d += 10.0
+		if d < bd:
 			bd = d
 			best = {"plek": k, "uv": w, "punt": q}
 	return best

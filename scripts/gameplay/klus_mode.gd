@@ -357,6 +357,7 @@ func _zoek(oog: Vector3, kijk: Vector3) -> void:
 		if naast < beste:
 			beste = naast
 			_spul = id
+	var vast: KlusPlek = _raak.get("plek") if werkt or Pad.gas > 0.35 else null
 	_raak = {}
 	_romp = {}
 	if _spul != "" or main.helling == null or not main.helling.binnen_geparkeerd():
@@ -364,7 +365,7 @@ func _zoek(oog: Vector3, kijk: Vector3) -> void:
 	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
 	var om := b.affine_inverse()
 	var r := (om.basis * kijk).normalized()
-	_raak = schade.raak(om * oog, r, BEREIK)
+	_raak = schade.raak(om * oog, r, BEREIK, vast)
 	if _raak.is_empty():
 		_romp = schade.op_romp(om * oog, r, BEREIK)
 

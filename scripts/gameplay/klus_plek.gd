@@ -136,6 +136,12 @@ func nodig() -> Array[String]:
 	return []
 
 
+## Hoe erg de plek is bij (u, v), 0 = hoort er niet bij.
+func vorm_op(op: Vector2) -> float:
+	var c := Vector2i((op * N).floor()).clampi(0, N - 1)
+	return vorm[c.y * N + c.x]
+
+
 ## Hoeveel er van vakje i te zien is: op goede verf alleen waar je al geschuurd hebt.
 func zichtbaar(i: int) -> float:
 	return vorm[i] - schade[i] if gaaf and stap == Stap.SCHUREN else vorm[i]

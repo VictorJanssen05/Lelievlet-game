@@ -123,6 +123,13 @@ func _run() -> void:
 	_check(not kl.schade.bewaren, "een test raakt je eigen boot niet aan")
 	var w: Walker = m.walker
 
+	var zaad := randi() % 100000
+	for a in OS.get_cmdline_user_args():      # -- --zaad=123 om een rode test na te spelen
+		if a.begins_with("--zaad="):
+			zaad = int(a.get_slice("=", 1))
+	kl.schade._rng.seed = zaad
+	print("zaad ", zaad)
+
 	# --- schade
 	w.on_foot = false
 	m.phys.impact.emit(0.3, "steiger", Vector2(m.phys.pos.x, m.phys.pos.z + 1.0))
@@ -136,6 +143,18 @@ func _run() -> void:
 		var k := kl.schade.maak_schade(q[1], q[2], 1.6, q[0])
 		_check(k != null and k.zone == q[0] and signf(k.p.z) == q[2] and k.n.z * q[2] > 0.3, "schram op %s bij x %.1f: %s" % [q[0], q[1], "geen" if k == null else "%s, %d vakjes" % [k.p, k.grootte()]])
 	_check(kl.schade.maak_schade(0.6, 1.0, 1.6, "rood") == null or kl.schade.plekken.size() <= BootSchade.MAX_PLEKKEN, "niet eindeloos veel schrammen")
+	var goed := kl.schade.plekken.duplicate()
+	kl.schade.plekken.clear()
+	var mis := 0
+	for i in 60:      # een harde klap geeft altijd een schram, waar en in welke kleur ook
+		var k := kl.schade.maak_schade(-2.4 + 4.8 * (i % 20) / 19.0, -1.0 if i % 2 == 0 else 1.0, 1.6, ["rood", "geel", "beige"][i / 20])
+		if k == null:
+			mis += 1
+			continue
+		kl.schade._weg(k)
+		kl.schade.plekken.erase(k)
+	_check(mis == 0, "60 klappen rondom, %d zonder schram" % mis)
+	kl.schade.plekken.assign(goed)
 	while kl.schade.plekken.size() > 3:
 		var z: KlusPlek = kl.schade.plekken.pop_back()
 		kl.schade._weg(z)
@@ -191,7 +210,7 @@ func _run() -> void:
 			if t > 1.0 and kl.handen.doop_t <= 0.0 and k.stap == KlusPlek.Stap.SCHUREN:
 				hand = maxf(hand, kl.handen.hand_plek().distance_to(b * op))
 		kl.werkt = false
-		_check(k.stap == KlusPlek.Stap.KLAAR, "%s plek gerepareerd in %.0f s" % [k.zone, t])
+		_check(k.stap == KlusPlek.Stap.KLAAR, "%s plek gerepareerd in %.0f s (stap %d, %s, %d vakjes)" % [k.zone, t, k.stap, k.p, k.grootte()])
 		_check(hand < 0.35, "je hand volgt de plek waar je werkt (hoogstens %.2f m ernaast)" % hand)
 	_speel(BootSchade.VERS + 0.5)
 	_check(kl.schade.plekken.is_empty() and kl.schade.open_plekken() == 0, "de vlet is weer gaaf")
