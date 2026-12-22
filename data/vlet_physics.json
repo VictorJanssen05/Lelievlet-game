@@ -242,7 +242,7 @@
           1.1502
         ]
       ],
-      "draaipunt_x": 5.3857,
+      "draaipunt_x": 5.525701,
       "bolling": 0.09,
       "max_schoothoek_graden": 35,
       "twist_basis_graden": 5,
@@ -250,7 +250,7 @@
       "plakjes": 3,
       "min_schoothoek_graden": 22,
       "_min_uitleg": "Fokkeschoot loopt via een leioog op het dolboord: dichter dan ca. 14 graden kan de fok niet (schatting, na te meten).",
-      "_geometrie_uitleg": "Zeilhoeken uit lelievlet.py v2 (Art/Boot/rapport.json, 19-12-2026): mastvoet 0,365 m hoger in de mastkoker, fok met de hals op een kettinkje boven de voorplecht langs het voorstag."
+      "_geometrie_uitleg": "Referentiedriehoek uit lelievlet.py v2. ModelData.jib_geometry draait het doek rond de bestaande tophoek tot het voorlijk in lijn staat met het voorste oog van de hanenkam. De actieve hals ligt op x 5,525701 m vanaf de spiegel."
     },
     "profiel": {
       "_uitleg": "Zachte zeilen: lift- en weerstandscurves per invalshoek. Onder klapper_begin klappert het voorlijk, boven overtrek_marge stort de stroming af (vlakke plaat).",

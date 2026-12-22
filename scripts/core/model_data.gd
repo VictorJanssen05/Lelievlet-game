@@ -220,9 +220,27 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 	# palette index per vertex, read back from the raw colour byte
 	var p: Dictionary = parts_by_name[part_name]
 	var col_off := data_base + int(p["off"][2])
+	# Object boundaries in the Rhino export 279802a6. No clipping, no
+	# re-tessellation. These are entire source objects, including both sides.
+	var full := part_name == "vfit" and verts.size() == 143454 and idx.size() == 188968*3
+	var lite := part_name == "vhull_lo" and verts.size() == 142855 and idx.size() == 170130*3
 	var by_key := {}
 	for t in range(idx.size() / 3):
-		var k: int = raw_buf[col_off + idx[t * 3]]
+		var first := idx[t*3]
+		var k: int = raw_buf[col_off + first]
+		if full:
+			if first >= 90518 and first < 97265:
+				# Old mid-eye shackle, chain and upper fitting. Keep the
+				# original forward shackle and forestay on their own pin.
+				continue
+			if first >= 79863 and first < 80289:
+				k = 16
+			elif (first >= 7694 and first < 24074) or (first >= 35626 and first < 38341):
+				k = 17
+			elif first >= 89594 and first < 90518:
+				k = 18
+		elif lite and first >= 100925 and first < 120020:
+			k = 17
 		if not by_key.has(k):
 			by_key[k] = PackedInt32Array()
 		var lst: PackedInt32Array = by_key[k]
@@ -230,6 +248,7 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 		by_key[k] = lst
 	var mesh := ArrayMesh.new()
 	var keys: Array[int] = []
+	var trim := {}
 	var ks: Array = by_key.keys()
 	ks.sort()
 	for k: int in ks:
@@ -259,8 +278,42 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 		sa[Mesh.ARRAY_COLOR] = c2
 		sa[Mesh.ARRAY_TEX_UV] = uv
 		sa[Mesh.ARRAY_INDEX] = i2
+		if (full or lite) and k in [1,16,17,18]:
+			var separate := ArrayMesh.new()
+			separate.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
+			separate.resource_name = {1:"Berghout",16:"Hanenkam",17:"Dolboord",18:"HarpSluiting"}[k]
+			trim[separate.resource_name] = separate
+			continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
 		keys.append(k)
-	var res := {"mesh": mesh, "keys": keys}
+	var res := {"mesh": mesh, "keys": keys, "trim": trim}
 	_mesh_cache[cache_key] = res
 	return res
+
+
+# Centres fitted to the three bores of the Rhino hanenkam. The server,
+# clients and renderer all use these local coordinates, even without meshes.
+const EYES: Array[Vector2] = [Vector2(2.62918,0.73778),Vector2(2.70916,0.73665),Vector2(2.78917,0.73555)]
+const EYE_R := 0.006
+const FRONT_EYE := Vector3(2.78917,0.73555,0.0)
+
+
+# Both the solver and all visual boats rotate the same measured triangle.
+# The last cloth row is sampled at 98.5% to avoid degenerate panels. Rotate
+# around this actual top corner, preserving all three lengths and sail area.
+const JIB_TOP := 0.985
+const SHACKLE := 0.033
+
+static func jib_geometry(hp: Array) -> Array[Vector3]:
+	var corners: Array[Vector3] = []
+	if hp.size() != 3:
+		return corners
+	for point in hp:
+		corners.append(Vector3(float(point[0]) - 2.85, float(point[1]) - 0.291, 0.0))
+	var top := corners[0].lerp(corners[1], JIB_TOP)
+	var original := corners[0] - top
+	var target := FRONT_EYE - top
+	var turn := original.signed_angle_to(target, Vector3.BACK)
+	for i in 3:
+		corners[i] = top + (corners[i] - top).rotated(Vector3.BACK, turn)
+	return corners

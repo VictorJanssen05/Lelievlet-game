@@ -238,18 +238,27 @@ static func _effen(kleur: Color, ruw: float, metaal: float) -> StandardMaterial3
 	return m
 
 
-## Weave of the Dacron: tileable 64 px normal map of over/under threads (16 per tile).
+## Plain weave. Longitudinal and transverse yarns pass over and under
+## alternately. Bake a periodic normal tile once, with mipmaps for distant sails.
+static func _yarn(x: float, y: float) -> float:
+	var top := 0.5 + 0.5 * cos(PI*x) * cos(PI*y)
+	var warp := pow(maxf(0.0, 0.5 + 0.5*cos(TAU*x)), 0.65)
+	var weft := pow(maxf(0.0, 0.5 + 0.5*cos(TAU*y)), 0.72)
+	return lerpf(weft * 0.88, warp, top)
+
+
 static func weving() -> ImageTexture:
-	var n := 64
-	var img := Image.create_empty(n, n, false, Image.FORMAT_RGB8)
-	var k := TAU / 4.0
-	for y in range(n):
-		for x in range(n):
-			# height h = sin(kx) sin(ky): warp and weft crossing over and under
-			var dx := k * cos(k * x) * sin(k * y)
-			var dy := k * sin(k * x) * cos(k * y)
-			var v := Vector3(-dx * 0.35, -dy * 0.35, 1.0).normalized()
-			img.set_pixel(x, y, Color(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, v.z * 0.5 + 0.5))
+	const N := 128
+	var img := Image.create_empty(N, N, false, Image.FORMAT_RGB8)
+	const STEP := 16.0 / N
+	for j in N:
+		for i in N:
+			var x := i * STEP
+			var y := j * STEP
+			var dx := _yarn(x-STEP,y) - _yarn(x+STEP,y)
+			var dy := _yarn(x,y-STEP) - _yarn(x,y+STEP)
+			var v := Vector3(dx,dy,1.0).normalized()
+			img.set_pixel(i,j,Color(v.x*0.5+0.5,v.y*0.5+0.5,v.z*0.5+0.5))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 

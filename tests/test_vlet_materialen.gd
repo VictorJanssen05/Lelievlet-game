@@ -1,0 +1,105 @@
+extends SceneTree
+# godot --headless --script res://tests/test_vlet_materialen.gd
+var failures := 0
+
+func check(ok: bool, label: String) -> void:
+	print(("PASS " if ok else "FAIL ") + label)
+	if not ok:
+		failures += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for name in ["casco", "hull", "zeil", "water", "water_woest"]:
+		var shader := load("res://shaders/%s.gdshader" % name) as Shader
+		check(shader != null and not shader.get_shader_uniform_list().is_empty(), name)
+	var paint := BoatMaterials.haal("casco_rood") as ShaderMaterial
+	check(paint.get_shader_parameter("u_kleur") == ModelData.COL_HULL, "rode lak")
+	check(paint.get_shader_parameter("u_huid") is Texture2D, "lakstructuur")
+	var weave: Texture2D = BoatMaterials.haal("zeil").get_shader_parameter("u_weving")
+	check(weave != null and weave.get_width() > 0, "weefsel")
+	var model := ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+	var phys := BoatPhysics.new()
+	phys.load_config("res://data/vlet_physics.json")
+	phys.init_geometry(model)
+	var builder := BoatBuilder.new(model, Vector3.UP)
+	var boat := builder.build_lelievlet({"fsi":true, "crew":false})
+	var jib: Dictionary = boat.parts.jib
+	var tack: Vector3 = jib.jib.T
+	check(tack.distance_to(phys.jib_cloth.jib_tack) < 0.0001, "halshoek conform tuigplan")
+	var verts: PackedVector3Array = jib.front.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	check(verts[0].distance_to(tack) < 0.0001, "halshoek op het doek")
+	var material := builder._get_hull_material()
+	check(material.get_shader_parameter("u_bei") == ModelData.COL_BEIGE, "beige dolboord en hanenkam")
+	check(material.get_shader_parameter("u_yel") == ModelData.COL_STRIPE, "geel berghout")
+	var eye := ModelData.FRONT_EYE
+	var src := BoatBuilder.vis_model()
+	if src != null:
+		var low := builder.build_lelievlet({"low_detail":true,"crew":false})
+		for label in ["Berghout","Hanenkam","Dolboord"]:
+			var part := boat.group.find_child(label,true,false) as MeshInstance3D
+			check(part != null and part.mesh.resource_name == label and part.material_override != null, label+" afzonderlijk")
+			check(low.group.find_child(label,true,false) != null, label+" ook bij lage detaillering")
+		low.group.free()
+	var pin := boat.group.find_child("HarpSluiting",true,false) as MeshInstance3D
+	var left := false
+	var right := false
+	for v: Vector3 in pin.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if Vector2(v.x-eye.x,v.y-eye.y).length() < BoatBuilder.EYE_R:
+			left = left or v.z < -0.006
+			right = right or v.z > 0.006
+	check(left and right, "pen door beide zijden van de hanenkam")
+	var start := eye + eye.direction_to(tack) * ModelData.SHACKLE
+	var cloth := phys.jib_cloth
+	var top := cloth.pos[cloth.nv*(cloth.nu+1)]
+	var axis := eye.direction_to(top)
+	check(top.distance_to(Vector3(1.097206,4.834432,0)) < 0.0001, "bestaande tophoek behouden")
+	check((tack-eye).cross(axis).length() < 0.0001, "ketting en voorlijk in lijn")
+	check(absf(tack.distance_to(cloth.jib_clew_ref)-Vector3(2.5357,0.9556,0).distance_to(Vector3(0.538,0.8592,0))) < 0.0001, "onderlijk even lang")
+	# At the open end of the trim range the clew is clear of the lead limit.
+	# Its height changes as it rotates about the inclined forestay.
+	var setting: Array = SailCloth.SCHOOT_HOEK.back()
+	var clew := tack + (cloth.jib_clew_ref-tack).rotated(axis,deg_to_rad(setting[1]))
+	check(absf(cloth.sheet_length(setting[0])-clew.distance_to(cloth.lead_punt(0.45,1.0))) < 0.0001, "schootlengte volgt schuin voorlijk")
+	for side in [-1.0,1.0]:
+		cloth.reset_to_side(side)
+		var deviation := 0.0
+		for row in range(cloth.nv+1):
+			deviation = maxf(deviation, (cloth.pos[row*(cloth.nu+1)]-eye).cross(axis).length())
+		check(deviation < 0.0001, "recht voorlijk na wisselen van boeg")
+	var wind := func(_p): return Vector3(-4,0,4)
+	phys.vlm.solve(phys.main_cloth.pos,cloth.pos,wind,phys.hydro.cg_local,phys.mast_x_local,1.0,1.0,true,"normal",true)
+	check(phys.vlm.jib_force.is_finite() and phys.vlm.jib_force.length() > 0.1 and phys.vlm.jib_torque.is_finite(), "fokkracht en moment")
+	var chain: MeshInstance3D = boat.group.get_node_or_null("Fokkenkettinkje")
+	if chain != null:
+		var near := INF
+		var bottom := INF
+		for v: Vector3 in chain.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			near = minf(near, v.distance_to(tack))
+			bottom = minf(bottom, v.distance_to(start))
+		check(near < 0.005 and bottom < 0.012, "kettinkje raakt beide uiteinden")
+	else:
+		check(start.distance_to(tack) <= 0.004, "bestaand beslag raakt de hals")
+	root.add_child(boat.group)
+	phys.reset_state(0,0,0)
+	if boat.parts.get("gaff_mi") != null:
+		for hoist in [1.0,0.5,0.0]:
+			phys.main_hoist = hoist
+			phys.main_cloth.boom_angle = 0.6 - hoist
+			builder.pose_boat_fsi(boat.parts,phys,0.0,false)
+			var points: PackedVector3Array = boat.parts.main.front.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var boom: Transform3D = boat.parts.boom.transform
+			var gaff: Transform3D = boom * boat.parts.gaff_piv.transform * boat.parts.gaff_mi.transform
+			var err := 0.0
+			for i in range(BoatBuilder.SAIL_NU+1):
+				var bottom := boom.affine_inverse() * points[i]
+				var upper := gaff.affine_inverse() * points[BoatBuilder.SAIL_NV*(BoatBuilder.SAIL_NU+1)+i]
+				err = maxf(err,Vector2(bottom.y-phys.main_cloth.foot_dy,bottom.z).length())
+				err = maxf(err,Vector2(upper.x+phys.main_cloth.head_dy,upper.z).length())
+			check(err < 0.0001, "aansluiting grootzeil bij hijsstand "+str(hoist))
+	boat.group.free()
+	quit(1 if failures else 0)
