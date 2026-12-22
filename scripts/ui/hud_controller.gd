@@ -359,7 +359,7 @@ func _hint_tekst() -> String:
 	if keuze == 0 or Pad.muis_vast:      # tijdens het klussen staan de toetsen al in het klusbalkje
 		return ""
 	if Pad.actief:
-		return "%s  menu     %s  alle knoppen" % [Pad.naam(JOY_BUTTON_START), Pad.naam(JOY_BUTTON_BACK)]
+		return ("%s vasthouden  actiewiel\n" % Pad.naam(JOY_BUTTON_LEFT_STICK) if _aan_boord else "") + "%s  menu     %s  alle knoppen" % [Pad.naam(JOY_BUTTON_START), Pad.naam(JOY_BUTTON_BACK)]
 	var n := func(id: String) -> String: return Toetsen.naam(id)
 	var t := ""
 	var net := NetClient.huidig(get_tree())

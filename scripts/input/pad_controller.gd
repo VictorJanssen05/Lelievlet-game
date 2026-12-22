@@ -3,6 +3,7 @@ extends Node
 ## Maakt het hele spel speelbaar met een controller. Kijkt in welke situatie je zit en vertaalt knoppen naar de
 ## toetsen die het spel al kent, zodat alle bestaande afhandeling (boot, RIB, lopen, parkoers) blijft werken:
 ##   zeilen / lopen / rib   knoppen = toetsen uit KNOPPEN, sticks en triggers analoog via Pad
+##   actiewiel              L3 vasthouden aan boord: keuzewiel met alle knoppen die niet op de controller passen (ActieWiel)
 ##   menu                   stick of pijltjes = keuze verplaatsen, A = kiezen, B = terug
 ##   aanwijzer / demo       linkerstick beweegt de muis, A = klikken (parkoers-editor, bootonderdelen, Manoeuvre-Lab)
 ## Een scène met eigen besturing geeft zijn situatie door met `pad_situatie() -> String`; anders is het een menu.
@@ -12,7 +13,7 @@ const APPARAAT := 99                # kenmerk van onze eigen nagemaakte toetsen 
 const GROEP := "pad_menu"
 const KNOPPEN := {
 	"zeilen": {JOY_BUTTON_A: KEY_F, JOY_BUTTON_B: KEY_Z, JOY_BUTTON_X: KEY_ENTER, JOY_BUTTON_Y: KEY_C,
-		JOY_BUTTON_LEFT_SHOULDER: KEY_E, JOY_BUTTON_RIGHT_SHOULDER: KEY_S, JOY_BUTTON_LEFT_STICK: KEY_U,
+		JOY_BUTTON_LEFT_SHOULDER: KEY_E, JOY_BUTTON_RIGHT_SHOULDER: KEY_S,
 		JOY_BUTTON_DPAD_LEFT: KEY_N, JOY_BUTTON_DPAD_RIGHT: KEY_M, JOY_BUTTON_DPAD_UP: KEY_I, JOY_BUTTON_DPAD_DOWN: KEY_J},
 	"lopen": {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_SHIFT, JOY_BUTTON_Y: KEY_C},
 	"klussen": {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_ENTER, JOY_BUTTON_X: KEY_E, JOY_BUTTON_Y: KEY_F,
@@ -26,10 +27,15 @@ const KNOPPEN := {
 }
 const RICHTING := {JOY_BUTTON_DPAD_UP: "ui_up", JOY_BUTTON_DPAD_DOWN: "ui_down", JOY_BUTTON_DPAD_LEFT: "ui_left", JOY_BUTTON_DPAD_RIGHT: "ui_right"}
 const SPELEN := ["zeilen", "lopen", "klussen", "rib", "lab"]
+const WIEL_NA := 0.2                # s: L3 korter indrukken = tik (vanzelf uitzitten), langer = actiewiel
 const ZOOM := [7.0, 12.0, 20.0, 32.0]
 
 var menu: PauzeMenu
 var lagen: PadLagen
+var wiel: ActieWiel
+var _l3_t := 0.0                    # hoe lang L3 al ingedrukt is (0 = niet)
+var _kort := {}                     # toets -> s: door het actiewiel nog even vastgehouden (hoorn)
+var _echo := 0                      # frames tot we een melding herhalen die het spel nu niet toont
 var _vast := {}                     # knop -> toets die nu ingedrukt is
 var _lab_muis := false              # aanwijzer aan tijdens "Nu jij!" in het Manoeuvre-Lab
 var _klik := false
@@ -72,6 +78,8 @@ func _ready() -> void:
 	add_child(menu)
 	lagen = PadLagen.new()
 	add_child(lagen)
+	wiel = ActieWiel.new()
+	add_child(wiel)
 	Input.joy_connection_changed.connect(_verbinding)
 	Voorkeuren.luister(_voorkeuren)
 
@@ -195,6 +203,11 @@ func _alles_los() -> void:
 	for k: int in _vast:
 		_toets(_vast[k], false)
 	_vast.clear()
+	for k: int in _kort:
+		_toets(k, false)
+	_kort.clear()
+	_l3_t = 0.0
+	wiel.sluit()
 	if _klik:
 		_muisknop(false)
 	_nav = ""
@@ -212,6 +225,10 @@ func _knop(knop: int, neer: bool) -> void:
 			_vast.erase(knop)
 		if knop == JOY_BUTTON_A and _klik:
 			_muisknop(false)
+		if knop == JOY_BUTTON_LEFT_STICK:
+			_l3_los()
+		return
+	if wiel.is_open() and _wielknop(knop):
 		return
 	var sit := situatie()
 	var s := get_tree().current_scene
@@ -232,7 +249,7 @@ func _knop(knop: int, neer: bool) -> void:
 			lagen.sluit_uitleg()
 		elif sit != "menu":
 			_alles_los()
-			lagen.toon_uitleg(sit)
+			lagen.toon_uitleg("schip" if sit == "rib" and s.op_schip() else sit)
 		return
 	if sit == "menu":
 		_menuknop(knop)
@@ -245,6 +262,9 @@ func _knop(knop: int, neer: bool) -> void:
 		return
 	if sit == "lopen" and knop == JOY_BUTTON_LEFT_STICK:
 		Pad.rennen = not Pad.rennen
+		return
+	if sit in ["zeilen", "rib"] and knop == JOY_BUTTON_LEFT_STICK:
+		_l3_t = 0.0001      # tik of vasthouden: zie _wiel_frame en _l3_los
 		return
 	var code := int(KNOPPEN[sit].get(knop, 0))
 	if sit == "lopen" and knop == JOY_BUTTON_X:      # gebruiken wat er in beeld staat, anders instappen
@@ -261,6 +281,78 @@ func _zoom(s: Node) -> void:
 			s.set("cam_dist", z)
 			return
 	s.set("cam_dist", ZOOM[0])
+
+
+# ---------------------------------------------------------------- actiewiel (L3 vasthouden)
+## Knop terwijl het wiel open is. true = afgehandeld.
+func _wielknop(knop: int) -> bool:
+	match knop:
+		JOY_BUTTON_START, JOY_BUTTON_BACK:
+			_l3_t = 0.0
+			wiel.sluit()
+			return false
+		JOY_BUTTON_B:
+			_l3_t = 0.0
+			wiel.sluit()
+		JOY_BUTTON_A:
+			var k := wiel.gekozen()
+			if not k.has("schuif"):
+				wiel.keuze = -1      # anders doet loslaten het nog een keer
+				_wiel_doe(k)
+		JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER:
+			wiel.blader(1)
+		JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER:
+			wiel.blader(-1)
+	return true
+
+
+func _l3_los() -> void:
+	var t := _l3_t
+	_l3_t = 0.0
+	if wiel.is_open():
+		var k := wiel.gekozen()
+		wiel.sluit()
+		_wiel_doe(k)
+	elif t > 0.0 and situatie() == "zeilen":
+		_tik_toets(KEY_U)
+
+
+func _wiel_doe(k: Dictionary) -> void:
+	if k.has("toets"):
+		_tik_toets(k["toets"], float(k.get("lang", 0.0)))
+	elif k.has("doe"):
+		(k["doe"] as Callable).call()
+	else:
+		return
+	_echo = 3
+
+
+func _tik_toets(code: int, lang := 0.0) -> void:
+	_toets(code, true)
+	if lang > 0.0:
+		_kort[code] = lang
+	else:
+		_toets(code, false)
+
+
+func _wiel_frame(dt: float, s: Node, r: Vector2) -> void:
+	for code: int in _kort.keys():
+		_kort[code] -= dt
+		if _kort[code] <= 0.0:
+			_kort.erase(code)
+			_toets(code, false)
+	if _echo > 0:      # aan het stuur van een motorboot is de gewone HUD weg, en daarmee ook de meldingen
+		_echo -= 1
+		if _echo == 0 and not s.hud.visible and s.hud._flash_until > Time.get_ticks_msec() / 1000.0:
+			lagen.tip(Pad.tekst(s.hud._flash_text))
+	if _l3_t > 0.0:
+		_l3_t += dt
+		if _l3_t > WIEL_NA and not wiel.is_open():
+			wiel.open(s)
+	if wiel.is_open():
+		wiel.ververs()
+		wiel.wijs(r)
+		wiel.schuif((_as(JOY_AXIS_TRIGGER_RIGHT) - _as(JOY_AXIS_TRIGGER_LEFT)) * dt)
 
 
 # ---------------------------------------------------------------- menu's
@@ -437,8 +529,13 @@ func _process(dt: float) -> void:
 	Pad.rem = _as(JOY_AXIS_TRIGGER_LEFT) if spelen else 0.0
 	if l.length() < 0.1:
 		Pad.rennen = false
+	if sit in ["zeilen", "rib"]:
+		_wiel_frame(dt, s, r)
+		if wiel.is_open() and wiel.gekozen().has("schuif"):      # trimknop aangewezen: triggers zijn voor het wiel; anders blijven ze voor de schoten of het gas
+			Pad.gas = 0.0
+			Pad.rem = 0.0
 	if spelen:
-		_camera(dt, s, r)
+		_camera(dt, s, Vector2.ZERO if wiel.is_open() else r)
 	elif sit == "menu":
 		_menu_frame(dt, s, l, r)
 	else:

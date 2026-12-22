@@ -10,7 +10,7 @@ const UITLEG := {
 		[Pad.TRIGGER_L, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
 		[JOY_BUTTON_A, "fok lijschoot / fok over"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "uitstappen"], [JOY_BUTTON_Y, "andere camera"],
-		[Pad.DPAD, "links/rechts uitzitten, op/neer bemanning naar voren/achteren"], [JOY_BUTTON_LEFT_STICK, "auto-uitzitten aan/uit"],
+		[Pad.DPAD, "links/rechts uitzitten, op/neer bemanning naar voren/achteren"], [JOY_BUTTON_LEFT_STICK, "vasthouden = actiewiel (losgooien, zeilen hijsen, wrikken, trim, grafieken), tik = vanzelf uitzitten aan/uit"],
 		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu: boordpaneel (wind, trim, uitleg), instellingen"]]],
 	"lopen": ["Lopen met de controller", [
 		[Pad.STICK_L, "lopen"], [Pad.STICK_R, "rondkijken"],
@@ -27,7 +27,15 @@ const UITLEG := {
 		[Pad.STICK_L, "sturen"], [Pad.STICK_R, "rondkijken"],
 		[Pad.TRIGGER_R, "gas"], [Pad.TRIGGER_L, "achteruit"],
 		[JOY_BUTTON_RIGHT_SHOULDER, "motor uittrimmen (boeg omhoog)"], [JOY_BUTTON_LEFT_SHOULDER, "motor intrimmen"],
+		[JOY_BUTTON_LEFT_STICK, "vasthouden = actiewiel (motor trimmen, camera, wind)"],
 		[JOY_BUTTON_X, "uitstappen bij de kant"], [JOY_BUTTON_Y, "andere camera"],
+		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu"]]],
+	"schip": ["Varen met de motorboot", [
+		[Pad.STICK_L, "stuurwiel"], [Pad.STICK_R, "rondkijken"],
+		[Pad.TRIGGER_R, "handel naar voren"], [Pad.TRIGGER_L, "handel naar achteren"],
+		[JOY_BUTTON_LEFT_STICK, "vasthouden = actiewiel (motor, trossen, hoorn, slepen, stuurhut)"],
+		[JOY_BUTTON_RIGHT_SHOULDER, "motor starten of stoppen"], [JOY_BUTTON_LEFT_SHOULDER, "handel in neutraal"],
+		[JOY_BUTTON_X, "stuurwiel loslaten"], [JOY_BUTTON_Y, "andere camera"],
 		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu"]]],
 	"lab": ["Nu jij! met de controller", [
 		[Pad.STICK_L, "sturen (roer)"], [Pad.STICK_R, "rondkijken"],

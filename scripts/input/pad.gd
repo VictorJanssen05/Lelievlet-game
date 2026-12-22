@@ -92,7 +92,14 @@ static func tekst(t: String) -> String:
 	if not actief:
 		return Toetsen.tekst(t)
 	var x := naam(JOY_BUTTON_X)
+	var wiel := naam(JOY_BUTTON_LEFT_STICK) + " vasthouden"
 	for r: Array in [
+			["9 = losgooien, dan wrikken met W (A/D sturen). Hijs de zeilen met 7 (grootzeil) en 8 (fok).", "%s = losgooien, wrikken en zeilen hijsen." % wiel],
+			["Wrik weg met W en stuur met A/D. Op open water: 7 = grootzeil hijsen, 8 = fok hijsen.", "Wrik weg met %s en stuur met de linkerstick. Op open water: %s = zeilen hijsen." % [naam(TRIGGER_R), wiel]],
+			["E = motor starten, L = trossen los, W = vooruit, U = stuurhut.", "%s = motor starten, trossen los, stuurhut. %s = vooruit." % [wiel, naam(TRIGGER_R)]],
+			["E = motor starten, L = trossen los, W = vooruit.", "%s = motor starten, trossen los. %s = vooruit." % [wiel, naam(TRIGGER_R)]],
+			["E = motor starten, W = vooruit, A/D = sturen.", "%s = motor starten, %s = vooruit, linkerstick = sturen." % [wiel, naam(TRIGGER_R)]],
+			["in neutraal (Q)", "in neutraal (%s)" % naam(JOY_BUTTON_LEFT_SHOULDER)], ["9 = ", wiel + " = "], ["los met 9", "los met het actiewiel (%s)" % wiel],
 			["X = uitleg-pijlen · scrollen = zoomen", "%s = zoomen" % naam(JOY_BUTTON_RIGHT_STICK)],
 			["WASD, Shift = rennen, spatie = springen", "linkerstick, %s = rennen" % naam(JOY_BUTTON_B)],
 			["(N/M)", "(pijltjes links/rechts)"], ["(S)", "(%s)" % naam(JOY_BUTTON_RIGHT_SHOULDER)], ["(W)", "(%s)" % naam(TRIGGER_R)],
