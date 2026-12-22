@@ -34,6 +34,8 @@ var moor = null                # {x, z, hdg} while nobody is aboard
 var away := false              # in de RIB-tender: niet te voet en niet aan het roer van de vlet
 var haven: VlootHaven = null   # de andere vletten van de vloot (instappen = van boot wisselen)
 var thor: ThorMode = null       # sleepboot Thor: over het dek en door de kajuit lopen
+## Schepen waar je op kunt lopen (Thor, Avontuur, ...): elk met dek_op, mag, schuif, draag, onthoud en aan_boord.
+var schepen: Array = []
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
 var t := 0.0
@@ -63,8 +65,20 @@ func ground_mesh_h(x: float, z: float) -> float:
 
 ## what is under your feet: {h, water} (water = too deep to stand: swim)
 func surface_at(x: float, z: float) -> Dictionary:
-	var th := thor.dek_op(x, z, p.y, swim) if thor != null else NAN
+	var th := NAN
+	for sc in schepen:
+		th = sc.dek_op(x, z, p.y, swim)
+		if not is_nan(th):
+			break
 	return wal_op(x, z) if is_nan(th) else {"h": th, "water": false}
+
+
+## Het schip waar je nu op loopt (uit schepen), of null.
+func aan_boord_schip() -> Object:
+	for sc in schepen:
+		if sc.aan_boord:
+			return sc
+	return null
 
 
 ## hetzelfde, maar alleen de vaste wal en de steigers (zonder het dek van de Thor)
@@ -121,7 +135,7 @@ func _to_foot(pos: Vector3, heading: float) -> void:
 ## De dichtstbijzijnde vlet waar je in kunt stappen: {"k": -1 = je eigen boot, anders de plek in haven.liggers, "naam",
 ## "pos", "romp": m tot de romp}, of leeg.
 func instap() -> Dictionary:
-	if thor != null and thor.aan_boord:
+	if aan_boord_schip() != null:
 		return {}
 	var ph = main.phys
 	var af := _boat_dist() if absf(p.y - ph.pos.y) < 1.6 and not (helling != null and helling.droog) else INF
@@ -286,8 +300,8 @@ func update(dt: float) -> void:
 	if helling != null and helling.bezig():   # aan het touw of achter de kar
 		near = false
 		return
-	if thor != null:
-		thor.draag(self)
+	for sc in schepen:
+		sc.draag(self)
 	# direction from the keys, relative to the camera (W = away from the camera)
 	var mv := Vector2.ZERO
 	if Toetsen.ingedrukt("loop_voor"): mv.y += 1.0
@@ -318,10 +332,11 @@ func update(dt: float) -> void:
 		else:
 			nx = p.x; nz = p.z
 		speed *= 0.85
-	if thor != null and not thor.mag(p, nx, nz, swim):   # wanden, dashboard en dak van de Thor
-		var langs := thor.schuif(p, nx, nz, swim)
-		nx = langs.x; nz = langs.y
-		speed *= 0.85
+	for sc in schepen:     # wanden, rompen en daken van de Thor en de Avontuur
+		if not sc.mag(p, nx, nz, swim):
+			var langs: Vector2 = sc.schuif(p, nx, nz, swim)
+			nx = langs.x; nz = langs.y
+			speed *= 0.85
 	var s := surface_at(nx, nz)
 	if not (float(s["h"]) - p.y > 0.55 and not swim and not air):   # a step up > 0.55 m needs a jump (or swimming)
 		p.x = nx; p.z = nz
@@ -360,6 +375,6 @@ func update(dt: float) -> void:
 	sailor.rotation = Vector3(0.0, PI / 2.0 - hdg, 0.0)
 	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > (WALK_V + RUN_V) * 0.5 else ("walk" if speed > 0.15 else "stand"))))
 	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
-	if thor != null:
-		thor.onthoud(self)
+	for sc in schepen:
+		sc.onthoud(self)
 	near = not instap().is_empty()

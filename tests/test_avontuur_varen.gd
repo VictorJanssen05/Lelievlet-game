@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless test: de Avontuur varen in "Vrij rondzeilen" (scripts/gameplay/wachtschip_mode.gd).
-## Naar het wachtschip lopen, instappen, motor starten, trossen los, handel en stuurwiel, meters,
+## Over de loopplank aan boord lopen, deur van de stuurhut open, naar binnen, stuurwiel pakken, motor starten, trossen los, handel en stuurwiel, meters,
 ## stuurhut omlaag en weer omhoog, first person vanuit de stuurhut, botsing van de vlet met de Avontuur.
 ## Run: godot --headless --path . --script res://tests/test_avontuur_varen.gd
 
@@ -37,6 +37,39 @@ func _tap(code: Key) -> void:
 	await _wait(2)
 
 
+const DT := 1.0 / 60.0
+
+
+## Loop met W in een rechte lijn naar scheeps-lokaal (x, z); true = aangekomen.
+func _loop(m: Node, x: float, z: float, sec := 8.0) -> bool:
+	var w: Walker = m.walker
+	var a: WachtschipMode = m.wachtschip
+	_key(KEY_W, true)
+	await _wait(1)
+	var t := 0.0
+	var ok := false
+	while t < sec:
+		var doel := a.ship.get_transform() * Vector3(x, 0.0, z)
+		var naar := Vector2(doel.x - w.p.x, doel.z - w.p.z)
+		if naar.length() < 0.10:
+			ok = true
+			break
+		m.cam_yaw = atan2(naar.y, -naar.x)
+		if naar.length() < 0.4:
+			w.hdg = atan2(naar.x, -naar.y)
+		a.physics(DT)
+		w.update(DT)
+		t += DT
+	_key(KEY_W, false)
+	await _wait(1)
+	w.speed = 0.0
+	return ok
+
+
+func _lok(m: Node) -> Vector3:
+	return m.wachtschip.ship.get_transform().affine_inverse() * m.walker.p
+
+
 ## physics vooruitspoelen zonder te renderen
 func _spoel(m: Node, sec: float) -> void:
 	for i in int(sec * 60.0):
@@ -66,18 +99,46 @@ func _run() -> void:
 	var start := a.ship.pos
 	_assert(a._obst_i >= 0, "de Avontuur staat in de vaste botsing (vlet botst ermee)")
 
-	# naar het schip lopen en instappen
-	var s := a.ship.starboard()
-	var spot := a.ship.pos + s * (WachtschipPhysics.BEAM * 0.5 + 0.6) - a.ship.forward() * 6.0
+	# zwemmen kan niet door de romp heen
+	var nat := a.ship.get_transform() * Vector3(-1.0, 0.0, -4.2)
+	w._to_foot(Vector3(nat.x, -0.3, nat.z), 0.0)
+	w.swim = true
+	w.p.y = -0.3
+	_assert(not await _loop(m, -1.0, 0.0, 3.0) and _lok(m).z < -AvontuurBuilder.breed(AvontuurBuilder.s_van(-1.0)), "zwemmend kom je niet door de romp (%.2f)" % _lok(m).z)
+
+	# van de steiger over de loopplank aan boord
+	var br := AvontuurBuilder.breed(AvontuurBuilder.s_van(-6.3))
+	var spot := a.ship.get_transform() * Vector3(-6.33, 0.0, br + AvontuurLopen.PLANK_L + 0.05)
 	var su: Dictionary = w.surface_at(spot.x, spot.z)
 	_assert(not bool(su["water"]), "naast de stuurhut (stuurboord) ligt de steiger")
 	w._to_foot(Vector3(spot.x, float(su["h"]), spot.z), 0.0)
 	await _wait(3)
 	var tip: String = m.tender.prompts.current_text()
-	_assert(tip == "Enter: Aan boord van de Avontuur", "aanwijzing bij het schip: %s" % tip)
+	_assert(tip.ends_with("Loop over de loopplank aan boord van de Avontuur") and a.lopen.plank.visible, "aanwijzing bij de loopplank: %s" % tip)
+	_assert(await _loop(m, -6.33, br - 0.4), "over de loopplank op het gangboord (%.2f boven water)" % _lok(m).y)
+	_assert(a.lopen.aan_boord and absf(_lok(m).y - AvontuurBuilder.dek(AvontuurBuilder.s_van(-6.33))) < 0.1, "je staat op het dek van de Avontuur")
+	await _loop(m, -6.33, 1.62)
+	await _wait(3)
+	_assert(m.tender.prompts.current_text() == "E: Deur openen", "aanwijzing bij de deur: %s" % m.tender.prompts.current_text())
+	_assert(not await _loop(m, -6.33, 0.7, 2.0) and not a.lopen.binnen(), "dichte deur: je blijft buiten")
+	await _tap(KEY_E)
+	_assert(a.lopen.deur_open[1], "E: deur open")
+	for i in 70:
+		a.physics(DT)
+	a.update_visual(DT)
+	_assert(absf(hut.deuren[1][0].rotation.y) > 1.5 and absf(hut.deuren[1][1].rotation.y) > 1.5, "deur zwaait open (onder- en bovenhelft)")
+	await _loop(m, -6.33, 1.62)
+	_assert(await _loop(m, -6.33, 0.7) and a.lopen.binnen(), "door de deur naar binnen (vloer %.2f)" % _lok(m).y)
+	_assert(absf(_lok(m).y - AvontuurStuurhut.VLOER) < 0.05, "op de vloer van de stuurhut")
+	_assert(not await _loop(m, -7.3, 1.6, 2.0) and a.lopen.binnen(), "niet door de zijwand")
+	_assert(not await _loop(m, -5.5, 0.0, 2.0), "niet door de stuurstand")
+	_assert(await _loop(m, AvontuurLopen.STUURPLEK.x, 0.0), "naar het stuurwiel")
+	await _wait(3)
+	_assert(m.tender.prompts.current_text() == "Enter: Stuurwiel pakken", "aanwijzing: %s" % m.tender.prompts.current_text())
+	_assert(not w.sailor.visible, "binnen kijk je door je eigen ogen")
 	await _tap(KEY_ENTER)
-	_assert(m.tender.prompts.current_text() == "", "aanwijzing weg zodra je aan boord bent")
-	_assert(a.driving and not w.on_foot, "Enter bij de Avontuur: je staat in de stuurhut")
+	_assert(m.tender.prompts.current_text() == "", "aanwijzing weg zodra je stuurt")
+	_assert(a.driving and not w.on_foot, "Enter bij het stuurwiel: je stuurt de Avontuur")
 	_assert(Toetsen.waar == "schip", "toetsen van het schip gelden")
 	_assert(not m.in_vlet(), "zeiltoetsen doen niets")
 
@@ -170,9 +231,19 @@ func _run() -> void:
 	_key(KEY_SPACE, false)
 	await _wait(2)
 
-	# uitstappen midden op het water kan niet
-	_spoel(m, 1.0)
+	# midden op de plas het stuurwiel loslaten en naar buiten lopen terwijl hij nog vaart
+	a.ship.lever = 0.7
+	_spoel(m, 20.0)
 	await _tap(KEY_ENTER)
-	_assert(a.driving, "midden op de plas / met vaart kun je niet uitstappen")
+	_assert(not a.driving and w.on_foot and a.lopen.binnen(), "Enter: stuurwiel los, je staat in de stuurhut")
+	_assert(a.ship.speed > 1.0, "de Avontuur loopt nog uit (%.1f km/u)" % (a.ship.speed * 3.6))
+	var l0 := _lok(m)
+	for i in 60:
+		a.physics(DT)
+		w.update(DT)
+	_assert(l0.distance_to(_lok(m)) < 0.05, "je vaart mee als je stilstaat")
+	await _loop(m, -6.33, 0.7)
+	_assert(await _loop(m, -6.33, 1.7) and not a.lopen.binnen() and a.lopen.aan_boord and not w.swim, "door de deur naar het gangboord, varend")
+	_assert(not await _loop(m, -6.33, 3.5, 2.0) and a.lopen.aan_boord, "de reling houdt je aan boord")
 	print("Resultaat: %s (%d fout)" % ["GROEN" if _failures == 0 else "ROOD", _failures])
 	quit(1 if _failures > 0 else 0)

@@ -34,6 +34,9 @@ var dak: Node3D
 var voor: Array[Node3D] = []
 var achter: Array[Node3D] = []
 var zijen: Array[Node3D] = []
+var deuren: Array = []           # per kant (BB, SB): [onderste helft, bovenste helft]; draaien om y
+const DEUR_X := [-6.72, -5.95]   # deuropening in de zijwanden
+const DEUR_OPEN := 1.75          # rad, zo ver zwaait een open deur naar buiten
 var wiel: Node3D
 var handel: Node3D
 var naalden := {}                # "olie", "toeren", "amp", "temp" -> Node3D (draait om z)
@@ -91,11 +94,13 @@ func _onderbouw() -> void:
 	const D := 0.04
 	b.doos(X0, X1, 1.10, VLOER, -B, B, m.binnen)
 	for zij: float in [-1.0, 1.0]:
-		b.doos(X0, X1, 0.75, RAAM_Y, zij * (B - D), zij * B, m.rood)
+		# rode onderwand met een deuropening (DEUR_X), drempel en een rand bovenop waar de zijwand in zakt
+		for stuk: Array in [[X0, DEUR_X[0]], [DEUR_X[1], X1]]:
+			b.doos(stuk[0], stuk[1], 0.75, RAAM_Y, zij * (B - D), zij * B, m.rood)
+			b.doos(stuk[0], stuk[1], RAAM_Y - 0.02, RAAM_Y + 0.01, zij * (B - 0.10), zij * (B + 0.02), m.bruin)
+		b.doos(DEUR_X[0], DEUR_X[1], 0.75, VLOER + 0.04, zij * (B - D), zij * B, m.bruin)
 		b.buis(Vector3(X1, 0.75, zij * B), Vector3(X1, RAAM_Y, zij * B), 0.03, 0.03, m.rood, 8)
-		# onderste deel van de deur, met een rand bovenop waar de zijwand in zakt
-		b.doos(-6.69, -5.98, 1.08, RAAM_Y, zij * B, zij * (B + 0.018), m.bruin)
-		b.doos(X0, X1, RAAM_Y - 0.02, RAAM_Y + 0.01, zij * (B - 0.10), zij * (B + 0.02), m.bruin)
+		_deur_onder(zij)
 	for x: float in [X0 + D * 0.5, X1 - D * 0.5]:
 		b.doos(x - D * 0.5, x + D * 0.5, 0.75, RAAM_Y, -B + D, B - D, m.rood)
 	b.doos(X1, X1 + 0.025, 1.10, 1.92, -0.35, 0.35, m.rood)
@@ -112,17 +117,47 @@ func _zijwanden() -> void:
 		var v: BouwVormen = d["v"]
 		var op := func(p: Vector2, uit: float) -> Vector3: return Vector3(p.x, p.y, zij * (B + uit))
 		var n := Vector3(0, 0, zij)
-		for deel: Array in [[X0, -6.72], [-6.72, -5.95], [-5.95, X1]]:
+		for deel: Array in [[X0, DEUR_X[0]], [DEUR_X[1], X1]]:
 			var a: float = deel[0]
 			var c: float = deel[1]
 			v.wand([Vector2(a, RAAM_Y), Vector2(c, RAAM_Y), Vector2(c, Y1), Vector2(a, Y1)],
 				v.rond([Vector2(a + 0.10, RAAM_Y + 0.16), Vector2(c - 0.10, RAAM_Y + 0.16), Vector2(c - 0.10, Y1 - 0.13), Vector2(a + 0.10, Y1 - 0.13)], 0.10), op, n, m.bruin, m.binnen, m.ruit)
 		for x: float in [X0, X1]:
 			b.buis(Vector3(x, RAAM_Y, zij * B), Vector3(x, Y1, zij * B), 0.03, 0.03, m.bruin, 8)
-		for x: float in [-6.72, -5.95]:
+		for x: float in DEUR_X:
 			b.doos(x - 0.025, x + 0.025, RAAM_Y, Y1 - 0.02, zij * B, zij * (B + 0.03), m.bruin)
-		b.buis(Vector3(-6.60, 2.10, zij * (B + 0.05)), Vector3(-6.48, 2.10, zij * (B + 0.05)), 0.012, 0.012, t.rvs, 8)
-		zijen.append(_klaar(d))
+		b.doos(DEUR_X[0], DEUR_X[1], Y1 - 0.04, Y1, zij * (B - 0.02), zij * (B + 0.03), m.bruin)
+		var wand := _klaar(d)
+		zijen.append(wand)
+		_deur_boven(zij, d["inhoud"])
+
+
+## Deur in de zijwand: draait om zijn voorkant (scharnier op DEUR_X[1]) naar buiten. Onderste helft zit vast aan de
+## onderbouw, bovenste helft (met raam) aan de zijwand, zodat hij meezakt als de stuurhut omlaag gaat.
+func _deur_onder(zij: float) -> void:
+	var d := _deel("DeurOnder" + ("SB" if zij > 0.0 else "BB"), Vector3(DEUR_X[1], 0.0, zij * (B + 0.01)))
+	var b: TerreinBouwer = d["b"]
+	b.doos(DEUR_X[0] + 0.03, DEUR_X[1] - 0.03, VLOER + 0.05, RAAM_Y, zij * (B - 0.005), zij * (B + 0.03), m.bruin)
+	b.doos(DEUR_X[0] + 0.10, DEUR_X[1] - 0.10, VLOER + 0.20, RAAM_Y - 0.15, zij * (B + 0.03), zij * (B + 0.04), m.bruin)
+	b.buis(Vector3(DEUR_X[0] + 0.12, 1.85, zij * (B + 0.04)), Vector3(DEUR_X[0] + 0.12, 1.85, zij * (B + 0.10)), 0.011, 0.011, t.rvs, 8)
+	b.buis(Vector3(DEUR_X[0] + 0.12, 1.85, zij * (B + 0.10)), Vector3(DEUR_X[0] + 0.24, 1.85, zij * (B + 0.10)), 0.012, 0.012, t.rvs, 8)
+	b.buis(Vector3(DEUR_X[0] + 0.12, 1.85, zij * (B - 0.01)), Vector3(DEUR_X[0] + 0.12, 1.85, zij * (B - 0.07)), 0.011, 0.011, t.rvs, 8)
+	deuren.append([_klaar(d)])
+
+
+func _deur_boven(zij: float, wand_inhoud: Node3D) -> void:
+	var d := _deel("DeurBoven" + ("SB" if zij > 0.0 else "BB"), Vector3(DEUR_X[1], 0.0, zij * (B + 0.01)))
+	var v: BouwVormen = d["v"]
+	var a: float = DEUR_X[0] + 0.03
+	var c: float = DEUR_X[1] - 0.03
+	v.wand([Vector2(a, RAAM_Y), Vector2(c, RAAM_Y), Vector2(c, Y1 - 0.04), Vector2(a, Y1 - 0.04)],
+		v.rond([Vector2(a + 0.08, RAAM_Y + 0.16), Vector2(c - 0.08, RAAM_Y + 0.16), Vector2(c - 0.08, Y1 - 0.15), Vector2(a + 0.08, Y1 - 0.15)], 0.08),
+		func(p: Vector2, uit: float) -> Vector3: return Vector3(p.x, p.y, zij * (B + 0.02 + uit)), Vector3(0, 0, zij), m.bruin, m.binnen, m.ruit)
+	var piv := _klaar(d)
+	# onder de zijwand hangen (in scheepsmaten), zodat hij meezakt
+	o.g.remove_child(piv)
+	wand_inhoud.add_child(piv)
+	(deuren[0 if zij < 0.0 else 1] as Array).append(piv)
 
 
 # ------------------------------------------------------------------ voor- en achterramen (klappen)
@@ -410,6 +445,13 @@ func zet_stand(f: float) -> void:
 		var zij := -1.0 if i == 0 else 1.0
 		zijen[i].position = Vector3(-6.55, RAAM_Y - ZAK * z, zij * (B - 0.06 * minf(z * 6.0, 1.0)))
 		zijen[i].visible = z < 0.999
+
+
+## Deur open (0..1) per kant: 0 = bakboord, 1 = stuurboord.
+func zet_deur(kant: int, f: float) -> void:
+	var zij := -1.0 if kant == 0 else 1.0
+	for p: Node3D in deuren[kant]:
+		p.rotation.y = zij * DEUR_OPEN * clampf(f, 0.0, 1.0)
 
 
 ## Stuurwiel (rad), handel -1..1 en meters bijwerken.

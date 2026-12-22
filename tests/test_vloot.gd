@@ -92,9 +92,6 @@ func _run() -> void:
 		soorten[int(l["i"])] = true
 	_check(soorten.size() == haven.liggers.size() and not soorten.has(haven.mijn), "elke vlet ligt er precies één keer")
 
-	# aan de andere kant van de steiger stap je op de Avontuur
-	await _naar(float(boxen[5]["d"]), 12.75)
-	_check(m.tender.prompts.current_text() == "Enter: Aan boord van de Avontuur", "aan de kant van de Avontuur: '%s'" % m.tender.prompts.current_text())
 
 	# schade hoort bij de vlet, ook bij de reservevletten
 	var sch: BootSchade = m.klus.schade

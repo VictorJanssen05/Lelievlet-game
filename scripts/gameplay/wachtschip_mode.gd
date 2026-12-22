@@ -1,14 +1,13 @@
 class_name WachtschipMode
 extends Node
-## De Avontuur varen (Vrij rondzeilen): loop naar het wachtschip en stap in met Enter, dan sta je in de stuurhut.
+## De Avontuur varen (Vrij rondzeilen): loop over de loopplank aan boord, doe de deur van de stuurhut open (E), loop naar
+## binnen en pak met Enter het stuurwiel (AvontuurLopen, net als op de Thor).
 ## Fysica: WachtschipPhysics (scripts/physics/wachtschip_physics.gd). Model: AvontuurBuilder + AvontuurStuurhut.
 ##
 ## Besturing: W/S handel (vooruit, neutraal, achteruit; verder = meer toeren) · Q handel neutraal · A/D stuurwiel ·
 ## E motor starten/stoppen · L trossen los/vast · U stuurhut omhoog/omlaag · Spatie scheepshoorn · C camera
-## ("Aan boord" = vanuit de stuurhut, first person) · Enter uitstappen (stil, langs de steiger of de kant).
+## ("Aan boord" = vanuit de stuurhut, first person) · Enter stuurwiel loslaten (je staat dan in de stuurhut).
 
-const VLET_VOOR := 0.5            # m dat de Avontuur dichterbij moet zijn dan een vlet
-const BOARD_R := 3.0              # m van de romp: dan kun je aan boord stappen
 const LEVER_RATE := 0.55          # handel per seconde
 const WHEEL_RATE := 0.9           # stuurwiel per seconde (−1..1)
 const HUT_TIJD := 8.0             # s om de stuurhut te strijken of op te zetten
@@ -19,6 +18,7 @@ var ship := WachtschipPhysics.new()
 var bouw: AvontuurBuilder
 var node: Node3D
 var driver: Sailor
+var lopen: AvontuurLopen           # over het dek lopen, de deur van de stuurhut open, het stuurwiel pakken
 var driving := false
 var moored := true                # ligt vast aan de steiger (trossen vast)
 var hut_doel := 0.0               # 0 = stuurhut omhoog, 1 = omlaag
@@ -32,7 +32,6 @@ var _laad := 0.0                  # s sinds het starten (dynamo laadt de accu bi
 var _obst_i := -1                 # plek van de Avontuur in phys.static_obstacles
 var _hoorn := false
 var _t := 0.0
-var _prev := {}
 var _thuis := Vector3.ZERO        # ligplaats aan de onderste steiger (x, yaw, z)
 
 var _hud: CanvasLayer
@@ -69,6 +68,9 @@ func setup(m: Node) -> bool:
 	driver = Sailor.new(look)
 	driver.visible = false
 	node.add_child(driver)
+	lopen = AvontuurLopen.new(self)
+	if main.walker != null:
+		main.walker.schepen.append(lopen)
 	_build_hud()
 	_build_sound()
 	return true
@@ -78,18 +80,17 @@ func setup(m: Node) -> bool:
 ## true = deze toets is door de Avontuur afgehandeld (aangeroepen vanuit main._unhandled_input)
 func handle_key(ev: InputEventKey) -> bool:
 	var code := Toetsen.code(ev)
-	if code == KEY_ENTER:
-		if driving:
-			_leave()
-			return true
-		var w = main.walker
-		if w != null and w.on_foot and kan_aan_boord():
-			_board()
-			return true
-		return false
 	if not driving:
-		return false
+		if code != KEY_ENTER or not lopen.aan_boord:
+			return false
+		if lopen.bij_wiel():
+			_neem_wiel()
+		else:
+			_flash("Loop door een deur de stuurhut in, naar het stuurwiel, en druk op Enter")
+		return true
 	match code:
+		KEY_ENTER:
+			_los_wiel()
 		KEY_Q:
 			ship.lever = 0.0
 			_flash("Handel in neutraal")
@@ -138,36 +139,13 @@ func _trossen() -> void:
 	_flash("Trossen los: je vaart vrij")
 
 
-## Brengt Enter je hier op de Avontuur? Hij ligt over zijn hele lengte aan dezelfde steiger als de vletten. Op het midden
-## en aan de kant van de vletten gaat de vlet daarom voor; aan de kant van de Avontuur de Avontuur.
-func kan_aan_boord() -> bool:
-	var af := _foot_dist()
-	var vlet: Dictionary = main.walker.instap()
-	return af < BOARD_R and (vlet.is_empty() or af + VLET_VOOR < float(vlet["romp"]))
-
-
-func _foot_dist() -> float:
+# ------------------------------------------------------------------ stuurwiel pakken en loslaten
+func _neem_wiel() -> void:
 	var w = main.walker
-	var cap := ship.capsule()
-	var p := Vector2(w.p.x, w.p.z)
-	var a: Vector2 = cap["a"]
-	var b: Vector2 = cap["b"]
-	var ab := b - a
-	var tt := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-	return maxf(p.distance_to(a + ab * tt) - float(cap["r"]), 0.0)
-
-
-# ------------------------------------------------------------------ in- en uitstappen
-func _board() -> void:
-	var w = main.walker
-	var ph = main.phys
-	if w != null:
-		_prev = {"p": w.p, "hdg": w.hdg}
-		if not w.on_foot and w.moor == null:
-			w.moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
-		w.on_foot = false
-		w.away = true
-		w.sailor.visible = false
+	w.on_foot = false
+	w.away = true
+	w.sailor.visible = false
+	lopen.aan_boord = false
 	driving = true
 	_hud.visible = true
 	if main.hud != null:
@@ -176,17 +154,11 @@ func _board() -> void:
 		main.cam_dist = 26.0
 		main.cam_pitch = 0.32
 		main.cam_yaw = ship.yaw + PI
-	_flash("Aan boord van de Avontuur. E = motor starten, L = trossen los, C = camera (Aan boord = vanuit de stuurhut)")
+	_flash("E = motor starten, L = trossen los, W = vooruit, U = stuurhut. Enter = stuurwiel loslaten")
 
 
-func _leave() -> void:
-	if ship.speed > 0.4:
-		_flash("Eerst stil liggen (handel neutraal en even achteruit slaan)")
-		return
-	var spot := _naast_kant()
-	if spot == Vector2.INF:
-		_flash("Te ver van de steiger of de kant: leg aan tot ~2 m ervan")
-		return
+## Je laat het stuurwiel los en staat erachter, in de stuurhut (ook midden op de plas: dan drijft hij).
+func _los_wiel() -> void:
 	driving = false
 	ship.lever = 0.0
 	ship.rudder_cmd = 0.0
@@ -195,13 +167,12 @@ func _leave() -> void:
 	if main.hud != null:
 		main.hud.visible = true
 	var w = main.walker
-	if w != null:
-		w.away = false
-		w._to_foot(Vector3(spot.x, 0.0, spot.y), atan2(spot.x - ship.pos.x, -(spot.y - ship.pos.z)))
-	if not moored:
-		moored = true
-		ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
-		_flash("Trossen vast; de Avontuur blijft hier liggen. Enter bij het schip = weer aan boord.")
+	var p := ship.get_transform() * AvontuurLopen.STUURPLEK
+	w.away = false
+	w._to_foot(p, PI * 0.5 - ship.yaw)
+	w.p = p
+	w.swim = false
+	lopen.op_stuurplek()
 
 
 ## Een plek om op te stappen (steiger of wal) naast de stuurhut, of INF.
@@ -247,6 +218,8 @@ func physics(dt: float) -> void:
 	else:
 		_hoorn = false
 	hut_f = move_toward(hut_f, hut_doel, dt / HUT_TIJD)
+	lopen.update(dt)
+	lopen.plank_uit = moored and _bij_ligplaats()
 	_motor_meters(dt)
 	var ph = main.phys
 	if moored:
@@ -310,7 +283,10 @@ func update_visual(dt: float) -> void:
 	if hut != null:
 		if absf(hut.stand - hut_f) > 1e-4:
 			hut.zet_stand(hut_f)
+		for k in 2:
+			hut.zet_deur(k, lopen.deur_f[k])
 		hut.toon(ship.rudder / WachtschipPhysics.RUDDER_MAX * WIEL_OMW * TAU, ship.lever, meters())
+	lopen.plank.visible = lopen.plank_uit
 	var wb = main.get("world_builder")
 	var sb = wb.site_builder if wb != null else null
 	if sb != null and sb.details != null and sb.details.wacht_lijnen != null:
