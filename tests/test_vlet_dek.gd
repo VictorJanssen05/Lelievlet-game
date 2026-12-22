@@ -123,6 +123,8 @@ func _run() -> void:
 	w.update(DT)
 	var s := w.instap()
 	_check(int(s.get("k", -9)) == 0, "in de boot: Enter kiest deze vlet (%s)" % s.get("naam", "-"))
+	m.tender.prompts.update(DT)
+	_check(m.tender.prompts.current_text() == "Enter: Varen met de %s" % s.get("naam", "-"), "aanwijzing in de boot: '%s'" % m.tender.prompts.current_text())
 	w.toggle_board()
 	_check(not w.on_foot and m.haven.mijn == Vloot.BOTEN.map(func(q): return q["naam"]).find(s["naam"]), "Enter: aan het roer")
 	w.toggle_board()

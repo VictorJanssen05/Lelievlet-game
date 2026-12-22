@@ -56,6 +56,13 @@
 - **Getest:** `test_vlet_dek` (nieuw: alle negen op, over en af gelopen), `test_vloot`, `test_walker`, `test_kade`, `test_helling`, `test_botenloods`, `test_loods`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_pad`, `test_wrikken` en `test_sail` groen. Eén beeld bekeken zonder videokaart; nog niet met de hand gespeeld.
 - **Let op:** verandert het 3D-model van de vlet, draai dan `tools/maak_vlet_dek.gd` opnieuw. Je gewicht laat de boot nog niet hellen, en je bukt niet onder de giek door. Zwemmers tegen boten hoort bij een andere taak.
 
+### 2026-12-22 — Dwarse tak aan het eind van onze steiger (Casper, met Claude)
+- **Wat:** de onderste steiger heeft aan het eind een tak van 5,6 m naar het noorden, naar de luchtfoto. Je kunt erop lopen en ertegenaan varen. De kleine steigers tussen de vletten zijn bewust weggelaten.
+- **Alle steigers op ons terrein:** lopen en botsen stoppen nu bij het zichtbare uiteinde (was 0,9 m erna), en waar twee steigers samenkomen staat geen paal meer op het dek.
+- **Let op:** box 10 (d = 36,9) bestaat niet meer; daar ligt de tak. Alle vletten liggen nog op hun plek.
+- **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/maasgroep_site.gd`, `scripts/world/maasgroep_builder.gd`, `tests/test_kade.gd`, `tools/kiek_terrein.gd`.
+- **Getest:** groen: `test_kade` (nu ook de tak), `test_havens`, `test_vloot`, `test_walker`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_net`, `test_sail`. Beeld van het terrein bekeken, niet in het volledige spel.
+
 ### 2026-12-22 — Tegels waar de ARM-24 staat (Casper, met Claude)
 - **Wat:** het houten vlak tussen de botenhelling en de steiger is weg; daar liggen nu dezelfde tegels als voor de loodsen. De houten rand langs het water en de steigers zijn gelijk gebleven.
 - **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/terrein/terrein.gd`, `tools/kiek_terrein.gd` (nieuwe plek `arm24`).
