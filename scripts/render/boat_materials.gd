@@ -34,8 +34,9 @@ static var _cache := {}
 ## Rompen in een andere kleur dan rood; WaterSystem geeft ze dezelfde golven en zon als casco_rood.
 static var rompen: Array[ShaderMaterial] = []
 
-static func in_kleur(naam: String, kleur: Color) -> Material:
-	var key := "%s#%s" % [naam, kleur.to_html(false)]
+## waterlijn: hoogte (m, in de boot) waaronder casco_rood antifouling wordt; NAN = die van de vlet.
+static func in_kleur(naam: String, kleur: Color, waterlijn := NAN) -> Material:
+	var key := "%s#%s#%s" % [naam, kleur.to_html(false), waterlijn]
 	if _cache.has(key):
 		return _cache[key]
 	var m := haal(naam).duplicate()
@@ -43,6 +44,8 @@ static func in_kleur(naam: String, kleur: Color) -> Material:
 		(m as BaseMaterial3D).albedo_color = kleur
 	elif naam == "casco_rood":
 		(m as ShaderMaterial).set_shader_parameter("u_kleur", kleur)
+		if not is_nan(waterlijn):
+			(m as ShaderMaterial).set_shader_parameter("u_anti", waterlijn)
 		rompen.append(m)
 	_cache[key] = m
 	return m

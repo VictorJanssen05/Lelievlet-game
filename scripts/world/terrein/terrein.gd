@@ -26,7 +26,7 @@ func bouw(site: MaasgroepSite, lake: LakeData, materialen: TerreinMaterialen) ->
 	Hoofdgebouw.new().maak(self, mats)
 	Bijgebouwen.new().maak(self, mats)
 	Erf.new().maak(self, mats, grond_mat, wereld)
-	_vlonder_en_helling()
+	_helling_en_poort()
 	if int(Grafisch.wil("sprieten")) > 0:
 		var gm := ShaderMaterial.new()
 		gm.shader = load("res://shaders/terrein/gras.gdshader")
@@ -82,11 +82,9 @@ func _grond(masker: Texture2D) -> void:
 		add_child(mi)
 
 
-func _vlonder_en_helling() -> void:
+func _helling_en_poort() -> void:
 	var b := TerreinBouwer.new()
 	var m := mats.m
-	# houten vlonder aan het water voor het hoofdgebouw
-	b.doos(-9.0, -0.2, -0.02, 0.02, -10.0, 6.2, m.dek)
 	# betonnen botenhelling het water in, met twee rails voor de kar
 	var kop: float = INHAM.x
 	var eind := MaasgroepSite.SLIP_EIND
