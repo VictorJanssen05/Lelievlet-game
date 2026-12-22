@@ -1,10 +1,13 @@
 class_name AvontuurBuilder
 extends RefCounted
-## Avontuur, het wachtschip van Maasgroep 18, naar de foto's: lange donkerrode romp met een volle, bijna halfronde kop en kont, zwart-gele
-## berghoutstreep, brede zwarte voorsteven, lange crème roef met patrijspoorten, bruine stuurhut met wit dak, roef achter en groot roer.
-## Assen: +X = boeg, +Y = omhoog (0 = waterlijn), +Z = stuurboord. Romp en opbouw staan hier; mast, ankers,
-## dekspullen, letters en vlag in AvontuurUitrusting.
+## Avontuur, het wachtschip van Maasgroep 18, uit het Blender-model (assets/schepen/avontuur.glb, bron: tools/bron/Avontuur.blend):
+## lange donkerrode romp met vlakke bodem zonder kielbalk, loefbijter voor, zwaardachtige achterscheg met gebogen roerhak en
+## draaiende 3-blads bronzen schroef, zwart-gele berghoutstreep, zwart klipanker, lange crème roef met 5 patrijspoorten
+## en bruin schuifluik met klapdeurtjes aan stuurboord, bruine stuurhut met beweegbare ramen/deuren/dak, achterroef en groot aangehangen roer.
+## Assen: +X = boeg, +Y = omhoog (0 = waterlijn), +Z = stuurboord.
+## De statische vormfuncties (breed, reling, dek, _achter_b) blijven hier voor AvontuurLopen.
 
+const MODEL_PAD := "res://assets/schepen/avontuur.glb"
 const LEN := MaasgroepSite.WACHT_LEN
 const BEAM := MaasgroepSite.WACHT_BEAM
 const ROEF := [-4.6, 7.0]        # lange roef (x)
@@ -25,6 +28,7 @@ var v: BouwVormen
 var m := {}
 var hut: AvontuurStuurhut
 var roer: Node3D                 # roerblad, draait om de roerkoning (rotation.y = uitslag, + = stuurboord)
+var schroef: Node3D              # 3-blads bronzen schroef, draait om de schroefas (rotation.x)
 
 
 func build(mat: TerreinMaterialen) -> Node3D:
@@ -33,6 +37,19 @@ func build(mat: TerreinMaterialen) -> Node3D:
 	fijn = Grafisch.wil("detail")
 	b.facet = tm.facetten()
 	v = BouwVormen.new(b, tm.m.rubber, fijn)
+	var sc: PackedScene = load(MODEL_PAD) as PackedScene
+	if sc != null:
+		var model := sc.instantiate() as Node3D
+		if model != null:
+			model.name = "BlenderModel"
+			g.add_child(model)
+			_bewerk_model(model)
+			roer = model.find_child("Roer", true, false) as Node3D
+			schroef = model.find_child("Schroef", true, false) as Node3D
+			hut = AvontuurStuurhut.new(self)
+			hut.koppel(model)
+			b.klaar(g)
+			return g
 	_materialen()
 	_romp()
 	_dek()
@@ -42,6 +59,44 @@ func build(mat: TerreinMaterialen) -> Node3D:
 	AvontuurUitrusting.new(self).bouw()
 	b.klaar(g)
 	return g
+
+
+## Materialen van het Blender-model afstemmen op de lichtomgeving van de Kralingse Plas.
+func _bewerk_model(wortel: Node3D) -> void:
+	var klaar := {}
+	var stapel: Array[Node] = [wortel]
+	while not stapel.is_empty():
+		var n: Node = stapel.pop_back()
+		for c in n.get_children():
+			stapel.append(c)
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		var mesh := mi.mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var mat := mi.get_active_material(i)
+			if not (mat is StandardMaterial3D):
+				continue
+			var naam := mat.resource_name
+			if not klaar.has(naam):
+				var sm := mat.duplicate() as StandardMaterial3D
+				if naam == "Mat_Glas_Ruit":
+					sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					sm.albedo_color = Color(0.10, 0.14, 0.15, 0.30)
+					sm.roughness = 0.04
+					sm.metallic_specular = 0.8
+					sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+				elif naam.begins_with("Mat_Vlag_"):
+					sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+				elif naam in ["Mat_Romp_Rood", "Mat_Romp_Geel", "Mat_Romp_Zwart", "Mat_Antifouling", "Mat_Roef_Creme"]:
+					# Weerschijn van het water houdt ook de schaduwkant van de boeg goed leesbaar
+					sm.emission_enabled = true
+					sm.emission = sm.albedo_color
+					sm.emission_energy_multiplier = 0.14
+				klaar[naam] = sm
+			mi.set_surface_override_material(i, klaar[naam])
 
 
 func _materialen() -> void:

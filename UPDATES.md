@@ -48,6 +48,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Nieuw Blender-3D-model voor wachtschip Avontuur & witte mastenkraan weg van de kade
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Nieuw, natuurgetrouw 3D-model van wachtschip Avontuur** vanaf nul in Blender gebouwd naar foto's van het echte schip (`tools/build_avontuur.py`, bron `tools/bron/Avontuur.blend`, geëxporteerd als `assets/schepen/avontuur.glb`):
+    - Bolle, gladde tjalkboeg (waterlijn-lofting), volledig vlakke bodem zonder kielbalk, diepe korte loefbijter voor met zinkanode, zwaardachtige achterscheg met compact schroefraam, cavitatieplaat met steunpijpen, U-vormige roerhak, draaiende 3-blads bronzen schroef en slank aangehangen roer.
+    - Authentiek voordek met mast in bruine mastkoker, reddingsboei rond de bakboord-patrijspoort, middenluik, voorste zijluiken naast de ankerlier, dubbele voor- en achterbolders strak op de rand van de verschansing en ankerlier met twee gele spaakwielen.
+    - Lange crème roef met 5 patrijspoorten per kant en aan stuurboord voorin het bruine schuifluik met twee klapdeurtjes, scharnieren, klink en dwars schuifluik bovenop met geleiderails.
+    - Alle bewegende delen uit het spel behouden exact dezelfde pivots en werking: draaiend roer, live draaiende schroef op motortoerental/keerkoppeling, zakkende/klappende stuurhut, tweedelige deuren, stuurwiel, gashendel en werkend meterpaneel/marifoon.
+  - **Witte mastenkraan op de kade verwijderd** uit `scripts/world/maasgroep_builder.gd`.
+- **Werkpakket:** buiten de WP's.
+- **Gewijzigde / nieuwe bestanden:** nieuw `tools/build_avontuur.py`, `tools/bron/Avontuur.blend`, `tools/bron/.gdignore`, `assets/schepen/avontuur.glb`, `assets/schepen/avontuur.glb.import`; gewijzigd `scripts/render/avontuur_builder.gd`, `scripts/render/avontuur_stuurhut.gd`, `scripts/gameplay/wachtschip_mode.gd`, `scripts/gameplay/avontuur_lopen.gd`, `scripts/world/maasgroep_builder.gd`, `UPDATES.md`.
+- **Getest:** `test_sail.gd`, `test_wachtschip.gd`, `test_avontuur_varen.gd`, `test_kade.gd`, `test_loods.gd`, `test_zwemmen.gd` en `test_golf_sporen.gd` allemaal groen (0 fouten); model ook visueel gecontroleerd in Blender-renders en in-game.
+- **Let op:** `tools/bron/.gdignore` zorgt dat Godot headless/CI niet probeert `.blend`-bestanden te importeren. Pas je het model aan via `tools/build_avontuur.py`, dan worden zowel `Avontuur.blend` als `assets/schepen/avontuur.glb` automatisch bijgewerkt.
+
 ### 2026-12-22 — Elke schram is weer te repareren (Victor, met Claude)
 - **Oorzaak:** `test_klussen` faalde soms in de bouw. Zat een schram op de onderrand van het gele berghout, dan wees die plek schuin naar beneden. Van bovenaf keek je er dan van achteren tegenaan en deed het schuurpapier niets. Dat gold voor 12 van 300 gele schrammen bij x = -0,6. Rood, beige en de schouw hadden er geen last van.
 - **Nu:** op de gele en beige rand werk je altijd recht van opzij, ook bij een schram door een klap. Zelf begonnen plekken deden dat al. Onbereikbare schrammen die al in je opgeslagen spel zaten, zijn nu ook te repareren.

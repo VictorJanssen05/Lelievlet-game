@@ -32,6 +32,7 @@ var _laad := 0.0                  # s sinds het starten (dynamo laadt de accu bi
 var _obst_i := -1                 # plek van de Avontuur in phys.static_obstacles
 var _hoorn := false
 var _t := 0.0
+var _schroef_hoek := 0.0
 var _thuis := Vector3.ZERO        # ligplaats aan de onderste steiger (x, yaw, z)
 
 var _hud: CanvasLayer
@@ -279,6 +280,10 @@ func update_visual(dt: float) -> void:
 	node.transform = ship.get_transform()
 	if bouw.roer != null:
 		bouw.roer.rotation.y = ship.rudder      # achterlijk naar stuurboord bij roer stuurboord
+	if bouw.schroef != null:
+		var n_prop := ship.rpm / 60.0 / WachtschipPhysics.GEAR * float(ship.gear)
+		_schroef_hoek = fmod(_schroef_hoek + n_prop * TAU * dt * WachtschipPhysics.PROP_HAND, TAU)
+		bouw.schroef.rotation.x = _schroef_hoek
 	var hut := bouw.hut
 	if hut != null:
 		if absf(hut.stand - hut_f) > 1e-4:
