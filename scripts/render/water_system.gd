@@ -23,6 +23,7 @@ var wake_timer: float = 0.0
 var bob_smooth: float = 0.0
 var _paint: ShaderMaterial
 var boat_waves: BoatWaves = null
+var _far_waves: ImageTexture
 
 
 func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: Color) -> void:
@@ -95,10 +96,15 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	add_child(boat_waves)
 	boat_waves.setup(int(Grafisch.wil("bootgolven")))
 	var bw_drawn := boat_waves.texture() != null
+	if bw_drawn:
+		var data := FileAccess.get_file_as_bytes("res://data/bootgolf_ver.bin")
+		if data.size() == 128 * 48 * 16 * 3:
+			_far_waves = ImageTexture.create_from_image(Image.create_from_data(128, 48 * 16, false, Image.FORMAT_RGB8, data))
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_bw_on", bw_drawn)
 		if bw_drawn:
 			m.set_shader_parameter("u_bw", boat_waves.texture())
+			m.set_shader_parameter("u_far_bw", _far_waves)
 
 	sync_wave_uniforms()
 	Grafisch.luister(_pas_beeld_toe)
@@ -247,13 +253,32 @@ func clear_wake() -> void:
 ## Boat waves (scripts/render/boat_waves.gd): boats = [{id, press, vel}] (player first, id "self"),
 ## center = where the square of drawn waves goes, points = where the player's hull samples the water.
 ## Call once per frame after the boats moved.
-func update_boat_waves(t: float, center: Vector2, boats: Array, points: PackedVector2Array) -> void:
+func update_boat_waves(t: float, center: Vector2, boats: Array, points: PackedVector2Array, remote: Array = []) -> void:
 	if boat_waves == null or not boat_waves.on:
 		return
 	boat_waves.update(t, center, boats, points)
 	var dom := boat_waves.domain()
+	var fleet := PackedVector4Array()
+	var speeds := PackedVector2Array()
+	if _far_waves != null and boat_waves.draw_others:
+		for b in remote:
+			var v: Vector2 = b.vel
+			var speed := v.length()
+			if speed < 0.5 or fleet.size() >= 7:
+				continue
+			var p: Vector3 = b.xf.origin
+			var dir := v / speed
+			fleet.append(Vector4(p.x, p.z, dir.x, dir.y))
+			speeds.append(Vector2(speed, 1.0 if boat_waves.has_track(b.id) else 0.0))
+	var count := fleet.size()
+	fleet.resize(7)
+	speeds.resize(7)
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_bw_dom", dom)
+		m.set_shader_parameter("u_far_count", count)
+		if count > 0:
+			m.set_shader_parameter("u_far_boats", fleet)
+			m.set_shader_parameter("u_far_speed", speeds)
 
 
 ## Call after all boats have been placed for this frame (world_builder.update_world).

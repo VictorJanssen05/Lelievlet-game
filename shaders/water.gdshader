@@ -103,7 +103,7 @@ vec4 spec_sum(vec2 p, vec2 hstp, float fade_d) {
 
 // Boat waves from linear water-wave theory (scripts/render/boat_waves.gd), not a drawn shape.
 float boat_h(vec2 p) {
-	return bw_h(p);
+	return bw_h(p) + bw_remote(p).x;
 }
 
 float gust(vec2 p) {
@@ -253,7 +253,10 @@ void fragment() {
 	vec2 luv = lake_uv(v_world.xz);
 	float sdf_px = textureLod(u_sdf, luv, 0.0).r;
 	vec4 wn = wave_normal_px(v_world.xz, sdf_px, textureLod(u_amp, luv, 0.0).r, length(v_world.xz - cam_pos.xz));
-	vec2 bwg = bw_grad(v_world.xz);
+	vec4 remote_wave = bw_remote(v_world.xz);
+	vec2 bwg = bw_grad(v_world.xz) + remote_wave.yz;
+	float ship_h = bw_h(v_world.xz) + remote_wave.x;
+	vec2 wave_light = bw_optics(ship_h, bwg, dist);
 	vec3 n_px = wn.xyz + vec3(-bwg.x, 0.0, -bwg.y);
 	float crest_px = wn.w + max(v_boat_h, 0.0) * 6.0;
 	float g = gust(v_world.xz);
@@ -291,11 +294,16 @@ void fragment() {
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
-		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, bw_h(wp));
+		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
 		foam_w = bow * 0.8;
 		rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
 	}
 
+	// Capillary ripples become smoother along the bow shoulders and
+	// catch the sky. Modulate with measured wave fronts and moving wind.
+	float shoulder = remote_wave.w * (0.55 + 0.45 * wave_light.x)
+		* (0.50 + 0.65 * vns(wp * 3.4 - wl * u_time * 0.65));
+	rp *= 1.0 - 0.58 * max(wave_light.x, shoulder);
 	vec3 N = normalize(n_px + vec3(-rp.x, 0.0, -rp.y) * (detail * (1.0 - 0.7 * wake_n) + foam_w * 0.65));
 	float ndv = max(dot(N, V), 0.0);
 	float fres = 0.025 + 0.975 * pow(1.0 - ndv, 4.6);
@@ -327,6 +335,11 @@ void fragment() {
 	if (u_period == 3) { illumination = vec3(0.06, 0.09, 0.18); }
 	body *= illumination * (1.0 - 0.24 * u_cover);
 	vec3 col = mix(body, refl, fres * 0.88);
+	// More sky on the wind-smoothed facets and transmitted light on
+	// positive ridges. Negative ridges shade the water between them.
+	col += wave_light.y * (0.25 * col + illumination * vec3(0.014, 0.031, 0.032));
+	col += shoulder * illumination * vec3(0.026, 0.046, 0.044);
+	col = mix(col, refl, (0.08 * wave_light.x + 0.47 * shoulder) * (1.0 - fres));
 	float sd = max(dot(R, sun_n), 0.0);
 	// Crisp sparkling solar glitter path across capillary ripples
 	vec3 glitter = u_sun_col * (pow(sd, 950.0) * 5.8 + pow(sd, 85.0) * 0.30 + pow(sd, 18.0) * 0.07);
