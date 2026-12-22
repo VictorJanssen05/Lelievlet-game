@@ -178,18 +178,18 @@ func _run() -> void:
 		_check(kl._spul == id, "je kijkt naar %s" % KlusSpullen.naam(id))
 		await _toets(KEY_E)
 	_check(kl.heb.size() == 9, "alles gepakt")
-	_check(kl.boot_klaar().contains("binnen"), "de vlet moet eerst binnen staan")
 	kl.stop()
 	_check(kl.heb.size() == 9 and not Pad.muis_vast, "stoppen laat de muis los en je houdt je spullen")
 
+	await _reserve()
 	await _binnen()
-	_check(kl.boot_klaar() == "", "de vlet staat binnen")
-	var zichtbaar := kl.schade.plekken.all(func(k: KlusPlek) -> bool: return (kl.schade._beeld[k]["node"] as Node3D).is_visible_in_tree())
-	_check(zichtbaar and (m.player_boat["group"].find_child("Berghout", true, false) as Node3D).is_visible_in_tree(), "schrammen en berghout zijn binnen te zien")
 	m.world_builder.site.loods_open = true
-	_sta(kl.hoek.to_global(Vector3(-1.35, 0, 0)))
+	_sta(m.phys.pos + _naast_boot())
 	kl.begin()
 	_speel(0.1)
+	_check(kl.boot == m.haven.mijn and kl.boot_klaar() == "", "de vlet staat binnen")
+	var zichtbaar := kl.schade.plekken.all(func(k: KlusPlek) -> bool: return (kl.schade._beeld[k]["node"] as Node3D).is_visible_in_tree())
+	_check(zichtbaar and (m.player_boat["group"].find_child("Berghout", true, false) as Node3D).is_visible_in_tree(), "schrammen en berghout zijn binnen te zien")
 	var b: Transform3D = m.player_boat["group"].global_transform
 	for k: KlusPlek in kl.schade.plekken.duplicate():
 		var doel := b * k.p
@@ -245,6 +245,11 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
+## Een stap naast je eigen vlet.
+func _naast_boot() -> Vector3:
+	return (m.player_boat["group"] as Node3D).global_basis.z * 1.8
+
+
 ## Zet de vlet binnen op plek 3 (naast de deuren), zonder het hele stuk te duwen.
 func _binnen() -> void:
 	var h: HellingMode = m.helling
@@ -260,6 +265,36 @@ func _binnen() -> void:
 	h.loods._geparkeerd(2)
 	_speel(0.3)
 	await process_frame
+
+
+## De reservevlet staat al binnen met kapotte plekken: je kunt er aan werken zonder dat het jouw boot is.
+func _reserve() -> void:
+	print("=== Reservevlet in de loods ===")
+	var r := Vloot.IN_LOODS
+	var lijst: Array = kl.schade._per_boot[r]
+	_check(m.haven.mijn != r and lijst.size() == BootSchade.OUD.size(), "%d kapotte plekken" % lijst.size())
+	_check(lijst.all(func(k: KlusPlek) -> bool: return (kl.schade._beeld[k]["node"] as Node3D).is_visible_in_tree() and (m.haven.groep(r) as Node3D).is_ancestor_of(kl.schade._beeld[k]["node"])), "ze zitten zichtbaar op de reservevlet")
+	var g: Node3D = m.haven.groep(r)
+	var eigen: Array = kl.schade._per_boot[m.haven.mijn].duplicate()
+	for k: KlusPlek in lijst.duplicate():
+		for poging in 2:
+			var b := g.global_transform
+			var sta := b * k.p + ((b.basis * k.n) * Vector3(1, 0, 1)).normalized() * 0.85
+			if m.world_builder.site.blocked(sta.x, sta.z) and poging == 0:
+				kl.begin()
+				_sta(kl.hoek.to_global(Vector3(-1.35, 0, 0)))
+				_speel(0.1)
+				kl.draai_om()
+				_speel(0.1)
+				continue
+			_sta(sta)
+			kl.begin()
+			_kijk_naar(b * k.p)
+			_speel(0.2)
+			_check(kl.boot == r and kl._raak.get("plek") == k, "je kunt bij de plek op %s%s" % [k.zone, "" if poging == 0 else " na omdraaien"])
+			break
+	kl.stop()
+	_check(kl.schade.plekken == eigen or kl.schade.plekken.size() == eigen.size(), "klaar met klussen: je eigen vlet heeft zijn eigen schrammen")
 
 
 func _knop(neer: bool) -> void:

@@ -76,6 +76,10 @@ func _run() -> void:
 	m = current_scene
 	w = m.walker
 	site = m.world_builder.site
+	# de reservevlet staat bij het begin in de botenloods: haal hem naar zijn box, dan liggen ze er alle negen
+	m.haven.wissel(m.haven.liggers.find_custom(func(q: Dictionary) -> bool: return VlootHaven.in_loods(q)), w.moor)
+	w.start_on_jetty()
+	await _wait(3)
 	m.process_mode = Node.PROCESS_MODE_DISABLED      # de test zet zelf de stappen
 	w.process_mode = Node.PROCESS_MODE_DISABLED
 

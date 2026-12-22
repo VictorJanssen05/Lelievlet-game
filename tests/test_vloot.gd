@@ -68,6 +68,14 @@ func _run() -> void:
 	_check(boxen.size() == Vloot.BOTEN.size() and boxen.all(func(b: Dictionary) -> bool: return b.has("boot")), "alle %d vletten en schouwen aan onze steiger horen bij de vloot" % boxen.size())
 	_check(_overlap() == "", "geen vlet door een andere %s" % _overlap())
 
+	# de reservevlet uit de loods is naar buiten gehaald (LoodsMode.haal) en ligt nu in zijn eigen box
+	var in_loods := haven.liggers.find_custom(func(l: Dictionary) -> bool: return VlootHaven.in_loods(l))
+	_check(in_loods >= 0 and int(haven.liggers[in_loods]["i"]) == Vloot.IN_LOODS and haven.liggers.filter(VlootHaven.in_loods).size() == 1, "bij het begin staat alleen de reservevlet binnen")
+	haven.wissel(in_loods, w.moor)
+	w.start_on_jetty()
+	await _wait(2)
+	_check(haven.liggers.filter(VlootHaven.in_loods).is_empty() and _overlap() == "", "naar buiten gehaald, in een vrije box %s" % _overlap())
+
 	var gehad := {}
 	for b: Dictionary in boxen:
 		var i := int(b["boot"])

@@ -5,13 +5,10 @@ extends RefCounted
 
 ## |phi| (deg) -> GZ (m)
 const GZ_DEG := [[0, 0.000], [5, 0.075], [10, 0.155], [20, 0.295], [30, 0.365], [38, 0.340], [45, 0.250], [55, 0.090], [65, -0.080]]
-static var _gz: Array = []
+static var _gz: Array = GZ_DEG.map(func(r: Array) -> Array: return [deg_to_rad(r[0]), float(r[1])])      # once, at load: AI boats sail on several cores
 
 
 static func gz_table() -> Array:
-	if _gz.is_empty():
-		for row in GZ_DEG:
-			_gz.append([deg_to_rad(row[0]), float(row[1])])
 	return _gz
 
 

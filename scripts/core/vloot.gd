@@ -7,6 +7,7 @@ extends RefCounted
 const PATH := "user://jouw_boot.json"
 const STANDAARD := 3   # Draak, 95
 
+const IN_LOODS := 8     # deze staat bij het begin binnen in de botenloods, met kapotte plekken om aan te klussen
 const KEUS := 6        # zoveel boten staan er in het keuzescherm
 
 const BOTEN := [

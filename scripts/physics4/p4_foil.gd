@@ -50,17 +50,24 @@ const BLADE_TABLE := [
 # hull strips: CL linear through these points, CD = 1.15 sin^2(alpha) (see p4_hull.gd)
 const HULL_CL := [[0, 0.0], [18, 0.30], [90, 0.0], [162, -0.30], [180, 0.0]]
 
-static var _cols: Dictionary = {}
+## Per table (told apart by its size) and column the pairs [alpha, value]. Filled once when the script loads and only
+## read after that: the AI boats sail on several cores at the same time.
+static var _cols: Dictionary = _make_cols()
+
+
+static func _make_cols() -> Dictionary:
+	var all := {}
+	for table: Array in [SAIL_TABLE, BLADE_TABLE, HULL_CL]:
+		for col in range(1, (table[0] as Array).size()):
+			var out: Array = []
+			for row: Array in table:
+				out.append([float(row[0]), float(row[col])])
+			all[table.size() * 10 + col] = out
+	return all
 
 
 static func _column(table: Array, col: int) -> Array:
-	var key := "%d/%d" % [table.size(), col]
-	if not _cols.has(key):
-		var out: Array = []
-		for row in table:
-			out.append([float(row[0]), float(row[col])])
-		_cols[key] = out
-	return _cols[key]
+	return _cols[table.size() * 10 + col]
 
 
 ## Coefficients for |alpha| (rad). Returns {cl, cd, xcp} (xcp < 0 = none).
