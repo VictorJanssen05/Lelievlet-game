@@ -33,6 +33,7 @@ var wave_t := 0.0
 var moor = null                # {x, z, hdg} while nobody is aboard
 var away := false              # in de RIB-tender: niet te voet en niet aan het roer van de vlet
 var haven: VlootHaven = null   # de vijf andere vletten van de vloot (instappen = van boot wisselen)
+var thor: ThorMode = null       # sleepboot Thor: over het dek en door de kajuit lopen
 var t := 0.0
 
 
@@ -60,6 +61,12 @@ func ground_mesh_h(x: float, z: float) -> float:
 
 ## what is under your feet: {h, water} (water = too deep to stand: swim)
 func surface_at(x: float, z: float) -> Dictionary:
+	var th := thor.dek_op(x, z, p.y, swim) if thor != null else NAN
+	return wal_op(x, z) if is_nan(th) else {"h": th, "water": false}
+
+
+## hetzelfde, maar alleen de vaste wal en de steigers (zonder het dek van de Thor)
+func wal_op(x: float, z: float) -> Dictionary:
 	var dh := site.deck_h(x, z)
 	if not is_nan(dh):
 		return {"h": dh, "water": false}
@@ -250,6 +257,8 @@ func update(dt: float) -> void:
 	if not on_foot:
 		near = false
 		return
+	if thor != null:
+		thor.draag(self)
 	# direction from the keys, relative to the camera (W = away from the camera)
 	var mv := Vector2.ZERO
 	if Toetsen.ingedrukt("loop_voor"): mv.y += 1.0
@@ -276,6 +285,14 @@ func update(dt: float) -> void:
 		if not site.blocked(nx, p.z):
 			nz = p.z
 		elif not site.blocked(p.x, nz):
+			nx = p.x
+		else:
+			nx = p.x; nz = p.z
+		speed *= 0.85
+	if thor != null and not thor.mag(p, nx, nz, swim):   # wanden, dashboard en dak van de Thor
+		if thor.mag(p, nx, p.z, swim):
+			nz = p.z
+		elif thor.mag(p, p.x, nz, swim):
 			nx = p.x
 		else:
 			nx = p.x; nz = p.z
@@ -318,4 +335,6 @@ func update(dt: float) -> void:
 	sailor.rotation = Vector3(0.0, PI / 2.0 - hdg, 0.0)
 	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > (WALK_V + RUN_V) * 0.5 else ("walk" if speed > 0.15 else "stand"))))
 	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
-	near = _boat_dist() < BOARD_R and absf(p.y - main.phys.pos.y) < 1.6
+	if thor != null:
+		thor.onthoud(self)
+	near = _boat_dist() < BOARD_R and absf(p.y - main.phys.pos.y) < 1.6 and not (thor != null and thor.aan_boord)

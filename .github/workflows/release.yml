@@ -51,6 +51,7 @@ jobs:
           godot --headless --path . --script res://tests/test_instellingen.gd
           godot --headless --path . --script res://tests/test_wachtschip.gd
           godot --headless --path . --script res://tests/test_avontuur_varen.gd
+          godot --headless --path . --script res://tests/test_thor.gd
       - name: Missies en lessen (aanleggen, stuurautomaat, sterren; houden de download niet tegen)
         continue-on-error: true
         run: |

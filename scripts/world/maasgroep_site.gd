@@ -39,6 +39,7 @@ const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
 const WACHT_LEN := 25.0
 const WACHT_BEAM := 4.6
+const THOR_HEK := 3.77             # m van het zwaartepunt tot de rand van het zwemplateau (ThorPhysics: LOA 7,77 m)
 const BINK := Vector2(7.8, -6.1)   # MS Bink op de kant, voor het balkon (a, d); boeg naar het haventje
 
 ## Groene loods (Maasgroep 18): hol gebouw tegen het hek, met de schuifdeur aan de noordkant (a0)
@@ -50,7 +51,7 @@ var v := Vector2(0, 1)       # wereld-richting van +a (langs de kade)
 
 ## Steigers in site-lokaal: [a1, d1, a2, d2, breedte]
 var jetties: Array = []
-## Ligplaatsen: {"a", "d", "dir": Vector2(da, dd) richting van de boeg, "kind": "vlet" | "wit" | "motor" | "wachtschip"}
+## Ligplaatsen: {"a", "d", "dir": Vector2(da, dd) richting van de boeg, "kind": "vlet" | "wit" | "motor" | "wachtschip" | "thor"}
 var berths: Array = []
 ## Massieve gebouwen: {"name", "a0", "a1", "d0", "d1"} (niet doorheen lopen)
 var buildings: Array = []
@@ -104,6 +105,8 @@ func _layout() -> void:
 			"box": k + 1, "boot": k - 3})
 	# Onderste steiger, zuidkant: wachtschip Avontuur langszij, kop het water op (vrij van de monding van het haventje)
 	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, 1), "kind": "wachtschip"})
+	# Boxen 1 t/m 3 (vrij): sleepboot Thor, hek naar de steiger, kop naar het noorden. Je stapt over het zwemplateau aan boord.
+	berths.append({"a": 12.0 - 0.9 - 0.12 - THOR_HEK, "d": 15.4, "dir": Vector2(-1, 0), "kind": "thor"})
 	# RWV: drie witte boten met de kop naar de kade (satellietfoto, onderrand)
 	for aa: float in [32.0, 35.4, 38.8]:
 		berths.append({"a": aa, "d": 3.2, "dir": Vector2(0, -1), "kind": "wit"})
@@ -275,6 +278,9 @@ func obstacles() -> Array:
 		if kind == "wachtschip":
 			r = WACHT_BEAM * 0.5
 			half = WACHT_LEN * 0.5 - r
+		elif kind == "thor":
+			r = 1.495
+			half = 7.77 * 0.5 - r
 		elif kind == "motor":
 			r = 1.1
 			half = VLET_HALF_LEN - VLET_HALF_BEAM

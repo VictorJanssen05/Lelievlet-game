@@ -198,17 +198,17 @@ func player_sources(xf: Transform3D, hydro: HullHydrostatics, dt: float) -> Arra
 
 ## Sources of a boat seen from outside (AI boats): the same lelievlet, its weight spread along a 4.7 m
 ## waterline like a Wigley hull (1 - (2x/L)^2), 0.90 m3 (boat with two scouts).
-static func generic_sources(xf: Transform3D, vol: float = 0.90) -> Array[Vector3]:
+static func generic_sources(xf: Transform3D, vol: float = 0.90, lwl: float = 4.7) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var tot := 0.0
 	var ws: Array[float] = []
 	for s in range(SOURCES):
-		var xo := -2.35 + 4.7 * (s + 1.0) / (SOURCES + 1.0)
-		var w := 1.0 - pow(2.0 * xo / 4.7, 2.0)
+		var xo := lwl * -0.5 + lwl * (s + 1.0) / (SOURCES + 1.0)
+		var w := 1.0 - pow(2.0 * xo / lwl, 2.0)
 		ws.append(w)
 		tot += w
 	for s in range(SOURCES):
-		var xo := -2.35 + 4.7 * (s + 1.0) / (SOURCES + 1.0)
+		var xo := lwl * -0.5 + lwl * (s + 1.0) / (SOURCES + 1.0)
 		var p := xf * Vector3(xo, 0.0, 0.0)
 		out.append(Vector3(p.x, p.z, vol * ws[s] / tot))
 	return out

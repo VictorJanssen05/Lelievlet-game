@@ -10,6 +10,7 @@ var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
 var details: HarbourDetails    # meertouwen, stootkussens, eenden, waterlelies
 var scouts: ShoreScouts        # scouts aan wal (zitten, kletsen, lopen)
+var thor: ThorBuilder              # sleepboot; ThorMode laat hem varen
 var avontuur: AvontuurBuilder     # wachtschip; de Avontuur-node is avontuur.g (WachtschipMode laat hem varen)
 
 
@@ -231,6 +232,9 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		if kind == "wachtschip":
 			avontuur = AvontuurBuilder.new()
 			g = avontuur.build(tm)
+		elif kind == "thor":
+			thor = ThorBuilder.new()
+			g = thor.build()
 		elif kind == "wit" or kind == "motor":
 			g = _small_boat(kind == "motor")
 		elif boat_builder != null:

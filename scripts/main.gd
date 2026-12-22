@@ -34,6 +34,8 @@ var tender: TenderMode = null
 var haven: VlootHaven = null      # de zes vletten van de vloot in box 4-9 (scripts/gameplay/vloot_haven.gd)
 ## De Avontuur varen (scripts/gameplay/wachtschip_mode.gd): Enter bij het wachtschip.
 var wachtschip: WachtschipMode = null
+## Sleepboot Thor (scripts/gameplay/thor_mode.gd): lopen aan boord en varen.
+var thor: ThorMode = null
 ## Samen zeilen (WP-8.1, scripts/net/): verbinding en de boten van de anderen; null als je alleen speelt.
 var net: NetClient = null
 var net_spel: NetSpel = null
@@ -243,6 +245,7 @@ func _ready() -> void:
 	else:
 		hull_in = null
 	water_sys.set_hull(hull_in)
+	water_sys.set_thor(ThorBuilder.masker())
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 	_boot_spiegel(player_boat["group"])
@@ -309,6 +312,13 @@ func _ready() -> void:
 		if not wachtschip.setup(self):
 			wachtschip.queue_free()
 			wachtschip = null
+		thor = ThorMode.new()
+		add_child(thor)
+		if thor.setup(self):
+			walker.thor = thor
+		else:
+			thor.queue_free()
+			thor = null
 		hud.welkom()
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
@@ -530,9 +540,16 @@ func in_vlet() -> bool:
 	return not (walker != null and walker.on_foot) and not (tender != null and tender.driving) and not op_schip()
 
 
-## Sta je aan het stuurwiel van de Avontuur?
+## Sta je aan het stuurwiel van de Avontuur of de Thor?
 func op_schip() -> bool:
-	return wachtschip != null and wachtschip.driving
+	return schip_nu() != null
+
+
+## Het motorschip dat je nu stuurt (WachtschipMode of ThorMode), of null.
+func schip_nu() -> Node:
+	if wachtschip != null and wachtschip.driving:
+		return wachtschip
+	return thor if thor != null and thor.driving else null
 
 
 ## Voor de controller (scripts/input/pad_controller.gd): wat ben je aan het doen?
@@ -556,7 +573,9 @@ func pad_kaart() -> CourseEditorMap:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if op_schip() and wachtschip.handle_key(event):
+		if op_schip() and schip_nu().handle_key(event):
+			return
+		if thor != null and thor.aan_boord and thor.handle_key(event):
 			return
 		if tender != null and tender.handle_key(event):
 			return
@@ -694,7 +713,8 @@ func _process(delta: float) -> void:
 	frame_idx += 1
 
 	var walking := walker != null and walker.on_foot
-	var schip := op_schip()
+	var sm := schip_nu()
+	var schip := sm != null
 	var driving := tender != null and tender.driving or schip
 	hud.set_aan_boord(not walking)
 	Toetsen.waar = "wal" if walking else ("schip" if schip else ("rib" if driving else "zeilen"))
@@ -740,6 +760,8 @@ func _process(delta: float) -> void:
 			tender.physics(FIXED_DT)
 		if wachtschip != null:
 			wachtschip.physics(FIXED_DT)
+		if thor != null:
+			thor.physics(FIXED_DT)
 		env.sim_time += FIXED_DT
 		sim_t += FIXED_DT
 		acc -= FIXED_DT
@@ -767,6 +789,8 @@ func _process(delta: float) -> void:
 		tender.update_visual(dt)
 	if wachtschip != null:
 		wachtschip.update_visual(dt)
+	if thor != null:
+		thor.update_visual(dt)
 	if net_spel != null:
 		net_spel.toon(dt)
 
@@ -775,8 +799,8 @@ func _process(delta: float) -> void:
 	var boat_yaw := atan2(-fwd.z, fwd.x)
 	cam_idle += dt
 	if cam_mode == 2 and schip:   # vanuit de stuurhut van de Avontuur
-		var eye := wachtschip.cam_eye()
-		var ly := wachtschip.yaw() + cam_yaw
+		var eye: Vector3 = sm.cam_eye()
+		var ly: float = sm.yaw() + cam_yaw
 		camera.look_at_from_position(eye, eye + Vector3(cos(ly) * cos(cam_pitch), sin(cam_pitch), -sin(ly) * cos(cam_pitch)) * 10.0, Vector3.UP)
 	elif cam_mode == 2 and not walking and not driving:
 		var helm_pos := grp.transform * Vector3(-1.6, 1.05, phys.crew_side * 0.45)
@@ -786,14 +810,14 @@ func _process(delta: float) -> void:
 		camera.look_at_from_position(helm_pos, look_tgt, Vector3.UP)
 	elif cam_mode == 3 and not (walking and walker.site.in_shed(walker.p.x, walker.p.z)):   # binnen zie je van boven alleen het dak
 		# Tactiekbord: recht van boven, noorden (-Z) boven in beeld; scrollen = hoogte
-		cam_tgt = cam_tgt.lerp(walker.p if walking else (wachtschip.ship.pos if schip else (tender.rib.pos if driving else phys.pos)), minf(1.0, dt * 6.0))
+		cam_tgt = cam_tgt.lerp(walker.p if walking else (sm.ship.pos if schip else (tender.rib.pos if driving else phys.pos)), minf(1.0, dt * 6.0))
 		camera.look_at_from_position(cam_tgt + Vector3(0.0, (cam_dist + (6.5 if walking else 0.0)) * 3.0, 0.0), cam_tgt, Vector3.FORWARD)
 	else:
-		var follow := walker.follow_yaw() if walking else (wachtschip.yaw() if schip else (tender.yaw() if driving else boat_yaw))
+		var follow: float = walker.follow_yaw() if walking else (sm.yaw() if schip else (tender.yaw() if driving else boat_yaw))
 		if cam_mode != 1 and cam_idle > (1.2 if walking or driving else 2.5) and (not walking or walker.speed > 0.6):
 			var d := atan2(sin((follow + PI) - cam_yaw), cos((follow + PI) - cam_yaw))
 			cam_yaw += d * minf(1.0, dt * 0.8)
-		var target := walker.focus_point() if walking else (wachtschip.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
+		var target: Vector3 = walker.focus_point() if walking else (sm.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
 		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
 		var cp := cos(cam_pitch)
 		var cpos := Vector3(cam_tgt.x + cos(cam_yaw) * cp * cam_dist, cam_tgt.y + sin(cam_pitch) * cam_dist, cam_tgt.z - sin(cam_yaw) * cp * cam_dist)
@@ -807,7 +831,13 @@ func _process(delta: float) -> void:
 				binnen_cam = BinnenCamera.new(walker.site)
 			cpos = binnen_cam.klem(cam_tgt, cpos, dt)
 			walker.sailor.visible = cpos.distance_to(cam_tgt) > BinnenCamera.DICHTBIJ
-		camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
+		if walking and thor != null and thor.binnen():   # in de kajuit van de Thor: door je eigen ogen
+			walker.sailor.visible = false
+			cpos = walker.p + Vector3(0.0, 1.64, 0.0)
+			cam_tgt = walker.focus_point()
+			camera.look_at_from_position(cpos, cpos + Vector3(-cos(cam_yaw), -0.55 * cam_pitch, sin(cam_yaw)) * 5.0, Vector3.UP)
+		else:
+			camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
 
 	# Water, planar reflection, sky, world, effects, audio
 	var boat_dir := Vector2(fwd.x, fwd.z)
@@ -816,8 +846,11 @@ func _process(delta: float) -> void:
 	var fx_pos := phys.pos
 	var fx_spd := float(last_out["speed"])
 	var fx_vy := phys.vy
-	if schip:     # kielzog van de Avontuur
-		fx_pos = wachtschip.ship.pos; boat_dir = Vector2(cos(wachtschip.ship.yaw), -sin(wachtschip.ship.yaw)); fx_spd = wachtschip.ship.speed; fx_vy = 0.0
+	if schip:     # kielzog van de Avontuur of de Thor
+		boat_dir = Vector2(cos(sm.yaw()), -sin(sm.yaw())); fx_spd = sm.ship.speed; fx_vy = 0.0
+		fx_pos = sm.ship.pos
+		if sm == thor:   # het kielzog rekent met de lengte van een vlet: schuif het naar de boeg van de Thor
+			fx_pos += Vector3(boat_dir.x, 0.0, boat_dir.y) * 0.9
 	elif driving:   # kielzog en spray van de RIB
 		var rf := tender.rib.basis.x
 		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
@@ -892,10 +925,14 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
 		if grp.visible and grp.position.distance_to(center) < 110.0:
 			near.append({"id": "ai%d" % i, "xf": grp.transform, "vel": ai.get("vel", Vector2.ZERO),
 				"d": grp.position.distance_to(center)})
+	if thor != null and thor.node.position.distance_to(center) < 110.0:
+		var tv := thor.ship.forward() * thor.ship.u + thor.ship.starboard() * thor.ship.v
+		near.append({"id": "thor", "xf": thor.node.transform, "vel": Vector2(tv.x, tv.z), "vol": 3.48, "lwl": ThorPhysics.LWL,
+			"d": thor.node.position.distance_to(center)})
 	near.sort_custom(func(a, b): return a.d < b.d)
 	for k in range(mini(near.size(), BoatWaves.SLOTS - 1)):
 		var other: Dictionary = near[k]
-		boats.append({"id": other.id, "press": BoatWaves.generic_sources(other.xf), "vel": other.vel})
+		boats.append({"id": other.id, "press": BoatWaves.generic_sources(other.xf, float(other.get("vol", 0.90)), float(other.get("lwl", 4.7))), "vel": other.vel})
 	var pts := PackedVector2Array()
 	var basis := xf.basis
 	for i in range(15):

@@ -106,6 +106,11 @@ func _find() -> Dictionary:
 		if ad < WachtschipMode.BOARD_R and ad < bd:
 			bd = ad
 			best = {"key": "Enter", "text": "Aan boord van de Avontuur", "pos": ws.node.global_transform * Vector3(-6.55, 3.9, 0.0), "act": Callable()}
+	# Sleepboot Thor: de deur en het stuurwiel (gaan voor alles wat ernaast ligt)
+	if w.thor != null:
+		var ta: Dictionary = w.thor.aanwijzing()
+		if not ta.is_empty():
+			return ta
 	if bool(w.near) and best.is_empty():
 		best = {"key": "Enter", "text": "Instappen", "pos": main.phys.pos + Vector3(0, 1.6, 0), "act": Callable()}
 	return best

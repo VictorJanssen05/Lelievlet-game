@@ -271,51 +271,13 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	var n_w := y_w * WIND_X_CE
 
 	# Botsen: punten langs de romp tegen capsules en de wal
-	var x_c := 0.0
-	var y_c := 0.0
-	var n_c := 0.0
-	var touching := false
-	for p: Vector2 in _hull_pts():
-		var wp := Vector2(pos.x, pos.z) + Vector2(f3.x, f3.z) * p.x + Vector2(s3.x, s3.z) * p.y
-		var push := Vector2.ZERO
-		var depth := 0.0
-		for ob: Dictionary in obstacles:
-			var a: Vector2 = ob["a"]
-			var b: Vector2 = ob["b"]
-			var ab := b - a
-			var tt := clampf((wp - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
-			var dv := wp - (a + ab * tt)
-			var dd := dv.length()
-			var rr := float(ob["r"])
-			if dd < rr and dd > 1e-5 and rr - dd > depth:
-				depth = rr - dd
-				push = dv / dd
-		if lake != null:
-			var sdf := lake.land_sdf(wp.x, wp.y)
-			if sdf > -0.6 and sdf + 0.6 > depth:
-				depth = sdf + 0.6
-				var gr := lake.land_grad(wp.x, wp.y)
-				push = -gr.normalized() if gr.length() > 1e-5 else Vector2.ZERO
-		if depth <= 0.0 or push == Vector2.ZERO:
-			continue
-		touching = true
-		# snelheid van dit punt (boot-assen) langs de normaal
-		var pvx := u - r * p.y
-		var pvy := v + r * p.x
-		var nb := Vector2(push.x * f3.x + push.y * f3.z, push.x * s3.x + push.y * s3.z)
-		var vn := pvx * nb.x + pvy * nb.y
-		if vn < -0.3 and not _touch:
-			last_impact = -vn
-		var fm := maxf(0.0, 6.0e5 * depth - 6.0e4 * vn)
-		x_c += nb.x * fm
-		y_c += nb.y * fm
-		n_c += (p.x * nb.y - p.y * nb.x) * fm
-		# wrijving langs de wand (stootkussens, wrijfhout)
-		var vt := Vector2(pvx, pvy) - nb * vn
-		var ft := -vt * minf(0.3 * fm, 2.0e4 * vt.length()) / maxf(vt.length(), 1e-4)
-		x_c += ft.x
-		y_c += ft.y
-		n_c += p.x * ft.y - p.y * ft.x
+	var bots := SchipBotsing.krachten(pos, f3, s3, Vector3(u, v, r), _hull_pts(), obstacles, lake, 6.0e5, 6.0e4)
+	var x_c: float = bots["x"]
+	var y_c: float = bots["y"]
+	var n_c: float = bots["n"]
+	var touching: bool = bots["raak"]
+	if float(bots["klap"]) > 0.3 and not _touch:
+		last_impact = bots["klap"]
 	if touching and not _touch:
 		impact_count += 1
 	_touch = touching

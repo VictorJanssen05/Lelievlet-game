@@ -48,6 +48,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Sleepboot Thor vaart (Claude)
+- **Model:** `tools/build_thor.py` maakt `data/thor.bin` uit het STEP-model (`tools/bron/Thor.step.xz`). Niet met de hand bewerken. `ThorBuilder` geeft de RAL-kleuren (romp 3020, opbouw 1015, dek 9001, antifouling 7023), gelakt hout, draaiende schroef, roer en deur. Vloer, stuurstand, bankje en kooien zaten niet in het model en zijn erbij gemaakt.
+- **Ligplaats:** boxen 1-3 van de onderste steiger, hek naar de steiger. De MS Bink op de kant is niet veranderd.
+- **Aan boord:** gewoon over het zwemplateau lopen. E = deur, Enter bij het stuurwiel = sturen. De loopkaart (waar je kunt staan) komt uit het model; je loopt met het varende schip mee. Alleen in Vrij rondzeilen.
+- **Fysica:** `ThorPhysics`: motor + schroef (Kt/Kq) tegen wrijving en golfweerstand; 13,0 km/u volgt daaruit, er is geen begrenzer. Linksdraaiende schroef: achteruit loopt het hek naar stuurboord. Massa (3,48 t), spanten, roer en schroef uit het model; motor (22 kW, 2700 tpm) en keerkoppeling (2,6 : 1) zijn aannames.
+- **Gedeeld:** `SchipBotsing` (botsen) voor de Avontuur en de Thor. De watershader kent nu ook de rompvorm van de Thor (geen water in de kuip).
+- **Test:** `tests/test_thor.gd`.
+
 ### 2026-12-22 — Samen zeilen: server en speler rekenen weer precies hetzelfde (Claude)
 - **Oorzaak:** `EnvState._s_amp` was één werkgeheugen voor de golfhoogte. De server rekent de boten op meer kernen tegelijk, dus een boot kreeg soms de golven van een ander. Nu heeft elke vraag zijn eigen lijst. Afwijking tussen speler en server in `test_net`: van enkele mm naar 0,000 m.
 - **Trage computer:** wie na een hapering binnen 1 s niet bij is, slaat de gemiste stappen over (`INHALEN_MS` in `net_client.gd`). Eerst bleef zo'n speler achterlopen en werd zijn boot niet meer verbeterd.
