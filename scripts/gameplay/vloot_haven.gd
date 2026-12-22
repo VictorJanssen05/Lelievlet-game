@@ -60,10 +60,10 @@ static func in_loods(l: Dictionary) -> bool:
 	return int(l.get("loods", -1)) >= 0
 
 
-## Alleen de romp: in de loods gaan mast, zeilen, roer en zwaard eraf.
+## Alleen de romp (met berghout, dolboord en eventuele schrammen): in de loods gaan mast, zeilen, roer en zwaard eraf.
 static func kaal(g: Node3D) -> void:
 	for c in g.get_children():
-		if c is Node3D and not c.name.begins_with("vhull"):
+		if c is Node3D and not c.name.begins_with("vhull") and c.name != "vfit":
 			(c as Node3D).visible = false
 
 

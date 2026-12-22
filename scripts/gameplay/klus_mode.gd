@@ -1,0 +1,355 @@
+class_name KlusMode
+extends Node
+## Klussen aan je vlet in first person (Vrij rondzeilen). Loop in de loods naar de verfhoek, pak met E wat je nodig hebt
+## en werk de schrammen op je geparkeerde vlet weg: schuren, wassen met ammonia, spoelen, laten drogen, verven.
+## De regels staan in KlusPlek, de schrammen in BootSchade, je handen in KlusHanden.
+##
+## Naar het voorbeeld van spellen als House Flipper en PowerWash Simulator: je ziet meteen wat je doet, er is geen
+## haast en geen straf, een stap maakt zichzelf af als vrijwel alles gedaan is en je hoort dan een tinkje.
+
+const OOG := 1.62
+const BEREIK := 1.45              # m, armlengte plus een stap naar voren leunen
+const PAK_R := 1.9
+const HOEK_R := 1.7               # m van de spullen: dan verschijnt de aanwijzing
+const WEG_R := 18.0               # verder van de hoek stopt het klussen vanzelf
+const LOOP := 0.5                 # rustiger lopen dan buiten
+const VOL := {"verf": 2.6, "sop": 3.2, "water": 3.2}      # s werken voordat je opnieuw doopt
+
+var main: Node
+var site: MaasgroepSite
+var hoek: Verfhoek
+var schade: BootSchade
+var handen: KlusHanden
+var hud: KlusHud
+var geluid: KlusGeluid
+var klussers: LoodsKlussers    # scouts die altijd in de loods bezig zijn
+var actief := false
+var heb: Array[String] = []       # wat je bij je hebt
+var nu := ""                      # wat je in je hand hebt
+var werkt := false                # houd je de knop vast?
+var kijk_p := 0.0                 # omhoog/omlaag kijken (rad, + = omhoog)
+var _vol := 0.0
+var _raak := {}
+var _spul := ""                   # ding in de verfhoek onder het vizier
+var _cam_was := [5.5, 0.22, 0]
+var _traag_t := 0.0
+
+
+func setup(m: Node) -> void:
+	main = m
+	site = main.world_builder.site
+	var sb: MaasgroepBuilder = main.world_builder.site_builder
+	hoek = Verfhoek.new()
+	var v: Dictionary = MaasgroepSite.VERFHOEK
+	hoek.position = Vector3(float(v["d1"]), MaasgroepSite.QUAY_H + 0.05, (float(v["a0"]) + float(v["a1"])) * 0.5)
+	sb.root.add_child(hoek)
+	hoek.bouw(sb.tm)
+	schade = BootSchade.new()
+	add_child(schade)
+	schade.setup(main)
+	handen = KlusHanden.new()
+	add_child(handen)
+	handen.visible = false
+	hud = KlusHud.new()
+	add_child(hud)
+	hud.visible = false
+	geluid = KlusGeluid.new()
+	add_child(geluid)
+	klussers = LoodsKlussers.new()
+	sb.root.add_child(klussers)
+	klussers.setup(self)
+
+
+# ------------------------------------------------------------------ beginnen en stoppen
+## Aanwijzing bij de verfhoek (InteractPrompts), of {}.
+func aanwijzing() -> Dictionary:
+	if actief or not _in_loods():
+		return {}
+	var midden := hoek.to_global(Vector3(-Verfhoek.DIEP, 0.0, 0.0))
+	var l := hoek.to_local(main.walker.p)
+	if l.x > 0.0 or Vector2(l.x + Verfhoek.DIEP, maxf(0.0, absf(l.z) - Verfhoek.BREED * 0.5)).length() > HOEK_R:
+		return {}
+	return {"key": "E", "text": "Klussen: spullen pakken", "pos": midden + Vector3(0, 1.75, 0), "act": begin}
+
+
+func _in_loods() -> bool:
+	return main.walker.on_foot and site.in_loods(main.walker.p.x, main.walker.p.z)
+
+
+func begin() -> void:
+	if actief or not main.walker.on_foot:
+		return
+	actief = true
+	_cam_was = [main.cam_dist, main.cam_pitch, main.cam_mode]
+	main.cam_mode = 0
+	main.cam_pitch = 0.0
+	kijk_p = -0.30
+	# met je gezicht naar de spullen
+	var r: Vector3 = hoek.to_global(Vector3(0, 0, clampf(hoek.to_local(main.walker.p).z, -0.9, 0.9))) - main.walker.p
+	main.cam_yaw = atan2(r.z, -r.x)
+	main.walker.tempo = LOOP
+	Pad.muis_vast = true
+	handen.visible = true
+	hud.visible = true
+	werkt = false
+	handen.neem(nu)
+	hud.tip("Kijk naar een ding en pak het met %s. Handschoenen heb je al aan." % Pad.toets("E") if heb.is_empty() else "Verder klussen!", 5.0)
+
+
+func stop() -> void:
+	if not actief:
+		return
+	actief = false
+	werkt = false
+	Pad.muis_vast = false
+	main.cam_dist = _cam_was[0]
+	main.cam_pitch = _cam_was[1]
+	main.cam_mode = _cam_was[2]
+	main.walker.tempo = 1.0
+	handen.visible = false
+	hud.visible = false
+	geluid.werk("", false)
+	schade.wijs_aan(null)
+	schade.bewaar()
+
+
+func _leg_alles_terug() -> void:
+	heb.clear()
+	nu = ""
+	handen.neem("")
+	for id in KlusSpullen.LIJST:
+		hoek.zet_weg(id, true)
+
+
+func _exit_tree() -> void:
+	Pad.muis_vast = false
+
+
+# ------------------------------------------------------------------ invoer
+## Eerst hier, dan pas de rest van het spel. true = afgehandeld.
+func handle_input(ev: InputEvent) -> bool:
+	if not actief:
+		return false
+	if ev is InputEventMouseMotion:
+		var k := Voorkeuren.kijk(ev.relative)
+		main.cam_yaw -= k.x * 0.0028
+		kijk_p = clampf(kijk_p - k.y * 0.0028, -1.35, 1.2)
+		return true
+	if ev is InputEventMouseButton:
+		if ev.button_index == MOUSE_BUTTON_LEFT:
+			_druk(ev.pressed)
+		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			volgende(-1)
+		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			volgende(1)
+		return true
+	if not (ev is InputEventKey and ev.pressed and not ev.echo):
+		return false
+	var code := Toetsen.code(ev)
+	match code:
+		KEY_ESCAPE, KEY_H:
+			werkt = false
+			return false
+		KEY_ENTER: stop()
+		KEY_E: pak()
+		KEY_Q: volgende(-1)
+		KEY_TAB: volgende(1)
+		KEY_F: draai_om()
+		KEY_SPACE: return false
+	if ev.keycode >= KEY_1 and ev.keycode <= KEY_9:
+		kies(KlusSpullen.LIJST[ev.keycode - KEY_1])
+	return true
+
+
+func _druk(neer: bool) -> void:
+	if neer and not werkt:
+		_waarom_niet()
+	werkt = neer
+	if not neer and _vol < 0.6 * float(VOL.get(KlusSpullen.soort(nu), 0.0)):
+		_doop()      # alvast een volle kwast voor de volgende streek
+
+
+func pak() -> void:
+	if _spul == "":
+		hud.tip("Alles wat je nodig hebt ligt in de verfhoek.")
+		return
+	if hoek.ligt_er(_spul):
+		hoek.zet_weg(_spul, false)
+		heb.append(_spul)
+		var eerste := nu == ""
+		hud.tip("%s gepakt" % KlusSpullen.naam(_spul), 1.8)
+		if eerste or not KlusSpullen.soort(nu) == "schuur":
+			kies(_spul)
+	else:
+		hoek.zet_weg(_spul, true)
+		heb.erase(_spul)
+		hud.tip("%s teruggezet" % KlusSpullen.naam(_spul), 1.5)
+		if nu == _spul:
+			nu = ""
+			if not heb.is_empty():
+				kies(heb[0])
+			handen.neem(nu)
+
+
+func kies(id: String) -> void:
+	if not heb.has(id):
+		hud.tip("Dat ligt nog in de verfhoek: %s." % KlusSpullen.naam(id).to_lower())
+		return
+	if id == nu:
+		return
+	nu = id
+	_vol = float(VOL.get(KlusSpullen.soort(id), 0.0))
+	handen.neem(id)
+
+
+func volgende(stap: int) -> void:
+	var i := KlusSpullen.LIJST.find(nu)
+	for k in KlusSpullen.LIJST.size():
+		i = posmod(i + stap, KlusSpullen.LIJST.size())
+		if heb.has(KlusSpullen.LIJST[i]):
+			kies(KlusSpullen.LIJST[i])
+			return
+
+
+func _doop() -> void:
+	if VOL.has(KlusSpullen.soort(nu)):
+		handen.doop()
+		_vol = float(VOL[KlusSpullen.soort(nu)])
+
+
+# ------------------------------------------------------------------ klussen
+## Waarom je nu nog niet aan de boot kunt werken ("" = het kan).
+func boot_klaar() -> String:
+	if schade.open_plekken() == 0:
+		return "Je vlet is gaaf: er valt niets te repareren."
+	if main.helling == null or not main.helling.binnen_geparkeerd():
+		return "Je vlet staat nog niet binnen. Trek hem de helling op en parkeer hem in de loods."
+	return ""
+
+
+## De vlet op zijn plek omdraaien: aan de kant van de muur kun je er niet bij.
+func draai_om() -> void:
+	if not main.helling.binnen_geparkeerd() or main.walker.moor == null:
+		hud.tip("Je vlet staat nog niet binnen.")
+		return
+	var m: Dictionary = main.walker.moor
+	m["hdg"] = wrapf(float(m["hdg"]) + PI, -PI, PI)
+	main.phys.yaw = PI * 0.5 - float(m["hdg"])
+	_raak = {}
+	hud.donker()
+	hud.tip("Hup, met z'n allen: omgedraaid!")
+
+
+func _waarom_niet() -> void:
+	if _raak.is_empty():
+		return
+	if nu == "":
+		hud.tip("Je hebt niets in je hand. De spullen liggen in de verfhoek.")
+		return
+	var b: String = (_raak["plek"] as KlusPlek).bezwaar(nu)
+	if b != "":
+		hud.tip(b)
+	elif nu == "ammonia" and not heb.has("water"):
+		hud.tip("Een scheut ammonia gaat in een emmer water: pak die ook.")
+
+
+func _kan_werken() -> bool:
+	return not _raak.is_empty() and nu != "" and (_raak["plek"] as KlusPlek).bezwaar(nu) == "" and not (nu == "ammonia" and not heb.has("water"))
+
+
+func _werk(dt: float) -> void:
+	var k: KlusPlek = _raak["plek"]
+	if VOL.has(KlusSpullen.soort(nu)):
+		_vol -= dt
+		if _vol <= 0.0:
+			_doop()
+			return
+	match k.werk(nu, _raak["uv"], dt):
+		"korrel":
+			geluid.ting()
+			hud.tip("Korrel %d klaar. Nu fijner!" % KlusSpullen.korrel(nu))
+		"traag":
+			_traag_t += dt
+			if _traag_t > 1.2:
+				_traag_t = 0.0
+				hud.tip("Dit papier is te fijn. Neem eerst %s." % " of ".join(k.nodig().map(func(id: String) -> String: return "korrel %d" % KlusSpullen.korrel(id))))
+		"stap":
+			geluid.ting(true)
+			schade.bewaar()
+			match k.stap:
+				KlusPlek.Stap.WASSEN: hud.tip("Mooi glad! Nu het stof en vet eraf met ammonia.", 3.5)
+				KlusPlek.Stap.SPOELEN: hud.tip("Ontvet. Spoel de ammonia eraf met schoon water.", 3.5)
+				KlusPlek.Stap.DROGEN: hud.tip("Schoon! Even laten drogen voordat je verft.", 3.5)
+				KlusPlek.Stap.KLAAR:
+					var over := schade.open_plekken()
+					hud.tip("Zo goed als nieuw!" if over > 0 else "Alles gerepareerd. Je vlet is weer als nieuw!", 5.0)
+
+
+# ------------------------------------------------------------------ elk beeldje (na de camera van main.gd)
+func update(dt: float) -> void:
+	schade.update(dt)
+	klussers.update(dt)
+	if not actief:
+		if not heb.is_empty() and not _in_loods():
+			_leg_alles_terug()      # wie naar buiten loopt, zet alles eerst terug
+		return
+	var w: Walker = main.walker
+	if not w.on_foot or w.away or w.p.distance_to(hoek.global_position) > WEG_R or not _in_loods() \
+			or main.course_mode != null and main.course_mode.is_active():
+		stop()
+		return
+	main.cam_idle = 0.0
+	kijk_p = clampf(kijk_p - main.cam_pitch, -1.35, 1.2)      # de rechterstick draait aan cam_pitch
+	main.cam_pitch = 0.0
+	w.sailor.visible = false
+	var cam: Camera3D = main.camera
+	var oog := w.p + Vector3(0, OOG, 0)
+	var y: float = main.cam_yaw
+	var kijk := Vector3(-cos(y) * cos(kijk_p), sin(kijk_p), sin(y) * cos(kijk_p))
+	cam.look_at_from_position(oog, oog + kijk, Vector3.UP)
+	_zoek(oog, kijk)
+	var druk := werkt or Pad.gas > 0.35
+	var bezig := druk and _kan_werken() and handen.doop_t <= 0.0
+	if bezig:
+		_werk(dt)
+		bezig = handen.doop_t <= 0.0 and not _raak.is_empty() and (_raak["plek"] as KlusPlek).bezwaar(nu) == ""
+	handen.update(dt, cam, _hand_doel(), bezig, clampf(w.speed / 1.5, 0.0, 1.0))
+	geluid.werk(nu, bezig)
+	if bezig:
+		Pad.tril(0.12 if KlusSpullen.soort(nu) == "schuur" else 0.0, 0.0, 0.05)
+	var k: KlusPlek = _raak.get("plek")
+	schade.wijs_aan(k if k != null and not druk else null)
+	var aan := ""
+	if _spul != "":
+		aan = "%s  %s %s" % [Pad.toets("E"), KlusSpullen.naam(_spul), "pakken" if hoek.ligt_er(_spul) else "terugzetten"]
+	hud.update(dt, heb, nu, k, aan, boot_klaar(), schade.open_plekken())
+
+
+func _zoek(oog: Vector3, kijk: Vector3) -> void:
+	_spul = ""
+	var beste := 0.13
+	for id in KlusSpullen.LIJST:
+		var d := hoek.plek_van(id) - oog
+		var langs := d.dot(kijk)
+		if langs < 0.2 or langs > PAK_R:
+			continue
+		var naast := (d - kijk * langs).length()
+		if naast < beste:
+			beste = naast
+			_spul = id
+	_raak = {}
+	if _spul != "" or main.helling == null or not main.helling.binnen_geparkeerd():
+		return
+	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
+	var om := b.affine_inverse()
+	_raak = schade.raak(om * oog, (om.basis * kijk).normalized(), BEREIK)
+
+
+## Waar de hand heen gaat, in de wereld.
+func _hand_doel() -> Dictionary:
+	if _raak.is_empty() or not _kan_werken():
+		return {}
+	var b: Transform3D = (main.player_boat["group"] as Node3D).global_transform
+	var k: KlusPlek = _raak["plek"]
+	return {"punt": b * (_raak["punt"] as Vector3), "normaal": (b.basis * k.n).normalized(), "langs": (b.basis * k.t).normalized(),
+		"stof": KlusSpullen.kleur(k.zone).lerp(Color(0.85, 0.8, 0.76), 0.55)}

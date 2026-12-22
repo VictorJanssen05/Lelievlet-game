@@ -38,6 +38,8 @@ var wachtschip: WachtschipMode = null
 var thor: ThorMode = null
 ## De botenhelling: vlet op de kar varen en aan het touw de kant op trekken (scripts/gameplay/helling_mode.gd).
 var helling: HellingMode = null
+## Schade aan je vlet repareren in de verfhoek van de loods, in first person (scripts/gameplay/klus_mode.gd).
+var klus: KlusMode = null
 ## Samen zeilen (WP-8.1, scripts/net/): verbinding en de boten van de anderen; null als je alleen speelt.
 var net: NetClient = null
 var net_spel: NetSpel = null
@@ -347,6 +349,9 @@ func _ready() -> void:
 			add_child(helling)
 			helling.setup(self)
 			walker.helling = helling
+			klus = KlusMode.new()
+			add_child(klus)
+			klus.setup(self)
 		hud.welkom()
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
@@ -599,6 +604,8 @@ func schip_nu() -> Node:
 func pad_situatie() -> String:
 	if course_mode != null and course_mode.editor.active:
 		return "aanwijzer"
+	if klus != null and klus.actief:
+		return "klussen"
 	if walker != null and walker.on_foot:
 		return "lopen"
 	return "rib" if (tender != null and tender.driving) or op_schip() else "zeilen"
@@ -616,6 +623,8 @@ func pad_kaart() -> CourseEditorMap:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if klus != null and klus.handle_input(event):
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if op_schip() and schip_nu().handle_key(event):
 			return
@@ -897,6 +906,9 @@ func _process(delta: float) -> void:
 			camera.look_at_from_position(cpos, cpos + Vector3(-cos(cam_yaw), -0.55 * cam_pitch, sin(cam_yaw)) * 5.0, Vector3.UP)
 		else:
 			camera.look_at_from_position(cpos, cam_tgt, Vector3.UP)
+
+	if klus != null:      # bij het klussen kijk je door je eigen ogen
+		klus.update(dt)
 
 	# Water, planar reflection, sky, world, effects, audio
 	var boat_dir := Vector2(fwd.x, fwd.z)

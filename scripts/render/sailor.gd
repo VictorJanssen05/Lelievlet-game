@@ -570,6 +570,16 @@ func pose(st: Dictionary) -> void:
 			neck.rotation.z = 0.25
 			AL["sh"].rotation.z = 1.55; AR["sh"].rotation.z = 1.55
 			AL["el"].rotation.z = 0.2; AR["el"].rotation.z = 0.2
+		"klus":   # voorovergebogen aan het werk; de handen gaan daarna met reach() naar het werk
+			var druk := sin(ph)
+			hips.position.y = HIP_H - 0.02
+			hips.rotation.y = 0.05 * druk
+			L["thigh"].rotation.z = 0.14; R["thigh"].rotation.z = -0.10
+			L["knee"].rotation.z = -0.14; R["knee"].rotation.z = -0.06
+			chest.rotation.z = -0.24 - 0.26 * float(st.get("diep", 0.0)) + 0.02 * druk
+			neck.rotation.z = -0.16
+			head.rotation.y = 0.10 * sin(t * 0.6)
+			_arms_down(0.15)
 		"trek":   # touwtrekken: achterover hangen, kont naar achteren, om de beurt een voet verzetten
 			var kracht := float(st.get("kracht", 1.0))      # 0 = klaarstaan, 1 = vol trekken
 			var stap := float(st.get("speed", 0.0)) * 0.5

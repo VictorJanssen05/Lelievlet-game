@@ -35,6 +35,7 @@ var away := false              # in de RIB-tender: niet te voet en niet aan het 
 var haven: VlootHaven = null   # de vijf andere vletten van de vloot (instappen = van boot wisselen)
 var thor: ThorMode = null       # sleepboot Thor: over het dek en door de kajuit lopen
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
+var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
 var t := 0.0
 
 
@@ -282,7 +283,7 @@ func update(dt: float) -> void:
 	var mag := minf(1.0, dir.length())
 	if mag > 0.01:
 		dir = dir.normalized()
-	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V))
+	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V) * tempo)
 	speed += (vt - speed) * minf(1.0, dt * (6.0 if vt > speed else 9.0))
 	if mag > 0.05:
 		var want := atan2(dir.x, -dir.y)

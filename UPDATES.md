@@ -48,6 +48,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Schade aan je vlet en klussen in de verfhoek (Casper, met Claude)
+- **Schade:** vaar je harder dan 0,55 m/s tegen een steiger, boot of de wal (niet tijdens een parkoers), dan zit er op die plek een schram in de rode, gele of beige verf. Elke vlet onthoudt zijn eigen schrammen, hooguit zes, ook na afsluiten. De schade is alleen te zien: hij vaart er niet anders door.
+- **Verfhoek:** naast de roeiriemen in de botenloods staan nu rode, gele en beige verf, schuurpapier 80, 120, 150 en 240, ammonia en een emmer water. De oude verfkast is daardoor vervangen.
+- **Klussen (Vrij rondzeilen, first person):** zet je vlet binnen, loop naar de verfhoek en druk op E. Kijk naar een ding en pak het met E, loop naar de schram en houd de linkermuisknop vast. Volgorde: schuren van grof naar fijn, wassen met ammonia, spoelen met water, 12 s drogen, verven in de kleur van die plek. Verkeerde volgorde kan niet, het spel zegt dan waarom. 1 t/m 9 of scrollen wisselt, F draait de vlet om, Enter stopt. Werkt ook met de controller.
+- **Scouts in de loods:** er zijn altijd drie scouts bezig: een riem schuren op de werkbank, een giek lakken op schragen, spullen halen in de verfhoek of werken aan de vletten die binnen staan. Komt er een kar binnen, dan gaan ze achterin staan.
+- **Ook aangepast:** vletten in de loods houden nu hun berghout, dolboord en beslag (`VlootHaven.kaal` haalde die ook weg).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/klus_{plek,spullen,handen,geluid,hud,mode}.gd`, `boot_schade.gd`, `loods_klussers.gd`, `scripts/world/terrein/verfhoek.gd`, `shaders/schade_plek.gdshader`, `tests/test_klussen.gd`; gewijzigd `main.gd`, `walker.gd`, `sailor.gd` (houding `klus`), `interact_prompts.gd`, `vloot_haven.gd`, `botenloods.gd`, `maasgroep_site.gd`, `hud_controller.gd`, `pad.gd`, `pad_controller.gd`, `pad_lagen.gd`.
+- **Getest:** `test_klussen` (nieuw, ook in de build), `test_botenloods`, `test_helling`, `test_loods`, `test_kade`, `test_walker`, `test_pad`, `test_sail`, `test_menu`, `test_opstarten`, `test_instellingen`, `test_beeld`, `test_explain`, `test_tender`, `test_thor`, `test_sleep`, `test_wrikken`, `test_strijken`, `test_dock`, `test_course`, `test_net`, `test_net_thor`, `test_rib`, `test_wachtschip`, `test_avontuur_varen` en `test_wardrobe` groen. `test_sailor` heeft 1 fout (hand aan de helmstok) die al bekend was. Beelden bekeken met een softwarerenderer; nog niet met de hand gespeeld en geluid nog niet beluisterd.
+- **Let op:** echt kaal staal krijgt eerst grondverf; die stap zit er niet in. Klustijden staan in `KlusPlek`, de schadegrens in `BootSchade.V_MIN`. Niet bij samen zeilen getest.
+
 ### 2026-12-22 — Jachthavens ten zuiden van ons en blauw-witte boten bij Stella Maris (Casper, met Claude)
 - **Jachthavens:** Aeolus, WSVR, de kade langs de vaargeul naar de sluis en RZV. 171 steigerdelen op hun echte plek (OpenStreetMap) en 267 boten, met de hand afgelezen van de luchtfoto van PDOK: motorboten, zeiljachten, open zeilboten, sloepen en boten onder een dekzeil, ook op bokken aan de kant. Plus de witte woonboot met groene randen naast ons.
 - **Echt in het spel:** je botst tegen steigers en boten (ook met de RIB, Thor, Avontuur en samen zeilen) en je kunt over de steigers lopen.

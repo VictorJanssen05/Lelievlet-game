@@ -356,7 +356,7 @@ func _process(dt: float) -> void:
 
 func _hint_tekst() -> String:
 	var keuze := int(Voorkeuren.wil("hints"))
-	if keuze == 0:
+	if keuze == 0 or Pad.muis_vast:      # tijdens het klussen staan de toetsen al in het klusbalkje
 		return ""
 	if Pad.actief:
 		return "%s  menu     %s  alle knoppen" % [Pad.naam(JOY_BUTTON_START), Pad.naam(JOY_BUTTON_BACK)]
