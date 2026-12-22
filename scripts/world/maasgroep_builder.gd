@@ -98,6 +98,8 @@ func _build_jetties() -> void:
 			var ca := lerpf(a1, a2, t); var cd := lerpf(d1, d2, t)
 			var side := Vector2(cos(ang), -sin(ang)) * (wdt * 0.5 + 0.08)   # loodrecht in (a, d)
 			for s: float in [-1.0, 1.0]:
+				if site.op_dek(Vector2(ca + side.x * s, cd + side.y * s), 0.05):
+					continue   # geen paal midden op het dek waar twee steigers samenkomen
 				_cyl(0.09, 2.6, cd + side.y * s, top + 0.35 - 1.3, ca + side.x * s, wood)
 
 

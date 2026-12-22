@@ -56,10 +56,22 @@
 - **Getest:** `test_zwemmen` (nieuw), `test_walker`, `test_kade`, `test_vloot`, `test_thor`, `test_tender`, `test_loods`, `test_helling`, `test_botenloods`, `test_avontuur_varen`, `test_sleep`, `test_havens`, `test_opstarten`, `test_net`, `test_net_thor`, `test_dock`, `test_sail` groen. `test_klussen` hangt van het toeval af: met deze wijziging 1 van de 3 keer rood, op `main` 1 van de 2 keer (steeds andere checks). Beelden van de kade bekeken met OpenGL.
 - **Let op:** botsvormen van boten hebben nu `"boot": true`. Voeg je een nieuwe boot toe aan de botsing, zet dat er dan bij, anders zwem je er doorheen.
 
+### 2026-12-22 — Dwarse tak aan het eind van onze steiger (Casper, met Claude)
+- **Wat:** de onderste steiger heeft aan het eind een tak van 5,6 m naar het noorden, naar de luchtfoto. Je kunt erop lopen en ertegenaan varen. De kleine steigers tussen de vletten zijn bewust weggelaten.
+- **Alle steigers op ons terrein:** lopen en botsen stoppen nu bij het zichtbare uiteinde (was 0,9 m erna), en waar twee steigers samenkomen staat geen paal meer op het dek.
+- **Let op:** box 10 (d = 36,9) bestaat niet meer; daar ligt de tak. Alle vletten liggen nog op hun plek.
+- **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/maasgroep_site.gd`, `scripts/world/maasgroep_builder.gd`, `tests/test_kade.gd`, `tools/kiek_terrein.gd`.
+- **Getest:** groen: `test_kade` (nu ook de tak), `test_havens`, `test_vloot`, `test_walker`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_net`, `test_sail`. Beeld van het terrein bekeken, niet in het volledige spel.
+
+### 2026-12-22 — Tegels waar de ARM-24 staat (Casper, met Claude)
+- **Wat:** het houten vlak tussen de botenhelling en de steiger is weg; daar liggen nu dezelfde tegels als voor de loodsen. De houten rand langs het water en de steigers zijn gelijk gebleven.
+- **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/terrein/terrein.gd`, `tools/kiek_terrein.gd` (nieuwe plek `arm24`).
+- **Getest:** `test_kade`, `test_loods`, `test_walker`, `test_sail` groen; beeld van het terrein bekeken, niet in het volledige spel.
+
 ### 2026-12-22 — Thor zwaarder en natuurkundig beter, RIB samen varen, olympische race (Victor, met Claude)
 - **Thor, water:** drijfvermogen per strook van de romp uit de echte golfhoogte, met echte massa en traagheid: hij deint, stampt en helt op golven. Op topsnelheid (13 km/u) zakt hij ~10 cm in (squat, Tuck) en komt de boeg ~2° omhoog. De eigen hekgolf wordt niet dieper dan Bernoulli toelaat, dus de schroef blijft onder water.
 - **Thor, sturen:** roer tot 55°, en het roer loopt vanzelf terug naar het midden. Zijkracht van de romp uit de slanke-romptheorie (Jones/Munk) plus dwarsstroming per moot; draaipunt ~1,2 m voor het zwaartepunt. Windvlak uit het zijaanzicht van het model.
-- **Thor, uiterlijk:** stuurwiel aan bakboord, eigen verfshader (`shaders/thor.gdshader`): lak, antislip dek, onderwaterschip, leer. Je schuift nu langs de wanden van een varend schip in plaats van te blijven haken.
+- **Thor, uiterlijk:** stuurwiel aan bakboord. Zelfde materialen als de vlet uit `res://materials` (casco-lak, binnenverf, antifouling, doft, vlonder, Oregon pine, beslag) in de kleuren van de Thor; foto-texturen die je daar neerzet, krijgt de Thor vanzelf ook. Je schuift nu langs de wanden van een varend schip in plaats van te blijven haken.
 - **Avontuur:** ligt andersom, met de boeg naar de wal.
 - **RIB samen varen:** F6 of het menu. De server rekent hem, de bestuurder rekent vooruit, anderen zien hem varen. Niet tijdens een race.
 - **Race:** start, loefboei en ontwijkboei over bakboord, voor de wind terug door dezelfde lijn. Standaard 120 m. De host (wie het spel opent) kiest wind, afstand en aftellen, en start met Enter of laat het vanzelf gaan. Iedereen begint in het startvak, ook wie tot een minuut na de start binnenkomt.

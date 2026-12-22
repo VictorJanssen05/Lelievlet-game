@@ -7,7 +7,7 @@ extends RefCounted
 ##          grasveld, bovenste steiger met vingersteigers en witte boten.
 ##   ----   hek (gescheiden terreinen)
 ##   midden Maasgroep 18: hoofdgebouw met de ingang in de binnenhoek, Ravennest, welpenlokaal,
-##          groene loods tegen het hek, grasveld, vlonder, insteekhaventje met hellinkje,
+##          groene loods tegen het hek, grasveld, tegels aan het water, insteekhaventje met hellinkje,
 ##          onderste steiger met lelievletten (noordkant) en het wachtschip Avontuur (zuidkant);
 ##          MS Bink staat op de kant, voor het balkon van het hoofdgebouw.
 ##   ----   haag
@@ -118,8 +118,9 @@ func _layout() -> void:
 	jetties.append([-13.2, 33.5, -3.4, 33.5, 1.8])
 	for dd: float in [8.5, 13.2, 18.0, 22.7, 27.4]:
 		jetties.append([-12.3, dd, -7.4, dd, 0.7])
-	# ---- Maasgroep 18: onderste steiger
+	# ---- Maasgroep 18: onderste steiger, met aan het eind een dwarse tak naar het noorden (luchtfoto)
 	jetties.append([12.0, -0.2, 12.0, 37.5, 1.8])
+	jetties.append([12.9, 37.5, 5.5, 37.5, 1.8])
 
 	# Stella Maris, naar Caspers foto: dezelfde boten als bij ons, maar blauw met wit. Vier vletten in de boxen, een vlet en
 	# een kajuitzeilboot langszij aan de noordkant en de sleepboot aan de kade.
@@ -262,12 +263,23 @@ func in_slipgeul(x: float, z: float) -> bool:
 	return l.x > float(INLET[0]) and l.x < float(INLET[1]) and l.y > float(INLET[2]) and l.y < 4.0
 
 
+## Ligt l (a, d) op het dek van een steiger? Recht afgesneden aan de uiteinden, net als het beeld.
+## `rand` > 0: minstens zoveel van de rand af.
+func op_dek(l: Vector2, rand := 0.0) -> bool:
+	for j: Array in jetties:
+		var p := Vector2(j[0], j[1])
+		var as_ := Vector2(j[2], j[3]) - p
+		var langs := (l - p).dot(as_.normalized())
+		if langs >= rand and langs <= as_.length() - rand and absf((l - p).cross(as_.normalized())) <= float(j[4]) * 0.5 - rand:
+			return true
+	return false
+
+
 ## Hoogte van wat je hier betreedt (kade of steigerdek), of NAN als het hier water/elders is.
 func deck_h(x: float, z: float) -> float:
 	var l := to_local(x, z)
-	for j: Array in jetties:
-		if _seg_dist(l, Vector2(j[0], j[1]), Vector2(j[2], j[3])) <= float(j[4]) * 0.5:
-			return JETTY_H
+	if op_dek(l):
+		return JETTY_H
 	if l.x >= A0 and l.x <= A1 and l.y >= D0 and l.y <= 0.0 and not in_inlet_local(l):
 		return QUAY_H + helling_h(l.y, l.x - SCHETS_A)
 	return havens.deck_h(x, z)
@@ -275,10 +287,7 @@ func deck_h(x: float, z: float) -> float:
 
 func on_jetty(x: float, z: float) -> bool:
 	var l := to_local(x, z)
-	for j: Array in jetties:
-		if _seg_dist(l, Vector2(j[0], j[1]), Vector2(j[2], j[3])) <= float(j[4]) * 0.5:
-			return true
-	return not is_nan(havens.deck_h(x, z))
+	return op_dek(l) or not is_nan(havens.deck_h(x, z))
 
 
 ## Loopt hier een muur, hek of gebouw (niet doorheen lopen)?
@@ -359,8 +368,11 @@ func obstacles(met_vloot := false) -> Array:
 	# Zij-kades (noord en zuid)
 	out.append(_cap(A1 - hw, 0.0, A1 - hw, D0, hw))
 	out.append(_cap(A0 + hw, 0.0, A0 + hw, D0, hw))
-	for j: Array in jetties:
-		out.append(_cap(j[0], j[1], j[2], j[3], float(j[4]) * 0.5))
+	for j: Array in jetties:      # de ronde kop van de capsule valt binnen het dek, zodat je er niet vóór al tegenaan vaart
+		var r := float(j[4]) * 0.5
+		var p := Vector2(j[0], j[1]); var q := Vector2(j[2], j[3])
+		var in_ := (q - p).normalized() * r
+		out.append(_cap(p.x + in_.x, p.y + in_.y, q.x - in_.x, q.y - in_.y, r))
 	for b: Dictionary in berths:
 		if b.has("boot") and not met_vloot:
 			continue   # de vloot: VlootHaven geeft hun botsing, ze liggen niet altijd in hun box
