@@ -72,6 +72,7 @@ var _last_manoeuvre_msg: String = ""
 var practice_mode: bool = false
 var practice_t: float = 0.0
 var _practice_finished: bool = false
+var _practice_tacked: bool = false
 var last_result: Dictionary = {}
 var _coach_status_t: float = 0.0
 
@@ -300,6 +301,7 @@ func restart_practice_attempt() -> void:
 func _reset_practice_boat() -> void:
 	practice_t = 0.0
 	_practice_finished = false
+	_practice_tacked = false
 	last_result = {}
 	if _result_panel != null:
 		_result_panel.visible = false
@@ -479,6 +481,8 @@ func _process_practice_input(dt: float) -> void:
 
 func _on_manoeuvre_detected(ev: Dictionary) -> void:
 	_last_manoeuvre_msg = str(ev.get("tekst", ""))
+	if practice_mode and str(ev.get("type", "")) == "overstag":
+		_practice_tacked = true
 
 
 func _on_boat_impact(speed: float, what: String, point: Vector2) -> void:
@@ -649,6 +653,10 @@ func _finish_practice_attempt() -> void:
 	if dock_checker.kind == "dock" and dock_clearance != null:
 		var s := dock_clearance.summary()
 		var dp_zone: Dictionary = dock_checker.zone
+		var d_center: Vector2 = dp_zone["center"]
+		var wal_str := str(dp_zone.get("wal", "lager"))
+		var jl := float(autopilot.definition.get("doel_prop", {}).get("jetty_length", float(dp_zone.get("length", 16.0)) + 8.0))
+		var along_err := absf((dock_clearance.last_closest_hull_pt - d_center).dot(_dock_dir))
 		res = ArrivalScorer.score_dock({
 			"clearance_m": float(s["clearance_m"]),
 			"min_clearance_m": float(s["min_clearance_m"]),
@@ -656,10 +664,14 @@ func _finish_practice_attempt() -> void:
 			"normal_speed_ms": float(s["normal_speed_ms"]),
 			"impact_ms": float(s["max_normal_impact_kmh"]) / 3.6,
 			"angle_deg": float(s["angle_to_dock_deg"]),
-			"wal": str(dp_zone.get("wal", "lager")),
+			"wal": wal_str,
 			"main_hoist": phys.main_hoist,
 			"jib_hoist": phys.jib_hoist,
 			"hit_count": int(s["hit_count"]),
+			"along_err_m": along_err,
+			"jetty_half_len": jl * 0.5,
+			"tack_required": wal_str == "hoger",
+			"tack_done": _practice_tacked,
 			"elapsed_s": practice_t,
 		})
 	else:
@@ -700,8 +712,10 @@ func _show_result_panel(res: Dictionary) -> void:
 			spd_pct, eff_ms, eff_ms * 3.6, float(res.get("clearance_m", 0.0)), elapsed
 		]
 	else:
-		_res_speed_lbl.text = "Snelheidsscore: %d%% (%.2f m/s / %.1f km/u%s) · speling: %.2f m · hoek: %.0f° · tijd: %.1f s" % [
-			spd_pct, eff_ms, eff_ms * 3.6, imp_txt, float(res.get("clearance_m", 0.0)), float(res.get("angle_deg", 0.0)), elapsed
+		var along_v := float(res.get("along_err_m", -1.0))
+		var along_txt := (" · mikpunt: %.1f m" % along_v) if along_v >= 0.0 else ""
+		_res_speed_lbl.text = "Snelheidsscore: %d%% (%.2f m/s / %.1f km/u%s) · speling: %.2f m%s · hoek: %.0f° · tijd: %.1f s" % [
+			spd_pct, eff_ms, eff_ms * 3.6, imp_txt, float(res.get("clearance_m", 0.0)), along_txt, float(res.get("angle_deg", 0.0)), elapsed
 		]
 	var tips: Array = res.get("tips", [])
 	var lines := "Wat je nog kon verbeteren:\n"

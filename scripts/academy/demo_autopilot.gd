@@ -12,6 +12,11 @@ const MANOEUVRE_DIR := "res://data/manoeuvres"
 var definition: Dictionary = {}
 var _err_i: float = 0.0
 var _bak_done: bool = false
+var _tack_phase: int = 0
+var _tack_bak_t: float = 0.0
+var _tack_aanspring_t: float = 0.0
+var _target_pos: Vector2 = Vector2.ZERO
+var _has_target_pos: bool = false
 var _active_experiment: String = ""
 
 
@@ -163,6 +168,9 @@ static func builtin_m06() -> Dictionary:
 func reset() -> void:
 	_err_i = 0.0
 	_bak_done = false
+	_tack_phase = 0
+	_tack_bak_t = 0.0
+	_tack_aanspring_t = 0.0
 
 
 func set_experiment(exp_id: String) -> void:
@@ -236,10 +244,21 @@ func apply_start_setup(phys: BoatPhysics, env: EnvState, lake: LakeData = null) 
 		bx = lake.oefen_punt.x
 		bz = lake.oefen_punt.y
 
+	# Reset resttoestand van een vorige manoeuvre (crew-trim, zeilkant) voor exact herhaalbare start.
+	phys.crew_trim_x = 0.0
+	phys.crew_hike_z = 0.0
+	phys.zeilkant_main = 1
+	phys.zeilkant_jib = 1
 	# Compass heading waarbij TWA = wind_from - heading = twa_deg
 	var heading := fposmod(wind_from - deg_to_rad(twa_deg), TAU)
 	phys.reset_state(bx, bz, heading)
 	phys.u = boat_speed
+	_has_target_pos = false
+	var dp: Dictionary = definition.get("doel_prop", {})
+	if not dp.is_empty():
+		var off_arr: Array = dp.get("offset_from_start", [0.0, 0.0])
+		_target_pos = Vector2(bx + float(off_arr[0]), bz + float(off_arr[1]))
+		_has_target_pos = true
 
 	var inp := default_input()
 	inp["sheet"] = float(setup.get("sheet", 0.25))
@@ -319,6 +338,8 @@ func compute_input(phys: BoatPhysics, env: EnvState, demo_t: float, dt: float) -
 				inp["player"] = inp["rudder"]
 			"bear_away_bak":
 				_apply_bear_away_bak(inp, phys, env, act, dt)
+			"steer_to_target":
+				_apply_steer_to_target(inp, phys, env, act, dt)
 
 	# Pas eventueel actief "Wat gebeurt er als...?" experiment toe
 	var exp := get_active_experiment()
@@ -328,6 +349,53 @@ func compute_input(phys: BoatPhysics, env: EnvState, demo_t: float, dt: float) -
 			inp[k] = ov[k]
 
 	return inp
+
+
+func _apply_steer_to_target(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, _dt: float) -> void:
+	# Stuurt rustig en zonder slingeren in een rechte aan-de-windse lijn op het doel (bv. MOB-drenkeling) af,
+	# met een kleine verschuiving naar lij zodat de drenkeling aan loefzijde naast de zijstag uitkomt,
+	# terwijl de schoten killend worden gevierd om gecontroleerd snelheid terug te nemen.
+	inp["board"] = float(act.get("board", 1.0))
+	inp["jib_mode"] = "normal"
+	var target := _target_pos
+	if not _has_target_pos:
+		_apply_hold_twa(inp, phys, env, {"twa_deg": float(act.get("fallback_twa_deg", -50.0)), "sheet": 0.4, "jib_sheet": 0.4}, _dt)
+		return
+	var pos2 := Vector2(phys.pos.x, phys.pos.z)
+	var to_t := target - pos2
+	var dist := to_t.length()
+	var windward_side_m := float(act.get("windward_side_m", 0.90))
+	var cur_twa := rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
+	var dir_to_t := to_t.normalized() if dist > 0.1 else Vector2(phys.get_forward_xz().x, phys.get_forward_xz().z).normalized()
+	# Als de wind van bakboord komt (cur_twa < 0), is bakboord loef -> mik recht op doel (of iets naar lij).
+	var stbd_t := Vector2(-dir_to_t.y, dir_to_t.x)
+	var lee_sign := 1.0 if cur_twa < 0.0 else -1.0
+	var aim_pos := target + stbd_t * (lee_sign * windward_side_m)
+	# Zachte, sterk gedempte stuuractie (geen heen-en-weer slingeren!).
+	var to_aim := aim_pos - pos2
+	var desired_dir := to_aim.normalized() if to_aim.length() > 0.25 else dir_to_t
+	var desired_hdg := CourseLoader.dir_to_compass(desired_dir)
+	var err := wrapf(desired_hdg - phys.get_compass_heading(), -PI, PI)
+	var rud := 0.0
+	if dist > 1.0:
+		rud = phys.pilot_helm(clampf(err * 2.2 + phys.r * 1.9, -0.50, 0.50))
+	inp["rudder"] = rud
+	inp["player"] = rud
+	# Killende snelheidsregeling op afstand tot het doel.
+	var brake_start := float(act.get("brake_start_m", 16.0))
+	var brake_end := float(act.get("brake_end_m", 2.0))
+	var frac := clampf((brake_start - dist) / maxf(1.0, brake_start - brake_end), 0.0, 1.0)
+	var sh_fast := float(act.get("sheet_fast", 0.24))
+	var sh_slow := float(act.get("sheet_slow", 0.92))
+	var target_spd := float(act.get("target_speed_ms", 0.40))
+	var cur_spd := sqrt(phys.u * phys.u + phys.v * phys.v)
+	var sh := lerpf(sh_fast, sh_slow, frac)
+	if dist < brake_start and cur_spd > target_spd + 0.15:
+		sh = maxf(sh, clampf(0.45 + (cur_spd - target_spd) * 0.55, 0.0, 1.0))
+	elif dist < brake_start and cur_spd < target_spd - 0.12:
+		sh = minf(sh, 0.35)
+	inp["sheet"] = sh
+	inp["jib_sheet"] = clampf(sh + 0.02, 0.0, 1.0)
 
 
 func _apply_hold_twa(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Dictionary, dt: float, step_frac: float = 0.0) -> void:
@@ -441,25 +509,64 @@ func _apply_tack(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 	if dir == 0.0:
 		dir = 1.0
 	var target_twa_deg := float(act.get("target_twa_deg", -55.0))
-	var bak_until_deg := float(act.get("bak_until_twa", -28.0))
+	var bak_until_deg := float(act.get("bak_until_twa", -24.0))
+	var target_sheet := float(act.get("sheet", 0.25))
+	var target_jib := float(act.get("jib_sheet", 0.25))
 	var cur_twa_deg := rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
-
-	inp["sheet"] = float(act.get("sheet", 0.25))
-	inp["jib_sheet"] = float(act.get("jib_sheet", 0.25))
 	inp["board"] = float(act.get("board", 1.0))
 
-	# Is de boeg al voorbij de doel-TWA op de nieuwe boeg?
-	var cleared := (cur_twa_deg <= target_twa_deg + 8.0) if target_twa_deg < 0.0 else (cur_twa_deg >= target_twa_deg - 8.0)
-	if cleared:
-		inp["jib_mode"] = "normal"
-		_apply_hold_twa(inp, phys, env, {"twa_deg": target_twa_deg, "sheet": inp["sheet"], "jib_sheet": inp["jib_sheet"]}, dt)
+	# Check of de boeg al door de wind is (op de nieuwe boeg).
+	var past_zero := (cur_twa_deg < 0.0) if target_twa_deg < 0.0 else (cur_twa_deg > 0.0)
+	var past_bak := (cur_twa_deg <= bak_until_deg) if target_twa_deg < 0.0 else (cur_twa_deg >= bak_until_deg)
+
+	# Fase 0: rustig naar de wind toe — grootzeil langzaam aantrekken voor constante druk,
+	# fok klein beetje killend bij (steeds iets verder aantrekken), klein beetje roer en licht aan lij.
+	if _tack_phase == 0:
+		if past_zero:
+			_tack_phase = 1
+			_tack_bak_t = 0.0
+		else:
+			var frac := clampf(1.0 - absf(cur_twa_deg) / 60.0, 0.0, 1.0)
+			inp["sheet"] = lerpf(target_sheet, 0.16, frac)
+			inp["jib_sheet"] = lerpf(0.46, 0.28, frac)
+			inp["jib_mode"] = "normal"
+			inp["auto_hike"] = false
+			inp["crew_hike_z"] = (-1.0 if cur_twa_deg > 0.0 else 1.0) * 0.30
+			inp["rudder"] = phys.pilot_helm(dir * 0.56)
+			inp["player"] = inp["rudder"]
+			return
+
+	# Fase 1: wind van voren → fok bak (even strakker om wind te vangen!), grootzeil helemaal laten klapperen.
+	if _tack_phase == 1:
+		_tack_bak_t += dt
+		inp["sheet"] = 0.90
+		inp["jib_sheet"] = 0.15
+		inp["jib_mode"] = "bak"
+		inp["rudder"] = phys.pilot_helm(dir * 0.72)
+		inp["player"] = inp["rudder"]
+		if past_bak and _tack_bak_t >= 0.8:
+			_tack_phase = 2
+			_tack_aanspring_t = 0.0
 		return
 
-	# Anders: stuur resoluut door de wind en houd fok even bak zodra de neus door de wind is
-	inp["rudder"] = phys.pilot_helm(dir)
-	inp["player"] = inp["rudder"]
-	var past_wind := (cur_twa_deg < 0.0 and cur_twa_deg > bak_until_deg) if target_twa_deg < 0.0 else (cur_twa_deg > 0.0 and cur_twa_deg < bak_until_deg)
-	inp["jib_mode"] = "bak" if past_wind else "normal"
+	# Fase 2: roer PERFECT recht, fok over (eerst killend bij!), grootzeil aanspringen,
+	# 2 seconden later begint de fok met aanspringen.
+	if _tack_phase == 2:
+		_tack_aanspring_t += dt
+		inp["rudder"] = 0.0
+		inp["player"] = 0.0
+		inp["jib_mode"] = "normal"
+		var main_frac := clampf(_tack_aanspring_t / 3.5, 0.0, 1.0)
+		var jib_frac := clampf((_tack_aanspring_t - 2.0) / 2.5, 0.0, 1.0)
+		inp["sheet"] = lerpf(0.90, target_sheet, main_frac)
+		inp["jib_sheet"] = lerpf(0.58, target_jib, jib_frac)
+		if _tack_aanspring_t >= 4.5:
+			_tack_phase = 3
+		return
+
+	# Fase 3: aanspringen klaar → pas nu zo nodig bijsturen naar de nieuwe koers.
+	inp["jib_mode"] = "normal"
+	_apply_hold_twa(inp, phys, env, {"twa_deg": target_twa_deg, "sheet": target_sheet, "jib_sheet": target_jib}, dt)
 
 
 ## Maakt een compacte momentopname van boot + wind zodat Stap terug / Stap vooruit direct werkt.

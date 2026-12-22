@@ -49,6 +49,24 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Overstag-analyse (M06), nieuwe hogerwal-sequence + WSA-mikpunt (M11), directe MOB-sliplijn (M14) & lagerwal (M12)
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **4-fase overstag (`scripts/academy/demo_autopilot.gd`):** oploeven met constante grootzeildruk, fok killend bij, licht roer (`0,56`) en gewicht licht aan lij → fok kort & strak bak (`0,15` tot `-24°`) met klapperend grootzeil → roer kaarsrecht (`0,0`), fok killend over en **aanspringen** (grootzeil `3,5 s`, fok `+2,0 s` later `2,5 s`) → pas daarna bijsturen. Plus reset van `crew_trim_x`, `crew_hike_z`, `zeilkant_main`, `zeilkant_jib` in `apply_start_setup()`.
+  - **33-varianten 6-DOF overstag-analyse verwerkt in `data/manoeuvres/m06_overstag.json`:** roerwerking (`30%` vs `45–56%` vs `100%`), zeildrukken (grootzeil op druk houden, kort vs lang fok bak, aanspringen), gewichtsverdeling (dwars + langsscheeps in het midden!) en verlijeren; nieuw experiment `"gewicht_voorin"`.
+  - **Hogerwal (`data/manoeuvres/m11_aanleggen_hoger_wal.json` + `scripts/world/course_props.gd` + `scripts/academy/arrival_scorer.gd` + `scripts/academy/manoeuvre_lab.gd`):**
+    - Oranje **mikpunt** midden op de steiger voor hogerwal.
+    - Overstag-eis + exacte WSA 1–4 mikpuntgrenzen in `ArrivalScorer`: **WSA 1** = hele steiger, **WSA 2** = `±6 m`, **WSA 3** = `±3 m`, **WSA 4** = `±1,5 m`.
+    - Nieuwe demo-sequence: start **`0,03 m`** recht benedenwinds van het mikpunt, vaart aan de wind weg (`0..7,3 s`), maakt `1×` overstag met aanspringen, remt killend af en stopt op **`0,19 m` uit het mikpunt** (`WSA 4`), **`0,046–0,057 m` (`~5 cm`)** voor de echte `Berghout`-boeg, **`0` impacts**, **`0,16 m/s`** (**loodrecht `0,00 m/s`**).
+  - **Man over boord (`data/manoeuvres/m14_man_over_boord.json` + `DemoAutopilot._apply_steer_to_target`):**
+    - Overstag op echte dwarspeiling (`t = 23,0 s` i.p.v. `30,0 s`).
+    - Na de overstag stuurt de boot met zachte, gedempte roeruitslag (`-0,03..-0,05`) in een rechte aan-de-windse sliplijn direct op de drenkeling af met killende snelheidsregeling. Resultaat: `d = 1,85 m`, **`cas_stbd = -1,31 m` (loefzijde, achter de zijstag!)**, **`0,27 m/s` (`1,0 km/u`)**, `["oploeven", "overstag", "afvallen", "opstoppen"]`.
+  - **Lagerwal (`data/manoeuvres/m12_aanleggen_lager_wal.json`):** opnieuw geijkt op de nieuwste roerfysica (`offset_from_start: [29.84, 3.30]`, `rud_end: 65.30 s`, `t_end: 90.0 s`): **`0` impacts**, speling **`0,14 m`**, **`0,28 m/s`** (loodrecht `0,09 m/s`), parallel (**`+86,2°`, afwijking `3,8°`**), startafstand `18,8 m`.
+  - **Tests:** `tests/test_manoeuvre_clearance.gd` gebruikt nu echte member-variabelen `_impacts11`/`_impacts12` (i.p.v. GDScript value-captured lambda-int) + checks op overstag en WSA 4-mikpunt in `M11`.
+- **Werkpakket:** Manoeuvre-Lab (`M06`, `M11`, `M12`, `M14`).
+- **Gewijzigde bestanden:** `scripts/academy/demo_autopilot.gd`, `scripts/academy/arrival_scorer.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/world/course_props.gd`, `data/manoeuvres/m06_overstag.json`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `data/manoeuvres/m14_man_over_boord.json`, `tests/test_arrival_scorer.gd`, `tests/test_manoeuvre_clearance.gd`, `UPDATES.md`.
+- **Getest:** `test_arrival_scorer.gd` (**0 fouten**), `test_manoeuvre_lab.gd` (**0 fouten**), `test_manoeuvre_clearance.gd` (**ALL PASS — 0 fouten** op `spec_on = true`!).
+
 ### 2026-12-22 — Crash van de computerboten opgelost (rekenen op meer kernen)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (stabiliteit)

@@ -271,6 +271,18 @@ func _add_dock_zone(gate_idx: int, g: Dictionary) -> void:
 	mi.visible = _guides_visible
 	add_child(mi)
 	_zones[gate_idx] = {"node": mi, "mat": m, "pos": c}
+	# Duidelijk mikpunt midden op de steiger voor hogerwal (WSA 1–4 doelstrook)
+	if str(g.get("wal", "")) == "hoger":
+		var mark := MeshInstance3D.new()
+		var mb := BoxMesh.new()
+		mb.size = Vector3(0.45, 0.28, 0.36)
+		mark.mesh = mb
+		var mm := _mat(Color(1.0, 0.42, 0.08), true)
+		mark.material_override = mm
+		var mc: Vector2 = g["center"] - n * 0.18
+		mark.position = Vector3(mc.x, 0.78, mc.y)
+		mark.rotation.y = atan2(-dir.y, dir.x)
+		add_child(mark)
 
 
 ## WP-3.3 — Houten steiger (dek + palen) over een capsule-obstakel {a, b, r}.

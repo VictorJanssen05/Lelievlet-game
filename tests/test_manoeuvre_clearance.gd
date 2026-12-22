@@ -7,6 +7,8 @@ extends SceneTree
 
 const DT := 1.0 / 60.0
 var _failures := 0
+var _impacts11 := 0
+var _impacts12 := 0
 
 
 func _assert(cond: bool, msg: String) -> void:
@@ -75,11 +77,13 @@ func _run() -> void:
 	var nan11 := false
 	var min_twa11 := 999.0
 	var max_twa11 := -999.0
-	var impacts11 := 0
+	_impacts11 = 0
 	var min_cap11 := INF
 	var end_cap11 := INF
+	var det11 := ManoeuvreDetector.new()
+	var tack_count11 := 0
 	phys.obstacles = [j11["jetty"]]
-	var cb11 := func(_spd: float, _w: String, _pt: Vector2): impacts11 += 1
+	var cb11 := func(_spd: float, _w: String, _pt: Vector2): _impacts11 += 1
 	phys.impact.connect(cb11)
 	var t := 0.0
 	while t < ap11.total_duration():
@@ -87,6 +91,10 @@ func _run() -> void:
 		phys.step(inp, env, lake, DT)
 		env.sim_time += DT
 		t += DT
+		det11.update_from_physics(phys, env, DT, inp)
+		for e in det11.pop_events():
+			if str(e["type"]) == "overstag":
+				tack_count11 += 1
 		if is_nan(phys.pos.x) or is_nan(phys.yaw) or phys.pos.y < -2.0:
 			nan11 = true
 			break
@@ -103,13 +111,17 @@ func _run() -> void:
 	phys.impact.disconnect(cb11)
 
 	var s11 := clr11.summary()
-	print("    M11: %s | capsule min=%.3f m eind=%.3f m impacts=%d | TWA %.1f°..%.1f° | hoek met steiger %.1f°" % [
-		clr11.format_status(), min_cap11, end_cap11, impacts11, min_twa11, max_twa11, float(s11["angle_to_dock_deg"])
+	var along_err11 := absf((clr11.last_closest_hull_pt - j11["center"]).dot(j11["dir"]))
+	var start_along11 := absf((p0_11 - j11["center"]).dot(j11["dir"]))
+	print("    M11: %s | tack=%d start_uit_midden=%.2f m mikpunt=%.2f m | capsule min=%.3f m eind=%.3f m impacts=%d | TWA %.1f°..%.1f° | hoek met steiger %.1f°" % [
+		clr11.format_status(), tack_count11, start_along11, along_err11, min_cap11, end_cap11, _impacts11, min_twa11, max_twa11, float(s11["angle_to_dock_deg"])
 	])
 	_assert(not nan11, "M11 draait zonder NaN of zinken")
-	_assert(impacts11 == 0, "M11 heeft op geen enkel moment een aanraking/botsing met de steiger (%d impacts)" % impacts11)
+	_assert(tack_count11 >= 1, "M11 maakt een overstag (%d×)" % tack_count11)
+	_assert(start_along11 <= 0.50, "M11 start recht onder het mikpunt (%.2f m <= 0.50 m)" % start_along11)
+	_assert(along_err11 <= 1.50, "M11 komt aan binnen WSA 4-mikpunt (±1.5 m: %.2f m)" % along_err11)
+	_assert(_impacts11 == 0, "M11 heeft op geen enkel moment een aanraking/botsing met de steiger (%d impacts)" % _impacts11)
 	_assert(float(s11["min_clearance_m"]) >= 0.04 and float(s11["clearance_m"]) <= 0.08, "M11 punt stopt op exact ~5 cm voor de echte steiger (min %.3f m, eind %.3f m)" % [float(s11["min_clearance_m"]), float(s11["clearance_m"])])
-	_assert(min_twa11 >= 25.0 and max_twa11 <= 65.0, "M11 houdt aan-de-windse sliplijn vast (niet recht tegen wind in: %.1f°..%.1f°)" % [min_twa11, max_twa11])
 	_assert(float(s11["speed_ms"]) <= 0.20, "M11 komt vrijwel stil vóór de steiger (%.2f m/s / %.2f km/u)" % [float(s11["speed_ms"]), float(s11["speed_kmh"])])
 	_assert(float(s11["normal_speed_ms"]) <= 0.05, "M11 naderingssnelheid loodrecht op steiger is vrijwel nul (%.2f m/s)" % float(s11["normal_speed_ms"]))
 
@@ -137,9 +149,9 @@ func _run() -> void:
 	var jib_loose_ok := true
 	var end_twa12 := 0.0
 	var start_dn12 := 0.0
-	var impacts12 := 0
+	_impacts12 = 0
 	phys.obstacles = [j12["jetty"]]
-	var cb12 := func(_spd: float, _w: String, _pt: Vector2): impacts12 += 1
+	var cb12 := func(_spd: float, _w: String, _pt: Vector2): _impacts12 += 1
 	phys.impact.connect(cb12)
 	t = 0.0
 	while t < ap12.total_duration():
@@ -187,11 +199,11 @@ func _run() -> void:
 	phys.impact.disconnect(cb12)
 	var s12 := clr12.summary()
 	print("    M12: %s | impacts=%d | eind-TWA %+.1f° | parallel %.1f° | start-afstand %.1f m | strike %.1fs roll %.1fs bak@%.1f jibroll %.1fs" % [
-		clr12.format_status(), impacts12, end_twa12, float(s12["angle_to_dock_deg"]), start_dn12,
+		clr12.format_status(), _impacts12, end_twa12, float(s12["angle_to_dock_deg"]), start_dn12,
 		mh_end_t - mh_start_t, mr_end_t - mr_start_t, bak_start_t, jr_end_t - jr_start_t
 	])
 	_assert(not nan12, "M12 draait zonder NaN of zinken")
-	_assert(impacts12 == 0, "M12 heeft op geen enkel moment een aanraking/botsing met de steiger (%d impacts)" % impacts12)
+	_assert(_impacts12 == 0, "M12 heeft op geen enkel moment een aanraking/botsing met de steiger (%d impacts)" % _impacts12)
 	_assert(start_dn12 >= 15.0, "M12 start ruim van de lagerwal (%.1f m >= 15.0 m)" % start_dn12)
 	_assert(main_drop_twa >= 0.0 and main_drop_twa <= 30.0, "M12 laat grootzeil pas zakken scherp aan de wind (~10°; gemeten %.1f°)" % main_drop_twa)
 	_assert(sheet_tight_ok, "M12 zet grootschoot strak vast (0.0) bij strijken grootzeil")

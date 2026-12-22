@@ -43,6 +43,10 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	var jib_hoist := float(m.get("jib_hoist", 0.0))
 	var hit_count := int(m.get("hit_count", 0))
 	var elapsed_s := maxf(0.0, float(m.get("elapsed_s", 0.0)))
+	var along_err_m := float(m.get("along_err_m", -1.0))
+	var jetty_half_len := maxf(1.0, float(m.get("jetty_half_len", 14.0)))
+	var tack_required := bool(m.get("tack_required", false))
+	var tack_done := bool(m.get("tack_done", true))
 
 	# Effectieve aankomstsnelheid (combineert botsing, loodrechte snelheid en 75% van langs-snelheid)
 	var eff_ms := maxf(impact_ms, maxf(normal_ms, speed_ms * 0.75))
@@ -83,6 +87,30 @@ static func score_dock(m: Dictionary) -> Dictionary:
 		wsa = 1
 		stars = 1
 
+	# Hogerwal mikpunt-eisen midden op de steiger:
+	#   WSA 1: ergens op de steiger
+	#   WSA 2: ±6,0 m uit het midden (12 m totaal)
+	#   WSA 3: ±3,0 m uit het midden (6 m totaal)
+	#   WSA 4: ±1,5 m uit het midden (3 m totaal)
+	if wal == "hoger" and along_err_m >= 0.0:
+		if along_err_m > jetty_half_len:
+			wsa = 1
+			stars = 1
+		elif along_err_m > 6.0 and wsa > 1:
+			wsa = 1
+			stars = mini(stars, 2)
+		elif along_err_m > 3.0 and wsa > 2:
+			wsa = 2
+			stars = mini(stars, 3)
+		elif along_err_m > 1.5 and wsa > 3:
+			wsa = 3
+			stars = mini(stars, 4)
+
+	# Hogerwal overstag-eis: zonder overstag vooraf max. 1 ster / WSA 1
+	if tack_required and not tack_done:
+		wsa = 1
+		stars = 1
+
 	# Concrete verbetertips
 	var tips: Array[String] = []
 	if impact_ms > 0.35:
@@ -119,6 +147,17 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	if hit_count > 1:
 		tips.append("Je raakte de steiger %d keer — probeer in één vloeiende beweging stil te vallen." % hit_count)
 
+	if tack_required and not tack_done:
+		tips.append("Maak bij de hogerwal eerst een overstag voordat je op de steiger aanlegt!")
+
+	if wal == "hoger" and along_err_m >= 0.0:
+		if along_err_m > 6.0:
+			tips.append("Je kwam %.1f m naast het mikpunt aan (WSA 2: ±6 m · WSA 3: ±3 m · WSA 4: ±1,5 m)." % along_err_m)
+		elif along_err_m > 3.0:
+			tips.append("%.1f m uit het midden (binnen WSA 2). Voor WSA 3: binnen ±3 m." % along_err_m)
+		elif along_err_m > 1.5:
+			tips.append("%.1f m uit het midden (binnen WSA 3). Voor WSA 4: binnen ±1,5 m!" % along_err_m)
+
 	if tips.is_empty():
 		tips.append("Alles klopte: superzacht aangekomen, nette hoek en exact op afstand!")
 
@@ -136,6 +175,8 @@ static func score_dock(m: Dictionary) -> Dictionary:
 		"angle_err_deg": angle_err,
 		"angle_deg": angle_deg,
 		"clearance_m": clearance,
+		"along_err_m": along_err_m,
+		"tack_done": tack_done,
 		"elapsed_s": elapsed_s,
 		"tips": tips,
 	}

@@ -74,6 +74,38 @@ func _run() -> void:
 	})
 	_assert(int(rh_bump["stars"]) == 2 and int(rh_bump["wsa_level"]) == 1, "Iets te hard tegen de steiger aankomen = acceptabel / 2 sterren (%d★, WSA %d)" % [int(rh_bump["stars"]), int(rh_bump["wsa_level"])])
 
+	# 5c. Hogerwal: overstag-eis + WSA 1–4 mikpunt midden op de steiger (±1,5 / ±3 / ±6 / hele steiger)
+	var rh_no_tack := ArrivalScorer.score_dock({
+		"clearance_m": 0.05, "speed_ms": 0.15, "normal_speed_ms": 0.02, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 0.5, "jetty_half_len": 14.0,
+		"tack_required": true, "tack_done": false,
+	})
+	_assert(int(rh_no_tack["stars"]) == 1 and int(rh_no_tack["wsa_level"]) == 1, "Hogerwal zonder overstag = max 1 ster / WSA 1 (%d★, WSA %d)" % [int(rh_no_tack["stars"]), int(rh_no_tack["wsa_level"])])
+	var rh_w4 := ArrivalScorer.score_dock({
+		"clearance_m": 0.05, "speed_ms": 0.15, "normal_speed_ms": 0.02, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 1.2, "jetty_half_len": 14.0,
+		"tack_required": true, "tack_done": true,
+	})
+	_assert(int(rh_w4["wsa_level"]) == 4 and int(rh_w4["stars"]) == 5, "Hogerwal mikpunt 1,2 m (<=1,5 m) met overstag = WSA 4 / 5★")
+	var rh_w3 := ArrivalScorer.score_dock({
+		"clearance_m": 0.05, "speed_ms": 0.15, "normal_speed_ms": 0.02, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 2.8, "jetty_half_len": 14.0,
+		"tack_required": true, "tack_done": true,
+	})
+	_assert(int(rh_w3["wsa_level"]) == 3, "Hogerwal mikpunt 2,8 m (<=3 m) = WSA 3 (got WSA %d)" % int(rh_w3["wsa_level"]))
+	var rh_w2 := ArrivalScorer.score_dock({
+		"clearance_m": 0.05, "speed_ms": 0.15, "normal_speed_ms": 0.02, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 5.5, "jetty_half_len": 14.0,
+		"tack_required": true, "tack_done": true,
+	})
+	_assert(int(rh_w2["wsa_level"]) == 2, "Hogerwal mikpunt 5,5 m (<=6 m) = WSA 2 (got WSA %d)" % int(rh_w2["wsa_level"]))
+	var rh_w1 := ArrivalScorer.score_dock({
+		"clearance_m": 0.05, "speed_ms": 0.15, "normal_speed_ms": 0.02, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 9.0, "jetty_half_len": 14.0,
+		"tack_required": true, "tack_done": true,
+	})
+	_assert(int(rh_w1["wsa_level"]) == 1 and int(rh_w1["stars"]) == 2, "Hogerwal mikpunt 9,0 m (>6 m, op steiger) = WSA 1 / 2★")
+
 	# 6. MOB scoring: rustig & dichtbij aan loef vs snel aan lij
 	var rm4 := ArrivalScorer.score_mob({"dist_m": 1.2, "speed_ms": 0.25, "windward_ok": true, "elapsed_s": 60.0})
 	var rm1 := ArrivalScorer.score_mob({"dist_m": 3.5, "speed_ms": 1.10, "windward_ok": false, "elapsed_s": 80.0})
