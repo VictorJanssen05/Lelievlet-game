@@ -838,6 +838,7 @@ func update_world(sim_t: float, dt: float) -> void:
 			var others := fleet.duplicate()
 			others.remove_at(i)
 			if rekendraad != null and Rekendraad.gebruik:
+				AISkipper.loop_in(env, lake)
 				a_d["rekent"] = true
 				rekendraad.geef(sk.step.bind(env, lake, others, wacht))
 			else:

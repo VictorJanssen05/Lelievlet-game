@@ -14,6 +14,9 @@ var vast: Array = []        # kade, steigers, afgemeerde boten en de Avontuur (a
 var _basis: Array = []      # daarvan alleen wat nooit beweegt
 var havens: Havens          # de jachthavens ernaast
 var tik := 0
+const INLOPEN := 300      # stappen op een kern voor we ze verdelen: code voor het eerst op meer kernen tegelijk kan Godot laten crashen (AISkipper.loop_in)
+var _boot_stappen := 0
+var _golf_stappen := 0
 var windstand := 2
 ## id -> {phys, invoer: {tik: bytes}, laatste: Dictionary, laatste_tik, plek, resets, marge, stil}
 var boten := {}
@@ -688,11 +691,13 @@ func stap() -> void:
 		b["phys"].fleet = vloot(standen, id)
 		b["phys"].hydro.extra_wh = (golven.voelers["vlet%d" % id] as GolfSporen.Voeler).nu
 		werk.append(b)
-	if werk.size() > 1:
+	_boot_stappen += mini(werk.size(), 1)
+	if werk.size() > 1 and _boot_stappen > INLOPEN:
 		var g := WorkerThreadPool.add_group_task(func(i: int) -> void: _stap_boot(werk[i]), werk.size(), -1, true)
 		WorkerThreadPool.wait_for_group_task_completion(g)
-	elif werk.size() == 1:
-		_stap_boot(werk[0])
+	else:
+		for b: Dictionary in werk:
+			_stap_boot(b)
 	if met_thor:
 		_stap_thor(stootranden(standen, 0) + rand_rib.values())
 	for id: int in boten:
@@ -708,10 +713,12 @@ func _stap_golven() -> void:
 	if tik % GolfSporen.DRUK_ELKE == 0:
 		_golf_slag()
 	var wie := golven.voelers.keys().filter(func(id: String) -> bool: return (golven.voelers[id] as GolfSporen.Voeler).bezig())
-	if wie.size() > 1:
+	_golf_stappen += mini(wie.size(), 1)
+	if wie.size() > 1 and _golf_stappen > INLOPEN:
 		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: golven.reken(wie[i]), wie.size(), -1, true))
-	elif wie.size() == 1:
-		golven.reken(wie[0])
+	else:
+		for id: String in wie:
+			golven.reken(id)
 
 
 func _golf_slag() -> void:

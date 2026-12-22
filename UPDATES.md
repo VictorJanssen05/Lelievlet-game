@@ -49,6 +49,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Crash van de computerboten opgelost (rekenen op meer kernen)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (stabiliteit)
+- **Wat was er:** het spel kon kort na het laden zomaar afsluiten (signal 11). De bouw van #57 mislukte er ook op, in `test_rekendraad`. Godot vult een bewerking op een waarde zonder vast type (`k += e.K`) pas in bij het eerste gebruik; doen twee kernen dat tegelijk, dan crasht het. In een losse proef met verse code crashte dat 3 van de 3 keer, en na één keer draaien op de hoofddraad in 10.049 rondes niet meer.
+- **Oplossing:** `AISkipper.loop_in` rekent bij het begin eenmalig (ongeveer 0,2 s) alles door op de hoofddraad, ook gijp, vuile wind, oever en omslaan. De server van Samen zeilen verdeelt de boten pas na 300 stappen over de kernen. Aan de fysica zelf is niets veranderd.
+- **Bestanden:** `scripts/ai/ai_skipper.gd`, `scripts/world/world_builder.gd`, `scripts/net/net_wereld.gd`, `tests/test_rekendraad.gd`.
+- **Getest:** `test_rekendraad` 9 keer, `test_net_voet`, `test_net_thor`, `test_sail`, `test_physics4`, `test_actiewiel`: groen.
+- **Let op voor teamgenoten:** nieuwe code die op meer kernen tegelijk loopt? Laat hem eerst een keer op de hoofddraad draaien, of geef alle waarden een vast type.
+
 ### 2026-12-22 — Landvasten precies op de bolders, geen losse touwtjes meer (Casper, met Claude)
 - **Landvasten:** beginnen nu om de dubbele bolders van het nieuwe Blender-model (voor op x 9,65, achter op x −10,85, op de rand), met twee slagen om de paal aan boord en om de bolder op de steiger. De koplijn gaat om de paal op de voorsteven, het achterlandvast over de kont. Daarvóór liepen ze nog vanaf de plek van de oude bolders, midden boven het voordek.
 - **Stootkussens van de Avontuur:** hangen tegen de romp en hun lijntje loopt over de reling naar binnen (stak eerst de lucht in).
@@ -56,6 +65,7 @@
 - **Werkpakket:** buiten de WP's. **Bestanden:** `scripts/gameplay/avontuur_lijnen.gd`, `avontuur_lopen.gd`, `vloot_haven.gd`, `scripts/world/harbour_details.gd`.
 - **Getest:** `test_avontuur_varen`, `test_wachtschip`, `test_vloot`, `test_kade`, `test_walker`, `test_vlet_dek`, `test_schouw_haven`, `test_helling`, `test_net_voet`, `test_sail` groen; boeg, kont en steiger bekeken op beelden zonder videokaart.
 - **Let op:** verplaatst iemand de bolders in `tools/build_avontuur.py`, pas dan `AvontuurLijnen.LIJNEN` ("paal") mee aan.
+
 ### 2026-12-22 — Een nieuwe push breekt de lopende bouw niet meer af
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (bouwen en downloaden)

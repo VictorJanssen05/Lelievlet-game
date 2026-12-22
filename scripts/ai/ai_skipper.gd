@@ -24,6 +24,46 @@ var jib_sheet := 0.5
 var board := 1.0
 var solver_dt := 1.0 / 30.0           # fixed physics step: same course and speed as 1/120 s (checked), 4x cheaper
 var _from := Vector2.ZERO
+static var _ingelopen := false
+
+
+## Reken op de hoofddraad met een proefboot alles een keer door, voordat de AI-boten op meer kernen tegelijk varen.
+## Godot vult een bewerking op een waarde zonder vast type (k += e.K) pas in bij het eerste gebruik. Doen twee kernen
+## dat tegelijk, dan crasht het spel (signal 11). Daarna wordt die code alleen nog gelezen en is het veilig.
+## Daarom ook standen die een echte boot zelden heeft: gijp, vuile wind, tegen de oever, bijna om.
+static func loop_in(env: EnvState, lake: LakeData) -> void:
+	if _ingelopen:
+		return
+	_ingelopen = true
+	var rng := RandomNumberGenerator.new()      # eigen toeval, zodat de rest van het spel niets merkt
+	rng.seed = 7
+	var kant: Array[Vector2] = [Vector2.ZERO]
+	if lake != null:
+		for i in 400:
+			var q := Vector2(rng.randf_range(-700.0, 700.0), rng.randf_range(-700.0, 700.0))
+			if absf(lake.land_sdf(q.x, q.y)) < 25.0:
+				kant.append(q)
+	var sk := AISkipper.new()
+	for i in 160:
+		var p := kant[i % kant.size()]
+		var ver := p + Vector2.from_angle(rng.randf() * TAU) * (10.0 if i % 8 == 0 else 150.0)
+		var route: Array[Vector2] = [p, ver]
+		sk.setup(route, 0, env)
+		var s := sk.phys.solver
+		s.psi = rng.randf_range(-PI, PI)
+		s.phi = rng.randf_range(-1.1, 1.1)
+		s.u = rng.randf_range(-1.0, 3.0)
+		s.v = rng.randf_range(-0.6, 0.6)
+		s.r = rng.randf_range(-0.5, 0.5) if i % 4 > 0 else 0.0
+		s.sail.delta_main = rng.randf_range(-1.4, 1.4)
+		s.sail.delta_jib = rng.randf_range(-1.4, 1.4)
+		s.sail.omega_main = rng.randf_range(-4.0, 4.0)
+		var buren := []
+		for k in i % 3:
+			var d := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.0, 22.0)
+			buren.append({"x": p.x + d.x, "z": p.y + d.y, "yaw": rng.randf_range(-PI, PI)})
+		for k in 2:
+			sk.step(env, lake, buren, sk.solver_dt * 1.01)
 
 
 ## Start on the route at mark i, heading for the next one.
