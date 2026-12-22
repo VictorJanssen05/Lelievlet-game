@@ -105,7 +105,14 @@ static func op_huid(punten: PackedVector3Array, normalen: PackedVector3Array, ku
 	var vlak := PackedVector3Array()
 	var stapel := []
 	var fijner := []
+	var alle := kuil
 	for i in range(0, punten.size(), 3):
+		var mid := (punten[i] + punten[i + 1] + punten[i + 2]) / 3.0
+		var groot := sqrt(maxf(mid.distance_squared_to(punten[i]), maxf(mid.distance_squared_to(punten[i + 1]), mid.distance_squared_to(punten[i + 2]))))
+		kuil = []
+		for k: Array in alle:
+			if mid.distance_to(k[0]) < k[2] + groot + 0.001:
+				kuil.append(k)
 		stapel.append([punten[i], punten[i + 1], punten[i + 2], normalen[i], normalen[i + 1], normalen[i + 2], 0])
 		while not stapel.is_empty():
 			var t: Array = stapel.pop_back()
@@ -223,11 +230,11 @@ static func vervorm(sleutel: String, bron: Array, kuil: Array, fijn := true) -> 
 	var v0: PackedVector3Array = bron[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = bron[Mesh.ARRAY_NORMAL]
 	var ix0: PackedInt32Array = bron[Mesh.ARRAY_INDEX]
-	var raak := {}
+	var raak := {}      # driehoek -> de kuilen die erbij in de buurt liggen (de rest kan hem nooit raken)
 	for k: Array in kuil:
 		for i in range(_vak(k[0].x - k[2]), _vak(k[0].x + k[2]) + 1):
 			for t: int in vak[i]:
-				if raak.has(t):
+				if raak.has(t) and is_same(raak[t][-1], k):      # een driehoek kan in twee vakken staan
 					continue
 				var a := v0[ix0[t]]
 				var b := v0[ix0[t + 1]]
@@ -235,7 +242,10 @@ static func vervorm(sleutel: String, bron: Array, kuil: Array, fijn := true) -> 
 				var mid := (a + b + c) / 3.0
 				var groot := sqrt(maxf(mid.distance_squared_to(a), maxf(mid.distance_squared_to(b), mid.distance_squared_to(c))))
 				if mid.distance_to(k[0]) < k[2] + groot:
-					raak[t] = true
+					if raak.has(t):
+						raak[t].append(k)
+					else:
+						raak[t] = [k]
 	if raak.is_empty():
 		return []
 	var v := v0.duplicate()
@@ -247,6 +257,7 @@ static func vervorm(sleutel: String, bron: Array, kuil: Array, fijn := true) -> 
 	var midden := {}      # rand (twee hoekpunten) -> nieuw punt
 	var doen := {}
 	for t: int in raak:
+		var bij: Array = raak[t]
 		var stapel := [[ix0[t], ix0[t + 1], ix0[t + 2], 0]]
 		var eerste := true
 		while not stapel.is_empty():
@@ -257,7 +268,7 @@ static func vervorm(sleutel: String, bron: Array, kuil: Array, fijn := true) -> 
 				for e in 3:
 					var a := v[q[e]]
 					var b := v[q[(e + 1) % 3]]
-					m[e] = a.distance_to(b) > bij_deuk(a, b, kuil)
+					m[e] = a.distance_to(b) > bij_deuk(a, b, bij)
 					iets = iets or m[e]
 			if iets:
 				var h: Array = [q[0], q[1], q[2], -1, -1, -1]
@@ -282,7 +293,7 @@ static func vervorm(sleutel: String, bron: Array, kuil: Array, fijn := true) -> 
 				for s: Array in _patroon(m):
 					stapel.append([h[s[0]], h[s[1]], h[s[2]], int(q[3]) + 1])
 				continue
-			if fijn and q[3] < DIEPST and _middenin(v[q[0]], v[q[1]], v[q[2]], kuil):
+			if fijn and q[3] < DIEPST and _middenin(v[q[0]], v[q[1]], v[q[2]], bij):
 				var mi := v.size()
 				var i0: int = q[0]
 				var i1: int = q[1]

@@ -11,7 +11,7 @@
 | Wie | Werkpakket (`GAMEPLAN.md`) | Bestanden in bewerking | Status | Laatst bijgewerkt |
 |---|---|---|---|---|
 | Sasha (Claude Code) | Nieuwe GUI: Esc-menu, instellingen, aanpasbare toetsen, boordpaneel op Tab, rustige HUD, hoofdmenu (buiten de WP's) | `scripts/ui/`, `scripts/input/`, `scripts/main.gd` (invoer en HUD-koppeling), `scripts/ui/main_menu.gd` | Klaar | 2026-12-20 |
-| ChatGPT | Fysica-audit (geen bestaand WP) | `scripts/core/boat_physics.gd`, `scripts/render/boat_builder.gd`, `scripts/academy/controls_panel.gd`, `data/vlet_physics.json`, `PHYSICS_AUDIT.md` | In uitvoering — ±85° roeruitslag, werkelijke draaisnelheidslimiet en geometrisch gecorrigeerde roerpositie; drukpunt/helmstokmoment nog uitwerken | 2026-12-20 |
+| Victor (Claude Code), overgenomen van ChatGPT | Fysica-audit (geen bestaand WP) | geen, ligt stil | ChatGPT werkt hier niet meer aan. Nog open: drukpunt en helmstokmoment, zie `PHYSICS_AUDIT.md` | 2026-12-22 |
 | Sasha (Claude Code) | Webonderdelen overzetten naar Godot (buiten de WP's). Klaar: zeilers, lopen + in-/uitstappen, Jouw zeiler, terrein Maasgroep 18 (kade, steigers, gebouwen). **Nog te doen:** wereld (scouts aan wal, haven: meertouwen/stootkussens/wimpels/clubhuisbord, eenden/meeuwen/waterlelies), sfeer (tijd van de dag, weer, fotomodus, geluiden), insignes/logboek. Beschrijving per onderdeel: `OVERDRACHT-NAAR-GODOT.md` op branch `web`. | Terrein opnieuw naar de satellietfoto, groene loods, Mariner/RIB en toets-aanwijzingen zijn af. Haven-details (meertouwen, stootkussens, eenden, waterlelies, clubhuisbord) ook af. Scouts aan wal ook. Volgende kleine stappen: meer aanwijzingen (vlaggen hijsen, mastenkraan), realistischere scouts, binnenkant van het hoofdgebouw, sfeer (tijd van de dag, weer). | Klaar (deze ronde) | 2026-12-20 |
 
 ---
@@ -22,7 +22,7 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 9. De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 10 (persoonlijke vletten). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -48,6 +48,30 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-22 — Crash van de computerboten opgelost (rekenen op meer kernen)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (stabiliteit)
+- **Wat was er:** het spel kon kort na het laden zomaar afsluiten (signal 11). De bouw van #57 mislukte er ook op, in `test_rekendraad`. Godot vult een bewerking op een waarde zonder vast type (`k += e.K`) pas in bij het eerste gebruik; doen twee kernen dat tegelijk, dan crasht het. In een losse proef met verse code crashte dat 3 van de 3 keer, en na één keer draaien op de hoofddraad in 10.049 rondes niet meer.
+- **Oplossing:** `AISkipper.loop_in` rekent bij het begin eenmalig (ongeveer 0,2 s) alles door op de hoofddraad, ook gijp, vuile wind, oever en omslaan. De server van Samen zeilen verdeelt de boten pas na 300 stappen over de kernen. Aan de fysica zelf is niets veranderd.
+- **Bestanden:** `scripts/ai/ai_skipper.gd`, `scripts/world/world_builder.gd`, `scripts/net/net_wereld.gd`, `tests/test_rekendraad.gd`.
+- **Getest:** `test_rekendraad` 9 keer, `test_net_voet`, `test_net_thor`, `test_sail`, `test_physics4`, `test_actiewiel`: groen.
+- **Let op voor teamgenoten:** nieuwe code die op meer kernen tegelijk loopt? Laat hem eerst een keer op de hoofddraad draaien, of geef alle waarden een vast type.
+
+### 2026-12-22 — Landvasten precies op de bolders, geen losse touwtjes meer (Casper, met Claude)
+- **Landvasten:** beginnen nu om de dubbele bolders van het nieuwe Blender-model (voor op x 9,65, achter op x −10,85, op de rand), met twee slagen om de paal aan boord en om de bolder op de steiger. De koplijn gaat om de paal op de voorsteven, het achterlandvast over de kont. Daarvóór liepen ze nog vanaf de plek van de oude bolders, midden boven het voordek.
+- **Stootkussens van de Avontuur:** hangen tegen de romp en hun lijntje loopt over de reling naar binnen (stak eerst de lucht in).
+- **Boxen van de vloot:** de lijnen van een box zijn alleen zichtbaar als daar echt een boot ligt (`HarbourDetails.zet_box_touwen`, vanuit `VlootHaven.update`). De meerpalen blijven staan.
+- **Werkpakket:** buiten de WP's. **Bestanden:** `scripts/gameplay/avontuur_lijnen.gd`, `avontuur_lopen.gd`, `vloot_haven.gd`, `scripts/world/harbour_details.gd`.
+- **Getest:** `test_avontuur_varen`, `test_wachtschip`, `test_vloot`, `test_kade`, `test_walker`, `test_vlet_dek`, `test_schouw_haven`, `test_helling`, `test_net_voet`, `test_sail` groen; boeg, kont en steiger bekeken op beelden zonder videokaart.
+- **Let op:** verplaatst iemand de bolders in `tools/build_avontuur.py`, pas dan `AvontuurLijnen.LIJNEN` ("paal") mee aan.
+
+### 2026-12-22 — Een nieuwe push breekt de lopende bouw niet meer af
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (bouwen en downloaden)
+- **Wat is er veranderd:** elke push naar `main` brak de bouw van de vorige af. Op 22 december kwam er daardoor na 18:46 UTC urenlang geen nieuwe download uit. Nu maakt een lopende bouw zich af. Komen er intussen meer pushes, dan bouwt GitHub daarna alleen de nieuwste.
+- **Bestanden:** `.github/workflows/release.yml` (`cancel-in-progress: false`).
+- **Let op voor teamgenoten:** jouw push kan nu even wachten op de bouw ervoor. "Cancelled" bij een push die nog in de wachtrij stond is normaal: de nieuwere versie bevat hem al.
 
 ### 2026-12-22 — Bukken met Ctrl (buiten de WP's)
 - **Door:** Casper (via Claude Code)

@@ -13,6 +13,10 @@ const VER := [40.0, 60.0, 100.0, 140.0, 180.0]      # m waarop krassen verdwijne
 static var _rompen := {}          # BootType -> {zone: per vak [punten, normalen]}
 static var _huid := {}
 
+static var _beeld := -1             # in dit beeld is al een boot bijgewerkt
+static var _bezig: SchadeVel        # er rekent één boot tegelijk, de andere wachten op hun beurt
+static var _ingelopen := false
+
 var groep: Node3D
 var _mi: MeshInstance3D
 var _taak := -1
@@ -119,14 +123,19 @@ func _process(_dt: float) -> void:
 	if _taak >= 0:
 		if not WorkerThreadPool.is_task_completed(_taak):
 			return
+		if _beeld == Engine.get_process_frames() and DisplayServer.get_name() != "headless":
+			return      # hoogstens één boot per beeld op de videokaart zetten, anders hapert een volle haven
+		_beeld = Engine.get_process_frames()
 		WorkerThreadPool.wait_for_task_completion(_taak)
 		_taak = -1
+		_bezig = null
 		_klaar(_werk)
 		_werk = {}
 	if _straks.is_empty():
 		set_process(false)
 		return
-	_begin()
+	if not is_instance_valid(_bezig):
+		_begin()
 
 
 func _begin() -> void:
@@ -136,15 +145,49 @@ func _begin() -> void:
 	_werk["romp"] = romp(groep)
 	_werk["klus"] = RompVorm.werk(groep) if deuk or _had_deuk else []
 	_had_deuk = deuk
+	loop_in()
+	_bezig = self
 	_taak = WorkerThreadPool.add_task(_reken.bind(_werk), false, "schade")
+
+
+## Godot vult een bewerking op een waarde zonder vast type pas in bij het eerste gebruik. Doen twee kernen dat tegelijk, dan
+## crasht het spel (zie AISkipper.loop_in). Daarom één keer alles op de hoofdlijn, met een klein verzonnen stukje romp.
+static func loop_in() -> void:
+	if _ingelopen:
+		return
+	_ingelopen = true
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array([Vector3(-0.1, 0.0, 0.8), Vector3(0.1, 0.0, 0.8), Vector3(0.1, 0.2, 0.8), Vector3(-0.1, 0.2, 0.8)])
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	a[Mesh.ARRAY_TANGENT] = PackedFloat32Array([1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
+	a[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	var vakken := []
+	for i in VAKKEN:
+		vakken.append([PackedVector3Array(), PackedVector3Array()])
+	vakken[vak(0.0)] = [PackedVector3Array([v[0], v[1], v[2], v[0], v[2], v[3]]), PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])]
+	var plekken := []
+	for s: String in ["schram", "kras", "schuur"]:
+		plekken.append({"id": 1, "zone": "rood" if s != "kras" else "geel", "p": [0.0, 0.1, 0.8], "n": [0.0, 0.0, 1.0], "r": 0.08, "zaad": 7, "stap": 0, "soort": s, "ernst": 0.8, "hoek": 0.2, "tijd": 0})
+	for deuken: Array in [[{"id": 2, "p": [0.04, 0.06, 0.8], "n": [0.0, 0.0, 1.0], "r": 0.03, "diep": 0.004, "zaad": 5, "tijd": 0},
+			{"id": 3, "p": Vector3(-0.08, 0.15, 0.8), "n": Vector3(0.7, 0.0, 0.7), "r": 0.03, "diep": 0.01, "zaad": 9, "tijd": 0}], []]:
+		_reken({"plekken": plekken, "deuken": deuken, "romp": {"rood": vakken, "geel": vakken}, "klus": [{"mi": null, "mesh": mesh, "vlak": [a, a], "fijn": [true, false]}]})
+	RompVorm.op_huid(vakken[vak(0.0)][0], vakken[vak(0.0)][1], RompVorm.kuilen([{"p": [0.04, 0.06, 0.8], "n": [0.0, 0.0, 1.0], "r": 0.05, "diep": 0.01, "zaad": 5}]), TIL, 0.06)
 
 
 ## Meteen klaar, zonder te wachten op een andere kern (tests, foto's).
 func nu() -> void:
+	if is_instance_valid(_bezig) and _bezig != self and _bezig._taak >= 0:
+		_bezig.nu()
 	while _taak >= 0 or not _straks.is_empty():
 		if _taak >= 0:
 			WorkerThreadPool.wait_for_task_completion(_taak)
 			_taak = -1
+			_bezig = null
 			_klaar(_werk)
 			_werk = {}
 		if not _straks.is_empty():
@@ -155,6 +198,7 @@ func _exit_tree() -> void:
 	if _taak >= 0:
 		WorkerThreadPool.wait_for_task_completion(_taak)
 		_taak = -1
+		_bezig = null
 
 
 static func _reken(w: Dictionary) -> void:

@@ -139,6 +139,7 @@ func _uitdeuken(v: Dictionary) -> void:
 	_speel(1.0)
 	_check(is_equal_approx(float(d["diep"]), diep), "koud staal geeft niet mee onder de hamer")
 	await _knop(false)
+	_check("Stook" in kl.hud._titel.text or "deuk" in kl.hud._titel.text, "het scherm zegt wat je met de deuk moet doen")
 	await _kiek("deuk_voor")
 	kl.kies("brander")
 	await _knop(true)

@@ -18,7 +18,6 @@ func setup(s: NetSpel) -> void:
 	main = s.main
 	net = s.net
 	net.pas_anders.connect(_anders)
-	net.gemeld.connect(func(t: String) -> void: main.hud.flash_tip(t, 5.0))
 	_verstuurd = int(SpelerProfiel.vlet().get("versie", 0))
 	for plek: int in net.passen:
 		_anders(plek, net.passen[plek])

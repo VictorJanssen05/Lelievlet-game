@@ -92,6 +92,6 @@ void fragment() {
 	CLEARCOAT_ROUGHNESS = 0.10;
 	float lijn = smoothstep(0.02, 0.08, b.z) * (1.0 - smoothstep(0.10, 0.22, b.z));
 	float gloei = smoothstep(0.25, 1.0, u_hitte) * smoothstep(0.35, 0.95, b.z + 0.25 * (grof - 0.5));
-	EMISSION = vec3(1.0, 0.85, 0.45) * lijn * u_wijs * 0.8 + mix(vec3(0.9, 0.05, 0.0), vec3(1.0, 0.42, 0.08), gloei) * gloei * 2.2;
+	EMISSION = vec3(1.0, 0.85, 0.45) * lijn * u_wijs * 0.8 + mix(vec3(0.55, 0.02, 0.0), vec3(0.95, 0.17, 0.015), gloei) * gloei * 0.75;
 	ALPHA = max(mix(rand, dekt_k, a.r), lijn * u_wijs * 0.7) * (1.0 - u_gaaf);
 }

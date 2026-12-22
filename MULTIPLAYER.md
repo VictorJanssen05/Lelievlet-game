@@ -60,6 +60,8 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 | `net_zoeker.gd` | Spellen op de wifi vinden |
 | `lobby_ui.gd`, `net_spel.gd` | Scherm "Samen zeilen" en de andere boten in beeld |
 | `net_race.gd` | Race in een eigen spel: baan uit wind en meer, keuzes van de host, aftellen, startschot, uitslag |
+| `net_vletten.gd`, `boot_pas.gd` | Persoonlijke vletten: eigendom, namen, schade en reparaties (server), en hun compacte berichten |
+| `net_passen.gd` | De vletten van anderen in beeld, met naam, nummer, kleur en schade |
 | `net_lijn.gd` | Alleen voor tests: vertraging en verlies nabootsen |
 
 - **"Spel openzetten" start hetzelfde programma nog een keer, zonder beeld, als server.** De host is daar gewoon een speler van. De losse server is dus geen nieuw programma, alleen een andere manier van starten.
@@ -72,7 +74,8 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 - **De vloot:** de server houdt bij wie welke boot heeft (`VLOOT`), dus iedereen ziet dezelfde boten liggen en twee mensen kunnen niet dezelfde nemen (opdracht `wissel`). Opdracht `steiger` legt je boot in een vrije box; het antwoord is `LIGPLAATS`. Ga je weg, dan gaat je boot terug naar een box.
 - **`LOS`:** het tweede bericht van elke stand, met de RIB's, de lopers, de botenkar en de Avontuur. Zo blijven beide berichten onder de 1300 bytes.
 - **Avontuur en botenkar:** wie de Avontuur stuurt, rekent hem zelf uit en stuurt de stand (`AVONTUUR`); de server geeft hem door en gebruikt hem als rand om tegen te botsen. De botenkar is van één speler tegelijk.
-- **Alleen op je eigen scherm:** deuren en schade aan de verf.
+- **Persoonlijke vletten:** bij binnenkomst stuurt een speler zijn pas mee (naam, nummer, kleur, schade); de server keurt hem en stuurt nieuwkomers de passen van iedereen (`PAS`), daarna alleen wat verandert (`SCHADE`). De server bepaalt de schade van een botsing, één keer. Opdrachten: `pas`, `stootwillen`, `meld_naam`, `keur_naam_af`, `woord`. Zie [`MIJN-VLET.md`](MIJN-VLET.md).
+- **Alleen op je eigen scherm:** deuren, en schade aan clubboten.
 - **Thor en sleep:** de server rekent ook de sleepboot Thor (`ThorPhysics`) en de sleeplijnen (`Sleep`). Opdrachten `thor` en `haak` (`aan`: ja/nee). Achter de boten in `STAND` staat de Thor met wie hem stuurt en per lijn de lengte en de kracht. Wie aan een lijn hangt, rekent vooruit met die laatst bekende kracht; hij rekent de stijve lijn niet zelf na, want met vertraging gaat dat trillen. Wie stuurt, voorspelt de Thor in plaats van zijn vlet. Niet bij een race.
 - **Zoeken:** de speler roept "wie is er?" en de server antwoordt. Alleen de host hoeft daardoor iets toe te staan in de firewall.
 - **Servers op internet:** `internet-servers.json` in de repo (op GitHub aan te passen, zonder nieuwe spelversie). Het spel haalt de lijst op bij "Samen zeilen" en stuurt die servers dezelfde "wie is er?"-vraag; draait er een, dan staat hij gewoon in de lijst. Op de router moeten UDP 48777–48789 doorgestuurd zijn.

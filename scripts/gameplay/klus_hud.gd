@@ -125,6 +125,10 @@ func tip_tekst() -> String:
 	return _tip.text if _tip_t > 0.0 else ""
 
 
+## Wat er nu met een deuk moet gebeuren; die gaat vóór de verf. warm = hoe heet het staal is (0..1), onder 0 = hier zit geen deuk.
+var deuk_warm := -1.0
+
+
 ## plek = de KlusPlek onder het vizier (of null); aan = tekst bij iets dat je kunt pakken.
 func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: String, mag: String, over: int, naam := "") -> void:
 	_tip_t -= dt
@@ -135,16 +139,30 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 	var nodig: Array[String] = []
 	if plek != null:
 		nodig = plek.nodig()
+	if deuk_warm >= 0.0:
+		nodig.assign(["hamer" if deuk_warm >= BootSchade.HEET else "brander"])
 	for id: String in _vakken:
 		var v: Array = _vakken[id]
 		var sb: StyleBoxFlat = v[1]
 		(v[0] as Control).modulate.a = 1.0 if heb.has(id) else 0.38
 		sb.set_border_width_all(2)
 		sb.border_color = Color.WHITE if id == nu else (GOUD if nodig.has(id) else Color(1, 1, 1, 0.0))
-	_paneel.visible = plek != null
+	_paneel.visible = plek != null or deuk_warm >= 0.0
 	_kleur = Color.WHITE
 	_deel = 0.0
-	if plek != null:
+	if deuk_warm >= 0.0:
+		var heet := deuk_warm >= BootSchade.HEET
+		_titel.text = "Klop de deuk eruit met de hamer, zolang het staal heet is" if heet else "Hier zit een deuk. Stook het staal eerst heet met de gasbrander"
+		_balk.value = deuk_warm
+		_balk_vak.bg_color = Color(1.0, 0.45, 0.1)
+		_kleur = GROEN if nodig.has(nu) else GOUD
+		_deel = deuk_warm
+		for i in _stappen.size():
+			_stappen[i].visible = i < 3
+			if i < 3:
+				_stappen[i].text = ["Heet stoken", "Uitkloppen", "Daarna schuren en verven"][i]
+				_stappen[i].modulate = Color.WHITE if i == int(heet) else Color(1, 1, 1, 0.45)
+	elif plek != null:
 		_titel.text = plek.opdracht()
 		var f := plek.voortgang()
 		_balk.value = f

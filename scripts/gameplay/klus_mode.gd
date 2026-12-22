@@ -445,6 +445,8 @@ func update(dt: float) -> void:
 	var aan := ""
 	if _spul != "":
 		aan = "%s  %s %s" % [Pad.toets("E"), KlusSpullen.naam(_spul), "pakken" if hoek.ligt_er(_spul) else "terugzetten"]
+	var hier: Dictionary = schade.deuk_bij(_raak["punt"] if not _raak.is_empty() else _romp["punt"]) if not _raak.is_empty() or not _romp.is_empty() else {}
+	hud.deuk_warm = schade.warm(hier) if not hier.is_empty() else -1.0
 	hud.update(dt, heb, nu, k, aan, boot_klaar(), schade.open_plekken(), _naam())
 
 
