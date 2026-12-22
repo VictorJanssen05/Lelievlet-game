@@ -5,7 +5,7 @@ extends Node3D
 ## bij het aanvaren ziet waar de kar staat. Staat in de assen van MaasgroepBuilder.root (X = d, Z = a).
 
 const D_ONDER := -2.0         # midden van de kar als hij klaarstaat onder water
-const D_BOVEN := -18.0        # en op de kant
+const D_BOVEN := -16.9        # en op de kant, met de boeg net voor de vlaggenmast
 const AS := 1.2               # m van het midden tot de voorste en achterste dwarsbalk
 const HOOG := 0.62            # bovenkant van de balken boven het beton
 const WIEL_R := 0.27
@@ -34,7 +34,7 @@ func bouw(tm: TerreinMaterialen) -> void:
 		b.doos(AS * k - 0.055, AS * k + 0.055, HOOG - 0.09, HOOG, -0.95, 0.95, hout)
 		# langsliggers met een balk voor de kimmen
 		b.doos(-AS, AS, HOOG - 0.18, HOOG - 0.11, 0.58 * k - 0.04, 0.58 * k + 0.04, groen)
-		b.doos(-AS + 0.12, AS - 0.12, HOOG - 0.11, HOOG - 0.03, 0.58 * k - 0.05, 0.58 * k + 0.05, hout)
+		b.doos(-AS + 0.12, AS - 0.12, HOOG - 0.11, HOOG + 0.11, 0.58 * k - 0.05, 0.58 * k + 0.05, hout)
 		for j in [-1.0, 1.0]:
 			# schoren in de hoeken en de wielvorken
 			b.balk(Vector3(AS * j, HOOG - 0.14, 0.12 * k), Vector3((AS - 0.5) * j, HOOG - 0.14, 0.56 * k), 0.05, 0.05, groen)
@@ -72,4 +72,18 @@ func zet(op: float) -> void:
 		w.rotate_z(-(op - d) / WIEL_R)
 	d = op
 	position = Vector3(d, (h.x + h.y) * 0.5, MaasgroepSite.SLIP_A)
-	rotation.z = atan2(h.y - h.x, 2.0 * AS)
+	rotation = Vector3(0.0, 0.0, atan2(h.y - h.x, 2.0 * AS))
+
+
+## Los van de rails, op de vlakke tegels: midden op (a, d), gedraaid over hoek (0 = zoals op de rails).
+func zet_vrij(a: float, op: float, hoek: float, gereden: float) -> void:
+	for w in _wielen:
+		w.rotate_z(gereden / WIEL_R)
+	d = op
+	position = Vector3(op, MaasgroepSite.QUAY_H, a)
+	rotation = Vector3(0.0, hoek, 0.0)
+
+
+## Voorkant (de kant van het sleepoog) bij deze hoek, als (a, d).
+static func voorkant(hoek: float) -> Vector2:
+	return Vector2(sin(hoek), -cos(hoek))

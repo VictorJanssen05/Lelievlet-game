@@ -10,6 +10,7 @@ var moored: Array[Node3D] = []
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
 var details: HarbourDetails    # meertouwen, stootkussens, eenden, waterlelies
 var scouts: ShoreScouts        # scouts aan wal (zitten, kletsen, lopen)
+var loods: Botenloods             # binnenkant en schuifdeuren van de botenloods
 var kar: HellingKar                # botenkar op de rails; HellingMode laat hem rijden
 var thor: ThorBuilder              # sleepboot; ThorMode laat hem varen
 var avontuur: AvontuurBuilder     # wachtschip; de Avontuur-node is avontuur.g (WachtschipMode laat hem varen)
@@ -39,6 +40,9 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	bink.position = Vector3(MaasgroepSite.BINK.y, H + BinkBuilder.OP_DE_KANT, MaasgroepSite.BINK.x)
 	bink.rotation.y = -PI * 0.5
 	root.add_child(bink)
+	loods = Botenloods.new()
+	terrein.add_child(loods)
+	loods.bouw(tm)
 	kar = HellingKar.new()
 	root.add_child(kar)
 	kar.bouw(tm)
@@ -176,9 +180,11 @@ func _update_shed(dt: float) -> void:
 func _build_flags() -> void:
 	# [d, y boven de tegels, a, breedte, kleuren, eigen mast]. De mast van Maasgroep 18 (gaffel naar het land, zonder
 	# stagen) staat in Bijgebouwen.
+	# Aan de mast van Maasgroep 18: de Nederlandse vlag aan de gaffel en de blauwe scoutingvlag van de groep aan de ra.
+	var blauw := Color.html("#1f2f7a")
 	var specs := [
-		[-19.45, 9.75, 18.9, 1.7, [Color.html("#ae1c28"), Color.html("#ffffff"), Color.html("#21468b")], false],
-		[-17.8, 8.6, 20.7, 1.0, [Color.html("#5a2d82"), Color.html("#f2c500"), Color.html("#5a2d82")], false],
+		[MaasgroepSite.VLAGGENMAST_D - 1.65, 9.75, MaasgroepSite.SLIP_A, 1.7, [Color.html("#ae1c28"), Color.html("#ffffff"), Color.html("#21468b")], false],
+		[MaasgroepSite.VLAGGENMAST_D, 8.45, MaasgroepSite.SLIP_A + 1.0, 1.5, [blauw, blauw, blauw], false, true],
 		[-3.5, 8.3, -13.0, 1.8, [Color.html("#1d4f91"), Color.html("#ffffff"), Color.html("#1d4f91")], true],
 	]
 	for s in specs:
@@ -194,6 +200,7 @@ func _build_flags() -> void:
 		for i in 3:
 			fm.set_shader_parameter("k%d" % i, cols[i])
 		fm.set_shader_parameter("breed", s[3])
+		fm.set_shader_parameter("lelie", 1.0 if s.size() > 6 else 0.0)
 		var cloth := MeshInstance3D.new()
 		var q := PlaneMesh.new()
 		q.size = Vector2(s[3], float(s[3]) * 0.62)
@@ -279,6 +286,7 @@ func _small_boat(motor: bool) -> Node3D:
 # ================================================================ elk frame
 func update(sim_t: float, wind_vec: Vector2) -> void:
 	_update_shed(1.0 / 60.0)
+	loods.werk_bij(site.loods_open, 1.0 / 60.0)
 	if details != null:
 		details.update(sim_t)
 	if scouts != null:

@@ -606,7 +606,7 @@ func pad_situatie() -> String:
 ## Toets voor "gebruiken" te voet: wat er als aanwijzing in beeld staat, anders instappen.
 func pad_gebruik() -> int:
 	var op_e := tender != null and tender.prompts != null and tender.prompts.current_text().begins_with("E:")
-	op_e = op_e or (helling != null and helling.trekt)
+	op_e = op_e or (helling != null and helling.bezig())
 	return KEY_E if op_e else KEY_ENTER
 
 

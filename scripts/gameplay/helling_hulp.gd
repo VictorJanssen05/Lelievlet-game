@@ -31,7 +31,7 @@ func onderweg() -> int:
 
 
 ## Roep vanaf `van`: iedereen van Maasgroep 18 die het hoort komt naar het touw. plek(i) = plaats i aan het touw.
-func roep(van: Vector2, plek: Callable) -> int:
+func roep(van: Vector2, plek: Callable, hooguit := 99) -> int:
 	_bouw_rooster()
 	var nieuw := []
 	for sc: Dictionary in scouts.scouts:
@@ -52,6 +52,12 @@ func roep(van: Vector2, plek: Callable) -> int:
 		nieuw.append(h)
 	# wie het dichtstbij is, krijgt de voorste vrije plek
 	nieuw.sort_custom(func(x, y): return van.distance_to(x["p"]) < van.distance_to(y["p"]))
+	var vol := helpers.filter(func(h): return h["fase"] != "terug" and not nieuw.has(h)).size()
+	while nieuw.size() > maxi(0, hooguit - vol):      # genoeg handen: deze blijft waar hij was
+		var over: Dictionary = nieuw.pop_back()
+		over["fase"] = "terug"
+		over["wacht"] = 0.0
+		over["pad"] = [over["start"]] if over["p"] == over["start"] else _pad(over["p"], over["start"])
 	var bezet := helpers.filter(func(h): return h["fase"] != "terug" and not nieuw.has(h)).map(func(h): return h["i"])
 	var i := 1
 	for h: Dictionary in nieuw:
@@ -82,8 +88,8 @@ func naar_huis(juich: bool) -> void:
 			zeg(h, "Hij staat!" if h["i"] == 2 else "Goed zo!", 2.6)
 
 
-## Elk beeldje. trek_v = snelheid van het touw (m/s), kracht 0..1, touw = func(d) -> wereldpunt op het touw.
-func update(dt: float, t: float, plek: Callable, trek_v: float, kracht: float, touw: Callable) -> void:
+## Elk beeldje. duwen = tegen de kar duwen met het gezicht naar kijk (a, d), in plaats van aan het touw. trek_v = snelheid van het touw (m/s), kracht 0..1, touw = func(d) -> wereldpunt op het touw.
+func update(dt: float, t: float, plek: Callable, trek_v: float, kracht: float, touw: Callable, duwen := false, kijk := Vector2(0, 1)) -> void:
 	for h: Dictionary in helpers.duplicate():
 		var s: Sailor = h["sc"]["node"]
 		h["bel_t"] = float(h["bel_t"]) - dt
@@ -97,7 +103,10 @@ func update(dt: float, t: float, plek: Callable, trek_v: float, kracht: float, t
 			var p: Vector2 = plek.call(h["i"])
 			h["p"] = p
 			h["ph"] = float(h["ph"]) + dt * (2.0 + 6.0 * absf(trek_v))
-			_neer(s, p, Vector2(0, 1))
+			_neer(s, p, kijk)
+			if duwen:
+				s.pose({"mode": "duw", "phase": h["ph"], "speed": minf(1.0, absf(trek_v)), "t": t})
+				continue
 			s.pose({"mode": "trek", "phase": h["ph"], "speed": minf(1.0, absf(trek_v) * 2.0), "kracht": kracht, "t": t})
 			s.reach(0, touw.call(p.y + 0.62))
 			s.reach(1, touw.call(p.y + 0.38))

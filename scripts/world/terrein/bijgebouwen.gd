@@ -96,13 +96,24 @@ func _loods() -> void:
 
 
 func _vlaggenmast(_ouder: Node3D) -> void:
-	# mast zonder stagen, ra langs z, gaffel naar het land (de vlag hangt MaasgroepBuilder eraan)
-	var p := Vector3(-17.8, 0, 6.9)
-	b.buis(p, p + Vector3(0, 11, 0), 0.11, 0.055, m.pijp, 16)
+	# witte mast in een groene stalen voet, precies tussen de rails; ra langs z, gaffel naar het land
+	# (de vlaggen hangt MaasgroepBuilder eraan)
+	var p := Vector3(MaasgroepSite.VLAGGENMAST_D, 0, MaasgroepSite.SLIP_A - MaasgroepSite.SCHETS_A)
+	b.buis(p + Vector3(0, 0.08, 0), p + Vector3(0, 11, 0), 0.11, 0.055, m.pijp, 16)
 	b.buis(p + Vector3(0, 11, 0), p + Vector3(0, 11.12, 0), 0.07, 0.07, m.pijp, 12)
 	b.buis(p + Vector3(0, 9, -1.9), p + Vector3(0, 9, 1.9), 0.035, 0.035, m.pijp, 10)
 	b.buis(p + Vector3(0, 8.2, 0), p + Vector3(-1.7, 10.2, 0), 0.035, 0.028, m.pijp, 10)
-	b.doos(p.x - 0.25, p.x + 0.25, 0.0, 0.12, p.z - 0.25, p.z + 0.25, m.beton)
+	var groen := TerreinMaterialen.std(Color(0.05, 0.20, 0.17), 0.6, 0.3)
+	var rood := TerreinMaterialen.std(Color(0.35, 0.08, 0.05), 0.7)
+	b.doos(p.x - 0.2, p.x + 0.2, 0.0, 0.05, p.z - 0.2, p.z + 0.2, groen)
+	for k in [-1.0, 1.0]:
+		b.doos(p.x - 0.09, p.x + 0.09, 0.05, 1.15, p.z + 0.14 * k - 0.02, p.z + 0.14 * k + 0.02, groen)
+		# toppenanten van de ra naar de top, en de vlaggenlijnen naar beneden
+		b.buis(p + Vector3(0, 9, 1.8 * k), p + Vector3(0, 11, 0), 0.006, 0.006, m.pijp, 5)
+		for r in [1.8, 1.0]:
+			b.buis(p + Vector3(0, 9, r * k), p + Vector3(0, 1.3, 0.12 * k), 0.006, 0.006, m.pijp, 5)
+	for y in [0.35, 1.0]:
+		b.buis(p + Vector3(0, y, -0.19), p + Vector3(0, y, 0.19), 0.025, 0.025, rood, 8)
 
 
 func _buren() -> void:

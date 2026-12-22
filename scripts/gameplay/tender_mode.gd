@@ -105,7 +105,7 @@ func _site() -> MaasgroepSite:
 
 
 ## De Mariner van de motorbok in de loods pakken: de RIB ligt daarna in het insteekhaventje
-## naast de drijvende steiger. Loop erheen en stap in met Enter.
+## langs de kade. Loop erheen en stap in met Enter.
 func launch_from_shed() -> void:
 	var site := _site()
 	if site == null or driving:

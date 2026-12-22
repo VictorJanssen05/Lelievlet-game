@@ -5,6 +5,8 @@ extends SleepBeeld
 const EIND := 1.6                 # m touw achter de laatste trekker
 
 var _pts: Array[Vector3] = []     # wereldpunten, van de kar landinwaarts
+var _oog_d := 0.0
+var _eerste := -1.0
 var _ds := PackedFloat32Array()   # d van elk punt
 
 
@@ -36,6 +38,8 @@ func lijn(h: HellingMode, bezet: bool, hand: float) -> void:
 			laatste = minf(laatste, h.plek(q["i"]).y)
 	_pts.clear()
 	_ds.clear()
+	_oog_d = oog.x
+	_eerste = eerste
 	# strak van het oog naar de eerste handen, dan op handhoogte langs iedereen, en het eind op de grond
 	for i in 13:
 		var t := i / 12.0
@@ -52,6 +56,21 @@ func lijn(h: HellingMode, bezet: bool, hand: float) -> void:
 
 
 func _punt(h: HellingMode, d: float, y: float) -> void:
-	var w := h.site.to_world(MaasgroepSite.SLIP_A, d)
+	var w := h.site.to_world(MaasgroepSite.SLIP_A + _opzij(d), d)
 	_pts.append(Vector3(w.x, maxf(y, MaasgroepSite.slip_h(d) + STRAAL + 0.015), w.y))
 	_ds.append(d)
+
+
+## Hoever het touw naast het hart van de rails ligt: van het sleepoog naar de trekkers, met een slag langs de vlaggenmast.
+func _opzij(d: float) -> float:
+	var a := HellingMode.NAAST * clampf(inverse_lerp(_oog_d, _eerste, d), 0.0, 1.0)
+	var mast := MaasgroepSite.VLAGGENMAST_D
+	if mast >= _oog_d or mast <= _eerste:
+		return a
+	var bij := maxf(0.17, HellingMode.NAAST * inverse_lerp(_oog_d, _eerste, mast))
+	return bij * clampf(inverse_lerp(_oog_d, mast, d), 0.0, 1.0) if d > mast \
+		else lerpf(bij, HellingMode.NAAST, clampf(inverse_lerp(mast, _eerste, d), 0.0, 1.0))
+
+
+func leeg() -> void:
+	_mesh.clear_surfaces()
