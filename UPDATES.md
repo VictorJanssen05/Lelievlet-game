@@ -35,7 +35,7 @@
 - **Physics-bevindingen uit `WP-1.2` (nog niet opgelost, kern niet aangeraakt):**
   - De 6-DOF-fysica kan **vastlopen (NaN)** bij ruime wind / voor de wind met een ver gevierde grootschoot (bv. TWA 150–160°, `sheet` 0,9–1,0, 4 Bft, zonder vlagen). Rond de AIC-herberekening van `sail_vlm.gd` schiet de zeilkracht in één stap van ~85 N naar ~6600 N en daarna naar oneindig. Lijkt een (bijna) singuliere VLM-matrix. Hoort bij de physics-eigenaar.
   - **Overstag gaan valt de vlet (bijna) stil:** ook met 1,8 m/s aanloop, vol roer en fok bak zakt de snelheid tot ~0,02 m/s. Het "Nu jij!"-criterium van M06 (> 1,0 kn tijdens de wending) is daardoor nu niet haalbaar.
-  - Bij TWA ~150° blijft de giek soms aan de **loefzijde** staan (by the lee), tot de schoot wordt ingehaald.
+  - Opgelost op 2026-12-22: de giek bleef bij TWA ~150° aan de loefzijde hangen, ook met de schoot binnen. Met een ver gevierde schoot hoort hij wel te blijven staan tot de wind aan de andere kant van het zeil komt.
 - **Zeilen strijken (toets 7 = grootzeil, 8 = fok):** `BoatPhysics` kent de inputs `"main_hoist"` / `"jib_hoist"` (1 = gehesen, 0 = gestreken, standaard 1). Wie eigen input-dicts bouwt (AI-vletten, demo's) hoeft niets te doen; wil je strijken, geef ze mee. In manoeuvre-JSON's kan het per stap in `hold_twa` / `set_trim`.
 - **Physics-bevinding:** een vlet glijdt in de fysica erg lang door. Na strijken op halve wind (3 Bft, zwaard op) zit er na een minuut nog ~0,45 m/s vooruit in; met zwaard neer vaart hij "voor top en takel" op de windvang van romp en tuig nog ~0,2 m/s vanuit stilstand. Hoort bij de physics-eigenaar.
 - **Voor Casper: zes parkoersen opnieuw afstellen op de nieuwe bootfysica** (gemeten op 2026-12-20, met `8c2fad4` van `main`). Ze mogen voorlopig kapot blijven en houden de download niet tegen. De bestanden staan in `data/courses/`, de stuurautomaat in `scripts/ai/course_autopilot.gd`. Dit gaat over wat de stuurautomaat haalt; met de hand is het niet nagevaren.
@@ -48,6 +48,26 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Na een gijp vlotter vieren (Victor, met Claude)
+- Net na een gijp loopt de grootschoot 6 seconden lang 3x zo snel uit als je hem viert (S). Zo gaat het zeil vlot van het midden naar buiten. Daarbuiten blijft het tempo gelijk, om fijn te kunnen trimmen. Je viert nog steeds zelf.
+- **Gemeten:** van het midden tot 60 graden uit in 0,7 s, dat was 1,9 s. De schoot hield het zeil tegen, niet de wind; de fysica is hiervoor niet veranderd.
+- Geldt bij zeilen en bij *Probeer zelf* in het Manoeuvre-Lab, niet voor de voorbeelden en de stuurautomaten.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/input/schoot_loop.gd`, `tests/test_schoot_loop.gd` (ook in de bouw); gewijzigd `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `tests/bouw.txt`, `tests/nacht.txt` (`test_manoeuvres` heeft geen bekende fouten meer).
+- **Getest (headless):** groen: `test_schoot_loop`, `test_sail`, `test_manoeuvres`, `test_manoeuvre_clearance`, `test_manoeuvre_lab`, `test_instructor_coach`, `test_pad`, `test_menu`, `test_walker`, `test_dock`, `test_boxpalen`, `test_net`. **Niet getest:** met de hand gevaren.
+- **Aandachtspunt:** tempo en duur staan bovenaan `schoot_loop.gd` (`NA_GIJP`, `NA_GIJP_S`).
+
+### 2026-12-22 — Gijpen klopt weer: zeilkracht de goede kant op als de wind van achter op het zeil komt (Victor, met Claude)
+- **Probleem:** in `test_manoeuvres` faalden vier controles (gijp, klapgijp, opstoppen, rechtdoor met vlagen). Die test zit niet in de bouw, dus het viel niet op.
+- **Fout in de fysica (`sail_vlm.gd`):** stroomt de wind van het achterlijk naar het voorlijk (net na de gijp, giek nog aan de oude kant), dan duwde de berekende kracht het zeil naar de wind toe. Met de schoot binnen sprong de giek daardoor terug naar loef. Nu telt in die stroming alleen de losgelaten stroming, en die duwt altijd van de wind af.
+- **Gemeten (schoot 0,15, koers draait 3 graden/s):** giek over bij TWA -160 graden, eerst pas bij -139.
+- **Fouten in de test:** de stuurman dempte de draaiing met het verkeerde teken (`- phys.r` is nu `+ phys.r`); de klapgijp-proef draait door tot -130 graden, want met de giek 58 graden uit komt de wind pas daar aan de andere kant; opstoppen gaat rustiger en net niet door de wind.
+- **M12 (lager wal):** steiger 23 cm opgeschoven (`offset_from_start`), want door de herstelde kracht raakte de boot hem net.
+- **Werkpakket:** `WP-1.2` en `WP-2.4` (nazorg).
+- **Bestanden:** `scripts/physics/sail_vlm.gd`, `tests/test_manoeuvres.gd`, `data/manoeuvres/m12_aanleggen_lager_wal.json`, `UPDATES.md`.
+- **Getest (headless):** groen: `test_manoeuvres` 33/33, `test_sail`, `test_manoeuvre_clearance`, `test_manoeuvre_lab`, `test_physics4`, `test_force_centres`, `test_vlm_solver_guards`, `test_weather_helm`, `test_strijken`, `test_roer_pompen`, `test_schouw`, `test_dock`, `test_course`, `test_fok_kant`, `test_explain` en `test_net` (los gedraaid; naast drie andere tests ging hij één keer fout, hij loopt in echte tijd). `test_tier1` (1 fout) en `test_tier2` (9) falen op `main` even vaak. **Niet getest:** met de hand gevaren of met beeld.
+- **Let op:** gaat de boeg bij opstoppen net door de wind, dan meldt `ManoeuvreDetector` een overstag in plaats van opstoppen. Dat is niet veranderd.
 
 ### 2026-12-23 — Nachtronde: de overgeslagen tests draaien elke nacht om 4 uur
 - **Door:** Victor (met Claude)

@@ -36,6 +36,7 @@ test_vloot 21
 test_vlet_dek 15
 test_schijnbare_wind 2
 test_roer_pompen 43
+test_schoot_loop 4
 test_naamfilter 2
 test_profiel 2
 test_schade 38

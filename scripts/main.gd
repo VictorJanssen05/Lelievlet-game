@@ -11,6 +11,7 @@ var env: EnvState
 var lake: LakeData
 var model: ModelData
 var phys: BoatPhysics
+var _schoot_loop := SchootLoop.new()
 ## 4-DOF physics (scripts/physics4/), on with: godot --path . -- --phys4. BoatPhysics then only shapes the cloth sails.
 var phys4: BoatPhysics4 = null
 var boat_builder: BoatBuilder
@@ -780,8 +781,9 @@ func _boot_toetsen(dt: float) -> void:
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
+	var vlot := _schoot_loop.factor(phys.boom, env.wind_from - phys.get_compass_heading(), dt)   # na een gijp
 	if Toetsen.ingedrukt("groot_vier"):
-		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.3, 0.0, 1.0)
+		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * SchootLoop.TEMPO * vlot, 0.0, 1.0)
 	input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
 	input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.45 * Pad.rem, 0.0, 1.0)
 	if Toetsen.ingedrukt("fok_aan"):
