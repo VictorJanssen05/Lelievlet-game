@@ -328,6 +328,8 @@ func _ready() -> void:
 		haven.zet_obstakels()
 		walker.haven = haven
 	if walker.enabled:
+		walker.vletten = VletDek.new()
+		walker.vletten.setup(self)
 		walker.start_on_jetty()   # you start on the jetty, the boat moored alongside
 		tender = TenderMode.new()
 		add_child(tender)
