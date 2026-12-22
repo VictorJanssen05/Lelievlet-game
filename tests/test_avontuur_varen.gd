@@ -114,7 +114,7 @@ func _run() -> void:
 	w._to_foot(Vector3(spot.x, float(su["h"]), spot.z), 0.0)
 	await _wait(3)
 	var tip: String = m.tender.prompts.current_text()
-	_assert(tip.ends_with("Loop over de loopplank aan boord van de Avontuur") and a.lopen.plank.visible, "aanwijzing bij de loopplank: %s" % tip)
+	_assert(not tip.contains("loopplank") and a.lopen.plank.visible, "loopplank ligt er, zonder aanwijzing: '%s'" % tip)
 	_assert(await _loop(m, -6.33, br - 0.4), "over de loopplank op het gangboord (%.2f boven water)" % _lok(m).y)
 	_assert(a.lopen.aan_boord and absf(_lok(m).y - AvontuurBuilder.dek(AvontuurBuilder.s_van(-6.33))) < 0.1, "je staat op het dek van de Avontuur")
 	await _loop(m, -6.33, 1.62)

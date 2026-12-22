@@ -48,6 +48,11 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Geen aanwijzing meer bij de loopplank van de Avontuur (Casper, met Claude)
+- **Wat:** de zwevende tekst "W: Loop over de loopplank aan boord van de Avontuur" is weg op verzoek van Casper; de loopplank ligt er nog gewoon. De aanwijzingen bij de deur (E) en het stuurwiel (Enter) blijven.
+- **Werkpakket:** buiten de WP's. **Bestanden:** `scripts/gameplay/avontuur_lopen.gd`, `tests/test_avontuur_varen.gd`.
+- **Getest:** `test_avontuur_varen`, `test_vloot` groen.
+
 ### 2026-12-22 — Ook gave verf schuren en opnieuw verven (Casper, met Claude)
 - **Oorzaak:** bij het klussen deed de linkermuisknop niets als je vlet geen schram had.
 - **Nu:** met schuurpapier open je overal op de rode, gele of beige verf een plek, ook op de spiegel. Alleen waar je schuurt gaat de glans eraf. Daarna dezelfde stappen: wassen, spoelen, drogen, verven. Hooguit zes open plekken per vlet.
