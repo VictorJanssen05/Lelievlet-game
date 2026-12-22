@@ -17,6 +17,7 @@ var _tip: Label
 var _t := 0.0
 var _ribs := {}                 # id -> {node, model, zeiler, label}
 var _wie_waar := []
+var passen: NetPassen           # de persoonlijke vletten: naam, nummer, kleur en schade
 var voet: NetVoet               # te voet: jij naar de anderen, en de anderen in beeld
 ## Race (soort "race"): boeien en startlijn, en een bordje met aftellen, volgend doel en uitslag.
 var _props: CourseProps = null
@@ -57,8 +58,11 @@ func setup(m: Node, c: NetClient) -> void:
 	add_child(voet)
 	voet.setup(self)
 	net.mislukt.connect(_weg)
+	passen = NetPassen.new()
+	add_child(passen)
 	_bouw_lijst()
 	_vloot_bijwerken()
+	passen.setup(self)
 	main.hud.minimap.overlay_cb = _teken_kaart
 	if net.soort == "race":
 		_props = CourseProps.new()
@@ -71,6 +75,8 @@ func setup(m: Node, c: NetClient) -> void:
 
 func _exit_tree() -> void:
 	main.env.gust_enabled = true
+	Vloot.samen = 0
+	Vloot.passen = {}
 	net.stop()
 
 
@@ -174,6 +180,7 @@ func _vloot_bijwerken() -> void:
 		elif net.boot_van(id) != vloot[id]["boot"]:
 			vloot[id]["boot"] = net.boot_van(id)
 			_bouwer(id).restyle(vloot[id], _opties_van(id))
+			passen.zet(id)
 	for id: int in net.spelers:
 		if id == net.mijn_id or vloot.has(id):
 			continue
@@ -196,6 +203,18 @@ func _vloot_bijwerken() -> void:
 		b["group"].tree_exiting.connect(l.queue_free)
 		vloot[id] = {"groep": b["group"], "parts": b["parts"], "st": {}, "label": l, "plek": int(s["plek"]),
 			"group": b["group"], "soort": net.soort_van(id), "boot": net.boot_van(id)}      # "group": zo heet hij voor BoatBuilder.restyle
+		if passen.net != null:
+			passen.zet(id)
+
+
+## Sta je naast de persoonlijke vlet waar een ander mee vaart?
+func naast(p: Vector3) -> bool:
+	for id: int in vloot:
+		if net.passen.has(int(vloot[id]["boot"])) and (vloot[id]["groep"] as Node3D).visible:
+			var q := (vloot[id]["groep"] as Node3D).global_transform.affine_inverse() * p
+			if absf(q.y) < 2.0 and Vector2(maxf(0.0, absf(q.x) - 2.3), q.z).length() < VlootHaven.BOARD_R:
+				return true
+	return false
 
 
 func _bouwer(id: int) -> BoatBuilder:
@@ -254,6 +273,7 @@ func toon(dt: float) -> void:
 		v["label"].position = g.transform * Vector3(0.6, 7.0, 0.0)
 	_toon_ribs(dt, cam)
 	voet.toon(dt, cam)
+	passen.update(dt)
 	if _props != null:
 		_props.update_props(env, env.sim_time)
 		_toon_race()

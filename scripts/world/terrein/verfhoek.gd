@@ -17,6 +17,8 @@ const PLEK := {
 	"p150": Vector3(-0.44, BANK_H, -0.58), "p240": Vector3(-0.44, BANK_H, -0.36),
 	"ammonia": Vector3(-0.40, BANK_H, -0.12), "water": Vector3(-0.64, 0.0, 0.06),
 	"rood": Vector3(-0.34, 1.10, 0.50), "geel": Vector3(-0.34, 1.10, 0.76), "beige": Vector3(-0.34, 1.10, 1.02),
+	"grond": Vector3(-0.30, BANK_H, 0.13), "hamer": Vector3(-0.66, BANK_H, -0.47), "brander": Vector3(-0.28, 0.0, -0.80),
+	"lak": Vector3(-0.38, 0.63, 0.76),
 }
 
 var spullen := {}                 # id -> Node3D
@@ -153,6 +155,20 @@ static func maak_spul(id: String) -> Node3D:
 			b.buis(Vector3(0, 0.16, 0), Vector3(0, 0.1675, 0), 0.066, 0.066, TerreinMaterialen.std(kl, 0.08), 24)
 			_beugel(b, 0.0765, 0.14, staal)
 			_tekst(g, KlusSpullen.kort(id).to_upper(), Vector3(-0.079, 0.112, 0), 0.0005, Color(0.1, 0.1, 0.12), false)
+		"brander":      # gasfles met de brander aan de slang eroverheen
+			var blauw := TerreinMaterialen.std(kl, 0.45, 0.2)
+			var zwart := TerreinMaterialen.std(Color(0.06, 0.06, 0.07), 0.7)
+			b.buis(Vector3.ZERO, Vector3(0, 0.34, 0), 0.115, 0.115, blauw, 22)
+			b.buis(Vector3(0, 0.34, 0), Vector3(0, 0.40, 0), 0.115, 0.045, blauw, 22)
+			b.buis(Vector3(0, 0.40, 0), Vector3(0, 0.45, 0), 0.022, 0.022, staal, 12)
+			b.buis(Vector3(-0.05, 0.44, 0), Vector3(0.05, 0.44, 0), 0.012, 0.012, zwart, 10)
+			b.buis(Vector3(-0.13, 0.12, 0.02), Vector3(-0.13, 0.38, 0.02), 0.013, 0.013, zwart, 10)
+			b.buis(Vector3(-0.13, 0.38, 0.02), Vector3(-0.13, 0.52, 0.02), 0.007, 0.007, staal, 8)
+			b.buis(Vector3(-0.13, 0.52, 0.02), Vector3(-0.13, 0.58, 0.02), 0.018, 0.020, staal, 12)
+		"hamer":
+			b.buis(Vector3(-0.13, 0.016, 0), Vector3(0.13, 0.016, 0), 0.011, 0.013, TerreinMaterialen.std(Color(0.62, 0.40, 0.17), 0.45), 12)
+			b.buis(Vector3(0.12, 0.018, -0.055), Vector3(0.12, 0.018, 0.055), 0.017, 0.017, staal, 16)
+			b.buis(Vector3(0.12, 0.018, 0.045), Vector3(0.12, 0.018, 0.062), 0.024, 0.024, staal, 16)
 	b.klaar(g)
 	return g
 
@@ -180,7 +196,7 @@ static func _tekst(g: Node3D, t: String, p: Vector3, maat: float, kleur: Color, 
 
 ## Wereldplek van een ding (het midden, voor het vizier).
 func plek_van(id: String) -> Vector3:
-	return to_global(PLEK[id] + Vector3(0, {"schuur": 0.01, "sop": 0.13, "water": 0.2, "verf": 0.09}[KlusSpullen.soort(id)], 0))
+	return to_global(PLEK[id] + Vector3(0, {"schuur": 0.01, "sop": 0.13, "water": 0.2, "verf": 0.09, "hamer": 0.02, "brander": 0.30}[KlusSpullen.soort(id)], 0))
 
 
 func ligt_er(id: String) -> bool:

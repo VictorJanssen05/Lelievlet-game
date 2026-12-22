@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 9
+const VERSIE := 10
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -19,8 +19,10 @@ const MAX_BERICHT := 4096          # bytes; alles wat groter is wordt weggegooid
 
 ## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT, LOPER, AVONTUUR. Server -> speler: de rest.
 ## LOPER = waar je loopt en hoe je vlet ligt, AVONTUUR = de Avontuur die jij stuurt, LOS = de RIB's, de lopers, de
-## botenkar en de Avontuur, VLOOT = wie welke boot heeft en waar de rest ligt, LIGPLAATS = daar ligt jouw boot nu.
-enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING, LOPER, AVONTUUR, LOS, VLOOT, LIGPLAATS }
+## botenkar en de Avontuur, VLOOT = wie welke boot heeft en waar de rest ligt, LIGPLAATS = daar ligt jouw boot nu,
+## PAS = de persoonlijke vlet op een plek in de vloot (naam, nummer, kleur en alle schade; zonder naam: weer van de club),
+## SCHADE = alleen wat er door een botsing bij kwam.
+enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING, LOPER, AVONTUUR, LOS, VLOOT, LIGPLAATS, PAS, SCHADE }
 
 const KANAAL_VAST := 0             # moet aankomen, op volgorde
 const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo
@@ -46,12 +48,12 @@ const RIB_BYTES := 73
 ## LOPER: [soort u8][nr u16][vlaggen u8][plek in de loods s8][houding u8][schip u8][getallen f32]
 const LOPER_VLAG := ["te_voet", "vast", "droog", "kaal", "kar", "kar_vrij"]
 const LOPER_GETAL := ["x", "y", "z", "yaw", "speed", "mx", "mz", "mh", "px", "py", "pz", "pyaw", "ppitch", "pphi", "ka", "kd", "kh"]
-const HOUDINGEN := ["stand", "walk", "run", "swim", "jump", "land", "wave", "trek", "duw"]
+const HOUDINGEN := ["stand", "walk", "run", "swim", "jump", "land", "wave", "trek", "duw", "buk"]
 enum { SCHIP_GEEN, SCHIP_THOR, SCHIP_AVONTUUR }     # dan zijn x, y, z en yaw ten opzichte van dat schip
 const LOPER_BYTES := 26            # in een LOS: [id s32, houding u8, schip u8, x y z yaw speed f32]
 
 const AVONTUUR_GETAL := ["x", "z", "yaw", "u", "v", "heave", "roll", "pitch", "rudder", "lever", "rpm", "hut_f"]
-const AVONTUUR_BYTES := 49         # [vlaggen u8: motor, trossen vast][getallen f32]
+const AVONTUUR_BYTES := 49         # [vlaggen u8: motor, ligt vast, vier landvasten][getallen f32]
 
 
 ## De klok van server, spelers en nagebootste lijn. Altijd echte tijd; alleen test_net laat hem langzamer lopen op een
@@ -368,7 +370,7 @@ static func lees_loper(b: PackedByteArray) -> Dictionary:
 
 
 static func pak_avontuur(s: Dictionary) -> PackedByteArray:
-	var b := PackedByteArray([int(bool(s["motor"])) | (int(bool(s["vast"])) << 1)])
+	var b := PackedByteArray([int(bool(s["motor"])) | (int(bool(s["vast"])) << 1) | (int(s["lijnen"]) << 2)])
 	b.append_array(PackedFloat32Array(AVONTUUR_GETAL.map(func(n: String) -> float: return float(s[n]))).to_byte_array())
 	return b
 
@@ -376,13 +378,13 @@ static func pak_avontuur(s: Dictionary) -> PackedByteArray:
 static func lees_avontuur(b: PackedByteArray, o: int) -> Dictionary:
 	if b.size() < o + AVONTUUR_BYTES:
 		return {}
-	var s := {"motor": bool(b.decode_u8(o) & 1), "vast": bool(b.decode_u8(o) & 2)}
+	var s := {"motor": bool(b.decode_u8(o) & 1), "vast": bool(b.decode_u8(o) & 2), "lijnen": (b.decode_u8(o) >> 2) & 15}
 	return s if _getallen(b, o + 1, AVONTUUR_GETAL, s) else {}
 
 
-## De Avontuur als losse getallen; hut_f en vast horen bij WachtschipMode.
-static func avontuur_stand_van(a: WachtschipPhysics, vast: bool) -> Dictionary:
-	var s := {"x": a.pos.x, "z": a.pos.z, "motor": a.running, "vast": vast}
+## De Avontuur als losse getallen. vast = hij ligt helemaal stil, lijnen = een bit per landvast (AvontuurLijnen).
+static func avontuur_stand_van(a: WachtschipPhysics, vast: bool, lijnen: int) -> Dictionary:
+	var s := {"x": a.pos.x, "z": a.pos.z, "motor": a.running, "vast": vast, "lijnen": lijnen}
 	for n: String in AVONTUUR_GETAL.slice(2):
 		s[n] = a.get(n)
 	return s

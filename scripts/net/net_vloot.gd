@@ -25,11 +25,12 @@ func naar_huis() -> void:
 	anders = true
 
 
-## Een speler komt binnen: zijn eigen boot als die er nog ligt, anders een andere vlet.
-func geef(id: int, wens: int) -> void:
+## Een speler komt binnen: zijn eigen boot als die er nog ligt, anders een andere vlet. persoonlijk = plekken met de
+## eigen vlet van een ander: die geven we niet weg, ook al zit de eigenaar er nu niet in.
+func geef(id: int, wens: int, persoonlijk: Array = []) -> void:
 	var keus := [wens] + range(Vloot.BOTEN.size()).filter(func(i: int) -> bool: return Vloot.soort(i) == BootType.VLET and i != Vloot.IN_LOODS) + [Vloot.IN_LOODS]
 	for i: int in keus:
-		if liggers.has(i) and Vloot.soort(i) == BootType.VLET:
+		if liggers.has(i) and not i in persoonlijk and Vloot.soort(i) == BootType.VLET:
 			van[id] = i
 			liggers.erase(i)
 			anders = true

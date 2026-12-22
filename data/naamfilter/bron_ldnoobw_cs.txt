@@ -1,0 +1,44 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+bordel
+buzna
+chcanky
+chuj
+cumet
+curak
+debil
+do pice
+do prdele
+drstka
+drzka
+flundra
+hajzl
+hovno
+jebat
+kokot
+kokotina
+konomrd
+kunda
+kurva
+mamrd
+mrdat
+mrdka
+mrdnik
+oslosoust
+pichat
+picus
+pizda
+prcat
+prdel
+prdelka
+soustat
+sracka
+srat
+sulin
+vypicenec
+zkurvit
+zkurvysyn
+zmrd
+zrat

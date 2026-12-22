@@ -1,0 +1,19 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+bosserov
+cock
+fisse
+fissehar
+fuck
+hestepik
+kussekryller
+lort
+luder
+pikhar
+pikslugeri
+piksutteri
+rovhul
+rovskaeg
+rovspraeke

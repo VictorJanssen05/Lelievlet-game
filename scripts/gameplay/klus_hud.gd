@@ -1,6 +1,6 @@
 class_name KlusHud
 extends CanvasLayer
-## Beeld bij het klussen: een vizier, onderin een riem met de negen spullen (cijfertoets 1-9) en daarboven wat de plek
+## Beeld bij het klussen: een vizier, onderin een riem met de tien spullen (cijfertoets 1-9 en 0) en daarboven wat de plek
 ## waar je naar kijkt nu nodig heeft, met de stappen en een voortgangsbalk.
 
 const GOUD := Color(1.0, 0.82, 0.36)
@@ -82,7 +82,7 @@ func _init() -> void:
 	for i in KlusSpullen.LIJST.size():
 		var id := KlusSpullen.LIJST[i]
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(76, 0)
+		p.custom_minimum_size = Vector2(70, 0)
 		var sb := InstelRegels.vak(Color(0.05, 0.07, 0.10, 0.80), 8, 6)
 		p.add_theme_stylebox_override("panel", sb)
 		var v := VBoxContainer.new()
@@ -92,7 +92,7 @@ func _init() -> void:
 		chip.color = KlusSpullen.kleur(id)
 		chip.custom_minimum_size = Vector2(0, 8)
 		v.add_child(chip)
-		var l := InstelRegels.tekst("%d  %s" % [i + 1, KlusSpullen.kort(id)], 13)
+		var l := InstelRegels.tekst("%s  %s" % [OS.get_keycode_string(KlusSpullen.TOETSEN[i]).replace("Minus", "-").replace("Equal", "=").replace("Backspace", "Bksp"), KlusSpullen.kort(id)], 13)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		riem.add_child(p)
@@ -125,6 +125,10 @@ func tip_tekst() -> String:
 	return _tip.text if _tip_t > 0.0 else ""
 
 
+## Wat er nu met een deuk moet gebeuren; die gaat vóór de verf. warm = hoe heet het staal is (0..1), onder 0 = hier zit geen deuk.
+var deuk_warm := -1.0
+
+
 ## plek = de KlusPlek onder het vizier (of null); aan = tekst bij iets dat je kunt pakken.
 func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: String, mag: String, over: int, naam := "") -> void:
 	_tip_t -= dt
@@ -135,16 +139,30 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 	var nodig: Array[String] = []
 	if plek != null:
 		nodig = plek.nodig()
+	if deuk_warm >= 0.0:
+		nodig.assign(["hamer" if deuk_warm >= BootSchade.HEET else "brander"])
 	for id: String in _vakken:
 		var v: Array = _vakken[id]
 		var sb: StyleBoxFlat = v[1]
 		(v[0] as Control).modulate.a = 1.0 if heb.has(id) else 0.38
 		sb.set_border_width_all(2)
 		sb.border_color = Color.WHITE if id == nu else (GOUD if nodig.has(id) else Color(1, 1, 1, 0.0))
-	_paneel.visible = plek != null
+	_paneel.visible = plek != null or deuk_warm >= 0.0
 	_kleur = Color.WHITE
 	_deel = 0.0
-	if plek != null:
+	if deuk_warm >= 0.0:
+		var heet := deuk_warm >= BootSchade.HEET
+		_titel.text = "Klop de deuk eruit met de hamer, zolang het staal heet is" if heet else "Hier zit een deuk. Stook het staal eerst heet met de gasbrander"
+		_balk.value = deuk_warm
+		_balk_vak.bg_color = Color(1.0, 0.45, 0.1)
+		_kleur = GROEN if nodig.has(nu) else GOUD
+		_deel = deuk_warm
+		for i in _stappen.size():
+			_stappen[i].visible = i < 3
+			if i < 3:
+				_stappen[i].text = ["Heet stoken", "Uitkloppen", "Daarna schuren en verven"][i]
+				_stappen[i].modulate = Color.WHITE if i == int(heet) else Color(1, 1, 1, 0.45)
+	elif plek != null:
 		_titel.text = plek.opdracht()
 		var f := plek.voortgang()
 		_balk.value = f
@@ -153,20 +171,23 @@ func update(dt: float, heb: Array[String], nu: String, plek: KlusPlek, aan: Stri
 		_kleur = GROEN if nodig.has(nu) or klaar else GOUD
 		_deel = f
 		for i in _stappen.size():
-			_stappen[i].text = ("✓ " if i < plek.stap else "") + str(KlusPlek.NAMEN[i])
-			_stappen[i].modulate = GROEN if i < plek.stap else (Color.WHITE if i == plek.stap else Color(1, 1, 1, 0.45))
+			var nu_stap: int = KlusPlek.Stap.VERVEN if plek.stap == KlusPlek.Stap.GRONDEN else plek.stap
+			var stapnaam := plek.naam(KlusPlek.Stap.GRONDEN if i == KlusPlek.Stap.VERVEN and plek.stap == KlusPlek.Stap.GRONDEN else i)
+			_stappen[i].text = ("✓ " if i < nu_stap else "") + stapnaam
+			_stappen[i].visible = stapnaam != ""
+			_stappen[i].modulate = GROEN if i < nu_stap else (Color.WHITE if i == nu_stap else Color(1, 1, 1, 0.45))
 	elif aan != "":
 		_kleur = GOUD
 	_vizier.queue_redraw()
 	if Pad.actief:
-		_uitleg.text = "%s = klussen · %s = pakken · %s / %s = ander gereedschap · %s = vlet omdraaien · %s = stoppen" % [Pad.naam(Pad.TRIGGER_R),
-			Pad.naam(JOY_BUTTON_X), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_Y), Pad.naam(JOY_BUTTON_B)]
+		_uitleg.text = "%s = klussen · %s = pakken · %s / %s = ander gereedschap · %s = vlet omdraaien · %s = bukken · %s = stoppen" % [Pad.naam(Pad.TRIGGER_R),
+			Pad.naam(JOY_BUTTON_X), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_Y), Pad.naam(Pad.TRIGGER_L), Pad.naam(JOY_BUTTON_B)]
 	else:
-		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of 1-9 = ander gereedschap · F = vlet omdraaien · %s = stoppen" % [
-			Toetsen.naam("gebruiken"), Toetsen.naam("instappen")]
+		_uitleg.text = "Linkermuisknop vasthouden = klussen · %s = pakken · scrollen of cijfers = ander gereedschap · %s = bukken · F = vlet omdraaien · %s = stoppen" % [
+			Toetsen.naam("gebruiken"), Toetsen.naam("bukken"), Toetsen.naam("instappen")]
 	if mag != "":
 		_uitleg.text = mag + "\n" + _uitleg.text
 	elif over == 0:
-		_uitleg.text = "De %s is gaaf. Je kunt wel elk stuk opschuren en opnieuw verven.\n" % naam + _uitleg.text
+		_uitleg.text = "De %s is gaaf. Je kunt wel elk stuk opschuren en opnieuw %s.\n" % [naam, "lakken" if naam in LoodsHout.NAMEN else "verven"] + _uitleg.text
 	else:
-		_uitleg.text = "%s: nog %d %s te repareren\n" % [naam, over, "plek" if over == 1 else "plekken"] + _uitleg.text
+		_uitleg.text = "%s: nog %d %s te repareren\n" % [naam.left(1).to_upper() + naam.substr(1), over, "plek" if over == 1 else "plekken"] + _uitleg.text

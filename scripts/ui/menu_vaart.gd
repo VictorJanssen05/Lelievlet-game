@@ -93,10 +93,142 @@ func bouw(laden: Laadscherm) -> void:
 	add_child(boat.group)
 	await Laadscherm.adem()
 	await laden.stap(5, 10, "Oevers opbouwen")
-	var shore := WorldBuilder.new()
-	add_child(shore)
+	_shore = WorldBuilder.new()
+	add_child(_shore)
 	await Laadscherm.adem()
-	await shore.build_all(env, lake, builder, true, laden.stap.bind(6, 10, "Bomen en gebouwen plaatsen"))
+	await _shore.build_all(env, lake, builder, true, laden.stap.bind(6, 10, "Bomen en gebouwen plaatsen"))
+
+
+# ------------------------------------------------------------------ Mijn Vlet: dezelfde boot, stil aan de steiger
+const KIJK := {      # kijkpunt in de boot, richting (rad, 0 = van voren, + = stuurboord), hoogte en afstand
+	"": [Vector3(0.0, 1.7, 0.0), -2.15, 0.10, 11.5],
+	"naam": [Vector3(1.75, 0.50, -0.4), -0.95, 0.12, 3.6],
+	"nummer": [Vector3(-0.7, 3.6, 0.0), -1.75, 0.02, 7.2],
+	"beslag": [Vector3(-0.2, 1.45, 0.0), -1.8, 0.16, 3.1],
+}
+var ligt := false
+var _klank: HavenKlank
+var _haven_klaar := false
+var _shore: WorldBuilder
+var _plek := {}
+var _wind_was := []
+var _kijk := ["", Vector3.ZERO, 0.0, 0.0, 0.0]      # waar de camera nu is
+var _doel := []
+var _zelf := 0.0                                     # s sinds je zelf aan de camera draaide
+
+
+## De boot aan de steiger van het clubhuis leggen (of weer laten varen).
+func aan_steiger(ja: bool) -> void:
+	if ja == ligt:
+		return
+	ligt = ja
+	_geluid()
+	water.clear_wake()
+	if not ja:
+		env.wind_base_from = _wind_was[0]
+		env.wind_speed = _wind_was[1]
+		phys.reset_state(START.x, START.z, COURSE)
+		phys.u = 2.45
+	else:
+		if not _haven_klaar:
+			_haven_klaar = true
+			_shore._build_marina()
+			_shore.site_builder.details.zonder_lijnen()
+		var b: Dictionary = _shore.site.vloot_berth(Vloot.gekozen())
+		_plek = VlootHaven.plek_box(_shore.site, b)
+		_wind_was = [env.wind_base_from, env.wind_speed]
+		env.wind_base_from = float(_plek["hdg"]) + 0.10      # kop in de wind: de zeilen killen zachtjes
+		env.wind_speed = 2.6
+		phys.reset_state(_plek["x"], _plek["z"], _plek["hdg"])
+		kijk_naar("", true)
+	env.wind_from = env.wind_base_from
+	lake.rebuild_fetch(env.wind_base_from)
+	env.rebuild_waves()
+	water.sync_wave_uniforms()
+	for c: Dictionary in boat.parts.get("crew", []):
+		(c["node"] as Node3D).visible = not ja
+	if ja:
+		toon_schade()
+
+
+## Zacht kabbelen, wind en vogels, zolang je aan de steiger kijkt.
+func _geluid() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if not ligt and _klank != null:
+		_klank.queue_free()
+		_klank = null
+	elif ligt and _klank == null:
+		_klank = HavenKlank.new()
+		add_child(_klank)
+
+
+func toon_schade() -> void:
+	var v := SpelerProfiel.vlet()
+	if not v.is_empty():
+		SchadeVel.zet(boat.group, v)
+		SchadeVel.vuil(boat.group, v["vuil"])
+
+
+func restyle(o: Dictionary) -> void:
+	builder.restyle(boat, o)
+
+
+func kijk_naar(wat: String, meteen := false) -> void:
+	_doel = KIJK.get(wat, KIJK[""]).duplicate()
+	_zelf = 0.0
+	if meteen:
+		_kijk = [wat] + _doel
+
+
+func draai(d: Vector2) -> void:
+	_doel[1] = float(_doel[1]) - d.x
+	_doel[2] = clampf(float(_doel[2]) + d.y, -0.03, 1.2)
+	_zelf = 1.0
+
+
+func zoom(f: float) -> void:
+	_doel[3] = clampf(float(_doel[3]) * f, 2.4, 16.0)
+	_zelf = 1.0
+
+
+func _lig(dt: float) -> void:
+	var los := trim.duplicate()
+	los["sheet"] = 0.32
+	los["jib_sheet"] = 0.42
+	los["crew_count"] = 0
+	for i in roundi(dt / STEP):
+		phys.step(los, env, lake, STEP)
+		env.sim_time += STEP
+		phys.pos.x = lerpf(phys.pos.x, _plek["x"], 0.05)      # de landvasten
+		phys.pos.z = lerpf(phys.pos.z, _plek["z"], 0.05)
+		phys.yaw = lerp_angle(phys.yaw, PI * 0.5 - float(_plek["hdg"]), 0.05)
+		phys.u *= 0.96; phys.v *= 0.96; phys.r *= 0.96
+	var t := env.sim_time
+	opacity = 1.0
+	boat.group.transform = phys.get_boat_transform()
+	light.update(dt, env, water, 1)
+	builder.set_sun_direction(light.direction)
+	builder.pose_boat_fsi(boat.parts, phys, t, false, false)
+	for c: Dictionary in boat.parts.get("crew", []):
+		(c["node"] as Node3D).visible = false
+	sun.look_at_from_position(phys.pos + light.direction * 40, phys.pos, Vector3.UP)
+	if _zelf == 0.0:      # rustig heen en weer om de boot
+		_doel[1] = float(_doel[1]) + dt * 0.022 * cos(t * 0.13)
+	var k := 1.0 - exp(-dt * (2.0 if _zelf == 0.0 else 9.0))
+	_kijk[1] = (_kijk[1] as Vector3).lerp(_doel[0], k)
+	for i in [2, 3, 4]:
+		_kijk[i] = lerpf(_kijk[i], _doel[i - 1], k)
+	var basis_b := Basis(Vector3.UP, PI * 0.5 - float(_plek["hdg"]))
+	var target: Vector3 = Vector3(phys.pos.x, 0.0, phys.pos.z) + basis_b * (_kijk[1] as Vector3)
+	var a := float(_kijk[2])
+	var h := float(_kijk[3])
+	var ver: float = float(_kijk[4]) * maxf(1.0, 1.05 / get_viewport().get_visible_rect().size.aspect())
+	var eye := target + basis_b * Vector3(cos(a) * cos(h), sin(h), sin(a) * cos(h)) * ver
+	eye.y = maxf(eye.y, 0.45)
+	camera.look_at_from_position(eye, target, Vector3.UP)
+	var bow := phys.get_forward_xz()
+	water.update_water(eye, phys.pos, Vector2(bow.x, bow.z), 0.0, 0.0, 0.0, dt, camera)
 
 
 func schedule_water(draw: bool) -> void:
@@ -108,6 +240,9 @@ func schedule_water(draw: bool) -> void:
 
 
 func advance(dt: float) -> void:
+	if ligt:
+		_lig(dt)
+		return
 	# De schipper houdt koers. De bestaande solver verzorgt zeildruk, helling en beweging.
 	for i in roundi(dt / STEP):
 		phys.yaw = PI * 0.5 - COURSE

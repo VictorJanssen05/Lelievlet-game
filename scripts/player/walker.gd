@@ -12,6 +12,8 @@ const WALK_V := 3.4             # m/s, bewust 2x een echte wandelpas: het terrei
 const RUN_V := 7.2              # rennen blijft ruim 2x zo snel als lopen
 const SWIM_V := 0.9
 const BOARD_R := 3.0
+const BUK_V := 0.5              # zoveel langzamer loop je gebukt
+const BUK_Z := 0.82             # m die je ogen zakken als je bukt
 const LIJF_R := 0.25       # m, je lijf in het water: zover blijf je van een romp
 const PIER_DECK := MaasgroepSite.JETTY_H
 
@@ -40,6 +42,7 @@ var schepen: Array = []
 var vletten: VletDek = null      # op de afgemeerde vletten staan en lopen
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
+var buk := 0.0                  # 0 = rechtop, 1 = diep gebukt (Ctrl vasthouden)
 var t := 0.0
 var houding := "stand"        # wat je poppetje doet; samen zeilen zien de anderen dat ook
 
@@ -184,7 +187,7 @@ func op_steiger(w: Vector2) -> void:
 	var langs := -site.u   # gezicht langs de steiger naar de kade, de vloot links of rechts van je
 	_to_foot(Vector3(w.x, PIER_DECK, w.y), atan2(langs.x, -langs.y))
 	if main.hud != null and main.hud.has_method("flash_tip"):
-		main.hud.flash_tip("Je staat op de steiger bij de vloot. Je kunt in elke vlet en schouw stappen: loop erheen (WASD, Shift = rennen, spatie = springen) en druk op Enter.")
+		main.hud.flash_tip("Je staat op de steiger bij de vloot. Je kunt in elke vlet en schouw stappen: loop erheen (WASD, Shift = rennen, spatie = springen, Ctrl = bukken) en druk op Enter.")
 
 
 func _to_foot(pos: Vector3, heading: float) -> void:
@@ -210,10 +213,10 @@ func instap() -> Dictionary:
 	var k := haven.naast(p) if haven != null and moor != null else -1
 	if k >= 0 and haven.afstand(k, p) < af:
 		var l: Dictionary = haven.liggers[k]
-		return {"k": k, "naam": Vloot.BOTEN[int(l["i"])]["naam"], "pos": (l["group"] as Node3D).position,
+		return {"k": k, "naam": Vloot.naam(int(l["i"])), "pos": (l["group"] as Node3D).position,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"]), l["soort"]))}
 	if af < BOARD_R:
-		return {"k": -1, "naam": Vloot.BOTEN[haven.mijn]["naam"] if haven != null else "boot", "pos": ph.pos,
+		return {"k": -1, "naam": Vloot.naam(haven.mijn) if haven != null else "boot", "pos": ph.pos,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading(), ph.soort))}
 	return {}
 
@@ -233,10 +236,19 @@ func toggle_board() -> void:
 		main.hud.flash_tip("Je vlet staat op de kar. " + ("Laat hem eerst te water of zet hem in de loods." if helling.droog else "Haal hem daar eerst af, dan kun je een andere vlet nemen."), 4.0)
 		return
 	var s := instap()
+	if s.is_empty() and main.get("net_spel") != null and main.net_spel.naast(p):
+		main.hud.flash_tip(Vloot.VAN_ANDER, 4.0)
+		return
+	if s.is_empty() and moor == null and haven != null and haven.naast(p) >= 0:
+		main.hud.flash_tip("Je eigen boot ligt nog los. Leg hem eerst vast (%s), dan kun je een andere nemen." % Toetsen.naam("losgooien"), 5.0)
+		return
 	if s.is_empty():
 		main.hud.flash_tip("Loop eerst naar een vlet of schouw (Enter = instappen).")
 		return
 	if int(s["k"]) >= 0:
+		if not Vloot.mag_in(int(haven.liggers[int(s["k"])]["i"])):
+			main.hud.flash_tip(Vloot.VAN_ANDER, 4.0)
+			return
 		if main.get("phys4") != null and Vloot.soort(int(haven.liggers[int(s["k"])]["i"])) != main.phys.soort:
 			main.hud.flash_tip("Met de 4-DOF-testfysica kun je alleen in een vlet stappen.", 4.0)
 			return
@@ -246,12 +258,13 @@ func toggle_board() -> void:
 
 func _board() -> void:
 	on_foot = false
+	buk = 0.0
 	sailor.visible = false
 	main.input_state["sheet"] = 0.55
 	main.input_state["jib_sheet"] = 0.5
 	main.cam_dist = 12.0
 	if moor != null:
-		var naam: String = Vloot.BOTEN[haven.mijn]["naam"] if haven != null else "je boot"
+		var naam: String = Vloot.naam(haven.mijn) if haven != null else "je boot"
 		main.hud.flash_tip("Aan boord van de %s. 9 = losgooien, dan wrikken met W (A/D sturen). Hijs de zeilen met 7 (grootzeil) en 8 (fok)." % naam, 8.0)
 	else:
 		main.hud.flash_tip("Aan boord! Enter: uitstappen bij de steiger of de kant.")
@@ -259,10 +272,16 @@ func _board() -> void:
 
 ## 9: losgooien (de lijnen los, je drijft vrij) of weer vastmaken als je stil naast een steiger of de kant ligt.
 func losgooien() -> void:
-	if not enabled or on_foot:
+	if not enabled:
 		return
 	var ph = main.phys
-	if moor != null:
+	if on_foot:
+		if moor == null and _boat_dist() > BOARD_R + 1.0:
+			main.hud.flash_tip("Je boot is afgedreven. Zwem erheen of haal hem op met de RIB. In het menu brengt Terug naar de steiger hem ook terug.", 6.0)
+			return
+		if moor != null:
+			return
+	elif moor != null:
 		moor = null
 		var gestreken := float(main.input_state["main_hoist"]) < 0.5 and float(main.input_state["jib_hoist"]) < 0.5
 		main.hud.flash_tip("Los! Wrik weg met W en stuur met A/D. Op open water: 7 = grootzeil hijsen, 8 = fok hijsen." if gestreken \
@@ -308,10 +327,12 @@ func _leave_boat() -> void:
 	if best == null:
 		main.hud.flash_tip("Te ver van de steiger of de kant. Vaar tot ongeveer 2 m ervan en ga stil liggen.")
 		return
-	moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
 	var bv: Vector2 = best
 	_to_foot(Vector3(bv.x, 0.0, bv.y), atan2(bv.x - ph.pos.x, -(bv.y - ph.pos.z)))
-	main.hud.flash_tip("Je staat aan wal. Je boot blijft hier liggen.")
+	if moor != null:
+		main.hud.flash_tip("Je staat aan wal. Je boot ligt vast.")
+	else:
+		main.hud.flash_tip("Let op, je boot ligt nog los en kan wegdrijven! Leg hem vast met %s." % Toetsen.naam("losgooien"), 8.0)
 
 
 func jump() -> void:
@@ -320,8 +341,13 @@ func jump() -> void:
 		air = true
 
 
+## Zoveel lager zitten je ogen doordat je bukt (m).
+func zak() -> float:
+	return BUK_Z * smoothstep(0.0, 1.0, buk)
+
+
 func focus_point() -> Vector3:
-	return p + Vector3(0.0, 1.15, 0.0)
+	return p + Vector3(0.0, 1.15 - 0.6 * zak(), 0.0)
 
 
 func follow_yaw() -> float:
@@ -381,6 +407,7 @@ func update(dt: float) -> void:
 		near = false
 		return
 	if helling != null and helling.bezig():   # aan het touw of achter de kar
+		buk = 0.0
 		near = false
 		return
 	for sc in schepen:
@@ -394,7 +421,9 @@ func update(dt: float) -> void:
 	if Toetsen.ingedrukt("loop_rechts"): mv.x += 1.0
 	if Toetsen.ingedrukt("loop_links"): mv.x -= 1.0
 	mv += Vector2(Pad.links.x, -Pad.links.y)
-	var run := Toetsen.ingedrukt("rennen") or Pad.rennen
+	var bukt := (Toetsen.ingedrukt("bukken") or Pad.rem > 0.35) and not swim and not air
+	buk = move_toward(buk, 1.0 if bukt else 0.0, dt * 5.0)
+	var run := (Toetsen.ingedrukt("rennen") or Pad.rennen) and not bukt
 	var cy: float = main.cam_yaw
 	var fw := Vector2(-cos(cy), sin(cy))
 	var rt := Vector2(-fw.y, fw.x)
@@ -402,7 +431,7 @@ func update(dt: float) -> void:
 	var mag := minf(1.0, dir.length())
 	if mag > 0.01:
 		dir = dir.normalized()
-	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V) * tempo)
+	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V) * tempo * lerpf(1.0, BUK_V, buk))
 	speed += (vt - speed) * minf(1.0, dt * (6.0 if vt > speed else 9.0))
 	if mag > 0.05:
 		var want := atan2(dir.x, -dir.y)
@@ -467,8 +496,10 @@ func update(dt: float) -> void:
 	sailor.global_position = p
 	sailor.rotation = Vector3(0.0, PI / 2.0 - hdg, 0.0)
 	var mode := "land" if land_t > 0.0 else ("jump" if air else ("swim" if swim else ("run" if speed > (WALK_V + RUN_V) * 0.5 else ("walk" if speed > 0.15 else "stand"))))
+	if buk > 0.0 and mode in ["stand", "walk", "run"]:
+		mode = "buk"
 	houding = mode
-	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t})
+	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t, "diep": smoothstep(0.0, 1.0, buk)})
 	for sc in schepen:
 		sc.onthoud(self)
 	if vletten != null:

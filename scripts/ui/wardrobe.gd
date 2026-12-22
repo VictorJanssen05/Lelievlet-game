@@ -1,10 +1,10 @@
 extends Node3D
 ## "Jouw zeiler": choose how your sailor looks (from the main menu). A 3D preview of your sailor on a bit of jetty,
-## slowly turning (drag to turn), and a panel with tabs: Gezicht, Haar, Hoofd, Kleding, Scouting, Naam, Boot.
-## Boot: one of the six lelievletten (scripts/core/vloot.gd), told apart by the colour of their fittings and sail number.
+## slowly turning (drag to turn), and a panel with tabs: Gezicht, Haar, Hoofd, Kleding, Scouting, Naam.
+## Your boat is not here but in "Mijn Vlet" (scripts/ui/mijn_vlet.gd).
 ## Every choice shows at once; Klaar saves (SailorStore) and goes back to the menu, where your sailor waves goodbye.
 
-const TABS := [["gezicht", "Gezicht"], ["haar", "Haar"], ["hoofd", "Hoofd"], ["kleding", "Kleding"], ["scouting", "Scouting"], ["naam", "Naam"], ["boot", "Boot"]]
+const TABS := [["gezicht", "Gezicht"], ["haar", "Haar"], ["hoofd", "Hoofd"], ["kleding", "Kleding"], ["scouting", "Scouting"], ["naam", "Naam"]]
 const NAMES := {"kort": "Kort", "lang": "Lang", "staart": "Staart", "krullen": "Krullen", "knot": "Knot", "kaal": "Kaal", "pony": "Pony", "stekels": "Stekeltjes",
 	"geen": "Geen", "pet": "Pet", "muts": "Muts", "zonnehoed": "Zonnehoed", "scoutshoed": "Scoutshoed"}
 const ACCENT := Color(0.95, 0.78, 0.35)
@@ -144,32 +144,7 @@ func _render() -> void:
 		"naam":
 			_body.add_child(_label("Jouw naam (zien andere zeilers)", 15, Color(0.8, 0.84, 0.9)))
 			_body.add_child(_name_edit)
-		"boot": _boten()
 	_undo_btn.disabled = undo.is_empty()
-
-
-func _boten() -> void:
-	_body.add_child(_label("JOUW BOOT", 13, Color(0.8, 0.84, 0.9)))
-	var cur := Vloot.gekozen()
-	for i in Vloot.KEUS:
-		var bt: Dictionary = Vloot.BOTEN[i]
-		var rij := HBoxContainer.new()
-		rij.add_theme_constant_override("separation", 10)
-		var vlak := Panel.new()
-		vlak.custom_minimum_size = Vector2(40, 40)
-		var sb := _box(Color.html(bt["beslag"]), 20, 0)
-		sb.set_border_width_all(2)
-		sb.border_color = Color(1, 1, 1, 0.6)
-		vlak.add_theme_stylebox_override("panel", sb)
-		rij.add_child(vlak)
-		var b := _button("%s   %s   (%s)" % [bt["naam"], bt["nummer"], bt["kleur"]], i == cur)
-		b.name = "boot_%d" % i
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.pressed.connect(func(): Vloot.kies(i); _render())
-		rij.add_child(b)
-		_body.add_child(rij)
-	_body.add_child(_label("Je herkent de boten aan de kleur van het beslag\nop mast en giek en aan het zeilnummer.", 14, Color(0.7, 0.75, 0.82)))
 
 
 func _swatches(key: String, cols: Array, cur: int, title: String) -> void:

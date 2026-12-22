@@ -1,0 +1,88 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+baiser
+bander
+bigornette
+bite
+bitte
+bloblos
+bordel
+bourre
+brackmard
+branlage
+branler
+branlette
+branleur
+branleuse
+brouter le cresson
+caca
+chatte
+chiasse
+chier
+chiottes
+clito
+connard
+connasse
+conne
+couilles
+cramouille
+deconne
+deconner
+emmerdant
+emmerder
+emmerdeur
+emmerdeuse
+encule
+enculee
+enculeur
+enculeurs
+enfoire
+enfoiree
+etron
+fille de pute
+fils de pute
+folle
+foutre
+gerbe
+gerber
+gouine
+grande folle
+grogniasse
+gueule
+jouir
+la putain de ta mere
+malpt
+menage a trois
+merde
+merdeuse
+merdeux
+meuf
+negre
+negro
+nique ta mere
+nique ta race
+palucher
+pedale
+pipi
+pouffiasse
+pousse crotte
+putain
+pute
+ramoner
+sac a foutre
+sac a merde
+salaud
+salope
+suce
+tanche
+tapette
+teuch
+tringler
+trique
+troncher
+trou du cul
+turlute
+zigounette
+zizi

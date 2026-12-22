@@ -75,7 +75,7 @@ static func capsule(boot: Dictionary) -> Dictionary:
 	var r := float(boot["breed"]) * 0.5
 	var f := Vector2(cos(float(boot["yaw"])), -sin(float(boot["yaw"]))) * (float(boot["lengte"]) * 0.5 - r)
 	var p: Vector2 = boot["p"]
-	return {"a": p - f, "b": p + f, "r": r, "boot": true}
+	return {"a": p - f, "b": p + f, "r": r, "boot": true, "mat": "boot"}
 
 
 static func _vak(x: float, z: float) -> Vector2i:

@@ -35,6 +35,7 @@ const ACTIES := {
 	"hijs_fok": ["zeilen", "Fok strijken of hijsen", KEY_8, [], true],
 	"hozen": ["zeilen", "Water hozen", KEY_L, [], true],
 	"losgooien": ["zeilen", "Losgooien of vastmaken", KEY_9, [], true],
+	"stootwillen": ["zeilen", "Stootwillen buiten of binnen", KEY_COMMA, [], true],
 
 	"uitzit_auto": ["trim", "Vanzelf uitzitten aan of uit", KEY_U, [], true],
 	"uitzit_bb": ["trim", "Uitzitten naar bakboord", KEY_N, [], false],
@@ -61,6 +62,7 @@ const ACTIES := {
 	"loop_links": ["wal", "Naar links lopen", KEY_A, [KEY_LEFT], false],
 	"loop_rechts": ["wal", "Naar rechts lopen", KEY_D, [KEY_RIGHT], false],
 	"rennen": ["wal", "Rennen", KEY_SHIFT, [], false],
+	"bukken": ["wal", "Bukken (vasthouden)", KEY_CTRL, [], false],
 	"springen": ["wal", "Springen", KEY_SPACE, [], true],
 	"gebruiken": ["wal", "Deur openen of iets gebruiken", KEY_E, [], true],
 
@@ -78,7 +80,11 @@ const ACTIES := {
 	"schip_neutraal": ["schip", "Handel in neutraal", KEY_Q, [], true],
 	"schip_motor": ["schip", "Motor starten of stoppen", KEY_E, [], true],
 	"schip_stuurhut": ["schip", "Stuurhut omhoog of omlaag", KEY_U, [], true],
-	"schip_trossen": ["schip", "Trossen los of vast", KEY_L, [], true],
+	"schip_trossen": ["schip", "Alle landvasten los of vast", KEY_L, [], true],
+	"schip_koplijn": ["schip", "Koplijn los of vast", KEY_1, [], true],
+	"schip_voorspring": ["schip", "Voorspring los of vast", KEY_2, [], true],
+	"schip_achterspring": ["schip", "Achterspring los of vast", KEY_3, [], true],
+	"schip_achterlandvast": ["schip", "Achterlandvast los of vast", KEY_4, [], true],
 	"schip_hoorn": ["schip", "Scheepshoorn", KEY_SPACE, [], false],
 
 	"boordpaneel": ["algemeen", "Boordpaneel", KEY_TAB, [], true],
@@ -101,6 +107,7 @@ const IN_TEKST := [
 	["(P)", "(%s)", ["druk"]], ["(O)", "(%s)", ["stroom"]], ["(R)", "(%s)", ["reset"]], ["(F4)", "(%s)", ["parkoers_maken"]],
 	["hoos met L", "hoos met %s", ["hozen"]], ["X = uitleg", "%s = uitleg", ["pijlen"]],
 	["WASD, Shift = rennen, spatie = springen", "%s%s%s%s, %s = rennen, %s = springen", ["loop_voor", "loop_links", "loop_achter", "loop_rechts", "rennen", "springen"]],
+	["Ctrl = bukken", "%s = bukken", ["bukken"]],
 	["met Enter", "met %s", ["instappen"]], ["Enter bij", "%s bij", ["instappen"]], ["Enter =", "%s =", ["instappen"]], ["Enter:", "%s:", ["instappen"]],
 ]
 

@@ -35,21 +35,24 @@ func _poets(k: KlusPlek, id: String, tot: Array, max_s := 60.0) -> Array:
 
 func _regels() -> void:
 	print("=== Spelregels van een plek ===")
-	var k := KlusPlek.maak("rood", Vector3.ZERO, Vector3.BACK, 0.2, 7)
+	var k := KlusPlek.maak("rood", Vector3.UP, Vector3.BACK, 0.2, 7)
 	k.vul()
 	_check(k.grootte() > 400, "schram van %d vakjes" % k.grootte())
-	_check("p80" in k.nodig(), "begint met korrel 80")
+	_check(k.nodig().size() == 4, "op staal mag je elke korrel kiezen")
 	for id: String in ["ammonia", "water", "rood"]:
 		_check(k.bezwaar(id) != "" and k.werk(id, Vector2(0.5, 0.5), DT) == "niets", "%s mag nog niet: %s" % [id, k.bezwaar(id)])
-	var fijn := KlusPlek.maak("rood", Vector3.ZERO, Vector3.BACK, 0.2, 7)
-	fijn.vul()
-	_check(_poets(fijn, "p240", ["stap", "korrel"], 40.0)[0] == "", "meteen met korrel 240 beginnen schiet niet op")
-	var a := _poets(k, "p80", ["korrel"])
-	_check(a[0] == "korrel" and k.stap == KlusPlek.Stap.SCHUREN, "korrel 80 klaar in %.1f s" % a[1])
-	_check("p120" in k.nodig(), "daarna 120 of 150")
-	var b := _poets(k, "p120", ["korrel"])
-	var c := _poets(k, "p240", ["stap"])
-	_check(b[0] == "korrel" and c[0] == "stap" and k.stap == KlusPlek.Stap.WASSEN, "120 (%.1f s) en 240 (%.1f s): glad" % [b[1], c[1]])
+	# één korrel is genoeg: grof is sneller, fijn maakt minder stuk
+	var tijd := []
+	var erbij := []
+	for id: String in ["p80", "p120", "p150", "p240"]:
+		var q := KlusPlek.maak("rood", Vector3.UP, Vector3.BACK, 0.2, 7)
+		q.vul()
+		tijd.append(_poets(q, id, ["stap"])[1])
+		erbij.append(q.erbij())
+		_check(q.stap == KlusPlek.Stap.WASSEN, "alleen %s: klaar in %.1f s, %.0f%% goede verf erbij" % [id, tijd[-1], erbij[-1] * 100.0])
+	_check(tijd[0] < tijd[1] and tijd[1] < tijd[2] and tijd[2] < tijd[3] and tijd[3] < 30.0, "hoe fijner, hoe langzamer")
+	_check(erbij[0] > erbij[1] + 0.1 and erbij[1] > erbij[2] + 0.1 and erbij[2] > erbij[3] and absf(erbij[3]) < 0.01, "hoe fijner, hoe minder er stukgaat")
+	var a := _poets(k, "p80", ["stap"])
 	_check(k.bezwaar("rood").contains("schoonmaken") and k.bezwaar("water").contains("ammonia"), "verven op stof en spoelen zonder ammonia mag niet")
 	var w := _poets(k, "ammonia", ["stap"])
 	var s := _poets(k, "water", ["stap"])
@@ -62,15 +65,26 @@ func _regels() -> void:
 	_check(k.bezwaar("geel").contains("kleur"), "gele verf op een rode romp mag niet")
 	var v := _poets(k, "rood", ["stap"])
 	_check(k.stap == KlusPlek.Stap.KLAAR, "geverfd in %.1f s" % v[1])
-	var totaal: float = a[1] + b[1] + c[1] + w[1] + s[1] + t + v[1]
+	var totaal: float = a[1] + w[1] + s[1] + t + v[1]
 	_check(totaal > 20.0 and totaal < 75.0, "hele plek kost %.0f s" % totaal)
-	# grover papier na fijn maakt weer krassen
-	var g := KlusPlek.maak("beige", Vector3.ZERO, Vector3.BACK, 0.2, 3)
+	# hout: grover dan 150 maakt krassen, en die moeten er eerst weer uit
+	var g := KlusPlek.maak("lak", Vector3.ZERO, Vector3.BACK, 0.2, 3)
 	g.vul()
-	_poets(g, "p80", ["korrel"])
-	_poets(g, "p120", ["korrel"])
-	_poets(g, "p80", ["korrel"], 6.0)
-	_check(g.gemiddeld(g.fijn) < 0.45, "met korrel 80 terug: weer krassen")
+	_check(",".join(g.nodig()) == "p150,p240", "op hout is 150 of fijner nodig")
+	for id: String in ["p80", "p120"]:
+		_check(_poets(g, id, ["kras"], 1.0)[0] == "kras" and _poets(g, id, ["stap"], 30.0)[0] == "" and g.krassen() > 0.9, "%s op hout: alleen maar krassen" % id)
+	_check(g.opdracht().contains("Krassen"), "opdracht: '%s'" % g.opdracht())
+	var h := _poets(g, "p150", ["stap"])
+	_check(h[0] == "stap" and g.stap == KlusPlek.Stap.SPOELEN, "met 150 gaan de krassen er weer uit (%.1f s)" % h[1])
+	_check(g.bezwaar("ammonia") != "" and g.bezwaar("lak").contains("schoonmaken"), "op hout geen ammonia, en niet lakken op stof")
+	_poets(g, "water", ["stap"])
+	while g.stap == KlusPlek.Stap.DROGEN and not g.wacht(DT):
+		pass
+	_check(g.bezwaar("rood").contains("lak") and _poets(g, "lak", ["stap"])[0] == "stap" and g.stap == KlusPlek.Stap.KLAAR, "stof eraf, droog, blanke lak erop")
+	for id: String in ["p150", "p240"]:
+		var q := KlusPlek.maak("lak", Vector3.ZERO, Vector3.BACK, 0.2, 3)
+		q.vul()
+		_check(_poets(q, id, ["stap", "kras"])[0] == "stap", "hout met alleen %s: geen krassen" % id)
 	# bewaren
 	var d: Variant = JSON.parse_string(JSON.stringify(k.bewaar()))
 	_check(KlusPlek.laad(d) != null and KlusPlek.laad({"zone": "paars"}) == null and KlusPlek.laad({}) == null, "opslaan en laden, onzin wordt geweigerd")
@@ -119,7 +133,7 @@ func _run() -> void:
 	m = current_scene
 	m.set_process(false)
 	kl = m.klus
-	_check(kl != null and kl.hoek.spullen.size() == 9, "verfhoek met negen spullen")
+	_check(kl != null and kl.hoek.spullen.size() == KlusSpullen.LIJST.size(), "verfhoek met alle spullen")
 	_check(not kl.schade.bewaren, "een test raakt je eigen boot niet aan")
 	var w: Walker = m.walker
 
@@ -177,10 +191,11 @@ func _run() -> void:
 		_speel(DT)
 		_check(kl._spul == id, "je kijkt naar %s" % KlusSpullen.naam(id))
 		await _toets(KEY_E)
-	_check(kl.heb.size() == 9, "alles gepakt")
+	_check(kl.heb.size() == KlusSpullen.LIJST.size(), "alles gepakt")
 	kl.stop()
-	_check(kl.heb.size() == 9 and not Pad.muis_vast, "stoppen laat de muis los en je houdt je spullen")
+	_check(kl.heb.size() == KlusSpullen.LIJST.size() and not Pad.muis_vast, "stoppen laat de muis los en je houdt je spullen")
 
+	_hout()
 	await _reserve()
 	await _binnen()
 	m.world_builder.site.loods_open = true
@@ -215,6 +230,7 @@ func _run() -> void:
 	_speel(BootSchade.VERS + 0.5)
 	_check(kl.schade.plekken.is_empty() and kl.schade.open_plekken() == 0, "de vlet is weer gaaf")
 	_gaaf()
+	_bukken()
 	await _toets(KEY_ENTER)
 	_check(not kl.actief and w.on_foot, "Enter stopt het klussen")
 
@@ -297,6 +313,42 @@ func _reserve() -> void:
 	_check(kl.schade.plekken == eigen or kl.schade.plekken.size() == eigen.size(), "klaar met klussen: je eigen vlet heeft zijn eigen schrammen")
 
 
+## De giek op de schragen en de riem op de werkbank: je kunt erbij, en je maakt ze in de lak weer heel.
+func _hout() -> void:
+	print("=== Houtwerk in de loods ===")
+	for i in range(LoodsHout.EERSTE, LoodsHout.EERSTE + LoodsHout.NAMEN.size()):
+		var lijst: Array = kl.schade._per_boot[i]
+		_check(lijst.size() == 2, "%s: %d kapotte plekken" % [LoodsHout.naam(i), lijst.size()])
+		var b: Transform3D = kl.schade.groep(i).global_transform
+		for k: KlusPlek in lijst.duplicate():
+			_check((kl.schade._beeld[k]["node"] as Node3D).is_visible_in_tree(), "de plek is te zien (%d vakjes)" % k.grootte())
+			var sta := b * Vector3(k.p.x, 0.0, 0.55 if i == LoodsHout.EERSTE else 0.45)
+			_check(not m.world_builder.site.blocked(sta.x, sta.z), "je kunt erbij")
+			_sta(sta)
+			_kijk_naar(b * k.p)
+			kl.begin()
+			_kijk_naar(b * k.p)
+			_speel(0.1)
+			_check(kl.boot == i and kl._raak.get("plek") == k, "je klust aan de %s" % LoodsHout.naam(i))
+			var t := 0.0
+			var gekrast := false
+			while t < 120.0 and k.stap != KlusPlek.Stap.KLAAR:
+				if k.stap != KlusPlek.Stap.DROGEN:
+					kl.kies("p80" if t < 2.0 else k.nodig()[0])
+				_kijk_naar(b * (k.p + k.t * k.r * 0.84 * sin(t * 2.6) + k.b() * k.r * 0.2 * sin(t * 0.9)))
+				kl.werkt = true
+				m._process(DT)
+				t += DT
+				gekrast = gekrast or kl.hud.tip_tekst().contains("krassen in het hout")
+			kl.werkt = false
+			_check(gekrast and k.stap == KlusPlek.Stap.KLAAR, "eerst krassen met 80, toch weer mooi in de lak (%.0f s)" % t)
+	_speel(BootSchade.VERS + 0.5)
+	kl.draai_om()
+	_check(kl.hud.tip_tekst().contains("riem"), "omdraaien hoeft niet: '%s'" % kl.hud.tip_tekst())
+	kl.stop()
+	_check(not LoodsHout.is_hout(kl.boot) and (kl.schade._per_boot[LoodsHout.EERSTE] as Array).is_empty(), "het houtwerk is weer gaaf")
+
+
 func _knop(neer: bool) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
@@ -352,6 +404,56 @@ func _gaaf() -> void:
 	_knop(true)
 	_check(kl.hud.tip_tekst().contains("Kijk naar de romp"), "in de lucht schuren: '%s'" % kl.hud.tip_tekst())
 	_knop(false)
+
+
+func _ctrl(neer: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_CTRL
+	ev.physical_keycode = KEY_CTRL
+	ev.pressed = neer
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+
+## Op hoeveel plekken laag op de romp kun je bij het schuren komen, zoals je nu staat?
+func _laag_bereik() -> int:
+	var b: Transform3D = m.player_boat["group"].global_transform
+	var n := 0
+	for i in 17:
+		var x := -2.0 + 0.25 * i
+		for y: float in [0.06, 0.10, 0.14, 0.18]:
+			var van := Vector3(x, y, 2.0)
+			var h := kl.schade.op_romp(van, Vector3(0, 0, -1), 3.0)
+			if h.is_empty():
+				continue
+			_sta(b * Vector3(x, 0, 0) + b.basis.z * 1.55)
+			var oog: Vector3 = b.affine_inverse() * (m.walker.p + Vector3(0, KlusMode.OOG - m.walker.zak(), 0))
+			var g := kl.schade.op_romp(oog, ((h["punt"] as Vector3) - oog).normalized(), KlusMode.BEREIK)
+			if not g.is_empty() and (g["punt"] as Vector3).distance_to(h["punt"]) < 0.03:
+				n += 1
+	return n
+
+
+## Met Ctrl zak je door je knieën en kom je bij lage plekken.
+func _bukken() -> void:
+	print("=== Bukken ===")
+	_speel(1.0)
+	var staand := _laag_bereik()
+	_ctrl(true)
+	_speel(0.5)
+	_check(m.camera.global_position.y < m.walker.p.y + 0.9, "Ctrl: je ogen op %.2f m" % (m.camera.global_position.y - m.walker.p.y))
+	var gebukt := _laag_bereik()
+	_check(gebukt > staand, "laag op de romp: staand bij %d punten, gebukt bij %d" % [staand, gebukt])
+	var rechts := InputEventMouseButton.new()      # Ctrl + klik op een Mac
+	rechts.button_index = MOUSE_BUTTON_RIGHT
+	rechts.pressed = true
+	kl.handle_input(rechts)
+	_check(kl.werkt, "gebukt klussen werkt ook als Ctrl + klik een rechterklik wordt")
+	rechts.pressed = false
+	kl.handle_input(rechts)
+	_ctrl(false)
+	_speel(0.5)
+	_check(not kl.werkt and absf(m.camera.global_position.y - m.walker.p.y - KlusMode.OOG) < 0.01, "los: weer rechtop")
 
 
 ## Drie scouts die blijven klussen, van karwei wisselen en opzij gaan voor de kar.

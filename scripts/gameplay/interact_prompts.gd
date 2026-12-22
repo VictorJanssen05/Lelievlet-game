@@ -93,6 +93,14 @@ func _find() -> Dictionary:
 		if not la.is_empty() and float(la["afstand"]) < bd:
 			bd = la["afstand"]
 			best = la
+	# Je eigen vlet in de loods: naam, nummer, beslag en onderhoud
+	if w.helling != null and SpelerProfiel.heeft_vlet() and site.in_loods(p.x, p.z):
+		var g: Node3D = main.haven.groep(Vloot.eigen_plek()) if main.haven != null else null
+		if g != null and site.in_loods(g.global_position.x, g.global_position.z):
+			var q := g.global_transform.affine_inverse() * p
+			var kop := Vector2(maxf(0.0, absf(q.x) - 1.9), q.z).length()
+			if q.x > 1.2 and kop < 1.7:      # bij de boeg, waar de naam staat; verderop pak je de kar
+				return {"key": "E", "text": "%s: naam, beslag en onderhoud" % SpelerProfiel.toon_naam(), "pos": g.global_transform * Vector3(2.0, 1.3, 0.0), "act": _mijn_vlet}
 	# De verfhoek
 	var kl = main.get("klus")
 	if kl != null:
@@ -133,11 +141,17 @@ func _find() -> Dictionary:
 		var ta: Dictionary = w.thor.aanwijzing()
 		if not ta.is_empty():
 			return ta
+	if best.is_empty() and w.moor == null and not (w.helling != null and w.helling.vast) and w._boat_dist() < Walker.BOARD_R:
+		return {"key": "E", "text": "Je boot vastleggen", "pos": main.phys.pos + Vector3(0, 1.6, 0), "act": w.losgooien}
 	if best.is_empty():
 		var vlet: Dictionary = w.instap()
 		if not vlet.is_empty():
 			best = {"key": "Enter", "text": ("Varen met de %s" if w.vletten != null and not w.vletten.aan_boord.is_empty() else "In de %s stappen") % vlet["naam"], "pos": vlet["pos"] + Vector3(0, 1.6, 0), "act": Callable()}
 	return best
+
+
+func _mijn_vlet() -> void:
+	main.add_child(LoodsVlet.new(main))
 
 
 func _toggle_door() -> void:

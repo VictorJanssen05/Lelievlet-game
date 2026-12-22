@@ -1,25 +1,34 @@
 class_name BootSchade
 extends Node
 ## Schade aan je vlet: vaar je te hard tegen een steiger, een boot of de wal, dan zit er op die plek een schram in de
-## verf. Elke vlet van de vloot houdt zijn eigen schade, ook na afsluiten (user://bootschade.json), tot je hem
-## repareert (KlusMode). Alleen uiterlijk: de fysica verandert er niet door.
+## verf, en na een harde klap een deuk in het staal. Je eigen vlet onthoudt alles in het spelersprofiel (SpelerProfiel) tot je
+## hem repareert (KlusMode); de gedeelde boten van de club houden niets over. De oefenvlet in de loods bewaart zijn plekken in
+## user://bootschade.json. Alleen uiterlijk: de fysica verandert er niet door.
+##
+## Wat een botsing aanricht, staat in SchadeSysteem. Een boot waar je aan kunt klussen (in de loods) krijgt losse plekken met
+## een raster; alle andere boten één vel (SchadeVel).
 
 const PAD := "user://bootschade.json"
 const V_MIN := 0.55               # m/s loodrecht: zachter aanleggen geeft geen schade
 const V_HARD := 2.2
-const MAX_PLEKKEN := 6
+const MAX_PLEKKEN := SchadeSysteem.MAX_PLEKKEN
+const PER_BEELD := 6              # zoveel plekken tegelijk opbouwen, de rest een beeldje later
 const BIJ_ELKAAR := 0.30          # m: hierbinnen is het dezelfde plek
-const VAK := 0.25                 # m, breedte van de vakken waarin de romp is opgedeeld
-const VAKKEN := 24
+const VAK := SchadeVel.VAK
+const VAKKEN := SchadeVel.VAKKEN
 const VERS := 5.0                 # s dat nieuwe verf nog nat glanst
 const TIL := 0.003                # m dat het vel van de romp af ligt
-## onderdeel van het 3D-model -> kleur
 const ZELF_R := 0.17              # m, halve zijde van een plek die je zelf opschuurt
+const HOUT_R := 0.15
+const STOOK_T := 4.0              # s stoken tot het staal gloeit
+const KOEL_T := 16.0              # s tot het weer koud is
+const HEET := 0.35                # vanaf hier geeft het staal mee onder de hamer
 ## kleur, x, kant en klap (m/s) van de oude schrammen op de reservevlet; de meeste aan de kant waar je ruimte hebt
 const OUD := [["rood", 0.9, -1.0, 2.0], ["geel", -0.5, -1.0, 1.4], ["beige", -1.5, -1.0, 1.3], ["rood", 0.0, 1.0, 1.4]]
-const ZONES := {"vhull": "rood", "Berghout": "geel", "Dolboord": "beige"}
+const ZONES := SchadeVel.ZONES    # onderdeel van het 3D-model -> kleur
 
 var main: Node
+var hout: LoodsHout                    # giek en riem in de loods: tellen mee als "boot" vanaf LoodsHout.EERSTE
 var plekken: Array[KlusPlek] = []      # van de boot die je nu hebt
 var klust := false                     # plekken hoort bij de vlet waar je aan klust
 var pad := PAD
@@ -37,6 +46,9 @@ var _net: TriangleMesh                 # alle buitenkant bij elkaar, om op te mi
 var _net_zone: Array = []              # [[eerste driehoek, zone], ...]
 var _net_n := PackedVector3Array()
 var _rng := RandomNumberGenerator.new()
+var _deuk_t := 0.0
+var _hitte := {}                       # nummer van de deuk -> 0..1, alleen tijdens het klussen
+var _gloed := {}                       # nummer van de deuk -> plek
 
 
 func setup(m: Node) -> void:
@@ -46,8 +58,11 @@ func setup(m: Node) -> void:
 	_neem_romp(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	_laad()
 	_oude_vlet()
+	_oud_hout()
 	_wissel(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	main.phys.impact.connect(_klap)
+	if SpelerProfiel.heeft_vlet():
+		main.phys.meter = SchadeMeter.new()
 
 
 ## De reservevlet in de loods heeft bij het begin altijd een paar kapotte plekken, zodat je meteen kunt klussen.
@@ -61,10 +76,24 @@ func _oude_vlet() -> void:
 		maak_schade(float(q[1]) + _rng.randf_range(-0.2, 0.2), q[2], q[3], q[0])
 
 
+## Ook aan de giek en de riem is bij het begin altijd iets te doen.
+func _oud_hout() -> void:
+	for j in LoodsHout.NAMEN.size():
+		_wissel(LoodsHout.EERSTE + j)
+		if open_plekken() > 0:
+			continue
+		for x: float in LoodsHout.OUD[j]:
+			var van := Vector3(x + _rng.randf_range(-0.04, 0.04), 0.6, 0.4)
+			var h := op_romp(van, Vector3(0, -0.6, -0.4).normalized(), 2.0)
+			var k := KlusPlek.maak("lak", h["punt"], h["normaal"], HOUT_R, _rng.randi() % 100000)
+			if _toon(k):
+				plekken.append(k)
+
+
 # ------------------------------------------------------------------ de romp
 ## Reken verder met de romp van boot i: alle vletten hebben dezelfde, de schouwen een andere.
 func _neem_romp(i: int) -> void:
-	var soort := Vloot.soort(i)
+	var soort := LoodsHout.naam(i) if LoodsHout.is_hout(i) else Vloot.soort(i)
 	if soort == _soort:
 		return
 	if _soort != "":
@@ -78,43 +107,19 @@ func _neem_romp(i: int) -> void:
 	_net = null
 	_net_zone = []
 	_net_n = PackedVector3Array()
+	if LoodsHout.is_hout(i):
+		_romp = hout.romp(i)
+		return
 	var g: Node3D = main.haven.groep(i) if main.haven != null else _ouder
 	for naam: String in ZONES:
 		var mi := g.find_child(naam, true, false) as MeshInstance3D
 		if mi != null:
-			_lees_romp(g, mi, ZONES[naam])
+			_romp[ZONES[naam]] = SchadeVel.lees_romp(g, mi)
 			_lagen = mi.layers
 
 
-## Buitenkant van een onderdeel, per vak van 25 cm langs de boot, zodat zoeken bij een klap snel gaat.
-func _lees_romp(g: Node3D, mi: MeshInstance3D, zone: String) -> void:
-	var naar := g.global_transform.affine_inverse() * mi.global_transform
-	var a := mi.mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = naar * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-	var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var vp: Array[PackedVector3Array] = []
-	var vn: Array[PackedVector3Array] = []
-	vp.resize(VAKKEN)
-	vn.resize(VAKKEN)
-	for i in range(0, ix.size(), 3):
-		var n0 := nn[ix[i]]
-		var p0 := v[ix[i]]
-		var spiegel := n0.x < -0.6 and p0.x < -2.2
-		if n0.z * p0.z <= 0.0 and n0.x < 0.35 and not spiegel or p0.y < 0.0:      # naar binnen gekeerd of onder water
-			continue
-		var k := _vak(p0.x)
-		for j in 3:
-			vp[k].append(v[ix[i + j]])
-			vn[k].append(nn[ix[i + j]])
-	var uit := []
-	for k in VAKKEN:
-		uit.append([vp[k], vn[k]])
-	_romp[zone] = uit
-
-
 static func _vak(x: float) -> int:
-	return clampi(floori(x / VAK) + VAKKEN / 2, 0, VAKKEN - 1)
+	return SchadeVel.vak(x)
 
 
 ## Een punt op de buitenkant van de romp bij x, aan kant z_kant (+1 = stuurboord). -> [punt, normaal] of [].
@@ -143,28 +148,13 @@ func plek_op_romp(zone: String, x: float, z_kant: float) -> Array:
 
 
 func _driehoeken(k: KlusPlek) -> Array:      # [punten, normalen] van de romp onder de plek
-	var vp := PackedVector3Array()
-	var vn := PackedVector3Array()
-	var ver := k.r * 1.45
-	for i in range(maxi(0, _vak(k.p.x - ver) - 1), mini(VAKKEN, _vak(k.p.x + ver) + 2)):
-		var pts: PackedVector3Array = _romp[k.zone][i][0]
-		var nrm: PackedVector3Array = _romp[k.zone][i][1]
-		for j in range(0, pts.size(), 3):
-			if nrm[j].dot(k.n) < 0.4:
-				continue
-			var d := Geometry3D.get_closest_point_to_segment(k.p, pts[j], pts[j + 1])
-			var c := (pts[j] + pts[j + 1] + pts[j + 2]) / 3.0
-			var groot := maxf(c.distance_to(pts[j]), maxf(c.distance_to(pts[j + 1]), c.distance_to(pts[j + 2])))
-			if d.distance_to(k.p) > ver and c.distance_to(k.p) > ver + groot:
-				continue
-			for q in 3:
-				vp.append(pts[j + q])
-				vn.append(nrm[j + q])
-	return [vp, vn]
+	return SchadeVel.driehoeken(_romp[k.zone], k.p, k.n, k.r)
 
 
 # ------------------------------------------------------------------ schade krijgen
 func _klap(snelheid: float, soort: String, waar: Vector2) -> void:
+	if SpelerProfiel.heeft_vlet():      # dan meet SchadeMeter de echte krachten
+		return
 	if snelheid < V_MIN or not main.in_vlet() or main.course_mode != null and main.course_mode.is_active():
 		return
 	_wissel(main.haven.mijn if main.haven != null else _boot)
@@ -175,6 +165,92 @@ func _klap(snelheid: float, soort: String, waar: Vector2) -> void:
 	if k != null:
 		main.hud.flash_tip("Bonk! Een %s schram in de %s verf. Trek je vlet uit het water en repareer hem in de verfhoek." % [
 			"diepe" if snelheid > 1.3 else "lelijke", KlusSpullen.kort(k.zone).to_lower() + "e" if k.zone != "beige" else "beige"], 6.0)
+
+
+func _eigen_boot() -> bool:
+	return main.haven != null and Vloot.is_eigen(main.haven.mijn)
+
+
+## Botsingen van je eigen vlet, zoals de fysica ze gemeten heeft. Ook als hij losgeslagen ronddrijft.
+func _botsingen() -> void:
+	var meter: SchadeMeter = main.phys.meter
+	if meter == null:
+		return
+	var mijn: int = main.haven.mijn if main.haven != null else -1
+	if not Vloot.is_eigen(mijn) or main.helling != null and main.helling.vast:
+		meter.wis()
+		return
+	var vast: bool = main.walker != null and main.walker.moor != null
+	for k in meter.haal():
+		if vast and not NetVletten.aangevaren(k):      # aan de lijnen schommelt hij de hele dag tegen de steiger
+			continue
+		if main.net_spel == null:
+			botsing(k)
+		elif k["soort"] == "klap" and float(k["v"]) > 0.25:      # samen zeilen: de server bepaalt de schade (NetVletten)
+			SpelerProfiel.tel("botsingen", 1.0)
+
+
+## Verwerk één gebeurtenis (SchadeMeter) op je eigen vlet en vertel wat er gebeurde. Geeft het niveau 0..5.
+func botsing(k: Dictionary) -> int:
+	var niveau := SpelerProfiel.botsing(k)
+	if niveau > 0:
+		neem_over()
+		if k["soort"] == "klap":
+			main.hud.flash_tip(uitleg(k, niveau), 7.0)
+	return niveau
+
+
+## Wat ging er mis en hoe voorkom je het? Leren, geen straf.
+static func uitleg(k: Dictionary, niveau: int) -> String:
+	var wat: String = ["", "Een krasje in de lak.", "Au, dat is lakschade.", "Bonk! Een kleine deuk en lakschade.", "BONK! Een flinke deuk in de romp.", "KRAK! Zware schade aan je romp."][niveau]
+	var tip := "Laat de zeilen eerder killen, dan heb je minder vaart."
+	if k.get("wal", false):
+		tip = "Hier is het te ondiep: houd meer afstand van de kant."
+	elif float(k["v"]) > 1.2:
+		tip = "Je kwam aan met %.1f km/u. Vier op tijd de schoten en laat de vlet uitlopen." % (float(k["v"]) * 3.6)
+	elif not k.get("stoot", false) and absf(float(k["z"])) > 0.6:
+		tip = "Hang je stootwillen buiten (%s) voordat je aanlegt." % Toetsen.naam("stootwillen")
+	elif float(k["x"]) > 1.8:
+		tip = "Stuur eerder weg en leg langszij aan, dan raakt je boeg niets."
+	return wat + " " + tip
+
+
+## Schrammen die je gekozen boot al had voordat er eigen vletten waren: die gaan mee naar je vlet.
+static func oude_schade(i: int) -> Array:
+	if DisplayServer.get_name() == "headless" or not FileAccess.file_exists(PAD):
+		return []
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PAD))
+	var ruw: Variant = d.get(str(i), []) if d is Dictionary else []
+	if not ruw is Array:
+		return []
+	var uit := []
+	for e: Variant in ruw.slice(0, MAX_PLEKKEN):
+		var k := KlusPlek.laad(e) if e is Dictionary else null
+		if k != null:
+			k.id = uit.size() + 1
+			uit.append(k.bewaar())
+	return uit
+
+
+## De schade van je eigen vlet staat in het profiel: neem over wat daar veranderd is.
+func neem_over() -> void:
+	var i := Vloot.eigen_plek()
+	if i < 0:
+		return
+	var oud: Array = _per_boot.get(i, [])
+	var lijst: Array[KlusPlek] = []
+	for d: Dictionary in SpelerProfiel.vlet()["plekken"]:
+		var zelfde := oud.filter(func(k: KlusPlek) -> bool: return k.id == int(d["id"]) and is_equal_approx(k.ernst, d["ernst"]) and int(k.stap) == int(d["stap"]))
+		var k: KlusPlek = zelfde[0] if not zelfde.is_empty() else KlusPlek.laad(d)
+		if k != null:
+			lijst.append(k)
+	for k: KlusPlek in oud:
+		if not k in lijst:
+			_weg(k)
+	_per_boot[i] = lijst
+	if _boot == i:
+		plekken = lijst
+	_ververs = true
 
 
 ## Maak een schram bij x aan de kant van z (boot-lokaal). Geeft null als daar al iets zit of de boot al vol schrammen zit.
@@ -203,7 +279,14 @@ func maak_schade(x: float, z: float, snelheid: float, zone := "") -> KlusPlek:
 
 # ------------------------------------------------------------------ beeld
 func groep(i: int) -> Node3D:
+	if LoodsHout.is_hout(i):
+		return hout.stuk(i)
 	return main.haven.groep(i) if main.haven != null else (_ouder if i == _boot else null)
+
+
+## Alles waar schade op kan zitten: de hele vloot en het houtwerk.
+func _alles() -> Array:
+	return range(Vloot.BOTEN.size() if main.haven != null else 0) + range(LoodsHout.EERSTE, LoodsHout.EERSTE + LoodsHout.NAMEN.size())
 
 
 ## Hier hangen de schrammen van een vlet aan. De naam hoort bij de romp: zo blijven ze ook in de loods te zien
@@ -217,22 +300,50 @@ func _vel(g: Node3D) -> Node3D:
 	return c
 
 
+## Kun je (bijna) aan deze boot werken? Dan losse plekken met een raster, anders één licht vel.
+func _dichtbij(i: int) -> bool:
+	if not SpelerProfiel.heeft_vlet() or klust and i == _boot:
+		return true
+	if main.haven == null or not Vloot.mag_in(i):
+		return false
+	if i == main.haven.mijn:
+		return main.helling != null and main.helling.droog
+	return main.haven.liggers.any(func(l: Dictionary) -> bool: return int(l["i"]) == i and VlootHaven.in_loods(l))
+
+
+func _staat(i: int) -> Dictionary:
+	return Vloot.staat(i)
+
+
 ## Hang alle schrammen aan de goede vlet. Bij overstappen wisselen de 3D-modellen van boot (VlootHaven.wissel).
 func _hang() -> void:
-	for i: int in (Vloot.BOTEN.size() if main.haven != null else 0):
+	var ruimte := PER_BEELD
+	for i: int in _alles():
 		var g := groep(i)
-		if g == null or not _per_boot.has(i) and not g.has_node("vhull_schade"):
+		if g == null or not _per_boot.has(i) and not g.has_node("vhull_schade") and not Vloot.passen.has(i):
 			continue
 		var c := _vel(g)
-		if not _ververs and int(c.get_meta("boot", -1)) == i:
+		var los := _dichtbij(i)
+		var stand := [i, los, int(_staat(i).get("versie", 0)), Vloot.eigenschappen(i)["boot_id"]]
+		if _ververs or c.get_meta("stand", []) != stand:
+			var zelfde: bool = not _ververs and c.has_meta("stand") and c.get_meta("stand")[0] == i and c.get_meta("stand")[1] == los and los
+			c.set_meta("stand", stand)
+			var st := _staat(i)
+			SchadeVel.vuil(g, float(st.get("vuil", 0.0)))
+			SchadeVel.zet(g, {"plekken": [] if los else st["plekken"], "deuken": st["deuken"]})
+			if not zelfde:
+				for n in c.get_children():
+					n.queue_free()
+				for k: KlusPlek in _per_boot.get(i, []):
+					_weg(k)
+		if not los:
 			continue
-		c.set_meta("boot", i)
 		_neem_romp(i)
-		for n in c.get_children():
-			n.queue_free()
 		var lijst: Array = _per_boot.get(i, [])
 		for k: KlusPlek in lijst.duplicate():
-			_weg(k)
+			if _beeld.has(k) or ruimte <= 0:
+				continue
+			ruimte -= 1
 			if not _toon(k, c):
 				lijst.erase(k)
 	_ververs = false
@@ -254,8 +365,19 @@ func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
 		k.vul(romp)
 	if k.grootte() < 40:
 		return false
-	for i in vp.size():
-		vp[i] += vn[i] * TIL
+	if vel == null:
+		vel = _vel(groep(_boot))
+	var kuil: Array = vel.get_parent().get_meta("kuilen", [])
+	if kuil.is_empty():
+		for i in vp.size():
+			vp[i] += vn[i] * TIL
+	else:      # over een deuk: buig mee
+		var h := RompVorm.op_huid(vp, vn, kuil, TIL)
+		vp = h[0]
+		vn = h[1]
+		uv = PackedVector2Array()
+		for q: Vector3 in h[2]:
+			uv.append(k.uv(q))
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = vp
@@ -265,16 +387,19 @@ func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/schade_plek.gdshader")
-	mat.set_shader_parameter("u_kleur", KlusSpullen.kleur(k.zone))
+	mat.set_shader_parameter("u_kleur", LoodsHout.kleur(LoodsHout.EERSTE + LoodsHout.NAMEN.find(_soort)) if k.hout() else KlusSpullen.kleur(k.zone))
+	mat.set_shader_parameter("u_hout", 1.0 if k.hout() else 0.0)
 	mat.set_shader_parameter("u_zaad", float(k.zaad % 97))
 	mat.set_shader_parameter("u_maat", k.r * 2.0)
+	mat.set_shader_parameter("u_ernst", k.ernst)
+	mat.render_priority = 2      # over de naam heen
 	var mi := MeshInstance3D.new()
 	mi.name = "Schade"
 	mi.mesh = mesh
 	mi.material_override = mat
-	mi.layers = _lagen
+	mi.layers = 1 if k.hout() else _lagen
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(vel if vel != null else _vel(groep(_boot))).add_child(mi)
+	vel.add_child(mi)
 	var e := {"node": mi, "mat": mat, "a": null, "b": null}
 	_beeld[k] = e
 	k.veranderd = true
@@ -295,6 +420,7 @@ func _teken(k: KlusPlek) -> void:
 	var e: Dictionary = _beeld[k]
 	var mat: ShaderMaterial = e["mat"]
 	mat.set_shader_parameter("u_droog", 1.0 - k.droog_t / KlusPlek.DROOG_T if k.stap == KlusPlek.Stap.DROGEN else 0.0)
+	mat.set_shader_parameter("u_gronden", 1.0 if k.stap == KlusPlek.Stap.GRONDEN else 0.0)
 	mat.set_shader_parameter("u_gaaf", smoothstep(VERS * 0.4, VERS, k.klaar_t))
 	if not k.veranderd:
 		return
@@ -334,6 +460,10 @@ func wijs_aan(k: KlusPlek) -> void:
 
 # ------------------------------------------------------------------ elk beeldje
 func update(dt: float) -> void:
+	if main.in_vlet() and main.walker != null and main.walker.moor == null and _eigen_boot():
+		EigenVlet.gevaren(Vector2(main.phys.u, main.phys.v).length(), dt)
+	_botsingen()
+	_koel(dt)
 	if not klust:
 		_wissel(main.haven.mijn if main.haven != null else _boot)
 	_hang()
@@ -344,7 +474,11 @@ func update(dt: float) -> void:
 		if k.klaar_t >= VERS:
 			_weg(k)
 			for i: int in _per_boot:
-				(_per_boot[i] as Array).erase(k)
+				if (_per_boot[i] as Array).has(k):
+					(_per_boot[i] as Array).erase(k)
+					if Vloot.is_eigen(i) and not k.gaaf:
+						SpelerProfiel.tel("reparaties", 1.0)
+						_schrijf()
 
 
 func _weg(k: KlusPlek) -> void:
@@ -469,10 +603,14 @@ func bewaar() -> void:
 
 
 func _schrijf() -> void:
+	if SpelerProfiel.heeft_vlet() and _per_boot.has(Vloot.eigen_plek()):
+		_naar_profiel(_per_boot[Vloot.eigen_plek()])
 	if not bewaren:
 		return
 	var uit := {}
 	for i: int in _per_boot:
+		if SpelerProfiel.heeft_vlet() and i != Vloot.IN_LOODS:
+			continue
 		var lijst := []
 		for k: KlusPlek in _per_boot[i]:
 			if k.stap != KlusPlek.Stap.KLAAR and not (k.gaaf and k.stap == KlusPlek.Stap.SCHUREN):
@@ -484,15 +622,111 @@ func _schrijf() -> void:
 		f.store_string(JSON.stringify(uit))
 
 
+func _naar_profiel(lijst: Array) -> void:
+	var v := SpelerProfiel.vlet()
+	var uit := []
+	for k: KlusPlek in lijst:
+		if k.stap == KlusPlek.Stap.KLAAR or k.gaaf and k.stap == KlusPlek.Stap.SCHUREN:
+			continue
+		if k.id == 0:
+			k.id = SchadeSysteem._id(v)
+		uit.append(k.bewaar())
+	if JSON.stringify(uit) != JSON.stringify(v["plekken"]):
+		v["plekken"] = uit
+		SpelerProfiel.nieuwe_versie()
+
+
+## De deuk van je eigen vlet onder punt q (boot-lokaal), of {}.
+func deuk_bij(q: Vector3) -> Dictionary:
+	if Vloot.is_eigen(_boot):
+		for d: Dictionary in SpelerProfiel.vlet()["deuken"]:
+			if RompVorm.vec(d["p"]).distance_to(q) < float(d["r"]) * 0.8 + 0.05:
+				return d
+	return {}
+
+
+## Hoe heet is het staal hier? 0 = koud, 1 = roodgloeiend.
+func warm(d: Dictionary) -> float:
+	return float(_hitte.get(int(d["id"]), 0.0))
+
+
+## Stook de deuk warm met de gasbrander. De verf verbrandt, dus daarna moet je weer schuren, gronden en verven.
+func stook(q: Vector3, dt: float) -> String:
+	var d := deuk_bij(q)
+	if d.is_empty():
+		return ""
+	var was := warm(d)
+	_hitte[int(d["id"])] = minf(1.0, was + dt / STOOK_T)
+	if was < 0.3 and warm(d) >= 0.3:
+		_schrijf()
+		if SchadeSysteem.verbrand(SpelerProfiel.vlet(), d, int(Time.get_unix_time_from_system())):
+			SpelerProfiel.nieuwe_versie()
+			neem_over()
+	return "heet" if was < 1.0 and warm(d) >= 1.0 else "bezig"
+
+
+## Sla de deuk eruit; dat lukt alleen zolang het staal heet is. "" = hier zit niets, "koud", "bezig" of "klaar".
+func deuk_uit(q: Vector3, dt: float) -> String:
+	var d := deuk_bij(q)
+	if d.is_empty():
+		return ""
+	if warm(d) < HEET:
+		return "koud"
+	d["diep"] = float(d["diep"]) - dt * 0.007 * (0.4 + 0.6 * warm(d))
+	_deuk_t += dt
+	if float(d["diep"]) < 0.0015:
+		(SpelerProfiel.vlet()["deuken"] as Array).erase(d)
+		SpelerProfiel.tel("reparaties", 1.0)
+		SpelerProfiel.nieuwe_versie()
+		_ververs = true
+		return "klaar"
+	if _deuk_t > 0.35:      # de romp opnieuw uitrekenen hoeft niet elk beeldje
+		_deuk_t = 0.0
+		SpelerProfiel.nieuwe_versie()
+		_ververs = true
+	return "bezig"
+
+
+## Heet staal koelt af en gloeit: de verbrande plek eroverheen licht op.
+func _koel(dt: float) -> void:
+	for id: int in _hitte.keys():
+		_hitte[id] = float(_hitte[id]) - dt / KOEL_T
+		for d: Dictionary in SpelerProfiel.vlet().get("deuken", []):
+			if int(d["id"]) == id:
+				_gloed[id] = RompVorm.vec(d["p"])
+		if _gloed.has(id):
+			for k: KlusPlek in _beeld:
+				if k.zone == "rood" and k.p.distance_to(_gloed[id]) < 0.25:
+					(_beeld[k]["mat"] as ShaderMaterial).set_shader_parameter("u_hitte", clampf(_hitte[id], 0.0, 1.0))
+		if _hitte[id] <= 0.0:
+			_hitte.erase(id)
+			_gloed.erase(id)
+
+
+## Alle schade in één keer hersteld, voor wie niet wil klussen.
+func alles_nieuw() -> void:
+	var v := SpelerProfiel.vlet()
+	SpelerProfiel.tel("reparaties", float(v["plekken"].size() + v["deuken"].size()))
+	v["plekken"] = []
+	v["deuken"] = []
+	v["vuil"] = 0.0
+	SpelerProfiel.nieuwe_versie()
+	neem_over()
+
+
 func _laad() -> void:
 	_per_boot.clear()
 	_ververs = true
+	if SpelerProfiel.heeft_vlet():
+		neem_over()
 	if not bewaren or not FileAccess.file_exists(pad):
 		return
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(pad))
 	if not d is Dictionary:
 		return
-	for i in Vloot.BOTEN.size():
+	for i: int in range(Vloot.BOTEN.size()) + range(LoodsHout.EERSTE, LoodsHout.EERSTE + LoodsHout.NAMEN.size()):
+		if SpelerProfiel.heeft_vlet() and i != Vloot.IN_LOODS and not LoodsHout.is_hout(i):
+			continue
 		var lijst: Array[KlusPlek] = []
 		var ruw: Variant = d.get(str(i), [])
 		if ruw is Array:

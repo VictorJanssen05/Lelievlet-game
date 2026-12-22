@@ -3,7 +3,7 @@
   "titel": "Overstag gaan",
   "categorie": "Wenden",
   "moeilijkheid": 2,
-  "korte_uitleg": "Met de boeg door de wind draaien naar de andere boeg, zonder stil te vallen.",
+  "korte_uitleg": "Door de wind draaien met zo min mogelijk snelheidsverlies en verlijeren: rustig roer, constante druk in het grootzeil, gewicht in het midden en kort fok bak.",
   "start_setup": {
     "wind_speed": 6.2,
     "wind_from_deg": 225.0,
@@ -19,10 +19,10 @@
     {
       "t_start": 0.0,
       "t_end": 6.0,
-      "titel": "1. Aan de wind varen",
-      "tekst": "We zeilen aan de wind over stuurboordboeg (wind van stuurboord). Zorg eerst voor voldoende vaart — zonder snelheid kom je niet door de wind! Zet grootzeil en fok strak aan.",
+      "titel": "1. Vaart, gewicht & voorbereiding",
+      "tekst": "Zeil aan de wind met genoeg vaart. Zorg dat het gewicht langsscheeps in het MIDDEN blijft! Uit onze 6-DOF analyse blijkt dat gewicht te ver voorin (\"blok varen\", -1,39 m hoogte) óf achterin (spiegel sleept, -1,30 m hoogte) direct veel vaart en hoogte kost. Houd de boot vlak tot licht hellend.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "0.1 Aan de wind · 0.2 Eerst vaart maken · Schoten strak (25%)",
+      "controls_hint": "Vaart maken · Gewicht langsscheeps in het midden! · Schoten strak (25%)",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
       ]
@@ -30,32 +30,32 @@
     {
       "t_start": 6.0,
       "t_end": 10.0,
-      "titel": "2. Klaar om te wenden",
-      "tekst": "Kijk om je heen of het water vrij is. De stuurman roept: \"Klaar om te wenden?\" De fokkenist maakt zich klaar bij de fokkeschoot en antwoordt: \"Klaar!\"",
+      "titel": "2. Roerwerking & verlijeren",
+      "tekst": "Kijk vrij om je heen en roep \"Klaar om te wenden?\" Kies je roeruitslag bewust: te weinig roer (30%) verliest weinig hoogte (+14,6 m) maar je valt langzaam stil (0,57 m/s). Vol roer (100%) remt sterk af, kost 1,8–3,3 m hoogte en verdubbelt je verlijeren! Ideaal is rustig roer (~45–56%): hoogste minimumsnelheid (0,68 m/s) en weinig drift.",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Water vrij? · \"Klaar om te wenden?\" · Fokkenist maakt zich klaar",
+      "controls_hint": "Rustig roer (~45–56%) · Vol roer remt & verlijert dubbel zo hard!",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 10.0,
-      "t_end": 20.0,
-      "titel": "3. Ree & fok bak",
-      "tekst": "Roep \"Ree, fok los\"! De stuurman draait met een rustig roer (te veel roer remt!) naar de wind en trekt het grootzeil rustig aan. De fokkenist viert eerst 10–15 cm zodat het achterlijk klappert (dat helpt oploeven!) en houdt in de wind de fok bak om de boeg erdoor te trekken. De stuurman verzit en laat het grootzeil even klapperen.",
+      "t_end": 24.5,
+      "titel": "3. Zeildruk, fok bak & gewicht",
+      "tekst": "Houd tijdens het oploeven druk in het grootzeil (losgooien kost 0,67 m hoogte!) en laat de fok licht killend meelopen (boot blijft vlakker). Ga licht aan lij zitten (in een zware 900 kg vlet werkt diep roll-tacken minder goed dan in een dinghy). Zodra de fok bak slaat: kort en strak bak (tot -15° à -24°). Zonder bak is traag (0,63 m/s), maar te lang bak (-35° à -45°) kost 1,5–2,8 m hoogte! Grootzeil licht aan/klapperend door de wind.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Rustig roer · Fok eerst 10–15 cm vieren → in de wind fok bak · Verzetten",
+      "controls_hint": "Druk in grootzeil · Fok killend → kort bak (-15°..-24°) · Licht aan lij",
       "demo_actions": [
-        {"type": "tack", "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -40.0}
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -24.0}
       ]
     },
     {
-      "t_start": 20.0,
-      "t_end": 29.0,
-      "titel": "4. Fok over & vaart maken",
-      "tekst": "Zet het roer recht zodat je niet te ver doordraait en trek het grootzeil rustig aan. Roep \"Fok over\": zet de fok over en houd de fok killend bij (subtiel laten vieren tegen afremmen en lawaai). Daarna \"Fok aan\": rustig aanhalen zonder te strak te zetten tegen koersverlies!",
+      "t_start": 24.5,
+      "t_end": 32.0,
+      "titel": "4. Roer recht & aanspringen",
+      "tekst": "Zet na een paar tellen het roer kaarsrecht (tegen verlijeren!) en zet de fok killend over naar de andere kant. De stuurman begint het grootzeil aan te springen (rustig aantrekken zodat het zeil geen overtrokken \"druilzeil\" wordt), en 2 s later springt de fok aan. Tip: je verlijert het minst met rustig roer, gewicht in het midden, kort bak en pas ná het aanspringen bijsturen.",
       "camera_preset": "stuurman",
-      "controls_hint": "Roer recht · \"Fok over\" (killend bij) · \"Fok aan\" (niet te strak!)",
+      "controls_hint": "Roer recht · Fok over (killend) · Grootzeil aanspringen → +2 s fok · Pas daarna sturen",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
       ]
@@ -65,14 +65,20 @@
     {
       "id": "zwaard_omhoog",
       "label": "Zwaard omhoog",
-      "uitleg": "Zonder midzwaard drift de vlet zijwaarts weg (verlijeren) en kom je veel moeilijker door de wind.",
+      "uitleg": "Zonder midzwaard drift de vlet sterk zijwaarts weg (verlijeren) en kom je veel moeilijker door de wind.",
       "overrides": {"board": 0.0}
     },
     {
       "id": "schoot_los",
       "label": "Schoten te los",
-      "uitleg": "Met losse schoten klapperen de zeilen, verlies je vaart en blijf je in de wind hangen.",
+      "uitleg": "Met losse schoten tijdens oploeven verlies je 0,5–0,7 m hoogte en zak je onder je kritische snelheid.",
       "overrides": {"sheet": 0.8, "jib_sheet": 0.8}
+    },
+    {
+      "id": "gewicht_voorin",
+      "label": "Gewicht te ver voorin",
+      "uitleg": "Voorin zitten (blok varen) duwt de boeg omlaag: -0,12 m/s vaart en -1,4 m hoogteverlies in de overstag!",
+      "overrides": {"crew_trim_x": 0.65}
     }
   ],
   "oefen_criteria": {

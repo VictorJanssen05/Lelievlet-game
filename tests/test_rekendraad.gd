@@ -23,6 +23,9 @@ func _run() -> void:
 	var m: Node = current_scene
 	m.set_process(false)
 	_assert(m.rekendraad != null, "het spel heeft een rekendraad")
+	var t0 := Time.get_ticks_usec()
+	AISkipper.loop_in(m.env, m.lake)
+	_assert(AISkipper._ingelopen, "de AI-fysica is op de hoofddraad ingelopen: %d ms" % ((Time.get_ticks_usec() - t0) / 1000))
 	var a := await _vaar(m, false, [1.0 / 60.0])
 	var b := await _vaar(m, true, [1.0 / 60.0])
 	_assert(a["stappen"] > 200 and absi(a["stappen"] - b["stappen"]) <= 1, "evenveel stappen: %d en %d" % [a["stappen"], b["stappen"]])

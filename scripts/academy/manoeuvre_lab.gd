@@ -36,6 +36,7 @@ var audio_sys: SailingAudio
 var detector: ManoeuvreDetector
 var autopilot: DemoAutopilot
 var coach: InstructorCoach
+var eigen: EigenVlet               # je eigen vlet: schade en vaaruren tellen ook in de les
 var target_props: CourseProps
 var dock_checker: DockChecker = null
 var dock_clearance: DockClearance = null
@@ -44,6 +45,10 @@ var _dock_normal: Vector2 = Vector2.UP
 var _dock_dir: Vector2 = Vector2.RIGHT
 var _dock_event_msg: String = ""
 var _dock_reported_done: bool = false
+var _dock_near_active: bool = false
+var _dock_near_t: float = 0.0
+const DOCK_NEAR_DIST_M := 0.30
+const DOCK_NEAR_TIMEOUT_S := 5.0
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -68,6 +73,7 @@ var _last_manoeuvre_msg: String = ""
 var practice_mode: bool = false
 var practice_t: float = 0.0
 var _practice_finished: bool = false
+var _practice_tacked: bool = false
 var last_result: Dictionary = {}
 var _coach_status_t: float = 0.0
 
@@ -223,9 +229,12 @@ func _setup_world() -> void:
 	world_builder.build_all(env, lake, boat_builder)
 	add_child(world_builder)
 
-	player_boat = boat_builder.build_lelievlet({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()})
+	player_boat = boat_builder.build_lelievlet(EigenVlet.opties({"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()}))
 	player_boat["group"].name = "DemoLelievlet"
 	add_child(player_boat["group"])
+	eigen = EigenVlet.new()
+	add_child(eigen)
+	eigen.setup(phys, player_boat["group"], func(t: String) -> void: _last_manoeuvre_msg = t)
 
 	effects = SprayAndStreaks.new()
 	effects.setup(env)
@@ -296,6 +305,7 @@ func restart_practice_attempt() -> void:
 func _reset_practice_boat() -> void:
 	practice_t = 0.0
 	_practice_finished = false
+	_practice_tacked = false
 	last_result = {}
 	if _result_panel != null:
 		_result_panel.visible = false
@@ -475,6 +485,8 @@ func _process_practice_input(dt: float) -> void:
 
 func _on_manoeuvre_detected(ev: Dictionary) -> void:
 	_last_manoeuvre_msg = str(ev.get("tekst", ""))
+	if practice_mode and str(ev.get("type", "")) == "overstag":
+		_practice_tacked = true
 
 
 func _on_boat_impact(speed: float, what: String, point: Vector2) -> void:
@@ -494,6 +506,8 @@ func _setup_target_prop(with_collision: bool) -> void:
 	_dock_jetty = {}
 	_dock_event_msg = ""
 	_dock_reported_done = false
+	_dock_near_active = false
+	_dock_near_t = 0.0
 	phys.obstacles = []
 	if target_props == null:
 		return
@@ -598,20 +612,33 @@ func _update_target_prop(t: float, in_practice: bool) -> void:
 		target_props.set_zone_level(0, -1 if dock_checker.is_done() else dock_checker.level())
 	if in_practice and not _practice_finished and t >= 1.5:
 		if dock_checker.kind == "dock" and dock_clearance != null:
-			var dp_zone: Dictionary = dock_checker.zone
-			var d_center: Vector2 = dp_zone["center"]
-			var d_len := float(dp_zone.get("length", 16.0))
-			var along := absf((Vector2(phys.pos.x, phys.pos.z) - d_center).dot(_dock_dir))
 			var spd_now := sqrt(phys.u * phys.u + phys.v * phys.v)
-			if dock_checker.is_done() or (along <= d_len * 0.65 and dock_clearance.last_clearance_m <= 1.2 and spd_now <= 0.95):
+			var clr_now := dock_clearance.last_clearance_m
+			# 1. Direct klaar bij aanraking (<= 0 m) of op <= 2 cm stil voor de steiger.
+			var hit_edge := clr_now <= 0.0
+			var stopped_at_edge := clr_now <= 0.02 and spd_now <= DockChecker.STILL_SPEED
+			if hit_edge or stopped_at_edge:
 				_finish_practice_attempt()
+			# 2. Nabijheidstrigger op 30 cm: loopt 5 s door zodat de boot nog rustig de steiger kan raken
+			#    of netjes voor de steiger stilvalt; daarna triggert automatisch de score.
+			elif clr_now <= DOCK_NEAR_DIST_M:
+				if not _dock_near_active:
+					_dock_near_active = true
+					_dock_near_t = t
+				elif t - _dock_near_t >= DOCK_NEAR_TIMEOUT_S:
+					_finish_practice_attempt()
+			elif _dock_near_active:
+				if clr_now > 1.5:
+					_dock_near_active = false
+				elif t - _dock_near_t >= DOCK_NEAR_TIMEOUT_S:
+					_finish_practice_attempt()
 		elif dock_checker.kind == "mob":
 			var m_center: Vector2 = dock_checker.zone["center"]
 			var dist_m := Vector2(phys.pos.x, phys.pos.z).distance_to(m_center)
 			var spd_m := sqrt(phys.u * phys.u + phys.v * phys.v)
 			if dock_checker.is_done() or (dist_m <= 2.8 and spd_m <= 0.85):
 				_finish_practice_attempt()
-	if in_practice and dock_checker.is_done() and not _dock_reported_done:
+	if in_practice and dock_checker.kind == "mob" and dock_checker.is_done() and not _dock_reported_done:
 		_dock_reported_done = true
 		var msg := "Drenkeling opgepikt! Top!" if dock_checker.kind == "mob" else "Aangelegd (%d/5 sterren)!" % int(last_result.get("stars", 3))
 		_last_manoeuvre_msg = msg
@@ -630,6 +657,10 @@ func _finish_practice_attempt() -> void:
 	if dock_checker.kind == "dock" and dock_clearance != null:
 		var s := dock_clearance.summary()
 		var dp_zone: Dictionary = dock_checker.zone
+		var d_center: Vector2 = dp_zone["center"]
+		var wal_str := str(dp_zone.get("wal", "lager"))
+		var jl := float(autopilot.definition.get("doel_prop", {}).get("jetty_length", float(dp_zone.get("length", 16.0)) + 8.0))
+		var along_err := absf((dock_clearance.last_closest_hull_pt - d_center).dot(_dock_dir))
 		res = ArrivalScorer.score_dock({
 			"clearance_m": float(s["clearance_m"]),
 			"min_clearance_m": float(s["min_clearance_m"]),
@@ -637,10 +668,14 @@ func _finish_practice_attempt() -> void:
 			"normal_speed_ms": float(s["normal_speed_ms"]),
 			"impact_ms": float(s["max_normal_impact_kmh"]) / 3.6,
 			"angle_deg": float(s["angle_to_dock_deg"]),
-			"wal": str(dp_zone.get("wal", "lager")),
+			"wal": wal_str,
 			"main_hoist": phys.main_hoist,
 			"jib_hoist": phys.jib_hoist,
 			"hit_count": int(s["hit_count"]),
+			"along_err_m": along_err,
+			"jetty_half_len": jl * 0.5,
+			"tack_required": wal_str == "hoger",
+			"tack_done": _practice_tacked,
 			"elapsed_s": practice_t,
 		})
 	else:
@@ -681,8 +716,10 @@ func _show_result_panel(res: Dictionary) -> void:
 			spd_pct, eff_ms, eff_ms * 3.6, float(res.get("clearance_m", 0.0)), elapsed
 		]
 	else:
-		_res_speed_lbl.text = "Snelheidsscore: %d%% (%.2f m/s / %.1f km/u%s) · speling: %.2f m · hoek: %.0f° · tijd: %.1f s" % [
-			spd_pct, eff_ms, eff_ms * 3.6, imp_txt, float(res.get("clearance_m", 0.0)), float(res.get("angle_deg", 0.0)), elapsed
+		var along_v := float(res.get("along_err_m", -1.0))
+		var along_txt := (" · mikpunt: %.1f m" % along_v) if along_v >= 0.0 else ""
+		_res_speed_lbl.text = "Snelheidsscore: %d%% (%.2f m/s / %.1f km/u%s) · speling: %.2f m%s · hoek: %.0f° · tijd: %.1f s" % [
+			spd_pct, eff_ms, eff_ms * 3.6, imp_txt, float(res.get("clearance_m", 0.0)), along_txt, float(res.get("angle_deg", 0.0)), elapsed
 		]
 	var tips: Array = res.get("tips", [])
 	var lines := "Wat je nog kon verbeteren:\n"
@@ -694,6 +731,7 @@ func _show_result_panel(res: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	var dt := clampf(delta, 0.0, 0.05)
+	eigen.update(dt, practice_mode and not paused)
 
 	if practice_mode:
 		if not paused:

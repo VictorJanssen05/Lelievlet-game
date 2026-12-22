@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "hoger",
     "label": "Steiger (Hogerwal)",
-    "offset_from_start": [4.18, 37.36],
+    "offset_from_start": [-17.92, 17.88],
     "dir": [0.7071, 0.7071],
     "normal": [0.7071, -0.7071],
     "side": "port",
@@ -19,7 +19,7 @@
     "bow_either_way": true,
     "max_angle_deg": 55.0
   },
-  "korte_uitleg": "De steiger staat loodrecht op de wind. Houd de hele sliplanding dezelfde aan-de-windse koers van ~50° met de wind (~40° met de steiger), rem rustig af met killende zeilen (niet helemaal los!) en draai op het laatst maar een heel klein beetje naar de wind toe tot je met een eitje speling stil vóór de steiger ligt.",
+  "korte_uitleg": "Begin recht onder het oranje mikpunt midden op de steiger, vaar aan de wind weg, maak een vloeiende overstag (met aanspringen!) en leg met een rustige sliplanding op ~5 cm voor het mikpunt stil.",
   "start_setup": {
     "wind_speed": 4.8,
     "wind_from_deg": 225.0,
@@ -34,46 +34,46 @@
   "stappen": [
     {
       "t_start": 0.0,
-      "t_end": 7.0,
-      "titel": "1. Aan de wind naderen",
-      "tekst": "De steiger staat loodrecht op de windrichting. Vaar de hele tijd rustig aan de wind op de steiger af: ~50° met de wind, dus een hoek van ~40° met de steiger. Verdeel de taken (wie doet de fok, wie stapt straks voorop aan land?).",
+      "t_end": 7.3,
+      "titel": "1. Onder mikpunt wegvaren",
+      "tekst": "Je start recht benedenwinds van het oranje mikpunt midden op de steiger. Vaar aan de wind (~50°) weg richting je overstagpunt zodat je straks ruim op de goede boeg kunt terugzeilen naar het mikpunt.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Aan de wind (50°) · Hoek ~40° met de steiger · Rechte lijn",
+      "controls_hint": "Start recht onder mikpunt · Aan de wind (50°) wegvaren",
       "demo_actions": [
         {"type": "hold_twa", "twa_deg": 50.0, "sheet": 0.22, "jib_sheet": 0.22, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
-      "t_start": 7.0,
-      "t_end": 16.0,
-      "titel": "2. Zeilen killend bij",
-      "tekst": "Rem geleidelijk af door de zeilen killend bij te houden: de voorkant klappert, maar de achterkant vangt nog druk! Zet ze niet helemaal los, anders zak je onder je kritische snelheid en ga je verlijeren. Houd de koers constant op ~50° met de wind.",
+      "t_start": 7.3,
+      "t_end": 21.3,
+      "titel": "2. Overstag & aanspringen",
+      "tekst": "Maak een rustige overstag: grootzeil op druk, fok killend bij, rustig roer (~45–56%) en gewicht in het midden. Fok kort bak, dan roer kaarsrecht, fok killend over, grootzeil aanspringen en 2 s later de fok aanspringen.",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Koers ~50° vasthouden · Zeilen killend bij · Niet helemaal los!",
+      "controls_hint": "Rustig roer · Kort fok bak · Roer recht + aanspringen (+2 s fok)",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 50.0, "sheet_start": 0.30, "sheet_end": 0.72, "jib_sheet_start": 0.28, "jib_sheet_end": 0.70, "jib_mode": "normal", "board": 1.0}
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -50.0, "sheet": 0.22, "jib_sheet": 0.22, "bak_until_twa": -24.0}
       ]
     },
     {
-      "t_start": 16.0,
-      "t_end": 26.0,
-      "titel": "3. Klein beetje oploeven",
-      "tekst": "Omdat je langzamer vaart komt de schijnbare wind iets ruimer in. Je hoeft daarom maar een heel klein beetje naar de wind toe te draaien (~50° → ~40°) — dus NIET recht tegen de wind in! Vier de schoten geleidelijk om soepel af te remmen met zo min mogelijk verlijeren.",
+      "t_start": 21.3,
+      "t_end": 31.3,
+      "titel": "3. Sliplanding & afremmen",
+      "tekst": "Koers recht op het oranje mikpunt af (~50° → ~40° met de wind). Rem geleidelijk af door de zeilen killend bij te houden zodat je met weinig verlijeren langzaam vaart verliest.",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Klein beetje oploeven (50° → 40°) · Geleidelijk killend afremmen",
+      "controls_hint": "Sliplijn naar mikpunt · Geleidelijk killend afremmen",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": 50.0, "twa_end_deg": 40.0, "sheet_start": 0.72, "sheet_end": 1.00, "jib_sheet_start": 0.70, "jib_sheet_end": 1.00, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": -50.0, "twa_end_deg": -40.0, "sheet_start": 0.25, "sheet_end": 0.85, "jib_sheet_start": 0.25, "jib_sheet_end": 0.82, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
-      "t_start": 26.0,
-      "t_end": 40.1,
-      "titel": "4. Stil voor steiger",
-      "tekst": "Kom heel rustig en zonder te botsen stil te liggen vóór de steiger — er past precies 5 cm tussen boeg en steiger! Stap voorop met een landvast aan wal en houd af aan de voorstag. Daarna: eerst zwaard op, dan fok (8), en als laatste grootzeil (7).",
+      "t_start": 31.3,
+      "t_end": 45.3,
+      "titel": "4. Stil bij mikpunt (5 cm)",
+      "tekst": "Kom heel rustig en zonder te botsen stil te liggen pal vóór het oranje mikpunt — 5 cm tussen boeg en steiger! (WSA 1: steiger · WSA 2: ±6 m · WSA 3: ±3 m · WSA 4: ±1,5 m).",
       "camera_preset": "stuurman",
-      "controls_hint": "Stoppen vóór de steiger (5 cm speling!) · Zwaard op → Fok → Grootzeil",
+      "controls_hint": "Stoppen vóór mikpunt (5 cm!) · Zwaard op → Fok → Grootzeil",
       "demo_actions": [
-        {"type": "hold_twa", "twa_start_deg": 40.0, "twa_end_deg": 37.0, "sheet": 1.00, "jib_sheet": 1.00, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_start_deg": -40.0, "twa_end_deg": -37.0, "sheet_start": 0.85, "sheet_end": 1.00, "jib_sheet_start": 0.82, "jib_sheet_end": 1.00, "jib_mode": "normal", "board": 1.0}
       ]
     }
   ],
@@ -103,9 +103,10 @@
     "koers": "aan de wind",
     "hold_s": 3.0,
     "stappen_checklist": [
-      {"id": "rechte_lijn", "label": "Koers ~50° wind (~40° met steiger) vasthouden"},
+      {"id": "overstag", "label": "Eerst een overstag maken (aanspringen met recht roer!)"},
+      {"id": "rechte_lijn", "label": "Koers ~50° wind (~40° met steiger) richting mikpunt midden"},
       {"id": "killend_bij", "label": "Afremmen met zeilen killend bij (niet botsen!)"},
-      {"id": "eitje_speling", "label": "Heel klein beetje oploeven → stil vóór de steiger"}
+      {"id": "eitje_speling", "label": "Mikpunt: WSA 1 steiger · WSA 2 ±6 m · WSA 3 ±3 m · WSA 4 ±1,5 m"}
     ]
   }
 }

@@ -2,7 +2,8 @@ class_name Vloot
 extends RefCounted
 ## De lelievletten en lelieschouwen aan onze steiger. In allemaal kun je instappen; uit de eerste zes (KEUS) kies je in het menu je
 ## eigen boot. Je herkent ze aan de kleur van het stalen beslag op mast en giek
-## (de kleur van de bak die de boot heeft) en aan het zeilnummer. Je keuze staat in user://jouw_boot.json.
+## (de kleur van de bak die de boot heeft) en aan het zeilnummer. Eén ervan is je eigen vlet (SpelerProfiel): die ligt op de
+## plek van de boot die je vroeger koos (user://jouw_boot.json) en heeft jouw naam, zeilnummer en beslagkleur.
 
 const PATH := "user://jouw_boot.json"
 const STANDAARD := 3   # Draak, 95
@@ -21,14 +22,55 @@ const BOTEN := [
 	{"naam": "Reservevlet 1", "kleur": "wit", "beslag": "#e8e8e4", "nummer": ""},
 	{"naam": "Reservevlet 2", "kleur": "grijs", "beslag": "#7d8286", "nummer": ""},
 	{"naam": "Reservevlet 3", "kleur": "oranje", "beslag": "#e8700a", "nummer": ""},
-	# De lelieschouwen, met de naam op het boeisel. Van de tweede kennen we alleen het zeilnummer, van de derde niets.
+	# De lelieschouwen, met de naam op het boeisel. Njord heeft hetzelfde zeilnummer als de vlet Draak.
 	{"naam": "Poseidon", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "72", "romp_naam": "Poseidon", "soort": BootType.SCHOUW},
-	{"naam": "Schouw 71", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "71", "soort": BootType.SCHOUW},
-	{"naam": "Reserveschouw", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "", "soort": BootType.SCHOUW},
+	{"naam": "Neptunes", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "71", "romp_naam": "Neptunes", "soort": BootType.SCHOUW},
+	{"naam": "Njord", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "95", "romp_naam": "Njord", "soort": BootType.SCHOUW},
 ]
 
 
+const VAN_ANDER := "Dit is de persoonlijke vlet van een andere speler."
+
+## Samen zeilen (gezet door NetSpel): plek -> pas van de persoonlijke vlet die daar hoort (NetClient.passen). Een plek zonder pas
+## is van de club. samen = 0: je speelt alleen; anders jouw nummer op de server.
+static var samen := 0
+static var passen := {}
+
+
+## Wat mag en kan deze boot? Alle spelvormen vragen het hier, dus geen losse regels per soort boot.
+static func eigenschappen(i: int) -> Dictionary:
+	var pas: Dictionary = passen.get(i, {})
+	var persoonlijk := is_eigen(i) or not pas.is_empty()
+	return {"boot_id": str(pas.get("id", SpelerProfiel.vlet().get("id", "") if is_eigen(i) else "club-%d" % i)), "eigenaar": int(pas.get("speler", 0)),
+		"persoonlijk": persoonlijk, "instappen": not persoonlijk or is_eigen(i),      # later eventueel ook: uitgenodigd als bemanning
+		"aan_te_passen": is_eigen(i), "blijvende_schade": persoonlijk, "deuken": persoonlijk, "lakschade": persoonlijk}
+
+
+## Mag jij in deze boot stappen, hem verplaatsen en eraan klussen?
+static func mag_in(i: int) -> bool:
+	return i < 0 or bool(eigenschappen(i)["instappen"])
+
+
+## De plek van jouw persoonlijke vlet, of -1.
+static func eigen_plek() -> int:
+	if samen == 0:
+		return SpelerProfiel.plek()
+	for i: int in passen:
+		if int(passen[i]["speler"]) == samen:
+			return i
+	return -1
+
+
+## Alle schade op boot i. Clubboten houden niets over.
+static func staat(i: int) -> Dictionary:
+	if is_eigen(i):
+		return SpelerProfiel.vlet()
+	return passen.get(i, {"plekken": [], "deuken": [], "vuil": 0.0, "versie": 0})
+
+
 static func gekozen() -> int:
+	if SpelerProfiel.heeft_vlet():
+		return SpelerProfiel.plek()
 	if not FileAccess.file_exists(PATH):
 		return STANDAARD
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -47,8 +89,26 @@ static func kies(i: int) -> void:
 
 ## Opties voor BoatBuilder.build_lelievlet: beslagkleur en zeilnummer van boot i.
 static func opties(i: int) -> Dictionary:
+	if is_eigen(i):
+		return eigen_opties()
+	if passen.has(i):
+		return {"bak_kleur": passen[i]["beslag"], "nummer": passen[i]["nummer"], "romp_naam": passen[i]["naam"]}
 	var b: Dictionary = BOTEN[clampi(i, 0, BOTEN.size() - 1)]
-	return {"bak_kleur": b["beslag"], "nummer": b["nummer"], "romp_naam": b.get("romp_naam", "")}
+	return {"bak_kleur": b["beslag"], "nummer": b["nummer"], "romp_naam": b.get("romp_naam", b["naam"] if i < KEUS else "")}
+
+
+static func eigen_opties() -> Dictionary:
+	var v := SpelerProfiel.vlet()
+	return {"bak_kleur": v["beslag"], "nummer": v["nummer"], "romp_naam": SpelerProfiel.toon_naam()}
+
+
+## Is boot i jouw persoonlijke vlet?
+static func is_eigen(i: int) -> bool:
+	return i >= 0 and i == eigen_plek()
+
+
+static func naam(i: int) -> String:
+	return SpelerProfiel.toon_naam() if is_eigen(i) else str(passen[i]["naam"] if passen.has(i) else BOTEN[clampi(i, 0, BOTEN.size() - 1)]["naam"])
 
 
 ## Vlet of schouw (BootType)?

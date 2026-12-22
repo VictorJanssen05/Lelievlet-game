@@ -21,6 +21,7 @@ var _id := ""
 var _fase := 0.0
 var _t := 0.0
 var _pak_t := 0.0
+var _vlam: Node3D = null
 var _haar: StandardMaterial3D     # haren van de kwast / kleur van de spons
 var _stof: CPUParticles3D
 var _q := Quaternion.IDENTITY
@@ -144,6 +145,7 @@ func neem(id: String) -> void:
 		for c in g.get_children():
 			c.queue_free()
 	_haar = null
+	_vlam = null
 	match KlusSpullen.soort(id):
 		"schuur":
 			var b := TerreinBouwer.new()      # schuurpapier om een kurken blokje
@@ -165,6 +167,41 @@ func neem(id: String) -> void:
 					var h := i * 2.4
 					var r := 0.022 * sqrt(float(i))
 					_bol(_in_l.get_child(0), Vector3(cos(h) * r, 0.254, sin(h) * r), Vector3.ONE * (0.030 + 0.012 * (i % 3)), wit)
+		"brander":
+			var b := TerreinBouwer.new()      # handvat, pijpje en de brandermond; de vlam brandt als je werkt
+			var staal := TerreinMaterialen.std(Color(0.70, 0.60, 0.36), 0.3, 0.9)
+			b.buis(Vector3(0, -0.028, 0.10), Vector3(0, -0.028, -0.05), 0.015, 0.014, TerreinMaterialen.std(Color(0.07, 0.07, 0.08), 0.7), 12)
+			b.buis(Vector3(0, -0.028, -0.05), Vector3(0, -0.040, -0.16), 0.006, 0.006, staal, 8)
+			b.buis(Vector3(0, -0.040, -0.16), Vector3(0, -0.047, -0.21), 0.017, 0.019, staal, 14)
+			b.klaar(_in_r, false)
+			_vlam = Node3D.new()
+			_vlam.position = Vector3(0, -0.048, -0.212)
+			_in_r.add_child(_vlam)
+			for v: Array in [[0.018, 0.16, Color(0.15, 0.35, 1.0, 0.35)], [0.010, 0.07, Color(0.75, 0.90, 1.0, 0.85)]]:
+				var kegel := CylinderMesh.new()
+				kegel.top_radius = 0.0
+				kegel.bottom_radius = v[0]
+				kegel.height = v[1]
+				kegel.cap_bottom = false
+				var m := StandardMaterial3D.new()
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				m.albedo_color = v[2]
+				var mi := MeshInstance3D.new()
+				mi.mesh = kegel
+				mi.material_override = m
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.rotation.x = -PI * 0.5
+				mi.position.z = -float(v[1]) * 0.5
+				_vlam.add_child(mi)
+			_vlam.visible = false
+		"hamer":
+			var b := TerreinBouwer.new()      # kop naar beneden, de steel in je hand
+			b.buis(Vector3(0, -0.028, 0.10), Vector3(0, -0.028, -0.17), 0.012, 0.011, TerreinMaterialen.std(Color(0.62, 0.40, 0.17), 0.45), 12)
+			b.buis(Vector3(0, -0.080, -0.16), Vector3(0, 0.030, -0.16), 0.018, 0.016, TerreinMaterialen.std(Color(0.55, 0.56, 0.58), 0.3, 0.85), 16)
+			b.klaar(_in_r, false)
 		"verf":
 			var b := TerreinBouwer.new()      # platte kwast, schuin in de hand
 			var steel := TerreinMaterialen.std(Color(0.62, 0.40, 0.17), 0.4)
@@ -217,10 +254,12 @@ func update(dt: float, cam: Camera3D, raakt: Dictionary, bezig: bool, loopt: flo
 			dwars = -dwars
 		var slag := Vector3.ZERO
 		if werkt:
-			_fase += dt * {"schuur": 19.0, "sop": 9.0, "water": 9.0, "verf": 6.5}[soort]
+			_fase += dt * {"schuur": 19.0, "sop": 9.0, "water": 9.0, "verf": 6.5, "hamer": 15.0, "brander": 3.0}[soort]
 			match soort:
 				"schuur": slag = langs * sin(_fase) * 0.045 + dwars * sin(_fase * 0.31) * 0.012
 				"verf": slag = langs * sin(_fase) * 0.055 + dwars * sin(_fase * 0.37) * 0.010
+				"brander": slag = langs * sin(_fase) * 0.05 + dwars * cos(_fase * 0.7) * 0.03
+				"hamer": slag = n * maxf(0.0, sin(_fase)) * 0.07
 				_: slag = (langs * sin(_fase) + dwars * cos(_fase)) * 0.034
 		var los := 0.0 if werkt else 0.055      # zweeft er vlak voor als je nog niet drukt
 		var vingers := (dwars * 0.86 - langs * 0.50).normalized()
@@ -228,6 +267,11 @@ func update(dt: float, cam: Camera3D, raakt: Dictionary, bezig: bool, loopt: flo
 		if soort == "verf":      # kwast onder 45 graden, met de haren op de romp
 			stand = Basis(stand.x, -PI * 0.25) * stand
 			doel = raakt["punt"] + n * (0.004 + los) + slag - stand * Vector3(0, -0.030, -0.140)
+		elif soort == "brander":      # recht op het staal gericht, 12 cm ervandaan
+			stand = Basis.looking_at(-n, dwars)
+			doel = raakt["punt"] + n * (0.33 + los) + slag
+		elif soort == "hamer":      # de kop zit 16 cm voor je hand
+			doel = raakt["punt"] + n * (0.082 + los) + slag - stand * Vector3(0, 0, -0.16)
 		else:
 			doel = raakt["punt"] + n * ((0.049 if soort == "schuur" else 0.058) + los) + slag
 	var glad := 1.0 - exp(-dt * (30.0 if werkt else 12.0))
@@ -244,7 +288,10 @@ func update(dt: float, cam: Camera3D, raakt: Dictionary, bezig: bool, loopt: flo
 	if heeft:
 		links.global_transform = cam.global_transform * Transform3D(Basis.from_euler(Vector3(0.0, -0.25, 0.10)), LINKS + deining * 0.8 + weg)
 		_leg_arm(_arm_l, links.global_transform * Vector3(0, 0, 0.10), cam.global_transform * ELLEBOOG_L)
-	_stof.emitting = werkt and soort != "verf"
+	_stof.emitting = werkt and not soort in ["verf", "hamer", "brander"]
+	if _vlam != null:
+		_vlam.visible = werkt
+		_vlam.scale = Vector3.ONE * (1.0 + 0.10 * sin(_t * 47.0) + 0.06 * sin(_t * 83.0))
 	if werkt:
 		_stof.global_position = raakt["punt"] + (raakt["normaal"] as Vector3) * 0.012
 		_stof.color = raakt["stof"] if soort == "schuur" else Color(0.75, 0.88, 0.92)

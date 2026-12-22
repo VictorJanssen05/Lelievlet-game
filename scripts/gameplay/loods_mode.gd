@@ -114,7 +114,7 @@ func aanwijzing(p: Vector3) -> Dictionary:
 		var af := MaasgroepSite._seg_dist(l, Vector2(q[0], q[1]), Vector2(q[2], q[3]))
 		if k >= 0 and af < 1.9 and site.in_loods(p.x, p.z):
 			var w := site.to_world(s["a"], s["d"])
-			return {"key": "E", "text": "De %s op de kar zetten" % Vloot.BOTEN[k]["naam"], "pos": Vector3(w.x, boot_y(Vloot.soort(k)) + 1.1, w.y), "act": haal.bind(i), "afstand": af}
+			return {"key": "E", "text": "De %s op de kar zetten" % Vloot.naam(k), "pos": Vector3(w.x, boot_y(Vloot.soort(k)) + 1.1, w.y), "act": haal.bind(i), "afstand": af}
 	var deur: Array = MaasgroepSite.LOODS["deur"]
 	var dd := MaasgroepSite._seg_dist(l, Vector2(MaasgroepSite.LOODS["a1"], deur[0]), Vector2(MaasgroepSite.LOODS["a1"], deur[1]))
 	if dd < 1.6:
@@ -168,7 +168,10 @@ func _van_kar(p: Vector3) -> float:
 func haal(i: int) -> void:
 	var laatste := MaasgroepSite.LOODS_PLEKKEN.size() - 1
 	if i != laatste and bezet(laatste) >= 0:
-		main.hud.flash_tip("De %s staat ervoor. Haal die eerst naar buiten." % Vloot.BOTEN[bezet(laatste)]["naam"], 4.0)
+		main.hud.flash_tip("De %s staat ervoor. Haal die eerst naar buiten." % Vloot.naam(bezet(laatste)), 4.0)
+		return
+	if not Vloot.mag_in(bezet(i)):
+		main.hud.flash_tip(Vloot.VAN_ANDER, 4.0)
 		return
 	if van_ander(i) != 0:
 		main.hud.flash_tip("Die boot is van %s." % main.net.spelers.get(van_ander(i), {}).get("naam", "een ander"), 4.0)
@@ -274,7 +277,7 @@ func _geparkeerd(i: int) -> void:
 	h.vast = false
 	h.kar_d = HellingKar.D_ONDER
 	laat_los()
-	main.hud.flash_tip("De %s staat op plek %d. De kar gaat terug naar de helling." % [Vloot.BOTEN[main.haven.mijn]["naam"], i + 1], 8.0)
+	main.hud.flash_tip("De %s staat op plek %d. De kar gaat terug naar de helling." % [Vloot.naam(main.haven.mijn), i + 1], 8.0)
 
 
 func op_rails() -> void:

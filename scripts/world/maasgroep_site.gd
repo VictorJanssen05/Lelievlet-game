@@ -377,6 +377,8 @@ func obstacles(met_vloot := false) -> Array:
 	# Zij-kades (noord en zuid)
 	out.append(_cap(A1 - hw, 0.0, A1 - hw, D0, hw))
 	out.append(_cap(A0 + hw, 0.0, A0 + hw, D0, hw))
+	for c: Dictionary in out:
+		c["mat"] = "beton"      # voor SchadeSysteem; wat hieronder komt is hout, een boot of een schip
 	for j: Array in jetties:      # de ronde kop van de capsule valt binnen het dek, zodat je er niet vóór al tegenaan vaart
 		var r := float(j[4]) * 0.5
 		var p := Vector2(j[0], j[1]); var q := Vector2(j[2], j[3])
@@ -404,6 +406,8 @@ func obstacles(met_vloot := false) -> Array:
 		var c := _cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r)
 		if kind != "thor" and kind != "wachtschip":   # de Thor en de Avontuur hebben een echt dek: ThorMode/AvontuurLopen regelen dat
 			c["boot"] = true
+		else:
+			c["mat"] = "staal"
 		out.append(c)
 	return out
 

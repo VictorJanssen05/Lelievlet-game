@@ -14,6 +14,9 @@ var vast: Array = []        # kade, steigers, afgemeerde boten en de Avontuur (a
 var _basis: Array = []      # daarvan alleen wat nooit beweegt
 var havens: Havens          # de jachthavens ernaast
 var tik := 0
+const INLOPEN := 300      # stappen op een kern voor we ze verdelen: code voor het eerst op meer kernen tegelijk kan Godot laten crashen (AISkipper.loop_in)
+var _boot_stappen := 0
+var _golf_stappen := 0
 var windstand := 2
 ## id -> {phys, invoer: {tik: bytes}, laatste: Dictionary, laatste_tik, plek, resets, marge, stil}
 var boten := {}
@@ -34,9 +37,11 @@ var _thor_thuis := Vector3.ZERO     # x, z, yaw
 var _anker := Vector2.ZERO
 ## De vloot (NetVloot): waar de boten liggen die niemand heeft.
 var haven: NetVloot
+var vletten := NetVletten.new()    # wie welke persoonlijke vlet heeft, met de schade
 ## De Avontuur: wie hem stuurt rekent hem zelf uit, de server geeft zijn stand door. Zonder stuurman ligt hij stil.
 var avontuur := WachtschipPhysics.new()
 var avontuur_vast := true
+var avontuur_lijnen := 15            # welke landvasten vastzitten, een bit per lijn
 var avontuur_man := 0
 var _avontuur_tik := 0
 var _avontuur_thuis := Vector3.ZERO      # x, z, yaw
@@ -118,13 +123,15 @@ func klok_terug() -> void:
 		zet_vast()
 
 
-## wens = de boot die de speler het liefst heeft (Vloot.BOTEN). Is die bezet, dan krijgt hij een andere.
-func nieuwe_boot(id: int, wens := -1) -> void:
+## wens = de boot die de speler het liefst heeft (Vloot.BOTEN). Is die bezet, dan krijgt hij een andere. pas = zijn persoonlijke
+## vlet (BootPas). Geeft "" of waarom hij zijn eigen vlet hier niet krijgt.
+func nieuwe_boot(id: int, wens := -1, pas: Variant = null) -> String:
 	var p := BoatPhysics.new()
 	p.load_config("res://data/vlet_physics.json")
 	p.init_geometry(model)
 	p.static_obstacles = vast
 	p.havens = havens
+	p.meter = SchadeMeter.new()
 	var bezet := boten.values().map(func(b: Dictionary) -> int: return b["plek"])
 	var plek := 0
 	while plek in bezet:
@@ -133,10 +140,12 @@ func nieuwe_boot(id: int, wens := -1) -> void:
 		"laatste_tik": -1, "plek": plek, "resets": 0, "marge": 0, "stil": 0,
 		# hoe de vlet ligt, zoals de speler het meldt (loper): vastgelegd op moor, of op de kar of in de loods (droog)
 		"moor": {}, "droog": false, "kaal": false, "nr": 0, "loper": {}, "vaar": {}}
-	haven.geef(id, wens)
+	haven.geef(id, wens, vletten.plekken())
+	var waarom := vletten.erbij(id, pas, int(haven.van.get(id, -1)))
 	zet_vast()
 	golven.voelers["vlet%d" % id] = GolfSporen.voeler_vlet()
 	reset(id)
+	return waarom
 
 
 func weg(id: int) -> void:
@@ -148,6 +157,7 @@ func weg(id: int) -> void:
 	sleep.los(id)
 	ribs.erase(id)
 	boten.erase(id)
+	vletten.weg(id)
 	haven.terug(id, _boot_plekken())
 	zet_vast()
 	for g: String in ["vlet%d" % id, "rib%d" % id]:
@@ -283,6 +293,7 @@ func avontuur_naar_huis() -> void:
 	avontuur.lever = 0.0
 	avontuur.hut_f = 0.0
 	avontuur_vast = true
+	avontuur_lijnen = 15
 	avontuur_man = 0
 
 
@@ -315,6 +326,7 @@ func avontuur_van(id: int, s: Dictionary) -> void:
 	_avontuur_tik = tik
 	NetProtocol.zet_avontuur(avontuur, s)
 	avontuur_vast = s["vast"]
+	avontuur_lijnen = s["lijnen"]
 	zet_vast()
 
 
@@ -380,6 +392,7 @@ func _leg_neer(id: int, plek: Dictionary) -> void:
 	sleep.los(id)
 	var b: Dictionary = boten[id]
 	b["phys"].reset_state(plek["x"], plek["z"], plek["hdg"])
+	b["phys"].meter.wis()
 	b["moor"] = {"x": plek["x"], "z": plek["z"], "hdg": plek["hdg"]}
 	b["droog"] = false
 	b["kaal"] = false
@@ -412,6 +425,8 @@ func wissel(id: int, naar: int, nr: int) -> bool:
 	var b: Dictionary = boten[id]
 	var l: Dictionary = b["loper"]
 	var doel: Dictionary = haven.liggers.get(naar, {})
+	if not vletten.eigenaar(naar) in [0, id]:
+		return false
 	if doel.is_empty() or l.is_empty() or (b["moor"] as Dictionary).is_empty() or sleep.plek(id) >= 0:
 		return false
 	if int(l["schip"]) == NetProtocol.SCHIP_GEEN and Vector2(l["x"], l["z"]).distance_to(Vector2(doel["x"], doel["z"])) > 8.0:
@@ -439,7 +454,7 @@ static func stuur_rib(r: RibPhysics, inv: Dictionary) -> void:
 static func rib_rand(p: Vector3, voor: Vector3, snel: Vector3) -> Dictionary:
 	var m := Vector2(p.x, p.z)
 	var f := Vector2(voor.x, voor.z) * 0.75
-	return {"a": m - f, "b": m + f, "r": RibPhysics.BEAM * 0.5, "v": Vector2(snel.x, snel.z), "boot": true}
+	return {"a": m - f, "b": m + f, "r": RibPhysics.BEAM * 0.5, "v": Vector2(snel.x, snel.z), "boot": true, "mat": "rubber"}
 
 
 func _stap_rib(id: int, randen: Array) -> void:
@@ -589,6 +604,7 @@ func reset(id: int) -> void:
 			keus = s
 			break
 	b["phys"].reset_state(keus["x"], keus["z"], keus["koers"])
+	b["phys"].meter.wis()
 	b["resets"] = (int(b["resets"]) + 1) & 0xFF
 
 
@@ -624,7 +640,7 @@ static func stootranden(standen: Array, behalve: int) -> Array:
 		var f := Vector2(s[2].x, s[2].z) * BoatPhysics.HULL_HALF_LEN
 		# Een boot vaart: contactdemping en wrijving horen bij de snelheid T.O.V. die boot, niet t.o.v. het water.
 		var v: Vector3 = s[3] if s.size() > 3 else Vector3.ZERO
-		uit.append({"a": m - f, "b": m + f, "r": BoatPhysics.HULL_HALF_BEAM, "v": Vector2(v.x, v.z), "boot": true})
+		uit.append({"a": m - f, "b": m + f, "r": BoatPhysics.HULL_HALF_BEAM, "v": Vector2(v.x, v.z), "boot": true, "mat": "vlet"})
 	return uit
 
 
@@ -685,17 +701,20 @@ func stap() -> void:
 		b["phys"].fleet = vloot(standen, id)
 		b["phys"].hydro.extra_wh = (golven.voelers["vlet%d" % id] as GolfSporen.Voeler).nu
 		werk.append(b)
-	if werk.size() > 1:
+	_boot_stappen += mini(werk.size(), 1)
+	if werk.size() > 1 and _boot_stappen > INLOPEN:
 		var g := WorkerThreadPool.add_group_task(func(i: int) -> void: _stap_boot(werk[i]), werk.size(), -1, true)
 		WorkerThreadPool.wait_for_group_task_completion(g)
-	elif werk.size() == 1:
-		_stap_boot(werk[0])
+	else:
+		for b: Dictionary in werk:
+			_stap_boot(b)
 	if met_thor:
 		_stap_thor(stootranden(standen, 0) + rand_rib.values())
 	for id: int in boten:
 		var p: BoatPhysics = boten[id]["phys"]
 		if p.pos.y < -3.0 or not p.pos.is_finite() or not is_finite(p.yaw):
 			reset(id)
+	vletten.stap(boten, haven.liggers, haven.van)
 	_stap_golven()
 
 
@@ -705,10 +724,12 @@ func _stap_golven() -> void:
 	if tik % GolfSporen.DRUK_ELKE == 0:
 		_golf_slag()
 	var wie := golven.voelers.keys().filter(func(id: String) -> bool: return (golven.voelers[id] as GolfSporen.Voeler).bezig())
-	if wie.size() > 1:
+	_golf_stappen += mini(wie.size(), 1)
+	if wie.size() > 1 and _golf_stappen > INLOPEN:
 		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: golven.reken(wie[i]), wie.size(), -1, true))
-	elif wie.size() == 1:
-		golven.reken(wie[0])
+	else:
+		for id: String in wie:
+			golven.reken(id)
 
 
 func _golf_slag() -> void:
@@ -796,5 +817,5 @@ func pak_los() -> PackedByteArray:
 	rest.encode_float(13, kar["hoek"])
 	rest.encode_s32(17, avontuur_man)
 	b.append_array(rest)
-	b.append_array(NetProtocol.pak_avontuur(NetProtocol.avontuur_stand_van(avontuur, avontuur_vast)))
+	b.append_array(NetProtocol.pak_avontuur(NetProtocol.avontuur_stand_van(avontuur, avontuur_vast, avontuur_lijnen)))
 	return b

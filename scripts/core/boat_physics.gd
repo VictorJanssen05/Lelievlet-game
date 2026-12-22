@@ -80,6 +80,8 @@ var rudder_sep: float = 0.0     # 0 = stroming ligt aan, 1 = roer overtrokken (v
 var board_sep: float = 0.0       # 0 = flow attached on the centreboard, 1 = stalled (previous step)
 var rudder_sep_dyn: float = 0.0   # lagged separation of the rudder (dynamic stall, Leishman-Beddoes T_f)
 var rudder_nc_force: float = 0.0  # non-circulatory (added-mass) blade force, N
+var roer_water_m3s: float = 0.0   # water the blade sweeps aside by turning relative to the boat, m3/s (0 = helm held still)
+var roer_pompkracht := Vector2.ZERO   # N, part of the rudder force caused by that sweep (forward, to port); 0 with the helm held
 var rudder_pitch_deg: float = 0.0 # extra incidence from the blade's own rotation, deg
 var rudder_stock_moment_Nm: float = 0.0
 var golf_segmenten: Array = []
@@ -201,6 +203,8 @@ var fleet_speed := 1.0      # windsnelheid t.o.v. vrije wind
 var fleet_shift_deg := 0.0  # windrichting t.o.v. vrije wind (+ = ruimer)
 ## WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
 ## naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
+## Luistert mee met botsingen en meet hoe hard ze zijn, voor blijvende schade (SchadeMeter). null = niemand luistert.
+var meter: SchadeMeter = null
 signal impact(speed: float, kind: String, point: Vector2)
 var _stoten: Array = []
 var impact_speed: float = 0.0
@@ -1288,6 +1292,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var rudder_vertical := 0.0
 	var rudder_loaded := vl_ro >= 1e-4 and opp_ro > 0.0 and ar_ro > 0.0 and in_water > 0.5
 	rudder_nc_force = 0.0; rudder_pitch_deg = 0.0
+	roer_water_m3s = absf(rudder_rate) * opp_ro * (voorlijk + 0.5 * koorde_ro) if in_water > 0.5 else 0.0
+	roer_pompkracht = Vector2.ZERO
 	if rudder_loaded:
 		a_roer = rudder_incidence(ux_ro, uy_ro, roer_vs, neer)
 		# rudder_incidence() measures from the nearest blade edge. With the water coming from behind the blade
@@ -1297,6 +1303,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		# 1) the swinging blade moves water: at 3/4 chord the blade surface moves at
 		#    rate * 0.75 c normal to the chord. Add it to the inflow -> effective incidence and speed.
 		#    Stalled, the load follows the mean square over the chord: c / sqrt(3) = 0.577 c.
+		var a_stil := a_roer   # incidence without the blade's own motion
 		var w_q := kant * rudder_rate * lerpf(0.75, 0.577, rudder_sep) * koorde_ro
 		var vn := vl_ro * sin(a_roer) + w_q
 		var vt := vl_ro * cos(a_roer)
@@ -1334,6 +1341,14 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		var n_h := cos(a_roer) * -ex + sin(a_roer) * -ey
 		fx_ro += rudder_nc_force * n_x
 		fh_ro += rudder_nc_force * n_h
+		# Split off the pump force: what is left of the load when the blade would not turn (same flow, same
+		# separation) is ordinary flow past the rudder. A blade held still sweeps no water: exactly zero.
+		if rudder_rate != 0.0 or rudder_accel != 0.0:
+			var stil := _vleugel_coefficienten_w(a_stil, ar_ro, float(ro_cfg["clmax"]), float(ro_cfg["cd0"]), float(ro_cfg["rendement_e"]), rudder_sep)
+			var q_stil := 0.5 * RHO_W * vl_ro * vl_ro * opp_ro
+			var cl_stil := stil.x * (1.0 - rudder_ventilation)
+			var pomp := basis * Vector3(fx_ro - q_stil * (-stil.y * ex0 + cl_stil * ey0), 0.0, -(fh_ro - q_stil * (-stil.y * ey0 - cl_stil * ex0)))
+			roer_pompkracht = Vector2(pomp.dot(fwd), pomp.dot(port))
 		froer = fh_ro
 		# Use the same point for velocity, stock load and torque about CG.
 		var rudder_force_model := Vector3(fx_ro, 0.0, -fh_ro)
@@ -1400,6 +1415,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	if on_land and not _was_on_land:
 		var g_in := lake.land_grad(pos.x, pos.z)
 		_register_impact(maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), "wal", Vector2(pos.x, pos.z))
+		if meter != null:
+			meter.wal(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass)
 	_was_on_land = on_land
 
 	# ---- 9b. WP-3.3 Steigers (capsule-obstakels): veerkracht + demping op het rompcontactpunt ----
@@ -1434,7 +1451,7 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 				if vn < best_vn or hits.is_empty():
 					best_vn = vn
 					best_pt = q
-				hits.append({"n": n, "rel": rel, "v_pt": v_pt, "vn": vn, "pen": ob_r - dist})
+				hits.append({"n": n, "lp": lp, "rel": rel, "v_pt": v_pt, "vn": vn, "pen": ob_r - dist})
 			if hits.is_empty():
 				continue
 			if not touching and not in_contact:
@@ -1453,6 +1470,10 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 				fx_tot += f_w.x * fwd.x + f_w.y * fwd.z
 				fy_tot += f_w.x * port.x + f_w.y * port.z
 				n_tot += hrel.y * f_w.x - hrel.x * f_w.y
+				if meter != null:
+					var tl := Vector2(tang.x * fwd.x + tang.y * fwd.z, tang.dot(stbd_xz))
+					meter.contact(ob.get("id", ob_a.snapped(Vector2(0.5, 0.5))) if ob_v == Vector2.ZERO else "boot", ob.get("mat", "vlet" if ob.has("boot") else "hout"), h["lp"],
+						Vector2(hn.x * fwd.x + hn.y * fwd.z, hn.dot(stbd_xz)), h["vn"], hv.dot(tang) * (-1.0 if tl.x < 0.0 else 1.0), f_n, w_inv, dt)
 			continue
 		var hull_a := Vector2(pos.x - fwd.x * hull_half_len, pos.z - fwd.z * hull_half_len)
 		var hull_b := Vector2(pos.x + fwd.x * hull_half_len, pos.z + fwd.z * hull_half_len)
@@ -1482,6 +1503,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		fy_tot += f_port
 		n_tot += rel.y * f_w.x - rel.x * f_w.y
 	in_contact = touching
+	if meter != null:
+		meter.stap(dt)
 
 	# ---- 9c. Sleeplijn en anker: kracht op het punt waar de lijn vastzit ----
 	for l: Array in trek:
@@ -1773,6 +1796,8 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		"roer_alpha_deg": rad_to_deg(a_roer),
 		"roer_pomp_graden": rudder_pitch_deg,
 		"roer_massa_kracht_N": rudder_nc_force,
+		"roer_water_m3s": roer_water_m3s,
+		"roer_pompkracht_N": roer_pompkracht.length(),
 		"roer_loslating": rudder_sep,
 		"roer_dynamic_pressure_Pa": roer_qbar,
 		"roer_aspect_ratio": ar_ro,

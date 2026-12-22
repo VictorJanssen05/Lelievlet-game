@@ -108,7 +108,7 @@ func _bouw(l: Dictionary) -> void:
 		l["soort"] = soort
 		add_child(l["group"])
 	var g: Node3D = l["group"]
-	g.name = "Vloot_" + str(Vloot.BOTEN[int(l["i"])]["naam"])
+	g.name = "Vloot_" + Vloot.naam(int(l["i"]))
 	l["kaal"] = in_loods(l)
 	if l["kaal"]:
 		kaal(g)
@@ -124,6 +124,22 @@ func _plaats(l: Dictionary, t: float) -> void:
 		return
 	g.position = Vector3(x, main.env.water_height(x, z, t) + float(BootType.van(l["soort"])["hart"]), z)
 	g.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
+
+
+## Lijnen van een box alleen als er een boot ligt: de afgemeerde vloot, en je eigen boot als hij vastligt.
+func _box_touwen() -> void:
+	var wb = main.get("world_builder")
+	var sb = wb.site_builder if wb != null else null
+	if sb == null or sb.details == null:
+		return
+	var bezet: Array = []
+	for l: Dictionary in liggers:
+		if not in_loods(l):
+			bezet.append(Vector2(float(l["x"]), float(l["z"])))
+	var w = main.walker
+	if w != null and w.moor != null:
+		bezet.append(Vector2(main.phys.pos.x, main.phys.pos.z))
+	sb.details.zet_box_touwen(bezet)
 
 
 ## Het 3D-model van boot i, of null als hij er niet is.
@@ -230,6 +246,7 @@ func zet_obstakels() -> void:
 func update(dt: float, wrik: float) -> void:
 	for l: Dictionary in liggers:
 		_plaats(l, main.env.sim_time)
+	_box_touwen()
 	# riem 141 uit het 3D-model in het wrikgat: zeilen gestreken, los van de wal en jij aan boord
 	# (wrikstand, zie main.gd); in de sleep van de Thor stuurt hij gewoon
 	var actief: bool = bool(main.input_state.get("wrikstand", false)) and main.walker != null and not main.walker.on_foot

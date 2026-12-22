@@ -508,6 +508,10 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Bestanden*: `scripts/net/` (indeling in `MULTIPLAYER.md`), `tests/test_net.gd`.
   - *Stand*: hosten, vinden, meedoen, elkaar zien, zelfde wind en botsen werken. Nog te doen: windschaduw (WP-7.1), wachtkamer met baankeuze en de wedstrijd zelf (WP-7.3).
   - *Klaar als*: 2 instanties van Godot 4.8 racen live tegen elkaar over localhost/LAN met 0 ms lokale stuurvertraging en identieke windvlagen.
+- [x] **WP-8.6 — Mijn Vlet: eigen vlet, personalisatie, blijvende schade en onderhoud**
+  - *Doel*: elke speler één eigen Maasgroep 18-vlet met naam, nummer en beslagkleur; krassen, lakschade en echte deuken die blijven tot je ze in de loods repareert; ook zichtbaar voor anderen.
+  - *Bestanden*: overzicht, keuzes, beperkingen en tests in [`MIJN-VLET.md`](MIJN-VLET.md).
+  - *Later*: bemanning uitnodigen, schade die het varen beïnvloedt, centrale opslag tussen servers.
 - [ ] **WP-8.2 — Online Gedeeld Scorebord & Ghost-Cloud Sync**
   - *Doel*: Koppeling van `AccountManager` en `LeaderboardClient` aan een lichte centrale backend (bijv. Supabase / PocketBase REST API) zodat spelers op verschillende laptops elkaars tijden én `#1`-Ghost automatisch binnenhalen.
   - *Bestanden*: uitbreiding `scripts/accounts/account_manager.gd`, `leaderboard_client.gd`, config `data/server_config.json`.

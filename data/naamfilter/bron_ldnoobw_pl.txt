@@ -1,0 +1,54 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+burdel
+burdelmama
+chuj
+chujnia
+ciota
+cipa
+debil
+dmuchac
+do kurwy nedzy
+dupa
+dupek
+duperele
+dziwka
+fiut
+gowno
+gowno prawda
+huj ci w dupe
+ja pierdole
+jajco
+jajko
+jebac
+jebany
+kurwa
+kurwy
+kutafon
+kutas
+lizac pale
+obciagac chuja
+obciagac fiuta
+obciagac loda
+pieprzyc
+pierdola
+pierdolec
+pierdolic
+pierdolnac
+pierdolniety
+pierdziec
+pizda
+pojeb
+pojebany
+popierdolony
+robic loda
+ruchac
+rzygac
+skurwysyn
+srac
+sraczka
+suka
+wkurwiac
+zajebisty

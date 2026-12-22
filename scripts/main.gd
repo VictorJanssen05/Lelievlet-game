@@ -99,12 +99,13 @@ var _dragging: bool = false
 
 const VASTHOUDEN := 0.7     # s: reset-toets vasthouden, zodat je hem niet per ongeluk raakt
 var paneel: Boordpaneel
+var eigen: EigenVlet                  # alleen zonder KlusMode
 var ontwikkel: OntwikkelPaneel
 var _vast_t := 0.0
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K, KEY_COMMA]
 
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
@@ -127,6 +128,8 @@ func _ready() -> void:
 	game_state = get_node_or_null("/root/GameState")
 	if game_state != null and game_state.mode == game_state.Mode.SAMEN:
 		net = NetClient.huidig(get_tree())
+		Vloot.samen = net.mijn_id
+		Vloot.passen = net.passen
 	env = EnvState.new()
 	lake = LakeData.new()
 	lake.load_from_file("res://data/plas.json")
@@ -278,6 +281,7 @@ func _ready() -> void:
 	water_sys.set_thor(ThorBuilder.masker())
 	if laden != null:
 		await laden.stap(5, 7, "Bemanning en bediening laden")
+	SchadeVel.lees_vast(player_boat["group"])
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 	_boot_spiegel(player_boat["group"])
@@ -374,6 +378,10 @@ func _ready() -> void:
 			klus.setup(self)
 		await Laadscherm.adem()
 		hud.welkom()
+	if klus == null and net == null:      # parkoers en wedstrijd: dezelfde vlet, met zijn schade
+		eigen = EigenVlet.new()
+		add_child(eigen)
+		eigen.setup(phys, player_boat["group"], func(t: String) -> void: hud.flash_tip(t, 7.0))
 
 	# 5. Parkoertjes (WP-3.1): eigen input (Y), HUD en minikaart-laag
 	if net != null:
@@ -554,6 +562,24 @@ func _toggle_hoist(key: String, naam: String) -> void:
 	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)
 
 
+func _stootwillen() -> void:
+	if phys.soort != BootType.VLET:
+		hud.flash_tip("Deze boot heeft geen stootwillen aan boord")
+		return
+	var uit := not bool(player_boat["group"].get_meta("stoot", false))
+	zet_stootwillen(uit)
+	hud.flash_tip("Stootwillen buitenboord" if uit else "Stootwillen binnenboord")
+
+
+func zet_stootwillen(uit: bool) -> void:
+	player_boat["group"].set_meta("stoot", uit)
+	Stootwillen.zet(player_boat["group"], uit)
+	if phys.meter != null:
+		phys.meter.stootwillen = uit
+	if net != null:
+		net.vraag("stootwillen", {"uit": uit})
+
+
 func _toggle_heatmap() -> void:
 	heatmap_on = not heatmap_on
 	hud.toon_druk(heatmap_on)
@@ -597,6 +623,8 @@ func menu_regels() -> Array:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
 	if net_spel != null and net.soort == "race" and net.beheerder:
 		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
+	if net_spel != null:
+		uit.append(["Bootnamen", func() -> void: add_child(BootnamenUi.new(net))])
 	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
 	return uit
 
@@ -659,7 +687,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if wachtschip != null and wachtschip.handle_key(event):
 			return
 		var code := Toetsen.code(event)
-		if code in ZEILTOETSEN and not in_vlet():
+		if code in ZEILTOETSEN and not in_vlet() and not (code == KEY_9 and walker != null and walker.on_foot):
 			return
 		match code:
 			KEY_ESCAPE:
@@ -677,6 +705,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if walker != null:
 					walker.jump()
 			KEY_F: _cycle_jib()
+			KEY_COMMA: _stootwillen()
 			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
 			KEY_8: _toggle_hoist("jib_hoist", "Fok")
 			KEY_9:
@@ -972,9 +1001,12 @@ func _process(delta: float) -> void:
 			force_centres.hide()
 		else:
 			force_centres.update_from_physics(phys)
-	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on)
+	var opgedoekt := 1.0 if walker != null and walker.moor != null else 0.0      # afgemeerd: grootzeil op de giek, fok in een pakketje
+	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on, opgedoekt, opgedoekt)
 	if walker != null:
 		walker.update(dt)
+	if eigen != null:
+		eigen.update(dt, in_vlet())
 	if helling != null:
 		helling.update_visual(dt)
 	if haven != null:
@@ -1028,7 +1060,7 @@ func _process(delta: float) -> void:
 		var binnen_schip := (thor != null and thor.binnen()) or (wachtschip != null and wachtschip.lopen.binnen())
 		if walking and binnen_schip:   # in de kajuit van de Thor of de stuurhut van de Avontuur: door je eigen ogen
 			walker.sailor.visible = false
-			cpos = walker.p + Vector3(0.0, 1.64, 0.0)
+			cpos = walker.p + Vector3(0.0, 1.64 - walker.zak(), 0.0)
 			cam_tgt = walker.focus_point()
 			camera.look_at_from_position(cpos, cpos + Vector3(-cos(cam_yaw), -0.55 * cam_pitch, sin(cam_yaw)) * 5.0, Vector3.UP)
 		else:

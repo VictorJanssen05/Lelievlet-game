@@ -1,0 +1,40 @@
+# Gemaakt met tools/maak_naamlijsten.py. Niet met de hand aanpassen: eigen woorden horen in eigen_*.txt.
+# Alleen als heel woord (of hele naam) verboden.
+# Bron: LDNOOBW, List of Dirty, Naughty, Obscene, and Otherwise Bad Words (npm naughty-words 1.2.0), CC-BY 4.0.
+# Aangepast: gewone woorden eruit, accenten en leestekens weg.
+asshole
+dritt
+drittsekk
+faen
+faen i helvete
+fanken
+fitte
+fokk
+fokka
+fokkings
+forbanna
+forbannet
+forjaevlig
+fuck
+fy faen
+helvete
+helvetet
+jaevla
+jaevlig
+kukene
+kuker
+morraknuller
+morrapuler
+nigger
+pakkis
+pikk
+pokker
+raeva
+raeven
+sinnsykt
+skitt
+sotror
+stapikk
+stapikkene
+stapikker
+svartheiteste

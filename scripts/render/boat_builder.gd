@@ -79,8 +79,9 @@ func _bouw_fokhals(group: Node3D, jib_t: Vector3, vm: ModelData) -> void:
 
 
 ## Wat er alleen bij dit type op zit (naam en nummer op de romp van de schouw).
-func _versier(_group: Node3D, _parts: Dictionary, _opts: Dictionary) -> void:
-	pass
+func _versier(group: Node3D, _parts: Dictionary, opts: Dictionary) -> void:
+	if str(opts.get("romp_naam", "")) != "":
+		NaamPlaat.zet(group, str(opts["romp_naam"]))
 
 
 func _init(model_data: ModelData, sun_dir: Vector3) -> void:
@@ -1164,44 +1165,14 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		jc0 = fh[2]
 	if not low_detail or vm != null:
 		_bouw_fokhals(group, jib_t, vm)
-	# Opgerolde fok-bundel op het voordek (zichtbaar tijdens/na oprollen)
-	var jroll_len := maxf(0.9, (jib_t.x - 0.12) - (mast_x + 0.12))
-	var jroll_piv := Node3D.new()
-	jroll_piv.name = "JibRollPivot"
-	jroll_piv.position = Vector3(jib_t.x - 0.12, stem.y + 0.055, 0.0)
+	# Gestreken fok: het fokkenpakketje op de voorsteven
+	var jroll_piv := FokPakket.maak(roll_mat)
+	jroll_piv.position = Vector3(jib_t.x - 0.05, stem.y, 0.0)
 	jroll_piv.visible = false
 	group.add_child(jroll_piv)
-	var jroll_cyl := CylinderMesh.new()
-	jroll_cyl.top_radius = 0.058
-	jroll_cyl.bottom_radius = 0.072
-	jroll_cyl.height = jroll_len
-	jroll_cyl.radial_segments = 12
-	var jroll_mi := MeshInstance3D.new()
-	jroll_mi.mesh = jroll_cyl
-	jroll_mi.material_override = roll_mat
-	jroll_mi.rotation.z = PI * 0.5
-	jroll_mi.position = Vector3(-jroll_len * 0.5, 0.0, 0.0)
-	jroll_piv.add_child(jroll_mi)
-	var jband_nodes: Array[MeshInstance3D] = []
-	for jbf in [0.32, 0.72]:
-		var jbc := CylinderMesh.new()
-		jbc.top_radius = 0.074
-		jbc.bottom_radius = 0.074
-		jbc.height = 0.036
-		jbc.radial_segments = 12
-		var jbmi := MeshInstance3D.new()
-		jbmi.mesh = jbc
-		jbmi.material_override = band_mat
-		jbmi.rotation.z = PI * 0.5
-		jbmi.position = Vector3(-jroll_len * jbf, 0.0, 0.0)
-		jbmi.visible = false
-		jroll_piv.add_child(jbmi)
-		jband_nodes.append(jbmi)
 	parts["jib_roll_node"] = jroll_piv
-	parts["jib_roll_bands"] = jband_nodes
-	parts["jib_roll_len"] = jroll_len
-	parts["jib_roll_start_x"] = jib_t.x - 0.12
-	parts["jib_roll_y"] = stem.y + 0.055
+	parts["jib_roll_x"] = jib_t.x - 0.10
+	parts["jib_roll_y"] = stem.y + FokPakket.HOOG
 	# jib in its own plane: tack at the origin, foot along +x towards the clew, head above
 	var jf := jc0 - jib_t
 	var je1 := jf.normalized()
@@ -1284,7 +1255,7 @@ func _doek_op(parts: Dictionary, vm: ModelData) -> void:
 	(parts["jib"]["node"] as Node3D).visible = false
 	for k: String in ["main_roll", "jib_roll"]:
 		(parts[k + "_node"] as Node3D).visible = true
-		for b: MeshInstance3D in parts[k + "_bands"]:
+		for b: MeshInstance3D in parts.get(k + "_bands", []):
 			b.visible = true
 	(parts["gaff_piv"] as Node3D).position.y = 0.20      # boven op het opgerolde zeil
 	if parts["gaff_mi"] != null:
@@ -1322,6 +1293,8 @@ func restyle(boat: Dictionary, opts: Dictionary) -> void:
 				if mi.get_surface_override_material(i) == m_oud:
 					mi.set_surface_override_material(i, m_nieuw)
 	st["bak"] = nieuw
+	if opts.has("romp_naam") and str(boat["group"].get_meta("soort", BootType.VLET)) == BootType.VLET:
+		NaamPlaat.zet(boat["group"], str(opts["romp_naam"]), boat["group"].get_meta("kuilen", []))
 	var nummer := str(opts.get("nummer", st["nummer"]))
 	if nummer != str(st["nummer"]):
 		st["nummer"] = nummer
@@ -1774,10 +1747,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		var jrn: Node3D = parts["jib_roll_node"]
 		jrn.visible = show_jroll
 		if show_jroll:
-			jrn.scale = Vector3(maxf(0.10, jroll_clamped), lerpf(0.65, 1.0, jroll_clamped), lerpf(0.65, 1.0, jroll_clamped))
-			var jbands: Array = parts.get("jib_roll_bands", [])
-			for jbi in range(jbands.size()):
-				(jbands[jbi] as MeshInstance3D).visible = jroll_clamped >= (0.45 if jbi == 0 else 0.80)
+			jrn.scale = Vector3.ONE * lerpf(0.30, 1.0, sqrt(jroll_clamped))      # steeds meer doek erbij gepropt
 	var jib_node: Node3D = parts["jib"]["node"]
 	jib_node.visible = not (show_jroll and jroll_clamped >= 0.96)
 	var aw := phys.eval_wind_at_local(Vector3(phys.mast_x_local, 2.5, 0.0))
@@ -1925,13 +1895,11 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 				sl.reach(0, grp_node.to_global(roll_pt_l))
 				sl.reach(1, grp_node.to_global(roll_pt_r))
 		elif jib_rolling_now:
-			# Voorste poppetje zit 3 s op z'n knieën op het voordek en rolt de fok netjes op!
-			var jx0 := float(parts.get("jib_roll_start_x", 2.6))
-			var jlen := float(parts.get("jib_roll_len", 1.4))
-			var jy := float(parts.get("jib_roll_y", 0.65))
-			var deck_x := jx0 - jlen * 0.55
-			sl.position = Vector3(deck_x - 0.28, jy - 0.14, 0.0)
-			sl.rotation = Vector3(0.0, 0.0, 0.0) # gezicht naar voren (richting de fok op het voordek)
+			# De voorste zit op zijn knieën op het voordek en propt de fok tot een pakketje
+			var jx := float(parts.get("jib_roll_x", 2.5))
+			var jy := float(parts.get("jib_roll_y", 0.9))
+			sl.position = Vector3(jx - 0.72, jy - 0.36, 0.0)
+			sl.rotation = Vector3(0.0, 0.0, 0.0) # gezicht naar voren
 			sl.pose({"mode": "sit", "lean": 0.0, "t": t})
 			sl.hips.position.y = Sailor.HIP_H - 0.34
 			for li in range(sl.legs.size()):
@@ -1942,9 +1910,8 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			var grp_j: Node3D = parts["boom"].get_parent() as Node3D
 			if grp_j != null and sl.is_inside_tree():
 				var jph := t * 8.5
-				var jtarget_x := lerpf(jx0 - 0.12, jx0 - jlen + 0.18, jroll_clamped)
-				sl.reach(0, grp_j.to_global(Vector3(jtarget_x, jy + 0.06 + sin(jph) * 0.07, -0.09 + 0.04 * cos(jph))))
-				sl.reach(1, grp_j.to_global(Vector3(jtarget_x, jy + 0.06 + sin(jph + PI) * 0.07, 0.09 - 0.04 * cos(jph))))
+				sl.reach(0, grp_j.to_global(Vector3(jx - 0.16, jy + sin(jph) * 0.08, -0.17)))
+				sl.reach(1, grp_j.to_global(Vector3(jx - 0.16, jy + sin(jph + PI) * 0.08, 0.17)))
 		else:
 			sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
 			if i == 0:
