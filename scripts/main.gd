@@ -99,7 +99,19 @@ var _vast_t := 0.0
 const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K]
 
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+
+
 func _ready() -> void:
+	var laden: Laadscherm
+	var na_grond := Callable()
+	if Laadscherm.actief:
+		set_process(false)
+		set_process_unhandled_input(false)
+		laden = Laadscherm.new()
+		add_child(laden)
+		na_grond = laden.stap.bind(3, 7, "Oevers en haven opbouwen")
+		await laden.stap(0, 7, "Vaargebied laden")
 	# 1. Core data, environment & 3D VLM+FSI+Hydro physics
 	game_state = get_node_or_null("/root/GameState")
 	if game_state != null and game_state.mode == game_state.Mode.SAMEN:
@@ -119,6 +131,8 @@ func _ready() -> void:
 	lake.rebuild_fetch(env.wind_base_from)
 	env.rebuild_waves()
 
+	if laden != null:
+		await laden.stap(1, 7, "Schip en water voorbereiden")
 	phys = BoatPhysics.new()
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
@@ -230,10 +244,14 @@ func _ready() -> void:
 	water_sys.volg_zon(sun)
 	add_child(water_sys)
 
+	if laden != null:
+		await laden.stap(2, 7, "Landschap opbouwen")
 	world_builder = WorldBuilder.new()
-	world_builder.build_all(env, lake, boat_builder)
+	await world_builder.build_all(env, lake, boat_builder, false, na_grond)
 	add_child(world_builder)
 
+	if laden != null:
+		await laden.stap(4, 7, "Vlet optuigen")
 	var boot_opts := {"logo": true, "crew": true, "low_detail": false, "fsi": true, "helm_look": SailorStore.load_look()}
 	boot_opts.merge(Vloot.opties(Vloot.gekozen()), true)
 	if net != null:
@@ -246,6 +264,8 @@ func _ready() -> void:
 		hull_in = null
 	water_sys.set_hull(hull_in)
 	water_sys.set_thor(ThorBuilder.masker())
+	if laden != null:
+		await laden.stap(5, 7, "Bemanning en bediening laden")
 	player_boat["group"].name = "PlayerLelievlet"
 	add_child(player_boat["group"])
 	_boot_spiegel(player_boat["group"])
@@ -349,6 +369,13 @@ func _ready() -> void:
 	explain.setup(self)
 	force_centres = ForceCentreOverlay.new()
 	add_child(force_centres)
+	if laden != null:
+		await laden.stap(6, 7, "Eerste beeld opbouwen")
+		await laden.stap(7, 7, "Klaar")
+		laden.hide()
+		laden.queue_free()
+		set_process(true)
+		set_process_unhandled_input(true)
 
 
 func _reset_boat() -> void:

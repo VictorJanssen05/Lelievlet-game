@@ -31,13 +31,15 @@ var site_builder: MaasgroepBuilder = null
 var bos: Bos = null
 
 
-func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, shore_only := false) -> void:
+func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, shore_only := false, na_grond := Callable()) -> void:
 	env = env_state
 	lake = lake_data
 	boat_builder = builder
 	site = MaasgroepSite.new(lake)
 
 	_build_terrain()
+	if na_grond.is_valid():
+		await na_grond.call()
 	_build_vegetation(shore_only)
 	_build_buildings()
 	_build_windmills()
