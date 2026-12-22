@@ -8,8 +8,8 @@ extends Node
 ## ("Aan boord" = door de ogen van de stuurman) · Enter = stuurwiel loslaten en rondlopen.
 ##
 ## Slepen (Sleep, SleepBeeld): een vlet dicht bij de beting, of bij de achterste vlet van de sleep, haakt aan met 9.
-## Samen zeilen: de server rekent de Thor en de sleep uit. Enter in je vlet = overstappen op de Thor, Enter aan het
-## stuurwiel = terug in je vlet. Rijdt een ander, dan zie je hem hier varen.
+## Samen zeilen: de server rekent de Thor en de sleep uit. Je loopt aan boord en pakt het stuurwiel net als alleen, als er
+## niet al een ander stuurt. Rijdt een ander, dan zie je hem hier varen en kun je meelopen op het dek.
 
 const LEVER_RATE := 0.6
 const WHEEL_RATE := 0.75           # per s: in 1,3 s van midden naar hard over
@@ -81,8 +81,7 @@ func setup(m: Node) -> bool:
 	beeld.setup()
 	net = main.net
 	if net != null:
-		main.phys.static_obstacles = NetWereld.zonder_thor(obs, c)
-		_obst_i = -1
+		verberg_rand()
 		net.gemeld.connect(_flash)
 		_naam = Label3D.new()
 		_naam.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -95,6 +94,12 @@ func setup(m: Node) -> bool:
 	_build_hud()
 	_build_sound()
 	return true
+
+
+## Samen zeilen: NetClient geeft de Thor als bewegende rand door, dus de vaste rand op zijn ligplaats telt niet mee.
+func verberg_rand() -> void:
+	if _obst_i >= 0 and _obst_i < main.phys.static_obstacles.size():
+		main.phys.static_obstacles[_obst_i] = {"a": Vector2(1e5, 1e5), "b": Vector2(1e5, 1e5), "r": 0.1}
 
 
 ## Twee lijnen van de bolders achter naar de steiger.
@@ -223,28 +228,27 @@ func aanwijzing() -> Dictionary:
 # ------------------------------------------------------------------ invoer
 func handle_key(ev: InputEventKey) -> bool:
 	var code := Toetsen.code(ev)
-	if net != null:
-		if main.tender != null and main.tender.driving:      # in de RIB: die regelt zijn eigen toetsen
+	if net != null and code == KEY_9 and not driving:      # vanuit je vlet aanhaken of losgooien
+		if not main.in_vlet() or main.walker.moor != null or not (aangehaakt() or kan_aanhaken()):
 			return false
-		if code == KEY_9 or (code == KEY_L and driving) or (code == KEY_ENTER and kan_aanhaken()):
-			_haak_wissel()
-			return true
-		if code == KEY_ENTER:
-			net.vraag_thor(not driving)
-			return true
-		if not driving:
-			return false
+		_haak_wissel()
+		return true
 	if not driving:
 		if code != KEY_ENTER or not aan_boord:
 			return false
-		if bij_wiel():
+		if bij_wiel() and net != null:
+			net.vraag_thor(true)      # zie _net_beeld
+		elif bij_wiel():
 			_neem_wiel()
 		else:
 			_flash("Loop door de deur naar het stuurwiel (bakboord, voorin) en druk op Enter")
 		return true
 	match code:
 		KEY_ENTER:
-			_los_wiel()
+			if net != null:
+				net.vraag_thor(false)
+			else:
+				_los_wiel()
 		KEY_Q:
 			ship.lever = 0.0
 			_flash("Handel in neutraal")
@@ -255,7 +259,10 @@ func handle_key(ev: InputEventKey) -> bool:
 			else:
 				_flash("De diesel loopt" if ship.start_engine() else "Eerst de handel in neutraal (Q), dan starten")
 		KEY_L:
-			_trossen()
+			if net != null:
+				_flash("De trossen gaan vanzelf los en vast")
+			else:
+				_trossen()
 		KEY_9:
 			_haak_wissel()
 		_:
@@ -265,10 +272,9 @@ func handle_key(ev: InputEventKey) -> bool:
 
 func _neem_wiel() -> void:
 	var w: Walker = main.walker
-	if net == null:
-		w.on_foot = false
-		w.away = true
-		w.sailor.visible = false
+	w.on_foot = false
+	w.away = true
+	w.sailor.visible = false
 	aan_boord = false
 	driving = true
 	_hud.visible = true
@@ -287,8 +293,6 @@ func _los_wiel() -> void:
 	driver.visible = false
 	_hud.visible = false
 	main.hud.visible = true
-	if net != null:
-		return
 	var w: Walker = main.walker
 	w.away = false
 	w._to_foot(ship.get_transform() * ThorBuilder.STUURPLEK, PI * 0.5 - ship.yaw)
@@ -339,7 +343,7 @@ func aangehaakt() -> bool:
 
 ## Ligt je vlet dicht genoeg bij het eind van de sleep? (De server controleert ook de snelheid.)
 func kan_aanhaken() -> bool:
-	if moored or aangehaakt() or (net != null and (driving or net.thor_nu().is_empty())):
+	if moored or aangehaakt() or (net != null and (net.thor_nu().is_empty() or net.droog)):
 		return false
 	var s := _staart()
 	var punt: Vector3 = (s[0] as Transform3D) * (Sleep.BETING if s[1] else Sleep.HEK)
@@ -355,6 +359,8 @@ func _haak_wissel() -> void:
 			net.vraag_haak(true)
 		elif not driving:
 			_flash("Vaar eerst tot vlak achter de Thor, of achter de laatste vlet van de sleep")
+		else:
+			_flash("Je vlet ligt te ver weg: leg de Thor er vlak voor")
 		return
 	if aangehaakt():
 		sleep.los("vlet")
@@ -406,7 +412,7 @@ func _net_beeld(dt: float) -> void:
 			ship.rudder_cmd = 0.0
 			ship.rpm = 0.0
 			_neem_wiel()
-			_flash("Jij stuurt de Thor. E = motor starten, W = vooruit, A/D = sturen. Enter = terug in je vlet")
+			_flash("Jij stuurt de Thor. E = motor starten, W = vooruit, A/D = sturen. Enter = stuurwiel loslaten")
 		elif driving and not ik:
 			_los_wiel()
 		driver.visible = wie > 0
@@ -414,7 +420,6 @@ func _net_beeld(dt: float) -> void:
 		if wie > 0 and net.spelers.has(wie):
 			driver.set_look(Sailor.clean_look(net.spelers[wie].get("look", {})))
 			_naam.text = "" if ik else "Thor: " + str(net.spelers[wie]["naam"])
-		main.player_boat["group"].visible = not ik
 		main.net_spel._ververs_lijst()
 	if not driving:
 		NetProtocol.zet_thor(ship, s)
@@ -449,7 +454,7 @@ func _sleep_beeld() -> void:
 		var op := float(main.input_state["main_hoist"]) > 0.5 or float(main.input_state["jib_hoist"]) > 0.5
 		beeld.bord("In de sleep. " + ("Strijk je zeilen." if op else "Stuur netjes achter je voorganger aan." if float(main.input_state["board"]) < 0.5 else "Zwaard omhoog sleept rustiger (%s)." % Toetsen.naam("zwaard")),
 			[["Losgooien" + toets, _haak_wissel]] + ([["Zeilen strijken", _strijk]] if op else []))
-	elif (in_vlet or (net == null and driving)) and kan_aanhaken():
+	elif (in_vlet and net != null or driving) and kan_aanhaken():
 		beeld.bord("", [["Aanhaken" + toets, _haak_wissel]])
 	else:
 		beeld.bord("", [])

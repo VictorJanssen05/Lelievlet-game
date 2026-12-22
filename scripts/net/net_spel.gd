@@ -17,6 +17,7 @@ var _tip: Label
 var _t := 0.0
 var _ribs := {}                 # id -> {node, model, zeiler, label}
 var _wie_waar := []
+var voet: NetVoet               # te voet: jij naar de anderen, en de anderen in beeld
 ## Race (soort "race"): boeien en startlijn, en een bordje met aftellen, volgend doel en uitslag.
 var _props: CourseProps = null
 var _baan_ruw := {}
@@ -28,6 +29,14 @@ var _laatste_tel := -1
 static func boot_opties(plek: int) -> Dictionary:
 	var k := KLEUREN[plek % KLEUREN.size()]
 	return {"sail_col": k, "bak_kleur": k}
+
+
+## Hoe de boot van deze speler eruitziet: beslag en nummer van zijn boot, zeilen in zijn eigen kleur.
+func _opties_van(id: int) -> Dictionary:
+	var uit := boot_opties(int(net.spelers[id]["plek"]))
+	if net.boot_van(id) >= 0:
+		uit.merge(Vloot.opties(net.boot_van(id)), true)
+	return uit
 
 
 ## Opties voor je eigen boot: de kleur die de anderen ook zien.
@@ -43,6 +52,10 @@ func setup(m: Node, c: NetClient) -> void:
 	_wind_naar_spel()
 	net.spelers_anders.connect(_vloot_bijwerken)
 	net.wind_anders.connect(_wind_naar_spel)
+	net.vloot_anders.connect(_vloot_bijwerken)
+	voet = NetVoet.new()
+	add_child(voet)
+	voet.setup(self)
 	net.mislukt.connect(_weg)
 	_bouw_lijst()
 	_vloot_bijwerken()
@@ -129,7 +142,7 @@ func _ververs_lijst() -> void:
 	for id: int in net.spelers:
 		var s: Dictionary = net.spelers[id]
 		t += "[color=%s]■[/color] %s%s   " % [Color.html(KLEUREN[int(s["plek"]) % KLEUREN.size()]).lightened(0.35).to_html(false),
-			str(s["naam"]).replace("[", "[lb]"), (" (jij)" if id == net.mijn_id else "") + (" (Thor)" if int(net.thor_nu().get("stuurman", 0)) == id else (" (RIB)" if net.in_rib(id) else ""))]
+			str(s["naam"]).replace("[", "[lb]"), (" (jij)" if id == net.mijn_id else "") + (_waar(id))]
 	if net.beheerder:
 		var a := NetProtocol.eigen_adressen()
 		var ts := NetProtocol.tailscale_adres()
@@ -141,19 +154,33 @@ func _ververs_lijst() -> void:
 	_lijst.text = t.strip_edges()
 
 
+func _waar(id: int) -> String:
+	if int(net.thor_nu().get("stuurman", 0)) == id:
+		return " (Thor)"
+	if int(net.avontuur_nu().get("stuurman", 0)) == id:
+		return " (Avontuur)"
+	return " (RIB)" if net.in_rib(id) else (" (te voet)" if net.loper_standen.has(id) else "")
+
+
 func _vloot_bijwerken() -> void:
 	_ververs_lijst()
 	for id: int in vloot.keys():
 		if not net.spelers.has(id) or id == net.mijn_id:
 			vloot[id]["groep"].queue_free()
 			vloot.erase(id)
+		elif net.soort_van(id) != vloot[id]["soort"]:      # van vlet naar schouw of terug: ander model
+			vloot[id]["groep"].queue_free()
+			vloot.erase(id)
+		elif net.boot_van(id) != vloot[id]["boot"]:
+			vloot[id]["boot"] = net.boot_van(id)
+			_bouwer(id).restyle(vloot[id], _opties_van(id))
 	for id: int in net.spelers:
 		if id == net.mijn_id or vloot.has(id):
 			continue
 		var s: Dictionary = net.spelers[id]
 		var opts := {"logo": true, "crew": true, "low_detail": true, "helm_look": Sailor.clean_look(s.get("look", {})), "crew_seed": id}
-		opts.merge(boot_opties(int(s["plek"])))
-		var b: Dictionary = main.boat_builder.build_lelievlet(opts)
+		opts.merge(_opties_van(id))
+		var b: Dictionary = _bouwer(id).build_lelievlet(opts)
 		b["group"].visible = false
 		add_child(b["group"])
 		var l := Label3D.new()
@@ -167,7 +194,12 @@ func _vloot_bijwerken() -> void:
 		l.visible = false
 		add_child(l)
 		b["group"].tree_exiting.connect(l.queue_free)
-		vloot[id] = {"groep": b["group"], "parts": b["parts"], "st": {}, "label": l, "plek": int(s["plek"])}
+		vloot[id] = {"groep": b["group"], "parts": b["parts"], "st": {}, "label": l, "plek": int(s["plek"]),
+			"group": b["group"], "soort": net.soort_van(id), "boot": net.boot_van(id)}      # "group": zo heet hij voor BoatBuilder.restyle
+
+
+func _bouwer(id: int) -> BoatBuilder:
+	return main.haven.bouwers[net.soort_van(id)] if main.haven != null else main.boat_builder
 
 
 ## Use precisely the interpolated transform on screen, not the latest server tick.
@@ -202,7 +234,7 @@ func toon(dt: float) -> void:
 		var basis_b := Basis(Vector3.UP, s["yaw"]) * Basis(Vector3.BACK, s["pitch"]) * Basis(Vector3.RIGHT, s["phi"])
 		# het water in beeld is iets verder in de tijd dan deze boot: hoogte daarop bijstellen
 		var dy := env.water_height(s["x"], s["z"], env.sim_time) - env.water_height(s["x"], s["z"], net.kijk_tik * NetProtocol.TIK)
-		g.transform = Transform3D(basis_b, Vector3(s["x"], float(s["y"]) + dy, s["z"]))
+		g.transform = Transform3D(basis_b, Vector3(s["x"], float(s["y"]) + (0.0 if s["droog"] else dy), s["z"]))
 		var wind := env.wind_vec_at(s["x"], s["z"], env.sim_time) * env.wind_speed
 		var vooruit := Vector2(cos(s["yaw"]), -sin(s["yaw"]))
 		var rechts := Vector2(sin(s["yaw"]), cos(s["yaw"]))
@@ -212,13 +244,16 @@ func toon(dt: float) -> void:
 			"side": s["side"], "jside": s["jside"], "flap": s["flap"], "jflap": s["jflap"], "jib_f": s["jib_f"], "heel": -float(s["phi"]),
 			"fa": wind.dot(vooruit) - float(s["u"]), "fr": wind.dot(rechts) + float(s["v"])}, true)
 		var ver := g.position.distance_to(cam)
-		main.boat_builder.pose_boat(v["parts"], st, _t + id % 7, ver < ZEIL_BEWEEGT)
+		var bouwer := _bouwer(id)
+		bouwer.update_wrik(v["parts"], s["wrikstand"], 1.0, s["rudder"], dt)
+		bouwer.pose_boat(v["parts"], st, _t + id % 7, ver < ZEIL_BEWEEGT)
 		v["parts"]["main"]["node"].visible = float(s["main_hoist"]) > 0.3
 		v["parts"]["jib"]["node"].visible = float(s["jib_hoist"]) > 0.3
-		v["label"].visible = ver < NAMEN_TOT
+		_bemanning(v, s)
+		v["label"].visible = ver < NAMEN_TOT and not bool(s["onbemand"])
 		v["label"].position = g.transform * Vector3(0.6, 7.0, 0.0)
 	_toon_ribs(dt, cam)
-	main.player_boat["group"].visible = not net.op_thor() and not net.op_rib()
+	voet.toon(dt, cam)
 	if _props != null:
 		_props.update_props(env, env.sim_time)
 		_toon_race()
@@ -226,14 +261,35 @@ func toon(dt: float) -> void:
 	_tip.text = "" if net.gestart and stil < 2.0 else ("Wachten op de server..." if net.gestart else "Het spel wordt klaargezet...")
 
 
-## De RIB's van de anderen. Wie erin zit, heeft geen vlet op het water.
+## Wie is er aan boord, en staan mast en roer erop? (In de loods en op de kar over het erf gaan die eraf.)
+func _bemanning(v: Dictionary, s: Dictionary) -> void:
+	v["droog"] = s["droog"]
+	var crew: Array = v["parts"].get("crew", [])
+	for i in crew.size():
+		if s["droog"] or (i == 0 and s["onbemand"]):
+			(crew[i]["node"] as Node3D).visible = false
+	if bool(s["kaal"]):
+		if not v.has("zicht"):
+			v["zicht"] = {}
+			for c in (v["groep"] as Node3D).get_children():
+				if c is Node3D:
+					v["zicht"][c] = (c as Node3D).visible
+		VlootHaven.kaal(v["groep"])
+	elif v.has("zicht"):
+		for c: Node3D in v["zicht"]:
+			c.visible = v["zicht"][c]
+		v.erase("zicht")
+
+
+## De RIB's van de anderen, ook als er niemand in zit.
 func _toon_ribs(dt: float, cam: Vector3) -> void:
 	var waar: Array = net.rib_standen.keys()
-	if waar != _wie_waar:
-		_wie_waar = waar
+	var wie := waar.filter(net.in_rib) + net.loper_standen.keys()
+	if wie != _wie_waar:
+		_wie_waar = wie
 		_ververs_lijst()
 	for id: int in _ribs.keys():
-		if not net.in_rib(id) or not vloot.has(id):
+		if not net.rib_standen.has(id) or not vloot.has(id):
 			_ribs[id]["node"].queue_free()
 			_ribs.erase(id)
 	for id: int in waar:
@@ -256,6 +312,9 @@ func _toon_ribs(dt: float, cam: Vector3) -> void:
 		r["druk"] = s["druk"]
 		(r["model"] as RibBuilder).pose(float(s["steer"]) * RibPhysics.STEER_MAX, lerpf(-0.05, 0.12, float(s["trim"])), 900.0 + 4800.0 * absf(float(s["throttle"])), dt)
 		TenderMode.zet_bestuurder(r["zeiler"], r["model"], float(s["steer"]), _t)
+		(r["zeiler"] as Sailor).visible = s["bemand"]
+		if not bool(s["bemand"]):
+			continue
 		var l: Label3D = vloot[id]["label"]
 		l.visible = p.distance_to(cam) < NAMEN_TOT
 		l.position = p + Vector3(0, 2.6, 0)

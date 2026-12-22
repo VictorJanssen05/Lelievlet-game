@@ -71,6 +71,7 @@ jobs:
         run: |
           godot --headless --path . --script res://tests/test_net.gd
           godot --headless --path . --script res://tests/test_net_thor.gd
+          godot --headless --path . --script res://tests/test_net_voet.gd
       - name: Exporteren
         run: |
           echo "$(date +%s) ${GITHUB_SHA::7} ${GODOT}" > version.txt

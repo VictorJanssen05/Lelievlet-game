@@ -40,6 +40,8 @@ static func zet(main: Node, soort: String, bouwers: Dictionary) -> void:
 	if not kast.has(soort):
 		var crew: Array = main.player_boat["parts"]["crew"]
 		var opts := {"logo": true, "crew": true, "low_detail": false, "fsi": true}
+		if main.net != null:
+			opts.merge(NetSpel.eigen_opties(main.net))
 		if not crew.is_empty():
 			opts["helm_look"] = (crew[0]["node"] as Sailor).look
 		var boot: Dictionary = main.boat_builder.build_lelievlet(opts)
