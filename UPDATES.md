@@ -50,6 +50,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Landvasten (PR 53) en schouwnamen (PR 52) teruggezet (Casper, met Claude)
+- **Wat:** de commit "Samen zeilen: uitstappen, lopen en alles doen" ging uit van een oudere `main` (tot en met PR 51) en zette daardoor PR 52 en 53 terug. Beide staan er nu weer, samen met al het nieuwe samen-zeilenwerk. Ander werk van vandaag is niet verdwenen (die commit is precies PR 51 plus het samen-zeilenwerk).
+- **Samen zeilen:** de landvasten gaan nog niet over het net. Wie stuurt heeft de losse lijnen; bij de anderen zijn ze allemaal vast of allemaal los (`WachtschipMode._net_beeld`).
+- **Getest:** `test_avontuur_varen`, `test_schouw_haven`, `test_wachtschip`, `test_net_voet`, `test_net`, `test_net_thor`, `test_instellingen`, `test_vloot`, `test_walker`, `test_sail` groen.
+- **Let op:** haal eerst `origin/main` binnen (`git pull --rebase`) voordat je pusht, anders zet je andermans werk terug.
+
 ### 2026-12-22 — Landvasten van de Avontuur één voor één los, en echt in de fysica (Casper, met Claude)
 - **Vier lijnen:** koplijn (voorste bolder BAKBOORD, voor de boeg langs naar de steiger), voorspring (voorste bolder stuurboord, schuin naar achteren), achterspring (achterste bolder stuurboord, schuin naar voren) en achterlandvast (achterste bolder bakboord, achter de kont langs). Op de steiger staan vier zwarte bolders. Zo beschreven door Casper; spring-afvaren getoetst aan BoatUS "Docking with spring lines".
 - **Bediening:** aan het stuurwiel 1 = koplijn, 2 = voorspring, 3 = achterspring, 4 = achterlandvast (los/vast), L = alles los of (bij de ligplaats) alles vast. Lopend aan boord: E bij de bolder.
