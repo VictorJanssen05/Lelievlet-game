@@ -8,6 +8,9 @@ extends MaasgroepParts
 var ducks: Array = []        # [{node, c: Vector2 (a, d), r, w, ph}]
 ## Stootkussens en trossen van het wachtschip: verdwijnen als de Avontuur vertrekt (WachtschipMode).
 var wacht_lijnen: Node3D
+## Lijnen van de boxen van de vloot: alleen zichtbaar als daar echt een boot ligt (zet_box_touwen). [{node, w: Vector2}]
+var box_touwen: Array = []
+var _vast_root: Node3D
 
 
 func build_details(site_in: MaasgroepSite, lake_in: LakeData) -> void:
@@ -54,31 +57,59 @@ func _build_mooring() -> void:
 			continue
 		var a := float(b["a"]); var d := float(b["d"])
 		var dir: Vector2 = b["dir"]
-		var half := hl if kind != "schouw" else MaasgroepSite.SCHOUW_LEN
-		if b.has("langszij"):      # de schouw aan de buitenkant van de dwarse tak: lijnen naar het dek van die tak
-			for e: float in [-2.2, 2.2]:
-				_rope(Vector3(d - 0.8, 0.75, a + e), Vector3(37.5 + 0.75, top + 0.02, a + e * 1.2), 0.05)
-			continue
-		if kind == "sleper":
-			for e: float in [-2.4, 2.4]:      # langs de kade: twee lijnen naar de kaderand
-				_rope(Vector3(d - 1.2, 1.0, a + e), Vector3(-0.35, MaasgroepSite.QUAY_H + 0.05, a + e * 1.3), 0.1)
-			continue
-		if absf(dir.y) > 0.5:
-			# langszij aan de noordkant van een steiger: twee korte lijnen
-			var l := MaasgroepSite.KAJUIT.x * 0.33 if kind == "kajuit" else 1.7
-			for e: float in [-l, l]:
-				_rope(Vector3(d + e, 0.75, a + 0.7), Vector3(d + e * 1.35, top + 0.02, -12.3 - 0.8), 0.05)
-			continue
-		var bow := Vector2(a + dir.x * (half - 0.25), d + dir.y * (half - 0.25))
-		var stern := Vector2(a - dir.x * (half - 0.3), d - dir.y * (half - 0.3))
-		if absf(dir.x) > 0.5 and absf(d) > 1.0:
-			# haaks op een steiger: hek naar de steiger, boeg naar een meerpaal
-			var jetty_a := stern.x - dir.x * 0.45
-			_rope(Vector3(stern.y, 0.72, stern.x), Vector3(stern.y, top + 0.02, jetty_a), 0.08)
-			var pa := bow.x + dir.x * 0.75
-			var pd := d + 1.3
-			_pile(pd, pa)
-			_rope(Vector3(bow.y, 0.75, bow.x), Vector3(pd, 1.5, pa), 0.25)
+		var echte_root := root
+		_vast_root = root
+		if b.has("boot"):      # boot van de vloot: kan weg zijn (jij vaart ermee, hij staat in de loods)
+			var n := Node3D.new()
+			n.name = "BoxTouwen%d" % int(b["boot"])
+			root.add_child(n)
+			root = n
+			box_touwen.append({"node": n, "w": site.to_world(a, d)})
+		_box_lijnen(b, a, d, dir, kind, top, hl)
+		root = echte_root
+
+
+func _box_lijnen(b: Dictionary, a: float, d: float, dir: Vector2, kind: String, top: float, hl: float) -> void:
+	var half := hl if kind != "schouw" else MaasgroepSite.SCHOUW_LEN
+	if b.has("langszij"):      # de schouw aan de buitenkant van de dwarse tak: lijnen naar het dek van die tak
+		for e: float in [-2.2, 2.2]:
+			_rope(Vector3(d - 0.8, 0.75, a + e), Vector3(37.5 + 0.75, top + 0.02, a + e * 1.2), 0.05)
+		return
+	if kind == "sleper":
+		for e: float in [-2.4, 2.4]:      # langs de kade: twee lijnen naar de kaderand
+			_rope(Vector3(d - 1.2, 1.0, a + e), Vector3(-0.35, MaasgroepSite.QUAY_H + 0.05, a + e * 1.3), 0.1)
+		return
+	if absf(dir.y) > 0.5:
+		# langszij aan de noordkant van een steiger: twee korte lijnen
+		var l := MaasgroepSite.KAJUIT.x * 0.33 if kind == "kajuit" else 1.7
+		for e: float in [-l, l]:
+			_rope(Vector3(d + e, 0.75, a + 0.7), Vector3(d + e * 1.35, top + 0.02, -12.3 - 0.8), 0.05)
+		return
+	var bow := Vector2(a + dir.x * (half - 0.25), d + dir.y * (half - 0.25))
+	var stern := Vector2(a - dir.x * (half - 0.3), d - dir.y * (half - 0.3))
+	if absf(dir.x) > 0.5 and absf(d) > 1.0:
+		# haaks op een steiger: hek naar de steiger, boeg naar een meerpaal
+		var jetty_a := stern.x - dir.x * 0.45
+		_rope(Vector3(stern.y, 0.72, stern.x), Vector3(stern.y, top + 0.02, jetty_a), 0.08)
+		var pa := bow.x + dir.x * 0.75
+		var pd := d + 1.3
+		var lijnen_root := root
+		root = _vast_root          # de meerpaal blijft staan, ook als de boot weg is
+		_pile(pd, pa)
+		root = lijnen_root
+		_rope(Vector3(bow.y, 0.75, bow.x), Vector3(pd, 1.5, pa), 0.25)
+
+
+## Lijnen alleen tonen bij boxen waar nu een boot ligt (wereldplekken van afgemeerde boten).
+func zet_box_touwen(bezet: Array) -> void:
+	for t: Dictionary in box_touwen:
+		var w: Vector2 = t["w"]
+		var ja := false
+		for p: Vector2 in bezet:
+			if p.distance_to(w) < 0.8:
+				ja = true
+				break
+		(t["node"] as Node3D).visible = ja
 
 
 func _build_fenders() -> void:
@@ -96,13 +127,18 @@ func _wacht_fenders() -> void:
 	for b: Dictionary in site.berths:
 		if b["kind"] != "wachtschip":
 			continue
-		var a_side := float(b["a"]) - MaasgroepSite.WACHT_BEAM * 0.5 - 0.12
 		var d0 := float(b["d"]) - MaasgroepSite.WACHT_LEN * 0.5
 		var blue := _mat("fender", Color(0.12, 0.22, 0.55), 0.4)
 		var k := 0
 		while k * 3.5 < MaasgroepSite.WACHT_LEN - 4.0:
-			_cyl(0.13, 0.55, d0 + 2.5 + float(k) * 3.5, 0.55, a_side, blue)
-			_rope(Vector3(d0 + 2.5 + float(k) * 3.5, 0.82, a_side), Vector3(d0 + 2.5 + float(k) * 3.5, 1.25, a_side + 0.1), 0.0)
+			# stootkussen tegen de romp, met zijn lijntje over de reling naar binnen (schip: kop naar kleine d)
+			var dd := d0 + 2.5 + float(k) * 3.5
+			var sx := AvontuurBuilder.s_van(float(b["d"]) - dd)
+			var romp := float(b["a"]) - AvontuurBuilder.breed(sx)
+			var rel := AvontuurBuilder.reling(sx)
+			_cyl(0.13, 0.55, dd, 0.55, romp - 0.13, blue)
+			_rope(Vector3(dd, 0.82, romp - 0.13), Vector3(dd, rel + 0.03, romp - 0.01), 0.0)
+			_rope(Vector3(dd, rel + 0.03, romp - 0.01), Vector3(dd, rel - 0.10, romp + 0.16), 0.0)
 			k += 1
 		# de landvasten zelf zijn losse touwen in de fysica: AvontuurLijnen
 
