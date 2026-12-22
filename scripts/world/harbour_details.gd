@@ -2,7 +2,7 @@ class_name HarbourDetails
 extends MaasgroepParts
 ## Kleine haven-details bij de terreinen van MaasgroepSite: meertouwen en meerpalen bij de
 ## afgemeerde boten, stootkussens langs het wachtschip, eenden die
-## rustig rondpeddelen en waterlelies in de hoeken. Puur beeld (geen botsing).
+## rustig rondpeddelen en waterlelies in de hoeken. De botsing van de boxpalen staat in MaasgroepSite.obstacles().
 ## Aangemaakt door MaasgroepBuilder.build(); update() elk frame vanuit MaasgroepBuilder.update().
 
 var ducks: Array = []        # [{node, c: Vector2 (a, d), r, w, ph}]
@@ -46,8 +46,8 @@ func _rope(p0: Vector3, p1: Vector3, sag: float = 0.12) -> void:
 
 
 func _pile(d: float, a: float) -> void:
-	_lijnen.append(_cyl(0.11, 3.0, d, 0.2, a, _m_wood_dark()))
-	_lijnen.append(_cyl(0.12, 0.06, d, 1.72, a, _mat("pile_cap", Color(0.9, 0.9, 0.88), 0.7)))
+	_lijnen.append(_cyl(MaasgroepSite.PAAL_R, 3.0, d, 0.2, a, _m_wood_dark()))
+	_lijnen.append(_cyl(MaasgroepSite.PAAL_R + 0.01, 0.06, d, 1.72, a, _mat("pile_cap", Color(0.9, 0.9, 0.88), 0.7)))
 
 
 ## Voor het scherm Mijn Vlet: de haven is daar verder leeg, dus geen touwen aan boten die er niet liggen.
@@ -99,13 +99,15 @@ func _box_lijnen(b: Dictionary, a: float, d: float, dir: Vector2, kind: String, 
 		# haaks op een steiger: hek naar de steiger, boeg naar een meerpaal
 		var jetty_a := stern.x - dir.x * 0.45
 		_rope(Vector3(stern.y, 0.72, stern.x), Vector3(stern.y, top + 0.02, jetty_a), 0.08)
-		var pa := bow.x + dir.x * 0.75
-		var pd := d + 1.3
-		var lijnen_root := root
-		root = _vast_root          # de meerpaal blijft staan, ook als de boot weg is
-		_pile(pd, pa)
-		root = lijnen_root
-		_rope(Vector3(bow.y, 0.75, bow.x), Vector3(pd, 1.5, pa), 0.25)
+		var paal: Variant = MaasgroepSite.box_paal(b, site.berths)
+		if paal != null:
+			var pa := (paal as Vector2).x
+			var pd := (paal as Vector2).y
+			var lijnen_root := root
+			root = _vast_root          # de meerpaal blijft staan, ook als de boot weg is
+			_pile(pd, pa)
+			root = lijnen_root
+			_rope(Vector3(bow.y, 0.75, bow.x), Vector3(pd, 1.5, pa), 0.25)
 
 
 ## Lijnen alleen tonen bij boxen waar nu een boot ligt (wereldplekken van afgemeerde boten).

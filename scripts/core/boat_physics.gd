@@ -689,6 +689,52 @@ static func _closest_point_on_segment(p: Vector2, a: Vector2, b: Vector2) -> Vec
 	return a + ab * clampf((p - a).dot(ab) / l2, 0.0, 1.0)
 
 
+## Botsing van de gesloten rompcontour tegen een kleine ronde paal (a == b, straal r).
+## Test elke rand (zodat een smalle paal niet tussen twee hoekpunten door glipt) en duwt ook uit de romp als de paal
+## er ooit binnenin komt. Geeft {} terug zonder contact, anders {"pt", "n", "pen"} (n van paal naar romp).
+static func _paal_hull_hit(hull_w: PackedVector2Array, c: Vector2, r: float) -> Dictionary:
+	var n_pts := hull_w.size()
+	var best_d2 := INF
+	var best_q := Vector2.ZERO
+	var best_e0 := Vector2.ZERO
+	var best_e1 := Vector2.ZERO
+	var area2 := 0.0
+	for i in n_pts:
+		var a := hull_w[i]
+		var b := hull_w[(i + 1) % n_pts]
+		area2 += a.x * b.y - b.x * a.y
+		var q := _closest_point_on_segment(c, a, b)
+		var d2 := q.distance_squared_to(c)
+		if d2 < best_d2:
+			best_d2 = d2
+			best_q = q
+			best_e0 = a
+			best_e1 = b
+	var inside := Geometry2D.is_point_in_polygon(c, hull_w)
+	var dist := sqrt(best_d2)
+	if not inside and dist >= r:
+		return {}
+	var edge := best_e1 - best_e0
+	var elen := edge.length()
+	var in_n := Vector2(-edge.y, edge.x) / elen if elen > 1e-6 else Vector2.ZERO
+	if area2 < 0.0:
+		in_n = -in_n
+	var n: Vector2
+	var pen: float
+	if inside:
+		n = in_n
+		pen = r + dist
+	elif dist > 1e-5:
+		n = (best_q - c) / dist
+		pen = r - dist
+	else:
+		n = in_n
+		pen = r
+	if n == Vector2.ZERO:
+		return {}
+	return {"pt": best_q, "n": n, "pen": pen}
+
+
 static func closest_points_segments(p1: Vector2, q1: Vector2, p2: Vector2, q2: Vector2) -> Array:
 	var d1 := q1 - p1
 	var d2 := q2 - p2
@@ -1428,12 +1474,48 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		if not hier.is_empty():
 			obs = obs + hier
 	var stbd_xz := Vector2(-fwd.z, fwd.x)
+	var hull_w := PackedVector2Array()
+	var hull_reach := hull_half_len + hull_half_beam
 	for ob: Dictionary in obs:
 		var ob_a: Vector2 = ob["a"]
 		var ob_b: Vector2 = ob["b"]
 		var ob_r := float(ob["r"])
 		var ob_v: Vector2 = ob.get("v", Vector2.ZERO)
 		if hull_outline.size() >= 3:
+			if ob_a.distance_squared_to(ob_b) < 1e-6:
+				var max_r := hull_reach + ob_r
+				if ob_a.distance_squared_to(Vector2(pos.x, pos.z)) > max_r * max_r:
+					continue
+				if hull_w.is_empty():
+					hull_w.resize(hull_outline.size())
+					for i in hull_outline.size():
+						var lp := hull_outline[i]
+						hull_w[i] = Vector2(pos.x + fwd.x * lp.x + stbd_xz.x * lp.y, pos.z + fwd.z * lp.x + stbd_xz.y * lp.y)
+				var phit := _paal_hull_hit(hull_w, ob_a, ob_r)
+				if phit.is_empty():
+					continue
+				var hn: Vector2 = phit["n"]
+				var hp: Vector2 = phit["pt"]
+				var hrel := Vector2(hp.x - pos.x, hp.y - pos.z)
+				var hv := Vector2(vel_w.x + r * hrel.y, vel_w.z - r * hrel.x) - ob_v
+				var vn := hv.dot(hn)
+				if not touching and not in_contact:
+					_register_impact(maxf(0.0, -vn), "steiger", ob_a)
+				touching = true
+				var f_n := maxf(0.0, DOCK_K * float(phit["pen"]) - DOCK_C * vn)
+				var tang := Vector2(-hn.y, hn.x)
+				var f_t := clampf(-DOCK_FRICTION_C * hv.dot(tang), -0.4 * f_n, 0.4 * f_n)
+				var f_w := hn * f_n + tang * f_t
+				contact_force += f_n
+				fx_tot += f_w.x * fwd.x + f_w.y * fwd.z
+				fy_tot += f_w.x * port.x + f_w.y * port.z
+				n_tot += hrel.y * f_w.x - hrel.x * f_w.y
+				if meter != null:
+					var lp_hit := Vector2(hrel.x * fwd.x + hrel.y * fwd.z, hrel.dot(stbd_xz))
+					var tl := Vector2(tang.x * fwd.x + tang.y * fwd.z, tang.dot(stbd_xz))
+					meter.contact(ob.get("id", ob_a.snapped(Vector2(0.5, 0.5))) if ob_v == Vector2.ZERO else "boot", ob.get("mat", "vlet" if ob.has("boot") else "hout"), lp_hit,
+						Vector2(hn.x * fwd.x + hn.y * fwd.z, hn.dot(stbd_xz)), vn, hv.dot(tang) * (-1.0 if tl.x < 0.0 else 1.0), f_n, 1.0, dt)
+				continue
 			var hits: Array = []
 			var best_vn := 0.0
 			var best_pt := ob_a
