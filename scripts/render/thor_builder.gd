@@ -8,7 +8,6 @@ const ROOD := Color("#bb1e10")        # RAL 3020 verkeersrood: romp
 const IVOOR := Color("#e6d2b5")       # RAL 1015 licht ivoor: opbouw
 const DEK := Color("#e9e0d2")         # RAL 9001 crèmewit: dek, met antislip
 const ONDER := Color("#808076")       # RAL 7023 betongrijs: antifouling
-const VLOER := Color("#928e85")       # RAL 7030 steengrijs: kuipvloer, met antislip
 const ZWART := Color("#0e0e10")       # RAL 9005 gitzwart: sleepbeting
 const WIT := Color("#f1ede1")         # RAL 9010 zuiver wit
 const GEEL := Color("#f9a900")        # RAL 1003 signaalgeel
@@ -44,8 +43,6 @@ func build(verf_anders := {}) -> Node3D:
 	g.add_to_group(BoatBuilder.GROEP)     # de watershader houdt het meer buiten de romp
 	g.set_meta("thor", true)
 	_materialen()
-	for naam: String in _verf_anders:
-		(_mats[naam] as ShaderMaterial).set_shader_parameter("tint", _verf_anders[naam])
 	if not _verf_anders.is_empty():
 		_mats["letter"] = _mats["mahonie"]      # het is niet de Thor: naambord blank
 	_deel("vast", g)
@@ -78,31 +75,10 @@ func _deel(naam: String, ouder: Node3D) -> void:
 
 
 # ------------------------------------------------------------------ verf en hout
-## Verf op staal (shaders/thor.gdshader): lak met rolstructuur en lassen, dekverf met korrel, antifouling of kunstleer.
-enum Verf {LAK, DEK, ONDER, LEER}
-
-static func _verf(c: Color, soort: Verf, ruw: float, lak := 0.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/thor.gdshader")
-	m.set_shader_parameter("tint", c)
-	m.set_shader_parameter("finish", soort)
-	m.set_shader_parameter("ruw", ruw)
-	m.set_shader_parameter("lak", lak)
-	return m
-
-
-static func _hout(bron: String, tint: Color) -> StandardMaterial3D:
-	var m: StandardMaterial3D = (load(bron) as StandardMaterial3D).duplicate()
-	m.albedo_color = tint
-	return m
-
-
-static func _metaal(c: Color, ruw: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.metallic = 1.0
-	m.roughness = ruw
-	return m
+## Dezelfde materialen als de vlet (res://materials, zie BoatMaterials), in de kleuren van de Thor. Zet je daar echte
+## foto-texturen neer, dan krijgt de Thor ze vanzelf ook. De maten van de UV's zijn in meters, met u langs de nerf.
+func _verf(naam: String, c: Color) -> Material:
+	return BoatMaterials.in_kleur("casco_binnen", _verf_anders.get(naam, c))
 
 
 static func _lamp(c: Color, licht: float) -> StandardMaterial3D:
@@ -116,30 +92,30 @@ static func _lamp(c: Color, licht: float) -> StandardMaterial3D:
 
 
 func _materialen() -> void:
+	var kussen := StandardMaterial3D.new()      # kunstleer: heeft de vlet niet
+	kussen.albedo_color = KUSSEN
+	kussen.roughness = 0.6
 	_mats = {
-		"rood": _verf(ROOD, Verf.LAK, 0.32, 0.9),
-		"ivoor": _verf(IVOOR, Verf.LAK, 0.38, 0.7),
-		"wit": _verf(WIT, Verf.LAK, 0.35, 0.7),
-		"zwart": _verf(ZWART, Verf.LAK, 0.40, 0.6),
-		"geel": _verf(GEEL, Verf.LAK, 0.35, 0.5),
-		"onder": _verf(ONDER, Verf.ONDER, 0.80),
-		"dek": _verf(DEK, Verf.DEK, 0.82),
-		"vloer": _verf(VLOER, Verf.DEK, 0.82),
-		"kussen": _verf(KUSSEN, Verf.LEER, 0.55),
-		"mahonie": _hout("res://materials/doft.tres", Color(1.25, 0.95, 0.80)),
-		"teak": _hout("res://materials/oregon_pine.tres", Color(0.80, 0.72, 0.62)),
-		"berghout": _hout("res://materials/oregon_pine.tres", Color(0.66, 0.52, 0.40)),
-		"letter": _verf(WIT, Verf.LAK, 0.4, 0.4),
-		"alu": _metaal(Color(0.80, 0.81, 0.83), 0.38),
-		"rvs": _metaal(Color(0.74, 0.75, 0.77), 0.22),
-		"brons": _metaal(Color(0.78, 0.55, 0.27), 0.30),
+		"rood": BoatMaterials.in_kleur("casco_rood", _verf_anders.get("rood", ROOD), -10.0),   # onderwaterschip is een eigen vlak
+		"onder": BoatMaterials.in_kleur("antifouling", ONDER),
+		"ivoor": _verf("ivoor", IVOOR),
+		"wit": _verf("wit", WIT),
+		"zwart": _verf("zwart", ZWART),
+		"geel": _verf("geel", GEEL),
+		"dek": _verf("dek", DEK),
+		"letter": _verf("letter", WIT),
+		"vloer": BoatMaterials.haal("vlonder"),
+		"mahonie": BoatMaterials.haal("doft"),
+		"teak": BoatMaterials.haal("oregon_pine"),
+		"berghout": BoatMaterials.haal("vlonder"),
+		"alu": BoatMaterials.haal("beslag"),
+		"rvs": BoatMaterials.haal("beslag"),
+		"brons": BoatMaterials.in_kleur("beslag", Color(0.78, 0.55, 0.27)),
+		"kussen": kussen,
 		"lamp_groen": _lamp(Color(0.05, 0.62, 0.30), 0.35),
 		"lamp_rood": _lamp(Color(0.80, 0.04, 0.03), 0.35),
 		"lamp_wit": _lamp(Color(1.0, 0.93, 0.78), 0.35),
 	}
-	(_mats["berghout"] as StandardMaterial3D).clearcoat = 0.3
-	(_mats["berghout"] as StandardMaterial3D).clearcoat_roughness = 0.4
-	(_mats["teak"] as StandardMaterial3D).clearcoat_enabled = false
 	var glas := StandardMaterial3D.new()
 	glas.albedo_color = Color(0.62, 0.78, 0.76, 0.16)
 	glas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

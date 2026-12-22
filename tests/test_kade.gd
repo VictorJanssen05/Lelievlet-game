@@ -71,6 +71,23 @@ func _run() -> void:
 	_assert(absf(site.deck_h(q.x, q.y) - MaasgroepSite.QUAY_H) < 1e-4, "op het terrein sta je op kadehoogte")
 	var j := site.to_world(12.0, 30.0)
 	_assert(absf(site.deck_h(j.x, j.y) - MaasgroepSite.JETTY_H) < 1e-4, "op de onderste steiger sta je op het dek")
+	# Dwarse tak aan het eind van de onderste steiger: erop lopen, ernaast water, en vrij van de vletten
+	var heel := true
+	for i in 60:
+		var pt := Vector2(12.0, 30.0 + 0.25 * i) if i < 31 else Vector2(12.0 - 0.22 * (i - 30), 37.5)
+		var g := site.to_world(pt.x, pt.y)
+		heel = heel and absf(site.deck_h(g.x, g.y) - MaasgroepSite.JETTY_H) < 1e-4 and site.on_jetty(g.x, g.y)
+	_assert(heel, "je loopt van de onderste steiger zo de dwarse tak op")
+	for pt: Vector2 in [Vector2(5.2, 37.5), Vector2(8.0, 38.7), Vector2(8.0, 36.3)]:
+		var g := site.to_world(pt.x, pt.y)
+		_assert(is_nan(site.deck_h(g.x, g.y)), "naast de tak is water (a %.1f, d %.1f)" % [pt.x, pt.y])
+	var ruimte := INF
+	for b: Dictionary in site.berths:
+		if b.has("boot"):
+			ruimte = minf(ruimte, 37.5 - 0.9 - float(b["d"]) - MaasgroepSite.VLET_HALF_BEAM)
+	_assert(ruimte > 1.0, "de laatste vlet ligt vrij van de tak (%.1f m)" % ruimte)
+	var vertrek := site.to_local(float(m.lake.start_point["x"]), float(m.lake.start_point["z"]))
+	_assert(vertrek.distance_to(Vector2(8.0, 37.5)) > 10.0, "vertrekpunt ligt vrij van de tak (%.0f m)" % vertrek.distance_to(Vector2(8.0, 37.5)))
 	var wt := site.to_world(4.0, 20.0)
 	_assert(is_nan(site.deck_h(wt.x, wt.y)), "tussen de steigers is water")
 	var inl := site.to_world(21.0, -4.0)
@@ -85,7 +102,7 @@ func _run() -> void:
 		_assert(site.blocked(g.x, g.y), "gebouw op a %.0f, d %.0f is dicht" % [pt.x, pt.y])
 	for pt: Vector2 in [Vector2(20.0, -40.0), Vector2(14.0, -28.0), Vector2(9.0, -24.0), Vector2(10.0, -3.0), Vector2(8.0, -8.3), Vector2(16.0, -12.0)]:
 		var g := site.to_world(pt.x, pt.y)
-		_assert(not site.blocked(g.x, g.y), "vrije loop op a %.0f, d %.0f (poort, erf, ingang, vlonder)" % [pt.x, pt.y])
+		_assert(not site.blocked(g.x, g.y), "vrije loop op a %.0f, d %.0f (poort, erf, ingang, kade)" % [pt.x, pt.y])
 	# Erf naar de foto's: onder de overkapping lopen, langs de paaltjes de helling op naar het welpenlokaal
 	for pt: Vector2 in [Vector2(23.8, -32.0), Vector2(25.5, -34.8), Vector2(20.5, -39.9), Vector2(9.2, -37.6)]:
 		var g := site.to_world(pt.x, pt.y)
@@ -135,6 +152,8 @@ func _run() -> void:
 	_assert(float(r3[0][0]) > 12.0 + 1.2 + MaasgroepSite.WACHT_BEAM, "op het wachtschip af: niet erdoorheen (a min = %.2f)" % float(r3[0][0]))
 	var r4: Array = await _ram(m, -2.0, 20.0, Vector2(-1, 0), 3.0, 240)
 	_assert(float(r4[0][0]) > -8.0, "dwars op de steiger van Stella Maris: niet erdoorheen (a min = %.2f)" % float(r4[0][0]))
+	var r5: Array = await _ram(m, 7.5, 46.0, Vector2(0, -1), 3.0, 240)
+	_assert(float(r5[0][1]) > 38.4 + 0.5 and int(r5[1]) > 0, "recht op de dwarse tak: niet erdoorheen (d min = %.2f)" % float(r5[0][1]))
 	_assert(not is_nan(m.phys.pos.x), "fysica blijft stabiel (geen NaN)")
 
 	print("\n=== DONE: %d failure(s) ===" % _failures)
