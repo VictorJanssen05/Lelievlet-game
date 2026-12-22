@@ -186,6 +186,7 @@ var fleet_shift_deg := 0.0  # windrichting t.o.v. vrije wind (+ = ruimer)
 ## WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
 ## naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
 signal impact(speed: float, kind: String, point: Vector2)
+var _stoten: Array = []
 var impact_speed: float = 0.0
 var impact_kind: String = ""        # "steiger" | "wal"
 var impact_count: int = 0           # +1 bij elke nieuwe aanraking
@@ -638,7 +639,18 @@ func _register_impact(speed: float, kind: String, point: Vector2) -> void:
 	impact_speed = speed
 	impact_kind = kind
 	impact_count += 1
-	impact.emit(speed, kind, point)
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		impact.emit(speed, kind, point)
+	else:      # op een andere kern (Rekendraad): het beeld en geluid mogen dit pas op de hoofddraad weten
+		_stoten.append([speed, kind, point])
+
+
+## Stoten die op een andere kern gebeurden alsnog melden. Aanroepen op de hoofddraad, als het rekenwerk af is.
+func meld_stoten() -> void:
+	var s := _stoten
+	_stoten = []
+	for x: Array in s:
+		impact.emit(x[0], x[1], x[2])
 
 
 # Lesson and benchmark pilots were tuned in units of 40 degrees. Manual

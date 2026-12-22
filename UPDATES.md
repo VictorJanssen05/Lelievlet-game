@@ -105,6 +105,13 @@
 - **Let op:** box 10 (d = 36,9) bestaat niet meer; daar ligt de tak. Alle vletten liggen nog op hun plek.
 - **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/maasgroep_site.gd`, `scripts/world/maasgroep_builder.gd`, `tests/test_kade.gd`, `tools/kiek_terrein.gd`.
 - **Getest:** groen: `test_kade` (nu ook de tak), `test_havens`, `test_vloot`, `test_walker`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_net`, `test_sail`. Beeld van het terrein bekeken, niet in het volledige spel.
+### 2026-12-22 — Spel meet je computer, en de fysica op een andere processorkern (Claude)
+- **Meten:** bij de eerste start meet het spel tijdens het laden hoe snel je videokaart en processor zijn, kiest een beeldniveau en zet dat aan. In het hoofdmenu staat welk niveau het werd. Zie `scripts/core/hardware.gd`.
+- **Niveaus:** nieuw is "Zeer laag", voor zwakke laptops. Nieuwe instellingen: texturen, wolken, detail van modellen in de verte en afstand van kleine dingen. Oude keuzes blijven gelden.
+- **Instellingen > Beeld:** Automatisch (aanbevolen), je hardware, "Computer opnieuw meten", "Aanbevolen instellingen", vsync en de FPS-teller (niet meer alleen in de ontwikkelmodus).
+- **Tijdens het varen:** bij Automatisch gaat het niveau omlaag als videokaart of processor het niet haalt, en voorzichtig weer omhoog.
+- **`Rekendraad`** (`scripts/core/rekendraad.gd`): je eigen vlet en de AI-boten rekenen op andere processorkernen terwijl het beeld getekend wordt. `tests/test_rekendraad.gd` controleert dat de vaart tot op de laatste bit gelijk blijft. Code die `phys` leest, moet in `_process` of een toets-/muishandler zitten.
+- **Minikaart:** de vlagenkaart ververst een paar rijen per beeld in plaats van alles in één keer (gaf elke halve seconde een hapering).
 
 ### 2026-12-22 — Tegels waar de ARM-24 staat (Casper, met Claude)
 - **Wat:** het houten vlak tussen de botenhelling en de steiger is weg; daar liggen nu dezelfde tegels als voor de loodsen. De houten rand langs het water en de steigers zijn gelijk gebleven.

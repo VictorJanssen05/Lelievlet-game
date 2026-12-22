@@ -3,6 +3,7 @@ shader_type sky;
 uniform vec3 u_sun = vec3(-0.47, 0.45, 0.76);
 #include "res://shaders/daglicht.gdshaderinc"
 uniform vec2 u_drift = vec2(0.0);
+uniform int u_wolk = 5;      // lagen ruis in de wolken (instelling "wolken")
 
 float hsh(vec2 p) {   // zonder sin(): die gaf door afronding harde blokken
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -24,12 +25,12 @@ float vns(vec2 p) {
 float fbm(vec2 p) {
 	float a = 0.5;
 	float s = 0.0;
-	for (int i = 0; i < 5; i++) {
+	for (int i = 0; i < u_wolk; i++) {
 		s += a * vns(p);
 		p = p * 2.03 + vec2(1.7, 9.2);
 		a *= 0.5;
 	}
-	return s;
+	return s + a - 0.015625;      // minder lagen: even veel wolken, alleen gladder
 }
 
 void sky() {

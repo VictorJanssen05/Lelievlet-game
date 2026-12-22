@@ -1,14 +1,15 @@
 class_name Grafisch
 extends RefCounted
-## Beeldkwaliteit: een niveau (Laag, Normaal, Hoog, Ultra) plus losse instellingen die daarvan afwijken.
+## Beeldkwaliteit: een niveau (Zeer laag, Laag, Normaal, Hoog, Ultra) plus losse instellingen die daarvan afwijken.
 ## WELKE instellingen er zijn staat in BeeldLijst (scripts/core/beeld_lijst.gd); hier staat hoe je ze opvraagt,
 ## wijzigt, bewaart (user://grafisch.cfg) en toepast. Uitleg voor wie een menu bouwt: BEELDINSTELLINGEN.md.
 ## Laag is voor laptops zonder losse videokaart (en later de browser), Ultra voor een sterke videokaart.
 ## Andere code vraagt alleen: Grafisch.wil("sprieten") enz.
-## Testen: godot --path . -- --kwaliteit=laag|normaal|hoog|ultra (losse instellingen tellen dan niet mee)
+## Testen: godot --path . -- --kwaliteit=zeer_laag|laag|normaal|hoog|ultra (losse instellingen tellen dan niet mee)
 
-enum Niveau { LAAG, NORMAAL, HOOG, ULTRA }
-const NAMEN := ["Laag", "Normaal", "Hoog", "Ultra"]
+enum Niveau { ZEER_LAAG, LAAG, NORMAAL, HOOG, ULTRA }
+const NAMEN := ["Zeer laag", "Laag", "Normaal", "Hoog", "Ultra"]
+const VERSIE := 2      # van grafisch.cfg; tot 2 bestond Zeer laag nog niet en was 0 = Laag
 const BESTAND := "user://grafisch.cfg"
 
 static var bestand := BESTAND          # tests zetten hier een eigen bestand neer
@@ -103,7 +104,7 @@ static func herladen_nodig() -> bool:
 ## Kies een niveau. Losse afwijkingen vervallen, persoonlijke keuzes ("vast", zoals kijkhoek) blijven.
 static func zet(n: int) -> void:
 	niveau()
-	_niveau = clampi(n, 0, 3)
+	_niveau = clampi(n, 0, NAMEN.size() - 1)
 	zelf_gekozen = true
 	for s in _los.keys():
 		if BeeldLijst.LIJST[s].has("niveaus"):
@@ -112,18 +113,86 @@ static func zet(n: int) -> void:
 	ververs()
 
 
+## Automatisch: het niveau dat voor deze computer gemeten is. Ook weg: alles wat je zelf had aangepast.
+static func zet_automatisch() -> void:
+	niveau()
+	zelf_gekozen = false
+	for s in _los.keys():
+		if BeeldLijst.LIJST[s].has("niveaus"):
+			_los.erase(s)
+	_niveau = _gemeten()
+	if _niveau < 0:
+		_niveau = _gok()
+	_bewaar()
+	ververs()
+
+
+## Uitkomst van de meting (Hardware). Geldt alleen als de speler zelf geen niveau koos.
+static func zet_gemeten(n: int, pc: String, gpu_ms: float, cpu_ms: float) -> void:
+	niveau()
+	if not _test():
+		var cfg := ConfigFile.new()
+		cfg.load(bestand)
+		cfg.set_value("beeld", "versie", VERSIE)
+		cfg.set_value("beeld", "auto_niveau", n)
+		cfg.set_value("meting", "pc", pc)
+		cfg.set_value("meting", "gpu_ms", snappedf(gpu_ms, 0.01))
+		cfg.set_value("meting", "cpu_ms", snappedf(cpu_ms, 0.01))
+		cfg.save(bestand)
+	if not zelf_gekozen:
+		_niveau = n
+		ververs()
+
+
+## Moet deze computer (nog) gemeten worden? Niet als de speler zelf een niveau koos.
+static func meten_nodig() -> bool:
+	niveau()
+	if zelf_gekozen or _test():
+		return false
+	var cfg := ConfigFile.new()
+	return cfg.load(bestand) != OK or str(cfg.get_value("meting", "pc", "")) != Hardware.vingerafdruk()
+
+
+## Bij de volgende start van het menu opnieuw meten.
+static func vergeet_meting() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(bestand) == OK and cfg.has_section("meting"):
+		cfg.erase_section("meting")
+		cfg.save(bestand)
+
+
+static func _gemeten() -> int:
+	var cfg := ConfigFile.new()
+	cfg.load(bestand)
+	return clampi(int(cfg.get_value("beeld", "auto_niveau", -1)), -1, NAMEN.size() - 1)
+
+
 ## Deze computer haalt het gekozen (gegokte) niveau niet: een niveau lager, en dat onthouden voor de volgende keer.
-## Geeft false als de speler zelf koos of als het al op Laag staat.
+## Geeft false als de speler zelf koos of als het al op Zeer laag staat.
 static func lager() -> bool:
 	if niveau() <= 0 or zelf_gekozen or _test():
 		return false
-	_niveau -= 1
+	_stel_bij(-1)
+	return true
+
+
+## Er is ruim rekenkracht over: een niveau hoger. Ultra kiest het spel nooit tijdens het varen, want het
+## aanzetten daarvan hapert.
+static func hoger() -> bool:
+	if niveau() >= Niveau.HOOG or zelf_gekozen or _test():
+		return false
+	_stel_bij(1)
+	return true
+
+
+static func _stel_bij(d: int) -> void:
+	_niveau += d
 	var cfg := ConfigFile.new()
 	cfg.load(bestand)
+	cfg.set_value("beeld", "versie", VERSIE)
 	cfg.set_value("beeld", "auto_niveau", _niveau)
 	cfg.save(bestand)
 	ververs()
-	return true
 
 
 ## Wijzig één instelling. Wordt bewaard, en is meteen zichtbaar als "direct" true is.
@@ -243,6 +312,10 @@ static func _wereld(e: Environment, zon: DirectionalLight3D, vp: Viewport) -> vo
 	zon.directional_shadow_max_distance = wil("schaduw_ver")
 	zon.directional_shadow_mode = int(wil("schaduw_delen")) as DirectionalLight3D.ShadowMode
 	zon.light_angular_distance = wil("zongrootte")
+	vp.mesh_lod_threshold = float(wil("modeldetail"))
+	vp.texture_mipmap_bias = float(wil("textuur"))
+	if e.sky != null and e.sky.sky_material is ShaderMaterial:
+		(e.sky.sky_material as ShaderMaterial).set_shader_parameter("u_wolk", int(wil("wolken")))
 	# scherpte en randen
 	var schaal: float = maxf(float(wil("schaal")) * (auto_schaal if wil("auto_schaal") else 1.0), 0.4)
 	var methode := int(wil("schaalmethode"))
@@ -296,7 +369,7 @@ static func _laad() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--kwaliteit="):
 			for i in NAMEN.size():
-				if String(NAMEN[i]).to_lower() == a.get_slice("=", 1).to_lower():
+				if String(NAMEN[i]).to_lower().replace(" ", "_") == a.get_slice("=", 1).to_lower():
 					_niveau = i
 					zelf_gekozen = true
 					return
@@ -305,10 +378,12 @@ static func _laad() -> void:
 		return
 	var cfg := ConfigFile.new()
 	if cfg.load(bestand) == OK:
-		_niveau = clampi(int(cfg.get_value("beeld", "niveau", -1)), -1, 3)
+		if int(cfg.get_value("beeld", "versie", 1)) < VERSIE:
+			_schuif_op(cfg)
+		_niveau = clampi(int(cfg.get_value("beeld", "niveau", -1)), -1, NAMEN.size() - 1)
 	zelf_gekozen = _niveau >= 0
 	if _niveau < 0:
-		_niveau = clampi(int(cfg.get_value("beeld", "auto_niveau", -1)), -1, 3)      # eerder gemeten op deze computer
+		_niveau = clampi(int(cfg.get_value("beeld", "auto_niveau", -1)), -1, NAMEN.size() - 1)      # eerder gemeten op deze computer
 	if _niveau < 0:
 		_niveau = _gok()
 	if cfg.has_section("los"):
@@ -319,13 +394,27 @@ static func _laad() -> void:
 					_los[s] = w
 
 
+## Bestand van vóór Zeer laag: zelf gekozen niveaus een plek opschuiven. Een gok van toen meten we liever opnieuw.
+static func _schuif_op(cfg: ConfigFile) -> void:
+	var oud := int(cfg.get_value("beeld", "niveau", -1))
+	if oud >= 0:
+		cfg.set_value("beeld", "niveau", oud + 1)
+	if cfg.has_section_key("beeld", "auto_niveau"):
+		cfg.erase_section_key("beeld", "auto_niveau")
+	cfg.set_value("beeld", "versie", VERSIE)
+	cfg.save(bestand)
+
+
 static func _bewaar() -> void:
 	if _test():
 		return
 	var cfg := ConfigFile.new()
 	cfg.load(bestand)
+	cfg.set_value("beeld", "versie", VERSIE)
 	if zelf_gekozen:
 		cfg.set_value("beeld", "niveau", _niveau)
+	elif cfg.has_section_key("beeld", "niveau"):
+		cfg.erase_section_key("beeld", "niveau")
 	if cfg.has_section("los"):
 		cfg.erase_section("los")
 	for s in _los:
@@ -341,7 +430,7 @@ static func _test() -> bool:
 ## Eerste keer: kijk welke videokaart erin zit.
 static func _gok() -> int:
 	if OS.has_feature("web") or RenderingServer.get_current_rendering_method() != "forward_plus":
-		return Niveau.LAAG
+		return Niveau.ZEER_LAAG
 	match RenderingServer.get_video_adapter_type():
 		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
 			return Niveau.HOOG
