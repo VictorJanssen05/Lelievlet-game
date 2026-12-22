@@ -62,6 +62,18 @@ func _run() -> void:
 	})
 	_assert(int(rh["stars"]) == 5 and int(rh["wsa_level"]) == 4, "Sliplanding hogerwal onder 42° = 5 sterren / WSA 4 (%d★, WSA %d)" % [int(rh["stars"]), int(rh["wsa_level"])])
 
+	# 5b. Hogerwal: 3 m ervoor stilvallen = fout (1 ster), iets te hard tegen de steiger = acceptabel (2 sterren)
+	var rh_short := ArrivalScorer.score_dock({
+		"clearance_m": 3.0, "speed_ms": 0.05, "normal_speed_ms": 0.0, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "main_hoist": 1.0, "jib_hoist": 1.0, "hit_count": 0, "elapsed_s": 35.0,
+	})
+	_assert(int(rh_short["stars"]) == 1 and int(rh_short["wsa_level"]) == 1, "3 m voor de steiger stoppen = fout / 1 ster (%d★, WSA %d)" % [int(rh_short["stars"]), int(rh_short["wsa_level"])])
+	var rh_bump := ArrivalScorer.score_dock({
+		"clearance_m": 0.0, "speed_ms": 0.72, "normal_speed_ms": 0.60, "impact_ms": 0.72,
+		"angle_deg": 42.0, "wal": "hoger", "main_hoist": 1.0, "jib_hoist": 1.0, "hit_count": 1, "elapsed_s": 26.0,
+	})
+	_assert(int(rh_bump["stars"]) == 2 and int(rh_bump["wsa_level"]) == 1, "Iets te hard tegen de steiger aankomen = acceptabel / 2 sterren (%d★, WSA %d)" % [int(rh_bump["stars"]), int(rh_bump["wsa_level"])])
+
 	# 6. MOB scoring: rustig & dichtbij aan loef vs snel aan lij
 	var rm4 := ArrivalScorer.score_mob({"dist_m": 1.2, "speed_ms": 0.25, "windward_ok": true, "elapsed_s": 60.0})
 	var rm1 := ArrivalScorer.score_mob({"dist_m": 3.5, "speed_ms": 1.10, "windward_ok": false, "elapsed_s": 80.0})
@@ -83,21 +95,44 @@ func _run() -> void:
 	_assert(not lab._intro_card.visible and not lab._bar_panel.visible, "Probeer-zelf modus verbergt uitlegkaart linksboven en onderbalk")
 	_assert(lab._practice_top_btns.visible and not lab._result_panel.visible, "Compacte knoppen zichtbaar en scorekaart nog verborgen")
 
-	# Simuleer zachte aankomst vlak naast de steiger -> moet automatisch stoppen & scorekaart tonen!
+	# Simuleer aankomst: 1,0 m en 0,15 m ervoor mogen NIET stoppen; pas bij <= 2 cm stil (of raken)!
 	var jc: Vector2 = lab.dock_checker.zone["center"]
 	var jn: Vector2 = lab.dock_checker.zone["normal"]
 	var jd: Vector2 = lab.dock_checker.zone["dir"]
-	var boat_pos := jc + jn * 1.05
-	lab.phys.pos = Vector3(boat_pos.x, lab.phys.pos.y, boat_pos.y)
 	lab.phys.yaw = atan2(-jd.y, jd.x)
 	lab.phys.u = 0.16
 	lab.phys.v = 0.0
 	lab.phys.main_hoist = 0.0
 	lab.phys.jib_hoist = 0.0
 	lab.practice_t = 35.0
+
+	var p_far := jc + jn * 1.93 # ~1.00 m vrij
+	lab.phys.pos = Vector3(p_far.x, lab.phys.pos.y, p_far.y)
 	lab._update_target_prop(35.0, true)
-	_assert(lab.paused and lab._result_panel.visible, "Bij aankomst stopt oefenmodus automatisch en verschijnt scorekaart")
-	_assert(int(lab.last_result.get("stars", 0)) >= 4 and int(lab.last_result.get("wsa_level", 0)) >= 3, "Nette aankomst scoort 4-5 sterren / WSA 3-4 (%s)" % str(lab.last_result.get("wsa_label", "")))
+	_assert(not lab.paused and not lab._result_panel.visible, "Op 1,0 m van de steiger stopt oefenmodus nog NIET")
+
+	var p_near := jc + jn * 1.08 # ~0.15 m vrij -> start 30 cm-timer (5 s), stopt nog niet direct!
+	lab.phys.pos = Vector3(p_near.x, lab.phys.pos.y, p_near.y)
+	lab._update_target_prop(36.0, true)
+	_assert(not lab.paused and not lab._result_panel.visible and lab._dock_near_active, "Op 0,15 m start de 5s-timer maar stopt oefenmodus nog NIET direct")
+
+	lab._update_target_prop(41.1, true)
+	_assert(lab.paused and lab._result_panel.visible, "Na 5 s binnen 30 cm zonder raken stopt oefenmodus automatisch met scorekaart")
+	_assert(int(lab.last_result.get("stars", 0)) >= 4 and int(lab.last_result.get("wsa_level", 0)) >= 3, "Nette aankomst na timer scoort 4-5 sterren / WSA 3-4 (%s)" % str(lab.last_result.get("wsa_label", "")))
+
+	# Test ook direct stoppen op <= 2 cm stil
+	lab.restart_practice_attempt()
+	await _wait(2)
+	lab.phys.yaw = atan2(-jd.y, jd.x)
+	lab.phys.u = 0.16
+	lab.phys.v = 0.0
+	lab.phys.main_hoist = 0.0
+	lab.phys.jib_hoist = 0.0
+	lab.practice_t = 37.0
+	var boat_pos := jc + jn * 0.945 # ~0.015 m (1,5 cm) vrij
+	lab.phys.pos = Vector3(boat_pos.x, lab.phys.pos.y, boat_pos.y)
+	lab._update_target_prop(37.0, true)
+	_assert(lab.paused and lab._result_panel.visible, "Op <= 2 cm stil voor de steiger stopt oefenmodus direct en verschijnt scorekaart")
 
 	lab.stop_practice()
 	await _wait(2)

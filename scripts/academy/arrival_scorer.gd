@@ -60,9 +60,12 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	# Snelheidsscore (0..100%)
 	var speed_score := clampi(int(round(100.0 - maxf(0.0, eff_ms - 0.12) * 115.0)), 0, 100)
 
-	# WSA-niveau & 1..5 sterren (WSA 1 = ruim/hard oké, WSA 4 = superzacht!)
+	# WSA-niveau & 1..5 sterren (WSA 1 = ruim/hard oké als je de steiger haalt, WSA 4 = superzacht!)
+	# Belangrijk: wel bij de steiger aankomen (eventueel een beetje hard) is op lagere niveaus acceptabel,
+	# maar ver vóór de steiger stilvallen (bv. 1–3 m tekort) is fout (1 ster).
 	var wsa := 1
 	var stars := 1
+	var reached_dock := clearance <= 0.10 or hit_count >= 1
 	if eff_ms <= 0.22 and impact_ms <= 0.20 and angle_err <= 8.0 and clearance <= 0.40 and hit_count <= 1:
 		wsa = 4
 		stars = 5
@@ -72,6 +75,10 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	elif eff_ms <= 0.60 and impact_ms <= 0.65 and angle_err <= 25.0 and clearance <= 1.25:
 		wsa = 2
 		stars = 3 if (eff_ms <= 0.48 and angle_err <= 20.0) else 2
+	elif reached_dock and impact_ms <= 0.95 and angle_err <= 25.0 and clearance <= 0.20:
+		# Wel bij de steiger aangekomen, zij het iets te hard: acceptabel voor WSA 1 (beter dan ver tekort!)
+		wsa = 1
+		stars = 2
 	else:
 		wsa = 1
 		stars = 1
@@ -102,10 +109,12 @@ static func score_dock(m: Dictionary) -> Dictionary:
 		if jib_hoist > 0.3:
 			tips.append("Strijk de fok (toets 8) zodra je voor de wind genoeg vaart hebt.")
 
-	if clearance > 0.70:
-		tips.append("Je ligt nog vrij ver van de steiger (%.2f m). Mik dichterbij (0,10–0,40 m)." % clearance)
+	if clearance > 1.25:
+		tips.append("Je bent niet bij de steiger aangekomen (%.1f m ervoor gestopt). Dat is fout — beter iets te hard aankomen dan meters ervoor stilliggen!" % clearance)
+	elif clearance > 0.70:
+		tips.append("Je ligt nog vrij ver van de steiger (%.2f m). Mik echt tegen de steiger of binnen 2 cm ervoor." % clearance)
 	elif clearance > 0.40:
-		tips.append("Iets dichter bij de steiger (nu %.2f m) levert nog mooiere eitje-speling op." % clearance)
+		tips.append("Iets dichter bij de steiger (nu %.2f m) levert nog mooiere speling op." % clearance)
 
 	if hit_count > 1:
 		tips.append("Je raakte de steiger %d keer — probeer in één vloeiende beweging stil te vallen." % hit_count)

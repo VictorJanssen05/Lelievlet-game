@@ -44,6 +44,10 @@ var _dock_normal: Vector2 = Vector2.UP
 var _dock_dir: Vector2 = Vector2.RIGHT
 var _dock_event_msg: String = ""
 var _dock_reported_done: bool = false
+var _dock_near_active: bool = false
+var _dock_near_t: float = 0.0
+const DOCK_NEAR_DIST_M := 0.30
+const DOCK_NEAR_TIMEOUT_S := 5.0
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -494,6 +498,8 @@ func _setup_target_prop(with_collision: bool) -> void:
 	_dock_jetty = {}
 	_dock_event_msg = ""
 	_dock_reported_done = false
+	_dock_near_active = false
+	_dock_near_t = 0.0
 	phys.obstacles = []
 	if target_props == null:
 		return
@@ -598,20 +604,33 @@ func _update_target_prop(t: float, in_practice: bool) -> void:
 		target_props.set_zone_level(0, -1 if dock_checker.is_done() else dock_checker.level())
 	if in_practice and not _practice_finished and t >= 1.5:
 		if dock_checker.kind == "dock" and dock_clearance != null:
-			var dp_zone: Dictionary = dock_checker.zone
-			var d_center: Vector2 = dp_zone["center"]
-			var d_len := float(dp_zone.get("length", 16.0))
-			var along := absf((Vector2(phys.pos.x, phys.pos.z) - d_center).dot(_dock_dir))
 			var spd_now := sqrt(phys.u * phys.u + phys.v * phys.v)
-			if dock_checker.is_done() or (along <= d_len * 0.65 and dock_clearance.last_clearance_m <= 1.2 and spd_now <= 0.95):
+			var clr_now := dock_clearance.last_clearance_m
+			# 1. Direct klaar bij aanraking (<= 0 m) of op <= 2 cm stil voor de steiger.
+			var hit_edge := clr_now <= 0.0
+			var stopped_at_edge := clr_now <= 0.02 and spd_now <= DockChecker.STILL_SPEED
+			if hit_edge or stopped_at_edge:
 				_finish_practice_attempt()
+			# 2. Nabijheidstrigger op 30 cm: loopt 5 s door zodat de boot nog rustig de steiger kan raken
+			#    of netjes voor de steiger stilvalt; daarna triggert automatisch de score.
+			elif clr_now <= DOCK_NEAR_DIST_M:
+				if not _dock_near_active:
+					_dock_near_active = true
+					_dock_near_t = t
+				elif t - _dock_near_t >= DOCK_NEAR_TIMEOUT_S:
+					_finish_practice_attempt()
+			elif _dock_near_active:
+				if clr_now > 1.5:
+					_dock_near_active = false
+				elif t - _dock_near_t >= DOCK_NEAR_TIMEOUT_S:
+					_finish_practice_attempt()
 		elif dock_checker.kind == "mob":
 			var m_center: Vector2 = dock_checker.zone["center"]
 			var dist_m := Vector2(phys.pos.x, phys.pos.z).distance_to(m_center)
 			var spd_m := sqrt(phys.u * phys.u + phys.v * phys.v)
 			if dock_checker.is_done() or (dist_m <= 2.8 and spd_m <= 0.85):
 				_finish_practice_attempt()
-	if in_practice and dock_checker.is_done() and not _dock_reported_done:
+	if in_practice and dock_checker.kind == "mob" and dock_checker.is_done() and not _dock_reported_done:
 		_dock_reported_done = true
 		var msg := "Drenkeling opgepikt! Top!" if dock_checker.kind == "mob" else "Aangelegd (%d/5 sterren)!" % int(last_result.get("stars", 3))
 		_last_manoeuvre_msg = msg
