@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "lager",
     "label": "Steiger (Lagerwal)",
-    "offset_from_start": [26.66, 5.38],
+    "offset_from_start": [29.84, 3.30],
     "dir": [0.7071, 0.7071],
     "normal": [-0.7071, 0.7071],
     "side": "port",
@@ -72,15 +72,15 @@
     },
     {
       "t_start": 57.5,
-      "t_end": 86.0,
+      "t_end": 90.0,
       "titel": "4. Opdraaien langs steiger",
       "tekst": "Gooi je roer helemaal plat om op te draaien naar dezelfde richting als bij de start (+90°). Zet het roer precies op tijd weer recht zodat je kaarsrecht parallel naast de steiger eindigt met stootwillen aan de kant en lage snelheid (< 0,3 m/s!).",
       "camera_preset": "stuurman",
       "controls_hint": "Roer helemaal plat → precies parallel (+90°) in dezelfde richting!",
       "demo_actions": [
-        {"type": "set_trim", "t_from": 57.5, "t_to": 86.0, "sheet": 0.0, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 1.0},
-        {"type": "rudder", "t_from": 57.5, "t_to": 64.10, "value": 1.0},
-        {"type": "rudder", "t_from": 64.10, "t_to": 86.0, "value": 0.0}
+        {"type": "set_trim", "t_from": 57.5, "t_to": 90.0, "sheet": 0.0, "jib_sheet": 0.78, "jib_mode": "normal", "board": 1.0, "main_hoist": 0.0, "jib_hoist": 0.0, "main_roll": 1.0, "jib_roll": 1.0},
+        {"type": "rudder", "t_from": 57.5, "t_to": 65.30, "value": 1.0},
+        {"type": "rudder", "t_from": 65.30, "t_to": 90.0, "value": 0.0}
       ]
     }
   ],
