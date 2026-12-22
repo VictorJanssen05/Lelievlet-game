@@ -22,7 +22,7 @@ const MAAK_PER_IP := 10000      # ms tussen twee nieuwe spellen van hetzelfde ad
 
 var wereld: NetWereld
 var inst := {"naam": "Spel", "poort": NetProtocol.POORT, "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": deg_to_rad(225.0),
-	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false}
+	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false, "race": {}}
 var poort := 0
 var spelers := {}               # id -> {naam, look, plek}
 var _bekend := {}               # id -> {sinds, aantal, venster, beheerder}
@@ -59,11 +59,13 @@ func start(instellingen: Dictionary = {}) -> Error:
 	wereld = NetWereld.new()
 	wereld.windstand = clampi(int(inst["wind"]), 0, NetWereld.WINDKRACHT.size() - 1)
 	if race != null:
-		# Wedstrijd: windkracht 5, overal dezelfde wind (geen vlagen, luwte of winddraaiing).
-		wereld.windstand = NetWereld.RACE_WINDSTAND
+		# Wedstrijd: overal dezelfde wind (geen vlagen, luwte of winddraaiing). Hoe hard, kiest de host.
 		wereld.env.gust_enabled = false
 		wereld.thor_uit()
 	NetWereld.zet_wind(wereld.env, wereld.lake, wereld.windstand, float(inst["wind_van"]))
+	if race != null:
+		race.stel_in(inst["race"])
+		race.leg_uit(wereld)
 	_enet = ENetMultiplayerPeer.new()
 	var fout := _enet.create_server(int(inst["poort"]), int(inst["max"]) + 2, 2)
 	if fout != OK:
@@ -202,11 +204,15 @@ func _maak_kamer(ip: String, json: String) -> Dictionary:
 	var naam := NetProtocol.nette_naam(d.get("naam", ""))
 	if naam == "":
 		naam = "Race" if soort == "race" else "Vrij zeilen"
+	# wie het spel opent, is de host: met deze sleutel mag hij de wind en de race instellen
+	var sleutel := Crypto.new().generate_random_bytes(12).hex_encode()
+	var stand: int = int(d["wind"]) if d.get("wind") is float else (NetWereld.RACE_WINDSTAND if soort == "race" else wereld.windstand)
+	var van: float = float(d["wind_van"]) if d.get("wind_van") is float and is_finite(d["wind_van"]) else wereld.env.wind_base_from
 	var k := NetServer.new()
 	k.name = "Kamer%d" % vrij
 	add_child(k)
-	var f := k.start({"naam": naam, "poort": vrij, "max": NetProtocol.MAX_SPELERS, "wind": wereld.windstand,
-		"wind_van": wereld.env.wind_base_from, "soort": soort, "vindbaar": false, "stop_als_leeg": true, "los": inst["los"]})
+	var f := k.start({"naam": naam, "poort": vrij, "max": NetProtocol.MAX_SPELERS, "wind": stand, "sleutel": sleutel,
+		"wind_van": van, "soort": soort, "race": d["race"] if d.get("race") is Dictionary else {}, "vindbaar": false, "stop_als_leeg": true, "los": inst["los"]})
 	if f != OK:
 		k.queue_free()
 		uit["fout"] = "Het spel kon niet worden geopend."
@@ -218,6 +224,7 @@ func _maak_kamer(ip: String, json: String) -> Dictionary:
 	k.andere_versie.connect(func() -> void: andere_versie.emit())
 	_gemaakt[ip] = nu
 	uit["gemaakt"] = vrij
+	uit["sleutel"] = sleutel
 	return uit
 
 
@@ -249,6 +256,8 @@ func _weg(id: int) -> void:
 		wereld.weg(id)
 		if race != null:
 			race.weg(id)
+			if bool(was.get("beheerder", false)):
+				race.zelf_start = false      # niemand meer om op Start te drukken: dan gaat het vanzelf
 		_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
 		if spelers.is_empty():
 			wereld.klok_terug()
@@ -329,6 +338,8 @@ func _hallo(id: int, d: Dictionary) -> void:
 	_enet.get_peer(id).set_timeout(32, 90000, 120000)
 	_bekend[id]["laden"] = true
 	wereld.nieuwe_boot(id)
+	if race != null:
+		race.erbij(wereld, id)
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
 	_stuur(id, NetProtocol.pak(NetProtocol.WELKOM, {"id": id, "tik": wereld.tik, "naam": inst["naam"], "wind": wereld.wind(),
 		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"]}))
@@ -356,12 +367,28 @@ func _invoer(id: int, b: PackedByteArray) -> void:
 func _opdracht(id: int, d: Dictionary) -> void:
 	match str(d.get("doe", "")):
 		"reset":
-			if race != null and race.lopers.has(id) and race.fase != NetRace.Fase.UITSLAG:
-				var s := race.startplek(race.lopers.keys().find(id))
-				wereld.boten[id]["phys"].reset_state(s["x"], s["z"], s["koers"])
-				wereld.boten[id]["resets"] = (int(wereld.boten[id]["resets"]) + 1) & 0xFF
+			if race != null and not race.baan.is_empty():
+				race.erbij(wereld, id)
 			else:
 				wereld.reset(id)
+		"race":
+			if race != null and bool(_bekend[id]["beheerder"]):
+				var was := race.afstand
+				race.stel_in(d)
+				if race.afstand != was and race.fase in [NetRace.Fase.WACHT, NetRace.Fase.AFTELLEN]:
+					race.leg_uit(wereld)
+				if d.get("start") == true and race.fase == NetRace.Fase.WACHT:
+					race.leg_uit(wereld)      # wie tijdens het wachten is weggedreven, ligt weer in het startvak
+					race.start()
+				elif d.get("opnieuw") == true:
+					race.leg_uit(wereld)
+		"rib":
+			if race != null:
+				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Tijdens een wedstrijd vaart iedereen in een vlet."}))
+			elif bool(d.get("aan", false)):
+				wereld.neem_rib(id)
+			else:
+				wereld.laat_rib(id)
 		"thor":
 			if bool(d.get("aan", false)):
 				if not wereld.neem_thor(id):
@@ -380,9 +407,10 @@ func _opdracht(id: int, d: Dictionary) -> void:
 
 
 func zet_wind(stand: int, van: float) -> void:
-	if race != null:
-		stand = NetWereld.RACE_WINDSTAND
 	_allen(NetProtocol.pak(NetProtocol.WIND, wereld.plan_wind(stand, van)))
+	# andere windrichting: de baan ligt dan scheef, dus opnieuw uitleggen (tijdens een race pas daarna)
+	if race != null and absf(angle_difference(float(race.baan.get("wind", {}).get("from_deg", 999.0)) * PI / 180.0, van)) > 0.01 and race.fase in [NetRace.Fase.WACHT, NetRace.Fase.AFTELLEN]:
+		race.leg_uit(wereld)
 	if spelers.is_empty():
 		wereld.klok_terug()   # de klok staat stil, dus meteen instellen
 

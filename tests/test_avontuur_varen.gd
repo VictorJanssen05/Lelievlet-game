@@ -68,9 +68,9 @@ func _run() -> void:
 
 	# naar het schip lopen en instappen
 	var s := a.ship.starboard()
-	var spot := a.ship.pos - s * (WachtschipPhysics.BEAM * 0.5 + 1.0) - a.ship.forward() * 6.0
+	var spot := a.ship.pos + s * (WachtschipPhysics.BEAM * 0.5 + 0.6) - a.ship.forward() * 6.0
 	var su: Dictionary = w.surface_at(spot.x, spot.z)
-	_assert(not bool(su["water"]), "naast de stuurhut (bakboord) ligt de steiger")
+	_assert(not bool(su["water"]), "naast de stuurhut (stuurboord) ligt de steiger")
 	w._to_foot(Vector3(spot.x, float(su["h"]), spot.z), 0.0)
 	await _wait(3)
 	var tip: String = m.tender.prompts.current_text()
@@ -100,6 +100,21 @@ func _run() -> void:
 	_spoel(m, 1.0)
 	_assert(not m.world_builder.site_builder.details.wacht_lijnen.visible, "stootkussens en trossen weg")
 
+	# hij ligt met de kop naar de wal: eerst met S achteruit van de steiger weg
+	_key(KEY_S, true)
+	await _wait(1)
+	for i in 90:
+		a.physics(1.0 / 60.0)
+	_key(KEY_S, false)
+	await _wait(1)
+	_spoel(m, 25.0)
+	_assert(a.ship.lever < -0.3 and a.ship.u < -0.3, "S: achteruit van de wal weg (%.2f m/s)" % a.ship.u)
+	_assert(a.ship.pos.distance_to(start) > 5.0, "weg van de steiger (%.1f m)" % a.ship.pos.distance_to(start))
+	await _tap(KEY_Q)
+	var ruim: Dictionary = m.lake.start_point          # verder op open water
+	a.ship.reset_state(float(ruim["x"]), float(ruim["z"]), atan2(float(ruim["gz"]), -float(ruim["gx"])))
+	start = a.ship.pos
+
 	# vooruit met W (handel), sturen met D
 	_key(KEY_W, true)
 	await _wait(1)
@@ -108,9 +123,8 @@ func _run() -> void:
 	_key(KEY_W, false)
 	await _wait(1)
 	_assert(a.ship.lever > 0.3, "W zet de handel naar voren (%.2f)" % a.ship.lever)
-	_spoel(m, 15.0)   # na ~25 s rechtdoor ligt de oever; vroeger remde de vlet aan de steiger hem af (die ligt nu in de box)
+	_spoel(m, 20.0)
 	_assert(a.ship.u > 0.6, "de Avontuur vaart vooruit (%.2f m/s)" % a.ship.u)
-	_assert(a.ship.pos.distance_to(start) > 5.0, "weg van de steiger (%.1f m)" % a.ship.pos.distance_to(start))
 	var cap: Dictionary = m.phys.static_obstacles[a._obst_i]
 	_assert(((cap["a"] + cap["b"]) * 0.5).distance_to(Vector2(a.ship.pos.x, a.ship.pos.z)) < 0.1, "botsing van de Avontuur gaat mee")
 	_assert(absf(a.bouw.g.position.x - a.ship.pos.x) < 0.01, "model volgt het schip")

@@ -319,12 +319,8 @@ func update(dt: float) -> void:
 			nx = p.x; nz = p.z
 		speed *= 0.85
 	if thor != null and not thor.mag(p, nx, nz, swim):   # wanden, dashboard en dak van de Thor
-		if thor.mag(p, nx, p.z, swim):
-			nz = p.z
-		elif thor.mag(p, p.x, nz, swim):
-			nx = p.x
-		else:
-			nx = p.x; nz = p.z
+		var langs := thor.schuif(p, nx, nz, swim)
+		nx = langs.x; nz = langs.y
 		speed *= 0.85
 	var s := surface_at(nx, nz)
 	if not (float(s["h"]) - p.y > 0.55 and not swim and not air):   # a step up > 0.55 m needs a jump (or swimming)

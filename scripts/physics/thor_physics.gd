@@ -18,7 +18,13 @@ extends RefCounted
 ##    bij weinig vaart een beetje naar bakboord.
 ##  - Roer: 72% van het blad staat in de schroefstraal. Vooruit geeft een gasstoot met roer dus direct draai, ook stil.
 ##    Achteruit krijgt het roer geen schroefstraal: dan stuurt hij pas met vaart.
-##  - Dwarskracht: afgeleiden van Clarke (1983) plus dwarsstroom per spant. De scheg achter remt het gieren.
+##  - Dwarskracht: slanke-romptheorie (Jones) met de echte diepte per spant, plus dwarsstroom per spant. De diepe scheg
+##    achter geeft koersvastheid: het lateraalpunt ligt met vaart achterlijker en hij draait niet lang door.
+##  - Golven: het water duwt per spant links en rechts omhoog naar hoe diep hij daar ligt (druk neemt af met de diepte,
+##    Smith). Daaruit volgen deinen, stampen en rollen, en de golfhelling duwt hem vooruit, terug en opzij.
+##  - Inzakken: het water stroomt sneller onder de romp door en de druk daalt (Tuck, ondiep water), en het hek zakt in
+##    zijn eigen golf. Op topsnelheid ligt het achterschip ruim 20 cm dieper.
+##  - Wind: oppervlak en zwaartepunt van het zijaanzicht uit het model; aangrijpingspunt per windhoek (Blendermann).
 ##
 ## Assen wereld: +X = oost, -Z = noord. Boot-lokaal: +X = boeg, +Z = stuurboord. yaw + = naar bakboord draaien.
 
@@ -56,6 +62,8 @@ const GEAR_EFF := 0.95
 const PROP_D := 0.507
 const PROP_X := -2.83
 const PROP_Y := -0.42
+const PROP_R := PROP_D * 0.5
+const PROP_STIL_A := 0.09           # m², Cd x blad van een stilstaande schroef in het water
 const PROP_HAND := -1.0           # -1 = linksdraaiend (van achteren gezien tegen de klok in bij vooruit)
 const KT0 := 0.265                # 3 bladen, spoed/diameter 0,64
 const KQ0 := 0.0270
@@ -70,19 +78,27 @@ const PROPWALK_AHEAD := 0.03
 const RUDDER_A := 0.376
 const RUDDER_X := -3.20
 const RUDDER_Y := -0.37
-const RUDDER_MAX := deg_to_rad(35.0)
-const RUDDER_RATE := deg_to_rad(20.0)
+const RUDDER_MAX := deg_to_rad(55.0)
+const RUDDER_RATE := deg_to_rad(40.0)
 const RUDDER_SLOPE := 2.24        # 6,13·Λ/(Λ+2,25), Λ = 0,70/0,54
 const RUDDER_CN_MAX := 1.15       # overtrokken blad
 const RUDDER_IN_PROP := 0.72
 const SLIP_KAPPA := 0.6
 const X_VR := 0.4                 # deel van het dwarswater dat in de bocht de vaart remt (MMG: m_y + X_vr, 0,2-0,75)
 
-const WIND_A_LAT := 10.0
-const WIND_A_FRONT := 5.0
-const WIND_X_CE := 0.3
+const RECHT := 0.5                # de scheg vlak voor het roer richt de stroom (MMG, 0,3-0,6)
+const X_HIEL := -2.6              # m, achterkant van de scheg: daar laat het water de romp los
+const X_BOEG := 2.55              # m, idem bij achteruitvaren
+const DIEPTE := 2.5               # m water in de plas (data/vlet_physics.json)
+
+const WIND_A_LAT := 8.1           # m², zijaanzicht boven water uit het model
+const WIND_A_FRONT := 4.7
+const WIND_X_CE := 0.38           # m, zwaartepunt van het zijaanzicht voor het zwaartepunt
+const WIND_Y_CE := 0.69
 const KG := 0.15                  # m, zwaartepunt boven de waterlijn
 const NEUTRAL := 0.12
+const VAKKEN := 7                 # stukken over de lengte waar hij het water voelt, elk links en rechts
+const ZETA := 0.22                # demping van deinen en stampen (golven die hij zelf maakt)
 
 var pos := Vector3.ZERO           # zwaartepunt, op de waterlijn
 var yaw := 0.0
@@ -117,6 +133,19 @@ var _m_stamp_lijn := 0.0
 var _roll_v := 0.0
 var _pitch_v := 0.0
 var _heave_v := 0.0
+var schroef_nat := 1.0            # deel van de schroef onder water
+var _vak: Array = []              # [x, breedte x lengte, halve afstand links-rechts, inhoud, diepte van het drukpunt]
+var _awp := 0.0
+var _x_lcf := 0.0
+var _k_stamp := 0.0               # N·m/rad
+var _nat0 := PackedFloat32Array() # waterhoogte min romp van de vorige stap
+var _nat_t := -1.0
+var _golf_x := 0.0                # N, golven
+var _golf_y := 0.0
+var _golf_n := 0.0
+var _ma_hiel := 0.0               # kg/m meebewegend water bij de achterkant van de scheg en bij de boeg
+var _ma_boeg := 0.0
+var _ma: Array = []               # [x, kg] per spant
 var _dwars_m := 0.0               # meebewegend water bij schuiven en draaien
 var _dwars_i := 0.0
 var _gm := 0.0
@@ -133,10 +162,46 @@ func _init() -> void:
 		var d := _diep(s)
 		_dwars_m += RHO * PI * 0.5 * d * d * 0.85 * dx
 		_dwars_i += RHO * PI * 0.5 * d * d * 0.85 * dx * float(s[0]) * float(s[0])
+		_ma.append([float(s[0]), RHO * PI * 0.5 * d * d * dx])
 		i_wl += pow(float(s[2]), 3.0) / 12.0 * dx
 		vol += float(s[1]) * dx
 		kb += float(s[1]) * float(s[4]) * dx
 	_gm = kb / vol + i_wl / vol - KG     # metacenterhoogte uit de spanten
+	_ma_hiel = RHO * PI * 0.5 * pow(_diepte_bij(X_HIEL), 2.0)
+	_ma_boeg = RHO * PI * 0.5 * pow(_diepte_bij(X_BOEG), 2.0)
+	_maak_vakken(dx)
+
+
+func _diepte_bij(x: float) -> float:
+	var beste := 9.0
+	var uit := 0.0
+	for s: Array in spanten:
+		if absf(float(s[0]) - x) < beste:
+			beste = absf(float(s[0]) - x)
+			uit = _diep(s)
+	return uit
+
+
+## De spanten samengenomen tot VAKKEN stukken. Links en rechts op 0,29 x de breedte: dan klopt ook het traagheidsmoment.
+func _maak_vakken(dx: float) -> void:
+	var n := spanten.size()
+	for i in VAKKEN:
+		var opp := 0.0; var mx := 0.0; var inh := 0.0; var z2 := 0.0; var kb := 0.0
+		for j in range(n * i / VAKKEN, n * (i + 1) / VAKKEN):
+			var s: Array = spanten[j]
+			var b := float(s[2])
+			opp += b * dx
+			mx += b * dx * float(s[0])
+			inh += float(s[1]) * dx
+			z2 += b * dx * b * b / 12.0
+			kb += float(s[1]) * dx * float(s[4])
+		_vak.append([mx / opp, opp, sqrt(z2 / opp), inh, -kb / maxf(inh, 1e-4)])
+		_awp += opp
+		_x_lcf += mx
+	_x_lcf /= _awp
+	for k: Array in _vak:
+		_k_stamp += RHO * G * float(k[1]) * pow(float(k[0]) - _x_lcf, 2.0)
+	_nat0.resize(VAKKEN * 2)
 
 
 ## Diepte die bij dwars schuiven meedoet: romp plus scheg, het smalle roerstuk telt half.
@@ -154,6 +219,8 @@ func reset_state(x: float, z: float, yaw_: float) -> void:
 	u = 0.0; v = 0.0; r = 0.0
 	rudder = 0.0; roll = 0.0; pitch = 0.0; heave = 0.0
 	_roll_v = 0.0; _pitch_v = 0.0; _heave_v = 0.0
+	_nat_t = -1.0; schroef_nat = 1.0
+	_golf_x = 0.0; _golf_y = 0.0; _golf_n = 0.0
 
 
 func forward() -> Vector3:
@@ -245,6 +312,11 @@ func _motor_en_schroef(dt: float) -> void:
 		prop_q = kq * RHO * nn * nn * pow(PROP_D, 5.0)
 		if gear < 0:
 			thrust *= ASTERN_EFF
+		# komt de schroef in een golfdal boven water, dan pakt hij lucht: minder stuw en minder last
+		thrust *= schroef_nat
+		prop_q *= schroef_nat
+	elif gear == 0 or rpm < 30.0:
+		thrust = -0.5 * RHO * PROP_STIL_A * va * absf(va)     # stilstaande schroef: een rem
 	fuel = clampf((rpm_setpoint() - rpm) * 0.015 + 0.18, 0.0, 1.0) if running else 0.0
 	var fr := (FRICTION_NM * (0.4 + 0.6 * rpm / 1000.0) + (0.0 if running else 25.0)) if rpm > 1.0 else 0.0
 	var omega := rpm / 60.0 * TAU + (fuel * net_torque_nm(rpm) - prop_q / GEAR / GEAR_EFF - fr) / ENGINE_J * dt
@@ -257,7 +329,7 @@ func _motor_en_schroef(dt: float) -> void:
 ## de schroefstraal, de rest in het volgwater van de romp.
 func _roer() -> float:
 	var va := u * (1.0 - WAKE)
-	var vr := 0.7 * (v + r * RUDDER_X)     # de romp en de scheg richten de stroom een beetje
+	var vr := RECHT * (v + r * RUDDER_X)     # de romp en de scheg richten de stroom
 	var uit := 0.0
 	for deel: float in [RUDDER_IN_PROP, 1.0 - RUDDER_IN_PROP]:
 		var ur := va
@@ -278,14 +350,14 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	_motor_en_schroef(dt)
 
 	# Romp
-	var U := sqrt(u * u + v * v)
 	r_hull = resistance(u) * signf(u)
-	var tl := DRAFT / LWL
-	var pt := PI * tl * tl
-	var cb := MASS / RHO / (LWL * BWL * DRAFT)
-	var q1 := 0.5 * RHO * LWL * LWL * U
-	var y_hull := q1 * (-pt * (1.0 + 0.40 * cb * BWL / DRAFT) * v - pt * (-0.5 + 2.2 * BWL / LWL - 0.080 * BWL / DRAFT) * r * LWL)
-	var n_hull := q1 * LWL * (-pt * (0.5 + 2.4 * tl) * v * signf(u if u != 0.0 else 1.0) - pt * (0.25 + 0.039 * BWL / DRAFT - 0.56 * BWL / LWL) * r * LWL)
+	# Slanke romp: het meebewegende water laat los waar de romp ophoudt (de scheg, achteruit de boeg). De rest is het
+	# Munk-moment, dat hem juist dwars wil zetten.
+	var x_los := X_HIEL if u >= 0.0 else X_BOEG
+	var y_hull := -absf(u) * (_ma_hiel if u >= 0.0 else _ma_boeg) * (v + r * x_los)
+	var n_hull := y_hull * x_los
+	for m: Array in _ma:
+		n_hull -= u * float(m[1]) * (v + r * float(m[0]))
 	for s: Array in spanten:
 		var x := float(s[0])
 		var vl := v + r * x
@@ -315,6 +387,8 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	var vwy := w2.x * s3.x + w2.y * s3.z - v
 	var vw := sqrt(vwx * vwx + vwy * vwy)
 	var y_w := 0.5 * RHO_A * WIND_A_LAT * 0.9 * vw * vwy
+	# wind van voren grijpt voorlijk aan, van achteren achterlijk (Blendermann)
+	var x_w := WIND_X_CE - 0.18 * (absf(atan2(vwy, -vwx)) - PI * 0.5) * LOA
 
 	var bots := SchipBotsing.krachten(pos, f3, s3, Vector3(u, v, r), _omtrek, obstacles, lake, 8.0e4, 9.0e3)
 	if bots["raak"] and not _touch:
@@ -337,9 +411,9 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 		_m_rol_lijn -= ky * (p.y - KG)
 		_m_stamp_lijn += -kx * (p.y - KG) + k.y * p.x
 
-	var fx: float = x_t + (1.0 - THRUST_DED) * thrust - r_hull + x_rud + 0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx + float(bots["x"])
-	var fy: float = y_t + y_hull + y_rud + y_walk + y_w + float(bots["y"])
-	var nz: float = n_t + n_hull + n_rud + y_walk * PROP_X + y_w * WIND_X_CE + float(bots["n"])
+	var fx: float = x_t + (1.0 - THRUST_DED) * thrust - r_hull + x_rud + 0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx + float(bots["x"]) + _golf_x
+	var fy: float = y_t + y_hull + y_rud + y_walk + y_w + float(bots["y"]) + _golf_y
+	var nz: float = n_t + n_hull + n_rud + y_walk * PROP_X + y_w * x_w + float(bots["n"]) + _golf_n
 	var mx := MASS * 1.06
 	var my := MASS + _dwars_m
 	var iz := MASS * pow(0.25 * LOA, 2.0) + _dwars_i
@@ -357,31 +431,96 @@ func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	_deinen(env, dt, y_hull, y_rud + y_walk, y_w)
 
 
-## Rollen, stampen en deinen: opdrijven (waterlijnvlak, metacenter) tegen de massa, met demping.
+## Rollen, stampen en deinen. Per vak links en rechts: hoeveel hoger het water daar staat dan de romp gewend is, maal
+## het waterlijnvlak = opwaartse kracht. Traagheid is de massa van het schip plus het water dat meebeweegt.
 func _deinen(env: EnvState, dt: float, y_hull: float, y_achter: float, y_wind: float) -> void:
 	var f3 := forward()
 	var s3 := starboard()
-	var h := func(a: float, b: float) -> float:
-		if env == null:
-			return 0.0
-		var p := pos + f3 * a + s3 * b
-		return env.water_height(p.x, p.z, env.sim_time)
-	var hv: float = h.call(LWL * 0.3, 0.0)
-	var ha: float = h.call(-LWL * 0.3, 0.0)
-	var hs: float = h.call(0.0, BWL * 0.35)
-	var hp: float = h.call(0.0, -BWL * 0.35)
-	var fn := absf(u) / sqrt(G * LWL)
-	# deinen: de romp zakt bij vaart iets in zijn eigen golf
-	var a_h := (RHO * G * AWP * ((hv + ha + hs + hp) * 0.25 - 0.30 * fn * fn * 0.35 - heave) - 9500.0 * _heave_v) / (MASS * 1.8)
-	_heave_v += a_h * dt
+	var sp := sin(pitch)
+	var sr := sin(roll)
+	var t := env.sim_time if env != null else 0.0
+	var volgend := _nat_t >= 0.0 and absf(t - _nat_t - dt) < 0.002     # vorige stap bekend? (na een sprong niet)
+	_nat_t = t
+	var fz := 0.0; var m_st := 0.0; var m_ro := 0.0
+	var m_h := MASS * 1.8
+	var i_y := MASS * pow(0.25 * LOA, 2.0) * 1.8
+	var c_h := 2.0 * ZETA * sqrt(RHO * G * _awp * m_h) / _awp      # demping per m² waterlijn
+	var eta: Array[float] = []
+	var pr := pos + f3 * PROP_X
+	var eta_schroef := 0.0
+	for i in VAKKEN:
+		var k: Array = _vak[i]
+		var x := float(k[0])
+		var z := float(k[2])
+		var d := float(k[4])
+		var som := 0.0
+		for kant in 2:
+			var zz := z if kant == 1 else -z
+			var h := 0.0
+			if env != null:
+				var p := pos + f3 * x + s3 * zz
+				h = env.golfdruk(p.x, p.z, d, t)
+			var nat := h - (heave + x * sp + zz * sr)
+			var dn := clampf((nat - _nat0[i * 2 + kant]) / dt, -1.5, 1.5) if volgend else 0.0
+			_nat0[i * 2 + kant] = nat
+			var f := float(k[1]) * 0.5 * (RHO * G * nat + c_h * dn)
+			fz += f
+			m_st += f * x
+			m_ro += f * zz
+			som += h * 0.5
+			if kant == 1 and env != null:
+				eta.append(som)
+				# dwarse golfhelling duwt de romp opzij
+				var hl := som * 2.0 - h
+				_golf_y = (0.0 if i == 0 else _golf_y) - RHO * G * float(k[3]) * (h - hl) / (2.0 * z)
+				_golf_n = (0.0 if i == 0 else _golf_n) - RHO * G * float(k[3]) * (h - hl) / (2.0 * z) * x
+	_golf_x = 0.0
+	for i in eta.size():
+		var a := maxi(i - 1, 0)
+		var b := mini(i + 1, VAKKEN - 1)
+		_golf_x -= RHO * G * float(_vak[i][3]) * (eta[b] - eta[a]) / (float(_vak[b][0]) - float(_vak[a][0]))
+	if env != null:
+		eta_schroef = env.water_height(pr.x, pr.z, t)
+	# deel van de schroefcirkel onder water
+	var diep := clampf((eta_schroef - (heave + PROP_X * sp + PROP_Y * cos(roll))) / PROP_R, -1.0, 1.0)
+	schroef_nat = 1.0 - (acos(diep) - diep * sqrt(1.0 - diep * diep)) / PI
+
+	# Inzakken (Tuck): 1,46·inhoud/L²·F²/sqrt(1-F²), F = vaart / golfsnelheid in dit ondiepe water
+	var fd := minf(absf(u) / sqrt(G * DIEPTE), 0.85)
+	fz -= RHO * G * _awp * 1.46 * MASS / RHO / (LWL * LWL) * fd * fd / sqrt(1.0 - fd * fd)
+	for l: Array in trek:
+		fz += (l[1] as Vector3).y
+	_heave_v += fz / m_h * dt
 	heave += _heave_v * dt
+
 	# rollen: zijkrachten onder het zwaartepunt laten de boot in de bocht naar buiten hellen; het schroefkoppel helt mee
 	var i_x := MASS * pow(0.40 * BWL, 2.0) * 1.2
-	var m_rol := y_hull * (KG + 0.28) + y_achter * (KG - RUDDER_Y) - y_wind * (0.85 - KG) + PROP_HAND * prop_q * float(gear) + _m_rol_lijn
-	_roll_v += (m_rol - MASS * G * _gm * (sin(roll) - (hs - hp) / (BWL * 0.7)) - 2.0 * 0.12 * sqrt(MASS * G * _gm * i_x) * _roll_v) / i_x * dt
+	var k_rol := MASS * G * (_gm + KG)          # wat de vakken hierboven al geven, plus het drukpunt
+	var i_vlak := 0.0
+	for k: Array in _vak:
+		i_vlak += RHO * G * float(k[1]) * float(k[2]) * float(k[2])
+	var m_rol := m_ro - (MASS * G * _gm - i_vlak) * sr + y_hull * (KG + 0.28) + y_achter * (KG - RUDDER_Y) - y_wind * (WIND_Y_CE - KG) + PROP_HAND * prop_q * float(gear) + _m_rol_lijn
+	_roll_v += (m_rol - 2.0 * 0.07 * sqrt(k_rol * i_x) * _roll_v) / i_x * dt
 	roll = clampf(roll + _roll_v * dt, -0.6, 0.6)
-	# stampen: boven Fn 0,35 klimt de boeg op de boeggolf en zakt het hek in het dal
+
+	# stampen: boven Fn 0,35 klimt de boeg op de boeggolf en zakt het hek in het dal. Gas geven of afstoppen duwt onder
+	# het zwaartepunt en trekt de boeg omhoog of omlaag.
+	var fn := absf(u) / sqrt(G * LWL)
 	var trim_vaart := deg_to_rad(_tabel([0.0, 0.25, 0.35, 0.45, 0.55], [0.0, 0.1, 0.6, 2.4, 3.6], fn)) * (1.0 if u > 0.0 else 0.3)
-	var pitch_t := atan2(hv - ha, LWL * 0.6) * 0.7 + trim_vaart + _m_stamp_lijn / (RHO * G * AWP * LWL * LWL / 14.0)
-	_pitch_v += ((pitch_t - pitch) * 14.0 - _pitch_v * 3.2) * dt
+	var m_gas := ((1.0 - THRUST_DED) * thrust - r_hull) * (KG - PROP_Y)
+	_pitch_v += (m_st + _k_stamp * trim_vaart + m_gas + _m_stamp_lijn) / i_y * dt
 	pitch += _pitch_v * dt
+	if is_nan(pitch) or is_nan(roll) or is_nan(heave):
+		pitch = 0.0; roll = 0.0; heave = 0.0
+		_pitch_v = 0.0; _roll_v = 0.0; _heave_v = 0.0
+
+
+## Hoe hoog zijn golven zijn ten opzichte van de golftheorie voor een smalle romp (BoatWaves): de energie moet kloppen
+## met de golfweerstand hierboven (wortel van echte / berekende golfweerstand).
+func golf_deel() -> float:
+	return _tabel([2.0, 2.5, 3.0, 3.3, 3.62], [1.0, 0.96, 0.95, 0.72, 0.71], absf(u))
+
+
+## Diepste kuil naast de romp (m): het water stroomt er hooguit ~1,2 x zo hard langs (Bernoulli).
+func golf_kuil(vaart: float) -> float:
+	return maxf(0.44 * vaart * vaart / (2.0 * G), 0.05)

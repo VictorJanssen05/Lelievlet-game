@@ -57,13 +57,15 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 | `net_client.gd` | Verbinding van de speler, klok gelijk houden, verschil met de server wegwerken |
 | `net_zoeker.gd` | Spellen op de wifi vinden |
 | `lobby_ui.gd`, `net_spel.gd` | Scherm "Samen zeilen" en de andere boten in beeld |
-| `net_race.gd` | Race in een eigen spel: baan uit wind en meer, aftellen, startschot, uitslag, en vanzelf de volgende |
+| `net_race.gd` | Race in een eigen spel: baan uit wind en meer, keuzes van de host, aftellen, startschot, uitslag |
 | `net_lijn.gd` | Alleen voor tests: vertraging en verlies nabootsen |
 
 - **"Spel openzetten" start hetzelfde programma nog een keer, zonder beeld, als server.** De host is daar gewoon een speler van. De losse server is dus geen nieuw programma, alleen een andere manier van starten.
 - **Poorten:** het spel gebruikt UDP 48780, het zoeken UDP 48777 (bezet: 48778 of 48779), eigen spellen UDP 48781–48788.
 - **Eigen spellen (kamers):** op de losse server opent een speler via "Samen zeilen" een eigen spel, race of vrij zeilen. Dat gaat over het zoekkanaal (`LELIEVLET-MAAK` + JSON); de server start er een extra `NetServer` voor in hetzelfde programma, op de volgende vrije poort, en zet hem in zijn antwoord op "wie is er?". Spelers thuis hoeven dus niets aan hun router te doen. Eén nieuw spel per adres per 10 s; leeg na een minuut = weg.
-- **Race:** `NetRace` berekent een baan in open water (startlijn 50 m dwars op de wind, loefboei 150–320 m bovenwinds over bakboord, finish over dezelfde lijn), telt 45 s af, zet iedereen achter de lijn, houdt per boot een `CourseRunner` bij (zelfde regels als de parkoersen) en stuurt fase, baan, voortgang en uitslag als bericht `RACE`. Na 25 s uitslag begint de volgende race. Wie halverwege binnenkomt, kijkt toe.
+- **Race:** `NetRace` berekent een baan in open water: startlijn 50 m dwars op de wind, loefboei (80–300 m, standaard 120) en ontwijkboei over bakboord, finish over dezelfde lijn. Fasen: klaarliggen in het startvak, aftellen, varen, 25 s uitslag, opnieuw. Per boot een `CourseRunner` (zelfde regels als de parkoersen); fase, baan, voortgang en uitslag gaan als bericht `RACE`. Wie binnen een minuut na het startschot binnenkomt, start nog mee; later kijkt hij toe vanuit het startvak.
+- **Host van een eigen spel:** het antwoord op `LELIEVLET-MAAK` bevat een sleutel. Wie daarmee binnenkomt, is beheerder: hij mag de wind zetten en de opdracht `race` sturen (`afstand`, `aftellen`, `zelf_start`, `start`, `opnieuw`). Is de host weg, dan start de race weer vanzelf.
+- **RIB:** opdracht `rib` (`aan`: ja/nee). De server rekent `RibPhysics`; in `STAND` staan de RIB's tussen de boten en de Thor. Wie erin zit, heeft geen vlet op het water. De trim van de motor reist mee in het veld `outhaul`, het gas in `lever`.
 - **Thor en sleep:** de server rekent ook de sleepboot Thor (`ThorPhysics`) en de sleeplijnen (`Sleep`). Opdrachten `thor` en `haak` (`aan`: ja/nee). Achter de boten in `STAND` staat de Thor met wie hem stuurt en per lijn de lengte en de kracht. Wie aan een lijn hangt, rekent vooruit met die laatst bekende kracht; hij rekent de stijve lijn niet zelf na, want met vertraging gaat dat trillen. Wie stuurt, voorspelt de Thor in plaats van zijn vlet. Niet bij een race.
 - **Zoeken:** de speler roept "wie is er?" en de server antwoordt. Alleen de host hoeft daardoor iets toe te staan in de firewall.
 - **Servers op internet:** `internet-servers.json` in de repo (op GitHub aan te passen, zonder nieuwe spelversie). Het spel haalt de lijst op bij "Samen zeilen" en stuurt die servers dezelfde "wie is er?"-vraag; draait er een, dan staat hij gewoon in de lijst. Op de router moeten UDP 48777–48789 doorgestuurd zijn.
@@ -137,7 +139,7 @@ De server moet bij elke nieuwe spelversie mee bijwerken, omdat het spel dat bij 
 ## Nog te beslissen met het team
 
 - Hoeveel boten per wedstrijd? Voorstel: eerst 8, later 16.
-- Mogen spelers ook te voet en in de RIB samen rondlopen en varen, of eerst alleen zeilen? Voorstel: eerst zeilen.
+- Mogen spelers ook te voet samen rondlopen? (Vlet, Thor en RIB kunnen al.)
 - Wie beheert en betaalt een eventuele server?
 
 ## Bronnen

@@ -15,6 +15,8 @@ var vloot := {}                 # id -> {groep, parts, st, label, plek}
 var _lijst: RichTextLabel
 var _tip: Label
 var _t := 0.0
+var _ribs := {}                 # id -> {node, model, zeiler, label}
+var _wie_waar := []
 ## Race (soort "race"): boeien en startlijn, en een bordje met aftellen, volgend doel en uitslag.
 var _props: CourseProps = null
 var _baan_ruw := {}
@@ -127,7 +129,7 @@ func _ververs_lijst() -> void:
 	for id: int in net.spelers:
 		var s: Dictionary = net.spelers[id]
 		t += "[color=%s]■[/color] %s%s   " % [Color.html(KLEUREN[int(s["plek"]) % KLEUREN.size()]).lightened(0.35).to_html(false),
-			str(s["naam"]).replace("[", "[lb]"), (" (jij)" if id == net.mijn_id else "") + (" (Thor)" if int(net.thor_nu().get("stuurman", 0)) == id else "")]
+			str(s["naam"]).replace("[", "[lb]"), (" (jij)" if id == net.mijn_id else "") + (" (Thor)" if int(net.thor_nu().get("stuurman", 0)) == id else (" (RIB)" if net.in_rib(id) else ""))]
 	if net.beheerder:
 		var a := NetProtocol.eigen_adressen()
 		var ts := NetProtocol.tailscale_adres()
@@ -176,6 +178,10 @@ func golf_boten() -> Array:
 		var g: Node3D = b["groep"]
 		if g.visible and b.has("golf_vel") and id != net.mijn_id:
 			result.append({"id": "net%d" % id, "xf": g.global_transform, "vel": b["golf_vel"]})
+	for id: int in _ribs:
+		var n: Node3D = _ribs[id]["node"]
+		if n.visible:
+			result.append({"id": "nrib%d" % id, "xf": n.global_transform, "vel": _ribs[id]["vel"], "vol": RibPhysics.MASS / 1000.0, "lwl": 2.0})
 	return result
 
 
@@ -210,6 +216,8 @@ func toon(dt: float) -> void:
 		v["parts"]["jib"]["node"].visible = float(s["jib_hoist"]) > 0.3
 		v["label"].visible = ver < NAMEN_TOT
 		v["label"].position = g.transform * Vector3(0.6, 7.0, 0.0)
+	_toon_ribs(dt, cam)
+	main.player_boat["group"].visible = not net.op_thor() and not net.op_rib()
 	if _props != null:
 		_props.update_props(env, env.sim_time)
 		_toon_race()
@@ -217,7 +225,46 @@ func toon(dt: float) -> void:
 	_tip.text = "" if net.gestart and stil < 2.0 else ("Wachten op de server..." if net.gestart else "Het spel wordt klaargezet...")
 
 
+## De RIB's van de anderen. Wie erin zit, heeft geen vlet op het water.
+func _toon_ribs(dt: float, cam: Vector3) -> void:
+	var waar: Array = net.rib_standen.keys()
+	if waar != _wie_waar:
+		_wie_waar = waar
+		_ververs_lijst()
+	for id: int in _ribs.keys():
+		if not net.in_rib(id) or not vloot.has(id):
+			_ribs[id]["node"].queue_free()
+			_ribs.erase(id)
+	for id: int in waar:
+		if id == net.mijn_id or not vloot.has(id):
+			continue
+		if not _ribs.has(id):
+			var m := RibBuilder.new()
+			var n := m.build()
+			add_child(n)
+			var z := Sailor.new(Sailor.clean_look(net.spelers[id].get("look", {})))
+			n.add_child(z)
+			_ribs[id] = {"node": n, "model": m, "zeiler": z, "vel": Vector2.ZERO}
+		var s := net.kijk_rib(id)
+		var r: Dictionary = _ribs[id]
+		var g: Node3D = r["node"]
+		var p: Vector3 = s["pos"]
+		p.y += main.env.water_height(p.x, p.z, main.env.sim_time) - main.env.water_height(p.x, p.z, net.kijk_tik * NetProtocol.TIK)
+		g.transform = Transform3D(Basis(s["q"] as Quaternion), p)
+		r["vel"] = Vector2(s["vel"].x, s["vel"].z)
+		(r["model"] as RibBuilder).pose(float(s["steer"]) * RibPhysics.STEER_MAX, lerpf(-0.05, 0.12, float(s["trim"])), 900.0 + 4800.0 * absf(float(s["throttle"])), dt)
+		TenderMode.zet_bestuurder(r["zeiler"], r["model"], float(s["steer"]), _t)
+		var l: Label3D = vloot[id]["label"]
+		l.visible = p.distance_to(cam) < NAMEN_TOT
+		l.position = p + Vector3(0, 2.6, 0)
+
+
 # ---------------------------------------------------------------- race
+
+## Ligt iedereen klaar en wacht de race tot de host op Start drukt?
+func wacht_op_start() -> bool:
+	return net.soort == "race" and int(net.race.get("fase", -1)) == NetRace.Fase.WACHT and bool(net.race.get("zelf_start", false))
+
 
 func _race_bijwerken() -> void:
 	var r: Dictionary = net.race
@@ -251,12 +298,17 @@ func _toon_race() -> void:
 	var t := ""
 	match fase:
 		NetRace.Fase.WACHT:
-			t = "Race: wachten op zeilers..."
+			if not wacht_op_start():
+				t = "Race: wachten op zeilers..."
+			elif net.beheerder:
+				t = "[b]Iedereen er? Druk op %s om te starten[/b]\nWind, afstand en aftellen: boordpaneel (%s)" % [Toetsen.naam("instappen"), Toetsen.naam("boordpaneel")]
+			else:
+				t = "[b]Je ligt klaar in het startvak[/b]\nDe host start de race."
 		NetRace.Fase.AFTELLEN:
 			var over := ceili(float(int(r.get("start_tik", 0)) - net.tik) * NetProtocol.TIK)
 			t = "[b]Start over %d s[/b]" % maxi(0, over) if mee else "Je kijkt deze race toe: de volgende doe je mee."
 			if mee:
-				t += "\nVaar over de startlijn (oranje boeien), de wind in, ná het startschot."
+				t += "\nOver de startlijn ná het startschot, dan loefboei en ontwijkboei\nallebei links van je houden, en terug door dezelfde lijn."
 			if over != _laatste_tel and over in [30, 10, 5, 3, 2, 1]:
 				main.hud.flash_tip("%d" % over if over <= 5 else "Nog %d seconden tot de start" % over)
 			if over <= 0 and _laatste_tel > 0:

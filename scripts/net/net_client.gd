@@ -54,6 +54,9 @@ var kijk_tik := 0.0
 var thor_standen: Array = []
 var _rand_thor: ThorPhysics = null
 var _op_thor := false               # wat we nu voorspellen: de Thor (true) of onze vlet
+## RIB's: id -> [[tik, stand], ...] zoals bij de boten.
+var rib_standen := {}
+var _op_rib := false
 var _resets := -1
 var _verleden := {}                 # tik -> stand van onszelf
 var _bediening := {}                # tik -> bytes
@@ -211,6 +214,15 @@ func _stand(b: PackedByteArray) -> void:
 	var eind := 6 + b.decode_u8(5) * NetProtocol.STAND_BYTES
 	if b.size() <= eind:
 		return
+	var ribs := {}
+	var n_rib := b.decode_u8(eind)
+	eind += 1
+	if b.size() <= eind + n_rib * NetProtocol.RIB_BYTES:
+		return
+	for i in n_rib:
+		var r := NetProtocol.lees_rib(b, eind)
+		ribs[r["id"]] = r
+		eind += NetProtocol.RIB_BYTES
 	var ts := {}
 	if b.decode_u8(eind) != 0:
 		ts = NetProtocol.lees_thor(b, eind + 1)
@@ -230,14 +242,23 @@ func _stand(b: PackedByteArray) -> void:
 		while thor_standen.size() > 30:
 			thor_standen.pop_front()
 		standen.erase(int(ts["stuurman"]))      # die heeft nu geen vlet op het water
+	for id: int in rib_standen.keys():
+		if not ribs.has(id):
+			rib_standen.erase(id)
+	for id: int in ribs:
+		standen.erase(id)
+		_erbij(rib_standen.get_or_add(id, []), t, ribs[id])
 	for i in b.decode_u8(5):
 		var s := NetProtocol.lees_stand(b, 6 + i * NetProtocol.STAND_BYTES)
-		var rij: Array = standen.get_or_add(s["id"], [])
-		if not rij.is_empty() and rij[-1][1]["resets"] != s["resets"]:
-			rij.clear()   # teruggezet naar de start: niet erheen laten glijden
-		rij.append([t, s])
-		while rij.size() > 30:
-			rij.pop_front()
+		_erbij(standen.get_or_add(s["id"], []), t, s)
+
+
+static func _erbij(rij: Array, t: int, s: Dictionary) -> void:
+	if not rij.is_empty() and rij[-1][1]["resets"] != s["resets"]:
+		rij.clear()   # teruggezet naar de start: niet erheen laten glijden
+	rij.append([t, s])
+	while rij.size() > 30:
+		rij.pop_front()
 
 
 ## Hoe lang we niets van de server hoorden (s).
@@ -252,6 +273,25 @@ func vraag_reset() -> void:
 ## Het stuurwiel van de Thor pakken of loslaten.
 func vraag_thor(aan: bool) -> void:
 	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "thor", "aan": aan}))
+
+
+## Overstappen in de RIB of terug in de vlet.
+func vraag_rib(aan: bool) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "rib", "aan": aan}))
+
+
+## De race instellen of starten (alleen de host): {"afstand", "aftellen", "zelf_start", "start", "opnieuw"}, elk los te sturen.
+func vraag_race(wat: Dictionary) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "race"}.merged(wat)))
+
+
+func in_rib(id: int) -> bool:
+	return rib_standen.has(id)
+
+
+## Rekenen we nu de RIB vooruit in plaats van onze vlet? (gezet door werk_bij)
+func op_rib() -> bool:
+	return _op_rib
 
 
 ## Aanhaken aan de sleep of losgooien.
@@ -292,13 +332,15 @@ func vraag_wind(stand: int, van: float) -> void:
 # ---------------------------------------------------------------- varen
 
 ## Elk beeldje vóór de rekenstappen: verschil met de server verwerken en onze klok bijstellen.
-func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null) -> void:
+func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null, rib: RibPhysics = null) -> void:
 	var op_thor := thor != null and stuur_ik_thor()
-	if op_thor != _op_thor:
+	var op_rib_nu := rib != null and not op_thor and in_rib(mijn_id)
+	if op_thor != _op_thor or op_rib_nu != _op_rib:
 		_op_thor = op_thor
+		_op_rib = op_rib_nu
 		_verleden.clear()
 		_resets = -1
-	var rij: Array = thor_standen if op_thor else standen.get(mijn_id, [])
+	var rij: Array = thor_standen if op_thor else (rib_standen if _op_rib else standen).get(mijn_id, [])
 	if rij.is_empty():
 		return
 	var t: int = rij[-1][0]
@@ -337,12 +379,18 @@ func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null) -> void:
 		if op_thor:
 			NetProtocol.zet_thor(thor, s)
 			_verleden.clear()
+		elif _op_rib:
+			NetProtocol.zet_rib(rib, s)
+			_verleden.clear()
 		else:
 			_neem_over(phys, s, true)
 		return
 	if not _verleden.has(t):
 		return
 	var toen: Dictionary = _verleden[t]
+	if _op_rib:
+		_werk_rib_bij(rib, toen, s, t)
+		return
 	var dx := float(s["x"]) - float(toen["x"])
 	var dz := float(s["z"]) - float(toen["z"])
 	laatste_verschil = sqrt(dx * dx + dz * dz)
@@ -374,6 +422,27 @@ func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null) -> void:
 		if k >= t:
 			for n: String in d:
 				_verleden[k][n] += d[n]
+
+
+func _werk_rib_bij(rib: RibPhysics, toen: Dictionary, s: Dictionary, t: int) -> void:
+	var dp: Vector3 = s["pos"] - toen["pos"]
+	laatste_verschil = Vector2(dp.x, dp.z).length()
+	if laatste_verschil > HARD_M or (toen["q"] as Quaternion).angle_to(s["q"]) > HARD_HOEK:
+		harde_sprongen += 1
+		NetProtocol.zet_rib(rib, s)
+		_verleden.clear()
+		return
+	var d := {}
+	for n: String in ["pos", "vel", "omega"]:
+		d[n] = ((s[n] as Vector3) - (toen[n] as Vector3)) * ZACHT
+	d["vent"] = (float(s["vent"]) - float(toen["vent"])) * ZACHT
+	var dq := Quaternion.IDENTITY.slerp(((s["q"] as Quaternion) * (toen["q"] as Quaternion).inverse()).normalized(), ZACHT)
+	var nu := NetProtocol.rib_stand_van(rib)
+	for x: Dictionary in [nu] + _verleden.keys().filter(func(k: int) -> bool: return k >= t).map(func(k: int) -> Dictionary: return _verleden[k]):
+		for n: String in d:
+			x[n] += d[n]
+		x["q"] = (dq * (x["q"] as Quaternion)).normalized()
+	NetProtocol.zet_rib(rib, nu)
 
 
 static func _tel_op(p: BoatPhysics, d: Dictionary) -> void:
@@ -419,7 +488,7 @@ func _neem_over(p: BoatPhysics, s: Dictionary, opnieuw: bool) -> void:
 
 
 ## Vlak voor elke rekenstap: klok en wind van deze stap, en de bediening zoals de server hem ook krijgt.
-func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatPhysics, thor: ThorPhysics = null) -> Dictionary:
+func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatPhysics, thor: ThorPhysics = null, rib: RibPhysics = null) -> Dictionary:
 	tik += 1
 	if not _wind_straks.is_empty() and tik >= int(_wind_straks["tik"]):
 		wind = _wind_straks
@@ -443,8 +512,15 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 			var snel := f * float(s["u"]) + links * float(s["v"])
 			anderen.append([id, Vector3(s["x"], 0.0, s["z"]) + snel * later, f, snel])
 	var randen := NetWereld.stootranden(anderen, mijn_id)
+	for id: int in rib_standen:
+		if id != mijn_id:
+			var s: Dictionary = rib_standen[id][-1][1]
+			var later := clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
+			randen.append(NetWereld.rib_rand((s["pos"] as Vector3) + (s["vel"] as Vector3) * later, Basis(s["q"] as Quaternion).x, s["vel"]))
 	phys.trek = []
-	if _op_thor:
+	if _op_rib:
+		rib.obstacles = phys.static_obstacles + randen + phys.havens.bij(rib.pos.x, rib.pos.z) + ([] if thor_standen.is_empty() else [_thor_rand()])
+	elif _op_thor:
 		thor.obstacles = phys.static_obstacles + randen + phys.havens.bij(thor.pos.x, thor.pos.z)
 		var l := lijnen()
 		thor.trek = [] if l.is_empty() else [[Sleep.BETING, l[0]["f"]]]
@@ -469,8 +545,8 @@ func _thor_rand() -> Dictionary:
 	return t.capsule()
 
 
-func na_stap(phys: BoatPhysics, thor: ThorPhysics = null) -> void:
-	_verleden[tik] = NetProtocol.thor_stand_van(thor) if _op_thor else NetProtocol.stand_van(phys)
+func na_stap(phys: BoatPhysics, thor: ThorPhysics = null, rib: RibPhysics = null) -> void:
+	_verleden[tik] = NetProtocol.rib_stand_van(rib) if _op_rib else NetProtocol.thor_stand_van(thor) if _op_thor else NetProtocol.stand_van(phys)
 	_verleden.erase(tik - GEHEUGEN)
 
 
@@ -495,6 +571,20 @@ func kijk(id: int) -> Dictionary:
 
 func kijk_thor() -> Dictionary:
 	return _tussen(thor_standen, NetProtocol.THOR_FLOATS + NetProtocol.THOR_KLEIN + ["rpm"])
+
+
+func kijk_rib(id: int) -> Dictionary:
+	var rij: Array = rib_standen.get(id, [])
+	for i in range(rij.size() - 1, 0, -1):
+		if float(rij[i - 1][0]) <= kijk_tik and kijk_tik <= float(rij[i][0]):
+			var a: Dictionary = rij[i - 1][1]
+			var c: Dictionary = rij[i][1]
+			var f := (kijk_tik - float(rij[i - 1][0])) / float(rij[i][0] - rij[i - 1][0])
+			var uit := c.duplicate()
+			uit["pos"] = (a["pos"] as Vector3).lerp(c["pos"], f)
+			uit["q"] = (a["q"] as Quaternion).slerp(c["q"], f)
+			return uit
+	return {} if rij.is_empty() else rij[0][1] if kijk_tik < float(rij[0][0]) else rij[-1][1]
 
 
 func _tussen(rij: Array, namen: Array) -> Dictionary:

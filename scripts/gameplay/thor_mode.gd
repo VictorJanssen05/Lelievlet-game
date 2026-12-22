@@ -12,7 +12,8 @@ extends Node
 ## stuurwiel = terug in je vlet. Rijdt een ander, dan zie je hem hier varen.
 
 const LEVER_RATE := 0.6
-const WHEEL_RATE := 1.0
+const WHEEL_RATE := 0.75           # per s: in 1,3 s van midden naar hard over
+const WHEEL_TERUG := 1.5          # laat je los, dan loopt het roer vanzelf terug naar het midden
 const DEUR_R := 1.3
 const WIEL_R := 0.9
 const LIJF := 0.17                # m, halve breedte van je lijf: zo ver blijf je van een wand
@@ -34,6 +35,7 @@ var _draai := 0.0                 # hoek van de schroefas
 var _obst_i := -1
 var _hoorn := false
 var _t := 0.0
+var _vaart := 0.0                 # m/s, hoogste vaart van de laatste seconden
 var _thuis := Vector3.ZERO
 var _lijnen := Node3D.new()
 
@@ -157,6 +159,17 @@ func mag(p: Vector3, x: float, z: float, zwemt: bool) -> bool:
 	return true
 
 
+## Tegen een wand: schuif erlangs, in de richtingen van het schip (dat ligt bijna nooit recht op de kaart).
+func schuif(p: Vector3, x: float, z: float, zwemt: bool) -> Vector2:
+	var d := Vector2(x - p.x, z - p.z)
+	for as3: Vector3 in [ship.forward(), ship.starboard()]:
+		var a := Vector2(as3.x, as3.z)
+		var q := Vector2(p.x, p.z) + a * d.dot(a)
+		if absf(d.dot(a)) > 1e-5 and mag(p, q.x, q.y, zwemt):
+			return q
+	return Vector2(p.x, p.z)
+
+
 ## Vóór het lopen: neem de zeiler mee met het schip.
 func draag(w: Walker) -> void:
 	if aan_boord:
@@ -211,6 +224,8 @@ func aanwijzing() -> Dictionary:
 func handle_key(ev: InputEventKey) -> bool:
 	var code := Toetsen.code(ev)
 	if net != null:
+		if main.tender != null and main.tender.driving:      # in de RIB: die regelt zijn eigen toetsen
+			return false
 		if code == KEY_9 or (code == KEY_L and driving) or (code == KEY_ENTER and kan_aanhaken()):
 			_haak_wissel()
 			return true
@@ -225,7 +240,7 @@ func handle_key(ev: InputEventKey) -> bool:
 		if bij_wiel():
 			_neem_wiel()
 		else:
-			_flash("Loop door de deur naar het stuurwiel (stuurboord, voorin) en druk op Enter")
+			_flash("Loop door de deur naar het stuurwiel (bakboord, voorin) en druk op Enter")
 		return true
 	match code:
 		KEY_ENTER:
@@ -475,7 +490,10 @@ func physics(dt: float) -> void:
 		var st := Pad.stuur
 		st -= 1.0 if Toetsen.ingedrukt("schip_bb") else 0.0
 		st += 1.0 if Toetsen.ingedrukt("schip_sb") else 0.0
-		ship.rudder_cmd = clampf(ship.rudder_cmd + clampf(st, -1.0, 1.0) * WHEEL_RATE * dt, -1.0, 1.0)
+		# het roer gaat naar de stand die je geeft; stick half = roer half, los = terug naar 0
+		st = clampf(st, -1.0, 1.0)
+		var terug: bool = absf(st) < absf(ship.rudder_cmd) or st * ship.rudder_cmd < 0.0
+		ship.rudder_cmd = move_toward(ship.rudder_cmd, st, (WHEEL_TERUG if terug else WHEEL_RATE) * dt)
 		_hoorn = Toetsen.ingedrukt("schip_hoorn")
 	var ph = main.phys
 	if net != null:                       # samen zeilen: vooruitrekenen, de server heeft het laatste woord
@@ -521,6 +539,7 @@ func update_visual(dt: float) -> void:
 	if net != null:
 		_net_beeld(dt)
 	deur_f = move_toward(deur_f, 1.0 if deur_open else 0.0, dt * 1.8)
+	_vaart = maxf(ship.speed, lerpf(_vaart, ship.speed, 1.0 - exp(-dt / 3.0)))
 	node.transform = ship.get_transform()
 	bouw.toon(ship.rudder, ship.lever, ship.rpm, ship.yaw, deur_f, _draai)
 	_lijnen.visible = moored and Vector2(ship.pos.x - _thuis.x, ship.pos.z - _thuis.z).length() < 0.4 and absf(angle_difference(ship.yaw, _thuis.y)) < 0.05
@@ -540,6 +559,11 @@ func _pose_driver() -> void:
 	var x := node.global_transform
 	driver.reach(0, x * (ThorBuilder.WIEL + Vector3(-0.04, 0.09, -ThorBuilder.WIEL_R * 0.9)))
 	driver.reach(1, x * (ThorBuilder.HANDEL + Vector3(0, 0.15, 0)) if absf(ship.lever) > 0.01 else x * (ThorBuilder.WIEL + Vector3(-0.04, 0.09, ThorBuilder.WIEL_R * 0.9)))
+
+
+## Diepste kuil in het water naast de romp: hoort bij de hoogste vaart van de laatste seconden.
+func golf_kuil() -> float:
+	return ship.golf_kuil(_vaart)
 
 
 func cam_eye() -> Vector3:

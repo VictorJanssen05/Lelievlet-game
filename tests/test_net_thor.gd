@@ -19,6 +19,8 @@ class Speler extends Node:
 	var lake := LakeData.new()
 	var phys := BoatPhysics.new()
 	var thor := ThorPhysics.new()
+	var rib := RibPhysics.new()
+	var rb := {"rudder": 0.0, "lever": 0.0, "outhaul": 0.4}
 	var st := {"rudder": 0.0, "sheet": 1.0, "jib_sheet": 1.0, "board": 0.0, "auto_hike": true, "main_hoist": 0.0, "jib_hoist": 0.0}
 	var th := {"rudder": 0.0, "lever": 0.0, "motor": false}
 	var acc := 0.0
@@ -43,7 +45,7 @@ class Speler extends Node:
 	func _process(dt: float) -> void:
 		if net.staat != NetClient.Staat.BINNEN:
 			return
-		net.werk_bij(phys, thor)
+		net.werk_bij(phys, thor, rib)
 		if meten:
 			ergst = maxf(ergst, net.laatste_verschil)
 		acc = acc + minf(dt, 0.05) * NetProtocol.klok_schaal * net.tempo if net.gestart else 0.0
@@ -53,9 +55,12 @@ class Speler extends Node:
 				var i := net.voor_stap(th, env, lake, phys, thor)
 				NetWereld.stuur_thor(thor, i)
 				thor.step(env, lake, NetProtocol.TIK)
+			elif net.op_rib():
+				NetWereld.stuur_rib(rib, net.voor_stap(rb, env, lake, phys, thor, rib))
+				rib.step(env, lake, NetProtocol.TIK)
 			else:
 				phys.step(net.voor_stap(st, env, lake, phys, thor), env, lake, NetProtocol.TIK)
-			net.na_stap(phys, thor)
+			net.na_stap(phys, thor, rib)
 			acc -= NetProtocol.TIK
 			n += 1
 
@@ -68,6 +73,36 @@ func _wacht(sec: float, tot := Callable()) -> void:
 	var t0 := NetProtocol.nu_ms()
 	while NetProtocol.nu_ms() - t0 < sec * 1000.0 and not (tot.is_valid() and tot.call()):
 		await process_frame
+
+
+## Overstappen in de RIB, varen, en terug in de vlet.
+func _rib(w: NetWereld, a: Speler, b: Speler) -> void:
+	var ik := a.net.mijn_id
+	var plek: Dictionary = w.startplek(3)
+	w.boten[ik]["phys"].reset_state(plek["x"], plek["z"], plek["koers"])
+	w.boten[ik]["resets"] += 1
+	a.net.vraag_rib(true)
+	await _wacht(3.0, func() -> bool: return a.net.op_rib() and not b.net.kijk_rib(ik).is_empty())
+	_assert(a.net.op_rib() and w.ribs.has(ik) and b.net.kijk(ik).is_empty(), "Anna stapt over in de RIB, haar vlet is zolang weg")
+	await _wacht(1.0)
+	var p0: Vector3 = w.ribs[ik]["phys"].pos
+	a.ergst = 0.0
+	a.net.harde_sprongen = 0
+	a.rb["lever"] = 0.6
+	var t0 := NetProtocol.nu_ms()
+	var top := 0.0
+	while NetProtocol.nu_ms() - t0 < 7000:
+		a.rb["rudder"] = 0.25 * sin((NetProtocol.nu_ms() - t0) / 900.0)
+		top = maxf(top, w.ribs[ik]["phys"].speed)
+		await process_frame
+	var p1: Vector3 = w.ribs[ik]["phys"].pos
+	_assert(top > 3.0 and p1.distance_to(p0) > 10.0, "de RIB vaart %.0f km/u" % (top * 3.6))
+	_assert(a.ergst < 0.6 and a.net.harde_sprongen == 0, "RIB bij Anna gelijk met de server (ergst %.2f m)" % a.ergst)
+	_assert((b.net.kijk_rib(ik)["pos"] as Vector3).distance_to(p1) < 6.0, "Bas ziet haar varen")
+	a.rb["lever"] = 0.0
+	a.net.vraag_rib(false)
+	await _wacht(3.0, func() -> bool: return not a.net.op_rib() and not b.net.kijk(ik).is_empty())
+	_assert(not w.ribs.has(ik) and not a.net.op_rib() and not b.net.kijk(ik).is_empty(), "terug in de vlet")
 
 
 func _run() -> void:
@@ -139,7 +174,7 @@ func _run() -> void:
 	b.net.vraag_haak(false)
 	await _wacht(3.0, func() -> bool: return b.net.in_sleep(b.net.mijn_id) < 0)
 	_assert(w.sleep.links.is_empty(), "losgooien")
-	await _wacht(2.0)
+	await _rib(w, a, b)
 	a.net.vraag_thor(true)
 	await _wacht(3.0, func() -> bool: return a.net.stuur_ik_thor())
 	a.net.stop()

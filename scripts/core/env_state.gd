@@ -280,6 +280,20 @@ func water_height(x: float, z: float, t: float) -> float:
 	return dy
 
 
+## Golfhoogte zoals een romp hem op diepte d (m) voelt: de druk van een golf neemt af met exp(-k d) (Smith).
+func golfdruk(x: float, z: float, d: float, t: float) -> float:
+	if spec_on:
+		var amp := _spec_amps(x, z)
+		if amp.is_empty():
+			return 0.0
+		var eta := 0.0
+		for c in range(_s_k.size()):
+			var k := _s_k[c]
+			eta += amp[_s_fi[c]] * _s_wd[c] * exp(-k * d) * sin(k * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c])
+		return eta
+	return water_height(x, z, t)
+
+
 ## Exact 3D Gerstner/Airy water-particle orbital velocity (m/s) with exponential depth decay exp(k * y).
 ## On wave crests (sin(ph) = +1), water particles move forward with the wave (authentic surf-riding!).
 func wave_orbital_vel(x: float, z: float, y: float, t: float) -> Vector3:

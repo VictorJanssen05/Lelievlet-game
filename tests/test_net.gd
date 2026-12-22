@@ -384,6 +384,13 @@ func _race_baan() -> void:
 		goed += int(not c.is_empty() and bool(c["valid"]))
 		if c.is_empty() or not bool(c["valid"]):
 			print("    wind %d graden: %s" % [45 * k, c.get("errors", ["geen plek"])])
+		if not c.is_empty():
+			var soorten: Array = c["gates"].map(func(g: Dictionary) -> String: return g["type"])
+			var op := CourseLoader.compass_to_dir(deg_to_rad(45.0 * k))
+			var lang: float = ((c["gates"][1]["center"] as Vector2) - (c["gates"][0]["center"] as Vector2)).dot(op)
+			if soorten != ["start", "mark", "mark", "finish"] or lang < 75.0 or lang > 125.0:
+				goed -= 1
+				print("    wind %d graden: %s, %.0f m" % [45 * k, soorten, lang])
 	_assert(goed == 8, "bij alle 8 windrichtingen een geldige baan op het water (%d van 8)" % goed)
 
 
@@ -404,9 +411,11 @@ func _eigen_spel() -> void:
 		return {}
 	await _wacht(6.0, func() -> bool: return not hoofd.call().is_empty())
 	_assert(bool(hoofd.call().get("kan_maken", false)), "de zoeker ziet dat je hier een eigen spel kunt openen")
-	var gemaakt := [0]
-	z.kamer_gemaakt.connect(func(_a: String, p: int) -> void: gemaakt[0] = p)
-	z.maak_kamer("127.0.0.1", "Race van Sam", "race")
+	var gemaakt := [0, ""]
+	z.kamer_gemaakt.connect(func(_a: String, p: int, sl: String) -> void:
+		gemaakt[0] = p
+		gemaakt[1] = sl)
+	z.maak_kamer("127.0.0.1", "Race van Sam", "race", {"wind": 1, "wind_van": PI, "race": {"afstand": 80, "aftellen": 60, "zelf_start": true}})
 	await _wacht(4.0, func() -> bool: return gemaakt[0] != 0)
 	_assert(gemaakt[0] == PP + 41 and srv.kamers.has(PP + 41), "race geopend op de volgende poort (%d)" % gemaakt[0])
 	var fout := [""]
@@ -427,13 +436,23 @@ func _eigen_spel() -> void:
 	var b := Speler.new(model)
 	for sp: Speler in [a, b]:
 		root.add_child(sp)
-	a.net.verbind("127.0.0.1", PP + 41, "Sam", {})
+	a.net.verbind("127.0.0.1", PP + 41, "Sam", {}, gemaakt[1])
 	b.net.verbind("127.0.0.1", PP + 41, "Noor", {})
 	await _wacht(6.0, func() -> bool: return a.net.gestart and b.net.gestart)
+	var r: NetRace = srv.kamers[PP + 41].race
+	_assert(a.net.beheerder and not b.net.beheerder, "wie het spel opende, is de host")
+	_assert(srv.kamers[PP + 41].wereld.windstand == 1 and r.afstand == 80 and r.fase == NetRace.Fase.WACHT, "wind en afstand van de host; iedereen wacht op zijn start")
+	b.net.vraag_race({"start": true})
+	await _wacht(0.8)
+	_assert(r.fase == NetRace.Fase.WACHT, "een ander kan de race niet starten")
+	a.net.vraag_wind(2, PI * 0.5)
+	a.net.vraag_race({"afstand": 120, "aftellen": 30})
+	await _wacht(2.5, func() -> bool: return r.afstand == 120 and r.aftellen == 30 and absf(float(r.baan["wind"]["from_deg"]) - 90.0) < 1.0)
+	_assert(r.afstand == 120 and r.aftellen == 30 and absf(float(r.baan["wind"]["from_deg"]) - 90.0) < 1.0, "de host verandert wind, afstand en aftellen: de baan ligt opnieuw op de wind")
+	a.net.vraag_race({"start": true})
 	await _wacht(3.0, func() -> bool: return int(b.net.race.get("fase", 0)) == NetRace.Fase.AFTELLEN and b.net.race.get("stand", {}).size() == 2)
 	_assert(a.net.soort == "race" and int(b.net.race.get("fase", -1)) == NetRace.Fase.AFTELLEN and b.net.race.get("stand", {}).size() == 2,
 		"allebei binnen, de race telt af en ze doen allebei mee")
-	var r: NetRace = srv.kamers[PP + 41].race
 	var lijn: Vector2 = CourseLoader.parse(r.baan, a.lake)["gates"][0]["center"]
 	var achter := true
 	for id: int in r.lopers:
@@ -444,6 +463,14 @@ func _eigen_spel() -> void:
 	r.start_tik = srv.kamers[PP + 41].wereld.tik + 30
 	await _wacht(3.0, func() -> bool: return int(a.net.race.get("fase", 0)) == NetRace.Fase.BEZIG)
 	_assert(int(a.net.race.get("fase", 0)) == NetRace.Fase.BEZIG, "startschot: de race loopt")
+	var laat := Speler.new(model)
+	root.add_child(laat)
+	laat.net.verbind("127.0.0.1", PP + 41, "Laat", {})
+	await _wacht(6.0, func() -> bool: return laat.net.gestart)
+	var pl: Vector3 = srv.kamers[PP + 41].wereld.boten[laat.net.mijn_id]["phys"].pos if laat.net.gestart else Vector3.ZERO
+	_assert(Vector2(pl.x, pl.z).distance_to(lijn) < 80.0 and r.lopers.has(laat.net.mijn_id), "wie iets later komt, begint ook in het startvak en doet mee")
+	laat.net.stop()
+	laat.queue_free()
 	for sp: Speler in [a, b]:
 		sp.net.stop()
 	await _wacht(3.0)
@@ -482,6 +509,14 @@ func _echt_spel() -> void:
 	m._set_wind(1)
 	await _wacht(3.0, func() -> bool: return m.wind_level == 1)
 	_assert(m.wind_level == 1, "de host stelt de wind in")
+	c.vraag_rib(true)
+	await _wacht(4.0, func() -> bool: return m.tender.driving)
+	await _wacht(0.5)
+	_assert(m.tender.driving and m.tender.node.visible and not m.player_boat["group"].visible and not m.in_vlet(), "in het spel overstappen in de RIB")
+	c.vraag_rib(false)
+	await _wacht(4.0, func() -> bool: return not m.tender.driving)
+	await _wacht(0.5)
+	_assert(m.in_vlet() and m.player_boat["group"].visible, "en terug in je vlet")
 	m._reset_boat()
 	gs.back_to_menu()
 	await _wacht(8.0, func() -> bool: return not OS.is_process_running(pid))

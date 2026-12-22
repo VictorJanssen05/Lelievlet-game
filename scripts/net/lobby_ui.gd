@@ -15,6 +15,8 @@ var _zoeker: NetZoeker
 var _knoppen: Array[Button] = []
 var _bezig := false
 var _eigen: VBoxContainer       # "Eigen spel op de clubhuisserver": alleen als een server dat toestaat
+## Keuzes voor een eigen spel.
+var _wens := {"wind": NetWereld.RACE_WINDSTAND, "van": 5, "race": {"afstand": 120, "aftellen": 60, "zelf_start": true}}
 var _eigen_naam: LineEdit
 var _wacht_kamer := 0           # ms: tot wanneer we op het antwoord van de server wachten (0 = niet)
 
@@ -61,12 +63,21 @@ func setup(hoofdmenu: Control) -> void:
 	_eigen_naam.custom_minimum_size = Vector2(220, 0)
 	_eigen_naam.placeholder_text = "bv. Race van Sam"
 	rij3.add_child(_eigen_naam)
+	for r: Array in [[{"naam": "Windkracht", "opties": Boordpaneel.wind_opties()}, _wens, "wind"],
+			[{"naam": "Windrichting", "opties": Boordpaneel.richting_opties()}, _wens, "van"],
+			[{"naam": "Race: afstand tot de loefboei", "opties": Boordpaneel.afstand_opties()}, _wens["race"], "afstand"],
+			[{"naam": "Race: aftellen tot de start", "opties": Boordpaneel.aftel_opties()}, _wens["race"], "aftellen"],
+			[{"naam": "Race: wie start", "opties": [[true, "ik druk op start"], [false, "vanzelf"]]}, _wens["race"], "zelf_start"]]:
+		var d: Dictionary = r[0]
+		d["soort"] = "keuze"
+		var doos: Dictionary = r[1]
+		_eigen.add_child(InstelRegels.regel(d, func() -> Variant: return doos[r[2]], func(w: Variant) -> void: doos[r[2]] = w))
 	var rij4 := HBoxContainer.new()
 	rij4.add_theme_constant_override("separation", 10)
 	_eigen.add_child(rij4)
 	rij4.add_child(_knop("Race openen", func() -> void: _maak_kamer("race")))
 	rij4.add_child(_knop("Vrij zeilen openen", func() -> void: _maak_kamer("vrij")))
-	_eigen.add_child(menu._note("Je spel staat op de server en komt voor iedereen in de lijst hieronder. Bij een race telt de server af, zet iedereen achter de startlijn en houdt de uitslag bij; na de uitslag begint vanzelf de volgende race. Het spel stopt als er een minuut niemand meer in zit."))
+	_eigen.add_child(menu._note("Je spel staat op de server en komt voor iedereen in de lijst hieronder. Bij een race ligt iedereen klaar in het startvak. Je vaart in de wind op naar de loefboei, rondt daarna de ontwijkboei en gaat voor de wind terug door dezelfde lijn. Wind en race kun je in het spel nog veranderen in het boordpaneel. Het spel stopt als er een minuut niemand meer in zit."))
 
 	add_child(menu._label("Meedoen", 18, menu.ACCENT))
 	_lijst = VBoxContainer.new()
@@ -86,12 +97,12 @@ func setup(hoofdmenu: Control) -> void:
 	_zoeker = NetZoeker.new()
 	add_child(_zoeker)
 	_zoeker.gevonden_anders.connect(_toon_lijst)
-	_zoeker.kamer_gemaakt.connect(func(adres: String, poort: int) -> void:
+	_zoeker.kamer_gemaakt.connect(func(adres: String, poort: int, sleutel: String) -> void:
 		if _wacht_kamer == 0:
 			return
 		_wacht_kamer = 0
 		_zet_bezig(false)
-		_verbind(adres, poort))
+		_verbind(adres, poort, sleutel))
 	_zoeker.kamer_fout.connect(func(reden: String) -> void:
 		if _wacht_kamer == 0:
 			return
@@ -176,7 +187,7 @@ func _maak_kamer(soort: String) -> void:
 	_zet_bezig(true)
 	_zeg("Je spel wordt geopend...")
 	_wacht_kamer = Time.get_ticks_msec() + 5000
-	_zoeker.maak_kamer(adres, naam, soort)
+	_zoeker.maak_kamer(adres, naam, soort, {"wind": _wens["wind"], "wind_van": int(_wens["van"]) * PI * 0.25, "race": _wens["race"]})
 
 
 func _process(_dt: float) -> void:

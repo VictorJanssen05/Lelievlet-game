@@ -313,7 +313,8 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		touching = true
 		var nn := dv / dist
 		var rel := Vector3(cp[0].x - pos.x, 0.0, cp[0].y - pos.z)
-		var vp := vel + omega.cross(rel)
+		var ov: Vector2 = ob.get("v", Vector2.ZERO)      # snelheid van een varende boot
+		var vp := vel + omega.cross(rel) - Vector3(ov.x, 0.0, ov.y)
 		var vn2 := vp.x * nn.x + vp.z * nn.y
 		var fmag := maxf(0.0, 9000.0 * (reach - dist) - 900.0 * vn2)
 		var fw := Vector3(nn.x, 0.0, nn.y) * fmag

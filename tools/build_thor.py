@@ -170,9 +170,9 @@ def half_op(T, y, zs):
 # Interieur (het model is van binnen leeg): dozen x0, x1, y0, y1, z0, z1 (cm), materiaal
 VLOER_Z = 58.0
 BINNEN = [
-    (8, 97, 394, 424, 58, 150, 'mahonie'),        # dashboard, stuurstand aan stuurboord
-    (6, 99, 390, 428, 150, 153, 'zwart'),
-    (44, 98, 313, 346, 58, 98, 'mahonie'), (44, 98, 313, 346, 98, 105, 'kussen'),     # bankje achter de stuurman
+    (-97, -8, 394, 424, 58, 150, 'mahonie'),      # dashboard, stuurstand aan bakboord
+    (-99, -6, 390, 428, 150, 153, 'zwart'),
+    (44, 98, 313, 346, 58, 98, 'mahonie'), (44, 98, 313, 346, 98, 105, 'kussen'),     # bankje aan stuurboord
     (32, 70, 432, 520, 58, 88, 'mahonie'), (32, 70, 432, 520, 88, 96, 'kussen'),      # kooien in de kajuit
     (-70, -32, 432, 520, 58, 88, 'mahonie'), (-70, -32, 432, 520, 88, 96, 'kussen'),
 ]

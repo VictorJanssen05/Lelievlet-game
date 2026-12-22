@@ -359,6 +359,10 @@ func _ready() -> void:
 		net_spel = NetSpel.new()
 		add_child(net_spel)
 		net_spel.setup(self, net)
+		if net.soort != "race":      # F6 of het menu: overstappen in de RIB
+			tender = TenderMode.new()
+			add_child(tender)
+			tender.setup(self)
 		if net.soort != "race":      # sleepboot Thor: iedereen kan hem varen en vletten slepen
 			thor = ThorMode.new()
 			add_child(thor)
@@ -575,6 +579,10 @@ func menu_regels() -> Array:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
 	if net_spel != null and thor != null:
 		uit.append(["Terug in je vlet" if thor.driving else "Naar de sleepboot Thor", net.vraag_thor.bind(not thor.driving)])
+	if net_spel != null and tender != null:
+		uit.append(["Uit de RIB, terug in je vlet" if tender.driving else "Overstappen in de RIB", net.vraag_rib.bind(not tender.driving)])
+	if net_spel != null and net.soort == "race" and net.beheerder:
+		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
 	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
 	return uit
 
@@ -647,7 +655,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R:
 				_vast_t = 0.0001      # gaat pas na even vasthouden (_process)
 			KEY_ENTER:
-				if walker != null:
+				if net_spel != null and net_spel.wacht_op_start() and net.beheerder:
+					net.vraag_race({"start": true})
+				elif walker != null:
 					walker.toggle_board()
 			KEY_SPACE:
 				if walker != null:
@@ -797,7 +807,7 @@ func _process(delta: float) -> void:
 
 	# Fixed-timestep 60 Hz physics stepping (3D VLM + FSI Cloth + 3D Hull Hydrostatics)
 	if net_spel != null:
-		net.werk_bij(phys, thor.ship if thor != null else null)
+		net.werk_bij(phys, thor.ship if thor != null else null, tender.rib if tender != null else null)
 	else:
 		phys.fleet = world_builder.ai_fleet()   # vuile wind en lijboeg van de AI-boten
 	acc += dt * (net.tempo if net_spel != null else 1.0)
@@ -806,20 +816,24 @@ func _process(delta: float) -> void:
 	var steps := 0
 	while acc >= FIXED_DT and steps < 4:
 		var aan_thor := net_spel != null and thor != null and net.op_thor()      # dan ligt je vlet niet op het water
+		var in_rib := net_spel != null and tender != null and net.op_rib()
 		var inv := input_state
 		if net_spel != null:
-			inv = net.voor_stap(thor.bediening() if aan_thor else input_state, env, lake, phys, thor.ship if thor != null else null)
+			inv = net.voor_stap(thor.bediening() if aan_thor else (tender.bediening() if in_rib else input_state), env, lake, phys,
+				thor.ship if thor != null else null, tender.rib if tender != null else null)
 		if helling != null and helling.droog:
 			pass      # de vlet staat op de kar: HellingMode zet hem neer
-		elif not aan_thor or last_out.is_empty():
+		elif not (aan_thor or in_rib) or last_out.is_empty():
 			last_out = phys.step(inv, env, lake, FIXED_DT)
-		if net_spel != null and not aan_thor:
+		if net_spel != null and not (aan_thor or in_rib):
 			net.na_stap(phys)
 		if phys4 != null:
 			last_out = phys4.step(input_state, env, lake, FIXED_DT)
 			phys4.copy_to(phys)
 		if tender != null:
 			tender.physics(FIXED_DT)
+			if in_rib:
+				net.na_stap(phys, null, tender.rib)
 		if wachtschip != null:
 			wachtschip.physics(FIXED_DT)
 		if helling != null:
@@ -1005,7 +1019,8 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 				"d": grp.position.distance_to(center)})
 	if thor != null and thor.node.position.distance_to(center) < 110.0:
 		var tv := thor.ship.forward() * thor.ship.u + thor.ship.starboard() * thor.ship.v
-		near.append({"id": "thor", "xf": thor.node.transform, "vel": Vector2(tv.x, tv.z), "vol": 3.48, "lwl": ThorPhysics.LWL,
+		near.append({"id": "thor", "xf": thor.node.transform, "vel": Vector2(tv.x, tv.z), "vol": 3.48 * thor.ship.golf_deel(), "lwl": ThorPhysics.LWL,
+			"kuil": thor.golf_kuil(),
 			"d": thor.node.position.distance_to(center)})
 	# Na het uitstappen kan de RIB nog uitdrijven naast de vlet.
 	if rib == null and tender != null and tender.active:
@@ -1018,7 +1033,7 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 		var other: Dictionary = near[k]
 		var press: Array = other.press if other.has("press") else BoatWaves.generic_sources(
 			other.xf, float(other.get("vol", 0.90)), float(other.get("lwl", 4.7)))
-		boats.append({"id": other.id, "press": press, "vel": other.vel})
+		boats.append({"id": other.id, "press": press, "vel": other.vel, "kuil": float(other.get("kuil", 0.0))})
 	var pts := PackedVector2Array()
 	var basis := xf.basis
 	for i in range(15):

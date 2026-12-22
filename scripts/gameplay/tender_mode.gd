@@ -10,6 +10,7 @@ const BOARD_R := 2.6
 const RIGHT_AFTER := 2.0          # s omgeslagen → weer rechtop gezet
 
 var main: Node
+var net: NetClient = null         # samen zeilen: de server rekent de RIB, wij rekenen vooruit
 var rib := RibPhysics.new()
 var model := RibBuilder.new()
 var node: Node3D
@@ -20,6 +21,7 @@ var throttle_cmd := 0.0
 var wheelie_t := 0.0              # s, huidige wheelie (boeg > 10° los van het water)
 var best_wheelie := 0.0
 var steer_cmd := 0.0
+var trim_cmd := 0.4
 var best_air := 0.0
 var _prev := {}                   # waar je vandaan kwam (te voet of in de vlet)
 var _cap_t := 0.0
@@ -45,6 +47,9 @@ var _ph2 := 0.0
 
 func setup(m: Node) -> void:
 	main = m
+	var site := _site()
+	if site != null:
+		rib.water_override = func(x: float, z: float) -> bool: return site.near_inlet(x, z, 0.4)
 	node = model.build()
 	node.visible = false
 	main.add_child(node)
@@ -57,19 +62,21 @@ func setup(m: Node) -> void:
 	node.add_child(driver)
 	_build_hud()
 	_build_sound()
+	net = main.net
+	if net != null:
+		return
 	prompts = InteractPrompts.new()
 	add_child(prompts)
 	prompts.setup(main, self)
-	var site := _site()
-	if site != null:
-		rib.water_override = func(x: float, z: float) -> bool: return site.near_inlet(x, z, 0.4)
 
 
 # ------------------------------------------------------------------ invoer
 ## De oproeptoets: alleen in Vrij rondzeilen.
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and Toetsen.code(ev) == KEY_F6:
-		if driving:
+		if net != null:
+			net.vraag_rib(not driving)
+		elif driving:
 			_despawn()
 		else:
 			_spawn_and_board()
@@ -82,6 +89,10 @@ func handle_key(ev: InputEventKey) -> bool:
 		return true
 	var code := Toetsen.code(ev)
 	if code == KEY_ENTER:
+		if net != null:
+			if driving:
+				net.vraag_rib(false)
+			return driving
 		if driving:
 			_leave()
 			return true
@@ -160,6 +171,10 @@ func _board() -> void:
 		w.on_foot = false
 		w.away = true
 		w.sailor.visible = false
+	_achter_het_stuur()
+
+
+func _achter_het_stuur() -> void:
 	driving = true
 	driver.visible = true
 	_hud.visible = true
@@ -260,10 +275,50 @@ func _out_heading(p: Vector2) -> float:
 	return atan2(-g.x, g.y)   # weg van de kant
 
 
+# ------------------------------------------------------------------ samen zeilen
+## Bediening zoals hij naar de server gaat (de trim van de motor reist mee als "outhaul").
+func bediening() -> Dictionary:
+	return {"rudder": steer_cmd, "lever": throttle_cmd, "outhaul": trim_cmd}
+
+
+## In- en uitstappen zoals de server het ziet.
+func _net_beeld() -> void:
+	var ik := net.op_rib()
+	if ik == driving:
+		return
+	active = ik
+	node.visible = ik
+	if ik:
+		trim_cmd = 0.4
+		best_air = 0.0
+		_achter_het_stuur()
+		_flash("Je vaart de RIB. W = gas, A/D = sturen, Q/E = motor trimmen. Enter = terug in je vlet")
+	else:
+		_exit_driving()
+		main.cam_dist = 12.0
+
+
+func _net_stap(dt: float) -> void:
+	NetWereld.stuur_rib(rib, NetProtocol.lees_invoer(NetProtocol.pak_invoer(bediening())))
+	var los: bool = rib.airborne and rib.air_time > 0.15
+	rib.step(main.env, main.lake, dt)
+	if los and not rib.airborne:
+		Pad.tril(0.5, 0.9, 0.22)
+	best_air = maxf(best_air, rib.air_time)
+	wheelie_t = wheelie_t + dt if rib.wheelie > 0.0 and rib.speed > 3.0 else 0.0
+	best_wheelie = maxf(best_wheelie, wheelie_t)
+
+
 # ------------------------------------------------------------------ elke physics-stap (60 Hz)
 func physics(dt: float) -> void:
 	if not active:
 		return
+	if net != null:
+		if not net.op_rib():
+			return
+		_net_stap(dt)      # met precies de bediening die net verstuurd is
+	else:
+		trim_cmd = rib.trim
 	var thr := 0.0
 	var st := 0.0
 	if driving:
@@ -276,15 +331,18 @@ func physics(dt: float) -> void:
 		if Toetsen.ingedrukt("rib_rechts"):
 			st += 1.0
 		if Toetsen.ingedrukt("rib_trim_in"):
-			rib.trim = clampf(rib.trim - dt * 0.5, 0.0, 1.0)
+			trim_cmd = clampf(trim_cmd - dt * 0.5, 0.0, 1.0)
 		if Toetsen.ingedrukt("rib_trim_uit"):
-			rib.trim = clampf(rib.trim + dt * 0.5, 0.0, 1.0)
+			trim_cmd = clampf(trim_cmd + dt * 0.5, 0.0, 1.0)
 		thr = clampf(thr + Pad.gas - Pad.rem, -1.0, 1.0)
 		st = clampf(st + Pad.stuur, -1.0, 1.0)
 	throttle_cmd = move_toward(throttle_cmd, thr, dt * (1.6 if absf(thr) > absf(throttle_cmd) else 2.5))
 	steer_cmd = move_toward(steer_cmd, st, dt * (3.5 if st != 0.0 else 4.5))
+	if net != null:
+		return
 	rib.throttle = throttle_cmd
 	rib.steer = steer_cmd
+	rib.trim = trim_cmd
 	# botsen met kade/steigers/afgemeerde boten en met je eigen vlet
 	var ph = main.phys
 	var f: Vector3 = ph.get_forward_xz()
@@ -312,6 +370,8 @@ func physics(dt: float) -> void:
 
 # ------------------------------------------------------------------ elke frame: model, bestuurder, HUD, geluid
 func update_visual(dt: float) -> void:
+	if net != null:
+		_net_beeld()
 	if prompts != null:
 		prompts.update(dt)
 	var wb = main.get("world_builder")
@@ -339,15 +399,21 @@ func update_visual(dt: float) -> void:
 
 
 func _pose_driver() -> void:
-	# zit op de bakboordtube, benen naar binnen, rechterhand aan het draaigas van de helmstok
-	driver.pose({"mode": "stand", "t": _t})
-	driver.position = Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + 0.03 - Sailor.HIP_H, -0.47)
-	driver.rotation = Vector3(-0.05 - rib.steer * 0.04, -0.35, 0.0)
-	for l in driver.legs:
-		(l["thigh"] as Node3D).rotation.z = 1.35
-		(l["knee"] as Node3D).rotation.z = -1.5
+	zet_bestuurder(driver, model, rib.steer, _t)
 	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) - 0.6 * clampf(rib.wheelie, 0.0, 1.0) + 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0)   # voorover bij opplaneren en wheelie, achterover geduwd bij een gasstoot
 	driver.reach(1, model.tiller_grip.global_position)
+
+
+## Zit op de bakboordtube, benen naar binnen, rechterhand aan het draaigas van de helmstok.
+static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float) -> void:
+	d.pose({"mode": "stand", "t": t})
+	d.position = Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + 0.03 - Sailor.HIP_H, -0.47)
+	d.rotation = Vector3(-0.05 - stuur * 0.04, -0.35, 0.0)
+	for l in d.legs:
+		(l["thigh"] as Node3D).rotation.z = 1.35
+		(l["knee"] as Node3D).rotation.z = -1.5
+	d.chest.rotation.z = -0.12
+	d.reach(1, m.tiller_grip.global_position)
 
 
 func yaw() -> float:
@@ -376,6 +442,10 @@ func _build_hud() -> void:
 
 
 func _hint_tekst() -> String:
+	return _hint_toetsen().replace("uitstappen bij de kant", "terug in je vlet" if net != null else "uitstappen bij de kant")
+
+
+func _hint_toetsen() -> String:
 	if Pad.actief:
 		return "%s gas · %s achteruit · linkerstick sturen · %s/%s motor trimmen (uitgetrimd + gasstoot = wheelie) · %s uitstappen bij de kant" % [Pad.naam(Pad.TRIGGER_R), Pad.naam(Pad.TRIGGER_L), Pad.naam(JOY_BUTTON_LEFT_SHOULDER), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER), Pad.naam(JOY_BUTTON_X)]
 	return "%s gas · %s achteruit · %s/%s sturen · %s/%s motor trimmen (uitgetrimd + gasstoot = wheelie) · %s uitstappen bij de kant" % ["rib_gas", "rib_achteruit", "rib_links", "rib_rechts", "rib_trim_in", "rib_trim_uit", "instappen"].map(Toetsen.naam)

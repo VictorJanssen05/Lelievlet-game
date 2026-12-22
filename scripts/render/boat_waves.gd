@@ -226,7 +226,7 @@ static func nearby(remote: Array, center: Vector2, width: float) -> Array:
 		var pos: Vector3 = b.xf.origin
 		var distance := center.distance_to(Vector2(pos.x, pos.z))
 		if distance < width * 0.72 + 6.0:
-			result.append({"id": b.id, "xf": b.xf, "vel": b.vel, "d": distance})
+			result.append((b as Dictionary).merged({"d": distance}))
 	return result
 
 
@@ -316,6 +316,10 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 	if dirty:
 		_track_tex.update(_track_img)
 
+	var kuil := Vector4.ZERO
+	for s in range(1, SLOTS):
+		if _slot_id[s] != "":
+			kuil[s] = float(want[_slot_id[s]].get("kuil", 0.0))
 	var draw := Vector4.ZERO
 	for s in range(SLOTS):
 		var press: Array = _slot_press[s] if _slot_id[s] != "" else []
@@ -341,6 +345,7 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 		origin = Vector2(snappedf(center.x, texel), snappedf(center.y, texel)) - Vector2(size_m, size_m) * 0.5
 		_mat.set_shader_parameter("u_dom", Vector4(origin.x, origin.y, size_m, 0.0))
 		_mat.set_shader_parameter("u_draw", draw)
+		_mat.set_shader_parameter("u_kuil", kuil)
 	var slot_on := Vector4.ZERO
 	for s in range(SLOTS):
 		# Network poses are interpolated on the client. The authoritative

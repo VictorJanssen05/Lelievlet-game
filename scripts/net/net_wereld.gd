@@ -4,7 +4,7 @@ extends RefCounted
 ## Elke boot is een gewone BoatPhysics; de boten worden over de processorkernen verdeeld.
 
 const WINDKRACHT: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]   # zelfde standen als main.gd WIND_LEVELS
-const RACE_WINDSTAND := 3   # races: altijd windkracht 5 (8,6 m/s), overal gelijk
+const RACE_WINDSTAND := 3   # races: windkracht 5 (8,6 m/s) als de host niets kiest
 const STIL_NA := 180        # stappen zonder bediening: schoten los
 
 var env := EnvState.new()
@@ -17,6 +17,9 @@ var windstand := 2
 ## id -> {phys, invoer: {tik: bytes}, laatste: Dictionary, laatste_tik, plek, resets, marge, stil}
 var boten := {}
 var _wind_straks := {}
+## RIB's: id -> {phys: RibPhysics, om: s op zijn kop}. Wie in een RIB zit, heeft zolang geen vlet op het water.
+var ribs := {}
+var _inham := Callable()    # het haventje: smal water dat de kaart als land ziet
 ## Sleepboot Thor en de sleep erachter (scripts/physics/sleep.gd). Wie hem stuurt, heeft zolang geen vlet op het water.
 var met_thor := true        # bij een race ligt hij gewoon afgemeerd
 var thor := ThorPhysics.new()
@@ -40,6 +43,7 @@ func _init() -> void:
 	var site := MaasgroepSite.new(lake)
 	vast = site.obstacles(true)
 	havens = site.havens
+	_inham = func(x: float, z: float) -> bool: return site.near_inlet(x, z, 0.4)
 	for l: Dictionary in site.berths:
 		if l["kind"] == "thor":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
@@ -105,6 +109,7 @@ func weg(id: int) -> void:
 	if id == stuurman:
 		laat_thor(id)
 	sleep.los(id)
+	ribs.erase(id)
 	boten.erase(id)
 
 
@@ -138,6 +143,7 @@ func neem_thor(id: int) -> bool:
 	if not met_thor or stuurman != 0 or not boten.has(id):
 		return false
 	sleep.los(id)
+	ribs.erase(id)
 	stuurman = id
 	thor_vast = false
 	boten[id]["laatste"]["lever"] = 0.0
@@ -162,6 +168,76 @@ func laat_thor(id: int) -> void:
 	reset(id)
 
 
+## Overstappen in de RIB: hij ligt op de plek van je vlet, met de boeg dezelfde kant op.
+func neem_rib(id: int) -> void:
+	if ribs.has(id) or not boten.has(id):
+		return
+	if id == stuurman:
+		laat_thor(id)
+	sleep.los(id)
+	var b: Dictionary = boten[id]
+	var p: BoatPhysics = b["phys"]
+	var r := RibPhysics.new()
+	r.water_override = _inham
+	r.reset_state(p.pos.x, p.pos.z, p.get_compass_heading(), 0.02)
+	r.trim = 0.4
+	ribs[id] = {"phys": r, "om": 0.0}
+	b["laatste"]["lever"] = 0.0
+	b["resets"] = (int(b["resets"]) + 1) & 0xFF
+
+
+## Terug in de vlet, waar de RIB ligt; te dicht bij de wal of een andere boot: naar de startplek.
+func laat_rib(id: int) -> void:
+	if not ribs.has(id):
+		return
+	var r: RibPhysics = ribs[id]["phys"]
+	ribs.erase(id)
+	var b: Dictionary = boten[id]
+	var ruim := lake.land_sdf(r.pos.x, r.pos.z) < -4.0
+	var hier := Vector2(r.pos.x, r.pos.z)
+	for o: Dictionary in vast + havens.bij(hier.x, hier.y) + ([thor.capsule()] if met_thor else []):
+		ruim = ruim and Geometry2D.get_closest_point_to_segment(hier, o["a"], o["b"]).distance_to(hier) > float(o["r"]) + 3.5
+	for ander: int in boten:
+		if ander != id and not ribs.has(ander) and ander != stuurman:
+			var q: Vector3 = boten[ander]["phys"].pos
+			ruim = ruim and Vector2(q.x, q.z).distance_to(hier) > 6.0
+	if ruim:
+		b["phys"].reset_state(r.pos.x, r.pos.z, r.get_compass_heading())
+		b["resets"] = (int(b["resets"]) + 1) & 0xFF
+	else:
+		reset(id)
+
+
+## Bediening van de RIB; server en speler doen hetzelfde. De trim van de motor reist mee in "outhaul".
+static func stuur_rib(r: RibPhysics, inv: Dictionary) -> void:
+	r.throttle = inv["lever"]
+	r.steer = inv["rudder"]
+	r.trim = inv["outhaul"]
+
+
+static func rib_rand(p: Vector3, voor: Vector3, snel: Vector3) -> Dictionary:
+	var m := Vector2(p.x, p.z)
+	var f := Vector2(voor.x, voor.z) * 0.75
+	return {"a": m - f, "b": m + f, "r": RibPhysics.BEAM * 0.5, "v": Vector2(snel.x, snel.z)}
+
+
+func _stap_rib(id: int, randen: Array) -> void:
+	var x: Dictionary = ribs[id]
+	var r: RibPhysics = x["phys"]
+	stuur_rib(r, boten[id]["laatste"])
+	r.obstacles = randen + havens.bij(r.pos.x, r.pos.z)
+	r.step(env, lake, NetProtocol.TIK)
+	x["om"] = float(x["om"]) + NetProtocol.TIK if r.is_capsized() or r.pos.y < -2.0 else 0.0
+	if float(x["om"]) > 2.0 or not r.pos.is_finite():     # omgeslagen: na even weer rechtop
+		x["om"] = 0.0
+		if r.pos.is_finite():
+			r.reset_state(r.pos.x, r.pos.z, r.get_compass_heading(), 0.05)
+		else:
+			var s := startplek(boten[id]["plek"])
+			r.reset_state(s["x"], s["z"], s["koers"], 0.05)
+		boten[id]["resets"] = (int(boten[id]["resets"]) + 1) & 0xFF
+
+
 func _vletten() -> Dictionary:
 	var uit := {}
 	for id: int in sleep.ids():
@@ -170,7 +246,7 @@ func _vletten() -> Dictionary:
 
 
 func haak_aan(id: int) -> bool:
-	if not met_thor or thor_vast or id == stuurman or not boten.has(id) or sleep.plek(id) >= 0:
+	if not met_thor or thor_vast or id == stuurman or ribs.has(id) or not boten.has(id) or sleep.plek(id) >= 0:
 		return false
 	var p: BoatPhysics = boten[id]["phys"]
 	var punt := sleep.eind(thor.get_transform(), _vletten())
@@ -214,12 +290,12 @@ func _trek_sleep() -> void:
 		thor.trek.append([Vector3(3.5, 0.5, 0.0), Sleep.anker(b, _anker)])
 
 
-func _stap_thor(standen: Array) -> void:
+func _stap_thor(randen: Array) -> void:
 	if thor_vast:
 		return
 	if stuurman != 0:
 		stuur_thor(thor, boten[stuurman]["laatste"])
-	thor.obstacles = vast + stootranden(standen, 0) + havens.bij(thor.pos.x, thor.pos.z)
+	thor.obstacles = vast + randen + havens.bij(thor.pos.x, thor.pos.z)
 	thor.step(env, lake, NetProtocol.TIK)
 	if not thor.pos.is_finite() or not is_finite(thor.yaw):
 		zet_thor_thuis()
@@ -264,6 +340,11 @@ func reset(id: int) -> void:
 		zet_thor_thuis()
 		thor_vast = false
 		return
+	if ribs.has(id):
+		var st := startplek(boten[id]["plek"])
+		ribs[id]["phys"].reset_state(st["x"], st["z"], st["koers"], 0.02)
+		boten[id]["resets"] = (int(boten[id]["resets"]) + 1) & 0xFF
+		return
 	sleep.los(id)
 	var b: Dictionary = boten[id]
 	# een plek waar nu niemand ligt; de eigen plek eerst
@@ -273,7 +354,7 @@ func reset(id: int) -> void:
 		var vrij := true
 		for ander: int in boten:
 			var q: Vector3 = boten[ander]["phys"].pos
-			if ander != id and ander != stuurman and Vector2(q.x - s["x"], q.z - s["z"]).length() < 6.0:
+			if ander != id and ander != stuurman and not ribs.has(ander) and Vector2(q.x - s["x"], q.z - s["z"]).length() < 6.0:
 				vrij = false
 		if vrij:
 			keus = s
@@ -328,13 +409,17 @@ func stap() -> void:
 	var werk := []
 	var standen := []
 	for id: int in boten:
-		if id == stuurman:
+		if id == stuurman or ribs.has(id):
 			continue
 		var p: BoatPhysics = boten[id]["phys"]
 		standen.append([id, p.pos, p.get_forward_xz(), p.get_forward_xz() * p.u - p.get_right_xz() * p.v])
 	if met_thor:
 		_trek_sleep()
 	var rand_thor := [thor.capsule()] if met_thor else []
+	var rand_rib := {}
+	for id: int in ribs:
+		var r: RibPhysics = ribs[id]["phys"]
+		rand_rib[id] = rib_rand(r.pos, r.forward(), r.vel)
 	for id: int in boten:
 		var b: Dictionary = boten[id]
 		var wacht: Dictionary = b["invoer"]
@@ -360,7 +445,14 @@ func stap() -> void:
 		b["marge"] = nieuwste - tik
 		if id == stuurman:
 			continue
-		b["phys"].obstacles = stootranden(standen, id) + rand_thor
+		if ribs.has(id):
+			var om := vast + stootranden(standen, id) + rand_thor
+			for ander: int in rand_rib:
+				if ander != id:
+					om.append(rand_rib[ander])
+			_stap_rib(id, om)
+			continue
+		b["phys"].obstacles = stootranden(standen, id) + rand_thor + rand_rib.values()
 		b["phys"].fleet = vloot(standen, id)
 		werk.append(b)
 	if werk.size() > 1:
@@ -369,9 +461,9 @@ func stap() -> void:
 	elif werk.size() == 1:
 		_stap_boot(werk[0])
 	if met_thor:
-		_stap_thor(standen)
+		_stap_thor(stootranden(standen, 0) + rand_rib.values())
 	for id: int in boten:
-		if id == stuurman:
+		if id == stuurman or ribs.has(id):
 			continue
 		var p: BoatPhysics = boten[id]["phys"]
 		if p.pos.y < -3.0 or not p.pos.is_finite() or not is_finite(p.yaw):
@@ -384,19 +476,22 @@ func _stap_boot(b: Dictionary) -> void:
 
 func pak_standen() -> PackedByteArray:
 	var b := PackedByteArray()
-	var n := boten.size() - int(stuurman != 0)      # wie de Thor stuurt, heeft geen vlet op het water
-	b.resize(7 + n * NetProtocol.STAND_BYTES)
+	var n := boten.size() - int(stuurman != 0) - ribs.size()      # wie de Thor of een RIB stuurt, heeft geen vlet op het water
+	b.resize(6 + n * NetProtocol.STAND_BYTES)
 	b.encode_u8(0, NetProtocol.STAND)
 	b.encode_u32(1, tik)
 	b.encode_u8(5, n)
 	var o := 6
 	for id: int in boten:
-		if id == stuurman:
+		if id == stuurman or ribs.has(id):
 			continue
 		var x: Dictionary = boten[id]
 		NetProtocol.pak_stand(b, o, id, x["resets"], x["marge"], NetProtocol.stand_van(x["phys"]))
 		o += NetProtocol.STAND_BYTES
-	b.encode_u8(o, int(met_thor))
+	b.append(ribs.size())
+	for id: int in ribs:
+		b.append_array(NetProtocol.pak_rib(id, boten[id]["resets"], boten[id]["marge"], NetProtocol.rib_stand_van(ribs[id]["phys"])))
+	b.append(int(met_thor))
 	if met_thor:
 		b.append_array(NetProtocol.pak_thor(stuurman, thor_resets, boten[stuurman]["marge"] if stuurman != 0 else 0, thor_vast,
 			NetProtocol.thor_stand_van(thor), sleep, _krachten))

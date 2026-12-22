@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 6
+const VERSIE := 7
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -37,6 +37,9 @@ const THOR_FLOATS := ["x", "z", "yaw", "u", "v", "r", "heave", "roll", "pitch", 
 const THOR_KLEIN := ["rudder", "rudder_cmd", "lever"]
 const THOR_BYTES := 63
 const LIJN_BYTES := 12
+
+## Tussen de boten en de Thor in een STAND: [aantal u8] en per RIB [id s32, resets u8, marge s8, stand]
+const RIB_BYTES := 58
 
 
 
@@ -198,6 +201,54 @@ static func zet_thor(t: ThorPhysics, s: Dictionary) -> void:
 	for n: String in THOR_FLOATS.slice(3) + ["rudder"]:
 		t.set(n, s[n])
 	t.speed = Vector2(t.u, t.v).length()
+
+
+# ---------------------------------------------------------------- RIB
+
+static func rib_stand_van(r: RibPhysics) -> Dictionary:
+	return {"pos": r.pos, "vel": r.vel, "omega": r.omega, "q": r.basis.get_rotation_quaternion(),
+		"throttle": r.throttle, "steer": r.steer, "trim": r.trim, "vent": r.vent}
+
+
+static func zet_rib(r: RibPhysics, s: Dictionary) -> void:
+	r.pos = s["pos"]
+	r.vel = s["vel"]
+	r.omega = s["omega"]
+	r.basis = Basis((s["q"] as Quaternion).normalized())
+	r.vent = s["vent"]
+	r.speed = Vector2(r.vel.x, r.vel.z).length()
+
+
+static func pak_rib(id: int, resets: int, marge: int, s: Dictionary) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(RIB_BYTES)
+	b.encode_s32(0, id)
+	b.encode_u8(4, resets & 0xFF)
+	b.encode_s8(5, clampi(marge, -127, 127))
+	var k := 6
+	for n: String in ["pos", "vel", "omega"]:
+		for a in 3:
+			b.encode_float(k, (s[n] as Vector3)[a])
+			k += 4
+	var q: Quaternion = s["q"]
+	for w: float in [q.x, q.y, q.z, q.w, s["throttle"], s["steer"], s["trim"], s["vent"]]:
+		b.encode_s16(k, _i16(w))
+		k += 2
+	return b
+
+
+static func lees_rib(b: PackedByteArray, o: int) -> Dictionary:
+	var s := {"id": b.decode_s32(o), "resets": b.decode_u8(o + 4), "marge": b.decode_s8(o + 5)}
+	var k := o + 6
+	for n: String in ["pos", "vel", "omega"]:
+		s[n] = Vector3(b.decode_float(k), b.decode_float(k + 4), b.decode_float(k + 8))
+		k += 12
+	var g: Array[float] = []
+	for i in 8:
+		g.append(b.decode_s16(k + i * 2) / 32767.0)
+	s["q"] = Quaternion(g[0], g[1], g[2], g[3]).normalized() if absf(g[0]) + absf(g[1]) + absf(g[2]) + absf(g[3]) > 0.1 else Quaternion.IDENTITY
+	s["throttle"] = g[4]; s["steer"] = g[5]; s["trim"] = g[6]; s["vent"] = g[7]
+	return s
 
 
 static func pak_thor(stuurman: int, resets: int, marge: int, vast: bool, s: Dictionary, sleep: Sleep, krachten: Array) -> PackedByteArray:

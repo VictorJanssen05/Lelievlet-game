@@ -78,7 +78,7 @@ func _build_mooring() -> void:
 
 
 func _build_fenders() -> void:
-	# Het wachtschip ligt met bakboord tegen de onderste steiger: blauwe stootkussens + twee lijnen
+	# Het wachtschip ligt met stuurboord tegen de onderste steiger: blauwe stootkussens + twee lijnen
 	var echte_root := root
 	wacht_lijnen = Node3D.new()
 	wacht_lijnen.name = "WachtschipLijnen"

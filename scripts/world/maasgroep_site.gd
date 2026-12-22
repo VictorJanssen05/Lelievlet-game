@@ -137,8 +137,8 @@ func _layout() -> void:
 	for k in range(3, 9):
 		berths.append({"a": 12.0 - 0.9 - VLET_HALF_LEN - 0.3, "d": 13.5 + 2.6 * float(k), "dir": Vector2(-1, 0), "kind": "vlet",
 			"box": k + 1, "boot": k - 3})
-	# Onderste steiger, zuidkant: wachtschip Avontuur langszij, kop het water op (vrij van de monding van het haventje)
-	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, 1), "kind": "wachtschip"})
+	# Onderste steiger, zuidkant: wachtschip Avontuur met stuurboord langszij, kop naar de wal
+	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, -1), "kind": "wachtschip"})
 	# Boxen 1 t/m 3 (vrij): sleepboot Thor, hek naar de steiger, kop naar het noorden. Je stapt over het zwemplateau aan boord.
 	berths.append({"a": 12.0 - 0.9 - 0.12 - THOR_HEK, "d": 15.4, "dir": Vector2(-1, 0), "kind": "thor"})
 	# Jouw vlet: de box van de boot die je gekozen hebt; je begint op de steiger ernaast

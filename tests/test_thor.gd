@@ -65,7 +65,54 @@ func _fysica() -> void:
 	g.lever = 0.5
 	for i in int(4.0 / DT):
 		g.step(null, null, DT)
+	_vaart_en_golven()
 	_assert(-g.yaw > deg_to_rad(15.0) and g.pos.x < 4.0, "gasstoot met roer stuurboord: %.0f° draai in %.1f m" % [-rad_to_deg(g.yaw), g.pos.x])
+
+
+## Inzakken, vertrimmen, golven, schroef onder water, uitdraaien en drijven op de wind.
+func _vaart_en_golven() -> void:
+	var stil := _boot(0.0, 20.0)
+	var snel := _boot(1.0, 45.0)
+	var zak := stil.get_transform().origin.y - snel.get_transform().origin.y
+	var neus := rad_to_deg(asin(snel.get_transform().basis.x.y) - asin(stil.get_transform().basis.x.y))
+	_assert(zak > 0.04 and zak < 0.25 and neus > 1.0 and neus < 4.0, "op topsnelheid %.0f cm dieper en %.1f° boeg omhoog" % [zak * 100.0, neus])
+	snel.rudder_cmd = 1.0
+	var nat := 1.0
+	for i in int(8.0 / DT):
+		snel.step(null, null, DT)
+		nat = minf(nat, snel.schroef_nat)
+	_assert(absf(rad_to_deg(snel.rudder)) > 50.0, "roer tot %.0f°" % absf(rad_to_deg(snel.rudder)))
+	_assert(nat > 0.98, "schroef blijft onder water in een harde bocht op topsnelheid")
+	snel.rudder_cmd = 0.0
+	for i in int(5.0 / DT):
+		snel.step(null, null, DT)
+	_assert(absf(snel.r) < deg_to_rad(4.0), "roer weer midden: hij stopt met draaien (%.1f°/s na 5 s)" % rad_to_deg(absf(snel.r)))
+	var w := NetWereld.new()
+	var st: Dictionary = w.lake.start_point
+	var weg := Vector2(-float(st["gx"]), -float(st["gz"])).normalized() * 150.0      # open water
+	NetWereld.zet_wind(w.env, w.lake, 3, 3.9)
+	var d := ThorPhysics.new()
+	# de lagerwal-kant van de plas, waar de golven het hoogst zijn
+	var beste := Vector2(float(st["x"]), float(st["z"])) + weg
+	var hs := 0.0
+	for gx in range(-1000, 1001, 100):
+		for gz in range(-1000, 1001, 100):
+			if w.lake.land_sdf(gx, gz) < -60.0 and float(w.lake.golf_at(gx, gz)[0]) > hs:
+				hs = float(w.lake.golf_at(gx, gz)[0])
+				beste = Vector2(gx, gz)
+	d.reset_state(beste.x, beste.y, 0.0)
+	var lo := 9.0
+	var hi := -9.0
+	var p0 := d.pos
+	for i in int(40.0 / DT):
+		w.env.sim_time += DT
+		d.step(w.env, null, DT)
+		if i > int(5.0 / DT):
+			lo = minf(lo, d.roll)
+			hi = maxf(hi, d.roll)
+	var drift := d.pos.distance_to(p0) / 40.0
+	_assert(rad_to_deg(hi - lo) > 1.5 and rad_to_deg(hi - lo) < 45.0, "deint op de golven bij windkracht 5: %.1f° heen en weer" % rad_to_deg(hi - lo))
+	_assert(drift > 0.2 and drift < 1.2, "motor uit: verlijert %.2f m/s bij 8,6 m/s wind" % drift)
 
 
 # ------------------------------------------------------------------ in het spel
@@ -104,6 +151,8 @@ func _loop(m: Node, x: float, z: float, sec := 8.0) -> bool:
 			ok = true
 			break
 		m.cam_yaw = atan2(naar.y, -naar.x)
+		if naar.length() < 0.4:
+			w.hdg = atan2(naar.x, -naar.y)      # vlakbij: niet om het punt heen blijven draaien
 		th.physics(DT)
 		w.update(DT)
 		t += DT
@@ -165,7 +214,7 @@ func _spel() -> void:
 	_assert(await _loop(m, 0.25, -0.68) and th.binnen(), "door het deurtje naar binnen (vloer %.2f)" % _lok(m).y)
 	_assert(not await _loop(m, 0.25, -1.9, 2.0) and th.binnen(), "niet door de zijwand")
 	await _loop(m, 0.3, -0.5)
-	_assert(await _loop(m, ThorBuilder.STUURPLEK.x, 0.40), "naar het stuurwiel")
+	_assert(await _loop(m, ThorBuilder.STUURPLEK.x, -0.45), "naar het stuurwiel")
 	await _wait(3)
 	_assert(m.tender.prompts.current_text() == "Enter: Stuurwiel pakken", "aanwijzing: %s" % m.tender.prompts.current_text())
 	_assert(not w.sailor.visible, "binnen kijk je door je eigen ogen")

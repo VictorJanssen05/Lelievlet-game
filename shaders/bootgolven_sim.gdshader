@@ -20,6 +20,7 @@ uniform float u_fade = 5.0;                                  // s, old presses a
 uniform float u_cmax = 4.43;                                 // m/s, fastest wave sqrt(g H)
 uniform vec4 u_now[28];                                      // current sources per slot: x, z, V (m3)
 uniform vec4 u_draw = vec4(1.0, 0.0, 0.0, 0.0);              // which slots take part
+uniform vec4 u_kuil = vec4(0.0);                            // deepest trough a boat can make (m), 0 = no limit
 uniform bool u_points_mode = false;
 uniform vec2 u_pts[16];
 uniform vec2 u_own_vel = vec2(0.0);                         // player velocity (m/s), points mode
@@ -45,6 +46,7 @@ void fragment() {
 		// presses it would have left sailing straight at its present velocity with its present
 		// sources (the steady wave system, whose force is the wave resistance in the physics already).
 		bool own_cut = u_points_mode && s == 0;
+		float eta0 = eta;
 		for (int i = s * u_per_slot; i < (s + 1) * u_per_slot; i++) {
 			vec4 e = texelFetch(u_track, ivec2(i, 0), 0);
 			float age = u_time - e.z;
@@ -80,6 +82,12 @@ void fragment() {
 				vec2 d = p - u_now[j].xy;
 				eta += u_now[j].z * exp(-dot(d, d) / k4) / (3.14159265 * k4);
 			}
+		}
+		// Linear theory has no limit: a heavy hull would dig a hole deeper than its draught. The water
+		// falls no further than the speed along the hull allows (Bernoulli).
+		float own = eta - eta0;
+		if (u_kuil[s] > 0.0 && own < 0.0) {
+			eta = eta0 - u_kuil[s] * tanh(-own / u_kuil[s]);
 		}
 	}
 	COLOR = vec4(eta, 0.0, 0.0, 1.0);

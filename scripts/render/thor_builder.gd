@@ -14,12 +14,12 @@ const WIT := Color("#f1ede1")         # RAL 9010 zuiver wit
 const GEEL := Color("#f9a900")        # RAL 1003 signaalgeel
 const KUSSEN := Color("#1f3855")      # donkerblauw kunstleer
 
-## Stuurstand (boot-lokaal, m): stuurwiel op het dashboard, plek en ooghoogte van de stuurman
-const WIEL := Vector3(0.545, 0.80, 0.53)
+## Stuurstand aan bakboord (boot-lokaal, m): stuurwiel op het dashboard, plek en ooghoogte van de stuurman
+const WIEL := Vector3(0.545, 0.80, -0.53)
 const WIEL_R := 0.19
-const HANDEL := Vector3(0.70, 1.02, 0.85)
-const STUURPLEK := Vector3(0.27, 0.06, 0.53)
-const OOG := Vector3(0.36, 1.71, 0.53)   # net boven de roede van de klapramen
+const HANDEL := Vector3(0.70, 1.02, -0.21)
+const STUURPLEK := Vector3(0.27, 0.06, -0.53)
+const OOG := Vector3(0.36, 1.71, -0.53)   # net boven de roede van de klapramen
 ## De deur in de achterwand van de kajuit
 const WAND_X := -0.21
 const DEUR_Z := [-1.02, -0.35]
@@ -45,7 +45,7 @@ func build(verf_anders := {}) -> Node3D:
 	g.set_meta("thor", true)
 	_materialen()
 	for naam: String in _verf_anders:
-		(_mats[naam] as StandardMaterial3D).albedo_color = _verf_anders[naam]
+		(_mats[naam] as ShaderMaterial).set_shader_parameter("tint", _verf_anders[naam])
 	if not _verf_anders.is_empty():
 		_mats["letter"] = _mats["mahonie"]      # het is niet de Thor: naambord blank
 	_deel("vast", g)
@@ -78,37 +78,16 @@ func _deel(naam: String, ouder: Node3D) -> void:
 
 
 # ------------------------------------------------------------------ verf en hout
-static func _ruis(freq: float, sterkte: float, oct := 2) -> NoiseTexture2D:
-	var n := FastNoiseLite.new()
-	n.seed = 7
-	n.frequency = freq
-	n.fractal_octaves = oct
-	var t := NoiseTexture2D.new()
-	t.width = 256
-	t.height = 256
-	t.seamless = true
-	t.as_normal_map = true
-	t.bump_strength = sterkte
-	t.generate_mipmaps = true
-	t.noise = n
-	return t
+## Verf op staal (shaders/thor.gdshader): lak met rolstructuur en lassen, dekverf met korrel, antifouling of kunstleer.
+enum Verf {LAK, DEK, ONDER, LEER}
 
-
-## Hoogglans scheepslak op staal: egale kleur, blanke laag erover en een heel lichte rolstructuur.
-static func _verf(c: Color, ruw: float, lak: float, huid: Texture2D, schaal: float, sterkte: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = ruw
-	if lak > 0.0:
-		m.clearcoat_enabled = true
-		m.clearcoat = lak
-		m.clearcoat_roughness = 0.10
-	if huid != null:
-		m.normal_enabled = true
-		m.normal_texture = huid
-		m.normal_scale = sterkte
-		m.uv1_triplanar = true
-		m.uv1_scale = Vector3.ONE * schaal
+static func _verf(c: Color, soort: Verf, ruw: float, lak := 0.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/thor.gdshader")
+	m.set_shader_parameter("tint", c)
+	m.set_shader_parameter("finish", soort)
+	m.set_shader_parameter("ruw", ruw)
+	m.set_shader_parameter("lak", lak)
 	return m
 
 
@@ -137,22 +116,20 @@ static func _lamp(c: Color, licht: float) -> StandardMaterial3D:
 
 
 func _materialen() -> void:
-	var huid := _ruis(0.02, 1.5)
-	var korrel := _ruis(0.22, 6.0, 3)
 	_mats = {
-		"rood": _verf(ROOD, 0.32, 0.9, huid, 1.2, 0.10),
-		"ivoor": _verf(IVOOR, 0.38, 0.7, huid, 1.2, 0.10),
-		"wit": _verf(WIT, 0.35, 0.7, null, 1.0, 0.0),
-		"zwart": _verf(ZWART, 0.40, 0.6, huid, 1.2, 0.10),
-		"geel": _verf(GEEL, 0.35, 0.5, null, 1.0, 0.0),
-		"onder": _verf(ONDER, 0.85, 0.0, huid, 2.0, 0.35),
-		"dek": _verf(DEK, 0.88, 0.0, korrel, 3.0, 0.7),
-		"vloer": _verf(VLOER, 0.88, 0.0, korrel, 3.0, 0.7),
-		"kussen": _verf(KUSSEN, 0.62, 0.0, korrel, 6.0, 0.25),
+		"rood": _verf(ROOD, Verf.LAK, 0.32, 0.9),
+		"ivoor": _verf(IVOOR, Verf.LAK, 0.38, 0.7),
+		"wit": _verf(WIT, Verf.LAK, 0.35, 0.7),
+		"zwart": _verf(ZWART, Verf.LAK, 0.40, 0.6),
+		"geel": _verf(GEEL, Verf.LAK, 0.35, 0.5),
+		"onder": _verf(ONDER, Verf.ONDER, 0.80),
+		"dek": _verf(DEK, Verf.DEK, 0.82),
+		"vloer": _verf(VLOER, Verf.DEK, 0.82),
+		"kussen": _verf(KUSSEN, Verf.LEER, 0.55),
 		"mahonie": _hout("res://materials/doft.tres", Color(1.25, 0.95, 0.80)),
 		"teak": _hout("res://materials/oregon_pine.tres", Color(0.80, 0.72, 0.62)),
 		"berghout": _hout("res://materials/oregon_pine.tres", Color(0.66, 0.52, 0.40)),
-		"letter": _verf(WIT, 0.4, 0.4, null, 1.0, 0.0),
+		"letter": _verf(WIT, Verf.LAK, 0.4, 0.4),
 		"alu": _metaal(Color(0.80, 0.81, 0.83), 0.38),
 		"rvs": _metaal(Color(0.74, 0.75, 0.77), 0.22),
 		"brons": _metaal(Color(0.78, 0.55, 0.27), 0.30),
@@ -195,7 +172,7 @@ func _stuurstand() -> void:
 	b.buis(HANDEL + Vector3(0, -0.03, -0.03), HANDEL + Vector3(0, -0.03, 0.03), 0.045, 0.045, _mats["zwart"], 18)
 	# toerenteller, schuin naar de stuurman toe
 	var n := Vector3(-0.80, 0.60, 0.0)
-	var tel := Vector3(0.66, 1.06, 0.53)
+	var tel := Vector3(0.66, 1.06, WIEL.z)
 	b.buis(tel - n * 0.09, tel, 0.075, 0.075, _mats["zwart"], 24)
 	b.buis(tel, tel + n * 0.002, 0.066, 0.066, _mats["wit"], 24)
 	_naald = Node3D.new()
@@ -206,7 +183,7 @@ func _stuurstand() -> void:
 	nb.doos(-0.001, 0.002, -0.01, 0.055, -0.003, 0.003, _mats["rood"])
 	nb.klaar(_naald, false)
 	# kompas met een roos die op het noorden blijft staan
-	var kom := Vector3(0.80, 1.045, 0.53 - 0.24)
+	var kom := Vector3(0.80, 1.045, WIEL.z - 0.24)
 	b.buis(kom - Vector3(0, 0.04, 0), kom, 0.085, 0.078, _mats["zwart"], 24)
 	_roos = Node3D.new()
 	_roos.position = kom + Vector3(0, 0.004, 0)

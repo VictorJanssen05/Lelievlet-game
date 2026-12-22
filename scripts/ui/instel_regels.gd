@@ -166,7 +166,7 @@ static func _keuze(doos: BoxContainer, opties: Array, lees: Callable, zet: Calla
 	var lengte := 0
 	for o: Array in opties:
 		lengte += str(o[1]).length()
-	if opties.size() <= 5 and lengte <= (26 if smal else 40):
+	if opties.size() <= (4 if smal else 5) and lengte <= (26 if smal else 40):
 		var kies := func(i: int) -> void:
 			zet.call(opties[i][0])
 			(doos.get_meta("ververs") as Callable).call()

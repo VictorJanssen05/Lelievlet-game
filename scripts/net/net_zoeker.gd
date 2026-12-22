@@ -6,7 +6,7 @@ extends Node
 ## nieuwe spelversie): die krijgen dezelfde vraag rechtstreeks en staan dan gewoon in de lijst.
 
 signal gevonden_anders
-signal kamer_gemaakt(adres: String, poort: int)
+signal kamer_gemaakt(adres: String, poort: int, sleutel: String)      # met de sleutel ben je de host
 signal kamer_fout(reden: String)
 
 const WEG_NA := 3500   # ms zonder antwoord
@@ -83,7 +83,7 @@ func _process(_dt: float) -> void:
 		var d: Dictionary = j.data
 		if d.has("gemaakt") or d.has("fout"):
 			if d.has("gemaakt") and int(d["gemaakt"]) > 0:
-				kamer_gemaakt.emit(ip, int(d["gemaakt"]))
+				kamer_gemaakt.emit(ip, int(d["gemaakt"]), str(d.get("sleutel", "")).left(64))
 			else:
 				kamer_fout.emit(str(d.get("fout", "Dat lukte niet.")).left(200))
 			continue
@@ -126,9 +126,10 @@ static func _anders(oud: Dictionary, s: Dictionary) -> bool:
 
 
 ## Een eigen spel openen op de server op dit adres. Het antwoord komt als kamer_gemaakt of kamer_fout.
-func maak_kamer(adres: String, naam: String, soort: String) -> void:
+## wens: {"wind": 0..4, "wind_van": rad, "race": {afstand, aftellen, zelf_start}}, elk mag ontbreken.
+func maak_kamer(adres: String, naam: String, soort: String, wens := {}) -> void:
 	var vraag := NetProtocol.MAAK_VRAAG + JSON.stringify({"naam": NetProtocol.nette_naam(naam), "soort": _soort(soort),
-		"versie": NetProtocol.spelversie()})
+		"versie": NetProtocol.spelversie()}.merged(wens))
 	for p: int in NetProtocol.ZOEK_POORTEN:
 		if _udp.set_dest_address(adres, p) == OK:
 			_udp.put_packet(vraag.to_utf8_buffer())

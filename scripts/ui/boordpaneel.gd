@@ -185,11 +185,42 @@ func _omgeving() -> void:
 		_regel({"naam": "Windkracht", "soort": "keuze", "opties": wind_opties()}, func() -> int: return main.wind_level, main._set_wind)
 		_regel({"naam": "Wind", "soort": "keuze", "opties": richting_opties()}, func() -> int: return richting_van(main.env.wind_base_from),
 			func(i: int) -> void: main._set_wind_van(i * PI * 0.25))
+	if main.net_spel != null and main.net.soort == "race" and main.net.beheerder:
+		_race()
 	var cams := []
 	for i in main.CAM_MODES.size():
 		cams.append([i, main.CAM_MODES[i]])
 	_regel({"naam": "Camera", "soort": "keuze", "opties": cams, "uitleg": "Slepen met de muis = rondkijken, scrollen = dichterbij."},
 		func() -> int: return main.cam_mode, main._zet_cam)
+
+
+## Race in een eigen spel: de host stelt hem in.
+func _race() -> void:
+	var c: NetClient = main.net
+	_kop("Race")
+	_regel({"naam": "Afstand tot de loefboei", "soort": "keuze", "opties": afstand_opties(), "uitleg": "Past dat niet op de plas bij deze wind, dan ligt de boei dichterbij."},
+		func() -> int: return int(c.race.get("afstand", 120)), func(w: int) -> void: c.vraag_race({"afstand": w}))
+	_regel({"naam": "Aftellen tot de start", "soort": "keuze", "opties": aftel_opties(), "uitleg": "Geldt vanaf de volgende keer aftellen."},
+		func() -> int: return int(c.race.get("aftellen", 60)), func(w: int) -> void: c.vraag_race({"aftellen": w}))
+	_schakel("Zelf starten", "Aan: iedereen wacht in het startvak tot jij start. Uit: het aftellen begint vanzelf.",
+		func() -> bool: return bool(c.race.get("zelf_start", false)), func() -> void: c.vraag_race({"zelf_start": not bool(c.race.get("zelf_start", false))}))
+	_lijst.add_child(_race_knop("Nu starten", {"start": true}))
+	_lijst.add_child(_race_knop("Iedereen terug in het startvak", {"opnieuw": true}))
+	_kop("Beeld")
+
+
+func _race_knop(t: String, wat: Dictionary) -> Button:
+	var b := InstelRegels.knop(t)
+	b.pressed.connect(func() -> void: main.net.vraag_race(wat))
+	return b
+
+
+static func afstand_opties() -> Array:
+	return NetRace.AFSTANDEN.map(func(m: int) -> Array: return [m, "%d m" % m])
+
+
+static func aftel_opties() -> Array:
+	return NetRace.AFTELLEN.map(func(s: int) -> Array: return [s, "%d s" % s if s < 60 else "%d min" % (s / 60)])
 
 
 func _boot() -> void:
