@@ -10,7 +10,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: true }
+# Een lopende bouw maakt zichzelf af; van de pushes die intussen wachten bouwt GitHub alleen de nieuwste.
+# (Met "true" brak elke push de vorige bouw af, en kwam er op een drukke avond geen nieuwe versie uit.)
+concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
 env:
   GODOT: "4.8"
 jobs:
@@ -49,6 +51,7 @@ jobs:
           godot --headless --path . --script res://tests/test_eigengolf.gd
           godot --headless --path . --script res://tests/test_wrikken.gd
           godot --headless --path . --script res://tests/test_pad.gd
+          godot --headless --path . --script res://tests/test_actiewiel.gd
           godot --headless --path . --script res://tests/test_instellingen.gd
           godot --headless --path . --script res://tests/test_beeld.gd
           godot --headless --path . --script res://tests/test_rekendraad.gd
