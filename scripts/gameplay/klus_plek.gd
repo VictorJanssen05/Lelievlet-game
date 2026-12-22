@@ -47,6 +47,8 @@ static func maak(z: String, op: Vector3, normaal: Vector3, straal: float, zd: in
 	k.zone = z
 	k.p = op
 	k.n = normaal.normalized()
+	if z != "rood":      # ronde randen: recht van opzij werken, anders kijk je tegen de achterkant van een plek op de onderrand
+		k.n = Vector3(k.n.x, 0.0, k.n.z).normalized() if Vector2(k.n.x, k.n.z).length() > 0.2 else Vector3(0.0, 0.0, -1.0 if op.z < 0.0 else 1.0)
 	var as_ := Vector3.RIGHT if absf(k.n.x) < 0.8 else Vector3.BACK      # op de spiegel loopt "langs" dwarsscheeps
 	k.t = (as_ - k.n * k.n.dot(as_)).normalized()
 	k.r = straal

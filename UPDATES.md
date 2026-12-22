@@ -48,6 +48,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Elke schram is weer te repareren (Victor, met Claude)
+- **Oorzaak:** `test_klussen` faalde soms in de bouw. Zat een schram op de onderrand van het gele berghout, dan wees die plek schuin naar beneden. Van bovenaf keek je er dan van achteren tegenaan en deed het schuurpapier niets. Dat gold voor 12 van 300 gele schrammen bij x = -0,6. Rood, beige en de schouw hadden er geen last van.
+- **Nu:** op de gele en beige rand werk je altijd recht van opzij, ook bij een schram door een klap. Zelf begonnen plekken deden dat al. Onbereikbare schrammen die al in je opgeslagen spel zaten, zijn nu ook te repareren.
+- **Nieuwe test:** `tests/test_schrammen.gd` (ongeveer 20 s) maakt 1500 schrammen (300 zaden, vijf situaties, vlet en schouw) en controleert of je er met je hand bij kunt. Draait ook in de bouw.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `klus_plek.gd` (`maak`), `boot_schade.gd` (`begin_plek`), `.github/workflows/release.yml`; nieuw `tests/test_schrammen.gd`.
+- **Getest:** `test_schrammen` (rood op de oude code, nu groen), `test_klussen` met vijf verschillende zaden, `test_botenloods`, `test_helling`, `test_loods`, `test_vloot`, `test_vlet_dek`, `test_schouw_haven` en `test_sail` (43/43) groen. Niet met de hand gespeeld en geen beelden bekeken.
+- **Let op:** `test_klussen` kiest nog steeds elke keer een willekeurig zaad en drukt dat af; naspelen kan met `-- --zaad=123`.
+
 ### 2026-12-22 — Probeer-zelf modus (uitleg & onderbalk weg, 1–5 sterren + WSA 1–4) & M11/M12/M14 opnieuw geijkt
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

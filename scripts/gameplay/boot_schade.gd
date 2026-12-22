@@ -447,10 +447,7 @@ func begin_plek(h: Dictionary) -> String:
 	for k in plekken:
 		if k.p.distance_to(op) < BIJ_ELKAAR:
 			return "Net ernaast: werk op de plek die al open ligt."
-	var n: Vector3 = h["normaal"]
-	if h["zone"] != "rood":      # ronde randen: recht van opzij werken
-		n = Vector3(n.x, 0.0, n.z) if Vector2(n.x, n.z).length() > 0.2 else Vector3(0.0, 0.0, signf(op.z))
-	var k := KlusPlek.maak(h["zone"], op, n, ZELF_R, _rng.randi() % 100000)
+	var k := KlusPlek.maak(h["zone"], op, h["normaal"], ZELF_R, _rng.randi() % 100000)
 	k.gaaf = true
 	if not _toon(k):
 		return "Hier kun je niet goed bij. Probeer het iets verderop."
