@@ -34,6 +34,7 @@ var world_builder: WorldBuilder
 var effects: SprayAndStreaks
 var audio_sys: SailingAudio
 var detector: ManoeuvreDetector
+var _schoot_loop := SchootLoop.new()
 var autopilot: DemoAutopilot
 var coach: InstructorCoach
 var target_props: CourseProps
@@ -495,8 +496,9 @@ func _process_practice_input(dt: float) -> void:
 
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
+	var vlot := _schoot_loop.factor(phys.boom, env.wind_from - phys.get_compass_heading(), dt)   # na een gijp
 	if Toetsen.ingedrukt("groot_vier"):
-		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
+		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * SchootLoop.TEMPO * vlot, 0.0, 1.0)
 	input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
 	input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.45 * Pad.rem, 0.0, 1.0)
 	if Toetsen.ingedrukt("fok_aan"):

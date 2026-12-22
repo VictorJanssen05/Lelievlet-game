@@ -49,6 +49,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Na een gijp vlotter vieren (Victor, met Claude)
+- Net na een gijp loopt de grootschoot 6 seconden lang 3x zo snel uit als je hem viert (S). Zo gaat het zeil vlot van het midden naar buiten. Daarbuiten blijft het tempo gelijk, om fijn te kunnen trimmen. Je viert nog steeds zelf.
+- **Gemeten:** van het midden tot 60 graden uit in 0,7 s, dat was 1,9 s. De schoot hield het zeil tegen, niet de wind; de fysica is hiervoor niet veranderd.
+- Geldt bij zeilen en bij *Probeer zelf* in het Manoeuvre-Lab, niet voor de voorbeelden en de stuurautomaten.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/input/schoot_loop.gd`, `tests/test_schoot_loop.gd` (ook in de bouw); gewijzigd `scripts/main.gd`, `scripts/academy/manoeuvre_lab.gd`, `.github/workflows/release.yml`.
+- **Getest (headless):** groen: `test_schoot_loop`, `test_sail`, `test_manoeuvres`, `test_manoeuvre_clearance`, `test_manoeuvre_lab`, `test_instructor_coach`, `test_pad`, `test_menu`, `test_walker`, `test_dock`, `test_boxpalen`, `test_net`. **Niet getest:** met de hand gevaren.
+- **Aandachtspunt:** tempo en duur staan bovenaan `schoot_loop.gd` (`NA_GIJP`, `NA_GIJP_S`).
+
 ### 2026-12-22 — Gijpen klopt weer: zeilkracht de goede kant op als de wind van achter op het zeil komt (Victor, met Claude)
 - **Probleem:** in `test_manoeuvres` faalden vier controles (gijp, klapgijp, opstoppen, rechtdoor met vlagen). Die test zit niet in de bouw, dus het viel niet op.
 - **Fout in de fysica (`sail_vlm.gd`):** stroomt de wind van het achterlijk naar het voorlijk (net na de gijp, giek nog aan de oude kant), dan duwde de berekende kracht het zeil naar de wind toe. Met de schoot binnen sprong de giek daardoor terug naar loef. Nu telt in die stroming alleen de losgelaten stroming, en die duwt altijd van de wind af.

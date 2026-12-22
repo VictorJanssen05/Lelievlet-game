@@ -70,6 +70,7 @@ jobs:
           godot --headless --path . --script res://tests/test_vlet_dek.gd
           godot --headless --path . --script res://tests/test_schijnbare_wind.gd
           godot --headless --path . --script res://tests/test_roer_pompen.gd
+          godot --headless --path . --script res://tests/test_schoot_loop.gd
           godot --headless --path . --script res://tests/test_naamfilter.gd
           godot --headless --path . --script res://tests/test_profiel.gd
           godot --headless --path . --script res://tests/test_schade.gd
