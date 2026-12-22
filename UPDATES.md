@@ -60,6 +60,17 @@
 - **Getest (headless):** groen: `test_manoeuvres` 33/33, `test_sail`, `test_manoeuvre_clearance`, `test_manoeuvre_lab`, `test_physics4`, `test_force_centres`, `test_vlm_solver_guards`, `test_weather_helm`, `test_strijken`, `test_roer_pompen`, `test_schouw`, `test_dock`, `test_course`, `test_fok_kant`, `test_explain` en `test_net` (los gedraaid; naast drie andere tests ging hij één keer fout, hij loopt in echte tijd). `test_tier1` (1 fout) en `test_tier2` (9) falen op `main` even vaak. **Niet getest:** met de hand gevaren of met beeld.
 - **Let op:** gaat de boeg bij opstoppen net door de wind, dan meldt `ManoeuvreDetector` een overstag in plaats van opstoppen. Dat is niet veranderd.
 
+### 2026-12-22 — Boxpalen zijn nu botsbaar
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Boxpalen als obstakels (`scripts/world/maasgroep_site.gd`, `scripts/world/harbour_details.gd`):** `MaasgroepSite.PAAL_R` (`0,11 m`) en `MaasgroepSite.box_paal(b, alle)` zijn nu één bron van waarheid voor zowel het 3D-beeld als de botsingen in `MaasgroepSite.obstacles()`. De paal tussen de Orion (`box 9`) en de bredere Poseidon (`box 10`, schouw) is gecentreerd in het water tussen beide boten (`d = 31,10` i.p.v. `31,30`) zodat hij de bakboordzijde van de Poseidon niet meer raakt.
+  - **Rompcontour tegen ronde palen (`scripts/core/boat_physics.gd`):** nieuw `_paal_hull_hit()` test alle randen van de gesloten `hull_outline` tegen puntobstakels (`a == b`), zodat een smalle boxpaal niet tussen twee hoekpunten door glipt en ook netjes naar buiten duwt als hij ooit binnen de rompcontour terechtkomt. Gekoppeld aan `SchadeMeter` (`meter.contact`) zodat een botsing met een boxpaal ook houtschade registreert.
+  - **Tests:** nieuwe headless test [`tests/test_boxpalen.gd`](tests/test_boxpalen.gd) (27 checks: alle 15 boxpalen in `obstacles()`, speling t.o.v. alle boten, boegbotsing en dwarsbotsing precies tussen twee contourpunten). In `tests/test_vloot.gd` draait `_wegvaren` nu windstil met recht roer en koershouden, omdat de brede schouw anders met 4 Bft zijwind blind tegen de nieuwe boxpaal van de Orion duwde.
+- **Werkpakket:** buiten de WP's (havenbotsingen).
+- **Gewijzigde / nieuwe bestanden:** `scripts/world/maasgroep_site.gd`, `scripts/world/harbour_details.gd`, `scripts/core/boat_physics.gd`, `tests/test_vloot.gd`, `tests/test_boxpalen.gd`, `UPDATES.md`.
+- **Getest:** `test_boxpalen.gd` (**0 fouten**), `test_sail.gd` (**43/43**), `test_kade.gd` (**0 fouten**), `test_dock.gd` (**38/38**), `test_vloot.gd` (**0 fouten**), `test_schade.gd` (**0 fouten**). **Nog niet** handmatig in de 3D-editor nagevaren (ook `schouw` gebruikt voor de boeg nog zijn capsule-benadering zonder `contour`).
+- **Aandachtspunten:** `data/schouw_physics.json` heeft geen `contour`, dus een lelieschouw botst met zijn capsule (`half_breed = 1,10 m`). Voor de Poseidon betekent dat `0,09 m` speling aan beide kanten bij het verlaten van de box.
+
 ### 2026-12-22 — Publiceren gooit de download niet meer eerst weg
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (bouwen en downloaden)
