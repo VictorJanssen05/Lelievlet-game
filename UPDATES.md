@@ -48,6 +48,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Op de vletten staan en lopen (Casper, met Claude)
+- **Vrij rondzeilen:** je loopt nu van de steiger zo een vlet in: achterdek, doften, vlonders en voordek zijn echte vloeren op de hoogte van het 3D-model. Je deint met de boot mee, de mast houdt je tegen en over de rand val je in het water. Enter blijft instappen om te varen, ook als je al in de boot staat.
+- **Welke boten:** alle negen vletten aan onze steiger, je eigen boot als hij afgemeerd ligt, en de blauwe vletten van Stella Maris (daar kun je alleen op staan). Niet op de kar of in de loods.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/gameplay/vlet_dek.gd`, `data/vlet_dek.json` (gemaakt door `tools/maak_vlet_dek.gd`), `tests/test_vlet_dek.gd` (ook in de build); gewijzigd `walker.gd`, `main.gd`.
+- **Getest:** `test_vlet_dek` (nieuw: alle negen op, over en af gelopen), `test_vloot`, `test_walker`, `test_kade`, `test_helling`, `test_botenloods`, `test_loods`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_pad`, `test_wrikken` en `test_sail` groen. Eén beeld bekeken zonder videokaart; nog niet met de hand gespeeld.
+- **Let op:** verandert het 3D-model van de vlet, draai dan `tools/maak_vlet_dek.gd` opnieuw. Je gewicht laat de boot nog niet hellen, en je bukt niet onder de giek door. Zwemmers tegen boten hoort bij een andere taak.
+
 ### 2026-12-22 — Tegels waar de ARM-24 staat (Casper, met Claude)
 - **Wat:** het houten vlak tussen de botenhelling en de steiger is weg; daar liggen nu dezelfde tegels als voor de loodsen. De houten rand langs het water en de steigers zijn gelijk gebleven.
 - **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/terrein/terrein.gd`, `tools/kiek_terrein.gd` (nieuwe plek `arm24`).
