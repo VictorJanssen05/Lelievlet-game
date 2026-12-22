@@ -48,6 +48,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-22 — Actiewiel voor de controller (L3 vasthouden)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (besturing)
+- **Wat is er veranderd:**
+  - Er waren te weinig knoppen op de controller. Houd aan boord **L3** vast: er komt een keuzewiel. Wijs aan met de rechterstick, laat L3 los = doen. A = doen en open houden, B = sluiten. Je vaart en stuurt gewoon door.
+  - RB / LB of pijltjes rechts / links = volgend of vorig blad. In de vlet: *Zeilen* (losgooien, zeilen hijsen en strijken, fok over, zwaard, wrikken, hozen), *Trim en bemanning* (met LT / RT instellen), *Uitleg en meten* (grafieken, meetgegevens, druk, luchtstroom, pijlen) en *Camera en wind*.
+  - Op de Thor en de Avontuur: motor, trossen, neutraal, hoorn, sleep of stuurhut, stuurwiel loslaten. In de RIB: motor trimmen, uitstappen, opruimen.
+  - "Wrikken" strijkt in één keer de zeilen en gooit los. L3 kort indrukken blijft "vanzelf uitzitten".
+  - Tips en uitlegregels die bij de controller nog toetsen noemden (7, 8, 9, E, L) noemen nu het wiel. Meldingen zijn aan het stuur van de Thor en de Avontuur nu ook te zien na een keuze in het wiel.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/input/actiewiel.gd`, `scripts/input/wiel_bladen.gd`, `tests/test_actiewiel.gd`; aangepast `scripts/input/pad_controller.gd`, `pad.gd`, `pad_lagen.gd`, `scripts/ui/hud_controller.gd`, `scripts/gameplay/thor_mode.gd`, `wachtschip_mode.gd`, `SPELEN.txt`, `.github/workflows/release.yml`.
+- **Getest:** headless met een nagebootste controller, groen: `test_actiewiel`, `test_pad`, `test_sail`, `test_menu`, `test_instellingen`, `test_strijken`, `test_wrikken`, `test_explain`, `test_thor`, `test_avontuur_varen`. Het wiel is los op een schermafbeelding bekeken. Nog niet met een echte controller gevaren, en het wiel is niet geprobeerd bij Samen zeilen.
+- **Let op voor teamgenoten:** een nieuwe toets voor de boot? Zet hem ook in `WielBladen`, dan is hij met de controller te bedienen. Roeien zit nog niet in het spel, dus ook niet in het wiel. In het Manoeuvre-Lab is er nog geen wiel.
+
 ### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
 - **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
 - **Werkpakket:** buiten de WP's.

@@ -380,6 +380,9 @@ func _update_hud() -> void:
 	var roer_s := "midden" if absf(roer) < 1.0 else "%d° %s" % [int(absf(roer)), "SB" if roer > 0.0 else "BB"]
 	var motor := "%d tpm" % int(round(ship.rpm / 10.0) * 10.0) if ship.running else "motor uit"
 	_info.text = "%s  ·  handel %s  ·  roer %s  ·  %.1f km/u  ·  koers %03d°%s" % [motor, handel_tekst(), roer_s, ship.speed * 3.6, int(ship.compass_deg()), "  ·  VAST" if moored else ""]
+	if Pad.actief:
+		_hint.text = "%s/%s handel · linkerstick stuurwiel · %s vasthouden: motor, trossen, stuurhut, hoorn · %s stuurwiel loslaten" % [Pad.TRIGGER_R, Pad.TRIGGER_L, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_X].map(Pad.naam)
+		return
 	_hint.text = "%s/%s handel · %s neutraal · %s/%s stuurwiel · %s motor · %s trossen · %s stuurhut omhoog/omlaag · %s hoorn · %s camera · %s uitstappen" % ["schip_vooruit", "schip_achteruit", "schip_neutraal", "schip_bb", "schip_sb", "schip_motor", "schip_trossen", "schip_stuurhut", "schip_hoorn", "camera", "instappen"].map(Toetsen.naam)
 
 

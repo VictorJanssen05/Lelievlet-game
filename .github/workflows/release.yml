@@ -49,6 +49,7 @@ jobs:
           godot --headless --path . --script res://tests/test_eigengolf.gd
           godot --headless --path . --script res://tests/test_wrikken.gd
           godot --headless --path . --script res://tests/test_pad.gd
+          godot --headless --path . --script res://tests/test_actiewiel.gd
           godot --headless --path . --script res://tests/test_instellingen.gd
           godot --headless --path . --script res://tests/test_beeld.gd
           godot --headless --path . --script res://tests/test_rekendraad.gd
