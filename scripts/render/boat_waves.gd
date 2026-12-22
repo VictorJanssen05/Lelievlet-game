@@ -48,6 +48,8 @@ var _pmat: ShaderMaterial
 var _track_img: Image
 var _track_tex: ImageTexture
 var _ring := 0
+var _rib_vorig := Vector3.ZERO
+var _rib_t := -1.0
 var _t_emit := -1.0
 var _slot_id: Array = []         # boat id per slot, "" = free
 var _slot_press: Array = []      # Array[Vector3] per slot: current sources (x, z, V)
@@ -152,6 +154,8 @@ func clear() -> void:
 	_track_tex.update(_track_img)
 	_slot_id.fill("")
 	_t_emit = -1.0
+	_t_veld = -1.0
+	_rib_t = -1.0
 	felt.fill(0.0)
 	_profile.clear()
 	_t_last = -1.0
@@ -246,6 +250,9 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 			_slot_id[s] = ""
 			_fill_slot(s, [], Vector2.ZERO, t)
 			dirty = true
+	var rib: bool = want.get("self", {}).get("rib", false)
+	if not rib:
+		_rib_t = -1.0
 	var fresh := _t_emit < 0.0 or t < _t_emit
 	if fresh:
 		_t_emit = t
@@ -273,12 +280,30 @@ func update(t: float, center: Vector2, boats: Array, points: PackedVector2Array)
 		if fresh or added or jumped or prev.is_empty() != b.press.is_empty():
 			dirty = true
 			_fill_slot(s, b["press"], b["vel"], t)
+			if rib and s == 0:
+				_rib_vorig = drukpunt(b.press)
+				_rib_t = t
 		_slot_press[s] = b["press"]
 
 	while t - _t_emit >= EMIT_DT:
 		_t_emit += EMIT_DT
 		for s in range(SLOTS):
 			var press: Array = _slot_press[s] if _slot_id[s] != "" else []
+			if rib and s == 0:
+				# Bij 14 m/s is 0,2 s bijna drie meter. Verdeel dezelfde geïntegreerde
+				# druk over zeven tijdstippen langs de baan van het drukmiddelpunt.
+				var nu := drukpunt(press)
+				var f := clampf((_t_emit - _rib_t) / maxf(t - _rib_t, 0.00001), 0.0, 1.0)
+				var eind := _rib_vorig.lerp(nu, f)
+				var snel: bool = want["self"].vel.length() * EMIT_DT > 0.9
+				if snel:
+					for j in SOURCES:
+						var c := rib_impuls(_rib_vorig, eind, _t_emit, j)
+						_track_img.set_pixel(j * keep + _ring, 0, c)
+				_rib_vorig = eind
+				_rib_t = _t_emit
+				if snel:
+					continue
 			for j in range(SOURCES):
 				var c := Color(0, 0, 0, 0)
 				if j < press.size():
@@ -442,3 +467,18 @@ func height_at(p: Vector2, t: float, green: PackedFloat32Array) -> float:
 		for src in _slot_press[s]:
 			eta += src.z * exp(-p.distance_squared_to(Vector2(src.x, src.y)) / k4) / (PI * k4)
 	return eta
+
+
+static func drukpunt(bronnen: Array) -> Vector3:
+	var som := Vector3.ZERO
+	for b: Vector3 in bronnen:
+		som += Vector3(b.x * b.z, b.y * b.z, b.z)
+	if som.z <= 1e-8:
+		return Vector3(bronnen[0].x, bronnen[0].y, 0.0)
+	return Vector3(som.x / som.z, som.y / som.z, som.z)
+
+
+static func rib_impuls(van: Vector3, naar: Vector3, t: float, j: int) -> Color:
+	var f := (j + 0.5) / SOURCES
+	var q := van.lerp(naar, f)
+	return Color(q.x, q.y, t - (1.0 - f) * EMIT_DT, q.z * EMIT_DT / SOURCES)

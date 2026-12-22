@@ -10,6 +10,7 @@ const LAAG_ZON := 1 << 18          # de zon met schaduwen: voor alle camera's be
 const LAAG_SPIEGELZON := 1 << 19   # dezelfde zon zonder schaduwen: alleen voor de spiegelcamera
 const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
+var _rib_actief := false
 var boeg_golf := BoegGolf.new()   # the V behind the boats
 var _golf_t := 0.0
 var env: EnvState
@@ -322,7 +323,10 @@ func volg_zon(zon: DirectionalLight3D) -> void:
 
 
 ## Call after all boats have been placed for this frame (world_builder.update_world).
-func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null) -> void:
+func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null, rib: RibPhysics = null) -> void:
+	if _rib_actief != (rib != null):
+		clear_wake()
+		_rib_actief = rib != null
 	_sync_hulls(cam_pos)
 
 	# Sync real-time planar reflection camera (mirrored across water plane y = 0)
@@ -360,7 +364,16 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 
 	# The V: bow positions of this frame; the other boats came in with update_boat_waves
 	_golf_t += dt
-	boeg_golf.volg("self", Vector2(boat_pos.x, boat_pos.z), boat_dir_xz.normalized(), maxf(boat_speed, 0.0), _golf_t)
+	var midden := Vector2(boat_pos.x, boat_pos.z)
+	var schroef := midden - boat_dir_xz * 2.4
+	var sterkte := clampf(boat_speed / 2.5, 0.0, 1.0)
+	if rib != null:
+		boeg_golf.volg("self", rib.golfstart(boat_dir_xz), boat_dir_xz, boat_speed, _golf_t, 0.0)
+		var p := rib.get_transform() * RibPhysics.SCHROEF
+		schroef = Vector2(p.x, p.z)
+		sterkte = sqrt(clampf(absf(rib.thrust) / RibPhysics.T_STATIC, 0.0, 1.0))
+	else:
+		boeg_golf.volg("self", midden, boat_dir_xz.normalized(), maxf(boat_speed, 0.0), _golf_t)
 	boeg_golf.zet([mat_inner, mat_outer])
 
 	# Update wake trail
@@ -370,10 +383,10 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 	if wake_timer > 0.3:
 		wake_timer = 0.0
 		wake.push_front({
-			"x": boat_pos.x - boat_dir_xz.x * 2.4,
-			"z": boat_pos.z - boat_dir_xz.y * 2.4,
+			"x": schroef.x,
+			"z": schroef.y,
 			"age": 0.0,
-			"s": clampf(boat_speed / 2.5, 0.0, 1.0),
+			"s": sterkte,
 		})
 		if wake.size() > WAKE_N:
 			wake.pop_back()
@@ -386,7 +399,9 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 			wu[i] = Vector4(float(w["x"]), float(w["z"]), float(w["age"]), float(w["s"]))
 		else:
 			wu[i] = Vector4.ZERO
-	if wake.size() > 0:
+	if rib != null:
+		wu[0] = Vector4(schroef.x, schroef.y, 0.0, sterkte)
+	elif wake.size() > 0:
 		wu[0] = Vector4(boat_pos.x - boat_dir_xz.x * 2.3, boat_pos.z - boat_dir_xz.y * 2.3, 0.0, float(wake[0]["s"]))
 
 	var bob_now := absf(boat_vy) * 2.0 + boat_ang_xz * 0.3
@@ -397,7 +412,7 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 	_paint.set_shader_parameter("u_sun_col", mat_inner.get_shader_parameter("u_sun_col"))
 	var wv := env.wind_vec()
 	var inner_v := Vector3(ix, iz, WATER_HALF)
-	var boat_v := Vector4(boat_pos.x, boat_pos.z, 0.0, boat_speed)
+	var boat_v := Vector4(boat_pos.x, boat_pos.z, 1.0 if rib != null else 0.0, boat_speed)
 
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_inner", inner_v)

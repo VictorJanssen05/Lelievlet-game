@@ -24,6 +24,8 @@ const RHO := 1000.0
 const G := 9.81
 
 # --- Boot (RIB 2,5 m, ~40 kg romp + 52 kg motor + benzine + 1 bestuurder) ---
+const SECTIES := 7
+const DWARS := 4
 const LENGTH := 2.5
 const BEAM := 1.5
 const MASS := 175.0
@@ -40,6 +42,7 @@ const D_MAX := 0.45               # m, maximale onderdompeling per punt (daarbov
 const AIR_CDA := 0.55             # m², Cd·A van boot + bestuurder
 const DYN_LIFT := 0.40            # lineaire planeerlift ∝ |v_t|·|v_n| (vlakke-plaat/Wagner)
 const CG_AFT := 0.30              # m, zwaartepunt achter het midden (motor + bestuurder achterin)
+const SCHROEF := Vector3(-LENGTH * 0.5 - 0.15 + CG_AFT, -0.42, 0.0)
 const LEG_AREA := 0.06            # m², zijvlak van de motorpoot/skeg (koersstabiliteit)
 const LOW_DRAG := 28.0            # N·s/m per m² nat oppervlak (golfmaken bij lage snelheid)
 const SUBSTEPS := 2
@@ -72,6 +75,8 @@ var steer := 0.0                  # -1 .. 1 (+ = boeg naar stuurboord)
 var trim := 0.0                   # 0 = motor ingetrimd, 1 = uitgetrimd (boeg omhoog)
 
 # Uitlezing
+# Per langssectie de eerste momenten in lokale coördinaten en F_y/(rho*g).
+var _druk := PackedVector4Array()
 var speed := 0.0                  # m/s over grond, horizontaal
 var airborne := false
 var air_time := 0.0
@@ -104,8 +109,9 @@ func _init() -> void:
 
 func _build_points() -> void:
 	_pts.clear(); _nrm.clear(); _area.clear()
-	var nx := 7
-	var nz := 4
+	var nx := SECTIES
+	var nz := DWARS
+	_druk.resize(nx)
 	var half_b := BEAM * 0.5 - 0.12
 	for i in nx:
 		var fx := (float(i) + 0.5) / float(nx)            # 0 = spiegel, 1 = boeg
@@ -132,6 +138,9 @@ func reset_state(x: float, z: float, compass_heading: float, y: float = 0.0) -> 
 	throttle = 0.0; steer = 0.0; _prev_throttle = 0.0; vent = 0.0; _leg_slip = 0.0
 	air_time = 0.0
 	airborne = false
+	_druk.fill(Vector4.ZERO)
+	speed = 0.0
+	thrust = 0.0
 
 
 func forward() -> Vector3:
@@ -161,6 +170,8 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	var torque := Vector3.ZERO
 	var t := env.sim_time
 	var wet := 0
+	var last := PackedVector4Array()
+	last.resize(SECTIES)
 	for i in _pts.size():
 		var rw := basis * _pts[i]
 		var pw := pos + rw
@@ -181,6 +192,10 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var vtl := vt.length()
 		if vn < 0.0:
 			f += n * (0.5 * RHO * a * CN * (-vn) * (-vn + DYN_LIFT * vtl))
+		# Reactie op het water, inclusief planeerlift. Geen motor- of luchtkracht.
+		var volume := maxf(f.y, 0.0) / (RHO * G)
+		var q := _pts[i]
+		last[floori(float(i) / DWARS)] += Vector4(q.x, q.y, q.z, 1.0) * volume
 		# wrijving langs de bodem + golfmaken bij lage snelheid
 		f -= vt * (0.5 * RHO * a * CF * vtl + a * LOW_DRAG)
 		# dwarsweerstand (boot-lokaal z)
@@ -191,10 +206,13 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		f.y -= (260.0 if v_pt.y < 0.0 else 30.0) * a * v_pt.y   # water zuigt niet
 		force += f
 		torque += rw.cross(f)
+	# Filter de pulserende puntlasten bij planeren in het bewegende bootstelsel.
+	for j in SECTIES:
+		_druk[j] = _druk[j].lerp(last[j], 1.0 - exp(-dt / 0.08)) if wet > 0 else Vector4.ZERO
 	wet_frac = float(wet) / float(_pts.size())
 
 	# Motor: schroef onder de spiegel
-	var prop_local := Vector3(-LENGTH * 0.5 - 0.15 + CG_AFT, -0.42, 0.0)
+	var prop_local := SCHROEF
 	var prop_w := pos + basis * prop_local
 	thrust = 0.0
 	var prop_depth := env.water_height(prop_w.x, prop_w.z, t) - prop_w.y
@@ -350,3 +368,27 @@ func _inv_inertia_world() -> Basis:
 ## Kapseisd? (te ver op zijn kant of ondersteboven)
 func is_capsized() -> bool:
 	return basis.y.y < 0.15
+
+
+## Drukmiddelpunt per sectie, in wereldcoördinaten. Houd lege secties op nul
+## zodat een sprong de oude golven niet uit de geschiedenis wist.
+func golfbronnen() -> Array[Vector3]:
+	var uit: Array[Vector3] = []
+	for m in _druk:
+		var w := pos
+		if m.w > 1e-8:
+			w += basis * (Vector3(m.x, m.y, m.z) / m.w)
+		uit.append(Vector3(w.x, w.z, m.w))
+	return uit
+
+
+## Voorste belaste sectie in de bewegingsrichting, ook bij achteruitvaren.
+func golfstart(richting: Vector2) -> Vector2:
+	var begin := Vector2(pos.x, pos.z)
+	var voor := -INF
+	for m in _druk:
+		if m.w < MASS / RHO * 0.01:
+			continue
+		var r := basis * (Vector3(m.x, m.y, m.z) / m.w)
+		voor = maxf(voor, Vector2(r.x, r.z).dot(richting))
+	return begin + richting * (voor + LENGTH / (2.0 * SECTIES)) if is_finite(voor) else begin

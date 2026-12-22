@@ -885,6 +885,7 @@ func _process(delta: float) -> void:
 	var boat_dir := Vector2(fwd.x, fwd.z)
 	if hull_in != null:
 		hull_in.update_bilge(grp.transform, phys.hydro.water_in_boat_kg)
+	var rib: RibPhysics = tender.rib if driving and not schip else null
 	var fx_pos := phys.pos
 	var fx_spd := float(last_out["speed"])
 	var fx_vy := phys.vy
@@ -894,12 +895,15 @@ func _process(delta: float) -> void:
 		if sm == thor:   # het kielzog rekent met de lengte van een vlet: schuif het naar de boeg van de Thor
 			fx_pos += Vector3(boat_dir.x, 0.0, boat_dir.y) * 0.9
 	elif driving:   # kielzog en spray van de RIB
-		var rf := tender.rib.basis.x
-		fx_pos = tender.rib.pos; boat_dir = Vector2(rf.x, rf.z).normalized(); fx_spd = tender.rib.speed; fx_vy = tender.rib.vel.y
+		fx_pos = rib.pos
+		boat_dir = Vector2(rib.vel.x, rib.vel.z).normalized() if rib.speed > 0.15 else Vector2(rib.basis.x.x, rib.basis.x.z).normalized()
+		fx_spd = 0.0 if rib.airborne else rib.speed
+		fx_vy = rib.vel.y
 	world_builder.player_fleet = {"x": phys.pos.x, "z": phys.pos.z, "yaw": phys.yaw}
 	world_builder.update_world(sim_t, dt)
-	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, absf(phys.p_roll) + absf(phys.q_pitch), dt, camera)
-	_update_boat_waves(dt, fx_pos, not schip and not driving)
+	var beweging := Vector2(rib.omega.x, rib.omega.z).length() if rib != null else absf(phys.p_roll) + absf(phys.q_pitch)
+	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, beweging, dt, camera, rib)
+	_update_boat_waves(dt, fx_pos, not schip and not driving, rib)
 	daylight.update(dt, env, water_sys)
 	boat_builder.set_sun_direction(daylight.direction)
 	sun_dir = daylight.direction
@@ -946,7 +950,7 @@ func _boot_spiegel(grp: Node3D) -> void:
 ## Boat waves: the player's boat and the nearest AI boats press on the water; the player's hull gets the
 ## heights of the waves at its 15 water samples back (a frame or two late), so it rides other boats'
 ## waves and its own old wake (scripts/render/boat_waves.gd).
-func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
+func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics = null) -> void:
 	var bw: BoatWaves = water_sys.boat_waves
 	if bw == null or not bw.on:
 		return
@@ -958,6 +962,9 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
 		var bow := xf.basis.x
 		boats.append({"id": "self", "press": bw.player_sources(xf, phys.hydro, dt), "vel": Vector2(vw.x, vw.z),
 			"pose": Vector3(xf.origin.x, xf.origin.z, atan2(bow.z, bow.x))})
+	elif rib != null:
+		boats.append({"id": "self", "press": rib.golfbronnen(), "vel": Vector2(rib.vel.x, rib.vel.z),
+			"rib": true, "pose": Vector3(rib.pos.x, rib.pos.z, atan2(rib.basis.x.z, rib.basis.x.x))})
 	var remote: Array = net_spel.golf_boten() if net_spel != null else []
 	var focus := Vector2(center.x, center.z)
 	var near := BoatWaves.nearby(remote, focus, bw.size_m)
@@ -971,10 +978,18 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool) -> void:
 		var tv := thor.ship.forward() * thor.ship.u + thor.ship.starboard() * thor.ship.v
 		near.append({"id": "thor", "xf": thor.node.transform, "vel": Vector2(tv.x, tv.z), "vol": 3.48, "lwl": ThorPhysics.LWL,
 			"d": thor.node.position.distance_to(center)})
+	# Na het uitstappen kan de RIB nog uitdrijven naast de vlet.
+	if rib == null and tender != null and tender.active:
+		var r := tender.rib
+		var afstand := r.pos.distance_to(center)
+		if afstand < 110.0:
+			near.append({"id": "rib", "press": r.golfbronnen(), "vel": Vector2(r.vel.x, r.vel.z), "d": afstand})
 	near.sort_custom(func(a, b): return a.d < b.d)
 	for k in range(mini(near.size(), BoatWaves.SLOTS - 1)):
 		var other: Dictionary = near[k]
-		boats.append({"id": other.id, "press": BoatWaves.generic_sources(other.xf, float(other.get("vol", 0.90)), float(other.get("lwl", 4.7))), "vel": other.vel})
+		var press: Array = other.press if other.has("press") else BoatWaves.generic_sources(
+			other.xf, float(other.get("vol", 0.90)), float(other.get("lwl", 4.7)))
+		boats.append({"id": other.id, "press": press, "vel": other.vel})
 	var pts := PackedVector2Array()
 	var basis := xf.basis
 	for i in range(15):

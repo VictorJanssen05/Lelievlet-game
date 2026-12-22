@@ -84,25 +84,30 @@ func _tube_y(x: float) -> float:
 	return TUBE_Y + 0.2 * f * f
 
 
-## kleurpatroon: blauw, schuine lichtgrijze baan, blauw, lichtgrijze boeg
-func _tube_col(ds: float, a: float) -> Color:
-	var e := ds + 0.2 * sin(a)
-	if (e > 0.62 and e < 0.92) or e > 1.42:
-		return LIGHT
-	return NAVY
+enum Afwerking { DOEK, GELCOAT, PROFIEL, RUBBER, KUNSTSTOF }
+
+
+func _oppervlak(c: Color, r: float, soort: Afwerking) -> ShaderMaterial:
+	var sleutel := "%s_%s_%s" % [c.to_html(), r, soort]
+	if not _mats.has(sleutel):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/rib.gdshader")
+		m.set_shader_parameter("tint", c)
+		m.set_shader_parameter("bow_color", LIGHT)
+		m.set_shader_parameter("dry_roughness", r)
+		m.set_shader_parameter("finish", soort)
+		_mats[sleutel] = m
+	return _mats[sleutel]
 
 
 func _build_tubes() -> void:
-	# tube in twee delen (blauw en lichtgrijs) met scherpe randen tussen de banen
-	var parts := _sweep_split(TUBE_R, 44)
-	_mi(parts[0], _mat(NAVY, 0.45))
-	_mi(parts[1], _mat(LIGHT, 0.5))
+	_mi(_sweep(TUBE_R, -PI, PI, 44), _oppervlak(NAVY, 0.48, Afwerking.DOEK))
 	# dun geel lijntje + geribbelde grijze schuurlijst onderlangs
 	_mi(_sweep(TUBE_R + 0.004, -0.42, -0.34, 1), _mat(YELLOW, 0.4))
-	_mi(_sweep(TUBE_R + 0.006, -1.0, -0.44, 4), _mat(STRAKE, 0.6))
+	_mi(_sweep(TUBE_R + 0.006, -1.0, -0.44, 4), _oppervlak(STRAKE, 0.64, Afwerking.RUBBER))
 	for k in 3:
 		var a := -0.52 - 0.17 * float(k)
-		_mi(_sweep(TUBE_R + 0.016, a - 0.035, a + 0.035, 2), _mat(STRAKE.lightened(0.12), 0.55))
+		_mi(_sweep(TUBE_R + 0.016, a - 0.035, a + 0.035, 2), _oppervlak(STRAKE.lightened(0.12), 0.55, Afwerking.RUBBER))
 	# kegelvormige uiteinden achter (blauw)
 	for zs in [-1.0, 1.0]:
 		var c := MeshInstance3D.new()
@@ -110,7 +115,7 @@ func _build_tubes() -> void:
 		cm.top_radius = TUBE_R * 0.55; cm.bottom_radius = TUBE_R; cm.height = 0.12
 		cm.radial_segments = 20
 		c.mesh = cm
-		c.material_override = _mat(NAVY, 0.5)
+		c.material_override = _oppervlak(NAVY, 0.5, Afwerking.KUNSTSTOF)
 		c.rotation.z = PI * 0.5
 		c.position = Vector3(STERN_X - 0.06, TUBE_Y, TUBE_Z * zs)
 		root.add_child(c)
@@ -118,7 +123,7 @@ func _build_tubes() -> void:
 		var sm := SphereMesh.new()
 		sm.radius = TUBE_R * 0.55; sm.height = TUBE_R * 1.1
 		cap.mesh = sm
-		cap.material_override = _mat(NAVY, 0.5)
+		cap.material_override = _oppervlak(NAVY, 0.5, Afwerking.KUNSTSTOF)
 		cap.position = Vector3(STERN_X - 0.12, TUBE_Y, TUBE_Z * zs)
 		cap.scale = Vector3(0.5, 1.0, 1.0)
 		root.add_child(cap)
@@ -180,9 +185,9 @@ func _build_hull() -> void:
 		for k in tri:
 			st.add_vertex(s0[k])
 	st.generate_normals()
-	_mi(st.commit(), _mat(Color(0.82, 0.83, 0.84), 0.35))
+	_mi(st.commit(), _oppervlak(Color(0.82, 0.83, 0.84), 0.28, Afwerking.GELCOAT))
 	# witte spiegel met motorplank en hoekknieën
-	var white := _mat(Color(0.93, 0.93, 0.92), 0.4)
+	var white := _oppervlak(Color(0.93, 0.93, 0.92), 0.32, Afwerking.GELCOAT)
 	_box(Vector3(0.05, 0.44, 0.98), Vector3(TRANSOM_X, 0.14, 0.0), white)
 	_box(Vector3(0.07, 0.12, 0.34), Vector3(TRANSOM_X + 0.005, 0.33, 0.0), _mat(Color(0.75, 0.75, 0.74), 0.6))
 	for zs in [-1.0, 1.0]:
@@ -192,8 +197,8 @@ func _build_hull() -> void:
 
 
 func _build_floor() -> void:
-	var floor_c := _mat(Color(0.86, 0.87, 0.87), 0.45)
-	var grip := _mat(Color(0.55, 0.57, 0.6), 0.95)
+	var floor_c := _oppervlak(Color(0.86, 0.87, 0.87), 0.34, Afwerking.GELCOAT)
+	var grip := _oppervlak(Color(0.55, 0.57, 0.6), 0.76, Afwerking.PROFIEL)
 	var white := _mat(Color(0.95, 0.95, 0.95), 0.5)
 	_box(Vector3(1.55, 0.03, 0.66), Vector3(-0.17, DECK_Y, 0.0), floor_c)
 	# antislip: groot middenpaneel + twee stroken, met witte randen ertussen
@@ -248,7 +253,7 @@ func _build_fittings() -> void:
 	var tip := _path.size() / 2
 	_on_tube(tip, -0.15, Vector3(0.26, 0.05, 0.07), white, 0.012)
 	for side in [-1, 1]:
-		_on_tube(tip + side * 9, 1.25, Vector3(0.2, 0.004, 0.16), _mat(NAVY, 0.5), 0.0)
+		_on_tube(tip + side * 9, 1.25, Vector3(0.2, 0.004, 0.16), _oppervlak(NAVY, 0.5, Afwerking.KUNSTSTOF), 0.0)
 		_on_tube(tip + side * 9, 1.25, Vector3(0.12, 0.03, 0.035), strap, 0.004)
 	# voorlijn: bruin touw door de handgrepen
 	var rope := _mat(Color(0.5, 0.4, 0.28), 0.9)
@@ -275,7 +280,7 @@ func _rod(a: Vector3, b: Vector3, r: float, mat: Material, parent: Node3D = null
 
 # ================================================================== tank
 func _build_tank() -> void:
-	var red := _mat(Color(0.86, 0.12, 0.08), 0.45)
+	var red := _oppervlak(Color(0.86, 0.12, 0.08), 0.46, Afwerking.KUNSTSTOF)
 	var black := _mat(Color(0.05, 0.05, 0.05), 0.5)
 	var tp := Vector3(-0.66, DECK_Y + 0.13, 0.12)
 	_box(Vector3(0.38, 0.22, 0.25), tp, red)
@@ -328,23 +333,6 @@ func pose(steer_ang: float, trim_ang: float, rpm: float, dt: float) -> void:
 # ================================================================== helpers
 ## buis langs het tube-pad; a0..a1 = deel van de omtrek (0 = buitenkant horizontaal, + = omhoog)
 ## hele tube-omtrek, per vlakje naar kleur verdeeld: [blauw, lichtgrijs]
-func _sweep_split(r: float, seg: int) -> Array:
-	var sts := [SurfaceTool.new(), SurfaceTool.new()]
-	for st: SurfaceTool in sts:
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := _rings(r, -PI, PI, seg)
-	for i in rings.size() - 1:
-		var ds := (float(_path_s[i]) + float(_path_s[i + 1])) * 0.5
-		for k in seg:
-			var a := lerpf(-PI, PI, (float(k) + 0.5) / seg)
-			var st: SurfaceTool = sts[1] if _tube_col(ds, a) == LIGHT else sts[0]
-			var q := [rings[i][k], rings[i + 1][k], rings[i + 1][k + 1], rings[i][k + 1]]
-			for idx in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(q[idx][1])
-				st.add_vertex(q[idx][0])
-	return [sts[0].commit(), sts[1].commit()]
-
-
 func _rings(r: float, a0: float, a1: float, seg: int) -> Array:
 	var rings: Array = []
 	for i in _path.size():
@@ -356,7 +344,7 @@ func _rings(r: float, a0: float, a1: float, seg: int) -> Array:
 		for k in seg + 1:
 			var a := lerpf(a0, a1, float(k) / seg)
 			var n := s * cos(a) + u * sin(a)
-			ring.append([p + n * r, n])
+			ring.append([p + n * r, n, Vector2(_path_s[i], a * TUBE_R)])
 		rings.append(ring)
 	return rings
 
@@ -369,6 +357,7 @@ func _sweep(r: float, a0: float, a1: float, seg: int) -> ArrayMesh:
 		for k in seg:
 			var q := [rings[i][k], rings[i + 1][k], rings[i + 1][k + 1], rings[i][k + 1]]
 			for idx in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(q[idx][2])
 				st.set_normal(q[idx][1])
 				st.add_vertex(q[idx][0])
 	return st.commit()
