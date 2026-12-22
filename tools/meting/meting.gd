@@ -39,6 +39,8 @@ func _process(_d: float) -> void:
 	var m := get_tree().current_scene
 	if _stuur and m != null and m.get("camera") != null:
 		m.camera.global_transform = _xf
+		# het spel heeft water en spiegeling al voor zijn eigen camera gezet (op de steiger): opnieuw, voor deze plek
+		m.water_sys.update_water(_xf.origin, m.phys.pos, Vector2(1, 0), 0.0, 0.0, 0.0, 0.0, m.camera)
 
 
 func _balk(s: String) -> void:
@@ -78,8 +80,10 @@ func _meet() -> void:
 			regels.append("")
 			regels.append("%s   (laden %.1f s)" % [naam, (Time.get_ticks_msec() - t0) / 1000.0])
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-			Engine.max_fps = 0
+			Engine.max_fps = 60      # niet op volle kracht: de tijd per beeld zegt genoeg, en de computer blijft koel
 			var slechtst := INF
+			for c in get_tree().current_scene.find_children("*", "CanvasLayer", true, false):
+				c.visible = false
 			for p: Array in PLEKKEN:
 				_xf = Transform3D(Basis.IDENTITY, p[1]).looking_at(p[2], Vector3.UP)
 				_stuur = true
@@ -96,11 +100,14 @@ func _meet() -> void:
 					gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 					t = nu
 				var fps := tijden.size() * 1.0e6 / (t - begin)
+				var cpu := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 				slechtst = minf(slechtst, fps)
 				tijden.sort()
 				gpu.sort()
-				regels.append("  %-11s %4d fps   gewoon %.1f ms, traagste 5%% %.1f ms   videokaart %.1f ms   %.1f milj. driehoeken" % [p[0], roundi(fps), tijden[tijden.size() / 2],
-					tijden[int(tijden.size() * 0.95)], gpu[gpu.size() / 2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6])
+				regels.append("  %-11s %4d fps   gewoon %.1f ms, traagste 5%% %.1f ms   videokaart %.1f ms, processor %.1f ms   %.1f milj. driehoeken" % [p[0], roundi(fps), tijden[tijden.size() / 2],
+					tijden[int(tijden.size() * 0.95)], gpu[gpu.size() / 2], cpu, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6])
+			regels.append("  geheugen %d MB, videogeheugen %d MB, onderdelen %d" % [OS.get_static_memory_usage() / 1048576, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT)])
+			_bewaar()      # ook als de meting halverwege stopt
 			if not oud and slechtst < 20.0:
 				klaar = true
 	_stuur = false
@@ -112,13 +119,17 @@ func _meet() -> void:
 	var uit := "\n".join(regels)
 	DisplayServer.clipboard_set(uit)
 	print(uit)
-	var f := FileAccess.open(OS.get_executable_path().get_base_dir().path_join("meting.txt"), FileAccess.WRITE)
-	if f != null:
-		f.store_string(uit)
-		f.close()
+	_bewaar()
 	vlak.visible = true
 	tekst.add_theme_font_size_override("font_size", 14)
 	tekst.text = "KLAAR. De uitslag staat al op je klembord: plak hem in de chat met Ctrl+V.\n\n" + uit
 	knop.visible = true
 	if "--stop" in OS.get_cmdline_user_args():
 		get_tree().quit()
+
+
+func _bewaar() -> void:
+	var f := FileAccess.open(OS.get_executable_path().get_base_dir().path_join("meting.txt"), FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(regels))
+		f.close()
