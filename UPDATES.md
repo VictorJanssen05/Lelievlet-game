@@ -64,6 +64,7 @@
 - **Bestanden:** nieuw `scripts/gameplay/avontuur_lijnen.gd`; gewijzigd `wachtschip_mode.gd`, `wachtschip_physics.gd` (alleen `lijn_kracht` erbij), `avontuur_lopen.gd`, `toetsen.gd`, `harbour_details.gd` (oude vaste touwen weg), `tests/test_avontuur_varen.gd`.
 - **Getest:** `test_avontuur_varen` (nu ook: lijnen los/vast, afvaren op de voorspring, weer inhalen), `test_wachtschip`, `test_instellingen`, `test_vloot`, `test_walker`, `test_zwemmen`, `test_thor`, `test_kade`, `test_tender`, `test_vlet_dek`, `test_sail` groen. Parkoers- en oefeningentests bewust niet gedraaid (Caspers regel: alleen Vrij rondvaren testen). Beeld zonder videokaart bekeken.
 - **Let op:** lijnen bestaan alleen op de eigen ligplaats; elders maakt L het schip zoals vroeger in één keer vast.
+
 ### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
 - **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
 - **Werkpakket:** buiten de WP's.
@@ -71,6 +72,7 @@
 - **Bestanden:** `scripts/core/vloot.gd`, `tests/test_schouw_haven.gd`, `UPDATES.md`.
 - **Getest:** `test_vloot`, `test_schouw`, `test_schouw_haven` en `test_sail` groen; namen en nummers bekeken op een beeld van beide schouwen.
 - **Let op:** Njord en de vlet Draak hebben allebei nummer 95; herken een boot in code aan zijn index in `Vloot.BOTEN`, niet aan het nummer.
+
 ### 2026-12-22 — Klussen: één korrel kiezen, en houtwerk om te lakken (buiten de WP's)
 - **Door:** Casper (via Claude Code)
 - **Wat is er veranderd:**
@@ -82,9 +84,6 @@
 - **Bestanden:** nieuw `scripts/world/loods_hout.gd`; gewijzigd `klus_plek.gd`, `klus_mode.gd`, `klus_hud.gd`, `klus_spullen.gd`, `boot_schade.gd`, `loods_klussers.gd` (in `scripts/gameplay/`), `scripts/world/botenloods.gd`, `scripts/world/terrein/verfhoek.gd`, `shaders/schade_plek.gdshader`, `tests/test_klussen.gd`.
 - **Getest:** headless in Vrij rondzeilen (`test_klussen`, `test_schrammen`, `test_botenloods` en de andere loods-, vloot- en looptests) en met beeld bekeken. **Nog niet** met de hand gespeeld. Parkoers- en oefentests zijn op verzoek van Casper niet gedraaid.
 - **Aandachtspunten:** houtwerk telt in `BootSchade` mee als "boot" 100 en 101 (`LoodsHout.EERSTE`). Een nieuw stuk hout toevoegen kan in de lijstjes bovenin `loods_hout.gd`.
-
-### 2026-12-22 — Namen van de lelieschouwen (Casper, met Claude)
-- **De schouwen heten nu Poseidon (72), Neptunes (71) en Njord (95)**, met de naam op het boeisel en het nummer op het boeisel en in het zeil. "Schouw 71" en "Reserveschouw" zijn weg. Njord ligt op de kopse kant.
 
 ### 2026-12-22 — Roer: verplaatst water en pompkracht apart gemeten (Casper, met Claude)
 - **Vraag (Casper):** het roer mag alleen pompen als het beweegt, want alleen dan verplaatst het water. Plat vasthouden moet 0 geven.
