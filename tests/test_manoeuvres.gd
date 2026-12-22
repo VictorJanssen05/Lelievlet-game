@@ -74,8 +74,9 @@ func _run(name: String, segs: Array, opts: Dictionary = {}) -> Array:
 			var h_target := tw - deg_to_rad(twa_cmd)
 			var hdg := phys.get_compass_heading()
 			var err := wrapf(h_target - hdg, -PI, PI)
+			# phys.r > 0 = boeg naar bakboord (kompaskoers daalt), dus dempen is + r
 			err_i = clampf(err_i + err * DT, -0.6, 0.6)
-			var rud := clampf(err * 2.6 + err_i * 1.1 - phys.r * 1.4, -1.0, 1.0)
+			var rud := clampf(err * 2.6 + err_i * 1.1 + phys.r * 1.4, -1.0, 1.0)
 			if seg.has("rudder"):
 				rud = float(seg["rudder"])
 			inp["rudder"] = rud
@@ -149,7 +150,7 @@ func _init() -> void:
 		for i in 8 * 60:
 			var err := wrapf(deg_to_rad(WIND_FROM_DEG - c[0]) - phys.get_compass_heading(), -PI, PI)
 			err_i = clampf(err_i + err * DT, -0.6, 0.6)
-			phys.step({"rudder": clampf(err * 2.6 + err_i * 1.1 - phys.r * 1.4, -1.0, 1.0), "sheet": c[1], "jib_sheet": c[1], "jib_mode": "normal", "board": 1.0, "crew_count": 2, "auto_hike": true}, env, null, DT)
+			phys.step({"rudder": clampf(err * 2.6 + err_i * 1.1 + phys.r * 1.4, -1.0, 1.0), "sheet": c[1], "jib_sheet": c[1], "jib_mode": "normal", "board": 1.0, "crew_count": 2, "auto_hike": true}, env, null, DT)
 			env.sim_time += DT
 			det.update_from_physics(phys, env, DT)
 		_assert(det.koers == int(c[2]), "TWA %.0f° gevaren → %s" % [c[0], ManoeuvreDetector.koers_naam(det.koers)])
@@ -209,7 +210,8 @@ func _init() -> void:
 	var evk := _run("klapgijp", [
 		{"secs": 8.0, "twa": 120.0, "sheet": 0.7},
 		{"secs": 6.0, "twa": 160.0, "sheet": 0.7, "turn": 8.0},
-		{"secs": 8.0, "twa": -150.0, "sheet": 0.7, "turn": 20.0},
+		# De giek staat 58° uit: hij gaat pas over als de wind aan de andere kant van het zeil komt
+		{"secs": 10.0, "twa": -130.0, "sheet": 0.7, "turn": 20.0},
 	])
 	_assert(_count(evk, "klapgijp") == 1, "Klapgijp herkend bij gevierde grootschoot")
 	_assert(_count(evk, "gijp") == 0, "Klapgijp wordt niet als nette gijp gezien")
@@ -230,7 +232,8 @@ func _init() -> void:
 	print("-- 8. Opstoppen --")
 	var evs := _run("opstoppen", [
 		{"secs": 10.0, "twa": 70.0, "sheet": 0.3},
-		{"secs": 16.0, "twa": 0.0, "sheet": 1.0, "jib": 1.0, "turn": 25.0},
+		# Net niet door de wind: schiet de boeg er wel doorheen, dan telt het als (trage) overstag
+		{"secs": 16.0, "twa": 25.0, "sheet": 1.0, "jib": 1.0, "turn": 12.0},
 	])
 	_assert(_count(evs, "opstoppen") == 1, "In de wind schieten tot stilstand = opstoppen")
 
