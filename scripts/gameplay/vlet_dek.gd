@@ -50,7 +50,11 @@ func boten() -> Array:
 	if main.haven != null:
 		for l: Dictionary in main.haven.liggers:
 			uit.append(null if VlootHaven.in_loods(l) else l["group"])
-	return uit + main.world_builder.moored
+	uit += main.world_builder.moored
+	if main.net_spel != null:      # samen zeilen: ook bij een ander aan boord
+		for v: Dictionary in main.net_spel.vloot.values():
+			uit.append(v["groep"] if (v["groep"] as Node3D).visible and not bool(v.get("droog", false)) else null)
+	return uit
 
 
 func _boot_bij(x: float, z: float) -> int:

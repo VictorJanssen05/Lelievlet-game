@@ -12,6 +12,8 @@ signal mislukt(reden: String)       # verbinden lukte niet, of de verbinding is 
 signal spelers_anders
 signal wind_anders
 signal gemeld(tekst: String)        # korte boodschap van de server
+signal vloot_anders                 # een boot heeft een andere schipper of ligt ergens anders
+signal ligplaats(d: Dictionary)     # daar ligt je boot nu: {boot, moor, en bij de steiger ook wal}
 signal race_anders                  # nieuwe stand van de race (fase, baan, uitslag)
 
 const VOORSPRONG := 5.0             # stappen die onze bediening bij de server op voorraad wil hebben
@@ -62,6 +64,17 @@ var _op_thor := false               # wat we nu voorspellen: de Thor (true) of o
 ## RIB's: id -> [[tik, stand], ...] zoals bij de boten.
 var rib_standen := {}
 var _op_rib := false
+## Te voet en de haven (NetVoet, VlootHaven): NetVloot.bericht() van de server, de lopers, de botenkar en de Avontuur.
+var vloot := {}
+var loper_standen := {}
+var avontuur_standen: Array = []
+var kar := {}
+var _los_tik := 0
+var _golf_slag_rib := -1
+## Hoe onze eigen vlet ligt. NetVoet zet dit elk beeldje klaar: vast op {x, z, hdg}, of droog op de kar of in de loods.
+var moor := {}
+var droog := false
+var nr := 0                         # volgnummer van onze ligplaats; de server doet niets met meldingen over een oude
 var _resets := -1
 var _verleden := {}                 # tik -> stand van onszelf
 var _bediening := {}                # tik -> bytes
@@ -100,7 +113,7 @@ func verbind(naar: String, poort: int, naam: String, look: Dictionary, sleutel :
 		_enet = null
 		return false
 	adres = naar if poort == NetProtocol.POORT else "%s:%d" % [naar, poort]
-	_hallo = {"protocol": NetProtocol.VERSIE, "versie": NetProtocol.spelversie(), "naam": naam, "look": look, "sleutel": sleutel}
+	_hallo = {"protocol": NetProtocol.VERSIE, "versie": NetProtocol.spelversie(), "naam": naam, "look": look, "sleutel": sleutel, "boot": Vloot.gekozen()}
 	staat = Staat.VERBINDEN
 	_sinds = NetProtocol.nu_ms()
 	_enet.peer_connected.connect(func(_id: int) -> void:
@@ -200,6 +213,7 @@ func _bericht(b: PackedByteArray) -> void:
 			for id: int in standen.keys():
 				if not spelers.has(id):
 					standen.erase(id)
+					loper_standen.erase(id)
 					golven.vergeet("vlet%d" % id)
 					golven.vergeet("rib%d" % id)
 			spelers_anders.emit()
@@ -207,6 +221,22 @@ func _bericht(b: PackedByteArray) -> void:
 			_wind_straks = NetProtocol.lees(b)
 		NetProtocol.STAND:
 			_stand(b)
+		NetProtocol.LOS:
+			_los(b)
+		NetProtocol.VLOOT:
+			var d := NetProtocol.lees(b)
+			if d.has("liggers"):
+				vloot = d
+				vloot_anders.emit()
+		NetProtocol.LIGPLAATS:
+			var d := NetProtocol.lees(b)
+			if d.has("moor"):
+				nr = int(d["nr"])
+				moor = d["moor"]
+				droog = false
+				_resets = -1
+				ligplaats.emit(d)
+				vloot_anders.emit()
 		NetProtocol.RACE:
 			var d := NetProtocol.lees(b)
 			if not d.is_empty():
@@ -222,15 +252,6 @@ func _stand(b: PackedByteArray) -> void:
 	var eind := 6 + b.decode_u8(5) * NetProtocol.STAND_BYTES
 	if b.size() <= eind:
 		return
-	var ribs := {}
-	var n_rib := b.decode_u8(eind)
-	eind += 1
-	if b.size() <= eind + n_rib * NetProtocol.RIB_BYTES:
-		return
-	for i in n_rib:
-		var r := NetProtocol.lees_rib(b, eind)
-		ribs[r["id"]] = r
-		eind += NetProtocol.RIB_BYTES
 	var ts := {}
 	if b.decode_u8(eind) != 0:
 		ts = NetProtocol.lees_thor(b, eind + 1)
@@ -249,17 +270,28 @@ func _stand(b: PackedByteArray) -> void:
 		thor_standen.append([t, ts])
 		while thor_standen.size() > 30:
 			thor_standen.pop_front()
-		standen.erase(int(ts["stuurman"]))      # die heeft nu geen vlet op het water
-	for id: int in rib_standen.keys():
-		if not ribs.has(id):
-			rib_standen.erase(id)
-	for id: int in ribs:
-		standen.erase(id)
-		_erbij(rib_standen.get_or_add(id, []), t, ribs[id])
 	for i in b.decode_u8(5):
 		var s := NetProtocol.lees_stand(b, 6 + i * NetProtocol.STAND_BYTES)
 		_erbij(standen.get_or_add(s["id"], []), t, s)
 	_golfdrukken(t)
+
+
+## Het tweede bericht van dezelfde stap: de RIB's, de lopers, de botenkar en de Avontuur.
+func _los(b: PackedByteArray) -> void:
+	var d := NetProtocol.lees_los(b)
+	if d.is_empty() or int(d["tik"]) <= _los_tik:
+		return
+	var t: int = d["tik"]
+	_los_tik = t
+	for soort_: Array in [[rib_standen, d["ribs"]], [loper_standen, d["lopers"]]]:
+		for id: int in soort_[0].keys():
+			if not soort_[1].has(id):
+				soort_[0].erase(id)
+		for id: int in soort_[1]:
+			_erbij(soort_[0].get_or_add(id, []), t, soort_[1][id])
+	kar = d["kar"]
+	_erbij(avontuur_standen, t, d["avontuur"])
+	_ribdrukken(t)
 
 
 static func _erbij(rij: Array, t: int, s: Dictionary) -> void:
@@ -281,25 +313,40 @@ func _golfdrukken(t: int) -> void:
 	var terug := (t - tik0) * NetProtocol.TIK
 	for id: int in standen:
 		var rij: Array = standen[id]
-		if id == mijn_id or rij.is_empty() or rij[-1][0] != t:
+		if _zelf(id) or rij.is_empty() or rij[-1][0] != t:
 			continue
 		var s: Dictionary = rij[-1][1]
+		if bool(s["droog"]):
+			continue
 		var v := Vector2(cos(s["yaw"]), -sin(s["yaw"])) * float(s["u"]) - Vector2(sin(s["yaw"]), cos(s["yaw"])) * float(s["v"])
 		var xf := Transform3D(Basis(Vector3.UP, s["yaw"]) * Basis(Vector3.BACK, s["pitch"]) * Basis(Vector3.RIGHT, s["phi"]),
 			Vector3(float(s["x"]) - v.x * terug, s["y"], float(s["z"]) - v.y * terug))
-		golven.druk_vlet("vlet%d" % id, tik0, xf, v, s["phi"], s["massa"])
-	for id: int in rib_standen:
-		var s: Dictionary = rib_standen[id][-1][1]
-		if id == mijn_id:
-			continue
-		var xf := Transform3D(Basis(s["q"] as Quaternion), (s["pos"] as Vector3) - (s["vel"] as Vector3) * terug)
-		golven.druk_rib("rib%d" % id, tik0, RibPhysics.bronnen_uit(xf, s["druk"]), xf.origin, s["vel"], xf.basis.x)
+		golven.druk_vlet("vlet%d" % id, tik0, xf, v, s["phi"], s["massa"], soort_van(id))
 	if not thor_standen.is_empty() and not stuur_ik_thor() and not bool(thor_nu().get("vast", false)):
 		var th := _golf_thor
 		NetProtocol.zet_thor(th, thor_nu())
 		th.pos -= (th.forward() * th.u + th.starboard() * th.v) * terug
 		golven.druk_thor("thor", tik0, th)
 	golven.ruim(tik0)
+
+
+func _ribdrukken(t: int) -> void:
+	var slag := t / GolfSporen.DRUK_ELKE
+	if slag <= _golf_slag_rib and slag > _golf_slag_rib - 50:
+		return
+	_golf_slag_rib = slag
+	var tik0 := slag * GolfSporen.DRUK_ELKE
+	for id: int in rib_standen:
+		var s: Dictionary = rib_standen[id][-1][1]
+		if id == mijn_id and _op_rib:
+			continue
+		var xf := Transform3D(Basis(s["q"] as Quaternion), (s["pos"] as Vector3) - (s["vel"] as Vector3) * (t - tik0) * NetProtocol.TIK)
+		golven.druk_rib("rib%d" % id, tik0, RibPhysics.bronnen_uit(xf, s["druk"]), xf.origin, s["vel"], xf.basis.x)
+
+
+## Is dit de vlet die wij nu zelf vooruitrekenen?
+func _zelf(id: int) -> bool:
+	return id == mijn_id and not _op_thor and not _op_rib
 
 
 ## Onze eigen boot: zijn druk, en wat hij over 0,2 s van alle golven voelt. Op dezelfde stappen als de server.
@@ -310,9 +357,9 @@ func _golven_eigen(phys: BoatPhysics, thor: ThorPhysics, rib: RibPhysics) -> voi
 		golven.voel_rib("ik", tik, rib)
 	elif _op_thor:
 		golven.voel_thor("ik", tik, thor)
-	else:
+	elif not droog:
 		var v := phys.get_world_velocity()
-		golven.druk_vlet("ik", tik, phys.get_boat_transform(), Vector2(v.x, v.z), phys.phi, phys.hydro.total_mass)
+		golven.druk_vlet("ik", tik, phys.get_boat_transform(), Vector2(v.x, v.z), phys.phi, phys.hydro.total_mass, phys.soort)
 		golven.voel_vlet("ik", tik, phys)
 
 
@@ -347,9 +394,66 @@ func vraag_thor(aan: bool) -> void:
 	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "thor", "aan": aan}))
 
 
-## Overstappen in de RIB of terug in de vlet.
-func vraag_rib(aan: bool) -> void:
-	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "rib", "aan": aan}))
+## De RIB: "in" (instappen; heb je er geen, dan komt hij naast je), "uit" (hij blijft liggen), "weg" (opruimen) of
+## "water" (uit de loods in het haventje leggen).
+func vraag_rib(wat: String) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "rib", "wat": wat}))
+
+
+## Onze boot afgemeerd in een vrije box; het antwoord is een ligplaats.
+func vraag_steiger() -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "steiger"}))
+
+
+## Overstappen in boot i van de vloot. Hier is het al gebeurd (VlootHaven.wissel); weigert de server, dan komt er een
+## ligplaats terug.
+func vraag_wissel(i: int) -> void:
+	nr = (nr + 1) & 0xFFFF
+	_verleden.clear()
+	_resets = -1
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "wissel", "naar": i, "nr": nr}))
+
+
+## Weet de server nog niet van onze laatste wissel (of wij nog niet van onze nieuwe ligplaats)?
+func wacht_op_wissel() -> bool:
+	return not vloot.is_empty() and int(vloot["eigen"].get(mijn_id, [0, nr, -1])[1]) != nr
+
+
+## Het stuurwiel van de Avontuur pakken of loslaten, en waar hij is zolang jij stuurt.
+func vraag_avontuur(aan: bool) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "avontuur", "aan": aan}))
+
+
+func stuur_avontuur(s: Dictionary) -> void:
+	var b := PackedByteArray([NetProtocol.AVONTUUR])
+	b.append_array(NetProtocol.pak_avontuur(s))
+	_stuur(b, false)
+
+
+func stuur_loper(d: Dictionary) -> void:
+	d["nr"] = nr
+	_stuur(NetProtocol.pak_loper(d), false)
+
+
+## Boot van een speler (index in Vloot.BOTEN), -1 = nog niet bekend.
+func boot_van(id: int) -> int:
+	return int(vloot.get("eigen", {}).get(id, [-1])[0])
+
+
+func soort_van(id: int) -> String:
+	return Vloot.soort(maxi(0, boot_van(id)))
+
+
+func avontuur_nu() -> Dictionary:
+	return {} if avontuur_standen.is_empty() else avontuur_standen[-1][1]
+
+
+func kijk_avontuur() -> Dictionary:
+	return _tussen(avontuur_standen, NetProtocol.AVONTUUR_GETAL)
+
+
+func kijk_loper(id: int) -> Dictionary:
+	return _tussen(loper_standen.get(id, []), ["x", "y", "z", "yaw", "speed"])
 
 
 ## De race instellen of starten (alleen de host): {"afstand", "aftellen", "zelf_start", "start", "opnieuw"}, elk los te sturen.
@@ -357,8 +461,9 @@ func vraag_race(wat: Dictionary) -> void:
 	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "race"}.merged(wat)))
 
 
+## Zit deze speler in zijn RIB?
 func in_rib(id: int) -> bool:
-	return rib_standen.has(id)
+	return rib_standen.has(id) and bool(rib_standen[id][-1][1]["bemand"])
 
 
 ## Rekenen we nu de RIB vooruit in plaats van onze vlet? (gezet door werk_bij)
@@ -412,6 +517,14 @@ func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null, rib: RibPhysics = nul
 		_op_rib = op_rib_nu
 		_verleden.clear()
 		_resets = -1
+		golven.vergeet("vlet%d" % mijn_id)
+	if (_op_thor or _op_rib) and not droog:      # onze vlet ligt er nog: daar beslist nu alleen de server over
+		var v := kijk(mijn_id)
+		if not v.is_empty():
+			var was := _verleden
+			_verleden = {}
+			_neem_over(phys, v, false)
+			_verleden = was
 	var rij: Array = thor_standen if op_thor else (rib_standen if _op_rib else standen).get(mijn_id, [])
 	if rij.is_empty():
 		return
@@ -446,6 +559,8 @@ func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null, rib: RibPhysics = nul
 	else:
 		# achter op de server (het spel haperde even): dan wordt onze boot niet verbeterd, dus snel inhalen
 		tempo = 2.0 if tik <= t else 1.25 if marge < 0.0 else clampf(1.0 + fout * 0.006, 0.94, 1.06)
+	if not op_thor and not _op_rib and (droog or wacht_op_wissel() or t < int(vloot.get("tik", 0))):
+		return      # op de kar zetten wij hem zelf neer; vlak na een wissel gaat deze stand nog over de vorige boot
 	if int(s["resets"]) != _resets:
 		_resets = int(s["resets"])
 		if op_thor:
@@ -552,6 +667,7 @@ func _neem_over(p: BoatPhysics, s: Dictionary, opnieuw: bool) -> void:
 	p.rudder = s["rudder"]
 	p._prev_roer_vs = -p.rudder * p.rudder_max_angle_rad   # het roer sprong, maar bewoog niet
 	p._prev_roer_rate = 0.0
+	p.rudder_rate = 0.0
 	p.board = s["board"]
 	p.main_hoist = s["main_hoist"]
 	p.jib_hoist = s["jib_hoist"]
@@ -576,7 +692,7 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 		_stuur_bediening()
 	var anderen := []
 	for id: int in standen:
-		if id != mijn_id and not standen[id].is_empty():
+		if not _zelf(id) and not standen[id].is_empty() and not bool(standen[id][-1][1]["droog"]):
 			var s: Dictionary = standen[id][-1][1]
 			# waar is die boot nu ongeveer: de laatste stand is al een paar stappen oud
 			var f := Vector3(cos(s["yaw"]), 0.0, -sin(s["yaw"]))
@@ -584,9 +700,9 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 			var later := clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
 			var snel := f * float(s["u"]) + links * float(s["v"])
 			anderen.append([id, Vector3(s["x"], 0.0, s["z"]) + snel * later, f, snel])
-	var randen := NetWereld.stootranden(anderen, mijn_id)
+	var randen := NetWereld.stootranden(anderen, 0)
 	for id: int in rib_standen:
-		if id != mijn_id:
+		if id != mijn_id or not _op_rib:
 			var s: Dictionary = rib_standen[id][-1][1]
 			var later := clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
 			randen.append(NetWereld.rib_rand((s["pos"] as Vector3) + (s["vel"] as Vector3) * later, Basis(s["q"] as Quaternion).x, s["vel"]))
@@ -603,6 +719,8 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 		if i >= 0:
 			var l := lijnen()
 			phys.trek = [[Sleep.BOEG, -(l[i]["f"] as Vector3)], [Sleep.HEK, l[i + 1]["f"] if i + 1 < l.size() else Vector3.ZERO]]
+	if not _op_thor and not _op_rib and not droog and not moor.is_empty() and phys.trek.is_empty():
+		NetWereld.houd_vast(phys, moor, NetProtocol.TIK)
 	phys.obstacles = randen
 	phys.fleet = NetWereld.vloot(anderen, mijn_id)
 	return NetProtocol.lees_invoer(b)

@@ -334,8 +334,8 @@ func _ready() -> void:
 	walker = Walker.new()
 	add_child(walker)
 	var helm_look: Dictionary = (player_boat["parts"]["crew"][0]["node"] as Sailor).look if player_boat["parts"]["crew"].size() > 0 else {}
-	walker.setup(self, helm_look, game_state == null or game_state.mode == game_state.Mode.VRIJ_VAREN)
-	if net_spel == null and world_builder.site != null:
+	walker.setup(self, helm_look, game_state == null or game_state.mode == game_state.Mode.VRIJ_VAREN or (net != null and net.soort != "race"))
+	if world_builder.site != null:
 		haven = VlootHaven.new()
 		haven.name = "VlootHaven"
 		add_child(haven)
@@ -380,16 +380,6 @@ func _ready() -> void:
 		net_spel = NetSpel.new()
 		add_child(net_spel)
 		net_spel.setup(self, net)
-		if net.soort != "race":      # F6 of het menu: overstappen in de RIB
-			tender = TenderMode.new()
-			add_child(tender)
-			tender.setup(self)
-		if net.soort != "race":      # sleepboot Thor: iedereen kan hem varen en vletten slepen
-			thor = ThorMode.new()
-			add_child(thor)
-			if not thor.setup(self):
-				thor.queue_free()
-				thor = null
 	else:
 		course_mode = CourseMode.new()
 		add_child(course_mode)
@@ -423,6 +413,10 @@ func _reset_boat() -> void:
 	input_state["touch_rudder"] = false
 	input_state["player"] = 0.0
 	if net_spel != null:
+		if in_vlet():
+			walker.moor = null
+			input_state["main_hoist"] = 1.0
+			input_state["jib_hoist"] = 1.0
 		net.vraag_reset()   # de server kiest een vrije plek
 		return
 	var st := lake.start_point
@@ -587,7 +581,7 @@ func terug_naar_start() -> void:
 		course_mode.restart()
 	elif walker != null and walker.on_foot:
 		walker.start_on_jetty()
-	elif in_vlet() or (net_spel != null and op_schip()):
+	elif in_vlet() or (net_spel != null and thor != null and thor.driving):
 		_reset_boat()
 
 
@@ -601,10 +595,6 @@ func menu_regels() -> Array:
 			uit.append(["Wedstrijd opnieuw" if mode_banner != null and mode_banner.clock != null else ("Terug naar de start" if in_vlet() else "Terug naar de steiger"), terug_naar_start])
 		if course_mode != null and mode_banner == null:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
-	if net_spel != null and thor != null:
-		uit.append(["Terug in je vlet" if thor.driving else "Naar de sleepboot Thor", net.vraag_thor.bind(not thor.driving)])
-	if net_spel != null and tender != null:
-		uit.append(["Uit de RIB, terug in je vlet" if tender.driving else "Overstappen in de RIB", net.vraag_rib.bind(not tender.driving)])
 	if net_spel != null and net.soort == "race" and net.beheerder:
 		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
 	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
@@ -662,7 +652,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if helling != null and helling.handle_key(event):
 			return
-		if thor != null and (thor.aan_boord or net != null or (thor.aangehaakt() and Toetsen.code(event) == KEY_9)) and thor.handle_key(event):
+		if thor != null and (thor.aan_boord or (net != null and Toetsen.code(event) == KEY_9) or (thor.aangehaakt() and Toetsen.code(event) == KEY_9)) and thor.handle_key(event):
 			return
 		if tender != null and tender.handle_key(event):
 			return
@@ -756,7 +746,7 @@ func _boot_toetsen(dt: float) -> void:
 
 	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem
 	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
-	var los := (walker == null or walker.moor == null) and not (thor != null and thor.aangehaakt())
+	var los := (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not (thor != null and thor.aangehaakt())
 	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) + Pad.gas, 0.0, 1.0) if gestreken and los else 0.0
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
@@ -965,6 +955,7 @@ func _process(delta: float) -> void:
 
 	# Fixed-timestep 60 Hz physics stepping (3D VLM + FSI Cloth + 3D Hull Hydrostatics)
 	if net_spel != null:
+		net_spel.voet.voor_stappen(dt)
 		net.werk_bij(phys, thor.ship if thor != null else null, tender.rib if tender != null else null)
 	else:
 		phys.fleet = world_builder.ai_fleet()   # vuile wind en lijboeg van de AI-boten

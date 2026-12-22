@@ -4,7 +4,7 @@ extends Node3D
 ## (de fysica, main.player_boat); de andere liggen afgemeerd, met botsing, klaar om in te stappen. Stap je in een
 ## andere vlet, dan wisselen ze: jouw boot neemt de kleur en het nummer van die vlet over en ligt op zijn plek, en de
 ## boot die je verlaat blijft liggen waar jouw boot lag. Van vlet naar schouw (of terug) wisselt ook de fysica: BootWissel.
-## Bij samen zeilen lopen we niet: dan liggen ze er allemaal, op de plek waar de server ze ook verwacht.
+## Bij samen zeilen houdt de server bij wie welke boot heeft en waar de rest ligt (NetVloot): zie net_zet.
 ## Ook de wrikriem: met gestreken zeilen en losgegooid wrik je met één riem over de spiegel (W).
 
 const BOARD_R := 3.0
@@ -21,28 +21,75 @@ func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 	main = m
 	site = s
 	bouwers = {BootType.VLET: b, BootType.SCHOUW: BootType.bouwer(BootType.SCHOUW, m.sun_dir)}
-	mijn = Vloot.gekozen() if main.net == null else -1
+	mijn = Vloot.gekozen()
+	if main.net != null:
+		main.net.vloot_anders.connect(net_zet)
+		net_zet()
+		return
 	for berth: Dictionary in site.berths:
 		if not berth.has("boot") or int(berth["boot"]) == mijn:
 			continue
-		var w := site.to_world(float(berth["a"]), float(berth["d"]))
-		var wd := site.v * (berth["dir"] as Vector2).x + site.u * (berth["dir"] as Vector2).y
-		if int(berth["boot"]) == Vloot.IN_LOODS and main.net == null:      # reservevlet: staat binnen op plek 1
-			liggers.append(_binnen(Vloot.IN_LOODS, 0))
-			continue
-		liggers.append({"i": int(berth["boot"]), "boot": {}, "group": null, "x": w.x, "z": w.y, "hdg": atan2(wd.x, -wd.y)})
+		var i := int(berth["boot"])      # de reservevlet staat binnen op plek 1
+		liggers.append((plek_binnen(site, 0) if i == Vloot.IN_LOODS else plek_box(site, berth)).merged({"i": i, "boot": {}, "group": null}))
 	for l: Dictionary in liggers:
 		_bouw(l)
 		await Laadscherm.adem("Vletten in de haven leggen")
 
 
-## Een ligger die op plek n in de botenloods staat, met de boeg naar achteren.
-func _binnen(i: int, n: int) -> Dictionary:
+## Afgemeerd in deze box: {x, z, hdg, loods}.
+static func plek_box(site: MaasgroepSite, berth: Dictionary) -> Dictionary:
+	var w := site.to_world(float(berth["a"]), float(berth["d"]))
+	var wd := site.v * (berth["dir"] as Vector2).x + site.u * (berth["dir"] as Vector2).y
+	return {"x": w.x, "z": w.y, "hdg": atan2(wd.x, -wd.y), "loods": -1}
+
+
+## Op plek n in de botenloods, met de boeg naar achteren.
+static func plek_binnen(site: MaasgroepSite, n: int) -> Dictionary:
 	var s: Dictionary = MaasgroepSite.LOODS_PLEKKEN[n]
 	var w := site.to_world(s["a"], s["d"])
 	var f := HellingKar.voorkant(s["hoek"])
 	var r := site.v * f.x + site.u * f.y
-	return {"i": i, "boot": {}, "group": null, "x": w.x, "z": w.y, "hdg": atan2(r.x, -r.y), "loods": n}
+	return {"x": w.x, "z": w.y, "hdg": atan2(r.x, -r.y), "loods": n}
+
+
+## Waar je op de steiger staat bij deze box (wereld).
+static func wal_bij(site: MaasgroepSite, berth: Dictionary) -> Vector2:
+	var wal: Vector2 = berth.get("wal", Vector2(site.player_spawn.x, float(berth["d"])))
+	return site.to_world(wal.x, wal.y)
+
+
+## Samen zeilen: de boten neerleggen zoals de server ze heeft. Alleen wat daar veranderde, dan blijft hier staan wat je
+## zelf net deed (overstappen, een vlet op de bokken draaien).
+func net_zet() -> void:
+	var v: Dictionary = main.net.vloot
+	if v.is_empty() or main.net.wacht_op_wissel():
+		return
+	var lijst: Dictionary = v["liggers"]
+	zet_mijn(int(v["eigen"].get(main.net.mijn_id, [mijn])[0]))
+	for l: Dictionary in liggers.filter(func(q: Dictionary) -> bool: return not lijst.has(q["i"])):
+		(l["group"] as Node3D).queue_free()
+		liggers.erase(l)
+	for i: int in lijst:
+		var s: Array = lijst[i]
+		var k := liggers.find_custom(func(q: Dictionary) -> bool: return int(q["i"]) == i)
+		if k >= 0 and liggers[k].get("server", []) == s:
+			continue
+		var l: Dictionary = liggers[k] if k >= 0 else {"i": i, "boot": {}, "group": null}
+		l.merge({"x": s[0], "z": s[1], "hdg": s[2], "loods": s[3], "server": s}, true)
+		if k < 0:
+			liggers.append(l)
+		_bouw(l)
+	if main.walker != null:
+		zet_obstakels()
+
+
+## Vanaf nu is boot i de jouwe.
+func zet_mijn(i: int) -> void:
+	if i == mijn:
+		return
+	mijn = i
+	BootWissel.zet(main, Vloot.soort(mijn), bouwers)
+	main.boat_builder.restyle(main.player_boat, Vloot.opties(mijn))
 
 
 func _bouw(l: Dictionary) -> void:
@@ -135,11 +182,20 @@ func afstand(k: int, p: Vector3) -> float:
 
 ## De box waar je vlet in hoort. Ligt daar een andere, dan de eerste vrije box.
 func vrije_box() -> Dictionary:
-	var eigen := site.vloot_berth(mijn)
-	var zelfde := func(b: Dictionary) -> bool: return b.has("boot") and Vloot.soort(int(b["boot"])) == Vloot.soort(mijn)
+	var plekken: Array[Vector2] = []
+	for l: Dictionary in liggers:
+		if not in_loods(l):
+			plekken.append(Vector2(float(l["x"]), float(l["z"])))
+	return box_vrij(site, mijn, plekken)
+
+
+## De eigen box van boot i, of anders de eerste waar op plekken niets ligt (liefst van dezelfde soort).
+static func box_vrij(site: MaasgroepSite, i: int, plekken: Array[Vector2]) -> Dictionary:
+	var eigen := site.vloot_berth(i)
+	var zelfde := func(b: Dictionary) -> bool: return b.has("boot") and Vloot.soort(int(b["boot"])) == Vloot.soort(i)
 	for b: Dictionary in [eigen] + site.berths.filter(zelfde) + site.berths:
 		var w := site.to_world(float(b["a"]), float(b["d"]))
-		if b.has("boot") and liggers.all(func(l: Dictionary) -> bool: return in_loods(l) or Vector2(float(l["x"]), float(l["z"])).distance_to(w) > 2.0):
+		if b.has("boot") and plekken.all(func(q: Vector2) -> bool: return q.distance_to(w) > 2.0):
 			return b
 	return eigen
 
@@ -154,9 +210,9 @@ func wissel(k: int, moor: Dictionary) -> void:
 	l["loods"] = int(moor.get("loods", -1))
 	moor.erase("loods")
 	_bouw(l)
-	mijn = nieuw
-	BootWissel.zet(main, Vloot.soort(mijn), bouwers)
-	main.boat_builder.restyle(main.player_boat, Vloot.opties(mijn))
+	if main.net != null:
+		main.net.vraag_wissel(nieuw)
+	zet_mijn(nieuw)
 	main.phys.reset_state(plek["x"], plek["z"], plek["hdg"])
 	moor["x"] = plek["x"]; moor["z"] = plek["z"]; moor["hdg"] = plek["hdg"]
 	main.input_state["main_hoist"] = 0.0
@@ -166,6 +222,8 @@ func wissel(k: int, moor: Dictionary) -> void:
 
 func zet_obstakels() -> void:
 	main.phys.static_obstacles = site.obstacles() + obstakels()
+	if main.net != null and main.thor != null:
+		main.thor.verberg_rand()
 
 
 ## Elk beeldje: de afgemeerde vletten deinen mee en de riem zwaait als je wrikt.
