@@ -14,6 +14,7 @@ var boat_builder: BoatBuilder
 var sway_mats: Array[ShaderMaterial] = []
 var mills: Array = []          # [{node, rotor}]
 var moored: Array[Node3D] = []
+var rekendraad: Rekendraad = null      # hier rekenen de AI-boten op, als main hem geeft
 var ai_boats: Array = []       # [{b, sk: AISkipper, st, vel}]
 ## De AI-zeilboten als windverstoorders voor de boot van de speler ([{x, z, yaw}]).
 func ai_fleet() -> Array:
@@ -166,7 +167,7 @@ static func kleine_dingen(wortel: Node) -> int:
 		var maat := (g.global_transform * g.get_aabb()).get_longest_axis_size()
 		if maat <= 0.0 or maat >= KLEIN:
 			continue
-		g.visibility_range_end = maxf(45.0, maat * KLEIN_VER)
+		g.visibility_range_end = maxf(45.0, maat * KLEIN_VER) * float(Grafisch.wil("zicht"))
 		if not fijn and maat < 0.25:
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tel += 1
@@ -829,11 +830,21 @@ func update_world(sim_t: float, dt: float) -> void:
 		var sk: AISkipper = a_d["sk"]
 		var grp: Node3D = a_d["b"]["group"]
 		var wacht := float(a_d.get("wacht", AI_STAP * float(i) / maxf(ai_boats.size(), 1.0))) + dt
+		var af: bool = a_d.get("rekent", false)      # de stap die op een andere kern liep, is nu klaar
+		a_d["rekent"] = false
+		if af:
+			wacht = dt
 		if wacht >= AI_STAP - 0.001:
 			var others := fleet.duplicate()
 			others.remove_at(i)
-			sk.step(env, lake, others, wacht)
-			wacht = 0.0
+			if rekendraad != null and Rekendraad.gebruik:
+				a_d["rekent"] = true
+				rekendraad.geef(sk.step.bind(env, lake, others, wacht))
+			else:
+				sk.step(env, lake, others, wacht)
+				wacht = 0.0
+				af = true
+		if af:
 			a_d["vel"] = sk.velocity()   # m/s, for its boat waves
 			var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 			var ver := cam != null and cam.global_position.distance_to(grp.position) > AI_DICHTBIJ

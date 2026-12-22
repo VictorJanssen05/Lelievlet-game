@@ -97,7 +97,7 @@ func _mesh(m: Mesh, mat: Material, parent: Node3D, p: Vector3 = Vector3.ZERO, de
 	mi.material_override = mat
 	mi.position = p
 	mi.layers = LAYER
-	mi.visibility_range_end = DETAIL_RANGE if detail else FAR_RANGE
+	mi.visibility_range_end = (DETAIL_RANGE if detail else FAR_RANGE) * float(Grafisch.wil("zicht"))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast and not detail else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi

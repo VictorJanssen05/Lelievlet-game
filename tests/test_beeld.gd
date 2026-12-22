@@ -18,6 +18,38 @@ func _tel() -> void:
 	_keren += 1
 
 
+## Hardware: welk niveau hoort bij welke meting, en onthouden per computer.
+func _meten() -> void:
+	print("== computer meten")
+	var hd := Vector2i(1920, 1080)
+	var N := Grafisch.Niveau
+	_assert(Hardware.kies(1.0, 3.0, hd, 16, 32, true) == N.ULTRA, "zeer snelle videokaart: Ultra")
+	_assert(Hardware.kies(1.6, 3.0, hd, 16, 32, true) == N.HOOG and Hardware.kies(1.45, 3.0, Vector2i(3840, 2160), 16, 32, true) == N.HOOG, "sterke videokaart: Hoog, ook op een 4K-scherm")
+	_assert(Hardware.kies(4.0, 6.0, hd, 8, 16, true) == N.LAAG and Hardware.kies(25.0, 6.0, hd, 8, 8, true) == N.ZEER_LAAG, "laptop met ingebouwde videokaart: Laag of Zeer laag")
+	_assert(Hardware.kies(1.0, 10.0, hd, 4, 16, true) == N.NORMAAL and Hardware.kies(1.0, 3.0, hd, 2, 4, true) == N.LAAG, "trage processor of weinig geheugen houdt het niveau laag")
+	_assert(Hardware.kies(0.0, 3.0, hd, 8, 16, true) == N.LAAG and Hardware.kies(1.0, 3.0, hd, 8, 16, false) == N.ZEER_LAAG, "meten mislukt of geen Vulkan: veilig niveau")
+	Grafisch.zet_automatisch()
+	Grafisch.vergeet_meting()
+	_assert(Grafisch.meten_nodig(), "nog niet gemeten: meten bij de start")
+	Grafisch.zet_gemeten(N.NORMAAL, Hardware.vingerafdruk(), 3.0, 4.0)
+	_opnieuw()
+	_assert(not Grafisch.meten_nodig() and Grafisch.niveau() == N.NORMAAL and not Grafisch.zelf_gekozen, "gemeten niveau staat aan en blijft na herstart")
+	Grafisch.zet_gemeten(N.NORMAAL, "een andere computer", 3.0, 4.0)
+	_assert(Grafisch.meten_nodig(), "andere videokaart of processor: opnieuw meten")
+	Grafisch.zet(N.ULTRA)
+	_assert(not Grafisch.meten_nodig(), "zelf gekozen: niet meten")
+	Grafisch.zet_automatisch()
+	_assert(Grafisch.niveau() == N.NORMAAL and not Grafisch.zelf_gekozen, "terug naar Automatisch: het gemeten niveau")
+	var cfg := ConfigFile.new()
+	cfg.set_value("beeld", "niveau", 2)
+	cfg.save(PROEF)
+	_opnieuw()
+	_assert(Grafisch.niveau() == N.HOOG and Grafisch.zelf_gekozen, "oud bestand met Hoog blijft Hoog")
+	_opnieuw()
+	_assert(Grafisch.niveau() == N.HOOG, "en schuift maar een keer op")
+	Grafisch.zet_automatisch()
+
+
 func _opnieuw() -> void:      # alsof het spel opnieuw start
 	Grafisch._niveau = -1
 
@@ -36,8 +68,8 @@ func _initialize() -> void:
 			var past: bool = w is bool if d["soort"] == "aanuit" else (w >= d["min"] and w <= d["max"] if d["soort"] == "schuif" else d["opties"].any(func(o: Array) -> bool: return o[0] == w))
 			if not past:
 				fout.append("%s: %s past niet" % [s, w])
-		if d.has("niveaus") and d["niveaus"].size() != 4:
-			fout.append(s + ": geen vier niveaus")
+		if d.has("niveaus") and d["niveaus"].size() != 5:
+			fout.append(s + ": geen vijf niveaus")
 	_assert(fout.is_empty(), "elke instelling is compleet en de waarden passen %s" % [fout])
 	var n := 0
 	for g in BeeldLijst.GROEPEN:
@@ -54,13 +86,16 @@ func _initialize() -> void:
 	_assert(AutoSchaal.kies(0, 25.0, 2.0) == 1 and AutoSchaal.kies(0, 25.0, 0.2) == 0, "te trage videokaart: na een seconde een stap minder scherp")
 	_assert(AutoSchaal.kies(4, 40.0, 9.0) == 4, "niet verder dan de laatste stap")
 	_assert(AutoSchaal.kies(2, 5.0, 9.0) == 1 and AutoSchaal.kies(2, 11.0, 9.0) == 2, "alleen terug omhoog als er echt ruimte is")
-	Grafisch._niveau = 2
+	Grafisch._niveau = 3
 	Grafisch.zelf_gekozen = false
-	_assert(Grafisch.lager() and Grafisch.niveau() == 1, "niet zelf gekozen: het spel mag een niveau lager")
+	_assert(Grafisch.lager() and Grafisch.niveau() == 2, "niet zelf gekozen: het spel mag een niveau lager")
 	_opnieuw()
-	_assert(Grafisch.niveau() == 1, "en onthoudt dat voor de volgende keer")
-	Grafisch.zet(3)
-	_assert(not Grafisch.lager() and Grafisch.niveau() == 3, "zelf gekozen blijft staan")
+	_assert(Grafisch.niveau() == 2, "en onthoudt dat voor de volgende keer")
+	_assert(Grafisch.hoger() and Grafisch.niveau() == 3 and not Grafisch.hoger(), "veel ruimte: een niveau hoger, maar nooit vanzelf naar Ultra")
+	_assert(AutoSchaal.mag_hoger(1, 2.0, 99) and not AutoSchaal.mag_hoger(1, 9.0, 99) and not AutoSchaal.mag_hoger(1, 2.0, 2), "omhoog alleen met ruimte, en niet naar wat al te zwaar bleek")
+	_meten()
+	Grafisch.zet(4)
+	_assert(not Grafisch.lager() and Grafisch.niveau() == 4, "zelf gekozen blijft staan")
 	print("== grond in tegels")
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -70,7 +105,7 @@ func _initialize() -> void:
 	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 3, 4, 5])
 	var tegels := WorldBuilder.grond_tegels(arr)
 	_assert(tegels.size() == 2 and tegels[0].surface_get_array_index_len(0) == 3 and tegels[1].surface_get_array_index_len(0) == 3, "alle driehoeken komen in een tegel terecht")
-	Grafisch.zet(2)
+	Grafisch.zet(3)
 	_assert(Grafisch.wil("msaa") == 1 and not Grafisch.is_aangepast(), "niveau Hoog zet alles op de waarden van Hoog")
 	Grafisch.zet_los("msaa", 3.0)
 	_assert(Grafisch.wil("msaa") is int and Grafisch.wil("msaa") == 3 and Grafisch.is_aangepast("msaa") and Grafisch.is_aangepast(), "een losse waarde wint van het niveau")
@@ -85,8 +120,8 @@ func _initialize() -> void:
 	Grafisch.zet_los("kijkhoek", 70)
 	Grafisch.zet_los("gi", true)
 	_opnieuw()
-	_assert(Grafisch.niveau() == 2 and Grafisch.wil("gi") and is_equal_approx(Grafisch.wil("schaal"), 1.5) and is_equal_approx(Grafisch.wil("kijkhoek"), 70.0), "bewaard en terug na opnieuw starten")
-	Grafisch.zet(0)
+	_assert(Grafisch.niveau() == 3 and Grafisch.wil("gi") and is_equal_approx(Grafisch.wil("schaal"), 1.5) and is_equal_approx(Grafisch.wil("kijkhoek"), 70.0), "bewaard en terug na opnieuw starten")
+	Grafisch.zet(1)
 	_assert(Grafisch.tekst("tijdstip") == "Donker", "tijdstip blijft na herstart en wisselen van kwaliteit")
 	_assert(not Grafisch.is_aangepast() and not Grafisch.wil("gi") and is_equal_approx(Grafisch.wil("kijkhoek"), 70.0), "ander niveau wist afwijkingen, niet de persoonlijke keuzes")
 	_assert(Grafisch.tekst("schaal") == "75%" and Grafisch.tekst("schaduw_ver") == "60 m" and Grafisch.tekst("msaa", 2) == "4x" and Grafisch.tekst("gi") == "Uit", "waarden als tekst")

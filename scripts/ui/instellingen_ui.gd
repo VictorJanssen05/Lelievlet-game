@@ -19,7 +19,10 @@ var _tab := 0
 var _uitgebreid := false
 var _wacht := ""                 # actie die op een nieuwe toets wacht
 var _toetsknoppen := {}          # actie -> Button
-var _zeker := -1                 # gekozen beeldniveau dat nog bevestigd moet worden
+const AUTO := -1
+const GEEN := -99
+const VOORAAN := ["auto_schaal", "venster", "max_fps", "vsync", "tijdstip"]
+var _zeker := GEEN                 # gekozen beeldniveau dat nog bevestigd moet worden
 
 
 static func maak(ouder: Node) -> InstellingenUi:
@@ -103,7 +106,7 @@ func sluit() -> void:
 func toon(tab: int) -> void:
 	_stop_wachten()
 	_tab = tab
-	_zeker = -1
+	_zeker = GEEN
 	_zeg("")
 	InstelRegels.kies_tab(_tabs, tab)
 	InstelRegels.leeg(_lijst)
@@ -222,13 +225,29 @@ func _unhandled_input(ev: InputEvent) -> void:
 # ---------------------------------------------------------------- beeld
 
 func _bouw_beeld() -> void:
-	var opties := []
+	var opties := [[AUTO, "Automatisch"]]
 	for i in Grafisch.NAMEN.size():
 		opties.append([i, Grafisch.NAMEN[i]])
 	_lijst.add_child(InstelRegels.regel({"naam": "Beeldkwaliteit", "soort": "keuze", "opties": opties,
-		"uitleg": "Laag voor een laptop zonder losse videokaart, Ultra voor een sterke."}, Grafisch.niveau, _zet_niveau))
-	for s in ["venster", "max_fps", "tijdstip"]:
+		"uitleg": "Automatisch (aanbevolen) meet je computer en past het beeld aan. Nu: %s%s." % [Grafisch.naam(), ", met eigen aanpassingen" if Grafisch.is_aangepast() else ""]},
+		func() -> int: return Grafisch.niveau() if Grafisch.zelf_gekozen else AUTO, _zet_niveau))
+	for s in VOORAAN:
 		_beeldregel(s)
+	_lijst.add_child(InstelRegels.regel(Voorkeuren.LIJST["fps"], Voorkeuren.wil.bind("fps"), func(w: Variant) -> void: Voorkeuren.zet("fps", w)))
+	_kop("Jouw computer")
+	_lijst.add_child(InstelRegels.alinea(Hardware.tekst()))
+	var rij := HBoxContainer.new()
+	rij.add_theme_constant_override("separation", 10)
+	_lijst.add_child(rij)
+	var meet := InstelRegels.knop("Computer opnieuw meten")
+	meet.pressed.connect(_meet_opnieuw)
+	rij.add_child(meet)
+	var aanbevolen := InstelRegels.knop("Aanbevolen instellingen")
+	aanbevolen.pressed.connect(func() -> void:
+		Grafisch.zet_automatisch()
+		toon(Tab.BEELD)
+		_zeg("Beeld staat op Automatisch: %s." % Grafisch.naam()))
+	rij.add_child(aanbevolen)
 	var meer := InstelRegels.knop("Minder tonen" if _uitgebreid else "Alle beeldinstellingen tonen")
 	meer.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	meer.pressed.connect(func() -> void:
@@ -237,7 +256,7 @@ func _bouw_beeld() -> void:
 	_lijst.add_child(meer)
 	if _uitgebreid:
 		for g: String in BeeldLijst.GROEPEN:
-			var ss := Grafisch.in_groep(g).filter(func(s: String) -> bool: return not s in ["venster", "max_fps", "tijdstip"])
+			var ss := Grafisch.in_groep(g).filter(func(s: String) -> bool: return not s in VOORAAN)
 			if ss.is_empty():
 				continue
 			_kop(BeeldLijst.GROEPEN[g])
@@ -255,12 +274,25 @@ func _beeldregel(s: String) -> void:
 func _zet_niveau(n: int) -> void:
 	if Grafisch.is_aangepast() and _zeker != n:
 		_zeker = n
-		_zeg("Dit wist wat je zelf hebt aangepast. Klik nog een keer op %s om door te gaan." % Grafisch.NAMEN[n])
+		_zeg("Dit wist wat je zelf hebt aangepast. Klik nog een keer op %s om door te gaan." % ("Automatisch" if n == AUTO else Grafisch.NAMEN[n]))
 		return
-	_zeker = -1
-	Grafisch.zet(n)
-	InstelRegels.ververs(_lijst)
-	_herlaadtip()
+	_zeker = GEEN
+	if n == AUTO:
+		Grafisch.zet_automatisch()
+	else:
+		Grafisch.zet(n)
+	toon.call_deferred(Tab.BEELD)
+
+
+## Meten kan alleen in het hoofdmenu, want daar is het beeld bij iedereen hetzelfde.
+func _meet_opnieuw() -> void:
+	Grafisch.zet_automatisch()
+	Grafisch.vergeet_meting()
+	var menu := get_tree().current_scene
+	if menu != null and menu.scene_file_path == "res://scenes/menus/main_menu.tscn":
+		get_tree().reload_current_scene()
+	else:
+		_zeg("Je computer wordt gemeten zodra je terug bent in het hoofdmenu.")
 
 
 func _herlaadtip() -> void:

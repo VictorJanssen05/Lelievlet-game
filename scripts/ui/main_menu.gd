@@ -17,6 +17,7 @@ var _terug_naar: Callable      # waar "Terug" heen gaat
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var _traag := 0
+var _gemeten := ""      # boodschap na het meten van de computer
 var _stil := false
 const MenuVaart := preload("res://scripts/ui/menu_vaart.gd")
 var _vaart: MenuVaart
@@ -54,6 +55,8 @@ func _ready() -> void:
 			if i > 0 and Time.get_ticks_msec() - begin < 120:
 				traag = false
 		_stil = traag
+		if Grafisch.meten_nodig():
+			await _meet_computer(laden)
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_vaart.schedule_water(false)
 		_frame.modulate.a = 1.0
@@ -85,9 +88,49 @@ func _ready() -> void:
 		_home.show()
 	set_process(true)
 	set_process_unhandled_input(true)
+	if _gemeten != "":
+		_toon_gemeten()
 	_first_button.grab_focus.call_deferred()
 	if NetClient.melding != "":
 		open_samen()
+
+
+## Eerste keer op deze computer: meet hoe snel hij de menuvaart tekent en de zeilfysica rekent, en zet het
+## beeldniveau dat daarbij past. Het duurt een paar seconden, op een heel trage computer hooguit twaalf.
+func _meet_computer(laden: Laadscherm) -> void:
+	await laden.stap(9, 10, "Je computer meten voor het beste beeld")
+	var rid := _view.get_viewport_rid()
+	var oud := _view.size
+	_view.size = Hardware.MEET_BEELD
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var vsync := DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)      # anders rust de videokaart tussendoor uit
+	var gpu: Array[float] = []
+	var cpu: Array[float] = []
+	var eind := Time.get_ticks_msec() + 6000
+	for i in 50:
+		var b := Time.get_ticks_usec()
+		_vaart.advance(FRAME_TIME)
+		cpu.append((Time.get_ticks_usec() - b) / 1000.0)
+		_vaart.schedule_water(true)
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await get_tree().process_frame
+		var ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		if ms > 0.0:
+			gpu.append(ms)
+		if Time.get_ticks_msec() > eind and gpu.size() >= 3 or i > 5 and Time.get_ticks_msec() > eind + 6000:
+			break
+	gpu = gpu.slice(mini(10, gpu.size() / 3))      # het warmdraaien telt niet mee
+	DisplayServer.window_set_vsync_mode(vsync)
+	RenderingServer.viewport_set_measure_render_time(rid, false)
+	_view.size = oud
+	for i in 2:      # op de gewone maat opnieuw tekenen, anders blijft er rommel staan als het beeld stilstaat
+		_vaart.schedule_water(true)
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+	var n := Hardware.verwerk(Hardware.midden(gpu), Hardware.midden(cpu))
+	_gemeten = "Beeldkwaliteit staat op %s: dat past bij jouw computer. Aanpassen kan bij Instellingen, Beeld." % Grafisch.NAMEN[n]
 
 
 func _build_background() -> void:
@@ -174,6 +217,17 @@ func _build_home() -> Control:
 	col.add_child(HSeparator.new())
 	col.add_child(_build_footer())
 	return rail
+
+
+func _toon_gemeten() -> void:
+	var kaart := PanelContainer.new()
+	kaart.add_theme_stylebox_override("panel", _box(CARD, 8, 14))
+	kaart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kaart.add_child(_label(_gemeten, 15, Color("#fff4e0")))
+	add_child(kaart)
+	kaart.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)
+	kaart.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	get_tree().create_timer(12.0).timeout.connect(kaart.queue_free)
 
 
 func _space(col: Control) -> void:
