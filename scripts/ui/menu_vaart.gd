@@ -2,16 +2,19 @@ extends Node3D
 ## Eigen vaart op de plas. Geen spelerinvoer, multiplayer, HUD of opgeslagen spelstatus.
 const Daylight := preload("res://scripts/render/daylight.gd")
 const STEP := 1.0 / 60.0
-## De vaart in het menu: de vlet zeilt links in beeld op Rotterdam af, met de Erasmusbrug vlak voor de boeg.
+## De vaart in het menu: de vlet zeilt rechts in beeld naar links, op het menu af. De camera ligt laag aan lij, schuin voor
+## de boeg, zodat je in de bolle kant van de zeilen kijkt. Links achter de boot staat de Erasmusbrug.
 ## De baan is zo gekozen dat de camera de hele weg tussen de bomen door vrij zicht op de brug heeft (gemeten). Een paar
 ## tientallen meters ernaast staat er een bosje voor. Nieuwe bomen of een andere baan: kijk de hele vaart na.
-## koers en camera zijn kompasrichtingen (graden), camera is vanaf de boot gezien. draai schuift de boot naar rechts in
-## beeld (min is links), zwaai is hoeveel graden de camera langzaam heen en weer gaat.
-const VAART := {"koers": 258.0, "start": Vector3(-66, 0, -420), "lengte": 205.0, "zwaai": 1.0,
-	"camera": 15.0, "draai": -7.0, "beeldhoek": 25.0, "afstand": 23.4, "mik": 3.6, "oog": 2.2}
+## koers en camera zijn kompasrichtingen (graden), camera is vanaf de boot gezien. wind is de hoek met de boeg (over
+## stuurboord). draai schuift de boot naar rechts in beeld, zwaai is hoeveel graden de camera langzaam heen en weer gaat.
+const VAART := {"koers": 73.0, "start": Vector3(-283, 0, -351), "lengte": 208.0, "zwaai": 1.0, "wind": 70.0,
+	"camera": 43.0, "draai": 7.0, "beeldhoek": 27.0, "afstand": 19.0, "mik": 2.3, "oog": 1.1,
+	"stand": {"sheet": 0.25, "jib_sheet": 0.28, "outhaul": 0.0, "piekeval": 0.35, "jib_lead": 0.2}}      # bolle zeilen
 ## Vaste vaart waarmee het menu de computer meet. Niet veranderen: Hardware.ZWAARTE is op dit beeld geijkt.
-const MEETVAART := {"koers": 108.0, "start": Vector3(-175, 0, -75), "lengte": 394.0, "zwaai": 3.0,
-	"camera": 54.0, "draai": 0.0, "beeldhoek": 42.0, "afstand": 11.7, "mik": 2.74, "oog": 1.19}
+const MEETVAART := {"koers": 108.0, "start": Vector3(-175, 0, -75), "lengte": 394.0, "zwaai": 3.0, "wind": 54.0,
+	"camera": 54.0, "draai": 0.0, "beeldhoek": 42.0, "afstand": 11.7, "mik": 2.74, "oog": 1.19,
+	"stand": {"sheet": 0.16, "jib_sheet": 0.21, "outhaul": 0.5, "piekeval": 0.55, "jib_lead": 0.45}}
 var _vaart: Dictionary = VAART
 var env := EnvState.new()
 var lake := LakeData.new()
@@ -112,7 +115,7 @@ func _laad_plas() -> void:
 
 
 func _wind() -> float:
-	return deg_to_rad(float(_vaart["koers"]) + 54.0)
+	return deg_to_rad(float(_vaart["koers"]) + float(_vaart["wind"]))
 
 
 func _naar_start() -> void:
@@ -120,6 +123,7 @@ func _naar_start() -> void:
 	phys.reset_state(s.x, s.z, deg_to_rad(_vaart["koers"]))
 	phys.u = 2.45
 	camera.fov = _vaart["beeldhoek"]
+	trim.merge(_vaart["stand"], true)
 
 
 ## Tijdens het meten van de computer altijd dezelfde vaart, los van hoe het menu eruitziet.
