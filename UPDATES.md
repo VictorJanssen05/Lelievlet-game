@@ -18,6 +18,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **De Baldur staat nog niet in de laadschermvideo (2026-12-23).** Opnieuw opnemen kan als hij op `main` staat: `tools/laadfilm/LEESMIJ.md`.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Laadschermvideo loopt achter (2026-12-23):** daarin draagt de bemanning nog een hoed en das, en die zijn uit het spel. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
@@ -28,7 +29,7 @@
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Video van het laadscherm klopt nog niet met de nieuwe natuur (2026-12-23).** Hij wordt opnieuw opgenomen zodra dit op `main` staat.
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 12 (achteruit wrikken en afduwen). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 13 (motorboot Baldur). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do van Sasha (2026-12-20), realistische poppetjes: nog open zijn meer verschillende gezichten.** De poppetjes zijn sinds 2026-12-23 Joe. Lopen, rennen en stilstaan komen uit de opgenomen bewegingen van [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Sasha wilde daar eerst akkoord op geven; Victor vroeg er op 2026-12-23 zelf om. De Rocketbox-personen gebruiken we niet.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -54,6 +55,21 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Motorboot Baldur (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (nieuwe boot)
+- **Wat is er veranderd:**
+  - De Baldur van de groep ligt in de haven, naast het haventje met de boeg naar de plas. Loop erheen en druk op Enter. Het model komt uit het 3D-bestand van Victor; de naam, het zwarte onderwaterschip, de vlonders, de twee vinnen, de Mercury, het stuurwiel, de gashendel en het touw om de beting zijn erbij gemaakt.
+  - Het gewicht is uitgerekend uit het model met 3 mm staal: 360 kg staal, 475 kg vaarklaar, 550 kg met stuurman.
+  - Vol gas komt hij ongeveer 20 cm omhoog en vaart hij 42 km/u, vlak op de vinnen. Aangenomen: een motor van 25 pk en een gunstige schroef.
+  - Zijn golven volgen uit zijn eigen weerstand (`tools/reken_golfhoogte.gd`): hoog bij het optrekken, laag op topsnelheid. Andere boten schommelen erop.
+  - Alleen varend sleept hij je vlet aan de beting (toets 9). Samen zeilen: iedereen kan hem varen en ziet hem, maar slepen kan daar nog niet.
+- **Gewijzigde / nieuwe bestanden:** nieuw: `data/baldur.bin`, `tools/bron/Baldur.step.xz`, `tools/build_baldur.py`, `scripts/core/baldur_data.gd`, `scripts/physics/baldur_physics.gd`, `scripts/render/baldur_builder.gd`, `scripts/gameplay/baldur_mode.gd`, `tests/test_baldur.gd`. Gewijzigd: `scripts/main.gd`, `scripts/net/`, `golf_sporen.gd`, `sleep.gd`, `water_system.gd` en de twee watershaders, `maasgroep_site.gd`.
+- **Getest:** @@TESTS@@ **Niet** getest op een echte computer met de hand, en niet hoe snel het spel blijft.
+- **Let op voor teamgenoten:** `NetProtocol.VERSIE` is 13, dus server en spel moeten allebei nieuw zijn. Model veranderen? Draai `tools/build_baldur.py`, niet `data/baldur.bin` met de hand.
+
+---
 
 ### 2026-12-23 — Echte opnames in plaats van gemaakte geluiden (Victor, met Claude)
 - **Door:** Victor (met Claude)

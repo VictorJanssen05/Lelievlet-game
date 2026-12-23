@@ -536,7 +536,7 @@ func _bouw_hud() -> void:
 	var box := VBoxContainer.new()
 	box.anchor_left = 0.5; box.anchor_right = 0.5
 	box.anchor_top = 1.0; box.anchor_bottom = 1.0
-	box.offset_left = -330; box.offset_right = 330
+	box.offset_left = -420; box.offset_right = 420
 	box.offset_top = -170; box.offset_bottom = -24
 	box.alignment = BoxContainer.ALIGNMENT_END
 	_hud.add_child(box)

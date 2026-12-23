@@ -41,6 +41,10 @@ var _rib_t := {}                 # slot -> tijd daarvan
 var _t_emit := -1.0
 var _slot_id: Array = []         # boat id per slot, "" = free
 var _slot_press: Array = []      # Array[Vector3] per slot: current sources (x, z, V)
+## Een stilliggende romp drukt een kuil die hij zelf vult; die laten we weg (u_now). Glijdt een planerende boot over het water, dan
+## krijgt die kuil geen tijd om te ontstaan en zou weglaten juist een bult geven. Per slot: welk deel van de kuil er is.
+var _kuil_deel := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
+const KUIL_V := {"baldur": [3.0, 8.0]}      # m/s: tot hier helemaal, vanaf hier niet meer
 var _now := PackedVector4Array()
 var _profile := PackedFloat32Array()
 var _profile_x := PackedFloat32Array()
@@ -283,8 +287,9 @@ func update(t: float, center: Vector2, boats: Array) -> void:
 	var draw := Vector4.ZERO
 	for s in range(SLOTS):
 		var press: Array = _slot_press[s] if _slot_id[s] != "" else []
+		_kuil_deel[s] = _kuil_van(want[_slot_id[s]]) if _slot_id[s] != "" else 1.0
 		for j in range(SOURCES):
-			_now[s * SOURCES + j] = Vector4(press[j].x, press[j].y, press[j].z, 0.0) if j < press.size() else Vector4.ZERO
+			_now[s * SOURCES + j] = Vector4(press[j].x, press[j].y, press[j].z * _kuil_deel[s], 0.0) if j < press.size() else Vector4.ZERO
 		draw[s] = 1.0 if _slot_id[s] != "" and (s == 0 or draw_others) else 0.0
 	# The drawn field is a sum over 700 presses per boat for every texel: 30 times a second is enough for
 	# waves of a few m/s. The field lies still in the world in between (origin does not move either).
@@ -301,6 +306,11 @@ func update(t: float, center: Vector2, boats: Array) -> void:
 		_mat.set_shader_parameter("u_dom", Vector4(origin.x, origin.y, size_m, 0.0))
 		_mat.set_shader_parameter("u_draw", draw)
 		_mat.set_shader_parameter("u_kuil", kuil)
+
+
+static func _kuil_van(b: Dictionary) -> float:
+	var grens: Array = KUIL_V.get(str(b.get("soort", "")), [])
+	return 1.0 if grens.is_empty() else 1.0 - smoothstep(grens[0], grens[1], (b["vel"] as Vector2).length())
 
 
 ## The track of a boat that has sailed straight at vel for the last 20 s (or lain still).
@@ -343,7 +353,7 @@ func height_at(p: Vector2, t: float, green: PackedFloat32Array) -> float:
 		if _slot_id[s] == "":
 			continue
 		for src in _slot_press[s]:
-			eta += src.z * exp(-p.distance_squared_to(Vector2(src.x, src.y)) / k4) / (PI * k4)
+			eta += src.z * _kuil_deel[s] * exp(-p.distance_squared_to(Vector2(src.x, src.y)) / k4) / (PI * k4)
 	return eta
 
 
