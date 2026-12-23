@@ -20,6 +20,8 @@ const LEEG_STOP := 60000        # ms: zo lang leeg, dan stopt een eigen spel
 const EERSTE_BINNEN := 90000    # ms: zo lang na het openen mag het duren voor de eerste binnen is
 const MAAK_PER_IP := 10000      # ms tussen twee nieuwe spellen van hetzelfde adres
 
+const ZEILER := "Zeiler"          # zo heet je zolang je bijnaam niet mag
+
 var wereld: NetWereld
 var inst := {"naam": "Spel", "poort": NetProtocol.POORT, "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": deg_to_rad(225.0),
 	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false, "race": {}}
@@ -208,7 +210,7 @@ func _maak_kamer(ip: String, json: String) -> Dictionary:
 	if not soort in NetProtocol.SOORTEN:
 		soort = "vrij"
 	var naam := NetProtocol.nette_naam(d.get("naam", ""))
-	if naam == "":
+	if NaamFilter.ongepast(naam) or NaamFilter.onzin(naam):      # iedereen ziet deze naam in de lijst
 		naam = "Race" if soort == "race" else "Vrij zeilen"
 	# wie het spel opent, is de host: met deze sleutel mag hij de wind en de race instellen
 	var sleutel := Crypto.new().generate_random_bytes(12).hex_encode()
@@ -349,13 +351,10 @@ func _hallo(id: int, d: Dictionary) -> void:
 		_weiger(id, "Dit spel is vol (%d zeilers)." % int(inst["max"]))
 		return
 	_ruim_oude_verbinding(d.get("pas"))
+	# het spel van de speler keurt zijn bijnaam ook, maar de server vertrouwt daar niet op
 	var naam := NetProtocol.nette_naam(d.get("naam", ""))
-	var bezet := spelers.values().map(func(s: Dictionary) -> String: return s["naam"])
-	var basis := naam
-	var n := 2
-	while naam in bezet:
-		naam = "%s %d" % [basis, n]
-		n += 1
+	var naam_fout := NaamFilter.oordeel_speler(naam)
+	naam = _vrije_naam(naam if naam_fout == "" else ZEILER)
 	var look: Variant = d.get("look", {})
 	if not (look is Dictionary) or var_to_bytes(look).size() > 1024:
 		look = {}
@@ -379,8 +378,33 @@ func _hallo(id: int, d: Dictionary) -> void:
 	wereld.vletten.alles_voor(id)
 	if waarom != "":
 		_zeg(id, waarom)
+	if naam_fout != "":
+		_zeg(id, "%s Je heet nu %s." % [naam_fout, naam])
 	if race != null:
 		_stuur(id, NetProtocol.pak(NetProtocol.RACE, race.bericht()))
+
+
+## Twee keer dezelfde naam is verwarrend: de tweede krijgt een nummer.
+func _vrije_naam(basis: String) -> String:
+	var bezet := spelers.values().map(func(s: Dictionary) -> String: return s["naam"])
+	var naam := basis
+	var n := 2
+	while naam in bezet:
+		naam = "%s %d" % [basis, n]
+		n += 1
+	return naam
+
+
+## Er kwam een woord bij in het filter: kijk ook de bijnamen na. Een naam van de beheerder (naam_vast) blijft staan.
+func _keur_spelers() -> void:
+	var anders := false
+	for id: int in spelers:
+		if not _bekend[id].get("naam_vast", false) and NaamFilter.ongepast(spelers[id]["naam"]):
+			spelers[id]["naam"] = _vrije_naam(ZEILER)
+			_zeg(id, "%s Je heet nu %s." % [NaamFilter.AFGEKEURD_SPELER, spelers[id]["naam"]])
+			anders = true
+	if anders:
+		_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
 
 
 ## Viel iemands wifi weg of liep zijn spel vast, dan staat hij hier nog een minuut in de lijst. Komt hij terug, dan gaat die oude
@@ -469,9 +493,10 @@ func _opdracht(id: int, d: Dictionary) -> void:
 		"woord":
 			if bool(_bekend[id]["beheerder"]) and d.get("woord") is String:
 				var goed := NaamFilter.voeg_toe((d["woord"] as String).left(NaamFilter.MAX), NetVletten.pad != "")
-				_zeg(id, "Dat woord mag niet meer in een bootnaam." if goed else "Een woord heeft minstens 3 letters.")
+				_zeg(id, "Dat woord mag niet meer in een naam." if goed else "Een woord heeft minstens 3 letters.")
 				for s: NetServer in _alle_servers():
 					s.wereld.vletten.keur_opnieuw()
+					s._keur_spelers()
 		"avontuur":
 			if not bool(d.get("aan", false)):
 				wereld.laat_avontuur(id)

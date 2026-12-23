@@ -4,7 +4,7 @@
 # Vorm: woord ; categorie, en met ; ~ erachter telt ook een woord met één tikfout
 nikker ; racisme ; ~
 nigger ; racisme ; ~
-nigga ; racisme
+nigga ; racisme ; ~
 niggr ; racisme
 nignog ; racisme
 zwartjoekel ; racisme
@@ -164,3 +164,25 @@ teringhoer ; ziekte
 teringzooi ; ziekte
 teringbende ; ziekte
 krijgdetering ; ziekte
+# --- andere spellingen die er eerst doorheen kwamen
+niga ; racisme
+nigha ; racisme
+neega ; racisme
+niggu ; racisme
+nibba ; racisme
+niglet ; racisme
+nikkah ; racisme
+negerin ; racisme
+fakjoe ; schelden
+fukjoe ; schelden
+fuckju ; schelden
+bietsj ; schelden
+bitsj ; schelden
+beetch ; schelden
+hoerenkut ; schelden
+pijpslet ; seks
+neukbeurt ; seks
+cancer ; ziekte
+tyfuslijer ; ziekte
+tyfushoer ; ziekte
+kankerlijer ; ziekte
