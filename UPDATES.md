@@ -54,6 +54,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Het menubeeld laat je keuzes voor het uitvaren zien (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (wens van Victor)
+- **Wat is er veranderd:**
+  - Kies je op het scherm voor het uitvaren (Vrij zeilen en Wedstrijd) een andere windkracht, een ander aantal scouts of een andere tijd, dan zie je dat meteen in het varende beeld ernaast.
+  - De windrichting verandert dat beeld niet, zodat de boot en de skyline goed in beeld blijven. In het spel zelf geldt je gekozen windrichting wel.
+  - Op alle andere menuschermen zie je het vaste beeld met avondzon, 3 scouts en windkracht 4.
+- **Bestanden:** `scripts/ui/menu_vaart.gd` (`toon_keuzes`), `scripts/ui/main_menu.gd` (`_keuzes`), `tests/test_menu.gd`
+- **Getest:** `test_menu`, `test_sail`, `test_mijn_vlet_spel` en `test_beeld` groen; beelden bekeken bij alle vijf windstanden, 2 tot 4 scouts en alle vier tijden. **Niet getest:** op een echte videokaart.
+- **Let op voor teamgenoten:** de vaste vaart waarmee het menu de computer meet is niet veranderd. Het laadschermfilmpje hoeft hiervoor niet opnieuw.
+
 ### 2026-12-23 — Stuurman trilt niet meer, RIB schokt niet meer (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (melding van Victor)

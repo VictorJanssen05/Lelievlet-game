@@ -15,7 +15,10 @@ const VAART := {"koers": 73.0, "start": Vector3(-283, 0, -351), "lengte": 208.0,
 const MEETVAART := {"koers": 108.0, "start": Vector3(-175, 0, -75), "lengte": 394.0, "zwaai": 3.0, "wind": 54.0,
 	"camera": 54.0, "draai": 0.0, "beeldhoek": 42.0, "afstand": 11.7, "mik": 2.74, "oog": 1.19,
 	"stand": {"sheet": 0.16, "jib_sheet": 0.21, "outhaul": 0.5, "piekeval": 0.55, "jib_lead": 0.45}}
+const WIND := 6.2      # m/s in het vaste menubeeld
 var _vaart: Dictionary = VAART
+var _keuzes := {}      # wat de speler op het scherm voor het uitvaren koos, leeg = het vaste menubeeld
+var _tijd := 1
 var env := EnvState.new()
 var lake := LakeData.new()
 var phys := BoatPhysics.new()
@@ -128,6 +131,7 @@ func _naar_start() -> void:
 
 ## Tijdens het meten van de computer altijd dezelfde vaart, los van hoe het menu eruitziet.
 func meetvaart(ja: bool) -> void:
+	toon_keuzes({})
 	_vaart = MEETVAART if ja else VAART
 	water.clear_wake()
 	_naar_start()
@@ -136,6 +140,24 @@ func meetvaart(ja: bool) -> void:
 	lake.rebuild_fetch(env.wind_base_from)
 	env.rebuild_waves()
 	water.sync_wave_uniforms()
+
+
+## Laat zien wat de speler kiest voor het uitvaren: {"wind": m/s, "scouts": 2..4, "tijd": 0..3}. Leeg = het vaste menubeeld.
+## De windrichting doet niet mee: het beeld is op één koers ingericht. Die geldt pas in het spel zelf.
+## Geeft terug of er iets veranderd is.
+func toon_keuzes(k: Dictionary) -> bool:
+	if ligt or k == _keuzes:
+		return false
+	_keuzes = k.duplicate()
+	trim["crew_count"] = int(k.get("scouts", 3))
+	_tijd = int(k.get("tijd", 1))
+	light.golden_menu = _tijd == 1
+	var kracht := float(k.get("wind", WIND))
+	if kracht != env.wind_speed:
+		env.wind_speed = kracht
+		env.rebuild_waves()
+		water.sync_wave_uniforms()
+	return true
 
 
 # ------------------------------------------------------------------ Mijn Vlet: dezelfde boot, stil aan de steiger
@@ -160,6 +182,7 @@ var _zelf := 0.0                                     # s sinds je zelf aan de ca
 func aan_steiger(ja: bool) -> void:
 	if ja == ligt:
 		return
+	toon_keuzes({})
 	ligt = ja
 	_geluid()
 	water.clear_wake()
@@ -302,7 +325,7 @@ func advance(dt: float) -> void:
 	if t > 2.0:
 		opacity *= smoothstep(0.0, 2.5, ver)
 	boat.group.transform = phys.get_boat_transform()
-	light.update(dt, env, water, 1)
+	light.update(dt, env, water, _tijd)
 	builder.set_sun_direction(light.direction)
 	builder.pose_boat_fsi(boat.parts, phys, t, false, false)
 	sun.look_at_from_position(phys.pos + light.direction * 40, phys.pos, Vector3.UP)
