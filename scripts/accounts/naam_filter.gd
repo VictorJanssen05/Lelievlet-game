@@ -402,3 +402,26 @@ static func voeg_toe(woord: String, bewaren := true) -> bool:
 		if f != null:
 			f.store_string(oud + w + "\n")
 	return true
+
+
+## De eigen woorden van de beheerder van deze server.
+static func eigen_woorden() -> Array[String]:
+	var uit: Array[String] = []
+	for r in _regels(EXTRA):
+		uit.append(r[0])
+	return uit
+
+
+## Een eigen woord mag toch weer. Daarna laadt het filter alles opnieuw.
+static func haal_weg(woord: String) -> void:
+	var over := eigen_woorden().filter(func(w: String) -> bool: return w != woord)
+	var f := FileAccess.open(EXTRA, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string("# Eigen woorden van de beheerder van deze server, één per regel.\n" + "".join(over.map(func(w: String) -> String: return w + "\n")))
+	f.close()
+	_slot.lock()
+	for l: Variant in [_ernstig, _samen, _tik, _combi, _goed_begin, _heel, _plat, _goed]:
+		l.clear()
+	_klaar = false
+	_slot.unlock()

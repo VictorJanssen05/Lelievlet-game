@@ -40,6 +40,22 @@ en het adres, en je stelt de naam, de wind en het aantal zeilers in. Alles werkt
 meteen, ook tijdens het varen. Je kunt de server daar ook uit- en aanzetten.
 
 
+BEHEERPAGINA
+------------
+Op de beheerpagina zie je alle spellen en wie er vaart. Je kunt er namen van
+spelers en boten veranderen, spelers wegsturen of tijdelijk blokkeren, berichten
+sturen, spellen en races openen, aanpassen, starten en sluiten, en woorden
+verbieden.
+- Op de servercomputer: open "Lelievlet Server" en klik bij Beheerpagina op
+  "Openen".
+- Op je telefoon of een andere computer op dezelfde wifi: typ het adres uit dat
+  venster over in de browser en vul de code in. Je blijft 30 dagen ingelogd.
+- De pagina is er niet vanaf internet. Met Tailscale kan het wel van buiten:
+  gebruik dan het adres dat met 100. begint.
+Geef de code niet aan spelers. Heeft iemand hem gezien, maak dan onderaan de
+pagina een nieuwe. Iedereen die op de servercomputer kan, kan de code zien.
+
+
 BIJWERKEN
 ---------
 Dat gaat vanzelf, als de computer internet heeft en er niemand vaart. Spel en
@@ -88,9 +104,11 @@ WAT DE INSTALLER NEERZET
 - De instellingen:   C:\ProgramData\Lelievlet Server (ook server.log)
 - Een Windows-taak "Lelievlet Server", die de server start. Hij draait met een
   account van Windows dat bijna niets mag.
-- Een firewallregel: alleen voor dit programma, UDP-poort 48777 tot en met 48789.
+- Firewallregels, alleen voor dit programma: UDP-poort 48777 tot en met 48789, en
+  voor de beheerpagina TCP-poort 48790 (alleen het eigen netwerk en Tailscale).
 
-De server bewaart geen namen en geen adressen van spelers.
+De server bewaart geen namen en geen adressen van spelers. Wat er gebeurde en wie
+geblokkeerd is, onthoudt hij alleen tot hij herstart.
 
 
 VERWIJDEREN

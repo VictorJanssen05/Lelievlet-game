@@ -6,7 +6,7 @@ extends Control
 const GROEN := Color(0.45, 0.85, 0.5)
 const ORANJE := Color(1.0, 0.72, 0.36)
 const RICHTINGEN := {"noord": 0, "noordoost": 45, "oost": 90, "zuidoost": 135, "zuid": 180, "zuidwest": 225, "west": 270, "noordwest": 315}
-const MAAT := Vector2i(720, 640)
+const MAAT := Vector2i(720, 740)
 
 var map: ServerMap
 var _staat: Label
@@ -20,6 +20,8 @@ var _richting: OptionButton
 var _max: OptionButton
 var _aan: Button
 var _onder: Label
+var _beheer: Label
+var _open: Button
 var _meld: Label
 var _inst := {}
 var _teller := -1
@@ -80,6 +82,19 @@ func _bouw() -> void:
 
 	v.add_child(CourseUiStyle.label("Wie is er", 18, CourseUiStyle.GOLD))
 	_spelers = _tekst(v, "")
+
+	v.add_child(CourseUiStyle.label("Beheerpagina", 18, CourseUiStyle.GOLD))
+	var brij := HBoxContainer.new()
+	brij.add_theme_constant_override("separation", 12)
+	v.add_child(brij)
+	_beheer = CourseUiStyle.label("", 16)
+	_beheer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_beheer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	brij.add_child(_beheer)
+	_open = CourseUiStyle.button("Openen", 14)
+	_open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	brij.add_child(_open)
+	_open.pressed.connect(func() -> void: OS.shell_open("http://127.0.0.1:%d/#code=%s" % [BeheerWeb.POORT, map.lees(BeheerWeb.BESTAND).get("code", "")]))
 
 	v.add_child(CourseUiStyle.label("Instellingen", 18, CourseUiStyle.GOLD))
 	var g := GridContainer.new()
@@ -189,6 +204,9 @@ func _toon_status(s: Dictionary = map.lees("status.json")) -> void:
 	_adres.text = t
 	_kopieer.visible = not a.is_empty()
 	_kopieer.set_meta("adres", str(a[0]) + poort if not a.is_empty() else "")
+	_open.disabled = not draait or int(s.get("beheer", 0)) == 0
+	_beheer.text = "Namen en races aanpassen, spelers wegsturen.\nOp je telefoon: http://%s:%d\nCode: %s" % [str(a[0]) if not a.is_empty() else "127.0.0.1", BeheerWeb.POORT,
+		map.lees(BeheerWeb.BESTAND).get("code", "")] if not _open.disabled else "De beheerpagina is er zodra de server draait."
 	var n: Array = s.get("spelers", []) if open else []
 	_spelers.text = "%d van %d: %s" % [n.size(), _inst["max"], ", ".join(n)] if not n.is_empty() else "Nog niemand"
 	_onder.text = "Versie %s. Updates: %s" % [s.get("versie", Launcher.version_text()), s.get("update", "nog niet gezocht")]

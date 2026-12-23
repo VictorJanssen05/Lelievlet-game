@@ -84,6 +84,16 @@ static func keur_naam_af() -> void:
 		nieuwe_versie()
 
 
+## De beheerder van een server gaf je vlet een andere naam. Geen nieuwe versie: de server weet dit al.
+static func neem_naam(naam: String) -> bool:
+	if not heeft_vlet() or not NaamFilter.mag(naam):
+		return false
+	vlet()["naam"] = NaamFilter.net(naam)
+	vlet().erase("naam_afgekeurd")
+	_vuil = true
+	return true
+
+
 ## De naam die iedereen mag zien.
 static func toon_naam() -> String:
 	return str(vlet()["naam"]) if naam_goed() else NaamFilter.NEUTRAAL
