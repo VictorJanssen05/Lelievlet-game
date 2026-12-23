@@ -5,12 +5,14 @@ extends RibPhysics
 ## De huid komt uit het echte 3D-model, verdeeld in ~150 panelen (tools/build_baldur.py). Per nat paneel:
 ##   * waterdruk rho g d op het paneel: drijfvermogen, stabiliteit en trim volgen daaruit
 ##   * stuwdruk van water dat tegen het paneel stroomt (bodem: planeerlift; zijkanten: grip tegen wegglijden)
-##   * zuiging waar de bodem naar achteren oploopt: die trekt de spiegel omlaag als hij hard gaat
+##   * zuiging waar de bodem naar achteren oploopt: die trekt de spiegel omlaag, ook op topsnelheid
 ##   * wrijving, en golfweerstand zolang de romp in het water hangt
 ## Onder de spiegel steken twee vlakke platen naar achteren (de vinnen). Die werken als draagvlak: ze tillen het
-## achterschip op, daardoor komt de boot vlak te liggen en vaart hij hard. Zonder vinnen hangt hij veel verder achterover.
+## achterschip op en houden hem stabiel. Zonder vinnen hangt hij verder achterover.
 ##
-## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 42 km/u en ligt dan stabiel op de vinnen.
+## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 42 km/u, stabiel op de vinnen, met de neus uit het water en
+## de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij vlot gas los valt hij terug en is hij zo
+## onder de rompsnelheid. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
 ## Assen en gebruik als RibPhysics, zodat water, golven en camera hetzelfde werken.
 
 const MASSA := 550.0
@@ -18,7 +20,7 @@ const LANG := 4.0
 const BREED := 1.61
 const STATISCH := 1350.0           # N trekkracht bij stilstand (zelfde motor als de RIB)
 const VERMOGEN := 18640.0          # W (25 pk)
-const SCHROEF_ETA := 0.665         # gunstige schroef; hiermee komt hij op de 42 km/u van de echte boot
+const SCHROEF_ETA := 0.74          # gunstige schroef; hiermee komt hij op de 42 km/u van de echte boot
 const ACHTERUIT := 0.35
 const NEUTRAL := 0.06              # deel van de handel dat neutraal is
 const ROER_MAX := 0.5              # rad
@@ -28,14 +30,23 @@ const VIN_OPP := 0.108             # m², per plaat
 const VIN_LIFT := 2.6              # per rad, twee korte platen naast elkaar
 const VIN_PLAAT := Vector3(262.0, 100.0, 188.0)
 const VIN_HOEK := 0.02            # rad, de platen staan iets omlaag
+const NEERSTROOM := 0.95           # de romp ervoor drukt het water omlaag: dit deel van de invalshoek voelen de vinnen niet
+const KANTEL := -0.24              # rad, de motor staat uitgetrimd: de schroef trekt de spiegel omlaag en duwt de neus op
+const STAART := 0.0034             # m², weerstand van de staart onder water
+const REM := 0.02                  # m², erbij zonder gas: de schroef wordt dan door het water rondgeduwd en remt
 const C_DRUK := 1.15
-const C_PLANEER := 1.2
-const C_ZUIG := 0.05
+const C_PLANEER := 0.2
+const C_ZIJ := 1.0                 # hetzelfde voor de schuine zijkanten: die geven in de bocht grip en duwen de buitenkant omhoog
+const C_ZUIG := 4.0
+const ZUIG_MAX := 8.0              # keer de waterdruk ter plekke, daarna komt er lucht bij
+const C_SCHUIN := 8.0              # per m naast het midden: in de bocht komt het water schuin aan en draagt de buitenkant meer
 const C_DEMP := 420.0              # N·s/m per m² huid: golven door op en neer bewegen
-const C_GRIP := 0.45
+const C_GRIP := 0.1
 const C_WRIJF := 0.0025
 const POOT := 0.05                 # m², zijvlak van de motorpoot
 const LUCHT := 0.65                # m², Cd·A met een staande stuurman
+const STUURMAN := 75.0             # kg, zit al in MASSA
+const HANG := 0.2                  # m die de stuurman in een stevige bocht naar binnen leunt
 ## Golfweerstand per gewicht tegen v / wortel(g L): de bult waar hij overheen moet om op te stijgen.
 const FN := [0.0, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 2.5]
 const RW := [0.0, 0.002, 0.010, 0.032, 0.062, 0.066, 0.054, 0.030, 0.010, 0.003]
@@ -170,6 +181,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	water_weerstand = 0.0
 	var alles := 0.0
 	var vlak := Vector2(vel.x, vel.z).length()
+	var schuin := vel.dot(basis.z) / maxf(vel.length(), 2.0)      # > 0: hij glijdt naar stuurboord weg
 	for i in _pts.size():
 		var a := _area[i]
 		alles += a
@@ -190,11 +202,11 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		if _nrm[i].y > -0.7:      # zijkant: het water glijdt er in de lengte langs, alleen dwars bewegen geeft druk
 			var vd := (vp - basis.x * vp.dot(basis.x)).dot(n)
 			if vd > 0.0:
-				stuw = -0.5 * RHO * a * C_DRUK * vd * (vd + C_PLANEER * vl)
+				stuw = -0.5 * RHO * a * C_DRUK * vd * (vd + C_ZIJ * vl)
 		elif vn > 0.0:
-			stuw = -0.5 * RHO * a * C_DRUK * vn * (vn + C_PLANEER * vl)
+			stuw = -0.5 * RHO * a * C_DRUK * vn * (vn + C_PLANEER * vl) * clampf(1.0 + C_SCHUIN * schuin * _pts[i].z, 0.2, 2.0)
 		else:
-			stuw = minf(0.5 * RHO * a * C_ZUIG * -vn * vl, 0.8 * RHO * G * a * d + 60.0 * a)      # er komt lucht bij voor hij zich vastzuigt
+			stuw = minf(0.5 * RHO * a * C_ZUIG * -vn * vl, ZUIG_MAX * RHO * G * a * d + 60.0 * a)
 		f += n * (stuw - C_DEMP * a * vn) * deel
 		if _nrm[i].y <= -0.7:      # kiel, kimmen en vinnen snijden in het water: grip in de bocht
 			var dw := vp.dot(basis.z)
@@ -230,7 +242,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 			var v := vel + omega.cross(r)
 			var vx := v.dot(basis.x)
 			var vy := v.dot(neer)
-			var alfa := clampf(-vy / maxf(absf(vx), 0.5), -0.30, 0.30)
+			var alfa := clampf(-vy / maxf(absf(vx), 0.5) * (1.0 - NEERSTROOM), -0.30, 0.30)
 			var q := 0.5 * RHO * vx * vx * VIN_OPP
 			var half := clampf(diep / 0.03, 0.0, 1.0) * (0.5 + 0.5 * clampf(diep / 0.25, 0.0, 1.0))      # vlak onder het oppervlak draagt een plaat half
 			var lift := q * VIN_LIFT * alfa * half - 0.5 * RHO * VIN_OPP * 1.2 * vy * absf(vy) * half
@@ -250,7 +262,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		thrust = throttle * minf(STATISCH, VERMOGEN * SCHROEF_ETA / maxf(vlak, 0.5)) * happen
 		if throttle < 0.0:
 			thrust = throttle * STATISCH * ACHTERUIT * happen
-		var ri := Vector3(cos(rudder), 0.0, -sin(rudder))
+		var ri := Vector3(cos(rudder) * cos(KANTEL), sin(KANTEL), -sin(rudder) * cos(KANTEL))
 		var f := basis * ri * thrust
 		# de poot is ook een roer: hij draait mee met het stuur
 		var v := vel + omega.cross(pr)
@@ -258,7 +270,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var lang_ := absf(v.dot(basis.x))
 		var dwars := clampf(v.dot(zij), -0.3 * lang_ - 0.5, 0.3 * lang_ + 0.5)
 		f -= zij * (0.5 * RHO * POOT * (3.2 * lang_ * dwars + 1.2 * dwars * absf(dwars)))
-		f -= basis.x * (0.5 * RHO * 0.0034 * ux * absf(ux))      # weerstand van de staart
+		f -= basis.x * (0.5 * RHO * (STAART + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35)) * ux * absf(ux))
 		force += f
 		torque += pr.cross(f)
 
@@ -266,6 +278,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	for l: Array in trek:
 		force += l[1]
 		torque += (basis * (l[0] as Vector3)).cross(l[1])
+	torque += _hang(dt, STUURMAN, HANG)
 	torque -= basis.x * omega.dot(basis.x) * STIL_ROL * wet_frac * 3.0
 	torque -= omega * (60.0 + 260.0 * wet_frac)
 

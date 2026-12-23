@@ -47,6 +47,11 @@ func _door(b: BaldurPhysics, env: EnvState, sec: float) -> void:
 		env.sim_time += DT
 
 
+## Hoe hoog het water bij de spiegel tegen de romp staat, in m boven de waterlijn van het model.
+func _water_achter(b: BaldurPhysics) -> float:
+	return -(b.pos.y + (b.basis * Vector3(-1.66, 0.0, 0.0)).y) / b.basis.y.y
+
+
 # ------------------------------------------------------------------ model en fysica
 func _model() -> void:
 	print("=== Baldur: model ===")
@@ -76,11 +81,25 @@ func _fysica() -> void:
 	var snel := _vaar(1.0, 25.0)
 	var kaal := _vaar(1.0, 25.0, false)
 	_assert(absf(snel.speed * 3.6 - 42.0) < 1.5, "topsnelheid %.1f km/u (42)" % (snel.speed * 3.6))
-	_assert(snel.pos.y - stil.pos.y > 0.15 and snel.wet_frac < stil.wet_frac * 0.5, "komt %.0f cm omhoog, nog %.0f%% van de huid nat" % [(snel.pos.y - stil.pos.y) * 100.0, snel.wet_frac * 100.0])
-	_assert(snel.vin_kracht > 500.0 and snel.trim_angle < kaal.trim_angle - deg_to_rad(1.5), "de vinnen dragen %.0f kg en leggen hem vlakker: %.1f° in plaats van %.1f°" % [snel.vin_kracht / 9.81, rad_to_deg(snel.trim_angle), rad_to_deg(kaal.trim_angle)])
+	_assert(snel.pos.y - stil.pos.y > 0.12 and snel.wet_frac < stil.wet_frac * 0.6, "komt %.0f cm omhoog, nog %.0f%% van de huid nat" % [(snel.pos.y - stil.pos.y) * 100.0, snel.wet_frac * 100.0])
+	_assert(snel.vin_kracht > 500.0 and snel.trim_angle < kaal.trim_angle - deg_to_rad(0.3), "de vinnen dragen %.0f kg en leggen hem iets vlakker: %.1f° in plaats van %.1f°" % [snel.vin_kracht / 9.81, rad_to_deg(snel.trim_angle), rad_to_deg(kaal.trim_angle)])
+	# Victor: neus uit het water, kont diep; het water staat achter tussen de waterlijn (0,105) en de gele rand (0,22)
+	_assert(_water_achter(snel) > 0.10 and _water_achter(snel) < 0.22, "op topsnelheid staat het water achter op %.0f cm: tussen waterlijn en gele rand" % (_water_achter(snel) * 100.0))
+	_assert(rad_to_deg(snel.trim_angle) > 7.0 and rad_to_deg(snel.trim_angle) < 13.0, "de neus blijft hoog (%.1f°)" % rad_to_deg(snel.trim_angle))
 	_assert(absf(rad_to_deg(snel.get_compass_heading()) - 90.0) < 1.0, "vaart rechtdoor")
 	var half := _vaar(0.4, 20.0)
+	_assert(_water_achter(half) > _water_achter(stil) + 0.03 and _water_achter(half) < 0.33, "rustig gas: de kont zakt van %.0f naar %.0f cm, net niet tot het achterdek (33)" % [_water_achter(stil) * 100.0, _water_achter(half) * 100.0])
 	_assert(half.speed * 3.6 > 6.0 and half.speed * 3.6 < 14.0, "rustig gas: %.1f km/u" % (half.speed * 3.6))
+	var los := _vaar(1.0, 25.0)
+	los.lever = 0.0
+	_door(los, los.get_meta("env"), 5.0)
+	_assert(los.speed * 3.6 < 9.0 and los.pos.y < snel.pos.y - 0.10, "gas los: na 5 s teruggevallen naar %.1f km/u, onder de rompsnelheid" % (los.speed * 3.6))
+	for kant: float in [-1.0, 1.0]:
+		var b := _vaar(1.0, 18.0)
+		b.rudder_cmd = 0.4 * kant
+		_door(b, b.get_meta("env"), 3.0)
+		var binnen := -rad_to_deg(asin(b.basis.z.y)) * kant
+		_assert(binnen > 5.0 and binnen < 20.0, "bocht naar %s op %.0f km/u: leunt %.0f° naar binnen" % ["stuurboord" if kant > 0.0 else "bakboord", b.speed * 3.6, binnen])
 	var env: EnvState = snel.get_meta("env")
 	var rol := 0.0
 	var k0 := snel.get_compass_heading()
@@ -120,7 +139,7 @@ func _golven() -> void:
 				for h: float in (golven.voelers["x"] as GolfSporen.Voeler).nu:
 					hoog = maxf(hoog, absf(h))
 		top[gas] = hoog
-		_assert(hoog > 0.02 and hoog < 0.6, "bij %.0f km/u voelt een vlet erachter golven tot %.0f cm" % [b.speed * 3.6, hoog * 100.0])
+		_assert(hoog > 0.012 and hoog < 0.6, "bij %.0f km/u voelt een vlet erachter golven tot %.0f cm" % [b.speed * 3.6, hoog * 100.0])
 
 
 func _bericht() -> void:
