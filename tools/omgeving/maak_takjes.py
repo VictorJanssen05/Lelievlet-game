@@ -1,4 +1,4 @@
-"""Maakt takjes.png: vier takjes vol blad (loof, berk/els, wilg, struik) uit de losse bladeren van assets/terrein/blad.png (CC0).
+"""Maakt assets/bos/takjes.png: vier takjes vol blad (loof, berk/els, wilg, struik) uit de losse bladeren van assets/terrein/blad.png (CC0).
 Eén kaartje met een takje vervangt zo'n vijftien losse bladeren. Gebruik: python3 maak_takjes.py"""
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter
@@ -72,5 +72,5 @@ for r in (2, 6, 20, 60):
 vol = Image.alpha_composite(Image.new("RGBA", uit.size, (70, 105, 38, 255)), basis)
 vol = Image.alpha_composite(vol, uit)
 vol.putalpha(a)
-vol.save(os.path.join(HIER, "takjes.png"))
+vol.save(os.path.join(HIER, "../../assets/bos/takjes.png"))
 

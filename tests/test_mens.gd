@@ -106,13 +106,46 @@ func _op_het_land() -> void:
 	var zool := Mens.ENKEL * Mens.SCHAAL
 	for mode: String in ["stand", "wave", "walk", "duw", "klus", "buk", "trek", "land"]:
 		var fout := 0.0
-		for k in 24:
-			s.pose({"mode": mode, "phase": k * TAU / 24.0, "speed": 1.2, "t": k * 0.3})
+		for k in 60:
+			s.pose({"mode": mode, "phase": k * TAU / 24.0, "speed": 1.2, "t": k * 0.09})
 			s.mens.volg()
-			fout = maxf(fout, absf(minf(s.mens.enkel(0).y, s.mens.enkel(1).y) - zool))
+			if k > 5:      # eerst overvloeien uit de vorige houding
+				var opgenomen := mode in ["stand", "wave", "walk"]
+				fout = maxf(fout, absf(s.mens.zolen()) if opgenomen else absf(minf(s.mens.enkel(0).y, s.mens.enkel(1).y) - zool))
 		_check(fout < 0.005, "%s: er staat altijd een voet op de grond (%.3f m)" % [mode, fout])
-	s.pose({"mode": "sit", "t": 1.0, "vloer": 0.47})
-	s.mens.volg()
+	# opgenomen bewegingen: de voet die staat glijdt niet, zwemmen gaat vooruit en overgangen springen niet
+	for v: float in [1.3, 2.4]:
+		var glij := 0.0
+		var n := 0
+		var vorige := [Vector3.ZERO, Vector3.ZERO]
+		for k in 120:
+			s.pose({"mode": "walk", "speed": v, "t": 10.0 + k / 60.0})
+			s.mens.volg()
+			for i in 2:
+				var q: Vector3 = s.mens.enkel(i) + Vector3(v * k / 60.0, 0.0, 0.0)
+				if k > 20 and s.mens.enkel(i).y < zool + 0.012:
+					glij += absf(q.x - vorige[i].x) * 60.0
+					n += 1
+				vorige[i] = q
+		_check(n > 20 and glij / n < v * 0.35, "lopen met %.1f m/s: de voet op de grond blijft bijna staan (glijdt %.2f m/s)" % [v, glij / maxi(n, 1)])
+	var sprong := 0.0
+	var hand := s.mens.palm_plek(0)
+	var trap := [["stand", 0.0], ["walk", 2.4], ["run", 6.4], ["jump", 6.4], ["land", 3.0], ["stand", 0.0], ["swim", 0.0], ["swim", 1.8], ["wave", 0.0]]
+	for k in trap.size() * 40:
+		var h: Array = trap[k / 40]
+		s.pose({"mode": h[0], "speed": h[1], "t": 20.0 + k / 60.0})
+		s.mens.volg()
+		if k > 0:
+			sprong = maxf(sprong, s.mens.palm_plek(0).distance_to(hand))
+		hand = s.mens.palm_plek(0)
+	_check(sprong < 0.30, "van de ene beweging naar de andere zonder sprong (hand hoogstens %.2f m per beeldje)" % sprong)
+	for k in 30:
+		s.pose({"mode": "swim", "speed": 1.8, "t": 30.0 + k / 60.0})
+		s.mens.volg()
+	_check(s.mens.hoofd().x > 0.4 and s.mens.enkel(0).x < -0.4, "zwemmen: hoofd voorop, benen achter")
+	for k in 6:
+		s.pose({"mode": "sit", "t": 40.0 + k * 0.09, "vloer": 0.47})
+		s.mens.volg()
 	_check(absf(s.mens.heupgewricht(0).y - Mens.BIL - Sailor.HIP_H) < 0.03, "op een bank: billen op de zitting")
 	_check(absf(s.mens.enkel(0).y - zool - (Sailor.HIP_H - 0.47)) < 0.02, "op een bank: voeten op de vloer")
 	var kwast := Node3D.new()
