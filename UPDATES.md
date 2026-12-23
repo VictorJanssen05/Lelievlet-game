@@ -50,6 +50,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Laadschermvideo opnieuw opgenomen met de echte mensen (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (laadscherm)
+- **Wat is er veranderd:** dezelfde dronevlucht, nu met Joe aan het roer van de vletten, schouwen, Thor, Avontuur en RIB. Verder is er niets aan het spel veranderd.
+- **Bestanden:** `assets/laadfilm.ogv`
+- **Getest:** `test_opstarten`, `test_menu`. De video zelf bekeken, niet op een echte videokaart.
+- **Let op voor teamgenoten:** de sluisroute, de iconen, de RIB en de mensen van vandaag zitten erin. Pas na een volgende grafische update hoeft hij weer opnieuw.
+
+---
+
 ### 2026-12-23 — Zeilfysica ongeveer twee keer zo snel, en de FPS-teller zegt waar de tijd blijft (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (meer fps op het water)
@@ -136,7 +146,6 @@
   - Geschat, omdat er geen bron voor te vinden was: het peil van de Schie (NAP -0,40 m), de vorm en hoogte van de sluisdeuren, het vullen in 26 s (in het echt duurt dat minuten) en de wachtsteiger aan de plaskant. Er staat geen stroming.
   - De Avontuur is 4,6 m breed en past niet door de kolk van 4 m. Hij kan wel tot vlak voor de brug komen.
   - `data/route` niet met de hand bewerken; opnieuw maken staat in `tools/route/haal.py`, `maak_water.py`, `maak_geul.py` en `maak_vakken.py`.
-  - De laadfilm moet opnieuw gemaakt worden als de andere beeldwijzigingen ook klaar zijn.
 
 ---
 ### 2026-12-23 — Mooiere RIB met een Mercury-motor (Victor, met Claude)
@@ -158,7 +167,7 @@
 - **Werkpakket:** buiten de WP's.
 - **Bestanden:** nieuw `scripts/world/omgeving/iconen.gd`, `shaders/omgeving/icoon.gdshader`, `shaders/omgeving/tui.gdshader`, `data/omgeving/maas.json`, `tools/omgeving/maak_maas.py`; gewijzigd `scripts/world/omgeving/omgeving.gd`, `scripts/render/daylight.gd`, `tests/test_omgeving.gd`, `ONDERZOEK-KAART.md`. `gebouwen.bin` is niet veranderd.
 - **Getest (headless):** groen: `test_omgeving` (ook: elk icoon op zijn plek en hoogte, en niet dubbel), `test_sail`, `test_beeld`, `test_menu`, `test_havens`. Beelden bekeken overdag, golden hour en 's nachts. **Niet getest:** framerate op een echte videokaart (het bijkleuren en bouwen kost samen ongeveer 30 ms laadtijd).
-- **Aandachtspunt:** wit staal krijgt overdag van ver een beetje eigen licht, anders valt het weg tegen de lucht. De laadschermvideo moet opnieuw worden opgenomen; dat gebeurt in PR 64.
+- **Aandachtspunt:** wit staal krijgt overdag van ver een beetje eigen licht, anders valt het weg tegen de lucht.
 
 ### 2026-12-23 — Avontuur, Thor en RIB gaan met "terug" weer naar hun box (Victor, met Claude)
 - **Door:** Victor (met Claude)
