@@ -20,7 +20,7 @@
       "t_start": 0.0,
       "t_end": 6.0,
       "titel": "1. Klaarmaken",
-      "tekst": "We varen ruime wind over stuurboordboeg (120°). De stuurman gaat vast aan de lijzijde van het roer zitten. Je hebt bij een gijp beide handen nodig voor het grootzeil, dus houd de helmstok vast met je rug of onder je oksel! Check of het water vrij is.",
+      "tekst": "We varen ruime wind over stuurboordboeg (120°). De stuurman gaat VÓÓR de gijp al aan de oude lijzijde zitten (= nieuwe loef!). Uit 186 6-DOF gijp-runs: dat geeft 0,0° oploeven (broach) en een 3× rustigere rolsnelheid (4°/s vs 12–28°/s bij laat verzitten in een vlaag!). Houd de helmstok met je rug/oksel en check of het water vrij is.",
       "camera_preset": "tactiekbord",
       "controls_hint": "Aan lijzijde van het roer · Helmstok met rug/oksel · Beide handen vrij voor het zeil",
       "demo_actions": [
@@ -42,7 +42,7 @@
       "t_start": 12.0,
       "t_end": 23.0,
       "titel": "3. Grootschoot in & gijpen",
-      "tekst": "Roep \"Klaar voor de gijp\" — iedereen hoofd laag! — en dan \"Gijp!\". Trek het grootzeil met twee handen in terwijl je het roer met je rug/oksel onder controle houdt. Zodra de giek overgaat, moet je de grootschoot direct volledig vieren! Gaat het zeil niet vanzelf over? Dan vaar je niet ver genoeg binnen de wind.",
+      "tekst": "Roep \"Klaar voor de gijp\" — iedereen hoofd laag! — en dan \"Gijp!\". Stuur fluweelzacht (20–32% roer!): hard roer is de #1-oorzaak van uit het roer lopen (r = +0,59) en versterkt de klapimpuls (0 Nm vs 1238–1430 Nm!). Trek het grootzeil met twee handen in en vier het zodra de giek overgaat DIRECT volledig uit.",
       "camera_preset": "tactiekbord",
       "controls_hint": "Met twee handen inhalen · Hoofd laag! · Na omslag direct volledig vieren",
       "demo_actions": [
@@ -53,7 +53,7 @@
       "t_start": 23.0,
       "t_end": 31.0,
       "titel": "4. Roer recht & vieren",
-      "tekst": "Houd het roer direct recht zodat je onnodig oploeven na de gijp voorkomt en vang de ruime wind (-135°) rustig op met gevierde grootschoot. Tip: bij harde wind wil je een gijp vermijden — maak dan liever een stormrondje (zie M19)!",
+      "tekst": "Houd het roer direct recht zodat je onnodig oploeven voorkomt en vang de ruime wind (-135°) op met gevierde grootschoot. 3 s te laat vieren kost bij 4–5 Bft 6,0° broach en -0,19 m/s vaart! Blijf langsscheeps in het midden; bij harde wind en vlagen liever een stormrondje (M19).",
       "camera_preset": "stuurman",
       "controls_hint": "Roer recht houden · Voorkom oploeven · Harde wind? Stormrondje (M19)!",
       "demo_actions": [

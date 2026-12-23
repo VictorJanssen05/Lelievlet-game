@@ -121,9 +121,12 @@ var _tack_sum_lee: float = 0.0
 var _tack_n_lee: int = 0
 var _tack_max_rud: float = 0.0
 var _tack_max_trim_x: float = 0.0
+var _tack_trim_signed: float = 0.0
+var _tack_max_heel: float = 0.0
 var _tack_gybe_hit: bool = false
 var _tack_done_any: bool = false
 var _tack_end_t: float = -1.0
+var _mob_max_dist: float = 0.0
 var _step_row: HBoxContainer
 var _exp_row: HBoxContainer
 var _mode_btn: Button
@@ -555,9 +558,12 @@ func _reset_tack_metrics() -> void:
 	_tack_n_lee = 0
 	_tack_max_rud = 0.0
 	_tack_max_trim_x = 0.0
+	_tack_trim_signed = 0.0
+	_tack_max_heel = 0.0
 	_tack_gybe_hit = false
 	_tack_done_any = false
 	_tack_end_t = -1.0
+	_mob_max_dist = 0.0
 
 
 func _track_tack_metrics(_t: float) -> void:
@@ -568,7 +574,11 @@ func _track_tack_metrics(_t: float) -> void:
 	_tack_sum_lee += lee
 	_tack_n_lee += 1
 	_tack_max_rud = maxf(_tack_max_rud, absf(float(input_state.get("rudder", 0.0))))
-	_tack_max_trim_x = maxf(_tack_max_trim_x, absf(float(input_state.get("crew_trim_x", 0.0))))
+	var tx := float(input_state.get("crew_trim_x", 0.0))
+	if absf(tx) >= _tack_max_trim_x:
+		_tack_max_trim_x = absf(tx)
+		_tack_trim_signed = tx
+	_tack_max_heel = maxf(_tack_max_heel, absf(rad_to_deg(phys.phi)))
 
 
 func _tack_stats() -> Dictionary:
@@ -580,6 +590,9 @@ func _tack_stats() -> Dictionary:
 		"avg_lee_deg": _tack_sum_lee / maxf(1.0, float(_tack_n_lee)),
 		"max_rudder": _tack_max_rud,
 		"max_trim_x": _tack_max_trim_x,
+		"trim_x_signed": _tack_trim_signed,
+		"max_heel_deg": _tack_max_heel,
+		"wind_ms": env.wind_speed if env != null else 5.0,
 		"elapsed_s": practice_t if practice_mode else demo_t,
 	}
 
@@ -730,6 +743,7 @@ func _update_target_prop(t: float, in_practice: bool) -> void:
 		elif dock_checker.kind == "mob":
 			var m_center: Vector2 = dock_checker.zone["center"]
 			var dist_m := Vector2(phys.pos.x, phys.pos.z).distance_to(m_center)
+			_mob_max_dist = maxf(_mob_max_dist, dist_m)
 			var spd_m := sqrt(phys.u * phys.u + phys.v * phys.v)
 			if dock_checker.is_done() or (dist_m <= 2.8 and spd_m <= 0.85):
 				_finish_practice_attempt()
@@ -778,6 +792,7 @@ func _finish_practice_attempt() -> void:
 			"tack_done": _practice_tacked,
 			"end_twa_abs_deg": end_twa_abs,
 			"post_tack_lee_deg": _tack_sum_lee / maxf(1.0, float(_tack_n_lee)),
+			"wind_ms": env.wind_speed if env != null else 5.0,
 			"elapsed_s": practice_t,
 		})
 	else:
@@ -792,6 +807,8 @@ func _finish_practice_attempt() -> void:
 			"dist_m": rel.length(),
 			"speed_ms": sqrt(phys.u * phys.u + phys.v * phys.v),
 			"windward_ok": windward_ok,
+			"max_dist_mob_m": _mob_max_dist,
+			"wind_ms": env.wind_speed if env != null else 5.0,
 			"elapsed_s": practice_t,
 		})
 	last_result = res

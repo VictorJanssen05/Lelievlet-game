@@ -19,6 +19,8 @@ var _klaar := 0
 var _totaal := 1
 var _tik := 0
 var _taak := ""
+var _deel := -2.0                       # meld(): 0..1 = balk, -1 = alleen tekst, -2 = de balk volgt de bouwstappen
+var kolom := VBoxContainer.new()        # onder de balk mag de opstarter er een knop bij zetten
 var _rondes := 0                        # telt hoe vaak de hoofddraad dat gedaan heeft
 var _draad: Thread = null
 var _weg := false
@@ -38,9 +40,10 @@ func _ready() -> void:
 	var midden := CenterContainer.new()
 	vlak.add_child(midden)
 	midden.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if _film != null:      # de balk onderin, zodat je de plas en de stad ziet
-		midden.anchor_top = 0.82
-	var kolom := VBoxContainer.new()
+	var plek := func() -> void:      # de balk onderin, zodat je de plas en de stad ziet; hoger als er een knop bij staat
+		if _film != null:
+			midden.anchor_top = 0.82 if kolom.get_combined_minimum_size().y < 125.0 else 0.62
+	kolom.minimum_size_changed.connect(plek)
 	kolom.custom_minimum_size.x = 440
 	kolom.add_theme_constant_override("separation", 18)
 	midden.add_child(kolom)
@@ -61,6 +64,7 @@ func _ready() -> void:
 	_tekst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tekst.modulate = Color("#ceddea")
 	kolom.add_child(_tekst)
+	plek.call()
 
 
 ## Dronevlucht boven de plas achter de balk: kant-en-klare video, dus het spel hoeft hier niets voor te tekenen.
@@ -104,6 +108,19 @@ func _zet_film(vlak: Control) -> void:
 	schaduw.anchor_top = 0.55
 
 
+## Tekst en balk zelf bepalen in plaats van bouwstappen tellen (de opstarter, bij het ophalen van een update).
+## deel = 0..1, of -1 voor alleen tekst. De eerstvolgende stap() telt weer gewoon.
+func meld(tekst: String, deel := -1.0) -> void:
+	_deel = deel
+	_taak = tekst
+	_balk.modulate.a = 1.0 if deel >= 0.0 else 0.0
+
+
+## Waar de film nu is, zodat een volgend venster daar verder kan gaan.
+static func film_plek() -> float:
+	return nu._film.stream_position if nu != null and nu._film != null else _film_t
+
+
 ## Het laadscherm dat al open is, of een nieuw. Tussen twee scènes blijft het hangen, dan loopt de film gewoon door.
 static func open(ouder: Node) -> CanvasLayer:
 	if nu == null:
@@ -142,6 +159,11 @@ func _exit_tree() -> void:
 ## De balk schuift rustig naar waar het bouwen is.
 func _process(dt: float) -> void:
 	_help_draad()
+	if _deel > -2.0:
+		_balk.max_value = 1.0
+		_balk.value = maxf(0.0, _deel)
+		_tekst.text = _taak if _deel < 0.0 else "%s   ·   %d%%" % [_taak, floori(100.0 * _deel)]
+		return
 	_slot.lock()
 	var doel := minf(_klaar + 1.0 - pow(0.9, _tik), _totaal)
 	var taak := _taak
@@ -167,7 +189,9 @@ static func op_hoofddraad() -> bool:
 
 func stap(klaar: int, totaal: int, taak: String) -> void:
 	_slot.lock()
-	if totaal != _totaal and op_hoofddraad():
+	if (totaal != _totaal or _deel > -2.0) and op_hoofddraad():
+		_deel = -2.0
+		_balk.modulate.a = 1.0
 		_balk.max_value = totaal
 		_balk.value = 0.0
 	_klaar = klaar
