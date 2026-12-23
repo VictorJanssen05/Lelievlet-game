@@ -178,6 +178,19 @@ func _initialize() -> void:
 	rb.throttle = 0.3
 	_sim(env, rb, 1.5)
 	_assert(rb.vent < 0.05, "gas terug: schroef pakt weer (%.2f)" % rb.vent)
+	# 8b. In de bocht leunt hij naar binnen, naar beide kanten en meer bij meer snelheid
+	for kant: float in [-1.0, 1.0]:
+		var leun := []
+		for gas: float in [0.25, 0.75]:
+			var bo := RibPhysics.new()
+			bo.reset_state(0.0, 0.0, 0.0, 0.0)
+			bo.trim = 0.4
+			bo.throttle = gas
+			_sim(env, bo, 10.0)
+			bo.steer = 0.4 * kant
+			_sim(env, bo, 3.0)
+			leun.append(-rad_to_deg(asin(clampf(bo.basis.z.y, -1.0, 1.0))) * kant)
+		_assert(leun[0] > 0.5 and leun[1] > 9.0 and leun[1] < 25.0 and leun[1] > leun[0] + 3.0, "bocht naar %s: leunt naar binnen, rustig %.0f°, hard %.0f°" % ["stuurboord" if kant > 0.0 else "bakboord", leun[0], leun[1]])
 	# 9. Gevoel: 0-40-stopwatch en waarschuwingen (RibFeel, zonder camera)
 	var fr := RibPhysics.new()
 	var feel := RibFeel.new()

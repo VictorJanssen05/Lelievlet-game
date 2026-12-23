@@ -472,13 +472,13 @@ func update_visual(dt: float) -> void:
 
 func _pose_driver() -> void:
 	# voorover bij opplaneren en wheelie, achterover geduwd bij een gasstoot
-	zet_bestuurder(driver, model, rib.steer, _t, 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) + 0.6 * clampf(rib.wheelie, 0.0, 1.0) - 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0))
+	zet_bestuurder(driver, model, rib.steer, _t, 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) + 0.6 * clampf(rib.wheelie, 0.0, 1.0) - 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0), rib.hang)
 
 
 ## Zit op de bakboordtube, benen naar binnen, rechterhand aan het draaigas van de helmstok.
-static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float = 0.0) -> void:
+static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float = 0.0, opzij: float = 0.0) -> void:
 	if d.mens != null:
-		_zet_mens(d, m, stuur, t, voorover)
+		_zet_mens(d, m, stuur, t, voorover, opzij)
 		return
 	d.pose({"mode": "stand", "t": t})
 	d.position = Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + 0.03 - Sailor.HIP_H, -0.47)
@@ -491,10 +491,10 @@ static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float, voo
 
 
 ## Hetzelfde voor een echt mens: billen op de tube, voeten op de vloer tussen de tubes, linkerhand op de knie.
-static func _zet_mens(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float) -> void:
+static func _zet_mens(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float, opzij: float) -> void:
 	var heup := Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + MensZit.ZIT_HOOGTE - 0.015, -0.49)
-	d.position = heup - Vector3(0.0, Sailor.HIP_H, 0.0)
-	d.rotation = Vector3(-0.05 - stuur * 0.04, -0.75, 0.0)
+	d.basis = Basis(Vector3.RIGHT, opzij) * Basis.from_euler(Vector3(-0.05 - stuur * 0.04, -0.75, 0.0))      # leunt vanaf de heup de bocht in
+	d.position = heup - d.basis * Vector3(0.0, Sailor.HIP_H, 0.0)
 	var naar := d.transform.affine_inverse()
 	var p := d.mens
 	p.begin(Vector3(0.0, Sailor.HIP_H, 0.0), Basis(Vector3.RIGHT, -0.08))

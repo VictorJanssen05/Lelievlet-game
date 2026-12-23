@@ -564,7 +564,7 @@ func _houding() -> void:
 	driver.visible = main.cam_mode != 2 or not driving
 	driver.pose({"mode": "stand", "t": _t})
 	driver.position = BaldurBuilder.stuurplek()
-	driver.rotation = Vector3.ZERO
+	driver.rotation = Vector3(ship.hang / 0.95, 0.0, 0.0)      # leunt vanaf zijn voeten de bocht in; zijn zwaartepunt zit op 0,95 m
 	driver.reach(0, node.global_transform * bouw.rand(-1.0))
 	driver.reach(1, bouw.greep.global_position)
 
