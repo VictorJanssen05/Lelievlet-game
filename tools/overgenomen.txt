@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): e3d7b3e 2026-12-23 6-DOF Zeilkennisbank (893 simulaties), in-app Kennisbank & Overstag-koppeling (M06)
+# Van het vletspel (main): e07fb39 2026-12-23 Mensen lopen, rennen en zwemmen met echte bewegingen (#88)
 assets/personen/LICENTIES.md
 assets/personen/joe/Image_0.png
 assets/personen/joe/Image_0.png.import
@@ -45,6 +45,7 @@ assets/personen/joe/joe.gltf.import
 assets/schepen/avontuur.glb
 assets/schepen/avontuur.glb.import
 assets/terrein/LICENTIES.md
+data/bewegingen.json
 data/bootgolf_green.bin
 data/bootgolf_green.json
 data/lelieschouw.json
@@ -175,6 +176,8 @@ scripts/render/fok_pakket.gd
 scripts/render/fok_pakket.gd.uid
 scripts/render/mens.gd
 scripts/render/mens.gd.uid
+scripts/render/mens_beweging.gd
+scripts/render/mens_beweging.gd.uid
 scripts/render/mens_zit.gd
 scripts/render/mens_zit.gd.uid
 scripts/render/mesh_lod.gd
