@@ -223,6 +223,29 @@ func _los_wiel() -> void:
 	lopen.op_stuurplek()
 
 
+func in_box() -> bool:
+	return _bij_ligplaats()
+
+
+## Terug naar de box (R vasthouden of het menu): motor uit, alle landvasten vast op zijn eigen plek. Jij blijft aan boord.
+func naar_box() -> void:
+	ship.stop_engine()
+	contact = false
+	ship.lever = 0.0
+	ship.rudder_cmd = 0.0
+	ship.rpm = 0.0
+	ship.speed = 0.0
+	ship.lijn_kracht = Vector3.ZERO
+	ship.reset_state(_thuis.x, _thuis.z, _thuis.y)
+	lijnen.zet_bits(15)
+	moored = true
+	if driving and main.cam_mode != 2:
+		main.cam_yaw = _thuis.y + PI
+	if net != null:
+		net.vraag_reset()        # zo'n sprong neemt de server anders niet van ons aan
+	_flash("De Avontuur ligt weer op zijn ligplaats, met alle landvasten vast")
+
+
 ## Een plek om op te stappen (steiger of wal) naast de stuurhut, of INF.
 func _naast_kant() -> Vector2:
 	var w = main.walker
