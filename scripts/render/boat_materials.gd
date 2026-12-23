@@ -35,8 +35,9 @@ static var _cache := {}
 static var rompen: Array[ShaderMaterial] = []
 
 ## waterlijn: hoogte (m, in de boot) waaronder casco_rood antifouling wordt; NAN = die van de vlet.
-static func in_kleur(naam: String, kleur: Color, waterlijn := NAN) -> Material:
-	var key := "%s#%s#%s" % [naam, kleur.to_html(false), waterlijn]
+## hoogte: hoogte (m, in de boot) van het draaipunt van een los onderdeel, zodat de waterlijn doorloopt op het roer.
+static func in_kleur(naam: String, kleur: Color, waterlijn := NAN, hoogte := 0.0) -> Material:
+	var key := "%s#%s#%s#%s" % [naam, kleur.to_html(false), waterlijn, hoogte]
 	if _cache.has(key):
 		return _cache[key]
 	var m := haal(naam).duplicate()
@@ -46,6 +47,7 @@ static func in_kleur(naam: String, kleur: Color, waterlijn := NAN) -> Material:
 		(m as ShaderMaterial).set_shader_parameter("u_kleur", kleur)
 		if not is_nan(waterlijn):
 			(m as ShaderMaterial).set_shader_parameter("u_anti", waterlijn)
+		(m as ShaderMaterial).set_shader_parameter("u_hoogte", hoogte)
 		rompen.append(m)
 	_cache[key] = m
 	return m
