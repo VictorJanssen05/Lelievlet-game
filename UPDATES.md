@@ -53,6 +53,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Fok bak op ruime wind: de boot loeft weer op (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Bugfix / Onderhoud
+- **Wat is er veranderd:**
+  - Met de fok bak en het grootzeil iets aangehaald bleef de vlet op ruime wind rechtdoor varen (rond 140 graden). Nu loeft hij met het roer midden op, van 150 naar ongeveer 128 graden in 36 seconden.
+  - Oorzaak: op ruime wind is het grootzeil overtrokken, maar het blies in de berekening nog extra wind in de fok alsof de stroming goed aanlag. De bakke fok duwde de boeg daardoor te hard van de wind af. De windrichting op de fok klopte wel.
+  - Rond 120 tot 130 graden houdt de bakke fok de boot tegen. Dat hoort: een bakke fok duwt de boeg van de wind af. Verder oploeven kan door de fok los te gooien of met het roer.
+- **Gewijzigde / nieuwe bestanden:** `scripts/physics/sail_vlm.gd`, `tests/test_fok_bak_ruim.gd`, `tests/bouw.txt`, `data/manoeuvres/m11_aanleggen_hoger_wal.json`
+- **Getest:** nieuwe test over beide boegen (op de oude code rood), `test_sail`, `test_course`, `test_manoeuvres`, `test_weather_helm` en de andere zeiltests headless. Niet in het spel zelf gevaren.
+- **Let op voor teamgenoten:** snelheid aan de wind en halve wind is gelijk gebleven, op ruime wind en voor de wind 1 tot 3% lager (blijft binnen de testgrenzen). De steiger in de les Hogerwal (M11) ligt 2 cm verder, omdat de voorgedane boot door deze wijziging 2 cm verder uitkwam (3 in plaats van 5 cm speling). `test_tier2` heeft nog dezelfde 9 bekende fouten.
+
+---
+
+
 ### 2026-12-23 — Motorboot Baldur (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (nieuwe boot)

@@ -13,6 +13,7 @@ test_strijken 43
 test_bootgolven 2
 test_golf_sporen 39
 test_fok_kant 5
+test_fok_bak_ruim 17
 test_golven_plas 1
 test_eigengolf 1
 test_wrikken 5
