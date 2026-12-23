@@ -24,6 +24,7 @@
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 12 (achteruit wrikken en afduwen). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Microsoft Store en samen zeilen (Victor, 2026-12-23):** de Store loopt tot drie werkdagen achter, de server in het clubhuis niet, en samen zeilen eist precies dezelfde versie. Oplossen voordat het clubhuis de Store-versie gebruikt. Zie `winkel/LEESMIJ.md`.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do (opzijgezet door Sasha, 2026-12-20; de poppetjes zelf zijn sinds 2026-12-23 Joe, open zijn nog meer gezichten en opgenomen bewegingen): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -50,6 +51,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Pakket voor de Microsoft Store: installeren zonder waarschuwing (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (download en installatie)
+- **Wat is er veranderd:**
+  - Elke bouw maakt nu ook `Lelievlet.msix` voor de Microsoft Store. Een spel uit de Store geeft geen blauwe melding van Windows.
+  - Komt het spel uit de Store, dan zoekt de opstarter zelf niet naar updates; dat moet daar via de Store. De zip verandert niet.
+  - Er is een privacyverklaring (`PRIVACY.md`), die de Store verplicht stelt.
+- **Bestanden:** `winkel/` (nieuw), `PRIVACY.md` (nieuw), `.github/workflows/release.yml`, `scripts/launcher/launcher.gd`
+- **Getest:** op een schone Windows van GitHub geïnstalleerd, gestart tot in het hoofdmenu (zonder beeld), een spel opengezet, verwijderd; `test_menu` en `test_physics4` groen. Nog niet met beeld op een echte laptop en nog niet door de keuring van Microsoft.
+- **Let op voor teamgenoten:** het spel staat nog niet in de Store. Wat daarvoor nodig is staat in `winkel/LEESMIJ.md`.
+
+---
 ### 2026-12-23 — Laadschermvideo opnieuw opgenomen met das en hoed (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)
