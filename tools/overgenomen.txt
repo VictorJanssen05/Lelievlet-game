@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 0b917eb 2026-12-23 Menubeeld laat je keuzes voor het uitvaren zien (#99)
+# Van het vletspel (main): e76a78f 2026-12-23 Geluiden zijn echte opnames; Avontuur 2100 toeren en 10 km/u (#98)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
@@ -101,6 +101,12 @@ scripts/ai/ai_skipper.gd
 scripts/ai/ai_skipper.gd.uid
 scripts/audio/haven_klank.gd
 scripts/audio/haven_klank.gd.uid
+scripts/audio/klank.gd
+scripts/audio/klank.gd.uid
+scripts/audio/motor_klank.gd
+scripts/audio/motor_klank.gd.uid
+scripts/audio/stappen.gd
+scripts/audio/stappen.gd.uid
 scripts/core/beeld_lijst.gd
 scripts/core/beeld_lijst.gd.uid
 scripts/core/boat_physics.gd
