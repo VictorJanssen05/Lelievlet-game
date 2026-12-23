@@ -415,6 +415,9 @@ func _leg_neer(id: int, plek: Dictionary) -> void:
 	sleep.los(id)
 	var b: Dictionary = boten[id]
 	b["phys"].reset_state(plek["x"], plek["z"], plek["hdg"])
+	b["phys"].strijk_meteen()
+	b["laatste"]["main_hoist"] = 0.0      # tot de speler zelf iets doet; hij kan nog aan het laden zijn
+	b["laatste"]["jib_hoist"] = 0.0
 	b["phys"].meter.wis()
 	b["moor"] = {"x": plek["x"], "z": plek["z"], "hdg": plek["hdg"]}
 	b["droog"] = false
@@ -423,18 +426,24 @@ func _leg_neer(id: int, plek: Dictionary) -> void:
 	b["resets"] = (int(b["resets"]) + 1) & 0xFF
 
 
-## Je boot afgemeerd in een vrije box, en waar jij dan op de steiger staat.
-func naar_steiger(id: int) -> Dictionary:
-	laat_thor(id)
-	laat_avontuur(id)
-	if ribs.has(id):
-		ribs[id]["bemand"] = false
+## De boot van deze speler afgemeerd in een vrije box. Geeft die box.
+func leg_in_box(id: int) -> Dictionary:
 	var plekken: Array[Vector2] = []
 	for ander: int in boten:
 		if ander != id:
 			plekken.append(Vector2(boten[ander]["phys"].pos.x, boten[ander]["phys"].pos.z))
 	var box := haven.box_voor(haven.van[id], plekken)
 	_leg_neer(id, box)
+	return box
+
+
+## Je boot afgemeerd in een vrije box, en waar jij dan op de steiger staat.
+func naar_steiger(id: int) -> Dictionary:
+	laat_thor(id)
+	laat_avontuur(id)
+	if ribs.has(id):
+		ribs[id]["bemand"] = false
+	var box := leg_in_box(id)
 	boten[id]["nr"] = (int(boten[id]["nr"]) + 1) & 0xFFFF
 	haven.anders = true      # het nieuwe nummer moet rond: tot dan neemt de speler geen standen van zijn boot over
 	return ligplaats(id).merged({"wal": box["wal"]})
