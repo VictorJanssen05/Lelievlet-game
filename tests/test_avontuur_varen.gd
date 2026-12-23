@@ -175,7 +175,7 @@ func _run() -> void:
 	_spoel(m, 3.0)
 	_assert(a.ship.pos.distance_to(start) < 0.5, "op één spring blijft hij liggen zonder gas (%.2f m)" % a.ship.pos.distance_to(start))
 	a.ship.rudder_cmd = 1.0          # roer naar de steiger (stuurboord)
-	a.ship.lever = 0.35
+	a.ship.lever = 0.44            # ongeveer 1060 tpm
 	_spoel(m, 30.0)
 	var kont := a.ship.get_transform() * Vector3(-12.0, 0.0, 0.0)
 	var boeg := a.ship.get_transform() * Vector3(12.0, 0.0, 0.0)

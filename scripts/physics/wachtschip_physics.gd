@@ -5,11 +5,11 @@ extends RefCounted
 ##
 ## Model (vlak, 3 vrijheidsgraden: vooruit, opzij, draaien; stampen/rollen/deinen alleen voor het beeld):
 ##  - Motor: netto koppelkromme uit het Bedford-werkplaatsboek (466 cu. in., netto koppel, 17:1), met een
-##    mechanische regulateur: de handel zet het gewenste toerental (stationair 575 → 2800 tpm), de regulateur
+##    mechanische regulateur: de handel zet het gewenste toerental (stationair 575 → 2100 tpm), de regulateur
 ##    geeft brandstof tot de vollastkromme. Traagheid van motor + vliegwiel + as.
 ##  - Keerkoppeling 3:1 (vooruit / neutraal / achteruit) met één handel (zoals aan boord: midden = neutraal).
 ##  - Schroef: linksdraaiend, D = 0,75 m, open-water Kt/Kq lineair in J (B-serie, P/D ≈ 0,6), volgstroom en
-##    zuiging. Afgesteld op de meting van Casper: 2100 tpm ≈ 9 km/u.
+##    zuiging. Afgesteld op 2100 tpm ≈ 10 km/u (Victor, 2026-12-23; eerder ≈ 9, Casper).
 ##  - Romp, roer en windvang: rechtstreeks ingescand uit het echte 3D-model (assets/schepen/avontuur.glb via
 ##    AvontuurVorm): nat oppervlak, waterlijn, blokcoëfficiënt, dwarsstroomstroken met echte loefbijter voor en
 ##    achterscheg achter, gekoppelde toegevoegde massa (my, myr, Jz -> echt draaipunt), roeroppervlak/positie en
@@ -34,7 +34,7 @@ const DRAFT := 0.95
 const MASS := 40000.0
 const WET_S := 118.0              # m², nat oppervlak
 const CB := 0.70
-const CR := 0.0102                # restweerstand (volle ronde kop en kont), afgesteld op 2100 tpm ≈ 9 km/u met gescand nat oppervlak (~132 m²)
+const CR := 0.0102                # restweerstand (volle ronde kop en kont), afgesteld met gescand nat oppervlak (~132 m²)
 const FORM_K := 0.30
 const ROUGH := 0.0006             # aangroei / oude klinknagelhuid
 const CD_CROSS := 1.10            # dwarsstroom ronde romp (vlakke bodem met ronde kim)
@@ -45,13 +45,13 @@ const RPM_TAB := [400.0, 600.0, 800.0, 1000.0, 1200.0, 1400.0, 1600.0, 1800.0, 2
 const NET_LBFT := [200.0, 255.0, 278.0, 295.0, 308.0, 316.0, 320.0, 318.0, 310.0, 298.0, 285.0, 268.0, 250.0, 0.0]
 const LBFT := 1.3558
 const RPM_IDLE := 575.0
-const RPM_MAX := 2800.0           # regulateur (vollast op de kaart: 143 bhp bruto bij 2800)
+const RPM_MAX := 2100.0           # regulateur aan boord afgesteld op 2100 (Victor, 2026-12-23); op de kaart kan de motor 2800
 const RPM_STALL := 330.0
 const ENGINE_J := 2.4             # kg·m², krukas + vliegwiel + keerkoppeling (aan de motorzijde)
 const FRICTION_NM := 34.0         # wrijving/pompverlies (stationair vasthouden)
-const GOV_GAIN := 0.012           # brandstof per tpm toerenfout
+const GOV_GAIN := 0.020           # brandstof per tpm toerenfout
 
-const GEAR := 3.0
+const GEAR := 2.6                  # aanname; hiermee haalt hij 10 km/u op 2100 tpm
 const GEAR_EFF := 0.95
 const PROP_D := 0.75
 const KT0 := 0.25

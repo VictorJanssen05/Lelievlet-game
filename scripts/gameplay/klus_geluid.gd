@@ -1,97 +1,62 @@
 class_name KlusGeluid
 extends Node
-## Geluid bij het klussen, zelf gemaakt uit ruis: schuren (grover papier klinkt lager en harder), spons en kwast, en een
-## tinkje als er iets af is.
+## Geluid bij het klussen, uit opnames: schuren (grover papier klinkt lager), spons, kwast, gasbrander, hamer, en een
+## belletje als er iets af is.
 
-const HZ := 22050
+## Wat je vasthoudt -> [opname, toonhoogte, sterkte]
+const KLANK := {"p80": ["klus_schuren", 0.80, 0.50], "p120": ["klus_schuren", 0.92, 0.45], "p150": ["klus_schuren", 1.04, 0.40],
+	"p240": ["klus_schuren", 1.20, 0.35], "sop": ["klus_spons", 0.92, 0.80], "water": ["klus_spons", 1.0, 0.80],
+	"verf": ["klus_kwast", 1.0, 1.0], "brander": ["klus_brander", 1.0, 0.30]}
+const HAMER := ["klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4"]
 
 var _werk := AudioStreamPlayer.new()
-var _ting := AudioStreamPlayer.new()
-var _klank := {}
+var _hamer := AudioStreamPlayer.new()
+var _bel := AudioStreamPlayer.new()
+var _lus := {}      # naam -> AudioStream
 var _nu := ""
+var _slag := 0
 
 
 func _ready() -> void:
-	add_child(_werk)
-	add_child(_ting)
-	_ting.stream = _wav(_tinkje(), false)
-	_ting.volume_db = -9.0
-	# [laagdoorlaat, hoogdoorlaat, slagen per s]
-	for r: Array in [["p80", 0.55, 0.10, 6.0], ["p120", 0.65, 0.20, 6.0], ["p150", 0.75, 0.30, 6.0], ["p240", 0.85, 0.45, 6.0],
-			["sop", 0.16, 0.03, 3.0], ["water", 0.20, 0.04, 3.0], ["verf", 0.10, 0.03, 2.0], ["brander", 0.32, 0.22, 11.0]]:
-		_klank[r[0]] = _wav(_schraap(r[1], r[2], r[3]), true)
-	_klank["hamer"] = _wav(_tik(), true)
-
-
-static func _wav(m: PackedFloat32Array, herhaal: bool) -> AudioStreamWAV:
-	var b := PackedByteArray()
-	b.resize(m.size() * 2)
-	for i in m.size():
-		b.encode_s16(i * 2, int(clampf(m[i], -1.0, 1.0) * 32000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = HZ
-	w.data = b
-	if herhaal:
-		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		w.loop_end = m.size()
-	return w
-
-
-## Hamer op staal: per klap een korte, doffe klank (KlusHanden slaat 15 rad/s).
-static func _tik() -> PackedFloat32Array:
-	var uit := PackedFloat32Array()
-	uit.resize(int(HZ * TAU / 15.0))
-	for i in uit.size():
-		var t := float(i) / HZ
-		uit[i] = 0.5 * exp(-t * 26.0) * (sin(TAU * 390.0 * t) + 0.6 * sin(TAU * 1130.0 * t) * exp(-t * 20.0) + 0.35 * sin(TAU * 2290.0 * t) * exp(-t * 45.0))
-	return uit
-
-
-static func _schraap(laag: float, hoog: float, slagen: float) -> PackedFloat32Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(laag * 1000.0)
-	var n := HZ      # 1 s, hele slagen, dus zonder tik te herhalen
-	var uit := PackedFloat32Array()
-	uit.resize(n)
-	var a := 0.0
-	var c := 0.0
-	var top := 0.001
-	for i in n:
-		a += laag * (rng.randf_range(-1.0, 1.0) - a)
-		c += hoog * (a - c)
-		var s := absf(sin(PI * slagen * i / n))
-		uit[i] = (a - c) * s * sqrt(s)
-		top = maxf(top, absf(uit[i]))
-	for i in n:
-		uit[i] *= 0.7 / top
-	return uit
-
-
-static func _tinkje() -> PackedFloat32Array:
-	var uit := PackedFloat32Array()
-	uit.resize(int(HZ * 0.7))
-	for i in uit.size():
-		var t := float(i) / HZ
-		uit[i] = 0.40 * sin(TAU * 1318.5 * t) * exp(-t * 7.0)
-		if t > 0.10:
-			uit[i] += 0.45 * sin(TAU * 1975.5 * t) * exp(-(t - 0.10) * 6.0) * minf(1.0, (t - 0.10) * 200.0)
-	return uit
-
-
-func werk(id: String, bezig: bool) -> void:
-	if DisplayServer.get_name() == "headless":
+	for sp: AudioStreamPlayer in [_werk, _hamer, _bel]:
+		add_child(sp)
+	if Klank.stil():
 		return
-	var s := id if _klank.has(id) else KlusSpullen.soort(id)
-	if id == "ammonia":
-		s = "sop"
-	if bezig and _klank.has(s):
+	for k: String in KLANK:
+		var naam: String = KLANK[k][0]
+		if not _lus.has(naam):
+			_lus[naam] = Klank.lus(naam)
+	_hamer.stream = Klank.wissel(HAMER)
+	_hamer.max_polyphony = 2
+	_bel.stream = Klank.opname("klus_bel_1")
+
+
+## Hoeveelste klap: KlusHanden tilt de hamer op bij sin(fase) > 0 en raakt het staal als die weer nul is.
+static func slag_nr(fase: float) -> int:
+	return floori((fase - PI) / TAU)
+
+
+## Elke frame: wat je vasthoudt, of je ermee bezig bent, en waar je hand is in zijn slag (KlusHanden).
+func werk(id: String, bezig: bool, fase := 0.0) -> void:
+	if Klank.stil():
+		return
+	var s := id if KLANK.has(id) else KlusSpullen.soort(id)
+	var hard := float(Voorkeuren.wil("vol_effect"))
+	var nr := slag_nr(fase)
+	if bezig and s == "hamer" and nr != _slag:
+		_hamer.volume_db = Klank.db(0.6 * hard)
+		_hamer.play()
+	_slag = nr
+	if bezig and KLANK.has(s):
 		if _nu != s:
 			_nu = s
-			_werk.stream = _klank[s]
+			_werk.stop()
+			_werk.stream = _lus[KLANK[s][0]]
+			_werk.pitch_scale = KLANK[s][1]
 		if not _werk.playing:
-			_werk.play(randf() * 0.5)
-		_werk.volume_db = lerpf(_werk.volume_db, {"sop": -15.0, "water": -15.0, "verf": -19.0}.get(s, -13.0), 0.3)
+			_werk.volume_db = -40.0
+			_werk.play(randf() * 5.0)
+		_werk.volume_db = lerpf(_werk.volume_db, Klank.db(float(KLANK[s][2]) * hard), 0.3)
 	elif _werk.playing:
 		_werk.volume_db -= 4.0
 		if _werk.volume_db < -45.0:
@@ -99,7 +64,8 @@ func werk(id: String, bezig: bool) -> void:
 
 
 func ting(hoger := false) -> void:
-	if DisplayServer.get_name() == "headless":
+	if Klank.stil():
 		return
-	_ting.pitch_scale = 1.26 if hoger else 1.0
-	_ting.play()
+	_bel.pitch_scale = 0.63 if hoger else 0.5
+	_bel.volume_db = Klank.db(0.5 * float(Voorkeuren.wil("vol_effect")))
+	_bel.play()
