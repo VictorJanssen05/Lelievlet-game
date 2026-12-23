@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/test_geluid.gd
 
 const NAMEN := ["wind", "water", "rib_laag", "rib_hoog", "diesel_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_klein", "hoorn_groot",
-	"bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "lucht_1", "lucht_2", "lucht_3", "lucht_4"]
+	"bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1"]
 
 var _failures := 0
 
@@ -19,6 +19,10 @@ func _initialize() -> void:
 	var namen: Array = NAMEN.duplicate()
 	for o: String in Stappen.ONDERGROND:
 		namen.append_array(Stappen.ONDERGROND[o])
+	for k: String in KlusGeluid.KLANK:
+		if not namen.has(KlusGeluid.KLANK[k][0]):
+			namen.append(KlusGeluid.KLANK[k][0])
+	namen.append_array(KlusGeluid.HAMER + ["klus_bel_1"])
 	var bronnen := FileAccess.get_file_as_string("res://assets/geluid/BRONNEN.md")
 	for n: String in namen:
 		var s := Klank.opname(n)
@@ -52,6 +56,11 @@ func _initialize() -> void:
 			nr = Stappen.stap_nr(fase)
 			stappen += 1
 	_assert(stappen >= 17 and stappen <= 32, "lopen klinkt als een mens: %.1f stappen per seconde" % (stappen / 10.0))
+
+	print("== klussen")
+	_assert(KlusGeluid.slag_nr(PI + 0.01) - KlusGeluid.slag_nr(PI - 0.01) == 1, "de hamer klinkt als hij het staal raakt")
+	var zonder := KlusSpullen.LIJST.filter(func(id: String) -> bool: return not KlusGeluid.KLANK.has(id) and not KlusGeluid.KLANK.has(KlusSpullen.soort(id)) and id != "hamer")
+	_assert(zonder.is_empty(), "alles waarmee je klust heeft een geluid %s" % [zonder])
 
 	print("\n%s" % ("ALLES GROEN" if _failures == 0 else "%d FOUT" % _failures))
 	quit(1 if _failures > 0 else 0)

@@ -516,12 +516,11 @@ func _flash(txt: String) -> void:
 		main.hud.flash_tip(txt)
 
 
-# ------------------------------------------------------------------ geluid: oude zes-in-lijn diesel met lekkende compressor, en scheepshoorn
+# ------------------------------------------------------------------ geluid: oude zes-in-lijn diesel en scheepshoorn
 func _build_sound() -> void:
 	_motor_klank = MotorKlank.new()
 	add_child(_motor_klank)
 	_motor_klank.setup("diesel_groot_laag", WachtschipPhysics.RPM_IDLE, "diesel_groot_hoog", 1800.0, 0.55, "hoorn_groot")
-	_motor_klank.zet_compressor(2.0 / WachtschipPhysics.RPM_IDLE)
 
 
 func _feed_sound() -> void:

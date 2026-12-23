@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Model (vlak, 3 vrijheidsgraden: vooruit, opzij, draaien; stampen/rollen/deinen alleen voor het beeld):
 ##  - Motor: netto koppelkromme uit het Bedford-werkplaatsboek (466 cu. in., netto koppel, 17:1), met een
-##    mechanische regulateur: de handel zet het gewenste toerental (stationair 575 → 2800 tpm), de regulateur
+##    mechanische regulateur: de handel zet het gewenste toerental (stationair 575 → 2100 tpm), de regulateur
 ##    geeft brandstof tot de vollastkromme. Traagheid van motor + vliegwiel + as.
 ##  - Keerkoppeling 3:1 (vooruit / neutraal / achteruit) met één handel (zoals aan boord: midden = neutraal).
 ##  - Schroef: linksdraaiend, D = 0,75 m, open-water Kt/Kq lineair in J (B-serie, P/D ≈ 0,6), volgstroom en
@@ -45,7 +45,7 @@ const RPM_TAB := [400.0, 600.0, 800.0, 1000.0, 1200.0, 1400.0, 1600.0, 1800.0, 2
 const NET_LBFT := [200.0, 255.0, 278.0, 295.0, 308.0, 316.0, 320.0, 318.0, 310.0, 298.0, 285.0, 268.0, 250.0, 0.0]
 const LBFT := 1.3558
 const RPM_IDLE := 575.0
-const RPM_MAX := 2800.0           # regulateur (vollast op de kaart: 143 bhp bruto bij 2800)
+const RPM_MAX := 2100.0           # regulateur aan boord afgesteld op 2100 (Victor, 2026-12-23); op de kaart kan de motor 2800
 const RPM_STALL := 330.0
 const ENGINE_J := 2.4             # kg·m², krukas + vliegwiel + keerkoppeling (aan de motorzijde)
 const FRICTION_NM := 34.0         # wrijving/pompverlies (stationair vasthouden)

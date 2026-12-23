@@ -60,13 +60,14 @@
 - **Wat is er veranderd:**
   - Wind, water, motoren en scheepshoorns zijn nu echte opnames van freesound.org, allemaal CC0. De ruis die het spel zelf uitrekende is weg en de wind staat zacht op de achtergrond.
   - De RIB klinkt als een buitenboordmotor: een lus stationair en een op toeren, die in elkaar overvloeien. De Thor heeft een kleine scheepsdiesel; Thor en Avontuur hebben elk een eigen hoorn.
-  - De Avontuur loopt op een oude zes-in-lijn vrachtwagendiesel, met een compressor die steeds lucht loslaat: stationair ongeveer 2 keer per seconde, op toeren sneller.
+  - De Avontuur loopt op een oude zes-in-lijn vrachtwagendiesel. Zijn regulateur stopt nu bij 2100 tpm (was 2800), dus de topsnelheid is ongeveer 9 km/u.
   - Botsen geeft een klap: zacht een doffe tik op staal, harder een zware dreun tegen de steiger. Hij klinkt harder als je harder botst. Zachtjes aanleggen (onder 0,15 m/s) hoor je niet.
   - Lopen geeft voetstappen in de maat van de benen, anders op hout, steen en gras.
-  - Instellingen: nieuwe schuif "Lopen en botsen"; "Motor van de RIB" heet nu "Motoren".
-- **Gewijzigde bestanden:** `assets/geluid/` (nieuw, 1,4 MB, bronnen in `BRONNEN.md`), `scripts/audio/`, `scripts/gameplay/tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `scripts/player/walker.gd`, `scripts/main.gd`, `scripts/core/voorkeuren.gd`, `tools/geluid/knip.py`, `tests/test_geluid.gd`
-- **Getest:** `test_geluid`, `test_instellingen`, `test_walker`, `test_tender`, `test_thor`, `test_wachtschip`, `test_menu`, `test_pad`, `test_sail`. **Niet** met oren beluisterd in het spel zelf: of de sterktes goed staan, moet iemand horen.
-- **Let op voor teamgenoten:** nieuw geluid? Zet het in `assets/geluid/` met bron en licentie in `BRONNEN.md` en gebruik `Klank`. De geluiden bij het klussen (`klus_geluid.gd`) zijn nog wel zelf gemaakt.
+  - Klussen: schuren, spons, kwast, gasbrander, hamer en het belletje zijn ook opnames. De hamer klinkt op het moment dat hij het staal raakt.
+  - Instellingen: nieuwe schuif "Lopen, botsen en klussen"; "Motor van de RIB" heet nu "Motoren".
+- **Gewijzigde bestanden:** `assets/geluid/` (nieuw, ongeveer 2 MB, bronnen in `BRONNEN.md`), `scripts/audio/`, `scripts/physics/wachtschip_physics.gd` (`RPM_MAX`), `scripts/gameplay/klus_geluid.gd`, `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `scripts/player/walker.gd`, `scripts/main.gd`, `scripts/core/voorkeuren.gd`, `tools/geluid/knip.py`, `tests/test_geluid.gd`
+- **Getest:** `test_geluid`, `test_instellingen`, `test_walker`, `test_tender`, `test_thor`, `test_wachtschip`, `test_avontuur_varen`, `test_klussen`, `test_menu`, `test_pad`, `test_sail`. **Niet** met oren beluisterd in het spel zelf: of de sterktes goed staan, moet iemand horen.
+- **Let op voor teamgenoten:** nieuw geluid? Zet het in `assets/geluid/` met bron en licentie in `BRONNEN.md` en gebruik `Klank`.
 
 ---
 ### 2026-12-23 — Stuurman trilt niet meer, RIB schokt niet meer (Victor, met Claude)

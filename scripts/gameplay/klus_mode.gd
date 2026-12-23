@@ -442,7 +442,7 @@ func update(dt: float) -> void:
 	elif druk and _raak.is_empty() and handen.doop_t <= 0.0:
 		bezig = _op_gaaf()
 	handen.update(dt, cam, _hand_doel(), bezig, clampf(w.speed / 1.5, 0.0, 1.0))
-	geluid.werk(nu, bezig)
+	geluid.werk(nu, bezig, handen._fase)
 	if bezig:
 		Pad.tril(0.12 if KlusSpullen.soort(nu) == "schuur" else 0.0, 0.0, 0.05)
 	var k: KlusPlek = _raak.get("plek")
