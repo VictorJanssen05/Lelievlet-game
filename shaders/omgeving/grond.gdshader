@@ -2,6 +2,7 @@ shader_type spatial;
 // Grond van de echte plas: hoogte uit de AHN, soort ondergrond uit de BGT (0,5 m), verre kleur uit de luchtfoto. Zie Omgeving.
 uniform sampler2D t_fijn : filter_linear, repeat_disable;      // 1201 punten, elke 2 m
 global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterSystem); 0 op de plas
+global uniform float natuur_goud;      // 1 = golden hour (Daylight)
 uniform bool u_vak = false;                                      // één vak van de vaarroute (RouteLader): alleen t_fijn, met deze hoek en maat
 uniform vec2 u_hoek = vec2(-1200.0);
 uniform float u_maat = 2400.0;
@@ -15,8 +16,8 @@ uniform sampler2DArray t_lagen : filter_linear_mipmap_anisotropic, repeat_enable
 uniform sampler2DArray t_lagen_n : filter_linear_mipmap, repeat_enable;
 
 // gras, bosgrond, planten, asfalt, klinkers, stoep, fietspad, pad, zand, erf, parkeren, ballast, sportveld, sloot, plein, vloer
-const vec3 KLEUR[16] = {vec3(0.105, 0.165, 0.045), vec3(0.070, 0.052, 0.028), vec3(0.060, 0.090, 0.028), vec3(0.090, 0.090, 0.095), vec3(0.190, 0.120, 0.095),
-	vec3(0.300, 0.280, 0.250), vec3(0.230, 0.075, 0.055), vec3(0.300, 0.230, 0.140), vec3(0.560, 0.450, 0.290), vec3(0.130, 0.140, 0.075),
+const vec3 KLEUR[16] = {vec3(0.115, 0.170, 0.040), vec3(0.085, 0.070, 0.036), vec3(0.080, 0.119, 0.028), vec3(0.090, 0.090, 0.095), vec3(0.190, 0.120, 0.095),
+	vec3(0.300, 0.280, 0.250), vec3(0.230, 0.075, 0.055), vec3(0.300, 0.230, 0.140), vec3(0.560, 0.450, 0.290), vec3(0.121, 0.156, 0.044),
 	vec3(0.160, 0.115, 0.100), vec3(0.160, 0.140, 0.120), vec3(0.060, 0.170, 0.050), vec3(0.012, 0.020, 0.018), vec3(0.260, 0.245, 0.215), vec3(0.200, 0.180, 0.160)};
 const float LAAG[16] = {9.0, 6.0, 6.0, 3.0, 4.0, 5.0, 3.0, 8.0, 7.0, 9.0, 4.0, 8.0, 9.0, -1.0, 5.0, 5.0};
 const float MAAT[16] = {2.0, 2.0, 1.4, 3.0, 2.0, 2.4, 3.0, 2.0, 2.0, 2.2, 2.0, 2.0, 3.0, 1.0, 2.4, 3.0};
@@ -120,7 +121,10 @@ void fragment() {
 			}
 			k *= 0.8 + 0.4 * ruis(p * 0.35);
 			// een beetje van de echte kleurverschillen uit de lucht
-			k = mix(k, foto, 0.25);
+			k = mix(k, foto, 0.12);
+			if (s < 3 || s == 9) {
+				k *= mix(vec3(1.0), vec3(1.28, 0.92, 1.20), natuur_goud);
+			}
 			c = mix(c, k, dichtbij);
 		}
 	}

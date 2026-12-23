@@ -25,6 +25,13 @@ float binnen(float x, float halve, float w) {
 	return clamp((halve - abs(x)) / w + 0.5, 0.0, 1.0) * min(1.0, 2.0 * halve / w + 0.0001 + step(w, 2.0 * halve));
 }
 
+float gladruis(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
 void vertex() {
 	v_kleur = pow(CUSTOM0.rgb, vec3(2.2));
 	v_dak = CUSTOM0.a;
@@ -167,6 +174,38 @@ void fragment() {
 			c = mix(c, vec3(0.55, 0.54, 0.50), lijst * (stijl == 3 ? 0.25 : 0.85));
 		}
 		c = mix(c, vec3(0.10, 0.09, 0.085), (kapel ? 0.0 : 1.0) * (1.0 - smoothstep(0.28, 0.34, UV.y)) * step(0.0, UV.y) * 0.6);
+	}
+	// echte baksteentinten, vuil en schaduw onder de goot
+	float grof = gladruis(UV * 0.55 + v_pand.x * 90.0);
+	float fijn_r = gladruis(UV * vec2(2.6, 1.7) + v_pand.x * 37.0);
+	if (v_dak < 0.5) {
+		float goot2 = v_maat.y;
+		float muur = 1.0 - smoothstep(0.2, 0.5, ruw < 0.5 ? 1.0 : 0.0);
+		if (v_kleur.r > v_kleur.b * 1.35) {
+			// halfsteensverband: elke steen een eigen tint, een paar donker gebakken
+			vec2 st = UV / vec2(0.215, 0.0625);
+			st.x += 0.5 * mod(floor(st.y), 2.0);
+			float hs = hash(floor(st) + v_pand.x * 17.0);
+			float los = 1.0 - smoothstep(0.03, 0.12, max(w.x, w.y));
+			vec3 oud = vec3(dot(c, vec3(0.35, 0.45, 0.20)));
+			vec3 bak = mix(c, oud * vec3(1.55, 0.98, 0.72), 0.55);
+			bak *= mix(1.0, mix(0.72, 1.22, hs), los * 0.8);
+			bak = mix(bak, bak * vec3(0.55, 0.52, 0.58), step(0.90, hs) * los * 0.8);
+			bak *= mix(0.80, 1.16, grof) * mix(0.90, 1.08, fijn_r);
+			c = mix(c, bak, muur);
+		} else {
+			c *= mix(1.0, mix(0.86, 1.07, grof), muur);
+		}
+		c *= mix(1.0, 0.60, smoothstep(goot2 - 0.75, goot2 - 0.05, UV.y) * muur * step(2.0, goot2));
+		float nat2 = 1.0 - smoothstep(0.0, 1.1, UV.y + 0.5 * fijn_r);
+		c = mix(c, c * vec3(0.52, 0.58, 0.42), nat2 * 0.75 * muur);
+	} else {
+		// dak: pannen niet allemaal even oud, mos in de lage hoeken
+		vec2 pan = floor(UV / vec2(0.22, 0.30));
+		float los = 1.0 - smoothstep(0.05, 0.25, max(w.x, w.y));
+		c = mix(c, vec3(dot(c, vec3(0.4, 0.4, 0.2))) * vec3(1.35, 0.95, 0.78), 0.40);
+		c *= mix(1.0, mix(0.72, 1.18, hash(pan + v_pand.x * 7.0)), los * 0.7) * mix(0.74, 1.12, grof);
+		c = mix(c, vec3(0.075, 0.090, 0.030), smoothstep(0.58, 0.85, grof * 0.6 + fijn_r * 0.4) * 0.55);
 	}
 	ALBEDO = c;
 	ROUGHNESS = ruw;

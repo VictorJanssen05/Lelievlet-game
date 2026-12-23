@@ -17,6 +17,7 @@ static var fijn := PackedFloat32Array()
 static var grof := PackedFloat32Array()
 
 
+static var soort_beeld: Image = null      # soort ondergrond per 0,5 m (BGT), voor OeverGroen
 static var oud := false      # vorige omgeving, voor de meting (tools/meting)
 
 
@@ -112,6 +113,7 @@ static func beelden() -> Dictionary:
 		var im := Image.new()
 		if naam == "soort":
 			im.load_png_from_buffer(deel[naam])
+			soort_beeld = im
 		else:
 			im.load_webp_from_buffer(deel[naam])
 			im.generate_mipmaps()
