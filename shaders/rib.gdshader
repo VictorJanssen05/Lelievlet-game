@@ -9,6 +9,7 @@ uniform float dry_roughness = 0.48;
 varying vec3 local_p;
 varying vec3 local_n;
 varying float water_y;
+global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterSystem); 0 op de plas
 
 float grain(vec2 p) {
 	vec3 v = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
@@ -27,7 +28,7 @@ float noise2d(vec2 p) {
 void vertex() {
 	local_p = VERTEX;
 	local_n = NORMAL;
-	water_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	water_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - waterpeil;
 }
 
 void fragment() {

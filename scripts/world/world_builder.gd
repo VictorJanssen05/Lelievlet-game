@@ -52,9 +52,23 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 	if shore_only:
 		return
 	await _build_marina()
-	var sluis := Sluis.new()
-	sluis.bouw(lake)
-	add_child(sluis)
+	if lake.route != null:
+		var sluis := SluisBouw.new()
+		sluis.bouw()
+		if omgeving != null and omgeving.grond_mat != null:
+			sluis.wegdek(omgeving.grond_mat)
+		add_child(sluis)
+	else:
+		var sluis := Sluis.new()
+		sluis.bouw(lake)
+		add_child(sluis)
+	if lake.route != null and omgeving != null:
+		var sluizen := RouteSluizen.new()
+		sluizen.bouw(env, lake.route)
+		add_child(sluizen)
+		var lader := RouteLader.new()
+		lader.setup(omgeving, bos)
+		add_child(lader)
 	await _build_ai_and_swans()
 
 
@@ -233,6 +247,8 @@ func _build_vegetation(shore_only := false) -> void:
 		var bu := Vector2(sl["as"][0][0], sl["as"][0][1])
 		var bi := Vector2(sl["as"][1][0], sl["as"][1][1])
 		vrij.append([bu - (bi - bu).normalized() * 15.0, bi + (bi - bu).normalized() * 60.0, 9.0])
+	if lake.route != null:
+		vrij.append_array(Vaarroute.vaargeul())
 	vrij.append_array(site.havens.kaal())
 	bos = Bos.new()
 	bos.zet(self, lake, site, vrij, _make_sway_mat(0.010, "res://shaders/terrein/boomkaart.gdshader"))
@@ -302,6 +318,8 @@ func _build_vegetation(shore_only := false) -> void:
 
 	# geen riet langs de kades van de jachthavens; pas hier weghalen, dan blijft de toevalsreeks gelijk
 	var kaal := site.havens.kaal()
+	if lake.route != null:
+		kaal.append_array(Vaarroute.vaargeul())
 	reed_xforms = reed_xforms.filter(func(t: Transform3D) -> bool:
 		var p := Vector2(t.origin.x, t.origin.z)
 		return not kaal.any(func(v: Array) -> bool: return Geometry2D.get_closest_point_to_segment(p, v[0], v[1]).distance_to(p) < v[2]))
@@ -888,7 +906,7 @@ func update_world(sim_t: float, dt: float) -> void:
 
 	# Moored boats bobbing
 	for mb in moored:
-		mb.position.y = env.water_height(mb.position.x, mb.position.z, env.sim_time) + 0.12
+		mb.position.y = lake.water_y(env, mb.position.x, mb.position.z, env.sim_time) + 0.12
 
 	# Swans
 	for sw in swans:
@@ -901,7 +919,7 @@ func update_world(sim_t: float, dt: float) -> void:
 		sw["x"] = x
 		sw["z"] = z
 		var node: Node3D = sw["node"]
-		node.position = Vector3(x, env.water_height(x, z, env.sim_time), z)
+		node.position = Vector3(x, lake.water_y(env, x, z, env.sim_time), z)
 		node.rotation.y = -float(sw["a"])
 
 	# Windmills

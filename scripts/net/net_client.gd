@@ -45,6 +45,7 @@ var tik := 0
 var gestart := false                # klok staat gelijk, er mag gevaren worden
 var wind := {"tik": 0, "stand": 2, "van": deg_to_rad(225.0)}
 var _wind_straks := {}
+var _sluizen: Variant = null        # nieuwe stand van de sluizen, voor de volgende rekenstap
 var tempo := 1.0                    # onze klok iets sneller of langzamer
 var marge := 0.0
 var _achter_sinds := 0      # ms: sinds wanneer lopen we achter op de server (0 = niet)
@@ -204,6 +205,7 @@ func _bericht(b: PackedByteArray) -> void:
 			beheerder = bool(d["beheerder"])
 			spelers = d["spelers"]
 			wind = d["wind"]
+			_sluizen = d.get("sluizen")
 			soort = str(d.get("soort", "vrij"))
 			# The main thread can block while loading the lake and shaders.
 			# Only an accepted client needs the longer loading grace period.
@@ -225,6 +227,8 @@ func _bericht(b: PackedByteArray) -> void:
 			spelers_anders.emit()
 		NetProtocol.WIND:
 			_wind_straks = NetProtocol.lees(b)
+		NetProtocol.SLUIS:
+			_sluizen = NetProtocol.lees(b).get("sluizen")
 		NetProtocol.STAND:
 			_stand(b)
 		NetProtocol.LOS:
@@ -539,6 +543,11 @@ func in_sleep(id: int) -> int:
 	return -1
 
 
+## De knop van de sluis waar je bij ligt.
+func vraag_sluis() -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "sluis"}))
+
+
 func vraag_wind(stand: int, van: float) -> void:
 	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "wind", "stand": stand, "van": van}))
 
@@ -721,6 +730,11 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 		NetWereld.zet_wind(env, lake, wind["stand"], wind["van"])
 		wind_anders.emit.call_deferred()      # voor_stap kan op een andere kern lopen (Rekendraad)
 	NetWereld.zet_klok(env, tik)
+	if _sluizen != null and lake.route != null:
+		lake.route.zet_schutten(_sluizen)
+		_sluizen = null
+	if phys.havens != null:
+		phys.havens.klok = env.sim_time
 	_golven_op(phys, thor, rib)
 	var b := NetProtocol.pak_invoer(bediening)
 	_bediening[tik] = b

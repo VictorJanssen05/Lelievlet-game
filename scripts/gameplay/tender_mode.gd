@@ -231,7 +231,7 @@ func _leave() -> void:
 			var x: float = rib.pos.x + cos(ang) * r
 			var z: float = rib.pos.z + sin(ang) * r
 			var s: Dictionary = w.surface_at(x, z)
-			if bool(s["water"]) or float(s["h"]) < 0.02:
+			if not w.droog(s, rib.pos):
 				continue
 			if r < bd:
 				bd = r
@@ -352,7 +352,7 @@ func _net_beeld() -> void:
 		rib.throttle = 0.0
 		rib.steer = s["steer"]
 		rib.trim = s["trim"]
-		rib.pos.y += main.env.water_height(rib.pos.x, rib.pos.z, main.env.sim_time) - main.env.water_height(rib.pos.x, rib.pos.z, net.kijk_tik * NetProtocol.TIK)
+		rib.pos.y += main.lake.water_y(main.env, rib.pos.x, rib.pos.z, main.env.sim_time) - main.lake.water_y(main.env, rib.pos.x, rib.pos.z, net.kijk_tik * NetProtocol.TIK)
 
 
 func _net_stap(dt: float) -> void:
@@ -420,6 +420,7 @@ func physics(dt: float) -> void:
 			_cap_t = 0.0
 			var p := rib.pos if not is_nan(rib.pos.x) else Vector3(_prev["p"])
 			rib.reset_state(p.x, p.z, rib.get_compass_heading() if not is_nan(rib.pos.x) else 0.0, 0.05)
+			rib.pos.y += main.lake.peil(p.x, p.z, main.env.sim_time)
 			_flash("Omgeslagen! De RIB is weer rechtop gezet.")
 	else:
 		_cap_t = 0.0

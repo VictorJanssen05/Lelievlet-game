@@ -18,6 +18,11 @@ var _base_tex: ImageTexture = null
 var _gust_img: Image = null
 var _gust_tex: ImageTexture = null
 var _rij := 0
+## Voorbij de sluis (Vaarroute) schuift de kaart met de boot mee.
+const ROUTE_VANAF := -745.0
+const ROUTE_R := 380.0
+const ROUTE_CEL := 5.0
+var _route_tex: ImageTexture = null
 
 
 func setup(env_state: EnvState, lake_data: LakeData, boat_phys: BoatPhysics) -> void:
@@ -97,10 +102,57 @@ func _vlagen(van: int, tot: int) -> void:
 		_gust_tex.update(_gust_img)
 
 
+## Kaartje van de route, met rechts de strook van de plas tot aan de haven eraan vast.
+func _maak_route_kaart() -> void:
+	var bron := Image.new()
+	bron.load_png_from_buffer(Vaarroute.kaart)
+	bron.convert(Image.FORMAT_RGBA8)
+	var x0 := Vaarroute.sdf_xf().x
+	var z0 := Vaarroute.sdf_xf().y
+	var van := int((Vaarroute.RAND_X - x0) / ROUTE_CEL)
+	var img := Image.create_empty(van + 170, bron.get_height(), false, Image.FORMAT_RGBA8)
+	img.fill(bron.get_pixel(0, 0))
+	img.blit_rect(bron, Rect2i(0, 0, van, bron.get_height()), Vector2i.ZERO)
+	for j in range(maxi(0, int((-1190.0 - z0) / ROUTE_CEL)), int((1190.0 - z0) / ROUTE_CEL)):
+		for i in range(van, van + 170):
+			if lake.land_sdf(x0 + (i + 0.5) * ROUTE_CEL, z0 + (j + 0.5) * ROUTE_CEL) < 0.0:
+				img.set_pixel(i, j, Color8(58, 104, 140))
+	_route_tex = ImageTexture.create_from_image(img)
+
+
+func _draw_route(rect: Rect2) -> void:
+	if _route_tex == null:
+		_maak_route_kaart()
+	var hoek := Vector2(Vaarroute.sdf_xf().x, Vaarroute.sdf_xf().y)
+	var p := Vector2(phys.pos.x, phys.pos.z)
+	var s := rect.size.x / (2.0 * ROUTE_R)
+	draw_rect(rect, Color8(112, 116, 98))
+	# alleen het deel van de kaart dat bestaat, anders schuift het beeld
+	var vak := Rect2((p - hoek - Vector2.ONE * ROUTE_R) / ROUTE_CEL, Vector2.ONE * 2.0 * ROUTE_R / ROUTE_CEL)
+	var heel := vak.intersection(Rect2(Vector2.ZERO, _route_tex.get_size()))
+	draw_texture_rect_region(_route_tex, Rect2((heel.position - vak.position) * ROUTE_CEL * s, heel.size * ROUTE_CEL * s), heel)
+	var midden := rect.size * 0.5
+	var lijn: Array = Vaarroute.route["lijn"]
+	for i in lijn.size() - 1:
+		var a := (Vaarroute._v(lijn[i]) - p) * s + midden
+		var b := (Vaarroute._v(lijn[i + 1]) - p) * s + midden
+		var knip := Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([a, b]), PackedVector2Array([Vector2.ZERO, Vector2(rect.size.x, 0), rect.size, Vector2(0, rect.size.y)]))
+		for k: PackedVector2Array in knip:
+			draw_polyline(k, Color(1.0, 0.85, 0.35, 0.75), 1.6, true)
+	for b: Dictionary in Vaarroute.bruggen:
+		var q: Vector2 = ((b["midden"] as Vector2) - p) * s + midden
+		if rect.grow(-4.0).has_point(q):
+			draw_rect(Rect2(q - Vector2.ONE * 2.5, Vector2.ONE * 5.0), Color(0.95, 0.45, 0.2))
+
+
 func _draw() -> void:
 	if _base_tex == null or phys == null or env == null:
 		return
 	var rect := Rect2(Vector2.ZERO, size)
+	if lake.route != null and phys.pos.x < ROUTE_VANAF:
+		_draw_route(rect)
+		_draw_boot(size * 0.5)
+		return
 	draw_texture_rect(_base_tex, rect, false)
 	if _gust_tex != null:
 		draw_texture_rect(_gust_tex, rect, false)
@@ -126,10 +178,15 @@ func _draw() -> void:
 	if overlay_cb.is_valid():
 		overlay_cb.call(self, o, s)
 
+	_draw_boot(Vector2(o + phys.pos.x * s, o + phys.pos.z * s))
+
+
+func _draw_boot(bp: Vector2) -> void:
+	var w := size.x
+	var rect := Rect2(Vector2.ZERO, size)
 	# Player boat red triangle
 	var fwd := phys.get_forward_xz()
 	var b_ang := atan2(fwd.z, fwd.x)
-	var bp := Vector2(o + phys.pos.x * s, o + phys.pos.z * s)
 	var dir := Vector2(cos(b_ang), sin(b_ang))
 	var perp := Vector2(-dir.y, dir.x)
 	var tri := PackedVector2Array([bp + dir * 7.5, bp - dir * 5.5 - perp * 4.5, bp - dir * 5.5 + perp * 4.5])
