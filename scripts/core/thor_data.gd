@@ -9,17 +9,25 @@ static var _kop := {}
 
 static func kop() -> Dictionary:
 	if _kop.is_empty():
-		var f := FileAccess.open(PAD, FileAccess.READ)
-		var n := f.get_32()
-		_kop = JSON.parse_string(f.get_buffer(n).get_string_from_utf8())
-		_kop["basis"] = 4 + n
+		_kop = lees_kop(PAD)
 	return _kop
+
+
+static func lees_kop(pad: String) -> Dictionary:
+	var f := FileAccess.open(pad, FileAccess.READ)
+	var n := f.get_32()
+	var k: Dictionary = JSON.parse_string(f.get_buffer(n).get_string_from_utf8())
+	k["basis"] = 4 + n
+	return k
 
 
 ## Mesh van een onderdeel (vast, deur, schroef, roer): één oppervlak per materiaal; de naam van het oppervlak = materiaal.
 static func mesh(deel: String) -> ArrayMesh:
-	var k := kop()
-	var b := FileAccess.get_file_as_bytes(PAD)
+	return lees_mesh(PAD, kop(), deel)
+
+
+static func lees_mesh(pad: String, k: Dictionary, deel: String) -> ArrayMesh:
+	var b := FileAccess.get_file_as_bytes(pad)
 	var uit := ArrayMesh.new()
 	for s: Dictionary in k["stukken"]:
 		if s["deel"] != deel:
@@ -46,6 +54,20 @@ static func mesh(deel: String) -> ArrayMesh:
 		uit.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		uit.surface_set_name(uit.get_surface_count() - 1, s["mat"])
 	return uit
+
+
+## Halve breedte van de romp per (lengte, hoogte) als plaatje, met zijn vak in de boot: {"tex", "box"}.
+static func masker(m: Dictionary) -> Dictionary:
+	var rijen: Array = m["b"]
+	var ny: int = rijen[0].size()
+	var img := Image.create(rijen.size(), ny, false, Image.FORMAT_RF)
+	for x in rijen.size():
+		for y in ny:
+			img.set_pixel(x, y, Color(rijen[x][y], 0, 0))
+	var dx := float(m["dx"])
+	var dy := float(m["dy"])
+	return {"tex": ImageTexture.create_from_image(img),
+		"box": Vector4(float(m["x0"]) - dx * 0.5, float(m["y0"]) - dy * 0.5, dx * rijen.size(), dy * ny)}
 
 
 static func draaipunt(deel: String) -> Vector3:

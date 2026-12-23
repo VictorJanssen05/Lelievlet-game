@@ -18,6 +18,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **De Baldur staat nog niet in de laadschermvideo (2026-12-23).** Opnieuw opnemen kan als hij op `main` staat: `tools/laadfilm/LEESMIJ.md`.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
   - Nog niet in de video: de rechte waterlijn op het roer (2026-12-23).
@@ -25,7 +26,7 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 12 (achteruit wrikken en afduwen). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 13 (motorboot Baldur). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do van Sasha (2026-12-20), realistische poppetjes: nog open zijn meer verschillende gezichten.** De poppetjes zijn sinds 2026-12-23 Joe. Lopen, rennen en stilstaan komen uit de opgenomen bewegingen van [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Sasha wilde daar eerst akkoord op geven; Victor vroeg er op 2026-12-23 zelf om. De Rocketbox-personen gebruiken we niet.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -51,6 +52,19 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Motorboot Baldur (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (nieuwe boot)
+- **Wat is er veranderd:**
+  - De Baldur van de groep ligt in de haven, naast het haventje met de boeg naar de plas. Loop erheen en druk op Enter. Het model komt uit het 3D-bestand van Victor; de naam, het zwarte onderwaterschip, de vlonders, de twee vinnen, de Mercury, het stuurwiel, de gashendel en het touw om de beting zijn erbij gemaakt.
+  - Het gewicht is uitgerekend uit het model met 3 mm staal: 360 kg staal, 475 kg vaarklaar, 550 kg met stuurman.
+  - Vol gas komt hij ongeveer 20 cm omhoog en vaart hij 42 km/u, vlak op de vinnen. Aangenomen: een motor van 25 pk en een gunstige schroef.
+  - Zijn golven volgen uit zijn eigen weerstand (`tools/reken_golfhoogte.gd`): hoog bij het optrekken, laag op topsnelheid. Andere boten schommelen erop.
+  - Hij sleept je vlet aan de beting (toets 9), ook bij samen zeilen. Daar kunnen anderen vanuit hun eigen vlet ook aanhaken, tot drie vletten achter elkaar. De lijn is daar rekbaarder dan in je eentje, omdat de server de vletten uitrekent en de stuurman de Baldur.
+- **Gewijzigde / nieuwe bestanden:** nieuw: `data/baldur.bin`, `tools/bron/Baldur.step.xz`, `tools/build_baldur.py`, `scripts/core/baldur_data.gd`, `scripts/physics/baldur_physics.gd`, `scripts/render/baldur_builder.gd`, `scripts/gameplay/baldur_mode.gd`, `tests/test_baldur.gd`. Gewijzigd: `scripts/main.gd`, `scripts/net/`, `golf_sporen.gd`, `sleep.gd`, `water_system.gd` en de twee watershaders, `maasgroep_site.gd`.
+- **Getest:** `test_baldur` (nieuw) en alle andere tests uit `tests/bouw.txt`, plus `test_rib`, `test_rib_golven`, `test_tender`, `test_kade`, `test_walker`, `test_opstarten`, `test_net`, `test_net_voet`, `test_net_baldur` (nieuw), `test_net_thor`, `test_net_vlet` en `test_net_sluis` groen. Beelden uit het echte spel bekeken. **Niet** getest op een echte computer met de hand, en niet hoe snel het spel blijft.
+- **Let op voor teamgenoten:** `NetProtocol.VERSIE` is 13, dus server en spel moeten allebei nieuw zijn. Model veranderen? Draai `tools/build_baldur.py`, niet `data/baldur.bin` met de hand.
 
 ### 2026-12-23 — Laadschermvideo scherp in 1080p, met de nieuwe natuur (Victor, met Claude)
 - **Door:** Victor (met Claude)

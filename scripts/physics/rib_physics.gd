@@ -157,6 +157,23 @@ func forward() -> Vector3:
 	return basis.x
 
 
+# Maten die het water en de golven nodig hebben; de Baldur (BaldurPhysics) heeft andere.
+func massa() -> float:
+	return MASS
+
+
+func schroef() -> Vector3:
+	return SCHROEF
+
+
+func stuw_vol() -> float:
+	return T_STATIC
+
+
+func lengte() -> float:
+	return LENGTH
+
+
 func get_transform() -> Transform3D:
 	return Transform3D(basis, pos)
 
@@ -429,8 +446,8 @@ func golfstart(richting: Vector2) -> Vector2:
 	var begin := Vector2(pos.x, pos.z)
 	var voor := -INF
 	for m in _druk:
-		if m.w < MASS / RHO * 0.01:
+		if m.w < massa() / RHO * 0.01:
 			continue
 		var r := basis * (Vector3(m.x, m.y, m.z) / m.w)
 		voor = maxf(voor, Vector2(r.x, r.z).dot(richting))
-	return begin + richting * (voor + LENGTH / (2.0 * SECTIES)) if is_finite(voor) else begin
+	return begin + richting * (voor + lengte() / (2.0 * SECTIES)) if is_finite(voor) else begin

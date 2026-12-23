@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 12
+const VERSIE := 13
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -17,12 +17,13 @@ const SOORTEN := ["vrij", "race"]
 const NAAM_MAX := 14
 const MAX_BERICHT := 4096          # bytes; alles wat groter is wordt weggegooid
 
-## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT, LOPER, AVONTUUR. Server -> speler: de rest.
-## LOPER = waar je loopt en hoe je vlet ligt, AVONTUUR = de Avontuur die jij stuurt, LOS = de RIB's, de lopers, de
-## botenkar en de Avontuur, VLOOT = wie welke boot heeft en waar de rest ligt, LIGPLAATS = daar ligt jouw boot nu,
+## Eerste byte van elk bericht. Speler -> server: HALLO, INVOER, OPDRACHT, LOPER, AVONTUUR, BALDUR. Server ->
+## speler: de rest.
+## LOPER = waar je loopt en hoe je vlet ligt, AVONTUUR en BALDUR = het schip dat jij stuurt, LOS = de RIB's, de
+## lopers, de botenkar, de Avontuur en de Baldur, VLOOT = wie welke boot heeft en waar de rest ligt, LIGPLAATS = daar ligt jouw boot nu,
 ## PAS = de persoonlijke vlet op een plek in de vloot (naam, nummer, kleur en alle schade; zonder naam: weer van de club),
 ## SCHADE = alleen wat er door een botsing bij kwam, SLUIS = hoe de sluizen staan (Vaarroute.schutten).
-enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING, LOPER, AVONTUUR, LOS, VLOOT, LIGPLAATS, PAS, SCHADE, SLUIS }
+enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING, LOPER, AVONTUUR, LOS, VLOOT, LIGPLAATS, PAS, SCHADE, SLUIS, BALDUR }
 
 const KANAAL_VAST := 0             # moet aankomen, op volgorde
 const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo
@@ -53,6 +54,10 @@ enum { SCHIP_GEEN, SCHIP_THOR, SCHIP_AVONTUUR }     # dan zijn x, y, z en yaw te
 const LOPER_BYTES := 26            # in een LOS: [id s32, houding u8, schip u8, x y z yaw speed f32]
 
 const AVONTUUR_GETAL := ["x", "z", "yaw", "u", "v", "heave", "roll", "pitch", "rudder", "lever", "rpm", "hut_f"]
+## Motorboot Baldur: plek, stand, vaart, bediening en de druk per stuk van de romp (m³, voor zijn golven).
+const BALDUR_GETAL := ["x", "y", "z", "yaw", "pitch", "roll", "vx", "vy", "vz", "rudder", "lever", "throttle", "rpm", "d0", "d1", "d2", "d3", "d4", "d5", "d6"]
+const BALDUR_BYTES := 81           # [vlaggen u8: motor, ligt vast][getallen f32]
+
 const AVONTUUR_BYTES := 49         # [vlaggen u8: motor, ligt vast, vier landvasten][getallen f32]
 
 
@@ -298,6 +303,12 @@ static func pak_thor(stuurman: int, resets: int, marge: int, vast: bool, s: Dict
 	for n: String in THOR_KLEIN:
 		b.encode_s16(k, int(round(clampf(float(s[n]), -3.2, 3.2) * 10000.0)))
 		k += 2
+	_pak_lijnen(b, k, sleep, krachten)
+	return b
+
+
+## [aantal u8][per lijn: id s32, lengte u16 cm, kracht 3 x s16]
+static func _pak_lijnen(b: PackedByteArray, k: int, sleep: Sleep, krachten: Array) -> void:
 	b.encode_u8(k, sleep.links.size())
 	k += 1
 	for i in sleep.links.size():
@@ -307,7 +318,22 @@ static func pak_thor(stuurman: int, resets: int, marge: int, vast: bool, s: Dict
 		for a in 3:
 			b.encode_s16(k + 6 + a * 2, int(clampf(f[a], -32767.0, 32767.0)))
 		k += LIJN_BYTES
+
+
+static func pak_lijnen(sleep: Sleep, krachten: Array) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(1 + sleep.links.size() * LIJN_BYTES)
+	_pak_lijnen(b, 0, sleep, krachten)
 	return b
+
+
+## De lijnen vanaf o tot het eind van het bericht.
+static func _lees_lijnen(b: PackedByteArray, o: int) -> Array:
+	var uit := []
+	for k in range(o + 1, b.size(), LIJN_BYTES):
+		uit.append({"id": b.decode_s32(k), "lang": b.decode_u16(k + 4) / 100.0,
+			"f": Vector3(b.decode_s16(k + 6), b.decode_s16(k + 8), b.decode_s16(k + 10))})
+	return uit
 
 
 ## {} als het niet klopt. "lijnen": [{id, lang, f: Vector3}], van voor naar achter.
@@ -324,11 +350,7 @@ static func lees_thor(b: PackedByteArray, o: int) -> Dictionary:
 	for n: String in THOR_KLEIN:
 		s[n] = b.decode_s16(k) / 10000.0
 		k += 2
-	k += 1
-	while k < b.size():
-		s["lijnen"].append({"id": b.decode_s32(k), "lang": b.decode_u16(k + 4) / 100.0,
-			"f": Vector3(b.decode_s16(k + 6), b.decode_s16(k + 8), b.decode_s16(k + 10))})
-		k += LIJN_BYTES
+	s["lijnen"] = _lees_lijnen(b, k)
 	return s
 
 
@@ -399,6 +421,54 @@ static func zet_avontuur(a: WachtschipPhysics, s: Dictionary) -> void:
 	a.gear = 0 if absf(a.lever) < WachtschipPhysics.NEUTRAL else int(signf(a.lever))
 
 
+static func pak_baldur(s: Dictionary) -> PackedByteArray:
+	var b := PackedByteArray([int(bool(s["motor"])) | (int(bool(s["vast"])) << 1)])
+	b.append_array(PackedFloat32Array(BALDUR_GETAL.map(func(n: String) -> float: return float(s[n]))).to_byte_array())
+	return b
+
+
+static func lees_baldur(b: PackedByteArray, o: int) -> Dictionary:
+	if b.size() < o + BALDUR_BYTES:
+		return {}
+	var s := {"motor": bool(b.decode_u8(o) & 1), "vast": bool(b.decode_u8(o) & 2)}
+	return s if _getallen(b, o + 1, BALDUR_GETAL, s) else {}
+
+
+static func baldur_stand_van(p: BaldurPhysics, vast: bool) -> Dictionary:
+	var r := (Basis(Vector3.UP, -p.yaw_hoek()) * p.basis).orthonormalized()      # wat er na de koers nog aan stampen en slingeren in zit
+	var s := {"motor": p.running, "vast": vast, "x": p.pos.x, "y": p.pos.y, "z": p.pos.z, "yaw": p.yaw_hoek(),
+		"pitch": asin(clampf(r.x.y, -1.0, 1.0)), "roll": atan2(-r.z.y, r.y.y), "vx": p.vel.x, "vy": p.vel.y, "vz": p.vel.z,
+		"rudder": p.rudder, "lever": p.lever, "throttle": p.throttle, "rpm": p.rpm}
+	var druk := p.drukken()
+	for j in BaldurPhysics.SECTIES:
+		s["d%d" % j] = druk[j]
+	return s
+
+
+static func baldur_xf(s: Dictionary) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, s["yaw"]) * Basis(Vector3.BACK, s["pitch"]) * Basis(Vector3.RIGHT, s["roll"]), Vector3(s["x"], s["y"], s["z"]))
+
+
+static func baldur_druk(s: Dictionary) -> PackedFloat32Array:
+	var uit := PackedFloat32Array()
+	for j in BaldurPhysics.SECTIES:
+		uit.append(maxf(0.0, s["d%d" % j]))
+	return uit
+
+
+static func zet_baldur(p: BaldurPhysics, s: Dictionary) -> void:
+	var xf := baldur_xf(s)
+	p.pos = xf.origin
+	p.basis = xf.basis
+	p.vel = Vector3(s["vx"], s["vy"], s["vz"])
+	p.speed = Vector2(p.vel.x, p.vel.z).length()
+	p.u = p.vel.dot(p.basis.x)
+	p.running = s["motor"]
+	for n: String in ["rudder", "lever", "throttle", "rpm"]:
+		p.set(n, s[n])
+	p.zet_drukken(baldur_druk(s))
+
+
 ## Per loper in een LOS: id, houding, schip, plek, richting en snelheid.
 static func pak_los_loper(id: int, l: Dictionary) -> PackedByteArray:
 	var b := PackedByteArray()
@@ -410,7 +480,7 @@ static func pak_los_loper(id: int, l: Dictionary) -> PackedByteArray:
 	return b
 
 
-## [soort u8][tik u32][n][RIB's][n][lopers][wie heeft de kar s32][kar los u8][a d hoek f32][stuurman s32][Avontuur]
+## [soort u8][tik u32][n][RIB's][n][lopers][wie heeft de kar s32][kar los u8][a d hoek f32][stuurman s32][Avontuur][stuurman s32][Baldur][de sleep erachter]
 static func lees_los(b: PackedByteArray) -> Dictionary:
 	if b.size() < 6:
 		return {}
@@ -425,7 +495,8 @@ static func lees_los(b: PackedByteArray) -> Dictionary:
 		o += RIB_BYTES
 	n = b.decode_u8(o)
 	o += 1
-	if b.size() != o + n * LOPER_BYTES + 21 + AVONTUUR_BYTES:
+	var sl := o + n * LOPER_BYTES + 21 + AVONTUUR_BYTES + 4 + BALDUR_BYTES
+	if b.size() <= sl or b.size() != sl + 1 + b.decode_u8(sl) * LIJN_BYTES:
 		return {}
 	for i in n:
 		var l := {"houding": HOUDINGEN[mini(b.decode_u8(o + 4), HOUDINGEN.size() - 1)], "resets": b.decode_u8(o + 5), "schip": b.decode_u8(o + 5)}
@@ -436,6 +507,8 @@ static func lees_los(b: PackedByteArray) -> Dictionary:
 	_getallen(b, o + 5, ["a", "d", "hoek"], uit["kar"])
 	uit["avontuur"] = lees_avontuur(b, o + 21)
 	uit["avontuur"].merge({"stuurman": b.decode_s32(o + 17), "resets": 0})
+	uit["baldur"] = lees_baldur(b, o + 25 + AVONTUUR_BYTES)
+	uit["baldur"].merge({"stuurman": b.decode_s32(o + 21 + AVONTUUR_BYTES), "resets": 0, "lijnen": _lees_lijnen(b, sl)})
 	return uit
 
 

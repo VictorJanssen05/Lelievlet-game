@@ -107,6 +107,26 @@ func _reken() -> void:
 		var traag := vlak * RibPhysics.LOW_DRAG * v
 		print("  (stuw %.0f N, lucht %.0f, huid %.0f, traag %.0f)" % [kracht, lucht, huid, traag])
 		_regel(v, kracht - lucht - huid, RibPhysics.bronnen_uit(xf, m3))
+	print("baldur")
+	for doel: float in [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 11.0]:
+		var b := BaldurPhysics.new()
+		b.reset_state(0, 0, PI / 2)
+		b.start_engine()
+		var weg := 0.0
+		var v := 0.0
+		var m3 := PackedFloat32Array()
+		m3.resize(BaldurPhysics.SECTIES)
+		for i in 2400:
+			b.lever = clampf(b.lever + (doel - b.speed) * 0.003, 0.0, 1.0)
+			b.step(env, null, 1.0 / 60.0)
+			env.sim_time += 1.0 / 60.0
+			if i >= 1800:
+				var dr := b.drukken()
+				for j in m3.size():
+					m3[j] += dr[j] / 600.0
+				weg += b.water_weerstand / 600.0
+				v += b.speed / 600.0
+		_regel(v, weg, BaldurPhysics.bronnen_van(xf, m3))
 	quit()
 
 

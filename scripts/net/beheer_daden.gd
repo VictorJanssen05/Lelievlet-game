@@ -52,6 +52,7 @@ func _spel(s: NetServer) -> Dictionary:
 	else:
 		uit["thor_weg"] = not s.wereld.thor_vast
 		uit["avontuur_weg"] = not s.wereld.avontuur_vast
+		uit["baldur_weg"] = not s.wereld.baldur_vast
 	return uit
 
 
@@ -63,6 +64,8 @@ func _speler(s: NetServer, id: int) -> Dictionary:
 		waar = "stuurt de Thor"
 	elif id == w.avontuur_man:
 		waar = "stuurt de Avontuur"
+	elif id == w.baldur_man:
+		waar = "vaart in de Baldur"
 	elif w.bemant_rib(id):
 		waar = "vaart in de RIB"
 	elif not (b["loper"] as Dictionary).is_empty():
@@ -211,6 +214,10 @@ func _met_spel(s: NetServer, wat: String, d: Dictionary) -> String:
 		"avontuur":
 			s.wereld.laat_avontuur(s.wereld.avontuur_man)
 			s.wereld.avontuur_naar_huis()
+			s.wereld.zet_vast()
+		"baldur":
+			s.wereld.laat_baldur(s.wereld.baldur_man)
+			s.wereld.baldur_naar_huis()
 			s.wereld.zet_vast()
 		_:
 			return "Dat kan niet."

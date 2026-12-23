@@ -26,6 +26,13 @@ Besturing
   + / -       meer / minder wind
   H           hulp met alle toetsen
 
+Motorboot Baldur (naast het haventje)
+  Enter       in- en uitstappen (uitstappen bij de kant)
+  W / S       gashendel; vol gas = omhoog op de vinnen
+  A / D       stuurwiel
+  Q           neutraal
+  9           je vlet aan de beting hangen of losgooien
+
 Samen zeilen op dezelfde wifi
   Staat er een server in het clubhuis? Kies "Samen zeilen" en klik op het spel.
   Geen server? De begeleider kiest "Instellingen", "Scherm en hulp",

@@ -331,6 +331,13 @@ func set_thor(masker: Dictionary) -> void:
 		m.set_shader_parameter("u_thor_box", masker["box"])
 
 
+## Rompvorm van motorboot Baldur (BaldurBuilder.masker); zijn node heeft de meta "baldur".
+func set_baldur(masker: Dictionary) -> void:
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_baldur_w", masker["tex"])
+		m.set_shader_parameter("u_baldur_box", masker["box"])
+
+
 ## The HULL_MAX nearest visible lelievletten, as they are placed right now.
 func _sync_hulls(cam_pos: Vector3) -> void:
 	var boats: Array = []
@@ -351,7 +358,7 @@ func _sync_hulls(cam_pos: Vector3) -> void:
 		var xf: Transform3D = (boats[i][1] as Node3D).global_transform
 		var inv := xf.affine_inverse()
 		var bn := boats[i][1] as Node3D
-		var vorm := 1.0 if bn.has_meta("thor") else (2.0 if bn.get_meta("soort", BootType.VLET) == BootType.SCHOUW else 0.0)
+		var vorm := 1.0 if bn.has_meta("thor") else 3.0 if bn.has_meta("baldur") else (2.0 if bn.get_meta("soort", BootType.VLET) == BootType.SCHOUW else 0.0)
 		pos[i] = Vector4(xf.origin.x, xf.origin.y, xf.origin.z, vorm)
 		for r in range(3):
 			rows[i * 3 + r] = Vector4(inv.basis.x[r], inv.basis.y[r], inv.basis.z[r], inv.origin[r])
@@ -522,9 +529,9 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 	var sterkte := clampf(boat_speed / 2.5, 0.0, 1.0)
 	if rib != null:
 		boeg_golf.volg("self", rib.golfstart(boat_dir_xz), boat_dir_xz, boat_speed, _golf_t, 0.0)
-		var p := rib.get_transform() * RibPhysics.SCHROEF
+		var p := rib.get_transform() * rib.schroef()
 		schroef = Vector2(p.x, p.z)
-		sterkte = sqrt(clampf(absf(rib.thrust) / RibPhysics.T_STATIC, 0.0, 1.0))
+		sterkte = sqrt(clampf(absf(rib.thrust) / rib.stuw_vol(), 0.0, 1.0))
 	else:
 		boeg_golf.volg("self", midden, boat_dir_xz.normalized(), maxf(boat_speed, 0.0), _golf_t)
 	boeg_golf.zet([mat_inner, mat_outer])
