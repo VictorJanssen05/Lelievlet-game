@@ -51,6 +51,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Nachtronde start weer (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (tests op GitHub)
+- **Wat is er veranderd:** de nachtronde van 23 december werd rood zonder dat er één test had gedraaid. `tools/nacht_lijst.sh` zocht in de workflows naar `tests/test_...`, maar sinds #74 staan de namen daar los in een lijstje. Het script vond niets en stopte. Het zoekt nu op de testnaam zelf en stopt ook niet meer als er niets te vinden is.
+- **Bestanden:** `tools/nacht_lijst.sh`
+- **Getest:** de hele nachtlijst (26 tests) in de cloud gedraaid: geen nieuwe fouten. Ook als nachtronde op GitHub: groen.
+- **Let op voor teamgenoten:** `test_tier2` heeft nog 8 bekende fouten in plaats van 9. Het getal in `tests/nacht.txt` is niet verlaagd, want dit is één keer gemeten.
+
 ### 2026-12-23 — Hoofdmenu: de boot vaart overal door en je ziet steeds de Erasmusbrug (Victor, met Claude)
 - **Het beeld loopt door** in Leren, Parkoersen, Wedstrijd, Samen zeilen en Instellingen. Eerst stond het daar stil.
 - **Nieuwe vaart:** de vlet zeilt rechts in beeld naar links, op het menu af. De camera ligt laag aan lij, schuin voor de boeg, zodat je in de bolle kant van de zeilen kijkt. Links staat de skyline met de Erasmusbrug. De baan is 208 m (ongeveer 1,5 minuut) en begint dan opnieuw. De camera zwaait nog maar 1 graad heen en weer in plaats van 3.
