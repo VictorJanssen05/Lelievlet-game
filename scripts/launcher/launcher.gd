@@ -6,6 +6,7 @@ class_name Launcher
 ##  3. zet een kopie van de exe naast die pck in user://spel/ en start die (Godot laadt dan "<exe-naam>.pck"
 ##     ernaast: alles klopt, ook nieuwe scripts en klassen). Daarom staat de pck NIET in de exe (embed_pck=false).
 ## Geen internet of iets mis? Dan start de nieuwste versie die er al is (gedownload of ingebouwd).
+## Komt het spel uit de Microsoft Store (winkel/), dan slaat hij dit over: daar mag alleen de Store zelf bijwerken.
 ## In de editor en met "-- --gestart" gaat hij meteen door naar het spel.
 
 const RELEASE := "https://github.com/VictorJanssen05/Lelievlet-game/releases/latest/download/"
@@ -39,12 +40,21 @@ func _ready() -> void:
 	if "--gestart" in args or not OS.has_feature("template"):
 		_start_game.call_deferred()
 		return
+	if uit_winkel():
+		_status("via de Microsoft Store")
+		_start_game.call_deferred()
+		return
 	_base = OS.get_environment("LELIEVLET_UPDATE_URL") if OS.get_environment("LELIEVLET_UPDATE_URL") != "" else RELEASE
 	_build_ui()
 	_bad_version = str(_parse(_read(PENDING)).get("sha", ""))
 	_http = HTTPRequest.new()
 	add_child(_http)
 	_check()
+
+
+## winkel/maak.ps1 zet winkel.txt naast de exe in het pakket voor de Microsoft Store.
+static func uit_winkel() -> bool:
+	return FileAccess.file_exists(OS.get_executable_path().get_base_dir().path_join("winkel.txt"))
 
 
 const MAIN_URL := "https://api.github.com/repos/VictorJanssen05/Lelievlet-game/commits/main"

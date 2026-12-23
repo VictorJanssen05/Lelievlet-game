@@ -117,6 +117,28 @@ jobs:
         shell: pwsh
         run: ./server/proef.ps1 -Setup "$PWD\Lelievlet-Server-Setup.exe"
 
+  # Het pakket voor de Microsoft Store: maken en uitproberen op een schone Windows. Het spel wacht hier niet op.
+  # Uploaden naar de Store gaat met de hand, zie winkel/LEESMIJ.md. Het pakket staat onderaan de bouw op GitHub (Artifacts).
+  winkel:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: download, path: build }
+      - name: Pakket maken
+        shell: pwsh
+        run: |
+          Expand-Archive build/Lelievlet-Windows.zip build/windows
+          Copy-Item build/versie.txt build/windows/
+          ./winkel/maak.ps1 -Bron "$PWD\build\windows" -Uit "$PWD\Lelievlet.msix"
+      - name: Installeren, starten en weer verwijderen
+        shell: pwsh
+        run: ./winkel/proef.ps1 -Pakket "$PWD\Lelievlet.msix"
+      - uses: actions/upload-artifact@v4
+        with: { name: Microsoft-Store, path: Lelievlet.msix, compression-level: 0, retention-days: 14 }
+
   publiceren:
     needs: [controle, build]
     if: github.ref == 'refs/heads/main'

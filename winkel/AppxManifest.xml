@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beschrijving van het spel voor Windows. maak.ps1 vult de woorden tussen @ in uit identiteit.json en het versienummer. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop2 rescap">
+  <Identity Name="@NAAM@" Publisher="@UITGEVER@" Version="@VERSIE@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>@TITEL@</DisplayName>
+    <PublisherDisplayName>@UITGEVER_NAAM@</PublisherDisplayName>
+    <Logo>plaatjes\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="nl-NL" />
+  </Resources>
+  <Applications>
+    <Application Id="Lelievlet" Executable="Lelievlet.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="@TITEL@" Description="Zeilen met een lelievlet op de Kralingse Plas"
+        BackgroundColor="transparent" Square150x150Logo="plaatjes\Square150x150Logo.png" Square44x44Logo="plaatjes\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+  <!-- Samen zeilen: zo hoeft Windows bij "Spel openzetten" niet naar de firewall te vragen (zelfde poorten als server/server.nsi) -->
+  <Extensions>
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="Lelievlet.exe">
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="48777" LocalPortMax="48789" Profile="all" />
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
