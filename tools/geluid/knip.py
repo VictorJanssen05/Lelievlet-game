@@ -19,8 +19,8 @@ def lus(n,i,a,b,naad,rms,af="highpass=f=60",q=4):
     y*=10**((rms-db(y))/20); p=np.abs(y).max()
     if p>.95: y=np.tanh(y/.95*1.0)*.95
     schrijf(n,y,q); print(n,f"{len(y)/R:.1f}s rms {db(y):.0f} piek {p:.2f} cc {cc:.2f}")
-def tikken(naam,i,plekken,lang,piek,af,voor=.012):
-    x=lees(i,af)
+def tikken(naam,i,plekken,lang,piek,af,voor=.012,traag=1.):
+    x=lees(i,af if traag==1. else f"aresample={R},asetrate={int(R*traag)},aresample={R},{af}"); plekken=[(a/traag,b/traag) for a,b in plekken]
     for j,(a,b) in enumerate(plekken,1):
         s=x[int(a*R):int(b*R)]; e=np.convolve(np.abs(s),np.ones(220)/220,"same"); top=int(e.argmax()); th=np.nonzero(e[:top+1]<e[top]*.12)[0]; st=int(a*R)+(th[-1] if len(th) else 0)-int(voor*R)
         y=x[max(st,0):max(st,0)+int(lang*R)].copy(); k=int(voor*R*.7); y[:k]*=np.linspace(0,1,k); m=int(lang*R*.45); y[-m:]*=np.linspace(1,0,m)**2
@@ -30,10 +30,14 @@ lus("water",851577,30,75,3,-22,"highpass=f=90")
 lus("rib_laag",637743,20,34,.25,-18,"highpass=f=50")
 lus("rib_hoog",637744,20,34,.25,-16,"highpass=f=50")
 lus("diesel_klein",325298,8,22,.25,-17,"highpass=f=35")
-lus("diesel_groot",264864,8,22,.25,-17,"highpass=f=35")
+lus("diesel_groot_laag",435656,6,27,.25,-17,"highpass=f=35")
+lus("diesel_groot_hoog",264864,8,22,.25,-17,"highpass=f=35")
 lus("hoorn_klein",577494,1.5,5.8,.25,-14)
 lus("hoorn_groot",573826,1.2,3.8,.25,-14)
-tikken("bots",529396,[(0,.4),(.9,1.35),(1.85,2.25)],.40,-15,"highpass=f=40")
+tikken("bots_zacht",445775,[(.5,1.0),(2.4,2.9),(4.3,4.8)],.60,-20,"highpass=f=45,lowpass=f=1800",.004)
+tikken("bots_hard",865175,[(0,.4)],1.20,-19,"highpass=f=35,lowpass=f=6000",.004)
+# lucht uit de compressor: de sis een stuk trager afgespeeld, dan wordt het "tjoep"
+tikken("lucht",751354,[(14.7,15.2),(28.2,28.8),(29.7,30.2),(60.6,61.1)],.26,-21,"highpass=f=300,lowpass=f=5000",.004,.55)
 tikken("stap_hout",798870,[(1.6,2.1),(2.5,3.0),(3.3,3.9),(14.2,14.8)],.32,-21,"highpass=f=60")
 tikken("stap_steen",640531,[(1.2,1.7),(2.4,3.0),(3.0,3.6),(3.8,4.4)],.28,-23,"highpass=f=90")
 tikken("stap_gras",343696,[(.2,.75),(.8,1.3),(1.4,2.0),(2.0,2.7)],.40,-24,"highpass=f=120")

@@ -2,8 +2,8 @@ extends SceneTree
 ## Headless test: de opgenomen geluiden zijn er, de wind blijft zacht, en motor, stappen en botsingen reageren goed.
 ## Run: godot --headless --path . --script res://tests/test_geluid.gd
 
-const NAMEN := ["wind", "water", "rib_laag", "rib_hoog", "diesel_klein", "diesel_groot", "hoorn_klein", "hoorn_groot",
-	"bots_1", "bots_2", "bots_3"]
+const NAMEN := ["wind", "water", "rib_laag", "rib_hoog", "diesel_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_klein", "hoorn_groot",
+	"bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "lucht_1", "lucht_2", "lucht_3", "lucht_4"]
 
 var _failures := 0
 
@@ -35,6 +35,8 @@ func _initialize() -> void:
 	print("== botsen")
 	_assert(SailingAudio.klap_sterkte(0.1) == 0.0, "zachtjes aanleggen maakt geen klap")
 	_assert(SailingAudio.klap_sterkte(2.0) > SailingAudio.klap_sterkte(0.4) and SailingAudio.klap_sterkte(9.0) <= 1.0, "harder botsen klinkt harder")
+
+	_assert(SailingAudio.dreun_deel(0.4) == 0.0 and SailingAudio.dreun_deel(2.0) == 1.0, "zacht botsen is een tik, hard botsen een dreun")
 
 	print("== motor")
 	_assert(MotorKlank.menging(900.0, 900.0, 4500.0) == 0.0 and MotorKlank.menging(4500.0, 900.0, 4500.0) == 1.0, "stationair hoor je de lage lus, op toeren de hoge")

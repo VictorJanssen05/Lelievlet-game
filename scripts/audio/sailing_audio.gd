@@ -11,7 +11,8 @@ const BOTS_RUST := 0.25       # s tussen twee klappen, anders ratelt het langs e
 var enabled: bool = false
 var _wind := AudioStreamPlayer.new()
 var _water := AudioStreamPlayer.new()
-var _bots := AudioStreamPlayer.new()
+var _tik := AudioStreamPlayer.new()        # zachte bots: doffe tik op de stalen romp
+var _dreun := AudioStreamPlayer.new()      # harde bots: een schip tegen een houten steiger
 var _wind_doel := 0.0
 var _water_doel := 0.0
 var _wind_nu := 0.0
@@ -20,14 +21,16 @@ var _bots_t := 0.0
 
 
 func _ready() -> void:
-	for sp: AudioStreamPlayer in [_wind, _water, _bots]:
+	for sp: AudioStreamPlayer in [_wind, _water, _tik, _dreun]:
 		add_child(sp)
 	if Klank.stil():
 		return
 	_wind.stream = Klank.lus("wind")
 	_water.stream = Klank.lus("water")
-	_bots.stream = Klank.wissel(["bots_1", "bots_2", "bots_3"])
-	_bots.max_polyphony = 3
+	_tik.stream = Klank.wissel(["bots_zacht_1", "bots_zacht_2", "bots_zacht_3"])
+	_dreun.stream = Klank.wissel(["bots_hard_1"], 1.12)
+	for sp: AudioStreamPlayer in [_tik, _dreun]:
+		sp.max_polyphony = 3
 
 
 func start() -> void:
@@ -67,10 +70,21 @@ static func klap_sterkte(snelheid: float) -> float:
 	return 0.0 if snelheid < BOTS_MIN else clampf(0.2 + snelheid * 0.4, 0.0, 1.0)
 
 
-func botsing(snelheid: float) -> void:
+## Deel van de harde dreun (0..1); de rest is de doffe tik.
+static func dreun_deel(snelheid: float) -> float:
+	return smoothstep(0.5, 1.4, snelheid)
+
+
+## toon < 1 = een zwaarder schip.
+func botsing(snelheid: float, toon := 1.0) -> void:
 	var s := klap_sterkte(snelheid)
 	if s <= 0.0 or _bots_t > 0.0 or not enabled:
 		return
 	_bots_t = BOTS_RUST
-	_bots.volume_db = Klank.db(s * float(Voorkeuren.wil("vol_effect")))
-	_bots.play()
+	var hard := dreun_deel(snelheid)
+	var deel := {_tik: cos(hard * PI * 0.5), _dreun: sin(hard * PI * 0.5)}
+	for sp: AudioStreamPlayer in deel:
+		if deel[sp] > 0.05:
+			sp.pitch_scale = toon
+			sp.volume_db = Klank.db(s * deel[sp] * float(Voorkeuren.wil("vol_effect")))
+			sp.play()

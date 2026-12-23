@@ -442,11 +442,10 @@ func _net_beeld(dt: float) -> void:
 		elif driving and not ik:
 			_los_wiel()
 		driver.visible = wie > 0
-		_naam.text = ""
 		if wie > 0 and net.spelers.has(wie):
 			driver.set_look(Sailor.clean_look(net.spelers[wie].get("look", {})))
-			_naam.text = "" if ik else "Thor: " + str(net.spelers[wie]["naam"])
 		main.net_spel._ververs_lijst()
+	_naam.text = "Thor: " + str(net.spelers[wie]["naam"]) if wie > 0 and wie != net.mijn_id and net.spelers.has(wie) else ""
 	if not driving:
 		NetProtocol.zet_thor(ship, s)
 		ship.pos.y = main.lake.peil(ship.pos.x, ship.pos.z, main.env.sim_time)
@@ -561,7 +560,7 @@ func physics(dt: float) -> void:
 		if ship.impact_count > n0 and driving and ship.last_impact > 0.2:
 			Pad.tril(0.5, 0.8, 0.3)
 			if main.audio_sys != null:
-				main.audio_sys.botsing(ship.last_impact * 1.5)
+				main.audio_sys.botsing(ship.last_impact * 1.5, 0.9)
 			_flash("Bonk! %.1f km/u" % (ship.last_impact * 3.6))
 	_draai = fposmod(_draai + ship.prop_n * TAU * ThorPhysics.PROP_HAND * dt, TAU)
 	if _obst_i >= 0 and _obst_i < ph.static_obstacles.size():

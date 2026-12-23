@@ -333,7 +333,7 @@ func physics(dt: float) -> void:
 		if ship.impact_count > n0 and driving and (lijnen.aantal_vast() == 0 or ship.last_impact > 0.6):   # tegen de stootkussens
 			Pad.tril(0.6, 0.9, 0.35)
 			if main.audio_sys != null:
-				main.audio_sys.botsing(ship.last_impact * 2.0)
+				main.audio_sys.botsing(ship.last_impact * 2.0, 0.8)
 			_flash("Bonk! %.1f km/u" % (ship.last_impact * 3.6))
 	# de vlet (en de RIB) botsen met de Avontuur waar hij nu ligt
 	if _obst_i >= 0 and _obst_i < ph.static_obstacles.size():
@@ -516,11 +516,12 @@ func _flash(txt: String) -> void:
 		main.hud.flash_tip(txt)
 
 
-# ------------------------------------------------------------------ geluid: Bedford-diesel (6 cilinders) en scheepshoorn
+# ------------------------------------------------------------------ geluid: oude zes-in-lijn diesel met lekkende compressor, en scheepshoorn
 func _build_sound() -> void:
 	_motor_klank = MotorKlank.new()
 	add_child(_motor_klank)
-	_motor_klank.setup("diesel_groot", 900.0, "", 0.0, 0.55, "hoorn_groot")
+	_motor_klank.setup("diesel_groot_laag", WachtschipPhysics.RPM_IDLE, "diesel_groot_hoog", 1800.0, 0.55, "hoorn_groot")
+	_motor_klank.zet_compressor(2.0 / WachtschipPhysics.RPM_IDLE)
 
 
 func _feed_sound() -> void:

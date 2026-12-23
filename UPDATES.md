@@ -59,8 +59,9 @@
 - **Werkpakket:** buiten de WP's (geluid)
 - **Wat is er veranderd:**
   - Wind, water, motoren en scheepshoorns zijn nu echte opnames van freesound.org, allemaal CC0. De ruis die het spel zelf uitrekende is weg en de wind staat zacht op de achtergrond.
-  - De RIB klinkt als een buitenboordmotor: een lus stationair en een op toeren, die in elkaar overvloeien. De Thor en de Avontuur hebben elk een eigen scheepsdiesel en hoorn.
-  - Botsen geeft een klap die harder klinkt als je harder botst. Zachtjes aanleggen (onder 0,15 m/s) hoor je niet.
+  - De RIB klinkt als een buitenboordmotor: een lus stationair en een op toeren, die in elkaar overvloeien. De Thor heeft een kleine scheepsdiesel; Thor en Avontuur hebben elk een eigen hoorn.
+  - De Avontuur loopt op een oude zes-in-lijn vrachtwagendiesel, met een compressor die steeds lucht loslaat: stationair ongeveer 2 keer per seconde, op toeren sneller.
+  - Botsen geeft een klap: zacht een doffe tik op staal, harder een zware dreun tegen de steiger. Hij klinkt harder als je harder botst. Zachtjes aanleggen (onder 0,15 m/s) hoor je niet.
   - Lopen geeft voetstappen in de maat van de benen, anders op hout, steen en gras.
   - Instellingen: nieuwe schuif "Lopen en botsen"; "Motor van de RIB" heet nu "Motoren".
 - **Gewijzigde bestanden:** `assets/geluid/` (nieuw, 1,4 MB, bronnen in `BRONNEN.md`), `scripts/audio/`, `scripts/gameplay/tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `scripts/player/walker.gd`, `scripts/main.gd`, `scripts/core/voorkeuren.gd`, `tools/geluid/knip.py`, `tests/test_geluid.gd`
@@ -68,6 +69,20 @@
 - **Let op voor teamgenoten:** nieuw geluid? Zet het in `assets/geluid/` met bron en licentie in `BRONNEN.md` en gebruik `Klank`. De geluiden bij het klussen (`klus_geluid.gd`) zijn nog wel zelf gemaakt.
 
 ---
+### 2026-12-23 — Beheerpagina voor de losse server (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-8.5` — Losse server met eigen installer
+- **Wat is er veranderd:**
+  - De server heeft een beheerpagina in de browser, `http://<adres van de server>:48790`, met een code. Die staat in het venster "Lelievlet Server".
+  - Per speler: andere naam, andere bootnaam of bootnaam weghalen, bericht, boot naar de steiger, RIB opruimen, wegsturen of tijdelijk blokkeren.
+  - Per spel: vrij zeilen of race openen, wind, baan en aantal zeilers aanpassen, race starten of overdoen, sluiten. Een spel kan altijd open blijven, ook na een herstart.
+  - Verder: verboden woorden, server aan en uit, en zien wat er gebeurde.
+- **Gewijzigde / nieuwe bestanden:** `scripts/net/beheer_web.gd`, `scripts/net/beheer_daden.gd`, `data/beheer/`, `tests/test_beheer.gd` (nieuw); `scripts/net/net_server.gd`, `net_race.gd`, `net_vletten.gd`, `net_passen.gd`, `net_spel.gd`, `server_main.gd`, `server_map.gd`, `server_beheer.gd`, `scripts/accounts/naam_filter.gd`, `speler_profiel.gd`, `scripts/gameplay/thor_mode.gd`, `server/`, `export_presets.cfg`
+- **Getest:** `test_beheer`, de vijf tests voor samen zeilen, `test_naamfilter`, `test_profiel`, `test_thor`, `test_menu` en `test_sail` groen. De pagina bekeken in Chromium, op computer- en telefoonformaat. Nog niet geprobeerd op Windows, op de computer in het clubhuis of op een echte telefoon; de aangepaste installer is nog niet uitgevoerd.
+- **Let op voor teamgenoten:** een geïnstalleerde server krijgt de pagina vanzelf, maar de knop in het venster en de firewallregel voor telefoons komen pas als je `Lelievlet-Server-Setup.exe` één keer opnieuw uitvoert.
+
+---
+
 ### 2026-12-23 — Scheldnamen en onzinnamen tegengehouden (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's, bij `WP-8.1` (samen zeilen)
