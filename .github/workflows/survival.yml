@@ -1,0 +1,42 @@
+# Geeft wijzigingen aan de boten en hun physics door aan de survivalgame. Dat is een ander spel, op de branch survival.
+# Op main verandert er niets. Is de proefvaart daar rood, dan blijft op survival de vorige versie staan.
+name: Boten doorgeven aan de survivalgame
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'data/**', 'assets/**', 'shaders/**', 'materials/**', '.github/workflows/survival.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: survival, cancel-in-progress: false }
+env:
+  GODOT: "4.8"
+jobs:
+  doorgeven:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: survival }
+      - name: Boten overnemen van main
+        id: boten
+        run: |
+          git fetch --depth 1 origin main:refs/remotes/origin/main
+          python3 tools/haal_vletspel.py
+          git add -A
+          git diff --cached --quiet || echo "nieuw=ja" >> "$GITHUB_OUTPUT"
+      - name: Proefvaart
+        if: steps.boten.outputs.nieuw == 'ja'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o /tmp/godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp && mv /tmp/Godot_v${GODOT}-stable_linux.x86_64 /tmp/godot
+          /tmp/godot --headless --path vletspel --import || true
+          timeout 300 /tmp/godot --headless --path vletspel --script res://tests/test_boten.gd
+      - name: Op survival zetten
+        if: steps.boten.outputs.nieuw == 'ja'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Boten bijgewerkt vanuit het vletspel: $(git log -1 --format='%h %s' origin/main)"
+          git push origin HEAD:survival
