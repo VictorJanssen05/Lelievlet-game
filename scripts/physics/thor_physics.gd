@@ -347,6 +347,13 @@ func _roer() -> float:
 
 
 func step(env: EnvState, lake: LakeData, dt: float) -> void:
+	pos.y = 0.0
+	_stap(env, lake, dt)
+	if lake != null:
+		pos.y = lake.peil(pos.x, pos.z, env.sim_time + dt)      # voorbij de sluis staat het water hoger
+
+
+func _stap(env: EnvState, lake: LakeData, dt: float) -> void:
 	rudder = move_toward(rudder, rudder_cmd * RUDDER_MAX, RUDDER_RATE * dt)
 	_motor_en_schroef(dt)
 

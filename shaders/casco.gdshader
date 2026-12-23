@@ -17,6 +17,7 @@ uniform vec3 u_sun_col = vec3(0.0);
 uniform vec4 u_waves[8];
 uniform vec3 u_waves2[8];
 uniform float u_time = 0.0;
+global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterSystem); 0 op de plas
 instance uniform float vuil : hint_range(0.0, 1.0) = 0.0;
 varying float v_y;
 varying vec3 world_p;
@@ -24,6 +25,7 @@ varying vec3 world_p;
 void vertex() {
 	v_y = VERTEX.y;
 	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_p.y -= waterpeil;
 }
 
 void fragment() {

@@ -914,8 +914,10 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 			group.add_child(fit_mi)
 		_bouw_wrikriem(group, vm, parts)
 	var mast_mi := _make_mesh_node("vmast" if vm != null else "mast", 0.4, Vector3.ZERO, vm)
+	var mast_delen: Array[Node3D] = []      # wat meegaat als de mast plat gaat (RouteGids)
 	if mast_mi != null:
 		group.add_child(mast_mi)
+		mast_delen.append(mast_mi)
 
 	# Thwarts (doften) — deep varnished mahogany
 	var brown_m := StandardMaterial3D.new()
@@ -948,6 +950,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var vane := _build_wind_vane()
 	vane["root"].position = Vector3(mast_x, mast_top - 0.02, 0.0)
 	group.add_child(vane["root"])
+	mast_delen.append(vane["root"])
+	parts["mast_delen"] = mast_delen
 	parts["vane"] = vane
 
 	# Rigging
@@ -959,7 +963,9 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 		[Vector3(mast_x, hounds, 0.0), Vector3(mast_x - 0.15, model.hull_ys(t_s), -(model.hull_hb(t_s) - 0.02))],
 	]
 	if vm == null:
-		group.add_child(_build_rigging_lines(rig_lines))
+		var verstaging := _build_rigging_lines(rig_lines)
+		group.add_child(verstaging)
+		parts["verstaging"] = verstaging
 
 	# Boom + Gaff + Mainsail
 	var boom_node := Node3D.new()
@@ -1865,7 +1871,7 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 
 	# Masthead Windvane — includes real VLM sail upwash at masthead via eval_velocity_at()!
 	var vane_d: Dictionary = parts["vane"]
-	var vane_pt: Vector3 = vane_d["root"].position + vane_d["vane"].position
+	var vane_pt: Vector3 = vane_d.get("plek", vane_d["root"].position) + vane_d["vane"].position
 	var v_vane := phys.vlm.eval_velocity_at(vane_pt, phys.eval_wind_at_local(vane_pt))
 	_aim_vane(vane_d, v_vane, true)
 

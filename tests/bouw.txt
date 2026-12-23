@@ -45,3 +45,4 @@ test_boxpalen 10
 test_wedstrijd 45
 test_mens 6
 test_bos 5
+test_route 60

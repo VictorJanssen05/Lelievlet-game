@@ -252,7 +252,7 @@ func toon(dt: float) -> void:
 			continue
 		var basis_b := Basis(Vector3.UP, s["yaw"]) * Basis(Vector3.BACK, s["pitch"]) * Basis(Vector3.RIGHT, s["phi"])
 		# het water in beeld is iets verder in de tijd dan deze boot: hoogte daarop bijstellen
-		var dy := env.water_height(s["x"], s["z"], env.sim_time) - env.water_height(s["x"], s["z"], net.kijk_tik * NetProtocol.TIK)
+		var dy: float = main.lake.water_y(env, s["x"], s["z"], env.sim_time) - main.lake.water_y(env, s["x"], s["z"], net.kijk_tik * NetProtocol.TIK)
 		g.transform = Transform3D(basis_b, Vector3(s["x"], float(s["y"]) + (0.0 if s["droog"] else dy), s["z"]))
 		var wind := env.wind_vec_at(s["x"], s["z"], env.sim_time) * env.wind_speed
 		var vooruit := Vector2(cos(s["yaw"]), -sin(s["yaw"]))
@@ -327,7 +327,7 @@ func _toon_ribs(dt: float, cam: Vector3) -> void:
 		var r: Dictionary = _ribs[id]
 		var g: Node3D = r["node"]
 		var p: Vector3 = s["pos"]
-		p.y += main.env.water_height(p.x, p.z, main.env.sim_time) - main.env.water_height(p.x, p.z, net.kijk_tik * NetProtocol.TIK)
+		p.y += main.lake.water_y(main.env, p.x, p.z, main.env.sim_time) - main.lake.water_y(main.env, p.x, p.z, net.kijk_tik * NetProtocol.TIK)
 		g.transform = Transform3D(Basis(s["q"] as Quaternion), p)
 		r["vel"] = Vector2(s["vel"].x, s["vel"].z)
 		r["druk"] = s["druk"]

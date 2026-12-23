@@ -370,7 +370,8 @@ func _hallo(id: int, d: Dictionary) -> void:
 		race.erbij(wereld, id)
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
 	_stuur(id, NetProtocol.pak(NetProtocol.WELKOM, {"id": id, "tik": wereld.tik, "naam": inst["naam"], "wind": wereld.wind(),
-		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"]}))
+		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"],
+		"sluizen": wereld.lake.route.schutten if wereld.lake.route != null else []}))
 	_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
 	wereld.vletten.alles_voor(id)
 	if waarom != "":
@@ -463,6 +464,12 @@ func _opdracht(id: int, d: Dictionary) -> void:
 					_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Er staat al iemand aan het stuurwiel van de Thor."}))
 			else:
 				wereld.laat_thor(id)
+		"sluis":
+			var waarom := wereld.schut(id)
+			if waarom != "":
+				_zeg(id, waarom)
+			else:
+				_allen(NetProtocol.pak(NetProtocol.SLUIS, {"sluizen": wereld.lake.route.schutten}))
 		"haak":
 			if not bool(d.get("aan", false)):
 				wereld.gooi_los(id)

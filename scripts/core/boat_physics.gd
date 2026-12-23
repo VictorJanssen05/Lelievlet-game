@@ -818,6 +818,16 @@ func get_world_velocity() -> Vector3:
 
 
 func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictionary:
+	if lake == null or lake.route == null or pos.x > Vaarroute.BRUG_OOST:
+		return _stap(input, env, lake, dt)
+	# voorbij de sluis staat het water hoger: hieronder rekent alles met het water op 0
+	pos.y -= lake.peil(pos.x, pos.z, env.sim_time)
+	var uit := _stap(input, env, lake, dt)
+	pos.y += lake.peil(pos.x, pos.z, env.sim_time + dt)
+	return uit
+
+
+func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictionary:
 	var t := env.sim_time
 	var fwd := get_forward_xz()
 	var stbd := get_right_xz()
@@ -826,12 +836,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 	var basis_inv := basis.transposed()
 
 	# ---- Read controls ----
+	var brug_bij := pos.x < -780.0 and lake != null and lake.route != null      # Vaarroute: bruggen en sluizen naar de Coolhaven
 	sheet = clampf(float(input.get("sheet", 0.45)), 0.0, 1.0)
 	jib_sheet = clampf(float(input.get("jib_sheet", 0.45)), 0.0, 1.0)
 	var jib_mode: String = str(input.get("jib_mode", "normal"))
 	piekeval = clampf(float(input.get("piekeval", 0.55)), 0.0, 1.0)
-	main_hoist = _hoist_toward(main_hoist, float(input.get("main_hoist", 1.0)), dt)
-	jib_hoist = _hoist_toward(jib_hoist, float(input.get("jib_hoist", 1.0)), dt)
+	# onder een lage brug ligt de mast plat: hijsen kan daar niet
+	var mast_plat := brug_bij and not Vaarroute.brug_boven(Vector2(pos.x + fwd.x * mast_x_local, pos.z + fwd.z * mast_x_local)).is_empty()
+	main_hoist = _hoist_toward(main_hoist, 0.0 if mast_plat else float(input.get("main_hoist", 1.0)), dt)
+	jib_hoist = _hoist_toward(jib_hoist, 0.0 if mast_plat else float(input.get("jib_hoist", 1.0)), dt)
 	# Gestreken fok geeft geen lift meer en hangt los (vrije schoothoorn).
 	if jib_hoist < 0.35:
 		jib_mode = "los"
@@ -1464,6 +1477,15 @@ func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictio
 		if meter != null:
 			meter.wal(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass)
 	_was_on_land = on_land
+
+	# ---- 9a. Een staande mast (er staat nog een zeil) komt niet onder een lage brug door ----
+	if brug_bij and maxf(main_hoist, jib_hoist) > 0.05:
+		var arm := Vector2(fwd.x, fwd.z) * mast_x_local
+		var f_mast := Vaarroute.mast_kracht(Vector2(pos.x, pos.z) + arm, Vector2(vel_w.x + r * arm.y, vel_w.z - r * arm.x))
+		if f_mast != Vector2.ZERO:
+			fx_tot += f_mast.x * fwd.x + f_mast.y * fwd.z
+			fy_tot += f_mast.x * port.x + f_mast.y * port.z
+			n_tot += arm.y * f_mast.x - arm.x * f_mast.y
 
 	# ---- 9b. WP-3.3 Steigers (capsule-obstakels): veerkracht + demping op het rompcontactpunt ----
 	contact_force = 0.0

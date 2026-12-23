@@ -3,8 +3,8 @@ extends Node3D
 ## Sluis Kralingseverlaat (Langepad, westkant van de plas): de verbinding tussen de Kralingse Plas en de Boezem
 ## richting de Rotte. Maten uit OpenStreetMap (way 451455537: kolk max. 25 m lang en 4 m breed; de deuren
 ## zijn ways 617002885 buiten en 617002866 binnen; de Langepadbrug ligt vlak voor de binnendeur).
-## Voorlopig een begin: je kunt tot in de kolk varen, de binnendeuren staan open en de buitendeuren zijn
-## dicht (in plas.json is daar een dam van 2 m, zodat de boot er niet doorheen gaat).
+## De deuren draaien (RouteSluizen) en daarachter begint de vaarroute naar de Coolhaven (Vaarroute). Zonder die gegevens
+## staan de binnendeuren open en zijn de buitendeuren dicht (in plas.json is daar een dam van 2 m).
 
 const KOP := 1.05          # bovenkant van de kolkmuren boven het water
 const DEUR_ONDER := -1.6
@@ -45,12 +45,12 @@ func bouw(lake: LakeData) -> void:
 
 	# buitendeuren: dicht, twee puntdeuren in een V (punt naar de hoge kant, de Boezem)
 	var punt := _v(db[1]) if db.size() >= 3 else (_v(db[0]) + _v(db[-1])) * 0.5
-	for h: Vector2 in [_v(db[0]), _v(db[-1])]:
+	for h: Vector2 in ([_v(db[0]), _v(db[-1])] if lake.route == null else []):
 		_deur(h, punt, hout)
 		_balans(h, punt, -r, wit, rood)
 	# binnendeuren: open, plat tegen de kolkmuur gedraaid
 	var di_punt := _v(di[1]) if di.size() >= 3 else (_v(di[0]) + _v(di[-1])) * 0.5
-	for h: Vector2 in [_v(di[0]), _v(di[-1])]:
+	for h: Vector2 in ([_v(di[0]), _v(di[-1])] if lake.route == null else []):
 		var lengte := h.distance_to(di_punt)
 		var zij := signf((h - as_binnen).dot(q))
 		var hh := h + q * (-zij) * 0.25
