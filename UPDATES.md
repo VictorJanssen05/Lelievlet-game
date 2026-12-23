@@ -65,6 +65,19 @@
 - **Getest:** `test_schroefwater` (nieuw), `test_sail`, de tests van alle motorboten, van samen zeilen, het menu en het opstarten groen. `test_tender` wordt op een drukke computer soms rood; dat is op de oude code ook zo. In de cloud (zonder videokaart) kost een beeld evenveel tijd als eerst. **Niet** getest op een echte videokaart.
 - **Let op voor teamgenoten:** een nieuwe motorboot? Zet hem in `Schroefwater.SOORT` en in `SchroefBronnen.van`. Alleen beeld: boten voelen er niets van.
 
+### 2026-12-23 — RIB en Baldur leunen de bocht in, Baldur met de kont diep en de neus hoog (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (varen met de motorboten)
+- **Wat is er veranderd:**
+  - In een bocht leunen de RIB en de Baldur naar binnen, meer bij meer snelheid en meer roer: de RIB tot ongeveer 17 graden (was 14), de Baldur tot ongeveer 15 (lag eerst vlak of hing iets naar buiten). Het volgt uit de krachten: het water komt in de bocht schuin aan en tilt de buitenkant op, en de stuurman leunt naar binnen. Je ziet hem ook leunen.
+  - De Baldur vaart zoals Victor de echte beschrijft: neus uit het water en kont diep, ook op 42 km/u. Het water staat achter tussen de waterlijn en de gele rand. Bij rustig gas zakt de kont dieper, maar net niet tot het achterdek.
+  - Gas los op topsnelheid: de Baldur valt terug en vaart na 5 seconden nog ongeveer 6 km/u.
+  - De golven van de Baldur zijn opnieuw uitgerekend met `tools/reken_golfhoogte.gd`; op topsnelheid zijn ze iets lager.
+- **Gewijzigde bestanden:** `scripts/physics/rib_physics.gd`, `baldur_physics.gd`, `golf_sporen.gd`, `scripts/gameplay/tender_mode.gd`, `baldur_mode.gd`, `tests/test_rib.gd`, `tests/test_baldur.gd`
+- **Getest:** `test_rib` en `test_baldur` (met nieuwe controles), `test_rib_golven`, `test_golf_sporen`, `test_deining`, `test_sleep`, `test_vloeiend`, `test_net`, `test_net_baldur`, `test_net_voet`, `test_route`, `test_pad` en `test_sail`. Beelden uit het spel bekeken. Niet met de hand gevaren. `test_tender` heeft één fout (bodembelasting van de RIB in het golfveld) die er zonder deze wijziging ook is.
+- **Let op voor teamgenoten:** grenzen in `test_baldur` zijn aangepast, omdat hij nu steiler ligt: hij komt 17 in plaats van 20 cm omhoog en de vinnen dragen minder. De sterkte van zuiging, neerstroom en motorstand is afgesteld op Victors beschrijving, niet gemeten. Bij samen zeilen zie je een ander nog niet meeleunen in zijn boot; de boot zelf leunt wel.
+
+
 ### 2026-12-23 — Fok bak op ruime wind: de boot loeft weer op (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** Bugfix / Onderhoud
