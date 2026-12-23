@@ -667,6 +667,12 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	jib_cloth.reset_to_side(1.0)
 
 
+## Zeilen in één keer omlaag: een boot die afgemeerd wordt neergelegd.
+func strijk_meteen() -> void:
+	main_hoist = 0.0
+	jib_hoist = 0.0
+
+
 static func _hoist_toward(cur: float, target: float, dt: float) -> float:
 	target = clampf(target, 0.0, 1.0)
 	if target < cur:

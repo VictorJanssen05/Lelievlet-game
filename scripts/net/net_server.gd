@@ -348,6 +348,7 @@ func _hallo(id: int, d: Dictionary) -> void:
 	if spelers.size() >= int(inst["max"]):
 		_weiger(id, "Dit spel is vol (%d zeilers)." % int(inst["max"]))
 		return
+	_ruim_oude_verbinding(d.get("pas"))
 	var naam := NetProtocol.nette_naam(d.get("naam", ""))
 	var bezet := spelers.values().map(func(s: Dictionary) -> String: return s["naam"])
 	var basis := naam
@@ -368,6 +369,8 @@ func _hallo(id: int, d: Dictionary) -> void:
 	var waarom := wereld.nieuwe_boot(id, wens if wens is int else -1, d.get("pas"))
 	if race != null:
 		race.erbij(wereld, id)
+	else:
+		wereld.leg_in_box(id)      # het laden duurt even: tot dan ligt zijn boot vast, met de zeilen omlaag
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
 	_stuur(id, NetProtocol.pak(NetProtocol.WELKOM, {"id": id, "tik": wereld.tik, "naam": inst["naam"], "wind": wereld.wind(),
 		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"],
@@ -378,6 +381,22 @@ func _hallo(id: int, d: Dictionary) -> void:
 		_zeg(id, waarom)
 	if race != null:
 		_stuur(id, NetProtocol.pak(NetProtocol.RACE, race.bericht()))
+
+
+## Viel iemands wifi weg of liep zijn spel vast, dan staat hij hier nog een minuut in de lijst. Komt hij terug, dan gaat die oude
+## speler eruit; anders is zijn eigen vlet "van een ander". Wie nog bedient of nog aan het laden is, blijft gewoon staan.
+func _ruim_oude_verbinding(ruw: Variant) -> void:
+	var p := BootPas.lees(ruw)
+	if p.is_empty():
+		return
+	for oud: int in wereld.vletten.van.keys():
+		var q: Dictionary = wereld.vletten.van[oud]
+		if q["id"] != p["id"] or q["geheim"] != p["geheim"] or int(wereld.boten[oud]["stil"]) < NetWereld.STIL_NA or _bekend[oud].has("laden"):
+			continue
+		if bool(_bekend[oud].get("beheerder", false)) and bool(inst["stop_zonder_beheerder"]):
+			continue      # dan zou het hele spel stoppen
+		_enet.disconnect_peer(oud)
+		_weg(oud)
 
 
 ## [soort][eerste tik u32][aantal u8][aantal x bediening]: elk bericht herhaalt de vorige paar stappen, dus

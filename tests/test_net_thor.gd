@@ -127,6 +127,9 @@ func _run() -> void:
 		i += 1
 	_assert(a.net.gestart and b.net.gestart, "allebei binnen")
 	var w := srv.wereld
+	for s: Speler in [a, b]:      # iedereen begint vastgemaakt in de haven; deze proef begint op het water
+		w.reset(s.net.mijn_id)
+	await _wacht(0.5)
 	_assert(not a.net.thor_nu().is_empty() and bool(a.net.thor_nu()["vast"]), "de Thor ligt afgemeerd in de haven")
 
 	a.net.vraag_thor(true)

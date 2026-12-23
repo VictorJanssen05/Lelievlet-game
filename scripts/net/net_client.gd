@@ -79,12 +79,15 @@ var moor := {}
 var passen := {}
 var eigen_pas := {}                 # onze eigen, om te laten zien; leeg = SpelerProfiel (een proef vult iets anders in)
 var droog := false
+var laatste_ligplaats := {}         # die kan binnenkomen terwijl het spel nog laadt: NetVoet haalt hem dan zelf op
 var nr := 0                         # volgnummer van onze ligplaats; de server doet niets met meldingen over een oude
 var _resets := -1
 var _verleden := {}                 # tik -> stand van onszelf
 var _bediening := {}                # tik -> bytes
 var _enet: ENetMultiplayerPeer = null
 var _hallo := {}
+var _naar := []                     # [adres, poort]
+var _geklopt := 0                   # ms, begin van deze poging
 ## Alleen onthouden: de verbinding opruimen tijdens haar eigen poll() laat Godot crashen.
 var _server_weg := false
 var _sinds := 0
@@ -113,15 +116,23 @@ func _ready() -> void:
 
 
 func verbind(naar: String, poort: int, naam: String, look: Dictionary, sleutel := "") -> bool:
-	_enet = ENetMultiplayerPeer.new()
-	if _enet.create_client(naar, poort, 2) != OK:
-		_enet = null
+	_naar = [naar, poort]
+	if not _klop_aan():
 		return false
 	adres = naar if poort == NetProtocol.POORT else "%s:%d" % [naar, poort]
 	_hallo = {"protocol": NetProtocol.VERSIE, "versie": NetProtocol.spelversie(), "naam": naam, "look": look, "sleutel": sleutel, "boot": Vloot.gekozen(),
 		"pas": BootPas.pak(eigen_pas if not eigen_pas.is_empty() else SpelerProfiel.pas())}
 	staat = Staat.VERBINDEN
 	_sinds = NetProtocol.nu_ms()
+	return true
+
+
+func _klop_aan() -> bool:
+	_geklopt = NetProtocol.nu_ms()
+	_enet = ENetMultiplayerPeer.new()
+	if _enet.create_client(_naar[0], _naar[1], 2) != OK:
+		_enet = null
+		return false
 	_enet.peer_connected.connect(func(_id: int) -> void:
 		_enet.get_peer(1).set_timeout(32, 8000, 20000)
 		_stuur(NetProtocol.pak(NetProtocol.HALLO, _hallo)))
@@ -181,7 +192,11 @@ func lees_berichten() -> void:
 	if lijn != null:
 		for x: Array in lijn.haal_uit():
 			_bericht(x[1])
-	if staat == Staat.VERBINDEN and NetProtocol.nu_ms() - _sinds > 8000:
+	# Ons eigen spel moet nog opstarten, en ENet wacht steeds langer met opnieuw proberen: daarom kloppen we zelf opnieuw aan.
+	if staat == Staat.VERBINDEN and eigen_server > 0 and NetProtocol.nu_ms() - _geklopt > 1500 and _enet.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING:
+		_enet.close()
+		_klop_aan()
+	if staat == Staat.VERBINDEN and NetProtocol.nu_ms() - _sinds > (30000 if eigen_server > 0 else 8000):
 		_verbroken("Geen antwoord van %s. Zitten jullie op dezelfde wifi? Een gastwifi laat dit vaak niet toe." % adres)
 
 
@@ -245,6 +260,7 @@ func _bericht(b: PackedByteArray) -> void:
 				moor = d["moor"]
 				droog = false
 				_resets = -1
+				laatste_ligplaats = d
 				ligplaats.emit(d)
 				vloot_anders.emit()
 		NetProtocol.PAS:
