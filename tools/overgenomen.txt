@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): df53f93 2026-12-23 Bordje met je eigen naam weg, namen spiegelen niet meer in het water (#93)
+# Van het vletspel (main): 0b917eb 2026-12-23 Menubeeld laat je keuzes voor het uitvaren zien (#99)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
