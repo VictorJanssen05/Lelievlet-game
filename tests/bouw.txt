@@ -43,3 +43,4 @@ test_schade 38
 test_mijn_vlet_spel 31
 test_boxpalen 10
 test_wedstrijd 45
+test_bos 5
