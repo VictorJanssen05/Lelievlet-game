@@ -97,8 +97,8 @@ func _run() -> void:
 		w.boten[id]["resets"] += 1
 	await _wacht(1.5)
 	a.net.vraag_sluis()
-	await _wacht(3.0, func() -> bool: return int(b.lake.route.schutten[0][0]) == 0)
-	_assert(w.lake.route.schutten == a.lake.route.schutten and w.lake.route.schutten == b.lake.route.schutten and int(b.lake.route.schutten[0][0]) == 0, "iedereen heeft dezelfde stand van de sluis")
+	await _wacht(3.0, func() -> bool: return int(a.lake.route.schutten[0][0]) == 0 and int(b.lake.route.schutten[0][0]) == 0)
+	_assert(w.lake.route.schutten == a.lake.route.schutten and w.lake.route.schutten == b.lake.route.schutten and int(b.lake.route.schutten[0][0]) == 0, "iedereen heeft dezelfde stand van de sluis (%s, %s, %s)" % [w.lake.route.schutten, a.lake.route.schutten, b.lake.route.schutten])
 	b.net.vraag_sluis()
 	await _wacht(1.0)
 	_assert("De sluis is al bezig." in b.meldingen, "Bas kan er niet tussendoor drukken")
