@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 8a19ad0 2026-12-23 Nieuwe golven en schroefwater achter de motorboten (#106)
+# Van het vletspel (main): ef2ffd7 2026-12-23 Laadschermvideo opnieuw opgenomen: golven, schroefwater en de Baldur (#108)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
