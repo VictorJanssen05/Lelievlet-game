@@ -26,7 +26,7 @@
       "t_start": 0.0,
       "t_end": 14.0,
       "titel": "1. Afvallen voor de wind",
-      "tekst": "Man valt overboord! Roep 'Man over boord!' en laat iemand blijven wijzen (niet de fokkenist). Direct: fok bak (F), gewicht aan loef, grootzeil helemaal los en roer helemaal plat op afvallen. Voor de wind: gewicht in het midden en 4-5 bootlengtes (~22-26 m) doorvaren zonder gijp.",
+      "tekst": "Man valt overboord! Direct: fok bak (F), VOL gewicht aan loef (+90%), grootzeil helemaal los en roer plat op afvallen — dat versnelt het afvallen met 0,9 s en bespaart 44 m²! Compacte lus per startkoers (105 runs): ruime/halve wind 2,5–3 bootlengtes · aan de wind 3,5–4 lengtes (4–5 Bft: 2,5 lengtes)!",
       "camera_preset": "tactiekbord",
       "controls_hint": "1. Afvallen: fok bak + loefgewicht + grootzeil los + roer plat → 4-5 bootlengtes",
       "demo_actions": [
@@ -39,7 +39,7 @@
       "t_start": 14.0,
       "t_end": 23.0,
       "titel": "2. Oploeven aan de wind",
-      "tekst": "Trek het grootzeil rustig aan (druk in het zeil houden!) en loef op tot hoog aan de wind (~55°). Vaar 2-3 bootlengtes door tot je de drenkeling dwars over je schip kunt peilen (~90°).",
+      "tekst": "Trek het grootzeil rustig aan (druk in het zeil houden!) en loef op tot hoog aan de wind (~55°). Vaar door tot je de drenkeling dwars over je schip peilt (~90°). Niet te lang voor de wind doorgevaren? Dan blijf je dicht bij de drenkeling (r(maxD) = +0,53) en houd je hem goed in het zicht.",
       "camera_preset": "tactiekbord",
       "controls_hint": "2. Oploeven tot hoog aan de wind (55°) · Doorvaren tot dwarspeiling (90°)",
       "demo_actions": [
@@ -51,7 +51,7 @@
       "t_start": 23.0,
       "t_end": 37.5,
       "titel": "3. Dwarspeiling & overstag",
-      "tekst": "Zodra de drenkeling dwars (90°) ligt, ga je overstag! Daarna direct rustig aanspringen: roer kaarsrecht, fok killend over, grootzeil rustig aantrekken en 2 s later de fok aantrekken.",
+      "tekst": "Zodra de drenkeling dwars (90°) ligt, ga je overstag! Gebruik de vlakke COMBO-overstag: rustig roer (55–65%), boot VLAK houden (geen lij-helling!), fok kort bak (-18°), dan roer kaarsrecht (0%) en aanspringen (grootzeil eerst, 1–2 s later de fok).",
       "camera_preset": "vrije_3d",
       "controls_hint": "3. Dwarspeiling (90°) → Overstag → Roer recht & aanspringen (+2 s fok)",
       "demo_actions": [
@@ -62,7 +62,7 @@
       "t_start": 37.5,
       "t_end": 80.0,
       "titel": "4. Rechte sliplijn & oppakken aan loef",
-      "tekst": "Stuur met je punt rustig en in een rechte aan-de-windse lijn op de drenkeling af (niet slingeren!). Regel je snelheid killend met de schoten zodat je bijna stil aankomt met de drenkeling aan de loefzijde (hoge kant) achter de zijstag.",
+      "tekst": "Stuur in een rechte aan-de-windse lijn op de drenkeling af. Houd de boot VLAK/loef en langsscheeps in het midden (voorin kost bij 4–5 Bft 14 m bereik!). Begin op ~10–13 m (niet pas op 7 m!) killend te remmen zodat je met 0,30–0,45 m/s uitkomt met de drenkeling aan loefzijde achter de zijstag.",
       "camera_preset": "stuurman",
       "controls_hint": "4. Rechte lijn op de man af · Killend afremmen · Oppakken aan loef achter zijstag",
       "demo_actions": [
@@ -82,6 +82,12 @@
       "label": "Zwaard omhoog",
       "uitleg": "Zonder midzwaard verlijer je sterk en haal je de sliplijn terug naar de drenkeling niet.",
       "overrides": {"board": 0.0}
+    },
+    {
+      "id": "gewicht_voorin",
+      "label": "Gewicht te ver voorin (sliplijn)",
+      "uitleg": "Voorin zitten op de sliplijn remt de boot zo sterk af dat je bij 4–5 Bft tot 14 m vóór de drenkeling stilvalt!",
+      "overrides": {"crew_trim_x": 0.70}
     }
   ],
   "oefen_criteria": {
