@@ -66,6 +66,22 @@
 - **Getest:** headless tests, en beelden van acht plekken naast de vorige versie. Op Hoog 15% minder tot ongeveer 10% meer driehoeken dan eerst. **Niet getest:** de fps op een echte videokaart. `test_actiewiel` geeft in de cloud één fout ("de camera draait niet mee"), ook zonder deze wijziging.
 - **Let op voor teamgenoten:** wat waar groeit pas je aan in `VAKKEN` in `tools/omgeving/maak_oever.py`, niet in de png. De waterlelies zijn een eigen keuze, want op de voorjaarsfoto zijn ze niet te zien. Botsen en luwte zijn niet veranderd. De vaarroute ten westen van de plas heeft dit oevergroen nog niet.
 
+### 2026-12-23 — Menu's duidelijk voor kinderen, met grote knoppen en plaatjes (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (hoofdmenu, instellingen, controller)
+- **Wat is er veranderd:**
+  - Grote knoppen met een plaatje en een paar woorden, in een ronde letter (Fredoka, vrije licentie). Elk onderdeel heeft een eigen kleur. Alle schermen staan in de kolom links (32% breed), zodat het bewegende beeld vrij blijft.
+  - Leren en Parkoersen zijn opgedeeld in korte lijstjes. Codes als M06 en "binnenkort"-regels zijn weg; bij Leren zie je hoeveel lessen je hebt gehaald.
+  - Samen zeilen: alleen je naam, de spellen die er zijn, en een nieuwe race of een nieuw spel met één druk (als er een server is). Zelf een spel openzetten, een adres intypen en de losse keuzes staan bij Instellingen, Scherm en hulp, "Voor begeleiders".
+  - Instellingen, Besturing: kies Toetsenbord of Controller. Bij Controller zie je een tekening met wat elke knop doet, per situatie. Veranderen kan nog alleen bij het toetsenbord.
+  - Controller: lange lijsten schuiven nu mee (Samen zeilen, boordpaneel, trim) en je kunt schuiven met de rechterstick.
+- **Bestanden:** `scripts/ui/menu_stijl.gd`, `menu_knop.gd`, `menu_keuze.gd`, `menu_iconen.gd`, `controller_kaart.gd` (nieuw), `main_menu.gd`, `menu_catalog.gd`, `instellingen_ui.gd`, `instel_regels.gd`, `pauze_menu.gd`, `boordpaneel.gd`, `spel_paneel.gd`, `mijn_vlet.gd`, `scripts/net/lobby_ui.gd`, `scripts/input/pad_controller.gd`, `pad_lagen.gd`, `assets/fonts/`
+- **Getest:** `test_menu`, `test_pad`, `test_actiewiel`, `test_instellingen`, `test_profiel`, `test_wardrobe`, `test_opstarten`, `test_sail`; alle schermen op beeld bekeken. Nog niet met een echte controller, en niet met een echt spel op het netwerk.
+- **Let op voor teamgenoten:** nieuwe menuknop? Gebruik `MenuKnop.maak(tekst, plaatje, kleur, doe)`. Een nieuwe les heeft een korte naam nodig in `MenuCatalog.KORT`; `test_menu` controleert dat. Een nieuwe `ScrollContainer` schuift met de controller vanzelf mee.
+
+---
+
+---
 ### 2026-12-23 — Waterlijn op het roer loopt recht door (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (uiterlijk van de vlet)
@@ -116,6 +132,7 @@
     - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft: 0,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).
   - **Toegepast op alle leermodules:** M01–M05 (basis: zwaard cos φ, roerdosering, vlak houden, trim & ruime boeironding +61%), M06 + overstag_widget.gd, M07 (gijp), M11 + hogerwal_widget.gd (nieuwe 114-runs kennisbank-widget + experiment *Aan lij hangen*), M12 (lagerwal), M14 (MOB + experiment *Gewicht voorin*), ArrivalScorer (score_dock & score_mob gekoppeld aan SailingKnowledge.evaluate_feedback()) en ManoeuvreLab (_mob_max_dist & wind_ms).
 - **Getest:** 	est_sailing_knowledge.gd (979 runs, 0 fouten), 	est_arrival_scorer.gd (0 fouten), 	est_manoeuvre_lab.gd (0 fouten), 	est_manoeuvre_clearance.gd (ALL PASS, 0 fouten: M11 0,050 m / mikpunt 0,00 m, M12 0 impacts / 0,27 m/s, M14 LOEF / 0,28 m/s).
+
 
 ### 2026-12-23 — 6-DOF Zeilkennisbank (893 simulaties), in-app Kennisbank & Overstag-koppeling (M06)
 - **Door:** Casper (via Antigravity)

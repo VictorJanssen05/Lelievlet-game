@@ -19,6 +19,8 @@ var _tab := 0
 var _uitgebreid := false
 var _wacht := ""                 # actie die op een nieuwe toets wacht
 var _toetsknoppen := {}          # actie -> Button
+var _pad_kaart := false          # Besturing toont de controller in plaats van het toetsenbord
+var _pad_situatie := 0           # plek in ControllerKaart.SOORTEN
 const AUTO := -1
 const GEEN := -99
 const VOORAAN := ["auto_schaal", "venster", "max_fps", "vsync", "tijdstip"]
@@ -37,6 +39,7 @@ func _ready() -> void:
 	_bg = ColorRect.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.color = Color(0.03, 0.05, 0.09, 0.72)
+	_bg.theme = MenuStijl.thema()
 	add_child(_bg)
 	var marge := MarginContainer.new()
 	marge.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -91,6 +94,7 @@ func is_open() -> bool:
 
 func open(tab := -1) -> void:
 	_bg.visible = true
+	_pad_kaart = Pad.actief
 	toon(_tab if tab < 0 else tab)
 	(_tabs.get_child(_tab) as Button).grab_focus()
 
@@ -116,7 +120,9 @@ func toon(tab: int) -> void:
 		Tab.BESTURING: _bouw_besturing()
 		Tab.BEELD: _bouw_beeld()
 		Tab.GELUID: _voorkeuren("geluid")
-		Tab.SCHERM: _voorkeuren("scherm")
+		Tab.SCHERM:
+			_voorkeuren("scherm")
+			_begeleiders()
 
 
 func _zeg(t: String) -> void:
@@ -130,6 +136,20 @@ func _kop(t: String) -> void:
 func _voorkeuren(groep: String) -> void:
 	for s in Voorkeuren.in_groep(groep):
 		_lijst.add_child(InstelRegels.regel(Voorkeuren.LIJST[s], Voorkeuren.wil.bind(s), func(w: Variant) -> void: Voorkeuren.zet(s, w)))
+
+
+## Alleen vanuit het hoofdmenu: zelf een spel openzetten of een adres intypen. Kinderen hebben dat niet nodig.
+func _begeleiders() -> void:
+	var menu := get_tree().current_scene
+	if menu == null or not menu.has_method("open_leiding"):
+		return
+	_kop("Voor begeleiders")
+	var b := InstelRegels.knop("Netwerkspel openzetten of adres invullen")
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.pressed.connect(func() -> void:
+		sluit()
+		menu.open_leiding())
+	_lijst.add_child(b)
 
 
 func _herstel() -> void:
@@ -152,7 +172,32 @@ func _naar_standaard(groep: String) -> void:
 # ---------------------------------------------------------------- besturing
 
 func _bouw_besturing() -> void:
-	_lijst.add_child(InstelRegels.alinea("Klik op een toets om hem te veranderen. De pijltjestoetsen doen ook mee voor sturen, schoten en lopen. Esc is altijd het menu."))
+	var soort := InstelRegels.tabs(["Toetsenbord", "Controller"], func(i: int) -> void:
+		_pad_kaart = i == 1
+		toon(Tab.BESTURING)
+		(_lijst.get_child(0).get_child(i) as Button).grab_focus(), 18)
+	InstelRegels.kies_tab(soort, 1 if _pad_kaart else 0)
+	_lijst.add_child(soort)
+	if _pad_kaart:
+		_bouw_controller()
+	else:
+		_bouw_toetsen()
+	_kop("Muis en controller")
+	_voorkeuren("besturing")
+
+
+func _bouw_controller() -> void:
+	var wat := InstelRegels.tabs(ControllerKaart.SOORTEN.map(func(s: Array) -> String: return s[0]), func(i: int) -> void:
+		_pad_situatie = i
+		toon(Tab.BESTURING)
+		(_lijst.get_child(1).get_child(i) as Button).grab_focus())
+	InstelRegels.kies_tab(wat, _pad_situatie)
+	_lijst.add_child(wat)
+	_lijst.add_child(ControllerKaart.maak(ControllerKaart.SOORTEN[_pad_situatie][1]))
+
+
+func _bouw_toetsen() -> void:
+	_lijst.add_child(InstelRegels.alinea("Klik op een toets om hem te veranderen."))
 	for g: String in Toetsen.GROEPEN:
 		_kop(Toetsen.GROEPEN[g][0])
 		var rooster := GridContainer.new()
@@ -172,8 +217,6 @@ func _bouw_besturing() -> void:
 			_toetsknoppen[id] = b
 			rij.add_child(b)
 			rooster.add_child(rij)
-	_kop("Muis en controller")
-	_voorkeuren("besturing")
 
 
 func _vraag_toets(id: String) -> void:
