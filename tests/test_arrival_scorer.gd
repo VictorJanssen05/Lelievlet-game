@@ -24,12 +24,17 @@ func _wait(frames: int) -> void:
 func _run() -> void:
 	print("=== ArrivalScorer & Probeer-zelf Resultaatkaart ===")
 
-	# 1. WSA 4 (5 sterren): superzacht, parallel, eitje speling
+	# 1. EV-B / EV-C (5 sterren): superzacht, parallel, eitje speling
+	var r_evc := ArrivalScorer.score_dock({
+		"clearance_m": 0.08, "speed_ms": 0.10, "normal_speed_ms": 0.06, "impact_ms": 0.0,
+		"angle_deg": 2.0, "wal": "lager", "main_hoist": 0.0, "jib_hoist": 0.0, "hit_count": 0, "elapsed_s": 42.0,
+	})
+	_assert(int(r_evc["stars"]) == 5 and int(r_evc["wsa_level"]) == 6 and str(r_evc["wsa_code"]) == "EV-C", "Foutloze top-lagerwal = 5 sterren / EV-C (%d★, %s)" % [int(r_evc["stars"]), str(r_evc["wsa_code"])])
 	var r4 := ArrivalScorer.score_dock({
 		"clearance_m": 0.16, "speed_ms": 0.18, "normal_speed_ms": 0.10, "impact_ms": 0.0,
 		"angle_deg": 2.0, "wal": "lager", "main_hoist": 0.0, "jib_hoist": 0.0, "hit_count": 0, "elapsed_s": 42.0,
 	})
-	_assert(int(r4["stars"]) == 5 and int(r4["wsa_level"]) == 4, "Superzachte strakke lagerwal = 5 sterren / WSA 4 (%d★, WSA %d)" % [int(r4["stars"]), int(r4["wsa_level"])])
+	_assert(int(r4["stars"]) == 5 and int(r4["wsa_level"]) == 5 and str(r4["wsa_code"]) == "EV-B", "Superzachte strakke lagerwal = 5 sterren / EV-B (%d★, %s)" % [int(r4["stars"]), str(r4["wsa_code"])])
 	_assert(int(r4["speed_score_pct"]) >= 90, "Snelheidsscore hoog bij 0,18 m/s (%d%%)" % int(r4["speed_score_pct"]))
 
 	# 2. WSA 3 (4 sterren): netjes & beheerst
@@ -53,14 +58,14 @@ func _run() -> void:
 		"angle_deg": 48.0, "wal": "lager", "main_hoist": 1.0, "jib_hoist": 1.0, "hit_count": 3, "elapsed_s": 30.0,
 	})
 	_assert(int(r1["stars"]) == 1 and int(r1["wsa_level"]) == 1, "Harde scheve aanleg = 1 ster / WSA 1 (%d★, WSA %d)" % [int(r1["stars"]), int(r1["wsa_level"])])
-	_assert((r1["tips"] as Array).size() >= 3, "Harde scheve aanleg geeft meerdere duidelijke verbetertips (%d)" % (r1["tips"] as Array).size())
+	_assert((r1["tips"] as Array).size() >= 2 and (r1["tips"] as Array).size() <= 3 and str(r1["feedback_mode"]) == "speed_only", "Harde scheve aanleg geeft max 3 gefocuste snelheidsoorzaken (%d, %s)" % [(r1["tips"] as Array).size(), str(r1["feedback_mode"])])
 
-	# 5. Hogerwal (sliplanding): 42° is ideaal (geen hoekstraf!)
+	# 5. Hogerwal (sliplanding): 42° is ideaal (geen hoekstraf!) -> EV-B (5★)
 	var rh := ArrivalScorer.score_dock({
 		"clearance_m": 0.20, "speed_ms": 0.16, "normal_speed_ms": 0.10, "impact_ms": 0.0,
 		"angle_deg": 42.0, "wal": "hoger", "main_hoist": 1.0, "jib_hoist": 1.0, "hit_count": 0, "elapsed_s": 28.0,
 	})
-	_assert(int(rh["stars"]) == 5 and int(rh["wsa_level"]) == 4, "Sliplanding hogerwal onder 42° = 5 sterren / WSA 4 (%d★, WSA %d)" % [int(rh["stars"]), int(rh["wsa_level"])])
+	_assert(int(rh["stars"]) == 5 and int(rh["wsa_level"]) == 5 and str(rh["wsa_code"]) == "EV-B", "Sliplanding hogerwal onder 42° = 5 sterren / EV-B (%d★, %s)" % [int(rh["stars"]), str(rh["wsa_code"])])
 
 	# 5b. Hogerwal: 3 m ervoor stilvallen = fout (1 ster), iets te hard tegen de steiger = acceptabel (2 sterren)
 	var rh_short := ArrivalScorer.score_dock({
@@ -81,6 +86,18 @@ func _run() -> void:
 		"tack_required": true, "tack_done": false,
 	})
 	_assert(int(rh_no_tack["stars"]) == 1 and int(rh_no_tack["wsa_level"]) == 1, "Hogerwal zonder overstag = max 1 ster / WSA 1 (%d★, WSA %d)" % [int(rh_no_tack["stars"]), int(rh_no_tack["wsa_level"])])
+	var rh_evc := ArrivalScorer.score_dock({
+		"clearance_m": 0.05, "speed_ms": 0.10, "normal_speed_ms": 0.02, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 0.25, "jetty_half_len": 14.0,
+		"tack_required": true, "tack_done": true, "tack_count": 1, "end_twa_abs_deg": 24.0,
+	})
+	_assert(int(rh_evc["wsa_level"]) == 6 and str(rh_evc["wsa_code"]) == "EV-C", "Hogerwal mikpunt 0,25 m + 0,10 m/s = EV-C (got %s)" % str(rh_evc["wsa_code"]))
+	var rh_evb := ArrivalScorer.score_dock({
+		"clearance_m": 0.08, "speed_ms": 0.15, "normal_speed_ms": 0.04, "impact_ms": 0.0,
+		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 0.65, "jetty_half_len": 14.0,
+		"tack_required": true, "tack_done": true, "tack_count": 1,
+	})
+	_assert(int(rh_evb["wsa_level"]) == 5 and str(rh_evb["wsa_code"]) == "EV-B", "Hogerwal mikpunt 0,65 m + 0,15 m/s = EV-B (got %s)" % str(rh_evb["wsa_code"]))
 	var rh_w4 := ArrivalScorer.score_dock({
 		"clearance_m": 0.05, "speed_ms": 0.15, "normal_speed_ms": 0.02, "impact_ms": 0.0,
 		"angle_deg": 42.0, "wal": "hoger", "hit_count": 0, "along_err_m": 1.2, "jetty_half_len": 14.0,
@@ -106,18 +123,20 @@ func _run() -> void:
 	})
 	_assert(int(rh_w1["wsa_level"]) == 1 and int(rh_w1["stars"]) == 2, "Hogerwal mikpunt 9,0 m (>6 m, op steiger) = WSA 1 / 2★")
 
-	# 6. MOB scoring: rustig & dichtbij aan loef vs snel aan lij
+	# 6. MOB scoring: EV-C vs EV-B vs snel aan lij
+	var rm_evc := ArrivalScorer.score_mob({"dist_m": 0.8, "speed_ms": 0.18, "windward_ok": true, "max_dist_mob_m": 29.0, "elapsed_s": 55.0})
 	var rm4 := ArrivalScorer.score_mob({"dist_m": 1.2, "speed_ms": 0.25, "windward_ok": true, "elapsed_s": 60.0})
 	var rm1 := ArrivalScorer.score_mob({"dist_m": 3.5, "speed_ms": 1.10, "windward_ok": false, "elapsed_s": 80.0})
-	_assert(int(rm4["stars"]) == 5 and int(rm4["wsa_level"]) == 4, "Goede MOB = 5 sterren / WSA 4")
+	_assert(int(rm_evc["wsa_level"]) == 6 and str(rm_evc["wsa_code"]) == "EV-C", "Top MOB (0,8 m / 0,18 m/s / 29 m lus) = EV-C (got %s)" % str(rm_evc["wsa_code"]))
+	_assert(int(rm4["stars"]) == 5 and int(rm4["wsa_level"]) == 5, "Goede MOB (1,2 m / 0,25 m/s) = 5 sterren / EV-B (%s)" % str(rm4["wsa_code"]))
 	_assert(int(rm1["stars"]) == 1 and int(rm1["wsa_level"]) == 1, "Snelle MOB aan lij = 1 ster / WSA 1")
 
-	# 6b. Overstag scoring (1–5 sterren) op basis van 6-DOF analyse
+	# 6b. Overstag scoring (WSA 1–4 + EV-B + EV-C) op basis van 6-DOF analyse
 	var rt5 := ArrivalScorer.score_tack({
 		"tack_done": true, "gybe_hit": false, "min_spd_ms": 0.71, "end_spd_ms": 1.02,
 		"avg_lee_deg": 4.6, "max_rudder": 0.56, "max_trim_x": 0.0, "elapsed_s": 18.0,
 	})
-	_assert(int(rt5["stars"]) == 5 and int(rt5["wsa_level"]) == 4, "Optimale overstag = 5 sterren / WSA 4 (%d★, WSA %d)" % [int(rt5["stars"]), int(rt5["wsa_level"])])
+	_assert(int(rt5["stars"]) == 5 and int(rt5["wsa_level"]) == 6 and str(rt5["wsa_code"]) == "EV-C", "Optimale overstag = 5 sterren / EV-C (%d★, %s)" % [int(rt5["stars"]), str(rt5["wsa_code"])])
 	var rt_bad := ArrivalScorer.score_tack({
 		"tack_done": true, "gybe_hit": false, "min_spd_ms": 0.42, "end_spd_ms": 0.70,
 		"avg_lee_deg": 14.5, "max_rudder": 1.0, "max_trim_x": 0.65, "elapsed_s": 25.0,

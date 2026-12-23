@@ -25,6 +25,7 @@ const TABS: Array = [
 	["mob", "MOB"],
 	["basismodules", "Basismodules"],
 	["vlagen", "Windvlagen"],
+	["oorzaken", "Causale Fouten"],
 ]
 
 const CATEGORIES: Array = ["alle", "roer", "zeildruk", "gewicht_loef_lij", "gewicht_voor_achter", "verlijeren", "vlagen"]
@@ -151,6 +152,8 @@ func _refresh() -> void:
 			_render_gust_playbook()
 		"basismodules":
 			_render_basismodules()
+		"oorzaken":
+			_render_causal_chains()
 		_:
 			_render_manoeuvre(_active_tab)
 
@@ -288,6 +291,47 @@ func _render_manoeuvre(key: String) -> void:
 			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			rv.add_child(rl)
 			_content.add_child(rc)
+
+
+func _render_causal_chains() -> void:
+	var cm: Dictionary = SK.load_db().get("causal_impact_matrix", {})
+	var tr: Dictionary = cm.get("triage_regels", {})
+	var intro_card := _card(COL_SUB)
+	var ivb: VBoxContainer = intro_card.get_child(0)
+	ivb.add_child(_lbl("Scenario-triage & impact-sortering (max 3 punten per manoeuvre)", 16, COL_ACCENT))
+	if not tr.is_empty():
+		var t1 := _lbl("Snelheidsregel: " + str(tr.get("speed_only_drempel", "")), 13, COL_WARN)
+		t1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ivb.add_child(t1)
+		var t2 := _lbl("Onderdrukking: " + str(tr.get("onderdrukking", "")), 13, COL_INFO)
+		t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ivb.add_child(t2)
+	_content.add_child(intro_card)
+	var wsa_list: Array = SK.load_db().get("wsa_diploma_niveaus", [])
+	if not wsa_list.is_empty():
+		var wcard := _card(COL_SUB)
+		var wvb: VBoxContainer = wcard.get_child(0)
+		wvb.add_child(_lbl("WSA Diploma-niveaus (incl. EV-B ≈ CWO IV & EV-C ≈ CWO V)", 15, COL_ACCENT))
+		for wn in wsa_list:
+			var wl := _lbl("%s (%s · %s): mikpunt %s · %s" % [
+				str(wn.get("code", "")), str(wn.get("oud_cwo", "")), str(wn.get("wind_bft", "")),
+				str(wn.get("hogerwal_mikpunt", "")), str(wn.get("snelheid_eis", ""))
+			], 12, COL_TEXT)
+			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			wvb.add_child(wl)
+		_content.add_child(wcard)
+	var chains: Array = cm.get("causal_chains", [])
+	for ch in chains:
+		var card := _card(COL_CARD)
+		var vb: VBoxContainer = card.get_child(0)
+		vb.add_child(_lbl("[%s · impact %d]  %s" % [str(ch.get("manoeuvre", "")).to_upper(), int(ch.get("impact_pts", 0)), str(ch.get("symptoom", ""))], 15, COL_ACCENT))
+		var r1 := _lbl("Echte oorzaak: " + str(ch.get("echte_oorzaak", "")), 13, COL_WARN)
+		r1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(r1)
+		var r2 := _lbl("6-DOF bewijs (counterfactual): " + str(ch.get("counterfactual", "")), 13, COL_GOOD)
+		r2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(r2)
+		_content.add_child(card)
 
 
 func _render_basismodules() -> void:

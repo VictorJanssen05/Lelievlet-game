@@ -9,7 +9,7 @@
       "3_bft": "3 Bft (matig, ~5,0 m/s)",
       "4_5_bft": "4–5 Bft (stevig + golven, ~7,5 m/s)"
     },
-    "total_runs": 979,
+    "total_runs": 1118,
     "runs_per_suite": {
       "overstag": 258,
       "gijp": 186,
@@ -17,9 +17,218 @@
       "lagerwal": 101,
       "mob": 105,
       "basismodules": 129,
-      "gap_fill": 86
+      "gap_fill": 86,
+      "causal": 22,
+      "causal_all": 37,
+      "causal_hw_errors": 22,
+      "causal_lw_errors": 18,
+      "causal_mob_errors": 18,
+      "causal_hidden": 22
     },
     "nan_count": 0
+  },
+  "wsa_diploma_niveaus": [
+    {"level": 1, "code": "WSA 1", "naam": "Kielboot 1 (Instap / Kennismaken)", "oud_cwo": "Instap", "wind_bft": "t/m 3 Bft", "hogerwal_mikpunt": "Ergens op steiger", "snelheid_eis": "Aankomen (beter iets te hard dan 3 m tekort)"},
+    {"level": 2, "code": "WSA 2", "naam": "Kielboot 2 (Zelfstandig varen)", "oud_cwo": "CWO Kielboot I", "wind_bft": "t/m 3–4 Bft", "hogerwal_mikpunt": "±6,0 m (12 m zone)", "snelheid_eis": "≤ 0,60 m/s · hoekfout ≤ 25°"},
+    {"level": 3, "code": "WSA 3", "naam": "Kielboot 3 (Wisselende omstandigheden)", "oud_cwo": "CWO Kielboot II", "wind_bft": "t/m 4 Bft", "hogerwal_mikpunt": "±3,0 m (6 m zone)", "snelheid_eis": "≤ 0,38 m/s · hoekfout ≤ 15°"},
+    {"level": 4, "code": "WSA 4", "naam": "Kielboot 4 (Gevorderd)", "oud_cwo": "CWO Kielboot III", "wind_bft": "t/m 6 Bft", "hogerwal_mikpunt": "±1,5 m (3 m zone)", "snelheid_eis": "≤ 0,26 m/s · hoekfout ≤ 10° · speling ≤ 0,45 m"},
+    {"level": 5, "code": "EV-B", "naam": "Eigen Vaardigheid B (Instructeursniveau / EZVW)", "oud_cwo": "CWO Kielboot IV", "wind_bft": "7–25 kn (t/m 6 Bft)", "hogerwal_mikpunt": "±0,8 m (1,6 m zone)", "snelheid_eis": "≤ 0,18 m/s · impact ≤ 0,15 · speling ≤ 0,25 m · 1 strakke overstag"},
+    {"level": 6, "code": "EV-C", "naam": "Eigen Vaardigheid C (Top- / Opleidersniveau)", "oud_cwo": "CWO Kielboot V", "wind_bft": "Alle omstandigheden (6–7 Bft)", "hogerwal_mikpunt": "±0,4 m (0,8 m zone)", "snelheid_eis": "≤ 0,12 m/s · 0 botsingen · speling ≤ 0,15 m · foutloze trace"}
+  ],
+  "causal_impact_matrix": {
+    "description": "Gemeten 6-DOF verbeterwinst (counterfactuals) als je één onderliggende oorzaak repareert — gebruikt door RootCauseAnalyzer voor scenario-triage en impact-sortering (max 3 punten).",
+    "triage_regels": {
+      "max_feedback_punten": 3,
+      "speed_only_drempel": "Hogerwal: impact >= 0,85 m/s (~3,1 km/u) of snelheid >= 1,15 m/s. Lagerwal: impact >= 0,65 m/s of loodrecht >= 0,55 m/s. MOB: snelheid >= 0,80 m/s. Dan ALLEEN snelheid & WAAROM, géén locatie-feedback!",
+      "onderdrukking": "Zodra er een grote onderliggende oorzaak is (impact >= 70), worden kleine symptoomtips (impact < 48) bewust weggelaten."
+    },
+    "causal_chains": [
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "6,9 m naast mikpunt + 72° haaks + lichte botsing (0,43 m/s) — patroon opname1.mp4",
+        "echte_oorzaak": "Geen overstag gemaakt en direct onder het mikpunt door afgevallen naar halve wind (-100°), gevolgd door een late opschieter.",
+        "counterfactual": "Alleen zeilen killen redt slechts 0,6 m (25,8 → 25,2 m), maar wél overstag + aan de wind verbetert 24,0 m (25,8 → 1,8 m) — 40× grotere impact!",
+        "impact_pts": 95
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "Hard inrammen (6,8–7,0 km/u) + 3 m naast mikpunt",
+        "echte_oorzaak": "Te ruim aangevaren (halve/ruime wind) en zeilen niet killend gevierd.",
+        "counterfactual": "Killen haalt -4,7 km/u (-1,30 m/s) van een halve-wind aanloop af (1,90 → 0,60 m/s); scherp aan de wind + killen brengt het terug naar 0,19 m/s (0,7 km/u). Locatie-tip bewust overgeslagen!",
+        "impact_pts": 98
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "4,7–13,2 m te ver benedenwinds of 10,9 m naast mikpunt",
+        "echte_oorzaak": "Zwaard omhoog (10,9 m) of slordige overstag met 100% roer + lang bak (+6,4 m extra drift t.o.v. COMBO).",
+        "counterfactual": "Zwaard 100% neer voorkomt 8,9–14,7 m drift; COMBO-overstag verkleint de mikpuntfout van 8,2 m → 1,8 m (0,45 m ideaal).",
+        "impact_pts": 96
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "Te ver vóór de steiger stilgevallen (> 1,25 m)",
+        "echte_oorzaak": "Bij 4–5 Bft te vroeg losgooien (5–8 m tekort), gewicht voorin (1,93 m tekort) of aan lij hangen (1,22 m tekort).",
+        "counterfactual": "Bij 4–5 Bft schoten op 0,35→0,55 houden (0 bots, 0,67 m); boot vlak/loef en midden houdt 0,02–0,15 m speling.",
+        "impact_pts": 91
+      },
+      {
+        "manoeuvre": "lagerwal",
+        "symptoom": "Haaks en hard tegen steiger (0,99–1,00 m/s, 89,7°)",
+        "echte_oorzaak": "Te laat opgedraaid (op 3 m) of helemaal niet opgedraaid.",
+        "counterfactual": "Opdraaien op 7,5–9,0 m met 100% roer brengt loodrechte snelheid terug van 0,99 → 0,13–0,19 m/s en hoek van 89,7° → 3,4–7,5°!",
+        "impact_pts": 92
+      },
+      {
+        "manoeuvre": "lagerwal",
+        "symptoom": "Hard aankomen (0,55–0,76 m/s) en 27°–41° scheef",
+        "echte_oorzaak": "Grootzeil of fok nog gehesen, of roer slechts half (45%) gezet.",
+        "counterfactual": "Fok strijken haalt -0,49 m/s loodrecht en -34° hoek weg; 100% roer haalt -0,38 m/s loodrecht en -21° hoek weg.",
+        "impact_pts": 99
+      },
+      {
+        "manoeuvre": "lagerwal",
+        "symptoom": "Zacht (0,19 m/s), maar toch 39°–71° scheef bij de kant",
+        "echte_oorzaak": "Te vroeg opgedraaid (≥ 10,5–12 m): de wind blaast de boot weer dwars terug op de lagerwal.",
+        "counterfactual": "Binnen het venster blijven (2 Bft: 5–7 m · 3 Bft: 7,5–9,0 m · 4–5 Bft: 8,5–9,0 m) voorkomt terugwaaien.",
+        "impact_pts": 86
+      },
+      {
+        "manoeuvre": "overstag",
+        "symptoom": "Stilgevallen of 12–35° verlijeren ná de wending",
+        "echte_oorzaak": "Te weinig aanloopsnelheid (r = +0,78), vol roer (r = -0,51), lij-helling (cos φ zwaard-verlijeren) of voorin zitten.",
+        "counterfactual": "Vlak houden wint +1,27 m hoogte en -2,2° verlijeren bij 4–5 Bft; niet voorin bespaart 2,4–3,5 m hoogte.",
+        "impact_pts": 95
+      },
+      {
+        "manoeuvre": "gijp",
+        "symptoom": "Klapgijp, 15° zwieper of oploeven (broach) na omslag",
+        "echte_oorzaak": "Grootschoot niet ingehaald, te hard roer (> 45%, r = +0,59) of blijven zitten aan oude loef (= nieuwe lij).",
+        "counterfactual": "Roer 20–32% + oude lij vóór gijp + direct vieren geeft 0 Nm klap, 0,0° broach en 4°/s rol (vs 28°/s in vlaag).",
+        "impact_pts": 100
+      },
+      {
+        "manoeuvre": "mob",
+        "symptoom": "14,0 m naast drenkeling (lijzijde) in multi-fault keten (6L + voorin + rem 5,5 m)",
+        "echte_oorzaak": "Te lang voor de wind doorvaren (6L i.p.v. 3,5L) en voorin zitten op de sliplijn. Remtiming alleen hielp 0,00 m!",
+        "counterfactual": "Alleen 6L → 3,5L redt 12,46 m (13,96 → 1,50 m), herstelt LOEF en bespaart 17,6 s! Alleen voorin → midden redt 8,24 m. Alleen rem 5,5 → 13 m redt 0,00 m.",
+        "impact_pts": 96
+      },
+      {
+        "manoeuvre": "mob",
+        "symptoom": "11,0 m naast drenkeling (47 m lus, > 115 s) of 10,4 m aan lij",
+        "echte_oorzaak": "Zwaard omhoog (10,97 m, #1 enkele fout!) of slordige overstag met 100% roer + -38° bak (10,44 m, lijzijde).",
+        "counterfactual": "Zwaard neer bespaart 9,75 m (1,22 vs 10,97 m) en 15,5 m lus; COMBO-overstag bespaart 9,21 m en herstelt LOEF.",
+        "impact_pts": 97
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "Te veel verlijerd NA de overstag (4,6–9,7 m naast mikpunt)",
+        "echte_oorzaak": "Vol roer, lang bak, aan lij hangen of al bijsturen tijdens de eerste 3 s van het aanspringen.",
+        "counterfactual": "COMBO-overstag (55–68% roer, kort bak -18°, boot vlak, roer recht bij aanspringen) brengt afwijking terug van 7,2–9,7 m naar 0,88 m!",
+        "impact_pts": 89
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "Te veel verlijerd BIJ HET UITVAREN van de lijn (26°–51° lee, 3–12 m tekort)",
+        "echte_oorzaak": "Zeilen te vroeg helemaal los (onder kritische snelheid), knijpen (< 37° TWA), onrustig heen-en-weer sturen of aan lij hangen.",
+        "counterfactual": "Killend bijhouden (voorkant klappert, achterkant net aan), constante 45–50° TWA en stil roer voorkomen 3,1–12,2 m tekort en halveren het verlijeren!",
+        "impact_pts": 88
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "Te VROEG overstag (2e overstag nodig, of 3,6–5,1 m onder mikpunt / 14,8 m tekort)",
+        "echte_oorzaak": "Overstag gegaan vóór de aan-de-windse leylijn naar het mikpunt; extra overstag geeft 34,7° verlijeren en 6,8 m fout.",
+        "counterfactual": "Verder doorvaren op rak 1 tot het mikpunt op ~45°–50° bezeilbaar is (incl. 1–2 m verval) levert 1 strakke slag en 0,88 m precisie!",
+        "impact_pts": 94
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "Te LAAT overstag -> te ruime lijn (62°–75° TWA) & te hoge snelheid (5–6 km/u)",
+        "echte_oorzaak": "Voorbij de aan-de-windse leylijn gevaren, waardoor je na de overstag moest afvallen naar het mikpunt.",
+        "counterfactual": "Op tijd overstag verlaagt aankomstsnelheid 10× (1,43–1,65 m/s → 0,14 m/s) en voorkomt harde botsingen!",
+        "impact_pts": 99
+      },
+      {
+        "manoeuvre": "hogerwal",
+        "symptoom": "Verborgen fouten: doodvallen in overstag (20–28 m tekort) & scheve zeilbalans",
+        "echte_oorzaak": "Te weinig aanloopvaart (< 0,5 m/s -> blijft in de wind hangen) of alleen grootzeil los met strakke fok (lijgierig -> 106° TWA, 1,07 m/s!).",
+        "counterfactual": "Voldoende vaart vóór overstag (> 1,0 m/s) en fok+grootzeil in balans vieren voorkomen 20–28 m verlies en ongewenst afvallen.",
+        "impact_pts": 95
+      },
+      {
+        "manoeuvre": "lagerwal",
+        "symptoom": "Al uit de wind draaien tijdens grootzeil strijken (+3 m opzij, 64° scheef bij 2 Bft)",
+        "echte_oorzaak": "Boeg viel weg naar 28°–85° terwijl grootzeil zakte (vaak doordat de fok niet 100% los klapperde).",
+        "counterfactual": "Boeg strak op ~10° houden met fok 0% aangetrokken tot grootzeil opgerold is bespaart +3 m positiefout en voorkomt 64° scheve aanleg.",
+        "impact_pts": 93
+      },
+      {
+        "manoeuvre": "lagerwal",
+        "symptoom": "Niet boven het mikpunt begonnen (10–19 m naast aanlegpunt) of geen fok bak (11,9 m tekort)",
+        "echte_oorzaak": "Te vroeg of te laat langs de steiger ingedraaid (werkt bijna 1-op-1 door!) of vergeten fok bak te trekken na grootzeil strijken.",
+        "counterfactual": "Recht bovenwinds van het mikpunt indraaien + direct fok bak na oprollen houdt aankomst recht op het mikpunt.",
+        "impact_pts": 92
+      },
+      {
+        "manoeuvre": "mob",
+        "symptoom": "Niet snel genoeg afvallen (0,93–1,14 m/s!) of onbedoelde gijp in fase 1 (14,3 m mis)",
+        "echte_oorzaak": "Geen fok bak, grootzeil niet los, zacht roer of gewicht aan lij — óf te ver doordraaien voorbij 180°.",
+        "counterfactual": "Direct fok bak + grootzeil los + roer plat + gewicht aan loef (zonder gijpen) halveert de aanloopsnelheid naar 0,30–0,45 m/s.",
+        "impact_pts": 95
+      },
+      {
+        "manoeuvre": "mob",
+        "symptoom": "Te kort (< 2L: 0,96 m/s) of te ver (> 5L: 10,1 m mis, LIJ) voor de wind + dwarspeilingfout",
+        "echte_oorzaak": "1,2L geeft te krappe sliplijn (TWA 100°); 6L drijft te ver weg; te laat overstag na dwarspeiling geeft 50 m lus & 1,45–1,79 m/s; te vroeg + knijpen geeft 23°–42° lee & 10 m mis!",
+        "counterfactual": "2,5–3,5L voor de wind + exact op dwarspeiling (90°) overstag + aan-de-windse sliplijn met killen vanaf 13 m.",
+        "impact_pts": 96
+      },
+      {
+        "manoeuvre": "mob",
+        "symptoom": "Sliplijn- & oploevfouten: losse zeilen bij oploeven (36 m mis!) of op sliplijn (20–23 m tekort)",
+        "echte_oorzaak": "Gelijk aan hogerwal: zeilen niet aantrekken bij oploeven (zakt naar 0,47 m/s) of op de sliplijn te vroeg helemaal los / verlijeren na overstag (35° lee, 9,8 m mis).",
+        "counterfactual": "Zeilen actief aantrekken bij oploeven, rustige overstag en op sliplijn pas vanaf 10–13 m killend afremmen.",
+        "impact_pts": 93
+      },
+      {
+        "manoeuvre": "mob",
+        "symptoom": "Te snel langs drenkeling (0,86 m/s / 3,1 km/u)",
+        "echte_oorzaak": "Pas op 5,5–7 m begonnen met killend remmen (i.p.v. 10–13 m).",
+        "counterfactual": "Remmen vanaf 13 m halveert de oppiksnelheid van 0,86 → 0,45 m/s (4–5 Bft: 0,31 m/s).",
+        "impact_pts": 98
+      }
+    ],
+    "hogerwal": {
+      "opname1_chain_no_tack_beam_reach": {"lat_err_m": 25.8, "end_angle_deg": 78.4, "fix_sheets_only_lat_gain_m": 0.6, "fix_course_tack_lat_gain_m": 24.0, "impact_pts": 95},
+      "opname1_multi_wind": {"ws_30_fix_sheets_m": 0.32, "ws_30_fix_course_m": 21.84, "ws_75_chain_lat_err_m": 36.37, "ws_75_max_spd_ms": 2.48, "impact_pts": 95},
+      "no_tack_close_hauled": {"lat_err_m": 13.4, "end_c_m": 6.6, "impact_pts": 92},
+      "board_up": {"lat_err_m": 10.9, "end_c_m": 4.7, "impact_pts": 96},
+      "bad_tack_full_rudder_long_bak": {"lat_err_m": 8.2, "delta_lat_m": 6.4, "impact_pts": 78},
+      "broad_reach_tight_sheets_crash": {"speed_ms": 2.04, "kmh": 7.3, "fix_course_delta_ms": -1.21, "fix_course_lat_gain_m": 19.87, "fix_sheets_delta_ms": -0.93, "fix_sheets_lat_gain_m": 6.60, "impact_pts": 98},
+      "tight_sheets_on_line": {"speed_ms": 0.88, "normal_ms": 0.54, "delta_ms": 0.69, "impact_pts": 95},
+      "bow_heavy_75": {"ref_end_c_m": 3.49, "bow_end_c_m": 7.61, "delta_m": 4.12, "impact_pts": 86},
+      "lij_heel_75": {"ref_end_c_m": 3.49, "lij_end_c_m": 7.23, "delta_m": 3.74, "impact_pts": 84},
+      "wide_end_gust_vs_sharp_end_gust": {"wide_lat_err_m": 2.60, "sharp_lat_err_m": 1.66, "delta_m": -0.94, "impact_pts": 40}
+    },
+    "lagerwal": {
+      "all_bad_ablation_50": {"all_bad_v": 1.48, "all_bad_vn": 1.41, "all_bad_par_deg": 74.0, "fix_turn_v": 0.49, "fix_turn_vn": 0.05, "fix_turn_par_deg": 41.6, "fix_jib_vn": 1.22, "fix_main_vn": 1.25, "impact_pts": 96},
+      "turn_late_3m": {"v_arr_ms": 0.99, "vn_arr_ms": 0.99, "par_err_deg": 89.7, "impact_pts": 96},
+      "no_turn": {"v_arr_ms": 1.00, "vn_arr_ms": 1.00, "par_err_deg": 89.6, "impact_pts": 96},
+      "jib_still_up": {"v_arr_ms": 0.76, "vn_arr_ms": 0.67, "par_err_deg": 41.1, "ws_75_v_arr_ms": 1.03, "ws_75_vn_arr_ms": 0.88, "impact_pts": 95},
+      "turn_half_rudder": {"v_arr_ms": 0.75, "vn_arr_ms": 0.55, "par_err_deg": 28.8, "ws_75_v_arr_ms": 0.94, "ws_75_vn_arr_ms": 0.53, "impact_pts": 86},
+      "main_still_up": {"v_arr_ms": 0.55, "vn_arr_ms": 0.21, "par_err_deg": 27.1, "ws_75_v_arr_ms": 0.57, "ws_75_par_deg": 40.9, "impact_pts": 99},
+      "turn_early_12m": {"v_arr_ms": 0.19, "vn_arr_ms": 0.19, "par_err_deg": 39.3, "ws_75_par_deg": 69.2, "impact_pts": 86}
+    },
+    "mob": {
+      "all_bad_ablation_50": {"all_bad_d": 13.96, "all_bad_max_d": 42.4, "fix_rl_d": 1.50, "fix_rl_loef": true, "fix_rl_t_gain_s": 17.6, "fix_trim_d": 5.73, "fix_brk_d": 13.96, "impact_pts": 96},
+      "board_up_50": {"ref_d": 1.22, "bad_d": 10.97, "delta_d": 9.75, "max_d": 47.0, "impact_pts": 97},
+      "bad_tack_50": {"ref_d": 1.22, "bad_d": 10.44, "delta_d": 9.21, "loef": false, "impact_pts": 93},
+      "late_brake_6m_50": {"ref_v": 0.45, "bad_v": 0.86, "delta_v": 0.41, "impact_pts": 98},
+      "bow_heavy": {"ws_50_delta_d": 2.12, "ws_75_ref_d": 2.64, "ws_75_bad_d": 6.72, "ws_75_delta_d": 4.08, "impact_pts": 90},
+      "lij_slip_50": {"ref_d": 1.22, "bad_d": 1.63, "delta_d": 0.40, "impact_pts": 84},
+      "wrong_side_50": {"bad_d": 0.66, "loef": false, "impact_pts": 94},
+      "all_bad_75": {"ref_d": 2.64, "bad_d": 21.71, "delta_d": 19.07, "max_d": 47.2, "t_delta_s": 35.4, "impact_pts": 96}
+    }
   },
   "general_tips": [
     {

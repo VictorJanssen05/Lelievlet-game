@@ -52,6 +52,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-24 — Diepe Oorzaakanalyse (Root-Cause Feedback), Random Oefenvariatie & WSA EV-B / EV-C (Casper, met Antigravity)
+- **Door:** Casper (met Antigravity)
+- **Werkpakket:** Fase 2 (`Manoeuvre-Lab`, Zeilkennisbank & WSA-analyse)
+- **Wat is er veranderd:**
+  - **Root-Cause & Impact-Ranked Feedback Engine (`scripts/academy/root_cause_analyzer.gd`):** analyseert de volledige vaartrace (en niet alleen het eindmoment!), sorteert altijd op grootste verbeterwinst, geeft **max. 3 punten** per manoeuvre en past scenario-triage toe (bij harde botsing zoals 7 km/u + 3 m naast mikpunt: *alleen* snelheid & waarom, géén locatie-ruis).
+  - **139 nieuwe causale 6-DOF simulaties** (totaal nu **`1118` runs**, `0` NaN): herkent nu alle 11 praktijkfouten (hogerwal: verlijeren na overstag, verlijeren op sliplijn, te vroeg overstag/2e slag, te laat overstag → te ruime lijn & hoge snelheid; lagerwal: al uit de wind draaien bij grootzeil strijken, niet boven mikpunt beginnen, opdraai verpesten; MOB: te traag afvallen, te kort/te ver voor de wind, dwarspeiling-fouten en sliplijnfouten) én verborgen fouten (doodvallen in overstag, knijpen `< 37°`, scheve zeilbalans, geen fok bak, geen roerwerking, onbedoelde gijp in MOB fase 1, oploeven met losse zeilen).
+  - **WSA 6-niveauschaal incl. `EV-B` (≈ CWO IV) & `EV-C` (≈ CWO V):** toegevoegd en herkalibreerd in `ArrivalScorer` (hogerwal, lagerwal, MOB & overstag), opgeslagen in `data/knowledge/sailing_knowledge.json`, `docs/ZEILKENNISBANK.md` en zichtbaar in `KnowledgeBrowser` (nieuwe tab **Causale Fouten**).
+  - **Random variatie in *Probeer zelf*-modus (`ManoeuvreLab`):** varieert startkoers, beginsnelheid, afstand/zij-offset tot steiger of MOB en wind op open water (demo-modus en `test_manoeuvre_clearance` blijven 100% deterministisch).
+- **Gewijzigde / nieuwe bestanden:** `scripts/academy/root_cause_analyzer.gd` (nieuw), `scripts/academy/arrival_scorer.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/knowledge_browser.gd`, `data/knowledge/sailing_knowledge.json`, `docs/ZEILKENNISBANK.md`, `tests/test_root_cause.gd` (nieuw), `tests/test_arrival_scorer.gd`, `tests/test_sailing_knowledge.gd`, `tools/knowledge_sim/run_causal*.gd` (6 nieuwe simulatiescripts).
+- **Getest:** `test_sailing_knowledge.gd`, `test_root_cause.gd`, `test_arrival_scorer.gd` en `test_manoeuvre_lab.gd` allemaal `0 failure(s)` op de nieuwste `main`.
+
+---
+
 ### 2026-12-23 — Laadschermvideo met golven, schroefwater en de Baldur (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)

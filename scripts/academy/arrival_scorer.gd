@@ -1,28 +1,44 @@
 class_name ArrivalScorer
 extends RefCounted
 ## Beoordeelt een aanleg-, MOB- of overstag-manoeuvre in de "Probeer zelf"-modus van Manoeuvre-Lab.
-## Gebruikt ook de 6-DOF Zeilkennisbank (SailingKnowledge) voor wind- en fysiologisch onderbouwde feedback.
+## Gebruikt de 6-DOF Zeilkennisbank (SailingKnowledge) + diepe trace-analyse (RootCauseAnalyzer).
+##
+## Volledige Watersport Academy (WSA) 6-niveauschaal (Watersportverbond & Scouting Nederland per 2026):
+##   1 = WSA 1 (Instap / Kennismaken)            — t/m 3 Bft, ergens op steiger aankomen
+##   2 = WSA 2 (Zelfstandig varen ≈ oud CWO I)   — t/m 3–4 Bft, mikpunt ±6,0 m
+##   3 = WSA 3 (Wisselend ≈ oud CWO II)          — t/m 4 Bft, mikpunt ±3,0 m
+##   4 = WSA 4 (Gevorderd ≈ oud CWO III)         — t/m 6 Bft, mikpunt ±1,5 m, beheerst (< 0,28 m/s)
+##   5 = WSA EV-B (Eigen Vaardigheid B ≈ CWO IV) — instructeursniveau (EZVW), mikpunt ±0,8 m, ≤ 0,18 m/s, strakke trace!
+##   6 = WSA EV-C (Eigen Vaardigheid C ≈ CWO V)  — top-/opleidersniveau, mikpunt ±0,4 m, ≤ 0,12 m/s, foutloos!
 
 const SK := preload("res://scripts/academy/sailing_knowledge.gd")
-##
-## Geeft:
-##   - 1 t/m 5 sterren
-##   - Binnen welk WSA-niveau de aanleg valt (WSA 1 = ruim/hard toegestaan, WSA 4 = superzacht & strak)
-##   - Een aankomstsnelheid-score (0..100%)
-##   - Concrete Nederlandstalige verbetertips ("Wat je nog verder kon verbeteren")
+const RCA := preload("res://scripts/academy/root_cause_analyzer.gd")
+
+const WSA_CODES: Dictionary = {
+	1: "WSA 1",
+	2: "WSA 2",
+	3: "WSA 3",
+	4: "WSA 4",
+	5: "EV-B",
+	6: "EV-C",
+}
 
 const WSA_LABELS: Dictionary = {
 	1: "WSA 1 (Instap)",
-	2: "WSA 2 (Basis)",
-	3: "WSA 3 (Gevorderd)",
-	4: "WSA 4 (Expert)",
+	2: "WSA 2 (Basis · ≈ CWO I)",
+	3: "WSA 3 (Gevorderd · ≈ CWO II)",
+	4: "WSA 4 (Vergevorderd · ≈ CWO III)",
+	5: "WSA EV-B (Eigen Vaardigheid B · ≈ CWO IV)",
+	6: "WSA EV-C (Eigen Vaardigheid C · ≈ CWO V)",
 }
 
 const WSA_DESC: Dictionary = {
-	1: "Je ligt bij de steiger — nu oefenen met rustiger en netter aankomen.",
-	2: "Redelijk gecontroleerd! Goed op weg richting WSA 3.",
-	3: "Netjes en beheerst aangelegd.",
-	4: "Superzacht en strak onder controle — topniveau!",
+	1: "Je bent aangekomen — nu oefenen met rustiger, preciezer en zonder grote aanloopfouten.",
+	2: "Zelfstandig en redelijk gecontroleerd! Goed op weg richting WSA 3.",
+	3: "Netjes en beheerst uitgevoerd.",
+	4: "Strak en zelfstandig onder controle (gevorderd cursistniveau)!",
+	5: "Instructeursniveau (EV-B): scherp, reproduceerbaar en zonder aanloopfouten!",
+	6: "Topniveau (EV-C): foutloos, superzacht en op de centimeter nauwkeurig!",
 }
 
 
@@ -34,7 +50,7 @@ static func star_text(stars: int) -> String:
 	return out
 
 
-## Beoordeelt een aanlegpoging bij een steiger (hogerwal / lagerwal / langs).
+## Beoordeelt een aanlegpoging bij een steiger (hogerwal / lagerwal / langs) op WSA 1–4 + EV-B + EV-C.
 static func score_dock(m: Dictionary) -> Dictionary:
 	var clearance := maxf(0.0, float(m.get("clearance_m", 0.0)))
 	var speed_ms := maxf(0.0, float(m.get("speed_ms", 0.0)))
@@ -51,13 +67,15 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	var tack_required := bool(m.get("tack_required", false))
 	var tack_done := bool(m.get("tack_done", true))
 	var end_twa_abs := float(m.get("end_twa_abs_deg", -1.0))
-	var post_tack_lee := float(m.get("post_tack_lee_deg", -1.0))
 	var wind_ms := float(m.get("wind_ms", 5.0))
+	var trace_sum: Dictionary = m.get("trace_summary", {"has_trace": false, "wind_ms": wind_ms})
+	var has_tr := bool(trace_sum.get("has_trace", false))
+	var tack_count := int(m.get("tack_count", int(trace_sum.get("tack_count", 1 if tack_done else 0))))
 
 	# Effectieve aankomstsnelheid (combineert botsing, loodrechte snelheid en 75% van langs-snelheid)
 	var eff_ms := maxf(impact_ms, maxf(normal_ms, speed_ms * 0.75))
 
-	# Hoekfout: bij hogerwal (sliplanding) is ~30°..55° juist ideaal; bij lagerwal/langs wil je parallel (0°).
+	# Hoekfout: bij hogerwal (sliplanding) is ~25°..58° ideaal; bij lagerwal/langs wil je parallel (0°).
 	var angle_err := angle_deg
 	if wal == "hoger":
 		if angle_deg >= 25.0 and angle_deg <= 58.0:
@@ -68,18 +86,34 @@ static func score_dock(m: Dictionary) -> Dictionary:
 			angle_err = angle_deg - 58.0
 
 	# Snelheidsscore (0..100%)
-	var speed_score := clampi(int(round(100.0 - maxf(0.0, eff_ms - 0.12) * 115.0)), 0, 100)
+	var speed_score := clampi(int(round(100.0 - maxf(0.0, eff_ms - 0.10) * 115.0)), 0, 100)
 
-	# WSA-niveau & 1..5 sterren (WSA 1 = ruim/hard oké als je de steiger haalt, WSA 4 = superzacht!)
-	# Belangrijk: wel bij de steiger aankomen (eventueel een beetje hard) is op lagere niveaus acceptabel,
-	# maar ver vóór de steiger stilvallen (bv. 1–3 m tekort) is fout (1 ster).
+	# Diagnose eerst berekenen zodat grote onderliggende trace-fouten ook meewegen voor EV-B / EV-C!
+	var diag := RCA.diagnose_dock(m, trace_sum)
+	var diag_items: Array = diag.get("items", [])
+	var top_fault_imp := int(diag_items[0]["impact"]) if not diag_items.is_empty() else 0
+
+	# Herkalibreerde 6-niveauschaal (WSA 1 t/m 4 + EV-B + EV-C):
+	#   EV-C (6, 5★): <= 0,12 m/s, 0 harde botsingen (<= 0,08), <= 4° hoekfout, <= 0,15 m speling, geen trace-fouten
+	#   EV-B (5, 5★): <= 0,18 m/s, impact <= 0,15, <= 7° hoekfout, <= 0,25 m speling, geen grote trace-fouten
+	#   WSA 4 (4, 4-5★): <= 0,26 m/s, impact <= 0,25, <= 10° hoekfout, <= 0,45 m speling (≈ oud CWO III)
+	#   WSA 3 (3, 4★): <= 0,38 m/s, impact <= 0,38, <= 15° hoekfout, <= 0,75 m speling (≈ oud CWO II)
+	#   WSA 2 (2, 2-3★): <= 0,60 m/s, impact <= 0,65, <= 25° hoekfout, <= 1,25 m speling (≈ oud CWO I)
+	#   WSA 1 (1, 1-2★): steiger gehaald (ook iets te hard acceptabel t.o.v. 3 m tekort!)
 	var wsa := 1
 	var stars := 1
 	var reached_dock := clearance <= 0.10 or hit_count >= 1
-	if eff_ms <= 0.22 and impact_ms <= 0.20 and angle_err <= 8.0 and clearance <= 0.40 and hit_count <= 1:
-		wsa = 4
+	var sails_ok_lw := (wal == "hoger") or (main_hoist <= 0.25 and jib_hoist <= 0.25)
+	if sails_ok_lw and eff_ms <= 0.12 and impact_ms <= 0.08 and angle_err <= 4.0 and clearance <= 0.15 and hit_count == 0 and top_fault_imp < 65:
+		wsa = 6
 		stars = 5
-	elif eff_ms <= 0.35 and impact_ms <= 0.35 and angle_err <= 15.0 and clearance <= 0.70:
+	elif sails_ok_lw and eff_ms <= 0.18 and impact_ms <= 0.15 and angle_err <= 7.0 and clearance <= 0.25 and hit_count <= 1 and top_fault_imp < 75:
+		wsa = 5
+		stars = 5
+	elif sails_ok_lw and eff_ms <= 0.26 and impact_ms <= 0.25 and angle_err <= 10.0 and clearance <= 0.45 and hit_count <= 1:
+		wsa = 4
+		stars = 5 if (eff_ms <= 0.20 and clearance <= 0.30) else 4
+	elif eff_ms <= 0.38 and impact_ms <= 0.38 and angle_err <= 15.0 and clearance <= 0.75:
 		wsa = 3
 		stars = 4
 	elif eff_ms <= 0.60 and impact_ms <= 0.65 and angle_err <= 25.0 and clearance <= 1.25:
@@ -93,114 +127,62 @@ static func score_dock(m: Dictionary) -> Dictionary:
 		wsa = 1
 		stars = 1
 
-	# Hogerwal mikpunt-eisen midden op de steiger:
-	#   WSA 1: ergens op de steiger
-	#   WSA 2: ±6,0 m uit het midden (12 m totaal)
-	#   WSA 3: ±3,0 m uit het midden (6 m totaal)
-	#   WSA 4: ±1,5 m uit het midden (3 m totaal)
+	# Hogerwal mikpunt-eisen midden op de steiger (herkalibreerd incl. EV-B & EV-C):
+	#   WSA 1: ergens op de steiger    · WSA 2: ±6,0 m    · WSA 3: ±3,0 m
+	#   WSA 4: ±1,5 m                  · EV-B: ±0,8 m     · EV-C: ±0,4 m
 	if wal == "hoger" and along_err_m >= 0.0:
 		if along_err_m > jetty_half_len:
-			wsa = 1
-			stars = 1
+			wsa = 1; stars = 1
 		elif along_err_m > 6.0 and wsa > 1:
-			wsa = 1
-			stars = mini(stars, 2)
+			wsa = 1; stars = mini(stars, 2)
 		elif along_err_m > 3.0 and wsa > 2:
-			wsa = 2
-			stars = mini(stars, 3)
+			wsa = 2; stars = mini(stars, 3)
 		elif along_err_m > 1.5 and wsa > 3:
-			wsa = 3
-			stars = mini(stars, 4)
+			wsa = 3; stars = mini(stars, 4)
+		elif along_err_m > 0.8 and wsa > 4:
+			wsa = 4; stars = mini(stars, 5)
+		elif along_err_m > 0.4 and wsa > 5:
+			wsa = 5; stars = 5
 
-	# Hogerwal overstag-eis: zonder overstag vooraf max. 1 ster / WSA 1
-	if tack_required and not tack_done:
-		wsa = 1
-		stars = 1
-
-	# Concrete verbetertips
-	var tips: Array[String] = []
-	if impact_ms > 0.35:
-		tips.append("Je kwam vrij hard tegen de steiger (%.2f m/s). Rem eerder af — voor WSA 4 wil je < 0,20 m/s!" % impact_ms)
-	elif eff_ms > 0.35:
-		tips.append("Aankomstsnelheid (%.2f m/s / %.1f km/u) is nog hoog. Eerder afremmen voor een zachtere aanleg." % [eff_ms, eff_ms * 3.6])
-	elif eff_ms > 0.22:
-		tips.append("Snelheid is al netjes (%.2f m/s); voor WSA 4 probeer je onder 0,22 m/s uit te komen." % eff_ms)
-
+	# Kwaliteitspoorten voor EV-B & EV-C (instructeursniveau verdraagt geen 2e overstag, scheef uit de wind strijken of ruime vlaag-eindhoek):
 	if wal == "hoger":
-		if angle_deg > 58.0:
-			tips.append("Je kwam erg haaks op de hogerwal (%.0f°). Houd de sliplijn dichter bij ~40°–50°." % angle_deg)
-		elif angle_deg < 25.0:
-			tips.append("Hoek was erg vlak (%.0f°). Voor een sliplanding houd je ~40°–50° aan." % angle_deg)
-		if main_hoist > 0.35 and eff_ms > 0.30:
-			tips.append("Houd de zeilen eerder killend bij zodat je zachter stilvalt vóór de steiger.")
+		if tack_required and not tack_done:
+			wsa = 1; stars = 1
+		elif tack_count >= 2 and wsa > 3:
+			wsa = 3; stars = mini(stars, 4)
+		if end_twa_abs > 36.0 and wsa > 5:
+			wsa = 5
 	else:
-		if angle_err > 15.0:
-			tips.append("Je ligt nog %.0f° scheef t.o.v. de steiger. Draai iets eerder/verder op tot parallel." % angle_deg)
-		elif angle_err > 8.0:
-			tips.append("Bijna parallel (%.0f° afwijking). Zet het roer net iets eerder recht voor WSA 4." % angle_deg)
-		if main_hoist > 0.3:
-			tips.append("Strijk bij lagerwal eerst het grootzeil (toets 7) voordat je op de steiger afdrijft.")
-		if jib_hoist > 0.3:
-			tips.append("Strijk de fok (toets 8) zodra je voor de wind genoeg vaart hebt.")
+		if has_tr and float(trace_sum.get("main_drop_max_twa_deg", 0.0)) > 28.0 and wsa > 4:
+			wsa = 4; stars = mini(stars, 4)
+		if along_err_m >= 0.0 and along_err_m > 3.5 and wsa > 4:
+			wsa = 4; stars = mini(stars, 4)
+		elif along_err_m >= 0.0 and along_err_m > 2.0 and wsa > 5:
+			wsa = 5
 
-	if clearance > 1.25:
-		tips.append("Je bent niet bij de steiger aangekomen (%.1f m ervoor gestopt). Dat is fout — beter iets te hard aankomen dan meters ervoor stilliggen!" % clearance)
-	elif clearance > 0.70:
-		tips.append("Je ligt nog vrij ver van de steiger (%.2f m). Mik echt tegen de steiger of binnen 2 cm ervoor." % clearance)
-	elif clearance > 0.40:
-		tips.append("Iets dichter bij de steiger (nu %.2f m) levert nog mooiere speling op." % clearance)
-
-	if hit_count > 1:
-		tips.append("Je raakte de steiger %d keer — probeer in één vloeiende beweging stil te vallen." % hit_count)
-
-	if tack_required and not tack_done:
-		tips.append("Maak bij de hogerwal eerst een overstag voordat je op de steiger aanlegt!")
-
-	if wal == "hoger" and along_err_m >= 0.0:
-		if along_err_m > 6.0:
-			tips.append("Je kwam %.1f m naast het mikpunt aan (WSA 2: ±6 m · WSA 3: ±3 m · WSA 4: ±1,5 m)." % along_err_m)
-		elif along_err_m > 3.0:
-			tips.append("%.1f m uit het midden (binnen WSA 2). Voor WSA 3: binnen ±3 m." % along_err_m)
-		elif along_err_m > 1.5:
-			tips.append("%.1f m uit het midden (binnen WSA 3). Voor WSA 4: binnen ±1,5 m!" % along_err_m)
-
-	if wal == "hoger" and end_twa_abs >= 0.0:
-		if end_twa_abs > 46.0:
-			tips.append("Eindhoek (%.0f°) is nog erg ruim — curve iets scherper naar de wind (20°–35°) zodat een zijvlaag je niet de steiger in blaast." % end_twa_abs)
-		elif end_twa_abs > 36.0:
-			tips.append("Mooie sliplijn (%.0f°). Tip: curve op lage snelheid nog iets scherper (22°–32°) voor maximale vlaagveiligheid." % end_twa_abs)
-	if wal == "hoger" and post_tack_lee > 10.0:
-		tips.append("Na de overstag verlijerde je vrij sterk (%.1f°). Houd druk in het grootzeil, fok kort bak en roer recht tijdens aanspringen." % post_tack_lee)
-
-	# Aanvullen met wind-bewuste inzichten uit SailingKnowledge
-	var kb_dock_id := "hogerwal" if wal == "hoger" else "lagerwal"
-	var kb_dock_metrics := {
-		"impact_ms": impact_ms,
-		"clearance_m": clearance,
-		"angle_err_deg": angle_err,
-		"normal_speed_ms": normal_ms,
-	}
-	if end_twa_abs >= 0.0:
-		kb_dock_metrics["end_twa_abs_deg"] = end_twa_abs
-	for kh in SK.evaluate_feedback(kb_dock_id, kb_dock_metrics, wind_ms):
-		var msg := "%s — %s" % [str(kh["kort"]), str(kh["herstel"])]
-		var dup := false
-		for existing in tips:
-			if str(existing).find(str(kh["kort"]).substr(0, 12)) != -1:
-				dup = true
-				break
-		if not dup and tips.size() < 6:
-			tips.append(msg)
+	var tips: Array[String] = []
+	for di in diag_items:
+		var line := "%s\n   → Waarom: %s\n   → Tip: %s" % [str(di["headline"]), str(di["why"]), str(di["fix"])]
+		tips.append(line)
 
 	if tips.is_empty():
-		tips.append("Alles klopte: superzacht aangekomen, nette hoek en exact op afstand!")
+		if wsa >= 6:
+			tips.append("Meesterlijk EV-C niveau: foutloze aanloop, superzacht aangekomen en exact op het mikpunt!")
+		elif wsa == 5:
+			tips.append("Strak EV-B instructeursniveau: beheerst, precies en zonder aanloopfouten!")
+		else:
+			tips.append("Alles klopte: superzacht aangekomen, nette hoek en exact op het mikpunt!")
 
 	return {
 		"kind": "dock",
 		"stars": stars,
 		"wsa_level": wsa,
+		"wsa_code": str(WSA_CODES[wsa]),
 		"wsa_label": str(WSA_LABELS[wsa]),
 		"summary": str(WSA_DESC[wsa]),
+		"feedback_mode": str(diag.get("mode", "polish")),
+		"primary_focus": str(diag.get("primary_focus", "top")),
+		"diagnosis": diag_items,
 		"speed_score_pct": speed_score,
 		"eff_speed_ms": eff_ms,
 		"speed_ms": speed_ms,
@@ -211,12 +193,13 @@ static func score_dock(m: Dictionary) -> Dictionary:
 		"clearance_m": clearance,
 		"along_err_m": along_err_m,
 		"tack_done": tack_done,
+		"tack_count": tack_count,
 		"elapsed_s": elapsed_s,
 		"tips": tips,
 	}
 
 
-## Beoordeelt een MOB-oppakpoging naast de drenkeling.
+## Beoordeelt een MOB-oppakpoging naast de drenkeling op WSA 1–4 + EV-B + EV-C.
 static func score_mob(m: Dictionary) -> Dictionary:
 	var dist_m := maxf(0.0, float(m.get("dist_m", 0.0)))
 	var speed_ms := maxf(0.0, float(m.get("speed_ms", 0.0)))
@@ -224,18 +207,30 @@ static func score_mob(m: Dictionary) -> Dictionary:
 	var max_dist_mob := float(m.get("max_dist_mob_m", -1.0))
 	var wind_ms := float(m.get("wind_ms", 5.0))
 	var elapsed_s := maxf(0.0, float(m.get("elapsed_s", 0.0)))
+	var mob_trace: Dictionary = m.get("trace_summary", {"has_trace": false, "wind_ms": wind_ms})
 
-	var speed_score := clampi(int(round(100.0 - maxf(0.0, speed_ms - 0.20) * 95.0)), 0, 100)
+	var speed_score := clampi(int(round(100.0 - maxf(0.0, speed_ms - 0.18) * 95.0)), 0, 100)
+	var m_diag := RCA.diagnose_mob(m, mob_trace)
+	var m_items: Array = m_diag.get("items", [])
+	var top_imp := int(m_items[0]["impact"]) if not m_items.is_empty() else 0
 
+	var compact_evc := (max_dist_mob < 0.0) or (max_dist_mob <= 32.0)
+	var compact_evb := (max_dist_mob < 0.0) or (max_dist_mob <= 36.0)
 	var wsa := 1
 	var stars := 1
-	if speed_ms <= 0.30 and dist_m <= 1.6 and windward_ok:
-		wsa = 4
+	if speed_ms <= 0.22 and dist_m <= 1.0 and windward_ok and compact_evc and top_imp < 65:
+		wsa = 6
 		stars = 5
-	elif speed_ms <= 0.45 and dist_m <= 2.2 and windward_ok:
+	elif speed_ms <= 0.30 and dist_m <= 1.5 and windward_ok and compact_evb and top_imp < 75:
+		wsa = 5
+		stars = 5
+	elif speed_ms <= 0.36 and dist_m <= 1.8 and windward_ok:
+		wsa = 4
+		stars = 5 if speed_ms <= 0.30 else 4
+	elif speed_ms <= 0.48 and dist_m <= 2.3 and windward_ok:
 		wsa = 3
 		stars = 4
-	elif speed_ms <= 0.70 and dist_m <= 2.8:
+	elif speed_ms <= 0.72 and dist_m <= 2.9:
 		wsa = 2
 		stars = 3 if windward_ok else 2
 	else:
@@ -243,36 +238,26 @@ static func score_mob(m: Dictionary) -> Dictionary:
 		stars = 1
 
 	var tips: Array[String] = []
-	if speed_ms > 0.45:
-		tips.append("Je passeerde nog vrij snel (%.2f m/s). Houd de zeilen eerder killend bij op de sliplijn." % speed_ms)
-	elif speed_ms > 0.30:
-		tips.append("Mooie snelheid (%.2f m/s); voor WSA 4 lig je nog iets zachter stil (< 0,30 m/s)." % speed_ms)
-	if dist_m > 2.2:
-		tips.append("Afstand tot de drenkeling was %.1f m. Probeer dichter langs de boeg/zijstag uit te komen." % dist_m)
-	if not windward_ok:
-		tips.append("Probeer de drenkeling aan de loefzijde (hoge kant) achter de zijstag op te pakken.")
-	if max_dist_mob > 38.0:
-		tips.append("Je MOB-lus was vrij groot (%.0f m). Vaar vanaf ruime/halve wind slechts 2,5–3 bootlengtes voor de wind (aan de wind 3–4)." % max_dist_mob)
-	for kh in SK.evaluate_feedback("mob", {"windward_ok": windward_ok, "speed_ms": speed_ms, "max_dist_mob_m": maxf(0.0, max_dist_mob)}, wind_ms):
-		var msg := "%s — %s" % [str(kh["kort"]), str(kh["herstel"])]
-		if tips.size() < 5 and str(kh["id"]) != "MOB-03":
-			var found := false
-			for existing in tips:
-				if str(existing).to_lower().find("loef") != -1 and str(kh["id"]) == "MOB-01":
-					found = true
-				elif str(existing).to_lower().find("snel") != -1 and str(kh["id"]) == "MOB-02":
-					found = true
-			if not found:
-				tips.append(msg)
+	for di in m_items:
+		tips.append("%s\n   → Waarom: %s\n   → Tip: %s" % [str(di["headline"]), str(di["why"]), str(di["fix"])])
 	if tips.is_empty():
-		tips.append("Perfecte MOB-redding: rustig, dichtbij en aan de goede (loef)zijde!")
+		if wsa >= 6:
+			tips.append("Meesterlijke EV-C MOB-redding: supercompact, foutloze dwarspeiling en rustig aan loef!")
+		elif wsa == 5:
+			tips.append("Strakke EV-B MOB-redding: snel afgevallen, compact en rustig aan loef!")
+		else:
+			tips.append("Perfecte MOB-redding: rustig, dichtbij en aan de goede (loef)zijde!")
 
 	return {
 		"kind": "mob",
 		"stars": stars,
 		"wsa_level": wsa,
+		"wsa_code": str(WSA_CODES[wsa]),
 		"wsa_label": str(WSA_LABELS[wsa]),
 		"summary": str(WSA_DESC[wsa]),
+		"feedback_mode": str(m_diag.get("mode", "polish")),
+		"primary_focus": str(m_diag.get("primary_focus", "top")),
+		"diagnosis": m_items,
 		"speed_score_pct": speed_score,
 		"eff_speed_ms": speed_ms,
 		"speed_ms": speed_ms,
@@ -286,8 +271,7 @@ static func score_mob(m: Dictionary) -> Dictionary:
 	}
 
 
-## Beoordeelt een overstag-manoeuvre (M06) op 1 t/m 5 sterren + WSA 1–4 + concrete tips.
-## Gebaseerd op de 258-runs 6-DOF overstag-analyse (SailingKnowledge, 2 / 3 / 4–5 Bft + vlagen).
+## Beoordeelt een overstag-manoeuvre (M06) op 1–5 sterren + WSA 1–4 + EV-B + EV-C.
 static func score_tack(m: Dictionary) -> Dictionary:
 	var tack_done := bool(m.get("tack_done", false))
 	var gybe_hit := bool(m.get("gybe_hit", false))
@@ -301,7 +285,6 @@ static func score_tack(m: Dictionary) -> Dictionary:
 	var wind_ms := float(m.get("wind_ms", 5.0))
 	var elapsed_s := maxf(0.0, float(m.get("elapsed_s", 0.0)))
 
-	# Snelheidsscore (0..100%) op basis van minimumsnelheid tijdens de wending (optimaal >= 0,68 m/s).
 	var speed_score := clampi(int(round(clampf(min_spd / 0.72, 0.0, 1.0) * 100.0)), 0, 100)
 
 	var wsa := 1
@@ -313,7 +296,6 @@ static func score_tack(m: Dictionary) -> Dictionary:
 		stars = 1
 		tips.append("De overstag is nog niet voltooid — stuur rustig door de wind naar de andere boeg.")
 	else:
-		# Puntenmodel (0..5) direct uit de 258-runs 6-DOF kennisbank:
 		var pts := 0.0
 		if min_spd >= 0.66:
 			pts += 2.0
@@ -322,19 +304,22 @@ static func score_tack(m: Dictionary) -> Dictionary:
 		elif min_spd >= 0.38:
 			pts += 0.7
 
-		if avg_lee <= 7.5:
-			pts += 1.5
+		if avg_lee <= 5.5:
+			pts += 1.7
+		elif avg_lee <= 7.5:
+			pts += 1.4
 		elif avg_lee <= 10.5:
 			pts += 1.0
 		elif avg_lee <= 13.5:
 			pts += 0.5
 
-		if max_rud <= 0.75:
+		if max_rud <= 0.68:
 			pts += 0.8
+		elif max_rud <= 0.78:
+			pts += 0.6
 		elif max_rud <= 0.90:
-			pts += 0.4
+			pts += 0.3
 
-		# Bij 4-5 Bft mag licht achterin (-0.35), maar voorin (> 0.25) wordt streng bestraft!
 		var trim_ok := (max_trim_x <= 0.25) if wind_ms < 6.3 else (trim_x_signed <= 0.20 and trim_x_signed >= -0.45)
 		var trim_mid := (max_trim_x <= 0.45) if wind_ms < 6.3 else (trim_x_signed <= 0.35 and trim_x_signed >= -0.60)
 		if trim_ok:
@@ -344,22 +329,24 @@ static func score_tack(m: Dictionary) -> Dictionary:
 
 		if max_heel > 12.0:
 			pts -= 0.4
-
 		if gybe_hit:
 			pts -= 1.5
 
-		if pts >= 4.4:
-			wsa = 4; stars = 5
-		elif pts >= 3.4:
+		if pts >= 5.0 and min_spd >= 0.66 and avg_lee <= 5.5 and max_heel <= 8.5 and not gybe_hit:
+			wsa = 6; stars = 5
+		elif pts >= 4.5 and min_spd >= 0.58 and avg_lee <= 7.0 and max_heel <= 10.5 and not gybe_hit:
+			wsa = 5; stars = 5
+		elif pts >= 3.9:
+			wsa = 4; stars = 5 if pts >= 4.2 else 4
+		elif pts >= 3.1:
 			wsa = 3; stars = 4
-		elif pts >= 2.3:
+		elif pts >= 2.1:
 			wsa = 2; stars = 3
 		elif pts >= 1.3:
 			wsa = 2; stars = 2
 		else:
 			wsa = 1; stars = 1
 
-		# Haal concrete, wind-bewuste tips uit de centrale Zeilkennisbank (SailingKnowledge)
 		var eval_metrics := {
 			"min_spd_ms": min_spd,
 			"end_spd_ms": end_spd,
@@ -372,18 +359,21 @@ static func score_tack(m: Dictionary) -> Dictionary:
 		}
 		for hit in SK.evaluate_feedback("overstag", eval_metrics, wind_ms):
 			tips.append("%s — %s" % [str(hit["kort"]), str(hit["herstel"])])
-			if tips.size() >= 4:
+			if tips.size() >= 3:
 				break
 
 	if tips.is_empty():
-		tips.append("Top overstag: boot vlak, rustig roer, juiste gewichtsbalans, weinig verlijeren en goed op vaart gebleven!")
+		tips.append("Top overstag (%s): boot vlak, rustig roer, juiste gewichtsbalans en minimaal verlijeren!" % str(WSA_CODES[wsa]))
 
 	return {
 		"kind": "tack",
 		"stars": stars,
 		"wsa_level": wsa,
+		"wsa_code": str(WSA_CODES[wsa]),
 		"wsa_label": str(WSA_LABELS[wsa]),
 		"summary": str(WSA_DESC[wsa]),
+		"feedback_mode": "root_cause" if stars <= 3 else "polish",
+		"primary_focus": "overstag",
 		"speed_score_pct": speed_score,
 		"eff_speed_ms": min_spd,
 		"speed_ms": end_spd,
