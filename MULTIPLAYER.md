@@ -79,7 +79,7 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 - **Thor en sleep:** de server rekent ook de sleepboot Thor (`ThorPhysics`) en de sleeplijnen (`Sleep`). Opdrachten `thor` en `haak` (`aan`: ja/nee). Achter de boten in `STAND` staat de Thor met wie hem stuurt en per lijn de lengte en de kracht. Wie aan een lijn hangt, rekent vooruit met die laatst bekende kracht; hij rekent de stijve lijn niet zelf na, want met vertraging gaat dat trillen. Wie stuurt, voorspelt de Thor in plaats van zijn vlet. Niet bij een race.
 - **Zoeken:** de speler roept "wie is er?" en de server antwoordt. Alleen de host hoeft daardoor iets toe te staan in de firewall.
 - **Servers op internet:** `internet-servers.json` in de repo (op GitHub aan te passen, zonder nieuwe spelversie). Het spel haalt de lijst op bij "Samen zeilen" en stuurt die servers dezelfde "wie is er?"-vraag; draait er een, dan staat hij gewoon in de lijst. Op de router moeten UDP 48777–48789 doorgestuurd zijn.
-- **Tailscale:** staat het aan bij de host, dan toont het spel ook dat adres (`100.…`). Vinden via de lijst werkt daar niet, het adres typen wel.
+- **Tailscale:** staat het aan bij de host, dan staat dat adres (`100.…`) ook in het boordpaneel, tabblad Omgeving. Vinden via de lijst werkt daar niet, het adres typen wel.
 - **De server starten met de hand:** `Lelievlet.exe --headless -- --server --naam=Clubhuis --poort=48780 --max=8 --wind=2`, of met `--config=server.json` (zelfde namen).
 - Gemeten op de laptop van Sasha: 8 boten kosten 3 tot 4 ms per stap (van de 16,7). Met 100 ms vertraging en 2% verlies bleef de eigen boot binnen 0,15 m van de server.
 
