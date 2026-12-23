@@ -14,6 +14,7 @@ func _init(titel: String, breed := 430.0, donker := 0.5) -> void:
 	_bg = ColorRect.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.color = Color(0.03, 0.05, 0.09, donker)
+	_bg.theme = MenuStijl.thema()
 	add_child(_bg)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", InstelRegels.vak(InstelRegels.VLAK, 14, 22))
@@ -25,6 +26,7 @@ func _init(titel: String, breed := 430.0, donker := 0.5) -> void:
 	_bg.add_child(p)
 	var rol := ScrollContainer.new()
 	rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rol.follow_focus = true
 	p.add_child(rol)
 	doos = VBoxContainer.new()
 	doos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
