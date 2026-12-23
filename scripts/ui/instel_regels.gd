@@ -6,10 +6,10 @@ extends RefCounted
 
 const TEKST := Color(0.95, 0.96, 0.98)
 const DIM := Color(0.72, 0.78, 0.86)
-const GEEL := Color(1.0, 0.74, 0.40)
-const ROOD := Color(0.75, 0.22, 0.17)
-const KNOP := Color(0.16, 0.20, 0.31, 0.95)
-const VLAK := Color(0.055, 0.080, 0.135, 0.94)
+const GEEL := MenuStijl.GEEL
+const ROOD := MenuStijl.ZEILEN
+const KNOP := Color(MenuStijl.KNOP_LICHT, 0.95)
+const VLAK := Color(MenuStijl.ACHTER, 0.95)
 
 
 static func vak(kleur: Color, rond := 10, rand := 10) -> StyleBoxFlat:
@@ -45,13 +45,13 @@ static func knop(t: String, hoofd := false, maat := 16) -> Button:
 
 
 static func kleur_knop(b: Button, kleur: Color) -> void:
-	b.add_theme_stylebox_override("normal", vak(kleur, 8, 8))
-	b.add_theme_stylebox_override("hover", vak(kleur.lightened(0.14), 8, 8))
-	b.add_theme_stylebox_override("pressed", vak(kleur.darkened(0.15), 8, 8))
-	b.add_theme_stylebox_override("disabled", vak(Color(0.12, 0.14, 0.20, 0.7), 8, 8))
-	var f := vak(Color.TRANSPARENT, 8, 8)
+	b.add_theme_stylebox_override("normal", vak(kleur, 10, 8))
+	b.add_theme_stylebox_override("hover", vak(kleur.lightened(0.14), 10, 8))
+	b.add_theme_stylebox_override("pressed", vak(kleur.darkened(0.15), 10, 8))
+	b.add_theme_stylebox_override("disabled", vak(Color(0.12, 0.14, 0.20, 0.7), 10, 8))
+	var f := vak(Color.TRANSPARENT, 10, 8)
 	f.draw_center = false
-	f.set_border_width_all(2)
+	f.set_border_width_all(3)
 	f.border_color = GEEL
 	b.add_theme_stylebox_override("focus", f)
 	b.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.66))
