@@ -69,7 +69,7 @@
 - **Wat is er veranderd:**
   - Kleine dingen (tot 2,4 m) tellen alleen dichtbij mee in schaduw (60x hun maat) en waterspiegeling (50x). Zelf blijven ze in beeld. Nieuw: `KleinSpul`.
   - Een andere boot op meer dan 30 m werpt schaduw met een grove romp (3.000 in plaats van 113.000 driehoeken); zijn beslag doet daar niet meer mee.
-  - De waterspiegeling staat uit zolang er geen water in de kijkrichting ligt (`WaterSystem.ziet_water`). Binnen 700 m van de westrand van de plaskaart blijft hij altijd aan, omdat daar de vaarroute naar de Coolhaven begint.
+  - De waterspiegeling staat uit zolang er geen water in de kijkrichting ligt (`WaterSystem.ziet_water`). Het water van de vaarroute telt mee.
 - **Bestanden:** nieuw `scripts/render/klein_spul.gd`, `tests/test_klein_spul.gd` (ook in `tests/bouw.txt`); gewijzigd `scripts/render/water_system.gd`, `scripts/main.gd`.
 - **Gemeten (Hoog, bij de steiger):** schaduw 2,14 naar 1,21 miljoen driehoeken en 2.225 naar 1.568 opdrachten; spiegeling 1.369 naar 1.119 opdrachten.
 - **Getest:** beelden voor en na vergeleken (steiger, eilandje, schuin boven de haven): geen zichtbaar verschil. Groen: `test_klein_spul`, `test_sail`, `test_menu`, `test_vloot`, `test_botenloods`, `test_helling`, `test_mijn_vlet_spel`, `test_net_vlet`, `test_wachtschip`, `test_thor`, `test_schrammen`, `test_beeld`, `test_omgeving`, `test_wedstrijd`, `test_havens`, `test_bos`. `test_instellingen` faalt soms op "tikje op R doet niets"; op `main` zonder deze wijziging ook (2 van 4 keer). **Niet getest:** fps op een echte videokaart.

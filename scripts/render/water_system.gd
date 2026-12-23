@@ -423,8 +423,6 @@ func volg_zon(zon: DirectionalLight3D) -> void:
 	add_child(_spiegelzon)
 
 
-const BIJ_ROUTE := 700.0      # m vanaf de westrand van de plaskaart; de oevers van de route laden pas binnen 650 m
-
 ## Vanaf nu de spiegeling overslaan zolang er geen water in beeld is. los = midden van water dat niet in LakeData staat.
 func kijk_naar_water(los: PackedVector2Array) -> void:
 	_los_water = los
@@ -448,9 +446,6 @@ func ziet_water(cam: Camera3D) -> bool:
 	# van bovenaf of recht omlaag of omhoog: geen gewone horizon in beeld
 	if p.y > 8.0 or absf(kijk.y) > 0.6 or lake.land_sdf(oog.x, oog.y) < 3.0:
 		return true
-	# bij de vaarroute: elk van de twee kaarten kent het water van de andere niet, dus een straal kan eroverheen springen
-	if lake.route != null and oog.x < lake.sdf_min + BIJ_ROUTE:
-		return true
 	var vs := cam.get_viewport().get_visible_rect().size
 	var half := atan(tan(deg_to_rad(cam.fov * 0.5)) * vs.x / maxf(vs.y, 1.0)) + deg_to_rad(12.0) + absf(asin(clampf(kijk.y, -1.0, 1.0))) * 0.6
 	var voor := Vector2(kijk.x, kijk.z).normalized()
@@ -464,9 +459,14 @@ func ziet_water(cam: Camera3D) -> bool:
 		var t := 0.0
 		while t < 3000.0:
 			# s = afstand tot het water: zo ver kun je veilig vooruit, en zo breed is de straal vrij
-			var s := lake.land_sdf(oog.x + r.x * t, oog.y + r.y * t)
+			var x := oog.x + r.x * t
+			var s := lake.land_sdf(x, oog.y + r.y * t)
 			if s < 1.0 + t * tussen * 0.5:
 				return true
+			# de kaart van de plas en die van de vaarroute kennen elkaars water niet: nooit over de rand heen springen,
+			# en buiten de routekaart (daar is s altijd 600) kleine stappen
+			if lake.route != null:
+				s = minf(s, absf(x - lake.sdf_min) / 0.8 + 1.0) if x > lake.sdf_min or s < 599.0 else 25.0
 			t += maxf(s * 0.8, 1.5)
 	return false
 
