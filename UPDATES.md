@@ -20,6 +20,7 @@
 
 - **Laadschermvideo loopt achter (2026-12-23):** daarin draagt de bemanning nog een hoed en das, en die zijn uit het spel. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
+  - Nog niet in de video: de rechte waterlijn op het roer (2026-12-23).
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
@@ -62,6 +63,18 @@
 - **Let op voor teamgenoten:** tussen `_toon_stand()` en `stand.terug()` in `main._process` staan `phys.pos`, `rib.pos` enz. op de getekende plek, hooguit één stap terug. Teken je iets bij een boot, doe dat daartussen en gebruik `beeld_t`. Het laadschermfilmpje hoeft hiervoor niet opnieuw.
 
 ---
+
+### 2026-12-23 — Waterlijn op het roer loopt recht door (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (uiterlijk van de vlet)
+- **Wat is er veranderd:**
+  - De zwarte onderkant van het roer liep schuin, haaks op de roerkoning. Dat kwam doordat het model per driehoek rood of zwart was gekleurd. De romplak tekent de lijn nu zelf, op dezelfde hoogte als op de romp.
+  - De natte rand en de zonneglinstering op het roer bewegen nu met de golven mee, net als op de romp.
+  - Geldt ook voor vletten in een andere kleur.
+- **Bestanden:** `scripts/render/boat_builder.gd`, `scripts/render/boat_materials.gd`, `shaders/casco.gdshader`, `tests/test_vlet_materialen.gd`
+- **Getest:** `test_vlet_materialen` (met een nieuwe controle op de hoogte van de lijn) en `test_sail`; beelden van voor en na, in rood en blauw. Niet in het hele spel bekeken.
+- **Let op:** de laadschermvideo is hiervoor niet opnieuw opgenomen. Neem dit mee bij de volgende opname.
+
 ### 2026-12-23 — Mensen lopen, rennen en zwemmen met echte bewegingen
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's
