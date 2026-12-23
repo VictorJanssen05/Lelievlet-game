@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): c552fa9 2026-12-23 Riet, gras en bomen op de echte plekken, warmer golden hour (#95)
+# Van het vletspel (main): de887a0 2026-12-23 Scheldnamen en onzinnamen tegengehouden bij samen zeilen (#80)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
