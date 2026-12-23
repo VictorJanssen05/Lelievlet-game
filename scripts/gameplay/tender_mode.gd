@@ -1,6 +1,6 @@
 class_name TenderMode
 extends Node
-## RIB-tender (2,5 m, Mariner 25 pk) als bestuurbare boot naast je lelievlet.
+## RIB-tender (2,5 m, motor 25 pk) als bestuurbare boot naast je lelievlet.
 ## Fysica: RibPhysics (scripts/physics/rib_physics.gd), model: RibBuilder.
 ## Voorlopig alleen via een ontwikkeltoets op te roepen; later via de motor in de groene loods.
 ##
@@ -108,7 +108,7 @@ func _site() -> MaasgroepSite:
 	return wb.site if wb != null else null
 
 
-## De Mariner van de motorbok in de loods pakken: de RIB ligt daarna in het insteekhaventje
+## De motor van de motorbok in de loods pakken: de RIB ligt daarna in het insteekhaventje
 ## langs de kade. Loop erheen en stap in met Enter.
 func launch_from_shed() -> void:
 	var site := _site()
@@ -170,7 +170,7 @@ func retrieve() -> void:
 		net.vraag_rib("weg")
 	active = false
 	node.visible = false
-	_flash("De RIB is opgeruimd; de Mariner hangt weer op de bok.")
+	_flash("De RIB is opgeruimd; de motor hangt weer op de bok.")
 
 
 func _spawn_and_board() -> void:
@@ -434,7 +434,7 @@ func update_visual(dt: float) -> void:
 	var wb = main.get("world_builder")
 	var sb: MaasgroepBuilder = wb.site_builder if wb != null else null
 	if sb != null and sb.motor_stand != null:
-		var mm := sb.motor_stand.get_node_or_null("MarinerMotor")
+		var mm := sb.motor_stand.get_node_or_null("RibMotor")
 		if mm != null:
 			mm.visible = not active      # de motor zit op de RIB zolang die in het water ligt
 	if not active:

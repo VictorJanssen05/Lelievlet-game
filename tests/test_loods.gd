@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test: groene loods van Maasgroep 18 — schuifdeur (E), de Mariner op de motorbok (E =
+## Headless test: groene loods van Maasgroep 18 — schuifdeur (E), de motor op de motorbok (E =
 ## RIB te water laten in het insteekhaventje / ophalen), toets-aanwijzingen en instappen in de RIB.
 ## Run: godot --headless --path . --script res://tests/test_loods.gd
 
@@ -43,7 +43,7 @@ func _put(w: Walker, site: MaasgroepSite, a: float, d: float) -> void:
 
 
 func _run() -> void:
-	print("=== Groene loods, Mariner en RIB in het haventje ===")
+	print("=== Groene loods, motor en RIB in het haventje ===")
 	var gs: Node = root.get_node_or_null("GameState")
 	if gs != null:
 		gs.mode = gs.Mode.VRIJ_VAREN
@@ -55,7 +55,7 @@ func _run() -> void:
 	var w: Walker = m.walker
 	var t: TenderMode = m.tender
 	_assert(t != null and t.prompts != null, "toets-aanwijzingen aangemaakt")
-	_assert(sb.shed_door != null and sb.motor_stand != null and sb.motor_stand.get_node_or_null("MarinerMotor") != null, "loods met schuifdeur en de Mariner op de motorbok")
+	_assert(sb.shed_door != null and sb.motor_stand != null and sb.motor_stand.get_node_or_null("RibMotor") != null, "loods met schuifdeur en de motor op de motorbok")
 
 	# Bij de deur: aanwijzing + E opent de deur
 	var s := MaasgroepSite.SHED
@@ -108,12 +108,12 @@ func _run() -> void:
 	var ml := site.shed_motor_local()
 	_put(w, site, ml.x + 1.0, ml.y)
 	await _wait(3)
-	_assert(t.prompts.current_text() == "E: RIB te water laten", "bij de Mariner: '%s'" % t.prompts.current_text())
+	_assert(t.prompts.current_text() == "E: RIB te water laten", "bij de motor: '%s'" % t.prompts.current_text())
 	await _tap(KEY_E)
 	_assert(t.active and not t.driving, "RIB ligt in het water (nog niet ingestapt)")
 	_assert(site.near_inlet(t.rib.pos.x, t.rib.pos.z, 0.0), "RIB ligt in het insteekhaventje")
 	await _wait(4)
-	_assert(not sb.motor_stand.get_node("MarinerMotor").visible, "motor is van de bok (zit op de RIB)")
+	_assert(not sb.motor_stand.get_node("RibMotor").visible, "motor is van de bok (zit op de RIB)")
 	var p0 := t.rib.pos
 	await _wait(180)
 	_assert(Vector2(t.rib.pos.x - p0.x, t.rib.pos.z - p0.z).length() < 0.6 and not t.rib.on_land, "RIB blijft rustig in het haventje liggen (%.2f m)" % Vector2(t.rib.pos.x - p0.x, t.rib.pos.z - p0.z).length())

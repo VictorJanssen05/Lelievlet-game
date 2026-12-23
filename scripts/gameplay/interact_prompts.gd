@@ -5,7 +5,7 @@ extends CanvasLayer
 ##
 ## Interacties op het terrein van Maasgroep 18:
 ##   E      bij de schuifdeur van de groene loods   -> deur open/dicht
-##   E      bij de Mariner op de motorbok           -> RIB te water laten (in het haventje) / ophalen
+##   E      bij de motor op de motorbok             -> RIB te water laten (in het haventje) / ophalen
 ##   E      bij het touw van de kar op de helling    -> touw pakken (HellingMode)
 ##   E      bij de verfhoek in de loods           -> klussen in first person (KlusMode)
 ##   Enter  bij elke vlet aan onze steiger, de RIB of de Avontuur        -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
@@ -116,7 +116,7 @@ func _find() -> Dictionary:
 		bd = dd
 		best = {"key": "E", "text": "Deur sluiten" if site.shed_door_open else "Deur openen",
 			"pos": Vector3(dl.x, MaasgroepSite.QUAY_H + 2.1, dl.y), "act": _toggle_door}
-	# Mariner op de motorbok
+	# RIB-motor op de motorbok
 	var ml := site.shed_motor_local()
 	var mw := site.to_world(ml.x, ml.y)
 	var md := Vector2(p.x - mw.x, p.z - mw.y).length()
