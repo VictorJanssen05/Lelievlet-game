@@ -9,6 +9,7 @@ const ONDERGROND := {"hout": ["stap_hout_1", "stap_hout_2", "stap_hout_3", "stap
 
 var _spelers := {}
 var _tel := 0
+var _op_grond := false      # de sprong is al neergekomen
 
 
 func _ready() -> void:
@@ -42,7 +43,8 @@ static func ondergrond(w: Walker) -> String:
 
 func update(w: Walker) -> void:
 	var nr := stap_nr(fase(w))
-	var geland := w.houding == "land" and w.land_t >= 0.2
+	var geland := w.houding == "land" and not _op_grond
+	_op_grond = w.houding == "land"
 	var loopt := w.houding in ["walk", "run"] or (w.houding == "buk" and w.speed > 0.15)
 	var nieuw := nr != _tel
 	_tel = nr
