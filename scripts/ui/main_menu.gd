@@ -227,7 +227,8 @@ func _process(delta: float) -> void:
 	if _vaart == null or _stil and _mijn == null:      # aan je vlet kun je ook op een trage computer draaien
 		return
 	# Alleen renderen op een menuframe, inclusief de spiegeling en golfbuffers.
-	var paused := _screen.visible or _instellingen.is_open() or (DisplayServer.get_name() != "headless" and get_window().mode == Window.MODE_MINIMIZED)
+	# In elk scherm van het menu blijft de boot varen; alleen in een geminimaliseerd venster staat hij stil.
+	var paused := DisplayServer.get_name() != "headless" and get_window().mode == Window.MODE_MINIMIZED
 	# Alleen langdurig trage animatie stilzetten. Een losse laadpiek telt niet.
 	_traag = _traag + 1 if not paused and delta > 0.090 else 0
 	if _traag >= 4 and _mijn == null:
