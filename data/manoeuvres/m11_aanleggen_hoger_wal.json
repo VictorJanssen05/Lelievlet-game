@@ -47,7 +47,7 @@
       "t_start": 4.3,
       "t_end": 16.3,
       "titel": "2. Overstag (minimaal verlijeren)",
-      "tekst": "Optimale COMBO-overstag: grootzeil op druk (0,22), rustig roer (0,55), fok kort bak (-18°) — dat geeft -44% minder drift en +0,88 m extra hoogte! Dan roer recht, fok killend over en aanspringen (+1,2 s fok).",
+      "tekst": "Optimale COMBO-overstag: grootzeil op druk (0,22), rustig roer (0,55), boot VLAK (geen lij-helling!) en fok kort bak (-18°). Uit 114 hogerwal-runs: je overstagkwaliteit bepaalt direct je WSA-niveau op het mikpunt (COMBO: 0,45 m / WSA 4 · basis: 1,77 m / WSA 3 · te lang bak: 4,19 m / WSA 2!). Dan roer recht en aanspringen.",
       "camera_preset": "vrije_3d",
       "controls_hint": "mBak 0,22 · bak -18° · roer 0,55 · roer recht + aanspringen",
       "demo_actions": [
@@ -58,7 +58,7 @@
       "t_start": 16.3,
       "t_end": 26.3,
       "titel": "3. Sliplanding & afremmen",
-      "tekst": "Koers op het oranje mikpunt af (~50° → ~34°). Rem geleidelijk af met killende zeilen; omdat de vaartwind wegvalt, komt de schijnbare wind (AWA) ruimer in en kun je steeds iets scherper varen.",
+      "tekst": "Koers op het oranje mikpunt af (~50° → ~34°), boot VLAK/loef + midden (lij: 1,22 m tekort, voorin: 1,93 m!). Rem windafhankelijk: 2 Bft vroeg vieren · 3 Bft geleidelijk killen (25%→85%→100%) · 4–5 Bft langer druk houden (35%→55%, nooit helemaal losgooien!). Uitgangspositie ±3 m verschoven? Corrigeer dat al vóór de remfase!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Sliplijn naar mikpunt · Schijnbare wind ruimer → scherper",
       "demo_actions": [
@@ -69,7 +69,7 @@
       "t_start": 26.3,
       "t_end": 36.3,
       "titel": "4. Curve & stil (5 cm)",
-      "tekst": "Curve rustig iets scherper door naar ~26° met de wind (vlaagveilig: zelfs een +40% zijvlaag duwt je niet de steiger in!) en stop op 5 cm vóór het oranje mikpunt. (WSA 1: steiger · WSA 2: ±6 m · WSA 3: ±3 m · WSA 4: ±1,5 m).",
+      "tekst": "Curve rustig iets scherper door naar ~22°–28° met de wind (vlaagveilig: zelfs een +45% zijvlaag met ±12° draaiing geeft 0 botsingen en 0,00 m/s loodrecht!) en stop op 5 cm vóór het oranje mikpunt. (WSA 1: steiger · WSA 2: ±6 m · WSA 3: ±3 m · WSA 4: ±1,5 m).",
       "camera_preset": "stuurman",
       "controls_hint": "Scherp (~26°, vlaagveilig!) · Stoppen 5 cm vóór mikpunt",
       "demo_actions": [
@@ -93,8 +93,14 @@
     {
       "id": "zwaard_omhoog",
       "label": "Zwaard omhoog",
-      "uitleg": "Zonder midzwaard verlijer je sterk zijwaarts op de aan-de-windse lijn.",
+      "uitleg": "Zonder midzwaard verlijer je sterk en mis je het mikpunt met 8,9–14,7 m!",
       "overrides": {"board": 0.0}
+    },
+    {
+      "id": "gewicht_aan_lij",
+      "label": "Aan lij hangen (sliplijn)",
+      "uitleg": "Aan lij hangen vergroot helling & zwaard-verlijeren (cos φ) waardoor je bij 3 Bft 1,22 m vóór de steiger stilvalt!",
+      "overrides": {"auto_hike": false, "crew_hike_z": -0.75}
     }
   ],
   "oefen_criteria": {

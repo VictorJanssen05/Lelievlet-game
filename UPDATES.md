@@ -18,6 +18,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **Laadschermvideo loopt achter (2026-12-23):** daarin draagt de bemanning nog een hoed en das, en die zijn uit het spel. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
   - Nog niet in de video: de rechte waterlijn op het roer (2026-12-23).
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
@@ -61,6 +62,40 @@
 - **Bestanden:** `scripts/render/boat_builder.gd`, `scripts/render/boat_materials.gd`, `shaders/casco.gdshader`, `tests/test_vlet_materialen.gd`
 - **Getest:** `test_vlet_materialen` (met een nieuwe controle op de hoogte van de lijn) en `test_sail`; beelden van voor en na, in rood en blauw. Niet in het hele spel bekeken.
 - **Let op:** de laadschermvideo is hiervoor niet opnieuw opgenomen. Neem dit mee bij de volgende opname.
+
+### 2026-12-23 — Gap-fill optima (979 runs) & Zeilkennisbank verwerkt in Basis, Overstag, Gijp, Hogerwal, Lagerwal & MOB
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **86 gerichte gap-fill 6-DOF simulaties (	ools/knowledge_sim/run_gaps.gd):** totaal nu **979 runs** in data/knowledge/sailing_knowledge.json en docs/ZEILKENNISBANK.md (sectie 8) met exacte deelfase-optima per windkracht:
+    - **Overstag fijngrid (100% OK):** 2 Bft oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
+    - **Hogerwal 4–5 Bft exact remprofiel:**  ,35→0,45→0,55 (langer druk houden!) →   botsingen,  ,67 m,  ,28 m/s. Herstel: ±3 m lateraal verschoven corrigeer je vóór de remfase.
+    - **Lagerwal opdraai-venster:** 2 Bft 5–7 m (n 0,11, 4,7° par.) · 3 Bft 7,5–9,0 m (n 0,13–0,19, 3,4° par.) · 4–5 Bft 8,5–9,0 m (n 0,20, 	x +0,45). Te vroeg (≥ 10,5 m) waait de boot scheef terug!
+    - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft:  ,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).
+  - **Toegepast op alle leermodules:** M01–M05 (basis: zwaard cos φ, roerdosering, vlak houden, trim & ruime boeironding +61%), M06 + overstag_widget.gd, M07 (gijp), M11 + hogerwal_widget.gd (nieuwe 114-runs kennisbank-widget + experiment *Aan lij hangen*), M12 (lagerwal), M14 (MOB + experiment *Gewicht voorin*), ArrivalScorer (score_dock & score_mob gekoppeld aan SailingKnowledge.evaluate_feedback()) en ManoeuvreLab (_mob_max_dist & wind_ms).
+- **Getest:** 	est_sailing_knowledge.gd (979 runs,   fouten), 	est_arrival_scorer.gd (  fouten), 	est_manoeuvre_lab.gd (  fouten), 	est_manoeuvre_clearance.gd (ALL PASS, 0 fouten: M11 0,050 m / mikpunt 0,00 m, M12 0 impacts / 0,27 m/s, M14 LOEF / 0,28 m/s).
+
+
+### 2026-12-23 — 6-DOF Zeilkennisbank (893 simulaties), in-app Kennisbank & Overstag-koppeling (M06)
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Zeilkennisbank opgebouwd uit 893 echte 6-DOF simulaties (`0` NaN)** op `BoatPhysics` + JONSWAP-golven (`plas.json`), over 3 windsterktes (`2 Bft / 3,0 m/s`, `3 Bft / 5,0 m/s`, `4–5 Bft / 7,5 m/s`), gerichte `+45%` windvlagen (`±12°` draaiing) en Monte Carlo-runs:
+    - [`data/knowledge/sailing_knowledge.json`](data/knowledge/sailing_knowledge.json): 18 concrete algemene zeiltips, 6 windvlagen-playbooks, alle 5 manoeuvres (`overstag` 258, `gijp` 186, `hogerwal` 114, `lagerwal` 101, `mob` 105) met windprofielen, getoetste hypothesen, Monte Carlo-correlaties en `feedback_rules`, plus 3 basismodules (`boei_rondje`, `driehoek`, `achtje`, 129 runs).
+    - [`docs/ZEILKENNISBANK.md`](docs/ZEILKENNISBANK.md): leesbaar handboek met tabellen en kernbevindingen.
+    - [`scripts/academy/sailing_knowledge.gd`](scripts/academy/sailing_knowledge.gd): herbruikbare query- & feedback-API (`get_general_tips()`, `get_wind_profile()`, `evaluate_feedback()`).
+    - [`tools/knowledge_sim/`](tools/knowledge_sim/orchestrator.py): parallelle headless simulatie-suite + `analyze_results.py`.
+  - **In-app hoofdstuk *Zeilsimulaties & Kennisbank* (`scripts/academy/knowledge_browser.gd`, `scripts/ui/main_menu.gd`):** nieuw submenu onder **Leren** met 8 tabs (*Algemene Tips* met onderwerp- & windfilters, alle 5 manoeuvres, *Basismodules*, *Windvlagen*) en directe knop naar Manoeuvre-Lab.
+  - **Toegepast op Overstag (`M06`):** `data/manoeuvres/m06_overstag.json` vernieuwd (o.a. weerlegde lij-zitten-mythe vs. $\cos\phi$ zwaard-verlijeren, 2/3/4–5 Bft trim & vlagen), vlakke `COMBO`-demo (`hike_p0`/`hike_p2` in `demo_autopilot.gd`), `overstag_widget.gd` bijgewerkt en `ArrivalScorer.score_tack()` gekoppeld aan `SailingKnowledge.evaluate_feedback()`.
+- **Getest:** nieuw `tests/test_sailing_knowledge.gd` (`0 failure(s)`), plus `test_arrival_scorer.gd`, `test_menu.gd`, `test_manoeuvre_lab.gd` en `test_manoeuvre_clearance.gd` (`ALL PASS, 0 fouten`). `*.import`-bestanden niet meegenomen.
+
+### 2026-12-23 — Hoofddeksels en das van Joe weg
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:**
+  - Pet, muts, zonnehoed, scoutshoed en das zijn van alle mensen af. Ze waren zelf van simpele vormen gemaakt en pasten niet bij het echte 3D-model.
+  - "Jouw zeiler" heeft daarom nog vier tabbladen: Gezicht, Haar, Kleding en Naam.
+- **Bestanden:** `scripts/render/mens_spullen.gd` (weg), `scripts/render/mens.gd`, `scripts/ui/wardrobe.gd`, `tests/test_mens.gd`, `tests/test_wardrobe.gd`
+- **Getest:** headless tests en een beeld van "Jouw zeiler".
+- **Let op voor teamgenoten:** een hoed of das mag alleen terugkomen als echt 3D-model dat bij Joe past. Laat Victor dan eerst een beeld zien. De keuzes blijven wel in het bewaarde uiterlijk staan.
 
 ### 2026-12-23 — Dronevlucht ook bij het ophalen van updates (Victor, met Claude)
 - **Door:** Victor (met Claude)

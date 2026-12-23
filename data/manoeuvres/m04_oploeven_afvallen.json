@@ -31,7 +31,7 @@
       "t_start": 6.0,
       "t_end": 15.0,
       "titel": "2. Oploeven (helmstok naar lij)",
-      "tekst": "Duw de helmstok rustig naar lij (van de wind af). De boeg draait naar de wind toe: dat heet oploeven! Haal tegelijk beide schoten strak aan naar 25%.",
+      "tekst": "Duw de helmstok rustig naar lij (van de wind af) — niet vol plat! Haal tegelijk beide schoten strak aan naar 25%. Uit onze 6-DOF simulaties blijkt: het grootzeil op druk houden tijdens oploeven levert +0,45 tot +0,91 m extra hoogte (losgooien laat je direct stilvallen en verlijeren).",
       "camera_preset": "stuurman",
       "controls_hint": "Helmstok naar lij · Oploeven naar 55° · Schoten aanhalen (25%)",
       "demo_actions": [
@@ -42,7 +42,7 @@
       "t_start": 15.0,
       "t_end": 24.0,
       "titel": "3. Afvallen (helmstok naar loef)",
-      "tekst": "Trek de helmstok rustig naar loef (naar de wind toe). De neus van de boot draait van de wind af: dat heet afvallen! Vier meteen de schoten uit naar 72%.",
+      "tekst": "Trek de helmstok rustig naar loef (naar de wind toe) — bij harde wind iets vlakker/loef hangen helpt afvallen! Vier meteen beide schoten uit naar 72%. Rond je een boei in een driehoek? Wijd genoeg insturen (~7 m marge i.p.v. 2,5 m) gaf +61% hogere gemiddelde snelheid (1,19 vs 0,74 m/s)!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Helmstok naar loef · Afvallen naar 120° · Schoten vieren (72%)",
       "demo_actions": [
@@ -53,7 +53,7 @@
       "t_start": 24.0,
       "t_end": 30.0,
       "titel": "4. Koers opvangen & nazitten",
-      "tekst": "Zet de helmstok weer recht zodra je de nieuwe koers hebt. Op tijd de schoten meebewegen voorkomt te veel helling bij afvallen en klapperen bij oploeven.",
+      "tekst": "Zet de helmstok recht zodra je de nieuwe koers hebt. Op tijd de schoten meebewegen voorkomt helling bij afvallen en klapperen bij oploeven. Doseren per wind: 2–3 Bft rustig roer (~55%), bij 4–5 Bft met golven iets kordater sturen om niet stil te vallen.",
       "camera_preset": "vrije_3d",
       "controls_hint": "Roer recht · Koers vasthouden op 120°",
       "demo_actions": [
