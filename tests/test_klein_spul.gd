@@ -77,9 +77,17 @@ func _go() -> void:
 	var uit := 0
 	var vs := cam.get_viewport().get_visible_rect().size
 	var half := atan(tan(deg_to_rad(27.5)) * vs.x / vs.y)
-	for k in 250:
+	var west := ws.lake.sdf_min + WaterSystem.BIJ_ROUTE      # daar blijft de spiegeling altijd aan, door de vaarroute
+	var gekeken := 0
+	while gekeken < 250:
 		var q: Vector2 = ws.lake.lake_shore[rng.randi() % ws.lake.lake_shore.size()]
 		var p := q + ws.lake.land_grad(q.x, q.y) * rng.randf_range(5.0, 120.0)
+		if p.x < west:
+			cam.position = Vector3(p.x, 3.0, p.y)
+			if not ws.ziet_water(cam):
+				gemist += 1
+			continue
+		gekeken += 1
 		var h := rng.randf() * TAU
 		cam.position = Vector3(p.x, 3.0, p.y)
 		cam.rotation = Vector3(rng.randf_range(-0.3, 0.3), h, 0)
@@ -94,7 +102,8 @@ func _go() -> void:
 					gemist += 1
 					break
 	_assert(gemist == 0, "nooit uit als er binnen 1 km water in beeld is (%d gemist)" % gemist)
-	_assert(uit > 20, "wel uit als je landinwaarts kijkt (%d van 250)" % uit)
+	# 22 op de plas alleen, 16 sinds de vaarroute: naar het westen ligt nu meer water in zicht
+	_assert(uit > 10, "wel uit als je landinwaarts kijkt (%d van 250)" % uit)
 	ws.free()
 	print("DONE: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)

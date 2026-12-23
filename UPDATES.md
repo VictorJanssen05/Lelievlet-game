@@ -18,13 +18,14 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 11 (de sluizen en lage bruggen van de vaarroute naar de Coolhaven). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
-- **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
+- **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`. Het heeft sinds 2026-12-20 vijf spelvormen en een scherm vóór het uitvaren.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
@@ -68,11 +69,52 @@
 - **Wat is er veranderd:**
   - Kleine dingen (tot 2,4 m) tellen alleen dichtbij mee in schaduw (60x hun maat) en waterspiegeling (50x). Zelf blijven ze in beeld. Nieuw: `KleinSpul`.
   - Een andere boot op meer dan 30 m werpt schaduw met een grove romp (3.000 in plaats van 113.000 driehoeken); zijn beslag doet daar niet meer mee.
-  - De waterspiegeling staat uit zolang er geen water in de kijkrichting ligt (`WaterSystem.ziet_water`).
+  - De waterspiegeling staat uit zolang er geen water in de kijkrichting ligt (`WaterSystem.ziet_water`). Binnen 700 m van de westrand van de plaskaart blijft hij altijd aan, omdat daar de vaarroute naar de Coolhaven begint.
 - **Bestanden:** nieuw `scripts/render/klein_spul.gd`, `tests/test_klein_spul.gd` (ook in `tests/bouw.txt`); gewijzigd `scripts/render/water_system.gd`, `scripts/main.gd`.
 - **Gemeten (Hoog, bij de steiger):** schaduw 2,14 naar 1,21 miljoen driehoeken en 2.225 naar 1.568 opdrachten; spiegeling 1.369 naar 1.119 opdrachten.
 - **Getest:** beelden voor en na vergeleken (steiger, eilandje, schuin boven de haven): geen zichtbaar verschil. Groen: `test_klein_spul`, `test_sail`, `test_menu`, `test_vloot`, `test_botenloods`, `test_helling`, `test_mijn_vlet_spel`, `test_net_vlet`, `test_wachtschip`, `test_thor`, `test_schrammen`, `test_beeld`, `test_omgeving`, `test_wedstrijd`, `test_havens`, `test_bos`. `test_instellingen` faalt soms op "tikje op R doet niets"; op `main` zonder deze wijziging ook (2 van 4 keer). **Niet getest:** fps op een echte videokaart.
-- **Let op voor teamgenoten:** een object op een laag die de camera niet ziet geeft in Godot ook geen schaduw. De laadfilm hoeft hiervoor niet opnieuw.
+- **Let op voor teamgenoten:** een object op een laag die de camera niet ziet geeft in Godot ook geen schaduw. De laadfilm hoeft hiervoor niet opnieuw. De ondergrens "spiegeling uit bij kijken naar land" in `test_klein_spul` ging van 20 naar 10 van de 250, omdat er door de vaarroute meer water in zicht ligt.
+
+### 2026-12-23 — Echte mensen in de lelievlet, de Thor, de Avontuur en de RIB
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, eerste deel)
+- **Wat is er veranderd:**
+  - De bemanning van de lelievlet bestaat uit echte mensen in plaats van poppetjes van blokjes. Het model is Joe van Sketchfab; het skelet hebben wij erin gezet. Huid, shirt en broek krijgen de kleuren van je zeiler.
+  - Ze zitten met hun billen op het hout, met de voeten op de vloer. De roerganger houdt de helmstok en de grootschoot vast, de bemanning de fokkenschoot. Ze bukken als de giek langskomt en hangen op het boord als de boot helt.
+  - Van links naar rechts schuiven ze over de doft. Van voor naar achter stappen ze over de doften heen. **Niemand staat ooit op een doft of een dek** (regel aan boord; wrikken is de uitzondering). Helemaal voorin draaien ze zich om en gaan ze op de rand van het voordek zitten.
+  - Met zijn drieën of vieren wachten ze op elkaar, houden ze hun volgorde en schuiven ze bij een overstag achter elkaar aan.
+  - Op de Thor en de Avontuur staat Joe aan het stuurwiel; in de RIB zit hij op de tube met zijn hand aan het gas.
+  - **De roerganger zit altijd aan loef** en blijft bij de helmstok. Alleen de bemanning verplaatst zich als je trimt.
+  - Opgelost: de hand van de roerganger wees naar het roerblad onder water in plaats van naar de helmstok (`BoatBuilder._tiller_tip`).
+- **Gewijzigde / nieuwe bestanden:** nieuw: `scripts/render/mens.gd` (skelet en houding), `scripts/render/mens_zit.gd` (plekken, verplaatsen, handen en voeten), `assets/personen/`, `tools/personen/`, `tests/test_mens.gd`. Gewijzigd: `scripts/render/boat_builder.gd`, `scripts/render/sailor.gd`, `scripts/gameplay/tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `scripts/net/net_spel.gd`, `SPELEN.txt`, `tests/bouw.txt`.
+- **Getest:** alle tests uit `tests/bouw.txt` groen op GitHub (met `test_mens`, nieuw), en los `test_sailor`, `test_tender`, `test_walker`, `test_schouw` en `test_net_vlet`. Beelden nagekeken in een losse proefopstelling met de echte code. **Niet getest:** met de hand gevaren, en de snelheid op een zwakke laptop (de houding kost ongeveer 0,2 ms per beeldje voor twee mensen).
+- **Let op voor teamgenoten:**
+  - Joe is CC BY 4.0: de naam van de maker moet in `SPELEN.txt` en `assets/personen/LICENTIES.md` blijven staan.
+  - De zeilfysica is niet veranderd. Het gewicht van de roerganger telt nog mee op de oude manier: stuur je de bemanning met de hand naar lij, dan rekent de fysica hem ook aan lij, terwijl je hem aan loef ziet zitten.
+  - Nog de oude figuur: "Jouw zeiler", lopen aan wal en de schouw (daar komt een nieuw model van). Hoed, das en kapsel zijn op Joe nog niet te zien, en iedereen heeft hetzelfde gezicht.
+  - Trim je de bemanning helemaal naar achter, dan zie je ze op de middelste doft: het achterdek is van de roerganger. De fysica rekent hun gewicht wel verder naar achter.
+  - De plekken in `mens_zit.gd` zijn opgemeten aan de lelievlet. Verandert de vorm van de doften of het dek, meet ze dan opnieuw.
+
+### 2026-12-23 — Hoofdmenu: scherper beeld en de skyline achter de boot (Victor, met Claude)
+- **Scherper:** de varende vlet achter het menu werd altijd op ongeveer 960x720 getekend en daarna opgerekt, zonder gladde randen. Nu tekent hij op de echte schermpixels met gladde randen, tot een grens per beeldniveau (`LIJNEN` en `RANDEN` in `main_menu.gd`). Zeer laag blijft zoals het was.
+- **Nieuwe vaart en camera:** de boot vaart aan de noordkant van de plas en staat rechts in beeld. De camera staat meer voor de boeg en verder ingezoomd, met links de skyline en op delen van de vaart de Erasmusbrug.
+- **Geen nevel meer in het menu**, tenzij de speler die zelf aanzet. Zo was het in het spel al.
+- **Trage computers:** onder de 25 beelden per seconde gaat het menu vanzelf terug naar het oude, lichte beeld.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/ui/main_menu.gd`, `scripts/ui/menu_vaart.gd`.
+- **Getest:** `test_sail`, `test_menu`, `test_beeld` en `test_mijn_vlet_spel` groen. `test_instellingen` heeft lokaal één fout ("tikje op R doet niets"), ook zonder deze wijziging. Beelden bekeken op 1920x1080 en de computermeting een keer doorlopen. **Niet getest:** snelheid op een echte videokaart.
+- **Aandachtspunt:** de computermeting gebruikt een eigen vaste vaart (`MEETVAART`, het oude beeld). Verander die niet, want de beeldniveaus zijn erop geijkt.
+
+### 2026-12-23 — Dronevideo achter het laadscherm
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (laadscherm)
+- **Wat is er veranderd:**
+  - Tijdens het laden zie je een dronevlucht van 30 s boven de Kralingse Plas bij zonsondergang. De drone begint op giekhoogte bij de Draak en stijgt langzaam naar achteren, tot je de hele vloot (zes vletten, drie schouwen, Thor, Avontuur en RIB), Maasgroep 18 en de skyline met de Erasmusbrug ziet. De balk staat nu onderin.
+  - Het is een kant-en-klare video (`assets/laadfilm.ogv`), het spel tekent hier zelf niets voor. Hij is 19 MB, vloeit na 30 s over in het begin en loopt door van het ene laadscherm in het volgende.
+  - **Donkere strepen in het water weg:** van bovenaf zag je elke 200 m een streep op de plas. Dat was de rok van de grondtegels in de weerspiegeling (`shaders/omgeving/grond.gdshader`).
+- **Bestanden:** `scripts/ui/laadscherm.gd`, `assets/laadfilm.ogv`, `tools/laadfilm/` (nieuw), `shaders/omgeving/grond.gdshader`, `tests/test_opstarten.gd`.
+- **Getest:** `test_opstarten` (was op `main` rood sinds Mijn Vlet: de test heeft nu eerst een vlet), `test_menu`, `test_sail` 43/43, `test_omgeving`. Laadscherm bekeken op 16:9, zonder videokaart. **Niet getest:** op een echte videokaart en in de geëxporteerde versie.
+- **Let op voor teamgenoten:** de film verandert niet vanzelf mee. Na een grafische update opnieuw maken, zie `CLAUDE.md` (afsluitroutine) en `tools/laadfilm/LEESMIJ.md`. In de film staat de mist uit, zodat je de skyline goed ziet. Bij een lange bouwstap zonder `Laadscherm.adem()` staat ook de video even stil.
 
 ### 2026-12-23 — Van de plas door de sluis naar de Coolhaven (Victor, met Claude)
 - **Door:** Victor (met Claude)

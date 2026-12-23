@@ -320,6 +320,7 @@ func _toon_ribs(dt: float, cam: Vector3) -> void:
 			var n := m.build()
 			add_child(n)
 			var z := Sailor.new(Sailor.clean_look(net.spelers[id].get("look", {})))
+			z.word_mens()
 			n.add_child(z)
 			_ribs[id] = {"node": n, "model": m, "zeiler": z, "vel": Vector2.ZERO}
 		var s := net.kijk_rib(id)
