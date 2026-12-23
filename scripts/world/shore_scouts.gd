@@ -63,10 +63,11 @@ func _place(sc: Dictionary, t: float, dt: float) -> void:
 	match String(sc["mode"]):
 		"sit":
 			var p: Vector2 = sc["p"]
-			var y := H + (0.12 if sc.get("ground", false) else SEAT) - Sailor.HIP_H
+			var zit := 0.12 if sc.get("ground", false) else SEAT
+			var y := H + zit - Sailor.HIP_H
 			s.position = Vector3(p.x, y, p.y)
 			s.rotation.y = _yaw(sc["face"])
-			s.pose({"mode": "sit", "t": t + float(sc["ph"])})
+			s.pose({"mode": "sit", "t": t + float(sc["ph"]), "vloer": zit})
 		"chat":
 			var p: Vector2 = sc["p"]
 			s.position = Vector3(p.x, H, p.y)

@@ -127,18 +127,15 @@ func _render() -> void:
 	match tab:
 		"gezicht": _swatches("skin", Sailor.LOOK_SKIN, l["skin"], "Huidskleur")
 		"haar":
-			_choices("hair", Sailor.LOOK_HAIR, l["hair"], "Kapsel")
 			_swatches("hairCol", Sailor.LOOK_HAIRCOL, l["hairCol"], "Haarkleur")
 		"hoofd":
 			_choices("hat", Sailor.LOOK_HAT, l["hat"], "Op je hoofd")
 			if Sailor.LOOK_HAT[l["hat"]] != "geen":
 				_swatches("hatCol", Sailor.LOOK_COL, l["hatCol"], "Kleur")
 		"kleding":
-			_swatches("jacket", Sailor.LOOK_COL, l["jacket"], "Jas")
-			_choices("shorts", ["Lang", "Kort"], 1 if l["shorts"] else 0, "Broek")
-			_swatches("pants", Sailor.LOOK_COL, l["pants"], "Kleur broek")
+			_swatches("jacket", Sailor.LOOK_COL, l["jacket"], "Shirt")
+			_swatches("pants", Sailor.LOOK_COL, l["pants"], "Broek")
 		"scouting":
-			_choices("vest", ["Zonder", "Met"], 1 if l["vest"] else 0, "Zwemvest")
 			_swatches("das0", Sailor.LOOK_COL, l["das"][0], "Das")
 			_swatches("das1", Sailor.LOOK_COL, l["das"][1], "Rand van de das")
 		"naam":
@@ -184,8 +181,6 @@ func _choices(key: String, opts: Array, cur: int, title: String) -> void:
 func _pick(key: String, v: int) -> void:
 	var nxt: Dictionary = sailor.look.duplicate(true)
 	match key:
-		"vest": nxt["vest"] = v == 1
-		"shorts": nxt["shorts"] = v == 1
 		"das0": nxt["das"][0] = v
 		"das1": nxt["das"][1] = v
 		_: nxt[key] = v

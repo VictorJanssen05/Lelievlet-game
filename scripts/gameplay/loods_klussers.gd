@@ -45,8 +45,12 @@ func setup(k: KlusMode) -> void:
 		var bel := HellingHulp.bel()
 		s.add_child(bel)
 		var hand := Node3D.new()
-		hand.position = Vector3(0, -0.285, 0)
-		(s.arms[1]["el"] as Node3D).add_child(hand)
+		if s.mens != null:
+			s.add_child(hand)
+			s.mens.houd(hand, 1)
+		else:
+			hand.position = Vector3(0, -0.285, 0)
+			(s.arms[1]["el"] as Node3D).add_child(hand)
 		var w := {"s": s, "p": VAST[i][0], "pad": [], "werk": VAST[i], "t": _rng.randf_range(12.0, 40.0), "ph": _rng.randf() * TAU, "maat": i * 4.0,
 			"bel": bel, "bel_t": 0.0, "hand": hand, "id": ""}
 		werkers.append(w)
