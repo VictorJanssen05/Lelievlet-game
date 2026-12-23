@@ -214,11 +214,13 @@ func _ready() -> void:
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env_res.fog_light_color = fog_col
 	env_res.fog_light_energy = 0.85
-	env_res.fog_sun_scatter = 0.28
-	env_res.fog_density = 0.00016 if OmgevingData.klaar() else 0.0006     # helder weer: de skyline blijft zichtbaar
+	# De skyline ligt 3 tot 6 km ver, precies onder de zon. Zonlicht in de nevel (sun_scatter) maakt haar onzichtbaar.
+	# Nevel en mist staan standaard uit (beeld_lijst.gd); dit zijn de waarden als de speler ze aanzet.
+	env_res.fog_sun_scatter = 0.0
+	env_res.fog_density = 0.00016 if OmgevingData.klaar() else 0.0006
 	env_res.fog_sky_affect = 0.0
 	env_res.volumetric_fog_enabled = true
-	env_res.volumetric_fog_density = 0.00055
+	env_res.volumetric_fog_density = 0.00025
 	env_res.volumetric_fog_albedo = Color(0.86, 0.90, 0.95)
 	env_res.volumetric_fog_emission = Color(0.035, 0.045, 0.055)
 	env_res.volumetric_fog_emission_energy = 0.20
