@@ -62,7 +62,7 @@
   - Voorbij de sluis schuift de minikaart met de boot mee, met de route en de lage bruggen (oranje).
 - **Nieuwe bestanden:** `scripts/world/route/`, `shaders/route/`, `data/route/` (9 MB), `tools/route/`, `tools/omgeving/sluis_peil.py`, `tests/test_route.gd`, `tests/test_net_sluis.gd`
 - **Gewijzigde bestanden:** `lake_data.gd` en `havens.gd` (kaart en botsing lopen door op de route), `boat_physics.gd` (alleen de mast tegen een brug), `water*.gdshader`, `grond.gdshader`, `omgeving.gd`, `omgeving_data.gd`, `sier.gd`, `bos.gd`, `bos_volgorde.gd`, `sluis.gd`, `world_builder.gd`, `boat_builder.gd`, `minimap_view.gd`, `walker.gd`, `main.gd`, `net_wereld.gd`, `net_client.gd`, `net_protocol.gd`
-- **Getest:** @@TEST@@
+- **Getest:** Alle 44 tests uit `tests/bouw.txt` groen, waaronder `test_sail` en `test_route` (beide sluizen heen en terug, met vlet, RIB en Thor), en `test_net_sluis` (drie spelers samen in de sluis). Beelden bekeken van de sluis, Boezem, Schie en Coolhaven. `test_instellingen` was hier op main ook al rood doordat de landvasten de boot wegtrokken; de test maakt hem nu eerst los. Niet getest: framerate op een echte videokaart.
 - **Let op voor teamgenoten:**
   - `NetProtocol.VERSIE` is nu 11: de server in het clubhuis moet mee.
   - Water ligt niet meer overal op y = 0. Gebruik `lake.water_y(env, x, z, t)` voor de hoogte van het wateroppervlak en `lake.peil(x, z, t)` voor de stand zonder golven; `env.water_height` is alleen de golf. De bootfysica rekent zelf nog vanaf nul, `step` telt de stand eraf en erbij.
