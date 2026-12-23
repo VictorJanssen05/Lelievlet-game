@@ -25,7 +25,6 @@
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 12 (achteruit wrikken en afduwen). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
-- **Laadschermvideo loopt achter (2026-12-23):** daarin heeft de bemanning nog geen das en hoed. Nog opnieuw opnemen, zie `tools/laadfilm/LEESMIJ.md`.
 - **To-do (opzijgezet door Sasha, 2026-12-20; de poppetjes zelf zijn sinds 2026-12-23 Joe, open zijn nog meer gezichten en opgenomen bewegingen): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`. Het heeft sinds 2026-12-20 vijf spelvormen en een scherm vóór het uitvaren.
@@ -51,6 +50,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Laadschermvideo opnieuw opgenomen met das en hoed (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (laadscherm)
+- **Wat is er veranderd:** dezelfde dronevlucht, nu met de bemanning zoals die in het spel zit: met das, hoed en haarkleur. Aan het spel zelf is niets veranderd.
+- **Bestanden:** `assets/laadfilm.ogv`
+- **Getest:** `test_opstarten`. De video zelf bekeken, niet op een echte videokaart.
+- **Let op voor teamgenoten:** pas na een volgende grafische update hoeft hij weer opnieuw.
+
+---
 ### 2026-12-23 — Joe vervangt alle poppetjes
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, tweede deel)
