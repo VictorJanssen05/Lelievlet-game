@@ -22,6 +22,11 @@ var mat_outer: ShaderMaterial
 var refl_vp: SubViewport = null
 var refl_cam: Camera3D = null
 var _refl_schaal := 0.5       # deel van de schermgrootte
+var _refl_aan := true         # beeldinstelling waterspiegel
+var _water_in_beeld := true   # kijk je alleen naar land, dan tekenen we de spiegeling niet
+var _let_op_water := false
+var _los_water := PackedVector2Array()   # stukjes water die niet in de oeverkaart staan
+var _droog_t := 0.0
 
 var wake: Array = []          # [{x, z, age, s}]
 var wake_timer: float = 0.0
@@ -128,6 +133,8 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 func _pas_beeld_toe() -> void:
 	var aan: bool = Grafisch.wil("waterspiegel")
 	_refl_schaal = Grafisch.wil("waterspiegel_schaal")
+	_refl_aan = aan
+	aan = aan and _water_in_beeld
 	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if aan else SubViewport.UPDATE_DISABLED
 	refl_vp.mesh_lod_threshold = 3.0   # rimpels vervormen de spiegeling, lichtere modellen zie je daar niet
 	refl_cam.far = Grafisch.wil("waterspiegel_ver")
@@ -340,12 +347,58 @@ func volg_zon(zon: DirectionalLight3D) -> void:
 	add_child(_spiegelzon)
 
 
+## Vanaf nu de spiegeling overslaan zolang er geen water in beeld is. los = midden van water dat niet in LakeData staat.
+func kijk_naar_water(los: PackedVector2Array) -> void:
+	_los_water = los
+	_let_op_water = true
+
+
+## Water in beeld: meteen aan. Geen water: pas na een halve seconde uit.
+func _kijk_uit(cam: Camera3D, dt: float) -> void:
+	_droog_t = 0.0 if ziet_water(cam) else _droog_t + dt
+	var nat := _droog_t < 0.5
+	if nat != _water_in_beeld:
+		_water_in_beeld = nat
+		_pas_beeld_toe()
+
+
+## Ligt er ergens in de kijkrichting water? Gebouwen en bomen tellen niet mee, dus bij twijfel is het ja.
+func ziet_water(cam: Camera3D) -> bool:
+	var p := cam.global_position
+	var oog := Vector2(p.x, p.z)
+	var kijk := -cam.global_basis.z
+	# van bovenaf of recht omlaag of omhoog: geen gewone horizon in beeld
+	if p.y > 8.0 or absf(kijk.y) > 0.6 or lake.land_sdf(oog.x, oog.y) < 3.0:
+		return true
+	var vs := cam.get_viewport().get_visible_rect().size
+	var half := atan(tan(deg_to_rad(cam.fov * 0.5)) * vs.x / maxf(vs.y, 1.0)) + deg_to_rad(12.0) + absf(asin(clampf(kijk.y, -1.0, 1.0))) * 0.6
+	var voor := Vector2(kijk.x, kijk.z).normalized()
+	for w in _los_water:
+		if w.distance_to(oog) < 80.0 and (w.distance_to(oog) < 15.0 or absf(voor.angle_to(w - oog)) < half + 0.15):
+			return true
+	const STRALEN := 14
+	var tussen := 2.0 * half / STRALEN
+	for i in STRALEN + 1:
+		var r := voor.rotated(-half + tussen * i)
+		var t := 0.0
+		while t < 3000.0:
+			# s = afstand tot het water: zo ver kun je veilig vooruit, en zo breed is de straal vrij
+			var s := lake.land_sdf(oog.x + r.x * t, oog.y + r.y * t)
+			if s < 1.0 + t * tussen * 0.5:
+				return true
+			t += maxf(s * 0.8, 1.5)
+	return false
+
+
 ## Call after all boats have been placed for this frame (world_builder.update_world).
 func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null, rib: RibPhysics = null) -> void:
 	if _rib_actief != (rib != null):
 		clear_wake()
 		_rib_actief = rib != null
 	_sync_hulls(cam_pos)
+
+	if _let_op_water and _refl_aan and main_cam != null:
+		_kijk_uit(main_cam, dt)
 
 	# Sync real-time planar reflection camera (mirrored across water plane y = 0)
 	if main_cam != null and _spiegelzon != null:

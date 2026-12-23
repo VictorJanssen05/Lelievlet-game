@@ -35,6 +35,7 @@ var force_centres: ForceCentreOverlay
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
+var klein_spul: KleinSpul = null
 var haven: VlootHaven = null      # alle vletten aan onze steiger (scripts/gameplay/vloot_haven.gd)
 ## De Avontuur varen (scripts/gameplay/wachtschip_mode.gd): Enter bij het wachtschip.
 var wachtschip: WachtschipMode = null
@@ -319,6 +320,11 @@ func _ready() -> void:
 	ontwikkel.setup(self)
 	add_child(ontwikkel)
 	WorldBuilder.kleine_dingen(world_builder)
+	klein_spul = KleinSpul.new()
+	add_child(klein_spul)
+	klein_spul.erbij(world_builder)
+	var inham := world_builder.site.to_world((Terrein.INHAM.z + Terrein.INHAM.w) * 0.5 + MaasgroepSite.SCHETS_A, (Terrein.INHAM.x + Terrein.INHAM.y) * 0.5)
+	water_sys.kijk_naar_water(PackedVector2Array([inham]))
 	while laden != null and not GolfSporen.laad_klaar():
 		await get_tree().process_frame
 	GolfSporen.laad()
@@ -350,6 +356,7 @@ func _ready() -> void:
 		haven.name = "VlootHaven"
 		add_child(haven)
 		await haven.setup(self, world_builder.site, boat_builder)
+		klein_spul.volg(haven)
 		haven.zet_obstakels()
 		walker.haven = haven
 	if walker.enabled:
