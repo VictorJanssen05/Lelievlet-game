@@ -1,6 +1,6 @@
 extends SceneTree
 ## Rendert de dronevlucht van het laadscherm (assets/laadfilm.ogv) als losse beelden. Uitleg: tools/laadfilm/LEESMIJ.md
-## godot --path . --fixed-fps 30 --resolution 1280x720 --script res://tools/laadfilm/maak_laadfilm.gd -- --kwaliteit=hoog --uit=/tmp/film
+## godot --path . --fixed-fps 30 --resolution 1920x1080 --script res://tools/laadfilm/maak_laadfilm.gd -- --kwaliteit=hoog --uit=/tmp/film
 ## Proefbeelden: --beelden=0,300,600    Een stuk van de film: --van=0 --tot=299    Sneller, minder glad: --schaal=1
 
 const FPS := 30.0
