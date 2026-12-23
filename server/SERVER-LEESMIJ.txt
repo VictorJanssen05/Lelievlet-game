@@ -51,7 +51,10 @@ verbieden.
 - Op je telefoon of een andere computer op dezelfde wifi: typ het adres uit dat
   venster over in de browser en vul de code in. Je blijft 30 dagen ingelogd.
 - De pagina is er niet vanaf internet. Met Tailscale kan het wel van buiten:
-  gebruik dan het adres dat met 100. begint.
+  gebruik dan het adres dat met 100. begint. Zet Tailscale op de
+  servercomputer en op je telefoon, met hetzelfde account. Op de servercomputer:
+  rechtsklik op het Tailscale-icoon, Preferences, "Run unattended". Zet bij
+  login.tailscale.com, Machines, voor die computer "Disable key expiry" aan.
 Geef de code niet aan spelers. Heeft iemand hem gezien, maak dan onderaan de
 pagina een nieuwe. Iedereen die op de servercomputer kan, kan de code zien.
 

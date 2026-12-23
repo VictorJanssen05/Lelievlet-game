@@ -107,7 +107,7 @@ func _binnenkomen() -> void:
 		await _http("POST", "/api/in", {"code": "fout%d" % i})
 	_assert((await _http("POST", "/api/in", {"code": code}))[0] == 429, "na vijf foute codes moet je wachten")
 	_assert((await _http("GET", "/api/stand"))[0] == 200, "wie binnen was, blijft binnen")
-	_assert(not ServerRouter.geen_eigen_adres("84.12.3.4") and ServerRouter.geen_eigen_adres("192.168.1.20"), "alleen adressen van het eigen netwerk")
+	_assert(not ServerRouter.geen_eigen_adres("84.12.3.4") and ServerRouter.geen_eigen_adres("192.168.1.20") and ServerRouter.geen_eigen_adres("100.101.102.103"), "alleen adressen van het eigen netwerk en Tailscale")
 	var p := StreamPeerTCP.new()
 	p.connect_to_host("127.0.0.1", WEB)
 	await _wacht(1.0, func() -> bool:

@@ -207,6 +207,8 @@ func _toon_status(s: Dictionary = map.lees("status.json")) -> void:
 	_open.disabled = not draait or int(s.get("beheer", 0)) == 0
 	_beheer.text = "Namen en races aanpassen, spelers wegsturen.\nOp je telefoon: http://%s:%d\nCode: %s" % [str(a[0]) if not a.is_empty() else "127.0.0.1", BeheerWeb.POORT,
 		map.lees(BeheerWeb.BESTAND).get("code", "")] if not _open.disabled else "De beheerpagina is er zodra de server draait."
+	if not _open.disabled and str(s.get("tailscale", "")) != "":
+		_beheer.text += "\nVan huis uit, met Tailscale: http://%s:%d" % [s["tailscale"], BeheerWeb.POORT]
 	var n: Array = s.get("spelers", []) if open else []
 	_spelers.text = "%d van %d: %s" % [n.size(), _inst["max"], ", ".join(n)] if not n.is_empty() else "Nog niemand"
 	_onder.text = "Versie %s. Updates: %s" % [s.get("versie", Launcher.version_text()), s.get("update", "nog niet gezocht")]
