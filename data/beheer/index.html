@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lelievlet Server beheren</title>
+<link rel="stylesheet" href="/beheer.css">
+</head>
+<body>
+<main id="inloggen" hidden>
+  <form id="inlog">
+    <h1>Lelievlet Server</h1>
+    <p>Vul de code voor beheerders in. Die staat in het venster "Lelievlet Server" op de computer waar de server draait.</p>
+    <label for="code">Code</label>
+    <input id="code" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+    <p class="fout" id="inlogfout" role="alert"></p>
+    <button class="hoofd">Inloggen</button>
+  </form>
+</main>
+<div id="beheer" hidden>
+  <header>
+    <h1 id="titel">Lelievlet Server</h1>
+    <span id="staat"></span>
+    <button id="allen">Bericht aan iedereen</button>
+    <button id="uitloggen">Uitloggen</button>
+  </header>
+  <main class="vlak">
+    <section id="spellen" aria-label="Spellen"></section>
+    <aside>
+      <section id="nieuw"></section>
+      <section id="server"></section>
+      <section id="blok"></section>
+      <section id="woorden"></section>
+      <section id="log"></section>
+      <section id="toegang"></section>
+    </aside>
+  </main>
+</div>
+<dialog id="vraag"><form method="dialog"></form></dialog>
+<div id="melding" role="status"></div>
+<script src="/beheer.js"></script>
+</body>
+</html>
