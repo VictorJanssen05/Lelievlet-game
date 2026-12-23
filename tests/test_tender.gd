@@ -73,7 +73,7 @@ func _run() -> void:
 	_key(KEY_W, false)
 	var bw: BoatWaves = m.water_sys.boat_waves
 	# getekend tussen twee rekenstappen in (BeeldStand): zelfde druk, plek hooguit één stap terug
-	var bron: Array[Vector3] = t.rib.golfbronnen()
+	var bron: Array = BoatWaves._hoger({"press": t.rib.golfbronnen(), "vel": Vector2(t.rib.vel.x, t.rib.vel.z), "rib": true})
 	var getekend: Array = bw._slot_press[0]
 	var gelijk: bool = bw._slot_id[0] == "self" and getekend.size() == bron.size()
 	for i in mini(getekend.size(), bron.size()):

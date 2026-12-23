@@ -16,17 +16,22 @@ built from several of them along its length. Summing T over the track of every s
 whole Kelvin wake, including turns, speeding up and slowing down. Integrated over omega (k(w) from
 the dispersion relation) so sin(w tau) is sampled evenly.
 
-Output: data/bootgolf_green.bin (float32, row-major [tau][r]) and data/bootgolf_green.json.
-Needs numpy and scipy. Run: python3 tools/build_wave_green.py
+Two tables (float32, row-major [tau][r], with a .json next to it):
+  data/bootgolf_green.bin   A = 0.45: what a lelievlet feels of its OWN old waves (boat physics, do not touch)
+  data/bootgolf_spits.bin   A = 0.28: the waves you see and that other boats feel. A sharper press keeps the short
+                            diverging waves, so the V shows and not only the transverse waves behind the stern.
+Needs numpy and scipy. Run: python3 tools/build_wave_green.py [green|spits], then tools/build_wake_atlas.py
 """
 import json
 import os
+import sys
 import numpy as np
 from scipy.special import j0
 
 G = 9.81
 H = 2.0          # m, water depth of the Kralingse Plas around the sailing area (estimate)
-A = 0.45         # m, footprint radius of one pressure source (hull half-beam ~0.9 m, 7 sources)
+NAAM = sys.argv[1] if len(sys.argv) > 1 else "spits"
+A = {"green": 0.45, "spits": 0.28}[NAAM]   # m, footprint radius of one pressure source (hull half-beam ~0.9 m, 7 sources)
 R_MAX, TAU_MAX = 60.0, 20.0
 NR, NT = 384, 256
 
@@ -46,8 +51,8 @@ for i, t in enumerate(tau):
     T[i] = J @ (weight * np.sin(w * t))
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-T.astype("<f4").tofile(os.path.join(root, "bootgolf_green.bin"))
-with open(os.path.join(root, "bootgolf_green.json"), "w") as f:
+T.astype("<f4").tofile(os.path.join(root, "bootgolf_%s.bin" % NAAM))
+with open(os.path.join(root, "bootgolf_%s.json" % NAAM), "w") as f:
     json.dump({"_uitleg": "Impulsrespons van het water voor bootgolven, gemaakt door tools/build_wave_green.py. Niet met de hand aanpassen.",
                "r_max": R_MAX, "tau_max": TAU_MAX, "nr": NR, "nt": NT, "A": A, "diepte": H, "g": G}, f, indent=1)
 print("T max %.3f, file %d bytes" % (np.abs(T).max(), T.nbytes))

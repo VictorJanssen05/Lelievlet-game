@@ -379,7 +379,7 @@ func update_boat_waves(t: float, center: Vector2, boats: Array, alle: Array = []
 	boat_waves.update(t, center, boats)
 	var dom := boat_waves.domain()
 	var fleet := PackedVector4Array()
-	var speeds := PackedVector2Array()
+	var speeds := PackedVector3Array()
 	if _far_waves != null and boat_waves.draw_others:
 		for b in alle:
 			var v: Vector2 = b.vel
@@ -389,7 +389,7 @@ func update_boat_waves(t: float, center: Vector2, boats: Array, alle: Array = []
 			var p: Vector3 = b.xf.origin
 			var dir := v / speed
 			fleet.append(Vector4(p.x, p.z, dir.x, dir.y))
-			speeds.append(Vector2(speed, 1.0 if boat_waves.has_track(b.id) else 0.0))
+			speeds.append(Vector3(speed, 1.0 if boat_waves.has_track(b.id) else 0.0, GolfSporen.hoger("vlet", speed)))
 	var ids := ["self"]
 	for b in alle:
 		var v: Vector2 = b.vel
