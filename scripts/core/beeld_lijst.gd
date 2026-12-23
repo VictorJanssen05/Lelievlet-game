@@ -89,12 +89,12 @@ const LIJST := {
 		"soort": "keuze", "opties": [[2, "Laag"], [3, "Normaal"], [5, "Hoog"]], "niveaus": [2, 3, 5, 5, 5], "direct": true, "kosten": 1},
 
 	# ------------------------------------------------------------ nevel en gloed
-	"nevel": {"groep": "sfeer", "naam": "Nevel in de verte", "uitleg": "100% is zoals het spel bedoeld is. Hoger laat de overkant vervagen.",
-		"soort": "schuif", "min": 0.0, "max": 5.0, "stap": 0.1, "eenheid": "%", "vast": 1.0, "direct": true, "kosten": 0},
+	"nevel": {"groep": "sfeer", "naam": "Nevel in de verte", "uitleg": "Standaard uit (0%), dan zie je de skyline het best. Hoger laat de overkant vervagen.",
+		"soort": "schuif", "min": 0.0, "max": 5.0, "stap": 0.1, "eenheid": "%", "vast": 0.0, "direct": true, "kosten": 0},
 	"nevel_lucht": {"groep": "sfeer", "naam": "Verte kleurt mee met de lucht", "uitleg": "Verre bomen en water krijgen de kleur van de lucht erachter.",
 		"soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "eenheid": "%", "vast": 0.75, "direct": true, "kosten": 0},
-	"mist": {"groep": "sfeer", "naam": "Zonnestralen en mist", "uitleg": "Echte mist waar de zon doorheen schijnt (volumetrisch).",
-		"soort": "aanuit", "niveaus": [false, false, false, true, true], "direct": true, "kosten": 3},
+	"mist": {"groep": "sfeer", "naam": "Zonnestralen en mist", "uitleg": "Echte mist waar de zon doorheen schijnt (volumetrisch). Standaard uit.",
+		"soort": "aanuit", "niveaus": [false, false, false, false, false], "direct": true, "kosten": 3},
 	"mist_dicht": {"groep": "sfeer", "naam": "Dikte van de mist", "uitleg": "Werkt alleen als Zonnestralen en mist aan staat.",
 		"soort": "schuif", "min": 0.0, "max": 10.0, "stap": 0.25, "eenheid": "%", "vast": 1.0, "direct": true, "kosten": 0},
 	"mist_ver": {"groep": "sfeer", "naam": "Afstand van de mist", "uitleg": "Tot hoe ver de zonnestralen te zien zijn. Verder wordt grover.",

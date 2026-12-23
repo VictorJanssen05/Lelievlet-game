@@ -134,6 +134,8 @@ func _initialize() -> void:
 	root.add_child(zon)
 	Grafisch.pas_toe(e, zon, root)
 	_assert(not e.ssao_enabled and zon.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "Laag: geen SSAO, 2 schaduwstappen")
+	for niv in Grafisch.NAMEN.size():
+		_assert(is_zero_approx(Grafisch.standaard("nevel", niv)) and not Grafisch.standaard("mist", niv), "%s: standaard geen nevel of mist" % Grafisch.NAMEN[niv])
 	Grafisch.zet_los("ssao", true)
 	Grafisch.zet_los("ssil", true)
 	Grafisch.zet_los("nevel", 2.0)
@@ -155,7 +157,7 @@ func _initialize() -> void:
 	Grafisch.zet_los("gloed", true)
 	_assert(_keren == 3, "een verdwenen luisteraar geeft geen fout")
 	Grafisch.herstel()
-	_assert(not Grafisch.is_aangepast("kijkhoek") and not e.ssao_enabled and is_equal_approx(e.fog_density, 0.001), "herstel zet alles terug")
+	_assert(not Grafisch.is_aangepast("kijkhoek") and not e.ssao_enabled and is_zero_approx(e.fog_density), "herstel zet alles terug, ook geen nevel")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROEF))
 	print("\n%s (%d fout)" % ["ALLES GROEN" if _failures == 0 else "FOUTEN", _failures])

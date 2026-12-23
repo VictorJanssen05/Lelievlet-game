@@ -49,6 +49,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Zwarte balken op het water weg, en geen mist meer voor de skyline (Victor, met Claude)
+- **Zwarte balken:** de grond ligt in tegels van 200 m met een opstaande rand (rok) eronder. De spiegelcamera van het water kijkt van onderaf en zag die randen op de bodem van de plas. In de spiegeling doen ze nu niet mee. Dezelfde regel zit in PR 64 (dronevideo).
+- **Skyline:** nevel en mist staan nu standaard uit, op elk niveau. Wie nevel wil, zet *Nevel in de verte* of *Zonnestralen en mist* zelf aan. De zon kleurt de nevel dan niet meer (`fog_sun_scatter` 0), want de skyline ligt precies onder de zon.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `shaders/omgeving/grond.gdshader`, `scripts/core/beeld_lijst.gd`, `scripts/main.gd`, `tests/test_beeld.gd`.
+- **Getest:** `test_beeld`, `test_sail`, `test_omgeving` en `test_menu` groen. Beelden voor en na bekeken op Laag en Hoog, golden hour en (Hoog) overdag, en één beeld van het Manoeuvre-Lab. **Niet getest:** Ultra (te weinig geheugen zonder videokaart) en op een echte videokaart.
+- **Aandachtspunt:** de standaard geldt ook voor het Manoeuvre-Lab. Het hoofdmenu en het Onderdelen-Lab hebben een eigen nevel en zijn niet veranderd.
+
 ### 2026-12-22 — Wedstrijd tegen computerboten, voorrang en alle lessen zijn nu te spelen
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-5.2` (scheidsrechter nu ook in het spel), `WP-7.2` en `WP-7.3` (deels), `WP-2.3`/`WP-2.4` (bereikbaar)
