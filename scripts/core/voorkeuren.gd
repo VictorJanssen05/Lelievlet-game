@@ -21,6 +21,8 @@ const LIJST := {
 		"soort": "keuze", "opties": [[0, "Rustig"], [1, "Normaal"], [2, "Alles"]], "vast": 1},
 	"hints": {"groep": "scherm", "naam": "Toetsen in beeld", "uitleg": "Kort: alleen als je net bent ingestapt of uitgestapt.",
 		"soort": "keuze", "opties": [[0, "Uit"], [1, "Kort"], [2, "Altijd"]], "vast": 1},
+	"vaarregels": {"groep": "scherm", "naam": "Hulp bij voorrang", "uitleg": "Laat zien wie moet wijken als je bij een computerboot in de buurt komt.",
+		"soort": "aanuit", "vast": true},
 	"snelheid": {"groep": "scherm", "naam": "Snelheid in", "uitleg": "", "soort": "keuze", "opties": [[0, "Knopen"], [1, "km/u"]], "vast": 0},
 	"tekst": {"groep": "scherm", "naam": "Grootte van tekst en knoppen", "uitleg": "Geldt voor het menu en tijdens het varen.",
 		"soort": "keuze", "opties": [[1.0, "Normaal"], [1.1, "Groot"], [1.2, "Extra groot"]], "vast": 1.0},

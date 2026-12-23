@@ -140,7 +140,7 @@ func set_next(idx: int) -> void:
 		elif g["type"] == "mob":
 			_tag.text += "\nkom bijna stil naast hem"
 	for b in _buoys:
-		var near := int(b["gate"]) == idx
+		var near: bool = int(b["gate"]) == idx or idx in b.get("ook", [])
 		(b["node"] as Node3D).scale = Vector3.ONE * (1.25 if near else 1.0)
 
 
@@ -212,6 +212,10 @@ func draw_minimap(canvas: CanvasItem, origin: float, scale_px: float) -> void:
 
 
 func _add_buoy(p: Vector2, col: Color, gate_idx: int, size: float = 1.0, banded: bool = false) -> void:
+	for b: Dictionary in _buoys:      # dezelfde boei nog een keer in de baan (volgende ronde, start = finish)
+		if (b["pos"] as Vector2).distance_to(p) < 0.5:
+			b.get_or_add("ook", []).append(gate_idx)
+			return
 	var root := Node3D.new()
 	var body := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()

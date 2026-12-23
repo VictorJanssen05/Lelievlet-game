@@ -6,7 +6,7 @@
 test_tier1                313       1
 test_tier2                173       9
 test_course               137
-test_manoeuvres           71        4
+test_manoeuvres           71
 test_schouw_haven         63
 test_manoeuvre_clearance  47
 test_weather_helm         39

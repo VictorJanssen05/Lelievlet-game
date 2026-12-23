@@ -12,6 +12,7 @@ const BEAT := deg_to_rad(50.0)        # close-hauled course off the true wind
 const RUN_MAX := deg_to_rad(165.0)    # no dead run: it would gybe back and forth
 const MARK_R := 18.0                  # m, mark rounded
 const LANE := 45.0                    # m, tack back after this far off the line to the mark
+const AF_DE_KANT := -9.0              # m land_sdf: zo dicht op de oever eerst weg zien te komen
 const SHORE := -22.0                  # m land_sdf: shore this close ahead -> tack / bear away
 
 var phys := BoatPhysics4.new()
@@ -23,7 +24,13 @@ var sheet := 0.5
 var jib_sheet := 0.5
 var board := 1.0
 var solver_dt := 1.0 / 30.0           # fixed physics step: same course and speed as 1/120 s (checked), 4x cheaper
+var lane := LANE                      # m, zo ver mag hij opzij bij het kruisen
+var mark_r := MARK_R                  # m, wedstrijd: krapper ronden
+var wijk_koers := NAN                 # rad, kompaskoers om voor een ander uit te wijken (Vaarregels); NAN = niet nodig
+var _haalt_vaart := false             # bijna stil bij de wind: eerst afvallen en snelheid maken
+var _wendt := false                   # midden in een overstag: afmaken, niet halverwege terugdraaien
 var _from := Vector2.ZERO
+var nieuw_punt := false               # net een ander doel: kies bij het kruisen eerst de boeg die er het meest heen wijst
 static var _ingelopen := false
 
 
@@ -99,23 +106,30 @@ func velocity() -> Vector2:
 func step(env: EnvState, lake: LakeData, fleet: Array, dt: float) -> void:
 	var p := pos2()
 	var to := marks[mark_i]
-	if p.distance_to(to) < MARK_R:
+	if p.distance_to(to) < mark_r:
 		_from = to
 		mark_i = (mark_i + 1) % marks.size()
 		to = marks[mark_i]
+		nieuw_punt = true
 	var w_from := env.wind_from
 	var bearing := atan2(to.x - p.x, -(to.y - p.y))
 	var rel := wrapf(bearing - w_from, -PI, PI)
 	var target := bearing
+	var boeg := tack
 	var speed := velocity().length()
+	if nieuw_punt:
+		nieuw_punt = false
+		if not _wendt and absf(rel) < NO_GO and absf(rel) > deg_to_rad(12.0):
+			tack = signf(rel)
 	if absf(rel) < NO_GO or absf(rel) > RUN_MAX:
 		# Beat (or run): stay on this tack (gybe) until off the lane or near the shore, then change.
 		# A helmsman tacks with way on: not below 1 m/s unless the shore is close.
 		var hd_now := w_from + tack * (BEAT if absf(rel) < NO_GO else RUN_MAX)
 		var line := (to - _from).normalized()
 		var off := (p - _from).cross(line)          # + = right of the line seen towards the mark
-		var lane_out := off * _side_of(line, Vector2(sin(hd_now), -cos(hd_now))) > LANE
-		var shore := _shore_ahead(lake, p, hd_now)
+		var lane_out := off * _side_of(line, Vector2(sin(hd_now), -cos(hd_now))) > lane
+		# Oever vooruit: over de andere boeg, behalve als het daar net zo krap is. Anders blijft hij heen en weer draaien.
+		var shore := _shore_ahead(lake, p, hd_now) and _ruimte(lake, p, 2.0 * w_from - hd_now) > _ruimte(lake, p, hd_now) + 4.0
 		if shore or (lane_out and speed > 1.0):
 			tack = -tack
 		target = w_from + tack * (BEAT if absf(rel) < NO_GO else RUN_MAX)
@@ -123,16 +137,57 @@ func step(env: EnvState, lake: LakeData, fleet: Array, dt: float) -> void:
 		tack = 1.0 if rel >= 0.0 else -1.0
 		if _shore_ahead(lake, p, target):
 			target = w_from + tack * BEAT
+	if is_finite(wijk_koers):
+		var uit := wrapf(wijk_koers - w_from, -PI, PI)
+		target = wijk_koers if absf(uit) > BEAT else w_from + (1.0 if uit >= 0.0 else -1.0) * BEAT
+		if _shore_ahead(lake, p, target):
+			target = w_from + tack * BEAT
+	var u := phys.solver.u
+	var twa := wrapf(heading() - w_from, -PI, PI)
+	var doel := wrapf(target - w_from, -PI, PI)
+	# Overstag: ligt het doel over de andere boeg en is de weg door de wind de korte, dan eerst vaart en daarna in een
+	# keer door. Halverwege niet van gedachten veranderen, want dan blijf je in de wind hangen.
+	if _wendt:
+		tack = boeg
+		_wendt = twa * tack < deg_to_rad(38.0)
+	elif doel * twa < 0.0 and absf(doel) + absf(twa) < PI:
+		_wendt = true
+		tack = signf(doel)
+	if _wendt:
+		target = w_from + tack * BEAT
+	# Tegen de oever: naar open water, zo hoog als dat kan.
+	if lake != null and lake.land_sdf(p.x, p.y) > AF_DE_KANT:
+		var weg := Vector2(lake.land_sdf(p.x - 4.0, p.y) - lake.land_sdf(p.x + 4.0, p.y), lake.land_sdf(p.x, p.y - 4.0) - lake.land_sdf(p.x, p.y + 4.0))
+		var kant := wrapf(atan2(weg.x, -weg.y) - w_from, -PI, PI)
+		tack = 1.0 if kant >= 0.0 else -1.0
+		target = w_from + tack * maxf(absf(kant), BEAT)
+		_wendt = false
+	# Bijna stil bij de wind pakt het roer niet meer. Dan doet een schipper het met de zeilen: grootschoot los, fok
+	# strak (of bak als je in de wind hangt). De wind duwt de boeg weg en daarna komt de vaart terug.
+	if u < 0.45 and absf(twa) < deg_to_rad(65.0):
+		_haalt_vaart = true
+		_wendt = false
+	elif u > 1.2 or absf(twa) > deg_to_rad(110.0):
+		_haalt_vaart = false
+	if _haalt_vaart:
+		tack = 1.0 if twa >= 0.0 else -1.0
+		target = w_from + tack * deg_to_rad(80.0)
 	# Helm: heading error and yaw rate (SNAME r: + = bow turning to starboard = clockwise).
 	var err := wrapf(target - heading(), -PI, PI)
-	rudder = clampf(1.6 * err - 0.9 * phys.solver.r, -0.75, 0.75)
+	var vol := 0.3 if _haalt_vaart else (0.6 if _wendt else 0.75)
+	rudder = clampf(1.6 * err - 0.9 * phys.solver.r, -vol, vol) * (-1.0 if u < -0.05 else 1.0)
 	# Sheets to the apparent wind, as a crew watching the telltales: in close-hauled, out on a run.
 	var awa := absf(rad_to_deg(float(phys.last.get("apparent_angle", deg_to_rad(90.0)))))
 	sheet = clampf((awa - 22.0) / 125.0, 0.04, 1.0)
 	jib_sheet = clampf((awa - 18.0) / 110.0, 0.06, 1.0)
 	board = 1.0 if awa < 120.0 else 0.4
+	var bak := false
+	if _haalt_vaart and absf(twa) < deg_to_rad(70.0):
+		sheet = 1.0
+		jib_sheet = 0.12
+		bak = absf(twa) < deg_to_rad(40.0)
 	phys.fleet = fleet
-	phys.step({"rudder": rudder, "sheet": sheet, "jib_sheet": jib_sheet, "jib_mode": "normal", "board": board}, env, lake, dt)
+	phys.step({"rudder": rudder, "sheet": sheet, "jib_sheet": jib_sheet, "jib_mode": "bak" if bak else "normal", "board": board}, env, lake, dt)
 
 
 ## +1 if dir points to the right of line (seen along line), -1 if to the left.
@@ -149,6 +204,12 @@ func _shore_ahead(lake: LakeData, p: Vector2, hd: float) -> bool:
 		if lake.land_sdf(q.x, q.y) > SHORE:
 			return true
 	return false
+
+
+## Meters water 25 m verderop in richting hd (0 = op de oever).
+func _ruimte(lake: LakeData, p: Vector2, hd: float) -> float:
+	var q := p + Vector2(sin(hd), -cos(hd)) * 25.0
+	return maxf(0.0, -lake.land_sdf(q.x, q.y))
 
 
 ## Pose state for BoatBuilder.pose_boat (same keys as the player's and peers' boats).

@@ -11,6 +11,7 @@ var env: EnvState
 var lake: LakeData
 var model: ModelData
 var phys: BoatPhysics
+var _schoot_loop := SchootLoop.new()
 ## 4-DOF physics (scripts/physics4/), on with: godot --path . -- --phys4. BoatPhysics then only shapes the cloth sails.
 var phys4: BoatPhysics4 = null
 var boat_builder: BoatBuilder
@@ -25,6 +26,9 @@ var game_state: Node = null
 var mode_banner: ModeBanner = null
 ## Parkoertjes (WP-3.1, scripts/gameplay/course_mode.gd): Y = parkoerskeuze.
 var course_mode: CourseMode
+## Wedstrijd tegen computerboten en voorrang op het water; allebei null bij samen zeilen.
+var wedstrijd: WedstrijdMode = null
+var vaarregels: Vaarregels = null
 ## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
 var explain: ExplainOverlays
 var force_centres: ForceCentreOverlay
@@ -210,11 +214,13 @@ func _ready() -> void:
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env_res.fog_light_color = fog_col
 	env_res.fog_light_energy = 0.85
-	env_res.fog_sun_scatter = 0.28
-	env_res.fog_density = 0.00016 if OmgevingData.klaar() else 0.0006     # helder weer: de skyline blijft zichtbaar
+	# De skyline ligt 3 tot 6 km ver, precies onder de zon. Zonlicht in de nevel (sun_scatter) maakt haar onzichtbaar.
+	# Nevel en mist staan standaard uit (beeld_lijst.gd); dit zijn de waarden als de speler ze aanzet.
+	env_res.fog_sun_scatter = 0.0
+	env_res.fog_density = 0.00016 if OmgevingData.klaar() else 0.0006
 	env_res.fog_sky_affect = 0.0
 	env_res.volumetric_fog_enabled = true
-	env_res.volumetric_fog_density = 0.00055
+	env_res.volumetric_fog_density = 0.00025
 	env_res.volumetric_fog_albedo = Color(0.86, 0.90, 0.95)
 	env_res.volumetric_fog_emission = Color(0.035, 0.045, 0.055)
 	env_res.volumetric_fog_emission_energy = 0.20
@@ -392,6 +398,16 @@ func _ready() -> void:
 		course_mode = CourseMode.new()
 		add_child(course_mode)
 		course_mode.setup(self)
+		vaarregels = Vaarregels.new()
+		add_child(vaarregels)
+		vaarregels.setup(self)
+		if game_state != null and game_state.mode == game_state.Mode.RACE:
+			wedstrijd = WedstrijdMode.new()
+			add_child(wedstrijd)
+			if not wedstrijd.setup(self, game_state.selection, game_state.tegenstanders, vaarregels):
+				wedstrijd.queue_free()
+				wedstrijd = null
+				hud.flash_tip("Bij deze wind past de baan niet op de plas. Kies een andere windrichting.", 10.0)
 	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
 		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
@@ -449,6 +465,9 @@ func _reset_boat() -> void:
 	water_sys.clear_wake()
 	if mode_banner != null:
 		mode_banner.restart_clock()
+	if wedstrijd != null:
+		wedstrijd.leg_klaar()
+		return
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	var fwd := phys.get_forward_xz()
 	cam_yaw = atan2(-fwd.z, fwd.x) + PI
@@ -458,6 +477,8 @@ func _reset_boat() -> void:
 func wind_op_slot() -> String:
 	if net_spel != null:
 		return "" if net.beheerder else "Wie het spel opende, kiest de wind."
+	if wedstrijd != null:
+		return "Ligt vast: de baan is op deze wind gelegd."
 	return "Ligt vast, zodat tijden eerlijk te vergelijken zijn." if course_mode != null and course_mode.is_active() else ""
 
 
@@ -621,6 +642,8 @@ func menu_regels() -> Array:
 			uit.append(["Wedstrijd opnieuw" if mode_banner != null and mode_banner.clock != null else ("Terug naar de start" if in_vlet() else "Terug naar de steiger"), terug_naar_start])
 		if course_mode != null and mode_banner == null:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
+	if wedstrijd != null:
+		uit.append(["Wedstrijd stoppen, vrij verder zeilen", wedstrijd.stop])
 	if net_spel != null and net.soort == "race" and net.beheerder:
 		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
 	if net_spel != null:
@@ -780,8 +803,9 @@ func _boot_toetsen(dt: float) -> void:
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
+	var vlot := _schoot_loop.factor(phys.boom, env.wind_from - phys.get_compass_heading(), dt)   # na een gijp
 	if Toetsen.ingedrukt("groot_vier"):
-		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.3, 0.0, 1.0)
+		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * SchootLoop.TEMPO * vlot, 0.0, 1.0)
 	input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
 	input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.45 * Pad.rem, 0.0, 1.0)
 	if Toetsen.ingedrukt("fok_aan"):
@@ -950,6 +974,10 @@ func _process(delta: float) -> void:
 	if rekendraad != null:
 		rekendraad.wacht()
 	var dt := clampf(delta, 0.0, 0.05)
+	if vaarregels != null:
+		vaarregels.update(dt)
+	if wedstrijd != null:
+		wedstrijd.update(dt)
 	frame_idx += 1
 
 	var walking := walker != null and walker.on_foot

@@ -743,6 +743,11 @@ func solve(
 		var gestald := strip_f_sep[s] < 0.7
 		var a_crit := a_stall - (REATTACH_DEG if gestald else 0.0)
 		var f_st := 1.0 - 0.3 * exp(minf(0.0, a_chord_deg - a_crit) / 3.0) if a_chord_deg <= a_crit else 0.04 + 0.66 * exp((a_crit - a_chord_deg) / 2.3)
+		# Wind from leech to luff (by the lee, a late gybe): the lattice sheds its wake from the leech, so
+		# its attached solution does not hold there; v x Gamma even pushed the sail TOWARDS the wind and
+		# kept the boom on the windward side. The sharp leech is then the leading edge and the flow
+		# separates: only the flat-plate force is left, and that one always pushes away from the wind.
+		f_st *= 1.0 - EnvState.smooth_step(0.0, 0.20, -vc_s / spd_st)
 		# Goman-Khrabrov state-space convective dynamic stall lag: τ_sep = 1.6 * c / U;
 		# reattachment (f rising) takes about twice as long.
 		var tau_sep := 1.6 * _strip_chord_len[s] / spd_st * (REATTACH_TRAAG if f_st > strip_f_sep[s] else 1.0)
