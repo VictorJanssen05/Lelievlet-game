@@ -2,6 +2,8 @@ extends SceneTree
 ## Ook zonder GPU de normale laadroute doorlopen.
 ## godot --headless -s tests/test_opstarten.gd
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+const WACHT_MS := 120000
+const STIL_MS := 500       # zo lang mag het laadscherm hooguit stilstaan; op een gewone computer is het onder de 100
 var fouten := 0
 
 
@@ -18,24 +20,28 @@ func _check(ok: bool, wat: String) -> void:
 func _wacht(doel: String, stappen: int) -> bool:
 	var gezien: Array[int] = []
 	var afgeschermd := true
-	for i in 90:
+	var langst := 0
+	var begin := Time.get_ticks_msec()
+	var vorig := begin
+	while Time.get_ticks_msec() - begin < WACHT_MS:
 		await process_frame
-		if current_scene == null:
+		var nu := Time.get_ticks_msec()
+		if Laadscherm.nu != null:
+			langst = maxi(langst, nu - vorig)
+			var n: int = Laadscherm.nu._klaar
+			if gezien.is_empty() or gezien.back() != n:
+				gezien.append(n)
+		vorig = nu
+		if current_scene == null or current_scene.name != doel:
 			continue
-		var bezig := false
-		for kind in current_scene.get_children():
-			if kind is Laadscherm and kind.visible:
-				bezig = true
-				var n := int(kind._balk.value)
-				if gezien.is_empty() or gezien.back() != n:
-					gezien.append(n)
-				if current_scene.name == doel:
-					afgeschermd = afgeschermd and not current_scene.is_processing()
-					if doel == "MainMenu":
-						afgeschermd = afgeschermd and root.gui_get_focus_owner() == null
-		if current_scene.name == doel and not bezig:
+		if Laadscherm.nu != null and Laadscherm.nu.visible:
+			afgeschermd = afgeschermd and not current_scene.is_processing()
+			if doel == "MainMenu":
+				afgeschermd = afgeschermd and root.gui_get_focus_owner() == null
+		else:
 			_check(gezien == range(stappen + 1), "%s laadstappen %s" % [doel, gezien])
 			_check(afgeschermd and current_scene.is_processing(), "Bediening pas na laden van " + doel)
+			_check(langst < STIL_MS, "Laadscherm loopt door: langste stilstand %d ms bij %s" % [langst, doel])
 			return true
 	_check(false, "Laadtijd overschreden voor " + doel)
 	return false
