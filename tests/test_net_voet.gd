@@ -4,6 +4,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/test_net_voet.gd     (in echte tijd, ongeveer een minuut)
 
 const PP := 48980
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var _fouten := 0
 var m: Node
 var c: NetClient          # wij, in het spelscherm
@@ -85,13 +86,16 @@ func _boot_bij_ander() -> Dictionary:
 func _run() -> void:
 	print("=== Samen zeilen te voet ===")
 	var gs: Node = root.get_node("GameState")
+	Engine.max_fps = 60
+	Laadscherm.actief = true      # laden in stukken, zoals in het echt: berichten van de server komen dan halverwege binnen
 	var pid := NetServer.start_proces("Spel", PP, "abc", 4)
 	c = NetClient.maak(self)
 	c.verbind("127.0.0.1", PP, "Anna", {}, "abc")
 	c.eigen_server = pid
 	await _wacht(20.0, func() -> bool: return c.staat == NetClient.Staat.BINNEN)
 	gs.start(gs.Mode.SAMEN)
-	await _wacht(40.0, func() -> bool: return c.gestart and current_scene != null and current_scene.get("net_spel") != null)
+	await _wacht(60.0, func() -> bool: return c.gestart and current_scene != null and current_scene.get("net_spel") != null and current_scene.is_processing())
+	Laadscherm.actief = false
 	m = current_scene
 	kijker = Kijker.new()
 	root.add_child(kijker)
@@ -103,6 +107,7 @@ func _run() -> void:
 
 	await _steiger(w, ik)
 	await _varen(w)
+	await _zwemmen(w)
 	await _andere_boot(w)
 	await _schepen(w, ik)
 	await _rib(w, ik)
@@ -120,6 +125,7 @@ func _run() -> void:
 
 func _steiger(w: Walker, ik: int) -> void:
 	_assert(w.on_foot and w.moor != null and w.on_pier(w.p.x, w.p.z), "je begint te voet op de steiger, je vlet ligt vast")
+	_assert(float(m.phys.main_hoist) == 0.0 and float(m.phys.jib_hoist) == 0.0 and w._boat_dist() < 4.0, "naast je, met de zeilen gestreken")
 	var s := _boot_bij_ander()
 	_assert(bool(s.get("onbemand", false)) and Vector2(s["x"] - m.phys.pos.x, s["z"] - m.phys.pos.z).length() < 0.5, "Bas ziet je lege vlet op dezelfde plek liggen")
 	_assert(m.haven.liggers.size() == Vloot.BOTEN.size() - 2 and m.haven.mijn == c.boot_van(ik) and kijker.net.boot_van(kijker.net.mijn_id) != m.haven.mijn, "ieder een eigen boot, de rest ligt in de haven")
@@ -160,6 +166,29 @@ func _varen(w: Walker) -> void:
 	await _wacht(4.0, func() -> bool: return w.on_foot and w.moor != null)
 	await _wacht(1.5)
 	_assert(w.on_foot and w.moor != null and w.on_pier(w.p.x, w.p.z) and m.world_builder.site != null and w._boat_dist() < 4.0, "terug naar de steiger: je boot ligt weer naast je")
+
+
+## In het water gevallen terwijl je boot los ligt: je klimt er zo weer in.
+func _zwemmen(w: Walker) -> void:
+	w.toggle_board()
+	w.losgooien()
+	w.toggle_board()
+	await _wacht(0.3)
+	_assert(w.on_foot and w.moor == null, "uitgestapt, de boot ligt los")
+	var q := Vector2.INF
+	for h in 16:
+		q = Vector2(m.phys.pos.x, m.phys.pos.z) + Vector2.from_angle(h * TAU / 16.0) * 2.5
+		if bool(w.surface_at(q.x, q.y)["water"]):
+			break
+	w._to_foot(Vector3(q.x, 0.0, q.y), 0.0)
+	await _wacht(0.3)
+	_assert(w.swim, "je zwemt naast je boot")
+	await _toets(KEY_ENTER)
+	await _wacht(0.5)
+	_assert(m.in_vlet() and not w.on_foot, "Enter in het water: je zit in je eigen boot")
+	w.start_on_jetty()
+	await _wacht(4.0, func() -> bool: return w.on_foot and w.moor != null)
+	await _wacht(0.5)
 
 
 func _andere_boot(w: Walker) -> void:
