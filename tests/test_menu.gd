@@ -258,10 +258,14 @@ func _run() -> void:
 	await _wait(2)
 
 	# Vrij rondzeilen: geen banner
+	_assert(current_scene._keuzes().is_empty(), "startscherm: het vaste menubeeld")
 	_find("Vrij zeilen").pressed.emit()
 	await _wait(2)
 	gs.scouts = 3
+	var beeld: Dictionary = current_scene._keuzes()
 	gs.wind_van = PI * 0.5
+	_assert(beeld["scouts"] == 3 and beeld["wind"] == NetWereld.WINDKRACHT[gs.wind_level] and beeld.has("tijd"), "vóór het uitvaren laat het menubeeld windkracht, scouts en tijd zien")
+	_assert(current_scene._keuzes() == beeld, "de windrichting verandert het menubeeld niet")
 	_find("Uitvaren").pressed.emit()
 	await _wait(5)
 	_assert(int(current_scene.input_state["crew_count"]) == 3 and is_equal_approx(current_scene.env.wind_base_from, PI * 0.5), "scouts en windrichting van het scherm vóór het uitvaren gelden in het spel")

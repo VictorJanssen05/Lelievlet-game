@@ -88,6 +88,7 @@ func setup(m: Node) -> bool:
 		_naam.pixel_size = 0.0009
 		_naam.fixed_size = true
 		_naam.position = Vector3(0.0, 4.2, 0.0)
+		_naam.layers = Sailor.LAYER      # niet in de weerspiegeling van het water
 		node.add_child(_naam)
 	_build_hud()
 	_build_sound()
