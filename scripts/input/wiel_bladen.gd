@@ -68,7 +68,7 @@ static func _wrikken(m: Node) -> void:
 	st["jib_hoist"] = 0.0
 	if m.walker != null and m.walker.moor != null:
 		m.walker.losgooien()
-	m.hud.flash_tip("Wrikken: %s = vooruit, %s = achteruit of afduwen, linkerstick = sturen" % [Pad.naam(Pad.TRIGGER_R), Pad.naam(JOY_BUTTON_RIGHT_SHOULDER)], 5.0)
+	m.hud.flash_tip("Wrikken: %s = vooruit, %s = achteruit of afduwen, linkerstick = sturen" % [Pad.naam(Pad.TRIGGER_R), Pad.naam(Pad.TRIGGER_L)], 5.0)
 
 
 static func _trim(m: Node) -> Dictionary:

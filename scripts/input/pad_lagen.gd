@@ -6,8 +6,8 @@ extends CanvasLayer
 const UITLEG := {
 	"zeilen": ["Zeilen met de controller", [
 		[Pad.STICK_L, "sturen (roer)"], [Pad.STICK_R, "rondkijken"],
-		[Pad.TRIGGER_R, "grootschoot aanhalen"], [JOY_BUTTON_RIGHT_SHOULDER, "grootschoot vieren"],
-		[Pad.TRIGGER_L, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
+		[Pad.TRIGGER_R, "grootschoot aanhalen (zeilen neer: vooruit wrikken)"], [JOY_BUTTON_RIGHT_SHOULDER, "grootschoot vieren"],
+		[Pad.TRIGGER_L, "fokkenschoot aanhalen (zeilen neer: achteruit wrikken)"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
 		[JOY_BUTTON_A, "fok lijschoot / fok over"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "uitstappen"], [JOY_BUTTON_Y, "andere camera"],
 		[Pad.DPAD, "uitzitten, bemanning naar voren of achteren"], [JOY_BUTTON_LEFT_STICK, "vasthouden = wiel met alle andere knoppen, tik = vanzelf uitzitten"],
