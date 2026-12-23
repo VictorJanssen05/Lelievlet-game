@@ -63,7 +63,7 @@ func run() -> void:
 	for i in 45:
 		var punt := p - dir * 7.0 + dir.orthogonal() * (i * 0.1)
 		piek = maxf(piek, absf(veld.height_at(punt, t, green)))
-	check(piek > 0.0001 and piek < 0.2, "Berekende golf op 7 m achter de RIB (%.2f cm)" % (100.0 * piek))
+	check(piek > 0.0001 and piek < 0.3, "Berekende golf op 7 m achter de RIB (%.2f cm)" % (100.0 * piek))
 	var integraal := 0.0
 	for j in BoatWaves.SOURCES:
 		var c := BoatWaves.rib_impuls(Vector3(0,0,0.15), Vector3(3,0,0.20), 1.0, j)

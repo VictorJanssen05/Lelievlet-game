@@ -126,6 +126,15 @@ func _plaats(l: Dictionary, t: float) -> void:
 	g.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
 
 
+## De afgemeerde vletten en schouwen schommelen mee met langsvarende boten.
+func meld_deining(d: BootDeining) -> void:
+	for l: Dictionary in liggers:
+		if l["group"] == null or in_loods(l):
+			continue
+		var g: Node3D = l["group"]
+		d.meld("ligt%d" % int(l["i"]), g.transform, Vector2.ZERO, 5.7, 2.0, BootDeining.op_node(g, g.transform))
+
+
 ## Lijnen van een box alleen als er een boot ligt: de afgemeerde vloot, en je eigen boot als hij vastligt.
 func _box_touwen() -> void:
 	var wb = main.get("world_builder")

@@ -80,7 +80,8 @@ func _run() -> void:
 	var slow := _max_band(_sail(1.5), 1.5, 10.0, 0.0, 19.5)
 	var fast := _max_band(_sail(2.5), 2.5, 10.0, 0.0, 19.5)
 	print("    10 m achter: 1.5 m/s %.1f cm, 2.5 m/s %.1f cm" % [slow * 100.0, fast * 100.0])
-	_ok(fast > 2.0 * slow, "sneller (hoger Froude-getal) geeft veel hogere golven")
+	# De boeggolf is er sinds 2026-12-23 ook bij lage vaart (GolfSporen.BOEG), dus het verschil is kleiner dan vroeger (2x).
+	_ok(fast > 1.2 * slow, "sneller (hoger Froude-getal) geeft hogere golven")
 
 	# A boat that appears (start, reset) must not send out a ring: its track is filled in as if it had
 	# lain there for 20 s.
@@ -166,7 +167,7 @@ func _check_fleet() -> void:
 		boats.append({"id": b.id, "press": BoatWaves.generic_sources(b.xf), "vel": b.vel})
 	sys.update_boat_waves(1.0, Vector2.ZERO, boats, all)
 	for mat in [sys.mat_inner, sys.mat_outer]:
-		var modes: PackedVector2Array = mat.get_shader_parameter("u_far_speed")
+		var modes: PackedVector3Array = mat.get_shader_parameter("u_far_speed")
 		_ok(mat.get_shader_parameter("u_far_count") == 7 and modes[0].y == 1 and modes[6].y == 0, "netwerkboten en overlapcorrectie in "+mat.shader.resource_path)
 	_ok(bw._mat.get_shader_parameter("u_draw") == Vector4(0,1,1,1), "netwerksporen zijn zichtbaar")
 	# Test one moving ship in isolation. Its pressure field has two shoulders
@@ -176,7 +177,9 @@ func _check_fleet() -> void:
 	var right := bw.height_at(Vector2(1.75,-1.0),1.01,green)
 	_ok(left > 0.005 and absf(left-right) < 0.0001, "boeggolf aan twee zijden naast voorschip (%.1f mm)" % (left*1000))
 	var atlas := (data[((6*48+4)*128+9)*3]-128)*0.001
-	_ok(absf(atlas-left) < 0.008, "verre golf sluit aan op drukveld (%.1f mm)" % (atlas*1000))
+	var hoger := GolfSporen.hoger("vlet", (boats[0].vel as Vector2).length())
+	atlas *= hoger
+	_ok(absf(atlas-left) < 0.008 * hoger, "verre golf sluit aan op drukveld (%.1f mm)" % (atlas*1000))
 	sys.update_boat_waves(1.02, Vector2.ZERO, [], [])
 	_ok(not bw.has_track("net0") and sys.mat_inner.get_shader_parameter("u_far_count") == 0 and is_zero_approx(bw.height_at(Vector2(1.75,1),1.02,green)), "vertrokken spelers laten geen vast spoor achter")
 	sys.free()

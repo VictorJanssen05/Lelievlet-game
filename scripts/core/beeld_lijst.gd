@@ -112,7 +112,7 @@ const LIJST := {
 	"waterspiegel_ver": {"groep": "water", "naam": "Afstand van de weerspiegeling", "uitleg": "Hoe ver weg dingen nog spiegelen.",
 		"soort": "keuze", "opties": [[150.0, "150 m"], [400.0, "400 m"], [1000.0, "1 km"], [12000.0, "Alles"]], "niveaus": [400.0, 12000.0, 12000.0, 12000.0, 12000.0], "direct": true, "kosten": 2},
 	"golfdetail": {"groep": "water", "naam": "Fijnheid van de golven", "uitleg": "Aantal vakjes in het water rond je boot.",
-		"soort": "keuze", "opties": [[100, "Laag"], [160, "Normaal"], [220, "Hoog"], [320, "Ultra"]], "niveaus": [100, 160, 220, 220, 220], "direct": false, "kosten": 1},
+		"soort": "keuze", "opties": [[100, "Laag"], [160, "Normaal"], [220, "Hoog"], [320, "Ultra"]], "niveaus": [100, 160, 220, 320, 320], "direct": false, "kosten": 1},
 	"golfsoort": {"groep": "water", "naam": "Soort golven", "uitleg": "Echt: de golven van de Kralingse Plas. Woest: grote rollende golven met schuimkoppen; de boot voelt ze ook. Alleen als je alleen vaart.",
 		"soort": "keuze", "opties": [[0, "Echt"], [1, "Woest"], [2, "Woest: storm"]], "vast": 0, "direct": true, "kosten": 0},
 	"watereffecten": {"groep": "water", "naam": "Schuim en rimpels bij woeste golven", "uitleg": "Schuimdraden, rimpels en kleine golfjes in de verte. Lager is sneller.",
