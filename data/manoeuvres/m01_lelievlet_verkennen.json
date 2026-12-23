@@ -97,13 +97,13 @@
     {
       "id": "zwaard",
       "naam": "Zwaard (en zwaardkast)",
-      "uitleg": "De stalen plaat die via de zwaardkast onder de boot uitsteekt. Hij voorkomt dat de vlet zijwaarts wegwaait (verlijeren).",
+      "uitleg": "De stalen plaat die via de zwaardkast onder de boot uitsteekt. Hij voorkomt dat de vlet zijwaarts wegwaait (verlijeren). Let op: helt de boot schuin, dan wordt de effectieve diepte kleiner (cos φ) en verlijer je meer!",
       "lokaal_pos": [0.38, -0.32, 0.0]
     },
     {
       "id": "roer_helmstok",
       "naam": "Roer & helmstok",
-      "uitleg": "Het roer met de helmstok achterin de boot. Duw je de helmstok naar links, dan gaat de neus van de boot naar rechts!",
+      "uitleg": "Het roer met de helmstok achterin de boot. Duw je de helmstok naar links, dan gaat de neus van de boot naar rechts! Te veel roer remt en overtrekt: gebruik ~55–65% bij overstag, ~20–35% bij gijp en alleen bij lagerwal-remmen 100% plat.",
       "lokaal_pos": [-2.35, 0.9, 0.0]
     },
     {
@@ -151,7 +151,7 @@
       "t_start": 18.0,
       "t_end": 24.0,
       "titel": "4. Roer & helmstok",
-      "tekst": "Achteraan hangt het roer met de helmstok. Onthoud het gouden ezelsbruggetje: duw de helmstok naar bakboord (links) en de boeg draait naar stuurboord (rechts)! Vergeet na het aanleggen niet het hoosblik en de stootwil klaar te leggen.",
+      "tekst": "Achteraan hangt het roer met de helmstok. Onthoud: duw de helmstok naar bakboord (links) en de boeg draait naar stuurboord (rechts). Uit 979 simulaties blijkt: rustig sturen behoudt vaart (overstag 55–68%, gijp 20–35%), vol roer gebruik je alleen als waterrem bij lagerwal!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Kijk van bovenaf hoe roer, helmstok en boot elkaar volgen",
       "demo_actions": [

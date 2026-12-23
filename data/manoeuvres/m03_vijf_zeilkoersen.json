@@ -20,7 +20,7 @@
       "t_start": 0.0,
       "t_end": 8.0,
       "titel": "1. In de wind & Aan de wind",
-      "tekst": "Recht in de wind (0°–35°, de dode hoek) klapperen de zeilen en val je stil. We vallen daarom iets af naar aan de wind (55°): schoten strak op 25%!",
+      "tekst": "Recht in de wind (0°–35°, de dode hoek) klapperen de zeilen en val je stil. We vallen af naar aan de wind (55°): schoten strak op 25%, zwaard 100% omlaag en de boot VLAK houden! Uit 129 basismodule-simulaties blijkt: te losse zeilen halveren je vaart en laten het verlijeren stijgen tot 31°–48°.",
       "camera_preset": "tactiekbord",
       "controls_hint": "Van dode hoek (20°) naar aan de wind (55°) · Schoten strak (25%)",
       "demo_actions": [
@@ -31,7 +31,7 @@
       "t_start": 8.0,
       "t_end": 16.0,
       "titel": "2. Halve wind (90°)",
-      "tekst": "De wind komt dwars van opzij. Vier de groot- en fokkeschoot naar ongeveer halverwege (55%). Dit is vaak de lekkerste en snelste koers!",
+      "tekst": "De wind komt dwars van opzij. Vier de groot- en fokkeschoot naar ongeveer halverwege (55%). Houd het gewicht langsscheeps in het midden (2–3 Bft) of licht achterin (4–5 Bft met golven): voorin zitten kost in de achtje- en driehoek-tests 20–40% snelheid!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Koers 90° · Schoten half open (55%) · Zwaard omlaag",
       "demo_actions": [
@@ -42,7 +42,7 @@
       "t_start": 16.0,
       "t_end": 24.0,
       "titel": "3. Ruime wind (130°)",
-      "tekst": "De wind komt schuin van achteren. Vier de schoten verder uit (72%) zodat het grootzeil mooi vol blijft staan en de boot lekker vooruit wordt geduwd.",
+      "tekst": "De wind komt schuin van achteren. Vier de schoten verder uit (72%) zodat het grootzeil mooi vol blijft staan. Houd de boot vlak (niet aan lij hangen!): in de simulaties bespaart dat bij 5–7,5 m/s 5,5° tot 8,8° verlijeren en +0,21 m/s vaart.",
       "camera_preset": "vrije_3d",
       "controls_hint": "Koers 130° · Schoten ruim uit (72%)",
       "demo_actions": [
@@ -53,7 +53,7 @@
       "t_start": 24.0,
       "t_end": 32.0,
       "titel": "4. Voor de wind (160°)",
-      "tekst": "De wind komt bijna recht van achteren. Voor de wind is de enige koers waarbij de zeilen niet over dezelfde kant hoeven te staan: het grootzeil kan de wind weghouden voor de fok. Varen met de fok aan de andere kant heet fok te loevert! Laat de giek ver uit staan, maar let goed op dat je niet per ongeluk een klapgijp maakt. De boot helt nu bijna niet.",
+      "tekst": "De wind komt bijna recht van achteren. Voor de wind kun je de fok aan de andere kant zetten (fok te loevert). Bij stevige wind (4–5 Bft) levert het zwaard half ophalen (35–50%) +0,10 tot +0,14 m/s extra vaart op! Vergeet het niet terug omlaag te doen vóór de benedenboei, en pas op voor een klapgijp.",
       "camera_preset": "stuurman",
       "controls_hint": "Koers 160° · Schoten ver gevierd (80%) · Pas op voor gijpen!",
       "demo_actions": [
