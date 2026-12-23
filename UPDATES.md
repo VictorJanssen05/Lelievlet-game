@@ -53,9 +53,10 @@
 ### 2026-12-23 — Laadschermvideo opnieuw opgenomen met de echte mensen (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)
-- **Wat is er veranderd:** dezelfde dronevlucht, nu met Joe aan het roer van de vletten, schouwen, Thor, Avontuur en RIB. Verder is er niets aan het spel veranderd.
-- **Bestanden:** `assets/laadfilm.ogv`
-- **Getest:** `test_opstarten`, `test_menu`. De video zelf bekeken, niet op een echte videokaart.
+- **Wat is er veranderd:** dezelfde dronevlucht, nu met Joe aan het roer van de vletten, schouwen, Thor, Avontuur en RIB. Aan het spel zelf is niets veranderd.
+- **Test hersteld:** `test_opstarten` bleef sinds het scherpere hoofdmenu hangen, omdat het menu zonder beeldscherm op een getekend beeld wachtte. Voor spelers verandert er niets.
+- **Bestanden:** `assets/laadfilm.ogv`, `scripts/ui/main_menu.gd`
+- **Getest:** `test_opstarten` 8/8, `test_menu`, `test_sail` 43/43. De video zelf bekeken, niet op een echte videokaart.
 - **Let op voor teamgenoten:** de sluisroute, de iconen, de RIB en de mensen van vandaag zitten erin. Pas na een volgende grafische update hoeft hij weer opnieuw.
 
 ---
