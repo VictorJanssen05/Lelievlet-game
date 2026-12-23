@@ -50,6 +50,14 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Hoofdmenu: de boot vaart overal door en je ziet steeds de Erasmusbrug (Victor, met Claude)
+- **Het beeld loopt door** in Leren, Parkoersen, Wedstrijd, Samen zeilen en Instellingen. Eerst stond het daar stil.
+- **Nieuwe vaart:** de vlet zeilt links in beeld naar rechts, op Rotterdam af, met de Erasmusbrug voor de boeg. De baan is 205 m (ongeveer 1,5 minuut) en begint dan opnieuw. De camera zwaait nog maar 1 graad heen en weer in plaats van 3.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/ui/menu_vaart.gd`, `scripts/ui/main_menu.gd` (alleen `_process`).
+- **Getest:** elke 5 m van de baan nagemeten dat de brug in beeld is en niet achter bomen of de boot zit; vier beelden bekeken. `test_menu`, `test_sail` en `test_mijn_vlet_spel` groen. **Niet getest:** snelheid op een echte videokaart.
+- **Aandachtspunt:** de bomen op de oever laten maar een smalle strook over met vrij zicht op de brug. Wie bomen verplaatst of toevoegt, moet het menubeeld even nakijken.
+
 ### 2026-12-23 — Boten gaan vanzelf door naar de survivalgame (Casper, met Claude)
 - **Door:** Casper (met Claude)
 - **Werkpakket:** buiten de WP's

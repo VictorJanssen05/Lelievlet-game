@@ -2,12 +2,15 @@ extends Node3D
 ## Eigen vaart op de plas. Geen spelerinvoer, multiplayer, HUD of opgeslagen spelstatus.
 const Daylight := preload("res://scripts/render/daylight.gd")
 const STEP := 1.0 / 60.0
-## De vaart in het menu: aan de noordkant van de plas, met de skyline van Rotterdam links achter de boot.
-## koers en camera zijn kompasrichtingen (graden), camera is vanaf de boot gezien. draai schuift de boot naar rechts in beeld.
-const VAART := {"koers": 88.0, "start": Vector3(-200, 0, -432), "lengte": 320.0,
-	"camera": 43.0, "draai": 7.0, "beeldhoek": 24.0, "afstand": 22.0, "mik": 3.3, "oog": 2.2}
+## De vaart in het menu: de vlet zeilt links in beeld op Rotterdam af, met de Erasmusbrug vlak voor de boeg.
+## De baan is zo gekozen dat de camera de hele weg tussen de bomen door vrij zicht op de brug heeft (gemeten). Een paar
+## tientallen meters ernaast staat er een bosje voor. Nieuwe bomen of een andere baan: kijk de hele vaart na.
+## koers en camera zijn kompasrichtingen (graden), camera is vanaf de boot gezien. draai schuift de boot naar rechts in
+## beeld (min is links), zwaai is hoeveel graden de camera langzaam heen en weer gaat.
+const VAART := {"koers": 258.0, "start": Vector3(-66, 0, -420), "lengte": 205.0, "zwaai": 1.0,
+	"camera": 15.0, "draai": -7.0, "beeldhoek": 25.0, "afstand": 23.4, "mik": 3.6, "oog": 2.2}
 ## Vaste vaart waarmee het menu de computer meet. Niet veranderen: Hardware.ZWAARTE is op dit beeld geijkt.
-const MEETVAART := {"koers": 108.0, "start": Vector3(-175, 0, -75), "lengte": 375.0,
+const MEETVAART := {"koers": 108.0, "start": Vector3(-175, 0, -75), "lengte": 394.0, "zwaai": 3.0,
 	"camera": 54.0, "draai": 0.0, "beeldhoek": 42.0, "afstand": 11.7, "mik": 2.74, "oog": 1.19}
 var _vaart: Dictionary = VAART
 var env := EnvState.new()
@@ -284,21 +287,23 @@ func advance(dt: float) -> void:
 		phys.r = 0.0
 		phys.step(trim, env, lake, STEP)
 		env.sim_time += STEP
-	if phys.pos.x - start.x >= lengte or lake.land_sdf(phys.pos.x, phys.pos.z) > -25.0:
+	var ver := (phys.pos - start).dot(phys.get_forward_xz())
+	if ver >= lengte or lake.land_sdf(phys.pos.x, phys.pos.z) > -25.0:
 		phys.pos.x = start.x
 		phys.pos.z = start.z
+		ver = 0.0
 		water.clear_wake()
 	var t := env.sim_time
-	opacity = smoothstep(0.0, 2.5, lengte - (phys.pos.x - start.x))
+	opacity = smoothstep(0.0, 2.5, lengte - ver)
 	if t > 2.0:
-		opacity *= smoothstep(0.0, 2.5, phys.pos.x - start.x)
+		opacity *= smoothstep(0.0, 2.5, ver)
 	boat.group.transform = phys.get_boat_transform()
 	light.update(dt, env, water, 1)
 	builder.set_sun_direction(light.direction)
 	builder.pose_boat_fsi(boat.parts, phys, t, false, false)
 	sun.look_at_from_position(phys.pos + light.direction * 40, phys.pos, Vector3.UP)
 	# De camera vaart aan lij mee, schuin voor de boeg. De boeg wijst naar schermlinks.
-	var a := deg_to_rad(float(_vaart["camera"]) + 3.0 * sin(t * 0.115))
+	var a := deg_to_rad(float(_vaart["camera"]) + float(_vaart["zwaai"]) * sin(t * 0.115))
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var distance := (float(_vaart["afstand"]) + 0.45 * cos(t * 0.17)) * maxf(1.0, 0.94 / aspect)
 	var target := Vector3(phys.pos.x, _vaart["mik"], phys.pos.z)
