@@ -278,7 +278,7 @@ func toon(dt: float) -> void:
 			"fa": wind.dot(vooruit) - float(s["u"]), "fr": wind.dot(rechts) + float(s["v"])}, true)
 		var ver := g.position.distance_to(cam)
 		var bouwer := _bouwer(id)
-		bouwer.update_wrik(v["parts"], s["wrikstand"], 1.0, s["rudder"], dt)
+		bouwer.update_wrik(v["parts"], s["wrikstand"], -1.0 if float(s["u"]) < -0.1 else 1.0, s["rudder"], dt)
 		bouwer.pose_boat(v["parts"], st, _t + id % 7, ver < ZEIL_BEWEEGT)
 		v["parts"]["main"]["node"].visible = float(s["main_hoist"]) > 0.3
 		v["parts"]["jib"]["node"].visible = float(s["jib_hoist"]) > 0.3

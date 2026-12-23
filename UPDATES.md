@@ -55,6 +55,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Achteruit wrikken gaat net zo hard als vooruit (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Bugfix (varen)
+- **Wat is er veranderd:**
+  - Achteruit wrikken (S) had maar 60 N en vooruit 110 N. Met 7 m/s wind van achteren kwam je in 20 s maar 1 meter weg. Nu is achteruit even sterk als vooruit. Dat is een vereenvoudiging: in het echt gaat het stroever.
+  - Achteruit stuur je nu zoals met het roer in achteruit: de boeg gaat de andere kant op dan bij vooruit wrikken.
+  - Controller: LT is achteruit wrikken, net als bij de RIB. RB werkt ook nog.
+  - Afduwen (extra kracht als je ergens tegenaan ligt) werkt nu ook tegen de oever.
+  - De riem staat bij achteruit andersom schuin, zodat je ziet dat hij de boot naar achteren duwt.
+  - Strijk je beide zeilen terwijl je los bent, dan zegt een tip met welke knoppen je wrikt.
+- **Gewijzigde bestanden:** `scripts/core/boat_physics.gd`, `scripts/main.gd`, `scripts/render/boat_builder.gd`, `scripts/gameplay/vloot_haven.gd`, `scripts/net/net_spel.gd`, `scripts/input/pad.gd`, `pad_lagen.gd`, `wiel_bladen.gd`, `tests/test_wrikken.gd`, `tests/test_actiewiel.gd`
+- **Getest:** `test_wrikken`, `test_vastzitten`, `test_actiewiel`, `test_pad`, `test_sail`, `test_vloot`, `test_helling`, `test_route`, `test_net_voet`, `test_strijken`, `test_boxpalen`, `test_vlet_dek`, `test_rekendraad`, `test_wachtschip`, `test_menu` groen. **Niet** met een echte controller of met het oog bekeken.
+- **Let op voor teamgenoten:** bij samen zeilen zie je bij een ander de riem omdraaien zodra die achteruit vaart, want de wrikrichting zit niet in de stand van de boot.
+
 ### 2026-12-23 — Echte opnames in plaats van gemaakte geluiden (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (geluid)

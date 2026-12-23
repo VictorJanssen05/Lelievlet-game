@@ -1638,18 +1638,18 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 	# weer; de stuwkracht valt weg als de boot zo snel gaat als het blad kan zwaaien (~1,5 m/s:
 	# een slag van ~0,9 Hz, zo snel zwaait het blad dwars door het water). Eén volwassene haalt aan zo'n riem ~110 N in stilstand. Met het roer stuur je de riem
 	# mee: zijwaartse component op de spiegel.
-	# Achteruit (wrik < 0): met de riem strijken geeft minder. Lig je ergens tegenaan, dan duwt de bemanning af op de
-	# steiger, de paal of de andere boot: twee man samen ~280 N, tot je er goed los van bent.
+	# Achteruit (wrik < 0): het blad staat andersom schuin en duwt het water naar voren, met dezelfde kracht als vooruit
+	# (vereenvoudiging: in het echt gaat het wat stroever). Schuin trekt de riem de spiegel de andere kant op dan
+	# vooruit: de boot stuurt achteruit zoals met het roer. Lig je ergens tegenaan, dan duwt de bemanning af op de
+	# steiger, de paal, de wal of de andere boot: twee man samen ~280 N, tot je er goed los van bent.
 	var wrik := clampf(float(input.get("wrik", 0.0)), -1.0, 1.0)
-	afduw_t = AFDUW_NA if in_contact else maxf(0.0, afduw_t - dt)
+	afduw_t = AFDUW_NA if in_contact or on_land else maxf(0.0, afduw_t - dt)
 	wrik_kracht = 0.0
 	if wrik != 0.0 and in_water > 0.0:
-		var t_wrik := 110.0 * wrik * clampf(1.0 - u / 1.5, 0.0, 1.2)
-		if wrik < 0.0:
-			t_wrik = (AFDUW_N if afduw_t > 0.0 else 60.0) * wrik * clampf(1.0 + u / 0.8, 0.0, 1.0)
+		var t_wrik := (AFDUW_N if wrik < 0.0 and afduw_t > 0.0 else 110.0) * wrik * clampf(1.0 - signf(wrik) * u / 1.5, 0.0, 1.2)
 		var stuur := clampf(float(input.get("rudder", 0.0)), -1.0, 1.0) * 0.8   # riem tot ~45 graden schuin
 		var f_fwd_w := t_wrik * cos(stuur)
-		var f_lat_w := absf(t_wrik) * sin(stuur)   # zelfde draairichting als het roer (tests/test_wrikken.gd)
+		var f_lat_w := t_wrik * sin(stuur)   # zelfde draairichting als het roer (tests/test_wrikken.gd)
 		fx_tot += f_fwd_w
 		fy_tot += f_lat_w
 		n_tot += wrik_x * f_lat_w
