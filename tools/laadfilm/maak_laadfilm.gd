@@ -211,7 +211,7 @@ func _vaar(dt: float, los := true) -> void:
 	_volg += _vaart * dt + (_held.pos2() - _volg) * dt / 4.0
 	var vletten := wb.ai_boats
 	wb.ai_boats = vletten + _schouwen      # ook de schouwen maken golven
-	_main._update_boat_waves(dt, _held.phys.pos, false, null)
+	_main._update_boat_waves(_held.phys.pos, false, null)
 	wb.ai_boats = vletten
 	var schroef: Schroefwater = _main.water_sys.schroefwater
 	schroef.bronnen = SchroefBronnen.van(_main)

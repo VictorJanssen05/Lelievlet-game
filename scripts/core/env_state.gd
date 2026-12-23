@@ -50,8 +50,12 @@ var _s_dz := PackedFloat32Array()
 var _s_k := PackedFloat32Array()
 var _s_w := PackedFloat32Array()
 var _s_ph := PackedFloat32Array()
-var _s_wd := PackedFloat32Array()      # sqrt van het richtingsgewicht
-var _s_fi := PackedInt32Array()        # band van de component
+var _s_kx := PackedFloat32Array()      # k dx
+var _s_kz := PackedFloat32Array()
+var _s_ux := PackedFloat32Array()      # uitwijking opzij per m hoogte: dx coth(k h), in ondiep water zijn de rondjes plat
+var _s_uz := PackedFloat32Array()
+var spec_tab := PackedFloat32Array()   # GolfVeld.tabel
+var spec_tp := Vector2(0.5, 1.5)       # eerste en laatste Tp in de tabel
 
 var _rng_seed: int = 1337
 
@@ -191,28 +195,95 @@ func _bouw_spectrum(tp_bereik: Vector2) -> void:
 	spec_df = sp["df"]
 	var comp: Array = sp["comp"]
 	var n := comp.size()
-	for arr in [_s_dx, _s_dz, _s_k, _s_w, _s_ph, _s_wd]:
+	for arr: PackedFloat32Array in [_s_dx, _s_dz, _s_k, _s_w, _s_ph, _s_kx, _s_kz, _s_ux, _s_uz]:
 		arr.resize(n)
-	_s_fi.resize(n)
 	for c in range(n):
 		var d: Dictionary = comp[c]
-		_s_dx[c] = d["dx"]; _s_dz[c] = d["dz"]; _s_k[c] = d["k"]; _s_w[c] = d["w"]
-		_s_ph[c] = d["ph"]; _s_wd[c] = d["wd"]; _s_fi[c] = d["fi"]
+		_s_dx[c] = d["dx"]; _s_dz[c] = d["dz"]; _s_k[c] = d["k"]; _s_w[c] = d["w"]; _s_ph[c] = d["ph"]
+		_s_kx[c] = _s_k[c] * _s_dx[c]; _s_kz[c] = _s_k[c] * _s_dz[c]
+		var plat := 1.0 / tanh(_s_k[c] * GolfVeld.DIEPTE_PLAS)
+		_s_ux[c] = _s_dx[c] * plat; _s_uz[c] = _s_dz[c] * plat
+	spec_tp = Vector2(tp_bereik.x, maxf(tp_bereik.y, tp_bereik.x + 0.01))
+	spec_tab = GolfVeld.tabel(spec_tp.x, spec_tp.y, spec_f, spec_df, _s_k)
 	waves.clear()
 	_w_count = 0
 	spec_on = true
 
 
-## Amplitudes per band op (x, z); leeg als het daar vlak is. Elke vraag krijgt zijn eigen lijst: op de server rekenen
-## meer kernen tegelijk met dezelfde EnvState, en een gedeelde lijst geeft een boot dan de golven van een ander.
+## De golven op (x, z): amplitude per frequentie, dan de scherpte van de toppen en de opzet (zo blijft het water gemiddeld op 0).
+## Leeg als het daar vlak is. Elke vraag krijgt zijn eigen lijst: op de server rekenen meer kernen tegelijk met dezelfde
+## EnvState, en een gedeelde lijst geeft een boot dan de golven van een ander.
 func _spec_amps(x: float, z: float) -> PackedFloat32Array:
 	var uit := PackedFloat32Array()
 	var g: Vector2 = golf_at_cb.call(x, z)
-	if g.x <= 1e-3:
+	var hs := g.x
+	if hs <= 1e-3:
 		return uit
-	uit.resize(GolfVeld.NF)
-	GolfVeld.amplitudes(g.x, g.y, spec_f, spec_df, uit)
+	uit.resize(GolfVeld.NF + 2)
+	var r := clampf((g.y - spec_tp.x) / (spec_tp.y - spec_tp.x), 0.0, 0.99999) * (GolfVeld.TP_N - 1)
+	var o := int(r) * GolfVeld.RIJ
+	r -= int(r)
+	for i in GolfVeld.NF:
+		uit[i] = hs * lerpf(spec_tab[o + i], spec_tab[o + i + GolfVeld.RIJ], r)
+	o += GolfVeld.NF
+	var lam := minf(1.0, GolfVeld.SCHERP / (hs * lerpf(spec_tab[o], spec_tab[o + GolfVeld.RIJ], r)))
+	uit[GolfVeld.NF] = lam
+	uit[GolfVeld.NF + 1] = lam * hs * hs * lerpf(spec_tab[o + 1], spec_tab[o + 1 + GolfVeld.RIJ], r)
 	return uit
+
+
+## Rustplek van het waterdeeltje dat nu op (x, z) ligt, tot op ongeveer 1 cm. De rest vangt _spec_hoogte op.
+func _spec_rust(amp: PackedFloat32Array, x: float, z: float, t: float) -> Vector2:
+	var dx := 0.0
+	var dz := 0.0
+	var c := 0
+	var klein := 0.0
+	for i in GolfVeld.NF:
+		klein = maxf(klein, amp[i])
+	klein *= 0.12
+	for i in GolfVeld.NF:
+		var a := amp[i]
+		if a < klein:      # de kleinste golfjes doen er voor de plek niet toe
+			c += GolfVeld.ND
+			continue
+		for _j in GolfVeld.ND:
+			var s := a * sin(_s_kx[c] * x + _s_kz[c] * z - _s_w[c] * t + _s_ph[c])
+			dx += s * _s_ux[c]
+			dz += s * _s_uz[c]
+			c += 1
+	return Vector2(x + amp[GolfVeld.NF] * dx, z + amp[GolfVeld.NF] * dz)
+
+
+## Waterhoogte op (x, z). diep: zoveel m onder water, waar de druk van een golf met exp(-k d) is afgenomen.
+func _spec_hoogte(x: float, z: float, t: float, diep: float) -> float:
+	var amp := _spec_amps(x, z)
+	if amp.is_empty():
+		return 0.0
+	var p := _spec_rust(amp, x, z, t)
+	var lam := amp[GolfVeld.NF]
+	var eta := 0.0
+	var dx := 0.0
+	var dz := 0.0
+	var hx := 0.0
+	var hz := 0.0
+	var c := 0
+	for i in GolfVeld.NF:
+		var a := amp[i]
+		if a < 1e-5:
+			c += GolfVeld.ND
+			continue
+		var demp := exp(-_s_k[c] * diep) if diep > 0.0 else 1.0
+		for _j in GolfVeld.ND:
+			var ph := _s_kx[c] * p.x + _s_kz[c] * p.y - _s_w[c] * t + _s_ph[c]
+			var s := a * sin(ph)
+			eta += demp * a * cos(ph)
+			dx += s * _s_ux[c]
+			dz += s * _s_uz[c]
+			hx -= demp * s * _s_kx[c]
+			hz -= demp * s * _s_kz[c]
+			c += 1
+	# het deeltje van p ligt nu op p - lam d; het laatste stukje naar (x, z) gaat over de helling
+	return amp[GolfVeld.NF + 1] + eta + hx * (x - p.x + lam * dx) + hz * (z - p.y + lam * dz)
 
 
 ## Neemt een kant-en-klare lijst golven over (dx, dz, k, a, w, q, ph), zoals de woeste golven.
@@ -230,7 +301,7 @@ func _zet_golven(lijst: Array) -> void:
 
 func gerstner(x: float, z: float, t: float) -> Vector3:
 	if spec_on:
-		return Vector3(0.0, water_height(x, z, t), 0.0)
+		return _spec_deeltje(x, z, t)
 	var dx := 0.0
 	var dy := 0.0
 	var dz := 0.0
@@ -248,15 +319,38 @@ func gerstner(x: float, z: float, t: float) -> Vector3:
 	return Vector3(dx, dy, dz)
 
 
+## Verplaatsing van het waterdeeltje dat in rust op (x, z) ligt, precies zoals de shader het tekent.
+func _spec_deeltje(x: float, z: float, t: float) -> Vector3:
+	var amp := _spec_amps(x, z)
+	if amp.is_empty():
+		return Vector3.ZERO
+	var d := Vector3(0.0, amp[GolfVeld.NF + 1], 0.0)
+	var lam := amp[GolfVeld.NF]
+	for c in _s_k.size():
+		var a := amp[c / GolfVeld.ND]
+		var ph := _s_kx[c] * x + _s_kz[c] * z - _s_w[c] * t + _s_ph[c]
+		d += Vector3(-lam * a * _s_ux[c] * sin(ph), a * cos(ph), -lam * a * _s_uz[c] * sin(ph))
+	return d
+
+
+## Alles wat shaders/plasgolven.gdshaderinc nodig heeft om hetzelfde te tekenen.
+func zet_golf_shader(m: ShaderMaterial) -> void:
+	var a: Array[Vector4] = []
+	var b: Array[Vector3] = []
+	for c in _s_k.size():
+		a.append(Vector4(_s_kx[c], _s_kz[c], _s_w[c], _s_ph[c]))
+		b.append(Vector3(_s_ux[c], _s_uz[c], _s_k[c]))
+	var img := Image.create_from_data(GolfVeld.RIJ / 4, GolfVeld.TP_N, false, Image.FORMAT_RGBAF, spec_tab.to_byte_array())
+	m.set_shader_parameter("u_golf", a)
+	m.set_shader_parameter("u_golf2", b)
+	m.set_shader_parameter("u_golf_tab", ImageTexture.create_from_image(img))
+	m.set_shader_parameter("u_golf_tp", Vector3(spec_tp.x, spec_tp.y, GolfVeld.TP_N))
+	m.set_shader_parameter("u_kop", GolfVeld.schuimgrens(wind_speed))
+
+
 func water_height(x: float, z: float, t: float) -> float:
 	if spec_on:
-		var amp := _spec_amps(x, z)
-		if amp.is_empty():
-			return 0.0
-		var eta := 0.0
-		for c in range(_s_k.size()):
-			eta += amp[_s_fi[c]] * _s_wd[c] * sin(_s_k[c] * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c])
-		return eta
+		return _spec_hoogte(x, z, t, 0.0)
 	var sc := 1.0
 	if amp_scale_cb.is_valid():
 		sc = float(amp_scale_cb.call(x, z))
@@ -283,14 +377,7 @@ func water_height(x: float, z: float, t: float) -> float:
 ## Golfhoogte zoals een romp hem op diepte d (m) voelt: de druk van een golf neemt af met exp(-k d) (Smith).
 func golfdruk(x: float, z: float, d: float, t: float) -> float:
 	if spec_on:
-		var amp := _spec_amps(x, z)
-		if amp.is_empty():
-			return 0.0
-		var eta := 0.0
-		for c in range(_s_k.size()):
-			var k := _s_k[c]
-			eta += amp[_s_fi[c]] * _s_wd[c] * exp(-k * d) * sin(k * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c])
-		return eta
+		return _spec_hoogte(x, z, t, d)
 	return water_height(x, z, t)
 
 
@@ -302,13 +389,22 @@ func wave_orbital_vel(x: float, z: float, y: float, t: float) -> Vector3:
 		if amp.is_empty():
 			return Vector3.ZERO
 		var ys := clampf(y, -4.0, 0.0)
+		var p := _spec_rust(amp, x, z, t)
 		var ox := 0.0; var oy := 0.0; var oz := 0.0
-		for c in range(_s_k.size()):
-			var ph := _s_k[c] * (_s_dx[c] * x + _s_dz[c] * z) - _s_w[c] * t + _s_ph[c]
-			var av := _s_w[c] * amp[_s_fi[c]] * _s_wd[c] * exp(_s_k[c] * ys)
-			ox += av * sin(ph) * _s_dx[c]
-			oz += av * sin(ph) * _s_dz[c]
-			oy -= av * cos(ph)
+		var c := 0
+		for i in GolfVeld.NF:
+			var a := amp[i]
+			if a < 1e-5:
+				c += GolfVeld.ND
+				continue
+			var av := a * _s_w[c] * exp(_s_k[c] * ys)
+			for _j in GolfVeld.ND:
+				var ph := _s_kx[c] * p.x + _s_kz[c] * p.y - _s_w[c] * t + _s_ph[c]
+				var h := av * cos(ph)
+				ox += h * _s_ux[c]
+				oz += h * _s_uz[c]
+				oy += av * sin(ph)
+				c += 1
 		return Vector3(ox, oy, oz)
 	var sc := 1.0
 	if amp_scale_cb.is_valid():

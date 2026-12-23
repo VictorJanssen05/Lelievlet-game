@@ -283,7 +283,9 @@ void fragment() {
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
-		float bow = smoothstep(0.24, 0.40, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
+		// The height field stops at 30 degrees (0.58), so only its steepest crests turn white, with a ragged edge.
+		float rafels = 0.6 * vns(wp * 5.0) + 0.4 * vns(wp * 14.0 + 7.0);
+		float bow = smoothstep(0.40, 0.62, length(bwg) + 0.30 * (rafels - 0.5)) * smoothstep(0.0, 0.05, ship_h);
 		foam_w = bow * 0.58;
 		vec2 wg = vns_d(wp * 2.6 - wl * u_time * 1.4).yz * 0.28 + vns_d(wp * 5.8 + vec2(u_time * 1.1, -u_time * 0.9)).yz * 0.16;
 		rp += wg * bow * 1.3;

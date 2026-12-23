@@ -5,13 +5,6 @@ varying vec3 sun_part;
 uniform float u_time = 0.0;
 uniform vec4 u_waves[8];
 uniform vec3 u_waves2[8];
-// Windgolven van de plas (scripts/core/golf_veld.gd, zelfde som als EnvState.water_height): 64 componenten
-// (16 banden x 4 richtingen), amplitudes per punt uit Hs (u_amp.b) en Tp (u_amp.a) met de JONSWAP-vorm.
-uniform bool u_spec_on = false;
-uniform vec4 u_sw[64];      // dx, dz, k, w
-uniform vec4 u_sw2[64];     // fase, sqrt(richtingsgewicht), band, 0
-uniform vec4 u_sband[16];   // f (Hz), df (Hz), 0, 0
-uniform float u_gamma = 3.3;
 uniform vec3 u_inner = vec3(0.0, 0.0, 150.0);
 uniform float u_outer = 0.0;
 #include "res://shaders/route/route_water.gdshaderinc"
@@ -47,6 +40,7 @@ varying float v_crest;
 varying float v_sdf;
 varying float v_boat_h;
 varying vec2 v_amp;
+varying vec2 v_rust;        // plek van het waterdeeltje zonder golven
 
 
 float hsh(vec2 p) {   // zonder sin(): die gaf door afronding harde blokken
@@ -66,52 +60,7 @@ float vns(vec2 p) {
 	return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
 }
 
-// Som van het golfveld op p bij de lokale Hs, Tp: geeft (dEta/dx, dEta/dz, eta, crest).
-// fade_d > 0: korte golven vervagen ver van de camera (tegen flikkeren), zoals de 8-golvenversie.
-vec4 spec_sum(vec2 p, vec2 hstp, float fade_d) {
-	if (hstp.x <= 0.001 || hstp.y <= 0.0) {
-		return vec4(0.0);
-	}
-	float fp = 1.0 / hstp.y;
-	float lg = log(u_gamma);
-	float sb[16];
-	float tot = 0.0;
-	for (int i = 0; i < 16; i++) {
-		float f = u_sband[i].x;
-		float sig = f <= fp ? 0.07 : 0.09;
-		float r = exp(-(f - fp) * (f - fp) / (2.0 * sig * sig * fp * fp));
-		float q = fp / f;
-		float sv = u_sband[i].z * exp(lg * r - 1.25 * q * q * q * q);   // z = f^-5 df
-		sb[i] = sv;
-		tot += sv;
-	}
-	float sc = (hstp.x * 0.25) * (hstp.x * 0.25) / max(tot, 1e-12);
-	for (int i = 0; i < 16; i++) {
-		sb[i] = sqrt(2.0 * sb[i] * sc);
-	}
-	vec4 o = vec4(0.0);
-	for (int c = 0; c < 64; c++) {
-		vec4 W = u_sw[c];
-		// sorted long to short: from here on every wave has faded to nothing at this distance
-		if (fade_d * W.z > 163.36) {   // 26 * 2 pi
-			break;
-		}
-		vec4 W2 = u_sw2[c];
-		float a = sb[int(W2.z)] * W2.y;
-		if (fade_d > 0.0) {
-			float L = 6.2831853 / max(W.z, 0.01);
-			a *= 1.0 - smoothstep(L * 10.0, L * 26.0, fade_d);
-		}
-		float ph = W.z * (W.x * p.x + W.y * p.y) - W.w * u_time + W2.x;
-		float sn = sin(ph);
-		float cs = cos(ph);
-		o.xy += vec2(W.x, W.y) * (W.z * a * cs);
-		o.z += a * sn;
-		o.w += a * sn * W.z;
-	}
-	return o;
-}
-
+#include "res://shaders/plasgolven.gdshaderinc"
 #include "res://shaders/bootgolven.gdshaderinc"
 #include "res://shaders/schroefwater.gdshaderinc"
 
@@ -175,10 +124,11 @@ void vertex() {
 	float crest = 0.0;
 	if (u_spec_on) {
 		if (fade > 0.0) {
-			vec4 o = spec_sum(p.xz, amp4.ba, max(dist, 0.001));
-			disp.y = o.z * fade;
-			n -= vec3(o.x, 0.0, o.y) * fade;
-			crest = o.w * fade;
+			float omslag;
+			float spreid;
+			disp = plasgolf(p.xz, amp4.ba, dist, n, omslag, spreid, crest) * fade;
+			n = mix(vec3(0.0, 1.0, 0.0), n, fade);
+			crest *= fade;
 		}
 	} else if (fade > 0.0) {
 		for (int i = 0; i < 8; i++) {
@@ -194,6 +144,7 @@ void vertex() {
 			crest += a * s * W.z;
 		}
 	}
+	v_rust = p.xz;
 	p += disp;
 	float bh = 0.0;
 
@@ -215,10 +166,18 @@ void vertex() {
 // Per-pixel lake data and wave normal. The outer water mesh has triangles of tens of metres, so the
 // per-vertex varyings (sdf, shelter, Gerstner normal) were smeared there and the near-camera square
 // looked different from the rest of the lake. Same waves as the vertex stage, without its edge fade.
-vec4 wave_normal_px(vec2 p, float sdf, float amp_r, float dist) {
+// p: where the water lies without waves. kop: above 0 a crest turns over and is white (m/m, plasgolven.gdshaderinc).
+vec4 wave_normal_px(vec2 p, float sdf, vec4 amp4, float dist, out float kop) {
+	kop = -1.0;
+	float amp_r = amp4.r;
 	if (u_spec_on) {
-		vec4 o = spec_sum(p, lees_amp(p).ba, max(dist, 0.001));
-		return vec4(-o.x, 1.0, -o.y, o.w);
+		vec3 sn;
+		float omslag;
+		float spreid;
+		float top;
+		plasgolf(p, amp4.ba, dist, sn, omslag, spreid, top);
+		kop = 1.0 - spreid * u_kop - omslag;
+		return vec4(sn, top);
 	}
 	float shore = clamp(-sdf / 14.0, 0.15, 1.0) * max(amp_r, 0.15);
 	vec3 n = vec3(0.0, 1.0, 0.0);
@@ -267,7 +226,9 @@ void fragment() {
 	vec3 V = normalize(cam_pos - v_world);
 	float dist = length(cam_pos - v_world);
 	float sdf_px = lees_sdf(v_world.xz);
-	vec4 wn = wave_normal_px(v_world.xz, sdf_px, lees_amp(v_world.xz).r, length(v_world.xz - cam_pos.xz));
+	vec4 amp_px = lees_amp(v_rust);
+	float kop;
+	vec4 wn = wave_normal_px(v_rust, sdf_px, amp_px, length(v_world.xz - cam_pos.xz), kop);
 	vec3 remote_wave = bw_remote(v_world.xz);
 	float arms = bw_arms(v_world.xz);
 	vec2 bwg = bw_grad(v_world.xz) + remote_wave.yz;
@@ -276,19 +237,11 @@ void fragment() {
 	vec3 n_px = wn.xyz + vec3(-bwg.x, 0.0, -bwg.y);
 	float crest_px = wn.w + max(v_boat_h, 0.0) * 1.6;
 	float g = gust(v_world.xz);
-	float wind_f = clamp(u_wind_spd / 7.0, 0.15, 1.6);
 
 	vec2 wl = wind_at(v_world.xz);
 	float wa = atan(wl.y, wl.x);
-	vec2 wp2 = vec2(dot(v_world.xz, wl), dot(v_world.xz, vec2(-wl.y, wl.x)));
-	float streak = 0.75 + 0.5 * vns(vec2(wp2.x / 90.0 - u_time * 0.05, wp2.y / 7.0));
-	float detail = (1.0 - smoothstep(25.0, 420.0, dist)) * wind_f * smoothstep(0.35, 1.05, g) * (0.6 + 0.9 * smoothstep(0.95, 1.35, g)) * streak;
-	vec2 rp = vec2(0.0);
-	if (detail > 0.0005 || dist < 80.0) {   // further away the ripples have no strength left
-		rp = ripple(v_world.xz, u_time, wa)
-			+ ripple(v_world.xz * 0.47 + 13.0, u_time * 0.7, wa + 0.12) * 0.8
-			+ ripple(v_world.xz * 1.9 + 7.0, u_time * 1.35, wa - 0.1) * 0.45;
-	}
+	float detail = 1.0 - smoothstep(60.0, 420.0, dist);
+	vec2 rp = rimpels(v_world.xz, dist) * smoothstep(0.3, 0.9, g);      // g: vlagen, en luwte onder de wal
 
 	float foam_w = 0.0;
 	// Schroefwater, en het gladde spoor achter een zeilboot: uit de kaart van scripts/render/schroefwater.gd.
@@ -297,9 +250,11 @@ void fragment() {
 	vec2 wp = v_world.xz;
 	if (length(wp - u_boat.xy) < 80.0) {
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
-		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
+		// (slope 0.44 to 0.58). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
-		float bow = smoothstep(0.24, 0.40, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
+		// The height field stops at 30 degrees (0.58), so only its steepest crests turn white, with a ragged edge.
+		float rafels = 0.6 * vns(wp * 5.0) + 0.4 * vns(wp * 14.0 + 7.0);
+		float bow = smoothstep(0.40, 0.62, length(bwg) + 0.30 * (rafels - 0.5)) * smoothstep(0.0, 0.05, ship_h);
 		foam_w = bow * 0.58;
 		if (bow > 0.0) {
 			rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
@@ -371,7 +326,11 @@ void fragment() {
 	float fn3 = vns(wp * 9.5 + vec2(u_time * 0.45, u_time * 0.2));
 	float lace = fn1 * 0.55 + fn2 * 0.30 + fn3 * 0.15;
 	float shore_foam = smoothstep(-3.6, -0.25, sdf_px) * smoothstep(0.42, 0.74, lace + 0.14 * sin(u_time * 1.5 + sdf_px * 2.2));
-	float whitecap = smoothstep(0.28, 0.55, crest_px) * smoothstep(0.48, 0.76, lace) * smoothstep(6.5, 11.0, u_wind_spd) * 0.65;
+	// rafelige kopjes: de rand volgt fijne ruis, en de schuimsliert ligt langs de top (dwars op de wind)
+	float sliert = vns(vec2(dot(wp, wl) * 7.0, dot(wp, vec2(-wl.y, wl.x)) * 2.2));
+	float rafel = 0.45 * sliert + 0.30 * fn2 + 0.25 * vns(wp * 19.0);
+	float whitecap = smoothstep(-0.05, 0.05, kop - (rafel - 0.40) * 0.22) * smoothstep(0.28, 0.60, rafel) * 0.8
+		* smoothstep(0.04, 0.09, amp_px.b);
 	float wake_foam = foam_w * smoothstep(0.26, 0.62, lace + foam_w * 0.22);
 	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), max(whitecap, sw_schuim(wp, sw.r, u_time, dist) * 0.9)), 0.0, 0.9);
 	// Warm golden-lit foam crest with cool indigo shadow depth

@@ -1,121 +1,102 @@
 class_name BoatWaves
 extends Node
-## Boat waves: the Kelvin wake, bow and stern waves and the rings of a turn, from linear water-wave
-## theory (Havelock; Cauchy-Poisson). A hull presses on the water with its weight, p = rho g d. That
-## press is split into SOURCES Gaussian sources along the hull, weighted by its underwater side profile.
-## Every EMIT_DT seconds each source leaves a press V dt on its track; the field is the sum of the
-## tabulated impulse response T(r, age) of all presses of the last 20 s
-## (shaders/bootgolven_sim.gdshader, table from tools/build_wave_green.py).
-##
-## Slot 0 is the player's boat, slots 1.. the nearest other boats. This field is only DRAWN. What hulls feel
-## of each other's waves is summed on the CPU, on the fixed clock, from the same table
-## (scripts/physics/golf_sporen.gd), so graphics settings never touch the physics.
+## De golven achter de boten, zoals ze GETEKEND worden: een hoogtekaart (m) rond de camera, op de videokaart uitgerekend
+## (shaders/kielzog.gdshader). Achter elke boot ligt het patroon dat bij zijn vaart hoort, langs de baan die hij echt voer.
+## Slot 0 is de boot van de speler, de rest zijn de dichtstbijzijnde andere boten. Wat boten van elkaars golven voelen rekent
+## GolfSporen uit, met dezelfde som (Kielzog) op de vaste klok, dus beeldinstellingen veranderen niets aan de natuurkunde.
 
-const SOURCES := 7
 const SLOTS := 4
-const EMIT_DT := 0.2            # s between presses; converged within 2 % against 0.05 s (Python check)
-const GREEN_BIN := "res://data/bootgolf_spits.bin"
-const GREEN_JSON := "res://data/bootgolf_spits.json"
-const RHO_W := 1000.0
-const PROFILE_TAU := 2.0        # s, the hull profile is averaged over passing wind waves
+const PUNTEN := 100             # per boot, ook in de shader
+const STAP := 0.6               # m tussen twee punten van de baan; grover hapert zichtbaar in een bocht
+const SPRONG := 8.0             # m in één beeld: de boot is verplaatst
+const TEXEL := 0.145            # m
 
 var on := false
-var n_grid := 192
+var n_grid := 384
 var size_m := 56.0
 var origin := Vector2.ZERO
-var keep := 100                 # presses kept per source (tau_max / EMIT_DT)
-var tab := Vector4(60.0, 20.0, 384.0, 256.0)
-var footprint_a := 0.45
-var depth := 2.0
 var draw_others := true
 var tempo := 0.0                 # s tussen twee keer tekenen van het golfveld (0 = elke frame)
 var _t_veld := -1.0
+var _t := -1.0
 
 var _vp: SubViewport
 var _mat: ShaderMaterial
-var _track_img: Image
-var _track_tex: ImageTexture
-var _ring := 0
-var _rib_vorig := {}             # slot -> vorig drukpunt van een RIB (x, z, m³)
-var _rib_t := {}                 # slot -> tijd daarvan
-var _t_emit := -1.0
-var _slot_id: Array = []         # boat id per slot, "" = free
-var _slot_press: Array = []      # Array[Vector3] per slot: current sources (x, z, V)
-## Een stilliggende romp drukt een kuil die hij zelf vult; die laten we weg (u_now). Glijdt een planerende boot over het water, dan
-## krijgt die kuil geen tijd om te ontstaan en zou weglaten juist een bult geven. Per slot: welk deel van de kuil er is.
-var _kuil_deel := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
-const KUIL_V := {"baldur": [3.0, 8.0]}      # m/s: tot hier helemaal, vanaf hier niet meer
-var _now := PackedVector4Array()
-var _profile := PackedFloat32Array()
-var _profile_x := PackedFloat32Array()
+var _slots: Array = [null, null, null, null]      # Slot of null
 
 
-## n: texels per side of the drawn field (0 = not drawn). Size in metres follows so a texel stays
-## ~0.29 m: the shortest divergent waves at 3-5 knots are ~1-2 m long. others: draw other boats' waves.
+class Slot extends RefCounted:
+	var id := ""
+	var soort := "vlet"
+	var stap := STAP
+	var p := Vector2.ZERO
+	var r := Vector2.RIGHT      # vaarrichting en vaart zonder het gewiebel van de golven
+	var v := 0.0
+	var k := 1.0
+	var punten: Array[Vector4] = []      # nieuwste eerst: plek, richting
+	var rest: Array[Vector3] = []        # vaart, tijd, sterkte
+
+	## Alsof hij al een tijd zo voer, anders moet het kielzog eerst nog groeien.
+	func begin(plek: Vector2, vaart: Vector2, sterkte: float, t: float) -> void:
+		p = plek
+		v = vaart.length()
+		k = sterkte
+		if v > 0.05:
+			r = vaart / v
+		punten.clear()
+		rest.clear()
+		for i in PUNTEN - 1 if v > 0.3 else 1:
+			punten.append(Vector4(p.x - r.x * stap * i, p.y - r.y * stap * i, r.x, r.y))
+			rest.append(Vector3(v, t - stap * i / maxf(v, 0.3), k))
+
+	func volg(plek: Vector2, vaart: Vector2, sterkte: float, t: float, dt: float) -> void:
+		p = plek
+		var snel := vaart.length()
+		v = lerpf(v, snel, 1.0 - exp(-dt / 0.5))
+		k = lerpf(k, sterkte, 1.0 - exp(-dt / 0.15))
+		if snel > 0.3:
+			r = r.lerp(vaart / snel, 1.0 - exp(-dt / 0.2)).normalized() if r.dot(vaart) > 0.0 else vaart / snel
+		if Vector2(punten[0].x, punten[0].y).distance_to(p) >= stap:
+			punten.push_front(Vector4(p.x, p.y, r.x, r.y))
+			rest.push_front(Vector3(v, t, k))
+			if punten.size() > PUNTEN - 1:
+				punten.pop_back()
+				rest.pop_back()
+
+	func baan(t: float) -> Kielzog.Baan:
+		var b := Kielzog.Baan.new()
+		b.soort = soort
+		b.punt(p, r, v, 0.0, k)
+		for i in punten.size():
+			b.punt(Vector2(punten[i].x, punten[i].y), Vector2(punten[i].z, punten[i].w), rest[i].x, t - rest[i].y, rest[i].z)
+		return b
+
+
+## n: fijnheid uit de beeldinstellingen (0 = niet tekenen); hoe hoger, hoe groter het stuk water met echte golven.
 func setup(n: int, others: bool = true) -> void:
-	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(GREEN_JSON))
-	var raw := FileAccess.get_file_as_bytes(GREEN_BIN)
-	if not (meta is Dictionary) or raw.is_empty():
-		push_warning("BoatWaves: %s ontbreekt, geen bootgolven" % GREEN_BIN)
-		return
-	var nr := int(meta["nr"])
-	var nt := int(meta["nt"])
-	if raw.size() != nr * nt * 4:
-		push_warning("BoatWaves: tabel heeft de verkeerde grootte")
-		return
-	tab = Vector4(float(meta["r_max"]), float(meta["tau_max"]), nr, nt)
-	footprint_a = float(meta["A"])
-	depth = float(meta["diepte"])
-	keep = int(ceil(tab.y / EMIT_DT))
-	n_grid = maxi(n, 0)
-	size_m = 0.29 * maxf(n_grid, 1)
 	draw_others = others
-
-	var green := ImageTexture.create_from_image(Image.create_from_data(nr, nt, false, Image.FORMAT_RF, raw))
-	# The presses (x, z, time, V dt).
-	_track_img = Image.create(SLOTS * SOURCES * keep, 1, false, Image.FORMAT_RGBAF)
-	_track_img.fill(Color(0, 0, 0, 0))
-	_track_tex = ImageTexture.create_from_image(_track_img)
-	_slot_id.resize(SLOTS)
-	_slot_id.fill("")
-	_slot_press.resize(SLOTS)
-	for s in range(SLOTS):
-		_slot_press[s] = []
-	_now.resize(SLOTS * SOURCES)
-
-	var sh: Shader = load("res://shaders/bootgolven_sim.gdshader")
+	n_grid = maxi(n, 0) * 2
+	size_m = TEXEL * maxf(n_grid, 1)
 	if n_grid > 0:
-		_mat = _make_pass(sh, green)
-		_vp = _make_viewport("BootgolvenViewport", Vector2i(n_grid, n_grid), _mat)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/kielzog.gdshader")
+		_mat.set_shader_parameter("u_tabel", Kielzog.textuur())
+		_mat.set_shader_parameter("u_rooster", Kielzog.rooster())
+		_vp = SubViewport.new()
+		_vp.name = "BootgolvenViewport"
+		_vp.size = Vector2i(n_grid, n_grid)
+		_vp.disable_3d = true
+		_vp.transparent_bg = true
+		_vp.use_hdr_2d = true
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(_vp)
+		var rect := ColorRect.new()
+		rect.size = Vector2(_vp.size)
+		rect.material = _mat
+		_vp.add_child(rect)
+	else:
+		Kielzog.laad()
 	on = true
-
-
-func _make_pass(sh: Shader, green: Texture2D) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("u_green", green)
-	m.set_shader_parameter("u_track", _track_tex)
-	m.set_shader_parameter("u_per_slot", SOURCES * keep)
-	m.set_shader_parameter("u_tab", tab)
-	m.set_shader_parameter("u_a", footprint_a)
-	m.set_shader_parameter("u_cmax", sqrt(9.81 * depth))
-	return m
-
-
-func _make_viewport(nm: String, sz: Vector2i, m: ShaderMaterial) -> SubViewport:
-	var vp := SubViewport.new()
-	vp.name = nm
-	vp.size = sz
-	vp.disable_3d = true
-	vp.transparent_bg = true
-	vp.use_hdr_2d = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(vp)
-	var rect := ColorRect.new()
-	rect.size = Vector2(sz)
-	rect.material = m
-	vp.add_child(rect)
-	return vp
 
 
 func texture() -> Texture2D:
@@ -127,246 +108,93 @@ func domain() -> Vector4:
 	return Vector4(origin.x, origin.y, size_m, size_m / float(maxi(n_grid, 1)))
 
 
-## Forget all tracks (after a reset or a jump). The next update starts every boat as if it had been
-## sailing like this for 20 s, so no ring of a suddenly appearing hull.
+## Vergeet alle banen (na een reset of een sprong).
 func clear() -> void:
-	if not on:
-		return
-	_track_img.fill(Color(0, 0, 0, 0))
-	_track_tex.update(_track_img)
-	_slot_id.fill("")
-	_t_emit = -1.0
+	_slots.fill(null)
+	_t = -1.0
 	_t_veld = -1.0
-	_rib_t.clear()
-	_profile.clear()
-
-
-## Sources of the player's hull: the 14 bins of its live underwater side profile paired into 7, averaged
-## over PROFILE_TAU so the wind waves running along the hull do not make the sources breathe. The total
-## is the boat's weight over rho g: the press a hull puts on the water is its weight. (The displaced
-## volume against the wavy surface swings +-11 % as waves pass; a hull that rides the waves radiates
-## almost nothing from that, and using it drew rings around the boat.)
-func player_sources(xf: Transform3D, hydro: HullHydrostatics, dt: float) -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	var per := int(ceil(float(hydro.LAT_BINS) / float(SOURCES)))
-	if _profile.size() != SOURCES:
-		_profile.resize(SOURCES)
-		_profile_x.resize(SOURCES)
-		_profile.fill(-1.0)
-	var k := 1.0 - exp(-maxf(dt, 0.0) / PROFILE_TAU)
-	var tot := 0.0
-	for s in range(SOURCES):
-		var a := 0.0
-		var xs := 0.0
-		for b in range(s * per, mini((s + 1) * per, hydro.LAT_BINS)):
-			a += hydro.lat_bin_area[b]
-			xs += hydro.lat_bin_xsum[b]
-		var x := xs / a if a > 1e-5 else -2.35 + 4.7 * (s + 0.5) / SOURCES
-		if _profile[s] < 0.0:
-			_profile[s] = a
-			_profile_x[s] = x
-		else:
-			_profile[s] += (a - _profile[s]) * k
-			_profile_x[s] += (x - _profile_x[s]) * k
-		tot += _profile[s]
-	if tot < 1e-4:
-		return out
-	var vol := hydro.total_mass / RHO_W
-	for s in range(SOURCES):
-		if _profile[s] < 1e-5:
-			continue
-		var w := xf * Vector3(_profile_x[s], 0.0, 0.0)
-		out.append(Vector3(w.x, w.z, vol * _profile[s] / tot))
-	return out
-
-
-## Sources of a boat seen from outside (AI boats): the same lelievlet, its weight spread along a 4.7 m
-## waterline like a Wigley hull (1 - (2x/L)^2), 0.90 m3 (boat with two scouts).
-static func generic_sources(xf: Transform3D, vol: float = 0.90, lwl: float = 4.7) -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	var tot := 0.0
-	var ws: Array[float] = []
-	for s in range(SOURCES):
-		var xo := lwl * -0.5 + lwl * (s + 1.0) / (SOURCES + 1.0)
-		var w := 1.0 - pow(2.0 * xo / lwl, 2.0)
-		ws.append(w)
-		tot += w
-	for s in range(SOURCES):
-		var xo := lwl * -0.5 + lwl * (s + 1.0) / (SOURCES + 1.0)
-		var p := xf * Vector3(xo, 0.0, 0.0)
-		out.append(Vector3(p.x, p.z, vol * ws[s] / tot))
-	return out
 
 
 func has_track(id: String) -> bool:
-	return draw_others and _slot_id.has(id)
+	return draw_others and _slots.any(func(s: Slot) -> bool: return s != null and s.id == id)
 
 
-## The press that gives waves of a realistic height (GolfSporen.naar_buiten): the same as other boats feel.
-static func _hoger(b: Dictionary) -> Array:
-	return GolfSporen.naar_buiten(str(b.get("soort", "rib" if b.get("rib", false) else "vlet")), b["press"], (b["vel"] as Vector2).length())
-
-
-## boats: [{id: String, press: Array[Vector3], vel: Vector2, rib: bool, soort: String (GolfSporen.HOGER, default
-## "vlet")}], the player first (id "self").
-## Others beyond SLOTS - 1 are dropped (pass the nearest). Once per frame, after the boats moved.
+## boats: [{id, p: Vector2, vel: Vector2, soort (zie Kielzog, standaard "vlet"), sterk (0 = los van het water)}], de speler
+## eerst (id "self"). Wat niet in de slots past valt af, dus geef de dichtstbijzijnde. Eén keer per beeld, na het verplaatsen.
 func update(t: float, center: Vector2, boats: Array) -> void:
 	if not on:
 		return
-	# Slots: keep boats that are still here, free the rest, give new boats a free slot (prefilled).
-	var dirty := false
-	var want := {}
-	boats = boats.map(func(b: Dictionary) -> Dictionary: return b.merged({"press": _hoger(b)}, true))
-	for b in boats:
-		want[str(b["id"])] = b
-	for s in range(SLOTS):
-		if _slot_id[s] != "" and not want.has(_slot_id[s]):
-			_slot_id[s] = ""
-			_fill_slot(s, [], Vector2.ZERO, t)
-			dirty = true
-	var fresh := _t_emit < 0.0 or t < _t_emit
-	if fresh:
-		_t_emit = t
-	for b in boats:
+	var terug := _t < 0.0 or t < _t
+	var dt := 0.0 if terug else t - _t
+	_t = t
+	for i in SLOTS:
+		if _slots[i] != null and not boats.any(func(b: Dictionary) -> bool: return str(b["id"]) == _slots[i].id):
+			_slots[i] = null
+	for b: Dictionary in boats:
 		var id := str(b["id"])
-		var s := _slot_id.find(id)
-		var added := s < 0
-		if s < 0:
-			s = 0 if id == "self" else _slot_id.find("", 1)
-			if s < 0:
+		var i := _slots.find_custom(func(s: Slot) -> bool: return s != null and s.id == id)
+		var s: Slot = _slots[i] if i >= 0 else null
+		var nieuw := terug or s == null
+		if s == null:
+			i = 0 if id == "self" else _slots.find(null, 1)
+			if i < 0:
 				continue
-			_slot_id[s] = id
-		var prev: Array = _slot_press[s]
-		var jumped: bool = not prev.is_empty() and not b.press.is_empty() and prev[0].distance_to(b.press[0]) > 8.0
-		if fresh or added or jumped or prev.is_empty() != b.press.is_empty():
-			dirty = true
-			_fill_slot(s, b["press"], b["vel"], t)
-			_rib_t.erase(s)
-		if b.get("rib", false) and not b.press.is_empty():
-			if not _rib_t.has(s):
-				_rib_vorig[s] = drukpunt(b.press)
-				_rib_t[s] = t
+			s = Slot.new()
+			s.id = id
+			_slots[i] = s
+		var soort := str(b.get("soort", "vlet"))
+		if nieuw or soort != s.soort or s.p.distance_to(b["p"]) > SPRONG:
+			s.soort = soort
+			s.begin(b["p"], b["vel"], float(b.get("sterk", 1.0)), t)
 		else:
-			_rib_t.erase(s)
-		_slot_press[s] = b["press"]
+			s.volg(b["p"], b["vel"], float(b.get("sterk", 1.0)), t, dt)
 
-	while t - _t_emit >= EMIT_DT:
-		_t_emit += EMIT_DT
-		for s in range(SLOTS):
-			var press: Array = _slot_press[s] if _slot_id[s] != "" else []
-			if _rib_t.has(s) and not press.is_empty():
-				# Bij 14 m/s is 0,2 s bijna drie meter. Verdeel dezelfde geïntegreerde
-				# druk over zeven tijdstippen langs de baan van het drukmiddelpunt.
-				var nu := drukpunt(press)
-				var f := clampf((_t_emit - float(_rib_t[s])) / maxf(t - float(_rib_t[s]), 0.00001), 0.0, 1.0)
-				var eind := (_rib_vorig[s] as Vector3).lerp(nu, f)
-				var snel: bool = (want[_slot_id[s]].vel as Vector2).length() * EMIT_DT > 0.9
-				if snel:
-					for j in SOURCES:
-						var c := rib_impuls(_rib_vorig[s], eind, _t_emit, j)
-						_track_img.set_pixel((s * SOURCES + j) * keep + _ring, 0, c)
-				_rib_vorig[s] = eind
-				_rib_t[s] = _t_emit
-				if snel:
-					continue
-			for j in range(SOURCES):
-				var c := Color(0, 0, 0, 0)
-				if j < press.size():
-					# Stamped with the time the positions belong to (this frame), not the grid time.
-					c = Color(press[j].x, press[j].y, t, press[j].z * EMIT_DT)
-				_track_img.set_pixel((s * SOURCES + j) * keep + _ring, 0, c)
-		_ring = (_ring + 1) % keep
-		dirty = true
-	if dirty:
-		_track_tex.update(_track_img)
-
-	var kuil := Vector4.ZERO
-	for s in range(1, SLOTS):
-		if _slot_id[s] != "":
-			kuil[s] = float(want[_slot_id[s]].get("kuil", 0.0))
-	var draw := Vector4.ZERO
-	for s in range(SLOTS):
-		var press: Array = _slot_press[s] if _slot_id[s] != "" else []
-		_kuil_deel[s] = _kuil_van(want[_slot_id[s]]) if _slot_id[s] != "" else 1.0
-		for j in range(SOURCES):
-			_now[s * SOURCES + j] = Vector4(press[j].x, press[j].y, press[j].z * _kuil_deel[s], 0.0) if j < press.size() else Vector4.ZERO
-		draw[s] = 1.0 if _slot_id[s] != "" and (s == 0 or draw_others) else 0.0
-	# The drawn field is a sum over 700 presses per boat for every texel: 30 times a second is enough for
-	# waves of a few m/s. The field lies still in the world in between (origin does not move either).
+	# 30 keer per seconde is genoeg voor golven van een paar m/s. Ertussen ligt het veld stil in de wereld.
 	var teken := tempo <= 0.0 or _t_veld < 0.0 or t < _t_veld or t - _t_veld >= tempo - 0.002
-	if teken:
-		_t_veld = t
 	if tempo > 0.0 and _vp != null:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if teken else SubViewport.UPDATE_DISABLED
-	if _mat != null and teken:
-		_mat.set_shader_parameter("u_time", t)
-		_mat.set_shader_parameter("u_now", _now)
-		var texel := size_m / float(n_grid)
-		origin = Vector2(snappedf(center.x, texel), snappedf(center.y, texel)) - Vector2(size_m, size_m) * 0.5
-		_mat.set_shader_parameter("u_dom", Vector4(origin.x, origin.y, size_m, 0.0))
-		_mat.set_shader_parameter("u_draw", draw)
-		_mat.set_shader_parameter("u_kuil", kuil)
+	if not teken:
+		return
+	_t_veld = t
+	var texel := size_m / float(maxi(n_grid, 1))
+	origin = Vector2(snappedf(center.x, texel), snappedf(center.y, texel)) - Vector2(size_m, size_m) * 0.5
+	if _mat != null:
+		_naar_shader(t)
 
 
-static func _kuil_van(b: Dictionary) -> float:
-	var grens: Array = KUIL_V.get(str(b.get("soort", "")), [])
-	return 1.0 if grens.is_empty() else 1.0 - smoothstep(grens[0], grens[1], (b["vel"] as Vector2).length())
-
-
-## The track of a boat that has sailed straight at vel for the last 20 s (or lain still).
-func _fill_slot(s: int, press: Array, vel: Vector2, t: float) -> void:
-	for k in range(keep):
-		var age := float(k) * EMIT_DT
-		for j in range(SOURCES):
-			var c := Color(0, 0, 0, 0)
-			if j < press.size():
-				c = Color(press[j].x - vel.x * age, press[j].y - vel.y * age, t - age, press[j].z * EMIT_DT)
-			_track_img.set_pixel((s * SOURCES + j) * keep + posmod(_ring - 1 - k, keep), 0, c)
-
-
-## Same sum on the CPU for one point (tests and checks; the game draws it on the GPU).
-func height_at(p: Vector2, t: float, green: PackedFloat32Array) -> float:
-	var eta := 0.0
-	var nr := int(tab.z)
-	var nt := int(tab.w)
-	for i in range(_track_img.get_width()):
-		var e := _track_img.get_pixel(i, 0)
-		var age := t - e.b
-		if e.a <= 0.0 or age <= 0.0 or age >= tab.y:
+func _naar_shader(t: float) -> void:
+	var a := PackedVector4Array()
+	var b := PackedVector4Array()
+	var boot := PackedVector4Array()
+	var rond := PackedVector4Array()
+	a.resize(SLOTS * PUNTEN); b.resize(SLOTS * PUNTEN)
+	boot.resize(SLOTS); rond.resize(SLOTS)
+	for i in SLOTS:
+		var s: Slot = _slots[i]
+		if s == null or (i > 0 and not draw_others):
 			continue
-		var r := p.distance_to(Vector2(e.r, e.g))
-		if r >= tab.x:
-			continue
-		var fr := r / tab.x * (nr - 1)
-		var ft := age / tab.y * (nt - 1)
-		var ir := int(fr)
-		var it := int(ft)
-		var ar := fr - ir
-		var at := ft - it
-		var ir1 := mini(ir + 1, nr - 1)
-		var it1 := mini(it + 1, nt - 1)
-		var v := lerpf(lerpf(green[it * nr + ir], green[it * nr + ir1], ar), lerpf(green[it1 * nr + ir], green[it1 * nr + ir1], ar), at)
-		var w := 1.0 - smoothstep(tab.y - 5.0, tab.y, age)
-		eta -= e.a * w * v
-	var k4 := 4.0 * footprint_a * footprint_a
-	for s in range(SLOTS):
-		if _slot_id[s] == "":
-			continue
-		for src in _slot_press[s]:
-			eta += src.z * _kuil_deel[s] * exp(-p.distance_squared_to(Vector2(src.x, src.y)) / k4) / (PI * k4)
-	return eta
+		var baan := s.baan(t)
+		var vak := Rect2(baan.p[0], Vector2.ZERO)
+		for j in baan.p.size():
+			a[i * PUNTEN + j] = Vector4(baan.p[j].x, baan.p[j].y, baan.r[j].x, baan.r[j].y)
+			b[i * PUNTEN + j] = Vector4(baan.v[j], baan.oud[j], baan.k[j], 0.0)
+			vak = vak.expand(baan.p[j])
+		var m := Kielzog.maat(s.soort)
+		boot[i] = Vector4(baan.p.size(), m.x, m.y, m.z)
+		var c := vak.get_center()
+		rond[i] = Vector4(c.x, c.y, vak.size.length() * 0.5 + Kielzog.RAND_Y.y, 0.0)
+	_mat.set_shader_parameter("u_dom", Vector4(origin.x, origin.y, size_m, 0.0))
+	_mat.set_shader_parameter("u_a", a)
+	_mat.set_shader_parameter("u_b", b)
+	_mat.set_shader_parameter("u_boot", boot)
+	_mat.set_shader_parameter("u_rond", rond)
 
 
-static func drukpunt(bronnen: Array) -> Vector3:
-	var som := Vector3.ZERO
-	for b: Vector3 in bronnen:
-		som += Vector3(b.x * b.z, b.y * b.z, b.z)
-	if som.z <= 1e-8:
-		return Vector3(bronnen[0].x, bronnen[0].y, 0.0)
-	return Vector3(som.x / som.z, som.y / som.z, som.z)
-
-
-static func rib_impuls(van: Vector3, naar: Vector3, t: float, j: int) -> Color:
-	var f := (j + 0.5) / SOURCES
-	var q := van.lerp(naar, f)
-	return Color(q.x, q.y, t - (1.0 - f) * EMIT_DT, q.z * EMIT_DT / SOURCES)
+## Dezelfde som op de processor, voor één punt (tests).
+func height_at(p: Vector2, t: float) -> float:
+	var h := 0.0
+	for s: Slot in _slots:
+		if s != null:
+			var b := s.baan(t)
+			h += Kielzog.hoogte(b, Kielzog.stukken(b, p, 0.0), p)
+	return h

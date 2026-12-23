@@ -1048,7 +1048,7 @@ func _golf_slag(vlet_vaart: bool) -> void:
 			golven.druk_vlet("ai%d" % i, _golf_tik, g[0], g[1], asin(clampf((g[0] as Transform3D).basis.z.y, -1.0, 1.0)), 900.0)
 	var rib: RibPhysics = tender.rib if tender != null and tender.active else null
 	if rib != null:
-		golven.druk_rib("rib", _golf_tik, RibPhysics.bronnen_uit(rib.get_transform(), rib.drukken()), rib.pos, rib.vel, rib.forward())
+		golven.druk_rib("rib", _golf_tik, rib.drukken(), rib.pos, rib.vel, rib.forward())
 	if thor != null:
 		golven.druk_thor("thor", _golf_tik, thor.ship)
 	if wachtschip != null:
@@ -1309,14 +1309,14 @@ func _process(delta: float) -> void:
 	var beweging := Vector2(rib.omega.x, rib.omega.z).length() if rib != null else absf(phys.p_roll) + absf(phys.q_pitch)
 	water_sys.schroefwater.bronnen = SchroefBronnen.van(self)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, beweging, dt, camera, rib, not schip)
-	_update_boat_waves(dt, fx_pos, not schip and not driving and not (helling != null and helling.droog), rib)
+	_update_boat_waves(fx_pos, not schip and not driving and not (helling != null and helling.droog), rib)
 	daylight.update(dt, env, water_sys)
 	boat_builder.set_sun_direction(daylight.direction)
 	sun_dir = daylight.direction
 	var sun_tgt: Vector3 = walker.p if walking else fx_pos
 	sun.look_at_from_position(sun_tgt + sun_dir * 40.0, sun_tgt, Vector3.UP)
 
-	effects.update_effects(env, camera.position, fx_pos, boat_dir, fx_spd, fx_vy, float(last_out["gust"]), dt)
+	effects.update_effects(env, camera.position, fx_pos, boat_dir, fx_spd, fx_vy, float(last_out["gust"]), dt, rib)
 	audio_sys.update_params(float(last_out["apparent"]), float(last_out["speed"]))
 	stand.terug()
 
@@ -1373,22 +1373,19 @@ func _schommel(dt: float) -> void:
 		deining.update(dt, golven, _golf_tik, camera.position)
 
 
-## Boat waves as DRAWN: the player and the nearest boats press on the water (scripts/render/boat_waves.gd).
-func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics = null) -> void:
+## Boat waves as DRAWN: behind the player and the nearest boats (scripts/render/boat_waves.gd).
+func _update_boat_waves(center: Vector3, own: bool, rib: RibPhysics = null) -> void:
 	var bw: BoatWaves = water_sys.boat_waves
 	if bw == null or not bw.on:
 		return
 	bw.tempo = 1.0 / 30.0
 	var boats: Array = []
-	var xf := phys.get_boat_transform()
 	if own:
 		var vw := phys.get_world_velocity()
-		var bow := xf.basis.x
-		boats.append({"id": "self", "press": bw.player_sources(xf, phys.hydro, dt), "vel": Vector2(vw.x, vw.z),
-			"pose": Vector3(xf.origin.x, xf.origin.z, atan2(bow.z, bow.x))})
+		boats.append({"id": "self", "p": Vector2(phys.pos.x, phys.pos.z), "vel": Vector2(vw.x, vw.z)})
 	elif rib != null:
-		boats.append({"id": "self", "press": rib.golfbronnen(), "vel": Vector2(rib.vel.x, rib.vel.z),
-			"rib": true, "soort": "baldur" if rib is BaldurPhysics else "rib", "pose": Vector3(rib.pos.x, rib.pos.z, atan2(rib.basis.x.z, rib.basis.x.x))})
+		boats.append({"id": "self", "p": Vector2(rib.pos.x, rib.pos.z), "vel": Vector2(rib.vel.x, rib.vel.z),
+			"soort": "baldur" if rib is BaldurPhysics else "rib", "sterk": GolfSporen.op_water(rib.drukken())})
 	var focus := Vector2(center.x, center.z)
 	var alle: Array = net_spel.golf_boten() if net_spel != null else []
 	for i in range(world_builder.ai_boats.size()):
@@ -1398,26 +1395,23 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 			alle.append({"id": "ai%d" % i, "xf": grp.transform, "vel": ai.get("vel", Vector2.ZERO)})
 	if thor != null and thor.node.position.distance_to(center) < 110.0:
 		var tv := thor.ship.forward() * thor.ship.u + thor.ship.starboard() * thor.ship.v
-		alle.append({"id": "thor", "xf": thor.node.transform, "vel": Vector2(tv.x, tv.z), "vol": 3.48 * thor.ship.golf_deel(), "lwl": ThorPhysics.LWL,
-			"kuil": thor.golf_kuil(), "vlet": false, "soort": "thor", "voor": ThorPhysics.LWL * 0.5})
+		alle.append({"id": "thor", "xf": thor.node.transform, "vel": Vector2(tv.x, tv.z), "soort": "thor", "voor": ThorPhysics.LWL * 0.5})
 	if wachtschip != null and wachtschip.ship.speed > 0.3 and wachtschip.ship.pos.distance_to(center) < 140.0:
 		var av := wachtschip.ship.forward() * wachtschip.ship.u + wachtschip.ship.starboard() * wachtschip.ship.v
-		alle.append({"id": "avontuur", "xf": wachtschip.ship.get_transform(), "press": GolfSporen.avontuur_bronnen(wachtschip.ship),
-			"vel": Vector2(av.x, av.z), "vlet": false, "soort": "avontuur", "voor": WachtschipPhysics.LWL * 0.5})
+		alle.append({"id": "avontuur", "xf": wachtschip.ship.get_transform(),
+			"vel": Vector2(av.x, av.z), "soort": "avontuur", "voor": WachtschipPhysics.LWL * 0.5})
 	# Na het uitstappen kan de RIB nog uitdrijven naast de vlet.
 	if rib == null and tender != null and tender.active and tender.rib.pos.distance_to(center) < 110.0:
 		var r := tender.rib
-		alle.append({"id": "rib", "xf": r.get_transform(), "rib": true, "soort": "rib", "press": r.golfbronnen(), "vel": Vector2(r.vel.x, r.vel.z), "vlet": false, "voor": 1.0})
+		alle.append({"id": "rib", "xf": r.get_transform(), "soort": "rib", "sterk": GolfSporen.op_water(r.drukken()), "vel": Vector2(r.vel.x, r.vel.z), "voor": 1.0})
 	if baldur != null and rib != baldur.ship and baldur.ship.speed > 0.3 and baldur.ship.pos.distance_to(center) < 110.0:
 		var r := baldur.ship
-		alle.append({"id": "baldur", "xf": r.get_transform(), "rib": true, "soort": "baldur", "press": r.golfbronnen(), "vel": Vector2(r.vel.x, r.vel.z), "vlet": false, "voor": 1.6})
+		alle.append({"id": "baldur", "xf": r.get_transform(), "soort": "baldur", "sterk": GolfSporen.op_water(r.drukken()), "vel": Vector2(r.vel.x, r.vel.z), "voor": 1.6})
 	for b: Dictionary in alle:
 		b["d"] = focus.distance_to(Vector2(b["xf"].origin.x, b["xf"].origin.z))
 	alle.sort_custom(func(a, b): return a.d < b.d)
 	var near := alle.filter(func(b): return b.d < bw.size_m * 0.72 + (14.0 if b.id == "avontuur" else 6.0))
 	for k in range(mini(near.size(), BoatWaves.SLOTS - 1)):
-		var other: Dictionary = near[k]
-		var press: Array = other.press if other.has("press") else BoatWaves.generic_sources(
-			other.xf, float(other.get("vol", 0.90)), float(other.get("lwl", 4.7)))
-		boats.append({"id": other.id, "press": press, "vel": other.vel, "rib": bool(other.get("rib", false)), "soort": other.get("soort", "vlet"), "kuil": float(other.get("kuil", 0.0))})
+		var o: Vector3 = near[k]["xf"].origin
+		boats.append((near[k] as Dictionary).merged({"p": Vector2(o.x, o.z)}))
 	water_sys.update_boat_waves(beeld_t, focus, boats, alle)

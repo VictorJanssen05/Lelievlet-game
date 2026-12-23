@@ -248,8 +248,8 @@ func golf_boten() -> Array:
 	for id: int in _ribs:
 		var n: Node3D = _ribs[id]["node"]
 		if n.visible:
-			result.append({"id": "nrib%d" % id, "xf": n.global_transform, "vel": _ribs[id]["vel"], "rib": true, "vlet": false, "voor": 1.0,
-				"press": RibPhysics.bronnen_uit(n.global_transform, _ribs[id]["druk"])})
+			result.append({"id": "nrib%d" % id, "xf": n.global_transform, "vel": _ribs[id]["vel"], "soort": "rib", "voor": 1.0,
+				"sterk": GolfSporen.op_water(_ribs[id]["druk"])})
 	return result
 
 
