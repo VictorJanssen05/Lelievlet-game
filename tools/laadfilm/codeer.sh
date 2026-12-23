@@ -11,5 +11,5 @@ ffmpeg -loglevel error -y -framerate 30 -i "$1/f%04d.png" -filter_complex "
 [lang][begin]xfade=transition=fade:duration=1:offset=29,split[beeld][onder];
 [onder]crop=1280:340:0:380,gblur=sigma=0.7[water];
 [beeld][water]overlay=0:380,format=yuv420p[uit]" \
-	-map "[uit]" -c:v libtheora -q:v "${2:-6}" -g 64 -an assets/laadfilm.ogv
+	-map "[uit]" -c:v libtheora -q:v "${2:-5}" -g 64 -an assets/laadfilm.ogv
 ls -l assets/laadfilm.ogv

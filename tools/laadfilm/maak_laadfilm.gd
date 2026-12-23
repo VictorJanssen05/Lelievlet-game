@@ -66,7 +66,7 @@ func _go() -> void:
 	Grafisch.zet_los("auto_schaal", false)
 	root.scaling_3d_scale = _schaal      # groter renderen dan het beeld: rustiger golfjes in de verte
 	var omg: Environment = _main.daylight.atmosphere
-	omg.fog_density = 0.0001      # de skyline ligt 4 km weg
+	omg.fog_enabled = false      # geen mist (Victor): de skyline ligt 4 km weg en moet scherp te zien zijn
 	omg.volumetric_fog_enabled = false
 	_main.camera.fov = 34.0
 	_main.effects.hide()
