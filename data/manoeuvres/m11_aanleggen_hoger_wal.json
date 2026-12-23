@@ -7,7 +7,7 @@
     "type": "dock",
     "wal": "hoger",
     "label": "Steiger (Hogerwal)",
-    "offset_from_start": [-15.08, 15.50],
+    "offset_from_start": [-15.094, 15.514],
     "dir": [0.7071, 0.7071],
     "normal": [0.7071, -0.7071],
     "side": "port",
