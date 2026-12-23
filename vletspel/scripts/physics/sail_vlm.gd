@@ -705,6 +705,24 @@ func solve(
 		for i in count:
 			circulation[start + i] *= recovery
 
+	# Circulation the OTHER sail feels. A stalled sail keeps only part of the bound circulation of the attached
+	# solution: Kirchhoff, CN / CN_attached = ((1 + sqrt(f)) / 2)^2 (Leishman 2006, eq. 8.66), a quarter when the
+	# flow has fully let go. Counted from the stall point (f = 0.7, see f_st below): up to there the circulation
+	# still grows with the angle. A jib that draws normally keeps its full slot effect on the main: the polar
+	# speeds are tuned with it. A backed jib has no slot. The sail's own load already
+	# used this factor, the induced speed on the other sail did not: a stalled main (broad reach) blew 35-50%
+	# extra dynamic pressure into a backed jib and lost its own, and the jib held the bow off the wind.
+	var gamma_far := circulation.duplicate()
+	for s in n_strips:
+		var is_m := s < n_main_v
+		var count := n_main_u if is_m else n_jib_u
+		var start := s * count if is_m else n_main + (s - n_main_v) * count
+		if not is_m and slot_active:
+			continue
+		var bound := pow(0.5 * (1.0 + sqrt(clampf(strip_f_sep[s] / 0.7, 0.0, 1.0))), 2.0)
+		for i in count:
+			gamma_far[start + i] *= bound
+
 	# Pass 2: Compute cross-sail Biot-Savart induced velocities & update Kirchhoff–Goman–Khrabrov strip separation f_sep(j)!
 	var v_cross_arr := PackedVector3Array(); v_cross_arr.resize(n)
 	var v_self_arr := PackedVector3Array(); v_self_arr.resize(n)
@@ -726,7 +744,7 @@ func solve(
 			if absf(gm) < 1e-7:
 				continue
 			if _panel_sail[m] != k_sail:
-				vc += _v_mat[row_k + m] * gm
+				vc += _v_mat[row_k + m] * gamma_far[m]
 			elif m != k:
 				vw += _v_mat[row_k + m] * gm
 		v_cross_arr[k] = vc

@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 6209870 2026-12-23 Motorboot Baldur: varen op de vinnen, slepen (ook samen) en eigen golven (#103)
+# Van het vletspel (main): bd6dadc 2026-12-23 Fok bak op ruime wind: de boot loeft weer op (#101)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
