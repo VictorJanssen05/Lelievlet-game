@@ -16,6 +16,8 @@ func setup(spel: NetSpel) -> void:
 	main = spel.main
 	net = spel.net
 	net.ligplaats.connect(_ligplaats)
+	if not net.laatste_ligplaats.is_empty():      # het antwoord kwam al tijdens het laden
+		_ligplaats(net.laatste_ligplaats)
 
 
 ## De server heeft onze boot ergens neergelegd: bij de start, terug naar de steiger, of een wissel die niet doorging.
@@ -30,6 +32,7 @@ func _ligplaats(d: Dictionary) -> void:
 	w.moor = null if m.is_empty() else m.duplicate()
 	if not m.is_empty():
 		main.phys.reset_state(m["x"], m["z"], m["hdg"])
+		main.phys.strijk_meteen()
 	if d.has("wal"):
 		w.op_steiger(d["wal"])
 

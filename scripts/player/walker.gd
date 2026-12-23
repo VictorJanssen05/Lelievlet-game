@@ -14,6 +14,7 @@ const SWIM_V := 1.8             # borstcrawl
 const DRAAI_V := 6.0            # rad/s: zo snel draai je hoogstens om
 const DRAAI_A := 40.0           # rad/s2: en zo snel komt dat draaien op gang
 const BOARD_R := 3.0
+const ZWEM_R := 4.5              # zwemmend mag je je eigen boot van iets verder pakken: hij drijft, en jij gaat langzaam
 const BUK_V := 0.5              # zoveel langzamer loop je gebukt
 const BUK_Z := 0.82             # m die je ogen zakken als je bukt
 const LIJF_R := 0.25       # m, je lijf in het water: zover blijf je van een romp
@@ -185,6 +186,7 @@ func start_on_jetty() -> void:
 	var wd := site.v * dir.x + site.u * dir.y
 	var bh := atan2(wd.x, -wd.y)
 	main.phys.reset_state(b.x, b.y, bh)
+	main.phys.strijk_meteen()
 	moor = {"x": b.x, "z": b.y, "hdg": bh}
 	op_steiger(VlootHaven.wal_bij(site, pb))
 
@@ -222,11 +224,14 @@ func instap() -> Dictionary:
 	var ph = main.phys
 	var af := _boat_dist() if absf(p.y - ph.pos.y) < (1.6 if ph.pos.x > Vaarroute.BRUG_OOST else 2.6) and not (helling != null and helling.droog) else INF
 	var k := haven.naast(p) if haven != null and moor != null else -1
+	var bereik := ZWEM_R if swim else BOARD_R
+	if k >= 0 and af < bereik and not Vloot.mag_in(int(haven.liggers[k]["i"])):
+		k = -1      # de vlet van een ander houdt je niet uit je eigen boot ernaast
 	if k >= 0 and haven.afstand(k, p) < af:
 		var l: Dictionary = haven.liggers[k]
 		return {"k": k, "naam": Vloot.naam(int(l["i"])), "pos": (l["group"] as Node3D).position,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"]), l["soort"]))}
-	if af < BOARD_R:
+	if af < bereik:
 		return {"k": -1, "naam": Vloot.naam(haven.mijn) if haven != null else "boot", "pos": ph.pos,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading(), ph.soort))}
 	return {}
