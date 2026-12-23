@@ -190,14 +190,4 @@ static func wiel_hoek(roer_hoek: float) -> float:
 
 ## Halve breedte van de binnenkant van de romp, voor de watershader (geen meerwater in de boot).
 static func masker() -> Dictionary:
-	var m: Dictionary = ThorData.kop()["masker"]
-	var rijen: Array = m["b"]
-	var ny: int = rijen[0].size()
-	var img := Image.create(rijen.size(), ny, false, Image.FORMAT_RF)
-	for x in rijen.size():
-		for y in ny:
-			img.set_pixel(x, y, Color(rijen[x][y], 0, 0))
-	var dx := float(m["dx"])
-	var dy := float(m["dy"])
-	return {"tex": ImageTexture.create_from_image(img),
-		"box": Vector4(float(m["x0"]) - dx * 0.5, float(m["y0"]) - dy * 0.5, dx * rijen.size(), dy * ny)}
+	return ThorData.masker(ThorData.kop()["masker"])

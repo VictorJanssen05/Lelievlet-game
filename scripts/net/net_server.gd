@@ -410,6 +410,9 @@ func _bericht(id: int, b: PackedByteArray) -> void:
 		NetProtocol.AVONTUUR:
 			if spelers.has(id) and b.size() == 1 + NetProtocol.AVONTUUR_BYTES:
 				wereld.avontuur_van(id, NetProtocol.lees_avontuur(b, 1))
+		NetProtocol.BALDUR:
+			if spelers.has(id) and b.size() == 5 + NetProtocol.BALDUR_BYTES:
+				wereld.baldur_van(id, NetProtocol.lees_baldur(b, 5), b.decode_u32(1))
 		NetProtocol.OPDRACHT:
 			if spelers.has(id):
 				_opdracht(id, NetProtocol.lees(b))
@@ -559,6 +562,11 @@ func _opdracht(id: int, d: Dictionary) -> void:
 				for s: NetServer in _alle_servers():
 					s.wereld.vletten.keur_opnieuw()
 					s._keur_spelers()
+		"baldur":
+			if not bool(d.get("aan", false)):
+				wereld.laat_baldur(id)
+			elif not wereld.neem_baldur(id):
+				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Er vaart al iemand met de Baldur."}))
 		"avontuur":
 			if not bool(d.get("aan", false)):
 				wereld.laat_avontuur(id)

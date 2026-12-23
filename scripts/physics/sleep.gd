@@ -20,13 +20,23 @@ const HAAK_V := 1.5                         # m/s verschil in vaart waarbij dat 
 const HAAL_V := 0.6                         # m/s waarmee je de lijn inhaalt
 const HAAL_F := 400.0                       # N: harder kun je met twee man niet trekken
 const MAX := 8
+const REST_T := 1.5                         # s waarover trek_mee gelijk loopt met de server
 
 ## Volgorde achter de Thor: [{id, lang, d (vorige afstand), f (kracht in N)}]
 var links: Array = []
+var beting := BETING               # op de sleper; standaard de Thor
+var hek_x := THOR_HEK
+var ea := EA                       # rekstijfheid van deze lijn (N)
+var rest := 0.0                    # N: wat de server meer of minder aan de lijn meet dan wij (trek_mee)
+var hoogstens := MAX               # zoveel boten kan deze sleper hebben
 
 
 static func rust(nr: int) -> float:
 	return TUSSEN + (BETING.x - THOR_HEK if nr == 0 else 0.0)
+
+
+func _rust(nr: int) -> float:
+	return TUSSEN + (beting.x - hek_x if nr == 0 else 0.0)
 
 
 func plek(id: Variant) -> int:
@@ -42,7 +52,7 @@ func ids() -> Array:
 
 ## Punt waar de volgende lijn vast komt: de spiegel van de laatste vlet, of de beting.
 func eind(thor: Transform3D, vletten: Dictionary) -> Vector3:
-	return thor * BETING if links.is_empty() else (vletten[links[-1]["id"]] as Transform3D) * HEK
+	return thor * beting if links.is_empty() else (vletten[links[-1]["id"]] as Transform3D) * HEK
 
 
 static func kan(haakpunt: Vector3, boeg: Vector3, v_haak: Vector3, v_boeg: Vector3) -> bool:
@@ -50,8 +60,8 @@ static func kan(haakpunt: Vector3, boeg: Vector3, v_haak: Vector3, v_boeg: Vecto
 
 
 func haak(id: Variant, afstand: float) -> void:
-	if plek(id) < 0 and links.size() < MAX:
-		links.append({"id": id, "lang": maxf(rust(links.size()), afstand), "d": afstand, "f": 0.0})
+	if plek(id) < 0 and links.size() < hoogstens:
+		links.append({"id": id, "lang": maxf(_rust(links.size()), afstand), "d": afstand, "f": 0.0})
 
 
 ## Maak deze vlet los; wat erachter hing, komt ook los.
@@ -67,7 +77,7 @@ func los(id: Variant) -> Array:
 ## Eén stap. vletten: id -> Transform3D. Geeft {"thor": kracht op de beting, id: [kracht boeg, kracht spiegel]} (wereld, N).
 func stap(thor: Transform3D, vletten: Dictionary, dt: float) -> Dictionary:
 	var uit := {"thor": Vector3.ZERO}
-	var a := thor * BETING
+	var a := thor * beting
 	var vorige: Variant = "thor"
 	for i in links.size():
 		var l: Dictionary = links[i]
@@ -75,10 +85,10 @@ func stap(thor: Transform3D, vletten: Dictionary, dt: float) -> Dictionary:
 		var b := x * BOEG
 		var r := b - a
 		var d := r.length()
-		if float(l["f"]) < HAAL_F and float(l["lang"]) > rust(i):
-			l["lang"] = maxf(rust(i), minf(float(l["lang"]), maxf(d, rust(i))) - HAAL_V * dt)
+		if float(l["f"]) < HAAL_F and float(l["lang"]) > _rust(i):
+			l["lang"] = maxf(_rust(i), minf(float(l["lang"]), maxf(d, _rust(i))) - HAAL_V * dt)
 		var rek := d - float(l["lang"])
-		var veer := maxf(0.0, EA / float(l["lang"]) * rek)
+		var veer := maxf(0.0, ea / float(l["lang"]) * rek)
 		var f := veer + clampf(C * (d - float(l["d"])) / dt, -veer, veer)
 		if d > float(l["lang"]) * VER:
 			links.resize(i)
@@ -94,6 +104,17 @@ func stap(thor: Transform3D, vletten: Dictionary, dt: float) -> Dictionary:
 		a = x * HEK
 		vorige = l["id"]
 	return uit
+
+
+## Samen zeilen: de kracht op het haakpunt (wereld, N) voor wie alleen de sleper zelf uitrekent. r en v zijn de afstand en het
+## verschil in vaart van het haakpunt naar de boeg. De snelle rukken rekenen we zelf; de server zegt hoe hard de lijn gemiddeld
+## trekt (gemeten). Zonder dat laatste scheelt een paar centimeter in de plek van de vlet al de hele trekkracht.
+func trek_mee(r: Vector3, v: Vector3, lang: float, gemeten: float, dt: float) -> Vector3:
+	var d := maxf(r.length(), 1e-3)
+	var veer := maxf(0.0, ea / lang * (d - lang)) if d < lang * VER else 0.0
+	var f := veer + clampf(C * v.dot(r / d), -veer, veer)
+	rest += (gemeten - f - rest) * minf(dt / REST_T, 1.0)
+	return r / d * maxf(0.0, f + rest)
 
 
 ## Anker: houdt een onbemande boot zachtjes op zijn plek (kracht op de boeg).

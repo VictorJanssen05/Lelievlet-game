@@ -78,7 +78,7 @@ func bord(tekst: String, knoppen: Array) -> void:
 			k.set_meta("doe", doe)
 
 
-## lijnen: [{"van": Transform3D, "thor": bool, "naar": Transform3D, "lang": m, "f": N}]
+## lijnen: [{"van": Transform3D, "thor": bool (de sleper zelf; "beting" = waar op de sleper, standaard de Thor), "naar": Transform3D, "lang": m, "f": N}]
 func teken(lijnen: Array, env: EnvState, peil := 0.0) -> void:
 	_peil = peil
 	_mesh.clear_surfaces()
@@ -88,7 +88,7 @@ func teken(lijnen: Array, env: EnvState, peil := 0.0) -> void:
 	for l: Dictionary in lijnen:
 		var van: Transform3D = l["van"]
 		var b: Vector3 = (l["naar"] as Transform3D) * Sleep.BOEG
-		var a: Vector3 = van * (Sleep.BETING if bool(l["thor"]) else Sleep.HEK)
+		var a: Vector3 = van * (l.get("beting", Sleep.BETING) if bool(l["thor"]) else Sleep.HEK)
 		var lang := float(l["lang"])
 		if not bool(l["thor"]):
 			var p := a + (b - a).normalized() * minf(POOT, a.distance_to(b) * 0.5)

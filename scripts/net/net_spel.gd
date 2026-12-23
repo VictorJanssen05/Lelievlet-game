@@ -176,6 +176,8 @@ func _waar(id: int) -> String:
 		return " (Thor)"
 	if int(net.avontuur_nu().get("stuurman", 0)) == id:
 		return " (Avontuur)"
+	if int(net.baldur_nu().get("stuurman", 0)) == id:
+		return " (Baldur)"
 	return " (RIB)" if net.in_rib(id) else (" (te voet)" if net.loper_standen.has(id) else "")
 
 

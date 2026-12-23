@@ -1,0 +1,219 @@
+extends SceneTree
+## Motorboot Baldur: gewicht, drijven, 42 km/u op de vinnen, sturen, golven, en in het spel instappen, varen, slepen en
+## weer uitstappen.
+## godot --headless --path . --script res://tests/test_baldur.gd
+
+const DT := 1.0 / 60.0
+var fouten := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_model()
+	_fysica()
+	_golven()
+	_bericht()
+	await _spel()
+	print("=== Baldur: %s ===" % ("ALLES GOED" if fouten == 0 else "%d FOUT" % fouten))
+	quit(mini(fouten, 1))
+
+
+func _assert(ok: bool, wat: String) -> void:
+	print("  [%s] %s" % ["PASS" if ok else "FAIL", wat])
+	if not ok:
+		fouten += 1
+
+
+func _vaar(gas: float, sec: float, vinnen := true, wind := 0.0) -> BaldurPhysics:
+	var env := EnvState.new()
+	env.wind_speed = wind
+	env.rebuild_waves()
+	var b := BaldurPhysics.new()
+	b.vinnen = vinnen
+	b.reset_state(0.0, 0.0, PI * 0.5)
+	b.start_engine()
+	b.lever = gas
+	_door(b, env, sec)
+	b.set_meta("env", env)
+	return b
+
+
+func _door(b: BaldurPhysics, env: EnvState, sec: float) -> void:
+	for i in int(sec / DT):
+		b.step(env, null, DT)
+		env.sim_time += DT
+
+
+# ------------------------------------------------------------------ model en fysica
+func _model() -> void:
+	print("=== Baldur: model ===")
+	var k := BaldurData.kop()
+	_assert(float(k["staal"]) > 330.0 and float(k["staal"]) < 390.0, "3 mm staal weegt %.0f kg" % k["staal"])
+	_assert(absf(float(k["kg"]) - BaldurPhysics.MASSA) < 1.0, "met motor, hout, tank en stuurman %.0f kg" % k["kg"])
+	var b := BaldurBuilder.new()
+	var g := b.build()
+	root.add_child(g)
+	for naam: String in ["Romp", "Naam", "Stuurwiel", "Gashendel"]:
+		_assert(g.get_node_or_null(naam) != null, "onderdeel: %s" % naam)
+	_assert(g.is_in_group(BoatBuilder.GROEP) and g.has_meta("baldur"), "de romp houdt het water buiten")
+	var h0 := b.greep.global_position
+	b.toon(0.0, 1.0, 3000.0, DT)
+	_assert(b.greep.global_position.x > h0.x + 0.05, "gashendel gaat naar voren bij gas")
+	var w0 := b.wiel.basis
+	b.toon(0.3, 1.0, 3000.0, DT)
+	_assert(not b.wiel.basis.is_equal_approx(w0) and b.motor.pivot.rotation.y > 0.25, "stuurwiel en motor draaien mee")
+	g.free()
+
+
+func _fysica() -> void:
+	print("=== Baldur: varen ===")
+	var stil := _vaar(0.0, 20.0)
+	_assert(stil.speed < 0.05 and absf(stil.pos.y) < 0.03, "drijft stil op zijn waterlijn (%.1f cm verschil)" % (stil.pos.y * 100.0))
+	_assert(absf(rad_to_deg(asin(stil.basis.z.y))) < 0.5, "ligt recht")
+	var snel := _vaar(1.0, 25.0)
+	var kaal := _vaar(1.0, 25.0, false)
+	_assert(absf(snel.speed * 3.6 - 42.0) < 1.5, "topsnelheid %.1f km/u (42)" % (snel.speed * 3.6))
+	_assert(snel.pos.y - stil.pos.y > 0.15 and snel.wet_frac < stil.wet_frac * 0.5, "komt %.0f cm omhoog, nog %.0f%% van de huid nat" % [(snel.pos.y - stil.pos.y) * 100.0, snel.wet_frac * 100.0])
+	_assert(snel.vin_kracht > 500.0 and snel.trim_angle < kaal.trim_angle - deg_to_rad(1.5), "de vinnen dragen %.0f kg en leggen hem vlakker: %.1f° in plaats van %.1f°" % [snel.vin_kracht / 9.81, rad_to_deg(snel.trim_angle), rad_to_deg(kaal.trim_angle)])
+	_assert(absf(rad_to_deg(snel.get_compass_heading()) - 90.0) < 1.0, "vaart rechtdoor")
+	var half := _vaar(0.4, 20.0)
+	_assert(half.speed * 3.6 > 6.0 and half.speed * 3.6 < 14.0, "rustig gas: %.1f km/u" % (half.speed * 3.6))
+	var env: EnvState = snel.get_meta("env")
+	var rol := 0.0
+	var k0 := snel.get_compass_heading()
+	snel.rudder_cmd = 1.0
+	for i in 60:
+		snel.step(env, null, DT)
+		env.sim_time += DT
+		rol = maxf(rol, absf(asin(snel.basis.z.y)))
+	_assert(angle_difference(k0, snel.get_compass_heading()) > 0.6 and rad_to_deg(rol) < 25.0, "hard roer: draait naar stuurboord, helt hooguit %.0f°" % rad_to_deg(rol))
+	var terug := _vaar(-1.0, 12.0)
+	_assert(terug.u < -1.0 and terug.u > -4.0, "achteruit %.1f km/u" % (-terug.u * 3.6))
+	var ruw := _vaar(1.0, 25.0, true, 7.0)
+	_assert(ruw.speed * 3.6 > 34.0 and ruw.basis.y.y > 0.8, "windkracht 4: blijft stabiel, %.1f km/u" % (ruw.speed * 3.6))
+
+
+## De golven volgen uit zijn weerstand: het hoogst rond de 11 km/u, veel lager als hij op zijn vinnen ligt.
+func _golven() -> void:
+	print("=== Baldur: golven ===")
+	GolfSporen.laad()
+	var top := {}
+	for gas: float in [0.45, 1.0]:
+		var b := _vaar(gas, 12.0)
+		var env: EnvState = b.get_meta("env")
+		var golven := GolfSporen.new()
+		golven.voelers["x"] = GolfSporen.voeler_vlet()
+		var hoog := 0.0
+		for i in range(1, 60 * 16):
+			b.step(env, null, DT)
+			env.sim_time += DT
+			golven.op(i)
+			if i % GolfSporen.DRUK_ELKE == 0:
+				golven.druk_baldur("baldur", i, b)
+				var plek := b.pos - b.forward() * 9.0 + b.starboard() * 3.0
+				golven.voel("x", i, Transform3D(Basis.IDENTITY, plek), Vector2(b.vel.x, b.vel.z), 0.0)
+			golven.reken("x")
+			if i > 600:
+				for h: float in (golven.voelers["x"] as GolfSporen.Voeler).nu:
+					hoog = maxf(hoog, absf(h))
+		top[gas] = hoog
+		_assert(hoog > 0.02 and hoog < 0.6, "bij %.0f km/u voelt een vlet erachter golven tot %.0f cm" % [b.speed * 3.6, hoog * 100.0])
+
+
+func _bericht() -> void:
+	var b := _vaar(0.8, 9.0, true, 7.0)
+	b.basis = b.basis * Basis(Vector3.RIGHT, 0.2)
+	var s := NetProtocol.lees_baldur(NetProtocol.pak_baldur(NetProtocol.baldur_stand_van(b, false)), 0)
+	var c := BaldurPhysics.new()
+	NetProtocol.zet_baldur(c, s)
+	_assert(c.pos.distance_to(b.pos) < 1e-3 and c.basis.is_equal_approx(b.basis) == true or (c.basis.x.distance_to(b.basis.x) < 1e-3 and c.basis.z.distance_to(b.basis.z) < 1e-3), "samen zeilen: de stand komt heel over")
+	_assert(NetProtocol.lees_baldur(PackedByteArray([1, 2, 3]), 0).is_empty(), "een kapot bericht telt niet")
+
+
+# ------------------------------------------------------------------ in het spel
+func _wacht(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _tik(code: Key) -> void:
+	for neer: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = neer
+		Input.parse_input_event(e)
+		await _wacht(2)
+
+
+func _spel() -> void:
+	print("=== Baldur: in het spel ===")
+	var gs: Node = root.get_node_or_null("GameState")
+	if gs != null:
+		gs.mode = gs.Mode.VRIJ_VAREN
+	change_scene_to_file("res://scenes/main.tscn")
+	await _wacht(8)
+	var m: Node = current_scene
+	var w: Walker = m.walker
+	var b: BaldurMode = m.baldur
+	_assert(b != null and b._obst_i >= 0, "de Baldur ligt in de haven")
+	if b == null:
+		return
+	var c := b.ship.capsule()
+	var vrij := true
+	for i in m.phys.static_obstacles.size():
+		var o: Dictionary = m.phys.static_obstacles[i]
+		if i != b._obst_i:
+			var q := Geometry2D.get_closest_points_between_segments(c["a"], c["b"], o["a"], o["b"])
+			vrij = vrij and q[0].distance_to(q[1]) > float(c["r"]) + float(o["r"]) - 0.02
+	_assert(vrij, "raakt geen kade of andere boot")
+
+	var plek := b._wal()
+	_assert(plek != Vector2.INF, "je kunt erbij vanaf de kant")
+	w._to_foot(Vector3(plek.x, 0.0, plek.y), 0.0)
+	await _wacht(4)
+	_assert(not w.swim and m.tender.prompts.current_text() == "Enter: In de Baldur stappen", "aanwijzing: %s" % m.tender.prompts.current_text())
+	await _tik(KEY_ENTER)
+	_assert(b.driving and m.op_schip() and Toetsen.waar == "schip" and b.ship.running, "Enter: je staat aan het stuurwiel, de motor loopt")
+	await _wacht(3)
+	_assert(b.driver.visible and b.driver.global_position.distance_to(b.ship.pos) < 2.0, "de stuurman staat in de boot")
+	var ligt := b.ship.pos
+	for i in 120:
+		b.physics(DT)
+	_assert(b.moored and Vector2(b.ship.pos.x - ligt.x, b.ship.pos.z - ligt.z).length() < 0.02, "zonder gas blijft hij vastliggen")
+	b.ship.lever = 0.5
+	for i in 420:
+		b.physics(DT)
+	_assert(not b.moored and b.ship.pos.distance_to(ligt) > 4.0 and b.ship.impact_count == 0, "gas: lijnen los, vaart vrij weg (%.1f m)" % b.ship.pos.distance_to(ligt))
+	_assert((m.phys.static_obstacles[b._obst_i]["a"] as Vector2).distance_to(b.ship.capsule()["a"]) < 0.2, "de botsing vaart mee")
+	await _tik(KEY_ENTER)
+	_assert(b.driving, "varend kun je niet uitstappen")
+
+	# slepen midden op de plas
+	w.moor = null
+	m.phys.reset_state(0.0, 0.0, PI * 0.5)
+	b.ship.reset_state(7.0, 0.0, PI * 0.5)
+	b.ship.start_engine()
+	_assert(b.kan_aanhaken(), "de vlet ligt dichtbij genoeg om aan te haken")
+	await _tik(KEY_9)
+	_assert(b.aangehaakt() and m.in_sleep(), "9: de vlet hangt aan de beting")
+	b.ship.lever = 0.5
+	await _wacht(2)
+	var vlet0: Vector3 = m.phys.pos
+	for i in 900:
+		m._stap_samen(false, false)
+	_assert(m.phys.pos.distance_to(vlet0) > 10.0 and b.aangehaakt(), "de vlet komt mee (%.0f m in 15 s, %.1f km/u)" % [m.phys.pos.distance_to(vlet0), b.ship.speed * 3.6])
+	_assert(b.ship.basis.y.y > 0.95, "de Baldur blijft rechtop met de sleep")
+	await _tik(KEY_9)
+	_assert(not b.aangehaakt() and m.phys.trek.is_empty(), "9: sleep los")
+
+	m.terug_naar_start()
+	await _wacht(2)
+	_assert(b.in_box() and b.moored and b.driving, "terug naar de box: vast naast het haventje, met jou erin")
+	await _tik(KEY_ENTER)
+	_assert(not b.driving and w.on_foot and not w.swim and not b.ship.running, "Enter: je staat weer op de kant, motor uit")
+	await _wacht(20)
+	_assert(b.in_box(), "hij blijft liggen")

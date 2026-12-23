@@ -148,18 +148,21 @@ func _echt_spel() -> void:
 	schip.yaw = atan2(-vaar.y, vaar.x)
 	var rol := 0.0
 	var laatste := -1
-	for i in 60 * 14:
+	# op de klok van de golven, niet per beeldje: hoeveel beeldjes er in een seconde gaan verschilt per computer
+	var begin: int = m._golf_tik
+	while m._golf_tik - begin < 60 * 14:
 		await process_frame
 		var tik: int = m._golf_tik
 		if tik / 12 != laatste:
 			laatste = tik / 12
-			var p: Vector2 = midden + vaar.orthogonal() * 6.0 + vaar * (3.4 * i / 60.0 - 24.0)
+			var p: Vector2 = midden + vaar.orthogonal() * 6.0 + vaar * (3.4 * (tik - begin) / 60.0 - 24.0)
 			schip.pos = Vector3(p.x, 0.0, p.y)
 			m.golven.druk_thor("proef", laatste * 12, schip)
 		rol = maxf(rol, rad_to_deg(groep.basis.y.angle_to(Vector3.UP)))
 	_ok(rol > 3.0, "de Thor vaart langs: %s rolt %.1f graden" % [groep.name, rol])
 	m.golven.sporen.clear()
-	for i in 60 * 30:
+	begin = m._golf_tik
+	while m._golf_tik - begin < 60 * 30:
 		await process_frame
 	var rest := rad_to_deg(groep.basis.get_rotation_quaternion().angle_to(recht.get_rotation_quaternion()))
 	_ok(rest < 0.6, "daarna ligt hij weer bijna recht (%.2f graden; AI-boten verderop maken ook golfjes)" % rest)

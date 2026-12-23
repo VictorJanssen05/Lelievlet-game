@@ -70,6 +70,8 @@ var _op_rib := false
 var vloot := {}
 var loper_standen := {}
 var avontuur_standen: Array = []
+var baldur_standen: Array = []
+var _golf_baldur: BaldurPhysics = null
 var kar := {}
 var _los_tik := 0
 var _golf_slag_rib := -1
@@ -333,6 +335,7 @@ func _los(b: PackedByteArray) -> void:
 			_erbij(soort_[0].get_or_add(id, []), t, soort_[1][id])
 	kar = d["kar"]
 	_erbij(avontuur_standen, t, d["avontuur"])
+	_erbij(baldur_standen, t, d["baldur"])
 	_ribdrukken(t)
 
 
@@ -384,6 +387,13 @@ func _ribdrukken(t: int) -> void:
 			continue
 		var xf := Transform3D(Basis(s["q"] as Quaternion), (s["pos"] as Vector3) - (s["vel"] as Vector3) * (t - tik0) * NetProtocol.TIK)
 		golven.druk_rib("rib%d" % id, tik0, RibPhysics.bronnen_uit(xf, s["druk"]), xf.origin, s["vel"], xf.basis.x)
+	var bd := baldur_nu()
+	if int(bd.get("stuurman", 0)) != 0:
+		if _golf_baldur == null:
+			_golf_baldur = BaldurPhysics.new()
+		NetProtocol.zet_baldur(_golf_baldur, bd)
+		_golf_baldur.pos -= _golf_baldur.vel * ((t - tik0) * NetProtocol.TIK)
+		golven.druk_baldur("baldur", tik0, _golf_baldur)
 
 
 ## Is dit de vlet die wij nu zelf vooruitrekenen?
@@ -489,6 +499,20 @@ func stuur_avontuur(s: Dictionary) -> void:
 	_stuur(b, false)
 
 
+## Hetzelfde voor motorboot Baldur.
+func vraag_baldur(aan: bool) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "baldur", "aan": aan}))
+
+
+func stuur_baldur(s: Dictionary) -> void:
+	var b := PackedByteArray()
+	b.resize(5)
+	b.encode_u8(0, NetProtocol.BALDUR)
+	b.encode_u32(1, tik)      # onze klok loopt voor op de server; die rekent de stand terug naar zijn eigen tijd
+	b.append_array(NetProtocol.pak_baldur(s))
+	_stuur(b, false)
+
+
 func stuur_loper(d: Dictionary) -> void:
 	d["nr"] = nr
 	_stuur(NetProtocol.pak_loper(d), false)
@@ -509,6 +533,14 @@ func avontuur_nu() -> Dictionary:
 
 func kijk_avontuur() -> Dictionary:
 	return _tussen(avontuur_standen, NetProtocol.AVONTUUR_GETAL)
+
+
+func baldur_nu() -> Dictionary:
+	return {} if baldur_standen.is_empty() else baldur_standen[-1][1]
+
+
+func kijk_baldur() -> Dictionary:
+	return _tussen(baldur_standen, NetProtocol.BALDUR_GETAL)
 
 
 func kijk_loper(id: int) -> Dictionary:
@@ -554,7 +586,30 @@ func lijnen() -> Array:
 
 
 func in_sleep(id: int) -> int:
-	var l := lijnen()
+	return _plek_in(lijnen(), id)
+
+
+## Hetzelfde voor de sleep achter de Baldur.
+func lijnen_baldur() -> Array:
+	return baldur_nu().get("lijnen", [])
+
+
+func in_sleep_baldur(id: int) -> int:
+	return _plek_in(lijnen_baldur(), id)
+
+
+## Waar de vlet van een ander nu ongeveer is: [Transform3D, snelheid]. De laatste stand is al een paar stappen oud. [] = weg.
+func vlet_nu(id: int) -> Array:
+	var rij: Array = standen.get(id, [])
+	if rij.is_empty():
+		return []
+	var s: Dictionary = rij[-1][1]
+	var v := Vector3(cos(s["yaw"]), 0.0, -sin(s["yaw"])) * float(s["u"]) - Vector3(sin(s["yaw"]), 0.0, cos(s["yaw"])) * float(s["v"])
+	var later := clampf((tik - laatste_stand_tik) * NetProtocol.TIK, 0.0, 0.5)
+	return [Transform3D(Basis(Vector3.UP, s["yaw"]) * Basis(Vector3.BACK, s["pitch"]) * Basis(Vector3.RIGHT, s["phi"]), Vector3(s["x"], s["y"], s["z"]) + v * later), v]
+
+
+static func _plek_in(l: Array, id: int) -> int:
 	for i in l.size():
 		if int(l[i]["id"]) == id:
 			return i
@@ -782,11 +837,14 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 		thor.obstacles = phys.static_obstacles + randen + phys.havens.bij(thor.pos.x, thor.pos.z)
 		var l := lijnen()
 		thor.trek = [] if l.is_empty() else [[Sleep.BETING, l[0]["f"]]]
-	elif not thor_standen.is_empty():
-		randen.append(_thor_rand())
-		var i := in_sleep(mijn_id)
+	else:
+		if not thor_standen.is_empty():
+			randen.append(_thor_rand())
+		var l := lijnen()
+		if in_sleep(mijn_id) < 0:
+			l = lijnen_baldur()
+		var i := _plek_in(l, mijn_id)
 		if i >= 0:
-			var l := lijnen()
 			phys.trek = [[Sleep.BOEG, -(l[i]["f"] as Vector3)], [Sleep.HEK, l[i + 1]["f"] if i + 1 < l.size() else Vector3.ZERO]]
 	if not _op_thor and not _op_rib and not droog and not moor.is_empty() and phys.trek.is_empty():
 		NetWereld.houd_vast(phys, moor, NetProtocol.TIK)

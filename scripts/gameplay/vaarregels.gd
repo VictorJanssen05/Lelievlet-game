@@ -113,10 +113,17 @@ func _stil() -> void:
 		(a["sk"] as AISkipper).wijk_koers = NAN
 
 
-## Jouw vaartuig: de vlet (zeil, of spierkracht met gestreken zeilen) of de RIB. Leeg: te voet, of op een groter schip.
+## De snelle motorboot die je vaart (RIB of Baldur), of null.
+func _motorboot() -> RibPhysics:
+	if main.baldur != null and main.baldur.driving:
+		return main.baldur.ship
+	return main.tender.rib if main.tender != null and main.tender.driving else null
+
+
+## Jouw vaartuig: de vlet (zeil, of spierkracht met gestreken zeilen), de RIB of de Baldur. Leeg: te voet, of op een groter schip.
 func _speler() -> Dictionary:
-	if main.tender != null and main.tender.driving:
-		var r: RibPhysics = main.tender.rib
+	var r := _motorboot()
+	if r != null:
 		var v := BPRReferee.make_vessel("ik", Vector2(r.pos.x, r.pos.z), atan2(-r.forward().z, r.forward().x), 0.0, "motor", 4.0)
 		v["vel"] = Vector2(r.vel.x, r.vel.z)
 		return v
@@ -133,8 +140,9 @@ func _speler() -> Dictionary:
 func _computerboten() -> Array:
 	var uit := []
 	var hier := Vector2(main.phys.pos.x, main.phys.pos.z)
-	if main.tender != null and main.tender.driving:
-		hier = Vector2(main.tender.rib.pos.x, main.tender.rib.pos.z)
+	var r := _motorboot()
+	if r != null:
+		hier = Vector2(r.pos.x, r.pos.z)
 	for i in main.world_builder.ai_boats.size():
 		var sk: AISkipper = main.world_builder.ai_boats[i]["sk"]
 		var v := BPRReferee.make_vessel("computer %d" % (i + 1), sk.pos2(), sk.phys.yaw, 0.0)

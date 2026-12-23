@@ -34,10 +34,12 @@ static func _zeilen(m: Node) -> Dictionary:
 	var fok := float(st["jib_hoist"]) > 0.5
 	var uit := []
 	var sleept: bool = m.thor != null and m.thor.aangehaakt()
-	if sleept:
-		uit.append(_knop("sleep_los", "Sleep losgooien", KEY_9, "achter de Thor"))
+	if m.in_sleep():
+		uit.append(_knop("sleep_los", "Sleep losgooien", KEY_9, "achter de Thor" if sleept else "achter de Baldur"))
 	elif m.net_spel != null and m.thor != null and m.walker.moor == null and m.thor.kan_aanhaken():
 		uit.append(_knop("sleep_vast", "Aanhaken", KEY_9, "achter de Thor"))
+	elif m.net_spel != null and m.baldur != null and m.walker.moor == null and m.baldur.kan_aanhaken():
+		uit.append(_knop("sleep_vast", "Aanhaken", KEY_9, "achter de Baldur"))
 	elif m.walker != null and m.walker.enabled:
 		var vast: bool = m.walker.moor != null
 		uit.append(_knop("los" if vast else "vast", "Losgooien" if vast else "Vastmaken", KEY_9, "ligt vast" if vast else "vaart los"))
@@ -61,7 +63,7 @@ static func _wrikken(m: Node) -> void:
 		st["jib_hoist"] = 1.0
 		m.hud.flash_tip("Zeilen hijsen")
 		return
-	if m.thor != null and m.thor.aangehaakt():
+	if m.in_sleep():
 		m.hud.flash_tip("Gooi eerst de sleep los")
 		return
 	st["main_hoist"] = 0.0
@@ -117,6 +119,11 @@ static func _schip(m: Node) -> Dictionary:
 	if m.net_spel != null and sm == m.thor:      # samen zeilen: daar gaan de trossen van de Thor vanzelf
 		uit.pop_back()
 	uit.append(_knop("neutraal", "Handel in neutraal", KEY_Q))
+	if sm == m.baldur:
+		var hangt: bool = not sm.lijnen().is_empty()
+		uit.append(_knop("sleep_los" if hangt else "sleep_vast", "Sleep losgooien" if hangt else "Vlet aanhaken", KEY_9, "sleept" if hangt else "", hangt))
+		uit.append(_knop("uitstappen", "Uitstappen", KEY_ENTER, "bij de kant"))
+		return {"titel": "Baldur", "knoppen": uit}
 	uit.append({"icoon": "hoorn", "naam": "Scheepshoorn", "toets": KEY_SPACE, "lang": 1.2})
 	if sm == m.thor:
 		var sleept: bool = not m.net.lijnen().is_empty() if m.net_spel != null else m.thor.aangehaakt()
