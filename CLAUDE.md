@@ -44,6 +44,7 @@ Heb je meer uit het vletspel nodig, zet het dan in `tools/onderdelen.txt`. Wat h
 
 - De server beslist over schade, buit, bouwen en wezens. Pareren en ontwijken telt zoals de speler het op zijn eigen scherm zag, met een controle.
 - Geen vaardigheid of voorwerp verandert de vaarphysics. Gewicht, water in de boot en een duw van buiten mogen wel.
+- Regels die Casper later wil kunnen omzetten, staan in `data/spelregels.csv`. Lees ze daaruit en zet ze nooit vast in de code.
 - Buit en prijzen staan in `data/buit.csv` en `data/prijzen.csv`. Verander je die, draai dan `tools/reken_buit.py` en `tools/reken_munten.py` en zet de uitkomst in `SURVIVALPLAN.md` (7.4 en 7.5) en `ZEEGEVECHT.md` (6).
 - Verander je een getal in `GEVECHT.md`, verander het dan ook in `tools/reken_gevecht.py` en draai dat script.
 - We werken met Pro-accounts, dus zuinig: gebruik `MAANDPLAN.md` hoofdstuk 3 voordat je iets zelf maakt, lees alleen de bestanden van je stap, houd testuitvoer kort en zeg het als een klus beter met de hand kan.

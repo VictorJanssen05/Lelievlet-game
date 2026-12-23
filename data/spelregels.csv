@@ -1,0 +1,3 @@
+regel,waarde,uitleg
+basis_leegroven_als_niemand_speelt,nee,"ja = andere spelers mogen je basis ook leegroven als er niemand van je bemanning online is"
+werf_veilig_binnen_meter,30,"binnen deze afstand van de werfsteiger kunnen spelers elkaar niet raken; 0 = nergens veilig"

@@ -304,7 +304,7 @@ Alle kansen staan in [`data/buit.csv`](data/buit.csv). Die tabel kun je zelf in 
 - **Munten die je bij je hebt, kun je kwijtraken.** Munten in je kist thuis zijn veilig zolang niemand je basis binnenkomt. Dus: op tijd naar huis.
 - **Een speler verslaan maakt geen nieuwe munten.** Je krijgt alleen wat hij bij zich had. Anders verslaan twee vrienden elkaar de hele avond en zijn ze rijk.
 - **Een kale vlet is niets waard.** Die krijg je gratis, dus verkopen zou geld uit het niets zijn.
-- **Op de steiger van de werf kun je elkaar niet raken**, binnen 30 meter. Daarbuiten wel, dus kijk uit bij het wegvaren. *Dit is mijn voorstel, want anders ligt er altijd iemand te wachten.*
+- **Op de steiger van de werf kun je elkaar niet raken**, binnen 30 meter. Daarbuiten wel, dus kijk uit bij het wegvaren. Zo kan er niemand op de steiger liggen wachten. De afstand staat in [`data/spelregels.csv`](data/spelregels.csv).
 - **Geen echt geld.** Munten verdien je alleen in het spel.
 
 **Hoe snel word je rijk?** Uitgerekend, met een schatting van hoeveel je in een uur doet:
@@ -343,7 +343,7 @@ Alle prijzen staan in [`data/prijzen.csv`](data/prijzen.csv) en de munten in [`d
 | Planken | 3 | Vuur |
 | Baksteen | 8 | Duur en zwaar om te vervoeren |
 
-**Aanvallen op je basis.** Monsters worden pas wakker als er een speler in de buurt is, binnen ongeveer 120 meter *(begin)*. Een lege basis vallen ze dus niet aan. **Andere spelers** kunnen je basis binnenvallen als er iemand van je bemanning speelt *(mijn voorstel, vraag 12)*.
+**Aanvallen op je basis.** Monsters worden pas wakker als er een speler in de buurt is, binnen ongeveer 120 meter *(begin)*. Een lege basis vallen ze dus niet aan. **Andere spelers** kunnen je basis alleen leegroven als er iemand van je bemanning speelt. Dat is een schakelaar in [`data/spelregels.csv`](data/spelregels.csv): zet `basis_leegroven_als_niemand_speelt` op `ja` en het mag altijd. De server leest dit bij het starten, dus je hoeft het spel er niet voor te veranderen.
 
 **De vlaggenmast** is het hart van je basis. Daar word je weer wakker als je uitgeschakeld bent, en daar hangt de vlag van je groep.
 
@@ -681,7 +681,7 @@ Over het vechten staan acht vragen in [GEVECHT.md](GEVECHT.md#14-vragen-aan-casp
 
 10. ~~Hoe streng is het overleven?~~ **Beantwoord:** één hongerbalk. Leeg betekent langzaam gezondheid verliezen.
 11. ~~Wat gebeurt er als je uitgeschakeld bent?~~ **Beantwoord:** je spullen vallen in een ton of zak die iedereen kan pakken.
-12. **Mogen andere spelers je basis leegroven?** Monsters doen het alleen als er een speler in de buurt is, dat is beantwoord. *Mijn voorstel: spelers alleen als er iemand van je bemanning speelt.*
+12. ~~Mogen andere spelers je basis leegroven als je niet speelt?~~ **Beantwoord:** voor nu nee, met een schakelaar om het later aan te zetten.
 13. **Wat wil je allemaal kunnen bouwen** dat nog niet in hoofdstuk 8 staat?
 
 **Vechten en vaardigheden**
