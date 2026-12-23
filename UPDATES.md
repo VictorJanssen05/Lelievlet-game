@@ -49,6 +49,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Mooiere RIB met een Mercury-motor (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's, uiterlijk van de RIB
+- **Wat is er veranderd:**
+  - De RIB heeft weer zijn echte kleuren. De tubes en de motor stonden in de code binnenstebuiten, waardoor ze bruin werden in plaats van blauw, lichtgrijs en grijs.
+  - Nieuwe vorm binnen dezelfde maten: spitsere boeg, gladde taps toelopende uiteinden, vloer en boeglocker die de tubes volgen, gebogen handgrepen, een grijplijn met ringen, een ronde benzinetank.
+  - Andere motor: een zwarte Mercury (gedownload model, door Victor gekozen) in plaats van de grijze Mariner. Hij stuurt en kantelt, de schroef draait en de bestuurder houdt het draaigas vast. De staart is verlengd, zodat de schroef even diep zit als waar de fysica rekent (`RibPhysics.SCHROEF`).
+  - Dezelfde motor hangt op de motorbok in de groene loods.
+- **Bestanden:** nieuw `scripts/render/buitenboordmotor.gd`, `assets/rib/` (model en `LICENTIE.md`); `scripts/render/mariner_builder.gd` heet nu `scripts/render/vormen.gd` (alleen de vormhulp is over); gewijzigd `scripts/render/rib_builder.gd`, `scripts/world/maasgroep_builder.gd`, `scripts/gameplay/tender_mode.gd`, `tests/test_loods.gd`.
+- **Getest:** `test_rib`, `test_tender`, `test_rib_golven`, `test_loods` en `test_sail` (43/43) groen. Met beeld bekeken op los water en los op de bok. **Nog niet** bekeken: in de hele wereld (loods, samen zeilen) en op een echte laptop.
+- **Let op:** de fysica en het vermogen (25 pk) zijn niet veranderd. Het motormodel is CC BY 4.0: de maker (Dakta.Grower.Nzl) moet vermeld blijven. De film op het laadscherm hoeft alleen opnieuw als de RIB daarin te zien is.
+
 ### 2026-12-23 — Rotterdamse iconen in de skyline: Erasmusbrug, Willemsbrug, De Hef, Euromast en de Kop van Zuid (Victor, met Claude)
 - **Nieuw in de verte:** Erasmusbrug (geknikte pyloon en 32 tuien), Willemsbrug (rood), De Hef, Euromast en Maastoren, met de Nieuwe Maas eronder. Plek, hoogte en vorm zijn opgemeten uit de hoogtekaart (AHN) en de luchtfoto van PDOK. 's Avonds staan de bruggen en de Euromast in de schijnwerpers.
 - **Echte kleuren** voor gebouwen die er al stonden maar allemaal blauwgrijs waren: De Rotterdam, New Orleans, Montevideo (met de M op het dak), World Port Center, Toren op Zuid, Zalmhaven, Red Apple, Willemswerf, Hoge Heren, Delftse Poort en WTC. De kleuren zijn op kennis gekozen, niet gemeten.
