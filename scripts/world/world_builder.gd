@@ -257,8 +257,18 @@ func _build_vegetation(shore_only := false) -> void:
 		add_child(BosDichtbij.new(bos))
 	# Hier eindigde de toevalsreeks van de oude bomen: zo blijven riet, huizen, zwanen en AI-vletten staan waar ze stonden
 	env.reset_rng(1559787123)
+	if omgeving != null and not omgeving.beelden.is_empty():
+		# riet, gras en bloemen op de echte plekken
+		var kaal := site.havens.kaal()
+		if lake.route != null:
+			kaal.append_array(Vaarroute.vaargeul())
+		var groen := OeverGroen.new()
+		groen.setup(lake, site, kaal, OmgevingData.soort_beeld)
+		add_child(groen)
+		env.reset_rng(1749660578)      # en hier die van het oude riet hieronder
+		return
 
-	# ---- Shoreline Reeds (Riet) ----
+	# ---- Shoreline Reeds (Riet), alleen in de vorige omgeving (--oude-plas) ----
 	var r_verts := PackedVector3Array()
 	var r_cols := PackedColorArray()
 	var r_norms := PackedVector3Array()

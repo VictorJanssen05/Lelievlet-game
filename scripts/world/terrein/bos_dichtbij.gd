@@ -1,19 +1,18 @@
 class_name BosDichtbij
 extends Node3D
 ## Volledige bomen rond de camera: dezelfde terreinbomen als op de foto's van het bos (Bos), met echte takken,
-## losse bladeren en schaduw. Ze staan precies waar het kaartje stond en vloeien daar binnen een paar meter
+## takjes vol blad (Takjes) en schaduw. Ze staan precies waar het kaartje stond en vloeien daar binnen een paar meter
 ## in over (shaders/terrein/bos_overgang.gdshaderinc). Straal en schaduw: beeldinstellingen bos_dichtbij en bos_schaduw.
 
 const LAAG := 32            # laag 6: niet in de weerspiegeling van het water, die toont de kaartjes
 const MARGE := 6.0          # overgang tussen boom en kaartje, in meters
 const STAP := 2.0           # pas na zoveel meter lopen of varen opnieuw kijken welke bomen dichtbij staan
-## Hoe verder weg, hoe minder maar grotere bladeren en kalere takken:
-## [vanaf deel van de straal, deel van de bladeren, bladgrootte, takken dunner dan dit niveau weglaten].
-## Een volle terreinboom heeft 40.000 bladeren en 50.000 driehoeken aan takken; dat kan niet honderd keer.
-const TREDEN := [[0.0, 0.45, 1.35, 0], [0.3, 0.14, 2.2, 1], [0.6, 0.07, 3.0, 2]]
+## Hoe verder weg, hoe minder maar grotere takjes en kalere takken:
+## [vanaf deel van de straal, deel van de takjes, grootte, takken dunner dan dit niveau weglaten].
+const TREDEN := [[0.0, 1.0, 1.0, 1], [0.35, 0.55, 1.35, 1], [0.7, 0.36, 1.65, 2]]
 
 var _bos: Bos
-var _soorten: Array = []        # per soort {stam: [Mesh per trede], blad: [MultiMesh per trede], hoog: float}
+var _soorten: Array = []        # per soort {stam: [Mesh per trede], blad: [MultiMesh per trede], kroon: float, cel: float}
 var _stam_mat := ShaderMaterial.new()
 var _blad_mat := ShaderMaterial.new()
 var _actief := {}               # sleutel -> Node3D
@@ -35,8 +34,7 @@ func _ready() -> void:
 	_stam_mat.set_shader_parameter("t_kleur", TerreinMaterialen.tex("schors_kleur.jpg"))
 	_stam_mat.set_shader_parameter("t_normaal", TerreinMaterialen.tex("schors_normaal.jpg"))
 	_blad_mat.shader = load("res://shaders/terrein/bosblad.gdshader")
-	_blad_mat.set_shader_parameter("t_blad", TerreinMaterialen.tex("blad.png"))
-	_blad_mat.set_shader_parameter("t_ruis", TerreinMaterialen.tex("ruis.png"))
+	_blad_mat.set_shader_parameter("t_tak", load(Takjes.PLAAT))
 	for m in _materialen():
 		m.set_shader_parameter("u_marge", MARGE)
 	Grafisch.luister(_pas_beeld_toe)
@@ -75,21 +73,12 @@ static func _vormen(uit: Array) -> void:
 		var o := Bos.opties(naam)
 		var v := TerreinGroen.boom_vorm(o, 1.0)
 		var bladeren: Array = v["bladeren"]
-		var extra: Array = v["extra"]
 		var buffers: Array[PackedFloat32Array] = []
+		var kroon := 0.0
 		for t in TREDEN:
-			# de bladeren zijn al geschud: het begin is een eerlijk deel. Per blad 12 getallen plaats en stand, 4 extra.
-			var n := ceili(bladeren.size() * float(t[1]))
-			var b := PackedFloat32Array()
-			b.resize(n * 16)
-			for i in n:
-				var x: Transform3D = bladeren[i]
-				var e: Color = extra[i]
-				b[i * 16] = x.basis.x.x; b[i * 16 + 1] = x.basis.y.x; b[i * 16 + 2] = x.basis.z.x; b[i * 16 + 3] = x.origin.x
-				b[i * 16 + 4] = x.basis.x.y; b[i * 16 + 5] = x.basis.y.y; b[i * 16 + 6] = x.basis.z.y; b[i * 16 + 7] = x.origin.y
-				b[i * 16 + 8] = x.basis.x.z; b[i * 16 + 9] = x.basis.y.z; b[i * 16 + 10] = x.basis.z.z; b[i * 16 + 11] = x.origin.z
-				b[i * 16 + 12] = e.r; b[i * 16 + 13] = e.g; b[i * 16 + 14] = e.b; b[i * 16 + 15] = e.a
-			buffers.append(b)
+			var g := Takjes.getallen(bladeren, naam, t[1], t[2])
+			buffers.append(g[0])
+			kroon = g[1]
 		var takken: Array[ImporterMesh] = []
 		for t in TREDEN:
 			o["kaal"] = t[3]
@@ -98,29 +87,23 @@ static func _vormen(uit: Array) -> void:
 			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, TerreinGroen.boom_vorm(o, 1.0)["takken"])
 			im.generate_lods(25.0, 60.0, [])
 			takken.append(im)
-		uit.append({"buffers": buffers, "takken": takken, "hoog": float(o["hoog"]), "schors": o.get("schors", Vector3(1.2, 1.15, 1.0)) * 1.25})
+		uit.append({"buffers": buffers, "takken": takken, "kroon": kroon, "cel": float(Takjes.SOORT[naam][0]), "schors": o.get("schors", Vector3(1.2, 1.15, 1.0)) * 1.25})
 
 
 ## Klaar in de achtergrond: nu de onderdelen voor de videokaart maken (een paar milliseconden).
 func _klaar() -> void:
 	WorkerThreadPool.wait_for_task_completion(_taak)
 	_taak = -1
-	var blad := TerreinGroen._blad_simpel()
+	var kaart := Takjes.kaart()
 	for u: Dictionary in _uitkomst:
 		var treden: Array[MultiMesh] = []
 		for b: PackedFloat32Array in u["buffers"]:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_custom_data = true
-			mm.mesh = blad
-			mm.instance_count = b.size() / 16
-			mm.buffer = b
-			treden.append(mm)
+			treden.append(Takjes.veel(b, kaart))
 		var stammen: Array[Mesh] = []
 		for im: ImporterMesh in u["takken"]:
 			stammen.append(im.get_mesh())
 		_vrij[_soorten.size()] = []
-		_soorten.append({"stam": stammen, "blad": treden, "hoog": u["hoog"], "schors": u["schors"]})
+		_soorten.append({"stam": stammen, "blad": treden, "kroon": u["kroon"], "cel": u["cel"], "schors": u["schors"]})
 	_uitkomst.clear()
 	_pas_beeld_toe()
 
@@ -205,8 +188,11 @@ func _pak(boom: Array) -> Node3D:
 	stam.set_instance_shader_parameter("voet", voet)
 	stam.set_instance_shader_parameter("tint", _soorten[soort]["schors"])
 	blad.set_instance_shader_parameter("voet", voet)
-	blad.set_instance_shader_parameter("kroon", voet + Vector3(0, float(_soorten[soort]["hoog"]) * 0.75 * s, 0))
+	blad.set_instance_shader_parameter("kroon", voet + Vector3(0, float(_soorten[soort]["kroon"]) * s, 0))
+	var gem := (kl.r + kl.g + kl.b) / 3.0      # net zo rustig als op het kaartje (boomkaart.gdshader)
+	kl = kl.lerp(Color(gem, gem * 1.03, gem * 0.85), 0.55)
 	blad.set_instance_shader_parameter("tint", soortkleur * Vector3(kl.r, kl.g, kl.b))
+	blad.set_instance_shader_parameter("cel", _soorten[soort]["cel"])
 	n.set_meta("trede", -1)
 	n.visible = true
 	return n
@@ -223,7 +209,6 @@ func _trede(n: Node3D, soort: int, deel: float) -> void:
 	var blad: MultiMeshInstance3D = n.get_child(1)
 	blad.multimesh = _soorten[soort]["blad"][t]
 	(n.get_child(0) as MeshInstance3D).mesh = _soorten[soort]["stam"][t]
-	blad.set_instance_shader_parameter("groot", TREDEN[t][2])
 	_zet_schaduw(n)
 
 
