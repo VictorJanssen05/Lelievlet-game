@@ -21,7 +21,41 @@ const STIL := 0.25                   # m/s, langzamer maakt een boot geen golven
 const KLEIN := 4.0e-4                # 1/m²: kleinere waarden uit de tabel slaan we over (samen < 0,3 mm)
 const NX := 5
 const NZ := 3
+const EIGEN_BIN := "res://data/bootgolf_green.bin"    # bredere druk: de fysica van de vlet is hierop afgesteld
 const EIGEN_TAU := 2.0               # s, zie BoatWaves.PROFILE_TAU
+
+## Hoe hoog de golven zijn ten opzichte van de lineaire theorie: [vaart in m/s], [factor]. Een brede vlet geeft in het echt wat
+## minder dan de theorie voor een smalle romp (golfweerstand DSYHS tegen Michell). Een planerende RIB juist veel meer: de
+## theorie kent geen kuil achter de spiegel en geen opgeworpen water, en gaf hem maar een paar centimeter. Zijn factor is gekozen
+## op ongeveer 20 cm vlak achter de boot. Geldt voor het beeld (BoatWaves) en voor wat ANDERE boten voelen; niet voor
+## de eigen golven van de vlet.
+const HOGER := {
+	"vlet": [[0.0], [0.8]],
+	"thor": [[0.0], [0.85]],          # deze twee zijn op hun golfweerstand geijkt met de bredere druk van EIGEN_BIN
+	"avontuur": [[0.0], [0.6]],
+	"rib": [[0.5, 2.0, 3.0, 4.0, 7.0, 11.0], [1.0, 1.5, 2.5, 4.0, 6.0, 8.0]],
+}
+
+
+## Een vlet duwt met zijn volle kop water op. Dat extra deel van zijn gewicht drukt bij de boeg, en geeft de V.
+const BOEG := 0.13
+
+
+## De druk zoals het beeld en andere boten hem krijgen. bronnen: [x, z, m³], van hek naar boeg.
+static func naar_buiten(soort: String, bronnen: Array, vaart: float) -> Array:
+	var f := hoger(soort, vaart)
+	var som := 0.0
+	var uit := []
+	for b: Vector3 in bronnen:
+		som += b.z
+		uit.append(Vector3(b.x, b.y, b.z * f))
+	if soort == "vlet" and not uit.is_empty():
+		uit[-1].z += som * f * BOEG * smoothstep(0.3, 1.0, vaart)
+	return uit
+
+
+static func hoger(soort: String, vaart: float) -> float:
+	return ThorPhysics._tabel(HOGER[soort][0], HOGER[soort][1], vaart) if HOGER.has(soort) else 1.0
 
 class Spoor extends RefCounted:
 	var nr := PackedInt32Array()          # welke klokslag er in elk vakje staat, -1 = niets
@@ -29,6 +63,7 @@ class Spoor extends RefCounted:
 	var z := PackedFloat32Array()
 	var v := PackedFloat32Array()         # m³·s
 	var stand := PackedVector3Array()     # x, z en richting van de romp (voor de eigen golven)
+	var buiten := PackedFloat32Array()    # m³·s, zoals anderen hem voelen (naar_buiten)
 	var snel := PackedByteArray()         # 1 = de zeven drukken liggen verdeeld over de afgelegde baan (RIB)
 	var laatst := -1
 	var stil := 0
@@ -38,7 +73,7 @@ class Spoor extends RefCounted:
 	func _init() -> void:
 		nr.resize(HOUD); nr.fill(-1)
 		x.resize(HOUD * BRONNEN); z.resize(HOUD * BRONNEN); v.resize(HOUD * BRONNEN)
-		stand.resize(HOUD); snel.resize(HOUD)
+		stand.resize(HOUD); snel.resize(HOUD); buiten.resize(HOUD * BRONNEN)
 
 
 ## Wat één boot voelt. hoogte() geeft het extra water op een plek in zijn eigen assen (x = boeg, z = stuurboord).
@@ -108,12 +143,14 @@ class Voeler extends RefCounted:
 
 static var _slot := Mutex.new()
 static var _tabel := PackedFloat32Array()
+static var _tabel_eigen := PackedFloat32Array()
 static var _nr := 0
 static var _nt := 0
 static var _dr := 0.0                     # m per vakje in de tabel
 static var _t_max := 0.0
 static var _rijen := {}                   # diepte in cm -> {rij, van, tot} voor langzame boten
 static var _rijen_snel := {}
+static var _rijen_eigen := {}
 static var _profielen := {}               # boottype -> verdeling van het gewicht per helling (0, 10, 20, 30 graden)
 
 var sporen := {}                          # id -> Spoor
@@ -124,7 +161,7 @@ var voelers := {}                         # id -> Voeler
 
 ## Een boot drukt op het water. Alleen op een klokslag die deelbaar is door DRUK_ELKE.
 ## bronnen: [x, z, m³] in de wereld. snel: verdeel de druk over de baan van de laatste 0,2 s (RIB).
-func druk(id: String, tik: int, bronnen: Array, vaart: Vector2, richting: float, midden: Vector2, snel := false, kuil := 0.0) -> void:
+func druk(id: String, tik: int, bronnen: Array, vaart: Vector2, richting: float, midden: Vector2, snel := false, kuil := 0.0, soort := "") -> void:
 	var n := tik / DRUK_ELKE
 	var s: Spoor = sporen.get(id)
 	if s != null and s.laatst == n:
@@ -147,7 +184,8 @@ func druk(id: String, tik: int, bronnen: Array, vaart: Vector2, richting: float,
 	s.eigen_vel = eigen if nieuw else s.eigen_vel.lerp(eigen, 1.0 - exp(-DT / EIGEN_TAU))
 	var vorige := s.laatst
 	s.laatst = n
-	_zet(s, n, bronnen, vaart, richting, midden, snel)
+	_zet(s, n, bronnen, vaart, richting, midden, snel, s.v)
+	_zet(s, n, naar_buiten(soort, bronnen, vaart.length()), vaart, richting, midden, snel, s.buiten)
 	if nieuw:
 		# doe alsof hij al 20 s zo voer. Een druk die er opeens is, zou een plons zijn.
 		for k in range(1, HOUD):
@@ -167,9 +205,10 @@ func _verschuif(s: Spoor, van: int, naar: int, weg: Vector2) -> void:
 		s.x[b * BRONNEN + j] = s.x[a * BRONNEN + j] + weg.x
 		s.z[b * BRONNEN + j] = s.z[a * BRONNEN + j] + weg.y
 		s.v[b * BRONNEN + j] = s.v[a * BRONNEN + j]
+		s.buiten[b * BRONNEN + j] = s.buiten[a * BRONNEN + j]
 
 
-func _zet(s: Spoor, n: int, bronnen: Array, vaart: Vector2, richting: float, midden: Vector2, snel: bool) -> void:
+func _zet(s: Spoor, n: int, bronnen: Array, vaart: Vector2, richting: float, midden: Vector2, snel: bool, volume: PackedFloat32Array) -> void:
 	var vak := posmod(n, HOUD)
 	s.nr[vak] = n
 	s.stand[vak] = Vector3(midden.x, midden.y, richting)
@@ -185,13 +224,13 @@ func _zet(s: Spoor, n: int, bronnen: Array, vaart: Vector2, richting: float, mid
 			var p := c - vaart * (DT * (1.0 - (j + 0.5) / BRONNEN))
 			s.x[o + j] = p.x
 			s.z[o + j] = p.y
-			s.v[o + j] = som.z * DT / BRONNEN
+			volume[o + j] = som.z * DT / BRONNEN
 		return
 	for j in BRONNEN:
 		var b: Vector3 = bronnen[j] if j < bronnen.size() else Vector3.ZERO
 		s.x[o + j] = b.x
 		s.z[o + j] = b.y
-		s.v[o + j] = b.z * DT
+		volume[o + j] = b.z * DT
 
 
 ## Boten die er niet meer zijn, laten geen spoor meer na.
@@ -203,24 +242,24 @@ func ruim(tik: int) -> void:
 
 ## Een lelievlet: zijn gewicht, langs de romp verdeeld zoals het echte onderwaterschip bij deze helling.
 func druk_vlet(id: String, tik: int, xf: Transform3D, vaart: Vector2, helling: float, massa: float, soort := BootType.VLET) -> void:
-	druk(id, tik, vlet_bronnen(xf, helling, massa, soort), vaart, atan2(xf.basis.x.z, xf.basis.x.x), Vector2(xf.origin.x, xf.origin.z))
+	druk(id, tik, vlet_bronnen(xf, helling, massa, soort), vaart, atan2(xf.basis.x.z, xf.basis.x.x), Vector2(xf.origin.x, xf.origin.z), false, 0.0, "vlet")
 
 
 func druk_rib(id: String, tik: int, bronnen: Array, pos: Vector3, vel: Vector3, voor: Vector3) -> void:
-	druk(id, tik, bronnen, Vector2(vel.x, vel.z), atan2(voor.z, voor.x), Vector2(pos.x, pos.z), true)
+	druk(id, tik, bronnen, Vector2(vel.x, vel.z), atan2(voor.z, voor.x), Vector2(pos.x, pos.z), true, 0.0, "rib")
 
 
 func druk_thor(id: String, tik: int, t: ThorPhysics) -> void:
 	var f := t.forward()
 	var vel := f * t.u + t.starboard() * t.v
 	druk(id, tik, BoatWaves.generic_sources(t.get_transform(), ThorPhysics.MASS / 1000.0 * t.golf_deel(), ThorPhysics.LWL),
-		Vector2(vel.x, vel.z), atan2(f.z, f.x), Vector2(t.pos.x, t.pos.z), false, t.golf_kuil(absf(t.u)))
+		Vector2(vel.x, vel.z), atan2(f.z, f.x), Vector2(t.pos.x, t.pos.z), false, t.golf_kuil(absf(t.u)), "thor")
 
 
 func druk_avontuur(id: String, tik: int, a: WachtschipPhysics) -> void:
 	var f := a.forward()
 	var vel := f * a.u + a.starboard() * a.v
-	druk(id, tik, avontuur_bronnen(a), Vector2(vel.x, vel.z), atan2(f.z, f.x), Vector2(a.pos.x, a.pos.z))
+	druk(id, tik, avontuur_bronnen(a), Vector2(vel.x, vel.z), atan2(f.z, f.x), Vector2(a.pos.x, a.pos.z), false, 0.0, "avontuur")
 
 
 ## Weg of verplaatst: zijn golven van daarvoor vervallen.
@@ -386,7 +425,7 @@ func _ander(w: Voeler, s: Spoor, welke: int) -> void:
 				rij = stel["rij"][ri + BRONNEN - 1 - j]
 			var bx := s.x[o + j]
 			var bz := s.z[o + j]
-			var v := s.v[o + j]
+			var v := s.buiten[o + j]
 			if v <= 0.0:
 				continue
 			for i in lang:
@@ -401,10 +440,50 @@ func _ander(w: Voeler, s: Spoor, welke: int) -> void:
 	w.sommen[welke] = uit
 
 
+## Hoe hoog één spoor het water op vier punten rond p maakt op klokslag n (BootDeining). Zelfde som als _ander.
+static func hoogtes(nr: PackedInt32Array, sx: PackedFloat32Array, sz: PackedFloat32Array, sv: PackedFloat32Array,
+		snel: PackedByteArray, n: int, p: Vector2, punten: PackedVector2Array) -> Vector4:
+	var uit := Vector4.ZERO
+	var schaal := 1.0 / _dr
+	var rand := p.distance_to(punten[0]) + 3.5
+	var gewoon := _rij_set(0.0, false)
+	var snelle := _rij_set(0.0, true)
+	for k in range(JONG, HOUD):
+		var vak := posmod(n - k, HOUD)
+		if nr[vak] != n - k:
+			continue
+		var o := vak * BRONNEN
+		var r0 := p.distance_to(Vector2(sx[o + 3], sz[o + 3]))
+		if r0 > VER + rand:
+			continue
+		var is_snel := snel[vak] == 1
+		var stel: Dictionary = snelle if is_snel else gewoon
+		var ri := k * BRONNEN if is_snel else k
+		if r0 > stel["tot"][ri] + rand or r0 < stel["van"][ri] - rand:
+			continue
+		var rij: PackedFloat32Array = stel["rij"][ri]
+		var eind := rij.size() - 2
+		for j in BRONNEN:
+			if is_snel:
+				rij = stel["rij"][ri + BRONNEN - 1 - j]
+			var v := sv[o + j]
+			if v <= 0.0:
+				continue
+			var bron := Vector2(sx[o + j], sz[o + j])
+			for i in 4:
+				var fr := punten[i].distance_to(bron) * schaal
+				var ir := int(fr)
+				if ir > eind:
+					continue
+				var a := rij[ir]
+				uit[i] -= v * (a + (rij[ir + 1] - a) * (fr - ir))
+	return uit
+
+
 ## De eigen golven van een vlet: zijn echte drukken min die van een rechte koers op zijn huidige vaart. Dat rechte deel is
 ## de golfweerstand, die al in de fysica zit.
 func _eigen(w: Voeler, s: Spoor) -> void:
-	var stel := _rij_set(0.0, false)
+	var stel := _rij_set(0.0, false, true)
 	var schaal := 1.0 / _dr
 	var vel := s.eigen_vel.rotated(w.richting)
 	var px := w.px
@@ -567,15 +646,16 @@ static func laad() -> void:
 static func _laad() -> void:
 	_rij_set(0.0, false)
 	_rij_set(0.0, true)
+	_rij_set(0.0, false, true)
 	for soort: String in BootType.GEGEVENS:
 		_profielen_van(soort)
 
 
 ## Per leeftijd van een druk: de hoogte tegen de afstand, en het stuk waar die er toe doet. Op diepte d voelt een romp een
 ## golf exp(-k d) keer zo sterk (Smith); op afstand r en leeftijd t heeft het water daar golfgetal k = g t² / (4 r²).
-static func _rij_set(diep: float, snel: bool) -> Dictionary:
+static func _rij_set(diep: float, snel: bool, eigen := false) -> Dictionary:
 	var sleutel := roundi(diep * 100.0)
-	var bak := _rijen_snel if snel else _rijen
+	var bak := _rijen_eigen if eigen else _rijen_snel if snel else _rijen
 	_slot.lock()
 	if not bak.has(sleutel):
 		_lees_tabel()
@@ -585,7 +665,7 @@ static func _rij_set(diep: float, snel: bool) -> Dictionary:
 		var tot := PackedFloat32Array()
 		for i in HOUD * per:
 			var oud := i * DT if not snel else (i / BRONNEN + (i % BRONNEN + 0.5) / BRONNEN) * DT
-			var rij := _rij(oud, diep)
+			var rij := _rij(oud, diep, _tabel_eigen if eigen else _tabel)
 			var a := 0
 			var b := rij.size() - 1
 			while a < b and absf(rij[a]) < KLEIN:
@@ -609,10 +689,11 @@ static func _lees_tabel() -> void:
 	_nt = int(meta["nt"])
 	_dr = float(meta["r_max"]) / (_nr - 1)
 	_t_max = float(meta["tau_max"])
+	_tabel_eigen = FileAccess.get_file_as_bytes(EIGEN_BIN).to_float32_array()      # zelfde afmetingen
 	_tabel = FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
 
 
-static func _rij(oud: float, diep: float) -> PackedFloat32Array:
+static func _rij(oud: float, diep: float, tabel: PackedFloat32Array) -> PackedFloat32Array:
 	var uit := PackedFloat32Array()
 	var lang := mini(_nr, int(VER / _dr) + 2)
 	uit.resize(lang)
@@ -621,7 +702,7 @@ static func _rij(oud: float, diep: float) -> PackedFloat32Array:
 	var it := int(ft)
 	var at := ft - it
 	for i in lang:
-		var h := lerpf(_tabel[it * _nr + i], _tabel[(it + 1) * _nr + i], at) * w
+		var h := lerpf(tabel[it * _nr + i], tabel[(it + 1) * _nr + i], at) * w
 		if diep > 0.0:
 			var r := maxf(i * _dr, 0.3)
 			h *= exp(-9.81 * oud * oud / (4.0 * r * r) * diep)

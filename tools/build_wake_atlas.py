@@ -12,8 +12,8 @@ DATA = Path(__file__).resolve().parents[1] / 'data'
 
 
 def build():
-    meta = json.loads((DATA / 'bootgolf_green.json').read_text())
-    tab = np.fromfile(DATA / 'bootgolf_green.bin', '<f4').reshape(meta['nt'], meta['nr'])
+    meta = json.loads((DATA / 'bootgolf_spits.json').read_text())
+    tab = np.fromfile(DATA / 'bootgolf_spits.bin', '<f4').reshape(meta['nt'], meta['nr'])
     # Collocate the impulses at the middle of each 0.2 s emission interval.
     age = np.arange(.1, meta['tau_max'], .2)
     fade = np.clip((meta['tau_max'] - age) / 5., 0, 1)
@@ -24,8 +24,11 @@ def build():
     k4 = 4 * meta['A']**2
     frames = []
     for speed in np.arange(.75, 4.51, .25):
+        share = vol/vol.sum()
+        s = np.clip((speed - .3)/.7, 0, 1)
+        share[-1] += .13 * s*s*(3 - 2*s)      # GolfSporen.BOEG
         height = np.zeros_like(aft)
-        for x, v in zip(xo, .90*vol/vol.sum()):
+        for x, v in zip(xo, .90*share):
             r = np.hypot((aft+x)[..., None] - age*speed, side[..., None])
             uv = np.broadcast_arrays(age*(meta['nt']-1)/meta['tau_max'], r*(meta['nr']-1)/meta['r_max'])
             eta = map_coordinates(tab, uv, order=1)

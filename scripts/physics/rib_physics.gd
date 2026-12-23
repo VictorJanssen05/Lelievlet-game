@@ -214,7 +214,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		torque += rw.cross(f)
 	# Filter de pulserende puntlasten bij planeren in het bewegende bootstelsel.
 	for j in SECTIES:
-		_druk[j] = _druk[j].lerp(last[j], 1.0 - exp(-dt / 0.08)) if wet > 0 else Vector4.ZERO
+		_druk[j] = _druk[j].lerp(last[j], 1.0 - exp(-dt / 0.3)) if wet > 0 else Vector4.ZERO
 	wet_frac = float(wet) / float(_pts.size())
 
 	# Motor: schroef onder de spiegel

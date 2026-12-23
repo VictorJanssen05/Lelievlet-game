@@ -26,12 +26,12 @@ float bw_h(vec2 p) {
 	return textureLod(u_bw, uv, 0.0).r * bw_edge(uv) * u_bw_gain;
 }
 
-// Surface slope (dh/dx, dh/dz) by central differences across a single texel.
+// Surface slope (dh/dx, dh/dz) by central differences over two texels: smooth, no facets on a high wave.
 vec2 bw_grad(vec2 p) {
 	if (!u_bw_on) {
 		return vec2(0.0);
 	}
-	float e = u_bw_dom.w * 0.5;
+	float e = u_bw_dom.w;
 	if (e <= 0.0) { return vec2(0.0); }
 	return vec2(bw_h(p + vec2(e, 0.0)) - bw_h(p - vec2(e, 0.0)), bw_h(p + vec2(0.0, e)) - bw_h(p - vec2(0.0, e))) / (2.0 * e);
 }
@@ -41,7 +41,7 @@ vec2 bw_grad(vec2 p) {
 uniform sampler2D u_far_bw : filter_linear, repeat_disable;
 uniform int u_far_count = 0;
 uniform vec4 u_far_boats[7]; // world xz, direction of travel
-uniform vec2 u_far_speed[7]; // m/s, represented in local height field
+uniform vec3 u_far_speed[7]; // m/s, represented in local height field, times linear theory (GolfSporen.HOGER)
 
 // Capillary roughness at the two shoulders of the bow wave, along lines that lie on the water: every
 // stretch stays where it was made and runs on in the direction of then (scripts/render/boeg_golf.gd).
@@ -53,6 +53,9 @@ uniform vec4 u_arm_cirkel[8];   // x, z, radius around the arms of a boat
 
 float bw_arms(vec2 p) {
 	if (!u_bw_on) { return 0.0; }
+	// Inside the live grid the water itself makes the V. The lines are only for boats further away.
+	float far_part = 1.0 - bw_edge(bw_uv(p));
+	if (far_part <= 0.0) { return 0.0; }
 	float best = 0.0;
 	for (int n = 0; n < u_arm_n; n++) {
 		vec4 c = u_arm_cirkel[n];
@@ -80,7 +83,7 @@ float bw_arms(vec2 p) {
 			}
 		}
 	}
-	return best;
+	return best * far_part;
 }
 
 vec3 bw_remote(vec2 p) {
@@ -106,7 +109,7 @@ vec3 bw_remote(vec2 p) {
 		vec3 sample0 = textureLod(u_far_bw, uv, 0.0).rgb;
 		vec3 sample1 = textureLod(u_far_bw, uv + vec2(0.0, 0.0625), 0.0).rgb;
 		vec3 field = (mix(sample0, sample1, layer - base) * 255.0 - 128.0) * vec3(0.001, 0.0025, 0.0025);
-		total += weight * vec3(field.x, -field.y * boat.zw + sign(across) * field.z * side);
+		total += weight * u_far_speed[i].z * vec3(field.x, -field.y * boat.zw + sign(across) * field.z * side);
 	}
 	return total * u_bw_gain;
 }
@@ -115,8 +118,9 @@ vec3 bw_remote(vec2 p) {
 // height field and the threshold for breaking foam are left untouched.
 vec2 bw_optics(float height, vec2 slope, float dist) {
 	float contrast = 1.0 - smoothstep(65.0, 175.0, dist);
-	float face = smoothstep(0.009, 0.058, length(slope));
-	float crest = smoothstep(0.002, 0.018, height);
-	float trough = smoothstep(0.002, 0.018, -height);
+	float face = smoothstep(0.009, 0.09, length(slope));
+	// Rises on over the whole height, so a wave of 20 cm keeps its round shape and is no flat light patch.
+	float crest = 0.4 * smoothstep(0.002, 0.018, height) + 0.6 * smoothstep(0.02, 0.30, height);
+	float trough = 0.4 * smoothstep(0.002, 0.018, -height) + 0.6 * smoothstep(0.02, 0.30, -height);
 	return contrast * vec2(max(face, crest), crest - 0.72 * trough);
 }

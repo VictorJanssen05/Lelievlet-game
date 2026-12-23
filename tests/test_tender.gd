@@ -72,7 +72,8 @@ func _run() -> void:
 	await _wait(240)
 	_key(KEY_W, false)
 	var bw: BoatWaves = m.water_sys.boat_waves
-	_assert(bw._slot_id[0] == "self" and bw._slot_press[0] == t.rib.golfbronnen(), "Veld gebruikt de actuele bodembelasting van de RIB")
+	_assert(bw._slot_id[0] == "self" and bw._slot_press[0] == BoatWaves._hoger({"press": t.rib.golfbronnen(), "vel": Vector2(t.rib.vel.x, t.rib.vel.z), "rib": true}),
+		"Veld gebruikt de actuele bodembelasting van de RIB, op golfhoogte gebracht")
 	_assert(m.water_sys.mat_inner.get_shader_parameter("u_boat").z == 1.0, "RIB-schroefspoor actief")
 	var v := t.rib.speed
 	_assert(v > 6.0, "vol gas: %.0f km/u" % (v * 3.6))
