@@ -51,6 +51,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Mensen lopen, rennen en zwemmen met echte bewegingen
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:**
+  - Stilstaan, lopen, joggen, rennen en borstcrawl zijn nu opgenomen bewegingen van echte mensen, overgezet op Joe. Van de ene naar de andere beweging vloeit hij over.
+  - Zwemmen gaat de goede kant op (de armen draaiden achteruit) en twee keer zo snel: 1,8 m/s. Lig je stil, dan trappel je rechtop in het water.
+  - Niet meer tollen: je draait hoogstens 6 rad/s, omkeren doe je bijna op de plaats, en de camera draait niet meer mee als je opzij of naar de camera toe loopt. Scouts aan wal en klussers draaien ook rustiger.
+  - Lopen gaat van 3,4 naar 2,4 m/s en rennen van 7,2 naar 6,4 m/s. Sneller ziet er bij een mens niet meer uit als lopen.
+- **Bestanden:** `data/bewegingen.json`, `scripts/render/mens_beweging.gd`, `tools/personen/bewegingen/` (nieuw), `scripts/render/mens.gd`, `scripts/render/sailor.gd`, `scripts/player/walker.gd`, `scripts/main.gd`, `scripts/world/shore_scouts.gd`, `scripts/gameplay/loods_klussers.gd`, `assets/personen/LICENTIES.md`, `SPELEN.txt`, `tests/test_mens.gd`, `tests/test_walker.gd`
+- **Getest:** headless tests, en het spel zonder beeld met toetsen gespeeld (lopen, omkeren, rennen, zwemmen) en dat als filmpje bekeken. Niet gespeeld op een echte computer.
+- **Let op voor teamgenoten:** Casper, de loopsnelheid had jij bewust op 2x een echte pas gezet omdat het terrein groot is. Is het nu te traag, pas dan `WALK_V` en `RUN_V` in `walker.gd` aan; de benen passen zich vanzelf aan.
+
 ### 2026-12-23 — Hoofddeksels en das van Joe weg
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's

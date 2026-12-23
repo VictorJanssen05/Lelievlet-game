@@ -16,6 +16,8 @@ const LAAG_VANAF := 9.0            # m: verder weg het lichte model (5.000 in pl
 const VER := 170.0
 const RUSTIG := 25.0               # m: verder weg beweegt hij niet meer elk beeldje
 const HAAR := Color(0.16, 0.14, 0.12)      # gemiddelde kleur van de haartextuur
+const OVERGANG := 0.22             # s: van de ene soort beweging naar de andere
+const CRAWL_VANAF := 0.35          # m/s: langzamer is watertrappelen
 const BIL := 0.113                 # m: heupgewricht boven het hout waar je op zit
 const KANT := ["L", "R"]           # 0 = links, 1 = rechts, net als bij Sailor
 
@@ -35,10 +37,17 @@ var _ouder: PackedInt32Array = []
 var _palm: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _heup_rust := Vector3.ZERO     # midden tussen de heupgewrichten
 var _delen: Array[Node] = []       # de meshes van het model
+var _t := -1.0                     # klok van de laatste houding
+var _fase := 0.0                   # waar in de pas (0..1)
+var _soort := ""                   # welk soort beweging er nu loopt; bij een andere vloeit hij in OVERGANG s over
+var _over := 1.0
+var _van_q: Array[Quaternion] = []
+var _van_plek := Vector3.ZERO
 var _in_hand := []                 # [[node, kant]] gereedschap dat met een hand meegaat
 
 
 static func maak(s: Sailor) -> Mens:
+	MensBeweging.laad()
 	if _scene == null:
 		if not ResourceLoader.exists(PAD):
 			return null
@@ -313,6 +322,96 @@ func _q_van(n: Node3D) -> Basis:      # draaiing van een gewricht van de Sailor 
 
 func volg() -> void:
 	vuil = false
+	var st := sailor.houding
+	var mode := String(st.get("mode", "stand"))
+	var v := absf(float(st.get("speed", 0.0)))
+	var t := float(st.get("t", 0.0))
+	var dt := clampf(t - _t, 0.0, 0.1) if _t >= 0.0 else 0.0
+	_t = t
+	var soort := mode
+	if mode in ["stand", "walk", "run"]:
+		soort = "gang"
+	elif mode == "swim":
+		soort = "crawl" if v > CRAWL_VANAF else "trappel"
+	if soort != _soort:
+		if _soort != "":
+			_over = 0.0
+			_van_plek = position
+			_van_q.clear()
+			for q in _q:
+				_van_q.append(q.get_rotation_quaternion())
+		_soort = soort
+	match soort:
+		"gang":
+			if mode == "stand":
+				v = 0.0
+			_fase = fposmod(_fase + v * dt * MensBeweging.fase_per_m(v), 1.0)
+			_klem(MensBeweging.gang(v, _fase, t + sailor.blink_seed * 3.0), 0.45 + 0.6 * MensBeweging.los(v))
+			_op_de_grond(MensBeweging.los(v))
+		"wave" when not bool(st.get("seated", false)):
+			_klem(MensBeweging.stand("staan", (t + sailor.blink_seed * 3.0) / MensBeweging.duur("staan")), 0.45)
+			_zwaai()
+			_op_de_grond(0.0)
+		"crawl":
+			_fase = fposmod(_fase + dt / MensBeweging.duur("crawl") * clampf(v, 0.8, 2.0), 1.0)
+			_klem(MensBeweging.stand("crawl", _fase), 0.1)
+			position.y += 0.26            # net onder het wateroppervlak (de Sailor staat 0,3 m eronder)
+		_:
+			_van_gewrichten()
+	if _over < 1.0:
+		_over = minf(1.0, _over + dt / OVERGANG)
+		_vloei(smoothstep(0.0, 1.0, _over))
+	_draag()
+
+
+## Een opgenomen stand overnemen. krom = hoe ver de vingers gebogen zijn.
+func _klem(s: Array, krom: float) -> void:
+	var q: Array[Quaternion] = s[0]
+	var h: Vector3 = s[1]
+	begin(Vector3(h.z, h.y, -h.x) * SCHAAL, Basis(q[0]))
+	for i in range(1, q.size()):
+		zet(MensBeweging.botten[i], Basis(q[i]))
+	for i in 2:
+		_vingers(i, krom)
+
+
+## Laagste punt van de schoenen op de grond; los = 1: de hoogte uit de opname (rennen), dan zweeft hij even tussen twee passen.
+func _op_de_grond(los: float) -> void:
+	var laagst := zolen()
+	position.y -= lerpf(laagst, minf(laagst, 0.0), los)
+
+
+## Hoogte van het laagste punt van de schoenen, hak of teen (ruimte van de Sailor).
+func zolen() -> float:
+	var laagst := INF
+	for k: String in KANT:
+		var b: int = _bot[k + "Foot"]
+		for zool: Vector3 in [Vector3(0.0, -ENKEL, -0.05), Vector3(0.0, -ENKEL, 0.15)]:
+			laagst = minf(laagst, (transform * (_nu[b].origin + _q[b] * zool)).y)
+	return laagst
+
+
+func _zwaai() -> void:
+	var c := _q[_bot["Chest"]]
+	var zwaai := sin(_t * 8.0) * 0.32
+	_richt("RUpperArm", c * Vector3(-0.82, 0.50, 0.28).normalized(), c)
+	_richt("RLowerArm", c * Vector3(-0.12 + zwaai, 1.0, 0.18).normalized(), _q[_bot["RUpperArm"]])
+	_losse_hand(1, c)
+
+
+## Overvloeien van de vorige beweging naar deze.
+func _vloei(w: float) -> void:
+	var plek := position
+	var nu: Array[Quaternion] = []
+	for q in _q:
+		nu.append(q.get_rotation_quaternion())
+	for i in _q.size():
+		zet(sk.get_bone_name(i), Basis(_van_q[i].slerp(nu[i], w)))
+	position = _van_plek.lerp(plek, w)
+
+
+## De houding van de gewrichten van de Sailor (alles waar geen opname van is).
+func _van_gewrichten() -> void:
 	var hq := _q_van(sailor.hips)
 	var heup := sailor.body.transform * sailor.hips.position
 	begin(heup, hq)
@@ -345,7 +444,6 @@ func volg() -> void:
 			hand(i, heupgewricht(i).lerp(knie(i), 0.72) + Vector3(0.0, 0.085, 0.0), 0.0)
 		else:
 			_losse_hand(i, cq)
-	_draag()
 
 
 ## Joe heeft andere benen dan de Sailor: zet hem op de grond, op zijn billen, of laat hem op zijn heupen drijven.
@@ -365,7 +463,7 @@ func _neer(laagst: float) -> void:
 		return
 	if mode == "swim":
 		return
-	if mode in ["run", "jump"]:
+	if mode == "jump":
 		var grond := INF
 		for i in 2:
 			var p := (sailor.legs[i]["knee"] as Node3D).transform * Vector3(0.0, -0.42, 0.0)
@@ -396,8 +494,6 @@ func _losse_hand(i: int, borst: Basis) -> void:
 	elif mode == "duw":
 		naar = borst * Vector3.DOWN
 		krom = 0.8
-	elif mode == "run":
-		krom = 1.0
 	elif mode == "swim":
 		naar = borst * Vector3.BACK
 		krom = 0.1
@@ -414,7 +510,16 @@ func _losse_hand(i: int, borst: Basis) -> void:
 	zet(k + "LowerArm", Basis(v, hoek * 0.5) * onder)      # de onderarm draait voor de helft mee
 	var q := Basis(v, hoek) * onder
 	zet(k + "Hand", q)
-	var as_ := v.cross(naar.normalized()).normalized()
+	_vingers(i, krom)
+
+
+func _vingers(i: int, krom: float) -> void:
+	var k: String = KANT[i]
+	var sg := 1.0 if i == 0 else -1.0
+	var q: Basis = _q[_bot[k + "Hand"]]
+	var l := (_rust[_bot[k + "Fingers1"]].origin - _rust[_bot[k + "Hand"]].origin).normalized()
+	var palm := Vector3(-sg * 0.80, -0.55, 0.15)
+	var as_ := (q * l).cross(q * (palm - l * palm.dot(l))).normalized()
 	zet(k + "Thumb1", Basis(as_, 0.15 * krom) * q)
 	zet(k + "Thumb2", Basis(as_, 0.4 * krom) * q)
 	zet(k + "Fingers1", Basis(as_, 0.6 * krom) * q)
