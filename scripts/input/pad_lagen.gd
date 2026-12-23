@@ -10,14 +10,14 @@ const UITLEG := {
 		[Pad.TRIGGER_L, "fokkenschoot aanhalen"], [JOY_BUTTON_LEFT_SHOULDER, "fokkenschoot vieren"],
 		[JOY_BUTTON_A, "fok lijschoot / fok over"], [JOY_BUTTON_B, "zwaard op / neer"],
 		[JOY_BUTTON_X, "uitstappen"], [JOY_BUTTON_Y, "andere camera"],
-		[Pad.DPAD, "links/rechts uitzitten, op/neer bemanning naar voren/achteren"], [JOY_BUTTON_LEFT_STICK, "vasthouden = actiewiel (losgooien, zeilen hijsen, wrikken, trim, grafieken), tik = vanzelf uitzitten aan/uit"],
-		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu: boordpaneel (wind, trim, uitleg), instellingen"]]],
+		[Pad.DPAD, "uitzitten, bemanning naar voren of achteren"], [JOY_BUTTON_LEFT_STICK, "vasthouden = wiel met alle andere knoppen, tik = vanzelf uitzitten"],
+		[JOY_BUTTON_RIGHT_STICK, "zoomen"], [JOY_BUTTON_START, "menu"]]],
 	"lopen": ["Lopen met de controller", [
 		[Pad.STICK_L, "lopen"], [Pad.STICK_R, "rondkijken"],
 		[JOY_BUTTON_A, "springen"], [JOY_BUTTON_B, "vasthouden = rennen"], [Pad.TRIGGER_L, "vasthouden = bukken"],
 		[JOY_BUTTON_X, "instappen, deur openen, iets gebruiken"], [JOY_BUTTON_Y, "andere camera"],
 		[JOY_BUTTON_LEFT_STICK, "rennen aan/uit"], [JOY_BUTTON_RIGHT_STICK, "zoomen"],
-		[JOY_BUTTON_START, "menu: boordpaneel, instellingen, hoofdmenu"]]],
+		[JOY_BUTTON_START, "menu"]]],
 	"klussen": ["Klussen met de controller", [
 		[Pad.STICK_L, "lopen"], [Pad.STICK_R, "rondkijken"],
 		[Pad.TRIGGER_R, "vasthouden = schuren, wassen of verven"], [Pad.TRIGGER_L, "vasthouden = bukken"], [JOY_BUTTON_X, "iets pakken of terugzetten"],
@@ -121,7 +121,7 @@ func tip(t: String) -> void:
 
 
 func ring(c: Control) -> void:
-	_rand.visible = c != null and c.is_visible_in_tree()
+	_rand.visible = c != null and c.is_visible_in_tree() and not c.has_meta("eigen_rand")
 	if _rand.visible:
 		var xf := c.get_global_transform_with_canvas()
 		var rect := Rect2(xf.origin, c.size * xf.get_scale()).grow(4.0)

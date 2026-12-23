@@ -25,6 +25,44 @@ const MANOEUVRES: Array[Dictionary] = [
 		"opdracht": "Kom met een rustige aan-de-windse aanloop stil naast de drenkeling (aan loef achter zijstag)."},
 ]
 
+## Korte namen voor op de knoppen; de volledige naam staat in de les zelf.
+const KORT := {"M01": "De vlet leren kennen", "M02": "Waar komt de wind vandaan?", "M03": "De 5 koersen", "M04": "Oploeven en afvallen",
+	"M05": "Zeilen goed zetten", "M20": "Waarom de boot draait", "M06": "Overstag gaan", "M07": "Gijpen", "M08": "Opkruisen",
+	"M09": "Opstoppen", "M10": "Even stilliggen", "M19": "Stormrondje", "M11": "Hogerwal: sliplanding", "M12": "Lagerwal: zonder zeilen",
+	"M13": "Wegvaren", "M17": "Hogerwal: opschieter", "M18": "Hogerwal: wanneer overstag?", "M14": "Man over boord",
+	"M15": "Harde wind en hozen", "M21": "Afmeren en grote schepen", "M16": "Voorrang"}
+
+## De knoppen onder Leren: categorie in de les, naam, plaatje.
+const LES_KNOPPEN: Array[Array] = [["Basis", "De basis", "kompas"], ["Wenden", "Sturen en wenden", "bocht"], ["Wal", "Aanleggen", "steiger"],
+	["Veiligheid", "Veilig varen", "boei"], ["Verkeer", "Voorrang", "voorrang"]]
+
+## De knoppen onder Parkoersen: niveau, naam, aantal sterren (0 = geen). Een niveau zonder banen staat er niet bij.
+const NIVEAUS: Array[Array] = [[1, "Eerste banen", 1], [2, "Aanleggen", 2], [3, "Smal water", 3], [4, "Stromend water", 4], [5, "Druk water", 5],
+	[9, "Zelfgemaakt", 0], [0, "Uitproberen", 0]]
+
+const WIND_KORT: Array[String] = ["Weinig (2)", "Gewoon (3)", "Flink (4)", "Hard (5)", "Heel hard (6)"]
+
+
+static func wind_kort() -> Array:
+	return range(WIND_KORT.size()).map(func(i: int) -> Array: return [i, WIND_KORT[i]])
+
+
+static func richting_kort() -> Array:
+	return range(8).map(func(i: int) -> Array: return [i, str(Boordpaneel.RICHTINGEN[i]).capitalize()])
+
+
+## Lessen in een categorie, de kernmanoeuvres eerst: [{id, naam, uitleg, ...}].
+static func lessen(categorie: String) -> Array[Dictionary]:
+	var uit: Array[Dictionary] = []
+	for m in MANOEUVRES:
+		if m["speelbaar"] and str(DemoAutopilot.load_manoeuvre(m["id"]).get("categorie", "")) == categorie:
+			uit.append(m)
+	for groep in LES_GROEPEN:
+		if groep[0] == categorie:
+			uit.append_array(extra_lessen().filter(func(l: Dictionary) -> bool: return l["groep"] == groep[1]))
+	return uit
+
+
 ## Volgorde en kopjes van de overige lessen (theorie en extra oefeningen); de lessen zelf komen uit data/manoeuvres/.
 const LES_GROEPEN: Array[Array] = [["Basis", "Basis"], ["Wenden", "Koers en wenden"], ["Wal", "Aanleggen en wegvaren"], ["Veiligheid", "Veiligheid"], ["Verkeer", "Voorrang"]]
 
@@ -51,13 +89,13 @@ const TIERS: Array[Dictionary] = [
 
 ## Wedstrijdzeilen (GAMEPLAN.md §6.1 / Fase 7): WedstrijdBaan legt de boeien, WedstrijdMode regelt de race.
 const RACES: Array[Dictionary] = [
-	{"id": "R-UPDOWN", "naam": "Up-and-down", "speelbaar": true, "aftellen": 30.0,
+	{"id": "R-UPDOWN", "kort": "Heen en terug, 2 rondes.", "naam": "Up-and-down", "speelbaar": true, "aftellen": 30.0,
 		"uitleg": "Kruisen naar de loefboei, voor de wind terug naar de lijboei. 2 rondes.",
 		"opdracht": "Blijf achter de startlijn tot de toeter. Houd alle boeien links van je."},
-	{"id": "R-DRIEHOEK", "naam": "Olympische driehoek", "speelbaar": true, "aftellen": 30.0,
+	{"id": "R-DRIEHOEK", "kort": "Een grote driehoek.", "naam": "Olympische driehoek", "speelbaar": true, "aftellen": 30.0,
 		"uitleg": "Kruisen naar de loefboei, over de gijpboei naar de lijboei en kruisen naar de finish.",
 		"opdracht": "Blijf achter de startlijn tot de toeter. Houd alle boeien links van je."},
-	{"id": "R-PLAS", "naam": "Rondje Kralingse Plas", "speelbaar": true, "aftellen": 30.0,
+	{"id": "R-PLAS", "kort": "Zes boeien, de hele plas rond.", "naam": "Rondje Kralingse Plas", "speelbaar": true, "aftellen": 30.0,
 		"uitleg": "Lange baan van zes boeien over de hele plas, met elke koers een keer.",
 		"opdracht": "Blijf achter de startlijn tot de toeter. Houd alle boeien links van je."},
 ]

@@ -742,7 +742,7 @@ func menu_regels() -> Array:
 		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
 	if net_spel != null:
 		uit.append(["Bootnamen", func() -> void: add_child(BootnamenUi.new(net))])
-	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
+	uit.append(["Boordpaneel: wind en trim", paneel.open])
 	return uit
 
 
