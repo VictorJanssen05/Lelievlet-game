@@ -21,6 +21,7 @@
 - **Laadschermvideo loopt achter (2026-12-23):** daarin draagt de bemanning nog een hoed en das, en die zijn uit het spel. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
   - Nog niet in de video: de rechte waterlijn op het roer (2026-12-23).
+
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
@@ -62,6 +63,23 @@
 - **Bestanden:** `scripts/render/boat_builder.gd`, `scripts/render/boat_materials.gd`, `shaders/casco.gdshader`, `tests/test_vlet_materialen.gd`
 - **Getest:** `test_vlet_materialen` (met een nieuwe controle op de hoogte van de lijn) en `test_sail`; beelden van voor en na, in rood en blauw. Niet in het hele spel bekeken.
 - **Let op:** de laadschermvideo is hiervoor niet opnieuw opgenomen. Neem dit mee bij de volgende opname.
+
+### 2026-12-23 — Nachtronde start weer (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (tests op GitHub)
+- **Wat is er veranderd:** de nachtronde van 23 december werd rood zonder dat er één test had gedraaid. `tools/nacht_lijst.sh` zocht in de workflows naar `tests/test_...`, maar sinds #74 staan de namen daar los in een lijstje. Het script vond niets en stopte. Het zoekt nu op de testnaam zelf en stopt ook niet meer als er niets te vinden is.
+- **Bestanden:** `tools/nacht_lijst.sh`
+- **Getest:** de hele nachtlijst (26 tests) in de cloud gedraaid: geen nieuwe fouten. Ook als nachtronde op GitHub: groen.
+- **Let op voor teamgenoten:** `test_tier2` heeft nog 8 bekende fouten in plaats van 9. Het getal in `tests/nacht.txt` is niet verlaagd, want dit is één keer gemeten.
+
+### 2026-12-23 — Hoofdmenu: de boot vaart overal door en je ziet steeds de Erasmusbrug (Victor, met Claude)
+- **Het beeld loopt door** in Leren, Parkoersen, Wedstrijd, Samen zeilen en Instellingen. Eerst stond het daar stil.
+- **Nieuwe vaart:** de vlet zeilt rechts in beeld naar links, op het menu af. De camera ligt laag aan lij, schuin voor de boeg, zodat je in de bolle kant van de zeilen kijkt. Links staat de skyline met de Erasmusbrug. De baan is 208 m (ongeveer 1,5 minuut) en begint dan opnieuw. De camera zwaait nog maar 1 graad heen en weer in plaats van 3.
+- **Bollere zeilen in het menu:** wind op 70 graden en eigen standen van schoot, onderlijk en piek (`"stand"` in `VAART`).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/ui/menu_vaart.gd`, `scripts/ui/main_menu.gd` (alleen `_process`).
+- **Getest:** elke 6 m van de baan nagemeten dat de brug in beeld is en niet achter bomen of de boot zit; vier beelden bekeken. `test_menu`, `test_sail` en `test_mijn_vlet_spel` groen. **Niet getest:** snelheid op een echte videokaart.
+- **Aandachtspunt:** de bomen op de oever laten maar een smalle strook over met vrij zicht op de brug. Wie bomen verplaatst of toevoegt, moet het menubeeld even nakijken.
 
 ### 2026-12-23 — Gap-fill optima (979 runs) & Zeilkennisbank verwerkt in Basis, Overstag, Gijp, Hogerwal, Lagerwal & MOB
 - **Door:** Casper (via Antigravity)

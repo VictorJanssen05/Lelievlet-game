@@ -3,7 +3,7 @@
 # Tijden en bekende fouten komen uit tests/nacht.txt; een test die daar niet in staat, doet gewoon mee.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-bouw=$( { grep -oE '^test_\w+' tests/bouw.txt; grep -ohE 'tests/test_\w+' .github/workflows/*.yml | sed 's#tests/##'; } | sort -u)
+bouw=$( { grep -oE '^test_\w+' tests/bouw.txt; grep -ohE '\btest_\w+' .github/workflows/*.yml || true; } | sort -u)
 for f in tests/test_*.gd; do
   t=$(basename "$f" .gd)
   grep -qx "$t" <<<"$bouw" && continue
