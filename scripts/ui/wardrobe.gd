@@ -1,12 +1,10 @@
 extends Node3D
 ## "Jouw zeiler": choose how your sailor looks (from the main menu). A 3D preview of your sailor on a bit of jetty,
-## slowly turning (drag to turn), and a panel with tabs: Gezicht, Haar, Hoofd, Kleding, Scouting, Naam.
+## slowly turning (drag to turn), and a panel with tabs: Gezicht, Haar, Kleding, Naam.
 ## Your boat is not here but in "Mijn Vlet" (scripts/ui/mijn_vlet.gd).
 ## Every choice shows at once; Klaar saves (SailorStore) and goes back to the menu, where your sailor waves goodbye.
 
-const TABS := [["gezicht", "Gezicht"], ["haar", "Haar"], ["hoofd", "Hoofd"], ["kleding", "Kleding"], ["scouting", "Scouting"], ["naam", "Naam"]]
-const NAMES := {"kort": "Kort", "lang": "Lang", "staart": "Staart", "krullen": "Krullen", "knot": "Knot", "kaal": "Kaal", "pony": "Pony", "stekels": "Stekeltjes",
-	"geen": "Geen", "pet": "Pet", "muts": "Muts", "zonnehoed": "Zonnehoed", "scoutshoed": "Scoutshoed"}
+const TABS := [["gezicht", "Gezicht"], ["haar", "Haar"], ["kleding", "Kleding"], ["naam", "Naam"]]
 const ACCENT := Color(0.95, 0.78, 0.35)
 const CARD := Color(0.07, 0.10, 0.16, 0.88)
 
@@ -128,16 +126,9 @@ func _render() -> void:
 		"gezicht": _swatches("skin", Sailor.LOOK_SKIN, l["skin"], "Huidskleur")
 		"haar":
 			_swatches("hairCol", Sailor.LOOK_HAIRCOL, l["hairCol"], "Haarkleur")
-		"hoofd":
-			_choices("hat", Sailor.LOOK_HAT, l["hat"], "Op je hoofd")
-			if Sailor.LOOK_HAT[l["hat"]] != "geen":
-				_swatches("hatCol", Sailor.LOOK_COL, l["hatCol"], "Kleur")
 		"kleding":
 			_swatches("jacket", Sailor.LOOK_COL, l["jacket"], "Shirt")
 			_swatches("pants", Sailor.LOOK_COL, l["pants"], "Broek")
-		"scouting":
-			_swatches("das0", Sailor.LOOK_COL, l["das"][0], "Das")
-			_swatches("das1", Sailor.LOOK_COL, l["das"][1], "Rand van de das")
 		"naam":
 			_body.add_child(_label("Jouw naam (zien andere zeilers)", 15, Color(0.8, 0.84, 0.9)))
 			_body.add_child(_name_edit)
@@ -165,25 +156,9 @@ func _swatches(key: String, cols: Array, cur: int, title: String) -> void:
 		g.add_child(b)
 
 
-func _choices(key: String, opts: Array, cur: int, title: String) -> void:
-	_body.add_child(_label(title.to_upper(), 13, Color(0.8, 0.84, 0.9)))
-	var f := HFlowContainer.new()
-	f.add_theme_constant_override("h_separation", 6)
-	f.add_theme_constant_override("v_separation", 6)
-	_body.add_child(f)
-	for i in opts.size():
-		var b := _button(NAMES.get(opts[i], opts[i]), i == cur)
-		b.name = "%s_%d" % [key, i]
-		b.pressed.connect(func(): _pick(key, i))
-		f.add_child(b)
-
-
 func _pick(key: String, v: int) -> void:
 	var nxt: Dictionary = sailor.look.duplicate(true)
-	match key:
-		"das0": nxt["das"][0] = v
-		"das1": nxt["das"][1] = v
-		_: nxt[key] = v
+	nxt[key] = v
 	_apply(nxt)
 
 
