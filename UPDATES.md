@@ -51,11 +51,25 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Turbo voor de RIB: 100 pk (ontwikkeloptie)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (ontwikkeloptie)
+- **Wat is er veranderd:**
+  - Nieuwe instelling *Turbo voor de RIB (100 pk)* onder Esc > Instellingen > Scherm en hulp. Hij staat standaard uit en is alleen te zien als de Ontwikkelmodus aanstaat.
+  - Met turbo vaart de RIB ongeveer 130 km/u. Met 100 pk zou deze boot in het echt meteen achterover slaan, dus de turbo houdt hem kunstmatig recht. Wheelies en doorslaan van de schroef zijn er dan niet.
+  - Werkt alleen als je in je eentje vaart. Bij samen zeilen rekent de server en blijft het de gewone motor.
+- **Gewijzigde bestanden:** `scripts/physics/rib_physics.gd`, `scripts/gameplay/tender_mode.gd`, `scripts/core/voorkeuren.gd`, `scripts/ui/instellingen_ui.gd`, `tests/test_rib.gd`, `tests/test_tender.gd`, `tests/test_instellingen.gd`.
+- **Getest:** `test_rib`, `test_rib_golven`, `test_tender` en `test_instellingen` groen. Met een stuurautomaat de Boezem en de Schie afgevaren op topsnelheid (zonder de sluizen zelf), en de oevers laden daarbij op tijd. Nog niet op een echte computer gevaren.
+- **Let op voor teamgenoten:** de gewone motor van 25 pk is niet veranderd.
+
 ### 2026-12-23 — Gap-fill optima (979 runs) & Zeilkennisbank verwerkt in Basis, Overstag, Gijp, Hogerwal, Lagerwal & MOB
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
   - **86 gerichte gap-fill 6-DOF simulaties (	ools/knowledge_sim/run_gaps.gd):** totaal nu **979 runs** in data/knowledge/sailing_knowledge.json en docs/ZEILKENNISBANK.md (sectie 8) met exacte deelfase-optima per windkracht:
-    - **Overstag fijngrid (100% OK):** 2 Bft oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
+    - **Overstag fijngrid (100% OK):** 2 Bft 
+oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft 
+oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft 
+oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
     - **Hogerwal 4–5 Bft exact remprofiel:**  ,35→0,45→0,55 (langer druk houden!) →   botsingen,  ,67 m,  ,28 m/s. Herstel: ±3 m lateraal verschoven corrigeer je vóór de remfase.
     - **Lagerwal opdraai-venster:** 2 Bft 5–7 m (n 0,11, 4,7° par.) · 3 Bft 7,5–9,0 m (n 0,13–0,19, 3,4° par.) · 4–5 Bft 8,5–9,0 m (n 0,20, 	x +0,45). Te vroeg (≥ 10,5 m) waait de boot scheef terug!
     - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft:  ,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).
