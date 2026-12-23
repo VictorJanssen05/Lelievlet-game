@@ -76,6 +76,7 @@ const FILM := {      # windkracht, water, nieuwe golven, zog, km/u, camera, kijk
 	"1": [4, 0, true, 0, 20.0, 0, 28.0, 7.5],
 	"2": [2, 0, true, 0, 15.0, 1, 0.0, 6.0],
 	"3": [6, 1, true, 0, 18.0, 0, 55.0, 8.0],
+	"bocht": [3, 0, true, 0, 20.0, 0, 28.0, 8.5],
 	"1spel": [4, 0, false, 1, 20.0, 0, 28.0, 7.5],
 }
 

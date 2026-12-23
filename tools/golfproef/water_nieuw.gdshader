@@ -20,7 +20,7 @@ uniform vec3 u_sun = vec3(-0.47, 0.45, 0.76);
 uniform vec3 u_sun_col = vec3(1.0, 0.9, 0.75);
 uniform vec2 u_wind = vec2(0.707, -0.707);
 uniform float u_wind_spd = 6.2;
-uniform vec4 u_wake[20];
+uniform vec4 u_wake[32];     // x, z, age (s), strength; strength < 0 = not used
 uniform vec4 u_boat = vec4(0.0);
 uniform float u_boat_bob = 0.0;
 // open hulls: no lake inside any lelievlet (half-width of the hull skin per boat-local x, y; hull_interior.gd)
@@ -255,11 +255,11 @@ void fragment() {
 	vec2 wp = v_world.xz;
 	float spd = u_boat.w;
 	if (length(wp - u_boat.xy) < 80.0) {
-		for (int i = 0; i < 19; i++) {
+		for (int i = 0; i < 31; i++) {
 			vec4 a = u_wake[i];
 			vec4 b = u_wake[i + 1];
-			if (a.w <= 0.0 || b.w <= 0.0) {
-				continue;
+			if (b.w < 0.0) {
+				break;
 			}
 			vec2 ab = b.xy - a.xy;
 			float l2 = dot(ab, ab) + 1e-4;
@@ -267,7 +267,7 @@ void fragment() {
 			float age = mix(a.z, b.z, tt);
 			float w = mix(0.55, 0.16, u_boat.z) + age * 0.3;
 			float dd = length(wp - (a.xy + ab * tt));
-			float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
+			float st = mix(a.w, b.w, tt) * exp(-age * 0.22) * (1.0 - smoothstep(4.0, 5.6, age));   // gone before the last point drops off
 			wake_n = max(wake_n, st * exp(-dd * dd / (w * w)));
 		}
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep

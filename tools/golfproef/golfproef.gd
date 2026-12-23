@@ -44,6 +44,9 @@ var _cam := Vector3.ZERO
 var _stil := 9.0                 # s sinds de muis de camera draaide
 var _rest := 0.0
 var _rpm := 0.0
+var _wit: Array[Vector4] = []     # wit spoor van de schroef, nieuwste eerst: x, z, leeftijd, sterkte
+var _wit_t := 0.0
+var _wit_k := 0.0
 
 
 func _ready() -> void:
@@ -131,6 +134,7 @@ func zet_golven() -> void:
 
 func zet_zog() -> void:
 	kielzog.wis()
+	_wit.clear()
 	water.clear_wake()
 	kielzog.render_target_update_mode = SubViewport.UPDATE_ALWAYS if zog == Zog.NIEUW else SubViewport.UPDATE_DISABLED
 	for m: ShaderMaterial in [water.mat_inner, water.mat_outer]:
@@ -207,6 +211,8 @@ func _beeld(dt: float) -> void:
 	var v := Vector2(rib.vel.x, rib.vel.z)
 	var r := v.normalized() if rib.speed > 0.15 else Vector2(rib.basis.x.x, rib.basis.x.z).normalized()
 	water.update_water(camera.position, rib.pos, r, 0.0 if rib.airborne else rib.speed, rib.vel.y, Vector2(rib.omega.x, rib.omega.z).length(), dt, camera, rib)
+	if env.nieuw:
+		_wit_spoor(dt)
 	var midden := Vector2(rib.pos.x, rib.pos.z)
 	if zog == Zog.NIEUW:
 		var dom := kielzog.werk_bij(env.sim_time, dt, midden, v, rib.airborne)
@@ -219,6 +225,26 @@ func _beeld(dt: float) -> void:
 		spetters.werk_bij(dt, rib, env)
 	spetters.visible = env.nieuw
 	_schrijf()
+
+
+## Het witte spoor van de schroef: 32 punten met 0,19 s ertussen, zodat het in een bocht een vloeiende lijn is. De shader laat
+## het vervagen voordat het laatste punt wegvalt, en een golf onder de schroef maakt geen gat.
+func _wit_spoor(dt: float) -> void:
+	var p := rib.get_transform() * rib.schroef()
+	_wit_k = lerpf(_wit_k, sqrt(clampf(absf(rib.thrust) / rib.stuw_vol(), 0.0, 1.0)), 1.0 - exp(-dt / 0.25))
+	for i in _wit.size():
+		_wit[i].z += dt
+	_wit_t += dt
+	if _wit_t >= 0.19 or _wit.is_empty():
+		_wit_t = fmod(_wit_t, 0.19)
+		_wit.push_front(Vector4(p.x, p.z, 0.0, _wit_k))
+		_wit.resize(mini(_wit.size(), 31))
+	var u: Array[Vector4] = [Vector4(p.x, p.z, 0.0, _wit_k)]
+	u.append_array(_wit)
+	while u.size() < 32:
+		u.append(Vector4(0.0, 0.0, 0.0, -1.0))
+	for m: ShaderMaterial in [water.mat_inner, water.mat_outer]:
+		m.set_shader_parameter("u_wake", u)
 
 
 # ---------------------------------------------------------------- bediening en tekst

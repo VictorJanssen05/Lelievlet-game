@@ -6,8 +6,8 @@ extends SubViewport
 
 const VAKJES := 512
 const MAAT := 64.0            # m
-const PUNTEN := 64
-const STAP := 1.1             # m tussen twee punten van het spoor
+const PUNTEN := 110
+const STAP := 0.6             # m tussen twee punten van het spoor; grover hapert zichtbaar in een bocht
 const STIL := 0.8             # m/s
 const OUD := 60.0             # m, zo ver achter de boot houdt het patroon op
 
@@ -15,6 +15,7 @@ var _mat := ShaderMaterial.new()
 var _spoor: Array[Dictionary] = []      # nieuwste eerst: p, r, v, t, k (sterkte), begin (los van het vorige stuk)
 var _v := 0.0
 var _k := 0.0
+var _r := Vector2.ZERO      # vaarrichting zonder het gewiebel van de golven
 var _vaart := false
 
 
@@ -26,9 +27,8 @@ func _init() -> void:
 	use_hdr_2d = true
 	render_target_update_mode = UPDATE_ALWAYS
 	var ruw := FileAccess.get_file_as_bytes("res://tools/golfproef/kielzog_rib.bin")
-	var kop := ruw.slice(0, 28).to_float32_array()
-	var beeld := Image.create_from_data(int(kop[0]), int(kop[1] * kop[2]), false, Image.FORMAT_RF, ruw.slice(28))
-	beeld.convert(Image.FORMAT_RH)
+	var kop := ruw.slice(0, 32).to_float32_array()
+	var beeld := Image.create_from_data(int(kop[0]), int(kop[1] * kop[2]), false, Image.FORMAT_RH, ruw.slice(32))
 	_mat.shader = load("res://tools/golfproef/kielzog.gdshader")
 	_mat.set_shader_parameter("u_tabel", ImageTexture.create_from_image(beeld))
 	_mat.set_shader_parameter("u_n", Vector3(kop[0], kop[1], kop[2]))
@@ -52,7 +52,8 @@ func werk_bij(t: float, dt: float, p: Vector2, vel: Vector2, los: bool) -> Vecto
 	_k = lerpf(_k, 0.0 if los else 1.0, 1.0 - exp(-dt / 0.15))
 	var varend := snel > STIL and _v > STIL
 	if varend:
-		var r := vel / snel
+		_r = (vel / snel if not _vaart else _r.lerp(vel / snel, 1.0 - exp(-dt / 0.2))).normalized()
+		var r := _r
 		if not _spoor.is_empty() and _spoor[0]["p"].distance_to(p) > 8.0:
 			wis()
 		if not _vaart or _spoor.is_empty() or _spoor[0]["p"].distance_to(p) >= STAP:
@@ -63,7 +64,7 @@ func werk_bij(t: float, dt: float, p: Vector2, vel: Vector2, los: bool) -> Vecto
 	var a := PackedVector4Array()
 	var b := PackedVector4Array()
 	if varend:
-		a.append(Vector4(p.x, p.y, vel.x / snel, vel.y / snel))
+		a.append(Vector4(p.x, p.y, _r.x, _r.y))
 		b.append(Vector4(_v, 0.0, _k, 0.0))
 	for s in _spoor:
 		a.append(Vector4(s["p"].x, s["p"].y, s["r"].x, s["r"].y))

@@ -8,7 +8,7 @@ Starten: `godot --path . res://tools/golfproef/golfproef.tscn`. De toetsen staan
 |---|---|
 | `matlab/` | de bestanden zoals Victor ze gaf |
 | `golf_nieuw.gd`, `water_nieuw.gdshader` | de golven uit `golfsimulatie.html`, voor de boot en voor het beeld |
-| `maak_kielzog.m`, `kielzog_rib.bin` | rekent met `eigengolf.m` het kielzog van de RIB vooraf uit, 26 vaarten |
+| `maak_kielzog.m`, `kielzog_<boot>.bin` | rekent met `eigengolf.m` het kielzog van elke boot vooraf uit, per vaart |
 | `kielzog.gd`, `kielzog.gdshader` | legt dat patroon langs het spoor van de boot, zodat het meebuigt in een bocht |
 | `spetters.gd` | de spetters uit `golfsimulatie.html` |
 | `controle.gd` | golfhoogte, beeld gelijk aan boot, rekentijd |
@@ -32,4 +32,12 @@ Bij 3,1 m/s (11 km/u) maakt het toevallig niets uit. Langzamer zijn de golven te
 - De hoogte van de golven moet dan weer per plek uit de strijklengte komen (`LakeData.golf_at`); hier is hij overal gelijk.
 - Een stap van de RIB kost 2,4 ms in plaats van 1,1 ms (gemeten in de cloud, 4 Bft).
 - Andere boten, de server en `GolfSporen` voelen het nieuwe kielzog niet. Elke boot heeft een eigen tabel nodig.
-- `eigengolf.m` is voor een smalle romp die niet planeert. De hoogte voor de RIB is daarom geijkt op de golfweerstand uit het spel.
+
+## Hoe hoog is de golf achter een boot?
+
+Niet gekozen maar uitgerekend, voor elke boot op dezelfde manier (`maak_kielzog.m`):
+
+1. De golven nemen precies de energie mee die de boot in de natuurkunde van het spel aan golfweerstand kwijt is (`tools/reken_golfhoogte.gd`), en nooit meer dan Michell (`golfweerstand.m`).
+2. Een golf die ergens steiler wordt dan 30 graden breekt (Stokes). De kortste golfjes verdwijnen dan als schuim, de rest wordt daar niet hoger van.
+
+De eerste versie rekende de energie op diep water en veegde overal evenveel. Daardoor was de RIB te laag bij rustig varen (15 tot 20 %) en bij volgas (30 %). Rond 20 km/u klopte hij: daar is de golf al zo steil als water kan zijn.

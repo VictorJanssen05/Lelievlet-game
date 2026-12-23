@@ -7,8 +7,8 @@ uniform sampler2D u_tabel : filter_linear, repeat_disable;
 uniform vec3 u_n;          // aantal x, y, lagen
 uniform vec4 u_schaal;     // eerste x, vakje (m), laagste vaart, log(stap)
 uniform vec4 u_dom;        // hoek x, z, maat (m)
-uniform vec4 u_a[64];      // plek, richting
-uniform vec4 u_b[64];      // vaart, leeftijd (s), sterkte, 1 = begin van een nieuw stuk
+uniform vec4 u_a[110];      // plek, richting
+uniform vec4 u_b[110];      // vaart, leeftijd (s), sterkte, 1 = begin van een nieuw stuk
 uniform int u_aantal = 0;
 uniform bool u_varend = false;
 
@@ -58,6 +58,8 @@ void fragment() {
 			if (w < 0.01) {
 				continue;
 			}
+			// naar lengte: een nieuw stuk begint bij nul en groeit, anders verspringt het patroon bij elk nieuw punt
+			w *= length(u_a[i + 1].xy - u_a[i].xy) + 1e-4;
 			vec4 a = mix(u_a[i], u_a[i + 1], d.y);
 			vec4 b = mix(u_b[i], u_b[i + 1], d.y);
 			vec2 r = normalize(a.zw + vec2(1e-5));
