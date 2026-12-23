@@ -184,6 +184,8 @@ func start_on_jetty() -> void:
 func op_steiger(w: Vector2) -> void:
 	main.input_state["main_hoist"] = 0.0   # afgemeerd liggen de zeilen gestreken
 	main.input_state["jib_hoist"] = 0.0
+	for sc in schepen:                     # anders trekt het schip waar je op liep je meteen weer aan boord
+		sc.aan_boord = false
 	var langs := -site.u   # gezicht langs de steiger naar de kade, de vloot links of rechts van je
 	_to_foot(Vector3(w.x, PIER_DECK, w.y), atan2(langs.x, -langs.y))
 	if main.hud != null and main.hud.has_method("flash_tip"):

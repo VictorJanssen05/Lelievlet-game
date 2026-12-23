@@ -74,6 +74,7 @@ func setup(m: Node) -> bool:
 	if crew.size() > 0:
 		look = (crew[0]["node"] as Sailor).look
 	driver = Sailor.new(look)
+	driver.word_mens()
 	driver.visible = false
 	node.add_child(driver)
 	_build_lijnen(sb)
@@ -301,6 +302,34 @@ func _los_wiel() -> void:
 	_lok = ThorBuilder.STUURPLEK
 	_yaw0 = ship.yaw
 	aan_boord = true
+
+
+func in_box() -> bool:
+	return Vector2(ship.pos.x - _thuis.x, ship.pos.z - _thuis.z).length() < 0.5 and absf(angle_difference(ship.yaw, _thuis.y)) < 0.05
+
+
+## Terug naar de box (R vasthouden of het menu): motor uit, afgemeerd op zijn eigen plek. Jij blijft aan boord.
+func naar_box() -> void:
+	ship.stop_engine()
+	ship.lever = 0.0
+	ship.rudder_cmd = 0.0
+	_vaart = 0.0
+	if driving and main.cam_mode != 2:
+		main.cam_yaw = _thuis.y + PI
+	if net != null:
+		net.vraag_reset()        # de server legt hem terug en gooit de sleep los
+		_flash("De Thor ligt weer in zijn box")
+		return
+	var sleepte := aangehaakt()
+	if sleepte:
+		sleep.los("vlet")
+		main.phys.trek = []
+	ship.reset_state(_thuis.x, _thuis.z, _thuis.y)
+	ship.rpm = 0.0
+	ship.speed = 0.0
+	ship.trek = []
+	moored = true
+	_flash("De Thor ligt weer in zijn box. Je vlet is losgegooid en ligt nog op het water" if sleepte else "De Thor ligt weer in zijn box")
 
 
 func _trossen() -> void:
@@ -547,7 +576,7 @@ func update_visual(dt: float) -> void:
 	_vaart = maxf(ship.speed, lerpf(_vaart, ship.speed, 1.0 - exp(-dt / 3.0)))
 	node.transform = ship.get_transform()
 	bouw.toon(ship.rudder, ship.lever, ship.rpm, ship.yaw, deur_f, _draai)
-	_lijnen.visible = moored and Vector2(ship.pos.x - _thuis.x, ship.pos.z - _thuis.z).length() < 0.4 and absf(angle_difference(ship.yaw, _thuis.y)) < 0.05
+	_lijnen.visible = moored and in_box()
 	if driving or _wie > 0:
 		_pose_driver()
 	if driving:

@@ -59,6 +59,7 @@ func setup(m: Node) -> void:
 	if crew.size() > 0:
 		look = (crew[0]["node"] as Sailor).look
 	driver = Sailor.new(look)
+	driver.word_mens()
 	driver.visible = false
 	node.add_child(driver)
 	_build_hud()
@@ -133,6 +134,33 @@ func launch_from_shed() -> void:
 	var w = main.walker
 	_prev = {"on_foot": true, "p": w.p if w != null else Vector3(p.x, 0.7, p.y), "hdg": w.hdg if w != null else 0.0}
 	_flash("De RIB ligt in het haventje naast het hoofdgebouw. Loop erheen en stap in met Enter.")
+
+
+## Terug naar de box (R vasthouden of het menu): de RIB ligt weer in het haventje, met jou erin.
+func naar_box() -> void:
+	throttle_cmd = 0.0
+	steer_cmd = 0.0
+	if net != null:
+		net.vraag_reset()
+		_flash("De RIB ligt weer in het haventje")
+		return
+	var site := _site()
+	var l := site.rib_launch()
+	var p: Vector2 = l["p"]
+	var hdg := float(l["hdg"])
+	# staat er een vlet op de kar of ligt je vlet daar, dan ervoor op het water
+	var vol: bool = main.helling != null and main.helling.in_gebruik() or p.distance_to(Vector2(main.phys.pos.x, main.phys.pos.z)) < 5.0
+	if vol:
+		p = _find_spot(Vector3(p.x, 0.0, p.y))
+		hdg = _out_heading(p)
+	rib.reset_state(p.x, p.y, hdg, 0.0)
+	rib.trim = 0.4
+	trim_cmd = 0.4
+	_cap_t = 0.0
+	wheelie_t = 0.0
+	feel.reset(main.camera)
+	main.cam_yaw = yaw() + PI
+	_flash("Het haventje is bezet: de RIB ligt er vlak voor" if vol else "De RIB ligt weer in het haventje")
 
 
 ## RIB weer uit het water halen (de motor hangt dan weer op de bok).
@@ -429,21 +457,39 @@ func update_visual(dt: float) -> void:
 
 
 func _pose_driver() -> void:
-	zet_bestuurder(driver, model, rib.steer, _t)
-	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) - 0.6 * clampf(rib.wheelie, 0.0, 1.0) + 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0)   # voorover bij opplaneren en wheelie, achterover geduwd bij een gasstoot
-	driver.reach(1, model.tiller_grip.global_position)
+	# voorover bij opplaneren en wheelie, achterover geduwd bij een gasstoot
+	zet_bestuurder(driver, model, rib.steer, _t, 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) + 0.6 * clampf(rib.wheelie, 0.0, 1.0) - 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0))
 
 
 ## Zit op de bakboordtube, benen naar binnen, rechterhand aan het draaigas van de helmstok.
-static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float) -> void:
+static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float = 0.0) -> void:
+	if d.mens != null:
+		_zet_mens(d, m, stuur, t, voorover)
+		return
 	d.pose({"mode": "stand", "t": t})
 	d.position = Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + 0.03 - Sailor.HIP_H, -0.47)
 	d.rotation = Vector3(-0.05 - stuur * 0.04, -0.35, 0.0)
 	for l in d.legs:
 		(l["thigh"] as Node3D).rotation.z = 1.35
 		(l["knee"] as Node3D).rotation.z = -1.5
-	d.chest.rotation.z = -0.12
+	d.chest.rotation.z = -0.12 - voorover
 	d.reach(1, m.tiller_grip.global_position)
+
+
+## Hetzelfde voor een echt mens: billen op de tube, voeten op de vloer tussen de tubes, linkerhand op de knie.
+static func _zet_mens(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float) -> void:
+	var heup := Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + MensZit.ZIT_HOOGTE - 0.015, -0.49)
+	d.position = heup - Vector3(0.0, Sailor.HIP_H, 0.0)
+	d.rotation = Vector3(-0.05 - stuur * 0.04, -0.75, 0.0)
+	var naar := d.transform.affine_inverse()
+	var p := d.mens
+	p.begin(Vector3(0.0, Sailor.HIP_H, 0.0), Basis(Vector3.RIGHT, -0.08))
+	p.romp(0.16 + voorover + 0.012 * sin(t * 1.6), Basis.IDENTITY, 0.55 + 0.10 * sin(t * 0.42), 0.02)
+	p.voet(0, naar * Vector3(0.02, RibBuilder.DECK_Y + Mens.ENKEL, -0.17), Vector3(1.0, 0.0, -0.10))
+	p.voet(1, naar * Vector3(-0.16, RibBuilder.DECK_Y + Mens.ENKEL, 0.0), Vector3(1.0, 0.0, 0.15))
+	if d.is_inside_tree():
+		p.hand(1, d.to_local(m.tiller_grip.global_position), 1.0)
+	p.hand(0, p.knie(0).lerp(p.heupgewricht(0), 0.28) + Vector3(0.0, 0.075, 0.0), 0.0)
 
 
 func yaw() -> float:

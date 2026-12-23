@@ -142,19 +142,32 @@ func _run() -> void:
 
 	# Naar voren: over de doften, tot op het voordek en niet verder
 	var laag_voet := INF
+	var voor_x := 0.0
+	var voor_plek := -1
+	var voor_gat := 1.0
 	var over := 0.0
-	for k in 480:
-		_stap([-0.4, 1.85], 1.0, 0.9, 1.0)
+	var fout_voet := 0      # voet neergezet op een doft of een dek: mag niet
+	for k in 960:            # heen naar het voordek en weer terug
+		_stap([-0.4, 1.85 if k < 480 else -0.25], 1.0, 0.9, 1.0)
+		if k == 479:
+			voor_x = _zit(1).heup.x
+			voor_plek = _zit(1).plek
+			voor_gat = _gat(1)
 		for i in 2:
 			for b in 2:
 				var e := _s(i).transform * _s(i).mens.enkel(b)
+				if _zit(i)._stap[b] >= 1.0 and (e.y - Mens.ENKEL > 0.15 or MensZit.vloer(e.x + 0.10, e.z) > 0.25 or MensZit.vloer(e.x - 0.05, e.z) > 0.25):
+					fout_voet += 1
 				laag_voet = minf(laag_voet, e.y - Mens.ENKEL - MensZit.vloer(e.x, e.z))
 			if _zit(i).loopt_nu() and _zit(i).heup.x > 0.31 and _zit(i).heup.x < 0.51:
 				over = maxf(over, _zit(i).heup.y - MensZit.DOFT_Y)
-	_check(_zit(1).plek == 4 and absf(_zit(1).heup.x - 1.66) < 0.02, "helemaal voorin zit je op het voordek (x = %.2f)" % _zit(1).heup.x)
+	_check(voor_plek == MensZit.VOORDEK and absf(voor_x - 1.41) < 0.02, "helemaal voorin zit je op het voordek (x = %.2f)" % voor_x)
+	_check(absf(voor_gat) < 0.05, "billen op het voordek (%.3f m)" % voor_gat)
+	_check(fout_voet == 0, "nooit staan op een doft of een dek (%d keer)" % fout_voet)
+	_check(_zit(1).plek == 1 and not _zit(1).loopt_nu(), "en weer terug op de middelste doft")
 	_check(over > 0.25, "over de doft heen gestapt (heup %.2f m erboven)" % over)
 	_check(laag_voet > -0.06, "voeten zakken niet door vloer of doft (%.3f m)" % laag_voet)
-	_check(_zit(0).plek <= 1, "de stuurman blijft bij de helmstok")
+	_check(_zit(0).plek == 0, "de stuurman blijft bij de helmstok")
 
 	# De roerganger zit aan loef, ook als de bemanning naar lij wordt gestuurd
 	_check(BoatBuilder.loef_kant(1.0, Vector3(-3, 0, 3), 0.4) < 0.0, "wind van bakboord: loef is bakboord")
@@ -164,14 +177,34 @@ func _run() -> void:
 	_check(BoatBuilder.loef_kant(signf(tip.z), Vector3(3, 0, 0.0), 1.2) == -signf(tip.z), "voor de wind: tegenover de giek")
 	_loef_proef(md)
 
-	# Vier aan boord: nooit twee op dezelfde plaats
-	for k in 400:
-		_stap([-1.6, -0.25, -0.75, 0.35], -1.0, 0.6, 2.0)
-	var dichtst := INF
-	for i in 4:
-		for j in i:
-			dichtst = minf(dichtst, _zit(i).heup.distance_to(_zit(j).heup))
-	_check(dichtst > 0.4, "vier scouts zitten niet in elkaar (%.2f m)" % dichtst)
+	# Vier aan boord: naar voren, overstag, weer naar achter en nog eens overstag. Nooit door elkaar heen.
+	var kleinst := INF
+	var wie := ""
+	var staat_fout := 0
+	var trim := [[-1.6, -0.25, -0.75, 0.35], [-0.4, 1.1, 0.65, 1.7], [-0.4, 1.1, 0.65, 1.7], [-1.6, -0.25, -0.75, 0.35], [-2.2, -1.5, -1.6, -0.8]]
+	var zij := [-1.0, -1.0, 1.0, 1.0, -1.0]
+	var plekken: Array = []
+	for f in trim.size():
+		for k in 600:
+			_stap(trim[f], lerpf(zij[maxi(f - 1, 0)], zij[f], minf(1.0, k / 60.0)), -0.6 * zij[f], 2.0)
+			if f == 0 and k < 300:
+				continue
+			for i in 4:
+				for j in i:
+					var d := minf(_zit(i).heup.distance_to(_zit(j).heup), (_s(i).transform * _s(i).mens.hoofd()).distance_to(_s(j).transform * _s(j).mens.hoofd()))
+					if d < kleinst:
+						kleinst = d
+						wie = "%d en %d, deel %d, %.1f s" % [j, i, f, k / 60.0]
+				for b in 2:
+					var e := _s(i).transform * _s(i).mens.enkel(b)
+					if _zit(i)._stap[b] >= 1.0 and (e.y - Mens.ENKEL > 0.15 or MensZit.vloer(e.x + 0.10, e.z) > 0.25 or MensZit.vloer(e.x - 0.05, e.z) > 0.25):
+						staat_fout += 1
+		plekken.append([_zit(0).plek, _zit(1).plek, _zit(2).plek, _zit(3).plek])
+	print("  plekken per deel: ", plekken)
+	_check(kleinst > 0.28, "vier aan boord lopen en zitten nooit door elkaar (%.2f m: %s)" % [kleinst, wie])
+	_check(staat_fout == 0, "vier aan boord: nooit staan op een doft of een dek (%d)" % staat_fout)
+	_check(plekken[0].count(1) == 2 and plekken[1].has(3) and plekken[1].count(2) == 2, "vier aan boord schuiven door naar voren")
+	_check(plekken[3].count(1) == 2 and plekken[3].count(3) == 0, "en ook weer terug")
 	var t0 := Time.get_ticks_usec()
 	for k in 200:
 		_stap(xs, -1.0, 0.6, 2.0)

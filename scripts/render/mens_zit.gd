@@ -4,6 +4,8 @@ extends RefCounted
 ## De fysica rekent met een vloeiende gewichtsplaats (HullHydrostatics.crew_positions). Een mens kan alleen ergens op
 ## zitten: achterdek, doften, boord of voordek. Hier kiezen we de plek die het dichtst bij dat gewicht ligt.
 ## Van links naar rechts schuift hij over zijn doft, van voor naar achter stapt hij over de doften heen.
+## Regel aan boord (Victor): nooit staan op een doft of een dek. Voeten komen dus alleen op de vloer (VAKKEN); op het
+## voordek gaat hij achterstevoren op de rand zitten. Wrikken is de uitzondering, dat staat in BoatBuilder._wrikker.
 ## Alles in bootruimte (+X boeg, +Y op, +Z stuurboord). Verandert niets aan de fysica.
 
 ## Hoogtes gemeten aan het 3D-model van de vlet (data/lelievlet.json).
@@ -15,13 +17,18 @@ const ZIT_HOOGTE := 0.113          # heupgewricht boven het hout waar je op zit
 
 ## x = heup, z = grootste afstand uit het midden, voet = hoe ver de voeten voor de heup staan, draai = naar binnen gekeerd
 const PLEKKEN := [
-	{"x": -1.98, "z": 0.34, "voet": 0.40, "draai": 0.45},      # helemaal achter: voeten op het dek
 	{"x": -1.58, "z": 0.46, "voet": 0.44, "draai": 0.62},      # voorrand achterdek: voeten op de vloer
 	{"x": -0.60, "z": 0.60, "voet": 0.44, "draai": 0.12},      # middelste doft
 	{"x": 0.39, "z": 0.62, "voet": 0.44, "draai": 0.12},       # voorste doft
-	{"x": 1.66, "z": 0.40, "voet": 0.40, "draai": 0.12},       # verder naar voren gaat niet: zitten op het voordek
+	{"x": 1.41, "z": 0.36, "voet": 0.44, "draai": 2.75},       # voordek: op de rand, gezicht naar achter; verder gaat niet
 ]
-const LOOP := 1.0                  # m/s over de doften
+const DOFT_PLEK := [1, 2]
+const VOORDEK := 3
+const VAKKEN := [Vector2(-1.36, -0.83), Vector2(-0.38, 0.16), Vector2(0.60, 1.12)]      # enkels: hele schoen op de vloer
+const TWEEDE := 0.52                # m verder naar binnen: de tweede op dezelfde doft
+const SPRONG := 1.02                # hier draait hij zich om voor hij op het voordek gaat zitten
+const LOOP_Y := 0.66               # heupen bij het lopen; hoog genoeg om over een doft te stappen
+const LOOP := 0.9                  # m/s over de doften
 const SCHUIF := 0.95               # m/s van boord naar boord
 
 var plek := -1
@@ -40,6 +47,10 @@ var _hand := -1
 var _schoot := 0.0
 var _trek := 0.0
 var _loopt := false
+var anderen: Array = []            # alle MensZit in deze boot
+var _wacht := 0.0
+var _keert := false
+var _blijf := false
 var _zaad := randf() * 10.0
 
 
@@ -58,25 +69,84 @@ static func vloer(x: float, z: float) -> float:
 	return -0.09 - 0.022 * (x + 0.8) + maxf(0.0, az - 0.60) * 1.0
 
 
-## Verdeelt de bemanning: iedereen de dichtstbijzijnde vrije plek; met zijn tweeën op een doft schuift de tweede op.
+## Vak op de vloer (0..2) waar x in ligt of het dichtst bij is.
+static func vak(x: float) -> int:
+	return 0 if x < -0.605 else (1 if x < 0.38 else 2)
+
+
+static func op_vloer(x: float) -> float:
+	var v: Vector2 = VAKKEN[vak(x)]
+	return clampf(x, v.x, v.y)
+
+
+## Verdeelt de bemanning over de plekken. zitters[0] is de roerganger, die blijft op het achterdek. De anderen houden
+## hun volgorde van achter naar voren, dus niemand hoeft een ander voorbij te lopen. xs = waar de fysica ze hebben wil.
 static func verdeel(zitters: Array, xs: Array) -> void:
-	var bezet := {}
-	for i in zitters.size():
+	if zitters.is_empty():
+		return
+	(zitters[0] as MensZit).plek = 0
+	(zitters[0] as MensZit).anderen = zitters
+	var rij: Array = []
+	var wens: Array = []
+	for i in range(1, zitters.size()):
 		var z: MensZit = zitters[i]
-		var best := -1
-		var kost := INF
-		for p in PLEKKEN.size():
-			var k := absf(float(PLEKKEN[p]["x"]) - float(xs[i])) + 0.55 * int(bezet.get(p, 0))
-			if p == z.plek:
-				k -= 0.12          # niet heen en weer blijven stappen
-			if int(bezet.get(p, 0)) >= (2 if p in [2, 3] else 1):
-				continue
-			if k < kost:
-				kost = k
-				best = p
-		z.plek = best
-		z.binnen = 0.52 * int(bezet.get(best, 0))
-		bezet[best] = int(bezet.get(best, 0)) + 1
+		z.anderen = zitters
+		rij.append([z.heup.x if z.plek >= 0 else float(xs[i]), i])
+		wens.append(float(xs[i]))
+	rij.sort()
+	wens.sort()
+	var best: Array = []
+	var kost := INF
+	for a in range(1, 4):
+		for b in range(a, 4):
+			for c in range(b, 4):
+				var keus: Array = [a, b, c].slice(0, rij.size())
+				if keus.count(VOORDEK) > 1 or keus.count(1) > 2 or keus.count(2) > 2:
+					continue
+				var k := 0.0
+				for n in keus.size():
+					k += absf(float(PLEKKEN[keus[n]]["x"]) - float(wens[n]))
+					if n > 0 and keus[n] == keus[n - 1]:
+						k += 0.45
+					if keus[n] == (zitters[rij[n][1]] as MensZit).plek:
+						k -= 0.12          # niet heen en weer blijven stappen
+				if k < kost - 1e-6:
+					kost = k
+					best = keus
+	for n in rij.size():
+		(zitters[rij[n][1]] as MensZit).plek = best[n]
+	# Met zijn tweeën op een doft: wie het dichtst bij de hoge kant zit, zit buiten. Zo schuiven ze bij een overstag
+	# achter elkaar aan naar de andere kant in plaats van door elkaar heen.
+	for i in range(1, zitters.size()):
+		var z: MensZit = zitters[i]
+		var maat: MensZit = null
+		for j in range(1, zitters.size()):
+			if j != i and (zitters[j] as MensZit).plek == z.plek:
+				maat = zitters[j]
+				if j < i:
+					break
+		if maat == null:
+			z.binnen = 0.0
+		elif zitters.find(maat) > i:
+			var voor := (z.heup.z - maat.heup.z) * z.kant
+			var z_buiten := voor > 0.0 if absf(voor) > 0.05 or z.binnen == maat.binnen else z.binnen == 0.0
+			if z.heup == Vector3.ZERO or maat.heup == Vector3.ZERO:
+				z_buiten = true
+			z.binnen = 0.0 if z_buiten else TWEEDE
+			maat.binnen = TWEEDE if z_buiten else 0.0
+
+
+## Loopt er iemand vlak voor me (richting = -1 of 1), of gaat er iemand naast me eerst? Dan wachten.
+func _bezet_voor(richting: float, opzij: float) -> bool:
+	for a: MensZit in anderen:
+		if a == self or a.heup == Vector3.ZERO:
+			continue
+		var d := (a.heup.x - heup.x) * richting
+		var weg_a := absf(float(PLEKKEN[a.plek]["x"]) - a.heup.x) > 0.3
+		var eerst := d > 0.03 or (absf(d) <= 0.03 and anderen.find(a) < anderen.find(self))
+		if eerst and d < 0.85 and absf(a.heup.z - heup.z) < opzij and (a._loopt or weg_a):
+			return true
+	return false
 
 
 ## De hand aan de kant van de helmstok (0 = links, 1 = rechts); wisselt pas als hij er voorbij is.
@@ -142,7 +212,7 @@ func werk_bij(s: Sailor, model: ModelData, t: float, kant_wil: float, op: Vector
 	doel.y = vloer(doel.x, doel.z) + ZIT_HOOGTE
 	if stuurman and stok != Vector3.ZERO:      # helmstok ver van je af: een stukje naar binnen schuiven
 		doel.z = lerpf(doel.z, clampf(doel.z, stok.z - 0.42, stok.z + 0.42), 0.6)
-	var op_boord := hang if plek in [2, 3] else 0.0
+	var op_boord := hang if plek in DOFT_PLEK else 0.0
 	if op_boord > 0.0:             # op het boord, tussen de doften, voeten op de vloer
 		var x_b := doel.x + 0.30
 		var tt := clampf((x_b - model.xs) / model.hl, 0.04, 0.96)
@@ -151,22 +221,40 @@ func werk_bij(s: Sailor, model: ModelData, t: float, kant_wil: float, op: Vector
 
 	# Heupen: eerst opstaan, dan lopen, dan zitten
 	var loopt := false
+	_blijf = false
 	if nieuw or heup == Vector3.ZERO:
 		heup = doel
 	else:
 		var weg := doel.x - heup.x
-		loopt = absf(weg) > 0.07 and op_boord <= 0.0 or absf(weg) > 0.34
+		var keren := plek == VOORDEK and heup.y > doel.y + 0.12 and absf(_draai) < 2.0      # eerst omdraaien, dan pas zitten
+		if plek == VOORDEK and weg > 0.0 and (keren or heup.x < SPRONG - 0.07):
+			weg = SPRONG - heup.x
+		loopt = keren or (absf(weg) > 0.07 and op_boord <= 0.0 and not (plek == VOORDEK and heup.x >= SPRONG - 0.07)) or absf(weg) > 0.45
+		_keert = keren and absf(weg) <= 0.07
+		if loopt and not _loopt and absf(weg) > 0.3 and _wacht < 8.0 and _bezet_voor(signf(weg), 0.75):
+			loopt = false              # blijf zitten tot de ander voor je weg is
+			_blijf = true
+			_wacht += dt
+			doel = Vector3(heup.x, vloer(heup.x, heup.z) + ZIT_HOOGTE, heup.z)
+			op_boord = 0.0
 		if loopt:
-			var hier := vloer(heup.x + signf(weg) * 0.12, heup.z)
-			var y_loop := maxf(0.66, hier + 0.52)
-			heup.y = move_toward(heup.y, y_loop, dt * 1.1)
-			var vrij := clampf((heup.y - maxf(vloer(heup.x, heup.z), hier) - ZIT_HOOGTE + 0.02) / 0.10, 0.0, 1.0)
-			heup.x = move_toward(heup.x, doel.x, dt * LOOP * vrij)
-			heup.z = move_toward(heup.z, clampf(heup.z, -0.42, 0.42), dt * 0.6)
+			heup.y = move_toward(heup.y, LOOP_Y, dt * 1.1)
+			var los := clampf((heup.y - vloer(heup.x + signf(weg) * 0.12, heup.z) - ZIT_HOOGTE + 0.02) / 0.10, 0.0, 1.0)
+			if signf(weg) * (heup.x - minf(_voet[0].x * signf(weg), _voet[1].x * signf(weg)) * signf(weg)) > 0.34:
+				los = 0.0      # wachten tot de achterste voet bij is
+			if absf(weg) > 0.07 and _wacht < 8.0 and _bezet_voor(signf(weg), 0.40):
+				los = 0.0
+				_wacht += dt
+			elif los > 0.0:
+				_wacht = maxf(0.0, _wacht - dt)
+			heup.x = move_toward(heup.x, heup.x + weg, dt * LOOP * los)
+			heup.z = move_toward(heup.z, (1.0 if heup.z >= 0.0 else -1.0) * clampf(absf(heup.z), 0.29, 0.42), dt * 0.6)      # naast de zwaardkast
 		else:
+			_wacht = 0.0 if absf(weg) <= 0.3 else _wacht
 			heup.x = move_toward(heup.x, doel.x, dt * 0.5)
 			var opzij := doel.z - heup.z
-			heup.z = move_toward(heup.z, doel.z, dt * SCHUIF * (0.35 + 0.65 * minf(1.0, absf(opzij) / 0.25)))
+			var achter := maxf(absf(_voet[0].z - heup.z), absf(_voet[1].z - heup.z))      # niet sneller dan je voeten
+			heup.z = move_toward(heup.z, doel.z, dt * SCHUIF * (1.0 - 0.7 * smoothstep(0.38, 0.55, achter)) * (0.35 + 0.65 * minf(1.0, absf(opzij) / 0.25)))
 			var bult := 0.035 * (1.0 - duik) * minf(1.0, absf(opzij) / 0.2)      # even van de doft af bij het schuiven
 			heup.y = move_toward(heup.y, doel.y + bult, dt * 0.9)
 
@@ -181,7 +269,7 @@ func werk_bij(s: Sailor, model: ModelData, t: float, kant_wil: float, op: Vector
 		if gp.y < top + 0.05 and f <= 1.0:
 			wil_duik = (1.0 - smoothstep(0.42, 0.85, absf(gp.z - heup.z))) * clampf((top + 0.12 - gp.y) / 0.22, 0.0, 1.0)
 	if loopt:
-		wil_duik = maxf(wil_duik, 0.30)
+		wil_duik = maxf(wil_duik, 0.18)
 	duik = wil_duik if nieuw else move_toward(duik, wil_duik, dt * 4.0)
 
 	var wil_draai := float(pl["draai"]) * clampf(heup.z / maxf(0.2, z_max), -1.0, 1.0)
@@ -189,6 +277,8 @@ func werk_bij(s: Sailor, model: ModelData, t: float, kant_wil: float, op: Vector
 		wil_draai = lerpf(wil_draai, kant * 1.10, op_boord)
 	if loopt:
 		wil_draai = 0.0 if doel.x > heup.x else kant * 2.4
+	if _keert and loopt:
+		wil_draai = signf(heup.z) * 2.6
 	_draai = wil_draai if nieuw else lerpf(_draai, wil_draai, 1.0 - exp(-dt * 6.0))
 	s.position = Vector3(heup.x, heup.y - Sailor.HIP_H, heup.z)
 	s.rotation = Vector3(0.0, _draai, 0.0)
@@ -236,7 +326,23 @@ func _houding(s: Sailor, t: float, dt: float, nieuw: bool, loopt: bool, stuurman
 			voor = 0.20
 		var wil := heup + recht * Vector3(voor, 0.0, sg * (0.13 if not loopt else 0.10))
 		wil.z = clampf(wil.z, -0.52, 0.52)
+		# Alleen op de vloer, en niet verder dan het vak waar hij heen gaat
+		var eind := vak(float(PLEKKEN[plek]["x"]) + (voet_x if plek != VOORDEK else -voet_x))
+		var naar_voor := heup.x < float(PLEKKEN[plek]["x"])
+		var v := vak(wil.x)
+		if loopt and not _keert and wil.x != op_vloer(wil.x):      # boven een doft of dek: het vak aan de overkant
+			v = vak(heup.x)
+			var over_v := clampi(v + (1 if naar_voor else -1), 0, 2)
+			var rand: float = (VAKKEN[over_v] as Vector2).x if naar_voor else (VAKKEN[over_v] as Vector2).y
+			if absf(rand - heup.x) < 0.40:
+				v = over_v
+		v = mini(v, eind) if loopt and naar_voor else (maxi(v, eind) if loopt else eind)
+		wil.x = clampf(wil.x, (VAKKEN[v] as Vector2).x, (VAKKEN[v] as Vector2).y)
+		if wil.x > 0.02 and wil.x < 0.97 and absf(wil.z) < 0.17:      # niet op de zwaardkast
+			wil.z = 0.17 if (wil.z if absf(wil.z) > 0.03 else sg) >= 0.0 else -0.17
 		wil.y = 0.0
+		if _blijf:
+			wil = _voet[i]
 		var ver := Vector2(_voet[i].x - wil.x, _voet[i].z - wil.z).length()
 		if nieuw:
 			_voet[i] = wil

@@ -49,22 +49,48 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
-### 2026-12-23 — Echte mensen in de lelievlet
+### 2026-12-23 — Echte mensen in de lelievlet, de Thor, de Avontuur en de RIB
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, eerste deel)
 - **Wat is er veranderd:**
   - De bemanning van de lelievlet bestaat uit echte mensen in plaats van poppetjes van blokjes. Het model is Joe van Sketchfab; het skelet hebben wij erin gezet. Huid, shirt en broek krijgen de kleuren van je zeiler.
   - Ze zitten met hun billen op het hout, met de voeten op de vloer. De roerganger houdt de helmstok en de grootschoot vast, de bemanning de fokkenschoot. Ze bukken als de giek langskomt en hangen op het boord als de boot helt.
-  - Van links naar rechts schuiven ze over de doft. Van voor naar achter stappen ze over de doften heen, en helemaal voorin zitten ze op het voordek.
+  - Van links naar rechts schuiven ze over de doft. Van voor naar achter stappen ze over de doften heen. **Niemand staat ooit op een doft of een dek** (regel aan boord; wrikken is de uitzondering). Helemaal voorin draaien ze zich om en gaan ze op de rand van het voordek zitten.
+  - Met zijn drieën of vieren wachten ze op elkaar, houden ze hun volgorde en schuiven ze bij een overstag achter elkaar aan.
+  - Op de Thor en de Avontuur staat Joe aan het stuurwiel; in de RIB zit hij op de tube met zijn hand aan het gas.
   - **De roerganger zit altijd aan loef** en blijft bij de helmstok. Alleen de bemanning verplaatst zich als je trimt.
   - Opgelost: de hand van de roerganger wees naar het roerblad onder water in plaats van naar de helmstok (`BoatBuilder._tiller_tip`).
-- **Gewijzigde / nieuwe bestanden:** nieuw: `scripts/render/mens.gd` (skelet en houding), `scripts/render/mens_zit.gd` (plekken, verplaatsen, handen en voeten), `assets/personen/`, `tools/personen/`, `tests/test_mens.gd`. Gewijzigd: `scripts/render/boat_builder.gd`, `scripts/render/sailor.gd`, `SPELEN.txt`, `tests/bouw.txt`.
-- **Getest:** @@TEST@@
+- **Gewijzigde / nieuwe bestanden:** nieuw: `scripts/render/mens.gd` (skelet en houding), `scripts/render/mens_zit.gd` (plekken, verplaatsen, handen en voeten), `assets/personen/`, `tools/personen/`, `tests/test_mens.gd`. Gewijzigd: `scripts/render/boat_builder.gd`, `scripts/render/sailor.gd`, `scripts/gameplay/tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `scripts/net/net_spel.gd`, `SPELEN.txt`, `tests/bouw.txt`.
+- **Getest:** groen (headless): `test_mens` (nieuw), `test_sail`, `test_klussen`, `test_net`, `test_schouw` en de rest van `tests/bouw.txt`. `test_instellingen` heeft 1 fout ("tikje op R doet niets"); die gaf `main` op `1f77b69` ook zonder deze wijziging. Beelden nagekeken in een losse proefopstelling met de echte code. **Niet getest:** met de hand gevaren, en de snelheid op een zwakke laptop (de houding kost ongeveer 0,2 ms per beeldje voor twee mensen).
 - **Let op voor teamgenoten:**
   - Joe is CC BY 4.0: de naam van de maker moet in `SPELEN.txt` en `assets/personen/LICENTIES.md` blijven staan.
   - De zeilfysica is niet veranderd. Het gewicht van de roerganger telt nog mee op de oude manier: stuur je de bemanning met de hand naar lij, dan rekent de fysica hem ook aan lij, terwijl je hem aan loef ziet zitten.
-  - Nog de oude figuur: "Jouw zeiler", lopen aan wal, de schouw en de andere boten. Hoed, das en kapsel zijn op Joe nog niet te zien, en iedereen heeft hetzelfde gezicht.
+  - Nog de oude figuur: "Jouw zeiler", lopen aan wal en de schouw (daar komt een nieuw model van). Hoed, das en kapsel zijn op Joe nog niet te zien, en iedereen heeft hetzelfde gezicht.
+  - Trim je de bemanning helemaal naar achter, dan zie je ze op de middelste doft: het achterdek is van de roerganger. De fysica rekent hun gewicht wel verder naar achter.
   - De plekken in `mens_zit.gd` zijn opgemeten aan de lelievlet. Verandert de vorm van de doften of het dek, meet ze dan opnieuw.
+
+### 2026-12-23 — Avontuur, Thor en RIB gaan met "terug" weer naar hun box (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Vaar je de Avontuur, de Thor of de RIB en houd je R vast (of kies je in het Esc-menu "Boot terug naar de box"), dan ligt die boot weer op zijn eigen plek, motor uit, en zit jij er nog in. Eerst gebeurde er dan niets en stond de regel niet in het menu. De RIB gaat naar het haventje; is dat bezet, dan ligt hij er vlak voor.
+  - Loop je los rond op de Avontuur of de Thor terwijl die niet op zijn plek ligt, dan gaat eerst het schip terug met jou erop (alleen als je in je eentje speelt).
+  - "Terug naar de steiger" werkte niet als je op het dek van de Avontuur of de Thor stond: het schip trok je meteen weer aan boord.
+  - Samen zeilen doet hetzelfde. De RIB ging daar naar open water en de Avontuur deed niets.
+  - Sleept de Thor je vlet, dan gaat de sleep los en blijft de vlet op het water liggen.
+- **Gewijzigde / nieuwe bestanden:** `scripts/main.gd`, `scripts/gameplay/thor_mode.gd`, `scripts/gameplay/wachtschip_mode.gd`, `scripts/gameplay/tender_mode.gd`, `scripts/player/walker.gd`, `scripts/net/net_wereld.gd`, tests
+- **Getest:** headless `test_avontuur_varen`, `test_thor`, `test_tender` en `test_net_voet` met nieuwe controles. Niet met beeld getest.
+- **Let op voor teamgenoten:** de server in het clubhuis moet deze versie ook hebben voor de Avontuur en de RIB. `NetProtocol.VERSIE` is niet veranderd.
+
+---
+
+### 2026-12-23 — Zwarte balken op het water weg, en geen mist meer voor de skyline (Victor, met Claude)
+- **Zwarte balken:** de grond ligt in tegels van 200 m met een opstaande rand (rok) eronder. De spiegelcamera van het water kijkt van onderaf en zag die randen op de bodem van de plas. In de spiegeling doen ze nu niet mee. Dezelfde regel zit in PR 64 (dronevideo).
+- **Skyline:** nevel en mist staan nu standaard uit, op elk niveau. Wie nevel wil, zet *Nevel in de verte* of *Zonnestralen en mist* zelf aan. De zon kleurt de nevel dan niet meer (`fog_sun_scatter` 0), want de skyline ligt precies onder de zon.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `shaders/omgeving/grond.gdshader`, `scripts/core/beeld_lijst.gd`, `scripts/main.gd`, `tests/test_beeld.gd`.
+- **Getest:** `test_beeld`, `test_sail`, `test_omgeving` en `test_menu` groen. Beelden voor en na bekeken op Laag en Hoog, golden hour en (Hoog) overdag, en één beeld van het Manoeuvre-Lab. **Niet getest:** Ultra (te weinig geheugen zonder videokaart) en op een echte videokaart.
+- **Aandachtspunt:** de standaard geldt ook voor het Manoeuvre-Lab. Het hoofdmenu en het Onderdelen-Lab hebben een eigen nevel en zijn niet veranderd.
 
 ### 2026-12-22 — Wedstrijd tegen computerboten, voorrang en alle lessen zijn nu te spelen
 - **Door:** Victor (met Claude)

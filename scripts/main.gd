@@ -214,11 +214,13 @@ func _ready() -> void:
 	env_res.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env_res.fog_light_color = fog_col
 	env_res.fog_light_energy = 0.85
-	env_res.fog_sun_scatter = 0.28
-	env_res.fog_density = 0.00016 if OmgevingData.klaar() else 0.0006     # helder weer: de skyline blijft zichtbaar
+	# De skyline ligt 3 tot 6 km ver, precies onder de zon. Zonlicht in de nevel (sun_scatter) maakt haar onzichtbaar.
+	# Nevel en mist staan standaard uit (beeld_lijst.gd); dit zijn de waarden als de speler ze aanzet.
+	env_res.fog_sun_scatter = 0.0
+	env_res.fog_density = 0.00016 if OmgevingData.klaar() else 0.0006
 	env_res.fog_sky_affect = 0.0
 	env_res.volumetric_fog_enabled = true
-	env_res.volumetric_fog_density = 0.00055
+	env_res.volumetric_fog_density = 0.00025
 	env_res.volumetric_fog_albedo = Color(0.86, 0.90, 0.95)
 	env_res.volumetric_fog_emission = Color(0.035, 0.045, 0.055)
 	env_res.volumetric_fog_emission_energy = 0.20
@@ -620,14 +622,40 @@ func _toggle_bailing() -> void:
 	hud.flash_tip("Hozen: aan" if bool(input_state["bailing"]) else "Hozen: uit")
 
 
-## Terug naar het begin: van het parkoers, naar de steiger, of naar de startplek op het water.
+## Terug naar het begin: van het parkoers, naar de steiger, of naar de startplek op het water. Vaar je de Avontuur, de
+## Thor of de RIB, dan gaat die boot met jou erin terug naar zijn box.
 func terug_naar_start() -> void:
 	if course_mode != null and course_mode.is_active():
 		course_mode.restart()
+	elif motorboot_nu() != null:
+		motorboot_nu().naar_box()
 	elif walker != null and walker.on_foot:
 		walker.start_on_jetty()
-	elif in_vlet() or (net_spel != null and thor != null and thor.driving):
+	else:
 		_reset_boat()
+
+
+## De boot die met "Terug naar de box" teruggaat: die je stuurt, of (alleen varend) het schip waar je op loopt als dat
+## niet op zijn ligplaats ligt. Null = geen.
+func motorboot_nu() -> Node:
+	if tender != null and tender.driving:
+		return tender
+	if op_schip():
+		return schip_nu()
+	if net == null and walker != null and walker.on_foot:
+		if thor != null and thor.aan_boord and not thor.in_box():
+			return thor
+		if wachtschip != null and wachtschip.lopen.aan_boord and not wachtschip.in_box():
+			return wachtschip
+	return null
+
+
+func _terug_tekst() -> String:
+	if mode_banner != null and mode_banner.clock != null:
+		return "Wedstrijd opnieuw"
+	if motorboot_nu() != null:
+		return "Boot terug naar de box"
+	return "Terug naar de start" if in_vlet() else "Terug naar de steiger"
 
 
 ## Regels in het Esc-menu (scripts/ui/pauze_menu.gd).
@@ -636,8 +664,7 @@ func menu_regels() -> Array:
 	if course_mode != null and course_mode.is_active():
 		uit += [["Parkoers opnieuw", course_mode.restart], ["Ander parkoers", course_mode.open_select], ["Parkoers stoppen, vrij verder zeilen", course_mode.stop_course]]
 	else:
-		if in_vlet() or walker.on_foot:
-			uit.append(["Wedstrijd opnieuw" if mode_banner != null and mode_banner.clock != null else ("Terug naar de start" if in_vlet() else "Terug naar de steiger"), terug_naar_start])
+		uit.append([_terug_tekst(), terug_naar_start])
 		if course_mode != null and mode_banner == null:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
 	if wedstrijd != null:
@@ -990,7 +1017,7 @@ func _process(delta: float) -> void:
 			_vast_t = 0.0
 			terug_naar_start()
 		elif _vast_t > 0.0:
-			hud.flash_tip("Terug naar de start: houd vast...", 0.3)
+			hud.flash_tip(_terug_tekst() + ": houd vast...", 0.3)
 	# On foot: WASD walks (walker.gd), the boat is unmanned (sheets let go, rudder straight)
 	if walking or driving:
 		input_state["touch_rudder"] = false

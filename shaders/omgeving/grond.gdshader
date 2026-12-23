@@ -34,7 +34,8 @@ float ruis(vec2 p) {
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y = hoogte(w.xz) + VERTEX.y * 1.5;      // y = -1 op de rok
+	// y = -1 op de rok; niet voor de spiegelcamera onder water, die zag de rokken als donkere strepen in de plas
+	VERTEX.y = hoogte(w.xz) + (CAMERA_POSITION_WORLD.y > 0.0 ? VERTEX.y * 1.5 : 0.0);
 	v_wereld = vec3(w.x, VERTEX.y, w.z);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }

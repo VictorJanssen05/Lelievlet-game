@@ -1884,6 +1884,9 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		parts["fok_lengte"] = phys.jib_cloth.pos[phys.jib_cloth.nu].distance_to(phys.jib_cloth.jib_lead_pt)
 		if not kanten.is_empty():      # de roerganger zit altijd aan loef; alleen de bemanning verplaatst zich voor het trimmen
 			parts["loef"] = loef_kant(float(parts.get("loef", signf(float(kanten[0])))), aw, boom_node.rotation.y if phys.main_hoist > 0.5 else 0.0)
+			if phys.main_hoist < 0.08 and roll_clamped > 0.01 and roll_clamped < 0.99:
+				for i in range(1, kanten.size()):
+					kanten[i] = -0.6       # grootzeil inpakken gebeurt aan stuurboord: de rest maakt ruimte
 			kanten[0] = float(parts["loef"]) * maxf(0.75, absf(float(kanten[0])))
 		_zet_mensen(parts, xs, kanten, t, phys.main_hoist > 0.5)
 	for i in range(parts["crew"].size()):
@@ -1918,11 +1921,15 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			var by := float(parts.get("boom_y", 0.9)) + 0.08
 			var rz := 0.34
 			if mensen:
-				# staand naast de giek, voeten op de vloer of op een doft
-				var vy := MensZit.vloer(rx, 0.42)
-				c["sta_y"] = move_toward(float(c.get("sta_y", vy)), vy, 0.03)
-				sl.position = Vector3(rx, float(c["sta_y"]), 0.42)
-				sl.pose({"mode": "klus", "phase": t * 7.5, "t": t})
+				if rx < MensZit.DEK_ACHTER:      # op het achterdek nooit staan: op zijn knieën
+					_kniel(sl, t)
+					sl.position = Vector3(rx, MensZit.vloer(rx, 0.42) + 0.45 - sl.hips.position.y, 0.42)
+				else:                            # staand naast de giek, voeten op de vloer
+					var sx := MensZit.op_vloer(rx)
+					c["sta_x"] = move_toward(float(c.get("sta_x", sx)), sx, 0.02)
+					sl.mens.vast_op_heup = false
+					sl.position = Vector3(float(c["sta_x"]), MensZit.vloer(sx, 0.42), 0.42)
+					sl.pose({"mode": "klus", "phase": t * 7.5, "t": t})
 			else:
 				sl.seat_on(model, rx, 0.72, "sit", t, 0.0, rz)
 			sl.rotation = Vector3(0.0, PI * 0.5, 0.0)  # kijk naar de giek
@@ -1939,16 +1946,9 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			var jy := float(parts.get("jib_roll_y", 0.9))
 			sl.position = Vector3(jx - 0.72, jy - 0.36, 0.0)
 			sl.rotation = Vector3(0.0, 0.0, 0.0) # gezicht naar voren
-			sl.pose({"mode": "sit", "lean": 0.0, "t": t})
-			sl.hips.position.y = Sailor.HIP_H - 0.34
-			for li in range(sl.legs.size()):
-				(sl.legs[li]["thigh"] as Node3D).rotation.z = 0.18
-				(sl.legs[li]["knee"] as Node3D).rotation.z = -1.68
-			sl.chest.rotation.z = -0.38
-			sl.neck.rotation.z = 0.24
+			_kniel(sl, t)
 			if mensen:             # geknield op het voordek
 				sl.position.y = MensZit.vloer(jx - 0.72, 0.0) + 0.45 - sl.hips.position.y
-				sl.mens.vast_op_heup = true
 			var grp_j: Node3D = parts["boom"].get_parent() as Node3D
 			if grp_j != null and sl.is_inside_tree():
 				var jph := t * 8.5
@@ -1958,6 +1958,19 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
 			if i == 0:
 				_hold_tiller(parts, sl, float(c["s"]))
+
+
+## Op de knieën, bovenlijf iets naar voren (zeil inpakken op een dek).
+func _kniel(sl: Sailor, t: float) -> void:
+	sl.pose({"mode": "sit", "lean": 0.0, "t": t})
+	sl.hips.position.y = Sailor.HIP_H - 0.34
+	for li in range(sl.legs.size()):
+		(sl.legs[li]["thigh"] as Node3D).rotation.z = 0.18
+		(sl.legs[li]["knee"] as Node3D).rotation.z = -1.68
+	sl.chest.rotation.z = -0.38
+	sl.neck.rotation.z = 0.24
+	if sl.mens != null:
+		sl.mens.vast_op_heup = true
 
 
 # ---------------------------------------------------------------- echte mensen in de vlet
@@ -1999,6 +2012,8 @@ func _zet_mensen(parts: Dictionary, xs: Array, kanten: Array, t: float, zeil: bo
 	for i in xs.size():
 		var c: Dictionary = parts["crew"][i]
 		var z: MensZit = c["zit"]
+		if z.heup == Vector3.ZERO:      # eerste beeldje: meteen de goede hand aan de helmstok
+			z.kant = -1.0 if float(kanten[i]) < 0.0 else 1.0
 		if ver > 40.0 and (Engine.get_process_frames() + i) % 5 != 0 and z.plek >= 0 and z.heup != Vector3.ZERO:
 			continue               # ver weg: om de paar beeldjes is genoeg
 		var sl := c["node"] as Sailor
@@ -2011,7 +2026,7 @@ func _zet_mensen(parts: Dictionary, xs: Array, kanten: Array, t: float, zeil: bo
 			grijp[z.stuurhand(stok)] = z.greep_op(stok, rud.transform * Vector3(0.0, (parts["tiller_tip"] as Vector3).y, 0.0))
 			if zeil and parts.has("ropes"):        # vrije hand: het eind van de grootschoot, uit het blok op de vloer
 				schoot = parts["ropes"][0]["a"]
-		elif i == 1 and z.plek in [2, 3] and z.duik < 0.3:
+		elif i == 1 and z.plek in MensZit.DOFT_PLEK and z.duik < 0.3:
 			schoot = parts.get("fok_oog", Vector3.ZERO)
 		var vrij := 1 - z.stuurhand(stok) if i == 0 else (1 if z.kant < 0.0 else 0)
 		if schoot != Vector3.ZERO and z.heup != Vector3.ZERO and not z.loopt_nu():
