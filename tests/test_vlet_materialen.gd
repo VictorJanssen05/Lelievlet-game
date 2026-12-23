@@ -45,6 +45,18 @@ func _run() -> void:
 			check(part != null and part.mesh.resource_name == label and part.material_override != null, label+" afzonderlijk")
 			check(low.group.find_child(label,true,false) != null, label+" ook bij lage detaillering")
 		low.group.free()
+	if src != null:
+		var roer := boat.group.find_child("vrudder", true, false) as MeshInstance3D
+		var gelijk := true
+		var geverfd := 0
+		for i in range(roer.mesh.get_surface_count()):
+			var m := roer.get_surface_override_material(i) as ShaderMaterial
+			if m == null or m.shader != paint.shader:
+				continue
+			geverfd += 1
+			var in_boot: float = m.get_shader_parameter("u_anti") - m.get_shader_parameter("u_hoogte") + roer.get_parent().position.y
+			gelijk = gelijk and absf(in_boot - paint.get_shader_parameter("u_anti")) < 0.0001 and m in BoatMaterials.rompen
+		check(geverfd == 2 and gelijk, "waterlijn op het roer even hoog als op de romp, met dezelfde golven")
 	var pin := boat.group.find_child("HarpSluiting",true,false) as MeshInstance3D
 	var left := false
 	var right := false

@@ -40,8 +40,16 @@ func _initialize() -> void:
 	_assert(MotorKlank.menging(900.0, 900.0, 4500.0) == 0.0 and MotorKlank.menging(4500.0, 900.0, 4500.0) == 1.0, "stationair hoor je de lage lus, op toeren de hoge")
 
 	print("== lopen")
-	var n0 := Stappen.stap_nr(0.1)
-	_assert(Stappen.stap_nr(0.1 + TAU) - n0 == 2, "twee stappen per volle zwaai van de benen")
+	var fase := 0.0
+	var nr := 0
+	var stappen := 0
+	MensBeweging.laad()
+	for i in 600:      # 10 s stevig doorstappen
+		fase = fposmod(fase + Walker.WALK_V / 60.0 * MensBeweging.fase_per_m(Walker.WALK_V), 1.0)
+		if Stappen.stap_nr(fase) != nr:
+			nr = Stappen.stap_nr(fase)
+			stappen += 1
+	_assert(stappen >= 17 and stappen <= 32, "lopen klinkt als een mens: %.1f stappen per seconde" % (stappen / 10.0))
 
 	print("\n%s" % ("ALLES GROEN" if _failures == 0 else "%d FOUT" % _failures))
 	quit(1 if _failures > 0 else 0)

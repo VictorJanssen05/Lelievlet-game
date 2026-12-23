@@ -22,9 +22,16 @@ func _ready() -> void:
 		_spelers[o] = sp
 
 
-## Hoeveelste stap dit is: per volle zwaai van de benen (fase TAU) zet je twee voeten neer, elk met het been het verst naar voren.
+## Hoeveelste stap dit is: per ronde van de benen (fase 0..1) zet je twee voeten neer, op 0 en op een half.
 static func stap_nr(fase: float) -> int:
-	return floori(fase / PI + 0.5)
+	return floori(fase * 2.0)
+
+
+## Waar de benen nu zijn. De opgenomen loopbeweging (MensBeweging) heeft een eigen tel; gebukt telt Walker.phase.
+static func fase(w: Walker) -> float:
+	if w.sailor.mens != null and w.houding != "buk":
+		return w.sailor.mens._fase
+	return w.phase / TAU + 0.25
 
 
 static func ondergrond(w: Walker) -> String:
@@ -34,7 +41,7 @@ static func ondergrond(w: Walker) -> String:
 
 
 func update(w: Walker) -> void:
-	var nr := stap_nr(w.phase)
+	var nr := stap_nr(fase(w))
 	var geland := w.houding == "land" and w.land_t >= 0.2
 	var loopt := w.houding in ["walk", "run"] or (w.houding == "buk" and w.speed > 0.15)
 	var nieuw := nr != _tel

@@ -27,10 +27,13 @@ Besturing
   H           hulp met alle toetsen
 
 Samen zeilen op dezelfde wifi
-  Een van jullie kiest "Samen zeilen" en dan "Spel openzetten".
+  Staat er een server in het clubhuis? Kies "Samen zeilen" en klik op het spel.
+  Geen server? De begeleider kiest "Instellingen", "Scherm en hulp",
+  "Netwerkspel openzetten" en dan "Spel openzetten op deze wifi".
   Vraagt Windows om toestemming voor het netwerk? Kies "Toestaan".
-  De anderen kiezen ook "Samen zeilen" en klikken op het spel in de lijst.
-  Staat het er niet bij? Typ dan het adres over dat bij de host boven in beeld staat.
+  De anderen kiezen "Samen zeilen" en klikken op het spel in de lijst.
+  Staat het er niet bij? Typ dan het adres over dat bij de host boven in
+  beeld staat. Dat kan op dezelfde plek in Instellingen.
   Niet op dezelfde wifi? Zet allebei Tailscale aan en typ het Tailscale-adres
   over dat bij de host in beeld staat.
   Een gastwifi houdt computers vaak bij elkaar weg; neem dan het gewone netwerk.
@@ -54,5 +57,32 @@ Met dank aan
   (sketchfab.com/arjunpkrishna), licentie CC BY 4.0, door ons aangepast.
   Bron: https://sketchfab.com/3d-models/joe-realistic-human-3d-model-2a108401fe5547409a3ad666b9b7d6b3
   Licentie: https://creativecommons.org/licenses/by/4.0/
+  Lopen en rennen: Microsoft Rocketbox (github.com/microsoft/Microsoft-Rocketbox),
+  MIT-licentie, tekst onderaan dit bestand.
+  Zwemmen: de opnames zijn van mocap.cs.cmu.edu (Carnegie Mellon University).
 
 Nieuwste versie: https://github.com/VictorJanssen05/Lelievlet-game/releases/latest
+
+----------------------------------------------------------------------
+Microsoft Rocketbox
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

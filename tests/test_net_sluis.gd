@@ -84,6 +84,9 @@ func _run() -> void:
 		i += 1
 	_assert(a.net.gestart and b.net.gestart, "allebei binnen")
 	var w := srv.wereld
+	for s: Speler in [a, b]:      # iedereen begint vastgemaakt in de haven; deze proef begint op het water
+		w.reset(s.net.mijn_id)
+	await _wacht(0.5)
 	a.net.vraag_sluis()
 	await _wacht(1.0)
 	_assert(int(w.lake.route.schutten[0][0]) == 1 and not a.meldingen.is_empty(), "van ver weg werkt de knop niet")

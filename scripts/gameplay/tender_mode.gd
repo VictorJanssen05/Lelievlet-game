@@ -369,10 +369,16 @@ func _net_stap(dt: float) -> void:
 	best_wheelie = maxf(best_wheelie, wheelie_t)
 
 
+## Ontwikkelmodus en de turbo allebei aan (Esc > Instellingen > Scherm en hulp).
+static func turbo_aan() -> bool:
+	return OntwikkelPaneel.staat_aan() and bool(Voorkeuren.wil("rib_turbo"))
+
+
 # ------------------------------------------------------------------ elke physics-stap (60 Hz)
 func physics(dt: float) -> void:
 	if not active:
 		return
+	rib.turbo = net == null and turbo_aan()      # bij samen zeilen rekent de server, met de gewone motor
 	if net != null:
 		if not net.op_rib():
 			return
@@ -456,7 +462,7 @@ func update_visual(dt: float) -> void:
 	target_rpm += 1700.0 * rib.vent * absf(throttle_cmd)    # schroef slaat door: motor giert
 	target_rpm = minf(target_rpm, 6600.0)                    # toerenbegrenzer
 	_rpm = lerpf(_rpm, target_rpm, minf(1.0, dt * (9.0 if target_rpm > _rpm else 4.0)))   # tweetakt: toeren schieten op
-	model.pose(rib.steer * RibPhysics.STEER_MAX, lerpf(-0.05, 0.12, rib.trim), _rpm, dt)
+	model.pose(rib.uitslag(), lerpf(-0.05, 0.12, rib.trim), _rpm, dt)
 	if driving:
 		feel.update(dt, rib, main.camera, throttle_cmd)
 		_pose_driver()
@@ -553,7 +559,7 @@ func _update_hud() -> void:
 	for i in 10:
 		bar += "|" if float(i) < absf(throttle_cmd) * 10.0 - 0.01 else "·"
 	var state := "VLIEGEN" if rib.airborne else ("PLANEREN" if rib.planing else ("varen" if rib.speed > 0.5 else "stil"))
-	_info_lbl.text = "%s [%s] %d%%   ·   trim %d%%   ·   %s   ·   %d tpm" % ["Achteruit" if throttle_cmd < -0.01 else "Gas", bar, gas, int(rib.trim * 100.0), state, int(_rpm / 10.0) * 10]
+	_info_lbl.text = ("TURBO 100 pk   ·   " if rib.turbo else "") + "%s [%s] %d%%   ·   trim %d%%   ·   %s   ·   %d tpm" % ["Achteruit" if throttle_cmd < -0.01 else "Gas", bar, gas, int(rib.trim * 100.0), state, int(_rpm / 10.0) * 10]
 	if wheelie_t > 0.3:
 		var deg := int(rad_to_deg(rib.wheelie))
 		_air_lbl.text = "WHEELIE %d°  %.1f s" % [deg, wheelie_t]

@@ -8,10 +8,13 @@ extends Node3D
 ##   update(dt)         -> after the physics step: move the sailor, keep the moored boat at its spot
 ## The walking sailor has the helmsman's look; while you walk, the helmsman in the boat is hidden.
 
-const WALK_V := 3.4             # m/s, bewust 2x een echte wandelpas: het terrein is groot (Casper, 2026-12-21)
-const RUN_V := 7.2              # rennen blijft ruim 2x zo snel als lopen
-const SWIM_V := 0.9
+const WALK_V := 2.4             # m/s, stevig doorstappen; sneller ziet er bij een mens niet meer uit als lopen (Victor, 2026-12-23)
+const RUN_V := 6.4              # rennen, voor de grote afstanden op het terrein
+const SWIM_V := 1.8             # borstcrawl
+const DRAAI_V := 6.0            # rad/s: zo snel draai je hoogstens om
+const DRAAI_A := 40.0           # rad/s2: en zo snel komt dat draaien op gang
 const BOARD_R := 3.0
+const ZWEM_R := 4.5              # zwemmend mag je je eigen boot van iets verder pakken: hij drijft, en jij gaat langzaam
 const BUK_V := 0.5              # zoveel langzamer loop je gebukt
 const BUK_Z := 0.82             # m die je ogen zakken als je bukt
 const LIJF_R := 0.25       # m, je lijf in het water: zover blijf je van een romp
@@ -41,6 +44,7 @@ var thor: ThorMode = null       # sleepboot Thor: over het dek en door de kajuit
 var schepen: Array = []
 var vletten: VletDek = null      # op de afgemeerde vletten staan en lopen
 var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode je neer
+var _draai := 0.0              # rad/s
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
 var buk := 0.0                  # 0 = rechtop, 1 = diep gebukt (Ctrl vasthouden)
 var t := 0.0
@@ -184,6 +188,7 @@ func start_on_jetty() -> void:
 	var wd := site.v * dir.x + site.u * dir.y
 	var bh := atan2(wd.x, -wd.y)
 	main.phys.reset_state(b.x, b.y, bh)
+	main.phys.strijk_meteen()
 	moor = {"x": b.x, "z": b.y, "hdg": bh}
 	op_steiger(VlootHaven.wal_bij(site, pb))
 
@@ -221,11 +226,14 @@ func instap() -> Dictionary:
 	var ph = main.phys
 	var af := _boat_dist() if absf(p.y - ph.pos.y) < (1.6 if ph.pos.x > Vaarroute.BRUG_OOST else 2.6) and not (helling != null and helling.droog) else INF
 	var k := haven.naast(p) if haven != null and moor != null else -1
+	var bereik := ZWEM_R if swim else BOARD_R
+	if k >= 0 and af < bereik and not Vloot.mag_in(int(haven.liggers[k]["i"])):
+		k = -1      # de vlet van een ander houdt je niet uit je eigen boot ernaast
 	if k >= 0 and haven.afstand(k, p) < af:
 		var l: Dictionary = haven.liggers[k]
 		return {"k": k, "naam": Vloot.naam(int(l["i"])), "pos": (l["group"] as Node3D).position,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(float(l["x"]), float(l["z"]), float(l["hdg"]), l["soort"]))}
-	if af < BOARD_R:
+	if af < bereik:
 		return {"k": -1, "naam": Vloot.naam(haven.mijn) if haven != null else "boot", "pos": ph.pos,
 			"romp": _tot_romp(MaasgroepSite.vlet_cap(ph.pos.x, ph.pos.z, ph.get_compass_heading(), ph.soort))}
 	return {}
@@ -442,10 +450,14 @@ func update(dt: float) -> void:
 	if mag > 0.01:
 		dir = dir.normalized()
 	var vt := mag * (SWIM_V if swim else (RUN_V if run else WALK_V) * tempo * lerpf(1.0, BUK_V, buk))
-	speed += (vt - speed) * minf(1.0, dt * (6.0 if vt > speed else 9.0))
+	var af := 0.0      # hoever je nog moet draaien
 	if mag > 0.05:
 		var want := atan2(dir.x, -dir.y)
-		hdg += clampf(atan2(sin(want - hdg), cos(want - hdg)), -dt * 9.0, dt * 9.0)
+		af = atan2(sin(want - hdg), cos(want - hdg))
+		vt *= lerpf(1.0, 0.12, smoothstep(0.3, 1.5, absf(af)))      # een scherpe bocht maak je bijna op de plaats, ook op een smal dek
+	_draai = move_toward(_draai, clampf(af * 8.0, -DRAAI_V, DRAAI_V), dt * DRAAI_A)
+	hdg += _draai * dt
+	speed += (vt - speed) * minf(1.0, dt * (6.0 if vt > speed else 9.0))
 	var nx := clampf(p.x + sin(hdg) * speed * dt, -5990.0 if main.lake.route != null and p.x < -1100.0 else -1150.0, 1150.0)
 	var nz := clampf(p.z - cos(hdg) * speed * dt, -1150.0, 3290.0 if p.x < -1200.0 else 1150.0)
 	if site.blocked(nx, nz):   # muren, hekken en gebouwen: langs de muur schuiven

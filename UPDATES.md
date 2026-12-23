@@ -20,13 +20,14 @@
 
 - **Laadschermvideo loopt achter (2026-12-23):** daarin draagt de bemanning nog een hoed en das, en die zijn uit het spel. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
+  - Nog niet in de video: de rechte waterlijn op het roer (2026-12-23).
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 12 (achteruit wrikken en afduwen). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
-- **To-do (opzijgezet door Sasha, 2026-12-20; de poppetjes zelf zijn sinds 2026-12-23 Joe, open zijn nog meer gezichten en opgenomen bewegingen): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
+- **To-do van Sasha (2026-12-20), realistische poppetjes: nog open zijn meer verschillende gezichten.** De poppetjes zijn sinds 2026-12-23 Joe. Lopen, rennen en stilstaan komen uit de opgenomen bewegingen van [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Sasha wilde daar eerst akkoord op geven; Victor vroeg er op 2026-12-23 zelf om. De Rocketbox-personen gebruiken we niet.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`. Het heeft sinds 2026-12-20 vijf spelvormen en een scherm vóór het uitvaren.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
@@ -65,19 +66,96 @@
 - **Let op voor teamgenoten:** nieuw geluid? Zet het in `assets/geluid/` met bron en licentie in `BRONNEN.md` en gebruik `Klank`. De geluiden bij het klussen (`klus_geluid.gd`) zijn nog wel zelf gemaakt.
 
 ---
+### 2026-12-23 — Samen zeilen: je boot ligt vast als je begint (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-8.1`
+- **Wat is er veranderd:**
+  - **Je boot voer weg bij het begin.** Het antwoord van de server "je boot ligt vast" kwam binnen terwijl het laadscherm nog bezig was, en ging dan verloren. De boot lag los, met de zeilen omhoog. Het spel haalt dat antwoord nu na het laden alsnog op.
+  - De server legt je boot meteen vast in een box met de zeilen omlaag, ook terwijl jij nog aan het laden bent. Eerst voer hij in die tijd onbemand op de plas.
+  - **Instappen vanuit het water:** je eigen boot kun je nu van iets verder pakken (4,5 m vanaf het midden, was 3 m). Ligt de vlet van een ander dichterbij, dan houdt die je niet meer tegen.
+  - Viel je verbinding weg, dan bleef je oude speler nog een minuut staan en was je eigen vlet "van een ander". Kom je terug, dan gaat die oude speler er nu uit. Niet als je zelf de host van het spel op je eigen computer was.
+  - **Spel openzetten** gaf soms "Geen antwoord" als de computer traag opstartte. Het spel klopt nu elke 1,5 s opnieuw aan, tot 30 s.
+- **Bestanden:** `scripts/net/net_client.gd`, `net_server.gd`, `net_voet.gd`, `net_wereld.gd`, `scripts/player/walker.gd`, `scripts/core/boat_physics.gd` (alleen `strijk_meteen()`), `tests/test_net_voet.gd`, `test_net_vlet.gd`, `test_net_thor.gd`, `test_net_sluis.gd`
+- **Getest:** het begin nagespeeld zonder beeld, alleen en samen, met het echte laadscherm. De tests voor samen zeilen, lopen, zwemmen, vloot, helling, wedstrijd, opstarten en `test_sail`. **Niet getest:** op een echte computer en met twee laptops.
+- **Let op voor teamgenoten:** de tests draaiden altijd zonder laadscherm, daarom viel dit niet op. `test_net_voet` laadt nu met `Laadscherm.actief = true`. Tijdens het laden kunnen berichten van de server al binnenkomen: bewaar ze in `NetClient` en lees ze uit in `setup()`.
+
+---
+### 2026-12-23 — Turbo voor de RIB: 100 pk (ontwikkeloptie)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (ontwikkeloptie)
+- **Wat is er veranderd:**
+  - Nieuwe instelling *Turbo voor de RIB (100 pk)* onder Esc > Instellingen > Scherm en hulp. Hij staat standaard uit en is alleen te zien als de Ontwikkelmodus aanstaat.
+  - Met turbo vaart de RIB ongeveer 130 km/u. Met 100 pk zou deze boot in het echt meteen achterover slaan, dus de turbo houdt hem kunstmatig recht. Wheelies en doorslaan van de schroef zijn er dan niet.
+  - Werkt alleen als je in je eentje vaart. Bij samen zeilen rekent de server en blijft het de gewone motor.
+- **Gewijzigde bestanden:** `scripts/physics/rib_physics.gd`, `scripts/gameplay/tender_mode.gd`, `scripts/main.gd` (camera blijft bij), `scripts/core/voorkeuren.gd`, `scripts/ui/instellingen_ui.gd`, `tests/test_rib.gd`, `tests/test_tender.gd`, `tests/test_instellingen.gd`.
+- **Getest:** `test_rib`, `test_rib_golven`, `test_tender` en `test_instellingen` groen. Met een stuurautomaat de Boezem en de Schie afgevaren op topsnelheid (zonder de sluizen zelf), en de oevers laden daarbij op tijd. Nog niet op een echte computer gevaren.
+- **Let op voor teamgenoten:** de gewone motor van 25 pk is niet veranderd.
+
+---
+### 2026-12-23 — Menu's duidelijk voor kinderen, met grote knoppen en plaatjes (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (hoofdmenu, instellingen, controller)
+- **Wat is er veranderd:**
+  - Grote knoppen met een plaatje en een paar woorden, in een ronde letter (Fredoka, vrije licentie). Elk onderdeel heeft een eigen kleur. Alle schermen staan in de kolom links (32% breed), zodat het bewegende beeld vrij blijft.
+  - Leren en Parkoersen zijn opgedeeld in korte lijstjes. Codes als M06 en "binnenkort"-regels zijn weg; bij Leren zie je hoeveel lessen je hebt gehaald.
+  - Samen zeilen: alleen je naam, de spellen die er zijn, en een nieuwe race of een nieuw spel met één druk (als er een server is). Zelf een spel openzetten, een adres intypen en de losse keuzes staan bij Instellingen, Scherm en hulp, "Voor begeleiders".
+  - Instellingen, Besturing: kies Toetsenbord of Controller. Bij Controller zie je een tekening met wat elke knop doet, per situatie. Veranderen kan nog alleen bij het toetsenbord.
+  - Controller: lange lijsten schuiven nu mee (Samen zeilen, boordpaneel, trim) en je kunt schuiven met de rechterstick.
+- **Bestanden:** `scripts/ui/menu_stijl.gd`, `menu_knop.gd`, `menu_keuze.gd`, `menu_iconen.gd`, `controller_kaart.gd` (nieuw), `main_menu.gd`, `menu_catalog.gd`, `instellingen_ui.gd`, `instel_regels.gd`, `pauze_menu.gd`, `boordpaneel.gd`, `spel_paneel.gd`, `mijn_vlet.gd`, `scripts/net/lobby_ui.gd`, `scripts/input/pad_controller.gd`, `pad_lagen.gd`, `assets/fonts/`
+- **Getest:** `test_menu`, `test_pad`, `test_actiewiel`, `test_instellingen`, `test_profiel`, `test_wardrobe`, `test_opstarten`, `test_sail`; alle schermen op beeld bekeken. Nog niet met een echte controller, en niet met een echt spel op het netwerk.
+- **Let op voor teamgenoten:** nieuwe menuknop? Gebruik `MenuKnop.maak(tekst, plaatje, kleur, doe)`. Een nieuwe les heeft een korte naam nodig in `MenuCatalog.KORT`; `test_menu` controleert dat. Een nieuwe `ScrollContainer` schuift met de controller vanzelf mee.
+
+---
+### 2026-12-23 — Waterlijn op het roer loopt recht door (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (uiterlijk van de vlet)
+- **Wat is er veranderd:**
+  - De zwarte onderkant van het roer liep schuin, haaks op de roerkoning. Dat kwam doordat het model per driehoek rood of zwart was gekleurd. De romplak tekent de lijn nu zelf, op dezelfde hoogte als op de romp.
+  - De natte rand en de zonneglinstering op het roer bewegen nu met de golven mee, net als op de romp.
+  - Geldt ook voor vletten in een andere kleur.
+- **Bestanden:** `scripts/render/boat_builder.gd`, `scripts/render/boat_materials.gd`, `shaders/casco.gdshader`, `tests/test_vlet_materialen.gd`
+- **Getest:** `test_vlet_materialen` (met een nieuwe controle op de hoogte van de lijn) en `test_sail`; beelden van voor en na, in rood en blauw. Niet in het hele spel bekeken.
+- **Let op:** de laadschermvideo is hiervoor niet opnieuw opgenomen. Neem dit mee bij de volgende opname.
+
+### 2026-12-23 — Mensen lopen, rennen en zwemmen met echte bewegingen
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:**
+  - Stilstaan, lopen, joggen, rennen en borstcrawl zijn nu opgenomen bewegingen van echte mensen, overgezet op Joe. Van de ene naar de andere beweging vloeit hij over.
+  - Zwemmen gaat de goede kant op (de armen draaiden achteruit) en twee keer zo snel: 1,8 m/s. Lig je stil, dan trappel je rechtop in het water.
+  - Niet meer tollen: je draait hoogstens 6 rad/s, een scherpe bocht maak je bijna op de plaats, en de camera draait niet meer mee als je opzij of naar de camera toe loopt. Scouts aan wal en klussers draaien ook rustiger.
+  - Lopen gaat van 3,4 naar 2,4 m/s en rennen van 7,2 naar 6,4 m/s. Sneller ziet er bij een mens niet meer uit als lopen.
+- **Bestanden:** `data/bewegingen.json`, `scripts/render/mens_beweging.gd`, `tools/personen/bewegingen/` (nieuw), `scripts/render/mens.gd`, `scripts/render/sailor.gd`, `scripts/player/walker.gd`, `scripts/main.gd`, `scripts/world/shore_scouts.gd`, `scripts/gameplay/loods_klussers.gd`, `assets/personen/LICENTIES.md`, `SPELEN.txt`, `tests/test_mens.gd`, `tests/test_walker.gd`
+- **Getest:** headless tests, en het spel zonder beeld met toetsen gespeeld (lopen, omkeren, rennen, zwemmen) en dat als filmpje bekeken. Niet gespeeld op een echte computer.
+- **Let op voor teamgenoten:** Casper, de loopsnelheid had jij bewust op 2x een echte pas gezet omdat het terrein groot is. Is het nu te traag, pas dan `WALK_V` en `RUN_V` in `walker.gd` aan; de benen passen zich vanzelf aan.
+
+### 2026-12-23 — Nachtronde start weer (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (tests op GitHub)
+- **Wat is er veranderd:** de nachtronde van 23 december werd rood zonder dat er één test had gedraaid. `tools/nacht_lijst.sh` zocht in de workflows naar `tests/test_...`, maar sinds #74 staan de namen daar los in een lijstje. Het script vond niets en stopte. Het zoekt nu op de testnaam zelf en stopt ook niet meer als er niets te vinden is.
+- **Bestanden:** `tools/nacht_lijst.sh`
+- **Getest:** de hele nachtlijst (26 tests) in de cloud gedraaid: geen nieuwe fouten. Ook als nachtronde op GitHub: groen.
+- **Let op voor teamgenoten:** `test_tier2` heeft nog 8 bekende fouten in plaats van 9. Het getal in `tests/nacht.txt` is niet verlaagd, want dit is één keer gemeten.
+
+### 2026-12-23 — Hoofdmenu: de boot vaart overal door en je ziet steeds de Erasmusbrug (Victor, met Claude)
+- **Het beeld loopt door** in Leren, Parkoersen, Wedstrijd, Samen zeilen en Instellingen. Eerst stond het daar stil.
+- **Nieuwe vaart:** de vlet zeilt rechts in beeld naar links, op het menu af. De camera ligt laag aan lij, schuin voor de boeg, zodat je in de bolle kant van de zeilen kijkt. Links staat de skyline met de Erasmusbrug. De baan is 208 m (ongeveer 1,5 minuut) en begint dan opnieuw. De camera zwaait nog maar 1 graad heen en weer in plaats van 3.
+- **Bollere zeilen in het menu:** wind op 70 graden en eigen standen van schoot, onderlijk en piek (`"stand"` in `VAART`).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/ui/menu_vaart.gd`, `scripts/ui/main_menu.gd` (alleen `_process`).
+- **Getest:** elke 6 m van de baan nagemeten dat de brug in beeld is en niet achter bomen of de boot zit; vier beelden bekeken. `test_menu`, `test_sail` en `test_mijn_vlet_spel` groen. **Niet getest:** snelheid op een echte videokaart.
+- **Aandachtspunt:** de bomen op de oever laten maar een smalle strook over met vrij zicht op de brug. Wie bomen verplaatst of toevoegt, moet het menubeeld even nakijken.
+
 ### 2026-12-23 — Gap-fill optima (979 runs) & Zeilkennisbank verwerkt in Basis, Overstag, Gijp, Hogerwal, Lagerwal & MOB
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
   - **86 gerichte gap-fill 6-DOF simulaties (	ools/knowledge_sim/run_gaps.gd):** totaal nu **979 runs** in data/knowledge/sailing_knowledge.json en docs/ZEILKENNISBANK.md (sectie 8) met exacte deelfase-optima per windkracht:
-    - **Overstag fijngrid (100% OK):** 2 Bft 
-oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft 
-oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft 
-oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
-    - **Hogerwal 4–5 Bft exact remprofiel:**  ,35→0,45→0,55 (langer druk houden!) →   botsingen,  ,67 m,  ,28 m/s. Herstel: ±3 m lateraal verschoven corrigeer je vóór de remfase.
-    - **Lagerwal opdraai-venster:** 2 Bft 5–7 m (n 0,11, 4,7° par.) · 3 Bft 7,5–9,0 m (n 0,13–0,19, 3,4° par.) · 4–5 Bft 8,5–9,0 m (n 0,20, 	x +0,45). Te vroeg (≥ 10,5 m) waait de boot scheef terug!
-    - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft:  ,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).
+    - **Overstag fijngrid (100% OK):** 2 Bft oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
+    - **Hogerwal 4–5 Bft exact remprofiel:** 0,35→0,45→0,55 (langer druk houden!) → 0 botsingen, 0,67 m, 0,28 m/s. Herstel: ±3 m lateraal verschoven corrigeer je vóór de remfase.
+    - **Lagerwal opdraai-venster:** 2 Bft 5–7 m (vn 0,11, 4,7° par.) · 3 Bft 7,5–9,0 m (vn 0,13–0,19, 3,4° par.) · 4–5 Bft 8,5–9,0 m (vn 0,20, 	x +0,45). Te vroeg (≥ 10,5 m) waait de boot scheef terug!
+    - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft: 0,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).
   - **Toegepast op alle leermodules:** M01–M05 (basis: zwaard cos φ, roerdosering, vlak houden, trim & ruime boeironding +61%), M06 + overstag_widget.gd, M07 (gijp), M11 + hogerwal_widget.gd (nieuwe 114-runs kennisbank-widget + experiment *Aan lij hangen*), M12 (lagerwal), M14 (MOB + experiment *Gewicht voorin*), ArrivalScorer (score_dock & score_mob gekoppeld aan SailingKnowledge.evaluate_feedback()) en ManoeuvreLab (_mob_max_dist & wind_ms).
-- **Getest:** 	est_sailing_knowledge.gd (979 runs,   fouten), 	est_arrival_scorer.gd (  fouten), 	est_manoeuvre_lab.gd (  fouten), 	est_manoeuvre_clearance.gd (ALL PASS, 0 fouten: M11 0,050 m / mikpunt 0,00 m, M12 0 impacts / 0,27 m/s, M14 LOEF / 0,28 m/s).
+- **Getest:** 	est_sailing_knowledge.gd (979 runs, 0 fouten), 	est_arrival_scorer.gd (0 fouten), 	est_manoeuvre_lab.gd (0 fouten), 	est_manoeuvre_clearance.gd (ALL PASS, 0 fouten: M11 0,050 m / mikpunt 0,00 m, M12 0 impacts / 0,27 m/s, M14 LOEF / 0,28 m/s).
 
 
 ### 2026-12-23 — 6-DOF Zeilkennisbank (893 simulaties), in-app Kennisbank & Overstag-koppeling (M06)
@@ -115,6 +193,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Let op voor teamgenoten:** wie het spel al heeft, ziet de film bij het updaten pas na één keer opnieuw downloaden van de Windows-zip.
 
 ---
+
 ### 2026-12-23 — Boten gaan vanzelf door naar de survivalgame (Casper, met Claude)
 - **Door:** Casper (met Claude)
 - **Werkpakket:** buiten de WP's
@@ -126,6 +205,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Let op voor teamgenoten:** voeg `survival` en `main` nooit samen. Is de actie "Boten doorgeven aan de survivalgame" rood, dan is het vletspel niet stuk, maar loopt de survivalgame achter.
 
 ---
+
 ### 2026-12-23 — Laadschermvideo opnieuw opgenomen met das en hoed (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)
@@ -135,6 +215,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Let op voor teamgenoten:** pas na een volgende grafische update hoeft hij weer opnieuw.
 
 ---
+
 ### 2026-12-23 — Joe vervangt alle poppetjes
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, tweede deel)
@@ -148,6 +229,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Let op voor teamgenoten:**
   - Elke `Sailor` is nu vanzelf een echt mens. Iets in zijn hand geven: `sailor.mens.houd(node, kant)`. Zit hij op een bank, geef dan `"vloer"` mee aan `pose()`: hoe diep de vloer onder de zitting ligt.
   - In de schouw gebruiken ze nog de oude zitplekken; dat volgt met het nieuwe model van de schouw. Iedereen heeft nog hetzelfde gezicht.
+
 ### 2026-12-23 — Loskomen als je klem ligt, en "Terug naar de start" werkt weer (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (melding van Victor: klem bij de steiger van Stella Maris)
@@ -176,6 +258,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
   - Kleine stappen op de hoofddraad: zet er `await Laadscherm.adem()` tussen. `test_opstarten` wordt rood als het scherm langer dan een halve seconde stilstaat.
 
 ---
+
 ### 2026-12-23 — Tests voor samen zeilen draaien op GitHub weer allemaal (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's, tests bij `WP-8.1`
@@ -186,6 +269,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Getest:** de vijf tests voor samen zeilen, op GitHub op deze branch.
 
 ---
+
 ### 2026-12-23 — Laadschermvideo opnieuw opgenomen met de echte mensen (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)
@@ -285,6 +369,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
   - `data/route` niet met de hand bewerken; opnieuw maken staat in `tools/route/haal.py`, `maak_water.py`, `maak_geul.py` en `maak_vakken.py`.
 
 ---
+
 ### 2026-12-23 — Mooiere RIB met een Mercury-motor (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's, uiterlijk van de RIB
@@ -320,6 +405,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Let op voor teamgenoten:** de server in het clubhuis moet deze versie ook hebben voor de Avontuur en de RIB. `NetProtocol.VERSIE` is niet veranderd.
 
 ---
+
 ### 2026-12-23 — Vlotter beeld als je naar het bos kijkt (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (klacht: van 70 naar 40 fps bij het bos)
@@ -439,6 +525,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Wegstrepen:** loop van de weg uit OpenStreetMap, midden en breedte uit de BGT.
 - **Laden:** `Laadscherm.adem()` tekent tussendoor een beeld bij lange bouwstappen; zonder laadscherm (tests, server) doet het niets. Golftabellen rekenen vast in de achtergrond (`GolfSporen.laad_vast`). Langste stilstand bij het laden van een tocht: 4,1 -> 0,7 s (gemeten zonder videokaart).
 - **Fysica gelijk:** `tests/test_omgeving.gd` controleert dat de diepte onder water nergens verandert. Oude omgeving: `-- --oude-plas`.
+
 ### 2026-12-22 — Hogerwal eindcurve & vlaagveiligheid (M11), HogerwalWidget & OverstagWidget (1–5★)
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
@@ -732,6 +819,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Bestanden:** `vloot.gd` (`IN_LOODS`), `vloot_haven.gd`, `boot_schade.gd` (`OUD`, `kies`), `klus_mode.gd`, `klus_hud.gd`, `loods_klussers.gd`; tests `test_klussen`, `test_botenloods`, `test_vloot`, `test_vlet_dek`.
 - **Getest:** die vier tests en `test_kade`, `test_walker`, `test_helling`, `test_loods`, `test_pad`, `test_zwemmen`, `test_opstarten`, `test_net`, `test_menu` groen. Beelden bekeken met een softwarerenderer; niet met de hand gespeeld.
 - **Let op:** bij samen zeilen liggen alle negen vletten nog aan de steiger.
+
 ### 2026-12-22 — Boten voelen elkaars golven, overal gelijk (Claude)
 
 - **Voelen:** de vlet, RIB, Thor en Avontuur gaan op en neer, rollen en stampen op de golven van elkaar. Ook bij samen zeilen. Dat rekent `scripts/physics/golf_sporen.gd` (`GolfSporen`) op de processor, op de vaste klokslag, met dezelfde theorie en tabel als het getekende golfveld.
@@ -791,6 +879,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Let op:** box 10 (d = 36,9) bestaat niet meer; daar ligt de tak. Alle vletten liggen nog op hun plek.
 - **Werkpakket:** buiten de WP's (terrein). **Bestanden:** `scripts/world/maasgroep_site.gd`, `scripts/world/maasgroep_builder.gd`, `tests/test_kade.gd`, `tools/kiek_terrein.gd`.
 - **Getest:** groen: `test_kade` (nu ook de tak), `test_havens`, `test_vloot`, `test_walker`, `test_thor`, `test_avontuur_varen`, `test_tender`, `test_net`, `test_sail`. Beeld van het terrein bekeken, niet in het volledige spel.
+
 ### 2026-12-22 — Spel meet je computer, en de fysica op een andere processorkern (Claude)
 - **Meten:** bij de eerste start meet het spel tijdens het laden hoe snel je videokaart en processor zijn, kiest een beeldniveau en zet dat aan. In het hoofdmenu staat welk niveau het werd. Zie `scripts/core/hardware.gd`.
 - **Niveaus:** nieuw is "Zeer laag", voor zwakke laptops. Nieuwe instellingen: texturen, wolken, detail van modellen in de verte en afstand van kleine dingen. Oude keuzes blijven gelden.
@@ -845,6 +934,7 @@ oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
 - **Bestanden:** nieuw `data/havens.json`, `tools/kaart/maak_havens.py`, `scripts/world/{havens,havens_builder}.gd`, `scripts/render/haven_boten.gd`, `shaders/terrein/havenboot.gdshader`, `tests/test_havens.gd`; gewijzigd `boat_physics.gd` (`havens`), `maasgroep_{site,builder}.gd`, `harbour_details.gd`, `world_builder.gd`, `boat_builder.gd`, `boat_materials.gd`, `thor_builder.gd`, `water_system.gd`, `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `net_{client,wereld,race}.gd`, `tools/kiek_terrein.gd` (`--boten=1`).
 - **Getest:** `test_havens` (nieuw, ook in de build), `test_sail`, `test_physics4`, `test_kade`, `test_loods`, `test_botenloods`, `test_helling`, `test_walker`, `test_tender`, `test_rib`, `test_thor`, `test_sleep`, `test_avontuur_varen`, `test_wachtschip`, `test_menu`, `test_opstarten`, `test_pad`, `test_course_editor`, `test_net` en `test_net_thor` groen. Beelden bekeken zonder videokaart; de beeldsnelheid op een echte videokaart is niet gemeten.
 - **Let op:** door de boten op de kant loop je nog heen. De havens staan niet in `static_obstacles` maar in vakken: tel `phys.havens.bij(x, z)` erbij op als je zelf botst. Een andere kleur vlet: `build_lelievlet({"romp_kleur": ..., "binnen_kleur": ...})`. `data/havens.json` niet met de hand aanpassen, maar via `maak_havens.py`. De online racebaan ligt nu ook buiten de havens. `NetProtocol.VERSIE` is 5, omdat een oude client de botsing met de havens niet kent.
+
 ### 2026-12-22 — Vlet de botenloods in rijden, vlaggenmast en helling opgeruimd (Casper, met Claude)
 - **Botenloods:** de begane grond van het hoofdgebouw is nu van binnen gemaakt naar Caspers foto's: schuifdeuren (E), rode stijlen en balken, masten en ladder aan het plafond, riemen, verfkast, werkbank, olievat, ramen. De losse rommel is weggelaten.
 - **Naar binnen rijden (Vrij rondzeilen):** staat de vlet op de kar op de kant, loop er dan heen en druk op E. W/S = rijden, A/D = draaien, spatie = hulp roepen (hooguit vijf scouts duwen mee). Binnen zet E hem op een van de drie plekken, op bokken en zonder mast, zeilen, roer en zwaard. De kar gaat terug naar de helling. Bij een geparkeerde vlet zet E hem weer op de kar.
@@ -1301,6 +1391,7 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 - **Bestanden:** `shaders/water.gdshader`, `scripts/render/water_system.gd`, `scripts/main.gd`, `scripts/academy/{manoeuvre_lab,boat_parts_lab}.gd`, `scripts/core/beeld_lijst.gd`; nieuw `tools/kiekjes.gd`, `tools/bosproef/`.
 - **Getest:** beelden op Ultra en Laag, het lab en de bootonderdelen. Even snel als eerst (7,14 tegen 7,09 ms, om en om gemeten op een RTX 4060). Groen: `test_beeld`, `test_instellingen`, `test_sail`, `test_menu`, `test_kade`, `test_boat_parts_lab`, `test_explain`, `test_course`, `test_dock`, `test_walker`, `test_tender`, `test_net`. `test_manoeuvre_lab` heeft nog de 2 bekende fouten. Niet getest op een laptop zonder losse videokaart.
 - **Let op:** `WaterSystem.setup()` heeft geen nevelkleur meer nodig. De nevel van het water komt uit de `Environment`; een eigen scène moet daar `fog_enabled` aanzetten.
+
 ### 2026-12-20 — Overstag: rompdemping uit het echte zijprofiel, fok bak zoals in het echt, fok los weg
 - **Dwarsstroming van de romp** (`boat_physics.gd`, `hull_hydrostatics.gd`): de stroken gebruiken nu het live natte zijprofiel van het 3D-model, in 14 vakken van 0,5 m over de lengte (`lat_bin_*`), in plaats van overal dezelfde diepgang over de hele waterlijn. De ondiepe boeg en spiegel krijgen daardoor hun echte, kleine zijoppervlak, en juist daar weegt de draaidemping het zwaarst (∝ x³). Overstag met vol roer: draaisnelheid tot 18°/s, ~1 s sneller door de wind.
 - **Fok bak:** de fokkenschoot blijft vast aan de kant waar de fok nu staat, dus de oude schoot wordt niet losgegooid. De fok wordt pas tegen zodra de boeg door de wind is, zoals bij bak houden bij overstag of bijdraaien. Ligt de boeg bij het aanzetten binnen 25° van de wind (in de wind), dan duwt de bemanning de fok naar loef om af te vallen. Overstag met bak en 38° roer vanaf 3,5 kn eindigt op ~52° van de wind met weer vaart.
@@ -1423,6 +1514,7 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 - **Verklikkers:** 2 per zeil, bij het voorlijk (een op ~1/4 en een op ~3/4 hoogte).
 - **Stroomlijnen:** 2 hoogtes × 3 lijnen, rustiger en vloeiender (afgevlakte richting, zachtere kleuren, geen pijlpunten).
 - **Getest:** test_sail, test_physics4, test_bpr, test_dock, test_boat_parts_lab, test_menu, plus de hele CI-set op de nieuwste main. `test_course` (testparkoersen T0, ook 3 sterren met de stuurautomaat) staat nu bij de niet-blokkerende lessenstap: met de echte fokkenschoot haalt de stuurautomaat 3:47 / 4:40 tegen 3:45 / 4:30.
+
 ### 2026-12-20 — Vrije roeruitslag en lokale aanstroming
 - De roerschuif houdt een hoek vast tot 85° aan beide kanten. A/D neemt over en 0 zet het roer midscheeps.
 - Het HUD toont de werkelijke uitslag en de grootte van de lokale invalshoek α. Zonder aanstroming geeft het roer geen kracht, ook tijdens het omleggen.
@@ -1708,6 +1800,7 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
   - Bouw je iets bij de start, kijk dan eerst in `MaasgroepSite` waar steigers en ligplaatsen liggen.
 
 ---
+
 ### 2026-12-19 — Geen meerwater meer in de boot; geschept water met eigen zwaartepunt; gijp-NaN opgelost
 - **Door:** Victor (via Claude Code)
 - **Water in de romp:** het meer wordt niet meer binnen de romp getekend (`shaders/water.gdshader` met een breedtetabel van de echte romp). Alleen geschept water is zichtbaar (`shaders/bilge.gdshader`, `scripts/render/hull_interior.gd`).
@@ -1751,6 +1844,7 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 - **Bestanden:** nieuw `scripts/player/walker.gd`, `tests/test_walker.gd` (+ `.uid`); gewijzigd `scripts/main.gd`. Physics-kern niet aangeraakt.
 - **Getest:** headless (Godot 4.8, Linux): `test_walker.gd` 9/9 (start op het dek, lopen, boot blijft liggen, instappen, uitstappen, van de steiger zwemmen) en **alle 15 testbestanden groen** (o.a. `test_sail` 43/43, `test_course` 40/40, `test_tier1` 52/52, `test_explain` 48/48, `test_course_editor` 30/30). Nog niet met beeld bekeken.
 - **Let op:** `test_explain.gd` en `test_course_editor.gd` laden `main.tscn` in Vrij rondzeilen; die starten nu dus te voet. Beide blijven groen (Tactiekbord centreert op de zeiler, parkoers neemt de boot over).
+
 ### 2026-12-19 — Grootzeil en fok strijken en hijsen
 - **Door:** Casper (`ariekeeskanarie`, via Claude Code)
 - **Werkpakket:** buiten de WP's; nodig voor lager wal (`WP-3.4`, `M12`).
@@ -1785,6 +1879,7 @@ Gemeten in de haven op Hoog: 24,9 -> 4,3 miljoen driehoeken per beeld (hoofdbeel
 ### 2026-12-19 — Versie en update-status onder in het hoofdmenu
 - **Door:** Victor (via Claude Code)
 - Rechtsonder in het hoofdmenu staat nu welke versie draait (commit en buildtijd) en wat de update-check bij het opstarten deed (al de nieuwste, bijgewerkt, geen verbinding, download mislukt, kon niet starten). De opstarter schrijft dat in `user://update_status.txt`. `launcher.gd` heeft nu `class_name Launcher`.
+
 ### 2026-12-19 — Nieuwe zeilers (personages) uit de webversie
 - **Door:** Sasha (`sashaemmenleopold-boop`, via Claude Code)
 - **Werkpakket:** buiten de WP's — overzetten van de webonderdelen (zie `OVERDRACHT-NAAR-GODOT.md` op branch `web`)
