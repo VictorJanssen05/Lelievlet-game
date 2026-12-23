@@ -175,7 +175,7 @@ func _ready() -> void:
 
 	# AgX tonemapping: keeps the highlights of the glossy paint and varnish (clearcoat) from clipping
 	env_res.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env_res.tonemap_exposure = 0.92
+	env_res.tonemap_exposure = 1.03
 	env_res.tonemap_white = 6.5
 
 	# Grounded cockpit & deck contact shadows (SSAO) + subtle sky/sun bounce (SSIL)

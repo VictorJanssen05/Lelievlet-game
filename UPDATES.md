@@ -26,6 +26,7 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
+- **Video van het laadscherm klopt nog niet met de nieuwe natuur (2026-12-23).** Hij wordt opnieuw opgenomen zodra dit op `main` staat.
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 12 (achteruit wrikken en afduwen). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do van Sasha (2026-12-20), realistische poppetjes: nog open zijn meer verschillende gezichten.** De poppetjes zijn sinds 2026-12-23 Joe. Lopen, rennen en stilstaan komen uit de opgenomen bewegingen van [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Sasha wilde daar eerst akkoord op geven; Victor vroeg er op 2026-12-23 zelf om. De Rocketbox-personen gebruiken we niet.
@@ -65,6 +66,36 @@
 
 ---
 
+### 2026-12-23 — Scheldnamen en onzinnamen tegengehouden (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's, bij `WP-8.1` (samen zeilen)
+- **Wat is er veranderd:**
+  - Bijnamen en namen van eigen spellen werden nog helemaal niet gecontroleerd, alleen bootnamen. Nu wel: in het scherm Samen zeilen, en nog een keer op de server. Een foute bijnaam wordt daar "Zeiler", een foute spelnaam "Race" of "Vrij zeilen".
+  - Het filter herkent veel meer andere spellingen: letters die op elkaar lijken (q voor g, v voor u, j of l voor i), weggelaten klinkers en woorden achterstevoren.
+  - Getik zonder betekenis ("asdfgh", "aaaa") is geen naam meer en krijgt een eigen uitleg. Dit geldt ook voor bootnamen.
+  - Voornamen die ten onrechte werden geweigerd mogen nu, zoals Kutay, Aykut, Isis en Willie.
+  - Verbiedt een beheerder een woord, dan geldt dat meteen ook voor bijnamen.
+- **Gewijzigde bestanden:** `scripts/accounts/naam_filter.gd`, `scripts/net/net_server.gd`, `scripts/net/lobby_ui.gd`, `scripts/ui/vlet_formulier.gd`, `data/naamfilter/eigen_*.txt`, `data/naamfilter/toegestaan.txt`, `tests/test_naamfilter.gd`, `tests/test_net_vlet.gd`, `tests/test_net.gd`, `tests/test_menu.gd`
+- **Getest:** `test_naamfilter` (14.622 vermommingen gestopt, 0 van 4.218 gewone namen geweigerd), `test_profiel`, `test_menu`, `test_mijn_vlet_spel`, `test_net`, `test_net_vlet`, `test_net_sluis`, `test_net_thor` en `test_sail` groen. `test_net_voet` wisselt op de trage cloudcomputer: soms groen, soms rood, op `main` zonder deze wijziging net zo. Ook nagelopen: ruim 200.000 Nederlandse en Engelse woorden en duizenden voornamen; wat daarvan geweigerd wordt, is vrijwel allemaal schelden of getik. Nog niet op de echte server in het clubhuis geprobeerd.
+- **Let op voor teamgenoten:**
+  - Bijnamen keur je met `NaamFilter.oordeel_speler(naam)`, bootnamen met `NaamFilter.oordeel(naam)`.
+  - Geen filter vangt alles. Een nieuw woord hoort in `data/naamfilter/eigen_*.txt`, een gewone naam die geweigerd wordt in `toegestaan.txt`.
+  - Er gaan geen namen naar een dienst van buiten.
+
+---
+
+### 2026-12-23 — Riet, gras en bomen op de echte plekken, warmer golden hour
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (omgeving)
+- **Wat is er veranderd:**
+  - Langs de hele plas staat nu echt riet, gras en hier en daar bloemen en waterlelies. Per stuk oever is op de luchtfoto van 2025 ingetekend wat er groeit, hoe hoog en hoe breed.
+  - Strand, terrassen, steigers, jachthavens, sluizen, vaargeul en Maasgroep 18 blijven kaal. Waar dat in het echt zo is, loopt het gras gewoon tot de beschoeiing.
+  - Bosbomen hebben takjes vol blad in plaats van losse bladeren. Baksteen en daken hebben kleurverschil.
+  - Overdag is alles fris groen; bij golden hour is het licht warmer en kleurt het riet goudgeel.
+  - Twee nieuwe beeldinstellingen, met een waarde per niveau: afstand en dichtheid van het oevergroen.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/world/omgeving/oever_groen.gd`, `oever_vormen.gd`, `scripts/world/terrein/takjes.gd`, `shaders/omgeving/oever.gdshader`, `data/omgeving/oever.png`, `tools/omgeving/maak_oever.py`, `tests/test_oever.gd`; aangepast `world_builder.gd`, `bos_dichtbij.gd`, `daylight.gd`, `beeld_lijst.gd`, `main.gd` (belichting), shaders van bos, gevels en grond, `assets/bos/`
+- **Getest:** headless tests, en beelden van acht plekken naast de vorige versie. Op Hoog 15% minder tot ongeveer 10% meer driehoeken dan eerst. **Niet getest:** de fps op een echte videokaart. `test_actiewiel` geeft in de cloud één fout ("de camera draait niet mee"), ook zonder deze wijziging.
+- **Let op voor teamgenoten:** wat waar groeit pas je aan in `VAKKEN` in `tools/omgeving/maak_oever.py`, niet in de png. De waterlelies zijn een eigen keuze, want op de voorjaarsfoto zijn ze niet te zien. Botsen en luwte zijn niet veranderd. De vaarroute ten westen van de plas heeft dit oevergroen nog niet.
 
 ### 2026-12-23 — Spel liep voorgoed vast als de wind veranderde bij samen zeilen
 - **Door:** Victor (met Claude)

@@ -138,6 +138,10 @@ const LIJST := {
 		"soort": "schuif", "min": 0.0, "max": 120.0, "stap": 5.0, "eenheid": "m", "niveaus": [0.0, 0.0, 20.0, 30.0, 45.0], "direct": true, "kosten": 3},
 	"bos_schaduw": {"groep": "natuur", "naam": "Schaduw van het bos", "uitleg": "De volledige bomen om je heen werpen schaduw op de oever en op elkaar.",
 		"soort": "aanuit", "niveaus": [false, false, false, true, true], "direct": true, "kosten": 2},
+	"oever_ver": {"groep": "natuur", "naam": "Riet en gras langs de oever", "uitleg": "Tot hoe ver je riet langs de oever ziet. Gras en bloemen staan tot minder dan de helft daarvan.",
+		"soort": "schuif", "min": 0.0, "max": 400.0, "stap": 10.0, "eenheid": "m", "niveaus": [80.0, 120.0, 180.0, 260.0, 340.0], "direct": true, "kosten": 2},
+	"oever_dicht": {"groep": "natuur", "naam": "Dichtheid van het riet", "uitleg": "Hoeveel riet en gras er per meter oever staat.",
+		"soort": "schuif", "min": 0.2, "max": 1.0, "stap": 0.1, "eenheid": "%", "niveaus": [0.3, 0.5, 0.7, 1.0, 1.0], "direct": true, "kosten": 2},
 	"dwarrelblad": {"groep": "natuur", "naam": "Dwarrelende blaadjes", "uitleg": "Blaadjes in de wind bij de oever.",
 		"soort": "aanuit", "niveaus": [false, false, true, true, true], "direct": true, "kosten": 1, "gepland": true},
 

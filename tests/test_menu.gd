@@ -245,6 +245,18 @@ func _run() -> void:
 	await _wait(2)
 	await _menu_naar_hoofdmenu("M11")
 
+	# Samen zeilen: met een vieze bijnaam of spelnaam begint er niets, en er staat waarom
+	current_scene.open_samen()
+	await _wait(2)
+	var samen: Node = current_scene._sub_list.get_children().filter(func(n: Node) -> bool: return n.has_method("openzetten"))[0]
+	samen._naam.text = "N1ga"
+	samen._verbind("127.0.0.1", 1)
+	_assert(not samen._bezig and samen._meld.visible and (samen._meld.text as String).contains("niet toegestaan"), "samen zeilen: vieze bijnaam komt er niet in, met uitleg")
+	samen._naam.text = ""
+	_assert(samen._naam_goed(), "geen bijnaam mag, dan heet je Zeiler")
+	_find("Terug").pressed.emit()
+	await _wait(2)
+
 	# Vrij rondzeilen: geen banner
 	_find("Vrij zeilen").pressed.emit()
 	await _wait(2)

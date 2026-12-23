@@ -24,6 +24,7 @@
 | Vorm van Erasmusbrug, Willemsbrug, De Hef en Euromast (`scripts/world/omgeving/iconen.gd`) | opgemeten uit **AHN** DSM en **Luchtfoto** via PDOK | CC0 / CC BY 4.0 |
 | Wegen, stoepen, paden, gras, bomen, steigers, hekken, beschoeiing, lantaarns | **BGT** via PDOK | CC0 |
 | Kleur van de grond in de verte en van de daken | **Luchtfoto** via PDOK, © Beeldmateriaal Nederland | CC BY 4.0 |
+| Wat er langs de oever groeit: riet, gras, ruigte (`tools/omgeving/maak_oever.py` → `data/omgeving/oever.png`) | met de hand ingetekend op de **luchtfoto 2025** via PDOK, © Beeldmateriaal Nederland; waterlijn uit de **BGT** | CC BY 4.0 / CC0 |
 | Vaarroute naar de Coolhaven (`tools/route` → `data/route`): water, bruggen, kades, steigers, grond, gebouwen, bomen | **BGT** en **AHN** (CC0) en **luchtfoto** (CC BY 4.0) via PDOK, **3D BAG** (CC BY 4.0) | zie links |
 | Baksteen, dakpannen, klinkers, gras en andere oppervlakken | **Poly Haven** ([polyhaven.com](https://polyhaven.com)) | CC0 |
 
