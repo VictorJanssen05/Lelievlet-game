@@ -250,4 +250,4 @@ func update(dt: float, wrik: float) -> void:
 	# riem 141 uit het 3D-model in het wrikgat: zeilen gestreken, los van de wal en jij aan boord
 	# (wrikstand, zie main.gd); in de sleep van de Thor stuurt hij gewoon
 	var actief: bool = bool(main.input_state.get("wrikstand", false)) and main.walker != null and not main.walker.on_foot
-	main.boat_builder.update_wrik(main.player_boat["parts"], actief, wrik, float(main.input_state.get("rudder", 0.0)), dt)
+	main.boat_builder.update_wrik(main.player_boat["parts"], actief, absf(wrik), float(main.input_state.get("rudder", 0.0)), dt)

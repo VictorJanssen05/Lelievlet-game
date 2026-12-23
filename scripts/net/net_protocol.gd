@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 11
+const VERSIE := 12
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -131,7 +131,7 @@ static func lees_invoer(b: PackedByteArray, o: int = 0) -> Dictionary:
 		"motor": bool((vlag >> 6) & 1),
 		"lever": 0.0 if vlag & 128 else maxf(-1.0, b.decode_s8(o + 19) / 127.0),
 		"wrikstand": bool(vlag & 128),
-		"wrik": maxf(0.0, b.decode_s8(o + 19) / 127.0) if vlag & 128 else 0.0,
+		"wrik": maxf(-1.0, b.decode_s8(o + 19) / 127.0) if vlag & 128 else 0.0,
 		"free_helm": bool((vlag >> 5) & 1),   # helmstok losgelaten: het roer zoekt zelf zijn stand
 	}
 
