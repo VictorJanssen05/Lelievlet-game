@@ -1164,6 +1164,8 @@ func _process(delta: float) -> void:
 		var follow: float = walker.follow_yaw() if walking else (sm.yaw() if schip else (tender.yaw() if driving else boat_yaw))
 		if cam_mode != 1 and cam_idle > (1.2 if walking or driving else 2.5) and (not walking or walker.speed > 0.6):
 			var d := atan2(sin((follow + PI) - cam_yaw), cos((follow + PI) - cam_yaw))
+			if walking:      # opzij of achteruit lopen is ten opzichte van de camera: draait die dan mee, dan blijf je tollen
+				d *= smoothstep(0.75, 0.95, cos(d))
 			cam_yaw += d * minf(1.0, dt * 0.8)
 		var target: Vector3 = walker.focus_point() if walking else (sm.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
 		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
