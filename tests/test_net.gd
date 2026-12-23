@@ -358,6 +358,7 @@ func _los_proces() -> void:
 func _internet_lijst() -> void:
 	print("-- servers op internet uit internet-servers.json")
 	var z := NetZoeker.new()
+	z.haal_lijst = false      # anders komt de echte lijst van GitHub halverwege binnen en overschrijft de proeflijst
 	root.add_child(z)
 	_assert(not z.zet_internet_lijst("geen json") and z.zet_internet_lijst(FileAccess.get_file_as_string("res://internet-servers.json")),
 		"internet-servers.json in de repo is een geldige lijst")
