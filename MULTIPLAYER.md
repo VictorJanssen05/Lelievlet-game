@@ -10,7 +10,7 @@ Dit vult fase 8 van `GAMEPLAN.md` in. De cijfers onder "Wat we hebben gemeten" z
 
 **Bouw één server die twee plekken kent.** De server berekent alle boten, de wind, botsingen, boeien en tijden. Spelers sturen alleen hun bediening op (roer, schoten, zwaard). Dezelfde code draait:
 
-1. **op de laptop van een speler**, voor samen spelen op de wifi ("Spel openzetten" in het menu);
+1. **op de laptop van een speler**, voor samen spelen op de wifi ("Spel openzetten op deze wifi", bij Instellingen, Scherm en hulp, Voor begeleiders);
 2. **los en zonder beeld**, op een oude laptop in het clubhuis of een gehuurde server, voor wedstrijden.
 
 Zo bouwen we het maar één keer, en is wifi-spelen meteen de proef voor de wedstrijdserver.

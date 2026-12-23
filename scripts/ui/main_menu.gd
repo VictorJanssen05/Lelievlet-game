@@ -2,14 +2,15 @@ extends Control
 ## Hoofdmenu (WP-1.1): hier kies je alleen WAT je gaat doen. Wind en bemanning kies je in het scherm vóór het
 ## uitvaren, al het andere staat in Instellingen. De keuze gaat via de autoload GameState naar scenes/main.tscn.
 
-const ACCENT := Color(1.0, 0.68, 0.36)
-const CARD := Color(0.10, 0.13, 0.22, 0.92)
-const TEXT_DIM := Color(0.78, 0.82, 0.92)
+const KOLOM := 0.32      # deel van de breedte voor de knoppen; de rest is het livebeeld
 
 var _home: Control
 var _sub: Control
 var _sub_title: Label
+var _sub_icoon: Control
 var _sub_list: VBoxContainer
+var _sub_voet: VBoxContainer      # vaste knop onderaan (Uitvaren)
+var _tip: Label                   # welke knop van de controller wat doet
 var _first_button: Button
 var _instellingen: InstellingenUi
 var _terug_naar: Callable      # waar "Terug" heen gaat
@@ -18,7 +19,6 @@ var _terug_naar: Callable      # waar "Terug" heen gaat
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 const Opwarmen := preload("res://scripts/ui/opwarmen.gd")
 var _traag := 0
-var _gemeten := ""      # boodschap na het meten van de computer
 var _stil := false
 const MenuVaart := preload("res://scripts/ui/menu_vaart.gd")
 var _vaart: MenuVaart
@@ -38,6 +38,7 @@ func _ready() -> void:
 	PadController.start(get_tree())
 	Grafisch.pas_scherm_toe()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = MenuStijl.thema()
 	set_process(false)
 	set_process_unhandled_input(false)
 	_build_background()
@@ -86,11 +87,8 @@ func _ready() -> void:
 			vorige.focus_neighbor_right = vorige.get_path_to(knop)
 			knop.focus_neighbor_left = knop.get_path_to(vorige)
 		vorige = knop
-	_screen = MarginContainer.new()
+	_screen = _kolom()
 	add_child(_screen)
-	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		_screen.add_theme_constant_override("margin_" + side, 44 if side in ["left", "right"] else 28)
 	_sub = _build_sub()
 	_screen.add_child(_sub)
 	_screen.visible = false
@@ -104,8 +102,6 @@ func _ready() -> void:
 		_home.show()
 	set_process(true)
 	set_process_unhandled_input(true)
-	if _gemeten != "":
-		_toon_gemeten()
 	_first_button.grab_focus.call_deferred()
 	if NetClient.melding != "":
 		open_samen()
@@ -185,8 +181,7 @@ func _meet_computer(laden: Laadscherm) -> void:
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-	var n := Hardware.verwerk(Hardware.midden(gpu), Hardware.midden(cpu))
-	_gemeten = "Beeldkwaliteit staat op %s: dat past bij jouw computer. Aanpassen kan bij Instellingen, Beeld." % Grafisch.NAMEN[n]
+	Hardware.verwerk(Hardware.midden(gpu), Hardware.midden(cpu))
 
 
 func _build_background() -> void:
@@ -200,7 +195,7 @@ func _build_background() -> void:
 	_frame.modulate.a = 0.0
 	add_child(_frame)
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_frame.anchor_left = 0.25
+	_frame.anchor_left = KOLOM
 	_view = SubViewport.new()
 	_view.world_3d = World3D.new()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -258,14 +253,20 @@ func _process(delta: float) -> void:
 	_vaart.schedule_water(draw)
 
 
-func _build_home() -> Control:
+## De kolom links, naast het livebeeld. Startscherm en alle submenu's gebruiken dezelfde plek.
+func _kolom() -> MarginContainer:
 	var rail := MarginContainer.new()
 	rail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rail.anchor_right = 0.25
+	rail.anchor_right = KOLOM
 	for side in ["left", "right", "top", "bottom"]:
-		rail.add_theme_constant_override("margin_" + side, 24)
+		rail.add_theme_constant_override("margin_" + side, 22)
+	return rail
+
+
+func _build_home() -> Control:
+	var rail := _kolom()
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 10)
 	rail.add_child(col)
 	var brand := HBoxContainer.new()
 	brand.add_theme_constant_override("separation", 12)
@@ -276,32 +277,22 @@ func _build_home() -> Control:
 	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mark.custom_minimum_size = Vector2(52, 52)
 	brand.add_child(mark)
-	var wordmark := VBoxContainer.new()
-	wordmark.add_theme_constant_override("separation", 0)
-	brand.add_child(wordmark)
-	wordmark.add_child(_label("Lelievlet", 31, Color("#fff4e0")))
-	wordmark.add_child(_label("KRALINGSE PLAS", 13, ACCENT))
+	brand.add_child(MenuStijl.tekst("Lelievlet", 36, MenuStijl.WIT, true))
 	_space(col)
-	_first_button = _spelvorm(col, "Vrij zeilen", "Vaar over de plas zonder opdracht.", _voor_vrij, true)
-	_spelvorm(col, "Leren", "Leer je boot kennen en oefen manoeuvres.", _open_leren)
-	_spelvorm(col, "Parkoersen", "Vaar op tijd of maak zelf een baan.", _open_parkoersen)
-	_spelvorm(col, "Wedstrijd", "Start met aftellen en vaar een wedstrijdbaan.", _open_races)
-	_spelvorm(col, "Samen zeilen", "Zeil met anderen op hetzelfde netwerk.", open_samen)
+	# Bij grote tekst (Instellingen) is het scherm in menupunten lager; de knoppen krimpen dan mee.
+	var hoog := clampf((get_viewport_rect().size.y - 290.0) / 5.0, 54.0, 78.0)
+	var eerste := true
+	for r: Array in [["Vrij zeilen", "zeilboot", MenuStijl.ZEILEN, _voor_vrij], ["Leren", "boek", MenuStijl.LEREN, _open_leren],
+			["Parkoersen", "route", MenuStijl.PARKOERS, _open_parkoersen], ["Wedstrijd", "beker", MenuStijl.WEDSTRIJD, _open_races],
+			["Samen zeilen", "scouts", MenuStijl.SAMEN, open_samen]]:
+		var b := MenuKnop.maak(r[0], r[1], r[2], r[3], hoog, 25)
+		col.add_child(b)
+		if eerste:
+			_first_button = b
+		eerste = false
 	_space(col)
-	col.add_child(HSeparator.new())
 	col.add_child(_build_footer())
 	return rail
-
-
-func _toon_gemeten() -> void:
-	var kaart := PanelContainer.new()
-	kaart.add_theme_stylebox_override("panel", _box(CARD, 8, 14))
-	kaart.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	kaart.add_child(_label(_gemeten, 15, Color("#fff4e0")))
-	add_child(kaart)
-	kaart.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)
-	kaart.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	get_tree().create_timer(12.0).timeout.connect(kaart.queue_free)
 
 
 func _space(col: Control) -> void:
@@ -310,227 +301,211 @@ func _space(col: Control) -> void:
 	col.add_child(gap)
 
 
-func _spelvorm(parent: Control, titel: String, uitleg: String, doe: Callable, hoofd := false) -> Button:
-	var b := _button(titel, hoofd)
-	b.tooltip_text = uitleg
-	b.add_theme_font_size_override("font_size", 19)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 51)
-	b.add_theme_stylebox_override("normal", _box(Color("#b93e30") if hoofd else Color("#132b3a"), 7, 13))
-	b.add_theme_stylebox_override("hover", _box(Color("#d95338") if hoofd else Color("#214354"), 7, 13))
-	b.pressed.connect(doe)
-	parent.add_child(b)
-	return b
-
-
-func _build_sub() -> Control:
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.add_theme_stylebox_override("panel", _box(CARD, 16, 20))
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	panel.add_child(vb)
-	var head := HBoxContainer.new()
-	vb.add_child(head)
-	var back := _button("< Terug", false)
-	back.pressed.connect(func() -> void: _terug_naar.call())
-	head.add_child(back)
-	_sub_title = _label("", 26, ACCENT)
-	_sub_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sub_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_child(_sub_title)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(scroll)
-	_sub_list = VBoxContainer.new()
-	_sub_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sub_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_sub_list)
-	return panel
-
-
 func _build_footer() -> Control:
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	var vlet := _button("Mijn Vlet", false)      # je eigen boot en zijn paspoort (scripts/ui/mijn_vlet.gd)
-	vlet.pressed.connect(open_mijn_vlet)
-	row.add_child(vlet)
-	var me_btn := _button("Jouw zeiler", false)   # choose how your sailor looks (scripts/ui/wardrobe.gd)
-	me_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/menus/wardrobe.tscn"))
-	row.add_child(me_btn)
-	var inst := _button("Instellingen", false)
-	inst.pressed.connect(func() -> void: _instellingen.open())
-	row.add_child(inst)
-	# welke versie draait, en wat de update-check bij het opstarten deed
-	var st := FileAccess.get_file_as_string(Launcher.STATUS) if FileAccess.file_exists(Launcher.STATUS) else ""
-	# zonder bestandspad: een lange regel maakt het hele menu breder dan het scherm
-	var ver := _label("Versie " + Launcher.version_text() + ("\nUpdate " + st.get_slice(" - gestart", 0).substr(11).strip_edges() if st != "" else ""), 12, TEXT_DIM)
-	ver.custom_minimum_size = Vector2(0, 0)
-	ver.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	ver.clip_text = true
-	ver.tooltip_text = st
-	ver.mouse_filter = Control.MOUSE_FILTER_PASS
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var doos := VBoxContainer.new()
+	doos.add_theme_constant_override("separation", 6)
+	var rij := HBoxContainer.new()
+	rij.add_theme_constant_override("separation", 6)
+	doos.add_child(rij)
+	rij.add_child(MenuKnop.klein("Mijn Vlet", "ster", open_mijn_vlet))      # je eigen boot en zijn paspoort (mijn_vlet.gd)
+	rij.add_child(MenuKnop.klein("Jouw zeiler", "zeiler", func() -> void: get_tree().change_scene_to_file("res://scenes/menus/wardrobe.tscn")))
+	rij.add_child(MenuKnop.klein("Instellingen", "tandwiel", func() -> void: _instellingen.open()))
 	if not OS.has_feature("web"):
-		var quit := _button("Afsluiten", false)
-		quit.pressed.connect(func(): get_tree().quit())
-		row.add_child(quit)
-	for item in row.get_children():
-		var b := item as Button
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_stylebox_override("normal", _box(Color.TRANSPARENT, 6, 8))
-		b.add_theme_stylebox_override("hover", _box(Color("#214354"), 6, 8))
-		b.add_theme_color_override("font_color", TEXT_DIM)
-	row.add_child(ver)
-	return row
+		rij.add_child(MenuKnop.klein("Stoppen", "stoppen", func() -> void: get_tree().quit()))
+	# welke versie draait; wat de update-check deed, zie je als je de muis erop houdt
+	var ver := MenuStijl.tekst("Versie " + Launcher.version_text(), 12, Color(MenuStijl.DIM, 0.7))
+	ver.autowrap_mode = TextServer.AUTOWRAP_OFF
+	ver.clip_text = true
+	ver.tooltip_text = FileAccess.get_file_as_string(Launcher.STATUS) if FileAccess.file_exists(Launcher.STATUS) else ""
+	ver.mouse_filter = Control.MOUSE_FILTER_PASS
+	doos.add_child(ver)
+	return doos
 
 
 # ---------------------------------------------------------------- submenu's
 
+func _build_sub() -> Control:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	var terug := MenuKnop.maak("Terug", "terug", MenuStijl.RUSTIG, func() -> void: _terug_naar.call(), 48.0, 18)
+	terug.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	terug.custom_minimum_size.x = 132
+	vb.add_child(terug)
+	var kop := HBoxContainer.new()
+	kop.add_theme_constant_override("separation", 12)
+	vb.add_child(kop)
+	_sub_icoon = Control.new()
+	_sub_icoon.custom_minimum_size = Vector2(38, 38)
+	_sub_icoon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sub_icoon.draw.connect(func() -> void: MenuIconen.teken(_sub_icoon, str(_sub_icoon.get_meta("icoon", "")), Vector2(19, 19), 17.0))
+	kop.add_child(_sub_icoon)
+	_sub_title = MenuStijl.tekst("", 28, MenuStijl.WIT, true)
+	kop.add_child(_sub_title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	vb.add_child(scroll)
+	var rand := MarginContainer.new()      # ruimte voor de schuifbalk
+	rand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rand.add_theme_constant_override("margin_right", 14)
+	scroll.add_child(rand)
+	scroll.get_v_scroll_bar().visibility_changed.connect(func() -> void:
+		rand.add_theme_constant_override("margin_right", 14 if scroll.get_v_scroll_bar().visible else 0))
+	_sub_list = VBoxContainer.new()
+	_sub_list.add_theme_constant_override("separation", 8)
+	rand.add_child(_sub_list)
+	_sub_voet = VBoxContainer.new()
+	vb.add_child(_sub_voet)
+	_tip = MenuStijl.tekst("", 14, MenuStijl.DIM)
+	vb.add_child(_tip)
+	return vb
+
+
+func _knop(t: String, icoon: String, kleur: Color, doe: Callable) -> MenuKnop:
+	var b := MenuKnop.maak(t, icoon, kleur, doe)
+	_sub_list.add_child(b)
+	return b
+
+
+func _keuze(t: String, icoon: String, kleur: Color, opties: Array, lees: Callable, zet: Callable) -> MenuKeuze:
+	var b := MenuKeuze.nieuw(t, icoon, kleur, opties, lees, zet)
+	_sub_list.add_child(b)
+	return b
+
+
 ## Het scherm vóór het uitvaren: omstandigheden voor deze tocht.
-func _voor_vertrek(titel: String, uitleg: String, vaar: Callable, terug: Callable, race := false) -> void:
-	_clear_sub(titel, terug)
-	_sub_list.add_child(_note(uitleg))
-	var kolom := VBoxContainer.new()
-	kolom.add_theme_constant_override("separation", 14)
-	kolom.custom_minimum_size = Vector2(640, 0)
-	kolom.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_sub_list.add_child(kolom)
+func _voor_vertrek(titel: String, icoon: String, kleur: Color, uitleg: String, vaar: Callable, terug: Callable, race := false) -> void:
+	_clear_sub(titel, icoon, terug)
+	if uitleg != "":
+		_sub_list.add_child(MenuStijl.tekst(uitleg, 17, MenuStijl.DIM))
 	if race:
-		kolom.add_child(InstelRegels.regel({"naam": "Computerboten", "soort": "keuze", "opties": [[0, "Geen"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]],
-			"uitleg": "Zonder computerboten vaar je alleen tegen de klok."},
-			func() -> int: return GameState.tegenstanders, func(i: int) -> void: GameState.tegenstanders = i))
-	kolom.add_child(InstelRegels.regel({"naam": "Windkracht", "soort": "keuze", "opties": Boordpaneel.wind_opties()},
-		func() -> int: return GameState.wind_level, func(i: int) -> void: GameState.wind_level = i))
-	kolom.add_child(InstelRegels.regel({"naam": "Wind", "soort": "keuze", "opties": Boordpaneel.richting_opties()},
-		func() -> int: return Boordpaneel.richting_van(GameState.wind_van), func(i: int) -> void: GameState.wind_van = i * PI * 0.25))
-	kolom.add_child(InstelRegels.regel({"naam": "Scouts aan boord", "soort": "keuze", "opties": [[2, "2"], [3, "3"], [4, "4"]],
-		"uitleg": "Meer scouts houden de boot rechter, maar hij is zwaarder."},
-		func() -> int: return GameState.scouts, func(i: int) -> void: GameState.scouts = i))
-	kolom.add_child(InstelRegels.regel(BeeldLijst.LIJST["tijdstip"], Grafisch.wil.bind("tijdstip"),
-		func(i: int) -> void: Grafisch.zet_los("tijdstip", i)))
-	var ga := _button("Uitvaren", true)
-	ga.pressed.connect(vaar)
-	kolom.add_child(ga)
-	kolom.add_child(_note("Onderweg kun je dit nog veranderen in het boordpaneel (%s)." % Toetsen.naam("boordpaneel")))
+		_keuze("Tegenstanders", "boten", kleur, [[0, "Geen"], [1, "1 boot"], [2, "2 boten"], [3, "3 boten"], [4, "4 boten"]],
+			func() -> int: return GameState.tegenstanders, func(i: int) -> void: GameState.tegenstanders = i)
+	_keuze("Wind", "wind", kleur, MenuCatalog.wind_kort(), func() -> int: return GameState.wind_level, func(i: int) -> void: GameState.wind_level = i)
+	_keuze("Wind uit het", "kompas", kleur, MenuCatalog.richting_kort(),
+		func() -> int: return Boordpaneel.richting_van(GameState.wind_van), func(i: int) -> void: GameState.wind_van = i * PI * 0.25)
+	_keuze("Scouts", "scouts", kleur, [[2, "2"], [3, "3"], [4, "4"]],
+		func() -> int: return GameState.scouts, func(i: int) -> void: GameState.scouts = i)
+	_keuze("Tijd", "zon", kleur, [[0, "Overdag"], [1, "Avondzon"], [2, "Schemering"], [3, "Donker"]], func() -> int: return int(Grafisch.wil("tijdstip")),
+		func(i: int) -> void: Grafisch.zet_los("tijdstip", i))
+	var ga := MenuKnop.maak("Uitvaren", "verder", kleur, vaar, 72.0, 26)
+	_sub_voet.add_child(ga)
 	_show_sub(ga)
 
 
 func _voor_vrij() -> void:
-	_voor_vertrek("Vrij zeilen", "Je begint op de steiger van Maasgroep 18 en stapt daar in je boot.",
-		func() -> void: GameState.start(GameState.Mode.VRIJ_VAREN), _show_home)
+	_voor_vertrek("Vrij zeilen", "zeilboot", MenuStijl.ZEILEN, "", func() -> void: GameState.start(GameState.Mode.VRIJ_VAREN), _show_home)
 
 
+## Leren: eerst een onderwerp, dan een les. Zo is geen lijst langer dan het scherm.
 func _open_leren() -> void:
-	_clear_sub("Leren")
-	_sub_list.add_child(_label("De boot", 20, ACCENT))
-	var parts_btn := _entry("Onderdelen van de boot (WSA 1 tot en met 4)",
-		"Bekijk de lelievlet van alle kanten, leer de 40 onderdelen uit het boekje en overhoor jezelf.", true)
-	parts_btn.pressed.connect(func(): GameState.open_boat_parts())
+	_clear_sub("Leren", "boek")
+	var eerste := _knop("De boot", "zeilboot", MenuStijl.LEREN, func() -> void: GameState.open_boat_parts())
+	for g: Array in MenuCatalog.LES_KNOPPEN:
+		var lessen := MenuCatalog.lessen(g[0])
+		if lessen.size() == 1:
+			_knop(g[1], g[2], MenuStijl.LEREN, _start_les.bind(lessen[0])).zet_rechts("", 0, _gehaald(lessen[0]))
+		elif lessen.size() > 1:
+			var af := lessen.filter(_gehaald).size()
+			_knop(g[1], g[2], MenuStijl.LEREN, _open_lessen.bind(g)).zet_rechts("%d / %d" % [af, lessen.size()], 0, af == lessen.size())
+	_show_sub(eerste)
 
-	_sub_list.add_child(_label("Manoeuvres", 20, ACCENT))
-	_sub_list.add_child(_note("Eerst zie je stap voor stap hoe het moet, daarna doe je het zelf."))
-	var first: Button = parts_btn
-	for m in MenuCatalog.MANOEUVRES:
-		var wsa_tag := ("  [%s]" % str(m["wsa"])) if m.has("wsa") else ""
-		var b := _entry(m["id"] + "  " + m["naam"] + wsa_tag, m["uitleg"], m["speelbaar"])
-		if m["speelbaar"]:
-			var info: Dictionary = m
-			b.pressed.connect(func(): GameState.start(GameState.Mode.MANOEUVRE_LAB, info["id"], info))
 
-	_sub_list.add_child(_label("Theorie en extra oefeningen", 20, ACCENT))
-	_sub_list.add_child(_note("Ook hier eerst de uitleg. Daarna oefen je zelf, of beantwoord je vragen."))
-	var groep := ""
-	for les in MenuCatalog.extra_lessen():
-		if les["groep"] != groep:
-			groep = les["groep"]
-			_sub_list.add_child(_label(groep, 16, ACCENT))
-		var info: Dictionary = les
-		_entry(les["id"] + "  " + les["naam"], les["uitleg"], true).pressed.connect(func(): GameState.start(GameState.Mode.MANOEUVRE_LAB, info["id"], info))
+func _open_lessen(groep: Array) -> void:
+	_clear_sub(groep[1], groep[2], _open_leren)
+	var eerste: Button = null
+	for les in MenuCatalog.lessen(groep[0]):
+		var b := _knop(MenuCatalog.KORT.get(les["id"], les["naam"]), groep[2], MenuStijl.LEREN, _start_les.bind(les))
+		b.zet_rechts(str(les.get("wsa", "")), 0, _gehaald(les))
+		if eerste == null:
+			eerste = b
+	_show_sub(eerste)
 
-	_show_sub(first)
+
+func _start_les(les: Dictionary) -> void:
+	GameState.start(GameState.Mode.MANOEUVRE_LAB, les["id"], les)
+
+
+static func _gehaald(les: Dictionary) -> bool:
+	return bool(SpelerProfiel.d.get("lessen", {}).get(les["id"], {}).get("badge", false))
 
 
 func _open_parkoersen() -> void:
-	_clear_sub("Parkoersen")
-	var make := _entry("Zelf een parkoers maken", "Klik poortjes en boeien neer op de kaart van de plas, vaar het meteen en sla het op.", true)
-	make.pressed.connect(func(): GameState.start(GameState.Mode.PARKOERS, CourseMode.EDITOR_ID, {"naam": "Parkoers maken"}))
-	var first: Button = null
-	var have_names: Array[String] = []
-	var last_tier := -1
-	for c: Dictionary in CourseLoader.load_all():
-		if not bool(c["valid"]):
+	_clear_sub("Parkoersen", "route")
+	var banen := CourseLoader.load_all().filter(func(c: Dictionary) -> bool: return bool(c["valid"]))
+	var eerste: Button = null
+	for n: Array in MenuCatalog.NIVEAUS:
+		var hier := banen.filter(func(c: Dictionary) -> bool: return int(c["tier"]) == int(n[0]))
+		if hier.is_empty():
 			continue
-		if int(c["tier"]) != last_tier:
-			last_tier = int(c["tier"])
-			_sub_list.add_child(_label(CourseSelectUi._tier_name(last_tier), 16, ACCENT))
-		have_names.append(str(c["name"]).to_lower())
-		var b := _entry(str(c["id"]) + "  " + str(c["name"]), str(c["description"]), true)
+		var b := _knop(n[1], "potlood" if n[0] == 9 else "route", MenuStijl.PARKOERS, _open_banen.bind(n[1], hier)).zet_rechts("", n[2])
+		if eerste == null:
+			eerste = b
+	_knop("Zelf een baan maken", "plus", MenuStijl.PARKOERS,
+		func() -> void: GameState.start(GameState.Mode.PARKOERS, CourseMode.EDITOR_ID, {"naam": "Parkoers maken"}))
+	_show_sub(eerste)
+
+
+func _open_banen(titel: String, banen: Array) -> void:
+	_clear_sub(titel, "route", _open_parkoersen)
+	var eerste: Button = null
+	for c: Dictionary in banen:
 		var info := {"naam": c["name"], "uitleg": c["description"], "id": c["id"]}
-		var cid := str(c["id"])
-		if first == null:
-			first = b
-		b.pressed.connect(func(): GameState.start(GameState.Mode.PARKOERS, cid, info))
-	for tier in MenuCatalog.TIERS:
-		var todo: Array = tier["parkoersen"].filter(func(n: String) -> bool: return not n.to_lower() in have_names)
-		if todo.is_empty():
-			continue
-		_sub_list.add_child(_label(tier["naam"], 16, ACCENT))
-		for naam in todo:
-			_entry(naam, "", false)
-	_show_sub(first)
+		var b := _knop(str(c["name"]).trim_prefix("Testparkoers: ").capitalize() if int(c["tier"]) == 0 else str(c["name"]), "route", MenuStijl.PARKOERS,
+			func() -> void: GameState.start(GameState.Mode.PARKOERS, str(info["id"]), info))
+		if eerste == null:
+			eerste = b
+	_show_sub(eerste)
 
 
 func _open_races() -> void:
-	_clear_sub("Wedstrijd: kies een baan")
-	_sub_list.add_child(_note("Na 30 seconden aftellen gaat de toeter. Wie het eerst alle boeien rondt en over de finish vaart, wint. Computerboten kennen de voorrangsregels; een overtreding kost jou tijd."))
-	_sub_list.add_child(_label("Wedstrijdbanen", 18, ACCENT))
-	var first: Button = null
+	_clear_sub("Wedstrijd", "beker")
+	var eerste: Button = null
 	for r in MenuCatalog.RACES:
-		var b := _entry(r["naam"], r["uitleg"], r["speelbaar"])
-		if r["speelbaar"]:
-			var info: Dictionary = r
-			b.pressed.connect(func(): _voor_vertrek(info["naam"], info["uitleg"], func() -> void: GameState.start(GameState.Mode.RACE, info["id"], info), _open_races, true))
-			if first == null:
-				first = b
-	_sub_list.add_child(_label("Met anderen", 18, ACCENT))
-	_entry("Race tegen vrienden", "Zet bij Samen zeilen een spel open en kies Race.", true).pressed.connect(open_samen)
-	_show_sub(first)
+		if not r["speelbaar"]:
+			continue
+		var b := _knop(r["naam"], "beker", MenuStijl.WEDSTRIJD, func() -> void:
+			_voor_vertrek(r["naam"], "beker", MenuStijl.WEDSTRIJD, r["kort"], func() -> void: GameState.start(GameState.Mode.RACE, r["id"], r), _open_races, true))
+		if eerste == null:
+			eerste = b
+	_knop("Tegen vrienden", "scouts", MenuStijl.SAMEN, open_samen)
+	_show_sub(eerste)
 
 
-## Multiplayer op de wifi (WP-8.1, scripts/net/lobby_ui.gd)
+## Multiplayer (WP-8.1, scripts/net/lobby_ui.gd): meedoen met een spel dat er al is.
 func open_samen() -> void:
-	_clear_sub("Samen zeilen")
+	_open_lobby("Samen zeilen", "scouts", false)
+
+
+## Voor begeleiders, via Instellingen: zelf een spel openzetten, een adres intypen, een spel op de server instellen.
+func open_leiding() -> void:
+	_open_lobby("Voor begeleiders", "slot", true)
+
+
+func _open_lobby(titel: String, icoon: String, leiding: bool) -> void:
+	_clear_sub(titel, icoon)
 	var lobby := LobbyUi.new()
 	_sub_list.add_child(lobby)
-	lobby.setup(self)
+	lobby.setup(leiding)
 	_show_sub(lobby.eerste)
 
 
-func _clear_sub(title: String, terug := Callable()) -> void:
-	_sub_title.text = title
+func _clear_sub(titel: String, icoon := "", terug := Callable()) -> void:
+	_sub_title.text = titel
+	_sub_icoon.set_meta("icoon", icoon)
+	_sub_icoon.queue_redraw()
 	_terug_naar = terug if terug.is_valid() else _show_home
 	InstelRegels.leeg(_sub_list)
+	InstelRegels.leeg(_sub_voet)
 
 
-func _entry(title: String, text: String, enabled: bool) -> Button:
-	var b := _button(title if enabled else title + "   (binnenkort)", false)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.disabled = not enabled
-	b.tooltip_text = text
-	_sub_list.add_child(b)
-	if text != "":
-		var l := _label(text, 14, TEXT_DIM)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_sub_list.add_child(l)
-	return b
-
-
-func _show_sub(focus: Button) -> void:
+func _show_sub(focus: Control) -> void:
 	_home.visible = false
 	_screen.visible = true
 	_sub.visible = true
+	_tip.visible = Pad.actief
+	_tip.text = "%s = kiezen     %s = terug" % [Pad.naam(JOY_BUTTON_A), Pad.naam(JOY_BUTTON_B)]
 	if focus != null:
 		focus.grab_focus.call_deferred()
 
@@ -547,45 +522,3 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _sub.visible:
 		_terug_naar.call()
 		get_viewport().set_input_as_handled()
-
-
-# ---------------------------------------------------------------- stijl
-
-func _label(t: String, size: int, col: Color) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	return l
-
-
-func _note(t: String) -> Label:
-	var l := _label(t, 15, TEXT_DIM)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return l
-
-
-func _button(t: String, primary: bool) -> Button:
-	var b := Button.new()
-	b.text = t
-	b.add_theme_font_size_override("font_size", 18 if primary else 16)
-	var base := Color(0.75, 0.22, 0.17) if primary else Color(0.18, 0.22, 0.34)
-	b.add_theme_stylebox_override("normal", _box(base, 10, 10))
-	b.add_theme_stylebox_override("hover", _box(base.lightened(0.15), 10, 10))
-	b.add_theme_stylebox_override("pressed", _box(base.darkened(0.15), 10, 10))
-	b.add_theme_stylebox_override("disabled", _box(Color(0.14, 0.16, 0.22, 0.7), 10, 10))
-	var focus := _box(Color(0, 0, 0, 0), 10, 10)
-	focus.draw_center = false
-	focus.set_border_width_all(2)
-	focus.border_color = ACCENT
-	b.add_theme_stylebox_override("focus", focus)
-	b.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.66))
-	return b
-
-
-func _box(col: Color, radius: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(radius)
-	sb.set_content_margin_all(pad)
-	return sb
