@@ -172,7 +172,7 @@ void vertex() {
 	v_world = p;
 	v_rest = p0.xz;
 	v_normal = n;
-	v_crest = max(bh, 0.0) * 6.0;
+	v_crest = max(bh, 0.0) * 1.6;
 	v_sdf = sdf;
 	v_boat_h = bh;
 	v_amp = amp;
@@ -293,9 +293,9 @@ void fragment() {
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
-		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
+		float bow = smoothstep(0.24, 0.40, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
 		// RIB propeller aeration follows actual submerged thrust along the old track.
-		foam_w = max(bow * 0.8, u_boat.z * wake_n * 0.88);
+		foam_w = max(bow * 0.58, u_boat.z * wake_n * 0.88);
 		vec2 wg = vns_d(wp * 2.6 - wl * u_time * 1.4).yz * 0.28 + vns_d(wp * 5.8 + vec2(u_time * 1.1, -u_time * 0.9)).yz * 0.16;
 		rp += wg * bow * 1.3;
 	}

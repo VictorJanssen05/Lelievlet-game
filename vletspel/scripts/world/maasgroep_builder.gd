@@ -12,6 +12,8 @@ const SM_WIT := Color("#eceeec")
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var terrein: Terrein
 var moored: Array[Node3D] = []
+var deiners: Array = []            # [model, lengte, breedte]: andere afgemeerde boten die meeschommelen (BootDeining)
+var havens_beeld: HavensBuilder = null
 var flags: Array = []          # [{pivot: Node3D, cloth: MeshInstance3D}]
 var details: HarbourDetails    # meertouwen, stootkussens, eenden, waterlelies
 var scouts: ShoreScouts        # scouts aan wal (zitten, kletsen, lopen)
@@ -41,6 +43,7 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	_build_fences_and_entrance()
 	await _build_boats(boat_builder)
 	var hb := HavensBuilder.new()
+	havens_beeld = hb
 	add_child(hb)
 	hb.build(site.havens, lake, site, tm)
 	await Laadscherm.adem()
@@ -266,6 +269,10 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		g.position = Vector3(wp.x, y, wp.y)
 		g.rotation.y = yaw
 		add_child(g)
+		if kind == "sleper":
+			deiners.append([g, ThorPhysics.LWL, ThorPhysics.BWL])
+		elif kind == "kajuit":
+			deiners.append([g, MaasgroepSite.KAJUIT.x, MaasgroepSite.KAJUIT.y])
 		await Laadscherm.adem("Boten afmeren")
 
 

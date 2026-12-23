@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 2fe3494 2026-12-23 Stuurman trilt niet meer en de RIB schokt niet meer (#91)
+# Van het vletspel (main): aa77956 2026-12-23 Echte golven achter boten, en havenboten schommelen erop (#97)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
@@ -53,7 +53,8 @@ assets/schepen/avontuur.glb.import
 assets/terrein/LICENTIES.md
 data/bewegingen.json
 data/bootgolf_green.bin
-data/bootgolf_green.json
+data/bootgolf_spits.bin
+data/bootgolf_spits.json
 data/bootgolf_ver.bin
 data/lelieschouw.json
 data/lelievlet.json
@@ -306,6 +307,8 @@ scripts/render/boat_waves.gd
 scripts/render/boat_waves.gd.uid
 scripts/render/boeg_golf.gd
 scripts/render/boeg_golf.gd.uid
+scripts/render/boot_deining.gd
+scripts/render/boot_deining.gd.uid
 scripts/render/bouw_vormen.gd
 scripts/render/bouw_vormen.gd.uid
 scripts/render/buitenboordmotor.gd

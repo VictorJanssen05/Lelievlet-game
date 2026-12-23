@@ -14,8 +14,8 @@ extends Node
 const SOURCES := 7
 const SLOTS := 4
 const EMIT_DT := 0.2            # s between presses; converged within 2 % against 0.05 s (Python check)
-const GREEN_BIN := "res://data/bootgolf_green.bin"
-const GREEN_JSON := "res://data/bootgolf_green.json"
+const GREEN_BIN := "res://data/bootgolf_spits.bin"
+const GREEN_JSON := "res://data/bootgolf_spits.json"
 const RHO_W := 1000.0
 const PROFILE_TAU := 2.0        # s, the hull profile is averaged over passing wind waves
 
@@ -198,7 +198,13 @@ func has_track(id: String) -> bool:
 	return draw_others and _slot_id.has(id)
 
 
-## boats: [{id: String, press: Array[Vector3], vel: Vector2, rib: bool}], the player first (id "self").
+## The press that gives waves of a realistic height (GolfSporen.naar_buiten): the same as other boats feel.
+static func _hoger(b: Dictionary) -> Array:
+	return GolfSporen.naar_buiten("rib" if b.get("rib", false) else str(b.get("soort", "vlet")), b["press"], (b["vel"] as Vector2).length())
+
+
+## boats: [{id: String, press: Array[Vector3], vel: Vector2, rib: bool, soort: String (GolfSporen.HOGER, default
+## "vlet")}], the player first (id "self").
 ## Others beyond SLOTS - 1 are dropped (pass the nearest). Once per frame, after the boats moved.
 func update(t: float, center: Vector2, boats: Array) -> void:
 	if not on:
@@ -206,6 +212,7 @@ func update(t: float, center: Vector2, boats: Array) -> void:
 	# Slots: keep boats that are still here, free the rest, give new boats a free slot (prefilled).
 	var dirty := false
 	var want := {}
+	boats = boats.map(func(b: Dictionary) -> Dictionary: return b.merged({"press": _hoger(b)}, true))
 	for b in boats:
 		want[str(b["id"])] = b
 	for s in range(SLOTS):

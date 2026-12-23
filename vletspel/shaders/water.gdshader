@@ -201,7 +201,7 @@ void vertex() {
 
 	v_world = p;
 	v_normal = n;
-	v_crest = crest + max(bh, 0.0) * 6.0;
+	v_crest = crest + max(bh, 0.0) * 1.6;
 	v_sdf = sdf;
 	v_boat_h = bh;
 	v_amp = amp;
@@ -270,7 +270,7 @@ void fragment() {
 	float ship_h = bw_h(v_world.xz) + remote_wave.x;
 	vec2 wave_light = bw_optics(ship_h, bwg, dist);
 	vec3 n_px = wn.xyz + vec3(-bwg.x, 0.0, -bwg.y);
-	float crest_px = wn.w + max(v_boat_h, 0.0) * 6.0;
+	float crest_px = wn.w + max(v_boat_h, 0.0) * 1.6;
 	float g = gust(v_world.xz);
 	float wind_f = clamp(u_wind_spd / 7.0, 0.15, 1.6);
 
@@ -309,9 +309,9 @@ void fragment() {
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
-		float bow = smoothstep(0.38, 0.445, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
+		float bow = smoothstep(0.24, 0.40, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
 		// RIB propeller aeration follows actual submerged thrust along the old track.
-		foam_w = max(bow * 0.8, u_boat.z * wake_n * 0.88);
+		foam_w = max(bow * 0.58, u_boat.z * wake_n * 0.88);
 		if (bow > 0.0) {
 			rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
 		}
