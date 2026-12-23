@@ -1,5 +1,6 @@
+class_name RompSpetters
 extends MultiMeshInstance3D
-## Proef: spetters uit matlab/golfsimulatie.html. Druppels waar de romp met meer dan 1,2 m/s het water in slaat; de wind neemt ze mee.
+## Spetters van de RIB en de Baldur (uit tools/kielzog/matlab/golfsimulatie.html). Druppels waar de romp met meer dan 1,2 m/s het water in slaat; de wind neemt ze mee.
 
 const N := 900
 const DREMPEL := 1.2      # m/s
@@ -46,15 +47,18 @@ void fragment() {
 	custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 
 
+## rib = null: er vaart geen motorboot, de laatste druppels vallen nog.
 func werk_bij(dt: float, rib: RibPhysics, env: EnvState) -> void:
-	for i in rib._pts.size():
+	for i in rib._pts.size() if rib != null else 0:
 		var arm := rib.basis * rib._pts[i]
 		var q := rib.pos + arm
 		var h := env.water_height(q.x, q.z, env.sim_time)
 		if q.y > h + 0.10 or q.y < h - 0.35:
 			continue
 		var vel := rib.vel + rib.omega.cross(arm)
-		var n := -(rib.basis * rib._nrm[i])      # naar buiten, het water in
+		var n := rib.basis * rib._nrm[i]
+		if rib._nrm[i].y > 0.0:      # naar buiten, het water in (de RIB bewaart ze naar binnen)
+			n = -n
 		var klap := (vel - env.wave_orbital_vel(q.x, q.z, 0.0, env.sim_time)).dot(n)
 		if klap <= DREMPEL:
 			continue

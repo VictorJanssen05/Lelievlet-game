@@ -18,6 +18,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **De nieuwe golven staan nog niet in de laadschermvideo (2026-12-23)**, en op een echte videokaart is de snelheid nog niet gemeten. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
 - **De Baldur staat nog niet in de laadschermvideo (2026-12-23).** Opnieuw opnemen kan als hij op `main` staat: `tools/laadfilm/LEESMIJ.md`.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
@@ -26,7 +27,7 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 13 (motorboot Baldur). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 14 (nieuwe golven). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do van Sasha (2026-12-20), realistische poppetjes: nog open zijn meer verschillende gezichten.** De poppetjes zijn sinds 2026-12-23 Joe. Lopen, rennen en stilstaan komen uit de opgenomen bewegingen van [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Sasha wilde daar eerst akkoord op geven; Victor vroeg er op 2026-12-23 zelf om. De Rocketbox-personen gebruiken we niet.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -52,6 +53,18 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Nieuwe golven op de plas en achter alle boten (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Grafisch en physics (geen WP)
+- **Wat is er veranderd:**
+  - De golven op de plas komen uit Victors nieuwe golfsimulatie: minder regelmatig, met rimpels en schuimkopjes als het hard waait. Beeld en boten gebruiken precies hetzelfde water.
+  - Achter elke boot (vlet, RIB, Baldur, Thor, Avontuur) loopt een nieuwe V van golven die in een bocht meebuigt. Andere boten voelen hem en boten in de haven schommelen erop, ook bij samen zeilen.
+  - De hoogte is niet gekozen: de golf neemt de energie mee die de boot aan golfweerstand kwijt is en breekt als hij steiler wordt dan 30 graden. Uitleg: `tools/kielzog/LEESMIJ.md`.
+  - De RIB en de Baldur maken spetters waar de romp op het water slaat.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/physics/kielzog.gd`, `scripts/render/romp_spetters.gd`, `shaders/kielzog.gdshader`, `shaders/plasgolven.gdshaderinc`, `data/kielzog.*`, `tools/kielzog/`; gewijzigd o.a. `scripts/core/golf_veld.gd`, `scripts/core/env_state.gd`, `scripts/physics/golf_sporen.gd`, `scripts/render/boat_waves.gd`, `shaders/water.gdshader`; weg: `data/bootgolf_spits.*`, `tools/reken_golfhoogte.gd`, `tools/golfproef/`.
+- **Getest:** alle tests uit `tests/bouw.txt` en de zes netwerktests groen; beelden uit het spel bekeken met RIB, vlet, Thor en Baldur. Nog niet getest: snelheid op een echte videokaart en Windows.
+- **Let op voor teamgenoten:** `NetProtocol.VERSIE` is nu 14. Verandert de weerstand van een boot, reken dan de golven opnieuw uit met `tools/kielzog/LEESMIJ.md`.
 
 ### 2026-12-23 — Fok bak op ruime wind: de boot loeft weer op (Victor, met Claude)
 - **Door:** Victor (met Claude)

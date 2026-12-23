@@ -1,11 +1,14 @@
-% Rekent het kielzog van elke boot uit met de bestanden in matlab/ en zet het in kielzog_<boot>.bin.
-% Draaien vanuit tools/golfproef:  octave-cli maak_kielzog.m [boot]
+% Rekent het kielzog van elke boot uit met de bestanden in matlab/ (van Victor) en zet het in data/kielzog.bin en
+% data/kielzog.json. Draaien vanuit tools/kielzog:  octave-cli maak_kielzog.m        (alles, een paar minuten)
+%                                                   octave-cli maak_kielzog.m rib    (alleen deze boot, naar deel_rib.bin)
+%                                                   octave-cli maak_kielzog.m samen  (de delen samenvoegen)
+% Draai daarna tools/kielzog/maak_ver.gd voor de boten in de verte.
 %
 % Laag voor laag een vaart (elke laag 10 % sneller). Per laag het halve golfpatroon (het is links en rechts gelijk):
-% x van -60 tot +4 m (vooruit; bij een lange boot tot voorbij de boeg), y van 0 tot 24 m, elke 0,125 m.
+% x van -50 tot +14 m (vooruit), y van 0 tot 20 m, elke 0,125 m. De getallen zijn hoogtes in m, in 16 bits (half float).
 %
 % De hoogte is niet gekozen. De golven nemen per meter vaart precies de energie mee die de boot in de natuurkunde van
-% het spel aan golfweerstand kwijt is (tools/reken_golfhoogte.gd). Energie gaat met het kwadraat van de hoogte. Meer dan
+% het spel aan golfweerstand kwijt is (tools/kielzog/reken_weerstand.gd). Energie gaat met het kwadraat van de hoogte. Meer dan
 % Michell (golfweerstand.m) kan een romp niet in golven kwijt: bij lage vaart is de rest wervels achter de spiegel.
 % Een golf die ergens steiler wordt dan 30 graden (Stokes) breekt: de kortste golfjes erin verdwijnen dan als schuim. Dat is
 % het vegen: elke laag wordt net zover geveegd tot hij nergens steiler is. Die energie is weg, de rest wordt er niet
@@ -19,7 +22,7 @@ boten = {'rib',     2.3,  1.26, 0.175,   1.3, 26, [1.0 1.5 2.0 2.5 3.0 4.0 5.0 6
          'avontuur',23.6, 4.6,  40.0,    1.1, 14, [1.5 2.0 2.5 3.0; 17.7 99.3 378.8 1131.1]};
 diepte = 2.6;                                    % Kralingse Plas
 g = 9.81;  rho = 1000;  dx = 0.125;
-y = 0:dx:24;
+y = 0:dx:20;  x = -50:dx:14;
 STEILST = tan(pi/6);
 % double -> 16-bits kommagetal (genormaliseerd bereik; kleiner dan 0,06 mm wordt 0)
 function h = half(z)
@@ -52,9 +55,7 @@ for b = 1:rows(boten)
     romp.T = boten{b, 4} / (4/9 * romp.L * romp.B);          % Wigley-romp die het gewicht van de boot wegdrukt
     v = boten{b, 5} * 1.1.^(0:boten{b, 6}-1);
     tab = boten{b, 7};
-    x = -60:dx:max(4, romp.L/2 + 2);
-    f = fopen(['kielzog_' boten{b, 1} '.bin'], 'w');
-    fwrite(f, [numel(x) numel(y) numel(v) x(1) dx v(1) 1.1 romp.L], 'single');
+    f = fopen(['deel_' boten{b, 1} '.bin'], 'w');
     printf('%s\n   m/s  weerstand  Michell  | hoogste  laagste (cm, achter de boot)  steilste  veeg (m)\n', boten{b, 1});
     for n = 1:numel(v)
         Rm = golfweerstand(v(n), romp) * 1000 / 1025;       % zoet water
@@ -73,7 +74,31 @@ for b = 1:rows(boten)
             if steil <= STEILST, break; end
         end
         printf('%6.2f %8.0f %8.0f   | %5.1f %5.1f   %.2f  %.2f\n', v(n), R, Rm, 100*max(achter(:)), 100*min(achter(:)), steil, sigma);
+        % Naast de romp kent deze theorie geen bodem. Het water stroomt er hooguit 1,2 keer zo hard langs, dus daar kan de
+        % kuil niet dieper zijn dan 0,44 V^2 / 2g (Bernoulli).
+        kuil = 0.44 * v(n)^2 / (2*g);
+        naast = min(1, max(0, (romp.L/2 + 1 - abs(x))));
+        diepst = -kuil * tanh(-Z / kuil);
+        dal = Z < 0;
+        Z = Z + dal .* naast .* (diepst - Z);
         fwrite(f, half(Z.'), 'uint16');
     end
+    fclose(f);
+end
+
+if isempty(args) || strcmp(args{1}, 'samen')
+    f = fopen('../../data/kielzog.bin', 'w');
+    laag = 0;  j = '';
+    for b = 1:rows(boten)
+        d = fopen(['deel_' boten{b, 1} '.bin'], 'r');
+        fwrite(f, fread(d, Inf, 'uint16=>uint16'), 'uint16');
+        fclose(d);
+        if b > 1, j = [j ',']; end
+        j = [j sprintf('\n\t"%s": {"laag": %d, "lagen": %d, "v0": %g, "lengte": %g}', boten{b, 1}, laag, boten{b, 6}, boten{b, 5}, boten{b, 2})];
+        laag = laag + boten{b, 6};
+    end
+    fclose(f);
+    f = fopen('../../data/kielzog.json', 'w');
+    fprintf(f, '{"nx": %d, "ny": %d, "lagen": %d, "x0": %g, "dx": %g, "stap": 1.1, "boten": {%s\n}}\n', numel(x), numel(y), laag, x(1), dx, j);
     fclose(f);
 end

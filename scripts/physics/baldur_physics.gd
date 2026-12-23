@@ -51,7 +51,7 @@ var trek: Array = []               # sleeplijn: [[plek in de boot, kracht in N (
 var last_impact := 0.0
 var vinnen := true                 # false: alleen om te meten wat ze doen
 var vin_kracht := 0.0
-var water_weerstand := 0.0        # N, wat de romp aan golven en opspattend water verliest (voor tools/reken_golfhoogte.gd)
+var water_weerstand := 0.0        # N, wat de romp aan golven en opspattend water verliest (voor tools/kielzog/reken_weerstand.gd)
 var schroef_plek := Vector3.ZERO
 var _vin: Array[Vector3] = []
 var _paneel_v: Array[Vector3] = [] # oppervlak als vector, naar buiten
@@ -127,16 +127,6 @@ func lengte() -> float:
 func zet_drukken(m3: PackedFloat32Array) -> void:
 	for j in SECTIES:
 		_druk[j] = Vector4(_x0 + (j + 0.5) / SECTIES * LANG, 0.0, 0.0, 1.0) * m3[j]
-
-
-## Golfbronnen uit een ontvangen stand: elke druk in het midden van zijn sectie.
-static func bronnen_van(xf: Transform3D, m3: PackedFloat32Array) -> Array[Vector3]:
-	var uit: Array[Vector3] = []
-	var x0 := -float(BaldurData.kop()["y0"])
-	for j in mini(m3.size(), SECTIES):
-		var w := xf * Vector3(x0 + (j + 0.5) / SECTIES * LANG, 0.0, 0.0)
-		uit.append(Vector3(w.x, w.z, m3[j]))
-	return uit
 
 
 func uitslag() -> float:

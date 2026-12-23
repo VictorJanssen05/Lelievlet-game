@@ -35,7 +35,6 @@ var _draai := 0.0                 # hoek van de schroefas
 var _obst_i := -1
 var _hoorn := false
 var _t := 0.0
-var _vaart := 0.0                 # m/s, hoogste vaart van de laatste seconden
 var _thuis := Vector3.ZERO
 var _lijnen := Node3D.new()
 
@@ -311,7 +310,6 @@ func naar_box() -> void:
 	ship.stop_engine()
 	ship.lever = 0.0
 	ship.rudder_cmd = 0.0
-	_vaart = 0.0
 	if driving and main.cam_mode != 2:
 		main.cam_yaw = _thuis.y + PI
 	if net != null:
@@ -573,7 +571,6 @@ func update_visual(dt: float) -> void:
 	if net != null:
 		_net_beeld(dt)
 	deur_f = move_toward(deur_f, 1.0 if deur_open else 0.0, dt * 1.8)
-	_vaart = maxf(ship.speed, lerpf(_vaart, ship.speed, 1.0 - exp(-dt / 3.0)))
 	node.transform = ship.get_transform()
 	bouw.toon(ship.rudder, ship.lever, ship.rpm, ship.yaw, deur_f, _draai)
 	_lijnen.visible = moored and in_box()
@@ -593,11 +590,6 @@ func _pose_driver() -> void:
 	var x := node.global_transform
 	driver.reach(0, x * (ThorBuilder.WIEL + Vector3(-0.04, 0.09, -ThorBuilder.WIEL_R * 0.9)))
 	driver.reach(1, x * (ThorBuilder.HANDEL + Vector3(0, 0.15, 0)) if absf(ship.lever) > 0.01 else x * (ThorBuilder.WIEL + Vector3(-0.04, 0.09, ThorBuilder.WIEL_R * 0.9)))
-
-
-## Diepste kuil in het water naast de romp: hoort bij de hoogste vaart van de laatste seconden.
-func golf_kuil() -> float:
-	return ship.golf_kuil(_vaart)
 
 
 func cam_eye() -> Vector3:

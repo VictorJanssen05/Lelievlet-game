@@ -287,22 +287,9 @@ func sync_wave_uniforms() -> void:
 		if GolfSpectrum.woest > 0:
 			m.set_shader_parameter("u_woest", 1.0 if GolfSpectrum.woest >= 2 else 0.5)
 		m.set_shader_parameter("u_spec_on", env.spec_on and GolfSpectrum.woest == 0)
+		m.set_shader_parameter("u_rimpel", GolfVeld.rimpels(env.wind_base_from))
 		if env.spec_on:
-			var sw: Array[Vector4] = []
-			var sw2: Array[Vector4] = []
-			# lange golven eerst: de shader stopt zodra de rest te kort is om op die afstand te zien
-			var volgorde := range(env._s_k.size())
-			volgorde.sort_custom(func(a: int, b: int) -> bool: return env._s_k[a] < env._s_k[b])
-			for c: int in volgorde:
-				sw.append(Vector4(env._s_dx[c], env._s_dz[c], env._s_k[c], env._s_w[c]))
-				sw2.append(Vector4(env._s_ph[c], env._s_wd[c], float(env._s_fi[c]), 0.0))
-			var sb: Array[Vector4] = []
-			for i in range(env.spec_f.size()):
-				sb.append(Vector4(env.spec_f[i], env.spec_df[i], env.spec_df[i] * pow(env.spec_f[i], -5.0), 0.0))
-			m.set_shader_parameter("u_sw", sw)
-			m.set_shader_parameter("u_sw2", sw2)
-			m.set_shader_parameter("u_sband", sb)
-			m.set_shader_parameter("u_gamma", GolfVeld.GAMMA)
+			env.zet_golf_shader(m)
 
 
 ## Shape of the open hull (the same for every lelievlet). From then on update_water() keeps the lake out of
@@ -391,12 +378,12 @@ func update_boat_waves(t: float, center: Vector2, boats: Array, alle: Array = []
 		for b in alle:
 			var v: Vector2 = b.vel
 			var speed := v.length()
-			if not b.get("vlet", true) or speed < 0.5 or fleet.size() >= 7:
+			if b.get("soort", "vlet") != "vlet" or speed < 0.5 or fleet.size() >= 7:
 				continue
 			var p: Vector3 = b.xf.origin
 			var dir := v / speed
 			fleet.append(Vector4(p.x, p.z, dir.x, dir.y))
-			speeds.append(Vector3(speed, 1.0 if boat_waves.has_track(b.id) else 0.0, GolfSporen.hoger("vlet", speed)))
+			speeds.append(Vector3(speed, 1.0 if boat_waves.has_track(b.id) else 0.0, Kielzog.ver_schaal(speed)))
 	var ids := ["self"]
 	for b in alle:
 		var v: Vector2 = b.vel
