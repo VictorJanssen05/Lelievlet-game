@@ -136,6 +136,11 @@ func _ready() -> void:
 		get_viewport().disable_3d = true               # en teken achter het laadscherm geen half gebouwde wereld
 		GolfSporen.laad_vast()
 		laden = Laadscherm.open(self)
+		if get_node_or_null("/root/GameState") != null:
+			game_state = get_node("/root/GameState")
+			if game_state.mode == game_state.Mode.SAMEN:
+				net = NetClient.huidig(get_tree())
+		laden.zet_kaart(kaart_nu())
 		na_grond = laden.stap.bind(3, 7, "Oevers en haven opbouwen")
 		await laden.stap(0, 7, "Vaargebied laden")
 	# 1. Core data, environment & 3D VLM+FSI+Hydro physics

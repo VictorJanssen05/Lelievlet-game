@@ -142,6 +142,11 @@ func blocked(x: float, z: float, r := 0.28) -> bool:
 	return false
 
 
+## Hier haal je de RIB: op de kop van de grote steiger.
+func shed_motor_local() -> Vector2:
+	return Vector2(-6.0, 43.4)
+
+
 ## De RIB ligt klaar aan de binnenkant van de kop, met de neus naar de haveningang.
 func rib_launch() -> Dictionary:
 	return {"p": to_world(-14.0, 46.5), "hdg": atan2(u.x, -u.y)}

@@ -8,6 +8,8 @@ const FILM := "res://assets/laadfilm.ogv"      # gemaakt met tools/laadfilm
 const FILM_MAAT := Vector2(16.0, 9.0)
 static var _film_t := 0.0                       # s, waar het vorige laadscherm gebleven was
 var _film: VideoStreamPlayer = null
+var titel := Label.new()
+var _kaart := Kaart.PLAS
 
 static var nu: CanvasLayer = null      # het laadscherm dat nu open is
 static var _hoofd := OS.get_main_thread_id()
@@ -47,7 +49,6 @@ func _ready() -> void:
 	kolom.custom_minimum_size.x = 440
 	kolom.add_theme_constant_override("separation", 18)
 	midden.add_child(kolom)
-	var titel := Label.new()
 	titel.text = "Lelievlet op de Kralingse Plas"
 	titel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titel.add_theme_font_size_override("font_size", 28)
@@ -106,6 +107,25 @@ func _zet_film(vlak: Control) -> void:
 	vlak.add_child(schaduw)
 	schaduw.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	schaduw.anchor_top = 0.55
+
+
+## Een ander vaargebied dan de plas: zijn eigen naam, en een foto uit het spel in plaats van de vlucht boven de plas.
+func zet_kaart(id: String) -> void:
+	if id == _kaart:
+		return
+	_kaart = id
+	titel.text = Kaart.LIJST[id]["laadtitel"]
+	var pad: String = Kaart.LIJST[id]["beeld"]
+	if _film == null or not ResourceLoader.exists(pad):
+		return
+	var foto := TextureRect.new()
+	foto.texture = load(pad)
+	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_film.add_sibling(foto)
+	foto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_film.paused = true
 
 
 ## Tekst en balk zelf bepalen in plaats van bouwstappen tellen (de opstarter, bij het ophalen van een update).

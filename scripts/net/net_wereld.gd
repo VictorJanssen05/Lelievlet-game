@@ -33,7 +33,11 @@ var sleep := Sleep.new()
 var stuurman := 0           # id van wie aan het stuurwiel staat, 0 = niemand
 var thor_vast := true       # afgemeerd op zijn ligplaats
 var thor_resets := 0
-var _thor_thuis := Vector3.ZERO     # x, z, yaw
+## Ligt er in deze haven een Thor of een Avontuur? Zo niet, dan staan ze ver buiten de kaart en kan niemand ze pakken.
+var thor_hier := false
+var avontuur_hier := false
+const NERGENS := Vector3(9000.0, 9000.0, 0.0)
+var _thor_thuis := NERGENS     # x, z, yaw
 var _anker := Vector2.ZERO
 ## De vloot (NetVloot): waar de boten liggen die niemand heeft.
 var haven: NetVloot
@@ -44,7 +48,7 @@ var avontuur_vast := true
 var avontuur_lijnen := 15            # welke landvasten vastzitten, een bit per lijn
 var avontuur_man := 0
 var _avontuur_tik := 0
-var _avontuur_thuis := Vector3.ZERO      # x, z, yaw
+var _avontuur_thuis := NERGENS      # x, z, yaw
 ## Motorboot Baldur: net als de Avontuur rekent wie stuurt hem uit.
 var baldur := BaldurPhysics.new()
 var baldur_vast := true
@@ -75,10 +79,12 @@ func _init(kaart := Kaart.PLAS) -> void:
 		if l["kind"] == "thor":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
 			var wd := site.v * (l["dir"] as Vector2).x + site.u * (l["dir"] as Vector2).y
+			thor_hier = true
 			_thor_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
 		elif l["kind"] == "wachtschip":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
 			var wd := site.v * (l["dir"] as Vector2).x + site.u * (l["dir"] as Vector2).y
+			avontuur_hier = true
 			_avontuur_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
 		elif l["kind"] == "baldur":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
@@ -232,7 +238,7 @@ func thor_uit() -> void:
 
 
 func neem_thor(id: int) -> bool:
-	if not met_thor or stuurman != 0 or not boten.has(id):
+	if not thor_hier or not met_thor or stuurman != 0 or not boten.has(id):
 		return false
 	laat_avontuur(id)
 	laat_baldur(id)
@@ -341,7 +347,7 @@ func avontuur_naar_huis() -> void:
 
 
 func neem_avontuur(id: int) -> bool:
-	if not met_thor or avontuur_man != 0 or not boten.has(id) or id == stuurman or id == baldur_man or bemant_rib(id):
+	if not avontuur_hier or not met_thor or avontuur_man != 0 or not boten.has(id) or id == stuurman or id == baldur_man or bemant_rib(id):
 		return false
 	avontuur_man = id
 	_avontuur_tik = tik

@@ -10,9 +10,9 @@ const PLAS := "plas"
 const HARDERHAVEN := "harderhaven"
 const LIJST := {
 	PLAS: {"naam": "Kralingse Plas", "plaats": "Rotterdam", "bestand": "res://data/plas.json", "map": "res://data/omgeving/",
-		"havens": "res://data/havens.json", "beeld": "res://assets/kaarten/plas.jpg", "start": "Haven van Maasgroep 18"},
+		"havens": "res://data/havens.json", "beeld": "res://assets/kaarten/plas.jpg", "start": "Haven van Maasgroep 18", "laadtitel": "Lelievlet op de Kralingse Plas"},
 	HARDERHAVEN: {"naam": "Harderhaven", "plaats": "Veluwemeer", "bestand": "res://data/harderhaven/kaart.json", "map": "res://data/harderhaven/",
-		"havens": "", "beeld": "res://assets/kaarten/harderhaven.jpg", "start": "Steiger van de zeilschool"},
+		"havens": "", "beeld": "res://assets/kaarten/harderhaven.jpg", "start": "Steiger van de zeilschool", "laadtitel": "Lelievlet in Harderhaven"},
 }
 
 

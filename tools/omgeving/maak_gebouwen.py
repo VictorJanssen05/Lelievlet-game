@@ -96,6 +96,10 @@ def kies_stijl(p, h, opp):
     return 'herenhuis' if j < 1945 else 'wederopbouw' if j < 1976 else 'nieuwbouw' if j < 2004 else 'modern'
 
 
+# De Vuurtoren en de koepel van het Dolfinarium: scripts/world/harderhaven/harderwijk.gd
+EIGEN_PANDEN = {'NL.IMBAG.Pand.0243100001384846', 'NL.IMBAG.Pand.0243100001311222'}
+
+
 def eigen_bouw():
     """Hier staan gebouwen die het spel zelf mooier maakt: het terrein van Maasgroep 18 en de molens (alleen het achtkant: MOLENS)."""
     if plek.PLEK != 'plas':
@@ -124,7 +128,7 @@ def main():
         d = math.hypot(x, zz)
         top = p['b3_z_max'] - plek.PEIL_NAP
         p['sp'] = (x, zz)
-        if any(g.contains(Point(x, zz)) for g in eigen):
+        if p['identificatie'] in EIGEN_PANDEN or any(g.contains(Point(x, zz)) for g in eigen):
             continue
         if max(abs(x), abs(zz)) > plek.GROND - 60.0 and z.speling(x, zz, top) < (-4.0 if d < 2500 else 0.0):
             weg += 1
