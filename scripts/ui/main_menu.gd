@@ -32,6 +32,7 @@ const LIJNEN := [720, 900, 1080, 1440, 2160]
 const RANDEN := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_4X]
 var _zuinig := true      # klein en zonder gladde randen: tijdens het laden en meten, en als de computer het niet bijhoudt
 var _haperend := 0
+var _vertrek := false      # het scherm voor het uitvaren staat open: het livebeeld laat je keuzes zien
 
 
 func _ready() -> void:
@@ -224,7 +225,14 @@ func _fit_view() -> void:
 
 
 func _process(delta: float) -> void:
-	if _vaart == null or _stil and _mijn == null:      # aan je vlet kun je ook op een trage computer draaien
+	if _vaart == null:
+		return
+	var anders := _vaart.toon_keuzes(_keuzes())
+	if _stil and _mijn == null:      # aan je vlet kun je ook op een trage computer draaien
+		if anders:      # stilstaand beeld: één keer opnieuw tekenen met de nieuwe keuze
+			_vaart.advance(FRAME_TIME)
+			_vaart.schedule_water(true)
+			_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	# Alleen renderen op een menuframe, inclusief de spiegeling en golfbuffers.
 	# In elk scherm van het menu blijft de boot varen; alleen in een geminimaliseerd venster staat hij stil.
@@ -251,6 +259,13 @@ func _process(delta: float) -> void:
 		_frame.modulate.a = _vaart.opacity
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_vaart.schedule_water(draw)
+
+
+## Wat het livebeeld moet laten zien. De windrichting hoort er bewust niet bij: die geldt pas in het spel.
+func _keuzes() -> Dictionary:
+	if not _vertrek:
+		return {}
+	return {"wind": NetWereld.WINDKRACHT[GameState.wind_level], "scouts": GameState.scouts, "tijd": int(Grafisch.wil("tijdstip"))}
 
 
 ## De kolom links, naast het livebeeld. Startscherm en alle submenu's gebruiken dezelfde plek.
@@ -377,6 +392,7 @@ func _keuze(t: String, icoon: String, kleur: Color, opties: Array, lees: Callabl
 ## Het scherm vóór het uitvaren: omstandigheden voor deze tocht.
 func _voor_vertrek(titel: String, icoon: String, kleur: Color, uitleg: String, vaar: Callable, terug: Callable, race := false) -> void:
 	_clear_sub(titel, icoon, terug)
+	_vertrek = true
 	if uitleg != "":
 		_sub_list.add_child(MenuStijl.tekst(uitleg, 17, MenuStijl.DIM))
 	if race:
@@ -492,6 +508,7 @@ func _open_lobby(titel: String, icoon: String, leiding: bool) -> void:
 
 
 func _clear_sub(titel: String, icoon := "", terug := Callable()) -> void:
+	_vertrek = false
 	_sub_title.text = titel
 	_sub_icoon.set_meta("icoon", icoon)
 	_sub_icoon.queue_redraw()
