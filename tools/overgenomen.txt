@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 5c59c65 2026-12-23 Laadschermvideo opnieuw opgenomen met das en hoed (#81)
+# Van het vletspel (main): 363cadc 2026-12-23 Hoofddeksels en das van Joe weg (#86)
 assets/personen/LICENTIES.md
 assets/personen/joe/Image_0.png
 assets/personen/joe/Image_0.png.import
@@ -157,8 +157,6 @@ scripts/render/fok_pakket.gd
 scripts/render/fok_pakket.gd.uid
 scripts/render/mens.gd
 scripts/render/mens.gd.uid
-scripts/render/mens_spullen.gd
-scripts/render/mens_spullen.gd.uid
 scripts/render/mens_zit.gd
 scripts/render/mens_zit.gd.uid
 scripts/render/mesh_lod.gd
