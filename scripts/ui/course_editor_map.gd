@@ -190,6 +190,15 @@ func _draw_grid() -> void:
 
 
 ## Eenmalig: land/water-kaart uit de land_sdf + landgebruik van plas.json (zelfde kleuren als de minikaart).
+## De ondergrond alvast tekenen, op de bouwdraad van het laadscherm.
+static func bereid_voor(lake_data: LakeData) -> void:
+	if _base_tex == null:
+		var kaart := CourseEditorMap.new()
+		kaart.lake = lake_data
+		kaart._build_base()
+		kaart.free()
+
+
 func _build_base() -> void:
 	var n := lake.sdf_n
 	var cell := lake.sdf_cell

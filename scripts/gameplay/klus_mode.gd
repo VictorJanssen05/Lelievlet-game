@@ -8,6 +8,7 @@ extends Node
 ## Naar het voorbeeld van spellen als House Flipper en PowerWash Simulator: je ziet meteen wat je doet, er is geen
 ## haast en geen straf, een stap maakt zichzelf af als vrijwel alles gedaan is en je hoort dan een tinkje.
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 const OOG := 1.62
 const BEREIK := 1.45              # m, armlengte plus een stap naar voren leunen
 const PAK_R := 1.9
@@ -49,21 +50,25 @@ func setup(m: Node) -> void:
 	hoek.position = Vector3(float(v["d1"]), MaasgroepSite.QUAY_H + 0.05, (float(v["a0"]) + float(v["a1"])) * 0.5)
 	sb.root.add_child(hoek)
 	hoek.bouw(sb.tm)
+	await Laadscherm.adem()
 	var hout := LoodsHout.new()
 	sb.root.add_child(hout)
 	hout.bouw(sb.tm)
+	await Laadscherm.adem()
 	schade = BootSchade.new()
 	schade.hout = hout
 	add_child(schade)
-	schade.setup(main)
+	await schade.setup(main)
 	handen = KlusHanden.new()
 	add_child(handen)
 	handen.visible = false
 	hud = KlusHud.new()
 	add_child(hud)
 	hud.visible = false
+	await Laadscherm.adem()
 	geluid = KlusGeluid.new()
 	add_child(geluid)
+	await Laadscherm.adem()
 	klussers = LoodsKlussers.new()
 	sb.root.add_child(klussers)
 	klussers.setup(self)
