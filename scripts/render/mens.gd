@@ -104,6 +104,8 @@ func kleed(look: Dictionary) -> void:
 				tint = broek
 			elif n in ["Hand", "Torso", "Face", "Legs", "Feet", "LaagHuid"]:
 				tint = huid
+			elif n == "LaagSchoen":
+				tint = Color(0.82, 0.82, 0.80)
 			elif n == "Hair" or n == "LaagHaar":      # het haar van het model is bijna zwart: optillen naar de gekozen kleur
 				tint = Color(haar.r / HAAR.r, haar.g / HAAR.g, haar.b / HAAR.b)
 			mi.set_surface_override_material(i, _materiaal(bron, tint))
@@ -339,9 +341,14 @@ func volg() -> void:
 		_richt(k + "LowerArm", ond * Vector3.DOWN, ond)
 		for v: String in ["Hand", "Thumb1", "Thumb2", "Fingers1", "Fingers2"]:
 			zet(k + v, _q[_bot[k + "LowerArm"]])
+	var knielt := vast_op_heup
 	_neer(laagst)
+	var op_schoot := String(sailor.houding.get("mode", "")) in ["sit", "hike"] and not knielt
 	for i in 2:
-		_losse_hand(i, cq)
+		if op_schoot:      # handen op de bovenbenen
+			hand(i, heupgewricht(i).lerp(knie(i), 0.72) + Vector3(0.0, 0.085, 0.0), 0.0)
+		else:
+			_losse_hand(i, cq)
 	_draag()
 
 

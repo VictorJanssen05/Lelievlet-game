@@ -25,7 +25,8 @@
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 11 (de sluizen en lage bruggen van de vaarroute naar de Coolhaven). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
-- **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
+- **Laadschermvideo loopt achter (2026-12-23):** daarin heeft de bemanning nog geen das en hoed. Nog opnieuw opnemen, zie `tools/laadfilm/LEESMIJ.md`.
+- **To-do (opzijgezet door Sasha, 2026-12-20; de poppetjes zelf zijn sinds 2026-12-23 Joe, open zijn nog meer gezichten en opgenomen bewegingen): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`. Het heeft sinds 2026-12-20 vijf spelvormen en een scherm vóór het uitvaren.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
@@ -49,6 +50,20 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Joe vervangt alle poppetjes
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, tweede deel)
+- **Wat is er veranderd:**
+  - Overal waar nog een poppetje van simpele vormen stond, staat nu Joe: als je zelf loopt, zwemt of duwt, de scouts aan wal en in de loods, andere spelers aan wal, "Jouw zeiler" en de lelieschouw.
+  - Joe draagt de das, de pet, muts, zonnehoed of scoutshoed en de haarkleur uit "Jouw zeiler", ook in de boot.
+  - Uit "Jouw zeiler" zijn weg: kapsel, lange broek en zwemvest. Die kan dit model niet laten zien. Bewaarde keuzes blijven in het bestand staan.
+  - Wie verder dan 25 m weg is, beweegt niet meer elk beeldje. Dat scheelt rekenwerk.
+- **Bestanden:** `scripts/render/mens_spullen.gd` (nieuw: das en hoeden), `scripts/render/mens.gd`, `scripts/render/sailor.gd`, `scripts/ui/wardrobe.gd`, `scripts/world/shore_scouts.gd`, `scripts/gameplay/loods_klussers.gd`, `assets/personen/joe/`, `tools/personen/4_schoenen.py` (nieuw), `tests/test_mens.gd`, `tests/test_sailor.gd`, `tests/test_wardrobe.gd`
+- **Getest:** headless tests en beelden van alle houdingen, het terrein, de schouw en "Jouw zeiler". Nog niet: zelf spelen, en de snelheid op een zwakke laptop.
+- **Let op voor teamgenoten:**
+  - Elke `Sailor` is nu vanzelf een echt mens. Iets in zijn hand geven: `sailor.mens.houd(node, kant)`. Zit hij op een bank, geef dan `"vloer"` mee aan `pose()`: hoe diep de vloer onder de zitting ligt.
+  - In de schouw gebruiken ze nog de oude zitplekken; dat volgt met het nieuwe model van de schouw. Iedereen heeft nog hetzelfde gezicht.
 
 ### 2026-12-23 — Tests voor samen zeilen draaien op GitHub weer allemaal (Victor, met Claude)
 - **Door:** Victor (met Claude)
