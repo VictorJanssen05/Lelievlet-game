@@ -39,16 +39,10 @@ var n_jib: int = 12
 var n_total: int = 32
 var n_strips: int = 7  # n_main_v + n_jib_v
 
-# Precomputed vortex ring filament geometry (4 segments per ring * n_total)
+# Precomputed vortex ring filament geometry (4 segments per ring * n_total): start point and core
 var _seg_ax: PackedFloat32Array = PackedFloat32Array()
 var _seg_ay: PackedFloat32Array = PackedFloat32Array()
 var _seg_az: PackedFloat32Array = PackedFloat32Array()
-var _seg_bx: PackedFloat32Array = PackedFloat32Array()
-var _seg_by: PackedFloat32Array = PackedFloat32Array()
-var _seg_bz: PackedFloat32Array = PackedFloat32Array()
-var _seg_r0x: PackedFloat32Array = PackedFloat32Array()
-var _seg_r0y: PackedFloat32Array = PackedFloat32Array()
-var _seg_r0z: PackedFloat32Array = PackedFloat32Array()
 var _seg_cr0: PackedFloat32Array = PackedFloat32Array()
 
 var _col_xyz: PackedFloat32Array = PackedFloat32Array()
@@ -80,9 +74,18 @@ var strip_f_sep: PackedFloat32Array = PackedFloat32Array()     # 1.0 = fully att
 var strip_alpha_deg: PackedFloat32Array = PackedFloat32Array()
 
 # Cached single-pass Biot-Savart induced velocity tensors (N x N) & LU factors
-var _vx_mat: PackedFloat32Array = PackedFloat32Array()
-var _vy_mat: PackedFloat32Array = PackedFloat32Array()
-var _vz_mat: PackedFloat32Array = PackedFloat32Array()
+var _v_mat: PackedVector3Array = PackedVector3Array()
+# Elke rand tussen twee ringen is van allebei: we rekenen hem per paneel een keer uit (_leg_randen).
+var _punt_bron: PackedInt32Array = PackedInt32Array()   # per hoekpunt: segment in _seg_* waarvan dit het beginpunt is
+var _rand_a: PackedInt32Array = PackedInt32Array()      # per rand: hoekpunt a en b, en een segment met dezelfde lengte
+var _rand_b: PackedInt32Array = PackedInt32Array()
+var _rand_bron: PackedInt32Array = PackedInt32Array()
+var _ring_rand: PackedInt32Array = PackedInt32Array()   # per ring 4 randen: de eerste twee tellen +, de laatste twee -
+var _rand_grens: int = 0                                # randen van het grootzeil, daarna die van de fok
+var _punt_grens: int = 0
+var _punt := PackedVector3Array()      # hoekpunten, randen en kernen van de laatste keer dat de tabel gebouwd is
+var _rand_r0 := PackedVector3Array()
+var _rand_kern := PackedFloat32Array()
 var _lu: PackedFloat32Array = PackedFloat32Array()
 var _piv: PackedInt32Array = PackedInt32Array()
 var _rhs: PackedFloat32Array = PackedFloat32Array()
@@ -168,8 +171,6 @@ func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int 
 
 	var n_seg := n_total * 4
 	_seg_ax.resize(n_seg); _seg_ay.resize(n_seg); _seg_az.resize(n_seg)
-	_seg_bx.resize(n_seg); _seg_by.resize(n_seg); _seg_bz.resize(n_seg)
-	_seg_r0x.resize(n_seg); _seg_r0y.resize(n_seg); _seg_r0z.resize(n_seg)
 	_seg_cr0.resize(n_seg)
 
 	_col_xyz.resize(n_total * 3); _bnd_xyz.resize(n_total * 3); _bnd_dl.resize(n_total * 3)
@@ -186,7 +187,8 @@ func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int 
 		strip_alpha_deg[s] = 0.0
 
 	var nn := n_total * n_total
-	_vx_mat.resize(nn); _vy_mat.resize(nn); _vz_mat.resize(nn)
+	_v_mat.resize(nn)
+	_leg_randen()
 	_lu.resize(nn); _piv.resize(n_total); _rhs.resize(n_total)
 	_gamma.resize(n_total); _gamma_eff.resize(n_total)
 	_lu_valid = false
@@ -212,6 +214,52 @@ func configure(main_nu: int = 5, main_nv: int = 4, jib_nu: int = 4, jib_nv: int 
 	for j in range(n_jib_v):
 		for i in range(n_jib_u):
 			_panel_sail[idx] = 1; _panel_i[idx] = i; _panel_j[idx] = j; idx += 1
+
+
+## Welke randen de wervelringen delen. Ring (i, j) loopt v0 -> v1 -> v2 -> v3; v0 -> v1 is ook de achterkant van de
+## ring ervoor en v1 -> v2 de onderkant van de ring erboven, met de andere draairichting. Alleen het zog achter het
+## achterlijk is per strook eigen.
+func _leg_randen() -> void:
+	_punt_bron.clear(); _rand_a.clear(); _rand_b.clear(); _rand_bron.clear()
+	_ring_rand.resize(n_total * 4)
+	for zeil in 2:
+		var nu := n_main_u if zeil == 0 else n_jib_u
+		var nv := n_main_v if zeil == 0 else n_jib_v
+		var begin := 0 if zeil == 0 else n_main
+		if zeil == 1:
+			_punt_grens = _punt_bron.size(); _rand_grens = _rand_a.size()
+		var p0 := _punt_bron.size()
+		for j in nv + 1:
+			for i in nu:      # v0 van de ring erboven, op de bovenrand v1 van de ring eronder
+				_punt_bron.append((begin + j * nu + i) * 4 if j < nv else (begin + (nv - 1) * nu + i) * 4 + 1)
+		var staand := _rand_a.size()
+		for j in nv:
+			for i in nu:
+				_nieuwe_rand(p0 + j * nu + i, p0 + (j + 1) * nu + i, (begin + j * nu + i) * 4)
+		var liggend := _rand_a.size()
+		for j in nv + 1:
+			for i in nu - 1:
+				_nieuwe_rand(p0 + j * nu + i, p0 + j * nu + i + 1, (begin + j * nu + i) * 4 + 3 if j < nv else (begin + (nv - 1) * nu + i) * 4 + 1)
+		for j in nv:
+			for i in nu:
+				var k := begin + j * nu + i
+				var r := k * 4
+				_ring_rand[r] = staand + j * nu + i
+				if i < nu - 1:
+					_ring_rand[r + 1] = liggend + (j + 1) * (nu - 1) + i
+					_ring_rand[r + 2] = staand + j * nu + i + 1
+					_ring_rand[r + 3] = liggend + j * (nu - 1) + i
+				else:
+					var zog := _punt_bron.size()      # v2 en v3, ver achter het zeil
+					_punt_bron.append(r + 2); _punt_bron.append(r + 3)
+					_ring_rand[r + 1] = _nieuwe_rand(p0 + (j + 1) * nu + i, zog, r + 1)
+					_ring_rand[r + 2] = _nieuwe_rand(zog + 1, zog, r + 2)
+					_ring_rand[r + 3] = _nieuwe_rand(p0 + j * nu + i, zog + 1, r + 3)
+
+
+func _nieuwe_rand(a: int, b: int, bron: int) -> int:
+	_rand_a.append(a); _rand_b.append(b); _rand_bron.append(bron)
+	return _rand_a.size() - 1
 
 
 func invalidate_cache() -> void:
@@ -298,8 +346,6 @@ func _build_sail_panels(nodes: PackedVector3Array, nu: int, nv: int, offset: int
 				var r0 := sb - sa
 				var si := s_base + seg
 				_seg_ax[si] = sa.x; _seg_ay[si] = sa.y; _seg_az[si] = sa.z
-				_seg_bx[si] = sb.x; _seg_by[si] = sb.y; _seg_bz[si] = sb.z
-				_seg_r0x[si] = r0.x; _seg_r0y[si] = r0.y; _seg_r0z[si] = r0.z
 				_seg_cr0[si] = CORE_R2 * (r0.x * r0.x + r0.y * r0.y + r0.z * r0.z)
 
 			var col := (p00 + c_bot * 0.75 + p01 + c_top * 0.75) * 0.5
@@ -355,58 +401,71 @@ func _rebuild_aic_and_lu() -> void:
 	aic_pivot_ratio = 0.0
 	var matrix_scale := 0.0
 	var n := n_total
+	_v_mat.fill(Vector3.ZERO)
+	_lu.fill(0.0)
+	# Alleen de punten en randen van zeilen die staan
+	var groot := _panel_active[0] != 0
+	var fok := _panel_active[n_main] != 0 if n_jib > 0 else false
+	var r_van := 0 if groot else _rand_grens
+	var r_tot := _rand_a.size() if fok else _rand_grens
+	var p_van := 0 if groot else _punt_grens
+	var p_tot := _punt_bron.size() if fok else _punt_grens
+	var m_van := 0 if groot else n_main
+	var m_tot := n if fok else n_main
+	var n_punt := _punt_bron.size()
+	var n_rand := _rand_a.size()
+	_punt.resize(n_punt); _rand_r0.resize(n_rand); _rand_kern.resize(n_rand)
+	for q in range(p_van, p_tot):
+		var si := _punt_bron[q]
+		_punt[q] = Vector3(_seg_ax[si], _seg_ay[si], _seg_az[si])
+	for e in range(r_van, r_tot):
+		_rand_r0[e] = _punt[_rand_b[e]] - _punt[_rand_a[e]]
+		_rand_kern[e] = _seg_cr0[_rand_bron[e]]
+	# Per paneel: vector en richting naar elk hoekpunt, en naar zijn spiegelbeeld onder water (s...)
+	var arm := PackedVector3Array(); arm.resize(n_punt)
+	var naar := PackedVector3Array(); naar.resize(n_punt)
+	var s_arm := PackedVector3Array(); s_arm.resize(n_punt)
+	var s_naar := PackedVector3Array(); s_naar.resize(n_punt)
+	var snelheid := PackedVector3Array(); snelheid.resize(n_rand)
 	for k in range(n):
 		var row_k := k * n
 		if _panel_active[k] == 0:
-			for m in range(n):
-				var idx := row_k + m
-				_vx_mat[idx] = 0.0; _vy_mat[idx] = 0.0; _vz_mat[idx] = 0.0
-				_lu[idx] = 1.0 if m == k else 0.0
+			_lu[row_k + k] = 1.0
 			continue
 		var k3 := k * 3
-		var px := _col_xyz[k3]; var py := _col_xyz[k3 + 1]; var pz := _col_xyz[k3 + 2]
-		var nx := _norm_xyz[k3]; var ny := _norm_xyz[k3 + 1]; var nz := _norm_xyz[k3 + 2]
+		var p := Vector3(_col_xyz[k3], _col_xyz[k3 + 1], _col_xyz[k3 + 2])
+		var normaal := Vector3(_norm_xyz[k3], _norm_xyz[k3 + 1], _norm_xyz[k3 + 2])
+		for q in range(p_van, p_tot):
+			var d := p - _punt[q]
+			arm[q] = d
+			naar[q] = d.normalized()
+			d.y = p.y + _punt[q].y
+			s_arm[q] = d
+			s_naar[q] = d.normalized()
+		for e in range(r_van, r_tot):
+			var ia := _rand_a[e]
+			var ib := _rand_b[e]
+			var kr := _rand_kern[e]
+			var v := Vector3.ZERO
+			var c := arm[ia].cross(arm[ib])
+			var noemer := c.length_squared() + kr
+			if noemer > 1e-10:
+				v = c * (INV_4PI * _rand_r0[e].dot(naar[ia] - naar[ib]) / noemer)
+			# Katz & Plotkin Ch. 12: Water-surface mirror image plane (y = 0) seals deck/boom endplate!
+			c = s_arm[ia].cross(s_arm[ib])
+			noemer = c.length_squared() + kr
+			if noemer > 1e-10:
+				var s_r0 := _rand_r0[e]
+				s_r0.y = -s_r0.y
+				v -= c * (INV_4PI * s_r0.dot(s_naar[ia] - s_naar[ib]) / noemer)
+			snelheid[e] = v
 
-		for m in range(n):
+		for m in range(m_van, m_tot):
 			var idx := row_k + m
-			if _panel_active[m] == 0:
-				_vx_mat[idx] = 0.0; _vy_mat[idx] = 0.0; _vz_mat[idx] = 0.0
-				_lu[idx] = 0.0
-				continue
-			var vx := 0.0; var vy := 0.0; var vz := 0.0
-			var s_base := m * 4
-			for seg in range(4):
-				var si := s_base + seg
-				var r1x := px - _seg_ax[si]; var r1y := py - _seg_ay[si]; var r1z := pz - _seg_az[si]
-				var r2x := px - _seg_bx[si]; var r2y := py - _seg_by[si]; var r2z := pz - _seg_bz[si]
-				var cx := r1y * r2z - r1z * r2y
-				var cy := r1z * r2x - r1x * r2z
-				var cz := r1x * r2y - r1y * r2x
-				var denom := cx * cx + cy * cy + cz * cz + _seg_cr0[si]
-				if denom < 1e-10:
-					continue
-				var r1_l := sqrt(r1x * r1x + r1y * r1y + r1z * r1z)
-				var r2_l := sqrt(r2x * r2x + r2y * r2y + r2z * r2z)
-				if r1_l < 1e-6 or r2_l < 1e-6:
-					continue
-				var r0x := _seg_r0x[si]; var r0y := _seg_r0y[si]; var r0z := _seg_r0z[si]
-				var fac := INV_4PI * ((r0x * r1x + r0y * r1y + r0z * r1z) / r1_l - (r0x * r2x + r0y * r2y + r0z * r2z) / r2_l) / denom
-				vx += cx * fac; vy += cy * fac; vz += cz * fac
-				# Katz & Plotkin Ch. 12: Water-surface mirror image plane (y = 0) seals deck/boom endplate!
-				var ir1y := py + _seg_ay[si]; var ir2y := py + _seg_by[si]
-				var icx := ir1y * r2z - r1z * ir2y
-				var icy := r1z * r2x - r1x * r2z
-				var icz := r1x * ir2y - ir1y * r2x
-				var iden := icx * icx + icy * icy + icz * icz + _seg_cr0[si]
-				if iden > 1e-10:
-					var ir1_l := sqrt(r1x * r1x + ir1y * ir1y + r1z * r1z)
-					var ir2_l := sqrt(r2x * r2x + ir2y * ir2y + r2z * r2z)
-					if ir1_l > 1e-6 and ir2_l > 1e-6:
-						var ir0y := -r0y
-						var ifac := INV_4PI * ((r0x * r1x + ir0y * ir1y + r0z * r1z) / ir1_l - (r0x * r2x + ir0y * ir2y + r0z * r2z) / ir2_l) / iden
-						vx -= icx * ifac; vy -= icy * ifac; vz -= icz * ifac
-			_vx_mat[idx] = vx; _vy_mat[idx] = vy; _vz_mat[idx] = vz
-			var aic_value := vx * nx + vy * ny + vz * nz
+			var r := m * 4
+			var v := snelheid[_ring_rand[r]] + snelheid[_ring_rand[r + 1]] - snelheid[_ring_rand[r + 2]] - snelheid[_ring_rand[r + 3]]
+			_v_mat[idx] = v
+			var aic_value := v.dot(normaal)
 			if aic_value != aic_value or absf(aic_value) > AIC_MAX_ABS_VALUE:
 				aic_failure_count += 1
 				aic_failure_reason = "Niet-eindige AIC-coëfficiënt in rij %d, kolom %d" % [k, m]
@@ -482,33 +541,31 @@ func _solve_lu() -> bool:
 func eval_velocity_at(pt: Vector3, v_free: Vector3) -> Vector3:
 	if not _lu_valid:
 		return v_free
-	var vx := v_free.x; var vy := v_free.y; var vz := v_free.z
-	var px := pt.x; var py := pt.y; var pz := pt.z
+	# Sterkte per rand: de ringen aan weerskanten draaien er tegen elkaar in
+	var sterkte := PackedFloat32Array()
+	sterkte.resize(_rand_a.size())
 	for m in range(n_total):
 		if _panel_active[m] == 0:
 			continue
 		var gm := _gamma_eff[m]
+		var r := m * 4
+		sterkte[_ring_rand[r]] += gm
+		sterkte[_ring_rand[r + 1]] += gm
+		sterkte[_ring_rand[r + 2]] -= gm
+		sterkte[_ring_rand[r + 3]] -= gm
+	var v := v_free
+	for e in sterkte.size():
+		var gm := sterkte[e]
 		if absf(gm) < 1e-6:
 			continue
-		var s_base := m * 4
-		for seg in range(4):
-			var si := s_base + seg
-			var r1x := px - _seg_ax[si]; var r1y := py - _seg_ay[si]; var r1z := pz - _seg_az[si]
-			var r2x := px - _seg_bx[si]; var r2y := py - _seg_by[si]; var r2z := pz - _seg_bz[si]
-			var cx := r1y * r2z - r1z * r2y
-			var cy := r1z * r2x - r1x * r2z
-			var cz := r1x * r2y - r1y * r2x
-			var denom := cx * cx + cy * cy + cz * cz + _seg_cr0[si] * 1.6
-			if denom < 1e-10:
-				continue
-			var r1_l := sqrt(r1x * r1x + r1y * r1y + r1z * r1z)
-			var r2_l := sqrt(r2x * r2x + r2y * r2y + r2z * r2z)
-			if r1_l < 1e-5 or r2_l < 1e-5:
-				continue
-			var r0x := _seg_r0x[si]; var r0y := _seg_r0y[si]; var r0z := _seg_r0z[si]
-			var fac := gm * INV_4PI * ((r0x * r1x + r0y * r1y + r0z * r1z) / r1_l - (r0x * r2x + r0y * r2y + r0z * r2z) / r2_l) / denom
-			vx += cx * fac; vy += cy * fac; vz += cz * fac
-	return Vector3(vx, vy, vz)
+		var r1 := pt - _punt[_rand_a[e]]
+		var r2 := pt - _punt[_rand_b[e]]
+		var c := r1.cross(r2)
+		var noemer := c.length_squared() + _rand_kern[e] * 1.6
+		if noemer < 1e-10:
+			continue
+		v += c * (gm * INV_4PI * _rand_r0[e].dot(r1.normalized() - r2.normalized()) / noemer)
+	return v
 
 
 ## Solve coupled 3D VLM with Kirchhoff–Leishman–Beddoes trailing-edge separation, Goman–Khrabrov
@@ -660,22 +717,20 @@ func solve(
 		if _panel_active[k] == 0:
 			v_cross_arr[k] = Vector3.ZERO; v_self_arr[k] = Vector3.ZERO
 			continue
-		var vcx := 0.0; var vcy := 0.0; var vcz := 0.0
-		var vwx := 0.0; var vwy := 0.0; var vwz := 0.0
+		var vc := Vector3.ZERO      # van het andere zeil
+		var vw := Vector3.ZERO      # van de andere panelen van dit zeil
 		var row_k := k * n
 		var k_sail := _panel_sail[k]
 		for m in range(n):
 			var gm := circulation[m]
 			if absf(gm) < 1e-7:
 				continue
-			var idx := row_k + m
 			if _panel_sail[m] != k_sail:
-				vcx += _vx_mat[idx] * gm; vcy += _vy_mat[idx] * gm; vcz += _vz_mat[idx] * gm
+				vc += _v_mat[row_k + m] * gm
 			elif m != k:
-				vwx += _vx_mat[idx] * gm; vwy += _vy_mat[idx] * gm; vwz += _vz_mat[idx] * gm
-		var vc := Vector3(vcx, vcy, vcz)
+				vw += _v_mat[row_k + m] * gm
 		v_cross_arr[k] = vc
-		v_self_arr[k] = Vector3(vwx, vwy, vwz)
+		v_self_arr[k] = vw
 
 		var is_main := (k_sail == 0)
 		var pi := _panel_i[k]; var pj := _panel_j[k]
