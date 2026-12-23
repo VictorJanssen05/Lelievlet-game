@@ -50,6 +50,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Tests voor samen zeilen draaien op GitHub weer allemaal (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's, tests bij `WP-8.1`
+- **Wat is er veranderd:**
+  - `test_net` was op GitHub steeds rood, omdat de echte serverlijst van GitHub tijdens de test binnenkwam en de proeflijst overschreef. `NetZoeker.haal_lijst` zet het ophalen in de test uit; in het spel verandert er niets.
+  - De vijf tests voor samen zeilen draaien nu altijd alle vijf. Eerst stopte het na de eerste rode, waardoor onder meer de sluistest nooit aan de beurt kwam.
+- **Gewijzigde bestanden:** `scripts/net/net_zoeker.gd`, `tests/test_net.gd`, `.github/workflows/tests.yml`
+- **Getest:** de vijf tests voor samen zeilen, op GitHub op deze branch.
+
+---
 ### 2026-12-23 — Echte mensen in de lelievlet, de Thor, de Avontuur en de RIB
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, eerste deel)

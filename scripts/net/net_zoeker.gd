@@ -19,6 +19,7 @@ var spellen := {}      # id -> {naam, adres, poort, spelers, max, versie, gezien
 var internet: Array[String] = []   # adressen (naam of IP) van servers op internet
 var _ip := {}          # adres -> IP ("" = nog niet opgezocht)
 var _zoek_id := {}     # adres -> nummer van de lopende DNS-opzoeking
+var haal_lijst := true              # uit in de tests: dan blijft de lijst zoals hij gezet is
 var _udp := PacketPeerUDP.new()
 var _volgende := 0
 
@@ -28,6 +29,8 @@ func _ready() -> void:
 	_udp.bind(0)
 	if FileAccess.file_exists(LIJST_BEWAARD):
 		zet_internet_lijst(FileAccess.get_file_as_string(LIJST_BEWAARD))
+	if not haal_lijst:
+		return
 	var http := HTTPRequest.new()
 	http.timeout = 8.0
 	add_child(http)
