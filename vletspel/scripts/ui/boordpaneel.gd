@@ -194,6 +194,10 @@ func _omgeving() -> void:
 		cams.append([i, main.CAM_MODES[i]])
 	_regel({"naam": "Camera", "soort": "keuze", "opties": cams, "uitleg": "Slepen met de muis = rondkijken, scrollen = dichterbij."},
 		func() -> int: return main.cam_mode, main._zet_cam)
+	var adres: String = main.net_spel.adres_tekst() if main.net_spel != null else ""
+	if adres != "":
+		_kop("Samen zeilen")
+		_lijst.add_child(InstelRegels.alinea(adres))
 
 
 ## Race in een eigen spel: de host stelt hem in.

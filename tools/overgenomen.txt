@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): aa77956 2026-12-23 Echte golven achter boten, en havenboten schommelen erop (#97)
+# Van het vletspel (main): df53f93 2026-12-23 Bordje met je eigen naam weg, namen spiegelen niet meer in het water (#93)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
