@@ -106,7 +106,7 @@ func _run() -> void:
 	# Gecombineerde module WSA-oefenen & Parkoersen -> 3D Bootonderdelen + 5 manoeuvres + parkoersen
 	_find("Leren").pressed.emit()
 	await _wait(2)
-	var parts_entry := _find("De boot")
+	var parts_entry := _find("De boot van dichtbij")
 	_assert(parts_entry != null and not parts_entry.disabled, "Leren toont de onderdelen van de boot")
 	parts_entry.pressed.emit()
 	await _wait(5)
@@ -115,16 +115,27 @@ func _run() -> void:
 	await _wait(5)
 	_find("Leren").pressed.emit()
 	await _wait(2)
-	_find("Sturen en wenden").pressed.emit()
+	SpelerProfiel.vergeet()
+	current_scene._open_leren()
 	await _wait(2)
-	var tack := _find("Overstag gaan")
-	_assert(tack != null and not tack.disabled, "WSA-lijst toont 'Overstag gaan' (speelbaar)")
-	_find("Terug").pressed.emit()
+	_assert(_find("WSA 1") != null and not _find("WSA 1").disabled and _find("WSA 2").disabled and _find("WSA 4").disabled, "je begint bij WSA 1, de rest zit nog op slot")
+	_find("WSA 1").pressed.emit()
 	await _wait(2)
-	_find("Veilig varen").pressed.emit()
+	_assert(_find("Overstag") != null and not _find("Overstag").disabled and _find("Examen WSA 1").disabled, "WSA 1: lessen open, examen pas na alle lessen")
+	_find("De boot").pressed.emit()      # alleen uitleg en vragen: gaat in het menu
 	await _wait(2)
-	var mob := _find("Man over boord")
-	_assert(mob != null and not mob.disabled, "M14 'Man over boord' is nu ook speelbaar in Manoeuvre-Lab")
+	var kaarten_les: LesKaarten = current_scene._kaarten
+	_assert(kaarten_les.is_open() and kaarten_les.wat == "uitleg", "les met vragen opent in het menu")
+	kaarten_les._begin_vragen()
+	kaarten_les.antwoord((int(kaarten_les._rij[0]["juist"]) + 1) % 2)
+	_assert(kaarten_les._rij.size() == 5, "een fout antwoord komt terug")
+	while not kaarten_les._rij.is_empty():
+		kaarten_les.antwoord(int(kaarten_les._rij[0]["juist"]))
+	kaarten_les._vragen_klaar()
+	_assert(kaarten_les.wat == "uitslag", "alle vragen goed: uitslag")
+	kaarten_les.terug.emit()
+	await _wait(2)
+	_assert(not kaarten_les.is_open() and _find("Overstag") != null, "daarna terug bij de lessen")
 	var all_ids := DemoAutopilot.list_manoeuvre_ids()
 	_assert(all_ids.size() == 21, "alle 21 manoeuvre-JSON's gevonden (%d/21)" % all_ids.size())
 	_find("Terug").pressed.emit()
@@ -194,11 +205,7 @@ func _run() -> void:
 
 	# Manoeuvre met Manoeuvre-Lab (M06) -> start scenes/academy/manoeuvre_lab.tscn
 	gs.wind_level = 3
-	_find("Leren").pressed.emit()
-	await _wait(2)
-	_find("Sturen en wenden").pressed.emit()
-	await _wait(2)
-	_find("Overstag gaan").pressed.emit()
+	gs.start(gs.Mode.MANOEUVRE_LAB, "M06")      # staat niet meer in het menu, maar moet blijven werken
 	await _wait(5)
 	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M06 start het Manoeuvre-Lab")
 	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M06", "GameState: modus WSA-oefenen, M06")
@@ -209,29 +216,30 @@ func _run() -> void:
 	await _wait(2)
 	await _menu_naar_hoofdmenu("het Manoeuvre-Lab")
 
-	# De rest van de lessen staat eronder en is allemaal te openen
-	_find("Leren").pressed.emit()
+	# Een zeilles van de diplomalijn: eerst uitleg, dan varen, en het Esc-menu brengt je terug bij de lessen
+	gs.start(gs.Mode.WSA, "W1-05", {"naam": "Overstag"})
+	await _wait(6)
+	var wsa: WsaMode = current_scene.wsa
+	_assert(wsa != null and wsa.stil() and wsa.kaarten.wat == "uitleg", "zeilles begint met uitleg, de boot ligt stil")
+	_assert(current_scene.world_builder.ai_boats.is_empty() and current_scene.eigen == null and current_scene.mode_banner == null, "geen andere boten, geen schade en geen opdrachtkaartje tijdens een les")
+	var plek: Vector3 = current_scene.phys.pos
+	await _wait(20)
+	_assert(current_scene.phys.pos.distance_to(plek) < 0.01, "tijdens de uitleg vaart de boot niet weg")
+	wsa.kaarten.begin.emit()
+	await _wait(60)
+	_assert(not wsa.stil() and wsa.loop.opdracht().t > 0.0 and current_scene.phys.pos.distance_to(plek) > 0.1, "daarna vaar je en telt de opdracht")
+	_assert(current_scene.wind_op_slot() != "", "de wind hoort bij de les")
+	wsa.begin(true)
+	await _wait(30)
+	_assert(wsa.voordoen and not bool(current_scene.input_state["free_helm"]) and wsa.loop.opdracht().t > 0.0, "Doe het voor: de computer stuurt")
+	wsa.naar_lessen()
+	await _wait(8)
+	_assert(current_scene.name == "MainMenu" and _find("Overstag") != null, "Andere les: terug bij de lessen van WSA 1")
+	current_scene._show_home()
 	await _wait(2)
-	var extra := MenuCatalog.extra_lessen()
-	_assert(extra.size() == DemoAutopilot.list_manoeuvre_ids().size() - MenuCatalog.MANOEUVRES.size(), "elke andere les staat onder Leren (%d)" % extra.size())
-	var te_zien := []
-	for g: Array in MenuCatalog.LES_KNOPPEN:
-		_assert(_find(g[1]) != null, "Leren heeft de knop '%s'" % g[1])
-		te_zien.append_array(MenuCatalog.lessen(g[0]).map(func(l: Dictionary) -> String: return l["id"]))
-	te_zien.sort()
-	_assert(te_zien == all_ids and all_ids.all(func(id: String) -> bool: return MenuCatalog.KORT.has(id)), "elke les zit onder precies één knop en heeft een korte naam")
-	_find("Terug").pressed.emit()
-	await _wait(2)
-
-	# Controleer dat het WSA-menu exact de 5 gekozen manoeuvres toont
-	_assert(MenuCatalog.MANOEUVRES.size() == 5, "WSA-menu bevat exact de 5 manoeuvres (overstag, gijp, hogerwal, lagerwal, MOB)")
 
 	# Andere manoeuvre (M11 Hogerwal: Sliplanding) -> start ook het Manoeuvre-Lab
-	_find("Leren").pressed.emit()
-	await _wait(2)
-	_find("Aanleggen").pressed.emit()
-	await _wait(2)
-	_find("Hogerwal: sliplanding").pressed.emit()
+	gs.start(gs.Mode.MANOEUVRE_LAB, "M11")
 	await _wait(5)
 	_assert(current_scene != null and current_scene.scene_file_path == "res://scenes/academy/manoeuvre_lab.tscn", "M11 opent het Manoeuvre-Lab")
 	_assert(gs.mode == gs.Mode.MANOEUVRE_LAB and gs.selection == "M11", "GameState: modus WSA-oefenen, M11")

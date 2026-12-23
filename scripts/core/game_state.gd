@@ -2,7 +2,7 @@ extends Node
 ## Autoload "GameState" (WP-1.1): onthoudt welke spelmodus gekozen is en wisselt tussen hoofdmenu en spel.
 ## Puur state + scènewissel, geen UI. Het hoofdmenu zet de modus, `main.gd` leest hem bij het starten.
 
-enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE, SAMEN }
+enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE, SAMEN, WSA }
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 const MENU_SCENE := "res://scenes/menus/main_menu.tscn"
@@ -14,6 +14,7 @@ const MODE_NAMES := {
 	Mode.PARKOERS: "Parkoers varen",
 	Mode.MANOEUVRE_LAB: "WSA-oefenen",
 	Mode.RACE: "Racen",
+	Mode.WSA: "Zeilles",           # diplomalijn WSA 1 tot en met 4, scripts/academy/wsa/
 	Mode.SAMEN: "Samen zeilen",   # multiplayer, scripts/net/ (WP-8.1)
 }
 
@@ -29,6 +30,8 @@ var wind_van: float = deg_to_rad(225.0)
 var scouts: int = 2
 ## Aantal computerboten in een wedstrijd (0 tot en met 4).
 var tegenstanders: int = 3
+## Hoofdmenu meteen openen bij de lessen van dit WSA-niveau (0 = gewoon het startscherm).
+var open_lessen := 0
 
 
 func _process(dt: float) -> void:
@@ -65,6 +68,12 @@ func open_boat_parts() -> void:
 	selection_info = {}
 	get_tree().paused = false
 	get_tree().change_scene_to_file(PARTS_SCENE)
+
+
+## Na een les: het menu bij de lessen van dat niveau.
+func naar_lessen(niveau: int) -> void:
+	open_lessen = niveau
+	back_to_menu()
 
 
 ## Terug naar het hoofdmenu (onderaan het Esc-menu).

@@ -8,7 +8,7 @@ extends CanvasLayer
 ## Plaatje bij een regel, naar het begin van de tekst.
 const ICONEN: Array[Array] = [["Verder", "verder"], ["Instellingen", "tandwiel"], ["Naar het hoofdmenu", "huis"], ["Spel verlaten", "huis"],
 	["Parkoers opnieuw", "opnieuw"], ["Ander parkoers", "route"], ["Parkoers kiezen", "route"], ["Parkoers stoppen", "zeilboot"], ["Wedstrijd stoppen", "zeilboot"],
-	["Race", "beker"], ["Bootnamen", "potlood"], ["Boordpaneel", "wind"], ["Nu jij", "zeilboot"], ["Uitleg", "boek"], ["Terug naar de uitleg", "boek"], ["", "opnieuw"]]
+	["Race", "beker"], ["Bootnamen", "potlood"], ["Boordpaneel", "wind"], ["Nu jij", "zeilboot"], ["Uitleg", "boek"], ["Andere les", "boek"], ["Terug naar de uitleg", "boek"], ["", "opnieuw"]]
 
 var instellingen: InstellingenUi
 var _bg: ColorRect
