@@ -24,16 +24,17 @@ const NZ := 3
 const EIGEN_BIN := "res://data/bootgolf_green.bin"    # bredere druk: de fysica van de vlet is hierop afgesteld
 const EIGEN_TAU := 2.0               # s, zie BoatWaves.PROFILE_TAU
 
-## Hoe hoog de golven zijn ten opzichte van de lineaire theorie: [vaart in m/s], [factor]. Een brede vlet geeft in het echt wat
-## minder dan de theorie voor een smalle romp (golfweerstand DSYHS tegen Michell). Een planerende RIB juist veel meer: de
-## theorie kent geen kuil achter de spiegel en geen opgeworpen water, en gaf hem maar een paar centimeter. Zijn factor is gekozen
-## op ongeveer 20 cm vlak achter de boot. Geldt voor het beeld (BoatWaves) en voor wat ANDERE boten voelen; niet voor
-## de eigen golven van de vlet.
+## Hoe hoog de golven zijn ten opzichte van de lineaire theorie: [vaart in m/s], [factor]. Niet gekozen maar uitgerekend met
+## tools/reken_golfhoogte.gd: de golven nemen precies de energie mee die de boot in zijn eigen fysica aan golfweerstand kwijt
+## is, en die energie gaat met het kwadraat van de hoogte. Verandert de weerstand of de druk van een boot, draai dat script dan
+## opnieuw. Onder de laagste vaart zijn golven te klein om te vergelijken; daar loopt de factor vlak door. De weerstand van de
+## RIB bevat ook opspattend water, dus zijn golven zijn hiermee eerder iets te hoog dan te laag.
+## Geldt voor het beeld (BoatWaves) en voor wat ANDERE boten voelen; niet voor de eigen golven van de vlet.
 const HOGER := {
-	"vlet": [[0.0], [0.8]],
-	"thor": [[0.0], [0.85]],          # deze twee zijn op hun golfweerstand geijkt met de bredere druk van EIGEN_BIN
-	"avontuur": [[0.0], [0.6]],
-	"rib": [[0.5, 2.0, 3.0, 4.0, 7.0, 11.0], [1.0, 1.5, 2.5, 4.0, 6.0, 8.0]],
+	"vlet": [[1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.5], [0.15, 0.34, 0.45, 0.71, 0.60, 0.75, 0.83, 0.91, 1.11]],
+	"thor": [[2.0, 2.5, 3.0, 3.3, 3.62], [0.63, 0.58, 0.69, 0.75, 0.76]],     # komt bovenop ThorPhysics.golf_deel
+	"avontuur": [[2.0, 2.5, 3.0], [0.51, 0.64, 0.61]],
+	"rib": [[0.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 11.0], [1.0, 2.39, 1.36, 1.38, 1.85, 2.47, 3.06, 3.69, 4.61, 5.90]],
 }
 
 
@@ -42,8 +43,8 @@ const BOEG := 0.13
 
 
 ## De druk zoals het beeld en andere boten hem krijgen. bronnen: [x, z, m³], van hek naar boeg.
-static func naar_buiten(soort: String, bronnen: Array, vaart: float) -> Array:
-	var f := hoger(soort, vaart)
+static func naar_buiten(soort: String, bronnen: Array, vaart: float, op_hoogte := true) -> Array:
+	var f := hoger(soort, vaart) if op_hoogte else 1.0
 	var som := 0.0
 	var uit := []
 	for b: Vector3 in bronnen:
