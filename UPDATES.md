@@ -55,6 +55,13 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Test van de schommelende havenboten hangt niet meer af van de computer (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Onderhoud (tests)
+- **Wat is er veranderd:** `test_deining` was op GitHub soms rood. De Thor in de test schoof per beeldje op, terwijl de golven in tijd rekenen; op een snelle computer voer hij dus veel te hard. Nu loopt hij op de klok van de golven. Aan het spel zelf is niets veranderd.
+- **Gewijzigde bestanden:** `tests/test_deining.gd`
+- **Getest:** de oude test nagebootst op 200 beeldjes per seconde: rood. De nieuwe is groen op 30, 60 en 200.
+
 ### 2026-12-23 — Achteruit wrikken gaat net zo hard als vooruit (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** Bugfix (varen)
