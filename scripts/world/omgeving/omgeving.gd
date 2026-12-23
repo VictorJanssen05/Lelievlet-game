@@ -148,7 +148,13 @@ func bouw_gebouwen() -> void:
 	stad.name = "Stad"
 	add_child(stad)
 	for t: Dictionary in d["delen"]:
+		if int(t["ver"]) == 1:
+			Iconen.verf(t)
 		_pand_mesh(stad, t, int(t["ver"]) == 0)
+	var iconen := Iconen.new()      # Erasmusbrug, Willemsbrug, De Hef, Euromast, Maastoren
+	iconen.name = "Iconen"
+	add_child(iconen)
+	iconen.bouw(gevel_mat)
 	await Laadscherm.adem()
 	bouw_kleine_werken()
 	await Laadscherm.adem()
