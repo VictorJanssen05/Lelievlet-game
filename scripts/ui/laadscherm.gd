@@ -10,17 +10,24 @@ static var _film_t := 0.0                       # s, waar het vorige laadscherm 
 var _film: VideoStreamPlayer = null
 
 static var nu: CanvasLayer = null      # het laadscherm dat nu open is
-static var _beeld_ms := 0               # wanneer het vorige beeld klaar was
+static var _hoofd := OS.get_main_thread_id()
+static var _beurt_ms := 0               # wanneer de bouwdraad voor het laatst op een beeld wachtte
+const BEURT := 8                        # ms, zo lang bouwt de draad door voordat hij wacht tot dat verwerkt is
+const HULP := 9                         # ms per beeld waarin de hoofddraad verwerkt wat de bouwdraad klaarzet
+var _slot := Mutex.new()                # _klaar, _tik en _taak komen ook van de bouwdraad
 var _klaar := 0
 var _totaal := 1
 var _tik := 0
+var _taak := ""
+var _rondes := 0                        # telt hoe vaak de hoofddraad dat gedaan heeft
+var _draad: Thread = null
+var _weg := false
 
 static var actief := DisplayServer.get_name() != "headless"
 
 
 func _ready() -> void:
 	nu = self
-	tree_exiting.connect(func() -> void: nu = null)
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var vlak := ColorRect.new()
@@ -44,6 +51,7 @@ func _ready() -> void:
 	kolom.add_child(titel)
 	_balk.custom_minimum_size.y = 10
 	_balk.show_percentage = false
+	_balk.step = 0.001
 	for stijl in ["background", "fill"]:
 		var vorm := StyleBoxFlat.new()
 		vorm.bg_color = Color("#263e50") if stijl == "background" else Color("#ffad5c")
@@ -96,34 +104,128 @@ func _zet_film(vlak: Control) -> void:
 	schaduw.anchor_top = 0.55
 
 
+## Het laadscherm dat al open is, of een nieuw. Tussen twee scènes blijft het hangen, dan loopt de film gewoon door.
+static func open(ouder: Node) -> CanvasLayer:
+	if nu == null:
+		ouder.add_child(new())
+	return nu
+
+
+## Naar een andere scène, met het laadscherm ervoor terwijl die van schijf komt. De nieuwe scène sluit het laadscherm.
+static func naar(boom: SceneTree, scene: String, taak: String, totaal: int) -> void:
+	if not actief:
+		boom.change_scene_to_file(scene)
+		return
+	var scherm := open(boom.root)
+	if boom.current_scene != null:      # wat er nog achter hangt, doet niets meer
+		boom.root.gui_release_focus()
+		boom.current_scene.process_mode = Node.PROCESS_MODE_DISABLED
+	await scherm.stap(0, totaal, taak)
+	ResourceLoader.load_threaded_request(scene)
+	while ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await boom.process_frame
+	boom.change_scene_to_packed(ResourceLoader.load_threaded_get(scene))
+
+
+func sluit() -> void:
+	hide()
+	queue_free()
+
+
+func _exit_tree() -> void:
+	nu = null
+	_weg = true
+	if _draad != null:      # het spel wordt gesloten tijdens het laden
+		_draad.wait_to_finish()
+
+
+## De balk schuift rustig naar waar het bouwen is.
+func _process(dt: float) -> void:
+	_help_draad()
+	_slot.lock()
+	var doel := minf(_klaar + 1.0 - pow(0.9, _tik), _totaal)
+	var taak := _taak
+	_slot.unlock()
+	_balk.max_value = _totaal
+	_balk.value = maxf(_balk.value, lerpf(_balk.value, doel, 1.0 - exp(-6.0 * dt)))
+	_tekst.text = "%s   ·   %d%%" % [taak, floori(100.0 * _balk.value / _totaal)]
+
+
+## De bouwdraad mag niet zelf bij de videokaart: vormen en plaatjes gaan in een rij die de hoofddraad afwerkt. Vaker dan één
+## keer per beeld, want op sommige antwoorden (de punten van een vorm) staat de bouwdraad te wachten.
+func _help_draad() -> void:
+	var eind := Time.get_ticks_msec() + HULP
+	while _draad != null and _draad.is_alive() and Time.get_ticks_msec() < eind:
+		RenderingServer.force_sync()
+		_rondes += 1
+		OS.delay_usec(100)
+
+
+static func op_hoofddraad() -> bool:
+	return OS.get_thread_caller_id() == _hoofd
+
+
 func stap(klaar: int, totaal: int, taak: String) -> void:
+	_slot.lock()
+	if totaal != _totaal and op_hoofddraad():
+		_balk.max_value = totaal
+		_balk.value = 0.0
 	_klaar = klaar
 	_totaal = totaal
 	_tik = 0
-	_balk.step = 0.001
-	_balk.max_value = totaal
-	_balk.value = klaar
-	_tekst.text = "%s   ·   %d%%" % [taak, roundi(100.0 * klaar / totaal)]
+	_taak = taak
+	_slot.unlock()
+	if not op_hoofddraad():
+		rust()
+		return
 	# Ook vanuit _ready kan het eerste process_frame nog vóór het tekenen vallen.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_beeld_ms = Time.get_ticks_msec()
 
 
-## Tussendoor even een beeld tekenen tijdens een lange bouwstap, zodat het venster blijft reageren en de balk doorloopt.
-## Zonder laadscherm (tests, server) gaat het bouwen gewoon in één keer door.
+## Bouw iets op een eigen draad, zodat het laadscherm vloeiend doorloopt. werk mag niets aanraken wat al in de scèneboom
+## hangt: hang wat je bouwt er pas daarna in. Zonder laadscherm (tests, server) gebeurt alles gewoon hier.
+static func op_draad(werk: Callable) -> void:
+	if nu == null or not actief or not op_hoofddraad():
+		await werk.call()
+		return
+	var scherm := nu
+	var draad := Thread.new()
+	scherm._draad = draad
+	draad.start(werk)
+	while draad.is_alive():
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	scherm._draad = null
+	draad.wait_to_finish()
+
+
+## Op de bouwdraad: geef de videokaart de kans om te verwerken wat er tot nu toe gebouwd is. Anders komt alles in één keer
+## en staat het beeld alsnog stil. Zet dit in lange lussen; op de hoofddraad doet het niets.
+static func rust(taak := "") -> void:
+	var scherm := nu
+	if scherm == null or not actief or op_hoofddraad():
+		return
+	scherm._slot.lock()
+	scherm._tik += 1
+	if taak != "":
+		scherm._taak = taak
+	scherm._slot.unlock()
+	if Time.get_ticks_msec() - _beurt_ms < BEURT:
+		return
+	var r: int = scherm._rondes
+	while scherm._rondes == r and not scherm._weg:
+		OS.delay_usec(100)
+	_beurt_ms = Time.get_ticks_msec()
+
+
+## Tussen twee bouwstappen. Op de bouwdraad hetzelfde als rust(), op de hoofddraad wachten we op het volgende beeld.
 static func adem(taak := "") -> void:
-	if nu == null or not is_instance_valid(nu) or not actief:
+	if nu == null or not actief:
+		return
+	if not op_hoofddraad():
+		rust(taak)
 		return
 	nu._tik += 1
-	if Time.get_ticks_msec() - _beeld_ms < 40:
-		return
-	nu._vooruit(taak)
+	if taak != "":
+		nu._taak = taak
 	await (Engine.get_main_loop() as SceneTree).process_frame
-	_beeld_ms = Time.get_ticks_msec()
-
-
-func _vooruit(taak: String) -> void:
-	_balk.value = _klaar + 1.0 - pow(0.9, _tik)      # kruipt naar de volgende stap toe, er nooit voorbij
-	var naam := taak if taak != "" else _tekst.text.get_slice("   ·", 0)
-	_tekst.text = "%s   ·   %d%%" % [naam, floori(100.0 * _balk.value / _totaal)]

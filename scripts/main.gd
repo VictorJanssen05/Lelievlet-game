@@ -115,6 +115,7 @@ const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KE
 
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+const Opwarmen := preload("res://scripts/ui/opwarmen.gd")
 
 
 func _ready() -> void:
@@ -126,8 +127,7 @@ func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_DISABLED      # niets beweegt tot alles er staat
 		get_viewport().disable_3d = true               # en teken achter het laadscherm geen half gebouwde wereld
 		GolfSporen.laad_vast()
-		laden = Laadscherm.new()
-		add_child(laden)
+		laden = Laadscherm.open(self)
 		na_grond = laden.stap.bind(3, 7, "Oevers en haven opbouwen")
 		await laden.stap(0, 7, "Vaargebied laden")
 	# 1. Core data, environment & 3D VLM+FSI+Hydro physics
@@ -137,25 +137,11 @@ func _ready() -> void:
 		Vloot.samen = net.mijn_id
 		Vloot.passen = net.passen
 	env = EnvState.new()
-	lake = LakeData.new()
-	lake.load_from_file("res://data/plas.json")
-
-	model = ModelData.new()
-	model.load_from_file("res://data/lelievlet.json")
-
-	env.amp_scale_cb = Callable(lake, "amp_scale")
-	env.shelter_cb = Callable(lake, "shelter_at")
-	env.fetch_cb = Callable(lake, "fetch_at")
-	env.golf_map_cb = Callable(lake, "update_golfgroei")
-	env.golf_at_cb = Callable(lake, "golf_at")
-	lake.rebuild_fetch(env.wind_base_from)
-	env.rebuild_waves()
+	await Laadscherm.op_draad(_laad_plas)
 
 	if laden != null:
 		await laden.stap(1, 7, "Schip en water voorbereiden")
-	phys = BoatPhysics.new()
-	phys.load_config("res://data/vlet_physics.json")
-	phys.init_geometry(model)
+	await Laadscherm.op_draad(_laad_fysica)
 	if net == null and ("--phys4" in OS.get_cmdline_user_args() or "--phys4" in OS.get_cmdline_args()):
 		phys4 = BoatPhysics4.new()
 		print("Physics: 4-DOF (scripts/physics4/)")
@@ -260,17 +246,21 @@ func _ready() -> void:
 	add_child(camera)
 
 	# 3. Boat builder (player uses live FSI cloth sails + 3D pressure heatmap!), Water, World, Effects, Audio
-	boat_builder = BoatBuilder.new(model, sun_dir)
-	water_sys = WaterSystem.new()
-	water_sys.setup(env, lake, sun_dir, sun_col)
+	await Laadscherm.op_draad(func() -> void:
+		boat_builder = BoatBuilder.new(model, sun_dir)
+		water_sys = WaterSystem.new()
+		water_sys.setup(env, lake, sun_dir, sun_col))
 	water_sys.volg_zon(sun)
 	add_child(water_sys)
+	if laden != null:      # nog geen spiegeling tekenen van een half gebouwde wereld
+		water_sys.refl_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 	if laden != null:
 		await laden.stap(2, 7, "Landschap opbouwen")
 	world_builder = WorldBuilder.new()
-	await world_builder.build_all(env, lake, boat_builder, false, na_grond)
-	add_child(world_builder)
+	await Laadscherm.op_draad(func() -> void:
+		await world_builder.build_all(env, lake, boat_builder, false, na_grond))
+	await Opwarmen.hang(self, world_builder)
 
 	if laden != null:
 		await laden.stap(4, 7, "Vlet optuigen")
@@ -278,9 +268,22 @@ func _ready() -> void:
 	boot_opts.merge(Vloot.opties(Vloot.gekozen()), true)
 	if net != null:
 		boot_opts.merge(NetSpel.eigen_opties(net))
-	player_boat = boat_builder.build_lelievlet(boot_opts)
 	hull_in = HullInterior.new()
-	if hull_in.build(phys.hydro.vol):
+	var binnen := [false]
+	await Laadscherm.op_draad(func() -> void:
+		player_boat = boat_builder.build_lelievlet(boot_opts)
+		Laadscherm.rust()
+		binnen[0] = hull_in.build(phys.hydro.vol)
+		Laadscherm.rust()
+		SchadeVel.lees_vast(player_boat["group"])
+		# wat straks op de hoofddraad nodig is alvast uitrekenen; elk van deze onthoudt zijn uitkomst
+		Laadscherm.rust()
+		BootWissel.masker(BootType.SCHOUW)
+		Laadscherm.rust()
+		if net == null:
+			CourseEditorMap.bereid_voor(lake)
+			AvontuurVorm.haal())
+	if binnen[0]:
 		add_child(hull_in.make_bilge_node())
 	else:
 		hull_in = null
@@ -289,9 +292,8 @@ func _ready() -> void:
 	water_sys.set_thor(ThorBuilder.masker())
 	if laden != null:
 		await laden.stap(5, 7, "Bemanning en bediening laden")
-	SchadeVel.lees_vast(player_boat["group"])
 	player_boat["group"].name = "PlayerLelievlet"
-	add_child(player_boat["group"])
+	await Opwarmen.hang(self, player_boat["group"])
 	_boot_spiegel(player_boat["group"])
 	# Niet door de kade, de steigers of de afgemeerde boten van Maasgroep 18 heen zeilen
 	phys.static_obstacles = world_builder.site.obstacles()
@@ -311,7 +313,9 @@ func _ready() -> void:
 	# 4. HUD & wiring
 	hud = HudController.new()
 	add_child(hud)
+	await Laadscherm.adem()
 	hud.build_ui(env, lake, phys, model)
+	await Laadscherm.adem()
 	hud.slider_rudder_changed.connect(func(val: float, active: bool):
 		input_state["touch_rudder"] = active
 		input_state["touch_rudder_val"] = val
@@ -321,6 +325,7 @@ func _ready() -> void:
 	paneel = Boordpaneel.new()      # Tab: wind, trim en uitleg voor deze tocht
 	paneel.setup(self)
 	add_child(paneel)
+	await Laadscherm.adem()
 	ontwikkel = OntwikkelPaneel.new()      # alleen te zien als de ontwikkelmodus aanstaat
 	ontwikkel.setup(self)
 	add_child(ontwikkel)
@@ -328,6 +333,7 @@ func _ready() -> void:
 	klein_spul = KleinSpul.new()
 	add_child(klein_spul)
 	klein_spul.erbij(world_builder)
+	await Laadscherm.adem()
 	var inham := world_builder.site.to_world((Terrein.INHAM.z + Terrein.INHAM.w) * 0.5 + MaasgroepSite.SCHETS_A, (Terrein.INHAM.x + Terrein.INHAM.y) * 0.5)
 	water_sys.kijk_naar_water(PackedVector2Array([inham]))
 	while laden != null and not GolfSporen.laad_klaar():
@@ -345,7 +351,7 @@ func _ready() -> void:
 	if game_state != null:          # gekozen in het scherm vóór het uitvaren
 		input_state["crew_count"] = game_state.scouts
 		if net == null:
-			_set_wind_van(game_state.wind_van)
+			await Laadscherm.op_draad(func() -> void: _set_wind_van(game_state.wind_van))
 	_set_wind(game_state.wind_level if game_state != null else 2)
 	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS and net == null:
 		mode_banner = ModeBanner.new()
@@ -359,8 +365,12 @@ func _ready() -> void:
 	if world_builder.site != null:
 		haven = VlootHaven.new()
 		haven.name = "VlootHaven"
-		add_child(haven)
-		await haven.setup(self, world_builder.site, boat_builder)
+		if net == null:
+			await Laadscherm.op_draad(func() -> void:
+				await haven.setup(self, world_builder.site, boat_builder))
+		await Opwarmen.hang(self, haven)
+		if net != null:
+			await haven.setup(self, world_builder.site, boat_builder)
 		klein_spul.volg(haven)
 		haven.zet_obstakels()
 		walker.haven = haven
@@ -368,6 +378,7 @@ func _ready() -> void:
 		walker.vletten = VletDek.new()
 		walker.vletten.setup(self)
 		walker.start_on_jetty()   # you start on the jetty, the boat moored alongside
+		await Laadscherm.adem()
 		tender = TenderMode.new()
 		add_child(tender)
 		tender.setup(self)
@@ -387,13 +398,14 @@ func _ready() -> void:
 			thor.queue_free()
 			thor = null
 		if phys4 == null:
+			await Laadscherm.adem()
 			helling = HellingMode.new()
 			add_child(helling)
 			helling.setup(self)
 			walker.helling = helling
 			klus = KlusMode.new()
 			add_child(klus)
-			klus.setup(self)
+			await klus.setup(self)
 		await Laadscherm.adem()
 		hud.welkom()
 	if klus == null and net == null:      # parkoers en wedstrijd: dezelfde vlet, met zijn schade
@@ -410,6 +422,7 @@ func _ready() -> void:
 		course_mode = CourseMode.new()
 		add_child(course_mode)
 		course_mode.setup(self)
+		await Laadscherm.adem()
 		vaarregels = Vaarregels.new()
 		add_child(vaarregels)
 		vaarregels.setup(self)
@@ -435,14 +448,44 @@ func _ready() -> void:
 	force_centres = ForceCentreOverlay.new()
 	add_child(force_centres)
 	if laden != null:
-		get_viewport().disable_3d = false
 		await laden.stap(6, 7, "Eerste beeld opbouwen")
+		_process(1.0 / 60.0)      # zet de camera en de boten op hun plek
+		var vp := get_viewport()
+		var schaal := vp.scaling_3d_scale
+		vp.scaling_3d_scale = 0.25      # niemand ziet dit beeld, dus klein tekenen
+		var spiegel := [false]
+		await Opwarmen.teken_eerst(self, func() -> void:
+			if vp.disable_3d:
+				vp.disable_3d = false
+			elif not spiegel[0]:      # de spiegeling pas een beeld later, dan is de eerste hap kleiner
+				spiegel[0] = true
+				water_sys._pas_beeld_toe())
+		vp.scaling_3d_scale = schaal
 		await laden.stap(7, 7, "Klaar")
-		laden.hide()
-		laden.queue_free()
+		laden.sluit()
 		process_mode = Node.PROCESS_MODE_INHERIT
 		set_process(true)
 		set_process_unhandled_input(true)
+
+
+func _laad_plas() -> void:
+	lake = LakeData.new()
+	lake.load_from_file("res://data/plas.json")
+	model = ModelData.new()
+	model.load_from_file("res://data/lelievlet.json")
+	env.amp_scale_cb = Callable(lake, "amp_scale")
+	env.shelter_cb = Callable(lake, "shelter_at")
+	env.fetch_cb = Callable(lake, "fetch_at")
+	env.golf_map_cb = Callable(lake, "update_golfgroei")
+	env.golf_at_cb = Callable(lake, "golf_at")
+	lake.rebuild_fetch(env.wind_base_from)
+	env.rebuild_waves()
+
+
+func _laad_fysica() -> void:
+	phys = BoatPhysics.new()
+	phys.load_config("res://data/vlet_physics.json")
+	phys.init_geometry(model)
 
 
 func _reset_boat() -> void:

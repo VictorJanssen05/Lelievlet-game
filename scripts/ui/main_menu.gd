@@ -16,6 +16,7 @@ var _terug_naar: Callable      # waar "Terug" heen gaat
 
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+const Opwarmen := preload("res://scripts/ui/opwarmen.gd")
 var _traag := 0
 var _gemeten := ""      # boodschap na het meten van de computer
 var _stil := false
@@ -42,13 +43,16 @@ func _ready() -> void:
 	_build_background()
 	var laden: Laadscherm
 	if Laadscherm.actief:
-		laden = Laadscherm.new()
-		add_child(laden)
+		laden = Laadscherm.open(self)
 		await laden.stap(1, 10, "Lelievlet voorbereiden")
 		_vaart = MenuVaart.new()
 		_view.add_child(_vaart)
 		await _vaart.bouw(laden)
 		# Laat de shaders en de waterbuffers hun eerste beelden maken vóór de knoppen verschijnen.
+		_vaart.advance(FRAME_TIME)
+		await Opwarmen.teken_eerst(_vaart, func() -> void:
+			_vaart.schedule_water(true)
+			_view.render_target_update_mode = SubViewport.UPDATE_ONCE)
 		var traag := true
 		for i in 3:
 			var begin := Time.get_ticks_msec()
@@ -96,8 +100,7 @@ func _ready() -> void:
 	if laden != null:
 		_home.hide()
 		await laden.stap(10, 10, "Klaar")
-		laden.hide()
-		laden.queue_free()
+		laden.sluit()
 		_home.show()
 	set_process(true)
 	set_process_unhandled_input(true)
@@ -116,8 +119,7 @@ var _mijn: MijnVlet
 ## Mijn Vlet: je eigen boot aan de steiger, met zijn paspoort.
 func open_mijn_vlet() -> void:
 	if _vaart != null and not _vaart.ligt:
-		var laden := Laadscherm.new()
-		add_child(laden)
+		var laden := Laadscherm.open(self)
 		await laden.stap(1, 3, "Je vlet aan de steiger leggen")
 		_vaart.aan_steiger(true)
 		for i in 2:
@@ -127,7 +129,7 @@ func open_mijn_vlet() -> void:
 			await laden.stap(2 + i, 3, "Je vlet aan de steiger leggen")
 		_frame.modulate.a = 1.0
 		_stil = false
-		laden.queue_free()
+		laden.sluit()
 	_home.visible = false
 	_mijn = MijnVlet.new()
 	add_child(_mijn)

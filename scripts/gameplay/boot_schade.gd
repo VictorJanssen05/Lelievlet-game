@@ -8,6 +8,7 @@ extends Node
 ## Wat een botsing aanricht, staat in SchadeSysteem. Een boot waar je aan kunt klussen (in de loods) krijgt losse plekken met
 ## een raster; alle andere boten één vel (SchadeVel).
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 const PAD := "user://bootschade.json"
 const V_MIN := 0.55               # m/s loodrecht: zachter aanleggen geeft geen schade
 const V_HARD := 2.2
@@ -56,8 +57,10 @@ func setup(m: Node) -> void:
 	_ouder = main.player_boat["group"]
 	_vel(_ouder)
 	_neem_romp(main.haven.mijn if main.haven != null else Vloot.gekozen())
+	await Laadscherm.adem()
 	_laad()
 	_oude_vlet()
+	await Laadscherm.adem()
 	_oud_hout()
 	_wissel(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	main.phys.impact.connect(_klap)

@@ -4,6 +4,7 @@ extends Node
 
 enum Mode { VRIJ_VAREN, PARKOERS, MANOEUVRE_LAB, RACE, SAMEN }
 
+const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 const MENU_SCENE := "res://scenes/menus/main_menu.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
 const LAB_SCENE := "res://scenes/academy/manoeuvre_lab.tscn"
@@ -51,7 +52,10 @@ func start(new_mode: Mode, sel: String = "", info: Dictionary = {}) -> void:
 	selection_info = info
 	get_tree().paused = false
 	var target := LAB_SCENE if (new_mode == Mode.MANOEUVRE_LAB and DemoAutopilot.has_manoeuvre(sel)) else GAME_SCENE
-	get_tree().change_scene_to_file(target)
+	if target == GAME_SCENE:
+		Laadscherm.naar(get_tree(), target, "Vaargebied laden", 7)
+	else:
+		get_tree().change_scene_to_file(target)
 
 
 ## Opent de interactieve 3D Bootonderdelen-module per WSA-niveau.
@@ -67,4 +71,4 @@ func open_boat_parts() -> void:
 func back_to_menu() -> void:
 	SpelerProfiel.sluit()
 	get_tree().paused = false
-	get_tree().change_scene_to_file(MENU_SCENE)
+	Laadscherm.naar(get_tree(), MENU_SCENE, "Hoofdmenu laden", 10)

@@ -315,13 +315,9 @@ static func _size(path: String) -> int:
 
 
 func _start_game() -> void:
-	if Laadscherm.actief:
-		var laden := Laadscherm.new()
-		add_child(laden)
-		await laden.stap(0, 10, "Hoofdmenu laden")
 	var tree := get_tree()
 	var own_scene := scene_file_path   # de opstarter zelf; elke andere scène (menu of spel) = gestart
-	tree.change_scene_to_file(GAME_SCENE)
+	Laadscherm.naar(tree, GAME_SCENE, "Hoofdmenu laden", 10)
 	# draait het spel na een paar seconden echt? Dan is deze versie goed en mag de vlag weg
 	tree.create_timer(5.0).timeout.connect(func() -> void:
 		if tree.current_scene != null and tree.current_scene.scene_file_path != own_scene and FileAccess.file_exists(PENDING):

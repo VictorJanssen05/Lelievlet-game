@@ -50,6 +50,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Laadscherm loopt soepel door (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (laadscherm)
+- **Wat is er veranderd:**
+  - De film en de balk stonden bij elke laadstap stil. Het bouwen van het menu en de plas gebeurt nu op een eigen draad, zodat het beeld doorloopt.
+  - Het laadscherm staat er meteen na de klik en blijft staan tot alles klaar is, ook bij de overgang van menu naar plas en terug.
+  - De eerste keer tekenen, waarvoor de videokaart alles klaarmaakt, gaat achter het laadscherm in kleine stukjes.
+- **Gewijzigde bestanden:** `scripts/ui/laadscherm.gd`, `scripts/ui/opwarmen.gd` (nieuw), `scripts/main.gd`, `scripts/ui/menu_vaart.gd`, `scripts/ui/main_menu.gd`, `scripts/core/game_state.gd`, `scripts/launcher/launcher.gd`, `scripts/gameplay/klus_mode.gd`, `scripts/gameplay/boot_schade.gd`, `scripts/ui/course_editor_map.gd`, `tests/test_opstarten.gd`
+- **Getest:** 33 tests die het spel laden, allemaal groen. Langste stilstand bij het bouwen zonder beeld gemeten: van 1,6 seconde naar minder dan 0,1. Ook met beeld geladen, maar alleen zonder videokaart. Daar duurt het eerste 3D-beeld nog seconden; op een echte videokaart is het nog niet gezien.
+- **Let op voor teamgenoten:**
+  - Zwaar bouwwerk bij het laden hoort in `Laadscherm.op_draad(...)`. Daarbinnen mag je niets aanraken wat al in de scèneboom hangt; hang het er daarna in met `Opwarmen.hang(...)`. Zet in lange lussen `Laadscherm.rust()`.
+  - Kleine stappen op de hoofddraad: zet er `await Laadscherm.adem()` tussen. `test_opstarten` wordt rood als het scherm langer dan een halve seconde stilstaat.
+
+---
 ### 2026-12-23 — Tests voor samen zeilen draaien op GitHub weer allemaal (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's, tests bij `WP-8.1`
