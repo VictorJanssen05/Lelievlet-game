@@ -135,6 +135,33 @@ func launch_from_shed() -> void:
 	_flash("De RIB ligt in het haventje naast het hoofdgebouw. Loop erheen en stap in met Enter.")
 
 
+## Terug naar de box (R vasthouden of het menu): de RIB ligt weer in het haventje, met jou erin.
+func naar_box() -> void:
+	throttle_cmd = 0.0
+	steer_cmd = 0.0
+	if net != null:
+		net.vraag_reset()
+		_flash("De RIB ligt weer in het haventje")
+		return
+	var site := _site()
+	var l := site.rib_launch()
+	var p: Vector2 = l["p"]
+	var hdg := float(l["hdg"])
+	# staat er een vlet op de kar of ligt je vlet daar, dan ervoor op het water
+	var vol: bool = main.helling != null and main.helling.in_gebruik() or p.distance_to(Vector2(main.phys.pos.x, main.phys.pos.z)) < 5.0
+	if vol:
+		p = _find_spot(Vector3(p.x, 0.0, p.y))
+		hdg = _out_heading(p)
+	rib.reset_state(p.x, p.y, hdg, 0.0)
+	rib.trim = 0.4
+	trim_cmd = 0.4
+	_cap_t = 0.0
+	wheelie_t = 0.0
+	feel.reset(main.camera)
+	main.cam_yaw = yaw() + PI
+	_flash("Het haventje is bezet: de RIB ligt er vlak voor" if vol else "De RIB ligt weer in het haventje")
+
+
 ## RIB weer uit het water halen (de motor hangt dan weer op de bok).
 func retrieve() -> void:
 	if not active or driving:
