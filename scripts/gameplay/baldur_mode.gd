@@ -6,8 +6,9 @@ extends Node
 ## W/S gashendel (blijft staan) · Q neutraal · A/D stuurwiel · E motor · L lijnen · 9 vlet slepen · C camera · Enter uitstappen
 ## bij de kant. De motor start bij het instappen; geef je gas terwijl hij vastligt, dan gaan de lijnen los.
 ##
-## Slepen (Sleep, SleepBeeld): je eigen vlet, met de lijn om de beting. Alleen als je in je eentje vaart.
-## Samen zeilen: wie stuurt rekent de Baldur uit, net als bij de Avontuur; de server geeft hem door aan de anderen.
+## Slepen (Sleep, SleepBeeld): je eigen vlet, met de lijn om de beting. Samen zeilen: anderen kunnen vanuit hun vlet ook aanhaken.
+## Samen zeilen: wie stuurt rekent de Baldur uit, net als bij de Avontuur; de server geeft hem door aan de anderen. De server rekent
+## de vletten in de sleep uit; wat de lijn aan de Baldur trekt, rekent wie stuurt (_sleep_net).
 
 const LEVER_RATE := 0.8
 const WHEEL_RATE := 1.8
@@ -63,8 +64,7 @@ func setup(m: Node) -> bool:
 			_obst_i = i
 	_thuis = Vector3(p.x, PI * 0.5 - node.rotation.y, p.z)
 	_leg(_thuis)
-	sleep.beting = BaldurBuilder.beting()
-	sleep.hek_x = (BaldurData.plek(BaldurPhysics.KLEM.x, BaldurPhysics.KLEM.y, BaldurPhysics.KLEM.z)).x - 0.45      # achterkant van de motor
+	sleep = BaldurBuilder.sleep(net != null)
 	var crew: Array = main.player_boat["parts"]["crew"]
 	driver = Sailor.new((crew[0]["node"] as Sailor).look if crew.size() > 0 else {})
 	driver.word_mens()
@@ -234,7 +234,7 @@ func _wal() -> Vector2:
 
 ## Terug naar de box (R vasthouden of het menu): vast op zijn eigen plek, met jou erin.
 func naar_box() -> void:
-	if aangehaakt():
+	if net == null and aangehaakt():
 		_haak_los()
 	var liep := ship.running
 	_leg(_thuis)
@@ -253,7 +253,7 @@ func naar_box() -> void:
 func handle_key(ev: InputEventKey) -> bool:
 	var code := Toetsen.code(ev)
 	if not driving:
-		if code == KEY_9 and aangehaakt():      # vanuit de vlet of vanaf de kant
+		if code == KEY_9 and (aangehaakt() or net != null and main.in_vlet() and main.walker.moor == null and kan_aanhaken()):      # vanuit de vlet of vanaf de kant
 			_haak_wissel()
 			return true
 		if code != KEY_ENTER or not _kan_instappen():
@@ -318,15 +318,30 @@ func _stuur(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ slepen
+## De lijnen achter de Baldur, van voor naar achter: [{id, lang, f}]
+func lijnen() -> Array:
+	return net.lijnen_baldur() if net != null else sleep.links
+
+
+## Hangt je eigen vlet achter de Baldur?
 func aangehaakt() -> bool:
-	return sleep.plek("vlet") >= 0
+	return net.in_sleep_baldur(net.mijn_id) >= 0 if net != null else sleep.plek("vlet") >= 0
 
 
+func _vlet_xf(id: Variant) -> Transform3D:
+	if net != null and int(id) != net.mijn_id and main.net_spel.vloot.has(int(id)):
+		return (main.net_spel.vloot[int(id)]["groep"] as Node3D).transform
+	return main.phys.get_boat_transform()
+
+
+## Ligt je vlet dicht genoeg bij de beting, of bij de achterste vlet? (Samen zeilen: de server controleert ook de vaart.)
 func kan_aanhaken() -> bool:
-	if net != null or moored or aangehaakt() or main.walker.moor != null or (main.thor != null and main.thor.aangehaakt()) \
-			or (main.helling != null and main.helling.droog):
+	var l := lijnen()
+	if moored or aangehaakt() or (main.thor != null and main.thor.aangehaakt()) or (main.helling != null and main.helling.droog) \
+			or l.size() >= sleep.hoogstens or (net != null and _wie == 0):
 		return false
-	return Sleep.kan(ship.get_transform() * sleep.beting, main.phys.get_boat_transform() * Sleep.BOEG, Vector3.ZERO, Vector3.ZERO)
+	var punt := ship.get_transform() * sleep.beting if l.is_empty() else _vlet_xf(l[-1]["id"]) * Sleep.HEK
+	return Sleep.kan(punt, main.phys.get_boat_transform() * Sleep.BOEG, Vector3.ZERO, Vector3.ZERO)
 
 
 func _haak_los() -> void:
@@ -336,22 +351,48 @@ func _haak_los() -> void:
 
 
 func _haak_wissel() -> void:
-	if aangehaakt():
+	if net != null:
+		if aangehaakt() or (driving and not lijnen().is_empty()):
+			net.vraag_haak(false)
+			_flash("Sleep losgegooid")
+		elif kan_aanhaken():
+			main.walker.moor = null
+			_zeilen_neer()
+			net.vraag_haak(true)
+		else:
+			_flash("Je vlet ligt te ver weg: leg de Baldur er vlak voor")
+	elif aangehaakt():
 		_haak_los()
 		_flash("Sleep losgegooid")
-	elif net != null:
-		_flash("Slepen met de Baldur kan alleen als je in je eentje vaart. De Thor sleept wel")
-	elif main.walker.moor != null:
-		_flash("Je vlet ligt nog vast. Gooi hem eerst los, dan kan hij achter de Baldur")
 	elif not kan_aanhaken():
 		_flash("Je vlet ligt te ver weg: leg de Baldur er vlak voor")
 	elif not Sleep.kan(Vector3.ZERO, Vector3.ZERO, ship.vel * Vector3(1, 0, 1), main.phys.get_world_velocity() * Vector3(1, 0, 1)):
 		_flash("Vaar even hard als de vlet, dan kan de lijn over")
 	else:
 		sleep.haak("vlet", (ship.get_transform() * sleep.beting).distance_to(main.phys.get_boat_transform() * Sleep.BOEG))
-		main.input_state["main_hoist"] = 0.0
-		main.input_state["jib_hoist"] = 0.0
+		main.walker.moor = null
+		_zeilen_neer()
 		_flash("Je vlet hangt aan de beting. Geef rustig gas. %s = losgooien" % Toetsen.naam("losgooien"))
+
+
+func _zeilen_neer() -> void:
+	main.input_state["main_hoist"] = 0.0
+	main.input_state["jib_hoist"] = 0.0
+
+
+## Samen zeilen, aan het stuur: wat de eerste lijn aan de beting trekt.
+func _sleep_net() -> void:
+	var l := lijnen()
+	if l.is_empty() or moored:
+		return
+	if aangehaakt():
+		main.input_state["free_helm"] = true
+	var id := int(l[0]["id"])
+	var wie: Array = [main.phys.get_boat_transform(), main.phys.get_world_velocity()] if id == net.mijn_id else net.vlet_nu(id)
+	if wie.is_empty():
+		return
+	var r: Vector3 = (wie[0] as Transform3D) * Sleep.BOEG - ship.get_transform() * sleep.beting
+	ship.trek.append([sleep.beting, sleep.kracht(r, (wie[1] as Vector3) - ship.vel, float(l[0]["lang"]))])
 
 
 func _sleep_stap(dt: float) -> void:
@@ -371,17 +412,23 @@ func _sleep_stap(dt: float) -> void:
 		ship.trek.append([sleep.beting, f["thor"]])
 
 
+func _kracht_lijn(l: Dictionary) -> float:
+	return (l["f"] as Vector3).length() if net != null else float(l["f"])
+
+
 func _sleep_beeld() -> void:
-	if net != null:
-		return
 	var uit := []
-	for l: Dictionary in sleep.links:
-		uit.append({"van": node.transform, "thor": true, "beting": sleep.beting, "naar": main.phys.get_boat_transform(), "lang": l["lang"], "f": l["f"]})
+	var van := node.transform
+	for l: Dictionary in lijnen():
+		var naar := _vlet_xf(l["id"])
+		uit.append({"van": van, "thor": uit.is_empty(), "beting": sleep.beting, "naar": naar, "lang": l["lang"], "f": _kracht_lijn(l)})
+		van = naar
 	beeld.teken(uit, main.env, main.lake.peil(ship.pos.x, ship.pos.z, main.env.sim_time))
 	var toets := " (%s)" % Toetsen.naam("losgooien")
-	if driving and kan_aanhaken():
+	var in_vlet: bool = main.in_vlet()
+	if (driving or net != null and in_vlet and main.walker.moor == null) and kan_aanhaken():
 		beeld.bord("", [["Vlet aanhaken" + toets, _haak_wissel]])
-	elif main.in_vlet() and aangehaakt():
+	elif in_vlet and aangehaakt():
 		beeld.bord("Je hangt achter de Baldur.", [["Losgooien" + toets, _haak_wissel]])
 	else:
 		beeld.bord("", [])
@@ -394,6 +441,8 @@ func physics(dt: float) -> void:
 	ship.trek = []
 	if net == null:
 		_sleep_stap(dt)
+	elif driving:
+		_sleep_net()
 	if driving:
 		_stuur(dt)
 	elif moored or net != null:      # niemand aan boord: hij ligt vast, het schommelen doet BootDeining
@@ -562,8 +611,9 @@ func _toon_hud() -> void:
 	var gas := "neutraal" if absf(ship.lever) < BaldurPhysics.NEUTRAL else "%s %d%%" % ["vooruit" if ship.lever > 0.0 else "achteruit", roundi(absf(ship.lever) * 100.0)]
 	var stand := "ligt vast" if moored else "los van het water" if ship.airborne else "op de vinnen" if ship.planing else "vaart" if ship.speed > 0.5 else "ligt stil"
 	_info.text = "%s  ·  gas %s  ·  %s" % ["%d tpm" % (roundi(ship.rpm / 10.0) * 10) if ship.running else "motor uit", gas, stand]
-	if aangehaakt():
-		_info.text += "  ·  sleept je vlet, %.1f kN" % (float(sleep.links[0]["f"]) / 1000.0)
+	var l := lijnen()
+	if not l.is_empty():
+		_info.text += "  ·  sleept %s, %.1f kN" % ["%d vletten" % l.size() if l.size() > 1 else "je vlet" if aangehaakt() else "een vlet", _kracht_lijn(l[0]) / 1000.0]
 	if Pad.actief:
 		_hint.text = "%s/%s gas · linkerstick sturen · %s vasthouden: motor, lijnen, slepen · %s uitstappen bij de kant" % [Pad.TRIGGER_R, Pad.TRIGGER_L, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_X].map(Pad.naam)
 	else:

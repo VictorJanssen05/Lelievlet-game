@@ -64,10 +64,17 @@
   - Het gewicht is uitgerekend uit het model met 3 mm staal: 360 kg staal, 475 kg vaarklaar, 550 kg met stuurman.
   - Vol gas komt hij ongeveer 20 cm omhoog en vaart hij 42 km/u, vlak op de vinnen. Aangenomen: een motor van 25 pk en een gunstige schroef.
   - Zijn golven volgen uit zijn eigen weerstand (`tools/reken_golfhoogte.gd`): hoog bij het optrekken, laag op topsnelheid. Andere boten schommelen erop.
-  - Alleen varend sleept hij je vlet aan de beting (toets 9). Samen zeilen: iedereen kan hem varen en ziet hem, maar slepen kan daar nog niet.
+  - Hij sleept je vlet aan de beting (toets 9), ook bij samen zeilen. Daar kunnen anderen vanuit hun eigen vlet ook aanhaken, tot drie vletten achter elkaar. De lijn is daar rekbaarder dan in je eentje, omdat de server de vletten uitrekent en de stuurman de Baldur.
 - **Gewijzigde / nieuwe bestanden:** nieuw: `data/baldur.bin`, `tools/bron/Baldur.step.xz`, `tools/build_baldur.py`, `scripts/core/baldur_data.gd`, `scripts/physics/baldur_physics.gd`, `scripts/render/baldur_builder.gd`, `scripts/gameplay/baldur_mode.gd`, `tests/test_baldur.gd`. Gewijzigd: `scripts/main.gd`, `scripts/net/`, `golf_sporen.gd`, `sleep.gd`, `water_system.gd` en de twee watershaders, `maasgroep_site.gd`.
 - **Getest:** `test_baldur` (nieuw) en alle andere tests uit `tests/bouw.txt`, plus `test_rib`, `test_rib_golven`, `test_tender`, `test_kade`, `test_walker`, `test_opstarten`, `test_net`, `test_net_voet`, `test_net_thor`, `test_net_vlet` en `test_net_sluis` groen. Beelden uit het echte spel bekeken. **Niet** getest op een echte computer met de hand, en niet hoe snel het spel blijft.
 - **Let op voor teamgenoten:** `NetProtocol.VERSIE` is 13, dus server en spel moeten allebei nieuw zijn. Model veranderen? Draai `tools/build_baldur.py`, niet `data/baldur.bin` met de hand.
+
+### 2026-12-23 — Test van de schommelende havenboten hangt niet meer af van de computer (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Onderhoud (tests)
+- **Wat is er veranderd:** `test_deining` was op GitHub soms rood. De Thor in de test schoof per beeldje op, terwijl de golven in tijd rekenen; op een snelle computer voer hij dus veel te hard. Nu loopt hij op de klok van de golven. Aan het spel zelf is niets veranderd.
+- **Gewijzigde bestanden:** `tests/test_deining.gd`
+- **Getest:** de oude test nagebootst op 200 beeldjes per seconde: rood. De nieuwe is groen op 30, 60 en 200.
 
 ### 2026-12-23 — Achteruit wrikken gaat net zo hard als vooruit (Victor, met Claude)
 - **Door:** Victor (met Claude)

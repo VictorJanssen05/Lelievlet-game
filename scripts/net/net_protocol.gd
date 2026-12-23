@@ -303,6 +303,12 @@ static func pak_thor(stuurman: int, resets: int, marge: int, vast: bool, s: Dict
 	for n: String in THOR_KLEIN:
 		b.encode_s16(k, int(round(clampf(float(s[n]), -3.2, 3.2) * 10000.0)))
 		k += 2
+	_pak_lijnen(b, k, sleep, krachten)
+	return b
+
+
+## [aantal u8][per lijn: id s32, lengte u16 cm, kracht 3 x s16]
+static func _pak_lijnen(b: PackedByteArray, k: int, sleep: Sleep, krachten: Array) -> void:
 	b.encode_u8(k, sleep.links.size())
 	k += 1
 	for i in sleep.links.size():
@@ -312,7 +318,22 @@ static func pak_thor(stuurman: int, resets: int, marge: int, vast: bool, s: Dict
 		for a in 3:
 			b.encode_s16(k + 6 + a * 2, int(clampf(f[a], -32767.0, 32767.0)))
 		k += LIJN_BYTES
+
+
+static func pak_lijnen(sleep: Sleep, krachten: Array) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(1 + sleep.links.size() * LIJN_BYTES)
+	_pak_lijnen(b, 0, sleep, krachten)
 	return b
+
+
+## De lijnen vanaf o tot het eind van het bericht.
+static func _lees_lijnen(b: PackedByteArray, o: int) -> Array:
+	var uit := []
+	for k in range(o + 1, b.size(), LIJN_BYTES):
+		uit.append({"id": b.decode_s32(k), "lang": b.decode_u16(k + 4) / 100.0,
+			"f": Vector3(b.decode_s16(k + 6), b.decode_s16(k + 8), b.decode_s16(k + 10))})
+	return uit
 
 
 ## {} als het niet klopt. "lijnen": [{id, lang, f: Vector3}], van voor naar achter.
@@ -329,11 +350,7 @@ static func lees_thor(b: PackedByteArray, o: int) -> Dictionary:
 	for n: String in THOR_KLEIN:
 		s[n] = b.decode_s16(k) / 10000.0
 		k += 2
-	k += 1
-	while k < b.size():
-		s["lijnen"].append({"id": b.decode_s32(k), "lang": b.decode_u16(k + 4) / 100.0,
-			"f": Vector3(b.decode_s16(k + 6), b.decode_s16(k + 8), b.decode_s16(k + 10))})
-		k += LIJN_BYTES
+	s["lijnen"] = _lees_lijnen(b, k)
 	return s
 
 
@@ -463,7 +480,7 @@ static func pak_los_loper(id: int, l: Dictionary) -> PackedByteArray:
 	return b
 
 
-## [soort u8][tik u32][n][RIB's][n][lopers][wie heeft de kar s32][kar los u8][a d hoek f32][stuurman s32][Avontuur][stuurman s32][Baldur]
+## [soort u8][tik u32][n][RIB's][n][lopers][wie heeft de kar s32][kar los u8][a d hoek f32][stuurman s32][Avontuur][stuurman s32][Baldur][de sleep erachter]
 static func lees_los(b: PackedByteArray) -> Dictionary:
 	if b.size() < 6:
 		return {}
@@ -478,7 +495,8 @@ static func lees_los(b: PackedByteArray) -> Dictionary:
 		o += RIB_BYTES
 	n = b.decode_u8(o)
 	o += 1
-	if b.size() != o + n * LOPER_BYTES + 21 + AVONTUUR_BYTES + 4 + BALDUR_BYTES:
+	var sl := o + n * LOPER_BYTES + 21 + AVONTUUR_BYTES + 4 + BALDUR_BYTES
+	if b.size() <= sl or b.size() != sl + 1 + b.decode_u8(sl) * LIJN_BYTES:
 		return {}
 	for i in n:
 		var l := {"houding": HOUDINGEN[mini(b.decode_u8(o + 4), HOUDINGEN.size() - 1)], "resets": b.decode_u8(o + 5), "schip": b.decode_u8(o + 5)}
@@ -490,7 +508,7 @@ static func lees_los(b: PackedByteArray) -> Dictionary:
 	uit["avontuur"] = lees_avontuur(b, o + 21)
 	uit["avontuur"].merge({"stuurman": b.decode_s32(o + 17), "resets": 0})
 	uit["baldur"] = lees_baldur(b, o + 25 + AVONTUUR_BYTES)
-	uit["baldur"].merge({"stuurman": b.decode_s32(o + 21 + AVONTUUR_BYTES), "resets": 0})
+	uit["baldur"].merge({"stuurman": b.decode_s32(o + 21 + AVONTUUR_BYTES), "resets": 0, "lijnen": _lees_lijnen(b, sl)})
 	return uit
 
 

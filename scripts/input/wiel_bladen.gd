@@ -38,6 +38,8 @@ static func _zeilen(m: Node) -> Dictionary:
 		uit.append(_knop("sleep_los", "Sleep losgooien", KEY_9, "achter de Thor" if sleept else "achter de Baldur"))
 	elif m.net_spel != null and m.thor != null and m.walker.moor == null and m.thor.kan_aanhaken():
 		uit.append(_knop("sleep_vast", "Aanhaken", KEY_9, "achter de Thor"))
+	elif m.net_spel != null and m.baldur != null and m.walker.moor == null and m.baldur.kan_aanhaken():
+		uit.append(_knop("sleep_vast", "Aanhaken", KEY_9, "achter de Baldur"))
 	elif m.walker != null and m.walker.enabled:
 		var vast: bool = m.walker.moor != null
 		uit.append(_knop("los" if vast else "vast", "Losgooien" if vast else "Vastmaken", KEY_9, "ligt vast" if vast else "vaart los"))
@@ -118,9 +120,8 @@ static func _schip(m: Node) -> Dictionary:
 		uit.pop_back()
 	uit.append(_knop("neutraal", "Handel in neutraal", KEY_Q))
 	if sm == m.baldur:
-		if m.net_spel == null:
-			var hangt: bool = sm.aangehaakt()
-			uit.append(_knop("sleep_los" if hangt else "sleep_vast", "Sleep losgooien" if hangt else "Vlet aanhaken", KEY_9, "sleept" if hangt else "", hangt))
+		var hangt: bool = not sm.lijnen().is_empty()
+		uit.append(_knop("sleep_los" if hangt else "sleep_vast", "Sleep losgooien" if hangt else "Vlet aanhaken", KEY_9, "sleept" if hangt else "", hangt))
 		uit.append(_knop("uitstappen", "Uitstappen", KEY_ENTER, "bij de kant"))
 		return {"titel": "Baldur", "knoppen": uit}
 	uit.append({"icoon": "hoorn", "naam": "Scheepshoorn", "toets": KEY_SPACE, "lang": 1.2})

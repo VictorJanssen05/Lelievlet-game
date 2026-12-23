@@ -25,6 +25,8 @@ const MAX := 8
 var links: Array = []
 var beting := BETING               # op de sleper; standaard de Thor
 var hek_x := THOR_HEK
+var ea := EA                       # rekstijfheid van deze lijn (N)
+var hoogstens := MAX               # zoveel boten kan deze sleper hebben
 
 
 static func rust(nr: int) -> float:
@@ -56,7 +58,7 @@ static func kan(haakpunt: Vector3, boeg: Vector3, v_haak: Vector3, v_boeg: Vecto
 
 
 func haak(id: Variant, afstand: float) -> void:
-	if plek(id) < 0 and links.size() < MAX:
+	if plek(id) < 0 and links.size() < hoogstens:
 		links.append({"id": id, "lang": maxf(_rust(links.size()), afstand), "d": afstand, "f": 0.0})
 
 
@@ -84,7 +86,7 @@ func stap(thor: Transform3D, vletten: Dictionary, dt: float) -> Dictionary:
 		if float(l["f"]) < HAAL_F and float(l["lang"]) > _rust(i):
 			l["lang"] = maxf(_rust(i), minf(float(l["lang"]), maxf(d, _rust(i))) - HAAL_V * dt)
 		var rek := d - float(l["lang"])
-		var veer := maxf(0.0, EA / float(l["lang"]) * rek)
+		var veer := maxf(0.0, ea / float(l["lang"]) * rek)
 		var f := veer + clampf(C * (d - float(l["d"])) / dt, -veer, veer)
 		if d > float(l["lang"]) * VER:
 			links.resize(i)
@@ -100,6 +102,14 @@ func stap(thor: Transform3D, vletten: Dictionary, dt: float) -> Dictionary:
 		a = x * HEK
 		vorige = l["id"]
 	return uit
+
+
+## De kracht in één lijn, voor wie maar één kant van de lijn zelf uitrekent: r en v zijn de afstand en het verschil in vaart van
+## het haakpunt naar de boeg. Trekt aan het haakpunt (wereld, N).
+func kracht(r: Vector3, v: Vector3, lang: float) -> Vector3:
+	var d := maxf(r.length(), 1e-3)
+	var veer := maxf(0.0, ea / lang * (d - lang)) if d < lang * VER else 0.0
+	return r / d * (veer + clampf(C * v.dot(r / d), -veer, veer))
 
 
 ## Anker: houdt een onbemande boot zachtjes op zijn plek (kracht op de boeg).

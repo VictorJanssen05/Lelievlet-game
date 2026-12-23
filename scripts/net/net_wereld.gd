@@ -50,6 +50,8 @@ var baldur := BaldurPhysics.new()
 var baldur_vast := true
 var baldur_man := 0
 var _baldur_tik := 0
+var sleep_baldur := BaldurBuilder.sleep(true)
+var _krachten_baldur: Array = []
 var _baldur_thuis := Vector3.ZERO        # x, z, yaw
 ## De botenkar op de helling: van wie hij nu is (0 = vrij) en waar hij staat (HellingMode, LoodsMode).
 var kar := {"wie": 0, "vrij": false, "a": MaasgroepSite.SLIP_A, "d": HellingKar.D_ONDER, "hoek": 0.0}
@@ -191,7 +193,7 @@ func weg(id: int) -> void:
 	laat_baldur(id)
 	if int(kar["wie"]) == id:
 		kar = {"wie": 0, "vrij": false, "a": MaasgroepSite.SLIP_A, "d": HellingKar.D_ONDER, "hoek": 0.0}
-	sleep.los(id)
+	_van_sleep(id)
 	ribs.erase(id)
 	boten.erase(id)
 	vletten.weg(id)
@@ -371,6 +373,7 @@ func avontuur_van(id: int, s: Dictionary) -> void:
 
 
 func baldur_naar_huis() -> void:
+	sleep_baldur.links.clear()
 	baldur.reset_state(_baldur_thuis.x, _baldur_thuis.y, PI * 0.5 - _baldur_thuis.z)
 	baldur.running = false
 	baldur_vast = true
@@ -470,7 +473,7 @@ func _boot_plekken() -> Array[Vector2]:
 
 
 func _leg_neer(id: int, plek: Dictionary) -> void:
-	sleep.los(id)
+	_van_sleep(id)
 	var b: Dictionary = boten[id]
 	b["phys"].reset_state(plek["x"], plek["z"], plek["hdg"])
 	b["phys"].strijk_meteen()
@@ -519,7 +522,7 @@ func wissel(id: int, naar: int, nr: int) -> bool:
 	var doel: Dictionary = haven.liggers.get(naar, {})
 	if not vletten.eigenaar(naar) in [0, id]:
 		return false
-	if doel.is_empty() or l.is_empty() or (b["moor"] as Dictionary).is_empty() or sleep.plek(id) >= 0:
+	if doel.is_empty() or l.is_empty() or (b["moor"] as Dictionary).is_empty() or gesleept(id):
 		return false
 	if int(l["schip"]) == NetProtocol.SCHIP_GEEN and Vector2(l["x"], l["z"]).distance_to(Vector2(doel["x"], doel["z"])) > 8.0:
 		return false
@@ -571,56 +574,85 @@ func _stap_rib(id: int, randen: Array) -> void:
 		boten[id]["resets"] = (int(boten[id]["resets"]) + 1) & 0xFF
 
 
-func _vletten() -> Dictionary:
+func gesleept(id: int) -> bool:
+	return sleep.plek(id) >= 0 or sleep_baldur.plek(id) >= 0
+
+
+func _van_sleep(id: int) -> void:
+	sleep.los(id)
+	sleep_baldur.los(id)
+
+
+## Waar de Baldur nu is: zijn stuurman stuurt twintig keer per seconde een stand, daartussen vaart hij door.
+func _baldur_xf() -> Transform3D:
+	var xf := baldur.get_transform()
+	if not baldur_vast:
+		xf.origin += baldur.vel * Vector3(1, 0, 1) * minf((tik - _baldur_tik) * NetProtocol.TIK, 0.25)
+	return xf
+
+
+func _vletten(s: Sleep) -> Dictionary:
 	var uit := {}
-	for id: int in sleep.ids():
+	for id: int in s.ids():
 		uit[id] = (boten[id]["phys"] as BoatPhysics).get_boat_transform()
 	return uit
 
 
+## Aanhaken achter de Thor of de Baldur, wie er vlak voor ligt. Wie zelf een van de twee stuurt, haakt zijn eigen vlet daarachter.
 func haak_aan(id: int) -> bool:
-	if not met_thor or thor_vast or bemant_rib(id) or not boten.has(id) or bool(boten[id]["droog"]) or sleep.plek(id) >= 0:
+	if not met_thor or bemant_rib(id) or not boten.has(id) or bool(boten[id]["droog"]) or gesleept(id):
 		return false
+	if not thor_vast and id != baldur_man and _haak(sleep, thor.get_transform(), thor.forward() * thor.u + thor.starboard() * thor.v, id):
+		return true
+	return not baldur_vast and id != stuurman and _haak(sleep_baldur, _baldur_xf(), baldur.vel, id)
+
+
+func _haak(s: Sleep, sleper: Transform3D, v_sleper: Vector3, id: int) -> bool:
 	var p: BoatPhysics = boten[id]["phys"]
-	var punt := sleep.eind(thor.get_transform(), _vletten())
+	var punt := s.eind(sleper, _vletten(s))
 	var boeg := p.get_boat_transform() * Sleep.BOEG
-	var v_punt := thor.forward() * thor.u + thor.starboard() * thor.v if sleep.links.is_empty() \
-		else (boten[sleep.links[-1]["id"]]["phys"] as BoatPhysics).get_world_velocity()
+	var v_punt := v_sleper if s.links.is_empty() else (boten[s.links[-1]["id"]]["phys"] as BoatPhysics).get_world_velocity()
 	if not Sleep.kan(punt, boeg, Vector3(v_punt.x, 0, v_punt.z), Vector3(p.get_world_velocity().x, 0, p.get_world_velocity().z)):
 		return false
-	sleep.haak(id, punt.distance_to(boeg))
-	return sleep.plek(id) >= 0
+	s.haak(id, punt.distance_to(boeg))
+	return s.plek(id) >= 0
 
 
-## Een vlet gooit zichzelf los; de schipper van de Thor gooit de hele sleep los.
+## Een vlet gooit zichzelf los; de schipper van de Thor of de Baldur gooit zijn hele sleep los.
 func gooi_los(id: int) -> void:
-	if id == stuurman:
-		if not sleep.links.is_empty():
-			sleep.los(sleep.links[0]["id"])
-	else:
-		sleep.los(id)
+	var s := sleep if id == stuurman else sleep_baldur if id == baldur_man else null
+	if s == null:
+		_van_sleep(id)
+	elif not s.links.is_empty():
+		s.los(s.links[0]["id"])
 
 
 ## Vóór de boten: de kracht in elke sleeplijn, op beide boten.
 func _trek_sleep() -> void:
 	for id: int in boten:
 		boten[id]["phys"].trek = []
-	thor.trek = []
-	if sleep.links.is_empty():
-		_krachten = []
-	else:
-		var f := sleep.stap(thor.get_transform(), _vletten(), NetProtocol.TIK)
-		thor.trek = [[Sleep.BETING, f["thor"]]]
-		_krachten.resize(sleep.links.size())
-		var i := 0
-		for id: int in sleep.ids():
-			boten[id]["phys"].trek = [[Sleep.BOEG, f[id][0]], [Sleep.HEK, f[id][1]]]
-			var oud: Vector3 = _krachten[i] if _krachten[i] != null else Vector3.ZERO
-			_krachten[i] = oud.lerp(-(f[id][0] as Vector3), 1.0 / NetProtocol.STAND_ELKE)
-			i += 1
+	var f := _trek(sleep, thor.get_transform(), _krachten)
+	thor.trek = [] if sleep.links.is_empty() else [[Sleep.BETING, f]]
+	_trek(sleep_baldur, _baldur_xf(), _krachten_baldur)      # zijn eigen kant rekent de stuurman uit (BaldurMode)
 	if stuurman == 0 and not thor_vast:
 		var b := thor.get_transform() * Vector3(3.5, 0.5, 0.0)
 		thor.trek.append([Vector3(3.5, 0.5, 0.0), Sleep.anker(b, _anker)])
+
+
+## Zet de krachten op de vletten en geeft de kracht op de sleper. krachten: gemiddeld over een stand, voor de spelers.
+func _trek(s: Sleep, sleper: Transform3D, krachten: Array) -> Vector3:
+	if s.links.is_empty():
+		krachten.clear()
+		return Vector3.ZERO
+	var f := s.stap(sleper, _vletten(s), NetProtocol.TIK)
+	krachten.resize(s.links.size())
+	var i := 0
+	for id: int in s.ids():
+		boten[id]["phys"].trek = [[Sleep.BOEG, f[id][0]], [Sleep.HEK, f[id][1]]]
+		var oud: Vector3 = krachten[i] if krachten[i] != null else Vector3.ZERO
+		krachten[i] = oud.lerp(-(f[id][0] as Vector3), 1.0 / NetProtocol.STAND_ELKE)
+		i += 1
+	return f["thor"]
 
 
 func _stap_thor(randen: Array) -> void:
@@ -703,7 +735,7 @@ func reset(id: int) -> void:
 		ribs[id]["om"] = 0.0
 		boten[id]["resets"] = (int(boten[id]["resets"]) + 1) & 0xFF
 		return
-	sleep.los(id)
+	_van_sleep(id)
 	var b: Dictionary = boten[id]
 	b["moor"] = {}
 	b["droog"] = false
@@ -815,7 +847,7 @@ func stap() -> void:
 			b["vaar"] = b["laatste"]
 		else:
 			b["vaar"] = (b["vaar"] as Dictionary).merged({"rudder": 0.0, "sheet": 1.0, "jib_sheet": 1.0, "wrik": 0.0, "wrikstand": false, "bailing": false,
-				"free_helm": sleep.plek(id) >= 0}, true) if not (b["vaar"] as Dictionary).is_empty() else b["laatste"].merged({"rudder": 0.0}, true)
+				"free_helm": gesleept(id)}, true) if not (b["vaar"] as Dictionary).is_empty() else b["laatste"].merged({"rudder": 0.0}, true)
 		b["phys"].obstacles = stootranden(standen, id) + rand_thor + rand_rib.values()
 		b["phys"].fleet = vloot(standen, id)
 		b["phys"].hydro.extra_wh = (golven.voelers["vlet%d" % id] as GolfSporen.Voeler).nu
@@ -944,4 +976,5 @@ func pak_los() -> PackedByteArray:
 	wie.encode_s32(0, baldur_man)
 	b.append_array(wie)
 	b.append_array(NetProtocol.pak_baldur(NetProtocol.baldur_stand_van(baldur, baldur_vast)))
+	b.append_array(NetProtocol.pak_lijnen(sleep_baldur, _krachten_baldur))
 	return b

@@ -666,7 +666,7 @@ func _toggle_hoist(key: String, naam: String) -> void:
 	var up := float(input_state[key]) < 0.5
 	input_state[key] = 1.0 if up else 0.0
 	var kaal := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
-	if kaal and (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not (thor != null and thor.aangehaakt()):
+	if kaal and (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not in_sleep():
 		hud.flash_tip("Zeilen neer. Wrikken: W = vooruit, S = achteruit, A/D = sturen.", 5.0)
 		return
 	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)

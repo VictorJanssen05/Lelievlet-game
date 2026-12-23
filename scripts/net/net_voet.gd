@@ -42,7 +42,7 @@ func voor_stappen(dt: float) -> void:
 	var w: Walker = main.walker
 	if not w.enabled or net.soort == "race":
 		return
-	if net.in_sleep(net.mijn_id) >= 0:      # achter de Thor zitten er geen lijnen aan de wal
+	if net.in_sleep(net.mijn_id) >= 0 or net.in_sleep_baldur(net.mijn_id) >= 0:      # in een sleep zitten er geen lijnen aan de wal
 		w.moor = null
 	net.moor = {} if w.moor == null else (w.moor as Dictionary).duplicate()
 	net.droog = main.helling != null and main.helling.droog
