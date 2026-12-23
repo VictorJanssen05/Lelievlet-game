@@ -14,6 +14,9 @@ Toetsen: A/D roer, W/S grootschoot, Q/E fokkenschoot, F fok, Z zwaard, C camera,
 
 > De oude webversie (three.js, speelbaar in de browser) staat op branch [`web`](https://github.com/VictorJanssen05/Lelievlet-game/tree/web).
 
+**Gebruikte 3D-modellen:** buitenboordmotor van de RIB: ["Game-ready-outboard-motor"](https://sketchfab.com/3d-models/game-ready-outboard-motor-d71fc2461dd0424fadae9a2fd90a3e8d)
+van Dakta.Grower.Nzl, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aangepast.
+
 ---
 
 ## Over de Godot-versie (3D VLM + FSI Zeilfysica)
