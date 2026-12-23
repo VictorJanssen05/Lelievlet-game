@@ -2097,7 +2097,7 @@ func _bouw_wrikriem(group: Node3D, vm: ModelData, parts: Dictionary) -> void:
 
 
 ## Elk beeldje: actief = de riem ligt in het wrikgat (zeilen gestreken, los van de wal, iemand aan boord).
-## wrik 0..1 = hoe hard je wrikt, stuur -1..1 = roer (de riem gaat schuin en de boot draait mee).
+## wrik -1..1 = hoe hard je wrikt (< 0 = achteruit: het blad staat andersom schuin), stuur -1..1 = roer (de riem gaat schuin en de boot draait mee).
 func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt: float) -> void:
 	if not parts.has("riem"):
 		return
@@ -2110,7 +2110,7 @@ func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt:
 		piv.transform = r["rust"]
 		return
 	# vaste slag (tempo), grootte volgt hoe hard je wrikt
-	r["slag"] = move_toward(float(r["slag"]), WRIK_SLAG * (0.35 + 0.65 * wrik) if wrik > 0.0 else 0.0, dt * 0.6)
+	r["slag"] = move_toward(float(r["slag"]), WRIK_SLAG * (0.35 + 0.65 * absf(wrik)) if wrik != 0.0 else 0.0, dt * 0.6)
 	var amp := float(r["slag"])
 	if amp > 0.0:
 		r["fase"] = fmod(float(r["fase"]) + dt * TAU / WRIK_PERIODE, TAU)
@@ -2122,7 +2122,9 @@ func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt:
 	var achter := (Vector3(-1.0, 0.0, 0.0) + d * d.x).normalized()      # naar achteren, loodrecht op de riem
 	# richting van de bladbeweging (dtheta/dt ~ cos f); bij het keerpunt draait de riem om zijn as
 	var richting := clampf(cos(f) * 4.0, -1.0, 1.0) if amp > 0.0 else 0.0
-	var a := WRIK_INVAL * richting
+	if wrik != 0.0:
+		r["kant"] = move_toward(float(r.get("kant", 1.0)), signf(wrik), dt * 5.0)      # vooruit <-> achteruit: riem omdraaien
+	var a := WRIK_INVAL * richting * float(r.get("kant", 1.0))
 	var n := (achter * cos(a) + zij * sin(a)).normalized()             # normaal van het blad
 	var X := -d                                                          # riem-mesh: +x van blad naar handvat
 	var bas := Basis(X, n, X.cross(n))

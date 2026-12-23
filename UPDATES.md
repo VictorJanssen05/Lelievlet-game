@@ -66,10 +66,22 @@
   - Zijn golven volgen uit zijn eigen weerstand (`tools/reken_golfhoogte.gd`): hoog bij het optrekken, laag op topsnelheid. Andere boten schommelen erop.
   - Alleen varend sleept hij je vlet aan de beting (toets 9). Samen zeilen: iedereen kan hem varen en ziet hem, maar slepen kan daar nog niet.
 - **Gewijzigde / nieuwe bestanden:** nieuw: `data/baldur.bin`, `tools/bron/Baldur.step.xz`, `tools/build_baldur.py`, `scripts/core/baldur_data.gd`, `scripts/physics/baldur_physics.gd`, `scripts/render/baldur_builder.gd`, `scripts/gameplay/baldur_mode.gd`, `tests/test_baldur.gd`. Gewijzigd: `scripts/main.gd`, `scripts/net/`, `golf_sporen.gd`, `sleep.gd`, `water_system.gd` en de twee watershaders, `maasgroep_site.gd`.
-- **Getest:** @@TESTS@@ **Niet** getest op een echte computer met de hand, en niet hoe snel het spel blijft.
+- **Getest:** `test_baldur` (nieuw) en alle andere tests uit `tests/bouw.txt`, plus `test_rib`, `test_rib_golven`, `test_tender`, `test_kade`, `test_walker`, `test_opstarten`, `test_net`, `test_net_voet`, `test_net_thor`, `test_net_vlet` en `test_net_sluis` groen. Beelden uit het echte spel bekeken. **Niet** getest op een echte computer met de hand, en niet hoe snel het spel blijft.
 - **Let op voor teamgenoten:** `NetProtocol.VERSIE` is 13, dus server en spel moeten allebei nieuw zijn. Model veranderen? Draai `tools/build_baldur.py`, niet `data/baldur.bin` met de hand.
 
----
+### 2026-12-23 — Achteruit wrikken gaat net zo hard als vooruit (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Bugfix (varen)
+- **Wat is er veranderd:**
+  - Achteruit wrikken (S) had maar 60 N en vooruit 110 N. Met 7 m/s wind van achteren kwam je in 20 s maar 1 meter weg. Nu is achteruit even sterk als vooruit. Dat is een vereenvoudiging: in het echt gaat het stroever.
+  - Achteruit stuur je nu zoals met het roer in achteruit: de boeg gaat de andere kant op dan bij vooruit wrikken.
+  - Controller: LT is achteruit wrikken, net als bij de RIB. RB werkt ook nog.
+  - Afduwen (extra kracht als je ergens tegenaan ligt) werkt nu ook tegen de oever.
+  - De riem staat bij achteruit andersom schuin, zodat je ziet dat hij de boot naar achteren duwt.
+  - Strijk je beide zeilen terwijl je los bent, dan zegt een tip met welke knoppen je wrikt.
+- **Gewijzigde bestanden:** `scripts/core/boat_physics.gd`, `scripts/main.gd`, `scripts/render/boat_builder.gd`, `scripts/gameplay/vloot_haven.gd`, `scripts/net/net_spel.gd`, `scripts/input/pad.gd`, `pad_lagen.gd`, `wiel_bladen.gd`, `tests/test_wrikken.gd`, `tests/test_actiewiel.gd`
+- **Getest:** `test_wrikken`, `test_vastzitten`, `test_actiewiel`, `test_pad`, `test_sail`, `test_vloot`, `test_helling`, `test_route`, `test_net_voet`, `test_strijken`, `test_boxpalen`, `test_vlet_dek`, `test_rekendraad`, `test_wachtschip`, `test_menu` groen. **Niet** met een echte controller of met het oog bekeken.
+- **Let op voor teamgenoten:** bij samen zeilen zie je bij een ander de riem omdraaien zodra die achteruit vaart, want de wrikrichting zit niet in de stand van de boot.
 
 ### 2026-12-23 — Echte opnames in plaats van gemaakte geluiden (Victor, met Claude)
 - **Door:** Victor (met Claude)
