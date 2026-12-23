@@ -1,5 +1,7 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): de11660 2026-12-23 wip (#92)
+# Van het vletspel (main): c552fa9 2026-12-23 Riet, gras en bomen op de echte plekken, warmer golden hour (#95)
+assets/bos/takjes.png
+assets/bos/takjes.png.import
 assets/laadfilm.ogv
 assets/laadfilm.ogv.uid
 assets/personen/LICENTIES.md
@@ -422,6 +424,10 @@ scripts/world/omgeving/iconen.gd
 scripts/world/omgeving/iconen.gd.uid
 scripts/world/omgeving/molen.gd
 scripts/world/omgeving/molen.gd.uid
+scripts/world/omgeving/oever_groen.gd
+scripts/world/omgeving/oever_groen.gd.uid
+scripts/world/omgeving/oever_vormen.gd
+scripts/world/omgeving/oever_vormen.gd.uid
 scripts/world/omgeving/omgeving.gd
 scripts/world/omgeving/omgeving.gd.uid
 scripts/world/omgeving/omgeving_data.gd
@@ -458,6 +464,8 @@ scripts/world/terrein/grond_mesh.gd
 scripts/world/terrein/grond_mesh.gd.uid
 scripts/world/terrein/hoofdgebouw.gd
 scripts/world/terrein/hoofdgebouw.gd.uid
+scripts/world/terrein/takjes.gd
+scripts/world/terrein/takjes.gd.uid
 scripts/world/terrein/terrein.gd
 scripts/world/terrein/terrein.gd.uid
 scripts/world/terrein/terrein_bouwer.gd
@@ -490,6 +498,8 @@ shaders/omgeving/grond.gdshader
 shaders/omgeving/grond.gdshader.uid
 shaders/omgeving/icoon.gdshader
 shaders/omgeving/icoon.gdshader.uid
+shaders/omgeving/oever.gdshader
+shaders/omgeving/oever.gdshader.uid
 shaders/omgeving/raam.gdshader
 shaders/omgeving/raam.gdshader.uid
 shaders/omgeving/riet.gdshader

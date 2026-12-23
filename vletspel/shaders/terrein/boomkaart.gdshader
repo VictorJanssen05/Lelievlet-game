@@ -9,6 +9,7 @@ uniform sampler2DArray t_kleur : source_color, repeat_disable, filter_linear_mip
 uniform sampler2DArray t_vorm : source_color, repeat_disable, filter_linear_mipmap;
 uniform int u_hoeken = 8;
 uniform vec2 u_rand[64];        // per soort de 8 hoekpunten van het kaartje, strak om de boom (maten.json)
+global uniform float natuur_goud;      // 1 = golden hour (Daylight)
 uniform float u_amount = 0.0;
 uniform float u_sway_t = 0.0;
 
@@ -89,9 +90,10 @@ void fragment() {
 	float ao = mix(0.42, 1.0, smoothstep(0.25, 1.0, vorm.b)) * v_donker;
 	float depth = smoothstep(0.1, 0.9, vorm.b);
 	vec3 leaf = mix(vec3(0.79,0.88,0.96),vec3(1.09,1.04,0.88),depth);
-	vec3 c = k.rgb * COLOR.rgb * ao * 1.75 * mix(vec3(1.0),leaf,crown);
+	float gem = dot(COLOR.rgb, vec3(0.3333));      // de felste gele en bruine bomen rustiger, zie ook BosDichtbij
+	vec3 c = k.rgb * mix(COLOR.rgb, gem * vec3(1.0, 1.03, 0.85), 0.55) * ao * 0.98 * mix(vec3(0.82, 0.80, 0.86), vec3(1.02, 0.88, 0.76), natuur_goud) * mix(vec3(1.0),leaf,crown);
 	ALBEDO = c * mix(vec3(1.09, 1.05, 0.95), vec3(0.77, 0.86, 0.94), UV.y);
-	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * 0.66;
+	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * 0.38;
 	AO = ao;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.1;
