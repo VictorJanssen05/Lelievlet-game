@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 2844e5f 2026-12-23 RIB en Baldur leunen de bocht in, Baldur met de kont diep (#105)
+# Van het vletspel (main): 8a19ad0 2026-12-23 Nieuwe golven en schroefwater achter de motorboten (#106)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
@@ -54,9 +54,10 @@ assets/terrein/LICENTIES.md
 data/baldur.bin
 data/bewegingen.json
 data/bootgolf_green.bin
-data/bootgolf_spits.bin
-data/bootgolf_spits.json
+data/bootgolf_green.json
 data/bootgolf_ver.bin
+data/kielzog.bin
+data/kielzog.json
 data/lelieschouw.json
 data/lelievlet.json
 data/lelievlet_3d.json
@@ -262,6 +263,8 @@ scripts/physics/hull_hydrostatics.gd
 scripts/physics/hull_hydrostatics.gd.uid
 scripts/physics/hull_volume.gd
 scripts/physics/hull_volume.gd.uid
+scripts/physics/kielzog.gd
+scripts/physics/kielzog.gd.uid
 scripts/physics/rib_physics.gd
 scripts/physics/rib_physics.gd.uid
 scripts/physics/sail_cloth.gd
@@ -356,6 +359,10 @@ scripts/render/schade_vel.gd
 scripts/render/schade_vel.gd.uid
 scripts/render/schouw_builder.gd
 scripts/render/schouw_builder.gd.uid
+scripts/render/schroef_bronnen.gd
+scripts/render/schroef_bronnen.gd.uid
+scripts/render/schroefwater.gd
+scripts/render/schroefwater.gd.uid
 scripts/render/stootwillen.gd
 scripts/render/stootwillen.gd.uid
 scripts/render/thor_builder.gd
@@ -500,14 +507,14 @@ shaders/bilge.gdshader
 shaders/bilge.gdshader.uid
 shaders/bootgolven.gdshaderinc
 shaders/bootgolven.gdshaderinc.uid
-shaders/bootgolven_sim.gdshader
-shaders/bootgolven_sim.gdshader.uid
 shaders/casco.gdshader
 shaders/casco.gdshader.uid
 shaders/daglicht.gdshaderinc
 shaders/daglicht.gdshaderinc.uid
 shaders/hull.gdshader
 shaders/hull.gdshader.uid
+shaders/kielzog.gdshader
+shaders/kielzog.gdshader.uid
 shaders/lijn.gdshader
 shaders/lijn.gdshader.uid
 shaders/omgeving/balk.gdshader
@@ -528,6 +535,8 @@ shaders/omgeving/streep.gdshader
 shaders/omgeving/streep.gdshader.uid
 shaders/omgeving/tui.gdshader
 shaders/omgeving/tui.gdshader.uid
+shaders/plasgolven.gdshaderinc
+shaders/plasgolven.gdshaderinc.uid
 shaders/rib.gdshader
 shaders/rib.gdshader.uid
 shaders/romp_naam.gdshader
@@ -546,6 +555,10 @@ shaders/schade_plek.gdshader
 shaders/schade_plek.gdshader.uid
 shaders/schade_vel.gdshader
 shaders/schade_vel.gdshader.uid
+shaders/schroefwater.gdshaderinc
+shaders/schroefwater.gdshaderinc.uid
+shaders/schroefwater_kaart.gdshader
+shaders/schroefwater_kaart.gdshader.uid
 shaders/sky.gdshader
 shaders/sky.gdshader.uid
 shaders/sway.gdshader

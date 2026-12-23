@@ -52,26 +52,6 @@ class Boot extends RefCounted:
 		return Basis(Vector3.BACK, STAMP_MAX * tanh(h.z / STAMP_MAX)) * Basis(Vector3.RIGHT, ROL_MAX * tanh(h.y / ROL_MAX))
 
 
-## Wat de andere kern nodig heeft van één spoor: een kopie, want het echte spoor schrijft intussen door.
-class Kopie extends RefCounted:
-	var id := ""
-	var nr: PackedInt32Array
-	var x: PackedFloat32Array
-	var z: PackedFloat32Array
-	var v: PackedFloat32Array
-	var snel: PackedByteArray
-	var kuil := 0.0
-	var hier := Vector2.ZERO
-
-	func _init(naam: String, s: GolfSporen.Spoor) -> void:
-		id = naam
-		nr = s.nr.duplicate(); x = s.x.duplicate(); z = s.z.duplicate(); v = s.buiten.duplicate()
-		snel = s.snel.duplicate()
-		kuil = s.kuil
-		var st := s.stand[posmod(s.laatst, GolfSporen.HOUD)]
-		hier = Vector2(st.x, st.y)
-
-
 var lake: LakeData = null
 var vast: Array[Boot] = []            # boten op een vaste plek
 var los := {}                        # id -> Boot die kan bewegen of verdwijnen
@@ -163,13 +143,13 @@ func _haal_op() -> void:
 
 
 func _begin(golven: GolfSporen, slag: int, oog: Vector2) -> void:
-	var sporen: Array[Kopie] = []
+	var sporen := {}      # id -> baan; die verandert niet meer, dus de andere kern mag erin lezen
 	for id: String in golven.sporen:
 		var s: GolfSporen.Spoor = golven.sporen[id]
 		if slag - s.laatst < 50:
-			var k := Kopie.new(id, s)
-			if k.hier.distance_to(oog) < ZICHT + GolfSporen.VER:
-				sporen.append(k)
+			var b := s.baan(slag + 2)
+			if not b.p.is_empty() and b.p[0].distance_to(oog) < ZICHT + GolfSporen.VER:
+				sporen[id] = b
 	if sporen.is_empty():
 		return
 	var boten: Array = vast + los.values()
@@ -178,22 +158,22 @@ func _begin(golven: GolfSporen, slag: int, oog: Vector2) -> void:
 		var q := b.p + b.vaart * (2.0 * GolfSporen.DT)
 		plek.append(Vector3(q.x, q.y, b.yaw))
 	if DisplayServer.get_name() == "headless":
-		_reken(boten, plek, sporen, slag, oog)
+		_reken(boten, plek, sporen, oog)
 	else:
-		_taak = WorkerThreadPool.add_task(_reken.bind(boten, plek, sporen, slag, oog), false, "Schommelende boten")
+		_taak = WorkerThreadPool.add_task(_reken.bind(boten, plek, sporen, oog), false, "Schommelende boten")
 
 
 ## Op een andere kern: kies de boten bij een spoor en reken uit wat het water daar doet.
-func _reken(boten: Array, plek: PackedVector3Array, sporen: Array[Kopie], slag: int, oog: Vector2) -> void:
+func _reken(boten: Array, plek: PackedVector3Array, sporen: Dictionary, oog: Vector2) -> void:
 	var kies: Array = []
 	for i in boten.size():
 		var p := Vector2(plek[i].x, plek[i].y)
 		if p.distance_squared_to(oog) > ZICHT * ZICHT:
 			continue
 		var d := INF
-		for s in sporen:
-			if s.id != (boten[i] as Boot).id:
-				d = minf(d, _afstand(s, slag, p))
+		for id: String in sporen:
+			if id != (boten[i] as Boot).id:
+				d = minf(d, _afstand(sporen[id], p))
 		if d < GolfSporen.VER:
 			kies.append([d, i])
 	if kies.size() > MAX:
@@ -202,25 +182,22 @@ func _reken(boten: Array, plek: PackedVector3Array, sporen: Array[Kopie], slag: 
 	var uit := {}
 	for k: Array in kies:
 		var b: Boot = boten[k[1]]
-		var w := _water(b, plek[k[1]], sporen, slag + 2)
+		var w := _water(b, plek[k[1]], sporen)
 		if w.abs()[w.abs().max_axis_index()] > 0.0004:
 			uit[b] = w
 	_uit = uit
 
 
-## Afstand tot het spoor, op zo'n tien plekken langs de laatste 20 s.
-func _afstand(s: Kopie, slag: int, p: Vector2) -> float:
+## Afstand tot de baan, op zo'n tien plekken.
+func _afstand(b: Kielzog.Baan, p: Vector2) -> float:
 	var d := INF
-	for k in range(0, GolfSporen.HOUD, 8):
-		var vak := posmod(slag - k, GolfSporen.HOUD)
-		if s.nr[vak] == slag - k:
-			var o := vak * GolfSporen.BRONNEN + 3
-			d = minf(d, p.distance_squared_to(Vector2(s.x[o], s.z[o])))
+	for k in range(0, b.p.size(), 8):
+		d = minf(d, p.distance_squared_to(b.p[k]))
 	return sqrt(d)
 
 
-## Hoogte, dwarshelling en langshelling van het water onder een boot, op klokslag n.
-func _water(b: Boot, plek: Vector3, sporen: Array[Kopie], n: int) -> Vector3:
+## Hoogte, dwarshelling en langshelling van het water onder een boot.
+func _water(b: Boot, plek: Vector3, sporen: Dictionary) -> Vector3:
 	var voor := Vector2(cos(plek.z), -sin(plek.z))
 	var rechts := Vector2(-voor.y, voor.x)
 	var p := Vector2(plek.x, plek.y)
@@ -228,15 +205,13 @@ func _water(b: Boot, plek: Vector3, sporen: Array[Kopie], n: int) -> Vector3:
 	var c := b.breed * 0.42
 	var px := PackedVector2Array([p + voor * a, p - voor * a, p + rechts * c, p - rechts * c])
 	var som := Vector4.ZERO
-	for s in sporen:
-		if s.id == b.id or (lake != null and _achter_land(s.hier, p)):
+	for id: String in sporen:
+		var s: Kielzog.Baan = sporen[id]
+		if id == b.id or (lake != null and _achter_land(s.p[0], p)):
 			continue
-		var h := GolfSporen.hoogtes(s.nr, s.x, s.z, s.v, s.snel, n, p, px)
-		if s.kuil > 0.0:
-			for i in 4:
-				if h[i] < 0.0:
-					h[i] = -s.kuil * tanh(-h[i] / s.kuil)
-		som += h
+		var st := Kielzog.stukken(s, p, a)
+		for i in 4 if not st.is_empty() else 0:
+			som[i] += Kielzog.hoogte(s, st, px[i])
 	return Vector3((som.x + som.y + som.z + som.w) * 0.25, (som.w - som.z) / (2.0 * c), (som.x - som.y) / (2.0 * a))
 
 

@@ -41,7 +41,7 @@ vec2 bw_grad(vec2 p) {
 uniform sampler2D u_far_bw : filter_linear, repeat_disable;
 uniform int u_far_count = 0;
 uniform vec4 u_far_boats[7]; // world xz, direction of travel
-uniform vec3 u_far_speed[7]; // m/s, represented in local height field, times linear theory (GolfSporen.HOGER)
+uniform vec3 u_far_speed[7]; // m/s, represented in local height field, times linear theory (Kielzog.ver_schaal)
 
 // Capillary roughness at the two shoulders of the bow wave, along lines that lie on the water: every
 // stretch stays where it was made and runs on in the direction of then (scripts/render/boeg_golf.gd).

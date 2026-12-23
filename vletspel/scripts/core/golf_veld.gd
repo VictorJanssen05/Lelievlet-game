@@ -7,21 +7,25 @@ extends RefCounted
 ##   ondiep water remt de groei. De duur wordt een effectieve strijklengte (JONSWAP); de kleinste beperkt.
 ## - Strijklengte per punt: LakeData.update_golfgroei() loopt bovenwinds tot de wal. Onder de hogerwal ~0
 ##   (vlak water), voor de lagerwal het grootst. Luwte achter een eiland volgt vanzelf.
-## - Golfveld: NF frequenties x ND richtingen rond de wind (cos^2s-spreiding), elk met een vaste "willekeurige"
-##   fase (vaste seed: elke computer rekent hetzelfde). Per punt bepalen de eigen Hs en Tp de amplitudes
-##   (JONSWAP-vorm, geschaald zodat 4 sqrt(variantie) = Hs), dus onder de wal bouwen de golven geleidelijk op.
-##   Lineair (Airy): hoogte = som a sin(k e.x - w t + fase). Dezelfde som in shaders/water.gdshader.
+## - Golfveld: NF frequenties x ND golven per frequentie, elk met een eigen willekeurige richting rond de wind
+##   (cos^2s-spreiding) en fase (vaste seed: elke computer rekent hetzelfde). Per punt bepalen de eigen Hs en Tp de
+##   amplitudes (JONSWAP-vorm, geschaald zodat 4 sqrt(variantie) = Hs), dus onder de wal bouwen de golven geleidelijk op.
+##   Waterdeeltjes draaien rondjes (Gerstner): scherpe toppen en vlakke dalen. Naar golfsimulatie.html van Victor.
+##   Dezelfde som staat in shaders/plasgolven.gdshaderinc.
 
 const G := 9.81
 const NF := 16                 # frequenties
-const ND := 4                  # richtingen per frequentie
-const N := NF * ND             # componenten (64)
+const ND := 3                  # golven per frequentie
+const N := NF * ND             # componenten (48)
 const GAMMA := 3.3             # JONSWAP-piekfactor
 const SPREAD_S := 10.0         # richtingsspreiding cos^2s (hoger = smaller)
 const DIEPTE_PLAS := 2.6       # m, voor de dispersie (bodem van de plas, LakeData.ground_h)
 const L_MIN := 0.5             # m, kortste golf in het veld (kortere doet de rimpel in de shader)
 const DUUR_UUR := INF          # de wind waait al lang
 const SEED := 1
+const SCHERP := 0.95           # samen zijn de uitwijkingen nooit groter dan dit deel van omslaan
+const TP_N := 32               # rijen in de tabel met amplitudes
+const RIJ := NF + 4            # per rij: amplitude per golf bij Hs = 1 m, dan steilte, opzet, spreiding van de steilte, 0
 
 
 ## [Hs, Tp] (m, s) voor wind U10 (m/s), strijklengte F (m), duur (uur, INF = onbeperkt), diepte (m, INF = diep).
@@ -69,8 +73,8 @@ static func golfgetal(w: float, h: float) -> float:
 
 
 ## De componenten voor een plas met piekperiodes tussen tp_min en tp_max, wind uit wind_from (rad, nautisch).
-## Terug: {f: PackedFloat32Array(NF), df: ..., comp: Array van {dx, dz, k, w, ph, wd, fi}} met wd = sqrt van het
-## richtingsgewicht (som per frequentie = 1) en fi de index van de frequentie.
+## Terug: {f: PackedFloat32Array(NF), df: ..., comp: Array van {dx, dz, k, w, ph, fi}} met fi de index van de frequentie,
+## van lang naar kort.
 static func componenten(tp_min: float, tp_max: float, wind_from: float) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
@@ -90,24 +94,41 @@ static func componenten(tp_min: float, tp_max: float, wind_from: float) -> Dicti
 		dfs.append(r1 - r0)
 	# golven lopen met de wind mee: richting waar de lucht heen gaat (EnvState.wind_vec)
 	var th_m := atan2(cos(wind_from), -sin(wind_from))
-	var dth := PI / ND
 	var comp: Array = []
 	for i in range(NF):
 		var w := TAU * fs[i]
 		var k := golfgetal(w, DIEPTE_PLAS)
-		var ths: Array[float] = []
-		var ds: Array[float] = []
-		var som := 0.0
 		for j in range(ND):
-			var th := th_m - PI * 0.5 + (float(j) + rng.randf()) * dth
-			var d := pow(cos((th - th_m) * 0.5), 2.0 * SPREAD_S)
-			ths.append(th)
-			ds.append(d)
-			som += d
-		for j in range(ND):
-			comp.append({"dx": cos(ths[j]), "dz": sin(ths[j]), "k": k, "w": w, "ph": rng.randf() * TAU,
-				"wd": sqrt(ds[j] / maxf(som, 1e-9)), "fi": i})
+			var th := 0.0
+			while true:      # trek een richting uit de spreiding
+				th = (rng.randf() - 0.5) * PI
+				if rng.randf() < pow(cos(th * 0.5), 2.0 * SPREAD_S):
+					break
+			comp.append({"dx": cos(th_m + th), "dz": sin(th_m + th), "k": k, "w": w, "ph": rng.randf() * TAU, "fi": i})
 	return {"f": fs, "df": dfs, "comp": comp}
+
+
+## Tabel met de golfvorm bij TP_N piekperiodes van tp_min tot tp_max, voor Hs = 1 m. Alles is evenredig met Hs (de opzet met
+## Hs^2), dus wie de Hs en Tp van een plek weet, heeft zo zijn golven. Eén rij: zie RIJ.
+static func tabel(tp_min: float, tp_max: float, fs: PackedFloat32Array, dfs: PackedFloat32Array, k: PackedFloat32Array) -> PackedFloat32Array:
+	var uit := PackedFloat32Array()
+	var amp := PackedFloat32Array()
+	amp.resize(NF)
+	for r in TP_N:
+		amplitudes(1.0, lerpf(tp_min, tp_max, r / (TP_N - 1.0)), fs, dfs, amp)
+		var steil := 0.0
+		var opzet := 0.0
+		var spreid := 0.0
+		for i in NF:
+			var a := amp[i] / sqrt(ND)
+			var ki := k[i * ND]
+			var plat := 1.0 / tanh(ki * DIEPTE_PLAS)
+			uit.append(a)
+			steil += ND * a * ki * plat
+			opzet += ND * 0.5 * ki * a * a * plat
+			spreid += ND * 0.5 * pow(a * ki * plat, 2.0)
+		uit.append_array([steil, opzet, sqrt(spreid), 0.0])
+	return uit
 
 
 ## Amplitude per frequentie (m) bij de lokale Hs en Tp: sqrt(2 E_i), E_i = JONSWAP-variantie in band i,
@@ -128,3 +149,25 @@ static func amplitudes(hs: float, tp: float, fs: PackedFloat32Array, dfs: Packed
 	var schaal := (hs * 0.25) * (hs * 0.25) / maxf(totaal, 1e-12)
 	for i in range(NF):
 		out[i] = sqrt(2.0 * out[i] * schaal)
+
+
+## Hoeveel keer de gewone spreiding een top steiler moet zijn om wit te worden: dan is er zoveel schuim als op echt water bij
+## deze wind (Monahan & O'Muircheartaigh, 1980). De steilte is een som van veel golven, dus normaal verdeeld.
+static func schuimgrens(u10: float) -> float:
+	var wit := minf(0.3, 3.84e-6 * pow(maxf(u10, 0.0), 3.41))
+	if wit < 1e-4:
+		return 10.0
+	var q := sqrt(-2.0 * log(wit))
+	return q - (2.30753 + 0.27061 * q) / (1.0 + 0.99229 * q + 0.04481 * q * q)
+
+
+## Korte golfjes die alleen in het licht te zien zijn: richting x, z, golfgetal, fase.
+static func rimpels(wind_from: float) -> Array[Vector4]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var th_m := atan2(cos(wind_from), -sin(wind_from))
+	var uit: Array[Vector4] = []
+	for i in 24:
+		var th := th_m + (rng.randf() + rng.randf() + rng.randf() - 1.5) * 1.1
+		uit.append(Vector4(cos(th), sin(th), TAU / (0.2 * pow(15.0, rng.randf())), rng.randf() * TAU))
+	return uit
