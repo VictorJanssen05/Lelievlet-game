@@ -629,11 +629,25 @@ func pose(st: Dictionary) -> void:
 			AL["sh"].rotation.z = 1.2; AR["sh"].rotation.z = 1.2
 			AL["el"].rotation.z = 0.25; AR["el"].rotation.z = 0.25
 		"swim":
-			body.rotation.z = -1.25
-			head.rotation.z = 0.9
-			AL["sh"].rotation.z = fmod(ph, TAU); AR["sh"].rotation.z = fmod(ph + PI, TAU)
-			AL["el"].rotation.z = 0.3; AR["el"].rotation.z = 0.3
-			L["thigh"].rotation.z = sin(ph * 2.0) * 0.25; R["thigh"].rotation.z = -sin(ph * 2.0) * 0.25
+			if float(st.get("speed", 0.0)) > Mens.CRAWL_VANAF:
+				body.rotation.z = -1.25
+				head.rotation.z = 0.9
+				AL["sh"].rotation.z = -fmod(ph, TAU); AR["sh"].rotation.z = -fmod(ph + PI, TAU)
+				AL["el"].rotation.z = 0.3; AR["el"].rotation.z = 0.3
+				L["thigh"].rotation.z = sin(ph * 2.0) * 0.25; R["thigh"].rotation.z = -sin(ph * 2.0) * 0.25
+			else:      # watertrappelen: rechtop, hoofd boven water, armen heen en weer voor je langs
+				body.position.y = -0.86 + sin(t * 3.0) * 0.02
+				chest.rotation.z = -0.12
+				neck.rotation.z = 0.10
+				for i in 2:
+					var kant := 1.0 if i == 0 else -1.0
+					var slag := t * 3.6 + (0.0 if i == 0 else PI)
+					legs[i]["thigh"].rotation.z = 0.62 + sin(slag) * 0.38
+					legs[i]["thigh"].rotation.x = kant * 0.18
+					legs[i]["knee"].rotation.z = -0.95 - cos(slag) * 0.45
+					arms[i]["sh"].rotation.z = 0.95 + sin(t * 3.0) * 0.08
+					arms[i]["sh"].rotation.x = kant * (0.42 + sin(t * 3.0) * 0.38)
+					arms[i]["el"].rotation.z = 0.55
 		"sit", "helm", "hike":
 			L["thigh"].rotation.z = 1.45; R["thigh"].rotation.z = 1.45
 			L["knee"].rotation.z = -1.35; R["knee"].rotation.z = -1.35
