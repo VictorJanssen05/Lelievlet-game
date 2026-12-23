@@ -28,13 +28,13 @@ var trim := {"sheet": 0.16, "jib_sheet": 0.21, "crew_count": 3, "auto_hike": tru
 
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
+const Opwarmen := preload("res://scripts/ui/opwarmen.gd")
 
 
 func bouw(laden: Laadscherm) -> void:
 	GolfSporen.laad_vast()
 	add_child(camera)
 	add_child(sun)
-	add_child(water)
 	camera.far = 12000
 	camera.current = true
 	var scene := Environment.new()
@@ -64,13 +64,38 @@ func bouw(laden: Laadscherm) -> void:
 	light.golden_menu = true
 	var dir := Daylight.light_direction(1)
 	var model := ModelData.new()
-	model.load_from_file("res://data/lelievlet.json")
-	builder = BoatBuilder.new(model, dir)
-	await Laadscherm.adem()
-	phys.load_config("res://data/vlet_physics.json")
-	phys.init_geometry(model)
+	await Laadscherm.op_draad(func() -> void:
+		model.load_from_file("res://data/lelievlet.json")
+		builder = BoatBuilder.new(model, dir)
+		phys.load_config("res://data/vlet_physics.json")
+		phys.init_geometry(model))
 	_naar_start()
 	await laden.stap(2, 10, "Kralingse Plas inladen")
+	await Laadscherm.op_draad(_laad_plas)
+	await laden.stap(3, 10, "Water en golven voorbereiden")
+	var hull := HullInterior.new()
+	await Laadscherm.op_draad(func() -> void:
+		water.setup(env, lake, dir, Color.WHITE)
+		if hull.build(phys.hydro.vol):
+			water.set_hull(hull))
+	add_child(water)
+	schedule_water(false)
+	await laden.stap(4, 10, "Vlet optuigen")
+	await Laadscherm.op_draad(func() -> void:
+		BoatBuilder.vis_model()
+		Laadscherm.rust()
+		var opts := {"logo": true, "crew": true, "fsi": true, "helm_look": SailorStore.load_look()}
+		opts.merge(Vloot.opties(Vloot.gekozen()), true)
+		boat = builder.build_lelievlet(opts))
+	await Opwarmen.hang(self, boat.group)
+	await laden.stap(5, 10, "Oevers opbouwen")
+	_shore = WorldBuilder.new()
+	await Laadscherm.op_draad(func() -> void:
+		await _shore.build_all(env, lake, builder, true, laden.stap.bind(6, 10, "Bomen en gebouwen plaatsen")))
+	await Opwarmen.hang(self, _shore)
+
+
+func _laad_plas() -> void:
 	lake.load_from_file("res://data/plas.json")
 	env.wind_base_from = _wind()
 	env.wind_from = env.wind_base_from
@@ -81,25 +106,6 @@ func bouw(laden: Laadscherm) -> void:
 	env.golf_at_cb = lake.golf_at
 	lake.rebuild_fetch(env.wind_base_from)
 	env.rebuild_waves()
-	await laden.stap(3, 10, "Water en golven voorbereiden")
-	water.setup(env, lake, dir, Color.WHITE)
-	schedule_water(false)
-	var hull := HullInterior.new()
-	if hull.build(phys.hydro.vol):
-		water.set_hull(hull)
-	await laden.stap(4, 10, "Vlet optuigen")
-	BoatBuilder.vis_model()
-	await Laadscherm.adem()
-	var opts := {"logo": true, "crew": true, "fsi": true, "helm_look": SailorStore.load_look()}
-	opts.merge(Vloot.opties(Vloot.gekozen()), true)
-	boat = builder.build_lelievlet(opts)
-	add_child(boat.group)
-	await Laadscherm.adem()
-	await laden.stap(5, 10, "Oevers opbouwen")
-	_shore = WorldBuilder.new()
-	add_child(_shore)
-	await Laadscherm.adem()
-	await _shore.build_all(env, lake, builder, true, laden.stap.bind(6, 10, "Bomen en gebouwen plaatsen"))
 
 
 func _wind() -> float:

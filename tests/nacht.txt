@@ -19,7 +19,7 @@ test_manoeuvre_lab        23
 test_tender               19
 test_instructor_coach     13
 test_arrival_scorer       12
-test_opstarten            10        3
+test_opstarten            20
 test_boat_parts_lab       5
 test_rib                  5
 test_vlet_materialen      4
