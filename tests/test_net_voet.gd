@@ -152,6 +152,10 @@ func _varen(w: Walker) -> void:
 	m._reset_boat()
 	await _wacht(2.0)
 	_assert(m.in_vlet() and w.moor == null and float(m.phys.main_hoist) > 0.0, "Opnieuw beginnen: op open water, zeilen gaan omhoog")
+	var st := Vector2(float(m.lake.start_point["x"]), float(m.lake.start_point["z"]))
+	s = _boot_bij_ander()
+	_assert(not c.wacht_op_wissel() and Vector2(m.phys.pos.x, m.phys.pos.z).distance_to(st) < 40.0 and Vector2(s["x"] - m.phys.pos.x, s["z"] - m.phys.pos.z).length() < 1.5,
+		"en je ziet hem daar zelf ook, op dezelfde plek als Bas (%.1f m van de start)" % Vector2(m.phys.pos.x, m.phys.pos.z).distance_to(st))
 	w.start_on_jetty()
 	await _wacht(4.0, func() -> bool: return w.on_foot and w.moor != null)
 	await _wacht(1.5)

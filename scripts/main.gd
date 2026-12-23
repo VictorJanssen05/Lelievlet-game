@@ -37,6 +37,7 @@ var walker: Walker = null
 var tender: TenderMode = null
 var klein_spul: KleinSpul = null
 var route_gids: RouteGids = null       # lage bruggen en sluizen naar de Coolhaven
+var vast_hulp := VastHulp.new()  # tip als je klem ligt (scripts/gameplay/vast_hulp.gd)
 var haven: VlootHaven = null      # alle vletten aan onze steiger (scripts/gameplay/vloot_haven.gd)
 ## De Avontuur varen (scripts/gameplay/wachtschip_mode.gd): Enter bij het wachtschip.
 var wachtschip: WachtschipMode = null
@@ -498,6 +499,8 @@ func _reset_boat() -> void:
 			input_state["jib_hoist"] = 1.0
 		net.vraag_reset()   # de server kiest een vrije plek
 		return
+	if walker != null:
+		walker.moor = null   # anders trekken de landvasten je meteen weer terug
 	var st := lake.start_point
 	var wf := env.wind_from
 	var out_brg := atan2(-float(st["gx"]), float(st["gz"]))
@@ -879,10 +882,11 @@ func _boot_toetsen(dt: float) -> void:
 	if phys4 == null:
 		phys.kies_fok_kant(input_state)
 
-	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem
+	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem; S (of RB)
+	# gaat achteruit, en harder als je ergens tegenaan ligt (afduwen)
 	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
 	var los := (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not (thor != null and thor.aangehaakt())
-	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) + Pad.gas, 0.0, 1.0) if gestreken and los else 0.0
+	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) - (1.0 if Toetsen.ingedrukt("groot_vier") else 0.0) + Pad.gas, -1.0, 1.0) if gestreken and los else 0.0
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
@@ -1128,6 +1132,7 @@ func _process(delta: float) -> void:
 		helling.update_visual(dt)
 	if haven != null:
 		haven.update(dt, float(input_state.get("wrik", 0.0)))
+	vast_hulp.update(dt, self)
 	if tender != null:
 		tender.update_visual(dt)
 	if wachtschip != null:
