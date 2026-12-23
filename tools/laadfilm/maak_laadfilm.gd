@@ -1,6 +1,6 @@
 extends SceneTree
 ## Rendert de dronevlucht van het laadscherm (assets/laadfilm.ogv) als losse beelden. Uitleg: tools/laadfilm/LEESMIJ.md
-## godot --path . --fixed-fps 30 --resolution 1280x720 --script res://tools/laadfilm/maak_laadfilm.gd -- --kwaliteit=hoog --uit=/tmp/film
+## godot --path . --fixed-fps 30 --resolution 1920x1080 --script res://tools/laadfilm/maak_laadfilm.gd -- --kwaliteit=hoog --uit=/tmp/film
 ## Proefbeelden: --beelden=0,300,600    Een stuk van de film: --van=0 --tot=299    Sneller, minder glad: --schaal=1
 
 const FPS := 30.0
@@ -258,7 +258,18 @@ func _stap(t: float) -> void:
 	var cam: Camera3D = _main.camera
 	_vaar(dt)
 	cam.global_transform = camera_op(t, _volg)
+	_oevergroen(Vector2(cam.position.x, cam.position.z))
 	_licht(dt)
 	_main.boat_builder.set_sun_direction(_main.daylight.direction)
 	_main.sun.look_at_from_position(_main.daylight.direction * 40.0, Vector3.ZERO, Vector3.UP)
 	_main.water_sys.update_water(cam.position, _held.phys.pos, Vector2(1, 0), 0.0, 0.0, 0.0, dt, cam)
+
+
+## Het riet staat in vakken rond de camera, die in het spel een voor een verschijnen. In de film staan ze er meteen allemaal.
+func _oevergroen(p: Vector2) -> void:
+	for o: OeverGroen in _main.world_builder.find_children("*", "OeverGroen", true, false):
+		o.ververs(p)
+		while o._taak >= 0:
+			o._wacht_af()
+			o._hang(o._bezig, o._uitkomst)
+			o.ververs(p)
