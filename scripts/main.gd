@@ -1168,7 +1168,7 @@ func _process(delta: float) -> void:
 				d *= smoothstep(0.75, 0.95, cos(d))
 			cam_yaw += d * minf(1.0, dt * 0.8)
 		var target: Vector3 = walker.focus_point() if walking else (sm.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
-		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
+		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * (maxf(6.0, tender.rib.speed * 0.4) if driving and not schip else 6.0)))
 		var cp := cos(cam_pitch)
 		var cpos := Vector3(cam_tgt.x + cos(cam_yaw) * cp * cam_dist, cam_tgt.y + sin(cam_pitch) * cam_dist, cam_tgt.z - sin(cam_yaw) * cp * cam_dist)
 		var wh := lake.water_y(env, cpos.x, cpos.z, env.sim_time)

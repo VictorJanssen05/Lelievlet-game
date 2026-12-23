@@ -28,6 +28,8 @@ const LIJST := {
 		"soort": "keuze", "opties": [[1.0, "Normaal"], [1.1, "Groot"], [1.2, "Extra groot"]], "vast": 1.0},
 	"ontwikkel": {"groep": "scherm", "naam": "Ontwikkelmodus", "uitleg": "Tijdens het zeilen staan alle trimschuiven, knoppen en schuiven voor roer en schoten vast in beeld.",
 		"soort": "aanuit", "vast": false},
+	"rib_turbo": {"groep": "scherm", "naam": "Turbo voor de RIB (100 pk)", "uitleg": "Ongeveer 130 km/u. Werkt alleen als je in je eentje vaart. F6 zet je in de RIB.",
+		"soort": "aanuit", "vast": false, "alleen_bij": "ontwikkel"},
 	"fps": {"groep": "scherm", "naam": "FPS-teller", "uitleg": "Klein tellertje linksonder met beelden per seconde.",
 		"soort": "aanuit", "vast": false},
 }
