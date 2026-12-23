@@ -24,7 +24,7 @@
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 - **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 10 (persoonlijke vletten). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
-- **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
+- **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`. Het heeft sinds 2026-12-20 vijf spelvormen en een scherm vóór het uitvaren.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
@@ -48,6 +48,23 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Echte mensen in de lelievlet
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, eerste deel)
+- **Wat is er veranderd:**
+  - De bemanning van de lelievlet bestaat uit echte mensen in plaats van poppetjes van blokjes. Het model is Joe van Sketchfab; het skelet hebben wij erin gezet. Huid, shirt en broek krijgen de kleuren van je zeiler.
+  - Ze zitten met hun billen op het hout, met de voeten op de vloer. De roerganger houdt de helmstok en de grootschoot vast, de bemanning de fokkenschoot. Ze bukken als de giek langskomt en hangen op het boord als de boot helt.
+  - Van links naar rechts schuiven ze over de doft. Van voor naar achter stappen ze over de doften heen, en helemaal voorin zitten ze op het voordek.
+  - **De roerganger zit altijd aan loef** en blijft bij de helmstok. Alleen de bemanning verplaatst zich als je trimt.
+  - Opgelost: de hand van de roerganger wees naar het roerblad onder water in plaats van naar de helmstok (`BoatBuilder._tiller_tip`).
+- **Gewijzigde / nieuwe bestanden:** nieuw: `scripts/render/mens.gd` (skelet en houding), `scripts/render/mens_zit.gd` (plekken, verplaatsen, handen en voeten), `assets/personen/`, `tools/personen/`, `tests/test_mens.gd`. Gewijzigd: `scripts/render/boat_builder.gd`, `scripts/render/sailor.gd`, `SPELEN.txt`, `tests/bouw.txt`.
+- **Getest:** @@TEST@@
+- **Let op voor teamgenoten:**
+  - Joe is CC BY 4.0: de naam van de maker moet in `SPELEN.txt` en `assets/personen/LICENTIES.md` blijven staan.
+  - De zeilfysica is niet veranderd. Het gewicht van de roerganger telt nog mee op de oude manier: stuur je de bemanning met de hand naar lij, dan rekent de fysica hem ook aan lij, terwijl je hem aan loef ziet zitten.
+  - Nog de oude figuur: "Jouw zeiler", lopen aan wal, de schouw en de andere boten. Hoed, das en kapsel zijn op Joe nog niet te zien, en iedereen heeft hetzelfde gezicht.
+  - De plekken in `mens_zit.gd` zijn opgemeten aan de lelievlet. Verandert de vorm van de doften of het dek, meet ze dan opnieuw.
 
 ### 2026-12-22 — Wedstrijd tegen computerboten, voorrang en alle lessen zijn nu te spelen
 - **Door:** Victor (met Claude)

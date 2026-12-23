@@ -731,15 +731,19 @@ static func shape_jib(sail_data: Dictionary, angle: float, side_sign: float, cam
 	_update_sail_buffers(sail_data, verts)
 
 
-## end of the tiller (grip), in the rudder pivot's local space: the rudder mesh vertex furthest forward
+## end of the tiller (grip), in the rudder pivot's local space: the point furthest forward of the upper part of the
+## rudder mesh. Only the upper part: the blade under water reaches almost as far forward as the tiller.
 func _tiller_tip(rm: MeshInstance3D) -> Vector3:
 	if rm == null or rm.mesh == null:
 		return Vector3(1.1, 0.3, 0.0)
-	var verts: PackedVector3Array = rm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var box := rm.mesh.get_aabb()
+	var grens := box.position.y + box.size.y * 0.72
 	var best := Vector3(-1e9, 0, 0)
-	for v in verts:
-		if v.x > best.x:
-			best = v
+	for k in rm.mesh.get_surface_count():
+		var verts: PackedVector3Array = rm.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+		for v in verts:
+			if v.y > grens and v.x > best.x:
+				best = v
 	return rm.transform * Vector3(best.x - 0.06, best.y, 0.0)
 
 
@@ -1223,6 +1227,12 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 			parts["crew"].append({"node": s3, "x": -0.75, "s": 1.0})
 			parts["crew"].append({"node": s4, "x": 0.35, "s": 1.0})
 
+	# Echte mensen aan boord (Joe). Alleen in de vlet: van de schouw zijn de zitplekken nog niet opgemeten.
+	if vm != null and str(mm.get("soort", "vlet")) == "vlet":
+		for c: Dictionary in parts["crew"]:
+			if (c["node"] as Sailor).word_mens():
+				c["zit"] = MensZit.new()
+
 	parts["boom"] = boom_node
 	parts["main"] = main_sail
 	if not low_detail:
@@ -1401,6 +1411,14 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 		cur_side = want
 	st["crew_side"] = cur_side
 	var heel_v := absf(float(st.get("heel", 0.0)))
+	if _heeft_mensen(parts):
+		var xs: Array = []
+		var kanten: Array = []
+		for c: Dictionary in parts["crew"]:
+			xs.append(float(c["x"]))
+			kanten.append(cur_side)
+		_zet_mensen(parts, xs, kanten, t, true)
+		return
 	for i in range(parts["crew"].size()):
 		var c: Dictionary = parts["crew"][i]
 		var d := cur_side - float(c["s"])
@@ -1854,6 +1872,20 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 	# Move 3D crew figures to their EXACT dynamic 3D physics weight positions (2..4 scouts, fore/aft + port/stbd!)
 	var crew_pos := phys.hydro.crew_positions
 	var heel_abs := absf(phys.phi)
+	var mensen := _heeft_mensen(parts)
+	if mensen:
+		var xs: Array = []
+		var kanten: Array = []
+		for i in mini(crew_pos.size(), parts["crew"].size()):
+			var hb: float = maxf(0.3, model.hull_hb(clampf((crew_pos[i].x - model.xs) / model.hl, 0.04, 0.96)) - 0.16)
+			xs.append(crew_pos[i].x)
+			kanten.append(clampf(crew_pos[i].z / hb, -1.0, 1.0))
+		parts["fok_oog"] = phys.jib_cloth.jib_lead_pt if phys.jib_hoist > 0.5 else Vector3.ZERO
+		parts["fok_lengte"] = phys.jib_cloth.pos[phys.jib_cloth.nu].distance_to(phys.jib_cloth.jib_lead_pt)
+		if not kanten.is_empty():      # de roerganger zit altijd aan loef; alleen de bemanning verplaatst zich voor het trimmen
+			parts["loef"] = loef_kant(float(parts.get("loef", signf(float(kanten[0])))), aw, boom_node.rotation.y if phys.main_hoist > 0.5 else 0.0)
+			kanten[0] = float(parts["loef"]) * maxf(0.75, absf(float(kanten[0])))
+		_zet_mensen(parts, xs, kanten, t, phys.main_hoist > 0.5)
 	for i in range(parts["crew"].size()):
 		var c: Dictionary = parts["crew"][i]
 		var node: Node3D = c["node"]
@@ -1885,8 +1917,15 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 			var rx := clampf(roll_x - 0.12, model.xs + 0.55, mx - 0.25)
 			var by := float(parts.get("boom_y", 0.9)) + 0.08
 			var rz := 0.34
-			sl.seat_on(model, rx, 0.72, "sit", t, 0.0, rz)
-			sl.rotation.y = PI * 0.5  # kijk naar de giek
+			if mensen:
+				# staand naast de giek, voeten op de vloer of op een doft
+				var vy := MensZit.vloer(rx, 0.42)
+				c["sta_y"] = move_toward(float(c.get("sta_y", vy)), vy, 0.03)
+				sl.position = Vector3(rx, float(c["sta_y"]), 0.42)
+				sl.pose({"mode": "klus", "phase": t * 7.5, "t": t})
+			else:
+				sl.seat_on(model, rx, 0.72, "sit", t, 0.0, rz)
+			sl.rotation = Vector3(0.0, PI * 0.5, 0.0)  # kijk naar de giek
 			var grp_node: Node3D = parts["boom"].get_parent() as Node3D
 			if grp_node != null and sl.is_inside_tree():
 				var ph := t * 7.5
@@ -1907,15 +1946,114 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 				(sl.legs[li]["knee"] as Node3D).rotation.z = -1.68
 			sl.chest.rotation.z = -0.38
 			sl.neck.rotation.z = 0.24
+			if mensen:             # geknield op het voordek
+				sl.position.y = MensZit.vloer(jx - 0.72, 0.0) + 0.45 - sl.hips.position.y
+				sl.mens.vast_op_heup = true
 			var grp_j: Node3D = parts["boom"].get_parent() as Node3D
 			if grp_j != null and sl.is_inside_tree():
 				var jph := t * 8.5
 				sl.reach(0, grp_j.to_global(Vector3(jx - 0.16, jy + sin(jph) * 0.08, -0.17)))
 				sl.reach(1, grp_j.to_global(Vector3(jx - 0.16, jy + sin(jph + PI) * 0.08, 0.17)))
-		else:
+		elif not mensen:
 			sl.seat_on(model, cx, float(c["s"]), "helm" if i == 0 else "hike", t + i * 3.0, heel_abs, cz)
 			if i == 0:
 				_hold_tiller(parts, sl, float(c["s"]))
+
+
+# ---------------------------------------------------------------- echte mensen in de vlet
+func _heeft_mensen(parts: Dictionary) -> bool:
+	return parts["crew"].size() > 0 and parts["crew"][0].has("zit")
+
+
+## Zet iedereen op zijn plek (MensZit): xs en kanten = waar de fysica zijn gewicht rekent (kant -1..1).
+## Loefzijde (-1 = bakboord, 1 = stuurboord). Wind (bijna) recht van voren of achteren: de kant tegenover de giek,
+## en anders blijft het zoals het was.
+static func loef_kant(was: float, wind: Vector3, giek: float) -> float:
+	var w := Vector2(wind.x, wind.z)
+	if w.length() > 0.5 and absf(w.y) / w.length() > 0.2:
+		return -signf(w.y)
+	if absf(giek) > 0.15:
+		return -signf(giek)      # giek > 0: het eind staat aan stuurboord
+	return was if was != 0.0 else -1.0
+
+
+func _zet_mensen(parts: Dictionary, xs: Array, kanten: Array, t: float, zeil: bool) -> void:
+	var zitters: Array = []
+	for i in xs.size():
+		zitters.append(parts["crew"][i]["zit"])
+	var boom_node: Node3D = parts["boom"]
+	var grp := boom_node.get_parent() as Node3D
+	var op := Vector3.UP
+	var ver := 0.0
+	if grp.is_inside_tree():
+		op = (grp.global_basis.inverse() * Vector3.UP).normalized()
+		var cam := grp.get_viewport().get_camera_3d()
+		if cam != null:
+			ver = cam.global_position.distance_to(grp.global_position)
+	if ver > Mens.VER and (parts["crew"][0]["zit"] as MensZit).plek >= 0:
+		return
+	if xs.size() > 0:              # er moet iemand sturen: de stuurman blijft bij de helmstok
+		xs[0] = minf(float(xs[0]), -1.58)
+	MensZit.verdeel(zitters, xs)
+	var giek := boom_node.transform.basis * Vector3(-3.2, 0.0, 0.0) if zeil else Vector3.ZERO
+	for i in xs.size():
+		var c: Dictionary = parts["crew"][i]
+		var z: MensZit = c["zit"]
+		if ver > 40.0 and (Engine.get_process_frames() + i) % 5 != 0 and z.plek >= 0 and z.heup != Vector3.ZERO:
+			continue               # ver weg: om de paar beeldjes is genoeg
+		var sl := c["node"] as Sailor
+		var grijp := {}
+		var stok := Vector3.ZERO
+		var schoot := Vector3.ZERO                 # waar de lijn vandaan komt die hij vasthoudt
+		if i == 0 and parts.has("tiller_tip"):
+			var rud: Node3D = parts["rud"]
+			stok = rud.transform * (parts["tiller_tip"] as Vector3)
+			grijp[z.stuurhand(stok)] = z.greep_op(stok, rud.transform * Vector3(0.0, (parts["tiller_tip"] as Vector3).y, 0.0))
+			if zeil and parts.has("ropes"):        # vrije hand: het eind van de grootschoot, uit het blok op de vloer
+				schoot = parts["ropes"][0]["a"]
+		elif i == 1 and z.plek in [2, 3] and z.duik < 0.3:
+			schoot = parts.get("fok_oog", Vector3.ZERO)
+		var vrij := 1 - z.stuurhand(stok) if i == 0 else (1 if z.kant < 0.0 else 0)
+		if schoot != Vector3.ZERO and z.heup != Vector3.ZERO and not z.loopt_nu():
+			var lengte := schoot.length()
+			if i == 0:
+				var rp: Dictionary = parts["ropes"][0]
+				lengte = ((_rope_frame(parts, rp["fb"]) * (rp["b"] as Vector3)) - schoot).length()
+			else:
+				lengte = float(parts.get("fok_lengte", 0.0))
+			grijp[vrij] = z.schoot_hand(vrij, lengte, t - z.vorige_t(), t)
+		z.werk_bij(sl, model, t, float(kanten[i]), op, boom_node.position, giek, i == 0, stok, grijp)
+		_schoot_in_hand(parts, grp, i, schoot if grijp.has(vrij) and schoot != Vector3.ZERO else Vector3.ZERO, sl.transform * sl.mens.palm_plek(vrij))
+
+
+## Dunne lijn van het blok of leioog naar de hand die de schoot vasthoudt; van = nul: niet te zien.
+func _schoot_in_hand(parts: Dictionary, grp: Node3D, i: int, van: Vector3, naar: Vector3) -> void:
+	var c: Dictionary = parts["crew"][i]
+	var lijn: MeshInstance3D = c.get("lijn")
+	if van == Vector3.ZERO or van.distance_to(naar) < 0.05:
+		if lijn != null:
+			lijn.visible = false
+		return
+	if lijn == null:
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.005
+		cyl.bottom_radius = 0.005
+		cyl.height = 1.0
+		cyl.radial_segments = 6
+		cyl.rings = 1
+		lijn = MeshInstance3D.new()
+		lijn.name = "SchootInHand%d" % i
+		lijn.mesh = cyl
+		lijn.material_override = BoatMaterials.lijn_cilinder("schoot")
+		lijn.visibility_range_end = LIJN_VER
+		lijn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		grp.add_child(lijn)
+		c["lijn"] = lijn
+	var d := naar - van
+	var y_as := d.normalized()
+	var x_as := y_as.cross(Vector3.FORWARD if absf(y_as.z) < 0.9 else Vector3.RIGHT).normalized()
+	lijn.visible = true
+	lijn.transform = Transform3D(Basis(x_as, y_as * d.length(), x_as.cross(y_as)), (van + naar) * 0.5)
 
 
 # ---------------------------------------------------------------- wrikken
@@ -1985,7 +2123,8 @@ func update_wrik(parts: Dictionary, actief: bool, wrik: float, stuur: float, dt:
 func _wrikker(parts: Dictionary, sl: Sailor, t: float) -> void:
 	var h: Array = parts["wrik_hand"]
 	var h0: Vector3 = h[0]
-	sl.position = Vector3(h0.x + 0.34, wrik_dek, wrikgat.z + 0.06 + 0.55 * (h0.z - wrikgat.z))   # stuurboord, achter het wrikgat
+	var dek := wrik_dek if sl.mens == null else MensZit.vloer(h0.x + 0.34, wrikgat.z)
+	sl.position = Vector3(h0.x + 0.34, dek, wrikgat.z + 0.06 + 0.55 * (h0.z - wrikgat.z))   # stuurboord, achter het wrikgat
 	sl.rotation = Vector3(0.0, PI, 0.0)
 	sl.pose({"mode": "stand", "t": t})
 	sl.hips.position.y = Sailor.HIP_H - 0.05

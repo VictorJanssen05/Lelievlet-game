@@ -47,4 +47,10 @@ Met een controller (Xbox, PlayStation, Switch Pro)
   View / Share   alle knoppen in beeld
   Menu / Options menu: wind, zeilen, parkoertjes, hoofdmenu
 
+Met dank aan
+  De mensen in de lelievlet: "Joe | Realistic Human 3D Model" van Arjun P Krishna
+  (sketchfab.com/arjunpkrishna), licentie CC BY 4.0, door ons aangepast.
+  Bron: https://sketchfab.com/3d-models/joe-realistic-human-3d-model-2a108401fe5547409a3ad666b9b7d6b3
+  Licentie: https://creativecommons.org/licenses/by/4.0/
+
 Nieuwste versie: https://github.com/VictorJanssen05/Lelievlet-game/releases/latest
