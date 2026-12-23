@@ -1,7 +1,10 @@
 class_name OverstagWidget
 extends PanelContainer
-## Compacte widget in ManoeuvreLab (M06) met de volledige 33-varianten 6-DOF overstag-analyse
+## Compacte widget in ManoeuvreLab (M06) met de 258-runs 6-DOF overstag-kennis uit SailingKnowledge
+## (2 / 3 / 4–5 Bft, lij-zitten vs. zwaard-verlijeren, voor/achter trim, windvlagen)
 ## + live 1–5 sterren overstag-score (via ArrivalScorer.score_tack).
+
+const SK := preload("res://scripts/academy/sailing_knowledge.gd")
 
 const COL_BG := Color(0.08, 0.11, 0.19, 0.90)
 const COL_BORDER := Color(0.32, 0.42, 0.62, 0.68)
@@ -14,6 +17,7 @@ var _expanded: bool = true
 var _toggle_btn: Button
 var _stars_lbl: Label
 var _live_lbl: Label
+var _tip_lbl: Label
 var _body_lbl: Label
 
 
@@ -29,7 +33,7 @@ func _init() -> void:
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	add_theme_stylebox_override("panel", sb)
-	custom_minimum_size = Vector2(280, 0)
+	custom_minimum_size = Vector2(292, 0)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
@@ -37,7 +41,7 @@ func _init() -> void:
 
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	var title := _lbl("OVERSTAG ANALYSE & SCORE", 12, COL_ACCENT)
+	var title := _lbl("OVERSTAG KENNISBANK (258 RUNS)", 11, COL_ACCENT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_toggle_btn = Button.new()
@@ -53,9 +57,15 @@ func _init() -> void:
 	_live_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_live_lbl)
 
+	_tip_lbl = _lbl("", 10, COL_GOOD)
+	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_lbl.custom_minimum_size = Vector2(272, 0)
+	_tip_lbl.visible = false
+	v.add_child(_tip_lbl)
+
 	_body_lbl = _lbl(_analysis_text(), 10, COL_DIM)
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_lbl.custom_minimum_size = Vector2(262, 0)
+	_body_lbl.custom_minimum_size = Vector2(272, 0)
 	v.add_child(_body_lbl)
 
 
@@ -67,16 +77,15 @@ func _toggle_body() -> void:
 
 static func _analysis_text() -> String:
 	return (
-		"Roer (oploeven / tijdens bak):\n"
-		+ "• 30/40%: 0,57 m/s · lee 6,2° · +14,6 m (traag!)\n"
-		+ "• 45–56%: 0,68 m/s · lee 8,3–10° (optimaal!)\n"
-		+ "• 100%: 0,62 m/s · lee 12,8° · -1,8 m (remt!)\n"
-		+ "Zeilen & bak:\n"
-		+ "• Grootzeil druk houden (+0,67 m hoogte)\n"
-		+ "• Fok kort bak -18° + mBak 0,22: -44% verlijeren!\n"
-		+ "• Lang bak (-35°..-45°): -1,5 tot -2,8 m hoogte\n"
-		+ "Gewicht: midden! Voorin -1,4 m · achterin -1,3 m\n"
-		+ "5★: min ≥0,66 m/s · lee ≤7,5° · roer ≤75% · midden"
+		"Lij zitten vs. zwaard (cos φ) — BEVESTIGD:\n"
+		+ "• Vlak (licht loef): +3,70 m / 1,15 m/s · lee 12,0° (4–5 Bft)\n"
+		+ "• Sterk lij: -1,27 m hoogte · -0,36 m/s · lee 14,2° (cbSep 0,99)\n"
+		+ "Roer per wind (Monte Carlo r = -0,51):\n"
+		+ "• 3 Bft: 55–65% · 2 & 4–5 Bft: 65–70% · 100% kost -2,3 m!\n"
+		+ "• Aanspringen: roer 0% (4,6° vs 6,5° lee bij bijsturen)\n"
+		+ "Voor/achter: 2–3 Bft midden · 4–5 Bft heel licht achterin (-15%)\n"
+		+ "Vlagen: nooit middenin draaiende vlaag! Recht? Direct loef.\n"
+		+ "5★: min ≥0,66 m/s · lee ≤7,5° · roer ≤75% · vlak · midden"
 	)
 
 
@@ -88,16 +97,27 @@ func update_live(stats: Dictionary, show_analysis: bool) -> void:
 	var avg_lee := float(stats.get("avg_lee_deg", 0.0))
 	var max_rud := float(stats.get("max_rudder", 0.0))
 	var max_tx := float(stats.get("max_trim_x", 0.0))
+	var max_heel := float(stats.get("max_heel_deg", 0.0))
 	if tacked:
 		var res := ArrivalScorer.score_tack(stats)
 		var st := int(res["stars"])
 		_stars_lbl.text = "%s (%d/5 · %s)" % [ArrivalScorer.star_text(st), st, str(res["wsa_label"])]
 		_stars_lbl.add_theme_color_override("font_color", COL_GOOD if st >= 4 else Color(1.0, 0.84, 0.25))
+		var tips: Array = res.get("tips", [])
+		if not tips.is_empty():
+			_tip_lbl.text = "Tip: " + str(tips[0])
+			_tip_lbl.visible = true
+		else:
+			_tip_lbl.visible = false
 	else:
-		_stars_lbl.text = "Bezig… (wacht op overstag)"
+		var ws := float(stats.get("wind_ms", 5.0))
+		var wb := SK.wind_bucket(ws)
+		var wtxt := "2 Bft (roer 65–70%)" if wb == "2_bft" else ("4–5 Bft (licht achterin, roer 65–70%)" if wb == "4_5_bft" else "3 Bft (roer 55–65%, midden)")
+		_stars_lbl.text = "Bezig… · " + wtxt
 		_stars_lbl.add_theme_color_override("font_color", COL_ACCENT)
-	_live_lbl.text = "Min %.2f m/s · lee %.1f° · roer max %.0f%% · trim %.0f%%" % [
-		min_spd, avg_lee, max_rud * 100.0, max_tx * 100.0
+		_tip_lbl.visible = false
+	_live_lbl.text = "Min %.2f m/s · lee %.1f° · hel %.0f° · roer %.0f%% · trim %.0f%%" % [
+		min_spd, avg_lee, max_heel, max_rud * 100.0, max_tx * 100.0
 	]
 
 

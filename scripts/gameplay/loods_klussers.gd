@@ -188,7 +188,7 @@ func _zet(w: Dictionary, kijk: Vector2, dt: float) -> void:
 	var p: Vector2 = w["p"]
 	s.position = Vector3(p.y, VLOER, p.x)
 	var wil := ShoreScouts._yaw(Vector2(kijk.y, kijk.x))
-	s.rotation.y = lerp_angle(s.rotation.y, wil, minf(1.0, dt * 9.0))
+	s.rotation.y = rotate_toward(s.rotation.y, wil, dt * 4.0)
 
 
 func _werk(w: Dictionary, dt: float) -> void:

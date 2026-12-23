@@ -77,6 +77,27 @@ func _run() -> void:
 	_key(KEY_CTRL, false)
 	await _wait(60)
 	_assert(w.buk == 0.0 and w.houding == "stand", "los: weer rechtop")
+	# opzij of achteruit lopen: je draait één keer om en loopt dan rechtdoor, je blijft niet tollen
+	for toets: Key in [KEY_A, KEY_S]:
+		w.p = Vector3(p0.x, Walker.PIER_DECK, p0.z)
+		m.cam_idle = 5.0
+		var gedraaid := 0.0
+		var snelst := 0.0
+		var vorig: float = w.hdg
+		var tijd: float = w.t
+		_key(toets, true)
+		for k in 400:
+			await process_frame
+			var d := absf(angle_difference(vorig, w.hdg))
+			gedraaid += d
+			if w.t > tijd:
+				snelst = maxf(snelst, d / (w.t - tijd))
+			vorig = w.hdg
+			tijd = w.t
+			w.p = Vector3(p0.x, Walker.PIER_DECK, p0.z)
+		_key(toets, false)
+		await _wait(30)
+		_assert(gedraaid < 3.6 and snelst < Walker.DRAAI_V + 0.5, "%s vasthouden: niet tollen (%.1f rad gedraaid, hoogstens %.1f rad/s)" % [OS.get_keycode_string(toets), gedraaid, snelst])
 	await _wait(60)
 	_assert(Vector2(m.phys.pos.x, m.phys.pos.z).distance_to(moor0) < 1.0, "aangemeerde boot blijft liggen")
 	var helm: Node3D = m.player_boat["parts"]["crew"][0]["node"]
