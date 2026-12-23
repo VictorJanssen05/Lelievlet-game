@@ -17,8 +17,13 @@ const CACHE_VER := "user://spel/versie.txt"
 const PENDING := "user://start_bezig.txt"   # bestaat nog bij de volgende start = de gedownloade versie startte niet
 const STATUS := "user://update_status.txt"  # wat de laatste update-check deed (staat onder in het hoofdmenu)
 
-var _label: Label
-var _bar: ProgressBar
+const STIL_S := 30.0       # zo lang mag een download niets binnenkrijgen; hoe lang hij in totaal duurt, maakt niet uit
+
+var _scherm: Laadscherm      # zelfde scherm als bij het laden: de dronevlucht met een balk
+var _haalt := ""             # wat er nu gedownload wordt, "" = niets
+var _binnen := 0
+var _stil := 0.0
+static var _nagekeken := ""  # sha256 van de gedownloade versie die al nagerekend is
 var _http: HTTPRequest
 var _remote := ""
 var _base := RELEASE
@@ -36,13 +41,18 @@ func _ready() -> void:
 	if "--serverbeheer" in args:   # venster van de losse server (scripts/net/server_beheer.gd)
 		get_tree().change_scene_to_file.call_deferred(BEHEER_SCENE)
 		return
+	for a in args:
+		if a.begins_with("--film="):      # de film loopt door waar het vorige venster was
+			Laadscherm._film_t = maxf(0.0, a.trim_prefix("--film=").to_float())
 	if "--gestart" in args or not OS.has_feature("template"):
 		_start_game.call_deferred()
 		return
 	_base = OS.get_environment("LELIEVLET_UPDATE_URL") if OS.get_environment("LELIEVLET_UPDATE_URL") != "" else RELEASE
+	await get_tree().process_frame      # vanuit _ready kan het scherm nog niet aan root
 	_build_ui()
 	_bad_version = str(_parse(_read(PENDING)).get("sha", ""))
 	_http = HTTPRequest.new()
+	_http.use_threads = true      # anders hapert de film, en gaat het ophalen niet sneller dan het beeld
 	add_child(_http)
 	_check()
 
@@ -56,7 +66,7 @@ var _bad_version := ""
 
 func _check() -> void:
 	_local.hide()
-	_bar.hide()
+	_haalt = ""
 	_http.download_file = ""
 	_http.timeout = 12.0
 	_say("Nieuwste versie controleren...")
@@ -75,7 +85,7 @@ func _on_head(result: int, code: int, _headers: PackedStringArray, body: PackedB
 	if _head.length() != 7:
 		_wait("Nieuwste versie niet te controleren.")
 		return
-	var best := _best_local()
+	var best := await _beste()
 	if best.get("sha", "") == _head and _bad_version != _head:
 		_status("Versie %s gecontroleerd" % best.naam)
 		_start_best()
@@ -96,41 +106,23 @@ func _request_version() -> void:
 
 func _wait(reason: String) -> void:
 	_status(reason)
-	_bar.hide()
+	_haalt = ""
 	_say(reason + "\nAutomatische controle over 90 seconden.")
-	var local := _best_local()
+	var local := await _beste()
 	_local.text = "Toch lokaal spelen (%s)" % local.get("naam", "ingebouwd")
 	_local.show()
 	_retry.start()
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.10, 0.18)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.custom_minimum_size = Vector2(520, 0)
-	box.position = Vector2(-260, -60)
-	add_child(box)
-	var title := Label.new()
-	title.text = "Lelievlet op de Kralingse Plas"
-	title.add_theme_font_size_override("font_size", 30)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	_label = Label.new()
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_label)
-	_bar = ProgressBar.new()
-	_bar.visible = false
-	box.add_child(_bar)
+	_scherm = Laadscherm.open(get_tree().root)
 	_local = Button.new()
+	_local.hide()
 	_local.pressed.connect(func():
 		_retry.stop()
 		_local.hide()
 		_start_best())
-	box.add_child(_local)
+	_scherm.kolom.add_child(_local)
 	_retry = Timer.new()
 	_retry.one_shot = true
 	_retry.wait_time = 90
@@ -139,7 +131,7 @@ func _build_ui() -> void:
 
 
 func _say(t: String) -> void:
-	_label.text = t
+	_scherm.meld(t)
 
 
 static func _status(t: String) -> void:
@@ -197,7 +189,7 @@ func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByte
 	if remote.engine != _engine():
 		_wait("Nieuwe speler nodig. Download de nieuwste Windows-zip op GitHub.")
 		return
-	var best := _best_local()
+	var best := await _beste()
 	if remote.sha == best.get("sha", "") and _bad_version != remote.sha:
 		_start_best()
 		return
@@ -205,9 +197,10 @@ func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByte
 		_wait("De download is ouder dan je lokale versie.")
 		return
 	_remote = remote.text
-	_say("Versie %s downloaden..." % remote.naam)
-	_bar.visible = true
-	_http.timeout = 120.0
+	_haalt = "Versie %s downloaden" % remote.naam
+	_binnen = 0
+	_stil = 0.0
+	_http.timeout = 0.0      # _process breekt af als er niets meer binnenkomt
 	DirAccess.make_dir_recursive_absolute(SPEL_DIR)
 	_http.download_file = _cache_pck() + ".tmp"
 	_http.request_completed.connect(_on_pck, CONNECT_ONE_SHOT)
@@ -216,18 +209,33 @@ func _on_version(result: int, code: int, _h: PackedStringArray, body: PackedByte
 		_wait("Download kon niet starten.")
 
 
-func _process(_dt: float) -> void:
-	if _http != null and _bar != null and _bar.visible and _http.get_body_size() > 0:
-		_bar.value = 100.0 * _http.get_downloaded_bytes() / _http.get_body_size()
+func _process(dt: float) -> void:
+	if _haalt == "":
+		return
+	var binnen := _http.get_downloaded_bytes()
+	_stil = 0.0 if binnen != _binnen else _stil + dt
+	_binnen = binnen
+	_scherm.meld(_haalt, clampf(float(binnen) / maxi(1, _http.get_body_size()), 0.0, 1.0))
+	if _stil > STIL_S:
+		_http.cancel_request()
+		_http.request_completed.disconnect(_on_pck)
+		DirAccess.remove_absolute(_cache_pck() + ".tmp")
+		_wait("De download bleef stilstaan.")
 
 
 func _on_pck(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
+	_haalt = ""
+	_say("Download nakijken...")
 	var tmp := _cache_pck() + ".tmp"
 	var ok := result == HTTPRequest.RESULT_SUCCESS and code == 200 and FileAccess.file_exists(tmp) \
 		and _http.get_downloaded_bytes() > 100000 and _http.get_downloaded_bytes() == _http.get_body_size()
 	var fields := _remote.split(" ", false)
 	if ok and fields.size() >= 4:
-		ok = FileAccess.get_sha256(tmp) == fields[3]
+		var som := [""]
+		await _apart(func() -> void: som[0] = FileAccess.get_sha256(tmp))
+		ok = som[0] == fields[3]
+		if ok:
+			_nagekeken = fields[3]
 	if not ok:
 		DirAccess.remove_absolute(tmp)
 		_wait("Download mislukt of onvolledig.")
@@ -249,6 +257,21 @@ func _on_pck(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray)
 	_start_best()
 
 
+## Zwaar werk op een eigen draad, zodat de film doorloopt.
+func _apart(werk: Callable) -> void:
+	var draad := Thread.new()
+	draad.start(werk)
+	while draad.is_alive():
+		await get_tree().process_frame
+	draad.wait_to_finish()
+
+
+func _beste() -> Dictionary:
+	var uit := [{}]
+	await _apart(func() -> void: uit[0] = _best_local())
+	return uit[0]
+
+
 ## Newest version we have: the one built into this exe, or the downloaded one.
 func _best_local() -> Dictionary:
 	var built := _parse(_read("res://version.txt"))
@@ -257,15 +280,17 @@ func _best_local() -> Dictionary:
 	var cached := _parse(_read(CACHE_VER))
 	if not cached.is_empty() and FileAccess.file_exists(_cache_pck()) and cached.engine == _engine() and cached.time > built.time:
 		var fields := str(cached.text).split(" ", false)
-		if fields.size() >= 4 and FileAccess.get_sha256(_cache_pck()) != fields[3]:
-			return built
+		if fields.size() >= 4 and _nagekeken != fields[3]:
+			if FileAccess.get_sha256(_cache_pck()) != fields[3]:
+				return built
+			_nagekeken = fields[3]
 		cached.cached = true
 		return cached
 	return built
 
 
 func _start_best() -> void:
-	var best := _best_local()
+	var best := await _beste()
 	if best.get("cached", false):
 		_say("Starten...")
 		var f := FileAccess.open(PENDING, FileAccess.WRITE)
@@ -274,9 +299,13 @@ func _start_best() -> void:
 			return
 		f.store_string(best.text)
 		f.close()
-		var exe := _spel_exe()
+		var gevonden := [""]
+		await _apart(func() -> void: gevonden[0] = _spel_exe())
+		var exe: String = gevonden[0]
 		if exe != "":
-			var args := ["--", "--gestart"]
+			var args := ["--", "--gestart", "--film=%.2f" % Laadscherm.film_plek()]
+			if exe != OS.get_executable_path():
+				args.append("--thuis=" + OS.get_executable_path())
 			args.append_array(OS.get_cmdline_user_args())
 			if OS.create_process(exe, args) > 0:
 				_status_append(" - gestart vanuit %s" % exe)
@@ -301,7 +330,7 @@ func _spel_exe() -> String:
 	if src == dst:
 		return dst
 	if not FileAccess.file_exists(dst) or _size(dst) != _size(src):
-		_say("Eenmalig klaarzetten...")
+		_say.call_deferred("Eenmalig klaarzetten...")
 		if DirAccess.copy_absolute(src, dst) != OK:
 			return ""
 		if OS.get_name() != "Windows":
@@ -315,10 +344,37 @@ static func _size(path: String) -> int:
 
 
 func _start_game() -> void:
+	if _local != null:
+		_local.queue_free()
 	var tree := get_tree()
 	var own_scene := scene_file_path   # de opstarter zelf; elke andere scène (menu of spel) = gestart
 	Laadscherm.naar(tree, GAME_SCENE, "Hoofdmenu laden", 10)
-	# draait het spel na een paar seconden echt? Dan is deze versie goed en mag de vlag weg
-	tree.create_timer(5.0).timeout.connect(func() -> void:
-		if tree.current_scene != null and tree.current_scene.scene_file_path != own_scene and FileAccess.file_exists(PENDING):
-			DirAccess.remove_absolute(PENDING))
+	_keur_goed(tree, own_scene)
+
+
+## Draait het spel na een paar seconden echt? Dan is deze versie goed en mag de vlag weg.
+static func _keur_goed(tree: SceneTree, own_scene: String) -> void:
+	while tree.current_scene == null or tree.current_scene.scene_file_path == own_scene:
+		await tree.process_frame
+	await tree.create_timer(5.0).timeout
+	if FileAccess.file_exists(PENDING):
+		DirAccess.remove_absolute(PENDING)
+		_werk_thuis_bij()
+
+
+## Deze versie werkt: zet hem ook in de map waar het spel ooit is uitgepakt. Anders toont de opstarter daar voor altijd het
+## scherm van de versie waarmee je begon. Mag dat niet (map op slot, spel nog open), dan blijft alles zoals het was.
+static func _werk_thuis_bij() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--thuis="):
+			var doel := a.trim_prefix("--thuis=").get_basename() + ".pck"
+			var bron := OS.get_executable_path().get_basename() + ".pck"
+			if doel != bron and FileAccess.file_exists(doel) and FileAccess.file_exists(bron):
+				WorkerThreadPool.add_task(_kopieer.bind(bron, doel))
+
+
+static func _kopieer(bron: String, doel: String) -> void:
+	var tmp := doel + ".tmp"
+	if DirAccess.copy_absolute(bron, tmp) != OK or FileAccess.get_sha256(tmp) != FileAccess.get_sha256(bron) \
+			or DirAccess.rename_absolute(tmp, doel) != OK:
+		DirAccess.remove_absolute(tmp)

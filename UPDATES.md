@@ -61,6 +61,19 @@
 - **Getest:** headless tests en een beeld van "Jouw zeiler".
 - **Let op voor teamgenoten:** een hoed of das mag alleen terugkomen als echt 3D-model dat bij Joe past. Laat Victor dan eerst een beeld zien. De keuzes blijven wel in het bewaarde uiterlijk staan.
 
+### 2026-12-23 — Dronevlucht ook bij het ophalen van updates (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (opstarter en laadscherm)
+- **Wat is er veranderd:**
+  - Het openingsscherm toont nu dezelfde dronevlucht en balk als het laadscherm. De film loopt door als het spel daarna start.
+  - Het ophalen, nakijken en klaarzetten gebeurt op een eigen draad, zodat de film niet stilvalt.
+  - Een update werd na 2 minuten afgebroken, ook als hij nog bezig was. Nu stopt hij alleen als er 30 seconden niets binnenkomt.
+  - De opstarter in de map waar je het spel hebt uitgepakt, werkt zichzelf voortaan ook bij. Eerst bleef dat voor altijd de versie van je eerste download.
+- **Gewijzigde bestanden:** `scripts/launcher/launcher.gd`, `scripts/ui/laadscherm.gd`
+- **Getest:** een echte gebouwde versie (Linux) die zichzelf bijwerkt van een proefserver, ook zonder verbinding; `test_opstarten`, `test_menu`. Niet getest op Windows.
+- **Let op voor teamgenoten:** wie het spel al heeft, ziet de film bij het updaten pas na één keer opnieuw downloaden van de Windows-zip.
+
+---
 ### 2026-12-23 — Boten gaan vanzelf door naar de survivalgame (Casper, met Claude)
 - **Door:** Casper (met Claude)
 - **Werkpakket:** buiten de WP's
