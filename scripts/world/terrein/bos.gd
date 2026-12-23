@@ -32,8 +32,12 @@ const ZONES := [
 	{"van": 45.0, "tot": DIEP, "dicht": 1.2, "laag": 17.0, "hoog": 26.0, "soorten": ["eik", "beuk", "linde", "berk"]},
 ]
 
-var mat: ShaderMaterial = null
-var _kaart := QuadMesh.new()
+## Een vak hoort bij de eerste ring waar het binnen valt (m tot de camera), zie BosVolgorde.
+const RINGEN: Array[float] = [150.0, 300.0, 500.0, 800.0, INF]
+
+var mats: Array[ShaderMaterial] = []     # per ring een, verder gelijk
+var volgorde: BosVolgorde = null
+var _achthoek: ArrayMesh = _kaart()
 var _maten := {}
 ## Voor BosDichtbij: per vak [plek, soort, schaal, breedte, draaiing (0..1), kleur]
 var bomen := {}
@@ -48,41 +52,64 @@ static func opties(soort: String) -> Dictionary:
 ## Zet het hele bos neer.
 ## vrij = [[Vector2 van, Vector2 tot, straal], ...]: hier geen bomen, zoals tussen een molen en het water.
 func zet(ouder: Node3D, lake: LakeData, site: MaasgroepSite, vrij: Array, materiaal: ShaderMaterial) -> void:
-	mat = materiaal
-	mat.set_shader_parameter("t_kleur", load(MAP + "kleur.webp"))
-	mat.set_shader_parameter("t_vorm", load(MAP + "vorm.webp"))
-	mat.set_shader_parameter("u_hoeken", HOEKEN)
+	var maten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAP + "maten.json"))
+	var rand := PackedVector2Array()
+	for soort: String in SOORTEN:
+		var r: Array = maten[soort]["rand"]
+		for h in 8:
+			rand.append(Vector2(r[h * 2], r[h * 2 + 1]))
+	materiaal.set_shader_parameter("t_kleur", load(MAP + "kleur.webp"))
+	materiaal.set_shader_parameter("t_vorm", load(MAP + "vorm.webp"))
+	materiaal.set_shader_parameter("u_hoeken", HOEKEN)
+	materiaal.set_shader_parameter("u_rand", rand)
+	for i in RINGEN.size():
+		var m: ShaderMaterial = materiaal if i == 0 else materiaal.duplicate()
+		m.render_priority = 1 + i      # dichtbij eerst; alles wat geen bos is (0) gaat daar nog voor
+		mats.append(m)
 	var vakken := _echte_plekken(lake, site) if OmgevingData.klaar() else _plekken(lake, site, vrij)
-	_kaart.material = mat
+	volgorde = BosVolgorde.new(mats)
 	for k: Vector2i in vakken:
 		bomen[k] = vakken[k].map(func(b: Array) -> Array: return b[3])
-		ouder.add_child(_beeld(vakken[k], Vector2(k) * VAK, VAK), true)
+		var b := _beeld(vakken[k], Vector2(k) * VAK, VAK)
+		ouder.add_child(b[0], true)
+		volgorde.erbij(b[0], Vector2(k) * VAK, b[1])
+	ouder.add_child(volgorde)
 
 
-## Eén vak met kaartjes: hoek en maat (m) van het vak.
-func _beeld(lijst: Array, hoek: Vector2, maat: float) -> MultiMeshInstance3D:
+## Eén vak met kaartjes, hoek en maat in m: [MultiMeshInstance3D, getallen voor BosVolgorde]
+func _beeld(lijst: Array, hoek: Vector2, maat: float) -> Array:
+	var getallen := PackedFloat32Array()
+	getallen.resize(lijst.size() * BosVolgorde.PER_BOOM)
+	for i in lijst.size():
+		var x: Transform3D = lijst[i][0]
+		var kl: Color = lijst[i][1]
+		var e: Color = lijst[i][2]
+		var j := i * BosVolgorde.PER_BOOM
+		getallen[j] = x.basis.x.x; getallen[j + 3] = x.origin.x
+		getallen[j + 5] = x.basis.y.y; getallen[j + 7] = x.origin.y
+		getallen[j + 10] = x.basis.z.z; getallen[j + 11] = x.origin.z
+		getallen[j + 12] = kl.r; getallen[j + 13] = kl.g; getallen[j + 14] = kl.b; getallen[j + 15] = kl.a
+		getallen[j + 16] = e.r; getallen[j + 17] = e.g; getallen[j + 18] = e.b; getallen[j + 19] = e.a
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.use_custom_data = true
-	mm.mesh = _kaart
+	mm.mesh = _achthoek
 	mm.instance_count = lijst.size()
-	for i in lijst.size():
-		mm.set_instance_transform(i, lijst[i][0])
-		mm.set_instance_color(i, lijst[i][1])
-		mm.set_instance_custom_data(i, lijst[i][2])
+	mm.buffer = getallen
 	var mi := MultiMeshInstance3D.new()
 	mi.name = "Bos"
 	mi.multimesh = mm
+	mi.material_override = null if mats.is_empty() else mats[-1]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	# de kaartjes draaien pas in de shader, dus Godot kan de grootte niet zelf weten
 	mi.custom_aabb = AABB(Vector3(hoek.x - 20.0, -3.0, hoek.y - 20.0), Vector3(maat + 40.0, 45.0, maat + 40.0))
-	return mi
+	return [mi, getallen]
 
 
 ## Bomen van een vak van de vaarroute (RouteLader), zelfde gegevens als groen.bin. Kan op een andere kern:
-## {"beeld": MultiMeshInstance3D, "bomen": {vak: [regel voor BosDichtbij, ...]}}
+## {"beeld": [MultiMeshInstance3D, getallen] of leeg, "bomen": {vak: [regel voor BosDichtbij, ...]}}
 func extra(pos: PackedFloat32Array, k8: PackedByteArray, hoek: Vector2, maat: float) -> Dictionary:
 	if _maten.is_empty():
 		_maten = JSON.parse_string(FileAccess.get_file_as_string(MAP + "maten.json"))
@@ -102,7 +129,7 @@ func extra(pos: PackedFloat32Array, k8: PackedByteArray, hoek: Vector2, maat: fl
 		if not dichtbij.has(k):
 			dichtbij[k] = []
 		dichtbij[k].append(r[3])
-	return {"beeld": _beeld(lijst, hoek, maat) if not lijst.is_empty() else null, "bomen": dichtbij}
+	return {"beeld": _beeld(lijst, hoek, maat) if not lijst.is_empty() else [], "bomen": dichtbij}
 
 
 static func _regel(maten: Dictionary, soort: String, nr: int, hoog: float, kroon: float, voet: Vector3, kleur: Color, draai: float, af: float) -> Array:
@@ -110,6 +137,21 @@ static func _regel(maten: Dictionary, soort: String, nr: int, hoog: float, kroon
 	var breed := maat * clampf(1.3 * kroon / (float(maten[soort]["breed"]) * hoog / float(maten[soort]["hoog"])), 0.72, 1.4)
 	return [Transform3D(Basis.from_scale(Vector3(breed, maat, 1.0)), voet), kleur, Color(nr, draai, smoothstep(8.0, 30.0, af), 0.0),
 		[voet, nr, maat / maten[soort]["maat"], breed / maat, draai, kleur]]
+
+
+## Achthoek; de shader zet de hoekpunten strak om de boom (u_rand). De punten hier tellen alleen als nummer.
+static func _kaart() -> ArrayMesh:
+	var punten := PackedVector3Array()
+	for h in 8:
+		var p := Vector2.from_angle(TAU * h / 8.0) * 0.5
+		punten.append(Vector3(p.x, 0.5 - p.y, 0.0))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = punten
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3, 0, 3, 4, 4, 5, 6, 4, 6, 7, 4, 7, 0])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
 
 
 func aantal() -> int:

@@ -95,6 +95,15 @@ func _run() -> void:
 	_press(m, KEY_F)
 	_assert((m.input_state["jib_mode"] == "normal") == bool(sheet0), "F (fok bak) doet niets in de RIB")
 
+	# terug naar de box: de RIB met jou erin in het haventje
+	var haven: Vector2 = w.site.rib_launch()["p"]
+	_assert(str(m.menu_regels()[0][0]) == "Boot terug naar de box", "Esc-menu: '%s'" % m.menu_regels()[0][0])
+	await _wait(30)
+	m.terug_naar_start()
+	for i in 120:
+		t.physics(1.0 / 60.0)
+	_assert(t.driving and Vector2(t.rib.pos.x, t.rib.pos.z).distance_to(haven) < 1.0 and t.rib.speed < 0.5, "terug: de RIB ligt stil in het haventje (%.2f m)" % Vector2(t.rib.pos.x, t.rib.pos.z).distance_to(haven))
+
 	# F6 nogmaals: RIB weg, terug op de steiger
 	await _tap(KEY_F6)
 	_assert(not t.active and not t.driving and not t.node.visible, "nogmaals: RIB weg")

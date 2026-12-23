@@ -89,6 +89,8 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/bos")
 	platen[0].save_webp("res://assets/bos/kleur.webp", true, 0.90)
 	platen[1].save_webp("res://assets/bos/vorm.webp", true, 0.92)
+	for rij in namen.size():
+		maten[namen[rij]]["rand"] = omtrek(platen[0], rij)
 	var f := FileAccess.open("res://assets/bos/maten.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(maten, "\t") + "\n")
 	quit()
@@ -116,3 +118,30 @@ func _netjes(im: Image, vorm: bool) -> Image:
 			b[i + 2] = int(som.z)
 			b[i + 3] = 1      # 0 zou webp laten vergeten welke kleur hier staat
 	return Image.create_from_data(MAAT, MAAT, false, Image.FORMAT_RGBA8, b)
+
+
+## Achthoek die om alle foto's van een soort past (16 getallen: x, y per hoek, 0..1 van de foto). Het kaartje krijgt die
+## vorm, zodat de videokaart de lege hoeken van de foto niet hoeft te bekijken. RUIM: speling voor de rafelrand in de shader
+## (0,013) en voor kleinere, vagere foto's in de verte.
+const RUIM := 0.035
+
+static func omtrek(kleur: Image, rij: int) -> Array:
+	var ver: Array[float] = []
+	for h in 8:
+		ver.append(-INF)
+	for hoek in Bos.HOEKEN:
+		for y in MAAT:
+			for x in MAAT:
+				if kleur.get_pixel(hoek * MAAT + x, rij * MAAT + y).a8 > 60:
+					var p := Vector2(x + 0.5, y + 0.5) / MAAT
+					for h in 8:
+						ver[h] = maxf(ver[h], p.dot(Vector2.from_angle(TAU * h / 8.0)))
+	var uit := []
+	for h in 8:
+		var a := Vector2.from_angle(TAU * h / 8.0)
+		var b := Vector2.from_angle(TAU * (h + 1) / 8.0)
+		var va := ver[h] + RUIM
+		var vb := ver[(h + 1) % 8] + RUIM
+		var p := (Vector2(b.y, -b.x) * va + Vector2(-a.y, a.x) * vb) / a.cross(b)
+		uit.append_array([snappedf(clampf(p.x, 0.0, 1.0), 0.001), snappedf(clampf(p.y, 0.0, 1.0), 0.001)])
+	return uit

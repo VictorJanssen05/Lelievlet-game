@@ -22,6 +22,7 @@ var _bezig := Vector2i.ZERO
 var _uitkomst := {}
 var _wacht: Array = []        # [vak-node, onderdeel] nog in de scène te hangen
 var _bomen_bekend := {}       # vak -> true: staat al bij BosDichtbij
+var _bomen_beeld := {}        # vak -> kaartjes die BosVolgorde sorteert
 var _kijk_t := 0.0
 var _kaart: Image
 var _kaart_tex: ImageTexture
@@ -108,6 +109,9 @@ func ververs(p: Vector2) -> void:
 
 
 func _weg(k: Vector2i) -> void:
+	if _bomen_beeld.has(k):
+		_bos.volgorde.eraf(_bomen_beeld[k])
+		_bomen_beeld.erase(k)
 	(geladen[k] as Node3D).queue_free()
 	geladen.erase(k)
 	Vaarroute.zet_hoogte(k, PackedFloat32Array())
@@ -130,6 +134,9 @@ func _klaar() -> void:
 	_zet_kaart(_bezig, 1.0)
 	for n: Node in _uitkomst["later"]:
 		_wacht.append([vak, n])
+	if _uitkomst.has("volgorde") and _bos.volgorde != null:
+		_bomen_beeld[_bezig] = _uitkomst["volgorde"][0]
+		_bos.volgorde.erbij(_uitkomst["volgorde"][0], _hoek(_bezig), _uitkomst["volgorde"][1])
 	if not _bomen_bekend.has(_bezig):
 		_bomen_bekend[_bezig] = true
 		for v: Vector2i in _uitkomst["bomen"]:
@@ -167,8 +174,9 @@ func _bouw(k: Vector2i, uit: Dictionary) -> void:
 			"bomen":
 				var b := _bos.extra(deel["pos"], deel["k"], _hoek(k), _maat)
 				uit["bomen"] = b["bomen"]
-				if b["beeld"] != null:
-					later.append(b["beeld"])
+				if not (b["beeld"] as Array).is_empty():
+					later.append(b["beeld"][0])
+					uit["volgorde"] = b["beeld"]
 	if not sier.is_empty() and _sier != null:
 		var s := _sier.zelfde()
 		s.zet_delen(sier)

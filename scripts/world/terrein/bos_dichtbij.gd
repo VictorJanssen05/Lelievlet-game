@@ -43,7 +43,9 @@ func _ready() -> void:
 
 
 func _materialen() -> Array[ShaderMaterial]:
-	return [_bos.mat, _stam_mat, _blad_mat]
+	var uit := _bos.mats.duplicate()
+	uit.append_array([_stam_mat, _blad_mat])
+	return uit
 
 
 func _pas_beeld_toe() -> void:

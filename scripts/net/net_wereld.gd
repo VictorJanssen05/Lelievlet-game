@@ -575,14 +575,33 @@ func startplek(n: int) -> Dictionary:
 	return {"x": basis.x, "z": basis.y, "koers": koers}
 
 
+## Terug naar het begin. Wie de Thor, de Avontuur of een RIB vaart, ligt daarmee weer in de box; anders gaat je vlet naar
+## de startplek op het water.
 func reset(id: int) -> void:
 	if id == stuurman:
 		zet_thor_thuis()
 		thor_vast = false
 		return
+	if id == avontuur_man:
+		avontuur_naar_huis()
+		avontuur_man = id
+		_avontuur_tik = tik
+		zet_vast()
+		return
 	if bemant_rib(id):
-		var st := startplek(boten[id]["plek"])
-		ribs[id]["phys"].reset_state(st["x"], st["z"], st["koers"], 0.02)
+		var l := haven.site.rib_launch()
+		var q: Vector2 = l["p"]
+		var koers := float(l["hdg"])
+		var bezet := _boot_plekken().any(func(p: Vector2) -> bool: return p.distance_to(q) < 5.0)
+		for ander: int in ribs:
+			var p: Vector3 = ribs[ander]["phys"].pos
+			bezet = bezet or ander != id and Vector2(p.x, p.z).distance_to(q) < 3.0
+		if bezet:
+			q = _rib_plek(q)
+			var g := lake.land_grad(q.x, q.y)
+			koers = atan2(-g.x, g.y) if g.length() > 1e-4 else koers
+		ribs[id]["phys"].reset_state(q.x, q.y, koers, 0.02)
+		ribs[id]["om"] = 0.0
 		boten[id]["resets"] = (int(boten[id]["resets"]) + 1) & 0xFF
 		return
 	sleep.los(id)
