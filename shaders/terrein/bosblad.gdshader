@@ -42,7 +42,7 @@ void fragment() {
 	vec3 c = t.rgb * tint * 0.70;
 	c *= mix(vec3(0.84, 0.90, 0.86), vec3(1.14, 1.10, 0.94), fract(v_k.x * 7.3));
 	c = mix(c, vec3(dot(c, vec3(0.45))) * vec3(1.9, 1.35, 0.42), natuur_goud * step(0.93, fract(v_k.x * 31.7)) * (modus == 0 ? 0.85 : 0.0));
-	c *= modus == 0 ? mix(vec3(1.0), vec3(1.10, 0.98, 0.80), natuur_goud) : vec3(1.0);
+	c *= modus == 0 ? mix(vec3(0.82, 0.80, 0.86), vec3(1.02, 0.88, 0.76), natuur_goud) : vec3(1.0);
 	ALBEDO = c * mix(0.75, 1.0, ao);
 	BACKLIGHT = c * vec3(0.95, 1.0, 0.45) * ao * 0.60;
 	AO = ao;

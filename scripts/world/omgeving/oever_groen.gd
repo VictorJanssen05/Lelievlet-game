@@ -10,8 +10,8 @@ const VAK := 40.0
 const HALF := 1200
 const KIJK := 0.25                # s tussen twee keer kijken
 const EXTRA := 40.0               # m verder weg gaat een vak weer weg
-const DICHTBIJ := 32.0            # m, tot hier alle sprieten
-const HALFVER := 95.0             # m, tot hier riet met bladeren
+const DICHTBIJ := 12.0            # m, tot hier alle sprieten
+const HALFVER := 40.0             # m, tot hier riet met bladeren
 const VER_DEEL := 0.6              # zo veel van de rietpollen blijft ver weg over, die zijn dan breder
 const GRAS_DEEL := 0.4            # gras en bloemen tot dit deel van de afstand
 enum { NIETS, GRAS, RUIG, RIET, BOS }
@@ -155,6 +155,7 @@ func _hang(k: Vector2i, uit: Dictionary) -> void:
 		mi.material_override = _mat[naam]
 		# gras en bloemen tellen niet mee in de weerspiegeling van het water
 		mi.layers = 1 if naam == "riet" else TerreinGroen.LAAG_KLEIN
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # schaduw zou het riet drie keer zo zwaar maken
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		knoop.add_child(mi)
 	add_child(knoop)
@@ -170,7 +171,6 @@ func _zet_trede(k: Vector2i, d: float) -> void:
 		mi.multimesh.mesh = _mesh[mi.name][mini(t, _mesh[mi.name].size() - 1)]
 		mi.multimesh.visible_instance_count = int(mi.multimesh.instance_count * VER_DEEL) if t == 2 else -1
 		mi.visible = mi.name == "riet" or d < _ver * GRAS_DEEL
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mi.name == "riet" and t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Alles in één vak: naam -> getallen voor een MultiMesh met kleur (16 per pol). Alleen rekenen: mag op een andere kern.
@@ -286,7 +286,7 @@ func aantal(naam: String) -> int:
 
 
 func _vormen() -> void:
-	_mesh = {"riet": [OeverVormen.riet(11, 5, 1.0, 7), OeverVormen.riet(5, 3, 2.0, 3), OeverVormen.riet(3, 1, 4.6, 1)],
+	_mesh = {"riet": [OeverVormen.riet(8, 4, 1.25, 4), OeverVormen.riet(4, 2, 2.4, 2), OeverVormen.riet(3, 1, 4.6, 1)],
 		"gras": [OeverVormen.gras(22, 0.018), OeverVormen.gras(8, 0.042)],
 		"paars": [OeverVormen.aar(Color(0.34, 0.075, 0.30))], "geel": [OeverVormen.bloem(Color(0.95, 0.70, 0.03), 0.035)],
 		"wit": [OeverVormen.bloem(Color(0.95, 0.95, 0.90), 0.045)], "lelie": [OeverVormen.lelie()]}

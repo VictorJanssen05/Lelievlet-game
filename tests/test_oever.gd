@@ -87,7 +87,7 @@ func _go() -> void:
 	print("== zwaarte")
 	var drie := func(m: Mesh) -> int: return m.surface_get_array_len(0) / 3
 	var r: Array = g._mesh["riet"]
-	_assert(drie.call(r[1]) * 2 < drie.call(r[0]) and drie.call(r[2]) * 8 < drie.call(r[0]), "riet verder weg is lichter (%d, %d, %d driehoeken)" % [drie.call(r[0]), drie.call(r[1]), drie.call(r[2])])
+	_assert(drie.call(r[1]) * 2 < drie.call(r[0]) and drie.call(r[2]) * 4 < drie.call(r[0]), "riet verder weg is lichter (%d, %d, %d driehoeken)" % [drie.call(r[0]), drie.call(r[1]), drie.call(r[2])])
 	g.free()
 	print("DONE: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)

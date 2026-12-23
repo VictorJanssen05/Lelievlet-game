@@ -91,7 +91,7 @@ void fragment() {
 	float depth = smoothstep(0.1, 0.9, vorm.b);
 	vec3 leaf = mix(vec3(0.79,0.88,0.96),vec3(1.09,1.04,0.88),depth);
 	float gem = dot(COLOR.rgb, vec3(0.3333));      // de felste gele en bruine bomen rustiger, zie ook BosDichtbij
-	vec3 c = k.rgb * mix(COLOR.rgb, gem * vec3(1.0, 1.03, 0.85), 0.55) * ao * 0.98 * mix(vec3(1.0), vec3(1.10, 0.98, 0.80), natuur_goud) * mix(vec3(1.0),leaf,crown);
+	vec3 c = k.rgb * mix(COLOR.rgb, gem * vec3(1.0, 1.03, 0.85), 0.55) * ao * 0.98 * mix(vec3(0.82, 0.80, 0.86), vec3(1.02, 0.88, 0.76), natuur_goud) * mix(vec3(1.0),leaf,crown);
 	ALBEDO = c * mix(vec3(1.09, 1.05, 0.95), vec3(0.77, 0.86, 0.94), UV.y);
 	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * 0.38;
 	AO = ao;
