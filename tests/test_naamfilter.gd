@@ -28,6 +28,15 @@ const GEWOON := ["Draak", "Cassiopeia", "Andromeda", "Gemini", "Hercules", "Orio
 	"Moordrecht", "Pijpenstrootje", "Pikeur", "Spikkel", "Pimpelmees", "Kwikstaart", "Roodborstje", "Koolmees", "Boomklever", "Grote Beer", "Kleine Beer", "Grote Bonte Specht", "Slingeraap",
 	"Scunthorpe", "Sextant", "Cumulus", "Nimbus", "Stratus", "Cirrus", "Arsenaal", "Arsenal", "Feyenoord", "Sparta", "Excelsior", "Ajax", "Lullaby", "Adventure", "Shiitake", "Fuchsia", "Harpenist",
 	"R2D2", "C3PO", "B52", "James Bond 007", "Vlet 1", "Vlet 95", "Team 7", "4 Winden", "3 Musketiers", "2 Fast", "K9", "Boot 13", "80 Dagen", "50 Knopen", "Apollo 11", "Area 51", "24 Uur"]
+## Bijnamen en voornamen die moeten kunnen, ook waar een vermomming of getik op lijkt.
+const SPELERS := ["Sam", "Sam_12", "J.P.", "Bo", "Jo", "Nick", "Nikki", "Annika", "Nina", "Inga", "Nigel", "Niek", "Jip", "Joep", "Joost", "Bjorn", "Quinten", "Quirijn", "Olivier", "Vigo",
+	"Levi", "Eva", "Lvke", "Luuk", "Willem", "Guus", "Mees", "Siem", "Teun", "Fenna", "Sjoerd", "Jurre", "Tjitske", "Sietske", "Mohammed", "Fatima", "Yusuf", "Aykut", "Kutay", "Kutlu", "Emine",
+	"Pippa", "Isis", "Zizi", "Willie", "Dirk", "Dik", "Koen", "Koert", "Knut", "Bas de Vries", "Jan van Dijk", "Eijkelboom", "HMS Bas", "Brrr", "Hahaha", "Zeiler", "Zeiler 2", "Vlet 1",
+	"Honigbij", "Zonnig aan zee", "Minigame", "Atleet", "Pannenlikker", "Tegenligger", "Outlet", "Luchtschroef", "Angstschreeuw"]
+## Spellingen waar het filter eerst intrapte (de eerste noemde Victor zelf).
+const LEK := ["niga", "N1ga", "nigah", "nigha", "niqqa", "niqa", "nibba", "neega", "neqer", "nlgga", "njgger", "nlqqa", "Nigaboot", "niga boy", "superniga", "ni ga", "N-I-G-A", "n.i.g.a", "n_i_g_a",
+	"kwt", "qut", "kud", "fack", "f4ck", "fvck", "fakjoe", "btch", "beetch", "shjt", "pnis", "prno", "segs", "natzi", "reggin", "reknak"]
+const GETIK := ["asdf", "asdfgh", "qwerty", "hjkl", "jklsdf", "aaaaaaa", "xxx xxx", "kkkjjjhhh", "bcdfg", "Asdasd 3", "zxcvbnm"]
 const VOOR := ["De", "Oude", "Jonge", "Kleine", "Grote", "Rode", "Blauwe", "Groene", "Snelle", "Trage", "Dappere", "Vrolijke", "Dolle", "Zilveren", "Gouden", "Wilde", "Stoere", "Natte", "Zoute", "Vrije",
 	"Super", "Kapitein", "Tante", "Ome", "Prins", "Prinses", "Koning", "Mooie", "Lieve", "Ruige"]
 const NA := ["Vlet", "Zwaan", "Eend", "Gans", "Valk", "Arend", "Uil", "Mus", "Haas", "Vos", "Das", "Wolf", "Beer", "Leeuw", "Tijger", "Draak", "Kraak", "Otter", "Rat", "Muis", "Krab", "Kreeft", "Garnaal",
@@ -162,6 +171,19 @@ func _initialize() -> void:
 			mis.append(b["naam"])
 	_check(float(mis.size()) / n < 0.002, "%d van %d gewone namen ten onrechte geweigerd %s" % [mis.size(), n, mis])
 
+	print("--- bijnamen, lekken van vroeger en getik")
+	for s: String in SPELERS:
+		_check(NaamFilter.oordeel_speler(s) == "", "bijnaam mag: %s" % s)
+	for s: String in LEK:
+		_check(NaamFilter.oordeel_speler(s) == NaamFilter.AFGEKEURD_SPELER, "bijnaam gestopt: %s***" % s[0])
+		_check(NaamFilter.ongepast("Race " + s), "ook in de naam van een spel: %s***" % s[0])
+	for s: String in GETIK:
+		_check(NaamFilter.oordeel_speler(s) != "" and not NaamFilter.mag(s), "geen echte naam: %s" % s)
+	_check(NaamFilter.oordeel_speler("asdfgh") == NaamFilter.ONZIN, "getik krijgt een eigen uitleg")
+	for g: String in GEWOON:
+		if NaamFilter.onzin(g):
+			_check(false, "gewone naam is geen getik: %s" % g)
+
 	print("--- vaste regels")
 	for f: Array in [["", "leeg"], [" ", "spatie"], ["a", "één letter"], ["a".repeat(25), "25 letters"], ["Vlet 😀", "emoji"], ["Vlet\n2", "nieuwe regel"], ["[b]Vlet[/b]", "opmaak"],
 			["<b>Vlet", "html"], ["www vlet nl", "link"], ["http://vlet.nl", "link"], ["Vlet​", "onzichtbaar teken"], ["12345", "alleen cijfers"], ["Влет", "ander alfabet"], ["var x = 1;", "code"], ["--", "streepjes"], ["V" + char(7) + "let", "besturingsteken"]]:
@@ -169,7 +191,7 @@ func _initialize() -> void:
 	for f: Variant in [null, 5, [], {}, 1.5]:
 		_check(not NaamFilter.mag(f), "geen tekst: %s" % str(f))
 	_check(NaamFilter.net("  Rode   Draak ") == "Rode Draak" and NaamFilter.mag("  Rode   Draak "), "overbodige spaties gaan weg, de schrijfwijze blijft")
-	_check(NaamFilter.mag("a".repeat(24)) and NaamFilter.mag("Bo"), "2 en 24 letters mag")
+	_check(NaamFilter.mag("Vliegende Hollander Twee") and NaamFilter.mag("Bo"), "2 en 24 letters mag")
 	_check(NaamFilter.oordeel(een[0]) == "Deze bootnaam is niet toegestaan. Kies een andere naam voor je vlet.", "afgekeurd: altijd dezelfde zin, zonder het woord")
 	for z: String in ["0", "7", "95", "007", "0000", "9999"]:
 		_check(NaamFilter.nummer_mag(z), "zeilnummer %s mag" % z)

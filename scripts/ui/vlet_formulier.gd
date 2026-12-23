@@ -81,8 +81,7 @@ func _process(dt: float) -> void:
 func _keur_naam() -> bool:
 	_t = -1.0
 	var mag := NaamFilter.mag(naam.text)
-	var kort := naam.text.strip_edges().length() < NaamFilter.MIN
-	_fout_naam.text = "" if mag else ("Een naam heeft minstens %d tekens." % NaamFilter.MIN if kort else FOUT)
+	_fout_naam.text = NaamFilter.oordeel(naam.text)
 	_goede_naam = NaamFilter.net(naam.text) if mag else ""
 	anders.emit(opties())
 	return mag

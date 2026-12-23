@@ -130,9 +130,7 @@ func _woord(woord: String) -> String:
 	for s: NetServer in _spellen():
 		s.wereld.vletten.keur_opnieuw()
 		s._bezorg()
-		for id: int in s.spelers.keys():
-			if not s._bekend[id]["naam_vast"] and NaamFilter.ongepast(s.spelers[id]["naam"]):
-				s.hernoem(id, "Zeiler")
+		s._keur_spelers()
 	return ""
 
 

@@ -480,6 +480,8 @@ func _eigen_spel() -> void:
 	srv.kamers[PP + 41].leeg_stop_ms = 0   # niet een hele minuut wachten
 	await _wacht(3.0, func() -> bool: return not srv.kamers.has(PP + 41))
 	_assert(not srv.kamers.has(PP + 41), "een leeg eigen spel stopt vanzelf en de poort komt vrij")
+	var vies := srv._maak_kamer("192.0.2.9", JSON.stringify({"versie": NetProtocol.spelversie(), "naam": "Race N1ga", "soort": "race"}))
+	_assert(vies.has("gemaakt") and srv.kamers[vies["gemaakt"]].inst["naam"] == "Race", "een vieze naam voor een spel komt niet in de lijst")
 	srv.stop()
 	for n: Node in [a, b, z, srv]:
 		n.free()

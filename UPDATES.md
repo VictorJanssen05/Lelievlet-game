@@ -176,6 +176,26 @@
 
 ---
 
+
+---
+
+### 2026-12-23 — Scheldnamen en onzinnamen tegengehouden (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's, bij `WP-8.1` (samen zeilen)
+- **Wat is er veranderd:**
+  - Bijnamen en namen van eigen spellen werden nog helemaal niet gecontroleerd, alleen bootnamen. Nu wel: in het scherm Samen zeilen, en nog een keer op de server. Een foute bijnaam wordt daar "Zeiler", een foute spelnaam "Race" of "Vrij zeilen".
+  - Het filter herkent veel meer andere spellingen: letters die op elkaar lijken (q voor g, v voor u, j of l voor i), weggelaten klinkers en woorden achterstevoren.
+  - Getik zonder betekenis ("asdfgh", "aaaa") is geen naam meer en krijgt een eigen uitleg. Dit geldt ook voor bootnamen.
+  - Voornamen die ten onrechte werden geweigerd mogen nu, zoals Kutay, Aykut, Isis en Willie.
+  - Verbiedt een beheerder een woord, dan geldt dat meteen ook voor bijnamen.
+- **Gewijzigde bestanden:** `scripts/accounts/naam_filter.gd`, `scripts/net/net_server.gd`, `scripts/net/lobby_ui.gd`, `scripts/ui/vlet_formulier.gd`, `data/naamfilter/eigen_*.txt`, `data/naamfilter/toegestaan.txt`, `tests/test_naamfilter.gd`, `tests/test_net_vlet.gd`, `tests/test_net.gd`, `tests/test_menu.gd`
+- **Getest:** `test_naamfilter` (14.622 vermommingen gestopt, 0 van 4.218 gewone namen geweigerd), `test_profiel`, `test_menu`, `test_mijn_vlet_spel`, `test_net`, `test_net_vlet`, `test_net_sluis`, `test_net_thor` en `test_sail` groen. `test_net_voet` wisselt op de trage cloudcomputer: soms groen, soms rood, op `main` zonder deze wijziging net zo. Ook nagelopen: ruim 200.000 Nederlandse en Engelse woorden en duizenden voornamen; wat daarvan geweigerd wordt, is vrijwel allemaal schelden of getik. Nog niet op de echte server in het clubhuis geprobeerd.
+- **Let op voor teamgenoten:**
+  - Bijnamen keur je met `NaamFilter.oordeel_speler(naam)`, bootnamen met `NaamFilter.oordeel(naam)`.
+  - Geen filter vangt alles. Een nieuw woord hoort in `data/naamfilter/eigen_*.txt`, een gewone naam die geweigerd wordt in `toegestaan.txt`.
+  - Er gaan geen namen naar een dienst van buiten.
+
+---
 ### 2026-12-23 — Joe vervangt alle poppetjes
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, tweede deel)
