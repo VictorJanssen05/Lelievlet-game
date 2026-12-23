@@ -48,3 +48,4 @@ test_bos 5
 test_klein_spul 5
 test_route 60
 test_vastzitten 40
+test_deining 75

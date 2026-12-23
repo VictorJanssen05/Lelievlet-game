@@ -33,6 +33,7 @@ func _run() -> void:
 	_ok(ver[0] == 0.0, "80 m verderop merkt een boot niets")
 	_zelf()
 	_tempo()
+	await _echt_spel()
 	print("=== DONE: %d failure(s) ===" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -121,3 +122,44 @@ func _tempo() -> void:
 	_ok(d._bezig.size() > 10 and d._bezig.size() <= 3 * BootDeining.MAX, "%d boten schommelen, ook nog even na" % d._bezig.size())
 	var per_slag := tel / 1000.0 / slagen
 	_ok(per_slag < 100.0, "volle haven, drie motorboten: %.1f ms per 200 ms op een andere kern, %.3f ms per beeldje op de hoofddraad" % [per_slag, beeld / 1000.0 / (60 * 14 - slagen)])
+
+
+## In het spel zelf: de Thor vaart langs de steigers. Vletten van de vloot, blauwe vletten en havenboten schommelen, en
+## liggen daarna weer recht.
+func _echt_spel() -> void:
+	var gs: Node = root.get_node_or_null("GameState")
+	if gs != null:
+		gs.mode = gs.Mode.VRIJ_VAREN
+	change_scene_to_file("res://scenes/main.tscn")
+	while current_scene == null or current_scene.get("deining") == null:
+		await process_frame
+	var m: Node = current_scene
+	var d: BootDeining = m.deining
+	var haven := d.vast.filter(func(b: BootDeining.Boot) -> bool: return b.id.begins_with("haven")).size()
+	_ok(haven > 150 and d.vast.size() >= haven + 7, "%d boten op een vaste plek aangemeld, waarvan %d in de jachthavens" % [d.vast.size(), haven])
+	_ok(m.haven.liggers.size() > 3 and d.los.size() >= m.haven.liggers.size() - 1, "de vloot aan de steiger doet mee (%d)" % d.los.size())
+	var doel: Dictionary = m.haven.liggers.filter(func(q: Dictionary) -> bool: return not VlootHaven.in_loods(q))[0]
+	var groep: Node3D = doel["group"]
+	var recht := groep.basis
+	var midden := Vector2(doel["x"], doel["z"])
+	var vaar := Vector2(sin(float(doel["hdg"])), -cos(float(doel["hdg"]))).orthogonal()
+	var schip := ThorPhysics.new()
+	schip.u = 3.4
+	schip.yaw = atan2(-vaar.y, vaar.x)
+	var rol := 0.0
+	var laatste := -1
+	for i in 60 * 14:
+		await process_frame
+		var tik: int = m._golf_tik
+		if tik / 12 != laatste:
+			laatste = tik / 12
+			var p: Vector2 = midden + vaar.orthogonal() * 6.0 + vaar * (3.4 * i / 60.0 - 24.0)
+			schip.pos = Vector3(p.x, 0.0, p.y)
+			m.golven.druk_thor("proef", laatste * 12, schip)
+		rol = maxf(rol, rad_to_deg(groep.basis.y.angle_to(Vector3.UP)))
+	_ok(rol > 3.0, "de Thor vaart langs: %s rolt %.1f graden" % [groep.name, rol])
+	m.golven.sporen.clear()
+	for i in 60 * 30:
+		await process_frame
+	var rest := rad_to_deg(groep.basis.get_rotation_quaternion().angle_to(recht.get_rotation_quaternion()))
+	_ok(rest < 0.6, "daarna ligt hij weer bijna recht (%.2f graden; AI-boten verderop maken ook golfjes)" % rest)
