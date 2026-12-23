@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 652cd69 2026-12-23 Achteruit wrikken gaat net zo hard als vooruit, ook met LT (#100)
+# Van het vletspel (main): ffd9834 2026-12-23 Laadschermvideo scherp in 1080p (#104)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
