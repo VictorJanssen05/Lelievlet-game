@@ -64,6 +64,7 @@ var acc: float = 0.0
 var frame_idx: int = 0
 var last_out: Dictionary = {"speed": 0.0, "apparent": 0.0, "gust": 1.0, "vx": 0.0}
 var rekendraad: Rekendraad = null      # rekent onze vlet uit op een andere kern
+var deining: BootDeining = null      # schommelen van afgemeerde boten
 var golven := GolfSporen.new()         # golven van andere boten, voor de fysica (alleen varen)
 var _golf_tik := 0
 var _stappen_af := 0                   # hoeveel stappen daar af zijn
@@ -1269,6 +1270,7 @@ func _process(delta: float) -> void:
 		fx_vy = rib.vel.y
 	world_builder.player_fleet = {"x": phys.pos.x, "z": phys.pos.z, "yaw": phys.yaw}
 	world_builder.update_world(beeld_t, dt)
+	_schommel(dt)
 	var beweging := Vector2(rib.omega.x, rib.omega.z).length() if rib != null else absf(phys.p_roll) + absf(phys.q_pitch)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, beweging, dt, camera, rib)
 	_update_boat_waves(dt, fx_pos, not schip and not driving and not (helling != null and helling.droog), rib)
@@ -1315,6 +1317,24 @@ func _boot_spiegel(grp: Node3D) -> void:
 	grp.add_child(rp)
 
 
+## Afgemeerde boten en AI-boten schommelen op de golven van wie er langsvaart (BootDeining).
+func _schommel(dt: float) -> void:
+	if deining == null:
+		deining = BootDeining.new()
+		deining.lake = lake
+		world_builder.meld_deining(deining)
+	world_builder.meld_ai(deining)
+	if haven != null:
+		haven.meld_deining(deining)
+	if net_spel != null and thor != null and thor.moored and not thor.driving:
+		var n: Node3D = thor.node      # in je eentje rekent zijn eigen fysica dit uit
+		deining.meld("thor", n.transform, Vector2.ZERO, ThorPhysics.LWL, ThorPhysics.BWL, BootDeining.op_node(n, n.transform))
+	if net_spel != null:
+		deining.update(dt, net.golven, net.tik, camera.position)
+	else:
+		deining.update(dt, golven, _golf_tik, camera.position)
+
+
 ## Boat waves as DRAWN: the player and the nearest boats press on the water (scripts/render/boat_waves.gd).
 func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics = null) -> void:
 	var bw: BoatWaves = water_sys.boat_waves
@@ -1341,11 +1361,11 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 	if thor != null and thor.node.position.distance_to(center) < 110.0:
 		var tv := thor.ship.forward() * thor.ship.u + thor.ship.starboard() * thor.ship.v
 		alle.append({"id": "thor", "xf": thor.node.transform, "vel": Vector2(tv.x, tv.z), "vol": 3.48 * thor.ship.golf_deel(), "lwl": ThorPhysics.LWL,
-			"kuil": thor.golf_kuil(), "vlet": false, "voor": ThorPhysics.LWL * 0.5})
+			"kuil": thor.golf_kuil(), "vlet": false, "soort": "thor", "voor": ThorPhysics.LWL * 0.5})
 	if wachtschip != null and wachtschip.ship.speed > 0.3 and wachtschip.ship.pos.distance_to(center) < 140.0:
 		var av := wachtschip.ship.forward() * wachtschip.ship.u + wachtschip.ship.starboard() * wachtschip.ship.v
 		alle.append({"id": "avontuur", "xf": wachtschip.ship.get_transform(), "press": GolfSporen.avontuur_bronnen(wachtschip.ship),
-			"vel": Vector2(av.x, av.z), "vlet": false, "voor": WachtschipPhysics.LWL * 0.5})
+			"vel": Vector2(av.x, av.z), "vlet": false, "soort": "avontuur", "voor": WachtschipPhysics.LWL * 0.5})
 	# Na het uitstappen kan de RIB nog uitdrijven naast de vlet.
 	if rib == null and tender != null and tender.active and tender.rib.pos.distance_to(center) < 110.0:
 		var r := tender.rib
@@ -1358,5 +1378,5 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 		var other: Dictionary = near[k]
 		var press: Array = other.press if other.has("press") else BoatWaves.generic_sources(
 			other.xf, float(other.get("vol", 0.90)), float(other.get("lwl", 4.7)))
-		boats.append({"id": other.id, "press": press, "vel": other.vel, "rib": bool(other.get("rib", false)), "kuil": float(other.get("kuil", 0.0))})
+		boats.append({"id": other.id, "press": press, "vel": other.vel, "rib": bool(other.get("rib", false)), "soort": other.get("soort", "vlet"), "kuil": float(other.get("kuil", 0.0))})
 	water_sys.update_boat_waves(beeld_t, focus, boats, alle)

@@ -858,6 +858,31 @@ func _build_ai_and_swans() -> void:
 		swans.append({"node": g, "x": sx, "z": sz, "a": env.rnd() * TAU})
 
 
+## Alles wat op een vaste plek in het water ligt meldt zich aan bij BootDeining.
+func meld_deining(d: BootDeining) -> void:
+	if site_builder == null:
+		return
+	for i in moored.size():
+		var mb := moored[i]
+		var gewoon := mb.global_transform.orthonormalized().basis
+		var ouder := (mb.get_parent() as Node3D).global_transform.basis.inverse()
+		d.meld_vast("vast%d" % i, mb.global_transform, 5.7, 2.0, func(hoog: float, kantel: Basis) -> void:
+			mb.basis = ouder * gewoon * kantel
+			mb.position.y += hoog)      # update_world zet de hoogte elk beeldje opnieuw
+	for g: Array in site_builder.deiners:
+		var n: Node3D = g[0]
+		d.meld_vast(str(n.get_instance_id()), n.global_transform, g[1], g[2], BootDeining.op_node(n, n.transform))
+	if site_builder.havens_beeld != null:
+		site_builder.havens_beeld.meld_deining(d)
+
+
+func meld_ai(d: BootDeining) -> void:
+	for i in ai_boats.size():
+		var g: Node3D = ai_boats[i]["b"]["group"]
+		if g.visible:
+			d.meld("ai%d" % i, g.transform, ai_boats[i].get("vel", Vector2.ZERO), 5.7, 2.0, BootDeining.op_node(g, g.transform))
+
+
 const AI_STAP := 1.0 / 30.0      # s, zo vaak rekent een AI-boot; ertussen schuift hij door op zijn snelheid
 const AI_DICHTBIJ := 120.0       # m, verder weg beweegt het tuig minder vaak
 var _frame := 0
