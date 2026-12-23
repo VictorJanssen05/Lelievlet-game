@@ -92,3 +92,27 @@ kanoer
 stille willie
 hadji
 grasmaaien
+# --- gewone woorden waar "niga" in zit
+honig*
+minigame*
+shenanigan*
+brannigan*
+wanigan*
+niqab
+# --- voornamen
+isis
+kutay
+kutlu
+kutlay
+kutsal
+kutgun
+aykut*
+soykut
+kunthara
+pippa
+dick bruna
+willie
+zizi
+marica
+rosette
+concha

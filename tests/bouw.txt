@@ -22,6 +22,7 @@ test_instellingen 15
 test_geluid 2
 test_beeld 1
 test_rekendraad 17
+test_rekendraad_vast 4
 test_wachtschip 3
 test_avontuur_varen 20
 test_thor 16
@@ -46,6 +47,7 @@ test_boxpalen 10
 test_wedstrijd 45
 test_mens 6
 test_bos 5
+test_oever 3
 test_klein_spul 5
 test_route 60
 test_vastzitten 40
