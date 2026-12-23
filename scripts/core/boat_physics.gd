@@ -211,6 +211,9 @@ var impact_speed: float = 0.0
 var impact_kind: String = ""        # "steiger" | "wal"
 var impact_count: int = 0           # +1 bij elke nieuwe aanraking
 var in_contact: bool = false        # raakt nu een steiger
+const SCHEG := 0.08                 # m, zo ver steekt de scheg onder de kiel
+var grond_zwaard: float = 0.0       # m, zo diep zit het zwaard in de bodem (alleen op kaarten met een dieptekaart)
+var grond_romp: float = 0.0         # m, hetzelfde voor de romp: boven 0 zit je aan de grond
 var contact_force: float = 0.0      # N, huidige duwkracht van steiger(s)
 var wrik_kracht: float = 0.0        # N, stuwkracht van de wrikriem (0 als je niet wrikt, < 0 = achteruit of afduwen)
 var afduw_t: float = 0.0            # s, zo lang kun je na de laatste aanraking nog afduwen
@@ -1487,7 +1490,24 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 			meter.wal(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass)
 	_was_on_land = on_land
 
-	# ---- 9a. Een staande mast (er staat nog een zeil) komt niet onder een lage brug door ----
+	# ---- 9a. Ondiep water: eerst loopt het zwaard over de bodem, dan de romp. Alleen waar de diepte bekend is (LakeData.diepte);
+	# op de plas houdt de oever hierboven je tegen. Zand en slib: wrijving tegen de vaart in, meer naarmate hij dieper zit.
+	grond_zwaard = 0.0
+	grond_romp = 0.0
+	if lake != null and lake.heeft_diepte():
+		var water := -lake.bodem_op(pos.x, pos.z, lake.land_sdf(pos.x, pos.z))
+		var diepst := float(zw_cfg["diepte_m"]) * board
+		grond_romp = maxf(0.0, draft_body + SCHEG - water)
+		grond_zwaard = clampf(draft_body + diepst - water, 0.0, diepst)
+		var v_w := Vector2(vel_w.x, vel_w.z)
+		if grond_zwaard + grond_romp > 0.0 and v_w.length_squared() > 1e-8:
+			# het zwaard draait omhoog als het de bodem raakt, dus de kracht blijft klein; de romp ligt met zijn gewicht op het zand
+			var rem := 420.0 * minf(grond_zwaard / 0.25, 1.0) + 0.2 * mass * 9.81 * minf(grond_romp / 0.25, 1.0)
+			var f_grond := -v_w.normalized() * rem * minf(v_w.length() / 0.12, 1.0)
+			fx_tot += f_grond.x * fwd.x + f_grond.y * fwd.z
+			fy_tot += f_grond.x * port.x + f_grond.y * port.z
+
+	# ---- 9aa. Een staande mast (er staat nog een zeil) komt niet onder een lage brug door ----
 	if brug_bij and maxf(main_hoist, jib_hoist) > 0.05:
 		var arm := Vector2(fwd.x, fwd.z) * mast_x_local
 		var f_mast := Vaarroute.mast_kracht(Vector2(pos.x, pos.z) + arm, Vector2(vel_w.x + r * arm.y, vel_w.z - r * arm.x))
@@ -1643,7 +1663,7 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 	# vooruit: de boot stuurt achteruit zoals met het roer. Lig je ergens tegenaan, dan duwt de bemanning af op de
 	# steiger, de paal, de wal of de andere boot: twee man samen ~280 N, tot je er goed los van bent.
 	var wrik := clampf(float(input.get("wrik", 0.0)), -1.0, 1.0)
-	afduw_t = AFDUW_NA if in_contact or on_land else maxf(0.0, afduw_t - dt)
+	afduw_t = AFDUW_NA if in_contact or on_land or grond_romp > 0.0 else maxf(0.0, afduw_t - dt)
 	wrik_kracht = 0.0
 	if wrik != 0.0 and in_water > 0.0:
 		var t_wrik := (AFDUW_N if wrik < 0.0 and afduw_t > 0.0 else 110.0) * wrik * clampf(1.0 - signf(wrik) * u / 1.5, 0.0, 1.2)

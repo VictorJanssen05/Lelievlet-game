@@ -91,7 +91,7 @@ def bodem(n, s):
     g = np.frombuffer(base64.b64decode(d['dm']), np.uint8).reshape(m, m).astype(np.float32) / 10.0
     k = np.arange(n) * m / (n - 1.0) - 0.5
     zz, xx = np.meshgrid(k, k, indexing='ij')
-    return np.minimum(0.12 + s * 0.11, -nd.map_coordinates(g, [zz, xx], order=1, mode='nearest'))
+    return np.minimum(np.maximum(0.12 + s * 0.11, -0.3), -nd.map_coordinates(g, [zz, xx], order=1, mode='nearest'))
 
 
 def foto(half, per_m):

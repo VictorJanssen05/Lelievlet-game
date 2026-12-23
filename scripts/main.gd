@@ -358,6 +358,10 @@ func _ready() -> void:
 	rekendraad = Rekendraad.new()
 	add_child(rekendraad)
 	world_builder.rekendraad = rekendraad
+	if Vaargebied.nodig(lake):
+		var rand := Vaargebied.new()
+		add_child(rand)
+		rand.setup(self)
 	add_child(AutoSchaal.new())      # houdt het spel vlot op een langzame videokaart
 	add_child(FpsTeller.new())       # linksonder, alleen in de ontwikkelmodus
 	Grafisch.luister(_pas_golfsoort_toe)   # Soort golven: Echt of Woest

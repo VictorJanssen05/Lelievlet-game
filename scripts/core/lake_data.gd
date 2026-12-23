@@ -332,7 +332,12 @@ func bodem_op(x: float, z: float, s: float) -> float:
 	var i := int(fx)
 	var k := int(fz) * _diepte_n + i
 	var d := lerpf(lerpf(diepte[k], diepte[k + 1], fx - i), lerpf(diepte[k + _diepte_n], diepte[k + _diepte_n + 1], fx - i), fz - int(fz))
-	return minf(0.12 + s * 0.11, -0.1 * d)
+	return minf(maxf(0.12 + s * 0.11, -0.3), -0.1 * d)      # de kaart is te grof voor de laatste meters bij de oever
+
+
+## Kent deze kaart de echte (of geschatte) waterdiepte? De Kralingse Plas niet: daar volgt de bodem uit de afstand tot de wal.
+func heeft_diepte() -> bool:
+	return _diepte_n > 0
 
 
 func _lees_extra(d: Dictionary) -> void:
