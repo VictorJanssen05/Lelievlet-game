@@ -5,6 +5,8 @@ global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterS
 uniform bool u_vak = false;                                      // één vak van de vaarroute (RouteLader): alleen t_fijn, met deze hoek en maat
 uniform vec2 u_hoek = vec2(-1200.0);
 uniform float u_maat = 2400.0;
+uniform float u_dek = -100.0;                                    // m, een plat wegdek op deze hoogte in plaats van de grond (Langepadbrug)
+uniform vec4 u_dek_as = vec4(0.0);                               // richting van de weg, midden langs die richting, halve lengte van het water eronder
 #include "res://shaders/route/route_gat.gdshaderinc"
 uniform sampler2D t_grof : filter_linear, repeat_disable;      // 401 punten, elke 10 m
 uniform sampler2D t_soort : filter_nearest, repeat_disable;
@@ -44,6 +46,9 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// y = -1 op de rok; niet voor de spiegelcamera onder water, die zag de rokken als donkere strepen in de plas
 	VERTEX.y = hoogte(w.xz) + (CAMERA_POSITION_WORLD.y > waterpeil ? VERTEX.y * 1.5 : 0.0);
+	if (u_dek > -50.0) {
+		VERTEX.y = u_dek;
+	}
 	v_wereld = vec3(w.x, VERTEX.y, w.z);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
@@ -55,17 +60,26 @@ void fragment() {
 	if (!binnen && route_gat(p)) {
 		discard;
 	}
+	vec2 pk = p;      // waar we op de kaart kijken wat voor ondergrond het is
+	if (u_dek > -50.0) {
+		// onder de brug staat er water op de kaart: trek de weg aan beide kanten door tot het midden
+		float d = dot(p, u_dek_as.xy) - u_dek_as.z;
+		float t = 1.0 - abs(d) / u_dek_as.w;
+		if (t > 0.0) {
+			pk += (u_dek_as.xy * t * u_dek_as.w + vec2(u_dek_as.y, -u_dek_as.x) * 0.35 * t) * (d < 0.0 ? -1.0 : 1.0);
+		}
+	}
 	float e = binnen ? 2.0 : 10.0;
 	vec3 n = normalize(vec3(hoogte(p - vec2(e, 0)) - hoogte(p + vec2(e, 0)), 2.0 * e, hoogte(p - vec2(0, e)) - hoogte(p + vec2(0, e))));
 	vec3 c = vec3(0.10, 0.12, 0.06) * (0.7 + 0.6 * ruis(p * 0.02));
 	float ruw = 0.92;
 	if (binnen) {
-		vec3 foto = texture(t_kleur, (p - u_hoek) / u_maat).rgb;
+		vec3 foto = texture(t_kleur, (pk - u_hoek) / u_maat).rgb;
 		float dichtbij = 1.0 - smoothstep(40.0, 170.0, ver);
 		c = foto * (0.85 + 0.3 * ruis(p * 0.11));
 		if (dichtbij > 0.0) {
 			// randen tussen soorten ondergrond: de zestien vakjes eromheen stemmen mee, dan worden de trapjes van 0,5 m vloeiend
-			vec2 q = (p - u_hoek) * 2.0 - 0.5;
+			vec2 q = (pk - u_hoek) * 2.0 - 0.5;
 			ivec2 i = ivec2(floor(q));
 			vec2 f = fract(q);
 			float stem[16] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
@@ -117,5 +131,8 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = mix(ruw, 0.35, nat * 0.7);
 	SPECULAR = mix(0.06, 0.5, max(nat * 0.7, 1.0 - smoothstep(0.1, 0.5, ruw)));
+	if (u_dek > -50.0) {
+		n = vec3(0.0, 1.0, 0.0);
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

@@ -86,9 +86,10 @@ def maak_hoogte(soort, s05):
     t = np.clip(s / 5.0, 0, 1)
     droog = rand + (np.maximum(fijn, rand) - rand) * t * t * (3 - 2 * t)      # van de waterlijn oplopen naar de echte hoogte
     droog = np.where(s > 25.0, fijn, droog)
-    kade, terrein = sluis_peil.bij_sluis(x, z)
+    kade, rand_kade, terrein = sluis_peil.bij_sluis(x, z)
     droog = np.where(terrein, np.maximum(fijn, water + 0.2), droog)      # naast de sluis loopt het niet af naar het water
     fijn = np.where(s < 0, onder, droog)
+    fijn = np.where(rand_kade & (s > 0), np.minimum(fijn, sluis_peil.KADE - 0.05), fijn)
     fijn = np.where(kade, np.minimum(fijn, -1.2), fijn)       # muur, kade en kolkbodem komen van RouteSluizen
     grof = nd.uniform_filter(dtm, 16)[np.ix_(np.clip(np.arange(401) * 20, 0, 7999), np.clip(np.arange(401) * 20, 0, 7999))]
     cm = lambda q: (np.round(q * 100) / 100).astype('<f4').ravel()

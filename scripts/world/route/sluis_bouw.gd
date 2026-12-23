@@ -59,7 +59,6 @@ func bouw() -> void:
 	_m["wit_glad"] = TerreinMaterialen.std(Color(0.86, 0.87, 0.86), 0.5)
 	_m["blauw"] = TerreinMaterialen.std(Color(0.02, 0.10, 0.42), 0.45)
 	_m["wegdek"] = TerreinMaterialen.std(Color(0.12, 0.12, 0.125), 0.92)
-	_m["fietsrood"] = TerreinMaterialen.std(Color(0.24, 0.085, 0.06), 0.9)
 	_kolk()
 	_kades()
 	_brug()
@@ -135,6 +134,7 @@ func _kades() -> void:
 		var z: float = k[0]
 		var uit: float = half + k[1]
 		_blok(-5.0, lang + BRUG_VAN, z * (half + 0.5), z * uit, KADE - 0.12, KADE, _m.tegel)
+		_blok(-5.0, lang + BRUG_VAN, z * uit, z * (uit + 1.6), KADE - 0.3, KADE - 0.055, _m.gras)      # de grond loopt hier schuin onder de kade
 		_blok(-5.0, -4.6, z * (half + 0.5), z * uit, -1.4, KADE - 0.12, _m.muur)
 		_blok(-5.0, lang + BRUG_VAN, z * (uit - 0.2), z * uit, -1.4, KADE - 0.12, _m.muur)
 		_blok(-5.12, -5.0, z * half, z * uit, KADE - 0.75, KADE - 0.45, _m.paal)      # houten stootrand aan de Boezem
@@ -206,9 +206,7 @@ func _brug() -> void:
 		_blok(l0, l0 + 0.5, k * half, k * 5.5, KADE - 0.3, boven, _m.baksteen)
 	_blok(l0, l1, -9.6, 9.6, onder, boven - 0.02, _m.beton)
 	_blok(l1 - 0.02, l1 + 0.06, -half, half, onder, boven, _m.deksteen)
-	_blok(l0 + 0.2, l0 + 3.0, -9.6, 9.6, boven - 0.02, boven + 0.02, _m.fietsrood)
-	_blok(l0 + 3.0, l1 - 2.4, -9.6, 9.6, boven - 0.02, boven + 0.01, _m.wegdek)
-	_blok(l1 - 2.4, l1 - 0.6, -9.6, 9.6, boven - 0.02, boven + 0.06, _m.tegel)
+	_blok(l0 + 0.2, l1 - 0.6, -9.6, 9.6, boven - 0.02, boven, _m.wegdek)      # met daarop de grond van de kaart (wegdek)
 	# houten hekken aan beide kanten
 	for q: Array in [[l1 - 0.3, 9.6], [l0 + 0.25, 5.4]]:
 		var n := int(float(q[1]) * 2.0 / 1.6)
@@ -217,6 +215,30 @@ func _brug() -> void:
 			_blok(q[0] - 0.06, q[0] + 0.06, d - 0.06, d + 0.06, boven, boven + 1.12, _m.oud_hout)
 		for y: float in [0.45, 0.78, 1.08]:
 			_blok(q[0] - 0.03, q[0] + 0.03, -q[1], q[1], boven + y - 0.07, boven + y + 0.07, _m.oud_hout)
+
+
+## Het wegdek van de brug krijgt dezelfde ondergrond als de weg ernaast: rijbaan, fietspaden en stoep lopen dan gewoon door.
+func wegdek(grond: ShaderMaterial) -> void:
+	var mat := grond.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("u_dek", Vaarroute.LANGEPADBRUG + 0.47)
+	var q := _q()
+	mat.set_shader_parameter("u_dek_as", Vector4(q.x, q.z, q.dot(_p(0.0, 0.0, 0.0)), 6.0))
+	var l0: float = float(_s["lang"]) + BRUG_VAN
+	var l1: float = float(_s["lang"]) + TOT - 0.6
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := [_p(l0, -9.6, 0.0), _p(l1, -9.6, 0.0), _p(l1, 9.6, 0.0), _p(l0, 9.6, 0.0)]
+	if ((h[1] - h[0]) as Vector3).cross(h[2] - h[0]).y > 0.0:      # Godot ziet een vlak van de kant waar de punten met de klok mee lopen
+		h.reverse()
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		st.add_vertex(h[i])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.custom_aabb = mi.mesh.get_aabb().grow(4.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 900.0
+	add_child(mi)
 
 
 ## Houten beschoeiing met een strook gras erachter, zodat er nergens modder in de vaargeul ligt.

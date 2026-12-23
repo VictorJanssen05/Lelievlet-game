@@ -1,7 +1,7 @@
 """De vaarroute Kralingse Plas -> sluis Kralingseverlaat -> Boezem -> Noorderkanaal -> Delfshavense Schie -> Coolhaven.
 
 Alle stappen in tools/route delen deze maten. RD (EPSG:28992) naar spel: zie tools/omgeving/plek.py (zelfde oorsprong als de plas).
-Alles wordt ten opzichte van het water ter plekke gelegd (PEIL): in het spel ligt al het water op y = 0.
+Alles wordt ten opzichte van het water ter plekke gelegd (PEIL): die komen er in maak_vakken.py weer bij (sluis_peil.PEIL).
 """
 import os, sys
 import numpy as np

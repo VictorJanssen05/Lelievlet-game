@@ -476,7 +476,7 @@ func _sleep_beeld() -> void:
 		uit.append({"van": van, "thor": thor_, "naar": naar, "lang": l["lang"], "f": (l["f"] as Vector3).length() if net != null else l["f"]})
 		van = naar
 		thor_ = false
-	beeld.teken(uit, main.env)
+	beeld.teken(uit, main.env, main.lake.peil(ship.pos.x, ship.pos.z, main.env.sim_time))
 	var toets := " (%s)" % Toetsen.naam("losgooien")
 	var in_vlet: bool = main.in_vlet()
 	if in_vlet and aangehaakt():

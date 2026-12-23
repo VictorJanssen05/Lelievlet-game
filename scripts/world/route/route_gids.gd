@@ -167,7 +167,7 @@ func _sluis() -> void:
 			zeg = "De deuren gaan dicht. Blijf weg bij de deuren."
 		2:
 			if in_kolk:
-				var om := Vaarroute.PEIL[Vaarroute.water_aan(nr, naar)] - Vaarroute.PEIL[Vaarroute.water_aan(nr, 1 - naar)]
+				var om: float = Vaarroute.PEIL[Vaarroute.water_aan(nr, naar)] - Vaarroute.PEIL[Vaarroute.water_aan(nr, 1 - naar)]
 				zeg = "Het water %s %s m." % ["stijgt" if om > 0.0 else "zakt", ("%.2f" % absf(om)).replace(".", ",")]
 	if zeg != "":
 		_zeg.call(zeg)

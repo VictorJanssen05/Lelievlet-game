@@ -9,6 +9,7 @@ const ZIJDEN := 8
 const POOT := 0.9                 # m: zo ver achter de spiegel komen de twee poten samen
 const GEWICHT := 1.8              # N per meter lijn
 
+var _peil := 0.0            # waterstand onder de lijn (LakeData.peil)
 var _mesh := ArrayMesh.new()
 var _st := SurfaceTool.new()
 var _bord: PanelContainer
@@ -78,7 +79,8 @@ func bord(tekst: String, knoppen: Array) -> void:
 
 
 ## lijnen: [{"van": Transform3D, "thor": bool, "naar": Transform3D, "lang": m, "f": N}]
-func teken(lijnen: Array, env: EnvState) -> void:
+func teken(lijnen: Array, env: EnvState, peil := 0.0) -> void:
+	_peil = peil
 	_mesh.clear_surfaces()
 	if lijnen.is_empty():
 		return
@@ -108,7 +110,7 @@ func _touw(a: Vector3, b: Vector3, zak: float, env: EnvState) -> void:
 	for i in n + 1:
 		var t := float(i) / n
 		var p := a.lerp(b, t) - Vector3(0, 4.0 * zak * t * (1.0 - t), 0)
-		p.y = maxf(p.y, main.lake.water_y(env, p.x, p.z, env.sim_time) + STRAAL)   # polypropyleen drijft
+		p.y = maxf(p.y, _peil + env.water_height(p.x, p.z, env.sim_time) + STRAAL)   # polypropyleen drijft
 		pts.append(p)
 	_buis(pts)
 

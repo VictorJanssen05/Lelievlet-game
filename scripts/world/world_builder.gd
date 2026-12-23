@@ -55,6 +55,8 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 	if lake.route != null:
 		var sluis := SluisBouw.new()
 		sluis.bouw()
+		if omgeving != null and omgeving.grond_mat != null:
+			sluis.wegdek(omgeving.grond_mat)
 		add_child(sluis)
 	else:
 		var sluis := Sluis.new()

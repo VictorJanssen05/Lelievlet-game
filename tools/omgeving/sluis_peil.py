@@ -9,6 +9,8 @@ PEIL = [0.0, 1.35, 1.95]                 # m boven de plas: plas, Boezem, Schie 
 WAND = 2.2                               # m naast de kolk: daar liggen muur en kade, de grond blijft eronder
 
 
+KADE = 2.2                               # m boven de plas: bovenkant van de kades (SluisBouw.KADE)
+RAND = 7.6                               # m naast de kolk: tot daar blijft de grond net onder de kade, anders steekt hij door de tegels
 BRUG = 15.5                              # m voorbij de deur aan de plaskant: tot daar ligt de Langepadbrug
 
 
@@ -49,7 +51,7 @@ def geul(s, half):
 
 
 def bij_sluis(x, z):
-    """(muur en kade, terrein vlak naast de sluis): masker"""
+    """(muur en kade, rand langs de kade, terrein vlak naast de sluis): masker"""
     l, q = langs(x, z)
     _, _, lang, half = _sluis()
-    return (l > -5) & (l < lang + BRUG) & (q < half + WAND), (l > -8) & (l < lang + BRUG + 2) & (q < half + 16)
+    return (l > -5) & (l < lang + BRUG) & (q < half + WAND), (l > -7) & (l < lang + 2.6) & (q < half + RAND), (l > -8) & (l < lang + BRUG + 2) & (q < half + 16)
