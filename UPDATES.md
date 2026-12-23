@@ -49,6 +49,21 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Avontuur, Thor en RIB gaan met "terug" weer naar hun box (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Vaar je de Avontuur, de Thor of de RIB en houd je R vast (of kies je in het Esc-menu "Boot terug naar de box"), dan ligt die boot weer op zijn eigen plek, motor uit, en zit jij er nog in. Eerst gebeurde er dan niets en stond de regel niet in het menu. De RIB gaat naar het haventje; is dat bezet, dan ligt hij er vlak voor.
+  - Loop je los rond op de Avontuur of de Thor terwijl die niet op zijn plek ligt, dan gaat eerst het schip terug met jou erop (alleen als je in je eentje speelt).
+  - "Terug naar de steiger" werkte niet als je op het dek van de Avontuur of de Thor stond: het schip trok je meteen weer aan boord.
+  - Samen zeilen doet hetzelfde. De RIB ging daar naar open water en de Avontuur deed niets.
+  - Sleept de Thor je vlet, dan gaat de sleep los en blijft de vlet op het water liggen.
+- **Gewijzigde / nieuwe bestanden:** `scripts/main.gd`, `scripts/gameplay/thor_mode.gd`, `scripts/gameplay/wachtschip_mode.gd`, `scripts/gameplay/tender_mode.gd`, `scripts/player/walker.gd`, `scripts/net/net_wereld.gd`, tests
+- **Getest:** headless `test_avontuur_varen`, `test_thor`, `test_tender` en `test_net_voet` met nieuwe controles. Niet met beeld getest.
+- **Let op voor teamgenoten:** de server in het clubhuis moet deze versie ook hebben voor de Avontuur en de RIB. `NetProtocol.VERSIE` is niet veranderd.
+
+---
+
 ### 2026-12-23 — Zwarte balken op het water weg, en geen mist meer voor de skyline (Victor, met Claude)
 - **Zwarte balken:** de grond ligt in tegels van 200 m met een opstaande rand (rok) eronder. De spiegelcamera van het water kijkt van onderaf en zag die randen op de bodem van de plas. In de spiegeling doen ze nu niet mee. Dezelfde regel zit in PR 64 (dronevideo).
 - **Skyline:** nevel en mist staan nu standaard uit, op elk niveau. Wie nevel wil, zet *Nevel in de verte* of *Zonnestralen en mist* zelf aan. De zon kleurt de nevel dan niet meer (`fog_sun_scatter` 0), want de skyline ligt precies onder de zon.

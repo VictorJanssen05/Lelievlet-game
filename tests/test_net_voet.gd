@@ -199,6 +199,21 @@ func _schepen(w: Walker, ik: int) -> void:
 			_assert(m.wachtschip.lijnen.bits() == 13 and int(kijker.net.avontuur_nu()["lijnen"]) == 13, "voorspring los, ook voor Bas")
 			schip.lijn_wissel(1)
 			await _wacht(0.4)
+		var thuis: Vector3 = schip.ship.pos
+		if naam == "Avontuur":
+			thuis.x -= 0.3
+			schip._trossen()
+			schip.ship.pos.x += 4.0
+		else:
+			m.thor.ship.start_engine()
+			schip.ship.lever = 0.8
+		await _wacht(12.0 if naam == "Thor" else 3.0, func() -> bool: return naam == "Thor" and schip.ship.pos.distance_to(thuis) > 2.0)
+		_assert(not schip.in_box(), "weg uit de box (%.1f m)" % schip.ship.pos.distance_to(thuis))
+		m.terug_naar_start()
+		await _wacht(2.0)
+		var bij_bas: Dictionary = kijker.net.kijk_thor() if naam == "Thor" else kijker.net.kijk_avontuur()
+		_assert(schip.driving and schip.ship.pos.distance_to(thuis) < 0.6 and Vector2(float(bij_bas["x"]) - thuis.x, float(bij_bas["z"]) - thuis.z).length() < 0.6,
+			"terug naar de box: de %s ligt er weer, ook voor Bas (%.2f m)" % [naam, schip.ship.pos.distance_to(thuis)])
 		await _toets(KEY_ENTER)
 		await _wacht(3.0, func() -> bool: return not schip.driving)
 		await _wacht(0.5)
@@ -216,6 +231,12 @@ func _rib(w: Walker, ik: int) -> void:
 	m.tender._board()
 	await _wacht(3.0, func() -> bool: return m.tender.driving)
 	_assert(m.tender.driving and kijker.net.kijk(ik).get("onbemand", false), "ingestapt; je vlet ligt er nog")
+	_toets(KEY_W, 2.5)
+	await _wacht(3.0)
+	_assert(m.tender.rib.pos.distance_to(r) > 3.0, "de RIB vaart weg (%.1f m)" % m.tender.rib.pos.distance_to(r))
+	m.terug_naar_start()
+	await _wacht(1.5)
+	_assert(m.tender.driving and m.tender.rib.pos.distance_to(r) < 1.0, "terug naar de box: de RIB ligt weer in het haventje (%.1f m)" % m.tender.rib.pos.distance_to(r))
 	m.tender._leave()
 	await _wacht(3.0, func() -> bool: return not m.tender.driving)
 	await _wacht(0.5)

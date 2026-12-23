@@ -247,6 +247,43 @@ func _run() -> void:
 	_spoel(m, WachtschipMode.HUT_TIJD + 0.5)
 	_assert(hut.stand < 0.01 and absf(hut.voor[0].rotation.z) < 0.01 and hut.zijen[1].visible, "U: stuurhut weer omhoog")
 
+	# midden op het water: terug naar de box, aan het stuurwiel (R vasthouden of het menu)
+	a.ship.lever = 0.6
+	a.ship.u = 1.5
+	_assert(str(m.menu_regels()[0][0]) == "Boot terug naar de box", "Esc-menu: '%s'" % m.menu_regels()[0][0])
+	_key(KEY_R, true)
+	for i in 200:
+		await _wait(1)
+		if a.in_box():
+			break
+	_key(KEY_R, false)
+	_spoel(m, 2.0)
+	_assert(a.driving and a.moored and lj.alles_vast() and a.in_box() and not a.ship.running and a.ship.lever == 0.0, "R vasthouden: de Avontuur ligt vast op zijn ligplaats, motor uit, jij nog aan het stuurwiel")
+	# en als je er los op rondloopt: eerst het schip terug, daarna jij naar de steiger
+	a._trossen()
+	a.ship.reset_state(start.x, start.z, 0.4)
+	await _tap(KEY_ENTER)
+	_assert(w.on_foot and a.lopen.aan_boord and not a.in_box(), "stuurwiel los, midden op het water")
+	m.terug_naar_start()
+	a.physics(DT)
+	w.update(DT)
+	_assert(a.in_box() and a.moored and a.lopen.aan_boord and w.p.distance_to(a.ship.pos) < 12.0, "terug: het schip ligt in de box en jij staat er nog op")
+	m.terug_naar_start()
+	for i in 5:
+		w.update(DT)
+	_assert(w.on_foot and not a.lopen.aan_boord and w.site.on_jetty(w.p.x, w.p.z), "nog een keer: jij staat op de steiger")
+	w._to_foot(a.ship.get_transform() * AvontuurLopen.STUURPLEK, 0.0)
+	w.p = a.ship.get_transform() * AvontuurLopen.STUURPLEK
+	w.swim = false
+	a.lopen.op_stuurplek()
+	await _tap(KEY_ENTER)
+	_assert(a.driving, "en weer aan het stuurwiel")
+	a._trossen()
+	a.ship.reset_state(start.x, start.z, 0.4)
+	a.ship.start_engine()
+	a.ship.lever = 0.6
+	_spoel(m, 20.0)
+
 	# first person vanuit de stuurhut
 	while m.cam_mode != 2:
 		await _tap(KEY_C)
