@@ -258,7 +258,18 @@ func _stap(t: float) -> void:
 	var cam: Camera3D = _main.camera
 	_vaar(dt)
 	cam.global_transform = camera_op(t, _volg)
+	_oevergroen(Vector2(cam.position.x, cam.position.z))
 	_licht(dt)
 	_main.boat_builder.set_sun_direction(_main.daylight.direction)
 	_main.sun.look_at_from_position(_main.daylight.direction * 40.0, Vector3.ZERO, Vector3.UP)
 	_main.water_sys.update_water(cam.position, _held.phys.pos, Vector2(1, 0), 0.0, 0.0, 0.0, dt, cam)
+
+
+## Het riet staat in vakken rond de camera, die in het spel een voor een verschijnen. In de film staan ze er meteen allemaal.
+func _oevergroen(p: Vector2) -> void:
+	for o: OeverGroen in _main.world_builder.find_children("*", "OeverGroen", true, false):
+		o.ververs(p)
+		while o._taak >= 0:
+			o._wacht_af()
+			o._hang(o._bezig, o._uitkomst)
+			o.ververs(p)
