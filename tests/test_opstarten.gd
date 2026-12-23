@@ -42,6 +42,7 @@ func _wacht(doel: String, stappen: int) -> bool:
 
 
 func _run() -> void:
+	SpelerProfiel.ontvang("Zeemeeuw", "95", SpelerProfiel.KLEUREN[0], 0)      # anders opent het menu eerst Mijn Vlet
 	Laadscherm.actief = true
 	change_scene_to_file("res://scenes/launcher.tscn")
 	if not await _wacht("MainMenu", 10):

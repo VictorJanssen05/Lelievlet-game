@@ -46,7 +46,10 @@ Laat een teamgenoot nooit in het duister tasten. Voordat je een wijziging afrond
    - Werk de tabel *Actief in bewerking* en *Openstaande aandachtspunten* bij (haal opgeloste punten weg!).
 3. **Werk `GAMEPLAN.md` bij:**
    - Vink afgeronde werkpakketten af (`[x]`) of markeer halverwege als `[~]`.
-4. **Commit & push netjes naar `main`:**
+4. **Grafische update? Vernieuw de video van het laadscherm:**
+   - Verander je hoe de plas eruitziet (water, lucht, licht, mist, bomen, gebouwen, skyline of boten), dan klopt `assets/laadfilm.ogv` niet meer. Maak hem opnieuw volgens [`tools/laadfilm/LEESMIJ.md`](tools/laadfilm/LEESMIJ.md), één keer als de grafische update af is.
+   - Lukt dat niet in deze sessie, meld het dan aan de gebruiker en zet het in `UPDATES.md` onder *Openstaande aandachtspunten*.
+5. **Commit & push netjes naar `main`:**
    - Gebruik een duidelijke Nederlandse commit-message.
    - Is `origin/main` intussen bijgewerkt door een teamgenoot? Doe dan eerst `git pull --rebase origin main`, los eventuele conflicten netjes op, controleer de tests opnieuw en push daarna.
 
