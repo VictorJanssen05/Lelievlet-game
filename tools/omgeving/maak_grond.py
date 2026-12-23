@@ -81,7 +81,7 @@ def maak_hoogte(soort, s05):
     fijn = np.where(sl & (s > 4.0), fijn - 0.25, fijn)
     x, z = np.meshgrid(np.arange(n) * 2.0 - 1200.0, np.arange(n) * 2.0 - 1200.0)
     water = sluis_peil.peil(x, z)                              # voorbij de sluis staat het water hoger
-    onder = water + np.maximum(-2.6, 0.12 + s * 0.11)         # bodem: gelijk aan LakeData.ground_h, de golven hangen ervan af
+    onder = water + R.bodem(n, s)        # bodem: gelijk aan LakeData.ground_h, de golven hangen ervan af
     rand = water + 0.12 + 0.045 * np.minimum(s, 6.0)
     t = np.clip(s / 5.0, 0, 1)
     droog = rand + (np.maximum(fijn, rand) - rand) * t * t * (3 - 2 * t)      # van de waterlijn oplopen naar de echte hoogte

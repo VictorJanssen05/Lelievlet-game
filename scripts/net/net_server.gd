@@ -24,7 +24,7 @@ const ZEILER := "Zeiler"          # zo heet je zolang je bijnaam niet mag
 
 var wereld: NetWereld
 var inst := {"naam": "Spel", "poort": NetProtocol.POORT, "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": deg_to_rad(225.0),
-	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false, "race": {}}
+	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false, "race": {}, "kaart": Kaart.PLAS}
 var poort := 0
 var spelers := {}               # id -> {naam, look, plek}
 var _bekend := {}               # id -> {sinds, aantal, venster, beheerder}
@@ -62,7 +62,8 @@ func start(instellingen: Dictionary = {}) -> Error:
 	if not str(inst["soort"]) in NetProtocol.SOORTEN:
 		inst["soort"] = "vrij"
 	race = NetRace.new() if inst["soort"] == "race" else null
-	wereld = NetWereld.new()
+	inst["kaart"] = Kaart.PLAS if race != null else Kaart.geldig(inst["kaart"])      # wedstrijdbanen zijn er alleen op de plas
+	wereld = NetWereld.new(inst["kaart"])
 	wereld.windstand = clampi(int(inst["wind"]), 0, NetWereld.WINDKRACHT.size() - 1)
 	if race != null:
 		# Wedstrijd: overal dezelfde wind (geen vlagen, luwte of winddraaiing). Hoe hard, kiest de host.
@@ -181,8 +182,8 @@ func _wie_ben_ik() -> Dictionary:
 	var k := []
 	for p: int in kamers:
 		var s: NetServer = kamers[p]
-		k.append({"poort": p, "naam": s.inst["naam"], "soort": s.inst["soort"], "spelers": s.spelers.size(), "max": s.inst["max"]})
-	return {"lelievlet": NetProtocol.VERSIE, "id": _id, "naam": inst["naam"], "poort": poort, "soort": inst["soort"],
+		k.append({"poort": p, "naam": s.inst["naam"], "soort": s.inst["soort"], "kaart": s.inst["kaart"], "spelers": s.spelers.size(), "max": s.inst["max"]})
+	return {"lelievlet": NetProtocol.VERSIE, "id": _id, "naam": inst["naam"], "poort": poort, "soort": inst["soort"], "kaart": inst["kaart"],
 		"spelers": spelers.size(), "max": inst["max"], "versie": NetProtocol.spelversie(), "kamers": k,
 		"kan_maken": int(inst["kamers"]) > kamers.size()}
 
@@ -216,7 +217,7 @@ func _maak_kamer(ip: String, json: String) -> Dictionary:
 		naam = "Race" if soort == "race" else "Vrij zeilen"
 	var stand: int = int(d["wind"]) if d.get("wind") is float else (NetWereld.RACE_WINDSTAND if soort == "race" else wereld.windstand)
 	var van: float = float(d["wind_van"]) if d.get("wind_van") is float and is_finite(d["wind_van"]) else wereld.env.wind_base_from
-	var k := open_kamer({"naam": naam, "wind": stand, "wind_van": van, "soort": soort, "race": d["race"] if d.get("race") is Dictionary else {}})
+	var k := open_kamer({"naam": naam, "wind": stand, "wind_van": van, "soort": soort, "race": d["race"] if d.get("race") is Dictionary else {}, "kaart": Kaart.geldig(d.get("kaart"))})
 	if k == null:
 		uit["fout"] = "Het spel kon niet worden geopend."
 		return uit
@@ -456,7 +457,7 @@ func _hallo(id: int, d: Dictionary) -> void:
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
 	noteer("%s doet mee" % naam)
 	_stuur(id, NetProtocol.pak(NetProtocol.WELKOM, {"id": id, "tik": wereld.tik, "naam": inst["naam"], "wind": wereld.wind(),
-		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"],
+		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"], "kaart": inst["kaart"],
 		"sluizen": wereld.lake.route.schutten if wereld.lake.route != null else []}))
 	_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
 	wereld.vletten.alles_voor(id)
@@ -642,9 +643,9 @@ static func vrije_poort() -> int:
 
 
 ## De server is hetzelfde programma, nog een keer gestart zonder beeld. Geeft het procesnummer (0 = mislukt).
-static func start_proces(naam: String, poort: int, sleutel: String, wind: int) -> int:
+static func start_proces(naam: String, poort: int, sleutel: String, wind: int, kaart := Kaart.PLAS) -> int:
 	var args := ["--headless"]
 	if not OS.has_feature("template"):
 		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--", "--server", "--wifi", "--naam=" + naam.uri_encode(), "--poort=%d" % poort, "--sleutel=" + sleutel, "--wind=%d" % wind])
+	args.append_array(["--", "--server", "--wifi", "--naam=" + naam.uri_encode(), "--poort=%d" % poort, "--sleutel=" + sleutel, "--wind=%d" % wind, "--kaart=" + kaart])
 	return maxi(0, OS.create_process(OS.get_executable_path(), args))

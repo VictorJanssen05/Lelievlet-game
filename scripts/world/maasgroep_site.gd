@@ -99,6 +99,7 @@ var losse_blokken: Array = []
 ## Losse dingen die schuin kunnen staan (vletten in de loods, de kar op het erf): [a1, d1, a2, d2, straal]
 var losse_lijnen: Array = []
 var loods_open := false       # schuifdeuren van de botenloods
+var heeft_loods := true       # botenloods, groene loods en botenhelling; de andere kaarten hebben die niet
 
 
 func _init(lake: LakeData) -> void:
@@ -108,6 +109,8 @@ func _init(lake: LakeData) -> void:
 		u = Vector2(-float(st["gx"]), -float(st["gz"])).normalized()
 		v = Vector2(-u.y, u.x)
 	if lake != null:
+		if lake.kaart != Kaart.PLAS:
+			havens = Havens.new(lake.kaart)
 		havens.route = lake.route
 	_layout()
 

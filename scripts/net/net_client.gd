@@ -35,6 +35,7 @@ var mijn_id := 0
 var spelnaam := ""
 var beheerder := false
 var spelers := {}
+var kaart := Kaart.PLAS             # het vaargebied van dit spel, gekozen door wie het opende
 var soort := "vrij"                 # "vrij" of "race"
 var race := {}                      # laatste NetRace.bericht() van de server
 var adres := ""
@@ -224,6 +225,7 @@ func _bericht(b: PackedByteArray) -> void:
 			wind = d["wind"]
 			_sluizen = d.get("sluizen")
 			soort = str(d.get("soort", "vrij"))
+			kaart = Kaart.geldig(d.get("kaart"))
 			# The main thread can block while loading the lake and shaders.
 			# Only an accepted client needs the longer loading grace period.
 			if _enet != null:

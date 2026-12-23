@@ -6,6 +6,9 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 import pak, plek, raster as R
+
+if plek.PLEK != 'plas':
+    sys.path.insert(0, os.path.join(plek.WORTEL, 'tools', plek.PLEK))
 from maak_gebouwen import Bak, eigen_bouw, STIJL, normaal
 
 HOUT, BETON, STAAL = (112, 92, 70), (168, 164, 154), (58, 66, 62)
@@ -56,21 +59,27 @@ class Bouw:
 
 
 def strepen(hoogte):
-    """Wegmarkering: onderbroken streep midden op asfaltwegen met twee rijstroken. Loop van de weg uit OpenStreetMap (ODbL), breedte en midden uit de BGT."""
-    sys.path.insert(0, os.path.join(plek.WORTEL, 'tools', 'kaart'))
-    from osm import ll_naar_spel
-    d = json.load(gzip.open(os.path.join(plek.WORTEL, 'tools', 'kaart', 'bron', 'osm_land.json.gz')))
-    asfalt = [g for g, p in R.lees_bgt('wegdeel') if p.get('functie') == 'rijbaan lokale weg' and p['fysiek_voorkomen'] == 'gesloten verharding']
+    """Wegmarkering: onderbroken streep midden op asfaltwegen met twee rijstroken. Loop van de weg uit OpenStreetMap (ODbL) of TOP10NL, breedte en midden uit de BGT."""
+    banen = ('rijbaan lokale weg',)
+    if plek.PLEK == 'plas':
+        sys.path.insert(0, os.path.join(plek.WORTEL, 'tools', 'kaart'))
+        from osm import ll_naar_spel
+        lijnen = []
+        for e in json.load(gzip.open(os.path.join(plek.WORTEL, 'tools', 'kaart', 'bron', 'osm_land.json.gz')))['elements']:
+            t = e.get('tags', {})
+            if t.get('highway') not in ('primary', 'secondary', 'tertiary', 'unclassified', 'residential') or len(e.get('geometry', [])) < 2 or t.get('tunnel'):
+                continue
+            if t.get('oneway') == 'yes' and int(t.get('lanes', '1') or 1) < 2:
+                continue
+            lijnen.append(LineString([ll_naar_spel(g['lat'], g['lon']) for g in e['geometry']]))
+    else:
+        import plaats
+        lijnen = plaats.weglijnen()
+        banen += ('rijbaan regionale weg', 'rijbaan autoweg')
+    asfalt = [g for g, p in R.lees_bgt('wegdeel') if p.get('functie') in banen and p['fysiek_voorkomen'] == 'gesloten verharding']
     boom = STRtree(asfalt)
     uit = []
-    for e in d['elements']:
-        t = e.get('tags', {})
-        if t.get('highway') not in ('primary', 'secondary', 'tertiary', 'unclassified', 'residential') or len(e.get('geometry', [])) < 2 or t.get('tunnel'):
-            continue
-        if t.get('oneway') == 'yes' and int(t.get('lanes', '1') or 1) < 2:
-            continue
-        l = LineString([ll_naar_spel(g['lat'], g['lon']) for g in e['geometry']])
-        vorig = None
+    for l in lijnen:
         for s in np.arange(1.0, l.length - 2.0, 4.0):
             punt = []
             for q in (s, s + 1.0):
@@ -159,10 +168,13 @@ def main():
     dsm = R.ahn('dsm_05m', plek.GROND) - plek.PEIL_NAP
     hoogte = lambda x, z: float(land[min(max(int((z + 1200) * 2), 0), 4799), min(max(int((x + 1200) * 2), 0), 4799)])
     data = os.path.join(plek.WORTEL, 'data')
-    poi = json.load(open(os.path.join(data, 'plas.json')))['poi']
-    sl = poi['sluis']['as']
-    weg = [g.buffer(3) for g in eigen_bouw()] + [LineString(sl).buffer(45)]
-    hv = json.load(open(os.path.join(data, 'havens.json')))
+    if plek.PLEK == 'plas':
+        poi = json.load(open(os.path.join(data, 'plas.json')))['poi']
+        weg = [g.buffer(3) for g in eigen_bouw()] + [LineString(poi['sluis']['as']).buffer(45)]
+        hv = json.load(open(os.path.join(data, 'havens.json')))
+    else:
+        import plaats
+        weg, hv = plaats.EIGEN, {}
     pn = []
 
     def punten(o):
@@ -277,7 +289,7 @@ def main():
     st = strepen(hoogte)
     print(len(st), 'wegstrepen')
     delen.append(dict(soort='strepen', lijn=st))
-    n = pak.schrijf(os.path.join(plek.UIT, 'bouwwerken.bin'), dict(bron='BGT (CC0), OpenStreetMap (ODbL)'), delen)
+    n = pak.schrijf(os.path.join(plek.UIT, 'bouwwerken.bin'), dict(bron='BGT (CC0), ' + ('OpenStreetMap (ODbL)' if plek.PLEK == 'plas' else 'TOP10NL (CC BY 4.0)')), delen)
     print({k: round(v) for k, v in tel.items()}, len(lamp), 'lantaarns', sum(len(d['idx']) for d in delen if 'idx' in d) // 3000, 'k driehoeken', n // 1024, 'kB')
 
 

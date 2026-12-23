@@ -21,7 +21,7 @@ func naar_huis() -> void:
 	van.clear()
 	loods.clear()
 	for i in Vloot.BOTEN.size():
-		liggers[i] = VlootHaven.plek_binnen(site, 0) if i == Vloot.IN_LOODS else VlootHaven.plek_box(site, site.vloot_berth(i))
+		liggers[i] = VlootHaven.plek_binnen(site, 0) if i == Vloot.IN_LOODS and site.heeft_loods else VlootHaven.plek_box(site, site.vloot_berth(i))
 	anders = true
 
 

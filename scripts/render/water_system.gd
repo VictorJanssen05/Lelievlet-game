@@ -82,10 +82,16 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 
 	var refl_tex := refl_vp.get_texture()
 
+	var ver := lake.ver_beeld()
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_sdf", lake.sdf_tex)
 		m.set_shader_parameter("u_sdf_xf", lake.sdf_xf)
 		m.set_shader_parameter("u_amp", lake.amp_tex)
+		if not ver.is_empty():
+			m.set_shader_parameter("u_sdf_ver", ver[0])
+			m.set_shader_parameter("u_ver_half", ver[1])
+		lake.droog_naar(m)
+
 		if lake.route != null:
 			m.set_shader_parameter("u_sdf_route", Vaarroute.sdf_beeld())
 			m.set_shader_parameter("u_sdf_route_xf", Vaarroute.sdf_xf())

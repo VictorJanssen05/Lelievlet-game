@@ -42,7 +42,7 @@ func stand() -> Dictionary:
 
 func _spel(s: NetServer) -> Dictionary:
 	var w := s.wereld.wind()
-	var uit := {"poort": s.poort, "hoofd": s == server, "naam": s.inst["naam"], "soort": s.inst["soort"], "blijft": not s.inst["stop_als_leeg"],
+	var uit := {"poort": s.poort, "hoofd": s == server, "naam": s.inst["naam"], "soort": s.inst["soort"], "kaart": s.inst["kaart"], "blijft": not s.inst["stop_als_leeg"],
 		"max": s.inst["max"], "wind": w["stand"], "wind_van": roundi(rad_to_deg(float(w["van"]))) % 360,
 		"spelers": s.spelers.keys().map(func(id: int) -> Dictionary: return _speler(s, id))}
 	if s.race != null:
@@ -140,7 +140,7 @@ func _woord(woord: String) -> String:
 func _nieuw_spel(d: Dictionary) -> String:
 	var soort := "race" if d.get("soort") == "race" else "vrij"
 	var naam := str(d.get("naam", "")).strip_edges()
-	var k := server.open_kamer({"naam": NetProtocol.nette_naam(naam) if naam != "" else ("Race" if soort == "race" else "Vrij zeilen"), "soort": soort,
+	var k := server.open_kamer({"naam": NetProtocol.nette_naam(naam) if naam != "" else ("Race" if soort == "race" else "Vrij zeilen"), "soort": soort, "kaart": Kaart.geldig(d.get("kaart")),
 		"wind": _getal(d, "wind", 2), "wind_van": deg_to_rad(_getal(d, "wind_van", 225)), "race": d["race"] if d.get("race") is Dictionary else {}, "stop_als_leeg": d.get("blijft") != true})
 	if k == null:
 		return "Er kan geen spel meer bij: er zijn er al %d open." % server.kamers.size()
@@ -153,7 +153,7 @@ func open_vaste_spellen() -> void:
 	for x: Variant in gegevens.get("spellen", []):
 		if x is Dictionary:
 			var s: Dictionary = x
-			server.open_kamer({"naam": NetProtocol.nette_naam(s.get("naam", "")), "soort": str(s.get("soort", "vrij")), "wind": _getal(s, "wind", 2),
+			server.open_kamer({"naam": NetProtocol.nette_naam(s.get("naam", "")), "soort": str(s.get("soort", "vrij")), "kaart": Kaart.geldig(s.get("kaart")), "wind": _getal(s, "wind", 2),
 				"wind_van": deg_to_rad(_getal(s, "wind_van", 225)), "race": s["race"] if s.get("race") is Dictionary else {}, "stop_als_leeg": false})
 
 
@@ -165,7 +165,7 @@ func _bewaar_vaste() -> void:
 			var r := {}
 			for k: String in ["aftellen", "afstand", "zelf_start"] if s.race != null else []:
 				r[k] = x["race"][k]
-			uit.append({"naam": x["naam"], "soort": x["soort"], "wind": x["wind"], "wind_van": x["wind_van"], "race": r})
+			uit.append({"naam": x["naam"], "soort": x["soort"], "kaart": x["kaart"], "wind": x["wind"], "wind_van": x["wind_van"], "race": r})
 	gegevens["spellen"] = uit
 	if bewaar.is_valid():
 		bewaar.call()

@@ -72,13 +72,26 @@ def teken(beeld, vormen, waarde, half, per_m):
 
 
 def plas_sdf(n):
-    """Afstand tot de waterlijn uit data/plas.json (+ = land), op n x n punten over de kaart van 2400 m."""
-    d = json.load(open(os.path.join(plek.WORTEL, 'data', 'plas.json')))
+    """Afstand tot de waterlijn uit de kaart van het spel (plek.KAART, + = land), op n x n punten over de kaart van 2400 m."""
+    d = json.load(open(plek.KAART))
     m = int(d['n'])
     s = np.frombuffer(base64.b64decode(d['sdf']), np.float32).reshape(m, m)
     k = (np.arange(n) + 0.5) * m / n - 0.5
     zz, xx = np.meshgrid(k, k, indexing='ij')
     return nd.map_coordinates(s, [zz, xx], order=1, mode='nearest').astype(np.float32)
+
+
+def bodem(n, s):
+    """Hoogte van de bodem (m, 0 = het water) op n x n punten vanaf de hoek van de kaart; gelijk aan LakeData.ground_h.
+    s: afstand tot de oever op die punten."""
+    d = json.load(open(plek.KAART)).get('diepte')
+    if d is None:
+        return np.maximum(-2.6, 0.12 + s * 0.11)
+    m = int(d['n'])
+    g = np.frombuffer(base64.b64decode(d['dm']), np.uint8).reshape(m, m).astype(np.float32) / 10.0
+    k = np.arange(n) * m / (n - 1.0) - 0.5
+    zz, xx = np.meshgrid(k, k, indexing='ij')
+    return np.minimum(0.12 + s * 0.11, -nd.map_coordinates(g, [zz, xx], order=1, mode='nearest'))
 
 
 def foto(half, per_m):

@@ -59,15 +59,15 @@ var kar := {"wie": 0, "vrij": false, "a": MaasgroepSite.SLIP_A, "d": HellingKar.
 var _krachten: Array = []   # per sleeplijn: gemiddelde kracht op de voorste boot over de laatste stand
 
 
-func _init() -> void:
-	lake.load_from_file("res://data/plas.json")
+func _init(kaart := Kaart.PLAS) -> void:
+	lake.load_from_file(Kaart.bestand(kaart))
 	model.load_from_file("res://data/lelievlet.json")
 	env.amp_scale_cb = Callable(lake, "amp_scale")
 	env.shelter_cb = Callable(lake, "shelter_at")
 	env.fetch_cb = Callable(lake, "fetch_at")
 	env.golf_map_cb = Callable(lake, "update_golfgroei")
 	env.golf_at_cb = Callable(lake, "golf_at")
-	var site := MaasgroepSite.new(lake)
+	var site := Kaart.site(lake)
 	_basis = site.obstacles()
 	havens = site.havens
 	_inham = func(x: float, z: float) -> bool: return site.near_inlet(x, z, 0.4)

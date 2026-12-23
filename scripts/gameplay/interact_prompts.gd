@@ -112,7 +112,7 @@ func _find() -> Dictionary:
 	# Schuifdeur van de loods
 	var dl := site.to_world(float(MaasgroepSite.SHED["a0"]), float(MaasgroepSite.SHED["door_d"]))
 	var dd := Vector2(p.x - dl.x, p.z - dl.y).length()
-	if dd < DOOR_R and dd < bd:
+	if site.heeft_loods and dd < DOOR_R and dd < bd:
 		bd = dd
 		best = {"key": "E", "text": "Deur sluiten" if site.shed_door_open else "Deur openen",
 			"pos": Vector3(dl.x, MaasgroepSite.QUAY_H + 2.1, dl.y), "act": _toggle_door}

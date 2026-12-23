@@ -5,6 +5,8 @@ extends RefCounted
 ## vaargedrag veranderen dus niet. Met --oude-plas start het spel met de vorige omgeving.
 
 const MAP := "res://data/omgeving/"
+static var kaart := Kaart.PLAS      # het vaargebied dat nu in beeld is (LakeData.load_from_file)
+static var _hoogtes := {}           # kaart -> [fijn, grof]; de server kan spellen op verschillende kaarten hebben
 const FIJN_N := 1201          # hoogtepunten per rij, elke 2 m over 2400 m
 const FIJN_STAP := 2.0
 const FIJN_HALF := 1200.0
@@ -25,14 +27,32 @@ static func aan() -> bool:
 	return not oud and FileAccess.file_exists(MAP + "hoogte.bin") and not "--oude-plas" in OS.get_cmdline_user_args()
 
 
-static func laad_hoogte() -> void:
-	if not fijn.is_empty() or not aan():
-		return
-	var d := lees("hoogte.bin")
-	if d.is_empty():
-		return
-	grof = d["delen"][0]["grof"]
-	fijn = d["delen"][0]["fijn"]
+## Zet de hoogtes van deze kaart klaar en geeft ze terug: [fijn, grof], leeg als ze er niet zijn.
+static func laad_hoogte(id := Kaart.PLAS) -> Array:
+	if not aan():
+		return []
+	_slot.lock()
+	if kaart != id:
+		kaart = id
+		soort_beeld = null
+	if not _hoogtes.has(id):
+		var d := lees("hoogte.bin")
+		_hoogtes[id] = [d["delen"][0]["fijn"], d["delen"][0]["grof"]] if not d.is_empty() else []
+	var h: Array = _hoogtes[id]
+	if not h.is_empty():
+		fijn = h[0]
+		grof = h[1]
+	_slot.unlock()
+	return h
+
+
+static var _slot := Mutex.new()
+
+
+static func hoogte_in(h: Array, x: float, z: float) -> float:
+	if maxf(absf(x), absf(z)) < FIJN_HALF:
+		return _lees(h[0], FIJN_N, (x + FIJN_HALF) / FIJN_STAP, (z + FIJN_HALF) / FIJN_STAP)
+	return _lees(h[1], GROF_N, (x + GROF_HALF) / GROF_STAP, (z + GROF_HALF) / GROF_STAP)
 
 
 static func klaar() -> bool:
@@ -41,7 +61,7 @@ static func klaar() -> bool:
 
 ## Hoogte van het land boven het water (m).
 static func hoogte(x: float, z: float) -> float:
-	if x < -FIJN_HALF and not Vaarroute.hoogtes.is_empty():
+	if x < -FIJN_HALF and kaart == Kaart.PLAS and not Vaarroute.hoogtes.is_empty():
 		var h := Vaarroute.hoogte(x, z)
 		if not is_nan(h):
 			return h
@@ -59,9 +79,9 @@ static func _lees(a: PackedFloat32Array, n: int, fx: float, fz: float) -> float:
 	return lerpf(lerpf(a[k], a[k + 1], fx - i), lerpf(a[k + n], a[k + n + 1], fx - i), fz - j)
 
 
-## Leest een bestand van tools/omgeving/pak.py (een naam in data/omgeving of een heel pad): {"kop": Dictionary, "delen": [{naam: Packed*Array of getal}, ...]}
+## Leest een bestand van tools/omgeving/pak.py (een naam in de map van deze kaart of een heel pad): {"kop": Dictionary, "delen": [{naam: Packed*Array of getal}, ...]}
 static func lees(naam: String) -> Dictionary:
-	var b := FileAccess.get_file_as_bytes(naam if naam.begins_with("res://") else MAP + naam)
+	var b := FileAccess.get_file_as_bytes(naam if naam.begins_with("res://") else Kaart.map(kaart) + naam)
 	if b.size() < 8 or b.slice(0, 4).get_string_from_ascii() != "LVO1":
 		push_warning("Omgeving: %s niet te lezen" % naam)
 		return {}

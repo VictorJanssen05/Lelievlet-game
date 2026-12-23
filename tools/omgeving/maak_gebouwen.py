@@ -73,11 +73,11 @@ class Bak:
 
 
 # midden van het achtkant en stelling (m boven de grond), zie scripts/world/omgeving/molen.gd: daarboven tekent het spel de molen
-MOLENS = [(398.9, 456.7, 10.95, 9.5), (431.5, 369.1, 5.3, 8.5)]
+MOLENS = [] if plek.PLEK != 'plas' else [(398.9, 456.7, 10.95, 9.5), (431.5, 369.1, 5.3, 8.5)]
 
 
 # Panden aan de Plaszoom die we kennen: (x, z), eigenschappen. Bronnen: luchtfoto PDOK 2026 en Monumentenregister 32921.
-BIJZONDER = [((410, 371), dict(negen=True, steen=(118, 66, 50), dakpan=(176, 88, 52), delen=(38, 62, 48), luiken=False, banden=False)),
+BIJZONDER = [] if plek.PLEK != 'plas' else [((410, 371), dict(negen=True, steen=(118, 66, 50), dakpan=(176, 88, 52), delen=(38, 62, 48), luiken=False, banden=False)),
              ((399, 401), dict(glazen=404.0, steen=(150, 142, 128), dakpan=(104, 106, 104), luiken=False, banden=False)),
              ((381, 474), dict(steen=(150, 116, 90), dakpan=(122, 120, 112), balkon=False)), ((380, 485), dict(steen=(150, 116, 90), dakpan=(116, 116, 110), balkon=False)),
              ((393, 464), dict(steen=(112, 66, 52), dakpan=(90, 90, 88), balkon=False)), ((427, 375), dict(steen=(118, 66, 50), dakpan=(150, 76, 52), balkon=False))]
@@ -98,9 +98,10 @@ def kies_stijl(p, h, opp):
 
 def eigen_bouw():
     """Hier staan gebouwen die het spel zelf mooier maakt: het terrein van Maasgroep 18 en de molens (alleen het achtkant: MOLENS)."""
+    if plek.PLEK != 'plas':
+        return []
     sys.path.insert(0, os.path.join(plek.WORTEL, 'tools', 'kaart'))
     import maak_stad
-    poi = json.load(open(os.path.join(plek.WORTEL, 'data', 'plas.json')))['poi']
     return [maak_stad.site_vlak()]
 
 
@@ -278,7 +279,8 @@ def main():
         if luxe:
             mooi.dak(p, dakvl, stijl, dakk, bezet)
     print(telling, 'tussenmuren weg:', muren, '; aan het water extra mooi:', luxe_n)
-    mooi.terras_de_tuin()
+    if plek.PLEK == 'plas':
+        mooi.terras_de_tuin()
     mooi.schrijf()
     delen = []
     for (i, j, ver), b in sorted(vakken.items()):

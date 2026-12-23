@@ -17,7 +17,7 @@ var _knoppen: Array[Button] = []
 var _bezig := false
 var _eigen: VBoxContainer       # "Eigen spel op de clubhuisserver": alleen als een server dat toestaat
 ## Keuzes voor een eigen spel.
-var _wens := {"wind": NetWereld.RACE_WINDSTAND, "van": 5, "race": {"afstand": 120, "aftellen": 60, "zelf_start": true}}
+var _wens := {"kaart": Kaart.PLAS, "wind": NetWereld.RACE_WINDSTAND, "van": 5, "race": {"afstand": 120, "aftellen": 60, "zelf_start": true}}
 var _eigen_naam := LineEdit.new()      # leeg: het spel heet naar de maker
 var _begin := Time.get_ticks_msec()
 var _gezocht := false           # lang genoeg gezocht om te zeggen dat er niets is
@@ -90,6 +90,8 @@ func _invoer(kop: String, tekst: String, voorbeeld: String, bij: Node = self) ->
 
 func _bouw_leiding() -> void:
 	add_child(_knop("Spel openzetten op deze wifi", "plus", openzetten))
+	add_child(MenuKeuze.nieuw("Vaargebied", "route", MenuStijl.SAMEN, MenuCatalog.kaarten(),
+		func() -> String: return GameState.kaart, func(k: String) -> void: GameState.kaart = k))
 	add_child(MenuKeuze.nieuw("Wind", "wind", MenuStijl.SAMEN, MenuCatalog.wind_kort(),
 		func() -> int: return GameState.wind_level, func(i: int) -> void: GameState.wind_level = i))
 	add_child(MenuStijl.tekst("Deze computer is dan de host, voor maximaal %d zeilers. Vraagt Windows om toestemming? Kies Toestaan." % NetProtocol.MAX_SPELERS, 15, MenuStijl.DIM))
@@ -100,7 +102,7 @@ func _bouw_leiding() -> void:
 	_eigen.add_child(MenuStijl.tekst("Spel op de server", 21, MenuStijl.WIT, true))
 	_eigen_naam.free()
 	_eigen_naam = _invoer("Naam van het spel", "", "bv. Race van Sam", _eigen)
-	for r: Array in [["Wind", "wind", MenuCatalog.wind_kort(), _wens, "wind"], ["Wind uit het", "kompas", MenuCatalog.richting_kort(), _wens, "van"],
+	for r: Array in [["Vaargebied (niet bij een race)", "kompas", MenuCatalog.kaarten(), _wens, "kaart"], ["Wind", "wind", MenuCatalog.wind_kort(), _wens, "wind"], ["Wind uit het", "kompas", MenuCatalog.richting_kort(), _wens, "van"],
 			["Race: afstand", "route", Boordpaneel.afstand_opties(), _wens["race"], "afstand"],
 			["Race: aftellen", "beker", Boordpaneel.aftel_opties(), _wens["race"], "aftellen"],
 			["Race: starten", "verder", [[true, "Ik druk op start"], [false, "Vanzelf"]], _wens["race"], "zelf_start"]]:
@@ -150,6 +152,8 @@ func _toon_lijst() -> void:
 		var vol: bool = s["spelers"] >= s["max"]
 		b.disabled = _bezig or anders or vol
 		b.zet_rechts("andere versie" if anders else "vol" if vol else "%d / %d" % [s["spelers"], s["max"]])
+		if s["kaart"] != Kaart.PLAS:
+			b.tooltip_text = Kaart.titel(s["kaart"])
 		b.set_meta("spel", id)
 		_lijst.add_child(b)
 		if id == gekozen and not b.disabled:
@@ -192,7 +196,7 @@ func _maak_kamer(soort: String) -> void:
 	_zet_bezig(true)
 	_zeg("Je spel wordt geopend...")
 	_wacht_kamer = Time.get_ticks_msec() + 5000
-	_zoeker.maak_kamer(adres, naam, soort, {"wind": _wens["wind"], "wind_van": int(_wens["van"]) * PI * 0.25, "race": _wens["race"]})
+	_zoeker.maak_kamer(adres, naam, soort, {"kaart": _wens["kaart"], "wind": _wens["wind"], "wind_van": int(_wens["van"]) * PI * 0.25, "race": _wens["race"]})
 
 
 func _process(_dt: float) -> void:
@@ -220,7 +224,7 @@ func openzetten() -> void:
 	var naam := NetProtocol.nette_naam(_naam.text)
 	var sleutel := Crypto.new().generate_random_bytes(12).hex_encode()
 	var poort := NetServer.vrije_poort()
-	var pid := NetServer.start_proces(naam, poort, sleutel, GameState.wind_level)
+	var pid := NetServer.start_proces(naam, poort, sleutel, GameState.wind_level, GameState.kaart)
 	if pid <= 0:
 		_zeg("Het spel kon niet worden opengezet.")
 		return
