@@ -10,6 +10,7 @@ uniform sampler2D u_huid : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform vec2 u_huid_schaal = vec2(5.5, 5.5);
 uniform float u_huid_sterkte = 0.19;
 uniform float u_anti = 0.019;
+uniform float u_hoogte = 0.0;        // m, hoogte van het draaipunt in de boot (roer); 0 voor de romp zelf
 uniform vec3 u_anti_kleur : source_color = vec3(0.015, 0.018, 0.028);
 uniform float u_anti_ruwheid = 0.55;
 uniform vec3 u_sun = vec3(0.0,1.0,0.0);
@@ -23,7 +24,7 @@ varying float v_y;
 varying vec3 world_p;
 
 void vertex() {
-	v_y = VERTEX.y;
+	v_y = VERTEX.y + u_hoogte;
 	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_p.y -= waterpeil;
 }

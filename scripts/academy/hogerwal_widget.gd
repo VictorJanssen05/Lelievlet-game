@@ -1,10 +1,12 @@
 class_name HogerwalWidget
 extends PanelContainer
-## Compacte widget in ManoeuvreLab (M11) met de volledige 6-DOF hogerwal-analyse:
-##   - Post-overstag verlijeren (BASE vs COMBO: -44% drift, +0,88 m hoogte)
-##   - Eindcurve & schijnbare wind (AWA) + +40% zijvlaagveiligheid
-##   - WSA 1–4 mikpuntgrenzen midden op de steiger
-##   - Live voortgang & indicatieve sterrenscore (1–5★) tijdens het afspelen.
+## Compacte widget in ManoeuvreLab (M11) met de 114-runs 6-DOF hogerwal-kennis uit SailingKnowledge:
+##   - Post-overstag verlijeren (COMBO 0,45 m / WSA 4 vs basis 1,77 m / WSA 3 vs lang bak 4,19 m / WSA 2)
+##   - Gewicht vlak/loef (0,02 m!) vs lij (-1,22 m) & voorin (-1,93 m) + remprofiel per wind
+##   - Eindcurve & schijnbare wind (AWA) + +45% zijvlaagveiligheid
+##   - WSA 1–4 mikpuntgrenzen midden op de steiger + live telemetrie.
+
+const SK := preload("res://scripts/academy/sailing_knowledge.gd")
 
 const COL_BG := Color(0.08, 0.11, 0.19, 0.90)
 const COL_BORDER := Color(0.32, 0.42, 0.62, 0.68)
@@ -40,7 +42,7 @@ func _init() -> void:
 
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	var title := _lbl("HOGERWAL ANALYSE", 12, COL_ACCENT)
+	var title := _lbl("HOGERWAL KENNISBANK (114 RUNS)", 11, COL_ACCENT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_toggle_btn = Button.new()
@@ -70,14 +72,13 @@ func _toggle_body() -> void:
 
 static func _analysis_text() -> String:
 	return (
-		"Minder verlijeren na overstag (eerste 8 s):\n"
-		+ "• Basis (mBak 0,90 · -24° · r 0,72): 0,87 m · 7,5° · +3,52 m\n"
-		+ "• COMBO (mBak 0,22 · -18° · r 0,55): 0,49 m (-44%) · 4,6° · +4,40 m\n"
-		+ "Eindcurve & +40% zijvlaag (laatste 5 s):\n"
-		+ "• -37°: TWA -43,9° AWA -41,9° · 0,16 m/s (vlaag -0,11 m/s)\n"
-		+ "• -30°: TWA -38,4° AWA -36,6° · 0,15 m/s (vlaag -0,12 m/s)\n"
-		+ "• -24°: TWA -29,4° AWA -28,0° · 0,12 m/s (Δu 0,00 m!)\n"
-		+ "• -18°: TWA -25,3° AWA -24,0° · 0,11 m/s (Δu 0,00 m!)\n"
+		"Overstag → WSA-mikpunt (5 m/s):\n"
+		+ "• COMBO: 0,45 m (WSA 4!) · basis: 1,77 m (WSA 3) · lang bak: 4,19 m\n"
+		+ "Gewicht op sliplijn (5 m/s):\n"
+		+ "• Vlak/loef: 0,02 m (0 bots!) · lij: 1,22 m tekort · voorin: 1,93 m\n"
+		+ "Remmen per wind:\n"
+		+ "• 2 Bft vroeg vieren · 3 Bft killend · 4–5 Bft langer druk houden!\n"
+		+ "Eindcurve ~22°–28°: +45% zijvlaag (±12°) → 0 bots, vn 0,00 m/s\n"
 		+ "Mikpunt midden: WSA1 steiger · WSA2 ±6 m · WSA3 ±3 m · WSA4 ±1,5 m"
 	)
 
@@ -97,8 +98,10 @@ func update_live(phys: BoatPhysics, env: EnvState, clr: DockClearance, dock_cent
 	var star_txt := "Overstag: %s · %s (%.1f m)" % ["✓" if tacked else "nog doen", wsa_hint, along]
 	_stars_lbl.text = star_txt
 	_stars_lbl.add_theme_color_override("font_color", COL_GOOD if (tacked and along <= 1.5) else COL_ACCENT)
-	_live_lbl.text = "TWA %.0f° · AWA %.0f° · drift %.1f° · %.2f m/s · speling %.2f m" % [
-		twa, awa, lee, spd, maxf(0.0, gap)
+	var wb := SK.wind_bucket(env.wind_speed)
+	var wind_hint := "2 Bft: vroeg vieren" if wb == "2_bft" else ("4–5 Bft: langer druk!" if wb == "4_5_bft" else "3 Bft: killend remmen")
+	_live_lbl.text = "TWA %.0f° · AWA %.0f° · drift %.1f° · %.2f m/s · speling %.2f m · %s" % [
+		twa, awa, lee, spd, maxf(0.0, gap), wind_hint
 	]
 
 

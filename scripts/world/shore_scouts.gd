@@ -78,17 +78,19 @@ func _place(sc: Dictionary, t: float, dt: float) -> void:
 			var a: Vector2 = sc["a"]; var b: Vector2 = sc["b"]
 			var l := a.distance_to(b)
 			var v: float = sc["v"]
+			var wil := _yaw((b - a) * float(sc["dir"]))
+			if absf(angle_difference(s.rotation.y, wil)) > 0.6 and dt > 0.0:      # eerst rustig omdraaien, dan pas lopen
+				v = 0.0
 			var st: float = sc["s"] + float(sc["dir"]) * v * dt / maxf(l, 0.1)
-			var face := (b - a) * float(sc["dir"])
 			if st >= 1.0 or st <= 0.0:
 				st = clampf(st, 0.0, 1.0)
 				sc["dir"] = -float(sc["dir"])
 			sc["s"] = st
 			var p := a.lerp(b, st)
 			s.position = Vector3(p.x, float(sc["y"]), p.y)
-			s.rotation.y = _yaw(face)
+			s.rotation.y = wil if dt <= 0.0 else rotate_toward(s.rotation.y, wil, dt * 2.6)
 			sc["ph"] = float(sc["ph"]) + dt * TAU * (0.9 + v * 0.42) / 2.0
-			s.pose({"mode": "walk", "phase": sc["ph"], "speed": v, "t": t})
+			s.pose({"mode": "walk" if v > 0.0 else "stand", "phase": sc["ph"], "speed": v, "t": t})
 
 
 func update(sim_t: float) -> void:

@@ -520,6 +520,10 @@ func _apply_tack(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 	var jib_delay_val := float(act.get("jib_delay", 2.0))
 	var jib_dur_val := float(act.get("jib_dur", 2.5))
 	var jib_start_val := float(act.get("jib_start", 0.58))
+	var has_hike_p0 := act.has("hike_p0")
+	var hike_p0_val := float(act.get("hike_p0", -0.30))
+	var has_hike_p2 := act.has("hike_p2")
+	var hike_p2_val := float(act.get("hike_p2", 0.35))
 	var cur_twa_deg := rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
 	inp["board"] = float(act.get("board", 1.0))
 
@@ -539,7 +543,8 @@ func _apply_tack(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 			inp["jib_sheet"] = lerpf(0.46, 0.28, frac)
 			inp["jib_mode"] = "normal"
 			inp["auto_hike"] = false
-			inp["crew_hike_z"] = (-1.0 if cur_twa_deg > 0.0 else 1.0) * 0.30
+			var loef_s0 := 1.0 if cur_twa_deg > 0.0 else -1.0
+			inp["crew_hike_z"] = loef_s0 * hike_p0_val if has_hike_p0 else (-loef_s0 * 0.30)
 			inp["rudder"] = phys.pilot_helm(dir * rud_p0_val)
 			inp["player"] = inp["rudder"]
 			return
@@ -568,6 +573,9 @@ func _apply_tack(inp: Dictionary, phys: BoatPhysics, env: EnvState, act: Diction
 		var jib_frac := clampf((_tack_aanspring_t - jib_delay_val) / maxf(0.2, jib_dur_val), 0.0, 1.0)
 		inp["sheet"] = lerpf(main_bak_val, target_sheet, main_frac)
 		inp["jib_sheet"] = lerpf(jib_start_val, target_jib, jib_frac)
+		if has_hike_p2:
+			inp["auto_hike"] = false
+			inp["crew_hike_z"] = (1.0 if cur_twa_deg > 0.0 else -1.0) * hike_p2_val
 		if _tack_aanspring_t >= maxf(main_dur_val, jib_delay_val + jib_dur_val):
 			_tack_phase = 3
 		return
