@@ -193,6 +193,8 @@ func _vloot_bijwerken() -> void:
 			_bouwer(id).restyle(vloot[id], _opties_van(id))
 			passen.zet(id)
 	for id: int in net.spelers:
+		if vloot.has(id):
+			(vloot[id]["label"] as Label3D).text = str(net.spelers[id]["naam"])      # de beheerder kan een naam veranderen
 		if id == net.mijn_id or vloot.has(id):
 			continue
 		var s: Dictionary = net.spelers[id]

@@ -198,6 +198,24 @@ func keur_af(speler: int) -> bool:
 	return true
 
 
+## De beheerder geeft een vlet een andere naam; het spel van de eigenaar neemt die over in zijn profiel.
+func hernoem(speler: int, naam: String) -> void:
+	var p: Dictionary = van[speler]
+	p["naam"] = NaamFilter.net(naam)
+	p["neutraal"] = false
+	_melders.erase(p["id"])
+	_onthoud(p)
+	_register[p["id"]]["afgekeurd"] = ""
+	bewaar()
+	_stuur_pas(p, speler)
+	post.append([speler, NetProtocol.PAS, bericht(p, speler).merged({"nieuwe_naam": true})])
+
+
+## Hoe vaak is de naam van deze vlet gemeld?
+func gemeld(speler: int) -> int:
+	return (_melders.get(van[speler]["id"], {}) as Dictionary).size() if van.has(speler) else 0
+
+
 ## Een speler meldt een naam. Zijn het er genoeg, dan is de naam weg tot de eigenaar een andere kiest.
 func meld(wie: int, speler: int) -> Dictionary:
 	if wie == speler or not van.has(speler) or van[speler]["neutraal"]:

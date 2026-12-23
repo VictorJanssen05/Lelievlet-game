@@ -4,7 +4,7 @@ LELIEVLET SERVER - samen zeilen via een eigen computer
 Met deze server staat er altijd een spel klaar om samen te zeilen, bijvoorbeeld
 in het clubhuis. Niemand hoeft dan zelf een spel open te zetten.
 Wil je alleen af en toe samen zeilen? Dan heb je dit niet nodig: kies in het
-spel "Samen zeilen" en dan "Spel openzetten".
+spel "Instellingen", "Scherm en hulp" en dan "Netwerkspel openzetten".
 
 
 INSTALLEREN (Windows 10 of 11)
@@ -38,6 +38,25 @@ INSTELLEN
 Open "Lelievlet Server" via het bureaublad of het startmenu. Daar zie je wie er is
 en het adres, en je stelt de naam, de wind en het aantal zeilers in. Alles werkt
 meteen, ook tijdens het varen. Je kunt de server daar ook uit- en aanzetten.
+
+
+BEHEERPAGINA
+------------
+Op de beheerpagina zie je alle spellen en wie er vaart. Je kunt er namen van
+spelers en boten veranderen, spelers wegsturen of tijdelijk blokkeren, berichten
+sturen, spellen en races openen, aanpassen, starten en sluiten, en woorden
+verbieden.
+- Op de servercomputer: open "Lelievlet Server" en klik bij Beheerpagina op
+  "Openen".
+- Op je telefoon of een andere computer op dezelfde wifi: typ het adres uit dat
+  venster over in de browser en vul de code in. Je blijft 30 dagen ingelogd.
+- De pagina is er niet vanaf internet. Met Tailscale kan het wel van buiten:
+  gebruik dan het adres dat met 100. begint. Zet Tailscale op de
+  servercomputer en op je telefoon, met hetzelfde account. Op de servercomputer:
+  rechtsklik op het Tailscale-icoon, Preferences, "Run unattended". Zet bij
+  login.tailscale.com, Machines, voor die computer "Disable key expiry" aan.
+Geef de code niet aan spelers. Heeft iemand hem gezien, maak dan onderaan de
+pagina een nieuwe. Iedereen die op de servercomputer kan, kan de code zien.
 
 
 BIJWERKEN
@@ -88,9 +107,11 @@ WAT DE INSTALLER NEERZET
 - De instellingen:   C:\ProgramData\Lelievlet Server (ook server.log)
 - Een Windows-taak "Lelievlet Server", die de server start. Hij draait met een
   account van Windows dat bijna niets mag.
-- Een firewallregel: alleen voor dit programma, UDP-poort 48777 tot en met 48789.
+- Firewallregels, alleen voor dit programma: UDP-poort 48777 tot en met 48789, en
+  voor de beheerpagina TCP-poort 48790 (alleen het eigen netwerk en Tailscale).
 
-De server bewaart geen namen en geen adressen van spelers.
+De server bewaart geen namen en geen adressen van spelers. Wat er gebeurde en wie
+geblokkeerd is, onthoudt hij alleen tot hij herstart.
 
 
 VERWIJDEREN

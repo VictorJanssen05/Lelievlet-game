@@ -234,7 +234,9 @@ func update_golfgroei(u10: float, wind_from: float) -> Vector2:
 				tp_hi = maxf(tp_hi, g.y)
 	golf_tp_bereik = Vector2(tp_lo, tp_hi) if tp_hi > 0.0 else Vector2(0.5, 1.5)
 	if amp_tex != null:
-		var img := amp_tex.get_image()
+		# Niet amp_tex.get_image(): dat vraagt het plaatje terug aan de videokaart en wacht op de hoofddraad. Bij samen
+		# zeilen verandert de wind op de rekendraad, waar de hoofddraad juist op wacht: dan staat het spel voorgoed stil.
+		var img := Image.create_empty(AMP_N, AMP_N, false, Image.FORMAT_RGBAF)
 		for j in range(AMP_N):
 			for i in range(AMP_N):
 				var k := (j * AMP_N + i) * 2

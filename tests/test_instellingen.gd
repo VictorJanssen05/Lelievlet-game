@@ -256,6 +256,14 @@ func _spel() -> void:
 	await _wait(2)
 	var inst := pm.instellingen
 	_assert(inst.is_open() and not pm._kaart.is_visible_in_tree(), "instellingen in plaats van het menu")
+	inst.toon(InstellingenUi.Tab.SCHERM)
+	var turbo: Array = inst._lijst.get_children().filter(func(r: Node) -> bool: return r.get_meta("alleen_bij", "") == "ontwikkel")
+	_assert(turbo.size() == 1 and not turbo[0].visible, "turbo voor de RIB staat niet in de lijst zonder ontwikkelmodus")
+	Voorkeuren.zet("ontwikkel", true)
+	inst._toon_afhankelijk()
+	_assert(turbo[0].visible, "met de ontwikkelmodus aan wel")
+	Voorkeuren.zet("ontwikkel", false)
+	inst.toon(InstellingenUi.Tab.BESTURING)
 	for tab in 4:
 		inst.toon(tab)
 		await _wait(2)

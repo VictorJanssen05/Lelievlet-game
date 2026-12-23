@@ -30,6 +30,7 @@ func _ready() -> void:
 	_paneel.offset_right = -12
 	_paneel.offset_top = 172       # onder het kaartje
 	_paneel.offset_bottom = -12
+	_paneel.theme = MenuStijl.thema()
 	add_child(_paneel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
@@ -49,6 +50,7 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true      # anders kom je met de controller niet onder de rand
 	vb.add_child(scroll)
 	var rand := MarginContainer.new()
 	rand.size_flags_horizontal = Control.SIZE_EXPAND_FILL

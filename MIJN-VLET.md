@@ -7,7 +7,7 @@ Elke speler heeft één eigen Maasgroep 18-vlet, met naam, zeilnummer en beslagk
 | Bestand | Taak |
 |---|---|
 | `scripts/accounts/speler_profiel.gd` | Het profiel in `user://profiel.json`: speler, vlet, schade, uren, afstand, lessen, diploma's |
-| `scripts/accounts/naam_filter.gd`, `data/naamfilter/` | Mag deze bootnaam? Woordenlijsten, vermommingen, uitzonderingen. Herkomst en licenties: `BRONNEN.txt` |
+| `scripts/accounts/naam_filter.gd`, `data/naamfilter/` | Mag deze bootnaam of bijnaam? Woordenlijsten, vermommingen, uitzonderingen. Herkomst en licenties: `BRONNEN.txt` |
 | `scripts/ui/mijn_vlet.gd`, `vlet_formulier.gd`, `vlet_paspoort.gd`, `menu_vaart.gd` | Je vlet in ontvangst nemen aan de steiger, en het bootpaspoort |
 | `scripts/gameplay/schade_meter.gd` | Maakt van de contactkracht uit de fysica losse klappen en schuren |
 | `scripts/gameplay/schade_systeem.gd` | De regels: van klap naar kras, kapotte lak of deuk. Zonder beeld, ook gebruikt door de server |

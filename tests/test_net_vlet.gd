@@ -167,6 +167,18 @@ func _namen(a: NetClient, b: NetClient, c: NetClient) -> void:
 	a.vraag("woord", {"woord": "snorrebaard"})
 	await _wacht(0.4)
 	_assert(_van(b, c)["naam"] == NaamFilter.NEUTRAAL, "een nieuw verboden woord geldt meteen")
+	# bijnamen: de server keurt ze zelf, want een aangepast spel stuurt alles
+	var vies := await _speler("N1ga", {})
+	_assert(a.spelers[vies.mijn_id]["naam"] == NetServer.ZEILER, "een vieze bijnaam komt niet verder dan de server")
+	_assert((vies.get_meta("tekst") as Array).any(func(t: String) -> bool: return t.begins_with(NaamFilter.AFGEKEURD_SPELER)), "en de speler hoort waarom")
+	vies.stop()
+	var net_ := await _speler("Kwibus", {})
+	_assert(a.spelers[net_.mijn_id]["naam"] == "Kwibus", "een nette bijnaam blijft staan")
+	a.vraag("woord", {"woord": "kwibus"})
+	await _wacht(0.4)
+	_assert(a.spelers[net_.mijn_id]["naam"].begins_with(NetServer.ZEILER), "een nieuw verboden woord geldt ook meteen voor bijnamen")
+	net_.stop()
+	await _wacht(0.3)
 
 
 func _vals(a: NetClient, b: NetClient, c: NetClient) -> void:
@@ -256,3 +268,12 @@ func _weg_en_terug(a: NetClient, b: NetClient) -> void:
 	var d := await _speler("Dief", dief)
 	_assert(_van(b, d).is_empty(), "zonder de geheime sleutel kun je de vlet van Anna niet claimen")
 	d.stop()
+	await _wacht(0.5)
+	# de wifi van Anna viel weg: haar oude verbinding staat nog in de lijst als ze terugkomt
+	var weg := await _speler("Anna", oud)
+	server._bekend[weg.mijn_id].erase("laden")
+	server.wereld.boten[weg.mijn_id]["stil"] = 999
+	var terug := await _speler("Anna", oud)
+	_assert(not _van(b, terug).is_empty() and not server.spelers.has(weg.mijn_id), "wifi even weg: Anna krijgt haar eigen vlet terug")
+	weg.stop()
+	terug.stop()

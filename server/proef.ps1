@@ -51,7 +51,14 @@ Wacht "gewone gebruikers mogen instellingen wijzigen, maar niets in update\ zett
     Where-Object { $_.IdentityReference.Value -eq $u -and ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::WriteData) } }
   (& $mag "$data\server.json") -and -not (& $mag "$data\update") -and -not (& $mag $data)
 }
-Wacht "firewallregels" 5 { @(Get-NetFirewallRule -DisplayName $naam).Count -eq 2 }
+Wacht "firewallregels" 5 { @(Get-NetFirewallRule -DisplayName $naam).Count -eq 4 }
+Wacht "beheerpagina: inloggen met de code en de stand opvragen" 20 {
+  $code = (Get-Content "$data\beheer.json" -Raw -Encoding utf8 | ConvertFrom-Json).code
+  $kop = @{ "X-Lelievlet" = "beheer" }
+  $null = Invoke-WebRequest "http://127.0.0.1:48790/api/in" -Method Post -Headers $kop -Body (@{ code = $code } | ConvertTo-Json) -ContentType "application/json" -SessionVariable web -UseBasicParsing
+  $pagina = Invoke-WebRequest "http://127.0.0.1:48790/" -UseBasicParsing
+  $pagina.Content -match "beheer.js" -and (Invoke-RestMethod "http://127.0.0.1:48790/api/stand" -Headers $kop -WebSession $web).aan
+}
 [IO.File]::WriteAllText("$data\server.json", '{"aan": true, "naam": "Proef", "wind": 3}')
 Wacht "instelling werkt meteen" 10 { (Zoek).naam -eq "Proef" }
 Installeer

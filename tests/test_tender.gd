@@ -72,7 +72,13 @@ func _run() -> void:
 	await _wait(240)
 	_key(KEY_W, false)
 	var bw: BoatWaves = m.water_sys.boat_waves
-	_assert(bw._slot_id[0] == "self" and bw._slot_press[0] == t.rib.golfbronnen(), "Veld gebruikt de actuele bodembelasting van de RIB")
+	# getekend tussen twee rekenstappen in (BeeldStand): zelfde druk, plek hooguit één stap terug
+	var bron: Array[Vector3] = t.rib.golfbronnen()
+	var getekend: Array = bw._slot_press[0]
+	var gelijk: bool = bw._slot_id[0] == "self" and getekend.size() == bron.size()
+	for i in mini(getekend.size(), bron.size()):
+		gelijk = gelijk and (getekend[i] as Vector3).distance_to(bron[i]) < 0.35 and is_equal_approx(getekend[i].z, bron[i].z)
+	_assert(gelijk, "Veld gebruikt de actuele bodembelasting van de RIB")
 	_assert(m.water_sys.mat_inner.get_shader_parameter("u_boat").z == 1.0, "RIB-schroefspoor actief")
 	var v := t.rib.speed
 	_assert(v > 6.0, "vol gas: %.0f km/u" % (v * 3.6))
@@ -94,6 +100,25 @@ func _run() -> void:
 	var sheet0: float = m.input_state["jib_mode"] == "normal"
 	_press(m, KEY_F)
 	_assert((m.input_state["jib_mode"] == "normal") == bool(sheet0), "F (fok bak) doet niets in de RIB")
+
+	# turbo (100 pk): alleen met de ontwikkelmodus aan, en nooit bij samen zeilen
+	Voorkeuren.zet("rib_turbo", true)
+	t.physics(1.0 / 60.0)
+	_assert(not t.rib.turbo, "turbo doet niets zonder ontwikkelmodus")
+	Voorkeuren.zet("ontwikkel", true)
+	t.physics(1.0 / 60.0)
+	t._update_hud()
+	_assert(t.rib.turbo and t._info_lbl.text.begins_with("TURBO"), "turbo aan: %s" % t._info_lbl.text)
+	var nc := NetClient.new()
+	t.net = nc
+	t.physics(1.0 / 60.0)
+	_assert(not t.rib.turbo, "bij samen zeilen de gewone motor")
+	t.net = null
+	nc.free()
+	Voorkeuren.zet("rib_turbo", false)
+	Voorkeuren.zet("ontwikkel", false)
+	t.physics(1.0 / 60.0)
+	_assert(not t.rib.turbo, "turbo weer uit")
 
 	# terug naar de box: de RIB met jou erin in het haventje
 	var haven: Vector2 = w.site.rib_launch()["p"]

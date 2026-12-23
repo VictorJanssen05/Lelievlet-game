@@ -30,6 +30,7 @@ const SPRONG := 1.02                # hier draait hij zich om voor hij op het vo
 const LOOP_Y := 0.66               # heupen bij het lopen; hoog genoeg om over een doft te stappen
 const LOOP := 0.9                  # m/s over de doften
 const SCHUIF := 0.95               # m/s van boord naar boord
+const OVERPAK := 0.4               # s om een hand te verplaatsen (andere hand aan de helmstok, schoot loslaten)
 
 var plek := -1
 var binnen := 0.0                  # m naar binnen, als er al iemand op deze plek zit
@@ -52,6 +53,14 @@ var _wacht := 0.0
 var _keert := false
 var _blijf := false
 var _zaad := randf() * 10.0
+var _greep := [0, 0]               # wat deze hand vasthoudt: 0 = niets, 1 = helmstok, 2 = schoot
+var _pakt := [1.0, 1.0]            # 0..1 = hand onderweg naar iets anders, 1 = daar
+var _palm: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]      # waar de hand was (bootruimte), en waar hij vandaan kwam
+var _palm_van: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _leun := Quaternion.IDENTITY   # hoe hij naar de helmstok leunt
+var _leun_van := Quaternion.IDENTITY
+var _leun_hand := -1
+var _leunt := 1.0                  # 0..1 = onderweg van de ene leunhouding naar de andere
 
 
 ## Bovenkant van het hout onder (x, z).
@@ -306,6 +315,8 @@ func _houding(s: Sailor, t: float, dt: float, nieuw: bool, loopt: bool, stuurman
 	m.romp(rug, over, clampf(kijk, -0.9, 0.9), 0.05 + 0.75 * duik - 0.22 * zeil)
 	# Kan de hand niet bij de helmstok, dan leunt het bovenlijf er een stukje naartoe
 	if grijp.has(_hand) and stuurman:
+		var recht_op := over
+		var scheef := Quaternion.IDENTITY
 		var leun := 0.0
 		for poging in 4:
 			var v: Vector3 = naar_s * (grijp[_hand] as Vector3) - m.schouder(_hand)
@@ -315,8 +326,19 @@ func _houding(s: Sailor, t: float, dt: float, nieuw: bool, loopt: bool, stuurman
 			var r := Mens.NAAR_SAILOR.inverse() * Vector3(v.x, 0.0, v.z).normalized()
 			var erbij := minf(0.75 - leun, te_ver / 0.32)
 			leun += erbij
-			over = Basis(Vector3.UP.cross(r).normalized(), erbij) * over
+			scheef = Quaternion(Vector3.UP.cross(r).normalized(), erbij) * scheef
+			over = Basis(scheef) * recht_op
 			m.romp(rug + 0.9 * duik * leun, over, clampf(kijk, -0.9, 0.9), 0.05 + 0.95 * duik - 0.22 * zeil)      # onder de giek dieper voorover
+		# Wisselt hij van hand, dan komt zijn bovenlijf rustig mee in plaats van in één beeldje
+		if _leun_hand != _hand and not nieuw:
+			_leun_van = _leun
+			_leunt = 0.0
+		_leun_hand = _hand
+		_leunt = 1.0 if nieuw else minf(1.0, _leunt + dt / OVERPAK)
+		if _leunt < 1.0:
+			scheef = _leun_van.slerp(scheef, smoothstep(0.0, 1.0, _leunt))
+			m.romp(rug + 0.9 * duik * minf(0.75, scheef.get_angle()), Basis(scheef) * recht_op, clampf(kijk, -0.9, 0.9), 0.05 + 0.95 * duik - 0.22 * zeil)
+		_leun = scheef
 
 	# Voeten: blijven staan tot ze te ver van hun plek zijn, dan een stap (over de doft heen)
 	for i in 2:
@@ -369,9 +391,21 @@ func _houding(s: Sailor, t: float, dt: float, nieuw: bool, loopt: bool, stuurman
 		else:
 			y = vloer(p.x, p.z)
 		m.voet(i, naar_s * Vector3(p.x, y + Mens.ENKEL, p.z), Vector3(1.0, 0.0, sg * 0.18))
-	# Handen
+	# Handen: pakt hij iets anders vast, dan gaat de hand er in een vloeiende beweging heen
 	for i in 2:
-		if grijp.has(i):
-			m.hand(i, naar_s * (grijp[i] as Vector3), 1.0)
-		else:
-			m.hand(i, m.knie(i).lerp(m.heupgewricht(i), 0.28) + Vector3(0.0, 0.075, 0.0), 0.0)
+		var vast := grijp.has(i)
+		var wat := 0 if not vast else (1 if stuurman and i == _hand else 2)
+		var p: Vector3 = naar_s * (grijp[i] as Vector3) if vast else m.knie(i).lerp(m.heupgewricht(i), 0.28) + Vector3(0.0, 0.075, 0.0)
+		if nieuw:
+			_pakt[i] = 1.0
+		elif wat != _greep[i]:
+			_palm_van[i] = _palm[i]
+			_pakt[i] = 0.0
+		_greep[i] = wat
+		_pakt[i] = minf(1.0, _pakt[i] + dt / OVERPAK)
+		var f := smoothstep(0.0, 1.0, _pakt[i])
+		if f < 1.0:                # met een boog voor zijn buik langs: vlak langs de schouder zou de elleboog omklappen
+			var midden := m.schouder(i) + Vector3(0.50, -0.35, 0.0)
+			p = (naar_s * _palm_van[i]).lerp(midden, f).lerp(midden.lerp(p, f), f)
+		_palm[i] = s.transform * p
+		m.hand(i, p, f if vast else 1.0 - f, 1.0 if nieuw else 1.0 - exp(-dt * 12.0))
