@@ -1,6 +1,7 @@
 class_name Sailor
 extends Node3D
-## A sailor (scout) built from simple shapes and animated in code — ported from the web version (character.js).
+## A sailor (scout), animated in code — ported from the web version (character.js). What you see is a real human model
+## (Mens); the joints and simple shapes here drive its pose and are the fallback when the model is missing.
 ## Faces +X (like the boat), +Z is its right side, feet at y = 0 when standing, hip joint at HIP_H.
 ##   var s := Sailor.new(look)      # look: Dictionary, see DEFAULT_LOOK (Sailor.random_look() for a random one)
 ##   s.pose({"mode": "helm", "lean": 0.3, "t": time})   # stand|wave|walk|run|jump|land|swim|sit|helm|hike|duck
@@ -40,6 +41,7 @@ var hair_g: Node3D
 var hat_g: Node3D
 var tail: Node3D = null
 var blink_seed := 0.0
+var houding := {}                    # wat er het laatst aan pose() gevraagd is
 var mens: Mens = null                # echt mens in plaats van de figuur van simpele vormen, zie word_mens()
 
 
@@ -73,10 +75,12 @@ func _init(look0: Dictionary = {}) -> void:
 	blink_seed = randf() * 10.0
 	_build()
 	set_look(look0)
+	word_mens()
 	pose({"mode": "stand", "t": 0.0})
 
 
-## Vervang de figuur door een echt mens (Mens). De gewrichten hier blijven de houding bepalen. False = geen model.
+## Vervang de figuur door een echt mens (Mens); gebeurt vanzelf bij elke Sailor. De gewrichten hier blijven de
+## houding bepalen. False = het model is er niet, dan blijft de figuur van simpele vormen staan.
 func word_mens() -> bool:
 	if mens == null:
 		mens = Mens.maak(self)
@@ -521,6 +525,7 @@ func _arms_down(out: float = 0.08) -> void:
 ## rotations around z = swing forward (+) / back, around x = sideways (+ moves a limb to -z)
 func pose(st: Dictionary) -> void:
 	_reset_pose()
+	houding = st
 	var t := float(st.get("t", 0.0))
 	var ph := float(st.get("phase", 0.0))
 	var lean := float(st.get("lean", 0.0))

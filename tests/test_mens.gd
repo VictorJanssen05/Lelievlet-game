@@ -99,6 +99,34 @@ func _loef_proef(md: ModelData) -> void:
 		_check(_zit(1).heup.z * kant > 0.0, "de bemanning gaat wel (z = %.2f)" % _zit(1).heup.z)
 
 
+## Lopen, werken, zwemmen en zitten aan wal: voeten op de grond, billen op de bank, gereedschap in de hand.
+func _op_het_land() -> void:
+	var s := Sailor.new({"hat": 4, "das": [2, 5]})
+	root.add_child(s)
+	var zool := Mens.ENKEL * Mens.SCHAAL
+	for mode: String in ["stand", "wave", "walk", "duw", "klus", "buk", "trek", "land"]:
+		var fout := 0.0
+		for k in 24:
+			s.pose({"mode": mode, "phase": k * TAU / 24.0, "speed": 1.2, "t": k * 0.3})
+			s.mens.volg()
+			fout = maxf(fout, absf(minf(s.mens.enkel(0).y, s.mens.enkel(1).y) - zool))
+		_check(fout < 0.005, "%s: er staat altijd een voet op de grond (%.3f m)" % [mode, fout])
+	s.pose({"mode": "sit", "t": 1.0, "vloer": 0.47})
+	s.mens.volg()
+	_check(absf(s.mens.heupgewricht(0).y - Mens.BIL - Sailor.HIP_H) < 0.03, "op een bank: billen op de zitting")
+	_check(absf(s.mens.enkel(0).y - zool - (Sailor.HIP_H - 0.47)) < 0.02, "op een bank: voeten op de vloer")
+	var kwast := Node3D.new()
+	s.add_child(kwast)
+	s.mens.houd(kwast, 1)
+	s.pose({"mode": "klus", "phase": 1.0, "t": 1.0})
+	s.reach(1, Vector3(0.45, 0.95, 0.1))
+	_check(kwast.global_position.distance_to(s.hand_position(1)) < 0.001, "gereedschap gaat met de hand mee")
+	_check(s.mens._hoed.visible and s.mens._das.mesh != null, "hoed op en das om")
+	s.set_look({"hat": 0})
+	_check(not s.mens._hoed.visible, "hoed af")
+	s.queue_free()
+
+
 func _run() -> void:
 	print("=== Mensen in de vlet ===")
 	var md := ModelData.new()
@@ -111,6 +139,7 @@ func _run() -> void:
 	await process_frame
 	_check(_s(0).mens != null and _s(1).mens != null, "de bemanning bestaat uit echte mensen")
 	_check(not _s(0).body.visible, "de oude figuur is niet te zien")
+	_op_het_land()
 	var xs := [-1.6, -0.25]
 	for k in 90:
 		_stap(xs, -1.0, 0.6, 2.0)

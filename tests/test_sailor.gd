@@ -47,6 +47,11 @@ func _run() -> void:
 	s.pose({"mode": "stand", "t": 0.0})
 	var foot_y: float = (s.legs[0]["knee"] as Node3D).to_global(Vector3(0, -0.42, 0)).y
 	_assert(absf(foot_y) < 0.05, "staand: voeten op de grond (%.3f m)" % foot_y)
+	# without the human model the figure of simple shapes takes over; its sleeve and hand must stay together
+	_assert(s.mens != null and not s.body.visible, "elke zeiler is een echt mens")
+	s.mens.free()
+	s.mens = null
+	s.body.visible = true
 	# IK: a reachable point is reached by the hand
 	s.global_position = Vector3(3, 0, -2)
 	s.pose({"mode": "sit", "t": 0.0})
