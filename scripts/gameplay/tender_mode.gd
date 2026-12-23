@@ -59,6 +59,7 @@ func setup(m: Node) -> void:
 	if crew.size() > 0:
 		look = (crew[0]["node"] as Sailor).look
 	driver = Sailor.new(look)
+	driver.word_mens()
 	driver.visible = false
 	node.add_child(driver)
 	_build_hud()
@@ -457,21 +458,39 @@ func update_visual(dt: float) -> void:
 
 
 func _pose_driver() -> void:
-	zet_bestuurder(driver, model, rib.steer, _t)
-	driver.chest.rotation.z = -0.12 - 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) - 0.6 * clampf(rib.wheelie, 0.0, 1.0) + 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0)   # voorover bij opplaneren en wheelie, achterover geduwd bij een gasstoot
-	driver.reach(1, model.tiller_grip.global_position)
+	# voorover bij opplaneren en wheelie, achterover geduwd bij een gasstoot
+	zet_bestuurder(driver, model, rib.steer, _t, 0.15 * clampf(rib.trim_angle * 6.0, -0.5, 1.0) + 0.6 * clampf(rib.wheelie, 0.0, 1.0) - 0.3 * clampf(feel.accel / 7.0, -0.6, 1.0))
 
 
 ## Zit op de bakboordtube, benen naar binnen, rechterhand aan het draaigas van de helmstok.
-static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float) -> void:
+static func zet_bestuurder(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float = 0.0) -> void:
+	if d.mens != null:
+		_zet_mens(d, m, stuur, t, voorover)
+		return
 	d.pose({"mode": "stand", "t": t})
 	d.position = Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + 0.03 - Sailor.HIP_H, -0.47)
 	d.rotation = Vector3(-0.05 - stuur * 0.04, -0.35, 0.0)
 	for l in d.legs:
 		(l["thigh"] as Node3D).rotation.z = 1.35
 		(l["knee"] as Node3D).rotation.z = -1.5
-	d.chest.rotation.z = -0.12
+	d.chest.rotation.z = -0.12 - voorover
 	d.reach(1, m.tiller_grip.global_position)
+
+
+## Hetzelfde voor een echt mens: billen op de tube, voeten op de vloer tussen de tubes, linkerhand op de knie.
+static func _zet_mens(d: Sailor, m: RibBuilder, stuur: float, t: float, voorover: float) -> void:
+	var heup := Vector3(-0.42, RibBuilder.TUBE_Y + RibBuilder.TUBE_R + MensZit.ZIT_HOOGTE - 0.015, -0.49)
+	d.position = heup - Vector3(0.0, Sailor.HIP_H, 0.0)
+	d.rotation = Vector3(-0.05 - stuur * 0.04, -0.75, 0.0)
+	var naar := d.transform.affine_inverse()
+	var p := d.mens
+	p.begin(Vector3(0.0, Sailor.HIP_H, 0.0), Basis(Vector3.RIGHT, -0.08))
+	p.romp(0.16 + voorover + 0.012 * sin(t * 1.6), Basis.IDENTITY, 0.55 + 0.10 * sin(t * 0.42), 0.02)
+	p.voet(0, naar * Vector3(0.02, RibBuilder.DECK_Y + Mens.ENKEL, -0.17), Vector3(1.0, 0.0, -0.10))
+	p.voet(1, naar * Vector3(-0.16, RibBuilder.DECK_Y + Mens.ENKEL, 0.0), Vector3(1.0, 0.0, 0.15))
+	if d.is_inside_tree():
+		p.hand(1, d.to_local(m.tiller_grip.global_position), 1.0)
+	p.hand(0, p.knie(0).lerp(p.heupgewricht(0), 0.28) + Vector3(0.0, 0.075, 0.0), 0.0)
 
 
 func yaw() -> float:

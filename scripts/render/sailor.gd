@@ -40,6 +40,7 @@ var hair_g: Node3D
 var hat_g: Node3D
 var tail: Node3D = null
 var blink_seed := 0.0
+var mens: Mens = null                # echt mens in plaats van de figuur van simpele vormen, zie word_mens()
 
 
 static func random_look(rng: RandomNumberGenerator = null) -> Dictionary:
@@ -73,6 +74,17 @@ func _init(look0: Dictionary = {}) -> void:
 	_build()
 	set_look(look0)
 	pose({"mode": "stand", "t": 0.0})
+
+
+## Vervang de figuur door een echt mens (Mens). De gewrichten hier blijven de houding bepalen. False = geen model.
+func word_mens() -> bool:
+	if mens == null:
+		mens = Mens.maak(self)
+		if mens != null:
+			body.visible = false
+			mens.kleed(look)
+			mens.volg()
+	return mens != null
 
 
 # ---------------------------------------------------------------- building
@@ -410,6 +422,8 @@ func _build() -> void:
 func set_look(l0: Dictionary) -> void:
 	var l := clean_look(l0)
 	look = l
+	if mens != null:
+		mens.kleed(l)
 	(_m["skin"] as StandardMaterial3D).albedo_color = Color.html(LOOK_SKIN[l["skin"]])
 	(_m["hair"] as StandardMaterial3D).albedo_color = Color.html(LOOK_HAIRCOL[l["hairCol"]])
 	(_m["hat"] as StandardMaterial3D).albedo_color = Color.html(LOOK_COL[l["hatCol"]])
@@ -673,12 +687,20 @@ func pose(st: Dictionary) -> void:
 	if mood == "oh" and blink == 1.0:
 		for i in range(0, eyes.size(), 2):
 			eyes[i].scale.y = 1.05
-	_sync_rig()
+	if mens != null:
+		mens.vuil = true             # overnemen bij reach() of aan het eind van dit beeldje
+	else:
+		_sync_rig()
 
 
 ## put hand i (0 = left, 1 = right) on a world point (two-bone IK); call after pose()
 func reach(i: int, world: Vector3) -> void:
 	if not is_inside_tree():
+		return
+	if mens != null:
+		if mens.vuil:
+			mens.volg()
+		mens.hand(i, to_local(world), 1.0)
 		return
 	var A: Dictionary = arms[i]
 	var sh: Node3D = A["sh"]
@@ -702,6 +724,8 @@ func reach(i: int, world: Vector3) -> void:
 
 ## world position of hand i
 func hand_position(i: int) -> Vector3:
+	if mens != null:
+		return to_global(mens.palm_plek(i))
 	return (arms[i]["el"] as Node3D).to_global(Vector3(0, -0.255, 0))
 
 

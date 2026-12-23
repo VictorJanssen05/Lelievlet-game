@@ -74,6 +74,7 @@ func setup(m: Node) -> bool:
 	if crew.size() > 0:
 		look = (crew[0]["node"] as Sailor).look
 	driver = Sailor.new(look)
+	driver.word_mens()
 	driver.visible = false
 	node.add_child(driver)
 	_build_lijnen(sb)
