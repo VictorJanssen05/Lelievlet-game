@@ -20,7 +20,7 @@
       "t_start": 0.0,
       "t_end": 7.0,
       "titel": "1. Te los: voorlijk gaat killen",
-      "tekst": "Ga je de schoten te ver vieren (lijn iets extra lengte geven), dan gaat het voorlijk killen (tegenbollen en klapperen) en fladdert het binnenste (loef) wolletje wild omhoog. De wind geeft dan bijna geen duwkracht meer.",
+      "tekst": "Vier je de schoten te ver, dan gaat het voorlijk killen en fladdert het binnenste (loef) wolletje omhoog. In onze 129 basismodule-simulaties halveert te los varen je snelheid (driehoek 5 m/s: 0,37 vs 0,75–1,33 m/s) en stijgt het verlijeren van 7° naar 31°–48°! Gebruik killen alleen bewust om af te remmen (hogerwal/MOB).",
       "camera_preset": "stuurman",
       "controls_hint": "Te ver gevierde schoten (65%) · Let op het killen van het voorlijk",
       "demo_actions": [
@@ -53,7 +53,7 @@
       "t_start": 22.0,
       "t_end": 29.0,
       "titel": "4. Beide wolletjes strak naar achteren",
-      "tekst": "Nu stromen de wolletjes aan de loef- én lijzijde rustig recht naar achteren. Dat is het teken van toptrim: maximale snelheid en fijne helling!",
+      "tekst": "Nu stromen de wolletjes aan loef- én lijzijde glad naar achteren. Vergeet ook de gewichtsbalans niet: boot VLAK houden (minder zwaard-verlijeren!) en langsscheeps bij 2–3 Bft in het midden, bij 4–5 Bft met golven heel licht achterin (-10%..-20%). Voorin zitten ('blok varen') kost in het achtje 40% snelheid!",
       "camera_preset": "stuurman",
       "controls_hint": "Houd wolletjes mooi glad · Schoten 32% / 34%",
       "demo_actions": [
@@ -77,8 +77,14 @@
     {
       "id": "bemanning_lij",
       "label": "Bemanning blijft aan lij",
-      "uitleg": "Als de scouts aan de lage (lij) kant blijven zitten, helt de boot veel te ver door en varen de zeilen minder efficiënt.",
+      "uitleg": "Als de scouts aan de lage (lij) kant blijven zitten, helt de boot te ver door: het zwaard verliest diepte (cos φ) en je verlijert 5,5°–8,8° meer!",
       "overrides": {"auto_hike": false, "crew_hike_z": -1.0}
+    },
+    {
+      "id": "gewicht_voorin",
+      "label": "Gewicht te ver voorin",
+      "uitleg": "Voorin zitten drukt de stompe boeg in het water ('blok varen'): 20–40% minder vaart en veel meer verlijeren in de simulaties!",
+      "overrides": {"crew_trim_x": 0.65}
     }
   ],
   "oefen_criteria": {
