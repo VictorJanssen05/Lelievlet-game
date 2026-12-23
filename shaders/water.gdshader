@@ -14,9 +14,7 @@ uniform vec4 u_sband[16];   // f (Hz), df (Hz), 0, 0
 uniform float u_gamma = 3.3;
 uniform vec3 u_inner = vec3(0.0, 0.0, 150.0);
 uniform float u_outer = 0.0;
-uniform sampler2D u_sdf : filter_linear, repeat_disable;
-uniform vec4 u_sdf_xf = vec4(-1200.0, -1200.0, 2400.0, 0.0);
-uniform sampler2D u_amp : filter_linear, repeat_disable;
+#include "res://shaders/route/route_water.gdshaderinc"
 uniform sampler2D u_refl : source_color, filter_linear, repeat_disable;
 uniform bool u_has_refl = false;
 uniform vec3 u_sun = vec3(-0.47, 0.45, 0.76);
@@ -127,8 +125,7 @@ float gust(vec2 p) {
 	float g = 1.0 + (v - 0.5) * 1.25 * min(1.0, u_wind_spd / 3.0);
 	// Wind shelter per pixel from the lake's fetch map (not the per-vertex v_amp: the outer water mesh has
 	// huge triangles, so a varying gave a square around the camera with jagged edges).
-	vec2 uv = clamp((p - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999));
-	float shelter = textureLod(u_amp, uv, 0.0).g;
+	float shelter = lees_amp(p).g;
 	return clamp(g * shelter, 0.3, 1.8);
 }
 
@@ -164,9 +161,8 @@ void vertex() {
 	vec3 cam_pos = CAMERA_POSITION_WORLD;
 	float edge = max(abs(p.x - u_inner.x), abs(p.z - u_inner.y));
 	float fade = u_outer > 0.5 ? 0.0 : 1.0 - smoothstep(0.62 * u_inner.z, 0.94 * u_inner.z, edge);
-	vec2 sdf_uv = clamp((p.xz - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999));
-	float sdf = textureLod(u_sdf, sdf_uv, 0.0).r;
-	vec4 amp4 = textureLod(u_amp, sdf_uv, 0.0);
+	float sdf = lees_sdf(p.xz);
+	vec4 amp4 = lees_amp(p.xz);
 	vec2 amp = amp4.rg;
 	float shore = clamp(-sdf / 14.0, 0.15, 1.0) * max(amp.r, 0.15);
 	float dist = length(p.xz - cam_pos.xz);
@@ -216,13 +212,9 @@ void vertex() {
 // Per-pixel lake data and wave normal. The outer water mesh has triangles of tens of metres, so the
 // per-vertex varyings (sdf, shelter, Gerstner normal) were smeared there and the near-camera square
 // looked different from the rest of the lake. Same waves as the vertex stage, without its edge fade.
-vec2 lake_uv(vec2 p) {
-	return clamp((p - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999));
-}
-
 vec4 wave_normal_px(vec2 p, float sdf, float amp_r, float dist) {
 	if (u_spec_on) {
-		vec4 o = spec_sum(p, textureLod(u_amp, lake_uv(p), 0.0).ba, max(dist, 0.001));
+		vec4 o = spec_sum(p, lees_amp(p).ba, max(dist, 0.001));
 		return vec4(-o.x, 1.0, -o.y, o.w);
 	}
 	float shore = clamp(-sdf / 14.0, 0.15, 1.0) * max(amp_r, 0.15);
@@ -244,7 +236,7 @@ vec4 wave_normal_px(vec2 p, float sdf, float amp_r, float dist) {
 
 void fragment() {
 	// land: het polderland achter de dijk ligt lager dan de plas en hoort droog te blijven
-	if (textureLod(u_sdf, clamp((v_world.xz - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999)), 0.0).r > 25.0) {
+	if (lees_sdf(v_world.xz) > 25.0) {
 		discard;
 	}
 	if (u_outer > 0.5 && max(abs(v_world.x - u_inner.x), abs(v_world.z - u_inner.y)) < u_inner.z * 0.96) {
@@ -270,9 +262,8 @@ void fragment() {
 	vec3 cam_pos = CAMERA_POSITION_WORLD;
 	vec3 V = normalize(cam_pos - v_world);
 	float dist = length(cam_pos - v_world);
-	vec2 luv = lake_uv(v_world.xz);
-	float sdf_px = textureLod(u_sdf, luv, 0.0).r;
-	vec4 wn = wave_normal_px(v_world.xz, sdf_px, textureLod(u_amp, luv, 0.0).r, length(v_world.xz - cam_pos.xz));
+	float sdf_px = lees_sdf(v_world.xz);
+	vec4 wn = wave_normal_px(v_world.xz, sdf_px, lees_amp(v_world.xz).r, length(v_world.xz - cam_pos.xz));
 	vec3 remote_wave = bw_remote(v_world.xz);
 	float arms = bw_arms(v_world.xz);
 	vec2 bwg = bw_grad(v_world.xz) + remote_wave.yz;

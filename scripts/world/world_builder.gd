@@ -55,6 +55,13 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 	var sluis := Sluis.new()
 	sluis.bouw(lake)
 	add_child(sluis)
+	if lake.route != null and omgeving != null:
+		var sluizen := RouteSluizen.new()
+		sluizen.bouw(env)
+		add_child(sluizen)
+		var lader := RouteLader.new()
+		lader.setup(omgeving, bos)
+		add_child(lader)
 	await _build_ai_and_swans()
 
 

@@ -436,8 +436,8 @@ func update(dt: float) -> void:
 	if mag > 0.05:
 		var want := atan2(dir.x, -dir.y)
 		hdg += clampf(atan2(sin(want - hdg), cos(want - hdg)), -dt * 9.0, dt * 9.0)
-	var nx := clampf(p.x + sin(hdg) * speed * dt, -1150.0, 1150.0)
-	var nz := clampf(p.z - cos(hdg) * speed * dt, -1150.0, 1150.0)
+	var nx := clampf(p.x + sin(hdg) * speed * dt, -5990.0 if main.lake.route != null and p.x < -1100.0 else -1150.0, 1150.0)
+	var nz := clampf(p.z - cos(hdg) * speed * dt, -1150.0, 3290.0 if p.x < -1200.0 else 1150.0)
 	if site.blocked(nx, nz):   # muren, hekken en gebouwen: langs de muur schuiven
 		if not site.blocked(nx, p.z):
 			nz = p.z

@@ -27,6 +27,8 @@ var _golf_wind := Vector2(-1.0, -1.0)      # (U10, wind_from) van de laatste ber
 
 var sdf_tex: ImageTexture = null
 var amp_tex: ImageTexture = null
+## Het water naar de Coolhaven, ten westen van deze kaart (Vaarroute), met zijn eigen golven; null als dat er niet is.
+var route: Vaarroute = null
 var sdf_xf: Vector4 = Vector4.ZERO
 
 var start_point: Dictionary = {}
@@ -73,6 +75,12 @@ func load_from_file(path: String = "res://data/plas.json") -> bool:
 			"pannenkoek": [500.0, -300.0],
 			"mills": [[300.0, 650.0], [380.0, 670.0]],
 		}
+
+	if ok:
+		Vaarroute.laad(poi)
+		if Vaarroute.klaar():
+			Vaarroute.open_sluis(sdf_grid, sdf_n, sdf_min, sdf_cell)
+			route = Vaarroute.new()
 
 	# Collect shoreline cells
 	lake_shore.clear()
@@ -141,6 +149,8 @@ func lu_at(x: float, z: float) -> int:
 func land_sdf(x: float, z: float) -> float:
 	var fx := (x - sdf_min) / sdf_cell
 	var fz := (z - sdf_min) / sdf_cell
+	if fx < 0.0 and route != null:
+		return Vaarroute.land_sdf(x, z)
 	if fx < 0.0 or fz < 0.0 or fx >= float(sdf_n - 1) or fz >= float(sdf_n - 1):
 		return 600.0
 	var i := int(floorf(fx))
@@ -186,6 +196,8 @@ func rebuild_fetch(wind_base_from: float) -> void:
 		amp_tex = ImageTexture.create_from_image(img)
 	else:
 		amp_tex.update(img)
+	if route != null:
+		route.reken_luwte(self, wind_base_from)
 
 
 ## Windgolven op de plas (GolfVeld, naar golfgroei.m en strijklengte.m): per cel de strijklengte (bovenwinds
@@ -228,11 +240,15 @@ func update_golfgroei(u10: float, wind_from: float) -> Vector2:
 				var k := (j * AMP_N + i) * 2
 				img.set_pixel(i, j, Color(amp_grid[k], amp_grid[k + 1], hs_grid[j * AMP_N + i], tp_grid[j * AMP_N + i]))
 		amp_tex.update(img)
+	if route != null:
+		route.reken_golven(self, u10, golf_tp_bereik, wind_from)
 	return golf_tp_bereik
 
 
 ## Hs (m) en Tp (s) op een punt, bilineair zoals de shader de textuur leest.
 func golf_at(x: float, z: float) -> Vector2:
+	if route != null and x < Vaarroute.RAND_X:
+		return Vector2(route.lees_amp(x, z, 2), route.lees_amp(x, z, 3))
 	var fx := clampf((x - amp_min) / amp_cell, 0.0, float(AMP_N) - 1.001)
 	var fz := clampf((z - amp_min) / amp_cell, 0.0, float(AMP_N) - 1.001)
 	var i := int(floorf(fx))
@@ -246,6 +262,8 @@ func golf_at(x: float, z: float) -> Vector2:
 
 
 func amp_at(x: float, z: float, channel: int) -> float:
+	if route != null and x < Vaarroute.RAND_X:
+		return route.lees_amp(x, z, channel)
 	var fx := clampf((x - amp_min) / amp_cell, 0.0, float(AMP_N) - 1.001)
 	var fz := clampf((z - amp_min) / amp_cell, 0.0, float(AMP_N) - 1.001)
 	var i := int(floorf(fx))
@@ -259,6 +277,8 @@ func amp_at(x: float, z: float, channel: int) -> float:
 
 
 func fetch_at(x: float, z: float) -> float:
+	if route != null and x < Vaarroute.RAND_X:
+		return 60.0      # smal water
 	var fx := clampf((x - amp_min) / amp_cell, 0.0, float(AMP_N) - 1.001)
 	var fz := clampf((z - amp_min) / amp_cell, 0.0, float(AMP_N) - 1.001)
 	var i := int(floorf(fx))

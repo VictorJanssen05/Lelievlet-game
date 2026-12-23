@@ -76,6 +76,10 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 		m.set_shader_parameter("u_sdf", lake.sdf_tex)
 		m.set_shader_parameter("u_sdf_xf", lake.sdf_xf)
 		m.set_shader_parameter("u_amp", lake.amp_tex)
+		if lake.route != null:
+			m.set_shader_parameter("u_sdf_route", Vaarroute.sdf_beeld())
+			m.set_shader_parameter("u_sdf_route_xf", Vaarroute.sdf_xf())
+			m.set_shader_parameter("u_amp_route_xf", lake.route.amp_xf())
 		m.set_shader_parameter("u_sun", sun_dir.normalized())
 		m.set_shader_parameter("u_sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b))
 		m.set_shader_parameter("u_refl", refl_tex)
@@ -201,6 +205,8 @@ func sync_wave_uniforms() -> void:
 		m.set_shader_parameter("u_waves", w1)
 		m.set_shader_parameter("u_waves2", w2)
 		m.set_shader_parameter("u_amp", lake.amp_tex)
+		if lake.route != null:
+			m.set_shader_parameter("u_amp_route", lake.route.amp_tex)
 		if GolfSpectrum.woest > 0:
 			m.set_shader_parameter("u_woest", 1.0 if GolfSpectrum.woest >= 2 else 0.5)
 		m.set_shader_parameter("u_spec_on", env.spec_on and GolfSpectrum.woest == 0)

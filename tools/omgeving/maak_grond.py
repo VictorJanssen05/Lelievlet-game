@@ -15,19 +15,20 @@ KLEUR = np.array([(98, 112, 58), (74, 62, 42), (70, 82, 46), (84, 84, 86), (122,
 NR = {n: i for i, n in enumerate(SOORT)}
 
 
-def grond_soort():
-    m = Image.new('L', (4800, 4800), NR['gras'])
+def grond_soort(m=None, lees=R.lees_bgt, teken=lambda m, g, w: R.teken(m, g, w, plek.GROND, 2)):
+    """m, lees en teken: ook voor een ander stuk kaart te gebruiken (tools/route)"""
+    m = m or Image.new('L', (4800, 4800), NR['gras'])
 
     def zet(lagen, kies):
         per = {}
         for naam in lagen:
-            for g, p in R.lees_bgt(naam, 0):
+            for g, p in lees(naam, 0):
                 k = kies(p)
                 if k:
                     per.setdefault(k, []).append(g)
         for k in SOORT:
             if k in per:
-                R.teken(m, per[k], NR[k], plek.GROND, 2)
+                teken(m, per[k], NR[k])
 
     def kaal(p):
         v = p['fysiek_voorkomen']

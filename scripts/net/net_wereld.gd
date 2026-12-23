@@ -651,6 +651,7 @@ func stap() -> void:
 		zet_wind(env, lake, windstand, _wind_straks["van"])
 		_wind_straks = {}
 	zet_klok(env, tik)
+	havens.klok = env.sim_time
 	golven.op(tik)
 	var werk := []
 	var standen := _varend()

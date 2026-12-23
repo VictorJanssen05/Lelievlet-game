@@ -35,6 +35,7 @@ var force_centres: ForceCentreOverlay
 # On foot (Vrij rondzeilen): walk on the jetties and the shore, Enter = in/out of the boat (scripts/player/walker.gd)
 var walker: Walker = null
 var tender: TenderMode = null
+var route_gids: RouteGids = null       # lage bruggen en sluizen naar de Coolhaven
 var haven: VlootHaven = null      # alle vletten aan onze steiger (scripts/gameplay/vloot_haven.gd)
 ## De Avontuur varen (scripts/gameplay/wachtschip_mode.gd): Enter bij het wachtschip.
 var wachtschip: WachtschipMode = null
@@ -294,6 +295,10 @@ func _ready() -> void:
 	# Niet door de kade, de steigers of de afgemeerde boten van Maasgroep 18 heen zeilen
 	phys.static_obstacles = world_builder.site.obstacles()
 	phys.havens = world_builder.site.havens
+	if lake.route != null:
+		route_gids = RouteGids.new()
+		route_gids.setup(phys, env, func(t: String) -> void: hud.flash_tip(t, 7.0))
+		add_child(route_gids)
 
 	effects = SprayAndStreaks.new()
 	effects.setup(env)
@@ -879,6 +884,8 @@ func _vaar_verder(dt: float) -> int:
 func _stap_vlet(inv: Dictionary) -> void:
 	if net_spel != null:
 		inv = net.voor_stap(inv, env, lake, phys)
+	else:
+		phys.havens.klok = env.sim_time
 	_golven_voor()
 	last_out = phys.step(inv, env, lake, FIXED_DT)
 	if net_spel != null:
@@ -951,6 +958,8 @@ func _stap_samen(aan_thor: bool, in_rib: bool) -> void:
 	if net_spel != null:
 		inv = net.voor_stap(thor.bediening() if aan_thor else (tender.bediening() if in_rib else input_state), env, lake, phys,
 			thor.ship if thor != null else null, tender.rib if tender != null else null)
+	else:
+		phys.havens.klok = env.sim_time
 	_golven_voor()
 	if helling != null and helling.droog:
 		pass      # de vlet staat op de kar: HellingMode zet hem neer
@@ -1031,6 +1040,8 @@ func _process(delta: float) -> void:
 			force_centres.update_from_physics(phys)
 	var opgedoekt := 1.0 if walker != null and walker.moor != null else 0.0      # afgemeerd: grootzeil op de giek, fok in een pakketje
 	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on, opgedoekt, opgedoekt)
+	if route_gids != null:
+		route_gids.update(dt, player_boat)
 	if walker != null:
 		walker.update(dt)
 	if eigen != null:

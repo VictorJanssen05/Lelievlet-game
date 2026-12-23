@@ -21,3 +21,4 @@ build/
 version.txt
 __pycache__/
 tools/omgeving/cache/
+tools/route/cache/

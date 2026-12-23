@@ -1,6 +1,10 @@
 shader_type spatial;
 // Grond van de echte plas: hoogte uit de AHN, soort ondergrond uit de BGT (0,5 m), verre kleur uit de luchtfoto. Zie Omgeving.
 uniform sampler2D t_fijn : filter_linear, repeat_disable;      // 1201 punten, elke 2 m
+uniform bool u_vak = false;                                      // één vak van de vaarroute (RouteLader): alleen t_fijn, met deze hoek en maat
+uniform vec2 u_hoek = vec2(-1200.0);
+uniform float u_maat = 2400.0;
+#include "res://shaders/route/route_gat.gdshaderinc"
 uniform sampler2D t_grof : filter_linear, repeat_disable;      // 401 punten, elke 10 m
 uniform sampler2D t_soort : filter_nearest, repeat_disable;
 uniform sampler2D t_kleur : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -17,6 +21,9 @@ const float MAAT[16] = {2.0, 2.0, 1.4, 3.0, 2.0, 2.4, 3.0, 2.0, 2.0, 2.2, 2.0, 2
 varying vec3 v_wereld;
 
 float hoogte(vec2 p) {
+	if (u_vak) {
+		return textureLod(t_fijn, ((p - u_hoek) / 2.0 + 0.5) / (u_maat / 2.0 + 1.0), 0.0).r;
+	}
 	if (max(abs(p.x), abs(p.y)) < 1199.9) {
 		return textureLod(t_fijn, ((p + 1200.0) / 2.0 + 0.5) / 1201.0, 0.0).r;
 	}
@@ -43,25 +50,28 @@ void vertex() {
 void fragment() {
 	vec2 p = v_wereld.xz;
 	float ver = length(VERTEX);
-	bool binnen = max(abs(p.x), abs(p.y)) < 1199.0;
+	bool binnen = u_vak || max(abs(p.x), abs(p.y)) < 1199.0;
+	if (!binnen && route_gat(p)) {
+		discard;
+	}
 	float e = binnen ? 2.0 : 10.0;
 	vec3 n = normalize(vec3(hoogte(p - vec2(e, 0)) - hoogte(p + vec2(e, 0)), 2.0 * e, hoogte(p - vec2(0, e)) - hoogte(p + vec2(0, e))));
 	vec3 c = vec3(0.10, 0.12, 0.06) * (0.7 + 0.6 * ruis(p * 0.02));
 	float ruw = 0.92;
 	if (binnen) {
-		vec3 foto = texture(t_kleur, (p + 1200.0) / 2400.0).rgb;
+		vec3 foto = texture(t_kleur, (p - u_hoek) / u_maat).rgb;
 		float dichtbij = 1.0 - smoothstep(40.0, 170.0, ver);
 		c = foto * (0.85 + 0.3 * ruis(p * 0.11));
 		if (dichtbij > 0.0) {
 			// randen tussen soorten ondergrond: de zestien vakjes eromheen stemmen mee, dan worden de trapjes van 0,5 m vloeiend
-			vec2 q = (p + 1200.0) * 2.0 - 0.5;
+			vec2 q = (p - u_hoek) * 2.0 - 0.5;
 			ivec2 i = ivec2(floor(q));
 			vec2 f = fract(q);
 			float stem[16] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
 			for (int y = -1; y < 3; y++) {
 				for (int x = -1; x < 3; x++) {
 					vec2 o = vec2(float(x), float(y)) - f;
-					stem[min(int(texelFetch(t_soort, i + ivec2(x, y), 0).r * 255.0 + 0.5), 15)] += exp(-dot(o, o) * 0.9);
+					stem[min(int(texelFetch(t_soort, clamp(i + ivec2(x, y), ivec2(0), ivec2(int(u_maat) * 2 - 1)), 0).r * 255.0 + 0.5), 15)] += exp(-dot(o, o) * 0.9);
 				}
 			}
 			int s = 0;

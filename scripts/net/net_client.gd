@@ -721,6 +721,8 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 		NetWereld.zet_wind(env, lake, wind["stand"], wind["van"])
 		wind_anders.emit.call_deferred()      # voor_stap kan op een andere kern lopen (Rekendraad)
 	NetWereld.zet_klok(env, tik)
+	if phys.havens != null:
+		phys.havens.klok = env.sim_time
 	_golven_op(phys, thor, rib)
 	var b := NetProtocol.pak_invoer(bediening)
 	_bediening[tik] = b
