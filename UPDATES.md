@@ -52,6 +52,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Samen zeilen: je boot ligt vast als je begint (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-8.1`
+- **Wat is er veranderd:**
+  - **Je boot voer weg bij het begin.** Het antwoord van de server "je boot ligt vast" kwam binnen terwijl het laadscherm nog bezig was, en ging dan verloren. De boot lag los, met de zeilen omhoog. Het spel haalt dat antwoord nu na het laden alsnog op.
+  - De server legt je boot meteen vast in een box met de zeilen omlaag, ook terwijl jij nog aan het laden bent. Eerst voer hij in die tijd onbemand op de plas.
+  - **Instappen vanuit het water:** je eigen boot kun je nu van iets verder pakken (4,5 m vanaf het midden, was 3 m). Ligt de vlet van een ander dichterbij, dan houdt die je niet meer tegen.
+  - Viel je verbinding weg, dan bleef je oude speler nog een minuut staan en was je eigen vlet "van een ander". Kom je terug, dan gaat die oude speler er nu uit. Niet als je zelf de host van het spel op je eigen computer was.
+  - **Spel openzetten** gaf soms "Geen antwoord" als de computer traag opstartte. Het spel klopt nu elke 1,5 s opnieuw aan, tot 30 s.
+- **Bestanden:** `scripts/net/net_client.gd`, `net_server.gd`, `net_voet.gd`, `net_wereld.gd`, `scripts/player/walker.gd`, `scripts/core/boat_physics.gd` (alleen `strijk_meteen()`), `tests/test_net_voet.gd`, `test_net_vlet.gd`, `test_net_thor.gd`, `test_net_sluis.gd`
+- **Getest:** het begin nagespeeld zonder beeld, alleen en samen, met het echte laadscherm. De tests voor samen zeilen, lopen, zwemmen, vloot, helling, wedstrijd, opstarten en `test_sail`. **Niet getest:** op een echte computer en met twee laptops.
+- **Let op voor teamgenoten:** de tests draaiden altijd zonder laadscherm, daarom viel dit niet op. `test_net_voet` laadt nu met `Laadscherm.actief = true`. Tijdens het laden kunnen berichten van de server al binnenkomen: bewaar ze in `NetClient` en lees ze uit in `setup()`.
+
+---
 ### 2026-12-23 — Turbo voor de RIB: 100 pk (ontwikkeloptie)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (ontwikkeloptie)
@@ -63,6 +77,7 @@
 - **Getest:** `test_rib`, `test_rib_golven`, `test_tender` en `test_instellingen` groen. Met een stuurautomaat de Boezem en de Schie afgevaren op topsnelheid (zonder de sluizen zelf), en de oevers laden daarbij op tijd. Nog niet op een echte computer gevaren.
 - **Let op voor teamgenoten:** de gewone motor van 25 pk is niet veranderd.
 
+---
 ### 2026-12-23 — Menu's duidelijk voor kinderen, met grote knoppen en plaatjes (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (hoofdmenu, instellingen, controller)
@@ -75,8 +90,6 @@
 - **Bestanden:** `scripts/ui/menu_stijl.gd`, `menu_knop.gd`, `menu_keuze.gd`, `menu_iconen.gd`, `controller_kaart.gd` (nieuw), `main_menu.gd`, `menu_catalog.gd`, `instellingen_ui.gd`, `instel_regels.gd`, `pauze_menu.gd`, `boordpaneel.gd`, `spel_paneel.gd`, `mijn_vlet.gd`, `scripts/net/lobby_ui.gd`, `scripts/input/pad_controller.gd`, `pad_lagen.gd`, `assets/fonts/`
 - **Getest:** `test_menu`, `test_pad`, `test_actiewiel`, `test_instellingen`, `test_profiel`, `test_wardrobe`, `test_opstarten`, `test_sail`; alle schermen op beeld bekeken. Nog niet met een echte controller, en niet met een echt spel op het netwerk.
 - **Let op voor teamgenoten:** nieuwe menuknop? Gebruik `MenuKnop.maak(tekst, plaatje, kleur, doe)`. Een nieuwe les heeft een korte naam nodig in `MenuCatalog.KORT`; `test_menu` controleert dat. Een nieuwe `ScrollContainer` schuift met de controller vanzelf mee.
-
----
 
 ---
 ### 2026-12-23 — Waterlijn op het roer loopt recht door (Victor, met Claude)
