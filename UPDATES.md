@@ -50,6 +50,16 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Hoofdmenu: scherper beeld en de skyline achter de boot (Victor, met Claude)
+- **Scherper:** de varende vlet achter het menu werd altijd op ongeveer 960x720 getekend en daarna opgerekt, zonder gladde randen. Nu tekent hij op de echte schermpixels met gladde randen, tot een grens per beeldniveau (`LIJNEN` en `RANDEN` in `main_menu.gd`). Zeer laag blijft zoals het was.
+- **Nieuwe vaart en camera:** de boot vaart aan de noordkant van de plas en staat rechts in beeld. De camera staat meer voor de boeg en verder ingezoomd, met links de skyline en op delen van de vaart de Erasmusbrug.
+- **Geen nevel meer in het menu**, tenzij de speler die zelf aanzet. Zo was het in het spel al.
+- **Trage computers:** onder de 25 beelden per seconde gaat het menu vanzelf terug naar het oude, lichte beeld.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/ui/main_menu.gd`, `scripts/ui/menu_vaart.gd`.
+- **Getest:** `test_sail`, `test_menu`, `test_beeld` en `test_mijn_vlet_spel` groen. `test_instellingen` heeft lokaal één fout ("tikje op R doet niets"), ook zonder deze wijziging. Beelden bekeken op 1920x1080 en de computermeting een keer doorlopen. **Niet getest:** snelheid op een echte videokaart.
+- **Aandachtspunt:** de computermeting gebruikt een eigen vaste vaart (`MEETVAART`, het oude beeld). Verander die niet, want de beeldniveaus zijn erop geijkt.
+
 ### 2026-12-23 — Dronevideo achter het laadscherm
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)
