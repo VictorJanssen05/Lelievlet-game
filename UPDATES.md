@@ -18,6 +18,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
@@ -48,6 +49,17 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Dronevideo achter het laadscherm
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (laadscherm)
+- **Wat is er veranderd:**
+  - Tijdens het laden zie je een dronevlucht van 30 s boven de Kralingse Plas bij zonsondergang. De drone begint op giekhoogte bij de Draak en stijgt langzaam naar achteren, tot je de hele vloot (zes vletten, drie schouwen, Thor, Avontuur en RIB), Maasgroep 18 en de skyline met de Erasmusbrug ziet. De balk staat nu onderin.
+  - Het is een kant-en-klare video (`assets/laadfilm.ogv`), het spel tekent hier zelf niets voor. Hij is 19 MB, vloeit na 30 s over in het begin en loopt door van het ene laadscherm in het volgende.
+  - **Donkere strepen in het water weg:** van bovenaf zag je elke 200 m een streep op de plas. Dat was de rok van de grondtegels in de weerspiegeling (`shaders/omgeving/grond.gdshader`).
+- **Bestanden:** `scripts/ui/laadscherm.gd`, `assets/laadfilm.ogv`, `tools/laadfilm/` (nieuw), `shaders/omgeving/grond.gdshader`, `tests/test_opstarten.gd`.
+- **Getest:** `test_opstarten` (was op `main` rood sinds Mijn Vlet: de test heeft nu eerst een vlet), `test_menu`, `test_sail` 43/43, `test_omgeving`. Laadscherm bekeken op 16:9, zonder videokaart. **Niet getest:** op een echte videokaart en in de geëxporteerde versie.
+- **Let op voor teamgenoten:** de film verandert niet vanzelf mee. Na een grafische update opnieuw maken, zie `CLAUDE.md` (afsluitroutine) en `tools/laadfilm/LEESMIJ.md`. In de film staat de mist uit, zodat je de skyline goed ziet. Bij een lange bouwstap zonder `Laadscherm.adem()` staat ook de video even stil.
 
 ### 2026-12-23 — Van de plas door de sluis naar de Coolhaven (Victor, met Claude)
 - **Door:** Victor (met Claude)
