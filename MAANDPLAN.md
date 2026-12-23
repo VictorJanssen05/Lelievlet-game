@@ -29,6 +29,8 @@ Alles is eenvoudig, maar je kunt het hele rondje spelen: varen, vechten, buit pa
 | **Vechten** | Zwaard en boog. Licht, zwaar, blokken, pareren, snel ontwijken | Bijl, speer, schild |
 | **Tegen elkaar** | Iedereen buiten je bemanning, overal op de kaart | |
 | **Doodgaan** | Je spullen vallen in een ton of zak die iedereen kan pakken | |
+| **Kisten** | 24 kisten op wisselende plekken, in drie soorten, met wapens, een boog, eten en materiaal | Kisten die drijven, schatkaarten |
+| **Buit van vijanden** | Iedereen die je verslaat laat een zak vallen. Hoger level, betere buit | Zeldzame wapens met een eigen kunstje |
 | **Skilltree** | Twee takken met elk vier vakjes: twee nieuwe acties en twee sterkere aanvallen. Tien levels | De andere drie takken |
 | **Honger** | Eén balk. Vis en bessen, een kampvuur | Akkers, dieren, recepten |
 | **Basis** | 6 bouwdelen: vloer, muur, deur, trap, kist en steiger. Zelf je plek kiezen | Verdediging, verbeteren, dieren |
@@ -36,6 +38,8 @@ Alles is eenvoudig, maar je kunt het hele rondje spelen: varen, vechten, buit pa
 | **Vijanden op land** | Eén mensachtig monster in drie sterktes, plus één eindbaas in het donkere bos | De monsters uit de volksverhalen |
 | **Samen** | 2 tot 6 spelers op één kaart, één pc is de server. De wereld wordt opgeslagen | Een server die altijd aanstaat |
 | **Beeld** | Eenvoudig, met gratis bomen en gewoon licht. Draait op low | Alles uit [PRESTATIES.md](PRESTATIES.md) over mooi |
+
+**Zelf wapens maken zit er nog niet in.** In de eerste maand vind je ze in kisten of pak je ze af. Dat scheelt een heel systeem met werkbanken en recepten.
 
 **De slimste besparing zit in de figuren.** Spelers, piraten, monsters en de eindbaas hebben allemaal hetzelfde mensenskelet. Eén keer zwaardvechten maken is dan vier keer klaar.
 
@@ -94,9 +98,9 @@ Dag 1 is de dag waarop de Unreal-pc klaarstaat. Elke week eindigt met samen spel
 
 | | **1. Unreal** | **2. Boten** | **3. Spelregels** | **Samen spelen** |
 |---|---|---|---|---|
-| **Week 1: vechten** | Klaarzetten. Figuur dat loopt, slaat, blokt en ontwijkt. Eenvoudige laptopproef | Lichte vaarphysics in C++, gelijk aan de controlewaarden | Vechtregels, schade tussen spelers, buit in een ton | Zwaardvechten in een grijze hal. *Voelt het vlot genoeg?* |
-| **Week 2: twee boten** | Twee pc's in dezelfde wereld. De vlet in beeld, lopen aan dek | Boot in Unreal, gaten, hozen, het kanon | Skilltree, levels, gedrag van een vijand | **Twee vletten schieten elkaar lek.** *De belangrijkste avond* |
-| **Week 3: piraten** | De kaart met drie gebieden. Enteren in beeld | Piratenstuurman, enterhaak, slingshot | Bouwen, honger, opslaan | Een piraat enteren en met de buit naar huis |
+| **Week 1: vechten** | Klaarzetten. Figuur dat loopt, slaat, blokt en ontwijkt. Eenvoudige laptopproef | Lichte vaarphysics in C++, gelijk aan de controlewaarden | Vechtregels, schade tussen spelers, buit in een zak | Zwaardvechten in een grijze hal. *Voelt het vlot genoeg?* |
+| **Week 2: twee boten** | Twee pc's in dezelfde wereld. De vlet in beeld, lopen aan dek | Boot in Unreal, gaten, hozen, het kanon | Skilltree, levels, gedrag van een vijand, buit per level | **Twee vletten schieten elkaar lek.** *De belangrijkste avond* |
+| **Week 3: piraten** | De kaart met drie gebieden. Enteren in beeld | Piratenstuurman, enterhaak, slingshot | Kisten, bouwen, honger, opslaan | Een piraat enteren en met de buit naar huis |
 | **Week 4: het rondje** | Bouwen en rugzak in beeld, eindbaas, geluid, startmenu | Haperingen op internet, snelheid op low | Getallen bijstellen, fouten | Een hele avond tegen elkaar |
 
 **Vanaf dag 25 komt er niets nieuws bij.** Alleen nog repareren.
@@ -108,7 +112,7 @@ Dag 1 is de dag waarop de Unreal-pc klaarstaat. Elke week eindigt met samen spel
 ## 6. Loopt het uit? Dit valt als eerste af
 
 1. De steiger en de trap als bouwdeel
-2. Honger
+2. Honger, en drie soorten kisten: dan is er één soort
 3. De eindbaas: een sterk monster met meer leven
 4. De slingshot
 5. De boog

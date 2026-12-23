@@ -11,7 +11,7 @@ Dit is de survivalgame in de Biesbosch: een ander spel dan het vletspel op `main
 
 ## Wat van wie is
 
-- **Van ons:** de zes plannen, `tools/`, `kern/`, `vletspel/project.godot` en `vletspel/tests/`.
+- **Van ons:** de zes plannen, `tools/`, `data/`, `kern/`, `vletspel/project.godot` en `vletspel/tests/`.
 - **Van het vletspel:** alle andere bestanden in `vletspel/` (de lijst staat in `tools/overgenomen.txt`). **Verander die hier nooit**: de volgende overname schrijft eroverheen. Moet er iets aan een boot of de physics anders, doe dat op `main`, volgens de regels daar.
 - Lees de bestanden in `vletspel/` alleen als je aan spoor C werkt. Het zijn er ruim 200.
 - Voeg `main` en `survival` nooit samen, in geen van beide richtingen. Ze delen geen geschiedenis.
@@ -44,6 +44,7 @@ Heb je meer uit het vletspel nodig, zet het dan in `tools/onderdelen.txt`. Wat h
 
 - De server beslist over schade, buit, bouwen en wezens. Pareren en ontwijken telt zoals de speler het op zijn eigen scherm zag, met een controle.
 - Geen vaardigheid of voorwerp verandert de vaarphysics. Gewicht, water in de boot en een duw van buiten mogen wel.
+- De buit staat in `data/buit.csv`. Verander je die, draai dan `tools/reken_buit.py` en zet de uitkomst in `SURVIVALPLAN.md`, 7.4.
 - Verander je een getal in `GEVECHT.md`, verander het dan ook in `tools/reken_gevecht.py` en draai dat script.
 - We werken met Pro-accounts, dus zuinig: gebruik `MAANDPLAN.md` hoofdstuk 3 voordat je iets zelf maakt, lees alleen de bestanden van je stap, houd testuitvoer kort en zeg het als een klus beter met de hand kan.
 - Bouw niets wat in `MAANDPLAN.md`, hoofdstuk 1, onder "Komt later" staat, tenzij de gebruiker erom vraagt.

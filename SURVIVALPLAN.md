@@ -237,6 +237,42 @@ De RIB en de sleepboot Thor komen technisch mee, omdat de physics-bestanden naar
 
 **Hakken heeft gevolgen.** Hak je in de griend netjes boven de knot, dan groeit de boom terug. Hak je hem om, dan is hij weg. Kap je te veel, dan worden de Witte Wieven kwaad.
 
+### 7.4 Kisten en buit
+
+Wapens en spullen krijg je op drie manieren: **vinden in kisten, afpakken van wie je verslaat, of zelf maken.** Alles hieronder zijn beginwaarden.
+
+**Kisten op willekeurige plekken**
+
+| Kist | Waar | Er staan er | Wat erin zit | Kans op een wapen | Openen |
+|---|---|---|---|---|---|
+| **Houten kist** | Rustig gebied, langs de vloedlijn | 12 | 2 dingen, vooral materiaal en eten | 28% | 1 seconde |
+| **IJzeren kist** | Gevaarlijk gebied, bij wrakken en hutten | 8 | 3 dingen | 49% | 3 seconden |
+| **Zwarte kist** | Heel gevaarlijk gebied, altijd bewaakt | 4 | 4 dingen, soms een kanon | 76% | 8 seconden, met lawaai |
+
+- **Nooit op dezelfde plek.** Op de kaart van 1 bij 1 km liggen ongeveer 80 mogelijke plekken, en op 24 daarvan staat een kist. Is hij leeg, dan verdwijnt hij. Een kwartier later staat er ergens anders een nieuwe, nooit in het zicht van een speler.
+- **Sommige kisten drijven.** Die vis je met je boot op, als niemand je voor is.
+- **De allereerste kist** op het beginstrand geeft altijd een houten zwaard, zodat iedereen kan beginnen.
+- **Een zwarte kist hoor je van ver.** Wie hem openbreekt, krijgt dus misschien bezoek.
+
+**Buit van wie je verslaat.** Dit geldt voor monsters, piraten en andere vijanden die rondlopen. Hoe hoger het level, hoe meer en hoe beter.
+
+| Vijand | Hoeveel dingen | Kans op een wapen | Vooral |
+|---|---|---|---|
+| Level 1 tot 3 | 1, soms niets | 5% | Een beetje materiaal |
+| Level 4 tot 6 | 2 | 19% | Munitie, een boog of ijzeren zwaard |
+| Level 7 tot 10 | 3 | 39% | IJzeren zwaard, boog, heel soms een kanon |
+| Eindbaas | 5 | Altijd een ijzeren zwaard, 24% kans op een kanon | Het beste van alles |
+
+- **Elk level telt mee.** Materiaal en munitie krijg je in stapeltjes van 1 plus het level. Een vijand van level 6 geeft dus zeven stuks hout waar een van level 1 er twee geeft.
+- **Je ziet wat je kunt winnen.** Loopt een vijand met een boog, dan heb je los van de tabel 1 kans op 4 dat hij die laat vallen.
+- **De buit ligt in een zak op de grond.** Wie hem pakt, heeft hem. Dat is dezelfde zak als wanneer een speler doodgaat, dus we hoeven hem maar één keer te maken.
+
+**Hoe lang zoek je naar een boog?** Uitgerekend: na 7 houten kisten heeft de helft van de spelers er een, na 4 ijzeren kisten ook.
+
+**Waarom een gevonden wapen wel volop telt tegen andere spelers, en je level bijna niet:** een wapen kun je weer kwijtraken, een level niet.
+
+Alle kansen staan in [`data/buit.csv`](data/buit.csv). Die tabel kun je zelf in Excel aanpassen. `python3 tools/reken_buit.py` laat daarna zien hoe vaak je iets vindt.
+
 ## 8. Je basis bouwen
 
 **Het water dwingt je om na te denken.** Je bouwt op drie manieren:
@@ -366,7 +402,7 @@ Je kunt vier acties tegelijk klaarzetten. Ze kosten **moed**: een balk die vollo
 - **Eén wereld, meerdere bemanningen.** Iedereen zit op dezelfde kaart en bouwt zijn eigen basis. 2 tot 8 spelers.
 - **Iedereen buiten je bemanning kun je aanvallen**, op het land en op het water. Hoe dat eerlijk blijft, staat in [GEVECHT.md](GEVECHT.md#10-samen-en-tegen-elkaar-vechten).
 - **Een bemanning** is 1 tot 4 spelers. Je mag wisselen, maar niet tijdens een gevecht.
-- **Buit is van wie hem pakt.**
+- **Buit is van wie hem pakt**, uit een kist, van een vijand of van een andere speler. Zie [7.4](#74-kisten-en-buit).
 - **Meedoen:** eerst speelt één van jullie voor server en doen de anderen mee met een code. De wereld bestaat dan alleen als die pc aanstaat. Een losse server die altijd aanstaat, komt later.
 - **Alleen spelen** werkt precies hetzelfde. Dan zijn er alleen piraten van de computer.
 - **Praten** gaat met vaste signalen: "help", "hier", "vijand", "geef je over". Geen open chat, want er spelen ook kinderen. Namen gaan door het naamfilter van het vletspel.

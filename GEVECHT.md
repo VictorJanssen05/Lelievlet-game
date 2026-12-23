@@ -269,6 +269,8 @@ Alleen zijn ogen steken soms boven water. Een boogschutter raakt die, en als hij
 4. De zak blijft 20 minuten liggen. Jij ziet hem op je kaart.
 5. **Level, vaardigheden en kleren houd je altijd.** Je begint dus nooit helemaal opnieuw.
 
+**Vijanden laten ook een zak vallen.** Hoe hoger hun level, hoe beter de buit. De kansen staan in [SURVIVALPLAN.md, 7.4](SURVIVALPLAN.md#74-kisten-en-buit).
+
 Wat thuis in je kist ligt, ben je niet kwijt. Dat maakt het spannend: vaar je met volle buit naar huis, of pak je nog één piraat mee?
 
 ### Wie beslist er, met internet ertussen?

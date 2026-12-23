@@ -75,6 +75,8 @@ Alles gebeurt in één grijze testhal, `L_Vechtproef`. Geen water, geen bos, gee
 | [ ] **A11** | **Moed en de eerste zes vaardigheden** | Zwaardvechter en Boogschutter elk drie acties hebben | A9 |
 | [ ] **A12** | **Modderzwijn en Bullebak** | De Bullebak met z'n tweeën een feest is | A10 |
 | [ ] **A13** | **Uitgeschakeld en overeind helpen** | Je vriend je redt | A7 |
+| [ ] **L1** | **De zak met buit.** Eén zak voor spelers en vijanden, gevuld uit [`data/buit.csv`](data/buit.csv) | Een vijand van level 7 zichtbaar meer geeft dan een van level 1, en iedereen de zak kan pakken | A4 |
+| [ ] **L2** | **Kisten op wisselende plekken**, volgens [SURVIVALPLAN.md, 7.4](SURVIVALPLAN.md#74-kisten-en-buit) | Een lege kist verdwijnt en er een kwartier later ergens anders een staat, ook als je met z'n tweeën speelt | L1 |
 
 De Verdronkene komt hier vóór de Slijker, omdat hij een mens is. Daarvoor bestaan al bewegingen en je leert er het pareren mee testen.
 
@@ -175,6 +177,7 @@ biesbosch-survival/            besloten repo, het Unreal-project
 lelievlet-game, branch survival     openbaar, hier ben je nu
   GEVECHT.md  ZEEGEVECHT.md  MAANDPLAN.md  PRESTATIES.md  STAPPENPLAN.md  SURVIVALPLAN.md
   vletspel/                    de boten uit het vletspel, vanzelf bijgewerkt
+  data/                        tabellen, zoals de buit
   kern/                        vaarphysics en spelregels in C++ (vanaf C2)
   tools/
 ```

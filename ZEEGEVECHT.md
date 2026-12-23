@@ -34,7 +34,7 @@ Er past één groot wapen op je voordek.
 
 | | **Slingshot** | **Kanon** |
 |---|---|---|
-| Krijg je | Vroeg: hout, touw en leer | Later: ijzer, of gestolen van een piraat |
+| Krijg je | Vroeg: uit een kist, of maken van hout, touw en leer | Later: uit een zwarte kist, van een sterke piraat of van de eindbaas |
 | Weegt | 15 kg | 60 kg, dus je boot ligt voorop dieper |
 | Laden | 2,5 s | 6 s, met kruit en kogel |
 | Goed bereik | tot 30 m, met een flinke boog | tot 50 m, bijna recht |
