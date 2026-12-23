@@ -440,7 +440,9 @@ func _ready() -> void:
 	await Laadscherm.adem()
 	# Controller: nagemaakte toetsen + analoge sticks (scripts/input/)
 	PadController.start(get_tree())
-	phys.impact.connect(func(v: float, _soort: String, _waar: Vector2): Pad.tril(v * 0.4, v * 0.7, 0.25))
+	phys.impact.connect(func(v: float, _soort: String, _waar: Vector2):
+		Pad.tril(v * 0.4, v * 0.7, 0.25)
+		audio_sys.botsing(v))
 
 	# 6. Uitlegpijlen (WP-1.3): na de physics-stap in de boom, dus elke frame actueel
 	explain = ExplainOverlays.new()

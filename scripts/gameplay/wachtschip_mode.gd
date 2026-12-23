@@ -41,10 +41,7 @@ var _thuis := Vector3.ZERO        # ligplaats aan de onderste steiger (x, yaw, z
 var _hud: CanvasLayer
 var _info: Label
 var _hint: Label
-var _snd: AudioStreamPlayer
-var _gen: AudioStreamGeneratorPlayback
-var _ph := 0.0
-var _hph := 0.0
+var _motor_klank: MotorKlank
 
 
 func setup(m: Node) -> bool:
@@ -335,6 +332,8 @@ func physics(dt: float) -> void:
 			ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
 		if ship.impact_count > n0 and driving and (lijnen.aantal_vast() == 0 or ship.last_impact > 0.6):   # tegen de stootkussens
 			Pad.tril(0.6, 0.9, 0.35)
+			if main.audio_sys != null:
+				main.audio_sys.botsing(ship.last_impact * 2.0)
 			_flash("Bonk! %.1f km/u" % (ship.last_impact * 3.6))
 	# de vlet (en de RIB) botsen met de Avontuur waar hij nu ligt
 	if _obst_i >= 0 and _obst_i < ph.static_obstacles.size():
@@ -519,42 +518,13 @@ func _flash(txt: String) -> void:
 
 # ------------------------------------------------------------------ geluid: Bedford-diesel (6 cilinders) en scheepshoorn
 func _build_sound() -> void:
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = 22050.0
-	gen.buffer_length = 0.15
-	_snd = AudioStreamPlayer.new()
-	_snd.stream = gen
-	add_child(_snd)
-	Voorkeuren.luister(_volume)
-
-
-func _volume() -> void:
-	_snd.volume_db = -9.0 + linear_to_db(maxf(float(Voorkeuren.wil("vol_motor")), 0.0001))
+	_motor_klank = MotorKlank.new()
+	add_child(_motor_klank)
+	_motor_klank.setup("diesel_groot", 900.0, "", 0.0, 0.55, "hoorn_groot")
 
 
 func _feed_sound() -> void:
-	var want: bool = (ship.rpm > 50.0 or _hoorn) and main.audio_sys != null and main.audio_sys.enabled and DisplayServer.get_name() != "headless"
-	if not want:
-		if _snd.playing:
-			_snd.stop()
-			_gen = null
-		return
-	if not _snd.playing:
-		_snd.play()
-		_gen = _snd.get_stream_playback()
-	if _gen == null:
-		return
+	var mag: bool = main.audio_sys != null and main.audio_sys.enabled
 	var cam: Camera3D = main.camera
 	var dist := cam.global_position.distance_to(ship.pos) if cam != null else 8.0
-	var vol := clampf(6.0 / maxf(dist, 6.0), 0.04, 1.0)
-	var fire := ship.rpm / 60.0 * 3.0          # viertakt zes cilinders: 3 ontstekingen per omwenteling
-	var last := clampf(ship.fuel, 0.15, 1.0)
-	var n := _gen.get_frames_available()
-	for i in n:
-		_ph = fmod(_ph + fire / 22050.0, 1.0)
-		var klop := (exp(-_ph * 9.0) * 2.2 - 0.5) * (0.45 + 0.55 * last)
-		var s := (klop * 0.45 + (randf() - 0.5) * 0.10 * last) * vol * 0.5 if ship.rpm > 50.0 else 0.0
-		if _hoorn:
-			_hph = fmod(_hph + 155.0 / 22050.0, 1.0)
-			s += (sin(_hph * TAU) * 0.6 + sin(_hph * TAU * 2.0) * 0.3 + sin(_hph * TAU * 3.0) * 0.15) * 0.35
-		_gen.push_frame(Vector2(s, s))
+	_motor_klank.update(mag and ship.rpm > 50.0, ship.rpm, clampf(6.0 / maxf(dist, 6.0), 0.04, 1.0) * (0.6 + 0.4 * clampf(ship.fuel, 0.0, 1.0)), mag and _hoorn)

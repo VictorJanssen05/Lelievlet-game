@@ -51,11 +51,28 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Echte opnames in plaats van gemaakte geluiden (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (geluid)
+- **Wat is er veranderd:**
+  - Wind, water, motoren en scheepshoorns zijn nu echte opnames van freesound.org, allemaal CC0. De ruis die het spel zelf uitrekende is weg en de wind staat zacht op de achtergrond.
+  - De RIB klinkt als een buitenboordmotor: een lus stationair en een op toeren, die in elkaar overvloeien. De Thor en de Avontuur hebben elk een eigen scheepsdiesel en hoorn.
+  - Botsen geeft een klap die harder klinkt als je harder botst. Zachtjes aanleggen (onder 0,15 m/s) hoor je niet.
+  - Lopen geeft voetstappen in de maat van de benen, anders op hout, steen en gras.
+  - Instellingen: nieuwe schuif "Lopen en botsen"; "Motor van de RIB" heet nu "Motoren".
+- **Gewijzigde bestanden:** `assets/geluid/` (nieuw, 1,4 MB, bronnen in `BRONNEN.md`), `scripts/audio/`, `scripts/gameplay/tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `scripts/player/walker.gd`, `scripts/main.gd`, `scripts/core/voorkeuren.gd`, `tools/geluid/knip.py`, `tests/test_geluid.gd`
+- **Getest:** `test_geluid`, `test_instellingen`, `test_walker`, `test_tender`, `test_thor`, `test_wachtschip`, `test_menu`, `test_pad`, `test_sail`. **Niet** met oren beluisterd in het spel zelf: of de sterktes goed staan, moet iemand horen.
+- **Let op voor teamgenoten:** nieuw geluid? Zet het in `assets/geluid/` met bron en licentie in `BRONNEN.md` en gebruik `Klank`. De geluiden bij het klussen (`klus_geluid.gd`) zijn nog wel zelf gemaakt.
+
+---
 ### 2026-12-23 — Gap-fill optima (979 runs) & Zeilkennisbank verwerkt in Basis, Overstag, Gijp, Hogerwal, Lagerwal & MOB
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
   - **86 gerichte gap-fill 6-DOF simulaties (	ools/knowledge_sim/run_gaps.gd):** totaal nu **979 runs** in data/knowledge/sailing_knowledge.json en docs/ZEILKENNISBANK.md (sectie 8) met exacte deelfase-optima per windkracht:
-    - **Overstag fijngrid (100% OK):** 2 Bft oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
+    - **Overstag fijngrid (100% OK):** 2 Bft 
+oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft 
+oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft 
+oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
     - **Hogerwal 4–5 Bft exact remprofiel:**  ,35→0,45→0,55 (langer druk houden!) →   botsingen,  ,67 m,  ,28 m/s. Herstel: ±3 m lateraal verschoven corrigeer je vóór de remfase.
     - **Lagerwal opdraai-venster:** 2 Bft 5–7 m (n 0,11, 4,7° par.) · 3 Bft 7,5–9,0 m (n 0,13–0,19, 3,4° par.) · 4–5 Bft 8,5–9,0 m (n 0,20, 	x +0,45). Te vroeg (≥ 10,5 m) waait de boot scheef terug!
     - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft:  ,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).

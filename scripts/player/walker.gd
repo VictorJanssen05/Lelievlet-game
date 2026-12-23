@@ -44,6 +44,7 @@ var helling: HellingMode = null # botenhelling: aan het touw staat HellingMode j
 var tempo := 1.0               # < 1 = rustiger lopen (KlusMode)
 var buk := 0.0                  # 0 = rechtop, 1 = diep gebukt (Ctrl vasthouden)
 var t := 0.0
+var stappen := Stappen.new()
 var houding := "stand"        # wat je poppetje doet; samen zeilen zien de anderen dat ook
 
 
@@ -53,6 +54,7 @@ func setup(m: Node, look: Dictionary, active: bool) -> void:
 	sailor = Sailor.new(look)
 	sailor.visible = false
 	add_child(sailor)
+	add_child(stappen)
 	var wb = main.get("world_builder")
 	site = wb.site if wb != null and wb.site != null else MaasgroepSite.new(main.lake)
 	var pb: Dictionary = site.player_berth
@@ -508,6 +510,7 @@ func update(dt: float) -> void:
 		mode = "buk"
 	houding = mode
 	sailor.pose({"mode": mode, "phase": phase, "speed": speed, "t": t, "diep": smoothstep(0.0, 1.0, buk)})
+	stappen.update(self)
 	for sc in schepen:
 		sc.onthoud(self)
 	if vletten != null:

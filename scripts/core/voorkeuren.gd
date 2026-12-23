@@ -15,7 +15,8 @@ const LIJST := {
 
 	"vol_alles": {"groep": "geluid", "naam": "Alles", "uitleg": "", "soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "vast": 1.0},
 	"vol_natuur": {"groep": "geluid", "naam": "Wind en water", "uitleg": "", "soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "vast": 1.0},
-	"vol_motor": {"groep": "geluid", "naam": "Motor van de RIB", "uitleg": "", "soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "vast": 1.0},
+	"vol_motor": {"groep": "geluid", "naam": "Motoren", "uitleg": "De RIB en de schepen.", "soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "vast": 1.0},
+	"vol_effect": {"groep": "geluid", "naam": "Lopen en botsen", "uitleg": "", "soort": "schuif", "min": 0.0, "max": 1.0, "stap": 0.05, "vast": 1.0},
 
 	"hud": {"groep": "scherm", "naam": "Informatie in beeld", "uitleg": "Rustig: alleen snelheid en kompas. Alles: ook helling, drift, roer en schoten.",
 		"soort": "keuze", "opties": [[0, "Rustig"], [1, "Normaal"], [2, "Alles"]], "vast": 1},

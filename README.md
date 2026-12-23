@@ -17,6 +17,8 @@ Toetsen: A/D roer, W/S grootschoot, Q/E fokkenschoot, F fok, Z zwaard, C camera,
 **Gebruikte 3D-modellen:** buitenboordmotor van de RIB: ["Game-ready-outboard-motor"](https://sketchfab.com/3d-models/game-ready-outboard-motor-d71fc2461dd0424fadae9a2fd90a3e8d)
 van Dakta.Grower.Nzl, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aangepast.
 
+**Geluiden:** echte opnames van freesound.org (CC0), zie [`assets/geluid/BRONNEN.md`](assets/geluid/BRONNEN.md).
+
 ---
 
 ## Over de Godot-versie (3D VLM + FSI Zeilfysica)
