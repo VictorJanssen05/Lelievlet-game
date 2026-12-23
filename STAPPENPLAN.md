@@ -1,6 +1,6 @@
 # Stappenplan: met 2 of 3 mensen tegelijk
 
-*Versie 1, 23 december 2026. Hoort bij [GEVECHT.md](GEVECHT.md) en [SURVIVALPLAN.md](SURVIVALPLAN.md).*
+*Versie 2, 23 december 2026. Hoort bij [GEVECHT.md](GEVECHT.md), [PRESTATIES.md](PRESTATIES.md) en [SURVIVALPLAN.md](SURVIVALPLAN.md).*
 
 Er zijn drie sporen die los van elkaar kunnen beginnen. Ieder kiest er één en werkt in zijn eigen mappen, zodat je elkaar niet in de weg zit. Op vier momenten komt alles samen.
 
@@ -28,6 +28,8 @@ Zet je naam erbij als je begint en haal hem weg als je klaar bent. Dit is de eer
 
 **Met z'n tweeën:** de een doet A, de ander B. Spoor C laat je aan Claude, want het eerste deel is gewone code met tests en heeft geen Unreal nodig. Dat kan ik vanuit dit project doen.
 
+**Casper** heeft een laptop zonder losse videokaart. Bouwen in Unreal gaat daar niet prettig op. Spoor C past dan het best, met Claude, en hij beslist over het vechtgevoel en meet low. A en B zijn voor wie een goede videokaart heeft.
+
 **Wat kan morgen al beginnen, zonder op elkaar te wachten?** A1, B1 en C1. Alle drie.
 
 ---
@@ -42,6 +44,12 @@ Dit doet degene met de snelste pc. De anderen kunnen intussen al aan A1, B1 en C
 - [ ] **0.4 "One File Per Actor" aanzetten** voor elke map. Dan is elk voorwerp in de wereld een eigen bestand en kun je met z'n tweeën in dezelfde kaart werken.
 - [ ] **0.5 Claude koppelen aan Unreal** ([zo doe je dat](#claude-aan-unreal-koppelen)). *Klaar als:* Claude op jouw pc een blokje in de kaart zet.
 - [ ] **0.6 Mappen aanmaken** ([de indeling](#mappen)) en een `CLAUDE.md` met de regels uit dit bestand.
+
+## Stap P1: de laptopproef (meteen na stap 0)
+
+- [ ] **P1 Meten of low kan.** Een stuk oever met bomen, riet, water, een vlet en vijf vijanden, als los programma op Caspers laptop. Wat erin moet en wat we met de uitslag doen, staat in [PRESTATIES.md](PRESTATIES.md#4-de-laptopproef). *Klaar als:* de cijfers van alle vier de varianten in PRESTATIES.md staan en vaststaat hoe low eruitziet.
+
+**Wacht hierop met B2, B3 en B4.** De uitslag bepaalt hoe we bomen, licht en modellen maken. A en C kunnen gewoon doorwerken, en B1 ook.
 
 ---
 
@@ -59,7 +67,7 @@ Alles gebeurt in één grijze testhal, `L_Vechtproef`. Geen water, geen bos, gee
 | [ ] **A6** | **De Verdronkene**, met drie aanvallen en de signalen. Eerst als gewoon mensfiguur | Je hem met alleen houten zwaard en pareren in 10 seconden verslaat | A5 |
 | [ ] **A7** | **Met z'n tweeën**, één speler als server | Twee pc's samen vechten, en pareren lukt met 100 ms vertraging | A6 |
 | | **⏸ Samenkomst 1: de vechtavond.** Iedereen speelt, Casper beslist over het gevoel | | |
-| [ ] **A8** | **De Slijker en "om de beurt".** Groepen vijanden | Vijf Slijkers druk zijn, maar eerlijk | A7 |
+| [ ] **A8** | **De Slijker en "om de beurt".** Groepen vijanden | Vijf Slijkers druk zijn, maar eerlijk, ook op low | A7 |
 | [ ] **A9** | **Boog en pijlen** | Een pijl in een boog vliegt en je hem terugraapt | A7 |
 | [ ] **A10** | **De andere wapens**: bijl, speer, pikhaak, schild, vuurpot | Elk wapen anders speelt | A8 |
 | [ ] **A11** | **Moed en de eerste zes vaardigheden** | Zwaardvechter en Boogschutter elk drie acties hebben | A9 |
@@ -75,13 +83,13 @@ De Verdronkene komt hier vóór de Slijker, omdat hij een mens is. Daarvoor best
 | Stap | Wat | Klaar als | Nodig |
 |---|---|---|---|
 | [ ] **B1** | **Kaartgegevens ophalen.** Hoogte (AHN), bodem van de rivieren (Rijkswaterstaat) en oevers (BGT). Alles is open data. Claude schrijft het script | Er één hoogtekaart is van een stuk echte Biesbosch van 600 bij 600 meter | Alleen internet |
-| [ ] **B2** | **Sfeerbeeld.** Eén hoekje van 50 bij 50 meter, zo mooi mogelijk: wilgen, riet, modder, mist, avondlicht | Casper zegt: zo moet het hele spel eruitzien | 0.2 |
-| [ ] **B3** | **De kreek.** De hoogtekaart in Unreal, met modder, gras en slik op de goede plek | Je er doorheen kunt lopen met het figuur van spoor A | B1, 0.4 |
+| [ ] **B2** | **Sfeerbeeld.** Eén hoekje van 50 bij 50 meter, zo mooi mogelijk: wilgen, riet, modder, mist, avondlicht | Casper zegt: zo moet het hele spel eruitzien. Er is ook een versie voor low, binnen het budget | P1 |
+| [ ] **B3** | **De kreek.** De hoogtekaart in Unreal, met modder, gras en slik op de goede plek | Je er doorheen kunt lopen met het figuur van spoor A | B1, P1 |
 | [ ] **B4** | **Bos en riet vanzelf laten groeien** met de PCG-gereedschappen van Unreal. Op basis van hoogte en afstand tot het water | Een ander stuk kaart in een minuut begroeid is | B2, B3 |
 | [ ] **B5** | **Water met eb en vloed** | De slikken droogvallen en onderlopen | B3 |
 | | **⏸ Samenkomst 2: vechten in de kreek.** A7 en B3 in dezelfde kaart | | |
 | [ ] **B6** | **Dag, nacht en weer** | Een dag van 48 minuten rond gaat, met mist | B2 |
-| [ ] **B7** | **Snelheid meten** op de langzaamste pc van het team | Minstens 60 beelden per seconde op middelhoge stand | B4, B5 |
+| [ ] **B7** | **De hele kreek binnen budget** op Caspers laptop en op de snelste pc | Low haalt 30 fps op de laptop en max 60 fps op de snelste pc | B4, B5 |
 | [ ] **B8** | **Eerste plek: de griendkeet** | Je naar binnen kunt en er brandt een kachel | B4 |
 | [ ] **B9** | **De hele kaart** van 2,4 bij 2,4 km, samengeperst uit echte stukken | Je de Vischplaat en de Spieringsluis herkent | B7 |
 
@@ -139,6 +147,7 @@ Bijna nooit, als je deze volgorde aanhoudt:
 7. **Haal eerst de nieuwste versie op** voordat je Unreal opent, niet terwijl het openstaat.
 8. **Verplaats of hernoem niets van een ander.** Unreal laat dan verwijzingen achter die stil kapotgaan.
 9. **Pas nooit iets aan in `Content/Extern`.** Maak in je eigen map een variant.
+10. **Alles krijgt meteen een versie voor low**, en bij elke samenkomst meten we op Caspers laptop.
 
 ### Mappen
 
@@ -157,7 +166,7 @@ biesbosch-survival/            besloten repo, het Unreal-project
   EXTERN.md                    lijst: wat, waarvandaan, licentie, wie heeft het erin gezet
 
 lelievlet-game, branch survival     openbaar, hier ben je nu
-  GEVECHT.md  STAPPENPLAN.md  SURVIVALPLAN.md
+  GEVECHT.md  PRESTATIES.md  STAPPENPLAN.md  SURVIVALPLAN.md
   vletspel/                    de boten uit het vletspel, vanzelf bijgewerkt
   kern/                        de physics-kern in C++ (vanaf C2)
   tools/
@@ -192,7 +201,7 @@ Epic noemt dit nog experimenteel. Zet dus alles in Git voordat Claude iets groot
 | Videokaart | 8 GB, RTX 2000-serie of nieuwer | Liefst 12 GB of meer |
 | Schijf | 200 GB vrij op een SSD *(schatting)* | 300 GB of meer *(schatting)* |
 
-Een laptop met een RTX 4060 kan dus meedoen aan A en C. Heeft iemand minder, dan kan die persoon wel tabellen, teksten, geluid en testen doen.
+Dit is om te **bouwen**, niet om te spelen. Een laptop met een RTX 4060 kan meedoen aan A en C. Zonder losse videokaart kun je C1 tot en met C4, tabellen, teksten, geluid en het testen van low doen.
 
 ---
 

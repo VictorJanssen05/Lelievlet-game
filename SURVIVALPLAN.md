@@ -8,6 +8,7 @@ Dit is het plan voor een tweede game, los van het vletspel. Je overleeft met je 
 |---|---|---|
 | **[GEVECHT.md](GEVECHT.md)** | Zwaardvechten, boog, vijanden, skilltree | Uitgewerkt. **Hier wil ik als eerste jouw mening over** |
 | **[STAPPENPLAN.md](STAPPENPLAN.md)** | Wie wat bouwt, met 2 of 3 mensen tegelijk | Uitgewerkt tot en met de eerste speelavond |
+| **[PRESTATIES.md](PRESTATIES.md)** | Van Caspers laptop op low tot een topcomputer op max | Uitgewerkt. De laptopproef beslist of het klopt |
 | **Dit bestand** | De rest van het spel | Schets. Dit werken we uit als het vechten goed voelt |
 
 Alles hieronder is een voorstel. Getallen met *(begin)* erachter zijn beginwaarden om mee te gaan spelen, geen metingen. De vragen aan jou staan in [hoofdstuk 17](#17-brainstormvragen-voor-casper).
@@ -46,6 +47,7 @@ Alles hieronder is een voorstel. Getallen met *(begin)* erachter zijn beginwaard
 | Boten | Lelievlet, lelieschouw en de Avontuur, met de physics van het vletspel |
 | Doel | De Avontuur vlot krijgen, de sluis herstellen en de Waterwolf verslaan. Daarna kun je doorspelen |
 | Engine | Unreal Engine 5.9. Het vletspel blijft in Godot |
+| Draait op | 60 fps op max met een gloednieuwe pc, 30 fps op low op een laptop zonder losse videokaart. Zie [PRESTATIES.md](PRESTATIES.md) |
 | Uiterlijk | Realistisch, richting de nieuwste Assassin's Creed. Wat daarvan haalbaar is, staat in [14.3](#143-hoe-dicht-komen-we-bij-assassins-creed) |
 
 **Vijf regels waar we elk idee aan toetsen**
@@ -423,9 +425,9 @@ De richting is altijd van het vletspel naar de survivalgame, nooit terug. **Iets
 | **Monsters** | **Een paar** | Goede eigen monsters zijn het duurste onderdeel. Liever vier heel goede dan twintig matige |
 | **Een enorme wereld vol verschillende plekken** | **Nee** | Daarvoor heb je honderden mensen nodig. Daarom een kleine, dichte kaart |
 
-**Daarom maken we eerst één hoekje van 50 bij 50 meter zo mooi mogelijk** (stap B2). Dan zien we het verschil met eigen ogen, voordat we de hele kaart maken.
+**Daarom doen we eerst de laptopproef (P1) en maken we daarna één hoekje van 50 bij 50 meter zo mooi mogelijk** (stap B2). Dan zien we het verschil met eigen ogen, voordat we de hele kaart maken.
 
-Het moet ook draaien. We mikken op 60 beelden per seconde op middelhoge stand op een laptop met een RTX 4060.
+**De tabel gaat over hoog en max.** Low moet op Caspers laptop draaien en ziet er eenvoudiger uit: geen weerkaatst licht, minder sprieten en bomen die verderop een plaatje zijn. Dat bepaalt ook hoe we bouwen. Alles krijgt vanaf het begin een lichte versie. De uitwerking staat in [PRESTATIES.md](PRESTATIES.md).
 
 ### 14.4 Eb en vloed: al geprobeerd
 
@@ -442,7 +444,7 @@ Ik heb in het vletspel getest of de vlet met het getij meegaat zonder iets aan d
 
 ### 14.6 Samen spelen, technisch
 
-- **Eén speler is de server** (listen server). Dat werkt met de gewone versie van Unreal. Een losse server vraagt dat we Unreal zelf uit de broncode bouwen, dus dat komt pas in fase 7.
+- **Eén speler is de server** (listen server), liefst degene met de snelste pc. Dat werkt met de gewone versie van Unreal. Een losse server vraagt dat we Unreal zelf uit de broncode bouwen, dus dat komt pas in fase 7.
 - De server beslist over schade, buit, bouwen en monsters. Voor pareren en ontwijken telt wat jij op je eigen scherm zag, zie [GEVECHT.md](GEVECHT.md#10-samen-vechten).
 - **De boot** wordt uitgerekend door de server. Wie aan het roer staat, rekent alvast mee, zodat sturen meteen reageert.
 - **Beginregels:** hooguit 40 wakkere monsters en dieren tegelijk. Alles ver weg slaapt. Een vastgelegde boot rekent niet mee.
@@ -607,7 +609,7 @@ Over het vechten staan acht vragen in [GEVECHT.md](GEVECHT.md#14-vragen-aan-casp
 **Het project**
 
 19. **Hoe heet het spel?** Ideeën: *Zwart Water*, *Hoogwater*, *De Vloed*, *Biesbosch: Het Zomerkamp*.
-20. **Wie doen er mee, en wat voor pc hebben ze?** Het gaat om geheugen en videokaart. Unreal vraagt 32 GB geheugen en een videokaart met 8 GB.
+20. **Wie doen er mee, en welke videokaart heeft ieder precies?** Casper heeft een laptop zonder losse videokaart, de meeste anderen een goede. Bouwen in Unreal vraagt 32 GB geheugen en een videokaart met 8 GB.
 
 ## 18. Risico's
 
@@ -618,7 +620,8 @@ Over het vechten staan acht vragen in [GEVECHT.md](GEVECHT.md#14-vragen-aan-casp
 | **De physics loopt uit elkaar** tussen Godot en Unreal | De ijkbanen maken het verschil zichtbaar, elke keer opnieuw |
 | **Twee mensen in hetzelfde bestand.** Unreal-bestanden kun je niet samenvoegen | Eigen mappen, sloten, logica in C++ |
 | **De gratis ruimte op GitHub is op** (10 GB per maand). Dan ligt het tot de volgende maand stil | Grote pakketten niet in Git, ieder haalt ze zelf van Fab |
-| **Een pc is te traag voor Unreal** | Eerst de pc's op een rij (vraag 20), dan de sporen verdelen |
+| **Low haalt geen 30 fps op Caspers laptop** | De laptopproef komt vóór het bos en de kaart. De uitwegen staan in [PRESTATIES.md](PRESTATIES.md#4-de-laptopproef) |
+| **Een pc is te traag om in Unreal te bouwen** | Eerst de pc's op een rij (vraag 20), dan de sporen verdelen |
 | **Unreal MCP is nog experimenteel** | Alles in Git voordat Claude iets groots doet |
 | **Stijlen botsen.** Spullen van tien verschillende makers | Eén persoon (spoor B) bewaakt het uiterlijk |
 | **Zeilen is te moeilijk voor wie wil vechten** | Hulpstand, wrikken als alternatief, en stukken die je lopend doet |
