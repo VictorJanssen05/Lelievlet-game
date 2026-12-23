@@ -11,6 +11,7 @@ var _spray_idx: int = 0
 var _last_vy: float = 0.0
 
 var _spray_mi: MultiMeshInstance3D
+var _romp := RompSpetters.new()
 var _streaks_mi: MeshInstance3D
 var _streaks_im: ImmediateMesh
 var _streaks_mat: StandardMaterial3D
@@ -46,6 +47,7 @@ func setup(env: EnvState) -> void:
 	spray_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(spray_mmi)
 	_spray_mi = spray_mmi
+	add_child(_romp)
 
 	# ---- Wind Streaks ImmediateMesh ----
 	_streaks_im = ImmediateMesh.new()
@@ -75,6 +77,7 @@ func setup(env: EnvState) -> void:
 ## Beeldinstellingen (scripts/core/beeld_lijst.gd), ook tijdens het spelen.
 func _pas_beeld_toe() -> void:
 	_spray_mi.visible = Grafisch.wil("spetters")
+	_romp.visible = _spray_mi.visible
 	_streaks_mi.visible = Grafisch.wil("windstrepen")
 
 
@@ -89,10 +92,12 @@ func _emit_spray(count: int, bx: float, bz: float, fx: float, fz: float, spd: fl
 		p["life"] = 0.8 + env.rnd() * 0.5
 
 
-func update_effects(env: EnvState, cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, gust: float, dt: float) -> void:
+func update_effects(env: EnvState, cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, gust: float, dt: float, rib: RibPhysics = null) -> void:
+	if _romp.visible:
+		_romp.werk_bij(dt, rib, env)
 	var slam := _last_vy - boat_vy
 	_last_vy = boat_vy
-	if boat_speed > 1.3 and (slam > 0.05 or env.rnd() < (boat_speed - 1.3) * 0.25 * dt * 60.0):
+	if rib == null and boat_speed > 1.3 and (slam > 0.05 or env.rnd() < (boat_speed - 1.3) * 0.25 * dt * 60.0):
 		_emit_spray(int(ceilf(1.0 + slam * 30.0 + boat_speed)), boat_pos.x, boat_pos.z, boat_dir_xz.x, boat_dir_xz.y, boat_speed, env)
 
 	for i in range(SPRAY_N):

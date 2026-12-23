@@ -72,13 +72,9 @@ func _run() -> void:
 	await _wait(240)
 	_key(KEY_W, false)
 	var bw: BoatWaves = m.water_sys.boat_waves
-	# getekend tussen twee rekenstappen in (BeeldStand): zelfde druk, plek hooguit één stap terug
-	var bron: Array = BoatWaves._hoger({"press": t.rib.golfbronnen(), "vel": Vector2(t.rib.vel.x, t.rib.vel.z), "rib": true})
-	var getekend: Array = bw._slot_press[0]
-	var gelijk: bool = bw._slot_id[0] == "self" and getekend.size() == bron.size()
-	for i in mini(getekend.size(), bron.size()):
-		gelijk = gelijk and (getekend[i] as Vector3).distance_to(bron[i]) < 0.35 and is_equal_approx(getekend[i].z, bron[i].z)
-	_assert(gelijk, "Veld gebruikt de actuele bodembelasting van de RIB")
+	var slot: BoatWaves.Slot = bw._slots[0]
+	_assert(slot != null and slot.soort == "rib" and slot.punten.size() > 20 and slot.p.distance_to(Vector2(t.rib.pos.x, t.rib.pos.z)) < 0.35,
+		"achter de RIB ligt zijn eigen kielzog")
 	_assert(m.water_sys.mat_inner.get_shader_parameter("u_boat").z == 1.0, "RIB-schroefspoor actief")
 	var v := t.rib.speed
 	_assert(v > 6.0, "vol gas: %.0f km/u" % (v * 3.6))

@@ -341,8 +341,6 @@ func advance(dt: float) -> void:
 	water.update_water(eye, phys.pos, Vector2(bow.x, bow.z), phys.u, phys.vy, absf(phys.p_roll)+absf(phys.q_pitch), dt, camera)
 	var bw := water.boat_waves
 	if bw.on:
-		var xf := phys.get_boat_transform()
 		var vel := phys.get_world_velocity()
-		var sources := [{"id":"self", "press":bw.player_sources(xf,phys.hydro,dt),
-			"vel":Vector2(vel.x,vel.z), "pose":Vector3(phys.pos.x,phys.pos.z,atan2(bow.z,bow.x))}]
+		var sources := [{"id": "self", "p": Vector2(phys.pos.x, phys.pos.z), "vel": Vector2(vel.x, vel.z)}]
 		water.update_boat_waves(t, Vector2(phys.pos.x,phys.pos.z), sources)

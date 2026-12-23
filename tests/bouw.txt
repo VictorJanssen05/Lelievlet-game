@@ -56,4 +56,5 @@ test_beheer 35
 test_vastzitten 40
 test_deining 75
 test_vloeiend 40
+test_schroefwater 2
 test_leerlijn 23

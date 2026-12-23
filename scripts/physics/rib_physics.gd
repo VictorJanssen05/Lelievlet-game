@@ -439,25 +439,6 @@ func drukken() -> PackedFloat32Array:
 	return uit
 
 
-## Golfbronnen uit een ontvangen stand: elke druk in het midden van zijn sectie.
-static func bronnen_uit(xf: Transform3D, m3: PackedFloat32Array) -> Array[Vector3]:
-	var uit: Array[Vector3] = []
-	for j in mini(m3.size(), SECTIES):
-		var w := xf * Vector3(-LENGTH * 0.5 + (j + 0.5) / SECTIES * LENGTH + CG_AFT, 0.0, 0.0)
-		uit.append(Vector3(w.x, w.z, m3[j]))
-	return uit
-
-
-func golfbronnen() -> Array[Vector3]:
-	var uit: Array[Vector3] = []
-	for m in _druk:
-		var w := pos
-		if m.w > 1e-8:
-			w += basis * (Vector3(m.x, m.y, m.z) / m.w)
-		uit.append(Vector3(w.x, w.z, m.w))
-	return uit
-
-
 ## Voorste belaste sectie in de bewegingsrichting, ook bij achteruitvaren.
 func golfstart(richting: Vector2) -> Vector2:
 	var begin := Vector2(pos.x, pos.z)
