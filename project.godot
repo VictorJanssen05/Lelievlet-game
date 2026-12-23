@@ -36,6 +36,10 @@ environment/defaults/default_clear_color=Color(0.08, 0.10, 0.18, 1)
 
 [shader_globals]
 
+natuur_goud={
+"type": "float",
+"value": 0.0
+}
 waterpeil={
 "type": "float",
 "value": 0.0
