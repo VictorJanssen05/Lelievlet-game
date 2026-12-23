@@ -49,6 +49,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Rotterdamse iconen in de skyline: Erasmusbrug, Willemsbrug, De Hef, Euromast en de Kop van Zuid (Victor, met Claude)
+- **Nieuw in de verte:** Erasmusbrug (geknikte pyloon en 32 tuien), Willemsbrug (rood), De Hef, Euromast en Maastoren, met de Nieuwe Maas eronder. Plek, hoogte en vorm zijn opgemeten uit de hoogtekaart (AHN) en de luchtfoto van PDOK. 's Avonds staan de bruggen en de Euromast in de schijnwerpers.
+- **Echte kleuren** voor gebouwen die er al stonden maar allemaal blauwgrijs waren: De Rotterdam, New Orleans, Montevideo (met de M op het dak), World Port Center, Toren op Zuid, Zalmhaven, Red Apple, Willemswerf, Hoge Heren, Delftse Poort en WTC. De kleuren zijn op kennis gekozen, niet gemeten.
+- **Wat je vanaf de plas ziet** (berekend met bomen en huizen tot 2 km; hoogbouw verder weg telt niet mee): top Erasmusbrug vanaf 76% van de plas, top Euromast 76%, Maastoren 86%, De Hef 36%, Willemsbrug ongeveer 25%. Hotel New York zie je nergens. Bij een gewone kijkhoek zijn ze klein, net als in het echt.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/world/omgeving/iconen.gd`, `shaders/omgeving/icoon.gdshader`, `shaders/omgeving/tui.gdshader`, `data/omgeving/maas.json`, `tools/omgeving/maak_maas.py`; gewijzigd `scripts/world/omgeving/omgeving.gd`, `scripts/render/daylight.gd`, `tests/test_omgeving.gd`, `ONDERZOEK-KAART.md`. `gebouwen.bin` is niet veranderd.
+- **Getest (headless):** groen: `test_omgeving` (ook: elk icoon op zijn plek en hoogte, en niet dubbel), `test_sail`, `test_beeld`, `test_menu`, `test_havens`. Beelden bekeken overdag, golden hour en 's nachts. **Niet getest:** framerate op een echte videokaart (het bijkleuren en bouwen kost samen ongeveer 30 ms laadtijd).
+- **Aandachtspunt:** wit staal krijgt overdag van ver een beetje eigen licht, anders valt het weg tegen de lucht. De laadschermvideo moet opnieuw worden opgenomen; dat gebeurt in PR 64.
+
 ### 2026-12-23 — Zwarte balken op het water weg, en geen mist meer voor de skyline (Victor, met Claude)
 - **Zwarte balken:** de grond ligt in tegels van 200 m met een opstaande rand (rok) eronder. De spiegelcamera van het water kijkt van onderaf en zag die randen op de bodem van de plas. In de spiegeling doen ze nu niet mee. Dezelfde regel zit in PR 64 (dronevideo).
 - **Skyline:** nevel en mist staan nu standaard uit, op elk niveau. Wie nevel wil, zet *Nevel in de verte* of *Zonnestralen en mist* zelf aan. De zon kleurt de nevel dan niet meer (`fog_sun_scatter` 0), want de skyline ligt precies onder de zon.
