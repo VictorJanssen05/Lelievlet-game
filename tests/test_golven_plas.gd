@@ -69,5 +69,66 @@ func _initialize() -> void:
 	var verh := 4.0 * sqrt(s2 / maxf(n, 1))
 	print("    golfveld rond dat punt: 4 sqrt(variantie) / Hs = %.3f (%d monsters)" % [verh, n])
 	_ok(n > 1000 and absf(verh - 1.0) < 0.1, "4 sqrt(variantie) van het golfveld = Hs (binnen 10 %)")
+	for bft: float in [2.0, 4.0, 6.0, 8.0]:
+		_vorm(env, lake, bft)
+	_tempo(env, lake)
 	print("=== DONE: %d failure(s) ===" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+## Scherpe toppen: de hoogte die een boot voelt is de hoogte die de shader tekent (EnvState.gerstner is dezelfde som), het
+## water staat gemiddeld op 0, geen top slaat door zichzelf heen en er is zoveel schuim als bij deze wind hoort.
+func _vorm(env: EnvState, lake: LakeData, bft: float) -> void:
+	env.wind_speed = GolfVeld.beaufort(bft)
+	env.rebuild_waves()
+	var hoogst := 0.0
+	var plek := Vector2.ZERO
+	for c in lake.hs_grid.size():
+		if lake.hs_grid[c] > hoogst:
+			hoogst = lake.hs_grid[c]
+			plek = Vector2(lake.amp_min + (c % LakeData.AMP_N) * lake.amp_cell, lake.amp_min + (c / LakeData.AMP_N) * lake.amp_cell)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var fout := 0.0
+	var som := 0.0
+	var j_min := 9.0
+	var wit := 0
+	const M := 2500
+	var grens := GolfVeld.schuimgrens(env.wind_speed)
+	for i in M:
+		var p := plek + Vector2(rng.randf_range(-30.0, 30.0), rng.randf_range(-30.0, 30.0))
+		var t := rng.randf_range(0.0, 600.0)
+		var d := env.gerstner(p.x, p.y, t)
+		var h := env.water_height(p.x + d.x, p.y + d.z, t)
+		fout = maxf(fout, absf(h - d.y))
+		h = env.water_height(p.x, p.y, t)
+		som += h
+		var amp := env._spec_amps(p.x, p.y)
+		if amp.is_empty():
+			continue
+		var xx := 1.0; var zz := 1.0; var xz := 0.0; var spreid := 0.0
+		for c in env._s_k.size():
+			var a := amp[c / GolfVeld.ND] * amp[GolfVeld.NF]
+			var g := a * cos(env._s_kx[c] * p.x + env._s_kz[c] * p.y - env._s_w[c] * t + env._s_ph[c])
+			xx -= g * env._s_ux[c] * env._s_kx[c]
+			zz -= g * env._s_uz[c] * env._s_kz[c]
+			xz -= g * env._s_ux[c] * env._s_kz[c]
+			spreid += 0.5 * pow(a * (env._s_ux[c] * env._s_kx[c] + env._s_uz[c] * env._s_kz[c]), 2.0)
+		var j := xx * zz - xz * xz
+		j_min = minf(j_min, j)
+		wit += int(j < 1.0 - sqrt(spreid) * grens)
+	var hoort := minf(0.3, 3.84e-6 * pow(env.wind_speed, 3.41))
+	print("    %d Bft: Hs %.3f m, fout %.1f mm, gemiddeld %.1f mm, kleinste J %.2f, wit %.2f %% (hoort %.2f %%)" % [bft, hoogst, fout * 1000, som / M * 1000, j_min, 100.0 * wit / M, 100 * hoort])
+	_ok(fout < maxf(0.03 * hoogst, 0.002), "%d Bft: boot en beeld hebben hetzelfde water" % bft)
+	_ok(absf(som / M) < 0.06 * hoogst, "%d Bft: het water staat gemiddeld op 0" % bft)
+	_ok(j_min > 0.0, "%d Bft: geen top slaat door zichzelf heen" % bft)
+	_ok(absf(100.0 * wit / M - 100.0 * hoort) < maxf(0.6, 60.0 * hoort), "%d Bft: schuim past bij de wind" % bft)
+
+
+func _tempo(env: EnvState, _lake: LakeData) -> void:
+	env.wind_speed = GolfVeld.beaufort(4.0)
+	env.rebuild_waves()
+	var t0 := Time.get_ticks_usec()
+	for i in 3000:
+		env.water_height(-50.0 + i * 0.01, 30.0, i * 0.02)
+	print("    rekentijd: %.1f microseconden per punt" % ((Time.get_ticks_usec() - t0) / 3000.0))

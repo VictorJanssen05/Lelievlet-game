@@ -101,6 +101,10 @@ func _go() -> void:
 	_main.camera.fov = 40.0
 	_main.effects.hide()
 	_main.player_boat["group"].hide()
+	_main.water_sys.schroefwater.setup(2048)      # de drone ziet verder dan een speler: grotere kaart van het schroefwater
+	_main.water_sys.schroefwater.groot = 320.0
+	for m: ShaderMaterial in [_main.water_sys.mat_inner, _main.water_sys.mat_outer]:
+		m.set_shader_parameter("u_schroef", _main.water_sys.schroefwater.texture())
 	_zet_boten()
 	var vorig := -1
 	for nr in _beelden:
@@ -188,7 +192,8 @@ func _start(sk: AISkipper, p: Vector2, koers: float) -> void:
 	sk.setup(route, 0, _main.env)
 
 
-func _vaar(dt: float) -> void:
+## los = er wordt geen beeld van gemaakt; het schroefwater loopt dan hier door in plaats van in update_water.
+func _vaar(dt: float, los := true) -> void:
 	var env: EnvState = _main.env
 	var wb: WorldBuilder = _main.world_builder
 	env.sim_time += dt
@@ -206,8 +211,13 @@ func _vaar(dt: float) -> void:
 	_volg += _vaart * dt + (_held.pos2() - _volg) * dt / 4.0
 	var vletten := wb.ai_boats
 	wb.ai_boats = vletten + _schouwen      # ook de schouwen maken golven
-	_main._update_boat_waves(dt, _held.phys.pos, false, null)
+	_main._update_boat_waves(_held.phys.pos, false, null)
 	wb.ai_boats = vletten
+	var schroef: Schroefwater = _main.water_sys.schroefwater
+	schroef.bronnen = SchroefBronnen.van(_main)
+	if los:
+		schroef.update(dt, _volg)
+		schroef.bronnen.clear()
 
 
 ## Thor en Avontuur houden hun koers, de RIB scheurt van boei naar boei tussen de zeilboten door.
@@ -256,7 +266,7 @@ func _licht(dt: float) -> void:
 func _stap(t: float) -> void:
 	var dt := 1.0 / FPS
 	var cam: Camera3D = _main.camera
-	_vaar(dt)
+	_vaar(dt, false)
 	cam.global_transform = camera_op(t, _volg)
 	_oevergroen(Vector2(cam.position.x, cam.position.z))
 	_licht(dt)

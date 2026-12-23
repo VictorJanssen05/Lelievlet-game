@@ -1,6 +1,6 @@
 extends SceneTree
 ## Afgemeerde boten schommelen op de golven van langsvarende boten (scripts/render/boot_deining.gd), en die golven zijn
-## hoog genoeg om te zien (GolfSporen.HOGER).
+## hoog genoeg om te zien.
 
 const TIK := 1.0 / 60.0
 var fails := 0
@@ -18,9 +18,6 @@ func _initialize() -> void:
 
 func _run() -> void:
 	GolfSporen.laad()
-	var stil := GolfSporen.naar_buiten("vlet", [Vector3(-1, 0, 0.4), Vector3(1, 0, 0.4)], 0.0)
-	var snel := GolfSporen.naar_buiten("vlet", [Vector3(-1, 0, 0.4), Vector3(1, 0, 0.4)], 2.0)
-	_ok(is_equal_approx(stil[0].z, stil[1].z) and snel[1].z > snel[0].z * 1.1, "varend drukt een vlet harder bij de boeg, stil niet")
 	var rib := _langs("rib", 5.0, 6.0)
 	var thor := _langs("thor", 3.4, 6.0)
 	var vlet := _langs("vlet", 2.0, 6.0)
@@ -41,7 +38,7 @@ func _run() -> void:
 func _druk(g: GolfSporen, soort: String, tik: int, x: float, v: float) -> void:
 	var xf := Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0.0))
 	match soort:
-		"rib": g.druk_rib("b", tik, RibPhysics.bronnen_uit(xf, PackedFloat32Array([0.08, 0.06, 0.03, 0.0, 0.0, 0.0, 0.0])), xf.origin, Vector3(v, 0, 0), Vector3.RIGHT)
+		"rib": g.druk_rib("b", tik, PackedFloat32Array([0.1]), xf.origin, Vector3(v, 0, 0), Vector3.RIGHT)
 		"vlet": g.druk_vlet("b", tik, xf, Vector2(v, 0.0), 0.0, 900.0)
 		"thor":
 			var t := ThorPhysics.new()
@@ -110,7 +107,7 @@ func _tempo() -> void:
 		if tik % 12 == 0:
 			for k in 3:
 				var xf := Transform3D(Basis.IDENTITY, Vector3(3.4 * tik * TIK - 20.0 - 5.0 * k, 0.0, 2.0 - 3.0 * k))
-				g.druk("b%d" % k, tik, BoatWaves.generic_sources(xf, 3.4, 6.35), Vector2(3.4, 0.0), 0.0, Vector2(xf.origin.x, xf.origin.z))
+				g.druk("b%d" % k, tik, "thor", Vector2(3.4, 0.0), 0.0, Vector2(xf.origin.x, xf.origin.z))
 		var t0 := Time.get_ticks_usec()
 		d.update(TIK, g, tik, Vector3.ZERO)
 		var dt := Time.get_ticks_usec() - t0

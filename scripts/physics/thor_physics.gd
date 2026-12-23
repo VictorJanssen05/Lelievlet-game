@@ -523,14 +523,3 @@ func _deinen(env: EnvState, dt: float, y_hull: float, y_achter: float, y_wind: f
 	if is_nan(pitch) or is_nan(roll) or is_nan(heave):
 		pitch = 0.0; roll = 0.0; heave = 0.0
 		_pitch_v = 0.0; _roll_v = 0.0; _heave_v = 0.0
-
-
-## Hoe hoog zijn golven zijn ten opzichte van de golftheorie voor een smalle romp (BoatWaves): de energie moet kloppen
-## met de golfweerstand hierboven (wortel van echte / berekende golfweerstand).
-func golf_deel() -> float:
-	return _tabel([2.0, 2.5, 3.0, 3.3, 3.62], [1.0, 0.96, 0.95, 0.72, 0.71], absf(u))
-
-
-## Diepste kuil naast de romp (m): het water stroomt er hooguit ~1,2 x zo hard langs (Bernoulli).
-func golf_kuil(vaart: float) -> float:
-	return maxf(0.44 * vaart * vaart / (2.0 * G), 0.05)
