@@ -54,6 +54,11 @@ const SCHROEF := Vector3(-LENGTH * 0.5 - 0.15 + CG_AFT, -0.42, 0.0)
 const LEG_AREA := 0.06            # m², zijvlak van de motorpoot/skeg (koersstabiliteit)
 const LOW_DRAG := 28.0            # N·s/m per m² nat oppervlak (golfmaken bij lage snelheid)
 const SUBSTEPS := 2
+# --- In de bocht ---
+const BESTUURDER := 75.0          # kg, zit al in MASS
+const LEUN := 0.30                # m die hij in een stevige bocht naar binnen leunt
+const LEUN_G := 0.4               # g opzij waarbij hij helemaal leunt
+const SCHUIN := 2.0               # per m naast het midden: het water komt schuin aan en de buitenkant draagt meer
 # --- Wheelie ("vliegen"): boeg hoog op de spiegel door gas te geven met de motor uitgetrimd ---
 # Een uitgetrimde motor duwt de spiegel omlaag en de boeg omhoog (stuwlijn onder en schuin achter het
 # draaipunt), de bestuurder zit achterin en leunt achterover, en zodra de boeg uit het water komt
@@ -96,6 +101,7 @@ var trim_angle := 0.0             # rad, boeg omhoog = +
 var thrust := 0.0
 var impact_count := 0
 var on_land := false
+var hang := 0.0                   # m, zo ver leunt de stuurman nu opzij (+ = stuurboord)
 ## Optioneel: func(x, z) -> bool, true = hier is water ook al zegt de meerdata land (bv. een insteekhaventje)
 var water_override: Callable
 
@@ -148,6 +154,7 @@ func reset_state(x: float, z: float, compass_heading: float, y: float = 0.0) -> 
 	throttle = 0.0; steer = 0.0; _prev_throttle = 0.0; vent = 0.0; _leg_slip = 0.0
 	air_time = 0.0
 	airborne = false
+	hang = 0.0
 	_druk.fill(Vector4.ZERO)
 	speed = 0.0
 	thrust = 0.0
@@ -204,6 +211,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	var wet := 0
 	var last := PackedVector4Array()
 	last.resize(SECTIES)
+	var schuin := 0.0 if turbo else vel.dot(basis.z) / maxf(vel.length(), 2.0)      # > 0: hij glijdt naar stuurboord weg
 	for i in _pts.size():
 		var rw := basis * _pts[i]
 		var pw := pos + rw
@@ -223,7 +231,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var vt := v_pt - n * vn
 		var vtl := vt.length()
 		if vn < 0.0:
-			f += n * (0.5 * RHO * a * CN * (-vn) * (-vn + DYN_LIFT * vtl))
+			f += n * (0.5 * RHO * a * CN * (-vn) * (-vn + DYN_LIFT * vtl) * clampf(1.0 + SCHUIN * schuin * _pts[i].z, 0.2, 2.0))
 		# Reactie op het water, inclusief planeerlift. Geen motor- of luchtkracht.
 		var volume := maxf(f.y, 0.0) / (RHO * G)
 		var q := _pts[i]
@@ -375,6 +383,8 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		torque += basis.x * (CW_K * omega.dot(basis.x) + 10.0 * sin(t * 5.1)) * chine_walk
 	if porpoise > 0.0 and pitch_now < 0.12:
 		torque += basis.z * (PP_K * omega.dot(basis.z) + 8.0 * sin(t * 6.3)) * porpoise
+	if not turbo:
+		torque += _hang(dt, BESTUURDER, LEUN)
 	# Rotatiedemping (water + lucht)
 	torque -= omega * (40.0 + 260.0 * wet_frac)
 
@@ -395,6 +405,13 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	# Veiligheidsnet: nooit NaN of eindeloos zinken
 	if is_nan(pos.x) or is_nan(vel.x):
 		vel = Vector3.ZERO; omega = Vector3.ZERO; pos.y = 0.0; basis = Basis(Vector3.UP, 0.0)
+
+
+## Moment van de stuurman die de bocht in leunt. Hij reageert op de kracht opzij, dus vanzelf meer bij meer snelheid.
+func _hang(dt: float, kg: float, ver: float) -> Vector3:
+	var opzij := -omega.y * vel.dot(basis.x) / (LEUN_G * G)      # > 0: bocht naar stuurboord
+	hang = lerpf(hang, clampf(opzij, -1.0, 1.0) * ver, 1.0 - exp(-dt * 4.0))
+	return (basis.z * hang).cross(Vector3(0.0, -kg * G, 0.0))
 
 
 ## Hoek van de motorpoot (rad).
