@@ -292,7 +292,7 @@ func losgooien() -> void:
 	elif moor != null:
 		moor = null
 		var gestreken := float(main.input_state["main_hoist"]) < 0.5 and float(main.input_state["jib_hoist"]) < 0.5
-		main.hud.flash_tip("Los! Wrik weg met W en stuur met A/D. Op open water: 7 = grootzeil hijsen, 8 = fok hijsen." if gestreken \
+		main.hud.flash_tip("Los! Wrik weg met W en stuur met A/D, S = achteruit of afduwen. Op open water: 7 = grootzeil hijsen, 8 = fok hijsen." if gestreken \
 			else "Los! Je vaart vrij.", 7.0)
 		return
 	if Vector2(ph.u, ph.v).length() > 0.5:
