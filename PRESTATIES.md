@@ -6,6 +6,8 @@
 
 **Het antwoord:** dat kan waarschijnlijk, als we low vanaf dag één meebouwen. Op zijn laptop is 30 fps een reëel doel, op een lagere resolutie die wordt opgeschaald. 60 fps op die laptop beloof ik niet. Of 30 lukt, meten we met **de laptopproef**, voordat er een bos of een kaart gebouwd wordt.
 
+**In de eerste maand gaat het om de mechanics.** Het beeld is dan eenvoudig, maar draait wel op low. Dit bestand is vooral voor daarna. De laptopproef doen we in week 1, in een eenvoudige vorm.
+
 **Middel is het echte spel.** We ontwerpen het uiterlijk voor een gewone game-pc van een paar jaar oud. Hoog en max voegen daar iets aan toe, low haalt er iets af. Hoe het mooi blijft zonder zwaar te worden, staat in [hoofdstuk 5](#5-mooi-en-toch-licht).
 
 ## 1. Waar de ondergrens ligt

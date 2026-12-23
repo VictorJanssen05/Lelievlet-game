@@ -2,15 +2,16 @@
 
 *Werktitel: **Zwart Water**. Versie 2, 23 december 2026. Voor Casper, geschreven door Claude.*
 
-Dit is het plan voor een tweede game, los van het vletspel. Je overleeft met je vrienden in een ondergelopen Biesbosch: je zeilt, hakt hout, bouwt een basis, houdt kippen en varkens en vecht met wat er uit het water komt. Het wordt een **Unreal Engine 5-game** met realistische graphics. De boten varen met dezelfde physics als in het vletspel.
+Dit is het plan voor een tweede game, los van het vletspel. **Een piratengame in lelievletten.** Je zeilt door een ondergelopen Biesbosch, zet een kanon op je vlet, entert piraten en andere spelers, bouwt een basis en vecht met wat er uit het water komt. Het wordt een **Unreal Engine 5-game** met realistische graphics. De boten varen met dezelfde physics als in het vletspel.
 
 | Bestand | Wat erin staat | Hoe ver |
 |---|---|---|
-| **[GEVECHT.md](GEVECHT.md)** | Zwaardvechten, boog, vijanden, skilltree | Uitgewerkt. **Hier wil ik als eerste jouw mening over** |
-| **[MAANDPLAN.md](MAANDPLAN.md)** | Wat er in één maand af kan met twee Claude-accounts | Uitgewerkt per week |
+| **[ZEEGEVECHT.md](ZEEGEVECHT.md)** | Kanon, slingshot, lekken, enteren en piraten | Uitgewerkt. **Dit is het hart van het spel** |
+| **[GEVECHT.md](GEVECHT.md)** | Zwaardvechten, boog, vijanden, tegen elkaar, buit en skilltree | Uitgewerkt met jouw antwoorden |
+| **[MAANDPLAN.md](MAANDPLAN.md)** | Wat er in één maand af kan met drie Claude Pro-accounts | Uitgewerkt per week |
 | **[STAPPENPLAN.md](STAPPENPLAN.md)** | Wie wat bouwt, met 2 of 3 mensen tegelijk | Uitgewerkt tot en met de eerste speelavond |
 | **[PRESTATIES.md](PRESTATIES.md)** | Van Caspers laptop op low tot een topcomputer op max | Uitgewerkt, met een hoofdstuk over mooi en toch licht. De laptopproef beslist of het klopt |
-| **Dit bestand** | De rest van het spel | Schets. Dit werken we uit als het vechten goed voelt |
+| **Dit bestand** | De rest van het spel | Schets voor na de eerste maand. Spreekt dit een van de andere bestanden tegen, dan gelden die |
 
 Alles hieronder is een voorstel. Getallen met *(begin)* erachter zijn beginwaarden om mee te gaan spelen, geen metingen. De vragen aan jou staan in [hoofdstuk 17](#17-brainstormvragen-voor-casper).
 
@@ -42,11 +43,11 @@ Alles hieronder is een voorstel. Getallen met *(begin)* erachter zijn beginwaard
 
 | | Voorstel |
 |---|---|
-| Soort spel | Survival met bouwen, vechten en een verhaal, in de derde persoon |
+| Soort spel | Piraten en survival in een open wereld, in de derde persoon. Iedereen op dezelfde kaart, en je kunt altijd tegen elkaar vechten |
 | Spelers | 1 tot 8 samen, net als het vletspel. We beginnen met 2 tot 4 |
 | Plek | Een samengeperste Biesbosch van 2,4 bij 2,4 km, met bestaande plekken |
 | Boten | Lelievlet, lelieschouw en de Avontuur, met de physics van het vletspel |
-| Doel | De Avontuur vlot krijgen, de sluis herstellen en de Waterwolf verslaan. Daarna kun je doorspelen |
+| Doel | Zelf bepalen: sterker worden, buit verzamelen en de verborgen eindbazen vinden. Het verhaal uit hoofdstuk 2 is een extra voor later |
 | Engine | Unreal Engine 5.9. Het vletspel blijft in Godot |
 | Draait op | 60 fps op max met een gloednieuwe pc, 30 fps op low op een laptop zonder losse videokaart. Zie [PRESTATIES.md](PRESTATIES.md) |
 | Uiterlijk | Realistisch, richting de nieuwste Assassin's Creed. Wat daarvan haalbaar is, staat in [14.3](#143-hoe-dicht-komen-we-bij-assassins-creed) |
@@ -56,10 +57,12 @@ Alles hieronder is een voorstel. Getallen met *(begin)* erachter zijn beginwaard
 1. **Water is de weg.** Bijna alles wat je wilt, ligt aan de overkant. Zonder boot kom je nergens.
 2. **Eb en vloed bepalen de dag.** Het water opent en sluit paden, brengt spullen mee en brengt monsters mee.
 3. **Zeilen blijft echt.** Een vaardigheid maakt een boot nooit sneller dan de physics toelaat. Je wordt beter doordat je het zelf leert.
-4. **Samen is leuker dan alleen.** Eén stuurt, één bedient de fok, één schiet. Alleen spelen kan ook.
+4. **Een bemanning is sterker dan een eenling.** Eén stuurt, één hoost, één schiet. Alleen spelen kan ook.
 5. **Je herkent de Biesbosch.** Echte plekken, echte dieren, monsters uit Nederlandse volksverhalen.
 
 ## 2. Het verhaal
+
+*Voor later. Casper kiest voor een open wereld met sterke en zwakke gebieden en verborgen eindbazen. Het verhaal is geen verplichting: het geeft de plekken en bazen een achtergrond.*
 
 In 1421 brak de Sint-Elisabethsvloed de dijken en verdween het land onder water. Zo ontstond de Biesbosch. Tot 1970 ging het water er elke dag ongeveer twee meter op en neer. Daarna sloten de Deltawerken het Haringvliet af en bleef er weinig getij over.
 
@@ -126,7 +129,7 @@ Daarom **persen we de Biesbosch samen**. We nemen echte stukken op ware grootte 
 | Smalle kreek | 8–20 m | Weinig wind tussen de bomen: zeil strijken en wrikken |
 | Slenk | 2–5 m | Alleen bij hoogwater met een boot, bij laagwater lopend door de modder |
 
-**Vier gebieden**
+**Vier gebieden, van makkelijk naar moeilijk.** Je mag overal meteen heen, maar je merkt snel genoeg dat je er nog niet hoort. Hoe gevaarlijker, hoe beter de buit. De eindbazen zitten op verborgen plekken: diep in het donkere bos, in een kelder van een fort, of in een grot onder een dijk. Zie [hoofdstuk 10](#10-monsters).
 
 | Gebied | Hoe het eruitziet | Gevaar | Getij |
 |---|---|---|---|
@@ -173,6 +176,8 @@ De plekken bestaan echt. De NPC's en hun namen zijn verzonnen.
 
 ## 6. De boten
 
+**Je vlet ombouwen, een kanon erop en enteren** staat in [ZEEGEVECHT.md](ZEEGEVECHT.md).
+
 Alle drie varen ze met de physics van het vletspel. Wordt de vlet daar beter, dan wordt hij hier ook beter (zie [14.2](#142-gescheiden-van-het-vletspel-maar-wel-dezelfde-physics)).
 
 | Boot | Rol | Hoe je hem krijgt | Sterk | Zwak |
@@ -199,15 +204,11 @@ De RIB en de sleepboot Thor komen technisch mee, omdat de physics-bestanden naar
 
 | Meter | Zakt door | Vul je met | Bij nul |
 |---|---|---|---|
-| Gezondheid | Klappen, honger, kou | Verband, slaap, warm eten | Je bent uitgeschakeld |
-| Honger | Tijd, hard werken | Eten | Je herstelt niet meer |
-| Dorst | Tijd, zwemmen, vechten | Gekookt water, regenwater, thee | Je wordt traag |
-| Warmte | Nat zijn, wind, nacht | Vuur, droge kleren, dak | Je verliest langzaam gezondheid |
+| Gezondheid | Klappen, een lege hongerbalk | Verband, slaap, eten | Je bent uitgeschakeld |
+| Honger | Tijd, hard werken | Eten | Je verliest 1 gezondheid per 5 seconden *(begin)*, tot je eet |
 | Uithouding | Rennen, slaan, wrikken | Even rust | Je kunt niet slaan of rennen |
 
-**Water uit de kreek moet je koken.** De Biesbosch is zoet, dus drinken kan. Alleen ligt er in de bodem nog vervuild slib van de Rijn, uit de jaren vijftig tot tachtig. Dat is echt zo, en in het spel is het de reden dat het water zwart werd.
-
-De meters zakken langzaam. Je moet eraan denken, maar je bent niet de hele dag aan het eten *(begin: één keer eten per speldag is genoeg)*.
+**Dorst en kou zitten er niet in.** Casper wil één hongerbalk. Van vol naar leeg duurt ongeveer één speldag *(begin)*. In de bodem van de echte Biesbosch ligt nog vervuild slib van de Rijn, uit de jaren vijftig tot tachtig. In het spel is dat de reden dat het water zwart werd.
 
 ### 7.2 Grondstoffen
 
@@ -260,7 +261,7 @@ De meters zakken langzaam. Je moet eraan denken, maar je bent niet de hele dag a
 | Planken | 3 | Vuur |
 | Baksteen | 8 | Duur en zwaar om te vervoeren |
 
-**Aanvallen op je basis.** Hoe groter je basis en hoe meer licht en rook, hoe meer je opvalt. Tijdens de Zwarte Vloed komt er altijd een aanval. Is er niemand van je groep online, dan staat de wereld stil en kan er niets kapot.
+**Aanvallen op je basis.** Monsters worden pas wakker als er een speler in de buurt is, binnen ongeveer 120 meter *(begin)*. Een lege basis vallen ze dus niet aan. **Andere spelers** kunnen je basis binnenvallen als er iemand van je bemanning speelt *(mijn voorstel, vraag 12)*.
 
 **De vlaggenmast** is het hart van je basis. Daar word je weer wakker als je uitgeschakeld bent, en daar hangt de vlag van je groep.
 
@@ -307,6 +308,8 @@ De mooiste monsters hebben we zelf al, in Nederlandse volksverhalen. Bij elk mon
 
 **Regels voor monsters**
 
+- **Ze slapen tot er een speler in de buurt is.** Dat scheelt ook rekenwerk.
+- **Elk gebied heeft zijn eigen sterkte.** Je ziet aan een monster hoe sterk het is, voordat je begint.
 - Ze volgen het water. Bij eb trekken ze zich terug, bij vloed komen ze hoger.
 - Licht, rook en lawaai trekken ze aan. Zeilen en wrikken zijn stil, een motor niet.
 - Met meer spelers komen er meer monsters, niet monsters met meer leven.
@@ -320,13 +323,13 @@ Dit is helemaal uitgewerkt in **[GEVECHT.md](GEVECHT.md)**. In het kort:
 - Pareer je goed, dan wankelt een vijand en doe je dubbele schade.
 - Acht wapens die elk anders spelen, van houten zwaard tot pikhaak en boog.
 - Je kunt vechten vanaf een varende boot, terwijl een ander stuurt.
-- Raak je uitgeschakeld, dan kan een vriend je overeind helpen.
+- Raak je uitgeschakeld, dan kan je bemanning je overeind helpen. Lukt dat niet, dan kan iedereen je spullen pakken.
 
 ## 12. Levels en vaardigheden
 
 ### 12.1 Is een skilltree een goed idee als je samen speelt?
 
-**Ja, als de punten je vooral nieuwe dingen laten doen en je niet veel sterker maken.** Ik heb gekeken hoe Enshrouded, Valheim, Sea of Thieves, Deep Rock Galactic en Assassin's Creed Shadows het doen. De uitleg, onze zes regels en tien andere ideeën staan in [GEVECHT.md, hoofdstuk 12](GEVECHT.md#12-is-een-skilltree-een-goed-idee).
+**Ja.** Je krijgt nieuwe abilities en sterkere aanvallen. Tegen monsters tellen die volop, tegen andere spelers maar een beetje. Ik heb gekeken hoe Enshrouded, Valheim, Sea of Thieves, Deep Rock Galactic en Assassin's Creed Shadows het doen. De uitleg, onze zes regels en tien andere ideeën staan in [GEVECHT.md, hoofdstuk 12](GEVECHT.md#12-is-een-skilltree-een-goed-idee).
 
 **Zo kom je een level hoger.** Je krijgt ervaring voor alles wat bij het spel hoort: een nieuwe plek vinden, een opdracht afmaken, een gebouw afmaken, een dier temmen, netjes aanleggen in een storm, en vechten.
 
@@ -360,14 +363,14 @@ Je kunt vier acties tegelijk klaarzetten. Ze kosten **moed**: een balk die vollo
 
 ## 13. Samen spelen
 
-- **Eén groep, één wereld.** 1 tot 8 spelers. De wereld staat op de server en wordt elke paar minuten opgeslagen.
-- **Meedoen:** eerst speelt één van jullie voor server en doen de anderen mee via de wifi of met een code. Een losse server die altijd aanstaat, komt later.
-- **Alleen spelen** werkt precies hetzelfde, maar dan met één speler. Zo hoeven we alles maar één keer te bouwen.
-- **Vrienden kunnen elkaar geen pijn doen.** Standaard staat dat uit.
-- **Vlaggenroof** is een aparte spelvorm: twee ploegen, twee bases, elkaars vlag stelen met de boot. Dat is een scoutingspel en het past precies op deze kaart.
-- **Het verhaal wacht op je.** Was je er niet bij toen je vrienden een opdracht deden, dan kun je die zelf nog spelen.
-- **Praten** gaat met vaste signalen: "help", "hier", "vijand", "wind draait". Geen open chat, want er spelen ook kinderen. Namen gaan door het naamfilter van het vletspel.
-- **Buit** is voor iedereen apart, dus je hoeft er geen ruzie over te maken.
+- **Eén wereld, meerdere bemanningen.** Iedereen zit op dezelfde kaart en bouwt zijn eigen basis. 2 tot 8 spelers.
+- **Iedereen buiten je bemanning kun je aanvallen**, op het land en op het water. Hoe dat eerlijk blijft, staat in [GEVECHT.md](GEVECHT.md#10-samen-en-tegen-elkaar-vechten).
+- **Een bemanning** is 1 tot 4 spelers. Je mag wisselen, maar niet tijdens een gevecht.
+- **Buit is van wie hem pakt.**
+- **Meedoen:** eerst speelt één van jullie voor server en doen de anderen mee met een code. De wereld bestaat dan alleen als die pc aanstaat. Een losse server die altijd aanstaat, komt later.
+- **Alleen spelen** werkt precies hetzelfde. Dan zijn er alleen piraten van de computer.
+- **Praten** gaat met vaste signalen: "help", "hier", "vijand", "geef je over". Geen open chat, want er spelen ook kinderen. Namen gaan door het naamfilter van het vletspel.
+- **Later: vlaggenroof.** Twee ploegen, twee bases, elkaars vlag stelen met de boot.
 
 ## 14. Techniek
 
@@ -447,7 +450,7 @@ Ik heb in het vletspel getest of de vlet met het getij meegaat zonder iets aan d
 ### 14.6 Samen spelen, technisch
 
 - **Eén speler is de server** (listen server), liefst degene met de snelste pc. Dat werkt met de gewone versie van Unreal. Een losse server vraagt dat we Unreal zelf uit de broncode bouwen, dus dat komt pas in fase 7.
-- De server beslist over schade, buit, bouwen en monsters. Voor pareren en ontwijken telt wat jij op je eigen scherm zag, zie [GEVECHT.md](GEVECHT.md#10-samen-vechten).
+- De server beslist over schade, buit, bouwen en monsters. Voor pareren en ontwijken telt wat jij op je eigen scherm zag, zie [GEVECHT.md](GEVECHT.md#10-samen-en-tegen-elkaar-vechten).
 - **De boot** wordt uitgerekend door de server. Wie aan het roer staat, rekent alvast mee, zodat sturen meteen reageert.
 - **Beginregels:** hooguit 40 wakkere monsters en dieren tegelijk. Alles ver weg slaapt. Een vastgelegde boot rekent niet mee.
 
@@ -547,13 +550,13 @@ Er bestaan ook complete survival-pakketten te koop op Fab. Die raad ik af: je kr
 
 ## 16. Bouwvolgorde
 
-**De eerste maand** staat in [MAANDPLAN.md](MAANDPLAN.md): fase 1 zonder de grote boten, het grootste deel van fase 2 en een stukje van fase 3, op één kleine kaart.
+**De eerste maand** staat in [MAANDPLAN.md](MAANDPLAN.md): van elke belangrijke mechanic een eenvoudige versie, met de piraten voorop. Die gaat voor op de fases hieronder.
 
 Fase 1 staat helemaal uitgewerkt in **[STAPPENPLAN.md](STAPPENPLAN.md)**, met drie sporen naast elkaar. De rest is een schets. We werken een fase pas uit als de vorige leuk is.
 
 | Fase | Wat | Klaar als |
 |---|---|---|
-| **1. Eén kreek** | Vechten, een stuk echte Biesbosch en een varende vlet | Jullie hebben een speelavond gehad en willen door |
+| **1. De basis** | Het maandplan: varen, zeegevechten, vechten, buit, skilltree, bouwen, op een eenvoudige kaart | Jullie hebben een speelavond gehad en willen door |
 | **2. Overleven en bouwen** | Hakken, vuur, eten, warmte, recepten, bouwen op palen, opslaan, kippen en varkens | Je met z'n tweeën drie nachten overleeft in een hut die je zelf bouwde |
 | **3. Vaardigheden en monsters** | Alle vijf de takken, insignes, Dwaallicht, Ossaert, vechten vanaf de boot | Elk monster een andere aanpak vraagt |
 | **4. De hele Biesbosch** | De kaart van 2,4 km, de plekken uit hoofdstuk 5, NPC's en opdrachten | Hoofdstuk 1 en 2 van het verhaal speelbaar zijn |
@@ -594,9 +597,9 @@ Over het vechten staan acht vragen in [GEVECHT.md](GEVECHT.md#14-vragen-aan-casp
 
 **Overleven en bouwen**
 
-10. **Hoe streng is het overleven?** Moet je echt opletten met eten en drinken, of is het vooral sfeer? *Mijn voorstel: ertussenin.*
-11. **Wat gebeurt er als je uitgeschakeld bent?** Alles kwijt, spullen ophalen, of niets verliezen? *Mijn voorstel: spullen ophalen uit een drijvende ton.*
-12. **Mag je basis kapot?** En ook als je niet online bent? *Mijn voorstel: alleen als er iemand van je groep speelt.*
+10. ~~Hoe streng is het overleven?~~ **Beantwoord:** één hongerbalk. Leeg betekent langzaam gezondheid verliezen.
+11. ~~Wat gebeurt er als je uitgeschakeld bent?~~ **Beantwoord:** je spullen vallen in een ton of zak die iedereen kan pakken.
+12. **Mogen andere spelers je basis leegroven?** Monsters doen het alleen als er een speler in de buurt is, dat is beantwoord. *Mijn voorstel: spelers alleen als er iemand van je bemanning speelt.*
 13. **Wat wil je allemaal kunnen bouwen** dat nog niet in hoofdstuk 8 staat?
 
 **Vechten en vaardigheden**
@@ -619,7 +622,7 @@ Over het vechten staan acht vragen in [GEVECHT.md](GEVECHT.md#14-vragen-aan-casp
 
 | Risico | Wat we eraan doen |
 |---|---|
-| **Het wordt te groot.** Dit plan is veel meer werk dan het vletspel | De eerste maand heeft een vaste lijst, en een volgorde om te schrappen. Zie [MAANDPLAN.md](MAANDPLAN.md#5-loopt-het-uit-dit-valt-als-eerste-af) |
+| **Het wordt te groot.** Dit plan is veel meer werk dan het vletspel | De eerste maand heeft een vaste lijst, en een volgorde om te schrappen. Zie [MAANDPLAN.md](MAANDPLAN.md#6-loopt-het-uit-dit-valt-als-eerste-af) |
 | **"AAA" valt tegen** | Eerst één hoekje zo mooi mogelijk (B2). Dan kiezen we met open ogen |
 | **De physics loopt uit elkaar** tussen Godot en Unreal | De ijkbanen maken het verschil zichtbaar, elke keer opnieuw |
 | **Twee mensen in hetzelfde bestand.** Unreal-bestanden kun je niet samenvoegen | Eigen mappen, sloten, logica in C++ |
@@ -628,6 +631,9 @@ Over het vechten staan acht vragen in [GEVECHT.md](GEVECHT.md#14-vragen-aan-casp
 | **Een pc is te traag om in Unreal te bouwen** | Eerst de pc's op een rij (vraag 20), dan de sporen verdelen |
 | **Unreal MCP is nog experimenteel** | Alles in Git voordat Claude iets groots doet |
 | **Stijlen botsen.** Spullen van tien verschillende makers | Eén persoon (spoor B) bewaakt het uiterlijk |
+| **Vechten op een varende boot hapert over internet** | Al in week 2 proberen. Lukt het niet, dan liggen de boten bij het enteren stil aan elkaar vast |
+| **Sterke spelers pesten nieuwe** | Levels tellen weinig tegen spelers, je kist thuis blijft van jou, en je krijgt altijd een nieuwe vlet |
+| **Het tegoed van de Pro-accounts is op** | Hergebruiken, schrappen in een vaste volgorde, en na week 1 bijstellen |
 | **Zeilen is te moeilijk voor wie wil vechten** | Hulpstand, wrikken als alternatief, en stukken die je lopend doet |
 | **Een bestand met de verkeerde licentie** in een openbare repo | `EXTERN.md` met één regel per bron. In de openbare repo alleen eigen werk en echt open bestanden |
 

@@ -4,7 +4,7 @@
 
 Er zijn drie sporen die los van elkaar kunnen beginnen. Ieder kiest er één en werkt in zijn eigen mappen, zodat je elkaar niet in de weg zit. Op vier momenten komt alles samen.
 
-**Werken jullie met twee Claude-accounts en één maand?** Dan bepaalt [MAANDPLAN.md](MAANDPLAN.md) de volgorde, wie wat doet en wat er niet in komt. Dit bestand blijft de lijst met stappen.
+**De eerste maand volgen we [MAANDPLAN.md](MAANDPLAN.md)**, met drie Pro-accounts. Dat bepaalt de volgorde, wie wat doet en wat er niet in komt. De sporen hieronder zijn de volledige lijst, ook voor daarna. In die maand slaan we B2, B4 en B5 over: mooi maken en eb en vloed komen later.
 
 ## Wie doet nu wat
 
@@ -26,9 +26,9 @@ Zet je naam erbij als je begint en haal hem weg als je klaar bent. Dit is de eer
 | Pc nodig | Gewone game-pc | **De snelste pc van het team** | Begint op elke pc |
 | Hoeveel Claude alleen kan | De helft: code wel, gevoel niet | Een kwart: kaart wel, smaak niet | Bijna alles van C1 tot en met C4 |
 
-**Met z'n drieën:** ieder een spoor.
+**Met z'n drieën in de eerste maand:** Unreal, Boten en Spelregels. Zie [MAANDPLAN.md](MAANDPLAN.md#4-wie-doet-wat). Daarna kan ieder een spoor nemen.
 
-**Met z'n tweeën:** verdeel per pc in plaats van per spoor. De een werkt in Unreal, de ander maakt alle regels en de vaarphysics als gewone code. Zie [MAANDPLAN.md](MAANDPLAN.md#3-wie-doet-wat).
+**Met z'n tweeën:** de een werkt in Unreal, de ander maakt alle regels en de vaarphysics als gewone code.
 
 **Casper** heeft een laptop zonder losse videokaart. Bouwen in Unreal gaat daar niet prettig op. Spoor C past dan het best, met Claude, en hij beslist over het vechtgevoel en meet low. A en B zijn voor wie een goede videokaart heeft.
 
@@ -104,7 +104,12 @@ De Verdronkene komt hier vóór de Slijker, omdat hij een mens is. Daarvoor best
 | Stap | Wat | Klaar als | Nodig |
 |---|---|---|---|
 | [x] **C0** | **De boten van het vletspel los laten varen**, zonder de Kralingse Plas | Vlet, schouw en Avontuur varen in een test op deze branch | |
-| [ ] **C1** | **IJkbanen maken.** Het vletspel vaart twintig vaste tochten en schrijft op waar de boot elke tel is | De tochten als bestand op deze branch staan en vanzelf worden ververst | C0 |
+| [ ] **C1a** | **Eerste maand: de lichte kern.** `scripts/physics4/` uit het vletspel naar C++ in `kern/` | De C++-code dezelfde waarden geeft als `vletspel/tests/physics4_golden.json` | C0 |
+| [ ] **Z1** | **Gaten, hozen en het kanon**, volgens [ZEEGEVECHT.md](ZEEGEVECHT.md) | Een vlet met drie gaten in een minuut vol is, en je hem met één gat drijvend houdt | C1a |
+| [ ] **Z2** | **Twee vletten in Unreal, op twee pc's** | Jullie elkaar lek kunnen schieten | Z1, A7 |
+| [ ] **Z3** | **Piratenstuurman**, naar `ai_skipper.gd`, die je de pas afsnijdt | Hij je vanaf 150 m binnen 4 minuten op schootsafstand heeft | C1a |
+| [ ] **Z4** | **Enterhaak en vechten aan boord** | Je overspringt en het zwaardvechten niet hapert | Z2, A7 |
+| [ ] **C1** | **Na de eerste maand: ijkbanen maken** voor de volledige physics. Het vletspel vaart twintig vaste tochten en schrijft op waar de boot elke tel is | De tochten als bestand op deze branch staan en vanzelf worden ververst | C0 |
 | [ ] **C2** | **De kern: romp en water** in gewone C++ (map `kern/`) | De boot in C++ net zo drijft, helt en rolt als in het vletspel | C1 |
 | [ ] **C3** | **De kern: zeil, zwaard en roer** | De vlet in C++ alle ijkbanen vaart met hooguit 2% verschil | C2 |
 | [ ] **C4** | **De kern: schouw en Avontuur**, en golven | Alle ijkbanen van alle boten groen zijn | C3 |
@@ -168,7 +173,7 @@ biesbosch-survival/            besloten repo, het Unreal-project
   EXTERN.md                    lijst: wat, waarvandaan, licentie, wie heeft het erin gezet
 
 lelievlet-game, branch survival     openbaar, hier ben je nu
-  GEVECHT.md  MAANDPLAN.md  PRESTATIES.md  STAPPENPLAN.md  SURVIVALPLAN.md
+  GEVECHT.md  ZEEGEVECHT.md  MAANDPLAN.md  PRESTATIES.md  STAPPENPLAN.md  SURVIVALPLAN.md
   vletspel/                    de boten uit het vletspel, vanzelf bijgewerkt
   kern/                        vaarphysics en spelregels in C++ (vanaf C2)
   tools/
@@ -209,8 +214,8 @@ Dit is om te **bouwen**, niet om te spelen. Een laptop met een RTX 4060 kan meed
 
 ## Volgende stap
 
-1. Casper kijkt of de lijst in [MAANDPLAN.md](MAANDPLAN.md#2-wat-er-na-een-maand-is) klopt: zit het belangrijkste erin?
-2. Jullie spreken af wie account 1 en account 2 neemt en vullen de tabel bovenaan in.
-3. Ik begin met C1, zodra jij dat zegt.
+1. Casper kijkt of de lijst in [MAANDPLAN.md](MAANDPLAN.md#1-wat-er-na-een-maand-werkt) klopt.
+2. Jullie spreken af wie Unreal, Boten en Spelregels doet en vullen de tabel bovenaan in.
+3. Ik begin met C1a, zodra jij dat zegt.
 
 **Bronnen:** [Unreal MCP](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor), [systeemeisen van Unreal](https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine), [Git LFS bij GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), [sloten in Git LFS](https://github.com/git-lfs/git-lfs/wiki/File-Locking), [Git-plugin voor Unreal](https://www.github.com/ProjectBorealis/UEGitPlugin), [licenties op Fab](https://dev.epicgames.com/documentation/fab/licenses-and-pricing-in-fab).

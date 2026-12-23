@@ -7,6 +7,12 @@ scripts/core/boat_physics.gd
 scripts/core/boot_type.gd
 scripts/physics/
 
+# De lichte vaarphysics (4 bewegingen) met zijn referentiewaarden, en de stuurman die er zelf mee vaart: de basis voor
+# kern/ in de eerste maand en voor de piraten
+scripts/physics4/
+scripts/ai/ai_skipper.gd
+tests/physics4_golden.json
+
 # De Avontuur om te zien
 scripts/render/avontuur_builder.gd
 

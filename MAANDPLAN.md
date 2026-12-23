@@ -1,164 +1,146 @@
-# Maandplan: twee Claude-accounts, vier weken
+# Maandplan: drie Pro-accounts, vier weken
 
-*Versie 1, 23 december 2026. Dit bestand bepaalt de volgorde en wat er wel en niet in komt. De stappen zelf (A1, B2, C3) staan in [STAPPENPLAN.md](STAPPENPLAN.md).*
+*Versie 2, 23 december 2026. Dit bestand bepaalt de volgorde en wat er wel en niet in komt. De stappen (A1, B2, C3) staan in [STAPPENPLAN.md](STAPPENPLAN.md). Wijkt een ander bestand af, dan geldt dit bestand.*
 
-**De vraag van Casper:** richt het plan zo in dat twee Claude-accounts binnen een maand het grootste deel van het spel af kunnen krijgen.
+**De vraag van Casper:** met drie Claude Pro-accounts van 20 euro in een maand de basis van het spel neerzetten. De belangrijkste mechanics werken, mooi maken komt later.
 
-**Het antwoord:** in vier weken kan er een kleine, complete survivalgame staan. Je vaart, hakt, bouwt, overleeft de nacht en verslaat samen een baas, op één kaart. **Dat is het grootste deel van hoe het spel speelt, niet het grootste deel van alles in het grote plan.** De hele Biesbosch, het verhaal en de meeste monsters komen daarna. Die passen niet in een maand.
+**Het antwoord:** dat is een haalbaar doel, als we zo veel mogelijk hergebruiken en streng kiezen. **Eerst piraten, dan de rest.** Zeker weten doe ik het pas na week 1. Niemand publiceert hoeveel werk er precies in een Pro-account past.
 
 ## Inhoud
 
-1. [Waarom dit kan, en waar het vastloopt](#1-waarom-dit-kan-en-waar-het-vastloopt)
-2. [Wat er na een maand is](#2-wat-er-na-een-maand-is)
-3. [Wie doet wat](#3-wie-doet-wat)
-4. [De vier weken](#4-de-vier-weken)
-5. [Loopt het uit? Dit valt als eerste af](#5-loopt-het-uit-dit-valt-als-eerste-af)
-6. [Zuinig met de accounts](#6-zuinig-met-de-accounts)
-7. [Wat jullie zelf moeten doen](#7-wat-jullie-zelf-moeten-doen)
+1. [Wat er na een maand werkt](#1-wat-er-na-een-maand-werkt)
+2. [Veel spel met weinig tokens](#2-veel-spel-met-weinig-tokens)
+3. [Wat we hergebruiken](#3-wat-we-hergebruiken)
+4. [Wie doet wat](#4-wie-doet-wat)
+5. [De vier weken](#5-de-vier-weken)
+6. [Loopt het uit? Dit valt als eerste af](#6-loopt-het-uit-dit-valt-als-eerste-af)
+7. [Zo ga je om met een Pro-account](#7-zo-ga-je-om-met-een-pro-account)
 8. [Bronnen](#8-bronnen)
 
-## 1. Waarom dit kan, en waar het vastloopt
+## 1. Wat er na een maand werkt
 
-| | Wat we weten | Wat het betekent |
+Alles is eenvoudig, maar je kunt het hele rondje spelen: varen, vechten, buit pakken, bouwen, sterker worden, en weer uitvaren.
+
+| Mechanic | **Zit erin** | Komt later |
 |---|---|---|
-| **Code gaat heel snel** | Het vletspel groeide met Claude in 5 dagen van niets naar ruim 77.000 regels, in 409 stappen. Daar werkten wel meer mensen aan dan twee | Spelregels, vaarphysics en tabellen zijn niet het probleem |
-| **Werken in Unreal gaat langzaam** | Bij een test in juli 2026 duurde een opdracht aan Claude in Unreal meestal 5 tot 10 minuten. Een kamer bouwen lukte, een besturing aanpassen niet. De proef kostte 15% van het weektegoed | Zo weinig mogelijk ín Unreal doen, zo veel mogelijk als tekst |
-| **Gevoel kan Claude niet testen** | Of een klap lekker is, merk je alleen met de muis in je hand | **Jullie speeltijd is de grens**, niet het aantal accounts |
-| **Vergelijk** | Night of the Dead, een survivalgame in Unreal van twee mensen met gekochte spullen, kostte volgens de makers bijna twee jaar. Dat was zonder Claude | Een maand is krap. Daarom kiezen we hard |
+| **Zeilen** | De lelievlet met lichte vaarphysics, samen aan boord | De volledige physics, de schouw en de Avontuur |
+| **Zeegevecht** | Slingshot en kanon, gaten, hozen, dichten, enteren | Schroot, netten, brandend zeil, platen |
+| **Piraten** | Eén soort vlet van de computer die je de pas afsnijdt en entert | Drie soorten, de Kapitein |
+| **Vechten** | Zwaard en boog. Licht, zwaar, blokken, pareren, snel ontwijken | Bijl, speer, schild |
+| **Tegen elkaar** | Iedereen buiten je bemanning, overal op de kaart | |
+| **Doodgaan** | Je spullen vallen in een ton of zak die iedereen kan pakken | |
+| **Skilltree** | Twee takken met elk vier vakjes: twee nieuwe acties en twee sterkere aanvallen. Tien levels | De andere drie takken |
+| **Honger** | Eén balk. Vis en bessen, een kampvuur | Akkers, dieren, recepten |
+| **Basis** | 6 bouwdelen: vloer, muur, deur, trap, kist en steiger. Zelf je plek kiezen | Verdediging, verbeteren, dieren |
+| **Wereld** | Eén kaart van 1 bij 1 km met een rustig, een gevaarlijk en een heel gevaarlijk gebied | De echte Biesbosch op 2,4 km, eb en vloed |
+| **Vijanden op land** | Eén mensachtig monster in drie sterktes, plus één eindbaas in het donkere bos | De monsters uit de volksverhalen |
+| **Samen** | 2 tot 6 spelers op één kaart, één pc is de server. De wereld wordt opgeslagen | Een server die altijd aanstaat |
+| **Beeld** | Eenvoudig, met gratis bomen en gewoon licht. Draait op low | Alles uit [PRESTATIES.md](PRESTATIES.md) over mooi |
 
-Twee keuzes volgen hieruit:
+**De slimste besparing zit in de figuren.** Spelers, piraten, monsters en de eindbaas hebben allemaal hetzelfde mensenskelet. Eén keer zwaardvechten maken is dan vier keer klaar.
 
-1. **Spelregels in gewone C++ in de map `kern/`, net als de vaarphysics.** Denk aan schade, rugzak, recepten, honger, eb en vloed, en of een hut blijft staan. Dat is tekst, het is te testen zonder Unreal, en twee mensen kunnen het samenvoegen. In Unreal komt alleen een dunne laag eromheen. Het Gameplay Ability System van Unreal start de acties en stuurt ze naar de andere spelers, de berekening komt uit `kern/`.
-2. **Bomen en riet zet een script neer**, niet een PCG-schema. In de test van juli kreeg Claude zo'n schema niet zelf gebouwd. Een script met regels als "riet staat tot een halve meter boven het water" kan hij wel schrijven.
+## 2. Veel spel met weinig tokens
 
-## 2. Wat er na een maand is
-
-| Onderdeel | **Zit erin** | Komt later |
+| | Wat we doen | Waarom |
 |---|---|---|
-| **Kaart** | Eén stuk van ongeveer 1 bij 1 km: een kreek, twee eilanden, een griend en een oude keet. Van de ene naar de andere kant zeilen duurt met een gewone bries ongeveer 10 minuten | De hele kaart van 2,4 bij 2,4 km |
-| **Boten** | De lelievlet: zeilen, roeien, aanleggen, samen aan boord. De lelieschouw als er tijd over is | De Avontuur als varende basis. Hij ligt wel al vast in de modder, als eindpunt van de kaart |
-| **Vechten** | Zwaard, bijl, speer en boog. Blokken, pareren, ontwijken, elkaar overeind helpen | Pikhaak, schild, vuurpot, vechten vanaf de boot |
-| **Vijanden** | Verdronkene, Slijker en één baas: de Bullebak | Alle andere monsters |
-| **Vaardigheden** | Twee takken met elk drie acties: Zwaardvechter en Boogschutter | Sluiper, Schipper, Griendwerker en de insignes |
-| **Overleven** | Hout, riet en klei, een rugzak, 20 recepten, eten, warmte en een kampvuur | Ziektes, seizoenen, akkers |
-| **Bouwen** | 12 bouwdelen op palen: vloer, muur, dak, deur, trap, steiger, kist, bed, vuur, hok, hek en lantaarn | Grote bases, vallen, versieringen |
-| **Dieren** | Kippen die eieren leggen | Varkens, vissen, een hond |
-| **NPC's** | Eén persoon in de keet, die je drie opdrachten geeft in tekst | Andere plekken, gesproken tekst, het verhaal |
-| **Wereld** | Eb en vloed, dag en nacht, drie van de zes lichtstemmingen | Storm, stroming, droogvallen |
-| **Samen** | 2 tot 4 spelers, een van jullie is de server. De wereld wordt opgeslagen | 8 spelers, een losse server |
-| **Beeld** | Middel af. Low speelbaar. Hoog is middel met Lumen Lite erbij | Max op 4K, echt haar, eigen gezichten |
+| 1 | **Beginnen met iets dat al werkt.** Zie hoofdstuk 3 | Wat je niet laat maken, kost niets |
+| 2 | **De lichte vaarphysics eerst.** Ongeveer 1.000 regels in plaats van 4.800. De computervletten in het vletspel varen er al mee, en er zijn controlewaarden bij | Dit scheelt het grootste stuk vertaalwerk |
+| 3 | **Eén skelet, veel figuren.** Een piraat is een speler met andere kleren en een ander brein | Geen nieuwe bewegingen per vijand |
+| 4 | **Getallen en teksten in tabellen.** Een sterker monster is een nieuwe regel, geen nieuwe code | Dat typ je zelf |
+| 5 | **Regels als tekst, zonder Unreal.** Schade, buit, honger en skilltree staan in C++ in `kern/`, met tests | Claude ziet zelf of het klopt, zonder schermfoto's |
+| 6 | **Zelf doen wat klikken is.** Bomen neerzetten, licht kiezen, een model importeren | Een test in Unreal kostte per opdracht 5 tot 10 minuten en samen 15% van een weektegoed |
+| 7 | **Kleur en vorm later.** Grijze blokken zijn genoeg om te weten of iets leuk is | Mooi maken wat je daarna weggooit, is dubbel duur |
 
-**Afgemeten aan het grote plan** is dat fase 1 zonder de grote boten, het grootste deel van fase 2 en een stukje van fase 3. Er zijn [zeven fases](SURVIVALPLAN.md#16-bouwvolgorde).
+## 3. Wat we hergebruiken
 
-## 3. Wie doet wat
+| Voor | Gebruik | Kosten en licentie | Let op |
+|---|---|---|---|
+| **Vaarphysics, computerstuurman, hozen, slepen** | Ons eigen vletspel | Van ons | Staat op deze branch |
+| **Lopen, slaan, levensbalk, tegenstanders** | De Combat-variant in Unreal | Gratis, zit erin | Startpunt. Niet gemaakt voor meer spelers |
+| **Klappen raken** | [MeleeTrace](https://github.com/rlewicki/MeleeTrace) | MIT | Eerst proberen in 5.9 |
+| **"Om de beurt" aanvallen** | [UnrealAITokenSystem](https://github.com/Lim-Young/UnrealAITokenSystem) | MIT | Eerst proberen in 5.9 |
+| **Vaardigheden en schade over internet** | Gameplay Ability System, met [Narxim-GAS-Example](https://github.com/Narxim/Narxim-GAS-Example) als voorbeeld | In Unreal, voorbeeld is MIT | |
+| **Bewegingen** | Game Animation Sample, Paragon, Mixamo | Gratis | Alleen in de besloten repo |
+| **Rugzak en bouwen over internet** | [Hearthwake](https://github.com/aymank2020/hearthwake), samen overleven in C++ voor Unreal 5.8 | **Licentie nog nakijken.** Ik kon de pagina niet openen | Past op papier het best. Geen licentie betekent: alleen kijken |
+| **Opslaan, tegenstanders, samen spelen** | [Action Roguelike](https://tomlooman.com/unreal-engine-sample-game-action-roguelike) in C++ | Open source, licentie nakijken | Om van te leren |
 
-De verdeling is **per pc**, niet per onderwerp. Zo hebben de twee accounts bijna nooit hetzelfde bestand nodig.
+**Wil je geld uitgeven?** Dan levert één goed pakket waarschijnlijk meer op dan een extra account:
 
-| | **Account 1: Unreal** | **Account 2: regels** |
-|---|---|---|
-| Werkt op | De pc met de beste videokaart, met Unreal open | Elke computer, ook Caspers laptop, of in de cloud |
-| Maakt | Wereld, licht, figuren, bewegingen, geluid, menu's. Sluit de regels aan op wat je ziet | Vaarphysics, vechtregels, rugzak, recepten, bouwen, honger, eb en vloed, opslaan, kaartscripts, teksten |
-| Levert | Een spel dat elke avond opstart | Code met groene tests, en tabellen |
-| Raakt nooit aan | `kern/` | `.uasset` en `.umap` |
-| Uit het stappenplan | A1 tot A7, A12, B2, B3, B6, C5 tot C9 | B1, C1 tot C3, en de regels en tabellen onder A4, A8, A9, A11 en B5 |
+- [CoopKit Combat](https://www.fab.com/listings/7b23bbe4-99a5-432b-ab2f-19ab116e2792): slaan, blokken, pareren en ontwijken over internet, voor Unreal 5.4 tot en met 5.9. Er zitten geen bewegingen bij, en het is gemaakt voor samen tegen monsters. Er zijn nog geen beoordelingen.
+- [Easy Building System](https://www.fab.com/listings/b2c5a428-e9af-4c6a-9daf-d10b8b04bddf): bouwen, hakken, repareren en opslaan.
 
-**Mijn voorstel:** Casper neemt account 2 en beslist over het gevoel. Wie de snelste pc heeft, neemt account 1.
+De prijzen kon ik niet zien. **Neem hooguit één groot pakket.** Twee pakketten aan elkaar knopen kost meer dan ze opleveren.
 
-**Een derde persoon zonder account** is heel welkom: spullen uitzoeken op Fab, geluid opnemen, en vooral elke avond spelen en opschrijven wat er niet klopt.
+**De regel:** kijk eerst een kwartier of het al bestaat. Kies dan één ding en blijf erbij.
 
-**Zo sluiten de twee op elkaar aan.** Aan het begin van elke week spreken jullie af welke regels Unreal gaat vragen, bijvoorbeeld "hoeveel schade doet deze klap" en "mag deze plank hier". Account 2 levert eerst een leeg antwoord dat altijd hetzelfde zegt, zodat account 1 meteen door kan. Het echte antwoord komt later die week.
+## 4. Wie doet wat
 
-## 4. De vier weken
+Drie mensen, ieder met een eigen account.
 
-Dag 1 is de dag waarop de Unreal-pc klaarstaat, niet vandaag. Elke week eindigt met een speelavond en een keuze.
+| | **1. Unreal** | **2. Boten** | **3. Spelregels** |
+|---|---|---|---|
+| Werkt op | De pc met de beste videokaart | Elke pc, of in de cloud | Elke pc, of in de cloud |
+| Maakt | Kaart, figuren, bewegingen, menu's, geluid. Sluit alles aan | Vaarphysics, gaten, kanon, enterhaak, piratenstuurman | Vechtregels, buit, skilltree, honger, bouwen, opslaan |
+| Raakt nooit aan | `kern/` | `.uasset` en `.umap` | `.uasset` en `.umap` |
+| Tegoed gaat op aan | Unreal bedienen. **Dit account is het eerst leeg** | Physics vertalen | Tests en regels |
 
-### Week 1: is het leuk en haalbaar?
+**Casper past bij 2 of 3.** Dat kan op zijn laptop. Hij beslist ook over het gevoel.
 
-| Account 1: Unreal | Account 2: regels |
-|---|---|
-| Klaarzetten (stap 0) en de laptopproef (P1) | IJkbanen (C1), romp en water in de kern (C2) |
-| Figuur dat goed loopt, slaan, blokken en pareren (A1 tot A5) | Vechtregels en alle getallen als code met tests (A4) |
-| De Verdronkene, in een grijze hal (A6) | Het script dat de echte Biesbosch ophaalt (B1) |
+Omdat account 1 het eerst leeg is, schrijven 2 en 3 ook de C++ die in Unreal hun eigen deel aansluit. Persoon 1 bouwt, klikt en test. Heeft nog iemand een goede pc, laat die dan ook Unreal openen in een eigen map.
 
-**Speelavond 1: de vechtavond.** Casper beslist of het vechten goed voelt. De cijfers van de laptopproef liggen er. *Voelt het vechten niet goed, dan gaat week 2 daaraan op en vervalt de baas in week 4.*
+## 5. De vier weken
 
-### Week 2: de kreek en de boot
+Dag 1 is de dag waarop de Unreal-pc klaarstaat. Elke week eindigt met samen spelen.
 
-| Account 1: Unreal | Account 2: regels |
-|---|---|
-| Eén hoekje zo mooi mogelijk op middel (B2), daarna de kaart in Unreal (B3) | Zeil, zwaard en roer in de kern (C3) |
-| De boot drijft, vaart en is te zien (C5 tot C7) | Eb en vloed (B5), en het script voor bomen en riet |
-| Met z'n tweeën in dezelfde wereld (A7) | Rugzak, recepten, honger en warmte |
+| | **1. Unreal** | **2. Boten** | **3. Spelregels** | **Samen spelen** |
+|---|---|---|---|---|
+| **Week 1: vechten** | Klaarzetten. Figuur dat loopt, slaat, blokt en ontwijkt. Eenvoudige laptopproef | Lichte vaarphysics in C++, gelijk aan de controlewaarden | Vechtregels, schade tussen spelers, buit in een ton | Zwaardvechten in een grijze hal. *Voelt het vlot genoeg?* |
+| **Week 2: twee boten** | Twee pc's in dezelfde wereld. De vlet in beeld, lopen aan dek | Boot in Unreal, gaten, hozen, het kanon | Skilltree, levels, gedrag van een vijand | **Twee vletten schieten elkaar lek.** *De belangrijkste avond* |
+| **Week 3: piraten** | De kaart met drie gebieden. Enteren in beeld | Piratenstuurman, enterhaak, slingshot | Bouwen, honger, opslaan | Een piraat enteren en met de buit naar huis |
+| **Week 4: het rondje** | Bouwen en rugzak in beeld, eindbaas, geluid, startmenu | Haperingen op internet, snelheid op low | Getallen bijstellen, fouten | Een hele avond tegen elkaar |
 
-**Speelavond 2: varen en vechten in de kreek.** Dit is de belangrijkste avond. *Haalt low geen 25 fps, dan kiezen jullie een uitweg uit [PRESTATIES.md](PRESTATIES.md#4-de-laptopproef) voordat er iets bij komt.*
+**Vanaf dag 25 komt er niets nieuws bij.** Alleen nog repareren.
 
-### Week 3: overleven en bouwen
+**Na week 1 kijken we naar twee getallen:** hoeveel tegoed kostte een stap, en hoeveel fps haalt Caspers laptop. Valt dat tegen, dan gaan we meteen naar hoofdstuk 6. Niet wachten tot week 4.
 
-| Account 1: Unreal | Account 2: regels |
-|---|---|
-| Hakken, oprapen, vuur maken, de rugzak in beeld | Bouwregels: wat past waar en wat blijft staan |
-| Bouwdelen neerzetten, met een voorbeeld in groen of rood | De wereld opslaan en weer laden |
-| Lopen aan dek en samen varen (C8, C9). Dag en nacht (B6) | Gedrag van de Slijker en groepen vijanden (A8), en van kippen |
+**Werkt vechten op een varende boot in week 2 niet soepel?** Dan liggen de boten tijdens het enteren stil aan elkaar vast. Dat is minder mooi, maar het spel blijft staan.
 
-**Speelavond 3: de eerste nacht.** Jullie bouwen een hut en overleven een nacht. *Wat dan niet werkt, gaat in week 4 voor op alles wat nieuw is.*
+## 6. Loopt het uit? Dit valt als eerste af
 
-### Week 4: afmaken
+1. De steiger en de trap als bouwdeel
+2. Honger
+3. De eindbaas: een sterk monster met meer leven
+4. De slingshot
+5. De boog
+6. Zelf bouwen: je krijgt een vaste hut met een kist
 
-| Account 1: Unreal | Account 2: regels |
-|---|---|
-| De boog, de keet met één persoon, de Bullebak (A9, B8, A12) | Zes vaardigheden (A11), drie opdrachten, de baasregels |
-| Geluid, menu, instellingen voor low, middel en hoog | Getallen bijstellen na elke speelavond |
-| **Dag 25 en later: niets nieuws meer**, alleen repareren | **Dag 25 en later: niets nieuws meer**, alleen repareren |
+**Dit schrappen we nooit:** zeilen, kanon, enteren, zwaardvechten, tegen elkaar en buit. Dat is het spel.
 
-**Speelavond 4: het hele rondje.** Aankomen, hut bouwen, nacht overleven, naar de keet varen, de Bullebak verslaan. Daarna kiezen jullie wat maand 2 wordt.
+## 7. Zo ga je om met een Pro-account
 
-## 5. Loopt het uit? Dit valt als eerste af
+Een Pro-account heeft een grens per vijf uur en een grens per week. Hoe groot die zijn, maakt Anthropic niet bekend. **Alles telt mee, ook gewone gesprekken en deze projectchat.**
 
-Van boven naar beneden schrappen. De eerste vier mis je nauwelijks.
+1. **Kijk elke dag met `/usage`** hoeveel er over is, en wat het meeste kostte.
+2. **Nieuwe taak, nieuwe sessie: `/clear`.** Claude leest bij elk bericht het hele gesprek opnieuw. Een lange chat wordt dus steeds duurder.
+3. **Kies model en effort aan het begin.** Wissel je halverwege, dan wordt alles opnieuw ingelezen.
+4. **Sonnet voor kleine, duidelijke klussen. Opus voor lastige dingen**, zoals physics en internet. Medium is meestal genoeg. Fable zit niet in Pro.
+5. **Noem het bestand en het einddoel.** "Laat in `Kanon.cpp` de kogel zakken door zwaartekracht, test: 1,6 m na 40 m" is veel goedkoper dan "maak het kanon beter".
+6. **Laat eerst een plan maken** bij iets groots. Een verkeerd begin is het duurste wat er is.
+7. **Twee keer mis? Stop.** Druk op Escape, ga terug en vraag het anders.
+8. **Laat tests alleen fouten tonen.** Lange uitvoer blijft de hele sessie meetellen.
+9. **Zet Unreal MCP uit** als je het niet gebruikt.
+10. **Is je tegoed op?** Dan zoek je spullen uit, zet je bomen neer, vul je tabellen in of speel je. Zet extra betaald tegoed uit bij Settings, Usage, als je niet boven de 20 euro wilt komen.
 
-1. De lelieschouw
-2. Kippen
-3. De drie opdrachten: de persoon in de keet zegt dan alleen iets
-4. De speer
-5. Hoog: iedereen speelt dan op middel of low
-6. Vaardigheden: van zes naar twee
-7. De Bullebak: een sterke Verdronkene wordt de baas
-
-**Dit schrappen we nooit:** samen spelen, varen met de echte physics, pareren, een hut bouwen en opslaan. Zonder die vijf is het een ander spel.
-
-## 6. Zuinig met de accounts
-
-Claude heeft een tegoed per week. Werken in Unreal kost er veel van, want Claude leest dan steeds de toestand van het project en maakt schermfoto's.
-
-1. **Eerst zelf klikken wat je in een minuut kunt.** Een lamp verschuiven doe je sneller met de hand.
-2. **Eén kleine opdracht per keer**, met een duidelijk einde. "Laat de deur opengaan met E" werkt. "Maak de keet af" niet.
-3. **Een nieuwe sessie per stap.** Een lange chat wordt duur en vergeetachtig.
-4. **Gewoon werk op medium.** Hoger alleen voor de vaarphysics en voor fouten waar je niet uitkomt.
-5. **Eerst kopen of downloaden, dan pas maken.** Zie [hoofdstuk 15 van het grote plan](SURVIVALPLAN.md#15-kant-en-klare-spullen).
-6. **Elke avond in Git.** Unreal MCP is experimenteel. Gaat er iets stuk, dan ga je een dag terug en niet een week.
-
-Hoe ver het weektegoed reikt, hangt af van jullie abonnement. Na week 1 weten we hoeveel een stap echt kost. Dan passen we de lijst in hoofdstuk 2 aan.
-
-## 7. Wat jullie zelf moeten doen
-
-Dit kan Claude niet voor jullie doen, en het bepaalt of de maand lukt.
-
-| Wat | Hoeveel *(schatting)* |
-|---|---|
-| Account 1: opdrachten geven, kijken en bijsturen in Unreal | 2 uur per dag |
-| Account 2: opdrachten geven en uitkomsten bekijken | 1 uur per dag |
-| Samen spelen en opschrijven wat er niet klopt | 1 avond per week |
-| Casper: beslissen over gevoel en uiterlijk | Binnen een dag, anders staat het werk stil |
-
-Hebben jullie minder tijd, dan wordt het geen slechter spel, maar duurt het langer. **Schrap dan niet de speelavonden.**
+**Jullie eigen tijd** *(schatting)*: ongeveer 1 tot 2 uur per persoon per dag, en één avond per week samen.
 
 ## 8. Bronnen
 
 Geraadpleegd op 23 december 2026.
 
-- De groei van het vletspel: geteld in de Git-geschiedenis van `main`, 19 tot en met 23 december 2026
-- [Puget Systems: Claude laten werken in Unreal, juli 2026](https://www.pugetsystems.com/blog/2026/07/09/unreal-engine-mcp-hands-on-testing-ai-inside-the-editor/)
-- [Epic: een team van twee maakt Night of the Dead](https://www.unrealengine.com/developer-interviews/learn-how-a-team-of-two-are-developing-indie-sensation-night-of-the-dead)
-- [Epic: van ontwerp naar prototype met Claude Code in Unreal 5.9](https://forums.unrealengine.com/t/community-tutorial-claude-code-unreal-engine-5-9-from-gdd-to-prototype-with-an-ai-agent/2885611)
+- Claude Code: [zuinig werken](https://code.claude.com/docs/en/costs), [meer uit een sessie halen](https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions) en [de grenzen van Pro](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-or-max-plan.md)
+- [Wat er wel en niet in Pro zit](https://voyager.so/blog/claude-usage-limits), 10 december 2026
+- [Claude laten werken in Unreal, een test van Puget Systems](https://www.pugetsystems.com/blog/2026/07/09/unreal-engine-mcp-hands-on-testing-ai-inside-the-editor/), op een ander abonnement
+- [Lijst met gratis onderdelen voor Unreal 5](https://github.com/TimothyVang/awesome-unreal-templates-blueprints), met licenties
+- [De makers van Blazing Sails](https://www.unrealengine.com/developer-interviews/a-family-bands-together-to-develop-pirate-battle-royale-game-blazing-sails), een piratenspel van vier mensen. Alleen hun eerste proefversie kostte al een half jaar
 
-**Niet zeker:** de weekindeling en de uren zijn mijn schatting. Er is nog niets in Unreal gebouwd. Speelavond 1 is het eerste moment waarop we echt weten hoe snel het gaat.
+**Niet zeker:** de weekindeling is mijn schatting. Er is nog niets in Unreal gebouwd, en geen van de pakketten uit hoofdstuk 3 is al geprobeerd.

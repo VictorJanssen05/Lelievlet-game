@@ -19,7 +19,7 @@ Alle getallen zijn beginwaarden om mee te gaan spelen. Ze zijn nagerekend met [`
 7. [Wapens](#7-wapens)
 8. [Boogschieten](#8-boogschieten)
 9. [Vijanden](#9-vijanden)
-10. [Samen vechten](#10-samen-vechten)
+10. [Samen en tegen elkaar vechten](#10-samen-en-tegen-elkaar-vechten)
 11. [Vechten op en in het water](#11-vechten-op-en-in-het-water)
 12. [Is een skilltree een goed idee?](#12-is-een-skilltree-een-goed-idee)
 13. [Zo bouwen we het in Unreal](#13-zo-bouwen-we-het-in-unreal)
@@ -30,7 +30,7 @@ Alle getallen zijn beginwaarden om mee te gaan spelen. Ze zijn nagerekend met [`
 
 ## 1. Het idee
 
-**Goed kijken wint van hard klikken.** Elke vijand laat zien wat hij gaat doen. Wie dat leest en op tijd pareert of ontwijkt, wint snel en ongeschonden. Wie alleen klikt, wint soms ook, maar komt er gehavend uit.
+**Vlot, met veel aanvallen, snel ontwijken en abilities.** Dat is de keuze van Casper. En goed kijken wint van hard klikken. Elke vijand laat zien wat hij gaat doen. Wie dat leest en op tijd pareert of ontwijkt, wint snel en ongeschonden. Wie alleen klikt, wint soms ook, maar komt er gehavend uit.
 
 | Je neemt mee uit | Wat |
 |---|---|
@@ -59,7 +59,7 @@ Je staat 's avonds op de steiger met een houten zwaard. Er komt een Verdronkene 
 | 4,5 s | **Hij wankelt**, op één knie | Twee zware slagen, allebei dubbele schade |
 | 7 s | Nog één tik en hij zakt uiteen in modder en water | Je raapt het ijzer op dat hij achterlaat |
 
-Met alleen klikken duurt ditzelfde gevecht ongeveer 17 seconden en word je vijf keer geraakt. Dat kost 90 van je 100 gezondheid.
+Met alleen klikken duurt ditzelfde gevecht ongeveer 11 seconden en word je drie keer geraakt. Dat kost ruim de helft van je gezondheid.
 
 ## 3. Besturing
 
@@ -90,7 +90,7 @@ Alle toetsen kun je veranderen.
 - **In het stuk "daarna open" ben je kwetsbaar.** Je kunt het afbreken door te ontwijken, niet door nog een keer te slaan.
 - **Wapens vegen echt door de lucht.** De punt van je zwaard tekent een boog en wat hij onderweg raakt, is geraakt. Eén slag raakt dezelfde vijand maar één keer.
 - **Je voelt dat het raak is.** Beeld en beweging staan 60 tot 90 milliseconden stil, met een klap, spetters modder en een korte trilling in de controller. Dit kleine trucje maakt het verschil tussen "zwaaien" en "slaan".
-- **Niet door vrienden heen.** Je zwaard doet hun niets.
+- **Niet door je eigen bemanning heen.** Je zwaard doet hun niets. Andere spelers raak je wel.
 
 ## 5. Verdedigen
 
@@ -98,8 +98,8 @@ Alle toetsen kun je veranderen.
 |---|---|---|---|
 | **Blokken** | Knop vasthouden, vijand voor je | Een wapen vangt 60% op, een schild 90% | Uithouding: evenveel als de opgevangen schade |
 | **Pareren** | Blokken in de laatste **0,20 s** voor de klap | Geen schade, vijand verliest 40 balans | Niets. Je krijgt 10 uithouding terug |
-| **Ontwijken** | Kort tikken | Stap opzij, 0,25 s onraakbaar | 12 uithouding |
-| **Perfect ontwijken** | Ontwijken in de laatste **0,25 s** | De vijand ligt 1,5 s open: anderhalf keer schade | 12 uithouding |
+| **Ontwijken** | Kort tikken | Snelle stap, 0,25 s onraakbaar. Twee keer achter elkaar kan, en je kunt er meteen uit slaan | 8 uithouding |
+| **Perfect ontwijken** | Ontwijken in de laatste **0,25 s** | De vijand ligt 1,5 s open: anderhalf keer schade | 8 uithouding |
 | **Rollen** | Vasthouden | Vier meter weg, ook onder een brede zwaai door | 22 uithouding |
 
 Is je uithouding op terwijl je blokt, dan breekt je verdediging en sta je 1,5 seconde te wankelen.
@@ -126,7 +126,7 @@ Zo spelen een jong broertje en een ervaren gamer in dezelfde wereld, ieder op zi
 
 ## 6. Uithouding, balans en moed
 
-**Uithouding (100)** is je adem. Je gebruikt hem voor slaan, blokken en ontwijken. Rust je 0,8 seconde, dan komt er 25 per seconde terug. Je hebt dus genoeg voor ongeveer tien lichte slagen.
+**Uithouding (100)** is je adem. Je gebruikt hem voor slaan, blokken en ontwijken. Rust je een halve seconde, dan komt er 35 per seconde terug. Je hebt dus genoeg voor ongeveer tien lichte slagen.
 
 **Balans** hebben vijanden. Elke klap en elke parade haalt er wat af. Is hij op, dan **wankelt** de vijand 2,5 seconden en doe je **dubbele schade**. Een stevige vijand die nog niet wankelt, vangt een deel van je klappen op. Daarom loont kijken.
 
@@ -134,10 +134,10 @@ Zo spelen een jong broertje en een ervaren gamer in dezelfde wereld, ieder op zi
 
 | Wat je doet | Moed erbij |
 |---|---|
-| Lichte slag raak | 6 |
-| Zware slag raak | 10 |
-| Perfect ontwijken | 15 |
-| Pareren | 20 |
+| Lichte slag raak | 8 |
+| Zware slag raak | 14 |
+| Perfect ontwijken | 20 |
+| Pareren | 25 |
 | Een vriend overeind helpen | 25 |
 
 Een vaardigheid kost 30 tot 60 moed. Moed loopt pas weg als je een minuut niet vecht.
@@ -159,10 +159,10 @@ Een vaardigheid kost 30 tot 60 moed. Moed loopt pas weg als je een minuut niet v
 
 | | Slijker | Verdronkene | Bullebak (kleine baas) |
 |---|---|---|---|
-| Houten zwaard, alleen klikken | 3 s | 17 s, 5 keer geraakt | niet te doen: 32 keer geraakt |
-| Houten zwaard, alles pareren | 3 s | 6 s | 47 s |
-| IJzeren zwaard, alleen klikken | 2 s | 8 s, 2 keer geraakt | niet te doen: 15 keer geraakt |
-| IJzeren zwaard, alles pareren | 2 s | 4 s | 46 s |
+| Houten zwaard, alleen klikken | 3 s | 11 s, 3 keer geraakt | niet te doen: 24 keer geraakt |
+| Houten zwaard, alles pareren | 3 s | 6 s | 43 s |
+| IJzeren zwaard, alleen klikken | 2 s | 8 s, 2 keer geraakt | niet te doen: 11 keer geraakt |
+| IJzeren zwaard, alles pareren | 2 s | 4 s | 26 s |
 
 Een Slijker sla je dus gewoon weg. Vanaf de Verdronkene moet je leren kijken.
 
@@ -237,21 +237,39 @@ Alleen zijn ogen steken soms boven water. Een boogschutter raakt die, en als hij
 - **Ze volgen het water.** Bij eb gaan ze terug. Vluchten naar droog land werkt dus, maar niet bij vloed.
 - **Ze reageren op licht en lawaai.** Je kunt langs ze heen sluipen, of ze weglokken.
 
-## 10. Samen vechten
+## 10. Samen en tegen elkaar vechten
 
-**Meer spelers betekent meer vijanden, niet vijanden met meer leven.** Voor elke speler extra komt er ongeveer 60% bij. Staan er tegen één speler 3 Slijkers, dan zijn het er 5 met z'n tweeën en 8 met z'n vieren. Alleen bazen krijgen meer leven: de helft erbij per extra speler.
+**Je bemanning** is de groep waarmee je speelt. Die kun je geen pijn doen. **Iedereen daarbuiten wel, altijd en overal op de kaart.**
 
 | Samen kan | Hoe |
 |---|---|
 | **Wankelen delen** | Jij maakt hem wankel, je vriend geeft de dubbele klap |
 | **Uit een greep bevrijden** | Eén klap op de vijand is genoeg |
-| **Aandacht trekken** | Wie het laatst pareerde, heeft de aandacht. Zo krijgt de boogschutter ruimte |
+| **Aandacht trekken** | Wie het laatst pareerde, heeft de aandacht van monsters. Zo krijgt de boogschutter ruimte |
 | **Olie en vuur** | De een gooit een pot met vet, de ander schiet er een brandpijl in |
 | **Overeind helpen** | 4 seconden bij je vriend blijven. Hij komt terug met 40 gezondheid |
 
-**Uitgeschakeld:** je ligt 60 seconden op de grond en kunt nog kruipen en om hulp roepen. Komt er niemand, dan word je wakker bij je vlaggenmast. Je spullen drijven in een ton op de plek waar het misging, behalve je wapen en kleren. Die houd je.
+**Meer spelers betekent meer monsters, niet monsters met meer leven.** Voor elke speler extra komt er ongeveer 60% bij. Alleen bazen krijgen meer leven: de helft erbij per extra speler.
 
-**Vrienden pijn doen kan niet**, behalve in vlaggenroof.
+**Tegen een andere speler** *(beginwaarden)*
+
+| Wat | Hoe | Waarom |
+|---|---|---|
+| Schade | 60% van de schade tegen monsters. Met een ijzeren zwaard sla je iemand in 9 rake slagen neer, minstens 5 seconden | Anders is het voorbij voordat je kunt reageren |
+| Sterkere aanvallen uit de skilltree | Tellen tegen spelers samen voor hooguit 20% mee | Level 3 moet van level 10 kunnen winnen |
+| Pareren | Voor iedereen 0,20 s. De standen Rustig en Stevig gelden alleen tegen monsters | Eerlijk |
+| Wankelen | 1 seconde in plaats van 2,5 | Je moet terug kunnen vechten |
+| Net terug | 10 seconden onraakbaar, tot je zelf aanvalt | Geen mensen opwachten bij hun bed |
+
+### Doodgaan en buit
+
+1. Je ligt eerst 20 seconden op de grond. Je bemanning kan je overeind helpen, een vijand kan je afmaken.
+2. Daarna word je wakker in je basis, of op het beginstrand als je er geen hebt.
+3. **Alles uit je rugzak en je wapens valt in een zak.** Op het water is het een ton die blijft drijven. **Iedereen kan hem pakken**, ook wie jou versloeg.
+4. De zak blijft 20 minuten liggen. Jij ziet hem op je kaart.
+5. **Level, vaardigheden en kleren houd je altijd.** Je begint dus nooit helemaal opnieuw.
+
+Wat thuis in je kist ligt, ben je niet kwijt. Dat maakt het spannend: vaar je met volle buit naar huis, of pak je nog één piraat mee?
 
 ### Wie beslist er, met internet ertussen?
 
@@ -263,9 +281,11 @@ Alleen zijn ogen steken soms boven water. Een boogschutter raakt die, en als hij
 | Wat vijanden doen | De server | Iedereen ziet dezelfde vijand |
 | Vonken, geluid en het korte stilstaan | Jouw computer, meteen | Je mag nooit op internet wachten om iets te voelen |
 
-Dit kan omdat we samen spelen en niet tegen elkaar. Valsspelen levert hier weinig op. Voor vlaggenroof maken we het later strenger.
+**Tegen andere spelers is de server strenger.** Hij rekent na waar iedereen stond op het moment van de slag, en gaat hooguit 0,1 seconde mee met jouw scherm. Speelt een van jullie als server, dan heeft die speler altijd een klein voordeel. Onder vrienden is dat goed genoeg. Voor vreemden heb je later een losse server nodig.
 
 ## 11. Vechten op en in het water
+
+Kanonnen, lekken en enteren staan in **[ZEEGEVECHT.md](ZEEGEVECHT.md)**. Dit hoofdstuk gaat over vechten met je eigen wapens aan boord.
 
 Dit is wat andere games niet hebben. De boot blijft gewoon varen met de physics van het vletspel terwijl je vecht.
 
@@ -284,7 +304,7 @@ Dit is wat andere games niet hebben. De boot blijft gewoon varen met de physics 
 
 ## 12. Is een skilltree een goed idee?
 
-**Ja, als de punten je vooral nieuwe dingen laten doen en je niet veel sterker maken.** Zo kun je kiezen of je zwaardvechter of boogschutter bent, en blijft samen spelen leuk als de een level 5 is en de ander level 20.
+**Ja, en hij komt er.** Casper kiest voor een boom zoals in Assassin's Creed: met een hoger level krijg je nieuwe abilities en sterkere aanvallen. Omdat je altijd tegen elkaar kunt vechten, werkt dat verschil volop tegen monsters en maar een beetje tegen spelers.
 
 ### Wat andere games laten zien
 
@@ -298,11 +318,11 @@ Dit is wat andere games niet hebben. De boot blijft gewoon varen met de physics 
 
 ### Onze zes regels
 
-1. **Nieuwe kunstjes, geen grote getallen.** Al je punten samen maken je hooguit 20% sterker. Betere wapens doen de rest, en die maak je samen.
+1. **Nieuwe abilities en sterkere aanvallen.** Tegen monsters maken al je punten samen je tot 50% sterker. Tegen spelers tellen ze voor hooguit 20% mee.
 2. **Omruilen is gratis** bij je eigen kampvuur. Je mag dus proberen.
-3. **Ervaring is voor de hele groep.** Wie achterloopt, krijgt dubbele ervaring tot hij is bijgetrokken.
+3. **Ervaring is voor je hele bemanning.** Wie achterloopt, krijgt dubbele ervaring tot hij is bijgetrokken.
 4. **Niemand is verplicht.** Elke baas en elke deur kan zonder een bepaalde tak. Met de juiste tak gaat het handiger.
-5. **Het verhaal wacht op je.** Was je er niet bij, dan kun je een opdracht zelf nog spelen. De wereld blijft van iedereen.
+5. **Doodgaan kost geen levels.** Je verliest je spullen, nooit wat je geleerd hebt.
 6. **Niet alleen vechten levert op.** Ook bouwen, ontdekken, een dier temmen en netjes aanleggen.
 
 ### De vaardigheden om mee te vechten
@@ -391,10 +411,10 @@ We meten dit op een speelavond, met mensen die het nog niet kennen:
 
 Bij elke vraag staat wat ik doe als je niets zegt.
 
-1. **Hoe snel moet het zijn?** Zwaar en rustig zoals Valheim, of vlot zoals Assassin's Creed? *Nu: vlot, maar je moet wel wachten op het juiste moment.*
+1. ~~Hoe snel moet het zijn?~~ **Beantwoord:** vlot, snel ontwijken, veel aanvallen en abilities.
 2. **Hoe heftig mag het eruitzien?** Bloed, of modder en water? *Nu: geen bloed. Dan kunnen ook jongere scouts meedoen.*
 3. **Is pareren de kern, of liever ontwijken?** *Nu: allebei, met pareren als sterkste.*
-4. **Mag je tegen elkaar vechten?** *Nu: nee, alleen in vlaggenroof.*
+4. ~~Mag je tegen elkaar vechten?~~ **Beantwoord:** ja, altijd. Alleen je eigen bemanning niet.
 5. **Klopt "hooguit twee tegelijk op jou"**, of wil je echt overspoeld worden? *Nu: twee.*
 6. **Welk wapen mis je?** Iets van jullie eigen boot of kamp, zoals een peddel, een bijltje of een roeispaan?
 7. **Welke vijand wil je het liefst als eerste?** *Nu: de Slijker, omdat die het makkelijkst te maken is.*

@@ -26,6 +26,8 @@ func _run() -> void:
 		_check(boot.get("group") is Node3D and (boot["group"] as Node3D).get_child_count() > 5, "%s: is te tekenen" % soort)
 		(boot["group"] as Node3D).free()
 	_avontuur()
+	_licht()
+	_piraat()
 	print("Resultaat: %s (%d fout)" % ["GROEN" if _fouten == 0 else "ROOD", _fouten])
 	quit(1 if _fouten > 0 else 0)
 
@@ -65,3 +67,51 @@ func _avontuur() -> void:
 		e.sim_time += DT
 		s.step(e, null, DT)
 	_check(s.u > 0.5 and s.u < 4.0, "avontuur: vaart %.2f m/s na 40 s vol vooruit" % s.u)
+
+
+## De lichte vaarphysics (de basis voor kern/) vaart twee vaste tochten precies zoals de referentie.
+func _licht() -> void:
+	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/physics4_golden.json"))
+	for tocht: Dictionary in g.runs:
+		var b := P4Solver.new({"psi": float(tocht.psi0), "u": 1.2})
+		var bediening := P4Ctl.new()
+		var wind := {"wind_x": float(tocht.windX), "wind_y": float(tocht.windY)}
+		var vorige := {}
+		var ergst := 0.0
+		for i in range(1, int(tocht.secs) * 60 + 1):
+			var t := i / 60.0
+			var stand := {"rudder": 0.0, "sheet": 0.5, "jib_sheet": 0.45, "jib_mode": "normal", "board": 1.0}
+			if tocht.schedule == "tack":
+				stand.merge({"rudder": -1.0 if t > 4.0 and t < 14.0 else 0.0, "sheet": 0.12, "jib_sheet": 0.15}, true)
+			vorige = b.advance(bediening.game_controls(stand, b.phi, vorige, DT), wind, DT)
+			if i % 60 == 0:
+				var hoort: Dictionary = tocht.samples[i / 60 - 1]
+				for naam in ["X", "Y", "psi", "phi", "u", "v"]:
+					ergst = maxf(ergst, absf(float(b.get(naam)) - float(hoort[naam])))
+		_check(ergst < 2e-3, "lichte physics: tocht '%s' klopt (grootste verschil %.6f)" % [tocht.name, ergst])
+
+
+## Een piraat jaagt op een vlet die een vaste ronde zeilt. Hij moet binnen kanonafstand (40 m) komen, met dezelfde wind.
+func _piraat() -> void:
+	var e := _omgeving(5.5)
+	var prooi := AISkipper.new()
+	prooi.setup([Vector2(0, 0), Vector2(200, 0), Vector2(200, 200), Vector2(0, 200)] as Array[Vector2], 0, e)
+	var piraat := AISkipper.new()
+	piraat.setup([Vector2(-60, 120), Vector2.ZERO] as Array[Vector2], 0, e)
+	var binnen := -1.0
+	var dichtst := INF
+	var stap := 1.0 / 30.0
+	for i in 30 * 300:
+		e.sim_time += stap
+		# niet naar de prooi sturen maar naar waar hij straks is: anders vaart een even snelle vlet er eeuwig achteraan
+		var straks := minf(piraat.pos2().distance_to(prooi.pos2()) / 2.0, 60.0)
+		var doel := prooi.pos2() + prooi.velocity() * straks
+		piraat.marks = [doel, doel] as Array[Vector2]
+		prooi.step(e, null, [], stap)
+		piraat.step(e, null, [], stap)
+		var d := piraat.pos2().distance_to(prooi.pos2())
+		dichtst = minf(dichtst, d)
+		if d < 40.0 and binnen < 0.0:
+			binnen = i * stap
+			break
+	_check(binnen >= 0.0, "piraat: binnen 40 m na %.0f s, dichtst bij %.0f m" % [binnen, dichtst])

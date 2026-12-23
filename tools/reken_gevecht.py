@@ -24,8 +24,8 @@ PAREREN_BALANS = 40     # balans die een parade kost
 WANKELT = 2.5           # seconden
 DUBBEL = 2.0            # schade op een vijand die wankelt
 DERDE_SLAG = 1.5        # derde lichte slag van een reeks
-HERSTEL = 25.0          # uithouding per seconde
-HERSTEL_WACHT = 0.8     # seconden rust voordat uithouding terugkomt
+HERSTEL = 35.0          # uithouding per seconde
+HERSTEL_WACHT = 0.5     # seconden rust voordat uithouding terugkomt
 
 
 def gevecht(wapen, vijand, kijken):
