@@ -5,11 +5,12 @@ extends RefCounted
 ##
 ##   server.json   instellingen, geschreven door het beheervenster (of met Kladblok)
 ##   status.json   wat de server nu doet, elke seconde
+##   beheer.json   code en ingelogde apparaten van de beheerpagina, en de spellen die altijd open blijven (BeheerWeb)
 ##   hartslag.txt  teken van leven van de dienst; valt die weg, dan stopt de server ook
 ##   update/       gedownloade nieuwere versie (pck, versie.txt, kopie van het programma)
 ##   server.log    wanneer gestart, gestopt en bijgewerkt (geen namen of adressen)
 
-const STANDAARD := {"aan": true, "naam": "Clubhuis", "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": 225, "poort": NetProtocol.POORT, "vindbaar": true}
+const STANDAARD := {"aan": true, "naam": "Clubhuis", "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": 225, "poort": NetProtocol.POORT, "vindbaar": true, "eigen_spellen": true}
 
 var pad := ""
 
@@ -61,7 +62,7 @@ func instellingen(vorige := {}) -> Dictionary:
 
 static func nette_instellingen(d: Dictionary) -> Dictionary:
 	var uit := STANDAARD.duplicate()
-	for k: String in ["aan", "vindbaar"]:
+	for k: String in ["aan", "vindbaar", "eigen_spellen"]:
 		if d.get(k) is bool:
 			uit[k] = d[k]
 	for k: String in ["max", "wind", "wind_van", "poort"]:

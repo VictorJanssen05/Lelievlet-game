@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): de887a0 2026-12-23 Scheldnamen en onzinnamen tegengehouden bij samen zeilen (#80)
+# Van het vletspel (main): d907efb 2026-12-23 Beheerpagina voor de clubhuisserver (#79)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
@@ -198,6 +198,10 @@ scripts/input/wiel_iconen.gd
 scripts/input/wiel_iconen.gd.uid
 scripts/launcher/launcher.gd
 scripts/launcher/launcher.gd.uid
+scripts/net/beheer_daden.gd
+scripts/net/beheer_daden.gd.uid
+scripts/net/beheer_web.gd
+scripts/net/beheer_web.gd.uid
 scripts/net/boot_pas.gd
 scripts/net/boot_pas.gd.uid
 scripts/net/lobby_ui.gd
