@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 706162e 2026-12-23 Samen zeilen: je boot ligt vast als je begint (#94)
+# Van het vletspel (main): de11660 2026-12-23 wip (#92)
 assets/laadfilm.ogv
 assets/laadfilm.ogv.uid
 assets/personen/LICENTIES.md
@@ -128,6 +128,8 @@ scripts/core/vloot.gd
 scripts/core/vloot.gd.uid
 scripts/core/voorkeuren.gd
 scripts/core/voorkeuren.gd.uid
+scripts/core/waakhond.gd
+scripts/core/waakhond.gd.uid
 scripts/gameplay/boot_schade.gd
 scripts/gameplay/boot_schade.gd.uid
 scripts/gameplay/boot_wissel.gd

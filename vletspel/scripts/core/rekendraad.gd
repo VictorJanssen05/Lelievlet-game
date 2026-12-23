@@ -5,6 +5,8 @@ extends Node
 ## Zo werkt één beeld: _process verwerkt de uitkomst van het vorige rekenwerk en zet nieuw werk klaar (geef).
 ## Vlak voor het tekenen (frame_pre_draw) begint het, en aan het begin van het volgende beeld wachten we tot
 ## het af is. Daartussen draait er geen andere spelcode, dus niemand leest een half uitgerekende stand.
+## Het werk mag daarom nooit zelf op de hoofddraad wachten, en dat doet het zodra het iets terugvraagt aan de videokaart
+## (get_image, surface_get_arrays): dan staat het spel voorgoed stil. test_rekendraad_vast bewaakt dat.
 ## De uitkomst is precies dezelfde als zonder deze klasse: dezelfde stappen, in dezelfde volgorde.
 ##
 ## Zonder beeld (tests, server) of als er niet getekend wordt (venster klein) loopt het werk gewoon op de hoofddraad.
@@ -45,10 +47,13 @@ func wacht() -> void:
 	if _taken.is_empty() and _klaar_te_zetten.is_empty():
 		return
 	var begin := Time.get_ticks_usec()
+	var deel := Waakhond.deel
+	Waakhond.deel = "wachten op de rekendraad"
 	for id in _taken:
 		WorkerThreadPool.wait_for_task_completion(id)
 	_taken.clear()
 	for w in _klaar_te_zetten:
 		w.call()
 	_klaar_te_zetten.clear()
+	Waakhond.deel = deel
 	wacht_ms = (Time.get_ticks_usec() - begin) / 1000.0
