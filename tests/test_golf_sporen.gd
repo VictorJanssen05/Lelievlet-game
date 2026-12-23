@@ -45,36 +45,37 @@ func _vorm() -> void:
 		_ok(absf(som - 0.9) < 0.001, "vlet %d graden: de druk is precies zijn gewicht (%.3f m³)" % [h, som])
 
 
-## Een vlet vaart langs een stilliggende: vergelijk met de som van het getekende veld.
+## Elke soort boot vaart langs een stilliggende, eerst recht en dan door een bocht: vergelijk met het getekende veld.
 func _zelfde_als_beeld() -> void:
-	var green := FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
-	var bw := BoatWaves.new()
-	root.add_child(bw)
-	bw.setup(64)
-	var g := GolfSporen.new()
-	g.voelers["stil"] = GolfSporen.voeler_vlet()
-	var hier := _xf(Vector2.ZERO, 0.0)
-	var top := 0.0
-	var fout := 0.0
-	var n := 0
-	for tik in range(12, 60 * 30, 12):
-		var t := tik * TIK
-		var p := Vector2(-30.0 + 2.3 * t, 4.0)
-		var xf := _xf(p, 0.0)
-		g.druk_vlet("varend", tik, xf, Vector2(2.3, 0.0), 0.0, 900.0)
-		# het beeld drukt ook op dezelfde tijden
-		bw.update(t, p, [{"id": "self", "press": GolfSporen.vlet_bronnen(xf, 0.0, 900.0), "vel": Vector2(2.3, 0.0)}])
-		var w: GolfSporen.Voeler = g.voelers["stil"]
-		g.voel("stil", tik, hier, Vector2.ZERO, 0.0)
-		if p.x > 8.0:      # de jongste drukken liggen dan ver genoeg weg
-			for i in [0, 7, 14]:
-				var l := w.punt(i)
-				var a := bw.height_at(l, t, green)
-				top = maxf(top, absf(a))
-				fout = maxf(fout, absf(a - w.vorig[i]))
-				n += 1
-	_ok(n > 50 and top > 0.01 and fout < 0.10 * top + 0.001, "zelfde golf als in beeld: top %.1f cm, grootste verschil %.2f cm" % [top * 100.0, fout * 100.0])
-	bw.free()
+	for geval: Array in [["vlet", 2.6], ["rib", 6.0], ["baldur", 9.0], ["thor", 3.4], ["avontuur", 2.8]]:
+		var bw := BoatWaves.new()
+		root.add_child(bw)
+		bw.setup(64)
+		var g := GolfSporen.new()
+		g.voelers["stil"] = GolfSporen.voeler_vlet()
+		var vaart: float = geval[1]
+		var p := Vector2(-vaart * 9.0, 5.0)
+		var h := 0.0
+		var top := 0.0
+		var som := 0.0
+		var n := 0
+		for i in range(1, 60 * 18):
+			h -= deg_to_rad(12.0) * TIK if i > 60 * 8 and i < 60 * 13 else 0.0
+			var v := Vector2.from_angle(h) * vaart
+			p += v * TIK
+			bw.update(i * TIK, p, [{"id": "self", "soort": geval[0], "p": p, "vel": v}])
+			if i % 12 == 0:
+				g.druk("varend", i, geval[0], v, h, p)
+				g.voel("stil", i, Transform3D.IDENTITY, Vector2.ZERO, 0.0)
+				var w: GolfSporen.Voeler = g.voelers["stil"]
+				if i > 60 * 11:      # de boot is dan voorbij: voor de laatste 0,8 s kent de voeler de bocht nog niet
+					for j in [0, 7, 14]:
+						var a := bw.height_at(w.punt(j), i * TIK)
+						top = maxf(top, absf(a))
+						som += absf(a - w.vorig[j])
+						n += 1
+		_ok(top > 0.01 and som / n < 0.12 * top, "%s: zelfde golf als in beeld, top %.1f cm, gemiddeld verschil %.2f cm" % [geval[0], top * 100.0, som / n * 100.0])
+		bw.free()
 
 
 func _eigen() -> void:
@@ -105,9 +106,7 @@ func _varend_en_voelen() -> void:
 	var env := EnvState.new()
 	env.wind_speed = 0.0
 	env.rebuild_waves()
-	var bronnen := {
-		"Avontuur": [GolfSporen.avontuur_bronnen(_avontuur(2.8)), 2.8, false, 0.0],
-		"Thor": [[], 3.4, false, 0.0], "vlet": [[], 2.3, false, 0.0], "RIB": [[], 9.0, true, 0.0]}
+	var bronnen := {"avontuur": 2.8, "thor": 3.4, "vlet": 2.6, "rib": 9.0, "baldur": 9.0}
 	for naam: String in bronnen:
 		var g := GolfSporen.new()
 		var rib := RibPhysics.new()
@@ -118,7 +117,7 @@ func _varend_en_voelen() -> void:
 		for i in 600:
 			rib.step(env, null, TIK)
 		var y0 := rib.pos.y
-		var vaart: float = bronnen[naam][1]
+		var vaart: float = bronnen[naam]
 		var hoog := 0.0
 		var beweegt := 0.0
 		for tik in range(1, 60 * 26):
@@ -126,31 +125,12 @@ func _varend_en_voelen() -> void:
 			rib.step(env, null, TIK)
 			env.sim_time += TIK
 			if tik % 12 == 0:
-				var xf := _xf(Vector2(-vaart * 13.0 + vaart * tik * TIK, 9.0 if naam == "Avontuur" else 5.0), 0.0)
-				var v := Vector2(vaart, 0.0)
-				var m := Vector2(xf.origin.x, xf.origin.z)
-				match naam:
-					"vlet": g.druk_vlet("b", tik, xf, v, 0.0, 900.0)
-					"Thor": g.druk("b", tik, BoatWaves.generic_sources(xf, 3.48 * 0.72, ThorPhysics.LWL), v, 0.0, m)
-					"RIB":
-						var m3 := PackedFloat32Array([0.1, 0.08, 0.03, 0.0, 0.0, 0.0, 0.0])
-						g.druk("b", tik, RibPhysics.bronnen_uit(xf, m3), v, 0.0, m, true)
-					"Avontuur":
-						var a := _avontuur(vaart)
-						a.pos = xf.origin
-						a.yaw = 0.0
-						g.druk_avontuur("b", tik, a)
+				g.druk("b", tik, naam, Vector2(vaart, 0.0), 0.0, Vector2(-vaart * 13.0 + vaart * tik * TIK, 9.0 if naam == "avontuur" else 5.0))
 				g.voel_rib("rib", tik, rib)
 				for h in rib.golf.volgend:
 					hoog = maxf(hoog, absf(h))
 			beweegt = maxf(beweegt, absf(rib.pos.y - y0))
 		_ok(hoog > 0.005 and hoog < 0.45 and beweegt > 0.002, "%s op %.1f m/s: golf %.1f cm bij een RIB ernaast, die %.1f cm op en neer gaat" % [naam, vaart, hoog * 100.0, beweegt * 100.0])
-
-
-func _avontuur(vaart: float) -> WachtschipPhysics:
-	var a := WachtschipPhysics.new()
-	a.u = vaart
-	return a
 
 
 func _dieper() -> void:

@@ -388,7 +388,7 @@ func _ribdrukken(t: int) -> void:
 		if id == mijn_id and _op_rib:
 			continue
 		var xf := Transform3D(Basis(s["q"] as Quaternion), (s["pos"] as Vector3) - (s["vel"] as Vector3) * (t - tik0) * NetProtocol.TIK)
-		golven.druk_rib("rib%d" % id, tik0, RibPhysics.bronnen_uit(xf, s["druk"]), xf.origin, s["vel"], xf.basis.x)
+		golven.druk_rib("rib%d" % id, tik0, s["druk"], xf.origin, s["vel"], xf.basis.x)
 	var bd := baldur_nu()
 	if int(bd.get("stuurman", 0)) != 0:
 		if _golf_baldur == null:
@@ -408,7 +408,7 @@ func _golven_eigen(phys: BoatPhysics, thor: ThorPhysics, rib: RibPhysics) -> voi
 	if tik % GolfSporen.DRUK_ELKE != 0:
 		return
 	if _op_rib:
-		golven.druk_rib("ik", tik, RibPhysics.bronnen_uit(rib.get_transform(), rib.drukken()), rib.pos, rib.vel, rib.forward())      # voor BootDeining
+		golven.druk_rib("ik", tik, rib.drukken(), rib.pos, rib.vel, rib.forward())      # voor BootDeining
 		golven.voel_rib("ik", tik, rib)
 	elif _op_thor:
 		golven.druk_thor("ik", tik, thor)

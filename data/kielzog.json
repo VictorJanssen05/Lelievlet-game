@@ -1,0 +1,7 @@
+{"nx": 513, "ny": 161, "lagen": 96, "x0": -50, "dx": 0.125, "stap": 1.1, "boten": {
+	"rib": {"laag": 0, "lagen": 26, "v0": 1.3, "lengte": 2.3},
+	"baldur": {"laag": 26, "lagen": 26, "v0": 1.3, "lengte": 3.8},
+	"vlet": {"laag": 52, "lagen": 16, "v0": 0.9, "lengte": 4.7},
+	"thor": {"laag": 68, "lagen": 14, "v0": 1.1, "lengte": 6.35},
+	"avontuur": {"laag": 82, "lagen": 14, "v0": 1.1, "lengte": 23.6}
+}}

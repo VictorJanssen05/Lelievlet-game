@@ -248,9 +248,21 @@ func golf_boten() -> Array:
 	for id: int in _ribs:
 		var n: Node3D = _ribs[id]["node"]
 		if n.visible:
-			result.append({"id": "nrib%d" % id, "xf": n.global_transform, "vel": _ribs[id]["vel"], "rib": true, "vlet": false, "voor": 1.0,
-				"press": RibPhysics.bronnen_uit(n.global_transform, _ribs[id]["druk"])})
+			result.append({"id": "nrib%d" % id, "xf": n.global_transform, "vel": _ribs[id]["vel"], "soort": "rib", "voor": 1.0,
+				"sterk": GolfSporen.op_water(_ribs[id]["druk"])})
 	return result
+
+
+## De schroeven van de RIB's van de anderen, voor het schroefwater.
+func schroeven() -> Array:
+	var uit := []
+	for id: int in _ribs:
+		var r: Dictionary = _ribs[id]
+		if (r["node"] as Node3D).visible and r.has("stand"):
+			var s: Dictionary = r["stand"]
+			uit.append(SchroefBronnen.buitenboord("nrib%d" % id, "rib", (r["node"] as Node3D).global_transform, RibPhysics.SCHROEF,
+				float(s["throttle"]) if s["bemand"] else 0.0, float(s["steer"]) * RibPhysics.STEER_MAX, s["vel"], float(s["vent"])))
+	return uit
 
 
 ## Elk beeldje na de rekenstappen.
@@ -347,6 +359,7 @@ func _toon_ribs(dt: float, cam: Vector3) -> void:
 		g.transform = Transform3D(Basis(s["q"] as Quaternion), p)
 		r["vel"] = Vector2(s["vel"].x, s["vel"].z)
 		r["druk"] = s["druk"]
+		r["stand"] = s
 		(r["model"] as RibBuilder).pose(float(s["steer"]) * RibPhysics.STEER_MAX, lerpf(-0.05, 0.12, float(s["trim"])), 900.0 + 4800.0 * absf(float(s["throttle"])), dt)
 		TenderMode.zet_bestuurder(r["zeiler"], r["model"], float(s["steer"]), _t)
 		(r["zeiler"] as Sailor).visible = s["bemand"]

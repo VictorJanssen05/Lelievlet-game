@@ -896,7 +896,7 @@ func _golf_slag() -> void:
 		golven.voel_vlet("vlet%d" % id, tik, p)
 	for id: int in ribs:
 		var r: RibPhysics = ribs[id]["phys"]
-		golven.druk_rib("rib%d" % id, tik, RibPhysics.bronnen_uit(r.get_transform(), r.drukken()), r.pos, r.vel, r.forward())
+		golven.druk_rib("rib%d" % id, tik, r.drukken(), r.pos, r.vel, r.forward())
 		golven.voel_rib("rib%d" % id, tik, r)
 	if met_thor and not thor_vast:
 		golven.druk_thor("thor", tik, thor)

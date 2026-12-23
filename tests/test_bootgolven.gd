@@ -4,28 +4,20 @@ extends SceneTree
 ## (19.5 deg) and not outside it, and wave height that grows with speed (Froude number).
 
 var fails := 0
-var green := PackedFloat32Array()
 
 func _ok(c: bool, msg: String) -> void:
 	print("  [%s] %s" % ["PASS" if c else "FAIL", msg])
 	if not c:
 		fails += 1
 
-## Sail along +x at speed u for 20 s (7 sources over 4.7 m, 0.9 m3), return the BoatWaves at t = 20.
+## Sail along +x at speed u for 20 s, return the BoatWaves at t = 20.
 func _sail(u: float) -> BoatWaves:
 	var bw := BoatWaves.new()
 	root.add_child(bw)
 	bw.setup(64)
-	var dt := 1.0 / 30.0
-	var t := 0.0
-	while t < 20.0:
-		t += dt
-		var press: Array[Vector3] = []
-		for s in range(BoatWaves.SOURCES):
-			var xo := -2.35 + 4.7 * (s + 1.0) / (BoatWaves.SOURCES + 1.0)
-			var w := 1.0 - pow(2.0 * xo / 4.7, 2.0)
-			press.append(Vector3(u * t + xo, 0.0, 0.9 * w / 4.666))
-		bw.update(t, Vector2(u * t, 0.0), [{"id": "self", "press": press, "vel": Vector2(u, 0.0)}])
+	for i in range(1, 601):
+		var t := i / 30.0
+		bw.update(t, Vector2(u * t, 0.0), [{"id": "self", "p": Vector2(u * t, 0.0), "vel": Vector2(u, 0.0)}])
 	return bw
 
 ## Largest |height| on a cross line x_behind metres behind the bow-mid, between two angles off the track.
@@ -35,7 +27,7 @@ func _max_band(bw: BoatWaves, u: float, behind: float, a0: float, a1: float) -> 
 	for i in range(41):
 		var ang := deg_to_rad(lerpf(a0, a1, i / 40.0))
 		var y := behind * tan(ang)
-		m = maxf(m, absf(bw.height_at(Vector2(x, y), 20.0, green)))
+		m = maxf(m, absf(bw.height_at(Vector2(x, y), 20.0)))
 	return m
 
 func _check_water_grid() -> void:
@@ -58,15 +50,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_check_water_grid()
-	green = FileAccess.get_file_as_bytes(BoatWaves.GREEN_BIN).to_float32_array()
-	_ok(green.size() == 384 * 256, "tabel geladen (%d waarden)" % green.size())
 	_check_v()
 	_check_fleet()
 
 	var rest := _sail(0.0)
 	var flat := 0.0
 	for p in [Vector2(3.5, 0.0), Vector2(0.0, 2.0), Vector2(-4.0, 1.0), Vector2(8.0, 6.0)]:
-		flat = maxf(flat, absf(rest.height_at(p, 20.0, green)))
+		flat = maxf(flat, absf(rest.height_at(p, 20.0)))
 	_ok(flat < 0.004, "stilliggende boot: water naast de romp vlak (%.1f mm)" % (flat * 1000.0))
 
 	var bw := _sail(2.2)
@@ -80,21 +70,17 @@ func _run() -> void:
 	var slow := _max_band(_sail(1.5), 1.5, 10.0, 0.0, 19.5)
 	var fast := _max_band(_sail(2.5), 2.5, 10.0, 0.0, 19.5)
 	print("    10 m achter: 1.5 m/s %.1f cm, 2.5 m/s %.1f cm" % [slow * 100.0, fast * 100.0])
-	# De boeggolf is er sinds 2026-12-23 ook bij lage vaart (GolfSporen.BOEG), dus het verschil is kleiner dan vroeger (2x).
-	_ok(fast > 1.2 * slow, "sneller (hoger Froude-getal) geeft hogere golven")
+	_ok(fast > 2.0 * slow, "sneller (hoger Froude-getal) geeft hogere golven")
 
 	# A boat that appears (start, reset) must not send out a ring: its track is filled in as if it had
 	# lain there for 20 s.
 	var fresh := BoatWaves.new()
 	root.add_child(fresh)
 	fresh.setup(64)
-	var still: Array[Vector3] = []
-	for s in range(BoatWaves.SOURCES):
-		still.append(Vector3(-2.0 + 0.66 * s, 0.0, 0.9 / BoatWaves.SOURCES))
-	fresh.update(0.5, Vector2.ZERO, [{"id": "self", "press": still, "vel": Vector2.ZERO}])
+	fresh.update(0.5, Vector2.ZERO, [{"id": "self", "p": Vector2.ZERO, "vel": Vector2.ZERO}])
 	var ring := 0.0
 	for r in [3.0, 5.0, 8.0, 12.0]:
-		ring = maxf(ring, absf(fresh.height_at(Vector2(r, 2.0), 0.5, green)))
+		ring = maxf(ring, absf(fresh.height_at(Vector2(r, 2.0), 0.5)))
 	_ok(ring < 0.004, "boot die net verschijnt: geen startring (%.1f mm)" % (ring * 1000.0))
 
 	print("=== DONE: %d failure(s) ===" % fails)
@@ -164,24 +150,25 @@ func _check_fleet() -> void:
 	sys.mat_outer.shader = load("res://shaders/water_woest.gdshader")
 	var boats := []
 	for b in near:
-		boats.append({"id": b.id, "press": BoatWaves.generic_sources(b.xf), "vel": b.vel})
+		boats.append({"id": b.id, "p": Vector2(b.xf.origin.x, b.xf.origin.z), "vel": b.vel})
 	sys.update_boat_waves(1.0, Vector2.ZERO, boats, all)
 	for mat in [sys.mat_inner, sys.mat_outer]:
 		var modes: PackedVector3Array = mat.get_shader_parameter("u_far_speed")
 		_ok(mat.get_shader_parameter("u_far_count") == 7 and modes[0].y == 1 and modes[6].y == 0, "netwerkboten en overlapcorrectie in "+mat.shader.resource_path)
-	_ok(bw._mat.get_shader_parameter("u_draw") == Vector4(0,1,1,1), "netwerksporen zijn zichtbaar")
+	var getekend: PackedVector4Array = bw._mat.get_shader_parameter("u_boot")
+	_ok(getekend[0].x == 0.0 and getekend[1].x > 1.0 and getekend[3].x > 1.0, "netwerksporen zijn zichtbaar")
 	# Test one moving ship in isolation. Its pressure field has two shoulders
 	# already beside the hull, well forward of the stern.
 	bw.update(1.01, Vector2.ZERO, [boats[0]])
-	var left := bw.height_at(Vector2(1.75,1.0),1.01,green)
-	var right := bw.height_at(Vector2(1.75,-1.0),1.01,green)
+	var left := bw.height_at(Vector2(1.5,1.5),1.01)
+	var right := bw.height_at(Vector2(1.5,-1.5),1.01)
 	_ok(left > 0.005 and absf(left-right) < 0.0001, "boeggolf aan twee zijden naast voorschip (%.1f mm)" % (left*1000))
-	var atlas := (data[((6*48+4)*128+9)*3]-128)*0.001
-	var hoger := GolfSporen.hoger("vlet", (boats[0].vel as Vector2).length())
+	var atlas := (data[((6*48+6)*128+10)*3]-128)*0.001
+	var hoger := Kielzog.ver_schaal((boats[0].vel as Vector2).length())
 	atlas *= hoger
 	_ok(absf(atlas-left) < 0.008 * hoger, "verre golf sluit aan op drukveld (%.1f mm)" % (atlas*1000))
 	sys.update_boat_waves(1.02, Vector2.ZERO, [], [])
-	_ok(not bw.has_track("net0") and sys.mat_inner.get_shader_parameter("u_far_count") == 0 and is_zero_approx(bw.height_at(Vector2(1.75,1),1.02,green)), "vertrokken spelers laten geen vast spoor achter")
+	_ok(not bw.has_track("net0") and sys.mat_inner.get_shader_parameter("u_far_count") == 0 and is_zero_approx(bw.height_at(Vector2(1.5,1.5),1.02)), "vertrokken spelers laten geen vast spoor achter")
 	sys.free()
 	boats_root.free()
 	scene.free()
