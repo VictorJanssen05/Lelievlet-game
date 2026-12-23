@@ -20,6 +20,8 @@ const LEEG_STOP := 60000        # ms: zo lang leeg, dan stopt een eigen spel
 const EERSTE_BINNEN := 90000    # ms: zo lang na het openen mag het duren voor de eerste binnen is
 const MAAK_PER_IP := 10000      # ms tussen twee nieuwe spellen van hetzelfde adres
 
+const ZEILER := "Zeiler"          # zo heet je zolang je bijnaam niet mag
+
 var wereld: NetWereld
 var inst := {"naam": "Spel", "poort": NetProtocol.POORT, "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": deg_to_rad(225.0),
 	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false, "race": {}}
@@ -42,6 +44,10 @@ var _gemaakt := {}              # ip -> tijd (ms) van het laatste nieuwe spel
 var _eerste := true             # nog niemand binnen geweest
 var _leeg_sinds := -1           # ms sinds wanneer er niemand in zit; -1 = er zit iemand in
 var leeg_stop_ms := LEEG_STOP   # een proef zet dit korter
+## Voor de beheerpagina (BeheerDaden). Alles hiervan staat alleen in het geheugen en is weg als de server herstart.
+static var geblokkeerd := {}    # ip -> {naam, tot (ms)}
+static var vaste_namen := {}    # "ip|naam die hij opgaf" -> naam die de beheerder hem gaf
+static var logboek: Array = []  # [tijd "uu:mm", spel, wat er gebeurde], nieuwste achteraan
 ## Proef: het netwerk slechter maken (zie NetLijn). Null = gewoon.
 var lijn: NetLijn = null
 
@@ -193,45 +199,54 @@ func _maak_kamer(ip: String, json: String) -> Dictionary:
 		uit["fout"] = "De server heeft een andere versie van het spel. Probeer het over een paar minuten nog eens."
 		return uit
 	var nu := NetProtocol.nu_ms()
+	if blok_minuten(ip) > 0:
+		uit["fout"] = GEBLOKKEERD % blok_minuten(ip)
+		return uit
 	if nu - int(_gemaakt.get(ip, -MAAK_PER_IP)) < MAAK_PER_IP:
 		uit["fout"] = "Even wachten, je hebt net al een spel geopend."
 		return uit
-	var vrij := 0
-	for p in range(poort + 1, poort + 1 + mini(int(inst["kamers"]), NetProtocol.KAMERS)):
-		if not kamers.has(p):
-			vrij = p
-			break
-	if vrij == 0:
+	if kamers.size() >= mini(int(inst["kamers"]), NetProtocol.KAMERS):
 		uit["fout"] = "Alle %d eigen spellen op deze server zijn bezet. Doe mee met een ander spel of probeer het later." % kamers.size()
 		return uit
 	var soort := str(d.get("soort", "vrij"))
 	if not soort in NetProtocol.SOORTEN:
 		soort = "vrij"
 	var naam := NetProtocol.nette_naam(d.get("naam", ""))
-	if naam == "":
+	if NaamFilter.ongepast(naam) or NaamFilter.onzin(naam):      # iedereen ziet deze naam in de lijst
 		naam = "Race" if soort == "race" else "Vrij zeilen"
-	# wie het spel opent, is de host: met deze sleutel mag hij de wind en de race instellen
-	var sleutel := Crypto.new().generate_random_bytes(12).hex_encode()
 	var stand: int = int(d["wind"]) if d.get("wind") is float else (NetWereld.RACE_WINDSTAND if soort == "race" else wereld.windstand)
 	var van: float = float(d["wind_van"]) if d.get("wind_van") is float and is_finite(d["wind_van"]) else wereld.env.wind_base_from
-	var k := NetServer.new()
-	k.name = "Kamer%d" % vrij
-	add_child(k)
-	var f := k.start({"naam": naam, "poort": vrij, "max": NetProtocol.MAX_SPELERS, "wind": stand, "sleutel": sleutel,
-		"wind_van": van, "soort": soort, "race": d["race"] if d.get("race") is Dictionary else {}, "vindbaar": false, "stop_als_leeg": true, "los": inst["los"]})
-	if f != OK:
-		k.queue_free()
+	var k := open_kamer({"naam": naam, "wind": stand, "wind_van": van, "soort": soort, "race": d["race"] if d.get("race") is Dictionary else {}})
+	if k == null:
 		uit["fout"] = "Het spel kon niet worden geopend."
 		return uit
-	kamers[vrij] = k
-	k.gestopt.connect(func(_r: String) -> void:
-		kamers.erase(vrij)
-		k.queue_free())
-	k.andere_versie.connect(func() -> void: andere_versie.emit())
 	_gemaakt[ip] = nu
-	uit["gemaakt"] = vrij
-	uit["sleutel"] = sleutel
+	uit["gemaakt"] = k.poort
+	uit["sleutel"] = k.inst["sleutel"]
 	return uit
+
+
+## Een spel erbij, op de eerste vrije poort. Null = alles bezet of het lukt niet. Standaard stopt het als het leeg is.
+func open_kamer(wat: Dictionary) -> NetServer:
+	for p in range(poort + 1, poort + 1 + NetProtocol.KAMERS):
+		if kamers.has(p):
+			continue
+		var k := NetServer.new()
+		k.name = "Kamer%d" % p
+		add_child(k)
+		# wie het spel opent, is de host: met deze sleutel mag hij de wind en de race instellen
+		if k.start({"poort": p, "max": NetProtocol.MAX_SPELERS, "sleutel": Crypto.new().generate_random_bytes(12).hex_encode(),
+				"vindbaar": false, "stop_als_leeg": true, "los": inst["los"]}.merged(wat, true)) != OK:
+			k.queue_free()
+			return null
+		kamers[p] = k
+		k.gestopt.connect(func(_r: String) -> void:
+			kamers.erase(p)
+			k.queue_free())
+		k.andere_versie.connect(func() -> void: andere_versie.emit())
+		k.noteer("Spel geopend")
+		return k
+	return null
 
 
 func _stuur(id: int, b: PackedByteArray, vast := true) -> void:
@@ -271,7 +286,15 @@ func _verbonden(id: int) -> void:
 func _weg(id: int) -> void:
 	var was: Dictionary = _bekend.get(id, {})
 	_bekend.erase(id)
+	_speler_weg(id, was)
+	if bool(was.get("beheerder", false)) and bool(inst["stop_zonder_beheerder"]):
+		stop("de host is gestopt")
+
+
+func _speler_weg(id: int, was: Dictionary) -> void:
 	if spelers.has(id):
+		if not was.get("weggestuurd", false):
+			noteer("%s is weg" % spelers[id]["naam"])
 		spelers.erase(id)
 		wereld.weg(id)
 		_bezorg()
@@ -282,8 +305,61 @@ func _weg(id: int) -> void:
 		_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
 		if spelers.is_empty():
 			wereld.klok_terug()
-	if bool(was.get("beheerder", false)) and bool(inst["stop_zonder_beheerder"]):
-		stop("de host is gestopt")
+
+
+# ---------------------------------------------------------------- beheer (BeheerDaden)
+
+const GEBLOKKEERD := "De beheerder heeft je van deze server gehaald. Over %d minuten mag je weer meedoen."
+
+
+## Voor de beheerpagina: wat er gebeurde. Alleen in het geheugen, nooit in een bestand.
+func noteer(tekst: String) -> void:
+	logboek.append([Time.get_time_string_from_system().left(5), inst["naam"], tekst])
+	if logboek.size() > 100:
+		logboek.pop_front()
+
+
+static func blok_minuten(ip: String) -> int:
+	return ceili(maxf(0.0, int(geblokkeerd.get(ip, {}).get("tot", 0)) - NetProtocol.nu_ms()) / 60000.0)
+
+
+## Een speler een andere naam geven. Komt hij terug met zijn oude naam, dan krijgt hij weer deze.
+func hernoem(id: int, wens: String) -> String:
+	var naam := _vrije_naam(NetProtocol.nette_naam(wens), id)
+	noteer("%s heet nu %s" % [spelers[id]["naam"], naam])
+	vaste_namen["%s|%s" % [_bekend[id]["ip"], _bekend[id]["opgegeven"]]] = naam
+	_bekend[id]["naam_vast"] = true
+	spelers[id]["naam"] = naam
+	if race != null:
+		for u: Dictionary in race.uitslag:
+			if int(u["id"]) == id:
+				u["naam"] = naam
+		race.anders = true
+	_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
+	_zeg(id, "De beheerder heeft je naam veranderd in %s." % naam)
+	return naam
+
+
+## Een speler van de server halen; met minuten > 0 mag dat apparaat er zo lang op geen enkel spel meer in.
+func stuur_weg(id: int, minuten: int) -> void:
+	var naam: String = spelers[id]["naam"]
+	if minuten > 0:
+		geblokkeerd[_bekend[id]["ip"]] = {"naam": naam, "tot": NetProtocol.nu_ms() + minuten * 60000}
+	noteer("%s is weggestuurd%s" % [naam, " (%d minuten)" % minuten if minuten > 0 else ""])
+	_bekend[id]["weggestuurd"] = true
+	_speler_weg(id, _bekend[id])
+	_weiger(id, GEBLOKKEERD % minuten if minuten > 0 else "De beheerder heeft je uit dit spel gehaald.")
+
+
+## Twee keer dezelfde naam is verwarrend: de tweede krijgt een nummer.
+func _vrije_naam(basis: String, behalve := 0) -> String:
+	var bezet := spelers.keys().filter(func(i: int) -> bool: return i != behalve).map(func(i: int) -> String: return spelers[i]["naam"])
+	var naam := basis
+	var n := 2
+	while naam in bezet:
+		naam = "%s %d" % [basis, n]
+		n += 1
+	return naam
 
 
 func _weiger(id: int, reden: String) -> void:
@@ -348,14 +424,17 @@ func _hallo(id: int, d: Dictionary) -> void:
 	if spelers.size() >= int(inst["max"]):
 		_weiger(id, "Dit spel is vol (%d zeilers)." % int(inst["max"]))
 		return
+	var ip := _enet.get_peer(id).get_remote_address()
+	if blok_minuten(ip) > 0:
+		_weiger(id, GEBLOKKEERD % blok_minuten(ip))
+		return
 	_ruim_oude_verbinding(d.get("pas"))
 	var naam := NetProtocol.nette_naam(d.get("naam", ""))
-	var bezet := spelers.values().map(func(s: Dictionary) -> String: return s["naam"])
-	var basis := naam
-	var n := 2
-	while naam in bezet:
-		naam = "%s %d" % [basis, n]
-		n += 1
+	var vast := "%s|%s" % [ip, naam]
+	_bekend[id].merge({"ip": ip, "opgegeven": naam, "naam_vast": vaste_namen.has(vast)})
+	# het spel van de speler keurt zijn bijnaam ook, maar de server vertrouwt daar niet op; een naam van de beheerder gaat voor
+	var naam_fout := "" if vaste_namen.has(vast) else NaamFilter.oordeel_speler(naam)
+	naam = _vrije_naam(vaste_namen.get(vast, naam if naam_fout == "" else ZEILER))
 	var look: Variant = d.get("look", {})
 	if not (look is Dictionary) or var_to_bytes(look).size() > 1024:
 		look = {}
@@ -372,6 +451,7 @@ func _hallo(id: int, d: Dictionary) -> void:
 	else:
 		wereld.leg_in_box(id)      # het laden duurt even: tot dan ligt zijn boot vast, met de zeilen omlaag
 	spelers[id] = {"naam": naam, "look": look, "plek": wereld.boten[id]["plek"]}
+	noteer("%s doet mee" % naam)
 	_stuur(id, NetProtocol.pak(NetProtocol.WELKOM, {"id": id, "tik": wereld.tik, "naam": inst["naam"], "wind": wereld.wind(),
 		"beheerder": _bekend[id]["beheerder"], "spelers": spelers, "soort": inst["soort"],
 		"sluizen": wereld.lake.route.schutten if wereld.lake.route != null else []}))
@@ -379,8 +459,22 @@ func _hallo(id: int, d: Dictionary) -> void:
 	wereld.vletten.alles_voor(id)
 	if waarom != "":
 		_zeg(id, waarom)
+	if naam_fout != "":
+		_zeg(id, "%s Je heet nu %s." % [naam_fout, naam])
 	if race != null:
 		_stuur(id, NetProtocol.pak(NetProtocol.RACE, race.bericht()))
+
+
+## Er kwam een woord bij in het filter: kijk ook de bijnamen na. Een naam van de beheerder (naam_vast) blijft staan.
+func _keur_spelers() -> void:
+	var anders := false
+	for id: int in spelers:
+		if not _bekend[id].get("naam_vast", false) and NaamFilter.ongepast(spelers[id]["naam"]):
+			spelers[id]["naam"] = _vrije_naam(ZEILER)
+			_zeg(id, "%s Je heet nu %s." % [NaamFilter.AFGEKEURD_SPELER, spelers[id]["naam"]])
+			anders = true
+	if anders:
+		_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
 
 
 ## Viel iemands wifi weg of liep zijn spel vast, dan staat hij hier nog een minuut in de lijst. Komt hij terug, dan gaat die oude
@@ -424,15 +518,7 @@ func _opdracht(id: int, d: Dictionary) -> void:
 				wereld.reset(id)
 		"race":
 			if race != null and bool(_bekend[id]["beheerder"]):
-				var was := race.afstand
-				race.stel_in(d)
-				if race.afstand != was and race.fase in [NetRace.Fase.WACHT, NetRace.Fase.AFTELLEN]:
-					race.leg_uit(wereld)
-				if d.get("start") == true and race.fase == NetRace.Fase.WACHT:
-					race.leg_uit(wereld)      # wie tijdens het wachten is weggedreven, ligt weer in het startvak
-					race.start()
-				elif d.get("opnieuw") == true:
-					race.leg_uit(wereld)
+				race.opdracht(wereld, d)
 		"rib":
 			if race != null:
 				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Tijdens een wedstrijd vaart iedereen in een vlet."}))
@@ -469,9 +555,10 @@ func _opdracht(id: int, d: Dictionary) -> void:
 		"woord":
 			if bool(_bekend[id]["beheerder"]) and d.get("woord") is String:
 				var goed := NaamFilter.voeg_toe((d["woord"] as String).left(NaamFilter.MAX), NetVletten.pad != "")
-				_zeg(id, "Dat woord mag niet meer in een bootnaam." if goed else "Een woord heeft minstens 3 letters.")
+				_zeg(id, "Dat woord mag niet meer in een naam." if goed else "Een woord heeft minstens 3 letters.")
 				for s: NetServer in _alle_servers():
 					s.wereld.vletten.keur_opnieuw()
+					s._keur_spelers()
 		"avontuur":
 			if not bool(d.get("aan", false)):
 				wereld.laat_avontuur(id)

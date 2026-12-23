@@ -65,7 +65,7 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 | `net_lijn.gd` | Alleen voor tests: vertraging en verlies nabootsen |
 
 - **"Spel openzetten" start hetzelfde programma nog een keer, zonder beeld, als server.** De host is daar gewoon een speler van. De losse server is dus geen nieuw programma, alleen een andere manier van starten.
-- **Poorten:** het spel gebruikt UDP 48780, het zoeken UDP 48777 (bezet: 48778 of 48779), eigen spellen UDP 48781–48788.
+- **Poorten:** het spel gebruikt UDP 48780, het zoeken UDP 48777 (bezet: 48778 of 48779), eigen spellen UDP 48781–48788. De beheerpagina van de losse server gebruikt TCP 48790.
 - **Eigen spellen (kamers):** op de losse server opent een speler via "Samen zeilen" een eigen spel, race of vrij zeilen. Dat gaat over het zoekkanaal (`LELIEVLET-MAAK` + JSON); de server start er een extra `NetServer` voor in hetzelfde programma, op de volgende vrije poort, en zet hem in zijn antwoord op "wie is er?". Spelers thuis hoeven dus niets aan hun router te doen. Eén nieuw spel per adres per 10 s; leeg na een minuut = weg.
 - **Race:** `NetRace` berekent een baan in open water: startlijn 50 m dwars op de wind, loefboei (80–300 m, standaard 120) en ontwijkboei over bakboord, finish over dezelfde lijn. Fasen: klaarliggen in het startvak, aftellen, varen, 25 s uitslag, opnieuw. Per boot een `CourseRunner` (zelfde regels als de parkoersen); fase, baan, voortgang en uitslag gaan als bericht `RACE`. Wie binnen een minuut na het startschot binnenkomt, start nog mee; later kijkt hij toe vanuit het startvak.
 - **Host van een eigen spel:** het antwoord op `LELIEVLET-MAAK` bevat een sleutel. Wie daarmee binnenkomt, is beheerder: hij mag de wind zetten en de opdracht `race` sturen (`afstand`, `aftellen`, `zelf_start`, `start`, `opnieuw`). Is de host weg, dan start de race weer vanzelf.
@@ -74,7 +74,7 @@ De kant-en-klare add-on **netfox** (MIT) regelt voorspellen en terugspoelen. Ons
 - **De vloot:** de server houdt bij wie welke boot heeft (`VLOOT`), dus iedereen ziet dezelfde boten liggen en twee mensen kunnen niet dezelfde nemen (opdracht `wissel`). Kom je binnen, dan ligt je boot meteen vast in een box met de zeilen omlaag. Opdracht `steiger` legt je boot in een vrije box; het antwoord is `LIGPLAATS`. Ga je weg, dan gaat je boot terug naar een box.
 - **`LOS`:** het tweede bericht van elke stand, met de RIB's, de lopers, de botenkar en de Avontuur. Zo blijven beide berichten onder de 1300 bytes.
 - **Avontuur en botenkar:** wie de Avontuur stuurt, rekent hem zelf uit en stuurt de stand (`AVONTUUR`); de server geeft hem door en gebruikt hem als rand om tegen te botsen. De botenkar is van één speler tegelijk.
-- **Persoonlijke vletten:** bij binnenkomst stuurt een speler zijn pas mee (naam, nummer, kleur, schade); de server keurt hem en stuurt nieuwkomers de passen van iedereen (`PAS`), daarna alleen wat verandert (`SCHADE`). De server bepaalt de schade van een botsing, één keer. Opdrachten: `pas`, `stootwillen`, `meld_naam`, `keur_naam_af`, `woord`. Zie [`MIJN-VLET.md`](MIJN-VLET.md).
+- **Persoonlijke vletten:** bij binnenkomst stuurt een speler zijn pas mee (naam, nummer, kleur, schade); de server keurt hem en stuurt nieuwkomers de passen van iedereen (`PAS`), daarna alleen wat verandert (`SCHADE`). De server bepaalt de schade van een botsing, één keer. Opdrachten: `pas`, `stootwillen`, `meld_naam`, `keur_naam_af`, `woord`. De server keurt ook bijnamen (een foute wordt "Zeiler") en namen van eigen spellen. Zie [`MIJN-VLET.md`](MIJN-VLET.md).
 - **Alleen op je eigen scherm:** deuren, en schade aan clubboten.
 - **Thor en sleep:** de server rekent ook de sleepboot Thor (`ThorPhysics`) en de sleeplijnen (`Sleep`). Opdrachten `thor` en `haak` (`aan`: ja/nee). Achter de boten in `STAND` staat de Thor met wie hem stuurt en per lijn de lengte en de kracht. Wie aan een lijn hangt, rekent vooruit met die laatst bekende kracht; hij rekent de stijve lijn niet zelf na, want met vertraging gaat dat trillen. Wie stuurt, voorspelt de Thor in plaats van zijn vlet. Niet bij een race.
 - **Zoeken:** de speler roept "wie is er?" en de server antwoordt. Alleen de host hoeft daardoor iets toe te staan in de firewall.
@@ -97,6 +97,9 @@ Op de downloadpagina staat naast het spel `Lelievlet-Server-Setup.exe`, met uitl
 | `scripts/net/server_updater.gd` | Kijkt elke 10 minuten naar een nieuwe versie, en meteen als een speler met een andere versie aanklopt |
 | `scripts/net/server_beheer.gd` | `-- --serverbeheer`: het beheervenster. Heeft geen beheerdersrechten nodig |
 | `scripts/net/server_map.gd` | De bestanden in `C:\ProgramData\Lelievlet Server` |
+| `scripts/net/beheer_web.gd` | De beheerpagina: kleine webserver, inloggen met de code uit `beheer.json` |
+| `scripts/net/beheer_daden.gd` | Wat de beheerder ziet en kan doen |
+| `data/beheer/` | De pagina zelf (HTML, CSS, JavaScript) |
 
 - **Bijwerken gebeurt pas als er niemand vaart.** Komt er een nieuwe Godot-versie, dan kan dat niet vanzelf en zegt het beheervenster dat je de installer opnieuw moet downloaden.
 - **Gewone gebruikers mogen alleen `server.json` wijzigen.** In `update\` mag alleen de server zelf schrijven, anders kan iemand er een ander programma neerzetten.
@@ -104,7 +107,14 @@ Op de downloadpagina staat naast het spel `Lelievlet-Server-Setup.exe`, met uitl
 - **Proberen zonder installer:** `Lelievlet.exe --headless -- --server --dienst --map=C:/een/map`, en het venster met `-- --serverbeheer --map=C:/een/map`.
 - Gemeten op de laptop van Sasha: zonder spelers 1 tot 8% van één kern en ongeveer 200 MB geheugen, dienst en server samen.
 
-Nog te doen: de wind en de baan van een andere computer af kiezen met een beheerderssleutel. Nu kan het alleen op de server zelf.
+### Beheerpagina
+
+`http://<adres van de server>:48790`, of de knop "Openen" in het beheervenster. De beheerder kan spelers en hun vlet een andere naam geven, berichten sturen, boten verplaatsen, spelers wegsturen of blokkeren, spellen en races openen, aanpassen, starten en sluiten, woorden verbieden en de server uitzetten.
+
+- **Wie mag erbij:** alleen adressen van het eigen netwerk en Tailscale, met een code van 12 tekens. Vijf foute codes = een minuut wachten. Een apparaat blijft 30 dagen ingelogd. De router krijgt deze poort niet door.
+- **Zwakke plek:** het is gewoon http. Wie op dezelfde wifi kan afluisteren, kan de code zien. Iedereen met een account op de servercomputer kan de code lezen.
+- **Een nieuwe daad toevoegen:** in `BeheerDaden._met_spel` of `_met_speler`, een knop in `data/beheer/beheer.js`, en een regel in `tests/test_beheer.gd`.
+- **Alleen in het geheugen** (weg na een herstart): blokkades, gegeven spelersnamen en de lijst met gebeurtenissen. Spellen met "Blijft open" staan in `beheer.json` en komen terug.
 
 ## Wat maakt een wedstrijd eerlijk
 

@@ -445,11 +445,10 @@ func _net_beeld(dt: float) -> void:
 		elif driving and not ik:
 			_los_wiel()
 		driver.visible = wie > 0
-		_naam.text = ""
 		if wie > 0 and net.spelers.has(wie):
 			driver.set_look(Sailor.clean_look(net.spelers[wie].get("look", {})))
-			_naam.text = "" if ik else "Thor: " + str(net.spelers[wie]["naam"])
 		main.net_spel._ververs_lijst()
+	_naam.text = "Thor: " + str(net.spelers[wie]["naam"]) if wie > 0 and wie != net.mijn_id and net.spelers.has(wie) else ""
 	if not driving:
 		NetProtocol.zet_thor(ship, s)
 		ship.pos.y = main.lake.peil(ship.pos.x, ship.pos.z, main.env.sim_time)

@@ -1,6 +1,6 @@
 class_name NaamFilter
 extends RefCounted
-## Mag deze bootnaam? Draait helemaal op de eigen computer: bij het typen, bij het laden, en nog een keer op de server
+## Mag deze bootnaam of bijnaam? Draait helemaal op de eigen computer: bij het typen, bij het laden, en nog een keer op de server
 ## (die vertrouwt de speler niet). De woorden staan in data/naamfilter/*.txt; een serverbeheerder kan er eigen woorden bij
 ## zetten (voeg_toe). Geen filter vangt alles: daarnaast kan een beheerder een naam afkeuren (NetVloot).
 ##
@@ -11,11 +11,15 @@ extends RefCounted
 ##   samenstelling aan het begin of eind van een woord, of in losse stukken ("lu l")
 ##   heel woord    alleen als woord op zichzelf (de grote bronlijsten)
 ##   combinatie    gewone woorden die samen niet kunnen
+## Ernstige woorden en samenstellingen worden ook gezocht met letters die er alleen op lijken (niqqa, fvck, njgger), en lange
+## ernstige woorden ook achterstevoren. Los daarvan: getik zonder betekenis ("asdfgh", "aaaa") is geen naam (onzin).
 
 const MIN := 2
 const MAX := 24
 const NEUTRAAL := "Naamloos"        # wat anderen zien zolang een naam niet mag
 const AFGEKEURD := "Deze bootnaam is niet toegestaan. Kies een andere naam voor je vlet."
+const AFGEKEURD_SPELER := "Deze bijnaam is niet toegestaan. Kies een andere, bijvoorbeeld je voornaam."
+const ONZIN := "Dit lijkt geen echte naam. Kies een naam die je hardop kunt zeggen."
 const MAP := "res://data/naamfilter/"
 const BRON := ["ldnoobw_en", "ldnoobw_nl", "ldnoobw_de", "ldnoobw_fr", "ldnoobw_es", "ldnoobw_it", "ldnoobw_pt", "ldnoobw_da",
 	"ldnoobw_no", "ldnoobw_sv", "ldnoobw_fi", "ldnoobw_pl", "ldnoobw_cs", "ldnoobw_tr", "ldnoobw_hu", "ldnoobw_fil", "profanities_en"]
@@ -30,6 +34,13 @@ const ACCENT := {"àáâãäåāăą": "a", "çćĉċč": "c", "ďđð": "d", "�
 const LIJKT_OP := {"аαɑ": "a", "вβь": "b", "сϲ": "c", "ԁ": "d", "еёєε": "e", "ɡ": "g", "нһη": "h", "іїιӏ": "i", "јϳ": "j", "кκ": "k", "ⅼ": "l",
 	"мμ": "m", "пո": "n", "оοσөо": "o", "рρ": "p", "ԛ": "q", "гя": "r", "ѕ": "s", "тτ": "t", "υцս": "u", "ѵν": "v", "ԝωш": "w", "хχ": "x",
 	"уүγ": "y", "зᴢ": "z"}
+
+## Letters die in een vermomming voor een andere staan: niqqa, fvck. En op de plek van een i: njgger, nlgger.
+const VERMOMD := {"q": "g", "v": "u"}
+const VERMOMDE_I := "jl"
+## Toetsen naast elkaar, en stukjes die kinderen intikken als ze geen naam willen kiezen.
+const GETIK: Array[String] = ["asdf", "sdfg", "dfgh", "fghj", "ghjk", "hjkl", "lkjh", "kjhg", "jhgf", "hgfd", "gfds", "fdsa", "qwer", "zxcv", "xcvb", "cvbn",
+	"vbnm", "wertyu", "rtyu", "tyui", "yuiop", "poiuy", "trewq", "azerty", "asdasd", "sdasda", "dsadsa", "qweqwe", "jkljkl", "fgfgf", "abcabc"]
 
 static var _klaar := false
 static var _teken := {}              # teken -> letters
@@ -55,8 +66,17 @@ static func net(naam: String) -> String:
 
 ## "" als de naam mag, anders wat je tegen de speler zegt. Bij een verboden woord altijd dezelfde zin: nooit welk woord.
 static func oordeel(naam: Variant) -> String:
+	return _oordeel(naam, AFGEKEURD, " '-")
+
+
+## Hetzelfde voor de bijnaam van een speler. Daarin mogen ook een punt en een laag streepje.
+static func oordeel_speler(naam: Variant) -> String:
+	return _oordeel(naam, AFGEKEURD_SPELER, " '-._")
+
+
+static func _oordeel(naam: Variant, afgekeurd: String, tekens: String) -> String:
 	if not naam is String or (naam as String).length() > 200:
-		return AFGEKEURD
+		return afgekeurd
 	var s := net(naam)
 	if s.length() < MIN:
 		return "Een naam heeft minstens %d letters." % MIN
@@ -67,12 +87,33 @@ static func oordeel(naam: Variant) -> String:
 		var c := s[i]
 		if _is_letter(s.unicode_at(i)):
 			letters += 1
-		elif not (c >= "0" and c <= "9" or c in " '-"):
+		elif not (c >= "0" and c <= "9" or c in tekens):
 			# een vermomd woord krijgt de gewone afwijzing, een vergissing krijgt uitleg
-			return AFGEKEURD if ongepast(s) else "Gebruik alleen letters, cijfers, spaties, ' en -."
+			return afgekeurd if ongepast(s) else "Gebruik alleen gewone letters, cijfers en spaties."
 	if letters == 0:
 		return "Er moet minstens één letter in de naam staan."
-	return AFGEKEURD if ongepast(s) else ""
+	if ongepast(s):
+		return afgekeurd
+	return ONZIN if onzin(s) else ""
+
+
+## Getik zonder betekenis: één letter herhaald, toetsen naast elkaar, of een woord zonder één klinker.
+static func onzin(naam: String) -> bool:
+	for w in _stukken(naam, false):
+		if _goed.has(w):
+			continue
+		var enkel := _enkel(w)
+		if enkel.length() == 1 and w.length() >= 3 and not enkel.is_valid_int():
+			return true
+		for g in GETIK:
+			if w.contains(g):
+				return true
+		var zonder := 0      # medeklinkers op rij
+		for c in enkel:
+			zonder = 0 if c in "aeiouy" or c.is_valid_int() else zonder + 1
+			if zonder >= 7 and not w.contains("sch") or zonder == enkel.length() and (zonder >= 5 or w.length() >= 7):
+				return true
+	return false
 
 
 static func mag(naam: Variant) -> bool:
@@ -103,7 +144,22 @@ static func ongepast(naam: String) -> bool:
 	for woorden: PackedStringArray in _lezingen(naam):
 		if _lees(woorden):
 			return true
+		for als_i: bool in [false, true]:      # j en l zijn te gewoon om ze ook in de korte woorden als i te lezen
+			var v := _vermomd(woorden, als_i)
+			if v != woorden and _zoek_overal(v, not als_i):
+				return true
 	return false
+
+
+static func _vermomd(woorden: PackedStringArray, als_i: bool) -> PackedStringArray:
+	var uit := PackedStringArray()
+	for w in woorden:
+		var u := ""
+		for i in w.length():
+			var naast_i := i > 0 and w[i - 1] == "i" or i + 1 < w.length() and w[i + 1] == "i"      # ij, li: gewoon Nederlands
+			u += "i" if als_i and w[i] in VERMOMDE_I and not naast_i else VERMOMD.get(w[i], w[i])
+		uit.append(w if _toegestaan(w) else u)
+	return uit
 
 
 # ------------------------------------------------------------------ lezen
@@ -190,6 +246,11 @@ static func _lees(w: PackedStringArray) -> bool:
 					return true
 			elif (kort or j - i == w.size() - 1 or _heel.get(s, 0) == 2) and _heel_woord(s):
 				return true
+	return _zoek_overal(w) or _combinatie(w)
+
+
+## De ernstige woorden en de samenstellingen, waar ze ook in de naam staan.
+static func _zoek_overal(w: PackedStringArray, samen := true) -> bool:
 	for klank: bool in [false, true]:
 		var t := ""
 		var begin := PackedInt32Array()      # per letter: begint hier een woord (index), anders -1
@@ -203,9 +264,9 @@ static func _lees(w: PackedStringArray) -> bool:
 				lang.append(q.length() - i)
 				ok.append(g)
 			t += q
-		if _zoek(t, begin, lang, ok, _ernstig, klank, true) or not klank and _zoek(t, begin, lang, ok, _samen, false, false):
+		if _zoek(t, begin, lang, ok, _ernstig, klank, true) or samen and not klank and _zoek(t, begin, lang, ok, _samen, false, false):
 			return true
-	return _combinatie(w)
+	return false
 
 
 ## Zoek de woorden van lijst in t. Elke letter van een woord mag in de naam vaker achter elkaar staan (kuuut).
@@ -358,6 +419,8 @@ static func _zet_ernstig(w: String, tik: bool) -> void:
 	_plat[_enkel(w)] = true
 	if tik:
 		_tik.append(w)
+	if w.length() >= 5 and not _heel.has(w.reverse()):
+		_heel[w.reverse()] = 1
 
 
 ## [tabel, tabel op klank, lengte, lengte op klank]: per letter op welke plaatsen hij in het woord staat (bits).
@@ -402,3 +465,26 @@ static func voeg_toe(woord: String, bewaren := true) -> bool:
 		if f != null:
 			f.store_string(oud + w + "\n")
 	return true
+
+
+## De eigen woorden van de beheerder van deze server.
+static func eigen_woorden() -> Array[String]:
+	var uit: Array[String] = []
+	for r in _regels(EXTRA):
+		uit.append(r[0])
+	return uit
+
+
+## Een eigen woord mag toch weer. Daarna laadt het filter alles opnieuw.
+static func haal_weg(woord: String) -> void:
+	var over := eigen_woorden().filter(func(w: String) -> bool: return w != woord)
+	var f := FileAccess.open(EXTRA, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string("# Eigen woorden van de beheerder van deze server, één per regel.\n" + "".join(over.map(func(w: String) -> String: return w + "\n")))
+	f.close()
+	_slot.lock()
+	for l: Variant in [_ernstig, _samen, _tik, _combi, _goed_begin, _heel, _plat, _goed]:
+		l.clear()
+	_klaar = false
+	_slot.unlock()

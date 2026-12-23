@@ -80,6 +80,7 @@ func _ready() -> void:
 var map: ServerMap
 var updater: ServerUpdater
 var router: ServerRouter
+var web: BeheerWeb
 var _inst := {}
 var _draait := false
 var _fout := ""
@@ -98,6 +99,9 @@ func _begin_los() -> void:
 	server.andere_versie.connect(updater.kijk_snel)
 	router = ServerRouter.new()
 	add_child(router)
+	web = BeheerWeb.new()
+	add_child(web)
+	web.setup(server, map)
 
 
 func _process(dt: float) -> void:
@@ -137,8 +141,10 @@ func _volg_instellingen() -> void:
 		var i := n.duplicate()
 		i["wind_van"] = deg_to_rad(float(n["wind_van"]))
 		i["los"] = true
-		i["kamers"] = NetProtocol.KAMERS   # spelers mogen hier eigen spellen openen (race of vrij zeilen)
+		i["kamers"] = NetProtocol.KAMERS if n["eigen_spellen"] else 0   # spelers mogen hier eigen spellen openen (race of vrij zeilen)
 		_draait = server.start(i) == OK
+		if _draait:
+			web.daden.open_vaste_spellen()
 		var f := "" if _draait else "UDP-poort %d is bezet. Draait er al een server op deze computer?" % n["poort"]
 		if f != _fout or _draait:
 			map.log_regel("Server staat aan op UDP-poort %d, versie %s" % [n["poort"], NetProtocol.spelversie()] if _draait else f)
@@ -146,6 +152,7 @@ func _volg_instellingen() -> void:
 	elif _draait:
 		server.inst["naam"] = n["naam"]
 		server.inst["max"] = n["max"]
+		server.inst["kamers"] = NetProtocol.KAMERS if n["eigen_spellen"] else 0
 		if n["wind"] != _inst["wind"] or n["wind_van"] != _inst["wind_van"]:
 			server.zet_wind(n["wind"], deg_to_rad(float(n["wind_van"])))
 	if not n["aan"]:
@@ -163,4 +170,4 @@ func _schrijf_status() -> void:
 		"spelers": server.spelers.values().map(func(p: Dictionary) -> String: return p["naam"]) if _draait else [], "max": _inst["max"],
 		"kamers": server.kamers.values().map(func(k: NetServer) -> String: return "%s (%s, %d)" % [k.inst["naam"], k.inst["soort"], k.spelers.size()]) if _draait else [],
 		"adressen": NetProtocol.eigen_adressen(), "tailscale": NetProtocol.tailscale_adres(), "versie": Launcher.version_text(), "update": updater.tekst,
-		"internet": router.adres, "router": router.tekst})
+		"internet": router.adres, "router": router.tekst, "beheer": web.poort})
