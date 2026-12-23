@@ -12,6 +12,7 @@ var lake: LakeData
 var tm: TerreinMaterialen
 var _naar_site: Transform3D      # wereld -> site-assen
 var _boot_mat: ShaderMaterial
+var _drijft: Array = []           # [MultiMesh, nummer, stand in de wereld, lengte, breedte] van elke boot in het water
 
 
 func build(havens_in: Havens, lake_in: LakeData, site: MaasgroepSite, tm_in: TerreinMaterialen) -> void:
@@ -174,6 +175,16 @@ static func losse_boot(soort: String, lengte: float, romp: Color, doek: Color) -
 	return mi
 
 
+## De boten in de jachthavens schommelen mee met langsvarende boten.
+func meld_deining(d: BootDeining) -> void:
+	for i in _drijft.size():
+		var mm: MultiMesh = _drijft[i][0]
+		var nr: int = _drijft[i][1]
+		var xf: Transform3D = _drijft[i][2]
+		d.meld_vast("haven%d" % i, xf, _drijft[i][3], _drijft[i][4], func(hoog: float, kantel: Basis) -> void:
+			mm.set_instance_transform(nr, _naar_site * Transform3D(xf.basis * kantel, xf.origin + Vector3(0.0, hoog, 0.0))))
+
+
 func _boten() -> void:
 	_boot_mat = _lak()
 	var per := {}
@@ -193,7 +204,7 @@ func _boten() -> void:
 		var k := [b["soort"], _vak(p)]
 		if not per.has(k):
 			per[k] = []
-		per[k].append([Transform3D(Basis(Vector3.UP, float(b["yaw"])).scaled(Vector3.ONE * maat), Vector3(p.x, y, p.y)), b["romp"], Color(b["doek"], fase)])
+		per[k].append([Transform3D(Basis(Vector3.UP, float(b["yaw"])).scaled(Vector3.ONE * maat), Vector3(p.x, y, p.y)), b["romp"], Color(b["doek"], fase), b])
 	var meshes := {}
 	for k: Array in per:
 		if not meshes.has(k[0]):
@@ -208,6 +219,9 @@ func _boten() -> void:
 		for i in lijst.size():
 			mm.set_instance_transform(i, _naar_site * (lijst[i][0] as Transform3D))
 			_kleuren(mm, i, lijst[i][1], lijst[i][2])
+			var b: Dictionary = lijst[i][3]
+			if b["wal"] == 0:
+				_drijft.append([mm, i, lijst[i][0], float(b["lengte"]), float(b["breed"])])
 		_multi(mm, _boot_mat)
 	var bm := MultiMesh.new()
 	bm.transform_format = MultiMesh.TRANSFORM_3D

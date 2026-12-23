@@ -396,8 +396,10 @@ func _golven_eigen(phys: BoatPhysics, thor: ThorPhysics, rib: RibPhysics) -> voi
 	if tik % GolfSporen.DRUK_ELKE != 0:
 		return
 	if _op_rib:
+		golven.druk_rib("ik", tik, RibPhysics.bronnen_uit(rib.get_transform(), rib.drukken()), rib.pos, rib.vel, rib.forward())      # voor BootDeining
 		golven.voel_rib("ik", tik, rib)
 	elif _op_thor:
+		golven.druk_thor("ik", tik, thor)
 		golven.voel_thor("ik", tik, thor)
 	elif not droog:
 		var v := phys.get_world_velocity()
