@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): e07fb39 2026-12-23 Mensen lopen, rennen en zwemmen met echte bewegingen (#88)
+# Van het vletspel (main): f88f1a0 2026-12-23 Waterlijn op het roer loopt recht door (#87)
 assets/personen/LICENTIES.md
 assets/personen/joe/Image_0.png
 assets/personen/joe/Image_0.png.import
