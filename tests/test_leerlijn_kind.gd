@@ -54,7 +54,7 @@ func _vaar(l: Dictionary) -> void:
 			coach.reset()
 		loop.hulp.voor(inp)
 		loop.stand.lees(phys, env, loop.veld, inp)
-		var zin := coach.stap(loop.opdracht(), loop.stand, loop.hulp, loop.tot_steiger(), int(l["tips"]), DT)
+		var zin: String = coach.stap(loop.opdracht(), loop.stand, loop.hulp, loop.tot_steiger(), int(l["tips"]), DT)
 		denk -= DT
 		if denk <= 0.0:
 			denk = REACTIE
@@ -73,6 +73,6 @@ func _vaar(l: Dictionary) -> void:
 		env.sim_time += DT
 		t += DT
 		loop.stap(phys, env, inp, DT)
-	var ok := loop.af and (loop.geslaagd() or not l.get("examen", false))
+	var ok: bool = loop.af and (loop.geslaagd() or not l.get("examen", false))
 	print("  [%s] %s %s: %s in %.0f s, gemiddeld %.1f, %d keer opnieuw" % ["PASS" if ok else "FAIL", l["id"], l["titel"], "gehaald" if ok else "NIET gehaald", t, loop.gemiddeld(), opnieuw])
 	_fout += 0 if ok else 1

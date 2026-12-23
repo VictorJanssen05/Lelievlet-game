@@ -28,8 +28,8 @@ test_wardrobe             3
 test_rib_golven           2
 test_woeste_golven        1
 test_vlm_force_decomposition 1
-test_leerlijn_wsa1 420
-test_leerlijn_wsa2 450
-test_leerlijn_wsa3 500
-test_leerlijn_wsa4 600
-test_leerlijn_kind 450
+test_leerlijn_wsa1 190
+test_leerlijn_wsa2 240
+test_leerlijn_wsa3 205
+test_leerlijn_wsa4 240
+test_leerlijn_kind 250
