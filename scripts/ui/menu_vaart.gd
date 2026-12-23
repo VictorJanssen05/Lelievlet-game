@@ -1,10 +1,15 @@
 extends Node3D
 ## Eigen vaart op de plas. Geen spelerinvoer, multiplayer, HUD of opgeslagen spelstatus.
 const Daylight := preload("res://scripts/render/daylight.gd")
-const COURSE := deg_to_rad(108.0)
 const STEP := 1.0 / 60.0
-const START := Vector3(-175, 0, -75)
-const LEG := 375.0
+## De vaart in het menu: aan de noordkant van de plas, met de skyline van Rotterdam links achter de boot.
+## koers en camera zijn kompasrichtingen (graden), camera is vanaf de boot gezien. draai schuift de boot naar rechts in beeld.
+const VAART := {"koers": 88.0, "start": Vector3(-200, 0, -432), "lengte": 320.0,
+	"camera": 43.0, "draai": 7.0, "beeldhoek": 24.0, "afstand": 22.0, "mik": 3.3, "oog": 2.2}
+## Vaste vaart waarmee het menu de computer meet. Niet veranderen: Hardware.ZWAARTE is op dit beeld geijkt.
+const MEETVAART := {"koers": 108.0, "start": Vector3(-175, 0, -75), "lengte": 375.0,
+	"camera": 54.0, "draai": 0.0, "beeldhoek": 42.0, "afstand": 11.7, "mik": 2.74, "oog": 1.19}
+var _vaart: Dictionary = VAART
 var env := EnvState.new()
 var lake := LakeData.new()
 var phys := BoatPhysics.new()
@@ -31,7 +36,6 @@ func bouw(laden: Laadscherm) -> void:
 	add_child(sun)
 	add_child(water)
 	camera.far = 12000
-	camera.fov = 42
 	camera.current = true
 	var scene := Environment.new()
 	var sky := ShaderMaterial.new()
@@ -46,7 +50,7 @@ func bouw(laden: Laadscherm) -> void:
 	scene.tonemap_exposure = 0.92
 	scene.fog_enabled = true
 	# Houd het tegenlicht op het water en laat de skyline door de luchtlaag heen zichtbaar.
-	scene.fog_density = 0.00012
+	scene.fog_density = 0.00012 * float(Grafisch.wil("nevel"))      # standaard geen nevel, net als in het spel
 	scene.fog_light_energy = 0.46
 	scene.fog_sun_scatter = 0.012
 	scene.adjustment_enabled = true
@@ -55,7 +59,7 @@ func bouw(laden: Laadscherm) -> void:
 	scene.fog_sky_affect = 0.0
 	get_viewport().world_3d.environment = scene
 	sun.shadow_enabled = bool(Grafisch.wil("schaduwen"))
-	sun.directional_shadow_max_distance = 30
+	sun.directional_shadow_max_distance = 40
 	light = Daylight.new(scene, sun)
 	light.golden_menu = true
 	var dir := Daylight.light_direction(1)
@@ -65,11 +69,10 @@ func bouw(laden: Laadscherm) -> void:
 	await Laadscherm.adem()
 	phys.load_config("res://data/vlet_physics.json")
 	phys.init_geometry(model)
-	phys.reset_state(START.x, START.z, COURSE)
-	phys.u = 2.45
+	_naar_start()
 	await laden.stap(2, 10, "Kralingse Plas inladen")
 	lake.load_from_file("res://data/plas.json")
-	env.wind_base_from = COURSE + deg_to_rad(54)
+	env.wind_base_from = _wind()
 	env.wind_from = env.wind_base_from
 	env.amp_scale_cb = lake.amp_scale
 	env.shelter_cb = lake.shelter_at
@@ -97,6 +100,29 @@ func bouw(laden: Laadscherm) -> void:
 	add_child(_shore)
 	await Laadscherm.adem()
 	await _shore.build_all(env, lake, builder, true, laden.stap.bind(6, 10, "Bomen en gebouwen plaatsen"))
+
+
+func _wind() -> float:
+	return deg_to_rad(float(_vaart["koers"]) + 54.0)
+
+
+func _naar_start() -> void:
+	var s: Vector3 = _vaart["start"]
+	phys.reset_state(s.x, s.z, deg_to_rad(_vaart["koers"]))
+	phys.u = 2.45
+	camera.fov = _vaart["beeldhoek"]
+
+
+## Tijdens het meten van de computer altijd dezelfde vaart, los van hoe het menu eruitziet.
+func meetvaart(ja: bool) -> void:
+	_vaart = MEETVAART if ja else VAART
+	water.clear_wake()
+	_naar_start()
+	env.wind_base_from = _wind()
+	env.wind_from = env.wind_base_from
+	lake.rebuild_fetch(env.wind_base_from)
+	env.rebuild_waves()
+	water.sync_wave_uniforms()
 
 
 # ------------------------------------------------------------------ Mijn Vlet: dezelfde boot, stil aan de steiger
@@ -127,8 +153,7 @@ func aan_steiger(ja: bool) -> void:
 	if not ja:
 		env.wind_base_from = _wind_was[0]
 		env.wind_speed = _wind_was[1]
-		phys.reset_state(START.x, START.z, COURSE)
-		phys.u = 2.45
+		_naar_start()
 	else:
 		if not _haven_klaar:
 			_haven_klaar = true
@@ -136,6 +161,7 @@ func aan_steiger(ja: bool) -> void:
 			_shore.site_builder.details.zonder_lijnen()
 		var b: Dictionary = _shore.site.vloot_berth(Vloot.gekozen())
 		_plek = VlootHaven.plek_box(_shore.site, b)
+		camera.fov = 42
 		_wind_was = [env.wind_base_from, env.wind_speed]
 		env.wind_base_from = float(_plek["hdg"]) + 0.10      # kop in de wind: de zeilen killen zachtjes
 		env.wind_speed = 2.6
@@ -243,32 +269,36 @@ func advance(dt: float) -> void:
 	if ligt:
 		_lig(dt)
 		return
+	var koers := deg_to_rad(_vaart["koers"])
+	var start: Vector3 = _vaart["start"]
+	var lengte: float = _vaart["lengte"]
 	# De schipper houdt koers. De bestaande solver verzorgt zeildruk, helling en beweging.
 	for i in roundi(dt / STEP):
-		phys.yaw = PI * 0.5 - COURSE
+		phys.yaw = PI * 0.5 - koers
 		phys.r = 0.0
 		phys.step(trim, env, lake, STEP)
 		env.sim_time += STEP
-	if phys.pos.x - START.x >= LEG or lake.land_sdf(phys.pos.x, phys.pos.z) > -25.0:
-		phys.pos.x = START.x
-		phys.pos.z = START.z
+	if phys.pos.x - start.x >= lengte or lake.land_sdf(phys.pos.x, phys.pos.z) > -25.0:
+		phys.pos.x = start.x
+		phys.pos.z = start.z
 		water.clear_wake()
 	var t := env.sim_time
-	opacity = smoothstep(0.0, 2.5, LEG - (phys.pos.x - START.x))
+	opacity = smoothstep(0.0, 2.5, lengte - (phys.pos.x - start.x))
 	if t > 2.0:
-		opacity *= smoothstep(0.0, 2.5, phys.pos.x - START.x)
+		opacity *= smoothstep(0.0, 2.5, phys.pos.x - start.x)
 	boat.group.transform = phys.get_boat_transform()
 	light.update(dt, env, water, 1)
 	builder.set_sun_direction(light.direction)
 	builder.pose_boat_fsi(boat.parts, phys, t, false, false)
 	sun.look_at_from_position(phys.pos + light.direction * 40, phys.pos, Vector3.UP)
 	# De camera vaart aan lij mee, schuin voor de boeg. De boeg wijst naar schermlinks.
-	var a := deg_to_rad(54.0 + 3.0 * sin(t * 0.115))
+	var a := deg_to_rad(float(_vaart["camera"]) + 3.0 * sin(t * 0.115))
 	var aspect := get_viewport().get_visible_rect().size.aspect()
-	var distance := (11.7 + 0.45 * cos(t * 0.17)) * maxf(1.0, 0.94 / aspect)
-	var target := Vector3(phys.pos.x, 2.74, phys.pos.z)
-	var eye := target + Vector3(sin(a)*distance, -1.55 + 0.24*sin(t*0.3), -cos(a)*distance)
+	var distance := (float(_vaart["afstand"]) + 0.45 * cos(t * 0.17)) * maxf(1.0, 0.94 / aspect)
+	var target := Vector3(phys.pos.x, _vaart["mik"], phys.pos.z)
+	var eye := target + Vector3(sin(a)*distance, float(_vaart["oog"]) - float(_vaart["mik"]) + 0.24*sin(t*0.3), -cos(a)*distance)
 	camera.look_at_from_position(eye, target + phys.get_forward_xz()*0.32, Vector3.UP)
+	camera.rotate_y(deg_to_rad(_vaart["draai"]))
 	var bow := phys.get_forward_xz()
 	water.update_water(eye, phys.pos, Vector2(bow.x, bow.z), phys.u, phys.vy, absf(phys.p_roll)+absf(phys.q_pitch), dt, camera)
 	var bw := water.boat_waves
