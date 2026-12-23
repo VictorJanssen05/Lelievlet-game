@@ -4,14 +4,14 @@ Dit is de survivalgame in de Biesbosch: een ander spel dan het vletspel op `main
 
 ## Begin van een sessie
 
-1. Lees `STAPPENPLAN.md`: wie doet wat, en welke stap is aan de beurt. Is iemand al met jouw spoor bezig, zeg dat dan eerst.
+1. Lees `MAANDPLAN.md` (welke week, wat zit er wel en niet in) en `STAPPENPLAN.md` (wie doet wat, en welke stap is aan de beurt). Is niet duidelijk of je account 1 (Unreal) of account 2 (regels) bent, vraag het dan. Is iemand al met jouw spoor bezig, zeg dat dan eerst.
 2. Lees alleen de hoofdstukken die bij je stap horen: `GEVECHT.md` voor spoor A, `PRESTATIES.md` en hoofdstuk 4, 14.3 en 15 van `SURVIVALPLAN.md` voor spoor B, hoofdstuk 14.2 voor spoor C.
 3. Kijk met `git log -n 10 --oneline` wat er net veranderd is.
 4. Eén stap per sessie. Zet de naam van de gebruiker in de tabel bovenaan `STAPPENPLAN.md`.
 
 ## Wat van wie is
 
-- **Van ons:** de vier plannen, `tools/`, `kern/`, `vletspel/project.godot` en `vletspel/tests/`.
+- **Van ons:** de vijf plannen, `tools/`, `kern/`, `vletspel/project.godot` en `vletspel/tests/`.
 - **Van het vletspel:** alle andere bestanden in `vletspel/` (de lijst staat in `tools/overgenomen.txt`). **Verander die hier nooit**: de volgende overname schrijft eroverheen. Moet er iets aan een boot of de physics anders, doe dat op `main`, volgens de regels daar.
 - Lees de bestanden in `vletspel/` alleen als je aan spoor C werkt. Het zijn er ruim 200.
 - Voeg `main` en `survival` nooit samen, in geen van beide richtingen. Ze delen geen geschiedenis.
@@ -44,7 +44,9 @@ Heb je meer uit het vletspel nodig, zet het dan in `tools/onderdelen.txt`. Wat h
 - De server beslist over schade, buit, bouwen en wezens. Pareren en ontwijken telt zoals de speler het op zijn eigen scherm zag, met een controle.
 - Geen vaardigheid of voorwerp verandert de vaarphysics. Gewicht, water in de boot en een duw van buiten mogen wel.
 - Verander je een getal in `GEVECHT.md`, verander het dan ook in `tools/reken_gevecht.py` en draai dat script.
-- Low moet 30 fps halen op een laptop met Intel-graphics, max 60 fps op een nieuwe pc. Blijf binnen het budget in `PRESTATIES.md`, hoofdstuk 3, en maak bij elk model meteen de lichte versie.
+- Bouw niets wat in `MAANDPLAN.md`, hoofdstuk 2, onder "Komt later" staat, tenzij de gebruiker erom vraagt.
+- Spelregels (schade, rugzak, recepten, bouwen, honger, getij) horen in `kern/`, in gewone C++ met tests. In Unreal komt alleen de laag eromheen.
+- Ontwerp het uiterlijk op middel (60 fps op een GTX 1660 Super of RTX 2060), zonder Lumen. Low moet 30 fps halen op een laptop met Intel-graphics, max 60 fps op een nieuwe pc. Blijf binnen het budget in `PRESTATIES.md`, hoofdstuk 3, en maak bij elk model meteen de lichte versie.
 - Zoek eerst of iets al bestaat voordat je het maakt. De bronnen staan in `SURVIVALPLAN.md`, hoofdstuk 15.
 - **Deze repo is openbaar.** Hier mag alleen eigen werk en materiaal met CC0, CC BY of MIT in. Niets van Fab, Megascans, Paragon, MetaHuman of Mixamo.
 

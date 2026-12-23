@@ -1,8 +1,10 @@
 # Stappenplan: met 2 of 3 mensen tegelijk
 
-*Versie 2, 23 december 2026. Hoort bij [GEVECHT.md](GEVECHT.md), [PRESTATIES.md](PRESTATIES.md) en [SURVIVALPLAN.md](SURVIVALPLAN.md).*
+*Versie 3, 23 december 2026. Hoort bij [MAANDPLAN.md](MAANDPLAN.md), [GEVECHT.md](GEVECHT.md), [PRESTATIES.md](PRESTATIES.md) en [SURVIVALPLAN.md](SURVIVALPLAN.md).*
 
 Er zijn drie sporen die los van elkaar kunnen beginnen. Ieder kiest er één en werkt in zijn eigen mappen, zodat je elkaar niet in de weg zit. Op vier momenten komt alles samen.
+
+**Werken jullie met twee Claude-accounts en één maand?** Dan bepaalt [MAANDPLAN.md](MAANDPLAN.md) de volgorde, wie wat doet en wat er niet in komt. Dit bestand blijft de lijst met stappen.
 
 ## Wie doet nu wat
 
@@ -26,7 +28,7 @@ Zet je naam erbij als je begint en haal hem weg als je klaar bent. Dit is de eer
 
 **Met z'n drieën:** ieder een spoor.
 
-**Met z'n tweeën:** de een doet A, de ander B. Spoor C laat je aan Claude, want het eerste deel is gewone code met tests en heeft geen Unreal nodig. Dat kan ik vanuit dit project doen.
+**Met z'n tweeën:** verdeel per pc in plaats van per spoor. De een werkt in Unreal, de ander maakt alle regels en de vaarphysics als gewone code. Zie [MAANDPLAN.md](MAANDPLAN.md#3-wie-doet-wat).
 
 **Casper** heeft een laptop zonder losse videokaart. Bouwen in Unreal gaat daar niet prettig op. Spoor C past dan het best, met Claude, en hij beslist over het vechtgevoel en meet low. A en B zijn voor wie een goede videokaart heeft.
 
@@ -83,13 +85,13 @@ De Verdronkene komt hier vóór de Slijker, omdat hij een mens is. Daarvoor best
 | Stap | Wat | Klaar als | Nodig |
 |---|---|---|---|
 | [ ] **B1** | **Kaartgegevens ophalen.** Hoogte (AHN), bodem van de rivieren (Rijkswaterstaat) en oevers (BGT). Alles is open data. Claude schrijft het script | Er één hoogtekaart is van een stuk echte Biesbosch van 600 bij 600 meter | Alleen internet |
-| [ ] **B2** | **Sfeerbeeld.** Eén hoekje van 50 bij 50 meter, zo mooi mogelijk: wilgen, riet, modder, mist, avondlicht | Casper zegt: zo moet het hele spel eruitzien. Er is ook een versie voor low, binnen het budget | P1 |
+| [ ] **B2** | **Sfeerbeeld.** Eén hoekje van 50 bij 50 meter, zo mooi mogelijk **op middel**: wilgen, riet, modder, mist, avondlicht. Met de kleine doos spullen en twee lichtstemmingen uit [PRESTATIES.md](PRESTATIES.md#5-mooi-en-toch-licht) | Casper zegt: zo moet het hele spel eruitzien. Er is ook een versie voor low, en allebei blijven binnen het budget | P1 |
 | [ ] **B3** | **De kreek.** De hoogtekaart in Unreal, met modder, gras en slik op de goede plek | Je er doorheen kunt lopen met het figuur van spoor A | B1, P1 |
-| [ ] **B4** | **Bos en riet vanzelf laten groeien** met de PCG-gereedschappen van Unreal. Op basis van hoogte en afstand tot het water | Een ander stuk kaart in een minuut begroeid is | B2, B3 |
+| [ ] **B4** | **Bos en riet vanzelf laten groeien** met een eigen script, op basis van hoogte en afstand tot het water. De PCG-gereedschappen van Unreal zijn het alternatief, maar die kreeg Claude in een test niet zelf ingericht | Een ander stuk kaart in een minuut begroeid is | B2, B3 |
 | [ ] **B5** | **Water met eb en vloed** | De slikken droogvallen en onderlopen | B3 |
 | | **⏸ Samenkomst 2: vechten in de kreek.** A7 en B3 in dezelfde kaart | | |
 | [ ] **B6** | **Dag, nacht en weer** | Een dag van 48 minuten rond gaat, met mist | B2 |
-| [ ] **B7** | **De hele kreek binnen budget** op Caspers laptop en op de snelste pc | Low haalt 30 fps op de laptop en max 60 fps op de snelste pc | B4, B5 |
+| [ ] **B7** | **De hele kreek binnen budget** op Caspers laptop, op een gewone game-pc en op de snelste pc | Low haalt 30 fps op de laptop, middel 60 fps op de gewone game-pc en max 60 fps op de snelste pc | B4, B5 |
 | [ ] **B8** | **Eerste plek: de griendkeet** | Je naar binnen kunt en er brandt een kachel | B4 |
 | [ ] **B9** | **De hele kaart** van 2,4 bij 2,4 km, samengeperst uit echte stukken | Je de Vischplaat en de Spieringsluis herkent | B7 |
 
@@ -147,7 +149,7 @@ Bijna nooit, als je deze volgorde aanhoudt:
 7. **Haal eerst de nieuwste versie op** voordat je Unreal opent, niet terwijl het openstaat.
 8. **Verplaats of hernoem niets van een ander.** Unreal laat dan verwijzingen achter die stil kapotgaan.
 9. **Pas nooit iets aan in `Content/Extern`.** Maak in je eigen map een variant.
-10. **Alles krijgt meteen een versie voor low**, en bij elke samenkomst meten we op Caspers laptop.
+10. **Alles is eerst goed op middel en krijgt meteen een versie voor low.** Bij elke samenkomst meten we op Caspers laptop.
 
 ### Mappen
 
@@ -166,9 +168,9 @@ biesbosch-survival/            besloten repo, het Unreal-project
   EXTERN.md                    lijst: wat, waarvandaan, licentie, wie heeft het erin gezet
 
 lelievlet-game, branch survival     openbaar, hier ben je nu
-  GEVECHT.md  PRESTATIES.md  STAPPENPLAN.md  SURVIVALPLAN.md
+  GEVECHT.md  MAANDPLAN.md  PRESTATIES.md  STAPPENPLAN.md  SURVIVALPLAN.md
   vletspel/                    de boten uit het vletspel, vanzelf bijgewerkt
-  kern/                        de physics-kern in C++ (vanaf C2)
+  kern/                        vaarphysics en spelregels in C++ (vanaf C2)
   tools/
 ```
 
@@ -207,8 +209,8 @@ Dit is om te **bouwen**, niet om te spelen. Een laptop met een RTX 4060 kan meed
 
 ## Volgende stap
 
-1. Casper leest [GEVECHT.md](GEVECHT.md) en beantwoordt de acht vragen.
-2. Jullie spreken af wie welk spoor doet en vullen de tabel bovenaan in.
+1. Casper kijkt of de lijst in [MAANDPLAN.md](MAANDPLAN.md#2-wat-er-na-een-maand-is) klopt: zit het belangrijkste erin?
+2. Jullie spreken af wie account 1 en account 2 neemt en vullen de tabel bovenaan in.
 3. Ik begin met C1, zodra jij dat zegt.
 
 **Bronnen:** [Unreal MCP](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor), [systeemeisen van Unreal](https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine), [Git LFS bij GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), [sloten in Git LFS](https://github.com/git-lfs/git-lfs/wiki/File-Locking), [Git-plugin voor Unreal](https://www.github.com/ProjectBorealis/UEGitPlugin), [licenties op Fab](https://dev.epicgames.com/documentation/fab/licenses-and-pricing-in-fab).

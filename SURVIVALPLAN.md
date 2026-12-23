@@ -7,8 +7,9 @@ Dit is het plan voor een tweede game, los van het vletspel. Je overleeft met je 
 | Bestand | Wat erin staat | Hoe ver |
 |---|---|---|
 | **[GEVECHT.md](GEVECHT.md)** | Zwaardvechten, boog, vijanden, skilltree | Uitgewerkt. **Hier wil ik als eerste jouw mening over** |
+| **[MAANDPLAN.md](MAANDPLAN.md)** | Wat er in één maand af kan met twee Claude-accounts | Uitgewerkt per week |
 | **[STAPPENPLAN.md](STAPPENPLAN.md)** | Wie wat bouwt, met 2 of 3 mensen tegelijk | Uitgewerkt tot en met de eerste speelavond |
-| **[PRESTATIES.md](PRESTATIES.md)** | Van Caspers laptop op low tot een topcomputer op max | Uitgewerkt. De laptopproef beslist of het klopt |
+| **[PRESTATIES.md](PRESTATIES.md)** | Van Caspers laptop op low tot een topcomputer op max | Uitgewerkt, met een hoofdstuk over mooi en toch licht. De laptopproef beslist of het klopt |
 | **Dit bestand** | De rest van het spel | Schets. Dit werken we uit als het vechten goed voelt |
 
 Alles hieronder is een voorstel. Getallen met *(begin)* erachter zijn beginwaarden om mee te gaan spelen, geen metingen. De vragen aan jou staan in [hoofdstuk 17](#17-brainstormvragen-voor-casper).
@@ -376,9 +377,10 @@ We gebruiken **Unreal Engine 5.9**, de nieuwste versie. Voor ons is hij gratis: 
 
 | Onderdeel van Unreal | Waarvoor wij het gebruiken |
 |---|---|
-| **Lumen** | Licht dat vanzelf weerkaatst: avondzon door de wilgen, een lantaarn in de mist |
-| **Nanite** | Bomen, stenen en bakstenen met heel veel detail zonder dat het traag wordt |
-| **PCG** | Bos en riet vanzelf laten groeien volgens regels |
+| **Lumen** | Licht dat vanzelf weerkaatst: avondzon door de wilgen, een lantaarn in de mist. **Een extraatje voor hoog en max.** Op middel en low werken we met vaste lichtstemmingen |
+| **Nanite** | Bomen, stenen en bakstenen met heel veel detail. Op hoog en max. De laptopproef beslist of het ook op middel en low kan |
+| **Impostor Baker** | Verre bomen als plaatje dat van alle kanten klopt |
+| **PCG** | Bos en riet vanzelf laten groeien volgens regels. In de eerste maand doet een eigen script dit |
 | **Gameplay Ability System** | Vaardigheden, uithouding en schade, ook als je samen speelt |
 | **StateTree** | Gedrag van dieren en monsters |
 | **MetaHuman** | Realistische mensen voor spelers en NPC's |
@@ -427,7 +429,7 @@ De richting is altijd van het vletspel naar de survivalgame, nooit terug. **Iets
 
 **Daarom doen we eerst de laptopproef (P1) en maken we daarna één hoekje van 50 bij 50 meter zo mooi mogelijk** (stap B2). Dan zien we het verschil met eigen ogen, voordat we de hele kaart maken.
 
-**De tabel gaat over hoog en max.** Low moet op Caspers laptop draaien en ziet er eenvoudiger uit: geen weerkaatst licht, minder sprieten en bomen die verderop een plaatje zijn. Dat bepaalt ook hoe we bouwen. Alles krijgt vanaf het begin een lichte versie. De uitwerking staat in [PRESTATIES.md](PRESTATIES.md).
+**We ontwerpen het uiterlijk op middel**, voor een gewone game-pc van een paar jaar oud. De sfeer komt uit licht, mist en kleur, en die zijn op elke stand hetzelfde. Hoog en max krijgen weerkaatst licht en meer detail erbij. Low, voor Caspers laptop, krijgt minder sprieten en eerder een plaatje van een boom. De uitwerking staat in [PRESTATIES.md](PRESTATIES.md).
 
 ### 14.4 Eb en vloed: al geprobeerd
 
@@ -545,6 +547,8 @@ Er bestaan ook complete survival-pakketten te koop op Fab. Die raad ik af: je kr
 
 ## 16. Bouwvolgorde
 
+**De eerste maand** staat in [MAANDPLAN.md](MAANDPLAN.md): fase 1 zonder de grote boten, het grootste deel van fase 2 en een stukje van fase 3, op één kleine kaart.
+
 Fase 1 staat helemaal uitgewerkt in **[STAPPENPLAN.md](STAPPENPLAN.md)**, met drie sporen naast elkaar. De rest is een schets. We werken een fase pas uit als de vorige leuk is.
 
 | Fase | Wat | Klaar als |
@@ -615,7 +619,7 @@ Over het vechten staan acht vragen in [GEVECHT.md](GEVECHT.md#14-vragen-aan-casp
 
 | Risico | Wat we eraan doen |
 |---|---|
-| **Het wordt te groot.** Dit plan is veel meer werk dan het vletspel | Fase 1 is één kreek. Pas na de speelavond gaan we verder |
+| **Het wordt te groot.** Dit plan is veel meer werk dan het vletspel | De eerste maand heeft een vaste lijst, en een volgorde om te schrappen. Zie [MAANDPLAN.md](MAANDPLAN.md#5-loopt-het-uit-dit-valt-als-eerste-af) |
 | **"AAA" valt tegen** | Eerst één hoekje zo mooi mogelijk (B2). Dan kiezen we met open ogen |
 | **De physics loopt uit elkaar** tussen Godot en Unreal | De ijkbanen maken het verschil zichtbaar, elke keer opnieuw |
 | **Twee mensen in hetzelfde bestand.** Unreal-bestanden kun je niet samenvoegen | Eigen mappen, sloten, logica in C++ |
