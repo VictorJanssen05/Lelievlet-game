@@ -19,6 +19,7 @@ test_wrikken 5
 test_pad 30
 test_actiewiel 42
 test_instellingen 15
+test_geluid 2
 test_beeld 1
 test_rekendraad 17
 test_rekendraad_vast 4

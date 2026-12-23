@@ -143,21 +143,32 @@ func _bouw_lijst() -> void:
 	laag.add_child(_tip)
 
 
+## Wie er nog meer zijn. Jezelf niet (Victor, 2026-12-23): vaar je alleen, dan staat er niets in beeld.
 func _ververs_lijst() -> void:
 	var t := ""
 	for id: int in net.spelers:
+		if id == net.mijn_id:
+			continue
 		var s: Dictionary = net.spelers[id]
 		t += "[color=%s]■[/color] %s%s   " % [Color.html(KLEUREN[int(s["plek"]) % KLEUREN.size()]).lightened(0.35).to_html(false),
-			str(s["naam"]).replace("[", "[lb]"), (" (jij)" if id == net.mijn_id else "") + (_waar(id))]
-	if net.beheerder:
-		var a := NetProtocol.eigen_adressen()
-		var ts := NetProtocol.tailscale_adres()
-		var poort := ":" + net.adres.get_slice(":", 1) if ":" in net.adres else ""
-		if not a.is_empty():
-			t += "\n[color=#9aa3b8]Anderen kiezen Samen zeilen. Niet te vinden? Adres: %s[/color]" % (a[0] + poort)
-		if ts != "":
-			t += "\n[color=#9aa3b8]Via Tailscale: %s[/color]" % (ts + poort)
+			str(s["naam"]).replace("[", "[lb]"), _waar(id)]
 	_lijst.text = t.strip_edges()
+	(_lijst.get_parent() as Control).visible = t != ""
+
+
+## Voor de host, in het boordpaneel: waar anderen je spel vinden. Leeg als je te gast bent.
+func adres_tekst() -> String:
+	if not net.beheerder:
+		return ""
+	var t := ""
+	var a := NetProtocol.eigen_adressen()
+	var ts := NetProtocol.tailscale_adres()
+	var poort := ":" + net.adres.get_slice(":", 1) if ":" in net.adres else ""
+	if not a.is_empty():
+		t = "Anderen kiezen Samen zeilen. Niet te vinden? Adres: %s" % (a[0] + poort)
+	if ts != "":
+		t += "\nVia Tailscale: %s" % (ts + poort)
+	return t.strip_edges()
 
 
 func _waar(id: int) -> String:
@@ -201,6 +212,7 @@ func _vloot_bijwerken() -> void:
 		l.fixed_size = true
 		l.modulate = Color.html(KLEUREN[int(s["plek"]) % KLEUREN.size()]).lightened(0.6)
 		l.visible = false
+		l.layers = Sailor.LAYER      # deze laag ziet de spiegelcamera van het water niet
 		add_child(l)
 		b["group"].tree_exiting.connect(l.queue_free)
 		vloot[id] = {"groep": b["group"], "parts": b["parts"], "st": {}, "label": l, "plek": int(s["plek"]),
@@ -266,7 +278,7 @@ func toon(dt: float) -> void:
 			"fa": wind.dot(vooruit) - float(s["u"]), "fr": wind.dot(rechts) + float(s["v"])}, true)
 		var ver := g.position.distance_to(cam)
 		var bouwer := _bouwer(id)
-		bouwer.update_wrik(v["parts"], s["wrikstand"], 1.0, s["rudder"], dt)
+		bouwer.update_wrik(v["parts"], s["wrikstand"], -1.0 if float(s["u"]) < -0.1 else 1.0, s["rudder"], dt)
 		bouwer.pose_boat(v["parts"], st, _t + id % 7, ver < ZEIL_BEWEEGT)
 		v["parts"]["main"]["node"].visible = float(s["main_hoist"]) > 0.3
 		v["parts"]["jib"]["node"].visible = float(s["jib_hoist"]) > 0.3

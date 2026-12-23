@@ -40,10 +40,7 @@ var _air_lbl: Label
 var _hint: Label
 
 # Motorgeluid
-var _snd: AudioStreamPlayer
-var _gen: AudioStreamGeneratorPlayback
-var _ph := 0.0
-var _ph2 := 0.0
+var _motor_klank: MotorKlank
 
 
 func setup(m: Node) -> void:
@@ -359,7 +356,12 @@ func _net_beeld() -> void:
 func _net_stap(dt: float) -> void:
 	NetWereld.stuur_rib(rib, NetProtocol.lees_invoer(NetProtocol.pak_invoer(bediening())))
 	var los: bool = rib.airborne and rib.air_time > 0.15
+	var geraakt := rib.impact_count
+	var vaart := rib.speed
 	rib.step(main.env, main.lake, dt)
+	if driving and rib.impact_count > geraakt:
+		if main.audio_sys != null:
+			main.audio_sys.botsing(vaart)
 	if los and not rib.airborne:
 		Pad.tril(0.5, 0.9, 0.22)
 	best_air = maxf(best_air, rib.air_time)
@@ -414,7 +416,12 @@ func physics(dt: float) -> void:
 	var fv := Vector2(f.x, f.z)
 	rib.obstacles = ph.static_obstacles + [{"a": c - fv * 2.2, "b": c + fv * 2.2, "r": 0.9}] + ph.havens.bij(rib.pos.x, rib.pos.z)
 	var los: bool = rib.airborne and rib.air_time > 0.15
+	var geraakt := rib.impact_count
+	var vaart := rib.speed
 	rib.step(main.env, main.lake, dt)
+	if driving and rib.impact_count > geraakt:
+		if main.audio_sys != null:
+			main.audio_sys.botsing(vaart)
 	if driving and los and not rib.airborne:
 		Pad.tril(0.5, 0.9, 0.22)      # klap van het neerkomen
 	best_air = maxf(best_air, rib.air_time)
@@ -576,43 +583,15 @@ func _flash(txt: String) -> void:
 		main.hud.flash_tip(txt)
 
 
-# ------------------------------------------------------------------ motorgeluid (2-cilinder tweetakt, synthetisch)
+# ------------------------------------------------------------------ motorgeluid (opname van een echte buitenboordmotor)
 func _build_sound() -> void:
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = 22050.0
-	gen.buffer_length = 0.15
-	_snd = AudioStreamPlayer.new()
-	_snd.stream = gen
-	add_child(_snd)
-	Voorkeuren.luister(_volume)
-
-
-func _volume() -> void:
-	_snd.volume_db = -11.0 + linear_to_db(maxf(float(Voorkeuren.wil("vol_motor")), 0.0001))
+	_motor_klank = MotorKlank.new()
+	add_child(_motor_klank)
+	_motor_klank.setup("rib_laag", 900.0, "rib_hoog", 4500.0, 0.55)
 
 
 func _feed_sound() -> void:
-	var want: bool = active and driving and main.audio_sys != null and main.audio_sys.enabled and DisplayServer.get_name() != "headless"
-	if not want:
-		if _snd.playing:
-			_snd.stop()
-			_gen = null
-		return
-	if not _snd.playing:
-		_snd.play()
-		_gen = _snd.get_stream_playback()
-	if _gen == null:
-		return
+	var aan: bool = active and driving and main.audio_sys != null and main.audio_sys.enabled
 	var cam: Camera3D = main.camera
 	var dist := cam.global_position.distance_to(rib.pos) if cam != null else 5.0
-	var vol := clampf(1.6 / maxf(dist * 0.25, 1.0), 0.05, 1.0) * (0.35 + 0.65 * absf(throttle_cmd))
-	var limiter := _rpm > 6400.0 and fmod(_t * 14.0, 1.0) < 0.4   # begrenzer knipt de ontsteking
-	var fire := _rpm / 60.0 * 2.0            # ontstekingen per seconde
-	var n := _gen.get_frames_available()
-	var inc := fire / 22050.0
-	for i in n:
-		_ph = fmod(_ph + inc, 1.0)
-		_ph2 = fmod(_ph2 + inc * 0.5, 1.0)
-		var pulse := (exp(-_ph * 7.0) * 2.0 - 0.6) * (0.15 if limiter else 1.0)
-		var s := (pulse * 0.55 + (0.5 - _ph2) * 0.35 + (randf() - 0.5) * 0.18) * vol * 0.5
-		_gen.push_frame(Vector2(s, s))
+	_motor_klank.update(aan, _rpm, clampf(1.6 / maxf(dist * 0.25, 1.0), 0.05, 1.0) * (0.45 + 0.55 * absf(throttle_cmd)))

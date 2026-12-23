@@ -446,7 +446,9 @@ func _ready() -> void:
 	await Laadscherm.adem()
 	# Controller: nagemaakte toetsen + analoge sticks (scripts/input/)
 	PadController.start(get_tree())
-	phys.impact.connect(func(v: float, _soort: String, _waar: Vector2): Pad.tril(v * 0.4, v * 0.7, 0.25))
+	phys.impact.connect(func(v: float, _soort: String, _waar: Vector2):
+		Pad.tril(v * 0.4, v * 0.7, 0.25)
+		audio_sys.botsing(v))
 
 	# 6. Uitlegpijlen (WP-1.3): na de physics-stap in de boom, dus elke frame actueel
 	explain = ExplainOverlays.new()
@@ -655,6 +657,10 @@ func _cycle_jib() -> void:
 func _toggle_hoist(key: String, naam: String) -> void:
 	var up := float(input_state[key]) < 0.5
 	input_state[key] = 1.0 if up else 0.0
+	var kaal := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
+	if kaal and (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not (thor != null and thor.aangehaakt()):
+		hud.flash_tip("Zeilen neer. Wrikken: W = vooruit, S = achteruit, A/D = sturen.", 5.0)
+		return
 	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)
 
 
@@ -899,11 +905,11 @@ func _boot_toetsen(dt: float) -> void:
 	if phys4 == null:
 		phys.kies_fok_kant(input_state)
 
-	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem; S (of RB)
+	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of RT) de boot met de wrikriem; S (of LT of RB)
 	# gaat achteruit, en harder als je ergens tegenaan ligt (afduwen)
 	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
 	var los := (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not (thor != null and thor.aangehaakt())
-	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) - (1.0 if Toetsen.ingedrukt("groot_vier") else 0.0) + Pad.gas, -1.0, 1.0) if gestreken and los else 0.0
+	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) - (1.0 if Toetsen.ingedrukt("groot_vier") else 0.0) + Pad.gas - Pad.rem, -1.0, 1.0) if gestreken and los else 0.0
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
 		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)

@@ -63,6 +63,58 @@
 - **Let op voor teamgenoten:** de video is 45 MB (was 19), dus elke update wordt dat verschil groter. Opnieuw opnemen duurt zonder videokaart ruim anderhalf uur.
 
 ---
+### 2026-12-23 — Achteruit wrikken gaat net zo hard als vooruit (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Bugfix (varen)
+- **Wat is er veranderd:**
+  - Achteruit wrikken (S) had maar 60 N en vooruit 110 N. Met 7 m/s wind van achteren kwam je in 20 s maar 1 meter weg. Nu is achteruit even sterk als vooruit. Dat is een vereenvoudiging: in het echt gaat het stroever.
+  - Achteruit stuur je nu zoals met het roer in achteruit: de boeg gaat de andere kant op dan bij vooruit wrikken.
+  - Controller: LT is achteruit wrikken, net als bij de RIB. RB werkt ook nog.
+  - Afduwen (extra kracht als je ergens tegenaan ligt) werkt nu ook tegen de oever.
+  - De riem staat bij achteruit andersom schuin, zodat je ziet dat hij de boot naar achteren duwt.
+  - Strijk je beide zeilen terwijl je los bent, dan zegt een tip met welke knoppen je wrikt.
+- **Gewijzigde bestanden:** `scripts/core/boat_physics.gd`, `scripts/main.gd`, `scripts/render/boat_builder.gd`, `scripts/gameplay/vloot_haven.gd`, `scripts/net/net_spel.gd`, `scripts/input/pad.gd`, `pad_lagen.gd`, `wiel_bladen.gd`, `tests/test_wrikken.gd`, `tests/test_actiewiel.gd`
+- **Getest:** `test_wrikken`, `test_vastzitten`, `test_actiewiel`, `test_pad`, `test_sail`, `test_vloot`, `test_helling`, `test_route`, `test_net_voet`, `test_strijken`, `test_boxpalen`, `test_vlet_dek`, `test_rekendraad`, `test_wachtschip`, `test_menu` groen. **Niet** met een echte controller of met het oog bekeken.
+- **Let op voor teamgenoten:** bij samen zeilen zie je bij een ander de riem omdraaien zodra die achteruit vaart, want de wrikrichting zit niet in de stand van de boot.
+
+### 2026-12-23 — Echte opnames in plaats van gemaakte geluiden (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (geluid)
+- **Wat is er veranderd:**
+  - Wind, water, motoren en scheepshoorns zijn nu echte opnames van freesound.org, allemaal CC0. De ruis die het spel zelf uitrekende is weg en de wind staat zacht op de achtergrond.
+  - De RIB klinkt als een buitenboordmotor: een lus stationair en een op toeren, die in elkaar overvloeien. De Thor heeft een kleine scheepsdiesel; Thor en Avontuur hebben elk een eigen hoorn.
+  - De Avontuur loopt op een oude zes-in-lijn vrachtwagendiesel. Zijn regulateur stopt nu bij 2100 tpm (was 2800) en hij vaart dan 10 km/u, zoals Victor wil. Daarvoor is de aangenomen keerkoppeling 2,6:1 in plaats van 3:1 (de eerdere meting van Casper was ongeveer 9 km/u bij 2100 tpm).
+  - Botsen geeft een klap: zacht een doffe tik op staal, harder een zware dreun tegen de steiger. Hij klinkt harder als je harder botst. Zachtjes aanleggen (onder 0,15 m/s) hoor je niet.
+  - Lopen geeft voetstappen in de maat van de benen, anders op hout, steen en gras.
+  - Klussen: schuren, spons, kwast, gasbrander, hamer en het belletje zijn ook opnames. De hamer klinkt op het moment dat hij het staal raakt.
+  - Instellingen: nieuwe schuif "Lopen, botsen en klussen"; "Motor van de RIB" heet nu "Motoren".
+- **Gewijzigde bestanden:** `assets/geluid/` (nieuw, ongeveer 2 MB, bronnen in `BRONNEN.md`), `scripts/audio/`, `scripts/physics/wachtschip_physics.gd` (`RPM_MAX`), `scripts/gameplay/klus_geluid.gd`, `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `scripts/player/walker.gd`, `scripts/main.gd`, `scripts/core/voorkeuren.gd`, `tools/geluid/knip.py`, `tests/test_geluid.gd`
+- **Getest:** `test_geluid`, `test_instellingen`, `test_walker`, `test_tender`, `test_thor`, `test_wachtschip`, `test_avontuur_varen`, `test_klussen`, `test_menu`, `test_pad`, `test_sail`. **Niet** met oren beluisterd in het spel zelf: of de sterktes goed staan, moet iemand horen.
+- **Let op voor teamgenoten:** nieuw geluid? Zet het in `assets/geluid/` met bron en licentie in `BRONNEN.md` en gebruik `Klank`.
+
+---
+### 2026-12-23 — Het menubeeld laat je keuzes voor het uitvaren zien (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (wens van Victor)
+- **Wat is er veranderd:**
+  - Kies je op het scherm voor het uitvaren (Vrij zeilen en Wedstrijd) een andere windkracht, een ander aantal scouts of een andere tijd, dan zie je dat meteen in het varende beeld ernaast.
+  - De windrichting verandert dat beeld niet, zodat de boot en de skyline goed in beeld blijven. In het spel zelf geldt je gekozen windrichting wel.
+  - Op alle andere menuschermen zie je het vaste beeld met avondzon, 3 scouts en windkracht 4.
+- **Bestanden:** `scripts/ui/menu_vaart.gd` (`toon_keuzes`), `scripts/ui/main_menu.gd` (`_keuzes`), `tests/test_menu.gd`
+- **Getest:** `test_menu`, `test_sail`, `test_mijn_vlet_spel` en `test_beeld` groen; beelden bekeken bij alle vijf windstanden, 2 tot 4 scouts en alle vier tijden. **Niet getest:** op een echte videokaart.
+- **Let op voor teamgenoten:** de vaste vaart waarmee het menu de computer meet is niet veranderd. Het laadschermfilmpje hoeft hiervoor niet opnieuw.
+
+### 2026-12-23 — Bordje met je eigen naam weg, namen niet meer in het water (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (samen zeilen)
+- **Wat is er veranderd:**
+  - Het bordje "Zeiler (jij)" bovenin beeld is weg. Er staat alleen nog wie er meer meedoen; vaar je alleen, dan staat er niets.
+  - Het adres waarmee anderen je spel vinden stond in datzelfde bordje. Dat staat voor de host nu in het boordpaneel, tabblad Omgeving, onder "Samen zeilen".
+  - Namen boven andere boten, zwemmers, de RIB en de Thor spiegelen niet meer in het water.
+- **Bestanden:** `scripts/net/net_spel.gd`, `scripts/gameplay/thor_mode.gd`, `scripts/ui/boordpaneel.gd`, `tests/test_net_voet.gd`, `MULTIPLAYER.md`
+- **Getest:** `test_net_voet` (met nieuwe controles), `test_net_thor`, `test_net`, `test_thor`, `test_menu` en `test_sail` groen; de weerspiegeling met beelden voor en na bekeken. `test_net` was eerder twee keer rood bij het verbinden met de server, vóór het spelscherm opent; daarna groen. `test_pad` heeft 1 fout (fokkenschoot met LT) die ook op `main` zonder deze wijziging optreedt. **Niet** getest: twee echte computers.
+- **Aandachtspunt:** nieuwe naamlabels boven boten horen op `Sailor.LAYER`, anders spiegelen ze mee.
+
 ### 2026-12-23 — Echte golven achter boten, en havenboten schommelen erop (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (water en boten)

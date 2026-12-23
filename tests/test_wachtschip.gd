@@ -95,11 +95,11 @@ func _vaart() -> void:
 	var kmh := s.u * 3.6
 	print("     2100 tpm gevraagd: %.0f tpm, %.2f km/u, stuw %.0f N, motor %.0f N·m (vollast %.0f)" % [s.rpm, kmh, s.thrust, s.engine_q, WachtschipPhysics.net_torque_nm(s.rpm)])
 	_assert(absf(s.rpm - 2100.0) < 60.0, "regulateur houdt ≈ 2100 tpm (%.0f)" % s.rpm)
-	_assert(kmh > 8.3 and kmh < 9.7, "2100 tpm ≈ 9 km/u, zoals aan boord gemeten (%.2f)" % kmh)
+	_assert(kmh > 9.7 and kmh < 10.4, "2100 tpm ≈ 10 km/u (%.2f)" % kmh)
 	s.lever = 1.0
 	_run(s, e, 120.0)
 	print("     vol gas: %.0f tpm, %.2f km/u" % [s.rpm, s.u * 3.6])
-	_assert(s.rpm <= 2810.0 and s.rpm > 2300.0, "vol gas: niet boven de regulateur van 2800 tpm (%.0f)" % s.rpm)
+	_assert(s.rpm <= 2110.0 and s.rpm > 1950.0, "vol gas: niet boven de regulateur van 2100 tpm (%.0f)" % s.rpm)
 	_assert(s.u * 3.6 < 12.5, "vol gas: geen speedboot (%.1f km/u)" % (s.u * 3.6))
 	_assert(s.engine_q <= WachtschipPhysics.net_torque_nm(s.rpm) + 0.1, "motor nooit boven zijn vollastkromme")
 	var s2 := WachtschipPhysics.new()

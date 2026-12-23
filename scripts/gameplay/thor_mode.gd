@@ -48,10 +48,7 @@ var _naam: Label3D
 var _hud: CanvasLayer
 var _info: Label
 var _hint: Label
-var _snd: AudioStreamPlayer
-var _gen: AudioStreamGeneratorPlayback
-var _ph := 0.0
-var _hph := 0.0
+var _motor_klank: MotorKlank
 
 
 func setup(m: Node) -> bool:
@@ -91,6 +88,7 @@ func setup(m: Node) -> bool:
 		_naam.pixel_size = 0.0009
 		_naam.fixed_size = true
 		_naam.position = Vector3(0.0, 4.2, 0.0)
+		_naam.layers = Sailor.LAYER      # niet in de weerspiegeling van het water
 		node.add_child(_naam)
 	_build_hud()
 	_build_sound()
@@ -562,6 +560,8 @@ func physics(dt: float) -> void:
 		ship.step(main.env, main.lake, dt)
 		if ship.impact_count > n0 and driving and ship.last_impact > 0.2:
 			Pad.tril(0.5, 0.8, 0.3)
+			if main.audio_sys != null:
+				main.audio_sys.botsing(ship.last_impact * 1.5, 0.9)
 			_flash("Bonk! %.1f km/u" % (ship.last_impact * 3.6))
 	_draai = fposmod(_draai + ship.prop_n * TAU * ThorPhysics.PROP_HAND * dt, TAU)
 	if _obst_i >= 0 and _obst_i < ph.static_obstacles.size():
@@ -667,40 +667,13 @@ func _flash(txt: String) -> void:
 
 # ------------------------------------------------------------------ geluid: kleine viercilinder-diesel en hoorn
 func _build_sound() -> void:
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = 22050.0
-	gen.buffer_length = 0.15
-	_snd = AudioStreamPlayer.new()
-	_snd.stream = gen
-	add_child(_snd)
-	Voorkeuren.luister(_volume)
-
-
-func _volume() -> void:
-	_snd.volume_db = -10.0 + linear_to_db(maxf(float(Voorkeuren.wil("vol_motor")), 0.0001))
+	_motor_klank = MotorKlank.new()
+	add_child(_motor_klank)
+	_motor_klank.setup("diesel_klein", 1100.0, "", 0.0, 0.5, "hoorn_klein")
 
 
 func _feed_sound() -> void:
-	var want: bool = (ship.rpm > 50.0 or _hoorn) and main.audio_sys != null and main.audio_sys.enabled and DisplayServer.get_name() != "headless"
-	if not want:
-		if _snd.playing:
-			_snd.stop()
-			_gen = null
-		return
-	if not _snd.playing:
-		_snd.play()
-		_gen = _snd.get_stream_playback()
-	if _gen == null:
-		return
+	var mag: bool = main.audio_sys != null and main.audio_sys.enabled
 	var cam: Camera3D = main.camera
-	var vol := clampf(5.0 / maxf(cam.global_position.distance_to(ship.pos) if cam != null else 8.0, 5.0), 0.04, 1.0)
-	var fire := ship.rpm / 60.0 * 2.0          # viertakt, vier cilinders: 2 ontstekingen per omwenteling
-	var last := clampf(ship.fuel, 0.15, 1.0)
-	for i in _gen.get_frames_available():
-		_ph = fmod(_ph + fire / 22050.0, 1.0)
-		var klop := (exp(-_ph * 7.0) * 2.0 - 0.5) * (0.45 + 0.55 * last)
-		var s := (klop * 0.42 + (randf() - 0.5) * 0.08 * last) * vol * 0.5 if ship.rpm > 50.0 else 0.0
-		if _hoorn:
-			_hph = fmod(_hph + 290.0 / 22050.0, 1.0)
-			s += (sin(_hph * TAU) * 0.6 + sin(_hph * TAU * 2.0) * 0.3 + sin(_hph * TAU * 3.0) * 0.15) * 0.25
-		_gen.push_frame(Vector2(s, s))
+	var dist := cam.global_position.distance_to(ship.pos) if cam != null else 8.0
+	_motor_klank.update(mag and ship.rpm > 50.0, ship.rpm, clampf(5.0 / maxf(dist, 5.0), 0.04, 1.0) * (0.6 + 0.4 * clampf(ship.fuel, 0.0, 1.0)), mag and _hoorn)
