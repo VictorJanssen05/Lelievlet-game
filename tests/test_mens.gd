@@ -101,7 +101,7 @@ func _loef_proef(md: ModelData) -> void:
 
 ## Lopen, werken, zwemmen en zitten aan wal: voeten op de grond, billen op de bank, gereedschap in de hand.
 func _op_het_land() -> void:
-	var s := Sailor.new({"hat": 4, "das": [2, 5]})
+	var s := Sailor.new({"hat": 4})
 	root.add_child(s)
 	var zool := Mens.ENKEL * Mens.SCHAAL
 	for mode: String in ["stand", "wave", "walk", "duw", "klus", "buk", "trek", "land"]:
@@ -121,9 +121,8 @@ func _op_het_land() -> void:
 	s.pose({"mode": "klus", "phase": 1.0, "t": 1.0})
 	s.reach(1, Vector3(0.45, 0.95, 0.1))
 	_check(kwast.global_position.distance_to(s.hand_position(1)) < 0.001, "gereedschap gaat met de hand mee")
-	_check(s.mens._hoed.visible and s.mens._das.mesh != null, "hoed op en das om")
-	s.set_look({"hat": 0})
-	_check(not s.mens._hoed.visible, "hoed af")
+	var los := s.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return m not in s.mens._delen and (m as Node3D).is_visible_in_tree())
+	_check(los.is_empty(), "geen hoed, das of andere losse vormen op het model")
 	s.queue_free()
 
 
