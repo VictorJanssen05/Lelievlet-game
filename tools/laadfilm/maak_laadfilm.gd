@@ -8,18 +8,20 @@ const DUUR := 31.0      # s; de laatste seconde vloeit bij het coderen over in h
 const STIJGEN := 29.0   # s; zo lang doet de drone over de hele klim
 
 # De drone kijkt de hele vlucht dezelfde kant op (kompas, graden): links de skyline met de zon, rechts Maasgroep 18.
-const KIJK := 240.0
+const KIJK := 234.0
 const LAAG := Vector2(13.0, 1.7)       # begin: m achter de vlet, m boven het water (giekhoogte)
-const HOOG := Vector2(72.0, 24.0)      # eind
-const VLET_IN_BEELD := 9.9             # graden onder het midden: de vlet blijft net boven de laadbalk
+const HOOG := Vector2(72.0, 20.0)      # eind
+const VLET_IN_BEELD := 8.7             # graden onder het midden: de vlet blijft net boven de laadbalk
 const RUIMTE := 0.10                   # de vlet vaart naar rechts, dus houden we rechts wat meer ruimte
 
-const HELD := Vector2(-40.0, -70.0)     # de eerste vlet, midden op de plas
+const HELD := Vector2(-17.0, -200.0)     # de eerste vlet, midden op de plas
 const HELD_KOERS := 315.0              # halve wind: de wind komt uit 225
-# De rest van de vloot, gezien vanaf de eerste vlet: [m verder weg, m naar rechts, koers]. AI-vletten en daarna de schouwen.
-const VLETTEN := [[58.0, -58.0, 315.0], [27.0, 78.0, 135.0], [112.0, -50.0, 318.0]]
-const SCHOUWEN := [[46.0, 34.0, 314.0], [68.0, -20.0, 316.0], [98.0, 14.0, 316.0]]
-const THOR := [84.0, -84.0, 322.0]
+# De rest van de vloot, gezien vanaf de eerste vlet: [boot uit Vloot.BOTEN, m verder weg, m naar rechts, koers].
+const DRAAK := 3
+const VLETTEN := [[5, 64.0, -54.0, 315.0], [4, 27.0, 95.0, 135.0], [0, 120.0, -8.0, 316.0], [1, 36.0, -36.0, 315.0], [2, 74.0, 62.0, 314.0]]
+const SCHOUWEN := [[9, 46.0, 34.0, 314.0], [10, 68.0, -20.0, 316.0], [11, 98.0, 14.0, 316.0]]
+const ROOD := "#7d1f24"                # iedereen vaart met rode zeilen (Victor)
+const THOR := [100.0, -84.0, 322.0]
 const AVONTUUR := [104.0, 120.0, 142.0]
 const RIB := [[14.0, -40.0], [16.0, 22.0], [36.0, 52.0], [58.0, 14.0], [44.0, -36.0]]      # hier scheurt hij langs
 const INLOOP := 12.0                   # s varen voordat de film begint
@@ -96,7 +98,7 @@ func _go() -> void:
 	var omg: Environment = _main.daylight.atmosphere
 	omg.fog_enabled = false      # geen mist (Victor): de skyline ligt 4 km weg en moet scherp te zien zijn
 	omg.volumetric_fog_enabled = false
-	_main.camera.fov = 45.0
+	_main.camera.fov = 40.0
 	_main.effects.hide()
 	_main.player_boat["group"].hide()
 	_zet_boten()
@@ -119,16 +121,20 @@ func _go() -> void:
 func _zet_boten() -> void:
 	Rekendraad.gebruik = false      # elke keer precies dezelfde film
 	var wb: WorldBuilder = _main.world_builder
-	_vervang(wb.ai_boats[0], _main.boat_builder, 3, {"crew_seed": 7})      # dicht bij de camera: het volledige model
+	while wb.ai_boats.size() <= VLETTEN.size():
+		wb.ai_boats.append(_nieuwe_boot(wb.ai_boats[0]))
+	_vervang(wb.ai_boats[0], _main.boat_builder, DRAAK, 7, false)      # dicht bij de camera: het volledige model
 	_held = wb.ai_boats[0]["sk"]
 	_start(_held, HELD, HELD_KOERS)
 	for i in VLETTEN.size():
-		_start(wb.ai_boats[i + 1]["sk"], _plek(VLETTEN[i][0], VLETTEN[i][1]), VLETTEN[i][2])
+		var v: Array = VLETTEN[i]
+		_vervang(wb.ai_boats[i + 1], _main.boat_builder, v[0], 10 + i, true)
+		_start(wb.ai_boats[i + 1]["sk"], _plek(v[1], v[2]), v[3])
 	_schouw_bouwer = BootType.bouwer(BootType.SCHOUW, _main.sun_dir)
 	for i in SCHOUWEN.size():
-		var b := {"b": {}, "sk": AISkipper.new(), "vel": Vector2.ZERO, "st": (wb.ai_boats[1]["st"] as Dictionary).duplicate()}
-		_vervang(b, _schouw_bouwer, 9 + i, {"crew_seed": 20 + i})
-		_start(b["sk"], _plek(SCHOUWEN[i][0], SCHOUWEN[i][1]), SCHOUWEN[i][2])
+		var b := _nieuwe_boot(wb.ai_boats[0])
+		_vervang(b, _schouw_bouwer, SCHOUWEN[i][0], 20 + i, false)
+		_start(b["sk"], _plek(SCHOUWEN[i][1], SCHOUWEN[i][2]), SCHOUWEN[i][3])
 		_schouwen.append(b)
 	var thor: ThorMode = _main.thor
 	var p := _plek(THOR[0], THOR[1])
@@ -162,14 +168,18 @@ func _zet_boten() -> void:
 	print("thor ", thor.ship.pos, thor.ship.speed, " avontuur ", av.ship.pos, av.ship.speed, " rib ", tender.rib.pos, tender.rib.speed)
 
 
-## Zet een ander model onder een schipper.
-func _vervang(b: Dictionary, bouwer: BoatBuilder, boot: int, extra: Dictionary) -> void:
+## Een schipper zonder boot, in dezelfde vorm als WorldBuilder.ai_boats.
+func _nieuwe_boot(voorbeeld: Dictionary) -> Dictionary:
+	return {"b": {}, "sk": AISkipper.new(), "vel": Vector2.ZERO, "st": (voorbeeld["st"] as Dictionary).duplicate()}
+
+
+## Zet boot nr uit de vloot onder een schipper: eigen naam, zeilnummer en beslagkleur, rode zeilen.
+func _vervang(b: Dictionary, bouwer: BoatBuilder, nr: int, bemanning: int, ver: bool) -> void:
 	if b["b"].has("group"):
 		(b["b"]["group"] as Node3D).queue_free()
-	var opts := {"logo": true, "crew": true}
-	opts.merge(Vloot.opties(boot))
-	opts.merge(extra)
-	b["b"] = bouwer.build_lelievlet(opts)
+	var boot: Dictionary = Vloot.BOTEN[nr]
+	b["b"] = bouwer.build_lelievlet({"logo": true, "crew": true, "low_detail": ver, "sail_col": ROOD, "crew_seed": bemanning,
+		"bak_kleur": boot["beslag"], "nummer": boot["nummer"], "romp_naam": boot["naam"]})
 	_main.world_builder.add_child(b["b"]["group"])
 
 
