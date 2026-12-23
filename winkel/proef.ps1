@@ -36,7 +36,7 @@ $cert = New-SelfSignedCertificate -Type Custom -Subject $id.uitgever -KeyUsage D
 $cer = Join-Path ([IO.Path]::GetTempPath()) "proef.cer"
 Export-Certificate -Cert $cert -FilePath $cer | Out-Null
 Import-Certificate -FilePath $cer -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
-$signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Parent.Name } | Select-Object -Last 1
+$signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
 & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $kopie
 
 Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue
@@ -46,7 +46,7 @@ if (-not $p) { Write-Host "  [FAIL] installeren"; exit 1 }
 Write-Host "  [PASS] geinstalleerd: $($p.PackageFullName)"
 Wacht "staat in het startmenu" 20 { Get-StartApps | Where-Object AppID -eq "$($p.PackageFamilyName)!Lelievlet" }
 Wacht "firewallregel voor samen zeilen" 20 {
-  Get-NetFirewallRule -Direction Inbound | Where-Object { $_.Group -like "*$($id.naam)*" -or $_.DisplayName -like "*$($id.titel)*" -or $_.Owner -and $_.DisplayName -like "*$($id.naam)*" }
+  Get-NetFirewallRule -Direction Inbound | Where-Object { $_.Group -like "*$($id.naam)*" -or $_.DisplayName -like "*$($id.titel)*" }
 }
 
 function Start-Spel($opties) {
