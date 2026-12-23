@@ -69,7 +69,7 @@ func _ready() -> void:
 			_vaart.advance(FRAME_TIME)
 			_vaart.schedule_water(true)
 			_view.render_target_update_mode = SubViewport.UPDATE_ONCE
-			await RenderingServer.frame_post_draw
+			await (get_tree().process_frame if DisplayServer.get_name() == "headless" else RenderingServer.frame_post_draw)      # zonder scherm komt dat signaal nooit
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_vaart.schedule_water(false)
 		_frame.modulate.a = 1.0
