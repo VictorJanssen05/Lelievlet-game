@@ -154,6 +154,9 @@ func _layout() -> void:
 	berths.append({"a": 12.0 + 0.9 + WACHT_BEAM * 0.5 + 0.3, "d": 5.5 + WACHT_LEN * 0.5, "dir": Vector2(0, -1), "kind": "wachtschip"})
 	# Boxen 1 t/m 3 (vrij): sleepboot Thor, hek naar de steiger, kop naar het noorden. Je stapt over het zwemplateau aan boord.
 	berths.append({"a": 12.0 - 0.9 - 0.12 - THOR_HEK, "d": 14.6, "dir": Vector2(-1, 0), "kind": "thor"})
+	# Motorboot Baldur naast het haventje: spiegel naar de kade, boeg naar buiten, recht voor de vaargeul tussen de Avontuur
+	# en de steigers van de buren
+	berths.append({"a": 23.3, "d": 3.1, "dir": Vector2(0, 1), "kind": "baldur"})
 	# Jouw vlet: de box van de boot die je gekozen hebt; je begint op de steiger ernaast
 	player_berth = vloot_berth(Vloot.gekozen())
 	player_spawn = Vector2(12.0, float(player_berth["d"]))
@@ -261,6 +264,13 @@ func voor_kade(x: float, z: float, marge: float = 0.0) -> bool:
 
 func near_inlet(x: float, z: float, margin: float) -> bool:
 	return in_inlet_local(to_local(x, z), margin)
+
+
+## Het water vlak voor onze kade. De oever op de kaart (LakeData) is grof en ligt hier tot 1 m voor de echte kademuur; een
+## boot die langs de kade ligt, houdt de muur zelf tegen.
+func langs_kade(x: float, z: float) -> bool:
+	var l := to_local(x, z)
+	return l.x > 12.0 and l.x < 33.0 and l.y > 0.3 and l.y < 4.0
 
 
 ## Hoogte van het beton van de botenhelling op afstand d (landinwaarts gelijk met de tegels).
@@ -406,6 +416,9 @@ func obstacles(met_vloot := false) -> Array:
 		elif kind == "thor" or kind == "sleper":
 			r = 1.495
 			half = 7.77 * 0.5 - r
+		elif kind == "baldur":
+			r = BaldurPhysics.BREED * 0.5
+			half = BaldurPhysics.LANG * 0.5 - r
 		elif kind == "kajuit":
 			r = KAJUIT.y * 0.5
 			half = KAJUIT.x * 0.5 - r
@@ -423,7 +436,7 @@ func obstacles(met_vloot := false) -> Array:
 ## Met `alle` erbij schuift de paal op naar het midden tussen twee boten als hij anders de buurboot raakt (bv. Orion / Poseidon).
 static func box_paal(b: Dictionary, alle: Array = []) -> Variant:
 	var kind: String = b["kind"]
-	if kind in ["wachtschip", "thor", "sleper"] or b.has("langszij"):
+	if kind in ["wachtschip", "thor", "sleper", "baldur"] or b.has("langszij"):
 		return null
 	var dir: Vector2 = b["dir"]
 	if absf(dir.x) <= 0.5 or absf(float(b["d"])) <= 1.0:

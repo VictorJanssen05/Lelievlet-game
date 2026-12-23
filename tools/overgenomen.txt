@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): ffd9834 2026-12-23 Laadschermvideo scherp in 1080p (#104)
+# Van het vletspel (main): 6209870 2026-12-23 Motorboot Baldur: varen op de vinnen, slepen (ook samen) en eigen golven (#103)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
@@ -51,6 +51,7 @@ assets/rib/buitenboordmotor.glb.import
 assets/schepen/avontuur.glb
 assets/schepen/avontuur.glb.import
 assets/terrein/LICENTIES.md
+data/baldur.bin
 data/bewegingen.json
 data/bootgolf_green.bin
 data/bootgolf_spits.bin
@@ -107,6 +108,8 @@ scripts/audio/motor_klank.gd
 scripts/audio/motor_klank.gd.uid
 scripts/audio/stappen.gd
 scripts/audio/stappen.gd.uid
+scripts/core/baldur_data.gd
+scripts/core/baldur_data.gd.uid
 scripts/core/beeld_lijst.gd
 scripts/core/beeld_lijst.gd.uid
 scripts/core/boat_physics.gd
@@ -251,6 +254,8 @@ scripts/net/server_updater.gd
 scripts/net/server_updater.gd.uid
 scripts/physics/avontuur_vorm.gd
 scripts/physics/avontuur_vorm.gd.uid
+scripts/physics/baldur_physics.gd
+scripts/physics/baldur_physics.gd.uid
 scripts/physics/golf_sporen.gd
 scripts/physics/golf_sporen.gd.uid
 scripts/physics/hull_hydrostatics.gd
@@ -301,6 +306,8 @@ scripts/render/avontuur_stuurhut.gd
 scripts/render/avontuur_stuurhut.gd.uid
 scripts/render/avontuur_uitrusting.gd
 scripts/render/avontuur_uitrusting.gd.uid
+scripts/render/baldur_builder.gd
+scripts/render/baldur_builder.gd.uid
 scripts/render/bink_builder.gd
 scripts/render/bink_builder.gd.uid
 scripts/render/bink_uitrusting.gd

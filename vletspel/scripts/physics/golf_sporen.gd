@@ -35,6 +35,7 @@ const HOGER := {
 	"thor": [[2.0, 2.5, 3.0, 3.3, 3.62], [0.63, 0.58, 0.69, 0.75, 0.76]],     # komt bovenop ThorPhysics.golf_deel
 	"avontuur": [[2.0, 2.5, 3.0], [0.51, 0.64, 0.61]],
 	"rib": [[0.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 11.0], [1.0, 2.39, 1.36, 1.38, 1.85, 2.47, 3.06, 3.69, 4.61, 5.90]],
+	"baldur": [[0.5, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 11.0], [1.0, 2.01, 2.32, 1.32, 1.07, 1.15, 1.33, 1.49, 1.64, 2.04, 2.40]],
 }
 
 
@@ -250,6 +251,11 @@ func druk_rib(id: String, tik: int, bronnen: Array, pos: Vector3, vel: Vector3, 
 	druk(id, tik, bronnen, Vector2(vel.x, vel.z), atan2(voor.z, voor.x), Vector2(pos.x, pos.z), true, 0.0, "rib")
 
 
+## Motorboot Baldur: snel zoals de RIB, met zijn eigen vorm en golfhoogte.
+func druk_baldur(id: String, tik: int, b: BaldurPhysics) -> void:
+	druk(id, tik, BaldurPhysics.bronnen_van(b.get_transform(), b.drukken()), Vector2(b.vel.x, b.vel.z), atan2(b.basis.x.z, b.basis.x.x), Vector2(b.pos.x, b.pos.z), true, 0.0, "baldur")
+
+
 func druk_thor(id: String, tik: int, t: ThorPhysics) -> void:
 	var f := t.forward()
 	var vel := f * t.u + t.starboard() * t.v
@@ -288,6 +294,10 @@ static func voeler_vlet() -> Voeler:
 
 static func voeler_rib() -> Voeler:
 	return Voeler.new(RibPhysics.LENGTH * 0.5 + 0.2, RibPhysics.BEAM * 0.5, 0.0, RibPhysics.CG_AFT)
+
+
+static func voeler_baldur() -> Voeler:
+	return Voeler.new(BaldurPhysics.LANG * 0.5, BaldurPhysics.BREED * 0.4)
 
 
 static func voeler_thor() -> Voeler:

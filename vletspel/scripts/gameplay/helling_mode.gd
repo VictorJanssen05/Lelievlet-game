@@ -256,7 +256,7 @@ func _probeer_vast() -> void:
 		_mag_vast = _mag_vast or l.y > float(BOX_D[1]) + 1.0
 		return
 	if van_ander(true) or not _mag_vast or kar_d < HellingKar.D_ONDER - 0.01 or not main.in_vlet() or ph.board > 0.3 or _rib_in_de_weg() \
-			or main.course_mode != null and main.course_mode.is_active() or main.thor != null and main.thor.aangehaakt():
+			or main.course_mode != null and main.course_mode.is_active() or main.in_sleep():
 		return
 	vast = true
 	boeg_land = _cos_land() > 0.0
