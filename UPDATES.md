@@ -49,6 +49,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Zeilfysica ongeveer twee keer zo snel, en de FPS-teller zegt waar de tijd blijft (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (meer fps op het water)
+- **Aanleiding:** op het water haalt Victor 55 fps, op Laag én Ultra. Dan is de videokaart niet de rem. De hoofddraad bleek vooral te wachten op de fysica van de eigen vlet.
+- **Wat is er veranderd:**
+  - `SailVLM`: de tabel met wervelinvloeden (10x per seconde opnieuw) rekent randen die twee ringen delen nog maar één keer uit, en met vectoren in plaats van losse getallen. De formules zijn dezelfde. `eval_velocity_at` (windvaan, stroomlijnen) werkt net zo.
+  - `SailCloth`: de randen van het doek staan vooraf op een rij, in dezelfde volgorde als eerst.
+  - De FPS-teller heeft een tweede regel: tijd van de videokaart, van het tekenen (processor) en van het wachten op de fysica (processor), in ms.
+- **Bestanden:** `scripts/physics/sail_vlm.gd`, `scripts/physics/sail_cloth.gd`, `scripts/ui/fps_teller.gd`, `tests/test_vlm_solver_guards.gd` (vergelijkt de tabel met elke ring los uitgerekend).
+- **Gemeten (cloudcomputer, alleen de verhouding telt):** een fysicastap van gemiddeld 4,2 naar 2,3 ms, de traagste stap van 27 naar 12 ms. Na 12 s varen met roer ligt de vlet binnen 0,01 mm op dezelfde plek.
+- **Getest:** groen zijn `test_sail` (43/43), `test_physics4`, `test_vlm_solver_guards`, `test_force_centres`, `test_fok_kant`, `test_strijken`, `test_rekendraad`, `test_schijnbare_wind`, `test_schoot_loop`, `test_roer_pompen`, `test_vlet_dek`, `test_menu`, `test_explain`, `test_net_vlet`, `test_eigengolf`, `test_instellingen`, `test_manoeuvres`, `test_helling`, `test_botenloods`, `test_wedstrijd`, `test_mijn_vlet_spel`, `test_golf_sporen`, `test_pad`, `test_schade`, `test_actiewiel`, `test_wrikken`, `test_course`, `test_dock`, `test_klein_spul`. **Niet getest:** fps op een echte computer.
+- **Aandachtspunt:** `_vx_mat`, `_vy_mat`, `_vz_mat` zijn nu één `_v_mat` (Vector3). Verandert `pinned` in `SailCloth` buiten de reset-functies, roep dan `_leg_randen()` aan.
+
 ### 2026-12-23 — Haven lichter: schaduw en spiegeling zonder onzichtbaar werk (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (meer fps zonder lelijker beeld)

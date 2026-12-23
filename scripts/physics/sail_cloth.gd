@@ -25,6 +25,11 @@ var rest_u: PackedFloat32Array = PackedFloat32Array()   # Horizontal rest length
 var rest_v: PackedFloat32Array = PackedFloat32Array()   # Vertical rest lengths
 var rest_d1: PackedFloat32Array = PackedFloat32Array()  # Diagonal shear rest lengths
 var rest_d2: PackedFloat32Array = PackedFloat32Array()
+var _rand_a: PackedInt32Array = PackedInt32Array()
+var _rand_b: PackedInt32Array = PackedInt32Array()
+var _rand_bron: PackedInt32Array = PackedInt32Array()   # plek in rest_u, rest_v, rest_d1 of rest_d2
+var _rand_soort: PackedByteArray = PackedByteArray()    # 0 = rest_u, 1 = rest_v, 2 = rest_d1, 3 = rest_d2
+var _rand_vast: PackedByteArray = PackedByteArray()     # 0 = beide einden vrij, 1 = a zit vast, 2 = b zit vast
 
 # Reference planar sail shape for rest lengths & trim modulation
 var _base_u_len: PackedFloat32Array = PackedFloat32Array()
@@ -181,6 +186,7 @@ func _reset_mainsail_geometry(ang: float, piekeval: float, outhaul: float) -> vo
 			prev_pos[k] = pos[k]
 			node_vel[k] = Vector3.ZERO
 			pinned[k] = 1 if vast else 0
+	_leg_randen()
 
 
 func _reset_jib_geometry(ang: float) -> void:
@@ -205,6 +211,7 @@ func _reset_jib_geometry(ang: float) -> void:
 			prev_pos[k] = pos[k]
 			node_vel[k] = Vector3.ZERO
 			pinned[k] = 1 if (i == 0) else 0
+	_leg_randen()
 
 
 func _capture_rest_lengths(fullness: float) -> void:
@@ -496,20 +503,35 @@ func step_cloth(
 	var rope_len := sheet_length(sheet_norm)
 	var jib_rope_taut := false
 
+	# Randen op een rij: horizontaal, verticaal, dan de twee diagonalen per vak (_leg_randen).
+	# Tension-only: cloth resists stretching (d > rest_len), allows slack/buckling (d < rest_len)!
+	var n_rand := _rand_a.size()
+	var rust := PackedFloat32Array(); rust.resize(n_rand)
+	for e in n_rand:
+		var b := _rand_bron[e]
+		match _rand_soort[e]:
+			0: rust[e] = rest_u[b]
+			1: rust[e] = rest_v[b]
+			2: rust[e] = rest_d1[b]
+			_: rust[e] = rest_d2[b]
+
 	for _iter in range(6):
-		# Horizontal chordwise tension-only constraints (cloth stretches tightly, buckles freely!)
-		for j in range(nv + 1):
-			for i in range(nu):
-				_solve_tension_edge(j * stride + i, j * stride + i + 1, rest_u[j * nu + i], 0.85)
-		# Vertical spanwise tension-only constraints
-		for j in range(nv):
-			for i in range(nu + 1):
-				_solve_tension_edge(j * stride + i, (j + 1) * stride + i, rest_v[j * stride + i], 0.85)
-		# Diagonal bias shear constraints
-		for j in range(nv):
-			for i in range(nu):
-				_solve_tension_edge(j * stride + i, (j + 1) * stride + i + 1, rest_d1[j * nu + i], 0.35)
-				_solve_tension_edge(j * stride + i + 1, (j + 1) * stride + i, rest_d2[j * nu + i], 0.35)
+		for e in n_rand:
+			var ia := _rand_a[e]
+			var ib := _rand_b[e]
+			var pa := pos[ia]
+			var pb := pos[ib]
+			var d := pa.distance_to(pb)
+			var rest_len := rust[e]
+			if d <= rest_len or d < 1e-6:
+				continue
+			var corr := (pb - pa) * ((d - rest_len) / d * (0.85 if _rand_soort[e] < 2 else 0.35))
+			match _rand_vast[e]:
+				0:
+					pos[ia] = pa + corr * 0.5
+					pos[ib] = pb - corr * 0.5
+				1: pos[ib] = pb - corr
+				2: pos[ia] = pa + corr
 
 		# Jib clew sheet rope constraint to movable gunwale fairlead car!
 		if is_jib:
@@ -623,21 +645,25 @@ func _dolboord_op(x: float) -> Vector3:
 	return Vector3(x, float(a[1]), float(a[2]))
 
 
-func _solve_tension_edge(ia: int, ib: int, rest_len: float, stiffness: float) -> void:
-	var pa := pos[ia]
-	var pb := pos[ib]
-	var diff := pb - pa
-	var d := diff.length()
-	# Tension-only: cloth resists stretching (d > rest_len), allows slack/buckling (d < rest_len)!
-	if d <= rest_len or d < 1e-6:
+## Randen van het doek in de volgorde waarin step_cloth ze oplost. Randen met twee vaste einden bewegen nooit en
+## doen niet mee.
+func _leg_randen() -> void:
+	_rand_a.clear(); _rand_b.clear(); _rand_bron.clear(); _rand_soort.clear(); _rand_vast.clear()
+	var stride := nu + 1
+	for j in range(nv + 1):
+		for i in range(nu):
+			_nieuwe_rand(j * stride + i, j * stride + i + 1, 0, j * nu + i)
+	for j in range(nv):
+		for i in range(nu + 1):
+			_nieuwe_rand(j * stride + i, (j + 1) * stride + i, 1, j * stride + i)
+	for j in range(nv):
+		for i in range(nu):
+			_nieuwe_rand(j * stride + i, (j + 1) * stride + i + 1, 2, j * nu + i)
+			_nieuwe_rand(j * stride + i + 1, (j + 1) * stride + i, 3, j * nu + i)
+
+
+func _nieuwe_rand(a: int, b: int, soort: int, bron: int) -> void:
+	var vast := pinned[a] + 2 * pinned[b]
+	if vast == 3:
 		return
-	var corr := diff * ((d - rest_len) / d * stiffness)
-	var pin_a := pinned[ia] == 1
-	var pin_b := pinned[ib] == 1
-	if not pin_a and not pin_b:
-		pos[ia] = pa + corr * 0.5
-		pos[ib] = pb - corr * 0.5
-	elif pin_a and not pin_b:
-		pos[ib] = pb - corr
-	elif not pin_a and pin_b:
-		pos[ia] = pa + corr
+	_rand_a.append(a); _rand_b.append(b); _rand_soort.append(soort); _rand_bron.append(bron); _rand_vast.append(vast)
