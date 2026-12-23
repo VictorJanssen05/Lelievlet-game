@@ -101,6 +101,25 @@ func _run() -> void:
 	_press(m, KEY_F)
 	_assert((m.input_state["jib_mode"] == "normal") == bool(sheet0), "F (fok bak) doet niets in de RIB")
 
+	# turbo (100 pk): alleen met de ontwikkelmodus aan, en nooit bij samen zeilen
+	Voorkeuren.zet("rib_turbo", true)
+	t.physics(1.0 / 60.0)
+	_assert(not t.rib.turbo, "turbo doet niets zonder ontwikkelmodus")
+	Voorkeuren.zet("ontwikkel", true)
+	t.physics(1.0 / 60.0)
+	t._update_hud()
+	_assert(t.rib.turbo and t._info_lbl.text.begins_with("TURBO"), "turbo aan: %s" % t._info_lbl.text)
+	var nc := NetClient.new()
+	t.net = nc
+	t.physics(1.0 / 60.0)
+	_assert(not t.rib.turbo, "bij samen zeilen de gewone motor")
+	t.net = null
+	nc.free()
+	Voorkeuren.zet("rib_turbo", false)
+	Voorkeuren.zet("ontwikkel", false)
+	t.physics(1.0 / 60.0)
+	_assert(not t.rib.turbo, "turbo weer uit")
+
 	# terug naar de box: de RIB met jou erin in het haventje
 	var haven: Vector2 = w.site.rib_launch()["p"]
 	_assert(str(m.menu_regels()[0][0]) == "Boot terug naar de box", "Esc-menu: '%s'" % m.menu_regels()[0][0])

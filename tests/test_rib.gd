@@ -190,5 +190,24 @@ func _initialize() -> void:
 	fr.vent = 0.8
 	_assert(feel.warning(fr).begins_with("SCHROEF"), "waarschuwing bij doorslaan: %s" % feel.warning(fr))
 
+	# 10. Turbo (ontwikkeloptie, 100 pk): ongeveer 130 km/u, blijft recht en luistert naar het roer, ook met golven
+	for wind: float in [1.0, 8.0]:
+		env.wind_speed = wind
+		env.rebuild_waves()
+		var tb := RibPhysics.new()
+		tb.turbo = true
+		tb.trim = 1.0
+		tb.reset_state(0.0, 0.0, 0.0, 0.0)
+		tb.throttle = 1.0
+		var scheef := {"max": 0.0}
+		_sim(env, tb, 15.0, func(_i: int) -> void: scheef["max"] = maxf(scheef["max"], rad_to_deg(tb.basis.y.angle_to(Vector3.UP))))
+		_assert(tb.speed * 3.6 > 120.0 and tb.speed * 3.6 < 145.0, "turbo bij %.0f m/s wind: %.0f km/u" % [wind, tb.speed * 3.6])
+		var k0 := tb.get_compass_heading()
+		tb.steer = 1.0
+		_sim(env, tb, 2.0, func(_i: int) -> void: scheef["max"] = maxf(scheef["max"], rad_to_deg(tb.basis.y.angle_to(Vector3.UP))))
+		var bocht := rad_to_deg(wrapf(tb.get_compass_heading() - k0, -PI, PI))
+		_assert(bocht > 20.0 and bocht < 120.0, "  stuurt op topsnelheid (%.0f° in 2 s)" % bocht)
+		_assert(float(scheef["max"]) < 12.0, "  blijft recht liggen (hooguit %.0f° scheef)" % float(scheef["max"]))
+
 	print("\n=== DONE: %d failure(s) ===" % _failures)
 	quit(1 if _failures > 0 else 0)

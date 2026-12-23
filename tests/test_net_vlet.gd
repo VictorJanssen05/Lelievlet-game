@@ -256,3 +256,12 @@ func _weg_en_terug(a: NetClient, b: NetClient) -> void:
 	var d := await _speler("Dief", dief)
 	_assert(_van(b, d).is_empty(), "zonder de geheime sleutel kun je de vlet van Anna niet claimen")
 	d.stop()
+	await _wacht(0.5)
+	# de wifi van Anna viel weg: haar oude verbinding staat nog in de lijst als ze terugkomt
+	var weg := await _speler("Anna", oud)
+	server._bekend[weg.mijn_id].erase("laden")
+	server.wereld.boten[weg.mijn_id]["stil"] = 999
+	var terug := await _speler("Anna", oud)
+	_assert(not _van(b, terug).is_empty() and not server.spelers.has(weg.mijn_id), "wifi even weg: Anna krijgt haar eigen vlet terug")
+	weg.stop()
+	terug.stop()

@@ -46,6 +46,7 @@ var _muis_klaar := false
 var _wiel := 0.0
 var _nav := ""
 var _nav_t := 0.0
+var _rest := 0.0                    # halve pixels bij het schuiven met de rechterstick
 var _vorige := ""
 var _scene: Node = null
 var _focus: Control = null
@@ -372,6 +373,21 @@ func _menuknop(knop: int) -> void:
 			_actie("ui_cancel")
 
 
+## Rechterstick: door de lijst schuiven, ook langs tekst waar geen knop bij staat.
+func _schuif(pixels: float) -> void:
+	var wortel: Node = _menu_boven()
+	if wortel == null:
+		wortel = get_tree().current_scene
+	if wortel == null:
+		return
+	for n: ScrollContainer in wortel.find_children("*", "ScrollContainer", true, false):
+		if n.is_visible_in_tree() and not n.has_meta("pad_niet") and n.get_v_scroll_bar().visible:
+			_rest += pixels
+			n.scroll_vertical += int(_rest)
+			_rest -= int(_rest)
+			return
+
+
 func _stap(wat: String) -> void:
 	if _zorg_focus():
 		_actie(wat)
@@ -380,6 +396,8 @@ func _stap(wat: String) -> void:
 func _knoppen(n: Node, uit: Array) -> Array:
 	if n is Control and not (n as Control).visible or n is CanvasLayer and not (n as CanvasLayer).visible:
 		return uit
+	if n is ScrollContainer:
+		(n as ScrollContainer).follow_focus = true      # zonder dit slaat Godot knoppen onder de rand over
 	if n is BaseButton or n is Slider or n is LineEdit:
 		var c := n as Control
 		if not (c is BaseButton and (c as BaseButton).disabled) and not c.has_meta("pad_niet"):
@@ -564,6 +582,8 @@ func _menu_frame(dt: float, s: Node, l: Vector2, r: Vector2) -> void:
 			_stap(wil)
 	if "turn" in s and r.x != 0.0:      # Jouw zeiler ronddraaien
 		s.set("turn", float(s.get("turn")) + r.x * 3.0 * dt)
+	elif r.y != 0.0:
+		_schuif(r.y * 900.0 * dt)
 	_zorg_focus()
 	var nu := get_viewport().gui_get_focus_owner()
 	if nu != null:

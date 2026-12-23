@@ -29,6 +29,8 @@ func setup(v, kader: Control) -> void:
 		rail.add_theme_constant_override("margin_" + side, 20)
 	var rol := ScrollContainer.new()
 	rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rol.follow_focus = true
+	rol.set_meta("pad_niet", true)      # de rechterstick draait hier om de boot
 	rail.add_child(rol)
 	_doos = VBoxContainer.new()
 	_doos.size_flags_horizontal = Control.SIZE_EXPAND_FILL

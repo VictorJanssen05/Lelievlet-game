@@ -33,6 +33,14 @@ const DEADRISE := 0.26            # rad (~15°) V-bodem
 const P_MAX := 18640.0            # W (25 pk)
 const PROP_EFF := 0.55            # schroefrendement bij planeren
 const T_STATIC := 1350.0          # N trekkracht bij stilstand (vol gas)
+const P_TURBO := 73550.0          # W (100 pk), alleen met turbo aan
+const T_TURBO := 2200.0           # N, idem bij stilstand
+## In het echt slaat 2,5 m boot met 100 pk meteen achterover. Turbo houdt hem daarom kunstmatig recht: de motor kantelt de boot
+## niet, een veer en demper trekken hem vlak, en op snelheid slaat het roer minder ver uit.
+const TURBO_VEER := 9000.0        # N·m/rad
+const TURBO_DEMP := 1500.0        # N·m·s
+const TURBO_BOEG := 0.03          # rad, boeg omhoog in planee: genoeg lift om bijna los van het water te lopen
+const TURBO_STUUR_V := 20.0       # m/s, daarboven neemt de uitslag af
 const REVERSE_FRAC := 0.35
 const STEER_MAX := 0.55           # rad helmstok-uitslag
 const CN := 1.25                  # druk-coëfficiënt op de bodem
@@ -73,6 +81,7 @@ var inertia_body := Vector3(28.0, 95.0, 78.0)   # roll (X), yaw (Y), pitch (Z) i
 var throttle := 0.0               # -1 .. 1 (negatief = achteruit)
 var steer := 0.0                  # -1 .. 1 (+ = boeg naar stuurboord)
 var trim := 0.0                   # 0 = motor ingetrimd, 1 = uitgetrimd (boeg omhoog)
+var turbo := false                # ontwikkeloptie: 100 pk in plaats van 25 (TenderMode zet hem, nooit bij samen zeilen)
 
 # Uitlezing
 # Per langssectie de eerste momenten in lokale coördinaten en F_y/(rho*g).
@@ -229,20 +238,20 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	var trig := maxf(clampf((VENT_DEPTH - prop_depth) / 0.12, 0.0, 1.0), clampf((_leg_slip - 0.16) / 0.14, 0.0, 1.0) * v_k)
 	if basis.x.y < 0.1:   # in een wheelie zit de schroef juist diep
 		trig = maxf(trig, clampf((trim - 0.85) / 0.15, 0.0, 1.0) * clampf((speed - 12.0) / 2.0, 0.0, 1.0) * 0.5)
-	trig *= load_k
+	trig *= 0.0 if turbo else load_k
 	if trig > vent:
 		vent = move_toward(vent, trig, dt * 8.0)
 	else:
 		vent = move_toward(vent, trig, dt * (2.0 if throttle < 0.5 else 0.35))
 	if prop_depth > 0.03:
 		var u_fwd := vel.dot(basis.x)
-		var p_eff := P_MAX * PROP_EFF
+		var p_eff := (P_TURBO if turbo else P_MAX) * PROP_EFF
 		var tmag := 0.0
 		if throttle >= 0.0:
-			tmag = throttle * minf(T_STATIC, p_eff / maxf(absf(u_fwd), 0.5))
+			tmag = throttle * minf(T_TURBO if turbo else T_STATIC, p_eff / maxf(absf(u_fwd), 0.5))
 		else:
 			tmag = throttle * T_STATIC * REVERSE_FRAC
-		var steer_ang := steer * STEER_MAX                    # + = schroef duwt de spiegel naar bakboord = boeg naar stuurboord
+		var steer_ang := uitslag()                    # + = schroef duwt de spiegel naar bakboord = boeg naar stuurboord
 		var trim_ang := lerpf(-0.05, 0.12, trim)
 		var dir_local := Vector3(cos(steer_ang) * cos(trim_ang), sin(trim_ang), -sin(steer_ang) * cos(trim_ang))
 		if tmag > 0.0:
@@ -266,10 +275,14 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 			var m_w := lerpf(tmag, throttle * T_STATIC, 0.6) * (WHEELIE_ARM * trim * trim + PUNCH_K * punch * trim) * arm_k
 			torque += basis.z * m_w
 	_prev_throttle = throttle
+	if turbo:
+		var om := basis.y.cross(Vector3.UP) * TURBO_VEER - (omega - Vector3.UP * omega.y) * TURBO_DEMP
+		om += basis.z * TURBO_VEER * TURBO_BOEG * clampf(speed / 8.0, 0.0, 1.0)
+		torque = Vector3.UP * torque.y + om
 	# luchtlift onder de opstaande bodem (alleen met boeg omhoog en vaart vooruit)
 	var pitch := asin(clampf(basis.x.y, -1.0, 1.0))
 	var u_air := vel.dot(basis.x)
-	if pitch > 0.05 and u_air > 2.0:
+	if pitch > 0.05 and u_air > 2.0 and not turbo:
 		var lift := 0.5 * 1.2 * u_air * u_air * BOW_AIR * sin(2.0 * pitch)
 		var lp := basis * Vector3(0.35, 0.0, 0.0)
 		var lf := Vector3.UP * lift
@@ -283,7 +296,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	if leg_w.y < env.water_height(leg_w.x, leg_w.z, t) + (golf.hoogte(leg_local.x, leg_local.z) if golf != null else 0.0):
 		var vl := vel + omega.cross(leg_r)
 		# de poot draait mee met het stuur: invalshoek = drift + stuuruitslag (overtrekt bij ~20°)
-		var sa := steer * STEER_MAX
+		var sa := uitslag()
 		var leg_side := basis * Vector3(sin(sa), 0.0, cos(sa))
 		var uf := absf(vl.dot(basis.x))
 		var vs_l := clampf(vl.dot(leg_side), -0.35 * uf - 0.5, 0.35 * uf + 0.5)
@@ -339,8 +352,8 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	# zijn kiel loopt, heeft bijna geen rol- en stampstabiliteit: kleine schommelingen groeien aan
 	# tot de tubes het water raken. Gas terug of intrimmen haalt het eruit.
 	var hi := clampf((speed - 12.5) / 2.5, 0.0, 1.0) * clampf(1.6 - wet_frac * 2.0, 0.0, 1.0)
-	chine_walk = hi * clampf((trim - 0.55) / 0.3, 0.0, 1.0)
-	porpoise = clampf((speed - 11.0) / 3.0, 0.0, 1.0) * clampf((trim - 0.65) / 0.3, 0.0, 1.0)
+	chine_walk = 0.0 if turbo else hi * clampf((trim - 0.55) / 0.3, 0.0, 1.0)
+	porpoise = 0.0 if turbo else clampf((speed - 11.0) / 3.0, 0.0, 1.0) * clampf((trim - 0.65) / 0.3, 0.0, 1.0)
 	if chine_walk > 0.0:
 		torque += basis.x * (CW_K * omega.dot(basis.x) + 10.0 * sin(t * 5.1)) * chine_walk
 	if porpoise > 0.0 and pitch_now < 0.12:
@@ -365,6 +378,11 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	# Veiligheidsnet: nooit NaN of eindeloos zinken
 	if is_nan(pos.x) or is_nan(vel.x):
 		vel = Vector3.ZERO; omega = Vector3.ZERO; pos.y = 0.0; basis = Basis(Vector3.UP, 0.0)
+
+
+## Hoek van de motorpoot (rad).
+func uitslag() -> float:
+	return steer * STEER_MAX * (minf(1.0, TURBO_STUUR_V / maxf(speed, 0.1)) if turbo else 1.0)
 
 
 func _inv_inertia_world() -> Basis:
