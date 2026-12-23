@@ -22,6 +22,7 @@
 | Hoogte van de grond, boomhoogtes, bruggen | **AHN** DTM en DSM 0,5 m via PDOK | CC0 |
 | Wegen, stoepen, paden, gras, bomen, steigers, hekken, beschoeiing, lantaarns | **BGT** via PDOK | CC0 |
 | Kleur van de grond in de verte en van de daken | **Luchtfoto** via PDOK, © Beeldmateriaal Nederland | CC BY 4.0 |
+| Vaarroute naar de Coolhaven (`tools/route` → `data/route`): water, bruggen, kades, steigers, grond, gebouwen, bomen | **BGT** en **AHN** (CC0) en **luchtfoto** (CC BY 4.0) via PDOK, **3D BAG** (CC BY 4.0) | zie links |
 | Baksteen, dakpannen, klinkers, gras en andere oppervlakken | **Poly Haven** ([polyhaven.com](https://polyhaven.com)) | CC0 |
 
 Wat **niet** is gebruikt: Google Street View, Google-satellietbeelden en losse foto's. Daar is geen open toegang voor zonder sleutel, en de licentie staat niet toe dat je ze overtrekt. OpenStreetMap is wel van luchtfoto's overgetrokken (PDOK), dus de oevers zijn tot op een paar meter goed.

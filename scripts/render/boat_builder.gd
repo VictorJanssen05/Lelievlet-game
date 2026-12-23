@@ -961,7 +961,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	if vm == null:
 		var verstaging := _build_rigging_lines(rig_lines)
 		group.add_child(verstaging)
-		mast_delen.append(verstaging)
+		parts["verstaging"] = verstaging
 
 	# Boom + Gaff + Mainsail
 	var boom_node := Node3D.new()

@@ -27,7 +27,7 @@ func setup(phys: BoatPhysics, env: EnvState, zeg: Callable) -> void:
 	_zeg = zeg
 
 
-## Mast, verstaging en windvaan aan één scharnier bij de mastvoet hangen; de giek blijft waar hij is.
+## Mast en windvaan aan één scharnier bij de mastvoet hangen; de giek blijft waar hij is. De stagen gaan los als de mast ligt.
 static func maak_scharnier(boot: Dictionary) -> Node3D:
 	var delen: Array = (boot["parts"] as Dictionary).get("mast_delen", [])
 	if delen.is_empty():
@@ -62,6 +62,8 @@ func update(dt: float, boot: Dictionary) -> void:
 			_scharnier = maak_scharnier(boot)
 	if _scharnier != null:
 		_scharnier.rotation.z = smoothstep(0.0, 1.0, plat) * HOEK
+		if boot["parts"].has("verstaging"):
+			(boot["parts"]["verstaging"] as Node3D).visible = plat <= 0.0
 
 
 func _kijk(p: Vector2, ver: bool) -> void:
