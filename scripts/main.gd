@@ -67,6 +67,11 @@ var rekendraad: Rekendraad = null      # rekent onze vlet uit op een andere kern
 var golven := GolfSporen.new()         # golven van andere boten, voor de fysica (alleen varen)
 var _golf_tik := 0
 var _stappen_af := 0                   # hoeveel stappen daar af zijn
+var stand := BeeldStand.new()          # boten vloeiend tekenen tussen de rekenstappen in
+var alfa := 1.0                        # hoe ver dit beeld is tussen de vorige en de nieuwste stap
+var _alfa_straks := 1.0                # idem voor het volgende beeld, als de stappen op een andere kern lopen
+var beeld_t := 0.0                     # sim_t van wat er nu in beeld is
+var _cam_doel := Vector3.ZERO          # waar de camera in het vorige beeld naartoe wilde
 var heatmap_on: bool = false
 var streamlines_on: bool = false
 
@@ -940,6 +945,7 @@ func _vaar_verder(dt: float) -> int:
 	var eind := env.sim_time
 	var af := _stappen_af
 	_stappen_af = 0
+	alfa = _alfa_straks
 	for k in af:      # de andere vaartuigen lopen dezelfde stappen na
 		env.sim_time = eind - (af - k) * FIXED_DT
 		_stap_anderen()
@@ -958,6 +964,8 @@ func _vaar_verder(dt: float) -> int:
 		for k in n:
 			_stap_samen(aan_thor, in_rib)
 		af += n
+		alfa = acc / FIXED_DT
+	_alfa_straks = acc / FIXED_DT
 	sim_t += af * FIXED_DT
 	return af
 
@@ -968,6 +976,8 @@ func _stap_vlet(inv: Dictionary) -> void:
 		inv = net.voor_stap(inv, env, lake, phys)
 	else:
 		phys.havens.klok = env.sim_time
+	stand.bewaar(phys)
+	stand.bewaar(env)
 	_golven_voor()
 	last_out = phys.step(inv, env, lake, FIXED_DT)
 	if net_spel != null:
@@ -1023,6 +1033,8 @@ func _golf_slag(vlet_vaart: bool) -> void:
 
 
 func _stap_anderen() -> void:
+	for boot: Object in _motorboten():
+		stand.bewaar(boot)
 	if tender != null:
 		tender.physics(FIXED_DT)
 	if wachtschip != null:
@@ -1031,6 +1043,30 @@ func _stap_anderen() -> void:
 		helling.physics(FIXED_DT)
 	if thor != null:
 		thor.physics(FIXED_DT)
+
+
+func _motorboten() -> Array:
+	var uit := []
+	if tender != null:
+		uit.append(tender.rib)
+	if thor != null:
+		uit.append(thor.ship)
+	if wachtschip != null:
+		uit.append(wachtschip.ship)
+	return uit
+
+
+## Zet de boten voor dit beeld tussen de laatste twee rekenstappen in (BeeldStand). Vaartuigen die een ander stuurt
+## bij samen zeilen slaan we over: die zet NetClient zelf al vloeiend neer.
+func _toon_stand() -> void:
+	stand.toon(env, alfa)
+	if helling == null or not helling.droog:
+		stand.toon(phys, alfa)
+	for boot: Object in _motorboten():
+		if net_spel == null or (tender != null and boot == tender.rib and net.op_rib()) \
+				or (thor != null and boot == thor.ship and net.stuur_ik_thor()) \
+				or (wachtschip != null and boot == wachtschip.ship and wachtschip.driving):
+			stand.toon(boot, alfa)
 
 
 ## Eén stap van alles na elkaar op de hoofddraad: als de vlet aan de Thor hangt, op de kar staat of als wij zelf
@@ -1042,6 +1078,8 @@ func _stap_samen(aan_thor: bool, in_rib: bool) -> void:
 			thor.ship if thor != null else null, tender.rib if tender != null else null)
 	else:
 		phys.havens.klok = env.sim_time
+	stand.bewaar(phys)
+	stand.bewaar(env)
 	_golven_voor()
 	if helling != null and helling.droog:
 		pass      # de vlet staat op de kar: HellingMode zet hem neer
@@ -1111,6 +1149,10 @@ func _process(delta: float) -> void:
 
 	if net_spel == null and (phys.pos.y < -3.0 or is_nan(phys.pos.x)):
 		_reset_boat()
+	var vorig_t := beeld_t
+	beeld_t = maxf(beeld_t, sim_t - (1.0 - alfa) * FIXED_DT)
+	var beeld_dt := beeld_t - vorig_t
+	_toon_stand()
 
 	# Sync player boat mesh, live FSI cloth sails, 3D pressure heatmap, telltales, streamlines & crew positions
 	var grp: Node3D = player_boat["group"]
@@ -1121,7 +1163,7 @@ func _process(delta: float) -> void:
 		else:
 			force_centres.update_from_physics(phys)
 	var opgedoekt := 1.0 if walker != null and walker.moor != null else 0.0      # afgemeerd: grootzeil op de giek, fok in een pakketje
-	boat_builder.pose_boat_fsi(player_boat["parts"], phys, sim_t, heatmap_on, streamlines_on, opgedoekt, opgedoekt)
+	boat_builder.pose_boat_fsi(player_boat["parts"], phys, beeld_t, heatmap_on, streamlines_on, opgedoekt, opgedoekt)
 	if route_gids != null:
 		route_gids.update(dt, player_boat)
 	if walker != null:
@@ -1168,7 +1210,9 @@ func _process(delta: float) -> void:
 				d *= smoothstep(0.75, 0.95, cos(d))
 			cam_yaw += d * minf(1.0, dt * 0.8)
 		var target: Vector3 = walker.focus_point() if walking else (sm.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
-		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
+		# een boot beweegt met de klok van de fysica, wie loopt met die van het beeld
+		cam_tgt = BeeldStand.volg(cam_tgt, _cam_doel if _cam_doel.distance_to(target) < 2.0 else target, target, 6.0, dt if walking else beeld_dt)
+		_cam_doel = target
 		var cp := cos(cam_pitch)
 		var cpos := Vector3(cam_tgt.x + cos(cam_yaw) * cp * cam_dist, cam_tgt.y + sin(cam_pitch) * cam_dist, cam_tgt.z - sin(cam_yaw) * cp * cam_dist)
 		var wh := lake.water_y(env, cpos.x, cpos.z, env.sim_time)
@@ -1212,7 +1256,7 @@ func _process(delta: float) -> void:
 		fx_spd = 0.0 if rib.airborne else rib.speed
 		fx_vy = rib.vel.y
 	world_builder.player_fleet = {"x": phys.pos.x, "z": phys.pos.z, "yaw": phys.yaw}
-	world_builder.update_world(sim_t, dt)
+	world_builder.update_world(beeld_t, dt)
 	var beweging := Vector2(rib.omega.x, rib.omega.z).length() if rib != null else absf(phys.p_roll) + absf(phys.q_pitch)
 	water_sys.update_water(camera.position, fx_pos, boat_dir, fx_spd, fx_vy, beweging, dt, camera, rib)
 	_update_boat_waves(dt, fx_pos, not schip and not driving and not (helling != null and helling.droog), rib)
@@ -1224,6 +1268,7 @@ func _process(delta: float) -> void:
 
 	effects.update_effects(env, camera.position, fx_pos, boat_dir, fx_spd, fx_vy, float(last_out["gust"]), dt)
 	audio_sys.update_params(float(last_out["apparent"]), float(last_out["speed"]))
+	stand.terug()
 
 	# UI updates
 	if frame_idx % 4 == 0:
@@ -1302,4 +1347,4 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 		var press: Array = other.press if other.has("press") else BoatWaves.generic_sources(
 			other.xf, float(other.get("vol", 0.90)), float(other.get("lwl", 4.7)))
 		boats.append({"id": other.id, "press": press, "vel": other.vel, "rib": bool(other.get("rib", false)), "kuil": float(other.get("kuil", 0.0))})
-	water_sys.update_boat_waves(sim_t, focus, boats, alle)
+	water_sys.update_boat_waves(beeld_t, focus, boats, alle)

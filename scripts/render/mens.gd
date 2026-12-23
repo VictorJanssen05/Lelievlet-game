@@ -43,6 +43,7 @@ var _soort := ""                   # welk soort beweging er nu loopt; bij een an
 var _over := 1.0
 var _van_q: Array[Quaternion] = []
 var _van_plek := Vector3.ZERO
+var _knik := {}                    # bovenarm of bovenbeen -> kant waar elleboog of knie nu heen wijst (skeletruimte)
 var _in_hand := []                 # [[node, kant]] gereedschap dat met een hand meegaat
 
 
@@ -180,7 +181,7 @@ func _richt(b: String, richting: Vector3, basis_q: Basis) -> void:
 
 
 ## Twee botten (arm of been) zo buigen dat het eind op doel komt; pool = kant waar elleboog of knie heen wijst.
-func _buig(a: String, b: String, doel: Vector3, pool: Vector3, basis_q: Basis) -> void:
+func _buig(a: String, b: String, doel: Vector3, pool: Vector3, basis_q: Basis, glad := 1.0) -> void:
 	zet(a, basis_q)
 	var o := _nu[_bot[a]].origin
 	var l1 := _kind(a).length()
@@ -191,6 +192,13 @@ func _buig(a: String, b: String, doel: Vector3, pool: Vector3, basis_q: Basis) -
 	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
 	var zij := pool - naar * pool.dot(naar)
 	zij = zij.normalized() if zij.length() > 0.01 else Vector3.BACK
+	# Ligt het doel bijna in de richting van de pool, dan zou de elleboog in één beeldje omklappen: laat hem meedraaien
+	var was: Vector3 = _knik.get(a, Vector3.ZERO)
+	if glad < 1.0 and was != Vector3.ZERO:
+		was -= naar * was.dot(naar)
+		if was.length() > 0.05:
+			zij = Basis(naar, was.signed_angle_to(zij, naar) * glad) * was.normalized()
+	_knik[a] = zij
 	var knik := o + naar * x + zij * sqrt(maxf(0.0, l1 * l1 - x * x))
 	_richt(a, (knik - o).normalized(), basis_q)
 	_richt(b, (o + naar * d - knik).normalized(), _q[_bot[a]])
@@ -231,9 +239,11 @@ func romp(rug: float, over: Basis, kijk: float, knik: float) -> void:
 		zet(k + "Shoulder", _q[_bot["Chest"]])
 
 
-## Waar de schouder nu is (ruimte van de Sailor).
+## Waar de schouder nu is (ruimte van de Sailor). Uit het schouderbot, dat romp() zet: de bovenarm staat tot hand()
+## nog in de houding van het vorige beeldje.
 func schouder(i: int) -> Vector3:
-	return transform * _nu[_bot[KANT[i] + "UpperArm"]].origin
+	var b: int = _bot[KANT[i] + "Shoulder"]
+	return transform * (_nu[b] * (_rust_inv[b] * _plek(KANT[i] + "UpperArm")))
 
 
 func arm_lengte() -> float:
@@ -269,7 +279,8 @@ func heupgewricht(i: int) -> Vector3:
 
 
 ## Hand i met de palm op p (ruimte van de Sailor). greep 0 = open op je been, 1 = dicht om een stok of lijn.
-func hand(i: int, p: Vector3, greep: float) -> void:
+## glad < 1: de elleboog draait dit beeldje maar voor dat deel mee naar zijn nieuwe kant.
+func hand(i: int, p: Vector3, greep: float, glad := 1.0) -> void:
 	var k: String = KANT[i]
 	var sg := 1.0 if i == 0 else -1.0
 	var r_hand := _rust[_bot[k + "Hand"]].origin
@@ -287,7 +298,7 @@ func hand(i: int, p: Vector3, greep: float) -> void:
 	var q := Basis(v, n, v.cross(n)) * Basis(l, palm, l.cross(palm)).inverse()
 	var pols := doel - v * langs.length() * 0.85 - n * 0.030
 	var pool := Vector3(sg * 0.7, -0.8, -0.5).lerp(Vector3(sg * 0.35, -1.0, 0.1), greep)
-	_buig(k + "UpperArm", k + "LowerArm", pols, pool, _q[_bot["Chest"]])
+	_buig(k + "UpperArm", k + "LowerArm", pols, pool, _q[_bot["Chest"]], glad)
 	zet(k + "Hand", q)
 	var as_ := v.cross(n).normalized()
 	zet(k + "Thumb1", Basis(as_, 0.25 * greep) * q)
