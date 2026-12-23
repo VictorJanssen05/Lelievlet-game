@@ -56,11 +56,12 @@ $gebruiker = "Godot\app_userdata\Lelievlet op de Kralingse Plas"
 $mappen = "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)\LocalCache\Roaming\$gebruiker", "$env:APPDATA\$gebruiker"
 function Lees($naam) { $mappen | ForEach-Object { Get-Content "$_\$naam" -Raw -Encoding utf8 -ErrorAction SilentlyContinue } }
 
-Start-Spel "--headless"
+# Na 3000 beeldjes netjes afsluiten: pas dan staat het hele logboek op de schijf
+Start-Spel "--headless --quit-after 3000"
 Wacht "het spel start en laat updates aan de Store over" 90 { (Lees "update_status.txt") -match "Microsoft Store" }
-Start-Sleep 25   # het hoofdmenu laden
-Wacht "het spel draait nog steeds" 5 { Get-Process Lelievlet }
-Wacht "geen fouten in het logboek" 1 { $l = "$(Lees 'logs\godot.log')"; $l -match "Lelievlet versie" -and $l -notmatch "SCRIPT ERROR" }
+Wacht "het hoofdmenu draait en sluit weer af" 180 { -not (Get-Process Lelievlet -ErrorAction SilentlyContinue) }
+Wacht "geen fouten in het logboek" 5 { $l = "$(Lees 'logs\godot.log')"; $l -match "Lelievlet versie" -and $l -notmatch "SCRIPT ERROR" }
+if ($script:mislukt) { Lees "logs\godot.log" }
 Wacht "niets gedownload" 1 { -not ($mappen | Where-Object { Test-Path "$_\spel" }) }
 Get-Process Lelievlet -ErrorAction SilentlyContinue | Stop-Process -Force
 
