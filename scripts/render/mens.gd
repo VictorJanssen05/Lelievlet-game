@@ -34,9 +34,7 @@ var _q: Array[Basis] = []
 var _ouder: PackedInt32Array = []
 var _palm: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _heup_rust := Vector3.ZERO     # midden tussen de heupgewrichten
-var _delen: Array[Node] = []       # de meshes van het model zelf (zonder hoed en das)
-var _das: MeshInstance3D
-var _hoed: MeshInstance3D
+var _delen: Array[Node] = []       # de meshes van het model
 var _in_hand := []                 # [[node, kant]] gereedschap dat met een hand meegaat
 
 
@@ -79,14 +77,11 @@ func _bouw() -> void:
 		else:
 			mi.visibility_range_end = laag
 			mi.lod_bias = 1.5
-	_hoed = MensSpullen.hoed(sk)
-	_das = MensSpullen.das(sk)
 
 
 ## Kleuren uit "Jouw zeiler": jas = shirt, broek = korte broek, huidskleur. Eén kapsel, wel elke haarkleur.
+## Geen hoed of das: zelfgemaakte vormen passen niet bij dit model (Victor), alleen een echt 3D-model dat erbij past.
 func kleed(look: Dictionary) -> void:
-	MensSpullen.kleur_das(_das, Sailor.LOOK_COL[look["das"][0]], Sailor.LOOK_COL[look["das"][1]])
-	MensSpullen.zet_op(_hoed, Sailor.LOOK_HAT[look["hat"]], Sailor.LOOK_COL[look["hatCol"]])
 	var haar := Color.html(Sailor.LOOK_HAIRCOL[look["hairCol"]])
 	haar = haar.lerp(Color.WHITE * haar.get_luminance(), 0.3)
 	var shirt := Color.html(Sailor.LOOK_COL[look["jacket"]])
