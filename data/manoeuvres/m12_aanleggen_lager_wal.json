@@ -35,7 +35,7 @@
       "t_start": 0.0,
       "t_end": 5.5,
       "titel": "1. Halve wind langsvaren",
-      "tekst": "De steiger ligt loodrecht op de wind en de wind waait recht op de steiger af! Vaar op halve wind (90°) parallel langs de steiger met ruim 15–18 meter afstand tot de lagerwal en kies precies het punt uit waar je wilt aanleggen. Stootwillen hangen klaar!",
+      "tekst": "De steiger ligt loodrecht op de wind en de wind waait er recht op af! Compacte ruimte per wind (uit 101 simulaties): 2 Bft ~11 m · 3 Bft ~16–19 m · 4–5 Bft ~20–24 m. Vaar op halve wind (90°) parallel langs de steiger, kies je aanlegpunt en hang de stootwillen klaar!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Halve wind (90°) · Ruim afstand tot lagerwal (~18 m) · Punt uitkiezen",
       "demo_actions": [
@@ -46,7 +46,7 @@
       "t_start": 5.5,
       "t_end": 23.5,
       "titel": "2. Opdraaien & grootzeil zakken",
-      "tekst": "Trek het grootzeil juist aan om vlot en goed op te loeven terwijl de fok helemaal los klappert (0% aangetrokken). Zodra je op 10° van de wind ligt, zet je de grootschoot strak vast en strijk je het grootzeil rustig in 8 seconden. Daarna rolt de stuurman (achterste poppetje) het grootzeil in 5 seconden netjes op de giek — pas daarna mag de fok bak!",
+      "tekst": "Trek het grootzeil juist aan bij oploeven (+2,3 m extra ruimte bij 4–5 Bft!) terwijl de fok helemaal los klappert (0% aangetrokken). Zodra je op 10° van de wind ligt, zet je de grootschoot strak vast en strijk je het grootzeil rustig (8 s). Daarna rolt de stuurman het zeil op (5 s) — pas daarna mag de fok bak!",
       "camera_preset": "vrije_3d",
       "controls_hint": "Grootzeil aan bij oploeven · Fok 0% (los!) · Strijken (8 s) · Oprollen (5 s)",
       "demo_actions": [
@@ -59,7 +59,7 @@
       "t_start": 23.5,
       "t_end": 57.5,
       "titel": "3. Fok bak & voor de wind",
-      "tekst": "Pas nu het grootzeil helemaal opgerold op de giek ligt, gaat de fok bak (F) met het roer helemaal plat! Zet de fok iets eerder weer over zodat je niet voorbij 180° doorschiet, vaar kaarsrecht voor de wind op de steiger af, en strijk de fok (toets 8) tijdig zodat je rustig aankomt.",
+      "tekst": "Zet de fok al rond 105°–115° uit bak zodat je niet voorbij 180° doorschiet (parErr 14,9° vs 27,2° bij te laat loslaten!). Vaar kaarsrecht voor de wind op de steiger af en strijk de fok (toets 8) tijdig — bij 4–5 Bft of vlagen extra vroeg (≥ 14 m vóór de steiger)!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Fok bak + roer plat → tijdig over (geen doorschieten!) → vroeg fok strijken (8)",
       "demo_actions": [
@@ -74,7 +74,7 @@
       "t_start": 57.5,
       "t_end": 90.0,
       "titel": "4. Opdraaien langs steiger",
-      "tekst": "Gooi je roer helemaal plat om op te draaien naar dezelfde richting als bij de start (+90°). Zet het roer precies op tijd weer recht zodat je kaarsrecht parallel naast de steiger eindigt met stootwillen aan de kant en lage snelheid (< 0,3 m/s!).",
+      "tekst": "Sleutelfactor #1 (r = -0,70): opdraaien met roer 100% plat binnen het exacte venster! 2 Bft: 5–7 m · 3 Bft: 7,5–9,0 m · 4–5 Bft: 8,5–9,0 m (niet te vroeg op ≥ 11 m: dan waai je scheef terug!). Loodrechte snelheid zakt naar 0,11–0,20 m/s. Tip: gewicht iets naar voren helpt extra remmen!",
       "camera_preset": "stuurman",
       "controls_hint": "Roer helemaal plat → precies parallel (+90°) in dezelfde richting!",
       "demo_actions": [
