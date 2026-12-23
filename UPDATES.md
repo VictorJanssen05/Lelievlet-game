@@ -52,6 +52,22 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Menu's duidelijk voor kinderen, met grote knoppen en plaatjes (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (hoofdmenu, instellingen, controller)
+- **Wat is er veranderd:**
+  - Grote knoppen met een plaatje en een paar woorden, in een ronde letter (Fredoka, vrije licentie). Elk onderdeel heeft een eigen kleur. Alle schermen staan in de kolom links (32% breed), zodat het bewegende beeld vrij blijft.
+  - Leren en Parkoersen zijn opgedeeld in korte lijstjes. Codes als M06 en "binnenkort"-regels zijn weg; bij Leren zie je hoeveel lessen je hebt gehaald.
+  - Samen zeilen: alleen je naam, de spellen die er zijn, en een nieuwe race of een nieuw spel met één druk (als er een server is). Zelf een spel openzetten, een adres intypen en de losse keuzes staan bij Instellingen, Scherm en hulp, "Voor begeleiders".
+  - Instellingen, Besturing: kies Toetsenbord of Controller. Bij Controller zie je een tekening met wat elke knop doet, per situatie. Veranderen kan nog alleen bij het toetsenbord.
+  - Controller: lange lijsten schuiven nu mee (Samen zeilen, boordpaneel, trim) en je kunt schuiven met de rechterstick.
+- **Bestanden:** `scripts/ui/menu_stijl.gd`, `menu_knop.gd`, `menu_keuze.gd`, `menu_iconen.gd`, `controller_kaart.gd` (nieuw), `main_menu.gd`, `menu_catalog.gd`, `instellingen_ui.gd`, `instel_regels.gd`, `pauze_menu.gd`, `boordpaneel.gd`, `spel_paneel.gd`, `mijn_vlet.gd`, `scripts/net/lobby_ui.gd`, `scripts/input/pad_controller.gd`, `pad_lagen.gd`, `assets/fonts/`
+- **Getest:** `test_menu`, `test_pad`, `test_actiewiel`, `test_instellingen`, `test_profiel`, `test_wardrobe`, `test_opstarten`, `test_sail`; alle schermen op beeld bekeken. Nog niet met een echte controller, en niet met een echt spel op het netwerk.
+- **Let op voor teamgenoten:** nieuwe menuknop? Gebruik `MenuKnop.maak(tekst, plaatje, kleur, doe)`. Een nieuwe les heeft een korte naam nodig in `MenuCatalog.KORT`; `test_menu` controleert dat. Een nieuwe `ScrollContainer` schuift met de controller vanzelf mee.
+
+---
+
+---
 ### 2026-12-23 — Waterlijn op het roer loopt recht door (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (uiterlijk van de vlet)
