@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.tmp
+
+# De vaarkern
+/kern/build*/

@@ -108,7 +108,7 @@ De Verdronkene komt hier vóór de Slijker, omdat hij een mens is. Daarvoor best
 | Stap | Wat | Klaar als | Nodig |
 |---|---|---|---|
 | [x] **C0** | **De boten van het vletspel los laten varen**, zonder de Kralingse Plas | Vlet, schouw en Avontuur varen in een test op deze branch | |
-| [ ] **C1a** | **Eerste maand: de lichte kern.** `scripts/physics4/` uit het vletspel naar C++ in `kern/` | De C++-code dezelfde waarden geeft als `vletspel/tests/physics4_golden.json` | C0 |
+| [x] **C1a** | **Eerste maand: de lichte kern.** `scripts/physics4/` uit het vletspel naar C++ in `kern/` | De C++-code dezelfde waarden geeft als `vletspel/tests/physics4_golden.json` | C0 |
 | [ ] **Z1** | **Gaten, hozen en het kanon**, volgens [ZEEGEVECHT.md](ZEEGEVECHT.md) | Een vlet met drie gaten in een minuut vol is, en je hem met één gat drijvend houdt | C1a |
 | [ ] **Z2** | **Twee vletten in Unreal, op twee pc's** | Jullie elkaar lek kunnen schieten | Z1, A7 |
 | [ ] **Z3** | **Piratenstuurman**, naar `ai_skipper.gd`, die je de pas afsnijdt | Hij je vanaf 150 m binnen 4 minuten op schootsafstand heeft | C1a |
@@ -221,6 +221,6 @@ Dit is om te **bouwen**, niet om te spelen. Een laptop met een RTX 4060 kan meed
 
 1. Casper kijkt of de lijst in [MAANDPLAN.md](MAANDPLAN.md#1-wat-er-na-een-maand-werkt) klopt.
 2. Jullie spreken af wie Unreal, Boten en Spelregels doet en vullen de tabel bovenaan in.
-3. Ik begin met C1a, zodra jij dat zegt.
+3. C1a is klaar: de lichte vaarkern staat in [`kern/`](kern/README.md). Daarna komen Z1 (gaten, hozen, kanon) en Z3 (piratenstuurman).
 
 **Bronnen:** [Unreal MCP](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor), [systeemeisen van Unreal](https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine), [Git LFS bij GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), [sloten in Git LFS](https://github.com/git-lfs/git-lfs/wiki/File-Locking), [Git-plugin voor Unreal](https://www.github.com/ProjectBorealis/UEGitPlugin), [licenties op Fab](https://dev.epicgames.com/documentation/fab/licenses-and-pricing-in-fab).
