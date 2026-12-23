@@ -26,6 +26,11 @@ var _view: SubViewport
 var _elapsed := 0.0
 const FRAME_TIME := 1.0 / 60.0
 var _screen: MarginContainer
+## Hoe scherp de vaart getekend wordt, per beeldniveau (Zeer laag t/m Ultra): hoogste aantal beeldlijnen en gladde randen.
+const LIJNEN := [720, 900, 1080, 1440, 2160]
+const RANDEN := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_4X]
+var _zuinig := true      # klein en zonder gladde randen: tijdens het laden en meten, en als de computer het niet bijhoudt
+var _haperend := 0
 
 
 func _ready() -> void:
@@ -57,6 +62,14 @@ func _ready() -> void:
 		_stil = traag
 		if Grafisch.meten_nodig():
 			await _meet_computer(laden)
+		if not _stil:
+			_zuinig = false
+		Grafisch.luister(_fit_view)
+		for i in 2:      # de shaders voor gladde randen ook achter het laadscherm maken
+			_vaart.advance(FRAME_TIME)
+			_vaart.schedule_water(true)
+			_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_vaart.schedule_water(false)
 		_frame.modulate.a = 1.0
@@ -139,6 +152,7 @@ func _meet_computer(laden: Laadscherm) -> void:
 	await laden.stap(9, 10, "Je computer meten voor het beste beeld")
 	var rid := _view.get_viewport_rid()
 	var oud := _view.size
+	_vaart.meetvaart(true)
 	_view.size = Hardware.MEET_BEELD
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	var vsync := DisplayServer.window_get_vsync_mode()
@@ -162,6 +176,8 @@ func _meet_computer(laden: Laadscherm) -> void:
 	DisplayServer.window_set_vsync_mode(vsync)
 	RenderingServer.viewport_set_measure_render_time(rid, false)
 	_view.size = oud
+	_vaart.meetvaart(false)
+	_vaart.advance(FRAME_TIME)
 	for i in 2:      # op de gewone maat opnieuw tekenen, anders blijft er rommel staan als het beeld stilstaat
 		_vaart.schedule_water(true)
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -190,12 +206,24 @@ func _build_background() -> void:
 	_frame.add_child(_view)
 	_frame.texture = _view.get_texture()
 	_frame.resized.connect(_fit_view)
+	get_window().size_changed.connect(_fit_view)      # groter venster met dezelfde vorm: _frame.size blijft dan gelijk
 	_fit_view()
 
 
+## Teken de vaart op de echte schermpixels. _frame.size telt in menupunten (1280x720), hoe groot het scherm ook is.
 func _fit_view() -> void:
-	var scale_factor := minf(1.0, minf(1440.0 / maxf(1, _frame.size.x), 1080.0 / maxf(1, _frame.size.y)))
-	_view.size = Vector2i((_frame.size * scale_factor).round()).maxi(2)
+	var n := Grafisch.niveau()
+	var px := _frame.size * (1.0 if _zuinig else get_viewport().get_final_transform().get_scale().y)
+	var hoogste: float = LIJNEN[0] if _zuinig else LIJNEN[n]
+	_view.msaa_3d = Viewport.MSAA_DISABLED if _zuinig else RANDEN[n]
+	_view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if _zuinig else int(Grafisch.wil("randfilter")) as Viewport.ScreenSpaceAA
+	var maat := Vector2i((px * minf(1.0, hoogste / maxf(1.0, px.y))).round()).maxi(2)
+	if maat == _view.size:
+		return
+	_view.size = maat
+	if _vaart != null and _stil:      # een stilstaand beeld is na een andere maat leeg
+		_vaart.schedule_water(true)
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _process(delta: float) -> void:
@@ -210,6 +238,11 @@ func _process(delta: float) -> void:
 		_vaart.schedule_water(false)
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
+	# Onder de 25 beelden per seconde: eerst minder scherp tekenen.
+	_haperend = _haperend + 1 if not paused and delta > 0.040 else 0
+	if _haperend >= 20 and not _zuinig:
+		_zuinig = true
+		_fit_view()
 	if not paused:
 		_elapsed += delta
 	var draw := not paused and _elapsed >= FRAME_TIME
