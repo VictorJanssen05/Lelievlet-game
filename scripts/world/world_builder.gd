@@ -236,6 +236,7 @@ func _build_vegetation(shore_only := false) -> void:
 	vrij.append_array(site.havens.kaal())
 	bos = Bos.new()
 	bos.zet(self, lake, site, vrij, _make_sway_mat(0.010, "res://shaders/terrein/boomkaart.gdshader"))
+	sway_mats.append_array(bos.mats.slice(1))      # de eerste zit er al in
 	if not shore_only:
 		add_child(BosDichtbij.new(bos))
 	# Hier eindigde de toevalsreeks van de oude bomen: zo blijven riet, huizen, zwanen en AI-vletten staan waar ze stonden

@@ -83,6 +83,18 @@
 - **Let op voor teamgenoten:** de server in het clubhuis moet deze versie ook hebben voor de Avontuur en de RIB. `NetProtocol.VERSIE` is niet veranderd.
 
 ---
+### 2026-12-23 — Vlotter beeld als je naar het bos kijkt (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (klacht: van 70 naar 40 fps bij het bos)
+- **Oorzaak:** de 56.000 fotobomen werden in willekeurige volgorde over elkaar heen getekend. De videokaart rekende dus ook aan alle rijen bomen die je niet ziet, en vlak bij de oever aan schermgrote kaartjes op plekken waar al een volledige boom staat.
+- **Wat is er veranderd:**
+  - Het bos wordt van dichtbij naar ver getekend (nieuw: `BosVolgorde`); wat achter een andere boom zit valt meteen af.
+  - Het kaartje van een boom is een achthoek strak om de foto in plaats van een vierkant met lege hoeken (`rand` in `assets/bos/maten.json`, gemaakt door `tools/foto_bomen.gd`).
+  - Kaartjes op de plek van een volledige boom worden niet meer getekend, en per boom wordt meestal één foto opgezocht in plaats van twee.
+- **Bestanden:** nieuw `scripts/world/terrein/bos_volgorde.gd`, `tests/test_bos.gd` (ook in `tests/bouw.txt`); gewijzigd `scripts/world/terrein/{bos,bos_dichtbij}.gd`, `scripts/world/world_builder.gd`, `shaders/terrein/boomkaart.gdshader`, `assets/bos/maten.json`, `tools/foto_bomen.gd`.
+- **Gemeten (softwarerenderer, Hoog, alleen grond en bos):** extra tijd voor de fotobomen op 150 m 165 → 61 ms, op 40 m 212 → 97 ms, tussen de bomen 440 → 129 ms. Dit zijn verhoudingen, geen echte beeldtijden. Sorteren kost de processor hooguit ongeveer 0,8 ms in een beeld, en alleen als je je verplaatst.
+- **Getest:** beelden voor en na vergeleken op 150 en 40 m: gemiddeld minder dan 1 van 255 verschil. Groen: `test_bos`, `test_sail`, `test_omgeving`, `test_beeld`, `test_menu`, `test_instellingen`, `test_havens`, `test_vloot`. **Niet getest:** fps op een echte videokaart.
+- **Let op voor teamgenoten:** `Bos.mat` heet nu `Bos.mats` (een materiaal per afstandsring); zet een shaderwaarde op allemaal. De laadfilm hoeft hiervoor niet opnieuw: het bos ziet er hetzelfde uit.
 
 ### 2026-12-23 — Zwarte balken op het water weg, en geen mist meer voor de skyline (Victor, met Claude)
 - **Zwarte balken:** de grond ligt in tegels van 200 m met een opstaande rand (rok) eronder. De spiegelcamera van het water kijkt van onderaf en zag die randen op de bodem van de plas. In de spiegeling doen ze nu niet mee. Dezelfde regel zit in PR 64 (dronevideo).
