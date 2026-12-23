@@ -1,0 +1,705 @@
+{
+  "meta": {
+    "version": "1.0",
+    "generated_at": "2026-12-23",
+    "engine": "BoatPhysics 6-DOF + JONSWAP-golven (plas.json) + Berghout-rompcontour",
+    "wind_speeds_ms": [3.0, 5.0, 7.5],
+    "wind_labels": {
+      "2_bft": "2 Bft (licht, ~3,0 m/s)",
+      "3_bft": "3 Bft (matig, ~5,0 m/s)",
+      "4_5_bft": "4–5 Bft (stevig + golven, ~7,5 m/s)"
+    },
+    "total_runs": 893,
+    "runs_per_suite": {
+      "overstag": 258,
+      "gijp": 186,
+      "hogerwal": 114,
+      "lagerwal": 101,
+      "mob": 105,
+      "basismodules": 129
+    },
+    "nan_count": 0
+  },
+  "general_tips": [
+    {
+      "id": "GEN-ROER-01",
+      "categorie": "roer",
+      "wind_bereik": ["alle"],
+      "titel": "Gooi je roer bij overstag niet helemaal plat",
+      "regel": "Gebruik bij een overstag rustig roer (~55–65% bij 3 Bft, ~65–70% bij 2 en 4–5 Bft) in plaats van 100% plat. Vol roer overtrekt het roerblad, werkt als een rem en verdubbelt je verlijeren.",
+      "bewijs": "Bij 5,0 m/s kost 100% roer -2,28 m hoogte (+8,67 m vs +10,95 m bij 55%), verdubbelt het verlijeren (9,6° vs 4,6°) en bijna verdrievoudigt de zijwaartse drift (0,97 m vs 0,37 m). In Monte Carlo is roeruitslag de #2-correlatie op hoogtewinst (r = -0,51).",
+      "valkuil": "Te zacht sturen (< 40%) bij 2 Bft of 4–5 Bft met golven: dan valt de vlet stil in de wind voordat de boeg door de wind is."
+    },
+    {
+      "id": "GEN-ROER-02",
+      "categorie": "roer",
+      "wind_bereik": ["alle"],
+      "titel": "Zet het roer kaarsrecht tijdens het aanspringen",
+      "regel": "Direct zodra de fok overgaat op de nieuwe boeg zet je het roer kaarsrecht (0%) terwijl je de zeilen rustig aanspringt. Pas als je weer vaart hebt, stuur je zo nodig bij.",
+      "bewijs": "Bij 5,0 m/s stijgt het verlijeren tijdens aanspringen van 4,6° (roer recht) naar 6,5° bij 70% bijsturen, en de zijwaartse drift van 0,37 m naar 0,56 m. Monte Carlo Top-15% heeft gemiddeld slechts 3% roeruitslag na fok over vs 17% in de slechtste 15%.",
+      "valkuil": "Direct na de overstag hard bijsturen terwijl de boot nog langzaam vaart: het roer remt dan af en je verlijert direct weg van je mikpunt."
+    },
+    {
+      "id": "GEN-ROER-03",
+      "categorie": "roer",
+      "wind_bereik": ["alle"],
+      "titel": "Stuur bij een gijp juist fluweelzacht (20–35%)",
+      "regel": "Gebruik bij het gijpen slechts 20–35% roer en vang de nieuwe koers direct recht op. Hard sturen tijdens of net na de gijp laat de boot oploeven (broach) en versterkt de giekklap.",
+      "bewijs": "In de 186 gijp-runs is roeruitslag de #1-oorzaak van onbedoeld oploeven na de gijp (r = +0,59). Bij 5,0 m/s geeft 20% roer 0 Nm klapimpuls, 0° broach en 1,56 m/s; bij 85% roer schiet dat naar 1238 Nm, 5,2° broach en -0,29 m/s vaartverlies.",
+      "valkuil": "Roer na de gijp niet direct rechtzetten: de boot schiet door naar halve/aan de wind terwijl de grootschoot nog buiten staat."
+    },
+    {
+      "id": "GEN-ROER-04",
+      "categorie": "roer",
+      "wind_bereik": ["alle"],
+      "titel": "Bij lagerwal-aanleg mag het roer wél 100% plat als rem",
+      "regel": "Zonder zeilen op de laatste 8–9 meter vóór de lagerwal-steiger gooi je het roer wél vol (100%) plat: de grote roerhoek werkt daar expres als waterrem én draait je snel parallel.",
+      "bewijs": "Op alle 3 windsterktes remt 100% roer 0,06–0,14 m/s harder af dan 50% roer en draait 2–3° scherper parallel. Het omslagpunt zit bij de opdraai-afstand (r = -0,70): bij 8,5 m daalt de loodrechte snelheid naar 0,12–0,19 m/s.",
+      "valkuil": "Pas op 3–5 meter vóór de steiger opdraaien: omdat de vlet 5,6 m lang is, klap je dan nog haaks met 0,83–1,52 m/s tegen de kant."
+    },
+    {
+      "id": "GEN-ZEIL-01",
+      "categorie": "zeildruk",
+      "wind_bereik": ["alle"],
+      "titel": "Houd druk in het grootzeil tijdens het oploeven",
+      "regel": "Trek het grootzeil rustig aan terwijl je naar de wind toe draait (zowel bij overstag als bij lagerwal-oploeven). Gooi de grootschoot tijdens het oploeven nooit vroegtijdig los.",
+      "bewijs": "Grootzeil losgooien (85%) tijdens het oploeven voor een overstag kost -0,45 m hoogte bij 3 Bft en -0,91 m hoogte plus +2,4° extra verlijeren bij 4–5 Bft. Ook bij lagerwal-oploeven op 4–5 Bft wint grootzeil aan +2,3 m extra bovenwindse ruimte.",
+      "valkuil": "Alleen het grootzeil losgooien uit angst voor helling bij oploeven: je verliest meteen loefgierigheid én voorwaartse vaart."
+    },
+    {
+      "id": "GEN-ZEIL-02",
+      "categorie": "zeildruk",
+      "wind_bereik": ["alle"],
+      "titel": "Fok kort en strak bak bij overstag, nooit te lang",
+      "regel": "Houd de fok kort strak bak tot ~15–22° op de nieuwe boeg (bij 2 Bft iets langer: ~22–28°). Zonder bak val je stil; te lang bak (-35°..-45°) drukt je boeg te ver weg en kost veel hoogte.",
+      "bewijs": "Bij 5,0 m/s geeft bak tot -14°..-20° +10,89..+11,06 m hoogte en 0,62–0,66 m/s minU; -5° valt stil (0,51 m/s) en -42° kost -0,68 m hoogte. In de hogerwal verslechtert een te lange bak (-38°) je mikpunt-precisie van 0,45 m (WSA 4) naar 4,19 m (WSA 2)!",
+      "valkuil": "Vergeten de fok over te zetten terwijl de boot al ver voorbij de wind ligt."
+    },
+    {
+      "id": "GEN-ZEIL-03",
+      "categorie": "zeildruk",
+      "wind_bereik": ["alle"],
+      "titel": "Te losse zeilen op een rak kosten veel meer dan iets te strak",
+      "regel": "Laat je zeilen in bochten, rond boeien en bij opkruisen nooit langdurig klapperen; houd ze op het randje van druk (behalve bewust killend remmen bij hogerwal/MOB).",
+      "bewijs": "In de 129 basismodule-runs (boei-rondje, driehoek, achtje) halveert te los trimmen de gemiddelde snelheid (driehoek 5 m/s: 0,37 vs 0,75–1,33 m/s) en laat het verlijeren exploderen van 7° naar 31°–48°.",
+      "valkuil": "Na het ronden van een boei de schoten op halve-wind-stand laten staan wanneer je weer aan de wind gaat varen."
+    },
+    {
+      "id": "GEN-ZEIL-04",
+      "categorie": "zeildruk",
+      "wind_bereik": ["alle"],
+      "titel": "Killend afremmen aan hogerwal/MOB hangt sterk af van de wind",
+      "regel": "Houd de zeilen op de aan-de-windse sliplijn gecontroleerd killend (voorkant klappert, achterkant houdt druk). Bij 2 Bft mag je vroeger vieren; bij 4–5 Bft met golven moet je veel langer druk houden en pas op ~8–10 m echt remmen.",
+      "bewijs": "Bij 5,0 m/s levert geleidelijk killen 0,15 m speling en 0,45 m mikpuntfout op; te vroeg los valt 2,48 m tekort (25,7° verlijeren) en te strak botst (3,45 m mis). Bij 7,5 m/s remmen golven zo hard dat vroeg killen 7–11 m vóór de steiger stilvalt!",
+      "valkuil": "Bij 4–5 Bft op dezelfde afstand al losgooien als bij windkracht 2–3."
+    },
+    {
+      "id": "GEN-ZEIL-05",
+      "categorie": "zeildruk",
+      "wind_bereik": ["alle"],
+      "titel": "Bij gijpen: eerst strak inhalen, ná omslag direct vieren",
+      "regel": "Haal de grootschoot met twee handen strak in voordat de achterkant door de wind gaat en vier hem direct na de omslag weer uit. Te laat vieren laat de boot direct oploeven en sterk hellen.",
+      "bewijs": "3,0 s wachten met vieren bij 7,5 m/s geeft 1430 Nm klapimpuls, 6,0° onbedoeld oploeven en -0,19 m/s snelheidsverlies t.o.v. direct vieren.",
+      "valkuil": "De grootschoot tijdens het gijpen uit laten staan (klapgijp) óf na de omslag in de hand vastklemmen."
+    },
+    {
+      "id": "GEN-LOEF-01",
+      "categorie": "gewicht_loef_lij",
+      "wind_bereik": ["alle"],
+      "titel": "Houd de lelievlet vlak — aan lij zitten bij overstag kost hoogte én geeft meer verlijeren",
+      "regel": "Vergeet de oude vuistregel 'ga flink aan lij zitten bij overstag': in een 900 kg stalen lelievlet houd je de boot bij voorkeur vlak (licht loefgewicht dat de zeilhelling compenseert, zonder naar loef over te hellen).",
+      "bewijs": "6-DOF hypothesetest bevestigt de zwaard-theorie: onder helling daalt de effectieve zwaarddiepte/AR met cos(φ) en overtrekt het zwaard eerder (cbSep 0,92 → 0,99). Bij 5,0 m/s kost sterk aan lij zitten -0,77 m hoogte na de wending en -0,18 m/s vaart; bij 7,5 m/s zelfs -1,27 m hoogte, -0,36 m/s vaart en +2,2° extra verlijeren (14,2° vs 12,0°)! Overdreven aan loef hangen (tegenhelling) werkt bij 7,5 m/s wél averechts.",
+      "valkuil": "Na de overstag te laat verzitten (blijven zitten aan de nieuwe lijzijde): kost -1,0 m hoogte en 0,34 m/s vaart bij 4–5 Bft."
+    },
+    {
+      "id": "GEN-LOEF-02",
+      "categorie": "gewicht_loef_lij",
+      "wind_bereik": ["alle"],
+      "titel": "Vlak houden op een aan-de-windse sliplijn (hogerwal & MOB) vergroot bereik en precisie",
+      "regel": "Zit op de sliplijn naar een hogerwal-steiger of MOB-drenkeling aan loef/vlak (nooit aan lij). Zo minimaliseer je verlijeren en schuif je niet te vroeg benedenwinds weg.",
+      "bewijs": "Op de hogerwal (5,0 m/s) eindigt loef/vlak op 0,02 m (2 cm!) met 0 botsingen en 19,5° verlijeren, terwijl aan lij hangen 1,22 m tekort valt (21,2° verlijeren). Op de MOB-sliplijn wint loef/vlak 1,66 m nauwkeurigheid (4,67 m vs 6,33 m) en -60 m² oppervlak bij 7,5 m/s.",
+      "valkuil": "Uit gemak aan lij blijven hangen tijdens het langzame uitglijden."
+    },
+    {
+      "id": "GEN-LOEF-03",
+      "categorie": "gewicht_loef_lij",
+      "wind_bereik": ["alle"],
+      "titel": "Bij gijp: ga vóór de gijp al aan de (oude) lijzijde zitten (= nieuwe loef)",
+      "regel": "Verplaats de stuurman vóór het inzetten van de gijp naar de oude lijzijde (of blijf centraal in het midden). Blijf nooit aan de oude loefzijde zitten tijdens de omslag.",
+      "bewijs": "Vóór de gijp aan de oude lijzijde zitten geeft bij 7,5 m/s 0,0° broach en een superrustige rolsnelheid van 4°/s. Blijven zitten aan de oude loefzijde (= nieuwe lij) veroorzaakt 14,5° helling, 5,9° broach, en in een windvlaag zelfs 24–28°/s rol-zwieper en 9,1° broach!",
+      "valkuil": "Pas verzitten nadat de giek al over is geslagen."
+    },
+    {
+      "id": "GEN-LOEF-04",
+      "categorie": "gewicht_loef_lij",
+      "wind_bereik": ["3_bft", "4_5_bft"],
+      "titel": "Bij MOB fase 1 (snel afvallen) wél vol aan loef hangen",
+      "regel": "Op het moment dat iemand overboord valt en je zo snel mogelijk zonder gijp moet afvallen naar voor de wind, hang je direct vol aan loef (samen met fok bak en grootzeil los).",
+      "bewijs": "Gewicht aan loef (+90%) versnelt het afvallen naar voor de wind met 0,9 s bij 5,0 en 7,5 m/s (3,2 s vs 4,1 s) en verkleint de totale MOB-lus bij 7,5 m/s met -44 m².",
+      "valkuil": "Voor de wind aan loef blijven hangen: zet je gewicht zodra je voor de wind ligt weer terug in het midden."
+    },
+    {
+      "id": "GEN-TRIM-01",
+      "categorie": "gewicht_voor_achter",
+      "wind_bereik": ["alle"],
+      "titel": "Blijf langsscheeps in het midden — nooit te ver voorin ('blok varen')",
+      "regel": "Houd het gewicht langsscheeps in het midden van de vlet. Te ver voorin zitten drukt de stompe boeg in het water, remt keihard en laat het roer eerder overtrekken.",
+      "bewijs": "Voorin zitten (+70%) kost bij overstag -2,39 m hoogte bij 5 m/s en -3,52 m hoogte + 35,6° verlijeren bij 7,5 m/s (rudSep = 1,00)! In het achtje (5 m/s) verlies je -40% gemiddelde snelheid (0,83 vs 1,38 m/s) en op de MOB-sliplijn kom je bij 7,5 m/s 14 m tekort.",
+      "valkuil": "Met twee man op de voorste doft zitten bij lichte wind of tijdens het aanspringen."
+    },
+    {
+      "id": "GEN-TRIM-02",
+      "categorie": "gewicht_voor_achter",
+      "wind_bereik": ["4_5_bft"],
+      "titel": "Bij 4–5 Bft en golven: zit juist iets naar achteren (-25% tot -35%)",
+      "regel": "Zodra er golven staan (4–5 Bft, ≥ 7 m/s), mag het gewicht iets achter het midden (-25%..-35%). Daarmee blijft de boeg los uit de golven en blijft het roer dieper in het water.",
+      "bewijs": "Bij 7,5 m/s verslaat licht achterin (-35%) zelfs exact midden in de overstag (+10,72 m vs +10,58 m, minU 0,64 vs 0,59, lee 11,7° vs 12,6°, rudSep 0,65 vs 0,94) én wint het op alle 3 de basismodules (driehoek: 1,20 vs 0,91 m/s!). Let op: niet helemaal achterop de spiegel (-70%), want dan sleept de spiegel.",
+      "valkuil": "Helemaal achterop de spiegel gaan hangen bij 2–3 Bft: dat kost daar juist -1,3 m hoogte."
+    },
+    {
+      "id": "GEN-TRIM-03",
+      "categorie": "gewicht_voor_achter",
+      "wind_bereik": ["alle"],
+      "titel": "Uitzondering lagerwal-remfase: iets naar voren vertraagt én draait korter",
+      "regel": "Tijdens het allerlaatste opdraaien zonder zeilen bij een lagerwal-steiger helpt gewicht iets naar voren om net wat extra te remmen en korter om de boeg heen te draaien.",
+      "bewijs": "In de lagerwal-simulaties verlaagt voorin trimmen de aankomstsnelheid op alle 3 windsterktes (0,26→0,23; 0,83→0,78; 1,28→1,25 m/s), draait 2–3° scherper parallel en correleert negatief met voortijdige botsingen (r = -0,34).",
+      "valkuil": "Dit alleen bij het afremmen zonder zeilen doen, niet tijdens het zeilen zelf!"
+    },
+    {
+      "id": "GEN-VERL-01",
+      "categorie": "verlijeren",
+      "wind_bereik": ["alle"],
+      "titel": "Zwaard altijd volledig omlaag aan de wind en bij manoeuvres; alleen half op voor de wind bij harde wind",
+      "regel": "Laat het midzwaard bij elke aan-de-windse koers, overstag, hogerwal en MOB 100% omlaag. Alleen op een lang voor-de-winds rak bij 4–5 Bft levert half ophalen (~35–50%) snelheidswinst op.",
+      "bewijs": "Zonder zwaard mislukt elke overstag (0,02–0,33 m/s) en mis je het hogerwal-mikpunt met 8,9–14,7 m. Op een voor-de-winds rak bij 7,5 m/s levert zwaard op 35–50% wel +0,10 tot +0,14 m/s extra snelheid op (met licht hogere rolbeweging bij een gijp).",
+      "valkuil": "Vergeten het zwaard weer omlaag te doen vóór de benedenboei of een hogerwal."
+    },
+    {
+      "id": "GEN-VLAAG-01",
+      "categorie": "vlagen",
+      "wind_bereik": ["3_bft", "4_5_bft"],
+      "titel": "Nooit overstag middenin een draaiende windvlaag — en vlak houden bij rechte vlagen",
+      "regel": "Lees het water vóór je manoeuvre: zie je een donkere vlaag aankomen, ga dan vóór of ná de vlaag overstag. Komt er toch een rechte vlaag na de wending: direct vol naar loef + klein tikje oploeven of grootschoot iets vieren.",
+      "bewijs": "Een schralende vlaag (-12°) tijdens overstag stopt de boot (minU 0,00–0,40 m/s); een ruimende vlaag (+12°) bij 7,5 m/s geeft 44,8° verlijeren! Bij een rechte +45% vlaag beperkt loef hangen + 5–7° oploeven de helling tot 4,0° (vs 7,2° aan lij) en behoudt de meeste hoogte (+9,40 m).",
+      "valkuil": "Blind doorsturen in een vlaag terwijl je nog aan lij zit."
+    }
+  ],
+  "gust_playbook": [
+    {
+      "situatie": "Rechte windvlaag (+45%) tijdens/net na overstag",
+      "actie": "Direct gewicht naar loef (+85%) en heel licht oploeven (+5..7°) of de grootschoot een handbreedte vieren (+15%).",
+      "bewijs": "Bij 7,5 m/s beperkt dit de helling van 7,2° (lij) naar 4,0°, verlaagt het verlijeren naar 20,6° en geeft de meeste hoogte (+9,40 m) zonder stil te vallen.",
+      "vermijd": "Aan lij blijven zitten of de grootschoot helemaal losgooien."
+    },
+    {
+      "situatie": "Draaiende vlaag (±12°) tijdens overstag",
+      "actie": "Timing is alles: wacht 5–10 s tot de vlaag voorbij is of ga vóór de vlaag overstag. Bij een schralende vlaag direct na de wending: even iets afvallen voor vaart, nooit knijpen!",
+      "bewijs": "Schralende vlaag (-12°) tijdens de wending blokkeert de overstag bij zowel 5,0 als 7,5 m/s (minU 0,00–0,40 m/s); ruimende vlaag (+12°) bij 7,5 m/s geeft 44,8° zijwaarts verlijeren.",
+      "vermijd": "Oploeven in een schralende vlaag op lage snelheid (dan val je direct stil in de wind)."
+    },
+    {
+      "situatie": "Windvlaag (+45%) vlak vóór of tijdens een gijp",
+      "actie": "Wacht liever tot de vlaag voorbij is (of kies bij ≥ 5 Bft een stormrondje). Moet je toch gijpen: grootschoot extra strak binnen (10–15%), gewicht al op nieuwe loef, fluweelzacht sturen (≤ 30%) en direct volledig vieren (85%) na omslag.",
+      "bewijs": "Met tijdige gewichtsplaatsing + direct vieren blijft broach 0,0° (zelfs bij +45% op 7,5 m/s). Te laat verzitten geeft 24–28°/s rol-zwieper, 1430 Nm klapimpuls en 7,6–9,1° broach.",
+      "vermijd": "Aan de oude loefzijde blijven zitten of de schoot niet direct na omslag vieren."
+    },
+    {
+      "situatie": "Zijvlaag (+45% & ±12°) in de laatste 5 s van een hogerwal-sliplanding",
+      "actie": "Curve op lage snelheid alvast iets scherper naar de wind (~22°–28° TWA) met zeilen helemaal killend/los en houd de boot vlak.",
+      "bewijs": "Bij eindhoek 22°–24° op 5,0 m/s veroorzaakt zelfs een +45% zijvlaag (recht, +12° of -12°) 0 botsingen, 0,00 m/s loodrechte snelheid en slechts 0,38–0,58 m mikpuntverschuiving (vs 0,87 m bij ruime eindhoek 42°).",
+      "vermijd": "Met een grote hoek (> 40° TWA) en strakke schoot de laatste meters uitvaren: een zijvlaag blaast je dan alsnog de steiger in."
+    },
+    {
+      "situatie": "Windvlaag (+45%) tijdens lagerwal-nadering zonder zeilen",
+      "actie": "Begin nog eerder met opdraaien (8–10 m vóór de steiger met roer 100% plat) en strijk de fok ruim op tijd (≥ 14 m vóór de steiger).",
+      "bewijs": "In een +45% vlaag bij 7,5 m/s klap je bij opdraaien op 4,5 m met 1,56–1,68 m/s (83° haaks) tegen de steiger; opdraaien op 7,5 m brengt dat terug naar 0,23–0,25 m/s loodrecht en 7,2° parallel!",
+      "vermijd": "Wachten tot je 'bijna bij de steiger' bent voordat je het roer plat gooit."
+    },
+    {
+      "situatie": "Draaiende vlaag (±12°) op de MOB-sliplijn",
+      "actie": "Houd altijd iets extra bovenwindse reserve op de sliplijn (nooit te laag op de drenkeling aansturen) en blijf vlak/aan loef zitten.",
+      "bewijs": "Een schralende vlaag (-12°) op 5,0 m/s duwt je aan de verkeerde (lij)zijde van de drenkeling als je geen hoogtereserve hebt; een ruimende vlaag (+12°) bij 7,5 m/s vergroot de draairuimte met +133 m².",
+      "vermijd": "Te vroeg stilvallen op de sliplijn: zonder stuurvaart kun je een winddraaiing niet meer opvangen."
+    }
+  ],
+  "manoeuvres": {
+    "overstag": {
+      "titel": "Overstag gaan",
+      "manoeuvre_id": "M06",
+      "runs": 258,
+      "doel": "Maximale hoogtewinst en snelheidsbehoud tijdens & ná de overstag, met zo min mogelijk verlijeren.",
+      "samenvatting": "De 258 6-DOF simulaties (2 / 3 / 4–5 Bft + vlagen + 90 Monte Carlo-runs) laten zien dat genoeg aanloopsnelheid (r = +0,78), rustig roer (r = -0,51), een vlakke boot (licht loefgewicht, géén lij-helling!), druk in het grootzeil, kort fok bak (-15°..-22°) en kaarsrecht roer tijdens het aanspringen samen het grootste verschil maken.",
+      "wind_profielen": {
+        "2_bft": {
+          "label": "2 Bft (licht, ~3,0 m/s)",
+          "advies": "Bouw eerst goed vaart op; stuur kordaat genoeg (65–70% roer, bij < 55% val je stil vóór de wind), houd de fok iets langer bak (-22°..-28°), blijf langsscheeps exact in het midden en spring vlotter aan (1,2 s) zodra de fok over is.",
+          "kerncijfers": "Roer 70%: OK, +9,02 m hoogte, minU 0,50 m/s, lee 8,4°. Midden (+9,60 m) verslaat voorin (+7,91 m) en achterin (+8,57 m)."
+        },
+        "3_bft": {
+          "label": "3 Bft (matig, ~5,0 m/s)",
+          "advies": "Sweet spot: rustig roer (55–65%), boot vlak houden (licht loefgewicht), langsscheeps exact in het midden, grootzeil op druk tijdens oploeven én bak (0,18–0,22), fok kort bak (-15°..-20°), roer kaarsrecht tijdens rustig aanspringen (2,5 s, fok +1,2 s later).",
+          "kerncijfers": "Vlak/licht loef: +11,05 m hoogte (+3,70 m na wending), minU 0,67 m/s, u8 0,81 m/s, lee 4,6–5,0°, drift 0,37 m."
+        },
+        "4_5_bft": {
+          "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
+          "advies": "Kordaat roer (65–70%) om door de golfslag te komen, gewicht iets naar achteren (-25%..-35%) zodat de boeg uit de golven blijft, boot vlak houden met licht loefgewicht (nooit aan lij én geen overdreven tegenhelling!), kort fok bak (-18°..-22°) en vlot aanspringen (1,2 s) voor snelle voorstuwing.",
+          "kerncijfers": "Licht loef: +10,97 m, minU 0,65 m/s, u8 1,15 m/s, lee 12,0° (vs 14,2° bij sterk lij!). Licht achterin (-35%): +10,72 m, lee 11,7°, rudSep 0,65 (vs 0,94 midden en 35,6° lee voorin!)."
+        }
+      },
+      "hypothesen": [
+        {
+          "stelling": "Lij zitten bij overstag vs. zwaard-verlijeren (cos φ)",
+          "oordeel": "Bevestigd (zwaard-theorie wint!)",
+          "conclusie": "In de 900 kg stalen lelievlet kost aan lij zitten bij álle windsterktes hoogte én snelheid, en bij 4–5 Bft stijgt het verlijeren direct (+2,2° en volledige zwaard-overtrek cbSep = 0,99) omdat helling de verticale zwaardprojectie verkleint (d·cos φ, AR·cos φ). De winnaar is een vlakke boot (licht loefgewicht dat de zeilhelling compenseert). Overdreven aan loef hangen (tegenhelling) werkt bij 4–5 Bft wel averechts.",
+          "cijfers": "5 m/s: licht loef +3,70 m upw8 / 0,81 m/s vs sterk lij +2,93 m / 0,63 m/s. 7,5 m/s: licht loef +3,64 m upw8 / 1,15 m/s / lee 12,0° / cbSep 0,92 vs sterk lij +2,37 m / 0,79 m/s / lee 14,2° / cbSep 0,99."
+        },
+        {
+          "stelling": "Gewicht voorin helpt de boeg door de wind",
+          "oordeel": "Weerlegd (sterk nadelig!)",
+          "conclusie": "Voorin zitten ('blok varen') is op alle 3 windsterktes de grootste oorzaak van hoogte- en snelheidsverlies en laat het roer volledig overtrekken (rudSep = 1,00). Bij 2–3 Bft is midden het best; bij 4–5 Bft + golven wint licht achterin (-35%).",
+          "cijfers": "5 m/s: midden +10,95 m (minU 0,65) vs voorin +8,56 m (minU 0,37). 7,5 m/s: licht achterin +10,72 m (lee 11,7°) vs voorin +7,20 m (minU 0,21, lee 35,6°!)."
+        },
+        {
+          "stelling": "Grootzeil op druk houden & kort fok bak + recht roer bij aanspringen",
+          "oordeel": "Bevestigd",
+          "conclusie": "Druk in het grootzeil tijdens oploeven én bak, kort bak (-14°..-20°) en 0% roer tijdens aanspringen verhogen de minimumsnelheid en halveren de drift op de nieuwe boeg.",
+          "cijfers": "Grootzeil los bij oploeven: -0,45 m (5 m/s) tot -0,91 m (7,5 m/s). Fok te lang bak (-42°): -0,68 m. Roer 70% tijdens aanspringen: lee 4,6° → 6,5°, drift 0,37 → 0,56 m."
+        }
+      ],
+      "monte_carlo_inzicht": "Uit 90 random Monte Carlo-runs (random start-TWA, snelheid, positie, natuurlijke vlagen en dynamisch gewicht per fase) is beginsnelheid de allersterkste voorspeller (r(upw) = +0,75, r(minU) = +0,78, r(lee) = -0,33), gevolgd door rustig inzet-roer (r(upw) = -0,51; Top-15% gemiddeld 60% vs Bottom-15% 81%) en recht roer tijdens aanspringen (Top-15% 3% vs Bottom-15% 17%).",
+      "feedback_rules": [
+        {
+          "id": "OV-01",
+          "fase": "aanloop",
+          "wind_context": "alle",
+          "prioriteit": 95,
+          "ernst": "fout",
+          "conditie": {"min_spd_ms": {"lt": 0.45}},
+          "kort": "Te ver stilgevallen tijdens de overstag",
+          "uitleg": "Je minimumsnelheid zakte onder 0,45 m/s. Uit Monte Carlo blijkt beginsnelheid de sterkste factor (r = +0,78) voor een vlotte overstag.",
+          "herstel": "Bouw eerst voldoende vaart op aan de wind, houd druk in het grootzeil bij het oploeven en laat de fok kort bak staan."
+        },
+        {
+          "id": "OV-02",
+          "fase": "inzet",
+          "wind_context": "alle",
+          "prioriteit": 90,
+          "ernst": "fout",
+          "conditie": {"max_rudder": {"gt": 0.85}},
+          "kort": "Te bruut / vol roer gebruikt (> 85%)",
+          "uitleg": "Vol roer overtrekt het blad, remt sterk af (-2,3 m hoogte bij 3 Bft) en verdubbelt je verlijeren.",
+          "herstel": "Stuur rustiger: ~55–65% bij 3 Bft en ~65–70% bij 2 of 4–5 Bft."
+        },
+        {
+          "id": "OV-03",
+          "fase": "uitkomen",
+          "wind_context": "alle",
+          "prioriteit": 88,
+          "ernst": "fout",
+          "conditie": {"avg_lee_deg": {"gt": 11.0}},
+          "kort": "Veel verlijeren na de overstag",
+          "uitleg": "Een hoge drifthoek kost direct hoogte. Oorzaken zijn meestal te veel helling (aan lij blijven zitten), te lang fok bak of te vroeg bijsturen tijdens het aanspringen.",
+          "herstel": "Houd de boot vlak (licht loefgewicht), fok korter bak (-15°..-20°) en zet het roer kaarsrecht tijdens het aanspringen."
+        },
+        {
+          "id": "OV-04",
+          "fase": "gewicht",
+          "wind_context": "2_bft",
+          "prioriteit": 82,
+          "ernst": "waarschuwing",
+          "conditie": {"max_trim_x": {"gt": 0.35}},
+          "kort": "Gewicht te ver voor- of achterin bij lichte wind",
+          "uitleg": "Bij 2–3 Bft kost voorin zitten tot -2,4 m hoogte (boeg graaft) en achterin zitten -1,3 m (spiegel sleept).",
+          "herstel": "Blijf langsscheeps in het midden van de boot."
+        },
+        {
+          "id": "OV-05",
+          "fase": "gewicht",
+          "wind_context": "3_bft",
+          "prioriteit": 82,
+          "ernst": "waarschuwing",
+          "conditie": {"max_trim_x": {"gt": 0.35}},
+          "kort": "Gewicht te ver voor- of achterin",
+          "uitleg": "Bij 3 Bft verliest voorin zitten tot -2,4 m hoogte en overtrekt het roer sneller; te ver achterin laat de spiegel slepen.",
+          "herstel": "Houd het gewicht langsscheeps in het midden."
+        },
+        {
+          "id": "OV-06",
+          "fase": "gewicht",
+          "wind_context": "4_5_bft",
+          "prioriteit": 85,
+          "ernst": "fout",
+          "conditie": {"trim_x_signed": {"gt": 0.25}},
+          "kort": "Te ver voorin bij 4–5 Bft en golven!",
+          "uitleg": "Bij stevige wind en golven duwt voorin zitten de boeg diep weg (-3,5 m hoogte, tot 35° verlijeren!).",
+          "herstel": "Schuif juist iets naar achteren (-25%..-35%) zodat de boeg los blijft uit de golven."
+        },
+        {
+          "id": "OV-07",
+          "fase": "gewicht",
+          "wind_context": "alle",
+          "prioriteit": 84,
+          "ernst": "waarschuwing",
+          "conditie": {"max_heel_deg": {"gt": 11.5}},
+          "kort": "Te veel helling tijdens/na de overstag (> 11,5°)",
+          "uitleg": "Onder helling verliest het midzwaard effectieve diepte (cos φ) en raakt het eerder overtrokken, waardoor je meer verlijert en hoogte verliest.",
+          "herstel": "Houd de boot vlak met licht loefgewicht; blijf niet aan lij zitten na het door-de-wind draaien."
+        },
+        {
+          "id": "OV-08",
+          "fase": "veiligheid",
+          "wind_context": "alle",
+          "prioriteit": 100,
+          "ernst": "fout",
+          "conditie": {"gybe_hit": {"eq": true}},
+          "kort": "Ongewenste gijp tijdens de overstag!",
+          "uitleg": "De achterkant ging door de wind in plaats van de boeg.",
+          "herstel": "Controleer de windrichting vóór je stuurt en duw de helmstok naar lij (naar het zeil toe) om op te loeven."
+        },
+        {
+          "id": "OV-09",
+          "fase": "aanspringen",
+          "wind_context": "alle",
+          "prioriteit": 70,
+          "ernst": "tip",
+          "conditie": {"end_spd_ms": {"lt": 0.78}},
+          "kort": "Eindsnelheid na aanspringen kan hoger",
+          "uitleg": "De boot komt nog wat traag op gang op de nieuwe boeg.",
+          "herstel": "Spring het grootzeil rustig aan (~2,5 s bij 3 Bft, ~1,2 s bij 4–5 Bft), 1–2 s later gevolgd door de fok, met het roer recht."
+        }
+      ]
+    },
+    "gijp": {
+      "titel": "Gecontroleerd gijpen",
+      "manoeuvre_id": "M07",
+      "runs": 186,
+      "doel": "Veilige, gecontroleerde giekovergang zonder klapgijp, lage piek-helling & rol-zwieper, koersvast uitkomen en snelheidsbehoud.",
+      "samenvatting": "Uit 186 6-DOF gijp-runs (2 / 3 / 4–5 Bft + vlagen + 60 Monte Carlo-runs) blijken drie factoren beslissend: fluweelzacht roer (20–35%, r = +0,59 met broach), gewicht vóór de gijp al naar de oude lijzijde (= nieuwe loef), en de grootschoot eerst strak inhalen en direct ná de omslag volledig vieren.",
+      "wind_profielen": {
+        "2_bft": {
+          "label": "2 Bft (licht, ~3,0 m/s)",
+          "advies": "Grootschoot strak inhalen (10%), heel zacht sturen (20–30%), gewicht in het midden of licht op nieuwe loef, en soepel vieren na omslag.",
+          "kerncijfers": "Sheet-in 10% of roer 20%: 0 Nm klapimpuls, 1,5°–4,6° helling, 0,0° broach, 1,00–1,07 m/s."
+        },
+        "3_bft": {
+          "label": "3 Bft (matig, ~5,0 m/s)",
+          "advies": "Roer zacht houden (20–32%), vóór de gijp al aan de oude lijzijde gaan zitten, schoot strak binnen en direct na omslag vieren (70–75%). Gewicht langsscheeps in het midden.",
+          "kerncijfers": "Roer 20%: 0 Nm, 3,0° helling, 0,0° broach, 1,56 m/s (vs roer 85%: 1238 Nm, 5,2° broach, 1,27 m/s). Oude lijzijde: 2°/s rol, 0,0° broach."
+        },
+        "4_5_bft": {
+          "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
+          "advies": "Zeer beheerst sturen (20–30%), gewicht vóór de gijp op de nieuwe loefkant, schoot strak binnen en zonder enige vertraging volledig vieren (80–90%) zodra de giek overgaat. Bij harde wind en vlagen: overweeg liever een stormrondje (M19).",
+          "kerncijfers": "Te laat verzitten in vlaag: 15,5° helling, 24–28°/s rol-zwieper, 1430 Nm, 9,1° broach! 3 s te laat vieren: 1430 Nm, 6,0° broach, -0,19 m/s."
+        }
+      },
+      "hypothesen": [
+        {
+          "stelling": "Vóór de gijp al aan lij zitten (= nieuwe loef) voorkomt zwieper en broach",
+          "oordeel": "Bevestigd",
+          "conclusie": "De klassieke CWO/WSA-regel klopt volledig: vóór de gijp aan de oude lijzijde zitten (zodat je na omslag direct aan nieuwe loef zit) geeft 0,0° broach en een 3× rustigere rolsnelheid (4°/s vs 12°/s bij laat verzitten, en tot 28°/s in een vlaag!).",
+          "cijfers": "7,5 m/s: oude lij = 0,0° broach / 4°/s rol / 1,90 m/s; blijven aan oude loef (nieuwe lij) = 14,5° helling / 1430 Nm / 5,9° broach (in vlaag: 28°/s & 9,1° broach)."
+        },
+        {
+          "stelling": "Zwaard half op voor de wind geeft snelheid maar minder rol-demping",
+          "oordeel": "Bevestigd (kleine trade-off)",
+          "conclusie": "Bij 7,5 m/s levert zwaard op 15–50% +0,13 m/s extra vaart (1,98 vs 1,85 m/s), maar een iets hogere rol-impuls (1306 vs 1266 Nm) en helling (7,4° vs 7,0°). Voor leerlingen tijdens de gijp zelf is zwaard neer stabieler.",
+          "cijfers": "7,5 m/s: board 1,0 = 1266 Nm / 7,0° / 1,85 m/s vs board 0,15 = 1306 Nm / 7,4° / 1,99 m/s."
+        }
+      ],
+      "monte_carlo_inzicht": "In 60 Monte Carlo gijp-runs is roeruitslag de sterkste voorspeller van onbedoeld oploeven (r(broach) = +0,59) en verhoogde klapimpuls (r = +0,24). Voorin zitten remt de snelheid sterk af (r(u6) = -0,34), terwijl hogere aanloopsnelheid het risico op uit-het-roer-lopen verhoogt (r(broach) = +0,44).",
+      "feedback_rules": [
+        {
+          "id": "GP-01",
+          "fase": "omslag",
+          "wind_context": "alle",
+          "prioriteit": 100,
+          "ernst": "fout",
+          "conditie": {"klapgijp": {"eq": true}},
+          "kort": "Klapgijp gedetecteerd!",
+          "uitleg": "De giek sloeg ongecontroleerd en hard over naar de andere kant.",
+          "herstel": "Haal de grootschoot vóór het passeren van 180° strak in met twee handen en stuur rustig (20–32% roer)."
+        },
+        {
+          "id": "GP-02",
+          "fase": "sturen",
+          "wind_context": "alle",
+          "prioriteit": 88,
+          "ernst": "waarschuwing",
+          "conditie": {"broach_overshoot_deg": {"gt": 4.5}},
+          "kort": "Boot loefde na de gijp te ver op",
+          "uitleg": "Hard roer (r = +0,59) of te laat vieren laat de vlet na de omslag direct richting halve wind schieten.",
+          "herstel": "Stuur rustiger door de gijp (20–35%), zet het roer direct recht na omslag en vier de grootschoot direct uit."
+        },
+        {
+          "id": "GP-03",
+          "fase": "gewicht",
+          "wind_context": "alle",
+          "prioriteit": 85,
+          "ernst": "waarschuwing",
+          "conditie": {"max_heel_deg": {"gt": 12.0}},
+          "kort": "Diepe rol-zwieper na de gijp (> 12°)",
+          "uitleg": "Aan de oude loefzijde (= nieuwe lij) blijven zitten vergroot de helling en rolsnelheid tot 3–4×.",
+          "herstel": "Ga vóór het inzetten van de gijp al aan de oude lijzijde (of in het midden) zitten."
+        }
+      ]
+    },
+    "hogerwal": {
+      "titel": "Hogerwal: Aanleggen met sliplanding",
+      "manoeuvre_id": "M11",
+      "runs": 114,
+      "doel": "Precisie op het oranje mikpunt midden op de steiger (WSA 4: ±1,5 m) en exact 5 cm voor de Berghout-steiger stil liggen zonder botsing, óók bij zijvlagen.",
+      "samenvatting": "Uit 114 6-DOF hogerwal-runs blijkt dat precisie op het mikpunt al begint bij de overstag (COMBO = 0,45 m vs slordige bak = 4,19 m!). Op de sliplijn zorgen vlak/loef gewicht, langsscheeps midden en wind-afhankelijk killen voor exact ~5 cm speling, terwijl een lichte eindcurve naar ~22°–28° TWA zelfs +45% zijvlagen volledig onschadelijk maakt.",
+      "wind_profielen": {
+        "2_bft": {
+          "label": "2 Bft (licht, ~3,0 m/s)",
+          "advies": "De vlet glijdt op vlak water erg lang door: begin al vroeger met killend vieren, houd het roer stil en laat de boot het laatste stuk rustig uitlopen richting het mikpunt.",
+          "kerncijfers": "Vroeg loslaten: endC 0,15 m, latErr 0,17 m, lee 12,1° (vs te strak: botsing, latErr 0,76 m)."
+        },
+        "3_bft": {
+          "label": "3 Bft (matig, ~5,0 m/s)",
+          "advies": "COMBO-overstag, dan op de sliplijn geleidelijk killen (25% → 85% → 100%), gewicht vlak/loef en langsscheeps in het midden, en op de laatste meters rustig curven naar ~22°–28° TWA (schijnbare wind komt ruimer in!).",
+          "kerncijfers": "Loef/vlak: 0 botsingen, endC 0,02–0,15 m, latErr 0,43–0,45 m (WSA 4!), vEnd 0,14–0,15 m/s, 0 impacts bij +45% zijvlaag."
+        },
+        "4_5_bft": {
+          "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
+          "advies": "Golven en hoge winddruk remmen de boot enorm snel af: houd veel langer druk in de zeilen en begin pas op de laatste ~6–8 m volledig te killen, anders val je 5–8 m vóór de steiger stil! Blijf vlak/loef en nooit voorin zitten.",
+          "kerncijfers": "Standaard 3-Bft remprofiel valt bij 7,5 m/s 7,7 m tekort (lee 39,5°); langer druk houden brengt de boeg wél naar de steiger (1,54 m, 0,17 m/s, 0 impacts, lee 25,0°)."
+        }
+      },
+      "hypothesen": [
+        {
+          "stelling": "Vlak/loef houden op de sliplijn haalt de laatste meter met minder verlijeren",
+          "oordeel": "Bevestigd",
+          "conclusie": "Op de sliplijn bij 5,0 m/s komt loef/vlak exact tot 2 cm voor de steiger (0 impacts, 19,5° verlijeren), terwijl aan lij hangen 1,22 m tekort valt door extra helling/verlijeren.",
+          "cijfers": "5 m/s: hike +75% → endC 0,02 m, vEnd 0,14 m/s, lee 19,5°; hike 0% → 0,33 m; hike -75% (lij) → 1,22 m tekort, lee 21,2°."
+        },
+        {
+          "stelling": "Kleine eindcurve (~22°–28° TWA) beschermt tegen een plotselinge +45% zijvlaag",
+          "oordeel": "Bevestigd",
+          "conclusie": "Omdat de vaartwind wegvalt komt de schijnbare wind ruimer in, zodat je zonder abrupte opschieter rustig naar ~22°–28° kunt curven. Zelfs een +45% zijvlaag met ±12° draaiing geeft 0 botsingen en 0,00 m/s loodrechte snelheid.",
+          "cijfers": "5 m/s +45% vlaag: endTWA ~24° → 0 impacts, vnEnd 0,00 m/s, latErr 0,38–0,58 m (vs latErr 0,87 m bij ruime 42°)."
+        },
+        {
+          "stelling": "Overstagkwaliteit bepaalt rechtstreeks je WSA-niveau op het mikpunt",
+          "oordeel": "Bevestigd",
+          "conclusie": "Elke extra meter verlijeren tijdens de overstag verschuift je hele aan-de-windse sliplijn naar benedenwinds.",
+          "cijfers": "5 m/s: COMBO-overstag = 0,45 m fout (WSA 4, 0 impacts); basis-overstag = 1,77 m (WSA 3); lange bak = 4,19 m (WSA 2)."
+        }
+      ],
+      "monte_carlo_inzicht": "In 36 Monte Carlo-runs met random startpositie (±3 m), beginsnelheid en overstagtiming is een te hoge aanloopsnelheid de #1-oorzaak van steigerbotsingen (r(impact) = +0,41, r(vEnd) = +0,34), terwijl uitgangspositie en overstagmoment het mikpunt bepalen (r(latErr) = -0,48 / -0,27).",
+      "feedback_rules": [
+        {
+          "id": "HW-01",
+          "fase": "aanloop",
+          "wind_context": "alle",
+          "prioriteit": 95,
+          "ernst": "fout",
+          "conditie": {"impact_ms": {"gt": 0.30}},
+          "kort": "Te hard tegen de hogerwal-steiger",
+          "uitleg": "Aanloopsnelheid is de #1-voorspeller van botsingen (r = +0,41). Zeilen bleven te strak op de laatste meters.",
+          "herstel": "Begin eerder met geleidelijk killend vieren en curve op de laatste meters naar ~24° TWA."
+        },
+        {
+          "id": "HW-02",
+          "fase": "remmen",
+          "wind_context": "alle",
+          "prioriteit": 90,
+          "ernst": "fout",
+          "conditie": {"clearance_m": {"gt": 1.25}},
+          "kort": "Te ver vóór de steiger stilgevallen (> 1,25 m)",
+          "uitleg": "Te vroeg helemaal losgooien, aan lij hangen of voorin zitten remt de vlet te vroeg af — zeker bij 4–5 Bft met golven.",
+          "herstel": "Houd de zeilen killend bij (niet volledig los!), blijf vlak/loef en langsscheeps in het midden."
+        },
+        {
+          "id": "HW-03",
+          "fase": "eindcurve",
+          "wind_context": "alle",
+          "prioriteit": 78,
+          "ernst": "tip",
+          "conditie": {"end_twa_abs_deg": {"gt": 38.0}},
+          "kort": "Eindhoek nog erg ruim (vlaaggevoelig)",
+          "uitleg": "Met een grote hoek op de wind kan een zijvlaag de boot alsnog versnellen richting steiger.",
+          "herstel": "Curve op lage snelheid rustig door naar ~22°–28° TWA."
+        }
+      ]
+    },
+    "lagerwal": {
+      "titel": "Lagerwal: Aanleggen zonder zeilen",
+      "manoeuvre_id": "M12",
+      "runs": 101,
+      "doel": "Superzacht aanleggen (< 0,30 m/s, geen voortijdige botsing), zo compact mogelijk (kleinste benodigde ruimte) en parallel eindigen.",
+      "samenvatting": "Uit 101 6-DOF lagerwal-runs komt één absolute sleutel naar voren: het opdraai-moment vóór de steiger (r(parErr) = -0,70). Omdat de vlet 5,6 m lang is, moet je op ~8–9 m (1,5 bootlengte) het roer al 100% plat gooien. Zo daalt de loodrechte snelheid naar 0,12–0,19 m/s, zelfs in een +45% windvlaag.",
+      "wind_profielen": {
+        "2_bft": {
+          "label": "2 Bft (licht, ~3,0 m/s)",
+          "advies": "Supercompact mogelijk! Al vanaf ~11 m afstand tot de steiger kun je veilig oploeven, strijken en aanleggen. Zet fok al bij ~105° uit bak om doorschieten te voorkomen.",
+          "kerncijfers": "Start 11 m: 0 botsingen, 0,26 m/s (loodrecht 0,17 m/s), oppervlak slechts 417 m² (vs 666 m² bij 25 m). Bak-release 105°: parErr 14,9° vs 27,2° bij 175°."
+        },
+        "3_bft": {
+          "label": "3 Bft (matig, ~5,0 m/s)",
+          "advies": "Neem 16–19 m ruimte vanaf de steiger, trek het grootzeil aan bij oploeven, fok bij ~110–115° uit bak, strijk fok ruim op tijd en gooi op ~8,5 m het roer 100% plat (gewicht iets naar voren helpt extra remmen).",
+          "kerncijfers": "Opdraaien bij 8,5 m: vArr 0,31 m/s, loodrecht 0,12 m/s, 10,1° parallel (vs 3,0 m: 1,01 m/s haaks!)."
+        },
+        "4_5_bft": {
+          "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
+          "advies": "Neem 20–24 m bovenwindse ruimte, trek grootzeil strak aan bij oploeven (+2,3 m extra ruimte!), laat fok vroeg uit bak (105°), strijk fok vroeg (≥ 14 m) en begin al op 8,5–10 m met roer 100% plat op te draaien.",
+          "kerncijfers": "Opdraaien 8,5 m: loodrecht 0,19 m/s, 19,2° parallel (vs 3,0 m: 1,52 m/s haaks!). Zelfs in +45% vlaag: 0,23–0,25 m/s loodrecht en 7,2° parallel bij 7,5 m opdraaien."
+        }
+      },
+      "hypothesen": [
+        {
+          "stelling": "Opdraai-afstand (roer 100% plat) is belangrijker dan extra startafstand voor lage aankomstsnelheid",
+          "oordeel": "Bevestigd",
+          "conclusie": "Ver weg starten helpt niet als je pas op 3–5 m opdraait (0,83–1,52 m/s haaks!). Opdraaien op ~8,5 m met 100% roer halveert tot verzesvoudigt de reductie in loodrechte snelheid.",
+          "cijfers": "5 m/s: 3,0 m → 1,01 m/s (90°); 5,5 m → 0,83 m/s (74,5°); 8,5 m → 0,12 m/s loodrecht (10,1° parallel). Monte Carlo r(parErr) = -0,70."
+        },
+        {
+          "stelling": "Gewicht iets naar voren tijdens opdraaien zonder zeilen verbetert remming & draaicirkel",
+          "oordeel": "Bevestigd",
+          "conclusie": "In tegenstelling tot zeilen (waar voorin remt) gebruik je die boeg-remming bij de lagerwal-eindfase juist in je voordeel: lagere snelheid, 2–3° scherper parallel en minder voortijdige botsingen (r = -0,34).",
+          "cijfers": "Op alle 3 windsterktes lagere vArr (0,26→0,23; 0,83→0,78; 1,28→1,25 m/s) en 1,5°–2,7° betere parallelhoek."
+        }
+      ],
+      "monte_carlo_inzicht": "In 24 Monte Carlo lagerwal-runs domineren opdraai-afstand (r(parErr) = -0,70, r(vArr) = -0,31) en beginsnelheid (r(vArr) = +0,49, r(parErr) = +0,61). Startafstand vergroot vooral het manoeuvre-oppervlak (r(area) = +0,62); voor maximale compactheid kies je de kleinste veilige afstand voor jouw windkracht (11 m bij 2 Bft, 16–19 m bij 3 Bft, 20–24 m bij 4–5 Bft).",
+      "feedback_rules": [
+        {
+          "id": "LW-01",
+          "fase": "opdraaien",
+          "wind_context": "alle",
+          "prioriteit": 95,
+          "ernst": "fout",
+          "conditie": {"angle_err_deg": {"gt": 20.0}},
+          "kort": "Te laat opgedraaid: nog scheef bij de steiger",
+          "uitleg": "De opdraai-afstand is de #1-factor voor parallel eindigen (r = -0,70). De 5,6 m lange vlet heeft ~8 m nodig om 90° op te draaien.",
+          "herstel": "Gooi op ~8–9 m (1,5 bootlengte) vóór de steiger het roer al 100% plat."
+        },
+        {
+          "id": "LW-02",
+          "fase": "opdraaien",
+          "wind_context": "alle",
+          "prioriteit": 90,
+          "ernst": "fout",
+          "conditie": {"normal_speed_ms": {"gt": 0.30}},
+          "kort": "Loodrechte aankomstsnelheid te hoog (> 0,30 m/s)",
+          "uitleg": "Je dreef nog met te veel voor-de-windse vaart op de steiger af.",
+          "herstel": "Strijk de fok eerder, gooi het roer op ~8,5 m volledig plat (100%) en verplaats gewicht tijdens het remmen iets naar voren."
+        }
+      ]
+    },
+    "mob": {
+      "titel": "Man over boord (MOB)",
+      "manoeuvre_id": "M14",
+      "runs": 105,
+      "doel": "Zo compact mogelijke reddingslus (kleinste maximale afstand & oppervlak, korte tijd) én superrustig (< 0,30 m/s) oppikken aan loefzijde achter de zijstag, vanaf elke startkoers.",
+      "samenvatting": "Uit 105 6-DOF MOB-runs over aan de wind, halve wind en ruime wind blijkt dat de lengte van het voor-de-windse rak moet worden aangepast aan je startkoers én wind (r(maxD) = +0,53). Gewicht aan loef versnelt het afvallen met 0,9 s, terwijl vlak/loef + langsscheeps midden op de sliplijn cruciaal zijn om de drenkeling aan loefzijde te bereiken.",
+      "wind_profielen": {
+        "2_bft": {
+          "label": "2 Bft (licht, ~3,0 m/s)",
+          "advies": "Houd de lus heel compact (2,5 bootlengtes voor de wind), rem pas laat af (~8–9 m) en blijf langsscheeps exact in het midden zodat je genoeg vaart houdt om terug te kruisen.",
+          "kerncijfers": "Ruime wind 2,5 lengtes: maxD 26,2 m, area 353 m², bestD 2,64 m (vs 5,5 lengtes: 34 m / 458 m²)."
+        },
+        "3_bft": {
+          "label": "3 Bft (matig, ~5,0 m/s)",
+          "advies": "Start vanaf ruime/halve wind: 2,5–3 bootlengtes voor de wind; vanaf aan de wind: 3,5–4 bootlengtes. Fase 1 vol aan loef (afvallen in 4,1 s), sliplijn vlak/loef + midden en pas op ~9 m echt killend remmen.",
+          "kerncijfers": "Ruime wind 2,5L: OK, LOEF, bestD 1,98 m, 0,35 m/s, 324 m², 61,9 s. Halve wind 2,5L: OK, LOEF, 1,15 m, 397 m². Aan de wind 4,0L: OK, LOEF, 2,20 m, 0,28 m/s. Brake 9 m: OK, 2,20 m, 0,26 m/s."
+        },
+        "4_5_bft": {
+          "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
+          "advies": "Houd het voor-de-windse rak korter (2,5–3 bootlengtes!), anders kost het opkruisen tegen de golven veel te veel tijd en ruimte. Fase 1 vol aan loef (3,2 s), sliplijn vlak/loef en nooit voorin zitten (kost 14 m!).",
+          "kerncijfers": "Aan de wind 2,5L: OK, LOEF, bestD 1,86 m, maxD 27,4 m, 53,6 s (vs 5,5L: maxD 42,6 m!). Slip-trim voorin (+70%): 23,1 m naast drenkeling vs 9,2 m in het midden!"
+        }
+      },
+      "hypothesen": [
+        {
+          "stelling": "Gewicht aan loef in fase 1 versnelt het afvallen en maakt de MOB-lus compacter",
+          "oordeel": "Bevestigd",
+          "conclusie": "Vol aan loef hangen (+90%) samen met fok bak en grootzeil los verkort de afval-draai met bijna een volle seconde en verkleint het lus-oppervlak bij 7,5 m/s met 44 m².",
+          "cijfers": "5 m/s: 4,1 s (loef) vs 5,0 s (lij). 7,5 m/s: 3,2 s / 551 m² (loef) vs 4,1 s / 595 m² (lij)."
+        },
+        {
+          "stelling": "Startkoers bepaalt de ideale voor-de-windse raklengte voor compactheid",
+          "oordeel": "Bevestigd",
+          "conclusie": "Vanaf ruime wind lig je al in 1,3–2,1 s voor de wind (vs 3,7–5,0 s vanaf aan de wind), dus 2,5–3 bootlengtes volstaat; 5+ lengtes vanaf ruime wind blaast je 42 m weg naar de verkeerde (lij)zijde.",
+          "cijfers": "5 m/s ruime wind: 2,5L = OK LOEF 1,98 m (324 m²) vs 5,5L = mis 17,6 m aan lij (584 m²)."
+        },
+        {
+          "stelling": "Op de sliplijn: vlak/loef + midden + pas op ~9 m killen geeft het beste bereik",
+          "oordeel": "Bevestigd",
+          "conclusie": "Te vroeg killen (15–21 m), aan lij hangen of voorin zitten laat je meters vóór de drenkeling stilvallen.",
+          "cijfers": "5 m/s: brake 9 m = OK 2,20 m (0,26 m/s) vs brake 21 m = 8,68 m. Loef (+75%) = 4,67 m vs lij (-75%) = 6,33 m. Voorin bij 7,5 m/s = +14 m extra tekort."
+        }
+      ],
+      "monte_carlo_inzicht": "Uit 27 random MOB-runs over alle 3 startkoersen stuurt het aantal voor-de-windse bootlengtes de maximale afstand (r(maxD) = +0,53), terwijl voorin zitten zowel in fase 1 als op de sliplijn de reddingsafstand en snelheid verslechtert (r(bestD) = +0,32..+0,34).",
+      "feedback_rules": [
+        {
+          "id": "MOB-01",
+          "fase": "sliplijn",
+          "wind_context": "alle",
+          "prioriteit": 95,
+          "ernst": "fout",
+          "conditie": {"windward_ok": {"eq": false}},
+          "kort": "Drenkeling aan de lijzijde in plaats van loefzijde",
+          "uitleg": "Aan lij is de boot lager/instabieler en drijft de romp over de drenkeling heen.",
+          "herstel": "Mik iets aan lij van de drenkeling op een aan-de-windse sliplijn zodat hij aan loefzijde achter de zijstag langszij komt."
+        },
+        {
+          "id": "MOB-02",
+          "fase": "sliplijn",
+          "wind_context": "alle",
+          "prioriteit": 90,
+          "ernst": "fout",
+          "conditie": {"speed_ms": {"gt": 0.45}},
+          "kort": "Te snel langs de drenkeling gevaren (> 0,45 m/s)",
+          "uitleg": "Met te veel vaart kun je de drenkeling niet veilig aan boord halen.",
+          "herstel": "Begin op ~9–11 m vóór de drenkeling killend te remmen zodat je onder 0,30 m/s uitkomt."
+        },
+        {
+          "id": "MOB-03",
+          "fase": "compactheid",
+          "wind_context": "alle",
+          "prioriteit": 80,
+          "ernst": "waarschuwing",
+          "conditie": {"max_dist_mob_m": {"gt": 38.0}},
+          "kort": "MOB-lus onnodig groot (> 38 m van drenkeling)",
+          "uitleg": "Lang voor de wind doorvaren (r = +0,53) vergroot het risico dat je de drenkeling uit het oog verliest.",
+          "herstel": "Vaar vanaf ruime/halve wind slechts 2,5–3 bootlengtes voor de wind (vanaf aan de wind 3–4 lengtes)."
+        }
+      ]
+    }
+  },
+  "basismodules": {
+    "basis_boei_rondje": {
+      "titel": "Rondje om 1 boei (360° boeironding)",
+      "runs": 42,
+      "samenvatting": "Een compleet rondje om één boei koppelt oploeven, overstag, afvallen en gijpen direct achter elkaar. De 42 runs tonen hoe groot de straf is van te losse zeilen (-37% vaart, 31° verlijeren) en voorin zitten (-23% vaart), terwijl een vlakke boot bij 7,5 m/s +0,21 m/s wint en -5,5° minder verlijert.",
+      "kernlessen": [
+        "Zeilen op druk houden: te losse zeilen zakken bij 5 m/s van 1,37 → 0,86 m/s (verlijeren 6,8° → 14,6°; bij 7,5 m/s zelfs 31,4°!).",
+        "Vlak houden (hike_vlak) verslaat aan lij hangen op elke windsterkte: bij 7,5 m/s +0,21 m/s sneller (1,54 vs 1,33 m/s) en -5,5° minder verlijeren (13,1° vs 18,6°, helling 11,7° vs 18,7°).",
+        "Roer windafhankelijk doseren: bij 2–3 Bft kost 98% roer snelheid en +2,5° verlijeren; bij 4–5 Bft met golven heb je in een krappe 360° juist kordaat roer nodig (61,8 s, 1,77 m/s) om niet in de golven te blijven hangen.",
+        "Voorin zitten (+65%) kost 20–25% snelheid; bij 7,5 m/s wint licht achterin (1,65 vs 1,30 m/s, 4/5 vs 2/5 kwadranten)."
+      ]
+    },
+    "basis_driehoek": {
+      "titel": "Rondje om 3 boeien (Zeildriehoek)",
+      "runs": 45,
+      "samenvatting": "De 3-boeien driehoek combineert opkruisen (aan de wind), halve/ruime wind en voor de wind. Ruimer om de bovenboei sturen (+61% snelheid!), zeilen actief mee-trimmen en vlak houden maken het grootste verschil.",
+      "kernlessen": [
+        "Wijd genoeg om de bovenboei (7 m vs 2,5 m marge) verhoogt bij 5 m/s de gemiddelde snelheid van 0,74 → 1,19 m/s (+61%!) en halveert bijna het verlijeren (13,1° → 8,1°).",
+        "Te losse zeilen op het kruisrak maken het onmogelijk de bovenboei te halen (0,37 m/s, 41,8°–48,4° verlijeren!).",
+        "Vlak varen op het kruisrak bespaart 8,8° verlijeren t.o.v. aan lij hangen bij 5 m/s (13,4° vs 22,2°, helling 5,7° vs 13,1°).",
+        "Voorin zitten (+65%) laat de snelheid instorten (0,54 vs 0,75 m/s); bij 7,5 m/s + golven wint licht achterin (1,20 vs 0,91 m/s) én zwaard deels op voor de wind (1,03 vs 0,91 m/s, -7,3° verlijeren)."
+      ]
+    },
+    "basis_achtje": {
+      "titel": "Achtje varen om 2 boeien",
+      "runs": 42,
+      "samenvatting": "Het achtje traint continu wisselen tussen bakboord- en stuurboordboeg (afwisselend oploeven/overstag en afvallen/gijpen). Gewichtsbalans in het midden en actief meebewegen van de schoten zijn hier doorslaggevend.",
+      "kernlessen": [
+        "Voorin zitten (+65%) is in het achtje desastreus: bij 5 m/s zakt de snelheid van 1,38 → 0,83 m/s (-40%) en stijgt het verlijeren van 6,6° → 16,4°!",
+        "Te losse zeilen halveren de voortgang (0,61 vs 1,38 m/s bij 5 m/s, 30,9°–39,8° verlijeren).",
+        "Roergebruik in bochten: bij 2–3 Bft is ~55–60% optimaal (1,38 m/s vs 0,97 m/s bij te zacht 35% en 9,2° lee bij 98%); bij 4–5 Bft met golven voorkomt kordater roer het stilvallen (OK in 103,7 s, 1,72 m/s, 9,4° lee).",
+        "Let bij vlagen (7,5 m/s) extra op de gijp-overgangen in het midden van de 8: het aantal klapgijpen stijgt van 1 naar 3 zonder actief inhalen van de grootschoot."
+      ]
+    }
+  }
+}

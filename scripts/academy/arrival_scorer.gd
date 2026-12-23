@@ -1,6 +1,9 @@
 class_name ArrivalScorer
 extends RefCounted
-## Beoordeelt een aanleg- of MOB-manoeuvre in de "Probeer zelf"-modus van Manoeuvre-Lab.
+## Beoordeelt een aanleg-, MOB- of overstag-manoeuvre in de "Probeer zelf"-modus van Manoeuvre-Lab.
+## Gebruikt ook de 6-DOF Zeilkennisbank (SailingKnowledge) voor wind- en fysiologisch onderbouwde feedback.
+
+const SK := preload("res://scripts/academy/sailing_knowledge.gd")
 ##
 ## Geeft:
 ##   - 1 t/m 5 sterren
@@ -248,7 +251,7 @@ static func score_mob(m: Dictionary) -> Dictionary:
 
 
 ## Beoordeelt een overstag-manoeuvre (M06) op 1 t/m 5 sterren + WSA 1–4 + concrete tips.
-## Gebaseerd op de 33-varianten 6-DOF overstag-analyse op plas.json.
+## Gebaseerd op de 258-runs 6-DOF overstag-analyse (SailingKnowledge, 2 / 3 / 4–5 Bft + vlagen).
 static func score_tack(m: Dictionary) -> Dictionary:
 	var tack_done := bool(m.get("tack_done", false))
 	var gybe_hit := bool(m.get("gybe_hit", false))
@@ -257,6 +260,9 @@ static func score_tack(m: Dictionary) -> Dictionary:
 	var avg_lee := maxf(0.0, float(m.get("avg_lee_deg", 0.0)))
 	var max_rud := clampf(absf(float(m.get("max_rudder", 0.5))), 0.0, 1.0)
 	var max_trim_x := absf(float(m.get("max_trim_x", 0.0)))
+	var trim_x_signed := float(m.get("trim_x_signed", max_trim_x))
+	var max_heel := absf(float(m.get("max_heel_deg", 0.0)))
+	var wind_ms := float(m.get("wind_ms", 5.0))
 	var elapsed_s := maxf(0.0, float(m.get("elapsed_s", 0.0)))
 
 	# Snelheidsscore (0..100%) op basis van minimumsnelheid tijdens de wending (optimaal >= 0,68 m/s).
@@ -271,7 +277,7 @@ static func score_tack(m: Dictionary) -> Dictionary:
 		stars = 1
 		tips.append("De overstag is nog niet voltooid — stuur rustig door de wind naar de andere boeg.")
 	else:
-		# Puntenmodel (0..5) direct uit de 6-DOF analyse:
+		# Puntenmodel (0..5) direct uit de 258-runs 6-DOF kennisbank:
 		var pts := 0.0
 		if min_spd >= 0.66:
 			pts += 2.0
@@ -279,8 +285,6 @@ static func score_tack(m: Dictionary) -> Dictionary:
 			pts += 1.3
 		elif min_spd >= 0.38:
 			pts += 0.7
-		else:
-			tips.append("Je viel te ver terug in snelheid (min. %.2f m/s). Bouw eerst vaart op en houd druk in het grootzeil." % min_spd)
 
 		if avg_lee <= 7.5:
 			pts += 1.5
@@ -288,26 +292,25 @@ static func score_tack(m: Dictionary) -> Dictionary:
 			pts += 1.0
 		elif avg_lee <= 13.5:
 			pts += 0.5
-		else:
-			tips.append("Veel verlijeren (gem. %.1f°). Houd de fok korter bak en het roer kaarsrecht tijdens aanspringen." % avg_lee)
 
 		if max_rud <= 0.75:
 			pts += 0.8
 		elif max_rud <= 0.90:
 			pts += 0.4
-		else:
-			tips.append("Vol roer gebruikt (%.0f%%) — dat remt en verdubbelt je verlijeren! Ideaal is ~45–60%%." % (max_rud * 100.0))
 
-		if max_trim_x <= 0.25:
+		# Bij 4-5 Bft mag licht achterin (-0.35), maar voorin (> 0.25) wordt streng bestraft!
+		var trim_ok := (max_trim_x <= 0.25) if wind_ms < 6.3 else (trim_x_signed <= 0.20 and trim_x_signed >= -0.45)
+		var trim_mid := (max_trim_x <= 0.45) if wind_ms < 6.3 else (trim_x_signed <= 0.35 and trim_x_signed >= -0.60)
+		if trim_ok:
 			pts += 0.7
-		elif max_trim_x <= 0.45:
+		elif trim_mid:
 			pts += 0.3
-		else:
-			tips.append("Gewicht te ver voor- of achterin (%.0f%%): dat kost 1,3–1,4 m hoogte! Blijf in het midden." % (max_trim_x * 100.0))
+
+		if max_heel > 12.0:
+			pts -= 0.4
 
 		if gybe_hit:
 			pts -= 1.5
-			tips.append("Ongewenste gijp tijdens de wending gedetecteerd!")
 
 		if pts >= 4.4:
 			wsa = 4; stars = 5
@@ -320,10 +323,24 @@ static func score_tack(m: Dictionary) -> Dictionary:
 		else:
 			wsa = 1; stars = 1
 
-	if end_spd < 0.85 and tack_done:
-		tips.append("Eindsnelheid na aanspringen (%.2f m/s) kan hoger: spring het grootzeil rustig aan en 2 s later de fok." % end_spd)
+		# Haal concrete, wind-bewuste tips uit de centrale Zeilkennisbank (SailingKnowledge)
+		var eval_metrics := {
+			"min_spd_ms": min_spd,
+			"end_spd_ms": end_spd,
+			"avg_lee_deg": avg_lee,
+			"max_rudder": max_rud,
+			"max_trim_x": max_trim_x,
+			"trim_x_signed": trim_x_signed,
+			"max_heel_deg": max_heel,
+			"gybe_hit": gybe_hit,
+		}
+		for hit in SK.evaluate_feedback("overstag", eval_metrics, wind_ms):
+			tips.append("%s — %s" % [str(hit["kort"]), str(hit["herstel"])])
+			if tips.size() >= 4:
+				break
+
 	if tips.is_empty():
-		tips.append("Top overstag: rustig roer, gewicht in het midden, weinig verlijeren en goed op vaart gebleven!")
+		tips.append("Top overstag: boot vlak, rustig roer, juiste gewichtsbalans, weinig verlijeren en goed op vaart gebleven!")
 
 	return {
 		"kind": "tack",

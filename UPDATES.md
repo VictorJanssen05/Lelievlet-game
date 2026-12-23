@@ -51,6 +51,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — 6-DOF Zeilkennisbank (893 simulaties), in-app Kennisbank & Overstag-koppeling (M06)
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **Zeilkennisbank opgebouwd uit 893 echte 6-DOF simulaties (`0` NaN)** op `BoatPhysics` + JONSWAP-golven (`plas.json`), over 3 windsterktes (`2 Bft / 3,0 m/s`, `3 Bft / 5,0 m/s`, `4–5 Bft / 7,5 m/s`), gerichte `+45%` windvlagen (`±12°` draaiing) en Monte Carlo-runs:
+    - [`data/knowledge/sailing_knowledge.json`](data/knowledge/sailing_knowledge.json): 18 concrete algemene zeiltips, 6 windvlagen-playbooks, alle 5 manoeuvres (`overstag` 258, `gijp` 186, `hogerwal` 114, `lagerwal` 101, `mob` 105) met windprofielen, getoetste hypothesen, Monte Carlo-correlaties en `feedback_rules`, plus 3 basismodules (`boei_rondje`, `driehoek`, `achtje`, 129 runs).
+    - [`docs/ZEILKENNISBANK.md`](docs/ZEILKENNISBANK.md): leesbaar handboek met tabellen en kernbevindingen.
+    - [`scripts/academy/sailing_knowledge.gd`](scripts/academy/sailing_knowledge.gd): herbruikbare query- & feedback-API (`get_general_tips()`, `get_wind_profile()`, `evaluate_feedback()`).
+    - [`tools/knowledge_sim/`](tools/knowledge_sim/orchestrator.py): parallelle headless simulatie-suite + `analyze_results.py`.
+  - **In-app hoofdstuk *Zeilsimulaties & Kennisbank* (`scripts/academy/knowledge_browser.gd`, `scripts/ui/main_menu.gd`):** nieuw submenu onder **Leren** met 8 tabs (*Algemene Tips* met onderwerp- & windfilters, alle 5 manoeuvres, *Basismodules*, *Windvlagen*) en directe knop naar Manoeuvre-Lab.
+  - **Toegepast op Overstag (`M06`):** `data/manoeuvres/m06_overstag.json` vernieuwd (o.a. weerlegde lij-zitten-mythe vs. $\cos\phi$ zwaard-verlijeren, 2/3/4–5 Bft trim & vlagen), vlakke `COMBO`-demo (`hike_p0`/`hike_p2` in `demo_autopilot.gd`), `overstag_widget.gd` bijgewerkt en `ArrivalScorer.score_tack()` gekoppeld aan `SailingKnowledge.evaluate_feedback()`.
+- **Getest:** nieuw `tests/test_sailing_knowledge.gd` (`0 failure(s)`), plus `test_arrival_scorer.gd`, `test_menu.gd`, `test_manoeuvre_lab.gd` en `test_manoeuvre_clearance.gd` (`ALL PASS, 0 fouten`). `*.import`-bestanden niet meegenomen.
+
 ### 2026-12-23 — Hoofddeksels en das van Joe weg
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's

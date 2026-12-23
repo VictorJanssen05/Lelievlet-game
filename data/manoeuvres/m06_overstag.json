@@ -3,15 +3,15 @@
   "titel": "Overstag gaan",
   "categorie": "Wenden",
   "moeilijkheid": 2,
-  "korte_uitleg": "Door de wind draaien met zo min mogelijk snelheidsverlies en verlijeren: rustig roer, constante druk in het grootzeil, gewicht in het midden en kort fok bak.",
+  "korte_uitleg": "Door de wind draaien met maximale hoogtewinst, vaart en minimaal verlijeren: genoeg beginsnelheid, rustig roer, boot vlak houden (geen lij-helling!), constante druk in het grootzeil, kort fok bak en kaarsrecht roer bij het aanspringen.",
   "start_setup": {
-    "wind_speed": 6.2,
+    "wind_speed": 5.0,
     "wind_from_deg": 225.0,
     "boat_pos": [0.0, 0.0],
-    "twa_deg": 60.0,
+    "twa_deg": 56.0,
     "boat_speed": 1.6,
-    "sheet": 0.25,
-    "jib_sheet": 0.25,
+    "sheet": 0.22,
+    "jib_sheet": 0.22,
     "board": 1.0,
     "gusts": false
   },
@@ -19,66 +19,72 @@
     {
       "t_start": 0.0,
       "t_end": 6.0,
-      "titel": "1. Vaart, gewicht & voorbereiding",
-      "tekst": "Zeil aan de wind met genoeg vaart. Zorg dat het gewicht langsscheeps in het MIDDEN blijft! Uit onze 6-DOF analyse blijkt dat gewicht te ver voorin (\"blok varen\", -1,39 m hoogte) óf achterin (spiegel sleept, -1,30 m hoogte) direct veel vaart en hoogte kost. Houd de boot vlak tot licht hellend.",
+      "titel": "1. Vaart, gewicht & vlagen lezen",
+      "tekst": "Bouw eerst goede vaart op aan de wind: uit 258 6-DOF simulaties blijkt beginsnelheid de #1-factor (r = +0,78) voor een snelle overstag! Houd gewicht bij 2–3 Bft langsscheeps in het MIDDEN (voorin zitten kost -2,4 m hoogte, achterin -1,3 m). Bij 4–5 Bft en golven schuif je juist iets naar achteren (-25%..-35%) zodat de boeg los blijft uit de golven. Lees het water: ga nooit overstag middenin een draaiende windvlaag!",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Vaart maken · Gewicht langsscheeps in het midden! · Schoten strak (25%)",
+      "controls_hint": "Vaart = #1 factor · 2–3 Bft midden · 4–5 Bft licht achterin · Nooit in draaiende vlaag!",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 56.0, "sheet": 0.22, "jib_sheet": 0.22, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 6.0,
       "t_end": 10.0,
-      "titel": "2. Roerwerking & verlijeren",
-      "tekst": "Kijk vrij om je heen en roep \"Klaar om te wenden?\" Kies je roeruitslag bewust: te weinig roer (30%) verliest weinig hoogte (+14,6 m) maar je valt langzaam stil (0,57 m/s). Vol roer (100%) remt sterk af, kost 1,8–3,3 m hoogte en verdubbelt je verlijeren! Ideaal is rustig roer (~45–56%): hoogste minimumsnelheid (0,68 m/s) en weinig drift.",
+      "titel": "2. Roerwerking per windkracht",
+      "tekst": "Kijk vrij om je heen en roep \"Klaar om te wenden?\" Gebruik geen vol roer (100%): dat overtrekt het roerblad, kost -2,28 m hoogte bij 3 Bft en verdubbelt je verlijeren (9,6° vs 4,6°; Monte Carlo #2-factor r = -0,51). Optimaal is ~55–65% bij 3 Bft, en iets kordater (~65–70%) bij 2 Bft (anders val je stil) en 4–5 Bft (om door de golfslag te komen).",
       "camera_preset": "vrije_3d",
-      "controls_hint": "Rustig roer (~45–56%) · Vol roer remt & verlijert dubbel zo hard!",
+      "controls_hint": "3 Bft: 55–65% roer · 2 & 4–5 Bft: 65–70% · Vol roer remt & verdubbelt verlijeren!",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": 60.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": 56.0, "sheet": 0.22, "jib_sheet": 0.22, "jib_mode": "normal", "board": 1.0}
       ]
     },
     {
       "t_start": 10.0,
-      "t_end": 24.5,
-      "titel": "3. Zeildruk, fok bak & gewicht",
-      "tekst": "Houd tijdens het oploeven druk in het grootzeil (losgooien kost 0,67 m hoogte!) en laat de fok licht killend meelopen (boot blijft vlakker). Ga licht aan lij zitten (in een zware 900 kg vlet werkt diep roll-tacken minder goed dan in een dinghy). Zodra de fok bak slaat: kort en strak bak (tot -15° à -24°). Zonder bak is traag (0,63 m/s), maar te lang bak (-35° à -45°) kost 1,5–2,8 m hoogte! Grootzeil licht aan/klapperend door de wind.",
+      "t_end": 23.0,
+      "titel": "3. Zeildruk, vlak houden & kort fok bak",
+      "tekst": "Houd tijdens oploeven én bak druk in het grootzeil (losgooien kost -0,45 tot -0,91 m hoogte!). Mythe weerlegd: aan lij zitten in een 900 kg stalen lelievlet werkt averechts — onder helling verliest het zwaard diepte (cos φ) en raakt het overtrokken, wat bij 4–5 Bft -1,27 m hoogte, -0,36 m/s vaart en +2,2° extra verlijeren kost! Houd de vlet VLAK met licht loefgewicht (zonder overdreven tegenhelling). Fok kort & strak bak (-15°..-20°, bij 2 Bft -22°..-28°).",
       "camera_preset": "tactiekbord",
-      "controls_hint": "Druk in grootzeil · Fok killend → kort bak (-15°..-24°) · Licht aan lij",
+      "controls_hint": "Boot VLAK houden (geen lij-helling!) · Druk in grootzeil · Fok kort bak (-15°..-20°)",
       "demo_actions": [
-        {"type": "tack", "dir": 1.0, "target_twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "bak_until_twa": -24.0}
+        {"type": "tack", "dir": 1.0, "target_twa_deg": -54.0, "sheet": 0.22, "jib_sheet": 0.22, "bak_until_twa": -18.0, "main_bak": 0.22, "rud_p0": 0.56, "rud_p1": 0.56, "bak_min_t": 0.6, "main_dur": 2.5, "jib_delay": 1.2, "jib_dur": 2.0, "jib_start": 0.42, "hike_p0": 0.25, "hike_p2": 0.35}
       ]
     },
     {
-      "t_start": 24.5,
-      "t_end": 32.0,
-      "titel": "4. Roer recht & aanspringen",
-      "tekst": "Zet na een paar tellen het roer kaarsrecht (tegen verlijeren!) en zet de fok killend over naar de andere kant. De stuurman begint het grootzeil aan te springen (rustig aantrekken zodat het zeil geen overtrokken \"druilzeil\" wordt), en 2 s later springt de fok aan. Tip: je verlijert het minst met rustig roer, gewicht in het midden, kort bak en pas ná het aanspringen bijsturen.",
+      "t_start": 23.0,
+      "t_end": 31.0,
+      "titel": "4. Roer recht, aanspringen & vlagen",
+      "tekst": "Zet direct na \"Fok over\" het roer kaarsrecht (0% vs 70% bijsturen: 4,6° vs 6,5° verlijeren!). Spring het grootzeil rustig aan (~2,5 s bij 3 Bft, vlotter ~1,2 s bij 4–5 Bft) en 1–2 s later de fok. Pas daarna bijsturen! Komt er een rechte windvlaag op de nieuwe boeg? Direct vol naar loef hangen + klein tikje oploeven houdt de helling laag (~4°) en behoudt de meeste hoogte.",
       "camera_preset": "stuurman",
-      "controls_hint": "Roer recht · Fok over (killend) · Grootzeil aanspringen → +2 s fok · Pas daarna sturen",
+      "controls_hint": "Roer kaarsrecht (0%) · Aanspringen (3 Bft: 2,5 s / 4–5 Bft: 1,2 s) · Vlaag? Loef!",
       "demo_actions": [
-        {"type": "hold_twa", "twa_deg": -55.0, "sheet": 0.25, "jib_sheet": 0.25, "jib_mode": "normal", "board": 1.0}
+        {"type": "hold_twa", "twa_deg": -54.0, "sheet": 0.22, "jib_sheet": 0.22, "jib_mode": "normal", "board": 1.0}
       ]
     }
   ],
   "experimenten": [
     {
-      "id": "zwaard_omhoog",
-      "label": "Zwaard omhoog",
-      "uitleg": "Zonder midzwaard drift de vlet sterk zijwaarts weg (verlijeren) en kom je veel moeilijker door de wind.",
-      "overrides": {"board": 0.0}
-    },
-    {
-      "id": "schoot_los",
-      "label": "Schoten te los",
-      "uitleg": "Met losse schoten tijdens oploeven verlies je 0,5–0,7 m hoogte en zak je onder je kritische snelheid.",
-      "overrides": {"sheet": 0.8, "jib_sheet": 0.8}
+      "id": "gewicht_aan_lij",
+      "label": "Aan lij blijven zitten (zwaard-verlijeren!)",
+      "uitleg": "Onder helling verliest het zwaard effectieve diepte (cos φ) en raakt het overtrokken: -0,77 tot -1,27 m hoogte, -0,18 tot -0,36 m/s vaart en +2,2° extra verlijeren!",
+      "overrides": {"auto_hike": false, "crew_hike_z": -0.85}
     },
     {
       "id": "gewicht_voorin",
       "label": "Gewicht te ver voorin",
-      "uitleg": "Voorin zitten (blok varen) duwt de boeg omlaag: -0,12 m/s vaart en -1,4 m hoogteverlies in de overstag!",
-      "overrides": {"crew_trim_x": 0.65}
+      "uitleg": "Voorin zitten (blok varen) duwt de boeg omlaag en laat het roer overtrekken: -2,4 m hoogte (3 Bft) tot -3,5 m & 35° verlijeren (4–5 Bft)!",
+      "overrides": {"crew_trim_x": 0.70}
+    },
+    {
+      "id": "schoot_los",
+      "label": "Schoten te los",
+      "uitleg": "Met losse schoten tijdens oploeven verlies je 0,45–0,91 m hoogte en zak je onder je kritische snelheid.",
+      "overrides": {"sheet": 0.85, "jib_sheet": 0.85}
+    },
+    {
+      "id": "zwaard_omhoog",
+      "label": "Zwaard omhoog",
+      "uitleg": "Zonder midzwaard drift de vlet sterk zijwaarts weg en kom je niet door de wind (minU 0,02–0,33 m/s).",
+      "overrides": {"board": 0.0}
     }
   ],
   "oefen_criteria": {
@@ -87,9 +93,9 @@
     "event": "overstag",
     "min_snelheid_kn": 0.0,
     "stappen_checklist": [
-      {"id": "vaart_en_commando", "label": "0.1–1: Vaart maken en \"Klaar om te wenden?\" roepen"},
-      {"id": "door_de_wind", "label": "2–3: \"Ree, fok los\" (10–15 cm vieren) en \"Fok bak\" met rustig roer"},
-      {"id": "opvangen", "label": "4–5: Roer recht, \"Fok over\" (killend bij) en \"Fok aan\" zonder te strak"}
+      {"id": "vaart_en_commando", "label": "Vaart maken (factor #1), vlak houden & \"Klaar om te wenden?\""},
+      {"id": "door_de_wind", "label": "Rustig roer (55–65%), druk in grootzeil, fok kort bak (-15°..-20°)"},
+      {"id": "opvangen", "label": "Roer kaarsrecht (0%), fok killend over & rustig aanspringen"}
     ]
   }
 }
