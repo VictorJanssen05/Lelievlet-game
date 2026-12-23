@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 10
+const VERSIE := 11
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -21,8 +21,8 @@ const MAX_BERICHT := 4096          # bytes; alles wat groter is wordt weggegooid
 ## LOPER = waar je loopt en hoe je vlet ligt, AVONTUUR = de Avontuur die jij stuurt, LOS = de RIB's, de lopers, de
 ## botenkar en de Avontuur, VLOOT = wie welke boot heeft en waar de rest ligt, LIGPLAATS = daar ligt jouw boot nu,
 ## PAS = de persoonlijke vlet op een plek in de vloot (naam, nummer, kleur en alle schade; zonder naam: weer van de club),
-## SCHADE = alleen wat er door een botsing bij kwam.
-enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING, LOPER, AVONTUUR, LOS, VLOOT, LIGPLAATS, PAS, SCHADE }
+## SCHADE = alleen wat er door een botsing bij kwam, SLUIS = hoe de sluizen staan (Vaarroute.schutten).
+enum { HALLO, INVOER, OPDRACHT, WELKOM, WEIGER, SPELERS, WIND, STAND, RACE, MELDING, LOPER, AVONTUUR, LOS, VLOOT, LIGPLAATS, PAS, SCHADE, SLUIS }
 
 const KANAAL_VAST := 0             # moet aankomen, op volgorde
 const KANAAL_SNEL := 1             # mag wegvallen, de volgende is er zo

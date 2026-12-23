@@ -9,9 +9,7 @@ uniform vec4 u_waves[8];
 uniform vec3 u_waves2[8];
 uniform vec3 u_inner = vec3(0.0, 0.0, 150.0);
 uniform float u_outer = 0.0;
-uniform sampler2D u_sdf : filter_linear, repeat_disable;
-uniform vec4 u_sdf_xf = vec4(-1200.0, -1200.0, 2400.0, 0.0);
-uniform sampler2D u_amp : filter_linear, repeat_disable;
+#include "res://shaders/route/route_water.gdshaderinc"
 uniform sampler2D u_refl : source_color, filter_linear, repeat_disable;
 uniform bool u_has_refl = false;
 uniform vec3 u_sun = vec3(-0.47, 0.45, 0.76);
@@ -145,9 +143,8 @@ void vertex() {
 	vec3 cam_pos = CAMERA_POSITION_WORLD;
 	float edge = max(abs(p0.x - u_inner.x), abs(p0.z - u_inner.y));
 	float fade = u_outer > 0.5 ? 0.0 : 1.0 - smoothstep(0.62 * u_inner.z, 0.94 * u_inner.z, edge);
-	vec2 sdf_uv = clamp((p0.xz - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999));
-	float sdf = textureLod(u_sdf, sdf_uv, 0.0).r;
-	vec2 amp = textureLod(u_amp, sdf_uv, 0.0).rg;
+	float sdf = lees_sdf(p0.xz);
+	vec2 amp = lees_amp(p0.xz).rg;
 	float shore = clamp(-sdf / 14.0, 0.15, 1.0) * max(amp.r, 0.15);
 	float dist = length(p0.xz - cam_pos.xz);
 
@@ -186,7 +183,7 @@ void vertex() {
 
 void fragment() {
 	// land: het polderland achter de dijk ligt lager dan de plas en hoort droog te blijven
-	if (textureLod(u_sdf, clamp((v_world.xz - u_sdf_xf.xy) / u_sdf_xf.z, vec2(0.001), vec2(0.999)), 0.0).r > 25.0) {
+	if (lees_sdf(v_world.xz) > 25.0 || ander_water(v_world.xz)) {
 		discard;
 	}
 	if (u_outer > 0.5 && max(abs(v_world.x - u_inner.x), abs(v_world.z - u_inner.y)) < u_inner.z * 0.96) {

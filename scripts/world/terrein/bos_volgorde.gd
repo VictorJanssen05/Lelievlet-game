@@ -23,6 +23,14 @@ func _init(mats: Array[ShaderMaterial]) -> void:
 
 func erbij(mi: MultiMeshInstance3D, hoek: Vector2, getallen: PackedFloat32Array) -> void:
 	_vakken.append([mi, hoek, getallen, Vector2.INF])
+	if _laatst.is_finite():
+		_laatst = Vector2(1e9, 1e9)      # volgend beeld meteen in de goede ring
+
+
+## Een vak dat weer weggaat (RouteLader).
+func eraf(mi: MultiMeshInstance3D) -> void:
+	_vakken = _vakken.filter(func(v: Array) -> bool: return v[0] != mi)
+	_rij = _rij.filter(func(v: Array) -> bool: return v[0] != mi)
 
 
 func _process(_dt: float) -> void:

@@ -24,6 +24,7 @@
 | Vorm van Erasmusbrug, Willemsbrug, De Hef en Euromast (`scripts/world/omgeving/iconen.gd`) | opgemeten uit **AHN** DSM en **Luchtfoto** via PDOK | CC0 / CC BY 4.0 |
 | Wegen, stoepen, paden, gras, bomen, steigers, hekken, beschoeiing, lantaarns | **BGT** via PDOK | CC0 |
 | Kleur van de grond in de verte en van de daken | **Luchtfoto** via PDOK, © Beeldmateriaal Nederland | CC BY 4.0 |
+| Vaarroute naar de Coolhaven (`tools/route` → `data/route`): water, bruggen, kades, steigers, grond, gebouwen, bomen | **BGT** en **AHN** (CC0) en **luchtfoto** (CC BY 4.0) via PDOK, **3D BAG** (CC BY 4.0) | zie links |
 | Baksteen, dakpannen, klinkers, gras en andere oppervlakken | **Poly Haven** ([polyhaven.com](https://polyhaven.com)) | CC0 |
 
 Wat **niet** is gebruikt: Google Street View, Google-satellietbeelden en losse foto's. Daar is geen open toegang voor zonder sleutel, en de licentie staat niet toe dat je ze overtrekt. OpenStreetMap is wel van luchtfoto's overgetrokken (PDOK), dus de oevers zijn tot op een paar meter goed.
@@ -46,9 +47,22 @@ Wat **niet** is gebruikt: Google Street View, Google-satellietbeelden en losse f
 
 - `data/plas.json` wordt nu gemaakt door `tools/kaart/maak_plas.py`, uit OSM, met 1024×1024 cellen van 2,3 m (was 512, uit een plaatje). Water is alles wat met de plas verbonden is, dus ook de havens, de vaargeul, de sluiskolk en een stuk Boezem. De buitenste sluisdeur is een dam van 2 m.
 - De grond heeft langs het water vakjes van 2,3 m in plaats van 9,2 m (`scripts/world/terrein/grond_mesh.gd`).
-- `scripts/world/sluis.gd`: kolkmuren, de buitendeuren dicht, de binnendeuren open tegen de muur, balansarmen en de Langepadbrug.
+- `scripts/world/sluis.gd`: de eenvoudige sluis zonder vaarroute. Met de route staat de sluis in `scripts/world/route/`.
 - `scripts/world/stad.gd` + `data/stad.json` (`tools/kaart/maak_stad.py`): 9.899 panden uit 3D Rotterdam binnen 2 km en 1.163 hoge panden uit de 3D BAG tot 7 km, als blokken met ramen in de shader.
 - Bomen staan niet meer op wegen, paden, sportvelden en in de stad. Op grasland staan ze alleen langs het water.
+
+## De sluizen en de waterstanden (23 december 2026)
+
+| Wat | Waarde | Bron |
+|---|---|---|
+| Kolk Kralingseverlaat | 25,00 x 4,00 m, 1,40 m diep, brug 2,50 m hoog | [Brug & sluis](https://sites.google.com/site/brugsluisrivier/), OSM |
+| Bediening | knop, op afstand bediend | [WSVR](https://wsvr.nl/nieuws/sluis-kralingse-verlaat-vaker-in-gebruik) |
+| Plas en Boezem | NAP -2,35 m en NAP -1,00 m, dus 1,35 m verschil; AHN laat ongeveer hetzelfde zien | zie boven |
+| Bergsluis | 85 m lang, 5,9 m breed | [Waterkaart](https://waterkaart.net/gids/sluis.php?naam=Bergsluis) |
+| Schie | NAP -0,40 m | **schatting** |
+| Deuren, wachtsteiger aan de plaskant, vultijd van 26 s | | **eigen invulling** |
+
+De brede vaargeul voor de sluis komt uit de BGT (`tools/route/maak_geul.py`), de hoogtes rond de sluis uit `tools/omgeving/sluis_peil.py`. Die moet gelijk lopen met `Vaarroute.PEIL` en `SluisBouw.KADE`. De vaarroute zelf: `tools/route/haal.py`, `maak_water.py`, `maak_geul.py`, `maak_vakken.py`, in die volgorde.
 
 ## Opnieuw maken
 
@@ -62,8 +76,6 @@ Nodig: Python met `numpy scipy shapely pyproj pillow`.
 
 ## Nog niet gedaan / ideeën
 
-- Door de sluis heen varen (de kolk schutten) en de Boezem richting de Rotte.
-- De Langepadbrug botst nog niet met de mast.
 - De jachthavens aan de westkant (Aeolus, WSVR, de kade naar de sluis en RZV) staan in het spel; de andere steigers rond de plas nog niet.
 - De gebouwen hebben nog geen botsing en geen echte gevels. Ze staan allemaal op dezelfde grondhoogte.
 - Bomen uit 3D Rotterdam ("Bomen (model)") zouden het bos nog echter kunnen maken.

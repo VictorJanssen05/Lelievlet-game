@@ -18,11 +18,12 @@ uniform float u_anti = -0.062;
 
 uniform sampler2D u_huid : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 varying float world_y;
+global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterSystem); 0 op de plas
 varying vec3 v_loc;
 
 void vertex() {
 	v_loc = VERTEX;
-	world_y = (MODEL_MATRIX * vec4(VERTEX,1.0)).y;
+	world_y = (MODEL_MATRIX * vec4(VERTEX,1.0)).y - waterpeil;
 }
 
 void fragment() {
