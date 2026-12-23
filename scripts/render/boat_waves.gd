@@ -200,7 +200,7 @@ func has_track(id: String) -> bool:
 
 ## The press that gives waves of a realistic height (GolfSporen.naar_buiten): the same as other boats feel.
 static func _hoger(b: Dictionary) -> Array:
-	return GolfSporen.naar_buiten("rib" if b.get("rib", false) else str(b.get("soort", "vlet")), b["press"], (b["vel"] as Vector2).length())
+	return GolfSporen.naar_buiten(str(b.get("soort", "rib" if b.get("rib", false) else "vlet")), b["press"], (b["vel"] as Vector2).length())
 
 
 ## boats: [{id: String, press: Array[Vector3], vel: Vector2, rib: bool, soort: String (GolfSporen.HOGER, default

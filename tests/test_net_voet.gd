@@ -112,6 +112,7 @@ func _run() -> void:
 	await _andere_boot(w)
 	await _schepen(w, ik)
 	await _rib(w, ik)
+	await _baldur(w, ik)
 	await _kar(w)
 	_assert(m.phys.pos.is_finite() and c.staat == NetClient.Staat.BINNEN, "nog steeds verbonden")
 	gs.back_to_menu()
@@ -272,6 +273,35 @@ func _schepen(w: Walker, ik: int) -> void:
 		_assert(not schip.driving and w.on_foot, "stuurwiel los: je staat aan boord")
 	w.start_on_jetty()
 	await _wacht(2.5)
+
+
+func _baldur(w: Walker, ik: int) -> void:
+	var b: BaldurMode = m.baldur
+	if m.tender.driving:
+		m.tender._leave()
+		await _wacht(2.0, func() -> bool: return not m.tender.driving)
+	var plek := b._wal()
+	await _sta(Vector3(plek.x, MaasgroepSite.QUAY_H, plek.y))
+	var thuis := b.ship.pos
+	await _toets(KEY_ENTER)
+	await _wacht(3.0, func() -> bool: return b.driving)
+	await _wacht(0.5)
+	_assert(b.driving and int(kijker.net.baldur_nu().get("stuurman", 0)) == ik, "in de Baldur; Bas ziet dat jij stuurt")
+	b.ship.lever = 0.6
+	await _wacht(8.0, func() -> bool: return b.ship.pos.distance_to(thuis) > 6.0)
+	b.ship.lever = 0.0
+	await _wacht(2.0)
+	var bij_bas := kijker.net.kijk_baldur()
+	_assert(b.ship.pos.distance_to(thuis) > 6.0 and Vector2(float(bij_bas["x"]) - b.ship.pos.x, float(bij_bas["z"]) - b.ship.pos.z).length() < 1.0, "hij vaart, en Bas ziet hem waar hij is")
+	_assert(kijker.net.golven.sporen.has("baldur"), "Bas voelt zijn golven")
+	m.terug_naar_start()
+	await _wacht(1.5)
+	bij_bas = kijker.net.kijk_baldur()
+	_assert(b.driving and b.in_box() and Vector2(float(bij_bas["x"]) - thuis.x, float(bij_bas["z"]) - thuis.z).length() < 0.6, "terug naar de box, ook voor Bas")
+	await _toets(KEY_ENTER)
+	await _wacht(3.0, func() -> bool: return not b.driving)
+	await _wacht(0.5)
+	_assert(not b.driving and w.on_foot and int(kijker.net.baldur_nu()["stuurman"]) == 0 and bool(kijker.net.baldur_nu()["vast"]), "uitgestapt: hij ligt vast en is weer vrij voor een ander")
 
 
 func _rib(w: Walker, ik: int) -> void:

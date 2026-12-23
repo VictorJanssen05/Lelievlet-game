@@ -45,6 +45,12 @@ var avontuur_lijnen := 15            # welke landvasten vastzitten, een bit per 
 var avontuur_man := 0
 var _avontuur_tik := 0
 var _avontuur_thuis := Vector3.ZERO      # x, z, yaw
+## Motorboot Baldur: net als de Avontuur rekent wie stuurt hem uit.
+var baldur := BaldurPhysics.new()
+var baldur_vast := true
+var baldur_man := 0
+var _baldur_tik := 0
+var _baldur_thuis := Vector3.ZERO        # x, z, yaw
 ## De botenkar op de helling: van wie hij nu is (0 = vrij) en waar hij staat (HellingMode, LoodsMode).
 var kar := {"wie": 0, "vrij": false, "a": MaasgroepSite.SLIP_A, "d": HellingKar.D_ONDER, "hoek": 0.0}
 var _krachten: Array = []   # per sleeplijn: gemiddelde kracht op de voorste boot over de laatste stand
@@ -71,9 +77,15 @@ func _init() -> void:
 			var w := site.to_world(float(l["a"]), float(l["d"]))
 			var wd := site.v * (l["dir"] as Vector2).x + site.u * (l["dir"] as Vector2).y
 			_avontuur_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
-	_basis = zonder(zonder(_basis, Vector2(_thor_thuis.x, _thor_thuis.y)), Vector2(_avontuur_thuis.x, _avontuur_thuis.y))
+		elif l["kind"] == "baldur":
+			var w := site.to_world(float(l["a"]), float(l["d"]))
+			var wd := site.v * (l["dir"] as Vector2).x + site.u * (l["dir"] as Vector2).y
+			_baldur_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
+	for thuis: Vector3 in [_thor_thuis, _avontuur_thuis, _baldur_thuis]:
+		_basis = zonder(_basis, Vector2(thuis.x, thuis.y))
 	haven = NetVloot.new(site)
 	avontuur_naar_huis()
+	baldur_naar_huis()
 	zet_thor_thuis()
 	zet_wind(env, lake, windstand, env.wind_base_from)
 	GolfSporen.laad()
@@ -143,6 +155,7 @@ func klok_terug() -> void:
 	if boten.is_empty():      # iedereen weg: de boten weer netjes in hun box
 		haven.naar_huis()
 		avontuur_naar_huis()
+		baldur_naar_huis()
 		zet_vast()
 
 
@@ -175,6 +188,7 @@ func weg(id: int) -> void:
 	if id == stuurman:
 		laat_thor(id)
 	laat_avontuur(id)
+	laat_baldur(id)
 	if int(kar["wie"]) == id:
 		kar = {"wie": 0, "vrij": false, "a": MaasgroepSite.SLIP_A, "d": HellingKar.D_ONDER, "hoek": 0.0}
 	sleep.los(id)
@@ -218,6 +232,7 @@ func neem_thor(id: int) -> bool:
 	if not met_thor or stuurman != 0 or not boten.has(id):
 		return false
 	laat_avontuur(id)
+	laat_baldur(id)
 	if ribs.has(id):
 		ribs[id]["bemand"] = false
 	stuurman = id
@@ -250,6 +265,7 @@ func neem_rib(id: int) -> void:
 	if id == stuurman:
 		laat_thor(id)
 	laat_avontuur(id)
+	laat_baldur(id)
 	if not ribs.has(id):
 		var l: Dictionary = boten[id]["loper"]
 		var p: Vector3 = boten[id]["phys"].pos
@@ -307,6 +323,7 @@ func zet_vast() -> void:
 	var w := avontuur.forward() * avontuur.u + avontuur.starboard() * avontuur.v
 	c["v"] = Vector2(w.x, w.z)
 	vast.append(c)
+	vast.append(baldur.capsule())
 
 
 func avontuur_naar_huis() -> void:
@@ -321,7 +338,7 @@ func avontuur_naar_huis() -> void:
 
 
 func neem_avontuur(id: int) -> bool:
-	if not met_thor or avontuur_man != 0 or not boten.has(id) or id == stuurman or bemant_rib(id):
+	if not met_thor or avontuur_man != 0 or not boten.has(id) or id == stuurman or id == baldur_man or bemant_rib(id):
 		return false
 	avontuur_man = id
 	_avontuur_tik = tik
@@ -353,6 +370,47 @@ func avontuur_van(id: int, s: Dictionary) -> void:
 	zet_vast()
 
 
+func baldur_naar_huis() -> void:
+	baldur.reset_state(_baldur_thuis.x, _baldur_thuis.y, PI * 0.5 - _baldur_thuis.z)
+	baldur.running = false
+	baldur_vast = true
+	baldur_man = 0
+
+
+func neem_baldur(id: int) -> bool:
+	if not met_thor or baldur_man != 0 or not boten.has(id) or id == stuurman or id == avontuur_man or bemant_rib(id):
+		return false
+	baldur_man = id
+	_baldur_tik = tik
+	return true
+
+
+## Uitgestapt of weg: de motor gaat uit en hij ligt stil waar hij is.
+func laat_baldur(id: int) -> void:
+	if id != baldur_man:
+		return
+	baldur_man = 0
+	baldur_vast = true
+	baldur.running = false
+	baldur.vel = Vector3.ZERO
+	for n: String in ["u", "speed", "rpm", "lever", "throttle", "rudder"]:
+		baldur.set(n, 0.0)
+	zet_vast()
+
+
+## De stand van de Baldur, van wie hem stuurt. Harder dan 20 m/s verplaatsen kan niet.
+func baldur_van(id: int, s: Dictionary) -> void:
+	if id != baldur_man or s.is_empty():
+		return
+	var ver := Vector2(float(s["x"]) - baldur.pos.x, float(s["z"]) - baldur.pos.z).length()
+	if ver > 1.0 + 20.0 * NetProtocol.TIK * (tik - _baldur_tik):
+		return
+	_baldur_tik = tik
+	NetProtocol.zet_baldur(baldur, s)
+	baldur_vast = s["vast"]
+	zet_vast()
+
+
 func bemant_rib(id: int) -> bool:
 	return ribs.has(id) and bool(ribs[id]["bemand"])
 
@@ -364,7 +422,7 @@ func aan_het_roer(id: int) -> bool:
 
 ## Is er iemand aan boord van deze vlet?
 func onbemand(id: int) -> bool:
-	return not aan_het_roer(id) or id == avontuur_man or not (boten[id]["loper"] as Dictionary).is_empty()
+	return not aan_het_roer(id) or id == avontuur_man or id == baldur_man or not (boten[id]["loper"] as Dictionary).is_empty()
 
 
 ## Wat een speler meldt over zichzelf (te voet) en over hoe zijn boot ligt.
@@ -441,6 +499,7 @@ func leg_in_box(id: int) -> Dictionary:
 func naar_steiger(id: int) -> Dictionary:
 	laat_thor(id)
 	laat_avontuur(id)
+	laat_baldur(id)
 	if ribs.has(id):
 		ribs[id]["bemand"] = false
 	var box := leg_in_box(id)
@@ -609,7 +668,7 @@ func startplek(n: int) -> Dictionary:
 	return {"x": basis.x, "z": basis.y, "koers": koers}
 
 
-## Terug naar het begin. Wie de Thor, de Avontuur of een RIB vaart, ligt daarmee weer in de box; anders gaat je vlet naar
+## Terug naar het begin. Wie de Thor, de Avontuur, de Baldur of een RIB vaart, ligt daarmee weer in de box; anders gaat je vlet naar
 ## de startplek op het water.
 func reset(id: int) -> void:
 	if id == stuurman:
@@ -620,6 +679,12 @@ func reset(id: int) -> void:
 		avontuur_naar_huis()
 		avontuur_man = id
 		_avontuur_tik = tik
+		zet_vast()
+		return
+	if id == baldur_man:
+		baldur_naar_huis()
+		baldur_man = id
+		_baldur_tik = tik
 		zet_vast()
 		return
 	if bemant_rib(id):
@@ -802,6 +867,8 @@ func _golf_slag() -> void:
 	if met_thor and not thor_vast:
 		golven.druk_thor("thor", tik, thor)
 		golven.voel_thor("thor", tik, thor)
+	if baldur_man != 0:
+		golven.druk_baldur("baldur", tik, baldur)
 
 
 func _stap_boot(b: Dictionary) -> void:
@@ -858,7 +925,7 @@ func pak_los() -> PackedByteArray:
 	b.encode_u8(5, ribs.size())
 	for id: int in ribs:
 		b.append_array(NetProtocol.pak_rib(id, boten[id]["resets"], boten[id]["marge"], ribs[id]["bemand"], NetProtocol.rib_stand_van(ribs[id]["phys"])))
-	var lopers := boten.keys().filter(func(id: int) -> bool: return not (boten[id]["loper"] as Dictionary).is_empty() and aan_het_roer(id) and id != avontuur_man)
+	var lopers := boten.keys().filter(func(id: int) -> bool: return not (boten[id]["loper"] as Dictionary).is_empty() and aan_het_roer(id) and id != avontuur_man and id != baldur_man)
 	b.append(lopers.size())
 	for id: int in lopers:
 		b.append_array(NetProtocol.pak_los_loper(id, boten[id]["loper"]))
@@ -872,4 +939,9 @@ func pak_los() -> PackedByteArray:
 	rest.encode_s32(17, avontuur_man)
 	b.append_array(rest)
 	b.append_array(NetProtocol.pak_avontuur(NetProtocol.avontuur_stand_van(avontuur, avontuur_vast, avontuur_lijnen)))
+	var wie := PackedByteArray()
+	wie.resize(4)
+	wie.encode_s32(0, baldur_man)
+	b.append_array(wie)
+	b.append_array(NetProtocol.pak_baldur(NetProtocol.baldur_stand_van(baldur, baldur_vast)))
 	return b

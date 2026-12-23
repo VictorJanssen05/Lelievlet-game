@@ -70,6 +70,8 @@ var _op_rib := false
 var vloot := {}
 var loper_standen := {}
 var avontuur_standen: Array = []
+var baldur_standen: Array = []
+var _golf_baldur: BaldurPhysics = null
 var kar := {}
 var _los_tik := 0
 var _golf_slag_rib := -1
@@ -333,6 +335,7 @@ func _los(b: PackedByteArray) -> void:
 			_erbij(soort_[0].get_or_add(id, []), t, soort_[1][id])
 	kar = d["kar"]
 	_erbij(avontuur_standen, t, d["avontuur"])
+	_erbij(baldur_standen, t, d["baldur"])
 	_ribdrukken(t)
 
 
@@ -384,6 +387,13 @@ func _ribdrukken(t: int) -> void:
 			continue
 		var xf := Transform3D(Basis(s["q"] as Quaternion), (s["pos"] as Vector3) - (s["vel"] as Vector3) * (t - tik0) * NetProtocol.TIK)
 		golven.druk_rib("rib%d" % id, tik0, RibPhysics.bronnen_uit(xf, s["druk"]), xf.origin, s["vel"], xf.basis.x)
+	var bd := baldur_nu()
+	if int(bd.get("stuurman", 0)) != 0:
+		if _golf_baldur == null:
+			_golf_baldur = BaldurPhysics.new()
+		NetProtocol.zet_baldur(_golf_baldur, bd)
+		_golf_baldur.pos -= _golf_baldur.vel * ((t - tik0) * NetProtocol.TIK)
+		golven.druk_baldur("baldur", tik0, _golf_baldur)
 
 
 ## Is dit de vlet die wij nu zelf vooruitrekenen?
@@ -489,6 +499,17 @@ func stuur_avontuur(s: Dictionary) -> void:
 	_stuur(b, false)
 
 
+## Hetzelfde voor motorboot Baldur.
+func vraag_baldur(aan: bool) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "baldur", "aan": aan}))
+
+
+func stuur_baldur(s: Dictionary) -> void:
+	var b := PackedByteArray([NetProtocol.BALDUR])
+	b.append_array(NetProtocol.pak_baldur(s))
+	_stuur(b, false)
+
+
 func stuur_loper(d: Dictionary) -> void:
 	d["nr"] = nr
 	_stuur(NetProtocol.pak_loper(d), false)
@@ -509,6 +530,14 @@ func avontuur_nu() -> Dictionary:
 
 func kijk_avontuur() -> Dictionary:
 	return _tussen(avontuur_standen, NetProtocol.AVONTUUR_GETAL)
+
+
+func baldur_nu() -> Dictionary:
+	return {} if baldur_standen.is_empty() else baldur_standen[-1][1]
+
+
+func kijk_baldur() -> Dictionary:
+	return _tussen(baldur_standen, NetProtocol.BALDUR_GETAL)
 
 
 func kijk_loper(id: int) -> Dictionary:

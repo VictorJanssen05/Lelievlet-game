@@ -43,6 +43,7 @@ var haven: VlootHaven = null      # alle vletten aan onze steiger (scripts/gamep
 var wachtschip: WachtschipMode = null
 ## Sleepboot Thor (scripts/gameplay/thor_mode.gd): lopen aan boord en varen.
 var thor: ThorMode = null
+var baldur: BaldurMode = null       # motorboot Baldur (scripts/gameplay/baldur_mode.gd)
 ## De botenhelling: vlet op de kar varen en aan het touw de kant op trekken (scripts/gameplay/helling_mode.gd).
 var helling: HellingMode = null
 ## Schade aan je vlet repareren in de verfhoek van de loods, in first person (scripts/gameplay/klus_mode.gd).
@@ -297,6 +298,7 @@ func _ready() -> void:
 	water_sys.set_hull(hull_in)
 	water_sys.set_schouw(BootWissel.masker(BootType.SCHOUW))
 	water_sys.set_thor(ThorBuilder.masker())
+	water_sys.set_baldur(BaldurBuilder.masker())
 	if laden != null:
 		await laden.stap(5, 7, "Bemanning en bediening laden")
 	player_boat["group"].name = "PlayerLelievlet"
@@ -346,7 +348,7 @@ func _ready() -> void:
 	while laden != null and not GolfSporen.laad_klaar():
 		await get_tree().process_frame
 	GolfSporen.laad()
-	golven.voelers = {"self": GolfSporen.voeler_vlet(), "rib": GolfSporen.voeler_rib(), "thor": GolfSporen.voeler_thor(), "avontuur": GolfSporen.voeler_avontuur()}
+	golven.voelers = {"self": GolfSporen.voeler_vlet(), "rib": GolfSporen.voeler_rib(), "thor": GolfSporen.voeler_thor(), "avontuur": GolfSporen.voeler_avontuur(), "baldur": GolfSporen.voeler_baldur()}
 	rekendraad = Rekendraad.new()
 	add_child(rekendraad)
 	world_builder.rekendraad = rekendraad
@@ -404,6 +406,12 @@ func _ready() -> void:
 		else:
 			thor.queue_free()
 			thor = null
+		await Laadscherm.adem()
+		baldur = BaldurMode.new()
+		add_child(baldur)
+		if not baldur.setup(self):
+			baldur.queue_free()
+			baldur = null
 		if phys4 == null:
 			await Laadscherm.adem()
 			helling = HellingMode.new()
@@ -482,7 +490,7 @@ func _ready() -> void:
 ## Voor de Waakhond: wat er in zijn verslag komt als het beeld stil blijft staan.
 func _waar_zijn_we() -> String:
 	var schip := schip_nu()
-	var wat := "te voet" if walker != null and walker.on_foot else "Thor of Avontuur" if schip != null else "RIB" if tender != null and tender.driving else "vlet"
+	var wat := "te voet" if walker != null and walker.on_foot else "Baldur" if schip != null and schip == baldur else "Thor of Avontuur" if schip != null else "RIB" if tender != null and tender.driving else "vlet"
 	var p := camera.global_position
 	return "%s, x %.0f z %.0f, wind %d, %s, %.0f fps, %s" % [wat, p.x, p.z, wind_level,
 		"samen zeilen" if net_spel != null else "alleen", Engine.get_frames_per_second(), Grafisch.NAMEN[Grafisch.niveau()]]
@@ -763,16 +771,23 @@ func in_vlet() -> bool:
 	return not (walker != null and walker.on_foot) and not (tender != null and tender.driving) and not op_schip()
 
 
-## Sta je aan het stuurwiel van de Avontuur of de Thor?
+## Sta je aan het stuurwiel van de Avontuur, de Thor of de Baldur?
 func op_schip() -> bool:
 	return schip_nu() != null
 
 
-## Het motorschip dat je nu stuurt (WachtschipMode of ThorMode), of null.
+## Het motorschip dat je nu stuurt (WachtschipMode, ThorMode of BaldurMode), of null.
 func schip_nu() -> Node:
 	if wachtschip != null and wachtschip.driving:
 		return wachtschip
+	if baldur != null and baldur.driving:
+		return baldur
 	return thor if thor != null and thor.driving else null
+
+
+## Hangt je vlet achter de Thor of (in je eentje) achter de Baldur?
+func in_sleep() -> bool:
+	return (thor != null and thor.aangehaakt()) or (baldur != null and baldur.aangehaakt())
 
 
 ## Voor de controller (scripts/input/pad_controller.gd): wat ben je aan het doen?
@@ -806,6 +821,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if helling != null and helling.handle_key(event):
 			return
 		if thor != null and (thor.aan_boord or (net != null and Toetsen.code(event) == KEY_9) or (thor.aangehaakt() and Toetsen.code(event) == KEY_9)) and thor.handle_key(event):
+			return
+		if baldur != null and baldur.handle_key(event):
 			return
 		if tender != null and tender.handle_key(event):
 			return
@@ -904,7 +921,7 @@ func _boot_toetsen(dt: float) -> void:
 	# Wrikken: met gestreken zeilen en losgegooid stuwt W (of de gas-trekker) de boot met de wrikriem; S (of RB)
 	# gaat achteruit, en harder als je ergens tegenaan ligt (afduwen)
 	var gestreken := float(input_state["main_hoist"]) < 0.5 and float(input_state["jib_hoist"]) < 0.5
-	var los := (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not (thor != null and thor.aangehaakt())
+	var los := (walker == null or walker.moor == null) and (net == null or net.soort != "race") and not in_sleep()
 	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) - (1.0 if Toetsen.ingedrukt("groot_vier") else 0.0) + Pad.gas, -1.0, 1.0) if gestreken and los else 0.0
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
@@ -967,7 +984,7 @@ func _vaar_verder(dt: float) -> int:
 	if af > 0:
 		phys.meld_stoten()
 	if Rekendraad.gebruik and rekendraad != null and not (aan_thor or in_rib or phys4 != null or last_out.is_empty() \
-			or (helling != null and helling.droog) or (net_spel == null and thor != null and thor.aangehaakt())):
+			or (helling != null and helling.droog) or (net_spel == null and in_sleep())):
 		if n > 0:
 			var inv: Dictionary = input_state.duplicate()
 			rekendraad.geef(func() -> void:
@@ -1032,6 +1049,8 @@ func _golf_slag(vlet_vaart: bool) -> void:
 		golven.druk_thor("thor", _golf_tik, thor.ship)
 	if wachtschip != null:
 		golven.druk_avontuur("avontuur", _golf_tik, wachtschip.ship)
+	if baldur != null:
+		golven.druk_baldur("baldur", _golf_tik, baldur.ship)
 	golven.ruim(_golf_tik)
 	if vlet_vaart:
 		golven.voel_vlet("self", _golf_tik, phys)
@@ -1044,6 +1063,9 @@ func _golf_slag(vlet_vaart: bool) -> void:
 	if wachtschip != null:
 		wachtschip.ship.golf = golven.voelers["avontuur"]
 		golven.voel_avontuur("avontuur", _golf_tik, wachtschip.ship)
+	if baldur != null:
+		baldur.ship.golf = golven.voelers["baldur"]
+		golven.voel_rib("baldur", _golf_tik, baldur.ship)
 
 
 func _stap_anderen() -> void:
@@ -1057,6 +1079,8 @@ func _stap_anderen() -> void:
 		helling.physics(FIXED_DT)
 	if thor != null:
 		thor.physics(FIXED_DT)
+	if baldur != null:
+		baldur.physics(FIXED_DT)
 
 
 func _motorboten() -> Array:
@@ -1067,6 +1091,8 @@ func _motorboten() -> Array:
 		uit.append(thor.ship)
 	if wachtschip != null:
 		uit.append(wachtschip.ship)
+	if baldur != null:
+		uit.append(baldur.ship)
 	return uit
 
 
@@ -1079,7 +1105,8 @@ func _toon_stand() -> void:
 	for boot: Object in _motorboten():
 		if net_spel == null or (tender != null and boot == tender.rib and net.op_rib()) \
 				or (thor != null and boot == thor.ship and net.stuur_ik_thor()) \
-				or (wachtschip != null and boot == wachtschip.ship and wachtschip.driving):
+				or (wachtschip != null and boot == wachtschip.ship and wachtschip.driving) \
+				or (baldur != null and boot == baldur.ship and baldur.driving):
 			stand.toon(boot, alfa)
 
 
@@ -1195,6 +1222,8 @@ func _process(delta: float) -> void:
 		wachtschip.update_visual(dt)
 	if thor != null:
 		thor.update_visual(dt)
+	if baldur != null:
+		baldur.update_visual(dt)
 	if net_spel != null:
 		net_spel.toon(dt)
 
@@ -1202,7 +1231,7 @@ func _process(delta: float) -> void:
 	var fwd := phys.get_forward_xz()
 	var boat_yaw := atan2(-fwd.z, fwd.x)
 	cam_idle += dt
-	if cam_mode == 2 and schip:   # vanuit de stuurhut van de Avontuur
+	if cam_mode == 2 and schip:   # vanuit de stuurhut van de Avontuur of de Thor, of staand in de Baldur
 		var eye: Vector3 = sm.cam_eye()
 		var ly: float = sm.yaw() + cam_yaw
 		camera.look_at_from_position(eye, eye + Vector3(cos(ly) * cos(cam_pitch), sin(cam_pitch), -sin(ly) * cos(cam_pitch)) * 10.0, Vector3.UP)
@@ -1225,7 +1254,7 @@ func _process(delta: float) -> void:
 			cam_yaw += d * minf(1.0, dt * 0.8)
 		var target: Vector3 = walker.focus_point() if walking else (sm.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
 		# een boot beweegt met de klok van de fysica, wie loopt met die van het beeld
-		var k := maxf(6.0, tender.rib.speed * 0.4) if driving and not schip else 6.0      # met de turbo blijft de camera anders te ver achter
+		var k := maxf(6.0, tender.rib.speed * 0.4) if driving and not schip else 9.0 if schip and sm == baldur else 6.0      # met de turbo blijft de camera anders te ver achter
 		cam_tgt = BeeldStand.volg(cam_tgt, _cam_doel if _cam_doel.distance_to(target) < 2.0 else target, target, k, dt if walking else beeld_dt)
 		_cam_doel = target
 		var cp := cos(cam_pitch)
@@ -1256,16 +1285,16 @@ func _process(delta: float) -> void:
 	var boat_dir := Vector2(fwd.x, fwd.z)
 	if hull_in != null:
 		hull_in.update_bilge(grp.transform, phys.hydro.water_in_boat_kg)
-	var rib: RibPhysics = tender.rib if driving and not schip else null
+	var rib: RibPhysics = baldur.ship if schip and sm == baldur else tender.rib if driving and not schip else null
 	var fx_pos := phys.pos
 	var fx_spd := float(last_out["speed"])
 	var fx_vy := phys.vy
-	if schip:     # kielzog van de Avontuur of de Thor
+	if schip and rib == null:     # kielzog van de Avontuur of de Thor
 		boat_dir = Vector2(cos(sm.yaw()), -sin(sm.yaw())); fx_spd = sm.ship.speed; fx_vy = 0.0
 		fx_pos = sm.ship.pos
 		if sm == thor:   # het kielzog rekent met de lengte van een vlet: schuif het naar de boeg van de Thor
 			fx_pos += Vector3(boat_dir.x, 0.0, boat_dir.y) * 0.9
-	elif driving:   # kielzog en spray van de RIB
+	elif driving:   # kielzog en spray van de RIB of de Baldur
 		fx_pos = rib.pos
 		boat_dir = Vector2(rib.vel.x, rib.vel.z).normalized() if rib.speed > 0.15 else Vector2(rib.basis.x.x, rib.basis.x.z).normalized()
 		fx_spd = 0.0 if rib.airborne else rib.speed
@@ -1331,6 +1360,8 @@ func _schommel(dt: float) -> void:
 	if net_spel != null and thor != null and thor.moored and not thor.driving:
 		var n: Node3D = thor.node      # in je eentje rekent zijn eigen fysica dit uit
 		deining.meld("thor", n.transform, Vector2.ZERO, ThorPhysics.LWL, ThorPhysics.BWL, BootDeining.op_node(n, n.transform))
+	if baldur != null:
+		baldur.meld_deining(deining)
 	if net_spel != null:
 		deining.update(dt, net.golven, net.tik, camera.position)
 	else:
@@ -1352,7 +1383,7 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 			"pose": Vector3(xf.origin.x, xf.origin.z, atan2(bow.z, bow.x))})
 	elif rib != null:
 		boats.append({"id": "self", "press": rib.golfbronnen(), "vel": Vector2(rib.vel.x, rib.vel.z),
-			"rib": true, "pose": Vector3(rib.pos.x, rib.pos.z, atan2(rib.basis.x.z, rib.basis.x.x))})
+			"rib": true, "soort": "baldur" if rib is BaldurPhysics else "rib", "pose": Vector3(rib.pos.x, rib.pos.z, atan2(rib.basis.x.z, rib.basis.x.x))})
 	var focus := Vector2(center.x, center.z)
 	var alle: Array = net_spel.golf_boten() if net_spel != null else []
 	for i in range(world_builder.ai_boats.size()):
@@ -1371,7 +1402,10 @@ func _update_boat_waves(dt: float, center: Vector3, own: bool, rib: RibPhysics =
 	# Na het uitstappen kan de RIB nog uitdrijven naast de vlet.
 	if rib == null and tender != null and tender.active and tender.rib.pos.distance_to(center) < 110.0:
 		var r := tender.rib
-		alle.append({"id": "rib", "xf": r.get_transform(), "rib": true, "press": r.golfbronnen(), "vel": Vector2(r.vel.x, r.vel.z), "vlet": false, "voor": 1.0})
+		alle.append({"id": "rib", "xf": r.get_transform(), "rib": true, "soort": "rib", "press": r.golfbronnen(), "vel": Vector2(r.vel.x, r.vel.z), "vlet": false, "voor": 1.0})
+	if baldur != null and rib != baldur.ship and baldur.ship.speed > 0.3 and baldur.ship.pos.distance_to(center) < 110.0:
+		var r := baldur.ship
+		alle.append({"id": "baldur", "xf": r.get_transform(), "rib": true, "soort": "baldur", "press": r.golfbronnen(), "vel": Vector2(r.vel.x, r.vel.z), "vlet": false, "voor": 1.6})
 	for b: Dictionary in alle:
 		b["d"] = focus.distance_to(Vector2(b["xf"].origin.x, b["xf"].origin.z))
 	alle.sort_custom(func(a, b): return a.d < b.d)

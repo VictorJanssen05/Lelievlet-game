@@ -28,6 +28,11 @@ static func maat(tekst: String) -> Vector2:      # breedte en hoogte in m
 	return Vector2(minf(v * h, LANG), h)
 
 
+## Het plaatje met de letters van deze tekst.
+static func letters(tekst: String) -> Texture2D:
+	return _plaatje(tekst)[0]
+
+
 ## Zet de naam op deze boot (of haal hem weg bij ""). kuil = de deuken van deze boot (RompVorm.kuilen).
 static func zet(groep: Node3D, tekst: String, kuil: Array = []) -> void:
 	var oud := groep.get_node_or_null("vhull_naam") as MeshInstance3D
