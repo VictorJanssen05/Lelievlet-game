@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 363cadc 2026-12-23 Hoofddeksels en das van Joe weg (#86)
+# Van het vletspel (main): e3d7b3e 2026-12-23 6-DOF Zeilkennisbank (893 simulaties), in-app Kennisbank & Overstag-koppeling (M06)
 assets/personen/LICENTIES.md
 assets/personen/joe/Image_0.png
 assets/personen/joe/Image_0.png.import
