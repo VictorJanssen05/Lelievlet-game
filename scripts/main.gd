@@ -170,7 +170,7 @@ func _ready() -> void:
 
 	# AgX tonemapping: keeps the highlights of the glossy paint and varnish (clearcoat) from clipping
 	env_res.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env_res.tonemap_exposure = 0.92
+	env_res.tonemap_exposure = 1.03
 	env_res.tonemap_white = 6.5
 
 	# Grounded cockpit & deck contact shadows (SSAO) + subtle sky/sun bounce (SSIL)
@@ -467,6 +467,17 @@ func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_INHERIT
 		set_process(true)
 		set_process_unhandled_input(true)
+	if DisplayServer.get_name() != "headless":
+		add_child(Waakhond.new(_waar_zijn_we))
+
+
+## Voor de Waakhond: wat er in zijn verslag komt als het beeld stil blijft staan.
+func _waar_zijn_we() -> String:
+	var schip := schip_nu()
+	var wat := "te voet" if walker != null and walker.on_foot else "Thor of Avontuur" if schip != null else "RIB" if tender != null and tender.driving else "vlet"
+	var p := camera.global_position
+	return "%s, x %.0f z %.0f, wind %d, %s, %.0f fps, %s" % [wat, p.x, p.z, wind_level,
+		"samen zeilen" if net_spel != null else "alleen", Engine.get_frames_per_second(), Grafisch.NAMEN[Grafisch.niveau()]]
 
 
 func _laad_plas() -> void:
@@ -731,7 +742,7 @@ func menu_regels() -> Array:
 		uit.append(["Race starten" if net_spel.wacht_op_start() else "Race opnieuw uitleggen", net.vraag_race.bind({"start": true} if net_spel.wacht_op_start() else {"opnieuw": true})])
 	if net_spel != null:
 		uit.append(["Bootnamen", func() -> void: add_child(BootnamenUi.new(net))])
-	uit.append(["Boordpaneel: wind, trim en uitleg", paneel.open])
+	uit.append(["Boordpaneel: wind en trim", paneel.open])
 	return uit
 
 
@@ -1168,7 +1179,7 @@ func _process(delta: float) -> void:
 				d *= smoothstep(0.75, 0.95, cos(d))
 			cam_yaw += d * minf(1.0, dt * 0.8)
 		var target: Vector3 = walker.focus_point() if walking else (sm.cam_target() if schip else (tender.rib.pos + Vector3(0.0, 0.9, 0.0) if driving else phys.pos + Vector3(0.0, 1.3, 0.0)))
-		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
+		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * (maxf(6.0, tender.rib.speed * 0.4) if driving and not schip else 6.0)))
 		var cp := cos(cam_pitch)
 		var cpos := Vector3(cam_tgt.x + cos(cam_yaw) * cp * cam_dist, cam_tgt.y + sin(cam_pitch) * cam_dist, cam_tgt.z - sin(cam_yaw) * cp * cam_dist)
 		var wh := lake.water_y(env, cpos.x, cpos.z, env.sim_time)

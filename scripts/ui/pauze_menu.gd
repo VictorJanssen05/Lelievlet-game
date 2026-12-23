@@ -5,6 +5,11 @@ extends CanvasLayer
 ## Een scène vult aan met menu_regels() -> [[tekst, Callable], ...] en eventueel menu_opdracht() -> String.
 ## PadController maakt er één; openen: PauzeMenu.open_voor(scene).
 
+## Plaatje bij een regel, naar het begin van de tekst.
+const ICONEN: Array[Array] = [["Verder", "verder"], ["Instellingen", "tandwiel"], ["Naar het hoofdmenu", "huis"], ["Spel verlaten", "huis"],
+	["Parkoers opnieuw", "opnieuw"], ["Ander parkoers", "route"], ["Parkoers kiezen", "route"], ["Parkoers stoppen", "zeilboot"], ["Wedstrijd stoppen", "zeilboot"],
+	["Race", "beker"], ["Bootnamen", "potlood"], ["Boordpaneel", "wind"], ["Nu jij", "zeilboot"], ["Uitleg", "boek"], ["Terug naar de uitleg", "boek"], ["", "opnieuw"]]
+
 var instellingen: InstellingenUi
 var _bg: ColorRect
 var _titel: Label
@@ -40,20 +45,21 @@ func _ready() -> void:
 	_bg = ColorRect.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.color = Color(0.03, 0.05, 0.09, 0.55)
+	_bg.theme = MenuStijl.thema()
 	add_child(_bg)
 	_kaart = CenterContainer.new()
 	_kaart.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.add_child(_kaart)
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(380, 0)
+	p.custom_minimum_size = Vector2(420, 0)
 	p.add_theme_stylebox_override("panel", InstelRegels.vak(InstelRegels.VLAK, 14, 22))
 	_kaart.add_child(p)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
 	p.add_child(vb)
-	_titel = InstelRegels.tekst("", 24)
+	_titel = MenuStijl.tekst("", 30, MenuStijl.WIT, true)
 	vb.add_child(_titel)
-	_sub = InstelRegels.alinea("", 14)
+	_sub = InstelRegels.alinea("", 16)
 	vb.add_child(_sub)
 	_knoppen = VBoxContainer.new()
 	_knoppen.add_theme_constant_override("separation", 8)
@@ -101,8 +107,12 @@ func sluit() -> void:
 
 
 func _regel(t: String, doe: Callable, dicht := true, hoofd := false) -> void:
-	var b := InstelRegels.knop(t, hoofd, 18)
-	b.custom_minimum_size = Vector2(0, 44)
+	var icoon := "stip"
+	for r: Array in ICONEN:
+		if t.begins_with(r[0]):
+			icoon = r[1]
+			break
+	var b := MenuKnop.maak(t, icoon, MenuStijl.ZEILEN if hoofd else MenuStijl.RUSTIG, Callable(), 56.0, 19)
 	b.pressed.connect(func() -> void:
 		if dicht:
 			sluit()

@@ -4,7 +4,7 @@ LELIEVLET SERVER - samen zeilen via een eigen computer
 Met deze server staat er altijd een spel klaar om samen te zeilen, bijvoorbeeld
 in het clubhuis. Niemand hoeft dan zelf een spel open te zetten.
 Wil je alleen af en toe samen zeilen? Dan heb je dit niet nodig: kies in het
-spel "Samen zeilen" en dan "Spel openzetten".
+spel "Instellingen", "Scherm en hulp" en dan "Netwerkspel openzetten".
 
 
 INSTALLEREN (Windows 10 of 11)
