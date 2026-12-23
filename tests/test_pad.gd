@@ -212,6 +212,16 @@ func _run() -> void:
 	await _tik(JOY_BUTTON_DPAD_UP)
 	await _tik(JOY_BUTTON_A)
 	_assert(m.input_state["main_hoist"] != h0 and m.paneel.is_open(), "A strijkt het grootzeil, paneel blijft open")
+	# Een lange lijst: met de pijltjes tot de onderste trimschuif, en die moet dan ook in beeld staan
+	var rol: ScrollContainer = m.paneel._paneel.find_children("*", "ScrollContainer", true, false)[0]
+	for i in 30:
+		await _tik(JOY_BUTTON_DPAD_DOWN)
+	var onderste: Control = m.paneel._lijst.find_children("*", "HSlider", true, false).back()
+	_assert(root.gui_get_focus_owner() == onderste and rol.scroll_vertical > 0 and rol.get_global_rect().encloses(onderste.get_global_rect()), "pijltje omlaag schuift mee tot de laatste trimschuif")
+	_as(JOY_AXIS_RIGHT_Y, -1.0)
+	await _wait(60)
+	_as(JOY_AXIS_RIGHT_Y, 0.0)
+	_assert(rol.scroll_vertical == 0, "rechterstick schuift door de lijst")
 	await _tik(JOY_BUTTON_B)
 	_assert(not m.paneel.is_open() and pc.situatie() == "zeilen", "B sluit het paneel, je stuurt weer")
 	await _tik(JOY_BUTTON_BACK)
@@ -270,6 +280,16 @@ func _run() -> void:
 	var f1 := root.gui_get_focus_owner()
 	await _tik(JOY_BUTTON_DPAD_RIGHT)
 	_assert(f1 != null and root.gui_get_focus_owner() != f1, "pijltjes lopen door het hoofdmenu")
+	current_scene.open_leiding()
+	await _wait(4)
+	for i in 14:
+		await _tik(JOY_BUTTON_DPAD_DOWN)
+	_assert(_focus_tekst() == "Meedoen op dit adres", "lange lijst bij Samen zeilen: met de pijltjes tot onderaan")
+	current_scene._show_home()
+	await _wait(3)
+	current_scene._instellingen.open(InstellingenUi.Tab.BESTURING)
+	await _wait(3)
+	_assert(not current_scene._instellingen._lijst.find_children("*", "HBoxContainer", true, false).filter(func(n: Node) -> bool: return n is ControllerKaart).is_empty(), "Besturing toont de knoppen van de controller")
 	change_scene_to_file("res://scenes/menus/wardrobe.tscn")
 	await _wait(8)
 	await _tik(JOY_BUTTON_A)
