@@ -1,5 +1,7 @@
 # Regels voor Claude op de branch `survival`
 
+**Begin je hier voor het eerst? Lees dan eerst [OVERDRACHT.md](OVERDRACHT.md):** wat er besloten is, wat nog niet bevestigd is, wat af is en wat de volgende stap is.
+
 Dit is de survivalgame in de Biesbosch: een ander spel dan het vletspel op `main`. Het wordt een **Unreal Engine 5-game**. Op deze branch staan het plan, de boten uit het vletspel als voorbeeld en straks de physics-kern in C++. Het Unreal-project zelf hoort in een aparte, besloten repo. Praat Nederlands met de gebruiker.
 
 ## Begin van een sessie
@@ -11,7 +13,7 @@ Dit is de survivalgame in de Biesbosch: een ander spel dan het vletspel op `main
 
 ## Wat van wie is
 
-- **Van ons:** de zes plannen, `tools/`, `data/`, `kern/`, `vletspel/project.godot` en `vletspel/tests/`.
+- **Van ons:** de zes plannen, `OVERDRACHT.md`, `tools/`, `data/`, `kern/`, `vletspel/project.godot` en `vletspel/tests/`.
 - **Van het vletspel:** alle andere bestanden in `vletspel/` (de lijst staat in `tools/overgenomen.txt`). **Verander die hier nooit**: de volgende overname schrijft eroverheen. Moet er iets aan een boot of de physics anders, doe dat op `main`, volgens de regels daar.
 - Lees de bestanden in `vletspel/` alleen als je aan spoor C werkt. Het zijn er ruim 200.
 - Voeg `main` en `survival` nooit samen, in geen van beide richtingen. Ze delen geen geschiedenis.
@@ -35,10 +37,10 @@ Heb je meer uit het vletspel nodig, zet het dan in `tools/onderdelen.txt`. Wat h
 - Gewone C++ in `kern/`, zonder Unreal, zodat hij met `g++` te bouwen en te testen is.
 - **Eerste maand:** de lichte versie, vertaald uit `vletspel/scripts/physics4/`, met `vletspel/tests/physics4_golden.json` als controle. De volledige physics komt daarna.
 - Het vletspel heeft gelijk. Vaart de kern anders dan de ijkbanen, dan is de kern fout, niet de ijkbaan.
-- Getallen van de boten (gewicht, afmetingen, zeilen) leest de kern uit de JSON-bestanden in `vletspel/data/`. Zet ze niet nog eens in de code.
+- In de lichte kern staan de maten van de vlet in `kern/src/intern.h`, net als in het vletspel zelf. De volledige kern leest ze straks uit de JSON-bestanden in `vletspel/data/`.
 - Zet in `kern/stand.txt` tot welke commit van `main` de kern bij is. Vergelijk die aan het begin met de tweede regel van `tools/overgenomen.txt`.
 
-**Assen, niet door elkaar halen:** het vletspel gebruikt meters, `+X` oost, `+Y` omhoog, `-Z` noord, en in de boot `+X` boeg en `+Z` stuurboord. Unreal gebruikt centimeters met `Z` omhoog en een linkshandig stelsel. De kern houdt de assen van het vletspel aan. Omrekenen gebeurt op één plek, in de Unreal-plugin.
+**Assen, niet door elkaar halen:** het vletspel gebruikt meters, `+X` oost, `+Y` omhoog, `-Z` noord, en in de boot `+X` boeg en `+Z` stuurboord. Unreal gebruikt centimeters met `Z` omhoog en een linkshandig stelsel. De lichte kern in `kern/` gebruikt weer andere, net als `scripts/physics4/`: `X` noord, `Y` oost, `Z` omlaag, en in de boot `x` boeg, `y` stuurboord. Ze staan bovenaan `kern/include/vlet/vaarkern.h`. Omrekenen gebeurt op één plek, in de Unreal-plugin.
 
 ## Spelregels
 
