@@ -305,8 +305,6 @@ const VIS_NERF := {
 	"vmast": {3: 1}, "vgaff": {3: 1}, "vboom": {3: 0}, "vrudder": {3: 0}, "vboard_sb": {3: 0}, "vboard_bb": {3: 0}, "vspriet": {3: 0},
 	"vhull": {12: 2, 13: 0, 3: 0}, "vhull_lo": {12: 2, 13: 0, 3: 0}, "vfit": {3: 0, 11: 1}, "vriem": {3: 0},
 }
-static var _roer_rood: Material = null
-var _roer_anders: ShaderMaterial = null
 
 
 ## New 3D model: one surface per colour, each with its own shared material from res://materials/.
@@ -321,11 +319,6 @@ var _binnen_kleur := Color.TRANSPARENT
 func _andere_verf(k: int, m: Material) -> Material:
 	if k == 0:
 		var lak := BoatMaterials.in_kleur("casco_rood", _romp_kleur) as ShaderMaterial
-		if m == _roer_rood:
-			if _roer_anders == null:
-				_roer_anders = lak.duplicate()
-				_roer_anders.set_shader_parameter("u_anti", -100.0)
-			return _roer_anders
 		lak.set_shader_parameter("u_anti", (m as ShaderMaterial).get_shader_parameter("u_anti"))
 		return lak
 	return BoatMaterials.in_kleur("casco_binnen", _binnen_kleur) if k in [1, 2] else m
@@ -344,16 +337,15 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 		var m := BoatMaterials.voor_palet(k)
 		if k == 14:
 			m = BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur)
-		if k == 0 and part_name != "vhull" and part_name != "vhull_lo":
-			# the antifouling line of casco_rood is in hull coordinates; the rudder (own pivot) has its
-			# black underwater part as its own colour already
-			if _roer_rood == null:
-				_roer_rood = m.duplicate()
-				(_roer_rood as ShaderMaterial).set_shader_parameter("u_anti", -100.0)
-			m = _roer_rood
+		var roer := part_name == "vrudder" and k in [0, 9]
+		if roer:
+			# The model colours the blade red or black per triangle, which gives a slanted edge. Paint both with
+			# the hull lacquer instead: its shader draws the antifouling line at the height of the one on the hull.
+			m = BoatMaterials.in_kleur("casco_rood", _romp_kleur if _romp_kleur.a > 0.0 else ModelData.COL_HULL,
+				float(src.meta.get("antifoulY", 0.019)), pivot.y)
 		elif k == 0:
 			m = _romp_verf(m)
-		if _romp_kleur.a > 0.0:
+		if _romp_kleur.a > 0.0 and not roer:
 			m = _andere_verf(k, m)
 		mi.set_surface_override_material(i, m if m != null else _get_part_material(0.1))
 	# Each removable part owns a mesh and independent material. Reuse
