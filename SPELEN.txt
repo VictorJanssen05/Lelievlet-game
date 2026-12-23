@@ -27,10 +27,13 @@ Besturing
   H           hulp met alle toetsen
 
 Samen zeilen op dezelfde wifi
-  Een van jullie kiest "Samen zeilen" en dan "Spel openzetten".
+  Staat er een server in het clubhuis? Kies "Samen zeilen" en klik op het spel.
+  Geen server? De begeleider kiest "Instellingen", "Scherm en hulp",
+  "Netwerkspel openzetten" en dan "Spel openzetten op deze wifi".
   Vraagt Windows om toestemming voor het netwerk? Kies "Toestaan".
-  De anderen kiezen ook "Samen zeilen" en klikken op het spel in de lijst.
-  Staat het er niet bij? Typ dan het adres over dat bij de host boven in beeld staat.
+  De anderen kiezen "Samen zeilen" en klikken op het spel in de lijst.
+  Staat het er niet bij? Typ dan het adres over dat bij de host boven in
+  beeld staat. Dat kan op dezelfde plek in Instellingen.
   Niet op dezelfde wifi? Zet allebei Tailscale aan en typ het Tailscale-adres
   over dat bij de host in beeld staat.
   Een gastwifi houdt computers vaak bij elkaar weg; neem dan het gewone netwerk.
