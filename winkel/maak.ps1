@@ -24,6 +24,10 @@ foreach ($k in $in.Keys) { $xml = $xml.Replace("@$k@", [Security.SecurityElement
 
 $pri = Join-Path ([IO.Path]::GetTempPath()) "winkel-pri.xml"
 & "$sdk\makepri.exe" createconfig /cf $pri /dq nl-NL /pv 10.0.0 /o
+# Alles in één resources.pri: losse bestanden per schermgrootte horen bij een bundel en worden hier niet gelezen
+$cf = [xml](Get-Content $pri -Raw)
+$cf.SelectNodes("//packaging") | ForEach-Object { [void]$_.ParentNode.RemoveChild($_) }
+$cf.Save($pri)
 & "$sdk\makepri.exe" new /pr $map /cf $pri /mn "$map\AppxManifest.xml" /of "$map\resources.pri" /o
 & "$sdk\makeappx.exe" pack /d $map /p $Uit /o
 Write-Host "Gemaakt: $Uit, versie $versie"
