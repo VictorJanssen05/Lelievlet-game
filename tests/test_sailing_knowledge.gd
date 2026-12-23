@@ -24,7 +24,7 @@ func _run() -> void:
 	var db := SK.reload_db()
 	_assert(not db.is_empty(), "sailing_knowledge.json laadt zonder fouten")
 	var meta := SK.get_db_meta()
-	_assert(int(meta.get("total_runs", 0)) == 893, "Database bevat alle 893 6-DOF simulaties (%d)" % int(meta.get("total_runs", 0)))
+	_assert(int(meta.get("total_runs", 0)) == 979, "Database bevat alle 979 6-DOF simulaties (%d)" % int(meta.get("total_runs", 0)))
 	_assert(int(meta.get("nan_count", -1)) == 0, "Geen enkele simulatie liep vast met NaN")
 
 	# Algemene tips & filters

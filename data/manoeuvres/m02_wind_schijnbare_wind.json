@@ -42,7 +42,7 @@
       "t_start": 12.0,
       "t_end": 19.0,
       "titel": "3. Verschil bij aan de wind",
-      "tekst": "Oploeven naar aan de wind: hoe harder je zeilt, hoe verder de schijnbare wind naar voren draait. Daarom moeten de schoten strakker staan dan je soms denkt!",
+      "tekst": "Oploeven naar aan de wind: hoe harder je zeilt, hoe verder de schijnbare wind naar voren draait. Daarom moeten de schoten strakker staan. Andersom: als je langzamer vaart (bv. bij hogerwal-sliplanding), valt de rijwind weg en komt de schijnbare wind juist ruimer in — je kunt dan iets scherper varen!",
       "camera_preset": "stuurman",
       "controls_hint": "Draai naar 55° · Schoten aanhalen (25%)",
       "demo_actions": [
@@ -53,7 +53,7 @@
       "t_start": 19.0,
       "t_end": 28.0,
       "titel": "4. Verschil bij ruime wind",
-      "tekst": "Val je weer af naar ruime wind, dan vaar je een stukje met de wind mee. Daardoor voelt de schijnbare wind juist iets zwakker aan. Goed blijven kijken naar windvaan en water!",
+      "tekst": "Val je weer af naar ruime wind, dan vaar je een stukje met de wind mee. Daardoor voelt de schijnbare wind zwakker aan. Let op: bij een draaiende windvlaag (±12°) zie je de verandering meteen op de windvaan — wacht vóór een overstag of gijp tot een vlaag voorbij is!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Afvallen naar 130° · Schoten vieren (72%)",
       "demo_actions": [

@@ -51,6 +51,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Gap-fill optima (979 runs) & Zeilkennisbank verwerkt in Basis, Overstag, Gijp, Hogerwal, Lagerwal & MOB
+- **Door:** Casper (via Antigravity)
+- **Wat is er veranderd:**
+  - **86 gerichte gap-fill 6-DOF simulaties (	ools/knowledge_sim/run_gaps.gd):** totaal nu **979 runs** in data/knowledge/sailing_knowledge.json en docs/ZEILKENNISBANK.md (sectie 8) met exacte deelfase-optima per windkracht:
+    - **Overstag fijngrid (100% OK):** 2 Bft oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
+    - **Hogerwal 4–5 Bft exact remprofiel:**  ,35→0,45→0,55 (langer druk houden!) →   botsingen,  ,67 m,  ,28 m/s. Herstel: ±3 m lateraal verschoven corrigeer je vóór de remfase.
+    - **Lagerwal opdraai-venster:** 2 Bft 5–7 m (n 0,11, 4,7° par.) · 3 Bft 7,5–9,0 m (n 0,13–0,19, 3,4° par.) · 4–5 Bft 8,5–9,0 m (n 0,20, 	x +0,45). Te vroeg (≥ 10,5 m) waait de boot scheef terug!
+    - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft:  ,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).
+  - **Toegepast op alle leermodules:** M01–M05 (basis: zwaard cos φ, roerdosering, vlak houden, trim & ruime boeironding +61%), M06 + overstag_widget.gd, M07 (gijp), M11 + hogerwal_widget.gd (nieuwe 114-runs kennisbank-widget + experiment *Aan lij hangen*), M12 (lagerwal), M14 (MOB + experiment *Gewicht voorin*), ArrivalScorer (score_dock & score_mob gekoppeld aan SailingKnowledge.evaluate_feedback()) en ManoeuvreLab (_mob_max_dist & wind_ms).
+- **Getest:** 	est_sailing_knowledge.gd (979 runs,   fouten), 	est_arrival_scorer.gd (  fouten), 	est_manoeuvre_lab.gd (  fouten), 	est_manoeuvre_clearance.gd (ALL PASS, 0 fouten: M11 0,050 m / mikpunt 0,00 m, M12 0 impacts / 0,27 m/s, M14 LOEF / 0,28 m/s).
+
+
 ### 2026-12-23 — 6-DOF Zeilkennisbank (893 simulaties), in-app Kennisbank & Overstag-koppeling (M06)
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**

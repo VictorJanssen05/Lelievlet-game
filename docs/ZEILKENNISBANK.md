@@ -101,3 +101,14 @@
 | **Boei-rondje (360°)** | Vlak houden (`7,5 m/s`: `1,54` vs `1,33 m/s`, `-5,5°` lee) + kordaat roer in golven (`61,8 s`, `1,77 m/s`) | Te losse zeilen (`-37%` vaart, `31,4°` lee) & voorin zitten (`-23%` vaart) |
 | **3-boeien Driehoek** | Ruime boeironding (`7 m` vs `2,5 m`: `1,19` vs `0,74 m/s`, `+61%`!) + licht achterin & zwaard `35%` voor de wind bij `4–5 Bft` | Te losse zeilen op kruisrak (`0,37 m/s`, `41,8°–48,4°` lee) & aan lij hangen (`22,2°` vs `13,4°` lee) |
 | **Achtje (2 boeien)** | Gewicht midden (`2–3 Bft`) / licht achterin (`4–5 Bft`) + actief schoten trimmen | Voorin zitten (`-40%` vaart, `16,4°` lee) & klapgijpen bij vlagen (`3×` zonder actief inhalen) |
+
+---
+
+## 8. Exacte Deelfase-Optima (`86` Gerichte Gap-Fill Runs — totaal `979` runs)
+
+| Manoeuvre / Deelfase | 2 Bft (`3,0 m/s`) | 3 Bft (`5,0 m/s`) | 4–5 Bft (`7,5 m/s`) |
+|---|---|---|---|
+| **Overstag fijngrid** (100% OK) | `roer 68%`, `bak -24°`, **`tx 0,00`**, vlak (`+9,89 m`, `minU 0,57`, `lee 6,7°`) | `roer 58%`, `bak -18°`, **`tx 0,00`**, `hp0 +0,45` (`+11,41 m`, `minU 0,71`, `u8 0,90`) | `roer 68%`, `bak -18°`, **`tx -0,15`** (heel licht achterin!), `hp2 +0,35` (`+10,72 m`, `minU 0,65`, `u8 1,34`, `lee 11,0°`) |
+| **Hogerwal remprofiel** | Vroeg vieren (`endC 0,15 m`) | Geleidelijk killen (`0,25→0,85→1,00`, `0,05 m`, `0` bots) | **`0,35→0,45→0,55`** (langer druk houden!: `0` bots, `endC 0,67 m`, `vEnd 0,28 m/s`; niet losgooien!) |
+| **Lagerwal opdraai-venster** | **`5,0–7,0 m`**, fok `12–14 m` (`0` bots, `vn 0,11 m/s`, `4,7°` par.) | **`7,5–9,0 m`**, fok `15–16 m` (`vn 0,13–0,19 m/s`, `3,4°` par., `> 10,5 m` = scheef!) | **`8,5–9,0 m`**, fok `16 m`, `tx +0,45` (`vn 0,20 m/s`; `≥ 12,5 m` = `71°` scheef!) |
+| **MOB compact & zacht** (125 s, 100% LOEF) | `2,5–3,5L`, rem **`10–13 m`** (`d 0,81 m`, `v 0,41 m/s`, `maxD 31,3 m`) | `3,5L`, rem **`13 m`** (`d 1,09 m`, `v 0,44 m/s`, `74 s`; `7 m` = te snel!) | `2,5–3,5L`, rem **`10–13 m`** (`v 0,30–0,46 m/s`, `51–57 s`, `maxD 27,7 m`) |

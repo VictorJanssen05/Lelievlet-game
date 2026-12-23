@@ -83,7 +83,7 @@ static func _analysis_text() -> String:
 		+ "Roer per wind (Monte Carlo r = -0,51):\n"
 		+ "• 3 Bft: 55–65% · 2 & 4–5 Bft: 65–70% · 100% kost -2,3 m!\n"
 		+ "• Aanspringen: roer 0% (4,6° vs 6,5° lee bij bijsturen)\n"
-		+ "Voor/achter: 2–3 Bft midden · 4–5 Bft licht achterin (-35%)\n"
+		+ "Voor/achter: 2–3 Bft midden · 4–5 Bft heel licht achterin (-15%)\n"
 		+ "Vlagen: nooit middenin draaiende vlaag! Recht? Direct loef.\n"
 		+ "5★: min ≥0,66 m/s · lee ≤7,5° · roer ≤75% · vlak · midden"
 	)

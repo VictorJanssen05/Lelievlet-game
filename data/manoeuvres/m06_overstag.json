@@ -20,7 +20,7 @@
       "t_start": 0.0,
       "t_end": 6.0,
       "titel": "1. Vaart, gewicht & vlagen lezen",
-      "tekst": "Bouw eerst goede vaart op aan de wind: uit 258 6-DOF simulaties blijkt beginsnelheid de #1-factor (r = +0,78) voor een snelle overstag! Houd gewicht bij 2–3 Bft langsscheeps in het MIDDEN (voorin zitten kost -2,4 m hoogte, achterin -1,3 m). Bij 4–5 Bft en golven schuif je juist iets naar achteren (-25%..-35%) zodat de boeg los blijft uit de golven. Lees het water: ga nooit overstag middenin een draaiende windvlaag!",
+      "tekst": "Bouw eerst goede vaart op aan de wind: uit 258+36 6-DOF simulaties blijkt beginsnelheid de #1-factor (r = +0,78)! Houd gewicht bij 2–3 Bft langsscheeps in het MIDDEN (voorin kost -2,4 m hoogte, achterin -1,3 m). Bij 4–5 Bft en golven schuif je heel licht naar achteren (-10%..-20%; te ver achterin -35% kost alweer snelheid!). Lees het water: ga nooit overstag middenin een draaiende windvlaag!",
       "camera_preset": "tactiekbord",
       "controls_hint": "Vaart = #1 factor · 2–3 Bft midden · 4–5 Bft licht achterin · Nooit in draaiende vlaag!",
       "demo_actions": [

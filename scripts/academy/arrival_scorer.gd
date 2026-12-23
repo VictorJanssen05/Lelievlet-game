@@ -52,6 +52,7 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	var tack_done := bool(m.get("tack_done", true))
 	var end_twa_abs := float(m.get("end_twa_abs_deg", -1.0))
 	var post_tack_lee := float(m.get("post_tack_lee_deg", -1.0))
+	var wind_ms := float(m.get("wind_ms", 5.0))
 
 	# Effectieve aankomstsnelheid (combineert botsing, loodrechte snelheid en 75% van langs-snelheid)
 	var eff_ms := maxf(impact_ms, maxf(normal_ms, speed_ms * 0.75))
@@ -171,6 +172,26 @@ static func score_dock(m: Dictionary) -> Dictionary:
 	if wal == "hoger" and post_tack_lee > 10.0:
 		tips.append("Na de overstag verlijerde je vrij sterk (%.1f°). Houd druk in het grootzeil, fok kort bak en roer recht tijdens aanspringen." % post_tack_lee)
 
+	# Aanvullen met wind-bewuste inzichten uit SailingKnowledge
+	var kb_dock_id := "hogerwal" if wal == "hoger" else "lagerwal"
+	var kb_dock_metrics := {
+		"impact_ms": impact_ms,
+		"clearance_m": clearance,
+		"angle_err_deg": angle_err,
+		"normal_speed_ms": normal_ms,
+	}
+	if end_twa_abs >= 0.0:
+		kb_dock_metrics["end_twa_abs_deg"] = end_twa_abs
+	for kh in SK.evaluate_feedback(kb_dock_id, kb_dock_metrics, wind_ms):
+		var msg := "%s — %s" % [str(kh["kort"]), str(kh["herstel"])]
+		var dup := false
+		for existing in tips:
+			if str(existing).find(str(kh["kort"]).substr(0, 12)) != -1:
+				dup = true
+				break
+		if not dup and tips.size() < 6:
+			tips.append(msg)
+
 	if tips.is_empty():
 		tips.append("Alles klopte: superzacht aangekomen, nette hoek en exact op afstand!")
 
@@ -200,6 +221,8 @@ static func score_mob(m: Dictionary) -> Dictionary:
 	var dist_m := maxf(0.0, float(m.get("dist_m", 0.0)))
 	var speed_ms := maxf(0.0, float(m.get("speed_ms", 0.0)))
 	var windward_ok := bool(m.get("windward_ok", true))
+	var max_dist_mob := float(m.get("max_dist_mob_m", -1.0))
+	var wind_ms := float(m.get("wind_ms", 5.0))
 	var elapsed_s := maxf(0.0, float(m.get("elapsed_s", 0.0)))
 
 	var speed_score := clampi(int(round(100.0 - maxf(0.0, speed_ms - 0.20) * 95.0)), 0, 100)
@@ -228,6 +251,19 @@ static func score_mob(m: Dictionary) -> Dictionary:
 		tips.append("Afstand tot de drenkeling was %.1f m. Probeer dichter langs de boeg/zijstag uit te komen." % dist_m)
 	if not windward_ok:
 		tips.append("Probeer de drenkeling aan de loefzijde (hoge kant) achter de zijstag op te pakken.")
+	if max_dist_mob > 38.0:
+		tips.append("Je MOB-lus was vrij groot (%.0f m). Vaar vanaf ruime/halve wind slechts 2,5–3 bootlengtes voor de wind (aan de wind 3–4)." % max_dist_mob)
+	for kh in SK.evaluate_feedback("mob", {"windward_ok": windward_ok, "speed_ms": speed_ms, "max_dist_mob_m": maxf(0.0, max_dist_mob)}, wind_ms):
+		var msg := "%s — %s" % [str(kh["kort"]), str(kh["herstel"])]
+		if tips.size() < 5 and str(kh["id"]) != "MOB-03":
+			var found := false
+			for existing in tips:
+				if str(existing).to_lower().find("loef") != -1 and str(kh["id"]) == "MOB-01":
+					found = true
+				elif str(existing).to_lower().find("snel") != -1 and str(kh["id"]) == "MOB-02":
+					found = true
+			if not found:
+				tips.append(msg)
 	if tips.is_empty():
 		tips.append("Perfecte MOB-redding: rustig, dichtbij en aan de goede (loef)zijde!")
 

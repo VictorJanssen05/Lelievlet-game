@@ -9,14 +9,15 @@
       "3_bft": "3 Bft (matig, ~5,0 m/s)",
       "4_5_bft": "4–5 Bft (stevig + golven, ~7,5 m/s)"
     },
-    "total_runs": 893,
+    "total_runs": 979,
     "runs_per_suite": {
       "overstag": 258,
       "gijp": 186,
       "hogerwal": 114,
       "lagerwal": 101,
       "mob": 105,
-      "basismodules": 129
+      "basismodules": 129,
+      "gap_fill": 86
     },
     "nan_count": 0
   },
@@ -152,8 +153,8 @@
       "categorie": "gewicht_voor_achter",
       "wind_bereik": ["4_5_bft"],
       "titel": "Bij 4–5 Bft en golven: zit juist iets naar achteren (-25% tot -35%)",
-      "regel": "Zodra er golven staan (4–5 Bft, ≥ 7 m/s), mag het gewicht iets achter het midden (-25%..-35%). Daarmee blijft de boeg los uit de golven en blijft het roer dieper in het water.",
-      "bewijs": "Bij 7,5 m/s verslaat licht achterin (-35%) zelfs exact midden in de overstag (+10,72 m vs +10,58 m, minU 0,64 vs 0,59, lee 11,7° vs 12,6°, rudSep 0,65 vs 0,94) én wint het op alle 3 de basismodules (driehoek: 1,20 vs 0,91 m/s!). Let op: niet helemaal achterop de spiegel (-70%), want dan sleept de spiegel.",
+      "regel": "Zodra er golven staan (4–5 Bft, ≥ 7 m/s), mag het gewicht heel licht achter het midden (-10% tot -20%). Daarmee blijft de boeg los uit de golven en blijft het roer dieper in het water — zonder dat de spiegel gaat slepen.",
+      "bewijs": "Fijngrid (36 runs, 100% OK): bij 7,5 m/s wint heel licht achterin (-15%) met +10,72 m hoogte, minU 0,65 m/s, u8 1,34 m/s en lee 11,0° — terwijl -35% alweer terugzakt naar +9,95 m en minU 0,50 m/s! Op alle 3 basismodules wint iets achterin in golven (driehoek: 1,20 vs 0,91 m/s).",
       "valkuil": "Helemaal achterop de spiegel gaan hangen bij 2–3 Bft: dat kost daar juist -1,3 m hoogte."
     },
     {
@@ -232,18 +233,18 @@
       "wind_profielen": {
         "2_bft": {
           "label": "2 Bft (licht, ~3,0 m/s)",
-          "advies": "Bouw eerst goed vaart op; stuur kordaat genoeg (65–70% roer, bij < 55% val je stil vóór de wind), houd de fok iets langer bak (-22°..-28°), blijf langsscheeps exact in het midden en spring vlotter aan (1,2 s) zodra de fok over is.",
-          "kerncijfers": "Roer 70%: OK, +9,02 m hoogte, minU 0,50 m/s, lee 8,4°. Midden (+9,60 m) verslaat voorin (+7,91 m) en achterin (+8,57 m)."
+          "advies": "Bouw eerst goed vaart op; stuur kordaat (65–70% roer, bij < 55% val je stil), houd de fok iets langer bak (-24°), boot vlak (hp0 0,00..+0,45), langsscheeps exact in het midden (0%) en spring vlotter aan (1,4 s).",
+          "kerncijfers": "Fijngrid (100% OK): +9,89 m hoogte, minU 0,57 m/s, u8 0,61 m/s, lee 6,7° (vs -0,35 achterin: +9,66 m, minU 0,55)."
         },
         "3_bft": {
           "label": "3 Bft (matig, ~5,0 m/s)",
-          "advies": "Sweet spot: rustig roer (55–65%), boot vlak houden (licht loefgewicht), langsscheeps exact in het midden, grootzeil op druk tijdens oploeven én bak (0,18–0,22), fok kort bak (-15°..-20°), roer kaarsrecht tijdens rustig aanspringen (2,5 s, fok +1,2 s later).",
-          "kerncijfers": "Vlak/licht loef: +11,05 m hoogte (+3,70 m na wending), minU 0,67 m/s, u8 0,81 m/s, lee 4,6–5,0°, drift 0,37 m."
+          "advies": "Sweet spot: rustig roer (55–60%), boot vlak/licht loef (hp0 +0,45, hp2 +0,30), langsscheeps exact in het midden (0%), grootzeil op druk (0,18–0,22), fok kort bak (-18°), roer kaarsrecht tijdens rustig aanspringen (2,4 s, fok +1,2 s later).",
+          "kerncijfers": "Fijngrid: +11,41 m hoogte, minU 0,71 m/s, u8 0,90 m/s, lee 5,3° (vs -0,35 achterin: +10,95 m, minU 0,67)."
         },
         "4_5_bft": {
           "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
-          "advies": "Kordaat roer (65–70%) om door de golfslag te komen, gewicht iets naar achteren (-25%..-35%) zodat de boeg uit de golven blijft, boot vlak houden met licht loefgewicht (nooit aan lij én geen overdreven tegenhelling!), kort fok bak (-18°..-22°) en vlot aanspringen (1,2 s) voor snelle voorstuwing.",
-          "kerncijfers": "Licht loef: +10,97 m, minU 0,65 m/s, u8 1,15 m/s, lee 12,0° (vs 14,2° bij sterk lij!). Licht achterin (-35%): +10,72 m, lee 11,7°, rudSep 0,65 (vs 0,94 midden en 35,6° lee voorin!)."
+          "advies": "Kordaat roer (65–70%) om door de golfslag te komen, gewicht heel licht naar achteren (-15% — niet te ver!), boot vlak houden (nooit sterk aan lij én geen overdreven tegenhelling!), kort fok bak (-18°) en vlot aanspringen (1,2 s).",
+          "kerncijfers": "Fijngrid: tx -0,15 → +10,72 m, minU 0,65 m/s, u8 1,34 m/s, lee 11,0° (vs tx -0,35: +9,95 m, 0,50 m/s, lee 14,6°!)."
         }
       },
       "hypothesen": [
@@ -462,8 +463,8 @@
         },
         "4_5_bft": {
           "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
-          "advies": "Golven en hoge winddruk remmen de boot enorm snel af: houd veel langer druk in de zeilen en begin pas op de laatste ~6–8 m volledig te killen, anders val je 5–8 m vóór de steiger stil! Blijf vlak/loef en nooit voorin zitten.",
-          "kerncijfers": "Standaard 3-Bft remprofiel valt bij 7,5 m/s 7,7 m tekort (lee 39,5°); langer druk houden brengt de boeg wél naar de steiger (1,54 m, 0,17 m/s, 0 impacts, lee 25,0°)."
+          "advies": "Golven en hoge winddruk remmen de boot enorm snel af: houd veel langer druk (schoten slechts van 35% → 45% → 55% vieren, NOOIT helemaal losgooien!) en begin pas vlak voor de kant volledig te killen. Blijf vlak/loef en nooit voorin zitten.",
+          "kerncijfers": "Gap-fill 7,5 m/s: 0,35→0,45→0,55 = 0 impacts, endC 0,67 m, vEnd 0,28 m/s (vs 0,22→0,55: 2 botsingen; 0,55→0,95: 5,35 m tekort!)."
         }
       },
       "hypothesen": [
@@ -532,18 +533,18 @@
       "wind_profielen": {
         "2_bft": {
           "label": "2 Bft (licht, ~3,0 m/s)",
-          "advies": "Supercompact mogelijk! Al vanaf ~11 m afstand tot de steiger kun je veilig oploeven, strijken en aanleggen. Zet fok al bij ~105° uit bak om doorschieten te voorkomen.",
-          "kerncijfers": "Start 11 m: 0 botsingen, 0,26 m/s (loodrecht 0,17 m/s), oppervlak slechts 417 m² (vs 666 m² bij 25 m). Bak-release 105°: parErr 14,9° vs 27,2° bij 175°."
+          "advies": "Supercompact mogelijk! Start ~11–12 m bovenwinds, fok al bij 105° uit bak, fok strijken rond 12–14 m en opdraaien bij 5,0–7,0 m met roer 100% plat.",
+          "kerncijfers": "Gap-fill: 0 impacts, vArr 0,20 m/s, loodrecht 0,11 m/s, parErr 4,7°, oppervlak slechts ~417 m²."
         },
         "3_bft": {
           "label": "3 Bft (matig, ~5,0 m/s)",
-          "advies": "Neem 16–19 m ruimte vanaf de steiger, trek het grootzeil aan bij oploeven, fok bij ~110–115° uit bak, strijk fok ruim op tijd en gooi op ~8,5 m het roer 100% plat (gewicht iets naar voren helpt extra remmen).",
-          "kerncijfers": "Opdraaien bij 8,5 m: vArr 0,31 m/s, loodrecht 0,12 m/s, 10,1° parallel (vs 3,0 m: 1,01 m/s haaks!)."
+          "advies": "Neem 16–19 m ruimte, trek grootzeil aan bij oploeven, fok bij 112° uit bak, strijk fok op ~15–16 m en gooi op EXACT 7,5–9,0 m het roer 100% plat (niet eerder: > 10,5 m waai je haaks terug!).",
+          "kerncijfers": "Gap-fill: td 7,5 m → 0,35 m/s (vn 0,19 m/s, 3,4° parallel, 0,01 m!); td 9,0 m → 0,24 m/s (vn 0,13 m/s, 0,04 m). td 10,5 m = 47,9° scheef!"
         },
         "4_5_bft": {
           "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
-          "advies": "Neem 20–24 m bovenwindse ruimte, trek grootzeil strak aan bij oploeven (+2,3 m extra ruimte!), laat fok vroeg uit bak (105°), strijk fok vroeg (≥ 14 m) en begin al op 8,5–10 m met roer 100% plat op te draaien.",
-          "kerncijfers": "Opdraaien 8,5 m: loodrecht 0,19 m/s, 19,2° parallel (vs 3,0 m: 1,52 m/s haaks!). Zelfs in +45% vlaag: 0,23–0,25 m/s loodrecht en 7,2° parallel bij 7,5 m opdraaien."
+          "advies": "Neem 20–24 m ruimte, strijk fok vroeg (~16 m) en gooi op 8,5–9,0 m (niet ≥ 10,5 m!) het roer 100% plat met gewicht licht naar voren (+0,45).",
+          "kerncijfers": "Gap-fill: td 8,5 m → 0,36 m/s (vn 0,20 m/s, endC 0,10 m). td 12,5–14,5 m = 71,2° scheef!"
         }
       },
       "hypothesen": [
@@ -595,18 +596,18 @@
       "wind_profielen": {
         "2_bft": {
           "label": "2 Bft (licht, ~3,0 m/s)",
-          "advies": "Houd de lus heel compact (2,5 bootlengtes voor de wind), rem pas laat af (~8–9 m) en blijf langsscheeps exact in het midden zodat je genoeg vaart houdt om terug te kruisen.",
-          "kerncijfers": "Ruime wind 2,5 lengtes: maxD 26,2 m, area 353 m², bestD 2,64 m (vs 5,5 lengtes: 34 m / 458 m²)."
+          "advies": "Vaar 2,5–3,5 bootlengtes voor de wind (compact!), dwarspeiling 90°, vlak/loef op de sliplijn en begin vanaf ~10–13 m killend te remmen.",
+          "kerncijfers": "Gap-fill (125 s): 3,5L / brk 10 m → d 0,81 m, v 0,41 m/s, LOEF, maxD 31,3 m. 2,5L / brk 13 m → d 0,85 m, v 0,46 m/s, maxD 27,5 m, LOEF."
         },
         "3_bft": {
           "label": "3 Bft (matig, ~5,0 m/s)",
-          "advies": "Start vanaf ruime/halve wind: 2,5–3 bootlengtes voor de wind; vanaf aan de wind: 3,5–4 bootlengtes. Fase 1 vol aan loef (afvallen in 4,1 s), sliplijn vlak/loef + midden en pas op ~9 m echt killend remmen.",
-          "kerncijfers": "Ruime wind 2,5L: OK, LOEF, bestD 1,98 m, 0,35 m/s, 324 m², 61,9 s. Halve wind 2,5L: OK, LOEF, 1,15 m, 397 m². Aan de wind 4,0L: OK, LOEF, 2,20 m, 0,28 m/s. Brake 9 m: OK, 2,20 m, 0,26 m/s."
+          "advies": "Vanaf ruime/halve wind 2,5–3 bootlengtes; vanaf aan de wind 3,5 lengtes. Begin op ~13 m (niet 7 m!) killend te remmen zodat je onder 0,45 m/s langs de drenkeling aan loef uitkomt.",
+          "kerncijfers": "Gap-fill: 3,5L / brk 13 m → d 1,09 m, v 0,44 m/s, LOEF, 74 s (vs brk 7 m: 0,78–1,10 m/s te snel!)."
         },
         "4_5_bft": {
           "label": "4–5 Bft (stevig + golven, ~7,5 m/s)",
-          "advies": "Houd het voor-de-windse rak korter (2,5–3 bootlengtes!), anders kost het opkruisen tegen de golven veel te veel tijd en ruimte. Fase 1 vol aan loef (3,2 s), sliplijn vlak/loef en nooit voorin zitten (kost 14 m!).",
-          "kerncijfers": "Aan de wind 2,5L: OK, LOEF, bestD 1,86 m, maxD 27,4 m, 53,6 s (vs 5,5L: maxD 42,6 m!). Slip-trim voorin (+70%): 23,1 m naast drenkeling vs 9,2 m in het midden!"
+          "advies": "Vaar 2,5–3,5 bootlengtes voor de wind, fase 1 vol aan loef (3,2 s), sliplijn vlak/loef + midden en start killend remmen op ~10–13 m voor < 0,45 m/s oppiksnelheid.",
+          "kerncijfers": "Gap-fill: 3,5L / brk 10 m → d 1,52 m, v 0,46 m/s, 57,1 s, LOEF. 3,5L / brk 13 m → v 0,30 m/s, LOEF. 2,5L / brk 13 m → maxD 27,7 m, 51,4 s, LOEF."
         }
       },
       "hypothesen": [
