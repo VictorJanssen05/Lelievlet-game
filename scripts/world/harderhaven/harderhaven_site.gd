@@ -147,9 +147,9 @@ func shed_motor_local() -> Vector2:
 	return Vector2(-6.0, 43.4)
 
 
-## De RIB ligt klaar aan de binnenkant van de kop, met de neus naar de haveningang.
+## De RIB ligt klaar langs de kop, met de neus naar de haveningang.
 func rib_launch() -> Dictionary:
-	return {"p": to_world(-14.0, 46.5), "hdg": atan2(u.x, -u.y)}
+	return {"p": to_world(-4.5, 46.3), "hdg": atan2(u.x, -u.y)}
 
 
 func obstacles(met_vloot := false) -> Array:
