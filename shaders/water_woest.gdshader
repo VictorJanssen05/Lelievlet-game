@@ -18,7 +18,6 @@ uniform vec2 u_wind = vec2(0.707, -0.707);
 uniform float u_wind_spd = 6.2;
 uniform int u_detail = 2;   // Schuim en golfdetail: 0 Laag, 1 Normaal, 2 Hoog, 3 Ultra
 uniform float u_woest = 0.0;   // 0 = echt, 0.5 = flink, 1 = woeste storm
-uniform vec4 u_wake[20];
 uniform vec4 u_boat = vec4(0.0);
 uniform float u_boat_bob = 0.0;
 // open rompen: geen meerwater binnenin een lelievlet
@@ -111,6 +110,7 @@ float cel_rand(vec2 p) {
 }
 
 #include "res://shaders/bootgolven.gdshaderinc"
+#include "res://shaders/schroefwater.gdshaderinc"
 
 // Boat waves from linear water-wave theory (scripts/render/boat_waves.gd), not a drawn shape.
 float boat_h(vec2 p) {
@@ -276,30 +276,15 @@ void fragment() {
 
 	// kielzog en boeggolf
 	float foam_w = 0.0;
-	float wake_n = 0.0;
-	float spd = u_boat.w;
+	// Schroefwater, en het gladde spoor achter een zeilboot: uit de kaart van scripts/render/schroefwater.gd.
+	vec3 sw = sw_lees(wp);
+	float wake_n = sw.g;
 	if (length(wp - u_boat.xy) < 80.0) {
-		for (int i = 0; i < 19; i++) {
-			vec4 a = u_wake[i];
-			vec4 b = u_wake[i + 1];
-			if (a.w <= 0.0 || b.w <= 0.0) {
-				continue;
-			}
-			vec2 ab = b.xy - a.xy;
-			float l2 = dot(ab, ab) + 1e-4;
-			float tt = clamp(dot(wp - a.xy, ab) / l2, 0.0, 1.0);
-			float age = mix(a.z, b.z, tt);
-			float w = mix(0.55, 0.16, u_boat.z) + age * 0.3;
-			float dd = length(wp - (a.xy + ab * tt));
-			float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
-			wake_n = max(wake_n, st * exp(-dd * dd / (w * w)));
-		}
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
 		float bow = smoothstep(0.24, 0.40, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
-		// RIB propeller aeration follows actual submerged thrust along the old track.
-		foam_w = max(bow * 0.58, u_boat.z * wake_n * 0.88);
+		foam_w = bow * 0.58;
 		vec2 wg = vns_d(wp * 2.6 - wl * u_time * 1.4).yz * 0.28 + vns_d(wp * 5.8 + vec2(u_time * 1.1, -u_time * 0.9)).yz * 0.16;
 		rp += wg * bow * 1.3;
 	}
@@ -313,6 +298,8 @@ void fragment() {
 			* (0.42 + 0.76 * smoothstep(0.22, 0.77, grain));
 	}
 	rp *= 1.0 - 0.37 * max(wave_light.x, shoulder);
+	vec2 sw_h = sw_helling(wp, sw, u_time, dist);
+	wave_n -= vec3(sw_h.x, 0.0, sw_h.y);
 	vec3 N = normalize(v_normal + wave_n + vec3(-rp.x, 0.0, -rp.y) * (1.0 - 0.7 * wake_n));
 	float ndv = max(dot(N, V), 0.0);
 	float fres = 0.025 + 0.975 * pow(max(1.0 - ndv, 0.0), 4.6);
@@ -348,6 +335,9 @@ void fragment() {
 	body += sss_col * (crest_sss * sss_view + sss_back * 0.12 * (1.0 - ndv));
 
 	float refl_w = mix(0.88, 0.54 - 0.12 * storm_f, u_woest);
+	// luchtbellen onder water: het schroefwater licht groen op, ook waar het schuim al open is
+	body += sw_bellen(sw) * (0.35 + 0.65 * sun_up);
+
 	vec3 illumination = vec3(1.0);
 	if (u_period == 1) { illumination = vec3(1.16, 0.84, 0.71); }
 	if (u_period == 2) { illumination = vec3(0.34, 0.31, 0.49); }
@@ -414,7 +404,7 @@ void fragment() {
 
 	float wake_dek = clamp(foam_w * 1.3, 0.0, 1.0);
 	float wake_foam = smoothstep(1.02 - wake_dek, 1.18 - wake_dek, tex + wake_dek * 0.35) * step(0.02, foam_w);
-	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), whitecap), 0.0, 0.92);
+	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), max(whitecap, sw_schuim(wp, sw.r, u_time, dist) * 0.9)), 0.0, 0.92);
 
 	// turquoise gloed en lichte schaduw vlak onder het schuim
 	float onder = max(dekking, wake_dek) * (1.0 - foam);
@@ -424,6 +414,7 @@ void fragment() {
 	vec3 f_shad = mix(vec3(0.34, 0.38, 0.48), vec3(0.28, 0.42, 0.48), u_woest);
 	vec3 f_lit = mix(vec3(0.93, 0.94, 0.91), vec3(0.93, 0.97, 0.98), u_woest);
 	vec3 foam_col = mix(f_shad, f_lit, 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
+	foam_col = sw_kleur(foam_col, wp, sw, u_time, dist);
 	col = mix(col, foam_col * illumination, foam);
 
 	// Sky reflection stays visible in shade. Only direct sun and glitter use the shadow map.

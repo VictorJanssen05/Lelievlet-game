@@ -1,10 +1,9 @@
 class_name WaterSystem
 extends Node3D
-## Stretched 150 m inner wave grid + 9000 m outer water plane, wake trail buffer,
+## Stretched 150 m inner wave grid + 9000 m outer water plane, propeller wash (Schroefwater),
 ## and live shader uniform sync with EnvState & LakeData.
 
 const WATER_HALF := 150.0
-const WAKE_N := 20
 const HULL_MAX := 32          # arrays in water.gdshader
 const LAAG_ZON := 1 << 18          # de zon met schaduwen: voor alle camera's behalve de spiegelcamera
 const LAAG_SPIEGELZON := 1 << 19   # dezelfde zon zonder schaduwen: alleen voor de spiegelcamera
@@ -29,8 +28,7 @@ var _let_op_water := false
 var _los_water := PackedVector2Array()   # stukjes water die niet in de oeverkaart staan
 var _droog_t := 0.0
 
-var wake: Array = []          # [{x, z, age, s}]
-var wake_timer: float = 0.0
+var schroefwater := Schroefwater.new()
 var bob_smooth: float = 0.0
 var _paint: ShaderMaterial
 var boat_waves: BoatWaves = null
@@ -136,6 +134,11 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 		if bw_drawn:
 			m.set_shader_parameter("u_bw", boat_waves.texture())
 			m.set_shader_parameter("u_far_bw", _far_waves)
+
+	add_child(schroefwater)
+	schroefwater.setup(512 if int(Grafisch.wil("bootgolven")) <= 128 else 1024)
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_schroef", schroefwater.texture())
 
 	sync_wave_uniforms()
 	Grafisch.luister(_pas_beeld_toe)
@@ -369,7 +372,7 @@ func _sync_hulls(cam_pos: Vector3) -> void:
 
 
 func clear_wake() -> void:
-	wake.clear()
+	schroefwater.wis()
 	boeg_golf.wis()
 	if boat_waves != null:
 		boat_waves.clear()
@@ -479,7 +482,7 @@ func ziet_water(cam: Camera3D) -> bool:
 
 
 ## Call after all boats have been placed for this frame (world_builder.update_world).
-func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null, rib: RibPhysics = null) -> void:
+func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boat_speed: float, boat_vy: float, boat_ang_xz: float, dt: float, main_cam: Camera3D = null, rib: RibPhysics = null, zeilt := true) -> void:
 	if _rib_actief != (rib != null):
 		clear_wake()
 		_rib_actief = rib != null
@@ -525,44 +528,22 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 	# The V: bow positions of this frame; the other boats came in with update_boat_waves
 	_golf_t += dt
 	var midden := Vector2(boat_pos.x, boat_pos.z)
-	var schroef := midden - boat_dir_xz * 2.4
-	var sterkte := clampf(boat_speed / 2.5, 0.0, 1.0)
 	if rib != null:
 		boeg_golf.volg("self", rib.golfstart(boat_dir_xz), boat_dir_xz, boat_speed, _golf_t, 0.0)
-		var p := rib.get_transform() * rib.schroef()
-		schroef = Vector2(p.x, p.z)
-		sterkte = sqrt(clampf(absf(rib.thrust) / rib.stuw_vol(), 0.0, 1.0))
 	else:
 		boeg_golf.volg("self", midden, boat_dir_xz.normalized(), maxf(boat_speed, 0.0), _golf_t)
 	boeg_golf.zet([mat_inner, mat_outer])
 
-	# Update wake trail
-	wake_timer += dt
-	for w in wake:
-		w["age"] = float(w["age"]) + dt
-	if wake_timer > 0.3:
-		wake_timer = 0.0
-		wake.push_front({
-			"x": schroef.x,
-			"z": schroef.y,
-			"age": 0.0,
-			"s": sterkte,
-		})
-		if wake.size() > WAKE_N:
-			wake.pop_back()
-
-	var wu: Array[Vector4] = []
-	wu.resize(WAKE_N)
-	for i in range(WAKE_N):
-		if i < wake.size():
-			var w: Dictionary = wake[i]
-			wu[i] = Vector4(float(w["x"]), float(w["z"]), float(w["age"]), float(w["s"]))
-		else:
-			wu[i] = Vector4.ZERO
-	if rib != null:
-		wu[0] = Vector4(schroef.x, schroef.y, 0.0, sterkte)
-	elif wake.size() > 0:
-		wu[0] = Vector4(boat_pos.x - boat_dir_xz.x * 2.3, boat_pos.z - boat_dir_xz.y * 2.3, 0.0, float(wake[0]["s"]))
+	# Schroefwater: de schroeven die main.gd meldde. Zonder schroef laat de romp alleen een strook glad water achter.
+	if schroefwater.bronnen.is_empty() and rib != null:
+		schroefwater.bronnen.append(SchroefBronnen.rib("rib", rib))
+	if zeilt and rib == null:
+		var hek := boat_pos - Vector3(boat_dir_xz.x, 0.0, boat_dir_xz.y) * 2.3
+		schroefwater.bronnen.append({"id": "zelf", "soort": "vlet", "p": Vector2(hek.x, hek.z), "straal": Vector2.ZERO,
+			"wit": 0.0, "glad": clampf(boat_speed / 2.5, 0.0, 1.0)})
+	var kijk := -main_cam.global_basis.z if main_cam != null else Vector3.ZERO
+	schroefwater.update(dt, Vector2(focus.x, focus.z), Vector2(kijk.x, kijk.z))
+	schroefwater.bronnen.clear()
 
 	var bob_now := absf(boat_vy) * 2.0 + boat_ang_xz * 0.3
 	bob_smooth = lerpf(bob_smooth, clampf(bob_now, 0.0, 1.5), minf(1.0, dt * 3.0))
@@ -579,6 +560,7 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 		m.set_shader_parameter("u_time", env.sim_time)
 		m.set_shader_parameter("u_wind", wv)
 		m.set_shader_parameter("u_wind_spd", env.wind_speed)
-		m.set_shader_parameter("u_wake", wu)
+		m.set_shader_parameter("u_schroef_aan", schroefwater.aan)
+		m.set_shader_parameter("u_schroef_dom", schroefwater.domein())
 		m.set_shader_parameter("u_boat", boat_v)
 		m.set_shader_parameter("u_boat_bob", bob_smooth)

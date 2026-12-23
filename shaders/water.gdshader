@@ -21,7 +21,6 @@ uniform vec3 u_sun = vec3(-0.47, 0.45, 0.76);
 uniform vec3 u_sun_col = vec3(1.0, 0.9, 0.75);
 uniform vec2 u_wind = vec2(0.707, -0.707);
 uniform float u_wind_spd = 6.2;
-uniform vec4 u_wake[20];
 uniform vec4 u_boat = vec4(0.0);
 uniform float u_boat_bob = 0.0;
 // open hulls: no lake inside any lelievlet (half-width of the hull skin per boat-local x, y; hull_interior.gd)
@@ -114,6 +113,7 @@ vec4 spec_sum(vec2 p, vec2 hstp, float fade_d) {
 }
 
 #include "res://shaders/bootgolven.gdshaderinc"
+#include "res://shaders/schroefwater.gdshaderinc"
 
 // Boat waves from linear water-wave theory (scripts/render/boat_waves.gd), not a drawn shape.
 float boat_h(vec2 p) {
@@ -291,31 +291,16 @@ void fragment() {
 	}
 
 	float foam_w = 0.0;
-	float wake_n = 0.0;
+	// Schroefwater, en het gladde spoor achter een zeilboot: uit de kaart van scripts/render/schroefwater.gd.
+	vec3 sw = sw_lees(v_world.xz);
+	float wake_n = sw.g;
 	vec2 wp = v_world.xz;
-	float spd = u_boat.w;
 	if (length(wp - u_boat.xy) < 80.0) {
-		for (int i = 0; i < 19; i++) {
-			vec4 a = u_wake[i];
-			vec4 b = u_wake[i + 1];
-			if (a.w <= 0.0 || b.w <= 0.0) {
-				continue;
-			}
-			vec2 ab = b.xy - a.xy;
-			float l2 = dot(ab, ab) + 1e-4;
-			float tt = clamp(dot(wp - a.xy, ab) / l2, 0.0, 1.0);
-			float age = mix(a.z, b.z, tt);
-			float w = mix(0.55, 0.16, u_boat.z) + age * 0.3;
-			float dd = length(wp - (a.xy + ab * tt));
-			float st = mix(a.w, b.w, tt) * exp(-age * 0.22);
-			wake_n = max(wake_n, st * exp(-dd * dd / (w * w)));
-		}
 		// White water only where the computed boat wave breaks: a wave breaks when it gets too steep
 		// (slope ~0.44 at the limit). At lelievlet speeds that is at most right at the bow. Behind the
 		// boat the wake stays glassy: the stirred water damps the small wind ripples (wake_n, below).
 		float bow = smoothstep(0.24, 0.40, length(bwg)) * smoothstep(0.0, 0.05, ship_h);
-		// RIB propeller aeration follows actual submerged thrust along the old track.
-		foam_w = max(bow * 0.58, u_boat.z * wake_n * 0.88);
+		foam_w = bow * 0.58;
 		if (bow > 0.0) {
 			rp += ripple(wp * 2.2, u_time * 1.5, wa) * bow * 1.4;
 		}
@@ -330,6 +315,8 @@ void fragment() {
 			* (0.42 + 0.76 * smoothstep(0.22, 0.77, grain));
 	}
 	rp *= 1.0 - 0.37 * max(wave_light.x, shoulder);
+	vec2 sw_h = sw_helling(wp, sw, u_time, dist);
+	n_px -= vec3(sw_h.x, 0.0, sw_h.y);
 	vec3 N = normalize(n_px + vec3(-rp.x, 0.0, -rp.y) * (detail * (1.0 - 0.7 * wake_n) + foam_w * 0.65));
 	float ndv = max(dot(N, V), 0.0);
 	float fres = 0.025 + 0.975 * pow(1.0 - ndv, 4.6);
@@ -354,6 +341,9 @@ void fragment() {
 	float sss_back = pow(max(dot(-V, sun_n - N * 0.45), 0.0), 3.0);
 	float crest_f = clamp(crest_px * 2.8, 0.0, 1.0);
 	body += vec3(0.034, 0.12, 0.115) * (crest_f * (0.35 + 0.85 * sss_back) + sss_back * 0.14 * (1.0 - ndv));
+
+	// luchtbellen onder water: het schroefwater licht groen op, ook waar het schuim al open is
+	body += sw_bellen(sw) * (0.35 + 0.65 * sun_up);
 
 	vec3 illumination = vec3(1.0);
 	if (u_period == 1) { illumination = vec3(1.16, 0.84, 0.71); }
@@ -383,9 +373,10 @@ void fragment() {
 	float shore_foam = smoothstep(-3.6, -0.25, sdf_px) * smoothstep(0.42, 0.74, lace + 0.14 * sin(u_time * 1.5 + sdf_px * 2.2));
 	float whitecap = smoothstep(0.28, 0.55, crest_px) * smoothstep(0.48, 0.76, lace) * smoothstep(6.5, 11.0, u_wind_spd) * 0.65;
 	float wake_foam = foam_w * smoothstep(0.26, 0.62, lace + foam_w * 0.22);
-	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), whitecap), 0.0, 0.88);
+	float foam = clamp(max(max(shore_foam * 0.42, wake_foam), max(whitecap, sw_schuim(wp, sw.r, u_time, dist) * 0.9)), 0.0, 0.9);
 	// Warm golden-lit foam crest with cool indigo shadow depth
 	vec3 foam_col = mix(vec3(0.34, 0.38, 0.48), vec3(0.93, 0.94, 0.91), 0.45 + 0.55 * max(dot(N, sun_n), 0.0));
+	foam_col = sw_kleur(foam_col, wp, sw, u_time, dist);
 	col = mix(col, foam_col * illumination, foam);
 
 	// Nevel komt van de Environment (zelfde als voor bomen en boten), zodat water en oever op elke afstand bij elkaar passen

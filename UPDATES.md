@@ -21,7 +21,7 @@
 - **De Baldur staat nog niet in de laadschermvideo (2026-12-23).** Opnieuw opnemen kan als hij op `main` staat: `tools/laadfilm/LEESMIJ.md`.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
-  - Nog niet in de video: de rechte waterlijn op het roer (2026-12-23).
+  - Nog niet in de video: de rechte waterlijn op het roer en het schroefwater (2026-12-23).
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
@@ -52,6 +52,18 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Schroefwater achter de motorboten (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (beeld van het water)
+- **Wat is er veranderd:**
+  - Achter de RIB, de Baldur, de Thor en de Avontuur zie je nu woelig wit schroefwater. Vers is het dik en wit met groen water ertussen, daarna valt het uiteen in slierten en drijft het weg.
+  - Hoeveel en hoe hard hangt af van het gas. Lig je stil en geef je gas, dan spuit het water naar achteren. Sla je achteruit, dan komt het schuim onder de boot door naar voren. Bij de Thor en de Avontuur buigt het roer de straal om.
+  - Je ziet het ook achter de boten van anderen bij samen zeilen. Daar hoeft niets extra voor over de lijn.
+  - Het vervangt het oude witte spoor van de RIB, dat uit rechte stukjes bestond en in bochten haperde. Het gladde spoor achter een zeilboot komt nu uit dezelfde kaart.
+- **Gewijzigde / nieuwe bestanden:** nieuw: `scripts/render/schroefwater.gd`, `scripts/render/schroef_bronnen.gd`, `shaders/schroefwater_kaart.gdshader`, `shaders/schroefwater.gdshaderinc`, `tests/test_schroefwater.gd`. Gewijzigd: `water_system.gd`, `water.gdshader`, `water_woest.gdshader`, `main.gd`, `net_spel.gd`, `tools/laadfilm/maak_laadfilm.gd`, `tests/bouw.txt`.
+- **Getest:** `test_schroefwater` (nieuw), `test_sail`, de tests van alle motorboten, van samen zeilen, het menu en het opstarten groen. `test_tender` wordt op een drukke computer soms rood; dat is op de oude code ook zo. In de cloud (zonder videokaart) kost een beeld evenveel tijd als eerst. **Niet** getest op een echte videokaart.
+- **Let op voor teamgenoten:** een nieuwe motorboot? Zet hem in `Schroefwater.SOORT` en in `SchroefBronnen.van`. Alleen beeld: boten voelen er niets van.
 
 ### 2026-12-23 — Fok bak op ruime wind: de boot loeft weer op (Victor, met Claude)
 - **Door:** Victor (met Claude)
