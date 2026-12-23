@@ -72,20 +72,36 @@ De giek blijft gevaarlijk: laat de stuurman hem overkomen, dan ligt iedereen die
 
 **Heb je gewonnen**, dan pak je wat in de kist aan boord ligt. Je mag de boot ook meenemen, met hem op sleeptouw of iemand aan het roer. **Wie zijn vlet kwijt is, krijgt bij zijn basis altijd weer een kale vlet.** Anders kun je niet meer meedoen.
 
-## 6. Je vlet verbeteren
+## 6. De werf: je boot verbeteren of een betere kopen
 
-Alles heeft gewicht, en dat voel je in het zeilen.
+Op de werf bij de haven leg je aan en kies je wat je wilt. Hoe je aan munten komt, staat in [SURVIVALPLAN.md, 7.5](SURVIVALPLAN.md#75-muntjes-verkopen-en-slopen).
 
-| Verbetering | Doet | Nadeel |
-|---|---|---|
-| Slingshot of kanon | Schieten | Gewicht voorop |
-| Houten borstwering | Je zit half achter dekking | 40 kg, en je ligt lager |
-| IJzeren platen onder de waterlijn | Kleinere gaten | 80 kg, je trekt trager op |
-| Grotere kist | Meer buit | Hoe voller, hoe trager |
-| Tweede emmer | Twee mensen kunnen hozen | Geen |
-| Eigen kleur zeil en vlag | Iedereen weet wie eraan komt | Iedereen weet wie eraan komt |
+**Boten.** Een betere boot heeft meer plekken voor verbeteringen. Hij is niet vanzelf sneller.
 
-Er is geen verbetering "vaart 10% sneller". Wil je sneller, gooi dan iets overboord of zeil beter.
+| Boot | Munten | Plekken | Bijzonder |
+|---|---|---|---|
+| **Kale vlet** | Gratis | 1 | Krijg je altijd weer, ook als je alles kwijt bent |
+| **Stevige vlet** | 300 | 3 | Genoeg voor een kanon en een borstwering |
+| **Piratenvlet** | 900 | 5 | Zwarte romp, zwart zeil |
+| **Lelieschouw** | 1.500 | 6 | Andere boot: sneller op halve wind in onze test, maar breder. Komt later |
+| **Avontuur** | Niet te koop | | Die moet je samen vlottrekken. Komt later |
+
+**Verbeteringen.** Je betaalt munten én materiaal. Alles heeft gewicht, en dat voel je in het zeilen.
+
+| Verbetering | Munten | Materiaal | Plekken | Doet | Nadeel |
+|---|---|---|---|---|---|
+| **Slingshot** | 60 | 8 hout, 6 touw | 1 | Schieten op mensen en zeil | 15 kg voorop |
+| **Kanon** | 400 | 6 hout, 30 ijzer | 2 | Gaten schieten | 60 kg voorop |
+| **Houten borstwering** | 80 | 24 hout, 4 touw | 1 | Je zit half achter dekking | 40 kg, en je ligt lager |
+| **IJzeren platen** | 200 | 4 hout, 24 ijzer | 1 | Kleinere gaten | 80 kg, je trekt trager op |
+| **Grotere kist** | 60 | 16 hout, 4 touw | 1 | Meer buit mee | Hoe voller, hoe trager |
+| **Tweede emmer** | 10 | 4 hout | geen | Twee mensen kunnen hozen | Geen |
+| **Zeil in je eigen kleur** | 15 | 2 touw | geen | Iedereen weet wie eraan komt | Iedereen weet wie eraan komt |
+
+- **Heb je al een kanon of slingshot gevonden?** Dan zet de werf hem er gratis op.
+- **Er is geen verbetering "vaart 10% sneller".** Wil je sneller, gooi dan iets overboord of zeil beter.
+- **Boot kwijt?** Je begint weer met de kale vlet. Een boot die je al eens gekocht had, koop je terug voor een derde van de prijs. De verbeteringen ben je kwijt, want die heeft de ander nu.
+- **Gekaapte piratenvlet?** Sleep hem naar de werf voor 120 munten, of haal zijn kanon eraf.
 
 ## 7. Piraten van de computer
 

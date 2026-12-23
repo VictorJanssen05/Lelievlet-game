@@ -155,7 +155,7 @@ De plekken bestaan echt. De NPC's en hun namen zijn verzonnen.
 |---|---|---|---|
 | **Vischplaat** | Eiland midden in de Biesbosch, met camping en veerpont | Beginplek en eerste kamp | **Wil**, de kampkok. Leert je vuur maken en koken |
 | **Griendkeet (Rattenkeet)** | Houten hut in polder Jannezand waar griendwerkers doordeweeks sliepen | Eerste veilige dak | **Ome Sjaak**, griendwerker. Leert je hakken, vlechten en bouwen |
-| **Haven van Drimmelen** | Jachthaven aan de Amer | Markt: ruilen, bootonderdelen, prikbord met opdrachten | **Bep**, havenmeester. Regelt handel en nieuws |
+| **Haven van Drimmelen** | Jachthaven aan de Amer | **De werf**: boot ombouwen of kopen, handel, slopen. Zie [7.5](#75-muntjes-verkopen-en-slopen) | **Bep**, havenmeester. Regelt handel en nieuws |
 | **Biesbosch MuseumEiland** | Museum over bewoners, ambachten en smokkelroutes in de oorlog | Kaarten, dagboeken, uitleg over de monsters | **Doctor Noor**, onderzoeker. Wil van elk monster iets weten |
 | **Spieringsluis** | Sluis die 's zomers met de hand bediend wordt | Poort naar de jungle, en de plek van het slot | **Joris**, sluiswachter. Vertrouwt niemand, tot je hem helpt |
 | **Noordwaard** | Polder teruggegeven aan de rivier, huizen op terpen, waterbuffels | Kippen, varkens, zaden, melk | **Familie Van der Terp**, boeren die niet weg willen |
@@ -182,8 +182,8 @@ Alle drie varen ze met de physics van het vletspel. Wordt de vlet daar beter, da
 
 | Boot | Rol | Hoe je hem krijgt | Sterk | Zwak |
 |---|---|---|---|---|
-| **Lelievlet** | Verkennen, jagen, vissen | Hoofdstuk 1: repareren | Wendbaar, je kunt hem wrikken in smalle kreken | Weinig ruimte voor spullen |
-| **Lelieschouw** | Vracht: hout, dieren, stenen | Hoofdstuk 3: gevonden in de jungle | Veel ruimte, sneller op halve wind in onze test | Breder, lastiger in smal water |
+| **Lelievlet** | Je eerste boot, en de wendbaarste | De kale vlet is gratis, betere koop je op de werf | Wendbaar, je kunt hem wrikken in smalle kreken | Weinig ruimte voor spullen |
+| **Lelieschouw** | Vracht, en een sterke piratenboot | Kopen op de werf, 1.500 munten | Veel ruimte, sneller op halve wind in onze test | Breder, lastiger in smal water |
 | **Avontuur** | Varende basis voor de hele groep | Hoofdstuk 4: vlottrekken | Bedden, werkbank, opslag, licht | Heeft diesel nodig, kan alleen in diep water |
 
 **Wat je met boten doet**
@@ -272,6 +272,52 @@ Wapens en spullen krijg je op drie manieren: **vinden in kisten, afpakken van wi
 **Waarom een gevonden wapen wel volop telt tegen andere spelers, en je level bijna niet:** een wapen kun je weer kwijtraken, een level niet.
 
 Alle kansen staan in [`data/buit.csv`](data/buit.csv). Die tabel kun je zelf in Excel aanpassen. `python3 tools/reken_buit.py` laat daarna zien hoe vaak je iets vindt.
+
+### 7.5 Muntjes, verkopen en slopen
+
+**De werf** is de plek waar alles samenkomt: een oude scheepswerf in de haven van Drimmelen, van havenmeester Bep. Je legt aan, en dan kun je vier dingen: **kopen, verkopen, slopen en je boot ombouwen**. Wat je met je boot kunt, staat in [ZEEGEVECHT.md](ZEEGEVECHT.md#6-de-werf-je-boot-verbeteren-of-een-betere-kopen).
+
+**Zo kom je aan munten**
+
+| Hoe | Hoeveel *(begin)* |
+|---|---|
+| **Vijanden verslaan** | Level 1 tot 3: 2 tot 8. Level 4 tot 6: 12 tot 25. Level 7 tot 10: 30 tot 60. Eindbaas: 150 tot 200 |
+| **Kisten openen** | Houten 5 tot 12, ijzeren 15 tot 35, zwarte 40 tot 90 |
+| **Andere spelers verslaan** | Alle munten die ze bij zich hebben |
+| **Een piratenvlet kapen** en naar de werf slepen | 120. Onderweg ben je traag, en iedereen ziet wat je achter je hebt |
+| **Oude wapens verkopen** | 40% van wat ze nieuw kosten |
+| **Materiaal en vis verkopen** | 1 tot 4 per stuk |
+| **Ruilen met spelers** | Wat je samen afspreekt |
+
+**Oude wapens: verkopen of slopen?** Allebei kan, en je moet kiezen. Verkopen geeft munten. Slopen geeft de helft van het materiaal terug, en dat heb je nodig om je boot om te bouwen.
+
+| Wapen | Kopen | Verkopen | Of slopen voor |
+|---|---|---|---|
+| Houten zwaard | 10 | 4 | 1 hout |
+| Boog | 50 | 20 | 2 hout, 2 touw |
+| Slingshot | 60 | 24 | 4 hout, 3 touw |
+| IJzeren zwaard | 90 | 36 | 1 hout, 1 touw, 3 ijzer |
+| Kanon | 400 | 160 | 3 hout, 15 ijzer |
+
+**Regels die het eerlijk houden**
+
+- **Munten die je bij je hebt, kun je kwijtraken.** Munten in je kist thuis zijn veilig zolang niemand je basis binnenkomt. Dus: op tijd naar huis.
+- **Een speler verslaan maakt geen nieuwe munten.** Je krijgt alleen wat hij bij zich had. Anders verslaan twee vrienden elkaar de hele avond en zijn ze rijk.
+- **Een kale vlet is niets waard.** Die krijg je gratis, dus verkopen zou geld uit het niets zijn.
+- **Op de steiger van de werf kun je elkaar niet raken**, binnen 30 meter. Daarbuiten wel, dus kijk uit bij het wegvaren. *Dit is mijn voorstel, want anders ligt er altijd iemand te wachten.*
+- **Geen echt geld.** Munten verdien je alleen in het spel.
+
+**Hoe snel word je rijk?** Uitgerekend, met een schatting van hoeveel je in een uur doet:
+
+| Gebied | Munten per uur | Kanon (400) | Piratenvlet (900) |
+|---|---|---|---|
+| Rustig | 170 | 2,4 uur | 5,3 uur |
+| Gevaarlijk | 480 | 50 minuten | 1,9 uur |
+| Heel gevaarlijk | 830 | half uur | 1,1 uur |
+
+Dat is als je nooit doodgaat. In het gevaarlijke gebied raak je dus ook vaak iets kwijt.
+
+Alle prijzen staan in [`data/prijzen.csv`](data/prijzen.csv) en de munten in [`data/buit.csv`](data/buit.csv). `python3 tools/reken_munten.py` rekent alles na, en controleert dat je met kopen, verkopen en slopen nooit winst uit het niets maakt.
 
 ## 8. Je basis bouwen
 
