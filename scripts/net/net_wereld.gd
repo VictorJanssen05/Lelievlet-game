@@ -108,6 +108,26 @@ func wind() -> Dictionary:
 	return _wind_straks if not _wind_straks.is_empty() else {"tik": 0, "stand": windstand, "van": env.wind_base_from}
 
 
+## De speler drukt op de knop van een sluis (Vaarroute.schut). Geeft "" of waarom het niet kan. De nieuwe stand gaat iets later in,
+## dan weet iedereen het op tijd.
+func schut(id: int) -> String:
+	if lake.route == null or not boten.has(id):
+		return "Er is hier geen sluis."
+	var p: Vector3 = boten[id]["phys"].pos
+	if ribs.has(id) and bool(ribs[id]["bemand"]):
+		p = ribs[id]["phys"].pos
+	elif id == stuurman:
+		p = thor.pos
+	elif not (boten[id]["loper"] as Dictionary).is_empty():
+		p = Vector3(boten[id]["loper"]["x"], 0.0, boten[id]["loper"]["z"])
+	var plekken := _boot_plekken()
+	for ander: int in ribs:
+		plekken.append(Vector2(ribs[ander]["phys"].pos.x, ribs[ander]["phys"].pos.z))
+	if met_thor:
+		plekken.append(Vector2(thor.pos.x, thor.pos.z))
+	return lake.route.schut(Vector2(p.x, p.z), (tik + 30) * NetProtocol.TIK, plekken)
+
+
 ## Een server die dagen aanstaat moet de klok af en toe op nul zetten: golven en vlagen in beeld worden
 ## schokkerig bij heel grote tijden. Alleen doen als er niemand vaart.
 func klok_terug() -> void:
@@ -116,6 +136,9 @@ func klok_terug() -> void:
 		zet_wind(env, lake, windstand, _wind_straks["van"])
 		_wind_straks = {}
 	tik = 0
+	if lake.route != null:
+		for s: Array in lake.route.schutten:
+			s[1] = -1000.0
 	golven.leeg()
 	if boten.is_empty():      # iedereen weg: de boten weer netjes in hun box
 		haven.naar_huis()
@@ -472,6 +495,7 @@ func _stap_rib(id: int, randen: Array) -> void:
 		x["om"] = 0.0
 		if r.pos.is_finite():
 			r.reset_state(r.pos.x, r.pos.z, r.get_compass_heading(), 0.05)
+			r.pos.y += lake.peil(r.pos.x, r.pos.z, env.sim_time)
 		else:
 			var s := startplek(boten[id]["plek"])
 			r.reset_state(s["x"], s["z"], s["koers"], 0.05)

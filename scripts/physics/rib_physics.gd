@@ -159,8 +159,13 @@ func get_compass_heading() -> float:
 
 func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	var h := dt / float(SUBSTEPS)
+	var sluis := lake != null and lake.route != null and pos.x < Vaarroute.BRUG_OOST      # zie BoatPhysics.step
+	if sluis:
+		pos.y -= lake.peil(pos.x, pos.z, env.sim_time)
 	for _s in SUBSTEPS:
 		_substep(env, lake, h)
+	if sluis:
+		pos.y += lake.peil(pos.x, pos.z, env.sim_time + dt)
 	speed = Vector2(vel.x, vel.z).length()
 	var f := basis.x
 	trim_angle = asin(clampf(f.y, -1.0, 1.0))

@@ -1,7 +1,7 @@
 class_name RouteGids
 extends Node
 ## Onderweg naar de Coolhaven: legt de mast plat bij een lage brug als de zeilen gestreken zijn, en zegt wat er aankomt
-## (een te lage brug, of een sluis die nog dicht is).
+## (een te lage brug, of hoe je door de sluis komt).
 
 const BRUG_ZEG := 45.0        # m
 const MAST_PLAT := 28.0       # m van de brug: hier gaat een kale mast omlaag
@@ -17,11 +17,13 @@ var plat := 0.0               # 0 staat, 1 ligt
 var _t := 0.0
 var _dicht := false
 var _brug_gezegd: Variant = null
-var _sluis_gezegd := -1
+var _sluis_gezegd: Array = []
+var _main: Node
 
 
-func setup(phys: BoatPhysics, env: EnvState, zeg: Callable) -> void:
+func setup(main: Node, phys: BoatPhysics, env: EnvState, zeg: Callable) -> void:
 	name = "RouteGids"
+	_main = main
 	_phys = phys
 	_env = env
 	_zeg = zeg
@@ -47,7 +49,9 @@ static func maak_scharnier(boot: Dictionary) -> Node3D:
 func update(dt: float, boot: Dictionary) -> void:
 	var p := Vector2(_phys.pos.x, _phys.pos.z)
 	var ver := p.x > -760.0
-	if ver and plat <= 0.0:
+	if ver and _ik().x > -745.0:
+		_sluis_gezegd = []
+	if ver and plat <= 0.0 and _ik().x > -745.0:
 		return
 	_t -= dt
 	if _t <= 0.0:
@@ -75,13 +79,95 @@ func _kijk(p: Vector2, ver: bool) -> void:
 		_brug_gezegd = b["brug"]["midden"]
 		var hoog := ("%.1f" % float(b["brug"]["onder"])).replace(".", ",")
 		_zeg.call("Lage brug, %s m doorvaart. Strijk grootzeil en fok, dan gaat de mast plat en wrik je eronderdoor." % hoog)
-	var nu := -1
-	for s: Dictionary in Vaarroute.sluizen:
-		for kant in 2:
-			var d: Vector2 = s["a"] if kant == 0 else s["b"]
-			if d.distance_to(p) < 18.0:
-				nu = int(s["nr"]) * 2 + kant
-				var w := Vaarroute.wachttijd(s, kant, _env.sim_time)
-				if nu != _sluis_gezegd and w > 0.0:
-					_zeg.call("%s: de deuren gaan over %d s open. Wacht op groen." % ["Bergsluis" if int(s["nr"]) == 1 else "Sluis Kralingseverlaat", ceili(w)])
+	_sluis()
+
+
+# ------------------------------------------------------------------ sluis
+## Waar je nu bent: te voet, in de RIB, op de Thor of in je vlet.
+func _ik() -> Vector2:
+	var p: Vector3 = _phys.pos
+	if _main.walker != null and _main.walker.on_foot:
+		p = _main.walker.p
+	elif _main.tender != null and _main.tender.driving:
+		p = _main.tender.rib.pos
+	elif _main.op_schip():
+		p = _main.schip_nu().ship.pos
+	return Vector2(p.x, p.z)
+
+
+func bij_sluis() -> int:
+	return Vaarroute.knop_bij(_ik())
+
+
+## Voor het actiewiel: wat doet de sluis nu?
+func sluis_stand() -> String:
+	var nr := bij_sluis()
+	return "" if nr < 0 else ("is bezig" if _route().bezig(nr, _env.sim_time) > 0.0 else "deuren open aan de kant van " + _kant(nr, _route().schutten[nr][0]))
+
+
+func _route() -> Vaarroute:
+	return _main.lake.route
+
+
+static func _kant(nr: int, kant: int) -> String:
+	return ["de plas", "de Boezem", "de Schie"][Vaarroute.water_aan(nr, kant)]
+
+
+static func _naam(nr: int) -> String:
+	return ["Sluis Kralingseverlaat", "Bergsluis"][nr]
+
+
+## Op de knop van de sluis drukken.
+func bedien(net: NetClient) -> void:
+	if net != null:
+		if bij_sluis() < 0:
+			_zeg.call("Vaar of loop eerst naar de sluis.")
+		else:
+			net.vraag_sluis()
+		return
+	var boten: Array = [Vector2(_phys.pos.x, _phys.pos.z)]
+	if _main.tender != null and _main.tender.active:
+		boten.append(Vector2(_main.tender.rib.pos.x, _main.tender.rib.pos.z))
+	if _main.thor != null:
+		boten.append(Vector2(_main.thor.ship.pos.x, _main.thor.ship.pos.z))
+	var waarom := _route().schut(_ik(), _env.sim_time, boten)
+	if waarom != "":
+		_zeg.call(waarom)
+
+
+## Zegt één keer wat je bij deze stand van de sluis kunt doen.
+func _sluis() -> void:
+	var p := _ik()
+	var nr := Vaarroute.knop_bij(p)
+	if nr < 0:
+		_sluis_gezegd = []
+		return
+	var t := _env.sim_time
+	var r := _route()
+	var g := Vaarroute.gebied(p.x, p.y)
+	var naar: int = r.schutten[nr][0]
+	var wacht := r.bezig(nr, t)
+	var fase := 0 if wacht <= 0.0 else (1 if wacht > Vaarroute.VUL + Vaarroute.OPEN else (2 if wacht > Vaarroute.OPEN else 3))
+	var nu := [nr, g, naar, fase]
+	if nu == _sluis_gezegd:
+		return
 	_sluis_gezegd = nu
+	var toets := Toetsen.naam("sluis")
+	var in_kolk := g >= Vaarroute.KOLK
+	var zeg := ""
+	match fase:
+		0:
+			if in_kolk:
+				zeg = "%s: leg aan de kant vast (%s) en druk op %s. De deuren gaan dicht en het water gaat naar de hoogte van %s." % [_naam(nr), Toetsen.naam("losgooien"), toets, _kant(nr, 1 - naar)]
+			elif Vaarroute.water_aan(nr, naar) == g:
+				zeg = "%s: de deuren staan open. Strijk je zeilen, wrik de kolk in en druk dan op %s." % [_naam(nr), toets]
+			else:
+				zeg = "%s: aan deze kant dicht. Druk op %s, leg aan bij de steiger en wacht op groen." % [_naam(nr), toets]
+		1:
+			zeg = "De deuren gaan dicht. Blijf weg bij de deuren."
+		2:
+			if in_kolk:
+				var om := Vaarroute.PEIL[Vaarroute.water_aan(nr, naar)] - Vaarroute.PEIL[Vaarroute.water_aan(nr, 1 - naar)]
+				zeg = "Het water %s %s m." % ["stijgt" if om > 0.0 else "zakt", ("%.2f" % absf(om)).replace(".", ",")]
+	if zeg != "":
+		_zeg.call(zeg)

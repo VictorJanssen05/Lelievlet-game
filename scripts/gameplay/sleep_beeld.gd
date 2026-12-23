@@ -108,7 +108,7 @@ func _touw(a: Vector3, b: Vector3, zak: float, env: EnvState) -> void:
 	for i in n + 1:
 		var t := float(i) / n
 		var p := a.lerp(b, t) - Vector3(0, 4.0 * zak * t * (1.0 - t), 0)
-		p.y = maxf(p.y, env.water_height(p.x, p.z, env.sim_time) + STRAAL)   # polypropyleen drijft
+		p.y = maxf(p.y, main.lake.water_y(env, p.x, p.z, env.sim_time) + STRAAL)   # polypropyleen drijft
 		pts.append(p)
 	_buis(pts)
 

@@ -161,4 +161,6 @@ static func _varen(m: Node) -> Dictionary:
 		_knop("paneel", "Boordpaneel", KEY_TAB, "alles op een rij")]
 	if m.tender != null and m.in_vlet():
 		uit.append(_knop("rib", "Naar de RIB", KEY_F6))
+	if m.route_gids != null and m.route_gids.bij_sluis() >= 0:
+		uit.append(_knop("sluis", "Sluis bedienen", KEY_F5, m.route_gids.sluis_stand()))
 	return {"titel": "Camera en wind", "knoppen": uit}

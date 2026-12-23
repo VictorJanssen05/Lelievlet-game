@@ -297,7 +297,7 @@ func _ready() -> void:
 	phys.havens = world_builder.site.havens
 	if lake.route != null:
 		route_gids = RouteGids.new()
-		route_gids.setup(phys, env, func(t: String) -> void: hud.flash_tip(t, 7.0))
+		route_gids.setup(self, phys, env, func(t: String) -> void: hud.flash_tip(t, 7.0))
 		add_child(route_gids)
 
 	effects = SprayAndStreaks.new()
@@ -782,6 +782,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_EQUAL: _set_wind(wind_level + 1)
 			KEY_MINUS: _set_wind(wind_level - 1)
 			KEY_F7: _wissel_golfsoort()
+			KEY_F5:
+				if route_gids != null:
+					route_gids.bedien(net)
 			KEY_U:
 				input_state["auto_hike"] = not bool(input_state["auto_hike"])
 				hud.flash_tip("Vanzelf uitzitten: aan" if bool(input_state["auto_hike"]) else "Zelf uitzitten (N/M)")
@@ -1111,7 +1114,7 @@ func _process(delta: float) -> void:
 		cam_tgt = cam_tgt.lerp(target, minf(1.0, dt * 6.0))
 		var cp := cos(cam_pitch)
 		var cpos := Vector3(cam_tgt.x + cos(cam_yaw) * cp * cam_dist, cam_tgt.y + sin(cam_pitch) * cam_dist, cam_tgt.z - sin(cam_yaw) * cp * cam_dist)
-		var wh := env.water_height(cpos.x, cpos.z, env.sim_time)
+		var wh := lake.water_y(env, cpos.x, cpos.z, env.sim_time)
 		if walking:
 			wh = maxf(wh, walker.ground_mesh_h(cpos.x, cpos.z))
 		if cpos.y < wh + 0.5:

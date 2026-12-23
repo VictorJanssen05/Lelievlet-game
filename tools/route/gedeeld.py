@@ -7,6 +7,7 @@ from shapely.geometry import shape, Point, LineString, box
 from shapely.ops import unary_union, substring
 import lijn, plek
 import raster as R
+from sluis_peil import PEIL
 from lijn import CACHE, VAK, X0, Z0, X1, Z1, ROUTE_SPEL
 
 plek.CACHE = CACHE          # raster.lees_bgt leest dan onze BGT
@@ -22,9 +23,16 @@ _NAAD = min(s for s in np.arange(0, 2000, 5.0) if ROUTE_SPEL.interpolate(s).x < 
 
 
 def peil(x, z):
-    """m NAP van het water bij (x, z) (rijen): de plas ligt lager dan de Boezem, de Schie hoger. Overgang bij de naad en in de Bergsluis."""
+    """m NAP van het water bij (x, z) (rijen): Boezem of Schie, met de overgang in de Bergsluis. Bij de naad 5 cm lager, want de kaart
+    van de plas rekent met NAP -2,40 en de Boezem ligt in het spel 1,35 m boven de plas."""
     s = shapely.line_locate_point(ROUTE_SPEL, shapely.points(x, z))
-    return np.interp(s, [_NAAD, _NAAD + 150.0, _S['oost'], _S['west']], [lijn.PEIL_PLAS, lijn.PEIL_ROTTE, lijn.PEIL_ROTTE, lijn.PEIL_SCHIE])
+    return np.interp(s, [_NAAD, _NAAD + 150.0, _S['oost'], _S['west']], [lijn.PEIL_PLAS + PEIL[1], lijn.PEIL_ROTTE, lijn.PEIL_ROTTE, lijn.PEIL_SCHIE])
+
+
+def hoog(x, z):
+    """m van dat water boven de plas (de hoogte in het spel)"""
+    s = shapely.line_locate_point(ROUTE_SPEL, shapely.points(x, z))
+    return np.interp(s, [_S['oost'], _S['west']], PEIL[1:])
 
 
 # ------------------------------------------------------------------ AHN en luchtfoto

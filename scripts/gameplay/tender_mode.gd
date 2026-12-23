@@ -1,6 +1,6 @@
 class_name TenderMode
 extends Node
-## RIB-tender (2,5 m, Mariner 25 pk) als bestuurbare boot naast je lelievlet.
+## RIB-tender (2,5 m, motor 25 pk) als bestuurbare boot naast je lelievlet.
 ## Fysica: RibPhysics (scripts/physics/rib_physics.gd), model: RibBuilder.
 ## Voorlopig alleen via een ontwikkeltoets op te roepen; later via de motor in de groene loods.
 ##
@@ -108,7 +108,7 @@ func _site() -> MaasgroepSite:
 	return wb.site if wb != null else null
 
 
-## De Mariner van de motorbok in de loods pakken: de RIB ligt daarna in het insteekhaventje
+## De motor van de motorbok in de loods pakken: de RIB ligt daarna in het insteekhaventje
 ## langs de kade. Loop erheen en stap in met Enter.
 func launch_from_shed() -> void:
 	var site := _site()
@@ -170,7 +170,7 @@ func retrieve() -> void:
 		net.vraag_rib("weg")
 	active = false
 	node.visible = false
-	_flash("De RIB is opgeruimd; de Mariner hangt weer op de bok.")
+	_flash("De RIB is opgeruimd; de motor hangt weer op de bok.")
 
 
 func _spawn_and_board() -> void:
@@ -231,7 +231,7 @@ func _leave() -> void:
 			var x: float = rib.pos.x + cos(ang) * r
 			var z: float = rib.pos.z + sin(ang) * r
 			var s: Dictionary = w.surface_at(x, z)
-			if bool(s["water"]) or float(s["h"]) < 0.02:
+			if not w.droog(s, rib.pos):
 				continue
 			if r < bd:
 				bd = r
@@ -352,7 +352,7 @@ func _net_beeld() -> void:
 		rib.throttle = 0.0
 		rib.steer = s["steer"]
 		rib.trim = s["trim"]
-		rib.pos.y += main.env.water_height(rib.pos.x, rib.pos.z, main.env.sim_time) - main.env.water_height(rib.pos.x, rib.pos.z, net.kijk_tik * NetProtocol.TIK)
+		rib.pos.y += main.lake.water_y(main.env, rib.pos.x, rib.pos.z, main.env.sim_time) - main.lake.water_y(main.env, rib.pos.x, rib.pos.z, net.kijk_tik * NetProtocol.TIK)
 
 
 func _net_stap(dt: float) -> void:
@@ -420,6 +420,7 @@ func physics(dt: float) -> void:
 			_cap_t = 0.0
 			var p := rib.pos if not is_nan(rib.pos.x) else Vector3(_prev["p"])
 			rib.reset_state(p.x, p.z, rib.get_compass_heading() if not is_nan(rib.pos.x) else 0.0, 0.05)
+			rib.pos.y += main.lake.peil(p.x, p.z, main.env.sim_time)
 			_flash("Omgeslagen! De RIB is weer rechtop gezet.")
 	else:
 		_cap_t = 0.0
@@ -434,7 +435,7 @@ func update_visual(dt: float) -> void:
 	var wb = main.get("world_builder")
 	var sb: MaasgroepBuilder = wb.site_builder if wb != null else null
 	if sb != null and sb.motor_stand != null:
-		var mm := sb.motor_stand.get_node_or_null("MarinerMotor")
+		var mm := sb.motor_stand.get_node_or_null("RibMotor")
 		if mm != null:
 			mm.visible = not active      # de motor zit op de RIB zolang die in het water ligt
 	if not active:

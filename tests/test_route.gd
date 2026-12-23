@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_lijn()
 	_golven()
 	_deuren()
+	_avontuur()
 	_mast()
 	_schutten()
 	await _lader()
@@ -105,16 +106,72 @@ func _golven() -> void:
 
 
 func _deuren() -> void:
+	var r := lake.route
 	for s: Dictionary in Vaarroute.sluizen:
-		var samen := 0
-		var open := [0, 0]
-		for t in int(Vaarroute.SCHUT):
-			var a := Vaarroute.deur_open(s, 0, t)
-			var b := Vaarroute.deur_open(s, 1, t)
-			samen += 1 if a > 0.0 and b > 0.0 else 0
-			open[0] += 1 if a >= 1.0 else 0
-			open[1] += 1 if b >= 1.0 else 0
-		_ok(samen == 0 and open[0] >= 18 and open[1] >= 18, "%s: nooit twee kanten tegelijk open (%s s open)" % [s["naam"], open])
+		var nr: int = s["nr"]
+		var m: Vector2 = (s["a"] + s["b"]) * 0.5
+		r.schutten[nr] = [1, -1000.0]
+		_ok(r.deur_open(nr, 1, 0.0) == 1.0 and r.deur_open(nr, 0, 0.0) == 0.0, "%s: één kant open" % s["naam"])
+		var hier: Vector2 = (s["b"] as Vector2) + (s["b"] - s["a"]).normalized() * 8.0
+		_ok(r.schut(hier, 0.0, [s["b"]]) != "", "%s: niet dicht met een boot tussen de deuren" % s["naam"])
+		_ok(r.schut(m + Vector2(300, 0), 0.0, []) != "", "%s: knop werkt niet van ver" % s["naam"])
+		_ok(r.schut(hier, 0.0, [m]) == "" and r.schut(hier, 5.0, []) != "", "%s: knop start het schutten, één keer" % s["naam"])
+		var goed := true
+		var vorig := r.peil(m.x, m.y, 0.0)
+		var ruk := 0.0
+		for k in int(Vaarroute.SCHUT * 10.0) + 10:
+			var t := k * 0.1
+			var open := [r.deur_open(nr, 0, t), r.deur_open(nr, 1, t)]
+			var p := r.peil(m.x, m.y, t)
+			for kant in 2:      # open deuren alleen bij gelijk water
+				goed = goed and (open[kant] == 0.0 or absf(p - Vaarroute.PEIL[Vaarroute.water_aan(nr, kant)]) < 0.001)
+			ruk = maxf(ruk, absf(p - vorig) / 0.1)
+			vorig = p
+		_ok(goed and r.deur_open(nr, 0, 100.0) == 1.0, "%s: deuren alleen open bij gelijk water" % s["naam"])
+		_ok(ruk < 0.12, "%s: het water stijgt rustig (hoogste %.3f m/s)" % [s["naam"], ruk])
+	# elk water hoort bij het goede peil
+	var fout := 0
+	for q in _punten(5.0):
+		var g := Vaarroute.gebied(q.x, q.y)
+		var moet := Vaarroute.PLAS if q.x > -812.0 else (Vaarroute.BOEZEM if q.x < -841.0 and q.x > -3490.0 else (Vaarroute.SCHIE if q.x < -3575.0 else -1))
+		fout += 1 if moet >= 0 and g != moet else 0
+	_ok(fout == 0, "waterstand klopt langs de hele route (%d fout)" % fout)
+	fout = 0
+	for k in Vaarroute.cellen.size() / 4:
+		var q := Vector2(Vaarroute.cellen[k * 4 + 2], Vaarroute.cellen[k * 4 + 3])
+		var g := Vaarroute.gebied(q.x, q.y)
+		fout += 1 if g == Vaarroute.PLAS or (g == Vaarroute.SCHIE) != (q.x < -3530.0) and absf(q.x + 3530.0) > 60.0 else 0
+	_ok(fout == 0, "waterstand klopt op de zijwateren (%d fout)" % fout)
+
+
+## De Avontuur (25 x 4,6 m) kan van de plas tot vlak voor de sluis komen; in de kolk past hij niet.
+func _avontuur() -> void:
+	var vrij := func(q: Vector2, straal: float) -> bool:
+		if lake.land_sdf(q.x, q.y) > -0.6 - straal:
+			return false
+		for o: Dictionary in havens._botsing.get(Havens._vak(q.x, q.y), []):
+			if Geometry2D.get_closest_point_to_segment(q, o["a"], o["b"]).distance_to(q) < float(o["r"]) + straal:
+				return false
+		return true
+	var begin := Vector2i(-350, 200)
+	var stapel: Array[Vector2i] = [begin]
+	var gezien := {begin: true}
+	var verst := Vector2(begin)
+	var i := 0
+	while i < stapel.size():
+		var c := stapel[i]
+		i += 1
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + d
+			if gezien.has(n) or n.x > -300 or n.x < -845 or n.y < 80 or n.y > 420:
+				continue
+			gezien[n] = true
+			if vrij.call(Vector2(n), WachtschipPhysics.BEAM * 0.5 + 0.3):
+				stapel.append(n)
+				if n.x < verst.x:
+					verst = Vector2(n)
+	_ok(verst.x < -778.0, "de Avontuur kan komen tot %.0f m van de brug voor de sluis (%s)" % [verst.distance_to(Vector2(-798, 139)), verst])
+	_ok(float(Vaarroute.sluizen[0]["half"]) * 2.0 < WachtschipPhysics.BEAM, "de kolk is met 4 m te smal voor de Avontuur (%.1f m)" % WachtschipPhysics.BEAM)
 
 
 func _maak(p: Vector2, r: Vector2) -> void:
@@ -173,32 +230,65 @@ func _mast() -> void:
 			_ok(over.call() > 5.0, "zonder zeil en mast gaat de vlet eronderdoor (%.1f m verder)" % over.call())
 
 
-## Wrikkend door allebei de sluizen, met een stuurman die de as van de kolk volgt.
+## Wrikkend door allebei de sluizen, beide kanten op: de kolk in, vastleggen, op de knop drukken, meestijgen en eruit.
 func _schutten() -> void:
 	env.wind_speed = 0.5
+	var r := lake.route
 	for s: Dictionary in Vaarroute.sluizen:
-		for terug: bool in [false, true]:
-			var a: Vector2 = s["b"] if (int(s["nr"]) == 0) != terug else s["a"]
-			var b: Vector2 = s["a"] if (int(s["nr"]) == 0) != terug else s["b"]
-			var r := (b - a).normalized()
-			_maak(a - r * 7.5, r)
+		var nr: int = s["nr"]
+		for van in 2:
+			var a: Vector2 = s["a"] if van == 0 else s["b"]
+			var b: Vector2 = s["b"] if van == 0 else s["a"]
+			var as_ := (b - a).normalized()
+			r.schutten[nr] = [van, -1000.0]
+			_maak(a - as_ * 7.5, as_)
+			var laag := lake.peil(phys.pos.x, phys.pos.z, env.sim_time)
+			phys.pos.y += laag
 			phys.main_hoist = 0.0
 			phys.jib_hoist = 0.0
 			var inv := KAAL.duplicate()
 			var t0 := env.sim_time
+			var gedrukt := false
 			var door := false
 			var scheef := 0.0
-			for i in 60 * 400:
+			var diep := 0.0
+			for i in 60 * 300:
 				var f := phys.get_forward_xz()
-				var hoek := Vector2(f.x, f.z).angle_to(r)
-				var dwars := (Vector2(phys.pos.x, phys.pos.z) - a).dot(r.orthogonal())
+				var ik := Vector2(phys.pos.x, phys.pos.z)
+				var dwars := (ik - a).dot(as_.orthogonal())
+				var langs := (ik - a).dot(as_)
 				scheef = maxf(scheef, absf(dwars))
-				inv["rudder"] = clampf(1.6 * hoek - 0.35 * dwars * signf(1.0), -1.0, 1.0)
+				var midden := langs > float(s["lang"]) * 0.5
+				if midden and not gedrukt:
+					gedrukt = true
+					_ok(r.schut(ik, env.sim_time, [ik]) == "", "%s: knop vanuit de kolk" % s["naam"])
+				var wacht := gedrukt and r.bezig(nr, env.sim_time) > 0.0
+				inv["wrik"] = 0.0 if wacht else 1.0
+				inv["rudder"] = 0.0 if wacht else clampf(1.6 * Vector2(f.x, f.z).angle_to(as_) - 0.35 * dwars, -1.0, 1.0)
+				if wacht:      # aan de touwen
+					phys.u *= 0.95
+					phys.v *= 0.95
 				_vaar(1.0 / 60.0, inv)
-				if (Vector2(phys.pos.x, phys.pos.z) - b).dot(r) > 6.0:
+				diep = maxf(diep, absf(phys.pos.y - lake.peil(phys.pos.x, phys.pos.z, env.sim_time)))
+				if (Vector2(phys.pos.x, phys.pos.z) - b).dot(as_) > 6.0:
 					door = true
 					break
-			_ok(door and scheef < float(s["half"]), "%s %s: geschut in %d s (%.1f m uit het midden)" % [s["naam"], "terug" if terug else "heen", int(env.sim_time - t0), scheef])
+			var om := lake.peil(phys.pos.x, phys.pos.z, env.sim_time) - laag
+			var moet: float = Vaarroute.PEIL[Vaarroute.water_aan(nr, 1 - van)] - Vaarroute.PEIL[Vaarroute.water_aan(nr, van)]
+			_ok(door and scheef < float(s["half"]), "%s %s: geschut in %d s (%.1f m uit het midden)" % [s["naam"], "terug" if van == 0 else "heen", int(env.sim_time - t0), scheef])
+			_ok(absf(om - moet) < 0.01 and diep < 0.35, "  %+.2f m, de boot blijft op het water liggen (hooguit %.2f m ernaast)" % [om, diep])
+	# de RIB en de Thor drijven ook op de Boezem
+	var rib := RibPhysics.new()
+	rib.reset_state(-900.0, 105.0, 0.0, 0.05)
+	rib.pos.y += Vaarroute.PEIL[1]
+	var thor := ThorPhysics.new()
+	thor.reset_state(-915.0, 105.0, 0.0)
+	for i in 600:
+		rib.step(env, lake, 1.0 / 60.0)
+		thor.step(env, lake, 1.0 / 60.0)
+		env.sim_time += 1.0 / 60.0
+	_ok(absf(rib.pos.y - Vaarroute.PEIL[1]) < 0.4, "RIB drijft op de Boezem (y %.2f)" % rib.pos.y)
+	_ok(absf(thor.get_transform().origin.y - Vaarroute.PEIL[1]) < 0.4, "Thor drijft op de Boezem (y %.2f)" % thor.get_transform().origin.y)
 
 
 func _lader() -> void:

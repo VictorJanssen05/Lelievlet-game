@@ -103,10 +103,16 @@ func wal_op(x: float, z: float) -> Dictionary:
 		return {"h": hh, "water": hh < -0.45}
 	if site.voor_kade(x, z):
 		return {"h": -1.4, "water": true}
-	var g := ground_mesh_h(x, z)
+	var w: float = main.lake.peil(x, z, main.env.sim_time)      # voorbij de sluis staat het water hoger
+	var g := ground_mesh_h(x, z) - w
 	if g < -0.05 and g > -0.45 and not _bij_strand(x, z):      # alleen bij een strandje kun je pootjebaden
-		return {"h": g, "water": true}
-	return {"h": maxf(g, -0.45), "water": false} if g > -0.45 else {"h": g, "water": true}
+		return {"h": g + w, "water": true}
+	return {"h": maxf(g, -0.45) + w, "water": false} if g > -0.45 else {"h": g + w, "water": true}
+
+
+## Is dit (uit surface_at of wal_op) een droge plek om op te stappen? p = waar de boot ligt.
+func droog(s: Dictionary, bij: Vector3) -> bool:
+	return not bool(s["water"]) and float(s["h"]) > 0.02 + main.lake.peil(bij.x, bij.z, main.env.sim_time)
 
 
 func _bij_strand(x: float, z: float) -> bool:
@@ -199,7 +205,7 @@ func _to_foot(pos: Vector3, heading: float) -> void:
 	vy = 0.0; speed = 0.0; air = false
 	var s := surface_at(p.x, p.z)
 	swim = bool(s["water"])
-	p.y = main.env.water_height(p.x, p.z, main.env.sim_time) - 0.3 if swim else float(s["h"])
+	p.y = main.lake.water_y(main.env, p.x, p.z, main.env.sim_time) - 0.3 if swim else float(s["h"])
 	sailor.visible = true
 	main.cam_dist = 5.5
 	main.cam_yaw = atan2(cos(heading), sin(heading)) + PI   # camera behind the sailor
@@ -211,7 +217,7 @@ func instap() -> Dictionary:
 	if aan_boord_schip() != null:
 		return {}
 	var ph = main.phys
-	var af := _boat_dist() if absf(p.y - ph.pos.y) < 1.6 and not (helling != null and helling.droog) else INF
+	var af := _boat_dist() if absf(p.y - ph.pos.y) < (1.6 if ph.pos.x > Vaarroute.BRUG_OOST else 2.6) and not (helling != null and helling.droog) else INF
 	var k := haven.naast(p) if haven != null and moor != null else -1
 	if k >= 0 and haven.afstand(k, p) < af:
 		var l: Dictionary = haven.liggers[k]
@@ -296,7 +302,7 @@ func losgooien() -> void:
 		var ang := float(a) / 16.0 * TAU
 		for r: float in [1.4, 2.2, _reik()]:      # verste: met de spiegel naar de steiger, zoals in de boxen
 			var s := _aan_wal(ph.pos.x + cos(ang) * r, ph.pos.z + sin(ang) * r)
-			if not bool(s["water"]) and float(s["h"]) > 0.02:
+			if droog(s, ph.pos):
 				moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
 				main.hud.flash_tip("Vastgemaakt.")
 				return
@@ -321,7 +327,7 @@ func _leave_boat() -> void:
 			var x: float = ph.pos.x + cos(ang) * r
 			var z: float = ph.pos.z + sin(ang) * r
 			var s := _aan_wal(x, z)
-			if bool(s["water"]) or float(s["h"]) < 0.02:
+			if not droog(s, ph.pos):
 				continue
 			if r < bd:
 				bd = r
@@ -467,7 +473,7 @@ func update(dt: float) -> void:
 	else:
 		speed *= 0.3
 	var here := surface_at(p.x, p.z)
-	var wh: float = main.env.water_height(p.x, p.z, main.env.sim_time)
+	var wh: float = main.lake.water_y(main.env, p.x, p.z, main.env.sim_time)
 	var was_air := air
 	var was_swim := swim
 	if air:

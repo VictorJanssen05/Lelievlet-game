@@ -8,6 +8,7 @@ const WAKE_N := 20
 const HULL_MAX := 32          # arrays in water.gdshader
 const LAAG_ZON := 1 << 18          # de zon met schaduwen: voor alle camera's behalve de spiegelcamera
 const LAAG_SPIEGELZON := 1 << 19   # dezelfde zon zonder schaduwen: alleen voor de spiegelcamera
+const SLUIS_ZIET := 700.0      # m, zo dichtbij een sluis is het water aan de andere kant te zien
 const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
 var _rib_actief := false
@@ -31,6 +32,10 @@ var boat_waves: BoatWaves = null
 var _far_waves: ImageTexture
 var _zon: DirectionalLight3D = null
 var _spiegelzon: DirectionalLight3D = null
+# bij een sluis: het water aan de andere kant en dat in de kolk
+var _buur_inner: MeshInstance3D
+var _buur_outer: MeshInstance3D
+var _kolken: Array[MeshInstance3D] = []
 
 
 ## Zet een waarde op de romplak van alle vletten: rood (de vloot) en andere kleuren (Stella Maris).
@@ -109,6 +114,9 @@ func setup(env_state: EnvState, lake_data: LakeData, sun_dir: Vector3, sun_col: 
 	water_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water_outer)
 
+	if lake.route != null:
+		_maak_sluiswater()
+
 	boat_waves = BoatWaves.new()
 	boat_waves.name = "Bootgolven"
 	add_child(boat_waves)
@@ -138,6 +146,68 @@ func _pas_beeld_toe() -> void:
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_has_refl", aan)
 		m.set_shader_parameter("u_detail", int(Grafisch.wil("watereffecten")))   # alleen water_woest.gdshader
+
+
+func _maak_sluiswater() -> void:
+	var ab: Array[Vector4] = []
+	for s: Dictionary in Vaarroute.sluizen:
+		ab.append(Vector4(s["a"].x, s["a"].y, s["b"].x, s["b"].y))
+	for m in [mat_inner, mat_outer]:
+		m.set_shader_parameter("u_sluis", ab)
+		m.set_shader_parameter("u_sluis_half", Vector2(Vaarroute.sluizen[0]["half"], Vaarroute.sluizen[1]["half"]))
+	_buur_inner = water_inner.duplicate()
+	_buur_outer = water_outer.duplicate()
+	for s: Dictionary in Vaarroute.sluizen:
+		var k: MeshInstance3D = water_inner.duplicate()
+		var vlak := PlaneMesh.new()
+		vlak.size = Vector2(float(s["lang"]) + 4.0, float(s["half"]) * 2.0 + 1.0)
+		vlak.subdivide_width = int(vlak.size.x * 2.0)
+		vlak.subdivide_depth = 12
+		k.mesh = vlak
+		k.extra_cull_margin = 2.0
+		var m: Vector2 = (s["a"] + s["b"]) * 0.5
+		k.position = Vector3(m.x, 0.0, m.y)
+		k.rotation.y = -(s["r"] as Vector2).angle()
+		_kolken.append(k)
+	for n: MeshInstance3D in [_buur_inner, _buur_outer] + _kolken:
+		n.visible = false
+		add_child(n)
+
+
+## Zet de watervlakken op hoogte. Geeft de waterstand bij p.
+func _zet_peil(p: Vector2) -> float:
+	if lake.route == null:
+		return 0.0
+	var g := Vaarroute.gebied(p.x, p.y)
+	var s: Dictionary = Vaarroute.sluizen[0]
+	var ver := INF
+	for q: Dictionary in Vaarroute.sluizen:
+		var d := Geometry2D.get_closest_point_to_segment(p, q["a"], q["b"]).distance_to(p)
+		if d < ver:
+			ver = d
+			s = q
+	var nr: int = s["nr"]
+	var hier := g
+	if g >= Vaarroute.KOLK:
+		hier = Vaarroute.water_aan(nr, 0 if p.distance_squared_to(s["a"]) < p.distance_squared_to(s["b"]) else 1)
+	var bij := ver < SLUIS_ZIET
+	var ander := Vaarroute.water_aan(nr, 0)
+	if ander == hier:
+		ander = Vaarroute.water_aan(nr, 1)
+	for w: MeshInstance3D in [water_inner, water_outer]:
+		w.position.y = Vaarroute.PEIL[hier]
+		w.set_instance_shader_parameter("gebied", hier if bij else -1)
+	for w: MeshInstance3D in [_buur_inner, _buur_outer]:
+		w.visible = bij and (w == _buur_outer or ver < WATER_HALF + 20.0)
+		if w.visible:
+			w.position = Vector3(water_inner.position.x if w == _buur_inner else 0.0, Vaarroute.PEIL[ander], water_inner.position.z if w == _buur_inner else 0.0)
+			w.set_instance_shader_parameter("gebied", ander)
+	for i in _kolken.size():
+		_kolken[i].visible = i == nr and ver < SLUIS_ZIET * 0.5
+		if _kolken[i].visible:
+			_kolken[i].position.y = lake.route.kolk_peil(i, env.sim_time)
+			_kolken[i].set_instance_shader_parameter("gebied", Vaarroute.KOLK + i)
+	return Vaarroute.PEIL[g] if g < Vaarroute.KOLK else lake.route.kolk_peil(g - Vaarroute.KOLK, env.sim_time)
 
 
 # Keep the existing vertex budget. At 220 segments the first 12 m use
@@ -352,8 +422,16 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 		clear_wake()
 		_rib_actief = rib != null
 	_sync_hulls(cam_pos)
+	# Keep the waterline in the detailed region in chase view and the live menu.
+	var focus := boat_pos if cam_pos.distance_squared_to(boat_pos) < 24.0 * 24.0 else cam_pos
+	const SNAP := 4.0
+	var ix := roundf(focus.x / SNAP) * SNAP
+	var iz := roundf(focus.z / SNAP) * SNAP
+	water_inner.position = Vector3(ix, 0.0, iz)
+	var peil := _zet_peil(Vector2(focus.x, focus.z))
+	RenderingServer.global_shader_parameter_set("waterpeil", peil)
 
-	# Sync real-time planar reflection camera (mirrored across water plane y = 0)
+	# Sync real-time planar reflection camera (mirrored across the water you are on)
 	if main_cam != null and _spiegelzon != null:
 		main_cam.cull_mask &= ~LAAG_SPIEGELZON
 		_spiegelzon.global_basis = _zon.global_basis
@@ -373,18 +451,11 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 				refl_vp.size = Vector2i(tw, th)
 		var p := main_cam.global_position
 		var fwd := -main_cam.global_transform.basis.z
-		var r_pos := Vector3(p.x, -p.y, p.z)
+		var r_pos := Vector3(p.x, 2.0 * peil - p.y, p.z)
 		var r_fwd := Vector3(fwd.x, -fwd.y, fwd.z).normalized()
 		if absf(r_fwd.y) < 0.995:
 			refl_cam.fov = main_cam.fov
 			refl_cam.look_at_from_position(r_pos, r_pos + r_fwd * 20.0, Vector3.UP)
-
-	# Keep the waterline in the detailed region in chase view and the live menu.
-	var focus := boat_pos if cam_pos.distance_squared_to(boat_pos) < 24.0 * 24.0 else cam_pos
-	const SNAP := 4.0
-	var ix := roundf(focus.x / SNAP) * SNAP
-	var iz := roundf(focus.z / SNAP) * SNAP
-	water_inner.position = Vector3(ix, 0.0, iz)
 
 	# The V: bow positions of this frame; the other boats came in with update_boat_waves
 	_golf_t += dt

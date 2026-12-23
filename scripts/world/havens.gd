@@ -23,6 +23,7 @@ var kades: Array = []        # [[Vector2, Vector2]]
 var boten: Array = []
 var woonboot := {}           # {"p", "yaw", "lengte", "breed"}
 var klok := 0.0              # s, speltijd: daar draaien de sluisdeuren op (Vaarroute)
+var route: Vaarroute = null
 var _botsing := {}           # Vector2i -> Array van capsules
 var _dek := {}               # Vector2i -> Array van steigers
 
@@ -42,7 +43,8 @@ func _init() -> void:
 		_in_vakken(_dek, c, 0.0)
 	_lees_echt()
 	for w: Array in Vaarroute.vast():
-		_in_vakken(_botsing, w[0], BEREIK)
+		if w.size() < 3 or w[2]:
+			_in_vakken(_botsing, w[0], BEREIK)
 		if w[1]:
 			_in_vakken(_dek, w[0], 0.0)
 	for p: Array in _gelezen["palen"]:
@@ -106,8 +108,8 @@ static func _in_vakken(vakken: Dictionary, c: Dictionary, extra: float) -> void:
 ## Steigers en afgemeerde boten binnen BEREIK van (x, z) (en soms iets verder). Niet aanpassen: dit is de lijst zelf.
 func bij(x: float, z: float) -> Array:
 	var uit: Array = _botsing.get(_vak(x, z), [])
-	if x < -780.0 and Vaarroute.klaar() and Vaarroute.sluis_bij(x, z):
-		return uit + Vaarroute.deuren_bij(x, z, klok)
+	if route != null and x < Vaarroute.BRUG_OOST and Vaarroute.sluis_bij(x, z):
+		return uit + route.deuren_bij(x, z, klok)
 	return uit
 
 

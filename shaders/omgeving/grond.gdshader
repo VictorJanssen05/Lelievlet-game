@@ -1,6 +1,7 @@
 shader_type spatial;
 // Grond van de echte plas: hoogte uit de AHN, soort ondergrond uit de BGT (0,5 m), verre kleur uit de luchtfoto. Zie Omgeving.
 uniform sampler2D t_fijn : filter_linear, repeat_disable;      // 1201 punten, elke 2 m
+global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterSystem); 0 op de plas
 uniform bool u_vak = false;                                      // één vak van de vaarroute (RouteLader): alleen t_fijn, met deze hoek en maat
 uniform vec2 u_hoek = vec2(-1200.0);
 uniform float u_maat = 2400.0;
@@ -42,7 +43,7 @@ float ruis(vec2 p) {
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// y = -1 op de rok; niet voor de spiegelcamera onder water, die zag de rokken als donkere strepen in de plas
-	VERTEX.y = hoogte(w.xz) + (CAMERA_POSITION_WORLD.y > 0.0 ? VERTEX.y * 1.5 : 0.0);
+	VERTEX.y = hoogte(w.xz) + (CAMERA_POSITION_WORLD.y > waterpeil ? VERTEX.y * 1.5 : 0.0);
 	v_wereld = vec3(w.x, VERTEX.y, w.z);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
@@ -110,8 +111,8 @@ void fragment() {
 		}
 	}
 	// natte rand langs het water
-	float nat = 1.0 - smoothstep(0.02, 0.42, v_wereld.y);
-	nat *= binnen ? 1.0 - smoothstep(-0.6, -0.2, -v_wereld.y - 0.4) : 0.0;
+	float nat = 1.0 - smoothstep(0.02, 0.42, v_wereld.y - waterpeil);
+	nat *= binnen ? 1.0 - smoothstep(-0.6, -0.2, waterpeil - v_wereld.y - 0.4) : 0.0;
 	c = mix(c, c * vec3(0.45, 0.42, 0.38), nat * 0.7);
 	ALBEDO = c;
 	ROUGHNESS = mix(ruw, 0.35, nat * 0.7);

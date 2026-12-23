@@ -4,11 +4,15 @@ extends RefCounted
 ## Uit open gegevens (BGT, AHN; tools/route). Hier staat alles waar het varen van afhangt: de oever, de golven, de bruggen
 ## en de sluizen. Het beeld (grond, huizen, bomen) laadt RouteLader per vak als je in de buurt komt.
 ##
-## Al het water ligt in het spel even hoog. In het echt schut je bij de twee sluizen; hier gaan alleen de deuren open en dicht.
+## y = 0 is het water van de plas. De Boezem staat 1,35 m hoger en de Schie nog eens 0,6 m: bij de twee sluizen moet je schutten.
+## Boten rekenen intern met vlak water op 0; step() haalt er vooraf de waterstand af en telt hem daarna weer op (peil).
 
 const MAP := "res://data/route/"
 const RAND_X := -1200.0       # ten westen hiervan geldt de kaart van de route, daarbinnen die van de plas
 const VAK_BRUG := 24.0        # m, zoekvakken voor de bruggen
+const PEIL := [0.0, 1.35, 1.95]      # m boven de plas: plas (NAP -2,35), Boezem (NAP -1,00), Schie (NAP -0,40, geschat). Ook in tools/omgeving/sluis_peil.py
+const BRUG_OOST := -780.0     # ten oosten hiervan is er geen sluis, brug of ander peil
+const LANGEPADBRUG := 2.5     # m doorvaart boven de plas
 const MAST_VRIJ := 5.6        # m, onder een lagere brug past een staande mast niet
 const MAST_K := 9000.0        # N/m en Ns/m: de mast tegen de rand van een brug
 const MAST_C := 2600.0
@@ -73,10 +77,10 @@ static func _lees(poi: Dictionary) -> void:
 			var p := _v(br[0])
 			var s := _v(br[-1])
 			var l := (s - p).normalized()
-			var n := l.orthogonal() * 2.5
+			var n := l.orthogonal() * 6.2
 			p -= l * 3.0
 			s += l * 3.0
-			_brug(PackedVector2Array([p - n, s - n, s + n, p + n]), Sluis.BRUG_H, Sluis.BRUG_H + 0.45, [[p - n, s - n], [p + n, s + n]])
+			_brug(PackedVector2Array([p - n, s - n, s + n, p + n]), LANGEPADBRUG, LANGEPADBRUG + 0.45, [[p - n, s - n], [p + n, s + n]])
 	for s: Dictionary in route["sluizen"]:
 		_sluis(str(s["naam"]), _v(s["as"][0]), _v(s["as"][1]), float(s["half"]))
 	for b: Dictionary in route["bruggen"]:
@@ -87,7 +91,7 @@ static func _lees(poi: Dictionary) -> void:
 			var rand := []
 			for l: Array in b["rand"]:
 				rand.append([Vector2(l[0], l[1]), Vector2(l[2], l[3])])
-			_brug(vlak, float(b["onder"]), float(b["boven"]), rand)
+			_brug(vlak, float(b["onder"]), float(b["boven"]), rand)      # hoogtes boven het water eronder
 	sdf = d["delen"][0]["sdf"]      # als laatste: vanaf nu is klaar() waar
 
 
@@ -97,7 +101,7 @@ static func _v(a: Array) -> Vector2:
 
 static func _sluis(naam: String, a: Vector2, b: Vector2, half: float) -> void:
 	var r := (b - a).normalized()
-	sluizen.append({"naam": naam, "a": a, "b": b, "half": half, "r": r, "q": r.orthogonal(), "nr": sluizen.size()})
+	sluizen.append({"naam": naam, "a": a, "b": b, "half": half, "r": r, "q": r.orthogonal(), "nr": sluizen.size(), "lang": a.distance_to(b)})
 
 
 static func _brug(vlak: PackedVector2Array, onder: float, boven: float, rand: Array) -> void:
@@ -142,22 +146,88 @@ static func sdf_beeld() -> ImageTexture:
 	return _sdf_tex
 
 
-## In de kaart van de plas ligt een dam voor de buitendeur en is de kolk te smal om in te varen. De muren en deuren
-## houden de boot nu zelf tegen, dus daar wordt het gewoon water.
+## In de kaart van de plas ligt een dam voor de buitendeur, is de kolk te smal om in te varen en is de vaargeul ervoor een
+## slootje. De echte vaargeul komt uit de BGT (route.json "geul"); de muren en deuren houden de boot zelf tegen.
 static func open_sluis(grid: PackedFloat32Array, n: int, van: float, cel: float) -> void:
 	if not klaar():
 		return
 	var s: Dictionary = sluizen[0]
 	var a: Vector2 = s["a"] - s["r"] * 7.0
 	var b: Vector2 = s["b"] + s["r"] * 5.0
-	var m := Vector2.ONE * 8.0
-	var lo := ((a.min(b) - m - Vector2.ONE * van) / cel).floor()
-	var hi := ((a.max(b) + m - Vector2.ONE * van) / cel).ceil()
+	var kolk := func(p: Vector2) -> float:
+		return -4.0 if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < float(s["half"]) + 1.6 else 99.0
+	_graaf(grid, n, van, cel, a.min(b) - Vector2.ONE * 8.0, a.max(b) + Vector2.ONE * 8.0, kolk)
+	for g: Array in route.get("geul", []):
+		var vlak := PackedVector2Array()
+		for q: Array in g:
+			vlak.append(_v(q))
+		var lo := vlak[0]
+		var hi := vlak[0]
+		for q in vlak:
+			lo = lo.min(q)
+			hi = hi.max(q)
+		var water := func(p: Vector2) -> float:
+			if not Geometry2D.is_point_in_polygon(p, vlak):
+				return 99.0
+			var d := INF
+			for i in vlak.size():
+				d = minf(d, Geometry2D.get_closest_point_to_segment(p, vlak[i], vlak[(i + 1) % vlak.size()]).distance_squared_to(p))
+			return -sqrt(d)
+		_graaf(grid, n, van, cel, lo, hi, water)
+
+
+## Waar geen riet, struiken en bomen horen, zoals Havens.kaal(): de sluis en de vaargeul ervoor en erachter.
+static func vaargeul() -> Array:
+	return [[Vector2(-868, 112), Vector2(-838, 122), 9.0], [Vector2(-838, 122), Vector2(-797, 140), 8.5], [Vector2(-797, 141), Vector2(-772, 146), 13.0],
+		[Vector2(-772, 146), Vector2(-735, 152), 17.0], [Vector2(-735, 152), Vector2(-700, 160), 14.0]]
+
+
+static func _graaf(grid: PackedFloat32Array, n: int, van: float, cel: float, van_p: Vector2, tot_p: Vector2, diep: Callable) -> void:
+	var lo := ((van_p - Vector2.ONE * van) / cel).floor()
+	var hi := ((tot_p - Vector2.ONE * van) / cel).ceil()
 	for j in range(maxi(int(lo.y), 0), mini(int(hi.y), n - 1) + 1):
 		for i in range(maxi(int(lo.x), 0), mini(int(hi.x), n - 1) + 1):
-			var p := Vector2(van + i * cel, van + j * cel)
-			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < float(s["half"]) + 1.6:
-				grid[j * n + i] = minf(grid[j * n + i], -4.0)
+			grid[j * n + i] = minf(grid[j * n + i], diep.call(Vector2(van + i * cel, van + j * cel)))
+
+
+# ------------------------------------------------------------------ waterstand
+enum { PLAS, BOEZEM, SCHIE, KOLK }      # KOLK + nummer van de sluis
+const PUNT := 0.331           # tan van de hoek van de dichte deuren
+
+## Bij welk water hoort (x, z)? Een kolk loopt van deur tot deur, met de V van de dichte deuren mee. Zelfde grens als route_gebied()
+## in shaders/route/route_water.gdshaderinc.
+static func gebied(x: float, z: float) -> int:
+	if x > BRUG_OOST or sluizen.size() < 2:
+		return PLAS
+	for s: Dictionary in sluizen:
+		var p: Vector2 = Vector2(x, z) - s["a"]
+		var dwars := absf(p.dot(s["q"]))
+		var half: float = s["half"]
+		var langs := p.dot(s["r"]) - _hoog_zijde(s) * maxf(half - dwars, 0.0) * PUNT
+		if int(s["nr"]) == 0:
+			if langs >= 0.0:
+				return KOLK if langs <= float(s["lang"]) and dwars < half + 0.6 else PLAS
+		elif langs > float(s["lang"]):
+			return SCHIE
+		elif langs >= 0.0 and dwars < half + 0.6:
+			return KOLK + 1
+	return BOEZEM
+
+
+## -1: het hoge water ligt aan de kant van deur a, 1: aan die van b.
+static func _hoog_zijde(s: Dictionary) -> float:
+	return -1.0 if int(s["nr"]) == 0 else 1.0
+
+
+## Het water aan kant 0 (a) of 1 (b) van sluis nr.
+static func water_aan(nr: int, kant: int) -> int:
+	return [[BOEZEM, PLAS], [BOEZEM, SCHIE]][nr][kant]
+
+
+## Waterstand zonder te letten op het schutten (een kolk telt als het lage water). Voor bodem en gebouwen.
+static func peil_vast(x: float, z: float) -> float:
+	var g := gebied(x, z)
+	return PEIL[g] if g < KOLK else minf(PEIL[water_aan(g - KOLK, 0)], PEIL[water_aan(g - KOLK, 1)])
 
 
 ## Een nieuwe lijst in plaats van de oude aanpassen: een rekendraad kan er net in lezen.
@@ -225,23 +295,75 @@ static func mast_kracht(p: Vector2, v: Vector2) -> Vector2:
 
 
 # ------------------------------------------------------------------ sluizen
-## De sluizen draaien op de klok van het spel, voor iedereen gelijk (ook samen zeilen): eerst is de ene kant open, dan de andere.
-const SCHUT := 90.0           # s, hele ronde
-const DRAAI := 7.0            # s, open- of dichtdraaien
-const OPEN := 36.0            # s, van opengaan tot weer helemaal dicht
+## Een sluis werkt met een knop (schut). Wat er dan gebeurt volgt helemaal uit de tijd, dus iedereen ziet hetzelfde, ook bij samen
+## zeilen: eerst de deuren dicht, dan stijgt of zakt de kolk, dan gaan de deuren aan de andere kant open.
+const DICHT := 8.0            # s, deuren dichtdraaien
+const VUL := 26.0             # s, kolk vullen of legen (in het echt een paar minuten)
+const OPEN := 8.0             # s, deuren opendraaien
+const SCHUT := DICHT + VUL + OPEN
 const DEUR_R := 0.14
 const DEUR_VRIJ := 2.4        # m: wie zo ver in de opening ligt, krijgt de deur niet dwars door de boot
+const KNOP := 30.0            # m van de kolk: zo ver kun je hem nog bedienen
+
+## Per sluis [kant die open is of opengaat, tijd waarop er op de knop is gedrukt]
+var schutten: Array = [[1, -1000.0], [0, -1000.0]]
+
 
 ## Hoe ver de deuren aan kant 0 (a) of 1 (b) open staan, 0..1.
-static func deur_open(s: Dictionary, kant: int, t: float) -> float:
-	var f := fposmod(t + float(s["nr"]) * 20.0 + kant * SCHUT * 0.5, SCHUT)
-	return clampf(minf(f, OPEN - f) / DRAAI, 0.0, 1.0)
+func deur_open(nr: int, kant: int, t: float) -> float:
+	var f: float = t - float(schutten[nr][1])
+	return clampf((f - DICHT - VUL) / OPEN, 0.0, 1.0) if kant == int(schutten[nr][0]) else 1.0 - clampf(f / DICHT, 0.0, 1.0)
 
 
-## Seconden tot de deuren aan deze kant opengaan; 0 als ze open staan.
-static func wachttijd(s: Dictionary, kant: int, t: float) -> float:
-	var f := fposmod(t + float(s["nr"]) * 20.0 + kant * SCHUT * 0.5, SCHUT)
-	return 0.0 if f < OPEN - DRAAI else SCHUT - f
+## Waterstand in de kolk (m boven de plas).
+func kolk_peil(nr: int, t: float) -> float:
+	var naar: int = schutten[nr][0]
+	var k := clampf((t - float(schutten[nr][1]) - DICHT) / VUL, 0.0, 1.0)
+	return lerpf(PEIL[water_aan(nr, 1 - naar)], PEIL[water_aan(nr, naar)], smoothstep(0.0, 1.0, k))
+
+
+## Waterstand op (x, z): daar ligt een boot op.
+func peil(x: float, z: float, t: float) -> float:
+	var g := gebied(x, z)
+	return PEIL[g] if g < KOLK else kolk_peil(g - KOLK, t)
+
+
+## s tot de deuren open zijn; 0 = er wordt niet geschut.
+func bezig(nr: int, t: float) -> float:
+	return maxf(0.0, float(schutten[nr][1]) + SCHUT - t)
+
+
+## De sluis waar je vanaf p de knop van kunt bedienen, of -1.
+static func knop_bij(p: Vector2) -> int:
+	if p.x < BRUG_OOST + KNOP:
+		for s: Dictionary in sluizen:
+			if Geometry2D.get_closest_point_to_segment(p, s["a"], s["b"]).distance_to(p) < KNOP:
+				return s["nr"]
+	return -1
+
+
+## Iemand op p drukt op de knop; boten = de plekken van alle boten. Geeft "" als het schutten begint (vanaf tijd t), anders waarom niet.
+func schut(p: Vector2, t: float, boten: Array) -> String:
+	var nr := knop_bij(p)
+	if nr < 0:
+		return "Vaar of loop eerst naar de sluis."
+	if bezig(nr, t) > 0.0:
+		return "De sluis is al bezig."
+	var s: Dictionary = sluizen[nr]
+	var kant: int = schutten[nr][0]
+	var d: Vector2 = s["a"] if kant == 0 else s["b"]
+	for b: Vector2 in boten:
+		if absf((b - d).dot(s["r"])) < 3.2 and absf((b - d).dot(s["q"])) < float(s["half"]) + 0.5:
+			return "Er ligt een boot tussen de deuren. Vaar eerst door."
+	schutten[nr] = [1 - kant, t]
+	return ""
+
+
+func zet_schutten(s: Variant) -> void:
+	if s is Array and s.size() == 2:
+		for nr in 2:
+			if s[nr] is Array and s[nr].size() == 2 and s[nr][0] in [0, 1] and s[nr][1] is float and is_finite(s[nr][1]):
+				schutten[nr] = [int(s[nr][0]), float(s[nr][1])]
 
 
 ## De twee deurbladen als [[scharnier, uiteinde], ...]. Dicht staan ze in een V met de punt naar het hoge water, open liggen ze
@@ -249,7 +371,7 @@ static func wachttijd(s: Dictionary, kant: int, t: float) -> float:
 static func deurbladen(s: Dictionary, kant: int, open: float) -> Array:
 	var p: Vector2 = s["a"] if kant == 0 else s["b"]
 	var q: Vector2 = s["q"]
-	var hoog: Vector2 = -s["r"] if int(s["nr"]) == 0 else s["r"]
+	var hoog: Vector2 = s["r"] * _hoog_zijde(s)
 	var half: float = s["half"]
 	var uit := []
 	for zij: float in [-1.0, 1.0]:
@@ -260,7 +382,7 @@ static func deurbladen(s: Dictionary, kant: int, open: float) -> Array:
 
 
 ## Botsvormen van de deuren in de buurt van (x, z).
-static func deuren_bij(x: float, z: float, t: float) -> Array:
+func deuren_bij(x: float, z: float, t: float) -> Array:
 	var p := Vector2(x, z)
 	var uit: Array = []
 	for s: Dictionary in sluizen:
@@ -268,7 +390,7 @@ static func deuren_bij(x: float, z: float, t: float) -> Array:
 			var d: Vector2 = s["a"] if kant == 0 else s["b"]
 			if d.distance_squared_to(p) > 400.0:
 				continue
-			var open := deur_open(s, kant, t)
+			var open := deur_open(s["nr"], kant, t)
 			if open > 0.97 or absf((p - d).dot(s["r"])) < DEUR_VRIJ and absf((p - d).dot(s["q"])) < float(s["half"]):
 				continue
 			for blad: Array in deurbladen(s, kant, open):
@@ -283,7 +405,7 @@ static func sluis_bij(x: float, z: float) -> bool:
 	return false
 
 
-## Vaste botsvormen voor Havens: pijlers, steigers, drijflijnen en de muren van de sluizen. [capsule, begaanbaar]
+## Vaste vormen voor Havens: pijlers, steigers, drijflijnen, muren en kades van de sluizen. [capsule, begaanbaar, bots je ertegen (ja)]
 static func vast() -> Array:
 	var uit: Array = []
 	if not klaar():
@@ -291,13 +413,15 @@ static func vast() -> Array:
 	for c: Array in route["pijlers"]:
 		uit.append([{"a": Vector2(c[0], c[1]), "b": Vector2(c[2], c[3]), "r": float(c[4]) * 0.5, "mat": "steen"}, false])
 	for c: Array in route["steigers"]:
-		uit.append([{"a": Vector2(c[0], c[1]), "b": Vector2(c[2], c[3]), "r": float(c[4]) * 0.5, "h": float(c[5])}, true])
+		uit.append([{"a": Vector2(c[0], c[1]), "b": Vector2(c[2], c[3]), "r": float(c[4]) * 0.5, "h": float(c[5]) + peil_vast(c[0], c[1])}, true])
 	for l: Array in route["balken"]:
 		uit.append([{"a": _v(l[0]), "b": _v(l[1]), "r": 0.2, "mat": "hout"}, false])
 	for s: Dictionary in sluizen:
 		for zij: float in [-1.0, 1.0]:
 			var m: Vector2 = s["q"] * zij * (float(s["half"]) + 0.3)
-			uit.append([{"a": s["a"] - s["r"] * 4.0 + m, "b": s["b"] + s["r"] * 4.0 + m, "r": 0.3, "mat": "steen"}, false])
+			var eind := 4.0 if int(s["nr"]) > 0 else SluisBouw.TOT      # bij de plas lopen de muren door onder de Langepadbrug
+			uit.append([{"a": s["a"] - s["r"] * 4.0 + m, "b": s["b"] + s["r"] * eind + m, "r": 0.3, "mat": "steen"}, false])
+	uit.append_array(SluisBouw.vast())
 	return uit
 
 
@@ -363,7 +487,7 @@ func reken_golven(lake: LakeData, u10: float, bereik: Vector2, wind_from: float)
 		while d < 0.0 and f < 1500.0:
 			f += maxf(-d, 1.0)
 			d = lake.land_sdf(x + fx * f, z + fz * f)
-		var g := GolfVeld.golfgroei(u10, f, GolfVeld.DUUR_UUR, maxf(-lake.ground_h(x, z, minf(lake.land_sdf(x, z), -0.01)), 0.3))
+		var g := GolfVeld.golfgroei(u10, f, GolfVeld.DUUR_UUR, maxf(-LakeData.bodem(minf(lake.land_sdf(x, z), -0.01)), 0.3))
 		var k := (int(cellen[c * 4 + 1]) * _gn.x + int(cellen[c * 4])) * 4
 		_amp[k + 2] = g.x
 		_amp[k + 3] = clampf(g.y, bereik.x, bereik.y)      # de frequenties horen bij de plas

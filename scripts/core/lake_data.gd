@@ -225,7 +225,7 @@ func update_golfgroei(u10: float, wind_from: float) -> Vector2:
 					f += maxf(-d, 1.0)
 					d = land_sdf(x + up.x * f, z + up.y * f)
 			strijk_grid[c] = f
-			var diepte := maxf(-ground_h(x, z, s0), 0.3)
+			var diepte := maxf(-bodem(s0) if s0 < 0.0 else 0.0, 0.3)
 			var g := GolfVeld.golfgroei(u10, f, GolfVeld.DUUR_UUR, diepte) if s0 < 0.0 else Vector2.ZERO
 			hs_grid[c] = g.x
 			tp_grid[c] = g.y
@@ -299,9 +299,24 @@ func shelter_at(x: float, z: float) -> float:
 	return amp_at(x, z, 1)
 
 
+## Bodem onder het water, m ten opzichte van dat water.
+static func bodem(s: float) -> float:
+	return maxf(-2.6, 0.12 + s * 0.11)
+
+
+## Waterstand (m boven de plas): 0, behalve in de sluizen en op het water daarachter (Vaarroute).
+func peil(x: float, z: float, t: float) -> float:
+	return route.peil(x, z, t) if route != null and x < Vaarroute.BRUG_OOST else 0.0
+
+
+## Hoogte van het wateroppervlak in de wereld, met golven. (EnvState.water_height is alleen de golf.)
+func water_y(env: EnvState, x: float, z: float, t: float) -> float:
+	return env.water_height(x, z, t) + peil(x, z, t)
+
+
 func ground_h(x: float, z: float, s: float) -> float:
 	if s < 0.0:
-		return maxf(-2.6, 0.12 + s * 0.11)
+		return bodem(s) + (Vaarroute.peil_vast(x, z) if route != null else 0.0)
 	if OmgevingData.klaar():
 		return OmgevingData.hoogte(x, z)      # echte hoogte van het land (AHN)
 	var extra := 0.0

@@ -451,6 +451,7 @@ func _net_beeld(dt: float) -> void:
 		main.net_spel._ververs_lijst()
 	if not driving:
 		NetProtocol.zet_thor(ship, s)
+		ship.pos.y = main.lake.peil(ship.pos.x, ship.pos.z, main.env.sim_time)
 		ship.lever = s["lever"]
 		ship.running = bool(s["motor"])
 		ship.gear = 0 if absf(ship.lever) < ThorPhysics.NEUTRAL else int(signf(ship.lever))
@@ -501,7 +502,7 @@ func _naast_kant() -> bool:
 			var q := pt + pt.normalized() * uit
 			var p := ship.pos + ship.forward() * q.x + ship.starboard() * q.y
 			var su: Dictionary = main.walker.wal_op(p.x, p.z)
-			if not bool(su["water"]) and float(su["h"]) > 0.02:
+			if main.walker.droog(su, ship.pos):
 				return true
 	return false
 
@@ -543,7 +544,7 @@ func physics(dt: float) -> void:
 		ship.u = 0.0; ship.v = 0.0; ship.r = 0.0
 		ship.lever = 0.0 if absf(hef) > ThorPhysics.NEUTRAL else hef
 		ship.step(main.env, null, dt)
-		ship.pos = p
+		ship.pos = Vector3(p.x, main.lake.peil(p.x, p.z, main.env.sim_time), p.z)
 		ship.yaw = y
 		ship.u = 0.0; ship.v = 0.0; ship.r = 0.0; ship.speed = 0.0
 		ship.lever = hef

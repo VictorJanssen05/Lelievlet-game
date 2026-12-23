@@ -45,6 +45,7 @@ func _initialize() -> void:
 	var t1 := Time.get_ticks_msec()
 	o.bouw_gebouwen()
 	_ok(o.panden > 3000 and o.has_node("KleineWerken"), "%d gebouwen en de kleine werken staan er (%d ms)" % [o.panden, Time.get_ticks_msec() - t1])
+	_iconen(o)
 	_steigers(lake)
 	print("DONE fouten=", fouten)
 	quit(1 if fouten else 0)
@@ -88,3 +89,29 @@ func _steigers(lake: LakeData) -> void:
 			break
 	_ok(dek == lijst.size(), "op alle %d steigerstroken kun je lopen" % lijst.size())
 	_ok(getest >= 3 and geraakt == getest, "de vlet botst tegen de steigers en vaart er niet doorheen (%d van %d)" % [geraakt, getest])
+
+
+## De Rotterdamse herkenningspunten staan op hun echte plek en hoogte (hoogte boven het water van de plas), en niet dubbel.
+func _iconen(o: Omgeving) -> void:
+	var ic: Node = o.get_node("Iconen")
+	for p: Array in [["Erasmusbrug", Vector2(-1944, 2971), 139.0], ["Willemsbrug", Vector2(-1363, 2058), 65.0], ["DeHef", Vector2(-1166, 2472), 69.0],
+			["Euromast", Vector2(-3393, 3322), 185.0], ["Maastoren", Vector2(-1544, 2973), 171.0]]:
+		var mi: MeshInstance3D = ic.get_node(p[0])
+		var b := mi.transform * mi.get_aabb()
+		var vlak := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
+		_ok(vlak.has_point(p[1]) and absf(b.end.y - p[2] - 2.4) < 1.0, "%s op zijn plek, top %.0f m boven het water" % [p[0], b.end.y])
+	var dubbel := 0
+	var rood := 0
+	for t: Dictionary in OmgevingData.lees("gebouwen.bin")["delen"]:
+		if int(t["ver"]) == 0:
+			continue
+		Iconen.verf(t)
+		var pos: PackedFloat32Array = t["pos"]
+		var k0: PackedByteArray = t["k0"]
+		for i in pos.size() / 3:
+			var plek := Vector2(pos[i * 3] + float(t["x"]), pos[i * 3 + 2] + float(t["z"]))
+			if pos[i * 3 + 1] > 60.0 and (plek.distance_to(Vector2(-3393, 3322)) < 20.0 or plek.distance_to(Vector2(-1544, 2973)) < 20.0):
+				dubbel += 1
+			rood += 1 if k0[i * 4] == 146 and k0[i * 4 + 1] == 46 else 0
+	_ok(dubbel == 0, "de grove blokken van Euromast en Maastoren zijn weg")
+	_ok(rood > 50, "de Red Apple is rood")

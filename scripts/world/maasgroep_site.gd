@@ -107,6 +107,8 @@ func _init(lake: LakeData) -> void:
 		origin = Vector2(float(st["sx"]), float(st["sz"]))
 		u = Vector2(-float(st["gx"]), -float(st["gz"])).normalized()
 		v = Vector2(-u.y, u.x)
+	if lake != null:
+		havens.route = lake.route
 	_layout()
 
 
@@ -347,7 +349,7 @@ func shed_motor_local() -> Vector2:   # (a, d)
 	return Vector2(float(SHED["a0"]) + 3.6, float(SHED["door_d"]) - 3.0)
 
 
-## Waar de RIB te water gaat als je de Mariner van de bok pakt: in het insteekhaventje,
+## Waar de RIB te water gaat als je de motor van de bok pakt: in het insteekhaventje,
 ## vlak langs de zuidkant, met de kop naar buiten. -> {"p": wereld-xz, "hdg": kompaskoers}
 func rib_launch() -> Dictionary:
 	var p := to_world(float(INLET[1]) - 1.2, -4.2)

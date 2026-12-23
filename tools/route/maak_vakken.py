@@ -361,8 +361,11 @@ def bomen(vak, x0, z0, dtm, dsm, soort):
     return np.round(pos, 1), np.column_stack([s, np.clip(af, 0, 255), rnd.integers(0, 256, len(a)), rnd.integers(0, 256, len(a))]).astype('u1')
 
 
-def netjes(d):
-    """Afronden scheelt de helft van het bestand."""
+def netjes(d, mx, mz):
+    """Van het water ter plekke naar het water van de plas. Afronden scheelt de helft van het bestand."""
+    d['pos'] = d['pos'].copy()
+    q = d['pos'].reshape(-1, 3)
+    q[:, 1] += G.hoog(q[:, 0] + mx, q[:, 2] + mz)
     for k, st in (('pos', 100), ('nor', 100), ('uv', 50), ('uv2', 20)):
         d[k] = (np.round(d[k] * st) / st).astype('<f4')
     return d
@@ -396,7 +399,7 @@ def vak(v):
         kade = np.where(s < 1.5, -1.0, np.maximum(h, 0.4))
         zacht = np.where((dh <= np.abs(s) + 0.6) & (s < 5.0), kade, zacht)
     hoogte = np.where(s < 0, np.maximum(-2.6, 0.12 + s * 0.11), zacht)
-    # vakken aan de rand van het water houden een sloot onder het gras
+    hoogte = hoogte + G.hoog(x.ravel(), z.ravel()).reshape(x.shape)
     foto = np.asarray(G.foto(x0, z0, x0 + VAK, z0 + VAK), np.float32)
     g, mooi, n_p = gebouwen(v, foto, x0, z0, land)
     mx, mz = x0 + VAK / 2, z0 + VAK / 2
@@ -408,16 +411,19 @@ def vak(v):
     plek.PEIL_NAP = -1.0
     for bk in b.vak.values():
         if bk.n:
-            delen.append(dict(netjes(bk.deel(mx, mz, 0)), deel='vast'))
+            delen.append(dict(netjes(bk.deel(mx, mz, 0), mx, mz), deel='vast'))
     if g.n:
         # Bak.deel rekent niets meer om: de hoogtes zijn per pand al boven het water ter plekke
-        delen.append(dict(netjes(g.deel(mx, mz, 0)), deel='panden'))
+        delen.append(dict(netjes(g.deel(mx, mz, 0), mx, mz), deel='panden'))
     for (a, c), w in mooi.vak.items():
-        delen.append(dict(deel='sier', x=(a + 0.5) * S.VAK, z=(c + 0.5) * S.VAK, raam=np.round(np.array(w['raam'], '<f4').reshape(-1, 9), 2).astype('<f4'),
-                          balk=np.round(np.array(w['balk'], '<f4').reshape(-1, 9), 2).astype('<f4')))
+        raam, balk = (np.array(w[k], '<f4').reshape(-1, 9) for k in ('raam', 'balk'))
+        for q, o in ((raam, 0), (balk, 0), (balk, 3)):
+            if len(q):
+                q[:, o + 1] += G.hoog(q[:, o], q[:, o + 2])
+        delen.append(dict(deel='sier', x=(a + 0.5) * S.VAK, z=(c + 0.5) * S.VAK, raam=np.round(raam, 2).astype('<f4'), balk=np.round(balk, 2).astype('<f4')))
     pos, k = bomen(v, x0, z0, dtm, dsm, soort)
     if len(pos):
-        pos[:, 1] = land(pos[:, 0], pos[:, 2])
+        pos[:, 1] = land(pos[:, 0], pos[:, 2]) + G.hoog(pos[:, 0], pos[:, 2])
         delen.append(dict(deel='bomen', pos=pos, k=k))
     n = pak.schrijf(os.path.join(UIT, 'vak_%d_%d.bin' % (i, j)), dict(bron='3D BAG (3dbag.nl), CC BY 4.0; AHN en BGT (CC0); luchtfoto Beeldmateriaal Nederland, CC BY 4.0', panden=n_p), delen)
     return i, j, n, n_p, len(pos), g.n, sum(len(w['raam']) for w in mooi.vak.values())

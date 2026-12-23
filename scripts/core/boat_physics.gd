@@ -818,6 +818,16 @@ func get_world_velocity() -> Vector3:
 
 
 func step(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictionary:
+	if lake == null or lake.route == null or pos.x > Vaarroute.BRUG_OOST:
+		return _stap(input, env, lake, dt)
+	# voorbij de sluis staat het water hoger: hieronder rekent alles met het water op 0
+	pos.y -= lake.peil(pos.x, pos.z, env.sim_time)
+	var uit := _stap(input, env, lake, dt)
+	pos.y += lake.peil(pos.x, pos.z, env.sim_time + dt)
+	return uit
+
+
+func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dictionary:
 	var t := env.sim_time
 	var fwd := get_forward_xz()
 	var stbd := get_right_xz()
