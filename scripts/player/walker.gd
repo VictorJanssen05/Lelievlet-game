@@ -447,7 +447,7 @@ func update(dt: float) -> void:
 	if mag > 0.05:
 		var want := atan2(dir.x, -dir.y)
 		af = atan2(sin(want - hdg), cos(want - hdg))
-		vt *= lerpf(1.0, 0.25, smoothstep(0.9, 2.4, absf(af)))      # omkeren doe je bijna op de plaats
+		vt *= lerpf(1.0, 0.12, smoothstep(0.3, 1.5, absf(af)))      # een scherpe bocht maak je bijna op de plaats, ook op een smal dek
 	_draai = move_toward(_draai, clampf(af * 8.0, -DRAAI_V, DRAAI_V), dt * DRAAI_A)
 	hdg += _draai * dt
 	speed += (vt - speed) * minf(1.0, dt * (6.0 if vt > speed else 9.0))
