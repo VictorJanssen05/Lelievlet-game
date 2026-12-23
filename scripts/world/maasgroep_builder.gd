@@ -109,7 +109,7 @@ func _build_jetties() -> void:
 
 # ================================================================ gebouwen
 ## Groene loods (Maasgroep 18): lang en laag, hol, met een schuifdeur aan de noordkant.
-## Binnen: betonvloer, lamp, werkbank, rekken met zwemvesten en de Mariner op een motorbok.
+## Binnen: betonvloer, lamp, werkbank, rekken met zwemvesten en de RIB-motor op een motorbok.
 var shed_door: Node3D
 var motor_stand: Node3D
 var _door_open_t := 0.0
@@ -154,7 +154,7 @@ func _build_green_shed() -> void:
 	for k in 4:
 		var p := _box(Vector3(0.06, 2.2, 0.16), d0 + 0.5, H + 1.15, a0 + 1.2 + float(k) * 0.35, wood)
 		p.rotation.x = 0.12
-	# Motorbok met de Mariner
+	# Motorbok met de RIB-motor
 	var mp := site.shed_motor_local()
 	motor_stand = Node3D.new()
 	motor_stand.name = "Motorbok"
@@ -170,10 +170,10 @@ func _build_green_shed() -> void:
 	_box(Vector3(0.05, 0.32, 0.42), 0.0, 1.1, 0.0, _mat("stand_wood", Color(0.62, 0.48, 0.30), 0.85), 0.0, motor_stand)
 	for k in 2:
 		_cyl(0.06, 0.08, 0.25, 0.04, -0.32 + float(k) * 0.64, _m_black(), motor_stand).rotation.x = PI * 0.5
-	# De motor hangt met zijn spiegelklem over de plank (klem in het model op x = -1.0, y = 0.28)
+	# De motor hangt met zijn spiegelklem over de plank (achterkant van de spiegel op x = -0.975, bovenkant plank = 1.26)
 	var motor := RibBuilder.new().build_motor_only()
-	motor.position = Vector3(1.0 - 0.03, 1.1 - 0.28, 0.0)
-	motor.name = "MarinerMotor"
+	motor.position = Vector3(0.95, 1.26 - RibBuilder.SPIEGEL_Y, 0.0)
+	motor.name = "RibMotor"
 	motor_stand.add_child(motor)
 	var tank := _box(Vector3(0.45, 0.28, 0.32), 0.7, 0.14, 0.55, _mat("rib_tank", Color(0.78, 0.08, 0.06), 0.5), 0.0, motor_stand)
 	tank.name = "Tank"

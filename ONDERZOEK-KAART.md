@@ -20,6 +20,8 @@
 | Hoge gebouwen tot 7 km (skyline) | **3D BAG** LoD1.3 via WFS ([3dbag.nl](https://3dbag.nl), `BAG3D:lod13`) | CC BY 4.0 |
 | Echte omgeving (`tools/omgeving` → `data/omgeving`): vormen en daken van de gebouwen, bouwjaar | **3D BAG** LoD2.2 en LoD1.3 ([3dbag.nl](https://3dbag.nl)), © 3DBAG door tudelft3d en 3DGI | CC BY 4.0 |
 | Hoogte van de grond, boomhoogtes, bruggen | **AHN** DTM en DSM 0,5 m via PDOK | CC0 |
+| Nieuwe Maas en havens onder de skyline (`tools/omgeving/maak_maas.py` → `data/omgeving/maas.json`) | **BRT TOP10NL** via PDOK, Kadaster | CC BY 4.0 |
+| Vorm van Erasmusbrug, Willemsbrug, De Hef en Euromast (`scripts/world/omgeving/iconen.gd`) | opgemeten uit **AHN** DSM en **Luchtfoto** via PDOK | CC0 / CC BY 4.0 |
 | Wegen, stoepen, paden, gras, bomen, steigers, hekken, beschoeiing, lantaarns | **BGT** via PDOK | CC0 |
 | Kleur van de grond in de verte en van de daken | **Luchtfoto** via PDOK, © Beeldmateriaal Nederland | CC BY 4.0 |
 | Baksteen, dakpannen, klinkers, gras en andere oppervlakken | **Poly Haven** ([polyhaven.com](https://polyhaven.com)) | CC0 |
