@@ -32,7 +32,10 @@ const ZONES := [
 	{"van": 45.0, "tot": DIEP, "dicht": 1.2, "laag": 17.0, "hoog": 26.0, "soorten": ["eik", "beuk", "linde", "berk"]},
 ]
 
-var mat: ShaderMaterial = null
+## Een vak hoort bij de eerste ring waar het binnen valt (m tot de camera), zie BosVolgorde.
+const RINGEN: Array[float] = [150.0, 300.0, 500.0, 800.0, INF]
+
+var mats: Array[ShaderMaterial] = []     # per ring een, verder gelijk
 ## Voor BosDichtbij: per vak [plek, soort, schaal, breedte, draaiing (0..1), kleur]
 var bomen := {}
 
@@ -46,35 +49,72 @@ static func opties(soort: String) -> Dictionary:
 ## Zet het hele bos neer.
 ## vrij = [[Vector2 van, Vector2 tot, straal], ...]: hier geen bomen, zoals tussen een molen en het water.
 func zet(ouder: Node3D, lake: LakeData, site: MaasgroepSite, vrij: Array, materiaal: ShaderMaterial) -> void:
-	mat = materiaal
-	mat.set_shader_parameter("t_kleur", load(MAP + "kleur.webp"))
-	mat.set_shader_parameter("t_vorm", load(MAP + "vorm.webp"))
-	mat.set_shader_parameter("u_hoeken", HOEKEN)
+	var maten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAP + "maten.json"))
+	var rand := PackedVector2Array()
+	for soort: String in SOORTEN:
+		var r: Array = maten[soort]["rand"]
+		for h in 8:
+			rand.append(Vector2(r[h * 2], r[h * 2 + 1]))
+	materiaal.set_shader_parameter("t_kleur", load(MAP + "kleur.webp"))
+	materiaal.set_shader_parameter("t_vorm", load(MAP + "vorm.webp"))
+	materiaal.set_shader_parameter("u_hoeken", HOEKEN)
+	materiaal.set_shader_parameter("u_rand", rand)
+	for i in RINGEN.size():
+		var m: ShaderMaterial = materiaal if i == 0 else materiaal.duplicate()
+		m.render_priority = 1 + i      # dichtbij eerst; alles wat geen bos is (0) gaat daar nog voor
+		mats.append(m)
 	var vakken := _echte_plekken(lake, site) if OmgevingData.klaar() else _plekken(lake, site, vrij)
-	var kaart := QuadMesh.new()
-	kaart.material = mat
+	var kaart := _kaart()
+	var volgorde := BosVolgorde.new(mats)
 	for k: Vector2i in vakken:
 		var lijst: Array = vakken[k]
+		var getallen := PackedFloat32Array()
+		getallen.resize(lijst.size() * BosVolgorde.PER_BOOM)
+		bomen[k] = []
+		for i in lijst.size():
+			var x: Transform3D = lijst[i][0]
+			var kl: Color = lijst[i][1]
+			var e: Color = lijst[i][2]
+			var j := i * BosVolgorde.PER_BOOM
+			getallen[j] = x.basis.x.x; getallen[j + 3] = x.origin.x
+			getallen[j + 5] = x.basis.y.y; getallen[j + 7] = x.origin.y
+			getallen[j + 10] = x.basis.z.z; getallen[j + 11] = x.origin.z
+			getallen[j + 12] = kl.r; getallen[j + 13] = kl.g; getallen[j + 14] = kl.b; getallen[j + 15] = kl.a
+			getallen[j + 16] = e.r; getallen[j + 17] = e.g; getallen[j + 18] = e.b; getallen[j + 19] = e.a
+			bomen[k].append(lijst[i][3])
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.use_custom_data = true
 		mm.mesh = kaart
 		mm.instance_count = lijst.size()
-		bomen[k] = []
-		for i in lijst.size():
-			mm.set_instance_transform(i, lijst[i][0])
-			mm.set_instance_color(i, lijst[i][1])
-			mm.set_instance_custom_data(i, lijst[i][2])
-			bomen[k].append(lijst[i][3])
+		mm.buffer = getallen
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "Bos"
 		mi.multimesh = mm
+		mi.material_override = mats[-1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		# de kaartjes draaien pas in de shader, dus Godot kan de grootte niet zelf weten
 		mi.custom_aabb = AABB(Vector3(k.x * VAK - 20.0, -3.0, k.y * VAK - 20.0), Vector3(VAK + 40.0, 45.0, VAK + 40.0))
 		ouder.add_child(mi, true)
+		volgorde.erbij(mi, Vector2(k) * VAK, getallen)
+	ouder.add_child(volgorde)
+
+
+## Achthoek; de shader zet de hoekpunten strak om de boom (u_rand). De punten hier tellen alleen als nummer.
+static func _kaart() -> ArrayMesh:
+	var punten := PackedVector3Array()
+	for h in 8:
+		var p := Vector2.from_angle(TAU * h / 8.0) * 0.5
+		punten.append(Vector3(p.x, 0.5 - p.y, 0.0))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = punten
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3, 0, 3, 4, 4, 5, 6, 4, 6, 7, 4, 7, 0])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
 
 
 func aantal() -> int:

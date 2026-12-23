@@ -60,6 +60,15 @@
 - **Bestanden:** `scripts/ui/laadscherm.gd`, `assets/laadfilm.ogv`, `tools/laadfilm/` (nieuw), `shaders/omgeving/grond.gdshader`, `tests/test_opstarten.gd`.
 - **Getest:** `test_opstarten` (was op `main` rood sinds Mijn Vlet: de test heeft nu eerst een vlet), `test_menu`, `test_sail` 43/43, `test_omgeving`. Laadscherm bekeken op 16:9 en 4:3, zonder videokaart. **Niet getest:** op een echte videokaart en in de geëxporteerde versie.
 - **Let op voor teamgenoten:** de film verandert niet vanzelf mee. Na een grafische update opnieuw maken, zie `CLAUDE.md` (afsluitroutine) en `tools/laadfilm/LEESMIJ.md`. In de film staat de mist uit, zodat je de skyline goed ziet. Bij een lange bouwstap zonder `Laadscherm.adem()` staat ook de video even stil.
+### 2026-12-23 — Rotterdamse iconen in de skyline: Erasmusbrug, Willemsbrug, De Hef, Euromast en de Kop van Zuid (Victor, met Claude)
+- **Nieuw in de verte:** Erasmusbrug (geknikte pyloon en 32 tuien), Willemsbrug (rood), De Hef, Euromast en Maastoren, met de Nieuwe Maas eronder. Plek, hoogte en vorm zijn opgemeten uit de hoogtekaart (AHN) en de luchtfoto van PDOK. 's Avonds staan de bruggen en de Euromast in de schijnwerpers.
+- **Echte kleuren** voor gebouwen die er al stonden maar allemaal blauwgrijs waren: De Rotterdam, New Orleans, Montevideo (met de M op het dak), World Port Center, Toren op Zuid, Zalmhaven, Red Apple, Willemswerf, Hoge Heren, Delftse Poort en WTC. De kleuren zijn op kennis gekozen, niet gemeten.
+- **Wat je vanaf de plas ziet** (berekend met bomen en huizen tot 2 km; hoogbouw verder weg telt niet mee): top Erasmusbrug vanaf 76% van de plas, top Euromast 76%, Maastoren 86%, De Hef 36%, Willemsbrug ongeveer 25%. Hotel New York zie je nergens. Bij een gewone kijkhoek zijn ze klein, net als in het echt.
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** nieuw `scripts/world/omgeving/iconen.gd`, `shaders/omgeving/icoon.gdshader`, `shaders/omgeving/tui.gdshader`, `data/omgeving/maas.json`, `tools/omgeving/maak_maas.py`; gewijzigd `scripts/world/omgeving/omgeving.gd`, `scripts/render/daylight.gd`, `tests/test_omgeving.gd`, `ONDERZOEK-KAART.md`. `gebouwen.bin` is niet veranderd.
+- **Getest (headless):** groen: `test_omgeving` (ook: elk icoon op zijn plek en hoogte, en niet dubbel), `test_sail`, `test_beeld`, `test_menu`, `test_havens`. Beelden bekeken overdag, golden hour en 's nachts. **Niet getest:** framerate op een echte videokaart (het bijkleuren en bouwen kost samen ongeveer 30 ms laadtijd).
+- **Aandachtspunt:** wit staal krijgt overdag van ver een beetje eigen licht, anders valt het weg tegen de lucht. De laadschermvideo moet opnieuw worden opgenomen; dat gebeurt in PR 64.
+
 ### 2026-12-23 — Avontuur, Thor en RIB gaan met "terug" weer naar hun box (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** *Bugfix* (buiten de WP's)
@@ -74,6 +83,18 @@
 - **Let op voor teamgenoten:** de server in het clubhuis moet deze versie ook hebben voor de Avontuur en de RIB. `NetProtocol.VERSIE` is niet veranderd.
 
 ---
+### 2026-12-23 — Vlotter beeld als je naar het bos kijkt (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (klacht: van 70 naar 40 fps bij het bos)
+- **Oorzaak:** de 56.000 fotobomen werden in willekeurige volgorde over elkaar heen getekend. De videokaart rekende dus ook aan alle rijen bomen die je niet ziet, en vlak bij de oever aan schermgrote kaartjes op plekken waar al een volledige boom staat.
+- **Wat is er veranderd:**
+  - Het bos wordt van dichtbij naar ver getekend (nieuw: `BosVolgorde`); wat achter een andere boom zit valt meteen af.
+  - Het kaartje van een boom is een achthoek strak om de foto in plaats van een vierkant met lege hoeken (`rand` in `assets/bos/maten.json`, gemaakt door `tools/foto_bomen.gd`).
+  - Kaartjes op de plek van een volledige boom worden niet meer getekend, en per boom wordt meestal één foto opgezocht in plaats van twee.
+- **Bestanden:** nieuw `scripts/world/terrein/bos_volgorde.gd`, `tests/test_bos.gd` (ook in `tests/bouw.txt`); gewijzigd `scripts/world/terrein/{bos,bos_dichtbij}.gd`, `scripts/world/world_builder.gd`, `shaders/terrein/boomkaart.gdshader`, `assets/bos/maten.json`, `tools/foto_bomen.gd`.
+- **Gemeten (softwarerenderer, Hoog, alleen grond en bos):** extra tijd voor de fotobomen op 150 m 165 → 61 ms, op 40 m 212 → 97 ms, tussen de bomen 440 → 129 ms. Dit zijn verhoudingen, geen echte beeldtijden. Sorteren kost de processor hooguit ongeveer 0,8 ms in een beeld, en alleen als je je verplaatst.
+- **Getest:** beelden voor en na vergeleken op 150 en 40 m: gemiddeld minder dan 1 van 255 verschil. Groen: `test_bos`, `test_sail`, `test_omgeving`, `test_beeld`, `test_menu`, `test_instellingen`, `test_havens`, `test_vloot`. **Niet getest:** fps op een echte videokaart.
+- **Let op voor teamgenoten:** `Bos.mat` heet nu `Bos.mats` (een materiaal per afstandsring); zet een shaderwaarde op allemaal. De laadfilm hoeft hiervoor niet opnieuw: het bos ziet er hetzelfde uit.
 
 ### 2026-12-23 — Zwarte balken op het water weg, en geen mist meer voor de skyline (Victor, met Claude)
 - **Zwarte balken:** de grond ligt in tegels van 200 m met een opstaande rand (rok) eronder. De spiegelcamera van het water kijkt van onderaf en zag die randen op de bodem van de plas. In de spiegeling doen ze nu niet mee. Dezelfde regel zit in PR 64 (dronevideo).
