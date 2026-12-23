@@ -66,6 +66,17 @@
 - **Getest:** headless tests, en beelden van acht plekken naast de vorige versie. Op Hoog 15% minder tot ongeveer 10% meer driehoeken dan eerst. **Niet getest:** de fps op een echte videokaart. `test_actiewiel` geeft in de cloud één fout ("de camera draait niet mee"), ook zonder deze wijziging.
 - **Let op voor teamgenoten:** wat waar groeit pas je aan in `VAKKEN` in `tools/omgeving/maak_oever.py`, niet in de png. De waterlelies zijn een eigen keuze, want op de voorjaarsfoto zijn ze niet te zien. Botsen en luwte zijn niet veranderd. De vaarroute ten westen van de plas heeft dit oevergroen nog niet.
 
+### 2026-12-23 — Turbo voor de RIB: 100 pk (ontwikkeloptie)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (ontwikkeloptie)
+- **Wat is er veranderd:**
+  - Nieuwe instelling *Turbo voor de RIB (100 pk)* onder Esc > Instellingen > Scherm en hulp. Hij staat standaard uit en is alleen te zien als de Ontwikkelmodus aanstaat.
+  - Met turbo vaart de RIB ongeveer 130 km/u. Met 100 pk zou deze boot in het echt meteen achterover slaan, dus de turbo houdt hem kunstmatig recht. Wheelies en doorslaan van de schroef zijn er dan niet.
+  - Werkt alleen als je in je eentje vaart. Bij samen zeilen rekent de server en blijft het de gewone motor.
+- **Gewijzigde bestanden:** `scripts/physics/rib_physics.gd`, `scripts/gameplay/tender_mode.gd`, `scripts/main.gd` (camera blijft bij), `scripts/core/voorkeuren.gd`, `scripts/ui/instellingen_ui.gd`, `tests/test_rib.gd`, `tests/test_tender.gd`, `tests/test_instellingen.gd`.
+- **Getest:** `test_rib`, `test_rib_golven`, `test_tender` en `test_instellingen` groen. Met een stuurautomaat de Boezem en de Schie afgevaren op topsnelheid (zonder de sluizen zelf), en de oevers laden daarbij op tijd. Nog niet op een echte computer gevaren.
+- **Let op voor teamgenoten:** de gewone motor van 25 pk is niet veranderd.
+
 ### 2026-12-23 — Menu's duidelijk voor kinderen, met grote knoppen en plaatjes (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (hoofdmenu, instellingen, controller)

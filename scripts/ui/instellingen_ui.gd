@@ -135,7 +135,20 @@ func _kop(t: String) -> void:
 
 func _voorkeuren(groep: String) -> void:
 	for s in Voorkeuren.in_groep(groep):
-		_lijst.add_child(InstelRegels.regel(Voorkeuren.LIJST[s], Voorkeuren.wil.bind(s), func(w: Variant) -> void: Voorkeuren.zet(s, w)))
+		var r := InstelRegels.regel(Voorkeuren.LIJST[s], Voorkeuren.wil.bind(s), func(w: Variant) -> void:
+			Voorkeuren.zet(s, w)
+			_toon_afhankelijk())
+		r.set_meta("alleen_bij", Voorkeuren.LIJST[s].get("alleen_bij", ""))
+		_lijst.add_child(r)
+	_toon_afhankelijk()
+
+
+## Regels die pas zin hebben als een andere instelling aanstaat.
+func _toon_afhankelijk() -> void:
+	for r: Control in _lijst.get_children():
+		var bij: String = r.get_meta("alleen_bij", "")
+		if bij != "":
+			r.visible = bool(Voorkeuren.wil(bij))
 
 
 ## Alleen vanuit het hoofdmenu: zelf een spel openzetten of een adres intypen. Kinderen hebben dat niet nodig.
