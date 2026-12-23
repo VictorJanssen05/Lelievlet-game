@@ -505,7 +505,10 @@ func vraag_baldur(aan: bool) -> void:
 
 
 func stuur_baldur(s: Dictionary) -> void:
-	var b := PackedByteArray([NetProtocol.BALDUR])
+	var b := PackedByteArray()
+	b.resize(5)
+	b.encode_u8(0, NetProtocol.BALDUR)
+	b.encode_u32(1, tik)      # onze klok loopt voor op de server; die rekent de stand terug naar zijn eigen tijd
 	b.append_array(NetProtocol.pak_baldur(s))
 	_stuur(b, false)
 

@@ -50,6 +50,7 @@ var baldur := BaldurPhysics.new()
 var baldur_vast := true
 var baldur_man := 0
 var _baldur_tik := 0
+var _baldur_stand_tik := 0            # bij welke stap zijn stand hoort (klok van de stuurman, die loopt voor)
 var sleep_baldur := BaldurBuilder.sleep(true)
 var _krachten_baldur: Array = []
 var _baldur_thuis := Vector3.ZERO        # x, z, yaw
@@ -402,13 +403,14 @@ func laat_baldur(id: int) -> void:
 
 
 ## De stand van de Baldur, van wie hem stuurt. Harder dan 20 m/s verplaatsen kan niet.
-func baldur_van(id: int, s: Dictionary) -> void:
+func baldur_van(id: int, s: Dictionary, zijn_tik: int) -> void:
 	if id != baldur_man or s.is_empty():
 		return
 	var ver := Vector2(float(s["x"]) - baldur.pos.x, float(s["z"]) - baldur.pos.z).length()
 	if ver > 1.0 + 20.0 * NetProtocol.TIK * (tik - _baldur_tik):
 		return
 	_baldur_tik = tik
+	_baldur_stand_tik = zijn_tik
 	NetProtocol.zet_baldur(baldur, s)
 	baldur_vast = s["vast"]
 	zet_vast()
@@ -583,11 +585,11 @@ func _van_sleep(id: int) -> void:
 	sleep_baldur.los(id)
 
 
-## Waar de Baldur nu is: zijn stuurman stuurt twintig keer per seconde een stand, daartussen vaart hij door.
+## Waar de Baldur bij deze stap is: zijn stuurman stuurt twintig keer per seconde een stand, van iets later of eerder.
 func _baldur_xf() -> Transform3D:
 	var xf := baldur.get_transform()
 	if not baldur_vast:
-		xf.origin += baldur.vel * Vector3(1, 0, 1) * minf((tik - _baldur_tik) * NetProtocol.TIK, 0.25)
+		xf.origin += baldur.vel * Vector3(1, 0, 1) * clampf((tik - _baldur_stand_tik) * NetProtocol.TIK, -0.25, 0.25)
 	return xf
 
 

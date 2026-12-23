@@ -411,8 +411,8 @@ func _bericht(id: int, b: PackedByteArray) -> void:
 			if spelers.has(id) and b.size() == 1 + NetProtocol.AVONTUUR_BYTES:
 				wereld.avontuur_van(id, NetProtocol.lees_avontuur(b, 1))
 		NetProtocol.BALDUR:
-			if spelers.has(id) and b.size() == 1 + NetProtocol.BALDUR_BYTES:
-				wereld.baldur_van(id, NetProtocol.lees_baldur(b, 1))
+			if spelers.has(id) and b.size() == 5 + NetProtocol.BALDUR_BYTES:
+				wereld.baldur_van(id, NetProtocol.lees_baldur(b, 5), b.decode_u32(1))
 		NetProtocol.OPDRACHT:
 			if spelers.has(id):
 				_opdracht(id, NetProtocol.lees(b))

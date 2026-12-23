@@ -381,9 +381,10 @@ func _zeilen_neer() -> void:
 
 
 ## Samen zeilen, aan het stuur: wat de eerste lijn aan de beting trekt.
-func _sleep_net() -> void:
+func _sleep_net(dt: float) -> void:
 	var l := lijnen()
 	if l.is_empty() or moored:
+		sleep.rest = 0.0
 		return
 	if aangehaakt():
 		main.input_state["free_helm"] = true
@@ -392,7 +393,7 @@ func _sleep_net() -> void:
 	if wie.is_empty():
 		return
 	var r: Vector3 = (wie[0] as Transform3D) * Sleep.BOEG - ship.get_transform() * sleep.beting
-	ship.trek.append([sleep.beting, sleep.kracht(r, (wie[1] as Vector3) - ship.vel, float(l[0]["lang"]))])
+	ship.trek.append([sleep.beting, sleep.trek_mee(r, (wie[1] as Vector3) - ship.vel, float(l[0]["lang"]), _kracht_lijn(l[0]), dt)])
 
 
 func _sleep_stap(dt: float) -> void:
@@ -442,7 +443,7 @@ func physics(dt: float) -> void:
 	if net == null:
 		_sleep_stap(dt)
 	elif driving:
-		_sleep_net()
+		_sleep_net(dt)
 	if driving:
 		_stuur(dt)
 	elif moored or net != null:      # niemand aan boord: hij ligt vast, het schommelen doet BootDeining

@@ -38,7 +38,7 @@ static func sleep(samen: bool) -> Sleep:
 	s.beting = beting()
 	s.hek_x = BaldurData.plek(BaldurPhysics.KLEM.x, BaldurPhysics.KLEM.y, BaldurPhysics.KLEM.z).x - 0.45      # achterkant van de motor
 	if samen:
-		s.ea = 4.0e4
+		s.ea = 2.0e4
 		s.hoogstens = 3
 	return s
 
