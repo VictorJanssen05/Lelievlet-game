@@ -1,0 +1,24 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_yic6m"]
+seed = 77
+frequency = 0.06
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_k87sf"]
+noise = SubResource("FastNoiseLite_yic6m")
+seamless = true
+as_normal_map = true
+bump_strength = 1.5
+
+[resource]
+albedo_color = Color(0.74, 0.54, 0.3, 1)
+roughness = 0.35
+normal_enabled = true
+normal_scale = 0.12
+normal_texture = SubResource("NoiseTexture2D_k87sf")
+clearcoat_enabled = true
+clearcoat = 0.9
+clearcoat_roughness = 0.08
+uv1_scale = Vector3(3, 3, 1)
+texture_filter = 5

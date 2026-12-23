@@ -1,0 +1,205 @@
+# Stappenplan: met 2 of 3 mensen tegelijk
+
+*Versie 1, 23 december 2026. Hoort bij [GEVECHT.md](GEVECHT.md) en [SURVIVALPLAN.md](SURVIVALPLAN.md).*
+
+Er zijn drie sporen die los van elkaar kunnen beginnen. Ieder kiest er één en werkt in zijn eigen mappen, zodat je elkaar niet in de weg zit. Op vier momenten komt alles samen.
+
+## Wie doet nu wat
+
+Zet je naam erbij als je begint en haal hem weg als je klaar bent. Dit is de eerste plek waar je kijkt.
+
+| Spoor | Wie | Bezig met | Sinds |
+|---|---|---|---|
+| A. Vechten | | | |
+| B. Wereld en beeld | | | |
+| C. Boten en physics | | | |
+
+## In het kort
+
+| | **A. Vechten** | **B. Wereld en beeld** | **C. Boten en physics** |
+|---|---|---|---|
+| Je maakt | Figuur, zwaard, boog, vijanden | De kaart, bomen, water, licht | Varen in Unreal, precies zoals in het vletspel |
+| Je werkt in | Een lege testhal | De echte kreek | Losse code zonder Unreal, daarna een plugin |
+| Past bij je als | Je houdt van games die lekker aanvoelen | Je oog hebt voor hoe iets eruitziet | Je de physics van het vletspel kent |
+| Pc nodig | Gewone game-pc | **De snelste pc van het team** | Begint op elke pc |
+| Hoeveel Claude alleen kan | De helft: code wel, gevoel niet | Een kwart: kaart wel, smaak niet | Bijna alles van C1 tot en met C4 |
+
+**Met z'n drieën:** ieder een spoor.
+
+**Met z'n tweeën:** de een doet A, de ander B. Spoor C laat je aan Claude, want het eerste deel is gewone code met tests en heeft geen Unreal nodig. Dat kan ik vanuit dit project doen.
+
+**Wat kan morgen al beginnen, zonder op elkaar te wachten?** A1, B1 en C1. Alle drie.
+
+---
+
+## Stap 0: klaarzetten (één persoon, één keer)
+
+Dit doet degene met de snelste pc. De anderen kunnen intussen al aan A1, B1 en C1 werken.
+
+- [ ] **0.1 Besloten repo maken.** Bijvoorbeeld `biesbosch-survival`. Waarom een aparte, staat [hieronder](#waarom-een-aparte-besloten-repo). *Klaar als:* iedereen erin kan en Claude er toegang toe heeft.
+- [ ] **0.2 Unreal-project maken.** Unreal Engine 5.9, sjabloon Third Person met de **Combat**-variant, als **C++**-project. *Klaar als:* je figuur loopt en slaat.
+- [ ] **0.3 Git LFS aanzetten, met sloten.** Voor `.uasset` en `.umap`. *Klaar als:* twee mensen hetzelfde bestand niet tegelijk kunnen aanpassen.
+- [ ] **0.4 "One File Per Actor" aanzetten** voor elke map. Dan is elk voorwerp in de wereld een eigen bestand en kun je met z'n tweeën in dezelfde kaart werken.
+- [ ] **0.5 Claude koppelen aan Unreal** ([zo doe je dat](#claude-aan-unreal-koppelen)). *Klaar als:* Claude op jouw pc een blokje in de kaart zet.
+- [ ] **0.6 Mappen aanmaken** ([de indeling](#mappen)) en een `CLAUDE.md` met de regels uit dit bestand.
+
+---
+
+## Spoor A: vechten
+
+Alles gebeurt in één grijze testhal, `L_Vechtproef`. Geen water, geen bos, geen mooie spullen. Als het in een grijze hal niet leuk is, wordt het dat ook niet met bomen.
+
+| Stap | Wat | Klaar als | Nodig |
+|---|---|---|---|
+| [ ] **A1** | **Bewegingen verzamelen.** Paragon, Mixamo, Game Animation Sample en de Combat-variant in Unreal bekijken. Lijst maken: welke beweging voor welke slag, en wat ontbreekt | Achter elke slag uit GEVECHT.md een naam staat, of "ontbreekt" | Alleen Unreal |
+| [ ] **A2** | **Figuur dat goed loopt.** Game Animation Sample overnemen, lock-on erbij | Lopen, rennen en om een vijand heen draaien vloeiend gaat | 0.2, A1 |
+| [ ] **A3** | **Slaan.** Lichte reeks, zwaar, opgeladen, met de veeg van het wapen | Een pop raak slaan lekker voelt, ook zonder geluid | A2 |
+| [ ] **A4** | **Uithouding, balans, gezondheid.** In het Gameplay Ability System, getallen uit een tabel | Een getal in de tabel veranderen het gevecht verandert | A3 |
+| [ ] **A5** | **Blokken, pareren, ontwijken** | Een oefenpop die elke 2 seconden slaat, te pareren is | A4 |
+| [ ] **A6** | **De Verdronkene**, met drie aanvallen en de signalen. Eerst als gewoon mensfiguur | Je hem met alleen houten zwaard en pareren in 10 seconden verslaat | A5 |
+| [ ] **A7** | **Met z'n tweeën**, één speler als server | Twee pc's samen vechten, en pareren lukt met 100 ms vertraging | A6 |
+| | **⏸ Samenkomst 1: de vechtavond.** Iedereen speelt, Casper beslist over het gevoel | | |
+| [ ] **A8** | **De Slijker en "om de beurt".** Groepen vijanden | Vijf Slijkers druk zijn, maar eerlijk | A7 |
+| [ ] **A9** | **Boog en pijlen** | Een pijl in een boog vliegt en je hem terugraapt | A7 |
+| [ ] **A10** | **De andere wapens**: bijl, speer, pikhaak, schild, vuurpot | Elk wapen anders speelt | A8 |
+| [ ] **A11** | **Moed en de eerste zes vaardigheden** | Zwaardvechter en Boogschutter elk drie acties hebben | A9 |
+| [ ] **A12** | **Modderzwijn en Bullebak** | De Bullebak met z'n tweeën een feest is | A10 |
+| [ ] **A13** | **Uitgeschakeld en overeind helpen** | Je vriend je redt | A7 |
+
+De Verdronkene komt hier vóór de Slijker, omdat hij een mens is. Daarvoor bestaan al bewegingen en je leert er het pareren mee testen.
+
+---
+
+## Spoor B: wereld en beeld
+
+| Stap | Wat | Klaar als | Nodig |
+|---|---|---|---|
+| [ ] **B1** | **Kaartgegevens ophalen.** Hoogte (AHN), bodem van de rivieren (Rijkswaterstaat) en oevers (BGT). Alles is open data. Claude schrijft het script | Er één hoogtekaart is van een stuk echte Biesbosch van 600 bij 600 meter | Alleen internet |
+| [ ] **B2** | **Sfeerbeeld.** Eén hoekje van 50 bij 50 meter, zo mooi mogelijk: wilgen, riet, modder, mist, avondlicht | Casper zegt: zo moet het hele spel eruitzien | 0.2 |
+| [ ] **B3** | **De kreek.** De hoogtekaart in Unreal, met modder, gras en slik op de goede plek | Je er doorheen kunt lopen met het figuur van spoor A | B1, 0.4 |
+| [ ] **B4** | **Bos en riet vanzelf laten groeien** met de PCG-gereedschappen van Unreal. Op basis van hoogte en afstand tot het water | Een ander stuk kaart in een minuut begroeid is | B2, B3 |
+| [ ] **B5** | **Water met eb en vloed** | De slikken droogvallen en onderlopen | B3 |
+| | **⏸ Samenkomst 2: vechten in de kreek.** A7 en B3 in dezelfde kaart | | |
+| [ ] **B6** | **Dag, nacht en weer** | Een dag van 48 minuten rond gaat, met mist | B2 |
+| [ ] **B7** | **Snelheid meten** op de langzaamste pc van het team | Minstens 60 beelden per seconde op middelhoge stand | B4, B5 |
+| [ ] **B8** | **Eerste plek: de griendkeet** | Je naar binnen kunt en er brandt een kachel | B4 |
+| [ ] **B9** | **De hele kaart** van 2,4 bij 2,4 km, samengeperst uit echte stukken | Je de Vischplaat en de Spieringsluis herkent | B7 |
+
+**B2 is de belangrijkste stap van dit spoor.** Daarmee zien we vroeg hoe dicht we bij "Assassin's Creed" komen, voordat er bijna 6 vierkante kilometer gemaakt is.
+
+---
+
+## Spoor C: boten en physics
+
+| Stap | Wat | Klaar als | Nodig |
+|---|---|---|---|
+| [x] **C0** | **De boten van het vletspel los laten varen**, zonder de Kralingse Plas | Vlet, schouw en Avontuur varen in een test op deze branch | |
+| [ ] **C1** | **IJkbanen maken.** Het vletspel vaart twintig vaste tochten en schrijft op waar de boot elke tel is | De tochten als bestand op deze branch staan en vanzelf worden ververst | C0 |
+| [ ] **C2** | **De kern: romp en water** in gewone C++ (map `kern/`) | De boot in C++ net zo drijft, helt en rolt als in het vletspel | C1 |
+| [ ] **C3** | **De kern: zeil, zwaard en roer** | De vlet in C++ alle ijkbanen vaart met hooguit 2% verschil | C2 |
+| [ ] **C4** | **De kern: schouw en Avontuur**, en golven | Alle ijkbanen van alle boten groen zijn | C3 |
+| [ ] **C5** | **Plugin voor Unreal** met de kern erin | Er een doos op het water drijft in een lege kaart | 0.2, C2 |
+| [ ] **C6** | **De boten zien.** De modellen uit het vletspel naar Unreal, met mooiere materialen | De vlet er op 2 meter afstand echt uitziet | C5 |
+| [ ] **C7** | **Zeil dat bolt en klappert** | Je aan het zeil ziet of je goed vaart | C6 |
+| | **⏸ Samenkomst 3: varen in de kreek.** B5 en C7 in dezelfde kaart | | |
+| [ ] **C8** | **Lopen aan dek, in- en uitstappen, sturen** | Het figuur van spoor A aan boord kan | A2, C6 |
+| [ ] **C9** | **Samen varen** | Twee spelers op één boot, de een stuurt en de ander loopt | A7, C8 |
+| [ ] **C10** | **Droogvallen en stroming**, eerst in het vletspel op `main` | De boot bij eb op de modder blijft liggen | B5, C4 |
+| | **⏸ Samenkomst 4: de speelavond.** Varen, aanleggen, vechten, terug. Daarna beslissen we of en hoe we doorgaan | | |
+
+C1 tot en met C4 hebben geen Unreal nodig. Dat kan Claude hier in de cloud maken en testen.
+
+---
+
+## Wanneer wacht je op een ander?
+
+Bijna nooit, als je deze volgorde aanhoudt:
+
+| Samenkomst | Wat er samenkomt | Wat je doet als de ander nog niet klaar is |
+|---|---|---|
+| 1. Vechtavond | Alleen A | B en C werken gewoon door |
+| 2. Vechten in de kreek | A7 en B3 | A gaat verder met A8 in de testhal |
+| 3. Varen in de kreek | B5 en C7 | C vaart in een lege kaart met vlak water |
+| 4. Speelavond | A7, B5, C9 | A en B hebben genoeg losse stappen over |
+
+**Daarna** komen de andere onderdelen uit het [SURVIVALPLAN](SURVIVALPLAN.md#16-bouwvolgorde) aan de beurt: hout hakken, bouwen, dieren, NPC's en het verhaal. Die werken we uit als we weten of de basis leuk is.
+
+---
+
+## Zo werk je samen in GitHub
+
+**Het grootste probleem met Unreal en Git:** bijna alle bestanden (`.uasset` en `.umap`) zijn geen tekst. Hebben twee mensen hetzelfde bestand aangepast, dan kun je die niet samenvoegen. Een van de twee is dan zijn werk kwijt. Deze regels voorkomen dat.
+
+1. **Blijf in je eigen map.** Heb je iets nodig uit de map van een ander, vraag het of maak een eigen kopie.
+2. **Zet een slot op een bestand** voordat je het aanpast: `git lfs lock Content/Vechten/BP_Speler.uasset`. Haal het eraf na je push. De Git-plugin voor Unreal doet dit vanzelf.
+3. **Zet logica in C++, niet in Blueprint.** C++ is tekst en kun je wel samenvoegen.
+4. **Zet getallen in CSV-tabellen.** Ook tekst.
+5. **Kleine stappen, elke dag naar `main`.** Een eigen branch leeft hooguit een paar dagen.
+6. **`main` opent altijd.** Start het project en speel één minuut voordat je pusht.
+7. **Haal eerst de nieuwste versie op** voordat je Unreal opent, niet terwijl het openstaat.
+8. **Verplaats of hernoem niets van een ander.** Unreal laat dan verwijzingen achter die stil kapotgaan.
+9. **Pas nooit iets aan in `Content/Extern`.** Maak in je eigen map een variant.
+
+### Mappen
+
+```
+biesbosch-survival/            besloten repo, het Unreal-project
+  Source/Survival/
+    Vechten/      spoor A
+    Wereld/       spoor B
+    Boten/        spoor C
+    Gedeeld/      van iedereen: overleg voordat je hier iets verandert
+  Content/
+    Vechten/  Wereld/  Boten/  Gedeeld/
+    Extern/       alles van Fab, Paragon, Mixamo en Megascans, onaangeraakt
+    Data/         CSV-tabellen: wapens, vijanden, vaardigheden
+  Plugins/VletBoten/           de physics-kern uit deze branch
+  EXTERN.md                    lijst: wat, waarvandaan, licentie, wie heeft het erin gezet
+
+lelievlet-game, branch survival     openbaar, hier ben je nu
+  GEVECHT.md  STAPPENPLAN.md  SURVIVALPLAN.md
+  vletspel/                    de boten uit het vletspel, vanzelf bijgewerkt
+  kern/                        de physics-kern in C++ (vanaf C2)
+  tools/
+```
+
+### Waarom een aparte, besloten repo?
+
+- **Het moet van de licenties.** Spullen van Fab, Megascans en Mixamo mag je delen met je team, maar niet openbaar zetten. `lelievlet-game` is openbaar.
+- **Het vletspel blijft klein.** Een Unreal-project is al snel vele gigabytes.
+- De branch `survival` blijft wel in `lelievlet-game`, omdat daar de physics vandaan komt.
+
+**Let op de ruimte.** Een gratis GitHub-account heeft 10 GB opslag en 10 GB downloaden per maand voor grote bestanden (Git LFS). Met drie mensen is dat snel op. Daarom gaan de grote pakketten van Fab en Megascans **niet** in Git. Ze staan in `EXTERN.md` en ieder voegt ze zelf toe via Fab, op dezelfde plek. Alleen wat we zelf maken of ombouwen gaat in Git.
+
+### Claude aan Unreal koppelen
+
+Claude kan in een open Unreal-project meewerken: voorwerpen neerzetten, Blueprints en materialen maken, C++ opnieuw laten bouwen. Dat draait op jouw eigen pc. **Vanuit dit project in de cloud kan ik Unreal niet openen.**
+
+1. Zet in Unreal bij Plugins **Unreal MCP** en **All Toolsets** aan.
+2. Ga naar Editor Preferences, Agentic Workflows, Model Context Protocol en klik op **Generate Client Config**.
+3. Installeer in Claude Code de plugin **Unreal Engine Skills**.
+4. Start Claude Code in de map van het project, terwijl Unreal openstaat.
+
+Epic noemt dit nog experimenteel. Zet dus alles in Git voordat Claude iets groots doet.
+
+**Eén sessie van Claude per spoor.** Zeg in je eerste zin welk spoor en welke stap je doet, bijvoorbeeld: "Ik doe spoor A, stap A3."
+
+### Wat heb je nodig?
+
+| | Voor spoor A en C | Voor spoor B |
+|---|---|---|
+| Geheugen | 32 GB | 32 GB of meer |
+| Videokaart | 8 GB, RTX 2000-serie of nieuwer | Liefst 12 GB of meer |
+| Schijf | 200 GB vrij op een SSD *(schatting)* | 300 GB of meer *(schatting)* |
+
+Een laptop met een RTX 4060 kan dus meedoen aan A en C. Heeft iemand minder, dan kan die persoon wel tabellen, teksten, geluid en testen doen.
+
+---
+
+## Volgende stap
+
+1. Casper leest [GEVECHT.md](GEVECHT.md) en beantwoordt de acht vragen.
+2. Jullie spreken af wie welk spoor doet en vullen de tabel bovenaan in.
+3. Ik begin met C1, zodra jij dat zegt.
+
+**Bronnen:** [Unreal MCP](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor), [systeemeisen van Unreal](https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine), [Git LFS bij GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), [sloten in Git LFS](https://github.com/git-lfs/git-lfs/wiki/File-Locking), [Git-plugin voor Unreal](https://www.github.com/ProjectBorealis/UEGitPlugin), [licenties op Fab](https://dev.epicgames.com/documentation/fab/licenses-and-pricing-in-fab).

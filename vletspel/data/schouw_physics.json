@@ -1,0 +1,664 @@
+{
+ "_uitleg": "Gemaakt door tools/build_schouw_3dm.py uit het 3D-model van de lelieschouw; niet met de hand aanpassen. Zelfde velden, eenheden en assen als vlet_physics.json (x = spel-x + 2,85; z = spel-y + 0,291).",
+ "soort": "schouw",
+ "massa": {
+  "_uitleg": "Lelieschouw ca. 800 kg (Scoutpedia). Tuig, zijzwaarden en roer uit hun volume in het 3D-model; het casco is de rest.",
+  "casco_kg": 654.4,
+  "casco_zwaartepunt": {
+   "x": 2.828,
+   "z": 0.403
+  },
+  "tuigage_kg": 145.6,
+  "tuigage_zwaartepunt": {
+   "x": 2.661,
+   "z": 1.793
+  },
+  "casco_k2": [
+   0.401,
+   2.987,
+   2.781
+  ],
+  "tuigage_k2": [
+   3.213,
+   2.576,
+   4.922
+  ],
+  "_k2_uitleg": "Traagheidsstralen in het kwadraat (m2) om de as langs, omhoog en dwars; uit de verdeling van de huid, het dolboord en de vloer.",
+  "bemanning": [
+   {
+    "naam": "stuurman",
+    "kg": 75,
+    "x": 1.0,
+    "z": 0.75,
+    "max_uitzit_y": 0.576
+   },
+   {
+    "naam": "fokkenmaat",
+    "kg": 75,
+    "x": 2.95,
+    "z": 0.75,
+    "max_uitzit_y": 0.753
+   }
+  ],
+  "extra_bemanning": [
+   {
+    "naam": "midden_3",
+    "kg": 75,
+    "x": 2.15,
+    "z": 0.75,
+    "max_uitzit_y": 0.714
+   },
+   {
+    "naam": "voor_4",
+    "kg": 75,
+    "x": 3.65,
+    "z": 0.75,
+    "max_uitzit_y": 0.742
+   }
+  ],
+  "bemanning_max_uitzit_y": 0.72,
+  "bemanning_x_grens": [
+   -2.45,
+   2.0
+  ]
+ },
+ "romp": {
+  "_uitleg": "Botsmaten van de romp als capsule (halve lengte van de hartlijn, halve breedte), hoeveel water er in past tot de luchtkasten hem drijvend houden, en waar je staat te wrikken.",
+  "half_len": 2.15,
+  "half_breed": 0.95,
+  "max_water_kg": 700.0,
+  "wrikker": [
+   -1.8,
+   1.18,
+   0.34
+  ],
+  "wrik_x": -2.99,
+  "lwl_max": 6.0,
+  "bwl_max": 2.0,
+  "golf_x": [
+   -3.0,
+   1.5
+  ]
+ },
+ "hydrostatica": {
+  "_uitleg": "Ligging in het water per massa, uit de doorsneden van het 3D-model.",
+  "tabel": [
+   {
+    "massa_kg": 800,
+    "waterlijn_z": 0.1933,
+    "lwl": 3.92,
+    "bwl": 1.586,
+    "waterlijnoppervlak": 5.628,
+    "drukkingspunt_z": 0.1106
+   },
+   {
+    "massa_kg": 950,
+    "waterlijn_z": 0.2192,
+    "lwl": 4.12,
+    "bwl": 1.607,
+    "waterlijnoppervlak": 5.934,
+    "drukkingspunt_z": 0.1257
+   },
+   {
+    "massa_kg": 1100,
+    "waterlijn_z": 0.244,
+    "lwl": 4.28,
+    "bwl": 1.628,
+    "waterlijnoppervlak": 6.191,
+    "drukkingspunt_z": 0.1402
+   },
+   {
+    "massa_kg": 1250,
+    "waterlijn_z": 0.2677,
+    "lwl": 4.44,
+    "bwl": 1.647,
+    "waterlijnoppervlak": 6.444,
+    "drukkingspunt_z": 0.154
+   },
+   {
+    "massa_kg": 1400,
+    "waterlijn_z": 0.2905,
+    "lwl": 4.6,
+    "bwl": 1.666,
+    "waterlijnoppervlak": 6.692,
+    "drukkingspunt_z": 0.1674
+   }
+  ],
+  "kiel_z": -0.007,
+  "nat_oppervlak_factor": 1.151,
+  "traagheid_waterlijn_factor": 0.62,
+  "dolboord_z": 0.915,
+  "kn_tabel": {
+   "_uitleg": "Dwarskrommen uit de spantenlijst (stabiliteit.py): arm van de opwaartse kracht t.o.v. de kiel (m) per massa en helling. Oprichtende arm GZ = KN - KG*sin(helling). Na 'dolboord_onder_graden' loopt de open boot vol en valt de stabiliteit weg.",
+   "hoeken_graden": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50,
+    55,
+    60
+   ],
+   "massa_kg": [
+    800,
+    950,
+    1100
+   ],
+   "kn_m": [
+    [
+     0.0,
+     0.1188,
+     0.237,
+     0.3501,
+     0.4354,
+     0.4982,
+     0.5469,
+     0.5845,
+     0.6132,
+     0.6349,
+     0.651,
+     0.6627,
+     0.6676
+    ],
+    [
+     0.0,
+     0.1091,
+     0.2183,
+     0.3263,
+     0.4187,
+     0.4876,
+     0.5403,
+     0.581,
+     0.6126,
+     0.637,
+     0.6556,
+     0.6676,
+     0.6711
+    ],
+    [
+     0.0,
+     0.102,
+     0.2045,
+     0.3074,
+     0.4036,
+     0.4773,
+     0.5335,
+     0.5772,
+     0.6115,
+     0.6383,
+     0.6586,
+     0.67,
+     0.6725
+    ]
+   ],
+   "dolboord_onder_graden": [
+    55.0,
+    50.0,
+    50.0
+   ]
+  }
+ },
+ "weerstand": {
+  "_uitleg": "Rompweerstand = wrijving (ITTC-1957) x (1 + vormfactor) + golfweerstand(Froude) x gewicht x (1 + hellingtoeslag x helling^2).",
+  "vormfactor": 0.16,
+  "golf_froude": [
+   0,
+   0.125,
+   0.15,
+   0.175,
+   0.2,
+   0.225,
+   0.25,
+   0.275,
+   0.3,
+   0.325,
+   0.35,
+   0.375,
+   0.4,
+   0.425,
+   0.45,
+   0.5,
+   0.6,
+   0.8
+  ],
+  "hellingtoeslag_per_rad2": 1.5,
+  "windvang_romp_bemanning_m2": 1.55,
+  "windvang_cd": 1,
+  "windvang_tuig_m2": 0.75,
+  "windvang_tuig_hoogte_m": 3.33,
+  "golf_per_gewicht": [
+   0.0,
+   0.0001013,
+   0.0002895,
+   0.0005501,
+   0.000941,
+   0.0015056,
+   0.0022728,
+   0.0034454,
+   0.00498,
+   0.0069922,
+   0.0108575,
+   0.0182406,
+   0.0315591,
+   0.0512473,
+   0.0787529,
+   0.1447664,
+   0.2895329,
+   0.5790657
+  ],
+  "_golf_uitleg": "Tabel van de vlet (Delft-reeks, L/V^(1/3) = 4,34) x (4,34/4.19)^2 omdat de schouw langer en lichter op het water ligt, x 1,35/1,2 voor de stompe schouwkop (schatting)."
+ },
+ "wind": {
+  "referentiehoogte_m": 4,
+  "profiel_exponent": 0.14
+ },
+ "zeilen": {
+  "grootzeil": {
+   "oppervlak_m2": 11.37,
+   "hoekpunten_xz": [
+    [
+     3.866,
+     1.373
+    ],
+    [
+     3.866,
+     6.3099
+    ],
+    [
+     2.657,
+     6.702
+    ],
+    [
+     0.546,
+     1.373
+    ]
+   ],
+   "draaipunt_x": 3.966,
+   "bolling": 0.1,
+   "max_schoothoek_graden": 80,
+   "twist_basis_graden": 6,
+   "twist_per_graad_gevierd": 0.22,
+   "plakjes": 4,
+   "min_schoothoek_graden": 8,
+   "_geometrie_uitleg": "Mast, giek en kromme gaffel gemeten in het 3D-model; hals en schoothoorn naar de foto's (los onderlijk). Samen met de fok 16 m2 (Scoutpedia)."
+  },
+  "fok": {
+   "oppervlak_m2": 4.63,
+   "hoekpunten_xz": [
+    [
+     6.5722,
+     1.711
+    ],
+    [
+     4.2579,
+     6.141
+    ],
+    [
+     4.4,
+     1.711
+    ]
+   ],
+   "draaipunt_x": 6.5722,
+   "bolling": 0.09,
+   "max_schoothoek_graden": 35,
+   "twist_basis_graden": 5,
+   "twist_per_graad_gevierd": 0.25,
+   "plakjes": 3,
+   "min_schoothoek_graden": 22,
+   "langs_voorstag": true,
+   "_geometrie_uitleg": "Fok aan het voorstag, dat van het eind van de boegspriet naar de hommer loopt (schatting naar de foto's)."
+  },
+  "profiel": {
+   "_uitleg": "Zachte zeilen: lift- en weerstandscurves per invalshoek. Onder klapper_begin klappert het voorlijk, boven overtrek_marge stort de stroming af (vlakke plaat).",
+   "cd0": 0.1,
+   "rendement_e": 0.85,
+   "clmax_basis": 1.15,
+   "clmax_per_bolling": 3,
+   "klapper_begin_graden": 2,
+   "klapper_eind_graden": 16,
+   "plaat_cn_max": 1.2,
+   "overtrek_breedte_graden": 5,
+   "klapper_cd": 0.06
+  },
+  "spleet": {
+   "_uitleg": "Spleetwerking fok-grootzeil. spleet = afstand van het fok-achterlijk (middenhoogte) tot de lijzijde van het grootzeil, min een straf als het grootzeil verder gevierd is dan de fok. Goede spleet: grootzeil overtrekt later en de fok krijgt meer wind. Te smal: fok blaast in het grootzeil (bakken).",
+   "aan": true,
+   "optimale_spleet_m": 0.3,
+   "spleet_breedte_m": 0.18,
+   "bakken_onder_m": 0.08,
+   "grootzeil_clmax_bonus": 0.25,
+   "grootzeil_neerstroming_graden": 3,
+   "fok_windversterking": 0.18,
+   "bakken_liftverlies": 0.6,
+   "werkt_tot_windhoek_graden": 150,
+   "overtrim_gevoeligheid_m": 0.5,
+   "afbouw_graden": 50
+  }
+ },
+ "aanhangsels": {
+  "zwaard": {
+   "clmax": 1,
+   "cd0": 0.016,
+   "rendement_e": 0.6,
+   "x": 3.081,
+   "drukpunt_x": 3.3,
+   "oppervlak_m2": 0.365,
+   "diepte_m": 0.471,
+   "dwars_m": [
+    1.02,
+    -1.02
+   ],
+   "standen": [
+    [
+     0.0,
+     0.0,
+     0.0,
+     2.785,
+     2.658
+    ],
+    [
+     0.25,
+     0.0,
+     0.0,
+     2.785,
+     2.658
+    ],
+    [
+     0.5,
+     0.057,
+     0.125,
+     2.785,
+     2.658
+    ],
+    [
+     0.75,
+     0.225,
+     0.328,
+     3.035,
+     2.847
+    ],
+    [
+     1.0,
+     0.365,
+     0.471,
+     3.3,
+     3.081
+    ]
+   ],
+   "_uitleg": "Twee zijzwaarden in plaats van een midzwaard: dwars_m = afstand van het blad tot de hartlijn (+ = stuurboord). Alleen het lijzwaard staat neer; het loefzwaard gaat op. standen = [stand 0 op .. 1 neer, oppervlak onder het vlak m2, diepte onder het vlak m, drukpunt x aanliggend, midden x], gemeten door het blad uit het 3D-model om de bout te draaien; neer = 68 graden (schatting naar de foto's)."
+  },
+  "roer": {
+   "x": -0.555,
+   "oppervlak_m2": 0.247,
+   "diepte_m": 0.213,
+   "koorde_m": 1.159,
+   "clmax": 1,
+   "cd0": 0.015,
+   "rendement_e": 0.75,
+   "max_hoek_graden": 85,
+   "max_draaisnelheid_graden_s": 150,
+   "zog_snelheidsfactor": 0.9,
+   "neerstroming_factor": 0.8,
+   "delen": [
+    [
+     9.2,
+     [
+      -3.4096,
+      -0.0788,
+      0.0
+     ],
+     0.01317,
+     0.52
+    ],
+    [
+     8.2,
+     [
+      -3.3226,
+      0.4784,
+      0.0
+     ],
+     0.01176,
+     0.0
+    ],
+    [
+     2.3,
+     [
+      -2.8973,
+      0.7255,
+      0.0
+     ],
+     0.00332,
+     0.0
+    ]
+   ],
+   "traagheid": 6.5,
+   "_uitleg": "Houten roer van 28 mm uit het 3D-model: groot en ondiep, het steekt niet onder het vlak uit. delen = [kg, zwaartepunt (spel-assen), volume m3, deel onder water]."
+  },
+  "romp_lateraal": {
+   "x": 3.074,
+   "oppervlak_m2": 0.667,
+   "diepte_m": 0.226,
+   "clmax": 0.45,
+   "cd0": 0,
+   "rendement_e": 0.6
+  },
+  "romp_dwarsstroming": {
+   "stroken": 6,
+   "cd": 0.8,
+   "midden_x": 3.074,
+   "oppervlak_factor": 1,
+   "_uitleg": "Dwarsstromingsweerstand (cross-flow drag) van de romp in stroken over de waterlijnlengte; Cd van een platbodemde romp dwars aangestroomd ca. 0.6-1.0 (Hoerner, schatting). Geeft de demping bij draaien en schuiven."
+  }
+ },
+ "dynamica": {
+  "toegevoegde_massa_vooruit": 0.05,
+  "toegevoegde_massa_opzij": 0.5,
+  "gyratiestraal_gieren_m": 1.728,
+  "gyratiestraal_hellen_m": 0.633,
+  "gierdemping": 0,
+  "helldemping_ratio": 0.25,
+  "tijdstap_s": 0.008333333,
+  "_gierdemping_uitleg": "0: geen verzonnen extra demping. De draaidemping komt uit de dwarsstroming over de romp, het (losse) roer en de zeilen.",
+  "munk_factor": 0.5,
+  "_munk_uitleg": "Munk-moment (romp wil dwars op de stroming gaan liggen) x deze factor; deels opgeheven door stroming langs het achterschip. Schatting 0.3-0.7.",
+  "toegevoegde_massa_verticaal": 0.45,
+  "heave_residuele_demping_per_s": 0.35,
+  "_heave_uitleg": "Verticale toegevoegde massa als fractie van de bootmassa en resterende lineaire heave-demping per seconde. Dit zijn voorlopige kalibratieparameters naast de expliciete hydrostatische/radiation damping."
+ },
+ "golven": {
+  "waterlijn_xy": [
+   [
+    0.892,
+    0
+   ],
+   [
+    0.912,
+    0.5468
+   ],
+   [
+    1.392,
+    0.6429
+   ],
+   [
+    1.872,
+    0.7178
+   ],
+   [
+    2.352,
+    0.7695
+   ],
+   [
+    2.832,
+    0.8014
+   ],
+   [
+    3.312,
+    0.7988
+   ],
+   [
+    3.792,
+    0.7816
+   ],
+   [
+    4.272,
+    0.7265
+   ],
+   [
+    4.752,
+    0.6221
+   ],
+   [
+    5.012,
+    0
+   ]
+  ],
+  "diepgang_m": 0.226,
+  "waterdiepte_m": 2.5,
+  "spectrum_gamma": 3.3,
+  "spectrum_stappen": 8
+ },
+ "tuig": {
+  "_uitleg": "Tuig van de schouw: giek, kromme gaffel en mast uit het 3D-model. losse_broek = het onderlijk zit alleen met hals en schoothoorn aan de giek. bovenlijk_kromming = [deel van de gaffel, uitwijking t.o.v. de koorde].",
+  "giek_y": 0.982,
+  "giek_lengte_achter_mast": 3.42,
+  "gaffel_y": 6.018,
+  "gaffel_hoek_gr": 17.97,
+  "gaffel_lengte": 1.271,
+  "voorlijk_achter_mast": 0.1,
+  "onderlijk_boven_giek": 0.1,
+  "bovenlijk_onder_gaffel": 0.03,
+  "losse_broek": true,
+  "bovenlijk_kromming": [
+   [
+    0.0,
+    -0.0062
+   ],
+   [
+    0.1,
+    -0.0196
+   ],
+   [
+    0.2,
+    -0.0199
+   ],
+   [
+    0.3,
+    -0.0101
+   ],
+   [
+    0.4,
+    0.0558
+   ],
+   [
+    0.5,
+    0.0917
+   ],
+   [
+    0.6,
+    0.1479
+   ],
+   [
+    0.7,
+    0.1576
+   ],
+   [
+    0.8,
+    0.1461
+   ],
+   [
+    0.9,
+    0.0991
+   ],
+   [
+    1.0,
+    0.0058
+   ]
+  ],
+  "giek_traagheid": 48.0,
+  "schoot_arm": 2.1,
+  "gaffel_traagheid": 5.0,
+  "fokleioog": [
+   1.1,
+   0.654,
+   0.893
+  ],
+  "dolboord": [
+   [
+    -0.4,
+    0.636,
+    0.904
+   ],
+   [
+    -0.2,
+    0.639,
+    0.915
+   ],
+   [
+    0.0,
+    0.64,
+    0.921
+   ],
+   [
+    0.2,
+    0.64,
+    0.923
+   ],
+   [
+    0.4,
+    0.64,
+    0.922
+   ],
+   [
+    0.6,
+    0.641,
+    0.919
+   ],
+   [
+    0.8,
+    0.645,
+    0.912
+   ],
+   [
+    1.0,
+    0.65,
+    0.901
+   ],
+   [
+    1.2,
+    0.658,
+    0.884
+   ],
+   [
+    1.4,
+    0.667,
+    0.861
+   ],
+   [
+    1.6,
+    0.676,
+    0.831
+   ],
+   [
+    1.8,
+    0.685,
+    0.795
+   ],
+   [
+    2.0,
+    0.694,
+    0.753
+   ],
+   [
+    2.2,
+    0.703,
+    0.704
+   ]
+  ]
+ }
+}

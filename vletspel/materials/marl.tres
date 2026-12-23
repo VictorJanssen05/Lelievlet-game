@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/lijn.gdshader" id="1_8pfci"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_8pfci")
+shader_parameter/u_kleur = Color(0.95, 0.94, 0.91, 1)
+shader_parameter/u_stip = null
+shader_parameter/u_stippen = null
+shader_parameter/u_soort = 0
+shader_parameter/u_slag = 0.009
+shader_parameter/u_ruw = 0.42
+shader_parameter/u_glans = 0.55
+shader_parameter/u_cilinder = null

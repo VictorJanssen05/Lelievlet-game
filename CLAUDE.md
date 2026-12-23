@@ -1,0 +1,54 @@
+# Regels voor Claude op de branch `survival`
+
+Dit is de survivalgame in de Biesbosch: een ander spel dan het vletspel op `main`. Het wordt een **Unreal Engine 5-game**. Op deze branch staan het plan, de boten uit het vletspel als voorbeeld en straks de physics-kern in C++. Het Unreal-project zelf hoort in een aparte, besloten repo. Praat Nederlands met de gebruiker.
+
+## Begin van een sessie
+
+1. Lees `STAPPENPLAN.md`: wie doet wat, en welke stap is aan de beurt. Is iemand al met jouw spoor bezig, zeg dat dan eerst.
+2. Lees alleen de hoofdstukken die bij je stap horen: `GEVECHT.md` voor spoor A, hoofdstuk 4, 14.3 en 15 van `SURVIVALPLAN.md` voor spoor B, hoofdstuk 14.2 voor spoor C.
+3. Kijk met `git log -n 10 --oneline` wat er net veranderd is.
+4. Eén stap per sessie. Zet de naam van de gebruiker in de tabel bovenaan `STAPPENPLAN.md`.
+
+## Wat van wie is
+
+- **Van ons:** de drie plannen, `tools/`, `kern/`, `vletspel/project.godot` en `vletspel/tests/`.
+- **Van het vletspel:** alle andere bestanden in `vletspel/` (de lijst staat in `tools/overgenomen.txt`). **Verander die hier nooit**: de volgende overname schrijft eroverheen. Moet er iets aan een boot of de physics anders, doe dat op `main`, volgens de regels daar.
+- Lees de bestanden in `vletspel/` alleen als je aan spoor C werkt. Het zijn er ruim 200.
+- Voeg `main` en `survival` nooit samen, in geen van beide richtingen. Ze delen geen geschiedenis.
+
+## Boten overnemen uit het vletspel
+
+GitHub doet dit vanzelf na een push naar `main` (`.github/workflows/survival.yml` op `main`). Met de hand:
+
+```
+git fetch origin main
+python3 tools/haal_vletspel.py --kijk    # wat zou er veranderen?
+python3 tools/haal_vletspel.py
+godot --headless --path vletspel --import
+godot --headless --path vletspel --script res://tests/test_boten.gd
+```
+
+Heb je meer uit het vletspel nodig, zet het dan in `tools/onderdelen.txt`. Wat het zelf nodig heeft, komt vanzelf mee. Komt er op `main` een nieuwe `[shader_globals]`-waarde of autoload bij die een boot gebruikt, zet die dan met de hand in `vletspel/project.godot`. Dat bestand nemen we niet over.
+
+## De physics-kern (spoor C)
+
+- Gewone C++ in `kern/`, zonder Unreal, zodat hij met `g++` te bouwen en te testen is.
+- Het vletspel heeft gelijk. Vaart de kern anders dan de ijkbanen, dan is de kern fout, niet de ijkbaan.
+- Getallen van de boten (gewicht, afmetingen, zeilen) leest de kern uit de JSON-bestanden in `vletspel/data/`. Zet ze niet nog eens in de code.
+- Zet in `kern/stand.txt` tot welke commit van `main` de kern bij is. Vergelijk die aan het begin met de tweede regel van `tools/overgenomen.txt`.
+
+**Assen, niet door elkaar halen:** het vletspel gebruikt meters, `+X` oost, `+Y` omhoog, `-Z` noord, en in de boot `+X` boeg en `+Z` stuurboord. Unreal gebruikt centimeters met `Z` omhoog en een linkshandig stelsel. De kern houdt de assen van het vletspel aan. Omrekenen gebeurt op één plek, in de Unreal-plugin.
+
+## Spelregels
+
+- De server beslist over schade, buit, bouwen en wezens. Pareren en ontwijken telt zoals de speler het op zijn eigen scherm zag, met een controle.
+- Geen vaardigheid of voorwerp verandert de vaarphysics. Gewicht, water in de boot en een duw van buiten mogen wel.
+- Verander je een getal in `GEVECHT.md`, verander het dan ook in `tools/reken_gevecht.py` en draai dat script.
+- Zoek eerst of iets al bestaat voordat je het maakt. De bronnen staan in `SURVIVALPLAN.md`, hoofdstuk 15.
+- **Deze repo is openbaar.** Hier mag alleen eigen werk en materiaal met CC0, CC BY of MIT in. Niets van Fab, Megascans, Paragon, MetaHuman of Mixamo.
+
+## Voor je pusht
+
+1. Draai `test_boten.gd` en de tests van je eigen stap. Schrijf uitvoer naar een bestand in plaats van een pipe: bij een parse-fout blijft Godot anders hangen.
+2. Vink je stap af in `STAPPENPLAN.md`.
+3. Push naar `survival`, met een duidelijke Nederlandse commit-message. Is de branch intussen veranderd, doe dan eerst `git pull --rebase origin survival`.

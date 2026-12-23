@@ -1,0 +1,24 @@
+# Wat de survivalgame overneemt uit het vletspel (branch main). Zie tools/haal_vletspel.py.
+# Een regel is een bestand of een map (met / aan het eind). Wat zo'n bestand zelf nodig heeft, komt vanzelf mee.
+# Een regel met - ervoor komt nooit mee.
+
+# Physics en gegevens van de boten
+scripts/core/boat_physics.gd
+scripts/core/boot_type.gd
+scripts/physics/
+
+# De Avontuur om te zien
+scripts/render/avontuur_builder.gd
+
+# Materialen worden per naam opgezocht, dus de hele map
+materials/
+
+# Licentieteksten bij de modellen en foto's: verplicht om mee te leveren
+assets/personen/LICENTIES.md
+assets/terrein/LICENTIES.md
+
+# De Kralingse Plas zelf hoort niet in de Biesbosch
+- data/plas.json
+- data/havens.json
+- data/omgeving/
+- data/route/
