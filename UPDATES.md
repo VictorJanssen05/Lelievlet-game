@@ -51,11 +51,20 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Hoofdmenu: de boot vaart overal door en je ziet steeds de Erasmusbrug (Victor, met Claude)
+- **Het beeld loopt door** in Leren, Parkoersen, Wedstrijd, Samen zeilen en Instellingen. Eerst stond het daar stil.
+- **Nieuwe vaart:** de vlet zeilt rechts in beeld naar links, op het menu af. De camera ligt laag aan lij, schuin voor de boeg, zodat je in de bolle kant van de zeilen kijkt. Links staat de skyline met de Erasmusbrug. De baan is 208 m (ongeveer 1,5 minuut) en begint dan opnieuw. De camera zwaait nog maar 1 graad heen en weer in plaats van 3.
+- **Bollere zeilen in het menu:** wind op 70 graden en eigen standen van schoot, onderlijk en piek (`"stand"` in `VAART`).
+- **Werkpakket:** buiten de WP's.
+- **Bestanden:** `scripts/ui/menu_vaart.gd`, `scripts/ui/main_menu.gd` (alleen `_process`).
+- **Getest:** elke 6 m van de baan nagemeten dat de brug in beeld is en niet achter bomen of de boot zit; vier beelden bekeken. `test_menu`, `test_sail` en `test_mijn_vlet_spel` groen. **Niet getest:** snelheid op een echte videokaart.
+- **Aandachtspunt:** de bomen op de oever laten maar een smalle strook over met vrij zicht op de brug. Wie bomen verplaatst of toevoegt, moet het menubeeld even nakijken.
+
 ### 2026-12-23 — Gap-fill optima (979 runs) & Zeilkennisbank verwerkt in Basis, Overstag, Gijp, Hogerwal, Lagerwal & MOB
 - **Door:** Casper (via Antigravity)
 - **Wat is er veranderd:**
   - **86 gerichte gap-fill 6-DOF simulaties (	ools/knowledge_sim/run_gaps.gd):** totaal nu **979 runs** in data/knowledge/sailing_knowledge.json en docs/ZEILKENNISBANK.md (sectie 8) met exacte deelfase-optima per windkracht:
-    - **Overstag fijngrid (100% OK):** 2 Bft oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
+    - **Overstag fijngrid (100% OK):** 2 Bft oer 68%, bak -24°, tx 0,00 (+9,89 m, minU 0,57) · 3 Bft oer 58%, bak -18°, tx 0,00, hp0 +0,45 (+11,41 m, minU 0,71, u8 0,90) · 4–5 Bft oer 68%, bak -18°, tx -0,15 (+10,72 m, minU 0,65, u8 1,34, lee 11,0°).
     - **Hogerwal 4–5 Bft exact remprofiel:**  ,35→0,45→0,55 (langer druk houden!) →   botsingen,  ,67 m,  ,28 m/s. Herstel: ±3 m lateraal verschoven corrigeer je vóór de remfase.
     - **Lagerwal opdraai-venster:** 2 Bft 5–7 m (n 0,11, 4,7° par.) · 3 Bft 7,5–9,0 m (n 0,13–0,19, 3,4° par.) · 4–5 Bft 8,5–9,0 m (n 0,20, 	x +0,45). Te vroeg (≥ 10,5 m) waait de boot scheef terug!
     - **MOB (125 s, 100% LOEF):** 2,5–3,5 bootlengtes voor de wind en remmen vanaf 10–13 m (2 Bft:  ,81 m / 0,41 m/s; 3 Bft: 1,09 m / 0,44 m/s; 4–5 Bft: 1,52 m / 0,30–0,46 m/s).
