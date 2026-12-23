@@ -129,6 +129,15 @@ func _knop(t: String, doe: Callable) -> Button:
 	return b
 
 
+## Mag je bijnaam? Zo niet, dan staat er waarom en begint er niets. Leeg mag: dan heet je Zeiler.
+func _naam_goed() -> bool:
+	var fout := NaamFilter.oordeel_speler(NetProtocol.nette_naam(_naam.text))
+	if fout != "":
+		_zeg(fout)
+		_naam.grab_focus()
+	return fout == ""
+
+
 func _zeg(t: String) -> void:
 	_meld.text = t
 	_meld.visible = t != ""
@@ -180,10 +189,16 @@ func _maak_kamer(soort: String) -> void:
 	var adres := _maak_server()
 	if _bezig or adres == "":
 		return
+	if not _naam_goed():
+		return
 	var naam := NetProtocol.nette_naam(_eigen_naam.text)
-	if naam == "":
+	if _eigen_naam.text.strip_edges() == "":
 		var wie := NetProtocol.nette_naam(_naam.text)
-		naam = NetProtocol.nette_naam(("Race " if soort == "race" else "Spel ") + (wie if wie != "" else "van mij"))
+		naam = NetProtocol.nette_naam(("Race " if soort == "race" else "Spel ") + wie)
+	elif NaamFilter.ongepast(naam) or NaamFilter.onzin(naam):
+		_zeg("Deze naam voor je spel is niet toegestaan. Kies een andere.")
+		_eigen_naam.grab_focus()
+		return
 	_zet_bezig(true)
 	_zeg("Je spel wordt geopend...")
 	_wacht_kamer = Time.get_ticks_msec() + 5000
@@ -206,7 +221,7 @@ func _mee_adres() -> void:
 
 
 func openzetten() -> void:
-	if _bezig:
+	if _bezig or not _naam_goed():
 		return
 	var naam := NetProtocol.nette_naam(_naam.text)
 	var sleutel := Crypto.new().generate_random_bytes(12).hex_encode()
@@ -220,7 +235,7 @@ func openzetten() -> void:
 
 
 func _verbind(adres: String, poort: int, sleutel := "", pid := 0) -> void:
-	if _bezig:
+	if _bezig or not _naam_goed():
 		return
 	var naam := NetProtocol.nette_naam(_naam.text)
 	var f := FileAccess.open(NAAM_BESTAND, FileAccess.WRITE)
