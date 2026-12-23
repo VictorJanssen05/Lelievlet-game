@@ -524,6 +524,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Doel*: `Lelievlet-Server-Setup.exe` op de downloadpagina naast het spel: dubbelklikken en de server draait, start mee met de computer en werkt zichzelf bij.
   - *Bestanden*: `server/` (installer, uitleg, proef), `scripts/net/server_*.gd`, `.github/workflows/release.yml`. Indeling in `MULTIPLAYER.md`.
   - *Stand*: server, zelf bijwerken, beheervenster en installatiescript zijn er. GitHub installeert, controleert en verwijdert hem bij elke build op een schone Windows. Nog te proberen: een echte servercomputer, herstarten van Windows en meedoen vanaf een tweede computer.
+  - *Beheerpagina (2026-12-23)*: `scripts/net/beheer_*.gd` en `data/beheer/`: namen, spelers, spellen en races beheren in de browser. Nog te proberen op de servercomputer en vanaf een telefoon.
   - *Klaar als*: iemand zonder technische kennis hem op een schone Windows-computer installeert en een laptop op dezelfde wifi hem meteen vindt.
 - [ ] **WP-8.4 — Afwerking, Geluid, Performance & Release-Build**
   - *Doel*: Extra geluiden (starttoeter, boei-bel, klapgijp-klap, BPR-scheepshoorn, water langs steiger), grafische kwaliteits-presets (Laag voor oudere laptops t/m Ultra), top-down race-replay, en Windows-export (`.exe` zip) om met de scoutinggroep te delen.

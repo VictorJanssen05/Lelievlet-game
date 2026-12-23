@@ -42,6 +42,19 @@ func stel_in(d: Dictionary) -> void:
 	anders = true
 
 
+## Wat de host of de beheerder wil: keuzes, "start" of "opnieuw".
+func opdracht(wereld: NetWereld, d: Dictionary) -> void:
+	var was := afstand
+	stel_in(d)
+	if afstand != was and fase in [Fase.WACHT, Fase.AFTELLEN]:
+		leg_uit(wereld)
+	if d.get("start") == true and fase == Fase.WACHT:
+		leg_uit(wereld)      # wie tijdens het wachten is weggedreven, ligt weer in het startvak
+		start()
+	elif d.get("opnieuw") == true:
+		leg_uit(wereld)
+
+
 static func _dichtst(lijst: Array[int], v: float) -> int:
 	var uit := lijst[0]
 	for x in lijst:
