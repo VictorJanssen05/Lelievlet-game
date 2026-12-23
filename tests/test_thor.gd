@@ -254,5 +254,27 @@ func _spel() -> void:
 	await _loop(m, 0.25, -0.5)
 	_assert(await _loop(m, 0.1, -0.68) and await _loop(m, -1.2, -0.68) and not th.binnen(), "door de deur naar buiten, varend")
 	_assert(th.aan_boord and not w.swim, "nog aan boord")
+
+	# terug naar de box: lopend aan boord, en aan het stuurwiel met je vlet in de sleep
+	m.terug_naar_start()
+	th.physics(DT)
+	w.update(DT)
+	_assert(th.in_box() and th.moored and th.aan_boord and not th.ship.running, "terug: de Thor ligt vast in zijn box en jij staat er nog op")
+	m.terug_naar_start()
+	for i in 5:
+		w.update(DT)
+	_assert(w.on_foot and not th.aan_boord and w.site.on_jetty(w.p.x, w.p.z), "nog een keer: jij staat op de steiger")
+	th._neem_wiel()
+	th.moored = false
+	th.ship.reset_state(0.0, 0.0, 0.7)
+	th.ship.start_engine()
+	th.ship.lever = 0.6
+	th.sleep.haak("vlet", 6.0)
+	_assert(str(m.menu_regels()[0][0]) == "Boot terug naar de box", "Esc-menu: '%s'" % m.menu_regels()[0][0])
+	m.terug_naar_start()
+	for i in 120:
+		th.physics(DT)
+	_assert(th.driving and th.in_box() and th.moored and not th.ship.running and th.ship.lever == 0.0, "varend: de Thor ligt vast in zijn box, motor uit")
+	_assert(not th.aangehaakt() and m.phys.trek.is_empty(), "de sleep is los")
 	print("DONE: %d failures" % fails)
 	quit(1 if fails > 0 else 0)
