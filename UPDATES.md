@@ -50,12 +50,12 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
-### 2026-12-22 — Dronevideo achter het laadscherm
+### 2026-12-23 — Dronevideo achter het laadscherm
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)
 - **Wat is er veranderd:**
-  - Tijdens het laden zie je een dronevlucht van 30 s boven de Kralingse Plas bij zonsondergang, met de skyline van Rotterdam en varende vletten. De balk staat nu onderin.
-  - Het is een kant-en-klare video (`assets/laadfilm.ogv`), het spel tekent hier zelf niets voor. Hij is 15 MB, herhaalt naadloos en loopt door van het ene laadscherm in het volgende.
+  - Tijdens het laden zie je een dronevlucht van 30 s boven de Kralingse Plas bij zonsondergang. De drone begint op giekhoogte bij de Draak en stijgt langzaam naar achteren, tot je de hele vloot (zes vletten, drie schouwen, Thor, Avontuur en RIB), Maasgroep 18 en de skyline met de Erasmusbrug ziet. De balk staat nu onderin.
+  - Het is een kant-en-klare video (`assets/laadfilm.ogv`), het spel tekent hier zelf niets voor. Hij is 19 MB, vloeit na 30 s over in het begin en loopt door van het ene laadscherm in het volgende.
   - **Donkere strepen in het water weg:** van bovenaf zag je elke 200 m een streep op de plas. Dat was de rok van de grondtegels in de weerspiegeling (`shaders/omgeving/grond.gdshader`).
 - **Bestanden:** `scripts/ui/laadscherm.gd`, `assets/laadfilm.ogv`, `tools/laadfilm/` (nieuw), `shaders/omgeving/grond.gdshader`, `tests/test_opstarten.gd`.
 - **Getest:** `test_opstarten` (was op `main` rood sinds Mijn Vlet: de test heeft nu eerst een vlet), `test_menu`, `test_sail` 43/43, `test_omgeving`. Laadscherm bekeken op 16:9 en 4:3, zonder videokaart. **Niet getest:** op een echte videokaart en in de geëxporteerde versie.

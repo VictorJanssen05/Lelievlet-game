@@ -32,7 +32,7 @@ func _ready() -> void:
 	vlak.add_child(midden)
 	midden.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _film != null:      # de balk onderin, zodat je de plas en de stad ziet
-		midden.anchor_top = 0.74
+		midden.anchor_top = 0.82
 	var kolom := VBoxContainer.new()
 	kolom.custom_minimum_size.x = 440
 	kolom.add_theme_constant_override("separation", 18)
