@@ -101,6 +101,7 @@ func _run() -> void:
 	var w: Walker = m.walker
 	var ik := c.mijn_id
 
+	_naambordjes()
 	await _steiger(w, ik)
 	await _varen(w)
 	await _andere_boot(w)
@@ -116,6 +117,24 @@ func _run() -> void:
 	kijker.free()
 	print("DONE: %d failures" % _fouten)
 	quit(1 if _fouten > 0 else 0)
+
+
+## Je eigen naam staat nergens in beeld, die van de ander wel, en de spiegelcamera van het water ziet geen namen.
+func _naambordjes() -> void:
+	var lijst: RichTextLabel = m.net_spel._lijst
+	var bord := lijst.get_parent() as Control
+	_assert(not m.net_spel.vloot.has(c.mijn_id) and not lijst.text.contains("Anna") and not lijst.text.contains("(jij)"), "geen bordje met je eigen naam")
+	_assert(bord.visible and lijst.text.contains("Bas"), "wie er nog meer is staat er wel")
+	var bas: Dictionary = c.spelers[kijker.net.mijn_id]
+	c.spelers.erase(kijker.net.mijn_id)
+	m.net_spel._ververs_lijst()
+	_assert(not bord.visible, "alleen op het water: geen leeg bordje")
+	c.spelers[kijker.net.mijn_id] = bas
+	m.net_spel._ververs_lijst()
+	var naam: Label3D = m.net_spel.vloot[kijker.net.mijn_id]["label"]
+	var spiegel: int = m.water_sys.refl_cam.cull_mask
+	_assert(naam.layers & spiegel == 0 and m.thor._naam.layers & spiegel == 0 and naam.layers & m.camera.cull_mask != 0,
+		"namen boven boten: wel in beeld, niet in de weerspiegeling")
 
 
 func _steiger(w: Walker, ik: int) -> void:

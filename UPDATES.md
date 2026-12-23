@@ -52,6 +52,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Bordje met je eigen naam weg, namen niet meer in het water (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (samen zeilen)
+- **Wat is er veranderd:**
+  - Het bordje "Zeiler (jij)" bovenin beeld is weg. Er staat alleen nog wie er meer meedoen; vaar je alleen, dan staat er niets.
+  - Het adres waarmee anderen je spel vinden stond in datzelfde bordje. Dat staat voor de host nu in het boordpaneel, tabblad Omgeving, onder "Samen zeilen".
+  - Namen boven andere boten, zwemmers, de RIB en de Thor spiegelen niet meer in het water.
+- **Bestanden:** `scripts/net/net_spel.gd`, `scripts/gameplay/thor_mode.gd`, `scripts/ui/boordpaneel.gd`, `tests/test_net_voet.gd`, `MULTIPLAYER.md`
+- **Getest:** `test_net_voet` (met nieuwe controles), `test_net_thor`, `test_net`, `test_thor`, `test_menu` en `test_sail` groen; de weerspiegeling met beelden voor en na bekeken. `test_net` was eerder twee keer rood bij het verbinden met de server, vóór het spelscherm opent; daarna groen. `test_pad` heeft 1 fout (fokkenschoot met LT) die ook op `main` zonder deze wijziging optreedt. **Niet** getest: twee echte computers.
+- **Aandachtspunt:** nieuwe naamlabels boven boten horen op `Sailor.LAYER`, anders spiegelen ze mee.
+
 ### 2026-12-23 — Waterlijn op het roer loopt recht door (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (uiterlijk van de vlet)
