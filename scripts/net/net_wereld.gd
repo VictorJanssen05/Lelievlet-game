@@ -436,6 +436,7 @@ func naar_steiger(id: int) -> Dictionary:
 	var box := haven.box_voor(haven.van[id], plekken)
 	_leg_neer(id, box)
 	boten[id]["nr"] = (int(boten[id]["nr"]) + 1) & 0xFFFF
+	haven.anders = true      # het nieuwe nummer moet rond: tot dan neemt de speler geen standen van zijn boot over
 	return ligplaats(id).merged({"wal": box["wal"]})
 
 

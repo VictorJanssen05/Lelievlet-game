@@ -23,9 +23,10 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 11 (de sluizen en lage bruggen van de vaarroute naar de Coolhaven). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 12 (achteruit wrikken en afduwen). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
-- **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
+- **Laadschermvideo loopt achter (2026-12-23):** daarin heeft de bemanning nog geen das en hoed. Nog opnieuw opnemen, zie `tools/laadfilm/LEESMIJ.md`.
+- **To-do (opzijgezet door Sasha, 2026-12-20; de poppetjes zelf zijn sinds 2026-12-23 Joe, open zijn nog meer gezichten en opgenomen bewegingen): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. **Stand 2026-12-23:** Victor koos voor de lelievlet een ander model (Joe, zie de update hieronder); lopen aan wal en de andere boten staan nog open. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
   - `WP-1.1` (Hoofdmenu & `GameState`) is af: nieuwe schermen/modi haken aan via `GameState.start(mode, id, info)` en een knop in `scripts/ui/main_menu.gd`. Het heeft sinds 2026-12-20 vijf spelvormen en een scherm vóór het uitvaren.
   - `WP-1.2` (`ManoeuvreDetector`) is af (zie hieronder). `WP-2.2` (Coach & "Nu jij!") kan er nu op voortbouwen.
@@ -49,6 +50,47 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-23 — Beheerpagina voor de losse server (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-8.5` — Losse server met eigen installer
+- **Wat is er veranderd:**
+  - De server heeft een beheerpagina in de browser, `http://<adres van de server>:48790`, met een code. Die staat in het venster "Lelievlet Server".
+  - Per speler: andere naam, andere bootnaam of bootnaam weghalen, bericht, boot naar de steiger, RIB opruimen, wegsturen of tijdelijk blokkeren.
+  - Per spel: vrij zeilen of race openen, wind, baan en aantal zeilers aanpassen, race starten of overdoen, sluiten. Een spel kan altijd open blijven, ook na een herstart.
+  - Verder: verboden woorden, server aan en uit, en zien wat er gebeurde.
+- **Gewijzigde / nieuwe bestanden:** `scripts/net/beheer_web.gd`, `scripts/net/beheer_daden.gd`, `data/beheer/`, `tests/test_beheer.gd` (nieuw); `scripts/net/net_server.gd`, `net_race.gd`, `net_vletten.gd`, `net_passen.gd`, `net_spel.gd`, `server_main.gd`, `server_map.gd`, `server_beheer.gd`, `scripts/accounts/naam_filter.gd`, `speler_profiel.gd`, `scripts/gameplay/thor_mode.gd`, `server/`, `export_presets.cfg`
+- **Getest:** `test_beheer`, de vijf tests voor samen zeilen, `test_naamfilter`, `test_profiel`, `test_thor`, `test_menu` en `test_sail` groen. De pagina bekeken in Chromium, op computer- en telefoonformaat. Nog niet geprobeerd op Windows, op de computer in het clubhuis of op een echte telefoon; de aangepaste installer is nog niet uitgevoerd.
+- **Let op voor teamgenoten:** een geïnstalleerde server krijgt de pagina vanzelf, maar de knop in het venster en de firewallregel voor telefoons komen pas als je `Lelievlet-Server-Setup.exe` één keer opnieuw uitvoert.
+
+---
+
+### 2026-12-23 — Joe vervangt alle poppetjes
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (to-do "realistische poppetjes" van Sasha, tweede deel)
+- **Wat is er veranderd:**
+  - Overal waar nog een poppetje van simpele vormen stond, staat nu Joe: als je zelf loopt, zwemt of duwt, de scouts aan wal en in de loods, andere spelers aan wal, "Jouw zeiler" en de lelieschouw.
+  - Joe draagt de das, de pet, muts, zonnehoed of scoutshoed en de haarkleur uit "Jouw zeiler", ook in de boot.
+  - Uit "Jouw zeiler" zijn weg: kapsel, lange broek en zwemvest. Die kan dit model niet laten zien. Bewaarde keuzes blijven in het bestand staan.
+  - Wie verder dan 25 m weg is, beweegt niet meer elk beeldje. Dat scheelt rekenwerk.
+- **Bestanden:** `scripts/render/mens_spullen.gd` (nieuw: das en hoeden), `scripts/render/mens.gd`, `scripts/render/sailor.gd`, `scripts/ui/wardrobe.gd`, `scripts/world/shore_scouts.gd`, `scripts/gameplay/loods_klussers.gd`, `assets/personen/joe/`, `tools/personen/4_schoenen.py` (nieuw), `tests/test_mens.gd`, `tests/test_sailor.gd`, `tests/test_wardrobe.gd`
+- **Getest:** headless tests en beelden van alle houdingen, het terrein, de schouw en "Jouw zeiler". Nog niet: zelf spelen, en de snelheid op een zwakke laptop.
+- **Let op voor teamgenoten:**
+  - Elke `Sailor` is nu vanzelf een echt mens. Iets in zijn hand geven: `sailor.mens.houd(node, kant)`. Zit hij op een bank, geef dan `"vloer"` mee aan `pose()`: hoe diep de vloer onder de zitting ligt.
+  - In de schouw gebruiken ze nog de oude zitplekken; dat volgt met het nieuwe model van de schouw. Iedereen heeft nog hetzelfde gezicht.
+### 2026-12-23 — Loskomen als je klem ligt, en "Terug naar de start" werkt weer (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (melding van Victor: klem bij de steiger van Stella Maris)
+- **Wat is er veranderd:**
+  - **Samen zeilen:** na het begin op de steiger, of na "Terug naar de steiger", nam het spel de standen van de server over je eigen boot niet meer over. "Terug naar de start" deed daardoor niets, en jij zag je boot soms ergens anders dan de rest. De server stuurt het nieuwe ligplaatsnummer nu wel rond.
+  - **In je eentje:** had je de boot vastgemaakt (9), dan trokken de landvasten hem na een reset meteen terug. Een reset gooit nu eerst los.
+  - **Nieuw: afduwen.** Met gestreken zeilen ga je met S (controller: RB) achteruit. Lig je ergens tegenaan, dan duwt de bemanning af (280 N), anders strijk je met de riem (60 N). A/D stuurt.
+  - Lig je 5 s stil tegen iets aan, dan vertelt een tip hoe je loskomt (niet in een race of parkoers, en niet als je vastligt).
+- **Bestanden:** nieuw `scripts/gameplay/vast_hulp.gd`, `tests/test_vastzitten.gd`; gewijzigd `scripts/core/boat_physics.gd`, `scripts/main.gd`, `scripts/net/net_wereld.gd`, `scripts/net/net_protocol.gd`, `scripts/gameplay/vloot_haven.gd`, `scripts/player/walker.gd`, `scripts/input/pad.gd`, `scripts/input/wiel_bladen.gd`, `SPELEN.txt`, `tests/test_net_voet.gd`, `tests/bouw.txt`.
+- **Getest:** 30 keer met 5 m/s wind tegen de steigers van de buren gevaren: alle 30 los met afduwen. Groen: `test_vastzitten`, `test_sail` (43/43), `test_physics4`, `test_wrikken`, `test_boxpalen`, `test_havens`, `test_vloot`, `test_menu`, `test_pad`, `test_actiewiel`, `test_strijken`, `test_sleep`, `test_rekendraad`, `test_wedstrijd`, `test_schade`, `test_instellingen`, `test_mijn_vlet_spel`, en alle vijf de tests voor samen zeilen. **Niet getest:** met de hand op een echte computer.
+- **Let op voor teamgenoten:** `NetProtocol.VERSIE` is 12. `"wrik"` loopt nu van -1 tot 1. Verhoog je `nr` van een boot op de server, zet dan ook `haven.anders`.
+
+---
 
 ### 2026-12-23 — Laadscherm loopt soepel door (Victor, met Claude)
 - **Door:** Victor (met Claude)

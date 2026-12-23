@@ -14,6 +14,9 @@ const NAAR_SAILOR := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)
 const ENKEL := 0.085               # m: hoogte van de enkel boven de zool
 const LAAG_VANAF := 9.0            # m: verder weg het lichte model (5.000 in plaats van 28.000 driehoeken)
 const VER := 170.0
+const RUSTIG := 25.0               # m: verder weg beweegt hij niet meer elk beeldje
+const HAAR := Color(0.16, 0.14, 0.12)      # gemiddelde kleur van de haartextuur
+const BIL := 0.113                 # m: heupgewricht boven het hout waar je op zit
 const KANT := ["L", "R"]           # 0 = links, 1 = rechts, net als bij Sailor
 
 static var _scene: PackedScene
@@ -31,6 +34,10 @@ var _q: Array[Basis] = []
 var _ouder: PackedInt32Array = []
 var _palm: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _heup_rust := Vector3.ZERO     # midden tussen de heupgewrichten
+var _delen: Array[Node] = []       # de meshes van het model zelf (zonder hoed en das)
+var _das: MeshInstance3D
+var _hoed: MeshInstance3D
+var _in_hand := []                 # [[node, kant]] gereedschap dat met een hand meegaat
 
 
 static func maak(s: Sailor) -> Mens:
@@ -60,8 +67,10 @@ func _bouw() -> void:
 		_ouder.append(sk.get_bone_parent(i))
 	_heup_rust = (_plek("LUpperLeg") + _plek("RUpperLeg")) * 0.5
 	var zicht := float(Grafisch.wil("zicht"))
-	var laag := LAAG_VANAF * zicht * (0.5 if Grafisch.niveau() <= Grafisch.Niveau.LAAG else 1.0)
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+	# nooit binnen 6 m: zo dicht bij zie je jezelf bij het lopen en in "Jouw zeiler"
+	var laag := maxf(6.0, LAAG_VANAF * zicht * (0.5 if Grafisch.niveau() <= Grafisch.Niveau.LAAG else 1.0))
+	_delen = model.find_children("*", "MeshInstance3D", true, false)
+	for mi: MeshInstance3D in _delen:
 		mi.layers = Sailor.LAYER
 		mi.custom_aabb = AABB(Vector3(-1.2, -0.4, -1.2), Vector3(2.4, 2.8, 2.4))
 		if String(mi.name).begins_with("Laag"):
@@ -70,16 +79,22 @@ func _bouw() -> void:
 		else:
 			mi.visibility_range_end = laag
 			mi.lod_bias = 1.5
+	_hoed = MensSpullen.hoed(sk)
+	_das = MensSpullen.das(sk)
 
 
-## Kleuren uit "Jouw zeiler": jas = shirt, broek = korte broek, huidskleur. Pet, das en kapsel kan dit model nog niet.
+## Kleuren uit "Jouw zeiler": jas = shirt, broek = korte broek, huidskleur. Eén kapsel, wel elke haarkleur.
 func kleed(look: Dictionary) -> void:
+	MensSpullen.kleur_das(_das, Sailor.LOOK_COL[look["das"][0]], Sailor.LOOK_COL[look["das"][1]])
+	MensSpullen.zet_op(_hoed, Sailor.LOOK_HAT[look["hat"]], Sailor.LOOK_COL[look["hatCol"]])
+	var haar := Color.html(Sailor.LOOK_HAIRCOL[look["hairCol"]])
+	haar = haar.lerp(Color.WHITE * haar.get_luminance(), 0.3)
 	var shirt := Color.html(Sailor.LOOK_COL[look["jacket"]])
 	var broek := Color.html(Sailor.LOOK_COL[look["pants"]]).lerp(Color("b9a27c"), 0.15)
 	var licht := Color.html(Sailor.LOOK_SKIN[1])
 	var h := Color.html(Sailor.LOOK_SKIN[look["skin"]])
-	var huid := Color(minf(1.0, h.r / licht.r), minf(1.0, h.g / licht.g), minf(1.0, h.b / licht.b))
-	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+	var huid := Color(minf(1.0, pow(h.r / licht.r, 0.75)), minf(1.0, pow(h.g / licht.g, 0.75)), minf(1.0, pow(h.b / licht.b, 0.75)))
+	for mi: MeshInstance3D in _delen:
 		for i in mi.mesh.get_surface_count():
 			var bron := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			var n := bron.resource_name
@@ -90,6 +105,10 @@ func kleed(look: Dictionary) -> void:
 				tint = broek
 			elif n in ["Hand", "Torso", "Face", "Legs", "Feet", "LaagHuid"]:
 				tint = huid
+			elif n == "LaagSchoen":
+				tint = Color(0.82, 0.82, 0.80)
+			elif n == "Hair" or n == "LaagHaar":      # het haar van het model is bijna zwart: optillen naar de gekozen kleur
+				tint = Color(haar.r / HAAR.r, haar.g / HAAR.g, haar.b / HAAR.b)
 			mi.set_surface_override_material(i, _materiaal(bron, tint))
 
 
@@ -117,8 +136,15 @@ static func _materiaal(bron: StandardMaterial3D, tint: Color) -> StandardMateria
 
 
 func _process(_dt: float) -> void:
-	if vuil:
-		volg()
+	if not vuil or not is_visible_in_tree():
+		return
+	# ver weg minder vaak: het overnemen van een houding kost per mens ongeveer 0,06 ms
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var ver := cam.global_position.distance_to(global_position)
+		if ver > VER * 1.1 or (ver > RUSTIG and (Engine.get_process_frames() + get_instance_id()) % (2 if ver < 60.0 else 4) != 0):
+			return
+	volg()
 
 
 # ---------------------------------------------------------------- botten
@@ -264,6 +290,7 @@ func hand(i: int, p: Vector3, greep: float) -> void:
 	zet(k + "Thumb2", Basis(as_, 0.55 * greep) * q)
 	zet(k + "Fingers1", Basis(as_, lerpf(0.35, 0.95, greep)) * q)
 	zet(k + "Fingers2", Basis(as_, lerpf(0.75, 1.9, greep)) * q)
+	_draag()
 
 
 ## Midden van de handpalm (ruimte van de Sailor), het omgekeerde van hand().
@@ -315,14 +342,97 @@ func volg() -> void:
 		_richt(k + "LowerArm", ond * Vector3.DOWN, ond)
 		for v: String in ["Hand", "Thumb1", "Thumb2", "Fingers1", "Fingers2"]:
 			zet(k + v, _q[_bot[k + "LowerArm"]])
-	# Joe heeft langere benen dan de oude figuur: zet zijn voeten even hoog als die van de Sailor
-	var grond := INF
+	var knielt := vast_op_heup
+	_neer(laagst)
+	var op_schoot := String(sailor.houding.get("mode", "")) in ["sit", "hike"] and not knielt
 	for i in 2:
-		var kn: Node3D = sailor.legs[i]["knee"]
-		var p := kn.transform * Vector3(0.0, -0.42, 0.0)
-		p = sailor.body.transform * sailor.hips.transform * (sailor.legs[i]["thigh"] as Node3D).transform * p
-		grond = minf(grond, p.y)
+		if op_schoot:      # handen op de bovenbenen
+			hand(i, heupgewricht(i).lerp(knie(i), 0.72) + Vector3(0.0, 0.085, 0.0), 0.0)
+		else:
+			_losse_hand(i, cq)
+	_draag()
+
+
+## Joe heeft andere benen dan de Sailor: zet hem op de grond, op zijn billen, of laat hem op zijn heupen drijven.
+func _neer(laagst: float) -> void:
+	var mode := String(sailor.houding.get("mode", "stand"))
 	if vast_op_heup:
 		vast_op_heup = false
+		return
+	if mode in ["sit", "helm", "hike", "duck"] or bool(sailor.houding.get("seated", false)):
+		position.y += BIL
+		if sailor.houding.has("vloer"):      # zo diep ligt de vloer onder de zitting: schoenen erop
+			var y := Sailor.HIP_H - float(sailor.houding["vloer"]) + ENKEL * SCHAAL
+			for i in 2:
+				var k := knie(i)
+				var ver := 0.05 if float(sailor.houding["vloer"]) > 0.3 else 0.22
+				voet(i, Vector3(k.x + ver, y, k.z), Vector3.RIGHT)
+		return
+	if mode == "swim":
+		return
+	if mode in ["run", "jump"]:
+		var grond := INF
+		for i in 2:
+			var p := (sailor.legs[i]["knee"] as Node3D).transform * Vector3(0.0, -0.42, 0.0)
+			p = sailor.body.transform * sailor.hips.transform * (sailor.legs[i]["thigh"] as Node3D).transform * p
+			grond = minf(grond, p.y)
+		position.y += maxf(0.0, grond - 0.05) - laagst
 	else:
-		position.y += grond - laagst
+		position.y -= laagst
+	# de voet waar hij op staat plat op de grond, de andere half mee met het scheenbeen
+	for i in 2:
+		var b: String = KANT[i] + "Foot"
+		var hoog := enkel(i).y - ENKEL * SCHAAL
+		var plat := NAAR_SAILOR.inverse() * Basis(Vector3.UP, sailor.hips.rotation.y) * NAAR_SAILOR
+		var mee := lerpf(1.0, 0.45, smoothstep(0.01, 0.14, hoog))
+		zet(b, Basis(_q[_bot[b]].get_rotation_quaternion().slerp(plat.get_rotation_quaternion(), mee)))
+
+
+## Hand die niets vasthoudt: ontspannen, met de palm naar het lichaam (of waar de houding om vraagt).
+func _losse_hand(i: int, borst: Basis) -> void:
+	var k: String = KANT[i]
+	var sg := 1.0 if i == 0 else -1.0
+	var mode := String(sailor.houding.get("mode", "stand"))
+	var krom := 0.45
+	var naar := borst * Vector3(-sg, 0.0, -0.15)
+	if mode == "wave" and i == 1:
+		naar = borst * Vector3.BACK
+		krom = 0.05
+	elif mode == "duw":
+		naar = borst * Vector3.DOWN
+		krom = 0.8
+	elif mode == "run":
+		krom = 1.0
+	elif mode == "swim":
+		naar = borst * Vector3.BACK
+		krom = 0.1
+	elif mode == "trek":
+		krom = 1.4
+	var onder: Basis = _q[_bot[k + "LowerArm"]]
+	var v := (onder * _kind(k + "LowerArm")).normalized()
+	var palm := onder * Vector3(-sg * 0.80, -0.55, 0.15)
+	palm = (palm - v * palm.dot(v)).normalized()
+	naar -= v * naar.dot(v)
+	if naar.length() < 0.05:
+		naar = palm
+	var hoek := palm.signed_angle_to(naar.normalized(), v)
+	zet(k + "LowerArm", Basis(v, hoek * 0.5) * onder)      # de onderarm draait voor de helft mee
+	var q := Basis(v, hoek) * onder
+	zet(k + "Hand", q)
+	var as_ := v.cross(naar.normalized()).normalized()
+	zet(k + "Thumb1", Basis(as_, 0.15 * krom) * q)
+	zet(k + "Thumb2", Basis(as_, 0.4 * krom) * q)
+	zet(k + "Fingers1", Basis(as_, 0.6 * krom) * q)
+	zet(k + "Fingers2", Basis(as_, 1.4 * krom) * q)
+
+
+## Iets dat hand i vasthoudt: de node hoort onder de Sailor te hangen en gaat voortaan met de palm mee.
+func houd(n: Node3D, i: int) -> void:
+	_in_hand.append([n, i])
+	_draag()
+
+
+func _draag() -> void:
+	for h: Array in _in_hand:
+		var b := (NAAR_SAILOR * _q[_bot[KANT[h[1]] + "Hand"]] * NAAR_SAILOR.inverse()).orthonormalized()
+		(h[0] as Node3D).transform = Transform3D(b, palm_plek(h[1]))

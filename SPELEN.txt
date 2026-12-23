@@ -20,7 +20,9 @@ Besturing
   F           fok: normaal / bak / los
   Z           zwaard op / neer
   C           camera wisselen
-  R           boot terug naar de start
+  7 / 8       grootzeil / fok strijken of hijsen
+  W / S       met gestreken zeilen: wrikken / achteruit en afduwen
+  R           boot terug naar de start (even vasthouden)
   + / -       meer / minder wind
   H           hulp met alle toetsen
 
