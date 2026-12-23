@@ -10,6 +10,9 @@ enum { LIJST, GLAS, DORPEL, PANEEL }
 static var raam_mat: ShaderMaterial = null       # Daylight zet hier het avondlicht in
 
 var ramen := 0
+var modellen: Array[Mesh] = []
+var vlak: Mesh = null
+var kist: Mesh = null
 var _pos := PackedVector3Array()
 var _nor := PackedVector3Array()
 var _anker := PackedVector2Array()      # hoek van het raam waar het punt aan vastzit (-0,5 .. 0,5)
@@ -20,20 +23,32 @@ func bouw(lagen: Texture, lagen_n: Texture) -> void:
 	var d := OmgevingData.lees("sier.bin")
 	if d.is_empty():
 		return
-	var zicht := float(Grafisch.wil("zicht"))
 	raam_mat = ShaderMaterial.new()
 	raam_mat.shader = load("res://shaders/omgeving/raam.gdshader")
 	var balk_mat := ShaderMaterial.new()
 	balk_mat.shader = load("res://shaders/omgeving/balk.gdshader")
 	balk_mat.set_shader_parameter("t_lagen", lagen)
 	balk_mat.set_shader_parameter("t_lagen_n", lagen_n)
-	var modellen: Array[Mesh] = []
 	for s in 7:
 		modellen.append(_raam(s, true))
-	var vlak := _raam(0, false)
-	var kist := BoxMesh.new()
-	kist.material = balk_mat
-	for deel: Dictionary in d["delen"]:
+	vlak = _raam(0, false)
+	kist = BoxMesh.new()
+	(kist as BoxMesh).material = balk_mat
+	zet_delen(d["delen"])
+
+
+## Nieuwe Sier met dezelfde modellen, voor een vak van de vaarroute (RouteLader).
+func zelfde() -> Sier:
+	var s := Sier.new()
+	s.modellen = modellen
+	s.vlak = vlak
+	s.kist = kist
+	return s
+
+
+func zet_delen(delen: Array) -> void:
+	var zicht := float(Grafisch.wil("zicht"))
+	for deel: Dictionary in delen:
 		var hart := Vector3(float(deel["x"]), 0.0, float(deel["z"]))
 		var r: PackedFloat32Array = deel["raam"]
 		var per_soort := [[], [], [], [], [], [], []]

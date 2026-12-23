@@ -13,6 +13,7 @@ static var lamp_mat: StandardMaterial3D = null    # en hier de straatlantaarns
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
 var beelden := {}
 var grond_mat: ShaderMaterial = null
+var verre_mat: ShaderMaterial = null      # met gaten waar de vaarroute ligt (RouteLader)
 var panden := 0
 
 
@@ -123,14 +124,12 @@ func _verre_grond() -> void:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.20, 0.25, 0.16)
-	mat.roughness = 0.95
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	verre_mat = ShaderMaterial.new()
+	verre_mat.shader = load("res://shaders/route/verre_grond.gdshader")
 	var mi := MeshInstance3D.new()
 	mi.name = "FarGround"
 	mi.mesh = m
-	mi.material_override = mat
+	mi.material_override = verre_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
@@ -164,7 +163,7 @@ func bouw_gebouwen() -> void:
 	sier.bouw(beelden["lagen"], beelden["lagen_n"])
 
 
-func _pand_mesh(ouder: Node3D, t: Dictionary, schaduw: bool) -> MeshInstance3D:
+static func _pand_mesh(ouder: Node3D, t: Dictionary, schaduw: bool) -> MeshInstance3D:
 	var vlag := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)

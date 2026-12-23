@@ -36,6 +36,9 @@ const ZONES := [
 const RINGEN: Array[float] = [150.0, 300.0, 500.0, 800.0, INF]
 
 var mats: Array[ShaderMaterial] = []     # per ring een, verder gelijk
+var volgorde: BosVolgorde = null
+var _achthoek: ArrayMesh = _kaart()
+var _maten := {}
 ## Voor BosDichtbij: per vak [plek, soort, schaal, breedte, draaiing (0..1), kleur]
 var bomen := {}
 
@@ -64,42 +67,76 @@ func zet(ouder: Node3D, lake: LakeData, site: MaasgroepSite, vrij: Array, materi
 		m.render_priority = 1 + i      # dichtbij eerst; alles wat geen bos is (0) gaat daar nog voor
 		mats.append(m)
 	var vakken := _echte_plekken(lake, site) if OmgevingData.klaar() else _plekken(lake, site, vrij)
-	var kaart := _kaart()
-	var volgorde := BosVolgorde.new(mats)
+	volgorde = BosVolgorde.new(mats)
 	for k: Vector2i in vakken:
-		var lijst: Array = vakken[k]
-		var getallen := PackedFloat32Array()
-		getallen.resize(lijst.size() * BosVolgorde.PER_BOOM)
-		bomen[k] = []
-		for i in lijst.size():
-			var x: Transform3D = lijst[i][0]
-			var kl: Color = lijst[i][1]
-			var e: Color = lijst[i][2]
-			var j := i * BosVolgorde.PER_BOOM
-			getallen[j] = x.basis.x.x; getallen[j + 3] = x.origin.x
-			getallen[j + 5] = x.basis.y.y; getallen[j + 7] = x.origin.y
-			getallen[j + 10] = x.basis.z.z; getallen[j + 11] = x.origin.z
-			getallen[j + 12] = kl.r; getallen[j + 13] = kl.g; getallen[j + 14] = kl.b; getallen[j + 15] = kl.a
-			getallen[j + 16] = e.r; getallen[j + 17] = e.g; getallen[j + 18] = e.b; getallen[j + 19] = e.a
-			bomen[k].append(lijst[i][3])
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.use_custom_data = true
-		mm.mesh = kaart
-		mm.instance_count = lijst.size()
-		mm.buffer = getallen
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "Bos"
-		mi.multimesh = mm
-		mi.material_override = mats[-1]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		# de kaartjes draaien pas in de shader, dus Godot kan de grootte niet zelf weten
-		mi.custom_aabb = AABB(Vector3(k.x * VAK - 20.0, -3.0, k.y * VAK - 20.0), Vector3(VAK + 40.0, 45.0, VAK + 40.0))
-		ouder.add_child(mi, true)
-		volgorde.erbij(mi, Vector2(k) * VAK, getallen)
+		bomen[k] = vakken[k].map(func(b: Array) -> Array: return b[3])
+		var b := _beeld(vakken[k], Vector2(k) * VAK, VAK)
+		ouder.add_child(b[0], true)
+		volgorde.erbij(b[0], Vector2(k) * VAK, b[1])
 	ouder.add_child(volgorde)
+
+
+## Eén vak met kaartjes, hoek en maat in m: [MultiMeshInstance3D, getallen voor BosVolgorde]
+func _beeld(lijst: Array, hoek: Vector2, maat: float) -> Array:
+	var getallen := PackedFloat32Array()
+	getallen.resize(lijst.size() * BosVolgorde.PER_BOOM)
+	for i in lijst.size():
+		var x: Transform3D = lijst[i][0]
+		var kl: Color = lijst[i][1]
+		var e: Color = lijst[i][2]
+		var j := i * BosVolgorde.PER_BOOM
+		getallen[j] = x.basis.x.x; getallen[j + 3] = x.origin.x
+		getallen[j + 5] = x.basis.y.y; getallen[j + 7] = x.origin.y
+		getallen[j + 10] = x.basis.z.z; getallen[j + 11] = x.origin.z
+		getallen[j + 12] = kl.r; getallen[j + 13] = kl.g; getallen[j + 14] = kl.b; getallen[j + 15] = kl.a
+		getallen[j + 16] = e.r; getallen[j + 17] = e.g; getallen[j + 18] = e.b; getallen[j + 19] = e.a
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = _achthoek
+	mm.instance_count = lijst.size()
+	mm.buffer = getallen
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Bos"
+	mi.multimesh = mm
+	mi.material_override = null if mats.is_empty() else mats[-1]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	# de kaartjes draaien pas in de shader, dus Godot kan de grootte niet zelf weten
+	mi.custom_aabb = AABB(Vector3(hoek.x - 20.0, -3.0, hoek.y - 20.0), Vector3(maat + 40.0, 45.0, maat + 40.0))
+	return [mi, getallen]
+
+
+## Bomen van een vak van de vaarroute (RouteLader), zelfde gegevens als groen.bin. Kan op een andere kern:
+## {"beeld": [MultiMeshInstance3D, getallen] of leeg, "bomen": {vak: [regel voor BosDichtbij, ...]}}
+func extra(pos: PackedFloat32Array, k8: PackedByteArray, hoek: Vector2, maat: float) -> Dictionary:
+	if _maten.is_empty():
+		_maten = JSON.parse_string(FileAccess.get_file_as_string(MAP + "maten.json"))
+	var namen: Array = SOORTEN.keys()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(hoek)
+	var lijst := []
+	var dichtbij := {}
+	for i in pos.size() / 5:
+		var x := pos[i * 5]
+		var z := pos[i * 5 + 2]
+		if x > -OmgevingData.GROF_HALF:
+			continue      # die staan al in groen.bin
+		var r := _regel(_maten, namen[k8[i * 4]], k8[i * 4], pos[i * 5 + 3], pos[i * 5 + 4], Vector3(x, pos[i * 5 + 1] - 0.1, z), _kleur(rng), k8[i * 4 + 2] / 255.0, k8[i * 4 + 1])
+		lijst.append(r)
+		var k := Vector2i((Vector2(x, z) / VAK).floor())
+		if not dichtbij.has(k):
+			dichtbij[k] = []
+		dichtbij[k].append(r[3])
+	return {"beeld": _beeld(lijst, hoek, maat) if not lijst.is_empty() else [], "bomen": dichtbij}
+
+
+static func _regel(maten: Dictionary, soort: String, nr: int, hoog: float, kroon: float, voet: Vector3, kleur: Color, draai: float, af: float) -> Array:
+	var maat: float = hoog / maten[soort]["hoog"] * maten[soort]["maat"]
+	var breed := maat * clampf(1.3 * kroon / (float(maten[soort]["breed"]) * hoog / float(maten[soort]["hoog"])), 0.72, 1.4)
+	return [Transform3D(Basis.from_scale(Vector3(breed, maat, 1.0)), voet), kleur, Color(nr, draai, smoothstep(8.0, 30.0, af), 0.0),
+		[voet, nr, maat / maten[soort]["maat"], breed / maat, draai, kleur]]
 
 
 ## Achthoek; de shader zet de hoekpunten strak om de boom (u_rand). De punten hier tellen alleen als nummer.
@@ -155,9 +192,6 @@ func _echte_plekken(lake: LakeData, site: MaasgroepSite) -> Dictionary:
 		if af < 60 and kaal.any(func(v: Array) -> bool: return Geometry2D.get_closest_point_to_segment(p, v[0], v[1]).distance_to(p) < v[2]):
 			continue
 		var soort: String = volgorde[k8[i * 4]]
-		var hoog := pos[i * 5 + 3]
-		var maat: float = hoog / maten[soort]["hoog"] * maten[soort]["maat"]
-		var breed := maat * clampf(1.3 * pos[i * 5 + 4] / (float(maten[soort]["breed"]) * hoog / float(maten[soort]["hoog"])), 0.72, 1.4)
 		var k := Vector2i((p / VAK).floor())
 		if not vakken.has(k):
 			vakken[k] = []
@@ -165,10 +199,7 @@ func _echte_plekken(lake: LakeData, site: MaasgroepSite) -> Dictionary:
 		var kleur := _kleur(rng)
 		var streek := smoothstep(-0.55, 0.55, ruis.get_noise_2d(x + 271.0, z - 83.0))
 		kleur *= Color(0.74, 0.87, 1.08).lerp(Color(1.09, 1.04, 0.89), streek)
-		var draai := k8[i * 4 + 2] / 255.0
-		var nr := namen.find(soort)
-		vakken[k].append([Transform3D(Basis.from_scale(Vector3(breed, maat, 1.0)), voet), kleur, Color(nr, draai, smoothstep(8.0, 30.0, float(af)), 0.0),
-			[voet, nr, maat / maten[soort]["maat"], breed / maat, draai, kleur]])
+		vakken[k].append(_regel(maten, soort, namen.find(soort), pos[i * 5 + 3], pos[i * 5 + 4], voet, kleur, k8[i * 4 + 2] / 255.0, af))
 	return vakken
 
 

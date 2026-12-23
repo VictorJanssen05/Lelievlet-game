@@ -97,6 +97,7 @@ const ACTIES := {
 	"hulp": ["algemeen", "Toetsenlijst openen", KEY_H, [], true],
 	"parkoers": ["algemeen", "Parkoers kiezen", KEY_Y, [], true],
 	"parkoers_maken": ["algemeen", "Parkoers maken", KEY_F4, [], true],
+	"sluis": ["algemeen", "Sluis bedienen (als je ervoor of erin ligt)", KEY_F5, [], true],
 	"rib_roep": ["algemeen", "RIB oproepen of wegsturen", KEY_F6, [], true],
 }
 

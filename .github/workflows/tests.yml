@@ -52,3 +52,4 @@ jobs:
           godot --headless --path . --script res://tests/test_net_thor.gd
           godot --headless --path . --script res://tests/test_net_voet.gd
           godot --headless --path . --script res://tests/test_net_vlet.gd
+          godot --headless --path . --script res://tests/test_net_sluis.gd

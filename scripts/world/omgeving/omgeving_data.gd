@@ -40,6 +40,10 @@ static func klaar() -> bool:
 
 ## Hoogte van het land boven het water (m).
 static func hoogte(x: float, z: float) -> float:
+	if x < -FIJN_HALF and not Vaarroute.hoogtes.is_empty():
+		var h := Vaarroute.hoogte(x, z)
+		if not is_nan(h):
+			return h
 	if maxf(absf(x), absf(z)) < FIJN_HALF:
 		return _lees(fijn, FIJN_N, (x + FIJN_HALF) / FIJN_STAP, (z + FIJN_HALF) / FIJN_STAP)
 	return _lees(grof, GROF_N, (x + GROF_HALF) / GROF_STAP, (z + GROF_HALF) / GROF_STAP)
@@ -54,9 +58,9 @@ static func _lees(a: PackedFloat32Array, n: int, fx: float, fz: float) -> float:
 	return lerpf(lerpf(a[k], a[k + 1], fx - i), lerpf(a[k + n], a[k + n + 1], fx - i), fz - j)
 
 
-## Leest een bestand van tools/omgeving/pak.py: {"kop": Dictionary, "delen": [{naam: Packed*Array of getal}, ...]}
+## Leest een bestand van tools/omgeving/pak.py (een naam in data/omgeving of een heel pad): {"kop": Dictionary, "delen": [{naam: Packed*Array of getal}, ...]}
 static func lees(naam: String) -> Dictionary:
-	var b := FileAccess.get_file_as_bytes(MAP + naam)
+	var b := FileAccess.get_file_as_bytes(naam if naam.begins_with("res://") else MAP + naam)
 	if b.size() < 8 or b.slice(0, 4).get_string_from_ascii() != "LVO1":
 		push_warning("Omgeving: %s niet te lezen" % naam)
 		return {}

@@ -107,6 +107,8 @@ func _init(lake: LakeData) -> void:
 		origin = Vector2(float(st["sx"]), float(st["sz"]))
 		u = Vector2(-float(st["gx"]), -float(st["gz"])).normalized()
 		v = Vector2(-u.y, u.x)
+	if lake != null:
+		havens.route = lake.route
 	_layout()
 
 
