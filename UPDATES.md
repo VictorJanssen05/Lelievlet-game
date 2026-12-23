@@ -22,7 +22,7 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 10 (persoonlijke vletten). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 11 (de sluizen en lage bruggen van de vaarroute naar de Coolhaven). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do (opzijgezet door Sasha, 2026-12-20): realistische poppetjes en betere animaties.** Voorstel: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT-licentie, licentietekst meeleveren): vier realistische kinderen (ongeveer 205 MB aan bronbestanden) en opgenomen bewegingen voor lopen, rennen, stilstaan, zitten, praten en zwaaien (ongeveer 25 MB). Verkleinen zodat er maar een paar MB in het spel komt; zwemvest, das en zeilhoudingen maken we zelf. Er is nog niets gedownload: eerst Sasha's akkoord vragen. Vervangt `scripts/render/sailor.gd`.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -49,6 +49,29 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Van de plas door de sluis naar de Coolhaven (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's; raakt aan `WP-4.1` (nauw vaarwater)
+- **Wat is er veranderd:**
+  - Je kunt van de plas door sluis Kralingseverlaat, over de Boezem en het Noorderkanaal, door de Bergsluis en dan op de Schie linksaf naar de Coolhaven. Dat is 9 km, op de echte plek uit open kaartgegevens, met kades, bruggen, steigers, bomen en 2.799 gebouwen langs het water.
+  - De oevers staan in 96 vakken van 250 m. `RouteLader` laadt ze op een andere kern als de camera binnen 650 m komt (maal de instelling "zicht") en gooit ze 200 m verder weer weg. Op de plas zelf, verder dan 650 m van de westrand, is er niets van geladen.
+  - De twee sluizen schutten echt. Vaar de kolk in en druk op **F5** (of kies de sluis in het keuzewiel): de deuren gaan dicht, het water stijgt of zakt en aan de andere kant gaan de deuren open. Liggen de deuren aan jouw kant dicht, dan roep je de sluis met dezelfde knop. Bij samen zeilen bedient de server de sluis, dus iedereen ziet hetzelfde.
+  - De Boezem ligt 1,35 m hoger dan de plas en de Schie nog eens 0,6 m. Boten, water, spiegeling, kades en huizen liggen op de juiste hoogte.
+  - Sluis Kralingseverlaat is nagebouwd naar foto's: kolk van 25 x 4 m, betegelde kades, touwen, ladders, huisjes, leuningen, de brede Langepadbrug en wachtsteigers aan beide kanten. De vaargeul ervoor is zo breed als in de BGT, overal bevaarbaar en zonder riet of struiken in het water.
+  - Lage bruggen houden een staande mast tegen. Strijk grootzeil en fok, dan gaat de mast plat en wrik je eronderdoor of laat je je slepen. Onder zo'n brug kun je niet hijsen.
+  - Voorbij de sluis schuift de minikaart met de boot mee, met de route en de lage bruggen (oranje).
+- **Nieuwe bestanden:** `scripts/world/route/`, `shaders/route/`, `data/route/` (9 MB), `tools/route/`, `tools/omgeving/sluis_peil.py`, `tests/test_route.gd`, `tests/test_net_sluis.gd`
+- **Gewijzigde bestanden:** `lake_data.gd` en `havens.gd` (kaart en botsing lopen door op de route), `boat_physics.gd` (alleen de mast tegen een brug), `water*.gdshader`, `grond.gdshader`, `omgeving.gd`, `omgeving_data.gd`, `sier.gd`, `bos.gd`, `bos_volgorde.gd`, `sluis.gd`, `world_builder.gd`, `boat_builder.gd`, `minimap_view.gd`, `walker.gd`, `main.gd`, `net_wereld.gd`, `net_client.gd`, `net_protocol.gd`
+- **Getest:** Alle 44 tests uit `tests/bouw.txt` groen, waaronder `test_sail` en `test_route` (beide sluizen heen en terug, met vlet, RIB en Thor), en `test_net_sluis` (drie spelers samen in de sluis). Beelden bekeken van de sluis, Boezem, Schie en Coolhaven. `test_instellingen` was hier op main ook al rood doordat de landvasten de boot wegtrokken; de test maakt hem nu eerst los. Niet getest: framerate op een echte videokaart.
+- **Let op voor teamgenoten:**
+  - `NetProtocol.VERSIE` is nu 11: de server in het clubhuis moet mee.
+  - Water ligt niet meer overal op y = 0. Gebruik `lake.water_y(env, x, z, t)` voor de hoogte van het wateroppervlak en `lake.peil(x, z, t)` voor de stand zonder golven; `env.water_height` is alleen de golf. De bootfysica rekent zelf nog vanaf nul, `step` telt de stand eraf en erbij.
+  - Geschat, omdat er geen bron voor te vinden was: het peil van de Schie (NAP -0,40 m), de vorm en hoogte van de sluisdeuren, het vullen in 26 s (in het echt duurt dat minuten) en de wachtsteiger aan de plaskant. Er staat geen stroming.
+  - De Avontuur is 4,6 m breed en past niet door de kolk van 4 m. Hij kan wel tot vlak voor de brug komen.
+  - `data/route` niet met de hand bewerken; opnieuw maken staat in `tools/route/haal.py`, `maak_water.py`, `maak_geul.py` en `maak_vakken.py`.
+  - De laadfilm moet opnieuw gemaakt worden als de andere beeldwijzigingen ook klaar zijn.
+
+---
 ### 2026-12-23 — Mooiere RIB met een Mercury-motor (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's, uiterlijk van de RIB

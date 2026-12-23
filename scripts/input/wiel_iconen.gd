@@ -128,6 +128,10 @@ static func _vorm(v: CanvasItem, id: String) -> void:
 			for r: Vector2 in [Vector2(-0.55, 0.35), Vector2(0.0, -0.4), Vector2(0.55, 0.1)]:
 				_lijn(v, [Vector2(-0.85, r.x), Vector2(0.85, r.x)], W)
 				_stip(v, Vector2(r.y, r.x), 0.2, GEEL)
+		"sluis":      # twee puntdeuren met water ertussen
+			_lijn(v, [Vector2(-0.8, -0.75), Vector2(-0.1, -0.35), Vector2(-0.8, 0.05)], W, 0.2)
+			_lijn(v, [Vector2(0.1, -0.75), Vector2(0.8, -0.35), Vector2(0.1, 0.05)], W, 0.2)
+			_golf(v, 0.6, GEEL)
 		"rib", "rib_weg":
 			_rib(v)
 			if id == "rib_weg":

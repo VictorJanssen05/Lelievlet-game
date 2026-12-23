@@ -233,6 +233,7 @@ func _spel() -> void:
 	# R alleen na vasthouden
 	# terugzetten = naar het vertrekpunt (LakeData.start_point); zet de boot eerst ver daarvandaan
 	var st := Vector2(float(m.lake.start_point["x"]), float(m.lake.start_point["z"]))
+	m.walker.moor = null      # anders trekken de landvasten hem terug naar de steiger
 	m.phys.pos.x = st.x + 40.0
 	m.phys.pos.z = st.y + 40.0
 	var x: float = m.phys.pos.x
