@@ -21,6 +21,7 @@ test_actiewiel 42
 test_instellingen 15
 test_beeld 1
 test_rekendraad 17
+test_rekendraad_vast 4
 test_wachtschip 3
 test_avontuur_varen 20
 test_thor 16

@@ -18,6 +18,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
+- **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Laadschermvideo loopt achter (2026-12-23):** daarin draagt de bemanning nog een hoed en das, en die zijn uit het spel. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
   - Nog niet in de video: de rechte waterlijn op het roer (2026-12-23).
@@ -65,6 +66,18 @@
 - **Gewijzigde / nieuwe bestanden:** nieuw `scripts/world/omgeving/oever_groen.gd`, `oever_vormen.gd`, `scripts/world/terrein/takjes.gd`, `shaders/omgeving/oever.gdshader`, `data/omgeving/oever.png`, `tools/omgeving/maak_oever.py`, `tests/test_oever.gd`; aangepast `world_builder.gd`, `bos_dichtbij.gd`, `daylight.gd`, `beeld_lijst.gd`, `main.gd` (belichting), shaders van bos, gevels en grond, `assets/bos/`
 - **Getest:** headless tests, en beelden van acht plekken naast de vorige versie. Op Hoog 15% minder tot ongeveer 10% meer driehoeken dan eerst. **Niet getest:** de fps op een echte videokaart. `test_actiewiel` geeft in de cloud één fout ("de camera draait niet mee"), ook zonder deze wijziging.
 - **Let op voor teamgenoten:** wat waar groeit pas je aan in `VAKKEN` in `tools/omgeving/maak_oever.py`, niet in de png. De waterlelies zijn een eigen keuze, want op de voorjaarsfoto zijn ze niet te zien. Botsen en luwte zijn niet veranderd. De vaarroute ten westen van de plas heeft dit oevergroen nog niet.
+
+### 2026-12-23 — Spel liep voorgoed vast als de wind veranderde bij samen zeilen
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (melding van Victor: het beeld staat stil en het kruisje doet niets)
+- **Wat is er veranderd:**
+  - Zat je bij samen zeilen in de vlet en veranderde iemand de wind, dan vroeg de rekendraad een plaatje terug aan de videokaart. Dat antwoord komt van de hoofddraad, en die wachtte juist op de rekendraad. Het plaatje wordt nu opnieuw gemaakt uit de getallen die we al hebben.
+  - Nieuw: de Waakhond. Staat het beeld 8 seconden stil, dan schrijft een eigen draad op waar dat was (rekenen, tekenen of spelcode), met boot, plek, versie en videokaart. Het bestand heet `vastlopers.txt` en staat bij de logboeken: `%APPDATA%\Godot\app_userdata\Lelievlet op de Kralingse Plas\logs`.
+- **Bestanden:** nieuw `scripts/core/waakhond.gd`, `tests/test_rekendraad_vast.gd`; gewijzigd `scripts/core/lake_data.gd`, `scripts/core/rekendraad.gd`, `scripts/main.gd`, `tests/bouw.txt`
+- **Getest:** de vastloper nagebootst met beeld (Linux, zonder videokaart): voor de reparatie bleef het spel staan, erna niet meer. Groen: `test_rekendraad_vast`, `test_rekendraad`, `test_sail` (43/43), `test_golven_plas`, `test_menu`, `test_net_vlet`, `test_net`. **Niet getest:** op Windows.
+- **Let op voor teamgenoten:** werk dat via `Rekendraad.geef` loopt, mag niets terugvragen aan de videokaart (`get_image`, `surface_get_arrays`). `test_rekendraad_vast` wordt daar rood van.
+
+---
 
 ### 2026-12-23 — Samen zeilen: je boot ligt vast als je begint (Victor, met Claude)
 - **Door:** Victor (met Claude)

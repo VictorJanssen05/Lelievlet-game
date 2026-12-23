@@ -467,6 +467,17 @@ func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_INHERIT
 		set_process(true)
 		set_process_unhandled_input(true)
+	if DisplayServer.get_name() != "headless":
+		add_child(Waakhond.new(_waar_zijn_we))
+
+
+## Voor de Waakhond: wat er in zijn verslag komt als het beeld stil blijft staan.
+func _waar_zijn_we() -> String:
+	var schip := schip_nu()
+	var wat := "te voet" if walker != null and walker.on_foot else "Thor of Avontuur" if schip != null else "RIB" if tender != null and tender.driving else "vlet"
+	var p := camera.global_position
+	return "%s, x %.0f z %.0f, wind %d, %s, %.0f fps, %s" % [wat, p.x, p.z, wind_level,
+		"samen zeilen" if net_spel != null else "alleen", Engine.get_frames_per_second(), Grafisch.NAMEN[Grafisch.niveau()]]
 
 
 func _laad_plas() -> void:
