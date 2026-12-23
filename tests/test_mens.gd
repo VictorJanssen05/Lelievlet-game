@@ -159,6 +159,34 @@ func _op_het_land() -> void:
 	s.queue_free()
 
 
+## Heen en weer sturen: hoofd, handen en elleboog bewegen vloeiend, ook als hij van hand wisselt.
+func _trilt_niet(xs: Array) -> void:
+	var was: Array = []
+	var stap: Array = []
+	var schok := [0.0, 0.0, 0.0, 0.0, 0.0]
+	var wissels := 0
+	var hand := _zit(0)._hand
+	for k in 900:
+		_stap(xs, -1.0, 0.6, 2.0, deg_to_rad(45.0) * sin(k / 60.0 * 0.8))
+		var s := _s(0)
+		var m := s.mens
+		var nu: Array = [s.transform * m.hoofd(), s.transform * m.palm_plek(0), s.transform * m.palm_plek(1)]
+		for b: String in ["LLowerArm", "RLowerArm"]:
+			nu.append(s.transform * (m.transform * m._nu[m._bot[b]].origin))
+		wissels += 1 if hand != _zit(0)._hand else 0
+		hand = _zit(0)._hand
+		for i in nu.size():
+			var d: Vector3 = nu[i] - was[i] if k > 0 else Vector3.ZERO
+			if k > 1:
+				schok[i] = maxf(schok[i], (d - (stap[i] as Vector3)).length())
+			if stap.size() <= i:
+				stap.append(d)
+			stap[i] = d
+		was = nu
+	_check(wissels > 0 and schok[0] < 0.05, "sturen: het hoofd van de stuurman trilt niet (%.3f m, %d keer van hand gewisseld)" % [schok[0], wissels])
+	_check(maxf(schok[1], schok[2]) < 0.10 and maxf(schok[3], schok[4]) < 0.30, "sturen: armen bewegen vloeiend (handen %.3f m, ellebogen %.3f m)" % [maxf(schok[1], schok[2]), maxf(schok[3], schok[4])])
+
+
 func _run() -> void:
 	print("=== Mensen in de vlet ===")
 	var md := ModelData.new()
@@ -179,6 +207,7 @@ func _run() -> void:
 		var g := _gat(i)
 		_check(absf(g) < 0.03, "%s: billen op het hout (%.3f m)" % ["stuurman" if i == 0 else "bemanning", g])
 	_check(_stokafstand() < 0.05, "hand aan de helmstok (%.3f m)" % _stokafstand())
+	_trilt_niet(xs)
 	var ergst := 0.0
 	for k in 240:
 		_stap(xs, -1.0, 0.6, 2.0, deg_to_rad(35.0) * sin(k / 60.0 * 1.5))

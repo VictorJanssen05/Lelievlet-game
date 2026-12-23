@@ -69,6 +69,15 @@
 - **Let op voor teamgenoten:** nieuw geluid? Zet het in `assets/geluid/` met bron en licentie in `BRONNEN.md` en gebruik `Klank`. De geluiden bij het klussen (`klus_geluid.gd`) zijn nog wel zelf gemaakt.
 
 ---
+### 2026-12-23 — Stuurman trilt niet meer, RIB schokt niet meer (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (melding van Victor)
+- **Wat is er veranderd:**
+  - **Stuurman:** bij het sturen sprong zijn bovenlijf elk beeldje heen en weer, omdat het naar de helmstok leunen rekende met de schouder van het vorige beeldje. Dat is weg. Wisselt hij van hand, dan gaan armen en bovenlijf er in 0,4 s heen in plaats van in één beeldje.
+  - **RIB:** het beeld loopt niet gelijk met de vaste 60 rekenstappen per seconde, dus de boot versprong tot 19 cm ten opzichte van de camera. Nu tekenen we elke boot die je zelf vaart tussen twee stappen in, en volgt de camera zonder schokken. Dat geldt ook voor de vlet, de Thor en de Avontuur. De natuurkunde zelf is niet veranderd.
+- **Bestanden:** nieuw `scripts/core/beeld_stand.gd`, `tests/test_vloeiend.gd`; gewijzigd `scripts/main.gd`, `scripts/render/mens.gd`, `scripts/render/mens_zit.gd`, `tests/test_mens.gd`, `tests/test_tender.gd`, `tests/bouw.txt`
+- **Getest:** headless tests, ook die voor samen zeilen, en nagemeten bij 55 en 240 beelden per seconde. **Niet getest:** op een echte videokaart.
+- **Let op voor teamgenoten:** tussen `_toon_stand()` en `stand.terug()` in `main._process` staan `phys.pos`, `rib.pos` enz. op de getekende plek, hooguit één stap terug. Teken je iets bij een boot, doe dat daartussen en gebruik `beeld_t`. Het laadschermfilmpje hoeft hiervoor niet opnieuw.
 ### 2026-12-23 — Beheerpagina voor de losse server (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-8.5` — Losse server met eigen installer
