@@ -61,6 +61,8 @@ Laat een teamgenoot nooit in het duister tasten. Voordat je een wijziging afrond
 - **Masterplan:** [`GAMEPLAN.md`](GAMEPLAN.md) — bevat het complete ontwerp (Manoeuvre-Lab, Tier 1–5 parkoertjes incl. hoger/lager wal, nauw vaarwater, stromend water & BPR-regels, speltak- & leeftijdsklassementen, #1 Ghost-vlet en Live Multiplayer) opgeknipt in kleine werkpakketten (`WP-1.1` t/m `WP-8.4`).
 - **Team-overdracht:** [`UPDATES.md`](UPDATES.md) — chronologisch overzicht voor teamgenoten.
 
+- **Tweede spel op de branch `survival`:** een survivalgame in de Biesbosch, los van dit spel. Lees of wijzig die branch niet als je aan het vletspel werkt, en voeg hem nooit samen met `main`. Wijzigingen aan de boten en hun physics geeft GitHub vanzelf door (`.github/workflows/survival.yml`), daar hoef je niets voor te doen.
+
 ### Coördinatenstelsel (kritisch — niet door elkaar halen!)
 - **Wereldassen (Godot):** `+X` = Oost, `+Y` = Omhoog, `-Z` = Noord (`+Z` = Zuid).
 - **Boot-lokale assen:** `+X` = Boeg (vooruit), `+Y` = Omhoog, `+Z` = Stuurboord (`-Z` = Bakboord).

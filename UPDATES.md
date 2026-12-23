@@ -50,6 +50,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-23 — Boten gaan vanzelf door naar de survivalgame (Casper, met Claude)
+- **Door:** Casper (met Claude)
+- **Werkpakket:** buiten de WP's
+- **Wat is er veranderd:**
+  - Casper begint een tweede spel: een survivalgame in de Biesbosch, in Unreal Engine 5. Het plan staat op de aparte branch `survival`. Op `main` staat daar niets van, dus wie aan het vletspel werkt merkt er niets van.
+  - Verandert er iets aan de boten of hun physics, dan zet GitHub dat na een proefvaart vanzelf op `survival`.
+- **Bestanden:** `.github/workflows/survival.yml` (nieuw), `CLAUDE.md`
+- **Getest:** de stappen lokaal nagespeeld met twee opeenvolgende versies van `main`, en de proefvaart met vlet, schouw en Avontuur is groen. Aan het spel zelf is niets veranderd.
+- **Let op voor teamgenoten:** voeg `survival` en `main` nooit samen. Is de actie "Boten doorgeven aan de survivalgame" rood, dan is het vletspel niet stuk, maar loopt de survivalgame achter.
+
+---
 ### 2026-12-23 — Laadschermvideo opnieuw opgenomen met das en hoed (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (laadscherm)
