@@ -67,7 +67,8 @@ func _bouw() -> void:
 		_ouder.append(sk.get_bone_parent(i))
 	_heup_rust = (_plek("LUpperLeg") + _plek("RUpperLeg")) * 0.5
 	var zicht := float(Grafisch.wil("zicht"))
-	var laag := LAAG_VANAF * zicht * (0.5 if Grafisch.niveau() <= Grafisch.Niveau.LAAG else 1.0)
+	# nooit binnen 6 m: zo dicht bij zie je jezelf bij het lopen en in "Jouw zeiler"
+	var laag := maxf(6.0, LAAG_VANAF * zicht * (0.5 if Grafisch.niveau() <= Grafisch.Niveau.LAAG else 1.0))
 	_delen = model.find_children("*", "MeshInstance3D", true, false)
 	for mi: MeshInstance3D in _delen:
 		mi.layers = Sailor.LAYER
