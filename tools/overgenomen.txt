@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): a0e8126 2026-12-23 Menu's duidelijk voor kinderen, en de controller in beeld (#90)
+# Van het vletspel (main): aa1373e 2026-12-23 Turbo voor de RIB: 100 pk als ontwikkeloptie (#96)
 assets/laadfilm.ogv
 assets/laadfilm.ogv.uid
 assets/personen/LICENTIES.md
@@ -382,6 +382,8 @@ scripts/ui/mijn_vlet.gd
 scripts/ui/mijn_vlet.gd.uid
 scripts/ui/minimap_view.gd
 scripts/ui/minimap_view.gd.uid
+scripts/ui/ontwikkel_paneel.gd
+scripts/ui/ontwikkel_paneel.gd.uid
 scripts/ui/opwarmen.gd
 scripts/ui/opwarmen.gd.uid
 scripts/ui/pauze_menu.gd
