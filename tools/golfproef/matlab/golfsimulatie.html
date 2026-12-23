@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golfsimulatie</title>
+<meta name="claude:search" content="Interactieve 3D-zeilsimulatie in de browser: een zeilboot vaart door windgolven met een Kelvin-kielzog. Je stuurt met roer en schoot, kiest de windkracht en ziet snelheid, helling en schijnbare wind. De boot beweegt door waterdruk op elke driehoek van de romp, kiel, roer en zeil. Lijkt op een eenvoudig zeilspel of scheepssimulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--zee:#0a2540;--lucht:#8fd3ff;--wit:#fff;--roze:#ff5c8a;--glas:rgba(10,37,64,.72)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--zee);color:var(--wit);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--roze);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;width:100%;height:100%;touch-action:none}
+#laden{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--zee)}
+#laden h1{font-weight:300;font-size:44px;line-height:1.05;margin:0 0 8px;color:var(--lucht)}
+</style>
+<div id="scene"></div>
+<div id="laden"><div><h1>Golfsimulatie</h1><p id="ladentekst">Romp, golven en weerstand worden berekend…</p></div></div>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:10px 14px;background:linear-gradient(var(--glas),rgba(10,37,64,0));pointer-events:none}
+#hud .groot{font-size:34px;font-weight:700;line-height:1}
+#hud .groot small{font-size:15px;font-weight:500;color:var(--lucht);margin-left:4px}
+#hud span{font-size:14px;color:#dbeefc;white-space:nowrap}
+#hud b{color:var(--wit);font-weight:700}
+#roos{position:fixed;top:64px;right:12px;width:84px;height:84px;pointer-events:none}
+</style>
+<div id="hud">
+  <div class="groot" id="snelheid">0.0<small>kn</small></div>
+  <span>koers <b id="koers">000°</b></span>
+  <span>helling <b id="helling">0°</b></span>
+  <span>schijnbare wind <b id="awa">0°</b> <b id="aws">0</b> kn</span>
+  <span>Fn <b id="fn">0.00</b></span>
+  <span>golven Hs <b id="hs">0</b> m · Tp <b id="tp">0</b> s</span>
+  <span>strijklengte <b id="strijk">–</b> · diepte <b id="diepte">–</b></span>
+  <span id="melding" style="color:#ff5c8a;font-weight:700"></span>
+</div>
+<svg id="roos" viewBox="-50 -50 100 100" aria-label="Windroos">
+  <circle r="44" fill="rgba(10,37,64,.6)" stroke="#8fd3ff" stroke-width="2"/>
+  <path d="M0,-30 L9,18 L0,10 L-9,18 Z" fill="#fff"/>
+  <g id="windpijl"><path d="M0,-44 L0,-22" stroke="#ff5c8a" stroke-width="5" stroke-linecap="round"/><path d="M-7,-30 L0,-20 L7,-30" fill="none" stroke="#ff5c8a" stroke-width="4"/></g>
+  <text y="40" text-anchor="middle" font-size="11" fill="#8fd3ff">ware wind</text>
+</svg>
+
+<style>
+#bediening{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(10,37,64,0),var(--glas))}
+.blok{display:flex;align-items:center;gap:6px;background:rgba(10,37,64,.85);border:1px solid rgba(143,211,255,.35);border-radius:14px;padding:6px}
+.blok label{font-size:13px;color:var(--lucht);padding:0 4px;text-align:center;line-height:1.2}
+.blok output{display:block;font-size:16px;font-weight:700;color:var(--wit)}
+.knop{min-width:48px;height:48px;border-radius:10px;border:0;background:#123a63;font-size:20px;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}
+.knop:active{background:var(--roze)}
+.klein{font-size:14px;padding:0 12px}
+#bft{width:110px;accent-color:var(--roze);height:44px}
+</style>
+<div id="bediening">
+  <div class="blok">
+    <button class="knop" id="roerL" aria-label="Roer naar bakboord">◀</button>
+    <label>roer<output id="roer">0°</output></label>
+    <button class="knop" id="roerR" aria-label="Roer naar stuurboord">▶</button>
+    <button class="knop klein" id="roerM">midden</button>
+  </div>
+  <div class="blok">
+    <button class="knop" id="schootAan" aria-label="Schoot aanhalen">−</button>
+    <label>schoot<output id="schoot">30°</output></label>
+    <button class="knop" id="schootVier" aria-label="Schoot vieren">+</button>
+  </div>
+  <div class="blok">
+    <label for="bft">wind<output id="bftuit">Bft 4</output></label>
+    <input type="range" id="bft" min="1" max="10" step="1" value="4">
+  </div>
+  <div class="blok">
+    <button class="knop klein" id="locatie">Open zee</button>
+    <button class="knop klein" id="rif">zeil: 100%</button>
+    <button class="knop klein" id="camera">camera: achter</button>
+    <button class="knop klein" id="pauze">pauze</button>
+  </div>
+</div>
+
+<style>
+#info{position:fixed;top:64px;left:12px;max-width:min(380px,calc(100vw - 120px));background:rgba(10,37,64,.9);border:1px solid rgba(143,211,255,.35);border-radius:12px;padding:6px 12px;font-size:14px}
+#info summary{cursor:pointer;color:var(--lucht);font-weight:700;min-height:32px;line-height:32px}
+#info p{margin:6px 0}
+#info .tech{color:#9fc0da;font-size:13px}
+</style>
+<details id="info">
+  <summary>Hoe werkt het?</summary>
+  <p>Elke tijdstap wordt de waterhoogte opgezocht bij alle hoeken van de romp. De waterdruk op elke driehoek geeft samen het drijven, de stabiliteit en de golfkrachten. Kiel, roer en zeil werken als vleugels; de rompweerstand komt uit de Michell-golfweerstand plus wrijving.</p>
+  <p>Golven: JONSWAP-spectrum met Hs en Tp uit de windkracht (Young &amp; Verhagen, open zee, 12 uur wind), als Gerstner-golven: elk waterdeeltje draait een rondje, zodat toppen scherp en dalen vlak worden. Het kielzog is het Kelvin-patroon van dezelfde romp, bij de huidige snelheid (diep-waterpatroon; op 4 m diepte is het verschil klein tot zo'n 7 kn).</p>
+  <p>Schuim komt waar een top te steil wordt (het oppervlak "vouwt" bijna); de drempel volgt de waargenomen hoeveelheid witte koppen per windkracht. Spray ontstaat waar de romp sneller dan 1,2 m/s het water in slaat, en waar water over het dek komt.</p>
+  <p>Wind uit het westen. Vanaf Bft 6 wordt de boot overtrokken en loeft hij op: reef dan (knop "zeil"). Meer dan ongeveer 15° roer laat het roer overtrekken, dan stuurt de boot juist slechter.</p>
+  <p>Golven korter dan het raster (ca. 5 m) worden niet als hoogte getekend maar als rimpels in de belichting; anders lijken ze heel snel te lopen.</p>
+  <p>Locatie: op het IJsselmeer (4 m diep, 20 km breed, wind uit het westen) groeien de golven vanaf de hogerwal: vlak onder de westdijk, kort en steil verder op het meer, het hoogst voor de lagerwal (oostdijk). Ondiep water remt de groei en maakt de baan van de waterdeeltjes plat.</p>
+  <p>Sleep over het water om de camera te draaien. Toetsen: ← → roer, spatie midden, ↑ ↓ schoot.</p>
+  <p class="tech" id="tech"></p>
+</details>
+
+<script>
+// ===== Fysica: zelfde model als de MATLAB-bestanden (golfgroei, golfveld,
+// eigengolf, boot_init, boot_krachten, boot_hydrostatica, boot_stap) =====
+const G9 = 9.81, RHO = 1025, RHO_L = 1.225;
+
+// --- golven: Young & Verhagen (golfgroei.m) en Beaufort (beaufort.m)
+function beaufort(b) { return 0.836 * Math.pow(b, 1.5); }
+function golfgroei(U, F, duurUur, diepte = Infinity) {
+  if (U <= 0.1 || F <= 0) return { Hs: 0, Tp: 0 };
+  const t = duurUur * 3600;
+  const Fd = (U * U / G9) * Math.pow(G9 * t / (68.8 * U), 1.5);
+  const Fe = Math.min(F, Fd), Fh = G9 * Fe / (U * U), dd = G9 * Math.min(diepte, 1e4) / (U * U);
+  const A1 = Math.tanh(0.493 * Math.pow(dd, 0.75)), A2 = Math.tanh(0.331 * Math.pow(dd, 1.01));
+  const Hd = 0.241 * Math.pow(A1 * Math.tanh(3.13e-3 * Math.pow(Fh, 0.57) / A1), 0.87);
+  const Td = 7.519 * Math.pow(A2 * Math.tanh(5.215e-4 * Math.pow(Fh, 0.73) / A2), 0.37);
+  return { Hs: Hd * U * U / G9, Tp: Td * U / G9 };
+}
+
+// --- golfveld: JONSWAP + cos^2s richtingsspreiding (golfveld_init.m)
+function jonswapVorm(f, fp) {
+  const sig = f > fp ? 0.09 : 0.07, r = Math.exp(-((f - fp) ** 2) / (2 * sig * sig * fp * fp));
+  return Math.pow(f, -5) * Math.exp(-1.25 * Math.pow(fp / f, 4)) * Math.pow(3.3, r);
+}
+// integraal van de JONSWAP-vorm bij fp = 1 (schaalt met fp^-4)
+const JONSWAP_I = (() => { let v = 0; for (let i = 0; i < 6000; i++) { const f = 0.3 + i * 0.001; v += jonswapVorm(f, 1) * 0.001; } return v; })();
+// golfgetal bij frequentie w en diepte h (benadering van Eckart, ~5%)
+const golfgetal = (w, h) => (w * w / G9) / Math.sqrt(Math.tanh(w * w * Math.min(h, 1e4) / G9));
+
+// --- golfveld voor een locatie (golfveld_init.m + strijklengte.m)
+// cfg: { U, duur, diepte, meer, hoger, lager, windVan, fMax, Nf, Nd, seed }
+//  meer = false: open zee, overal dezelfde golven.
+//  meer = true : wind uit het westen, hogerwal (westoever) op x = hoger,
+//                lagerwal (oostoever) op x = lager. Strijklengte = x - hoger.
+// Elke component heeft een vaste frequentie, richting en fase; de AMPLITUDE
+// volgt per plek uit het lokale spectrum (Hs, Tp uit Young & Verhagen bij de
+// lokale strijklengte en diepte). Zo groeien de golven van vlak onder de
+// hogerwal naar hoog en lang voor de lagerwal, zonder naden.
+function maakGolfveld(cfg) {
+  let s = cfg.seed || 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const comps = []; comps.cfg = cfg;
+  const t = cfg.duur * 3600, U = cfg.U;
+  comps.Fdur = (U * U / G9) * Math.pow(G9 * t / (68.8 * U), 1.5);
+  comps.lokaal = x => {
+    const F = cfg.meer ? Math.max(0, Math.min(x, cfg.lager) - cfg.hoger) : 1e9;
+    return golfgroei(U, F, cfg.duur, cfg.diepte);
+  };
+  const ref = comps.lokaal(cfg.meer ? cfg.lager : 0);
+  comps.ref = ref;
+  if (ref.Hs <= 0.005) { comps.lam = 0; comps.amps = () => new Float64Array(0); return comps; }
+  const fpr = 1 / ref.Tp, f0 = 0.6 * fpr, f1 = cfg.meer ? cfg.fMax : Math.min(3 * fpr, cfg.fMax);
+  if (f1 <= 1.1 * f0) { comps.lam = 0; comps.amps = () => new Float64Array(0); return comps; }
+  const thm = Math.atan2(-Math.cos(cfg.windVan * Math.PI / 180), -Math.sin(cfg.windVan * Math.PI / 180));
+  // Richtingen: elke component een eigen, willekeurige richting uit de
+  // cos^2s-spreiding (s = 10); vaste richtingsbakken geven een ruitpatroon.
+  const trekRichting = () => {
+    for (;;) { const t = thm + (2 * rnd() - 1) * Math.PI / 2; if (rnd() < Math.pow(Math.cos((t - thm) / 2), 20)) return t; }
+  };
+  const Nf = cfg.Nf, Nd = cfg.Nd;
+  for (let i = 0; i < Nf; i++) {
+    const fa = f0 * Math.pow(f1 / f0, i / Nf), fb = f0 * Math.pow(f1 / f0, (i + 1) / Nf), f = fa + rnd() * (fb - fa);
+    const w = 2 * Math.PI * f, k = golfgetal(w, cfg.diepte);
+    const coth = isFinite(cfg.diepte) ? 1 / Math.tanh(k * cfg.diepte) : 1;   // ondiep: ellips i.p.v. cirkel
+    for (let j = 0; j < Nd; j++) {
+      const tj = trekRichting();
+      comps.push({ f, dfN: (fb - fa) / Nd, k, w, coth, kx: k * Math.cos(tj), ky: k * Math.sin(tj), dx: Math.cos(tj), dy: Math.sin(tj), ph: rnd() * 2 * Math.PI });
+    }
+  }
+  // amplitudes op plek x: sqrt(2 S(f) df) met het lokale spectrum
+  comps.amps = x => {
+    const { Hs, Tp } = comps.lokaal(x), A = new Float64Array(comps.length);
+    if (Hs < 1e-4) return A;
+    const fp = 1 / Tp, norm = (Hs / 4) ** 2 * fp ** 4 / JONSWAP_I;
+    for (let i = 0; i < comps.length; i++) A[i] = Math.sqrt(2 * norm * jonswapVorm(comps[i].f, fp) * comps[i].dfN);
+    return A;
+  };
+  // Gerstner-scherpte: begrens zodat sum(lam a k coth) < 0.95 waar de golven het
+  // steilst zijn; dan vouwt het oppervlak nergens over zichzelf.
+  let sak = 0;
+  for (const x of cfg.meer ? [cfg.hoger + 50, cfg.hoger + 300, cfg.hoger + 2000, cfg.lager] : [0]) {
+    const A = comps.amps(x); let v = 0; comps.forEach((c, i) => v += A[i] * c.k * c.coth); sak = Math.max(sak, v);
+  }
+  comps.lam = Math.min(1, 0.95 / Math.max(sak, 1e-9));
+  return comps;
+}
+
+// Rimpels (alleen belichting): 24 korte golfjes met willekeurige lengte
+// (0.2-3 m) en richting rond de wind; elk krijgt zijn eigen snelheid uit de
+// dispersierelatie. Geeft [dx, dy, k, fase] per rimpel.
+function maakRimpels(windVan, n = 24, seed = 3) {
+  let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const thm = Math.atan2(-Math.cos(windVan * Math.PI / 180), -Math.sin(windVan * Math.PI / 180)), out = [];
+  for (let i = 0; i < n; i++) {
+    const lam = 0.2 * Math.pow(15, rnd()), t = thm + (rnd() + rnd() + rnd() - 1.5) * 1.1;
+    out.push([Math.cos(t), Math.sin(t), 2 * Math.PI / lam, rnd() * 2 * Math.PI]);
+  }
+  return out;
+}
+// --- Gerstner-oppervlak (Lagrangiaans golfmodel)
+// Een waterdeeltje dat in rust op x0 ligt, staat op tijd t op
+//   x = x0 - lam * sum(a coth(kh) d sin th),   z = h0 + sum(a cos th)
+// Toppen worden scherp, dalen vlak (gelijk aan Stokes tot de 2e orde).
+// h0 = sum(lam k a^2 coth / 2) houdt het gemiddelde waterniveau op 0.
+// Voor een vast punt p zoeken we x0 met twee vaste-puntstappen.
+// A: amplitudes (comps.amps(x)); weglaten = hier uitrekenen.
+function waterPunt(comps, x, y, t, metSnelheid, A) {
+  const lam = comps.lam || 0;
+  if (!A) A = comps.amps(x);
+  let x0 = x, y0 = y;
+  for (let it = 0; it < 2 && lam > 0; it++) {
+    let Dx = 0, Dy = 0;
+    for (let c = 0; c < comps.length; c++) {
+      const q = comps[c], sn = Math.sin(q.kx * x0 + q.ky * y0 - q.w * t + q.ph), r = lam * A[c] * q.coth * sn;
+      Dx -= r * q.dx; Dy -= r * q.dy;
+    }
+    x0 = x - Dx; y0 = y - Dy;
+  }
+  let h = 0, vx = 0, vy = 0, vz = 0;
+  for (let c = 0; c < comps.length; c++) {
+    const q = comps[c], a = A[c], th = q.kx * x0 + q.ky * y0 - q.w * t + q.ph, cs = Math.cos(th);
+    h += a * cs + 0.5 * lam * q.k * a * a * q.coth;
+    if (metSnelheid) {               // snelheid van het waterdeeltje (cirkel- of ellipsbaan)
+      vx += a * q.w * q.coth * q.dx * cs; vy += a * q.w * q.coth * q.dy * cs; vz += a * q.w * Math.sin(th);
+    }
+  }
+  return metSnelheid ? { h, vx, vy, vz } : h;
+}
+function zeeHoogte(comps, x, y, t) { return waterPunt(comps, x, y, t, false); }
+
+// Jacobiaan van de Gerstner-verschuiving: 1 = vlak, -> 0 = top vouwt (breekt)
+function gerstnerJ(comps, x0, y0, t, A) {
+  const lam = comps.lam || 0; let jxx = 1, jyy = 1, jxy = 0;
+  comps.forEach((q, i) => {
+    const c = lam * A[i] * q.k * q.coth * Math.cos(q.kx * x0 + q.ky * y0 - q.w * t + q.ph);
+    jxx -= c * q.dx * q.dx; jyy -= c * q.dy * q.dy; jxy -= c * q.dx * q.dy;
+  });
+  return jxx * jyy - jxy * jxy;
+}
+// Drempel voor schuim: zo gekozen dat het witte deel van de zee de
+// waarneming volgt (Monahan & O'Muircheartaigh: W = 3.84e-6 U^3.41),
+// gemeten waar de golven volgroeid zijn (open zee, of voor de lagerwal).
+function schuimDrempel(comps, U) {
+  const W = Math.min(0.3, 3.84e-6 * Math.pow(U, 3.41));
+  if (!comps.length || W < 1e-4) return { W, J: -1 };
+  const cfg = comps.cfg, xr = cfg.meer ? cfg.lager - 500 : 0, A = comps.amps(xr);
+  let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const J = []; for (let i = 0; i < 6000; i++) J.push(gerstnerJ(comps, xr + rnd() * 400, rnd() * 400, rnd() * 100, A));
+  J.sort((a, b) => a - b);
+  return { W, J: J[Math.floor(W * J.length)] };
+}
+
+// --- testromp (maak_testromp.m): Wigley met rocker, waterlijn z=0
+function maakTestromp(L = 10, B = 3, T = 0.6, vb = 1.0, nx = 21, nz = 6) {
+  const nzt = nz + 2, V = [], F = [];
+  for (const side of [1, -1]) for (let j = 0; j < nzt; j++) for (let i = 0; i < nx; i++) {
+    const x = -L / 2 + L * i / (nx - 1), X = 1 - (2 * x / L) ** 2, Tx = T * (1 - 0.5 * (2 * x / L) ** 2);
+    let z, Zs;
+    if (j < nz) { const zr = -1 + j / (nz - 1); z = zr * Tx; Zs = 1 - zr * zr; } else { z = (j - nz + 1) / 2 * vb; Zs = 1; }
+    V.push([x, side * B / 2 * X * Zs, z]);
+  }
+  const np = nx * nzt, iP = (i, j) => i + j * nx, iS = (i, j) => np + i + j * nx;
+  for (let i = 0; i < nx - 1; i++) {
+    for (let j = 0; j < nzt - 1; j++) {
+      F.push([iP(i, j), iP(i + 1, j), iP(i + 1, j + 1)], [iP(i, j), iP(i + 1, j + 1), iP(i, j + 1)]);
+      F.push([iS(i, j), iS(i + 1, j), iS(i + 1, j + 1)], [iS(i, j), iS(i + 1, j + 1), iS(i, j + 1)]);
+    }
+    F.push([iS(i, nzt - 1), iS(i + 1, nzt - 1), iP(i + 1, nzt - 1)], [iS(i, nzt - 1), iP(i + 1, nzt - 1), iP(i, nzt - 1)]);
+  }
+  const out = [];
+  for (const f of F) {
+    const A = V[f[0]], Bv = V[f[1]], C = V[f[2]];
+    const n = cross(sub(Bv, A), sub(C, A));
+    if (Math.hypot(...n) < 1e-9) continue;
+    if (Math.abs(A[1]) < 1e-9 && Math.abs(Bv[1]) < 1e-9 && Math.abs(C[1]) < 1e-9) continue;
+    const c = [(A[0] + Bv[0] + C[0]) / 3, (A[1] + Bv[1] + C[1]) / 3, (A[2] + Bv[2] + C[2]) / 3];
+    const ref = [c[0], 0, (vb - T) / 2];
+    out.push(dot(n, sub(c, ref)) < 0 ? [f[0], f[2], f[1]] : f);
+  }
+  return { V, F: out };
+}
+
+// --- kleine vectorhulp
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function quatR(q) {
+  const [w, x, y, z] = q;
+  return [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+          [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+          [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]];
+}
+function qmul(a, b) {
+  return [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+          a[0] * b[1] + b[0] * a[1] + a[2] * b[3] - a[3] * b[2],
+          a[0] * b[2] + b[0] * a[2] + a[3] * b[1] - a[1] * b[3],
+          a[0] * b[3] + b[0] * a[3] + a[1] * b[2] - a[2] * b[1]];
+}
+const mulRv = (R, v) => [R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2], R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2], R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2]];
+const mulRtv = (R, v) => [R[0][0] * v[0] + R[1][0] * v[1] + R[2][0] * v[2], R[0][1] * v[0] + R[1][1] * v[1] + R[2][1] * v[2], R[0][2] * v[0] + R[1][2] * v[1] + R[2][2] * v[2]];
+
+// --- waterdruk per driehoek, afgeknipt op de waterlijn (boot_hydrostatica.m)
+function hydro(Vw, F, eta, cg) {
+  const Fs = [0, 0, 0], Ms = [0, 0, 0]; let vol = 0;
+  const d = new Float64Array(Vw.length);
+  for (let i = 0; i < Vw.length; i++) d[i] = eta[i] - Vw[i][2];
+  const tri = (P1, P2, P3, d1, d2, d3) => {
+    const s = d1 + d2 + d3; if (s <= 0) return;
+    const Av = cross(sub(P2, P1), sub(P3, P1)); Av[0] *= 0.5; Av[1] *= 0.5; Av[2] *= 0.5;
+    const p = -RHO * G9 * s / 3, Fi = [p * Av[0], p * Av[1], p * Av[2]];
+    const cp = [0, 1, 2].map(k => (s * (P1[k] + P2[k] + P3[k]) + d1 * P1[k] + d2 * P2[k] + d3 * P3[k]) / (4 * s));
+    const M = cross(sub(cp, cg), Fi);
+    for (let k = 0; k < 3; k++) { Fs[k] += Fi[k]; Ms[k] += M[k]; }
+  };
+  const lerp = (A, B, t) => [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1]), A[2] + t * (B[2] - A[2])];
+  for (const f of F) {
+    const h = [d[f[0]], d[f[1]], d[f[2]]], nw = (h[0] > 0) + (h[1] > 0) + (h[2] > 0);
+    if (nw === 0) continue;
+    if (nw === 3) { tri(Vw[f[0]], Vw[f[1]], Vw[f[2]], h[0], h[1], h[2]); continue; }
+    let e;
+    if (nw === 1) e = h[0] > 0 ? 0 : h[1] > 0 ? 1 : 2;          // natte hoek voorop
+    else e = (h[0] <= 0 ? 0 : h[1] <= 0 ? 1 : 2) + 1;            // droge hoek achteraan
+    e %= 3;
+    const i1 = f[e], i2 = f[(e + 1) % 3], i3 = f[(e + 2) % 3];
+    const A = Vw[i1], B = Vw[i2], C = Vw[i3], hA = d[i1], hB = d[i2], hC = d[i3];
+    if (nw === 1) {
+      tri(A, lerp(A, B, hA / (hA - hB)), lerp(A, C, hA / (hA - hC)), hA, 0, 0);
+    } else {
+      const PA = lerp(A, C, hA / (hA - hC)), PB = lerp(B, C, hB / (hB - hC));
+      tri(A, B, PB, hA, hB, 0); tri(A, PB, PA, hA, 0, 0);
+    }
+  }
+  vol = Fs[2] / (RHO * G9);
+  return { F: Fs, M: Ms, vol };
+}
+
+// --- Michell-golfweerstand (golfweerstand.m) met analytische x-integraal
+function kochinWigley(kx, k, L, B, T) {
+  const c = L / 2, a = Math.max(kx, 1e-9);
+  // int_{-c}^{c} (B/2)(-8x/L^2) e^{-i a x} dx = (B/2)(-8/L^2)(-i) * 2[sin(ac)/a^2 - c cos(ac)/a]
+  const I = (B / 2) * (-8 / (L * L)) * 2 * (Math.sin(a * c) / (a * a) - c * Math.cos(a * c) / a); // imag deel (x -i)
+  let Iz = 0; const nz = 40;
+  for (let j = 0; j <= nz; j++) { const z = T * j / nz, w = (j === 0 || j === nz) ? 0.5 : 1; Iz += w * (1 - (z / T) ** 2) * Math.exp(-k * z); }
+  Iz *= T / nz;
+  return { re: 0, im: -I * Iz };   // H = Ix * Iz, Ix zuiver imaginair
+}
+function golfweerstand(V, L, B, T, S) {
+  if (V <= 0) return 0;
+  const k0 = G9 / V / V, lmax = Math.sqrt(Math.max(40 / (k0 * T), 4)), um = Math.acosh(lmax), n = 1500;
+  let som = 0;
+  for (let i = 0; i <= n; i++) {
+    const u = um * i / n, lam = Math.cosh(u), H = kochinWigley(lam * k0, lam * lam * k0, L, B, T);
+    som += ((i === 0 || i === n) ? 0.5 : 1) * (H.im * H.im) * lam * lam;
+  }
+  const Rw = 4 * RHO * G9 * G9 / (Math.PI * V * V) * som * um / n;
+  const Re = V * L / 1.19e-6, Cf = 0.075 / (Math.log10(Re) - 2) ** 2;
+  return Rw + 0.5 * RHO * V * V * S * Cf;
+}
+
+// --- boot_init.m
+function bootInit(mesh) {
+  const xs = mesh.V.map(v => v[0]), ys = mesh.V.map(v => v[1]);
+  const L = Math.max(...xs) - Math.min(...xs), Bm = Math.max(...ys) - Math.min(...ys);
+  const cg = [(Math.max(...xs) + Math.min(...xs)) / 2, 0, -0.3];
+  const b = { V: mesh.V.map(v => sub(v, cg)), F: mesh.F };
+  const hy = (s, eta0) => { const R = quatR(s.q); const Vw = b.V.map(v => { const r = mulRv(R, v); return [s.p[0] + r[0], s.p[1] + r[1], s.p[2] + r[2]]; }); return hydro(Vw, b.F, Vw.map(() => 0), s.p); };
+  const s = { p: [0, 0, cg[2]], q: [1, 0, 0, 0], v: [0, 0, 0], w: [0, 0, 0] };
+  b.m = hy(s).F[2] / G9;
+  const Ld = [b.m * (0.38 * Bm) ** 2, b.m * (0.26 * L) ** 2, b.m * (0.27 * L) ** 2]; b.I = Ld;
+  const zv = b.V.map(v => v[2]); let zl = -Math.max(...zv) - 0.01, zh = -Math.min(...zv) + 0.01;
+  for (let i = 0; i < 50; i++) { s.p[2] = (zl + zh) / 2; if (hy(s).F[2] > b.m * G9) zl = s.p[2]; else zh = s.p[2]; }
+  b.vol0 = hy(s).vol;
+  const e = 0.01, F0 = hy(s).F[2];
+  const Kd = (F0 - hy({ ...s, p: [s.p[0], s.p[1], s.p[2] + e] }).F[2]) / e;
+  const Kr = Math.max(1, -hy({ ...s, q: [Math.cos(e / 2), Math.sin(e / 2), 0, 0] }).M[0] / e);
+  const Kp = Math.max(1, -hy({ ...s, q: [Math.cos(e / 2), 0, Math.sin(e / 2), 0] }).M[1] / e);
+  b.ma = [0.05 * b.m, 0.5 * b.m, 1.0 * b.m]; b.Ia = [0.3 * Ld[0], 1.0 * Ld[1], 0.5 * Ld[2]];
+  const cd = 2 * 0.25 * Math.sqrt(Kd * (b.m + b.ma[2])), cr = 2 * 0.2 * Math.sqrt(Kr * (Ld[0] + b.Ia[0])), cp = 2 * 0.25 * Math.sqrt(Kp * (Ld[1] + b.Ia[1]));
+  b.dem = [0, 0.05 * cd, cd, cr, cp, 0.02 * cp]; b.GM = Kr / (b.m * G9);
+  const nat = b.V.filter(v => v[2] + s.p[2] < 0);
+  const nx = nat.map(v => v[0]), ny = nat.map(v => v[1]);
+  b.romp = { L: Math.max(...nx) - Math.min(...nx), B: Math.max(...ny) - Math.min(...ny), T: -Math.min(...nat.map(v => v[2] + s.p[2])) };
+  b.Azij = 0.7 * b.romp.L * b.romp.T; b.Cgier = 0.5 * RHO * b.romp.T * b.romp.L ** 4 / 32;
+  const S = 0.8 * b.romp.L * (b.romp.B + 2 * b.romp.T), Vr = 0.4 * Math.sqrt(G9 * b.romp.L);
+  b.Vr = Vr; b.Rv = []; b.Rt = [];
+  for (let i = 0; i <= 25; i++) { const v = 2.5 * Vr * i / 25; b.Rv.push(v); b.Rt.push(golfweerstand(v, b.romp.L, b.romp.B, b.romp.T, S)); }
+  const zk = Math.min(...zv);
+  b.vleugels = [{ r: [0.05 * L, 0, zk - 0.6], A: 1.2, AR: 3, roer: false }, { r: [-0.45 * L, 0, zk - 0.3], A: 0.5, AR: 3, roer: true }];
+  b.zeil = { r: [0, 0, 0.55 * L], A: 0.5 * L * L, zGiek: Math.max(...zv) + 1.0 };
+  const Tmin = 2 * Math.PI / Math.sqrt(Math.max(Kd / (b.m + b.ma[2]), Kr / (Ld[0] + b.Ia[0]), Kp / (Ld[1] + b.Ia[1])));
+  b.dtMax = Math.min(0.05, Tmin / 15); b.dtMin = 0.005; b.Teig = Tmin; b.L = L; b.zdek = Math.max(...zv); b.zkiel = zk;
+  b.water = () => 0;
+  s.v = [0, 0, 0]; s.w = [0, 0, 0];
+  return { boot: b, s };
+}
+
+// --- boot_krachten.m
+function vleugel(r, v, w, A, AR, hoek) {
+  const vf = [v[0] + (w[1] * r[2] - w[2] * r[1]), v[1] + (w[2] * r[0] - w[0] * r[2])];
+  const U = Math.hypot(vf[0], vf[1]); if (U < 0.05) return null;
+  const beta = Math.atan2(vf[1], vf[0]), al = Math.atan2(Math.sin(hoek - beta), Math.cos(hoek - beta));
+  const CLa = 2 * Math.PI * AR / (AR + 2), as = 15 * Math.PI / 180;
+  const CL = Math.abs(al) <= as ? CLa * al : Math.sign(al) * CLa * as * Math.max(0.4, 1 - (Math.abs(al) - as) / 0.6);
+  const CD = 0.01 + CL * CL / (Math.PI * AR) + (Math.abs(al) > as ? 1.2 * Math.sin(al) ** 2 : 0);
+  const q = 0.5 * RHO * U * U * A, vh = [vf[0] / U, vf[1] / U, 0];
+  const F = [q * (-CL * vh[1] - CD * vh[0]), q * (CL * vh[0] - CD * vh[1]), 0];
+  return { F, M: cross(r, F) };
+}
+function bootKrachten(b, s, t, roerGr, schootGr, wind, rif = 1) {
+  const R = quatR(s.q), v = s.v, w = s.w;
+  const Vw = b.V.map(r0 => { const r = mulRv(R, r0); return [s.p[0] + r[0], s.p[1] + r[1], s.p[2] + r[2]]; });
+  const eta = Vw.map(p => b.water(p[0], p[1], t));
+  const h = hydro(Vw, b.F, eta, s.p);
+  const Fb = mulRtv(R, h.F), Mb = mulRtv(R, h.M);
+  const nf = Math.min(1, Math.max(0, h.vol / b.vol0));
+  const g = mulRtv(R, [0, 0, -b.m * G9]);
+  for (let k = 0; k < 3; k++) { Fb[k] += g[k] - nf * b.dem[k] * v[k]; Mb[k] -= nf * b.dem[3 + k] * w[k]; }
+  const u = v[0], ua = Math.min(Math.abs(u), b.Rv[b.Rv.length - 1]);
+  let i = Math.min(Math.floor(ua / b.Rv[1]), b.Rv.length - 2), Rx = b.Rt[i] + (b.Rt[i + 1] - b.Rt[i]) * (ua - b.Rv[i]) / b.Rv[1];
+  if (Math.abs(u) > b.Rv[b.Rv.length - 1]) Rx *= (Math.abs(u) / b.Rv[b.Rv.length - 1]) ** 2;
+  Fb[0] -= nf * Math.sign(u) * Rx;
+  Fb[1] -= nf * 0.5 * RHO * b.Azij * v[1] * Math.abs(v[1]);
+  Mb[2] -= nf * b.Cgier * w[2] * Math.abs(w[2]);
+  for (const vl of b.vleugels) {
+    const r = vleugel(vl.r, v, w, vl.A, vl.AR, vl.roer ? roerGr * Math.PI / 180 : 0);
+    if (r) for (let k = 0; k < 3; k++) { Fb[k] += nf * r.F[k]; Mb[k] += nf * r.M[k]; }
+  }
+  const wr = wind.richting * Math.PI / 180, W = [-wind.snelheid * Math.sin(wr), -wind.snelheid * Math.cos(wr), 0];
+  const Wb = mulRtv(R, W), zr = b.zeil.zGiek + (b.zeil.r[2] - b.zeil.zGiek) * Math.sqrt(rif);
+  const rz = [b.zeil.r[0], 0, zr], wxr = cross(w, rz);   // reven: kleiner zeil, lager drukpunt
+  const a = [Wb[0] - v[0] - wxr[0], Wb[1] - v[1] - wxr[1], 0], U = Math.hypot(a[0], a[1]);
+  let giek = 0, Fz = [0, 0, 0];
+  if (U > 0.1) {
+    const ah = [a[0] / U, a[1] / U], kant = ah[1] === 0 ? 1 : Math.sign(ah[1]);
+    const vrij = Math.atan2(Math.abs(ah[1]), -ah[0]), gk = Math.min(schootGr * Math.PI / 180, vrij);
+    const c = [-Math.cos(gk), kant * Math.sin(gk)];
+    const al = Math.atan2(c[0] * ah[1] - c[1] * ah[0], c[0] * ah[0] + c[1] * ah[1]);
+    const CL = 1.5 * Math.sin(2 * Math.min(Math.abs(al), Math.PI / 2)), CD = 0.1 + 1.2 * Math.sin(Math.abs(al)) ** 2;
+    const q = 0.5 * RHO_L * U * U * b.zeil.A * rif, sg = Math.sign(al);
+    Fz = [q * (CL * sg * -ah[1] + CD * ah[0]), q * (CL * sg * ah[0] + CD * ah[1]), 0];
+    giek = gk * kant;
+  }
+  const Mz = cross(rz, Fz);
+  for (let k = 0; k < 3; k++) { Fb[k] += Fz[k]; Mb[k] += Mz[k]; }
+  return { F: Fb, M: Mb, giek, awa: Math.atan2(-a[1], -a[0]) * 180 / Math.PI, aws: U, R };
+}
+
+// --- boot_stap.m: semi-impliciete Euler + quaternion
+function bootStap(b, s, t, dt, roer, schoot, wind, rif = 1) {
+  const k = bootKrachten(b, s, t, roer, schoot, wind, rif), m = b.m, I = b.I, v = s.v, w = s.w;
+  const wv = cross(w, v), Iw = [I[0] * w[0], I[1] * w[1], I[2] * w[2]], wIw = cross(w, Iw);
+  const nv = [0, 1, 2].map(i => v[i] + dt * (k.F[i] - m * wv[i]) / (m + b.ma[i]));
+  const nw = [0, 1, 2].map(i => w[i] + dt * (k.M[i] - wIw[i]) / (I[i] + b.Ia[i]));
+  const R = quatR(s.q), dp = mulRv(R, nv);
+  const p = [s.p[0] + dt * dp[0], s.p[1] + dt * dp[1], s.p[2] + dt * dp[2]];
+  const dq = qmul(s.q, [0, nw[0], nw[1], nw[2]]);
+  let q = s.q.map((qi, i) => qi + 0.5 * dt * dq[i]); const n = Math.hypot(...q); q = q.map(x => x / n);
+  return { s: { p, q, v: nv, w: nw }, info: k };
+}
+
+// --- eigengolf.m: Kelvin-kielzog in bootassen, als raster
+function eigengolf(V, romp, x0, x1, nx, y0, y1, ny) {
+  const out = new Float32Array(nx * ny); if (V < 0.3) return out;
+  const dx = (x1 - x0) / (nx - 1), W = (y1 - y0), kmax = Math.PI / (2 * dx), k0 = G9 / V / V;
+  // diep water: theta(ky) analytisch via s = sin(theta)
+  if (k0 >= kmax) return out;
+  const kyMax = kmax * Math.sqrt(1 - k0 / kmax);      // ky waar k = kmax
+  const M = 300, dky = Math.min(Math.PI / W, kyMax / M), comps = [];
+  for (let ky = dky / 2; ky < kyMax; ky += dky) {
+    const q = ky / k0, sn = (-1 + Math.sqrt(1 + 4 * q * q)) / (2 * q), th = Math.asin(sn), cs = Math.cos(th);
+    const k = k0 / (cs * cs), kx = k * cs;
+    const dth = dky / (k0 * (2 - cs * cs) / (cs * cs * cs));
+    const H = kochinWigley(kx, k, romp.L, romp.B, romp.T);
+    const A = (2 / Math.PI) * k * k * cs;               // A = (2/pi) k^2 cos(th) H, H = i*H.im
+    // c = i * A * H * dth = i * A * (i H.im) * dth = -A H.im dth (reëel)
+    comps.push({ kx, ky, c: -A * H.im * dth });
+  }
+  const cx = new Float32Array(nx * comps.length), sx = new Float32Array(nx * comps.length);
+  comps.forEach((c, m) => { for (let i = 0; i < nx; i++) { const x = x0 + i * dx; cx[m * nx + i] = Math.cos(c.kx * x); sx[m * nx + i] = Math.sin(c.kx * x); } });
+  const dy = (y1 - y0) / (ny - 1);
+  for (let j = 0; j < ny; j++) {
+    const y = y0 + j * dy;
+    for (let m = 0; m < comps.length; m++) {
+      const e = 2 * Math.cos(comps[m].ky * y) * comps[m].c;
+      for (let i = 0; i < nx; i++) out[j * nx + i] += e * cx[m * nx + i];   // Re(c e^{ikx x}) met c reëel
+    }
+  }
+  for (let i = 0; i < nx; i++) {                         // alleen achter de boeg
+    const x = x0 + i * dx, wgt = 0.5 * (1 - Math.tanh((x - romp.L / 2) / (0.05 * romp.L)));
+    for (let j = 0; j < ny; j++) out[j * nx + i] *= wgt;
+  }
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { JONSWAP_I, maakRimpels, beaufort, golfgroei, maakGolfveld, zeeHoogte, waterPunt, gerstnerJ, schuimDrempel, maakTestromp, bootInit, bootStap, quatR, eigengolf, golfweerstand };
+
+</script>
+<script type="module">
+// ===== Weergave en besturing (three.js) =====
+const $ = id => document.getElementById(id);
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (e) {
+  $('ladentekst').textContent = 'De 3D-bibliotheek kon niet laden. Controleer de internetverbinding en laad de pagina opnieuw.';
+  throw e;
+}
+
+// ---------- toestand ----------
+const NCOMP = 48, WINDVAN = 270, KN = 0.5144;
+const ctl = { roer: 0, schoot: 30, bft: 4, camera: 0, pauze: false, rif: 1, loc: 0 };
+// locaties: open zee, of het IJsselmeer (4 m diep, 20 km breed) met wind uit het westen
+const HOGER = 0, LAGER = 20000;
+const LOCATIES = [
+  { naam: 'Open zee', meer: false, diepte: Infinity, x: 0 },
+  { naam: 'IJsselmeer, onder de hogerwal', meer: true, diepte: 4, x: HOGER + 120 },
+  { naam: 'IJsselmeer, midden', meer: true, diepte: 4, x: (HOGER + LAGER) / 2 },
+  { naam: 'IJsselmeer, voor de lagerwal', meer: true, diepte: 4, x: LAGER - 260 }];
+const hot = window.claude?.hot;
+if (hot?.data) Object.assign(ctl, hot.data, { pauze: false });
+hot?.snapshot?.(() => ({ roer: ctl.roer, schoot: ctl.schoot, bft: ctl.bft, camera: ctl.camera, rif: ctl.rif, loc: ctl.loc }));
+
+const mesh = maakTestromp();
+const { boot, s: s0 } = bootInit(mesh);
+let s = { ...s0, p: [0, 0, s0.p[2]], q: [Math.cos(Math.PI / 4), 0, 0, Math.sin(Math.PI / 4)], v: [2.5, 0, 0] };
+let comps = [], wind = { snelheid: 0, richting: WINDVAN }, Hs = 0, Tp = 0;
+
+// ---------- three.js basis ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+$('scene').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const LUCHT = new THREE.Color('#9fd0ee');
+scene.background = LUCHT;
+scene.fog = new THREE.Fog(LUCHT, 60, 170);
+const cam = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
+scene.add(new THREE.HemisphereLight('#dff2ff', '#0a2540', 1.1));
+const zon = new THREE.DirectionalLight('#fff6e0', 1.6); zon.position.set(40, 60, 30); scene.add(zon);
+const ZONRICHTING = new THREE.Vector3(40, 60, 30).normalize();
+
+function maat() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+addEventListener('resize', maat); maat();
+
+// ---------- water: golven + kielzog in de vertex shader ----------
+const WX0 = -90, WX1 = 12, WNX = 160, WY0 = -40, WY1 = 40, WNY = 128, WSCH = 0.8;
+const kielzogData = new Uint8Array(WNX * WNY * 4).fill(128);
+const kielzogTex = new THREE.DataTexture(kielzogData, WNX, WNY, THREE.RGBAFormat);
+kielzogTex.magFilter = kielzogTex.minFilter = THREE.LinearFilter; kielzogTex.needsUpdate = true;
+
+const uK = [], uF = [];
+for (let i = 0; i < NCOMP; i++) { uK.push(new THREE.Vector4()); uF.push(new THREE.Vector4(1, 0, 1, 0)); }
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTijd: { value: 0 }, uK: { value: uK }, uF: { value: uF },
+    uMeer: { value: 0 }, uHoger: { value: HOGER }, uLager: { value: LAGER }, uU: { value: 5 }, uFdur: { value: 1e9 },
+    uDiep: { value: 1e4 }, uIg: { value: JONSWAP_I },
+    uDiepKl: { value: new THREE.Color(0.03, 0.16, 0.27) }, uOndiepKl: { value: new THREE.Color(0.08, 0.38, 0.47) },
+    uKz: { value: kielzogTex }, uBoot: { value: new THREE.Vector4(0, 0, 0, 1) },
+    uKzBox: { value: new THREE.Vector4(WX0, WX1, WY0, WY1) }, uKzSch: { value: WSCH },
+    uZon: { value: ZONRICHTING }, uLucht: { value: LUCHT },
+    uMist: { value: new THREE.Vector2(60, 170) }, uWind: { value: 0 }, uWindRicht: { value: new THREE.Vector2(1, 0) },
+    uLam: { value: 1 }, uJd: { value: -1 },
+    uRim: { value: maakRimpels(WINDVAN).map(r => new THREE.Vector4(...r)) }
+  },
+  vertexShader: `
+    uniform float uTijd; uniform vec4 uK[${NCOMP}]; uniform vec4 uF[${NCOMP}];
+    uniform float uLam; uniform float uMeer, uHoger, uLager, uU, uFdur, uDiep, uIg;
+    uniform sampler2D uKz; uniform vec4 uBoot; uniform vec4 uKzBox; uniform float uKzSch;
+    varying vec3 vN; varying vec3 vW; varying float vH; varying float vKz; varying float vJ; varying float vHs;
+    // lokale Hs en Tp (Young & Verhagen) uit strijklengte en diepte, zoals golfgroei()
+    vec2 lokaal(float x){
+      float F = uMeer > 0.5 ? clamp(x, uHoger, uLager) - uHoger : 1e9;
+      F = min(F, uFdur);
+      if (F <= 0.0 || uU < 0.2) return vec2(0.0, 1.0);
+      float U2 = uU*uU, Fh = 9.81*F/U2, dd = 9.81*min(uDiep, 1e4)/U2;
+      float A1 = tanh(0.493*pow(dd, 0.75)), A2 = tanh(0.331*pow(dd, 1.01));
+      float Hd = 0.241*pow(A1*tanh(3.13e-3*pow(Fh, 0.57)/A1), 0.87);
+      float Td = 7.519*pow(A2*tanh(5.215e-4*pow(Fh, 0.73)/A2), 0.37);
+      return vec2(Hd*U2/9.81, max(Td*uU/9.81, 0.05));
+    }
+    float kz(vec2 l){
+      vec2 uv = vec2((l.x-uKzBox.x)/(uKzBox.y-uKzBox.x), (l.y-uKzBox.z)/(uKzBox.w-uKzBox.z));
+      if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) return 0.0;
+      return (texture2D(uKz, uv).r - 0.5) * 2.0 * uKzSch;
+    }
+    void main(){
+      vec4 wp = modelMatrix * vec4(position,1.0);
+      vec2 x0 = vec2(wp.x, -wp.z);                  // rustpositie (oost, noord)
+      // Gerstner: deeltje beweegt in een cirkel -> scherpe toppen, vlakke dalen
+      // amplitude per component uit het lokale JONSWAP-spectrum
+      vec2 hl = lokaal(x0.x); float fp = 1.0/hl.y;
+      float norm = hl.x*hl.x/16.0*fp*fp*fp*fp/uIg;
+      float h = 0.0, jxx = 1.0, jyy = 1.0, jxy = 0.0;
+      vec2 D = vec2(0.0), hg = vec2(0.0);
+      for(int i=0;i<${NCOMP};i++){
+        float f = uF[i].x, sg = f > fp ? 0.09 : 0.07, r = exp(-(f-fp)*(f-fp)/(2.0*sg*sg*fp*fp));
+        float a = sqrt(2.0*norm*pow(f, -5.0)*exp(-1.25*pow(fp/f, 4.0))*pow(3.3, r)*uF[i].y);
+        float ct = uF[i].z;                          // coth(kh): ondiep -> platte ellipsbaan
+        vec2 kv = uK[i].xy; float k = length(kv); vec2 d = kv / max(k, 1e-6);
+        float th = dot(kv, x0) - uK[i].z*uTijd + uK[i].w, c = cos(th), s = sin(th);
+        h += a*c + 0.5*uLam*k*a*a*ct; D -= uLam*a*ct*s*d; hg -= a*s*kv;
+        float q = uLam*a*k*ct*c;
+        jxx -= q*d.x*d.x; jyy -= q*d.y*d.y; jxy -= q*d.x*d.y;
+      }
+      vHs = hl.x;
+      vec2 dd = x0 - uBoot.xy, e = uBoot.zw;        // kielzog in bootassen
+      vec2 l = vec2(dd.x*e.x + dd.y*e.y, -dd.x*e.y + dd.y*e.x);
+      float k0 = kz(l), kx = kz(l+vec2(0.6,0.0)) - k0, ky = kz(l+vec2(0.0,0.6)) - k0;
+      vec2 gl = vec2(kx, ky) / 0.6;
+      hg += vec2(gl.x*e.x - gl.y*e.y, gl.x*e.y + gl.y*e.x);
+      h += k0;
+      vec3 n = normalize(cross(vec3(jxx, jxy, hg.x), vec3(jxy, jyy, hg.y)));   // (oost, noord, op)
+      vN = vec3(n.x, n.z, -n.y);
+      vJ = jxx*jyy - jxy*jxy;                        // 1 = vlak, klein = top vouwt
+      wp.x += D.x; wp.z -= D.y; wp.y += h;
+      vH = h; vKz = abs(k0); vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    uniform vec3 uZon; uniform vec3 uLucht; uniform vec2 uMist; uniform vec3 uDiepKl, uOndiepKl;
+    uniform float uMeer, uHoger, uLager; varying float vHs;
+    uniform float uTijd; uniform float uWind; uniform vec2 uWindRicht; uniform float uJd; uniform vec4 uRim[24];
+    varying vec3 vN; varying vec3 vW; varying float vH; varying float vKz; varying float vJ;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float ruis(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+    void main(){
+      if (uMeer > 0.5 && (vW.x < uHoger || vW.x > uLager)) discard;   // land achter de dijk
+      // rimpels: golfjes korter dan het raster, alleen in de belichting.
+      // Snelheid volgt de dispersierelatie (w = sqrt(g k)), dus ze lopen traag.
+      float afst = length(cameraPosition - vW);
+      vec2 en = vec2(vW.x, -vW.z), gr = vec2(0.0);
+      // vlekken: windvlagen maken plekken met meer en minder rimpels (cat's paws)
+      vec2 drift = uWindRicht * uWind * 0.6 * uTijd;
+      float vlek = smoothstep(0.25, 0.8, 0.65*ruis((en - drift)*0.045) + 0.35*ruis((en - drift)*0.13));
+      float rs = clamp(uWind / 7.0, 0.05, 1.0) * (0.35 + 0.65*vlek) * (1.0 - smoothstep(20.0, 80.0, afst));
+      vec2 ew = en + 1.5*vec2(ruis(en*0.21), ruis(en*0.21 + 17.0)) - 0.75;   // vervormd: geen rechte toppen
+      for(int j=0;j<24;j++){
+        vec4 r = uRim[j];
+        float m = 0.4 + 0.6*ruis(en*(0.08 + 0.01*float(j)) + float(j)*3.1);  // elk golfje eigen vlekken
+        gr += 0.06 * rs * m * sin(r.z*dot(r.xy, ew) - sqrt(9.81*r.z)*uTijd + r.w) * r.xy;
+      }
+      vec3 n = normalize(normalize(vN) + vec3(-gr.x, 0.0, gr.y)), v = normalize(cameraPosition - vW);
+      float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+      vec3 c = mix(uDiepKl, uOndiepKl, clamp(0.5 + vH/(vHs+0.3), 0.0, 1.0) * max(dot(n, uZon), 0.0));
+      c = mix(c, uLucht, 0.15 + 0.7*fr);
+      float sp = pow(max(dot(reflect(-uZon, n), v), 0.0), 120.0);
+      c += vec3(1.0,0.96,0.85) * sp * 1.4;
+      // brekende toppen: waar de Gerstner-Jacobiaan onder de drempel zakt
+      float rafel = 0.6*ruis(en*0.7 + uTijd*0.15) + 0.4*ruis(en*2.9 - uTijd*0.1);
+      float kop = smoothstep(uJd + 0.06, uJd - 0.05, vJ) * smoothstep(0.25, 0.6, rafel);
+      float schuim = smoothstep(0.12, 0.35, vKz) * (0.6 + 0.4*rafel) + kop;
+      c = mix(c, vec3(0.93,0.97,1.0), clamp(schuim, 0.0, 0.85));
+      float m = smoothstep(uMist.x, uMist.y, length(cameraPosition - vW));
+      gl_FragColor = vec4(mix(c, uLucht, m), 1.0);
+    }`
+});
+const WATER_W = 200, WATER_N = 168, WATER_D = WATER_W / WATER_N;
+const waterGeo = new THREE.PlaneGeometry(WATER_W, WATER_W, WATER_N, WATER_N); waterGeo.rotateX(-Math.PI / 2);
+const water = new THREE.Mesh(waterGeo, waterMat); water.frustumCulled = false; scene.add(water);
+const FMAX = Math.sqrt(9.81 / (2 * Math.PI * 4 * WATER_D));   // kortste golf: 4 rastercellen
+
+// ---------- boot ----------
+const bootGroep = new THREE.Group(); bootGroep.matrixAutoUpdate = false; scene.add(bootGroep);
+{ // romp met kleuren per driehoek: onderwater rood, romp wit, dek hout
+  const pos = [], col = [];
+  const wl = -s0.p[2];                               // waterlijn in bootassen
+  for (const f of mesh.F) {
+    const P = f.map(i => boot.V[i]), zc = (P[0][2] + P[1][2] + P[2][2]) / 3;
+    const dek = P.every(p => Math.abs(p[2] - boot.zdek) < 1e-6);
+    const kl = dek ? [0.72, 0.55, 0.36] : zc < wl + 0.06 ? [0.55, 0.1, 0.12] : [0.96, 0.96, 0.94];
+    for (const p of P) { pos.push(...p); col.push(...kl); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  bootGroep.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6 })));
+}
+const donker = new THREE.MeshStandardMaterial({ color: '#1d2b3a', roughness: 0.5 });
+const kielV = boot.vleugels[0], roerV = boot.vleugels[1];
+const kiel = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 1.2), donker);
+kiel.position.set(...kielV.r); bootGroep.add(kiel);
+const bol = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 0.3), donker);
+bol.position.set(kielV.r[0] - 0.1, 0, kielV.r[2] - 0.6); bootGroep.add(bol);
+const roerAs = new THREE.Group(); roerAs.position.set(roerV.r[0] + 0.15, 0, roerV.r[2]); bootGroep.add(roerAs);
+const roerBlad = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.8), donker);
+roerBlad.position.set(-0.25, 0, 0); roerAs.add(roerBlad);
+
+const MASTX = 1.4, MASTVOET = boot.zdek, MASTTOP = boot.zdek + 11.5, GIEK = 4.6, GIEKZ = boot.zdek + 1.0;
+const mast = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, MASTTOP - MASTVOET), new THREE.MeshStandardMaterial({ color: '#c9ced4', metalness: 0.6, roughness: 0.3 }));
+mast.position.set(MASTX, 0, (MASTVOET + MASTTOP) / 2); bootGroep.add(mast);
+const giekAs = new THREE.Group(); giekAs.position.set(MASTX, 0, GIEKZ); bootGroep.add(giekAs);
+const giek = new THREE.Mesh(new THREE.BoxGeometry(GIEK, 0.1, 0.12), mast.material);
+giek.position.set(-GIEK / 2, 0, 0); giekAs.add(giek);
+
+// zeilen als vlakken met bolling naar lij
+const zeilMat = new THREE.MeshStandardMaterial({ color: '#fbfaf5', side: THREE.DoubleSide, roughness: 0.9 });
+function zeilVlak(nu, nv) {
+  const g = new THREE.BufferGeometry(), idx = [];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, b, d, a, d, c);
+  }
+  g.setIndex(idx); const m = new THREE.Mesh(g, zeilMat); m.userData = { nu, nv }; bootGroep.add(m); return m;
+}
+const grootzeil = zeilVlak(6, 10), fok = zeilVlak(6, 10);
+function zetZeil(m, voorBoven, voorOnder, achterOnder, bolling, kant) {
+  // driehoek: voorlijk van voorOnder naar voorBoven, achterlijk naar achterOnder
+  const { nu, nv } = m.userData, p = m.geometry.attributes.position.array; let n = 0;
+  const kx = achterOnder[0] - voorOnder[0], ky = achterOnder[1] - voorOnder[1], kl = Math.hypot(kx, ky) || 1;
+  const nx = ky / kl * kant, ny = -kx / kl * kant;          // normaal naar lij
+  for (let j = 0; j <= nv; j++) {
+    const v = j / nv;
+    const V0 = [0, 1, 2].map(k => voorOnder[k] + v * (voorBoven[k] - voorOnder[k]));
+    const V1 = [0, 1, 2].map(k => achterOnder[k] + v * (voorBoven[k] - achterOnder[k]));
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu, b = bolling * (1 - v) * Math.sin(Math.PI * u) * kl;
+      p[n++] = V0[0] + u * (V1[0] - V0[0]) + b * nx;
+      p[n++] = V0[1] + u * (V1[1] - V0[1]) + b * ny;
+      p[n++] = V0[2] + u * (V1[2] - V0[2]);
+    }
+  }
+  m.geometry.attributes.position.needsUpdate = true; m.geometry.computeVertexNormals();
+}
+
+// ---------- spray: deeltjes waar de romp het water in slaat ----------
+const NSPR = 2500;
+const sprPos = new Float32Array(NSPR * 3), sprVel = new Float32Array(NSPR * 3);
+const sprAge = new Float32Array(NSPR).fill(1), sprLife = new Float32Array(NSPR).fill(1), sprSize = new Float32Array(NSPR);
+let sprNext = 0;
+const sprGeo = new THREE.BufferGeometry();
+const sprPosAttr = new THREE.BufferAttribute(new Float32Array(NSPR * 3), 3);
+const sprAgeAttr = new THREE.BufferAttribute(new Float32Array(NSPR).fill(1), 1);
+sprGeo.setAttribute('position', sprPosAttr); sprGeo.setAttribute('aLeeftijd', sprAgeAttr);
+sprGeo.setAttribute('aGrootte', new THREE.BufferAttribute(sprSize, 1));
+const spray = new THREE.Points(sprGeo, new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  vertexShader: `attribute float aLeeftijd; attribute float aGrootte; varying float vL;
+    void main(){ vL = aLeeftijd; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = aLeeftijd >= 1.0 ? 0.0 : aGrootte * (1.0 + 2.5*aLeeftijd) * 300.0 / -mv.z;
+      gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying float vL;
+    void main(){ float r = length(gl_PointCoord - 0.5);
+      float a = (1.0 - vL) * 0.75 * smoothstep(0.5, 0.15, r);
+      if (a < 0.01) discard; gl_FragColor = vec4(0.95, 0.98, 1.0, a); }`
+}));
+spray.frustumCulled = false; scene.add(spray);
+
+// normalen per romphoekpunt (bootassen), voor de botsrichting
+const hoekNormaal = boot.V.map(() => [0, 0, 0]);
+for (const f of mesh.F) {
+  const [A, B, C] = f.map(i => boot.V[i]);
+  const n = cross(sub(B, A), sub(C, A));
+  for (const i of f) for (let k = 0; k < 3; k++) hoekNormaal[i][k] += n[k];
+}
+hoekNormaal.forEach(n => { const l = Math.hypot(...n) || 1; n[0] /= l; n[1] /= l; n[2] /= l; });
+
+function sprayDeeltje(p, v, grootte, leven) {
+  const i = sprNext; sprNext = (sprNext + 1) % NSPR;
+  for (let k = 0; k < 3; k++) { sprPos[3 * i + k] = p[k]; sprVel[3 * i + k] = v[k]; }
+  sprAge[i] = 0; sprLife[i] = leven; sprSize[i] = grootte;
+}
+let sprTeller = 0;
+function werkSprayBij(dtF) {
+  const R = quatR(s.q), p = s.p, t = tSim, V0 = 1.2;     // drempel: 1.2 m/s het water in
+  for (let i = 0; i < boot.V.length; i++) {
+    const rb = boot.V[i], r = mulRv(R, rb), x = p[0] + r[0], y = p[1] + r[1], z = p[2] + r[2];
+    const w = waterPunt(comps, x, y, t, true, ampsBij(x));
+    const dek = Math.abs(rb[2] - boot.zdek) < 1e-6;
+    if (z > w.h + 0.15 || z < w.h - (dek ? 2 : 0.4)) continue;   // alleen rond de waterlijn
+    const vb = mulRv(R, [s.v[0] + s.w[1] * rb[2] - s.w[2] * rb[1], s.v[1] + s.w[2] * rb[0] - s.w[0] * rb[2], s.v[2] + s.w[0] * rb[1] - s.w[1] * rb[0]]);
+    const n = mulRv(R, hoekNormaal[i]);
+    const rel = [vb[0] - w.vx, vb[1] - w.vy, vb[2] - w.vz];
+    const vn = rel[0] * n[0] + rel[1] * n[1] + rel[2] * n[2];
+    let aantal = 0, snel = 0;
+    if (vn > V0) { aantal = 6 * (vn - V0) ** 2 * dtF; snel = vn; }           // klap: boeg of bodem
+    if (dek && z < w.h) { aantal += 3 * dtF; snel = Math.max(snel, 1.5); }    // groen water aan dek
+    sprTeller += aantal;
+    while (sprTeller >= 1) {
+      sprTeller -= 1;
+      const rv = () => (Math.random() - 0.5) * 1.6;
+      sprayDeeltje([x + 0.1 * n[0], y + 0.1 * n[1], Math.max(z, w.h) + 0.05],
+        [0.7 * vb[0] + 0.8 * snel * n[0] + rv(), 0.7 * vb[1] + 0.8 * snel * n[1] + rv(), 1.2 + 0.9 * snel + rv()],
+        0.12 + 0.12 * Math.random(), 0.9 + 0.8 * Math.random());
+    }
+  }
+  const wx = -wind.snelheid * Math.sin(WINDVAN * Math.PI / 180), wy = -wind.snelheid * Math.cos(WINDVAN * Math.PI / 180);
+  const pa = sprPosAttr.array, aa = sprAgeAttr.array;
+  for (let i = 0; i < NSPR; i++) {
+    if (sprAge[i] >= sprLife[i]) { aa[i] = 1; continue; }
+    sprAge[i] += dtF;
+    sprVel[3 * i] += (wx - sprVel[3 * i]) * 0.8 * dtF;          // de wind blaast de druppels mee
+    sprVel[3 * i + 1] += (wy - sprVel[3 * i + 1]) * 0.8 * dtF;
+    sprVel[3 * i + 2] -= 9.81 * dtF;
+    for (let k = 0; k < 3; k++) sprPos[3 * i + k] += sprVel[3 * i + k] * dtF;
+    pa[3 * i] = sprPos[3 * i]; pa[3 * i + 1] = sprPos[3 * i + 2]; pa[3 * i + 2] = -sprPos[3 * i + 1];
+    aa[i] = Math.min(1, sprAge[i] / sprLife[i]);
+  }
+  sprPosAttr.needsUpdate = true; sprAgeAttr.needsUpdate = true; sprGeo.attributes.aGrootte.needsUpdate = true;
+}
+
+// ---------- golven (her)opbouwen ----------
+let ampCache = new Map();
+function ampsBij(x) {                       // amplitudes veranderen traag met x: per 4 m bewaren
+  const key = Math.round(x / 4); let A = ampCache.get(key);
+  if (!A) { if (ampCache.size > 400) ampCache.clear(); A = comps.amps(key * 4); ampCache.set(key, A); }
+  return A;
+}
+function bouwGolven() {
+  const L = LOCATIES[ctl.loc];
+  wind.snelheid = beaufort(ctl.bft);
+  comps = maakGolfveld({ U: wind.snelheid, duur: 12, diepte: L.diepte, meer: L.meer, hoger: HOGER, lager: LAGER,
+                         windVan: WINDVAN, fMax: FMAX, Nf: 16, Nd: 3, seed: 11 });
+  ampCache = new Map();
+  for (let i = 0; i < NCOMP; i++) {
+    const c = comps[i];
+    if (c) { uK[i].set(c.kx, c.ky, c.w, c.ph); uF[i].set(c.f, c.dfN, c.coth, 0); } else uF[i].set(1, 0, 1, 0);
+  }
+  const u = waterMat.uniforms;
+  u.uWind.value = u.uU.value = wind.snelheid;
+  u.uMeer.value = L.meer ? 1 : 0; u.uDiep.value = Math.min(L.diepte, 1e4); u.uFdur.value = comps.Fdur;
+  u.uLam.value = comps.lam || 0;
+  u.uJd.value = schuimDrempel(comps, wind.snelheid).J;
+  u.uWindRicht.value.set(-Math.sin(WINDVAN * Math.PI / 180), -Math.cos(WINDVAN * Math.PI / 180));
+  if (L.meer) { u.uDiepKl.value.setRGB(0.10, 0.21, 0.19); u.uOndiepKl.value.setRGB(0.28, 0.41, 0.32); }
+  else { u.uDiepKl.value.setRGB(0.03, 0.16, 0.27); u.uOndiepKl.value.setRGB(0.08, 0.38, 0.47); }
+  boot.water = (x, y, t) => waterPunt(comps, x, y, t, false, ampsBij(x));
+  dijkW.visible = dijkO.visible = L.meer;
+  $('bftuit').textContent = 'Bft ' + ctl.bft; $('bft').value = ctl.bft;
+  $('locatie').textContent = L.naam;
+}
+function zetWind(bft) { ctl.bft = bft; bouwGolven(); }
+function zetLocatie(i, verplaats) {
+  ctl.loc = i % LOCATIES.length; bouwGolven();
+  if (verplaats) {                          // boot naar de startplek, rustig op koers noord
+    const L = LOCATIES[ctl.loc];
+    s = { ...s0, p: [L.x, 0, s0.p[2]], q: [Math.cos(Math.PI / 4), 0, 0, Math.sin(Math.PI / 4)], v: [2.5, 0, 0], w: [0, 0, 0] };
+    eersteKeer = true; kzSnelheid = -1;
+  }
+}
+
+// ---------- dijken langs hogerwal en lagerwal ----------
+function maakDijk(xw, kant) {               // kant -1: land ligt naar het westen
+  const P = [[1, -3], [-9, 5.5], [-15, 5.5], [-45, 0.6], [-45, -3]].map(([dx, y]) => new THREE.Vector2(xw - kant * dx, y));
+  if (kant > 0) P.reverse();
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(P), { depth: 4000, bevelEnabled: false });
+  const pos = g.attributes.position, kl = [];
+  for (let i = 0; i < pos.count; i++) {      // basalt onderaan het talud, gras erboven
+    const y = pos.getY(i); const c = y < 2.8 ? [0.22, 0.23, 0.24] : [0.33, 0.52, 0.24]; kl.push(...c);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }));
+  scene.add(m); return m;
+}
+const dijkW = maakDijk(HOGER, -1), dijkO = maakDijk(LAGER, 1);
+
+// ---------- kielzog-textuur ----------
+let kzSnelheid = -1, kzTijd = -10;
+function werkKielzogBij(u, t) {
+  if (Math.abs(u - kzSnelheid) < 0.25 && t - kzTijd < 3) return;
+  kzSnelheid = u; kzTijd = t;
+  const Z = eigengolf(Math.max(u, 0), boot.romp, WX0, WX1, WNX, WY0, WY1, WNY);
+  for (let i = 0; i < Z.length; i++) {
+    const b = Math.max(0, Math.min(255, Math.round(128 + 127 * Z[i] / WSCH)));
+    kielzogData[4 * i] = b; kielzogData[4 * i + 1] = b; kielzogData[4 * i + 2] = b; kielzogData[4 * i + 3] = 255;
+  }
+  kielzogTex.needsUpdate = true;
+}
+
+// ---------- besturing ----------
+const klem = (x, a, b) => Math.max(a, Math.min(b, x));
+const zetRoer = r => { ctl.roer = klem(r, -35, 35); $('roer').textContent = (ctl.roer > 0 ? '+' : '') + ctl.roer + '°'; };
+const zetSchoot = r => { ctl.schoot = klem(r, 0, 90); $('schoot').textContent = ctl.schoot + '°'; };
+zetRoer(ctl.roer); zetSchoot(ctl.schoot);
+function vasthouden(id, fn) {           // knop ingedrukt houden = blijven verstellen
+  const el = $(id); let tm;
+  const stop = () => clearInterval(tm);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); fn(); stop(); tm = setInterval(fn, 110); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, stop);
+}
+vasthouden('roerL', () => zetRoer(ctl.roer - 2));
+vasthouden('roerR', () => zetRoer(ctl.roer + 2));
+vasthouden('schootAan', () => zetSchoot(ctl.schoot - 2));
+vasthouden('schootVier', () => zetSchoot(ctl.schoot + 2));
+$('roerM').addEventListener('click', () => zetRoer(0));
+$('bft').addEventListener('input', e => zetWind(+e.target.value));
+const CAMS = ['achter', 'zij', 'boven'];
+$('locatie').addEventListener('click', () => zetLocatie(ctl.loc + 1, true));
+const zetCam = i => { ctl.camera = i % 3; $('camera').textContent = 'camera: ' + CAMS[ctl.camera]; };
+zetCam(ctl.camera);
+$('camera').addEventListener('click', () => zetCam(ctl.camera + 1));
+const RIFFEN = [1, 0.7, 0.5, 0.3];
+const zetRif = r => { ctl.rif = r; $('rif').textContent = 'zeil: ' + Math.round(r * 100) + '%'; };
+zetRif(ctl.rif);
+$('rif').addEventListener('click', () => zetRif(RIFFEN[(RIFFEN.indexOf(ctl.rif) + 1) % RIFFEN.length] ?? 1));
+$('pauze').addEventListener('click', () => { ctl.pauze = !ctl.pauze; $('pauze').textContent = ctl.pauze ? 'verder' : 'pauze'; });
+addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'ArrowLeft') zetRoer(ctl.roer - 5); else if (k === 'ArrowRight') zetRoer(ctl.roer + 5);
+  else if (k === ' ') zetRoer(0); else if (k === 'ArrowUp') zetSchoot(ctl.schoot - 5);
+  else if (k === 'ArrowDown') zetSchoot(ctl.schoot + 5); else return;
+  e.preventDefault();
+});
+// camera draaien door te slepen
+let baan = 0, sleep = null;
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { sleep = { x: e.clientX, b: baan }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (sleep) baan = sleep.b - (e.clientX - sleep.x) * 0.008; });
+cv.addEventListener('pointerup', () => { sleep = null; });
+cv.addEventListener('pointercancel', () => { sleep = null; });
+
+// ---------- hoofdlus: natuurkunde inhalen, adaptieve tijdstap ----------
+let dt = boot.dtMax / 2, tSim = 0, info = { giek: 0, awa: 0, aws: 0, R: quatR(s.q) };
+let vorige = performance.now(), camPos = new THREE.Vector3(), camDoel = new THREE.Vector3(), eersteKeer = true;
+let rekenTijd = 0, simVerhouding = 1, vastGelopen = false;
+
+function stap(nu) {
+  const echt = Math.min((nu - vorige) / 1000, 0.1); vorige = nu;
+  if (!ctl.pauze) {
+    const doel = tSim + echt, t0 = performance.now(); let n = 0;
+    while (tSim < doel && performance.now() - t0 < 10) {
+      const r = bootStap(boot, s, tSim, dt, ctl.roer, ctl.schoot, wind, ctl.rif); s = r.s; info = r.info; tSim += dt; n++;
+    }
+    rekenTijd = performance.now() - t0;
+    vastGelopen = false;
+    if (LOCATIES[ctl.loc].meer) {             // dijken: de boot loopt vast in plaats van erdoor te varen
+      const R = quatR(s.q), vw = mulRv(R, s.v), marge = 6;
+      if (s.p[0] < HOGER + marge || s.p[0] > LAGER - marge) {
+        const binnen = s.p[0] < HOGER + marge ? 1 : -1;
+        s.p[0] = binnen > 0 ? HOGER + marge : LAGER - marge;
+        if (vw[0] * binnen < 0) vw[0] = 0;
+        vw[0] *= 0.5; vw[1] *= 0.9;
+        s.v = mulRtv(R, vw); vastGelopen = true;
+      }
+    }
+    if (tSim < doel) {                        // pc houdt het niet bij
+      if (dt < boot.dtMax) dt = Math.min(1.25 * dt, boot.dtMax);
+      tSim = doel;                            // daarna liever slow motion dan inhalen
+      simVerhouding = 0.9 * simVerhouding + 0.1 * 0.5;
+    } else {
+      if (rekenTijd < 2 && dt > boot.dtMin) dt = Math.max(0.95 * dt, boot.dtMax / 2);
+      simVerhouding = 0.9 * simVerhouding + 0.1;
+    }
+  }
+  if (!ctl.pauze) werkSprayBij(echt);
+  teken();
+  requestAnimationFrame(stap);
+}
+
+function teken() {
+  const R = quatR(s.q), p = s.p;
+  // boot: wereld (oost, noord, op) -> three (x, y=op, z=-noord)
+  bootGroep.matrix.set(
+    R[0][0], R[0][1], R[0][2], p[0],
+    R[2][0], R[2][1], R[2][2], p[2],
+    -R[1][0], -R[1][1], -R[1][2], -p[1],
+    0, 0, 0, 1);
+  bootGroep.matrixWorldNeedsUpdate = true;
+  roerAs.rotation.z = ctl.roer * Math.PI / 180;
+  const g = info.giek || 0, kant = g >= 0 ? 1 : -1;
+  giekAs.rotation.z = -g;                   // giek wijst naar achter: draai mee naar de kant van het zeil
+  const sr = Math.sqrt(ctl.rif), gl = GIEK * (0.35 + 0.65 * sr);
+  const achter = [MASTX - gl * Math.cos(g), gl * Math.sin(g), GIEKZ];
+  zetZeil(grootzeil, [MASTX, 0, GIEKZ + (MASTTOP - GIEKZ) * sr], [MASTX, 0, GIEKZ], achter, 0.09, kant);
+  const fg = Math.min(Math.abs(g) * 0.8, 1.2) * kant, voor = boot.L / 2 - 0.2;
+  const fokTop = [voor + (MASTX + 0.1 - voor) * sr, 0, boot.zdek + 0.3 + (MASTTOP - 1.8 - boot.zdek) * sr];
+  const schoothoorn = [MASTX - 0.6 * Math.cos(fg) + 0.2, 2.6 * Math.sin(fg)];      // fok, ongereefd
+  zetZeil(fok, fokTop, [voor, 0, boot.zdek + 0.3],
+          [voor + (schoothoorn[0] - voor) * sr, schoothoorn[1] * sr, boot.zdek + 0.5], 0.1, kant);
+
+  // water volgt de boot (vastgeklikt op het raster, anders gaan golven 'zwemmen')
+  water.position.set(Math.round(p[0] / WATER_D) * WATER_D, 0, -Math.round(p[1] / WATER_D) * WATER_D);
+  const fx = R[0][0], fy = R[1][0], fl = Math.hypot(fx, fy) || 1;
+  waterMat.uniforms.uTijd.value = tSim;
+  waterMat.uniforms.uBoot.value.set(p[0], p[1], fx / fl, fy / fl);
+  werkKielzogBij(s.v[0], tSim);
+  dijkW.position.z = dijkO.position.z = -p[1] - 2000;
+
+  // camera
+  const kz = Math.atan2(fy, fx) + Math.PI + baan;
+  const [afst, hoog] = [[22, 7], [24, 5], [6, 45]][ctl.camera];
+  const hoek = ctl.camera === 1 ? kz - Math.PI / 2 : kz;
+  const doelPos = new THREE.Vector3(p[0] + afst * Math.cos(hoek), hoog, -(p[1] + afst * Math.sin(hoek)));
+  const kijk = new THREE.Vector3(p[0] + 4 * fx / fl, 2, -(p[1] + 4 * fy / fl));
+  if (eersteKeer) { camPos.copy(doelPos); camDoel.copy(kijk); eersteKeer = false; }
+  camPos.lerp(doelPos, 0.06); camDoel.lerp(kijk, 0.12);
+  cam.position.copy(camPos); cam.lookAt(camDoel);
+  renderer.render(scene, cam);
+
+  // tekst
+  const koers = (Math.atan2(fx, fy) * 180 / Math.PI + 360) % 360;
+  const hel = Math.atan2(R[2][1], R[2][2]) * 180 / Math.PI;
+  $('snelheid').firstChild.nodeValue = (s.v[0] / KN).toFixed(1);
+  $('koers').textContent = String(Math.round(koers) % 360).padStart(3, '0') + '°';
+  $('helling').textContent = Math.abs(hel).toFixed(0) + '° ' + (Math.abs(hel) < 1 ? '' : hel > 0 ? 'SB' : 'BB');
+  $('awa').textContent = Math.abs(info.awa).toFixed(0) + '° ' + (info.awa < 0 ? 'SB' : 'BB');
+  $('aws').textContent = (info.aws / KN).toFixed(0);
+  const lok = comps.lokaal(p[0]), L = LOCATIES[ctl.loc];
+  $('hs').textContent = lok.Hs.toFixed(2); $('tp').textContent = lok.Tp.toFixed(1);
+  $('strijk').textContent = L.meer ? (Math.max(0, p[0] - HOGER) / 1000).toFixed(1) + ' km' : 'open zee';
+  $('diepte').textContent = isFinite(L.diepte) ? L.diepte + ' m' : 'diep';
+  $('melding').textContent = vastGelopen ? 'Aan de grond tegen de dijk!' : '';
+  $('fn').textContent = (Math.max(s.v[0], 0) / Math.sqrt(9.81 * boot.romp.L)).toFixed(2);
+  $('windpijl').setAttribute('transform', `rotate(${WINDVAN - koers})`);
+}
+
+$('tech').textContent = `Romp ${mesh.F.length} driehoeken, ${boot.romp.L.toFixed(1)} × ${boot.romp.B.toFixed(1)} m, ${(boot.m / 1000).toFixed(1)} t, GM ${boot.GM.toFixed(2)} m, rompsnelheid ${(boot.Vr / KN).toFixed(1)} kn. Tijdstap tot ${boot.dtMax.toFixed(3)} s, groter als het apparaat het niet bijhoudt.`;
+zetLocatie(ctl.loc, true);
+$('laden').remove();
+requestAnimationFrame(t => { vorige = t; stap(t); });
+
+</script>
+</body>
+</html>
