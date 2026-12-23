@@ -63,6 +63,17 @@
 - **Bestanden:** nieuw `scripts/core/beeld_stand.gd`, `tests/test_vloeiend.gd`; gewijzigd `scripts/main.gd`, `scripts/render/mens.gd`, `scripts/render/mens_zit.gd`, `tests/test_mens.gd`, `tests/test_tender.gd`, `tests/bouw.txt`
 - **Getest:** headless tests, ook die voor samen zeilen, en nagemeten bij 55 en 240 beelden per seconde. **Niet getest:** op een echte videokaart.
 - **Let op voor teamgenoten:** tussen `_toon_stand()` en `stand.terug()` in `main._process` staan `phys.pos`, `rib.pos` enz. op de getekende plek, hooguit één stap terug. Teken je iets bij een boot, doe dat daartussen en gebruik `beeld_t`. Het laadschermfilmpje hoeft hiervoor niet opnieuw.
+### 2026-12-23 — Beheerpagina voor de losse server (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-8.5` — Losse server met eigen installer
+- **Wat is er veranderd:**
+  - De server heeft een beheerpagina in de browser, `http://<adres van de server>:48790`, met een code. Die staat in het venster "Lelievlet Server".
+  - Per speler: andere naam, andere bootnaam of bootnaam weghalen, bericht, boot naar de steiger, RIB opruimen, wegsturen of tijdelijk blokkeren.
+  - Per spel: vrij zeilen of race openen, wind, baan en aantal zeilers aanpassen, race starten of overdoen, sluiten. Een spel kan altijd open blijven, ook na een herstart.
+  - Verder: verboden woorden, server aan en uit, en zien wat er gebeurde.
+- **Gewijzigde / nieuwe bestanden:** `scripts/net/beheer_web.gd`, `scripts/net/beheer_daden.gd`, `data/beheer/`, `tests/test_beheer.gd` (nieuw); `scripts/net/net_server.gd`, `net_race.gd`, `net_vletten.gd`, `net_passen.gd`, `net_spel.gd`, `server_main.gd`, `server_map.gd`, `server_beheer.gd`, `scripts/accounts/naam_filter.gd`, `speler_profiel.gd`, `scripts/gameplay/thor_mode.gd`, `server/`, `export_presets.cfg`
+- **Getest:** `test_beheer`, de vijf tests voor samen zeilen, `test_naamfilter`, `test_profiel`, `test_thor`, `test_menu` en `test_sail` groen. De pagina bekeken in Chromium, op computer- en telefoonformaat. Nog niet geprobeerd op Windows, op de computer in het clubhuis of op een echte telefoon; de aangepaste installer is nog niet uitgevoerd.
+- **Let op voor teamgenoten:** een geïnstalleerde server krijgt de pagina vanzelf, maar de knop in het venster en de firewallregel voor telefoons komen pas als je `Lelievlet-Server-Setup.exe` één keer opnieuw uitvoert.
 
 ---
 

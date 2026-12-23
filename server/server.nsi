@@ -91,6 +91,12 @@ Section
   nsExec::Exec 'netsh advfirewall firewall add rule name="${NAAM}" dir=in action=allow protocol=UDP localport=48777-48789 program="$APPDATA\${NAAM}\update\${EXE}" profile=any'
   !insertmacro MOET_LUKKEN "de firewall"
 
+  ; De beheerpagina: alleen vanaf het eigen netwerk en Tailscale
+  nsExec::Exec 'netsh advfirewall firewall add rule name="${NAAM}" dir=in action=allow protocol=TCP localport=48790 remoteip=localsubnet,100.64.0.0/10 program="$INSTDIR\${EXE}" profile=any'
+  !insertmacro MOET_LUKKEN "de firewall"
+  nsExec::Exec 'netsh advfirewall firewall add rule name="${NAAM}" dir=in action=allow protocol=TCP localport=48790 remoteip=localsubnet,100.64.0.0/10 program="$APPDATA\${NAAM}\update\${EXE}" profile=any'
+  !insertmacro MOET_LUKKEN "de firewall"
+
   nsExec::Exec 'schtasks /Create /F /TN "${NAAM}" /XML "$INSTDIR\taak.xml"'
   !insertmacro MOET_LUKKEN "automatisch starten"
   nsExec::Exec 'schtasks /Run /TN "${NAAM}"'

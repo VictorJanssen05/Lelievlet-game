@@ -60,6 +60,8 @@ func _mijn(p: Dictionary, d: Dictionary) -> void:
 	if d.get("afgekeurd", false) and SpelerProfiel.naam_goed():
 		SpelerProfiel.keur_naam_af()
 		main.hud.flash_tip(VletFormulier.FOUT + " Dat kan in de loods of in het hoofdmenu bij Mijn Vlet.", 9.0)
+	if d.get("nieuwe_naam", false) and SpelerProfiel.neem_naam(str(d["naam"])):
+		main.hud.flash_tip("De beheerder heeft je vlet een andere naam gegeven: %s." % d["naam"], 9.0)
 	var v := SpelerProfiel.vlet()
 	if int(p["versie"]) >= int(v["versie"]) and p["id"] == v["id"]:
 		v["plekken"] = (p["plekken"] as Array).duplicate(true)
