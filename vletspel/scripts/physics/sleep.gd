@@ -20,6 +20,7 @@ const HAAK_V := 1.5                         # m/s verschil in vaart waarbij dat 
 const HAAL_V := 0.6                         # m/s waarmee je de lijn inhaalt
 const HAAL_F := 400.0                       # N: harder kun je met twee man niet trekken
 const MAX := 8
+const SLIP_VER := 5.0                       # m: zoveel lijn kan er om de beting naar buiten slippen, daarna houdt hij vast
 const REST_T := 1.5                         # s waarover trek_mee gelijk loopt met de server
 
 ## Volgorde achter de Thor: [{id, lang, d (vorige afstand), f (kracht in N)}]
@@ -28,6 +29,7 @@ var beting := BETING               # op de sleper; standaard de Thor
 var hek_x := THOR_HEK
 var ea := EA                       # rekstijfheid van deze lijn (N)
 var rest := 0.0                    # N: wat de server meer of minder aan de lijn meet dan wij (trek_mee)
+var slip := INF                    # N: harder kan de voorste lijn niet trekken, dan slippen de slagen om de beting en viert hij
 var hoogstens := MAX               # zoveel boten kan deze sleper hebben
 
 
@@ -37,6 +39,11 @@ static func rust(nr: int) -> float:
 
 func _rust(nr: int) -> float:
 	return TUSSEN + (beting.x - hek_x if nr == 0 else 0.0)
+
+
+## Kan de voorste lijn nog verder naar buiten slippen?
+func _kan_slippen(lang: float) -> bool:
+	return is_finite(slip) and lang < _rust(0) + SLIP_VER
 
 
 func plek(id: Variant) -> int:
@@ -87,9 +94,13 @@ func stap(thor: Transform3D, vletten: Dictionary, dt: float) -> Dictionary:
 		var d := r.length()
 		if float(l["f"]) < HAAL_F and float(l["lang"]) > _rust(i):
 			l["lang"] = maxf(_rust(i), minf(float(l["lang"]), maxf(d, _rust(i))) - HAAL_V * dt)
+		if i == 0 and _kan_slippen(float(l["lang"])):
+			l["lang"] = maxf(float(l["lang"]), minf(d / (1.0 + slip / ea), _rust(0) + SLIP_VER))
 		var rek := d - float(l["lang"])
 		var veer := maxf(0.0, ea / float(l["lang"]) * rek)
 		var f := veer + clampf(C * (d - float(l["d"])) / dt, -veer, veer)
+		if i == 0 and _kan_slippen(float(l["lang"])):
+			f = minf(f, slip)
 		if d > float(l["lang"]) * VER:
 			links.resize(i)
 			break
@@ -114,7 +125,7 @@ func trek_mee(r: Vector3, v: Vector3, lang: float, gemeten: float, dt: float) ->
 	var veer := maxf(0.0, ea / lang * (d - lang)) if d < lang * VER else 0.0
 	var f := veer + clampf(C * v.dot(r / d), -veer, veer)
 	rest += (gemeten - f - rest) * minf(dt / REST_T, 1.0)
-	return r / d * maxf(0.0, f + rest)
+	return r / d * clampf(f + rest, 0.0, slip if _kan_slippen(lang) else INF)
 
 
 ## Anker: houdt een onbemande boot zachtjes op zijn plek (kracht op de boeg).

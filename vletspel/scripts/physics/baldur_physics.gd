@@ -13,6 +13,7 @@ extends RibPhysics
 ## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 42 km/u, stabiel op de vinnen, met de neus uit het water en
 ## de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij vlot gas los valt hij terug en is hij zo
 ## onder de rompsnelheid. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
+## Met een sleep (sleept) staat de motor recht en hangt de stuurman tegen de lijn in; zo blijft het achterdek droog.
 ## Assen en gebruik als RibPhysics, zodat water, golven en camera hetzelfde werken.
 
 const MASSA := 550.0
@@ -32,6 +33,7 @@ const VIN_PLAAT := Vector3(262.0, 100.0, 188.0)
 const VIN_HOEK := 0.02            # rad, de platen staan iets omlaag
 const NEERSTROOM := 0.95           # de romp ervoor drukt het water omlaag: dit deel van de invalshoek voelen de vinnen niet
 const KANTEL := -0.24              # rad, de motor staat uitgetrimd: de schroef trekt de spiegel omlaag en duwt de neus op
+const KANTEL_SLEEP := 0.0          # rad, met een sleep staat de motor recht: anders trekt hij de spiegel nog dieper
 const STAART := 0.0034             # m², weerstand van de staart onder water
 const REM := 0.02                  # m², erbij zonder gas: de schroef wordt dan door het water rondgeduwd en remt
 const C_DRUK := 1.15
@@ -46,6 +48,7 @@ const C_WRIJF := 0.0025
 const POOT := 0.05                 # m², zijvlak van de motorpoot
 const LUCHT := 0.65                # m², Cd·A met een staande stuurman
 const STUURMAN := 75.0             # kg, zit al in MASSA
+const HANG_SLEEP := 0.3            # m die hij tegenhangt als de sleeplijn de boot scheef trekt
 const HANG := 0.2                  # m die de stuurman in een stevige bocht naar binnen leunt
 ## Golfweerstand per gewicht tegen v / wortel(g L): de bult waar hij overheen moet om op te stijgen.
 const FN := [0.0, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 2.5]
@@ -59,6 +62,8 @@ var rudder := 0.0                  # rad, stand van de motor
 var running := false
 var rpm := 0.0
 var trek: Array = []               # sleeplijn: [[plek in de boot, kracht in N (wereld)]]
+var sleept := false                # er hangt een sleep aan de beting (zet BaldurMode)
+var kantel := KANTEL
 var last_impact := 0.0
 var vinnen := true                 # false: alleen om te meten wat ze doen
 var vin_kracht := 0.0
@@ -99,6 +104,8 @@ func reset_state(x: float, z: float, compass_heading: float, y: float = 0.0) -> 
 	rudder = 0.0
 	rpm = 0.0
 	trek = []
+	sleept = false
+	kantel = KANTEL
 
 
 func start_engine() -> bool:
@@ -158,6 +165,7 @@ func gas() -> float:
 func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	throttle = move_toward(throttle, gas(), dt * 1.8)
 	rudder = move_toward(rudder, rudder_cmd * ROER_MAX, dt * 1.1)
+	kantel = move_toward(kantel, KANTEL_SLEEP if sleept else KANTEL, dt * 0.2)
 	super(env, lake, dt)
 	u = vel.dot(basis.x)
 	var doel := 0.0 if not running else 850.0 + 4850.0 * absf(throttle) * (0.72 + 0.28 * clampf(absf(u) / 11.0, 0.0, 1.0))
@@ -262,7 +270,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		thrust = throttle * minf(STATISCH, VERMOGEN * SCHROEF_ETA / maxf(vlak, 0.5)) * happen
 		if throttle < 0.0:
 			thrust = throttle * STATISCH * ACHTERUIT * happen
-		var ri := Vector3(cos(rudder) * cos(KANTEL), sin(KANTEL), -sin(rudder) * cos(KANTEL))
+		var ri := Vector3(cos(rudder) * cos(kantel), sin(kantel), -sin(rudder) * cos(kantel))
 		var f := basis * ri * thrust
 		# de poot is ook een roer: hij draait mee met het stuur
 		var v := vel + omega.cross(pr)
@@ -275,10 +283,13 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		torque += pr.cross(f)
 
 	force -= vel * (0.6 * LUCHT * vel.length())
+	var scheef := 0.0      # N·m waarmee de lijn hem opzij trekt
 	for l: Array in trek:
+		var m := (basis * (l[0] as Vector3)).cross(l[1])
 		force += l[1]
-		torque += (basis * (l[0] as Vector3)).cross(l[1])
-	torque += _hang(dt, STUURMAN, HANG)
+		torque += m
+		scheef += m.dot(basis.x)
+	torque += _hang(dt, STUURMAN, HANG, clampf(-scheef / 300.0, -1.0, 1.0) * HANG_SLEEP if sleept else 0.0)
 	torque -= basis.x * omega.dot(basis.x) * STIL_ROL * wet_frac * 3.0
 	torque -= omega * (60.0 + 260.0 * wet_frac)
 
