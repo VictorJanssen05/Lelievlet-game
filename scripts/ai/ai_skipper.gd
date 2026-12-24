@@ -7,6 +7,10 @@ extends RefCounted
 ##
 ## Compass angles: 0 = north (-z), +PI/2 = east (+x), as BoatPhysics.get_compass_heading().
 
+const HARDE_WIND := 9.0               # m/s
+const WEND_MAX := 8.0                 # s: is hij dan nog niet door de wind, dan lukt het niet
+const AANLOOP := 7.0                  # s
+const AANLOOP_KOERS := deg_to_rad(68.0)
 const NO_GO := deg_to_rad(44.0)       # closer to the wind than this it cannot sail
 const BEAT := deg_to_rad(50.0)        # close-hauled course off the true wind
 const RUN_MAX := deg_to_rad(165.0)    # no dead run: it would gybe back and forth
@@ -29,6 +33,8 @@ var mark_r := MARK_R                  # m, wedstrijd: krapper ronden
 var wijk_koers := NAN                 # rad, kompaskoers om voor een ander uit te wijken (Vaarregels); NAN = niet nodig
 var _haalt_vaart := false             # bijna stil bij de wind: eerst afvallen en snelheid maken
 var _wendt := false                   # midden in een overstag: afmaken, niet halverwege terugdraaien
+var _wend_t := 0.0                    # s bezig met deze overstag
+var _aanloop := 0.0                   # s: overstag mislukt, eerst op een ruimere koers vaart maken
 var _from := Vector2.ZERO
 var nieuw_punt := false               # net een ander doel: kies bij het kruisen eerst de boeg die er het meest heen wijst
 static var _ingelopen := false
@@ -153,6 +159,16 @@ func step(env: EnvState, lake: LakeData, fleet: Array, dt: float) -> void:
 	elif doel * twa < 0.0 and absf(doel) + absf(twa) < PI:
 		_wendt = true
 		tack = signf(doel)
+	# Bij harde wind blijft een vlet zonder genoeg vaart steken. Niet blijven duwen: afvallen, vaart maken en opnieuw.
+	_wend_t = _wend_t + dt if _wendt else 0.0
+	if env.wind_speed > HARDE_WIND and _wend_t > WEND_MAX and absf(twa) > deg_to_rad(25.0):
+		_wendt = false
+		_aanloop = AANLOOP
+	_aanloop = maxf(0.0, _aanloop - dt)
+	if _aanloop > 0.0:
+		_wendt = false
+		tack = 1.0 if twa >= 0.0 else -1.0
+		target = w_from + tack * AANLOOP_KOERS
 	if _wendt:
 		target = w_from + tack * BEAT
 	# Tegen de oever: naar open water, zo hoog als dat kan.
@@ -186,6 +202,9 @@ func step(env: EnvState, lake: LakeData, fleet: Array, dt: float) -> void:
 		sheet = 1.0
 		jib_sheet = 0.12
 		bak = absf(twa) < deg_to_rad(40.0)
+	elif env.wind_speed > HARDE_WIND and err * twa > 0.0 and absf(twa) < deg_to_rad(75.0):
+		# met een strak grootzeil wil een vlet in harde wind niet afvallen: vieren tot de boeg meekomt
+		sheet = lerpf(sheet, 0.9, smoothstep(deg_to_rad(4.0), deg_to_rad(16.0), absf(err)))
 	phys.fleet = fleet
 	phys.step({"rudder": rudder, "sheet": sheet, "jib_sheet": jib_sheet, "jib_mode": "bak" if bak else "normal", "board": board}, env, lake, dt)
 

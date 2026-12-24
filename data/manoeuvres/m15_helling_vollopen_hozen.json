@@ -5,7 +5,7 @@
   "moeilijkheid": 3,
   "korte_uitleg": "Bij 5 Bft met vlagen: ga uitzitten aan loef, vier in vlagen en hoos met L. Leer ook reven (rolrif/bindrif), reddingsvest-eisen (100/150/275 N, CE), onweer (sec ÷ 3 = km) en veiligheid aan boord.",
   "start_setup": {
-    "wind_speed": 8.6,
+    "wind_speed": 10.5,
     "wind_from_deg": 225.0,
     "boat_pos": [0.0, 0.0],
     "twa_deg": 75.0,
@@ -20,7 +20,7 @@
       "t_start": 0.0,
       "t_end": 6.0,
       "titel": "1. 5 Bft, vlagen & veiligheid aan boord",
-      "tekst": "We zeilen met windkracht 5 (8,6 m/s) en vlagen; let op donkere vegen op het water! Veiligheid aan boord: zet schoten NOOIT vast, wikkel ze niet om je handen en loop niet over de doften. Er moeten minimaal 3 punten aan CWO-diploma's aan boord zijn. Onweer? Tel de seconden tussen flits en donder ÷ 3 = afstand in km!",
+      "tekst": "We zeilen met windkracht 5 (10,5 m/s) en vlagen; let op donkere vegen op het water! Veiligheid aan boord: zet schoten NOOIT vast, wikkel ze niet om je handen en loop niet over de doften. Er moeten minimaal 3 punten aan CWO-diploma's aan boord zijn. Onweer? Tel de seconden tussen flits en donder ÷ 3 = afstand in km!",
       "camera_preset": "vrije_3d",
       "controls_hint": "Wind 5 Bft + vlagen · Schoten nooit vast · Onweer: sec ÷ 3 = km",
       "demo_actions": [

@@ -33,6 +33,8 @@ const ACTIES := {
 	"zwaard": ["zeilen", "Zwaard op en neer", KEY_Z, [], true],
 	"hijs_groot": ["zeilen", "Grootzeil strijken of hijsen", KEY_7, [], true],
 	"hijs_fok": ["zeilen", "Fok strijken of hijsen", KEY_8, [], true],
+	"reven": ["zeilen", "Reven: een slag erbij, na rif 6 alles eruit", KEY_PERIOD, [], true],
+	"stormfok": ["zeilen", "Stormfok of gewone fok", KEY_SLASH, [], true],
 	"hozen": ["zeilen", "Water hozen", KEY_L, [], true],
 	"losgooien": ["zeilen", "Losgooien of vastmaken", KEY_9, [], true],
 	"stootwillen": ["zeilen", "Stootwillen buiten of binnen", KEY_COMMA, [], true],

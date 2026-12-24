@@ -198,9 +198,9 @@ func _finish() -> void:
 func _apply_conditions(course: Dictionary) -> void:
 	var w: Dictionary = course["wind"]
 	var env: EnvState = main.env
-	# Wedstrijdzeilen: windkracht 5 (8,6 m/s) en overal dezelfde wind: geen vlagen, geen luwte onder de
+	# Wedstrijdzeilen: windkracht 5 en overal dezelfde wind: geen vlagen, geen luwte onder de
 	# wal en geen winddraaiing. Alleen de richting komt uit het parkoers.
-	env.wind_speed = 8.6
+	env.wind_speed = main.WIND_LEVELS[NetWereld.RACE_WINDSTAND]
 	env.wind_base_from = float(w["from"])
 	env.wind_from = env.wind_base_from
 	env.gust_enabled = false

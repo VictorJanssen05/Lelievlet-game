@@ -3,7 +3,7 @@ extends Node3D
 ## Runs the full 3D VLM + FSI Cloth Sail Mesh + 3D Submerged Hull Hydrostatics physics engine
 ## with interactive 3D sail pressure heatmap (P), extra sail trims & crew weight controls (B/I/J/U/N/M/1-6).
 
-const WIND_LEVELS: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]
+const WIND_LEVELS: Array[float] = NetWereld.WINDKRACHT
 const CAM_MODES: Array[String] = ["Volgen", "Vrij", "Aan boord", "Tactiekbord"]
 const FIXED_DT := 1.0 / 60.0
 
@@ -92,6 +92,8 @@ var input_state: Dictionary = {
 	"wrik": 0.0,
 	"wrikstand": false,
 	"jib_hoist": 1.0,
+	"rif": 0.0,             # rolrif: slagen van het grootzeil om de giek, 0 = heel grootzeil
+	"stormfok": false,
 	"outhaul": 0.50,
 	"jib_lead": 0.45,
 	"crew_trim_x": 0.0,
@@ -121,7 +123,7 @@ var _vast_t := 0.0
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K, KEY_COMMA]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K, KEY_COMMA, KEY_PERIOD, KEY_SLASH]
 
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
@@ -706,6 +708,31 @@ func _toggle_hoist(key: String, naam: String) -> void:
 	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)
 
 
+## Reven (toets . of het boordpaneel): zoveel slagen van het grootzeil om de giek, 0 = heel grootzeil.
+func zet_rif(n: int) -> void:
+	if not phys.kan_reven() or phys4 != null:
+		hud.flash_tip("Deze boot kan niet reven")
+		return
+	var was := roundi(float(input_state["rif"]))
+	input_state["rif"] = float(n)
+	var om := int(RifBeeld.maten()["reven"]["vallen_om_vanaf"])
+	if n == 0:
+		hud.flash_tip("Rif eruit: het hele grootzeil weer omhoog")
+	elif n >= om and was < om:
+		hud.flash_tip("Rif %d: piekenval en klauwval wisselen van plek, zo hijsen ze beter" % n, 5.0)
+	else:
+		hud.flash_tip("Rif %d: %d %s van het zeil om de giek" % [n, n, "slag" if n == 1 else "slagen"])
+
+
+## De andere fok aanslaan (toets /). Dat kan alleen als de fok beneden is; de bemanning doet dat vanzelf.
+func zet_stormfok(aan: bool) -> void:
+	if not phys.heeft_stormfok() or phys4 != null:
+		hud.flash_tip("Deze boot heeft geen stormfok")
+		return
+	input_state["stormfok"] = aan
+	hud.flash_tip("Stormfok aanslaan" if aan else "Gewone fok weer aanslaan")
+
+
 func _stootwillen() -> void:
 	if phys.soort != BootType.VLET:
 		hud.flash_tip("Deze boot heeft geen stootwillen aan boord")
@@ -892,6 +919,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_COMMA: _stootwillen()
 			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
 			KEY_8: _toggle_hoist("jib_hoist", "Fok")
+			KEY_PERIOD: zet_rif(posmod(roundi(float(input_state["rif"])) + 1, phys.rif_max + 1))
+			KEY_SLASH: zet_stormfok(not bool(input_state["stormfok"]))
 			KEY_9:
 				if walker != null:
 					walker.losgooien()

@@ -56,6 +56,10 @@ func leg_neer(phys: BoatPhysics, env: EnvState, inp: Dictionary, waar: Dictionar
 	var s := LesStand.goede_schoot(absf(float(waar["rel"])))
 	inp["sheet"] = s if float(waar["u"]) > 0.3 else 1.0
 	inp["jib_sheet"] = inp["sheet"]
+	inp["rif"] = 0.0      # elke les begint met de gewone zeilen
+	inp["stormfok"] = false
+	phys.zet_rif(0.0)
+	phys.zet_stormfok(false)
 	inp["main_hoist"] = waar["groot"]
 	inp["jib_hoist"] = waar["fok"]
 	inp["jib_mode"] = "normal"
