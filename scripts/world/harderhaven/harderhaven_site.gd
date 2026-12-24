@@ -19,6 +19,12 @@ const PONTON := {"a": -24.0, "d": 13.0, "lengte": 10.4, "breed": 6.0}  # werkpon
 const OP_DE_KANT := [[-418.8, -397.6], [-416.6, -399.0], [-414.4, -400.3], [-412.4, -401.5], [-410.4, -402.7], [-408.2, -404.0],
 	[-432.6, -388.6], [-430.8, -390.3], [-428.4, -391.9], [-426.0, -393.6]]
 const HAGEN := [[-374.0, -460.0, -359.5, -436.5], [-446.5, -404.5, -434.5, -411.0], [-434.5, -411.0, -432.5, -405.5], [-460.0, -420.5, -421.0, -439.0]]
+## Palen langs de steigers, [a, d], naar de foto van Victor (24-12-2026): langs de lange kant om de 14 m een, en aan de kop alleen
+## op de twee hoeken. Alleen de grote steiger staat op de foto; de andere twee volgen dezelfde regel.
+const STEIGER_PALEN := [[1.03, 1.6], [1.03, 15.7], [1.03, 29.8], [1.03, 44.1], [-7.33, 44.1],
+	[43.97, 5.0], [44.78, 19.7], [40.07, 18.5],
+	[72.05, 5.0], [72.66, 37.1], [64.87, 37.1], [70.2, 19.0]]
+const VLAGGENSTOK := Vector2(1.28, 43.85)      # a, d: witte stok naast de hoekpaal van de grote steiger
 const KRAAN := Vector2(-359.8, -433.4)
 const VUUR := Vector2(-354.0, -455.2)
 
@@ -44,6 +50,7 @@ func _init(lake: LakeData) -> void:
 		var r := u * 2.0
 		lijnen.append([Vector2(b[0], b[1]) - r, Vector2(b[0], b[1]) + r, 0.8])
 	lijnen.append_array(Aquaduct.muren())
+	havens.pontons = Pontons.new()
 	havens.voeg(Harderbrug.botsing() + Aquaduct.botsing() + Betonning.botsing() + Hoogspanning.botsing())
 
 

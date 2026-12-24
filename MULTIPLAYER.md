@@ -107,6 +107,14 @@ Op de downloadpagina staat naast het spel `Lelievlet-Server-Setup.exe`, met uitl
 - **Proberen zonder installer:** `Lelievlet.exe --headless -- --server --dienst --map=C:/een/map`, en het venster met `-- --serverbeheer --map=C:/een/map`.
 - Gemeten op de laptop van Sasha: zonder spelers 1 tot 8% van één kern en ongeveer 200 MB geheugen, dienst en server samen.
 
+### Twee servers: Kralingse Plas en Scouting Zeilschool
+
+Bij Samen zeilen kiest een speler uit twee vaste servers, een per kaart. Het is dezelfde computer en hetzelfde programma: `server_main.gd` opent bij het starten met `NetServer.open_kaarten()` voor elke kaart een spel, met `vast` erbij in het antwoord aan zoekende spelers. Andere spellen staan er gewoon onder.
+
+### Samen oefenen bij de pontons
+
+Bij de Scouting Zeilschool liggen drie pontons (`Pontons`). Hoe ze liggen volgt uit de ingestelde wind, dus daar gaat geen bericht over. Een speler meldt `oefen` met het ponton en de oefening. De server bewaart alleen dat en een volgnummer (wie het eerst begon, is het eerst aan de beurt) en stuurt het mee in de spelerslijst. Opdrachten, hulp, tips en sterren rekent iedere speler zelf uit (`PontonOefening`). Het anker is een neuslijn van 8 m die de server meerekent.
+
 ### Beheerpagina
 
 `http://<adres van de server>:48790`, of de knop "Openen" in het beheervenster. De beheerder kan spelers en hun vlet een andere naam geven, berichten sturen, boten verplaatsen, spelers wegsturen of blokkeren, spellen en races openen, aanpassen, starten en sluiten, woorden verbieden en de server uitzetten.

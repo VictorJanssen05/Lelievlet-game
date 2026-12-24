@@ -47,6 +47,17 @@ func begin(phys: BoatPhysics, env: EnvState, inp: Dictionary) -> void:
 	_begin_opdracht()
 
 
+## Begin waar de boot nu ligt, met de zeilen zoals ze staan (oefenen bij een ponton, ook als er anderen omheen varen).
+func begin_hier(phys: BoatPhysics, env: EnvState, inp: Dictionary) -> void:
+	melder.reset()
+	_stoten.clear()
+	stand.lees(phys, env, veld, inp)
+	hulp.begin(inp)
+	_giek = 0.0
+	stand.t = 0.0
+	_begin_opdracht()
+
+
 func leg_neer(phys: BoatPhysics, env: EnvState, inp: Dictionary, waar: Dictionary) -> void:
 	var w := veld.naar_wereld(waar["p"])
 	phys.reset_state(w.x, w.y, veld.kompas(waar["rel"]))
@@ -130,7 +141,7 @@ func tot_steiger() -> float:
 func stil_mag() -> bool:
 	if opdracht().soort == "aanleg":      # te vroeg stil: dan mag de computer de boot weer op gang helpen
 		return tot_steiger() < 2.0
-	return opdracht().soort in ["stop", "deins", "drenkeling", "strijk", "hijs", "tempo"]
+	return opdracht().soort in ["stop", "deins", "drenkeling", "strijk", "hijs", "tempo", "anker"]
 
 
 func stoot(v: float) -> void:

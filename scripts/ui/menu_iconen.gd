@@ -92,6 +92,11 @@ static func _menuvorm(v: CanvasItem, id: String) -> bool:
 			v.draw_arc(Vector2.ZERO, 0.66, 0.0, TAU, 40, W, 0.5, true)
 			for i in 4:
 				v.draw_arc(Vector2.ZERO, 0.66, i * PI * 0.5 - 0.32, i * PI * 0.5 + 0.32, 10, ROOD, 0.5, true)
+		"anker":
+			v.draw_arc(Vector2(0, -0.72), 0.2, 0.0, TAU, 20, W, 0.14, true)
+			_lijn(v, [Vector2(0, -0.5), Vector2(0, 0.85)], W, 0.2)
+			_lijn(v, [Vector2(-0.42, -0.25), Vector2(0.42, -0.25)], W, 0.16)
+			v.draw_arc(Vector2(0, 0.1), 0.75, 0.25, PI - 0.25, 24, GEEL, 0.2, true)
 		"steiger":
 			_vlak(v, ROMP, 0.75, Vector2(0.12, -0.35))
 			_lijn(v, [Vector2(-1.0, 0.35), Vector2(1.0, 0.35)], GEEL, 0.22)

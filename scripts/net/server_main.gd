@@ -146,6 +146,7 @@ func _volg_instellingen() -> void:
 		i["kamers"] = NetProtocol.KAMERS if n["eigen_spellen"] else 0   # spelers mogen hier eigen spellen openen (race of vrij zeilen)
 		_draait = server.start(i) == OK
 		if _draait:
+			server.open_kaarten()
 			web.daden.open_vaste_spellen()
 		var f := "" if _draait else "UDP-poort %d is bezet. Draait er al een server op deze computer?" % n["poort"]
 		if f != _fout or _draait:

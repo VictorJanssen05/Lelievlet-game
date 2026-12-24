@@ -45,7 +45,7 @@ func keus() -> Vector2:
 func vast() -> bool:
 	var p := keus()
 	if p == Vector2.INF:
-		return false
+		return main.ponton != null and main.ponton.anker_uit()
 	var ph: BoatPhysics = main.phys
 	if Vector2(ph.u, ph.v).length() > HAAK_V:
 		main.hud.flash_tip("Je gaat te hard om de lijn om de paal te leggen.", 3.0)
@@ -60,7 +60,11 @@ func vast() -> bool:
 
 
 func los() -> void:
+	var anker := NeusLijn.is_anker(main.walker.neuslijn)
 	main.walker.neuslijn = null
+	if anker:
+		main.hud.flash_tip("Anker op! Je vaart weer vrij.", 4.0)
+		return
 	main.hud.flash_tip("Los van de paal! Je vaart vrij.", 4.0)
 
 
@@ -91,7 +95,7 @@ func update(dt: float) -> void:
 		var d := NeusLijn.paal(l).distance_to(main.phys.get_boat_transform() * Sleep.BOEG)
 		if w.moor != null or main.in_sleep() or d > float(l["lang"]) + NeusLijn.LOS:      # ergens anders vastgemaakt of neergezet
 			w.neuslijn = null
-		elif d < float(l["lang"]) and not w.on_foot:
+		elif d < float(l["lang"]) and not w.on_foot and not NeusLijn.is_anker(l):
 			l["lang"] = maxf(NeusLijn.KORT, float(l["lang"]) - HAAL_V * dt)
 			w.neuslijn = l
 	_beeld.teken(_lijnen(), main.env, main.lake.peil(main.phys.pos.x, main.phys.pos.z, main.env.sim_time))
@@ -112,8 +116,11 @@ func _lijnen() -> Array:
 			var p := paal_bij(g, NeusLijn.LANG + 1.0)
 			if p != Vector2.INF:
 				uit.append(_lijn(NeusLijn.paal({"x": p.x, "z": p.y}), g, NeusLijn.KORT))
+			else:      # geen paal in de buurt: hij ligt voor anker, met de lijn recht vooruit
+				var neus := g * Sleep.BOEG + Vector3(g.basis.x.x, 0.0, g.basis.x.z).normalized() * (NeusLijn.ANKER - 0.8)
+				uit.append(_lijn(Vector3(neus.x, NeusLijn.DIEP, neus.z), g, NeusLijn.ANKER))
 	return uit
 
 
 static func _lijn(paal: Vector3, boot: Transform3D, lang: float) -> Dictionary:
-	return {"van": Transform3D(Basis.IDENTITY, paal), "thor": true, "beting": Vector3.ZERO, "naar": boot, "lang": lang, "f": 60.0}
+	return {"van": Transform3D(Basis.IDENTITY, paal), "thor": true, "beting": Vector3.ZERO, "naar": boot, "lang": lang, "f": 60.0, "anker": paal.y < 0.0}

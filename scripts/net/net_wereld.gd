@@ -459,7 +459,7 @@ func loper(id: int, d: Dictionary) -> void:
 	var had: bool = not (b["neus"] as Dictionary).is_empty()
 	b["neus"] = {}
 	if d["neuslijn"] and not d["vast"] and not d["droog"] and not gesleept(id):      # met de neus aan een paal
-		var l := {"x": d["mx"], "z": d["mz"], "lang": clampf(d["mh"], NeusLijn.KORT, NeusLijn.LANG)}
+		var l := {"x": d["mx"], "z": d["mz"], "lang": clampf(d["mh"], NeusLijn.KORT, NeusLijn.ANKER)}
 		if NeusLijn.paal(l).distance_to(p.get_boat_transform() * Sleep.BOEG) < float(l["lang"]) + NeusLijn.LOS:
 			b["neus"] = l
 	if had and (b["neus"] as Dictionary).is_empty() and not gesleept(id):
@@ -825,7 +825,7 @@ func stap() -> void:
 		zet_wind(env, lake, windstand, _wind_straks["van"])
 		_wind_straks = {}
 	zet_klok(env, tik)
-	havens.klok = env.sim_time
+	havens.zet_klok(env)
 	golven.op(tik)
 	var werk := []
 	var standen := _varend()

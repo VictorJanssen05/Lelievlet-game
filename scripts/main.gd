@@ -31,6 +31,7 @@ var wedstrijd: WedstrijdMode = null
 var vaarregels: Vaarregels = null
 ## Een les of examen van de diplomalijn (scripts/academy/wsa/), alleen in GameState.Mode.WSA.
 var wsa: WsaMode = null
+var ponton: PontonOefening = null      # oefenen bij de pontons van de zeilschool, ook bij samen zeilen
 ## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
 var explain: ExplainOverlays
 var force_centres: ForceCentreOverlay
@@ -472,6 +473,10 @@ func _ready() -> void:
 	if game_state != null and game_state.mode == game_state.Mode.PARKOERS and game_state.selection != "":
 		course_mode.start_course_by_id.call_deferred(game_state.selection)
 
+	if wsa == null and phys.havens.pontons != null and (net == null or net.soort != "race"):
+		ponton = PontonOefening.new()
+		add_child(ponton)
+		ponton.setup(self)
 	await Laadscherm.adem()
 	# Controller: nagemaakte toetsen + analoge sticks (scripts/input/)
 	PadController.start(get_tree())
@@ -777,7 +782,9 @@ func _toggle_bailing() -> void:
 ## Terug naar het begin: van het parkoers, naar de steiger, of naar de startplek op het water. Vaar je de Avontuur, de
 ## Thor of de RIB, dan gaat die boot met jou erin terug naar zijn box.
 func terug_naar_start() -> void:
-	if course_mode != null and course_mode.is_active():
+	if ponton != null and ponton.bezig() and in_vlet():
+		ponton.opnieuw()
+	elif course_mode != null and course_mode.is_active():
 		course_mode.restart()
 	elif motorboot_nu() != null:
 		motorboot_nu().naar_box()
@@ -805,6 +812,8 @@ func motorboot_nu() -> Node:
 func _terug_tekst() -> String:
 	if wsa != null:
 		return "Opdracht opnieuw"
+	if ponton != null and ponton.bezig() and in_vlet():
+		return "Oefening opnieuw"
 	if mode_banner != null and mode_banner.clock != null:
 		return "Wedstrijd opnieuw"
 	if motorboot_nu() != null:
@@ -820,7 +829,9 @@ func menu_regels() -> Array:
 	if course_mode != null and course_mode.is_active():
 		uit += [["Parkoers opnieuw", course_mode.restart], ["Ander parkoers", course_mode.open_select], ["Parkoers stoppen, vrij verder zeilen", course_mode.stop_course]]
 	else:
-		uit.append([_terug_tekst(), terug_naar_start])
+		if ponton != null:
+			uit += ponton.menu_regels()
+		uit.append(["Terug naar de start", _reset_boat] if ponton != null and ponton.bezig() and in_vlet() else [_terug_tekst(), terug_naar_start])
 		if course_mode != null and mode_banner == null:
 			uit.append(["Parkoers kiezen", course_mode.open_select])
 	if wedstrijd != null:
@@ -915,8 +926,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif walker != null:
 					walker.toggle_board()
 			KEY_SPACE:
-				if walker != null:
+				if walker != null and walker.on_foot:
 					walker.jump()
+				elif ponton != null:
+					ponton.open()
 			KEY_F: _cycle_jib()
 			KEY_COMMA: _stootwillen()
 			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
@@ -1079,7 +1092,7 @@ func _stap_vlet(inv: Dictionary) -> void:
 	if net_spel != null:
 		inv = net.voor_stap(inv, env, lake, phys)
 	else:
-		phys.havens.klok = env.sim_time
+		phys.havens.zet_klok(env)
 		_trek_neuslijn(inv)
 	stand.bewaar(phys)
 	stand.bewaar(env)
@@ -1199,7 +1212,7 @@ func _stap_samen(aan_thor: bool, in_rib: bool) -> void:
 		inv = net.voor_stap(thor.bediening() if aan_thor else (tender.bediening() if in_rib else input_state), env, lake, phys,
 			thor.ship if thor != null else null, tender.rib if tender != null else null)
 	else:
-		phys.havens.klok = env.sim_time
+		phys.havens.zet_klok(env)
 		_trek_neuslijn(inv)
 	stand.bewaar(phys)
 	stand.bewaar(env)
@@ -1252,13 +1265,14 @@ func _process(delta: float) -> void:
 		input_state["free_helm"] = false
 		walker.unmanned_input(input_state)
 	else:
-		if wsa != null:
-			wsa.voor()
+		var les: Node = wsa if wsa != null else ponton
+		if les != null:
+			les.voor()
 		_boot_toetsen(dt)
 		if walker != null:
 			walker.roer_opzij(input_state)
-		if wsa != null:
-			wsa.na(dt)
+		if les != null:
+			les.na(dt)
 
 	# Slow natural wind shifts
 	if env.gust_enabled:
@@ -1313,6 +1327,8 @@ func _process(delta: float) -> void:
 		baldur.update_visual(dt)
 	if net_spel != null:
 		net_spel.toon(dt)
+	if ponton != null:
+		ponton.update(dt)
 
 	# Camera update (Volgen / Vrij / Aan boord)
 	var fwd := phys.get_forward_xz()

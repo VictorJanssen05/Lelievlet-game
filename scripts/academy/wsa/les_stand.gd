@@ -16,6 +16,8 @@ var giek := 0.0               # graden uit het midden, teken = kant
 var groot_op := 1.0            # 1 = gehesen, 0 = gestreken
 var fok_op := 1.0
 var vlaag := 1.0
+var anker := false             # ligt voor anker (NeusLijn)
+var lijn_strak := false        # en de ankerlijn staat (bijna) strak
 var t := 0.0                   # s sinds het begin van de les
 
 
@@ -33,6 +35,9 @@ func lees(phys: BoatPhysics, env: EnvState, veld: Oefenveld, inp: Dictionary) ->
 	giek = rad_to_deg(phys.boom)
 	groot_op = phys.main_hoist
 	fok_op = phys.jib_hoist
+	var lijn: Variant = inp.get("neuslijn")
+	anker = NeusLijn.is_anker(lijn)
+	lijn_strak = anker and NeusLijn.paal(lijn).distance_to(phys.get_boat_transform() * Sleep.BOEG) > float(lijn["lang"]) - 1.0
 	return self
 
 

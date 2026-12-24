@@ -1,0 +1,50 @@
+{
+  "uitleg": "Oefeningen bij de pontons van de zeilschool (scripts/academy/wsa/ponton_oefening.gd). Plekken in meters vanaf het midden van het ponton: x naar rechts, y de wind in. Waar je aanlegt (bij, lengte) volgt uit de maat van het ponton (Pontons.LIJST). reis = alleen erheen varen, telt niet voor de sterren. wal: aan welke kant je om de beurt gaat (hoger, lager of leeg = iedereen tegelijk). ruim: zoveel meter water moet er om elke boei zijn (standaard 13). hulp: afwijkingen van de hulp van dat WSA-niveau.",
+  "oefeningen": [
+    {"id": "hogerwal", "naam": "Hogerwal", "icoon": "steiger", "wsa": 1, "wal": "hoger", "hulp": {"2": {"zeilen": "samen"}}, "opdrachten": [
+      {"soort": "vaar", "reis": true, "tekst": "Vaar naar de startboei, onder de wind van het ponton", "naar": [34, -38], "straal": 9},
+      {"soort": "aanleg", "tekst": "Leg aan bij de oranje streep en laat de zeilen op tijd los", "wal": "hoger", "zacht": 0.55},
+      {"soort": "afvaart", "tekst": "Draai de punt weg van het ponton en vaar weg", "weg": 25, "koers": 90}
+    ]},
+    {"id": "lagerwal", "naam": "Lagerwal", "icoon": "wind", "wsa": 3, "wal": "lager", "opdrachten": [
+      {"soort": "vaar", "reis": true, "tekst": "Vaar naar de startboei, boven de wind van het ponton", "naar": [-4, 42], "straal": 9},
+      {"soort": "strijk", "tekst": "Stuur naar de wind en strijk het grootzeil ({groot_strijk})", "zeil": "groot"},
+      {"soort": "aanleg", "tekst": "Strijk de fok ({fok_strijk}) en drijf naar het ponton", "wal": "lager", "zacht": 0.7}
+    ]},
+    {"id": "opschieter", "naam": "Opschieter", "icoon": "opschieter", "wsa": 4, "wal": "hoger", "opdrachten": [
+      {"soort": "vaar", "reis": true, "tekst": "Vaar naar de startboei naast het ponton", "naar": [50, -20], "straal": 9},
+      {"soort": "aanleg", "tekst": "Kom met halve wind, draai hard de wind in en glijd naar het ponton", "wal": "hoger", "manier": "opschieter", "zacht": 0.6},
+      {"soort": "afvaart", "tekst": "Draai de punt weg van het ponton en vaar weg", "weg": 25, "koers": 90}
+    ]},
+    {"id": "anker", "naam": "Ankeren", "icoon": "anker", "wsa": 4, "wal": "", "hulp": {"1": {"loskomen": false}, "2": {"loskomen": false}}, "opdrachten": [
+      {"soort": "vaar", "reis": true, "tekst": "Vaar naar de ankerplek bij de boei", "naar": [-44, -22], "straal": 9},
+      {"soort": "strijk", "tekst": "Stuur naar de wind en strijk de fok ({fok_strijk}): dan is het voordek vrij", "zeil": "fok"},
+      {"soort": "anker", "tekst": "Punt in de wind, stilliggen, en dan het anker laten zakken ({anker})", "sec": 6},
+      {"soort": "strijk", "tekst": "Je ligt vast. Strijk ook het grootzeil ({groot_strijk})", "zeil": "beide"}
+    ]},
+    {"id": "drenkeling", "naam": "Man over boord", "icoon": "boei", "wsa": 3, "wal": "", "ruim": 45, "opdrachten": [
+      {"soort": "vaar", "reis": true, "tekst": "Vaar naar de boei, dan heb je de ruimte", "naar": [-50, 10], "straal": 10},
+      {"soort": "vaart", "reis": true, "tekst": "Maak vaart met halve wind. Let goed op!", "ms": 1.2, "sec": 2},
+      {"soort": "drenkeling", "tekst": "Man over boord! Vaar eerst van de wind af. Draai terug en stop naast hem"}
+    ]},
+    {"id": "overstag", "naam": "Overstag", "icoon": "bocht", "wsa": 1, "wal": "", "opdrachten": [
+      {"soort": "overstag", "tekst": "Ga overstag: draai naar de wind toe en door", "keer": 1},
+      {"soort": "overstag", "tekst": "En terug, weer met vaart", "keer": 1}
+    ]},
+    {"id": "gijpen", "naam": "Gijpen", "icoon": "gijp", "wsa": 1, "wal": "", "opdrachten": [
+      {"soort": "gijp", "tekst": "Draai van de wind af tot het zeil rustig overkomt", "keer": 1},
+      {"soort": "gijp", "tekst": "En nu terug", "keer": 1}
+    ]},
+    {"id": "opkruisen", "naam": "Opkruisen", "icoon": "zigzag", "wsa": 2, "wal": "", "opdrachten": [
+      {"soort": "vaar", "reis": true, "tekst": "Vaar naar de onderste boei", "naar": [44, -46], "straal": 9},
+      {"soort": "vaar", "tekst": "Kruis op naar de bovenste boei", "naar": [44, 40], "straal": 9}
+    ]},
+    {"id": "stilliggen", "naam": "Stilliggen", "icoon": "stop", "wsa": 2, "wal": "", "hulp": {"2": {"zeilen": "samen"}, "3": {"koers": false}}, "opdrachten": [
+      {"soort": "vaar", "reis": true, "tekst": "Vaar naar de boei", "naar": [-38, -30], "straal": 9},
+      {"soort": "stop", "tekst": "Stuur naar de wind toe, zeilen los ({schoot_los}), en blijf 5 tellen stil", "sec": 5, "naar": [-38, -30], "straal": 22}
+    ]},
+    {"id": "deinzen", "naam": "Deinzen", "icoon": "terug", "wsa": 2, "wal": "", "hulp": {"1": {"koers": false, "loskomen": false}, "2": {"zeilen": "samen", "koers": false, "loskomen": false}, "3": {"koers": false}}, "opdrachten": [
+      {"soort": "deins", "tekst": "Stuur in de wind, wacht tot je stilligt en drijf 2 bootlengtes achteruit", "lengtes": 2}
+    ]}
+  ]
+}

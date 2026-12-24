@@ -42,7 +42,11 @@ static func _zeilen(m: Node) -> Dictionary:
 		uit.append(_knop("sleep_vast", "Aanhaken", KEY_9, "achter de Baldur"))
 	elif m.walker != null and m.walker.enabled:
 		var vast: bool = m.walker.moor != null
-		if m.walker.neuslijn != null:
+		if NeusLijn.is_anker(m.walker.neuslijn):
+			uit.append(_knop("los", "Anker op", KEY_9, "ligt voor anker"))
+		elif m.ponton != null and m.ponton.bezig() and m.ponton.loop.opdracht().soort == "anker" and not vast:
+			uit.append(_knop("vast", "Anker laten zakken", KEY_9, "eerst stilliggen"))
+		elif m.walker.neuslijn != null:
 			uit.append(_knop("los", "Los van de paal", KEY_9, "neus aan de paal"))
 		elif m.walker.paal_lijn.keus() != Vector2.INF:
 			uit.append(_knop("vast", "Lijn om de paal", KEY_9, "neus bij de paal"))
@@ -66,6 +70,8 @@ static func _zeilen(m: Node) -> Dictionary:
 	if m.net == null or m.net.soort != "race":      # in een race mag je niet wrikken
 		uit.append({"icoon": "wrikken_stop" if wrikt else "wrikken", "naam": "Stoppen met wrikken" if wrikt else "Wrikken", "stand": "zeilen hijsen" if wrikt else "zeilen neer en los", "aan": wrikt, "doe": _wrikken.bind(m)})
 	uit.append(_schakel("hozen", "Water hozen", KEY_L, bool(st["bailing"])))
+	if m.ponton != null and m.ponton.kan_kiezen():
+		uit.append(_knop("oefenen", "Andere oefening" if m.ponton.bezig() else "Oefenen", KEY_SPACE, "bij het ponton", m.ponton.bezig()))
 	return {"titel": "Zeilen", "knoppen": uit}
 
 

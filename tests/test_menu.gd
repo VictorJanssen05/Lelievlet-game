@@ -97,6 +97,12 @@ func _run() -> void:
 	lobby._zoeker.spellen = {"a": spel}
 	lobby._toon_lijst()
 	_assert(_find("Race van Sam") != null and _find("Nieuwe race") != null, "Samen zeilen: een spel om mee te doen en een knop voor een nieuwe race")
+	_assert(lobby._servers[Kaart.PLAS].disabled and lobby._servers[Kaart.HARDERHAVEN].disabled, "zonder server kun je de Plas en de Zeilschool niet kiezen")
+	var clubhuis: Dictionary = spel.merged({"naam": "Clubhuis", "soort": "vrij", "kaart": Kaart.PLAS, "vast": true}, true)
+	lobby._zoeker.spellen = {"a": clubhuis, "a:2": clubhuis.merged({"naam": "Scouting Zeils", "kaart": Kaart.HARDERHAVEN, "poort": 2, "kamer": true, "kan_maken": false}, true)}
+	lobby._toon_lijst()
+	_assert(not lobby._servers[Kaart.PLAS].disabled and lobby.vaste_server(Kaart.HARDERHAVEN)["poort"] == 2 and lobby.vaste_server(Kaart.PLAS)["poort"] == 1, "kiezen tussen server Kralingse Plas en server Scouting Zeilschool")
+	_assert(_find("Clubhuis") == null and _find("Nieuwe race") != null, "de twee servers staan niet nog een keer in de lijst")
 	current_scene.open_leiding()
 	await _wait(2)
 	_assert(_find("Spel openzetten") != null and _find("Meedoen") != null, "Voor begeleiders: openzetten en meedoen op een adres")
