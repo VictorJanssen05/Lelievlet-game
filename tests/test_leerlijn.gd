@@ -127,6 +127,8 @@ func _vaar(l: Dictionary) -> void:
 			print("    %5.1f %-9s f%d p(%.0f,%.0f) rel %.0f u %.2f v %.2f giek %.0f s%.2f/%.2f af %.1f deel %.2f %s" % [t, o.soort, robot._fase, s.p.x, s.p.y, s.rel, s.u, s.v, s.giek, s.schoot, s.fok, minf(loop.tot_steiger(), 99), o.deel, loop.hulp.bezig])
 		if loop.nu != i or loop.af:
 			print("    %-10s %5.0f s  %d punten %s" % [o.soort, t - t0, o.punten, ", ".join(o.fouten) if not o.fouten.is_empty() else o.tip])
+			if not o.oorzaak.is_empty():
+				print("               oorzaak bij %s: %s %s" % [o.oorzaak["fout"], o.oorzaak["id"], o.oorzaak["wat"]])
 			t0 = t
 	var ok := loop.af and (loop.geslaagd() if l.get("examen", false) else true)
 	_assert(ok, "%s %s: %s in %.0f s, gemiddeld %.1f, %d keer te hard, tot %.0f m van het midden%s" % [l["id"], l["titel"], "gehaald" if ok else "NIET gehaald", t, loop.gemiddeld(), pogingen, verst,

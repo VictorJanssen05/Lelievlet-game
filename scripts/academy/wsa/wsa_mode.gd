@@ -3,6 +3,7 @@ extends Node
 ## Een WSA-les varen in het echte spel: zoekt open water, legt boeien en steiger neer, laat de hulp meesturen en zet uitleg,
 ## opdracht en uitslag in beeld. De les zelf zit in LesLoop. main.gd roept voor() en na() aan rond de toetsen van de boot.
 
+const WAAROM := 8.0          # s dat de tip na een mislukte poging blijft staan
 const RUIMTE := 100.0        # m open water rond het midden van het veld
 
 var main: Node
@@ -16,6 +17,8 @@ var coach := LesCoach.new()
 var voordoen := false        # de robot vaart
 var _robot: LesRobot
 var _sim_was := 0.0
+var _waarom := ""            # na een mislukte poging: wat je nu anders doet
+var _waarom_t := 0.0
 var _klaar_t := -1.0         # even wachten met de uitslag
 
 
@@ -88,6 +91,7 @@ func _na_neerleggen() -> void:
 ## Varen, of eerst laten voordoen.
 func begin(robot: bool) -> void:
 	voordoen = robot
+	_waarom_t = 0.0
 	_klaar_t = -1.0
 	kaarten.dicht()
 	_leg_klaar()
@@ -105,6 +109,10 @@ func opnieuw() -> void:
 	loop.opnieuw(main.phys, main.env, main.input_state)
 	_na_neerleggen()
 	_toon_opdracht()
+	var w := loop.opdracht().oorzaak
+	if not w.is_empty():
+		_waarom = "Nu beter: " + str(w["beter"])
+		_waarom_t = WAAROM
 
 
 ## Voor de toetsen: de speler krijgt zijn eigen schoten terug.
@@ -152,6 +160,9 @@ func _ververs(dt: float) -> void:
 	var zin := coach.stap(o, loop.stand, loop.hulp, loop.tot_steiger(), int(les["tips"]), dt)
 	if voordoen:
 		zin = "Kijk goed hoe het gaat. Straks mag jij."
+	elif _waarom_t > 0.0:
+		_waarom_t -= dt
+		zin = _waarom
 	var hoek := 0.0
 	var ver := -1.0
 	if o.heeft_doel() and not loop.af:
@@ -188,7 +199,7 @@ func _uitslag() -> void:
 	if nieuw:
 		kaarten.diploma(les, loop.sterren())
 	else:
-		kaarten.uitslag(les, loop.sterren(), gehaald, loop.tips())
+		kaarten.uitslag(les, loop.sterren(), gehaald, loop.tips(), loop.oorzaak())
 
 
 # ---------------------------------------------------------------- in beeld

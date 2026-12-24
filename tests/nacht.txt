@@ -35,3 +35,4 @@ test_leerlijn_wsa2 240
 test_leerlijn_wsa3 205
 test_leerlijn_wsa4 240
 test_leerlijn_kind 250
+test_oorzaak 100
