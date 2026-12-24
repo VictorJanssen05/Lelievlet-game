@@ -70,3 +70,7 @@ Gevonden op Wikimedia Commons, vrij te gebruiken met naamsvermelding, **nog niet
 ## Opnieuw maken
 
 `PLEK=harderhaven` zetten en in deze volgorde draaien: `tools/omgeving/haal.py`, `tools/harderhaven/haal_rws.py`, `tools/harderhaven/maak_kaart.py`, daarna de overige `maak_*.py` in beide mappen. De gebiedsmaten staan in `tools/omgeving/plek.py` en `tools/harderhaven/plaats.py`. Het spel zelf haalt niets van internet.
+
+## Onderdelen van het zwaard
+
+Benamingen en vorm nagekeken bij [Online Zeilschool](https://onlinezeilschool.nl/onderdelen-lelievlet/), [scoutingvlet.nl](https://www.scoutingvlet.nl/product/zwaardloper-rvs-incl-borgpin/) en [Scoutpedia](https://nl.scoutwiki.org/Zwaard) (alleen bekeken, niets overgenomen). De zwaardloper is de hele scharnierende stang van het zwaard naar de hendel. Het zwaardplaatje is de afdekplaat die bovenop de zwaardkast geschroefd zit.

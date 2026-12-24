@@ -51,33 +51,36 @@ func _bouw_zwaard(parts: Dictionary, group: Node3D, vm: ModelData) -> void:
 	group.add_child(brd_piv)
 	parts["board"] = brd_piv
 	var beslag := group.get_node_or_null("vfit")
-	if beslag == null or beslag.get_node_or_null("Zwaardplaatje") == null:
+	if beslag == null or beslag.get_node_or_null("Zwaardhendel") == null:
 		return
+	var plaatje := beslag.get_node_or_null("Zwaardplaatje") as MeshInstance3D
+	if plaatje != null:
+		plaatje.visibility_range_end = FIJN_VER
 	var stang := Node3D.new()
 	stang.name = "Zwaardstang"
 	group.add_child(stang)
 	var gat := pv + LOPER_GAT
-	var scharnier := Node3D.new()      # hier zit het plaatje met de hendel aan de lopers
+	var scharnier := Node3D.new()      # hier scharniert het bovenste deel van de loper, met de hendel, aan het onderste
 	scharnier.name = "Scharnier"
-	scharnier.position = PLAAT_GAT - gat
+	scharnier.position = LOPER_PEN - gat
 	stang.add_child(scharnier)
-	for naam: String in ["Zwaardplaatje", "Zwaardlopers", "Zwaardhendel"]:
+	for naam: String in ["ZwaardloperOnder", "ZwaardloperBoven", "Zwaardhendel"]:
 		var stuk := beslag.get_node(naam) as MeshInstance3D
 		beslag.remove_child(stuk)
 		stuk.visibility_range_end = FIJN_VER
-		var aan := stang if naam == "Zwaardlopers" else scharnier
-		stuk.position = -gat if aan == stang else -PLAAT_GAT
+		var aan := stang if naam == "ZwaardloperOnder" else scharnier
+		stuk.position = -gat if aan == stang else -LOPER_PEN
 		aan.add_child(stuk)
 	parts["zwaardstang"] = stang
-	parts["zwaardplaat"] = scharnier
+	parts["loperpen"] = scharnier
 
 
 const LOPER_GAT := Vector3(-0.874, 0.047, 0.0)      # waar de lopers aan het zwaard zitten, vanaf de zwaardbout (zwaard als in het model)
-const PLAAT_GAT := Vector3(-0.048, 0.066, 0.0)      # pen tussen de lopers en het plaatje (stang rechtop, als in het model)
+const LOPER_PEN := Vector3(-0.048, 0.066, 0.0)      # pen tussen onderste en bovenste deel van de loper (stang rechtop, als in het model)
 const KAST_RAND := Vector2(-0.073, 0.230)      # achterrand van de zwaardkast, plus de halve breedte van een loper
-const KLAP_PLAAT := Vector2(0.10, 0.25)      # stand van het zwaard waarbij het plaatje achterover gaat; eerst dit, dan blijft het vrij van de doft
-const KLAP_LOPER := 0.12           # en vanaf hier gaan de lopers achterover
-const PLAAT_LIGT := 2.40           # rad achterover: het plaatje als de hendel op de vlonders ligt
+const KLAP_BOVEN := Vector2(0.10, 0.25)      # stand van het zwaard waarbij het bovenste deel achterover gaat; eerst dit, dan blijft het vrij van de doft
+const KLAP_ONDER := 0.12           # en vanaf hier het onderste deel
+const BOVEN_LIGT := 2.40           # rad achterover: het bovenste deel als de hendel op de vlonders ligt
 
 
 ## standen = hoe ver elk zwaard neer staat (0 op .. 1 neer), zie BoatPhysics.zwaard_standen.
@@ -90,8 +93,8 @@ func _zet_zwaard(parts: Dictionary, standen: Array) -> void:
 		var stang := parts["zwaardstang"] as Node3D
 		stang.position = (parts["board"] as Node3D).position + LOPER_GAT.rotated(Vector3.BACK, hoek)
 		var over_rand := PI * 0.5 - atan2(KAST_RAND.y - stang.position.y, stang.position.x - KAST_RAND.x)
-		stang.rotation.z = over_rand * (1.0 - smoothstep(0.0, KLAP_LOPER, float(standen[0])))
-		(parts["zwaardplaat"] as Node3D).rotation.z = PLAAT_LIGT * (1.0 - smoothstep(KLAP_PLAAT.x, KLAP_PLAAT.y, float(standen[0]))) - stang.rotation.z
+		stang.rotation.z = over_rand * (1.0 - smoothstep(0.0, KLAP_ONDER, float(standen[0])))
+		(parts["loperpen"] as Node3D).rotation.z = BOVEN_LIGT * (1.0 - smoothstep(KLAP_BOVEN.x, KLAP_BOVEN.y, float(standen[0]))) - stang.rotation.z
 
 
 ## Het fokkenkettinkje tussen de hanenkam en de hals van de fok.
@@ -351,7 +354,7 @@ var _bak_kleur := ModelData.COL_SPARFIT
 var _romp_kleur := Color.TRANSPARENT
 var _binnen_kleur := Color.TRANSPARENT
 const ROERKOP := 0.374                # m boven de oorsprong van het roer: daar begint het hoedje
-var _onder_zwart := false             # opts "onder_zwart" (Bootjes van de zeilschool): romp zwart onder het berghout, zwaard en lopers zwart
+var _onder_zwart := false             # opts "onder_zwart" (Bootjes van de zeilschool): romp zwart onder het berghout, zwaard en zwaardloper zwart, hendel in de bootkleur
 
 
 ## Materiaal voor paletkleur k van een boot in andere kleuren: romp, binnenkant en berghout; de rest blijft m.
@@ -419,13 +422,13 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 				item.material_override = _hanenkam
 			"HarpSluiting", "Zwaardhendel":
 				item.material_override = BoatMaterials.haal("beslag")
-			"Zwaardlopers":
+			"ZwaardloperOnder", "ZwaardloperBoven":
 				item.material_override = BoatMaterials.haal("casco_binnen")
 			"Zwaardplaatje":
 				item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
 		if _romp_kleur.a > 0.0 and not key in ["HarpSluiting", "Zwaardhendel", "Zwaardplaatje"]:
 			item.material_override = BoatMaterials.in_kleur("casco_binnen", _binnen_kleur)
-		if _onder_zwart and key == "Zwaardlopers":
+		if _onder_zwart and str(key).begins_with("Zwaardloper"):
 			item.material_override = BoatMaterials.haal("antifouling")
 		elif _onder_zwart and key == "Zwaardhendel":      # als het plaatje: in de kleur van de boot, en die wisselt mee (restyle)
 			item.material_override = null
@@ -1297,6 +1300,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	_versier(group, parts, opts)
 	if bool(opts.get("opgedoekt", false)):
 		_doek_op(parts, vm)
+	else:
+		update_ropes(parts)      # anders staan ze rechtop midden in de boot tot die voor het eerst beweegt
 
 	# Initial sail shape
 	if show_sails:
