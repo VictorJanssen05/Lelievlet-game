@@ -11,6 +11,9 @@ const KOEPEL := Vector2(-155.2, 1228.5)
 const KOEPEL_DAK := [[2.4, 20.3], [5.0, 19.9], [8.0, 19.5], [11.0, 18.7], [14.0, 17.7], [17.0, 16.4], [20.0, 14.9], [23.0, 13.0], [26.0, 10.7], [28.2, 9.0]]
 
 
+static var raam_mat: StandardMaterial3D = null      # ramen waar 's avonds iemand thuis is
+
+
 static func _m(c: Color, ruw := 0.7, metaal := 0.0) -> StandardMaterial3D:
 	return TerreinMaterialen.std(c, ruw, metaal)
 
@@ -18,6 +21,12 @@ static func _m(c: Color, ruw := 0.7, metaal := 0.0) -> StandardMaterial3D:
 static func bouw(w: Node3D) -> void:
 	_vuurtoren(w)
 	_koepel(w)
+
+
+## 's Avonds licht achter een deel van de ramen, even sterk als de straatlantaarns in de stad.
+static func werk_bij() -> void:
+	if raam_mat != null and Omgeving.lamp_mat != null:
+		raam_mat.emission_energy_multiplier = Omgeving.lamp_mat.emission_energy_multiplier * 0.22
 
 
 # ------------------------------------------------------------------ De Vuurtoren (2019, 14 lagen, 52 m)
@@ -32,6 +41,10 @@ static func _vuurtoren(w: Node3D) -> void:
 	var pan := _m(Color(0.42, 0.12, 0.075), 0.8)
 	var blauw := _m(Color(0.33, 0.42, 0.50), 0.7)
 	var glas := _m(Color(0.10, 0.14, 0.17), 0.06, 0.35)
+	raam_mat = _m(Color(0.10, 0.14, 0.17), 0.06, 0.35)
+	raam_mat.emission_enabled = true
+	raam_mat.emission = Color(1.0, 0.74, 0.44)
+	raam_mat.emission_energy_multiplier = 0.0
 	var hek := _m(Color(0.72, 0.74, 0.75), 0.4, 0.4)
 	# witte toren: onderstuk tot de omloop, dan een smaller deel
 	tb.doos(-9.0, 8.0, 1.0, 44.0, -10.0, 6.0, wit)
@@ -80,9 +93,14 @@ static func _ramen(tb: TerreinBouwer, x0: float, x1: float, z0: float, z1: float
 		var a := (i + 0.22) / n
 		var b := (i + 0.78) / n
 		for z: Array in [[z0 - 0.04, z0], [z1, z1 + 0.04]]:
-			tb.doos(lerpf(x0, x1, a), lerpf(x0, x1, b), y, y + h, z[0], z[1], m)
+			tb.doos(lerpf(x0, x1, a), lerpf(x0, x1, b), y, y + h, z[0], z[1], _licht(m, i, y, float(z[0])))
 		for x: Array in [[x0 - 0.04, x0], [x1, x1 + 0.04]]:
-			tb.doos(x[0], x[1], y, y + h, lerpf(z0, z1, a), lerpf(z0, z1, b), m)
+			tb.doos(x[0], x[1], y, y + h, lerpf(z0, z1, a), lerpf(z0, z1, b), _licht(m, i, y, float(x[0])))
+
+
+## Ongeveer een op de drie ramen is 's avonds verlicht, elke keer dezelfde.
+static func _licht(glas: Material, i: int, y: float, kant: float) -> Material:
+	return raam_mat if posmod(hash(Vector3i(i, int(y * 10.0), int(kant * 10.0))), 3) == 0 else glas
 
 
 static func _vleugel(tb: TerreinBouwer, x0: float, x1: float, z0: float, z1: float, goot: float, nok: float, langs_x: bool, lagen: int, wand: Material, dak: Material, glas: Material) -> void:

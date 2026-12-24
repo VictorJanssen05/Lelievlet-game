@@ -6,6 +6,7 @@ extends RefCounted
 const MASTEN := [Vector2(-48.0, -1228.0), Vector2(200.0, -970.0), Vector2(450.0, -710.0), Vector2(728.0, -424.0), Vector2(1004.0, -136.0), Vector2(1281.0, 152.0)]
 const HOOG := 55.0
 const ARMEN := [[31.0, 13.6], [42.0, 9.6]]      # hoogte, halve lengte
+const VAN_VER := 260.0                           # m
 const VOET := 5.6                                # halve maat van de voet
 
 
@@ -29,9 +30,16 @@ static func bouw(ouder: Node3D, lake: LakeData) -> void:
 		m.position = Vector3(p.x, h - 0.3, p.y)
 		m.rotation.y = -atan2(langs.y, langs.x)
 		g.add_child(m)
-		var tb := TerreinBouwer.new()
-		_mast(tb, staal)
-		tb.klaar(m)
+		# van dichtbij het echte vakwerk, van ver dikkere staven: anders zijn ze dunner dan een pixel en valt de mast weg
+		for ver: bool in [false, true]:
+			var n := Node3D.new()
+			m.add_child(n)
+			var tb := TerreinBouwer.new()
+			_mast(tb, staal, 3.0 if ver else 1.0)
+			tb.klaar(n, not ver)
+			for mi: Node in n.get_children():
+				if mi is GeometryInstance3D:
+					(mi as GeometryInstance3D).set("visibility_range_begin" if ver else "visibility_range_end", VAN_VER)
 	_draden(g)
 
 
@@ -39,7 +47,7 @@ static func _half(y: float) -> float:      # halve breedte van de mast op hoogte
 	return lerpf(VOET, 1.15, y / 28.0) if y < 28.0 else lerpf(1.15, 0.25, (y - 28.0) / (HOOG - 28.0))
 
 
-static func _mast(tb: TerreinBouwer, staal: Material) -> void:
+static func _mast(tb: TerreinBouwer, staal: Material, maal := 1.0) -> void:
 	var trap := [0.0, 7.0, 13.0, 18.0, 22.0, 25.5, 28.0, 31.0, 34.5, 38.0, 42.0, 46.0, 50.0, HOOG]
 	var hoek := [Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1)]
 	for k in trap.size() - 1:
@@ -47,7 +55,7 @@ static func _mast(tb: TerreinBouwer, staal: Material) -> void:
 		var y1: float = trap[k + 1]
 		var a := _half(y0)
 		var b := _half(y1)
-		var dik := 0.22 if y0 < 20.0 else 0.13
+		var dik := (0.22 if y0 < 20.0 else 0.13) * maal
 		for i in 4:
 			var p: Vector2 = hoek[i]
 			var q: Vector2 = hoek[(i + 1) % 4]
@@ -66,9 +74,9 @@ static func _mast(tb: TerreinBouwer, staal: Material) -> void:
 			var punt := Vector3(0.0, y + 0.3, z * l)
 			for x: float in [-1.0, 1.0]:
 				var h := _half(y)
-				tb.balk(Vector3(x * h, y, z * h), punt, 0.13, 0.13, staal)
-				tb.balk(Vector3(x * _half(y + 2.2), y + 2.2, z * _half(y + 2.2)), punt, 0.11, 0.11, staal)
-				for f: float in [0.25, 0.5, 0.75]:
+				tb.balk(Vector3(x * h, y, z * h), punt, 0.13 * maal, 0.13 * maal, staal)
+				tb.balk(Vector3(x * _half(y + 2.2), y + 2.2, z * _half(y + 2.2)), punt, 0.11 * maal, 0.11 * maal, staal)
+				for f: float in ([0.25, 0.5, 0.75] if maal < 2.0 else []):
 					var o := Vector3(x * h, y, z * h).lerp(punt, f)
 					var b := Vector3(x * _half(y + 2.2), y + 2.2, z * _half(y + 2.2)).lerp(punt, f)
 					tb.balk(o, b, 0.07, 0.07, staal)
@@ -106,8 +114,9 @@ static func _draden(g: Node3D) -> void:
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.17, 0.19, 0.21, 0.75)
+	m.albedo_color = Color(0.17, 0.19, 0.21, 0.42)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = TerreinGroen.LAAG_KLEIN      # niet in de spiegeling: daar worden de draden dikke strepen
 	g.add_child(mi)

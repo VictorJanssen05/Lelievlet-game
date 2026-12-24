@@ -29,3 +29,4 @@ test_rib_golven           2
 test_woeste_golven        1
 test_vlm_force_decomposition 1
 test_harderhaven_samen    70
+test_harderhaven_opstarten 30

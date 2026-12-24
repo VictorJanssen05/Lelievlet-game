@@ -259,6 +259,7 @@ func _build_flags() -> void:
 func update(sim_t: float, wind_vec: Vector2) -> void:
 	details.update(sim_t)
 	betonning.werk_bij(sim_t)
+	Harderwijk.werk_bij()
 	for f: Dictionary in flags:
 		(f["pivot"] as Node3D).global_rotation.y = -atan2(wind_vec.y, wind_vec.x)
 		(f["cloth"] as Node3D).rotation.y = sin(sim_t * 1.3) * 0.10

@@ -526,6 +526,11 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Stand*: server, zelf bijwerken, beheervenster en installatiescript zijn er. GitHub installeert, controleert en verwijdert hem bij elke build op een schone Windows. Nog te proberen: een echte servercomputer, herstarten van Windows en meedoen vanaf een tweede computer.
   - *Beheerpagina (2026-12-23)*: `scripts/net/beheer_*.gd` en `data/beheer/`: namen, spelers, spellen en races beheren in de browser. Nog te proberen op de servercomputer en vanaf een telefoon.
   - *Klaar als*: iemand zonder technische kennis hem op een schone Windows-computer installeert en een laptop op dezelfde wifi hem meteen vindt.
+- [~] **WP-8.7 — Tweede vaargebied: Harderhaven – Veluwemeer**
+  - *Doel*: oefenen op het water van de zeilschool in Harderhaven, schaal 1:1: haven met steigers, Harderbrug, aquaduct, tonnen en Harderwijk aan de horizon. Kiezen in het menu, ook bij samen zeilen.
+  - *Bestanden*: `scripts/core/kaart.gd` (alle verschillen tussen de kaarten), `scripts/world/harderhaven/`, `scripts/gameplay/vaargebied.gd`, `data/harderhaven/`, `tools/harderhaven/`, `tests/test_harderhaven.gd`, `tests/test_harderhaven_samen.gd`. Bronnen en wat geschat is: [`ONDERZOEK-HARDERHAVEN.md`](ONDERZOEK-HARDERHAVEN.md).
+  - *Nog te doen*: foto's van de zeilschool verwerken, snelheid meten op een echte videokaart, waterdieptes laten nakijken. Oefeningen, parkoersen en wedstrijden zijn er alleen op de Kralingse Plas.
+  - *Klaar als*: Victor de kaart heeft bekeken en een instructeur de haven herkent.
 - [ ] **WP-8.4 — Afwerking, Geluid, Performance & Release-Build**
   - *Doel*: Extra geluiden (starttoeter, boei-bel, klapgijp-klap, BPR-scheepshoorn, water langs steiger), grafische kwaliteits-presets (Laag voor oudere laptops t/m Ultra), top-down race-replay, en Windows-export (`.exe` zip) om met de scoutinggroep te delen.
   - *Bestanden*: uitbreiding `scripts/audio/sailing_audio.gd`, instellingenmenu, Godot export-preset.
