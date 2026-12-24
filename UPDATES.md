@@ -19,7 +19,7 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Laadfilm:** laat alleen de Kralingse Plas zien. Daar is niets aan veranderd, dus de film klopt nog.
-- **Harderhaven (2026-12-24):** de waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
+- **Harderhaven (2026-12-24):** de zeilnummers van de negen Bootjes ontbreken nog, die geeft Victor door (`ZEILSCHOOL` in `vloot.gd`). Verder: de waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
@@ -62,7 +62,9 @@
   - Harderhaven is op ware grootte nagemaakt uit open kaartgegevens: de haven van de zeilschool, de Harderbrug, het aquaduct over de N302, echte tonnen en lichten, en Harderwijk met De Vuurtoren en de koepel van het Dolfinarium.
   - Op ondiep water raakt je zwaard of romp de bodem. Zwaard omhoog en je komt weer los. Dit werkt alleen op een kaart met dieptes, dus niet op de Kralingse Plas.
   - Vaar je het oefengebied uit, dan krijg je eerst een melding en word je daarna teruggezet.
-- **Gewijzigde / nieuwe bestanden:** `scripts/core/kaart.gd`, `scripts/world/harderhaven/`, `scripts/gameplay/vaargebied.gd`, `scripts/ui/menu_kaart.gd`, `data/harderhaven/`, `tools/harderhaven/`, `ONDERZOEK-HARDERHAVEN.md`, en kleine aanpassingen in `main.gd`, `boat_physics.gd`, `lake_data.gd`, `scripts/net/`, `minimap_view.gd`.
+  - Aan de grote steiger liggen de negen vletten van de zeilschool: Bootje Blauw, Bootje Geel, enzovoort. Ze hebben een zwarte onderkant, een lichtgrijze rand, witte zeilen en beslag in de kleur van de boot. In de eerste twee boxen liggen de Baldur en de RIB klaar.
+  - **Ook op de Kralingse Plas:** het zwaardplaatje heeft de kleur van het beslag. De zwaardlopers bewegen mee met het zwaard: staat het neer, dan ligt de hendel vlak op de zwaardkast.
+- **Gewijzigde / nieuwe bestanden:** `scripts/core/kaart.gd`, `scripts/world/harderhaven/`, `scripts/gameplay/vaargebied.gd`, `scripts/ui/menu_kaart.gd`, `data/harderhaven/`, `tools/harderhaven/`, `ONDERZOEK-HARDERHAVEN.md`, en kleine aanpassingen in `main.gd`, `boat_physics.gd`, `lake_data.gd`, `scripts/net/`, `minimap_view.gd`, `vloot.gd`, `boat_builder.gd`, `model_data.gd`, `casco.gdshader`.
 - **Getest:** alle 57 tests uit `tests/bouw.txt` groen, ook `test_net`, `test_net_voet`, `test_net_sluis` en `test_opstarten`. In de nieuwe tests vaart een stuurautomaat met de echte fysica de haven uit, onder de Harderbrug door, door het aquaduct en kruist daar op. Beelden bekeken overdag, bij avondzon en in het donker, alleen op een computer zonder videokaart. **Nog niet** getest: fps op een echte videokaart en samen zeilen op twee laptops.
 - **Let op voor teamgenoten:** vraag nooit rechtstreeks `MaasgroepSite` of `plas.json` op, maar gebruik `Kaart` en `LakeData.kaart`. `site.heeft_loods` zegt of er een loods en helling is. Oefeningen, parkoersen en wedstrijden blijven op de Kralingse Plas.
 

@@ -9,9 +9,10 @@
 | Onderdeel | Bevestigd | Geschat of vereenvoudigd |
 |---|---|---|
 | Vaargebied | Oevers, eilanden, dammen en havens uit de BGT. De rode cirkel van Victor is op de luchtfoto gelegd, met 3,2 m restfout | Precieze rand van de cirkel (enkele meters) |
-| Zeilschool, steigers | Plek, lengte en breedte van de drie steigers met hun koppen, de palenrij naast het sluiskanaal, de rij omgekeerde vletten op het gras | Hoogte van het dek, dikte en aantal van de palen, hout van de planken |
+| Zeilschool, steigers | Plek, lengte en breedte van de drie steigers met hun koppen, de palenrij naast het sluiskanaal, de rij omgekeerde vletten op het gras | Hoogte van het dek, dikte en aantal van de palen. Grijze planken, randbalk en hoge palen volgen een foto van de zeilschool |
 | Zeilschool, gebouwen | Grondvlak, dakvorm en hoogte uit 3DBAG en BAG | Kleur, ramen en deuren. Het gebruik van elk gebouw |
-| Zeilschool, schepen | Lengte, breedte en plek van de twee afgemeerde schepen (29,4 x 5,0 m en 21,5 x 4,2 m), vletten met de spiegel naar de steiger | Opbouw van de schepen, namen, wie de eigenaar is. De drie schouwen en de Baldur horen bij het spel, niet bij deze haven |
+| Zeilschool, schepen | Lengte, breedte en plek van het schip aan de derde steiger (21,5 x 4,2 m), vletten met de spiegel naar de steiger. Het grote schip aan de grote steiger (29,4 x 5,0 m, sinds 2025 op de foto's) is op verzoek van Victor weggelaten | Opbouw van het schip. De drie schouwen, de Baldur en de RIB horen bij het spel, niet bij deze haven |
+| Zeilschool, vletten | Negen kleuren, naam "Bootje (kleur)", zwarte onderkant, lichtgrijze rand en binnenkant, witte zeilen, beslag in de kleur van de boot (Victor en foto's van de zeilschool) | Precieze kleurtinten. De zeilnummers komen nog van Victor |
 | Harderbrug (N302) | Twee vaste openingen van 20,0 m, doorvaarthoogte 7,20 m (Rijkswaterstaat). Pijlers en dek uit de BGT, hoogte van de weg uit de AHN | Dikte van het dek, details van leuning en geleiding |
 | Aquaduct Veluwemeer | Breedte 19 m, diepte 3 m, vorm van de wanden (luchtfoto), weg eronder tot 8 m onder het water (AHN) | Afwerking van het beton, leuningen, inrichting van de tunnelbak |
 | Tonnen, bakens, lichten | Plek, naam, kleur en lichtkarakter van 163 stuks (Rijkswaterstaat) | Hoogte en vorm per soort, hoogte van de havenlichten |
@@ -39,7 +40,7 @@ Van Google is niets overgenomen. De satellietfoto met de rode cirkel is alleen g
 
 ## Beeldmateriaal
 
-**De gevraagde 50 foto's zijn niet gehaald.** Bekeken zijn luchtfoto's van bovenaf uit negen jaren (2016, 2018, 2019 en 2021 tot en met 2026), met uitsneden per object. Foto's vanaf de grond zijn niet bekeken: Wikimedia Commons weigerde na een paar aanvragen, en `zeilschool.scouting.nl`, `puurzeewolde.nl`, `mapillary.com` en `openstreetmap.org` zijn vanuit deze omgeving niet bereikbaar.
+**De gevraagde 50 foto's zijn niet gehaald.** Bekeken zijn luchtfoto's van bovenaf uit negen jaren (2016, 2018, 2019 en 2021 tot en met 2026), met uitsneden per object. Vanaf de grond zijn acht foto's op [zeilschool.scouting.nl](https://zeilschool.scouting.nl) en één foto van Victor bekeken: de grote steiger, de vletten, hun kleuren en hun zeilen. Er is niets van overgenomen in het spel. `puurzeewolde.nl` staat geautomatiseerd bekijken niet toe, Mapillary toont zonder sleutel geen beelden en Wikimedia Commons weigerde na een paar aanvragen.
 
 | Object | Luchtfoto's | Wat eraan is afgelezen |
 |---|---|---|
@@ -59,8 +60,8 @@ Gevonden op Wikimedia Commons, vrij te gebruiken met naamsvermelding, **nog niet
 ## Hier helpen eigen foto's het meest
 
 1. De gebouwen van de zeilschool vanaf het water: gevels, deuren, kleuren.
-2. De grote steiger: planken, palen, bolders, hoe de vletten vastliggen.
-3. De twee afgemeerde schepen, van opzij en van achteren.
+2. De bolders op de grote steiger en hoe de vletten vastliggen.
+3. Het schip aan de derde steiger, van opzij en van achteren.
 4. De haveningang met de lichten, vanaf een boot.
 5. De Harderbrug vanaf het water, recht voor een opening.
 6. De vaargoot van het aquaduct, vanaf een boot.

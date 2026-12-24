@@ -29,6 +29,7 @@ func _initialize() -> void:
 	site = Kaart.site(lake)
 	_ok(site is HarderhavenSite, "eigen haven")
 	_plekken()
+	_bootjes()
 	_grens()
 	_doorvaart()
 	if "--log" in OS.get_cmdline_user_args():
@@ -41,6 +42,45 @@ func _initialize() -> void:
 
 func _diep(p: Vector2) -> float:
 	return -lake.bodem_op(p.x, p.y, lake.land_sdf(p.x, p.y))
+
+
+# ------------------------------------------------------------------ de vletten van de zeilschool
+func _bootjes() -> void:
+	var md := ModelData.new()
+	md.load_from_file("res://data/lelievlet.json")
+	var b := BoatBuilder.new(md, Vector3.UP)
+	Vloot.passen = {}
+	var kleuren := {}
+	for i in range(9):
+		if not Vloot.is_eigen(i):
+			kleuren[Vloot.naam(i)] = Vloot.opties(i)
+	_ok(kleuren.size() >= 8 and kleuren.keys().all(func(n: String) -> bool: return n.begins_with("Bootje ")), "de vletten heten naar hun kleur: %s" % ", ".join(kleuren.keys()))
+	_ok(kleuren.values().all(func(o: Dictionary) -> bool: return Color.html(o["bak_kleur"]) == o["romp_kleur"]), "beslag in de kleur van de boot")
+	var i1 := 0 if not Vloot.is_eigen(0) else 1
+	var i2 := 5 if not Vloot.is_eigen(5) else 6
+	var opts := {"crew": false}
+	opts.merge(Vloot.opties(i1))
+	var boot := b.build_lelievlet(opts)
+	b.restyle(boot, Vloot.opties(i2))
+	var g: Node3D = boot["group"]
+	var goed := true
+	for n: String in ["vhull", "vrudder"]:
+		var mi := g.get_node_or_null(n) as MeshInstance3D
+		if mi == null:
+			mi = g.find_child(n, true, false)
+		var lak := false
+		for s in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(s) as ShaderMaterial
+			if m != null and m.shader.resource_path.ends_with("casco.gdshader"):
+				lak = (m.get_shader_parameter("u_kleur") as Color).is_equal_approx(Vloot.opties(i2)["romp_kleur"])
+		goed = goed and lak
+	_ok(goed, "overstappen: romp en roer krijgen de kleur van de andere boot")
+	g.free()
+	var bald: Dictionary = site.berths.filter(func(q: Dictionary) -> bool: return q["kind"] == "baldur")[0]
+	var rib := site.to_local((site.rib_launch()["p"] as Vector2).x, (site.rib_launch()["p"] as Vector2).y)
+	var vletten: Array = site.berths.filter(func(q: Dictionary) -> bool: return q["kind"] == "vlet")
+	_ok(vletten.size() == 9 and vletten.all(func(q: Dictionary) -> bool: return float(q["d"]) > rib.y + 2.0) and rib.y > float(bald["d"]) + 2.0,
+		"vanaf de kant: eerst de Baldur, dan de RIB, dan negen vletten")
 
 
 # ------------------------------------------------------------------ de kaart

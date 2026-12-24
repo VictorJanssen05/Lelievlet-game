@@ -120,7 +120,7 @@ func _find() -> Dictionary:
 	var ml := site.shed_motor_local()
 	var mw := site.to_world(ml.x, ml.y)
 	var md := Vector2(p.x - mw.x, p.z - mw.y).length()
-	if md < MOTOR_R and md < bd:
+	if md < MOTOR_R and md < bd and not (site.rib_klaar and tender.active):
 		bd = md
 		best = {"key": "E", "text": "RIB ophalen" if tender.active else "RIB te water laten",
 			"pos": Vector3(mw.x, MaasgroepSite.QUAY_H + 1.9, mw.y), "act": _motor}

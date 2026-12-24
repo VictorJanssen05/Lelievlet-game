@@ -54,6 +54,38 @@ func _grond(p: Vector2) -> float:
 	return GrondMesh.loop_h(lake, p.x, p.y)
 
 
+## De steigers naar foto's van de zeilschool: verweerd grijze planken dwars op de looprichting, een zware balk langs de rand en
+## donkere palen die ruim boven het dek uitsteken.
+func _build_jetties() -> void:
+	var dek := _mat("dek_grijs", Color(0.66, 0.62, 0.57), 0.92, _stripe_tex(8, true, 0.09, 0.22), 0.9) as StandardMaterial3D
+	dek.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var rand := _mat("rand_grijs", Color(0.47, 0.44, 0.40), 0.95, _stripe_tex(4, false, 0.04, 0.3), 0.7)
+	var paal := _mat("paal_grijs", Color(0.25, 0.22, 0.19), 0.95, _stripe_tex(8, true, 0.06, 0.35), 0.8)
+	var tb := TerreinBouwer.new()
+	var top := MaasgroepSite.JETTY_H
+	for j: Array in site.jetties:
+		var p := Vector2(j[1], j[0])      # (d, a)
+		var q := Vector2(j[3], j[2])
+		var breed := float(j[4])
+		var lang := p.distance_to(q)
+		var x := (q - p) / lang
+		var z := x.orthogonal()
+		var mid := (p + q) * 0.5
+		var plank := _box(Vector3(lang, 0.08, breed), mid.x, top - 0.04, mid.y, dek)
+		plank.rotation.y = -x.angle()
+		var n := maxi(1, roundi(lang / 3.0))
+		for s: float in [-1.0, 1.0]:
+			var r := mid + z * s * (breed * 0.5 - 0.07)
+			tb.balk_as(Vector3(r.x, top - 0.23, r.y), Vector3(x.x, 0.0, x.y) * lang * 0.5, Vector3.UP * 0.15, Vector3(z.x, 0.0, z.y) * 0.07, rand)
+			for k in n + 1:
+				var c := p.lerp(q, float(k) / n) + z * s * (breed * 0.5 + 0.06)
+				if site.op_dek(Vector2(c.y, c.x), 0.05):
+					continue      # geen paal midden op het dek waar twee steigers samenkomen
+				var hoog := k % 2 == 0      # om en om een meerpaal
+				tb.buis(Vector3(c.x, -2.3, c.y), Vector3(c.x, top + (0.95 if hoog else -0.1), c.y), 0.14 if hoog else 0.1, 0.13 if hoog else 0.1, paal, 10)
+	tb.klaar(root)
+
+
 ## Lage palenrij met gordingen tussen het sluiskanaal en de haven.
 func _remmingwerk() -> void:
 	var tb := TerreinBouwer.new()
@@ -191,12 +223,8 @@ func _zet(n: Node3D, a: float, d: float, dir := Vector2(0, 1)) -> void:
 
 
 func _schepen() -> void:
-	var s := HarderhavenSite.SCHIP
-	var schip := Schepen.groen_achterdek(s["lengte"], s["breed"])
-	_zet(schip, s["a"], s["d"])
-	deiners.append([schip, s["lengte"], s["breed"]])
-	s = HarderhavenSite.SCHIP2
-	schip = Schepen.met_dekzeil(s["lengte"], s["breed"])
+	var s := HarderhavenSite.SCHIP2
+	var schip := Schepen.met_dekzeil(s["lengte"], s["breed"])
 	_zet(schip, s["a"], s["d"])
 	deiners.append([schip, s["lengte"], s["breed"]])
 	s = HarderhavenSite.PONTON

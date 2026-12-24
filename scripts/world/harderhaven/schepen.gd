@@ -76,43 +76,6 @@ static func _reling(tb: TerreinBouwer, l: float, b: float, van: float, tot: floa
 			vorige = p
 
 
-## Schip aan de grote steiger: groen achterdek, witte stuurhut, lang grijs dek met luiken (foto's 2025 en 2026). 29,4 x 5,0 m.
-static func groen_achterdek(l: float, b: float) -> Node3D:
-	var g := Node3D.new()
-	var tb := TerreinBouwer.new()
-	var wit := _m(Color(0.80, 0.81, 0.80), 0.45)
-	var groen := _m(Color(0.27, 0.58, 0.47), 0.7)
-	var grijs := _m(Color(0.42, 0.44, 0.45), 0.8)
-	var licht := _m(Color(0.62, 0.64, 0.64), 0.75)
-	var zwart := _m(Color(0.05, 0.055, 0.06), 0.5)
-	romp(tb, l, b, 1.15, zwart, licht, wit)
-	var a := -l * 0.5
-	tb.doos(a + 1.1, a + 5.4, 0.92, 0.98, -b * 0.40, b * 0.40, groen)
-	huis(tb, a + 5.6, a + 8.4, 0.9, 3.15, b * 0.36, wit, wit, 1.95, 2.75, 3)
-	huis(tb, a + 8.6, a + 13.4, 0.9, 1.75, b * 0.37, grijs, grijs, 1.15, 1.5, 4)
-	huis(tb, a + 13.8, a + 24.6, 0.9, 1.65, b * 0.36, licht, licht, 1.08, 1.42, 7)
-	for x: float in [a + 16.0, a + 19.5]:
-		tb.doos(x, x + 1.5, 1.72, 1.92, -0.6, 0.6, grijs)
-	_bijboot(tb, Vector3(a + 22.4, 1.95, -0.6), _m(Color(0.85, 0.27, 0.06), 0.6), grijs)
-	tb.doos(a + 25.2, a + 27.2, 1.0, 1.5, -1.0, 1.0, _m(Color(0.32, 0.19, 0.13), 0.7))
-	tb.buis(Vector3(a + 7.2, 3.2, 0.0), Vector3(a + 7.2, 6.4, 0.0), 0.05, 0.03, wit, 8)
-	tb.buis(Vector3(a + 27.6, 1.2, 0.0), Vector3(a + 27.6, 4.6, 0.0), 0.05, 0.03, wit, 8)
-	_reling(tb, l, b, a + 1.2, a + 5.6, 1.1, wit)
-	_reling(tb, l, b, a + 13.5, a + 27.5, 1.05, wit)
-	tb.klaar(g)
-	return g
-
-
-## Oranje bijbootje op het dek: ronde drijvers met een puntige voorkant.
-static func _bijboot(tb: TerreinBouwer, c: Vector3, oranje: Material, binnen: Material) -> void:
-	for z: float in [-0.55, 0.55]:
-		tb.buis(c + Vector3(-1.2, 0.0, z), c + Vector3(0.55, 0.0, z), 0.2, 0.2, oranje, 10)
-		tb.buis(c + Vector3(0.55, 0.0, z), c + Vector3(1.2, 0.08, 0.0), 0.2, 0.17, oranje, 10)
-	tb.doos(c.x - 1.05, c.x + 0.75, c.y - 0.12, c.y - 0.06, c.z - 0.5, c.z + 0.5, binnen)
-	tb.doos(c.x - 1.15, c.x - 1.05, c.y - 0.15, c.y + 0.25, c.z - 0.42, c.z + 0.42, binnen)
-	tb.doos(c.x - 0.35, c.x - 0.1, c.y + 0.05, c.y + 0.1, c.z - 0.5, c.z + 0.5, binnen)
-
-
 ## Schip aan de derde steiger: lichte opbouw achter, dekzeilen over het ruim. 21,5 x 4,2 m.
 static func met_dekzeil(l: float, b: float) -> Node3D:
 	var g := Node3D.new()

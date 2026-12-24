@@ -4,13 +4,6 @@ extends HarbourDetails
 ## het schip aan de steiger krijgt stootwillen en landvasten. Geen waterlelies: die staan niet op de foto's.
 
 
-func _build_mooring() -> void:
-	super()
-	# de vrije box voor bezoekers: alleen de palen, zoals bij de andere boxen
-	var vrij := {"a": -0.9 - 0.3 - MaasgroepSite.VLET_HALF_LEN, "d": 12.6 + 2.9 * 9.0, "dir": Vector2(-1, 0), "kind": "vlet"}
-	_pile(float(vrij["d"]) + 1.3, float(vrij["a"]) - MaasgroepSite.VLET_HALF_LEN - 0.5)
-
-
 func _box_lijnen(b: Dictionary, a: float, d: float, dir: Vector2, kind: String, top: float, hl: float) -> void:
 	if b.has("langszij") or absf(dir.y) > 0.5:
 		return
@@ -21,7 +14,7 @@ func _build_fenders() -> void:
 	wacht_lijnen = Node3D.new()
 	root.add_child(wacht_lijnen)
 	var blauw := _mat("fender", Color(0.12, 0.22, 0.55), 0.4)
-	for q: Array in [[HarderhavenSite.SCHIP, 0.9, -1.0], [HarderhavenSite.SCHIP2, HarderhavenSite.DERDE + 0.9, -1.0]]:
+	for q: Array in [[HarderhavenSite.SCHIP2, HarderhavenSite.DERDE + 0.9, -1.0]]:
 		var s: Dictionary = q[0]
 		var d0 := float(s["d"]) - float(s["lengte"]) * 0.5
 		var zij := float(s["a"]) - float(s["breed"]) * 0.5

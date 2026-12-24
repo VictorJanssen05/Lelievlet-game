@@ -11,7 +11,8 @@ const RICHTING := Vector2(0.55, 0.835)
 const TWEEDE := 43.6          # a van de tweede steiger
 const DERDE := 71.3           # a van de derde steiger
 const REM := [Vector2(-330.2, -449.6), Vector2(-316.2, -402.6)]      # palenrij tussen het sluiskanaal en de haven
-const SCHIP := {"a": 3.95, "d": 24.2, "lengte": 29.4, "breed": 5.0}   # afgemeerd schip met groen achterdek, sinds 2025 op de foto's
+const BOX_1 := 9.7            # d van de eerste box aan de grote steiger
+const BOX := 2.9              # m van box tot box
 const SCHIP2 := {"a": 74.3, "d": 21.0, "lengte": 21.5, "breed": 4.2}  # het schip aan de derde steiger, op alle foto's
 const PONTON := {"a": -24.0, "d": 13.0, "lengte": 10.4, "breed": 6.0}  # werkponton; ligt elk jaar ergens anders
 ## Omgekeerde vletten op het gras, zoals op de foto van 2026: [x, z, yaw]
@@ -32,6 +33,9 @@ func _init(lake: LakeData) -> void:
 	u = RICHTING.normalized()
 	v = Vector2(-u.y, u.x)
 	heeft_loods = false
+	rib_klaar = true
+	rib_ruimte = 2.0
+	rib_plek = "in de tweede box aan de grote steiger"
 	_layout()
 	_lees_panden()
 	for w: Array in HAGEN:
@@ -57,18 +61,18 @@ func _layout() -> void:
 	# ---- plankier bij de kraan: hier gaan kano's en kleine boten te water
 	jetties.append([-9.0, -8.2, -9.0, -1.0, 2.0])
 
-	# Zomer: de lelievletten liggen met de spiegel naar de grote steiger. De tiende box, bij de kop, is vrij: daar kun je met je
-	# eigen vlet aanleggen.
+	# Zomer: de lelievletten liggen met de spiegel naar de grote steiger. De eerste twee boxen vanaf de kant zijn voor de Baldur en de
+	# RIB (Victor, 24-12-2026), ook met de boeg naar het open water: gas geven en je vaart weg.
+	berths.append({"a": -4.1, "d": BOX_1, "dir": Vector2(-1, 0), "kind": "baldur"})
 	for k in 9:
-		berths.append({"a": -0.9 - 0.3 - VLET_HALF_LEN, "d": 12.6 + 2.9 * k, "dir": Vector2(-1, 0), "kind": "vlet", "box": k + 1,
-			"boot": k, "wal": Vector2(0.0, 12.6 + 2.9 * k)})
+		var d := BOX_1 + BOX * (k + 2)
+		berths.append({"a": -0.9 - 0.3 - VLET_HALF_LEN, "d": d, "dir": Vector2(-1, 0), "kind": "vlet", "box": k + 1,
+			"boot": k, "wal": Vector2(0.0, d)})
 	# De drie schouwen van het spel aan de tweede steiger, waar op de zomerfoto's ook vletten liggen
 	for k in 3:
 		var d := 7.6 + 3.3 * k
 		berths.append({"a": TWEEDE + 0.55 + 0.35 + 0.4 + SCHOUW_LEN, "d": d, "dir": Vector2(1, 0), "kind": "schouw", "box": 10 + k,
 			"boot": Vloot.KEUS + 3 + k, "wal": Vector2(TWEEDE + d * 0.047 - 0.4, d)})
-	# Kleine motorboot buiten aan de kop van de grote steiger
-	berths.append({"a": 0.9 + 0.3 + BaldurPhysics.BREED * 0.5, "d": 41.4, "dir": Vector2(0, 1), "kind": "baldur"})
 	player_berth = vloot_berth(Vloot.gekozen())
 	player_spawn = Vector2(0.0, float(player_berth["d"]))
 
@@ -142,14 +146,14 @@ func blocked(x: float, z: float, r := 0.28) -> bool:
 	return false
 
 
-## Hier haal je de RIB: op de kop van de grote steiger.
+## Hier haal je de RIB: op de grote steiger, bij de tweede box.
 func shed_motor_local() -> Vector2:
-	return Vector2(-6.0, 43.4)
+	return Vector2(0.0, BOX_1 + BOX)
 
 
-## De RIB ligt klaar langs de kop, met de neus naar de haveningang.
+## De RIB ligt klaar in de tweede box, met de motor naar de steiger.
 func rib_launch() -> Dictionary:
-	return {"p": to_world(-4.5, 46.3), "hdg": atan2(u.x, -u.y)}
+	return {"p": to_world(-2.9, BOX_1 + BOX), "hdg": atan2(-v.x, v.y)}
 
 
 func obstacles(met_vloot := false) -> Array:
@@ -161,7 +165,7 @@ func obstacles(met_vloot := false) -> Array:
 		var in_ := (q - p).normalized() * r
 		uit.append(_cap(p.x + in_.x, p.y + in_.y, q.x - in_.x, q.y - in_.y, r))
 	uit.append({"a": REM[0], "b": REM[1], "r": 0.25})
-	for s: Dictionary in [SCHIP, SCHIP2, PONTON]:
+	for s: Dictionary in [SCHIP2, PONTON]:
 		var r := float(s["breed"]) * 0.5
 		var half := float(s["lengte"]) * 0.5 - r
 		var c := _cap(s["a"], float(s["d"]) - half, s["a"], float(s["d"]) + half, r)

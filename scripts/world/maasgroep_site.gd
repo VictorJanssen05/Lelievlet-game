@@ -98,6 +98,9 @@ var havens := Havens.new()
 var losse_blokken: Array = []
 ## Losse dingen die schuin kunnen staan (vletten in de loods, de kar op het erf): [a1, d1, a2, d2, straal]
 var losse_lijnen: Array = []
+var rib_klaar := false        # ligt de RIB al in het water als je begint?
+var rib_ruimte := 5.0         # m: ligt er een boot dichterbij dan dit, dan is de plek van de RIB bezet
+var rib_plek := "in het haventje naast het hoofdgebouw"      # zo heet zijn ligplaats in de tips
 var loods_open := false       # schuifdeuren van de botenloods
 var heeft_loods := true       # botenloods, groene loods en botenhelling; de andere kaarten hebben die niet
 

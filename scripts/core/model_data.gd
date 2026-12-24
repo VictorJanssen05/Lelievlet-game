@@ -239,6 +239,8 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 				k = 17
 			elif first >= 89594 and first < 90518:
 				k = 18
+			else:
+				k = _zwaardstang(k, verts[first], verts[idx[t*3+1]], verts[idx[t*3+2]])
 		elif lite and first >= 100925 and first < 120020:
 			k = 17
 		if not by_key.has(k):
@@ -278,10 +280,11 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 		sa[Mesh.ARRAY_COLOR] = c2
 		sa[Mesh.ARRAY_TEX_UV] = uv
 		sa[Mesh.ARRAY_INDEX] = i2
-		if (full or lite) and k in [1,16,17,18]:
+		if (full or lite) and k in [1,16,17,18,19,20,21]:
 			var separate := ArrayMesh.new()
 			separate.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
-			separate.resource_name = {1:"Berghout",16:"Hanenkam",17:"Dolboord",18:"HarpSluiting"}[k]
+			separate.resource_name = {1:"Berghout",16:"Hanenkam",17:"Dolboord",18:"HarpSluiting",
+				19:"Zwaardplaatje",20:"Zwaardlopers",21:"Zwaardhendel"}[k]
 			trim[separate.resource_name] = MeshLod.maak(separate)
 			continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
@@ -289,6 +292,19 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 	var res := {"mesh": MeshLod.maak(mesh), "keys": keys, "trim": trim}
 	_mesh_cache[cache_key] = res
 	return res
+
+
+## Het zwaard hangt aan twee platte lopers, met een pen aan een plaatje met gaten waar de hendel op zit. In het bronmodel zijn dat
+## losse stukken bij het vaste beslag; hier krijgen ze een eigen nummer, zodat ze met het zwaard mee kunnen bewegen.
+static func _zwaardstang(k: int, a: Vector3, b: Vector3, c: Vector3) -> int:
+	if k != 2 and k != 7:
+		return k
+	for p: Vector3 in [a, b, c]:
+		if p.x < -0.107 or p.x > 0.028 or absf(p.z) > 0.026 or p.y < -0.26 or p.y > 0.51 or (k == 2 and (p.x < -0.09 or p.x > -0.002)):
+			return k
+	if k == 7:
+		return 21 if minf(a.y, minf(b.y, c.y)) > 0.41 else 7
+	return 20 if maxf(a.y, maxf(b.y, c.y)) < 0.085 and minf(absf(a.z), minf(absf(b.z), absf(c.z))) > 0.0028 else 19
 
 
 # Centres fitted to the three bores of the Rhino hanenkam. The server,

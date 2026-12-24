@@ -731,7 +731,7 @@ func reset(id: int) -> void:
 		var l := haven.site.rib_launch()
 		var q: Vector2 = l["p"]
 		var koers := float(l["hdg"])
-		var bezet := _boot_plekken().any(func(p: Vector2) -> bool: return p.distance_to(q) < 5.0)
+		var bezet := _boot_plekken().any(func(p: Vector2) -> bool: return p.distance_to(q) < haven.site.rib_ruimte)
 		for ander: int in ribs:
 			var p: Vector3 = ribs[ander]["phys"].pos
 			bezet = bezet or ander != id and Vector2(p.x, p.z).distance_to(q) < 3.0

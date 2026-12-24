@@ -42,6 +42,8 @@ func _opties_van(id: int) -> Dictionary:
 
 ## Opties voor je eigen boot: de kleur die de anderen ook zien.
 static func eigen_opties(c: NetClient) -> Dictionary:
+	if Vloot.bij_zeilschool():      # daar heeft elke boot al een eigen kleur en zijn alle zeilen wit
+		return {}
 	return boot_opties(int(c.spelers.get(c.mijn_id, {}).get("plek", 0)))
 
 

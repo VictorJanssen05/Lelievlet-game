@@ -50,11 +50,29 @@ func _bouw_zwaard(parts: Dictionary, group: Node3D, vm: ModelData) -> void:
 		brd_piv.add_child(brd_mi)
 	group.add_child(brd_piv)
 	parts["board"] = brd_piv
+	var beslag := group.get_node_or_null("vfit")
+	if beslag == null or beslag.get_node_or_null("Zwaardplaatje") == null:
+		return
+	var stang := Node3D.new()
+	stang.name = "Zwaardstang"
+	group.add_child(stang)
+	for naam: String in ["Zwaardplaatje", "Zwaardlopers", "Zwaardhendel"]:
+		var stuk := beslag.get_node(naam) as MeshInstance3D
+		beslag.remove_child(stuk)
+		stuk.visibility_range_end = FIJN_VER
+		stang.add_child(stuk)
+	parts["zwaardstang"] = stang
+
+
+const LOPER_GAT := Vector3(-0.874, 0.047, 0.0)      # waar de lopers aan het zwaard zitten, vanaf de zwaardbout (zwaard als in het model)
 
 
 ## standen = hoe ver elk zwaard neer staat (0 op .. 1 neer), zie BoatPhysics.zwaard_standen.
 func _zet_zwaard(parts: Dictionary, standen: Array) -> void:
-	(parts["board"] as Node3D).rotation.z = zwaard_hoek(float(standen[0]))
+	var hoek := zwaard_hoek(float(standen[0]))
+	(parts["board"] as Node3D).rotation.z = hoek
+	if parts.has("zwaardstang"):      # zwaard neer: de lopers zakken de kast in tot de hendel op de kast ligt
+		(parts["zwaardstang"] as Node3D).position = LOPER_GAT.rotated(Vector3.BACK, hoek) - LOPER_GAT
 
 
 ## Het fokkenkettinkje tussen de hanenkam en de hals van de fok.
@@ -313,6 +331,8 @@ var _bak_kleur := ModelData.COL_SPARFIT
 ## andere verf voor deze boot (opts "romp_kleur" en "binnen_kleur"); doorzichtig = gewoon rood met beige
 var _romp_kleur := Color.TRANSPARENT
 var _binnen_kleur := Color.TRANSPARENT
+const ROERKOP := 0.374                # m boven de oorsprong van het roer: daar begint het hoedje
+var _onder_zwart := false             # opts "onder_zwart": romp zwart onder het berghout
 
 
 ## Materiaal voor paletkleur k van een boot in andere kleuren: romp, binnenkant en berghout; de rest blijft m.
@@ -320,6 +340,7 @@ func _andere_verf(k: int, m: Material) -> Material:
 	if k == 0:
 		var lak := BoatMaterials.in_kleur("casco_rood", _romp_kleur) as ShaderMaterial
 		lak.set_shader_parameter("u_anti", (m as ShaderMaterial).get_shader_parameter("u_anti"))
+		lak.set_shader_parameter("u_onder_zwart", _onder_zwart)
 		return lak
 	return BoatMaterials.in_kleur("casco_binnen", _binnen_kleur) if k in [1, 2] else m
 
@@ -342,7 +363,7 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 			# The model colours the blade red or black per triangle, which gives a slanted edge. Paint both with
 			# the hull lacquer instead: its shader draws the antifouling line at the height of the one on the hull.
 			m = BoatMaterials.in_kleur("casco_rood", _romp_kleur if _romp_kleur.a > 0.0 else ModelData.COL_HULL,
-				float(src.meta.get("antifoulY", 0.019)), pivot.y)
+				pivot.y + ROERKOP if _onder_zwart else float(src.meta.get("antifoulY", 0.019)), pivot.y)
 		elif k == 0:
 			m = _romp_verf(m)
 		if _romp_kleur.a > 0.0 and not roer:
@@ -375,9 +396,13 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 					_hanenkam = BoatMaterials.haal("casco_binnen").duplicate()
 					_hanenkam.resource_name = "Hanenkam"
 				item.material_override = _hanenkam
-			"HarpSluiting":
+			"HarpSluiting", "Zwaardhendel":
 				item.material_override = BoatMaterials.haal("beslag")
-		if _romp_kleur.a > 0.0 and key != "HarpSluiting":
+			"Zwaardlopers":
+				item.material_override = BoatMaterials.haal("casco_binnen")
+			"Zwaardplaatje":
+				item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
+		if _romp_kleur.a > 0.0 and not key in ["HarpSluiting", "Zwaardhendel", "Zwaardplaatje"]:
 			item.material_override = BoatMaterials.in_kleur("casco_binnen", _binnen_kleur)
 		mi.add_child(item)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -876,6 +901,7 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	_bak_kleur = Color.html(str(opts.get("bak_kleur", ModelData.COL_SPARFIT.to_html(false))))
 	_romp_kleur = opts.get("romp_kleur", Color.TRANSPARENT)
 	_binnen_kleur = opts.get("binnen_kleur", Color.TRANSPARENT)
+	_onder_zwart = bool(opts.get("onder_zwart", false))
 
 	var group := Node3D.new()
 	group.add_to_group(GROEP)
@@ -1046,7 +1072,8 @@ func build_lelievlet(opts: Dictionary = {}) -> Dictionary:
 	var port_t := _zeil_tekening(mc, uv_f, sail_k, with_logo and not white_sails, false, nummer)
 	var stbd_t := _zeil_tekening(mc, uv_f, sail_k, with_logo and not white_sails, true, nummer)
 	var main_sail := _create_sail_node(mc, port_t, stbd_t, false)
-	parts["stijl"] = {"bak": _bak_kleur, "mc": mc, "uv_f": uv_f, "sail_k": sail_k, "logo": with_logo and not white_sails, "nummer": nummer}
+	parts["stijl"] = {"bak": _bak_kleur, "mc": mc, "uv_f": uv_f, "sail_k": sail_k, "logo": with_logo and not white_sails, "nummer": nummer,
+		"romp": _romp_kleur}
 	if bool(opts.get("fsi", false)):
 		# FSI sails live directly in boat-local coordinates so cloth nodes map 1-to-1!
 		group.add_child(main_sail["node"])
@@ -1291,6 +1318,7 @@ func restyle(boat: Dictionary, opts: Dictionary) -> void:
 	var nieuw := Color.html(str(opts.get("bak_kleur", (st["bak"] as Color).to_html(false))))
 	var m_oud := BoatMaterials.in_kleur("beslag_rondhout", st["bak"])
 	var m_nieuw := BoatMaterials.in_kleur("beslag_rondhout", nieuw)
+	var verf: bool = opts.has("romp_kleur") and (st.get("romp", Color.TRANSPARENT) as Color).a > 0.0 and st["romp"] != opts["romp_kleur"]
 	var stapel: Array[Node] = [boat["group"]]
 	while not stapel.is_empty():
 		var n: Node = stapel.pop_back()
@@ -1300,7 +1328,19 @@ func restyle(boat: Dictionary, opts: Dictionary) -> void:
 			for i in mi.get_surface_override_material_count():
 				if mi.get_surface_override_material(i) == m_oud:
 					mi.set_surface_override_material(i, m_nieuw)
+				elif verf:
+					var lak := BoatMaterials.andere_kleur(mi.get_surface_override_material(i), "casco_rood", st["romp"], opts["romp_kleur"])
+					if lak != null:
+						var zwart := bool(opts.get("onder_zwart", false))
+						if mi.name == "vrudder":
+							var y := float((lak as ShaderMaterial).get_shader_parameter("u_hoogte"))
+							lak = BoatMaterials.in_kleur("casco_rood", opts["romp_kleur"], y + ROERKOP if zwart else float(_vm().meta.get("antifoulY", 0.019)), y)
+						else:
+							(lak as ShaderMaterial).set_shader_parameter("u_onder_zwart", zwart)
+						mi.set_surface_override_material(i, lak)
 	st["bak"] = nieuw
+	if verf:
+		st["romp"] = opts["romp_kleur"]
 	if opts.has("romp_naam") and str(boat["group"].get_meta("soort", BootType.VLET)) == BootType.VLET:
 		NaamPlaat.zet(boat["group"], str(opts["romp_naam"]), boat["group"].get_meta("kuilen", []))
 	var nummer := str(opts.get("nummer", st["nummer"]))

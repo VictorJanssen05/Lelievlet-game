@@ -39,6 +39,14 @@ func _run() -> void:
 	var eye := ModelData.FRONT_EYE
 	var src := BoatBuilder.vis_model()
 	if src != null:
+		var stang: Node3D = boat.group.get_node("Zwaardstang")
+		var hendel := stang.get_node("Zwaardhendel") as MeshInstance3D
+		builder._zet_zwaard(boat.parts, [1.0])
+		var neer := stang.position.y + hendel.mesh.get_aabb().position.y
+		check(neer > 0.205 and neer < 0.235, "zwaard neer: de hendel ligt op de kast (%.3f m)" % neer)
+		builder._zet_zwaard(boat.parts, [0.0])
+		check(stang.position.y > 0.40, "zwaard op: de lopers steken uit de kast (%.2f m)" % stang.position.y)
+		check((stang.get_node("Zwaardplaatje") as MeshInstance3D).get_surface_override_material(0) == BoatMaterials.in_kleur("beslag_rondhout", ModelData.COL_SPARFIT), "zwaardplaatje in de kleur van het beslag")
 		var low := builder.build_lelievlet({"low_detail":true,"crew":false})
 		for label in ["Berghout","Hanenkam","Dolboord"]:
 			var part := boat.group.find_child(label,true,false) as MeshInstance3D
