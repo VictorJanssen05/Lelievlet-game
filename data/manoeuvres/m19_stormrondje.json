@@ -5,7 +5,7 @@
   "moeilijkheid": 2,
   "korte_uitleg": "Bij harde wind (5 Bft met vlagen) is een gijp gevaarlijk: kans op klapgijp, schade of water scheppen! Vervang de gijp daarom door een veilig stormrondje: oploeven → overstag → afvallen.",
   "start_setup": {
-    "wind_speed": 8.6,
+    "wind_speed": 10.5,
     "wind_from_deg": 225.0,
     "boat_pos": [0.0, 0.0],
     "twa_deg": 125.0,
@@ -20,7 +20,7 @@
       "t_start": 0.0,
       "t_end": 4.0,
       "titel": "1. Situatie inschatten: geen gijp!",
-      "tekst": "Het waait stevig: windkracht 5 (8,6 m/s) met vlagen! Op een ruime koers (125°) lijkt gijpen korter, maar een klapgijp kan schade geven, de giek hard omslaan of zelfs water laten scheppen. Kies daarom voor het veilige stormrondje!",
+      "tekst": "Het waait stevig: windkracht 5 (10,5 m/s) met vlagen! Op een ruime koers (125°) lijkt gijpen korter, maar een klapgijp kan schade geven, de giek hard omslaan of zelfs water laten scheppen. Kies daarom voor het veilige stormrondje!",
       "camera_preset": "vrije_3d",
       "controls_hint": "5 Bft + vlagen · Ruime wind (125°) · Gijp vermijden!",
       "demo_actions": [

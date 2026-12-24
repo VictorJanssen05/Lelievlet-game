@@ -112,7 +112,7 @@ func _maten() -> void:
 func _varen() -> void:
 	var boten := {}
 	for x: Array in [["heel zeil", 0, false], ["rif 1", 1, false], ["rif 4", 4, false], ["rif 4 + stormfok", 4, true]]:
-		var b := _vaar(_boot(x[1], x[2]), 11.2, 14.0, {"rif": x[1], "stormfok": x[2], "sheet": 0.2 if x[2] else 0.1})
+		var b := _vaar(_boot(x[1], x[2]), NetWereld.WINDKRACHT[4], 14.0, {"rif": x[1], "stormfok": x[2], "sheet": 0.2 if x[2] else 0.1})
 		boten[x[0]] = b
 		print("    6 Bft %s: %.2f m/s, helling %.1f gr, roer %+.1f gr, zeilpunt %.2f m hoog" % [x[0], b["v"], b["hel"], b["roer"], b["ce_y"]])
 		_check(not b["nan"] and b["v"] > 1.2, "de boot vaart gewoon door")

@@ -3,7 +3,7 @@ extends Node3D
 ## Runs the full 3D VLM + FSI Cloth Sail Mesh + 3D Submerged Hull Hydrostatics physics engine
 ## with interactive 3D sail pressure heatmap (P), extra sail trims & crew weight controls (B/I/J/U/N/M/1-6).
 
-const WIND_LEVELS: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]
+const WIND_LEVELS: Array[float] = NetWereld.WINDKRACHT
 const CAM_MODES: Array[String] = ["Volgen", "Vrij", "Aan boord", "Tactiekbord"]
 const FIXED_DT := 1.0 / 60.0
 

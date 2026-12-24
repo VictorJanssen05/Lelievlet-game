@@ -417,7 +417,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 - [x] **WP-2.6 — Reven (rolrif) en stormfok**
   - *Doel*: bij windkracht 5 en 6 het zeil kleiner maken, met natuurkunde die meegaat: oppervlak, zeilpunt, helling en gewicht.
   - *Bestanden*: `scripts/core/boat_physics.gd`, `scripts/physics/sail_cloth.gd`, `scripts/render/rif_beeld.gd`, `data/vlet_physics.json` (`reven`, `zeilen.stormfok`), `tests/test_reven.gd`.
-  - *Nog open*: een les over reven, en de echte maten van de stormfok.
+  - *Nog open*: een les over reven.
 
 ### Fase 3 — Parkoers-Systeem, Tier 1 (Basis) & Tier 2 (Hoger/Lager Wal + MOB)
 *Doel: de eerste 8 speelbare parkoertjes met sterren, timer en debriefing.*

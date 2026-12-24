@@ -287,7 +287,7 @@
       "_geometrie_uitleg": "Referentiedriehoek uit lelievlet.py v2. ModelData.jib_geometry draait het doek rond de bestaande tophoek tot het voorlijk in lijn staat met het voorste oog van de hanenkam. De actieve hals ligt op x 5,525701 m vanaf de spiegel."
     },
     "stormfok": {
-      "_uitleg": "Kleine fok voor harde wind aan hetzelfde voorstag. Van de stormfok van een lelievlet is geen maat gevonden: de verhoudingen zijn een schatting (ongeveer de helft van de gewone fok). Delen zijn t.o.v. de gewone fok; het oppervlak volgt uit de driehoek.",
+      "_uitleg": "Kleine fok voor harde wind aan hetzelfde voorstag. 2 m2, bevestigd door Victor (2026-12-24); de verhouding tussen voorlijk en onderlijk is een schatting. Delen zijn t.o.v. de gewone fok; het oppervlak volgt uit de driehoek.",
       "voorlijk_deel": 0.68,
       "onderlijk_deel": 0.76,
       "schoothoek_hoger_m": 0.12

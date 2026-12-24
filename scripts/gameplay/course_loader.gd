@@ -34,8 +34,8 @@ const COURSE_DIR := "res://data/courses"
 ## Parkoersen die met de editor in het spel gemaakt zijn (geëxporteerd spel: res:// is alleen-lezen).
 const USER_COURSE_DIR := "user://courses"
 
-## Beaufort → main.gd WIND_LEVELS-index (2.5 / 4.5 / 6.2 / 8.6 / 11.2 m/s).
-const BFT_TO_MS := {1: 1.5, 2: 2.5, 3: 4.5, 4: 6.2, 5: 8.6, 6: 11.2}
+## Beaufort → main.gd WIND_LEVELS-index (2.5 / 4.5 / 6.2 / 10.5 / 12.3 m/s).
+const BFT_TO_MS := {1: 1.5, 2: 2.5, 3: 4.5, 4: 6.2, 5: 10.5, 6: 12.3}
 
 const DEFAULT_GATE_WIDTH := 18.0
 const DEFAULT_START_WIDTH := 28.0

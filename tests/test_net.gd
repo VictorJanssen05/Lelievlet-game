@@ -258,7 +258,7 @@ func _samen() -> void:
 	_assert(srv.wereld.windstand == 2, "een gewone speler kan de wind niet veranderen")
 	a.net.vraag_wind(3, deg_to_rad(90.0))
 	await _wacht(2.5)
-	_assert(srv.wereld.windstand == 3 and absf(a.env.wind_speed - 8.6) < 1e-6 and absf(b.env.wind_speed - 8.6) < 1e-6
+	_assert(srv.wereld.windstand == 3 and absf(a.env.wind_speed - NetWereld.WINDKRACHT[3]) < 1e-6 and absf(b.env.wind_speed - NetWereld.WINDKRACHT[3]) < 1e-6
 		and absf(angle_difference(a.env.wind_base_from, b.env.wind_base_from)) < 1e-6, "de beheerder wel, en iedereen krijgt dezelfde wind")
 	a.env.sim_time = 500.0
 	b.env.sim_time = 500.0
