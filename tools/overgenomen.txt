@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): b97e4e7 2026-12-24 Zeilschool: met één lijn vanaf de neus aan de paal (#113)
+# Van het vletspel (main): dd63369 2026-12-24 Weerspiegeling: palen aan de goede kant, geen geknipper in de verte (#115)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
@@ -606,6 +606,8 @@ shaders/schroefwater_kaart.gdshader
 shaders/schroefwater_kaart.gdshader.uid
 shaders/sky.gdshader
 shaders/sky.gdshader.uid
+shaders/spiegeling.gdshaderinc
+shaders/spiegeling.gdshaderinc.uid
 shaders/sway.gdshader
 shaders/sway.gdshader.uid
 shaders/terrain.gdshader
