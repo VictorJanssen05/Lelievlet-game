@@ -24,6 +24,10 @@ const ROOD := "#7d1f24"                # iedereen vaart met rode zeilen (Victor)
 const THOR := [100.0, -84.0, 322.0]
 const AVONTUUR := [104.0, 120.0, 142.0]
 const RIB := [[14.0, -40.0], [16.0, 22.0], [36.0, 52.0], [58.0, 14.0], [44.0, -36.0]]      # hier scheurt hij langs
+# De Baldur komt van links, planeert halverwege voor de eerste vlet langs en draait rechts weg, achter iedereen om.
+const BALDUR := [[-10.0, 45.0], [30.0, 110.0], [120.0, 125.0], [170.0, 60.0], [170.0, -80.0]]
+const BALDUR_START := [-10.0, -140.0]
+const BALDUR_GAS := 0.75
 const INLOOP := 12.0                   # s varen voordat de film begint
 
 var _main: Node
@@ -38,6 +42,7 @@ var _schouw_bouwer: BoatBuilder
 var _volg := Vector2.ZERO      # de plek van de vlet, zonder het schommelen: daar hangt de drone aan
 var _vaart := Vector2.ZERO
 var _boei := 0
+var _boei_b := 0
 
 
 func _initialize() -> void:
@@ -163,6 +168,12 @@ func _zet_boten() -> void:
 	tender.active = true
 	tender.node.visible = true
 	tender.driver.visible = true
+	var baldur: BaldurMode = _main.baldur
+	p = _plek(BALDUR_START[0], BALDUR_START[1])
+	baldur.ship.reset_state(p.x, p.y, deg_to_rad(KIJK + 90.0))
+	baldur.ship.running = true
+	baldur.moored = false
+	baldur.driver.visible = true
 	_volg = HELD
 	_vaart = _kompas(HELD_KOERS) * 1.8
 	for i in int(INLOOP * FPS):
@@ -197,6 +208,7 @@ func _vaar(dt: float, los := true) -> void:
 	var env: EnvState = _main.env
 	var wb: WorldBuilder = _main.world_builder
 	env.sim_time += dt
+	_main.beeld_t = env.sim_time      # daar lopen de golven achter de boten op
 	wb.update_world(env.sim_time, dt)
 	for b in _schouwen:
 		var sk: AISkipper = b["sk"]
@@ -239,10 +251,24 @@ func _vaar_motor(dt: float) -> void:
 	var bocht := wrapf(atan2(weg.x, -weg.y) - rib.get_compass_heading(), -PI, PI)
 	rib.steer = move_toward(rib.steer, clampf(1.1 * bocht, -0.7, 0.7), dt * 2.5)
 	rib.throttle = move_toward(rib.throttle, 0.9 - 0.4 * absf(rib.steer), dt)
+	var baldur: BaldurMode = _main.baldur
+	var b := baldur.ship
+	doel = _punt(BALDUR[_boei_b])
+	p = Vector2(b.pos.x, b.pos.z)
+	if p.distance_to(doel) < 18.0 and _boei_b < BALDUR.size() - 1:
+		_boei_b += 1
+		doel = _punt(BALDUR[_boei_b])
+	weg = doel - p
+	bocht = wrapf(atan2(weg.x, -weg.y) - b.get_compass_heading(), -PI, PI)
+	b.rudder_cmd = move_toward(b.rudder_cmd, clampf(1.2 * bocht, -0.6, 0.6), dt * 2.0)
+	b.lever = move_toward(b.lever, BALDUR_GAS, dt * 0.5)
 	for i in 2:
+		baldur.physics(dt * 0.5)
 		thor.physics(dt * 0.5)
 		av.physics(dt * 0.5)
 		rib.step(_main.env, _main.lake, dt * 0.5)
+	baldur.update_visual(dt)
+	baldur._houding()
 	thor.update_visual(dt)
 	thor._pose_driver()
 	av.update_visual(dt)
@@ -254,7 +280,11 @@ func _vaar_motor(dt: float) -> void:
 
 ## De boeien van de RIB schuiven mee met de eerste vlet, zodat hij in beeld blijft.
 func _boei_plek() -> Vector2:
-	return _plek(RIB[_boei][0], RIB[_boei][1]) + _volg - HELD
+	return _punt(RIB[_boei])
+
+
+func _punt(p: Array) -> Vector2:
+	return _plek(p[0], p[1]) + _volg - HELD
 
 
 func _licht(dt: float) -> void:

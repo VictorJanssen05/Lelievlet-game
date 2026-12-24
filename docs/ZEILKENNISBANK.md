@@ -112,3 +112,44 @@
 | **Hogerwal remprofiel** | Vroeg vieren (`endC 0,15 m`) | Geleidelijk killen (`0,25→0,85→1,00`, `0,05 m`, `0` bots) | **`0,35→0,45→0,55`** (langer druk houden!: `0` bots, `endC 0,67 m`, `vEnd 0,28 m/s`; niet losgooien!) |
 | **Lagerwal opdraai-venster** | **`5,0–7,0 m`**, fok `12–14 m` (`0` bots, `vn 0,11 m/s`, `4,7°` par.) | **`7,5–9,0 m`**, fok `15–16 m` (`vn 0,13–0,19 m/s`, `3,4°` par., `> 10,5 m` = scheef!) | **`8,5–9,0 m`**, fok `16 m`, `tx +0,45` (`vn 0,20 m/s`; `≥ 12,5 m` = `71°` scheef!) |
 | **MOB compact & zacht** (125 s, 100% LOEF) | `2,5–3,5L`, rem **`10–13 m`** (`d 0,81 m`, `v 0,41 m/s`, `maxD 31,3 m`) | `3,5L`, rem **`13 m`** (`d 1,09 m`, `v 0,44 m/s`, `74 s`; `7 m` = te snel!) | `2,5–3,5L`, rem **`10–13 m`** (`v 0,30–0,46 m/s`, `51–57 s`, `maxD 27,7 m`) |
+
+---
+
+## 9. Causale Foutketens, Praktijkfouten & Scenario-Triage (`139` Counterfactual Runs — totaal **`1118`** runs)
+
+Gebruikt door [`scripts/academy/root_cause_analyzer.gd`](../scripts/academy/root_cause_analyzer.gd) (max **3** feedbackpunten, altijd gesorteerd op hoogste verbeterwinst):
+
+- **Triage-regel 1 — Harde botsing (`speed_only`):** ramt iemand met bv. **`7 km/u`** en **`3 m`** naast het mikpunt, dan geeft de engine **ALLEEN** feedback op de **snelheid en WAAROM** (bv. *te laat overstag → te ruime lijn*, *zeilen niet killend*, *grootzeil/fok nog op*, *opdraai verpest*), en **onderdrukt** alle locatie-/mikpunt-tips.
+- **Triage-regel 2 — Alle 11 Praktijkfouten + Verborgen Fouten (`root_cause`):**
+  - **Hogerwal (4 praktijkfouten + 6 verborgen):**
+    1. *Verlijeren ná de overstag:* vol roer / lang bak / lij / bijsturen bij aanspringen → **`4,6–9,7 m` naast mikpunt**.
+    2. *Verlijeren bij uitvaren van de lijn:* zeilen te vroeg helemaal los (onder kritische snelheid: `26°–34°` lee, **`3,1–12,2 m` tekort**), onrustig zigzag sturen (`22,3°` lee), aan lij hangen (`-1,0..3,7 m`).
+    3. *Te vroeg overstag:* `2e overstag` nodig (`34,7°` lee, `6,8 m` fout) of `1 slag` te laag (`3,6–5,1 m` naast; `14,8 m` tekort bij 4–5 Bft).
+    4. *Te laat overstag → te ruime lijn & hoge snelheid:* `slipTWA 62°–75°` → **`1,43–1,65 m/s` (`5–6 km/u`)**, 10× harder dan optimaal (`0,14 m/s`)!
+    5. *Verborgen fouten:* doodvallen in overstag (`minU 0,28–0,34 m/s` → **`20–28 m` tekort!**), knijpen `< 37°` (`24°–51°` lee, `2,2–11,9 m` tekort), scheve zeilbalans (alleen grootzeil los = lijgierig tot `106°` & `1,07 m/s`; alleen fok los = loefgierig `25,9°` lee), fok te lang bak (`5,5 m` mis), abrupte opschieter (`79°` haaks).
+  - **Lagerwal (3 praktijkfouten + 3 verborgen):**
+    1. *Al uit de wind draaien tijdens grootzeil strijken:* `+3,0 m` opzij (`3 Bft`) tot **`64°` scheef** (`2 Bft`).
+    2. *Niet boven het mikpunt beginnen:* werkt bijna **1-op-1** door (`±10 m` → `16–19 m` naast mikpunt!).
+    3. *Opdraai verpesten:* te laat `3,2 m` (`0,99 m/s`, `89,7°`), te vroeg `13 m` (`37°–69°` teruggewaaid), half roer `45%` (`0,72–0,94 m/s`), te ver doordraaien (`25,5°` scheef bij `4–5 Bft`).
+    4. *Verborgen fouten:* geen fok bak na grootzeil strijken (**`11,9 m` tekort, `90°` stuurloos!**), fok te vroeg gestreken bij `2 Bft` (`turnSpd 0,41 m/s`, geen roerwerking → `7,8 m` tekort), te dicht bij lagerwal beginnen (`10–13 m` → `1,32 m/s` aanloop).
+  - **MOB (4 praktijkfouten + 2 verborgen):**
+    1. *Niet snel genoeg afvallen (fase 1):* `5,4–7,6 s` → oppiksnelheid verdubbelt/verdrievoudigt naar **`0,93–1,14 m/s`**!
+    2. *Te kort (`1,2L`) vs te ver (`6L`) voor de wind:* `1,2L` → krappe lijn `100° TWA` & **`0,96 m/s`**; `6L` → `43,7 m` lus, **`10,1–14,0 m` mis, `LIJ`**.
+    3. *Fouten in dwarspeiling:* te laat voorbij dwarspeiling (`68°`) → `50 m` lus & **`1,45–1,79 m/s`**; te vroeg + knijpen → `23°–42°` lee & **`7–10 m` mis**.
+    4. *Sliplijnfouten (= hogerwal):* verlijeren na overstag (`35°` lee, `9,8 m` mis, `LIJ`), zeilen te vroeg los (**`20,2–22,8 m` tekort!**), zwaard omhoog (`+9,75 m`, `#1` enkele fout!).
+    5. *Verborgen fouten:* onbedoelde klapgijp in fase 1 (**`14,3 m` mis!**), oploeven met losse zeilen (`0,47 m/s` → bij `4–5 Bft` **`36,4 m` mis & `63 m` lus**!).
+
+---
+
+## 10. Watersport Academy (WSA) 6-Niveauschaal (incl. `EV-B` & `EV-C`)
+
+Gebruikt door [`scripts/academy/arrival_scorer.gd`](../scripts/academy/arrival_scorer.gd) (gekalibreerd op de Watersportverbond / Scouting Nederland WSA-diploma's per 2026):
+
+| Niveau | Code | Omschrijving | Oud CWO | Windbereik | Hogerwal mikpunt | Snelheids- & kwaliteitseis |
+|---|---|---|---|---|---|---|
+| **1** | **WSA 1** | Kielboot 1 (Instap) | Instap | t/m `3 Bft` | Ergens op steiger | Aankomen (iets hard oké; beter dan 3 m tekort) |
+| **2** | **WSA 2** | Kielboot 2 (Basis) | CWO I | t/m `3–4 Bft` | **`±6,0 m`** (`12 m`) | `≤ 0,60 m/s` · hoekfout `≤ 25°` |
+| **3** | **WSA 3** | Kielboot 3 (Wisselend) | CWO II | t/m `4 Bft` | **`±3,0 m`** (`6 m`) | `≤ 0,38 m/s` · hoekfout `≤ 15°` |
+| **4** | **WSA 4** | Kielboot 4 (Gevorderd) | CWO III | t/m `6 Bft` | **`±1,5 m`** (`3 m`) | `≤ 0,26 m/s` · hoekfout `≤ 10°` · speling `≤ 0,45 m` |
+| **5** | **EV-B** | Eigen Vaardigheid B (Instructeur / EZVW) | **CWO IV** | `7–25 kn` (`6 Bft`) | **`±0,8 m`** (`1,6 m`) | `≤ 0,18 m/s` · impact `≤ 0,15` · speling `≤ 0,25 m` · `1` strakke overstag, geen grote trace-fouten |
+| **6** | **EV-C** | Eigen Vaardigheid C (Top / Opleider) | **CWO V** | Alle (`6–7 Bft`) | **`±0,4 m`** (`0,8 m`) | `≤ 0,12 m/s` · `0` botsingen · speling `≤ 0,15 m` · foutloze trace |

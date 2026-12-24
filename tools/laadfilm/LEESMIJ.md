@@ -13,8 +13,8 @@ tools/laadfilm/codeer.sh /tmp/film
 
 - De vlucht staat in `camera_op()`: de drone begint op giekhoogte achter de Draak en gaat langzaam schuin omhoog en naar
   achteren, zonder te draaien of te hellen. Links de skyline met de zon, rechts Maasgroep 18 (`KIJK`).
-- De vloot staat in `VLETTEN`, `SCHOUWEN`, `THOR`, `AVONTUUR` en `RIB`. Eerst proefbeelden kijken:
-  `--beelden=0,180,330,480,630,870`.
+- De vloot staat in `VLETTEN`, `SCHOUWEN`, `THOR`, `AVONTUUR`, `RIB` en `BALDUR`. Eerst proefbeelden kijken:
+  `--beelden=0,180,330,480,630,720,870`.
 - De vlucht is geen rondje: seconde 31 vloeit over in seconde 1, terug naar het begin.
 - Renderen met een eigen `config/name` in `project.godot`, of zet daarna je beeldinstellingen terug: het script zet
   "Vlot houden (automatisch)" uit.

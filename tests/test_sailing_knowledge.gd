@@ -24,7 +24,7 @@ func _run() -> void:
 	var db := SK.reload_db()
 	_assert(not db.is_empty(), "sailing_knowledge.json laadt zonder fouten")
 	var meta := SK.get_db_meta()
-	_assert(int(meta.get("total_runs", 0)) == 979, "Database bevat alle 979 6-DOF simulaties (%d)" % int(meta.get("total_runs", 0)))
+	_assert(int(meta.get("total_runs", 0)) == 1118, "Database bevat alle 1118 6-DOF simulaties (%d)" % int(meta.get("total_runs", 0)))
 	_assert(int(meta.get("nan_count", -1)) == 0, "Geen enkele simulatie liep vast met NaN")
 
 	# Algemene tips & filters
@@ -82,7 +82,15 @@ func _run() -> void:
 		"avg_lee_deg": 14.5, "max_rudder": 0.96, "max_trim_x": 0.65, "trim_x_signed": 0.65,
 		"max_heel_deg": 15.0, "wind_ms": 7.5, "elapsed_s": 20.0,
 	})
-	_assert(int(sc_bad["stars"]) <= 2 and (sc_bad["tips"] as Array).size() >= 3, "score_tack gebruikt kennisbank-tips bij slechte 4–5 Bft overstag (%d★, %d tips)" % [int(sc_bad["stars"]), (sc_bad["tips"] as Array).size()])
+	_assert(int(sc_bad["stars"]) <= 2 and (sc_bad["tips"] as Array).size() >= 2 and (sc_bad["tips"] as Array).size() <= 3, "score_tack gebruikt max 3 kennisbank-tips bij slechte 4–5 Bft overstag (%d★, %d tips)" % [int(sc_bad["stars"]), (sc_bad["tips"] as Array).size()])
+
+	# Causale foutketens & triage opgeslagen in kennisbank
+	var cm: Dictionary = db.get("causal_impact_matrix", {})
+	var chains: Array = cm.get("causal_chains", [])
+	_assert(chains.size() >= 20, "Kennisbank bevat >= 20 causale foutketens (%d)" % chains.size())
+	_assert((db.get("wsa_diploma_niveaus", []) as Array).size() == 6, "Kennisbank bevat alle 6 WSA-niveaus incl. EV-B en EV-C")
+	_assert(cm.has("mob") and (cm["mob"] as Dictionary).has("all_bad_ablation_50"), "Kennisbank bevat MOB ablatie-matrix")
+	_assert(int((cm.get("triage_regels", {}) as Dictionary).get("max_feedback_punten", 0)) == 3, "Triage-regel max_feedback_punten = 3 opgeslagen in kennisbank")
 
 	# KnowledgeBrowser UI instanciëren & door alle tabs klikken
 	var kb := KnowledgeBrowser.new()

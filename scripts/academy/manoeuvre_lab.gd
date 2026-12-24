@@ -56,6 +56,7 @@ var sun: DirectionalLight3D
 const Daylight := preload("res://scripts/render/daylight.gd")
 const HogerwalWidget := preload("res://scripts/academy/hogerwal_widget.gd")
 const OverstagWidget := preload("res://scripts/academy/overstag_widget.gd")
+const RCA := preload("res://scripts/academy/root_cause_analyzer.gd")
 var daylight: Daylight
 var sun_dir: Vector3
 var player_boat: Dictionary = {}
@@ -74,9 +75,13 @@ var heatmap_on: bool = false
 var streamlines_on: bool = false
 var _last_manoeuvre_msg: String = ""
 var practice_mode: bool = false
+var practice_randomize: bool = true
 var practice_t: float = 0.0
+var _practice_rng := RandomNumberGenerator.new()
+var _last_practice_variation: String = ""
 var _practice_finished: bool = false
 var _practice_tacked: bool = false
+var _practice_tack_count: int = 0
 var last_result: Dictionary = {}
 var _coach_status_t: float = 0.0
 
@@ -127,6 +132,7 @@ var _tack_gybe_hit: bool = false
 var _tack_done_any: bool = false
 var _tack_end_t: float = -1.0
 var _mob_max_dist: float = 0.0
+var _manoeuvre_trace: Array = []
 var _step_row: HBoxContainer
 var _exp_row: HBoxContainer
 var _mode_btn: Button
@@ -348,6 +354,7 @@ func _reset_practice_boat() -> void:
 	practice_t = 0.0
 	_practice_finished = false
 	_practice_tacked = false
+	_practice_tack_count = 0
 	_reset_tack_metrics()
 	last_result = {}
 	if _result_panel != null:
@@ -359,12 +366,56 @@ func _reset_practice_boat() -> void:
 	input_state["player"] = 0.0
 	input_state["rudder"] = 0.0
 	input_state["bailing"] = false
+	_setup_target_prop(true)
+	if practice_randomize:
+		_apply_practice_variation()
 	water_sys.sync_wave_uniforms()
 	water_sys.clear_wake()
 	detector.reset()
-	_setup_target_prop(true)
 	cam_tgt = phys.pos + Vector3(0.0, 1.3, 0.0)
 	_sync_boat_visuals()
+
+
+## Geeft elke zelf-oefenpoging realistische random variatie in starthoek, snelheid,
+## afstand tot de steiger/drenkeling en lichte windvariatie (zodat je echt leert zeilen
+## in plaats van één vaste timing uit je hoofd te leren).
+func _apply_practice_variation() -> void:
+	if _practice_rng.seed == 0:
+		_practice_rng.randomize()
+	var mid := str(autopilot.definition.get("id", ""))
+	var d_twa := _practice_rng.randf_range(-8.0, 8.0) if mid in ["M11", "M12"] else _practice_rng.randf_range(-12.0, 12.0)
+	var d_u := _practice_rng.randf_range(-0.35, 0.35)
+	var d_along := 0.0
+	var d_dist := 0.0
+	var cur_twa := rad_to_deg(wrapf(env.wind_from - phys.get_compass_heading(), -PI, PI))
+	var new_twa := cur_twa + d_twa
+	if absf(new_twa) < 38.0:
+		new_twa = 38.0 * (1.0 if new_twa >= 0.0 else -1.0)
+	var new_hdg := fposmod(env.wind_from - deg_to_rad(new_twa), TAU)
+	var bx := phys.pos.x
+	var bz := phys.pos.z
+	if dock_checker != null and dock_checker.kind == "dock":
+		d_along = _practice_rng.randf_range(-4.5, 4.5)
+		d_dist = _practice_rng.randf_range(-3.0, 4.5) # + = verder van de steiger (veiliger!)
+		var shift := _dock_dir * d_along + _dock_normal * d_dist
+		bx += shift.x
+		bz += shift.y
+	elif dock_checker != null and dock_checker.kind == "mob":
+		d_along = _practice_rng.randf_range(-2.5, 2.5)
+		d_dist = _practice_rng.randf_range(-2.5, 2.5)
+		bx += d_along
+		bz += d_dist
+	else:
+		# Open water: lichte variatie in windrichting & windsterkte
+		var d_ws := _practice_rng.randf_range(-0.5, 0.5)
+		env.wind_speed = clampf(env.wind_speed + d_ws, 3.0, 7.8)
+	var new_u := clampf(phys.u + d_u, 0.90, 2.40)
+	phys.reset_state(bx, bz, new_hdg)
+	phys.u = new_u
+	_last_practice_variation = "Startvariatie: TWA %.0f° · %.2f m/s%s" % [
+		new_twa, new_u, (" · steiger %+.1f m / zij %+.1f m" % [d_dist, d_along]) if dock_checker != null else ""
+	]
+	_last_manoeuvre_msg = _last_practice_variation
 
 
 func restart_demo() -> void:
@@ -491,6 +542,7 @@ func _step_practice_simulation(dt: float) -> void:
 		var dt_str := str(de.get("type", ""))
 		if dt_str == "overstag":
 			_practice_tacked = true
+			_practice_tack_count += 1
 			_tack_done_any = true
 			_tack_end_t = practice_t
 		elif dt_str == "gijp" or dt_str == "klapgijp":
@@ -564,6 +616,7 @@ func _reset_tack_metrics() -> void:
 	_tack_done_any = false
 	_tack_end_t = -1.0
 	_mob_max_dist = 0.0
+	_manoeuvre_trace.clear()
 
 
 func _track_tack_metrics(_t: float) -> void:
@@ -579,6 +632,22 @@ func _track_tack_metrics(_t: float) -> void:
 		_tack_max_trim_x = absf(tx)
 		_tack_trim_signed = tx
 	_tack_max_heel = maxf(_tack_max_heel, absf(rad_to_deg(phys.phi)))
+	var dd_now := dock_clearance.last_clearance_m if (dock_clearance != null and dock_checker != null and dock_checker.kind == "dock") else -1.0
+	var al_now := 0.0
+	if dock_checker != null and dock_checker.kind == "dock":
+		var dc_z: Vector2 = dock_checker.zone["center"]
+		al_now = (Vector2(phys.pos.x, phys.pos.z) - dc_z).dot(_dock_dir)
+	var td_now := -1.0
+	var trel_now := -1.0
+	if dock_checker != null and dock_checker.kind == "mob":
+		var mc_z: Vector2 = dock_checker.zone["center"]
+		var to_mob := mc_z - Vector2(phys.pos.x, phys.pos.z)
+		td_now = to_mob.length()
+		if td_now > 0.3:
+			var f3 := phys.get_forward_xz()
+			var fn := Vector2(f3.x, f3.z).normalized()
+			trel_now = rad_to_deg(acos(clampf(fn.dot(to_mob.normalized()), -1.0, 1.0)))
+	RCA.record_sample(_manoeuvre_trace, _t, phys, env, input_state, dd_now, al_now, td_now, trel_now)
 
 
 func _tack_stats() -> Dictionary:
@@ -790,9 +859,12 @@ func _finish_practice_attempt() -> void:
 			"jetty_half_len": jl * 0.5,
 			"tack_required": wal_str == "hoger",
 			"tack_done": _practice_tacked,
+			"tack_count": _practice_tack_count,
+			"gybe_hit": _tack_gybe_hit,
 			"end_twa_abs_deg": end_twa_abs,
 			"post_tack_lee_deg": _tack_sum_lee / maxf(1.0, float(_tack_n_lee)),
 			"wind_ms": env.wind_speed if env != null else 5.0,
+			"trace_summary": RCA.summarize_trace(_manoeuvre_trace, env.wind_speed if env != null else 5.0),
 			"elapsed_s": practice_t,
 		})
 	else:
@@ -808,7 +880,10 @@ func _finish_practice_attempt() -> void:
 			"speed_ms": sqrt(phys.u * phys.u + phys.v * phys.v),
 			"windward_ok": windward_ok,
 			"max_dist_mob_m": _mob_max_dist,
+			"tack_count": _practice_tack_count,
+			"gybe_hit": _tack_gybe_hit,
 			"wind_ms": env.wind_speed if env != null else 5.0,
+			"trace_summary": RCA.summarize_trace(_manoeuvre_trace, env.wind_speed if env != null else 5.0),
 			"elapsed_s": practice_t,
 		})
 	last_result = res
@@ -845,9 +920,17 @@ func _show_result_panel(res: Dictionary) -> void:
 			spd_pct, eff_ms, eff_ms * 3.6, imp_txt, float(res.get("clearance_m", 0.0)), along_txt, float(res.get("angle_deg", 0.0)), elapsed
 		]
 	var tips: Array = res.get("tips", [])
-	var lines := "Wat je nog kon verbeteren:\n"
-	for tip in tips:
-		lines += "• " + str(tip) + "\n"
+	var fmode := str(res.get("feedback_mode", ""))
+	var header := "Belangrijkste verbeterpunt (op impact gesorteerd):\n"
+	if fmode == "speed_only":
+		header = "Hoofdfocus: Snelheid & oorzaak (locatie bewust overgeslagen!):\n"
+	elif fmode == "root_cause":
+		header = "Onderliggende oorzaak (grootste verbetering bovenaan):\n"
+	elif fmode == "polish":
+		header = "Fijne afstelling:\n"
+	var lines := header
+	for i in range(tips.size()):
+		lines += "%d. %s\n" % [i + 1, str(tips[i])]
 	_res_tips_lbl.text = lines.strip_edges()
 	_result_panel.visible = true
 
