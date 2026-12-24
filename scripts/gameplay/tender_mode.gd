@@ -24,7 +24,7 @@ var steer_cmd := 0.0
 var trim_cmd := 0.4
 var best_air := 0.0
 var _uit: Variant = null          # samen zeilen: hier sta je straks aan wal, zodra de server je uit de RIB laat
-var _prev := {}                   # waar je vandaan kwam (te voet of in de vlet)
+var _prev := {}                   # waar je vandaan kwam (Overstap.onthoud)
 var _cap_t := 0.0
 var _t := 0.0
 var prompts: InteractPrompts
@@ -121,6 +121,7 @@ func handle_key(ev: InputEventKey) -> bool:
 			_leave()
 			return true
 		if active and main.walker != null and main.walker.on_foot and _foot_dist() < BOARD_R:
+			_prev = Overstap.onthoud(main)
 			_board()
 			return true
 	if driving and code in [KEY_SPACE, KEY_F, KEY_Z, KEY_7, KEY_8, KEY_L, KEY_K, KEY_U]:
@@ -148,15 +149,11 @@ func launch_from_shed() -> void:
 	if main.helling != null and main.helling.in_gebruik():
 		_flash("De helling is bezet: er staat een vlet op de kar.")
 		return
-	var l := site.rib_launch()
-	var p: Vector2 = l["p"]
 	if net != null:
 		net.vraag_rib("water")
 		_flash("De RIB ligt %s. Loop erheen en stap in met Enter." % site.rib_plek)
 		return
 	_leg_klaar(site)
-	var w = main.walker
-	_prev = {"on_foot": true, "p": w.p if w != null else Vector3(p.x, 0.7, p.y), "hdg": w.hdg if w != null else 0.0}
 	_flash("De RIB ligt %s. Loop erheen en stap in met Enter." % site.rib_plek)
 
 
@@ -198,15 +195,18 @@ func retrieve() -> void:
 	_flash("De RIB is opgeruimd; de motor hangt weer op de bok.")
 
 
+## F6. Kom je van de Thor, de Avontuur of de Baldur, dan gaat dat schip terug naar zijn box (samen zeilen: NetWereld.neem_rib).
 func _spawn_and_board() -> void:
-	var w = main.walker
-	var ph = main.phys
-	var on_foot: bool = w != null and w.on_foot
-	var ref: Vector3 = w.p if on_foot else ph.pos
-	_prev = {"on_foot": on_foot, "p": ref, "hdg": w.hdg if on_foot else ph.get_compass_heading()}
+	_prev = Overstap.onthoud(main)
+	var ref: Vector3 = _prev["p"]
 	if net != null:
 		net.vraag_rib("in")
 		return
+	var schip: Node = _prev["schip"]
+	if schip != null:
+		Overstap.verlaat(main)
+		if not schip.in_box():
+			schip.naar_box()
 	var spot := _find_spot(ref)
 	rib.reset_state(spot.x, spot.y, _out_heading(spot), 0.02)
 	rib.trim = 0.4
@@ -223,8 +223,9 @@ func _board() -> void:
 	var w = main.walker
 	var ph = main.phys
 	if w != null:
-		if not w.on_foot and w.moor == null and w.neuslijn == null:
+		if _prev.get("schip") == null and main.in_vlet() and w.moor == null and w.neuslijn == null:
 			w.moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}   # vlet blijft liggen
+		Overstap.verlaat(main)
 		w.on_foot = false
 		w.away = true
 		w.sailor.visible = false
@@ -290,11 +291,12 @@ func _despawn() -> void:
 	if w == null:
 		return
 	if bool(_prev.get("on_foot", false)):
-		w._to_foot(_prev["p"], float(_prev["hdg"]))
+		Overstap.terug(main, _prev)
 	else:
 		w.on_foot = false
+		w.sailor.visible = false
 		if net == null or not net.droog:
-			w.moor = null
+			w.moor = _prev.get("moor")      # lag hij vast, dan nog steeds
 		main.cam_dist = 12.0
 
 
@@ -360,7 +362,7 @@ func _net_beeld() -> void:
 			best_air = 0.0
 			active = true
 			if _prev.is_empty():
-				_prev = {"on_foot": main.walker.on_foot, "p": main.walker.p, "hdg": main.walker.hdg}
+				_prev = Overstap.onthoud(main)
 			_uit = null
 			_board()
 			_flash("Je vaart de RIB. W = gas, A/D = sturen, Q/E = motor trimmen. Enter = uitstappen bij de kant")

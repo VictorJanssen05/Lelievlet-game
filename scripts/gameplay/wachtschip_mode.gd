@@ -203,8 +203,8 @@ func _neem_wiel() -> void:
 	_flash("E = motor starten, L = trossen los, W = vooruit, U = stuurhut. Enter = stuurwiel loslaten")
 
 
-## Je laat het stuurwiel los en staat erachter, in de stuurhut (ook midden op de plas: dan drijft hij).
-func _los_wiel() -> void:
+## Je stuurt niet meer. Waar je dan bent, zegt _los_wiel of Overstap.
+func laat_stuur() -> void:
 	driving = false
 	ship.lever = 0.0
 	ship.rudder_cmd = 0.0
@@ -212,13 +212,23 @@ func _los_wiel() -> void:
 	_hud.visible = false
 	if main.hud != null:
 		main.hud.visible = true
-	var w = main.walker
-	var p := ship.get_transform() * AvontuurLopen.STUURPLEK
+
+
+## Je laat het stuurwiel los en staat erachter, in de stuurhut (ook midden op de plas: dan drijft hij).
+func _los_wiel() -> void:
+	laat_stuur()
+	sta_op(AvontuurLopen.STUURPLEK, PI * 0.5 - ship.yaw)
+
+
+## Te voet op deze plek van het schip.
+func sta_op(lok: Vector3, koers: float) -> void:
+	var w: Walker = main.walker
+	var p := ship.get_transform() * lok
 	w.away = false
-	w._to_foot(p, PI * 0.5 - ship.yaw)
+	w._to_foot(p, koers)
 	w.p = p
 	w.swim = false
-	lopen.op_stuurplek()
+	lopen.sta_op(lok)
 
 
 func in_box() -> bool:
