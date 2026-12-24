@@ -186,6 +186,8 @@ func nieuwe_boot(id: int, wens := -1, pas: Variant = null) -> String:
 		# hoe de vlet ligt, zoals de speler het meldt (loper): vastgelegd op moor, of op de kar of in de loods (droog)
 		"moor": {}, "droog": false, "kaal": false, "nr": 0, "loper": {}, "vaar": {}}
 	haven.geef(id, wens, vletten.plekken())
+	if lake.kaart == Kaart.HARDERHAVEN:      # de Bootjes van de zeilschool zijn van niemand en krijgen geen schade
+		pas = null
 	var waarom := vletten.erbij(id, pas, int(haven.van.get(id, -1)))
 	zet_vast()
 	golven.voelers["vlet%d" % id] = GolfSporen.voeler_vlet()

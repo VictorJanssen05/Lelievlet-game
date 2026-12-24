@@ -48,6 +48,11 @@ func _wacht(doel: String, stappen: int) -> bool:
 	return false
 
 
+## Extra controles in het geladen spel (test_harderhaven_opstarten).
+func _na_laden(_m: Node) -> void:
+	pass
+
+
 func _run() -> void:
 	SpelerProfiel.ontvang("Zeemeeuw", "95", SpelerProfiel.KLEUREN[0], 0)      # anders opent het menu eerst Mijn Vlet
 	Laadscherm.actief = true
@@ -82,4 +87,5 @@ func _run() -> void:
 		await process_frame
 		_check(kaart == "" or current_scene.lake.kaart == kaart, "De gekozen kaart is geladen")
 		_check(current_scene.player_boat.has("group"), "Vlet staat klaar")
+		_na_laden(current_scene)
 	quit(1 if fouten else 0)

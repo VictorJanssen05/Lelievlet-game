@@ -52,12 +52,12 @@ func _bootjes() -> void:
 	Vloot.passen = {}
 	var kleuren := {}
 	for i in range(9):
-		if not Vloot.is_eigen(i):
-			kleuren[Vloot.naam(i)] = Vloot.opties(i)
-	_ok(kleuren.size() >= 8 and kleuren.keys().all(func(n: String) -> bool: return n.begins_with("Bootje ")), "de vletten heten naar hun kleur: %s" % ", ".join(kleuren.keys()))
+		kleuren[Vloot.naam(i)] = Vloot.opties(i)
+	_ok(kleuren.size() == 9 and kleuren.keys().all(func(n: String) -> bool: return n.begins_with("Bootje ")), "de vletten heten naar hun kleur: %s" % ", ".join(kleuren.keys()))
 	_ok(kleuren.values().all(func(o: Dictionary) -> bool: return Color.html(o["bak_kleur"]) == o["romp_kleur"]), "beslag in de kleur van de boot")
-	var i1 := 0 if not Vloot.is_eigen(0) else 1
-	var i2 := 5 if not Vloot.is_eigen(5) else 6
+	_ok(range(9).all(func(i: int) -> bool: return Vloot.zonder_schade(i)), "de Bootjes krijgen geen schade")
+	var i1 := 0
+	var i2 := 5
 	var opts := {"crew": false}
 	opts.merge(Vloot.opties(i1))
 	var boot := b.build_lelievlet(opts)

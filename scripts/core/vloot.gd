@@ -61,8 +61,10 @@ static func mag_in(i: int) -> bool:
 	return i < 0 or bool(eigenschappen(i)["instappen"])
 
 
-## De plek van jouw persoonlijke vlet, of -1.
+## De plek van jouw persoonlijke vlet, of -1. Die ligt bij Maasgroep 18: bij de zeilschool vaar je een van de negen Bootjes.
 static func eigen_plek() -> int:
+	if bij_zeilschool():
+		return -1
 	if samen == 0:
 		return SpelerProfiel.plek()
 	for i: int in passen:
@@ -121,14 +123,9 @@ static func opties(i: int) -> Dictionary:
 	return uit
 
 
-## Kleur van de verf op boot i in dit vak (KlusPlek.zone), op hoogte y: voor schrammen. De Bootjes zijn onder het berghout zwart.
-static func verf(i: int, zone: String, y: float, gewoon: Color) -> Color:
-	var z := _zeilschool(i)
-	if z.is_empty():
-		return gewoon
-	if zone != "rood":
-		return Color.html(ZEILSCHOOL_RAND)
-	return Color.html(z["romp"]) if y > 0.33 else Color(0.015, 0.018, 0.028)
+## De Bootjes van de zeilschool krijgen geen schade en hoef je niet te onderhouden (Victor, 24-12-2026).
+static func zonder_schade(i: int) -> bool:
+	return not _zeilschool(i).is_empty()
 
 
 static func _opties(i: int) -> Dictionary:
