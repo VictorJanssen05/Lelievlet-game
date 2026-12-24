@@ -58,6 +58,9 @@ func start(new_mode: Mode, sel: String = "", info: Dictionary = {}) -> void:
 	get_tree().paused = false
 	var target := LAB_SCENE if (new_mode == Mode.MANOEUVRE_LAB and DemoAutopilot.has_manoeuvre(sel)) else GAME_SCENE
 	if target == GAME_SCENE:
+		if Laadscherm.actief:      # meteen het beeld van het gekozen gebied, niet eerst de film van de plas
+			var net := NetClient.huidig(get_tree()) if mode == Mode.SAMEN else null
+			Laadscherm.open(get_tree().root).zet_kaart(net.kaart if net != null else kaart if mode == Mode.VRIJ_VAREN else Kaart.PLAS)
 		Laadscherm.naar(get_tree(), target, "Vaargebied laden", 7)
 	else:
 		get_tree().change_scene_to_file(target)
