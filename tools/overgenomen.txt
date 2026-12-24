@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 7904b36 2026-12-24 Thor: rood van de vletten, beige stuurhut en antislipdek (#117)
+# Van het vletspel (main): 027f61b 2026-12-24 Geen dubbele poppetjes meer bij het wisselen van boot, F6 legt het schip terug (#118)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
@@ -160,6 +160,10 @@ scripts/core/voorkeuren.gd
 scripts/core/voorkeuren.gd.uid
 scripts/core/waakhond.gd
 scripts/core/waakhond.gd.uid
+scripts/gameplay/avontuur_lijnen.gd
+scripts/gameplay/avontuur_lijnen.gd.uid
+scripts/gameplay/avontuur_lopen.gd
+scripts/gameplay/avontuur_lopen.gd.uid
 scripts/gameplay/boot_schade.gd
 scripts/gameplay/boot_schade.gd.uid
 scripts/gameplay/boot_wissel.gd
@@ -194,6 +198,8 @@ scripts/gameplay/klus_spullen.gd
 scripts/gameplay/klus_spullen.gd.uid
 scripts/gameplay/loods_mode.gd
 scripts/gameplay/loods_mode.gd.uid
+scripts/gameplay/overstap.gd
+scripts/gameplay/overstap.gd.uid
 scripts/gameplay/paal_lijn.gd
 scripts/gameplay/paal_lijn.gd.uid
 scripts/gameplay/rib_feel.gd
@@ -212,6 +218,8 @@ scripts/gameplay/vlet_dek.gd
 scripts/gameplay/vlet_dek.gd.uid
 scripts/gameplay/vloot_haven.gd
 scripts/gameplay/vloot_haven.gd.uid
+scripts/gameplay/wachtschip_mode.gd
+scripts/gameplay/wachtschip_mode.gd.uid
 scripts/input/actiewiel.gd
 scripts/input/actiewiel.gd.uid
 scripts/input/pad.gd
