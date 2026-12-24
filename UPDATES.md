@@ -19,7 +19,7 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Laadfilm:** laat alleen de Kralingse Plas zien. Daar is niets aan veranderd, dus de film klopt nog.
-- **Harderhaven (2026-12-24):** de zeilnummers van de negen Bootjes ontbreken nog, die geeft Victor door (`ZEILSCHOOL` in `vloot.gd`). Verder: de waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
+- **Harderhaven (2026-12-24):** het zeilnummer van Bootje Bruin (1635) is afgeleid en nog niet bevestigd (`ZEILSCHOOL` in `vloot.gd`). De waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
 - **Voor Casper: het Manoeuvre-Lab staat niet meer in het menu (Victor, 2026-12-24).** *Leren* volgt nu de WSA-lijn. Je oorzaakanalyse en *Probeer zelf* in het lab werken nog, maar spelers komen er niet meer via het menu. Een idee is `RootCauseAnalyzer` te gebruiken voor de tips in `scripts/academy/wsa/les_opdracht.gd`.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
@@ -54,6 +54,15 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-24 — Zeilnummers op de Bootjes van de zeilschool (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-8.7` — Tweede vaargebied: Harderhaven – Veluwemeer
+- **Wat is er veranderd:**
+  - De negen Bootjes in Harderhaven hebben hun eigen zeilnummer, uit de lijst op Scoutpedia. Bootje Bruin (1635) is afgeleid.
+  - Bootje Groen is lichter groen, naar een foto van de zeilschool.
+- **Gewijzigde bestanden:** `scripts/core/vloot.gd`, `tests/test_harderhaven.gd`, `ONDERZOEK-HARDERHAVEN.md`.
+- **Getest:** `test_harderhaven`, `test_harderhaven_samen` en `test_vloot`, en beelden van alle negen zeilen bekeken.
 
 ### 2026-12-24 — Tweede kaart: Harderhaven – Veluwemeer (Victor, met Claude)
 - **Door:** Victor (met Claude)
