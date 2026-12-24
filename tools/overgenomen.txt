@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 91fd070 2026-12-24 Achterdek van de Baldur blijft droog bij het slepen (#114)
+# Van het vletspel (main): 49b461d 2026-12-24 Gijpen recht voor de wind, en schoten die echt strak kunnen (#116)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg

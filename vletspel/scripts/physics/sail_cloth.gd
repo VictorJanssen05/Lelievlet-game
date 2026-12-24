@@ -315,11 +315,11 @@ func step_cloth(
 	var slack_scale := lerpf(1.05, 0.955, outhaul)
 	if not is_jib:
 		# Real rotational dynamics for the mainsail boom (I_boom = 24 kg*m^2) stopped by the grootschoot!
-		var max_boom := deg_to_rad(lerpf(8.0, 80.0, sheet_norm))
+		var max_boom := deg_to_rad(giek_hoek(sheet_norm))
 		var tau_aero := vlm.main_boom_torque_y
 		# Weathercock alignment torque keeps unloaded/luffing boom trailing into apparent wind
 		var tau_vane := 28.0 * sin(aw_angle_from_aft - boom_angle)
-		var tau_tot := tau_aero + tau_vane - 42.0 * boom_vel
+		var tau_tot := tau_aero + tau_vane + _gijp_duw(aw_angle_from_aft, tau_aero + tau_vane) - 42.0 * boom_vel
 		boom_vel = clampf(boom_vel + (tau_tot / giek_traagheid) * dt_c, -3.5, 3.5)
 		boom_angle += boom_vel * dt_c
 
@@ -421,11 +421,16 @@ func step_cloth(
 			prev_pos[nv * stride + i] = head_p
 		# Jib lead car fore/aft (0=forward/full foot, 1=aft/flat foot)
 		var jib_foot_scale := lerpf(1.05, 0.99, jib_lead)
+		var plat := lerpf(FOK_PLAT, 1.0, clampf(sheet_norm / STRAK, 0.0, 1.0)) if jib_mode != "los" else 1.0
 		for j in range(nv + 1):
 			var vf := float(j) / float(nv)
-			var loc_s := lerpf(jib_foot_scale, 1.01, vf)
+			var loc_s := lerpf(jib_foot_scale, 1.01, vf) * plat
 			for i in range(nu):
 				rest_u[j * nu + i] = _base_u_len[j * nu + i] * loc_s
+				# De diagonalen moeten mee, anders houden die het doek bol.
+				if j < nv:
+					rest_d1[j * nu + i] = _base_d1_len[j * nu + i] * plat
+					rest_d2[j * nu + i] = _base_d2_len[j * nu + i] * plat
 
 	# ---- 2. Accumulate per-node VLM aerodynamic pressure + local luff flutter ----
 	var node_force := PackedVector3Array()
@@ -624,6 +629,44 @@ func step_cloth(
 			var taut_frac := 1.0 if jib_rope_taut else clampf(1.0 - (rope_len - rope_dist) / 0.12, 0.0, 1.0)
 			target_t_jib = vlm.jib_force.length() * 0.65 * taut_frac
 		jib_sheet_tension_N += (target_t_jib - jib_sheet_tension_N) * minf(1.0, dt_c * 10.0)
+
+
+## Onder deze stand is een schoot "superstrak": strakker dan je aan de wind wilt varen (Victor, 2026-12-24). Het laatste
+## stukje haalt het grootzeil tot in het midden. De fok komt niet verder dan de lijn naar zijn leioog: daar trekt het laatste
+## stukje alleen de bolling uit het doek. Vanaf STRAK staat alles zoals het altijd stond.
+const STRAK := 0.12
+const GIEK_STRAK_GR := 1.0      # niet precies 0, dan houdt de giek een kant
+const FOK_PLAT := 0.92          # helemaal strak: zo veel korter staat het doek tussen voorlijk en schoothoek, de bolling is eruit
+
+
+## Hoe ver (graden) de giek uit het midden kan bij deze stand van de grootschoot.
+static func giek_hoek(s: float) -> float:
+	var gewoon := lerpf(8.0, 80.0, maxf(s, STRAK))
+	return gewoon if s >= STRAK else lerpf(GIEK_STRAK_GR, gewoon, maxf(s, 0.0) / STRAK)
+
+
+# Gijpen recht voor de wind: met de schoot helemaal binnen hangt de giek in het midden en kan hij naar beide kanten uit.
+# De bemanning duwt hem bij het vieren naar de andere kant. Op een andere koers beslist alleen de wind.
+const GIJP_MIDDEN_GR := 4.0     # zo dicht bij het midden pakt de bemanning de giek
+const GIJP_KOERS_GR := 10.0     # zo ver mag de schijnbare wind van recht achter af zijn
+const GIJP_KLAAR_GR := 18.0     # zo ver aan de nieuwe kant laat de bemanning hem los
+const GIJP_DUW_NM := 60.0       # zo veel meer dan de wind terugduwt
+const GIJP_DUW_MAX_NM := 350.0  # ongeveer 18 kg duwen op 2 m van de mast
+var _giek_kant := 0.0           # kant waar de giek voor het laatst echt stond
+var _gijp_naar := 0.0           # kant waar de bemanning hem heen duwt (0 = niet)
+
+
+func _gijp_duw(wind_naar: float, wind_nm: float) -> float:
+	var giek := rad_to_deg(boom_angle)
+	if 180.0 - absf(rad_to_deg(wind_naar)) > GIJP_KOERS_GR:      # 180 = de wind waait recht naar de boeg
+		_gijp_naar = 0.0
+	elif absf(giek) < GIJP_MIDDEN_GR and _gijp_naar == 0.0:
+		_gijp_naar = -_giek_kant
+	elif giek * _gijp_naar > GIJP_KLAAR_GR:
+		_gijp_naar = 0.0
+	if absf(giek) > GIJP_MIDDEN_GR * 2.0:
+		_giek_kant = signf(giek)
+	return _gijp_naar * minf(GIJP_DUW_NM + maxf(0.0, -wind_nm * _gijp_naar), GIJP_DUW_MAX_NM)
 
 
 const SCHOOT_LENGTE := [[0.0, 0.94], [0.2, 0.975], [0.3, 1.043], [0.4, 1.128], [0.5, 1.226], [0.6, 1.333], [0.8, 1.568], [1.0, 1.819]]
