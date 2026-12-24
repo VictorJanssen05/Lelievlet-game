@@ -15,6 +15,7 @@ var beelden := {}
 var grond_mat: ShaderMaterial = null
 var verre_mat: ShaderMaterial = null      # met gaten waar de vaarroute ligt (RouteLader)
 var panden := 0
+var _ver: Array = []      # open water buiten de kaart (LakeData.ver_beeld)
 
 
 func _init() -> void:
@@ -27,6 +28,11 @@ func bouw_grond(lake: LakeData, site: MaasgroepSite) -> void:
 	grond_mat.set_shader_parameter("t_fijn", _hoogte_beeld(lake, site))
 	grond_mat.set_shader_parameter("t_grof", ImageTexture.create_from_image(Image.create_from_data(
 		OmgevingData.GROF_N, OmgevingData.GROF_N, false, Image.FORMAT_RF, OmgevingData.grof.to_byte_array())))
+	lake.droog_naar(grond_mat)
+	_ver = lake.ver_beeld()
+	if not _ver.is_empty():
+		grond_mat.set_shader_parameter("t_ver", _ver[0])
+		grond_mat.set_shader_parameter("u_ver", _ver[1])
 	for naam in ["kleur", "soort", "lagen", "lagen_n"]:
 		grond_mat.set_shader_parameter("t_" + naam, beelden[naam])
 	var grond := Node3D.new()
@@ -126,6 +132,9 @@ func _verre_grond() -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	verre_mat = ShaderMaterial.new()
 	verre_mat.shader = load("res://shaders/route/verre_grond.gdshader")
+	if not _ver.is_empty():
+		verre_mat.set_shader_parameter("t_ver", _ver[0])
+		verre_mat.set_shader_parameter("u_ver", _ver[1])
 	var mi := MeshInstance3D.new()
 	mi.name = "FarGround"
 	mi.mesh = m
@@ -147,13 +156,14 @@ func bouw_gebouwen() -> void:
 	stad.name = "Stad"
 	add_child(stad)
 	for t: Dictionary in d["delen"]:
-		if int(t["ver"]) == 1:
+		if int(t["ver"]) == 1 and OmgevingData.kaart == Kaart.PLAS:
 			Iconen.verf(t)
 		_pand_mesh(stad, t, int(t["ver"]) == 0)
-	var iconen := Iconen.new()      # Erasmusbrug, Willemsbrug, De Hef, Euromast, Maastoren
-	iconen.name = "Iconen"
-	add_child(iconen)
-	iconen.bouw(gevel_mat)
+	if OmgevingData.kaart == Kaart.PLAS:
+		var iconen := Iconen.new()      # Erasmusbrug, Willemsbrug, De Hef, Euromast, Maastoren
+		iconen.name = "Iconen"
+		add_child(iconen)
+		iconen.bouw(gevel_mat)
 	await Laadscherm.adem()
 	bouw_kleine_werken()
 	await Laadscherm.adem()

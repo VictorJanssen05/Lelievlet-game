@@ -65,6 +65,39 @@ func setup(m: Node) -> void:
 	prompts = InteractPrompts.new()
 	add_child(prompts)
 	prompts.setup(main, self)
+	if site != null and site.rib_klaar:
+		if net == null:
+			_leg_klaar(site)
+		else:
+			_lig = RibBuilder.new().build()      # zolang niemand een RIB in deze box heeft
+			main.add_child(_lig)
+
+
+var _lig: Node3D
+
+
+func _leg_klaar(site: MaasgroepSite) -> void:
+	var l := site.rib_launch()
+	var p: Vector2 = l["p"]
+	rib.reset_state(p.x, p.y, float(l["hdg"]), 0.0)
+	rib.trim = 0.4
+	throttle_cmd = 0.0
+	steer_cmd = 0.0
+	best_air = 0.0
+	active = true
+	node.visible = true
+
+
+## Samen zeilen: het beeld van de RIB in zijn box, zolang daar geen echte ligt.
+func _lig_beeld() -> void:
+	var l := _site().rib_launch()
+	var p: Vector2 = l["p"]
+	_lig.visible = not active
+	for id: int in net.rib_standen:
+		var s := net.kijk_rib(id)
+		_lig.visible = _lig.visible and (s["pos"] as Vector3).distance_to(Vector3(p.x, 0.0, p.y)) > 4.0
+	_lig.position = Vector3(p.x, main.env.water_height(p.x, p.y, main.env.sim_time), p.y)
+	_lig.rotation = Vector3(0.0, PI * 0.5 - float(l["hdg"]), 0.0)
 
 
 # ------------------------------------------------------------------ invoer
@@ -119,18 +152,12 @@ func launch_from_shed() -> void:
 	var p: Vector2 = l["p"]
 	if net != null:
 		net.vraag_rib("water")
-		_flash("De RIB ligt in het haventje naast het hoofdgebouw. Loop erheen en stap in met Enter.")
+		_flash("De RIB ligt %s. Loop erheen en stap in met Enter." % site.rib_plek)
 		return
-	rib.reset_state(p.x, p.y, float(l["hdg"]), 0.0)
-	rib.trim = 0.4
-	throttle_cmd = 0.0
-	steer_cmd = 0.0
-	best_air = 0.0
-	active = true
-	node.visible = true
+	_leg_klaar(site)
 	var w = main.walker
 	_prev = {"on_foot": true, "p": w.p if w != null else Vector3(p.x, 0.7, p.y), "hdg": w.hdg if w != null else 0.0}
-	_flash("De RIB ligt in het haventje naast het hoofdgebouw. Loop erheen en stap in met Enter.")
+	_flash("De RIB ligt %s. Loop erheen en stap in met Enter." % site.rib_plek)
 
 
 ## Terug naar de box (R vasthouden of het menu): de RIB ligt weer in het haventje, met jou erin.
@@ -139,14 +166,14 @@ func naar_box() -> void:
 	steer_cmd = 0.0
 	if net != null:
 		net.vraag_reset()
-		_flash("De RIB ligt weer in het haventje")
+		_flash("De RIB ligt weer %s" % _site().rib_plek)
 		return
 	var site := _site()
 	var l := site.rib_launch()
 	var p: Vector2 = l["p"]
 	var hdg := float(l["hdg"])
 	# staat er een vlet op de kar of ligt je vlet daar, dan ervoor op het water
-	var vol: bool = main.helling != null and main.helling.in_gebruik() or p.distance_to(Vector2(main.phys.pos.x, main.phys.pos.z)) < 5.0
+	var vol: bool = main.helling != null and main.helling.in_gebruik() or p.distance_to(Vector2(main.phys.pos.x, main.phys.pos.z)) < site.rib_ruimte
 	if vol:
 		p = _find_spot(Vector3(p.x, 0.0, p.y))
 		hdg = _out_heading(p)
@@ -157,7 +184,7 @@ func naar_box() -> void:
 	wheelie_t = 0.0
 	feel.reset(main.camera)
 	main.cam_yaw = yaw() + PI
-	_flash("Het haventje is bezet: de RIB ligt er vlak voor" if vol else "De RIB ligt weer in het haventje")
+	_flash("De plek is bezet: de RIB ligt er vlak voor" if vol else "De RIB ligt weer %s" % site.rib_plek)
 
 
 ## RIB weer uit het water halen (de motor hangt dan weer op de bok).
@@ -344,6 +371,8 @@ func _net_beeld() -> void:
 			_despawn()
 	active = net.rib_standen.has(net.mijn_id)
 	node.visible = active
+	if _lig != null:
+		_lig_beeld()
 	if active and not ik:
 		var s := net.kijk_rib(net.mijn_id)
 		NetProtocol.zet_rib(rib, s)

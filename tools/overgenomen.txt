@@ -1,7 +1,11 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): e0b33e5 2026-12-24 Leren zeilen volgens de diplomalijn WSA 1 t/m 4 (#107)
+# Van het vletspel (main): 72ffd4d 2026-12-24 Tweede kaart: Harderhaven – Veluwemeer (#109)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
+assets/kaarten/harderhaven.jpg
+assets/kaarten/harderhaven.jpg.import
+assets/kaarten/plas.jpg
+assets/kaarten/plas.jpg.import
 assets/laadfilm.ogv
 assets/laadfilm.ogv.uid
 assets/personen/LICENTIES.md
@@ -56,6 +60,9 @@ data/bewegingen.json
 data/bootgolf_green.bin
 data/bootgolf_green.json
 data/bootgolf_ver.bin
+data/harderhaven/betonning.json
+data/harderhaven/haven.json
+data/harderhaven/kaart.json
 data/kielzog.bin
 data/kielzog.json
 data/lelieschouw.json
@@ -135,6 +142,8 @@ scripts/core/grafisch.gd
 scripts/core/grafisch.gd.uid
 scripts/core/hardware.gd
 scripts/core/hardware.gd.uid
+scripts/core/kaart.gd
+scripts/core/kaart.gd.uid
 scripts/core/lake_data.gd
 scripts/core/lake_data.gd.uid
 scripts/core/model_data.gd
@@ -409,6 +418,8 @@ scripts/ui/menu_catalog.gd
 scripts/ui/menu_catalog.gd.uid
 scripts/ui/menu_iconen.gd
 scripts/ui/menu_iconen.gd.uid
+scripts/ui/menu_kaart.gd
+scripts/ui/menu_kaart.gd.uid
 scripts/ui/menu_keuze.gd
 scripts/ui/menu_keuze.gd.uid
 scripts/ui/menu_knop.gd
@@ -441,6 +452,24 @@ scripts/world/course_props.gd
 scripts/world/course_props.gd.uid
 scripts/world/harbour_details.gd
 scripts/world/harbour_details.gd.uid
+scripts/world/harderhaven/aquaduct.gd
+scripts/world/harderhaven/aquaduct.gd.uid
+scripts/world/harderhaven/betonning.gd
+scripts/world/harderhaven/betonning.gd.uid
+scripts/world/harderhaven/harderbrug.gd
+scripts/world/harderhaven/harderbrug.gd.uid
+scripts/world/harderhaven/harderhaven_builder.gd
+scripts/world/harderhaven/harderhaven_builder.gd.uid
+scripts/world/harderhaven/harderhaven_details.gd
+scripts/world/harderhaven/harderhaven_details.gd.uid
+scripts/world/harderhaven/harderhaven_site.gd
+scripts/world/harderhaven/harderhaven_site.gd.uid
+scripts/world/harderhaven/harderwijk.gd
+scripts/world/harderhaven/harderwijk.gd.uid
+scripts/world/harderhaven/hoogspanning.gd
+scripts/world/harderhaven/hoogspanning.gd.uid
+scripts/world/harderhaven/schepen.gd
+scripts/world/harderhaven/schepen.gd.uid
 scripts/world/havens.gd
 scripts/world/havens.gd.uid
 scripts/world/havens_builder.gd
@@ -549,6 +578,8 @@ shaders/rib.gdshader
 shaders/rib.gdshader.uid
 shaders/romp_naam.gdshader
 shaders/romp_naam.gdshader.uid
+shaders/route/droog.gdshaderinc
+shaders/route/droog.gdshaderinc.uid
 shaders/route/route_gat.gdshaderinc
 shaders/route/route_gat.gdshaderinc.uid
 shaders/route/route_water.gdshaderinc

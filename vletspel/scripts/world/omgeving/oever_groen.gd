@@ -5,7 +5,7 @@ extends Node3D
 ## tot aan de beschoeiing waar dat in het echt ook zo is. Alleen uiterlijk: botsen en luwte veranderen niet.
 ## Er staan alleen vakken rond de camera. Uitrekenen gebeurt op een andere kern, de hoofddraad hangt één vak per beeld op.
 
-const KAART := "res://data/omgeving/oever.png"
+const KAART := "oever.png"      # in de map van deze kaart
 const VAK := 40.0
 const HALF := 1200
 const KIJK := 0.25                # s tussen twee keer kijken
@@ -56,7 +56,7 @@ func _ready() -> void:
 
 
 static func lees_kaart() -> Image:
-	var im: Image = (load(KAART) as Texture2D).get_image()
+	var im: Image = (load(Kaart.map(OmgevingData.kaart) + KAART) as Texture2D).get_image()
 	if im.is_compressed():
 		im.decompress()
 	im.convert(Image.FORMAT_RGB8)

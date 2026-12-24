@@ -198,7 +198,7 @@ vec4 wave_normal_px(vec2 p, float sdf, vec4 amp4, float dist, out float kop) {
 
 void fragment() {
 	// land: het polderland achter de dijk ligt lager dan de plas en hoort droog te blijven
-	if (lees_sdf(v_world.xz) > 25.0 || ander_water(v_world.xz)) {
+	if (lees_sdf(v_world.xz) > 25.0 || ander_water(v_world.xz) || droog(v_world.xz)) {
 		discard;
 	}
 	if (u_outer > 0.5 && max(abs(v_world.x - u_inner.x), abs(v_world.z - u_inner.y)) < u_inner.z * 0.96) {

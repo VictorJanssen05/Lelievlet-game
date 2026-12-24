@@ -154,6 +154,7 @@ static func _naar_binnen(p0: Vector2, p1: Vector2, mid: Vector2) -> Vector2:
 
 class _Tekening:
 	var alb: Image
+	var inkt := SailArt.WIT      # lelie en nummer
 	var dik: Image
 	var x0: float
 	var y0: float
@@ -177,6 +178,7 @@ class _Tekening:
 		return len_m / sch * SailArt.S
 
 	func vul(k: Color) -> void:
+		inkt = SailArt.ZWART if k.get_luminance() > 0.93 else SailArt.WIT      # op een wit zeil zijn lelie en nummer zwart
 		alb.fill(k)
 		dik.fill(Color(1, 1, 1))
 
@@ -240,7 +242,7 @@ class _Tekening:
 		var lh := h_m * 0.62
 		var sc := m(lh) / 72.0
 		var top := c.y - m(h_m) * 0.5
-		BoatBuilder._draw_fleur_de_lis(alb, c.x, top + m(lh) * 0.95, sc, SailArt.WIT)
+		BoatBuilder._draw_fleur_de_lis(alb, c.x, top + m(lh) * 0.95, sc, inkt)
 		BoatBuilder._draw_fleur_de_lis(dik, c.x, top + m(lh) * 0.95, sc, Color(0.8, 0, 0))
 		if not met_v:
 			return
@@ -250,7 +252,7 @@ class _Tekening:
 		var vy1 := vy0 + m(h_m) * 0.24
 		var dikte := maxf(2.0, m(0.022))
 		for img: Image in [alb, dik]:
-			var kl: Color = SailArt.WIT if img == alb else Color(0.8, 0, 0)
+			var kl: Color = inkt if img == alb else Color(0.8, 0, 0)
 			BoatBuilder._draw_thick_line(img, Vector2(c.x - w, vy0), Vector2(c.x, vy1), kl, dikte)
 			BoatBuilder._draw_thick_line(img, Vector2(c.x + w, vy0), Vector2(c.x, vy1), kl, dikte)
 
@@ -273,7 +275,7 @@ class _Tekening:
 
 	func nummer(p: Vector2, h_m: float, tekst: String) -> void:
 		var c := px(p)
-		BoatBuilder._draw_sail_number(alb, c.x, c.y, m(h_m), true, SailArt.WIT, tekst)
+		BoatBuilder._draw_sail_number(alb, c.x, c.y, m(h_m), true, inkt, tekst)
 		BoatBuilder._draw_sail_number(dik, c.x, c.y, m(h_m), true, Color(0.8, 0, 0), tekst)
 
 	func klaar() -> Array:

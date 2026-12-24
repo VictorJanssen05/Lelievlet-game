@@ -394,11 +394,13 @@ func _keuze(t: String, icoon: String, kleur: Color, opties: Array, lees: Callabl
 
 
 ## Het scherm vóór het uitvaren: omstandigheden voor deze tocht.
-func _voor_vertrek(titel: String, icoon: String, kleur: Color, uitleg: String, vaar: Callable, terug: Callable, race := false) -> void:
+func _voor_vertrek(titel: String, icoon: String, kleur: Color, uitleg: String, vaar: Callable, terug: Callable, race := false, kaart := false) -> void:
 	_clear_sub(titel, icoon, terug)
 	_vertrek = true
 	if uitleg != "":
 		_sub_list.add_child(MenuStijl.tekst(uitleg, 17, MenuStijl.DIM))
+	if kaart:
+		_sub_list.add_child(MenuKaart.rij(func() -> String: return GameState.kaart, func(k: String) -> void: GameState.kaart = k))
 	if race:
 		_keuze("Tegenstanders", "boten", kleur, [[0, "Geen"], [1, "1 boot"], [2, "2 boten"], [3, "3 boten"], [4, "4 boten"]],
 			func() -> int: return GameState.tegenstanders, func(i: int) -> void: GameState.tegenstanders = i)
@@ -415,7 +417,7 @@ func _voor_vertrek(titel: String, icoon: String, kleur: Color, uitleg: String, v
 
 
 func _voor_vrij() -> void:
-	_voor_vertrek("Vrij zeilen", "zeilboot", MenuStijl.ZEILEN, "", func() -> void: GameState.start(GameState.Mode.VRIJ_VAREN), _show_home)
+	_voor_vertrek("Vrij zeilen", "zeilboot", MenuStijl.ZEILEN, "", func() -> void: GameState.start(GameState.Mode.VRIJ_VAREN), _show_home, false, true)
 
 
 ## Leren: de diplomalijn. Je begint bij WSA 1; met het diploma gaat de volgende open.
