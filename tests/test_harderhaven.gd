@@ -80,6 +80,17 @@ func _bootjes() -> void:
 		goed = goed and lak
 	_ok(goed, "overstappen: romp en roer krijgen de kleur van de andere boot")
 	g.free()
+	var donker := func(kleur: String) -> int:      # donkere puntjes in een zeil zonder lelie en nummer
+		var hoeken := [Vector2(0, 0), Vector2(-2.6, 0), Vector2(-2.0, 4.4), Vector2(0, 2.6)]
+		var beeld: Image = SailArt.grootzeil(hoeken, {"x0": -2.7, "y0": -0.1, "s": 4.6}, Color.html(kleur), false, false, "")[0].get_image()
+		var n := 0
+		for x in range(0, SailArt.S, 4):
+			for y in range(0, SailArt.S, 4):
+				n += int(beeld.get_pixel(x, y).get_luminance() < 0.15)
+		return n
+	var wit: int = donker.call(Vloot.ZEILSCHOOL_ZEIL)
+	var rood: int = donker.call("#7d1f24")
+	_ok(wit < 40 and rood > 300, "latten en naden van de Bootjes zijn wit, bij Maasgroep 18 zwart (%d en %d donkere puntjes)" % [wit, rood])
 	var bald: Dictionary = site.berths.filter(func(q: Dictionary) -> bool: return q["kind"] == "baldur")[0]
 	var rib := site.to_local((site.rib_launch()["p"] as Vector2).x, (site.rib_launch()["p"] as Vector2).y)
 	var vletten: Array = site.berths.filter(func(q: Dictionary) -> bool: return q["kind"] == "vlet")
