@@ -98,6 +98,9 @@ void fragment() {
 					stem[min(int(texelFetch(t_soort, clamp(i + ivec2(x, y), ivec2(0), ivec2(int(u_maat) * 2 - 1)), 0).r * 255.0 + 0.5), 15)] += exp(-dot(o, o) * 0.9);
 				}
 			}
+			if (u_strook) {
+				stem[13] = 0.0;      // de kaart begint hier al met water, maar de strook is land
+			}
 			int s = 0;
 			int s2 = 0;
 			float w1 = -1.0;
@@ -142,13 +145,13 @@ void fragment() {
 		}
 	}
 	// natte rand langs het water
-	float nat = 1.0 - smoothstep(0.02, 0.42, v_wereld.y - waterpeil);
+	float nat = 1.0 - smoothstep(0.0, 0.2, v_wereld.y - waterpeil);
 	nat *= binnen ? 1.0 - smoothstep(-0.6, -0.2, waterpeil - v_wereld.y - 0.4) : 0.0;
 	nat *= u_strook ? 0.0 : 1.0;
 	c = mix(c, c * vec3(0.45, 0.42, 0.38), nat * 0.7);
 	ALBEDO = c;
-	ROUGHNESS = mix(ruw, 0.35, nat * 0.7);
-	SPECULAR = mix(0.06, 0.5, max(nat * 0.7, 1.0 - smoothstep(0.1, 0.5, ruw)));
+	ROUGHNESS = mix(ruw, 0.6, nat * 0.7);
+	SPECULAR = mix(0.06, 0.5, max(nat * 0.3, 1.0 - smoothstep(0.1, 0.5, ruw)));
 	if (u_dek > -50.0) {
 		n = vec3(0.0, 1.0, 0.0);
 	}
