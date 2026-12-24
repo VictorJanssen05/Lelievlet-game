@@ -58,6 +58,8 @@ func setup(m: Node) -> void:
 	_vel(_ouder)
 	_neem_romp(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	await Laadscherm.adem()
+	if Vloot.bij_zeilschool():      # hier is geen loods om te klussen: schade aan een Bootje duurt tot je stopt met varen
+		bewaren = false
 	_laad()
 	_oude_vlet()
 	await Laadscherm.adem()
@@ -390,7 +392,7 @@ func _toon(k: KlusPlek, vel: Node3D = null) -> bool:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/schade_plek.gdshader")
-	mat.set_shader_parameter("u_kleur", LoodsHout.kleur(LoodsHout.EERSTE + LoodsHout.NAMEN.find(_soort)) if k.hout() else KlusSpullen.kleur(k.zone))
+	mat.set_shader_parameter("u_kleur", LoodsHout.kleur(LoodsHout.EERSTE + LoodsHout.NAMEN.find(_soort)) if k.hout() else Vloot.verf(_boot, k.zone, k.p.y, KlusSpullen.kleur(k.zone)))
 	mat.set_shader_parameter("u_hout", 1.0 if k.hout() else 0.0)
 	mat.set_shader_parameter("u_zaad", float(k.zaad % 97))
 	mat.set_shader_parameter("u_maat", k.r * 2.0)

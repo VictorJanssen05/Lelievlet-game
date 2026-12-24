@@ -121,6 +121,16 @@ static func opties(i: int) -> Dictionary:
 	return uit
 
 
+## Kleur van de verf op boot i in dit vak (KlusPlek.zone), op hoogte y: voor schrammen. De Bootjes zijn onder het berghout zwart.
+static func verf(i: int, zone: String, y: float, gewoon: Color) -> Color:
+	var z := _zeilschool(i)
+	if z.is_empty():
+		return gewoon
+	if zone != "rood":
+		return Color.html(ZEILSCHOOL_RAND)
+	return Color.html(z["romp"]) if y > 0.33 else Color(0.015, 0.018, 0.028)
+
+
 static func _opties(i: int) -> Dictionary:
 	if is_eigen(i):
 		return eigen_opties()
