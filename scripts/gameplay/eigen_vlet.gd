@@ -23,7 +23,7 @@ func setup(p: BoatPhysics, g: Node3D, m: Callable) -> void:
 	phys = p
 	groep = g
 	meld = m
-	if SpelerProfiel.heeft_vlet():
+	if SpelerProfiel.heeft_vlet() and not Vloot.bij_zeilschool():
 		phys.meter = SchadeMeter.new()
 
 
@@ -33,11 +33,17 @@ static func gevaren(v: float, dt: float) -> void:
 		return
 	SpelerProfiel.tel("uren", dt / 3600.0)
 	SpelerProfiel.tel("meters", v * dt)
+	if Vloot.bij_zeilschool():      # een Bootje: je uren tellen mee, je eigen vlet wordt er niet vuil van
+		return
 	SpelerProfiel.vlet()["vuil"] = minf(1.0, float(SpelerProfiel.vlet()["vuil"]) + dt / (VUIL_UREN * 3600.0))
 
 
 ## Zelf varen = jij stuurt (telt mee); een demo telt niet en laat geen schade na.
 func update(dt: float, zelf: bool) -> void:
+	if Vloot.bij_zeilschool():      # de Bootjes krijgen geen schade en laten die van je eigen vlet niet zien
+		if zelf:
+			gevaren(Vector2(phys.u, phys.v).length(), dt)
+		return
 	if not SpelerProfiel.heeft_vlet() or phys.meter == null:
 		return
 	var v := SpelerProfiel.vlet()
