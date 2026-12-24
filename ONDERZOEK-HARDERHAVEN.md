@@ -12,7 +12,7 @@
 | Zeilschool, steigers | Plek, lengte en breedte van de drie steigers met hun koppen, de palenrij naast het sluiskanaal, de rij omgekeerde vletten op het gras | Hoogte van het dek, dikte en aantal van de palen. Grijze planken, randbalk en hoge palen volgen een foto van de zeilschool |
 | Zeilschool, gebouwen | Grondvlak, dakvorm en hoogte uit 3DBAG en BAG | Kleur, ramen en deuren. Het gebruik van elk gebouw |
 | Zeilschool, schepen | Lengte, breedte en plek van het schip aan de derde steiger (21,5 x 4,2 m), vletten met de spiegel naar de steiger. Het grote schip aan de grote steiger (29,4 x 5,0 m, sinds 2025 op de foto's) is op verzoek van Victor weggelaten | Opbouw van het schip. De drie schouwen, de Baldur en de RIB horen bij het spel, niet bij deze haven |
-| Zeilschool, vletten | Negen kleuren, naam "Bootje (kleur)", zwarte onderkant, lichtgrijze rand en binnenkant, witte zeilen, beslag in de kleur van de boot (Victor en foto's van de zeilschool) | Precieze kleurtinten. De zeilnummers komen nog van Victor |
+| Zeilschool, vletten | Negen kleuren, naam "Bootje (kleur)", zwarte onderkant, lichtgrijze rand en binnenkant, witte zeilen, beslag in de kleur van de boot (Victor en foto's van de zeilschool) | Precieze kleurtinten. Zeilnummers: zie onder |
 | Harderbrug (N302) | Twee vaste openingen van 20,0 m, doorvaarthoogte 7,20 m (Rijkswaterstaat). Pijlers en dek uit de BGT, hoogte van de weg uit de AHN | Dikte van het dek, details van leuning en geleiding |
 | Aquaduct Veluwemeer | Breedte 19 m, diepte 3 m, vorm van de wanden (luchtfoto), weg eronder tot 8 m onder het water (AHN) | Afwerking van het beton, leuningen, inrichting van de tunnelbak |
 | Tonnen, bakens, lichten | Plek, naam, kleur en lichtkarakter van 163 stuks (Rijkswaterstaat) | Hoogte en vorm per soort, hoogte van de havenlichten |
@@ -22,6 +22,19 @@
 | Rest van Harderwijk | Vorm en hoogte van elk gebouw (3DBAG) | Gevels |
 | Bomen en riet | Plek en hoogte van bomen (AHN, BGT), riet waar het op de luchtfoto strogeel is | Soort boom. Op de foto loopt niet elk jaar evenveel riet; voor de steigers is het weggelaten |
 | Stroming | Niets gevonden | Er staat geen stroming in het spel |
+
+## Zeilnummers van de Bootjes
+
+Uit de [lijst op Scoutpedia](https://nl.scoutwiki.org/Zeilnummer) (stand 3 december 2026), waar mogelijk nagekeken op foto's van [zeilschool.scouting.nl](https://zeilschool.scouting.nl/). Instagram en Facebook staan automatisch bekijken niet toe en zijn dus niet gebruikt.
+
+| Bootje | Nummer | Zekerheid |
+|---|---|---|
+| Blauw, Groen | 1460, 1405 | lijst en foto met naam en nummer |
+| Rood | 1444 | lijst en foto (rode boot) |
+| Geel | 1813 | lijst (2022); 1510 staat er ook, waarschijnlijk de vorige. Op een foto zit zeil 1813 op een groene boot |
+| Paars | 1782 | lijst (2020); 1995 staat er ook, met bouwjaar 1995: waarschijnlijk een invulfout, want vletten uit 1995 hebben nummers rond 1405 |
+| Zwart, Oranje, Roze | 1395, 1533, 1720 | alleen de lijst |
+| Bruin | 1635 | **afgeleid**: staat in de lijst als "zeilschool" zonder naam en is als enige over. Victor vond het goed (24-12-2026) |
 
 ## Bronnen
 

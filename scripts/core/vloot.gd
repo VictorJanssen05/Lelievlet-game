@@ -29,11 +29,12 @@ const BOTEN := [
 ]
 
 ## Harderhaven: op dezelfde plekken liggen de vletten van de zeilschool. Elke boot heet naar zijn kleur, met een zwarte onderkant,
-## een lichtgrijze rand, witte zeilen en beslag in de kleur van de boot (Victor, 24-12-2026). De zeilnummers komen nog van Victor.
+## een lichtgrijze rand, witte zeilen en beslag in de kleur van de boot (Victor, 24-12-2026). De zeilnummers staan op Scoutpedia;
+## 1635 staat daar zonder naam; Victor koos dat voor Bootje Bruin.
 const ZEILSCHOOL := [
-	{"naam": "Bootje Groen", "romp": "#1f6b45"}, {"naam": "Bootje Zwart", "romp": "#1b1b1d"}, {"naam": "Bootje Bruin", "romp": "#6a4226"},
-	{"naam": "Bootje Rood", "romp": "#b01e28"}, {"naam": "Bootje Geel", "romp": "#dc9a14"}, {"naam": "Bootje Blauw", "romp": "#2f9dc4"},
-	{"naam": "Bootje Roze", "romp": "#bb3f6c"}, {"naam": "Bootje Paars", "romp": "#5b3788"}, {"naam": "Bootje Oranje", "romp": "#dd6414"},
+	{"naam": "Bootje Groen", "romp": "#57a03f", "nummer": "1405"}, {"naam": "Bootje Zwart", "romp": "#1b1b1d", "nummer": "1395"}, {"naam": "Bootje Bruin", "romp": "#6a4226", "nummer": "1635"},
+	{"naam": "Bootje Rood", "romp": "#b01e28", "nummer": "1444"}, {"naam": "Bootje Geel", "romp": "#dc9a14", "nummer": "1813"}, {"naam": "Bootje Blauw", "romp": "#2f9dc4", "nummer": "1460"},
+	{"naam": "Bootje Roze", "romp": "#bb3f6c", "nummer": "1720"}, {"naam": "Bootje Paars", "romp": "#5b3788", "nummer": "1782"}, {"naam": "Bootje Oranje", "romp": "#dd6414", "nummer": "1533"},
 ]
 const ZEILSCHOOL_RAND := "#c3c7c8"      # lichtgrijs: rand, dolboord en binnenkant
 const ZEILSCHOOL_LETTER := "#f4f4f2"
@@ -118,7 +119,7 @@ static func opties(i: int) -> Dictionary:
 		uit["onder_zwart"] = not z.is_empty()
 		uit["binnen_kleur"] = Color.html(ZEILSCHOOL_RAND)
 		if not z.is_empty():
-			uit.merge({"bak_kleur": z["romp"], "nummer": "", "romp_naam": z["naam"]}, true)
+			uit.merge({"bak_kleur": z["romp"], "nummer": z["nummer"], "romp_naam": z["naam"]}, true)
 		uit["sail_col"] = ZEILSCHOOL_ZEIL
 	return uit
 
