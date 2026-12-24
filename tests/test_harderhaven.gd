@@ -54,6 +54,10 @@ func _bootjes() -> void:
 	for i in range(9):
 		kleuren[Vloot.naam(i)] = Vloot.opties(i)
 	_ok(kleuren.size() == 9 and kleuren.keys().all(func(n: String) -> bool: return n.begins_with("Bootje ")), "de vletten heten naar hun kleur: %s" % ", ".join(kleuren.keys()))
+	var nummers := {}
+	for o: Dictionary in kleuren.values():
+		nummers[o["nummer"]] = true
+	_ok(nummers.size() == 9 and not nummers.has("") and kleuren["Bootje Blauw"]["nummer"] == "1460", "elk Bootje heeft zijn eigen zeilnummer: %s" % ", ".join(nummers.keys()))
 	_ok(kleuren.values().all(func(o: Dictionary) -> bool: return Color.html(o["bak_kleur"]) == o["romp_kleur"]), "beslag in de kleur van de boot")
 	_ok(range(9).all(func(i: int) -> bool: return Vloot.zonder_schade(i)), "de Bootjes krijgen geen schade")
 	var i1 := 0
