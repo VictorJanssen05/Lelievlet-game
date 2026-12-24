@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 72ffd4d 2026-12-24 Tweede kaart: Harderhaven – Veluwemeer (#109)
+# Van het vletspel (main): 6b38398 2026-12-24 Zeilnummers op de Bootjes van de zeilschool (#112)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
