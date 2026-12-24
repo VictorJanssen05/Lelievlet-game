@@ -284,19 +284,30 @@ func _neem_wiel() -> void:
 	_flash("E = motor starten, L = trossen los, W = vooruit. Enter = stuurwiel loslaten")
 
 
-func _los_wiel() -> void:
+## Je stuurt niet meer. Waar je dan bent, zegt _los_wiel of Overstap.
+func laat_stuur() -> void:
 	driving = false
 	ship.lever = 0.0
 	ship.rudder_cmd = 0.0
 	driver.visible = false
 	_hud.visible = false
 	main.hud.visible = true
+
+
+func _los_wiel() -> void:
+	laat_stuur()
+	sta_op(ThorBuilder.STUURPLEK, PI * 0.5 - ship.yaw)
+
+
+## Te voet op deze plek van het schip.
+func sta_op(lok: Vector3, koers: float) -> void:
 	var w: Walker = main.walker
+	var p := ship.get_transform() * lok
 	w.away = false
-	w._to_foot(ship.get_transform() * ThorBuilder.STUURPLEK, PI * 0.5 - ship.yaw)
-	w.p = ship.get_transform() * ThorBuilder.STUURPLEK
+	w._to_foot(p, koers)
+	w.p = p
 	w.swim = false
-	_lok = ThorBuilder.STUURPLEK
+	_lok = lok
 	_yaw0 = ship.yaw
 	aan_boord = true
 
@@ -368,7 +379,7 @@ func aangehaakt() -> bool:
 
 ## Ligt je vlet dicht genoeg bij het eind van de sleep? (De server controleert ook de snelheid.)
 func kan_aanhaken() -> bool:
-	if moored or aangehaakt() or (main.baldur != null and main.baldur.aangehaakt()) or (net != null and (net.thor_nu().is_empty() or net.droog)):
+	if moored or aangehaakt() or main.motorboten.any(func(m: BaldurMode) -> bool: return m.aangehaakt()) or (net != null and (net.thor_nu().is_empty() or net.droog)):
 		return false
 	var s := _staart()
 	var punt: Vector3 = (s[0] as Transform3D) * (Sleep.BETING if s[1] else Sleep.HEK)

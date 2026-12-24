@@ -287,6 +287,10 @@ func aanwijzing() -> Dictionary:
 
 ## Na het loslaten van het stuurwiel: je staat achter het wiel.
 func op_stuurplek() -> void:
-	_lok = STUURPLEK
+	sta_op(STUURPLEK)
+
+
+func sta_op(lok: Vector3) -> void:
+	_lok = lok
 	_yaw0 = mode.ship.yaw
 	aan_boord = true

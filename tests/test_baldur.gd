@@ -73,7 +73,7 @@ func _model() -> void:
 	root.add_child(g)
 	for naam: String in ["Romp", "Naam", "Stuurwiel", "Gashendel"]:
 		_assert(g.get_node_or_null(naam) != null, "onderdeel: %s" % naam)
-	_assert(g.is_in_group(BoatBuilder.GROEP) and g.has_meta("baldur"), "de romp houdt het water buiten")
+	_assert(g.is_in_group(BoatBuilder.GROEP) and g.has_meta("bijboot"), "de romp houdt het water buiten")
 	var h0 := b.greep.global_position
 	b.toon(0.0, 1.0, 3000.0, DT)
 	_assert(b.greep.global_position.x > h0.x + 0.05, "gashendel gaat naar voren bij gas")
@@ -141,7 +141,7 @@ func _golven() -> void:
 			env.sim_time += DT
 			golven.op(i)
 			if i % GolfSporen.DRUK_ELKE == 0:
-				golven.druk_baldur("baldur", i, b)
+				golven.druk_motorboot("baldur", i, b)
 				var plek := b.pos - b.forward() * 9.0 + b.starboard() * 3.0
 				golven.voel("x", i, Transform3D(Basis.IDENTITY, plek), Vector2(b.vel.x, b.vel.z), 0.0)
 			golven.reken("x")

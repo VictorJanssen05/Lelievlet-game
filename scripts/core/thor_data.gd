@@ -70,6 +70,18 @@ static func masker(m: Dictionary) -> Dictionary:
 		"box": Vector4(float(m["x0"]) - dx * 0.5, float(m["y0"]) - dy * 0.5, dx * rijen.size(), dy * ny)}
 
 
+## Afstand tot de rand van het dek (0 tot 255 mm) als plaatje, met zijn vak in de boot: {"tex", "vak"}.
+static func antislip() -> Dictionary:
+	var a: Dictionary = kop()["antislip"]
+	var nx := int(a["nx"])
+	var nz := int(a["nz"])
+	var o := int(kop()["basis"]) + int(a["off"])
+	var img := Image.create_from_data(nx, nz, false, Image.FORMAT_R8, FileAccess.get_file_as_bytes(PAD).slice(o, o + nx * nz))
+	var cel := float(a["cel"])
+	return {"tex": ImageTexture.create_from_image(img),
+		"vak": Vector4(float(a["x0"]) - cel * 0.5, float(a["z0"]) - cel * 0.5, cel * nx, cel * nz)}
+
+
 static func draaipunt(deel: String) -> Vector3:
 	var p: Array = kop()["draai"][deel]
 	return Vector3(p[0], p[1], p[2])

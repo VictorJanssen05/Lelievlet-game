@@ -53,6 +53,10 @@ const WELPENBOOM := Vector2(-35.7, 0.2)    # (x, z) boom in het klimopbed
 const VLET_HALF_LEN := 2.75
 const VLET_HALF_BEAM := 0.9
 const PAAL_R := 0.11               # straal van een meerpaal (boxpaal) bij de boxen
+## De drie palen in het water ten zuiden van het eilandje voor de haven: daar leg je met één lijn aan om de zeilen te hijsen
+## (PaalLijn). Wereld-xz, opgemeten op de luchtfoto's van PDOK van 2023 en 2026 (8 cm per pixel). Tussen het eilandje en de
+## eerste paal past één vlet.
+const EILANDPALEN: Array[Vector2] = [Vector2(-505.35, -10.3), Vector2(-505.45, -6.55), Vector2(-505.65, -2.95)]
 const SCHOUW_LEN := 3.05           # m van het midden tot de spiegel van een lelieschouw
 const SCHOUW_BREED := 1.1          # halve breedte met de zijzwaarden
 const WACHT_LEN := 25.0
@@ -104,6 +108,7 @@ var rib_plek := "in het haventje naast het hoofdgebouw"      # zo heet zijn ligp
 var loods_open := false       # schuifdeuren van de botenloods
 ## Bomen op en om het terrein: [plek (x, z), soort (Bos.SOORTEN), hoogte in m]
 var terreinbomen := _bomenlijst()
+var losse_palen: Array[Vector2] = []      # palen los in het water, niet bij een box (wereld-xz)
 var heeft_loods := true       # botenloods, groene loods en botenhelling; de andere kaarten hebben die niet
 
 
@@ -116,6 +121,8 @@ func _init(lake: LakeData) -> void:
 	if lake != null:
 		if lake.kaart != Kaart.PLAS:
 			havens = Havens.new(lake.kaart)
+		else:
+			losse_palen = EILANDPALEN
 		havens.route = lake.route
 	_layout()
 
@@ -417,6 +424,8 @@ func obstacles(met_vloot := false) -> Array:
 		var p := Vector2(j[0], j[1]); var q := Vector2(j[2], j[3])
 		var in_ := (q - p).normalized() * r
 		out.append(_cap(p.x + in_.x, p.y + in_.y, q.x - in_.x, q.y - in_.y, r))
+	for p: Vector2 in losse_palen:
+		out.append({"a": p, "b": p, "r": PAAL_R})
 	for b: Dictionary in berths:
 		var paal: Variant = box_paal(b, berths)
 		if paal != null:
@@ -436,9 +445,9 @@ func obstacles(met_vloot := false) -> Array:
 		elif kind == "thor" or kind == "sleper":
 			r = 1.495
 			half = 7.77 * 0.5 - r
-		elif kind == "baldur":
-			r = BaldurPhysics.BREED * 0.5
-			half = BaldurPhysics.LANG * 0.5 - r
+		elif kind in Bijboot.SOORTEN:
+			r = Bijboot.breed(kind) * 0.5
+			half = Bijboot.lang(kind) * 0.5 - r
 		elif kind == "kajuit":
 			r = KAJUIT.y * 0.5
 			half = KAJUIT.x * 0.5 - r
@@ -457,7 +466,7 @@ func obstacles(met_vloot := false) -> Array:
 static func box_paal(b: Dictionary, alle: Array = []) -> Variant:
 	b = _buiten(b)
 	var kind: String = b["kind"]
-	if kind in ["wachtschip", "thor", "sleper", "baldur"] or b.has("langszij"):
+	if kind in ["wachtschip", "thor", "sleper"] or kind in Bijboot.SOORTEN or b.has("langszij"):
 		return null
 	var dir: Vector2 = b["dir"]
 	if absf(dir.x) <= 0.5 or absf(float(b["d"])) <= 1.0:
@@ -487,9 +496,9 @@ static func _buiten(b: Dictionary) -> Dictionary:
 	return b.merged({"dir": -(b["dir"] as Vector2)}, true) if b.get("neus_in", false) else b
 
 
-## Alle boxpalen (wereld).
+## Alle palen waar een lijn omheen kan: de boxpalen en de losse palen (wereld).
 func palen() -> PackedVector2Array:
-	var uit := PackedVector2Array()
+	var uit := PackedVector2Array(losse_palen)
 	for b: Dictionary in berths:
 		var p: Variant = box_paal(b, berths)
 		if p != null:

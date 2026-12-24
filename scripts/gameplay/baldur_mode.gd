@@ -1,14 +1,15 @@
 class_name BaldurMode
 extends Node
-## Motorboot Baldur (Vrij rondzeilen): stap in vanaf de kade, je staat achter het stuurwiel met je rechterhand aan het gas.
-## Model: BaldurBuilder. Fysica: BaldurPhysics (op snelheid tillen de twee vinnen achter de boot op).
+## Een open motorboot varen (Vrij rondzeilen): stap in vanaf de kant en geef gas. `soort` zegt welke (Bijboot): in de Baldur sta je
+## achter het stuurwiel; in de Whaly en de Animal van de zeilschool zit je achterin met je hand aan de helmstok.
+## Model: Bijboot.bouwer. Fysica: Bijboot.fysica.
 ##
 ## W/S gashendel (blijft staan) · Q neutraal · A/D stuurwiel · E motor · L lijnen · 9 vlet slepen · C camera · Enter uitstappen
 ## bij de kant. De motor start bij het instappen; geef je gas terwijl hij vastligt, dan gaan de lijnen los.
 ##
 ## Slepen (Sleep, SleepBeeld): je eigen vlet, met de lijn om de beting. Samen zeilen: anderen kunnen vanuit hun vlet ook aanhaken.
-## Samen zeilen: wie stuurt rekent de Baldur uit, net als bij de Avontuur; de server geeft hem door aan de anderen. De server rekent
-## de vletten in de sleep uit; wat de lijn aan de Baldur trekt, rekent wie stuurt (_sleep_net).
+## Samen zeilen: wie stuurt rekent de boot uit, net als bij de Avontuur; de server geeft hem door aan de anderen. De server rekent
+## de vletten in de sleep uit; wat de lijn aan de boot trekt, rekent wie stuurt (_sleep_net).
 
 const LEVER_RATE := 0.8
 const WHEEL_RATE := 1.8
@@ -20,7 +21,9 @@ const RECHTOP_NA := 2.0            # s omgeslagen, dan weer rechtop
 
 var main: Node
 var net: NetClient = null
-var ship := BaldurPhysics.new()
+var soort := Bijboot.BALDUR
+var naam := "Baldur"
+var ship: BaldurPhysics
 var bouw: BaldurBuilder
 var node: Node3D
 var driver: Sailor
@@ -46,14 +49,20 @@ var _hint: Label
 var _klank: MotorKlank
 
 
+func _init(soort_ := Bijboot.BALDUR) -> void:
+	soort = soort_
+	naam = Bijboot.naam(soort)
+	ship = Bijboot.fysica(soort)
+
+
 func setup(m: Node) -> bool:
 	main = m
 	var wb = main.get("world_builder")
 	var sb = wb.site_builder if wb != null else null
-	if sb == null or sb.baldur == null:
+	if sb == null or not sb.motorboten.has(soort):
 		return false
 	net = main.net
-	bouw = sb.baldur
+	bouw = sb.motorboten[soort]
 	node = bouw.g
 	var site: MaasgroepSite = wb.site
 	ship.water_override = func(x: float, z: float) -> bool: return site.near_inlet(x, z, 0.4) or site.langs_kade(x, z)
@@ -64,7 +73,7 @@ func setup(m: Node) -> bool:
 			_obst_i = i
 	_thuis = Vector3(p.x, PI * 0.5 - node.rotation.y, p.z)
 	_leg(_thuis)
-	sleep = BaldurBuilder.sleep(net != null)
+	sleep = Bijboot.sleep(soort, net != null)
 	var crew: Array = main.player_boat["parts"]["crew"]
 	driver = Sailor.new((crew[0]["node"] as Sailor).look if crew.size() > 0 else {})
 	driver.word_mens()
@@ -76,7 +85,7 @@ func setup(m: Node) -> bool:
 	_bouw_hud()
 	_klank = MotorKlank.new()
 	add_child(_klank)
-	_klank.setup("rib_laag", 900.0, "rib_hoog", 4500.0, 0.55)
+	_klank.setup("rib_laag", 900.0, "rib_hoog", 4500.0, 0.55 if soort != Bijboot.WHALY else 0.42)
 	return true
 
 
@@ -100,9 +109,10 @@ func _bouw_lijnen(sb: Node3D) -> void:
 	mat.roughness = 0.9
 	var b := TerreinBouwer.new()
 	for kant: float in [-1.0, 1.0]:
-		var p := BaldurData.plek(560.0 * kant, 60.0, 640.0)
+		var p := bouw.spiegel_hoek(kant)
+		var p0 := p
 		p = ship.get_transform() * p
-		var q := ship.get_transform() * Vector3(-3.4, 0.0, 1.25 * kant)
+		var q := ship.get_transform() * Vector3(p0.x - 1.75, 0.0, 1.25 * kant)
 		q.y = (MaasgroepSite.QUAY_H if sb.site.heeft_loods else MaasgroepSite.JETTY_H) + 0.03
 		var mid := (p + q) * 0.5 - Vector3(0, 0.08, 0)
 		b.buis(p, mid, 0.008, 0.008, mat, 8)
@@ -115,7 +125,7 @@ func _wal_kant() -> float:
 	var uit := 0.0
 	for zij: float in [-1.0, 1.0]:
 		for ver: float in [0.5, 1.0, 1.5]:
-			var p := ship.pos + ship.starboard() * zij * (BaldurPhysics.BREED * 0.5 + ver)
+			var p := ship.pos + ship.starboard() * zij * (ship.breed * 0.5 + ver)
 			if main.walker.droog(main.walker.wal_op(p.x, p.z), ship.pos):
 				uit += zij
 				break
@@ -156,7 +166,7 @@ func _kan_instappen() -> bool:
 func aanwijzing() -> Dictionary:
 	if not _kan_instappen():
 		return {}
-	return {"key": "Enter", "text": "In de Baldur stappen", "pos": ship.pos + Vector3(0, 1.5, 0), "act": Callable(), "afstand": _loop_afstand()}
+	return {"key": "Enter", "text": "In de %s stappen" % naam, "pos": ship.pos + Vector3(0, 1.5, 0), "act": Callable(), "afstand": _loop_afstand()}
 
 
 func _stap_in() -> void:
@@ -176,7 +186,8 @@ func _stap_in() -> void:
 		main.cam_dist = 8.5
 		main.cam_pitch = 0.22
 		main.cam_yaw = yaw() + PI
-	_flash("%s = gas geven, %s/%s = sturen. Vol gas: dan komt de Baldur omhoog op zijn vinnen" % ["schip_vooruit", "schip_bb", "schip_sb"].map(Toetsen.naam))
+	var top: String = {Bijboot.BALDUR: "dan komt de Baldur omhoog op zijn vinnen", Bijboot.WHALY: "de Whaly haalt ruim 30 km/u"}.get(soort, "de Animal haalt 60 km/u, stuur dan rustig")
+	_flash("%s = gas geven, %s/%s = sturen. Vol gas: %s" % (["schip_vooruit", "schip_bb", "schip_sb"].map(Toetsen.naam) + [top]))
 
 
 func _stap_uit() -> void:
@@ -190,20 +201,20 @@ func _stap_uit() -> void:
 	if net != null:
 		_uit = plek
 		_leg_vast()
-		net.stuur_baldur(NetProtocol.baldur_stand_van(ship, true))
-		net.vraag_baldur(false)
+		net.stuur_motorboot(NetProtocol.baldur_stand_van(ship, true), soort)
+		net.vraag_motorboot(false, soort)
 		return
 	_aan_wal(plek)
 
 
 func _aan_wal(plek: Vector2) -> void:
-	_laat_los()
+	laat_stuur()
 	_leg_vast()
 	main.walker._to_foot(Vector3(plek.x, 0.0, plek.y), atan2(plek.x - ship.pos.x, -(plek.y - ship.pos.z)))
-	_flash("De Baldur ligt vast. Enter = weer instappen")
+	_flash("De %s ligt vast. Enter = weer instappen" % naam)
 
 
-func _laat_los() -> void:
+func laat_stuur() -> void:
 	driving = false
 	ship.stop_engine()
 	ship.lever = 0.0
@@ -220,10 +231,10 @@ func _wal() -> Vector2:
 	for uit: float in [0.4, 0.8, 1.2, 1.7]:
 		for lx: float in [0.3, -0.5, 1.0, -1.2, 1.6]:
 			for zij: float in [-1.0, 1.0]:
-				var p := ship.pos + ship.forward() * lx + ship.starboard() * zij * (BaldurPhysics.BREED * 0.5 + uit)
+				var p := ship.pos + ship.forward() * lx + ship.starboard() * zij * (ship.breed * 0.5 + uit)
 				if main.walker.droog(main.walker.surface_at(p.x, p.z), ship.pos):
 					return Vector2(p.x, p.z)
-	var spiegel := BaldurData.plek(0.0, 0.0, 600.0)      # of over de spiegel, naast de motor langs
+	var spiegel := Vector3(bouw.spiegel_hoek(1.0).x, 0.0, 0.0)      # of over de spiegel, naast de motor langs
 	for uit: float in [0.8, 1.2, 1.6, 2.0]:
 		for z: float in [0.45, -0.45]:
 			var p := ship.get_transform() * (spiegel + Vector3(-uit, 0.0, z))
@@ -246,7 +257,7 @@ func naar_box() -> void:
 			main.cam_yaw = yaw() + PI
 	if net != null:
 		net.vraag_reset()      # zo'n sprong neemt de server anders niet van ons aan
-	_flash("De Baldur ligt weer op zijn plek naast het haventje")
+	_flash("De %s ligt weer op zijn plek" % naam)
 
 
 # ------------------------------------------------------------------ invoer
@@ -259,7 +270,7 @@ func handle_key(ev: InputEventKey) -> bool:
 		if code != KEY_ENTER or not _kan_instappen():
 			return false
 		if net != null:
-			net.vraag_baldur(true)      # zie _net_beeld
+			net.vraag_motorboot(true, soort)      # zie _net_beeld
 		else:
 			_stap_in()
 		return true
@@ -295,7 +306,7 @@ func _lijn_wissel() -> void:
 	else:
 		ship.lever = 0.0
 		_leg_vast()
-		_flash("De Baldur ligt vast")
+		_flash("De %s ligt vast" % naam)
 
 
 func _stuur(dt: float) -> void:
@@ -318,14 +329,14 @@ func _stuur(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ slepen
-## De lijnen achter de Baldur, van voor naar achter: [{id, lang, f}]
+## De lijnen achter de boot, van voor naar achter: [{id, lang, f}]
 func lijnen() -> Array:
-	return net.lijnen_baldur() if net != null else sleep.links
+	return net.lijnen_motorboot(soort) if net != null else sleep.links
 
 
-## Hangt je eigen vlet achter de Baldur?
+## Hangt je eigen vlet achter deze boot?
 func aangehaakt() -> bool:
-	return net.in_sleep_baldur(net.mijn_id) >= 0 if net != null else sleep.plek("vlet") >= 0
+	return net.motorboot_voor(net.mijn_id) == soort if net != null else sleep.plek("vlet") >= 0
 
 
 func _vlet_xf(id: Variant) -> Transform3D:
@@ -337,7 +348,7 @@ func _vlet_xf(id: Variant) -> Transform3D:
 ## Ligt je vlet dicht genoeg bij de beting, of bij de achterste vlet? (Samen zeilen: de server controleert ook de vaart.)
 func kan_aanhaken() -> bool:
 	var l := lijnen()
-	if moored or aangehaakt() or (main.thor != null and main.thor.aangehaakt()) or (main.helling != null and main.helling.droog) \
+	if moored or main.in_sleep() or (main.thor != null and main.thor.aangehaakt()) or (main.helling != null and main.helling.droog) \
 			or l.size() >= sleep.hoogstens or (net != null and _wie == 0):
 		return false
 	var punt := ship.get_transform() * sleep.beting if l.is_empty() else _vlet_xf(l[-1]["id"]) * Sleep.HEK
@@ -360,12 +371,12 @@ func _haak_wissel() -> void:
 			_zeilen_neer()
 			net.vraag_haak(true)
 		else:
-			_flash("Je vlet ligt te ver weg: leg de Baldur er vlak voor")
+			_flash("Je vlet ligt te ver weg: leg de %s er vlak voor" % naam)
 	elif aangehaakt():
 		_haak_los()
 		_flash("Sleep losgegooid")
 	elif not kan_aanhaken():
-		_flash("Je vlet ligt te ver weg: leg de Baldur er vlak voor")
+		_flash("Je vlet ligt te ver weg: leg de %s er vlak voor" % naam)
 	elif not Sleep.kan(Vector3.ZERO, Vector3.ZERO, ship.vel * Vector3(1, 0, 1), main.phys.get_world_velocity() * Vector3(1, 0, 1)):
 		_flash("Vaar even hard als de vlet, dan kan de lijn over")
 	else:
@@ -430,7 +441,7 @@ func _sleep_beeld() -> void:
 	if (driving or net != null and in_vlet and main.walker.moor == null) and kan_aanhaken():
 		beeld.bord("", [["Vlet aanhaken" + toets, _haak_wissel]])
 	elif in_vlet and aangehaakt():
-		beeld.bord("Je hangt achter de Baldur.", [["Losgooien" + toets, _haak_wissel]])
+		beeld.bord("Je hangt achter de %s." % naam, [["Losgooien" + toets, _haak_wissel]])
 	else:
 		beeld.bord("", [])
 
@@ -500,15 +511,15 @@ func _rechtop(dt: float) -> void:
 	var p := ship.pos
 	ship.reset_state(p.x, p.z, ship.get_compass_heading())
 	ship.pos.y = main.lake.peil(p.x, p.z, main.env.sim_time)
-	_flash("Omgeslagen! De Baldur is weer rechtop gezet")
+	_flash("Omgeslagen! De %s is weer rechtop gezet" % naam)
 
 
 # ------------------------------------------------------------------ samen zeilen
 func _net_beeld() -> void:
-	var s := net.kijk_baldur()
+	var s := net.kijk_motorboot(soort)
 	if s.is_empty():
 		return
-	var wie := int(net.baldur_nu()["stuurman"])
+	var wie := int(net.motorboot_nu(soort)["stuurman"])
 	if wie != _wie:
 		_wie = wie
 		if wie == net.mijn_id:
@@ -517,7 +528,7 @@ func _net_beeld() -> void:
 			if _uit != null:
 				_aan_wal(_uit)
 			else:      # de server haalde ons eraf (races, beheerder)
-				_laat_los()
+				laat_stuur()
 				main.walker.start_on_jetty()
 			_uit = null
 		if net.spelers.has(wie):
@@ -558,20 +569,16 @@ func update_visual(dt: float) -> void:
 ## Onbemand en vast: meedeinen op de golven van wie er langsvaart.
 func meld_deining(d: BootDeining) -> void:
 	if moored and not driving and _wie == 0:
-		d.meld("baldur", ship.get_transform(), Vector2.ZERO, BaldurPhysics.LANG, BaldurPhysics.BREED, BootDeining.op_node(node, ship.get_transform()))
+		d.meld(soort, ship.get_transform(), Vector2.ZERO, ship.lang, ship.breed, BootDeining.op_node(node, ship.get_transform()))
 
 
 func _houding() -> void:
 	driver.visible = main.cam_mode != 2 or not driving
-	driver.pose({"mode": "stand", "t": _t})
-	driver.position = BaldurBuilder.stuurplek()
-	driver.rotation = Vector3(ship.hang / 0.95, 0.0, 0.0)      # leunt vanaf zijn voeten de bocht in; zijn zwaartepunt zit op 0,95 m
-	driver.reach(0, node.global_transform * bouw.rand(-1.0))
-	driver.reach(1, bouw.greep.global_position)
+	bouw.zet_stuurman(driver, ship.rudder, ship.hang, _t)
 
 
 func cam_eye() -> Vector3:
-	return node.global_transform * (BaldurBuilder.stuurplek() + Vector3(0.08, 1.62, 0.0))
+	return node.global_transform * (bouw.oog())
 
 
 func cam_target() -> Vector3:
@@ -611,7 +618,7 @@ func _label(ouder: Control, maat: int, kleur: Color) -> Label:
 func _toon_hud() -> void:
 	_snel.text = "%d km/u" % roundi(ship.speed * 3.6)
 	var gas := "neutraal" if absf(ship.lever) < BaldurPhysics.NEUTRAL else "%s %d%%" % ["vooruit" if ship.lever > 0.0 else "achteruit", roundi(absf(ship.lever) * 100.0)]
-	var stand := "ligt vast" if moored else "los van het water" if ship.airborne else "op de vinnen" if ship.planing else "vaart" if ship.speed > 0.5 else "ligt stil"
+	var stand := "ligt vast" if moored else "los van het water" if ship.airborne else ("op de vinnen" if ship.vinnen else "planeert") if ship.planing else "vaart" if ship.speed > 0.5 else "ligt stil"
 	_info.text = "%s  ·  gas %s  ·  %s" % ["%d tpm" % (roundi(ship.rpm / 10.0) * 10) if ship.running else "motor uit", gas, stand]
 	var l := lijnen()
 	if not l.is_empty():

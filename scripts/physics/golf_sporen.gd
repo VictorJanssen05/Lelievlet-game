@@ -227,7 +227,7 @@ func druk_vlet(id: String, tik: int, xf: Transform3D, vaart: Vector2, helling: f
 	druk(id, tik, "vlet", vaart, atan2(xf.basis.x.z, xf.basis.x.x), Vector2(xf.origin.x, xf.origin.z), vlet_bronnen(xf, helling, massa, soort))
 
 
-## RIB of Baldur. m3: hoeveel water elk stuk romp wegdrukt; niets = hij is los van het water.
+## RIB of een andere open motorboot. m3: hoeveel water elk stuk romp wegdrukt; niets = hij is los van het water.
 func druk_rib(id: String, tik: int, m3: PackedFloat32Array, pos: Vector3, vel: Vector3, voor: Vector3, soort := "rib") -> void:
 	druk(id, tik, soort, Vector2(vel.x, vel.z), atan2(voor.z, voor.x), Vector2(pos.x, pos.z), [], op_water(m3))
 
@@ -239,8 +239,9 @@ static func op_water(m3: PackedFloat32Array) -> float:
 	return 0.0
 
 
-func druk_baldur(id: String, tik: int, b: BaldurPhysics) -> void:
-	druk_rib(id, tik, b.drukken(), b.pos, b.vel, b.basis.x, "baldur")
+## De Baldur, Whaly of Animal: hun soort is ook hun id, er is er van elk een.
+func druk_motorboot(soort: String, tik: int, b: BaldurPhysics) -> void:
+	druk_rib(soort, tik, b.drukken(), b.pos, b.vel, b.basis.x, soort)
 
 
 func druk_thor(id: String, tik: int, t: ThorPhysics) -> void:
@@ -282,8 +283,8 @@ static func voeler_rib() -> Voeler:
 	return Voeler.new(RibPhysics.LENGTH * 0.5 + 0.2, RibPhysics.BEAM * 0.5, 0.0, RibPhysics.CG_AFT)
 
 
-static func voeler_baldur() -> Voeler:
-	return Voeler.new(BaldurPhysics.LANG * 0.5, BaldurPhysics.BREED * 0.4)
+static func voeler_motorboot(b: BaldurPhysics) -> Voeler:
+	return Voeler.new(b.lang * 0.5, b.breed * 0.4)
 
 
 static func voeler_thor() -> Voeler:

@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 17
+const VERSIE := 18
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -54,7 +54,7 @@ enum { SCHIP_GEEN, SCHIP_THOR, SCHIP_AVONTUUR }     # dan zijn x, y, z en yaw te
 const LOPER_BYTES := 26            # in een LOS: [id s32, houding u8, schip u8, x y z yaw speed f32]
 
 const AVONTUUR_GETAL := ["x", "z", "yaw", "u", "v", "heave", "roll", "pitch", "rudder", "lever", "rpm", "hut_f"]
-## Motorboot Baldur: plek, stand, vaart, bediening en de druk per stuk van de romp (m³, voor zijn golven).
+## Een open motorboot (Baldur, Whaly, Animal): plek, stand, vaart, bediening en de druk per stuk van de romp (m³, voor zijn golven).
 const BALDUR_GETAL := ["x", "y", "z", "yaw", "pitch", "roll", "vx", "vy", "vz", "rudder", "lever", "throttle", "rpm", "d0", "d1", "d2", "d3", "d4", "d5", "d6"]
 const BALDUR_BYTES := 81           # [vlaggen u8: motor, ligt vast][getallen f32]
 
@@ -340,7 +340,7 @@ static func pak_lijnen(sleep: Sleep, krachten: Array) -> PackedByteArray:
 ## De lijnen vanaf o tot het eind van het bericht.
 static func _lees_lijnen(b: PackedByteArray, o: int) -> Array:
 	var uit := []
-	for k in range(o + 1, b.size(), LIJN_BYTES):
+	for k in range(o + 1, o + 1 + b.decode_u8(o) * LIJN_BYTES, LIJN_BYTES):
 		uit.append({"id": b.decode_s32(k), "lang": b.decode_u16(k + 4) / 100.0,
 			"f": Vector3(b.decode_s16(k + 6), b.decode_s16(k + 8), b.decode_s16(k + 10))})
 	return uit
@@ -479,6 +479,24 @@ static func zet_baldur(p: BaldurPhysics, s: Dictionary) -> void:
 	p.zet_drukken(baldur_druk(s))
 
 
+## {soort: stand met stuurman en lijnen}, of null als het bericht niet klopt.
+static func _lees_motorboten(b: PackedByteArray, o: int) -> Variant:
+	var uit := {}
+	var n := b.decode_u8(o)
+	o += 1
+	for i in n:
+		var sl := o + 5 + BALDUR_BYTES
+		if b.size() <= sl or b.decode_u8(o) >= Bijboot.SOORTEN.size() or b.size() < sl + 1 + b.decode_u8(sl) * LIJN_BYTES:
+			return null
+		var s := lees_baldur(b, o + 5)
+		if s.is_empty():
+			return null
+		s.merge({"stuurman": b.decode_s32(o + 1), "resets": 0, "lijnen": _lees_lijnen(b, sl)})
+		uit[Bijboot.SOORTEN[b.decode_u8(o)]] = s
+		o = sl + 1 + b.decode_u8(sl) * LIJN_BYTES
+	return uit if o == b.size() else null
+
+
 ## Per loper in een LOS: id, houding, schip, plek, richting en snelheid.
 static func pak_los_loper(id: int, l: Dictionary) -> PackedByteArray:
 	var b := PackedByteArray()
@@ -490,7 +508,7 @@ static func pak_los_loper(id: int, l: Dictionary) -> PackedByteArray:
 	return b
 
 
-## [soort u8][tik u32][n][RIB's][n][lopers][wie heeft de kar s32][kar los u8][a d hoek f32][stuurman s32][Avontuur][stuurman s32][Baldur][de sleep erachter]
+## [soort u8][tik u32][n][RIB's][n][lopers][wie heeft de kar s32][kar los u8][a d hoek f32][stuurman s32][Avontuur][n][motorboten: soort u8, stuurman s32, stand, de sleep erachter]
 static func lees_los(b: PackedByteArray) -> Dictionary:
 	if b.size() < 6:
 		return {}
@@ -505,8 +523,11 @@ static func lees_los(b: PackedByteArray) -> Dictionary:
 		o += RIB_BYTES
 	n = b.decode_u8(o)
 	o += 1
-	var sl := o + n * LOPER_BYTES + 21 + AVONTUUR_BYTES + 4 + BALDUR_BYTES
-	if b.size() <= sl or b.size() != sl + 1 + b.decode_u8(sl) * LIJN_BYTES:
+	var mb := o + n * LOPER_BYTES + 21 + AVONTUUR_BYTES
+	if b.size() <= mb:
+		return {}
+	uit["motorboten"] = _lees_motorboten(b, mb)
+	if uit["motorboten"] == null:
 		return {}
 	for i in n:
 		var l := {"houding": HOUDINGEN[mini(b.decode_u8(o + 4), HOUDINGEN.size() - 1)], "resets": b.decode_u8(o + 5), "schip": b.decode_u8(o + 5)}
@@ -517,8 +538,6 @@ static func lees_los(b: PackedByteArray) -> Dictionary:
 	_getallen(b, o + 5, ["a", "d", "hoek"], uit["kar"])
 	uit["avontuur"] = lees_avontuur(b, o + 21)
 	uit["avontuur"].merge({"stuurman": b.decode_s32(o + 17), "resets": 0})
-	uit["baldur"] = lees_baldur(b, o + 25 + AVONTUUR_BYTES)
-	uit["baldur"].merge({"stuurman": b.decode_s32(o + 21 + AVONTUUR_BYTES), "resets": 0, "lijnen": _lees_lijnen(b, sl)})
 	return uit
 
 

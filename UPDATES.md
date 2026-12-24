@@ -19,7 +19,7 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Zwaard maakt aan een lijn bijna niets uit (gemeten 2026-12-24, natuurkunde niet aangepast):** volgens Victor ligt een boot met één lijn aan de neus rustiger met het zwaard op, en zwabbert hij met het zwaard neer. In het spel zwabbert hij met grootzeil en fok bij 4 Bft gemiddeld 22-23 graden, met zwaard op of neer. Alleen met het grootzeil is het 5 graden. Waarschijnlijke oorzaak: de romp remt in het model opzij erg sterk en telt dubbel mee (`romp_lateraal` én `romp_dwarsstroming`), waardoor het zwaard er weinig aan toevoegt. In een proef met veel minder rompweerstand (`romp_lateraal` 0,3 m², `romp_dwarsstroming` uit) werd het 20 graden neer tegen 15 op. Aanpassen verandert ook het gewone varen; Victor koos op 2026-12-24 om de natuurkunde zo te laten.
-- **Laadfilm opnieuw maken (2026-12-24):** de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
+- **Laadfilm opnieuw maken (2026-12-24):** de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Ook de Thor heeft een nieuwe kleur en een ander dek, en in Harderhaven liggen twee nieuwe motorboten (die zijn in de film niet te zien). Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
 - **Harderhaven (2026-12-24):** het zeilnummer van Bootje Bruin (1635) is afgeleid en nog niet bevestigd (`ZEILSCHOOL` in `vloot.gd`). De waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
 - **Voor Casper: je oorzaakanalyse zit nu in de WSA-lessen (Victor, 2026-12-24).** Het Manoeuvre-Lab zelf staat niet meer in het menu, maar `RootCauseAnalyzer` bepaalt daar nu waarom een poging misging. Voeg je een oorzaak toe, zet dan ook de tekst in `data/leerlijn/oorzaken.json` (`makkelijk` voor WSA 1 en 2, `zeiler` voor WSA 3 en 4). Zonder tekst slaat de les hem over.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
@@ -29,7 +29,7 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 17 (neuslijn naar een paal). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 18 (Whaly en Animal). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do van Sasha (2026-12-20), realistische poppetjes: nog open zijn meer verschillende gezichten.** De poppetjes zijn sinds 2026-12-23 Joe. Lopen, rennen en stilstaan komen uit de opgenomen bewegingen van [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Sasha wilde daar eerst akkoord op geven; Victor vroeg er op 2026-12-23 zelf om. De Rocketbox-personen gebruiken we niet.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -55,6 +55,54 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-24 — Drie palen bij het eilandje voor Maasgroep 18 (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's, vervolg op de neuslijn van de zeilschool
+- **Wat is er veranderd:**
+  - Ten zuiden van het eilandje voor de haven staan nu de drie palen die er in het echt ook staan. De plek komt van de luchtfoto's van PDOK (2023 en 2026). Tussen het eilandje en de eerste paal zit 5,5 m, één vletlengte.
+  - Je kunt er met één lijn vanaf de neus aan vastmaken (toets 9 als de neus dicht bij een paal is) en dan je zeilen hijsen, net als op de zeilschool. Je botst ook tegen de palen.
+  - De waarschuwing dat je niet vrij ligt, noemt nu ook een andere paal en let iets eerder op de wal.
+- **Bestanden:** `scripts/world/maasgroep_site.gd` (`EILANDPALEN`, `losse_palen`), `scripts/world/harbour_details.gd`, `scripts/gameplay/paal_lijn.gd`, `tests/test_eilandpalen.gd` (nieuw), `tests/bouw.txt`
+- **Getest:** `test_eilandpalen`, `test_boxpalen`, `test_sail` 43/43, `test_paal_lijn`, `test_vloot`, `test_avontuur_varen`, `test_havens`, `test_wedstrijd`, `test_net_voet`, `test_schouw_haven` groen, en beelden bekeken. **Nog niet** met de hand gevaren.
+- **Let op:** bij samen zeilen moeten server en spel allebei deze versie hebben, anders botst de een wel en de ander niet tegen de palen. Het bericht zelf is niet veranderd.
+
+### 2026-12-24 — Whaly en Animal bij de zeilschool (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (kaart Harderhaven)
+- **Wat is er veranderd:**
+  - Twee nieuwe motorboten aan de steiger van de zeilschool, nagemaakt van Victors foto's: de oranje Whaly (Mercury 15 pk, 30 km/u) en de aluminium Animal (YE 90 86, Yamaha 25 pk, 60 km/u).
+  - Je vaart ze net als de Baldur, ook bij samen zeilen, en je kunt er vletten mee slepen. De Animal glijdt weg als je op volle snelheid een scherpe bocht maakt.
+  - Ze hebben een eigen hekgolf, schroefwater en een stuurman met zijn hand aan de helmstok.
+  - De code van de Baldur werkt nu voor alle drie. De Baldur zelf vaart precies als eerst.
+- **Gewijzigde / nieuwe bestanden:** nieuw `tools/build_bijboten.py`, `data/whaly.bin`, `data/animal.bin`, `scripts/core/bijboot.gd`, `scripts/physics/bijboot_physics.gd`, `scripts/render/bijboot_builder.gd`, `scripts/net/net_motorboot.gd`, shaders `kunststof`, `aluminium` en `whaly_logo`, `assets/terrein/boothuid.jpg`, `tests/test_bijboten.gd`; gewijzigd o.a. `baldur_physics.gd`, `baldur_mode.gd`, `main.gd`, `harderhaven_site.gd`, de watershaders, `data/kielzog.bin` en `scripts/net/`
+- **Getest:** headless `test_bijboten` en 32 bestaande tests van varen, golven, haven, schepen en samen zeilen groen. `test_tender` faalt op "achter de RIB ligt zijn eigen kielzog"; dat doet hij op `main` zonder deze wijziging ook (3 van de 3 keer). Nog niet met de hand gevaren en niet op een echte videokaart.
+- **Let op voor teamgenoten:** `NetProtocol.VERSIE` is nu 18, dus server en spel moeten allebei nieuw zijn. De bootmodellen komen uit `tools/build_bijboten.py`, bewerk de `.bin` niet met de hand. Maten van de Whaly horen bij het type 435 (afgeleid van de foto's); die van de Animal (5,0 x 1,55 m) zijn geschat. Dat hij 60 km/u haalt met 25 pk komt door een gunstig gekozen schroef.
+
+### 2026-12-24 — Geen dubbele poppetjes meer bij het wisselen van boot (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Bij samen zeilen bleef je poppetje op de steiger of in de lucht staan als je in de RIB, de Baldur, de Thor of de Avontuur stapte. Dat gebeurt niet meer.
+  - Ging je met F6 van het stuurwiel van de Thor, de Avontuur of de Baldur naar de RIB, dan bestuurde je er twee tegelijk. Nu laat je het schip los en ligt het weer in zijn box. De RIB ligt bij de plek waar je was.
+  - Nog een keer F6 zet je terug waar je was: op het dek van dat schip (bij de Baldur: op de kant ernaast), en niet meer zomaar in je vlet. Lag je vlet vast, dan blijft hij vast.
+  - Bij samen zeilen gaat het schip alleen terug als er niemand anders op loopt, het stuurt of erachter hangt.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/gameplay/overstap.gd`, `tests/test_bootwissel.gd`, `tests/test_net_bootwissel.gd`; gewijzigd `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `avontuur_lopen.gd`, `baldur_mode.gd`, `main.gd`, `net_wereld.gd`, `tests/bouw.txt`, `tests.yml`
+- **Getest:** headless, alleen en met een echte server: de twee nieuwe tests en de bestaande tests van de schepen, het lopen, de vloot en samen zeilen. `test_tender` is wisselvallig op "achter de RIB ligt zijn eigen kielzog", ook zonder deze wijziging. Nog niet met de hand gespeeld.
+- **Let op voor teamgenoten:** wissel je zelf van vervoermiddel in code, gebruik dan `Overstap.onthoud`, `verlaat` en `terug`. `NetProtocol.VERSIE` blijft gelijk; bij samen zeilen gaat het schip pas terug naar zijn box als ook de server deze versie draait.
+
+### 2026-12-24 — De Thor net zo mooi als de vletten (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Buiten de WP's* — uiterlijk van de motorboten
+- **Wat is er veranderd:**
+  - De romp van de Thor heeft precies hetzelfde rood als de lelievletten van Maasgroep 18 (was oranjerood).
+  - De stuurhut is beige, zoals in het 3D-model (was bijna wit).
+  - Het dek is antislip: matte verf met korrels, met langs de rand een gladde strook. De kuipvloer is grijs antislip, zoals in het model.
+  - De deur en de banken zijn van licht gelakt hout, zoals in het model. Het berghout heeft het hout van de doften.
+  - De sleper van Stella Maris krijgt hetzelfde dek en hout, in zijn eigen kleuren.
+- **Gewijzigde / nieuwe bestanden:** nieuw `shaders/antislip.gdshader`; gewijzigd `thor_builder.gd`, `boat_materials.gd` (materiaal `antislip`), `thor_data.gd`, `tools/build_thor.py`, `data/thor.bin`, `tests/test_thor.gd`
+- **Getest:** `test_thor` (met nieuwe controles op rood en antislip), `test_net_thor`, `test_sleep`, `test_deining`, `test_vlet_materialen`, `test_opstarten` en `test_sail` groen. Beelden bekeken naast een vlet en naast het 3D-model, en in de haven bij avondzon op kwaliteit Laag. **Niet** getest: snelheid op een echte videokaart.
+- **Let op voor teamgenoten:** vorm, gewicht en vaargedrag zijn niet veranderd. De laadfilm toont nog de oude Thor.
 
 ### 2026-12-24 — Gijpen recht voor de wind, en schoten die echt strak kunnen (Victor, met Claude)
 - **Door:** Victor (met Claude)

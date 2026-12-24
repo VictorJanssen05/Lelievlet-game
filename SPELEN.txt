@@ -33,6 +33,10 @@ Motorboot Baldur (naast het haventje)
   Q           neutraal
   9           je vlet aan de beting hangen of losgooien
 
+Motorboten Whaly en Animal (bij de zeilschool in Harderhaven)
+  Zelfde toetsen als de Baldur. Je stuurt met de helmstok van de motor.
+  Neem met de Animal gas terug voor een bocht: hij glijdt snel weg.
+
 Samen zeilen op dezelfde wifi
   Staat er een server in het clubhuis? Kies "Samen zeilen" en klik op het spel.
   Geen server? De begeleider kiest "Instellingen", "Scherm en hulp",
