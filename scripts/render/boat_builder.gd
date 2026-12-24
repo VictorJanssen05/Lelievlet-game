@@ -355,7 +355,7 @@ var _bak_kleur := ModelData.COL_SPARFIT
 var _romp_kleur := Color.TRANSPARENT
 var _binnen_kleur := Color.TRANSPARENT
 const ROERKOP := 0.374                # m boven de oorsprong van het roer: daar begint het hoedje
-var _onder_zwart := false             # opts "onder_zwart" (Bootjes van de zeilschool): romp zwart onder het berghout, zwaard zwart, hendel in de bootkleur
+var _onder_zwart := false             # opts "onder_zwart" (Bootjes van de zeilschool): romp zwart onder het berghout, zwaard zwart
 
 
 ## Materiaal voor paletkleur k van een boot in andere kleuren: romp, binnenkant en berghout; de rest blijft m.
@@ -421,17 +421,14 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 					_hanenkam = BoatMaterials.haal("casco_binnen").duplicate()
 					_hanenkam.resource_name = "Hanenkam"
 				item.material_override = _hanenkam
-			"HarpSluiting", "Zwaardhendel":
+			"HarpSluiting":
 				item.material_override = BoatMaterials.haal("beslag")
 			"ZwaardloperOnder", "ZwaardloperBoven":      # zwart op elke vlet, ook die van Maasgroep 18 (Victor, 2026-12-24)
 				item.material_override = BoatMaterials.haal("antifouling")
-			"Zwaardplaatje":
+			"Zwaardplaatje", "Zwaardhendel":      # in de kleur van het beslag, en die wisselt mee (restyle)
 				item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
 		if _romp_kleur.a > 0.0 and not key in ["HarpSluiting", "ZwaardloperOnder", "ZwaardloperBoven", "Zwaardhendel", "Zwaardplaatje"]:
 			item.material_override = BoatMaterials.in_kleur("casco_binnen", _binnen_kleur)
-		if _onder_zwart and key == "Zwaardhendel":      # als het plaatje: in de kleur van de boot, en die wisselt mee (restyle)
-			item.material_override = null
-			item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
 		mi.add_child(item)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi
