@@ -1,6 +1,6 @@
 extends "res://tests/test_sail.gd"
 ## Gijpen recht voor de wind en "superstrakke" schoten (Victor, 2026-12-24): helemaal aangehaald staat het grootzeil in het
-## midden en de fok bijna; aan de wind vaar je net wat losser harder. Schoot in en weer uit bij recht voor de wind = gijp.
+## midden. De fok komt tot de lijn naar zijn leioog en wordt daarna alleen platter. Aan de wind vaar je net wat losser harder. Schoot in en weer uit bij recht voor de wind = gijp.
 
 const DT := 1.0 / 60.0
 
@@ -21,7 +21,10 @@ func _initialize() -> void:
 
 	var super_ := _aan_de_wind(0.0, 0.0)
 	var losser := _aan_de_wind(0.08, 0.09)
-	_assert(super_["fok"] < 12.0 and losser["fok"] > 16.0, "fok helemaal strak staat verder naar binnen (%.0f tegen %.0f graden)" % [super_["fok"], losser["fok"]])
+	_assert(super_["fok"] > 18.0, "fok helemaal strak blijft bij de lijn naar zijn leioog (%.0f graden, losser %.0f)" % [super_["fok"], losser["fok"]])
+	var plat := _aan_de_wind(0.08, 0.0)
+	_assert(plat["bol"] < losser["bol"] * 0.75, "helemaal strak trekt de bolling uit de fok (%.0f%% tegen %.0f%%)" % [plat["bol"] * 100.0, losser["bol"] * 100.0])
+	_assert(plat["u"] < losser["u"] * 0.99, "met een platte fok vaart hij langzamer (%.2f tegen %.2f m/s)" % [plat["u"], losser["u"]])
 	_assert(losser["u"] > super_["u"] * 1.08, "aan de wind net wat losser is sneller (%.2f tegen %.2f m/s)" % [losser["u"], super_["u"]])
 
 	for wind: float in [3.5, 5.5, 8.0]:
@@ -51,11 +54,24 @@ func _aan_de_wind(groot: float, fok: float) -> Dictionary:
 	p.reset_state(0, 0, deg_to_rad(225.0 + 55.0))
 	p.u = 1.5
 	var u := 0.0
+	var bol := 0.0
 	for i in 60 * 40:
 		_stap(c, {"sheet": groot, "jib_sheet": fok, "jib_mode": "normal", "board": 1.0, "auto_hike": true}, 55.0)
 		if i >= 60 * 30:
 			u += p.u / 600.0
-	return {"u": u, "fok": absf(rad_to_deg(p.jib_cloth.jib_clew_angle))}
+			bol += _bolling(p.jib_cloth) / 600.0
+	return {"u": u, "fok": absf(rad_to_deg(p.jib_cloth.jib_clew_angle)), "bol": bol}
+
+
+## Grootste diepte van het doek onderin de fok, als deel van de koorde.
+func _bolling(fok: SailCloth) -> float:
+	var rij := fok.nu + 1
+	var a := fok.pos[rij]
+	var b := fok.pos[rij + fok.nu]
+	var diep := 0.0
+	for i in range(1, fok.nu):
+		diep = maxf(diep, (fok.pos[rij + i] - a).cross((b - a).normalized()).length())
+	return diep / a.distance_to(b)
 
 
 ## Schoot helemaal in en meteen weer uit, op een vaste koers. Staat de giek daarna aan de andere kant?

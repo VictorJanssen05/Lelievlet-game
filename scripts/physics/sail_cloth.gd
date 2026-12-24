@@ -74,7 +74,6 @@ var gaff_twist_vel: float = 0.0      # rad/s
 var jib_clew_angle: float = 0.25     # effective jib sheet angle (for compass/telemetry)
 var main_sheet_tension_N: float = 0.0
 var jib_sheet_tension_N: float = 0.0
-var loef_schoot := false        # de loefschoot trekt de fok verder naar binnen dan het leioog
 var jib_lead_pt: Vector3 = Vector3(0.563, 0.525, 0.881)
 ## Jib sheet lead (leioog) on the gunwale: base point (jib_lead 0.45, starboard) and the gunwale line
 ## [x, top y, outer z] it slides along (data/vlet_physics.json "tuig").
@@ -422,11 +421,16 @@ func step_cloth(
 			prev_pos[nv * stride + i] = head_p
 		# Jib lead car fore/aft (0=forward/full foot, 1=aft/flat foot)
 		var jib_foot_scale := lerpf(1.05, 0.99, jib_lead)
+		var plat := lerpf(FOK_PLAT, 1.0, clampf(sheet_norm / STRAK, 0.0, 1.0)) if jib_mode != "los" else 1.0
 		for j in range(nv + 1):
 			var vf := float(j) / float(nv)
-			var loc_s := lerpf(jib_foot_scale, 1.01, vf)
+			var loc_s := lerpf(jib_foot_scale, 1.01, vf) * plat
 			for i in range(nu):
 				rest_u[j * nu + i] = _base_u_len[j * nu + i] * loc_s
+				# De diagonalen moeten mee, anders houden die het doek bol.
+				if j < nv:
+					rest_d1[j * nu + i] = _base_d1_len[j * nu + i] * plat
+					rest_d2[j * nu + i] = _base_d2_len[j * nu + i] * plat
 
 	# ---- 2. Accumulate per-node VLM aerodynamic pressure + local luff flutter ----
 	var node_force := PackedVector3Array()
@@ -550,16 +554,6 @@ func step_cloth(
 	# sheet 0..1 gives the same jib angles as before (about 21 deg - the gunwale line - to 68 deg).
 	var rope_len := sheet_length(sheet_norm)
 	var jib_rope_taut := false
-	# Strakker dan STRAK: de bemanning haalt de loefschoot erbij, die de schoothoek naar binnen trekt. De lijschoot
-	# geeft net genoeg mee.
-	loef_schoot = is_jib and jib_mode == "normal" and sheet_norm < STRAK
-	var loef_pt := lead_punt(jib_lead, -jib_lead_side)
-	var loef_len := 0.0
-	if loef_schoot:
-		var hoek := deg_to_rad(lerpf(FOK_STRAK_GR, FOK_GEWOON_GR, sheet_norm / STRAK))
-		var doel := jib_tack + (jib_clew_ref - jib_tack).rotated(jib_tack.direction_to(jib_head), hoek * jib_lead_side)
-		loef_len = doel.distance_to(loef_pt)
-		rope_len = maxf(rope_len, doel.distance_to(lead_pt))
 
 	# Randen op een rij: horizontaal, verticaal, dan de twee diagonalen per vak (_leg_randen).
 	# Tension-only: cloth resists stretching (d > rest_len), allows slack/buckling (d < rest_len)!
@@ -604,12 +598,6 @@ func step_cloth(
 				if d > rope_len and d > 1e-5:
 					pos[clew_idx] = lead_pt + to_c * (rope_len / d)
 					jib_rope_taut = true
-				if loef_schoot:
-					to_c = pos[clew_idx] - loef_pt
-					d = to_c.length()
-					if d > loef_len:
-						pos[clew_idx] = loef_pt + to_c * (loef_len / d)
-						jib_rope_taut = true
 			# Keep jib clew above deck & behind forestay
 			pos[clew_idx].y = maxf(pos[clew_idx].y, 0.72)
 
@@ -644,11 +632,11 @@ func step_cloth(
 
 
 ## Onder deze stand is een schoot "superstrak": strakker dan je aan de wind wilt varen (Victor, 2026-12-24). Het laatste
-## stukje haalt het grootzeil tot in het midden en de fok tot vlak naast de mast. Vanaf STRAK staat alles zoals het altijd stond.
+## stukje haalt het grootzeil tot in het midden. De fok komt niet verder dan de lijn naar zijn leioog: daar trekt het laatste
+## stukje alleen de bolling uit het doek. Vanaf STRAK staat alles zoals het altijd stond.
 const STRAK := 0.12
 const GIEK_STRAK_GR := 1.0      # niet precies 0, dan houdt de giek een kant
-const FOK_STRAK_GR := 8.0       # verder kan niet: het onderlijk komt dan tegen de mast
-const FOK_GEWOON_GR := 26.0     # waar de lijschoot alleen de schoothoek houdt
+const FOK_PLAT := 0.92          # helemaal strak: zo veel korter staat het doek tussen voorlijk en schoothoek, de bolling is eruit
 
 
 ## Hoe ver (graden) de giek uit het midden kan bij deze stand van de grootschoot.
