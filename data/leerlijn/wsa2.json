@@ -1,0 +1,1258 @@
+{
+	"niveau": 2,
+	"naam": "WSA 2",
+	"ondertitel": "Zelf varen",
+	"kort": "Jij stuurt en doet het grootzeil. De computer doet de fok.",
+	"wind": 4.5,
+	"tips": 2,
+	"hulp": {
+		"zeilen": "fok",
+		"koers": true,
+		"wending": false,
+		"loskomen": true,
+		"roer": 0.6
+	},
+	"lessen": [
+		{
+			"id": "W2-01",
+			"titel": "Sturen en schoot samen",
+			"icoon": "schoot",
+			"kort": "Bij elke bocht hoort een andere schoot.",
+			"uitleg": [
+				{
+					"tekst": "Draai je naar de wind toe? Trek de schoot aan ({schoot_aan}).",
+					"tekening": {
+						"pad": [
+							[
+								-8,
+								-3
+							],
+							[
+								-3,
+								-3
+							],
+							[
+								1,
+								0
+							],
+							[
+								5,
+								5
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Draai je van de wind af? Laat de schoot los ({schoot_los}).",
+					"tekening": {
+						"pad": [
+							[
+								-6,
+								2
+							],
+							[
+								-1,
+								5
+							],
+							[
+								2,
+								3
+							],
+							[
+								5,
+								-4
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Schoot los tot het zeil vooraan klappert. Dan aantrekken tot het stopt. Zo staat hij goed.",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-4
+							],
+							[
+								7,
+								4
+							]
+						],
+						"schoot": "los"
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-50,
+					-25
+				],
+				"koers": 60,
+				"vaart": 1.2
+			},
+			"opdrachten": [
+				{
+					"soort": "koers",
+					"tekst": "Aan de wind: schoot strak ({schoot_aan})",
+					"van": 42,
+					"tot": 72,
+					"sec": 8
+				},
+				{
+					"soort": "koers",
+					"tekst": "Val af naar ruime wind en laat de schoot los ({schoot_los})",
+					"van": 112,
+					"tot": 150,
+					"sec": 8
+				},
+				{
+					"soort": "koers",
+					"tekst": "Loef op tot aan de wind en trek de schoot aan ({schoot_aan})",
+					"van": 42,
+					"tot": 72,
+					"sec": 8
+				}
+			]
+		},
+		{
+			"id": "W2-02",
+			"titel": "Windvlagen",
+			"icoon": "wind",
+			"kort": "Blijf recht in een vlaag.",
+			"wind": 6.2,
+			"vlagen": true,
+			"uitleg": [
+				{
+					"tekst": "Een vlaag is even meer wind. Je ziet hem als een donkere plek op het water.",
+					"tekening": {
+						"pad": [
+							[
+								-8,
+								-4
+							],
+							[
+								7,
+								4
+							]
+						],
+						"vlaag": [
+							4,
+							4
+						]
+					}
+				},
+				{
+					"tekst": "Gaat de boot scheef? Laat de schoot meteen wat los ({schoot_los}).",
+					"tekening": {
+						"pad": [
+							[
+								-5,
+								-3
+							],
+							[
+								5,
+								3
+							]
+						],
+						"schoot": "los"
+					}
+				},
+				{
+					"tekst": "Is de vlaag weg? Trek de schoot weer aan ({schoot_aan}).",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-4
+							],
+							[
+								7,
+								4
+							]
+						]
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-70,
+					-20
+				],
+				"koers": 62,
+				"vaart": 1.3
+			},
+			"opdrachten": [
+				{
+					"soort": "vlaag",
+					"tekst": "Blijf varen. Laat in een vlaag de schoot even los ({schoot_los})",
+					"sec": 40,
+					"max_helling": 20
+				}
+			]
+		},
+		{
+			"id": "W2-03",
+			"titel": "Overstag met vaart",
+			"icoon": "bocht",
+			"kort": "Draai zonder stil te vallen.",
+			"uitleg": [
+				{
+					"tekst": "Vanaf nu maak je de draai zelf af. Blijf sturen tot de zeilen vol staan.",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-5
+							],
+							[
+								-1,
+								0
+							],
+							[
+								0,
+								2
+							],
+							[
+								-1,
+								4
+							],
+							[
+								-6,
+								8
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Trek niet te hard aan het roer. Veel roer is ook remmen.",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-5
+							],
+							[
+								-1,
+								0
+							],
+							[
+								0,
+								2
+							],
+							[
+								-1,
+								4
+							],
+							[
+								-6,
+								8
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Stuur weer recht zodra je schuin op de wind vaart.",
+					"tekening": {
+						"pad": [
+							[
+								0,
+								2
+							],
+							[
+								-1,
+								4
+							],
+							[
+								-6,
+								8
+							]
+						]
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-25,
+					-50
+				],
+				"koers": 56,
+				"vaart": 1.4
+			},
+			"opdrachten": [
+				{
+					"soort": "overstag",
+					"tekst": "Ga overstag en houd vaart",
+					"keer": 1
+				},
+				{
+					"soort": "overstag",
+					"tekst": "En terug, weer met vaart",
+					"keer": 1
+				},
+				{
+					"soort": "overstag",
+					"tekst": "Nog een keer",
+					"keer": 1
+				}
+			]
+		},
+		{
+			"id": "W2-04",
+			"titel": "De draaigijp",
+			"icoon": "gijp",
+			"kort": "Van ruime wind naar ruime wind.",
+			"uitleg": [
+				{
+					"tekst": "Trek eerst de schoot helemaal aan ({schoot_aan}). Dan slaat het zeil niet hard over.",
+					"tekening": {
+						"pad": [
+							[
+								-6,
+								7
+							],
+							[
+								-1,
+								2
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Draai rustig met de achterkant door de wind.",
+					"tekening": {
+						"pad": [
+							[
+								-6,
+								7
+							],
+							[
+								-1,
+								2
+							],
+							[
+								0,
+								-1
+							],
+							[
+								-1,
+								-4
+							],
+							[
+								-6,
+								-8
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Is het zeil over? Laat de schoot meteen weer los ({schoot_los}).",
+					"tekening": {
+						"pad": [
+							[
+								0,
+								-1
+							],
+							[
+								-1,
+								-4
+							],
+							[
+								-6,
+								-8
+							]
+						]
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-30,
+					45
+				],
+				"koers": 125,
+				"vaart": 1.3
+			},
+			"opdrachten": [
+				{
+					"soort": "gijp",
+					"tekst": "Trek de schoot aan ({schoot_aan}), draai door de wind, en laat weer los ({schoot_los})",
+					"keer": 1
+				},
+				{
+					"soort": "gijp",
+					"tekst": "En nu terug",
+					"keer": 1
+				}
+			]
+		},
+		{
+			"id": "W2-05",
+			"titel": "Zelf opkruisen",
+			"icoon": "zigzag",
+			"kort": "Zonder hulp naar de boei in de wind.",
+			"uitleg": [
+				{
+					"tekst": "Kies zelf wanneer je overstag gaat.",
+					"tekening": {
+						"pad": [
+							[
+								0,
+								-8
+							],
+							[
+								5,
+								-4
+							],
+							[
+								-4,
+								1
+							],
+							[
+								2,
+								6
+							]
+						],
+						"boei": [
+							2.5,
+							7
+						]
+					}
+				},
+				{
+					"tekst": "Vaar niet te dicht bij de wind. Dan verlies je vaart.",
+					"tekening": {
+						"koersen": true
+					}
+				},
+				{
+					"tekst": "Ligt de boei dwars naast je, of iets erachter? Ga dan overstag.",
+					"tekening": {
+						"pad": [
+							[
+								-5,
+								-6
+							],
+							[
+								4,
+								1
+							],
+							[
+								2.5,
+								3
+							],
+							[
+								-3,
+								7
+							]
+						],
+						"boei": [
+							-3.6,
+							7.6
+						]
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-20,
+					-60
+				],
+				"koers": 56,
+				"vaart": 1.3
+			},
+			"opdrachten": [
+				{
+					"soort": "vaar",
+					"tekst": "Kruis op naar de boei",
+					"naar": [
+						5,
+						30
+					],
+					"straal": 8,
+					"tijd": 200
+				}
+			]
+		},
+		{
+			"id": "W2-06",
+			"titel": "Stilliggen",
+			"icoon": "stop",
+			"kort": "Parkeren op het water.",
+			"hulp": {
+				"zeilen": "samen"
+			},
+			"uitleg": [
+				{
+					"tekst": "Wil je stoppen? Stuur naar de wind toe, tot aan de wind.",
+					"tekening": {
+						"pad": [
+							[
+								-8,
+								-3
+							],
+							[
+								-3,
+								-3
+							],
+							[
+								0,
+								-1
+							],
+							[
+								1,
+								1
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Laat dan alle zeilen los ({schoot_los}). De boot remt en blijft rustig liggen.",
+					"tekening": {
+						"pad": [
+							[
+								-1,
+								0
+							],
+							[
+								1,
+								1
+							]
+						],
+						"schoot": "los"
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-45,
+					-15
+				],
+				"koers": 85,
+				"vaart": 1.2
+			},
+			"opdrachten": [
+				{
+					"soort": "vaar",
+					"tekst": "Vaar naar de boei",
+					"naar": [
+						-8,
+						-14
+					],
+					"straal": 9
+				},
+				{
+					"soort": "stop",
+					"tekst": "Stuur naar de wind toe, zeilen los ({schoot_los}), en blijf 5 tellen stil",
+					"sec": 5,
+					"naar": [
+						-8,
+						-14
+					],
+					"straal": 22
+				}
+			]
+		},
+		{
+			"id": "W2-07",
+			"titel": "Deinzen",
+			"icoon": "terug",
+			"kort": "Achteruit zeilen.",
+			"hulp": {
+				"zeilen": "samen",
+				"koers": false
+			},
+			"uitleg": [
+				{
+					"tekst": "Draai de punt recht in de wind en laat de zeilen los ({schoot_los}).",
+					"tekening": {
+						"pad": [
+							[
+								-5,
+								-5
+							],
+							[
+								-1,
+								0
+							],
+							[
+								0,
+								4
+							]
+						],
+						"schoot": "los"
+					}
+				},
+				{
+					"tekst": "Je ligt stil. Daarna drijf je achteruit. Dat heet deinzen.",
+					"tekening": {
+						"pad": [
+							[
+								0,
+								4
+							],
+							[
+								0,
+								-4
+							]
+						],
+						"achteruit": true,
+						"schoot": "los"
+					}
+				},
+				{
+					"tekst": "Let op: achteruit werkt het roer andersom.",
+					"tekening": {
+						"pad": [
+							[
+								0,
+								4
+							],
+							[
+								0,
+								-4
+							]
+						],
+						"achteruit": true,
+						"schoot": "los"
+					}
+				}
+			],
+			"start": {
+				"op": [
+					0,
+					-30
+				],
+				"koers": 50,
+				"vaart": 1.3
+			},
+			"opdrachten": [
+				{
+					"soort": "deins",
+					"tekst": "Stuur in de wind, wacht tot je stilligt en drijf 2 bootlengtes achteruit",
+					"lengtes": 2
+				}
+			]
+		},
+		{
+			"id": "W2-08",
+			"titel": "Langzaam aanleggen",
+			"icoon": "steiger",
+			"kort": "Vaart regelen met de schoot.",
+			"hulp": {
+				"zeilen": "samen"
+			},
+			"uitleg": [
+				{
+					"tekst": "Oefen eerst langzaam varen. Doe kleine beetjes schoot.",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-5
+							],
+							[
+								2,
+								1.5
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Kom schuin aan de wind naar de steiger.",
+					"tekening": {
+						"steiger": [
+							0,
+							6
+						],
+						"pad": [
+							[
+								-8,
+								-6
+							],
+							[
+								-1,
+								2.5
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Te hard? Los ({schoot_los}). Te zacht? Beetje aan ({schoot_aan}).",
+					"tekening": {
+						"steiger": [
+							0,
+							6
+						],
+						"pad": [
+							[
+								-3,
+								0
+							],
+							[
+								-1,
+								2.5
+							]
+						],
+						"schoot": "los"
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-55,
+					-46
+				],
+				"koers": 56,
+				"vaart": 1.3
+			},
+			"opdrachten": [
+				{
+					"soort": "tempo",
+					"tekst": "Vaar langzaam: schoot beetje aan, beetje los",
+					"van": 0.45,
+					"tot": 1.15,
+					"sec": 8
+				},
+				{
+					"soort": "aanleg",
+					"tekst": "Leg aan bij de oranje streep",
+					"wal": "hoger",
+					"bij": [
+						0,
+						0
+					],
+					"zacht": 0.55
+				}
+			]
+		},
+		{
+			"id": "W2-09",
+			"titel": "Zelf wegvaren",
+			"icoon": "verder",
+			"kort": "De fok bak zetten.",
+			"hulp": {
+				"zeilen": "samen",
+				"fok_zelf": true,
+				"loskomen": false
+			},
+			"uitleg": [
+				{
+					"tekst": "Kies eerst een kant. Kijk of daar niemand vaart.",
+					"tekening": {
+						"steiger": [
+							0,
+							6
+						],
+						"pad": [
+							[
+								0,
+								2
+							],
+							[
+								-3,
+								0
+							],
+							[
+								-8,
+								-2
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Staat de fok bak, dan duwt de wind de punt opzij. Druk op {fok_over}.",
+					"tekening": {
+						"steiger": [
+							0,
+							6
+						],
+						"pad": [
+							[
+								0,
+								2
+							],
+							[
+								-2,
+								1
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Wijst de punt weg? Fok weer goed met {fok_over} en schoot aan ({schoot_aan}).",
+					"tekening": {
+						"steiger": [
+							0,
+							6
+						],
+						"pad": [
+							[
+								-2,
+								1
+							],
+							[
+								-8,
+								-2
+							]
+						]
+					}
+				}
+			],
+			"start": {
+				"op": [
+					0,
+					-3.6
+				],
+				"koers": -18,
+				"vaart": -0.5
+			},
+			"opdrachten": [
+				{
+					"soort": "afvaart",
+					"tekst": "Draai de punt weg van de steiger en vaar weg",
+					"weg": 32
+				}
+			],
+			"steigers": [
+				{
+					"wal": "hoger",
+					"bij": [
+						0,
+						0
+					]
+				}
+			]
+		},
+		{
+			"id": "W2-10",
+			"titel": "Zeilen strijken en hijsen",
+			"icoon": "zeilboot",
+			"kort": "Zeilen omlaag en weer omhoog.",
+			"hulp": {
+				"zeilen": "samen"
+			},
+			"uitleg": [
+				{
+					"tekst": "Strijken is een zeil omlaag halen. Hijsen is een zeil omhoog trekken.",
+					"tekening": {
+						"pad": [
+							[
+								-3,
+								-1.6
+							],
+							[
+								0,
+								0
+							]
+						],
+						"schoot": "los"
+					}
+				},
+				{
+					"tekst": "Dat doe je stilliggend, met de punt naar de wind. Dan staat er geen druk op het zeil.",
+					"tekening": {
+						"pad": [
+							[
+								-3,
+								-2
+							],
+							[
+								0,
+								2
+							]
+						],
+						"schoot": "los"
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-20,
+					-20
+				],
+				"koers": 70,
+				"vaart": 1.0
+			},
+			"opdrachten": [
+				{
+					"soort": "stop",
+					"tekst": "Stuur naar de wind toe, zeilen los ({schoot_los}), tot je stilligt",
+					"sec": 2
+				},
+				{
+					"soort": "strijk",
+					"tekst": "Strijk het grootzeil ({groot_strijk})",
+					"zeil": "groot"
+				},
+				{
+					"soort": "hijs",
+					"tekst": "Hijs het grootzeil weer ({groot_strijk})",
+					"zeil": "groot"
+				}
+			]
+		},
+		{
+			"id": "W2-11",
+			"titel": "Woorden en krachten",
+			"icoon": "kompas",
+			"kort": "Loef, lij, bakboord en zwaard.",
+			"uitleg": [
+				{
+					"tekst": "Links in de boot heet bakboord. Rechts heet stuurboord. Je kijkt dan naar voren.",
+					"tekening": {
+						"pad": [
+							[
+								0,
+								-7
+							],
+							[
+								0,
+								-3
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Loef is de kant waar de wind vandaan komt. Lij is de andere kant.",
+					"tekening": {
+						"pad": [
+							[
+								-8,
+								0
+							],
+							[
+								8,
+								0
+							]
+						]
+					}
+				},
+				{
+					"tekst": "De wind duwt je ook opzij. Het zwaard onder de boot houdt dat tegen.",
+					"tekening": {
+						"onderdeel": "zwaard"
+					}
+				}
+			],
+			"vragen": [
+				{
+					"vraag": "Hoe heet links in de boot?",
+					"opties": [
+						"Bakboord",
+						"Stuurboord",
+						"Lij"
+					],
+					"juist": 0,
+					"uitleg": "Bakboord is links, stuurboord is rechts."
+				},
+				{
+					"vraag": "Welke kant is loef?",
+					"opties": [
+						"Waar de wind vandaan komt",
+						"Waar de wind heen gaat",
+						"Altijd links"
+					],
+					"juist": 0,
+					"uitleg": "Loef is de windkant. Lij is de kant waar de wind heen gaat."
+				},
+				{
+					"vraag": "De wind waait van de steiger af. Hoe heet die kant?",
+					"opties": [
+						"Lagerwal",
+						"Hogerwal",
+						"Langswal"
+					],
+					"juist": 1,
+					"uitleg": "Bij hogerwal waait de wind van de wal af. Dat is de makkelijkste plek om aan te leggen.",
+					"tekening": {
+						"steiger": [
+							0,
+							6
+						],
+						"pad": [
+							[
+								-8,
+								-6
+							],
+							[
+								-1,
+								2.5
+							]
+						]
+					}
+				},
+				{
+					"vraag": "De wind waait langs de steiger. Hoe heet die kant?",
+					"opties": [
+						"Langswal",
+						"Hogerwal",
+						"Lagerwal"
+					],
+					"juist": 0,
+					"uitleg": "De wind waait erlangs, dus het heet langswal."
+				},
+				{
+					"vraag": "Wat doet het zwaard?",
+					"opties": [
+						"Het houdt de boot tegen opzij gaan",
+						"Het maakt de boot sneller",
+						"Het stuurt de boot"
+					],
+					"juist": 0,
+					"uitleg": "Zonder zwaard waait de boot opzij weg. Dat heet verlijeren.",
+					"tekening": {
+						"onderdeel": "zwaard"
+					}
+				}
+			]
+		},
+		{
+			"id": "W2-12",
+			"titel": "Voorrang",
+			"icoon": "voorrang",
+			"kort": "Wie gaat er voor?",
+			"uitleg": [
+				{
+					"tekst": "Op het water gelden regels. Zo weet je wie moet uitwijken.",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-4
+							],
+							[
+								0,
+								0
+							]
+						],
+						"pad2": [
+							[
+								7,
+								-4
+							],
+							[
+								0,
+								0
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Zeil over bakboord? Dan heb je voorrang op zeil over stuurboord.",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-4
+							],
+							[
+								0,
+								0
+							]
+						],
+						"pad2": [
+							[
+								7,
+								-4
+							],
+							[
+								0,
+								0
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Kijk altijd om je heen. Botsen mag nooit, ook niet als jij voorrang hebt.",
+					"tekening": {
+						"pad": [
+							[
+								-7,
+								-4
+							],
+							[
+								0,
+								0
+							]
+						],
+						"pad2": [
+							[
+								7,
+								-4
+							],
+							[
+								0,
+								0
+							]
+						]
+					}
+				}
+			],
+			"vragen": [
+				{
+					"vraag": "Twee zeilboten komen op elkaar af. Bij de ene staat het zeil over stuurboord, bij de andere over bakboord. Wie wijkt?",
+					"opties": [
+						"Zeil over stuurboord",
+						"Zeil over bakboord",
+						"De grootste boot"
+					],
+					"juist": 0,
+					"uitleg": "Zeil over stuurboord wijkt voor zeil over bakboord."
+				},
+				{
+					"vraag": "Beide boten hebben het zeil aan dezelfde kant. Wie wijkt?",
+					"opties": [
+						"De boot aan de loefkant",
+						"De boot aan de lijkant",
+						"De snelste boot"
+					],
+					"juist": 0,
+					"uitleg": "Loef wijkt voor lij. Loef is de kant waar de wind vandaan komt."
+				},
+				{
+					"vraag": "Een kleine motorboot, een roeiboot en een zeilboot komen elkaar tegen. Wie gaat voor?",
+					"opties": [
+						"De motorboot",
+						"De roeiboot",
+						"De zeilboot"
+					],
+					"juist": 2,
+					"uitleg": "Motor wijkt voor spierkracht, en spierkracht wijkt voor zeil."
+				},
+				{
+					"vraag": "Je hebt voorrang, maar de ander wijkt niet. Wat doe je?",
+					"opties": [
+						"Gewoon doorvaren",
+						"Zelf uitwijken",
+						"Hard roepen en niets doen"
+					],
+					"juist": 1,
+					"uitleg": "Goed zeemanschap: je voorkomt altijd een botsing."
+				},
+				{
+					"vraag": "Waarom draag je een zwemvest?",
+					"opties": [
+						"Omdat het stoer staat",
+						"Omdat je dan blijft drijven",
+						"Tegen de wind"
+					],
+					"juist": 1,
+					"uitleg": "Val je in het water, dan houdt je zwemvest je boven."
+				}
+			]
+		},
+		{
+			"id": "W2-EX",
+			"titel": "Examen WSA 2",
+			"icoon": "beker",
+			"kort": "Zelf varen, zonder hulp bij de draai.",
+			"uitleg": [
+				{
+					"tekst": "Je vaart alles achter elkaar. Bij het draaien helpt de computer niet meer.",
+					"tekening": {
+						"pad": [
+							[
+								-8,
+								-6
+							],
+							[
+								-3,
+								-6
+							],
+							[
+								1,
+								-3
+							],
+							[
+								-3,
+								1
+							],
+							[
+								2,
+								5
+							]
+						]
+					}
+				},
+				{
+					"tekst": "Neem de tijd. Netjes is belangrijker dan snel.",
+					"tekening": {
+						"steiger": [
+							0,
+							6
+						],
+						"pad": [
+							[
+								-8,
+								-6
+							],
+							[
+								-1,
+								2.5
+							]
+						]
+					}
+				}
+			],
+			"start": {
+				"op": [
+					-65,
+					-35
+				],
+				"koers": 90,
+				"vaart": 1.2
+			},
+			"opdrachten": [
+				{
+					"soort": "vaar",
+					"tekst": "Vaar halve wind naar de boei",
+					"naar": [
+						-25,
+						-36
+					],
+					"straal": 8
+				},
+				{
+					"soort": "vaar",
+					"tekst": "Kruis op naar de boei",
+					"naar": [
+						-10,
+						25
+					],
+					"straal": 9
+				},
+				{
+					"soort": "gijp",
+					"tekst": "Val af en maak een nette gijp",
+					"keer": 1
+				},
+				{
+					"soort": "vaar",
+					"tekst": "Vaar naar de boei beneden",
+					"naar": [
+						-20,
+						-32
+					],
+					"straal": 9
+				},
+				{
+					"soort": "stop",
+					"tekst": "Stuur naar de wind en lig 4 tellen stil",
+					"sec": 4
+				},
+				{
+					"soort": "aanleg",
+					"tekst": "Leg aan bij de steiger",
+					"wal": "hoger",
+					"bij": [
+						30,
+						5
+					],
+					"zacht": 0.55
+				}
+			],
+			"eis": 2.0,
+			"examen": true
+		}
+	]
+}

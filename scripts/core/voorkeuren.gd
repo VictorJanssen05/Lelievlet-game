@@ -27,6 +27,8 @@ const LIJST := {
 	"snelheid": {"groep": "scherm", "naam": "Snelheid in", "uitleg": "", "soort": "keuze", "opties": [[0, "Knopen"], [1, "km/u"]], "vast": 0},
 	"tekst": {"groep": "scherm", "naam": "Grootte van tekst en knoppen", "uitleg": "Geldt voor het menu en tijdens het varen.",
 		"soort": "keuze", "opties": [[1.0, "Normaal"], [1.1, "Groot"], [1.2, "Extra groot"]], "vast": 1.0},
+	"lessen_open": {"groep": "scherm", "naam": "Alle WSA-lessen open", "uitleg": "Voor begeleiders: je hoeft niet eerst de lessen en het examen ervoor te halen.",
+		"soort": "aanuit", "vast": false},
 	"ontwikkel": {"groep": "scherm", "naam": "Ontwikkelmodus", "uitleg": "Tijdens het zeilen staan alle trimschuiven, knoppen en schuiven voor roer en schoten vast in beeld.",
 		"soort": "aanuit", "vast": false},
 	"rib_turbo": {"groep": "scherm", "naam": "Turbo voor de RIB (100 pk)", "uitleg": "Ongeveer 130 km/u. Werkt alleen als je in je eentje vaart. F6 zet je in de RIB.",

@@ -104,8 +104,12 @@ func _ready() -> void:
 	set_process(true)
 	set_process_unhandled_input(true)
 	_first_button.grab_focus.call_deferred()
+	var lessen := GameState.open_lessen
+	GameState.open_lessen = 0
 	if NetClient.melding != "":
 		open_samen()
+	elif lessen > 0:
+		_open_wsa(lessen)
 	elif _vaart != null and not (SpelerProfiel.heeft_vlet() and SpelerProfiel.naam_goed()):
 		open_mijn_vlet()      # eerste keer: neem je eigen vlet in ontvangst
 
@@ -414,37 +418,59 @@ func _voor_vrij() -> void:
 	_voor_vertrek("Vrij zeilen", "zeilboot", MenuStijl.ZEILEN, "", func() -> void: GameState.start(GameState.Mode.VRIJ_VAREN), _show_home)
 
 
-## Leren: eerst een onderwerp, dan een les. Zo is geen lijst langer dan het scherm.
+## Leren: de diplomalijn. Je begint bij WSA 1; met het diploma gaat de volgende open.
 func _open_leren() -> void:
-	_clear_sub("Leren", "boek")
-	var eerste := _knop("De boot", "zeilboot", MenuStijl.LEREN, func() -> void: GameState.open_boat_parts())
-	for g: Array in MenuCatalog.LES_KNOPPEN:
-		var lessen := MenuCatalog.lessen(g[0])
-		if lessen.size() == 1:
-			_knop(g[1], g[2], MenuStijl.LEREN, _start_les.bind(lessen[0])).zet_rechts("", 0, _gehaald(lessen[0]))
-		elif lessen.size() > 1:
-			var af := lessen.filter(_gehaald).size()
-			_knop(g[1], g[2], MenuStijl.LEREN, _open_lessen.bind(g)).zet_rechts("%d / %d" % [af, lessen.size()], 0, af == lessen.size())
+	_clear_sub("Zeilen leren", "boek")
+	var eerste: Button = null
+	var bezig := Leerlijn.bezig_met()
+	for n in range(1, Leerlijn.NIVEAUS + 1):
+		var open := Leerlijn.niveau_open(n)
+		var b := _knop(Leerlijn.diploma_naam(n), "beker" if open else "slot", MenuStijl.LEREN if open else MenuStijl.RUSTIG, _open_wsa.bind(n))
+		b.zet_rechts("%d / %d" % [Leerlijn.aantal_gehaald(n), Leerlijn.oefeningen(n).size()] if open else "", 0, Leerlijn.heeft_diploma(n))
+		b.disabled = not open
+		b.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
+		_sub_list.add_child(MenuStijl.tekst(str(Leerlijn.niveau(n)["kort"]) if open else "Haal eerst %s." % Leerlijn.diploma_naam(n - 1), 15, MenuStijl.DIM))
+		if n == bezig:
+			eerste = b
+	_knop("De boot van dichtbij", "zeilboot", MenuStijl.RUSTIG, func() -> void: GameState.open_boat_parts())
 	_show_sub(eerste)
 
 
-func _open_lessen(groep: Array) -> void:
-	_clear_sub(groep[1], groep[2], _open_leren)
+## De lessen van één niveau, met het examen onderaan. De les waar je gebleven bent, is gekozen.
+func _open_wsa(n: int) -> void:
+	_clear_sub("%s: %s" % [Leerlijn.diploma_naam(n), Leerlijn.niveau(n)["ondertitel"]], "boek", _open_leren)
+	var straks: Dictionary = Leerlijn.volgende(n)
 	var eerste: Button = null
-	for les in MenuCatalog.lessen(groep[0]):
-		var b := _knop(MenuCatalog.KORT.get(les["id"], les["naam"]), groep[2], MenuStijl.LEREN, _start_les.bind(les))
-		b.zet_rechts(str(les.get("wsa", "")), 0, _gehaald(les))
-		if eerste == null:
+	for l: Dictionary in Leerlijn.niveau(n)["lessen"]:
+		var ex: bool = l.get("examen", false)
+		var open := Leerlijn.les_open(l)
+		var b := MenuKnop.maak(str(l["titel"]), str(l["icoon"]) if open else "slot", MenuStijl.ZEILEN if ex else MenuStijl.LEREN, _start_les.bind(l), 56.0, 19)
+		b.disabled = not open
+		b.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
+		b.zet_rechts("" if open else "eerst alle lessen", Leerlijn.sterren(l["id"]), Leerlijn.heeft_diploma(n) if ex else false)
+		(_sub_voet if ex else _sub_list).add_child(b)
+		if eerste == null or l["id"] == straks.get("id", ""):
 			eerste = b
 	_show_sub(eerste)
 
 
-func _start_les(les: Dictionary) -> void:
-	GameState.start(GameState.Mode.MANOEUVRE_LAB, les["id"], les)
+var _kaarten: LesKaarten
 
 
-static func _gehaald(les: Dictionary) -> bool:
-	return bool(SpelerProfiel.d.get("lessen", {}).get(les["id"], {}).get("badge", false))
+func _start_les(l: Dictionary) -> void:
+	if l.has("opdrachten"):
+		GameState.start(GameState.Mode.WSA, l["id"], {"naam": l["titel"]})
+		return
+	# alleen uitleg en vragen: dat kan hier, zonder de plas te laden
+	if _kaarten == null:
+		_kaarten = LesKaarten.new()
+		add_child(_kaarten)
+		_kaarten.terug.connect(func() -> void:
+			_kaarten.dicht()
+			_open_wsa(int(_kaarten.les["niveau"])))
+		_kaarten.volgende.connect(_start_les)
+		_kaarten.opnieuw.connect(func() -> void: _kaarten.uitleg(_kaarten.les))
+	_kaarten.uitleg(l)
 
 
 func _open_parkoersen() -> void:

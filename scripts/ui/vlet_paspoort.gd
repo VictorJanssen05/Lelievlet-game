@@ -23,16 +23,16 @@ static func bouw(doos: VBoxContainer) -> void:
 	doos.add_child(InstelRegels.alinea(SpelerProfiel.staat(), 16, InstelRegels.GEEL))
 	doos.add_child(InstelRegels.tekst("Zeillessen", 15, InstelRegels.GEEL))
 	var gehad := []
-	for m: Dictionary in MenuCatalog.MANOEUVRES:
-		if SpelerProfiel.d["lessen"].has(m["id"]):
-			var l: Dictionary = SpelerProfiel.d["lessen"][m["id"]]
-			gehad.append("%s: %d keer goed%s" % [m["naam"], int(l["keer"]), ", badge" if l.get("badge", false) else ""])
+	for n in range(1, Leerlijn.NIVEAUS + 1):
+		var af := Leerlijn.aantal_gehaald(n)
+		if af > 0:
+			gehad.append("%s: %d van de %d lessen" % [Leerlijn.diploma_naam(n), af, Leerlijn.oefeningen(n).size()])
 	doos.add_child(InstelRegels.alinea("\n".join(gehad) if not gehad.is_empty() else "Nog geen les gedaan. Begin bij Leren.", 14))
 	var dip: Array = SpelerProfiel.d["diplomas"].keys()
 	if not dip.is_empty():
 		doos.add_child(InstelRegels.tekst("Speldiploma's", 15, InstelRegels.GEEL))
 		doos.add_child(InstelRegels.alinea(", ".join(dip), 14))
-	doos.add_child(InstelRegels.alinea("Speldiploma's zijn van dit spel. Een echt CWO-diploma haal je op het water, bij een instructeur.", 12))
+	doos.add_child(InstelRegels.alinea("Speldiploma's zijn van dit spel. Een echt WSA-diploma haal je op het water, bij een instructeur.", 12))
 
 
 static func uren(u: float) -> String:
