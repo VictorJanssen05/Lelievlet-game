@@ -332,7 +332,7 @@ var _bak_kleur := ModelData.COL_SPARFIT
 var _romp_kleur := Color.TRANSPARENT
 var _binnen_kleur := Color.TRANSPARENT
 const ROERKOP := 0.374                # m boven de oorsprong van het roer: daar begint het hoedje
-var _onder_zwart := false             # opts "onder_zwart": romp zwart onder het berghout
+var _onder_zwart := false             # opts "onder_zwart" (Bootjes van de zeilschool): romp zwart onder het berghout, zwaard en lopers zwart
 
 
 ## Materiaal voor paletkleur k van een boot in andere kleuren: romp, binnenkant en berghout; de rest blijft m.
@@ -366,7 +366,9 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 				pivot.y + ROERKOP if _onder_zwart else float(src.meta.get("antifoulY", 0.019)), pivot.y)
 		elif k == 0:
 			m = _romp_verf(m)
-		if _romp_kleur.a > 0.0 and not roer:
+		if _onder_zwart and part_name == "vboard":
+			m = BoatMaterials.haal("antifouling")
+		elif _romp_kleur.a > 0.0 and not roer:
 			m = _andere_verf(k, m)
 		mi.set_surface_override_material(i, m if m != null else _get_part_material(0.1))
 	# Each removable part owns a mesh and independent material. Reuse
@@ -404,6 +406,11 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 				item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
 		if _romp_kleur.a > 0.0 and not key in ["HarpSluiting", "Zwaardhendel", "Zwaardplaatje"]:
 			item.material_override = BoatMaterials.in_kleur("casco_binnen", _binnen_kleur)
+		if _onder_zwart and key == "Zwaardlopers":
+			item.material_override = BoatMaterials.haal("antifouling")
+		elif _onder_zwart and key == "Zwaardhendel":      # als het plaatje: in de kleur van de boot, en die wisselt mee (restyle)
+			item.material_override = null
+			item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
 		mi.add_child(item)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi

@@ -47,6 +47,19 @@ func _run() -> void:
 		builder._zet_zwaard(boat.parts, [0.0])
 		check(stang.position.y > 0.40, "zwaard op: de lopers steken uit de kast (%.2f m)" % stang.position.y)
 		check((stang.get_node("Zwaardplaatje") as MeshInstance3D).get_surface_override_material(0) == BoatMaterials.in_kleur("beslag_rondhout", ModelData.COL_SPARFIT), "zwaardplaatje in de kleur van het beslag")
+		# Bootje van de zeilschool: hendel en plaatje in de kleur van de boot, zwaard en lopers zwart; ook na wisselen van boot
+		var kleuren := [Color("2060c0"), Color("e0c020")]
+		var bootje := builder.build_lelievlet({"crew": false, "romp_kleur": kleuren[0], "bak_kleur": "2060c0", "onder_zwart": true, "binnen_kleur": Color("c3c7c8")})
+		for kleur: Color in kleuren:
+			builder.restyle(bootje, {"romp_kleur": kleur, "bak_kleur": kleur.to_html(false), "onder_zwart": true})
+			for deel: String in ["Zwaardhendel", "Zwaardplaatje"]:
+				var stuk := bootje.group.get_node("Zwaardstang/" + deel) as MeshInstance3D
+				check(stuk.get_active_material(0) == BoatMaterials.in_kleur("beslag_rondhout", kleur), "Bootje: %s in de kleur van de boot" % deel.to_lower())
+			var zwart := BoatMaterials.haal("antifouling")
+			check((bootje.group.get_node("Zwaardstang/Zwaardlopers") as MeshInstance3D).get_active_material(0) == zwart, "Bootje: zwaardlopers zwart")
+			var blad := bootje.parts.board.get_child(0) as MeshInstance3D
+			check(range(blad.mesh.get_surface_count()).all(func(i: int) -> bool: return blad.get_active_material(i) == zwart), "Bootje: zwaard zwart")
+		bootje.group.free()
 		var low := builder.build_lelievlet({"low_detail":true,"crew":false})
 		for label in ["Berghout","Hanenkam","Dolboord"]:
 			var part := boat.group.find_child(label,true,false) as MeshInstance3D
