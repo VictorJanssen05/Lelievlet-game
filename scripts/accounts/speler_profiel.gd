@@ -153,6 +153,17 @@ static func les_klaar(id: String, sterren: int, badge := false) -> void:
 	_vuil = true
 
 
+## Wat je van een les gehaald hebt: {keer, sterren, badge}, of {} als je hem nog niet deed.
+static func les(id: String) -> Dictionary:
+	laad()
+	return d.get("lessen", {}).get(id, {})
+
+
+static func heeft_diploma(id: String) -> bool:
+	laad()
+	return d.get("diplomas", {}).has(id)
+
+
 static func diploma(id: String) -> void:
 	if heeft_vlet() and not d["diplomas"].has(id):
 		d["diplomas"][id] = int(Time.get_unix_time_from_system())

@@ -20,6 +20,7 @@
 
 - **Laadfilm:** laat alleen de Kralingse Plas zien. Daar is niets aan veranderd, dus de film klopt nog.
 - **Harderhaven (2026-12-24):** de zeilnummers van de negen Bootjes ontbreken nog, die geeft Victor door (`ZEILSCHOOL` in `vloot.gd`). Verder: de waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
+- **Voor Casper: het Manoeuvre-Lab staat niet meer in het menu (Victor, 2026-12-24).** *Leren* volgt nu de WSA-lijn. Je oorzaakanalyse en *Probeer zelf* in het lab werken nog, maar spelers komen er niet meer via het menu. Een idee is `RootCauseAnalyzer` te gebruiken voor de tips in `scripts/academy/wsa/les_opdracht.gd`.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
@@ -67,6 +68,18 @@
 - **Gewijzigde / nieuwe bestanden:** `scripts/core/kaart.gd`, `scripts/world/harderhaven/`, `scripts/gameplay/vaargebied.gd`, `scripts/ui/menu_kaart.gd`, `data/harderhaven/`, `tools/harderhaven/`, `ONDERZOEK-HARDERHAVEN.md`, en kleine aanpassingen in `main.gd`, `boat_physics.gd`, `lake_data.gd`, `scripts/net/`, `minimap_view.gd`, `vloot.gd`, `boat_builder.gd`, `model_data.gd`, `casco.gdshader`.
 - **Getest:** alle 57 tests uit `tests/bouw.txt` groen, ook `test_net`, `test_net_voet`, `test_net_sluis` en `test_opstarten`. In de nieuwe tests vaart een stuurautomaat met de echte fysica de haven uit, onder de Harderbrug door, door het aquaduct en kruist daar op. Beelden bekeken overdag, bij avondzon en in het donker, alleen op een computer zonder videokaart. **Nog niet** getest: fps op een echte videokaart en samen zeilen op twee laptops.
 - **Let op voor teamgenoten:** vraag nooit rechtstreeks `MaasgroepSite` of `plas.json` op, maar gebruik `Kaart` en `LakeData.kaart`. `site.heeft_loods` zegt of er een loods en helling is. Oefeningen, parkoersen en wedstrijden blijven op de Kralingse Plas.
+### 2026-12-24 — Leren zeilen volgt nu de diplomalijn: WSA 1, 2, 3 en 4 (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-2.5` (nieuw in `GAMEPLAN.md`)
+- **Wat is er veranderd:**
+  - Onder *Leren* staan nu vier niveaus. Je begint bij WSA 1; WSA 2 gaat open als je het examen van WSA 1 haalt, enzovoort. De eisen komen uit het Handboek Instructeur 2026 en van onlinezeilschool.nl, zonder de keuzemodules.
+  - Elke les gaat hetzelfde: korte kaarten met een bewegende tekening, *Doe het voor* (de computer vaart), zelf varen, sterren. Elk niveau eindigt met examenvaren: opdrachten achter elkaar die netjes genoeg moeten gaan, en dan een diploma.
+  - De computer helpt per niveau minder. WSA 1: één schoot voor beide zeilen en hulp bij de draai, het remmen en het loskomen. WSA 2: jij het grootzeil, de computer de fok. WSA 3: alles zelf, met een paar tips. WSA 4: geen hulp. De natuurkunde is overal gelijk: de hulp trekt aan dezelfde schoten en helmstok.
+  - De losse oude lessen (M01 tot en met M16) staan niet meer in het menu. De bestanden en het Manoeuvre-Lab zijn er nog, omdat parkoersen en tests ze gebruiken.
+  - Voor begeleiders: Instellingen, Scherm en hulp, *Alle WSA-lessen open*.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/academy/wsa/`, `data/leerlijn/wsa1.json` t/m `wsa4.json`, `tests/test_leerlijn*.gd`; gewijzigd `scripts/main.gd`, `scripts/core/game_state.gd`, `scripts/core/voorkeuren.gd`, `scripts/accounts/speler_profiel.gd`, `scripts/ui/main_menu.gd`, `menu_catalog.gd`, `pauze_menu.gd`, `hud_controller.gd`, `vlet_paspoort.gd`, `scripts/world/course_props.gd`, `tests/test_menu.gd`
+- **Getest:** `test_leerlijn_wsa1` t/m `wsa4` (de computer vaart alle 36 vaarlessen en vier examens uit), `test_leerlijn_kind` (een onhandige speler die alleen de aanwijzingen volgt haalt heel WSA 1), `test_leerlijn`, `test_menu`, `test_sail` en de tests uit `tests/bouw.txt` die `main.gd`, het menu en de besturing raken. De les *Aanleggen* en het menu bekeken in het echte spel. Nog niet gedaan: laten spelen door een kind, en de controller op een echte computer.
+- **Let op voor teamgenoten:** een les aanpassen kan in `data/leerlijn/*.json`, zonder code (soorten opdrachten staan boven in `les_opdracht.gd`). Lessen liggen in een "oefenveld" ten opzichte van de wind, dus ze werken ook op een andere kaart met genoeg open water. Ankeren, reven, knopen en optuigen zijn alleen vragen, want dat kan de boot in het spel nog niet.
 
 ### 2026-12-24 — Diepe Oorzaakanalyse (Root-Cause Feedback), Random Oefenvariatie & WSA EV-B / EV-C (Casper, met Antigravity)
 - **Door:** Casper (met Antigravity)

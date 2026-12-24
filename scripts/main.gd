@@ -29,6 +29,8 @@ var course_mode: CourseMode
 ## Wedstrijd tegen computerboten en voorrang op het water; allebei null bij samen zeilen.
 var wedstrijd: WedstrijdMode = null
 var vaarregels: Vaarregels = null
+## Een les of examen van de diplomalijn (scripts/academy/wsa/), alleen in GameState.Mode.WSA.
+var wsa: WsaMode = null
 ## 3D-uitlegpijlen (WP-1.3, scripts/academy/explain_overlays.gd): X = aan/uit, F1–F6 = losse pijlen.
 var explain: ExplainOverlays
 var force_centres: ForceCentreOverlay
@@ -372,7 +374,7 @@ func _ready() -> void:
 		if net == null:
 			await Laadscherm.op_draad(func() -> void: _set_wind_van(game_state.wind_van))
 	_set_wind(game_state.wind_level if game_state != null else 2)
-	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS and net == null:
+	if game_state != null and game_state.mode != game_state.Mode.VRIJ_VAREN and game_state.mode != game_state.Mode.PARKOERS and game_state.mode != game_state.Mode.WSA and net == null:
 		mode_banner = ModeBanner.new()
 		mode_banner.setup(game_state.mode_name(), game_state.selection_info)
 		add_child(mode_banner)
@@ -433,7 +435,8 @@ func _ready() -> void:
 			await klus.setup(self)
 		await Laadscherm.adem()
 		hud.welkom()
-	if klus == null and net == null:      # parkoers en wedstrijd: dezelfde vlet, met zijn schade
+	var in_les: bool = net == null and game_state != null and game_state.mode == game_state.Mode.WSA
+	if klus == null and net == null and not in_les:      # parkoers en wedstrijd: dezelfde vlet, met zijn schade
 		eigen = EigenVlet.new()
 		add_child(eigen)
 		eigen.setup(phys, player_boat["group"], func(t: String) -> void: hud.flash_tip(t, 7.0))
@@ -443,6 +446,12 @@ func _ready() -> void:
 		net_spel = NetSpel.new()
 		add_child(net_spel)
 		net_spel.setup(self, net)
+	elif in_les:
+		wsa = WsaMode.new()
+		add_child(wsa)
+		if not wsa.setup(self, game_state.selection):
+			wsa.queue_free()
+			wsa = null
 	else:
 		course_mode = CourseMode.new()
 		add_child(course_mode)
@@ -546,6 +555,9 @@ func _reset_boat() -> void:
 			input_state["jib_hoist"] = 1.0
 		net.vraag_reset()   # de server kiest een vrije plek
 		return
+	if wsa != null:
+		wsa.opnieuw()
+		return
 	if walker != null:
 		walker.moor = null   # anders trekken de landvasten je meteen weer terug
 	var st := lake.start_point
@@ -582,6 +594,8 @@ func _reset_boat() -> void:
 func wind_op_slot() -> String:
 	if net_spel != null:
 		return "" if net.beheerder else "Wie het spel opende, kiest de wind."
+	if wsa != null:
+		return "Hoort bij deze les."
 	if wedstrijd != null:
 		return "Ligt vast: de baan is op deze wind gelegd."
 	return "Ligt vast, zodat tijden eerlijk te vergelijken zijn." if course_mode != null and course_mode.is_active() else ""
@@ -760,6 +774,8 @@ func motorboot_nu() -> Node:
 
 
 func _terug_tekst() -> String:
+	if wsa != null:
+		return "Opdracht opnieuw"
 	if mode_banner != null and mode_banner.clock != null:
 		return "Wedstrijd opnieuw"
 	if motorboot_nu() != null:
@@ -769,6 +785,8 @@ func _terug_tekst() -> String:
 
 ## Regels in het Esc-menu (scripts/ui/pauze_menu.gd).
 func menu_regels() -> Array:
+	if wsa != null:
+		return wsa.menu_regels()
 	var uit := []
 	if course_mode != null and course_mode.is_active():
 		uit += [["Parkoers opnieuw", course_mode.restart], ["Ander parkoers", course_mode.open_select], ["Parkoers stoppen, vrij verder zeilen", course_mode.stop_course]]
@@ -1194,9 +1212,13 @@ func _process(delta: float) -> void:
 		input_state["free_helm"] = false
 		walker.unmanned_input(input_state)
 	else:
+		if wsa != null:
+			wsa.voor()
 		_boot_toetsen(dt)
 		if walker != null:
 			walker.roer_opzij(input_state)
+		if wsa != null:
+			wsa.na(dt)
 
 	# Slow natural wind shifts
 	if env.gust_enabled:
@@ -1210,7 +1232,7 @@ func _process(delta: float) -> void:
 		net.werk_bij(phys, thor.ship if thor != null else null, tender.rib if tender != null else null)
 	else:
 		phys.fleet = world_builder.ai_fleet()   # vuile wind en lijboeg van de AI-boten
-	var steps := _vaar_verder(dt * (net.tempo if net_spel != null else 1.0))
+	var steps := _vaar_verder(0.0 if wsa != null and wsa.stil() else dt * (net.tempo if net_spel != null else 1.0))
 
 	if net_spel == null and (phys.pos.y < -3.0 or is_nan(phys.pos.x)):
 		_reset_boat()
@@ -1239,7 +1261,8 @@ func _process(delta: float) -> void:
 		helling.update_visual(dt)
 	if haven != null:
 		haven.update(dt, float(input_state.get("wrik", 0.0)))
-	vast_hulp.update(dt, self)
+	if wsa == null:
+		vast_hulp.update(dt, self)
 	if tender != null:
 		tender.update_visual(dt)
 	if wachtschip != null:

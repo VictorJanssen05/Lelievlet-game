@@ -410,6 +410,11 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Bestanden*: nieuw `data/manoeuvres/m11_*.json` t/m `m16_*.json`.
   - *Klaar als*: alle 16 losse manoeuvre-uitlegmodules werken compleet vanuit het Manoeuvre-Lab menu.
 
+- [x] **WP-2.5 — Diplomalijn WSA 1 t/m 4**
+  - *Doel*: lesgeven volgens de Watersport Academy (kielboot): per module uitleg, voordoen, zelf varen en aan het eind examenvaren voor een diploma. De computer helpt per niveau minder; de natuurkunde blijft gelijk. Zonder de keuzemodules.
+  - *Bestanden*: `scripts/academy/wsa/`, `data/leerlijn/wsa1.json` t/m `wsa4.json`, `tests/test_leerlijn*.gd`.
+  - *Nog open*: ankeren, reven, knopen en optuigen zijn alleen vragen, omdat de boot in het spel dat nog niet kan.
+
 ### Fase 3 — Parkoers-Systeem, Tier 1 (Basis) & Tier 2 (Hoger/Lager Wal + MOB)
 *Doel: de eerste 8 speelbare parkoertjes met sterren, timer en debriefing.*
 

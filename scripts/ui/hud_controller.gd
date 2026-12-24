@@ -40,6 +40,7 @@ var _hint: Label
 var _hint_t := 0.0                     # hoe lang de lange toetshint nog staat
 var _welkom: PanelContainer
 var _aan_boord := true
+var _les := false
 var _druk_aan := false
 var _paneel_open := false
 ## Wat er linksboven onder de snelheid staat: 0 niets, 1 meetgegevens, 2 grafieken.
@@ -328,6 +329,12 @@ func set_aan_boord(aan: bool) -> void:
 	_voorkeuren()
 
 
+## Tijdens een WSA-les staat de opdracht bovenin en de besturing linksonder: tips lager, en de toetshint weg.
+func zet_les(aan: bool) -> void:
+	_les = aan
+	_tip_panel.offset_top = 190 if aan else 12
+
+
 func zet_meetpaneel(wat: int) -> void:
 	meetpaneel = wat
 	_telemetry_panel.visible = wat == 1
@@ -356,7 +363,7 @@ func _process(dt: float) -> void:
 
 func _hint_tekst() -> String:
 	var keuze := int(Voorkeuren.wil("hints"))
-	if keuze == 0 or Pad.muis_vast:      # tijdens het klussen staan de toetsen al in het klusbalkje
+	if keuze == 0 or _les or Pad.muis_vast:      # tijdens het klussen staan de toetsen al in het klusbalkje
 		return ""
 	if Pad.actief:
 		return ("%s vasthouden  actiewiel\n" % Pad.naam(JOY_BUTTON_LEFT_STICK) if _aan_boord else "") + "%s  menu     %s  alle knoppen" % [Pad.naam(JOY_BUTTON_START), Pad.naam(JOY_BUTTON_BACK)]

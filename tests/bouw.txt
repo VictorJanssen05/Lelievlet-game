@@ -58,3 +58,4 @@ test_deining 75
 test_vloeiend 40
 test_schroefwater 2
 test_harderhaven 210
+test_leerlijn 23

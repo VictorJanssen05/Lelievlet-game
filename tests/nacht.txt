@@ -30,3 +30,8 @@ test_woeste_golven        1
 test_vlm_force_decomposition 1
 test_harderhaven_samen    70
 test_harderhaven_opstarten 30
+test_leerlijn_wsa1 190
+test_leerlijn_wsa2 240
+test_leerlijn_wsa3 205
+test_leerlijn_wsa4 240
+test_leerlijn_kind 250

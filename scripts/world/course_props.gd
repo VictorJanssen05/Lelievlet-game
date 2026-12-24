@@ -139,6 +139,8 @@ func set_next(idx: int) -> void:
 			_tag.text += "%s\nsteiger aan %s · < 0,4 m/s" % [wal, "bakboord" if g["side"] == "port" else "stuurboord"]
 		elif g["type"] == "mob":
 			_tag.text += "\nkom bijna stil naast hem"
+		if g.has("tekst"):      # eigen tekst, zoals in de WSA-lessen
+			_tag.text = str(g["tekst"])
 	for b in _buoys:
 		var near: bool = int(b["gate"]) == idx or idx in b.get("ook", [])
 		(b["node"] as Node3D).scale = Vector3.ONE * (1.25 if near else 1.0)
