@@ -18,11 +18,10 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
-- **De nieuwe golven staan nog niet in de laadschermvideo (2026-12-23)**, en op een echte videokaart is de snelheid nog niet gemeten. Opnieuw opnemen: `tools/laadfilm/LEESMIJ.md`.
-- **De Baldur staat nog niet in de laadschermvideo (2026-12-23).** Opnieuw opnemen kan als hij op `main` staat: `tools/laadfilm/LEESMIJ.md`.
+- **Voor Casper: het Manoeuvre-Lab staat niet meer in het menu (Victor, 2026-12-24).** *Leren* volgt nu de WSA-lijn. Je oorzaakanalyse en *Probeer zelf* in het lab werken nog, maar spelers komen er niet meer via het menu. Een idee is `RootCauseAnalyzer` te gebruiken voor de tips in `scripts/academy/wsa/les_opdracht.gd`.
+- **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
-  - Nog niet in de video: de rechte waterlijn op het roer en het schroefwater (2026-12-23).
 - **`test_manoeuvre_clearance` M12 rood na de echte plas (Sasha, 2026-12-21):** de M11/M12/M14-autopiloot is afgesteld op één exacte plek; 12 m verschuiven laat de test ook op de oude kaart al falen. Graag M12 robuuster maken (zie update "de echte Kralingse Plas").
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
@@ -54,7 +53,7 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
-### 2026-12-23 — Leren zeilen volgt nu de diplomalijn: WSA 1, 2, 3 en 4 (Victor, met Claude)
+### 2026-12-24 — Leren zeilen volgt nu de diplomalijn: WSA 1, 2, 3 en 4 (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-2.5` (nieuw in `GAMEPLAN.md`)
 - **Wat is er veranderd:**
@@ -66,6 +65,29 @@
 - **Gewijzigde / nieuwe bestanden:** nieuw `scripts/academy/wsa/`, `data/leerlijn/wsa1.json` t/m `wsa4.json`, `tests/test_leerlijn*.gd`; gewijzigd `scripts/main.gd`, `scripts/core/game_state.gd`, `scripts/core/voorkeuren.gd`, `scripts/accounts/speler_profiel.gd`, `scripts/ui/main_menu.gd`, `menu_catalog.gd`, `pauze_menu.gd`, `hud_controller.gd`, `vlet_paspoort.gd`, `scripts/world/course_props.gd`, `tests/test_menu.gd`
 - **Getest:** `test_leerlijn_wsa1` t/m `wsa4` (de computer vaart alle 36 vaarlessen en vier examens uit), `test_leerlijn_kind` (een onhandige speler die alleen de aanwijzingen volgt haalt heel WSA 1), `test_leerlijn`, `test_menu`, `test_sail` en de tests uit `tests/bouw.txt` die `main.gd`, het menu en de besturing raken. De les *Aanleggen* en het menu bekeken in het echte spel. Nog niet gedaan: laten spelen door een kind, en de controller op een echte computer.
 - **Let op voor teamgenoten:** een les aanpassen kan in `data/leerlijn/*.json`, zonder code (soorten opdrachten staan boven in `les_opdracht.gd`). Lessen liggen in een "oefenveld" ten opzichte van de wind, dus ze werken ook op een andere kaart met genoeg open water. Ankeren, reven, knopen en optuigen zijn alleen vragen, want dat kan de boot in het spel nog niet.
+
+### 2026-12-24 — Diepe Oorzaakanalyse (Root-Cause Feedback), Random Oefenvariatie & WSA EV-B / EV-C (Casper, met Antigravity)
+- **Door:** Casper (met Antigravity)
+- **Werkpakket:** Fase 2 (`Manoeuvre-Lab`, Zeilkennisbank & WSA-analyse)
+- **Wat is er veranderd:**
+  - **Root-Cause & Impact-Ranked Feedback Engine (`scripts/academy/root_cause_analyzer.gd`):** analyseert de volledige vaartrace (en niet alleen het eindmoment!), sorteert altijd op grootste verbeterwinst, geeft **max. 3 punten** per manoeuvre en past scenario-triage toe (bij harde botsing zoals 7 km/u + 3 m naast mikpunt: *alleen* snelheid & waarom, géén locatie-ruis).
+  - **139 nieuwe causale 6-DOF simulaties** (totaal nu **`1118` runs**, `0` NaN): herkent nu alle 11 praktijkfouten (hogerwal: verlijeren na overstag, verlijeren op sliplijn, te vroeg overstag/2e slag, te laat overstag → te ruime lijn & hoge snelheid; lagerwal: al uit de wind draaien bij grootzeil strijken, niet boven mikpunt beginnen, opdraai verpesten; MOB: te traag afvallen, te kort/te ver voor de wind, dwarspeiling-fouten en sliplijnfouten) én verborgen fouten (doodvallen in overstag, knijpen `< 37°`, scheve zeilbalans, geen fok bak, geen roerwerking, onbedoelde gijp in MOB fase 1, oploeven met losse zeilen).
+  - **WSA 6-niveauschaal incl. `EV-B` (≈ CWO IV) & `EV-C` (≈ CWO V):** toegevoegd en herkalibreerd in `ArrivalScorer` (hogerwal, lagerwal, MOB & overstag), opgeslagen in `data/knowledge/sailing_knowledge.json`, `docs/ZEILKENNISBANK.md` en zichtbaar in `KnowledgeBrowser` (nieuwe tab **Causale Fouten**).
+  - **Random variatie in *Probeer zelf*-modus (`ManoeuvreLab`):** varieert startkoers, beginsnelheid, afstand/zij-offset tot steiger of MOB en wind op open water (demo-modus en `test_manoeuvre_clearance` blijven 100% deterministisch).
+- **Gewijzigde / nieuwe bestanden:** `scripts/academy/root_cause_analyzer.gd` (nieuw), `scripts/academy/arrival_scorer.gd`, `scripts/academy/manoeuvre_lab.gd`, `scripts/academy/knowledge_browser.gd`, `data/knowledge/sailing_knowledge.json`, `docs/ZEILKENNISBANK.md`, `tests/test_root_cause.gd` (nieuw), `tests/test_arrival_scorer.gd`, `tests/test_sailing_knowledge.gd`, `tools/knowledge_sim/run_causal*.gd` (6 nieuwe simulatiescripts).
+- **Getest:** `test_sailing_knowledge.gd`, `test_root_cause.gd`, `test_arrival_scorer.gd` en `test_manoeuvre_lab.gd` allemaal `0 failure(s)` op de nieuwste `main`.
+
+---
+
+### 2026-12-23 — Laadschermvideo met golven, schroefwater en de Baldur (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (laadscherm)
+- **Wat is er veranderd:**
+  - De dronevideo is opnieuw opgenomen, met de nieuwe golven, het witte schroefwater en de RIB die in de bocht overhelt.
+  - De Baldur vaart nu ook mee: hij planeert in de tweede helft voor de eerste vlet langs. De vlucht van de drone is hetzelfde.
+- **Gewijzigde / nieuwe bestanden:** `assets/laadfilm.ogv`, `tools/laadfilm/maak_laadfilm.gd`, `tools/laadfilm/LEESMIJ.md`.
+- **Getest:** `test_opstarten`, `test_menu` en `test_sail` groen; beelden uit de film bekeken. **Nog niet:** op een echte videokaart.
+- **Let op voor teamgenoten:** komt er een nieuwe motorboot bij, zet hem dan ook in `maak_laadfilm.gd` (`_zet_boten` en `_vaar_motor`).
 
 ### 2026-12-23 — Schroefwater achter de motorboten (Victor, met Claude)
 - **Door:** Victor (met Claude)
