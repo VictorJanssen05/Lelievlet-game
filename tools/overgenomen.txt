@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 49b461d 2026-12-24 Gijpen recht voor de wind, en schoten die echt strak kunnen (#116)
+# Van het vletspel (main): 7904b36 2026-12-24 Thor: rood van de vletten, beige stuurhut en antislipdek (#117)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
@@ -546,6 +546,8 @@ scripts/world/terrein/terrein_materialen.gd
 scripts/world/terrein/terrein_materialen.gd.uid
 scripts/world/world_builder.gd
 scripts/world/world_builder.gd.uid
+shaders/antislip.gdshader
+shaders/antislip.gdshader.uid
 shaders/bilge.gdshader
 shaders/bilge.gdshader.uid
 shaders/bootgolven.gdshaderinc
