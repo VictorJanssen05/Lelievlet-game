@@ -28,7 +28,7 @@
 - **Roerfysica (ChatGPT, 2026-12-20):** standaardengine `BoatPhysics` heeft nu maximaal 85° roeruitslag naar beide kanten (voorheen 40°). De 3D-weergave en het instructiepaneel volgen die hoek. De limiet van 150°/s wordt op de werkelijke bladbeweging toegepast. De langsscheepse positie van het roerdrukpunt is in `data/vlet_physics.json` gecorrigeerd van `x = -0.10 m` naar `x = +0.43 m`, afgeleid uit de roermesh-bounds en de bestaande `+2.85 m`-coördinatenverschuiving. Dit is een eerste geometrische benadering, geen dynamisch drukpunt. Nog uit te werken: drukverdeling, moment rond de gekantelde roerkoning en helmstokbelasting; geen willekeurige stuurkracht toevoegen. Daarnaast zijn de foil-aspectverhoudingen gecorrigeerd: zwaard/roer gebruiken span²/planform-oppervlak, het laterale rompoppervlak LWL²/geprojecteerd oppervlak; zwaard-neerstroming gebruikt CL/(π·e·AR) in plaats van de oude factor-2-benadering. AR's zijn aan telemetrie toegevoegd. Ook het zwaardoppervlak schaalt nu met dezelfde blootstellingsfractie als de ondergedompelde span; bij opgehaald zwaard bleef voorheen 25% van de span staan maar slechts 3% van het oppervlak over. De 6-DOF-integrator rekent rollen/gieren/stampen nu gekoppeld met de volledige symmetrische traagheidstensor, inclusief producten van traagheid uit de actuele posities van bemanning en water; bestaande diagonale benaderingen zijn behouden. Het moment rond de gekantelde roerkoning wordt nu als diagnostiek berekend uit de werkelijke scharnierlijn in de modelmetadata en de huidige resulterende roerkracht; de drukpuntbenadering blijft voorlopig het geometrische midden en stuurt de spelerbesturing nog niet terug. De extra roll-demping wordt per stap geschaald met live GM, massa en roll-traagheid in plaats van de vaste aangenomen GM van 0,72 m; de residuele factor 0,55 is behouden. De verticale toegevoegde massa (0,45) en residuele heave-demping (0,35 s⁻¹) zijn uit hardcoded constanten naar `data/vlet_physics.json` verplaatst; de demping gebruikt nu de exacte exponentiële stapfactor.
 
 - **Samen zeilen (multiplayer) raakt `scripts/main.gd`:** de rekenstap loopt daar via `net` / `net_spel` als je samen speelt; `course_mode` staat dan uit, en bij een race ook het lopen. Alles wat een boot verplaatst of de wind verandert, moet bij samen zeilen via de server. Verander je een bericht, verhoog dan `NetProtocol.VERSIE`. Uitleg in [`MULTIPLAYER.md`](MULTIPLAYER.md).
-- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 15 (kaartkeuze). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
+- **Server en spel samen bijwerken (Victor, 2026-12-22):** `NetProtocol.VERSIE` is nu 16 (reven en stormfok). De server in het clubhuis moet dezelfde nieuwe versie draaien, anders kun je er niet op.
 - **Nog proberen: samen zeilen op twee echte laptops en de losse server** (firewallvraag, wifi van het clubhuis, server na een herstart van Windows). Tot nu toe alleen getest op één computer.
 - **To-do van Sasha (2026-12-20), realistische poppetjes: nog open zijn meer verschillende gezichten.** De poppetjes zijn sinds 2026-12-23 Joe. Lopen, rennen en stilstaan komen uit de opgenomen bewegingen van [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Sasha wilde daar eerst akkoord op geven; Victor vroeg er op 2026-12-23 zelf om. De Rocketbox-personen gebruiken we niet.
 - **Eerste logische startstappen uit [`GAMEPLAN.md`](GAMEPLAN.md):**
@@ -54,6 +54,18 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-24 — Reven met een rolrif, en een stormfok (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** `WP-2.6` — Reven (rolrif) en stormfok
+- **Wat is er veranderd:**
+  - Je kunt het grootzeil reven: eerste rif, tweede rif en rif eruit. De gaffel zakt en het onderste doek rolt om de giek. Het tweede rif duurt ongeveer 16 seconden.
+  - Je kunt wisselen naar een stormfok, ongeveer half zo groot als de gewone fok. De fok gaat eerst neer, dan wordt de andere aangeslagen en gehesen.
+  - De natuurkunde rekent met het echte kleinere zeil: oppervlak, vorm, zeilpunt, spleet tussen de zeilen en het gewicht van gaffel en doek gaan mee.
+  - Bediening: toets `.` (reven) en `/` (stormfok), het boordpaneel (Tab, Boot) en het wiel van de controller. Werkt ook bij samen zeilen, en je ziet het bij elkaar.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/render/rif_beeld.gd`, `tests/test_reven.gd`; gewijzigd `boat_physics.gd`, `sail_cloth.gd`, `hull_hydrostatics.gd`, `boat_builder.gd`, `vlet_physics.json`, `main.gd`, `scripts/net/`, `boordpaneel.gd`, `wiel_bladen.gd`, `toetsen.gd`, `les_loop.gd`.
+- **Getest:** `test_reven`, `test_sail`, `test_strijken`, `test_net` en de andere net-tests, `test_menu`, `test_pad` en `test_leerlijn` groen. `test_actiewiel` had bij drie keer draaien één keer een fout (camera draait mee tijdens het kiezen). `test_manoeuvre_clearance` heeft dezelfde 5 fouten als op `main`, met dezelfde uitkomsten. Beelden bekeken zonder videokaart. Nog niet met de hand gevaren.
+- **Let op voor teamgenoten:** nieuwe inputs `"rif"` (0, 0.5, 1) en `"stormfok"` (bool), standaard uit; zonder die inputs vaart de boot precies als eerst. De maten van de stormfok en de tijden zijn schattingen (`data/vlet_physics.json`). De lelieschouw kan niet reven.
 
 ### 2026-12-24 — Tweede kaart: Harderhaven – Veluwemeer (Victor, met Claude)
 - **Door:** Victor (met Claude)

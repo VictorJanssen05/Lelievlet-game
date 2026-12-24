@@ -264,6 +264,7 @@ func _build_lacing(parts: Dictionary, boom_node: Node3D, gaff_mi: MeshInstance3D
 	boom_node.add_child(rl)
 	parts["rijglijn"] = rl
 	parts["rijg_top"] = ty
+	parts["rijg_gegevens"] = {"ys": ls, "x": -lo - oog, "mast": mast}
 
 
 ## Rig measurements shared with the sail physics (data/vlet_physics.json "tuig").
@@ -1446,6 +1447,10 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 	_zeil_schaduw(parts)
 	var boom_node: Node3D = parts["boom"]
 	boom_node.rotation.y = float(st.get("boom", 0.0))
+	if st.has("rif"):
+		var rif_m := float(st["rif"]) * float(RifBeeld.maten()["diepte"])
+		RifBeeld.werk_bij(parts, rif_m, bool(st.get("stormfok", false)))
+		(parts["gaff_piv"] as Node3D).position.y = float(parts["gaff_throat_y"]) - rif_m
 
 	var rud_piv: Node3D = parts["rud"]
 	var rud_axis: Vector3 = parts["rud_axis"]
@@ -1780,6 +1785,8 @@ func _zeil_schaduw(parts: Dictionary) -> void:
 
 func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: bool, streamlines_on: bool = false, main_roll: float = 0.0, jib_roll: float = 0.0) -> void:
 	_zeil_schaduw(parts)
+	if phys.kan_reven():
+		RifBeeld.werk_bij(parts, phys.main_cloth.rif_m, phys.stormfok)
 	# Boom & gaff physical angles (gaff rotates with gaff_twist_rad and pitches with piekeval!)
 	# Bij gestreken grootzeil wordt de grootschoot strak vastgezet: giek en gaffel blijven midscheeps.
 	var hoist_swing := clampf(phys.main_hoist, 0.0, 1.0)
@@ -1789,10 +1796,11 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		parts["gaff_piv"].rotation.y = phys.main_cloth.gaff_twist_rad * hoist_swing
 		# Grootzeil strijken: de gaffel zakt langs de mast en komt plat op de giek te liggen.
 		if parts.has("gaff_throat_y"):
-			parts["gaff_piv"].position.y = lerpf(0.12, float(parts["gaff_throat_y"]), phys.main_hoist)
+			var klauw := float(parts["gaff_throat_y"]) - phys.main_cloth.rif_m
+			parts["gaff_piv"].position.y = lerpf(0.12, klauw, phys.main_hoist)
 			# the lacing line follows the luff when the sail is lowered
 			if parts.has("rijglijn"):
-				(parts["rijglijn"] as Node3D).scale.y = maxf(0.03, parts["gaff_piv"].position.y / float(parts["gaff_throat_y"]))
+				(parts["rijglijn"] as Node3D).scale.y = maxf(0.03, parts["gaff_piv"].position.y / klauw)
 		if parts.has("gaff_mi") and parts["gaff_mi"] != null:
 			var elev := float(parts["gaff_base_ang"]) + lerpf(-0.18, 0.14, phys.piekeval)
 			elev = lerpf(0.04, elev, phys.main_hoist)

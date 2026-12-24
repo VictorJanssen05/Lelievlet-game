@@ -92,6 +92,8 @@ var input_state: Dictionary = {
 	"wrik": 0.0,
 	"wrikstand": false,
 	"jib_hoist": 1.0,
+	"rif": 0.0,             # rolrif: 0 = heel grootzeil, 0.5 = eerste rif, 1 = tweede rif
+	"stormfok": false,
 	"outhaul": 0.50,
 	"jib_lead": 0.45,
 	"crew_trim_x": 0.0,
@@ -121,7 +123,7 @@ var _vast_t := 0.0
 
 
 ## Toetsen die bij de zeilboot horen (het vasthouden van A/D/W/S/Q/E, 1-6 en I/J/N/M staat in _boot_toetsen).
-const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K, KEY_COMMA]
+const ZEILTOETSEN := [KEY_F, KEY_7, KEY_8, KEY_9, KEY_Z, KEY_L, KEY_U, KEY_P, KEY_O, KEY_G, KEY_B, KEY_T, KEY_K, KEY_COMMA, KEY_PERIOD, KEY_SLASH]
 
 
 const Laadscherm := preload("res://scripts/ui/laadscherm.gd")
@@ -706,6 +708,31 @@ func _toggle_hoist(key: String, naam: String) -> void:
 	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)
 
 
+## Reven (toets . of het boordpaneel): 0 = heel grootzeil, 0.5 = eerste rif, 1 = tweede rif.
+func zet_rif(w: float) -> void:
+	if not phys.kan_reven() or phys4 != null:
+		hud.flash_tip("Deze boot kan niet reven")
+		return
+	var meer := w > float(input_state["rif"])
+	input_state["rif"] = w
+	var n := roundi(w * 2.0)
+	if n == 0:
+		hud.flash_tip("Rif eruit: het hele grootzeil weer omhoog")
+	elif meer:
+		hud.flash_tip("%s: %d slagen zeil om de giek" % [MenuCatalog.RIF_NAAM[n].capitalize(), n * 2])
+	else:
+		hud.flash_tip("Terug naar het eerste rif")
+
+
+## De andere fok aanslaan (toets /). Dat kan alleen als de fok beneden is; de bemanning doet dat vanzelf.
+func zet_stormfok(aan: bool) -> void:
+	if not phys.heeft_stormfok() or phys4 != null:
+		hud.flash_tip("Deze boot heeft geen stormfok")
+		return
+	input_state["stormfok"] = aan
+	hud.flash_tip("Stormfok aanslaan" if aan else "Gewone fok weer aanslaan")
+
+
 func _stootwillen() -> void:
 	if phys.soort != BootType.VLET:
 		hud.flash_tip("Deze boot heeft geen stootwillen aan boord")
@@ -892,6 +919,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_COMMA: _stootwillen()
 			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
 			KEY_8: _toggle_hoist("jib_hoist", "Fok")
+			KEY_PERIOD: zet_rif(fposmod(roundf(float(input_state["rif"]) * 2.0) + 1.0, 3.0) * 0.5)
+			KEY_SLASH: zet_stormfok(not bool(input_state["stormfok"]))
 			KEY_9:
 				if walker != null:
 					walker.losgooien()

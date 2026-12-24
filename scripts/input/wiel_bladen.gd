@@ -46,6 +46,12 @@ static func _zeilen(m: Node) -> Dictionary:
 	uit.append(_knop("groot_neer" if groot else "groot_op", "Grootzeil strijken" if groot else "Grootzeil hijsen", KEY_7, "staat" if groot else "gestreken", groot))
 	uit.append(_knop("fok_neer" if fok else "fok_op", "Fok strijken" if fok else "Fok hijsen", KEY_8, "staat" if fok else "gestreken", fok))
 	uit.append(_knop("fok_over", "Fok over", KEY_F))
+	if m.phys.kan_reven() and m.phys4 == null:
+		var rif := roundi(float(st["rif"]) * 2.0)
+		uit.append(_knop("reven", ["Reven", "Tweede rif", "Rif eruit"][rif], KEY_PERIOD, MenuCatalog.RIF_NAAM[rif], rif > 0))
+	if m.phys.heeft_stormfok() and m.phys4 == null:
+		var storm := bool(st["stormfok"])
+		uit.append(_knop("stormfok", "Gewone fok" if storm else "Stormfok", KEY_SLASH, "stormfok staat" if storm else "gewone fok staat", storm))
 	var neer := float(st["board"]) > 0.5
 	uit.append(_knop("zwaard_op" if neer else "zwaard_neer", "Zwaard ophalen" if neer else "Zwaard neerlaten", KEY_Z, "omlaag" if neer else "omhoog", neer))
 	var wrikt := bool(st.get("wrikstand", false))

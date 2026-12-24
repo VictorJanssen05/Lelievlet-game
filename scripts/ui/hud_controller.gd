@@ -388,6 +388,10 @@ func _stand_tekst(st: Dictionary, bak: bool) -> String:
 		uit.append("zwaard omhoog")
 	if float(st.get("main_hoist", 1.0)) < 0.5:
 		uit.append("grootzeil gestreken")
+	elif float(st.get("rif", 0.0)) > 0.1:
+		uit.append(MenuCatalog.RIF_NAAM[roundi(float(st["rif"]) * 2.0)])
+	if bool(st.get("stormfok", false)):
+		uit.append("stormfok")
 	if float(st.get("jib_hoist", 1.0)) < 0.5:
 		uit.append("fok gestreken")
 	elif bak:

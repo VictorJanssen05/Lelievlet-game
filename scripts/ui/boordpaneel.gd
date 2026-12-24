@@ -236,6 +236,11 @@ func _boot() -> void:
 	_schakel("Fok gehesen", "", func() -> bool: return float(st["jib_hoist"]) > 0.5, main._toggle_hoist.bind("jib_hoist", "Fok"))
 	_regel({"naam": "Stand van de fok", "soort": "keuze", "opties": [["bb", "Bakboord"], ["sb", "Stuurboord"]], "uitleg": "Welke schoot je aantrekt. Na een overstag zet je de fok zelf over."},
 		func() -> String: return str(st["jib_mode"]) if str(st["jib_mode"]) in ["sb", "bb"] else main.phys.fok_kant(), func(w: String) -> void: st["jib_mode"] = w)
+	if main.phys.kan_reven() and main.phys4 == null:
+		_regel({"naam": "Reven", "soort": "keuze", "opties": [[0, "Geen rif"], [1, "Eerste rif"], [2, "Tweede rif"]], "uitleg": "Bij veel wind: maak het grootzeil kleiner. Je rolt het onderste stuk om de giek."},
+			func() -> int: return roundi(float(st["rif"]) * 2.0), func(w: int) -> void: main.zet_rif(w * 0.5))
+	if main.phys.heeft_stormfok() and main.phys4 == null:
+		_schakel("Stormfok", "Een kleine fok voor harde wind.", func() -> bool: return bool(st["stormfok"]), func() -> void: main.zet_stormfok(not bool(st["stormfok"])))
 	_schakel("Zwaard omlaag", "", func() -> bool: return float(st["board"]) > 0.5, main._toggle_board)
 	_schakel("Water hozen", "", func() -> bool: return bool(st["bailing"]), main._toggle_bailing)
 	_kop("Bemanning")

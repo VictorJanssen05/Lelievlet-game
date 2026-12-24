@@ -10,6 +10,7 @@ test_menu 43
 test_course_editor 14
 test_explain 23
 test_strijken 43
+test_reven 45
 test_bootgolven 2
 test_golf_sporen 39
 test_fok_kant 5

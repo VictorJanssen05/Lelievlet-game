@@ -286,6 +286,12 @@
       "_min_uitleg": "Fokkeschoot loopt via een leioog op het dolboord: dichter dan ca. 14 graden kan de fok niet (schatting, na te meten).",
       "_geometrie_uitleg": "Referentiedriehoek uit lelievlet.py v2. ModelData.jib_geometry draait het doek rond de bestaande tophoek tot het voorlijk in lijn staat met het voorste oog van de hanenkam. De actieve hals ligt op x 5,525701 m vanaf de spiegel."
     },
+    "stormfok": {
+      "_uitleg": "Kleine fok voor harde wind aan hetzelfde voorstag. Van de stormfok van een lelievlet is geen maat gevonden: de verhoudingen zijn een schatting (ongeveer de helft van de gewone fok). Delen zijn t.o.v. de gewone fok; het oppervlak volgt uit de driehoek.",
+      "voorlijk_deel": 0.68,
+      "onderlijk_deel": 0.76,
+      "schoothoek_hoger_m": 0.12
+    },
     "profiel": {
       "_uitleg": "Zachte zeilen: lift- en weerstandscurves per invalshoek. Onder klapper_begin klappert het voorlijk, boven overtrek_marge stort de stroming af (vlakke plaat).",
       "cd0": 0.1,
@@ -312,6 +318,13 @@
       "overtrim_gevoeligheid_m": 0.5,
       "afbouw_graden": 50
     }
+  },
+  "reven": {
+    "_uitleg": "Rolrif: gaffel laten zakken en het onderste doek om de giek rollen. De giek is ongeveer 8 cm dik, dus een slag is met het doek eromheen ongeveer 0,28 m. Eerste rif = 2 slagen, tweede (diepste) rif = 4 slagen. Tijden en het gewicht van gaffel met doek zijn schattingen.",
+    "diepte_m": 1.1,
+    "tijd_s": 16,
+    "fok_wissel_s": 8,
+    "gaffel_en_doek_kg": 9
   },
   "aanhangsels": {
     "zwaard": {

@@ -6,6 +6,7 @@ extends RefCounted
 ## en `data/courses/*.json` maken, kan het menu die bestanden lezen in plaats van deze lijst.
 ## "speelbaar": true = je kunt nu al gaan oefenen (vrij varen met de opdracht in beeld, nog zonder automatische controle).
 
+const RIF_NAAM: Array[String] = ["geen rif", "eerste rif", "tweede rif"]
 const WIND_BFT: Array[String] = ["2 Bft (zwak)", "3 Bft (matig)", "4 Bft (vrij krachtig)", "5 Bft (krachtig)", "6 Bft (stevig)"]
 
 const MANOEUVRES: Array[Dictionary] = [
