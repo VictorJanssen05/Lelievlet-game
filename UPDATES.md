@@ -56,6 +56,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-24 — Geen dubbele poppetjes meer bij het wisselen van boot (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Bij samen zeilen bleef je poppetje op de steiger of in de lucht staan als je in de RIB, de Baldur, de Thor of de Avontuur stapte. Dat gebeurt niet meer.
+  - Ging je met F6 van het stuurwiel van de Thor, de Avontuur of de Baldur naar de RIB, dan bestuurde je er twee tegelijk. Nu laat je het schip los en ligt het weer in zijn box. De RIB ligt bij de plek waar je was.
+  - Nog een keer F6 zet je terug waar je was: op het dek van dat schip (bij de Baldur: op de kant ernaast), en niet meer zomaar in je vlet. Lag je vlet vast, dan blijft hij vast.
+  - Bij samen zeilen gaat het schip alleen terug als er niemand anders op loopt, het stuurt of erachter hangt.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/gameplay/overstap.gd`, `tests/test_bootwissel.gd`, `tests/test_net_bootwissel.gd`; gewijzigd `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `avontuur_lopen.gd`, `baldur_mode.gd`, `main.gd`, `net_wereld.gd`, `tests/bouw.txt`, `tests.yml`
+- **Getest:** headless, alleen en met een echte server: de twee nieuwe tests en de bestaande tests van de schepen, het lopen, de vloot en samen zeilen. `test_tender` is wisselvallig op "achter de RIB ligt zijn eigen kielzog", ook zonder deze wijziging. Nog niet met de hand gespeeld.
+- **Let op voor teamgenoten:** wissel je zelf van vervoermiddel in code, gebruik dan `Overstap.onthoud`, `verlaat` en `terug`. `NetProtocol.VERSIE` blijft gelijk; bij samen zeilen gaat het schip pas terug naar zijn box als ook de server deze versie draait.
+
 ### 2026-12-24 — De Thor net zo mooi als de vletten (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** *Buiten de WP's* — uiterlijk van de motorboten

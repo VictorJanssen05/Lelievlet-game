@@ -1314,6 +1314,14 @@ func _process(delta: float) -> void:
 	if net_spel != null:
 		net_spel.toon(dt)
 
+	# Hierboven kun je zijn over- of uitgestapt (samen zeilen: zodra de server het goedvindt). Je poppetje te voet is er alleen als je loopt.
+	walking = walker != null and walker.on_foot
+	sm = schip_nu()
+	schip = sm != null
+	driving = tender != null and tender.driving or schip
+	if walker != null and not walking:
+		walker.sailor.visible = false
+
 	# Camera update (Volgen / Vrij / Aan boord)
 	var fwd := phys.get_forward_xz()
 	var boat_yaw := atan2(-fwd.z, fwd.x)
