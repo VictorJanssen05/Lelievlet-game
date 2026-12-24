@@ -56,23 +56,42 @@ func _bouw_zwaard(parts: Dictionary, group: Node3D, vm: ModelData) -> void:
 	var stang := Node3D.new()
 	stang.name = "Zwaardstang"
 	group.add_child(stang)
+	var gat := pv + LOPER_GAT
+	var scharnier := Node3D.new()      # hier zit het plaatje met de hendel aan de lopers
+	scharnier.name = "Scharnier"
+	scharnier.position = PLAAT_GAT - gat
+	stang.add_child(scharnier)
 	for naam: String in ["Zwaardplaatje", "Zwaardlopers", "Zwaardhendel"]:
 		var stuk := beslag.get_node(naam) as MeshInstance3D
 		beslag.remove_child(stuk)
 		stuk.visibility_range_end = FIJN_VER
-		stang.add_child(stuk)
+		var aan := stang if naam == "Zwaardlopers" else scharnier
+		stuk.position = -gat if aan == stang else -PLAAT_GAT
+		aan.add_child(stuk)
 	parts["zwaardstang"] = stang
+	parts["zwaardplaat"] = scharnier
 
 
 const LOPER_GAT := Vector3(-0.874, 0.047, 0.0)      # waar de lopers aan het zwaard zitten, vanaf de zwaardbout (zwaard als in het model)
+const PLAAT_GAT := Vector3(-0.048, 0.066, 0.0)      # pen tussen de lopers en het plaatje (stang rechtop, als in het model)
+const KAST_RAND := Vector2(-0.073, 0.230)      # achterrand van de zwaardkast, plus de halve breedte van een loper
+const KLAP_PLAAT := Vector2(0.10, 0.25)      # stand van het zwaard waarbij het plaatje achterover gaat; eerst dit, dan blijft het vrij van de doft
+const KLAP_LOPER := 0.12           # en vanaf hier gaan de lopers achterover
+const PLAAT_LIGT := 2.40           # rad achterover: het plaatje als de hendel op de vlonders ligt
 
 
 ## standen = hoe ver elk zwaard neer staat (0 op .. 1 neer), zie BoatPhysics.zwaard_standen.
 func _zet_zwaard(parts: Dictionary, standen: Array) -> void:
 	var hoek := zwaard_hoek(float(standen[0]))
 	(parts["board"] as Node3D).rotation.z = hoek
-	if parts.has("zwaardstang"):      # zwaard neer: de lopers zakken de kast in tot de hendel op de kast ligt
-		(parts["zwaardstang"] as Node3D).position = LOPER_GAT.rotated(Vector3.BACK, hoek) - LOPER_GAT
+	# Zwaard neer: de lopers zakken de kast in tot de hendel op de kast ligt. Zwaard op: de lopers klappen over de achterrand
+	# van de kast naar achteren en de hendel ligt op de vlonders.
+	if parts.has("zwaardstang"):
+		var stang := parts["zwaardstang"] as Node3D
+		stang.position = (parts["board"] as Node3D).position + LOPER_GAT.rotated(Vector3.BACK, hoek)
+		var over_rand := PI * 0.5 - atan2(KAST_RAND.y - stang.position.y, stang.position.x - KAST_RAND.x)
+		stang.rotation.z = over_rand * (1.0 - smoothstep(0.0, KLAP_LOPER, float(standen[0])))
+		(parts["zwaardplaat"] as Node3D).rotation.z = PLAAT_LIGT * (1.0 - smoothstep(KLAP_PLAAT.x, KLAP_PLAAT.y, float(standen[0]))) - stang.rotation.z
 
 
 ## Het fokkenkettinkje tussen de hanenkam en de hals van de fok.

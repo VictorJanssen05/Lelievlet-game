@@ -265,6 +265,8 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 			if not remap.has(o):
 				remap[o] = v2.size()
 				var pv: Vector3 = verts[o]
+				if k == 19 and full:
+					pv.y = maxf(pv.y, PLAAT_ONDER)
 				var nv: Vector3 = norms[o]
 				v2.append(pv); n2.append(nv); c2.append(cols[o])
 				var a1 := (g + 1) % 3
@@ -293,6 +295,10 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 	_mesh_cache[cache_key] = res
 	return res
 
+
+## Het plaatje loopt in het bronmodel tussen de lopers door tot aan het zwaard. Hier begint het bij de bovenste pen, zodat het daar kan
+## scharnieren.
+const PLAAT_ONDER := 0.045
 
 ## Het zwaard hangt aan twee platte lopers, met een pen aan een plaatje met gaten waar de hendel op zit. In het bronmodel zijn dat
 ## losse stukken bij het vaste beslag; hier krijgen ze een eigen nummer, zodat ze met het zwaard mee kunnen bewegen.

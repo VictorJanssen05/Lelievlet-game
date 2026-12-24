@@ -40,20 +40,38 @@ func _run() -> void:
 	var src := BoatBuilder.vis_model()
 	if src != null:
 		var stang: Node3D = boat.group.get_node("Zwaardstang")
-		var hendel := stang.get_node("Zwaardhendel") as MeshInstance3D
+		var hendel := stang.get_node("Scharnier/Zwaardhendel") as MeshInstance3D
 		builder._zet_zwaard(boat.parts, [1.0])
-		var neer := stang.position.y + hendel.mesh.get_aabb().position.y
+		var laagste := func() -> Vector3:      # laagste punt van de hendel, in de boot
+			var x := stang.transform * (hendel.get_parent() as Node3D).transform * hendel.transform
+			var l := Vector3(0.0, 9.0, 0.0)
+			for v: Vector3 in hendel.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if (x * v).y < l.y:
+					l = x * v
+			return l
+		var neer: float = laagste.call().y
 		check(neer > 0.205 and neer < 0.235, "zwaard neer: de hendel ligt op de kast (%.3f m)" % neer)
 		builder._zet_zwaard(boat.parts, [0.0])
-		check(stang.position.y > 0.40, "zwaard op: de lopers steken uit de kast (%.2f m)" % stang.position.y)
-		check((stang.get_node("Zwaardplaatje") as MeshInstance3D).get_surface_override_material(0) == BoatMaterials.in_kleur("beslag_rondhout", ModelData.COL_SPARFIT), "zwaardplaatje in de kleur van het beslag")
+		var op: Vector3 = laagste.call()
+		var vrij := true      # onderweg niet door de doft (x -0,69 tot -0,48) en niet door de achterrand van de kast (x -0,073)
+		for i in 61:
+			builder._zet_zwaard(boat.parts, [i * 0.005])
+			for deel: Node3D in [hendel, stang.get_node("Scharnier/Zwaardplaatje")]:
+				var x := stang.transform * (deel.get_parent() as Node3D).transform * deel.transform
+				for v: Vector3 in (deel as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					var p := x * v
+					vrij = vrij and not (p.x < -0.478 and p.y > 0.355 and p.y < 0.39) and p.y > -0.1 and not (absf(p.x + 0.073) < 0.004 and p.y < 0.207)
+		check(vrij, "zwaard ophalen: hendel en plaatje blijven vrij van de doft en de kast")
+		builder._zet_zwaard(boat.parts, [0.0])
+		check(op.x < -0.35 and op.y > -0.095 and op.y < -0.075, "zwaard op: de hendel ligt achter de kast op de vlonders (%.2f, %.3f m)" % [op.x, op.y])
+		check((stang.get_node("Scharnier/Zwaardplaatje") as MeshInstance3D).get_surface_override_material(0) == BoatMaterials.in_kleur("beslag_rondhout", ModelData.COL_SPARFIT), "zwaardplaatje in de kleur van het beslag")
 		# Bootje van de zeilschool: hendel en plaatje in de kleur van de boot, zwaard en lopers zwart; ook na wisselen van boot
 		var kleuren := [Color("2060c0"), Color("e0c020")]
 		var bootje := builder.build_lelievlet({"crew": false, "romp_kleur": kleuren[0], "bak_kleur": "2060c0", "onder_zwart": true, "binnen_kleur": Color("c3c7c8")})
 		for kleur: Color in kleuren:
 			builder.restyle(bootje, {"romp_kleur": kleur, "bak_kleur": kleur.to_html(false), "onder_zwart": true})
 			for deel: String in ["Zwaardhendel", "Zwaardplaatje"]:
-				var stuk := bootje.group.get_node("Zwaardstang/" + deel) as MeshInstance3D
+				var stuk := bootje.group.get_node("Zwaardstang/Scharnier/" + deel) as MeshInstance3D
 				check(stuk.get_active_material(0) == BoatMaterials.in_kleur("beslag_rondhout", kleur), "Bootje: %s in de kleur van de boot" % deel.to_lower())
 			var zwart := BoatMaterials.haal("antifouling")
 			check((bootje.group.get_node("Zwaardstang/Zwaardlopers") as MeshInstance3D).get_active_material(0) == zwart, "Bootje: zwaardlopers zwart")
