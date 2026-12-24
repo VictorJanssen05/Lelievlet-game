@@ -80,7 +80,7 @@ func _whaly() -> Dictionary:
 
 
 func _animal() -> Dictionary:
-	return {"romp": _alu({}), "bodem": _alu({"u_donker": 1.0, "u_kleur": Color8(92, 98, 106)}),
+	return {"romp": _alu({"u_kleur": Color8(96, 101, 108)}), "bodem": _alu({"u_donker": 1.0, "u_kleur": Color8(70, 76, 84)}),
 		"strip": _alu({"u_verf": 0.92, "u_verf_kleur": Color8(222, 223, 220), "u_deuk": 0.0006, "u_buiten": false}),
 		"binnen": _alu({"u_verf": 0.80, "u_verf_kleur": Color8(196, 200, 198), "u_deuk": 0.0022, "u_buiten": false}),
 		"dekje": _alu({"u_verf": 1.0, "u_verf_kleur": Color8(214, 213, 206), "u_deuk": 0.0010, "u_buiten": false}),
