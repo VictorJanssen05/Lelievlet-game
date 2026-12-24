@@ -69,6 +69,17 @@
 - **Gewijzigde / nieuwe bestanden:** nieuw `scripts/world/harderhaven/pontons.gd` en `ponton_beeld.gd`, `scripts/academy/wsa/ponton_oefening.gd` en `ponton_keuze.gd`, `data/leerlijn/ponton.json`, `shaders/pontons/`, `assets/pontons/` (Poly Haven, CC0), `tests/test_pontons.gd`, `tests/test_net_ponton.gd`; gewijzigd onder andere `main.gd`, `lobby_ui.gd`, `net_server.gd`, `net_wereld.gd`, `neus_lijn.gd`, `les_robot.gd`, `harderhaven_builder.gd`, `harderhaven_site.gd`
 - **Getest:** de robot vaart alle tien oefeningen uit bij elk ponton, met twee windrichtingen. Met twee spelers tegelijk: om de beurt, eigen opdracht, ankeren en draaiende wind (`test_net_ponton`). Verder `test_sail`, `test_menu`, `test_beheer`, `test_harderhaven`, `test_paal_lijn`, `test_boxpalen`, `test_leerlijn`, `test_leerlijn_wsa3` en `_wsa4` groen, en beelden bekeken overdag en in de schemering. **Niet** getest: met echte spelers op twee computers, en de snelheid op een echte videokaart.
 - **Let op voor teamgenoten:** `NetProtocol.VERSIE` is 18, dus server en spel moeten allebei nieuw zijn. Plek en maat van een ponton staan op een plek: `Pontons.LIJST`; de oefeningen passen zich daaraan aan.
+### 2026-12-24 — Geen dubbele poppetjes meer bij het wisselen van boot (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Bij samen zeilen bleef je poppetje op de steiger of in de lucht staan als je in de RIB, de Baldur, de Thor of de Avontuur stapte. Dat gebeurt niet meer.
+  - Ging je met F6 van het stuurwiel van de Thor, de Avontuur of de Baldur naar de RIB, dan bestuurde je er twee tegelijk. Nu laat je het schip los en ligt het weer in zijn box. De RIB ligt bij de plek waar je was.
+  - Nog een keer F6 zet je terug waar je was: op het dek van dat schip (bij de Baldur: op de kant ernaast), en niet meer zomaar in je vlet. Lag je vlet vast, dan blijft hij vast.
+  - Bij samen zeilen gaat het schip alleen terug als er niemand anders op loopt, het stuurt of erachter hangt.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/gameplay/overstap.gd`, `tests/test_bootwissel.gd`, `tests/test_net_bootwissel.gd`; gewijzigd `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `avontuur_lopen.gd`, `baldur_mode.gd`, `main.gd`, `net_wereld.gd`, `tests/bouw.txt`, `tests.yml`
+- **Getest:** headless, alleen en met een echte server: de twee nieuwe tests en de bestaande tests van de schepen, het lopen, de vloot en samen zeilen. `test_tender` is wisselvallig op "achter de RIB ligt zijn eigen kielzog", ook zonder deze wijziging. Nog niet met de hand gespeeld.
+- **Let op voor teamgenoten:** wissel je zelf van vervoermiddel in code, gebruik dan `Overstap.onthoud`, `verlaat` en `terug`. `NetProtocol.VERSIE` blijft gelijk; bij samen zeilen gaat het schip pas terug naar zijn box als ook de server deze versie draait.
 
 ### 2026-12-24 — De Thor net zo mooi als de vletten (Victor, met Claude)
 - **Door:** Victor (met Claude)
