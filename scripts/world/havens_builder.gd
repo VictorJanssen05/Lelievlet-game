@@ -116,6 +116,8 @@ func _kades() -> void:
 ## Witte woonboot met twee verdiepingen, groene randen en een balkon, zoals op Caspers foto.
 func _woonboot() -> void:
 	var w := havens.woonboot
+	if w.is_empty():
+		return
 	var g := Node3D.new()
 	g.name = "Woonboot"
 	g.transform = _naar_site * Transform3D(Basis(Vector3.UP, float(w["yaw"])), Vector3(w["p"].x, 0.0, w["p"].y))

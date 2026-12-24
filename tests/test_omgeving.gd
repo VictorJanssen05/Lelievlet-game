@@ -54,7 +54,7 @@ func _initialize() -> void:
 ## Tegen de losse steigers rond de plas bots je, en je kunt erop lopen.
 func _steigers(lake: LakeData) -> void:
 	var h := Havens.new()
-	var lijst: Array = JSON.parse_string(FileAccess.get_file_as_string(Havens.ECHT))["steigers"]
+	var lijst: Array = JSON.parse_string(FileAccess.get_file_as_string(Kaart.map(Kaart.PLAS) + Havens.ECHT))["steigers"]
 	var env := EnvState.new()
 	env.wind_speed = 0.5
 	var model := ModelData.new()

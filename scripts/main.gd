@@ -138,6 +138,11 @@ func _ready() -> void:
 		get_viewport().disable_3d = true               # en teken achter het laadscherm geen half gebouwde wereld
 		GolfSporen.laad_vast()
 		laden = Laadscherm.open(self)
+		if get_node_or_null("/root/GameState") != null:
+			game_state = get_node("/root/GameState")
+			if game_state.mode == game_state.Mode.SAMEN:
+				net = NetClient.huidig(get_tree())
+		laden.zet_kaart(kaart_nu())
 		na_grond = laden.stap.bind(3, 7, "Oevers en haven opbouwen")
 		await laden.stap(0, 7, "Vaargebied laden")
 	# 1. Core data, environment & 3D VLM+FSI+Hydro physics
@@ -345,8 +350,9 @@ func _ready() -> void:
 	add_child(klein_spul)
 	klein_spul.erbij(world_builder)
 	await Laadscherm.adem()
-	var inham := world_builder.site.to_world((Terrein.INHAM.z + Terrein.INHAM.w) * 0.5 + MaasgroepSite.SCHETS_A, (Terrein.INHAM.x + Terrein.INHAM.y) * 0.5)
-	water_sys.kijk_naar_water(PackedVector2Array([inham]))
+	if world_builder.site.heeft_loods:
+		var inham := world_builder.site.to_world((Terrein.INHAM.z + Terrein.INHAM.w) * 0.5 + MaasgroepSite.SCHETS_A, (Terrein.INHAM.x + Terrein.INHAM.y) * 0.5)
+		water_sys.kijk_naar_water(PackedVector2Array([inham]))
 	while laden != null and not GolfSporen.laad_klaar():
 		await get_tree().process_frame
 	GolfSporen.laad()
@@ -354,6 +360,10 @@ func _ready() -> void:
 	rekendraad = Rekendraad.new()
 	add_child(rekendraad)
 	world_builder.rekendraad = rekendraad
+	if Vaargebied.nodig(lake):
+		var rand := Vaargebied.new()
+		add_child(rand)
+		rand.setup(self)
 	add_child(AutoSchaal.new())      # houdt het spel vlot op een langzame videokaart
 	add_child(FpsTeller.new())       # linksonder, alleen in de ontwikkelmodus
 	Grafisch.luister(_pas_golfsoort_toe)   # Soort golven: Echt of Woest
@@ -414,7 +424,7 @@ func _ready() -> void:
 		if not baldur.setup(self):
 			baldur.queue_free()
 			baldur = null
-		if phys4 == null:
+		if phys4 == null and world_builder.site.heeft_loods:
 			await Laadscherm.adem()
 			helling = HellingMode.new()
 			add_child(helling)
@@ -505,9 +515,19 @@ func _waar_zijn_we() -> String:
 		"samen zeilen" if net_spel != null else "alleen", Engine.get_frames_per_second(), Grafisch.NAMEN[Grafisch.niveau()]]
 
 
+## Het vaargebied van dit potje: bij samen zeilen kiest wie het spel opende, lessen en wedstrijden zijn altijd op de plas.
+func kaart_nu() -> String:
+	if net != null:
+		return net.kaart
+	var los := Kaart.uit_startregel()
+	if los != "":
+		return los
+	return game_state.kaart if game_state != null and game_state.mode == game_state.Mode.VRIJ_VAREN else Kaart.PLAS
+
+
 func _laad_plas() -> void:
 	lake = LakeData.new()
-	lake.load_from_file("res://data/plas.json")
+	lake.load_from_file(Kaart.bestand(kaart_nu()))
 	model = ModelData.new()
 	model.load_from_file("res://data/lelievlet.json")
 	env.amp_scale_cb = Callable(lake, "amp_scale")

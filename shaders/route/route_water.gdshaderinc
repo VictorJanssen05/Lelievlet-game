@@ -7,6 +7,11 @@ uniform sampler2D u_amp_route : filter_linear, repeat_disable;
 uniform vec4 u_sdf_route_xf = vec4(0.0);      // hoek en maat (m); maat 0: geen route
 uniform vec4 u_amp_route_xf = vec4(0.0);
 
+// Gebieden die buiten de kaart in open water overgaan (LakeData.ver_beeld), en land dat lager ligt dan het water ernaast.
+uniform sampler2D u_sdf_ver : filter_linear, repeat_disable;
+uniform float u_ver_half = 0.0;               // m, halve maat van die kaart; 0: er is geen water buiten de kaart
+#include "res://shaders/route/droog.gdshaderinc"
+
 bool op_route(vec2 p) {
 	return u_sdf_route_xf.z > 0.0 && p.x < u_sdf_xf.x + 1.2;
 }
@@ -19,6 +24,9 @@ float lees_sdf(vec2 p) {
 	if (op_route(p)) {
 		vec2 uv = (p - u_sdf_route_xf.xy) / u_sdf_route_xf.zw;
 		return clamp(uv, vec2(0.0), vec2(1.0)) == uv ? textureLod(u_sdf_route, uv, 0.0).r : 60.0;
+	}
+	if (u_ver_half > 0.0 && max(abs(p.x), abs(p.y)) > 1198.0) {
+		return textureLod(u_sdf_ver, p / (2.0 * u_ver_half) + 0.5, 0.0).r;
 	}
 	return textureLod(u_sdf, lake_uv(p), 0.0).r;
 }

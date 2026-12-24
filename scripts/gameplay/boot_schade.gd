@@ -58,6 +58,8 @@ func setup(m: Node) -> void:
 	_vel(_ouder)
 	_neem_romp(main.haven.mijn if main.haven != null else Vloot.gekozen())
 	await Laadscherm.adem()
+	if Vloot.bij_zeilschool():      # de Bootjes hebben nooit schade; laat het bestand met schrammen van de Maasgroep-vletten met rust
+		bewaren = false
 	_laad()
 	_oude_vlet()
 	await Laadscherm.adem()
@@ -161,6 +163,8 @@ func _klap(snelheid: float, soort: String, waar: Vector2) -> void:
 	if snelheid < V_MIN or not main.in_vlet() or main.course_mode != null and main.course_mode.is_active():
 		return
 	_wissel(main.haven.mijn if main.haven != null else _boot)
+	if Vloot.zonder_schade(_boot):
+		return
 	var l: Vector3 = main.player_boat["group"].global_transform.affine_inverse() * Vector3(waar.x, main.phys.pos.y, waar.y)
 	if soort == "wal":      # dan is alleen de plek van de boot bekend: de kant die voorop gaat raakt de grond
 		l = Vector3(2.2 if main.phys.u >= 0.0 else -2.2, 0.0, _rng.randf_range(-1.0, 1.0))
@@ -258,7 +262,7 @@ func neem_over() -> void:
 
 ## Maak een schram bij x aan de kant van z (boot-lokaal). Geeft null als daar al iets zit of de boot al vol schrammen zit.
 func maak_schade(x: float, z: float, snelheid: float, zone := "") -> KlusPlek:
-	if plekken.size() >= MAX_PLEKKEN:
+	if plekken.size() >= MAX_PLEKKEN or Vloot.zonder_schade(_boot):
 		return null
 	if zone == "":      # het berghout steekt het verst uit en vangt de meeste klappen
 		var w := _rng.randf()

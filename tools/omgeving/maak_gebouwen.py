@@ -73,11 +73,11 @@ class Bak:
 
 
 # midden van het achtkant en stelling (m boven de grond), zie scripts/world/omgeving/molen.gd: daarboven tekent het spel de molen
-MOLENS = [(398.9, 456.7, 10.95, 9.5), (431.5, 369.1, 5.3, 8.5)]
+MOLENS = [] if plek.PLEK != 'plas' else [(398.9, 456.7, 10.95, 9.5), (431.5, 369.1, 5.3, 8.5)]
 
 
 # Panden aan de Plaszoom die we kennen: (x, z), eigenschappen. Bronnen: luchtfoto PDOK 2026 en Monumentenregister 32921.
-BIJZONDER = [((410, 371), dict(negen=True, steen=(118, 66, 50), dakpan=(176, 88, 52), delen=(38, 62, 48), luiken=False, banden=False)),
+BIJZONDER = [] if plek.PLEK != 'plas' else [((410, 371), dict(negen=True, steen=(118, 66, 50), dakpan=(176, 88, 52), delen=(38, 62, 48), luiken=False, banden=False)),
              ((399, 401), dict(glazen=404.0, steen=(150, 142, 128), dakpan=(104, 106, 104), luiken=False, banden=False)),
              ((381, 474), dict(steen=(150, 116, 90), dakpan=(122, 120, 112), balkon=False)), ((380, 485), dict(steen=(150, 116, 90), dakpan=(116, 116, 110), balkon=False)),
              ((393, 464), dict(steen=(112, 66, 52), dakpan=(90, 90, 88), balkon=False)), ((427, 375), dict(steen=(118, 66, 50), dakpan=(150, 76, 52), balkon=False))]
@@ -96,11 +96,16 @@ def kies_stijl(p, h, opp):
     return 'herenhuis' if j < 1945 else 'wederopbouw' if j < 1976 else 'nieuwbouw' if j < 2004 else 'modern'
 
 
+# De Vuurtoren en de koepel van het Dolfinarium: scripts/world/harderhaven/harderwijk.gd
+EIGEN_PANDEN = {'NL.IMBAG.Pand.0243100001384846', 'NL.IMBAG.Pand.0243100001311222'}
+
+
 def eigen_bouw():
     """Hier staan gebouwen die het spel zelf mooier maakt: het terrein van Maasgroep 18 en de molens (alleen het achtkant: MOLENS)."""
+    if plek.PLEK != 'plas':
+        return []
     sys.path.insert(0, os.path.join(plek.WORTEL, 'tools', 'kaart'))
     import maak_stad
-    poi = json.load(open(os.path.join(plek.WORTEL, 'data', 'plas.json')))['poi']
     return [maak_stad.site_vlak()]
 
 
@@ -123,7 +128,7 @@ def main():
         d = math.hypot(x, zz)
         top = p['b3_z_max'] - plek.PEIL_NAP
         p['sp'] = (x, zz)
-        if any(g.contains(Point(x, zz)) for g in eigen):
+        if p['identificatie'] in EIGEN_PANDEN or any(g.contains(Point(x, zz)) for g in eigen):
             continue
         if max(abs(x), abs(zz)) > plek.GROND - 60.0 and z.speling(x, zz, top) < (-4.0 if d < 2500 else 0.0):
             weg += 1
@@ -278,7 +283,8 @@ def main():
         if luxe:
             mooi.dak(p, dakvl, stijl, dakk, bezet)
     print(telling, 'tussenmuren weg:', muren, '; aan het water extra mooi:', luxe_n)
-    mooi.terras_de_tuin()
+    if plek.PLEK == 'plas':
+        mooi.terras_de_tuin()
     mooi.schrijf()
     delen = []
     for (i, j, ver), b in sorted(vakken.items()):

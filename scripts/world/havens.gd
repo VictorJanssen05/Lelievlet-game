@@ -8,19 +8,21 @@ extends RefCounted
 ## alleen wat in de buurt van dat punt ligt. Wie met BoatPhysics.static_obstacles botst, telt bij() erbij op.
 
 const BESTAND := "res://data/havens.json"
-const ECHT := "res://data/omgeving/steigers.json"      # de andere steigers en bruggetjes rond de plas (BGT, tools/omgeving)
+const ECHT := "steigers.json"      # in de map van de kaart: de andere steigers en bruggetjes (BGT, tools/omgeving)
 const VAK := 24.0        # m
 const BEREIK := 16.0     # m rond een punt dat zeker meetelt (halve Avontuur is 12,5 m)
 const DEK_H := 0.69      # bovenkant steigerdek, gelijk aan MaasgroepSite.JETTY_H
 
 static var _gelezen := {}
-static var _echt := {}
+static var _boten_echt := {}
+static var _echt := {}      # kaart -> inhoud van ECHT
 
 var steigers: Array = []     # [{"a", "b", "r"}] wereld-xz
 var palen: Array = []        # [Vector2]
 var kades: Array = []        # [[Vector2, Vector2]]
 ## [{"soort", "p": Vector2, "yaw", "lengte", "breed", "romp": Color, "doek": Color, "wal": 0 water, 1 bokken aan land, 2 vlonder}]
 var boten: Array = []
+var groot: Array = []         # woonboten en schepen van een andere kaart, zelfde vorm als boten
 var woonboot := {}           # {"p", "yaw", "lengte", "breed"}
 var klok := 0.0              # s, speltijd: daar draaien de sluisdeuren op (Vaarroute)
 var route: Vaarroute = null
@@ -28,7 +30,11 @@ var _botsing := {}           # Vector2i -> Array van capsules
 var _dek := {}               # Vector2i -> Array van steigers
 
 
-func _init() -> void:
+func _init(kaart := Kaart.PLAS) -> void:
+	if kaart != Kaart.PLAS:      # daar komt alles uit de BGT
+		_lees_echt(kaart)
+		_lees_boten(kaart)
+		return
 	if _gelezen.is_empty() and FileAccess.file_exists(BESTAND):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BESTAND))
 		if d is Dictionary:
@@ -41,7 +47,7 @@ func _init() -> void:
 		steigers.append(c)
 		_in_vakken(_botsing, c, BEREIK)
 		_in_vakken(_dek, c, 0.0)
-	_lees_echt()
+	_lees_echt(kaart)
 	for w: Array in Vaarroute.vast():
 		if w.size() < 3 or w[2]:
 			_in_vakken(_botsing, w[0], BEREIK)
@@ -64,17 +70,47 @@ func _init() -> void:
 
 ## De losse steigers rond de plas: je botst ertegen en kunt erop lopen. Over de bruggetjes kun je alleen lopen.
 ## Altijd uit het bestand, ook op de server: iedereen botst tegen dezelfde steigers.
-func _lees_echt() -> void:
-	if _echt.is_empty() and OmgevingData.aan() and FileAccess.file_exists(ECHT):
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ECHT))
+func _lees_echt(kaart: String) -> void:
+	var pad := Kaart.map(kaart) + ECHT
+	if not _echt.has(kaart) and OmgevingData.aan() and FileAccess.file_exists(pad):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(pad))
 		if d is Dictionary:
-			_echt = d
+			_echt[kaart] = d
 	for soort: String in ["steigers", "bruggen"]:
-		for s: Array in _echt.get(soort, []):
+		for s: Array in _echt.get(kaart, {}).get(soort, []):
 			var c := {"a": Vector2(s[0], s[1]), "b": Vector2(s[2], s[3]), "r": float(s[4]) * 0.5, "h": float(s[5])}
 			_in_vakken(_dek, c, 0.0)
 			if soort == "steigers":
 				_in_vakken(_botsing, c, BEREIK)
+
+
+## Afgemeerde boten van een andere kaart, uit de luchtfoto (tools/harderhaven/maak_boten.py). Woonboten en schepen tekent de
+## bouwer van die kaart; botsen doen ze allemaal.
+func _lees_boten(kaart: String) -> void:
+	var pad := Kaart.map(kaart) + "boten.json"
+	if not _boten_echt.has(kaart) and FileAccess.file_exists(pad):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(pad))
+		if d is Dictionary:
+			_boten_echt[kaart] = d["boten"]
+	var lijst: Array = _boten_echt.get(kaart, [])
+	for i in lijst.size():
+		var b: Array = lijst[i]
+		var l := float(b[4])
+		var br := clampf(float(b[5]), l * 0.26, l * 0.42) if b[0] == "boot" else float(b[5])
+		var kl := Color.html(b[6])
+		var soort: String = b[0]
+		if soort == "boot":
+			soort = ("d" if kl.v < 0.6 else "o") if l < 6.2 else "m" if br / l > 0.33 or l > 11.0 else "s"
+		var boot := {"soort": soort, "p": Vector2(b[1], b[2]), "yaw": float(b[3]), "lengte": l, "breed": br,
+			"romp": kl.lerp(Color.WHITE, 0.45) if soort != "d" else kl, "doek": Color("#27405e") if i % 3 else Color("#7a2a25"), "wal": 0}
+		(boten if b[0] == "boot" else groot).append(boot)
+		_in_vakken(_botsing, capsule(boot), BEREIK)
+
+
+## Vaste dingen erbij (bruggen, bakens, geleidewerken): zelfde vorm als BoatPhysics.obstacles.
+func voeg(vast: Array) -> void:
+	for c: Dictionary in vast:
+		_in_vakken(_botsing, c, BEREIK)
 
 
 ## Botsvorm van een boot: zelfde formaat als BoatPhysics.obstacles.

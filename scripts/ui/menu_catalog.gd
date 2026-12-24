@@ -37,6 +37,10 @@ static func wind_kort() -> Array:
 	return range(WIND_KORT.size()).map(func(i: int) -> Array: return [i, WIND_KORT[i]])
 
 
+static func kaarten() -> Array:
+	return Kaart.LIJST.keys().map(func(id: String) -> Array: return [id, Kaart.LIJST[id]["naam"]])
+
+
 static func richting_kort() -> Array:
 	return range(8).map(func(i: int) -> Array: return [i, str(Boordpaneel.RICHTINGEN[i]).capitalize()])
 

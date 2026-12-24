@@ -53,6 +53,19 @@ static func in_kleur(naam: String, kleur: Color, waterlijn := NAN, hoogte := 0.0
 	return m
 
 
+## Hetzelfde materiaal van in_kleur, maar dan in een andere kleur (waterlijn en hoogte blijven); null als m daar niet vandaan komt.
+static func andere_kleur(m: Material, naam: String, oud: Color, nieuw: Color) -> Material:
+	var begin := "%s#%s#" % [naam, oud.to_html(false)]
+	for key: String in _cache.keys():
+		if key.begins_with(begin) and _cache[key] == m:
+			var deel := key.split("#")
+			var n := in_kleur(naam, nieuw, float(deel[2]) if deel[2] != "nan" else NAN, float(deel[3]))
+			if m is ShaderMaterial:
+				(n as ShaderMaterial).set_shader_parameter("u_anti", (m as ShaderMaterial).get_shader_parameter("u_anti"))
+			return n
+	return null
+
+
 static func voor_palet(index: int) -> Material:
 	if not PALET.has(index):
 		return null

@@ -239,6 +239,8 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 				k = 17
 			elif first >= 89594 and first < 90518:
 				k = 18
+			else:
+				k = _zwaarddeel(k, verts[first], verts[idx[t*3+1]], verts[idx[t*3+2]])
 		elif lite and first >= 100925 and first < 120020:
 			k = 17
 		if not by_key.has(k):
@@ -263,6 +265,8 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 			if not remap.has(o):
 				remap[o] = v2.size()
 				var pv: Vector3 = verts[o]
+				if k == 19 and full:
+					pv.y = maxf(pv.y, LOPER_ONDER)
 				var nv: Vector3 = norms[o]
 				v2.append(pv); n2.append(nv); c2.append(cols[o])
 				var a1 := (g + 1) % 3
@@ -278,10 +282,11 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 		sa[Mesh.ARRAY_COLOR] = c2
 		sa[Mesh.ARRAY_TEX_UV] = uv
 		sa[Mesh.ARRAY_INDEX] = i2
-		if (full or lite) and k in [1,16,17,18]:
+		if (full or lite) and k in [1,16,17,18,19,20,21,22]:
 			var separate := ArrayMesh.new()
 			separate.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
-			separate.resource_name = {1:"Berghout",16:"Hanenkam",17:"Dolboord",18:"HarpSluiting"}[k]
+			separate.resource_name = {1:"Berghout",16:"Hanenkam",17:"Dolboord",18:"HarpSluiting",
+				19:"ZwaardloperBoven",20:"ZwaardloperOnder",21:"Zwaardhendel",22:"Zwaardplaatje"}[k]
 			trim[separate.resource_name] = MeshLod.maak(separate)
 			continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
@@ -289,6 +294,33 @@ func get_part_surfaces(part_name: String, pivot_offset: Vector3 = Vector3.ZERO, 
 	var res := {"mesh": MeshLod.maak(mesh), "keys": keys, "trim": trim}
 	_mesh_cache[cache_key] = res
 	return res
+
+
+## Het bovenste deel van de zwaardloper loopt in het bronmodel tussen de onderste strippen door tot aan het zwaard. Hier begint het bij
+## de bovenste pen, zodat het daar kan scharnieren.
+const LOPER_ONDER := 0.045
+
+## De onderdelen van het zwaard zitten in het bronmodel tussen het vaste beslag. Hier krijgen ze elk een eigen nummer, zodat ze een eigen
+## kleur hebben en kunnen bewegen. Namen als bij scoutingvlet.nl en onlinezeilschool.nl:
+## - zwaardloper: de stang van het zwaard naar de hendel, met onder twee strippen (20) en boven een strip met gaten (19)
+## - zwaardhendel: de handgreep met zijn voetplaat (21)
+## - zwaardplaatje: de afdekplaat die bovenop de zwaardkast geschroefd zit, voor de zwaardloper (22)
+static func _zwaarddeel(k: int, a: Vector3, b: Vector3, c: Vector3) -> int:
+	if k != 2 and k != 7:
+		return k
+	var laag := a.min(b).min(c)
+	var hoog := a.max(b).max(c)
+	if k == 2 and laag.x > 0.186 and hoog.x < 0.843 and laag.y > 0.2088 and hoog.y < 0.2126 and laag.z > -0.051 and hoog.z < 0.051:
+		return 22
+	if laag.x < -0.107 or hoog.x > 0.028 or laag.z < -0.026 or hoog.z > 0.026 or laag.y < -0.26 or hoog.y > 0.51:
+		return k
+	if k == 7:
+		return 21 if laag.y > 0.41 else 7
+	if laag.x < -0.09 or hoog.x > -0.002:
+		return k
+	if laag.y > 0.40:      # de voetplaat onder de handgreep
+		return 21
+	return 20 if hoog.y < 0.085 and minf(absf(a.z), minf(absf(b.z), absf(c.z))) > 0.0028 else 19
 
 
 # Centres fitted to the three bores of the Rhino hanenkam. The server,

@@ -9,6 +9,7 @@ uniform float u_maat = 2400.0;
 uniform float u_dek = -100.0;                                    // m, een plat wegdek op deze hoogte in plaats van de grond (Langepadbrug)
 uniform vec4 u_dek_as = vec4(0.0);                               // richting van de weg, midden langs die richting, halve lengte van het water eronder
 #include "res://shaders/route/route_gat.gdshaderinc"
+#include "res://shaders/route/droog.gdshaderinc"
 uniform sampler2D t_grof : filter_linear, repeat_disable;      // 401 punten, elke 10 m
 uniform sampler2D t_soort : filter_nearest, repeat_disable;
 uniform sampler2D t_kleur : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -58,7 +59,7 @@ void fragment() {
 	vec2 p = v_wereld.xz;
 	float ver = length(VERTEX);
 	bool binnen = u_vak || max(abs(p.x), abs(p.y)) < 1199.0;
-	if (!binnen && route_gat(p)) {
+	if ((!binnen && route_gat(p)) || (!u_vak && droog(p))) {
 		discard;
 	}
 	vec2 pk = p;      // waar we op de kaart kijken wat voor ondergrond het is

@@ -29,11 +29,15 @@ def langs(x, z):
 
 def peil(x, z):
     """Waterstand op de kaart van de plas: 0 of die van de Boezem."""
+    if plek.PLEK != 'plas':
+        return np.zeros_like(x)
     return np.where(langs(x, z)[0] < 0, PEIL[1], 0.0)
 
 
 def geul(s, half):
     """Afstand tot de oever (n x n over 2*half m) met de echte vaargeul en de kolk erin."""
+    if plek.PLEK != 'plas':
+        return s
     p = os.path.join(plek.WORTEL, 'data', 'route', 'route.json')
     vormen = [Polygon(q) for q in json.load(open(p)).get('geul', [])]
     a, r, lang, breed = _sluis()
@@ -52,6 +56,8 @@ def geul(s, half):
 
 def bij_sluis(x, z):
     """(muur en kade, rand langs de kade, terrein vlak naast de sluis): masker"""
+    if plek.PLEK != 'plas':
+        return (np.zeros(x.shape, bool),) * 3
     l, q = langs(x, z)
     _, _, lang, half = _sluis()
     return (l > -5) & (l < lang + BRUG) & (q < half + WAND), (l > -7) & (l < lang + 2.6) & (q < half + RAND), (l > -8) & (l < lang + BRUG + 2) & (q < half + 16)

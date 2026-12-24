@@ -30,7 +30,7 @@ func setup(m: Node, s: MaasgroepSite, b: BoatBuilder) -> void:
 		if not berth.has("boot") or int(berth["boot"]) == mijn:
 			continue
 		var i := int(berth["boot"])      # de reservevlet staat binnen op plek 1
-		liggers.append((plek_binnen(site, 0) if i == Vloot.IN_LOODS else plek_box(site, berth)).merged({"i": i, "boot": {}, "group": null}))
+		liggers.append((plek_binnen(site, 0) if i == Vloot.IN_LOODS and site.heeft_loods else plek_box(site, berth)).merged({"i": i, "boot": {}, "group": null}))
 	for l: Dictionary in liggers:
 		_bouw(l)
 		await Laadscherm.adem("Vletten in de haven leggen")

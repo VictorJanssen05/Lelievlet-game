@@ -28,6 +28,17 @@ const BOTEN := [
 	{"naam": "Njord", "kleur": "hout", "beslag": "#9aa0a6", "nummer": "95", "romp_naam": "Njord", "soort": BootType.SCHOUW},
 ]
 
+## Harderhaven: op dezelfde plekken liggen de vletten van de zeilschool. Elke boot heet naar zijn kleur, met een zwarte onderkant,
+## een lichtgrijze rand, witte zeilen en beslag in de kleur van de boot (Victor, 24-12-2026). De zeilnummers staan op Scoutpedia;
+## 1635 staat daar zonder naam; Victor koos dat voor Bootje Bruin.
+const ZEILSCHOOL := [
+	{"naam": "Bootje Groen", "romp": "#57a03f", "nummer": "1405"}, {"naam": "Bootje Zwart", "romp": "#1b1b1d", "nummer": "1395"}, {"naam": "Bootje Bruin", "romp": "#6a4226", "nummer": "1635"},
+	{"naam": "Bootje Rood", "romp": "#b01e28", "nummer": "1444"}, {"naam": "Bootje Geel", "romp": "#dc9a14", "nummer": "1813"}, {"naam": "Bootje Blauw", "romp": "#2f9dc4", "nummer": "1460"},
+	{"naam": "Bootje Roze", "romp": "#bb3f6c", "nummer": "1720"}, {"naam": "Bootje Paars", "romp": "#5b3788", "nummer": "1782"}, {"naam": "Bootje Oranje", "romp": "#dd6414", "nummer": "1533"},
+]
+const ZEILSCHOOL_RAND := "#c3c7c8"      # lichtgrijs: rand, dolboord en binnenkant
+const ZEILSCHOOL_LETTER := "#f4f4f2"
+const ZEILSCHOOL_ZEIL := "#f4f3ee"
 
 const VAN_ANDER := "Dit is de persoonlijke vlet van een andere speler."
 
@@ -51,8 +62,10 @@ static func mag_in(i: int) -> bool:
 	return i < 0 or bool(eigenschappen(i)["instappen"])
 
 
-## De plek van jouw persoonlijke vlet, of -1.
+## De plek van jouw persoonlijke vlet, of -1. Die ligt bij Maasgroep 18: bij de zeilschool vaar je een van de negen Bootjes.
 static func eigen_plek() -> int:
+	if bij_zeilschool():
+		return -1
 	if samen == 0:
 		return SpelerProfiel.plek()
 	for i: int in passen:
@@ -87,8 +100,36 @@ static func kies(i: int) -> void:
 		f.store_string(JSON.stringify({"boot": clampi(i, 0, KEUS - 1)}))
 
 
+## Vaar je bij de zeilschool in Harderhaven?
+static func bij_zeilschool() -> bool:
+	return OmgevingData.kaart == Kaart.HARDERHAVEN
+
+
+## Boot i als vlet van de zeilschool, of leeg: op de plas, voor een schouw en voor de vlet van een speler.
+static func _zeilschool(i: int) -> Dictionary:
+	return ZEILSCHOOL[i] if bij_zeilschool() and i >= 0 and i < ZEILSCHOOL.size() and not is_eigen(i) and not passen.has(i) else {}
+
+
 ## Opties voor BoatBuilder.build_lelievlet: beslagkleur en zeilnummer van boot i.
 static func opties(i: int) -> Dictionary:
+	var uit := _opties(i)
+	if bij_zeilschool() and soort(i) == BootType.VLET:
+		var z := _zeilschool(i)
+		uit["romp_kleur"] = Color.html(z["romp"]) if not z.is_empty() else ModelData.COL_HULL
+		uit["onder_zwart"] = not z.is_empty()
+		uit["binnen_kleur"] = Color.html(ZEILSCHOOL_RAND)
+		if not z.is_empty():
+			uit.merge({"bak_kleur": z["romp"], "nummer": z["nummer"], "romp_naam": z["naam"]}, true)
+		uit["sail_col"] = ZEILSCHOOL_ZEIL
+	return uit
+
+
+## De Bootjes van de zeilschool krijgen geen schade en hoef je niet te onderhouden (Victor, 24-12-2026).
+static func zonder_schade(i: int) -> bool:
+	return not _zeilschool(i).is_empty()
+
+
+static func _opties(i: int) -> Dictionary:
 	if is_eigen(i):
 		return eigen_opties()
 	if passen.has(i):
@@ -108,6 +149,9 @@ static func is_eigen(i: int) -> bool:
 
 
 static func naam(i: int) -> String:
+	var z := _zeilschool(i)
+	if not z.is_empty():
+		return z["naam"]
 	return SpelerProfiel.toon_naam() if is_eigen(i) else str(passen[i]["naam"] if passen.has(i) else BOTEN[clampi(i, 0, BOTEN.size() - 1)]["naam"])
 
 

@@ -33,7 +33,11 @@ var sleep := Sleep.new()
 var stuurman := 0           # id van wie aan het stuurwiel staat, 0 = niemand
 var thor_vast := true       # afgemeerd op zijn ligplaats
 var thor_resets := 0
-var _thor_thuis := Vector3.ZERO     # x, z, yaw
+## Ligt er in deze haven een Thor of een Avontuur? Zo niet, dan staan ze ver buiten de kaart en kan niemand ze pakken.
+var thor_hier := false
+var avontuur_hier := false
+const NERGENS := Vector3(9000.0, 9000.0, 0.0)
+var _thor_thuis := NERGENS     # x, z, yaw
 var _anker := Vector2.ZERO
 ## De vloot (NetVloot): waar de boten liggen die niemand heeft.
 var haven: NetVloot
@@ -44,7 +48,7 @@ var avontuur_vast := true
 var avontuur_lijnen := 15            # welke landvasten vastzitten, een bit per lijn
 var avontuur_man := 0
 var _avontuur_tik := 0
-var _avontuur_thuis := Vector3.ZERO      # x, z, yaw
+var _avontuur_thuis := NERGENS      # x, z, yaw
 ## Motorboot Baldur: net als de Avontuur rekent wie stuurt hem uit.
 var baldur := BaldurPhysics.new()
 var baldur_vast := true
@@ -59,15 +63,15 @@ var kar := {"wie": 0, "vrij": false, "a": MaasgroepSite.SLIP_A, "d": HellingKar.
 var _krachten: Array = []   # per sleeplijn: gemiddelde kracht op de voorste boot over de laatste stand
 
 
-func _init() -> void:
-	lake.load_from_file("res://data/plas.json")
+func _init(kaart := Kaart.PLAS) -> void:
+	lake.load_from_file(Kaart.bestand(kaart))
 	model.load_from_file("res://data/lelievlet.json")
 	env.amp_scale_cb = Callable(lake, "amp_scale")
 	env.shelter_cb = Callable(lake, "shelter_at")
 	env.fetch_cb = Callable(lake, "fetch_at")
 	env.golf_map_cb = Callable(lake, "update_golfgroei")
 	env.golf_at_cb = Callable(lake, "golf_at")
-	var site := MaasgroepSite.new(lake)
+	var site := Kaart.site(lake)
 	_basis = site.obstacles()
 	havens = site.havens
 	_inham = func(x: float, z: float) -> bool: return site.near_inlet(x, z, 0.4)
@@ -75,10 +79,12 @@ func _init() -> void:
 		if l["kind"] == "thor":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
 			var wd := site.v * (l["dir"] as Vector2).x + site.u * (l["dir"] as Vector2).y
+			thor_hier = true
 			_thor_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
 		elif l["kind"] == "wachtschip":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
 			var wd := site.v * (l["dir"] as Vector2).x + site.u * (l["dir"] as Vector2).y
+			avontuur_hier = true
 			_avontuur_thuis = Vector3(w.x, w.y, atan2(-wd.y, wd.x))
 		elif l["kind"] == "baldur":
 			var w := site.to_world(float(l["a"]), float(l["d"]))
@@ -180,6 +186,8 @@ func nieuwe_boot(id: int, wens := -1, pas: Variant = null) -> String:
 		# hoe de vlet ligt, zoals de speler het meldt (loper): vastgelegd op moor, of op de kar of in de loods (droog)
 		"moor": {}, "droog": false, "kaal": false, "nr": 0, "loper": {}, "vaar": {}}
 	haven.geef(id, wens, vletten.plekken())
+	if lake.kaart == Kaart.HARDERHAVEN:      # de Bootjes van de zeilschool zijn van niemand en krijgen geen schade
+		pas = null
 	var waarom := vletten.erbij(id, pas, int(haven.van.get(id, -1)))
 	zet_vast()
 	golven.voelers["vlet%d" % id] = GolfSporen.voeler_vlet()
@@ -232,7 +240,7 @@ func thor_uit() -> void:
 
 
 func neem_thor(id: int) -> bool:
-	if not met_thor or stuurman != 0 or not boten.has(id):
+	if not thor_hier or not met_thor or stuurman != 0 or not boten.has(id):
 		return false
 	laat_avontuur(id)
 	laat_baldur(id)
@@ -341,7 +349,7 @@ func avontuur_naar_huis() -> void:
 
 
 func neem_avontuur(id: int) -> bool:
-	if not met_thor or avontuur_man != 0 or not boten.has(id) or id == stuurman or id == baldur_man or bemant_rib(id):
+	if not avontuur_hier or not met_thor or avontuur_man != 0 or not boten.has(id) or id == stuurman or id == baldur_man or bemant_rib(id):
 		return false
 	avontuur_man = id
 	_avontuur_tik = tik
@@ -725,7 +733,7 @@ func reset(id: int) -> void:
 		var l := haven.site.rib_launch()
 		var q: Vector2 = l["p"]
 		var koers := float(l["hdg"])
-		var bezet := _boot_plekken().any(func(p: Vector2) -> bool: return p.distance_to(q) < 5.0)
+		var bezet := _boot_plekken().any(func(p: Vector2) -> bool: return p.distance_to(q) < haven.site.rib_ruimte)
 		for ander: int in ribs:
 			var p: Vector3 = ribs[ander]["phys"].pos
 			bezet = bezet or ander != id and Vector2(p.x, p.z).distance_to(q) < 3.0

@@ -24,6 +24,8 @@ func klem(van: Vector3, naar: Vector3, dt: float) -> Vector3:
 
 ## Deel (0..1) van de lijn van -> naar tot de eerste wand, vloer of dak van de loods.
 func _deel(van: Vector3, naar: Vector3) -> float:
+	if not site.heeft_loods:
+		return 1.0
 	return minf(_deel_in(MaasgroepSite.SHED, van, naar), _deel_in(MaasgroepSite.LOODS, van, naar))
 
 
