@@ -78,6 +78,7 @@ var _los_tik := 0
 var _golf_slag_rib := -1
 ## Hoe onze eigen vlet ligt. NetVoet zet dit elk beeldje klaar: vast op {x, z, hdg}, of droog op de kar of in de loods.
 var moor := {}
+var neuslijn := {}                 # lijn van de neus naar een paal (NeusLijn)
 ## De persoonlijke vletten die de server kent: plek in de vloot -> {speler, id, naam, nummer, beslag, versie, vuil, stoot, plekken, deuken}.
 var passen := {}
 var eigen_pas := {}                 # onze eigen, om te laten zien; leeg = SpelerProfiel (een proef vult iets anders in)
@@ -856,6 +857,8 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 			phys.trek = [[Sleep.BOEG, -(l[i]["f"] as Vector3)], [Sleep.HEK, l[i + 1]["f"] if i + 1 < l.size() else Vector3.ZERO]]
 	if not _op_thor and not _op_rib and not droog and not moor.is_empty() and phys.trek.is_empty():
 		NetWereld.houd_vast(phys, moor, NetProtocol.TIK)
+	elif not _op_thor and not _op_rib and not neuslijn.is_empty() and phys.trek.is_empty():
+		phys.trek = NeusLijn.trek(phys, neuslijn)
 	phys.obstacles = randen
 	phys.fleet = NetWereld.vloot(anderen, mijn_id)
 	return NetProtocol.lees_invoer(b)

@@ -538,6 +538,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
 - [~] **WP-8.7 — Tweede vaargebied: Harderhaven – Veluwemeer**
   - *Doel*: oefenen op het water van de zeilschool in Harderhaven, schaal 1:1: haven met steigers, Harderbrug, aquaduct, tonnen en Harderwijk aan de horizon. Kiezen in het menu, ook bij samen zeilen.
   - *Bestanden*: `scripts/core/kaart.gd` (alle verschillen tussen de kaarten), `scripts/world/harderhaven/`, `scripts/gameplay/vaargebied.gd`, `data/harderhaven/`, `tools/harderhaven/`, `tests/test_harderhaven.gd`, `tests/test_harderhaven_samen.gd`. Bronnen en wat geschat is: [`ONDERZOEK-HARDERHAVEN.md`](ONDERZOEK-HARDERHAVEN.md).
+  - *Afmeren aan de paal (2026-12-24)*: losgooien, achteruit de box uit duwen en met één lijn vanaf de neus aan de boxpaal (`scripts/gameplay/paal_lijn.gd`, `tests/test_paal_lijn.gd`).
   - *Nog te doen*: foto's van de zeilschool verwerken, snelheid meten op een echte videokaart, waterdieptes laten nakijken. Oefeningen, parkoersen en wedstrijden zijn er alleen op de Kralingse Plas.
   - *Klaar als*: Victor de kaart heeft bekeken en een instructeur de haven herkent.
 - [ ] **WP-8.4 — Afwerking, Geluid, Performance & Release-Build**

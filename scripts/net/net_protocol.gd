@@ -4,7 +4,7 @@ extends RefCounted
 ## bediening en bootstanden. Server en spel gebruiken allebei dit bestand. Verandert er iets aan de
 ## berichten, verhoog dan VERSIE.
 
-const VERSIE := 16
+const VERSIE := 17
 const TIK := 1.0 / 60.0            # s, één rekenstap
 const STAND_ELKE := 3              # elke 3 stappen de standen versturen (20 keer per seconde)
 const MAX_SPELERS := 8
@@ -47,7 +47,7 @@ const LIJN_BYTES := 12
 const RIB_BYTES := 73
 
 ## LOPER: [soort u8][nr u16][vlaggen u8][plek in de loods s8][houding u8][schip u8][getallen f32]
-const LOPER_VLAG := ["te_voet", "vast", "droog", "kaal", "kar", "kar_vrij"]
+const LOPER_VLAG := ["te_voet", "vast", "droog", "kaal", "kar", "kar_vrij", "neuslijn"]      # neuslijn: mx, mz = de paal, mh = de lengte
 const LOPER_GETAL := ["x", "y", "z", "yaw", "speed", "mx", "mz", "mh", "px", "py", "pz", "pyaw", "ppitch", "pphi", "ka", "kd", "kh"]
 const HOUDINGEN := ["stand", "walk", "run", "swim", "jump", "land", "wave", "trek", "duw", "buk"]
 enum { SCHIP_GEEN, SCHIP_THOR, SCHIP_AVONTUUR }     # dan zijn x, y, z en yaw ten opzichte van dat schip
@@ -187,7 +187,7 @@ static func pak_stand(b: PackedByteArray, o: int, id: int, resets: int, marge: i
 	b.encode_u16(k + 2, int(clampf(float(s["kracht"]), 0.0, 65535.0)))
 	b.encode_u8(k + 4, int(float(s["side"]) > 0.0) | (int(float(s["jside"]) > 0.0) << 1) | (int(bool(s.get("onbemand", false))) << 2)
 		| (int(bool(s.get("droog", false))) << 3) | (int(bool(s.get("kaal", false))) << 4) | (int(bool(s.get("wrikstand", false))) << 5)
-		| (int(bool(s.get("stormfok", false))) << 6))
+		| (int(bool(s.get("stormfok", false))) << 6) | (int(bool(s.get("neuslijn", false))) << 7))
 	b.encode_u8(k + 5, int(clampf(float(s["flap"]), 0.0, 1.0) * 255.0))
 	b.encode_u8(k + 6, int(clampf(float(s.get("jflap", s["flap"])), 0.0, 1.0) * 255.0))
 	b.encode_u16(k + 7, int(clampf(float(s.get("jib_f", 0.0)), 0.0, 65535.0)))
@@ -215,6 +215,7 @@ static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
 	s["kaal"] = bool(z & 16)         # zonder mast en roer
 	s["wrikstand"] = bool(z & 32)
 	s["stormfok"] = bool(z & 64)
+	s["neuslijn"] = bool(z & 128)    # met de neus aan een paal (PaalLijn)
 	s["flap"] = b.decode_u8(k + 5) / 255.0
 	s["jflap"] = b.decode_u8(k + 6) / 255.0
 	s["jib_f"] = float(b.decode_u16(k + 7))

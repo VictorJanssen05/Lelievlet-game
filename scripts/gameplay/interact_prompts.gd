@@ -75,8 +75,11 @@ func _site_builder() -> MaasgroepBuilder:
 func _find() -> Dictionary:
 	var w = main.get("walker")
 	var site := _site()
-	if w == null or site == null or not w.enabled or not w.on_foot or tender.driving:
+	if w == null or site == null or not w.enabled or tender.driving:
 		return {}
+	if not w.on_foot:      # aan boord: alleen de paal waar je lijn omheen kan
+		var paal: Vector2 = w.paal_lijn.keus()
+		return {} if paal == Vector2.INF else {"key": PaalLijn.knop("losgooien"), "text": "Lijn van de neus om de paal", "pos": Vector3(paal.x, 2.2, paal.y), "act": Callable()}
 	var p: Vector3 = w.p
 	var best := {}
 	var bd := 1e9

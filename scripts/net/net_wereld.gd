@@ -186,7 +186,7 @@ func nieuwe_boot(id: int, wens := -1, pas: Variant = null) -> String:
 	boten[id] = {"phys": p, "invoer": {}, "laatste": NetProtocol.lees_invoer(NetProtocol.pak_invoer({})),
 		"laatste_tik": -1, "plek": plek, "resets": 0, "marge": 0, "stil": 0,
 		# hoe de vlet ligt, zoals de speler het meldt (loper): vastgelegd op moor, of op de kar of in de loods (droog)
-		"moor": {}, "droog": false, "kaal": false, "nr": 0, "loper": {}, "vaar": {}}
+		"moor": {}, "neus": {}, "droog": false, "kaal": false, "nr": 0, "loper": {}, "vaar": {}}
 	haven.geef(id, wens, vletten.plekken())
 	if lake.kaart == Kaart.HARDERHAVEN:      # de Bootjes van de zeilschool zijn van niemand en krijgen geen schade
 		pas = null
@@ -456,6 +456,14 @@ func loper(id: int, d: Dictionary) -> void:
 	b["kaal"] = b["droog"] and bool(d["kaal"])
 	haven.binnen(id, int(d["loods"]) if b["droog"] else -1)
 	b["moor"] = {"x": d["mx"], "z": d["mz"], "hdg": d["mh"]} if d["vast"] and (b["droog"] or Vector2(d["mx"], d["mz"]).distance_to(Vector2(p.pos.x, p.pos.z)) < 4.0) else {}
+	var had: bool = not (b["neus"] as Dictionary).is_empty()
+	b["neus"] = {}
+	if d["neuslijn"] and not d["vast"] and not d["droog"] and not gesleept(id):      # met de neus aan een paal
+		var l := {"x": d["mx"], "z": d["mz"], "lang": clampf(d["mh"], NeusLijn.KORT, NeusLijn.LANG)}
+		if NeusLijn.paal(l).distance_to(p.get_boat_transform() * Sleep.BOEG) < float(l["lang"]) + NeusLijn.LOS:
+			b["neus"] = l
+	if had and (b["neus"] as Dictionary).is_empty() and not gesleept(id):
+		p.trek = []
 	if b["droog"]:      # op de kar of op bokken: de speler zet hem neer, de fysica staat stil
 		p.pos = Vector3(d["px"], d["py"], d["pz"])
 		p.yaw = d["pyaw"]
@@ -493,6 +501,8 @@ func _leg_neer(id: int, plek: Dictionary) -> void:
 	b["laatste"]["jib_hoist"] = 0.0
 	b["phys"].meter.wis()
 	b["moor"] = {"x": plek["x"], "z": plek["z"], "hdg": plek["hdg"]}
+	b["neus"] = {}
+	b["phys"].trek = []
 	b["droog"] = false
 	b["kaal"] = false
 	haven.binnen(id, -1)
@@ -750,6 +760,8 @@ func reset(id: int) -> void:
 	_van_sleep(id)
 	var b: Dictionary = boten[id]
 	b["moor"] = {}
+	b["neus"] = {}
+	b["phys"].trek = []
 	b["droog"] = false
 	b["kaal"] = false
 	haven.binnen(id, -1)
@@ -919,6 +931,8 @@ func _stap_boot(b: Dictionary) -> void:
 	var p: BoatPhysics = b["phys"]
 	if not (b["moor"] as Dictionary).is_empty() and p.trek.is_empty():
 		houd_vast(p, b["moor"], NetProtocol.TIK)
+	elif not (b["neus"] as Dictionary).is_empty():
+		p.trek = NeusLijn.trek(p, b["neus"])
 	p.step(b["vaar"], env, lake, NetProtocol.TIK)
 
 
@@ -950,6 +964,7 @@ func pak_standen() -> PackedByteArray:
 		s["onbemand"] = onbemand(id)
 		s["droog"] = x["droog"]
 		s["kaal"] = x["kaal"]
+		s["neuslijn"] = not (x["neus"] as Dictionary).is_empty()
 		s["wrikstand"] = bool((x["vaar"] as Dictionary).get("wrikstand", false))
 		NetProtocol.pak_stand(b, o, id, x["resets"], x["marge"], s)
 		o += NetProtocol.STAND_BYTES
