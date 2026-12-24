@@ -38,7 +38,7 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 	env = env_state
 	lake = lake_data
 	boat_builder = builder
-	site = MaasgroepSite.new(lake)
+	site = Kaart.site(lake)
 
 	_build_terrain()
 	await Laadscherm.adem()
@@ -47,7 +47,8 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 	_build_vegetation(shore_only)
 	await Laadscherm.adem()
 	await _build_buildings()
-	_build_windmills()
+	if lake.kaart == Kaart.PLAS:
+		_build_windmills()
 	await Laadscherm.adem()
 	if shore_only:
 		return
@@ -58,7 +59,7 @@ func build_all(env_state: EnvState, lake_data: LakeData, builder: BoatBuilder, s
 		if omgeving != null and omgeving.grond_mat != null:
 			sluis.wegdek(omgeving.grond_mat)
 		add_child(sluis)
-	else:
+	elif lake.kaart == Kaart.PLAS:
 		var sluis := Sluis.new()
 		sluis.bouw(lake)
 		add_child(sluis)
@@ -237,10 +238,11 @@ func _zicht(p: Vector2) -> Array:
 func _build_vegetation(shore_only := false) -> void:
 	# Open plekken: van de molens en het pannenkoekenhuis recht naar het water, zodat je ze vanaf de plas ziet
 	var vrij: Array = []
-	for mp in lake.poi.get("mills", [[566.1, 860.6], [653.6, 888.6]]):
-		vrij.append(_zicht(lake.place_on_land(float(mp[0]), float(mp[1]), 6.0)))
-	var pk: Array = lake.poi.get("pannenkoek", [800.5, -346.4])
-	vrij.append(_zicht(lake.place_on_land(float(pk[0]), float(pk[1]), 20.0)))
+	if lake.kaart == Kaart.PLAS:
+		for mp in lake.poi.get("mills", [[566.1, 860.6], [653.6, 888.6]]):
+			vrij.append(_zicht(lake.place_on_land(float(mp[0]), float(mp[1]), 6.0)))
+		var pk: Array = lake.poi.get("pannenkoek", [800.5, -346.4])
+		vrij.append(_zicht(lake.place_on_land(float(pk[0]), float(pk[1]), 20.0)))
 	# Sluis Kralingseverlaat: de kolk en de vaargeul ervoor blijven open (geen bomen over het water)
 	var sl: Dictionary = lake.poi.get("sluis", {})
 	if not sl.is_empty():
@@ -706,11 +708,13 @@ func _build_windmills() -> void:
 
 func _build_marina() -> void:
 	# Terrein van Maasgroep 18: kade, steigers, gebouwen, vlaggen, afgemeerde vletten en MS Bink
-	site_builder = MaasgroepBuilder.new()
+	site_builder = Kaart.bouwer(lake, env)
 	await site_builder.build(site, lake, boat_builder)
 	add_child(site_builder)
 	moored = site_builder.moored
 
+	if lake.kaart != Kaart.PLAS:
+		return
 	# Pannenkoekhuis De Nachtegaal (east shore — warm cozy lit windows!); met Stad staat het echte gebouw er al
 	if Stad.beschikbaar():
 		return
@@ -760,7 +764,7 @@ func _safe_ellipse(cx: float, cz: float, rx: float, rz: float) -> Array:
 
 
 func _build_ai_and_swans() -> void:
-	var specs := [
+	var specs := Kaart.ai_banen(lake.kaart) if lake.kaart != Kaart.PLAS else [
 		[0.0, -80.0, 260.0, 160.0, 0.010],
 		[100.0, 150.0, 170.0, 110.0, -0.013],
 		[-60.0, -250.0, 140.0, 170.0, 0.015],

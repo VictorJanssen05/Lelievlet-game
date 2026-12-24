@@ -4,7 +4,14 @@ uniform vec4 u_route_vak = vec4(0.0);                                 // hoek en
 uniform sampler2D t_route_sdf : filter_linear, repeat_disable;
 uniform vec4 u_route_sdf = vec4(0.0);
 
+// Open water buiten de kaart (LakeData.ver_beeld)
+uniform sampler2D t_ver : filter_linear, repeat_disable;
+uniform float u_ver = 0.0;
+
 bool route_gat(vec2 p) {
+	if (u_ver > 0.0) {
+		return max(abs(p.x), abs(p.y)) < 4490.0 && textureLod(t_ver, p / (2.0 * u_ver) + 0.5, 0.0).r < 0.0;
+	}
 	if (u_route_vak.z <= 0.0 || p.x > -1200.0) {
 		return false;
 	}

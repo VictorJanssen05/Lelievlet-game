@@ -28,6 +28,8 @@ var wind_level: int = 2
 ## Waar de wind vandaan komt (rad, 0 = noord, PI/2 = oost) en hoeveel scouts er aan boord zijn.
 var wind_van: float = deg_to_rad(225.0)
 var scouts: int = 2
+## Vaargebied voor vrij zeilen en voor een spel dat je zelf openzet (Kaart). Lessen, parkoersen en wedstrijden zijn op de plas.
+var kaart: String = Kaart.PLAS
 ## Aantal computerboten in een wedstrijd (0 tot en met 4).
 var tegenstanders: int = 3
 ## Hoofdmenu meteen openen bij de lessen van dit WSA-niveau (0 = gewoon het startscherm).

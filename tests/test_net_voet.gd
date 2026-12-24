@@ -26,10 +26,10 @@ class Kijker extends Node:
 	var st := {"rudder": 0.0, "sheet": 1.0, "jib_sheet": 1.0, "board": 0.0, "auto_hike": true, "main_hoist": 0.0, "jib_hoist": 0.0}
 	var acc := 0.0
 
-	func _init() -> void:
+	func _init(kaart := Kaart.PLAS) -> void:
 		var model := ModelData.new()
 		model.load_from_file("res://data/lelievlet.json")
-		lake.load_from_file("res://data/plas.json")
+		lake.load_from_file(Kaart.bestand(kaart))
 		phys.load_config()
 		phys.init_geometry(model)
 		add_child(net)
@@ -72,8 +72,10 @@ func _toets(code: Key, sec := 0.0) -> void:
 
 ## Ergens gaan staan (de weg erheen lopen kost alleen tijd).
 func _sta(p: Vector3) -> void:
-	m.thor.aan_boord = false      # anders neemt het dek je mee terug
-	m.wachtschip.lopen.aan_boord = false
+	if m.thor != null:
+		m.thor.aan_boord = false      # anders neemt het dek je mee terug
+	if m.wachtschip != null:
+		m.wachtschip.lopen.aan_boord = false
 	m.walker.p = p
 	m.walker.speed = 0.0
 	await _wacht(0.3)
@@ -83,25 +85,31 @@ func _boot_bij_ander() -> Dictionary:
 	return kijker.net.kijk(c.mijn_id)
 
 
-func _run() -> void:
-	print("=== Samen zeilen te voet ===")
+## Eigen server, wij in het spelscherm en Bas die meekijkt. Geeft het proces van de server terug.
+func _begin(poort: int, kaart: String) -> int:
 	var gs: Node = root.get_node("GameState")
 	Engine.max_fps = 60
 	Laadscherm.actief = true      # laden in stukken, zoals in het echt: berichten van de server komen dan halverwege binnen
-	var pid := NetServer.start_proces("Spel", PP, "abc", 4)
+	var pid := NetServer.start_proces("Spel", poort, "abc", 4, kaart)
 	c = NetClient.maak(self)
-	c.verbind("127.0.0.1", PP, "Anna", {}, "abc")
+	c.verbind("127.0.0.1", poort, "Anna", {}, "abc")
 	c.eigen_server = pid
 	await _wacht(20.0, func() -> bool: return c.staat == NetClient.Staat.BINNEN)
 	gs.start(gs.Mode.SAMEN)
 	await _wacht(60.0, func() -> bool: return c.gestart and current_scene != null and current_scene.get("net_spel") != null and current_scene.is_processing())
 	Laadscherm.actief = false
 	m = current_scene
-	kijker = Kijker.new()
+	kijker = Kijker.new(kaart)
 	root.add_child(kijker)
-	kijker.net.verbind("127.0.0.1", PP, "Bas", {})
+	kijker.net.verbind("127.0.0.1", poort, "Bas", {})
 	await _wacht(10.0, func() -> bool: return kijker.net.gestart and m.walker.moor != null and not _boot_bij_ander().is_empty())
 	await _wacht(1.5)
+	return pid
+
+
+func _run() -> void:
+	print("=== Samen zeilen te voet ===")
+	var pid := await _begin(PP, Kaart.PLAS)
 	var w: Walker = m.walker
 	var ik := c.mijn_id
 
@@ -114,6 +122,11 @@ func _run() -> void:
 	await _rib(w, ik)
 	await _baldur(w, ik)
 	await _kar(w)
+	await _einde(pid)
+
+
+func _einde(pid: int) -> void:
+	var gs: Node = root.get_node("GameState")
 	_assert(m.phys.pos.is_finite() and c.staat == NetClient.Staat.BINNEN, "nog steeds verbonden")
 	gs.back_to_menu()
 	await _wacht(8.0, func() -> bool: return not OS.is_process_running(pid))
@@ -139,7 +152,7 @@ func _naambordjes() -> void:
 	m.net_spel._ververs_lijst()
 	var naam: Label3D = m.net_spel.vloot[kijker.net.mijn_id]["label"]
 	var spiegel: int = m.water_sys.refl_cam.cull_mask
-	_assert(naam.layers & spiegel == 0 and m.thor._naam.layers & spiegel == 0 and naam.layers & m.camera.cull_mask != 0,
+	_assert(naam.layers & spiegel == 0 and (m.thor == null or m.thor._naam.layers & spiegel == 0) and naam.layers & m.camera.cull_mask != 0,
 		"namen boven boten: wel in beeld, niet in de weerspiegeling")
 
 
@@ -158,10 +171,10 @@ func _steiger(w: Walker, ik: int) -> void:
 	await _sta(p0)
 	await _toets(KEY_ENTER)
 	await _wacht(0.8)
-	_assert(m.in_vlet() and not m.thor.driving and kijker.net.kijk_loper(ik).is_empty(), "Enter: je zit in je vlet, niet op de Thor")
+	_assert(m.in_vlet() and (m.thor == null or not m.thor.driving) and kijker.net.kijk_loper(ik).is_empty(), "Enter: je zit in je vlet, niet op de Thor")
 	await _toets(KEY_ENTER)
 	await _wacht(0.8)
-	_assert(w.on_foot and not m.thor.driving, "nog eens Enter: je staat weer op de steiger")
+	_assert(w.on_foot and (m.thor == null or not m.thor.driving), "nog eens Enter: je staat weer op de steiger")
 
 
 func _varen(w: Walker) -> void:
@@ -281,7 +294,7 @@ func _baldur(w: Walker, ik: int) -> void:
 		m.tender._leave()
 		await _wacht(2.0, func() -> bool: return not m.tender.driving)
 	var plek := b._wal()
-	await _sta(Vector3(plek.x, MaasgroepSite.QUAY_H, plek.y))
+	await _sta(Vector3(plek.x, w.surface_at(plek.x, plek.y)["h"], plek.y))
 	var thuis := b.ship.pos
 	await _toets(KEY_ENTER)
 	await _wacht(3.0, func() -> bool: return b.driving)

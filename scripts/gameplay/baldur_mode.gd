@@ -103,7 +103,7 @@ func _bouw_lijnen(sb: Node3D) -> void:
 		var p := BaldurData.plek(560.0 * kant, 60.0, 640.0)
 		p = ship.get_transform() * p
 		var q := ship.get_transform() * Vector3(-3.4, 0.0, 1.25 * kant)
-		q.y = MaasgroepSite.QUAY_H + 0.03
+		q.y = (MaasgroepSite.QUAY_H if sb.site.heeft_loods else MaasgroepSite.JETTY_H) + 0.03
 		var mid := (p + q) * 0.5 - Vector3(0, 0.08, 0)
 		b.buis(p, mid, 0.008, 0.008, mat, 8)
 		b.buis(mid, q, 0.008, 0.008, mat, 8)

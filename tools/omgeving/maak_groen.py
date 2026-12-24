@@ -11,6 +11,9 @@ from shapely.geometry import Polygon
 import pak, plek, raster as R
 
 SOORT = ['eik', 'beuk', 'linde', 'els', 'berk', 'wilg', 'hazelaar', 'vlier']      # volgorde van Bos.SOORTEN in het spel
+# Hoge dingen die in de hoogtekaart op een boom lijken: [x, z, straal]. Harderhaven: De Vuurtoren, de koepel van het Dolfinarium
+# en de hoogspanningsmasten.
+GEEN_BOOM = [] if plek.PLEK != 'harderhaven' else [(-310, 995, 24), (-155, 1228, 31), (-48, -1228, 9), (200, -970, 9), (450, -710, 9), (728, -424, 9), (1004, -136, 9)]
 NR = {n: i for i, n in enumerate(SOORT)}
 
 
@@ -82,6 +85,8 @@ def main():
     # wat vanaf het water nooit te zien is, kost alleen maar: diep in het bos uitdunnen, onderbegroeiing weg
     ver = np.hypot((c - N / 2) * 0.5, (r - N / 2) * 0.5)
     houd = ~((h < 4.5) & (af > 60) & (in_bos > 0.3)) & ~((af > 220) & (in_bos > 0.6) & (rnd.random(len(a)) < 0.55)) & ~((h < 5) & (af > 500))
+    for mx, mz, straal in GEEN_BOOM:
+        houd &= np.hypot((c + 0.5) * 0.5 - plek.RAND - mx, (r + 0.5) * 0.5 - plek.RAND - mz) > straal
     a, c, r, h, b, af, g, in_bos = (q[houd] for q in (a, c, r, h, b, af, g, in_bos))
     keus = np.zeros(len(a), np.uint8)
     u = rnd.random(len(a))

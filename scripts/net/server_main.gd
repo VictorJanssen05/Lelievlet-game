@@ -5,6 +5,7 @@ extends Node
 ##
 ##   --server              dit is een server
 ##   --config=pad.json     instellingen uit een bestand (zelfde namen als NetServer.inst)
+##   --kaart=harderhaven   ander vaargebied (Kaart.LIJST)
 ##   --naam=  --poort=  --max=  --wind=0..4  --sleutel=   los in te stellen, gaat voor het bestand
 ##   --wifi                stopt vanzelf als de host weg is
 ##   --soort=vrij|race     race: de server telt vanzelf af en houdt de uitslag bij (NetRace)
@@ -27,7 +28,7 @@ static func lees_instellingen(args: PackedStringArray) -> Dictionary:
 		if a.begins_with("--config="):
 			var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(a.substr(9)))
 			if d is Dictionary:
-				for k in ["naam", "sleutel"]:
+				for k in ["naam", "sleutel", "kaart"]:
 					if d.has(k):
 						uit[k] = str(d[k])
 				for k in ["poort", "max", "wind"]:
@@ -45,6 +46,7 @@ static func lees_instellingen(args: PackedStringArray) -> Dictionary:
 			"--poort": uit["poort"] = int(w)
 			"--max": uit["max"] = int(w)
 			"--wind": uit["wind"] = int(w)
+			"--kaart": uit["kaart"] = Kaart.geldig(w)
 			"--wifi": uit["stop_zonder_beheerder"] = true
 			"--soort": uit["soort"] = w
 	if uit.has("naam"):

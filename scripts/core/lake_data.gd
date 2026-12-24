@@ -1,10 +1,24 @@
 class_name LakeData
 extends RefCounted
-## Kralingse Plas SDF, land-use map, POIs, fetch/shelter textures, and shore/terrain helpers.
+## SDF of the sailing area (Kralingse Plas or another Kaart), land-use map, POIs, fetch/shelter textures, and shore/terrain helpers.
 
 const SDF_SIZE := 2400.0
 const AMP_N := 128
 
+var kaart := Kaart.PLAS
+## Waterdiepte per vak (dm), leeg op de plas: daar volgt de bodem uit de afstand tot de oever.
+var diepte := PackedByteArray()
+var _diepte_n := 0
+## Het water buiten de kaart, grof (stappen van _ver_stap m): waar het gebied doorloopt in het echte meer.
+var _ver := PackedByteArray()
+var _ver_n := 0
+var _ver_half := 0.0
+var _ver_stap := 1.0
+## Rand van het vaargebied; leeg op de plas, die is helemaal door land omringd.
+var grens := PackedVector2Array()
+## Stukken land die lager liggen dan het water vlak ernaast (de tunnelbak van het aquaduct): [midden, richting langs, richting dwars, halve maten]
+var droog: Array = []
+var _hoogte: Array = []
 var sdf_n: int = 384
 var sdf_cell: float = 2400.0 / 384.0
 var sdf_min: float = -1200.0 + (2400.0 / 384.0) * 0.5
@@ -38,7 +52,8 @@ var oefen_punt := Vector2.ZERO
 
 func load_from_file(path: String = "res://data/plas.json") -> bool:
 	var ok := false
-	OmgevingData.laad_hoogte()
+	kaart = Kaart.van_bestand(path)
+	_hoogte = OmgevingData.laad_hoogte(kaart)
 	if FileAccess.file_exists(path):
 		var text := FileAccess.get_file_as_string(path)
 		var d: Variant = JSON.parse_string(text)
@@ -57,6 +72,7 @@ func load_from_file(path: String = "res://data/plas.json") -> bool:
 			lu_grid = Marshalls.base64_to_raw(d["lu"])
 			has_lu = lu_grid.size() >= sdf_n * sdf_n
 			poi = d.get("poi", {})
+			_lees_extra(d)
 			ok = true
 
 	if not ok:
@@ -76,7 +92,7 @@ func load_from_file(path: String = "res://data/plas.json") -> bool:
 			"mills": [[300.0, 650.0], [380.0, 670.0]],
 		}
 
-	if ok:
+	if ok and kaart == Kaart.PLAS:
 		Vaarroute.laad(poi)
 		if Vaarroute.klaar():
 			Vaarroute.open_sluis(sdf_grid, sdf_n, sdf_min, sdf_cell)
@@ -152,7 +168,7 @@ func land_sdf(x: float, z: float) -> float:
 	if fx < 0.0 and route != null:
 		return Vaarroute.land_sdf(x, z)
 	if fx < 0.0 or fz < 0.0 or fx >= float(sdf_n - 1) or fz >= float(sdf_n - 1):
-		return 600.0
+		return _ver_sdf(x, z) if _ver_n > 0 else 600.0
 	var i := int(floorf(fx))
 	var j := int(floorf(fz))
 	var u := fx - float(i)
@@ -225,8 +241,8 @@ func update_golfgroei(u10: float, wind_from: float) -> Vector2:
 					f += maxf(-d, 1.0)
 					d = land_sdf(x + up.x * f, z + up.y * f)
 			strijk_grid[c] = f
-			var diepte := maxf(-bodem(s0) if s0 < 0.0 else 0.0, 0.3)
-			var g := GolfVeld.golfgroei(u10, f, GolfVeld.DUUR_UUR, diepte) if s0 < 0.0 else Vector2.ZERO
+			var diep := maxf(-bodem_op(x, z, s0) if s0 < 0.0 else 0.0, 0.3)
+			var g := GolfVeld.golfgroei(u10, f, GolfVeld.DUUR_UUR, diep) if s0 < 0.0 else Vector2.ZERO
 			hs_grid[c] = g.x
 			tp_grid[c] = g.y
 			if g.x > 0.01:
@@ -306,6 +322,66 @@ static func bodem(s: float) -> float:
 	return maxf(-2.6, 0.12 + s * 0.11)
 
 
+## Hetzelfde op een plek: met de dieptekaart als dit gebied die heeft.
+func bodem_op(x: float, z: float, s: float) -> float:
+	if _diepte_n == 0:
+		return bodem(s)
+	var cel := SDF_SIZE / _diepte_n
+	var fx := clampf((x + SDF_SIZE * 0.5) / cel - 0.5, 0.0, _diepte_n - 1.001)
+	var fz := clampf((z + SDF_SIZE * 0.5) / cel - 0.5, 0.0, _diepte_n - 1.001)
+	var i := int(fx)
+	var k := int(fz) * _diepte_n + i
+	var d := lerpf(lerpf(diepte[k], diepte[k + 1], fx - i), lerpf(diepte[k + _diepte_n], diepte[k + _diepte_n + 1], fx - i), fz - int(fz))
+	return minf(maxf(0.12 + s * 0.11, -0.3), -0.1 * d)      # de kaart is te grof voor de laatste meters bij de oever
+
+
+## Kent deze kaart de echte (of geschatte) waterdiepte? De Kralingse Plas niet: daar volgt de bodem uit de afstand tot de wal.
+func heeft_diepte() -> bool:
+	return _diepte_n > 0
+
+
+func _lees_extra(d: Dictionary) -> void:
+	if d.has("diepte"):
+		_diepte_n = int(d["diepte"]["n"])
+		diepte = Marshalls.base64_to_raw(d["diepte"]["dm"])
+	if d.has("ver"):
+		_ver_n = int(d["ver"]["n"])
+		_ver_half = float(d["ver"]["half"])
+		_ver_stap = float(d["ver"]["stap"])
+		_ver = Marshalls.base64_to_raw(d["ver"]["sdf"])
+	for p: Array in d.get("grens", []):
+		grens.append(Vector2(p[0], p[1]))
+	for q: Array in d.get("droog", []):
+		droog.append([Vector2(q[0], q[1]), Vector2(q[2], q[3]), Vector2(q[4], q[5]), Vector2(q[6], q[7])])
+
+
+func _ver_sdf(x: float, z: float) -> float:
+	var cel := _ver_half * 2.0 / _ver_n
+	var i := clampi(int((x + _ver_half) / cel), 0, _ver_n - 1)
+	var j := clampi(int((z + _ver_half) / cel), 0, _ver_n - 1)
+	return _ver.decode_s8(j * _ver_n + i) * _ver_stap
+
+
+## Geeft droog door aan een materiaal met shaders/route/droog.gdshaderinc.
+func droog_naar(m: ShaderMaterial) -> void:
+	if droog.is_empty():
+		return
+	m.set_shader_parameter("u_droog", droog.map(func(d: Array) -> Vector4: return Vector4(d[0].x, d[0].y, d[1].x, d[1].y)))
+	m.set_shader_parameter("u_droog_dwars", droog.map(func(d: Array) -> Vector2: return d[2]))
+	m.set_shader_parameter("u_droog_half", droog.map(func(d: Array) -> Vector2: return d[3]))
+
+
+## Voor de shaders: [afstand tot de oever (m) buiten de kaart, halve maat], of leeg als het gebied door land omringd is.
+func ver_beeld() -> Array:
+	if _ver_n == 0:
+		return []
+	var f := PackedFloat32Array()
+	f.resize(_ver_n * _ver_n)
+	for i in f.size():
+		f[i] = _ver.decode_s8(i) * _ver_stap
+	return [ImageTexture.create_from_image(Image.create_from_data(_ver_n, _ver_n, false, Image.FORMAT_RF, f.to_byte_array())), _ver_half]
+
+
 ## Waterstand (m boven de plas): 0, behalve in de sluizen en op het water daarachter (Vaarroute).
 func peil(x: float, z: float, t: float) -> float:
 	return route.peil(x, z, t) if route != null and x < Vaarroute.BRUG_OOST else 0.0
@@ -318,7 +394,9 @@ func water_y(env: EnvState, x: float, z: float, t: float) -> float:
 
 func ground_h(x: float, z: float, s: float) -> float:
 	if s < 0.0:
-		return bodem(s) + (Vaarroute.peil_vast(x, z) if route != null else 0.0)
+		return bodem_op(x, z, s) + (Vaarroute.peil_vast(x, z) if route != null else 0.0)
+	if not _hoogte.is_empty() and kaart != Kaart.PLAS:
+		return OmgevingData.hoogte_in(_hoogte, x, z)
 	if OmgevingData.klaar():
 		return OmgevingData.hoogte(x, z)      # echte hoogte van het land (AHN)
 	var extra := 0.0

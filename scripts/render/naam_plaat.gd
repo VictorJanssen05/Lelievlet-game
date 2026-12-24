@@ -55,14 +55,16 @@ static func zet(groep: Node3D, tekst: String, kuil: Array = []) -> void:
 	oud.layers = hull.layers
 	oud.set_meta("tekst", tekst)
 	oud.mesh = _mesh(groep, hull.get_meta("gaaf", hull.mesh), tekst, kuil)
-	if not _mat.has(tekst):
+	var kleur := Color.html(Vloot.ZEILSCHOOL_LETTER) if Vloot.bij_zeilschool() else ModelData.COL_STRIPE
+	var key := tekst + kleur.to_html()
+	if not _mat.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/romp_naam.gdshader")
 		m.render_priority = 1
 		m.set_shader_parameter("u_letters", _plaatje(tekst)[0])
-		m.set_shader_parameter("u_kleur", ModelData.COL_STRIPE)
-		_mat[tekst] = m
-	oud.material_override = _mat[tekst]
+		m.set_shader_parameter("u_kleur", kleur)
+		_mat[key] = m
+	oud.material_override = _mat[key]
 
 
 ## Na een nieuwe deuk of een reparatie: dezelfde naam op de nieuwe vorm.

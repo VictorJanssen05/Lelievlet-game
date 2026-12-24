@@ -11,6 +11,7 @@ uniform vec2 u_huid_schaal = vec2(5.5, 5.5);
 uniform float u_huid_sterkte = 0.19;
 uniform float u_anti = 0.019;
 uniform float u_hoogte = 0.0;        // m, hoogte van het draaipunt in de boot (roer); 0 voor de romp zelf
+uniform bool u_onder_zwart = false;    // vletten van de zeilschool: alleen de bovenste gang is gekleurd, onder het berghout zwart
 uniform vec3 u_anti_kleur : source_color = vec3(0.015, 0.018, 0.028);
 uniform float u_anti_ruwheid = 0.55;
 uniform vec3 u_sun = vec3(0.0,1.0,0.0);
@@ -21,10 +22,12 @@ uniform float u_time = 0.0;
 global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterSystem); 0 op de plas
 instance uniform float vuil : hint_range(0.0, 1.0) = 0.0;
 varying float v_y;
+varying float v_x;
 varying vec3 world_p;
 
 void vertex() {
 	v_y = VERTEX.y + u_hoogte;
+	v_x = VERTEX.x;
 	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_p.y -= waterpeil;
 }
@@ -57,6 +60,10 @@ void fragment() {
 	float height = world_p.y - surface;
 	float wet = 1.0 - smoothstep(0.008,0.105,height + 0.022 * roller.x);
 	vec3 paint = mix(u_kleur, u_anti_kleur, anti);
+	if (u_onder_zwart) {      // midden van het berghout van de vlet, op 4 mm na
+		float hart = 0.1993 + v_x * (-0.0052 + v_x * (0.0377 + v_x * (0.0037 + v_x * 0.0012)));
+		paint = mix(paint, u_anti_kleur, 1.0 - smoothstep(hart - e, hart + e, v_y));
+	}
 	// Use: a thin green waterline, dull film and run-off streaks under the gunwale. Washes off.
 	float streep = texture(u_huid, UV * vec2(3.1,0.11)).r;
 	float rand = (1.0 - smoothstep(0.03, 0.17 + 0.07 * roller.y, v_y)) * (1.0 - anti);

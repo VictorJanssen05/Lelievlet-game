@@ -97,7 +97,7 @@ func _process(_dt: float) -> void:
 		var versie := str(d.get("versie", "")).left(20)
 		var s := {"naam": NetProtocol.nette_naam(d.get("naam", "")), "adres": adres, "poort": int(d.get("poort", NetProtocol.POORT)),
 			"spelers": int(d.get("spelers", 0)), "max": int(d.get("max", 0)), "versie": versie, "gezien": nu,
-			"soort": _soort(d.get("soort")), "kamer": false, "kan_maken": bool(d.get("kan_maken", false))}
+			"soort": _soort(d.get("soort")), "kaart": Kaart.geldig(d.get("kaart")), "kamer": false, "kan_maken": bool(d.get("kan_maken", false))}
 		anders = anders or _anders(oud, s)
 		spellen[id] = s
 		var kamers: Variant = d.get("kamers", [])
@@ -109,7 +109,7 @@ func _process(_dt: float) -> void:
 				var ko: Dictionary = spellen.get(kid, {})
 				var ks := {"naam": NetProtocol.nette_naam(k.get("naam", "")), "adres": adres, "poort": int(k.get("poort", 0)),
 					"spelers": int(k.get("spelers", 0)), "max": int(k.get("max", 0)), "versie": versie, "gezien": nu,
-					"soort": _soort(k.get("soort")), "kamer": true, "kan_maken": false}
+					"soort": _soort(k.get("soort")), "kaart": Kaart.geldig(k.get("kaart")), "kamer": true, "kan_maken": false}
 				anders = anders or _anders(ko, ks)
 				spellen[kid] = ks
 	for id: String in spellen.keys():
@@ -129,7 +129,7 @@ static func _anders(oud: Dictionary, s: Dictionary) -> bool:
 
 
 ## Een eigen spel openen op de server op dit adres. Het antwoord komt als kamer_gemaakt of kamer_fout.
-## wens: {"wind": 0..4, "wind_van": rad, "race": {afstand, aftellen, zelf_start}}, elk mag ontbreken.
+## wens: {"kaart": Kaart-id, "wind": 0..4, "wind_van": rad, "race": {afstand, aftellen, zelf_start}}, elk mag ontbreken.
 func maak_kamer(adres: String, naam: String, soort: String, wens := {}) -> void:
 	var vraag := NetProtocol.MAAK_VRAAG + JSON.stringify({"naam": NetProtocol.nette_naam(naam), "soort": _soort(soort),
 		"versie": NetProtocol.spelversie()}.merged(wens))
