@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): ef2ffd7 2026-12-23 Laadschermvideo opnieuw opgenomen: golven, schroefwater en de Baldur (#108)
+# Van het vletspel (main): e0b33e5 2026-12-24 Leren zeilen volgens de diplomalijn WSA 1 t/m 4 (#107)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/laadfilm.ogv
@@ -95,6 +95,14 @@ scripts/academy/demo_autopilot.gd
 scripts/academy/demo_autopilot.gd.uid
 scripts/academy/explain_overlays.gd
 scripts/academy/explain_overlays.gd.uid
+scripts/academy/wsa/leerlijn.gd
+scripts/academy/wsa/leerlijn.gd.uid
+scripts/academy/wsa/les_kaarten.gd
+scripts/academy/wsa/les_kaarten.gd.uid
+scripts/academy/wsa/les_tekening.gd
+scripts/academy/wsa/les_tekening.gd.uid
+scripts/academy/wsa/les_toets.gd
+scripts/academy/wsa/les_toets.gd.uid
 scripts/accounts/naam_filter.gd
 scripts/accounts/naam_filter.gd.uid
 scripts/accounts/speler_profiel.gd

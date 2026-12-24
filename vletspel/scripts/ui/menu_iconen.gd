@@ -119,6 +119,33 @@ static func _menuvorm(v: CanvasItem, id: String) -> bool:
 			v.draw_arc(Vector2(0.0, -0.2), 0.42, PI, TAU, 20, W, 0.18, true)
 			_vlak(v, [Vector2(-0.65, -0.2), Vector2(0.65, -0.2), Vector2(0.65, 0.8), Vector2(-0.65, 0.8)])
 			_stip(v, Vector2(0.0, 0.3), 0.16, DONKER)
+		# --- de lessen van de WSA-lijn ---
+		"roer":      # helmstok met roerblad
+			_lijn(v, [Vector2(-0.95, -0.7), Vector2(0.35, -0.45)], GEEL, 0.2)
+			_vlak(v, [Vector2(0.2, -0.7), Vector2(0.62, -0.7), Vector2(0.9, 0.95), Vector2(0.2, 0.95)])
+		"schoot":      # zeil met een lijn eraan
+			_vlak(v, [Vector2(-0.6, 0.3), Vector2(-0.6, -1.0), Vector2(0.75, 0.3)])
+			_lijn(v, [Vector2(0.7, 0.3), Vector2(0.35, 0.62), Vector2(-0.1, 0.55), Vector2(-0.6, 0.92)], GEEL, 0.17)
+		"fok":      # alleen het voorste zeil gekleurd
+			_vlak(v, [Vector2(-0.95, 0.5), Vector2(1.0, 0.42), Vector2(0.65, 0.95), Vector2(-0.75, 0.95)])
+			_lijn(v, [Vector2(-0.1, 0.45), Vector2(-0.1, -1.0)], W, 0.12)
+			_vlak(v, [Vector2(0.08, 0.3), Vector2(0.08, -0.85), Vector2(0.9, 0.3)], 1.0, Vector2.ZERO, GEEL)
+		"gijp":      # de giek zwaait van de ene naar de andere kant
+			_lijn(v, [Vector2(0.0, -0.75), Vector2(-0.8, 0.45)], Color(W, 0.45), 0.18)
+			_lijn(v, [Vector2(0.0, -0.75), Vector2(0.8, 0.45)], W, 0.2)
+			_stip(v, Vector2(0.0, -0.75), 0.2, W)
+			v.draw_arc(Vector2(0.0, -0.75), 1.5, PI * 0.33, PI * 0.63, 20, GEEL, 0.17, true)
+			_punt(v, Vector2(0.62, 0.62), Vector2(1.0, -0.45), GEEL, 0.4)
+		"zigzag":      # opkruisen
+			_lijn(v, [Vector2(-0.5, 0.95), Vector2(0.6, 0.4), Vector2(-0.6, -0.15), Vector2(0.3, -0.6)], W, 0.2)
+			_punt(v, Vector2(0.4, -0.65), Vector2(1.0, -0.5), GEEL, 0.48)
+		"stop":
+			_lijn(v, [Vector2(-0.38, -0.7), Vector2(-0.38, 0.7)], W, 0.38)
+			_lijn(v, [Vector2(0.38, -0.7), Vector2(0.38, 0.7)], W, 0.38)
+		"opschieter":      # op het laatst recht naar de steiger
+			_lijn(v, [Vector2(-0.95, -0.8), Vector2(0.95, -0.8)], GEEL, 0.24)
+			_lijn(v, [Vector2(-0.95, 0.75), Vector2(0.0, 0.75), Vector2(0.2, 0.55), Vector2(0.2, 0.0)], W, 0.2)
+			_punt(v, Vector2(0.2, -0.1), Vector2.UP, W, 0.48)
 		_:
 			return false
 	return true
