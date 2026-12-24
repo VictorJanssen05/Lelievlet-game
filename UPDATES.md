@@ -19,7 +19,7 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Zwaard maakt aan een lijn bijna niets uit (gemeten 2026-12-24, natuurkunde niet aangepast):** volgens Victor ligt een boot met één lijn aan de neus rustiger met het zwaard op, en zwabbert hij met het zwaard neer. In het spel zwabbert hij met grootzeil en fok bij 4 Bft gemiddeld 22-23 graden, met zwaard op of neer. Alleen met het grootzeil is het 5 graden. Waarschijnlijke oorzaak: de romp remt in het model opzij erg sterk en telt dubbel mee (`romp_lateraal` én `romp_dwarsstroming`), waardoor het zwaard er weinig aan toevoegt. In een proef met veel minder rompweerstand (`romp_lateraal` 0,3 m², `romp_dwarsstroming` uit) werd het 20 graden neer tegen 15 op. Aanpassen verandert ook het gewone varen; Victor koos op 2026-12-24 om de natuurkunde zo te laten.
-- **Laadfilm:** laat alleen de Kralingse Plas zien. Daar is niets aan veranderd, dus de film klopt nog.
+- **Laadfilm opnieuw maken (2026-12-24):** de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
 - **Harderhaven (2026-12-24):** het zeilnummer van Bootje Bruin (1635) is afgeleid en nog niet bevestigd (`ZEILSCHOOL` in `vloot.gd`). De waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
 - **Voor Casper: je oorzaakanalyse zit nu in de WSA-lessen (Victor, 2026-12-24).** Het Manoeuvre-Lab zelf staat niet meer in het menu, maar `RootCauseAnalyzer` bepaalt daar nu waarom een poging misging. Voeg je een oorzaak toe, zet dan ook de tekst in `data/leerlijn/oorzaken.json` (`makkelijk` voor WSA 1 en 2, `zeiler` voor WSA 3 en 4). Zonder tekst slaat de les hem over.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
@@ -55,6 +55,17 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-24 — Weerspiegeling: palen aan de goede kant en geen geknipper (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Boven en achter de palen stonden spiegelbeelden die er niet horen. Dat was het stuk paal onder water: de spiegelcamera hangt onder het wateroppervlak en zag dat ook. Zijn beeld begint nu pas bij het water. Geldt voor alles wat in het water staat of ligt, op beide kaarten.
+  - De weerspiegeling van boten en masten in de verte knipperde. Eén beeldpunt beslaat daar meters water, maar pakte steeds de stand van één golfje. Nu neemt het water daar het gemiddelde: een rustige, verticale veeg.
+  - De spiegeling heeft nu gladde randen (MSAA 2x, of 4x als je die instelling zo hoog hebt), zodat masten niet in losse stippen uiteenvallen.
+- **Gewijzigde / nieuwe bestanden:** nieuw `shaders/spiegeling.gdshaderinc`, `tests/test_weerspiegeling.gd`; gewijzigd `water_system.gd`, `water.gdshader`, `water_woest.gdshader`, `tests/bouw.txt`
+- **Getest:** `test_weerspiegeling` (nieuw), `test_sail` 43/43, `test_menu`, `test_opstarten`, `test_klein_spul`, `test_net_voet`, `test_beeld`, `test_instellingen` en `test_bootgolven` groen. Beelden voor en na vergeleken op de plas en in Harderhaven. In zeven beelden na elkaar, 200 m voor een jachthaven, zakte het aantal beeldpunten in het water dat ineens sterk verspringt van 6269 naar 1157. Nog niet op een echte videokaart bekeken, ook de snelheid niet. Van de woeste golven is alleen gekeken of de shader werkt.
+- **Let op voor teamgenoten:** `refl_cam` krijgt elk beeld een eigen projectie via `RenderingServer.camera_set_xr_projections` (`_snij_af_bij_water`). Zet dus geen fov of near op die camera na `update_water`.
 
 ### 2026-12-24 — Zeilschool: met één lijn vanaf de neus aan de paal (Victor, met Claude)
 - **Door:** Victor (met Claude)

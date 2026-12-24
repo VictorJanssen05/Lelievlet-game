@@ -8,6 +8,7 @@ const HULL_MAX := 32          # arrays in water.gdshader
 const LAAG_ZON := 1 << 18          # de zon met schaduwen: voor alle camera's behalve de spiegelcamera
 const LAAG_SPIEGELZON := 1 << 19   # dezelfde zon zonder schaduwen: alleen voor de spiegelcamera
 const SLUIS_ZIET := 700.0      # m, zo dichtbij een sluis is het water aan de andere kant te zien
+const SPIEGEL_MARGE := 0.08   # m, zoveel onder de waterlijn spiegelt nog mee, anders komt er in een golfdal een kier
 const HULL_DIST := 400.0      # m, further away the inside of a boat is not visible
 
 var _rib_actief := false
@@ -158,6 +159,8 @@ func _pas_beeld_toe() -> void:
 	aan = aan and _water_in_beeld
 	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if aan else SubViewport.UPDATE_DISABLED
 	refl_vp.mesh_lod_threshold = 3.0   # rimpels vervormen de spiegeling, lichtere modellen zie je daar niet
+	# zonder gladde randen vallen masten en touwen in de spiegeling uit elkaar in losse, knipperende stippen
+	refl_vp.msaa_3d = clampi(int(Grafisch.wil("msaa")), Viewport.MSAA_2X, Viewport.MSAA_4X) as Viewport.MSAA
 	refl_cam.far = Grafisch.wil("waterspiegel_ver")
 	for m in [mat_inner, mat_outer]:
 		m.set_shader_parameter("u_has_refl", aan)
@@ -426,6 +429,32 @@ func volg_zon(zon: DirectionalLight3D) -> void:
 	add_child(_spiegelzon)
 
 
+## De spiegelcamera hangt onder water. Zonder dit ziet hij ook het stuk van een paal of romp onder de waterlijn, en dat
+## kwam als spiegelbeeld boven en achter de paal te staan. Daarom begint zijn beeld pas bij het wateroppervlak.
+func _snij_af_bij_water(peil: float) -> void:
+	var rid := refl_cam.get_camera_rid()
+	var vlak := peil - SPIEGEL_MARGE
+	if refl_cam.global_position.y > vlak - 0.01:      # de speler kijkt van onder water of precies langs het oppervlak
+		RenderingServer.camera_set_perspective(rid, refl_cam.fov, refl_cam.near, refl_cam.far)
+		return
+	var proj := schuin_voorvlak(refl_cam.get_camera_projection(), refl_cam.global_transform, vlak)
+	RenderingServer.camera_set_xr_projections(rid, [proj])
+
+
+## Projectie met een schuin voorvlak (methode van Lengyel): alles onder wereldhoogte y valt buiten beeld, de rest blijft
+## op precies dezelfde plek in beeld. De camera zelf moet onder y staan.
+static func schuin_voorvlak(proj: Projection, cam: Transform3D, y: float) -> Projection:
+	var n := cam.basis.inverse() * Vector3.UP
+	var c := Vector4(n.x, n.y, n.z, cam.origin.y - y)
+	var hoek := proj.inverse() * Vector4(signf(c.x), signf(c.y), 1.0, 1.0)
+	c *= 2.0 / c.dot(hoek)
+	for k in 4:
+		var kolom: Vector4 = proj[k]
+		kolom.z = c[k] - kolom.w
+		proj[k] = kolom
+	return proj
+
+
 ## Vanaf nu de spiegeling overslaan zolang er geen water in beeld is. los = midden van water dat niet in LakeData staat.
 func kijk_naar_water(los: PackedVector2Array) -> void:
 	_los_water = los
@@ -517,6 +546,7 @@ func update_water(cam_pos: Vector3, boat_pos: Vector3, boat_dir_xz: Vector2, boa
 		if absf(r_fwd.y) < 0.995:
 			refl_cam.fov = main_cam.fov
 			refl_cam.look_at_from_position(r_pos, r_pos + r_fwd * 20.0, Vector3.UP)
+			_snij_af_bij_water(peil)
 
 	# The V: bow positions of this frame; the other boats came in with update_boat_waves
 	_golf_t += dt
