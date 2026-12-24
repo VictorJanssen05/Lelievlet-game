@@ -8,8 +8,7 @@ uniform vec3 u_waves2[8];
 uniform vec3 u_inner = vec3(0.0, 0.0, 150.0);
 uniform float u_outer = 0.0;
 #include "res://shaders/route/route_water.gdshaderinc"
-uniform sampler2D u_refl : source_color, filter_linear, repeat_disable;
-uniform bool u_has_refl = false;
+#include "res://shaders/spiegeling.gdshaderinc"
 uniform vec3 u_sun = vec3(-0.47, 0.45, 0.76);
 uniform vec3 u_sun_col = vec3(1.0, 0.9, 0.75);
 uniform vec2 u_wind = vec2(0.707, -0.707);
@@ -279,9 +278,7 @@ void fragment() {
 
 	vec3 refl;
 	if (u_has_refl) {
-		float dist_damp = 1.0 - smoothstep(30.0, 520.0, dist);
-		vec2 ruv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(-N.x, N.z) * (0.030 * dist_damp + 0.005);
-		refl = texture(u_refl, clamp(ruv, vec2(0.002), vec2(0.998))).rgb * 0.84;
+		refl = spiegel_lees(SCREEN_UV, N, dist, cam_pos.y - v_world.y, 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y)) * 0.84;
 	} else {
 		refl = sample_fallback_sky(R) * 0.72;
 	}
