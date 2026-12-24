@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 027f61b 2026-12-24 Geen dubbele poppetjes meer bij het wisselen van boot, F6 legt het schip terug (#118)
+# Van het vletspel (main): de70736 2026-12-24 Whaly en Animal bij de zeilschool in Harderhaven (#120)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
@@ -55,6 +55,8 @@ assets/rib/buitenboordmotor.glb.import
 assets/schepen/avontuur.glb
 assets/schepen/avontuur.glb.import
 assets/terrein/LICENTIES.md
+assets/terrein/boothuid.jpg
+assets/terrein/boothuid.jpg.import
 data/baldur.bin
 data/bewegingen.json
 data/bootgolf_green.bin
@@ -128,6 +130,8 @@ scripts/core/baldur_data.gd
 scripts/core/baldur_data.gd.uid
 scripts/core/beeld_lijst.gd
 scripts/core/beeld_lijst.gd.uid
+scripts/core/bijboot.gd
+scripts/core/bijboot.gd.uid
 scripts/core/boat_physics.gd
 scripts/core/boat_physics.gd.uid
 scripts/core/boot_type.gd
@@ -164,6 +168,8 @@ scripts/gameplay/avontuur_lijnen.gd
 scripts/gameplay/avontuur_lijnen.gd.uid
 scripts/gameplay/avontuur_lopen.gd
 scripts/gameplay/avontuur_lopen.gd.uid
+scripts/gameplay/baldur_mode.gd
+scripts/gameplay/baldur_mode.gd.uid
 scripts/gameplay/boot_schade.gd
 scripts/gameplay/boot_schade.gd.uid
 scripts/gameplay/boot_wissel.gd
@@ -248,6 +254,8 @@ scripts/net/net_client.gd
 scripts/net/net_client.gd.uid
 scripts/net/net_lijn.gd
 scripts/net/net_lijn.gd.uid
+scripts/net/net_motorboot.gd
+scripts/net/net_motorboot.gd.uid
 scripts/net/net_passen.gd
 scripts/net/net_passen.gd.uid
 scripts/net/net_protocol.gd
@@ -284,6 +292,8 @@ scripts/physics/avontuur_vorm.gd
 scripts/physics/avontuur_vorm.gd.uid
 scripts/physics/baldur_physics.gd
 scripts/physics/baldur_physics.gd.uid
+scripts/physics/bijboot_physics.gd
+scripts/physics/bijboot_physics.gd.uid
 scripts/physics/golf_sporen.gd
 scripts/physics/golf_sporen.gd.uid
 scripts/physics/hull_hydrostatics.gd
@@ -340,6 +350,8 @@ scripts/render/avontuur_uitrusting.gd
 scripts/render/avontuur_uitrusting.gd.uid
 scripts/render/baldur_builder.gd
 scripts/render/baldur_builder.gd.uid
+scripts/render/bijboot_builder.gd
+scripts/render/bijboot_builder.gd.uid
 scripts/render/bink_builder.gd
 scripts/render/bink_builder.gd.uid
 scripts/render/bink_uitrusting.gd
@@ -554,6 +566,8 @@ scripts/world/terrein/terrein_materialen.gd
 scripts/world/terrein/terrein_materialen.gd.uid
 scripts/world/world_builder.gd
 scripts/world/world_builder.gd.uid
+shaders/aluminium.gdshader
+shaders/aluminium.gdshader.uid
 shaders/antislip.gdshader
 shaders/antislip.gdshader.uid
 shaders/bilge.gdshader
@@ -568,6 +582,8 @@ shaders/hull.gdshader
 shaders/hull.gdshader.uid
 shaders/kielzog.gdshader
 shaders/kielzog.gdshader.uid
+shaders/kunststof.gdshader
+shaders/kunststof.gdshader.uid
 shaders/lijn.gdshader
 shaders/lijn.gdshader.uid
 shaders/omgeving/balk.gdshader
@@ -652,6 +668,8 @@ shaders/water.gdshader
 shaders/water.gdshader.uid
 shaders/water_woest.gdshader
 shaders/water_woest.gdshader.uid
+shaders/whaly_logo.gdshader
+shaders/whaly_logo.gdshader.uid
 shaders/zeil.gdshader
 shaders/zeil.gdshader.uid
 tests/physics4_golden.json

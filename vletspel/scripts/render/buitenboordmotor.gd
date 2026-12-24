@@ -15,6 +15,10 @@ const ZWENKAS := Vector3(0.039, 0.637, 0.0)   # hart van de stuurbuis
 const HELMSTOK := Vector3(0.2111, 0.7215, 0.0)
 const GREEP := Vector3(0.075, 0.31, 0.0)      # midden van het draaigas, vanaf het scharnier
 
+## Een andere maat motor: zet deze twee voor build(). Een kortstaartmotor heeft een kleinere `langer`.
+var schaal := SCHAAL
+var langer := LANGER
+
 var pivot: Node3D
 var tilt: Node3D
 var prop: Node3D
@@ -24,7 +28,7 @@ var tiller_grip: Node3D
 ## Hangt de motor aan `boot`; `spiegel` = bovenkant van de achterkant van de spiegel.
 func build(boot: Node3D, spiegel: Vector3) -> void:
 	var delen := SCENE.instantiate()
-	var naar_boot := Transform3D(Basis.from_scale(Vector3.ONE * SCHAAL), spiegel - HAAK * SCHAAL)
+	var naar_boot := Transform3D(Basis.from_scale(Vector3.ONE * schaal), spiegel - HAAK * schaal)
 	var vast := Node3D.new()
 	vast.name = "Klem"
 	vast.transform = naar_boot
@@ -36,8 +40,8 @@ func build(boot: Node3D, spiegel: Vector3) -> void:
 	tilt = Node3D.new()
 	pivot.add_child(tilt)
 	var los := Node3D.new()
-	los.scale = Vector3.ONE * SCHAAL
-	los.position = -ZWENKAS * SCHAAL
+	los.scale = Vector3.ONE * schaal
+	los.position = -ZWENKAS * schaal
 	tilt.add_child(los)
 	# helmstok omlaag geklapt en iets naar bakboord, waar de bestuurder zit
 	var stok := Node3D.new()
@@ -63,17 +67,30 @@ func build(boot: Node3D, spiegel: Vector3) -> void:
 				deel.position -= HELMSTOK
 				stok.add_child(deel)
 			"part_3":
-				deel.position.y -= LANGER
+				deel.position.y -= langer
 				los.add_child(deel)
 				prop = deel
 			"part_1", "part_2":
-				deel.position.y -= LANGER
+				deel.position.y -= langer
 				los.add_child(deel)
 			"part_4":
-				var k := (0.19 + LANGER) / 0.19
+				var k := (0.19 + langer) / 0.19
 				deel.scale.y = k
 				deel.position.y = 0.49 * (1.0 - k)
 				los.add_child(deel)
 			_:
 				los.add_child(deel)
 	delen.free()
+
+
+## Van de klem (bovenkant spiegel) naar de schroef, voor de fysica.
+static func schroef_vanaf_klem(schaal_: float, langer_: float) -> Vector3:
+	return Vector3(-0.2, 0.1456 - HAAK.y - langer_, 0.0) * schaal_
+
+
+## Een kap van een ander merk: `kap` heeft als nulpunt de klem. De kap van de Mercury gaat weg.
+func andere_kap(kap: MeshInstance3D) -> void:
+	for naam: String in ["part_5", "part_6", "part_7", "part_8", "part_9", "part_10"]:
+		tilt.find_child(naam, true, false).free()
+	kap.position = (HAAK - ZWENKAS) * schaal
+	tilt.add_child(kap)

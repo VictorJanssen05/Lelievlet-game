@@ -24,6 +24,8 @@ const RHO := 1000.0
 const SOORT := {
 	"rib": {"d": 0.28, "half": 0.30, "romp": 0.7, "vol": 1350.0, "wit": 1.0, "bubbel": 5.0, "boven": 0.08},
 	"baldur": {"d": 0.28, "half": 0.38, "romp": 0.75, "vol": 1350.0, "wit": 1.0, "bubbel": 5.0, "boven": 0.08},
+	"whaly": {"d": 0.23, "half": 0.32, "romp": 0.8, "vol": 900.0, "wit": 1.0, "bubbel": 5.0, "boven": 0.08},
+	"animal": {"d": 0.28, "half": 0.36, "romp": 0.72, "vol": 1350.0, "wit": 1.0, "bubbel": 5.0, "boven": 0.08},
 	"thor": {"d": 0.507, "half": 0.42, "romp": 1.15, "vol": 4600.0, "wit": 0.85, "bubbel": 5.5, "boven": 0.35},
 	"avontuur": {"d": 0.75, "half": 0.60, "romp": 2.0, "vol": 6400.0, "wit": 0.75, "bubbel": 6.0, "boven": 0.7},
 	"vlet": {"d": 0.3, "half": 0.50, "romp": 0.0, "vol": 1.0, "wit": 0.0, "bubbel": 5.0, "boven": 0.1},      # geen schroef: alleen glad water

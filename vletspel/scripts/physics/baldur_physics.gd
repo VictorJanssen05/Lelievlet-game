@@ -69,10 +69,32 @@ var vinnen := true                 # false: alleen om te meten wat ze doen
 var vin_kracht := 0.0
 var water_weerstand := 0.0        # N, wat de romp aan golven en opspattend water verliest (voor tools/kielzog/reken_weerstand.gd)
 var schroef_plek := Vector3.ZERO
+## Wat per boot verschilt (soort: Bijboot.SOORTEN). Hier de Baldur; BijbootPhysics zet ze voor de Whaly en de Animal.
+var soort := Bijboot.BALDUR
+var massa_kg := MASSA
+var lang := LANG
+var breed := BREED
+var statisch := STATISCH
+var vermogen := VERMOGEN
+var schroef_eta := SCHROEF_ETA
+var kantel_vrij := KANTEL
+var staart := STAART
+var lucht := LUCHT
+var c_zuig := C_ZUIG
+var c_wrijf := C_WRIJF
+var c_schuin := C_SCHUIN
+var c_grip := C_GRIP
+var c_zij := C_ZIJ
+var poot := POOT
+var golf_lang := 3.6               # m, waterlijn voor de golfweerstand
+var golf_deel := 1.0               # golfweerstand van deze romp naast die van de Baldur
+var water_z := 0.42                # m uit het midden: daar meet hij de hoogte van het water
+var rem_v := 11.0                  # m/s waarbij de motor op toeren is
 var _vin: Array[Vector3] = []
 var _paneel_v: Array[Vector3] = [] # oppervlak als vector, naar buiten
 var _sectie := PackedInt32Array()
 var _x0 := 0.0
+var stil := 0.0                    # rad, zo ligt hij stil
 
 
 func _build_points() -> void:
@@ -83,6 +105,12 @@ func _build_points() -> void:
 	schroef_plek = BaldurData.plek(KLEM.x, KLEM.y, KLEM.z) + NEER
 	for z: float in [-1.0, 1.0]:
 		_vin.append(BaldurData.plek(VIN_PLAAT.x * z, VIN_PLAAT.y, VIN_PLAAT.z))
+	_lees_huid(k)
+
+
+## De panelen van de huid uit de kop van het 3D-model.
+func _lees_huid(k: Dictionary) -> void:
+	stil = float(k["stil"])
 	_x0 = -float(k["y0"])
 	_sectie.clear()
 	for p: Array in k["panelen"]:
@@ -92,12 +120,12 @@ func _build_points() -> void:
 		_paneel_v.append(v)
 		_nrm.append(v.normalized())
 		_area.append(v.length())
-		_sectie.append(clampi(int((plek.x - _x0) / LANG * SECTIES), 0, SECTIES - 1))
+		_sectie.append(clampi(int((plek.x - _x0) / lang * SECTIES), 0, SECTIES - 1))
 
 
 func reset_state(x: float, z: float, compass_heading: float, y: float = 0.0) -> void:
 	super(x, z, compass_heading, y)
-	basis = basis * Basis(Vector3.BACK, float(BaldurData.kop()["stil"]))      # zo ligt hij stil: kont iets dieper
+	basis = basis * Basis(Vector3.BACK, stil)      # zo ligt hij stil: kont iets dieper
 	u = 0.0
 	lever = 0.0
 	rudder_cmd = 0.0
@@ -105,7 +133,7 @@ func reset_state(x: float, z: float, compass_heading: float, y: float = 0.0) -> 
 	rpm = 0.0
 	trek = []
 	sleept = false
-	kantel = KANTEL
+	kantel = kantel_vrij
 
 
 func start_engine() -> bool:
@@ -126,7 +154,7 @@ func yaw_hoek() -> float:
 
 
 func massa() -> float:
-	return MASSA
+	return massa_kg
 
 
 func schroef() -> Vector3:
@@ -134,17 +162,17 @@ func schroef() -> Vector3:
 
 
 func stuw_vol() -> float:
-	return STATISCH
+	return statisch
 
 
 func lengte() -> float:
-	return LANG
+	return lang
 
 
 ## De druk per stuk van de romp zetten, uit een ontvangen stand.
 func zet_drukken(m3: PackedFloat32Array) -> void:
 	for j in SECTIES:
-		_druk[j] = Vector4(_x0 + (j + 0.5) / SECTIES * LANG, 0.0, 0.0, 1.0) * m3[j]
+		_druk[j] = Vector4(_x0 + (j + 0.5) / SECTIES * lang, 0.0, 0.0, 1.0) * m3[j]
 
 
 func uitslag() -> float:
@@ -154,7 +182,7 @@ func uitslag() -> float:
 func capsule() -> Dictionary:
 	var f := Vector2(basis.x.x, basis.x.z).normalized()
 	var c := Vector2(pos.x, pos.z)
-	return {"a": c + f * (_x0 + BREED * 0.5), "b": c + f * (_x0 + LANG - 0.45), "r": BREED * 0.5, "v": Vector2(vel.x, vel.z), "boot": true, "mat": "staal"}
+	return {"a": c + f * (_x0 + breed * 0.5), "b": c + f * (_x0 + lang - 0.45), "r": breed * 0.5, "v": Vector2(vel.x, vel.z), "boot": true, "mat": "staal"}
 
 
 ## Gas dat de motor krijgt, na het neutrale stukje van de handel.
@@ -165,15 +193,15 @@ func gas() -> float:
 func step(env: EnvState, lake: LakeData, dt: float) -> void:
 	throttle = move_toward(throttle, gas(), dt * 1.8)
 	rudder = move_toward(rudder, rudder_cmd * ROER_MAX, dt * 1.1)
-	kantel = move_toward(kantel, KANTEL_SLEEP if sleept else KANTEL, dt * 0.2)
+	kantel = move_toward(kantel, KANTEL_SLEEP if sleept else kantel_vrij, dt * 0.2)
 	super(env, lake, dt)
 	u = vel.dot(basis.x)
-	var doel := 0.0 if not running else 850.0 + 4850.0 * absf(throttle) * (0.72 + 0.28 * clampf(absf(u) / 11.0, 0.0, 1.0))
+	var doel := 0.0 if not running else 850.0 + 4850.0 * absf(throttle) * (0.72 + 0.28 * clampf(absf(u) / rem_v, 0.0, 1.0))
 	rpm = lerpf(rpm, doel, 1.0 - exp(-dt * 6.0))
 
 
 func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
-	var force := Vector3(0.0, -MASSA * G, 0.0)
+	var force := Vector3(0.0, -massa_kg * G, 0.0)
 	var torque := Vector3.ZERO
 	var t := env.sim_time
 	var last := PackedVector4Array()
@@ -182,7 +210,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	var hoog := PackedFloat32Array()
 	hoog.resize(SECTIES * 2)
 	for j in SECTIES * 2:
-		var q := Vector3(_x0 + (j / 2 + 0.5) / SECTIES * LANG, 0.0, 0.42 if j % 2 == 1 else -0.42)
+		var q := Vector3(_x0 + (j / 2 + 0.5) / SECTIES * lang, 0.0, water_z if j % 2 == 1 else -water_z)
 		var w := pos + basis * q
 		hoog[j] = env.water_height(w.x, w.z, t) + (golf.hoogte(q.x, q.z) if golf != null else 0.0)
 	var nat := 0.0
@@ -210,17 +238,17 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		if _nrm[i].y > -0.7:      # zijkant: het water glijdt er in de lengte langs, alleen dwars bewegen geeft druk
 			var vd := (vp - basis.x * vp.dot(basis.x)).dot(n)
 			if vd > 0.0:
-				stuw = -0.5 * RHO * a * C_DRUK * vd * (vd + C_ZIJ * vl)
+				stuw = -0.5 * RHO * a * C_DRUK * vd * (vd + c_zij * vl)
 		elif vn > 0.0:
-			stuw = -0.5 * RHO * a * C_DRUK * vn * (vn + C_PLANEER * vl) * clampf(1.0 + C_SCHUIN * schuin * _pts[i].z, 0.2, 2.0)
+			stuw = -0.5 * RHO * a * C_DRUK * vn * (vn + C_PLANEER * vl) * clampf(1.0 + c_schuin * schuin * _pts[i].z, 0.2, 2.0)
 		else:
-			stuw = minf(0.5 * RHO * a * C_ZUIG * -vn * vl, ZUIG_MAX * RHO * G * a * d + 60.0 * a)
+			stuw = minf(0.5 * RHO * a * c_zuig * -vn * vl, ZUIG_MAX * RHO * G * a * d + 60.0 * a)
 		f += n * (stuw - C_DEMP * a * vn) * deel
 		if _nrm[i].y <= -0.7:      # kiel, kimmen en vinnen snijden in het water: grip in de bocht
 			var dw := vp.dot(basis.z)
-			f -= basis.z * (0.5 * RHO * a * C_GRIP * dw * (absf(dw) + 0.35 * vl) * deel)
+			f -= basis.z * (0.5 * RHO * a * c_grip * dw * (absf(dw) + 0.35 * vl) * deel)
 		water_weerstand -= f.x * basis.x.x + f.z * basis.x.z
-		f -= vt * (0.5 * RHO * a * C_WRIJF * vl * deel)
+		f -= vt * (0.5 * RHO * a * c_wrijf * vl * deel)
 		last[_sectie[i]] += Vector4(_pts[i].x, _pts[i].y, _pts[i].z, 1.0) * maxf(f.y, 0.0) / (RHO * G)
 		force += f
 		torque += rw.cross(f)
@@ -233,7 +261,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var rust := 0.0
 		for m in _druk:
 			rust += m.w
-		var r := MASSA * G * ThorPhysics._tabel(FN, RW, vlak / sqrt(G * 3.6)) * clampf(rust * RHO / MASSA, 0.0, 1.5)
+		var r := massa_kg * G * ThorPhysics._tabel(FN, RW, vlak / sqrt(G * golf_lang)) * golf_deel * clampf(rust * RHO / massa_kg, 0.0, 1.5)
 		force -= Vector3(vel.x, 0.0, vel.z) / vlak * r
 		water_weerstand += r
 
@@ -267,9 +295,9 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	if onder > 0.0:
 		var ux := vel.dot(basis.x)
 		var happen := clampf(onder / 0.12, 0.0, 1.0)      # te dicht bij het oppervlak hapt de schroef lucht
-		thrust = throttle * minf(STATISCH, VERMOGEN * SCHROEF_ETA / maxf(vlak, 0.5)) * happen
+		thrust = throttle * minf(statisch, vermogen * schroef_eta / maxf(vlak, 0.5)) * happen
 		if throttle < 0.0:
-			thrust = throttle * STATISCH * ACHTERUIT * happen
+			thrust = throttle * statisch * ACHTERUIT * happen
 		var ri := Vector3(cos(rudder) * cos(kantel), sin(kantel), -sin(rudder) * cos(kantel))
 		var f := basis * ri * thrust
 		# de poot is ook een roer: hij draait mee met het stuur
@@ -277,12 +305,12 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var zij := basis * Vector3(sin(rudder), 0.0, cos(rudder))
 		var lang_ := absf(v.dot(basis.x))
 		var dwars := clampf(v.dot(zij), -0.3 * lang_ - 0.5, 0.3 * lang_ + 0.5)
-		f -= zij * (0.5 * RHO * POOT * (3.2 * lang_ * dwars + 1.2 * dwars * absf(dwars)))
-		f -= basis.x * (0.5 * RHO * (STAART + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35)) * ux * absf(ux))
+		f -= zij * (0.5 * RHO * poot * (3.2 * lang_ * dwars + 1.2 * dwars * absf(dwars)))
+		f -= basis.x * (0.5 * RHO * (staart + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35)) * ux * absf(ux))
 		force += f
 		torque += pr.cross(f)
 
-	force -= vel * (0.6 * LUCHT * vel.length())
+	force -= vel * (0.6 * lucht * vel.length())
 	var scheef := 0.0      # N·m waarmee de lijn hem opzij trekt
 	for l: Array in trek:
 		var m := (basis * (l[0] as Vector3)).cross(l[1])
@@ -297,7 +325,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	force += stoot[0]
 	torque += stoot[1]
 
-	vel += force / MASSA * dt
+	vel += force / massa_kg * dt
 	omega += _inv_inertia_world() * torque * dt
 	pos += vel * dt
 	if omega.length_squared() > 1e-10:
@@ -328,7 +356,7 @@ func _rand(lake: LakeData) -> Array:
 		var cp := BoatPhysics.closest_points_segments(c["a"], c["b"], ob["a"], ob["b"])
 		var dv: Vector2 = cp[0] - cp[1]
 		var ver := dv.length()
-		var reik := float(ob["r"]) + BREED * 0.5
+		var reik := float(ob["r"]) + breed * 0.5
 		if ver >= reik or ver < 1e-5:
 			continue
 		var n := dv / ver
