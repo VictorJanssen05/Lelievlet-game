@@ -65,7 +65,7 @@
   - Ze hebben een eigen hekgolf, schroefwater en een stuurman met zijn hand aan de helmstok.
   - De code van de Baldur werkt nu voor alle drie. De Baldur zelf vaart precies als eerst.
 - **Gewijzigde / nieuwe bestanden:** nieuw `tools/build_bijboten.py`, `data/whaly.bin`, `data/animal.bin`, `scripts/core/bijboot.gd`, `scripts/physics/bijboot_physics.gd`, `scripts/render/bijboot_builder.gd`, `scripts/net/net_motorboot.gd`, shaders `kunststof`, `aluminium` en `whaly_logo`, `assets/terrein/boothuid.jpg`, `tests/test_bijboten.gd`; gewijzigd o.a. `baldur_physics.gd`, `baldur_mode.gd`, `main.gd`, `harderhaven_site.gd`, de watershaders, `data/kielzog.bin` en `scripts/net/`
-- **Getest:** headless `test_bijboten` en 33 bestaande tests van varen, golven, haven, schepen en samen zeilen groen. `test_tender` faalt op "achter de RIB ligt zijn eigen kielzog"; dat doet hij op `main` zonder deze wijziging ook (3 van de 3 keer). Nog niet met de hand gevaren en niet op een echte videokaart.
+- **Getest:** headless `test_bijboten` en 32 bestaande tests van varen, golven, haven, schepen en samen zeilen groen. `test_tender` faalt op "achter de RIB ligt zijn eigen kielzog"; dat doet hij op `main` zonder deze wijziging ook (3 van de 3 keer). Nog niet met de hand gevaren en niet op een echte videokaart.
 - **Let op voor teamgenoten:** `NetProtocol.VERSIE` is nu 18, dus server en spel moeten allebei nieuw zijn. De bootmodellen komen uit `tools/build_bijboten.py`, bewerk de `.bin` niet met de hand. Maten van de Whaly horen bij het type 435 (afgeleid van de foto's); die van de Animal (5,0 x 1,55 m) zijn geschat. Dat hij 60 km/u haalt met 25 pk komt door een gunstig gekozen schroef.
 
 ### 2026-12-24 — Geen dubbele poppetjes meer bij het wisselen van boot (Victor, met Claude)
