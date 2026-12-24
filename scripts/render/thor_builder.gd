@@ -1,12 +1,13 @@
 class_name ThorBuilder
 extends RefCounted
-## Sleepboot Thor uit het 3D-model (data/thor.bin), met verf in RAL-kleuren, gelakt hout, een draaiende schroef, een
+## Sleepboot Thor uit het 3D-model (data/thor.bin), met de verf van de vletten, gelakt hout, een draaiende schroef, een
 ## werkend roer, een deur die open kan en een stuurstand (stuurwiel, handel, toerenteller, kompas).
 ## Assen: +X = boeg, +Y = omhoog, +Z = stuurboord; 0 = zwaartepunt op de waterlijn.
 
-const ROOD := Color("#bb1e10")        # RAL 3020 verkeersrood: romp
-const IVOOR := Color("#e6d2b5")       # RAL 1015 licht ivoor: opbouw
-const DEK := Color("#e9e0d2")         # RAL 9001 crèmewit: dek, met antislip
+const ROOD := Color("#bb1e10")        # signaalrood: stip op de kaart, knop en wijzers. De romp heeft het rood van de vletten.
+const BEIGE := Color("#deba7e")       # opbouw en binnenkant, naar het 3D-model
+const DEK := Color("#e6dfc0")         # crème: dek, met antislip
+const VLOER := Color("#807c70")       # grijs: kuipvloer, met antislip
 const ONDER := Color("#808076")       # RAL 7023 betongrijs: antifouling
 const ZWART := Color("#0e0e10")       # RAL 9005 gitzwart: sleepbeting
 const WIT := Color("#f1ede1")         # RAL 9010 zuiver wit
@@ -96,18 +97,20 @@ func _materialen() -> void:
 	kussen.albedo_color = KUSSEN
 	kussen.roughness = 0.6
 	_mats = {
-		"rood": BoatMaterials.in_kleur("casco_rood", _verf_anders.get("rood", ROOD), -10.0),   # onderwaterschip is een eigen vlak
+		"rood": BoatMaterials.in_kleur("casco_rood", _verf_anders.get("rood", ModelData.COL_HULL), -10.0),   # onderwaterschip is een eigen vlak
 		"onder": BoatMaterials.in_kleur("antifouling", ONDER),
-		"ivoor": _verf("ivoor", IVOOR),
+		"ivoor": _verf("ivoor", BEIGE),
 		"wit": _verf("wit", WIT),
 		"zwart": _verf("zwart", ZWART),
 		"geel": _verf("geel", GEEL),
-		"dek": _verf("dek", DEK),
+		"dek": BoatMaterials.in_kleur("antislip", _verf_anders.get("dek", DEK)),
+		"signaal": _verf("signaal", ROOD),
 		"letter": _verf("letter", WIT),
-		"vloer": BoatMaterials.haal("vlonder"),
+		"vloer": BoatMaterials.in_kleur("antislip", VLOER),
+		"hout": BoatMaterials.haal("oregon_pine"),      # banken en deur
 		"mahonie": BoatMaterials.haal("doft"),
 		"teak": BoatMaterials.haal("oregon_pine"),
-		"berghout": BoatMaterials.haal("vlonder"),
+		"berghout": BoatMaterials.haal("doft"),
 		"alu": BoatMaterials.haal("beslag"),
 		"rvs": BoatMaterials.haal("beslag"),
 		"brons": BoatMaterials.in_kleur("beslag", Color(0.78, 0.55, 0.27)),
@@ -116,6 +119,9 @@ func _materialen() -> void:
 		"lamp_rood": _lamp(Color(0.80, 0.04, 0.03), 0.35),
 		"lamp_wit": _lamp(Color(1.0, 0.93, 0.78), 0.35),
 	}
+	var rand := ThorData.antislip()      # langs de rand van het dek blijft een strook glad
+	(_mats["dek"] as ShaderMaterial).set_shader_parameter("u_rand", rand["tex"])
+	(_mats["dek"] as ShaderMaterial).set_shader_parameter("u_vak", rand["vak"])
 	var glas := StandardMaterial3D.new()
 	glas.albedo_color = Color(0.62, 0.78, 0.76, 0.16)
 	glas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -143,7 +149,7 @@ func _stuurstand() -> void:
 	_handel.position = HANDEL
 	g.add_child(_handel)
 	b.buis(Vector3.ZERO, Vector3(0, 0.13, 0), 0.008, 0.008, _mats["rvs"], 10)
-	b.buis(Vector3(0, 0.12, 0), Vector3(0, 0.17, 0), 0.020, 0.018, _mats["rood"], 14)
+	b.buis(Vector3(0, 0.12, 0), Vector3(0, 0.17, 0), 0.020, 0.018, _mats["signaal"], 14)
 	b.klaar(_handel)
 	b.buis(HANDEL + Vector3(0, -0.03, -0.03), HANDEL + Vector3(0, -0.03, 0.03), 0.045, 0.045, _mats["zwart"], 18)
 	# toerenteller, schuin naar de stuurman toe
@@ -156,7 +162,7 @@ func _stuurstand() -> void:
 	_naald.basis = Basis(n, Vector3(0.60, 0.80, 0.0), Vector3(0, 0, 1))
 	g.add_child(_naald)
 	var nb := TerreinBouwer.new()
-	nb.doos(-0.001, 0.002, -0.01, 0.055, -0.003, 0.003, _mats["rood"])
+	nb.doos(-0.001, 0.002, -0.01, 0.055, -0.003, 0.003, _mats["signaal"])
 	nb.klaar(_naald, false)
 	# kompas met een roos die op het noorden blijft staan
 	var kom := Vector3(0.80, 1.045, WIEL.z - 0.24)
@@ -165,7 +171,7 @@ func _stuurstand() -> void:
 	_roos.position = kom + Vector3(0, 0.004, 0)
 	g.add_child(_roos)
 	nb.buis(Vector3.ZERO, Vector3(0, 0.002, 0), 0.070, 0.070, _mats["wit"], 24)
-	nb.doos(-0.006, 0.006, 0.002, 0.004, -0.062, 0.0, _mats["rood"])
+	nb.doos(-0.006, 0.006, 0.002, 0.004, -0.062, 0.0, _mats["signaal"])
 	nb.doos(-0.004, 0.004, 0.002, 0.004, 0.0, 0.055, _mats["zwart"])
 	nb.klaar(_roos, false)
 	b.klaar(g)

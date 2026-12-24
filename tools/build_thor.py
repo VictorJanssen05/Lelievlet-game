@@ -6,7 +6,7 @@ Het model is op schaal 1:10 in mm getekend, dus 1 eenheid = 1 cm echt. Assen: x 
 In het spel (m): x = voor, y = omhoog, z = stuurboord; nulpunt = CG op de waterlijn (Y0, WL hieronder).
 
 Formaat: u32 kopgrootte + JSON-kop + per stuk: posities u16x3 (tussen lo en hi), normalen i8x3, uv f32x2 (m, langs en
-dwars op de nerf), indices u32. De kop heeft ook de rompmaten die ThorPhysics gebruikt. Niet met de hand aanpassen.
+dwars op de nerf), indices u32. Daarna de antislipkaart (zie antislip). De kop heeft ook de rompmaten die ThorPhysics gebruikt. Niet met de hand aanpassen.
 """
 import json, lzma, os, struct, tempfile
 import numpy as np
@@ -40,8 +40,8 @@ KLEUR = {  # kleur in het model -> materiaal in ThorBuilder
     (188, 239, 234): 'glas', (157, 207, 237): 'glas', (184, 13, 9): 'rood', (241, 212, 133): 'ivoor', (244, 213, 125): 'ivoor',
     (243, 221, 160): 'ivoor', (234, 230, 197): 'dek', (230, 230, 230): 'wit', (0, 0, 0): 'zwart', (165, 165, 165): 'alu',
     (196, 226, 243): 'alu', (153, 153, 153): 'rvs', (153, 148, 135): 'rvs', (127, 127, 127): 'rvs', (207, 219, 229): 'rvs',
-    (121, 90, 0): 'teak', (166, 124, 5): 'teak', (119, 73, 19): 'berghout', (193, 118, 28): 'mahonie', (114, 62, 0): 'mahonie',
-    (153, 90, 14): 'mahonie', (232, 146, 42): 'mahonie', (131, 188, 104): 'lamp_groen', (152, 45, 13): 'lamp_rood',
+    (121, 90, 0): 'teak', (166, 124, 5): 'teak', (119, 73, 19): 'berghout', (193, 118, 28): 'hout', (114, 62, 0): 'mahonie',
+    (153, 90, 14): 'mahonie', (232, 146, 42): 'hout', (131, 188, 104): 'lamp_groen', (152, 45, 13): 'lamp_rood',
     (255, 193, 14): 'lamp_wit', (250, 182, 1): 'geel', (245, 213, 120): 'brons', (128, 124, 112): 'onder'}
 
 
@@ -203,6 +203,29 @@ def dozen(T):
     return uit
 
 
+def antislip(delen, cel=2.0):
+    """Afstand (mm, hooguit 255) van elk punt op het dek tot de rand ervan, per cel van 2 cm; 0 = geen dek.
+    Zo weet het spel waar de gladde rand langs het dek ophoudt en de antislipverf begint."""
+    T = np.vstack([P[F] for P, F, N, c in delen[ROMP] if KLEUR[c] == 'dek' and N[:, 2].mean() > .7])[:, :, :2]
+    xs = np.arange(-140, 141, cel); ys = np.arange(-4, 726, cel); X, Y = np.meshgrid(xs, ys); binnen = np.zeros(X.shape, bool)
+    for a, b, c in T:
+        d = [(q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0]) for p, q in ((a, b), (b, c), (c, a))]
+        binnen |= (np.minimum.reduce(d) >= -1e-6) | (np.maximum.reduce(d) <= 1e-6)
+    tel = {}
+    for t in T:
+        for p, q in ((0, 1), (1, 2), (2, 0)):
+            k = tuple(sorted((tuple(t[p].round(2)), tuple(t[q].round(2)))))
+            tel[k] = tel.get(k, 0) + 1
+    af = np.full(X.shape, 25.5)
+    for (a, b), n in tel.items():      # rand = zijde van maar een driehoek; op de hartlijn komen bakboord en stuurboord samen
+        if n > 1 or a == b or max(abs(a[0]), abs(b[0])) < .1:
+            continue
+        dx, dy = b[0] - a[0], b[1] - a[1]; u = np.clip(((X - a[0]) * dx + (Y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1)
+        af = np.minimum(af, np.hypot(X - a[0] - u * dx, Y - a[1] - u * dy))
+    # het spel leest dit als plaatje: breedte = langsscheeps, hoogte = dwarsscheeps
+    return dict(nx=len(ys), nz=len(xs), x0=(ys[0] - Y0) / 100, z0=xs[0] / 100, cel=cel / 100), np.round(np.where(binnen, af, 0) * 10).astype('u1').T.tobytes()
+
+
 def loopkaart(T):
     """Per cel van 5 cm: hoogtes (cm boven WL) waar je kunt staan, met minstens 1,30 m vrij erboven. Hoogste eerst."""
     n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); keep = np.abs(n[:, 2]) > 1e-6; T = T[keep]
@@ -252,7 +275,7 @@ def main():
             if mat == 'letter' and Q[:, 2].mean() < 0:      # naam aan bakboord: in het model in spiegelschrift
                 x = spel(np.vstack([q[1] for q in vls if spel(q[1])[:, 2].mean() < 0])); xm = x[:, 0].min() + x[:, 0].max()
                 Q[:, 0] = xm - Q[:, 0]; M[:, 0] *= -1; F = F[:, [0, 2, 1]]
-            if mat in ('teak', 'mahonie', 'berghout'):
+            if mat in ('teak', 'mahonie', 'hout', 'berghout'):
                 g = c[[1, 2, 0]] if nr == -1 else np.array((1., 0, 0)) if mat == 'berghout' or nr == ROMP else nerf(Q)
                 n = M.mean(0); d = np.cross(n, g); d = d / max(np.linalg.norm(d), 1e-6)
                 UV.append(np.stack([Q @ g, Q @ d], 1))
@@ -269,11 +292,12 @@ def main():
         # Godot: met de klok mee is de voorkant
         blok += I[:, [0, 2, 1]].astype('<u4').tobytes()
         stukken.append(dict(deel=ond, mat=mat, nv=len(V), nd=len(I), off=len(data), lo=lo.tolist(), hi=hi.tolist())); data += blok
+    anti, kaart = antislip(delen); anti['off'] = len(data); data += kaart
     sp = rompmaten(delen)
     alles = np.vstack([P[F] for (d, m), v in groep.items() if d not in ('deur', 'schroef', 'roer') for _, P, F, _, _ in v])
     zs = np.arange(20, 160, 5.0)     # masker: hier hoort geen meerwater (halve breedte min de huid)
     mask = [[round(max(b - 2.0, 0) / 100, 3) for b in half_op(huid, y, zs)] for y in np.arange(-4, 726, 10.0)]
-    kop = json.dumps(dict(vloer=(VLOER_Z - WL) / 100, stukken=stukken, draai={k: list(map(float, v)) for k, v in draai.items()}, spanten=[list(map(float, r)) for r in sp],
+    kop = json.dumps(dict(vloer=(VLOER_Z - WL) / 100, antislip=anti, stukken=stukken, draai={k: list(map(float, v)) for k, v in draai.items()}, spanten=[list(map(float, r)) for r in sp],
                           masker=dict(x0=(-4 - Y0) / 100, dx=.1, y0=(20 - WL) / 100, dy=.05, b=mask), loop=loopkaart(alles))).encode()
     kop += b' ' * (-len(kop) % 4)
     open(OUT, 'wb').write(struct.pack('<I', len(kop)) + kop + data)
