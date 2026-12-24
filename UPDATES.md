@@ -68,6 +68,7 @@
 - **Gewijzigde / nieuwe bestanden:** `scripts/core/kaart.gd`, `scripts/world/harderhaven/`, `scripts/gameplay/vaargebied.gd`, `scripts/ui/menu_kaart.gd`, `data/harderhaven/`, `tools/harderhaven/`, `ONDERZOEK-HARDERHAVEN.md`, en kleine aanpassingen in `main.gd`, `boat_physics.gd`, `lake_data.gd`, `scripts/net/`, `minimap_view.gd`, `vloot.gd`, `boat_builder.gd`, `model_data.gd`, `casco.gdshader`.
 - **Getest:** alle 57 tests uit `tests/bouw.txt` groen, ook `test_net`, `test_net_voet`, `test_net_sluis` en `test_opstarten`. In de nieuwe tests vaart een stuurautomaat met de echte fysica de haven uit, onder de Harderbrug door, door het aquaduct en kruist daar op. Beelden bekeken overdag, bij avondzon en in het donker, alleen op een computer zonder videokaart. **Nog niet** getest: fps op een echte videokaart en samen zeilen op twee laptops.
 - **Let op voor teamgenoten:** vraag nooit rechtstreeks `MaasgroepSite` of `plas.json` op, maar gebruik `Kaart` en `LakeData.kaart`. `site.heeft_loods` zegt of er een loods en helling is. Oefeningen, parkoersen en wedstrijden blijven op de Kralingse Plas.
+
 ### 2026-12-24 — Leren zeilen volgt nu de diplomalijn: WSA 1, 2, 3 en 4 (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-2.5` (nieuw in `GAMEPLAN.md`)
