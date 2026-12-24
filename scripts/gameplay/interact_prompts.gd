@@ -8,7 +8,7 @@ extends CanvasLayer
 ##   E      bij de motor op de motorbok             -> RIB te water laten (in het haventje) / ophalen
 ##   E      bij het touw van de kar op de helling    -> touw pakken (HellingMode)
 ##   E      bij de verfhoek in de loods           -> klussen in first person (KlusMode)
-##   Enter  bij elke vlet aan onze steiger, de RIB, de Baldur of de Avontuur -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
+##   Enter  bij elke vlet aan onze steiger, de RIB, een motorboot of de Avontuur -> instappen (afgehandeld door Walker/TenderMode/WachtschipMode)
 ## Wordt aangemaakt en bijgewerkt door TenderMode (Vrij rondzeilen, ook samen).
 
 const DOOR_R := 2.2
@@ -133,8 +133,8 @@ func _find() -> Dictionary:
 		if rd < TenderMode.BOARD_R and rd < bd:
 			bd = rd
 			best = {"key": "Enter", "text": "In de RIB stappen", "pos": tender.rib.pos + Vector3(0, 1.3, 0), "act": Callable()}
-	if main.get("baldur") != null:
-		var ba: Dictionary = main.baldur.aanwijzing()
+	for mb: BaldurMode in main.motorboten:
+		var ba: Dictionary = mb.aanwijzing()
 		if not ba.is_empty() and float(ba["afstand"]) < bd:
 			bd = ba["afstand"]
 			best = ba

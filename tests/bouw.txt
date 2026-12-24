@@ -30,6 +30,7 @@ test_wachtschip 3
 test_avontuur_varen 20
 test_thor 16
 test_baldur 30
+test_bijboten 60
 test_sleep 33
 test_helling 86
 test_havens 5

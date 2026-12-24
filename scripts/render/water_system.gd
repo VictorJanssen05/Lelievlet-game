@@ -330,11 +330,11 @@ func set_thor(masker: Dictionary) -> void:
 		m.set_shader_parameter("u_thor_box", masker["box"])
 
 
-## Rompvorm van motorboot Baldur (BaldurBuilder.masker); zijn node heeft de meta "baldur".
-func set_baldur(masker: Dictionary) -> void:
+## Rompvormen van de open motorboten (Bijboot.maskers), een laag per soort; hun node heeft de meta "bijboot" met de soort.
+func set_bijboten(maskers: Dictionary) -> void:
 	for m in [mat_inner, mat_outer]:
-		m.set_shader_parameter("u_baldur_w", masker["tex"])
-		m.set_shader_parameter("u_baldur_box", masker["box"])
+		m.set_shader_parameter("u_bijboot_w", maskers["tex"])
+		m.set_shader_parameter("u_bijboot_box", maskers["boxen"])
 
 
 ## The HULL_MAX nearest visible lelievletten, as they are placed right now.
@@ -357,7 +357,7 @@ func _sync_hulls(cam_pos: Vector3) -> void:
 		var xf: Transform3D = (boats[i][1] as Node3D).global_transform
 		var inv := xf.affine_inverse()
 		var bn := boats[i][1] as Node3D
-		var vorm := 1.0 if bn.has_meta("thor") else 3.0 if bn.has_meta("baldur") else (2.0 if bn.get_meta("soort", BootType.VLET) == BootType.SCHOUW else 0.0)
+		var vorm := 1.0 if bn.has_meta("thor") else 3.0 + Bijboot.SOORTEN.find(bn.get_meta("bijboot")) if bn.has_meta("bijboot") else (2.0 if bn.get_meta("soort", BootType.VLET) == BootType.SCHOUW else 0.0)
 		pos[i] = Vector4(xf.origin.x, xf.origin.y, xf.origin.z, vorm)
 		for r in range(3):
 			rows[i * 3 + r] = Vector4(inv.basis.x[r], inv.basis.y[r], inv.basis.z[r], inv.origin[r])

@@ -21,7 +21,7 @@ var loods: Botenloods             # binnenkant en schuifdeuren van de botenloods
 var kar: HellingKar                # botenkar op de rails; HellingMode laat hem rijden
 var thor: ThorBuilder              # sleepboot; ThorMode laat hem varen
 var avontuur: AvontuurBuilder     # wachtschip; de Avontuur-node is avontuur.g (WachtschipMode laat hem varen)
-var baldur: BaldurBuilder           # motorboot naast het haventje; BaldurMode laat hem varen
+var motorboten := {}               # soort (Bijboot.SOORTEN) -> BaldurBuilder; BaldurMode laat ze varen
 
 
 func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder) -> void:
@@ -253,9 +253,9 @@ func _build_boats(boat_builder: BoatBuilder) -> void:
 		elif kind == "thor":
 			thor = ThorBuilder.new()
 			g = thor.build()
-		elif kind == "baldur":
-			baldur = BaldurBuilder.new()
-			g = baldur.build()
+		elif kind in Bijboot.SOORTEN:
+			motorboten[kind] = Bijboot.bouwer(kind)
+			g = motorboten[kind].build()
 		elif kind == "sleper":
 			g = ThorBuilder.new().build({"rood": BLAUW, "ivoor": SM_WIT, "dek": SM_WIT})
 		elif kind == "kajuit":

@@ -52,7 +52,7 @@ static func stuurplek() -> Vector3:
 func build() -> Node3D:
 	g.name = "Baldur"
 	g.add_to_group(BoatBuilder.GROEP)     # de watershader houdt het meer buiten de romp
-	g.set_meta("baldur", true)
+	g.set_meta("bijboot", Bijboot.BALDUR)
 	_mats = {
 		"rood": BoatMaterials.in_kleur("casco_rood", ROOD, ANTIFOULING),
 		"zwart": BoatMaterials.haal("antifouling"),
@@ -160,6 +160,25 @@ func _sleeptros() -> void:
 	b.klaar(g)
 
 
+## Hoek van de spiegel waar de lijn aan vastzit; kant = 1 voor stuurboord.
+func spiegel_hoek(kant: float) -> Vector3:
+	return BaldurData.plek(560.0 * kant, 60.0, 640.0)
+
+
+## De stuurman staat aan het wiel, rechterhand aan het gas. hang = m die zijn zwaartepunt opzij gaat.
+func zet_stuurman(d: Sailor, _roer: float, hang: float, t: float) -> void:
+	d.pose({"mode": "stand", "t": t})
+	d.position = stuurplek()
+	d.rotation = Vector3(hang / 0.95, 0.0, 0.0)      # leunt vanaf zijn voeten de bocht in; zijn zwaartepunt zit op 0,95 m
+	d.reach(0, g.global_transform * rand(-1.0))
+	d.reach(1, greep.global_position)
+
+
+## De ogen van de stuurman.
+func oog() -> Vector3:
+	return stuurplek() + Vector3(0.08, 1.62, 0.0)
+
+
 ## Stand van dit beeld: roer in rad, gashendel -1..1.
 func toon(roer: float, lever: float, rpm: float, dt: float) -> void:
 	motor.pivot.rotation.y = roer
@@ -179,8 +198,3 @@ static func wiel_hoek(roer: float) -> float:
 func rand(kant: float) -> Vector3:
 	var as_ := BORD_N.normalized()
 	return wiel.position + Vector3(0, 0, kant * WIEL_R * 0.97) + as_.cross(Vector3.BACK).normalized() * 0.02
-
-
-## Rompvorm voor het water: daarbinnen tekent WaterSystem het meer niet.
-static func masker() -> Dictionary:
-	return ThorData.masker(BaldurData.kop()["masker"])
