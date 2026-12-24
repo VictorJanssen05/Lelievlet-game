@@ -408,9 +408,9 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 
 
 ## Moment van de stuurman die de bocht in leunt. Hij reageert op de kracht opzij, dus vanzelf meer bij meer snelheid.
-func _hang(dt: float, kg: float, ver: float) -> Vector3:
+func _hang(dt: float, kg: float, ver: float, tegen := 0.0) -> Vector3:
 	var opzij := -omega.y * vel.dot(basis.x) / (LEUN_G * G)      # > 0: bocht naar stuurboord
-	hang = lerpf(hang, clampf(opzij, -1.0, 1.0) * ver, 1.0 - exp(-dt * 4.0))
+	hang = lerpf(hang, clampf(clampf(opzij, -1.0, 1.0) * ver + tegen, -maxf(ver, absf(tegen)), maxf(ver, absf(tegen))), 1.0 - exp(-dt * 4.0))
 	return (basis.z * hang).cross(Vector3(0.0, -kg * G, 0.0))
 
 
