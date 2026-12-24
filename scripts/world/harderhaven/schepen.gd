@@ -57,6 +57,9 @@ static func huis(tb: TerreinBouwer, x0: float, x1: float, y0: float, y1: float, 
 			tb.doos(x0 + s * i + s * 0.16, x0 + s * (i + 1) - s * 0.16, raam_y0, raam_y1, z * hb, z * (hb + 0.02), glas)
 	if raam_y1 - raam_y0 > 0.6:
 		tb.doos(x1, x1 + 0.02, raam_y0, raam_y1, -hb * 0.82, hb * 0.82, glas)
+		for z: float in [-1.0, 1.0]:      # achterwand: een raam aan weerszijden van de deur
+			tb.doos(x0 - 0.02, x0, raam_y0, raam_y1, z * hb * 0.34, z * hb * 0.84, glas)
+		tb.doos(x0 - 0.03, x0, y0 + 0.08, raam_y1, -hb * 0.24, hb * 0.24, _m(Color(0.42, 0.27, 0.16), 0.6))
 
 
 static func _reling(tb: TerreinBouwer, l: float, b: float, van: float, tot: float, y: float, m: Material) -> void:

@@ -19,6 +19,8 @@ H = plek.GROND
 PER_M = 2
 # van, tot (spelassen), breedte (m): hier is met het oog gekeken. De kade van de zeilschool heeft een kraag, op foto's van 2016-2026.
 HAND = [((-432, -385), (-388, -412), 5.0), ((-379, -418), (-338, -440), 5.0)]
+# hart van de steigers bij de wal, gelijk aan HarderhavenSite._layout
+STEIGERS = [((-364, -433), (-355, -419)), ((-400, -409), (-392, -397)), ((-423, -394), (-415, -382)), ((-355, -438), (-348, -428))]
 VAST = ('walbescherming', 'kademuur', 'damwand')
 
 
@@ -69,6 +71,8 @@ def main():
     st[(steiger.distance(pt) < 1.5) & (st[:, 0] != RIET)] = 0
     for a, b2, w in HAND:
         st[LineString([a, b2]).distance(pt) < 5.0] = RIET, 18, w * 10
+    for a, b2 in STEIGERS:                                        # je loopt over de steiger, niet door het riet
+        st[LineString([a, b2]).distance(pt) < 2.2] = 0
     m = int(2 * H)
     k = np.arange(m) - H + 0.5
     zz, xx = np.meshgrid(k, k, indexing='ij')

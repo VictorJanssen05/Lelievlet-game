@@ -152,8 +152,8 @@ func _toon_lijst() -> void:
 		var vol: bool = s["spelers"] >= s["max"]
 		b.disabled = _bezig or anders or vol
 		b.zet_rechts("andere versie" if anders else "vol" if vol else "%d / %d" % [s["spelers"], s["max"]])
-		if s["kaart"] != Kaart.PLAS:
-			b.tooltip_text = Kaart.titel(s["kaart"])
+		if Kaart.geldig(s.get("kaart")) != Kaart.PLAS:
+			b.tooltip_text = Kaart.titel(s.get("kaart"))
 		b.set_meta("spel", id)
 		_lijst.add_child(b)
 		if id == gekozen and not b.disabled:
