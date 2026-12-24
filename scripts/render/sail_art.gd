@@ -50,7 +50,7 @@ static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: boo
 	# hoekversterkingen
 	for hoek in [[a, b, d], [b, a, c], [c, d, b], [d, c, a]]:
 		t.hoeklap(hoek[0], hoek[1], hoek[2], kleur)
-	# drie zwarte latzakken op het achterlijk (b -> c), evenwijdig aan de giek, naar binnen (zoals op de foto)
+	# drie latzakken (zwart, op een wit zeil wit) op het achterlijk (b -> c), evenwijdig aan de giek, naar binnen (zoals op de foto)
 	var leech := (c - b)
 	var binnen := Vector2(-leech.y, leech.x).normalized()
 	if binnen.dot((a + d) * 0.5 - b) < 0.0:
@@ -58,7 +58,7 @@ static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: boo
 	var naar_mast := Vector2(signf(a.x - b.x), 0.0)
 	for f: float in ([] if schouw else [0.25, 0.5, 0.75]):      # de schouw heeft geen latten
 		var p := b + leech * f
-		t.strook(p, p + naar_mast * 0.6, 0.025, ZWART, 0.25)
+		t.strook(p, p + naar_mast * 0.6, 0.025, t.tape, maxf(0.25, t.tape_d))
 	# rij rifogen ca. 0,7 m boven het onderlijk, met een rond versterkingslapje
 	var ry := minf(a.y, b.y) + 0.72
 	var rx0 := a.x - naar_mast.x * 0.45
@@ -77,7 +77,7 @@ static func grootzeil(corners: Array, frame: Dictionary, kleur: Color, logo: boo
 	for rnd in ([[a, d], [d, c]] if schouw else [[a, d], [a, b], [d, c]]):
 		var p0: Vector2 = rnd[0]; var p1: Vector2 = rnd[1]
 		var inw := _naar_binnen(p0, p1, (a + b + c + d) * 0.25)
-		t.rand(p0, p1, TAPE_M, ZWART, 0.15, inw)
+		t.rand(p0, p1, TAPE_M, t.tape, t.tape_d, inw)
 		for f: float in oog_t(p0.distance_to(p1)):
 			t.oog(p0.lerp(p1, f) + inw * TAPE_M * 0.5, 0.011 if (f > 0.0 and f < 1.0) else 0.02)
 	if logo and schouw:
@@ -119,7 +119,7 @@ static func fok(corners: Array, frame: Dictionary, kleur: Color, spiegel: bool) 
 	t.rand(a, b, HEM_M, kleur.darkened(0.12), 0.5, _naar_binnen(a, b, mid))
 	t.rand(b, h, HEM_M, kleur.darkened(0.12), 0.5, _naar_binnen(b, h, mid))
 	var inw := _naar_binnen(a, h, mid)
-	t.rand(a, h, TAPE_M, ZWART, 0.15, inw)
+	t.rand(a, h, TAPE_M, t.tape, t.tape_d, inw)
 	for f: float in oog_t(a.distance_to(h)):
 		t.oog(a.lerp(h, f) + inw * TAPE_M * 0.5, 0.011 if (f > 0.0 and f < 1.0) else 0.02)
 	t.label(a + (b - a).normalized() * 0.3 + inw * 0.15)
@@ -155,6 +155,9 @@ static func _naar_binnen(p0: Vector2, p1: Vector2, mid: Vector2) -> Vector2:
 class _Tekening:
 	var alb: Image
 	var inkt := SailArt.WIT      # lelie en nummer
+	var tape := SailArt.ZWART    # tape op de randen en latzakken
+	var tape_d := 0.15           # hoeveel licht die doorlaten (dikte)
+	var stiksel := 0.14          # zoveel donkerder zijn de stiknaden
 	var dik: Image
 	var x0: float
 	var y0: float
@@ -178,7 +181,11 @@ class _Tekening:
 		return len_m / sch * SailArt.S
 
 	func vul(k: Color) -> void:
-		inkt = SailArt.ZWART if k.get_luminance() > 0.93 else SailArt.WIT      # op een wit zeil zijn lelie en nummer zwart
+		if k.get_luminance() > 0.93:      # een wit zeil (zeilschool): lelie en nummer zwart, latten, randen en naden wit zoals het doek
+			inkt = SailArt.ZWART
+			tape = k.darkened(0.03)
+			tape_d = 0.6
+			stiksel = 0.05
 		alb.fill(k)
 		dik.fill(Color(1, 1, 1))
 
@@ -194,8 +201,8 @@ class _Tekening:
 			var panel := k.darkened(0.011 + 0.009 * sin(2.4 * i))
 			alb.fill_rect(Rect2i(0, py, SailArt.S, mini(height, SailArt.S - py)), panel)
 			alb.fill_rect(Rect2i(0, py - hb, SailArt.S, hb), k.darkened(0.015 if i % 2 == 0 else 0.0))
-			alb.fill_rect(Rect2i(0, py - hb, SailArt.S, 1), k.darkened(0.14))
-			alb.fill_rect(Rect2i(0, py - 1, SailArt.S, 1), k.darkened(0.14))
+			alb.fill_rect(Rect2i(0, py - hb, SailArt.S, 1), k.darkened(stiksel))
+			alb.fill_rect(Rect2i(0, py - 1, SailArt.S, 1), k.darkened(stiksel))
 			dik.fill_rect(Rect2i(0, py - hb, SailArt.S, hb), Color(0.55, 0, 0))
 			y += SailArt.PANEL_M
 			i += 1

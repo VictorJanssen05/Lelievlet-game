@@ -37,6 +37,13 @@ var land_t := 0.0
 var near := false               # sta je naast een vlet waar je in kunt stappen (zie instap)?
 var wave_t := 0.0
 var moor = null                # {x, z, hdg} while nobody is aboard
+## De lijn van de neus naar een paal (NeusLijn), of null. De boot ligt dan niet stil zoals bij moor: hij zwaait in de wind.
+var neuslijn = null:
+	set(l):
+		neuslijn = l
+		if main != null:
+			main.input_state["neuslijn"] = l
+var paal_lijn: PaalLijn
 var away := false              # in de RIB-tender: niet te voet en niet aan het roer van de vlet
 var haven: VlootHaven = null   # de andere vletten van de vloot (instappen = van boot wisselen)
 var thor: ThorMode = null       # sleepboot Thor: over het dek en door de kajuit lopen
@@ -62,6 +69,9 @@ func setup(m: Node, look: Dictionary, active: bool) -> void:
 	var wb = main.get("world_builder")
 	site = wb.site if wb != null and wb.site != null else MaasgroepSite.new(main.lake)
 	var pb: Dictionary = site.player_berth
+	paal_lijn = PaalLijn.new()
+	add_child(paal_lijn)
+	paal_lijn.setup(main, site)
 	jetty = {"end": site.to_world(12.0, float(pb["d"]) + 2.0), "u": site.u, "v": site.v}
 
 
@@ -189,6 +199,7 @@ func start_on_jetty() -> void:
 	var bh := atan2(wd.x, -wd.y)
 	main.phys.reset_state(b.x, b.y, bh)
 	main.phys.strijk_meteen()
+	neuslijn = null
 	moor = {"x": b.x, "z": b.y, "hdg": bh}
 	op_steiger(VlootHaven.wal_bij(site, pb))
 
@@ -299,24 +310,46 @@ func losgooien() -> void:
 			return
 		if moor != null:
 			return
+	elif neuslijn != null:
+		paal_lijn.los()
+		return
 	elif moor != null:
 		moor = null
+		if _neus_aan_wal():
+			main.hud.flash_tip("Los! Houd S ingedrukt: je duwt de boot achteruit de box uit. Bij de paal: %s = lijn om de paal." % PaalLijn.knop("losgooien"), 9.0)
+			return
 		var gestreken := float(main.input_state["main_hoist"]) < 0.5 and float(main.input_state["jib_hoist"]) < 0.5
 		main.hud.flash_tip("Los! Wrik weg met W en stuur met A/D, S = achteruit of afduwen. Op open water: 7 = grootzeil hijsen, 8 = fok hijsen." if gestreken \
 			else "Los! Je vaart vrij.", 7.0)
 		return
+	if paal_lijn.vast():
+		return
 	if Vector2(ph.u, ph.v).length() > 0.5:
 		main.hud.flash_tip("Eerst bijna stil liggen om vast te maken.")
 		return
+	if naast_wal():
+		neuslijn = null
+		moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
+		main.hud.flash_tip("Vastgemaakt.")
+		return
+	main.hud.flash_tip("Hier kun je niet vastmaken: leg eerst aan bij een steiger, een paal of de kant.")
+
+
+## Ligt je boot dicht genoeg bij een steiger of de kant om hem daar vast te maken?
+func naast_wal() -> bool:
+	var ph = main.phys
 	for a in 16:
 		var ang := float(a) / 16.0 * TAU
-		for r: float in [1.4, 2.2, _reik()]:      # verste: met de spiegel naar de steiger, zoals in de boxen
-			var s := _aan_wal(ph.pos.x + cos(ang) * r, ph.pos.z + sin(ang) * r)
-			if droog(s, ph.pos):
-				moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}
-				main.hud.flash_tip("Vastgemaakt.")
-				return
-	main.hud.flash_tip("Hier kun je niet vastmaken: leg eerst aan bij een steiger of de kant.")
+		for r: float in [1.4, 2.2, _reik()]:      # verste: met de spiegel of de neus naar de steiger, zoals in de boxen
+			if droog(_aan_wal(ph.pos.x + cos(ang) * r, ph.pos.z + sin(ang) * r), ph.pos):
+				return true
+	return false
+
+
+func _neus_aan_wal() -> bool:
+	var ph = main.phys
+	var q: Vector3 = ph.pos + ph.get_forward_xz() * _reik()
+	return droog(_aan_wal(q.x, q.z), ph.pos)
 
 
 ## m van het midden van je boot tot waar je nog op de steiger kunt stappen
@@ -349,6 +382,8 @@ func _leave_boat() -> void:
 	_to_foot(Vector3(bv.x, 0.0, bv.y), atan2(bv.x - ph.pos.x, -(bv.y - ph.pos.z)))
 	if moor != null:
 		main.hud.flash_tip("Je staat aan wal. Je boot ligt vast.")
+	elif neuslijn != null:
+		main.hud.flash_tip("Je staat aan wal. Je boot hangt met een lijn aan de paal.")
 	else:
 		main.hud.flash_tip("Let op, je boot ligt nog los en kan wegdrijven! Leg hem vast met %s." % Toetsen.naam("losgooien"), 8.0)
 
@@ -409,12 +444,14 @@ func update(dt: float) -> void:
 	# a course (parkoers) takes over the boat: you are aboard, no mooring line
 	var cm = main.get("course_mode")
 	if cm != null and cm.has_method("is_active") and cm.is_active():
-		if on_foot or moor != null:
+		if on_foot or moor != null or neuslijn != null:
 			on_foot = false
 			moor = null
+			neuslijn = null
 			sailor.visible = false
 		return
 	_hold_mooring(dt)
+	paal_lijn.update(dt)
 	var crew: Array = main.player_boat["parts"]["crew"]
 	if crew.size() > 0:
 		(crew[0]["node"] as Node3D).visible = not on_foot and not away   # you are the helmsman

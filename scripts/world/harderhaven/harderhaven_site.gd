@@ -61,12 +61,12 @@ func _layout() -> void:
 	# ---- plankier bij de kraan: hier gaan kano's en kleine boten te water
 	jetties.append([-9.0, -8.2, -9.0, -1.0, 2.0])
 
-	# Zomer: de lelievletten liggen met de spiegel naar de grote steiger. De eerste twee boxen vanaf de kant zijn voor de Baldur en de
-	# RIB (Victor, 24-12-2026), ook met de boeg naar het open water: gas geven en je vaart weg.
+	# De lelievletten liggen met de neus naar de grote steiger en de spiegel naar de palen (Victor, 24-12-2026). De eerste twee boxen
+	# vanaf de kant zijn voor de Baldur en de RIB, met de boeg naar het open water: gas geven en je vaart weg.
 	berths.append({"a": -4.1, "d": BOX_1, "dir": Vector2(-1, 0), "kind": "baldur"})
 	for k in 9:
 		var d := BOX_1 + BOX * (k + 2)
-		berths.append({"a": -0.9 - 0.3 - VLET_HALF_LEN, "d": d, "dir": Vector2(-1, 0), "kind": "vlet", "box": k + 1,
+		berths.append({"a": -0.9 - 0.3 - VLET_HALF_LEN, "d": d, "dir": Vector2(1, 0), "neus_in": true, "kind": "vlet", "box": k + 1,
 			"boot": k, "wal": Vector2(0.0, d)})
 	# De drie schouwen van het spel aan de tweede steiger, waar op de zomerfoto's ook vletten liggen
 	for k in 3:

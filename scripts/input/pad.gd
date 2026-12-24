@@ -97,6 +97,7 @@ static func tekst(t: String) -> String:
 			["9 = losgooien, dan wrikken met W (A/D sturen). Hijs de zeilen met 7 (grootzeil) en 8 (fok).", "%s = losgooien, wrikken en zeilen hijsen." % wiel],
 			["Wrik weg met W en stuur met A/D, S = achteruit of afduwen. Op open water: 7 = grootzeil hijsen, 8 = fok hijsen.", "Wrik weg met %s en stuur met de linkerstick, %s = achteruit of afduwen. Op open water: %s = zeilen hijsen." % [naam(TRIGGER_R), naam(TRIGGER_L), wiel]],
 			["Wrikken: W = vooruit, S = achteruit, A/D = sturen.", "Wrikken: %s = vooruit, %s = achteruit, linkerstick = sturen." % [naam(TRIGGER_R), naam(TRIGGER_L)]],
+			["Houd S ingedrukt: je duwt", "Houd %s ingedrukt: je duwt" % naam(TRIGGER_L)],
 			["Houd S ingedrukt om af te duwen.", "Houd %s ingedrukt om af te duwen." % naam(TRIGGER_L)],
 			["Strijk de zeilen (7 en 8) en houd S ingedrukt om af te duwen.", "Kies Wrikken in het actiewiel (%s) en houd %s ingedrukt om af te duwen." % [wiel, naam(TRIGGER_L)]],
 			["E = motor starten, L = trossen los, W = vooruit, U = stuurhut.", "%s = motor starten, trossen los, stuurhut. %s = vooruit." % [wiel, naam(TRIGGER_R)]],

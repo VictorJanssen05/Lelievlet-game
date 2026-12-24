@@ -441,6 +441,7 @@ func obstacles(met_vloot := false) -> Array:
 ## Plek (a, d) van de meerpaal (boxpaal) bij een box die haaks op een steiger ligt, of null als daar geen paal staat.
 ## Met `alle` erbij schuift de paal op naar het midden tussen twee boten als hij anders de buurboot raakt (bv. Orion / Poseidon).
 static func box_paal(b: Dictionary, alle: Array = []) -> Variant:
+	b = _buiten(b)
 	var kind: String = b["kind"]
 	if kind in ["wachtschip", "thor", "sleper", "baldur"] or b.has("langszij"):
 		return null
@@ -453,7 +454,7 @@ static func box_paal(b: Dictionary, alle: Array = []) -> Variant:
 	var pd := bd + 1.3
 	var hb := VLET_HALF_BEAM if kind != "schouw" else SCHOUW_BREED
 	for o: Dictionary in alle:
-		if o == b or o.has("langszij") or absf(float(o["a"]) - float(b["a"])) > 4.0:
+		if (o["a"] == b["a"] and o["d"] == b["d"]) or o.has("langszij") or absf(float(o["a"]) - float(b["a"])) > 4.0:
 			continue
 		var od := float(o["d"])
 		if od <= bd or od - bd > 3.0:
@@ -465,6 +466,21 @@ static func box_paal(b: Dictionary, alle: Array = []) -> Variant:
 		if rand_rechts - rand_links < 0.8 and pd + PAAL_R > rand_rechts - 0.05:
 			pd = (rand_links + rand_rechts) * 0.5
 	return Vector2(bow_a + dir.x * 0.75, pd)
+
+
+## Een box waar de boot met de neus naar de steiger ligt ("neus_in"), alsof hij andersom ligt: "dir" wijst dan het water op.
+static func _buiten(b: Dictionary) -> Dictionary:
+	return b.merged({"dir": -(b["dir"] as Vector2)}, true) if b.get("neus_in", false) else b
+
+
+## Alle boxpalen (wereld).
+func palen() -> PackedVector2Array:
+	var uit := PackedVector2Array()
+	for b: Dictionary in berths:
+		var p: Variant = box_paal(b, berths)
+		if p != null:
+			uit.append(to_world((p as Vector2).x, (p as Vector2).y))
+	return uit
 
 
 ## De ligplaats (box) van vlet i van de vloot.

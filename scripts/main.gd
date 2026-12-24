@@ -553,6 +553,7 @@ func _reset_boat() -> void:
 	if net_spel != null:
 		if in_vlet():
 			walker.moor = null
+			walker.neuslijn = null
 			input_state["main_hoist"] = 1.0
 			input_state["jib_hoist"] = 1.0
 		net.vraag_reset()   # de server kiest een vrije plek
@@ -562,6 +563,7 @@ func _reset_boat() -> void:
 		return
 	if walker != null:
 		walker.moor = null   # anders trekken de landvasten je meteen weer terug
+		walker.neuslijn = null
 	var st := lake.start_point
 	var wf := env.wind_from
 	var out_brg := atan2(-float(st["gx"]), float(st["gz"]))
@@ -1078,6 +1080,7 @@ func _stap_vlet(inv: Dictionary) -> void:
 		inv = net.voor_stap(inv, env, lake, phys)
 	else:
 		phys.havens.klok = env.sim_time
+		_trek_neuslijn(inv)
 	stand.bewaar(phys)
 	stand.bewaar(env)
 	_golven_voor()
@@ -1086,6 +1089,13 @@ func _stap_vlet(inv: Dictionary) -> void:
 		net.na_stap(phys)
 	_golven_na(true)
 	env.sim_time += FIXED_DT
+
+
+## In je eentje: de lijn van de neus naar een paal. In een sleep zetten de Thor of de Baldur de kracht zelf.
+func _trek_neuslijn(inv: Dictionary) -> void:
+	if not in_sleep():
+		var l: Variant = inv.get("neuslijn")
+		phys.trek = NeusLijn.trek(phys, l) if l is Dictionary else []
 
 
 ## De golven van andere boten die ons vaartuig voelt (GolfSporen). Samen zeilen: dat doet NetClient, gelijk met de server.
@@ -1190,6 +1200,7 @@ func _stap_samen(aan_thor: bool, in_rib: bool) -> void:
 			thor.ship if thor != null else null, tender.rib if tender != null else null)
 	else:
 		phys.havens.klok = env.sim_time
+		_trek_neuslijn(inv)
 	stand.bewaar(phys)
 	stand.bewaar(env)
 	_golven_voor()

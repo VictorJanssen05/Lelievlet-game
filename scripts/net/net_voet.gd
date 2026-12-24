@@ -30,6 +30,7 @@ func _ligplaats(d: Dictionary) -> void:
 	main.haven.zet_mijn(int(d["boot"]))
 	var m: Dictionary = d["moor"]
 	w.moor = null if m.is_empty() else m.duplicate()
+	w.neuslijn = null
 	if not m.is_empty():
 		main.phys.reset_state(m["x"], m["z"], m["hdg"])
 		main.phys.strijk_meteen()
@@ -44,6 +45,8 @@ func voor_stappen(dt: float) -> void:
 		return
 	if net.in_sleep(net.mijn_id) >= 0 or net.in_sleep_baldur(net.mijn_id) >= 0:      # in een sleep zitten er geen lijnen aan de wal
 		w.moor = null
+		w.neuslijn = null
+	net.neuslijn = {} if w.neuslijn == null or w.moor != null else w.neuslijn
 	net.moor = {} if w.moor == null else (w.moor as Dictionary).duplicate()
 	net.droog = main.helling != null and main.helling.droog
 	_stuur_t += dt
@@ -60,7 +63,7 @@ func voor_stappen(dt: float) -> void:
 func _melding() -> Dictionary:
 	var w: Walker = main.walker
 	var ph: BoatPhysics = main.phys
-	var d := {"te_voet": w.on_foot, "vast": w.moor != null, "droog": net.droog}
+	var d := {"te_voet": w.on_foot, "vast": w.moor != null, "droog": net.droog, "neuslijn": not net.neuslijn.is_empty()}
 	if w.on_foot:
 		var xf := Transform3D(Basis(Vector3.UP, PI * 0.5 - w.hdg), w.p)
 		if main.thor != null and main.thor.aan_boord:      # op een schip: de plek op dat schip, dan loop je bij de anderen ook mee
@@ -72,6 +75,8 @@ func _melding() -> Dictionary:
 		d.merge({"x": xf.origin.x, "y": xf.origin.y, "z": xf.origin.z, "yaw": xf.basis.get_euler().y, "speed": w.speed, "houding": w.houding})
 	if w.moor != null:
 		d.merge({"mx": w.moor["x"], "mz": w.moor["z"], "mh": w.moor["hdg"]})
+	elif not net.neuslijn.is_empty():
+		d.merge({"mx": net.neuslijn["x"], "mz": net.neuslijn["z"], "mh": net.neuslijn["lang"]})
 	if net.droog:
 		d.merge({"px": ph.pos.x, "py": ph.pos.y, "pz": ph.pos.z, "pyaw": wrapf(ph.yaw, -PI, PI), "ppitch": ph.pitch, "pphi": ph.phi})
 	var h: HellingMode = main.helling

@@ -223,7 +223,7 @@ func _board() -> void:
 	var w = main.walker
 	var ph = main.phys
 	if w != null:
-		if not w.on_foot and w.moor == null:
+		if not w.on_foot and w.moor == null and w.neuslijn == null:
 			w.moor = {"x": ph.pos.x, "z": ph.pos.z, "hdg": ph.get_compass_heading()}   # vlet blijft liggen
 		w.on_foot = false
 		w.away = true

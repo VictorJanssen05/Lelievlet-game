@@ -64,7 +64,7 @@ func _build_mooring() -> void:
 		if kind in ["wachtschip", "thor", "baldur"]:
 			continue
 		var a := float(b["a"]); var d := float(b["d"])
-		var dir: Vector2 = b["dir"]
+		var dir: Vector2 = MaasgroepSite._buiten(b)["dir"]
 		var echte_root := root
 		_vast_root = root
 		if b.has("boot"):      # boot van de vloot: kan weg zijn (jij vaart ermee, hij staat in de loods)
@@ -96,7 +96,7 @@ func _box_lijnen(b: Dictionary, a: float, d: float, dir: Vector2, kind: String, 
 	var bow := Vector2(a + dir.x * (half - 0.25), d + dir.y * (half - 0.25))
 	var stern := Vector2(a - dir.x * (half - 0.3), d - dir.y * (half - 0.3))
 	if absf(dir.x) > 0.5 and absf(d) > 1.0:
-		# haaks op een steiger: hek naar de steiger, boeg naar een meerpaal
+		# haaks op een steiger: hek naar de steiger, boeg naar een meerpaal (of andersom: MaasgroepSite._buiten)
 		var jetty_a := stern.x - dir.x * 0.45
 		_rope(Vector3(stern.y, 0.72, stern.x), Vector3(stern.y, top + 0.02, jetty_a), 0.08)
 		var paal: Variant = MaasgroepSite.box_paal(b, site.berths)
