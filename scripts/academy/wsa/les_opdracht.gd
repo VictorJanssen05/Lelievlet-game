@@ -27,6 +27,7 @@ var deel := 0.0                   # 0..1, voor de voortgangsbalk
 var punten := 0
 var fouten: Array[String] = []    # wat er misging, in gewone taal
 var tip := ""                     # wat er beter kan
+var oorzaak := {}                 # waardoor het misging: {id, wat, beter}, van LesOorzaak
 var t := 0.0                      # s bezig
 var _houd := 0.0
 var _keer := 0

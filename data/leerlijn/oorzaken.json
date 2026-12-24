@@ -1,0 +1,496 @@
+{
+	"HW-SPD-LATE-TACK": {
+		"makkelijk": [
+			"Je draaide te laat naar de steiger. Daardoor kreeg je veel vaart.",
+			"draai iets eerder. Dan kom je schuin tegen de wind in en ga je rustiger."
+		],
+		"zeiler": [
+			"Je ging te laat overstag. Daardoor kwam je te ruim en te hard aan.",
+			"ga eerder overstag en kom aan de wind binnen."
+		]
+	},
+	"HW-RC-LATE-TACK": {
+		"makkelijk": [
+			"Je draaide te laat naar de steiger. Daardoor kreeg je veel vaart.",
+			"draai iets eerder. Dan kom je schuin tegen de wind in en ga je rustiger."
+		],
+		"zeiler": [
+			"Je ging te laat overstag. Daardoor kwam je te ruim en te hard aan.",
+			"ga eerder overstag en kom aan de wind binnen."
+		]
+	},
+	"HW-SPD-BROAD": {
+		"makkelijk": [
+			"De wind kwam te veel van opzij. Dan vaar je hard.",
+			"begin verder onder de steiger en vaar schuin tegen de wind in."
+		],
+		"zeiler": [
+			"Je kwam te ruim aan. Dan houd je veel vaart.",
+			"zorg dat je onder de steiger komt en vaar het laatste stuk aan de wind."
+		]
+	},
+	"HW-SPD-JIB-ONLY": {
+		"zeiler": [
+			"Je grootzeil was los, maar je fok trok nog door.",
+			"laat ook de fok los ({fok_los}) als je afremt."
+		]
+	},
+	"HW-RC-BAL-JIB": {
+		"zeiler": [
+			"Je grootzeil was los, maar je fok trok nog door.",
+			"laat ook de fok los ({fok_los}) als je afremt."
+		]
+	},
+	"HW-RC-BAL-MAIN": {
+		"zeiler": [
+			"Je fok was los, maar je grootzeil trok nog door.",
+			"laat beide zeilen samen los."
+		]
+	},
+	"HW-SPD-SHEETS": {
+		"makkelijk": [
+			"Je zeilen trokken nog toen je bij de steiger was.",
+			"laat ze eerder los ({schoot_los}). Dan rem je vanzelf af."
+		],
+		"zeiler": [
+			"Je zeilen trokken te lang door.",
+			"vier de schoten eerder, tot de voorkant van het zeil klappert."
+		]
+	},
+	"HW-RC-SHEET": {
+		"makkelijk": [
+			"Je zeilen trokken nog toen je bij de steiger was.",
+			"laat ze eerder los ({schoot_los}). Dan rem je vanzelf af."
+		],
+		"zeiler": [
+			"Je zeilen trokken te lang door.",
+			"vier de schoten eerder, tot de voorkant van het zeil klappert."
+		]
+	},
+	"HW-SPD-APPROACH": {
+		"makkelijk": [
+			"Je had nog veel vaart vlak voor de steiger.",
+			"begin eerder met afremmen: drie bootlengtes ervoor."
+		],
+		"zeiler": [
+			"Je had te veel vaart in de laatste drie bootlengtes.",
+			"begin eerder met vieren en regel je vaart met de schoten."
+		]
+	},
+	"HW-SPD-GENERIC": {
+		"makkelijk": [
+			"Je had nog veel vaart vlak voor de steiger.",
+			"begin eerder met afremmen: drie bootlengtes ervoor."
+		],
+		"zeiler": [
+			"Je had te veel vaart in de laatste drie bootlengtes.",
+			"begin eerder met vieren en regel je vaart met de schoten."
+		]
+	},
+	"HW-RC-TACK-STALL": {
+		"makkelijk": [
+			"Je lag bijna stil toen je draaide. Toen dreef je weg.",
+			"maak eerst vaart en draai dan pas."
+		],
+		"zeiler": [
+			"Je viel stil in de overstag. Daardoor dreef je ver opzij.",
+			"maak eerst vaart aan de wind en ga dan pas overstag."
+		]
+	},
+	"HW-RC-EARLY-2TACKS": {
+		"makkelijk": [
+			"Je draaide te vroeg. Toen kon je de steiger niet halen.",
+			"vaar eerst iets verder door en draai dan pas."
+		],
+		"zeiler": [
+			"Je ging te vroeg overstag. Daardoor kwam je niet in één keer uit.",
+			"vaar langer door, tot je de steiger aan de wind kunt halen."
+		]
+	},
+	"HW-RC-EARLY-1SLAG": {
+		"makkelijk": [
+			"Je draaide te vroeg. Toen kon je de steiger niet halen.",
+			"vaar eerst iets verder door en draai dan pas."
+		],
+		"zeiler": [
+			"Je ging te vroeg overstag. Daardoor kwam je niet in één keer uit.",
+			"vaar langer door, tot je de steiger aan de wind kunt halen."
+		]
+	},
+	"HW-RC-LONG-BAK": {
+		"zeiler": [
+			"Je fok bleef te lang bak staan na de overstag.",
+			"zet hem over ({fok_over}) zodra de punt door de wind is."
+		]
+	},
+	"HW-RC-POSTTACK-LEE": {
+		"makkelijk": [
+			"Na de draai dreef je ver opzij.",
+			"stuur na de draai rustig rechtdoor, tot je weer vaart hebt."
+		],
+		"zeiler": [
+			"Na de overstag verlijerde je veel.",
+			"houd het roer recht tot je weer vaart hebt, en stuur dan pas bij."
+		]
+	},
+	"HW-RC-PINCH": {
+		"makkelijk": [
+			"Je stuurde te veel tegen de wind in. Toen viel je bijna stil.",
+			"stuur iets van de wind af, tot je zeilen weer bol staan."
+		],
+		"zeiler": [
+			"Je kneep te hoog aan de wind. Dan verlies je vaart en drijf je opzij.",
+			"val iets af, zodat je zeilen blijven trekken."
+		]
+	},
+	"HW-RC-SLIP-LOOSE": {
+		"makkelijk": [
+			"Je liet de zeilen te vroeg helemaal los. Toen lag je te vroeg stil.",
+			"laat ze beetje bij beetje los, zodat je langzaam doorvaart."
+		],
+		"zeiler": [
+			"Je liet de zeilen te vroeg helemaal los. Daardoor dreef je opzij of viel je stil.",
+			"laat ze een beetje trekken tot vlak voor de steiger."
+		]
+	},
+	"HW-RC-SHORT-EARLY": {
+		"makkelijk": [
+			"Je liet de zeilen te vroeg helemaal los. Toen lag je te vroeg stil.",
+			"laat ze beetje bij beetje los, zodat je langzaam doorvaart."
+		],
+		"zeiler": [
+			"Je liet de zeilen te vroeg helemaal los. Daardoor dreef je opzij of viel je stil.",
+			"laat ze een beetje trekken tot vlak voor de steiger."
+		]
+	},
+	"HW-RC-SHORT-WIND": {
+		"makkelijk": [
+			"Je liet de zeilen te vroeg helemaal los. Toen lag je te vroeg stil.",
+			"laat ze beetje bij beetje los, zodat je langzaam doorvaart."
+		],
+		"zeiler": [
+			"Je liet de zeilen te vroeg helemaal los. Daardoor dreef je opzij of viel je stil.",
+			"laat ze een beetje trekken tot vlak voor de steiger."
+		]
+	},
+	"HW-RC-SLIP-ZIGZAG": {
+		"makkelijk": [
+			"Je stuurde steeds heen en weer. Dat remt.",
+			"kies één punt en stuur er rustig naartoe."
+		],
+		"zeiler": [
+			"Je stuurde onrustig. Elke stuurbeweging remt en laat je opzij drijven.",
+			"vaar één rechte lijn en regel je vaart met de schoten."
+		]
+	},
+	"HW-RC-SLIP-LEE": {
+		"makkelijk": [
+			"Je dreef opzij, onder de steiger door.",
+			"mik iets hoger dan de oranje streep."
+		],
+		"zeiler": [
+			"Je verlijerde op het laatste stuk.",
+			"mik iets hoger dan de streep en houd een beetje druk in de zeilen."
+		]
+	},
+	"HW-RC-SHOOT": {
+		"makkelijk": [
+			"Je draaide op het laatst heel hard de wind in.",
+			"vaar rechtdoor en draai pas rustig als je er bijna bent."
+		],
+		"zeiler": [
+			"Je maakte op het laatst een harde bocht de wind in.",
+			"houd één rechte lijn aan en loef pas vlak voor de steiger rustig op."
+		]
+	},
+	"HW-POL-MARK": {
+		"makkelijk": [
+			"Je kwam naast de oranje streep uit.",
+			"kijk eerder naar de streep en stuur er rustig op af."
+		],
+		"zeiler": [
+			"Je kwam net naast de streep uit.",
+			"ga iets eerder of later overstag, zodat je lijn precies op de streep uitkomt."
+		]
+	},
+	"OPS-LAAT": {
+		"zeiler": [
+			"Je draaide te laat de wind in. Er was te weinig ruimte om uit te glijden.",
+			"draai eerder en laat meteen beide zeilen los."
+		]
+	},
+	"OPS-VROEG": {
+		"zeiler": [
+			"Je draaide te vroeg de wind in. Je vaart was op voor je er was.",
+			"vaar iets verder door voordat je draait."
+		]
+	},
+	"LW-SPD-MAIN": {
+		"zeiler": [
+			"Je grootzeil stond nog op. Dan blaast de wind je tegen de wal.",
+			"strijk het grootzeil ({groot_strijk}) boven de steiger, met de punt in de wind."
+		]
+	},
+	"LW-RC-MAIN": {
+		"zeiler": [
+			"Je grootzeil stond nog op. Dan blaast de wind je tegen de wal.",
+			"strijk het grootzeil ({groot_strijk}) boven de steiger, met de punt in de wind."
+		]
+	},
+	"LW-SPD-JIB": {
+		"zeiler": [
+			"Je streek de fok te laat. Die trok je naar de steiger toe.",
+			"strijk de fok ({fok_strijk}) drie bootlengtes voor de steiger."
+		]
+	},
+	"LW-SPD-LATE-JIB": {
+		"zeiler": [
+			"Je streek de fok te laat. Die trok je naar de steiger toe.",
+			"strijk de fok ({fok_strijk}) drie bootlengtes voor de steiger."
+		]
+	},
+	"LW-RC-JIB": {
+		"zeiler": [
+			"Je streek de fok te laat. Die trok je naar de steiger toe.",
+			"strijk de fok ({fok_strijk}) drie bootlengtes voor de steiger."
+		]
+	},
+	"LW-SPD-LATE-TURN": {
+		"zeiler": [
+			"Je draaide te laat dwars op de wind.",
+			"draai anderhalve bootlengte voor de steiger. Dat remt goed."
+		]
+	},
+	"LW-RC-TURN-LATE": {
+		"zeiler": [
+			"Je draaide te laat dwars op de wind.",
+			"draai anderhalve bootlengte voor de steiger. Dat remt goed."
+		]
+	},
+	"LW-SPD-SOFT-RUD": {
+		"zeiler": [
+			"Je draaide op het laatst te slap. Daardoor hield je vaart.",
+			"stuur flink bij als je dwars op de wind draait. Veel roer remt."
+		]
+	},
+	"LW-RC-TURN-SOFTRUD": {
+		"zeiler": [
+			"Je draaide op het laatst te slap. Daardoor hield je vaart.",
+			"stuur flink bij als je dwars op de wind draait. Veel roer remt."
+		]
+	},
+	"LW-SPD-DROP-FALLOFF": {
+		"zeiler": [
+			"Je draaide van de wind af terwijl het grootzeil nog zakte.",
+			"houd de punt in de wind tot het grootzeil helemaal beneden is."
+		]
+	},
+	"LW-RC-DROP-FALLOFF": {
+		"zeiler": [
+			"Je draaide van de wind af terwijl het grootzeil nog zakte.",
+			"houd de punt in de wind tot het grootzeil helemaal beneden is."
+		]
+	},
+	"LW-SPD-TOO-CLOSE": {
+		"zeiler": [
+			"Je begon te dicht bij de steiger.",
+			"strijk je zeilen verder boven de wal. Dan heb je tijd om af te remmen."
+		]
+	},
+	"LW-SPD-GENERIC": {
+		"zeiler": [
+			"Je had nog te veel vaart bij de wal.",
+			"strijk je zeilen eerder en draai dwars op de wind om te remmen."
+		]
+	},
+	"LW-RC-NOT-UPWIND-MARK": {
+		"zeiler": [
+			"Je begon niet recht boven de steiger.",
+			"vaar door tot je er recht boven ligt en strijk dan pas."
+		]
+	},
+	"LW-RC-NO-BAK": {
+		"zeiler": [
+			"Na het strijken lag je stuurloos in de wind.",
+			"zet de fok bak ({fok_over}). Die duwt de punt van de wind af."
+		]
+	},
+	"MOB-SPD-DWARS-LATE": {
+		"zeiler": [
+			"Je ging te laat overstag. Daardoor kwam je te ruim aan.",
+			"ga overstag als de drenkeling recht naast je is."
+		]
+	},
+	"MOB-RC-DWARS-LATE": {
+		"zeiler": [
+			"Je ging te laat overstag. Daardoor kwam je te ruim aan.",
+			"ga overstag als de drenkeling recht naast je is."
+		]
+	},
+	"MOB-RC-DWARS-EARLY": {
+		"zeiler": [
+			"Je ging te vroeg overstag. Daardoor kon je hem niet in één keer halen.",
+			"vaar door tot de drenkeling recht naast je is, en ga dan pas overstag."
+		]
+	},
+	"MOB-SPD-TOO-SHORT": {
+		"zeiler": [
+			"Je voer niet ver genoeg voor de wind. Je rondje werd te krap.",
+			"vaar ongeveer drie bootlengtes voor de wind en draai dan pas terug."
+		]
+	},
+	"MOB-RC-TOO-SHORT": {
+		"zeiler": [
+			"Je voer niet ver genoeg voor de wind. Je rondje werd te krap.",
+			"vaar ongeveer drie bootlengtes voor de wind en draai dan pas terug."
+		]
+	},
+	"MOB-SPD-SLOW-BEAR": {
+		"zeiler": [
+			"Je viel te langzaam af.",
+			"meteen het grootzeil los ({schoot_los}) en flink van de wind af sturen."
+		]
+	},
+	"MOB-RC-SLOW-BEAR": {
+		"zeiler": [
+			"Je viel te langzaam af.",
+			"meteen het grootzeil los ({schoot_los}) en flink van de wind af sturen."
+		]
+	},
+	"MOB-SPD": {
+		"zeiler": [
+			"Je begon te laat met afremmen.",
+			"laat je zeilen al twee bootlengtes voor de drenkeling los."
+		]
+	},
+	"MOB-RC-GYBE": {
+		"zeiler": [
+			"Je gijpte toen je afviel. Daardoor raakte je hem kwijt.",
+			"stuur op tijd recht, net voordat je helemaal voor de wind vaart."
+		]
+	},
+	"MOB-WIDE": {
+		"zeiler": [
+			"Je voer te ver door. Je rondje werd te groot.",
+			"draai al terug na ongeveer drie bootlengtes voor de wind."
+		]
+	},
+	"MOB-RC-LUFF-LOOSE": {
+		"zeiler": [
+			"Je zeilen bleven los toen je terugdraaide. Daardoor verloor je vaart.",
+			"trek de schoten aan terwijl je oploeft."
+		]
+	},
+	"MOB-LEE": {
+		"zeiler": [
+			"De drenkeling lag aan de verkeerde kant. Je kunt over hem heen drijven.",
+			"mik iets onder hem, dan ligt hij aan de kant van de wind."
+		]
+	},
+	"MOB-RC-POSTTACK-LEE": {
+		"zeiler": [
+			"Na de overstag verlijerde je veel.",
+			"houd het roer recht tot je weer vaart hebt."
+		]
+	},
+	"MOB-RC-PINCH": {
+		"zeiler": [
+			"Je kneep te hoog aan de wind. Dan drijf je opzij.",
+			"val iets af, zodat je zeilen blijven trekken."
+		]
+	},
+	"MOB-RC-SLIP-LOOSE": {
+		"zeiler": [
+			"Je liet de zeilen te vroeg los. Toen haalde je hem niet.",
+			"laat ze een beetje trekken en rem pas op het laatst."
+		]
+	},
+	"MOB-RC-SLIP-ZIGZAG": {
+		"zeiler": [
+			"Je stuurde onrustig. Dat remt en laat je opzij drijven.",
+			"vaar één rechte lijn naar de drenkeling."
+		]
+	},
+	"OV-VAART": {
+		"makkelijk": [
+			"Je had te weinig vaart toen je begon te draaien.",
+			"vaar eerst rechtdoor met bolle zeilen en draai dan pas."
+		],
+		"zeiler": [
+			"Je begon de overstag met te weinig vaart.",
+			"maak eerst vaart aan de wind en draai dan pas."
+		]
+	},
+	"OV-LOS": {
+		"makkelijk": [
+			"Je hield te vroeg op met sturen. Toen bleef je in de wind hangen.",
+			"blijf dezelfde kant op sturen tot het zeil aan de andere kant bol staat."
+		],
+		"zeiler": [
+			"Je stopte te vroeg met sturen, met de punt nog in de wind.",
+			"houd het roer vast tot je aan de andere kant aan de wind ligt."
+		]
+	},
+	"OV-SCHOOT": {
+		"makkelijk": [
+			"Je zeilen waren los toen je draaide. Dan kom je niet door de wind.",
+			"trek ze eerst aan ({schoot_aan}) en draai dan pas."
+		],
+		"zeiler": [
+			"Je grootzeil stond te los toen je draaide.",
+			"trek de schoot aan voor de overstag. Het grootzeil duwt de punt de wind in."
+		]
+	},
+	"OV-ROER": {
+		"makkelijk": [
+			"Je stuurde heel hard. Veel roer remt.",
+			"draai rustig, dan houd je vaart."
+		],
+		"zeiler": [
+			"Je gaf te veel roer. Dat remt.",
+			"begin met weinig roer en geef pas meer als de punt in de wind komt."
+		]
+	},
+	"GY-SCHOOT": {
+		"makkelijk": [
+			"Het grote zeil was nog los toen het overkwam. Dan slaat het hard over.",
+			"trek eerst de schoot helemaal aan ({schoot_aan}) en draai dan pas."
+		],
+		"zeiler": [
+			"Je schoot was nog los toen het zeil overkwam: een klapgijp.",
+			"trek de schoot helemaal aan voordat je door de wind draait."
+		]
+	},
+	"GY-SNEL": {
+		"makkelijk": [
+			"Je draaide te snel. De computer had het zeil nog niet binnen.",
+			"stuur rustiger door de wind."
+		]
+	},
+	"GY-VROEG": {
+		"makkelijk": [
+			"Je liet de schoot te vroeg weer los.",
+			"houd hem strak tot het zeil aan de andere kant is."
+		],
+		"zeiler": [
+			"Je vierde de schoot te vroeg.",
+			"houd hem strak tot de giek over is en vier dan pas."
+		]
+	},
+	"GY-KANT": {
+		"makkelijk": [
+			"Je draaide naar de wind toe. Dat is overstag.",
+			"stuur de andere kant op, met de wind in je rug."
+		],
+		"zeiler": [
+			"Je ging overstag in plaats van gijpen.",
+			"val af tot de wind recht van achteren komt en draai dan door."
+		]
+	},
+	"GY-PLAT": {
+		"zeiler": [
+			"Je stuurde te laat tegen na de gijp.",
+			"stuur meteen tegen als de giek over is, dan blijf je voor de wind."
+		]
+	}
+}

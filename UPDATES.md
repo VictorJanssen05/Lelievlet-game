@@ -18,7 +18,7 @@
 
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
-- **Voor Casper: het Manoeuvre-Lab staat niet meer in het menu (Victor, 2026-12-24).** *Leren* volgt nu de WSA-lijn. Je oorzaakanalyse en *Probeer zelf* in het lab werken nog, maar spelers komen er niet meer via het menu. Een idee is `RootCauseAnalyzer` te gebruiken voor de tips in `scripts/academy/wsa/les_opdracht.gd`.
+- **Voor Casper: je oorzaakanalyse zit nu in de WSA-lessen (Victor, 2026-12-24).** Het Manoeuvre-Lab zelf staat niet meer in het menu, maar `RootCauseAnalyzer` bepaalt daar nu waarom een poging misging. Voeg je een oorzaak toe, zet dan ook de tekst in `data/leerlijn/oorzaken.json` (`makkelijk` voor WSA 1 en 2, `zeiler` voor WSA 3 en 4). Zonder tekst slaat de les hem over.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
 - **Vastlopen in de RIB (Victor, 2026-12-23), oorzaak nog onbekend:** het beeld bleef stilstaan tijdens het varen met de RIB. De reparatie voor de wind bij samen zeilen verklaart dat niet, want in de RIB rekent de hoofddraad zelf. Gebeurt het weer, kijk dan in `vastlopers.txt` (zie de update hieronder).
 - **Video van het laadscherm vernieuwen na elke grafische update (Victor, 2026-12-23):** `assets/laadfilm.ogv` is een opname van het spel en verandert niet vanzelf mee. Verander je water, lucht, licht, mist, bomen, gebouwen of boten, maak hem dan opnieuw: `tools/laadfilm/LEESMIJ.md`. Blijvend punt, niet weghalen.
@@ -52,6 +52,18 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-24 — WSA-lessen vertellen waardoor het misging (Victor, met Claude)
+- **Door:** Victor (met Claude), op basis van de oorzaakanalyse van Casper
+- **Werkpakket:** `WP-2.5`
+- **Wat is er veranderd:**
+  - Gaat aanleggen, man over boord, overstag of gijpen mis, dan zie je één oorzaak en wat je de volgende keer anders doet. Dat staat op het uitslagscherm, en tijdens het varen kort in beeld als je opnieuw moet beginnen.
+  - De tekst past bij het niveau: WSA 1 en 2 in gewone woorden, WSA 3 en 4 met zeiltermen.
+  - Voor aanleggen en man over boord gebruikt de les `RootCauseAnalyzer` van Casper, ongewijzigd. Overstag, gijpen en de opschieter hebben eigen, eenvoudige regels.
+  - De oefening *Langzaam aanleggen* (WSA 2) begint iets verder weg, zodat je hem in één slag kunt halen.
+- **Gewijzigde / nieuwe bestanden:** nieuw `data/leerlijn/oorzaken.json`, `scripts/academy/wsa/les_oorzaak.gd`, `tests/test_oorzaak.gd`; gewijzigd `les_loop.gd`, `les_opdracht.gd`, `les_kaarten.gd`, `les_robot.gd`, `wsa_mode.gd`, `data/leerlijn/wsa2.json`, `tests/test_leerlijn.gd`, `tests/nacht.txt`
+- **Getest:** `test_oorzaak` vaart elf fouten met opzet na en kijkt of de juiste oorzaak verschijnt. `test_leerlijn_wsa1` t/m `wsa4` en `test_leerlijn_kind` halen alles nog, net als `test_leerlijn`, `test_menu`, `test_sail`, `test_root_cause`, `test_arrival_scorer`, `test_manoeuvre_lab`, `test_opstarten`, `test_lessen` en `test_pad`. Het uitslagscherm is los bekeken. De melding tijdens het varen is nog niet in het echte spel bekeken, en een kind heeft het nog niet geprobeerd.
+- **Let op voor teamgenoten:** de volgorde van belangrijk naar minder belangrijk staat in `ZWAARTE` in `les_loop.gd`.
 
 ### 2026-12-24 — Leren zeilen volgt nu de diplomalijn: WSA 1, 2, 3 en 4 (Victor, met Claude)
 - **Door:** Victor (met Claude)

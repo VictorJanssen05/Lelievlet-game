@@ -3,6 +3,8 @@ extends RefCounted
 ## Eén les of examen van begin tot eind: de rij opdrachten, de hulp, de fouten en de uitslag. Kent geen beeld en geen scène.
 ## WsaMode gebruikt hem in het spel, tests/test_leerlijn.gd zonder beeld.
 
+## Wat het zwaarst weegt als er meer misging. "gemist" kost geen punt, maar je moest wel een keer overnieuw aanvaren.
+const ZWAARTE := ["te_hard", "hard", "klapgijp", "mislukt", "zeil", "tik", "verkeerd", "lij", "marge", "plat", "traag", "in_wind", "tijd", "gemist"]
 const KLAP := 0.45               # schoot verder uit dan dit terwijl de giek overkomt = klapgijp
 
 signal gebeurd(soort: String, tekst: String)      # "klaar" (opdracht), "opnieuw", "einde"
@@ -18,6 +20,11 @@ var af := false
 var _stoten: Array = []
 var _giek := 0.0                 # kant waar de giek stond (teken)
 var _strak := 0.0                # s sinds de schoot voor het laatst binnen was
+var _oorzaak: LesOorzaak
+var _gezien := {}                # fouten van deze opdracht waarvan de oorzaak al gezocht is
+var _dichtst := INF              # drenkeling: zo dichtbij kwam je al
+var _lag_stil := 0.0
+var _was_bij := false            # al vlak onder de steiger geweest
 var _terug := {}                 # waar je opnieuw begint als het misgaat
 
 
@@ -77,6 +84,11 @@ func _begin_opdracht() -> void:
 	h.merge(opdracht().d.get("hulp", {}), true)
 	hulp.stel_in(h)
 	hulp._koers = NAN
+	_oorzaak = LesOorzaak.new(opdracht())
+	_gezien.clear()
+	_dichtst = INF
+	_lag_stil = 0.0
+	_was_bij = false
 
 
 ## De steigers van deze les als botsbare vorm voor BoatPhysics.obstacles.
@@ -134,7 +146,9 @@ func stap(phys: BoatPhysics, env: EnvState, inp: Dictionary, dt: float) -> void:
 	g.append_array(_stoten)
 	_stoten.clear()
 	var o := opdracht()
+	_oorzaak.neem(stand, phys, env, inp, dt)
 	o.stap(stand, dt, g)
+	_zoek_oorzaak(o, env.wind_speed, dt)
 	if o.mislukt:
 		gebeurd.emit("opnieuw", o.tip)
 	elif o.klaar:
@@ -147,6 +161,52 @@ func stap(phys: BoatPhysics, env: EnvState, inp: Dictionary, dt: float) -> void:
 		else:
 			_begin_opdracht()
 			gebeurd.emit("klaar", tip)
+
+
+## Gaat er iets mis bij een grote manoeuvre, zoek dan meteen waardoor. De zwaarste fout van de opdracht blijft staan.
+func _zoek_oorzaak(o: LesOpdracht, wind: float, dt: float) -> void:
+	if not o.soort in LesOorzaak.SOORTEN:
+		return
+	for f: String in o._gemeld:
+		_waardoor(o, f, wind)
+	if o.mislukt:
+		_waardoor(o, "te_hard", wind)
+	elif o.klaar:
+		if o.soort == "overstag" and o.punten < 3 and o.fouten.is_empty():
+			_waardoor(o, "traag", wind)
+	elif o.soort == "overstag" and o._wending_t > 15.0:      # wel door de wind, maar de vaart is eruit
+		_waardoor(o, "traag", wind)
+	elif _gemist(o, dt):
+		_waardoor(o, "gemist", wind)
+
+
+func _waardoor(o: LesOpdracht, f: String, wind: float) -> void:
+	if _gezien.has(f) or not f in ZWAARTE:
+		return
+	_gezien[f] = true
+	if not o.oorzaak.is_empty() and ZWAARTE.find(o.oorzaak["fout"]) <= ZWAARTE.find(f):
+		return
+	var w := _oorzaak.zoek(f, stand, wind, int(les["niveau"]), hulp)
+	if not w.is_empty():
+		o.oorzaak = w.merged({"fout": f})
+
+
+## Kwam je dichtbij maar niet goed uit? Dan moet je nog een keer aanvaren.
+func _gemist(o: LesOpdracht, dt: float) -> bool:
+	if o.t < 12.0:
+		return false
+	if o.soort == "aanleg":
+		var af_nu := o._tot_steiger(stand)
+		_lag_stil = _lag_stil + dt if af_nu > 2.0 and af_nu < 10.0 and stand.v < 0.25 and stand.hoek < 45.0 else 0.0
+		var naast := absf(stand.p.x - o.doel().x)
+		_was_bij = _was_bij or (af_nu < 7.0 and naast < float(o.d.get("lengte", LesOpdracht.STEIGER)) * 0.5 + 3.0)
+		return _lag_stil > 3.0 or (_was_bij and o.gemist(stand))
+	if o.soort == "drenkeling":
+		var ver := o.doel().distance_to(stand.p)
+		if o.t > 20.0:
+			_dichtst = minf(_dichtst, ver)
+		return _dichtst < 8.0 and ver > _dichtst + 6.0
+	return false
 
 
 ## Is de giek overgekomen met de wind van achteren? Netjes of niet hangt af van hoe ver de schoot nog uit stond. De melder van
@@ -167,6 +227,9 @@ func _gijpen(dt: float) -> Array:
 func opnieuw(phys: BoatPhysics, env: EnvState, inp: Dictionary) -> void:
 	var oud := opdracht()
 	var vers := LesOpdracht.new(oud.d)
+	if oud.soort in ["aanleg", "drenkeling"] and oud.t > 12.0 and oud.doel().distance_to(stand.p) < 25.0:
+		_waardoor(oud, "gemist", env.wind_speed)
+	vers.oorzaak = oud.oorzaak      # ook als het daarna goed gaat, hoor je waardoor het eerst misging
 	if oud.mislukt:
 		vers.fout("te_hard", "De eerste keer ging je te hard naar de steiger.")
 	elif not oud.fouten.is_empty() or oud.t > 5.0:
@@ -191,6 +254,17 @@ func sterren() -> int:
 ## Examen: alles gedaan en gemiddeld netjes genoeg.
 func geslaagd() -> bool:
 	return af and gemiddeld() >= float(les.get("eis", 0.0)) - 0.001
+
+
+## De belangrijkste oorzaak van de hele les: die van de opdracht met de minste punten. {} = niets te zeggen.
+func oorzaak() -> Dictionary:
+	var uit := {}
+	var minst := 9
+	for o in opdrachten:
+		if not o.oorzaak.is_empty() and o.punten < minst:
+			minst = o.punten
+			uit = o.oorzaak
+	return uit
 
 
 ## Hooguit n verschillende verbeterpunten.

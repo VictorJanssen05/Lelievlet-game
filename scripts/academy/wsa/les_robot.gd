@@ -227,7 +227,7 @@ func _aanloop(mik: Vector2, inp: Dictionary, s: LesStand, phys: BoatPhysics, dt:
 			_fase = 1
 		else:
 			return NAN
-	if _wend == 0.0 and b * s.rel > 0.0 and absf(b) > 60.0 and absf(b) < 86.0 and s.hoek < 88.0 and ver < 36.0:
+	if _wend == 0.0 and b * s.rel > 0.0 and absf(b) > 55.0 and absf(b) < 86.0 and s.hoek < 88.0 and ver < 36.0:
 		_fase = 2
 		return NAN
 	if _wend == 0.0 and absf(b) >= 86.0:      # te hoog: eerst eronder komen
