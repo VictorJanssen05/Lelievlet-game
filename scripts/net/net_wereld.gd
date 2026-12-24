@@ -271,18 +271,45 @@ func laat_thor(id: int) -> void:
 		zet_thor_thuis()
 
 
+## Het schip waar deze speler op is, aan het stuur of te voet: "thor", "avontuur", "baldur" of "".
+func _schip_van(id: int) -> String:
+	if id == baldur_man:
+		return "baldur"
+	var l: Dictionary = boten[id]["loper"]
+	var op := NetProtocol.SCHIP_GEEN if l.is_empty() else int(l["schip"])
+	return "thor" if id == stuurman or op == NetProtocol.SCHIP_THOR else "avontuur" if id == avontuur_man or op == NetProtocol.SCHIP_AVONTUUR else ""
+
+
+## Speler id ging van dit schip af de RIB in: het gaat terug naar zijn box, tenzij een ander het stuurt, erop loopt of erachter hangt.
+func _schip_naar_huis(schip: String, id: int) -> void:
+	if boten.keys().any(func(ander: int) -> bool: return ander != id and _schip_van(ander) == schip):
+		return
+	var van_id := func(l: Dictionary) -> bool: return int(l["id"]) == id
+	if schip == "thor" and not thor_vast and sleep.links.all(van_id):
+		zet_thor_thuis()
+	elif schip == "avontuur":
+		avontuur_naar_huis()
+		zet_vast()
+	elif schip == "baldur" and sleep_baldur.links.all(van_id):
+		baldur_naar_huis()
+		zet_vast()
+
+
 ## In de RIB stappen. Heb je er nog geen, dan komt hij op open water naast je te liggen.
 func neem_rib(id: int) -> void:
 	if not boten.has(id):
 		return
+	var schip := _schip_van(id)
+	var p: Vector3 = {"thor": thor.pos, "avontuur": avontuur.pos, "baldur": baldur.pos}.get(schip, boten[id]["phys"].pos)
 	if id == stuurman:
 		laat_thor(id)
 	laat_avontuur(id)
 	laat_baldur(id)
+	if schip != "":
+		_schip_naar_huis(schip, id)
 	if not ribs.has(id):
 		var l: Dictionary = boten[id]["loper"]
-		var p: Vector3 = boten[id]["phys"].pos
-		var q := _rib_plek(Vector2(l["x"], l["z"]) if not l.is_empty() and int(l["schip"]) == NetProtocol.SCHIP_GEEN else Vector2(p.x, p.z))
+		var q := _rib_plek(Vector2(l["x"], l["z"]) if not l.is_empty() and schip == "" else Vector2(p.x, p.z))
 		var g := lake.land_grad(q.x, q.y)
 		leg_rib(id, q, atan2(-g.x, g.y) if g.length() > 1e-4 else 0.0)
 	ribs[id]["bemand"] = true
