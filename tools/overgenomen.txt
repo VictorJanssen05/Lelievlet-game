@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): de70736 2026-12-24 Whaly en Animal bij de zeilschool in Harderhaven (#120)
+# Van het vletspel (main): 7f86117 2026-12-24 Drie palen bij het eilandje voor Maasgroep 18 (#119)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
