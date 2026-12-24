@@ -30,7 +30,7 @@ const BOTEN := [
 
 ## Harderhaven: op dezelfde plekken liggen de vletten van de zeilschool. Elke boot heet naar zijn kleur, met een zwarte onderkant,
 ## een lichtgrijze rand, witte zeilen en beslag in de kleur van de boot (Victor, 24-12-2026). De zeilnummers staan op Scoutpedia;
-## 1635 staat daar zonder naam en is als enige over voor Bootje Bruin.
+## 1635 staat daar zonder naam; Victor koos dat voor Bootje Bruin.
 const ZEILSCHOOL := [
 	{"naam": "Bootje Groen", "romp": "#57a03f", "nummer": "1405"}, {"naam": "Bootje Zwart", "romp": "#1b1b1d", "nummer": "1395"}, {"naam": "Bootje Bruin", "romp": "#6a4226", "nummer": "1635"},
 	{"naam": "Bootje Rood", "romp": "#b01e28", "nummer": "1444"}, {"naam": "Bootje Geel", "romp": "#dc9a14", "nummer": "1813"}, {"naam": "Bootje Blauw", "romp": "#2f9dc4", "nummer": "1460"},

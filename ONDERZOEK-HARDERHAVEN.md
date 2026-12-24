@@ -32,9 +32,9 @@ Uit de [lijst op Scoutpedia](https://nl.scoutwiki.org/Zeilnummer) (stand 3 decem
 | Blauw, Groen | 1460, 1405 | lijst en foto met naam en nummer |
 | Rood | 1444 | lijst en foto (rode boot) |
 | Geel | 1813 | lijst (2022); 1510 staat er ook, waarschijnlijk de vorige. Op een foto zit zeil 1813 op een groene boot |
-| Paars | 1782 | lijst (2020); 1995 staat er ook, met bouwjaar 1995 |
+| Paars | 1782 | lijst (2020); 1995 staat er ook, met bouwjaar 1995: waarschijnlijk een invulfout, want vletten uit 1995 hebben nummers rond 1405 |
 | Zwart, Oranje, Roze | 1395, 1533, 1720 | alleen de lijst |
-| Bruin | 1635 | **afgeleid**: staat in de lijst als "zeilschool" zonder naam en is als enige over |
+| Bruin | 1635 | **afgeleid**: staat in de lijst als "zeilschool" zonder naam en is als enige over. Victor vond het goed (24-12-2026) |
 
 ## Bronnen
 
