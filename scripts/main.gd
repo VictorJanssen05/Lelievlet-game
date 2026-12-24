@@ -1325,6 +1325,14 @@ func _process(delta: float) -> void:
 	if net_spel != null:
 		net_spel.toon(dt)
 
+	# Hierboven kun je zijn over- of uitgestapt (samen zeilen: zodra de server het goedvindt). Je poppetje te voet is er alleen als je loopt.
+	walking = walker != null and walker.on_foot
+	sm = schip_nu()
+	schip = sm != null
+	driving = tender != null and tender.driving or schip
+	if walker != null and not walking:
+		walker.sailor.visible = false
+
 	# Camera update (Volgen / Vrij / Aan boord)
 	var fwd := phys.get_forward_xz()
 	var boat_yaw := atan2(-fwd.z, fwd.x)
@@ -1479,7 +1487,7 @@ func _update_boat_waves(center: Vector3, own: bool, rib: RibPhysics = null) -> v
 		boats.append({"id": "self", "p": Vector2(phys.pos.x, phys.pos.z), "vel": Vector2(vw.x, vw.z)})
 	elif rib != null:
 		boats.append({"id": "self", "p": Vector2(rib.pos.x, rib.pos.z), "vel": Vector2(rib.vel.x, rib.vel.z),
-			"soort": schip_nu().soort if rib is BaldurPhysics else "rib", "sterk": GolfSporen.op_water(rib.drukken())})
+			"soort": (rib as BaldurPhysics).soort if rib is BaldurPhysics else "rib", "sterk": GolfSporen.op_water(rib.drukken())})
 	var focus := Vector2(center.x, center.z)
 	var alle: Array = net_spel.golf_boten() if net_spel != null else []
 	for i in range(world_builder.ai_boats.size()):

@@ -69,7 +69,8 @@ var vinnen := true                 # false: alleen om te meten wat ze doen
 var vin_kracht := 0.0
 var water_weerstand := 0.0        # N, wat de romp aan golven en opspattend water verliest (voor tools/kielzog/reken_weerstand.gd)
 var schroef_plek := Vector3.ZERO
-## Wat per boot verschilt. Hier de Baldur; BijbootPhysics zet ze voor de Whaly en de Animal.
+## Wat per boot verschilt (soort: Bijboot.SOORTEN). Hier de Baldur; BijbootPhysics zet ze voor de Whaly en de Animal.
+var soort := Bijboot.BALDUR
 var massa_kg := MASSA
 var lang := LANG
 var breed := BREED

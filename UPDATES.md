@@ -19,7 +19,7 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Zwaard maakt aan een lijn bijna niets uit (gemeten 2026-12-24, natuurkunde niet aangepast):** volgens Victor ligt een boot met één lijn aan de neus rustiger met het zwaard op, en zwabbert hij met het zwaard neer. In het spel zwabbert hij met grootzeil en fok bij 4 Bft gemiddeld 22-23 graden, met zwaard op of neer. Alleen met het grootzeil is het 5 graden. Waarschijnlijke oorzaak: de romp remt in het model opzij erg sterk en telt dubbel mee (`romp_lateraal` én `romp_dwarsstroming`), waardoor het zwaard er weinig aan toevoegt. In een proef met veel minder rompweerstand (`romp_lateraal` 0,3 m², `romp_dwarsstroming` uit) werd het 20 graden neer tegen 15 op. Aanpassen verandert ook het gewone varen; Victor koos op 2026-12-24 om de natuurkunde zo te laten.
-- **Laadfilm opnieuw maken (2026-12-24):** de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
+- **Laadfilm opnieuw maken (2026-12-24):** de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Ook de Thor heeft een nieuwe kleur en een ander dek. Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
 - **Harderhaven (2026-12-24):** het zeilnummer van Bootje Bruin (1635) is afgeleid en nog niet bevestigd (`ZEILSCHOOL` in `vloot.gd`). De waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
 - **Voor Casper: je oorzaakanalyse zit nu in de WSA-lessen (Victor, 2026-12-24).** Het Manoeuvre-Lab zelf staat niet meer in het menu, maar `RootCauseAnalyzer` bepaalt daar nu waarom een poging misging. Voeg je een oorzaak toe, zet dan ook de tekst in `data/leerlijn/oorzaken.json` (`makkelijk` voor WSA 1 en 2, `zeiler` voor WSA 3 en 4). Zonder tekst slaat de les hem over.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
@@ -55,6 +55,31 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-24 — Geen dubbele poppetjes meer bij het wisselen van boot (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Bij samen zeilen bleef je poppetje op de steiger of in de lucht staan als je in de RIB, de Baldur, de Thor of de Avontuur stapte. Dat gebeurt niet meer.
+  - Ging je met F6 van het stuurwiel van de Thor, de Avontuur of de Baldur naar de RIB, dan bestuurde je er twee tegelijk. Nu laat je het schip los en ligt het weer in zijn box. De RIB ligt bij de plek waar je was.
+  - Nog een keer F6 zet je terug waar je was: op het dek van dat schip (bij de Baldur: op de kant ernaast), en niet meer zomaar in je vlet. Lag je vlet vast, dan blijft hij vast.
+  - Bij samen zeilen gaat het schip alleen terug als er niemand anders op loopt, het stuurt of erachter hangt.
+- **Gewijzigde / nieuwe bestanden:** nieuw `scripts/gameplay/overstap.gd`, `tests/test_bootwissel.gd`, `tests/test_net_bootwissel.gd`; gewijzigd `tender_mode.gd`, `thor_mode.gd`, `wachtschip_mode.gd`, `avontuur_lopen.gd`, `baldur_mode.gd`, `main.gd`, `net_wereld.gd`, `tests/bouw.txt`, `tests.yml`
+- **Getest:** headless, alleen en met een echte server: de twee nieuwe tests en de bestaande tests van de schepen, het lopen, de vloot en samen zeilen. `test_tender` is wisselvallig op "achter de RIB ligt zijn eigen kielzog", ook zonder deze wijziging. Nog niet met de hand gespeeld.
+- **Let op voor teamgenoten:** wissel je zelf van vervoermiddel in code, gebruik dan `Overstap.onthoud`, `verlaat` en `terug`. `NetProtocol.VERSIE` blijft gelijk; bij samen zeilen gaat het schip pas terug naar zijn box als ook de server deze versie draait.
+
+### 2026-12-24 — De Thor net zo mooi als de vletten (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Buiten de WP's* — uiterlijk van de motorboten
+- **Wat is er veranderd:**
+  - De romp van de Thor heeft precies hetzelfde rood als de lelievletten van Maasgroep 18 (was oranjerood).
+  - De stuurhut is beige, zoals in het 3D-model (was bijna wit).
+  - Het dek is antislip: matte verf met korrels, met langs de rand een gladde strook. De kuipvloer is grijs antislip, zoals in het model.
+  - De deur en de banken zijn van licht gelakt hout, zoals in het model. Het berghout heeft het hout van de doften.
+  - De sleper van Stella Maris krijgt hetzelfde dek en hout, in zijn eigen kleuren.
+- **Gewijzigde / nieuwe bestanden:** nieuw `shaders/antislip.gdshader`; gewijzigd `thor_builder.gd`, `boat_materials.gd` (materiaal `antislip`), `thor_data.gd`, `tools/build_thor.py`, `data/thor.bin`, `tests/test_thor.gd`
+- **Getest:** `test_thor` (met nieuwe controles op rood en antislip), `test_net_thor`, `test_sleep`, `test_deining`, `test_vlet_materialen`, `test_opstarten` en `test_sail` groen. Beelden bekeken naast een vlet en naast het 3D-model, en in de haven bij avondzon op kwaliteit Laag. **Niet** getest: snelheid op een echte videokaart.
+- **Let op voor teamgenoten:** vorm, gewicht en vaargedrag zijn niet veranderd. De laadfilm toont nog de oude Thor.
 
 ### 2026-12-24 — Gijpen recht voor de wind, en schoten die echt strak kunnen (Victor, met Claude)
 - **Door:** Victor (met Claude)

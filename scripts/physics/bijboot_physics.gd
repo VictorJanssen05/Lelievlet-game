@@ -6,8 +6,6 @@ extends BaldurPhysics
 ## Whaly: 4,35 m kunststof, 329 kg met stuurman, Mercury 15 pk. Animal: 5 m aluminium, 300 kg met stuurman, Yamaha 25 pk;
 ## Victor (2026-12-24): die haalt 60 km/u.
 
-var soort := Bijboot.WHALY
-
 
 func _init(soort_ := Bijboot.WHALY) -> void:
 	soort = soort_

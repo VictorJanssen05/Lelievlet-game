@@ -208,13 +208,13 @@ func _stap_uit() -> void:
 
 
 func _aan_wal(plek: Vector2) -> void:
-	_laat_los()
+	laat_stuur()
 	_leg_vast()
 	main.walker._to_foot(Vector3(plek.x, 0.0, plek.y), atan2(plek.x - ship.pos.x, -(plek.y - ship.pos.z)))
 	_flash("De %s ligt vast. Enter = weer instappen" % naam)
 
 
-func _laat_los() -> void:
+func laat_stuur() -> void:
 	driving = false
 	ship.stop_engine()
 	ship.lever = 0.0
@@ -528,7 +528,7 @@ func _net_beeld() -> void:
 			if _uit != null:
 				_aan_wal(_uit)
 			else:      # de server haalde ons eraf (races, beheerder)
-				_laat_los()
+				laat_stuur()
 				main.walker.start_on_jetty()
 			_uit = null
 		if net.spelers.has(wie):
