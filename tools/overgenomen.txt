@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 9b2e87b 2026-12-24 WSA-lessen vertellen waardoor een manoeuvre misging (#110)
+# Van het vletspel (main): b97e4e7 2026-12-24 Zeilschool: met één lijn vanaf de neus aan de paal (#113)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
@@ -194,6 +194,8 @@ scripts/gameplay/klus_spullen.gd
 scripts/gameplay/klus_spullen.gd.uid
 scripts/gameplay/loods_mode.gd
 scripts/gameplay/loods_mode.gd.uid
+scripts/gameplay/paal_lijn.gd
+scripts/gameplay/paal_lijn.gd.uid
 scripts/gameplay/rib_feel.gd
 scripts/gameplay/rib_feel.gd.uid
 scripts/gameplay/schade_systeem.gd
@@ -282,6 +284,8 @@ scripts/physics/hull_volume.gd
 scripts/physics/hull_volume.gd.uid
 scripts/physics/kielzog.gd
 scripts/physics/kielzog.gd.uid
+scripts/physics/neus_lijn.gd
+scripts/physics/neus_lijn.gd.uid
 scripts/physics/rib_physics.gd
 scripts/physics/rib_physics.gd.uid
 scripts/physics/sail_cloth.gd

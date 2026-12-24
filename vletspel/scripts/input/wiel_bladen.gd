@@ -42,7 +42,12 @@ static func _zeilen(m: Node) -> Dictionary:
 		uit.append(_knop("sleep_vast", "Aanhaken", KEY_9, "achter de Baldur"))
 	elif m.walker != null and m.walker.enabled:
 		var vast: bool = m.walker.moor != null
-		uit.append(_knop("los" if vast else "vast", "Losgooien" if vast else "Vastmaken", KEY_9, "ligt vast" if vast else "vaart los"))
+		if m.walker.neuslijn != null:
+			uit.append(_knop("los", "Los van de paal", KEY_9, "neus aan de paal"))
+		elif m.walker.paal_lijn.keus() != Vector2.INF:
+			uit.append(_knop("vast", "Lijn om de paal", KEY_9, "neus bij de paal"))
+		else:
+			uit.append(_knop("los" if vast else "vast", "Losgooien" if vast else "Vastmaken", KEY_9, "ligt vast" if vast else "vaart los"))
 	uit.append(_knop("groot_neer" if groot else "groot_op", "Grootzeil strijken" if groot else "Grootzeil hijsen", KEY_7, "staat" if groot else "gestreken", groot))
 	uit.append(_knop("fok_neer" if fok else "fok_op", "Fok strijken" if fok else "Fok hijsen", KEY_8, "staat" if fok else "gestreken", fok))
 	uit.append(_knop("fok_over", "Fok over", KEY_F))
