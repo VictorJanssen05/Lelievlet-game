@@ -289,7 +289,7 @@ func toon(dt: float) -> void:
 		var rechts := Vector2(sin(s["yaw"]), cos(s["yaw"]))
 		v["golf_vel"] = vooruit * float(s["u"]) - rechts * float(s["v"])
 		var st: Dictionary = v["st"]
-		st.merge({"boom": s["boom"], "jib": s["jib"], "rudder": s["rudder"], "board": s["board"], "sail_force": s["kracht"],
+		st.merge({"boom": s["boom"], "jib": s["jib"], "rudder": s["rudder"], "board": s["board"], "rif": s["rif"], "stormfok": s["stormfok"], "sail_force": s["kracht"],
 			"side": s["side"], "jside": s["jside"], "flap": s["flap"], "jflap": s["jflap"], "jib_f": s["jib_f"], "heel": -float(s["phi"]),
 			"fa": wind.dot(vooruit) - float(s["u"]), "fr": wind.dot(rechts) + float(s["v"])}, true)
 		var ver := g.position.distance_to(cam)

@@ -81,3 +81,8 @@ const RACES: Array[Dictionary] = [
 		"uitleg": "Lange baan van zes boeien over de hele plas, met elke koers een keer.",
 		"opdracht": "Blijf achter de startlijn tot de toeter. Houd alle boeien links van je."},
 ]
+
+
+## Een rif is een slag van het zeil om de giek.
+static func rif_naam(slagen: float) -> String:
+	return "geen rif" if roundi(slagen) == 0 else "rif %d" % roundi(slagen)

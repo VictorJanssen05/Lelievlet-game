@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 6b38398 2026-12-24 Zeilnummers op de Bootjes van de zeilschool (#112)
+# Van het vletspel (main): d4f804e 2026-12-24 Reven per slag, stormfok, en 5 en 6 Bft die harder waaien (#111)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg
@@ -366,6 +366,8 @@ scripts/render/naam_plaat.gd
 scripts/render/naam_plaat.gd.uid
 scripts/render/rib_builder.gd
 scripts/render/rib_builder.gd.uid
+scripts/render/rif_beeld.gd
+scripts/render/rif_beeld.gd.uid
 scripts/render/romp_vorm.gd
 scripts/render/romp_vorm.gd.uid
 scripts/render/sail_art.gd

@@ -57,6 +57,10 @@ var giek_traagheid := 24.0
 var gaffel_traagheid := 8.0
 var schoot_arm := 1.30
 
+## Rolrif: zoveel meter doek zit er om de giek (gemeten langs het voorlijk). De gaffel zakt evenveel, en het doek dat
+## overblijft is het echte zeil zonder die onderste strook: korter voorlijk en achterlijk, iets korter onderlijk.
+var rif_m := 0.0
+
 # Jib rig anchors (boat-local coords)
 var jib_tack: Vector3 = Vector3(2.815, 0.774, 0.0)
 var jib_head: Vector3 = Vector3(0.99, 5.02, 0.0)
@@ -80,6 +84,9 @@ var gybe_roll_Nm: float = 0.0       # Reaction roll impulse when boom slams shee
 var gybe_yaw_Nm: float = 0.0        # Reaction yaw kick during accidental gybe ("klapgijp")!
 
 
+const DOEK_GROOT := 1.035            # 3.5% built-in broadseaming camber fullness
+
+
 func init_mainsail(p_nu: int, p_nv: int, p_mast_x: float, p_boom_y: float, p_boom_len: float, p_throat_y: float, p_gaff_len: float) -> void:
 	nu = p_nu
 	nv = p_nv
@@ -92,7 +99,7 @@ func init_mainsail(p_nu: int, p_nv: int, p_mast_x: float, p_boom_y: float, p_boo
 	n_nodes = (nu + 1) * (nv + 1)
 	_alloc_buffers()
 	_reset_mainsail_geometry(0.25, 0.5, 0.5)
-	_capture_rest_lengths(1.035) # 3.5% built-in broadseaming camber fullness
+	_capture_rest_lengths(DOEK_GROOT)
 
 
 func init_jib(p_nu: int, p_nv: int, tack: Vector3, head: Vector3, clew_ref: Vector3) -> void:
@@ -129,14 +136,54 @@ func _mainsail_corner_points(boom_ang: float, gaff_ang: float, piekeval: float) 
 	# head along the underside of the gaff (its axis crosses the mast line at boom_y + throat_y).
 	var fy := boom_y + foot_dy
 	var a_pt := Vector3(mast_x - cos(boom_ang) * luff_off, fy, sin(boom_ang) * luff_off)
-	var b_pt := Vector3(mast_x - cos(boom_ang) * boom_len, fy, sin(boom_ang) * boom_len)
+	var onder := schoothoek_x()
+	var b_pt := Vector3(mast_x - cos(boom_ang) * onder, fy, sin(boom_ang) * onder)
 	# Peak halyard (piekeval 0..1): higher lifts gaff steeper and cuts twist; lower drops peak & adds twist
 	var elev := gaff_base_angle + lerpf(-0.18, 0.14, piekeval)
-	var ty := boom_y + throat_y + luff_off * tan(elev) - head_dy / cos(elev)
+	var ty := boom_y + throat_y - rif_m + luff_off * tan(elev) - head_dy / cos(elev)
 	var d_pt := Vector3(mast_x - cos(gaff_ang) * luff_off, ty, sin(gaff_ang) * luff_off)
 	var reach := luff_off + cos(elev) * gaff_len
 	var c_pt := Vector3(mast_x - cos(gaff_ang) * reach, ty + sin(elev) * gaff_len, sin(gaff_ang) * reach)
 	return [a_pt, b_pt, c_pt, d_pt]
+
+
+## Hoogte van klauw en piek boven het onderlijk en de afstand van de piek achter de mast, ongereefd.
+func _heel_zeil() -> Vector3:
+	var klauw := throat_y + luff_off * tan(gaff_base_angle) - head_dy / cos(gaff_base_angle) - foot_dy
+	return Vector3(klauw, klauw + sin(gaff_base_angle) * gaff_len, luff_off + cos(gaff_base_angle) * gaff_len)
+
+
+## Afstand van de mast tot de schoothoek langs de giek. Het achterlijk loopt schuin naar de piek, dus na het rollen
+## zit de nieuwe schoothoek iets meer naar voren.
+func schoothoek_x() -> float:
+	if rif_m <= 0.0:
+		return boom_len
+	var h := _heel_zeil()
+	return lerpf(boom_len, h.z, rif_m / h.y)
+
+
+## Welk deel van het grootzeil nog staat (1 = ongereefd).
+func rif_deel() -> float:
+	if rif_m <= 0.0:
+		return 1.0
+	var h := _heel_zeil()
+	var heel := 0.5 * (h.x * (h.z - luff_off) + h.y * (boom_len - luff_off))
+	var weg := rif_m * (0.5 * (boom_len + schoothoek_x()) - luff_off)
+	return 1.0 - weg / heel
+
+
+## Zoveel meter doek om de giek. Het doek houdt zijn plaats en snelheid; alleen de maten veranderen.
+func zet_rif(m: float) -> void:
+	if is_equal_approx(m, rif_m):
+		return
+	rif_m = m
+	var was := [pos.duplicate(), prev_pos.duplicate(), node_vel.duplicate(), boom_angle, boom_vel, gaff_twist_rad, gaff_twist_vel,
+		main_sheet_tension_N, gybe_roll_Nm, gybe_yaw_Nm]
+	_reset_mainsail_geometry(0.25, 0.5, 0.5)
+	_capture_rest_lengths(DOEK_GROOT)
+	pos = was[0]; prev_pos = was[1]; node_vel = was[2]
+	boom_angle = was[3]; boom_vel = was[4]; gaff_twist_rad = was[5]; gaff_twist_vel = was[6]
+	main_sheet_tension_N = was[7]; gybe_roll_Nm = was[8]; gybe_yaw_Nm = was[9]
 
 
 ## Uitwijking (m, haaks op de koorde, omhoog) van een kromme gaffel op deel u van zijn lengte.
@@ -324,7 +371,7 @@ func step_cloth(
 
 		var corners := _mainsail_corner_points(boom_angle, gaff_ang, piekeval)
 		var a_pt := corners[0]; var b_pt := corners[1]; var c_pt := corners[2]; var d_pt := corners[3]
-		boom_tip_local = b_pt
+		boom_tip_local = Vector3(mast_x - cos(boom_angle) * boom_len, a_pt.y, sin(boom_angle) * boom_len)   # de giek zelf wordt niet korter
 		# Outhaul (uithaler): pulls the clew aft along the boom. Eased, the clew slides up to 15 cm forward,
 		# the foot gets shorter than the cloth above it and that cloth falls into a deeper belly.
 		b_pt = b_pt + (a_pt - b_pt).normalized() * lerpf(0.15, 0.0, outhaul)
