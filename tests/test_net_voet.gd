@@ -289,7 +289,11 @@ func _schepen(w: Walker, ik: int) -> void:
 
 
 func _baldur(w: Walker, ik: int) -> void:
-	var b: BaldurMode = m.baldur
+	await _motorboot(w, ik, m.baldur)
+
+
+## Instappen, wegvaren, terug naar de box en uitstappen, met Bas die meekijkt.
+func _motorboot(w: Walker, ik: int, b: BaldurMode) -> void:
 	if m.tender.driving:
 		m.tender._leave()
 		await _wacht(2.0, func() -> bool: return not m.tender.driving)
@@ -299,22 +303,22 @@ func _baldur(w: Walker, ik: int) -> void:
 	await _toets(KEY_ENTER)
 	await _wacht(3.0, func() -> bool: return b.driving)
 	await _wacht(0.5)
-	_assert(b.driving and int(kijker.net.baldur_nu().get("stuurman", 0)) == ik, "in de Baldur; Bas ziet dat jij stuurt")
+	_assert(b.driving and int(kijker.net.motorboot_nu(b.soort).get("stuurman", 0)) == ik, "in de %s; Bas ziet dat jij stuurt" % b.naam)
 	b.ship.lever = 0.6
 	await _wacht(8.0, func() -> bool: return b.ship.pos.distance_to(thuis) > 6.0)
 	b.ship.lever = 0.0
 	await _wacht(2.0)
-	var bij_bas := kijker.net.kijk_baldur()
+	var bij_bas := kijker.net.kijk_motorboot(b.soort)
 	_assert(b.ship.pos.distance_to(thuis) > 6.0 and Vector2(float(bij_bas["x"]) - b.ship.pos.x, float(bij_bas["z"]) - b.ship.pos.z).length() < 1.0, "hij vaart, en Bas ziet hem waar hij is")
-	_assert(kijker.net.golven.sporen.has("baldur"), "Bas voelt zijn golven")
+	_assert(kijker.net.golven.sporen.has(b.soort), "Bas voelt zijn golven")
 	m.terug_naar_start()
 	await _wacht(1.5)
-	bij_bas = kijker.net.kijk_baldur()
+	bij_bas = kijker.net.kijk_motorboot(b.soort)
 	_assert(b.driving and b.in_box() and Vector2(float(bij_bas["x"]) - thuis.x, float(bij_bas["z"]) - thuis.z).length() < 0.6, "terug naar de box, ook voor Bas")
 	await _toets(KEY_ENTER)
 	await _wacht(3.0, func() -> bool: return not b.driving)
 	await _wacht(0.5)
-	_assert(not b.driving and w.on_foot and int(kijker.net.baldur_nu()["stuurman"]) == 0 and bool(kijker.net.baldur_nu()["vast"]), "uitgestapt: hij ligt vast en is weer vrij voor een ander")
+	_assert(not b.driving and w.on_foot and int(kijker.net.motorboot_nu(b.soort)["stuurman"]) == 0 and bool(kijker.net.motorboot_nu(b.soort)["vast"]), "uitgestapt: hij ligt vast en is weer vrij voor een ander")
 
 
 func _rib(w: Walker, ik: int) -> void:

@@ -31,7 +31,7 @@ func _een(waar: String, wat: String) -> void:
 
 
 func _thuis(schip: Node) -> bool:
-	var s: Dictionary = kijker.net.kijk_thor() if schip == m.thor else kijker.net.kijk_avontuur() if schip == m.wachtschip else kijker.net.kijk_baldur()
+	var s: Dictionary = kijker.net.kijk_thor() if schip == m.thor else kijker.net.kijk_avontuur() if schip == m.wachtschip else kijker.net.kijk_motorboot()
 	return schip.in_box() and Vector2(s["x"] - schip.ship.pos.x, s["z"] - schip.ship.pos.z).length() < 0.5
 
 

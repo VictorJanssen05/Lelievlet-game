@@ -58,21 +58,22 @@ func _reken() -> void:
 		var traag := vlak * RibPhysics.LOW_DRAG * v
 		print("  (stuw %.0f N, lucht %.0f, huid %.0f, traag %.0f)" % [kracht, lucht, huid, traag])
 		_regel(v, kracht - lucht - huid)
-	print("baldur")
-	for doel: float in [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 11.0]:
-		var b := BaldurPhysics.new()
-		b.reset_state(0, 0, PI / 2)
-		b.start_engine()
-		var weg := 0.0
-		var v := 0.0
-		for i in 2400:
-			b.lever = clampf(b.lever + (doel - b.speed) * 0.003, 0.0, 1.0)
-			b.step(env, null, 1.0 / 60.0)
-			env.sim_time += 1.0 / 60.0
-			if i >= 1800:
-				weg += b.water_weerstand / 600.0
-				v += b.speed / 600.0
-		_regel(v, weg)
+	for soort: String in Bijboot.SOORTEN:
+		print(soort)
+		for doel: float in [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 11.0, 13.0, 16.0]:
+			var b := Bijboot.fysica(soort)
+			b.reset_state(0, 0, PI / 2)
+			b.start_engine()
+			var weg := 0.0
+			var v := 0.0
+			for i in 2400:
+				b.lever = clampf(b.lever + (doel - b.speed) * 0.003, 0.0, 1.0)
+				b.step(env, null, 1.0 / 60.0)
+				env.sim_time += 1.0 / 60.0
+				if i >= 1800:
+					weg += b.water_weerstand / 600.0
+					v += b.speed / 600.0
+			_regel(v, weg)
 	quit()
 
 

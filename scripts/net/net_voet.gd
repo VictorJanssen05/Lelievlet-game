@@ -43,7 +43,7 @@ func voor_stappen(dt: float) -> void:
 	var w: Walker = main.walker
 	if not w.enabled or net.soort == "race":
 		return
-	if net.in_sleep(net.mijn_id) >= 0 or net.in_sleep_baldur(net.mijn_id) >= 0:      # in een sleep zitten er geen lijnen aan de wal
+	if net.in_sleep(net.mijn_id) >= 0 or net.motorboot_voor(net.mijn_id) != "":      # in een sleep zitten er geen lijnen aan de wal
 		w.moor = null
 		w.neuslijn = null
 	net.neuslijn = {} if w.neuslijn == null or w.moor != null else w.neuslijn
@@ -56,8 +56,9 @@ func voor_stappen(dt: float) -> void:
 	net.stuur_loper(_melding())
 	if main.wachtschip != null and main.wachtschip.driving:
 		net.stuur_avontuur(NetProtocol.avontuur_stand_van(main.wachtschip.ship, main.wachtschip.moored, main.wachtschip.lijnen.bits()))
-	if main.baldur != null and main.baldur.driving:
-		net.stuur_baldur(NetProtocol.baldur_stand_van(main.baldur.ship, main.baldur.moored))
+	for m: BaldurMode in main.motorboten:
+		if m.driving:
+			net.stuur_motorboot(NetProtocol.baldur_stand_van(m.ship, m.moored), m.soort)
 
 
 func _melding() -> Dictionary:

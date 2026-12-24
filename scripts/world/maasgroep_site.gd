@@ -431,9 +431,9 @@ func obstacles(met_vloot := false) -> Array:
 		elif kind == "thor" or kind == "sleper":
 			r = 1.495
 			half = 7.77 * 0.5 - r
-		elif kind == "baldur":
-			r = BaldurPhysics.BREED * 0.5
-			half = BaldurPhysics.LANG * 0.5 - r
+		elif kind in Bijboot.SOORTEN:
+			r = Bijboot.breed(kind) * 0.5
+			half = Bijboot.lang(kind) * 0.5 - r
 		elif kind == "kajuit":
 			r = KAJUIT.y * 0.5
 			half = KAJUIT.x * 0.5 - r
@@ -452,7 +452,7 @@ func obstacles(met_vloot := false) -> Array:
 static func box_paal(b: Dictionary, alle: Array = []) -> Variant:
 	b = _buiten(b)
 	var kind: String = b["kind"]
-	if kind in ["wachtschip", "thor", "sleper", "baldur"] or b.has("langszij"):
+	if kind in ["wachtschip", "thor", "sleper"] or kind in Bijboot.SOORTEN or b.has("langszij"):
 		return null
 	var dir: Vector2 = b["dir"]
 	if absf(dir.x) <= 0.5 or absf(float(b["d"])) <= 1.0:

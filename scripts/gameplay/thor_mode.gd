@@ -379,7 +379,7 @@ func aangehaakt() -> bool:
 
 ## Ligt je vlet dicht genoeg bij het eind van de sleep? (De server controleert ook de snelheid.)
 func kan_aanhaken() -> bool:
-	if moored or aangehaakt() or (main.baldur != null and main.baldur.aangehaakt()) or (net != null and (net.thor_nu().is_empty() or net.droog)):
+	if moored or aangehaakt() or main.motorboten.any(func(m: BaldurMode) -> bool: return m.aangehaakt()) or (net != null and (net.thor_nu().is_empty() or net.droog)):
 		return false
 	var s := _staart()
 	var punt: Vector3 = (s[0] as Transform3D) * (Sleep.BETING if s[1] else Sleep.HEK)

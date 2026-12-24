@@ -8,8 +8,8 @@ static func van(main: Node) -> Array:
 	var uit: Array = []
 	if main.tender != null and main.tender.active:
 		uit.append(rib("rib", main.tender.rib))
-	if main.baldur != null:
-		uit.append(rib("baldur", main.baldur.ship))
+	for m: BaldurMode in main.motorboten:
+		uit.append(rib(m.soort, m.ship, m.soort))
 	if main.thor != null:
 		uit.append(thor("thor", main.thor.ship))
 	if main.wachtschip != null:
@@ -19,22 +19,22 @@ static func van(main: Node) -> Array:
 	return uit
 
 
-## De RIB of de Baldur.
-static func rib(id: String, r: RibPhysics) -> Dictionary:
-	var baldur := r is BaldurPhysics
+## De RIB of een motorboot (Bijboot.SOORTEN).
+static func rib(id: String, r: RibPhysics, soort := "rib") -> Dictionary:
 	var lucht := r.airborne and r.speed > 0.5
-	return buitenboord(id, "baldur" if baldur else "rib", r.get_transform(), r.schroef(), 0.0 if lucht or r.on_land else r.throttle, r.uitslag(), r.vel, r.vent, r.turbo)
+	return buitenboord(id, soort, r.get_transform(), r.schroef(), 0.0 if lucht or r.on_land else r.throttle, r.uitslag(), r.vel, r.vent, r.turbo)
 
 
 static func buitenboord(id: String, soort: String, xf: Transform3D, plek: Vector3, gas: float, hoek: float, vel: Vector3, vent := 0.0, turbo := false) -> Dictionary:
 	var vaart := vel.dot(xf.basis.x)
 	var kracht := 0.0
+	var stil: float = Schroefwater.SOORT[soort]["vol"]      # trekkracht bij stilstand
 	if gas > 0.0:
-		var vol := RibPhysics.T_TURBO if turbo else RibPhysics.T_STATIC
-		var watt := RibPhysics.P_TURBO if turbo else RibPhysics.P_MAX
+		var vol := RibPhysics.T_TURBO if turbo else stil
+		var watt := RibPhysics.P_TURBO if turbo else RibPhysics.P_MAX * stil / RibPhysics.T_STATIC
 		kracht = gas * minf(vol, watt * RibPhysics.PROP_EFF / maxf(absf(vaart), 0.5))
 	else:
-		kracht = gas * RibPhysics.T_STATIC * RibPhysics.REVERSE_FRAC
+		kracht = gas * stil * RibPhysics.REVERSE_FRAC
 	return Schroefwater.bron(id, soort, xf * plek, kracht, xf.basis * Vector3(cos(hoek), 0.0, -sin(hoek)), vaart, vent)
 
 

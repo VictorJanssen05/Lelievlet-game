@@ -69,7 +69,7 @@ func _build_mooring() -> void:
 	var hl := MaasgroepSite.VLET_HALF_LEN
 	for b: Dictionary in site.berths:
 		var kind: String = b["kind"]
-		if kind in ["wachtschip", "thor", "baldur"]:
+		if kind in ["wachtschip", "thor"] or kind in Bijboot.SOORTEN:
 			continue
 		var a := float(b["a"]); var d := float(b["d"])
 		var dir: Vector2 = MaasgroepSite._buiten(b)["dir"]
