@@ -187,7 +187,7 @@ func _stop(inp: Dictionary, _o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt:
 
 ## Deinzen: punt in de wind tot je stil ligt, dan achteruit, punt recht in de wind houden (roer werkt andersom).
 func _deins(inp: Dictionary, _o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt: float) -> float:
-	_schoten(inp, 0.0, 1.0, dt * 2.0)      # grootzeil strak werkt als een windvaan, een strakke fok duwt de punt weg
+	_schoten(inp, 0.06, 1.0, dt * 2.0)     # grootzeil strak werkt als een windvaan, een strakke fok duwt de punt weg
 	var f := deg_to_rad(-s.rel)
 	return clampf((f * 2.5) * (1.0 if s.u > 0.0 else -1.0) + phys.r * 1.6, -1.0, 1.0) * 0.6
 

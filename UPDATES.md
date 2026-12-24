@@ -56,6 +56,19 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-24 — Gijpen recht voor de wind, en schoten die echt strak kunnen (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Buiten de WP's* — varen en zeiltrim
+- **Wat is er veranderd:**
+  - Haal je de grootschoot helemaal aan, dan staat de giek nu in het midden (was 8 graden ernaast). De fok komt tot vlak naast de mast.
+  - Daardoor is helemaal strak te strak: aan de wind vaar je harder als je een klein beetje viert.
+  - Gijpen lukt nu als je recht voor de wind vaart (tot 10 graden ernaast): schoot helemaal in en weer uit, en het zeil staat aan de andere kant. De bemanning duwt de giek over. Op een ruimere of scherpere koers beslist alleen de wind.
+  - Het laatste strakke stukje van de schoot loopt half zo snel, om fijn te kunnen trimmen.
+  - De lessen zeggen aan de wind "bijna helemaal strak", en de coach waarschuwt als je te strak staat, ook bij het aanleggen. De hulp bij gijpen haalt de schoot verder binnen.
+- **Gewijzigde / nieuwe bestanden:** nieuw `tests/test_gijpen.gd`; gewijzigd `sail_cloth.gd`, `schoot_loop.gd`, `main.gd`, `manoeuvre_lab.gd`, `boat_builder.gd`, `les_coach.gd`, `les_robot.gd`, `zeil_hulp.gd`, `wsa1.json` t/m `wsa3.json`, `tests/bouw.txt`
+- **Getest:** headless alle tests; geen nieuwe fouten (`test_manoeuvre_clearance` 5 en `test_tier2` 9, net als op `main`). `test_gijpen` probeert het gijpen bij 3,5, 5,5 en 8 m/s over beide boegen. Nog niet met de hand gevaren.
+- **Let op voor teamgenoten:** schootstanden vanaf 0,12 (`SailCloth.STRAK`) geven precies dezelfde zeilstand als eerst. Alleen daaronder is het anders. De computerboten in wedstrijden rekenen met `physics4` en zijn niet veranderd.
+
 ### 2026-12-24 — Zeilschool: met één lijn vanaf de neus aan de paal (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-8.7` — Tweede vaargebied: Harderhaven – Veluwemeer

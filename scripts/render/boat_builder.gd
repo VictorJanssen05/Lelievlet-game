@@ -1853,6 +1853,9 @@ func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: b
 		var lead_p := phys.jib_cloth.jib_lead_pt
 		jim.surface_add_vertex(clew_p)
 		jim.surface_add_vertex(lead_p)
+		if phys.jib_cloth.loef_schoot:      # helemaal strak: ook de loefschoot staat strak
+			jim.surface_add_vertex(clew_p)
+			jim.surface_add_vertex(lead_p * Vector3(1.0, 1.0, -1.0))
 		# Small cross tick at fairlead car on gunwale
 		jim.surface_add_vertex(lead_p + Vector3(-0.08, 0.03, 0.0))
 		jim.surface_add_vertex(lead_p + Vector3(0.08, 0.03, 0.0))

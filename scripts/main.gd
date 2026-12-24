@@ -998,16 +998,16 @@ func _boot_toetsen(dt: float) -> void:
 	input_state["wrik"] = clampf((1.0 if Toetsen.ingedrukt("groot_aan") else 0.0) - (1.0 if Toetsen.ingedrukt("groot_vier") else 0.0) + Pad.gas - Pad.rem, -1.0, 1.0) if gestreken and los else 0.0
 	input_state["wrikstand"] = gestreken and los   # stuurman staat op het achterdek met de riem in het wrikgat
 	if Toetsen.ingedrukt("groot_aan"):
-		input_state["sheet"] = clampf(float(input_state["sheet"]) - dt * 0.3, 0.0, 1.0)
+		input_state["sheet"] = SchootLoop.trek(float(input_state["sheet"]), -dt * 0.3)
 	var vlot := _schoot_loop.factor(phys.boom, env.wind_from - phys.get_compass_heading(), dt)   # na een gijp
 	if Toetsen.ingedrukt("groot_vier"):
-		input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * SchootLoop.TEMPO * vlot, 0.0, 1.0)
-	input_state["sheet"] = clampf(float(input_state["sheet"]) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
-	input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.45 * Pad.rem, 0.0, 1.0)
+		input_state["sheet"] = SchootLoop.trek(float(input_state["sheet"]), dt * SchootLoop.TEMPO * vlot)
+	input_state["sheet"] = SchootLoop.trek(float(input_state["sheet"]), dt * 0.45 * -Pad.gas)
+	input_state["jib_sheet"] = SchootLoop.trek(float(input_state["jib_sheet"]), -dt * 0.45 * Pad.rem)
 	if Toetsen.ingedrukt("fok_aan"):
-		input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) - dt * 0.3, 0.0, 1.0)
+		input_state["jib_sheet"] = SchootLoop.trek(float(input_state["jib_sheet"]), -dt * 0.3)
 	if Toetsen.ingedrukt("fok_vier"):
-		input_state["jib_sheet"] = clampf(float(input_state["jib_sheet"]) + dt * 0.3, 0.0, 1.0)
+		input_state["jib_sheet"] = SchootLoop.trek(float(input_state["jib_sheet"]), dt * 0.3)
 
 	# Crew fore/aft (I/J) & manual lateral hike (N/M)
 	if Toetsen.ingedrukt("bem_voor"):

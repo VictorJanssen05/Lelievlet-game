@@ -93,7 +93,7 @@
 			"opdrachten": [
 				{
 					"soort": "koers",
-					"tekst": "Aan de wind: schoot strak ({schoot_aan})",
+					"tekst": "Aan de wind: schoot bijna helemaal strak ({schoot_aan})",
 					"van": 42,
 					"tot": 72,
 					"sec": 8
