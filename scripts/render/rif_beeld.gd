@@ -6,8 +6,6 @@ extends RefCounted
 
 const ROL_LANGS := 26
 const ROL_ROND := 18
-const GIEK_R := 0.034              # m, buitenkant van de giek met het onderlijk erop
-const ROL_R2 := 0.0038             # m2 per meter gerold doek: zo dik wordt een losjes gerolde rol
 const STAP := 0.02                 # m: zo vaak wordt de rol opnieuw gemaakt tijdens het rollen
 
 static var _maten := {}
@@ -16,14 +14,17 @@ static var _maten := {}
 static func maten() -> Dictionary:
 	if _maten.is_empty():
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vlet_physics.json"))
-		_maten = {"diepte": float(d["reven"]["diepte_m"]), "stormfok": d["zeilen"]["stormfok"]}
+		_maten = {"reven": d["reven"], "stormfok": d["zeilen"]["stormfok"]}
 	return _maten
 
 
-## Zet het tuig op dit rif (m doek om de giek) en deze fok. Doet niets als er niets veranderde.
-static func werk_bij(parts: Dictionary, rif_m: float, stormfok: bool) -> void:
+## Zet het tuig op dit rif (slagen om de giek) en deze fok. Doet niets als er niets veranderde. Geeft terug hoeveel m doek
+## er om de giek zit: zoveel lager hangt de gaffel.
+static func werk_bij(parts: Dictionary, slagen: float, stormfok: bool) -> float:
+	var rif_m := BoatPhysics.rif_lengte(slagen, maten()["reven"])
 	if not parts.has("stijl"):
-		return
+		return rif_m
+	_vallen(parts, slagen > float(maten()["reven"]["vallen_om_vanaf"]) - 0.5)
 	if stormfok != bool(parts.get("stormfok", false)):
 		parts["stormfok"] = stormfok
 		_fok(parts, stormfok)
@@ -31,13 +32,28 @@ static func werk_bij(parts: Dictionary, rif_m: float, stormfok: bool) -> void:
 	var staat_stil := rif_m == float(parts.get("rif_vraag", 0.0))      # nog aan het rollen: af en toe bijwerken is genoeg
 	parts["rif_vraag"] = rif_m
 	if rif_m == was or (absf(rif_m - was) < STAP and not staat_stil):
-		return
+		return rif_m
 	parts["rif_m"] = rif_m
 	_grootzeil(parts, rif_m)
 	_rol(parts, rif_m)
 	_rijglijn(parts, rif_m)
 	if parts.has("marl_boom"):      # het onderlijk zit in de rol
 		(parts["marl_boom"] as Node3D).visible = rif_m < 0.01
+	return rif_m
+
+
+## Diep gereefd hangt de gaffel zo laag dat de vallen schuin gaan trekken. Dan wisselen ze: de piekenval gaat door het
+## onderste blok van de mast en de klauwval door het bovenste.
+static func _vallen(parts: Dictionary, om: bool) -> void:
+	if om == bool(parts.get("vallen_om", false)) or not parts.has("ropes"):
+		return
+	var vallen: Array = parts["ropes"].filter(func(r: Dictionary) -> bool: return r["fa"] == "hull" and r["fb"] == "gaff")
+	if vallen.size() != 2:
+		return
+	parts["vallen_om"] = om
+	var a: Vector3 = vallen[0]["a"]
+	vallen[0]["a"] = vallen[1]["a"]
+	vallen[1]["a"] = a
 
 
 static func _fok(parts: Dictionary, stormfok: bool) -> void:
@@ -99,13 +115,16 @@ static func _rol(parts: Dictionary, m: float) -> void:
 	var mc: Array = parts["stijl"]["mc"]
 	var x0 := float(mc[0][0]) + 0.01
 	var x1 := float(mc[1][0]) + 0.02
+	var reven: Dictionary = maten()["reven"]
+	var giek_r := 0.5 * float(reven["giek_dikte_m"])
+	var laag := float(reven["doek_dikte_m"]) / PI
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(ROL_LANGS + 1):
 		var f := float(i) / float(ROL_LANGS)
 		# het achterlijk loopt naar voren: elke volgende slag begint iets verder van de nok van de giek
 		var dikte := m * smoothstep(0.0, 0.16, 1.0 - f) * smoothstep(-0.05, 0.03, f)
-		var r := sqrt(GIEK_R * GIEK_R + ROL_R2 * dikte)
+		var r := sqrt(giek_r * giek_r + laag * dikte)
 		for k in range(ROL_ROND + 1):
 			var hoek := TAU * float(k) / float(ROL_ROND)
 			var slag := fposmod(float(k) / float(ROL_ROND) + f * 0.35, 1.0)

@@ -894,7 +894,7 @@ func _stuur_bediening() -> void:
 
 ## Stand van een andere boot op het moment dat we nu tonen, vloeiend tussen twee standen in. {} = nog niets.
 func kijk(id: int) -> Dictionary:
-	return _tussen(standen.get(id, []), NetProtocol.STAND_FLOATS + NetProtocol.STAND_KLEIN + ["kracht", "flap"])
+	return _tussen(standen.get(id, []), NetProtocol.STAND_FLOATS + NetProtocol.STAND_KLEIN + ["rif", "kracht", "flap"])
 
 
 func kijk_thor() -> Dictionary:

@@ -320,9 +320,12 @@
     }
   },
   "reven": {
-    "_uitleg": "Rolrif: gaffel laten zakken en het onderste doek om de giek rollen. De giek is ongeveer 8 cm dik, dus een slag is met het doek eromheen ongeveer 0,28 m. Eerste rif = 2 slagen, tweede (diepste) rif = 4 slagen. Tijden en het gewicht van gaffel met doek zijn schattingen.",
-    "diepte_m": 1.1,
-    "tijd_s": 16,
+    "_uitleg": "Rolrif: gaffel laten zakken en het onderste doek om de giek rollen. Een rif is een slag (Victor, 2026-12-24); bij 6 Bft vaar je vaak met rif 4 of 5. De giek is 6,8 cm dik (gemeten in het 3D-model), dus een slag is ongeveer 0,22 m, en elke slag iets meer omdat de rol dikker wordt. Vanaf rif 4 wisselen piekenval en klauwval van plek aan de mast, dan trekken ze onder een betere hoek (Victor). Schattingen: dikte van een laag doek in de rol, de tijden en het gewicht van gaffel met doek.",
+    "slagen_max": 6,
+    "giek_dikte_m": 0.068,
+    "doek_dikte_m": 0.002,
+    "vallen_om_vanaf": 4,
+    "slag_s": 4,
     "fok_wissel_s": 8,
     "gaffel_en_doek_kg": 9
   },

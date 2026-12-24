@@ -1,5 +1,5 @@
 extends SceneTree
-## Rolrif en stormfok (inputs "rif" 0..1 en "stormfok"): maten, zeilpunt, kracht en gewicht gaan mee, het gaat stap voor
+## Rolrif en stormfok (inputs "rif" in slagen en "stormfok"): maten, zeilpunt, kracht en gewicht gaan mee, het gaat stap voor
 ## stap, en samen zeilen en het beeld kennen het ook.
 ## godot --headless --path . --script res://tests/test_reven.gd
 
@@ -39,13 +39,13 @@ func _vaar(p: BoatPhysics, wind: float, secs: float, inp: Dictionary) -> Diction
 	var h := deg_to_rad(225.0 + 55.0)
 	p.reset_state(0.0, 0.0, h)
 	p.u = 1.5
-	var som := {"v": 0.0, "hel": 0.0, "kantel": 0.0, "kracht": 0.0, "ce_y": 0.0, "nan": false}
+	var som := {"v": 0.0, "hel": 0.0, "kantel": 0.0, "kracht": 0.0, "ce_y": 0.0, "roer": 0.0, "nan": false}
 	var n := int(secs / DT)
 	var ei := 0.0
 	for i in n:
 		var er := angle_difference(p.get_compass_heading(), h)
 		ei = clampf(ei + er * DT, -0.6, 0.6)
-		var uit := p.step(inp.merged({"rudder": p.pilot_helm(er * 2.6 + ei * 1.1 + p.r * 1.4), "sheet": 0.1, "jib_sheet": 0.15}), env, null, DT)
+		var uit := p.step(inp.merged({"rudder": p.pilot_helm(er * 2.6 + ei * 1.1 + p.r * 1.4), "jib_sheet": 0.15}), env, null, DT)
 		env.sim_time += DT
 		som["nan"] = som["nan"] or not p.pos.is_finite()
 		if i >= n / 2:
@@ -53,6 +53,7 @@ func _vaar(p: BoatPhysics, wind: float, secs: float, inp: Dictionary) -> Diction
 			som["hel"] += rad_to_deg(absf(p.phi)) / (n - n / 2)
 			som["kantel"] += absf(p.vlm.total_torque.x) / (n - n / 2)
 			som["kracht"] += p.vlm.main_force.length() / (n - n / 2)
+			som["roer"] += rad_to_deg(p.rudder * p.rudder_max_angle_rad) / (n - n / 2)      # + = tegen het oploeven in
 			som["ce_y"] += p.vlm.ce_local.y / (n - n / 2)
 	return som
 
@@ -71,12 +72,20 @@ func _initialize() -> void:
 
 func _maten() -> void:
 	var heel := _boot()
-	var een := _boot(0.5)
-	var twee := _boot(1.0, true)
-	var a := [heel.vlm.spec_area_main, een.vlm.spec_area_main, twee.vlm.spec_area_main]
-	print("    grootzeil %.2f / %.2f / %.2f m2, fok %.2f / %.2f m2" % (a + [heel.vlm.spec_area_jib, twee.vlm.spec_area_jib]))
-	_check(is_equal_approx(a[0], 8.15) and a[1] < 7.0 and a[1] > 6.4 and a[2] < 5.6 and a[2] > 5.0, "elk rif haalt een strook van het grootzeil af")
-	_check(twee.vlm.spec_area_jib < 0.6 * heel.vlm.spec_area_jib and twee.vlm.spec_area_jib > 0.4 * heel.vlm.spec_area_jib, "de stormfok is ongeveer de helft van de fok")
+	var een := _boot(1.0)
+	var twee := _boot(5.0, true)      # diep gereefd met de stormfok
+	var opp: Array[float] = []
+	var strook := true
+	for n in 7:
+		opp.append(_boot(n).vlm.spec_area_main)
+		if n > 0:
+			var weg := opp[n - 1] - opp[n]
+			strook = strook and weg > 0.5 and weg < 0.75
+	print("    grootzeil per rif %s m2, fok %.2f / %.2f m2" % [opp.map(func(x: float) -> String: return "%.2f" % x), heel.vlm.spec_area_jib, twee.vlm.spec_area_jib])
+	_check(heel.rif_max == 6 and is_equal_approx(opp[0], 8.15) and strook, "elk rif is een slag: ongeveer 0,6 m2 van het grootzeil")
+	_check(absf(een.main_cloth.rif_m - 0.22) < 0.01, "een slag is de omtrek van de giek (%.2f m)" % een.main_cloth.rif_m)
+	var a := [opp[0], opp[1], opp[5]]
+	var zakt := twee.main_cloth.rif_m
 	# het echte doek, los van de formule: oppervlak en zwaartepunt van het net
 	var c0 := SailCentroid.of_cloth(heel.main_cloth)
 	twee.main_cloth.reset_to_side(1.0)
@@ -86,7 +95,7 @@ func _maten() -> void:
 	_check(absf(c2.w / c0.w - a[2] / a[0]) < 0.02, "het doek zelf is net zoveel kleiner (%.3f, oppervlak %.3f)" % [c2.w / c0.w, a[2] / a[0]])
 	_check(c0.y - c2.y > 0.45, "het zeilpunt van het grootzeil zakt %.2f m" % (c0.y - c2.y))
 	_check(twee.main_cloth.pos[0].distance_to(heel.main_cloth.pos[0]) < 0.001, "de hals blijft op de giek")
-	_check(absf(heel.main_cloth.pos[24].y - twee.main_cloth.pos[24].y - 1.1) < 0.001, "de gaffel zakt 1,10 m")
+	_check(absf(heel.main_cloth.pos[24].y - twee.main_cloth.pos[24].y - zakt) < 0.001, "de gaffel zakt net zoveel als er om de giek zit (%.2f m)" % zakt)
 	heel.hydro.update_crew_mass(0.0, 0.0, false, 0.0)
 	twee.hydro.update_crew_mass(0.0, 0.0, false, 0.0)
 	_check(heel.hydro.cg_local.y > twee.hydro.cg_local.y + 0.005, "het zwaartepunt van de boot zakt mee (%.1f cm)" % (100.0 * (heel.hydro.cg_local.y - twee.hydro.cg_local.y)))
@@ -101,24 +110,30 @@ func _maten() -> void:
 
 
 func _varen() -> void:
-	var heel := _vaar(_boot(), 11.2, 16.0, {})
-	var rif := _vaar(_boot(1.0), 11.2, 16.0, {"rif": 1.0})
-	var klein := _vaar(_boot(1.0, true), 11.2, 16.0, {"rif": 1.0, "stormfok": true})
-	for x: Array in [["heel", heel], ["tweede rif", rif], ["tweede rif + stormfok", klein]]:
-		print("    6 Bft %s: %.2f m/s, helling %.1f gr, kantelend moment %.0f Nm, zeilpunt %.2f m" % [x[0], x[1]["v"], x[1]["hel"], x[1]["kantel"], x[1]["ce_y"]])
-	_check(rif["hel"] < 0.75 * heel["hel"] and klein["hel"] < 0.6 * heel["hel"], "6 Bft: minder helling met een rif, en nog minder met de stormfok erbij")
-	_check(rif["kracht"] < 0.75 * heel["kracht"], "minder kracht op het grootzeil")
-	_check(rif["ce_y"] < heel["ce_y"] - 0.2, "het zeilpunt ligt lager")
-	_check(klein["v"] > 1.2, "de boot vaart gewoon door")
-	_check(not (heel["nan"] or rif["nan"] or klein["nan"]), "geen NaN")
+	var boten := {}
+	for x: Array in [["heel zeil", 0, false], ["rif 1", 1, false], ["rif 4", 4, false], ["rif 4 + stormfok", 4, true]]:
+		var b := _vaar(_boot(x[1], x[2]), 11.2, 14.0, {"rif": x[1], "stormfok": x[2], "sheet": 0.2 if x[2] else 0.1})
+		boten[x[0]] = b
+		print("    6 Bft %s: %.2f m/s, helling %.1f gr, roer %+.1f gr, zeilpunt %.2f m hoog" % [x[0], b["v"], b["hel"], b["roer"], b["ce_y"]])
+		_check(not b["nan"] and b["v"] > 1.2, "de boot vaart gewoon door")
+	var heel: Dictionary = boten["heel zeil"]
+	var een: Dictionary = boten["rif 1"]
+	var vier: Dictionary = boten["rif 4"]
+	var klein: Dictionary = boten["rif 4 + stormfok"]
+	_check(een["hel"] < heel["hel"] - 0.7 and een["hel"] > 0.8 * heel["hel"], "een rif scheelt maar een beetje helling")
+	_check(vier["hel"] < 0.75 * heel["hel"] and klein["hel"] < 0.55 * heel["hel"], "rif 4 scheelt veel, en met de stormfok nog meer")
+	_check(vier["kracht"] < 0.75 * heel["kracht"], "minder kracht op het grootzeil")
+	_check(vier["ce_y"] < heel["ce_y"] - 0.2, "het zeilpunt ligt lager")
+	_check(heel["roer"] > 1.0 and vier["roer"] < -3.0, "heel zeil is loefgierig, rif 4 met de gewone fok lijgierig")
+	_check(klein["roer"] > vier["roer"] + 4.0, "de stormfok haalt de lijgierigheid er weer uit")
 
 
 func _stap_voor_stap() -> void:
 	var p := _boot()
-	_vaar(p, 6.2, 4.0, {})
+	_vaar(p, 6.2, 4.0, {"sheet": 0.1})
 	var env := _env(6.2)
 	env.sim_time = 4.0
-	var inp := {"rudder": 0.0, "sheet": 0.2, "jib_sheet": 0.2, "rif": 1.0, "stormfok": true}
+	var inp := {"rudder": 0.0, "sheet": 0.2, "jib_sheet": 0.2, "rif": 4.0, "stormfok": true}
 	var sprong := 0.0
 	var gewisseld_op := -1.0
 	var klaar := -1.0
@@ -133,11 +148,11 @@ func _stap_voor_stap() -> void:
 		if p.stormfok and not storm:
 			gewisseld_op = i * DT
 			_check(hoog <= 0.0, "de fok wisselt pas als hij beneden is")
-		if klaar < 0.0 and p.rif == 1.0:
+		if klaar < 0.0 and p.rif == 4.0:
 			klaar = i * DT
 	_check(gewisseld_op > 6.0 and gewisseld_op < 14.0, "stormfok aangeslagen na %.1f s" % gewisseld_op)
 	_check(p.jib_hoist == 1.0, "en weer gehesen")
-	_check(klaar > 10.0 and klaar < 20.0, "tweede rif zit erin na %.1f s" % klaar)
+	_check(klaar > 10.0 and klaar < 20.0, "rif 4 zit erin na %.1f s" % klaar)
 	_check(sprong < 0.12 and p.pos.is_finite(), "het zeil verspringt niet tijdens het rollen (%.3f m per stap)" % sprong)
 	inp["stormfok"] = false
 	for i in 30:
@@ -149,17 +164,17 @@ func _stap_voor_stap() -> void:
 
 
 func _net() -> void:
-	var uit := NetProtocol.lees_invoer(NetProtocol.pak_invoer({"rif": 0.5, "stormfok": true, "bailing": true}))
-	_check(uit["rif"] == 0.5 and uit["stormfok"] and uit["bailing"], "samen zeilen: de bediening komt over")
+	var uit := NetProtocol.lees_invoer(NetProtocol.pak_invoer({"rif": 5, "stormfok": true, "bailing": true}))
+	_check(uit["rif"] == 5.0 and uit["stormfok"] and uit["bailing"], "samen zeilen: de bediening komt over")
 	uit = NetProtocol.lees_invoer(NetProtocol.pak_invoer({}))
 	_check(uit["rif"] == 0.0 and not uit["stormfok"], "samen zeilen: zonder keuze gewoon het hele zeil")
-	var p := _boot(0.5, true)
+	var p := _boot(4.5, true)
 	var b := PackedByteArray()
 	b.resize(NetProtocol.STAND_BYTES + 4)
 	b.encode_u32(NetProtocol.STAND_BYTES, 0xABCDEF01)
 	NetProtocol.pak_stand(b, 0, 7, 0, 0, NetProtocol.stand_van(p))
 	var s := NetProtocol.lees_stand(b, 0)
-	_check(absf(float(s["rif"]) - 0.5) < 0.001 and s["stormfok"], "samen zeilen: de stand van de boot komt over")
+	_check(absf(float(s["rif"]) - 4.5) < 0.001 and s["stormfok"], "samen zeilen: de stand van de boot komt over")
 	_check(b.decode_u32(NetProtocol.STAND_BYTES) == 0xABCDEF01, "STAND_BYTES klopt")
 
 
@@ -171,12 +186,20 @@ func _beeld() -> void:
 	bouwer.pose_boat_fsi(delen, p, 0.0, false)
 	var top0: float = delen["gaff_piv"].position.y
 	var uv0: PackedVector2Array = delen["main"]["uvs_front"]
-	p.zet_rif(1.0)
+	var vallen: Array = delen["ropes"].filter(func(x: Dictionary) -> bool: return x["fb"] == "gaff")
+	var piek_op: float = vallen[0]["a"].y
+	var klauw_op: float = vallen[1]["a"].y
+	p.zet_rif(3.0)
+	bouwer.pose_boat_fsi(delen, p, 0.0, false)
+	_check(vallen[0]["a"].y == piek_op and piek_op > klauw_op, "beeld: tot rif 3 gaat de piekenval door het bovenste blok")
+	p.zet_rif(4.0)
+	bouwer.pose_boat_fsi(delen, p, 0.0, false)
+	_check(vallen[0]["a"].y == klauw_op and vallen[1]["a"].y == piek_op, "beeld: vanaf rif 4 zijn piekenval en klauwval omgewisseld")
 	p.zet_stormfok(true)
 	p.main_cloth.reset_to_side(1.0)
 	bouwer.pose_boat_fsi(delen, p, 0.0, false)
 	bouwer.pose_boat_fsi(delen, p, 0.0, false)
-	_check(absf(top0 - delen["gaff_piv"].position.y - 1.1) < 0.001, "beeld: de gaffel zakt mee")
+	_check(absf(top0 - delen["gaff_piv"].position.y - p.main_cloth.rif_m) < 0.001, "beeld: de gaffel zakt mee")
 	_check((delen["rif_rol"] as Node3D).visible, "beeld: er zit een rol om de giek")
 	var uv1: PackedVector2Array = delen["main"]["uvs_front"]
 	_check(uv1[0].y < uv0[0].y - 0.15 and uv1[uv1.size() - 1].is_equal_approx(uv0[uv0.size() - 1]), "beeld: de onderkant van de zeiltekening verdwijnt in de rol, de piek blijft")
@@ -184,12 +207,13 @@ func _beeld() -> void:
 	bouwer.pose_boat_fsi(delen, p, 0.0, false)
 	bouwer.pose_boat_fsi(delen, p, 0.0, false)
 	var terug: PackedVector2Array = delen["main"]["uvs_front"]
+	_check(vallen[0]["a"].y == piek_op, "beeld: rif eruit, vallen weer gewoon")
 	var ver := 0.0
 	for i in uv0.size():
 		ver = maxf(ver, uv0[i].distance_to(terug[i]))
 	_check(ver < 1e-5 and not (delen["rif_rol"] as Node3D).visible, "beeld: rif eruit, zeil weer heel")
 	# een andere speler (pose_boat)
-	bouwer.pose_boat(delen, {"rif": 1.0, "stormfok": true}, 0.0)
-	bouwer.pose_boat(delen, {"rif": 1.0, "stormfok": true}, 0.0)
-	_check(delen["stormfok"] and absf(float(delen["rif_m"]) - 1.1) < 0.001, "beeld: ook bij een andere speler")
+	bouwer.pose_boat(delen, {"rif": 5.0, "stormfok": true}, 0.0)
+	bouwer.pose_boat(delen, {"rif": 5.0, "stormfok": true}, 0.0)
+	_check(delen["stormfok"] and absf(float(delen["rif_m"]) - _boot(5.0).main_cloth.rif_m) < 0.001, "beeld: ook bij een andere speler")
 	(boot["group"] as Node).free()

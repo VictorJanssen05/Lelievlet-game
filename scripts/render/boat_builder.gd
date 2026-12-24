@@ -1448,8 +1448,7 @@ func pose_boat(parts: Dictionary, st: Dictionary, t: float, anim_sails: bool = t
 	var boom_node: Node3D = parts["boom"]
 	boom_node.rotation.y = float(st.get("boom", 0.0))
 	if st.has("rif"):
-		var rif_m := float(st["rif"]) * float(RifBeeld.maten()["diepte"])
-		RifBeeld.werk_bij(parts, rif_m, bool(st.get("stormfok", false)))
+		var rif_m := RifBeeld.werk_bij(parts, float(st["rif"]), bool(st.get("stormfok", false)))
 		(parts["gaff_piv"] as Node3D).position.y = float(parts["gaff_throat_y"]) - rif_m
 
 	var rud_piv: Node3D = parts["rud"]
@@ -1786,7 +1785,7 @@ func _zeil_schaduw(parts: Dictionary) -> void:
 func pose_boat_fsi(parts: Dictionary, phys: BoatPhysics, t: float, heatmap_on: bool, streamlines_on: bool = false, main_roll: float = 0.0, jib_roll: float = 0.0) -> void:
 	_zeil_schaduw(parts)
 	if phys.kan_reven():
-		RifBeeld.werk_bij(parts, phys.main_cloth.rif_m, phys.stormfok)
+		RifBeeld.werk_bij(parts, phys.rif, phys.stormfok)
 	# Boom & gaff physical angles (gaff rotates with gaff_twist_rad and pitches with piekeval!)
 	# Bij gestreken grootzeil wordt de grootschoot strak vastgezet: giek en gaffel blijven midscheeps.
 	var hoist_swing := clampf(phys.main_hoist, 0.0, 1.0)

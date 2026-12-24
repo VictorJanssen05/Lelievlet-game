@@ -33,7 +33,7 @@ const FOK := ["normal", "bak", "los", "sb", "bb"]   # sb/bb: die schoot is aan, 
 
 ## Stand van een boot als losse getallen. De volgorde is de volgorde op de lijn.
 const STAND_FLOATS := ["x", "y", "z", "yaw", "pitch", "phi", "u", "v", "r", "p", "vy", "q"]
-const STAND_KLEIN := ["boom", "jib", "rudder", "board", "main_hoist", "jib_hoist", "rif"]   # x 10000 in 16 bits
+const STAND_KLEIN := ["boom", "jib", "rudder", "board", "main_hoist", "jib_hoist"]   # x 10000 in 16 bits; "rif" (slagen) x 1000 staat erachter
 const STAND_BYTES := 79
 
 ## Achter de boten in een STAND: [is er een Thor? u8], en zo ja de Thor zelf en de sleep: [aantal u8][per lijn: id van
@@ -111,7 +111,7 @@ static func pak_invoer(st: Dictionary) -> PackedByteArray:
 	var wrikt := bool(st.get("wrikstand", false))      # de wrikriem en de motorhandel delen hetzelfde vakje
 	b.encode_u8(18, vlag | (int(bool(st.get("motor", false))) << 6) | (int(wrikt) << 7))   # motor en handel: alleen aan het stuur van de Thor
 	b.encode_s8(19, int(round(clampf(_getal(st.get("wrik" if wrikt else "lever", 0.0)), -1.0, 1.0) * 127.0)))
-	b.encode_u8(20, roundi(clampf(_getal(st.get("rif", 0.0)), 0.0, 1.0) * 100.0) | (int(bool(st.get("stormfok", false))) << 7))
+	b.encode_u8(20, roundi(clampf(_getal(st.get("rif", 0.0)), 0.0, 12.0) * 10.0) | (int(bool(st.get("stormfok", false))) << 7))
 	return b
 
 
@@ -138,7 +138,7 @@ static func lees_invoer(b: PackedByteArray, o: int = 0) -> Dictionary:
 		"lever": 0.0 if vlag & 128 else maxf(-1.0, b.decode_s8(o + 19) / 127.0),
 		"wrikstand": bool(vlag & 128),
 		"wrik": maxf(-1.0, b.decode_s8(o + 19) / 127.0) if vlag & 128 else 0.0,
-		"rif": minf(1.0, (b.decode_u8(o + 20) & 127) / 100.0),
+		"rif": minf(12.0, (b.decode_u8(o + 20) & 127) / 10.0),
 		"stormfok": bool(b.decode_u8(o + 20) & 128),
 		"free_helm": bool((vlag >> 5) & 1),   # helmstok losgelaten: het roer zoekt zelf zijn stand
 	}
@@ -181,6 +181,8 @@ static func pak_stand(b: PackedByteArray, o: int, id: int, resets: int, marge: i
 	for n: String in STAND_KLEIN:
 		b.encode_s16(k, int(round(clampf(float(s[n]), -3.2, 3.2) * 10000.0)))
 		k += 2
+	b.encode_u16(k, roundi(clampf(float(s["rif"]), 0.0, 12.0) * 1000.0))
+	k += 2
 	b.encode_u16(k, int(clampf(float(s["water"]) * 20.0, 0.0, 65535.0)))
 	b.encode_u16(k + 2, int(clampf(float(s["kracht"]), 0.0, 65535.0)))
 	b.encode_u8(k + 4, int(float(s["side"]) > 0.0) | (int(float(s["jside"]) > 0.0) << 1) | (int(bool(s.get("onbemand", false))) << 2)
@@ -201,6 +203,8 @@ static func lees_stand(b: PackedByteArray, o: int) -> Dictionary:
 	for n: String in STAND_KLEIN:
 		s[n] = b.decode_s16(k) / 10000.0
 		k += 2
+	s["rif"] = b.decode_u16(k) / 1000.0
+	k += 2
 	s["water"] = b.decode_u16(k) / 20.0
 	s["kracht"] = float(b.decode_u16(k + 2))
 	var z := b.decode_u8(k + 4)

@@ -59,13 +59,15 @@
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-2.6` — Reven (rolrif) en stormfok
 - **Wat is er veranderd:**
-  - Je kunt het grootzeil reven: eerste rif, tweede rif en rif eruit. De gaffel zakt en het onderste doek rolt om de giek. Het tweede rif duurt ongeveer 16 seconden.
+  - Je kunt het grootzeil reven, van rif 1 tot en met 6. Een rif is een slag van het zeil om de giek (uitleg van Victor): ongeveer 0,22 m doek en 0,6 m², in 4 seconden.
+  - Vanaf rif 4 wisselen piekenval en klauwval van plek aan de mast, zodat ze onder een betere hoek hijsen. Dat is alleen te zien, het verandert de krachten niet.
+  - Gemeten bij 6 Bft aan de wind zonder vlagen: elk rif scheelt 1 tot 1,5 graad helling (heel zeil 14,4, rif 1 12,9, rif 4 9,1). Met de gewone fok wordt de boot bij het reven lijgierig (rif 4: 7 graden roer), met de stormfok erbij is het roer bijna recht.
   - Je kunt wisselen naar een stormfok, ongeveer half zo groot als de gewone fok. De fok gaat eerst neer, dan wordt de andere aangeslagen en gehesen.
   - De natuurkunde rekent met het echte kleinere zeil: oppervlak, vorm, zeilpunt, spleet tussen de zeilen en het gewicht van gaffel en doek gaan mee.
   - Bediening: toets `.` (reven) en `/` (stormfok), het boordpaneel (Tab, Boot) en het wiel van de controller. Werkt ook bij samen zeilen, en je ziet het bij elkaar.
 - **Gewijzigde / nieuwe bestanden:** nieuw `scripts/render/rif_beeld.gd`, `tests/test_reven.gd`; gewijzigd `boat_physics.gd`, `sail_cloth.gd`, `hull_hydrostatics.gd`, `boat_builder.gd`, `vlet_physics.json`, `main.gd`, `scripts/net/`, `boordpaneel.gd`, `wiel_bladen.gd`, `toetsen.gd`, `les_loop.gd`.
-- **Getest:** `test_reven`, `test_sail`, `test_strijken`, `test_net` en de andere net-tests, `test_menu`, `test_pad` en `test_leerlijn` groen. `test_actiewiel` was 3 van de 4 keer groen; de ene fout (camera draait mee tijdens het kiezen) viel toen er veel tests tegelijk liepen, en de camera gaat na 2,5 s vanzelf volgen. `test_manoeuvre_clearance` heeft dezelfde 5 fouten als op `main`, met dezelfde uitkomsten. Beelden bekeken zonder videokaart. Nog niet met de hand gevaren.
-- **Let op voor teamgenoten:** nieuwe inputs `"rif"` (0, 0.5, 1) en `"stormfok"` (bool), standaard uit; zonder die inputs vaart de boot precies als eerst. De maten van de stormfok en de tijden zijn schattingen (`data/vlet_physics.json`). De lelieschouw kan niet reven.
+- **Getest:** `test_reven`, `test_sail`, `test_strijken`, `test_net` en de andere net-tests, `test_menu`, `test_pad` en `test_leerlijn` groen. `test_actiewiel` was 3 van de 4 keer groen; de ene fout (camera draait mee tijdens het kiezen) viel toen er veel tests tegelijk liepen, en de camera gaat na 2,5 s vanzelf volgen. `test_manoeuvre_clearance` heeft dezelfde 5 fouten als op `main`, met dezelfde uitkomsten. Beelden, boordpaneel en controllerwiel bekeken in het draaiende spel, zonder videokaart. `test_pad` was 1 van de 2 keer rood op de lijst bij Samen zeilen in het menu, terwijl er andere tests naast liepen. Nog niet met de hand gevaren.
+- **Let op voor teamgenoten:** nieuwe inputs `"rif"` (aantal slagen, 0 t/m 6) en `"stormfok"` (bool), standaard uit; zonder die inputs vaart de boot precies als eerst. De maten van de stormfok en de tijden zijn schattingen (`data/vlet_physics.json`). De lelieschouw kan niet reven.
 
 ### 2026-12-24 — Tweede kaart: Harderhaven – Veluwemeer (Victor, met Claude)
 - **Door:** Victor (met Claude)

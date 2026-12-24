@@ -92,7 +92,7 @@ var input_state: Dictionary = {
 	"wrik": 0.0,
 	"wrikstand": false,
 	"jib_hoist": 1.0,
-	"rif": 0.0,             # rolrif: 0 = heel grootzeil, 0.5 = eerste rif, 1 = tweede rif
+	"rif": 0.0,             # rolrif: slagen van het grootzeil om de giek, 0 = heel grootzeil
 	"stormfok": false,
 	"outhaul": 0.50,
 	"jib_lead": 0.45,
@@ -708,20 +708,20 @@ func _toggle_hoist(key: String, naam: String) -> void:
 	hud.flash_tip("%s hijsen" % naam if up else "%s strijken" % naam)
 
 
-## Reven (toets . of het boordpaneel): 0 = heel grootzeil, 0.5 = eerste rif, 1 = tweede rif.
-func zet_rif(w: float) -> void:
+## Reven (toets . of het boordpaneel): zoveel slagen van het grootzeil om de giek, 0 = heel grootzeil.
+func zet_rif(n: int) -> void:
 	if not phys.kan_reven() or phys4 != null:
 		hud.flash_tip("Deze boot kan niet reven")
 		return
-	var meer := w > float(input_state["rif"])
-	input_state["rif"] = w
-	var n := roundi(w * 2.0)
+	var was := roundi(float(input_state["rif"]))
+	input_state["rif"] = float(n)
+	var om := int(RifBeeld.maten()["reven"]["vallen_om_vanaf"])
 	if n == 0:
 		hud.flash_tip("Rif eruit: het hele grootzeil weer omhoog")
-	elif meer:
-		hud.flash_tip("%s: %d slagen zeil om de giek" % [MenuCatalog.RIF_NAAM[n].capitalize(), n * 2])
+	elif n >= om and was < om:
+		hud.flash_tip("Rif %d: piekenval en klauwval wisselen van plek, zo hijsen ze beter" % n, 5.0)
 	else:
-		hud.flash_tip("Terug naar het eerste rif")
+		hud.flash_tip("Rif %d: %d %s van het zeil om de giek" % [n, n, "slag" if n == 1 else "slagen"])
 
 
 ## De andere fok aanslaan (toets /). Dat kan alleen als de fok beneden is; de bemanning doet dat vanzelf.
@@ -919,7 +919,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_COMMA: _stootwillen()
 			KEY_7: _toggle_hoist("main_hoist", "Grootzeil")
 			KEY_8: _toggle_hoist("jib_hoist", "Fok")
-			KEY_PERIOD: zet_rif(fposmod(roundf(float(input_state["rif"]) * 2.0) + 1.0, 3.0) * 0.5)
+			KEY_PERIOD: zet_rif(posmod(roundi(float(input_state["rif"])) + 1, phys.rif_max + 1))
 			KEY_SLASH: zet_stormfok(not bool(input_state["stormfok"]))
 			KEY_9:
 				if walker != null:

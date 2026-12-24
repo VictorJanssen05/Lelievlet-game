@@ -122,13 +122,14 @@ var piekeval: float = 0.55
 ## met een realistische snelheid: strijken ~2 s (val vieren), hijsen ~4 s.
 var main_hoist: float = 1.0
 var jib_hoist: float = 1.0
-## Reven (rolrif, input "rif"): hoeveel er van het rif in zit, 0 = heel zeil, 1 = diepste rif (config "reven").
+## Reven (rolrif, input "rif"): zoveel slagen zit het grootzeil om de giek. Een rif is een slag; 0 = heel zeil, rif_max = meest gereefd.
 var rif: float = 0.0
 ## Stormfok (input "stormfok"): welke fok er nu aan het voorstag zit. Wisselen kan alleen met de fok beneden.
 var stormfok := false
 var fok_wissel_t := 0.0            # s, zo lang zijn ze nog bezig met de andere fok
-var rif_diepte := 0.0              # m doek om de giek bij het diepste rif; 0 = deze boot kan niet reven
-var _rif_tijd := 16.0
+var rif_max := 0                   # meeste slagen om de giek (config "reven"); 0 = deze boot kan niet reven
+var _reven := {}
+var _rif_tijd := 4.0               # s per slag
 var _fok_tijd := 8.0
 var _zakt_kg := 0.0                # gaffel en doek dat bij het reven mee omlaag gaat
 var _opp_groot := 0.0
@@ -344,11 +345,11 @@ func init_geometry(model: ModelData) -> void:
 		jib_t = corners[0]
 		jib_h = corners[1]
 		jib_c = corners[2]
-	var reven: Dictionary = cfg.get("reven", {})
-	rif_diepte = float(reven.get("diepte_m", 0.0))
-	_rif_tijd = float(reven.get("tijd_s", 16.0))
-	_fok_tijd = float(reven.get("fok_wissel_s", 8.0))
-	_zakt_kg = float(reven.get("gaffel_en_doek_kg", 0.0))
+	_reven = cfg.get("reven", {})
+	rif_max = int(_reven.get("slagen_max", 0))
+	_rif_tijd = float(_reven.get("slag_s", 4.0))
+	_fok_tijd = float(_reven.get("fok_wissel_s", 8.0))
+	_zakt_kg = float(_reven.get("gaffel_en_doek_kg", 0.0))
 	_opp_groot = vlm.spec_area_main
 	_fokken = [[jib_t, jib_h, jib_c, vlm.spec_area_jib]]
 	var storm: Dictionary = zeilen.get("stormfok", {})
@@ -702,22 +703,27 @@ static func stormfok_vorm(fok: Array, c: Dictionary) -> Array:
 
 
 func kan_reven() -> bool:
-	return rif_diepte > 0.0
+	return rif_max > 0
 
 
 func heeft_stormfok() -> bool:
 	return _fokken.size() > 1
 
 
-## Zoveel van het rif zit er nu in. Zeil, zeilpunt, oppervlak en gewicht gaan mee.
-func zet_rif(deel: float) -> void:
-	deel = clampf(deel, 0.0, 1.0) if kan_reven() else 0.0
-	if deel == rif:
+## Zoveel meter doek zit er na dit aantal slagen om de giek. Elke slag is iets langer dan de vorige, want de rol wordt dikker.
+static func rif_lengte(slagen: float, reven: Dictionary) -> float:
+	return PI * slagen * (float(reven["giek_dikte_m"]) + slagen * float(reven["doek_dikte_m"]))
+
+
+## Zoveel slagen zitten er nu in. Zeil, zeilpunt, oppervlak en gewicht gaan mee.
+func zet_rif(slagen: float) -> void:
+	slagen = clampf(slagen, 0.0, rif_max)
+	if slagen == rif:
 		return
-	rif = deel
-	main_cloth.zet_rif(rif * rif_diepte)
+	rif = slagen
+	main_cloth.zet_rif(rif_lengte(rif, _reven) if rif > 0.0 else 0.0)
 	vlm.spec_area_main = _opp_groot * main_cloth.rif_deel()
-	hydro.tuig_zakt = _zakt_kg * rif * rif_diepte / maxf(hydro.rig_kg, 1.0)
+	hydro.tuig_zakt = _zakt_kg * main_cloth.rif_m / maxf(hydro.rig_kg, 1.0)
 
 
 ## Meteen de andere fok aan het voorstag.
@@ -741,7 +747,7 @@ func zet_stormfok(aan: bool) -> void:
 ## Reven en fok wisselen gaan stap voor stap. Geeft terug hoe ver de fok nu gehesen mag zijn.
 func _reef_stap(input: Dictionary, dt: float) -> float:
 	if kan_reven():
-		zet_rif(move_toward(rif, clampf(float(input.get("rif", 0.0)), 0.0, 1.0), dt / _rif_tijd))
+		zet_rif(move_toward(rif, clampf(float(input.get("rif", 0.0)), 0.0, rif_max), dt / _rif_tijd))
 	var fok_op := float(input.get("jib_hoist", 1.0))
 	if not heeft_stormfok():
 		return fok_op
