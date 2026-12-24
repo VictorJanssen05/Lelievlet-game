@@ -355,7 +355,7 @@ var _bak_kleur := ModelData.COL_SPARFIT
 var _romp_kleur := Color.TRANSPARENT
 var _binnen_kleur := Color.TRANSPARENT
 const ROERKOP := 0.374                # m boven de oorsprong van het roer: daar begint het hoedje
-var _onder_zwart := false             # opts "onder_zwart" (Bootjes van de zeilschool): romp zwart onder het berghout, zwaard en zwaardloper zwart, hendel in de bootkleur
+var _onder_zwart := false             # opts "onder_zwart" (Bootjes van de zeilschool): romp zwart onder het berghout, zwaard zwart, hendel in de bootkleur
 
 
 ## Materiaal voor paletkleur k van een boot in andere kleuren: romp, binnenkant en berghout; de rest blijft m.
@@ -423,15 +423,13 @@ func _make_vis_node(part_name: String, pivot: Vector3, src: ModelData) -> MeshIn
 				item.material_override = _hanenkam
 			"HarpSluiting", "Zwaardhendel":
 				item.material_override = BoatMaterials.haal("beslag")
-			"ZwaardloperOnder", "ZwaardloperBoven":
-				item.material_override = BoatMaterials.haal("casco_binnen")
+			"ZwaardloperOnder", "ZwaardloperBoven":      # zwart op elke vlet, ook die van Maasgroep 18 (Victor, 2026-12-24)
+				item.material_override = BoatMaterials.haal("antifouling")
 			"Zwaardplaatje":
 				item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
-		if _romp_kleur.a > 0.0 and not key in ["HarpSluiting", "Zwaardhendel", "Zwaardplaatje"]:
+		if _romp_kleur.a > 0.0 and not key in ["HarpSluiting", "ZwaardloperOnder", "ZwaardloperBoven", "Zwaardhendel", "Zwaardplaatje"]:
 			item.material_override = BoatMaterials.in_kleur("casco_binnen", _binnen_kleur)
-		if _onder_zwart and str(key).begins_with("Zwaardloper"):
-			item.material_override = BoatMaterials.haal("antifouling")
-		elif _onder_zwart and key == "Zwaardhendel":      # als het plaatje: in de kleur van de boot, en die wisselt mee (restyle)
+		if _onder_zwart and key == "Zwaardhendel":      # als het plaatje: in de kleur van de boot, en die wisselt mee (restyle)
 			item.material_override = null
 			item.set_surface_override_material(0, BoatMaterials.in_kleur("beslag_rondhout", _bak_kleur))
 		mi.add_child(item)
