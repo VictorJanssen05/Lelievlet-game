@@ -56,6 +56,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-24 — Achterdek van de Baldur blijft droog bij het slepen (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (varen met de motorboten)
+- **Wat is er veranderd:**
+  - Bij het optrekken kwam de sleeplijn met een ruk strak (tot 880 kg trek). Die trok de Baldur achterover, waardoor het achterdek onder water liep. De lijn is nu rekbaar, ook in je eentje, en slipt om de beting zodra hij harder dan ongeveer 90 kg trekt. Er kan 5 m extra lijn uit; wordt de lijn slapper, dan haal je die weer in.
+  - Met een sleep staat de motor recht in plaats van uitgetrimd. Hij trekt de kont dan minder diep.
+  - Trekt de lijn de boot in een bocht scheef, dan hangt de stuurman ertegenin.
+  - Zonder sleep vaart de Baldur precies als eerst. De Thor sleept ook als eerst.
+- **Gewijzigde bestanden:** `scripts/physics/sleep.gd`, `baldur_physics.gd`, `rib_physics.gd`, `scripts/render/baldur_builder.gd`, `scripts/gameplay/baldur_mode.gd`, `tests/test_baldur.gd`
+- **Getest:** water op het achterdek (33 cm boven de waterlijn) nagevaren van 2 tot 6 Bft, van rustig tot vol gas, rechtuit en in bochten. Tot en met 4 Bft blijft het droog, op een korte spat van 3 cm na op vol gas in een krappe bocht (eerst 18 cm, seconden lang). Bij 5 en 6 Bft slaan er nog golven overheen. `test_baldur` (met nieuwe controles), `test_net_baldur`, `test_sleep`, `test_net_thor`, `test_thor`, `test_rib`, `test_golf_sporen`, `test_deining`, `test_vloeiend` en `test_sail` groen. `test_tender` faalde één keer op de topsnelheid van de RIB terwijl er andere tests naast liepen, en slaagde daarna drie keer. Beelden uit het spel bekeken. Niet met de hand gevaren.
+- **Let op voor teamgenoten:** 900 N slip en de motorstand bij het slepen zijn aannames, niet gemeten. `NetProtocol.VERSIE` blijft gelijk; bij samen zeilen slipt de lijn pas goed als ook de server deze versie draait.
+
 ### 2026-12-24 — Zeilschool: met één lijn vanaf de neus aan de paal (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-8.7` — Tweede vaargebied: Harderhaven – Veluwemeer

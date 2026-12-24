@@ -47,6 +47,16 @@ func _door(b: BaldurPhysics, env: EnvState, sec: float) -> void:
 		env.sim_time += DT
 
 
+## Idem, met golven, bij de hoogste van het midden en de twee hoeken van het achterdek.
+func _water_op_dek(b: BaldurPhysics, env: EnvState) -> float:
+	var hoog := -9.0
+	for z: float in [-0.6, 0.0, 0.6]:
+		var p := b.pos + b.basis * Vector3(-1.66, 0.0, z)
+		var golf := b.golf.hoogte(-1.66, z) if b.golf != null else 0.0
+		hoog = maxf(hoog, (env.water_height(p.x, p.z, env.sim_time) + golf - p.y) / b.basis.y.y)
+	return hoog
+
+
 ## Hoe hoog het water bij de spiegel tegen de romp staat, in m boven de waterlijn van het model.
 func _water_achter(b: BaldurPhysics) -> float:
 	return -(b.pos.y + (b.basis * Vector3(-1.66, 0.0, 0.0)).y) / b.basis.y.y
@@ -222,10 +232,26 @@ func _spel() -> void:
 	b.ship.lever = 0.5
 	await _wacht(2)
 	var vlet0: Vector3 = m.phys.pos
+	var dek := 0.0
+	var ruk := 0.0
 	for i in 900:
 		m._stap_samen(false, false)
+		dek = maxf(dek, _water_op_dek(b.ship, m.env))
+		ruk = maxf(ruk, b._kracht_lijn(b.lijnen()[0]) if b.aangehaakt() else 0.0)
+	_assert(dek < 0.33, "halfgas optrekken met de sleep: water tot %.0f cm, het achterdek (33) blijft droog" % (dek * 100.0))
+	_assert(ruk > 100.0 and ruk <= b.sleep.slip, "komt de lijn met een ruk strak, dan slipt hij om de beting (%.0f N)" % ruk)
 	_assert(m.phys.pos.distance_to(vlet0) > 10.0 and b.aangehaakt(), "de vlet komt mee (%.0f m in 15 s, %.1f km/u)" % [m.phys.pos.distance_to(vlet0), b.ship.speed * 3.6])
 	_assert(b.ship.basis.y.y > 0.95, "de Baldur blijft rechtop met de sleep")
+	dek = 0.0
+	b.ship.lever = 1.0
+	for i in 1200:
+		b.ship.rudder_cmd = 0.0 if i < 600 else 0.25
+		m._stap_samen(false, false)
+		dek = maxf(dek, _water_op_dek(b.ship, m.env))
+	_assert(dek < 0.35 and b.aangehaakt(), "vol gas en een bocht met de sleep: water tot %.0f cm, hooguit een spat op het achterdek" % (dek * 100.0))
+	b.ship.lever = 0.0
+	for i in 600:
+		m._stap_samen(false, false)
 	await _tik(KEY_9)
 	_assert(not b.aangehaakt() and m.phys.trek.is_empty(), "9: sleep los")
 
