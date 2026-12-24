@@ -201,22 +201,8 @@ def whaly():
     # tank en benzineslang
     m.doos('tank', (.52, .145, .02), (.88, .365, .28), .04); m.buis('zwart', [[.70, .365, .15], [.70, .40, .15]], .03, 12)
     m.buis('zwart', spline(np.linspace(0, 4, 26), range(5), [[.62, .37, .20], [.55, .44, .19], [.47, .53, .12], [.42, .60, .07], [.38, .66, .05]]), .006, 6)
-    # het nummerbord hangt aan touwtjes over de boeg-schouder, aan beide kanten
     for zij in (1.0, -1.0):
-        # raakt de stootrand onder en de wang boven; leunt daarom iets naar buiten
-        xa, xb = 2.38, 3.18
-        def op_wang(x, r):
-            q = lijn(*r); return np.array([x, np.interp(x, q[:, 0], q[:, 1]), np.interp(x, q[:, 0], q[:, 2])])
-        ond, bov = (WANG[0][0] + .022,) + WANG[0][1:], (WANG[3][0] + .024,) + WANG[3][1:]
-        h = [op_wang(xa, ond), op_wang(xb, ond), op_wang(xb, bov), op_wang(xa, bov)]; laag = np.array([0, .012, 0])
-        z = max(h[0][2], h[3][2], h[1][2] + .03); z2 = max(h[1][2], h[2][2], z - .22)
-        for q, zz in zip(h, (z, z2, z2, z)): q[2] = zz + .034
-        h = [h[0] - laag, h[1] - laag, h[2] - laag, h[3] - laag]; s_ = np.array([1, 1, zij])
-        hh = [q * s_ for q in h]; hh = hh if zij > 0 else [hh[1], hh[0], hh[3], hh[2]]
-        m.plaat('bord', hh, .008, [[0, 1], [1, 1], [1, 0], [0, 0]])
-        for q, i in ((h[3], 5), (h[2], 6)):
-            eind = min(touw, key=lambda e: abs(e[0] - q[0]))
-            m.buis('touw_rood', [(q + np.array([.03 if i == 5 else -.03, -.025, .004])) * s_, (eind * .5 + q * .5 + np.array([0, .02, .022])) * s_, (eind + np.array([0, .01, .006])) * s_], .0035, 6, touw=True)
+        s_ = np.array([1, 1, zij])
         # logo achter op de wang
         us = np.interp(np.linspace(.86, 1.34, 15), lijn(*WANG[2])[:, 0], x0); r = spline(np.linspace(.35, 2.6, 9), np.arange(len(WANG)), WANG)
         G = np.stack([lijn(q[0] + .007, *q[1:], u=us) for q in r], 1) * s_

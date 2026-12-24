@@ -60,7 +60,7 @@
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (kaart Harderhaven)
 - **Wat is er veranderd:**
-  - Twee nieuwe motorboten aan de steiger van de zeilschool, nagemaakt van Victors foto's: de oranje Whaly (4-YG-956, Mercury 15 pk, 30 km/u) en de aluminium Animal (YE 90 86, Yamaha 25 pk, 60 km/u).
+  - Twee nieuwe motorboten aan de steiger van de zeilschool, nagemaakt van Victors foto's: de oranje Whaly (Mercury 15 pk, 30 km/u) en de aluminium Animal (YE 90 86, Yamaha 25 pk, 60 km/u).
   - Je vaart ze net als de Baldur, ook bij samen zeilen, en je kunt er vletten mee slepen. De Animal glijdt weg als je op volle snelheid een scherpe bocht maakt.
   - Ze hebben een eigen hekgolf, schroefwater en een stuurman met zijn hand aan de helmstok.
   - De code van de Baldur werkt nu voor alle drie. De Baldur zelf vaart precies als eerst.

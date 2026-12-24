@@ -1,12 +1,12 @@
 class_name BijbootBuilder
 extends BaldurBuilder
 ## De Whaly en de Animal van de zeilschool, uit data/whaly.bin en data/animal.bin (tools/build_bijboten.py, naar foto's).
-## Whaly: oranjerood polyetheen, zwart touw door de nokken, nummerbord 4-YG-956 en een Mercury met helmstok.
+## Whaly: oranjerood polyetheen, zwart touw door de nokken en een Mercury met helmstok.
 ## Animal: kaal aluminium met klinknagels, donkere onderkant, YE 90 86 op de zijden en een grijze Yamaha met helmstok.
 ## Assen: +X = boeg, +Y = omhoog, +Z = stuurboord; 0 = zwaartepunt op de waterlijn.
 
 const ORANJE := Color8(226, 58, 24)
-const NUMMER := {Bijboot.WHALY: "4-YG-956", Bijboot.ANIMAL: "YE 90 86"}
+const NUMMER_ANIMAL := "YE 90 86"
 const SLIJTAGE := preload("res://assets/terrein/boothuid.jpg")
 const HELMSTOK := 0.34             # rad, zo ver wijst de helmstok naar de stuurman (bakboord)
 
@@ -68,15 +68,13 @@ func _whaly() -> Dictionary:
 	var wl := 0.0
 	var buiten := _kunststof(ORANJE, true, 0.44, wl)
 	var binnen := _kunststof(Color(ORANJE.r * 1.02, ORANJE.g * 1.05, ORANJE.b), false, 0.52, wl)
-	var bord := _effen(Color8(232, 231, 224), 0.5)
-	bord.next_pass = _tekst(NUMMER[soort], Color8(22, 22, 26))
 	var logo := ShaderMaterial.new()
 	logo.shader = preload("res://shaders/whaly_logo.gdshader")
 	logo.render_priority = 1
 	logo.set_shader_parameter("u_letters", NaamPlaat.letters("whaly"))
 	return {"romp": buiten, "binnen": binnen, "vloer": binnen, "zwart": _effen(Color8(20, 20, 22), 0.6), "staal": BoatMaterials.haal("beslag"),
-		"tank": _lak(Color8(170, 22, 18), 0.45), "bord": bord, "bord_kant": _effen(Color8(205, 203, 194), 0.7), "logo": logo,
-		"touw": BoatMaterials.haal("val"), "touw_zwart": _touw(Color8(24, 24, 27), 0.03), "touw_rood": _touw(Color8(190, 38, 24), 0.012)}
+		"tank": _lak(Color8(170, 22, 18), 0.45), "logo": logo,
+		"touw": BoatMaterials.haal("val"), "touw_zwart": _touw(Color8(24, 24, 27), 0.03)}
 
 
 func _animal() -> Dictionary:
@@ -86,7 +84,7 @@ func _animal() -> Dictionary:
 		"dekje": _alu({"u_verf": 1.0, "u_verf_kleur": Color8(214, 213, 206), "u_deuk": 0.0010, "u_buiten": false}),
 		"vloer": _alu({"u_verf": 0.70, "u_verf_kleur": Color8(150, 154, 152), "u_deuk": 0.0014, "u_buiten": false}),
 		"hout": BoatMaterials.haal("vlonder"), "roest": _effen(Color8(108, 58, 40), 0.85), "kussen": _effen(Color8(74, 186, 206), 0.8),
-		"tank": _lak(Color8(170, 22, 18), 0.45), "zwart": _effen(Color8(20, 20, 22), 0.6), "letters": _tekst(NUMMER[soort], Color8(12, 12, 14)),
+		"tank": _lak(Color8(170, 22, 18), 0.45), "zwart": _effen(Color8(20, 20, 22), 0.6), "letters": _tekst(NUMMER_ANIMAL, Color8(12, 12, 14)),
 		"touw": _touw(Color8(38, 66, 96), 0.02), "touw_licht": BoatMaterials.haal("val")}
 
 
