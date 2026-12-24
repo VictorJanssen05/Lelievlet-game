@@ -1,6 +1,6 @@
 class_name PaalLijn
 extends Node3D
-## Afmeren aan een boxpaal met één lijn vanaf de neus, zoals op de zeilschool: losgooien, de boot achteruit de box uit duwen en
+## Afmeren aan een paal met één lijn vanaf de neus. Bij Maasgroep 18 aan de drie palen bij het eilandje, op de zeilschool aan de boxpaal: losgooien, de boot achteruit de box uit duwen en
 ## de neus aan de paal leggen. Hij draait dan met de neus in de wind en je kunt je zeilen hijsen. Toets 9 (Walker.losgooien)
 ## maakt vast en los. De kracht in de lijn: NeusLijn. Walker.neuslijn is de lijn van je eigen boot, of null.
 
@@ -55,7 +55,7 @@ func vast() -> bool:
 	if vrij(p):
 		main.hud.flash_tip("Vast aan de paal! De neus draait vanzelf in de wind. Zwaard omhoog (%s), schoten los en dan de zeilen hijsen (%s)." % [knop("zwaard"), knop("hijs_groot")], 9.0)
 	else:
-		main.hud.flash_tip("Vast aan de paal, maar de wind duwt je terug naar de boten en de steiger. Hier kun je je zeilen beter niet hijsen.", 9.0)
+		main.hud.flash_tip("Vast aan de paal, maar de wind duwt je hier tegen de wal, een boot of een andere paal. Hier kun je je zeilen beter niet hijsen.", 9.0)
 	return true
 
 
@@ -75,7 +75,7 @@ func vrij(p: Vector2) -> bool:
 			var a: Vector2 = o["a"]
 			if a.distance_to(p) > 0.05 and Geometry2D.get_closest_point_to_segment(q, a, o["b"]).distance_to(q) < float(o["r"]) + 1.0:
 				return false
-		if main.lake.land_sdf(q.x, q.y) > -0.5:
+		if main.lake.land_sdf(q.x, q.y) > -1.0:
 			return false
 	return true
 

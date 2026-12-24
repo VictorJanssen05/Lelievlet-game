@@ -62,4 +62,5 @@ test_schroefwater 2
 test_harderhaven 210
 test_leerlijn 23
 test_paal_lijn 75
+test_eilandpalen 60
 test_gijpen 40

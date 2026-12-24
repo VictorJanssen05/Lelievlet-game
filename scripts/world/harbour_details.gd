@@ -22,6 +22,7 @@ func build_details(site_in: MaasgroepSite, lake_in: LakeData) -> void:
 	root.transform = site.site_xform()
 	add_child(root)
 	_build_mooring()
+	_build_losse_palen()
 	_build_fenders()
 	_build_lilies()
 	_build_ducks()
@@ -48,6 +49,13 @@ func _rope(p0: Vector3, p1: Vector3, sag: float = 0.12) -> void:
 func _pile(d: float, a: float) -> void:
 	_lijnen.append(_cyl(MaasgroepSite.PAAL_R, 3.0, d, 0.2, a, _m_wood_dark()))
 	_lijnen.append(_cyl(MaasgroepSite.PAAL_R + 0.01, 0.06, d, 1.72, a, _mat("pile_cap", Color(0.9, 0.9, 0.88), 0.7)))
+
+
+## De palen los in het water (MaasgroepSite.losse_palen): kaal donker hout zonder kap, zoals op Victors foto.
+func _build_losse_palen() -> void:
+	for p: Vector2 in site.losse_palen:
+		var l := site.to_local(p.x, p.y)
+		_lijnen.append(_cyl(MaasgroepSite.PAAL_R, 4.0, l.y, -0.35, l.x, _m_wood_dark()))
 
 
 ## Voor het scherm Mijn Vlet: de haven is daar verder leeg, dus geen touwen aan boten die er niet liggen.

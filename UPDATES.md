@@ -56,6 +56,17 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-24 — Drie palen bij het eilandje voor Maasgroep 18 (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's, vervolg op de neuslijn van de zeilschool
+- **Wat is er veranderd:**
+  - Ten zuiden van het eilandje voor de haven staan nu de drie palen die er in het echt ook staan. De plek komt van de luchtfoto's van PDOK (2023 en 2026). Tussen het eilandje en de eerste paal zit 5,5 m, één vletlengte.
+  - Je kunt er met één lijn vanaf de neus aan vastmaken (toets 9 als de neus dicht bij een paal is) en dan je zeilen hijsen, net als op de zeilschool. Je botst ook tegen de palen.
+  - De waarschuwing dat je niet vrij ligt, noemt nu ook een andere paal en let iets eerder op de wal.
+- **Bestanden:** `scripts/world/maasgroep_site.gd` (`EILANDPALEN`, `losse_palen`), `scripts/world/harbour_details.gd`, `scripts/gameplay/paal_lijn.gd`, `tests/test_eilandpalen.gd` (nieuw), `tests/bouw.txt`
+- **Getest:** `test_eilandpalen`, `test_boxpalen`, `test_sail` 43/43, `test_paal_lijn`, `test_vloot`, `test_avontuur_varen`, `test_havens`, `test_wedstrijd`, `test_net_voet`, `test_schouw_haven` groen, en beelden bekeken. **Nog niet** met de hand gevaren.
+- **Let op:** bij samen zeilen moeten server en spel allebei deze versie hebben, anders botst de een wel en de ander niet tegen de palen. Het bericht zelf is niet veranderd.
+
 ### 2026-12-24 — De Thor net zo mooi als de vletten (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** *Buiten de WP's* — uiterlijk van de motorboten
