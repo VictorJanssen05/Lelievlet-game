@@ -28,7 +28,7 @@ static func onthoud(m: Node) -> Dictionary:
 
 ## Je gaat ergens anders heen: laat elk stuurwiel los en loop op geen enkel dek meer mee.
 static func verlaat(m: Node) -> void:
-	for s: Node in [m.thor, m.wachtschip, m.baldur]:
+	for s: Node in [m.thor, m.wachtschip] + m.motorboten:
 		if s != null and s.driving:
 			s.laat_stuur()
 	if m.thor != null:
@@ -47,7 +47,7 @@ static func terug(m: Node, was: Dictionary) -> void:
 		w._to_foot(was["p"], float(was["hdg"]))
 	elif was.has("lok"):
 		s.sta_op(was["lok"], float(was["draai"]) - s.yaw())
-	else:      # de Baldur: op de kant ernaast
+	else:      # een motorboot: op de kant ernaast
 		var plek: Vector2 = s._wal()
 		if plek == Vector2.INF:
 			w.start_on_jetty()

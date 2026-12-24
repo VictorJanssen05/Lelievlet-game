@@ -19,7 +19,9 @@ func _run() -> void:
 	await _zwemmen(w)
 	await _andere_boot(w)
 	await _rib(w, ik)
-	await _baldur(w, ik)
+	_assert(m.motorboten.size() == 3 and kijker.net.motorboot_standen.size() == 3, "de Baldur, de Whaly en de Animal liggen er, ook bij Bas")
+	for b: BaldurMode in m.motorboten:
+		await _motorboot(w, ik, b)
 	await _einde(pid)
 
 

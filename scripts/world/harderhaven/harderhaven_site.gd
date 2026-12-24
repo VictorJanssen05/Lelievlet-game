@@ -64,6 +64,9 @@ func _layout() -> void:
 	# De lelievletten liggen met de neus naar de grote steiger en de spiegel naar de palen (Victor, 24-12-2026). De eerste twee boxen
 	# vanaf de kant zijn voor de Baldur en de RIB, met de boeg naar het open water: gas geven en je vaart weg.
 	berths.append({"a": -4.1, "d": BOX_1, "dir": Vector2(-1, 0), "kind": "baldur"})
+	# De Whaly en de Animal van de zeilschool liggen aan de andere kant van de steiger, ook met de boeg naar buiten. a = hun zwaartepunt.
+	berths.append({"a": 3.5, "d": BOX_1, "dir": Vector2(1, 0), "kind": "whaly"})
+	berths.append({"a": 3.3, "d": BOX_1 + BOX, "dir": Vector2(1, 0), "kind": "animal"})
 	for k in 9:
 		var d := BOX_1 + BOX * (k + 2)
 		berths.append({"a": -0.9 - 0.3 - VLET_HALF_LEN, "d": d, "dir": Vector2(1, 0), "neus_in": true, "kind": "vlet", "box": k + 1,
@@ -184,9 +187,9 @@ func obstacles(met_vloot := false) -> Array:
 		if b["kind"] == "schouw":
 			r = SCHOUW_BREED
 			half = float(BootType.van(BootType.SCHOUW)["half_len"]) - r
-		elif b["kind"] == "baldur":
-			r = BaldurPhysics.BREED * 0.5
-			half = BaldurPhysics.LANG * 0.5 - r
+		elif b["kind"] in Bijboot.SOORTEN:
+			r = Bijboot.breed(b["kind"]) * 0.5
+			half = Bijboot.lang(b["kind"]) * 0.5 - r
 		var dir: Vector2 = b["dir"]
 		var c := _cap(float(b["a"]) - dir.x * half, float(b["d"]) - dir.y * half, float(b["a"]) + dir.x * half, float(b["d"]) + dir.y * half, r)
 		c["boot"] = true

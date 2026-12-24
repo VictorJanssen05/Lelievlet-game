@@ -173,7 +173,7 @@ function spelkaart(s) {
       s.spelers.length > 0 && knop("Bericht", () => bericht(`iedereen in ${s.naam}`, { spel: s.poort })),
       s.thor_weg && knop("Thor terug in de haven", () => doe({ doe: "thor", spel: s.poort }, "De Thor ligt weer in de haven")),
       s.avontuur_weg && knop("Avontuur terug in de haven", () => doe({ doe: "avontuur", spel: s.poort }, "De Avontuur ligt weer in de haven")),
-      s.baldur_weg && knop("Baldur terug in de haven", () => doe({ doe: "baldur", spel: s.poort }, "De Baldur ligt weer in de haven")),
+      ...(s.motorboten_weg || []).map((b) => { const naam = b[0].toUpperCase() + b.slice(1); return knop(`${naam} terug in de haven`, () => doe({ doe: b, spel: s.poort }, `De ${naam} ligt weer in de haven`)); }),
       !s.hoofd && knop("Spel sluiten", async () => {
         if (await venster(`${s.naam} sluiten?`, s.spelers.length ? `De ${s.spelers.length} zeilers in dit spel gaan eruit.` : "", [], "Sluiten", true)) doe({ doe: "sluit", spel: s.poort }, "Spel gesloten");
       }, "gevaar")));

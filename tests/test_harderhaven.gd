@@ -107,12 +107,12 @@ func _plekken() -> void:
 		var w := site.to_world(float(b["a"]), float(b["d"]))
 		diep = minf(diep, _diep(w))
 		for l: Dictionary in obs + site.havens.bij(w.x, w.y):
-			if l.get("boot", false) and b["kind"] != "baldur":
+			if l.get("boot", false):
 				var q := Geometry2D.get_closest_point_to_segment(w, l["a"], l["b"])
-				if q.distance_to(w) < float(l["r"]) + 0.6:
+				if q.distance_to(w) > 0.01 and q.distance_to(w) < float(l["r"]) + 0.6:      # 0: dat is hij zelf
 					los = false
 					print("  te dicht op ", l, " box ", b)
-	_ok(site.berths.size() == 13, "%d ligplaatsen" % site.berths.size())
+	_ok(site.berths.size() == 15, "%d ligplaatsen" % site.berths.size())
 	_ok(diep > 0.6, "elke ligplaats heeft water (ondiepste %.2f m)" % diep)
 	_ok(los, "geen ligplaats zit in een ander schip")
 	var s := site.to_world(site.player_spawn.x, site.player_spawn.y)

@@ -71,8 +71,8 @@ var _op_rib := false
 var vloot := {}
 var loper_standen := {}
 var avontuur_standen: Array = []
-var baldur_standen: Array = []
-var _golf_baldur: BaldurPhysics = null
+var motorboot_standen := {}         # soort (Bijboot.SOORTEN) -> [[tik, stand], ...]
+var _golf_motorboot := {}           # soort -> BaldurPhysics
 var kar := {}
 var _los_tik := 0
 var _golf_slag_rib := -1
@@ -338,7 +338,8 @@ func _los(b: PackedByteArray) -> void:
 			_erbij(soort_[0].get_or_add(id, []), t, soort_[1][id])
 	kar = d["kar"]
 	_erbij(avontuur_standen, t, d["avontuur"])
-	_erbij(baldur_standen, t, d["baldur"])
+	for s: String in d["motorboten"]:
+		_erbij(motorboot_standen.get_or_add(s, []), t, d["motorboten"][s])
 	_ribdrukken(t)
 
 
@@ -390,13 +391,15 @@ func _ribdrukken(t: int) -> void:
 			continue
 		var xf := Transform3D(Basis(s["q"] as Quaternion), (s["pos"] as Vector3) - (s["vel"] as Vector3) * (t - tik0) * NetProtocol.TIK)
 		golven.druk_rib("rib%d" % id, tik0, s["druk"], xf.origin, s["vel"], xf.basis.x)
-	var bd := baldur_nu()
-	if int(bd.get("stuurman", 0)) != 0:
-		if _golf_baldur == null:
-			_golf_baldur = BaldurPhysics.new()
-		NetProtocol.zet_baldur(_golf_baldur, bd)
-		_golf_baldur.pos -= _golf_baldur.vel * ((t - tik0) * NetProtocol.TIK)
-		golven.druk_baldur("baldur", tik0, _golf_baldur)
+	for s: String in motorboot_standen:
+		var bd := motorboot_nu(s)
+		if int(bd.get("stuurman", 0)) != 0:
+			if not _golf_motorboot.has(s):
+				_golf_motorboot[s] = Bijboot.fysica(s)
+			var m: BaldurPhysics = _golf_motorboot[s]
+			NetProtocol.zet_baldur(m, bd)
+			m.pos -= m.vel * ((t - tik0) * NetProtocol.TIK)
+			golven.druk_motorboot(s, tik0, m)
 
 
 ## Is dit de vlet die wij nu zelf vooruitrekenen?
@@ -502,14 +505,15 @@ func stuur_avontuur(s: Dictionary) -> void:
 	_stuur(b, false)
 
 
-## Hetzelfde voor motorboot Baldur.
-func vraag_baldur(aan: bool) -> void:
-	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "baldur", "aan": aan}))
+## Hetzelfde voor een motorboot (Bijboot.SOORTEN).
+func vraag_motorboot(aan: bool, welke := Bijboot.BALDUR) -> void:
+	_stuur(NetProtocol.pak(NetProtocol.OPDRACHT, {"doe": "motorboot", "welke": welke, "aan": aan}))
 
 
-func stuur_baldur(s: Dictionary) -> void:
+func stuur_motorboot(s: Dictionary, welke := Bijboot.BALDUR) -> void:
 	var b := PackedByteArray()
-	b.resize(5)
+	b.resize(6)
+	b.encode_u8(5, Bijboot.SOORTEN.find(welke))
 	b.encode_u8(0, NetProtocol.BALDUR)
 	b.encode_u32(1, tik)      # onze klok loopt voor op de server; die rekent de stand terug naar zijn eigen tijd
 	b.append_array(NetProtocol.pak_baldur(s))
@@ -538,12 +542,20 @@ func kijk_avontuur() -> Dictionary:
 	return _tussen(avontuur_standen, NetProtocol.AVONTUUR_GETAL)
 
 
-func baldur_nu() -> Dictionary:
-	return {} if baldur_standen.is_empty() else baldur_standen[-1][1]
+func motorboot_nu(welke := Bijboot.BALDUR) -> Dictionary:
+	return motorboot_standen[welke][-1][1] if motorboot_standen.has(welke) else {}
 
 
-func kijk_baldur() -> Dictionary:
-	return _tussen(baldur_standen, NetProtocol.BALDUR_GETAL)
+func kijk_motorboot(welke := Bijboot.BALDUR) -> Dictionary:
+	return _tussen(motorboot_standen.get(welke, []), NetProtocol.BALDUR_GETAL)
+
+
+## De soort motorboot die deze speler stuurt, of "".
+func motorboot_van(id: int) -> String:
+	for s: String in motorboot_standen:
+		if int(motorboot_nu(s)["stuurman"]) == id:
+			return s
+	return ""
 
 
 func kijk_loper(id: int) -> Dictionary:
@@ -592,13 +604,17 @@ func in_sleep(id: int) -> int:
 	return _plek_in(lijnen(), id)
 
 
-## Hetzelfde voor de sleep achter de Baldur.
-func lijnen_baldur() -> Array:
-	return baldur_nu().get("lijnen", [])
+## Hetzelfde voor de sleep achter een motorboot.
+func lijnen_motorboot(welke := Bijboot.BALDUR) -> Array:
+	return motorboot_nu(welke).get("lijnen", [])
 
 
-func in_sleep_baldur(id: int) -> int:
-	return _plek_in(lijnen_baldur(), id)
+## Achter welke motorboot deze vlet hangt, of "".
+func motorboot_voor(id: int) -> String:
+	for s: String in motorboot_standen:
+		if _plek_in(lijnen_motorboot(s), id) >= 0:
+			return s
+	return ""
 
 
 ## Waar de vlet van een ander nu ongeveer is: [Transform3D, snelheid]. De laatste stand is al een paar stappen oud. [] = weg.
@@ -851,7 +867,7 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 			randen.append(_thor_rand())
 		var l := lijnen()
 		if in_sleep(mijn_id) < 0:
-			l = lijnen_baldur()
+			l = lijnen_motorboot(motorboot_voor(mijn_id))
 		var i := _plek_in(l, mijn_id)
 		if i >= 0:
 			phys.trek = [[Sleep.BOEG, -(l[i]["f"] as Vector3)], [Sleep.HEK, l[i + 1]["f"] if i + 1 < l.size() else Vector3.ZERO]]

@@ -83,9 +83,9 @@ func _leg_baldur(x: float, z: float) -> void:
 	b.ship.lever = 0.0
 	b.ship.reset_state(x, z, PI * 0.5)
 	b.ship.start_engine()
-	NetProtocol.zet_baldur(w.baldur, NetProtocol.baldur_stand_van(b.ship, false))      # zo'n sprong neemt de server niet aan
-	w._baldur_tik = w.tik
-	w._baldur_stand_tik = w.tik
+	NetProtocol.zet_baldur(w.motorboot("baldur").schip, NetProtocol.baldur_stand_van(b.ship, false))      # zo'n sprong neemt de server niet aan
+	w.motorboot("baldur").gemeld = w.tik
+	w.motorboot("baldur").stand_tik = w.tik
 	await _wacht(1.0)
 
 
@@ -118,7 +118,7 @@ func _rustig(traag: int) -> void:
 	ws.nieuwe_boot(1)
 	ws.nieuwe_boot(2)
 	NetWereld.zet_wind(ws.env, ws.lake, 0, 0.0)
-	ws.neem_baldur(1)
+	ws.neem_motorboot(1)
 	ws.boten[2]["phys"].reset_state(-8.0, 0.0, PI * 0.5)
 	ws.boten[2]["moor"] = {}
 	var env := EnvState.new()
@@ -128,9 +128,9 @@ func _rustig(traag: int) -> void:
 	ship.reset_state(0.0, 0.0, PI * 0.5)
 	ship.start_engine()
 	ship.lever = 0.5
-	NetProtocol.zet_baldur(ws.baldur, NetProtocol.baldur_stand_van(ship, false))
-	ws.baldur_vast = false
-	ws.sleep_baldur.haak(2, 5.0)
+	NetProtocol.zet_baldur(ws.motorboot("baldur").schip, NetProtocol.baldur_stand_van(ship, false))
+	ws.motorboot("baldur").vast = false
+	ws.motorboot("baldur").sleep.haak(2, 5.0)
 	var lijn := BaldurBuilder.sleep(true)
 	var toeval := RandomNumberGenerator.new()
 	toeval.seed = 1
@@ -154,16 +154,16 @@ func _rustig(traag: int) -> void:
 			naar.append([i + traag + toeval.randi_range(0, 3), klok, NetProtocol.baldur_stand_van(ship, false)])
 		while not naar.is_empty() and int(naar[0][0]) <= i:
 			var q: Array = naar.pop_front()
-			ws.baldur_van(1, q[2], q[1])
+			ws.motorboot_stand(1, "baldur", q[2], q[1])
 		ws.stap()
-		if i % NetProtocol.STAND_ELKE == 0 and not ws.sleep_baldur.links.is_empty():
+		if i % NetProtocol.STAND_ELKE == 0 and not ws.motorboot("baldur").sleep.links.is_empty():
 			var p: BoatPhysics = ws.boten[2]["phys"]
 			terug.append([i + traag + toeval.randi_range(0, 3), {"xf": p.get_boat_transform(), "v": p.get_world_velocity(), "tik": ws.tik,
-				"lang": ws.sleep_baldur.links[0]["lang"], "f": (ws._krachten_baldur[0] as Vector3).length()}])
+				"lang": ws.motorboot("baldur").sleep.links[0]["lang"], "f": (ws.motorboot("baldur").krachten[0] as Vector3).length()}])
 		if i > 700:
 			hoog = maxf(hoog, ship.speed * 3.6)
 			laag = minf(laag, ship.speed * 3.6)
-	_assert(ws.sleep_baldur.links.size() == 1 and laag > 6.5 and hoog < 9.2 and hoog - laag < 1.5,
+	_assert(ws.motorboot("baldur").sleep.links.size() == 1 and laag > 6.5 and hoog < 9.2 and hoog - laag < 1.5,
 		"berichten %d ms onderweg: rustig achter de Baldur, %.1f tot %.1f km/u" % [roundi(traag * 1000.0 / 60.0), laag, hoog])
 
 
@@ -200,10 +200,10 @@ func _run() -> void:
 	await _wacht(0.3)
 	await _toets(KEY_ENTER)
 	await _wacht(3.0, func() -> bool: return b.driving)
-	_assert(b.driving and w.baldur_man == ik, "Anna stuurt de Baldur")
+	_assert(b.driving and w.motorboot("baldur").man == ik, "Anna stuurt de Baldur")
 	await _toets(KEY_9)
 	await _wacht(0.6)
-	_assert(w.sleep_baldur.links.is_empty(), "haar vlet ligt nog in de haven: te ver om aan te haken")
+	_assert(w.motorboot("baldur").sleep.links.is_empty(), "haar vlet ligt nog in de haven: te ver om aan te haken")
 
 	m.walker.losgooien()
 	await _leg_baldur(0.0, 0.0)
@@ -211,8 +211,8 @@ func _run() -> void:
 	await _wacht(1.5)
 	await _toets(KEY_9)
 	await _wacht(3.0, func() -> bool: return b.aangehaakt())
-	_assert(w.sleep_baldur.ids() == [ik] and b.aangehaakt() and m.in_sleep(), "9: haar eigen vlet hangt aan de beting")
-	_assert(bas.net.in_sleep_baldur(ik) == 0, "Bas ziet de lijn ook")
+	_assert(w.motorboot("baldur").sleep.ids() == [ik] and b.aangehaakt() and m.in_sleep(), "9: haar eigen vlet hangt aan de beting")
+	_assert(bas.net._plek_in(bas.net.lijnen_motorboot(), ik) == 0, "Bas ziet de lijn ook")
 	var r := await _vaar(ik, 14.0)
 	_assert(r[0] > 8.0 and b.aangehaakt(), "de vlet komt mee (%.0f m, Baldur %.1f tot %.1f km/u)" % [r[0], r[2] * 3.6, r[1] * 3.6])
 	_assert(r[3] > 0.95, "hij blijft rechtop")
@@ -231,15 +231,15 @@ func _run() -> void:
 	w.boten[hij]["moor"] = {}
 	await _wacht(0.6)
 	bas.net.vraag_haak(true)
-	await _wacht(3.0, func() -> bool: return bas.net.in_sleep_baldur(hij) == 1)
-	_assert(w.sleep_baldur.ids() == [ik, hij], "Bas hangt achter de vlet van Anna")
+	await _wacht(3.0, func() -> bool: return bas.net._plek_in(bas.net.lijnen_motorboot(), hij) == 1)
+	_assert(w.motorboot("baldur").sleep.ids() == [ik, hij], "Bas hangt achter de vlet van Anna")
 	bas.net.harde_sprongen = 0
 	r = await _vaar(hij, 12.0)
-	_assert(r[0] > 4.0 and r[3] > 0.95 and w.sleep_baldur.ids().size() == 2, "twee vletten achter elkaar (%.0f m)" % r[0])
+	_assert(r[0] > 4.0 and r[3] > 0.95 and w.motorboot("baldur").sleep.ids().size() == 2, "twee vletten achter elkaar (%.0f m)" % r[0])
 	b.ship.lever = 0.0
 	await _toets(KEY_9)
-	await _wacht(3.0, func() -> bool: return c.lijnen_baldur().is_empty())
-	_assert(w.sleep_baldur.links.is_empty() and not m.in_sleep(), "9: Anna gooit de hele sleep los")
+	await _wacht(3.0, func() -> bool: return c.lijnen_motorboot().is_empty())
+	_assert(w.motorboot("baldur").sleep.links.is_empty() and not m.in_sleep(), "9: Anna gooit de hele sleep los")
 
 	# Bas direct aan de beting
 	_leg_vlet(ik, -60.0, 60.0)
@@ -247,8 +247,8 @@ func _run() -> void:
 	_leg_vlet(hij, -8.0, 30.0)
 	await _wacht(1.5)
 	bas.net.vraag_haak(true)
-	await _wacht(3.0, func() -> bool: return bas.net.in_sleep_baldur(hij) == 0)
-	_assert(w.sleep_baldur.ids() == [hij] and not b.aangehaakt() and not b.lijnen().is_empty(), "Bas haakt vanuit zijn vlet aan de beting")
+	await _wacht(3.0, func() -> bool: return bas.net._plek_in(bas.net.lijnen_motorboot(), hij) == 0)
+	_assert(w.motorboot("baldur").sleep.ids() == [hij] and not b.aangehaakt() and not b.lijnen().is_empty(), "Bas haakt vanuit zijn vlet aan de beting")
 	bas.ergst = 0.0
 	bas.net.harde_sprongen = 0
 	r = await _vaar(hij, 14.0)
@@ -256,13 +256,13 @@ func _run() -> void:
 	_assert(r[4] > 50.0 and r[4] < 1500.0, "de Baldur voelt de vlet van Bas trekken (%.0f N)" % r[4])
 	_assert(bas.ergst < 1.0 and bas.net.harde_sprongen <= 1, "zijn vlet klopt bij hem met de server (ergst %.2f m)" % bas.ergst)
 	bas.net.vraag_haak(false)
-	await _wacht(3.0, func() -> bool: return c.lijnen_baldur().is_empty())
-	_assert(w.sleep_baldur.links.is_empty(), "Bas gooit zichzelf los")
+	await _wacht(3.0, func() -> bool: return c.lijnen_motorboot().is_empty())
+	_assert(w.motorboot("baldur").sleep.links.is_empty(), "Bas gooit zichzelf los")
 	bas.net.vraag_haak(true)
 	await _wacht(1.0)
 	m.terug_naar_start()
 	await _wacht(2.0)
-	_assert(w.sleep_baldur.links.is_empty() and b.in_box(), "terug naar de box: de sleep is los")
+	_assert(w.motorboot("baldur").sleep.links.is_empty() and b.in_box(), "terug naar de box: de sleep is los")
 	_assert(w.pak_los().size() < 1300, "het tweede bericht blijft klein (%d bytes)" % w.pak_los().size())
 	print("DONE: %d failures" % _fouten)
 	gs.back_to_menu()
