@@ -8,6 +8,7 @@ var fails := 0
 
 
 func _initialize() -> void:
+	_verf()
 	_fysica()
 	_spel()
 
@@ -25,6 +26,23 @@ func _boot(lever: float, sec: float) -> ThorPhysics:
 	for i in int(sec / DT):
 		s.step(null, null, DT)
 	return s
+
+
+## De romp heeft het rood van de vletten, en het dek is antislip met een gladde rand langs de kant.
+func _verf() -> void:
+	print("=== Thor: verf ===")
+	var b := ThorBuilder.new()
+	b.build()
+	var vlet := (BoatMaterials.haal("casco_rood") as ShaderMaterial).get_shader_parameter("u_kleur") as Color
+	_assert(((b._mats["rood"] as ShaderMaterial).get_shader_parameter("u_kleur") as Color).is_equal_approx(vlet), "romp in het rood van de vletten")
+	var a := ThorData.antislip()
+	var img := (a["tex"] as Texture2D).get_image()
+	var vak: Vector4 = a["vak"]
+	var rand := func(x: float, z: float) -> float:
+		return img.get_pixel(int((x - vak.x) / vak.z * img.get_width()), int((z - vak.y) / vak.w * img.get_height())).r * 0.255
+	_assert(rand.call(3.0, 0.0) > 0.2 and rand.call(0.0, 0.0) == 0.0, "voordek is antislip, de kajuit niet")
+	_assert(rand.call(0.0, 1.25) > 0.03 and absf(rand.call(0.0, 1.25) - rand.call(0.0, -1.25)) < 0.02, "gangboorden aan beide kanten gelijk")
+	b.g.free()
 
 
 func _fysica() -> void:

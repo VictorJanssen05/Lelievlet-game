@@ -49,6 +49,8 @@ static func in_kleur(naam: String, kleur: Color, waterlijn := NAN, hoogte := 0.0
 			(m as ShaderMaterial).set_shader_parameter("u_anti", waterlijn)
 		(m as ShaderMaterial).set_shader_parameter("u_hoogte", hoogte)
 		rompen.append(m)
+	elif naam == "antislip":
+		(m as ShaderMaterial).set_shader_parameter("u_kleur", kleur)
 	_cache[key] = m
 	return m
 
@@ -302,6 +304,12 @@ static func build(naam: String) -> Material:
 			return s
 		"casco_binnen":
 			return _verf(ModelData.COL_BEIGE, 0.35, 0.9, 0.08)
+		"antislip":  # verf met korrels erin, voor een dek waar je op loopt
+			var k := ShaderMaterial.new()
+			k.shader = load("res://shaders/antislip.gdshader")
+			k.set_shader_parameter("u_korrel", _ruis_tex(_ruis(0.16, 95, 2), null, true, 6.0))
+			k.set_shader_parameter("u_vlek", _ruis_tex(_ruis(0.012, 96, 4)))
+			return k
 		"berghout_geel":
 			return _verf(ModelData.COL_STRIPE, 0.32, 0.9, 0.08)
 		"antifouling":
