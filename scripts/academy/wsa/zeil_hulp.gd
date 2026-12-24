@@ -113,7 +113,7 @@ func na(inp: Dictionary, kr: float, s: LesStand, phys: BoatPhysics, dt: float, a
 		elif s.hoek < 150.0 or absf(phys.r) < 0.02:      # gewoon rechtdoor voor de wind
 			_gijpt = false
 		if _gijpt:
-			wil.x = minf(wil.x, 0.2)
+			wil.x = minf(wil.x, 0.05)      # bijna in het midden, dan komt hij al vlak na recht voor de wind over
 			bezig = "gijp"
 			if gijp_af and is_zero_approx(kr) and absf(phys.r) > 0.03:      # losgelaten: de computer draait rustig door
 				stuur = -signf(phys.r) * 0.3

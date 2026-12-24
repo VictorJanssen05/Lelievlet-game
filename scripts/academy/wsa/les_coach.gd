@@ -4,6 +4,7 @@ extends RefCounted
 ## 3 = alles (WSA 1), 2 = zonder de weg te wijzen, 1 = alleen als het misgaat, 0 = niets (WSA 4).
 ## Hij verandert niet elke tel van gedachte: een zin blijft minstens een paar seconden staan.
 
+const SUPERSTRAK := 0.3   # minder dan dit deel van de goede stand: het zeil staat veel te ver binnen
 const BLIJFT := 3.0        # s
 
 var zin := ""
@@ -71,11 +72,11 @@ func _schoot(s: LesStand, h: ZeilHulp, niveau: int) -> String:
 	var wat := "Je zeilen staan" if h.zeilen == "samen" else "Je grootzeil staat"
 	if s.schoot > goed + ruim:
 		return wat + " te los: trek aan ({schoot_aan})."
-	if s.schoot < goed - ruim:
+	if s.schoot < goed - ruim or s.schoot < goed * SUPERSTRAK:
 		return wat + " te strak: laat wat los ({schoot_los})."
 	if h.zeilen == "los" and s.fok > goed + ruim:
 		return "Je fok staat te los: trek aan ({fok_aan})."
-	if h.zeilen == "los" and s.fok < goed - ruim:
+	if h.zeilen == "los" and (s.fok < goed - ruim or s.fok < goed * SUPERSTRAK):
 		return "Je fok staat te strak: laat wat los ({fok_los})."
 	return ""
 
@@ -103,7 +104,7 @@ func _bij(o: LesOpdracht, s: LesStand, h: ZeilHulp, af: float, niveau: int) -> S
 		"gijp":
 			if s.hoek < 150.0:
 				return "Stuur van de wind af: naar %s." % _kant(s, false)
-			if not h.wending and s.schoot > 0.35:
+			if not h.wending and s.schoot > 0.1:
 				return "Trek nu de schoot helemaal aan ({schoot_aan})."
 			return "Stuur rustig door tot het zeil overkomt."
 		"stop":
@@ -115,7 +116,7 @@ func _bij(o: LesOpdracht, s: LesStand, h: ZeilHulp, af: float, niveau: int) -> S
 			var goed := LesStand.goede_schoot(s.hoek)
 			if s.schoot > goed + 0.15:
 				return "Trek de zeilen aan ({schoot_aan})."
-			if s.schoot < goed - 0.12:
+			if s.schoot < goed - 0.12 or s.schoot < goed * SUPERSTRAK:
 				return "Te strak! Laat een klein beetje los ({schoot_los})."
 			return "Zo staan ze goed. Voel hoe hij versnelt!"
 		"tempo":
@@ -129,7 +130,7 @@ func _bij(o: LesOpdracht, s: LesStand, h: ZeilHulp, af: float, niveau: int) -> S
 			if s.hoek > 14.0:      # achteruit werkt het roer andersom
 				return "Punt terug in de wind. Achteruit stuur je andersom: naar %s." % _kant(s, false)
 		"aanleg":
-			return _aanleg(o, s, af, niveau)
+			return _aanleg(o, s, h, af, niveau)
 		"afvaart":
 			if s.hoek < 45.0 and h.zeilen != "auto":
 				return "Fok bak ({fok_over}) duwt de punt weg." if h.fok_zelf or h.zeilen == "los" else "Stuur één kant op en houd vol."
@@ -161,7 +162,7 @@ func _weg(o: LesOpdracht, s: LesStand, niveau: int) -> String:
 	return ""
 
 
-func _aanleg(o: LesOpdracht, s: LesStand, af: float, niveau: int) -> String:
+func _aanleg(o: LesOpdracht, s: LesStand, h: ZeilHulp, af: float, niveau: int) -> String:
 	if str(o.d["wal"]) == "lager":
 		if af < 26.0 and s.groot_op > 0.5:
 			return "Strijk nu je grootzeil ({groot_strijk})."
@@ -189,7 +190,10 @@ func _aanleg(o: LesOpdracht, s: LesStand, af: float, niveau: int) -> String:
 		return "Bijna! Houd de punt in de wind."
 	if s.v < 0.3 and af > 2.0 and s.hoek < 40.0:
 		return "Te vroeg gestopt. Stuur van de wind af en vaar verder."
-	if s.v < 0.45 and af > 4.0:
+	var goed := LesStand.goede_schoot(s.hoek)
+	if af > 4.0 and s.hoek > 40.0 and s.schoot < goed * SUPERSTRAK and h.zeilen != "auto":
+		return "Te strak! Laat een klein beetje los ({schoot_los})."
+	if s.v < 0.45 and af > 4.0 and s.hoek > 40.0 and s.schoot > goed + 0.04:      # staan ze al goed, dan maakt aantrekken hem juist trager
 		return "Een klein beetje schoot aan ({schoot_aan})."
 	return "Mooi tempo. Kijk naar de oranje streep." if niveau >= 3 else ""
 

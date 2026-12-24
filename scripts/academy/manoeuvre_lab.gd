@@ -580,16 +580,16 @@ func _process_practice_input(dt: float) -> void:
 	phys.kies_fok_kant(input_state)   # de fok gaat nooit vanzelf over
 
 	if Toetsen.ingedrukt("groot_aan"):
-		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
+		input_state["sheet"] = SchootLoop.trek(float(input_state.get("sheet", 0.35)), -dt * 0.3)
 	var vlot := _schoot_loop.factor(phys.boom, env.wind_from - phys.get_compass_heading(), dt)   # na een gijp
 	if Toetsen.ingedrukt("groot_vier"):
-		input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * SchootLoop.TEMPO * vlot, 0.0, 1.0)
-	input_state["sheet"] = clampf(float(input_state.get("sheet", 0.35)) + dt * 0.45 * -Pad.gas, 0.0, 1.0)
-	input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.45 * Pad.rem, 0.0, 1.0)
+		input_state["sheet"] = SchootLoop.trek(float(input_state.get("sheet", 0.35)), dt * SchootLoop.TEMPO * vlot)
+	input_state["sheet"] = SchootLoop.trek(float(input_state.get("sheet", 0.35)), dt * 0.45 * -Pad.gas)
+	input_state["jib_sheet"] = SchootLoop.trek(float(input_state.get("jib_sheet", 0.35)), -dt * 0.45 * Pad.rem)
 	if Toetsen.ingedrukt("fok_aan"):
-		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) - dt * 0.3, 0.0, 1.0)
+		input_state["jib_sheet"] = SchootLoop.trek(float(input_state.get("jib_sheet", 0.35)), -dt * 0.3)
 	if Toetsen.ingedrukt("fok_vier"):
-		input_state["jib_sheet"] = clampf(float(input_state.get("jib_sheet", 0.35)) + dt * 0.3, 0.0, 1.0)
+		input_state["jib_sheet"] = SchootLoop.trek(float(input_state.get("jib_sheet", 0.35)), dt * 0.3)
 
 
 func _on_manoeuvre_detected(ev: Dictionary) -> void:
