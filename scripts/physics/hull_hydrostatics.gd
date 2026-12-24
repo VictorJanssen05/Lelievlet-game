@@ -52,6 +52,7 @@ var casco_kg: float = 650.0
 var casco_local: Vector3 = Vector3(0.0, 0.11, 0.0)
 var rig_kg: float = 100.0
 var rig_local: Vector3 = Vector3(0.29, 0.99, 0.0)
+var tuig_zakt := 0.0      # m, zoveel ligt het zwaartepunt van het tuig lager door reven
 var crew_specs: Array = []
 var extra_crew_specs: Array = []
 var crew_count: int = 2
@@ -551,7 +552,8 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 	var hike_c := clampf(crew_hike_z, -1.0, 1.0)
 
 	var m_sum := casco_kg + rig_kg
-	var mr_sum := casco_local * casco_kg + rig_local * rig_kg
+	var tuig := rig_local - Vector3(0.0, tuig_zakt, 0.0)
+	var mr_sum := casco_local * casco_kg + tuig * rig_kg
 	crew_positions.clear()
 
 	var active_specs: Array = []
@@ -603,7 +605,7 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 	ixy -= casco_kg * dc.x * dc.y
 	ixz -= casco_kg * dc.x * dc.z
 	iyz -= casco_kg * dc.y * dc.z
-	var dr := rig_local - cg_local
+	var dr := tuig - cg_local
 	ix += rig_kg * (dr.y * dr.y + dr.z * dr.z)
 	iy += rig_kg * (dr.x * dr.x + dr.z * dr.z)
 	iz += rig_kg * (dr.x * dr.x + dr.y * dr.y)

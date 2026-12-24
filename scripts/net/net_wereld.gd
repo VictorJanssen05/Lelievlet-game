@@ -3,8 +3,10 @@ extends RefCounted
 ## De wereld zoals de server hem uitrekent (WP-8.1): wind, klok en alle boten, zonder beeld of geluid.
 ## Elke boot is een gewone BoatPhysics; de boten worden over de processorkernen verdeeld.
 
-const WINDKRACHT: Array[float] = [2.5, 4.5, 6.2, 8.6, 11.2]   # zelfde standen als main.gd WIND_LEVELS
-const RACE_WINDSTAND := 3   # races: windkracht 5 (8,6 m/s) als de host niets kiest
+## Windkracht 2 t/m 6 in m/s, ook main.gd WIND_LEVELS. 5 en 6 Bft (10,5 en 12,3) zijn gekozen op Victors ervaring met de
+## echte vlet (2026-12-24): aan de wind met strakke schoten schep je bij 5 soms water, bij 6 moet je steeds lozen of reven.
+const WINDKRACHT: Array[float] = [2.5, 4.5, 6.2, 10.5, 12.3]
+const RACE_WINDSTAND := 3   # races: windkracht 5 als de host niets kiest
 const STIL_NA := 180        # stappen zonder bediening: schoten los
 
 var env := EnvState.new()

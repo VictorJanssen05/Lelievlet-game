@@ -29,6 +29,16 @@ static func _vorm(v: CanvasItem, id: String) -> void:
 		"fok_op", "fok_neer":
 			_vlak(v, FOK)
 			_op_neer(v, id.ends_with("op"))
+		"reven":      # het onderste stuk rolt om de giek
+			_vlak(v, GROOT, 0.7, Vector2(0.0, -0.3))
+			_vlak(v, [Vector2(-0.75, 0.5), Vector2(0.75, 0.5), Vector2(0.75, 0.72), Vector2(-0.75, 0.72)], 1.0, Vector2.ZERO, GEEL)
+			_pijl(v, Vector2(0.75, -0.75), Vector2(0.75, 0.1), GEEL)
+		"rif_eruit":
+			_vlak(v, GROOT, 0.7, Vector2(0.0, -0.3))
+			_vlak(v, [Vector2(-0.75, 0.5), Vector2(0.75, 0.5), Vector2(0.75, 0.72), Vector2(-0.75, 0.72)], 1.0, Vector2.ZERO, GEEL)
+			_pijl(v, Vector2(0.75, 0.1), Vector2(0.75, -0.75), GEEL)
+		"stormfok":
+			_vlak(v, FOK, 0.6, Vector2(0.0, 0.15), GEEL)
 		"fok_over":
 			_vlak(v, FOK, 0.75, Vector2(0.1, -0.22))
 			_pijl(v, Vector2(0.0, 0.75), Vector2(-0.85, 0.75), GEEL)

@@ -122,6 +122,18 @@ var piekeval: float = 0.55
 ## met een realistische snelheid: strijken ~2 s (val vieren), hijsen ~4 s.
 var main_hoist: float = 1.0
 var jib_hoist: float = 1.0
+## Reven (rolrif, input "rif"): zoveel slagen zit het grootzeil om de giek. Een rif is een slag; 0 = heel zeil, rif_max = meest gereefd.
+var rif: float = 0.0
+## Stormfok (input "stormfok"): welke fok er nu aan het voorstag zit. Wisselen kan alleen met de fok beneden.
+var stormfok := false
+var fok_wissel_t := 0.0            # s, zo lang zijn ze nog bezig met de andere fok
+var rif_max := 0                   # meeste slagen om de giek (config "reven"); 0 = deze boot kan niet reven
+var _reven := {}
+var _rif_tijd := 4.0               # s per slag
+var _fok_tijd := 8.0
+var _zakt_kg := 0.0                # gaffel en doek dat bij het reven mee omlaag gaat
+var _opp_groot := 0.0
+var _fokken: Array = []            # [gewone fok, stormfok]: elk [hals, top, schoothoek, oppervlak m2]
 const STRIKE_RATE := 0.5
 const HOIST_RATE := 0.25
 ## Zeilkracht (boot-lokaal, N) na strijken; voor uitleg-pijlen.
@@ -333,6 +345,16 @@ func init_geometry(model: ModelData) -> void:
 		jib_t = corners[0]
 		jib_h = corners[1]
 		jib_c = corners[2]
+	_reven = cfg.get("reven", {})
+	rif_max = int(_reven.get("slagen_max", 0))
+	_rif_tijd = float(_reven.get("slag_s", 4.0))
+	_fok_tijd = float(_reven.get("fok_wissel_s", 8.0))
+	_zakt_kg = float(_reven.get("gaffel_en_doek_kg", 0.0))
+	_opp_groot = vlm.spec_area_main
+	_fokken = [[jib_t, jib_h, jib_c, vlm.spec_area_jib]]
+	var storm: Dictionary = zeilen.get("stormfok", {})
+	if not storm.is_empty():
+		_fokken.append(stormfok_vorm(_fokken[0], storm))
 	jib_cloth.init_jib(6, 5, jib_t, jib_h, jib_c)
 	var oog: Array = tuig.get("fokleioog", [])
 	if oog.size() == 3:
@@ -670,6 +692,77 @@ func reset_state(start_x: float, start_z: float, compass_heading: float) -> void
 	jib_cloth.reset_to_side(1.0)
 
 
+## Hoeken van de stormfok aan hetzelfde voorstag: korter voorlijk, korter onderlijk en een hogere schoothoek.
+## Het oppervlak schaalt met de echte driehoek.
+static func stormfok_vorm(fok: Array, c: Dictionary) -> Array:
+	var hals: Vector3 = fok[0]
+	var top := hals.lerp(fok[1], float(c["voorlijk_deel"]))
+	var schoot: Vector3 = hals + ((fok[2] as Vector3) - hals) * float(c["onderlijk_deel"]) + Vector3.UP * float(c["schoothoek_hoger_m"])
+	var deel := (top - hals).cross(schoot - hals).length() / ((fok[1] as Vector3) - hals).cross((fok[2] as Vector3) - hals).length()
+	return [hals, top, schoot, float(fok[3]) * deel]
+
+
+func kan_reven() -> bool:
+	return rif_max > 0
+
+
+func heeft_stormfok() -> bool:
+	return _fokken.size() > 1
+
+
+## Zoveel meter doek zit er na dit aantal slagen om de giek. Elke slag is iets langer dan de vorige, want de rol wordt dikker.
+static func rif_lengte(slagen: float, reven: Dictionary) -> float:
+	return PI * slagen * (float(reven["giek_dikte_m"]) + slagen * float(reven["doek_dikte_m"]))
+
+
+## Zoveel slagen zitten er nu in. Zeil, zeilpunt, oppervlak en gewicht gaan mee.
+func zet_rif(slagen: float) -> void:
+	slagen = clampf(slagen, 0.0, rif_max)
+	if slagen == rif:
+		return
+	rif = slagen
+	main_cloth.zet_rif(rif_lengte(rif, _reven) if rif > 0.0 else 0.0)
+	vlm.spec_area_main = _opp_groot * main_cloth.rif_deel()
+	hydro.tuig_zakt = _zakt_kg * main_cloth.rif_m / maxf(hydro.rig_kg, 1.0)
+
+
+## Meteen de andere fok aan het voorstag.
+func zet_stormfok(aan: bool) -> void:
+	aan = aan and heeft_stormfok()
+	fok_wissel_t = 0.0
+	if aan == stormfok or _fokken.is_empty():
+		return
+	stormfok = aan
+	var f: Array = _fokken[int(aan)]
+	vlm.spec_area_jib = float(f[3])
+	jib_cloth.init_jib(6, 5, f[0], f[1], f[2])
+	jib_cloth.build_sheet_table()
+	if zeilkant_jib == 1:
+		jib_cloth.reset_to_side(-1.0)
+	vlm.invalidate_cache()
+	_vlm_counter = 0
+	_vlm_aic_counter = 0
+
+
+## Reven en fok wisselen gaan stap voor stap. Geeft terug hoe ver de fok nu gehesen mag zijn.
+func _reef_stap(input: Dictionary, dt: float) -> float:
+	if kan_reven():
+		zet_rif(move_toward(rif, clampf(float(input.get("rif", 0.0)), 0.0, rif_max), dt / _rif_tijd))
+	var fok_op := float(input.get("jib_hoist", 1.0))
+	if not heeft_stormfok():
+		return fok_op
+	var wil := bool(input.get("stormfok", false))
+	if wil == stormfok:
+		fok_wissel_t = 0.0
+		return fok_op
+	if jib_hoist <= 0.0:      # beneden: losmaken en de andere aanslaan
+		fok_wissel_t = (fok_wissel_t if fok_wissel_t > 0.0 else _fok_tijd) - dt
+		if fok_wissel_t <= 0.0:
+			zet_stormfok(wil)
+			return fok_op
+	return 0.0
+
+
 ## Zeilen in één keer omlaag: een boot die afgemeerd wordt neergelegd.
 func strijk_meteen() -> void:
 	main_hoist = 0.0
@@ -856,7 +949,8 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 	# onder een lage brug ligt de mast plat: hijsen kan daar niet
 	var mast_plat := brug_bij and not Vaarroute.brug_boven(Vector2(pos.x + fwd.x * mast_x_local, pos.z + fwd.z * mast_x_local)).is_empty()
 	main_hoist = _hoist_toward(main_hoist, 0.0 if mast_plat else float(input.get("main_hoist", 1.0)), dt)
-	jib_hoist = _hoist_toward(jib_hoist, 0.0 if mast_plat else float(input.get("jib_hoist", 1.0)), dt)
+	var fok_op := _reef_stap(input, dt)
+	jib_hoist = _hoist_toward(jib_hoist, 0.0 if mast_plat else fok_op, dt)
 	# Gestreken fok geeft geen lift meer en hangt los (vrije schoothoorn).
 	if jib_hoist < 0.35:
 		jib_mode = "los"

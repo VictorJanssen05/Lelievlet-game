@@ -723,8 +723,10 @@ func werk_bij(phys: BoatPhysics, thor: ThorPhysics = null, rib: RibPhysics = nul
 				for n: String in d:
 					_verleden[k][n] += d[n]
 		return
-	for n: String in NetProtocol.STAND_FLOATS + ["rudder", "board", "main_hoist", "jib_hoist", "water"]:
+	for n: String in NetProtocol.STAND_FLOATS + ["rudder", "board", "main_hoist", "jib_hoist", "rif", "water"]:
 		d[n] = (angle_difference(toen[n], s[n]) if n == "yaw" else float(s[n]) - float(toen[n])) * ZACHT
+	if bool(toen["stormfok"]) != bool(s["stormfok"]) and phys.stormfok != bool(s["stormfok"]):
+		phys.zet_stormfok(s["stormfok"])
 	_tel_op(phys, d)
 	for k: int in _verleden:
 		if k >= t:
@@ -769,6 +771,8 @@ static func _tel_op(p: BoatPhysics, d: Dictionary) -> void:
 	p.board += d["board"]
 	p.main_hoist = clampf(p.main_hoist + float(d["main_hoist"]), 0.0, 1.0)
 	p.jib_hoist = clampf(p.jib_hoist + float(d["jib_hoist"]), 0.0, 1.0)
+	if absf(float(d["rif"])) > 0.001:
+		p.zet_rif(p.rif + float(d["rif"]))
 	p.hydro.water_in_boat_kg = maxf(0.0, p.hydro.water_in_boat_kg + float(d["water"]))
 
 
@@ -792,6 +796,8 @@ func _neem_over(p: BoatPhysics, s: Dictionary, opnieuw: bool) -> void:
 	p.board = s["board"]
 	p.main_hoist = s["main_hoist"]
 	p.jib_hoist = s["jib_hoist"]
+	p.zet_rif(s["rif"])
+	p.zet_stormfok(s["stormfok"])
 	p.hydro.water_in_boat_kg = s["water"]
 	_verleden.clear()
 
@@ -888,7 +894,7 @@ func _stuur_bediening() -> void:
 
 ## Stand van een andere boot op het moment dat we nu tonen, vloeiend tussen twee standen in. {} = nog niets.
 func kijk(id: int) -> Dictionary:
-	return _tussen(standen.get(id, []), NetProtocol.STAND_FLOATS + NetProtocol.STAND_KLEIN + ["kracht", "flap"])
+	return _tussen(standen.get(id, []), NetProtocol.STAND_FLOATS + NetProtocol.STAND_KLEIN + ["rif", "kracht", "flap"])
 
 
 func kijk_thor() -> Dictionary:
