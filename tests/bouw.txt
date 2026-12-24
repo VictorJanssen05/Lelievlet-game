@@ -16,6 +16,7 @@ test_golf_sporen 39
 test_fok_kant 5
 test_fok_bak_ruim 17
 test_golven_plas 1
+test_weerspiegeling 1
 test_eigengolf 1
 test_wrikken 5
 test_pad 30

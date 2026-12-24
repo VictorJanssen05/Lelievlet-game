@@ -31,14 +31,16 @@ static func beting() -> Vector3:
 	return BaldurData.plek(BETING.x, BETING.y, BETING.z)
 
 
-## De sleep achter de Baldur. Samen zeilen: de server rekent de vlet uit en de stuurman de Baldur, dus ze zien elkaar een tel later.
-## Met een stugge lijn gaat dat trillen; daar hangt een rekbare nylon lijn aan, en hooguit drie vletten.
+## De sleep achter de Baldur: een rekbare nylon lijn met een paar slagen om de beting. Bij een ruk slippen die slagen, zodat de
+## lijn hem niet achterover trekt en het achterdek droog blijft. Samen zeilen rekent de server de vlet uit en de stuurman de
+## Baldur, dus ze zien elkaar een tel later: met een stugge lijn gaat dat trillen, en er kunnen hooguit drie vletten aan.
 static func sleep(samen: bool) -> Sleep:
 	var s := Sleep.new()
 	s.beting = beting()
 	s.hek_x = BaldurData.plek(BaldurPhysics.KLEM.x, BaldurPhysics.KLEM.y, BaldurPhysics.KLEM.z).x - 0.45      # achterkant van de motor
+	s.ea = 2.0e4
+	s.slip = 900.0
 	if samen:
-		s.ea = 2.0e4
 		s.hoogstens = 3
 	return s
 

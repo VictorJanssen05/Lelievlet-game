@@ -444,6 +444,7 @@ func physics(dt: float) -> void:
 		_sleep_stap(dt)
 	elif driving:
 		_sleep_net(dt)
+	ship.sleept = not moored and not lijnen().is_empty()
 	if driving:
 		_stuur(dt)
 	elif moored or net != null:      # niemand aan boord: hij ligt vast, het schommelen doet BootDeining
