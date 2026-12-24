@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): d4f804e 2026-12-24 Reven per slag, stormfok, en 5 en 6 Bft die harder waaien (#111)
+# Van het vletspel (main): 9b2e87b 2026-12-24 WSA-lessen vertellen waardoor een manoeuvre misging (#110)
 assets/bos/takjes.png
 assets/bos/takjes.png.import
 assets/kaarten/harderhaven.jpg

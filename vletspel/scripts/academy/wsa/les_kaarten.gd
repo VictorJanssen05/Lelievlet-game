@@ -217,13 +217,15 @@ func _vragen_klaar() -> void:
 
 # ---------------------------------------------------------------- uitslag en diploma
 
-func uitslag(l: Dictionary, aantal: int, gehaald: bool, tips: Array) -> void:
+func uitslag(l: Dictionary, aantal: int, gehaald: bool, tips: Array, oorzaak := {}) -> void:
 	les = l
 	var ex: bool = l.get("examen", false)
 	_open("uitslag", ("Geslaagd!" if gehaald else "Bijna gehaald") if ex else ["", "Gelukt!", "Goed gedaan!", "Netjes gevaren!"][clampi(aantal, 1, 3)])
 	_aantal = aantal
 	_sterren_t = 0.0
-	if not tips.is_empty():
+	if not oorzaak.is_empty():      # één punt: wat er misging en hoe het beter kan
+		_tekst.text = "%s\n\nVolgende keer: %s" % [LesToets.tekst(oorzaak["wat"]), LesToets.tekst(oorzaak["beter"])]
+	elif not tips.is_empty():
 		_tekst.text = "Volgende keer nog beter:\n" + "\n".join(tips.map(func(t: String) -> String: return LesToets.tekst(t)))
 	else:
 		_tekst.text = "Alles ging goed. Klaar voor de volgende les?" if not ex else "Alles netjes achter elkaar gevaren."
