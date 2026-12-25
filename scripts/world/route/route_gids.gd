@@ -130,8 +130,8 @@ func bedien(net: NetClient) -> void:
 		boten.append(Vector2(_main.tender.rib.pos.x, _main.tender.rib.pos.z))
 	if _main.thor != null:
 		boten.append(Vector2(_main.thor.ship.pos.x, _main.thor.ship.pos.z))
-	if _main.baldur != null:
-		boten.append(Vector2(_main.baldur.ship.pos.x, _main.baldur.ship.pos.z))
+	for m: BaldurMode in _main.motorboten:
+		boten.append(Vector2(m.ship.pos.x, m.ship.pos.z))
 	var waarom := _route().schut(_ik(), _env.sim_time, boten)
 	if waarom != "":
 		_zeg.call(waarom)

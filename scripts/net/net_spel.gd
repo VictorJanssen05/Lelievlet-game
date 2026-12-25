@@ -178,8 +178,8 @@ func _waar(id: int) -> String:
 		return " (Thor)"
 	if int(net.avontuur_nu().get("stuurman", 0)) == id:
 		return " (Avontuur)"
-	if int(net.baldur_nu().get("stuurman", 0)) == id:
-		return " (Baldur)"
+	if net.motorboot_van(id) != "":
+		return " (%s)" % Bijboot.naam(net.motorboot_van(id))
 	var oef: Dictionary = net.spelers[id].get("oefen", {})
 	if not oef.is_empty():
 		return " (%s)" % PontonOefening.naam_van(oef["wat"]).to_lower()

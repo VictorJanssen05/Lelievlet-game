@@ -538,8 +538,8 @@ static func bladmat(ruis: Texture2D) -> ShaderMaterial:
 	return bm
 
 
-## De magnolia bij de ingang en de bomen op en om het terrein. grond = Callable(x, z) -> hoogte t.o.v. de tegels.
-static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Callable) -> void:
+## De magnolia bij de ingang en de heg. De andere bomen horen bij het bos (MaasgroepSite.terreinbomen).
+static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D) -> void:
 	var sch := StandardMaterial3D.new()
 	sch.albedo_texture = TerreinMaterialen.tex("schors_kleur.jpg")
 	sch.albedo_color = Color(1.5, 1.5, 1.42)
@@ -551,56 +551,5 @@ static func bomen(ouder: Node3D, wereld: Transform3D, ruis: Texture2D, grond: Ca
 	var bm := bladmat(ruis)
 	var mag := {"zaad": 4, "stammen": 5, "schuin": 0.62, "voet": 0.13, "niv_blad": true, "hoog": 3.4, "dik": 0.07, "niv": 3, "kids": [0, 5, 6, 6], "vanaf": 0.28, "spreid": 0.85, "kort": 0.50, "krom": 0.10, "licht": 0.22, "stap": 0.13, "blad": 4, "blad_m": 0.145, "blad_op": 0.35, "kleur": Vector3(1.0, 1.08, 0.72)}
 	var magnolia := boom(ouder, Vector3(-22.9, 0, 2.5), mag, wereld, sch, bm)
-	var kronen := [[(magnolia.knoop as Node3D).get_child(1), magnolia]]      # voor de lichtere versies op afstand
 	heg(ouder, Vector3(-47, 0, 17.45), Vector3(-1, 0, 17.45), 1.35, 0.6, wereld, bm, TerreinMaterialen.std(Color(0.17, 0.25, 0.10), 1.0))
-	var gr := {"zaad": 21, "stammen": 1, "schuin": 0.03, "voet": 0.0, "niv_blad": false, "hoog": 8.5, "dik": 0.24, "niv": 3, "kids": [0, 6, 7, 13], "vanaf": 0.22, "spreid": 1.0, "kort": 0.42, "krom": 0.07, "licht": 0.25, "stap": 0.4, "blad": 11, "blad_m": 0.25, "blad_op": 0.2, "kleur": Vector3(0.66, 0.74, 0.36)}
-	var soort := []
-	var eerste := [[Vector3(-37, 0, -13), 21, 7.5], [Vector3(-32, 0, -15.5), 22, 7.0], [Vector3(-54, 0, -20), 23, 9.5], [Vector3(-7, 0, 14.4), 24, 4.6],
-		[Vector3(MaasgroepSite.WELPENBOOM.x, 0, MaasgroepSite.WELPENBOOM.y), 25, 5.6]]
-	for q in eerste:
-		var o := gr.duplicate()
-		o.zaad = q[1]
-		o.hoog = q[2]
-		if q[2] < 6.0:
-			o.dik = 0.11
-			o.blad = 7
-		var p: Vector3 = q[0]
-		p.y = grond.call(p.x, p.z)
-		soort.append(boom(ouder, p, o, wereld, sch, bm))
-		kronen.append([(soort[-1].knoop as Node3D).get_child(1), soort[-1]])
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8
-	var plek := [[Vector3(-38.6, 0, 18.9), 3, 1.35], [Vector3(-8, 0, -13.2), 3, 0.75]]
-	for k in 18:
-		var z := -32.0 + k * 4.0
-		plek.append([Vector3(-53.0 - rng.randf() * (4.0 if absf(z - 8.0) > 5.0 else 0.5) - (7.0 if absf(z - 8.0) < 3.5 else 0.0), 0, z), rng.randi() % 3, rng.randf_range(0.8, 1.25)])
-	for q in plek:
-		var br: Dictionary = soort[q[1]]
-		var kn: Node3D = br.knoop.duplicate()
-		var p: Vector3 = q[0]
-		p.y = grond.call(p.x, p.z)
-		if p.y < -0.5:      # te dicht bij het water
-			kn.free()
-			continue
-		ouder.add_child(kn)
-		kn.position = p
-		kn.rotation.y = rng.randf() * TAU
-		kn.scale = Vector3.ONE * float(q[2])
-		var lv: MultiMeshInstance3D = kn.get_child(1)
-		lv.material_override = lv.material_override.duplicate()
-		lv.material_override.set_shader_parameter("kroon", wereld * (p + Vector3(0, float(br.hoog) * 0.75 * float(q[2]), 0)))
-		if p.x < -50.0:      # langs het pad: minder en grotere bladeren, geen schaduw over het hele terrein bij lage zon
-			lv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			(kn.get_child(0) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			lv.material_override.set_shader_parameter("door", 0.8)
-			lv.material_override.set_shader_parameter("tint", Vector3(0.55, 0.64, 0.32))
-			# Gebruik per soort één kleine buffer van de al geschudde bladeren.
-			# Zo hoeft Godot geen volledige MultiMesh van de GPU terug te lezen.
-			if not br.has("padblad"):
-				br["padblad"] = _instanties(lv.multimesh.mesh, br.bladeren, br.extra, int(br.n * 0.4))
-			lv.multimesh = br["padblad"]
-			lv.material_override.set_shader_parameter("groot", 1.5)
-		kronen.append([lv, br])
-	var bewaard := {}
-	for k in kronen:
-		blad_lod(k[0], k[1].bladeren, k[1].extra, bewaard)
+	blad_lod((magnolia.knoop as Node3D).get_child(1), magnolia.bladeren, magnolia.extra, {})

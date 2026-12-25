@@ -22,6 +22,7 @@ func build_details(site_in: MaasgroepSite, lake_in: LakeData) -> void:
 	root.transform = site.site_xform()
 	add_child(root)
 	_build_mooring()
+	_build_losse_palen()
 	_build_fenders()
 	_build_lilies()
 	_build_ducks()
@@ -50,6 +51,13 @@ func _pile(d: float, a: float) -> void:
 	_lijnen.append(_cyl(MaasgroepSite.PAAL_R + 0.01, 0.06, d, 1.72, a, _mat("pile_cap", Color(0.9, 0.9, 0.88), 0.7)))
 
 
+## De palen los in het water (MaasgroepSite.losse_palen): kaal donker hout zonder kap, zoals op Victors foto.
+func _build_losse_palen() -> void:
+	for p: Vector2 in site.losse_palen:
+		var l := site.to_local(p.x, p.y)
+		_lijnen.append(_cyl(MaasgroepSite.PAAL_R, 4.0, l.y, -0.35, l.x, _m_wood_dark()))
+
+
 ## Voor het scherm Mijn Vlet: de haven is daar verder leeg, dus geen touwen aan boten die er niet liggen.
 func zonder_lijnen() -> void:
 	for n in _lijnen:
@@ -61,7 +69,7 @@ func _build_mooring() -> void:
 	var hl := MaasgroepSite.VLET_HALF_LEN
 	for b: Dictionary in site.berths:
 		var kind: String = b["kind"]
-		if kind in ["wachtschip", "thor", "baldur"]:
+		if kind in ["wachtschip", "thor"] or kind in Bijboot.SOORTEN:
 			continue
 		var a := float(b["a"]); var d := float(b["d"])
 		var dir: Vector2 = MaasgroepSite._buiten(b)["dir"]

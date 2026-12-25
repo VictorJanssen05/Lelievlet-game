@@ -113,14 +113,15 @@ func _stil() -> void:
 		(a["sk"] as AISkipper).wijk_koers = NAN
 
 
-## De snelle motorboot die je vaart (RIB of Baldur), of null.
+## De snelle motorboot die je vaart (RIB, Baldur, Whaly of Animal), of null.
 func _motorboot() -> RibPhysics:
-	if main.baldur != null and main.baldur.driving:
-		return main.baldur.ship
+	for m: BaldurMode in main.motorboten:
+		if m.driving:
+			return m.ship
 	return main.tender.rib if main.tender != null and main.tender.driving else null
 
 
-## Jouw vaartuig: de vlet (zeil, of spierkracht met gestreken zeilen), de RIB of de Baldur. Leeg: te voet, of op een groter schip.
+## Jouw vaartuig: de vlet (zeil, of spierkracht met gestreken zeilen), de RIB of een motorboot. Leeg: te voet, of op een groter schip.
 func _speler() -> Dictionary:
 	var r := _motorboot()
 	if r != null:

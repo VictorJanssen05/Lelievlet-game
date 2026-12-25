@@ -52,7 +52,7 @@ func _spel(s: NetServer) -> Dictionary:
 	else:
 		uit["thor_weg"] = not s.wereld.thor_vast
 		uit["avontuur_weg"] = not s.wereld.avontuur_vast
-		uit["baldur_weg"] = not s.wereld.baldur_vast
+		uit["motorboten_weg"] = s.wereld.motorboten.filter(func(m: NetMotorboot) -> bool: return not m.vast).map(func(m: NetMotorboot) -> String: return m.soort)
 	return uit
 
 
@@ -64,8 +64,8 @@ func _speler(s: NetServer, id: int) -> Dictionary:
 		waar = "stuurt de Thor"
 	elif id == w.avontuur_man:
 		waar = "stuurt de Avontuur"
-	elif id == w.baldur_man:
-		waar = "vaart in de Baldur"
+	elif w.motorboot_van(id) != null:
+		waar = "vaart in de %s" % Bijboot.naam(w.motorboot_van(id).soort)
 	elif w.bemant_rib(id):
 		waar = "vaart in de RIB"
 	elif not (b["loper"] as Dictionary).is_empty():
@@ -215,9 +215,12 @@ func _met_spel(s: NetServer, wat: String, d: Dictionary) -> String:
 			s.wereld.laat_avontuur(s.wereld.avontuur_man)
 			s.wereld.avontuur_naar_huis()
 			s.wereld.zet_vast()
-		"baldur":
-			s.wereld.laat_baldur(s.wereld.baldur_man)
-			s.wereld.baldur_naar_huis()
+		"baldur", "whaly", "animal":
+			var m := s.wereld.motorboot(str(d["doe"]))
+			if m == null:
+				return "Die boot ligt hier niet."
+			m.laat()
+			m.naar_huis()
 			s.wereld.zet_vast()
 		_:
 			return "Dat kan niet."

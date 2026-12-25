@@ -422,8 +422,8 @@ func _bericht(id: int, b: PackedByteArray) -> void:
 			if spelers.has(id) and b.size() == 1 + NetProtocol.AVONTUUR_BYTES:
 				wereld.avontuur_van(id, NetProtocol.lees_avontuur(b, 1))
 		NetProtocol.BALDUR:
-			if spelers.has(id) and b.size() == 5 + NetProtocol.BALDUR_BYTES:
-				wereld.baldur_van(id, NetProtocol.lees_baldur(b, 5), b.decode_u32(1))
+			if spelers.has(id) and b.size() == 6 + NetProtocol.BALDUR_BYTES and b.decode_u8(5) < Bijboot.SOORTEN.size():
+				wereld.motorboot_stand(id, Bijboot.SOORTEN[b.decode_u8(5)], NetProtocol.lees_baldur(b, 6), b.decode_u32(1))
 		NetProtocol.OPDRACHT:
 			if spelers.has(id):
 				_opdracht(id, NetProtocol.lees(b))
@@ -575,11 +575,12 @@ func _opdracht(id: int, d: Dictionary) -> void:
 				for s: NetServer in _alle_servers():
 					s.wereld.vletten.keur_opnieuw()
 					s._keur_spelers()
-		"baldur":
+		"motorboot":
+			var welke := str(d.get("welke", ""))
 			if not bool(d.get("aan", false)):
-				wereld.laat_baldur(id)
-			elif not wereld.neem_baldur(id):
-				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Er vaart al iemand met de Baldur."}))
+				wereld.laat_motorboot(id)
+			elif not wereld.neem_motorboot(id, welke) and welke in Bijboot.SOORTEN:
+				_stuur(id, NetProtocol.pak(NetProtocol.MELDING, {"tekst": "Er vaart al iemand met de %s." % Bijboot.naam(welke)}))
 		"avontuur":
 			if not bool(d.get("aan", false)):
 				wereld.laat_avontuur(id)

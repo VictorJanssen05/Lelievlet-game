@@ -30,6 +30,7 @@ test_wachtschip 3
 test_avontuur_varen 20
 test_thor 16
 test_baldur 30
+test_bijboten 60
 test_sleep 33
 test_helling 86
 test_havens 5
@@ -52,6 +53,7 @@ test_wedstrijd 45
 test_mens 6
 test_bos 5
 test_oever 3
+test_landgroen 8
 test_klein_spul 5
 test_route 60
 test_beheer 35
@@ -62,5 +64,6 @@ test_schroefwater 2
 test_harderhaven 210
 test_leerlijn 23
 test_paal_lijn 75
+test_eilandpalen 60
 test_gijpen 40
 test_bootwissel 20
