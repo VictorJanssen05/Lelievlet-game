@@ -66,7 +66,7 @@
   - De uitkijktoren op de punt bij The Boathouse staat er. Je kunt er niet op.
   - Langs de paden staan prullenbakken en wegwijzers op hun echte plek (gemeentekaart), en bankjes. De plek van de bankjes is verzonnen, die staan niet op de kaart.
 - **Gewijzigde / nieuwe bestanden:** nieuw `tools/bomen/`, `assets/bos/modellen/`, `assets/bos/LICENTIES.md`, `onder_groei.gd`, `onder_groei_vormen.gd`, `walkant.gd`, `uitkijktoren.gd` en `meubels.gd` in `scripts/world/omgeving/`, `data/omgeving/wal.json` en `meubels.json`, `tests/test_landgroen.gd`; gewijzigd o.a. `bos.gd`, `bos_dichtbij.gd`, `foto_bomen.gd` en de shaders in `shaders/terrein/` en `shaders/omgeving/`. Weg: `takjes.gd` en `maak_takjes.py`.
-- **Getest:** TESTUITSLAG. Zwaarte op zes vaste plekken: op Hoog op vijf plekken 3 tot 22% minder driehoeken dan hiervoor, op het eilandje van dichtbij 12% meer; op Laag ongeveer gelijk of minder. **Nog niet** gemeten: de fps op een echte videokaart.
+- **Getest:** alle 66 tests uit `tests/bouw.txt` groen (waaronder `test_sail` 43/43 en de nieuwe `test_landgroen`), plus `test_opstarten` (langste stilstand 190 ms). Beelden overdag bekeken; golden hour alleen met een eerdere kleurstelling. Zwaarte op zes vaste plekken: op Hoog op vijf plekken 3 tot 22% minder driehoeken dan hiervoor, op het eilandje van dichtbij 12% meer; op Laag ongeveer gelijk of minder. **Nog niet** gemeten: de fps op een echte videokaart.
 - **Let op voor teamgenoten:** bomen maak je opnieuw met de drie stappen bovenin `tools/bomen/treegen.mjs` en `maak_modellen.gd`; bewerk `assets/bos` niet met de hand. Bankjes en bakken botsen niet met je poppetje.
 
 ### 2026-12-24 — Drie palen bij het eilandje voor Maasgroep 18 (Victor, met Claude)
