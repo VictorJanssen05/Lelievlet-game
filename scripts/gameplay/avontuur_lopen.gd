@@ -9,6 +9,7 @@ extends RefCounted
 const STAP := 0.55              # zo hoog stap je zonder springen
 const STAP_ZWEM := 0.75         # zwemmend kun je iets hoger op een plank of trap klimmen
 const LIJF := 0.2               # m: zo dicht kom je met je lijf bij een wand
+const RAND := 0.03              # m: zo dicht kom je er schuin langs lopend bij
 const WAND := 9.0               # hoogte die "muur" betekent
 const DEUR_R := 1.0             # m van het midden van de deur: E = open/dicht
 const WIEL_R := 0.65            # m van de stuurplek: Enter = stuurwiel pakken
@@ -183,7 +184,10 @@ func mag(p: Vector3, x: float, z: float, zwemt: bool) -> bool:
 	var d := Vector2(naar.x - van.x, naar.z - van.z)
 	var voor := d.normalized() * LIJF if d.length_squared() > 1e-10 else Vector2.ZERO
 	var op_dek := _binnen_reling(van.x, van.z)
-	for q: Vector2 in [Vector2(naar.x, naar.z), Vector2(naar.x, naar.z) + voor]:
+	# schuin langs een wand kijkt `voor` er bijna langs: blijf er ook dwars een klein stukje vanaf. Precies op de rand van de
+	# wand ben je anders door afronding opeens niet meer aan boord.
+	var dwars := Vector2(naar.x, naar.z) + Vector2(signf(d.x) if absf(d.x) > 1e-4 else 0.0, signf(d.y) if absf(d.y) > 1e-4 else 0.0) * RAND
+	for q: Vector2 in [Vector2(naar.x, naar.z), Vector2(naar.x, naar.z) + voor, dwars]:
 		var h := top(q.x, q.y)
 		if not is_nan(h) and h > van.y + stap:
 			return false
