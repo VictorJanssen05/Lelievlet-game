@@ -3,6 +3,7 @@ shader_type spatial;
 uniform sampler2D t_fijn : filter_linear, repeat_disable;      // 1201 punten, elke 2 m
 global uniform float waterpeil;      // m, het water waar je nu op vaart (WaterSystem); 0 op de plas
 global uniform float natuur_goud;      // 1 = golden hour (Daylight)
+uniform bool u_strook = false;                                   // strook langs de beschoeiing op eigen hoogte (Walkant)
 uniform bool u_vak = false;                                      // één vak van de vaarroute (RouteLader): alleen t_fijn, met deze hoek en maat
 uniform vec2 u_hoek = vec2(-1200.0);
 uniform float u_maat = 2400.0;
@@ -17,7 +18,7 @@ uniform sampler2DArray t_lagen : filter_linear_mipmap_anisotropic, repeat_enable
 uniform sampler2DArray t_lagen_n : filter_linear_mipmap, repeat_enable;
 
 // gras, bosgrond, planten, asfalt, klinkers, stoep, fietspad, pad, zand, erf, parkeren, ballast, sportveld, sloot, plein, vloer
-const vec3 KLEUR[16] = {vec3(0.115, 0.170, 0.040), vec3(0.085, 0.070, 0.036), vec3(0.080, 0.119, 0.028), vec3(0.090, 0.090, 0.095), vec3(0.190, 0.120, 0.095),
+const vec3 KLEUR[16] = {vec3(0.115, 0.170, 0.040), vec3(0.074, 0.080, 0.032), vec3(0.080, 0.115, 0.030), vec3(0.090, 0.090, 0.095), vec3(0.190, 0.120, 0.095),
 	vec3(0.300, 0.280, 0.250), vec3(0.230, 0.075, 0.055), vec3(0.300, 0.230, 0.140), vec3(0.560, 0.450, 0.290), vec3(0.121, 0.156, 0.044),
 	vec3(0.160, 0.115, 0.100), vec3(0.160, 0.140, 0.120), vec3(0.060, 0.170, 0.050), vec3(0.012, 0.020, 0.018), vec3(0.260, 0.245, 0.215), vec3(0.200, 0.180, 0.160)};
 const float LAAG[16] = {9.0, 6.0, 6.0, 3.0, 4.0, 5.0, 3.0, 8.0, 7.0, 9.0, 4.0, 8.0, 9.0, -1.0, 5.0, 5.0};
@@ -51,6 +52,9 @@ void vertex() {
 	if (u_dek > -50.0) {
 		VERTEX.y = u_dek;
 	}
+	if (u_strook) {
+		VERTEX.y = w.y;
+	}
 	v_wereld = vec3(w.x, VERTEX.y, w.z);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
@@ -73,6 +77,9 @@ void fragment() {
 	}
 	float e = binnen ? 2.0 : 10.0;
 	vec3 n = normalize(vec3(hoogte(p - vec2(e, 0)) - hoogte(p + vec2(e, 0)), 2.0 * e, hoogte(p - vec2(0, e)) - hoogte(p + vec2(0, e))));
+	if (u_strook) {
+		n = vec3(0.0, 1.0, 0.0);
+	}
 	vec3 c = vec3(0.10, 0.12, 0.06) * (0.7 + 0.6 * ruis(p * 0.02));
 	float ruw = 0.92;
 	if (binnen) {
@@ -90,6 +97,9 @@ void fragment() {
 					vec2 o = vec2(float(x), float(y)) - f;
 					stem[min(int(texelFetch(t_soort, clamp(i + ivec2(x, y), ivec2(0), ivec2(int(u_maat) * 2 - 1)), 0).r * 255.0 + 0.5), 15)] += exp(-dot(o, o) * 0.9);
 				}
+			}
+			if (u_strook) {
+				stem[13] = 0.0;      // de kaart begint hier al met water, maar de strook is land
 			}
 			int s = 0;
 			int s2 = 0;
@@ -118,24 +128,30 @@ void fragment() {
 				vec3 nm = textureGrad(t_lagen_n, vec3(uv, LAAG[s]), dx, dy).rgb * 2.0 - 1.0;
 				n = normalize(n + vec3(nm.x, 0.0, -nm.y) * 0.6 * dichtbij);
 			} else {
-				ruw = mix(ruw, 0.06, dichtbij);
+				ruw = mix(ruw, 0.2, dichtbij);      // een poeltje: donker water, geen witte spiegel
 			}
 			k *= 0.8 + 0.4 * ruis(p * 0.35);
+			if (s == 1 || s == 2) {
+				// klimop, mos en jong groen over het blad op de bosgrond
+				float groen = smoothstep(0.30, 0.62, 0.6 * ruis(p * 0.9) + 0.4 * ruis(p * 3.1 + 7.0));
+				k = mix(k, vec3(0.062, 0.118, 0.026) * (0.65 + 0.7 * ruis(p * 6.0)), groen * 0.8);
+			}
 			// een beetje van de echte kleurverschillen uit de lucht
 			k = mix(k, foto, 0.12);
 			if (s < 3 || s == 9) {
-				k *= mix(vec3(1.0), vec3(1.28, 0.92, 1.20), natuur_goud);
+				k *= mix(vec3(1.0), vec3(1.02, 1.04, 1.10), natuur_goud);
 			}
 			c = mix(c, k, dichtbij);
 		}
 	}
 	// natte rand langs het water
-	float nat = 1.0 - smoothstep(0.02, 0.42, v_wereld.y - waterpeil);
+	float nat = 1.0 - smoothstep(0.0, 0.2, v_wereld.y - waterpeil);
 	nat *= binnen ? 1.0 - smoothstep(-0.6, -0.2, waterpeil - v_wereld.y - 0.4) : 0.0;
+	nat *= u_strook ? 0.0 : 1.0;
 	c = mix(c, c * vec3(0.45, 0.42, 0.38), nat * 0.7);
 	ALBEDO = c;
-	ROUGHNESS = mix(ruw, 0.35, nat * 0.7);
-	SPECULAR = mix(0.06, 0.5, max(nat * 0.7, 1.0 - smoothstep(0.1, 0.5, ruw)));
+	ROUGHNESS = mix(ruw, 0.6, nat * 0.7);
+	SPECULAR = mix(0.06, 0.5, max(nat * 0.3, 0.25 * (1.0 - smoothstep(0.1, 0.5, ruw))));
 	if (u_dek > -50.0) {
 		n = vec3(0.0, 1.0, 0.0);
 	}

@@ -3,15 +3,15 @@ shader_type spatial;
 // INSTANCE_CUSTOM: x = soort, y = draaiing (0..1), z = hoe diep in het bos (onderkant donkerder)
 render_mode cull_disabled, world_vertex_coords, alpha_to_coverage;
 #include "res://shaders/terrein/bos_overgang.gdshaderinc"
+#include "res://shaders/terrein/bos_wind.gdshaderinc"
 
 // het kaartje staat altijd recht naar de camera: anisotroop filteren kost dan alleen tijd
 uniform sampler2DArray t_kleur : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2DArray t_vorm : source_color, repeat_disable, filter_linear_mipmap;
 uniform int u_hoeken = 8;
+uniform vec2 u_schaal = vec2(1.0);      // struiken van OnderGroei: maat van de foto, daar is de plek zelf de maat van het model
 uniform vec2 u_rand[64];        // per soort de 8 hoekpunten van het kaartje, strak om de boom (maten.json)
 global uniform float natuur_goud;      // 1 = golden hour (Daylight)
-uniform float u_amount = 0.0;
-uniform float u_sway_t = 0.0;
 
 varying flat vec3 v_lagen;      // eerste foto, tweede foto, menging
 varying flat vec3 v_r;
@@ -24,8 +24,8 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	v_voet = o;
 	UV = u_rand[int(INSTANCE_CUSTOM.x + 0.5) * 8 + VERTEX_ID];
-	float b = length(MODEL_MATRIX[0].xyz);
-	float h = length(MODEL_MATRIX[1].xyz);
+	float b = length(MODEL_MATRIX[0].xyz) * u_schaal.x;
+	float h = length(MODEL_MATRIX[1].xyz) * u_schaal.y;
 	vec2 q = vec2(UV.x - 0.5, 1.0 - UV.y);
 	vec3 oog = CAMERA_POSITION_WORLD - o;
 	vec2 plat = normalize(oog.xz + vec2(1e-4, 0.0));
@@ -43,11 +43,11 @@ void vertex() {
 	// recht evenredig met de hoogte: dan maakt het niet uit waar de hoekpunten van het kaartje liggen
 	v_donker = mix(1.0, 0.38, (1.0 - q.y) * mix(0.45, 1.0, INSTANCE_CUSTOM.z));
 
-	float zwaai = sin(u_sway_t * 1.3 + o.x * 0.13 + o.z * 0.09) * u_amount * h * q.y;
+	vec3 zwaai = bos_buig(o.xz, max(h * q.y, 0.0));
 	// Small irregular lean, projected from a fixed world direction.
 	vec2 lean = vec2(cos(INSTANCE_CUSTOM.y * TAU), sin(INSTANCE_CUSTOM.y * TAU));
 	float skew = dot(v_r.xz, lean) * h * 0.043 * q.y;
-	VERTEX = o + v_r * (q.x * b + zwaai + skew) + v_u * q.y * h;
+	VERTEX = o + v_r * (q.x * b + skew) + v_u * q.y * h + zwaai;
 	NORMAL = v_f;
 	// hier staat al een volledige boom: het (schermgrote) kaartje helemaal niet tekenen
 	if (distance(CAMERA_POSITION_WORLD, u_oog) < 0.5 && bos_ver(o) <= 0.0) {
@@ -80,7 +80,7 @@ void fragment() {
 	// kleinere foto's in de verte hebben minder dekking: bijvullen, anders worden kronen kaal
 	vec2 px = UV * vec2(textureSize(t_kleur, 0).xy);
 	float lod = max(0.0, 0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
-	ALPHA = clamp(k.a * (1.0 + lod * 0.28), 0.0, 1.0);
+	ALPHA = clamp(k.a * (1.0 + lod * 0.14), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
 	ALPHA_ANTIALIASING_EDGE = 0.3;
 	ALPHA_TEXTURE_COORDINATE = px;
@@ -88,12 +88,10 @@ void fragment() {
 	vec2 xy = vorm.rg * 2.0 - 1.0;
 	vec3 w = v_r * xy.x + v_u * xy.y + v_f * sqrt(max(0.05, 1.0 - dot(xy, xy)));
 	float ao = mix(0.42, 1.0, smoothstep(0.25, 1.0, vorm.b)) * v_donker;
-	float depth = smoothstep(0.1, 0.9, vorm.b);
-	vec3 leaf = mix(vec3(0.79,0.88,0.96),vec3(1.09,1.04,0.88),depth);
-	float gem = dot(COLOR.rgb, vec3(0.3333));      // de felste gele en bruine bomen rustiger, zie ook BosDichtbij
-	vec3 c = k.rgb * mix(COLOR.rgb, gem * vec3(1.0, 1.03, 0.85), 0.55) * ao * 0.98 * mix(vec3(0.82, 0.80, 0.86), vec3(1.02, 0.88, 0.76), natuur_goud) * mix(vec3(1.0),leaf,crown);
-	ALBEDO = c * mix(vec3(1.09, 1.05, 0.95), vec3(0.77, 0.86, 0.94), UV.y);
-	BACKLIGHT = c * vec3(0.87, 1.0, 0.52) * 0.38;
+	vec3 c = k.rgb * COLOR.rgb * mix(0.62, 1.05, ao) * mix(vec3(1.0), vec3(1.16, 0.98, 0.78), natuur_goud);
+	c = blad_kleur(c);
+	ALBEDO = c;
+	BACKLIGHT = c * vec3(0.72, 1.0, 0.45) * mix(0.4, 1.0, ao) * 0.8;
 	AO = ao;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.1;

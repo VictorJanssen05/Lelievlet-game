@@ -267,6 +267,15 @@ func _build_vegetation(shore_only := false) -> void:
 		var groen := OeverGroen.new()
 		groen.setup(lake, site, kaal, OmgevingData.soort_beeld)
 		add_child(groen)
+		var meubels := Meubels.new()
+		meubels.bouw(lake, site)
+		add_child(meubels)
+		if lake.kaart == Kaart.PLAS:
+			Uitkijktoren.bouw(self)
+		for wat in [OnderGroei.Wat.KRUIDEN, OnderGroei.Wat.GAZON]:
+			var onder := OnderGroei.new()
+			onder.setup(wat, lake, site, kaal, OmgevingData.soort_beeld)
+			add_child(onder)
 		env.reset_rng(1749660578)      # en hier die van het oude riet hieronder
 		return
 
@@ -890,6 +899,7 @@ func meld_ai(d: BootDeining) -> void:
 const AI_STAP := 1.0 / 30.0      # s, zo vaak rekent een AI-boot; ertussen schuift hij door op zijn snelheid
 const AI_DICHTBIJ := 120.0       # m, verder weg beweegt het tuig minder vaak
 var _frame := 0
+var _wind_fase := 0.0
 
 
 func update_world(sim_t: float, dt: float) -> void:
@@ -898,6 +908,10 @@ func update_world(sim_t: float, dt: float) -> void:
 	var sway_t := sim_t * (0.5 + env.wind_speed / 8.0)
 	for sm in sway_mats:
 		sm.set_shader_parameter("u_sway_t", sway_t)
+	# bomen en struiken: richting, kracht en tempo van de echte wind (shaders/terrein/bos_wind.gdshaderinc)
+	var wr := env.wind_vec().normalized()
+	_wind_fase = fmod(_wind_fase + dt * (0.7 + env.wind_speed / 9.0), 6283.1853)
+	RenderingServer.global_shader_parameter_set("natuur_wind", Vector4(wr.x, wr.y, clampf(env.wind_speed / 8.0, 0.12, 1.7), _wind_fase))
 
 	var wv := env.wind_vec()
 

@@ -106,6 +106,8 @@ var rib_klaar := false        # ligt de RIB al in het water als je begint?
 var rib_ruimte := 5.0         # m: ligt er een boot dichterbij dan dit, dan is de plek van de RIB bezet
 var rib_plek := "in het haventje naast het hoofdgebouw"      # zo heet zijn ligplaats in de tips
 var loods_open := false       # schuifdeuren van de botenloods
+## Bomen op en om het terrein: [plek (x, z), soort (Bos.SOORTEN), hoogte in m]
+var terreinbomen := _bomenlijst()
 var losse_palen: Array[Vector2] = []      # palen los in het water, niet bij een box (wereld-xz)
 var heeft_loods := true       # botenloods, groene loods en botenhelling; de andere kaarten hebben die niet
 
@@ -234,6 +236,18 @@ func to_local(x: float, z: float) -> Vector2:   # -> Vector2(a, d)
 func yaw_of(dir: Vector2) -> float:
 	var w := v * dir.x + u * dir.y
 	return -atan2(w.y, w.x)
+
+
+static func _bomenlijst() -> Array:
+	var uit := [[Vector2(-37, -13), "berk", 8.5], [Vector2(-32, -15.5), "els", 8.0], [Vector2(-54, -20), "linde", 11.0], [Vector2(-7, 14.4), "berk", 5.5],
+		[WELPENBOOM, "els", 6.4], [Vector2(-38.6, 18.9), "berk", 7.0], [Vector2(-8, -13.2), "els", 6.0]]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	for k in 18:      # langs het pad achter het terrein, met een opening bij de ingang
+		var z := -32.0 + k * 4.0
+		uit.append([Vector2(-53.0 - rng.randf() * (4.0 if absf(z - 8.0) > 5.0 else 0.5) - (7.0 if absf(z - 8.0) < 3.5 else 0.0), z),
+			["linde", "els", "eik", "berk"][rng.randi() % 4], rng.randf_range(8.0, 12.5)])
+	return uit
 
 
 ## Transform van het terrein: lokaal X = d (water op), Y = omhoog, Z = a (langs de kade).

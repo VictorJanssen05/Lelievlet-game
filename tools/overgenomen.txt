@@ -1,7 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 7f86117 2026-12-24 Drie palen bij het eilandje voor Maasgroep 18 (#119)
-assets/bos/takjes.png
-assets/bos/takjes.png.import
+# Van het vletspel (main): 7f42a5a 2026-12-25 Nieuwe bomen en planten, beschoeiing als rand, uitkijktoren en bankjes (#122)
 assets/kaarten/harderhaven.jpg
 assets/kaarten/harderhaven.jpg.import
 assets/kaarten/plas.jpg
@@ -512,6 +510,8 @@ scripts/world/maasgroep_site.gd
 scripts/world/maasgroep_site.gd.uid
 scripts/world/omgeving/iconen.gd
 scripts/world/omgeving/iconen.gd.uid
+scripts/world/omgeving/meubels.gd
+scripts/world/omgeving/meubels.gd.uid
 scripts/world/omgeving/molen.gd
 scripts/world/omgeving/molen.gd.uid
 scripts/world/omgeving/oever_groen.gd
@@ -522,8 +522,16 @@ scripts/world/omgeving/omgeving.gd
 scripts/world/omgeving/omgeving.gd.uid
 scripts/world/omgeving/omgeving_data.gd
 scripts/world/omgeving/omgeving_data.gd.uid
+scripts/world/omgeving/onder_groei.gd
+scripts/world/omgeving/onder_groei.gd.uid
+scripts/world/omgeving/onder_groei_vormen.gd
+scripts/world/omgeving/onder_groei_vormen.gd.uid
 scripts/world/omgeving/sier.gd
 scripts/world/omgeving/sier.gd.uid
+scripts/world/omgeving/uitkijktoren.gd
+scripts/world/omgeving/uitkijktoren.gd.uid
+scripts/world/omgeving/walkant.gd
+scripts/world/omgeving/walkant.gd.uid
 scripts/world/route/route_lader.gd
 scripts/world/route/route_lader.gd.uid
 scripts/world/route/route_sluizen.gd
@@ -554,8 +562,6 @@ scripts/world/terrein/grond_mesh.gd
 scripts/world/terrein/grond_mesh.gd.uid
 scripts/world/terrein/hoofdgebouw.gd
 scripts/world/terrein/hoofdgebouw.gd.uid
-scripts/world/terrein/takjes.gd
-scripts/world/terrein/takjes.gd.uid
 scripts/world/terrein/terrein.gd
 scripts/world/terrein/terrein.gd.uid
 scripts/world/terrein/terrein_bouwer.gd
@@ -588,6 +594,8 @@ shaders/lijn.gdshader
 shaders/lijn.gdshader.uid
 shaders/omgeving/balk.gdshader
 shaders/omgeving/balk.gdshader.uid
+shaders/omgeving/gazon.gdshader
+shaders/omgeving/gazon.gdshader.uid
 shaders/omgeving/gevel.gdshader
 shaders/omgeving/gevel.gdshader.uid
 shaders/omgeving/grond.gdshader
@@ -596,6 +604,8 @@ shaders/omgeving/icoon.gdshader
 shaders/omgeving/icoon.gdshader.uid
 shaders/omgeving/oever.gdshader
 shaders/omgeving/oever.gdshader.uid
+shaders/omgeving/onder_groei.gdshader
+shaders/omgeving/onder_groei.gdshader.uid
 shaders/omgeving/raam.gdshader
 shaders/omgeving/raam.gdshader.uid
 shaders/omgeving/riet.gdshader
@@ -644,6 +654,8 @@ shaders/terrein/boomkaart.gdshader
 shaders/terrein/boomkaart.gdshader.uid
 shaders/terrein/bos_overgang.gdshaderinc
 shaders/terrein/bos_overgang.gdshaderinc.uid
+shaders/terrein/bos_wind.gdshaderinc
+shaders/terrein/bos_wind.gdshaderinc.uid
 shaders/terrein/bosblad.gdshader
 shaders/terrein/bosblad.gdshader.uid
 shaders/terrein/bosstam.gdshader
