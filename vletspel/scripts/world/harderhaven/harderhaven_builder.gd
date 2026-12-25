@@ -4,6 +4,7 @@ extends MaasgroepBuilder
 ## betonning, hoogspanning, woonboten en schepen. De gebouwen zelf komen met hun echte vorm uit de 3DBAG (Omgeving).
 
 var betonning: Betonning
+var pontons: PontonBeeld
 var _w: Node3D      # wereldassen: alles wat in spelcoördinaten staat
 
 
@@ -24,6 +25,9 @@ func build(site_in: MaasgroepSite, lake_in: LakeData, boat_builder: BoatBuilder)
 	_oever()
 	await Laadscherm.adem()
 	_schepen()
+	pontons = PontonBeeld.new()
+	pontons.bouw(site.havens.pontons, tm)
+	add_child(pontons)
 	await Laadscherm.adem()
 	_build_flags()
 	await _build_boats(boat_builder)
@@ -55,12 +59,13 @@ func _grond(p: Vector2) -> float:
 
 
 ## De steigers naar foto's van de zeilschool: verweerd grijze planken dwars op de looprichting, een zware balk langs de rand en
-## donkere palen die ruim boven het dek uitsteken.
+## een paar dikke palen die ruim boven het dek uitsteken (HarderhavenSite.STEIGER_PALEN).
 func _build_jetties() -> void:
 	var dek := _mat("dek_grijs", Color(0.66, 0.62, 0.57), 0.92, _stripe_tex(8, true, 0.09, 0.22), 0.9) as StandardMaterial3D
 	dek.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var rand := _mat("rand_grijs", Color(0.47, 0.44, 0.40), 0.95, _stripe_tex(4, false, 0.04, 0.3), 0.7)
 	var paal := _mat("paal_grijs", Color(0.25, 0.22, 0.19), 0.95, _stripe_tex(8, true, 0.06, 0.35), 0.8)
+	var schot := _mat("schot_grijs", Color(0.36, 0.32, 0.27), 0.95, _stripe_tex(8, true, 0.09, 0.35), 0.9)
 	var tb := TerreinBouwer.new()
 	var top := MaasgroepSite.JETTY_H
 	for j: Array in site.jetties:
@@ -73,16 +78,18 @@ func _build_jetties() -> void:
 		var mid := (p + q) * 0.5
 		var plank := _box(Vector3(lang, 0.08, breed), mid.x, top - 0.04, mid.y, dek)
 		plank.rotation.y = -x.angle()
-		var n := maxi(1, roundi(lang / 3.0))
 		for s: float in [-1.0, 1.0]:
 			var r := mid + z * s * (breed * 0.5 - 0.07)
 			tb.balk_as(Vector3(r.x, top - 0.23, r.y), Vector3(x.x, 0.0, x.y) * lang * 0.5, Vector3.UP * 0.15, Vector3(z.x, 0.0, z.y) * 0.07, rand)
-			for k in n + 1:
-				var c := p.lerp(q, float(k) / n) + z * s * (breed * 0.5 + 0.06)
-				if site.op_dek(Vector2(c.y, c.x), 0.05):
-					continue      # geen paal midden op het dek waar twee steigers samenkomen
-				var hoog := k % 2 == 0      # om en om een meerpaal
-				tb.buis(Vector3(c.x, -2.3, c.y), Vector3(c.x, top + (0.95 if hoog else -0.1), c.y), 0.14 if hoog else 0.1, 0.13 if hoog else 0.1, paal, 10)
+			r = mid + z * s * (breed * 0.5 - 0.11)      # beschot tot in het water
+			tb.balk_as(Vector3(r.x, top - 0.78, r.y), Vector3(x.x, 0.0, x.y) * (lang * 0.5 - 0.02), Vector3.UP * 0.42, Vector3(z.x, 0.0, z.y) * 0.03, schot)
+		for s: float in [-1.0, 1.0]:      # en aan de koppen
+			var k := mid + x * s * (lang * 0.5 - 0.05)
+			tb.balk_as(Vector3(k.x, top - 0.68, k.y), Vector3(z.x, 0.0, z.y) * (breed * 0.5 - 0.09), Vector3.UP * 0.52, Vector3(x.x, 0.0, x.y) * 0.03, schot)
+	for q: Array in HarderhavenSite.STEIGER_PALEN:
+		tb.buis(Vector3(q[1], -2.3, q[0]), Vector3(q[1], top + 1.0, q[0]), 0.15, 0.14, paal, 12)
+	var vs := HarderhavenSite.VLAGGENSTOK
+	tb.buis(Vector3(vs.y, -1.0, vs.x), Vector3(vs.y, top + 4.6, vs.x), 0.045, 0.035, _m_white(), 10)
 	tb.klaar(root)
 
 
@@ -287,6 +294,7 @@ func _build_flags() -> void:
 func update(sim_t: float, wind_vec: Vector2) -> void:
 	details.update(sim_t)
 	betonning.werk_bij(sim_t)
+	pontons.werk_bij(sim_t, wind_vec)
 	Harderwijk.werk_bij()
 	for f: Dictionary in flags:
 		(f["pivot"] as Node3D).global_rotation.y = -atan2(wind_vec.y, wind_vec.x)

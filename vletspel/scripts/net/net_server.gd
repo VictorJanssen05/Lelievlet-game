@@ -24,7 +24,7 @@ const ZEILER := "Zeiler"          # zo heet je zolang je bijnaam niet mag
 
 var wereld: NetWereld
 var inst := {"naam": "Spel", "poort": NetProtocol.POORT, "max": NetProtocol.MAX_SPELERS, "wind": 2, "wind_van": deg_to_rad(225.0),
-	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false, "race": {}, "kaart": Kaart.PLAS}
+	"sleutel": "", "stop_zonder_beheerder": false, "vindbaar": true, "los": false, "soort": "vrij", "kamers": 0, "stop_als_leeg": false, "race": {}, "kaart": Kaart.PLAS, "vast": false}
 var poort := 0
 var spelers := {}               # id -> {naam, look, plek}
 var _bekend := {}               # id -> {sinds, aantal, venster, beheerder}
@@ -41,6 +41,7 @@ var _beheerder_gezien := false
 var race: NetRace = null        # alleen bij soort "race"
 var kamers := {}                # poort -> NetServer: eigen spellen van spelers
 var _gemaakt := {}              # ip -> tijd (ms) van het laatste nieuwe spel
+var _oefen_nr := 0              # volgorde bij de oefenpontons
 var _eerste := true             # nog niemand binnen geweest
 var _leeg_sinds := -1           # ms sinds wanneer er niemand in zit; -1 = er zit iemand in
 var leeg_stop_ms := LEEG_STOP   # een proef zet dit korter
@@ -182,10 +183,10 @@ func _wie_ben_ik() -> Dictionary:
 	var k := []
 	for p: int in kamers:
 		var s: NetServer = kamers[p]
-		k.append({"poort": p, "naam": s.inst["naam"], "soort": s.inst["soort"], "kaart": s.inst["kaart"], "spelers": s.spelers.size(), "max": s.inst["max"]})
+		k.append({"poort": p, "naam": s.inst["naam"], "soort": s.inst["soort"], "kaart": s.inst["kaart"], "spelers": s.spelers.size(), "max": s.inst["max"], "vast": s.inst["vast"]})
 	return {"lelievlet": NetProtocol.VERSIE, "id": _id, "naam": inst["naam"], "poort": poort, "soort": inst["soort"], "kaart": inst["kaart"],
 		"spelers": spelers.size(), "max": inst["max"], "versie": NetProtocol.spelversie(), "kamers": k,
-		"kan_maken": int(inst["kamers"]) > kamers.size()}
+		"kan_maken": int(inst["kamers"]) > kamers.size(), "vast": inst["vast"]}
 
 
 ## Een speler opent een eigen spel. Antwoord: {"lelievlet", "gemaakt": poort} of {"lelievlet", "fout": reden}.
@@ -225,6 +226,15 @@ func _maak_kamer(ip: String, json: String) -> Dictionary:
 	uit["gemaakt"] = k.poort
 	uit["sleutel"] = k.inst["sleutel"]
 	return uit
+
+
+## Voor elk vaargebied dat het hoofdspel niet heeft een spel dat altijd open is. In het menu kies je dan tussen de Kralingse
+## Plas en de Scouting Zeilschool, elk met een eigen server (LobbyUi).
+func open_kaarten() -> void:
+	inst["vast"] = true
+	for k: String in Kaart.LIJST:
+		if k != inst["kaart"]:
+			open_kamer({"naam": NetProtocol.nette_naam(Kaart.LIJST[k]["server"]), "kaart": k, "wind": inst["wind"], "wind_van": inst["wind_van"], "stop_als_leeg": false, "vast": true})
 
 
 ## Een spel erbij, op de eerste vrije poort. Null = alles bezet of het lukt niet. Standaard stopt het als het leeg is.
@@ -549,6 +559,8 @@ func _opdracht(id: int, d: Dictionary) -> void:
 					_zeg(id, Vloot.VAN_ANDER if van_ander else "Die boot is net door een ander genomen.")
 		"pas":
 			wereld.vletten.wijzig(id, d.get("pas"), wereld.boten[id]["droog"] and int(wereld.haven.van[id]) in [int(wereld.vletten.van.get(id, {}).get("plek", -1))])
+		"oefen":
+			_oefen(id, d)
 		"stootwillen":
 			wereld.vletten.stootwillen(id, d.get("uit") == true)
 		"meld_naam":
@@ -595,6 +607,20 @@ func _opdracht(id: int, d: Dictionary) -> void:
 			var van: Variant = d.get("van", 0.0)
 			if bool(_bekend[id]["beheerder"]) and (van is float or van is int) and is_finite(float(van)) and d.get("stand") is int:
 				zet_wind(int(d["stand"]), float(van))
+
+
+## Een speler oefent bij een ponton, begint daar aan een nieuwe ronde (dan sluit hij achteraan) of stopt ermee. De server houdt
+## alleen de volgorde bij; opdrachten, hulp en tips rekent iedere speler zelf uit (PontonOefening).
+func _oefen(id: int, d: Dictionary) -> void:
+	var was: Dictionary = spelers[id].get("oefen", {})
+	var nu := {}
+	if race == null and wereld.havens.pontons != null and d.get("p") is int and d["p"] >= 0 and d["p"] < Pontons.LIJST.size() and PontonOefening.bestaat(d.get("wat")):
+		_oefen_nr += 1
+		nu = {"p": d["p"], "wat": d["wat"], "nr": _oefen_nr}
+	if was.is_empty() and nu.is_empty():
+		return
+	spelers[id]["oefen"] = nu
+	_allen(NetProtocol.pak(NetProtocol.SPELERS, {"spelers": spelers}))
 
 
 ## Een speler vindt een bootnaam niet kunnen: de beheerder hoort het, en het komt in een lijstje op de server.

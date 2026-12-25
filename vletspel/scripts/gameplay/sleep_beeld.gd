@@ -9,6 +9,7 @@ const ZIJDEN := 8
 const POOT := 0.9                 # m: zo ver achter de spiegel komen de twee poten samen
 const GEWICHT := 1.8              # N per meter lijn
 
+var _zinkt := false         # ankerlijn: gaat onder water in plaats van te drijven
 var _peil := 0.0            # waterstand onder de lijn (LakeData.peil)
 var _mesh := ArrayMesh.new()
 var _st := SurfaceTool.new()
@@ -86,6 +87,7 @@ func teken(lijnen: Array, env: EnvState, peil := 0.0) -> void:
 		return
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for l: Dictionary in lijnen:
+		_zinkt = bool(l.get("anker", false))
 		var van: Transform3D = l["van"]
 		var b: Vector3 = (l["naar"] as Transform3D) * Sleep.BOEG
 		var a: Vector3 = van * (l.get("beting", Sleep.BETING) if bool(l["thor"]) else Sleep.HEK)
@@ -110,7 +112,8 @@ func _touw(a: Vector3, b: Vector3, zak: float, env: EnvState) -> void:
 	for i in n + 1:
 		var t := float(i) / n
 		var p := a.lerp(b, t) - Vector3(0, 4.0 * zak * t * (1.0 - t), 0)
-		p.y = maxf(p.y, _peil + env.water_height(p.x, p.z, env.sim_time) + STRAAL)   # polypropyleen drijft
+		if not _zinkt:
+			p.y = maxf(p.y, _peil + env.water_height(p.x, p.z, env.sim_time) + STRAAL)   # polypropyleen drijft
 		pts.append(p)
 	_buis(pts)
 

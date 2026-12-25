@@ -14,7 +14,8 @@ const WEG_NA := 3500   # ms zonder antwoord
 const INTERNET_LIJST := "https://raw.githubusercontent.com/VictorJanssen05/Lelievlet-game/main/internet-servers.json"
 const LIJST_BEWAARD := "user://internet-servers.json"   # laatste lijst, voor als GitHub even niet bereikbaar is
 
-var spellen := {}      # id -> {naam, adres, poort, spelers, max, versie, gezien, soort, kamer, kan_maken}
+var spellen := {}      # id -> {naam, adres, poort, spelers, max, versie, gezien, soort, kaart, kamer, kan_maken, vast}
+                       # vast = het spel van een vaargebied dat op de server altijd open is
                        # een eigen spel binnen een server heeft als id "server-id:poort"
 var internet: Array[String] = []   # adressen (naam of IP) van servers op internet
 var _ip := {}          # adres -> IP ("" = nog niet opgezocht)
@@ -97,7 +98,7 @@ func _process(_dt: float) -> void:
 		var versie := str(d.get("versie", "")).left(20)
 		var s := {"naam": NetProtocol.nette_naam(d.get("naam", "")), "adres": adres, "poort": int(d.get("poort", NetProtocol.POORT)),
 			"spelers": int(d.get("spelers", 0)), "max": int(d.get("max", 0)), "versie": versie, "gezien": nu,
-			"soort": _soort(d.get("soort")), "kaart": Kaart.geldig(d.get("kaart")), "kamer": false, "kan_maken": bool(d.get("kan_maken", false))}
+			"soort": _soort(d.get("soort")), "kaart": Kaart.geldig(d.get("kaart")), "kamer": false, "kan_maken": bool(d.get("kan_maken", false)), "vast": bool(d.get("vast", false))}
 		anders = anders or _anders(oud, s)
 		spellen[id] = s
 		var kamers: Variant = d.get("kamers", [])
@@ -109,7 +110,7 @@ func _process(_dt: float) -> void:
 				var ko: Dictionary = spellen.get(kid, {})
 				var ks := {"naam": NetProtocol.nette_naam(k.get("naam", "")), "adres": adres, "poort": int(k.get("poort", 0)),
 					"spelers": int(k.get("spelers", 0)), "max": int(k.get("max", 0)), "versie": versie, "gezien": nu,
-					"soort": _soort(k.get("soort")), "kaart": Kaart.geldig(k.get("kaart")), "kamer": true, "kan_maken": false}
+					"soort": _soort(k.get("soort")), "kaart": Kaart.geldig(k.get("kaart")), "kamer": true, "kan_maken": false, "vast": bool(k.get("vast", false))}
 				anders = anders or _anders(ko, ks)
 				spellen[kid] = ks
 	for id: String in spellen.keys():

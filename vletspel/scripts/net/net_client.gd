@@ -832,7 +832,7 @@ func voor_stap(bediening: Dictionary, env: EnvState, lake: LakeData, phys: BoatP
 		lake.route.zet_schutten(_sluizen)
 		_sluizen = null
 	if phys.havens != null:
-		phys.havens.klok = env.sim_time
+		phys.havens.zet_klok(env)
 	_golven_op(phys, thor, rib)
 	var b := NetProtocol.pak_invoer(bediening)
 	_bediening[tik] = b

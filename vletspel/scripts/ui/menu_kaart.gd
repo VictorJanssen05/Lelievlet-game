@@ -8,6 +8,8 @@ const BALK := 44.0
 
 var kaart := Kaart.PLAS
 var lees: Callable
+var titel := ""        # leeg: de naam van het gebied
+var onder := ""        # leeg: de plaats
 var _beeld: Texture2D
 
 
@@ -52,13 +54,19 @@ func _draw() -> void:
 		var s := maxf(size.x / b.x, size.y / b.y)
 		var uit := size / s
 		draw_texture_rect_region(_beeld, vak, Rect2((b - uit) * 0.5, uit))
-	var gekozen: bool = lees.call() == kaart
+	if disabled:
+		draw_rect(vak, Color(MenuStijl.ACHTER, 0.55))
+	var gekozen: bool = lees.is_valid() and lees.call() == kaart
 	var balk := Rect2(0, size.y - BALK, size.x, BALK)
 	draw_rect(balk, Color(MenuStijl.ZEILEN, 0.92) if gekozen else Color(0, 0, 0, 0.62))
 	var k: Dictionary = Kaart.LIJST[kaart]
 	var breed := size.x - (52.0 if gekozen else 20.0)
-	draw_string(MenuStijl.letter(true), Vector2(10, balk.position.y + 21), k["naam"], HORIZONTAL_ALIGNMENT_LEFT, breed, 18, MenuStijl.WIT)
-	draw_string(MenuStijl.letter(), Vector2(10, balk.position.y + 38), k["plaats"], HORIZONTAL_ALIGNMENT_LEFT, breed, 14, MenuStijl.WIT)
+	var naam: String = titel if titel != "" else k["naam"]
+	var maat := 18
+	while maat > 12 and MenuStijl.letter(true).get_string_size(naam, HORIZONTAL_ALIGNMENT_LEFT, -1, maat).x > breed:      # een lange naam past erin
+		maat -= 1
+	draw_string(MenuStijl.letter(true), Vector2(10, balk.position.y + 21), naam, HORIZONTAL_ALIGNMENT_LEFT, breed, maat, MenuStijl.WIT)
+	draw_string(MenuStijl.letter(), Vector2(10, balk.position.y + 38), onder if onder != "" else k["plaats"], HORIZONTAL_ALIGNMENT_LEFT, breed, 14, MenuStijl.WIT)
 	if gekozen:
 		var p := Vector2(size.x - 26, balk.position.y + BALK * 0.5)
 		draw_circle(p, 13.0, MenuStijl.WIT)

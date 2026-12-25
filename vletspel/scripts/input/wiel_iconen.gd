@@ -55,6 +55,9 @@ static func _vorm(v: CanvasItem, id: String) -> void:
 			else:
 				_lijn(v, [Vector2(0.38, 0.05), Vector2(0.52, 0.32)], ROOD)
 				_pijl(v, Vector2(0.45, -0.55), Vector2(-0.6, -0.55), ROOD)
+		"oefenen":      # boot bij een ponton
+			_vlak(v, ROMP, 0.75, Vector2(0.0, -0.3))
+			_vlak(v, [Vector2(-0.95, 0.4), Vector2(0.95, 0.4), Vector2(0.95, 0.75), Vector2(-0.95, 0.75)], 1.0, Vector2.ZERO, GEEL)
 		"voorlijn_vast", "voorlijn_los": _landvast(v, [[Vector2(0.75, 0.05), Vector2(0.95, 0.8)]], id)
 		"achterlijn_vast", "achterlijn_los": _landvast(v, [[Vector2(-0.7, 0.05), Vector2(-0.95, 0.8)]], id)
 		"voorspring_vast", "voorspring_los": _landvast(v, [[Vector2(0.45, 0.1), Vector2(-0.35, 0.8)]], id)

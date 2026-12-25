@@ -38,6 +38,7 @@ const ACTIES := {
 	"hozen": ["zeilen", "Water hozen", KEY_L, [], true],
 	"losgooien": ["zeilen", "Losgooien of vastmaken", KEY_9, [], true],
 	"stootwillen": ["zeilen", "Stootwillen buiten of binnen", KEY_COMMA, [], true],
+	"oefenen": ["zeilen", "Oefening kiezen bij een ponton", KEY_SPACE, [], true],
 
 	"uitzit_auto": ["trim", "Vanzelf uitzitten aan of uit", KEY_U, [], true],
 	"uitzit_bb": ["trim", "Uitzitten naar bakboord", KEY_N, [], false],

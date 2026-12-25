@@ -180,6 +180,9 @@ func _waar(id: int) -> String:
 		return " (Avontuur)"
 	if net.motorboot_van(id) != "":
 		return " (%s)" % Bijboot.naam(net.motorboot_van(id))
+	var oef: Dictionary = net.spelers[id].get("oefen", {})
+	if not oef.is_empty():
+		return " (%s)" % PontonOefening.naam_van(oef["wat"]).to_lower()
 	return " (RIB)" if net.in_rib(id) else (" (te voet)" if net.loper_standen.has(id) else "")
 
 

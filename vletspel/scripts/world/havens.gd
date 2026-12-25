@@ -26,6 +26,7 @@ var groot: Array = []         # woonboten en schepen van een andere kaart, zelfd
 var woonboot := {}           # {"p", "yaw", "lengte", "breed"}
 var klok := 0.0              # s, speltijd: daar draaien de sluisdeuren op (Vaarroute)
 var route: Vaarroute = null
+var pontons: Pontons = null    # oefenpontons (Harderhaven); draaien met de wind mee
 var _botsing := {}           # Vector2i -> Array van capsules
 var _dek := {}               # Vector2i -> Array van steigers
 
@@ -141,11 +142,22 @@ static func _in_vakken(vakken: Dictionary, c: Dictionary, extra: float) -> void:
 			vakken[k].append(c)
 
 
+## Vóór elke rekenstap: de sluisdeuren volgen de klok, de pontons de wind.
+func zet_klok(env: EnvState) -> void:
+	klok = env.sim_time
+	if pontons != null:
+		pontons.zet_wind(env.wind_base_from)
+
+
 ## Steigers en afgemeerde boten binnen BEREIK van (x, z) (en soms iets verder). Niet aanpassen: dit is de lijst zelf.
 func bij(x: float, z: float) -> Array:
 	var uit: Array = _botsing.get(_vak(x, z), [])
 	if route != null and x < Vaarroute.BRUG_OOST and Vaarroute.sluis_bij(x, z):
 		return uit + route.deuren_bij(x, z, klok)
+	if pontons != null:
+		var p := pontons.bij(x, z)
+		if not p.is_empty():
+			return uit + p
 	return uit
 
 
@@ -167,6 +179,9 @@ func kaal() -> Array:
 ## Hoogte van het steigerdek op (x, z), of NAN als hier geen steiger ligt.
 func deck_h(x: float, z: float) -> float:
 	var p := Vector2(x, z)
+	var ponton := pontons.dek_h(x, z) if pontons != null else NAN
+	if not is_nan(ponton):
+		return ponton
 	for s: Dictionary in _dek.get(_vak(x, z), []):
 		if Geometry2D.get_closest_point_to_segment(p, s["a"], s["b"]).distance_to(p) <= float(s["r"]):
 			return float(s.get("h", DEK_H))
