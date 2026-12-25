@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 55b69c6 2026-12-25 Laadschermvideo opnieuw opgenomen met de nieuwe bomen en oevers (#124)
+# Van het vletspel (main): e148e55 2026-12-25 Stuurhut Avontuur: niet meer half van boord vlak langs de wand (#123)
 assets/kaarten/harderhaven.jpg
 assets/kaarten/harderhaven.jpg.import
 assets/kaarten/plas.jpg
