@@ -53,6 +53,7 @@ test_wedstrijd 45
 test_mens 6
 test_bos 5
 test_oever 3
+test_landgroen 8
 test_klein_spul 5
 test_route 60
 test_beheer 35

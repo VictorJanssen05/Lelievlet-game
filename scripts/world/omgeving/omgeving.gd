@@ -84,7 +84,7 @@ static func _hoogte_beeld(lake: LakeData, site: MaasgroepSite, wal: Walkant) -> 
 			var x := i * OmgevingData.FIJN_STAP - OmgevingData.FIJN_HALF
 			var z := j * OmgevingData.FIJN_STAP - OmgevingData.FIJN_HALF
 			h[j * n + i] = GrondMesh._hoogte(lake, site, x, z, lake.land_sdf(x, z))
-	wal.verlaag(h, site)
+	wal.verlaag(h, site, lake)
 	return ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, h.to_byte_array()))
 
 

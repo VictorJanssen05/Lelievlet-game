@@ -1,5 +1,7 @@
 # Onderzoek: bos en sfeer rond de Kralingse Plas
 
+**Stand 2026-12-25:** de eigen bomen zijn vervangen door TreeGen Studio (MIT, https://github.com/SamG-Coder/ProcThreeTree). Zelfgemaakte bomen waren te dicht; Victor koos deze naast ez-tree. Werkwijze: `tools/bomen/`.
+
 Datum: 2026-12-20. Onderzoek door Gemini; links, licenties en modelgroottes nagekeken door Claude. Klaar: nevel en luchtkleur, het verre bos en de volledige bomen dichtbij. Volgende: oeverrand (riet, struiken, huizen) en daarna leven en licht.
 De cijfers zijn een inschatting, geen meting, tenzij er "gemeten" staat.
 

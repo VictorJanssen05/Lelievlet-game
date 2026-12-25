@@ -25,7 +25,7 @@ func _init() -> void:
 
 
 ## Verlaagt de punten van de hoogtekaart net buiten de beschoeiing. site: het terrein van Maasgroep 18 heeft een eigen kade.
-func verlaag(h: PackedFloat32Array, site: MaasgroepSite) -> void:
+func verlaag(h: PackedFloat32Array, site: MaasgroepSite, lake: LakeData) -> void:
 	var n := OmgevingData.FIJN_N
 	var stap := OmgevingData.FIJN_STAP
 	var beste := {}      # punt -> [afstand, aan de waterkant]
@@ -47,7 +47,7 @@ func verlaag(h: PackedFloat32Array, site: MaasgroepSite) -> void:
 						beste[k] = [d, (p - q).dot(links) < 0.0, p]
 	for k: int in beste:
 		var p: Vector2 = beste[k][2]
-		if beste[k][1] and not site.contains(p.x, p.y, 1.0):
+		if beste[k][1] and not site.contains(p.x, p.y, 1.0) and lake.land_sdf(p.x, p.y) < 6.0:      # voorbij het eind van een stuk kan het weer land zijn
 			h[k] = minf(h[k], DIEP)
 
 
