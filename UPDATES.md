@@ -56,6 +56,15 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-25 — Niet meer half van boord als je in de stuurhut van de Avontuur langs de wand loopt (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** *Bugfix* (buiten de WP's)
+- **Wat is er veranderd:**
+  - Liep je in de stuurhut schuin langs de zijwand, dan kwam je soms precies op de rand van de wand. Door afronding telde je dan even niet meer als aan boord. Nu blijf je er 3 cm vandaan.
+  - Dit was ook de reden dat `test_avontuur_varen` af en toe rood was ("niet door de zijwand").
+- **Gewijzigde bestanden:** `scripts/gameplay/avontuur_lopen.gd`
+- **Getest:** `test_avontuur_varen` 12 van de 12 keer groen (daarvoor 1 van de 6 keer rood), `test_wachtschip`, `test_net_voet` en `test_sail` groen. Nog niet met de hand gelopen.
+
 ### 2026-12-25 — Nieuwe bomen en planten, beschoeiing, uitkijktoren en bankjes (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** buiten de WP's (vervolg op PR 95)
