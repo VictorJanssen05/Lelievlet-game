@@ -19,7 +19,6 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Zwaard maakt aan een lijn bijna niets uit (gemeten 2026-12-24, natuurkunde niet aangepast):** volgens Victor ligt een boot met één lijn aan de neus rustiger met het zwaard op, en zwabbert hij met het zwaard neer. In het spel zwabbert hij met grootzeil en fok bij 4 Bft gemiddeld 22-23 graden, met zwaard op of neer. Alleen met het grootzeil is het 5 graden. Waarschijnlijke oorzaak: de romp remt in het model opzij erg sterk en telt dubbel mee (`romp_lateraal` én `romp_dwarsstroming`), waardoor het zwaard er weinig aan toevoegt. In een proef met veel minder rompweerstand (`romp_lateraal` 0,3 m², `romp_dwarsstroming` uit) werd het 20 graden neer tegen 15 op. Aanpassen verandert ook het gewone varen; Victor koos op 2026-12-24 om de natuurkunde zo te laten.
-- **Laadfilm opnieuw maken (2026-12-24):** ook de bomen, het gras en de oevers zijn sinds 2026-12-25 helemaal nieuw. Verder: de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Ook de Thor heeft een nieuwe kleur en een ander dek, en in Harderhaven liggen twee nieuwe motorboten (die zijn in de film niet te zien). Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
 - **Harderhaven (2026-12-24):** het zeilnummer van Bootje Bruin (1635) is afgeleid en nog niet bevestigd (`ZEILSCHOOL` in `vloot.gd`). De waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
 - **Voor Casper: je oorzaakanalyse zit nu in de WSA-lessen (Victor, 2026-12-24).** Het Manoeuvre-Lab zelf staat niet meer in het menu, maar `RootCauseAnalyzer` bepaalt daar nu waarom een poging misging. Voeg je een oorzaak toe, zet dan ook de tekst in `data/leerlijn/oorzaken.json` (`makkelijk` voor WSA 1 en 2, `zeiler` voor WSA 3 en 4). Zonder tekst slaat de les hem over.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
@@ -55,6 +54,15 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-25 — Laadschermvideo met de nieuwe bomen en oevers (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (laadscherm)
+- **Wat is er veranderd:**
+  - De dronevideo is opnieuw opgenomen, met de nieuwe bomen, planten en oevers, de verbeterde weerspiegeling en de Thor in zijn nieuwe kleur. De vlucht en de boten zijn hetzelfde.
+  - Het opnamescript wacht nu tot de volledige bomen geladen zijn en zet ook gazon en planten meteen neer.
+- **Gewijzigde / nieuwe bestanden:** `assets/laadfilm.ogv`, `tools/laadfilm/maak_laadfilm.gd`, `assets/terrein/boothuid.jpg.import` (door Godot bijgewerkt).
+- **Getest:** `test_opstarten`, `test_menu` en `test_sail` groen; beelden uit de film bekeken. **Nog niet:** op een echte videokaart.
 
 ### 2026-12-25 — Nieuwe bomen en planten, beschoeiing, uitkijktoren en bankjes (Victor, met Claude)
 - **Door:** Victor (met Claude)

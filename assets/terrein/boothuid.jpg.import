@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbswa5q84whh5"
-path="res://.godot/imported/boothuid.jpg-40a31a36ed2ffb54b0292e45a5feb48c.ctex"
+path.s3tc="res://.godot/imported/boothuid.jpg-40a31a36ed2ffb54b0292e45a5feb48c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrein/boothuid.jpg"
-dest_files=["res://.godot/imported/boothuid.jpg-40a31a36ed2ffb54b0292e45a5feb48c.ctex"]
+dest_files=["res://.godot/imported/boothuid.jpg-40a31a36ed2ffb54b0292e45a5feb48c.s3tc.ctex"]
 
 [params]
 
