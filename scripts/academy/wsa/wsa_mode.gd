@@ -134,7 +134,7 @@ func na(dt: float) -> void:
 	if loop.opdracht().mislukt:
 		opnieuw()
 		return
-	var kr := _roer(inp)
+	var kr := roer(inp)
 	if voordoen:
 		loop.stand.lees(main.phys, main.env, veld, inp)
 		kr = _robot.stuur(inp, loop.opdracht(), loop.stand, main.phys, dt)
@@ -149,7 +149,8 @@ func na(dt: float) -> void:
 			_uitslag()
 
 
-func _roer(inp: Dictionary) -> float:
+## Wat de speler zelf stuurt, -1..1.
+static func roer(inp: Dictionary) -> float:
 	if bool(inp["touch_rudder"]):
 		return float(inp["touch_rudder_val"])
 	return clampf(float(Toetsen.ingedrukt("roer_sb")) - float(Toetsen.ingedrukt("roer_bb")) + Pad.stuur, -1.0, 1.0)
@@ -163,17 +164,17 @@ func _ververs(dt: float) -> void:
 	elif _waarom_t > 0.0:
 		_waarom_t -= dt
 		zin = _waarom
-	var hoek := 0.0
-	var ver := -1.0
-	if o.heeft_doel() and not loop.af:
-		var w := veld.naar_wereld(o.doel())
-		var d := w - Vector2(main.phys.pos.x, main.phys.pos.z)
-		ver = d.length()
-		var kijk: Vector3 = -main.camera.global_basis.z
-		if main.cam_mode == 3:      # recht van boven: noorden boven
-			kijk = Vector3(0, 0, -1)
-		hoek = wrapf(atan2(d.x, -d.y) - atan2(kijk.x, -kijk.z), -PI, PI)
-	balk.ververs(o.deel, zin, hoek, ver)
+	var naar := pijl(main, veld.naar_wereld(o.doel())) if o.heeft_doel() and not loop.af else Vector2(0, -1)
+	balk.ververs(o.deel, zin, naar.x, naar.y)
+
+
+## Pijl naar een plek op het water, gezien vanaf de camera: (hoek, meters).
+static func pijl(m: Node, w: Vector2) -> Vector2:
+	var d := w - Vector2(m.phys.pos.x, m.phys.pos.z)
+	var kijk: Vector3 = -m.camera.global_basis.z
+	if m.cam_mode == 3:      # recht van boven: noorden boven
+		kijk = Vector3(0, 0, -1)
+	return Vector2(wrapf(atan2(d.x, -d.y) - atan2(kijk.x, -kijk.z), -PI, PI), d.length())
 
 
 func _op_gebeurd(soort: String, tekst: String) -> void:
@@ -249,7 +250,7 @@ func _bouw_spullen() -> void:
 			continue
 		if i == loop.nu:
 			nu = poorten.size()
-		poorten.append(_poort(o))
+		poorten.append(poort(veld, o))
 	for o in loop.opdrachten:
 		if o.d.has("geul"):
 			poorten.append_array(_geul(o))
@@ -258,7 +259,8 @@ func _bouw_spullen() -> void:
 	props.set_next(nu)
 
 
-func _poort(o: LesOpdracht) -> Dictionary:
+## Een doel als onderdeel van CourseProps.
+static func poort(veld: Oefenveld, o: LesOpdracht) -> Dictionary:
 	var w := veld.naar_wereld(o.doel())
 	if o.soort == "aanleg":
 		var kant := 1.0 if o.d["wal"] == "hoger" else -1.0

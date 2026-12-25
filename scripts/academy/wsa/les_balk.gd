@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal zelf          # klaar met kijken: nu ik
 
+var top := 12.0      # px van boven; samen zeilen: onder de lijst met namen
 var _opdracht: Label
 var _stap: Label
 var _vul: ProgressBar
@@ -30,7 +31,7 @@ func _ready() -> void:
 	kolom.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	kolom.offset_left = -310
 	kolom.offset_right = 310
-	kolom.offset_top = 12
+	kolom.offset_top = top
 	kolom.add_theme_constant_override("separation", 8)
 	kolom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	w.add_child(kolom)
@@ -116,6 +117,11 @@ func ververs(deel: float, zin: String, hoek: float, ver: float) -> void:
 	_hoek = hoek
 	_ver = ver
 	_pijl.queue_redraw()
+
+
+## Alleen de kleine regel boven de opdracht (oefenen bij een ponton: wie er aan de beurt is).
+func kop(tekst: String) -> void:
+	_stap.text = tekst
 
 
 func roep(tekst: String) -> void:

@@ -160,7 +160,7 @@ func open_vaste_spellen() -> void:
 func _bewaar_vaste() -> void:
 	var uit := []
 	for s: NetServer in server.kamers.values():
-		if not s.inst["stop_als_leeg"]:
+		if not s.inst["stop_als_leeg"] and not s.inst["vast"]:      # de vaste vaargebieden opent de server zelf (open_kaarten)
 			var x := _spel(s)
 			var r := {}
 			for k: String in ["aftellen", "afstand", "zelf_start"] if s.race != null else []:

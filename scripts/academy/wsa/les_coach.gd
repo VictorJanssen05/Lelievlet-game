@@ -47,7 +47,7 @@ func _kies(o: LesOpdracht, s: LesStand, h: ZeilHulp, af: float, niveau: int) -> 
 		"remmen":
 			if o._tot_steiger(s) >= 4.5 or o.gemist(s):
 				return "De computer laat de zeilen los om te remmen."
-	var stil_goed := o.soort in ["stop", "deins", "strijk", "hijs", "aanleg", "drenkeling", "afvaart", "tempo"]
+	var stil_goed := o.soort in ["stop", "deins", "strijk", "hijs", "aanleg", "drenkeling", "afvaart", "tempo", "anker"]
 	if not stil_goed and s.hoek < 35.0 and s.v < 0.45:
 		return "Je ligt in de wind. " + ("Druk op {fok_over} en stuur één kant op." if h.zeilen == "los" else "Stuur rustig één kant op.")
 	if not stil_goed and o.soort != "overstag" and s.hoek < 38.0 and s.u > 0.4 and niveau >= 2:
@@ -138,7 +138,15 @@ func _bij(o: LesOpdracht, s: LesStand, h: ZeilHulp, af: float, niveau: int) -> S
 				return "Schoot aan ({schoot_aan}) en wegvaren."
 		"drenkeling":
 			return _redden(o, s, niveau)
+		"anker":
+			if s.anker:
+				return "Goed zo. Laat de boot achteruit drijven tot de lijn strak staat."
+			if s.hoek > 25.0:
+				return "Stuur de punt in de wind: naar %s." % _kant(s, s.u > -0.05)
+			return "Laat nu het anker zakken ({anker})." if s.v < 0.4 else "Punt in de wind en wachten tot je stilligt."
 		"strijk":
+			if s.anker:
+				return ""
 			if s.hoek > 70.0:
 				return "Stuur eerst naar de wind toe: naar %s." % _kant(s, true)
 	return ""

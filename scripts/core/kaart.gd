@@ -9,9 +9,9 @@ extends RefCounted
 const PLAS := "plas"
 const HARDERHAVEN := "harderhaven"
 const LIJST := {
-	PLAS: {"naam": "Kralingse Plas", "plaats": "Rotterdam", "bestand": "res://data/plas.json", "map": "res://data/omgeving/",
+	PLAS: {"naam": "Kralingse Plas", "server": "Kralingse Plas", "plaats": "Rotterdam", "bestand": "res://data/plas.json", "map": "res://data/omgeving/",
 		"havens": "res://data/havens.json", "beeld": "res://assets/kaarten/plas.jpg", "start": "Haven van Maasgroep 18", "laadtitel": "Lelievlet op de Kralingse Plas"},
-	HARDERHAVEN: {"naam": "Harderhaven", "plaats": "Veluwemeer", "bestand": "res://data/harderhaven/kaart.json", "map": "res://data/harderhaven/",
+	HARDERHAVEN: {"naam": "Harderhaven", "server": "Scouting Zeilschool", "plaats": "Veluwemeer", "bestand": "res://data/harderhaven/kaart.json", "map": "res://data/harderhaven/",
 		"havens": "", "beeld": "res://assets/kaarten/harderhaven.jpg", "start": "Steiger van de zeilschool", "laadtitel": "Lelievlet in Harderhaven"},
 }
 
@@ -67,5 +67,5 @@ static func bouwer(lake: LakeData, env: EnvState) -> MaasgroepBuilder:
 ## Rondjes van de boten van de computer: [x, z, halve maten, richting], zie WorldBuilder.
 static func ai_banen(kaart: String) -> Array:
 	if kaart == HARDERHAVEN:
-		return [[60.0, -120.0, 230.0, 170.0, 0.010], [250.0, -420.0, 190.0, 130.0, -0.013], [-60.0, -330.0, 120.0, 110.0, 0.015], [230.0, 90.0, 110.0, 90.0, -0.011]]
+		return [[60.0, -120.0, 230.0, 170.0, 0.010], [250.0, -420.0, 190.0, 130.0, -0.013], [30.0, -330.0, 100.0, 100.0, 0.015], [230.0, 90.0, 110.0, 90.0, -0.011]]
 	return []

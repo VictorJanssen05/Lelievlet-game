@@ -11,6 +11,7 @@ static func tekst(t: String) -> String:
 	for k: String in TOETSEN:
 		t = t.replace("{%s}" % k, _pad(k) if Pad.actief else Toetsen.naam(TOETSEN[k]))
 	t = t.replace("{opnieuw} vasthouden", "in het pauzemenu" if Pad.actief else Toetsen.naam("reset") + " vasthouden")
+	t = t.replace("{anker}", "het actiewiel" if Pad.actief else Toetsen.naam("losgooien"))
 	t = t.replace("{groot_strijk}", "het actiewiel" if Pad.actief else Toetsen.naam("hijs_groot"))
 	return t.replace("{fok_strijk}", "het actiewiel" if Pad.actief else Toetsen.naam("hijs_fok"))
 

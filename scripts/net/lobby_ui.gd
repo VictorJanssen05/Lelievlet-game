@@ -1,6 +1,6 @@
 class_name LobbyUi
 extends VBoxContainer
-## Scherm "Samen zeilen" in het hoofdmenu (WP-8.1): je naam, de spellen die er zijn, en met één knop een nieuw spel op
+## Scherm "Samen zeilen" in het hoofdmenu (WP-8.1): je naam, de vaste servers, de andere spellen die er zijn, en met één knop een nieuw spel op
 ## de clubhuisserver. Een spel op deze computer openzetten, een adres intypen en alle keuzes voor een eigen spel staan
 ## apart, bij Instellingen onder "Voor begeleiders": setup(true).
 
@@ -11,6 +11,7 @@ var _leiding := false           # ook de technische knoppen (Instellingen, Voor 
 var _naam: LineEdit
 var _adres: LineEdit
 var _lijst: VBoxContainer
+var _servers := {}              # kaart -> MenuKaart: de twee vaste servers
 var _meld: Label
 var _zoeker: NetZoeker
 var _knoppen: Array[Button] = []
@@ -41,6 +42,7 @@ func setup(leiding := false) -> void:
 	if leiding:
 		_bouw_leiding()
 	else:
+		_bouw_servers()
 		add_child(_lijst)
 		add_child(_eigen)
 	_eigen_naam.max_length = NetProtocol.NAAM_MAX
@@ -110,6 +112,48 @@ func _bouw_leiding() -> void:
 		_eigen.add_child(MenuKeuze.nieuw(r[0], r[1], MenuStijl.SAMEN, r[2], func() -> Variant: return doos[r[4]], func(w: Variant) -> void: doos[r[4]] = w))
 
 
+## Kies je server: de Kralingse Plas of de Scouting Zeilschool, elk met een foto.
+func _bouw_servers() -> void:
+	add_child(MenuStijl.tekst("Kies je server", 15, MenuStijl.DIM))
+	var rij := HBoxContainer.new()
+	rij.add_theme_constant_override("separation", 10)
+	add_child(rij)
+	for k: String in Kaart.LIJST:
+		var b := MenuKaart.new()
+		b.kaart = k
+		b.titel = Kaart.LIJST[k]["server"]
+		b._bouw()
+		b.pressed.connect(func() -> void:
+			var s := vaste_server(k)
+			if not s.is_empty():
+				_verbind(s["adres"], s["poort"]))
+		rij.add_child(b)
+		_servers[k] = b
+
+
+## Het spel van dit vaargebied dat altijd open is, of {}. Bij meer servers die met de meeste zeilers en nog plek.
+func vaste_server(kaart: String) -> Dictionary:
+	var beste := {}
+	for s: Dictionary in _zoeker.spellen.values():
+		if s.get("vast", false) and s["soort"] == "vrij" and Kaart.geldig(s.get("kaart")) == kaart and (beste.is_empty() or _waarde(s) > _waarde(beste)):
+			beste = s
+	return beste
+
+
+static func _waarde(s: Dictionary) -> int:
+	return -2 if s["versie"] != NetProtocol.spelversie() else -1 if s["spelers"] >= s["max"] else int(s["spelers"])
+
+
+func _toon_servers() -> void:
+	for k: String in _servers:
+		var b: MenuKaart = _servers[k]
+		var s := vaste_server(k)
+		b.onder = ("Zoeken..." if Time.get_ticks_msec() - _begin < 6000 else "Niet gevonden") if s.is_empty() \
+			else "Andere versie" if s["versie"] != NetProtocol.spelversie() else "Vol" if s["spelers"] >= s["max"] else "%d van %d zeilers" % [s["spelers"], s["max"]]
+		b.disabled = _bezig or s.is_empty() or _waarde(s) < 0
+		b.queue_redraw()
+
+
 func _knop(t: String, icoon: String, doe: Callable) -> MenuKnop:
 	var b := MenuKnop.maak(t, icoon, MenuStijl.SAMEN, doe)
 	_knoppen.append(b)
@@ -134,6 +178,7 @@ func _toon_lijst() -> void:
 	_eigen.visible = _maak_server() != ""
 	if _leiding:
 		return
+	_toon_servers()
 	var had := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var gekozen: String = had.get_meta("spel", "") if had != null and _lijst.is_ancestor_of(had) else ""
 	for c in _lijst.get_children():
@@ -147,6 +192,8 @@ func _toon_lijst() -> void:
 	ids.sort()   # een eigen spel ("server:poort") komt zo meteen onder zijn server
 	for id: String in ids:
 		var s: Dictionary = _zoeker.spellen[id]
+		if s.get("vast", false):      # staat al bovenaan als server
+			continue
 		var b := _knop(s["naam"], "beker" if s["soort"] == "race" else "zeilboot", func() -> void: _verbind(s["adres"], s["poort"]))
 		var anders: bool = s["versie"] != NetProtocol.spelversie()
 		var vol: bool = s["spelers"] >= s["max"]
@@ -162,7 +209,7 @@ func _toon_lijst() -> void:
 
 func _zet_bezig(aan: bool) -> void:
 	_bezig = aan
-	for b in _knoppen:
+	for b in _knoppen + _servers.values():
 		b.disabled = aan
 	if not aan:
 		_toon_lijst()
@@ -202,8 +249,7 @@ func _maak_kamer(soort: String) -> void:
 func _process(_dt: float) -> void:
 	if not _gezocht and Time.get_ticks_msec() - _begin >= 6000:
 		_gezocht = true
-		if _zoeker.spellen.is_empty():
-			_toon_lijst()
+		_toon_lijst()
 	if _wacht_kamer != 0 and Time.get_ticks_msec() > _wacht_kamer:
 		_wacht_kamer = 0
 		_zet_bezig(false)

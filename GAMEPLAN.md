@@ -536,6 +536,7 @@ Elk werkpakket (`WP-x.y`) is bewust klein gehouden (ca. 1–3 uur / 1 afgeronde 
   - *Beheerpagina (2026-12-23)*: `scripts/net/beheer_*.gd` en `data/beheer/`: namen, spelers, spellen en races beheren in de browser. Nog te proberen op de servercomputer en vanaf een telefoon.
   - *Klaar als*: iemand zonder technische kennis hem op een schone Windows-computer installeert en een laptop op dezelfde wifi hem meteen vindt.
 - [~] **WP-8.7 — Tweede vaargebied: Harderhaven – Veluwemeer**
+  - *Klaar (2026-12-24)*: drie oefenpontons waar je samen WSA-manoeuvres oefent met eigen tips, ankeren, en kiezen tussen de server Kralingse Plas en Scouting Zeilschool.
   - *Doel*: oefenen op het water van de zeilschool in Harderhaven, schaal 1:1: haven met steigers, Harderbrug, aquaduct, tonnen en Harderwijk aan de horizon. Kiezen in het menu, ook bij samen zeilen.
   - *Bestanden*: `scripts/core/kaart.gd` (alle verschillen tussen de kaarten), `scripts/world/harderhaven/`, `scripts/gameplay/vaargebied.gd`, `data/harderhaven/`, `tools/harderhaven/`, `tests/test_harderhaven.gd`, `tests/test_harderhaven_samen.gd`. Bronnen en wat geschat is: [`ONDERZOEK-HARDERHAVEN.md`](ONDERZOEK-HARDERHAVEN.md).
   - *Afmeren aan de paal (2026-12-24)*: losgooien, achteruit de box uit duwen en met één lijn vanaf de neus aan de boxpaal (`scripts/gameplay/paal_lijn.gd`, `tests/test_paal_lijn.gd`). Bij Maasgroep 18 staan daarvoor drie palen bij het eilandje (`tests/test_eilandpalen.gd`).

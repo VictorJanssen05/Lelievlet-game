@@ -11,6 +11,7 @@ extends RefCounted
 ##   vlaag      sec, max_helling               aanleg    bij [x, y], wal hoger/lager, breed, manier
 ##   afvaart    weg (m van de steiger)         drenkeling bij [x, y]
 ##   strijk     zeil groot/fok/beide           hijs      zeil
+##   anker      sec (vast aan een strakke lijn)
 
 const LENGTE := 5.7               # m, over alles
 const BOEG := 2.85                # m van het midden tot de punt
@@ -86,7 +87,7 @@ func _let_op(s: LesStand, dt: float, gebeurd: Array) -> void:
 	_max_helling = maxf(_max_helling, s.helling)
 	if s.helling > 27.0:
 		fout("scheef", "De boot ging te scheef: laat de schoot los in een vlaag.")
-	if soort in ["stop", "deins", "aanleg", "drenkeling", "strijk", "hijs", "afvaart"]:
+	if soort in ["stop", "deins", "aanleg", "drenkeling", "strijk", "hijs", "afvaart", "anker"]:
 		return
 	_in_wind = _in_wind + dt if s.hoek < 35.0 and s.v < 0.4 else 0.0
 	if _in_wind > 6.0:
@@ -303,4 +304,26 @@ func _hijs(s: LesStand, _dt: float, _g: Array) -> void:
 	var z := str(d["zeil"])
 	deel = minf(s.groot_op if z != "fok" else 1.0, s.fok_op if z != "groot" else 1.0)
 	if deel > 0.95:
+		_af(3)
+
+
+## Ankeren: punt in de wind, stilliggen, anker laten zakken, achteruit drijven tot de lijn strak staat.
+func _anker(s: LesStand, dt: float, _g: Array) -> void:
+	if not s.anker:
+		if _keer > 0:
+			fout("los", "Het anker ging te vroeg op: wacht tot de lijn strak staat.")
+		_keer = 0
+		_houd = 0.0
+		deel = (0.2 if s.hoek < 30.0 else 0.0) + (0.2 if s.v < STIL else 0.0)
+		return
+	if _keer == 0:
+		_keer = 1
+		if s.u > 0.5:
+			fout("vaart", "Je voer nog. Laat het anker pas zakken als je stilligt.")
+		if s.hoek > 40.0:
+			fout("hoek", "Leg eerst de punt in de wind, en laat dan het anker zakken.")
+	if s.lijn_strak and s.v < 0.7:
+		_houd += dt
+	deel = 0.5 + 0.5 * minf(1.0, _houd / float(d["sec"]))
+	if _houd >= float(d["sec"]):
 		_af(3)

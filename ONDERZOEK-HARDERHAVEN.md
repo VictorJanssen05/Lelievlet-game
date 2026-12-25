@@ -10,6 +10,8 @@
 |---|---|---|
 | Vaargebied | Oevers, eilanden, dammen en havens uit de BGT. De rode cirkel van Victor is op de luchtfoto gelegd, met 3,2 m restfout | Precieze rand van de cirkel (enkele meters) |
 | Zeilschool, steigers | Plek, lengte en breedte van de drie steigers met hun koppen, de palenrij naast het sluiskanaal, de rij omgekeerde vletten op het gras | Hoogte van het dek, dikte en aantal van de palen. Grijze planken, randbalk en hoge palen volgen een foto van de zeilschool |
+| Zeilschool, pontons | Drie stuks, plek, lengte en breedte in vletlengtes, bouw en kleuren (foto's en kaart van Victor, 24-12-2026) | Hoogte van het dek, indeling van bolders en banden |
+| Zeilschool, steigerpalen | Grote steiger: een paal om de 14 m langs de lange kant en twee op de hoeken van de kop (foto van Victor) | De tweede en derde steiger volgen dezelfde regel |
 | Zeilschool, gebouwen | Grondvlak, dakvorm en hoogte uit 3DBAG en BAG | Kleur, ramen en deuren. Het gebruik van elk gebouw |
 | Zeilschool, schepen | Lengte, breedte en plek van het schip aan de derde steiger (21,5 x 4,2 m), vletten haaks aan de steiger, met de neus naar de steiger (Victor, 24-12-2026; eerder van de luchtfoto gelezen als met de spiegel naar de steiger). Het grote schip aan de grote steiger (29,4 x 5,0 m, sinds 2025 op de foto's) is op verzoek van Victor weggelaten | Opbouw van het schip. De drie schouwen, de Baldur en de RIB horen bij het spel, niet bij deze haven |
 | Zeilschool, vletten | Negen kleuren, naam "Bootje (kleur)", zwarte onderkant, lichtgrijze rand en binnenkant, witte zeilen, beslag in de kleur van de boot (Victor en foto's van de zeilschool) | Precieze kleurtinten. Zeilnummers: zie onder |

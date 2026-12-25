@@ -202,6 +202,15 @@ func _licht(n: Node3D, t: Dictionary, y: float) -> void:
 	if naam == "":
 		naam = str(t["kleur"]).split("/")[0]
 	var c: Color = {"rood": Color(1.0, 0.10, 0.06), "groen": Color(0.10, 1.0, 0.35), "geel": Color(1.0, 0.8, 0.2)}.get(naam, Color(1.0, 0.96, 0.85))
+	var mi := gloed(c)
+	mi.position.y = y + 0.15
+	mi.visible = false
+	n.add_child(mi)
+	_lichten.append([mi, str(t["licht"]), maxf(float(t["periode"]), 1.0), fposmod(float(t["x"]) * 0.37, 1.0)])
+
+
+## Lichtpunt dat ook van ver zichtbaar blijft.
+static func gloed(c: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * 0.022
@@ -216,11 +225,8 @@ func _licht(n: Node3D, t: Dictionary, y: float) -> void:
 	m.albedo_texture = _gloed()
 	m.disable_fog = true
 	mi.material_override = m
-	mi.position.y = y + 0.15
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visible = false
-	n.add_child(mi)
-	_lichten.append([mi, str(t["licht"]), maxf(float(t["periode"]), 1.0), fposmod(float(t["x"]) * 0.37, 1.0)])
+	return mi
 
 
 static func _gloed() -> GradientTexture2D:

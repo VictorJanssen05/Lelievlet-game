@@ -33,7 +33,7 @@ func stuur(inp: Dictionary, o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt: 
 	inp["jib_mode"] = "normal"
 	inp["touch_rudder"] = false
 	for z in ["main_hoist", "jib_hoist"]:
-		if o.soort not in ["strijk", "aanleg"]:
+		if o.soort not in ["strijk", "aanleg", "anker"]:
 			inp[z] = 1.0
 	return call("_" + o.soort, inp, o, s, phys, dt)
 
@@ -98,7 +98,7 @@ func _ga(naar: Vector2, inp: Dictionary, s: LesStand, phys: BoatPhysics, dt: flo
 			_wend_t = 0.0
 		return _houd(_kant * KRUIS, s, phys, dt)
 	if b * s.rel < 0.0 and absf(b) + s.hoek < 180.0:      # aan de andere kant van de wind
-		if s.u > WENDT and s.hoek < 75.0:
+		if s.u > (1.12 if _opd.soort == "drenkeling" else WENDT) and s.hoek < 75.0:
 			_wend = signf(b)
 			_wend_t = 0.0
 		return _houd(signf(s.rel) * 58.0, s, phys, dt)
@@ -244,14 +244,18 @@ func _op_lijn(mik: Vector2, s: LesStand, phys: BoatPhysics, dt: float) -> float:
 ## Opschieter: met halve wind langs, op het laatst hard de wind in draaien en uitglijden.
 func _opschieter(inp: Dictionary, o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt: float) -> float:
 	var uitglij := float(o.d.get("uitglij", 5.0))
-	var k := signf(s.rel) if _fase == 0 else _kant
+	var naast := o.doel().x - s.p.x
+	var k := _kant if _fase != 0 else signf(naast) if absf(naast) > 10.0 else signf(s.rel)
 	var draai := o.doel() - Vector2(k * 4.0, LesOpdracht.BOEG + uitglij)
+	if _fase == 0 and s.rel * k < 0.0:      # we varen er nog vandaan
+		return _ga(draai, inp, s, phys, dt)
 	if _fase == 0:
 		if absf(s.p.x - draai.x) < 1.5 or (s.p.x - draai.x) * k > 0.0:
 			_fase = 1
 			_kant = k
 		else:
-			_trim(inp, s, dt)
+			if s.u < 1.6:
+				_trim(inp, s, dt)
 			if s.u > 1.35:
 				_schoten(inp, 1.0, 1.0, dt)
 			return _houd(clampf(s.peiling(draai), -115.0, 115.0), s, phys, dt)
@@ -275,7 +279,8 @@ func _lagerwal(inp: Dictionary, o: LesOpdracht, s: LesStand, phys: BoatPhysics, 
 	var af := o._tot_steiger(s)
 	if af < 4.0:      # opdraaien, dwars op de wind naar de wal drijven
 		return _houd(signf(s.rel) * 90.0, s, phys, dt)
-	return _houd(clampf(s.peiling(o.doel() + Vector2(0.0, 3.0)), -180.0, 180.0), s, phys, dt)
+	var voor := signf(s.rel) * 6.0 if float(o.d.get("lengte", LesOpdracht.STEIGER)) < 10.0 else 0.0      # na het opdraaien schuif je nog door
+	return _houd(clampf(s.peiling(o.doel() + Vector2(-voor, 3.0)), -180.0, 180.0), s, phys, dt)
 
 
 func _afvaart(inp: Dictionary, o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt: float) -> float:
@@ -300,6 +305,9 @@ func _drenkeling(inp: Dictionary, o: LesOpdracht, s: LesStand, phys: BoatPhysics
 			_fase = 1
 			_kant = signf(s.rel)
 		return _houd(_kant * 160.0, s, phys, dt)
+	if _fase == 1 and _wend == 0.0 and _t > 30.0 and s.p.distance_to(naast) < 9.0 and s.u > 0.8:      # te hard langs hem: nog een rondje
+		_fase = 0
+		_t = 0.0
 	if s.hoek > 100.0 and _fase == 1 and _wend == 0.0:      # oploeven over dezelfde boeg, niet gijpen
 		_trim(inp, s, dt)
 		return _houd(_kant * 60.0, s, phys, dt)
@@ -323,3 +331,9 @@ func _strijk(inp: Dictionary, o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt
 func _hijs(inp: Dictionary, _o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt: float) -> float:
 	_schoten(inp, 1.0, 1.0, dt * 2.0)
 	return _houd(signf(s.rel) * 50.0, s, phys, dt)
+
+
+## De punt in de wind houden met losse zeilen. Het anker laten zakken doet wie de robot gebruikt.
+func _anker(inp: Dictionary, _o: LesOpdracht, s: LesStand, phys: BoatPhysics, dt: float) -> float:
+	_schoten(inp, 1.0, 1.0, dt * 2.0)
+	return _houd(0.0, s, phys, dt)
