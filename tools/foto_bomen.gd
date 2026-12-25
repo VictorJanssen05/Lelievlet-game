@@ -1,7 +1,7 @@
 extends SceneTree
 ## Fotografeert de boomsoorten van Bos rondom en bewaart ze als assets/bos/{kleur,vorm}.webp en maten.json.
-## Alleen opnieuw draaien als je Bos.SOORTEN of de terreinbomen verandert:
-##   godot --path . --script res://tools/foto_bomen.gd -- --kwaliteit=ultra
+## Stap 3 van tools/bomen: neemt de volle modellen (tot 216.000 driehoeken), zodat de foto's ook echt losse blaadjes tonen.
+##   godot --path . --script res://tools/foto_bomen.gd -- --kwaliteit=ultra --bron=<map van treegen.mjs>
 ## Daarna een keer: godot --headless --path . --import
 ## kleur = bladkleur zonder licht, alfa = vorm. vorm = normaal (rood, groen) en diepte in de kroon (blauw).
 
@@ -10,10 +10,9 @@ const MAAT := 512
 const STAM := "shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D t : source_color, repeat_enable, filter_linear_mipmap;
-uniform vec3 tint = vec3(1.2, 1.15, 1.0);
 uniform int modus = 0;
 void fragment() {
-	ALBEDO = texture(t, UV).rgb * tint;
+	ALBEDO = texture(t, UV).rgb * COLOR.rgb;
 	if (modus == 1) { ALBEDO = vec3(NORMAL.xy * 0.5 + 0.5, 0.35); }
 }"
 
@@ -37,19 +36,17 @@ func _go() -> void:
 	var houder := Node3D.new()
 	vp.add_child(houder)
 
-	# de gewone takjes, maar zonder licht; modus 2 geeft de vorm in plaats van de kleur
+	# het gewone blad, maar zonder licht; modus 2 geeft de vorm in plaats van de kleur
 	var code := FileAccess.get_file_as_string("res://shaders/terrein/bosblad.gdshader").replace("alpha_to_coverage;", "unshaded;")
 	code = code.replace("	ALPHA_ANTIALIASING_EDGE = 0.3;\n	ALPHA_TEXTURE_COORDINATE = px;\n", "")
 	var blad := ShaderMaterial.new()
 	blad.shader = Shader.new()
 	blad.shader.code = code
-	blad.set_shader_parameter("t_tak", load(Takjes.PLAAT))
 	blad.set_shader_parameter("wind", 0.0)
-	var kaart := Takjes.kaart()
 	var stam := ShaderMaterial.new()
 	stam.shader = Shader.new()
 	stam.shader.code = STAM
-	stam.set_shader_parameter("t", TerreinMaterialen.tex("schors_kleur.jpg"))
+	var maker := preload("res://tools/bomen/maak_modellen.gd")
 
 	var namen: Array = Bos.SOORTEN.keys()
 	var platen: Array[Image] = []
@@ -57,34 +54,23 @@ func _go() -> void:
 		platen.append(Image.create_empty(MAAT * Bos.HOEKEN, MAAT * namen.size(), false, Image.FORMAT_RGBA8))
 	var maten := {}
 	for rij in namen.size():
-		var o := Bos.opties(namen[rij])
-		var v := TerreinGroen.boom_vorm(o, 1.0)
-		o["kaal"] = 1
-		var g := Takjes.getallen(v["bladeren"], namen[rij], 1.0, 1.0)
-		var takken := ArrayMesh.new()
-		takken.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, TerreinGroen.boom_vorm(o, 1.0)["takken"])
-		stam.set_shader_parameter("tint", o.get("schors", Vector3(1.2, 1.15, 1.0)))
-		var knoop := Node3D.new()
+		var naam: String = namen[rij]
+		var model: ArrayMesh = maker.model(naam, 0, false)
+		var knoop := MeshInstance3D.new()
+		knoop.mesh = model
+		stam.set_shader_parameter("t", _plaat(maker.plaat(naam, "stam_map")))
+		blad.set_shader_parameter("t_blad", _plaat(maker.plaat(naam, "blad_map")))
+		knoop.set_surface_override_material(0, stam)
+		knoop.set_surface_override_material(1, blad)
 		houder.add_child(knoop)
-		var hout := MeshInstance3D.new()
-		hout.mesh = takken
-		hout.material_override = stam
-		knoop.add_child(hout)
-		var bladeren := MultiMeshInstance3D.new()
-		bladeren.multimesh = Takjes.veel(g[0], kaart)
-		bladeren.material_override = blad
-		bladeren.set_instance_shader_parameter("kroon", Vector3(0, g[1], 0))
-		bladeren.set_instance_shader_parameter("tint", o["kleur"])
-		bladeren.set_instance_shader_parameter("cel", float(Takjes.SOORT[namen[rij]][0]))
-		knoop.add_child(bladeren)
+		var bak := model.get_aabb()
+		blad.set_shader_parameter("kroon", bak.get_center().y * 1.1)
+		knoop.set_instance_shader_parameter("tint", Bos.SOORTEN[naam])
 		var straal := 0.0
-		var top := takken.get_aabb().end.y
-		for x: Transform3D in v["bladeren"]:
-			straal = maxf(straal, Vector2(x.origin.x, x.origin.z).length())
-			top = maxf(top, x.origin.y)
-		var rand := float(Takjes.SOORT[namen[rij]][1]) * 0.6      # takjes steken buiten hun aanhechting uit
-		straal += rand
-		top += rand
+		var top := bak.end.y
+		for d in 2:
+			for p: Vector3 in model.surface_get_arrays(d)[Mesh.ARRAY_VERTEX]:
+				straal = maxf(straal, Vector2(p.x, p.z).length())
 		var maat := maxf(top, straal * 2.0) * 1.03
 		maten[namen[rij]] = {"maat": snappedf(maat, 0.001), "hoog": snappedf(top, 0.001), "breed": snappedf(straal * 2.0, 0.001)}
 		print(namen[rij], "  ", maten[namen[rij]])
@@ -108,6 +94,12 @@ func _go() -> void:
 	var f := FileAccess.open("res://assets/bos/maten.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(maten, "\t") + "\n")
 	quit()
+
+
+static func _plaat(im: Image) -> ImageTexture:
+	im.fix_alpha_edges()
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
 
 
 ## Verkleinen en de lege plekken vullen met de kleur van de boom, anders krijgen de randen in de verte een donkere zoom.

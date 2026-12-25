@@ -142,6 +142,8 @@ const LIJST := {
 		"soort": "schuif", "min": 0.0, "max": 400.0, "stap": 10.0, "eenheid": "m", "niveaus": [80.0, 120.0, 180.0, 260.0, 340.0], "direct": true, "kosten": 2},
 	"oever_dicht": {"groep": "natuur", "naam": "Dichtheid van het riet", "uitleg": "Hoeveel riet en gras er per meter oever staat.",
 		"soort": "schuif", "min": 0.2, "max": 1.0, "stap": 0.1, "eenheid": "%", "niveaus": [0.3, 0.5, 0.7, 1.0, 1.0], "direct": true, "kosten": 2},
+	"ondergroei_ver": {"groep": "natuur", "naam": "Varens en struikjes onder de bomen", "uitleg": "Tot hoe ver er varens, hoog gras en lage struiken op de bosgrond staan. 0 is uit.",
+		"soort": "schuif", "min": 0.0, "max": 160.0, "stap": 10.0, "eenheid": "m", "niveaus": [0.0, 30.0, 50.0, 80.0, 120.0], "direct": true, "kosten": 2},
 	"dwarrelblad": {"groep": "natuur", "naam": "Dwarrelende blaadjes", "uitleg": "Blaadjes in de wind bij de oever.",
 		"soort": "aanuit", "niveaus": [false, false, true, true, true], "direct": true, "kosten": 1, "gepland": true},
 

@@ -44,11 +44,7 @@ func bouw(site: MaasgroepSite, lake: LakeData, materialen: TerreinMaterialen) ->
 			TerreinGroen.bloemetjes(self, masker, ruis)
 		_onkruid()
 	await Laadscherm.adem("Scoutingterrein bouwen")
-	TerreinGroen.bomen(self, wereld, mats.ruis, func(x: float, z: float) -> float:
-		if x > MaasgroepSite.D0:
-			return 0.0
-		var p := wereld * Vector3(x, 0, z)
-		return lake.ground_h(p.x, p.z, lake.land_sdf(p.x, p.z)) - MaasgroepSite.QUAY_H - 0.1)
+	TerreinGroen.bomen(self, wereld, mats.ruis)
 	await Laadscherm.adem("Scoutingterrein bouwen")
 	_model("picknicktafel", Vector3(-32.0, 0.0, -0.6), 0.0)
 	_model("vuurplaats", Vector3(-33.0, 0.0, 6.6), 0.6)

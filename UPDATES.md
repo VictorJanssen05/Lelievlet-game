@@ -19,7 +19,7 @@
 ## 2. Openstaande aandachtspunten voor teamgenoten
 
 - **Zwaard maakt aan een lijn bijna niets uit (gemeten 2026-12-24, natuurkunde niet aangepast):** volgens Victor ligt een boot met één lijn aan de neus rustiger met het zwaard op, en zwabbert hij met het zwaard neer. In het spel zwabbert hij met grootzeil en fok bij 4 Bft gemiddeld 22-23 graden, met zwaard op of neer. Alleen met het grootzeil is het 5 graden. Waarschijnlijke oorzaak: de romp remt in het model opzij erg sterk en telt dubbel mee (`romp_lateraal` én `romp_dwarsstroming`), waardoor het zwaard er weinig aan toevoegt. In een proef met veel minder rompweerstand (`romp_lateraal` 0,3 m², `romp_dwarsstroming` uit) werd het 20 graden neer tegen 15 op. Aanpassen verandert ook het gewone varen; Victor koos op 2026-12-24 om de natuurkunde zo te laten.
-- **Laadfilm opnieuw maken (2026-12-24):** de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Ook de Thor heeft een nieuwe kleur en een ander dek, en in Harderhaven liggen twee nieuwe motorboten (die zijn in de film niet te zien). Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
+- **Laadfilm opnieuw maken (2026-12-24):** ook de bomen, het gras en de oevers zijn sinds 2026-12-25 helemaal nieuw. Verder: de weerspiegeling in het water is veranderd (zie de update hieronder), de film laat nog de oude zien. Ook de Thor heeft een nieuwe kleur en een ander dek, en in Harderhaven liggen twee nieuwe motorboten (die zijn in de film niet te zien). Nog niet gedaan: één keer opnemen als de andere grafische wijzigingen van vandaag ook klaar zijn.
 - **Harderhaven (2026-12-24):** het zeilnummer van Bootje Bruin (1635) is afgeleid en nog niet bevestigd (`ZEILSCHOOL` in `vloot.gd`). De waterdieptes in de geulen en de haven zijn geschat, net als de gevels van de zeilschool. Foto's en ervaring van instructeurs zijn welkom, zie `ONDERZOEK-HARDERHAVEN.md`. Snelheid op een echte videokaart is nog niet gemeten.
 - **Voor Casper: je oorzaakanalyse zit nu in de WSA-lessen (Victor, 2026-12-24).** Het Manoeuvre-Lab zelf staat niet meer in het menu, maar `RootCauseAnalyzer` bepaalt daar nu waarom een poging misging. Voeg je een oorzaak toe, zet dan ook de tekst in `data/leerlijn/oorzaken.json` (`makkelijk` voor WSA 1 en 2, `zeiler` voor WSA 3 en 4). Zonder tekst slaat de les hem over.
 - **Nieuwe golven (2026-12-23):** op een echte videokaart is de snelheid nog niet gemeten.
@@ -55,6 +55,19 @@
 ---
 
 ## 3. Recente Updates (nieuwste bovenaan)
+
+### 2026-12-25 — Nieuwe bomen en planten, beschoeiing, uitkijktoren en bankjes (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** buiten de WP's (vervolg op PR 95)
+- **Wat is er veranderd:**
+  - Alle bomen zijn vervangen door kant-en-klare bomen uit TreeGen Studio (MIT), met losse blaadjes en lucht door de kroon. Dichtbij staan de modellen, verder weg foto's van dezelfde bomen. Ze buigen mee met de echte wind.
+  - Onder de bomen groeien nu varens, bosgras, fluitenkruid en struiken, en langs het water gele lis en kattenstaart. Op de grasvelden ligt kort gras met madeliefjes. Strand, steigers, havens, sluizen en paden blijven vrij.
+  - Het land houdt op bij de beschoeiing, ook op het eilandje voor Maasgroep 18. Dat is alleen beeld: varen en vastlopen zijn niet veranderd.
+  - De uitkijktoren op de punt bij The Boathouse staat er. Je kunt er niet op.
+  - Langs de paden staan prullenbakken en wegwijzers op hun echte plek (gemeentekaart), en bankjes. De plek van de bankjes is verzonnen, die staan niet op de kaart.
+- **Gewijzigde / nieuwe bestanden:** nieuw `tools/bomen/`, `assets/bos/modellen/`, `assets/bos/LICENTIES.md`, `onder_groei.gd`, `onder_groei_vormen.gd`, `walkant.gd`, `uitkijktoren.gd` en `meubels.gd` in `scripts/world/omgeving/`, `data/omgeving/wal.json` en `meubels.json`, `tests/test_landgroen.gd`; gewijzigd o.a. `bos.gd`, `bos_dichtbij.gd`, `foto_bomen.gd` en de shaders in `shaders/terrein/` en `shaders/omgeving/`. Weg: `takjes.gd` en `maak_takjes.py`.
+- **Getest:** alle 66 tests uit `tests/bouw.txt` groen (waaronder `test_sail` 43/43 en de nieuwe `test_landgroen`), plus `test_opstarten` (langste stilstand 190 ms). Beelden overdag en bij golden hour bekeken. Zwaarte op zes vaste plekken: op Hoog op vijf plekken 3 tot 22% minder driehoeken dan hiervoor, op het eilandje van dichtbij 12% meer; op Laag (vier plekken gemeten) ongeveer gelijk of minder. **Nog niet** gemeten: de fps op een echte videokaart.
+- **Let op voor teamgenoten:** bomen maak je opnieuw met de drie stappen bovenin `tools/bomen/treegen.mjs` en `maak_modellen.gd`; bewerk `assets/bos` niet met de hand. Bankjes en bakken botsen niet met je poppetje.
 
 ### 2026-12-24 — Drie palen bij het eilandje voor Maasgroep 18 (Victor, met Claude)
 - **Door:** Victor (met Claude)

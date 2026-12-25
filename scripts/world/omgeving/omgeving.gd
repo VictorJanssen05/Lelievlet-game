@@ -23,9 +23,10 @@ func _init() -> void:
 
 
 func bouw_grond(lake: LakeData, site: MaasgroepSite) -> void:
+	var wal := Walkant.new()
 	grond_mat = ShaderMaterial.new()
 	grond_mat.shader = load("res://shaders/omgeving/grond.gdshader")
-	grond_mat.set_shader_parameter("t_fijn", _hoogte_beeld(lake, site))
+	grond_mat.set_shader_parameter("t_fijn", _hoogte_beeld(lake, site, wal))
 	grond_mat.set_shader_parameter("t_grof", ImageTexture.create_from_image(Image.create_from_data(
 		OmgevingData.GROF_N, OmgevingData.GROF_N, false, Image.FORMAT_RF, OmgevingData.grof.to_byte_array())))
 	lake.droog_naar(grond_mat)
@@ -58,6 +59,7 @@ func bouw_grond(lake: LakeData, site: MaasgroepSite) -> void:
 		for i in range(-5, 5):
 			if maxi(maxi(i, -i - 1), maxi(j, -j - 1)) >= 3:
 				_tegel(grond, groot, i, j, TEGEL * 2.0)
+	wal.bouw(grond, site, grond_mat)
 	_verre_grond()
 
 
@@ -73,7 +75,7 @@ func _tegel(ouder: Node3D, mesh: Mesh, i: int, j: int, maat: float) -> MeshInsta
 
 
 ## Hoogtekaart voor het beeld. Op het scoutingterrein ligt de grond net onder de tegels, en in het haventje onder water.
-static func _hoogte_beeld(lake: LakeData, site: MaasgroepSite) -> ImageTexture:
+static func _hoogte_beeld(lake: LakeData, site: MaasgroepSite, wal: Walkant) -> ImageTexture:
 	var h := OmgevingData.fijn.duplicate()
 	var n := OmgevingData.FIJN_N
 	var mid := (site.origin + Vector2.ONE * OmgevingData.FIJN_HALF) / OmgevingData.FIJN_STAP
@@ -82,6 +84,7 @@ static func _hoogte_beeld(lake: LakeData, site: MaasgroepSite) -> ImageTexture:
 			var x := i * OmgevingData.FIJN_STAP - OmgevingData.FIJN_HALF
 			var z := j * OmgevingData.FIJN_STAP - OmgevingData.FIJN_HALF
 			h[j * n + i] = GrondMesh._hoogte(lake, site, x, z, lake.land_sdf(x, z))
+	wal.verlaag(h, site, lake)
 	return ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, h.to_byte_array()))
 
 

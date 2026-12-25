@@ -40,6 +40,10 @@ natuur_goud={
 "type": "float",
 "value": 0.0
 }
+natuur_wind={
+"type": "vec4",
+"value": Vector4(1, 0, 0.4, 0)
+}
 waterpeil={
 "type": "float",
 "value": 0.0
