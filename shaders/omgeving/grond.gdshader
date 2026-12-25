@@ -128,7 +128,7 @@ void fragment() {
 				vec3 nm = textureGrad(t_lagen_n, vec3(uv, LAAG[s]), dx, dy).rgb * 2.0 - 1.0;
 				n = normalize(n + vec3(nm.x, 0.0, -nm.y) * 0.6 * dichtbij);
 			} else {
-				ruw = mix(ruw, 0.06, dichtbij);
+				ruw = mix(ruw, 0.2, dichtbij);      // een poeltje: donker water, geen witte spiegel
 			}
 			k *= 0.8 + 0.4 * ruis(p * 0.35);
 			if (s == 1 || s == 2) {
@@ -139,7 +139,7 @@ void fragment() {
 			// een beetje van de echte kleurverschillen uit de lucht
 			k = mix(k, foto, 0.12);
 			if (s < 3 || s == 9) {
-				k *= mix(vec3(1.0), vec3(1.28, 0.92, 1.20), natuur_goud);
+				k *= mix(vec3(1.0), vec3(1.02, 1.04, 1.10), natuur_goud);
 			}
 			c = mix(c, k, dichtbij);
 		}
@@ -151,7 +151,7 @@ void fragment() {
 	c = mix(c, c * vec3(0.45, 0.42, 0.38), nat * 0.7);
 	ALBEDO = c;
 	ROUGHNESS = mix(ruw, 0.6, nat * 0.7);
-	SPECULAR = mix(0.06, 0.5, max(nat * 0.3, 1.0 - smoothstep(0.1, 0.5, ruw)));
+	SPECULAR = mix(0.06, 0.5, max(nat * 0.3, 0.25 * (1.0 - smoothstep(0.1, 0.5, ruw))));
 	if (u_dek > -50.0) {
 		n = vec3(0.0, 1.0, 0.0);
 	}

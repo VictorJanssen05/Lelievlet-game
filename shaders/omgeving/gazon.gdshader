@@ -11,7 +11,7 @@ void vertex() {
 	VERTEX.y = mix(o.y - 0.02, VERTEX.y, 1.0 - smoothstep(ver * 0.6, ver, distance(p, CAMERA_POSITION_WORLD.xz)));
 	VERTEX.xz += natuur_wind.xy * natuur_wind.z * UV.y * UV.y * 0.022 * (0.4 + bos_vlaag(p) + 0.4 * sin(natuur_wind.w * 3.0 + p.x * 3.0 + p.y * 2.0));
 	NORMAL = vec3(0.0, 1.0, 0.0);
-	COLOR.rgb *= mix(vec3(1.0), vec3(1.28, 0.92, 1.20), natuur_goud);
+	COLOR.rgb *= mix(vec3(1.0), vec3(1.02, 1.04, 1.10), natuur_goud);
 }
 
 void fragment() {
