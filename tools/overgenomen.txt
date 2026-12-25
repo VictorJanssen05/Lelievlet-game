@@ -1,5 +1,5 @@
 # Gemaakt door tools/haal_vletspel.py, niet met de hand aanpassen.
-# Van het vletspel (main): 7f42a5a 2026-12-25 Nieuwe bomen en planten, beschoeiing als rand, uitkijktoren en bankjes (#122)
+# Van het vletspel (main): 55b69c6 2026-12-25 Laadschermvideo opnieuw opgenomen met de nieuwe bomen en oevers (#124)
 assets/kaarten/harderhaven.jpg
 assets/kaarten/harderhaven.jpg.import
 assets/kaarten/plas.jpg
