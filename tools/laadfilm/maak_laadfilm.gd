@@ -41,6 +41,7 @@ var _schouwen: Array = []      # zelfde vorm als WorldBuilder.ai_boats
 var _schouw_bouwer: BoatBuilder
 var _volg := Vector2.ZERO      # de plek van de vlet, zonder het schommelen: daar hangt de drone aan
 var _vaart := Vector2.ZERO
+var _groen: Array[Node] = []      # riet, gazon en planten
 var _boei := 0
 var _boei_b := 0
 
@@ -110,6 +111,11 @@ func _go() -> void:
 	_main.water_sys.schroefwater.groot = 320.0
 	for m: ShaderMaterial in [_main.water_sys.mat_inner, _main.water_sys.mat_outer]:
 		m.set_shader_parameter("u_schroef", _main.water_sys.schroefwater.texture())
+	_groen = _main.world_builder.find_children("*", "OeverGroen", true, false) + _main.world_builder.find_children("*", "OnderGroei", true, false)
+	for bos: BosDichtbij in _main.world_builder.find_children("*", "BosDichtbij", true, false):
+		while bos._laden:      # tot de volledige bomen binnen zijn staan er kaartjes
+			await process_frame
+	print("groen: ", _groen.size())
 	_zet_boten()
 	var vorig := -1
 	for nr in _beelden:
@@ -298,16 +304,18 @@ func _stap(t: float) -> void:
 	var cam: Camera3D = _main.camera
 	_vaar(dt, false)
 	cam.global_transform = camera_op(t, _volg)
-	_oevergroen(Vector2(cam.position.x, cam.position.z))
+	_oevergroen(cam.position)
 	_licht(dt)
 	_main.boat_builder.set_sun_direction(_main.daylight.direction)
 	_main.sun.look_at_from_position(_main.daylight.direction * 40.0, Vector3.ZERO, Vector3.UP)
 	_main.water_sys.update_water(cam.position, _held.phys.pos, Vector2(1, 0), 0.0, 0.0, 0.0, dt, cam)
 
 
-## Het riet staat in vakken rond de camera, die in het spel een voor een verschijnen. In de film staan ze er meteen allemaal.
-func _oevergroen(p: Vector2) -> void:
-	for o: OeverGroen in _main.world_builder.find_children("*", "OeverGroen", true, false):
+## Riet, gazon en planten staan in vakken rond de camera, die in het spel een voor een verschijnen. In de film staan ze er meteen
+## allemaal.
+func _oevergroen(oog: Vector3) -> void:
+	for o in _groen:
+		var p: Variant = Vector2(oog.x, oog.z) if o is OeverGroen else oog
 		o.ververs(p)
 		while o._taak >= 0:
 			o._wacht_af()
