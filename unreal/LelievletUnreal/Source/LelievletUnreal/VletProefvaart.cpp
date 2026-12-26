@@ -17,7 +17,7 @@
 
 void AVletPawn::Foto(const TCHAR* Naam)
 {
-	const FString Pad = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) / TEXT("Beelden") / Kwaliteit / FString::Printf(TEXT("%s.png"), Naam);
+	const FString Pad = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) / TEXT("Beelden") / Kwaliteit / ProefMap / FString::Printf(TEXT("%s.png"), Naam);
 	FScreenshotRequest::RequestScreenshot(Pad, true, false);
 }
 
@@ -87,7 +87,7 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	const FString Verslag = FString::Printf(TEXT("%s, %s, %d x %d\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
 		*FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Maat.X, Maat.Y, Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
 		Som > 0.0 ? N / Som : 0.0, Traag > 0.0 ? 1.0 / Traag : 0.0, N, M.vaart_kn, M.koers, M.helling, M.water_kg);
-	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
+	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / ProefMap / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);

@@ -53,7 +53,7 @@ AVletPawn::AVletPawn()
 	Beeld.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	Beeld.AutoExposureApplyPhysicalCameraExposure = false;
 	Beeld.bOverride_AutoExposureBias = true;
-	Beeld.AutoExposureBias = 1.0f;
+	Beeld.AutoExposureBias = 1.0f;      // per dagdeel in VletDag.cpp
 	AutoPossessPlayer = EAutoReceiveInput::Player0;
 	bUseControllerRotationYaw = false;
 }
@@ -73,8 +73,7 @@ void AVletPawn::BeginPlay()
 		if (Kwaliteit == TEXT("hoog")) Niveau.ResolutionQuality = 0.0f;      // 0 = de scherpte die Unreal zelf bij het scherm kiest; vol uitgerekend kost een derde van de fps
 		Scalability::SetQualityLevels(Niveau);
 	}
-	// om uit te proberen zonder opnieuw te bouwen: -belichting=0.5 en -waterkleur=1.5 (keer zo licht)
-	FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
+	BeginDag();
 
 	Spel = MakeUnique<vletspel::VletSpel>();
 	const std::string Mis = Spel->laad(LeesTekst);

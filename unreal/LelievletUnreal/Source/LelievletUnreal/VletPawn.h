@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletGeluid, VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletDag, VletGeluid, VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -45,6 +45,9 @@ private:
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
 	void TekenWater();
+	void BeginDag();
+	void ZetDag(int32 Nr);
+	void VolgendDagdeel();
 	void MaakGeluid();
 	void SpeelGeluid(float DeltaSeconds);
 	void ZetCamera(float DeltaSeconds);
@@ -73,6 +76,7 @@ private:
 	bool bGeluid = true;
 	vletspel::Geluid Geluid;
 	int32 WaterVersie = -1;
+	int32 Dag = 1;                     // overdag, avondzon, schemering, donker
 	FString FoutTekst, BerichtTekst;
 	double BerichtTijd = 0.0;
 	double Fps = 0.0;
@@ -86,6 +90,7 @@ private:
 	bool bProefvaart = false;
 	bool bHaven = false;               // -haven: beginnen voor Maasgroep 18
 	FString Kwaliteit;                 // -kwaliteit=, leeg = zoals Unreal het instelt
+	FString ProefMap;                  // eigen map voor de beelden als -tijd= is meegegeven
 	double ProefTijd = 0.0, ProefWacht = 0.0;
 	int32 ProefStap = 0;
 	TArray<float> ProefBeelden;

@@ -69,7 +69,7 @@ void AVletScherm::DrawHUD()
 			TEXT("F  fok over (A)      Z  zwaard (B)"),
 			TEXT("C  camera (Y)      muisknop vasthouden of rechterstick  rondkijken"),
 			TEXT("7 / 8  grootzeil / fok hijsen of strijken      punt  reven"),
-			TEXT("+ / -  windkracht      R  opnieuw      F7  geluid      H  deze uitleg weg"),
+			TEXT("+ / -  windkracht      R  opnieuw      F7  geluid      F8  tijd van de dag      H  deze uitleg weg"),
 		};
 		Y = Canvas->SizeY - UE_ARRAY_COUNT(Hulp) * 20.0f * S - 24.0f * S;
 		for (const TCHAR* T : Hulp) Regel(T, 24.0f * S, Y, S);

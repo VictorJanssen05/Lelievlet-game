@@ -52,6 +52,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
 
 	if (Tik({ EKeys::H, EKeys::Gamepad_Special_Right })) bHulp = !bHulp;
+	if (Tik({ EKeys::F8 })) VolgendDagdeel();
 	if (Tik({ EKeys::F7 }))
 	{
 		bGeluid = !bGeluid;

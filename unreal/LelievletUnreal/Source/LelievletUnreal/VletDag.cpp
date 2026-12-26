@@ -1,0 +1,68 @@
+// Overdag, avondzon, schemering en donker: stand en kleur van de zon of de maan, en de belichting die daarbij hoort.
+#include "VletPawn.h"
+
+#include "Camera/CameraComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "EngineUtils.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "VletHulp.h"
+
+namespace
+{
+	struct FDagdeel
+	{
+		const TCHAR* Naam;
+		const TCHAR* Tekst;
+		double Hoogte;           // graden boven de horizon (scripts/render/daylight.gd)
+		float Sterkte;           // van de zon of de maan
+		FLinearColor Kleur;      // laag bij de horizon kleurt de lucht van Unreal de zon zelf al
+		float Hemellicht;
+		float Belichting;        // stops
+	};
+	const FDagdeel Dagdelen[] = {
+		{ TEXT("overdag"), TEXT("Overdag"), 27.0, 9.0f, FLinearColor::White, 1.4f, 0.3f },
+		{ TEXT("avondzon"), TEXT("Avondzon"), 10.0, 9.0f, FLinearColor::White, 1.6f, 1.0f },
+		{ TEXT("schemering"), TEXT("Schemering"), 2.5, 6.0f, FLinearColor::White, 1.6f, 2.4f },
+		{ TEXT("donker"), TEXT("Donker"), 23.0, 0.12f, FLinearColor(0.61f, 0.76f, 1.0f), 1.6f, 4.0f },
+	};
+	constexpr double ZonRichting = 218.0;      // graden op het kompas, zuidwest
+}
+
+void AVletPawn::BeginDag()
+{
+	FString Naam;
+	if (FParse::Value(FCommandLine::Get(), TEXT("-tijd="), Naam))
+	{
+		for (int32 I = 0; I < UE_ARRAY_COUNT(Dagdelen); I++) if (Naam.ToLower() == Dagdelen[I].Naam) { Dag = I; ProefMap = Dagdelen[I].Naam; }
+	}
+	ZetDag(Dag);
+	// om uit te proberen zonder opnieuw te bouwen
+	FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
+}
+
+void AVletPawn::ZetDag(int32 Nr)
+{
+	Dag = Nr % UE_ARRAY_COUNT(Dagdelen);
+	const FDagdeel& D = Dagdelen[Dag];
+	const double A = FMath::DegreesToRadians(ZonRichting), H = FMath::DegreesToRadians(D.Hoogte);
+	const Punt NaarZon{ FMath::Sin(A) * FMath::Cos(H), FMath::Sin(H), -FMath::Cos(A) * FMath::Cos(H) };
+	for (TActorIterator<ADirectionalLight> Zon(GetWorld()); Zon; ++Zon)
+	{
+		Zon->SetActorRotation((-Richting(NaarZon)).Rotation());
+		Zon->GetLightComponent()->SetIntensity(D.Sterkte);
+		Zon->GetLightComponent()->SetLightColor(D.Kleur);
+	}
+	for (TActorIterator<ASkyLight> Hemel(GetWorld()); Hemel; ++Hemel) Hemel->GetLightComponent()->SetIntensity(D.Hemellicht);
+	Camera->PostProcessSettings.AutoExposureBias = D.Belichting;
+}
+
+void AVletPawn::VolgendDagdeel()
+{
+	ZetDag(Dag + 1);
+	BerichtTekst = Dagdelen[Dag].Tekst;
+	BerichtTijd = 2.5;
+}
