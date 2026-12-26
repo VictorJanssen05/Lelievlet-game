@@ -1,0 +1,26 @@
+// Omrekenen van het spel naar Unreal, gedeeld door de Vlet*.cpp.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "vlet_spel.h"
+
+DECLARE_LOG_CATEGORY_EXTERN(LogVlet, Log, All);
+
+using vletspel::Punt;
+
+namespace vletunreal
+{
+// Het spel rekent in meters met y omhoog en z naar stuurboord, Unreal in centimeters met z omhoog en y naar rechts.
+inline FVector Richting(const Punt& P) { return FVector(P.x, P.z, P.y); }
+inline FVector Plek(const Punt& P) { return Richting(P) * 100.0; }
+
+inline FTransform Omzetten(const vletspel::Houding& H)
+{
+	// de schaal apart: het spel zet alleen lijnen en de rijglijn op maat
+	const FVector X = Richting(H.x), Y = Richting(H.z), Z = Richting(H.y);
+	const FMatrix M(X.GetSafeNormal(), Y.GetSafeNormal(), Z.GetSafeNormal(), FVector::ZeroVector);
+	return FTransform(FQuat(M), Plek(H.plek), FVector(X.Size(), Y.Size(), Z.Size()));
+}
+}
+
+using namespace vletunreal;

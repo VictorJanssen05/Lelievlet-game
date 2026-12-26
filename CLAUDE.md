@@ -4,7 +4,7 @@ Dit is de **Godot 4.8-versie (op `main`; vroeger branch `godot-port`)** van het 
 
 **Taalregel:** Communiceer altijd in het **Nederlands** met de gebruiker (tenzij de gebruiker expliciet om Engels vraagt).
 
-> **Deze branch is voor de overstap naar Unreal Engine.** Lees eerst [`unreal/OVERSTAP.md`](unreal/OVERSTAP.md). Voeg deze branch niet samen met `main` zonder akkoord van Victor. De start- en afsluitroutine hieronder horen bij de Godot-versie op `main`.
+> **Deze branch is voor de overstap naar Unreal Engine.** Lees eerst [`unreal/OVERSTAP.md`](unreal/OVERSTAP.md). Zoek daarna in [`unreal/INDEX.md`](unreal/INDEX.md) op in welk bestand je onderwerp staat en open alleen dat. Houd bestanden in `unreal/` onder 300 regels, werk de index bij en draai `sh unreal/controle.sh` voor elke push. Voeg deze branch niet samen met `main` zonder akkoord van Victor. De start- en afsluitroutine hieronder horen bij de Godot-versie op `main`.
 
 ---
 

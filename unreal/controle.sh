@@ -1,0 +1,24 @@
+#!/bin/sh
+# Kijkt of elk zelfgeschreven bestand in INDEX.md staat en niet te lang is.  sh unreal/controle.sh
+cd "$(dirname "$0")" || exit 1
+grens=300
+fout=0
+for f in $(find gereedschap zeilkern LelievletUnreal/Source LelievletUnreal/Content/Python -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.py' -o -name '*.gd' -o -name '*.sh' -o -name '*.cs' \) | sort); do
+	naam=$(basename "$f")
+	case $naam in __init__.py | Kern_*.cpp) continue ;; esac
+	if head -1 "$f" | grep -q '^// Gemaakt uit'; then continue; fi      # vertaald uit Godot
+	regels=$(wc -l < "$f")
+	if [ "$regels" -gt "$grens" ]; then echo "TE LANG: $f ($regels regels, hooguit $grens)"; fout=1; fi
+	if ! grep -Eq "[\`/]$naam\`" INDEX.md; then echo "NIET IN DE INDEX: $f"; fout=1; fi
+done
+for f in zeilkern/bron/*.cpp zeilkern/spel/*.cpp; do
+	naam=$(basename "$f")
+	case $naam in test_*) continue ;; esac
+	if ! grep -rqs "/$naam\"" LelievletUnreal/Source/LelievletUnreal/Zeilkern; then echo "NIET IN UNREAL: $f (maak Zeilkern/Kern_${naam})"; fout=1; fi
+done
+# namen in de index die niet meer bestaan
+for n in $(grep -Eo '`[A-Za-z0-9_/.]+\.(cpp|h|py|gd|sh|cs)`' INDEX.md | tr -d '`' | sort -u); do
+	if [ -z "$(find . ../scripts -name "$(basename "$n")" -print -quit)" ]; then echo "BESTAAT NIET MEER: $n"; fout=1; fi
+done
+[ $fout = 0 ] && echo "Index klopt en alle bestanden zijn kort genoeg."
+exit $fout

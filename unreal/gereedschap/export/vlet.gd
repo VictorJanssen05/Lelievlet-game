@@ -1,0 +1,89 @@
+extends "onderdeel.gd"
+# De vlet: losse delen, bemanning, lijnen, zeildoek en vlet.json.
+
+## De vlet in losse delen, elk in de assen van zijn eigen scharnier. Hoe ze bewegen staat in vlet.json en in unreal/zeilkern/spel.
+func vlet(pal) -> void:
+	var P: Dictionary = v.boat.parts
+	var grp: Node3D = v.boat.group
+	P["rud"].basis = Basis.IDENTITY
+	var pen: CylinderMesh = P["vane"]["root"].get_child(0).mesh      # het stokje van het vaantje: in Unreal anders niet te zien
+	pen.top_radius = 0.009; pen.bottom_radius = 0.009
+	# volgorde telt: het eerste deel waar een model onder hangt, krijgt het
+	var frames := [["vaan", P["vane"]["vane"]], ["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
+		["hendel", P["loperpen"]], ["loper", P["zwaardstang"]], ["zwaard", P["board"]], ["romp", grp]]
+	var overslaan: Array = [P["main"]["node"], P["jib"]["node"], P["main_roll_node"], P["jib_roll_node"]]
+	for c in P["crew"]: overslaan.append(c["node"])
+	for rp in P["ropes"]: overslaan.append(rp["mi"])
+	var bakken := {}
+	for n: MeshInstance3D in grp.find_children("*", "MeshInstance3D", true, false):
+		if overslaan.any(func(q): return q == n or q.is_ancestor_of(n)) or str(n.name).begins_with("SchootInHand"): continue
+		for fr in frames:
+			if fr[1] == n or fr[1].is_ancestor_of(n):
+				if not bakken.has(fr[0]): bakken[fr[0]] = Bak.new()
+				erin(bakken[fr[0]], n, fr[1].global_transform.affine_inverse(), pal)
+				break
+	for k in bakken: bewaar(bakken[k], "vlet_" + k)
+	# lijn: 1 m lang, straal 1 m; het spel maakt hem op maat
+	var lb := Bak.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0; cyl.bottom_radius = 1.0; cyl.height = 1.0; cyl.radial_segments = 6; cyl.rings = 1; cyl.cap_top = false; cyl.cap_bottom = false
+	erbij(lb, vlak("lijn", Color(.95, .94, .91), 0.7), cyl.get_mesh_arrays(), Transform3D.IDENTITY, PackedVector2Array())
+	bewaar(lb, "vlet_lijn")
+
+	# de bemanning zittend aan bakboord en aan stuurboord
+	var handen := {}
+	v.camera.global_position = Vector3(0, 2, 6)      # ver van de camera bewegen de mensen niet
+	for kant in [-1.0, 1.0]:
+		var xs := []
+		for q in v.phys.hydro.crew_positions: xs.append(q.x)
+		var kanten := []
+		for q in xs: kanten.append(kant * 0.85)
+		grp.global_transform = Transform3D(Basis(Vector3.RIGHT, -kant * 0.16), Vector3.ZERO)
+		P["boom"].rotation.y = -kant * 0.35
+		P["loef"] = kant
+		P["fok_oog"] = Vector3(0.95, 0.72, -kant * 0.72)
+		P["fok_lengte"] = 0.8
+		v.builder.update_ropes(P)
+		for i in 500: v.builder._zet_mensen(P, xs, kanten, 1000.0 * (2.0 + kant) + i / 30.0, true)
+		await Engine.get_main_loop().process_frame
+		await Engine.get_main_loop().process_frame
+		var nm := "bb" if kant < 0.0 else "sb"
+		var b := Bak.new()
+		var hand := []
+		for i in xs.size():
+			var c: Dictionary = P["crew"][i]
+			for n: MeshInstance3D in c["node"].find_children("*", "MeshInstance3D", true, false): erin(b, n, grp.global_transform.affine_inverse(), pal)
+			var ln: MeshInstance3D = c.get("lijn")
+			hand.append(arr3(ln.transform * Vector3(0, 0.5, 0)) if ln != null and ln.visible else [])
+		handen[nm] = hand
+		bewaar(b, "vlet_mensen_" + nm)
+
+	var lijnen := []
+	for i in P["ropes"].size():
+		var rp: Dictionary = P["ropes"][i]
+		lijnen.append({"fa": rp["fa"], "a": arr3(rp["a"]), "fb": rp["fb"], "b": arr3(rp["b"]), "r": (rp["mi"].mesh as CylinderMesh).top_radius})
+	var bv: ModelData = v.builder.model
+	var vol = v.phys.hydro.vol
+	var B := 1.2
+	var im := Image.create(HullVolume.NX, HullVolume.NY, false, Image.FORMAT_L8)
+	for y in HullVolume.NY:
+		for x in HullVolume.NX: im.set_pixel(x, y, Color.from_hsv(0, 0, clampf(vol.width[y * HullVolume.NX + x] / B, 0, 1)))
+	im.save_png(UIT + "rompbreedte.png")
+	var uit := {"lijnen": lijnen, "handen": handen, "giek": arr3(P["boom"].position), "gaffel_y": P["gaff_throat_y"], "gaffel_hoek": P["gaff_base_ang"],
+		"roer": arr3(P["rud"].position), "roer_as": arr3(P["rud_axis"]), "zwaard": arr3(P["board"].position),
+		"vaan": arr3(P["vane"]["root"].position + P["vane"]["vane"].position), "nu": BoatBuilder.SAIL_NU, "nv": BoatBuilder.SAIL_NV,
+		"romp": {"x0": vol.x0, "y0": vol.y0, "dx": vol.dxg, "dy": vol.dyg, "nx": HullVolume.NX, "ny": HullVolume.NY, "breedte": B}}
+	for k in ["main", "jib"]:
+		var sd: Dictionary = P[k]
+		var q := {}
+		for kant in ["front", "back"]:
+			var tx := los(sd[kant].material_override.get_shader_parameter("u_albedo"))
+			var na := "zeil_%s_%s" % [{"main": "groot", "jib": "fok"}[k], {"front": "bb", "back": "sb"}[kant]]
+			tx.get_image().save_png(UIT + na + ".png")
+			var uv := []
+			for w: Vector2 in sd["uvs_" + kant]: uv.append_array([snappedf(w.x, 1e-5), snappedf(w.y, 1e-5)])
+			q["uv_" + kant] = uv
+		uit[k] = q
+	var f := FileAccess.open(UIT + "vlet.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(uit))
+	f.close()

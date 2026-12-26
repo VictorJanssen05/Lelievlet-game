@@ -1,4 +1,4 @@
-// De vlet die je bestuurt: neemt de toetsen en de controller over, laat VletSpel rekenen en zet boot, zeilen, water en camera neer.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -37,6 +37,8 @@ private:
 	UTexture2D* MaakPlaatje(int32 Breedte, int32 Hoogte);
 	static void VulPlaatje(UTexture2D* Plaatje, const std::vector<float>& Getallen);
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
+	void MaakZeilen();
+	void MaakWater();
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
 	void TekenWater();

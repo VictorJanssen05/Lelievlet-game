@@ -1,0 +1,89 @@
+// Toetsen, muis en controller.
+#include "VletPawn.h"
+
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "VletHulp.h"
+
+namespace
+{
+	/// Sturen met de stick: rond het midden fijn, vol roer pas helemaal opzij (Pad.stuurkromme).
+	double Stuurkromme(double X)
+	{
+		const double A = FMath::Abs(X);
+		if (A <= 0.12) return 0.0;
+		const double R = FMath::Min((A - 0.12) / 0.83, 1.0);
+		return FMath::Sign(X) * (FMath::Exp(3.0 * R) - 1.0) / (FMath::Exp(3.0) - 1.0);
+	}
+}
+
+vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
+{
+	vletspel::Invoer In;
+	const APlayerController* Speler = Cast<APlayerController>(GetController());
+	if (!Speler) return In;
+	const auto Vast = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->IsInputKeyDown(K)) return 1.0; return 0.0; };
+	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
+	const auto As = [&](const FKey& K) { return static_cast<double>(Speler->GetInputAnalogKeyState(K)); };
+
+	In.roer = Vast({ EKeys::D, EKeys::Right }) - Vast({ EKeys::A, EKeys::Left });
+	In.stick = Stuurkromme(As(EKeys::Gamepad_LeftX));
+	In.roer_midden = Vast({ EKeys::Zero }) > 0.0;
+	In.grootschoot = Vast({ EKeys::S, EKeys::Down, EKeys::Gamepad_RightShoulder }) - Vast({ EKeys::W, EKeys::Up });
+	In.fokkenschoot = Vast({ EKeys::E, EKeys::Gamepad_LeftShoulder }) - Vast({ EKeys::Q });
+	In.groot_trigger = As(EKeys::Gamepad_RightTriggerAxis);
+	In.fok_trigger = As(EKeys::Gamepad_LeftTriggerAxis);
+	In.bemanning_voor = Vast({ EKeys::I, EKeys::Gamepad_DPad_Up }) - Vast({ EKeys::J, EKeys::Gamepad_DPad_Down });
+	In.uitzitten = Vast({ EKeys::M, EKeys::Gamepad_DPad_Right }) - Vast({ EKeys::N, EKeys::Gamepad_DPad_Left });
+	In.piekeval = Vast({ EKeys::Two }) - Vast({ EKeys::One });
+	In.onderlijk = Vast({ EKeys::Four }) - Vast({ EKeys::Three });
+	In.leioog = Vast({ EKeys::Six }) - Vast({ EKeys::Five });
+	In.fok_over = Tik({ EKeys::F, EKeys::Gamepad_FaceButton_Bottom });
+	In.zwaard = Tik({ EKeys::Z, EKeys::Gamepad_FaceButton_Right });
+	In.hijs_groot = Tik({ EKeys::Seven });
+	In.hijs_fok = Tik({ EKeys::Eight });
+	In.rif = Tik({ EKeys::Period });
+	In.stormfok = Tik({ EKeys::Slash });
+	In.hozen = Tik({ EKeys::L });
+	In.vanzelf_uitzitten = Tik({ EKeys::U, EKeys::Gamepad_LeftThumbstick });
+	In.opnieuw = Tik({ EKeys::R, EKeys::Gamepad_Special_Left });
+	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
+
+	if (Tik({ EKeys::H, EKeys::Gamepad_Special_Right })) bHulp = !bHulp;
+	if (Tik({ EKeys::C, EKeys::Gamepad_FaceButton_Top }))
+	{
+		Stand = static_cast<ECamera>((static_cast<uint8>(Stand) + 1) % static_cast<uint8>(ECamera::Aantal));
+		bKijkKlaar = false;
+		const TCHAR* Namen[] = { TEXT("Camera: volgen"), TEXT("Camera: vrij"), TEXT("Camera: aan boord"), TEXT("Camera: van boven") };
+		BerichtTekst = Namen[static_cast<uint8>(Stand)];
+		BerichtTijd = 2.5;
+	}
+	if (Tik({ EKeys::Escape }) && !GetWorld()->IsPlayInEditor())
+	{
+		UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+	}
+
+	// rondkijken: muis met een knop ingedrukt, of de rechterstick
+	if (Vast({ EKeys::LeftMouseButton, EKeys::RightMouseButton }) > 0.0)
+	{
+		float X = 0.0f, Y = 0.0f;
+		Speler->GetInputMouseDelta(X, Y);
+		KijkRichting -= X * 0.03;
+		KijkHoogte -= Y * 0.02;
+		KijkRust = 0.0;
+	}
+	const double SX = As(EKeys::Gamepad_RightX), SY = As(EKeys::Gamepad_RightY);
+	if (FMath::Abs(SX) > 0.18 || FMath::Abs(SY) > 0.18)
+	{
+		KijkRichting -= SX * 2.4 * DeltaSeconds;
+		KijkHoogte -= SY * 1.4 * DeltaSeconds;
+		KijkRust = 0.0;
+	}
+	KijkHoogte = FMath::Clamp(KijkHoogte, -0.35, 1.3);
+	if (Tik({ EKeys::MouseScrollUp })) KijkAfstand *= 0.9;
+	if (Tik({ EKeys::MouseScrollDown })) KijkAfstand *= 1.11;
+	KijkAfstand = FMath::Clamp(KijkAfstand, 5.0, 60.0);
+	return In;
+}

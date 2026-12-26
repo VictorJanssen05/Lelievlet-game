@@ -1,5 +1,7 @@
 # Overstap naar Unreal Engine
 
+**Zoek je iets in de code? Begin in [`INDEX.md`](INDEX.md): per onderwerp het bestand en de functie.**
+
 Victor koos op 2026-12-26 om helemaal over te gaan naar Unreal Engine 5.9. Er komt niets nieuws meer in de Godot-versie.
 Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelbare Godot-versie en wordt hiervoor niet aangepast.
 
@@ -48,13 +50,13 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - `zeilkern/spel/` is de laag tussen berekening en beeld: `VletSpel` neemt de besturing over, rekent in vaste stappen en vertelt waar
   elk onderdeel, elke lijn en het zeildoek staat. Ook zonder Unreal te testen: `sh unreal/zeilkern/spel/test.sh <pad naar Godot 4.8>`.
 - `zeilkern/spel/plas.*` leest `data/plas.json`: oever, bodem, luwte en golven per plek. De vaarroute naar het westen zit er nog niet in.
-- `LelievletUnreal/Source/` tekent alleen: `VletPawn` (toetsen, onderdelen, zeilen, water, camera) en `VletScherm` (tekst in beeld).
-- Het water rekent met dezelfde 48 golven als de boot. De formule staat in `plas_bouw.py`, de getallen komen elk beeld uit `VletSpel::golven`.
+- `LelievletUnreal/Source/` tekent alleen: `VletPawn`, met per onderwerp een eigen `Vlet*.cpp`, en `VletScherm` (tekst in beeld).
+- Het water rekent met dezelfde 48 golven als de boot. De formule staat in `Content/Python/plas/water.py`, de getallen komen elk beeld uit `VletSpel::golven`.
 - `zeilkern/spel/hekgolf.*` rekent de golf achter de boot uit, met dezelfde patronen (`data/kielzog.bin`) en dezelfde som als `scripts/physics/kielzog.gd`.
 - De haven van Maasgroep 18 en de jachthavens komen uit `export.gd` met `delen=haven`. Waar je tegenaan vaart staat als `obstakels` in `scene.json`.
 - `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,haven,grond,bomen,water`), `Content/Python/plas_bouw.py`
   bouwt daar het level van.
-- Verander je `plas_bouw.py` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
+- Verander je `plas_bouw.py`, iets in de map `plas` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
 - Het water is het Unreal-model "Single Layer Water". `Opacity` moet daar 0 zijn, anders telt de eigen kleur niet mee en is het zwart.
 - De belichting staat vast in `VletPawn.cpp`. Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
 
@@ -68,6 +70,7 @@ Kopieer de `.bat`-bestanden uit `LelievletUnreal/LosseVersie/` ernaast. `Snelhei
 
 ## Afspraken
 
+- Eén onderwerp per bestand, hooguit 300 regels, en elk bestand in `INDEX.md`. `sh unreal/controle.sh` kijkt dat na, ook aan het eind van `zeilkern/spel/test.sh`.
 - De zeilberekening staat los van Unreal, zodat we hem overal kunnen testen, ook zonder Unreal.
 - Vergelijk nieuw zeilgedrag altijd met Godot. Wijkt het af, dan is Godot de waarheid, tenzij Victor anders kiest.
 - `data/` blijft de bron voor kaarten en lessen. Niet met de hand kopiëren maar overzetten met een script.
