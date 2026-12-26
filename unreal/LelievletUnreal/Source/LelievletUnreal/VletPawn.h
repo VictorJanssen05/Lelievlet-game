@@ -70,6 +70,7 @@ private:
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
 	bool bProefvaart = false;
+	FString Kwaliteit;                 // -kwaliteit=, leeg = zoals Unreal het instelt
 	double ProefTijd = 0.0, ProefWacht = 0.0;
 	int32 ProefStap = 0;
 	TArray<float> ProefBeelden;

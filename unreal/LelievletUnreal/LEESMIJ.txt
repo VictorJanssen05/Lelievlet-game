@@ -18,6 +18,10 @@ WAT NOG NIET KLOPT
 - De scouts zitten aan loef, maar bewegen nog niet vloeiend mee.
 - Kielzog, wolletjes, wrikriem en het opgerolde zeil ontbreken nog.
 
+DE LOSSE VERSIE
+Werkt ook op een computer zonder Unreal. Maken: zie unreal/OVERSTAP.md. Kopieer daarna de hele map.
+"Snelheid meten.bat" vaart zelf en laat de fps zien, "Zelf varen.bat" start het spel.
+
 PROEFVAART
 Starten met -game -proefvaart: de boot vaart zelf een rondje, maakt zes beelden en meet de fps (map Beelden).
 

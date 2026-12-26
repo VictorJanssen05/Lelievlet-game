@@ -6,6 +6,7 @@ De boot, de zeilen en het water zet de C++-code neer (Source/LelievletUnreal/Vle
 """
 import json
 import os
+import shutil
 import traceback
 
 import unreal
@@ -15,7 +16,7 @@ BRON = os.path.join(PROJECT, "Bron")
 MAP = "/Game/Plas"
 NIVEAU = MAP + "/Kralingse_Plas"
 LIJNEN_KLAAR = set()      # materialen die deze keer al gemaakt zijn
-VERSIE = 9      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 10      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 LOG = os.path.join(PROJECT, "bouwverslag.txt")
 
@@ -490,6 +491,7 @@ def bouw():
         for n in stappen:
             balk.enter_progress_frame(1, "Bezig met: " + n)
             fout += probeer(n, stap, n, s, assen) is None
+    gegevens_mee()
     p = s["start"]["plek"]
     zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     niveau.save_current_level()
@@ -501,6 +503,16 @@ def bouw():
     with open(MERK, "w") as f:
         f.write(str(VERSIE))
     zeg("scene staat")
+
+
+def gegevens_mee():
+    """De losse versie heeft geen map Bron: zet wat het spel zelf leest in Content/Data, dat gaat mee."""
+    doel = os.path.join(PROJECT, "Content", "Data")
+    os.makedirs(doel, exist_ok=True)
+    for naam in ("lelievlet.json", "vlet_physics.json", "plas.json"):
+        shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", naam), os.path.join(doel, naam))
+    for naam in ("vlet.json", "scene.json"):
+        shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
 
 
 def stap(n, s, assen):

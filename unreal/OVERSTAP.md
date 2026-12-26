@@ -55,6 +55,14 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Het water is het Unreal-model "Single Layer Water". `Opacity` moet daar 0 zijn, anders telt de eigen kleur niet mee en is het zwart.
 - De belichting staat vast in `VletPawn.cpp`. Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
 
+## De losse versie
+
+Bouw eerst het level (VERSIE), en maak daarna een map die op elke Windows-computer met DirectX 12 start:
+
+    RunUAT.bat BuildCookRun -project=<pad>\LelievletUnreal.uproject -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=<doel> -prereqs
+
+Kopieer de `.bat`-bestanden uit `LelievletUnreal/LosseVersie/` ernaast. `Snelheid meten.bat` vaart op hoog, midden en laag.
+
 ## Afspraken
 
 - De zeilberekening staat los van Unreal, zodat we hem overal kunnen testen, ook zonder Unreal.

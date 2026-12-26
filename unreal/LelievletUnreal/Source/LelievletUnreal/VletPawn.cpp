@@ -1,5 +1,10 @@
 #include "VletPawn.h"
 
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/PlatformMisc.h"
+#include "RHI.h"
+#include "Scalability.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -44,7 +49,7 @@ namespace
 	FString GegevensMap(const FString& Naam)
 	{
 		const FString Project = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
-		for (const FString& Map : { Project / TEXT("Content/Data"), Project / TEXT("Bron"), Project / TEXT("../../data") })
+		for (const FString& Map : { Project / TEXT("Bron"), Project / TEXT("../../data"), Project / TEXT("Content/Data") })      // de losse versie heeft alleen Content/Data
 		{
 			if (FPaths::FileExists(Map / Naam)) return Map / Naam;
 		}
@@ -140,6 +145,14 @@ void AVletPawn::BeginPlay()
 	Super::BeginPlay();
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bHulp = !bProefvaart;
+	// -kwaliteit=laag, midden of hoog (hoog is de stand waarin de plas gemaakt is)
+	if (FParse::Value(FCommandLine::Get(), TEXT("-kwaliteit="), Kwaliteit))
+	{
+		Kwaliteit = Kwaliteit.ToLower();
+		Scalability::FQualityLevels Niveau;
+		Niveau.SetFromSingleQualityLevel(Kwaliteit == TEXT("laag") ? 0 : Kwaliteit == TEXT("midden") ? 1 : 3);
+		Scalability::SetQualityLevels(Niveau);
+	}
 	// om uit te proberen zonder opnieuw te bouwen: -belichting=0.5 en -waterkleur=1.5 (keer zo licht)
 	FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
 
@@ -425,7 +438,7 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 
 void AVletPawn::Foto(const TCHAR* Naam)
 {
-	const FString Pad = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) / TEXT("Beelden") / FString::Printf(TEXT("%s.png"), Naam);
+	const FString Pad = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) / TEXT("Beelden") / Kwaliteit / FString::Printf(TEXT("%s.png"), Naam);
 	FScreenshotRequest::RequestScreenshot(Pad, true, false);
 }
 
@@ -483,9 +496,11 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	const int32 N = ProefBeelden.Num();
 	const double Traag = N > 0 ? ProefBeelden[FMath::Clamp(FMath::FloorToInt32(N * 0.99), 0, N - 1)] : 0.0;
 	const vletspel::Meters& M = Spel->meters();
-	const FString Verslag = FString::Printf(TEXT("gemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
+	const FIntPoint Maat = GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint::ZeroValue;
+	const FString Verslag = FString::Printf(TEXT("%s, %s, %d x %d\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
+		*FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Maat.X, Maat.Y, Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
 		Som > 0.0 ? N / Som : 0.0, Traag > 0.0 ? 1.0 / Traag : 0.0, N, M.vaart_kn, M.koers, M.helling, M.water_kg);
-	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden/proefvaart.txt")));
+	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / TEXT("proefvaart.txt")));
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
