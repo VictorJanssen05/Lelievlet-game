@@ -20,8 +20,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 ## Volgorde
 
 - [x] **0. Kijkproef.** De Draak op de plas bij avondzon. Gedraaid op Victors pc op 2026-12-26.
-- [ ] **1. Zeilgedrag.** De berekening van `scripts/core/boat_physics.gd` en `scripts/physics/` in gewone C++, los van Unreal.
-      Klaar als dezelfde vaart in Godot en in C++ op dezelfde plek uitkomt.
+- [x] **1. Zeilgedrag.** De berekening van `scripts/core/boat_physics.gd` en `scripts/physics/` in gewone C++, los van Unreal: `zeilkern/`.
+      Negen meetvaarten komen in Godot en in C++ tot op de laatste bit gelijk uit (`zeilkern/test.sh`, op Linux). Zie hieronder.
 - [ ] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
 - [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
 - [ ] **4. Menu's, opslaan en geluid.**
@@ -29,6 +29,18 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [ ] **6. De andere boten,** Mijn Vlet met schade, de vaarroute en Harderhaven.
 - [ ] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina.
 - [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
+
+## De zeilkern
+
+- `zeilkern/bron/` is gewone C++17 zonder Unreal. De bestanden met "Gemaakt uit ..." bovenaan komen uit `gereedschap/gd2cpp.py`:
+  die vertaalt de GDScript. Wijzig ze niet met de hand, maar pas de vertaler of de Godot-code aan en draai de vertaler opnieuw.
+- `gd.h`, `model_data` en `lake_data.h` zijn met de hand geschreven.
+- Testen: `sh unreal/zeilkern/test.sh <pad naar Godot 4.8>`. Dat vaart `test/vaarten.json` in Godot en in C++ en vergelijkt elke stap.
+- Op een andere compiler of processor (Windows) rondt het rekenwerk net anders af. Bij rustig zeilen blijft het verschil onder
+  een centimeter, maar bij volslaan en klapgijpen in harde wind groeit het uit tot een iets andere vaart. Dat is geen fout.
+- Nog niet overgezet, staat in de vertaler onder `pleisters`: wind van andere boten, bruggen en sluizen, de vele steigers van de
+  havens, schade meten en de woeste golven. Losse steigers, palen, ondiep water en de wal werken wel. Van `lake_data.h` moet
+  stap 3 nog de echte plas maken.
 
 ## Afspraken
 

@@ -1,0 +1,11 @@
+[
+{"naam": "aan de wind, 4 Bft met vlagen", "wind": 6.2, "vlagen": true, "secs": 40, "koers": 55, "begin": {"sheet": 0.16, "jib_sheet": 0.16}, "acties": [[20, {"sheet": 0.3, "piekeval": 0.8, "outhaul": 0.2, "jib_lead": 0.7}]]},
+{"naam": "halve wind in de golven van de plas", "wind": 7.5, "vlagen": true, "secs": 40, "koers": 90, "golf": [0.24, 1.6], "begin": {"sheet": 0.55, "jib_sheet": 0.55, "crew_count": 3}, "acties": [[15, {"crew_trim_x": 0.8}], [25, {"board": 0.3}]]},
+{"naam": "gijpen", "wind": 6.0, "vlagen": false, "secs": 40, "koers": 160, "begin": {"sheet": 0.95, "jib_sheet": 0.95}, "acties": [[14, {"koers": 215, "sheet": 0.4}], [22, {"sheet": 0.95}]]},
+{"naam": "overstag met eigen fokkenschoot, dan roer los", "wind": 6.0, "vlagen": true, "secs": 45, "koers": 50, "golf": [0.15, 1.3], "begin": {"sheet": 0.14, "jib_sheet": 0.14, "jib_mode": "sb"}, "acties": [[14, {"roer": 0.45}], [19, {"jib_mode": "bb"}], [21, {"koers": -50, "roer": null}], [34, {"free_helm": true}]]},
+{"naam": "te veel wind, volslaan en hozen", "wind": 14.0, "vlagen": true, "secs": 40, "koers": 75, "begin": {"sheet": 0.05, "jib_sheet": 0.05, "auto_hike": false, "crew_hike_z": 0.6}, "acties": [[18, {"sheet": 1.0, "jib_sheet": 1.0, "bailing": true}]]},
+{"naam": "reven en stormfok", "wind": 11.0, "vlagen": true, "secs": 60, "koers": 60, "begin": {"sheet": 0.3, "jib_sheet": 0.3}, "acties": [[5, {"rif": 2, "stormfok": true, "jib_hoist": 0.0}], [35, {"jib_hoist": 1.0, "rif": 1}]]},
+{"naam": "strijken, wrikken en afduwen van een steiger", "wind": 3.0, "vlagen": false, "secs": 45, "koers": 90, "steiger": [[-12, -4], [-4, -12], 0.6], "paal": [[-4.45, -5.55], 0.12], "begin": {"main_hoist": 0.0, "jib_hoist": 0.0, "wrik": 1.0, "wrikstand": true}, "acties": [[30, {"wrik": -1.0, "roer": 0.5}]]},
+{"naam": "ondiep water en de wal", "wind": 6.0, "vlagen": false, "secs": 40, "koers": 100, "wal": 20, "begin": {"sheet": 0.6, "jib_sheet": 0.6}, "acties": []},
+{"naam": "fok bak en stilliggen in de wind", "wind": 5.0, "vlagen": true, "secs": 40, "koers": 0, "golf": [0.1, 1.1], "begin": {"sheet": 0.5, "jib_sheet": 0.4, "jib_mode": "bak", "crew_count": 4}, "acties": [[15, {"jib_mode": "los", "koers": 40}], [25, {"jib_mode": "normal", "sheet": 0.15}]]}
+]
