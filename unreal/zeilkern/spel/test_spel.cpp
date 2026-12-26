@@ -8,6 +8,7 @@
 #include <sstream>
 
 #include "../bron/gd.h"
+#include "geluid.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -100,7 +101,9 @@ int main(int argc, char** argv) {
 	}
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);
-	double west = 1e9, snelst = 0.0;
+	double west = 1e9, snelst = 0.0, hardst = 0.0;
+	int klappen = 0;
+	Geluid geluid;
 	for (int i = 0; i < 60 * 12; i++) {
 		Invoer in;
 		in.automaat = true;
@@ -108,10 +111,25 @@ int main(int argc, char** argv) {
 		s.verder(1.0 / 60.0, in);
 		west = std::fmin(west, s.boot().plek.x);
 		snelst = std::fmax(snelst, s.meters().vaart_kn);
+		geluid.volg(1.0 / 60.0, s.meters().schijn_ms, s.meters().vaart_ms, s.meters().klap_ms);
+		hardst = std::fmax(hardst, s.meters().klap_ms);
+		if (geluid.tik > 0.0 || geluid.dreun > 0.0) klappen++;
 	}
 	const bool goed = west > -531.0 && west < -522.0 && snelst > 1.5 && s.meters().vaart_kn < 1.0;
 	if (!goed) mis++;
 	std::printf("%s steiger: verste punt x %.1f, vaart hoogstens %.1f, na afloop %.1f knopen\n", goed ? "[GOED]" : "[FOUT]", west, snelst, s.meters().vaart_kn);
+	const bool hoorbaar = hardst > 0.5 && klappen >= 1 && klappen <= 48 && geluid.wind > 0.0 && geluid.water > 0.0;
+	if (!hoorbaar) mis++;
+	std::printf("%s klap: hardste %.2f m/s, %d keer te horen in 12 s\n", hoorbaar ? "[GOED]" : "[FOUT]", hardst, klappen);
+	// zo hard als in Godot (SailingAudio): wind, water, klap en het deel van de dreun
+	double scheef = goud["geluid"].size() == 20 ? 0.0 : 1e9;
+	for (int k = 0; k < 20 && scheef < 1.0; k++) {
+		const double v = k * 0.8;
+		const double ik[4] = {Geluid::wind_doel(v), Geluid::water_doel(v * 0.3), Geluid::klap_sterkte(v * 0.15), Geluid::dreun_deel(v * 0.15)};
+		for (int n = 0; n < 4; n++) scheef = std::fmax(scheef, std::fabs(ik[n] - zeil::getal(goud["geluid"][k][n])));
+	}
+	if (scheef > 1e-6) mis++;
+	std::printf("%s geluid: verschil met Godot %.1e\n", scheef <= 1e-6 ? "[GOED]" : "[FOUT]", scheef);
 	std::printf("%d fout\n", mis);
 	return mis > 0;
 }

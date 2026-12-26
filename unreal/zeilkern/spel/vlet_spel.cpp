@@ -85,11 +85,16 @@ void VletSpel::verder(double dt, const Invoer& in) {
 	if (in.opnieuw) b->meters.bericht = "Opnieuw";
 	b->rest += dt;
 	b->stappen = 0;
+	b->meters.klap_ms = 0.0;
 	while (b->rest >= STAP - 1e-6 && b->stappen < MAX_STAPPEN) {
 		b->rest = maxf(0.0, b->rest - STAP);
 		b->stappen++;
 		b->zoek_vormen();
-		b->vlet.step(b->invoer, b->env, &b->plas, STAP);
+		const int64_t botsingen = b->vlet.impact_count;
+		const Variant uit = b->vlet.step(b->invoer, b->env, &b->plas, STAP);
+		b->meters.schijn_ms = getal(uit["apparent"]);
+		b->meters.vaart_ms = getal(uit["speed"]);
+		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		b->env.sim_time += STAP;
 		std::swap(b->vorig, b->nieuw);
 		b->maak(b->nieuw);

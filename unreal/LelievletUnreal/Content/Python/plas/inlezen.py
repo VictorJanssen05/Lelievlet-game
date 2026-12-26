@@ -3,7 +3,7 @@ import os
 
 import unreal
 
-from .basis import BRON, MAP, eal, zeg
+from .basis import BRON, GELUID, MAP, eal, zeg
 
 
 def importeer(bestand, map_):
@@ -32,6 +32,16 @@ def plaatje(naam):
         if isinstance(a, unreal.Texture2D) and a.get_name() == naam:
             return a
     raise RuntimeError("plaatje niet gevonden: " + naam)
+
+
+def opname(naam, lus):
+    """Geluid uit assets/geluid van het Godot-spel; bronnen staan daar in BRONNEN.md."""
+    for a in importeer(os.path.join(GELUID, naam + ".ogg"), MAP + "/geluid"):
+        if isinstance(a, unreal.SoundWave) and a.get_name() == naam:
+            a.set_editor_property("looping", lus)
+            eal.save_loaded_asset(a)
+            return a
+    raise RuntimeError("geluid niet ingelezen: " + naam)
 
 
 def nanite(m, aan=True, blad=False):

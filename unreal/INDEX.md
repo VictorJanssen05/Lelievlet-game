@@ -17,6 +17,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf achter de boot | `spel/hekgolf.cpp` | `begin`, `blok` |
+| Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
+| Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
 | Startplek en inlezen van de boot | `spel/vlet_laden.cpp` | `lees_vlet`, `begin` |
 | Botsen met steigers en palen | `spel/vlet_laden.cpp` | `zoek_vormen` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
@@ -42,7 +44,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 ### In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera
-- `VletInvoer.cpp`, `VletModellen.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletModellen.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGeluid.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletScherm.h`, `VletScherm.cpp`: tekst in beeld en de spelstand
 - `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in `bron/` of `spel/`? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
@@ -59,7 +61,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 - `vlet_spel.h`: alles wat Unreal van de boot ziet
 - `vlet_binnen.h`: gedeeld binnenwerk
 - `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`
-- `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`
+- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`
 - `test_spel.cpp`, `test.sh`: vergelijkt met Godot
 
 ### Berekening: `zeilkern/bron/`

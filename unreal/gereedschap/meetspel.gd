@@ -100,6 +100,11 @@ func _go() -> void:
 	for k in 400: hek.append(bw.height_at(bw._slots[0].p + Vector2(-24.0 + (k % 20) * 1.7, -16.0 + int(k / 20) * 1.7), bw._t))
 	uit["hekgolf"] = hek
 	bw.free()
+	var klank := []
+	for k in 20:
+		var w := SailingAudio.sterktes(k * 0.8, k * 0.24)
+		klank.append([w.x, w.y, SailingAudio.klap_sterkte(k * 0.12), SailingAudio.dreun_deel(k * 0.12)])
+	uit["geluid"] = klank
 	var f := FileAccess.open(map + "/spel_godot.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(uit))
 	f.close()

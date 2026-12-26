@@ -1,0 +1,59 @@
+// Geluid: de lussen van wind en water, en de klap tegen een steiger. Hoe hard iets klinkt staat in zeilkern/spel/geluid.cpp.
+#include "VletPawn.h"
+
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Sound/SoundWave.h"
+#include "VletHulp.h"
+
+void AVletPawn::MaakGeluid()
+{
+	const auto Laad = [](const TCHAR* Naam)
+	{
+		USoundWave* Opname = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Plas/geluid/%s.%s"), Naam, Naam));
+		if (!Opname) UE_LOG(LogVlet, Warning, TEXT("Geluid '%s' ontbreekt"), Naam);
+		return Opname;
+	};
+	const auto Lus = [&](const TCHAR* Naam)
+	{
+		UAudioComponent* Speler = NewObject<UAudioComponent>(this);
+		Speler->SetupAttachment(Wortel);
+		Speler->bAllowSpatialization = false;
+		Speler->bAutoActivate = false;
+		USoundWave* Opname = Laad(Naam);
+		if (Opname) Opname->VirtualizationMode = EVirtualizationMode::PlayWhenSilent;      // anders stopt Unreal de lus zolang hij niet te horen is
+		Speler->SetSound(Opname);
+		Speler->SetVolumeMultiplier(0.0f);
+		Speler->RegisterComponent();
+		Speler->Play();
+		return Speler;
+	};
+	WindGeluid = Lus(TEXT("wind"));
+	WaterGeluid = Lus(TEXT("water"));
+	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Tikken.Add(Laad(Naam));
+	Dreun = Laad(TEXT("bots_hard_1"));
+	// een proefvaart draait terwijl iemand anders op de computer werkt: dan stil, behalve met -geluid
+	bGeluid = !bProefvaart || FParse::Param(FCommandLine::Get(), TEXT("geluid"));
+	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
+	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 6 opnames geladen"), Aantal);
+}
+
+void AVletPawn::SpeelGeluid(float DeltaSeconds)
+{
+	const vletspel::Meters& M = Spel->meters();
+	Geluid.volg(DeltaSeconds, M.schijn_ms, M.vaart_ms, M.klap_ms);
+	const float Aan = bGeluid ? 1.0f : 0.0f;
+	WindGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.wind));
+	WaterGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.water));
+	if (!bGeluid) return;
+	// elke klap iets anders van toon en sterkte, zodat het niet mechanisch klinkt
+	const auto Klap = [this](USoundWave* Opname, double Sterkte, float Toon)
+	{
+		if (!Opname || Sterkte <= 0.0) return;
+		UGameplayStatics::PlaySound2D(this, Opname, Sterkte * FMath::FRandRange(0.8f, 1.25f), FMath::FRandRange(1.0f / Toon, Toon));
+	};
+	Klap(Tikken[FMath::RandHelper(Tikken.Num())], Geluid.tik, 1.08f);
+	Klap(Dreun, Geluid.dreun, 1.12f);
+}

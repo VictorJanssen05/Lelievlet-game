@@ -52,6 +52,12 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
 
 	if (Tik({ EKeys::H, EKeys::Gamepad_Special_Right })) bHulp = !bHulp;
+	if (Tik({ EKeys::F7 }))
+	{
+		bGeluid = !bGeluid;
+		BerichtTekst = bGeluid ? TEXT("Geluid aan") : TEXT("Geluid uit");
+		BerichtTijd = 2.5;
+	}
 	if (Tik({ EKeys::C, EKeys::Gamepad_FaceButton_Top }))
 	{
 		Stand = static_cast<ECamera>((static_cast<uint8>(Stand) + 1) % static_cast<uint8>(ECamera::Aantal));

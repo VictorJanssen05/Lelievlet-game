@@ -91,6 +91,7 @@ void AVletPawn::BeginPlay()
 
 	MaakZeilen();
 	MaakWater();
+	MaakGeluid();
 
 	bGeladen = true;
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, true);
@@ -114,5 +115,6 @@ void AVletPawn::Tick(float DeltaSeconds)
 	BerichtTijd -= DeltaSeconds;
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
+	SpeelGeluid(DeltaSeconds);
 	ZetCamera(DeltaSeconds);
 }

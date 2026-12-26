@@ -7,6 +7,7 @@ import unreal
 
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 BRON = os.path.join(PROJECT, "Bron")
+GELUID = os.path.normpath(os.path.join(PROJECT, "..", "..", "assets", "geluid"))
 MAP = "/Game/Plas"
 NIVEAU = MAP + "/Kralingse_Plas"
 LOG = os.path.join(PROJECT, "bouwverslag.txt")

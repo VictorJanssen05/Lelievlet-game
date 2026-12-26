@@ -13,12 +13,12 @@ import unreal
 
 from plas.assen import Assen
 from plas.basis import BRON, LOG, MAP, NIVEAU, PROJECT, eal, probeer, zeg
-from plas.inlezen import bewaar_als, mesh, nanite, plaatje
+from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
 from plas.materialen import doorschijnend, lijnen_dikker
 from plas.neerzetten import bomen, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 12      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 13      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -38,7 +38,7 @@ def bouw():
     assen = Assen(mesh("ijk"))
     b = s["bestanden"]
     vlet = [n for d in b if d.startswith("vlet_") for n in b[d]]
-    stappen = vlet + ["zeildoek", "water", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
+    stappen = vlet + ["zeildoek", "water", "geluid", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "De Kralingse Plas bouwen...") as balk:
         balk.make_dialog(False)
@@ -79,6 +79,9 @@ def stap(n, s, assen):
         nanite(m, False)
         m.set_material(0, water(assen))
         bewaar_als(m, "water")
+    elif n == "geluid":
+        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1"):
+            opname(naam, naam in ("wind", "water"))
     elif n == "zeildoek":
         for naam in ("groot_bb", "groot_sb", "fok_bb", "fok_sb"):
             # voor- en achterkant liggen op dezelfde plek en zijn elk maar van een kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen

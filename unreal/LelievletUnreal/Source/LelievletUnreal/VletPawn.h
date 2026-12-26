@@ -1,15 +1,18 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletGeluid, VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "geluid.h"
 #include "vlet_spel.h"
 
 #include "VletPawn.generated.h"
 
+class UAudioComponent;
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+class USoundWave;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
@@ -42,6 +45,8 @@ private:
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
 	void TekenWater();
+	void MaakGeluid();
+	void SpeelGeluid(float DeltaSeconds);
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);
@@ -57,10 +62,16 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> TabelPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> HekPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> VeldPlaatje;
+	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
+	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
+	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
+	UPROPERTY() TObjectPtr<USoundWave> Dreun;
 
 	TUniquePtr<vletspel::VletSpel> Spel;
 	bool bGeladen = false;
 	bool bHulp = true;
+	bool bGeluid = true;
+	vletspel::Geluid Geluid;
 	int32 WaterVersie = -1;
 	FString FoutTekst, BerichtTekst;
 	double BerichtTijd = 0.0;
