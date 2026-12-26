@@ -145,6 +145,7 @@ void AVletPawn::BeginPlay()
 	Super::BeginPlay();
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bHulp = !bProefvaart;
+	bHaven = FParse::Param(FCommandLine::Get(), TEXT("haven"));
 	// -kwaliteit=laag, midden of hoog (hoog is de stand waarin de plas gemaakt is)
 	if (FParse::Value(FCommandLine::Get(), TEXT("-kwaliteit="), Kwaliteit))
 	{
@@ -164,6 +165,7 @@ void AVletPawn::BeginPlay()
 		UE_LOG(LogVlet, Error, TEXT("%s"), *FoutTekst);
 		return;
 	}
+	if (bHaven) Spel->zet_start(-505.0, -48.0, 270.0);
 
 	for (int32 I = 0; I < vletspel::DELEN; I++) Delen.Add(MaakModel(UTF8_TO_TCHAR(vletspel::DEEL_NAAM[I])));
 	for (size_t I = 0; I < Spel->lijnen().size(); I++) Lijnen.Add(MaakModel(TEXT("lijn"), false));
@@ -446,7 +448,7 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 {
 	In = vletspel::Invoer();
 	In.automaat = true;
-	In.koers_doel = ProefTijd < 24.0 ? 73.0 : 205.0;      // halve wind, dan door de wind over de andere boeg
+	In.koers_doel = bHaven ? 270.0 : ProefTijd < 24.0 ? 73.0 : 205.0;      // halve wind, dan door de wind over de andere boeg
 	ProefWacht += DeltaSeconds;
 #if WITH_EDITOR
 	const bool bShaders = GShaderCompilingManager && GShaderCompilingManager->IsCompiling();
@@ -475,17 +477,25 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 		{ 42.0, ECamera::Vrij, 230.0, 0.16, 12.0, TEXT("vaart_5_andere_boeg") },
 		{ 47.0, ECamera::Boven, 0.0, 0.2, 9.0, TEXT("vaart_6_boven") },
 	};
+	// -haven: vanaf het water op de steiger van Maasgroep 18 af, en er blijven liggen
+	static const FMoment Haven[] = {
+		{ 6.0, ECamera::Vrij, 150.0, 0.18, 14.0, TEXT("haven_1_aankomst") },
+		{ 12.0, ECamera::AanBoord, 0.0, 0.05, 12.0, TEXT("haven_2_aan_boord") },
+		{ 24.0, ECamera::Vrij, 100.0, 0.25, 12.0, TEXT("haven_3_steiger") },
+		{ 30.0, ECamera::Vrij, 200.0, 0.45, 45.0, TEXT("haven_4_overzicht") },
+		{ 36.0, ECamera::Vrij, 250.0, 0.10, 20.0, TEXT("haven_5_jachthaven") },
+	};
 	const int32 Nr = ProefStap - 1;
-	if (Nr < UE_ARRAY_COUNT(Momenten))
+	if (Nr < (bHaven ? UE_ARRAY_COUNT(Haven) : UE_ARRAY_COUNT(Momenten)))
 	{
-		const FMoment& M = Momenten[Nr];
+		const FMoment& M = bHaven ? Haven[Nr] : Momenten[Nr];
 		if (Stand != M.Camera) { Stand = M.Camera; bKijkKlaar = true; }
 		const vletspel::Houding B = Spel->boot();
 		KijkRichting = FMath::DegreesToRadians(M.Richting) + (Stand == ECamera::AanBoord ? 0.0 : FMath::Atan2(-B.x.z, B.x.x));
 		KijkHoogte = M.Hoogte;
 		KijkAfstand = M.Afstand;
 		if (ProefTijd >= M.Tijd) { Foto(M.Naam); ProefStap++; }
-		if (Nr == 3 && ProefTijd > 24.0 && Spel->meters().fok_bak && FMath::FloorToInt32(ProefTijd * 2.0) != FMath::FloorToInt32((ProefTijd - DeltaSeconds) * 2.0)) In.fok_over = true;
+		if (!bHaven && Nr == 3 && ProefTijd > 24.0 && Spel->meters().fok_bak && FMath::FloorToInt32(ProefTijd * 2.0) != FMath::FloorToInt32((ProefTijd - DeltaSeconds) * 2.0)) In.fok_over = true;
 		return;
 	}
 	if (ProefTijd < 50.0) return;
@@ -500,7 +510,7 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	const FString Verslag = FString::Printf(TEXT("%s, %s, %d x %d\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
 		*FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Maat.X, Maat.Y, Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
 		Som > 0.0 ? N / Som : 0.0, Traag > 0.0 ? 1.0 / Traag : 0.0, N, M.vaart_kn, M.koers, M.helling, M.water_kg);
-	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / TEXT("proefvaart.txt")));
+	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);

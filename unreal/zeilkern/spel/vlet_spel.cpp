@@ -84,11 +84,15 @@ struct VletSpel::Binnen {
 	bool heeft_hand[2][2] = {};
 	double gaffel_y = 0.0, gaffel_hoek = 0.0, rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
 	int nu = 14, nv = 12, stappen = 0;
+	struct Vorm { Vector2 a, b; double r; };
+	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
+	Vector2 vormen_bij = Vector2(1e9, 1e9);
 	Beeld vorig, nieuw, beeld;
 
 	void lees_vlet(const Variant& d);
 	void begin();
 	void zet_wind();
+	void zoek_vormen();
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
@@ -96,6 +100,22 @@ struct VletSpel::Binnen {
 	void lees_meters();
 	void meng_beeld(double t);
 };
+
+/// Geeft de boot alleen wat dichtbij ligt. Opnieuw na een paar meter varen.
+void VletSpel::Binnen::zoek_vormen() {
+	const double RUIM = 16.0, STUK = 4.0;      // m; de boot is 2,9 m naar voren en naar achteren
+	const Vector2 p(vlet.pos.x, vlet.pos.z);
+	if (p.distance_squared_to(vormen_bij) < STUK * STUK) return;
+	vormen_bij = p;
+	Variant bij = Variant::lijst({});
+	for (const Vorm& v : vormen) {
+		const Vector2 d = v.b - v.a;
+		const double l2 = d.dot(d), t = l2 > 0.0 ? clampf((p - v.a).dot(d) / l2, 0.0, 1.0) : 0.0;
+		const double ver = v.r + RUIM;
+		if (p.distance_squared_to(v.a + d * t) < ver * ver) bij.append(Variant::boek({{"a", v.a}, {"b", v.b}, {"r", v.r}}));
+	}
+	vlet.static_obstacles = bij;
+}
 
 // ---------------------------------------------------------------- laden
 void VletSpel::Binnen::lees_vlet(const Variant& d) {
@@ -437,6 +457,9 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 	if (!goed || !scene.has("start")) return "scene.json";
 	if (!b->plas.lees(lees("plas.json"))) return "plas.json";
 	b->start = scene["start"];
+	if (scene.has("obstakels")) {
+		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4])});
+	}
 	b->lees_vlet(delen);
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
 	b->zet_wind();
@@ -446,6 +469,14 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 	b->meng_beeld(1.0);
 	b->lees_meters();
 	return "";
+}
+
+void VletSpel::zet_start(double x, double z, double koers) {
+	b->start["plek"] = Variant::lijst({x, 0.0, z});
+	b->start["koers"] = koers;
+	b->begin();
+	b->meng_beeld(1.0);
+	b->lees_meters();
 }
 
 void VletSpel::verder(double dt, const Invoer& in) {
@@ -458,6 +489,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 	while (b->rest >= STAP - 1e-6 && b->stappen < MAX_STAPPEN) {
 		b->rest = maxf(0.0, b->rest - STAP);
 		b->stappen++;
+		b->zoek_vormen();
 		b->vlet.step(b->invoer, b->env, &b->plas, STAP);
 		b->env.sim_time += STAP;
 		std::swap(b->vorig, b->nieuw);

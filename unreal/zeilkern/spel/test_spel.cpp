@@ -62,6 +62,20 @@ int main(int argc, char** argv) {
 		}
 		nr++;
 	}
+	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
+	s.zet_start(-515.0, -62.0, 270.0);
+	double west = 1e9, snelst = 0.0;
+	for (int i = 0; i < 60 * 12; i++) {
+		Invoer in;
+		in.automaat = true;
+		in.koers_doel = 270.0;
+		s.verder(1.0 / 60.0, in);
+		west = std::fmin(west, s.boot().plek.x);
+		snelst = std::fmax(snelst, s.meters().vaart_kn);
+	}
+	const bool goed = west > -531.0 && west < -522.0 && snelst > 1.5 && s.meters().vaart_kn < 1.0;
+	if (!goed) mis++;
+	std::printf("%s steiger: verste punt x %.1f, vaart hoogstens %.1f, na afloop %.1f knopen\n", goed ? "[GOED]" : "[FOUT]", west, snelst, s.meters().vaart_kn);
 	std::printf("%d fout\n", mis);
 	return mis > 0;
 }

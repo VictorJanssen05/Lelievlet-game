@@ -14,7 +14,7 @@ BESTUREN
 De toetsen zijn dezelfde als in het Godot-spel en staan ook in beeld. H haalt die uitleg weg.
 
 WAT NOG NIET KLOPT
-- Steigers, kades en andere boten houden je nog niet tegen, de wal wel.
+- De scouts aan wal, het gras en de boten van de vloot ontbreken nog in de haven.
 - De scouts zitten aan loef, maar bewegen nog niet vloeiend mee.
 - Kielzog, wolletjes, wrikriem en het opgerolde zeil ontbreken nog.
 
@@ -22,7 +22,7 @@ DE LOSSE VERSIE
 Werkt ook op een computer zonder Unreal. Maken: zie unreal/OVERSTAP.md. Kopieer daarna de hele map.
 "Snelheid meten.bat" vaart zelf en laat de fps zien, "Zelf varen.bat" start het spel.
 
-PROEFVAART
+PROEFVAART (met -haven erbij: naar de steiger van Maasgroep 18)
 Starten met -game -proefvaart: de boot vaart zelf een rondje, maakt zes beelden en meet de fps (map Beelden).
 
 Bronnen: bomen uit TreeGen Studio (MIT, LICENTIE-BOMEN.txt). Scouts: "Joe | Realistic Human 3D Model" van

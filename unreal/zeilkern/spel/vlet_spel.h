@@ -78,6 +78,8 @@ public:
 	~VletSpel();
 	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json of scene.json. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
+	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
+	void zet_start(double x, double z, double koers);
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
 	void verder(double dt, const Invoer& in);
 

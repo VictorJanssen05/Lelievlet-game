@@ -16,7 +16,7 @@ BRON = os.path.join(PROJECT, "Bron")
 MAP = "/Game/Plas"
 NIVEAU = MAP + "/Kralingse_Plas"
 LIJNEN_KLAAR = set()      # materialen die deze keer al gemaakt zijn
-VERSIE = 10      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 11      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 LOG = os.path.join(PROJECT, "bouwverslag.txt")
 
@@ -484,7 +484,7 @@ def bouw():
     assen = Assen(mesh("ijk"))
     b = s["bestanden"]
     vlet = [n for d in b if d.startswith("vlet_") for n in b[d]]
-    stappen = vlet + ["zeildoek", "water", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + b["grond"] + ["bomen"]
+    stappen = vlet + ["zeildoek", "water", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "De Kralingse Plas bouwen...") as balk:
         balk.make_dialog(False)
@@ -535,6 +535,12 @@ def stap(n, s, assen):
             probeer("nanite " + n, nanite, m)
             lijnen_dikker(m, n)
         bewaar_als(m, n[len("vlet_"):])
+    elif n.startswith("haven_vlet_"):      # een model, op meer plekken
+        m = mesh(n)
+        probeer("nanite " + n, nanite, m)
+        for nr, p in enumerate(q for q in s["haven_vletten"] if q[0] == n):
+            c = zet_model(m, "%s %d" % (n, nr + 1))
+            c.get_owner().set_actor_location_and_rotation(assen.punt(p[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-p[4]), False, True)
     else:
         m = mesh(n)
         probeer("nanite " + n, nanite, m)
