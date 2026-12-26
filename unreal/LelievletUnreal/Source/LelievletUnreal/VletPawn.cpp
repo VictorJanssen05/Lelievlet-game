@@ -87,7 +87,7 @@ AVletPawn::AVletPawn()
 	Beeld.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	Beeld.AutoExposureApplyPhysicalCameraExposure = false;
 	Beeld.bOverride_AutoExposureBias = true;
-	Beeld.AutoExposureBias = 0.0f;
+	Beeld.AutoExposureBias = 1.0f;
 	AutoPossessPlayer = EAutoReceiveInput::Player0;
 	bUseControllerRotationYaw = false;
 }
@@ -305,7 +305,7 @@ void AVletPawn::Teken()
 		// een lijn blijft minstens ongeveer een beeldpunt breed, anders valt hij in de verte in streepjes uiteen
 		FTransform T = Omzetten(H);
 		const double Ver = FVector::Dist(Camera->GetComponentLocation(), Wortel->GetComponentLocation()) * 0.01;
-		const double Dik = FMath::Max(1.0, Ver * 0.0005 / FMath::Max(T.GetScale3D().X, 0.0001));
+		const double Dik = FMath::Max(1.0, Ver * 0.0008 / FMath::Max(T.GetScale3D().X, 0.0001));
 		T.SetScale3D(T.GetScale3D() * FVector(Dik, Dik, 1.0));
 		Lijnen[I]->SetRelativeTransform(T);
 	}
