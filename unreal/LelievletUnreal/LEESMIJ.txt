@@ -7,7 +7,7 @@ Unreal Engine 5.9 en Visual Studio met de C++-onderdelen (zie unreal/OVERSTAP.md
 
 ZO START JE HET
 1. Dubbelklik op LelievletUnreal.uproject. Vraagt Unreal om het project te bouwen, kies dan Ja.
-2. De eerste keer bouwt Unreal de plas op. Dat duurt een kwartier of langer. In bouwverslag.txt staat wat er gelukt is.
+2. De eerste keer bouwt Unreal de plas op. Dat duurt een paar minuten. In bouwverslag.txt staat wat er gelukt is.
 3. Druk op Play (de groene driehoek). Klik een keer in het beeld als de toetsen niet werken.
 
 BESTUREN

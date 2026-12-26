@@ -23,6 +23,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [x] **1. Zeilgedrag.** De berekening van `scripts/core/boat_physics.gd` en `scripts/physics/` in gewone C++, los van Unreal: `zeilkern/`.
       Negen meetvaarten komen in Godot en in C++ tot op de laatste bit gelijk uit (`zeilkern/test.sh`, op Linux). Zie hieronder.
 - [~] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
+      Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd.
 - [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
 - [ ] **4. Menu's, opslaan en geluid.**
 - [ ] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.**
@@ -51,6 +52,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,grond,bomen,water`), `Content/Python/plas_bouw.py`
   bouwt daar het level van.
 - Verander je `plas_bouw.py` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
+- Het water is het Unreal-model "Single Layer Water". `Opacity` moet daar 0 zijn, anders telt de eigen kleur niet mee en is het zwart.
+- De belichting staat vast in `VletPawn.cpp`. Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
 
 ## Afspraken
 
