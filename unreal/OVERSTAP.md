@@ -24,6 +24,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
       Negen meetvaarten komen in Godot en in C++ tot op de laatste bit gelijk uit (`zeilkern/test.sh`, op Linux). Zie hieronder.
 - [~] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
       Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd.
+      Losse versie op dezelfde pc: midden 101 fps, laag 200 fps.
 - [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
 - [ ] **4. Menu's, opslaan en geluid.**
 - [ ] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.**
@@ -61,7 +62,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 
 Bouw eerst het level (VERSIE), en maak daarna een map die op elke Windows-computer met DirectX 12 start:
 
-    RunUAT.bat BuildCookRun -project=<pad>\LelievletUnreal.uproject -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=<doel> -prereqs
+    RunUAT.bat BuildCookRun -project=<pad>\LelievletUnreal.uproject -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=<doel> -prereqs -nodebuginfo
 
 Kopieer de `.bat`-bestanden uit `LelievletUnreal/LosseVersie/` ernaast. `Snelheid meten.bat` vaart op hoog, midden en laag.
 

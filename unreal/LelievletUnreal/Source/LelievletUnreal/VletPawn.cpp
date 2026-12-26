@@ -153,6 +153,7 @@ void AVletPawn::BeginPlay()
 		Kwaliteit = Kwaliteit.ToLower();
 		Scalability::FQualityLevels Niveau;
 		Niveau.SetFromSingleQualityLevel(Kwaliteit == TEXT("laag") ? 0 : Kwaliteit == TEXT("midden") ? 1 : 3);
+		if (Kwaliteit == TEXT("hoog")) Niveau.ResolutionQuality = 0.0f;      // 0 = de scherpte die Unreal zelf bij het scherm kiest; vol uitgerekend kost een derde van de fps
 		Scalability::SetQualityLevels(Niveau);
 	}
 	// om uit te proberen zonder opnieuw te bouwen: -belichting=0.5 en -waterkleur=1.5 (keer zo licht)
