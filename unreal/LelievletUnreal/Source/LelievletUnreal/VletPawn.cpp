@@ -80,6 +80,14 @@ AVletPawn::AVletPawn()
 	Camera->SetUsingAbsoluteLocation(true);
 	Camera->SetUsingAbsoluteRotation(true);
 	Camera->SetFieldOfView(75.0f);
+	// vaste belichting, net als in het Godot-spel: anders wordt de boot spierwit zodra je op donker water kijkt
+	FPostProcessSettings& Beeld = Camera->PostProcessSettings;
+	Beeld.bOverride_AutoExposureMethod = true;
+	Beeld.AutoExposureMethod = AEM_Manual;
+	Beeld.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+	Beeld.AutoExposureApplyPhysicalCameraExposure = false;
+	Beeld.bOverride_AutoExposureBias = true;
+	Beeld.AutoExposureBias = 0.0f;
 	AutoPossessPlayer = EAutoReceiveInput::Player0;
 	bUseControllerRotationYaw = false;
 }
@@ -132,6 +140,8 @@ void AVletPawn::BeginPlay()
 	Super::BeginPlay();
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bHulp = !bProefvaart;
+	// om uit te proberen zonder opnieuw te bouwen: -belichting=0.5 en -waterkleur=1.5 (keer zo licht)
+	FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
 
 	Spel = MakeUnique<vletspel::VletSpel>();
 	const std::string Mis = Spel->laad(LeesTekst);
@@ -176,6 +186,12 @@ void AVletPawn::BeginPlay()
 		WaterMateriaal->SetTextureParameterValue(TEXT("Golven"), GolfPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Tabel"), TabelPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Veld"), VeldPlaatje);
+		float Lichter = 1.0f;
+		if (FParse::Value(FCommandLine::Get(), TEXT("-waterkleur="), Lichter))
+		{
+			FLinearColor Kleur;
+			if (WaterMateriaal->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Waterkleur")), Kleur)) WaterMateriaal->SetVectorParameterValue(TEXT("Waterkleur"), Kleur * Lichter);
+		}
 	}
 
 	bGeladen = true;
