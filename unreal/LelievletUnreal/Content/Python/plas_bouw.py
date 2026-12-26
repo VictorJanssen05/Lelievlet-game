@@ -14,7 +14,8 @@ PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 BRON = os.path.join(PROJECT, "Bron")
 MAP = "/Game/Plas"
 NIVEAU = MAP + "/Kralingse_Plas"
-VERSIE = 8      # hoger maken als de scène opnieuw gebouwd moet worden
+LIJNEN_KLAAR = set()      # materialen die deze keer al gemaakt zijn
+VERSIE = 9      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 LOG = os.path.join(PROJECT, "bouwverslag.txt")
 
@@ -199,6 +200,40 @@ def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
     return bewaar(m)
 
 
+def lijn_materiaal(naam, rgb, metaal, ruw):
+    """Touw en staaldraad: wordt in de verte dikker, zodat hij minstens een beeldpunt breed blijft en niet in streepjes uiteenvalt."""
+    pad = MAP + "/materialen/" + naam
+    if naam in LIJNEN_KLAAR:
+        return unreal.load_asset(pad)
+    m = nieuw_materiaal(naam)
+    m.set_editor_property("used_with_nanite", True)
+    vast(kleur(m, *rgb), "", MP.MP_BASE_COLOR)
+    vast(getal(m, metaal, 200), "", MP.MP_METALLIC)
+    vast(getal(m, ruw, 300), "", MP.MP_ROUGHNESS)
+    plek = knoop(m, unreal.MaterialExpressionWorldPosition, -900, 400,
+                 world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    cam = knoop(m, unreal.MaterialExpressionCameraPositionWS, -900, 500)
+    richting = knoop(m, unreal.MaterialExpressionVertexNormalWS, -900, 600)
+    # cm; de dunste draad heeft een straal van ongeveer 0.2 cm
+    code = "return N * clamp(length(P - C) * 0.0008 - 0.2, 0.0, 4.0);"
+    vast(hlsl(m, code, [("P", plek, ""), ("C", cam, ""), ("N", richting, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 400), "", MP.MP_WORLD_POSITION_OFFSET)
+    LIJNEN_KLAAR.add(naam)
+    return bewaar(m)
+
+
+def lijnen_dikker(m, bestand):
+    """Vervang op dit model de materialen van touw, staaldraad en het vaanstokje."""
+    with open(os.path.join(BRON, bestand + ".glb"), "rb") as f:
+        lengte = int.from_bytes(f.read(20)[12:16], "little")
+        stoffen = {x["name"]: x["pbrMetallicRoughness"] for x in json.loads(f.read(lengte))["materials"]}
+    namen = slots(m)
+    for i, n in enumerate(namen):
+        for naam, stof in stoffen.items():
+            if n == naam and (naam.startswith(("lijn_", "staaldraad_")) or naam == "mat_14"):
+                m.set_material(i, lijn_materiaal("M_" + naam, stof["baseColorFactor"][:3], stof["metallicFactor"], stof["roughnessFactor"]))
+                zeg("%s: %s blijft zichtbaar in de verte" % (bestand, naam))
+
+
 def naar_lokaal(m, plek, y):
     e = knoop(m, unreal.MaterialExpressionTransformPosition, -760, y,
               transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD,
@@ -328,7 +363,7 @@ def water(assen):
     uit = knoop(m, unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0, 1100)
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
-    waarden = {"scatter": knoop(m, unreal.MaterialExpressionVectorParameter, -300, 1100, parameter_name="Waterkleur", default_value=unreal.LinearColor(0.010, 0.024, 0.026, 0.0)), "absor": kleur(m, 0.62, 0.36, 0.46, 1200), "phase": getal(m, 0.3, 1300)}
+    waarden = {"scatter": knoop(m, unreal.MaterialExpressionVectorParameter, -300, 1100, parameter_name="Waterkleur", default_value=unreal.LinearColor(0.010, 0.024, 0.026, 0.0)), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), "phase": getal(m, 0.3, 1300)}
     for pin in pinnen:
         for begin, k in waarden.items():
             if pin.lower().startswith(begin):
@@ -486,6 +521,7 @@ def stap(n, s, assen):
         m = mesh(n)
         if n != "vlet_lijn":      # lijnen worden uitgerekt en zijn te dun voor nanite
             probeer("nanite " + n, nanite, m)
+            lijnen_dikker(m, n)
         bewaar_als(m, n[len("vlet_"):])
     else:
         m = mesh(n)
