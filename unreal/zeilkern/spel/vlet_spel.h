@@ -1,0 +1,101 @@
+// Eén vlet op de plas: besturing, vaste rekenstappen en waar elk onderdeel staat. Unreal hoeft alleen nog te tekenen.
+// Dit bestand gebruikt expres niets uit de zeilkern, zodat Unreal en de kern elkaars namen nooit zien.
+// Alles in meters en in de assen van het spel: x = oost of boeg, y = omhoog, z = zuid of stuurboord.
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace vletspel {
+
+struct Punt {
+	double x = 0.0, y = 0.0, z = 0.0;
+};
+
+/// Plek en stand van een onderdeel: de drie assen (met schaal erin) en het nulpunt.
+struct Houding {
+	Punt x{1.0, 0.0, 0.0}, y{0.0, 1.0, 0.0}, z{0.0, 0.0, 1.0}, plek;
+	bool zichtbaar = true;
+};
+
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, DELEN };
+/// Naam van het model (Bron/vlet_<naam>.glb).
+extern const char* const DEEL_NAAM[DELEN];
+
+/// Wat de speler dit beeld doet. Vasthouden is -1..1 of ja/nee, een tik geldt één keer.
+struct Invoer {
+	double roer = 0.0;           // toetsen: -1 bakboord .. 1 stuurboord
+	double stick = 0.0;          // controller, na de stuurkromme
+	bool roer_midden = false;
+	double grootschoot = 0.0;    // toetsen: -1 aantrekken .. 1 vieren
+	double fokkenschoot = 0.0;
+	double groot_trigger = 0.0;  // 0..1 aantrekken met de controller
+	double fok_trigger = 0.0;
+	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
+	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
+	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, rif = false, stormfok = false, hozen = false;
+	bool vanzelf_uitzitten = false, opnieuw = false;
+	int windkracht = 0;          // erbij of eraf, Bft
+	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
+	double koers_doel = 0.0;     // graden
+};
+
+/// Voor het scherm.
+struct Meters {
+	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord
+	double wind_van = 0.0, windkracht = 0.0, wind_hoek = 0.0, wind_schijn = 0.0;      // hoeken t.o.v. de boeg, + = stuurboord
+	double grootschoot = 0.0, fokkenschoot = 0.0, zwaard = 0.0, water_kg = 0.0;      // schoot 0 = strak, 1 = los
+	int rif = 0;
+	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
+	std::string bericht;         // net veranderd, leeg = niets nieuws
+};
+
+struct Zeil {
+	std::vector<Punt> punten, normalen;      // (nu + 1) x (nv + 1), in de assen van de boot; normaal van de bakboordkant
+	bool zichtbaar = true;
+};
+
+/// Vaste gegevens van een zeil.
+struct ZeilVorm {
+	std::vector<float> uv_bb, uv_sb;
+	std::vector<int32_t> driehoeken_bb, driehoeken_sb;      // volgorde zoals Godot: met de klok mee is de voorkant
+};
+
+/// Plaatjes voor het water, vier getallen per punt.
+struct Golfplaatjes {
+	static constexpr int GOLF_B = 48, GOLF_H = 3, TAB_B = 5, TAB_H = 32, VELD = 128;
+	std::vector<float> golven;      // elk beeld nieuw: [kx, kz, fase nu, k], [uitwijking x, z, 0, 0], [rimpel x, z, k, fase nu]
+	std::vector<float> tabel, veld; // alleen nieuw als de wind verandert: vorm per Tp; Hs en Tp per vak
+	double tp_laag = 0.5, tp_hoog = 1.5, rimpel = 0.0;
+	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn
+};
+
+class VletSpel {
+public:
+	VletSpel();
+	~VletSpel();
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json of scene.json. Leeg als het lukte, anders wat er mis is.
+	std::string laad(const std::function<std::string(const char*)>& lees);
+	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
+	void verder(double dt, const Invoer& in);
+
+	Houding boot() const;
+	Houding deel(Deel d) const;                 // in de assen van de boot
+	const std::vector<Houding>& lijnen() const; // in de assen van de boot; het model is 1 m lang met straal 1 m
+	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
+	const ZeilVorm& zeilvorm(int nr) const;
+	const Meters& meters() const;
+	/// Golven ten opzichte van dit punt op de kaart.
+	const Golfplaatjes& golven(double x, double z);
+	double waterhoogte(double x, double z) const;
+	double tijd() const;                        // s, van het beeld
+	int laatste_stappen() const;
+
+private:
+	struct Binnen;
+	std::unique_ptr<Binnen> b;
+};
+
+}  // namespace vletspel

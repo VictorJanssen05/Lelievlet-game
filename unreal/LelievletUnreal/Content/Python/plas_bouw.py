@@ -1,21 +1,20 @@
-"""Bouwt het kijkproefje: de Draak op de Kralingse Plas, uit de bestanden in de map Bron.
+"""Bouwt het level van de Kralingse Plas en de losse delen van de vlet, uit de bestanden in de map Bron.
 
-Opnieuw bouwen kan in Unreal onder Output Log > Python:  import proef_bouw; proef_bouw.start()
+Opnieuw bouwen kan in Unreal onder Output Log > Python:  import plas_bouw; plas_bouw.start()
 Alle posities in scene.json zijn in meters in de assen van het spel: x = oost, y = omhoog, z = zuid.
+De boot, de zeilen en het water zet de C++-code neer (Source/LelievletUnreal/VletPawn.cpp); hier staan alleen hun modellen en materialen klaar.
 """
-import glob
 import json
-import math
 import os
-import shutil
 import traceback
 
 import unreal
 
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 BRON = os.path.join(PROJECT, "Bron")
-MAP = "/Game/Proef"
-VERSIE = 3      # hoger maken als de scène opnieuw gebouwd moet worden
+MAP = "/Game/Plas"
+NIVEAU = MAP + "/Kralingse_Plas"
+VERSIE = 4      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 LOG = os.path.join(PROJECT, "bouwverslag.txt")
 
@@ -96,6 +95,8 @@ class Assen:
         zeg("assen: %s, 1 m = %.2f" % (self.rij, schaal))
         if sorted(r[0] for r in self.rij) != [0, 1, 2]:
             raise RuntimeError("ijkblokje niet begrepen: %s" % c)
+        if self.rij != [(0, 1.0), (2, 1.0), (1, 1.0)] or abs(schaal - 100.0) > 0.5:
+            zeg("LET OP: Unreal zet de assen anders om dan VletPawn.cpp verwacht")
 
     def richting(self, p):
         return unreal.Vector(*[p[a] * s for a, s in self.rij])
@@ -209,51 +210,109 @@ def naar_lokaal(m, plek, y):
     return e
 
 
-def water_code(s, assen):
-    """Dezelfde 48 golven als in het spel (GolfVeld), plus fijne rimpels voor het licht."""
-    n = len(s["golven"])
-    g1 = ", ".join("float4(%.6f, %.6f, %.6f, %.6f)" % (g[0], g[1], g[2], math.fmod(g[3], 2 * math.pi)) for g in s["golven"])
-    g2 = ", ".join("float3(%.7f, %.6f, %.6f)" % (g[4], g[5], g[6]) for g in s["golven"])
-    kop = "static const float4 G[%d] = {%s};\nstatic const float3 H[%d] = {%s};\n" % (n, g1, n, g2)
-    kop += "float3 p = %s;\nfloat3 oog = %s;\nfloat ver = length(p - oog);\n" % (assen.hlsl_naar_spel("P"), assen.hlsl_naar_spel("C"))
-    lus = ("for (int i = 0; i < %d; i++) {\n  float k = length(G[i].xy);\n"
-           "  float a = H[i].x * (1.0 - smoothstep(62.8, 163.4, ver * k));\n"
-           "  float ph = dot(G[i].xy, p.xz) - G[i].z * T + G[i].w;\n") % n
-    schuif = kop + "float3 d = 0;\n" + lus + "  d += float3(-%.5f * H[i].y * a * sin(ph), a * cos(ph), -%.5f * H[i].z * a * sin(ph));\n}\nreturn %s;" % (
-        s["lam"], s["lam"], assen.hlsl_naar_unreal("d"))
-    r = s["rimpels"]
-    rim = "static const float4 R[%d] = {%s};\n" % (len(r), ", ".join("float4(%.5f, %.5f, %.4f, %.4f)" % tuple(q) for q in r))
-    normaal = kop + rim + "float2 h = 0;\n" + lus + "  h -= a * sin(ph) * G[i].xy;\n}\n"
-    normaal += ("for (int j = 0; j < %d; j++) {\n  float k = R[j].z;\n  float a = 0.016 * (1.0 - smoothstep(150.0, 900.0, ver * k));\n"
-                "  h += a * cos(k * dot(R[j].xy, p.xz) - sqrt(9.81 * k) * T + R[j].w) * R[j].xy;\n}\n") % len(r)
-    normaal += "float3 n = normalize(float3(-h.x, 1.0, -h.y));\nreturn %s;" % assen.hlsl_naar_unreal("n", False)
-    q = s["romp"]
-    hb = q["half"]
-    masker = "static const float B[%d] = {%s};\nfloat3 p = %s;\n" % (len(hb), ", ".join("%.4f" % w for w in hb), assen.hlsl_naar_spel("P"))
-    masker += "float2 d = p.xz - float2(%.4f, %.4f);\nfloat2 v = float2(%.6f, %.6f);\n" % (q["plek"][0], q["plek"][2], q["voor"][0], q["voor"][2])
-    masker += ("float x = dot(d, v);\nfloat z = abs(d.x * v.y - d.y * v.x);\nfloat f = (x - %.4f) / %.4f * %d.0 - 0.5;\n"
-               "int i = clamp((int)floor(f), 0, %d);\nfloat b = lerp(B[i], B[i + 1], saturate(f - i)) - 0.015;\n"
-               "return (x > %.4f && x < %.4f && z < b) ? 0.0 : 1.0;") % (
-        q["xmin"], q["xmax"] - q["xmin"], len(hb), len(hb) - 2, q["xmin"] + 0.04, q["xmax"] - 0.04)
+def water_code(assen):
+    """Dezelfde golven als in de berekening: shaders/plasgolven.gdshaderinc, met alle getallen uit VletSpel::golven.
+
+    P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het water.
+    Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel).
+    """
+    kop = "float3 p = %s;\nfloat ver = length(p - %s);\n" % (assen.hlsl_naar_spel("P"), assen.hlsl_naar_spel("C"))
+    kop += """float2 w = clamp((p.xz + Plek.xy + 1190.625) / 18.75, 0.0, 126.999);
+int2 w0 = int2(w);
+float2 wf = w - float2(w0);
+float2 hstp = lerp(lerp(Veld.Load(int3(w0, 0)).xy, Veld.Load(int3(w0 + int2(1, 0), 0)).xy, wf.x),
+  lerp(Veld.Load(int3(w0 + int2(0, 1), 0)).xy, Veld.Load(int3(w0 + int2(1, 1), 0)).xy, wf.x), wf.y);
+float r = saturate((hstp.y - Tp.x) / max(Tp.y - Tp.x, 0.0001)) * 31.0;
+int r0 = min(int(r), 30);
+float rf = r - float(r0);
+float amp[16];
+for (int b = 0; b < 4; b++) {
+  float4 t = lerp(Tabel.Load(int3(b, r0, 0)), Tabel.Load(int3(b, r0 + 1, 0)), rf) * hstp.x;
+  amp[b * 4] = t.x; amp[b * 4 + 1] = t.y; amp[b * 4 + 2] = t.z; amp[b * 4 + 3] = t.w;
+}
+float4 rest = lerp(Tabel.Load(int3(4, r0, 0)), Tabel.Load(int3(4, r0 + 1, 0)), rf);
+float lam = min(1.0, 0.95 / max(hstp.x * rest.x, 0.0001));
+float3 d = float3(0.0, lam * hstp.x * hstp.x * rest.y, 0.0);
+float2 h = float2(0.0, 0.0);
+float xx = 1.0, zz = 1.0, xz = 0.0;
+for (int i = 0; i < 48; i++) {
+  float4 g = Golven.Load(int3(i, 0, 0));
+  if (ver * g.w > 163.36) break;
+  float2 u = lam * Golven.Load(int3(i, 1, 0)).xy;
+  float a = amp[i / 3] * (1.0 - smoothstep(62.8, 163.36, ver * g.w));
+  float ph = dot(g.xy, p.xz) + g.z;
+  float s = a * sin(ph), c = a * cos(ph);
+  d += float3(-u.x * s, c, -u.y * s);
+  h -= s * g.xy;
+  xx -= c * u.x * g.x;
+  zz -= c * u.y * g.y;
+  xz -= c * u.x * g.y;
+}
+"""
+    schuif = kop + "return %s;" % assen.hlsl_naar_unreal("d")
+    normaal = kop + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
+n /= max(n.y, 0.15);
+float2 fijn = float2(0.0, 0.0);
+for (int j = 0; j < 24; j++) {
+  float4 q = Golven.Load(int3(j, 2, 0));
+  fijn += cos(q.z * dot(q.xy, p.xz) + q.w) * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
+}
+n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.02 * Plek.z);
+return %s;""" % assen.hlsl_naar_unreal("n", False)
+    # binnen de romp geen water: halve breedte van de huid per plek in de lengte en hoogte van de boot
+    r = romp_maten()
+    masker = "float3 v = %s - Boot;\n" % assen.hlsl_naar_spel("Q")
+    masker += "float3 b = float3(dot(v, BootX), dot(v, BootY), dot(v, BootZ));\n"
+    masker += "float2 uv = (b.xy - float2(%.5f, %.5f)) / float2(%.5f, %.5f);\n" % (
+        r["x0"] - 0.5 * r["dx"], r["y0"] - 0.5 * r["dy"], r["nx"] * r["dx"], r["ny"] * r["dy"])
+    masker += "if (any(uv < 0.0) || any(uv > 1.0)) return 1.0;\n"
+    masker += "return abs(b.z) < Romp.SampleLevel(RompSampler, uv, 0).r * %.4f - 0.015 ? 0.0 : 1.0;" % r["breedte"]
     return schuif, normaal, masker
 
 
-def water(s, assen):
+def romp_maten():
+    with open(os.path.join(BRON, "vlet.json"), encoding="utf-8") as f:
+        return json.load(f)["romp"]
+
+
+def rompplaatje():
+    t = plaatje("rompbreedte")
+    t.set_editor_property("srgb", False)
+    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
+    t.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    t.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+    t.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+    eal.save_loaded_asset(t)
+    return t
+
+
+def water(assen):
     m = nieuw_materiaal("M_Water")
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     m.set_editor_property("tangent_space_normal", False)
-    w = knoop(m, unreal.MaterialExpressionWorldPosition, -900, 0,
-              world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
-    p = naar_lokaal(m, w, 0)
+    stil = knoop(m, unreal.MaterialExpressionWorldPosition, -900, 0,
+                 world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    p = naar_lokaal(m, stil, 0)
+    q = naar_lokaal(m, knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100), 100)
     c = naar_lokaal(m, knoop(m, unreal.MaterialExpressionCameraPositionWS, -900, 200), 200)
-    t = knoop(m, unreal.MaterialExpressionTime, -900, 400)
-    schuif, normaal, masker = water_code(s, assen)
-    drie = unreal.CustomMaterialOutputType.CMOT_FLOAT3
-    pct = [("P", p, ""), ("C", c, ""), ("T", t, "")]
-    vast(hlsl(m, schuif, pct, drie, 0), "", MP.MP_WORLD_POSITION_OFFSET)
-    vast(hlsl(m, normaal, pct, drie, 300), "", MP.MP_NORMAL)
-    vast(hlsl(m, masker, [("P", p, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT1, 600), "", MP.MP_OPACITY_MASK)
+    romp = rompplaatje()
+
+    def beeld(naam, y):      # de C++-code vult deze plaatjes; tot die tijd staat er iets neutraals in
+        return knoop(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=naam, texture=romp)
+
+    def drie(naam, w, y):
+        return knoop(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=naam, default_value=unreal.LinearColor(*w, 0.0))
+
+    golf = [("P", p, ""), ("C", c, ""), ("Golven", beeld("Golven", 300), ""), ("Tabel", beeld("Tabel", 400), ""), ("Veld", beeld("Veld", 500), ""),
+            ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 0.0), 700), "")]
+    boot = [("Q", q, ""), ("Romp", beeld("Romp", 800), ""), ("Boot", drie("Boot", (0.0, -100.0, 0.0), 900), ""), ("BootX", drie("BootX", (1.0, 0.0, 0.0), 1000), ""),
+            ("BootY", drie("BootY", (0.0, 1.0, 0.0), 1100), ""), ("BootZ", drie("BootZ", (0.0, 0.0, 1.0), 1200), "")]
+    schuif, normaal, masker = water_code(assen)
+    float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    vast(hlsl(m, schuif, golf, float3, 0), "", MP.MP_WORLD_POSITION_OFFSET)
+    vast(hlsl(m, normaal, golf, float3, 300), "", MP.MP_NORMAL)
+    vast(hlsl(m, masker, boot, unreal.CustomMaterialOutputType.CMOT_FLOAT1, 600), "", MP.MP_OPACITY_MASK)
     vast(kleur(m, 0.0, 0.0, 0.0, 700), "", MP.MP_BASE_COLOR)
     vast(getal(m, 0.05, 800), "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.255, 900), "", MP.MP_SPECULAR)
@@ -277,6 +336,18 @@ def zet(soort, plek=None, draai=None, naam=""):
     return a
 
 
+def bewaar_als(m, naam):
+    """Vaste plek voor modellen die de C++-code laadt: /Game/Plas/vlet/<naam>."""
+    pad = MAP + "/vlet/" + naam
+    if eal.does_asset_exist(pad):
+        eal.delete_asset(pad)
+    k = eal.duplicate_loaded_asset(m, pad)
+    if not k:
+        raise RuntimeError("kon %s niet bewaren" % pad)
+    eal.save_loaded_asset(k)
+    return k
+
+
 def zet_model(m, naam, schaduw=True):
     a = zet(unreal.StaticMeshActor, naam=naam)
     c = a.static_mesh_component
@@ -292,7 +363,7 @@ def slots(m):
 def bomen(s, assen):
     per = {}
     for t in s["bomen"]:
-        per.setdefault(int(t[1]), []).append(t)
+        per.setdefault(int(t[0]), []).append(t)
     for i, lijst in sorted(per.items()):
         soort = s["boomsoorten"][i]
         probeer("boom " + soort, _boom, soort, lijst, s, assen)
@@ -310,8 +381,8 @@ def _boom(soort, lijst, s, assen):
     probeer("nanite " + soort, nanite, m, True, True)
     eal.save_loaded_asset(m)
     plekken = []
-    for t in lijst:      # afstand, soort, x, y, z, hoogte, breedte, draaiing
-        plekken.append(unreal.Transform(assen.punt(t[2:5]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[7]), unreal.Vector(t[6], t[6], t[5])))
+    for t in lijst:      # soort, x, y, z, hoogte, breedte, draaiing
+        plekken.append(unreal.Transform(assen.punt(t[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[6]), unreal.Vector(t[5], t[5], t[4])))
     drager = zet(unreal.StaticMeshActor, naam="Bomen " + soort)
     sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     ouder = sub.k2_gather_subobject_data_for_instance(drager)[0]
@@ -322,12 +393,9 @@ def _boom(soort, lijst, s, assen):
     bib = unreal.SubobjectDataBlueprintFunctionLibrary
     comp = bib.get_object(bib.get_data(greep))
     if not isinstance(comp, unreal.InstancedStaticMeshComponent):
-        zeg("groep maken lukte niet (%s), bomen worden los neergezet" % reden)
-        for t in plekken:
-            c = zet_model(m, "Boom " + soort)
-            c.get_owner().set_actor_transform(t, False, False)
-        return
+        raise RuntimeError("groep maken lukte niet: %s" % reden)
     comp.set_static_mesh(m)
+    comp.set_editor_property("world_position_offset_disable_distance", 12000)      # verder dan 120 m zie je het blad niet bewegen
     comp.add_instances(plekken, False, True)
 
 
@@ -355,15 +423,6 @@ def licht(s, assen):
     pp.set_editor_property("settings", i)
 
 
-def camera(naam, oog, doel, fov, assen):
-    a, b = assen.punt(oog), assen.punt(doel)
-    c = zet(unreal.CameraActor, a, unreal.MathLibrary.find_look_at_rotation(a, b), naam)
-    k = c.camera_component
-    k.set_editor_property("field_of_view", fov)
-    k.set_editor_property("aspect_ratio", 16.0 / 9.0)
-    return c
-
-
 def bouw():
     if os.path.exists(LOG):
         os.remove(LOG)
@@ -371,37 +430,33 @@ def bouw():
     with open(os.path.join(BRON, "scene.json"), encoding="utf-8") as f:
         s = json.load(f)
     niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
-    if eal.does_asset_exist(MAP + "/Plas"):
-        niveau.load_level(MAP + "/Plas")
+    if eal.does_asset_exist(NIVEAU):
+        niveau.load_level(NIVEAU)
         acteurs = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
         acteurs.destroy_actors([a for a in acteurs.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))])
-    elif not niveau.new_level(MAP + "/Plas"):
+    elif not niveau.new_level(NIVEAU):
         raise RuntimeError("nieuw level maken lukte niet")
     assen = Assen(mesh("ijk"))
-    stappen = [n for d in ("boot", "stad", "grond") for n in s["bestanden"][d]] + ["zeilvoor", "zeilrug", "water", "licht", "bomen"]
+    b = s["bestanden"]
+    vlet = [n for d in b if d.startswith("vlet_") for n in b[d]]
+    stappen = vlet + ["zeildoek", "water", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + b["grond"] + ["bomen"]
+    fout = 0
     with unreal.ScopedSlowTask(len(stappen), "De Kralingse Plas bouwen...") as balk:
         balk.make_dialog(False)
         for n in stappen:
             balk.enter_progress_frame(1, "Bezig met: " + n)
-            probeer(n, stap, n, s, assen)
-    k = s["camera"]
-    oog = k["plek"]
-    fov = math.degrees(2 * math.atan(math.tan(math.radians(k["fov_v"]) / 2) * 16 / 9))
-    cams = [
-        camera("Beeld 1 hoofdmenu", oog, [oog[i] + 10 * k["kijk"][i] for i in range(3)], fov, assen),
-        camera("Beeld 2 dichtbij", [oog[0] * 0.42, 1.5, oog[2] * 0.42], [0.0, 1.5, 0.0], 62.0, assen),
-        camera("Beeld 3 over het water", [oog[0] * 1.6, 5.0, oog[2] * 1.6], [0.0, 2.0, 0.0], 70.0, assen),
-    ]
-    zet(unreal.PlayerStart, assen.punt([oog[0], 2.0, oog[2]]), cams[0].get_actor_rotation(), "Start")
-    probeer("camera kiezen", niveau.pilot_level_actor, cams[0])
-    probeer("camera loslaten", niveau.eject_pilot_level_actor)
+            fout += probeer(n, stap, n, s, assen) is None
+    p = s["start"]["plek"]
+    zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     niveau.save_current_level()
     eal.save_directory(MAP)
+    if fout:
+        zeg("NIET KLAAR: %d onderdelen mislukt" % fout)
+        return
     os.makedirs(os.path.dirname(MERK), exist_ok=True)
     with open(MERK, "w") as f:
         f.write(str(VERSIE))
     zeg("scene staat")
-    return cams
 
 
 def stap(n, s, assen):
@@ -412,68 +467,27 @@ def stap(n, s, assen):
     elif n == "water":
         m = mesh("water")
         nanite(m, False)
-        zet_model(m, "Water", False).set_material(0, water(s, assen))
-    elif n.startswith("zeil"):
+        m.set_material(0, water(assen))
+        bewaar_als(m, "water")
+    elif n == "zeildoek":
+        for naam in ("groot_bb", "groot_sb", "fok_bb", "fok_sb"):
+            # voor- en achterkant liggen op dezelfde plek en zijn elk maar van een kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen
+            doorschijnend("M_zeil_" + naam, plaatje("zeil_" + naam), (1.0, 1.0, 1.0), (0.5, 0.42, 0.34), 0.62, False, dubbel=False)
+    elif n.startswith("vlet_"):
         m = mesh(n)
-        for i, slot in enumerate(slots(m)):
-            naam = "zeil_" + slot.split("zeil_")[-1].split("_")[0]
-            m.set_material(i, doorschijnend("M_" + naam, plaatje(naam), (1.0, 1.0, 1.0), (0.5, 0.42, 0.34), 0.62, False, dubbel=False))
-        # voor- en achterkant liggen op dezelfde plek en zijn elk maar van één kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen
-        zet_model(m, n, n == "zeilvoor")      # de achterkant geen schaduw, anders komt er geen licht door het doek
+        if n != "vlet_lijn":      # lijnen worden uitgerekt en zijn te dun voor nanite
+            probeer("nanite " + n, nanite, m)
+        bewaar_als(m, n[len("vlet_"):])
     else:
         m = mesh(n)
         probeer("nanite " + n, nanite, m)
         zet_model(m, n)
-
-
-# ------------------------------------------------------------------ foto's
-class Fotos:
-    """Wacht tot alles geladen is en maakt dan van elke camera een beeld van 2560 x 1440."""
-
-    def __init__(self, cams):
-        self.cams = cams
-        self.nr = 0
-        self.tel = 0
-        self.taak = None
-        self.greep = unreal.register_slate_post_tick_callback(self.tik)
-
-    def tik(self, _dt):
-        try:
-            self.tel += 1
-            if self.taak is not None:
-                if self.taak.is_task_done() or self.tel > 3000:
-                    self.taak = None
-                    self.nr += 1
-                    self.tel = 0
-                return
-            if self.tel < (900 if self.nr == 0 else 240):      # shaders, wolken en belichting laten inlopen
-                return
-            if self.nr >= len(self.cams):
-                self.klaar()
-                return
-            unreal.AutomationLibrary.finish_loading_before_screenshot()
-            self.taak = unreal.AutomationLibrary.take_high_res_screenshot(2560, 1440, "proef_%d.png" % (self.nr + 1), self.cams[self.nr], delay=4.0)
-            self.tel = 0
-        except Exception:
-            zeg("MISLUKT: foto's\n" + traceback.format_exc())
-            self.klaar()
-
-    def klaar(self):
-        unreal.unregister_slate_post_tick_callback(self.greep)
-        doel = os.path.join(PROJECT, "Beelden")
-        os.makedirs(doel, exist_ok=True)
-        gevonden = glob.glob(os.path.join(PROJECT, "Saved", "Screenshots", "**", "proef_*.png"), recursive=True)
-        for f in gevonden:
-            shutil.copy(f, doel)
-        zeg("klaar: %d beelden in de map Beelden" % len(gevonden))
-
-
-_fotos = None
+    return True
 
 
 def nodig():
     """Staat de scène er nog niet, of is hij van een oudere versie?"""
-    if not eal.does_asset_exist(MAP + "/Plas"):
+    if not eal.does_asset_exist(NIVEAU):
         return True
     try:
         with open(MERK) as f:
@@ -482,18 +496,30 @@ def nodig():
         return True
 
 
-def start():
+def start(daarna=None):
     """Wacht tot de editor helemaal open is en begint dan."""
     stand = {"n": 0}
 
     def tik(_dt):
-        global _fotos
         stand["n"] += 1
         if stand["n"] < 60:
             return
         unreal.unregister_slate_post_tick_callback(greep)
-        cams = probeer("bouwen", bouw)
-        if cams:
-            _fotos = Fotos(cams)
+        probeer("bouwen", bouw)
+        if daarna:
+            daarna()
+
+    greep = unreal.register_slate_post_tick_callback(tik)
+
+
+def sluit_straks(sluit):
+    """Er was niets te bouwen: sluit zodra de editor helemaal open is."""
+    stand = {"n": 0}
+
+    def tik(_dt):
+        stand["n"] += 1
+        if stand["n"] >= 60:
+            unreal.unregister_slate_post_tick_callback(greep)
+            sluit()
 
     greep = unreal.register_slate_post_tick_callback(tik)

@@ -1,0 +1,122 @@
+#include "plas.h"
+
+#include <cstring>
+
+namespace zeil {
+
+static std::string ontcijfer(const std::string& b64) {
+	int8_t waarde[256];
+	std::memset(waarde, -1, sizeof(waarde));
+	const char* tekens = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	for (int i = 0; i < 64; i++) waarde[static_cast<uint8_t>(tekens[i])] = static_cast<int8_t>(i);
+	std::string uit;
+	uit.reserve(b64.size() / 4 * 3);
+	uint32_t rest = 0;
+	int bits = 0;
+	for (const char c : b64) {
+		const int8_t w = waarde[static_cast<uint8_t>(c)];
+		if (w < 0) continue;
+		rest = rest << 6 | static_cast<uint32_t>(w);
+		bits += 6;
+		if (bits >= 8) {
+			bits -= 8;
+			uit.push_back(static_cast<char>(rest >> bits & 255u));
+		}
+	}
+	return uit;
+}
+
+bool Plas::lees(const std::string& json) {
+	bool goed = false;
+	const Variant d = Variant::lees_json(json, &goed);
+	if (!goed || !d.has("sdf") || !d.has("n") || d.get("fmt").tekst() != "f32") return false;
+	n = geheel(d["n"]);
+	cel = MAAT / static_cast<double>(n);
+	begin = -1200.0 + cel * 0.5;
+	const std::string ruw = ontcijfer(d["sdf"].tekst());
+	if (n < 2 || ruw.size() < static_cast<size_t>(n * n) * 4) return false;
+	sdf.resize(static_cast<size_t>(n * n));
+	std::memcpy(sdf.data(), ruw.data(), static_cast<size_t>(n * n) * 4);
+	return true;
+}
+
+double Plas::land_sdf(double x, double z) const {
+	const double fx = (x - begin) / cel, fz = (z - begin) / cel;
+	if (fx < 0.0 || fz < 0.0 || fx >= static_cast<double>(n - 1) || fz >= static_cast<double>(n - 1)) return 600.0;
+	const int64_t i = static_cast<int64_t>(std::floor(fx)), j = static_cast<int64_t>(std::floor(fz)), k = j * n + i;
+	const double u = fx - static_cast<double>(i), v = fz - static_cast<double>(j);
+	return lerpf(lerpf(sdf[k], sdf[k + 1], u), lerpf(sdf[k + n], sdf[k + n + 1], u), v);
+}
+
+Vector2 Plas::land_grad(double x, double z) const {
+	const double e = 2.0;
+	const double gx = land_sdf(x + e, z) - land_sdf(x - e, z), gz = land_sdf(x, z + e) - land_sdf(x, z - e);
+	const double l = std::sqrt(gx * gx + gz * gz);
+	return l < 1e-6 ? Vector2(1.0, 0.0) : Vector2(gx / l, gz / l);
+}
+
+double Plas::rooster(const PackedFloat32Array& r, int64_t breed, int64_t kanaal, double x, double z) {
+	const double fx = clampf((x - AMP_MIN) / AMP_CEL, 0.0, static_cast<double>(AMP_N) - 1.001);
+	const double fz = clampf((z - AMP_MIN) / AMP_CEL, 0.0, static_cast<double>(AMP_N) - 1.001);
+	const int64_t i = static_cast<int64_t>(std::floor(fx)), j = static_cast<int64_t>(std::floor(fz));
+	const int64_t k = (j * AMP_N + i) * breed + kanaal, rij = AMP_N * breed;
+	const double u = fx - static_cast<double>(i), v = fz - static_cast<double>(j);
+	return lerpf(lerpf(r[k], r[k + breed], u), lerpf(r[k + rij], r[k + rij + breed], u), v);
+}
+
+void Plas::reken_luwte(double wind_van) {
+	const double fx = std::sin(wind_van), fz = -std::cos(wind_van);
+	amp.resize(static_cast<size_t>(AMP_N * AMP_N * 2));
+	fetch.resize(static_cast<size_t>(AMP_N * AMP_N));
+	for (int64_t j = 0; j < AMP_N; j++) {
+		for (int64_t i = 0; i < AMP_N; i++) {
+			const double x = AMP_MIN + static_cast<double>(i) * AMP_CEL, z = AMP_MIN + static_cast<double>(j) * AMP_CEL;
+			double f = 0.0;
+			if (land_sdf(x, z) < 5.0)
+				while (f < 480.0 && land_sdf(x + fx * f, z + fz * f) < 0.0) f += 12.0;
+			const int64_t k = j * AMP_N + i;
+			amp[k * 2] = 0.22 + 0.78 * EnvState::smooth_step(0.0, 380.0, f);
+			amp[k * 2 + 1] = 0.42 + 0.58 * EnvState::smooth_step(10.0, 170.0, f);
+			fetch[k] = maxf(f, 12.0);
+		}
+	}
+}
+
+/// Hs en Tp per vak uit strijklengte en diepte (LakeData.update_golfgroei). Geeft de kleinste en grootste Tp.
+Vector2 Plas::reken_golven(double u10, double wind_van) {
+	const Vector2 op(std::sin(wind_van), -std::cos(wind_van));
+	double laag = GD_INF, hoog = 0.0;
+	hs.resize(static_cast<size_t>(AMP_N * AMP_N));
+	tp.resize(static_cast<size_t>(AMP_N * AMP_N));
+	for (int64_t j = 0; j < AMP_N; j++) {
+		for (int64_t i = 0; i < AMP_N; i++) {
+			const double x = AMP_MIN + static_cast<double>(i) * AMP_CEL, z = AMP_MIN + static_cast<double>(j) * AMP_CEL;
+			const double s = land_sdf(x, z);
+			Vector2 g;
+			if (s < 0.0) {
+				double f = 0.0;
+				for (double d = s; d < 0.0 && f < MAAT * 1.5; d = land_sdf(x + op.x * f, z + op.y * f)) f += maxf(-d, 1.0);
+				g = GolfVeld::golfgroei(u10, f, GolfVeld::DUUR_UUR, maxf(-bodem_op(x, z, s), 0.3));
+			}
+			hs[j * AMP_N + i] = g.x;
+			tp[j * AMP_N + i] = g.y;
+			if (g.x > 0.01) {
+				laag = minf(laag, g.y);
+				hoog = maxf(hoog, g.y);
+			}
+		}
+	}
+	return hoog > 0.0 ? Vector2(laag, hoog) : Vector2(0.5, 1.5);
+}
+
+void Plas::koppel(EnvState& env) {
+	env.amp_scale_cb = [this](double x, double z) { return clampf(-land_sdf(x, z) / 14.0, 0.15, 1.0) * amp_at(x, z, 0); };
+	env.shelter_cb = [this](double x, double z) { return amp_at(x, z, 1); };
+	env.fetch_cb = [this](double x, double z) { return fetch_at(x, z); };
+	env.golf_map_cb = [this](double u10, double wind_van) { return reken_golven(u10, wind_van); };
+	env.golf_at_cb = [this](double x, double z) { return golf_at(x, z); };
+	reken_luwte(env.wind_base_from);
+	env.rebuild_waves();
+}
+
+}  // namespace zeil

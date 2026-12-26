@@ -1,27 +1,25 @@
-KIJKPROEFJE: DE LELIEVLET IN UNREAL ENGINE
+DE LELIEVLET IN UNREAL ENGINE
 
-Dit is nog geen spel. Je kunt niet zeilen, alleen rondkijken.
-De Draak ligt stil op de Kralingse Plas, op hetzelfde moment als in het hoofdmenu van het echte spel.
+Eén vlet die je zelf zeilt op de Kralingse Plas. Nog geen menu, lessen, geluid of andere boten.
 
-ZO WERKT HET
-1. Installeer Unreal Engine 5.9 via de Epic Games Launcher.
-2. Pak deze map uit, bijvoorbeeld in Documenten.
-3. Dubbelklik op LelievletUnreal.uproject.
-4. Wacht. De eerste keer bouwt Unreal de plas zelf op en rekent het alles door. Dat kan lang duren.
-5. Daarna maakt het drie beelden. Die staan in de map Beelden.
+WAT JE NODIG HEBT
+Unreal Engine 5.9 en Visual Studio met de C++-onderdelen (zie unreal/OVERSTAP.md).
 
-RONDKIJKEN
-Houd de rechtermuisknop ingedrukt en gebruik W, A, S en D.
-Of druk op Play (de groene driehoek) en vlieg rond. Met Esc stop je.
+ZO START JE HET
+1. Dubbelklik op LelievletUnreal.uproject. Vraagt Unreal om het project te bouwen, kies dan Ja.
+2. De eerste keer bouwt Unreal de plas op. Dat duurt een kwartier of langer. In bouwverslag.txt staat wat er gelukt is.
+3. Druk op Play (de groene driehoek). Klik een keer in het beeld als de toetsen niet werken.
 
-GAAT ER IETS MIS?
-In bouwverslag.txt staat wat er gelukt is en wat niet. Stuur dat naar Claude.
+BESTUREN
+De toetsen zijn dezelfde als in het Godot-spel en staan ook in beeld. H haalt die uitleg weg.
 
-WAT KLOPT EN WAT NIET
-- De vlet, de scouts, de gebouwen, de oever en de plek van de bomen komen uit het spel.
-- De golven volgen dezelfde berekening. De boot beweegt niet mee.
-- Er staan alleen bomen en gebouwen aan de kant waar de camera heen kijkt. Kijk je de andere kant op, dan is het leeg.
-- De gevels zijn eenvoudiger dan in het spel. Riet, gras, bankjes in de verte en het kielzog ontbreken (deels).
+WAT NOG NIET KLOPT
+- Steigers, kades en andere boten houden je nog niet tegen, de wal wel.
+- De scouts zitten aan loef, maar bewegen nog niet vloeiend mee.
+- Kielzog, wolletjes, wrikriem en het opgerolde zeil ontbreken nog.
+
+PROEFVAART
+Starten met -game -proefvaart: de boot vaart zelf een rondje, maakt zes beelden en meet de fps (map Beelden).
 
 Bronnen: bomen uit TreeGen Studio (MIT, LICENTIE-BOMEN.txt). Scouts: "Joe | Realistic Human 3D Model" van
 Arjun P Krishna op Sketchfab (CC BY 4.0), aangepast. Luchtfoto van de grond: PDOK, Beeldmateriaal Nederland (CC BY 4.0).

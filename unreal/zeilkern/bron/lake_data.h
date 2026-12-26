@@ -1,4 +1,4 @@
-// De plas: waar is land en hoe diep is het. De berekening vraagt dit op; het spel (stap 3 van OVERSTAP.md) vult het in.
+// De plas: waar is land en hoe diep is het. De berekening vraagt dit op; het spel vult het in met spel/plas.h.
 // Zonder plas (nullptr) vaar je op open water.
 #pragma once
 #include "gd.h"

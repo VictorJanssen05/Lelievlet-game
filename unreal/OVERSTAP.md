@@ -22,7 +22,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [x] **0. Kijkproef.** De Draak op de plas bij avondzon. Gedraaid op Victors pc op 2026-12-26.
 - [x] **1. Zeilgedrag.** De berekening van `scripts/core/boat_physics.gd` en `scripts/physics/` in gewone C++, los van Unreal: `zeilkern/`.
       Negen meetvaarten komen in Godot en in C++ tot op de laatste bit gelijk uit (`zeilkern/test.sh`, op Linux). Zie hieronder.
-- [ ] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
+- [~] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
 - [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
 - [ ] **4. Menu's, opslaan en geluid.**
 - [ ] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.**
@@ -39,15 +39,25 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Op een andere compiler of processor (Windows) rondt het rekenwerk net anders af. Bij rustig zeilen blijft het verschil onder
   een centimeter, maar bij volslaan en klapgijpen in harde wind groeit het uit tot een iets andere vaart. Dat is geen fout.
 - Nog niet overgezet, staat in de vertaler onder `pleisters`: wind van andere boten, bruggen en sluizen, de vele steigers van de
-  havens, schade meten en de woeste golven. Losse steigers, palen, ondiep water en de wal werken wel. Van `lake_data.h` moet
-  stap 3 nog de echte plas maken.
+  havens, schade meten en de woeste golven. Losse steigers, palen, ondiep water en de wal werken wel.
+
+## De vlet in Unreal
+
+- `zeilkern/spel/` is de laag tussen berekening en beeld: `VletSpel` neemt de besturing over, rekent in vaste stappen en vertelt waar
+  elk onderdeel, elke lijn en het zeildoek staat. Ook zonder Unreal te testen: `sh unreal/zeilkern/spel/test.sh <pad naar Godot 4.8>`.
+- `zeilkern/spel/plas.*` leest `data/plas.json`: oever, bodem, luwte en golven per plek. De vaarroute naar het westen zit er nog niet in.
+- `LelievletUnreal/Source/` tekent alleen: `VletPawn` (toetsen, onderdelen, zeilen, water, camera) en `VletScherm` (tekst in beeld).
+- Het water rekent met dezelfde 48 golven als de boot. De formule staat in `plas_bouw.py`, de getallen komen elk beeld uit `VletSpel::golven`.
+- `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,grond,bomen,water`), `Content/Python/plas_bouw.py`
+  bouwt daar het level van.
+- Verander je `plas_bouw.py` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
 
 ## Afspraken
 
 - De zeilberekening staat los van Unreal, zodat we hem overal kunnen testen, ook zonder Unreal.
 - Vergelijk nieuw zeilgedrag altijd met Godot. Wijkt het af, dan is Godot de waarheid, tenzij Victor anders kiest.
 - `data/` blijft de bron voor kaarten en lessen. Niet met de hand kopiëren maar overzetten met een script.
-- Wat Unreal zelf maakt (`Content/Proef`, `Saved`, `Intermediate`) komt niet in git; het project bouwt de scène zelf op.
+- Wat Unreal zelf maakt (`Content/Plas`, `Saved`, `Intermediate`) komt niet in git; het project bouwt de scène zelf op.
 
 ## Nog onzeker
 

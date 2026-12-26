@@ -1,9 +1,9 @@
 extends SceneTree
 # godot --path . --resolution 320x180 --script res://unreal/gereedschap/export.gd -- --kwaliteit=hoog
-# Haalt een stilstaand moment van het menubeeld uit het spel: glb's + scene.json voor Unreal.
+# Haalt de hele plas en de vlet in losse delen uit het spel: glb's, scene.json en vlet.json voor Unreal.
+#   delen=vlet,stad,grond,bomen,water   (alles als je dit weglaat)
 const UIT := "res://unreal/LelievletUnreal/Bron/"
 var v
-var o: Vector3            # nulpunt van het pakket (de boot, waterlijn)
 var palet := {}           # kleur (4 bit per kanaal) -> plek
 var palet_img: Image
 var tex_cache := {}
@@ -218,181 +218,204 @@ func _go():
 	for i in 360: v.advance(1.0 / 30.0)
 	print("klaar met laden ", Time.get_ticks_msec())
 	await process_frame
-	o = Vector3(v.phys.pos.x, 0, v.phys.pos.z)
-	var naar := Transform3D(Basis.IDENTITY, -o)
-	var cam: Transform3D = naar * v.camera.global_transform
-	var kijk := -cam.basis.z
+	var wat := "vlet,stad,grond,bomen,water"
+	for q in OS.get_cmdline_user_args():
+		if q.begins_with("delen="): wat = q.trim_prefix("delen=")
+	if FileAccess.file_exists(UIT + "scene.json"): data = JSON.parse_string(FileAccess.get_file_as_string(UIT + "scene.json"))
 	var pal := maak_palet()
-	boot(naar, pal)
-	stad(naar, cam, kijk, pal)
-	grond(naar)
-	bomen(naar, cam, kijk)
-	water()
+	var deel := wat.split(",")
+	if "vlet" in deel: await vlet(pal)
+	if "stad" in deel: stad(pal)
+	if "grond" in deel: grond()
+	if "bomen" in deel: bomen()
+	if "water" in deel: water()
 	ijk()
-	var g := []
-	var hstp: Vector2 = v.lake.golf_at(o.x, o.z)
-	var rij := clampf((hstp.y - v.env.spec_tp.x) / (v.env.spec_tp.y - v.env.spec_tp.x), 0, 1) * (GolfVeld.TP_N - 1)
-	var tab: PackedFloat32Array = v.env.spec_tab
-	var B: int = GolfVeld.RIJ
-	var steil: float = tab[int(rij) * B + B - 4]
-	for c in v.env._s_k.size():
-		var i: int = c / (v.env._s_k.size() / GolfVeld.NF)
-		var a: float = lerpf(tab[int(rij) * B + i], tab[mini(int(rij) + 1, GolfVeld.TP_N - 1) * B + i], fmod(rij, 1.0)) * hstp.x
-		g.append([v.env._s_kx[c], v.env._s_kz[c], v.env._s_w[c], v.env._s_ph[c] + v.env._s_kx[c] * o.x + v.env._s_kz[c] * o.z - v.env._s_w[c] * v.env.sim_time, a, v.env._s_ux[c], v.env._s_uz[c]])
-	var rim := []
-	for r: Vector4 in GolfVeld.rimpels(v.env.wind_base_from): rim.append([r.x, r.y, r.z, r.w])
-	var zon: Vector3 = v.light.direction
-	data["camera"] = {"plek": arr3(cam.origin), "kijk": arr3(kijk), "omhoog": arr3(cam.basis.y), "fov_v": v.camera.fov}
-	data["zon"] = arr3(zon)
-	data["golven"] = g
-	data["lam"] = minf(1.0, 0.95 / maxf(hstp.x * steil, 1e-4))
-	data["hs_tp"] = [hstp.x, hstp.y]
-	data["rimpels"] = rim
+	data["zon"] = arr3(v.light.direction)
+	data["start"] = {"plek": arr3(v._vaart["start"]), "koers": v._vaart["koers"], "wind": rad_to_deg(v.env.wind_base_from), "windsnelheid": v.env.wind_speed}
 	var f := FileAccess.open(UIT + "scene.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 	f.close()
-	print("klaar ", Time.get_ticks_msec(), " hs/tp ", hstp)
+	print("klaar ", Time.get_ticks_msec())
 	quit()
 
 var data := {}
 func arr3(p: Vector3) -> Array: return [p.x, p.y, p.z]
 
-func boot(naar: Transform3D, pal) -> void:
-	var b := Bak.new()
-	var voor := Bak.new()
-	var rug := Bak.new()
-	var oog: Vector3 = naar * v.camera.global_position
+## De vlet in losse delen, elk in de assen van zijn eigen scharnier. Hoe ze bewegen staat in vlet.json en in unreal/zeilkern/spel.
+func vlet(pal) -> void:
+	var P: Dictionary = v.boat.parts
 	var grp: Node3D = v.boat.group
+	P["rud"].basis = Basis.IDENTITY
+	# volgorde telt: het eerste deel waar een model onder hangt, krijgt het
+	var frames := [["vaan", P["vane"]["vane"]], ["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
+		["hendel", P["loperpen"]], ["loper", P["zwaardstang"]], ["zwaard", P["board"]], ["romp", grp]]
+	var overslaan: Array = [P["main"]["node"], P["jib"]["node"], P["main_roll_node"], P["jib_roll_node"]]
+	for c in P["crew"]: overslaan.append(c["node"])
+	for rp in P["ropes"]: overslaan.append(rp["mi"])
+	var bakken := {}
 	for n: MeshInstance3D in grp.find_children("*", "MeshInstance3D", true, false):
-		if not n.is_visible_in_tree() or n.name == "Laag" or n.name == "ZeilSchaduw" or n.mesh == null: continue
-		if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
-		var me: Mesh = n.mesh
-		if n.skin != null and n.get_node_or_null(n.skeleton) is Skeleton3D:
-			me = n.bake_mesh_from_current_skeleton_pose()
-		var xf := naar * n.global_transform
-		for s in me.get_surface_count():
-			var pt: int = me.surface_get_primitive_type(s) if me is ArrayMesh else int(RenderingServer.mesh_get_surface(me.get_rid(), s)["primitive"])
-			if pt < 3: continue
-			var a := me.surface_get_arrays(s)
-			var mt = n.material_override if n.material_override else n.get_active_material(s)
-			if mt == null: continue
-			var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			if pt == Mesh.PRIMITIVE_TRIANGLE_STRIP:
-				var J := PackedInt32Array()
-				for t in V.size() - 2: J.append_array([t, t + 1, t + 2] if t % 2 == 0 else [t + 1, t, t + 2])
-				a[Mesh.ARRAY_INDEX] = J
-			var U := PackedVector2Array()
-			if a[Mesh.ARRAY_TEX_UV] != null: U = a[Mesh.ARRAY_TEX_UV]
-			var K = a[Mesh.ARRAY_COLOR]
-			var uitm
-			if mt is ShaderMaterial:
-				match mt.shader.resource_path.get_file():
-					"casco.gdshader":
-						# kleur per hoogte: een smalle verfstrook als plaatje
-						var h: float = _p(mt, "u_hoogte", 0.0)
-						var anti: float = _p(mt, "u_anti", 0.019)
-						U = PackedVector2Array(); U.resize(V.size())
-						for i in V.size(): U[i] = Vector2(0.5, clampf(1.0 - (V[i].y + h + 1.0) / 2.5, 0.002, 0.998))
-						if not mat_cache.has(mt):
-							var im := Image.create(8, 1024, false, Image.FORMAT_RGB8)
-							for y in 1024:
-								var hh := (1.0 - (y + 0.5) / 1024.0) * 2.5 - 1.0
-								im.fill_rect(Rect2i(0, y, 8, 1), _p(mt, "u_kleur", Color(.36, .045, .075)) if hh > anti else _p(mt, "u_anti_kleur", Color(.015, .018, .028)))
-							mat_cache[mt] = beeldmat("lak_%d" % mat_cache.size(), ImageTexture.create_from_image(im), 0.3)
-						uitm = mat_cache[mt]
-					"zeil.gdshader":
-						if not mat_cache.has(mt):
-							mat_cache[mt] = beeldmat("zeil_%d" % mat_cache.size(), los(mt.get_shader_parameter("u_albedo")), 0.62)
-						uitm = mat_cache[mt]
-					"lijn.gdshader": uitm = vlak("lijn", _p(mt, "u_kleur", Color(.95, .94, .91)), 0.7)
-					"romp_naam.gdshader":
-						if not mat_cache.has(mt):
-							var im: Image = los(mt.get_shader_parameter("u_letters")).get_image().duplicate()
-							im.convert(Image.FORMAT_RGBA8)
-							var kl: Color = _p(mt, "u_kleur", Color(.98, .72, .08))
-							for y in im.get_height():
-								for x in im.get_width():
-									im.set_pixel(x, y, Color(kl.r, kl.g, kl.b, im.get_pixel(x, y).r))
-							var nm := beeldmat("naam", ImageTexture.create_from_image(im), 0.35)
-							nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-							nm.alpha_scissor_threshold = 0.45
-							mat_cache[mt] = nm
-						uitm = mat_cache[mt]
-						# alleen driehoeken met letters: buiten 0..1 zou het plaatje zich herhalen
-						var I0: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(V.size()))
-						var I1 := PackedInt32Array()
-						for t in range(0, I0.size(), 3):
-							var ok := true
-							for q in 3:
-								var u: Vector2 = U[I0[t + q]]
-								if u.x < 0 or u.x > 1 or u.y < 0 or u.y > 1: ok = false
-							if ok: I1.append_array(I0.slice(t, t + 3))
-						a[Mesh.ARRAY_INDEX] = I1
-					_: uitm = vlak("rest", Color(.5, .5, .5), 0.6); print("onbekend ", mt.shader.resource_path)
-			elif mt is StandardMaterial3D:
-				uitm = std(mt)
-				if mt.vertex_color_use_as_albedo and K != null:
+		if overslaan.any(func(q): return q == n or q.is_ancestor_of(n)) or str(n.name).begins_with("SchootInHand"): continue
+		for fr in frames:
+			if fr[1] == n or fr[1].is_ancestor_of(n):
+				if not bakken.has(fr[0]): bakken[fr[0]] = Bak.new()
+				erin(bakken[fr[0]], n, fr[1].global_transform.affine_inverse(), pal)
+				break
+	for k in bakken: bewaar(bakken[k], "vlet_" + k)
+	# lijn: 1 m lang, straal 1 m; het spel maakt hem op maat
+	var lb := Bak.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0; cyl.bottom_radius = 1.0; cyl.height = 1.0; cyl.radial_segments = 6; cyl.rings = 1; cyl.cap_top = false; cyl.cap_bottom = false
+	erbij(lb, vlak("lijn", Color(.95, .94, .91), 0.7), cyl.get_mesh_arrays(), Transform3D.IDENTITY, PackedVector2Array())
+	bewaar(lb, "vlet_lijn")
+
+	# de bemanning zittend aan bakboord en aan stuurboord
+	var handen := {}
+	v.camera.global_position = Vector3(0, 2, 6)      # ver van de camera bewegen de mensen niet
+	for kant in [-1.0, 1.0]:
+		var xs := []
+		for q in v.phys.hydro.crew_positions: xs.append(q.x)
+		var kanten := []
+		for q in xs: kanten.append(kant * 0.85)
+		grp.global_transform = Transform3D(Basis(Vector3.RIGHT, -kant * 0.16), Vector3.ZERO)
+		P["boom"].rotation.y = -kant * 0.35
+		P["loef"] = kant
+		P["fok_oog"] = Vector3(0.95, 0.72, -kant * 0.72)
+		P["fok_lengte"] = 0.8
+		v.builder.update_ropes(P)
+		for i in 500: v.builder._zet_mensen(P, xs, kanten, 1000.0 * (2.0 + kant) + i / 30.0, true)
+		await process_frame
+		await process_frame
+		var nm := "bb" if kant < 0.0 else "sb"
+		var b := Bak.new()
+		var hand := []
+		for i in xs.size():
+			var c: Dictionary = P["crew"][i]
+			for n: MeshInstance3D in c["node"].find_children("*", "MeshInstance3D", true, false): erin(b, n, grp.global_transform.affine_inverse(), pal)
+			var ln: MeshInstance3D = c.get("lijn")
+			hand.append(arr3(ln.transform * Vector3(0, 0.5, 0)) if ln != null and ln.visible else [])
+		handen[nm] = hand
+		bewaar(b, "vlet_mensen_" + nm)
+
+	var lijnen := []
+	for i in P["ropes"].size():
+		var rp: Dictionary = P["ropes"][i]
+		lijnen.append({"fa": rp["fa"], "a": arr3(rp["a"]), "fb": rp["fb"], "b": arr3(rp["b"]), "r": (rp["mi"].mesh as CylinderMesh).top_radius})
+	var bv: ModelData = v.builder.model
+	var vol = v.phys.hydro.vol
+	var B := 1.2
+	var im := Image.create(HullVolume.NX, HullVolume.NY, false, Image.FORMAT_L8)
+	for y in HullVolume.NY:
+		for x in HullVolume.NX: im.set_pixel(x, y, Color.from_hsv(0, 0, clampf(vol.width[y * HullVolume.NX + x] / B, 0, 1)))
+	im.save_png(UIT + "rompbreedte.png")
+	var uit := {"lijnen": lijnen, "handen": handen, "giek": arr3(P["boom"].position), "gaffel_y": P["gaff_throat_y"], "gaffel_hoek": P["gaff_base_ang"],
+		"roer": arr3(P["rud"].position), "roer_as": arr3(P["rud_axis"]), "zwaard": arr3(P["board"].position),
+		"vaan": arr3(P["vane"]["root"].position + P["vane"]["vane"].position), "nu": BoatBuilder.SAIL_NU, "nv": BoatBuilder.SAIL_NV,
+		"romp": {"x0": vol.x0, "y0": vol.y0, "dx": vol.dxg, "dy": vol.dyg, "nx": HullVolume.NX, "ny": HullVolume.NY, "breedte": B}}
+	for k in ["main", "jib"]:
+		var sd: Dictionary = P[k]
+		var q := {}
+		for kant in ["front", "back"]:
+			var tx := los(sd[kant].material_override.get_shader_parameter("u_albedo"))
+			var na := "zeil_%s_%s" % [{"main": "groot", "jib": "fok"}[k], {"front": "bb", "back": "sb"}[kant]]
+			tx.get_image().save_png(UIT + na + ".png")
+			var uv := []
+			for w: Vector2 in sd["uvs_" + kant]: uv.append_array([snappedf(w.x, 1e-5), snappedf(w.y, 1e-5)])
+			q["uv_" + kant] = uv
+		uit[k] = q
+	var f := FileAccess.open(UIT + "vlet.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(uit))
+	f.close()
+
+func erin(b: Bak, n: MeshInstance3D, naar: Transform3D, pal) -> void:
+	if not n.is_visible_in_tree() or n.name == "Laag" or n.name == "ZeilSchaduw" or n.mesh == null: return
+	if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: return
+	var me: Mesh = n.mesh
+	if n.skin != null and n.get_node_or_null(n.skeleton) is Skeleton3D: me = n.bake_mesh_from_current_skeleton_pose()
+	var xf := naar * n.global_transform
+	for s in me.get_surface_count():
+		var pt: int = me.surface_get_primitive_type(s) if me is ArrayMesh else int(RenderingServer.mesh_get_surface(me.get_rid(), s)["primitive"])
+		if pt < 3: continue
+		var a := me.surface_get_arrays(s)
+		var mt = n.material_override if n.material_override else n.get_active_material(s)
+		if mt == null: continue
+		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		if pt == Mesh.PRIMITIVE_TRIANGLE_STRIP:
+			var J := PackedInt32Array()
+			for t in V.size() - 2: J.append_array([t, t + 1, t + 2] if t % 2 == 0 else [t + 1, t, t + 2])
+			a[Mesh.ARRAY_INDEX] = J
+		var U := PackedVector2Array()
+		if a[Mesh.ARRAY_TEX_UV] != null: U = a[Mesh.ARRAY_TEX_UV]
+		var K = a[Mesh.ARRAY_COLOR]
+		var uitm
+		if mt is ShaderMaterial:
+			match mt.shader.resource_path.get_file():
+				"casco.gdshader":
+					# kleur per hoogte: een smalle verfstrook als plaatje
+					var h: float = _p(mt, "u_hoogte", 0.0)
+					var anti: float = _p(mt, "u_anti", 0.019)
 					U = PackedVector2Array(); U.resize(V.size())
-					for i in V.size(): U[i] = palet_uv(K[i] * mt.albedo_color)
-					uitm = pal
-				elif mt.uv1_triplanar and not U.is_empty(): pass
-				if mt.uv1_triplanar:      # Unreal kent dat niet uit een glb: plat projecteren
-					U = PackedVector2Array(); U.resize(V.size())
-					var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-					var sc: Vector3 = mt.uv1_scale
-					for i in V.size():
-						var q := N[i].abs()
-						U[i] = Vector2(V[i].x * sc.x, V[i].z * sc.z) if q.y > q.x and q.y > q.z else (Vector2(V[i].x * sc.x, -V[i].y * sc.y) if q.z > q.x else Vector2(V[i].z * sc.z, -V[i].y * sc.y))
-				elif uitm != pal and mt.uv1_scale != Vector3.ONE and not U.is_empty():
-					var sc2: Vector3 = mt.uv1_scale
-					for i in U.size(): U[i] = Vector2(U[i].x * sc2.x + mt.uv1_offset.x, U[i].y * sc2.y + mt.uv1_offset.y)
-				uitm.uv1_scale = Vector3.ONE; uitm.uv1_offset = Vector3.ZERO; uitm.uv1_triplanar = false
-			else: continue
-			var doel := b
-			if mt is ShaderMaterial and mt.shader.resource_path.get_file() == "zeil.gdshader":
-				var som := 0.0
-				for i in V.size(): som += (xf.basis * a[Mesh.ARRAY_NORMAL][i]).dot(oog - xf * V[i])
-				doel = voor if som > 0.0 else rug
-				uitm.albedo_texture.get_image().save_png(UIT + uitm.resource_name + ".png")
-			erbij(doel, uitm, a, xf, U)
-		if n.name == "vhull": waterlijn(n, naar)
-	bewaar(b, "boot")
-	bewaar(voor, "zeilvoor")
-	bewaar(rug, "zeilrug")
+					for i in V.size(): U[i] = Vector2(0.5, clampf(1.0 - (V[i].y + h + 1.0) / 2.5, 0.002, 0.998))
+					if not mat_cache.has(mt):
+						var im := Image.create(8, 1024, false, Image.FORMAT_RGB8)
+						for y in 1024:
+							var hh := (1.0 - (y + 0.5) / 1024.0) * 2.5 - 1.0
+							im.fill_rect(Rect2i(0, y, 8, 1), _p(mt, "u_kleur", Color(.36, .045, .075)) if hh > anti else _p(mt, "u_anti_kleur", Color(.015, .018, .028)))
+						mat_cache[mt] = beeldmat("lak_%d" % mat_cache.size(), ImageTexture.create_from_image(im), 0.3)
+					uitm = mat_cache[mt]
+				"lijn.gdshader": uitm = vlak("lijn", _p(mt, "u_kleur", Color(.95, .94, .91)), 0.7)
+				"romp_naam.gdshader":
+					if not mat_cache.has(mt):
+						var im: Image = los(mt.get_shader_parameter("u_letters")).get_image().duplicate()
+						im.convert(Image.FORMAT_RGBA8)
+						var kl: Color = _p(mt, "u_kleur", Color(.98, .72, .08))
+						for y in im.get_height():
+							for x in im.get_width():
+								im.set_pixel(x, y, Color(kl.r, kl.g, kl.b, im.get_pixel(x, y).r))
+						var nm := beeldmat("naam", ImageTexture.create_from_image(im), 0.35)
+						nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+						nm.alpha_scissor_threshold = 0.45
+						mat_cache[mt] = nm
+					uitm = mat_cache[mt]
+					# alleen driehoeken met letters: buiten 0..1 zou het plaatje zich herhalen
+					var I0: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(V.size()))
+					var I1 := PackedInt32Array()
+					for t in range(0, I0.size(), 3):
+						var ok := true
+						for q in 3:
+							var u: Vector2 = U[I0[t + q]]
+							if u.x < 0 or u.x > 1 or u.y < 0 or u.y > 1: ok = false
+						if ok: I1.append_array(I0.slice(t, t + 3))
+					a[Mesh.ARRAY_INDEX] = I1
+				_: uitm = vlak("rest", Color(.5, .5, .5), 0.6); print("onbekend ", mt.shader.resource_path)
+		elif mt is StandardMaterial3D:
+			uitm = std(mt)
+			if mt.vertex_color_use_as_albedo and K != null:
+				U = PackedVector2Array(); U.resize(V.size())
+				for i in V.size(): U[i] = palet_uv(K[i] * mt.albedo_color)
+				uitm = pal
+			elif mt.uv1_triplanar and not U.is_empty(): pass
+			if mt.uv1_triplanar:      # Unreal kent dat niet uit een glb: plat projecteren
+				U = PackedVector2Array(); U.resize(V.size())
+				var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+				var sc: Vector3 = mt.uv1_scale
+				for i in V.size():
+					var q := N[i].abs()
+					U[i] = Vector2(V[i].x * sc.x, V[i].z * sc.z) if q.y > q.x and q.y > q.z else (Vector2(V[i].x * sc.x, -V[i].y * sc.y) if q.z > q.x else Vector2(V[i].z * sc.z, -V[i].y * sc.y))
+			elif uitm != pal and mt.uv1_scale != Vector3.ONE and not U.is_empty():
+				var sc2: Vector3 = mt.uv1_scale
+				for i in U.size(): U[i] = Vector2(U[i].x * sc2.x + mt.uv1_offset.x, U[i].y * sc2.y + mt.uv1_offset.y)
+			uitm.uv1_scale = Vector3.ONE; uitm.uv1_offset = Vector3.ZERO; uitm.uv1_triplanar = false
+		else: continue
+		erbij(b, uitm, a, xf, U)
 
 func _p(m: ShaderMaterial, k: String, std_):
 	var w = m.get_shader_parameter(k)
 	if w is Vector3 and std_ is Color: return Color(w.x, w.y, w.z)
 	return std_ if w == null else w
 
-# halve breedte van de romp op de waterlijn, zodat het water niet door de boot heen komt
-func waterlijn(n: MeshInstance3D, naar: Transform3D) -> void:
-	var xf := naar * n.global_transform
-	# snijd de romp net onder de waterlijn door; hoger is hij breder en dan komt er een gat naast de boot
-	var naar_boot := xf.affine_inverse()
-	var punten := PackedVector3Array()
-	for s in n.mesh.get_surface_count():
-		var a := n.mesh.surface_get_arrays(s)
-		var V: PackedVector3Array = xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-		var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		for t in range(0, I.size(), 3):
-			for q in 3:
-				var p := V[I[t + q]]
-				var r := V[I[t + (q + 1) % 3]]
-				if (p.y < -0.04) != (r.y < -0.04):
-					punten.append(naar_boot * p.lerp(r, (-0.04 - p.y) / (r.y - p.y)))
-	var xmin := 1e9; var xmax := -1e9
-	for p in punten: xmin = minf(xmin, p.x); xmax = maxf(xmax, p.x)
-	var hb := []; hb.resize(24); hb.fill(0.0)
-	for p in punten:
-		var i := clampi(int((p.x - xmin) / (xmax - xmin) * 24), 0, 23)
-		hb[i] = maxf(hb[i], absf(p.z))
-	var ex := xf.basis.x.normalized()
-	data["romp"] = {"plek": arr3(xf.origin), "voor": arr3(ex), "xmin": xmin, "xmax": xmax, "half": hb}
-	print("waterlijn ", data["romp"])
-
-func stad(naar: Transform3D, cam: Transform3D, kijk: Vector3, pal) -> void:
-	var b := Bak.new()
+func stad(pal) -> void:
+	var naar := Transform3D.IDENTITY
+	var vakken := {}      # vier kwadranten, dan blijft elk bestand onder de grens van GitHub
 	var tel := {}
 	for n: GeometryInstance3D in v._shore.find_children("*", "GeometryInstance3D", true, false):
 		if not n.is_visible_in_tree(): continue
@@ -409,9 +432,10 @@ func stad(naar: Transform3D, cam: Transform3D, kijk: Vector3, pal) -> void:
 				kl.append(n.multimesh.get_instance_color(i) if n.multimesh.use_colors else Color.WHITE)
 		if me == null: continue
 		var midden: Vector3 = naar * n.global_transform * n.get_aabb().get_center()
-		var ri := midden - cam.origin
-		ri.y = 0
-		if ri.length() > 6000 or (ri.normalized().dot(Vector3(kijk.x, 0, kijk.z).normalized()) < 0.35 and ri.length() > 60): continue
+		if n.visibility_range_begin > 0.0 or Vector2(midden.x, midden.z).length() > 7000.0: continue      # het grove model voor in de verte
+		var vak := ("n" if midden.z < 0.0 else "z") + ("o" if midden.x > 0.0 else "w")
+		if not vakken.has(vak): vakken[vak] = Bak.new()
+		var b: Bak = vakken[vak]
 		for s in me.get_surface_count():
 			var pt: int = me.surface_get_primitive_type(s) if me is ArrayMesh else int(RenderingServer.mesh_get_surface(me.get_rid(), s)["primitive"])
 			if pt < 3: continue
@@ -436,7 +460,7 @@ func stad(naar: Transform3D, cam: Transform3D, kijk: Vector3, pal) -> void:
 					for j in V.size(): U[j] = palet_uv(K[j] * basis_kl)
 				erbij(b, pal, a, plekken[i], U)
 	print("stad ", tel)
-	bewaar(b, "stad")
+	for vak in vakken: bewaar(vakken[vak], "stad_" + vak)
 
 func gevel(b: Bak, a: Array, xf: Transform3D, pal) -> void:
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -469,7 +493,8 @@ func gevel(b: Bak, a: Array, xf: Transform3D, pal) -> void:
 			d[2].append(palet_uv(kl * (0.8 if dak else 0.95)) if m == pal else Vector2((U[i].x - 0.2) / vb, -U[i].y / vh) * 0.25)
 			d[3].append(k0 + q)
 
-func grond(naar: Transform3D) -> void:
+func grond() -> void:
+	var naar := Transform3D.IDENTITY
 	var b := Bak.new()
 	var foto: StandardMaterial3D = null
 	var fijn: Image = null
@@ -519,7 +544,7 @@ func _lees(im: Image, p: Vector2) -> float:
 	var f := p - Vector2(i)
 	return lerpf(lerpf(im.get_pixel(i.x, i.y).r, im.get_pixel(i.x + 1, i.y).r, f.x), lerpf(im.get_pixel(i.x, i.y + 1).r, im.get_pixel(i.x + 1, i.y + 1).r, f.x), f.y)
 
-func bomen(naar: Transform3D, cam: Transform3D, kijk: Vector3) -> void:
+func bomen() -> void:
 	var bos: Bos = v._shore.bos
 	var namen: Array = Bos.SOORTEN.keys()
 	for i in namen.size():
@@ -542,30 +567,22 @@ func bomen(naar: Transform3D, cam: Transform3D, kijk: Vector3) -> void:
 			erbij(b, [st, bl][s], a, Transform3D.IDENTITY, a[Mesh.ARRAY_TEX_UV])
 		bewaar(b, "boom_" + na)
 	var uit := []
-	var kr := Vector2(kijk.x, kijk.z).normalized()
+	var tel := 0
 	for k in bos.bomen:
 		for t: Array in bos.bomen[k]:
-			var p: Vector3 = naar * (t[0] as Vector3)
-			var r := Vector2(p.x - cam.origin.x, p.z - cam.origin.z)
-			var d := r.length()
-			if d > 1300 or r.normalized().dot(kr) < cos(deg_to_rad(36)): continue
-			uit.append([snappedf(d, 0.1), t[1], snappedf(p.x, .01), snappedf(p.y, .01), snappedf(p.z, .01), snappedf(t[2], .001), snappedf(t[2] * t[3], .001), snappedf(t[4] * 360.0, .1)])
-	uit.sort_custom(func(a, b): return a[0] < b[0])
-	print("bomen in beeld ", uit.size())
-	# bomen achter de eerste rijen zie je vanaf het water niet: per 0,1 graad de voorste acht houden
-	var rij := {}
-	var houd := []
-	for t in uit:
-		var hk := int(rad_to_deg(atan2(t[4] - cam.origin.z, t[2] - cam.origin.x)) * 8.0)
-		var n: int = rij.get(hk, 0)
-		if n < 8: houd.append(t); rij[hk] = n + 1
-	print("gehouden ", houd.size())
-	data["bomen"] = houd
+			var p: Vector3 = t[0]
+			tel += 1
+			# van het water af zie je alleen de voorste rijen
+			var d: float = v.lake.land_sdf(p.x, p.z)
+			if d > 90.0: continue
+			uit.append([t[1], snappedf(p.x, .01), snappedf(p.y, .01), snappedf(p.z, .01), snappedf(t[2], .001), snappedf(t[2] * t[3], .001), snappedf(t[4] * 360.0, .1)])
+	print("bomen ", tel, ", langs het water ", uit.size())
+	data["bomen"] = uit
 	data["boomsoorten"] = namen
 
 func water() -> void:
 	# een rooster dat naar buiten toe grover wordt
-	var n := 280
+	var n := 220      # vakjes van 0,25 m bij de boot; VletPawn.cpp schuift het net met dezelfde stap
 	var lijn := PackedFloat32Array()
 	for i in range(-n, n + 1):
 		var t := absf(i) / float(n)
