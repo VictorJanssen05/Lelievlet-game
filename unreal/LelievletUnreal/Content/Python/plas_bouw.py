@@ -14,7 +14,7 @@ PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 BRON = os.path.join(PROJECT, "Bron")
 MAP = "/Game/Plas"
 NIVEAU = MAP + "/Kralingse_Plas"
-VERSIE = 7      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 8      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 LOG = os.path.join(PROJECT, "bouwverslag.txt")
 
@@ -261,7 +261,8 @@ n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.02 * Plek.z);
 // een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
 float3 oog = normalize(%s - p);
 float3 kaats = reflect(-oog, n);
-kaats.y = max(kaats.y, 0.03);
+// Dichtbij ligt die grens boven de bomen, anders liggen er losse groene vlekjes op de golven; ver weg spiegelen ze wel.
+kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));
 n = normalize(normalize(kaats) + oog);
 return %s;""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unreal("n", False))
     # binnen de romp geen water: halve breedte van de huid per plek in de lengte en hoogte van de boot
@@ -327,7 +328,7 @@ def water(assen):
     uit = knoop(m, unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0, 1100)
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
-    waarden = {"scatter": knoop(m, unreal.MaterialExpressionVectorParameter, -300, 1100, parameter_name="Waterkleur", default_value=unreal.LinearColor(0.045, 0.110, 0.080, 0.0)), "absor": kleur(m, 0.62, 0.36, 0.46, 1200), "phase": getal(m, 0.3, 1300)}
+    waarden = {"scatter": knoop(m, unreal.MaterialExpressionVectorParameter, -300, 1100, parameter_name="Waterkleur", default_value=unreal.LinearColor(0.010, 0.024, 0.026, 0.0)), "absor": kleur(m, 0.62, 0.36, 0.46, 1200), "phase": getal(m, 0.3, 1300)}
     for pin in pinnen:
         for begin, k in waarden.items():
             if pin.lower().startswith(begin):
