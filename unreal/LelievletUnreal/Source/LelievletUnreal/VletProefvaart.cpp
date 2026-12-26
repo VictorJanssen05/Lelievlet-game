@@ -1,4 +1,4 @@
-// De proefvaart (-proefvaart, met -haven): vaart zelf, maakt foto's en meet de fps.
+// De proefvaart (-proefvaart, met -haven): vaart zelf, maakt foto's en meet de fps. En -menufoto: foto's van het startmenu.
 #include "VletPawn.h"
 
 #include "Engine/Engine.h"
@@ -91,4 +91,19 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+}
+
+void AVletPawn::MenuFotos(float DeltaSeconds)
+{
+	const double Toen = ProefWacht;
+	ProefWacht += DeltaSeconds;
+	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
+	if (Nu(25.0)) Foto(TEXT("menu_1_start"));
+	if (Nu(27.0)) { Kies(0, 1); Kies(1, 2); Kies(2, 1); }
+	if (Nu(33.0)) Foto(TEXT("menu_2_haven"));
+	if (Nu(35.0)) { Kies(0, 1); Kies(2, -1); SluitMenu(); }
+	if (Nu(43.0)) Foto(TEXT("menu_3_uitgevaren"));
+	if (Nu(44.0)) OpenMenu();
+	if (Nu(46.0)) Foto(TEXT("menu_4_pauze"));
+	if (Nu(49.0)) Stoppen();
 }

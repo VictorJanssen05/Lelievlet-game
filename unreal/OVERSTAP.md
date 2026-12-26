@@ -28,7 +28,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
       Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd.
       Losse versie op dezelfde pc: midden 101 fps, laag 200 fps.
 - [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
-- [ ] **4. Menu's, opslaan en geluid.**
+- [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
 - [ ] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.**
 - [ ] **6. De andere boten,** Mijn Vlet met schade, de vaarroute en Harderhaven.
 - [ ] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina.
@@ -61,6 +61,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.
 - Geluid: de opnames uit `assets/geluid`, afgespeeld door `VletGeluid.cpp`. F7 zet het uit. Een proefvaart is stil, behalve met `-geluid`.
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
+- Startmenu: `VletMenu` is het uiterlijk, `VletKeuzes.cpp` de keuzes. Esc opent het, onderweg is het een pauze. Een nieuwe keuze is een regel in `Keuzes` en een geval in `ZetKeuze`.
+  `-menufoto` maakt vier foto's van het menu en stopt dan.
 
 ## De losse versie
 
@@ -68,7 +70,7 @@ Bouw eerst het level (VERSIE), en maak daarna een map die op elke Windows-comput
 
     RunUAT.bat BuildCookRun -project=<pad>\LelievletUnreal.uproject -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=<doel> -prereqs -nodebuginfo
 
-Kopieer de `.bat`-bestanden uit `LelievletUnreal/LosseVersie/` ernaast. `Snelheid meten.bat` vaart op hoog, midden en laag.
+Kopieer de `.bat`-bestanden uit `LelievletUnreal/LosseVersie/` ernaast. `Varen.bat` start het spel, `Snelheid meten.bat` vaart op hoog, midden en laag.
 
 ## Afspraken
 

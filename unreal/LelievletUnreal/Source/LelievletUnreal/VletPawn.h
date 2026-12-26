@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletDag, VletGeluid, VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -13,9 +13,18 @@ class UCameraComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USoundWave;
+class SVletMenu;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
+
+/// Een regel in het startmenu.
+struct FVletKeuze
+{
+	const TCHAR* Naam;
+	const TCHAR* Plaatje;
+	TArray<FString> Standen;
+};
 
 UCLASS()
 class AVletPawn : public APawn
@@ -32,6 +41,17 @@ public:
 	const FString& Bericht() const { return BerichtTekst; }
 	bool ToonHulp() const { return bHulp; }
 	double BeeldenPerSeconde() const { return Fps; }
+
+	// voor het startmenu (VletMenu)
+	static const TArray<FVletKeuze>& Keuzes();
+	static FString GegevensPad(const FString& Naam);      // leeg als het bestand er niet is
+	int32 KeuzeStand(int32 Nr) const;
+	void Kies(int32 Nr, int32 Stap);
+	bool MenuOpen() const { return bMenu; }
+	bool Onderweg() const { return bOnderweg; }           // al uitgevaren: het menu is dan een pauze
+	void SluitMenu();
+	void Stoppen();
+	UTexture2D* MenuPlaatje(const FString& Naam);
 
 private:
 	enum class ECamera : uint8 { Volgen, Vrij, AanBoord, Boven, Aantal };
@@ -53,6 +73,14 @@ private:
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);
+	void MenuFotos(float DeltaSeconds);
+	void OpenMenu();
+	void LeesKeuzes();
+	void BewaarKeuzes() const;
+	void ZetKeuze(int32 Nr, int32 Waarde);
+	void ZetBeeld(int32 Nr);
+	void BeginPlek();
+	vletspel::Invoer MenuVaart(float DeltaSeconds);
 
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
@@ -69,6 +97,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
 	UPROPERTY() TObjectPtr<USoundWave> Dreun;
+	UPROPERTY() TArray<TObjectPtr<UTexture2D>> MenuPlaatjes;
 
 	TUniquePtr<vletspel::VletSpel> Spel;
 	bool bGeladen = false;
@@ -85,6 +114,13 @@ private:
 	double KijkRichting = 0.0, KijkHoogte = 0.22, KijkAfstand = 12.0, KijkRust = 0.0;
 	vletspel::Punt KijkDoel;
 	bool bKijkKlaar = false;
+
+	// startmenu
+	TSharedPtr<SVletMenu> Menu;
+	bool bMenu = false, bOnderweg = false;
+	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
+	int32 PlekNr = 0, BeeldNr = 1, BeginWind = 2;
+	double MenuTijd = 0.0;
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
 	bool bProefvaart = false;

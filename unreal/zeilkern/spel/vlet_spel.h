@@ -84,6 +84,8 @@ public:
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
+	/// Windkracht in Beaufort, 0 tot 8.
+	void zet_windkracht(double bft);
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
 	void verder(double dt, const Invoer& in);
 

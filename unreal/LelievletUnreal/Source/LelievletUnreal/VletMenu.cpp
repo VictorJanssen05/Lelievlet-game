@@ -1,0 +1,210 @@
+// Hoe het startmenu eruitziet en hoe je het bedient: muis, toetsenbord en controller.
+#include "VletMenu.h"
+
+#include "Fonts/CompositeFont.h"
+#include "InputCoreTypes.h"
+#include "Styling/CoreStyle.h"
+#include "VletPawn.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Layout/SSpacer.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
+
+namespace
+{
+	// dezelfde kleuren als scripts/ui/menu_stijl.gd
+	FLinearColor Verf(const TCHAR* Hex, float Dekking = 1.0f)
+	{
+		FLinearColor K = FLinearColor::FromSRGBColor(FColor::FromHex(Hex));
+		K.A = Dekking;
+		return K;
+	}
+	const TCHAR* const WIT = TEXT("FFF8EC");
+	const TCHAR* const DIM = TEXT("A9C0CF");
+	const TCHAR* const GEEL = TEXT("FFC24D");
+	constexpr float BREED = 614.0f, HOOG = 1080.0f;      // 32% van een scherm van 1920 x 1080; schaalt mee met de hoogte
+}
+
+SVletMenu::SVletMenu()
+	: Achtergrond(Verf(TEXT("0C1C29"), 0.88f))
+	, Knop(FSlateColor(Verf(TEXT("17364A"))), 18.0f, FSlateColor(Verf(TEXT("17364A"))), 4.0f)
+	, KnopGekozen(FSlateColor(Verf(TEXT("20485F"))), 18.0f, FSlateColor(Verf(GEEL)), 4.0f)
+	, Rood(FSlateColor(Verf(TEXT("C93D2E"))), 18.0f, FSlateColor(Verf(TEXT("C93D2E"))), 4.0f)
+	, RoodGekozen(FSlateColor(Verf(TEXT("DB4A39"))), 18.0f, FSlateColor(Verf(GEEL)), 4.0f)
+{
+	Kaal = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder");
+}
+
+FSlateFontInfo SVletMenu::Letter(const TCHAR* Naam, float Maat) const
+{
+	const FString Pad = AVletPawn::GegevensPad(FString(TEXT("menu")) / Naam);
+	if (Pad.IsEmpty()) return FCoreStyle::GetDefaultFontStyle("Bold", FMath::RoundToInt32(Maat));
+	const TSharedPtr<const FCompositeFont> Vorm = MakeShared<FStandaloneCompositeFont>(NAME_None, Pad, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+	return FSlateFontInfo(Vorm, Maat);
+}
+
+TSharedRef<SWidget> SVletMenu::MaakPlaatje(const TCHAR* Naam, float Maat)
+{
+	const TSharedPtr<FSlateBrush> Vorm = MakeShared<FSlateBrush>();
+	Vorm->SetResourceObject(Vlet->MenuPlaatje(Naam));
+	Vorm->ImageSize = FVector2D(Maat, Maat);
+	Vorm->DrawAs = Vorm->GetResourceObject() ? ESlateBrushDrawType::Image : ESlateBrushDrawType::NoDrawType;
+	Plaatjes.Add(Vorm);
+	return SNew(SBox).WidthOverride(Maat).HeightOverride(Maat)[SNew(SImage).Image(Vorm.Get())];
+}
+
+void SVletMenu::Construct(const FArguments& InArgs, AVletPawn* InVlet)
+{
+	Vlet = InVlet;
+	Aantal = AVletPawn::Keuzes().Num();
+	Gekozen = Aantal;
+	const TSharedRef<SVerticalBox> Kolom = SNew(SVerticalBox);
+	Kolom->AddSlot().AutoHeight().Padding(8.0f, 0.0f, 0.0f, 26.0f)
+	[
+		SNew(STextBlock).Text(FText::FromString(TEXT("Lelievlet"))).Font(Letter(TEXT("fredoka-600.ttf"), 52.0f)).ColorAndOpacity(Verf(WIT))
+	];
+	for (int32 I = 0; I < Aantal; I++) Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)[MaakKeuze(I)];
+	Kolom->AddSlot().FillHeight(1.0f)[SNew(SSpacer)];
+	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)[MaakGroot()];
+	Kolom->AddSlot().AutoHeight()[MaakStoppen()];
+
+	ChildSlot
+	[
+		SNew(SScaleBox).Stretch(EStretch::ScaleToFitY).HAlign(HAlign_Left).VAlign(VAlign_Fill)
+		[
+			SNew(SBox).WidthOverride(BREED).HeightOverride(HOOG)
+			[
+				SNew(SBorder).BorderImage(&Achtergrond).Padding(FMargin(36.0f, 34.0f))[Kolom]
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SVletMenu::MaakPijl(int32 Nr, int32 Stap)
+{
+	return SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(14.0f, 4.0f)).IsFocusable(false).VAlign(VAlign_Center)
+		.OnClicked_Lambda([this, Nr, Stap]() { Gekozen = Nr; Kies(Nr, Stap); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Text(FText::FromString(Stap < 0 ? TEXT("\u2039") : TEXT("\u203A"))).Font(Letter(TEXT("fredoka-600.ttf"), 44.0f)).ColorAndOpacity(Verf(GEEL))
+		];
+}
+
+TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
+{
+	const FVletKeuze& Keuze = AVletPawn::Keuzes()[Nr];
+	return SNew(SBox).HeightOverride(112.0f)
+	[
+		SNew(SBorder).Padding(FMargin(20.0f, 0.0f, 6.0f, 0.0f)).VAlign(VAlign_Center)
+			.BorderImage_Lambda([this, Nr]() -> const FSlateBrush* { return Gekozen == Nr ? &KnopGekozen : &Knop; })
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			[
+				SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(0.0f)).IsFocusable(false)
+					.OnHovered_Lambda([this, Nr]() { Gekozen = Nr; })
+					.OnClicked_Lambda([this, Nr]() { Gekozen = Nr; Kies(Nr, 1); return FReply::Handled(); })
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 22.0f, 0.0f)[MaakPlaatje(Keuze.Plaatje, 62.0f)]
+					+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(FText::FromString(Keuze.Naam)).Font(Letter(TEXT("fredoka-500.ttf"), 17.0f)).ColorAndOpacity(Verf(DIM))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Font(Letter(TEXT("fredoka-600.ttf"), 27.0f)).ColorAndOpacity(Verf(WIT))
+								.Text_Lambda([this, Nr]() { return FText::FromString(Vlet.IsValid() ? AVletPawn::Keuzes()[Nr].Standen[Vlet->KeuzeStand(Nr)] : TEXT("")); })
+						]
+					]
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MaakPijl(Nr, -1)]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MaakPijl(Nr, 1)]
+		]
+	];
+}
+
+TSharedRef<SWidget> SVletMenu::MaakGroot()
+{
+	return SNew(SBox).HeightOverride(118.0f)
+	[
+		SNew(SBorder).Padding(0.0f).BorderImage_Lambda([this]() -> const FSlateBrush* { return Gekozen == Aantal ? &RoodGekozen : &Rood; })
+		[
+			SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(26.0f, 0.0f)).IsFocusable(false).VAlign(VAlign_Center)
+				.OnHovered_Lambda([this]() { Gekozen = Aantal; })
+				.OnClicked_Lambda([this]() { Gekozen = Aantal; Druk(); return FReply::Handled(); })
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 22.0f, 0.0f)[MaakPlaatje(TEXT("verder"), 54.0f)]
+				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Font(Letter(TEXT("fredoka-600.ttf"), 36.0f)).ColorAndOpacity(Verf(WIT))
+						.Text_Lambda([this]() { return FText::FromString(Vlet.IsValid() && Vlet->Onderweg() ? TEXT("Verder varen") : TEXT("Uitvaren")); })
+				]
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SVletMenu::MaakStoppen()
+{
+	return SNew(SBox).HeightOverride(76.0f)
+	[
+		SNew(SBorder).Padding(0.0f).BorderImage_Lambda([this]() -> const FSlateBrush* { return Gekozen == Aantal + 1 ? &KnopGekozen : &Knop; })
+		[
+			SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(26.0f, 0.0f)).IsFocusable(false).VAlign(VAlign_Center)
+				.OnHovered_Lambda([this]() { Gekozen = Aantal + 1; })
+				.OnClicked_Lambda([this]() { Gekozen = Aantal + 1; Druk(); return FReply::Handled(); })
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 30.0f, 0.0f)[MaakPlaatje(TEXT("stoppen"), 38.0f)]
+				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("Stoppen"))).Font(Letter(TEXT("fredoka-600.ttf"), 24.0f)).ColorAndOpacity(Verf(WIT))
+				]
+			]
+		]
+	];
+}
+
+void SVletMenu::Kies(int32 Nr, int32 Stap)
+{
+	if (Vlet.IsValid()) Vlet->Kies(Nr, Stap);
+}
+
+void SVletMenu::Druk()
+{
+	if (!Vlet.IsValid()) return;
+	if (Gekozen < Aantal) Vlet->Kies(Gekozen, 1);
+	else if (Gekozen == Aantal) Vlet->SluitMenu();
+	else Vlet->Stoppen();
+}
+
+FReply SVletMenu::OnMouseButtonDown(const FGeometry& Vlak, const FPointerEvent& Muis)
+{
+	return FReply::Handled().SetUserFocus(SharedThis(this));      // naast de knoppen klikken mag de toetsen niet uitzetten
+}
+
+FReply SVletMenu::OnKeyDown(const FGeometry& Vlak, const FKeyEvent& Toets)
+{
+	const FKey K = Toets.GetKey();
+	const auto Is = [&](std::initializer_list<FKey> Lijst) { for (const FKey& L : Lijst) if (K == L) return true; return false; };
+	const int32 Regels = Aantal + 2;
+	if (Is({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up })) Gekozen = (Gekozen + Regels - 1) % Regels;
+	else if (Is({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down })) Gekozen = (Gekozen + 1) % Regels;
+	else if (Is({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left })) { if (Gekozen < Aantal) Kies(Gekozen, -1); }
+	else if (Is({ EKeys::Right, EKeys::D, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right })) { if (Gekozen < Aantal) Kies(Gekozen, 1); }
+	else if (Toets.IsRepeat()) return FReply::Handled();
+	else if (Is({ EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom })) Druk();
+	else if (Is({ EKeys::Escape, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_Special_Right })) { if (Vlet.IsValid() && Vlet->Onderweg()) Vlet->SluitMenu(); }
+	else return FReply::Unhandled();
+	return FReply::Handled();
+}

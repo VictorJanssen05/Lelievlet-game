@@ -78,6 +78,12 @@ void VletSpel::zet_start(double x, double z, double koers) {
 	b->lees_meters();
 }
 
+void VletSpel::zet_windkracht(double bft) {
+	b->windkracht = clampf(bft, 0.0, 8.0);
+	b->zet_wind();
+	b->lees_meters();
+}
+
 void VletSpel::verder(double dt, const Invoer& in) {
 	dt = clampf(dt, 0.0, 0.25);
 	if (in.opnieuw) b->begin();

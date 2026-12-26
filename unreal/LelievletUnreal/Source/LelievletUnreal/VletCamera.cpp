@@ -49,5 +49,6 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	}
 	bKijkKlaar = true;
 	const FVector Van = Plek(Oog);
-	Camera->SetWorldLocationAndRotation(Van, FRotationMatrix::MakeFromXZ(Plek(Doel) - Van, Boven).ToQuat());
+	const FQuat Opzij(FVector::UpVector, bMenu && !bOnderweg ? -0.24 : 0.0);      // naast het startmenu staat de boot rechts van het midden
+	Camera->SetWorldLocationAndRotation(Van, Opzij * FRotationMatrix::MakeFromXZ(Plek(Doel) - Van, Boven).ToQuat());
 }

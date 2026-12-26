@@ -35,7 +35,7 @@ void AVletPawn::MaakGeluid()
 	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Tikken.Add(Laad(Naam));
 	Dreun = Laad(TEXT("bots_hard_1"));
 	// een proefvaart draait terwijl iemand anders op de computer werkt: dan stil, behalve met -geluid
-	bGeluid = !bProefvaart || FParse::Param(FCommandLine::Get(), TEXT("geluid"));
+	if (bProefvaart || bMenuFoto) bGeluid = FParse::Param(FCommandLine::Get(), TEXT("geluid"));
 	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
 	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 6 opnames geladen"), Aantal);
 }
@@ -44,7 +44,7 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 {
 	const vletspel::Meters& M = Spel->meters();
 	Geluid.volg(DeltaSeconds, M.schijn_ms, M.vaart_ms, M.klap_ms);
-	const float Aan = bGeluid ? 1.0f : 0.0f;
+	const float Aan = bGeluid && !(bMenu && bOnderweg) ? 1.0f : 0.0f;      // stil in de pauze
 	WindGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.wind));
 	WaterGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.water));
 	if (!bGeluid) return;

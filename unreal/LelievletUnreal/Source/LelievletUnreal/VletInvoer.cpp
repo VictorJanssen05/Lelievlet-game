@@ -4,7 +4,6 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
-#include "Kismet/KismetSystemLibrary.h"
 #include "VletHulp.h"
 
 namespace
@@ -51,7 +50,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.opnieuw = Tik({ EKeys::R, EKeys::Gamepad_Special_Left });
 	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
 
-	if (Tik({ EKeys::H, EKeys::Gamepad_Special_Right })) bHulp = !bHulp;
+	if (Tik({ EKeys::H })) bHulp = !bHulp;
 	if (Tik({ EKeys::F8 })) VolgendDagdeel();
 	if (Tik({ EKeys::F7 }))
 	{
@@ -67,10 +66,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 		BerichtTekst = Namen[static_cast<uint8>(Stand)];
 		BerichtTijd = 2.5;
 	}
-	if (Tik({ EKeys::Escape }) && !GetWorld()->IsPlayInEditor())
-	{
-		UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
-	}
+	if (Tik({ EKeys::Escape, EKeys::Gamepad_Special_Right })) OpenMenu();
 
 	// rondkijken: muis met een knop ingedrukt, of de rechterstick
 	if (Vast({ EKeys::LeftMouseButton, EKeys::RightMouseButton }) > 0.0)

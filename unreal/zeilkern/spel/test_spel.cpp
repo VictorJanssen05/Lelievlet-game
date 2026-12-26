@@ -99,6 +99,25 @@ int main(int argc, char** argv) {
 		if (!ok) mis++;
 		std::printf("%s hekgolf: hoogste %.3f m, verschil met Godot %.1e m, net %.1e m, heel net %.1f ms op een kern\n", ok ? "[GOED]" : "[FOUT]", hoog, erg, net, ms);
 	}
+	// achter het startmenu vaart de vlet 60 s vanzelf: bij elke wind uit het menu droog en vrij van de wal
+	for (int bft = 2; bft <= 6; bft++) {
+		s.zet_windkracht(bft);
+		s.zet_start(-283.0, -351.0, 73.0);
+		bool vrij = true;
+		double hard = 0.0;
+		for (int i = 0; i < 60 * 60; i++) {
+			Invoer in;
+			in.automaat = true;
+			in.koers_doel = 73.0;
+			s.verder(1.0 / 60.0, in);
+			vrij = vrij && !s.meters().aan_de_grond && !s.meters().vol;
+			hard = std::fmax(hard, s.meters().vaart_kn);
+		}
+		vrij = vrij && hard > 0.8 && std::fabs(s.meters().windkracht - bft) < 1e-9;
+		if (!vrij) mis++;
+		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
+	}
+	s.zet_windkracht(4.0);
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);
 	double west = 1e9, snelst = 0.0, hardst = 0.0;
