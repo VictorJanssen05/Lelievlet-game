@@ -49,7 +49,9 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - `zeilkern/spel/plas.*` leest `data/plas.json`: oever, bodem, luwte en golven per plek. De vaarroute naar het westen zit er nog niet in.
 - `LelievletUnreal/Source/` tekent alleen: `VletPawn` (toetsen, onderdelen, zeilen, water, camera) en `VletScherm` (tekst in beeld).
 - Het water rekent met dezelfde 48 golven als de boot. De formule staat in `plas_bouw.py`, de getallen komen elk beeld uit `VletSpel::golven`.
-- `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,grond,bomen,water`), `Content/Python/plas_bouw.py`
+- `zeilkern/spel/hekgolf.*` rekent de golf achter de boot uit, met dezelfde patronen (`data/kielzog.bin`) en dezelfde som als `scripts/physics/kielzog.gd`.
+- De haven van Maasgroep 18 en de jachthavens komen uit `export.gd` met `delen=haven`. Waar je tegenaan vaart staat als `obstakels` in `scene.json`.
+- `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,haven,grond,bomen,water`), `Content/Python/plas_bouw.py`
   bouwt daar het level van.
 - Verander je `plas_bouw.py` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
 - Het water is het Unreal-model "Single Layer Water". `Opacity` moet daar 0 zijn, anders telt de eigen kleur niet mee en is het zwart.

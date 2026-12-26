@@ -1,0 +1,52 @@
+// De golf achter de boot: scripts/physics/kielzog.gd en de baan uit scripts/render/boat_waves.gd, voor een vierkant stuk water.
+// Gewone C++ zonder de zeilkern. De patronen komen uit data/kielzog.bin (tools/kielzog).
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace vletspel {
+
+class Hekgolf {
+public:
+	static constexpr int N = 288;                 // punten per zijde
+	static constexpr int BLOK = 16;               // punten per zijde van een blok; blokken mogen tegelijk gerekend worden
+	static constexpr int BLOKKEN = (N / BLOK) * (N / BLOK);
+	static constexpr double TEXEL = 0.25;         // m
+
+	/// bin: de inhoud van kielzog.bin; de getallen van de vlet uit kielzog.json.
+	bool lees(const std::string& bin, int nx, int ny, double x0, double dx, double stap, int laag, int lagen, double v0);
+	void vergeet() { weg = true; }
+	/// Elk beeld een keer: waar is de boot (m), hoe snel vaart hij (m/s) en hoe laat is het (s).
+	void volg(double x, double z, double vx, double vz, double t);
+	/// Legt het vierkant om de boot en zijn hekgolf. Ja: reken daarna elk blok een keer uit. Nee: het vorige veld is nog goed;
+	/// 30 keer per seconde is genoeg voor golven van een paar m/s, ertussen ligt het veld stil in de wereld.
+	bool begin();
+	void blok(int nr);
+	double hoogte(double x, double z) const;
+	/// Per punt: hoogte (m), helling naar x en naar z, 0. Aan de rand loopt alles af naar 0.
+	const std::vector<float>& veld() const { return uit; }
+	double hoek_x() const { return ox; }          // plek van het eerste punt
+	double hoek_z() const { return oz; }
+
+private:
+	struct Punt2 { double x, z, rx, rz, v, t; };
+	struct Stuk { double lang, sterk0, sterk1, laag0, laag1; };      // per stuk baan: lengte, en aan begin en eind hoe sterk en welke laag
+	static constexpr int PUNTEN = 99;
+	int nx = 0, ny = 0, lagen = 0;
+	double x0 = 0.0, dx = 1.0, lr = 1.0, v0 = 1.0;
+	std::vector<float> tabel;                     // alle lagen van de vlet
+	bool weg = true;
+	double t_veld = -1.0, px = 0.0, pz = 0.0, rx = 1.0, rz = 0.0, v = 0.0, tijd = 0.0, ox = 0.0, oz = 0.0;
+	std::vector<Punt2> punten, baan;              // nieuwste eerst; baan heeft de boot zelf vooraan
+	std::vector<Stuk> stuk;
+	std::vector<double> rek;                      // per laag: (vaart van die laag)^2 / dx
+	std::vector<float> uit;
+
+	double laag_op(int i, double fx, double fy) const;
+	double patroon(double sterk, double laag, double vaart, double x, double y) const;
+	int zoek(double x, double z, double straal, int* welke) const;
+	double som(const int* welke, int n, double x, double z) const;
+};
+
+}  // namespace vletspel

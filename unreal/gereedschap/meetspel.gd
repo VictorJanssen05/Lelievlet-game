@@ -85,6 +85,21 @@ func _go() -> void:
 			for k in 20: h.append(env.water_height(-250.0 + k * 17.0, -300.0 + k * 11.0, env.sim_time))
 			st["water"] = h
 			uit["standen"].append(st)
+	# hekgolf: een boot die een bocht maakt en daarna vaart mindert
+	var bw := BoatWaves.new()
+	bw.setup(0)
+	var bp := Vector2.ZERO
+	var bt := 0.0
+	for i in 1200:
+		var koers := 0.12 * bt
+		var bv := Vector2(cos(koers), sin(koers)) * (2.4 if bt < 15.0 else 1.3)
+		bw.update(bt, bp, [{"id": "self", "p": bp, "vel": bv}])
+		bp += bv * STAP
+		bt += STAP
+	var hek := []
+	for k in 400: hek.append(bw.height_at(bw._slots[0].p + Vector2(-24.0 + (k % 20) * 1.7, -16.0 + int(k / 20) * 1.7), bw._t))
+	uit["hekgolf"] = hek
+	bw.free()
 	var f := FileAccess.open(map + "/spel_godot.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(uit))
 	f.close()

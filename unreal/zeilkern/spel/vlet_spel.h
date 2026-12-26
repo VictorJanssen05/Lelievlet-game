@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "hekgolf.h"
+
 namespace vletspel {
 
 struct Punt {
@@ -76,7 +78,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json of scene.json. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, kielzog.json of kielzog.bin. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
@@ -92,6 +94,8 @@ public:
 	/// Golven ten opzichte van dit punt op de kaart.
 	const Golfplaatjes& golven(double x, double z);
 	double waterhoogte(double x, double z) const;
+	/// De golf achter de boot. Elk beeld: geeft hekgolf().begin() ja, reken dan elk blok(nr) uit (mag tegelijk).
+	Hekgolf& hekgolf();
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;
 

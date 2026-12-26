@@ -53,6 +53,7 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WaterMateriaal;
 	UPROPERTY() TObjectPtr<UTexture2D> GolfPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> TabelPlaatje;
+	UPROPERTY() TObjectPtr<UTexture2D> HekPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> VeldPlaatje;
 
 	TUniquePtr<vletspel::VletSpel> Spel;

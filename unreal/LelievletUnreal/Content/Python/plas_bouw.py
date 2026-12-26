@@ -16,7 +16,7 @@ BRON = os.path.join(PROJECT, "Bron")
 MAP = "/Game/Plas"
 NIVEAU = MAP + "/Kralingse_Plas"
 LIJNEN_KLAAR = set()      # materialen die deze keer al gemaakt zijn
-VERSIE = 11      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 12      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 LOG = os.path.join(PROJECT, "bouwverslag.txt")
 
@@ -284,6 +284,16 @@ for (int i = 0; i < 48; i++) {
   zz -= c * u.y * g.y;
   xz -= c * u.x * g.y;
 }
+// de golf achter de boot, uit VletSpel::hekgolf
+float2 k = (p.xz - Hek.xy) / Hek.z;
+if (all(k >= 0.0) && all(k < 287.0)) {
+  int2 k0 = int2(k);
+  float2 kf = k - float2(k0);
+  float3 e = lerp(lerp(Hekgolf.Load(int3(k0, 0)).xyz, Hekgolf.Load(int3(k0 + int2(1, 0), 0)).xyz, kf.x),
+    lerp(Hekgolf.Load(int3(k0 + int2(0, 1), 0)).xyz, Hekgolf.Load(int3(k0 + int2(1, 1), 0)).xyz, kf.x), kf.y);
+  d.y += e.x;
+  h += e.yz;
+}
 """
     schuif = kop + "return %s;" % assen.hlsl_naar_unreal("d")
     normaal = kop + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
@@ -347,7 +357,8 @@ def water(assen):
         return knoop(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=naam, default_value=unreal.LinearColor(*w, 0.0))
 
     golf = [("P", p, ""), ("C", c, ""), ("Golven", beeld("Golven", 300), ""), ("Tabel", beeld("Tabel", 400), ""), ("Veld", beeld("Veld", 500), ""),
-            ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 0.0), 700), "")]
+            ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 0.0), 700), ""),
+            ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 1.0), 1400), "")]
     boot = [("Q", q, ""), ("Romp", beeld("Romp", 800), ""), ("Boot", drie("Boot", (0.0, -100.0, 0.0), 900), ""), ("BootX", drie("BootX", (1.0, 0.0, 0.0), 1000), ""),
             ("BootY", drie("BootY", (0.0, 1.0, 0.0), 1100), ""), ("BootZ", drie("BootZ", (0.0, 0.0, 1.0), 1200), "")]
     schuif, normaal, masker = water_code(assen)
@@ -509,7 +520,7 @@ def gegevens_mee():
     """De losse versie heeft geen map Bron: zet wat het spel zelf leest in Content/Data, dat gaat mee."""
     doel = os.path.join(PROJECT, "Content", "Data")
     os.makedirs(doel, exist_ok=True)
-    for naam in ("lelievlet.json", "vlet_physics.json", "plas.json"):
+    for naam in ("lelievlet.json", "vlet_physics.json", "plas.json", "kielzog.json", "kielzog.bin"):
         shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", naam), os.path.join(doel, naam))
     for naam in ("vlet.json", "scene.json"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))

@@ -5,6 +5,7 @@
 #include "HAL/PlatformMisc.h"
 #include "RHI.h"
 #include "Scalability.h"
+#include "Async/ParallelFor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -195,12 +196,14 @@ void AVletPawn::BeginPlay()
 	WaterMateriaal = Water->CreateDynamicMaterialInstance(0);
 	GolfPlaatje = MaakPlaatje(vletspel::Golfplaatjes::GOLF_B, vletspel::Golfplaatjes::GOLF_H);
 	TabelPlaatje = MaakPlaatje(vletspel::Golfplaatjes::TAB_B, vletspel::Golfplaatjes::TAB_H);
+	HekPlaatje = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N);
 	VeldPlaatje = MaakPlaatje(vletspel::Golfplaatjes::VELD, vletspel::Golfplaatjes::VELD);
 	if (WaterMateriaal)
 	{
 		WaterMateriaal->SetTextureParameterValue(TEXT("Golven"), GolfPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Tabel"), TabelPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Veld"), VeldPlaatje);
+		WaterMateriaal->SetTextureParameterValue(TEXT("Hekgolf"), HekPlaatje);
 		float Lichter = 1.0f;
 		if (FParse::Value(FCommandLine::Get(), TEXT("-waterkleur="), Lichter))
 		{
@@ -380,9 +383,16 @@ void AVletPawn::TekenWater()
 		VulPlaatje(TabelPlaatje, G.tabel);
 		VulPlaatje(VeldPlaatje, G.veld);
 	}
+	vletspel::Hekgolf& Hek = Spel->hekgolf();
+	if (Hek.begin())
+	{
+		ParallelFor(vletspel::Hekgolf::BLOKKEN, [&Hek](int32 Nr) { Hek.blok(Nr); });
+		VulPlaatje(HekPlaatje, Hek.veld());
+	}
 	// alles hieronder in meters en in de assen van het spel; het materiaal rekent ook zo
 	const auto Drie = [&](const TCHAR* Naam, double A, double C, double E) { WaterMateriaal->SetVectorParameterValue(Naam, FLinearColor(A, C, E, 0.0f)); };
 	Drie(TEXT("Plek"), X, Z, G.rimpel);
+	Drie(TEXT("Hek"), Hek.hoek_x() - X, Hek.hoek_z() - Z, vletspel::Hekgolf::TEXEL);
 	Drie(TEXT("Tp"), G.tp_laag, G.tp_hoog, 0.0);
 	Drie(TEXT("Boot"), B.plek.x - X, B.plek.y, B.plek.z - Z);
 	Drie(TEXT("BootX"), B.x.x, B.x.y, B.x.z);

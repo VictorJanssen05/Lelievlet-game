@@ -1,5 +1,6 @@
 // Legt VletSpel naast het Godot-spel (unreal/gereedschap/meetspel.gd): elk onderdeel, beide zeilen en het water.
 //   test_spel <map van het spel> <map met spel_godot.json>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -61,6 +62,41 @@ int main(int argc, char** argv) {
 			std::printf("%s stand %d %-10s %.1e\n", erg <= grens ? "[GOED]" : "[FOUT]", static_cast<int>(nr), e.first.c_str(), erg);
 		}
 		nr++;
+	}
+	// de golf achter de boot: zelfde bocht als in meetspel.gd, en het net moet gelijk zijn aan losse punten
+	{
+		Hekgolf hek;
+		const zeil::Variant kop = zeil::Variant::lees_json(lees(spel + "/data/kielzog.json"));
+		const zeil::Variant& v = kop["boten"]["vlet"];
+		const auto g = [](const zeil::Variant& w) { return zeil::getal(w); };
+		bool ok = hek.lees(lees(spel + "/data/kielzog.bin"), static_cast<int>(g(kop["nx"])), static_cast<int>(g(kop["ny"])), g(kop["x0"]), g(kop["dx"]), g(kop["stap"]),
+				static_cast<int>(g(v["laag"])), static_cast<int>(g(v["lagen"])), g(v["v0"]));
+		double x = 0.0, z = 0.0, t = 0.0, bx = 0.0, bz = 0.0, erg = 0.0, hoog = 0.0, net = 0.0;
+		for (int i = 0; i < 1200; i++) {
+			const double koers = 0.12 * t, vaart = t < 15.0 ? 2.4 : 1.3, vx = std::cos(koers) * vaart, vz = std::sin(koers) * vaart;
+			hek.volg(x, z, vx, vz, t);
+			bx = x; bz = z;
+			x += vx / 60.0; z += vz / 60.0; t += 1.0 / 60.0;
+		}
+		const zeil::Variant& goed = goud["hekgolf"];
+		ok = ok && goed.size() == 400;
+		for (int k = 0; ok && k < 400; k++) {
+			const double h = hek.hoogte(bx - 24.0 + (k % 20) * 1.7, bz - 16.0 + (k / 20) * 1.7);
+			erg = std::fmax(erg, std::fabs(h - g(goed[k])));
+			hoog = std::fmax(hoog, std::fabs(h));
+		}
+		hek.begin();
+		const auto toen = std::chrono::steady_clock::now();
+		for (int n = 0; n < Hekgolf::BLOKKEN; n++) hek.blok(n);
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - toen).count();
+		for (int j = 40; j < Hekgolf::N - 40; j += 7) {
+			for (int i = 40; i < Hekgolf::N - 40; i += 7) {
+				net = std::fmax(net, std::fabs(hek.veld()[static_cast<size_t>((j * Hekgolf::N + i) * 4)] - hek.hoogte(hek.hoek_x() + i * Hekgolf::TEXEL, hek.hoek_z() + j * Hekgolf::TEXEL)));
+			}
+		}
+		ok = ok && erg < 5e-4 && net < 1e-4 && hoog > 0.01;
+		if (!ok) mis++;
+		std::printf("%s hekgolf: hoogste %.3f m, verschil met Godot %.1e m, net %.1e m, heel net %.1f ms op een kern\n", ok ? "[GOED]" : "[FOUT]", hoog, erg, net, ms);
 	}
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);

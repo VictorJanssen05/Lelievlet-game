@@ -78,6 +78,7 @@ struct VletSpel::Binnen {
 	Meters meters;
 	ZeilVorm vorm[2];
 	Golfplaatjes water;
+	Hekgolf hek;
 	PackedFloat32Array rimpel;
 	std::vector<Lijn> lijnen;
 	Vector3 giek, roer, roer_as, zwaard, vaan, hand[2][2];
@@ -152,6 +153,7 @@ void VletSpel::Binnen::lees_vlet(const Variant& d) {
 }
 
 void VletSpel::Binnen::begin() {
+	hek.vergeet();
 	invoer = Variant::boek({{"rudder", 0.0}, {"player", 0.0}, {"sheet", 0.25}, {"jib_sheet", 0.28}, {"jib_mode", "normal"}, {"board", 1.0}, {"piekeval", 0.45},
 			{"main_hoist", 1.0}, {"jib_hoist", 1.0}, {"rif", 0.0}, {"stormfok", false}, {"outhaul", 0.3}, {"jib_lead", 0.35}, {"crew_trim_x", 0.0}, {"crew_hike_z", 0.0},
 			{"crew_count", 3}, {"auto_hike", true}, {"bailing", false}, {"wrik", 0.0}, {"wrikstand", false}, {"free_helm", false}});
@@ -456,6 +458,11 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 	const Variant scene = json("scene.json");
 	if (!goed || !scene.has("start")) return "scene.json";
 	if (!b->plas.lees(lees("plas.json"))) return "plas.json";
+	const Variant kop = json("kielzog.json");
+	if (!goed) return "kielzog.json";
+	const Variant& hv = kop["boten"]["vlet"];
+	if (!b->hek.lees(lees("kielzog.bin"), static_cast<int>(geheel(kop["nx"])), static_cast<int>(geheel(kop["ny"])), getal(kop["x0"]), getal(kop["dx"]), getal(kop["stap"]),
+			static_cast<int>(geheel(hv["laag"])), static_cast<int>(geheel(hv["lagen"])), getal(hv["v0"]))) return "kielzog.bin";
 	b->start = scene["start"];
 	if (scene.has("obstakels")) {
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4])});
@@ -509,6 +516,12 @@ const Meters& VletSpel::meters() const { return b->meters; }
 double VletSpel::waterhoogte(double x, double z) const { return b->env.water_height(x, z, b->beeld.tijd); }
 double VletSpel::tijd() const { return b->beeld.tijd; }
 int VletSpel::laatste_stappen() const { return b->stappen; }
+
+Hekgolf& VletSpel::hekgolf() {
+	const Vector3 v = b->vlet.get_world_velocity();
+	b->hek.volg(b->beeld.boot.plek.x, b->beeld.boot.plek.z, v.x, v.z, b->beeld.tijd);
+	return b->hek;
+}
 
 const Golfplaatjes& VletSpel::golven(double x, double z) {
 	Golfplaatjes& w = b->water;
