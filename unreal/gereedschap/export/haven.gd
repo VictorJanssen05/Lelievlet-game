@@ -10,6 +10,8 @@ func haven(klein) -> void:
 	await v._shore._build_marina()
 	var bouw = v._shore.site_builder
 	var site = v._shore.site
+	# touwen alleen bij boxen waar een boot ligt, anders hangen ze los in de lucht
+	bouw.details.zet_box_touwen(bouw.moored.map(func(b): return Vector2(b.position.x, b.position.z)))
 	var vast := Bak.new()
 	var boten := Bak.new()
 	var blad := Bak.new()

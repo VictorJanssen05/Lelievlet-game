@@ -27,7 +27,7 @@ namespace
 		{ TEXT("overdag"), TEXT("Overdag"), 27.0, 9.0f, FLinearColor::White, 1.4f, 0.3f },
 		{ TEXT("avondzon"), TEXT("Avondzon"), 10.0, 9.0f, FLinearColor::White, 1.6f, 1.0f },
 		{ TEXT("schemering"), TEXT("Schemering"), 2.5, 6.0f, FLinearColor::White, 1.6f, 2.4f },
-		{ TEXT("donker"), TEXT("Donker"), 23.0, 0.12f, FLinearColor(0.61f, 0.76f, 1.0f), 1.6f, 4.0f },
+		{ TEXT("donker"), TEXT("Donker"), 23.0, 0.12f, FLinearColor(0.61f, 0.76f, 1.0f), 1.6f, 5.0f },
 	};
 	constexpr double ZonRichting = 218.0;      // graden op het kompas, zuidwest
 }

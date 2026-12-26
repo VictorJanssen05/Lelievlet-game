@@ -19,6 +19,10 @@ def importeer(bestand, map_):
 
 
 def mesh(naam):
+    # eerst alles van de vorige keer weg: Unreal vernieuwt bij opnieuw inlezen wel het model, maar niet de materialen
+    if eal.does_directory_exist(MAP + "/" + naam):
+        eal.delete_directory(MAP + "/" + naam)
+        unreal.SystemLibrary.collect_garbage()
     alles = importeer(naam + ".glb", MAP + "/" + naam)
     meshes = [a for a in alles if isinstance(a, unreal.StaticMesh)]
     if not meshes:

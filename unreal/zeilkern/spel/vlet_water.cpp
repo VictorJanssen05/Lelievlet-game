@@ -57,6 +57,10 @@ const Golfplaatjes& VletSpel::golven(double x, double z) {
 		r1[0] = e._s_ux[c].v;
 		r1[1] = e._s_uz[c].v;
 	}
+	// vlekken met meer en minder rimpels drijven met de wind mee; staat in de vrije plek naast de eerste golf
+	Vector2 drijf = b->env.wind_vec() * (b->env.wind_speed * 0.6 * t);
+	g[Golfplaatjes::GOLF_B * 4 + 2] = static_cast<float>(drijf.x);
+	g[Golfplaatjes::GOLF_B * 4 + 3] = static_cast<float>(drijf.y);
 	for (int64_t i = 0; i < 24; i++) {
 		const double k = b->rimpel[i * 4 + 2];
 		float* r = g + Golfplaatjes::GOLF_B * 8 + i * 4;

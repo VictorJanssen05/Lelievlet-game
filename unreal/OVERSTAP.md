@@ -56,6 +56,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - De haven van Maasgroep 18 en de jachthavens komen uit `export.gd` met `delen=haven`. Waar je tegenaan vaart staat als `obstakels` in `scene.json`.
 - `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,haven,grond,bomen,water`), `Content/Python/plas_bouw.py`
   bouwt daar het level van.
+- Unreal vernieuwt bij opnieuw inlezen de materialen van een model niet; `inlezen.py` gooit daarom eerst de oude weg.
 - Verander je `plas_bouw.py`, iets in de map `plas` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
 - Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.
 - Geluid: de opnames uit `assets/geluid`, afgespeeld door `VletGeluid.cpp`. F7 zet het uit. Een proefvaart is stil, behalve met `-geluid`.

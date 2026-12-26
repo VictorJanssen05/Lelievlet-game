@@ -77,20 +77,25 @@ if (all(k >= 0.0) && all(k < 287.0)) {
     # xyz: normaal, w: wit schuim
     normaal = RUIS + kop + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
 n /= max(n.y, 0.15);
+float2 wp = p.xz + Plek.xy;
+// rimpels: in vlekken die met de wind meedrijven, en nergens in rechte rijen (rimpels() in shaders/plasgolven.gdshaderinc)
+float2 vp = wp - Golven.Load(int3(0, 1, 0)).zw;
+float vlek = 0.35 + 0.65 * smoothstep(0.25, 0.8, 0.65 * ruis.v(vp * 0.045) + 0.35 * ruis.v(vp * 0.13));
+float2 krom = p.xz + 1.5 * float2(ruis.v(wp * 0.21), ruis.v(wp * 0.21 + 17.0)) - 0.75;
+float4 deel = float4(ruis.v(wp * 0.09), ruis.v(wp * 0.14 + 9.3), ruis.v(wp * 0.20 + 21.7), ruis.v(wp * 0.28 + 40.3)) * 0.6 + 0.4;
 float2 fijn = float2(0.0, 0.0);
 for (int j = 0; j < 24; j++) {
   float4 q = Golven.Load(int3(j, 2, 0));
-  fijn += cos(q.z * dot(q.xy, p.xz) + q.w) * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
+  fijn += cos(q.z * dot(q.xy, krom) + q.w) * deel[j & 3] * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
 }
 // in het spoor van de romp is het water glad
-n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.02 * Plek.z * (1.0 - 0.85 * e.w));
+n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * e.w));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
-float2 wp = p.xz + Plek.xy;
 wind = normalize(wind + 0.0001);
 float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
 float rafel = 0.45 * ruis.v(float2(dot(wp, wind) * 7.0, dot(wp, float2(-wind.y, wind.x)) * 2.2)) + 0.30 * ruis.v(wp * 4.2) + 0.25 * ruis.v(wp * 19.0);
 float omslag = 1.0 - lam * hstp.x * rest.z * Tp.z - (xx * zz - xz * xz);
-float schuim = smoothstep(-0.05, 0.05, omslag - (rafel - 0.40) * 0.22) * smoothstep(0.28, 0.60, rafel) * 0.8 * smoothstep(0.04, 0.09, hstp.x) * dichtbij;
+float schuim = smoothstep(-0.10, 0.12, omslag - (rafel - 0.40) * 0.30) * smoothstep(0.30, 0.75, rafel) * lerp(0.35, 1.0, ruis.v(wp * 31.0)) * 0.7 * smoothstep(0.04, 0.09, hstp.x) * dichtbij;
 float boeg = smoothstep(0.40, 0.62, length(e.yz) + 0.30 * (0.6 * ruis.v(wp * 5.0) + 0.4 * ruis.v(wp * 14.0 + 7.0) - 0.5)) * smoothstep(0.0, 0.05, e.x) * 0.58;
 schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
 // een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
