@@ -15,7 +15,7 @@ import unreal
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 BRON = os.path.join(PROJECT, "Bron")
 MAP = "/Game/Proef"
-VERSIE = 2      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 3      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 LOG = os.path.join(PROJECT, "bouwverslag.txt")
 
@@ -165,11 +165,11 @@ def bewaar(m):
     return m
 
 
-def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0):
+def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
     """Blad of zeildoek: het licht van de zon schijnt erdoorheen."""
     m = nieuw_materiaal(naam)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
-    m.set_editor_property("two_sided", True)
+    m.set_editor_property("two_sided", dubbel)
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     t = knoop(m, unreal.MaterialExpressionTextureSample, -900, 0, texture=tex)
@@ -232,7 +232,7 @@ def water_code(s, assen):
     masker = "static const float B[%d] = {%s};\nfloat3 p = %s;\n" % (len(hb), ", ".join("%.4f" % w for w in hb), assen.hlsl_naar_spel("P"))
     masker += "float2 d = p.xz - float2(%.4f, %.4f);\nfloat2 v = float2(%.6f, %.6f);\n" % (q["plek"][0], q["plek"][2], q["voor"][0], q["voor"][2])
     masker += ("float x = dot(d, v);\nfloat z = abs(d.x * v.y - d.y * v.x);\nfloat f = (x - %.4f) / %.4f * %d.0 - 0.5;\n"
-               "int i = clamp((int)floor(f), 0, %d);\nfloat b = lerp(B[i], B[i + 1], saturate(f - i)) - 0.03;\n"
+               "int i = clamp((int)floor(f), 0, %d);\nfloat b = lerp(B[i], B[i + 1], saturate(f - i)) - 0.015;\n"
                "return (x > %.4f && x < %.4f && z < b) ? 0.0 : 1.0;") % (
         q["xmin"], q["xmax"] - q["xmin"], len(hb), len(hb) - 2, q["xmin"] + 0.04, q["xmax"] - 0.04)
     return schuif, normaal, masker
@@ -417,7 +417,8 @@ def stap(n, s, assen):
         m = mesh(n)
         for i, slot in enumerate(slots(m)):
             naam = "zeil_" + slot.split("zeil_")[-1].split("_")[0]
-            m.set_material(i, doorschijnend("M_" + naam, plaatje(naam), (1.0, 1.0, 1.0), (0.5, 0.42, 0.34), 0.62, False))
+            m.set_material(i, doorschijnend("M_" + naam, plaatje(naam), (1.0, 1.0, 1.0), (0.5, 0.42, 0.34), 0.62, False, dubbel=False))
+        # voor- en achterkant liggen op dezelfde plek en zijn elk maar van één kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen
         zet_model(m, n, n == "zeilvoor")      # de achterkant geen schaduw, anders komt er geen licht door het doek
     else:
         m = mesh(n)

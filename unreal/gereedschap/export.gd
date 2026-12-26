@@ -368,16 +368,25 @@ func _p(m: ShaderMaterial, k: String, std_):
 # halve breedte van de romp op de waterlijn, zodat het water niet door de boot heen komt
 func waterlijn(n: MeshInstance3D, naar: Transform3D) -> void:
 	var xf := naar * n.global_transform
-	var vrt := PackedVector3Array()
-	for s in n.mesh.get_surface_count(): vrt.append_array(n.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX])
+	# snijd de romp net onder de waterlijn door; hoger is hij breder en dan komt er een gat naast de boot
+	var naar_boot := xf.affine_inverse()
+	var punten := PackedVector3Array()
+	for s in n.mesh.get_surface_count():
+		var a := n.mesh.surface_get_arrays(s)
+		var V: PackedVector3Array = xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, I.size(), 3):
+			for q in 3:
+				var p := V[I[t + q]]
+				var r := V[I[t + (q + 1) % 3]]
+				if (p.y < -0.04) != (r.y < -0.04):
+					punten.append(naar_boot * p.lerp(r, (-0.04 - p.y) / (r.y - p.y)))
 	var xmin := 1e9; var xmax := -1e9
-	for p in vrt:
-		if absf((xf * p).y) < 0.05: xmin = minf(xmin, p.x); xmax = maxf(xmax, p.x)
+	for p in punten: xmin = minf(xmin, p.x); xmax = maxf(xmax, p.x)
 	var hb := []; hb.resize(24); hb.fill(0.0)
-	for p in vrt:
-		if absf((xf * p).y) < 0.08 and p.x > xmin and p.x < xmax:
-			var i := clampi(int((p.x - xmin) / (xmax - xmin) * 24), 0, 23)
-			hb[i] = maxf(hb[i], absf(p.z))
+	for p in punten:
+		var i := clampi(int((p.x - xmin) / (xmax - xmin) * 24), 0, 23)
+		hb[i] = maxf(hb[i], absf(p.z))
 	var ex := xf.basis.x.normalized()
 	data["romp"] = {"plek": arr3(xf.origin), "voor": arr3(ex), "xmin": xmin, "xmax": xmax, "half": hb}
 	print("waterlijn ", data["romp"])
