@@ -16,7 +16,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil` |
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
-| Golf achter de boot | `spel/hekgolf.cpp` | `begin`, `blok` |
+| Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
+| Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
 | Startplek en inlezen van de boot | `spel/vlet_laden.cpp` | `lees_vlet`, `begin` |

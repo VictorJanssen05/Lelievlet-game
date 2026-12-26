@@ -24,7 +24,7 @@ public:
 	bool begin();
 	void blok(int nr);
 	double hoogte(double x, double z) const;
-	/// Per punt: hoogte (m), helling naar x en naar z, 0. Aan de rand loopt alles af naar 0.
+	/// Per punt: hoogte (m), helling naar x en naar z, en hoe glad het water is in het spoor van de romp (0..1). Aan de rand loopt alles af naar 0.
 	const std::vector<float>& veld() const { return uit; }
 	double hoek_x() const { return ox; }          // plek van het eerste punt
 	double hoek_z() const { return oz; }
@@ -45,6 +45,7 @@ private:
 
 	double laag_op(int i, double fx, double fy) const;
 	double patroon(double sterk, double laag, double vaart, double x, double y) const;
+	double spoor(const int* welke, int n, double x, double z) const;
 	int zoek(double x, double z, double straal, int* welke) const;
 	double som(const int* welke, int n, double x, double z) const;
 };

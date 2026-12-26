@@ -57,7 +57,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,haven,grond,bomen,water`), `Content/Python/plas_bouw.py`
   bouwt daar het level van.
 - Verander je `plas_bouw.py`, iets in de map `plas` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
-- Het water is het Unreal-model "Single Layer Water". `Opacity` moet daar 0 zijn, anders telt de eigen kleur niet mee en is het zwart.
+- Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.
 - Geluid: de opnames uit `assets/geluid`, afgespeeld door `VletGeluid.cpp`. F7 zet het uit. Een proefvaart is stil, behalve met `-geluid`.
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
 

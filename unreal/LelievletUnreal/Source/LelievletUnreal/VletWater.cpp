@@ -89,7 +89,7 @@ void AVletPawn::TekenWater()
 	const auto Drie = [&](const TCHAR* Naam, double A, double C, double E) { WaterMateriaal->SetVectorParameterValue(Naam, FLinearColor(A, C, E, 0.0f)); };
 	Drie(TEXT("Plek"), X, Z, G.rimpel);
 	Drie(TEXT("Hek"), Hek.hoek_x() - X, Hek.hoek_z() - Z, vletspel::Hekgolf::TEXEL);
-	Drie(TEXT("Tp"), G.tp_laag, G.tp_hoog, 0.0);
+	Drie(TEXT("Tp"), G.tp_laag, G.tp_hoog, G.kop);
 	Drie(TEXT("Boot"), B.plek.x - X, B.plek.y, B.plek.z - Z);
 	Drie(TEXT("BootX"), B.x.x, B.x.y, B.x.z);
 	Drie(TEXT("BootY"), B.y.x, B.y.y, B.y.z);

@@ -65,9 +65,7 @@ func std(m: StandardMaterial3D) -> StandardMaterial3D:
 		r.transparency = m.transparency
 		r.alpha_scissor_threshold = m.alpha_scissor_threshold
 	r.cull_mode = m.cull_mode
-	r.emission_enabled = m.emission_enabled
-	r.emission = m.emission
-	r.emission_energy_multiplier = m.emission_energy_multiplier
+	# geen eigen licht mee: het beetje dat de verf in Godot krijgt, is in Unreal veel te fel
 	mat_cache[m] = r
 	return r
 

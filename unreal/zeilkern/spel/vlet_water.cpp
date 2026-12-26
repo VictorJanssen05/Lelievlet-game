@@ -8,6 +8,7 @@ void VletSpel::Binnen::zet_wind() {
 	plas.koppel(env);
 	water.tp_laag = env.spec_tp.x;
 	water.tp_hoog = env.spec_tp.y;
+	water.kop = GolfVeld::schuimgrens(env.wind_speed);
 	water.rimpel = clampf(env.wind_speed / 7.0, 0.05, 1.0);
 	water.tabel.assign(static_cast<size_t>(Golfplaatjes::TAB_B * Golfplaatjes::TAB_H * 4), 0.0f);
 	for (size_t i = 0; i < water.tabel.size() && i < static_cast<size_t>(env.spec_tab.size()); i++) water.tabel[i] = env.spec_tab[static_cast<int64_t>(i)].v;

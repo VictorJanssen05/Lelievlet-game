@@ -1,3 +1,4 @@
+// De golf achter de boot en het gladde spoor van de romp. Uitleg staat in hekgolf.h.
 #include "hekgolf.h"
 
 #include <algorithm>
@@ -141,6 +142,20 @@ double Hekgolf::som(const int* welke, int n, double x, double z) const {
 	return h / w_som;
 }
 
+/// Door de romp geroerd water dempt de rimpels: scripts/render/schroefwater.gd en shaders/schroefwater_kaart.gdshader ("vlet").
+double Hekgolf::spoor(const int* welke, int n, double x, double z) const {
+	double beste = 0.0, f = 0.0;
+	for (int j = 0; j < n; j++) {
+		const Punt2 &a = baan[welke[j]], &b = baan[welke[j] + 1];
+		const double d = afstand(x, z, a.x, a.z, b.x, b.z, f), oud = std::max(0.0, tijd - meng(a.t, b.t, f));
+		if (oud > 15.0) continue;
+		const double half_ = 0.5 + 0.23 * std::sqrt(oud);
+		const double g = glad(0.3, 1.2, meng(a.v, b.v, f)) * std::exp(-0.13 * oud) * (1.0 - glad(10.5, 15.0, oud)) * (1.0 - glad(0.3, 1.2, d / half_));
+		beste = std::max(beste, g);
+	}
+	return beste;
+}
+
 double Hekgolf::hoogte(double x, double z) const {
 	int welke[PUNTEN + 1];
 	return som(welke, baan.size() < 2 ? 0 : zoek(x, z, 0.0, welke), x, z);
@@ -180,7 +195,7 @@ void Hekgolf::blok(int nr) {
 			p[0] = n > 0 ? static_cast<float>(q[0]) : 0.0f;
 			p[1] = n > 0 ? static_cast<float>((q[1] - q[-1]) / (2.0 * TEXEL)) : 0.0f;
 			p[2] = n > 0 ? static_cast<float>((q[R] - q[-R]) / (2.0 * TEXEL)) : 0.0f;
-			p[3] = 0.0f;
+			p[3] = n > 0 ? static_cast<float>(spoor(welke, n, ox + (bi + i) * TEXEL, oz + (bj + j) * TEXEL)) : 0.0f;
 		}
 	}
 }

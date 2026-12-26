@@ -9,11 +9,23 @@ from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, kleur, knoop, naar_lokaal, nieuw_materiaal, vast
 
 
+# gladde ruis; een Custom-knoop kent geen losse functies, wel een struct
+RUIS = """struct Ruis {
+  float h(float2 p) { float3 q = frac(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
+  float v(float2 p) {
+    float2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(h(i), h(i + float2(1.0, 0.0)), u.x), lerp(h(i + float2(0.0, 1.0)), h(i + float2(1.0, 1.0)), u.x), u.y);
+  }
+};
+Ruis ruis;
+"""
+
+
 def water_code(assen):
     """Dezelfde golven als in de berekening: shaders/plasgolven.gdshaderinc, met alle getallen uit VletSpel::golven.
 
     P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het water.
-    Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel).
+    Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel, hoe steil een top moet zijn om wit te worden).
     """
     kop = "float3 p = %s;\nfloat ver = length(p - %s);\n" % (assen.hlsl_naar_spel("P"), assen.hlsl_naar_spel("C"))
     kop += """float2 w = clamp((p.xz + Plek.xy + 1190.625) / 18.75, 0.0, 126.999);
@@ -33,6 +45,7 @@ float4 rest = lerp(Tabel.Load(int3(4, r0, 0)), Tabel.Load(int3(4, r0 + 1, 0)), r
 float lam = min(1.0, 0.95 / max(hstp.x * rest.x, 0.0001));
 float3 d = float3(0.0, lam * hstp.x * hstp.x * rest.y, 0.0);
 float2 h = float2(0.0, 0.0);
+float2 wind = float2(0.0, 0.0);
 float xx = 1.0, zz = 1.0, xz = 0.0;
 for (int i = 0; i < 48; i++) {
   float4 g = Golven.Load(int3(i, 0, 0));
@@ -43,37 +56,50 @@ for (int i = 0; i < 48; i++) {
   float s = a * sin(ph), c = a * cos(ph);
   d += float3(-u.x * s, c, -u.y * s);
   h -= s * g.xy;
+  wind += g.xy;
   xx -= c * u.x * g.x;
   zz -= c * u.y * g.y;
   xz -= c * u.x * g.y;
 }
 // de golf achter de boot, uit VletSpel::hekgolf
 float2 k = (p.xz - Hek.xy) / Hek.z;
+float4 e = float4(0.0, 0.0, 0.0, 0.0);
 if (all(k >= 0.0) && all(k < 287.0)) {
   int2 k0 = int2(k);
   float2 kf = k - float2(k0);
-  float3 e = lerp(lerp(Hekgolf.Load(int3(k0, 0)).xyz, Hekgolf.Load(int3(k0 + int2(1, 0), 0)).xyz, kf.x),
-    lerp(Hekgolf.Load(int3(k0 + int2(0, 1), 0)).xyz, Hekgolf.Load(int3(k0 + int2(1, 1), 0)).xyz, kf.x), kf.y);
+  e = lerp(lerp(Hekgolf.Load(int3(k0, 0)), Hekgolf.Load(int3(k0 + int2(1, 0), 0)), kf.x),
+    lerp(Hekgolf.Load(int3(k0 + int2(0, 1), 0)), Hekgolf.Load(int3(k0 + int2(1, 1), 0)), kf.x), kf.y);
   d.y += e.x;
   h += e.yz;
 }
 """
     schuif = kop + "return %s;" % assen.hlsl_naar_unreal("d")
-    normaal = kop + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
+    # xyz: normaal, w: wit schuim
+    normaal = RUIS + kop + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
 n /= max(n.y, 0.15);
 float2 fijn = float2(0.0, 0.0);
 for (int j = 0; j < 24; j++) {
   float4 q = Golven.Load(int3(j, 2, 0));
   fijn += cos(q.z * dot(q.xy, p.xz) + q.w) * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
 }
-n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.02 * Plek.z);
+// in het spoor van de romp is het water glad
+n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.02 * Plek.z * (1.0 - 0.85 * e.w));
+// wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
+float2 wp = p.xz + Plek.xy;
+wind = normalize(wind + 0.0001);
+float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
+float rafel = 0.45 * ruis.v(float2(dot(wp, wind) * 7.0, dot(wp, float2(-wind.y, wind.x)) * 2.2)) + 0.30 * ruis.v(wp * 4.2) + 0.25 * ruis.v(wp * 19.0);
+float omslag = 1.0 - lam * hstp.x * rest.z * Tp.z - (xx * zz - xz * xz);
+float schuim = smoothstep(-0.05, 0.05, omslag - (rafel - 0.40) * 0.22) * smoothstep(0.28, 0.60, rafel) * 0.8 * smoothstep(0.04, 0.09, hstp.x) * dichtbij;
+float boeg = smoothstep(0.40, 0.62, length(e.yz) + 0.30 * (0.6 * ruis.v(wp * 5.0) + 0.4 * ruis.v(wp * 14.0 + 7.0) - 0.5)) * smoothstep(0.0, 0.05, e.x) * 0.58;
+schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
 // een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
 float3 oog = normalize(%s - p);
 float3 kaats = reflect(-oog, n);
 // Dichtbij ligt die grens boven de bomen, anders liggen er losse groene vlekjes op de golven; ver weg spiegelen ze wel.
 kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));
 n = normalize(normalize(kaats) + oog);
-return %s;""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unreal("n", False))
+return float4(%s, schuim);""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unreal("n", False))
     # binnen de romp geen water: halve breedte van de huid per plek in de lengte en hoogte van de boot
     r = romp_maten()
     masker = "float3 v = %s - Boot;\n" % assen.hlsl_naar_spel("Q")
@@ -120,21 +146,31 @@ def water(assen):
         return knoop(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=naam, default_value=unreal.LinearColor(*w, 0.0))
 
     golf = [("P", p, ""), ("C", c, ""), ("Golven", beeld("Golven", 300), ""), ("Tabel", beeld("Tabel", 400), ""), ("Veld", beeld("Veld", 500), ""),
-            ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 0.0), 700), ""),
+            ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 10.0), 700), ""),
             ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 1.0), 1400), "")]
     boot = [("Q", q, ""), ("Romp", beeld("Romp", 800), ""), ("Boot", drie("Boot", (0.0, -100.0, 0.0), 900), ""), ("BootX", drie("BootX", (1.0, 0.0, 0.0), 1000), ""),
             ("BootY", drie("BootY", (0.0, 1.0, 0.0), 1100), ""), ("BootZ", drie("BootZ", (0.0, 0.0, 1.0), 1200), "")]
     schuif, normaal, masker = water_code(assen)
     float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
     vast(hlsl(m, schuif, golf, float3, 0), "", MP.MP_WORLD_POSITION_OFFSET)
-    vast(hlsl(m, normaal, golf, float3, 300), "", MP.MP_NORMAL)
+    vlak = hlsl(m, normaal, golf, unreal.CustomMaterialOutputType.CMOT_FLOAT4, 300)
+
+    def kanaal(y, **welke):
+        k = knoop(m, unreal.MaterialExpressionComponentMask, -350, y, **{**dict(r=False, g=False, b=False, a=False), **welke})
+        mel.connect_material_expressions(vlak, "", k, "")
+        return k
+
+    vast(kanaal(300, r=True, g=True, b=True), "", MP.MP_NORMAL)
+    schuim = kanaal(400, a=True)
     vast(hlsl(m, masker, boot, unreal.CustomMaterialOutputType.CMOT_FLOAT1, 600), "", MP.MP_OPACITY_MASK)
-    vast(kleur(m, 0.0, 0.0, 0.0, 700), "", MP.MP_BASE_COLOR)
-    vast(getal(m, 0.05, 800), "", MP.MP_ROUGHNESS)
+    vast(kleur(m, 0.80, 0.82, 0.80, 700), "", MP.MP_BASE_COLOR)      # van het schuim
+    ruw = knoop(m, unreal.MaterialExpressionLinearInterpolate, -200, 800, const_a=0.05, const_b=0.7)
+    mel.connect_material_expressions(schuim, "", ruw, "Alpha")
+    vast(ruw, "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.255, 900), "", MP.MP_SPECULAR)
     vast(getal(m, 0.0, 950), "", MP.MP_METALLIC)
-    # zonder deze 0 telt de kleur van het water zelf niet mee en blijft het zwart
-    vast(getal(m, 0.0, 975), "", MP.MP_OPACITY)
+    # 0 = water, 1 = dekkend schuim. Bij 1 telt de kleur van het water zelf niet mee
+    vast(schuim, "", MP.MP_OPACITY)
     uit = knoop(m, unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0, 1100)
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)

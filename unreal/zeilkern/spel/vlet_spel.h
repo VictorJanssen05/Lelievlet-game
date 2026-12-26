@@ -72,6 +72,7 @@ struct Golfplaatjes {
 	std::vector<float> golven;      // elk beeld nieuw: [kx, kz, fase nu, k], [uitwijking x, z, 0, 0], [rimpel x, z, k, fase nu]
 	std::vector<float> tabel, veld; // alleen nieuw als de wind verandert: vorm per Tp; Hs en Tp per vak
 	double tp_laag = 0.5, tp_hoog = 1.5, rimpel = 0.0;
+	double kop = 10.0;              // zoveel keer steiler dan gewoon moet een golftop zijn om wit te worden
 	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn
 };
 
