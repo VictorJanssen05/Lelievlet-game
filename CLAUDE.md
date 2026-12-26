@@ -4,6 +4,8 @@ Dit is de **Godot 4.8-versie (op `main`; vroeger branch `godot-port`)** van het 
 
 **Taalregel:** Communiceer altijd in het **Nederlands** met de gebruiker (tenzij de gebruiker expliciet om Engels vraagt).
 
+> **Deze branch is voor de overstap naar Unreal Engine.** Lees eerst [`unreal/OVERSTAP.md`](unreal/OVERSTAP.md). Voeg deze branch niet samen met `main` zonder akkoord van Victor. De start- en afsluitroutine hieronder horen bij de Godot-versie op `main`.
+
 ---
 
 ## 1. VERPLICHTE STARTROUTINE (EERST DOEN BIJ ELKE NIEUWE SESSIE!)

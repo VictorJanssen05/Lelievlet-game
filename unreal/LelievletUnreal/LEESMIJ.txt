@@ -1,0 +1,27 @@
+KIJKPROEFJE: DE LELIEVLET IN UNREAL ENGINE
+
+Dit is nog geen spel. Je kunt niet zeilen, alleen rondkijken.
+De Draak ligt stil op de Kralingse Plas, op hetzelfde moment als in het hoofdmenu van het echte spel.
+
+ZO WERKT HET
+1. Installeer Unreal Engine 5.9 via de Epic Games Launcher.
+2. Pak deze map uit, bijvoorbeeld in Documenten.
+3. Dubbelklik op LelievletUnreal.uproject.
+4. Wacht. De eerste keer bouwt Unreal de plas zelf op en rekent het alles door. Dat kan lang duren.
+5. Daarna maakt het drie beelden. Die staan in de map Beelden.
+
+RONDKIJKEN
+Houd de rechtermuisknop ingedrukt en gebruik W, A, S en D.
+Of druk op Play (de groene driehoek) en vlieg rond. Met Esc stop je.
+
+GAAT ER IETS MIS?
+In bouwverslag.txt staat wat er gelukt is en wat niet. Stuur dat naar Claude.
+
+WAT KLOPT EN WAT NIET
+- De vlet, de scouts, de gebouwen, de oever en de plek van de bomen komen uit het spel.
+- De golven volgen dezelfde berekening. De boot beweegt niet mee.
+- Er staan alleen bomen en gebouwen aan de kant waar de camera heen kijkt. Kijk je de andere kant op, dan is het leeg.
+- De gevels zijn eenvoudiger dan in het spel. Riet, gras, bankjes in de verte en het kielzog ontbreken (deels).
+
+Bronnen: bomen uit TreeGen Studio (MIT, LICENTIE-BOMEN.txt). Scouts: "Joe | Realistic Human 3D Model" van
+Arjun P Krishna op Sketchfab (CC BY 4.0), aangepast. Luchtfoto van de grond: PDOK, Beeldmateriaal Nederland (CC BY 4.0).

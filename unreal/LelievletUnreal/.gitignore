@@ -1,0 +1,11 @@
+Saved/
+Intermediate/
+DerivedDataCache/
+Binaries/
+Build/
+.vs/
+*.sln
+Beelden/
+bouwverslag.txt
+Content/Proef/
+__pycache__/
