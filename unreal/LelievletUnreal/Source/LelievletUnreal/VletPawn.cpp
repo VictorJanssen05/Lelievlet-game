@@ -285,7 +285,13 @@ void AVletPawn::Teken()
 	{
 		const vletspel::Houding& H = Spel->lijnen()[I];
 		Lijnen[I]->SetVisibility(H.zichtbaar);
-		if (H.zichtbaar) Lijnen[I]->SetRelativeTransform(Omzetten(H));
+		if (!H.zichtbaar) continue;
+		// een lijn blijft minstens ongeveer een beeldpunt breed, anders valt hij in de verte in streepjes uiteen
+		FTransform T = Omzetten(H);
+		const double Ver = FVector::Dist(Camera->GetComponentLocation(), Wortel->GetComponentLocation()) * 0.01;
+		const double Dik = FMath::Max(1.0, Ver * 0.0005 / FMath::Max(T.GetScale3D().X, 0.0001));
+		T.SetScale3D(T.GetScale3D() * FVector(Dik, Dik, 1.0));
+		Lijnen[I]->SetRelativeTransform(T);
 	}
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenWater();

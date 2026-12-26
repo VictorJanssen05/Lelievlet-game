@@ -246,6 +246,8 @@ func vlet(pal) -> void:
 	var P: Dictionary = v.boat.parts
 	var grp: Node3D = v.boat.group
 	P["rud"].basis = Basis.IDENTITY
+	var pen: CylinderMesh = P["vane"]["root"].get_child(0).mesh      # het stokje van het vaantje: in Unreal anders niet te zien
+	pen.top_radius = 0.009; pen.bottom_radius = 0.009
 	# volgorde telt: het eerste deel waar een model onder hangt, krijgt het
 	var frames := [["vaan", P["vane"]["vane"]], ["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
 		["hendel", P["loperpen"]], ["loper", P["zwaardstang"]], ["zwaard", P["board"]], ["romp", grp]]
