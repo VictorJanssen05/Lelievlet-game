@@ -29,6 +29,8 @@ struct Stand3 {      // Transform3D
 	Stand3 operator*(const Stand3& o) const { return {basis * o.basis, basis * o.plek + plek}; }
 };
 inline Houding houding(const Stand3& s) { return {punt(s.basis.kolom(0)), punt(s.basis.kolom(1)), punt(s.basis.kolom(2)), punt(s.plek), true}; }
+inline Vector3 vec(const Punt& p) { return Vector3(p.x, p.y, p.z); }
+inline Stand3 stand(const Houding& h) { return {Basis(vec(h.x), vec(h.y), vec(h.z)), vec(h.plek)}; }
 inline Basis draai_y(double h) { return Basis(Vector3(0.0, 1.0, 0.0), h); }
 inline Basis draai_z(double h) { return Basis(Vector3(0.0, 0.0, 1.0), h); }
 
@@ -129,6 +131,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Lijf lijf;
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;
+	int scouts = 3;                // aan boord, met de stuurman erbij; in lessen en wedstrijden altijd drie
 	double plat = 0.0;             // 0 de mast staat, 1 hij ligt (vlet_route.cpp)
 	std::vector<SluisKant> deuren;
 	/// Een motorboot met zijn ligplaats en zijn losse delen (vlet_motorboot.cpp en motorboot_beeld.cpp).
@@ -166,11 +169,18 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Binnen();
 	~Binnen();
 
+	Uitleg uitleg;
+	struct Stroomlijn { std::vector<Vector3> punten; std::vector<uint32_t> kleuren; };      // kleur per stuk tussen twee punten
+	std::vector<Stroomlijn> stroom;      // in de assen van de boot (vlet_lucht.cpp)
+	int stroom_beurt = 0;
+	Vector3 stroom_wind;
+	double meet_wacht = 0.0;       // s tot de meetgegevens weer nieuw zijn
+
 	bool bezig() const { return les.bezig() || baan.bezig(); }
 	void koppel_les();
 	void op_nieuwe_plek();
 	void neem_boot(int nr);
-	void neem_vlet() { gewone_wind(); neem_boot((*vloot)[gekozen].schouw ? boten::DRAAK : gekozen); }
+	void neem_vlet() { gewone_wind(); invoer["crew_count"] = 3; neem_boot((*vloot)[gekozen].schouw ? boten::DRAAK : gekozen); }
 	void begin();
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }
 	void zet_wind(double ms);
@@ -211,6 +221,15 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_sleep();
 	void meng_motorboten(double t);
 	void meters_motorboot();
+	void wissel_uitleg(uint32_t wat);
+	void maak_uitleg(double dt);
+	void maak_pijlen(const Stand3& mee);
+	void maak_punten(const Stand3& mee);
+	void maak_druk();
+	void maak_wol();
+	void maak_stroom(const Stand3& mee);
+	void trek_stroom(size_t nr);
+	void maak_meting();
 	void bestuur(double dt, const Invoer& in);
 	void wissel_wrikken();
 	void kies_wind(const Invoer& in);

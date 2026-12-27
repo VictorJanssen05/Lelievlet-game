@@ -7,6 +7,7 @@ const AANTAL := 3
 func _init() -> void:
 	soort = "schouw"
 	voor = "schouw_"
+	zit = [-0.75, 0.35, -0.25]      # de fokkenmaat midden, dicht bij het leioog
 	fok_oog = Vector3(1.1, 0.654, 0.893)      # tuig.fokleioog in data/schouw_physics.json
 
 func scharnieren(P: Dictionary, grp: Node3D) -> Array:

@@ -77,7 +77,9 @@ void AVletPawn::Teken()
 		T.SetScale3D(T.GetScale3D() * FVector(Dik, Dik, 1.0));
 		Lijnen[I]->SetRelativeTransform(T);
 	}
+	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
+	TekenWol();
 	TekenStuurman(false);
 	TekenAnderen();
 	TekenAndereLopers();
@@ -103,9 +105,12 @@ void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z,
 		Punten.Add(Plek(Z.punten[I]));
 		Normalen.Add(Richting(Z.normalen[I]) * (Kant == 0 ? 1.0 : -1.0));
 	}
+	TArray<FColor> Kleuren;      // de druk op het zeil, alleen als die aanstaat
+	Kleuren.Reserve(static_cast<int32>(Z.kleuren.size()));
+	for (const uint32_t K : Z.kleuren) Kleuren.Add(FLinearColor::FromSRGBColor(FColor(K >> 24, (K >> 16) & 255, (K >> 8) & 255)).ToFColor(false));
 	if (!bEersteKeer)
 	{
-		Doek->UpdateMeshSection(0, Punten, Normalen, Uv, TArray<FColor>(), TArray<FProcMeshTangent>());
+		Doek->UpdateMeshSection(0, Punten, Normalen, Uv, Kleuren, TArray<FProcMeshTangent>());
 		return;
 	}
 	const std::vector<float>& U = Kant == 0 ? Vorm.uv_bb : Vorm.uv_sb;

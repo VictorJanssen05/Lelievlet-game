@@ -30,7 +30,9 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 
 	Vraag.les = Vlet->LesOpen();
 	Laag = TekenLijst(Vlet->NamenBeeld(), Vlet, S, Vlak, Uit, Laag);
+	Laag = TekenLijst(Vlet->UitlegBeeld(), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(vletspel::meterbeeld(*M, Vraag), Vlet, S, Vlak, Uit, Laag);
+	Laag = TekenLijst(vletspel::meetpaneel(Vlet->Uitleg(), Vraag.breed), Vlet, S, Vlak, Uit, Laag);
 	if (Vlet->LesOpen()) Laag = TekenLijst(Vlet->LesBeeld(), Vlet, S, Vlak, Uit, Laag);
 	return TekenLijst(Vlet->PadBeeld(), Vlet, S, Vlak, Uit, Laag);
 }

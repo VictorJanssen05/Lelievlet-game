@@ -71,6 +71,9 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
 - Controller: Unreal geeft alleen door wat er ingedrukt is, `zeilkern/spel/pad.cpp` beslist wat dat doet, met dezelfde knoppen als in Godot. L3 vasthouden opent het actiewiel, View toont alle knoppen.
   Foto's met `-padfoto` (daar is geen controller voor nodig), bekijken zonder Unreal met `gereedschap/pad_svg.cpp`. Nog niet geprobeerd met een echte controller.
+- Uitleg over het zeilen: X krachtpijlen, K zeilpunten, P druk op het zeil, O luchtstroom, T meetgegevens, G grafieken (bij de sluis is G de sluisknop). Ook in het actiewiel.
+  De zeilkern maakt de pijlen en vraagt aan Unreal waar ze op het scherm komen. Bekijken zonder Unreal met `gereedschap/uitleg_svg.cpp`, foto's met `-uitlegfoto`.
+- Bemanning: B kiest twee, drie of vier aan boord. Iedereen is een eigen model (`mensen` is de fokkenmaat, dan `mens3` en `mens4`). In lessen en wedstrijden zijn het er altijd drie.
 - Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
 - Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
 - Twee kaarten: een gebied staat in `zeilkern/spel/gebied.h`, heeft een eigen map in `Bron` en een eigen level. Harderhaven haal je uit Godot met `export.gd -- --kaart=harderhaven`.
