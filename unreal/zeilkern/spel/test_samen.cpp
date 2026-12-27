@@ -138,6 +138,11 @@ void vrij() {
 	double hoog = 0.0;
 	for (const Punt& p : z.punten) hoog = std::fmax(hoog, p.y);
 	kijk(hoog < 2.0, "zijn gestreken fok ligt beneden, " + std::to_string(hoog) + " m");
+	Invoer erbij;
+	erbij.scouts = true;
+	a.verder(1.0 / 60.0, erbij);
+	loop(0.5);
+	kijk(a.meters().scouts == 4 && b.anderen()[0].scouts == 4 && a.anderen()[0].scouts == 3, "met z'n vieren aan boord, ook bij Bram in beeld");
 	// een schouw
 	b.zet_boot(boten::VLETTEN);
 	loop(1.0);

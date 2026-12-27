@@ -204,6 +204,13 @@ const std::map<std::string, Teken> ICONEN = {
 			s.lijn({P{-0.2, 0.0} - u, P{-0.2, 0.0} + u}, W, 0.09);
 		}
 		s.pijl({0.45, 0.72}, {1.0, 0.72}, GEEL); }},
+	{"scouts", [](const Stift& s) { s.mens({-0.5, 0.1}); s.mens({0.5, 0.1}); }},
+	{"pijlen", [](const Stift& s) { s.vlak(ROMP, 0.8, {0.0, 0.45}); s.pijl({-0.1, 0.2}, {0.8, -0.35}, GROEN); s.pijl({-0.2, 0.2}, {-0.75, -0.75}, GEEL); }},
+	{"druk", [](const Stift& s) { s.vlak(GROOT); s.vlak(GROOT, 0.62, {-0.1, 0.12}, GROEN); s.vlak(GROOT, 0.28, {-0.18, 0.2}, ROOD); }},
+	{"stroom", [](const Stift& s) { s.golf(-0.5, GEEL); s.golf(0.0, W); s.golf(0.5, GEEL); }},
+	{"punten", [](const Stift& s) { s.vlak(GROOT); s.stip({-0.1, 0.0}, 0.2, ROOD); s.stip({-0.1, 0.8}, 0.17, GEEL); s.lijn({{-0.1, 0.0}, {-0.1, 0.8}}, GEEL, 0.09); }},
+	{"meten", [](const Stift& s) { for (int i = 0; i < 4; i++) { s.stip({-0.75, -0.66 + i * 0.44}, 0.1, GEEL); s.lijn({{-0.5, -0.66 + i * 0.44}, {i % 2 ? 0.5 : 0.85, -0.66 + i * 0.44}}, W); } }},
+	{"grafiek", [](const Stift& s) { s.lijn({{-0.8, -0.8}, {-0.8, 0.75}, {0.85, 0.75}}, W); s.lijn({{-0.6, 0.45}, {-0.2, -0.1}, {0.2, 0.15}, {0.75, -0.6}}, GROEN, 0.17); }},
 	{"uitstappen", [](const Stift& s) { s.mens({-0.4, 0.0}); s.pijl({0.1, 0.1}, {0.95, 0.1}, GEEL); }},
 };
 

@@ -53,7 +53,7 @@ void pak(Schrijver& s, const Staat& v) {
 	plek(s, b.x, b.y, b.z);
 	for (const double h : {b.yaw, b.duik, b.helling, b.giek, b.fok, b.wind}) s.hoek(h);
 	s.klein(b.vx, SNEL).klein(b.vz, SNEL).klein(b.draai, 10.0).klein(b.roer, 1.0).klein(b.mast, 1.0);
-	s.u8(int(b.groot_op) | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5);
+	s.u8(int(b.groot_op) | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5 | (std::clamp(b.scouts, 2, 4) - 2) << 6);
 	s.u8(v.sleper + 1);
 	if (v.te_voet) {
 		const LoperStaat& p = v.loper;
@@ -80,6 +80,7 @@ bool lees(Lezer& l, Staat& v) {
 	b.groot_op = vlag & 1;
 	b.fok_op = vlag & 2;
 	b.onbemand = vlag & 4;
+	b.scouts = std::min(2 + (vlag >> 6), 4);
 	b.vast = vlag & 8;
 	v.te_voet = vlag & 16;
 	v.sleper = l.u8() - 1;

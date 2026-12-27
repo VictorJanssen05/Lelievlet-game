@@ -42,6 +42,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.vanzelf_uitzitten = ja(invoer["auto_hike"]);
 	meters.aan_de_grond = vlet.on_land;
 	meters.vol = vlet.flooded;
+	meters.toon = uitleg.toon;
+	meters.scouts = bezig() ? 3 : scouts;
 	meters.vast = vast;
 	meters.kan_vast = kan_vast();
 	double x = 0.0, z = 0.0;
@@ -178,6 +180,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		b->kies_wind(in);
 	}
 	if (in.opnieuw && dt > 0.0) b->meters.bericht = "Opnieuw";
+	if (in.toon != 0) b->wissel_uitleg(in.toon);
 	b->rest += dt;
 	b->stappen = 0;
 	b->meters.klap_ms = 0.0;
@@ -214,6 +217,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
 	b->lees_meters();
+	b->maak_uitleg(dt);
 	samen.na();
 }
 
@@ -226,6 +230,7 @@ const ZeilVorm& VletSpel::zeilvorm(int nr, bool schouw) const { return b->tuigen
 const Stuurman& VletSpel::stuurman() const { return b->man; }
 bool VletSpel::stuurman_nieuw() const { return b->man_nieuw; }
 const Meters& VletSpel::meters() const { return b->meters; }
+const Uitleg& VletSpel::uitleg() const { return b->uitleg; }
 double VletSpel::waterhoogte(double x, double z) const { return b->plas.water_y(b->env, x, z, b->beeld.tijd); }
 double VletSpel::tijd() const { return b->beeld.tijd; }
 int VletSpel::laatste_stappen() const { return b->stappen; }

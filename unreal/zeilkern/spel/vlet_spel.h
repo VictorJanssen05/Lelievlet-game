@@ -12,14 +12,11 @@
 #include "hekgolf.h"
 #include "knoppen.h"
 #include "stuurman.h"
+#include "uitleg.h"
 
 namespace boten { struct Vloot; }
 
 namespace vletspel {
-
-struct Punt {
-	double x = 0.0, y = 0.0, z = 0.0;
-};
 
 /// Plek en stand van een onderdeel: de drie assen (met schaal erin) en het nulpunt.
 struct Houding {
@@ -27,7 +24,7 @@ struct Houding {
 	bool zichtbaar = true;
 };
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, MENS3_BB, MENS3_SB, MENS4_BB, MENS4_SB, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen. MENSEN is de fokkenmaat, dan de derde en de vierde aan boord
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Wat de speler dit beeld doet. Vasthouden is -1..1 of ja/nee, een tik geldt één keer.
@@ -51,6 +48,8 @@ struct Invoer {
 	double motortrim_naar = -1.0;           // de motor van de RIB meteen op deze stand, 0..1; -1 = laten staan
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
+	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
+	bool scouts = false;         // een scout erbij aan boord, na vier weer twee
 	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
@@ -81,11 +80,14 @@ struct Meters {
 	double sleep_n = 0.0;        // N in die lijn
 	std::string sluis, brug;     // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp)
 	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
+	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
+	int scouts = 3;              // aan boord, met de stuurman erbij
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 };
 
 struct Zeil {
 	std::vector<Punt> punten, normalen;      // (nu + 1) x (nv + 1), in de assen van de boot; normaal van de bakboordkant
+	std::vector<uint32_t> kleuren;           // 0xRRGGBBAA per punt: de druk op het zeil; leeg als die uit staat
 	bool zichtbaar = true;
 };
 
@@ -108,6 +110,7 @@ struct AndereBoot {
 	bool man_nieuw = false;                    // hij beweegt dit beeld
 	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
+	int scouts = 3;                            // aan boord, met de stuurman erbij
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 };
 
@@ -212,6 +215,8 @@ public:
 	const Stuurman& stuurman() const;
 	bool stuurman_nieuw() const;
 	const Meters& meters() const;
+	/// Pijlen, punten, wolletjes en meetgegevens van dit beeld (vlet_uitleg.cpp).
+	const Uitleg& uitleg() const;
 	// aan wal (vlet_wal.cpp): plek van de voeten, kant waar hij heen kijkt (0 = noord, met de klok mee), en hoe hij eruitziet
 	bool te_voet() const;
 	Punt loper() const;
@@ -265,7 +270,10 @@ public:
 	bool samen_reis(int& gebied, std::string& doel);
 	void samen_verder(const std::string& doel);
 	void samen_blijf(const std::string& reden);      // die kaart is er niet: toch niet op reis
-	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot
+	void open_instellingen();                   // instel_scherm.cpp; toetsen en voorkeuren gelden voor alle tochten (toetsen.h, voorkeuren.h)
+	bool instellen() const;                     // dat scherm is open
+	bool vraagt_toets() const;                  // er mag een nieuwe toets gekozen worden: geef die door in SchermInvoer::toets
+	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot; ook als er een toets gevraagd wordt
 	void sluit_samen();                         // het spel gaat dicht
 	void samen_klok(std::function<double()> klok);      // voor de tests: s, in plaats van de klok van de computer
 

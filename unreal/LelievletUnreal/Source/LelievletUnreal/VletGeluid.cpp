@@ -48,24 +48,26 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 {
 	const vletspel::Meters& M = Spel->meters();
 	Geluid.volg(DeltaSeconds, M.schijn_ms, M.vaart_ms, M.klap_ms);
-	const float Aan = bGeluid && !(bMenu && bOnderweg) ? 1.0f : 0.0f;      // stil in de pauze
-	WindGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.wind));
-	WaterGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.water));
+	const bool bAan = bGeluid && !(bMenu && bOnderweg);      // stil in de pauze
+	const auto Hard = [&](vletspel::Voorkeur V) { return bAan ? static_cast<float>(vletspel::volume(V)) : 0.0f; };
+	const float Natuur = Hard(vletspel::VOL_NATUUR), Motor = Hard(vletspel::VOL_MOTOR), Effect = Hard(vletspel::VOL_EFFECT);
+	WindGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.wind));
+	WaterGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.water));
 	const bool bDiesel = M.motor_soort == "thor";
 	Geluid.motor(M.toeren, FMath::Abs(M.gas), bDiesel);
-	Diesel->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.diesel));
+	Diesel->SetVolumeMultiplier(Motor * static_cast<float>(Geluid.diesel));
 	Diesel->SetPitchMultiplier(static_cast<float>(Geluid.toon_diesel));
-	Hoorn->SetVolumeMultiplier(bDiesel && bHoorn ? Aan * 0.5f : 0.0f);
-	MotorLaag->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.motor_laag));
-	MotorHoog->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.motor_hoog));
+	Hoorn->SetVolumeMultiplier(bDiesel && bHoorn ? Motor * 0.5f : 0.0f);
+	MotorLaag->SetVolumeMultiplier(Motor * static_cast<float>(Geluid.motor_laag));
+	MotorHoog->SetVolumeMultiplier(Motor * static_cast<float>(Geluid.motor_hoog));
 	MotorLaag->SetPitchMultiplier(static_cast<float>(Geluid.toon_laag));
 	MotorHoog->SetPitchMultiplier(static_cast<float>(Geluid.toon_hoog));
-	if (!bGeluid) return;
+	if (Effect <= 0.0f) return;
 	// elke klap iets anders van toon en sterkte, zodat het niet mechanisch klinkt
 	const auto Klap = [this](USoundWave* Opname, double Sterkte, float Toon)
 	{
 		if (!Opname || Sterkte <= 0.0) return;
-		UGameplayStatics::PlaySound2D(this, Opname, Sterkte * FMath::FRandRange(0.8f, 1.25f), FMath::FRandRange(1.0f / Toon, Toon));
+		UGameplayStatics::PlaySound2D(this, Opname, Effect * Sterkte * FMath::FRandRange(0.8f, 1.25f), FMath::FRandRange(1.0f / Toon, Toon));
 	};
 	Klap(Tikken[FMath::RandHelper(Tikken.Num())], Geluid.tik, 1.08f);
 	Klap(Dreun, Geluid.dreun, 1.12f);

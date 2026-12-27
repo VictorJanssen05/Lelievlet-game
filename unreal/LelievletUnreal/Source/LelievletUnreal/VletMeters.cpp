@@ -25,12 +25,15 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 	Vraag.breed = Maat.X / S;
 	Vraag.uitleg = Vlet->ToonHulp();
 	Vraag.controller = Vlet->MetController();
+	Vraag.pad_open = Vlet->PadBeeld().size() > 0;
 	Vraag.bericht = TCHAR_TO_UTF8(*Vlet->Bericht());
 	Vraag.fps = FMath::RoundToInt32(Vlet->BeeldenPerSeconde());
 
 	Vraag.les = Vlet->LesOpen();
 	Laag = TekenLijst(Vlet->NamenBeeld(), Vlet, S, Vlak, Uit, Laag);
+	Laag = TekenLijst(Vlet->UitlegBeeld(), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(vletspel::meterbeeld(*M, Vraag), Vlet, S, Vlak, Uit, Laag);
+	Laag = TekenLijst(vletspel::meetpaneel(Vlet->Uitleg(), Vraag.breed), Vlet, S, Vlak, Uit, Laag);
 	if (Vlet->LesOpen()) Laag = TekenLijst(Vlet->LesBeeld(), Vlet, S, Vlak, Uit, Laag);
 	return TekenLijst(Vlet->PadBeeld(), Vlet, S, Vlak, Uit, Laag);
 }
@@ -45,5 +48,5 @@ FReply SVletMeters::OnKeyChar(const FGeometry& Vlak, const FCharacterEvent& Lett
 
 FReply SVletMeters::OnKeyDown(const FGeometry& Vlak, const FKeyEvent& Toets)
 {
-	return Vlet.IsValid() && Vlet->TypToets(Toets.GetKey()) ? FReply::Handled() : FReply::Unhandled();
+	return Vlet.IsValid() && Vlet->TypToets(Toets.GetKey(), Toets.IsRepeat()) ? FReply::Handled() : FReply::Unhandled();
 }

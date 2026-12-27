@@ -61,7 +61,8 @@ def bewaar(m):
 
 
 def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
-    """Blad of zeildoek: het licht van de zon schijnt erdoorheen. Het spel kan het plaatje wisselen (Doek)."""
+    """Blad of zeildoek: het licht van de zon schijnt erdoorheen. Het spel kan het plaatje wisselen (Doek) en
+    op een zeil de druk als kleur laten zien (Druk van 0 tot 1, de kleuren zitten in de punten van het zeil)."""
     m = nieuw_materiaal(naam)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property("two_sided", dubbel)
@@ -71,6 +72,13 @@ def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
     k = knoop(m, unreal.MaterialExpressionMultiply, -500, 0)
     mel.connect_material_expressions(t, "RGB", k, "A")
     mel.connect_material_expressions(kleur(m, *tint, y=200), "", k, "B")
+    if not masker:
+        druk = knoop(m, unreal.MaterialExpressionScalarParameter, -700, 700, parameter_name="Druk", default_value=0.0)
+        punt = knoop(m, unreal.MaterialExpressionVertexColor, -900, 700)
+        meng = knoop(m, unreal.MaterialExpressionLinearInterpolate, -400, 0)
+        for van, naar in ((k, "A"), (punt, "B"), (druk, "Alpha")):
+            mel.connect_material_expressions(van, "", meng, naar)
+        k = meng
     vast(k, "", MP.MP_BASE_COLOR)
     s = knoop(m, unreal.MaterialExpressionMultiply, -300, 300)
     mel.connect_material_expressions(k, "", s, "A")

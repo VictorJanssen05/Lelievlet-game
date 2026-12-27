@@ -42,6 +42,7 @@ void AVletPawn::LeesPad(float DeltaSeconds, vletspel::Invoer& In)
 	static const char* const Namen[] = { "volgen", "vrij", "aan boord", "van boven" };
 	vletspel::PadUit Doe;
 	PadStuur.volg(DeltaSeconds, bPadFoto ? PadNep : LeesPadStand(), Spel->meters(), Namen[static_cast<uint8>(Stand)], In, Doe);
+	vletspel::kijk_maat(Doe.kijk_x, Doe.kijk_y);
 	if (Doe.kijk_x != 0.0 || Doe.kijk_y != 0.0)
 	{
 		KijkRichting -= Doe.kijk_x * 2.6 * DeltaSeconds;

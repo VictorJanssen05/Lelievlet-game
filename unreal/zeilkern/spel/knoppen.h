@@ -13,6 +13,7 @@ struct SchermInvoer {
 	bool ok = false, terug = false, klik = false;
 	bool muis = false;           // de muis bewoog
 	double x = 0.0, y = 0.0;
+	std::string toets;           // de toets die net ingedrukt is, alleen als VletSpel::vraagt_toets() ja zegt; namen als in toetsen.h
 	std::string getypt;          // letters, alleen als VletSpel::typt() ja zegt; in UTF-8
 	int wis = 0;                 // zo vaak op Backspace gedrukt
 };

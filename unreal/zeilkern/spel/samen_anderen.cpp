@@ -55,6 +55,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		u.vloot = s->boot;
 		u.naam = a.toen.te_voet ? "" : s->naam;      // dan staat zijn naam boven hemzelf
 		u.bemand = !q.onbemand;
+		u.scouts = q.scouts;
 		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
 		const double hoger = b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[s->boot].schouw ? 1 : 0], a.hijs, q.mast);

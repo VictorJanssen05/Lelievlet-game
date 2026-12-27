@@ -91,6 +91,8 @@ void VletSpel::Binnen::maak_anderen(double t, double dt) {
 	for (size_t i = 0; i < anderen.size(); i++) {
 		anderen[i].vloot = r->race.boten[i].boot;
 		anderen[i].naam = r->race.boten[i].naam;
+		anderen[i].bemand = true;
+		anderen[i].scouts = 3;
 		const BootStand s = meng(r->vorig[i], r->nieuw[i], t);
 		maak_ander(anderen[i], s, tuigen[0], OP, 0.0);
 		stuur_ander(anderen[i], s.roer, dt);

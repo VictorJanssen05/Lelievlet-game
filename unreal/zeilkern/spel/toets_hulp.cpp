@@ -1,0 +1,81 @@
+// Links onder in beeld: welke toets en welke knop van de controller wat doet, bij het zeilen, lopen en in een motorboot.
+#include <cmath>
+#include <initializer_list>
+
+#include "meterbeeld.h"
+#include "pad_namen.h"
+#include "toetsen.h"
+
+namespace vletspel {
+
+using namespace kleur;
+
+namespace {
+
+struct Regel {
+	std::string toets, pad, wat;      // pad: de naam op een Xbox-controller
+};
+
+/// De toetsen van een paar acties naast elkaar: "A  D".
+std::string samen(std::initializer_list<Actie> acties, const char* ertussen = "  ") {
+	std::string uit;
+	for (const Actie a : acties) uit += (uit.empty() ? "" : ertussen) + toets_naam(a);
+	return uit;
+}
+
+void overal(std::vector<Regel>& r) {
+	r.push_back({toets_naam(CAMERA_TOETS), "Y", "camera"});
+	r.push_back({"Esc", "Menu", "menu"});
+	r.push_back({toets_naam(HULP_TOETS), "", "uitleg weg"});
+}
+
+std::vector<Regel> varen() {
+	std::vector<Regel> r = {{samen({ROER_BB, ROER_SB}), "stick", "sturen"}, {samen({GROOT_AAN, GROOT_VIER}), "RT  RB", "grootschoot strak, los"}, {samen({FOK_AAN, FOK_VIER}), "LT  LB", "fokkenschoot strak, los"},
+			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(IN_UIT), "X", "uitstappen als je vastligt"},
+			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "", "scouts aan boord"},
+			{toets_naam(UITLEG_PIJLEN), "", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
+	overal(r);
+	return r;
+}
+
+std::vector<Regel> lopen() {
+	std::vector<Regel> r = {{samen({LOOP_VOOR, LOOP_LINKS, LOOP_ACHTER, LOOP_RECHTS}, ""), "stick", "lopen"}, {toets_naam(RENNEN), "B", "rennen"}, {toets_naam(SPRINGEN), "A", "springen"},
+			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {"Muis", "R stick", "rondkijken"}};
+	overal(r);
+	return r;
+}
+
+/// hendel: hier blijft de gashendel staan.
+std::vector<Regel> motor(bool hendel) {
+	std::vector<Regel> r;
+	const Regel sturen{samen({STUUR_BB, STUUR_SB}), "stick", "sturen"};
+	const std::string gas = samen({GAS_VOORUIT, GAS_ACHTERUIT});
+	if (hendel) r = {{gas, "RT  LT", "vooruit, achteruit"}, {toets_naam(MOTOR_IN), "LB", "gas in het midden"}, sturen, {toets_naam(VASTMAKEN), "B", "je boot slepen, los"},
+			{toets_naam(HOORN_TOETS), "A", "hoorn van de Thor"}, {toets_naam(IN_UIT), "X", "uitstappen, stuur loslaten"}};
+	else r = {{gas, "RT  LT", "gas, achteruit"}, sturen, {samen({MOTOR_IN, MOTOR_UIT}), "LB  RB", "motor schuin zetten"}, {toets_naam(IN_UIT), "X", "uitstappen bij de kant"}};
+	r.push_back({toets_naam(OPNIEUW_TOETS), "L3", "terug naar zijn plek"});
+	r.push_back({toets_naam(NAAR_MOTORBOOT), "", "terug in de vlet"});
+	overal(r);
+	return r;
+}
+
+}  // namespace
+
+/// Toetsenbord en controller naast elkaar; waar je nu mee stuurt, is geel.
+void toets_hulp(Doek& d, const Meters& m, bool controller) {
+	const std::vector<Regel> regels = !m.motorboot.empty() ? motor(m.motor_soort != "rib") : m.te_voet ? lopen() : varen();
+	const double n = static_cast<double>(regels.size()), boven = 1052.0 - n * 36.0 - 28.0;
+	const auto kort = [&](double x, double y, const std::string& t, uint32_t k, double ruimte) {      // een lange naam wordt kleiner
+		const double maat = std::fmin(25.0, 25.0 * ruimte / std::fmax(1.0, tekst_breed(t, 25.0)));
+		d.tekst(x, y + (25.0 - maat) * 0.6, t, k, maat);
+	};
+	d.vak(28, boven, 550, n * 36.0 + 28.0, ACHTER);
+	for (size_t i = 0; i < regels.size(); i++) {
+		const double y = boven + 14.0 + static_cast<double>(i) * 36.0;
+		kort(52, y, regels[i].toets, controller ? DIM : GEEL, 78.0);
+		kort(136, y, pad_tekst(regels[i].pad), controller ? GEEL : DIM, 110.0);
+		kort(252, y, regels[i].wat, WIT, 316.0);
+	}
+}
+
+}  // namespace vletspel

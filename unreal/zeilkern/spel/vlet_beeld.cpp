@@ -47,8 +47,8 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	if (sterk > 0.5 && absf(wind.z) / sterk > 0.2) loef = -signf(wind.z);
 	else if (absf(giek_nu) > 0.15) loef = -signf(giek_nu);
 	const int kant = loef < 0.0 ? 0 : 1;
-	uit.deel[MENSEN_BB].zichtbaar = kant == 0;
-	uit.deel[MENSEN_SB].zichtbaar = kant == 1;
+	for (int i = 0; i < 3; i++)      // fokkenmaat, derde en vierde
+		for (int k = 0; k < 2; k++) uit.deel[MENSEN_BB + i * 2 + k].zichtbaar = kant == k && (bezig() ? 3 : scouts) >= i + 2;
 
 	const Stand3* stel[3] = {&romp, &st_giek, &st_gaffel};
 	uit.lijnen.clear();

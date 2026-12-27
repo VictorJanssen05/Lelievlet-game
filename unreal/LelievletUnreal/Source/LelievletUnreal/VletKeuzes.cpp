@@ -1,4 +1,4 @@
-// Wat je in het startmenu kiest: boot, plek, wind, tijd, beeld en geluid. Uitvoeren, onthouden, en het menu openen en sluiten.
+// Wat je in het startmenu kiest: boot, plek, wind, tijd en beeld. Uitvoeren, onthouden, en het menu openen en sluiten.
 #include "VletPawn.h"
 
 #include "Engine/GameViewportClient.h"
@@ -19,7 +19,7 @@
 
 namespace
 {
-	enum { BOOT, PLEK, WIND, TIJD, BEELD, GELUID };
+	enum { BOOT, PLEK, WIND, TIJD, BEELD };
 	constexpr int32 LICHTSTE_WIND = 2;                 // Beaufort bij de eerste stand
 	constexpr double RONDJE = 60.0;                    // s, zo lang vaart de vlet achter het menu voor hij opnieuw begint
 	const TCHAR* const VAK = TEXT("Vlet.Menu");
@@ -33,7 +33,6 @@ void AVletPawn::MaakKeuzes()
 		{ TEXT("Wind"), TEXT("wind"), { TEXT("Weinig (2)"), TEXT("Gewoon (3)"), TEXT("Flink (4)"), TEXT("Hard (5)"), TEXT("Heel hard (6)") } },
 		{ TEXT("Tijd"), TEXT("zon"), { TEXT("Overdag"), TEXT("Avondzon"), TEXT("Schemering"), TEXT("Donker") } },
 		{ TEXT("Beeld"), TEXT("camera"), { TEXT("Snel"), TEXT("Gewoon"), TEXT("Mooi") } },
-		{ TEXT("Geluid"), TEXT("hoorn"), { TEXT("Aan"), TEXT("Uit") } },
 	};
 }
 
@@ -48,8 +47,7 @@ int32 AVletPawn::KeuzeStand(int32 Nr) const
 	case PLEK: return PlekNr;
 	case WIND: return bGeladen ? FMath::Clamp(FMath::RoundToInt32(Spel->meters().windkracht) - LICHTSTE_WIND, 0, Keuzes()[WIND].Standen.Num() - 1) : 0;
 	case TIJD: return Dag;
-	case BEELD: return BeeldNr;
-	default: return bGeluid ? 0 : 1;
+	default: return BeeldNr;
 	}
 }
 
@@ -67,8 +65,7 @@ void AVletPawn::ZetKeuze(int32 Nr, int32 Waarde)
 	case PLEK: KiesPlek(Waarde); break;
 	case WIND: Spel->zet_windkracht(LICHTSTE_WIND + Waarde); break;
 	case TIJD: ZetDag(Waarde); break;
-	case BEELD: ZetBeeld(Waarde); break;
-	default: bGeluid = Waarde == 0; break;
+	default: ZetBeeld(Waarde); break;
 	}
 }
 
@@ -93,7 +90,6 @@ void AVletPawn::LeesKeuzes()
 		if (bOnthouden) GConfig->GetInt(VAK, KeuzeSleutel(Nr), Waarde, GGameUserSettingsIni);
 		Waarde = FMath::Clamp(Waarde, 0, Keuzes()[Nr].Standen.Num() - 1);
 	};
-	int32 Klank = 0;
 	Lees(BOOT, BootNr);
 	if (FParse::Value(FCommandLine::Get(), TEXT("-boot="), BootNr)) BootNr = FMath::Clamp(BootNr - 1, 0, Keuzes()[BOOT].Standen.Num() - 1);      // -boot=7 is de eerste schouw
 	if (!bPlekVast) Lees(PLEK, PlekNr);
@@ -101,8 +97,6 @@ void AVletPawn::LeesKeuzes()
 	Lees(WIND, BeginWind);
 	Lees(TIJD, Dag);
 	Lees(BEELD, BeeldNr);
-	Lees(GELUID, Klank);
-	bGeluid = Klank == 0;
 	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto && !bRouteFoto && Gebied == 0 && PlekNr != 2)) PlekNr = 1;
 	bHaven = PlekNr == 1;
 	// -kwaliteit=laag, midden of hoog

@@ -105,5 +105,7 @@ void AVletPawn::MenuFotos(float DeltaSeconds)
 	if (Nu(43.0)) Foto(TEXT("menu_3_uitgevaren"));
 	if (Nu(44.0)) OpenMenu();
 	if (Nu(46.0)) Foto(TEXT("menu_4_pauze"));
-	if (Nu(49.0)) Stoppen();
+	if (Nu(48.0)) OpenInstellingen();
+	if (Nu(50.0)) Foto(TEXT("menu_5_instellingen"));
+	if (Nu(53.0)) Stoppen();
 }

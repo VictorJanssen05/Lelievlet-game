@@ -11,8 +11,9 @@
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Mast, Stagen, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mast"), TEXT("stagen") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Maten, Aantal = Maten + 6 };      // Maten: de fokkenmaat, de derde en de vierde, elk aan bakboord en aan stuurboord
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"),
+		TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mens3_bb"), TEXT("mens3_sb"), TEXT("mens4_bb"), TEXT("mens4_sb") };
 	constexpr double MAN_VER = 6000.0;      // cm: verder weg zie je hem niet meer bewegen
 	constexpr double NAAM_HOOG = 6.3, LOPER_HOOG = 2.1;      // m boven het water, net boven de mast; en boven de voeten van wie loopt
 }
@@ -85,8 +86,7 @@ void AVletPawn::TekenAnderen()
 		A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
 		A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 		A.Delen[Stagen]->SetVisibility(B.stagen);
-		A.Delen[Bakboord]->SetVisibility(!B.aan_stuurboord);
-		A.Delen[Stuurboord]->SetVisibility(B.aan_stuurboord);
+		for (int32 M = 0; M < Aantal - Maten; M++) A.Delen[Maten + M]->SetVisibility(B.scouts >= M / 2 + 2 && B.aan_stuurboord == (M % 2 == 1));
 		A.Man->SetVisibility(B.bemand);
 		if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
 		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);

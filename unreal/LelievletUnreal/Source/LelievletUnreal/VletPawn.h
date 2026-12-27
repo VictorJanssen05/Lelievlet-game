@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -7,7 +7,9 @@
 #include "VletDelen.h"
 #include "geluid.h"
 #include "pad.h"
+#include "toetsen.h"
 #include "vlet_spel.h"
+#include "voorkeuren.h"
 
 #include "VletPawn.generated.h"
 
@@ -41,7 +43,7 @@ public:
 	const FString& Bericht() const { return BerichtTekst; }
 	bool ToonHulp() const { return bHulp; }
 	bool MetController() const { return bController; }
-	double BeeldenPerSeconde() const { return Fps; }
+	double BeeldenPerSeconde() const { return vletspel::wil_aan(vletspel::FPS_TELLER) || MetFotos() ? Fps : 0.0; }      // 0 = niet tonen
 
 	// voor het startmenu (VletMenu)
 	bool PlekElders() const;                // de gekozen plek is op de andere kaart
@@ -63,12 +65,15 @@ public:
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
 	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
 	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
+	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
+	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
 
 	// samen zeilen (VletSamen.cpp)
 	void OpenSamen();
 	bool Typt() const { return bGeladen && Spel->typt(); }      // de toetsen zijn voor je naam of een adres
 	void TypLetter(TCHAR Letter);
-	bool TypToets(const FKey& Toets);                            // nee: deze toets doet niets
+	void OpenInstellingen();                                     // VletInstellen.cpp
+	bool TypToets(const FKey& Toets, bool bHerhaling);                            // nee: deze toets doet niets
 
 private:
 	enum class ECamera : uint8 { Volgen, Vrij, AanBoord, Boven, Aantal };
@@ -115,11 +120,17 @@ private:
 	void MaakLoper();
 	void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
+	void LeesZeilen(vletspel::Invoer& In) const;
 	void MaakMotorboten();
 	void TekenMotorboten();
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
-	void LeesKijken();
+	void LeesKijken(float DeltaSeconds);
+	double Houdt(vletspel::Actie A) const;
+	bool Drukt(vletspel::Actie A) const;
+	bool MetFotos() const;
+	void LeesInstellingen();
+	void BewaarInstellingen();
 	void VolgendeCamera();
 	void DrukMenu();
 	void BeginPad();
@@ -133,6 +144,9 @@ private:
 	void MaakWater();
 	void LegOever();
 	void MaakSluis();
+	void TekenWol();
+	void KleurZeilen();
+	void UitlegFotos(float DeltaSeconds);
 	void TekenSluis();
 	void RouteFotos(float DeltaSeconds);
 	void Teken();
@@ -171,6 +185,7 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NaamDeel;               // de letters op de boeg
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wol;                // de wolletjes in de zeilen: rood en groen
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stuurman;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Schipper;           // de speler aan wal
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Water;
@@ -199,7 +214,11 @@ private:
 	TUniquePtr<vletspel::VletSpel> Spel;
 	bool bGeladen = false;
 	bool bHulp = true;
-	bool bGeluid = true;
+	bool bGeluid = true;               // F7: even stil
+	vletspel::ToetsHulp Hulp;
+	std::string InstelBewaard;
+	bool bInstellen = false;           // het vorige beeld: in het scherm Instellingen
+	std::string NieuweToets;           // net ingedrukt, voor dat scherm
 	bool bController = false;          // waarmee het laatst bestuurd is
 	vletspel::Pad PadStuur;                 // de controller
 	std::vector<vletspel::MeterDing> PadLijst;      // actiewiel of knoppenkaart van dit beeld
@@ -251,6 +270,8 @@ private:
 
 	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
 	vletspel::PadStand PadNep;         // wat hij dan indrukt
+	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken
+	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB

@@ -58,17 +58,14 @@ double AVletPawn::VaartuigAfstand() const
 
 void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 {
-	const APlayerController* Speler = Cast<APlayerController>(GetController());
-	if (!Speler) return;
-	const auto Vast = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->IsInputKeyDown(K)) return 1.0; return 0.0; };
-	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
-	In.gas = Vast({ EKeys::W, EKeys::Up }) - Vast({ EKeys::S, EKeys::Down });
-	In.roer = Vast({ EKeys::D, EKeys::Right }) - Vast({ EKeys::A, EKeys::Left });
-	In.motortrim = Vast({ EKeys::E }) - Vast({ EKeys::Q });
-	In.vastmaken = Tik({ EKeys::Nine });      // de sleeplijn
-	In.in_uit = Tik({ EKeys::Enter });
-	In.opnieuw = Tik({ EKeys::R });
-	bHoorn = Vast({ EKeys::SpaceBar }) > 0.0;
+	using namespace vletspel;
+	In.gas = Houdt(GAS_VOORUIT) - Houdt(GAS_ACHTERUIT);
+	In.roer = Houdt(STUUR_SB) - Houdt(STUUR_BB);
+	In.motortrim = Houdt(MOTOR_UIT) - Houdt(MOTOR_IN);
+	In.vastmaken = Drukt(VASTMAKEN);      // de sleeplijn
+	In.in_uit = Drukt(IN_UIT);
+	In.opnieuw = Drukt(OPNIEUW_TOETS);
+	bHoorn = Houdt(HOORN_TOETS) > 0.0;
 }
 
 /// -ribfoto: de motorboten op hun ligplaats, en dan met de RIB weg: planeren en een bocht. Dan sleept de Thor de vlet, en als laatste laat de schipper het stuur los.

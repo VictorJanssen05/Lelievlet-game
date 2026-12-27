@@ -1,5 +1,6 @@
 // Welke knop van de controller wat doet: zeilen, lopen en motorboten (scripts/input/pad_controller.gd en pad.gd).
 #include "pad.h"
+#include "voorkeuren.h"
 
 #include <algorithm>
 #include <cmath>
@@ -178,11 +179,11 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 /// Een klap tegen de kant, of een motorboot die weer op het water neerkomt.
 void Pad::tril(const Meters& m, PadUit& uit) {
 	const bool motor = !m.motorboot.empty();
-	if (trillen && motor && vloog > 0.15 && m.vliegt_s == 0.0) {
+	if (wil_aan(TRILLEN) && motor && vloog > 0.15 && m.vliegt_s == 0.0) {
 		uit.tril_zwak = 0.5;
 		uit.tril_sterk = 0.9;
 		uit.tril_s = 0.22;
-	} else if (trillen && m.klap_ms > 0.0) {
+	} else if (wil_aan(TRILLEN) && m.klap_ms > 0.0) {
 		uit.tril_zwak = motor ? 0.5 : std::fmin(1.0, m.klap_ms * 0.4);
 		uit.tril_sterk = motor ? 0.8 : std::fmin(1.0, m.klap_ms * 0.7);
 		uit.tril_s = motor ? 0.3 : 0.25;

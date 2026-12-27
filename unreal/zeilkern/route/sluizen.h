@@ -41,7 +41,9 @@ public:
 	/// De twee deurbladen aan kant 0 (a) of 1 (b).
 	void bladen(int nr, int kant, double open, Blad uit[2]) const;
 	/// De deuren waar je hier tegenaan kunt varen, erbij in uit.
-	void deuren_bij(double x, double z, double t, Variant& uit) const;
+	void deuren_bij(double x, double z, double t, Variant& uit, double vrij = 2.4) const;      // vrij, m: wie zo ver in de opening ligt, krijgt de deur niet dwars door de boot
+	/// Dezelfde deuren, maar dik aan de kant waar de boot niet is: hiertegen botst hij.
+	void deuren_dik(double x, double z, double t, Variant& uit) const;
 	static int water_aan(int nr, int kant) { return kant == (nr == 0 ? 0 : 1) ? (nr == 0 ? BOEZEM : SCHIE) : (nr == 0 ? PLAS : BOEZEM); }
 
 	std::vector<Sluis> lijst;

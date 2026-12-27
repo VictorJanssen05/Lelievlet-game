@@ -31,7 +31,7 @@ func sluis(klein) -> void:
 		var m := vlak("lamp_" + licht[0], licht[1], 0.4)
 		m.emission_enabled = true
 		m.emission = licht[1]
-		m.emission_energy_multiplier = 3.0
+		m.emission_energy_multiplier = 1.0
 		erbij(b, m, bol.mesh.surface_get_arrays(0) if bol.mesh is ArrayMesh else (bol.mesh as PrimitiveMesh).get_mesh_arrays(), Transform3D.IDENTITY, PackedVector2Array())
 		bewaar(b, "sluis_lamp_" + licht[0])
 	var vast := Bak.new()
