@@ -49,8 +49,24 @@ def eiland(p):
     return op * (5.0 + 6.0 * np.exp(-((p[:, 1] + 35.0) / 5.0) ** 2))
 
 
-def kronen(toeval, H, bos, echt, vrij):
-    """De dichte rij wilgen en elzen aan het water: [soort, x, y, z, hoogte, breedte, draai]."""
+def kronen(toeval, p, s, h, y, nauw):
+    """De dichte rij wilgen en elzen aan het water: [soort, x, y, z, hoogte, breedte, draai]. Per kandidaat: plek p, afstand tot het water s, hoogte van het groen h,
+    hoogte van de grond y, en nauw (waar ze dichter op elkaar en hoger mogen, zoals op het eiland)."""
+    rijen, plek_ = [], {}
+    for i in toeval.permutation(len(p)):
+        a = tuple((p[i] // OM_DE).astype(int))
+        buren = [q for dx in (-1, 0, 1) for dz in (-1, 0, 1) for q in plek_.get((a[0] + dx, a[1] + dz), ())]
+        if any(np.hypot(*(p[i] - q)) < (2.6 if nauw[i] else OM_DE) for q in buren):
+            continue
+        plek_.setdefault(a, []).append(p[i])
+        nr, maat, straal, diep = KROON[toeval.integers(len(KROON))]
+        f = min(h[i], 11.0 if nauw[i] else 8.5) * toeval.uniform(0.8, 1.05) / (maat * (1 - diep))
+        breed = min(f * toeval.uniform(1.0, 1.25), (s[i] + 1.6) / straal * 1.15)      # niet verder dan ongeveer 1,5 m over het water
+        rijen.append([nr] + [round(float(q), 2) for q in (p[i][0], y[i] - maat * f * diep, p[i][1], f, max(breed, f * 0.55), toeval.uniform(0, 360))])
+    return rijen
+
+
+def kronen_plas(toeval, H, bos, echt, vrij):
     g = np.arange(-1190, 1190, 0.9)
     x, z = np.meshgrid(g, g)
     p = np.column_stack([x.ravel(), z.ravel()]) + toeval.uniform(-0.4, 0.4, (x.size, 2))
@@ -60,19 +76,7 @@ def kronen(toeval, H, bos, echt, vrij):
     h = echt(p)
     goed = (h > LAAG) & vrij(p)
     p, h = p[goed], h[goed]
-    rijen, plek_, vakken, op_eiland = [], {}, toeval.permutation(len(p)), eiland(p) > 0
-    for i in vakken:
-        a = tuple((p[i] // OM_DE).astype(int))
-        buren = [q for dx in (-1, 0, 1) for dz in (-1, 0, 1) for q in plek_.get((a[0] + dx, a[1] + dz), ())]
-        if any(np.hypot(*(p[i] - q)) < (2.6 if op_eiland[i] else OM_DE) for q in buren):
-            continue
-        plek_.setdefault(a, []).append(p[i])
-        nr, maat, straal, diep = KROON[toeval.integers(len(KROON))]
-        hoogte = min(h[i], 11.0 if op_eiland[i] else 8.5) * toeval.uniform(0.8, 1.05)
-        f = hoogte / (maat * (1 - diep))
-        breed = min(f * toeval.uniform(1.0, 1.25), (H.sdf(p[i][None])[0] + 1.6) / straal * 1.15)      # niet verder dan ongeveer 1,5 m over het water
-        rijen.append([nr, p[i][0], Hoogte.op(H.land, p[i][None])[0][0] - maat * f * diep, p[i][1], f, max(breed, f * 0.55), toeval.uniform(0, 360)])
-    return [[r[0]] + [round(float(q), 2) for q in r[1:]] for r in rijen]
+    return kronen(toeval, p, H.sdf(p), h, Hoogte.op(H.land, p)[0], eiland(p) > 0)
 
 
 def main():
@@ -93,7 +97,7 @@ def main():
         q = ((p + plek.GROND) * 2).astype(int)
         return np.maximum(hoog[q[:, 1], q[:, 0]], eiland(p))
 
-    rijen = kronen(np.random.default_rng(11), H, bos, echt, lambda p: steiger.query(p)[0] > STEIGER + 1.5)
+    rijen = kronen_plas(np.random.default_rng(11), H, bos, echt, lambda p: steiger.query(p)[0] > STEIGER + 1.5)
     print(len(rijen), 'wilgen en elzen tot in het water')
     for p, (van, tot) in zip(plekken(toeval), ((0.35, VOOR), (VOOR, 6.0), (6.0, VER))):
         s = H.sdf(p)
