@@ -17,6 +17,7 @@ from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje, vinkjes
+from plas.keur import zonder_nanite
 from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
@@ -102,6 +103,7 @@ def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
             balk.enter_progress_frame(1, "Bezig met: " + n)
             if stand.neem(gebied + "|" + n):
                 stand.af(gebied + "|" + n, probeer(n, stap, n, s, assen) is not None)
+    probeer("schaduw nakijken", zonder_nanite, os.path.basename(pad))
     zeg("level %s staat: %d onderdelen" % (os.path.basename(pad), len(onderdelen(gebied, s))))
     return True
 

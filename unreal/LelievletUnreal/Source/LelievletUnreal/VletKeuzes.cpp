@@ -76,6 +76,7 @@ void AVletPawn::ZetBeeld(int32 Nr)
 	Scalability::FQualityLevels Niveau;
 	Niveau.SetFromSingleQualityLevel(Nr == 0 ? 0 : Nr == 1 ? 1 : 3);
 	if (Nr == 2) Niveau.ResolutionQuality = 0.0f;      // 0 = de scherpte die Unreal zelf bij het scherm kiest; vol uitgerekend kost een derde van de fps
+	if (Nr == 2) Niveau.GlobalIlluminationQuality = 2;      // de hoogste stand van het weerkaatste licht is bedoeld voor 30 beelden per seconde
 	Scalability::SetQualityLevels(Niveau);
 }
 

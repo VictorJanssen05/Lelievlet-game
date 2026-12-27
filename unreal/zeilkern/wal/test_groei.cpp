@@ -16,7 +16,7 @@ int test_groei(const VletSpel& s, const std::string& plaat) {
 		std::printf("%s %s: %.3f, %.3f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
 	};
 	const Groei& g = s.groei();
-	const double VER[GROEI_LAGEN] = {260.0, 80.0, 45.0, 260.0};
+	const double VER[GROEI_LAGEN] = {260.0, 80.0, 45.0, 200.0};
 	// een rondje langs de hele kaart: hoeveel staat er hooguit tegelijk
 	long totaal[GROEI_SOORTEN] = {}, vakken = 0;
 	double traagst = 0.0, laag = 9.0, hoog = -9.0;
