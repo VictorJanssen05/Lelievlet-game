@@ -70,7 +70,7 @@ bool Starter::werk_bij(const Lijst& nu) {
 	std::unique_ptr<Bron> b;
 	std::error_code fout;
 	const fs::path hiernaast = zelf().parent_path();
-	if (bron.rfind(L"http", 0) == 0) b = std::make_unique<WebBron>(std::string(bron.begin(), bron.end()));
+	if (bron.rfind(L"http", 0) == 0) b = std::make_unique<WebBron>(fs::path(bron).string());
 	else if (!bron.empty()) b = std::make_unique<MapBron>(bron);
 	else if (eerste && fs::exists(hiernaast / "versie.txt", fout)) b = std::make_unique<MapBron>(hiernaast);      // usb-stick
 	else b = std::make_unique<WebBron>(INTERNET);
