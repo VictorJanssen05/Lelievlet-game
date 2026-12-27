@@ -111,7 +111,7 @@ void AVletPawn::ZetBoot(int32 Nr)
 void AVletPawn::VolgBoot()
 {
 	const int32 Nr = Spel->boot_nr();
-	if (Nr == ToonNr) return;
+	if (Nr == ToonNr) return VerfEigen(false);
 	const bool bSchouw = Spel->schouw(), bAndereSoort = ToonNr < 0 || Vloot()[ToonNr].schouw != bSchouw;
 	ToonNr = Nr;
 	if (bAndereSoort)
@@ -127,15 +127,18 @@ void AVletPawn::VolgBoot()
 		KleedStuurman(bSchouw ? TEXT("schouw_stuurman") : TEXT("stuurman"));
 	}
 	VerfBoot(Nr, Delen, Zeilen, NaamDeel);
+	VerfEigen(true);
 }
 
 TArray<FString> AVletPawn::BootNamen() const
 {
 	TArray<FString> Namen;
+	const vletspel::EigenBeeld Mijn = Spel.IsValid() && Gebied == 0 ? Spel->eigen_beeld() : vletspel::EigenBeeld();
 	for (int32 I = 0; I < Vloot().aantal; I++)
 	{
 		const boten::ClubBoot& B = Vloot()[I];
-		Namen.Add(FString::Printf(TEXT("%s (%s)"), UTF8_TO_TCHAR(B.naam), B.schouw ? TEXT("schouw") : UTF8_TO_TCHAR(B.nummer)));
+		if (Mijn.er && Mijn.plek == I) Namen.Add(FString::Printf(TEXT("%s (%s)"), UTF8_TO_TCHAR(Mijn.naam.c_str()), UTF8_TO_TCHAR(Mijn.nummer.c_str())));
+		else Namen.Add(FString::Printf(TEXT("%s (%s)"), UTF8_TO_TCHAR(B.naam), B.schouw ? TEXT("schouw") : UTF8_TO_TCHAR(B.nummer)));
 	}
 	return Namen;
 }

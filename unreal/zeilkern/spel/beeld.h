@@ -112,4 +112,15 @@ struct Golfplaatjes {
 	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn
 };
 
+/// Hoe je vlet er nu uitziet: tijdens het kiezen al met wat je koos. Een afgekeurde of halve naam staat nooit op de boot.
+struct EigenBeeld {
+	enum Kijk { BOOT, NAAM, NUMMER, BESLAG, ZEILER };
+	bool er = false;
+	int plek = 0;
+	std::string naam, nummer;
+	uint32_t beslag = 0;                                     // RGB
+	Kijk kijk = BOOT;                                        // waar de camera naar kijkt als er een van de twee schermen open is
+	bool operator==(const EigenBeeld& a) const { return er == a.er && plek == a.plek && naam == a.naam && nummer == a.nummer && beslag == a.beslag; }
+};
+
 }  // namespace vletspel

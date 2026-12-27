@@ -49,7 +49,7 @@ const boten::Vloot& AVletPawn::Vloot() const { return *vletspel::GEBIEDEN[Gebied
 
 bool AVletPawn::PlekElders() const { return vletspel::STARTPLEKKEN[PlekNr].gebied != Gebied; }
 
-/// Laadt het level van deze plek. Doel: wat er daarna open moet, "lessen", "parkoersen", "varen", "samen," met een spel erachter, of niets.
+/// Laadt het level van deze plek. Doel: wat er daarna open moet, "lessen", "parkoersen", "mijnvlet", "varen", "samen," met een spel erachter, of niets.
 void AVletPawn::Reis(int32 Nr, const TCHAR* Doel)
 {
 	PlekNr = Nr;
@@ -88,6 +88,7 @@ void AVletPawn::KomAan()
 	OpenMenu();
 	if (ReisDoel == TEXT("lessen")) OpenLessen();
 	else if (ReisDoel == TEXT("parkoersen")) OpenParkoersen();
+	else if (ReisDoel == TEXT("mijnvlet")) OpenMijnVlet();
 	else if (ReisDoel == TEXT("varen")) SluitMenu();
 	else if (ReisDoel.StartsWith(SAMEN))
 	{
@@ -119,6 +120,7 @@ void AVletPawn::EndPlay(const EEndPlayReason::Type Reden)
 	{
 		// een spel dat je zelf openzette blijft alleen open als je er voor een andere kaart in gaat
 		if (Reden != EEndPlayReason::LevelTransition) Spel->sluit_samen();
+		BewaarEigen(0.0f, true);
 		bGeladen = false;
 	}
 	if (Effecten.Groei) Effecten.Groei->Klaar();      // rekent misschien nog met de kaart van dit spel

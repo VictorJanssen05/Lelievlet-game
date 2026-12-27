@@ -32,6 +32,9 @@ func haven(klein) -> void:
 		var bolders := Node3D.new()
 		bouw.add_child(bolders)
 		Avontuur.bolders(bolders, bouw.avontuur.g.transform)
+	var los_ := []      # de botenkar en de schuifdeuren bewegen: zie loods.gd
+	if bouw.get("kar") != null: los_.append(bouw.kar)
+	if bouw.get("loods") != null: los_.append_array(bouw.loods._deuren)
 	for top in bouw.get_children():
 		if not top is Node3D or top.name == "ScoutsAanWal" or zelf.has(top): continue
 		var doel := vast
@@ -48,7 +51,7 @@ func haven(klein) -> void:
 		var lijst: Array = top.find_children("*", "GeometryInstance3D", true, false)
 		if top is GeometryInstance3D: lijst.append(top)
 		for n: GeometryInstance3D in lijst:
-			if not n.is_visible_in_tree() or n.visibility_range_begin > 0.0: continue
+			if not n.is_visible_in_tree() or n.visibility_range_begin > 0.0 or los_.any(func(q): return q.is_ancestor_of(n)): continue
 			if n is MeshInstance3D: haven_deel(doel, blad, n, null, naar, pal)
 			elif n is MultiMeshInstance3D and _is_jacht(n): _jachtboten(jacht, vast, blad, n, pal)
 			elif n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh: haven_deel(doel, blad, n, n.multimesh, naar, pal)

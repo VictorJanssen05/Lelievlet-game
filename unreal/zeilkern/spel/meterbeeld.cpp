@@ -106,6 +106,17 @@ void fps(Doek& d, const MeterVraag& v) {
 	d.tekst(v.breed - 34.0, 24.0, std::to_string(v.fps) + " fps", WIT, 22, 1);
 }
 
+/// Wat er te doen is bij de helling, in de loods en bij het klussen: een regel uitleg, en daaronder de toetsen naast elkaar.
+void tip(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
+	std::string knoppen;
+	for (const KnopTip& k : m.knoppen) knoppen += (knoppen.empty() ? "" : "     ") + (v.controller ? pad_tekst(k.pad) : toets_naam(static_cast<Actie>(k.actie))) + ": " + k.wat;
+	for (const std::string* t : {&m.tip, static_cast<const std::string*>(&knoppen)}) {
+		if (t->empty()) continue;
+		d.pil(v.breed * 0.5, y, *t, t == &m.tip ? BLAUW : GROEN, 32);
+		y += 72.0;
+	}
+}
+
 /// De Avontuur: waar het roer staat, en de toeren van de motor.
 void avontuur(Doek& d, const Meters& m, double x) {
 	const double rx = x - 330.0, ry = 940.0, uit = std::fmax(-1.0, std::fmin(1.0, m.motor_roer / 35.0)) * 100.0;
@@ -164,6 +175,8 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	} else if (!m.bolder.empty()) d.pil(mx, y, "Bolder: " + m.bolder + ", druk op " + toets(v, VASTMAKEN, "LB"), GROEN, 32);
 	else if (m.zwemt) d.pil(mx, y, "Zwem naar de kant of naar je boot", BLAUW, 32);
 	y += 72.0;
+	if (!m.knoppen.empty() && y < 109.0 && !m.kan_in && m.kan_motorboot.empty() && m.bolder.empty()) y = 36.0;
+	tip(d, m, v, y);
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg && !v.pad_open) toets_hulp(d, m, v.controller);
@@ -199,6 +212,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
 	else if (m.vast != 0) let_op(m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
+	if (!v.les) tip(d, m, v, y);
 	if (!v.les) onderweg(d, m, v, v.breed * 0.5, y);
 	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);

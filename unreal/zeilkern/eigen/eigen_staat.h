@@ -55,7 +55,7 @@ struct EigenVlet : Schade {
 /// Je zeiler: welke van de kleuren uit zeiler.h.
 struct Zeiler {
 	std::string naam;
-	int huid = 0, haar = 0, jas = 0, broek = 0;
+	int huid = 1, haar = 1, jas = 0, broek = 6;           // zo ziet het model eruit
 	bool gekozen = false;                                 // nee: de kleren van het model
 };
 

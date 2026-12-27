@@ -174,6 +174,7 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 	in.lopen.bukken = in.lopen.bukken || nu.lt > 0.35;
 	in.lopen.springen = in.lopen.springen || tik(nu, PAD_A);
 	if (tik(nu, PAD_LB)) in.vastmaken = true;      // een landvast bij een bolder
+	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw of de botenkar
 	if (tik(nu, PAD_X)) in.in_uit = true;
 }
 

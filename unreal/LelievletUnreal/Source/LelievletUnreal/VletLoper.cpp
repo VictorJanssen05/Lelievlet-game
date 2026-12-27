@@ -13,6 +13,7 @@ void AVletPawn::MaakLoper()
 	Schipper->SetUsingAbsoluteRotation(true);
 	Schipper->RegisterComponent();
 	if (KleedHuid(Schipper, Spel->lijf(), TEXT("te_voet"))) TekenHuid(Schipper, Spel->lijf(), true);
+	KleedZeiler(Schipper);
 	Schipper->SetVisibility(false);
 }
 
@@ -43,6 +44,7 @@ void AVletPawn::LeesLopen(vletspel::Invoer& In) const
 	In.lopen.rennen = Houdt(RENNEN) > 0.0;
 	In.lopen.bukken = Houdt(BUKKEN) > 0.0;
 	In.lopen.springen = Drukt(SPRINGEN);
+	In.gebruiken = Drukt(GEBRUIKEN);
 	In.in_uit = Drukt(IN_UIT);
 	In.vastmaken = Drukt(VASTMAKEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);

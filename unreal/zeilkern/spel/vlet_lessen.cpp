@@ -1,4 +1,5 @@
 // VletSpel aan de zeillessen en de parkoersen: open water zoeken, wind terugzetten, scherm en voorwerpen doorgeven.
+#include "eigen.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -51,7 +52,7 @@ void VletSpel::open_instellingen() { b->instel.open(); }
 bool VletSpel::instellen() const { return b->instel.wat != InstelScherm::DICHT; }
 bool VletSpel::vraagt_toets() const { return b->instel.vraagt_toets(); }
 bool VletSpel::lessen_open() const { return b->bezig() || scherm_open(); }
-bool VletSpel::scherm_open() const { return instellen() || b->samen->scherm.wat != SamenScherm::DICHT || b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
+bool VletSpel::scherm_open() const { return instellen() || eigen_open() || b->samen->scherm.wat != SamenScherm::DICHT || b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
 bool VletSpel::in_les() const { return b->bezig(); }
 bool VletSpel::begin_les(const std::string& id, bool voordoen) {
 	b->neem_vlet();
@@ -73,6 +74,8 @@ void VletSpel::pauzeer_les() {
 }
 const std::vector<MeterDing>& VletSpel::scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z) {
 	if (instellen()) return b->instel.beeld(breed, in);
+	if (b->eigen->scherm.wat != VletScherm::DICHT) return b->eigen->scherm.beeld(breed, dt, in);
+	if (b->eigen->zeiler.wat != ZeilerScherm::DICHT) return b->eigen->zeiler.beeld(breed, dt, in);
 	if (b->samen->scherm.wat != SamenScherm::DICHT) return b->samen->scherm.beeld(breed, dt, in);
 	const bool parkoers = b->baan.bezig() || b->baan_scherm.wat != BaanScherm::VAART;
 	return parkoers ? b->baan_scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z) : b->scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z);

@@ -1,10 +1,11 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
 #include "VletDelen.h"
+#include "VletEigen.h"
 #include "geluid.h"
 #include "pad.h"
 #include "toetsen.h"
@@ -58,8 +59,7 @@ public:
 	UTexture2D* MenuPlaatje(const FString& Naam);
 
 	// de zeillessen (VletLessen.cpp)
-	void OpenLessen();
-	void OpenParkoersen();
+	void OpenLessen(); void OpenParkoersen();
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
@@ -73,6 +73,7 @@ public:
 	bool Typt() const { return bGeladen && Spel->typt(); }      // de toetsen zijn voor je naam of een adres
 	void TypLetter(TCHAR Letter);
 	void OpenInstellingen();                                     // VletInstellen.cpp
+	void OpenMijnVlet(); void OpenZeiler();                      // VletEigen.cpp
 	bool TypToets(const FKey& Toets, bool bHerhaling);                            // nee: deze toets doet niets
 
 private:
@@ -114,11 +115,11 @@ private:
 	double PlekKoers() const;
 	void MaakKeuzes();
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
-	void MaakStuurman();
-	void KleedStuurman(const TCHAR* Model);
+	void MaakStuurman(); void KleedStuurman(const TCHAR* Model);
+	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
+	void VerfEigen(bool bOpnieuw); void KleedZeiler(UProceduralMeshComponent* Mens);      // VletEigenVerf.cpp
 	void TekenStuurman(bool bEersteKeer);
-	void MaakLoper();
-	void TekenLoper();
+	void MaakLoper(); void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
 	void LeesZeilen(vletspel::Invoer& In) const;
 	void MaakMotorboten();
@@ -129,8 +130,7 @@ private:
 	double Houdt(vletspel::Actie A) const;
 	bool Drukt(vletspel::Actie A) const;
 	bool MetFotos() const;
-	void LeesInstellingen();
-	void BewaarInstellingen();
+	void LeesInstellingen(); void BewaarInstellingen();
 	void VolgendeCamera();
 	void DrukMenu();
 	void BeginPad();
@@ -145,7 +145,7 @@ private:
 	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();
 	void LegOever();
-	void MaakSluis();
+	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
 	void TekenWol();
 	void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
@@ -154,8 +154,7 @@ private:
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
 	void TekenWater();
-	void MaakEffecten();
-	void TekenEffecten();
+	void MaakEffecten(); void TekenEffecten();
 	void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
@@ -171,15 +170,13 @@ private:
 	void LesFotos(float DeltaSeconds);
 	void WerkLessenBij(float DeltaSeconds);
 	vletspel::SchermInvoer LeesScherm();
-	void MaakSpullen();
-	void TekenSpullen();
+	void MaakSpullen(); void TekenSpullen();
 	void HaalMenuWeg();
 	void ZetMuis(bool bAan);
 	void LetOpController();
 	void OpenMenu();
 	void MaakMeters();
-	void LeesKeuzes();
-	void BewaarKeuzes() const;
+	void LeesKeuzes(); void BewaarKeuzes() const;
 	void ZetKeuze(int32 Nr, int32 Waarde);
 	void ZetBeeld(int32 Nr);
 	void BeginPlek();
@@ -203,6 +200,8 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> VeldPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> OeverPlaatje;
 	UPROPERTY() FVletEffecten Effecten;
+	UPROPERTY() FVletHelling Helling;
+	UPROPERTY() FVletEigen Eigen;                                        // je eigen vlet en je zeiler
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;

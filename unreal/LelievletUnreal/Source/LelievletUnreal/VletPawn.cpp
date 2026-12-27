@@ -70,7 +70,9 @@ void AVletPawn::BeginPlay()
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
-	bWalFoto = bMotorFoto || bAvontuurFoto || bRouteFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	Eigen.bFoto = FParse::Param(FCommandLine::Get(), TEXT("vletfoto"));
+	Helling.bFoto = FParse::Param(FCommandLine::Get(), TEXT("loodsfoto"));
+	bWalFoto = Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bEffectFoto || bNatuurFoto || Eigen.bFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -91,6 +93,7 @@ void AVletPawn::BeginPlay()
 		UE_LOG(LogVlet, Error, TEXT("%s"), *FoutTekst);
 		return;
 	}
+	LeesEigen();
 	Spel->zet_windkracht(2 + BeginWind);
 	BeginPlek();
 
@@ -104,6 +107,7 @@ void AVletPawn::BeginPlay()
 	MaakWater();
 	MaakEffecten();
 	MaakSluis();
+	MaakHelling();
 	MaakGeluid();
 	MaakSpullen();
 	LeesSamen();
@@ -129,6 +133,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	const bool bKnoppen = LesSchermOpen();      // de toets waarmee je een scherm sluit, is niet ook voor de boot
 	WerkLessenBij(DeltaSeconds);
 	WerkSamenBij();
+	BewaarEigen(DeltaSeconds);
 	if (!bGeladen) return;      // op weg naar een andere kaart
 	vletspel::Invoer In;
 	const bool bVaart = !bMenu && !bKnoppen && !LesSchermOpen();
@@ -142,6 +147,8 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else if (bAvontuurFoto) AvontuurFotos(DeltaSeconds);
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
+		else if (Eigen.bFoto) EigenFotos(DeltaSeconds);
+		else if (Helling.bFoto) HellingFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
 		In = WalIn;
@@ -161,6 +168,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
 	TekenSluis();
+	TekenHelling();
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);

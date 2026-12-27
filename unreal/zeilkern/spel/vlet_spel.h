@@ -14,6 +14,7 @@
 #include "beeld.h"
 #include "effect.h"
 #include "hekgolf.h"
+#include "helling_beeld.h"
 #include "knoppen.h"
 #include "rompen.h"
 #include "schroefwater.h"
@@ -42,6 +43,7 @@ struct Invoer {
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
+	bool gebruiken = false;      // te voet: een deur, het touw of de kar
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; sturen met roer en stick
@@ -90,6 +92,8 @@ struct Meters {
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
 	int scouts = 3;              // aan boord, met de stuurman erbij
 	std::string bericht;         // net veranderd, leeg = niets nieuws
+	std::string tip;             // wat er hier te doen is, leeg = niets
+	std::vector<KnopTip> knoppen;      // en met welke toets
 };
 
 /// Windstreek bij graden vanaf het noorden: "westen", "zuidwesten".
@@ -202,6 +206,13 @@ public:
 	const eigen::Profiel& profiel(int* versie = nullptr) const;
 	std::string profiel_tekst() const;          // om te bewaren
 	bool zet_profiel(const std::string& tekst); // nee: de tekst is beschadigd
+	void open_mijn_vlet(bool erin = true);      // vlet_scherm.cpp; erin: ga meteen in die boot zitten, dan zie je hem
+	void open_zeiler();                         // zeiler_scherm.cpp
+	bool eigen_open() const;                    // een van die twee is open
+	bool in_eigen_vlet() const;
+	EigenBeeld eigen_beeld() const;             // naam, nummer en beslag zoals ze nu op je vlet horen, en waar de camera naar kijkt
+
+	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;

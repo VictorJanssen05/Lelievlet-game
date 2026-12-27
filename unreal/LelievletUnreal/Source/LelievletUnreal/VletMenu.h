@@ -26,13 +26,15 @@ private:
 	TSharedRef<SWidget> MaakKeuze(int32 Nr);
 	TSharedRef<SWidget> MaakPijl(int32 Nr, int32 Stap);
 	TSharedRef<SWidget> MaakGroot();
-	TSharedRef<SWidget> MaakKlein(int32 Nr, const TCHAR* Plaatje, const TCHAR* Naam);
+	TSharedRef<SWidget> MaakKlein(int32 Nr, const TCHAR* Plaatje, const TCHAR* Naam, bool bHalf = false);
 	TSharedRef<SWidget> MaakPlaatje(const TCHAR* Naam, float Maat);
 	void Druk();                       // op de gekozen regel
 	void Kies(int32 Nr, int32 Stap);
+	void Verder(int32 Stap);
+	void Opzij(int32 Stap);
 
 	TWeakObjectPtr<AVletPawn> Vlet;
-	int32 Gekozen = 0;                 // eerst de keuzes van boven naar beneden, dan uitvaren, samen zeilen, zeillessen, parkoersen, instellingen en stoppen
+	int32 Gekozen = 0;                 // eerst de keuzes van boven naar beneden, dan uitvaren, samen zeilen, zeillessen, parkoersen, mijn vlet, jouw zeiler, instellingen en stoppen
 	int32 Aantal = 0;                  // keuzes
 	FSlateColorBrush Achtergrond;
 	FSlateRoundedBoxBrush Knop, KnopGekozen, Rood, RoodGekozen;

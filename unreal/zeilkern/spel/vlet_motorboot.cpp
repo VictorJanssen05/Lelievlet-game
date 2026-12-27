@@ -41,6 +41,7 @@ int VletSpel::Binnen::kan_motorboot() const {
 	double ver = INSTAP;
 	for (const Motorplek& m : motorboten) if (te_voet && m.dek && m.dek->aan_boord) return m.dek->bij_wiel() ? static_cast<int>(&m - motorboten.data()) : -1;
 	for (int i = 0; te_voet && i < static_cast<int>(motorboten.size()); i++) {
+		if (motorboten[i].weg) continue;
 		const double d = motorboten[i].tot(loper.x, loper.z);
 		if (d < ver && absf(loper.y - motorboten[i].boot->plek().y) < HOOG) {
 			ver = d;

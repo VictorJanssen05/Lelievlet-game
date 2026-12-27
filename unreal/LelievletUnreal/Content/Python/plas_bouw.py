@@ -14,6 +14,7 @@ import unreal
 from plas.assen import Assen
 from plas import deel
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
+from plas.eigen import eigen
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
@@ -71,8 +72,8 @@ def onderdelen(gebied, s):
     def alles(*voor):
         return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
 
-    lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_")
-    lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
+    lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_")
+    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
 
@@ -118,7 +119,7 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
+    for naam in ("vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin", "naamplaat.bin", "cijfers.bin", "zeil_groot_bb.png", "zeil_groot_sb.png"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     os.makedirs(os.path.join(doel, "harderhaven"), exist_ok=True)
     for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "groeikaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
@@ -162,6 +163,8 @@ def stap(n, s, assen):
         bootkleur()
         romplak(assen)
         spetters()
+    elif n == "eigen":
+        eigen()
     elif n == "bootjes":      # witte zeilen, het grootzeil met het nummer van elk Bootje
         for bestand in os.listdir(os.path.join(BRON, "harderhaven")):
             if bestand.startswith("bootje_zeil_"):
@@ -179,7 +182,7 @@ def stap(n, s, assen):
         elif n.endswith("_touw"):
             lijnen_dikker(m, n)
         bewaar_als(m, naam)
-    elif n.startswith(("les_", "sluis_")):      # boeien en steigers van een les, deuren en lampen van een sluis; de C++-code zet ze neer
+    elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, deuren en lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
         bewaar_als(mesh(n), n)
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)

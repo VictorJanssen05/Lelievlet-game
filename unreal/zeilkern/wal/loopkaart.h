@@ -1,6 +1,7 @@
 // Waar je kunt lopen: hoogte van de grond, steigers, kade en muren. Leest Bron/loopkaart.bin (gereedschap/export/lopen.gd).
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -19,7 +20,12 @@ public:
 	bool lees(const std::string& bin);
 	Grond op(double x, double z) const;
 	/// Staat hier een muur, hek of gebouw?
-	bool muur(double x, double z) const { return (vakje(x, z) & 1) != 0; }
+	bool muur(double x, double z) const {
+		const int k = anders ? anders(x, z) : -1;
+		return k < 0 ? (vakje(x, z) & 1) != 0 : k == 1;
+	}
+	/// Wat er sinds het maken van de kaart verschoven is, zoals een deur: 1 een muur, 0 geen muur, -1 zoals op de kaart.
+	std::function<int(double, double)> anders;
 	/// Hoogte van het land zoals je het ziet, zonder steigers.
 	double land(double x, double z) const;
 	/// Droog genoeg om vanuit de boot op te stappen.

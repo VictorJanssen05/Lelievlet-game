@@ -99,7 +99,13 @@ void AVletPawn::TekenLijnen(TArray<TObjectPtr<UStaticMeshComponent>>& Stukken, c
 
 void AVletPawn::TekenZeil(int32 Nr, bool bEersteKeer)
 {
-	for (int32 Kant = 0; Kant < 2; Kant++) VulDoek(Zeilen[Nr * 2 + Kant], Spel->zeil(Nr), Nr, Kant, Spel->schouw(), bEersteKeer);
+	const vletspel::Zeil& Z = Spel->zeil(Nr);
+	for (int32 Kant = 0; Kant < 2; Kant++)
+	{
+		UProceduralMeshComponent* Doek = Zeilen[Nr * 2 + Kant];
+		if (Doek->GetVisibleFlag() != Z.zichtbaar) Doek->SetVisibility(Z.zichtbaar);      // in de loods is de mast eraf
+		if (Z.zichtbaar || bEersteKeer) VulDoek(Doek, Z, Nr, Kant, Spel->schouw(), bEersteKeer);
+	}
 }
 
 void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer)
