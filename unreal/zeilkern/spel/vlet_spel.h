@@ -88,7 +88,7 @@ struct Meters {
 	double giek = 0.0, fok_z = 0.0;      // rad en m, + = het eind staat aan stuurboord
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
 	ZeilTip zeiltip = ZeilTip::GEEN;
-	bool vlaag = false;          // het waait hier nu harder dan daarnet
+	bool vlaag = false, toeter = false;      // het waait hier nu harder dan daarnet; de toeter van een wedstrijd gaat
 	std::string voorrang;        // wie er moet wijken, of hoe het ging; leeg = geen boot in de buurt
 	bool voorrang_goed = false;  // je hoeft niets te doen, of het ging goed
 	double roer = 0.0;           // -1 bakboord .. 1 stuurboord
@@ -226,6 +226,7 @@ public:
 	void zet_eigen_parkoersen(const std::map<std::string, std::string>& teksten);      // bij het begin, na laad
 	bool lessen_open() const;                   // in een les of parkoers, of in het scherm ervan
 	bool in_les() const;                        // de boot vaart of ligt klaar voor een les of parkoers
+	bool vrij_verder() const;                  // een parkoers is gestopt en de boot vaart gewoon door
 	bool scherm_open() const;                   // er staan knoppen in beeld: toetsen gaan naar scherm(). In een les ligt de boot dan stil
 	/// Een beeld van het scherm verder. kijk_x, kijk_z = waar de camera heen kijkt.
 	const std::vector<MeterDing>& scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);

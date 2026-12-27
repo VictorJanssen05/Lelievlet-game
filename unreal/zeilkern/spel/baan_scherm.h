@@ -23,7 +23,7 @@ public:
 
 private:
 	static constexpr int PER_BLAD = 6;                     // eigen parkoersen onder elkaar
-	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, BOUW, AANPASSEN, WEGGOOIEN, MEER, GROEP = 100, BAAN = 300 };
+	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, BOUW, AANPASSEN, WEGGOOIEN, MEER, VRIJ, GROEP = 100, BAAN = 300 };
 	Knoppen knoppen;
 	Doek doek;
 	int nr = 0, groep = 1, eerste = 0;
@@ -51,6 +51,7 @@ private:
 	void race_balk(double x, double y, double b);
 	void race_stand();
 	void race_tussen();
+	void race_aftellen();
 	void race_uitleg(double x, double y);
 	void race_uitslag(double y, double b);
 };

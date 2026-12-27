@@ -9,6 +9,7 @@
 
 namespace vletspel {
 
+static constexpr double TOETER_S = 1.2;      // zo lang klinkt de toeter bij de start van een wedstrijd
 static constexpr int MAX_STAPPEN = 4;      // op een trage computer gaat het spel langzamer in plaats van te haperen
 
 void VletSpel::Binnen::lees_meters() {
@@ -26,6 +27,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.fokkenschoot = invoer["jib_sheet"];
 	meters.zeiltip = tips.nu();
 	meters.vlaag = tips.vlaag();
+	meters.toeter = baan.bezig() && baan.na_toeter() >= 0.0 && baan.na_toeter() < TOETER_S;
 	meters.zwaard = vlet.board;
 	meters.water_kg = vlet.hydro.water_in_boat_kg;
 	meters.giek = vlet.boom;

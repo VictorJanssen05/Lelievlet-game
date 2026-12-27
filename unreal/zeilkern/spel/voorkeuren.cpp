@@ -26,7 +26,7 @@ const VoorkeurSoort& soort(size_t i) {
 		{S::SCHUIF, "vol_natuur", INSTEL_GELUID, "Wind en water", "", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_motor", INSTEL_GELUID, "Motoren", "De RIB en de andere motorboten.", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_effect", INSTEL_GELUID, "Botsen en lopen", "", 1.0, 0.0, 1.0, 0.1},
-		{S::KEUZE, "hud", INSTEL_BEELD, "Meters in beeld", "Rustig: alleen snelheid en wind.", 1.0, 0.0, 1.0, 1.0, {"Rustig", "Alles"}},
+		{S::KEUZE, "hud", INSTEL_BEELD, "Meters in beeld", "Alles: ook je helling, je schoten en de wind aan boord (geel).", 1.0, 0.0, 1.0, 1.0, {"Rustig", "Alles"}},
 		{S::KEUZE, "hints", INSTEL_BEELD, "Toetsen in beeld", "Kort: alleen als je net bent in- of uitgestapt.", 1.0, 0.0, 2.0, 1.0, {"Uit", "Kort", "Altijd"}},
 		{S::KEUZE, "snelheid", INSTEL_BEELD, "Snelheid in", "", 0.0, 0.0, 1.0, 1.0, {"Knopen", "km per uur"}},
 		{S::AANUIT, "vaarregels", INSTEL_BEELD, "Hulp bij voorrang", "Zegt wie er moet wijken als er een boot aankomt.", 1.0},

@@ -3,8 +3,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <sstream>
 
 #include "../wedstrijd/race_baan.h"
 
@@ -100,6 +98,7 @@ void BaanSpel::maak_klaar(const Vector2& plek) {
 	inp["auto_hike"] = true;
 	inp["bailing"] = inp["stormfok"] = false;
 	phys.zet_rif(0.0);
+	vrij_verder = false;
 	t = 0.0;
 	klaar_t = -1.0;
 	soort = "goed";
@@ -110,17 +109,28 @@ void BaanSpel::maak_klaar(const Vector2& plek) {
 }
 
 void BaanSpel::stop() {
+	ruim_op();
+	env.wind_base_from = env.wind_from = wind_was;
+	gestopt();
+}
+
+/// De wind blijft uit dezelfde hoek komen, anders ligt de boot ineens stil.
+void BaanSpel::laat_gaan() {
+	ruim_op();
+	vrij_verder = true;
+	losgelaten();
+}
+
+void BaanSpel::ruim_op() {
 	race.reset();
 	eigen.reset();
 	proef = false;
 	samen.reset();
 	loop.reset();
 	phys.obstacles = Variant::lijst({});
-	env.wind_base_from = env.wind_from = wind_was;
 	env.gust_enabled = true;
 	spullen.clear();
 	spullen_versie++;
-	gestopt();
 }
 
 void BaanSpel::voor(double dt) {
@@ -223,6 +233,11 @@ double BaanSpel::toon_klok() const {
 	return race ? race->race.tot_start() : samen->fase == Samen::WACHT ? 0.0 : samen->start_t - env.sim_time;
 }
 
+double BaanSpel::na_toeter() const {
+	if (race) return race->race.gestart() ? race->race.tijd() : -race->race.tot_start();
+	return samen && samen->fase == Samen::VAREN ? env.sim_time - samen->start_t : 1e9;
+}
+
 std::vector<BaanSpel::Regel> BaanSpel::stand() const {
 	if (samen) return samen->stand;
 	std::vector<Regel> uit;
@@ -253,39 +268,5 @@ double BaanSpel::klok() const {
 }
 
 int BaanSpel::sterren() const { return !race ? loop->sterren() : loop->stand != BaanLoop::BINNEN ? 0 : std::max(1, 4 - race->plaats(*loop)); }
-
-BaanSpel::Score BaanSpel::score(const std::string& id) const {
-	const auto i = scores.find(id);
-	return i == scores.end() ? Score() : i->second;
-}
-
-bool BaanSpel::bewaar() {
-	if (voordoen || proef || loop->stand != BaanLoop::BINNEN) return false;
-	Score& s = scores[baan().id];
-	const bool sneller = s.tijd <= 0.0 || klok() < s.tijd;
-	s.sterren = std::max(s.sterren, sterren());
-	if (sneller) s.tijd = klok();
-	return sneller;
-}
-
-std::string BaanSpel::voortgang() const {
-	std::string uit;
-	char t_[24];
-	for (const auto& [id, s] : scores) {
-		std::snprintf(t_, sizeof t_, "=%d/%.1f", s.sterren, s.tijd);
-		uit += (uit.empty() ? "" : " ") + id + t_;
-	}
-	return uit;
-}
-
-void BaanSpel::lees_voortgang(const std::string& regel) {
-	scores.clear();
-	std::istringstream in(regel);
-	for (std::string stuk; in >> stuk;) {
-		const size_t i = stuk.find('=');
-		Score s;
-		if (i != std::string::npos && std::sscanf(stuk.c_str() + i + 1, "%d/%lf", &s.sterren, &s.tijd) == 2) scores[stuk.substr(0, i)] = {std::clamp(s.sterren, 0, 3), s.tijd};
-	}
-}
 
 }  // namespace vletspel

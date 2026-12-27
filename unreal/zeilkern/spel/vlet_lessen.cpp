@@ -28,6 +28,11 @@ void VletSpel::Binnen::koppel_les() {
 		return false;
 	};
 	les.verplaatst = baan.verplaatst = [this] { op_nieuwe_plek(); };
+	baan.losgelaten = [this] {
+		zet_wind();
+		vormen_bij = Vector2(1e9, 1e9);
+		lees_meters();
+	};
 	les.gestopt = baan.gestopt = [this] {
 		zet_wind();
 		begin();
@@ -77,6 +82,7 @@ bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) {
 	b->scherm.wat = LesScherm::VAART;
 	return b->baan_scherm.begin(id, voordoen);
 }
+bool VletSpel::vrij_verder() const { return b->baan.vrij_verder && !b->bezig(); }
 void VletSpel::laat_voordoen() { b->baan.voordoen = true; }
 
 void VletSpel::pauzeer_les() {
