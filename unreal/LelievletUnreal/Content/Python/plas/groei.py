@@ -4,15 +4,12 @@ import re
 
 import unreal
 
-from .basis import MAP, MP, PROJECT, eal, mel, probeer, zeg
-from .beschoeiing import beschoeiing
-from .haventerrein import sprieten
+from .basis import MAP, MP, PROJECT, eal, mel, zeg
 from .inlezen import KLAAR, bewaar_als, mesh, nanite, plaatje
 from .kaartgrond import TINT, kaart
 from .kaartgrond import plaat as kaartplaat
 from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
 from .ondergrond import RUIS, instellen, plek
-from .waterkant import waterkant
 
 STRUIKEN = ("hazelaar", "vlier")      # dezelfde modellen als in het bos (neerzetten.py)
 # hoogte van een gewone plant (m) en hoe ver de top meegaat met de wind (m); de rest is een kruid
@@ -29,26 +26,23 @@ def soorten():
         return re.findall(r'"(\w+)"', re.search(r"GROEI_NAAM\[GROEI_SOORTEN\] = \{(.*?)\};", f.read(), re.S).group(1))
 
 
-def planten(assen):
-    for naam in soorten():
-        if naam in STRUIKEN:
-            bewaar_als(KLAAR["boom_" + naam], "groei_" + naam)
-            continue
-        m = mesh("groei_" + naam)
-        eigen = naam in MATEN      # kleuren uit het palet, geen foto met doorzichtige randen
-        if naam == "weide":      # heeft geen eigen kleuren: helemaal die van de grond
-            plaat = None
-        elif eigen:
-            plaat = [a for a in (eal.load_asset(p) for p in eal.list_assets(MAP + "/groei_" + naam, recursive=True)) if isinstance(a, unreal.Texture2D)][0]
-        else:
-            plaat = plaatje("groei_" + naam)
-        m.set_material(0, _materiaal("M_groei_" + naam, plaat, not eigen, *MATEN.get(naam, KRUID), assen))
-        nanite(m, True, True)
-        bewaar_als(m, "groei_" + naam)
-    waterkant(assen)      # gebruikt de materialen van hierboven
-    beschoeiing(assen)
-    probeer("gras op het haventerrein", sprieten, assen)
-    zeg("planten staan klaar")
+def planten(naam, assen):
+    """Een plant: model en materiaal. Elke plant is een eigen onderdeel (plant_riet, plant_gras, ...), want samen vragen ze te veel geheugen."""
+    if naam in STRUIKEN:
+        bewaar_als(KLAAR["boom_" + naam], "groei_" + naam)
+        return
+    m = mesh("groei_" + naam)
+    eigen = naam in MATEN      # kleuren uit het palet, geen foto met doorzichtige randen
+    if naam == "weide":      # heeft geen eigen kleuren: helemaal die van de grond
+        plaat = None
+    elif eigen:
+        plaat = [a for a in (eal.load_asset(p) for p in eal.list_assets(MAP + "/groei_" + naam, recursive=True)) if isinstance(a, unreal.Texture2D)][0]
+    else:
+        plaat = plaatje("groei_" + naam)
+    m.set_material(0, _materiaal("M_groei_" + naam, plaat, not eigen, *MATEN.get(naam, KRUID), assen))
+    nanite(m, True, True)
+    bewaar_als(m, "groei_" + naam)
+    zeg("plant staat klaar: " + naam)
 
 
 VLAAG = "float vlaag = 0.5 + 0.5 * sin(T * 1.1 - dot(p, wind) * 0.35 + sin(p.x * 0.21) * 1.7);\n"

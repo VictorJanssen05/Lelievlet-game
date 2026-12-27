@@ -82,5 +82,25 @@ int test_harderhaven(const std::string& spel) {
 	wissel.in_uit = true;
 	tik(wissel);
 	meld(s.te_voet() && !s.meters().zwemt && s.loper().y > 0.2, "op de steiger stappen (hoogte)", s.loper().y, 0.0);
+
+	// dezelfde route als -walfoto in Unreal: van de Whaly over het klinkerpad naar het gras bij het gebouw
+	tik(wissel);
+	s.neem_motorboot(2);
+	tik({}, 60);
+	tik(wissel);
+	double rest = 0.0;
+	for (const Punt& naar : {Punt{-362.8, 0.0, -431.2}, Punt{-370.3, 0.0, -428.0}, Punt{-384.0, 0.0, -420.0}, Punt{-383.5, 0.0, -437.0}}) {
+		double over = 1e9;
+		for (int i = 0; i < 60 * 20 && over > 0.3; i++) {
+			const Punt hier = s.loper();
+			over = std::hypot(naar.x - hier.x, naar.z - hier.z);
+			Invoer stap;
+			stap.lopen.vooruit = 1.0;
+			stap.lopen.kijk = std::atan2(naar.z - hier.z, hier.x - naar.x);
+			tik(stap);
+		}
+		rest = std::fmax(rest, over);
+	}
+	meld(rest < 0.35 && s.loper().y > 0.8, "van de steiger naar het gras van de zeilschool (m ernaast, hoogte)", rest, s.loper().y);
 	return mis;
 }

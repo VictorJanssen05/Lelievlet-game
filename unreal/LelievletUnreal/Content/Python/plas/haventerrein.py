@@ -68,30 +68,43 @@ def haventerrein(n, s, assen):
         with open(os.path.join(BRON, n + ".json"), encoding="utf-8") as f:
             los = json.load(f)
         for soort in ("picknick", "bank"):
-            probeer("haventerrein " + soort, _los, soort, los[soort], assen)
+            probeer("haventerrein " + soort, _los, soort, los[soort], assen, "Haventerrein")
         probeer("struiken van het haventerrein", _soorten, los["struiken"], "Haventerrein ", s, assen)
     probeer("nanite " + n, nanite, m)
     zet_model(m, n)
 
 
-def _los(soort, rij, assen):
+def zeilschool(n, s, assen):
+    """Harderhaven: hagen, tonnen, boten op de kant en banken bij de zeilschool (gereedschap/zeilschool)."""
+    m = mesh(n)
+    bekleed(m, "zeilschool", assen)
+    with open(os.path.join(BRON, n + ".json"), encoding="utf-8") as f:
+        los = json.load(f)
+    for soort in ("picknick", "bank"):
+        probeer("zeilschool " + soort, _los, soort, los[soort], assen, "Zeilschool")
+    probeer("hagen van de zeilschool", _soorten, los["haag"], "Zeilschool ", s, assen)
+    probeer("nanite " + n, nanite, m)
+    zet_model(m, n)
+
+
+def _los(soort, rij, assen, terrein):
     """De bank en de picknicktafel van Poly Haven (gereedschap/meubels), in een eigen map: bouwt iemand alleen de straat opnieuw, dan gaat die map weg."""
-    map_ = MAP + "/haventerrein_" + soort
+    map_ = MAP + "/%s_%s" % (terrein.lower(), soort)
     if eal.does_directory_exist(map_):
         eal.delete_directory(map_)
     m = next(a for a in importeer("straat_%s.glb" % soort, map_) if isinstance(a, unreal.StaticMesh))
     nanite(m)
-    groep("Haventerrein " + soort, m).add_instances([unreal.Transform(assen.punt(q[:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-q[3])) for q in rij], False, True)
+    groep(terrein + " " + soort, m).add_instances([unreal.Transform(assen.punt(q[:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-q[3])) for q in rij], False, True)
 
 
 def sprieten(assen):
-    """Gemaaid gras op het terrein. Hoort bij het onderdeel "planten" (groei.py roept dit aan), want het model en het materiaal komen daarvandaan."""
+    """Gemaaid gras op het terrein. Het eigen onderdeel "terreingras", na plant_weide: het model en het materiaal komen daarvandaan."""
     with open(os.path.join(BRON, "haventerrein.json"), encoding="utf-8") as f:
         rijen = json.load(f)["gras"]
     model = bewaar_als(eal.load_asset(MAP + "/vlet/groei_weide"), "haventerrein_gras")
     model.set_material(0, _vast_materiaal("weide", bij="haventerrein", kaart=0.0))
     nanite(model, True, True)
-    comp = groep("Waterkant haventerrein", model, unreal.HierarchicalInstancedStaticMeshComponent)
+    comp = groep("Terreingras", model, unreal.HierarchicalInstancedStaticMeshComponent)
     comp.set_editor_property("world_position_offset_disable_distance", 2500)
     comp.set_cull_distances(6000, 8000)      # cm: verder weg zie je alleen de kleur van de grond
     probeer("schaduw gras haventerrein", schaduw_vast, comp)

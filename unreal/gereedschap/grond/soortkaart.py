@@ -2,7 +2,7 @@
 
 Beide gebieden komen in dezelfde vorm: Gebied. Gebruikt door kaartgrond.py (kleuren en materiaal) en groen_buiten.py (gras en struiken).
 """
-import glob, io, json, os, struct, zlib
+import glob, io, json, os, struct, sys, zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -10,6 +10,9 @@ from scipy import ndimage as nd
 import oeverlijn
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(HIER, '..', 'zeilschool'))
+import schoolgrond      # noqa: E402
+import wal_harderhaven      # noqa: E402
 DATA = os.path.join(HIER, '..', '..', '..', 'data')
 BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
 SOORT = ['gras', 'bosgrond', 'planten', 'asfalt', 'klinkers', 'stoep', 'fietspad', 'pad', 'zand', 'erf', 'parkeren', 'ballast', 'sportveld', 'sloot', 'plein', 'vloer']
@@ -115,11 +118,16 @@ def harderhaven():
     g = Gebied()
     d = lees_bak(os.path.join(DATA, 'harderhaven', 'beeld.bin'))[0]
     g.x0 = g.z0 = -1200
-    g.soort, g.kleur = beeld(d['soort']), beeld(d['kleur'])[..., :3]
+    g.soort, g.kleur = schoolgrond.verbeter(beeld(d['soort']), NR, g.x0, g.z0), beeld(d['kleur'])[..., :3]
     g.hoogte = lees_bak(os.path.join(DATA, 'harderhaven', 'hoogte.bin'))[0]['fijn'].reshape(1201, 1201)
     nat = g.soort[::2, ::2] == NR['sloot']
     nr, n = nd.label(nat)
     groot = np.flatnonzero(np.bincount(nr.ravel()) > 20000)      # het meer en de havens, geen sloten
     nat = np.isin(nr, groot[groot > 0])
+    nat2 = nat.repeat(2, 0).repeat(2, 1)
+    strook = wal_harderhaven.voor_de_wal(nat2, g.x0, g.z0) | wal_harderhaven.ondiep(nat2, g)      # in het spel staat hier water
+    g.soort = np.where(strook, NR['sloot'], g.soort).astype(np.uint8)
+    nat |= strook.reshape(nat.shape[0], 2, -1, 2).mean((1, 3)) >= 0.5
     g.water = np.where(nat, -nd.distance_transform_edt(nat), nd.distance_transform_edt(~nat) - 0.5).astype(np.float32)
+    wal_harderhaven.tuinen(g, NR)
     return g

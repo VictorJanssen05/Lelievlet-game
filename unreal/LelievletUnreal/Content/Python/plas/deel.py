@@ -15,24 +15,25 @@ ANDERS = {
     41: ("|straat",),
     42: ("harderhaven|harderhaven/haven", "harderhaven|harderhaven/ponton_groot", "harderhaven|harderhaven/ponton_banden", "harderhaven|harderhaven/ponton_klein"),
     43: (),      # alleen gegevens voor de losse versie
-    44: ("|bomen", "|ondergrond", "|planten", "|stad_n?", "|stad_zo", "|stad_zw_0", "|straat", "|licht", "|jachtboten", "|haven_?", "|route_6", "|route_12",
+    44: ("|bomen", "|ondergrond", "|plant_*", "|waterkant", "|beschoeiing", "|terreingras", "|stad_n?", "|stad_zo", "|stad_zw_0", "|straat", "|licht", "|jachtboten", "|haven_?", "|route_6", "|route_12",
          "|avontuur_*", "|thor_*", "|baldur_*", "|rib_*", "|steigers", "|les_dek", "|les_paal", "harderhaven|licht", "harderhaven|bomen",
          "harderhaven|harderhaven/jachtboten", "harderhaven|harderhaven/grond", "harderhaven|harderhaven/whaly_*", "harderhaven|harderhaven/animal_*",
          "harderhaven|harderhaven/steigers", "harderhaven|harderhaven/haven", "harderhaven|harderhaven/stad_nw", "harderhaven|harderhaven/stad_z?"),
     45: ("|bomen", "|straat", "|sluis_lamp_*", "|zeildoek", "|vlet_*", "|schouw_*", "|avontuur_romp", "|haven_1", "|haven_vlet_blauw", "harderhaven|bootjes",
          "harderhaven|harderhaven/bootje_*", "harderhaven|haven_vlet_blauw", "harderhaven|harderhaven/haven", "harderhaven|harderhaven/ponton_*"),
     46: ("|ondergrond", "|route_sluis", "|haven_?", "|geluid", "|eigen", "|loods_*", "|vlet_leuver", "|vlet_gaffel", "|schouw_gaffel", "|zeildoek", "|haven_boten", "|jachtboten", "harderhaven|bootjes"),
-    47: ("|kaartgrond", "|struiken_route", "|route_rand", "|route_[!s]*", "|planten", "harderhaven|harderhaven/grond", "harderhaven|bomen",
+    47: ("|kaartgrond", "|struiken_route", "|route_rand", "|route_[!s]*", "|plant_*", "|waterkant", "|beschoeiing", "|terreingras", "harderhaven|harderhaven/grond", "harderhaven|bomen",
          "|gevels", "|stad_*", "harderhaven|harderhaven/stad_*", "|bos_route", "|loods_werk_*", "|geluid",
          "|ondergrond", "|route_sluis", "|route_kade_?", "|sluis_*", "|bomen", "|zeildoek", "|straat", "|sier", "|route_bruggen", "|wieken", "harderhaven|harderhaven/grond_ver"),
-    48: ("|water", "|eigen", "|straat", "|bomen", "|ondergrond", "|struiken_route", "|bos_route", "|planten", "harderhaven|bomen", "|gevels", "|stad_*", "|licht", "harderhaven|licht",
+    48: ("|water", "|eigen", "|straat", "|bomen", "|ondergrond", "|struiken_route", "|bos_route", "|plant_*", "|waterkant", "|beschoeiing", "|terreingras", "harderhaven|bomen", "|gevels", "|stad_*", "|licht", "harderhaven|licht",
          "|rib_*", "|baldur_*", "|thor_*", "|avontuur_*", "|schouw_romp", "|haven_boten", "|jachtboten",
          "harderhaven|harderhaven/whaly_*", "harderhaven|harderhaven/animal_*", "harderhaven|harderhaven/jachtboten"),
-    49: ("|route_kade_?", "|sluis_kolk_?", "|route_[!sb]*", "|sier", "|straat", "harderhaven|straat", "|planten", "|struiken_route", "harderhaven|bomen", "|haventerrein", "|haven_0", "|haven_1", "|haven_loods*", "|loods_*"),
-    50: ("|planten", "|bomen", "|jachtboten", "harderhaven|harderhaven/jachtboten"),
+    49: ("|route_kade_?", "|sluis_kolk_?", "|route_[!sb]*", "|sier", "|straat", "harderhaven|straat", "|plant_*", "|waterkant", "|beschoeiing", "|terreingras", "|struiken_route", "harderhaven|bomen", "|haventerrein", "|haven_0", "|haven_1", "|haven_loods*", "|loods_*"),
+    50: ("|water", "|haven_2", "|plant_*", "|waterkant", "|beschoeiing", "|terreingras", "|bomen", "|jachtboten", "harderhaven|harderhaven/jachtboten", "|kaartgrond",
+         "harderhaven|harderhaven/grond", "harderhaven|harderhaven/haven", "harderhaven|harderhaven/zeilschool", "harderhaven|bomen", "harderhaven|harderhaven/waterkant", "harderhaven|harderhaven/beschoeiing", "harderhaven|harderhaven/stad_*", "harderhaven|straat", "|struiken_route"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
-HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",), "wieken": ("Wieken ",), "planten": ("Waterkant ", "Beschoeiing "), "haventerrein": ("haventerrein", "Haventerrein "),
+HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",), "wieken": ("Wieken ",), "waterkant": ("Waterkant ",), "beschoeiing": ("Beschoeiing ",), "harderhaven/waterkant": ("Oever ",), "harderhaven/beschoeiing": ("Beschoeiing ",), "terreingras": ("Terreingras",), "haventerrein": ("haventerrein", "Haventerrein "), "harderhaven/zeilschool": ("harderhaven/zeilschool", "Zeilschool "),
         "haven_boten": ("haven_boten", "haven_boten_0", "haven_boten_1"),
         "harderhaven/haven": ("harderhaven/haven", "harderhaven/haven_0", "harderhaven/haven_1")}      # was in twee stukken, met de pontons erin
 

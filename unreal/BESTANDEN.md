@@ -45,6 +45,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `plas/schroef.py`
 - `plas/haven.py`
 - `plas/groei.py`
+- `plas/gegevens.py`: wat het spel zelf leest, voor de losse versie
 - `plas/waterkant.py`
 - `plas/beschoeiing.py`
 - `plas/kaartgrond.py`
@@ -224,6 +225,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `oeverrand.py`: de lijnen waar een houten rand hoort; gebruikt door `beschoeiing.py` en `waterkant.py`
 - `oever_ver.py`: `Bron/oever_ver.json` en `Bron/harderhaven/oever_ver.json`; na `export.gd`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
+- `waterkant_harderhaven.py`: hoog gras, riet en bloemen op de oevers daar; draai het na `groen_buiten.py` en daarna `oever_ver.py`
+- `wal_harderhaven.py`: muren van Harderhaven en het water ervoor. Na een wijziging `kaartgrond.py`, `groen_buiten.py`, `oever_ver.py`, `beschoeiing.py` en `harderhaven_ver.py` draaien
 - `ligplaatsen.py`: waar woonboten liggen (BAG) en hoe groot ze zijn (AHN); hoort bij `woonboten.py`
 - `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevels.py`, voor `achterland.py`
@@ -283,6 +286,16 @@ De kade en de spullen op het terrein van Maasgroep 18 en Stella Maris, naar de l
 - `terreinplek.py`: maten en assen van het terrein; `terreinkade.py`: kade en hekken; `terreinboten.py`: boten, kajaks en trailers; `terreinspullen.py`: de rest
 - `terreingras.py`: waar de graspollen staan; verander je `VELD` in `Python/plas/haventerrein.py`, verander dan ook `veld` hier
 - `Python/plas/haventerrein.py`: tegels, gras en het neerzetten in Unreal
+
+## De zeilschool in Harderhaven: `gereedschap/zeilschool/`
+
+Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's van PDOK van 2023 en 2026. Draai `maak_zeilschool.py` opnieuw na `export.gd` voor Harderhaven, en daarna `grond/groen_buiten.py`. Muren komen er alleen bij: verzet je iets, zet dan eerst `harderhaven/loopkaart.bin` terug.
+
+- `maak_zeilschool.py`: `Bron/harderhaven/zeilschool.glb` en `zeilschool.json` (tafels, banken, hagen), haalt oude hagen, tafels en losse eenden uit `haven.glb`, zet muren in `loopkaart.bin` en gazon in `groeikaart.bin`
+- `schoolgrond.py`: waar gras en klinkers liggen; `grond/soortkaart.py` gebruikt dit. Na een wijziging ook `grond/kaartgrond.py` en `grond/groen_buiten.py` draaien
+- `schoolplek.py`: neerzetten op de hoogte van de grond, met de vormen uit `gereedschap/haventerrein/`
+- `schoolspullen.py`: boten, hek, afdak, reddingsboeien
+- `schooltonnen.py`: de rijen tonnen van Rijkswaterstaat
 
 ## Overig
 
