@@ -103,7 +103,7 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 
 	// de afgemeerde vletten: rustig deinen, en rollen als er een boot langs vaart
 	const auto rol = [&] { double r = 0.0; for (const Houding& h : s.liggers()) r = std::fmax(r, std::fabs(h.z.y)); return r; };
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	double stil = 0.0, langs = 0.0, hoog = 0.0, laag = 9.0;
 	for (int i = 0; i < 300; i++) {
 		tik(niets);

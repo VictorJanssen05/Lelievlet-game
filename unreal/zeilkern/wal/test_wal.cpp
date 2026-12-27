@@ -64,7 +64,7 @@ int test_wal(VletSpel& s, const std::string& spel) {
 	tik(wissel);
 	meld(!s.te_voet() && !s.meters().kan_uit, "midden op de plas kun je niet uitstappen", 0.0, 0.0);
 	s.zet_windkracht(3.0);
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	tik(strijk);
 	for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);
 	tik(vast);
@@ -121,7 +121,7 @@ int test_wal(VletSpel& s, const std::string& spel) {
 		nat_geweest = nat_geweest || s.meters().zwemt;
 	}
 	meld(rest_ver < 0.3 && nat_geweest && !s.meters().zwemt, "van de boot naar het terrein (m ernaast, hoogte)", rest_ver, s.loper().y);
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	tik(strijk);
 	for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);
 	tik(vast);
