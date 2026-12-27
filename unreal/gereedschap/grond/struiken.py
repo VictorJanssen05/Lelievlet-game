@@ -28,6 +28,8 @@ KROON = ((5, 17.5, 8.4, 0.42), (5, 17.5, 8.4, 0.46), (3, 15.7, 4.0, 0.34))
 LAAG, OM_DE = 2.8, 3.4         # m; en zoveel m uit elkaar
 # Het eiland voor de Maasgroep was net gesnoeid toen de hoogtes werden gemeten. Hoogte dus van de foto van Victor: overal struik, met een bult in het midden.
 EILAND = (-506.0, -472.0, -52.0, -11.0)      # x van, x tot, z van, z tot
+# De landtong met gras links daarvan: gras tot aan de beschoeiing, met af en toe een klein bosje op de rand
+TONG = (-486.0, -452.0, -61.0, -43.0)
 # soort: (nummer in scene.json, hoogte van het model in m, vanaf welke echte hoogte, tot welke, hoe vaak)
 SOORTEN = ((3, 15.7, 4.0, 9.0, 1.0), (5, 17.5, 3.0, 8.0, 1.6), (6, 4.2, 0.8, 4.5, 1.0), (7, 5.1, 0.8, 5.0, 0.6))
 
@@ -47,6 +49,29 @@ def eiland(p):
     x0, x1, z0, z1 = EILAND
     op = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1) & ~((p[:, 0] > -479.0) & (p[:, 1] < -45.0))
     return op * (5.0 + 6.0 * np.exp(-((p[:, 1] + 35.0) / 5.0) ** 2))
+
+
+def lage_rand(toeval, H, vrij):
+    """Lage wilgentakken die rond het eiland tot in het water hangen, en de kleine bosjes op de rand van de landtong."""
+    x, z = np.meshgrid(np.arange(-512, -448, 0.5), np.arange(-66, -6, 0.5))
+    p = np.column_stack([x.ravel(), z.ravel()]) + toeval.uniform(-0.25, 0.25, (x.size, 2))
+    s = H.sdf(p)
+    x0, x1, z0, z1 = TONG
+    tong = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1) & (eiland(p) == 0)
+    rijen, bezet = [], []
+    for i in toeval.permutation(np.flatnonzero((s > 0.25) & (s < 1.5) & ((eiland(p) > 0) | tong) & vrij(p))):
+        ruim = 4.6 if tong[i] else toeval.uniform(1.1, 2.6)
+        if bezet and np.hypot(*(np.array(bezet) - p[i]).T).min() < ruim:
+            continue
+        bezet.append(p[i])
+        for k in range(3 if tong[i] else 1):      # een bosje is een paar struikjes bij elkaar
+            q = p[i] + (toeval.uniform(-0.9, 0.9, 2) if k else 0)
+            if H.sdf(q[None])[0] < 0.2:
+                continue
+            h = toeval.uniform(0.9, 1.9) if tong[i] else toeval.uniform(1.4, 2.8)
+            f = h / (17.5 * 0.54)
+            rijen.append([5] + [round(float(w), 2) for w in (q[0], 0.1 - 17.5 * f * 0.46, q[1], f, f * toeval.uniform(0.85, 1.15), toeval.uniform(0, 360))])
+    return rijen
 
 
 def kronen(toeval, p, s, h, y, nauw):
@@ -98,7 +123,9 @@ def main():
         return np.maximum(hoog[q[:, 1], q[:, 0]], eiland(p))
 
     rijen = kronen_plas(np.random.default_rng(11), H, bos, echt, lambda p: steiger.query(p)[0] > STEIGER + 1.5)
-    print(len(rijen), 'wilgen en elzen tot in het water')
+    laag = lage_rand(np.random.default_rng(12), H, lambda p: steiger.query(p)[0] > STEIGER)
+    print(len(rijen), 'wilgen en elzen tot in het water,', len(laag), 'lage rond het eiland en op de landtong')
+    rijen += laag
     for p, (van, tot) in zip(plekken(toeval), ((0.35, VOOR), (VOOR, 6.0), (6.0, VER))):
         s = H.sdf(p)
         p = p[(s > van) & (s < tot)]

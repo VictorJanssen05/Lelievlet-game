@@ -19,7 +19,7 @@ int test_vrij(VletSpel& s) {
 	};
 	constexpr double DT = 1.0 / 60.0;
 	s.zet_windkracht(4.0);
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	s.verder(DT, {});
 	meld(s.anderen().empty(), "de tests varen op een lege plas", 0.0, 0.0);
 	s.laat_rondvaren(true);
@@ -52,8 +52,8 @@ int test_vrij(VletSpel& s) {
 	}
 	const double minst = *std::min_element(weg.begin(), weg.end()) / 300.0;
 	meld(minst > 1.0 && sprong < 0.1, "ze varen door (m/s van de traagste, grootste stap in m)", minst, sprong);
-	meld(samen > 4.0, "ze raken elkaar niet (m)", samen, 0.0);
-	meld(bij_jou > 2.0, "ze wijken voor jou (m)", bij_jou, 0.0);
+	meld(samen > 6.0, "ze raken elkaar niet (m)", samen, 0.0);
+	meld(bij_jou > 5.0, "ze wijken voor jou (m)", bij_jou, 0.0);
 	meld(hulp > 60, "hulp bij voorrang (s in beeld)", hulp / 60.0, 0.0);
 
 	zet_voorkeur(ANDERE_BOTEN, 1.0);
@@ -63,6 +63,6 @@ int test_vrij(VletSpel& s) {
 	s.laat_rondvaren(false);
 	s.verder(DT, {});
 	meld(s.anderen().empty() && s.meters().voorrang.empty(), "en weg is weg", 0.0, 0.0);
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	return mis;
 }

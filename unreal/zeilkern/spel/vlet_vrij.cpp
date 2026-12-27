@@ -2,6 +2,7 @@
 #include "vrij.h"
 
 #include "../boten/vuile_wind.h"
+#include "../wedstrijd/uitwijken.h"
 #include "samen.h"
 #include "voorkeuren.h"
 
@@ -57,6 +58,7 @@ void VletSpel::Binnen::Vrij::erbij() {
 	a.schipper.boot.rekenstap = STAP;
 	a.schipper.boot.leg(hier.x, hier.y, std::atan2(getal(langs.x), -getal(langs.y)));
 	a.schipper.boot.u = 1.0;
+	a.schipper.kijkt_uit = 2.5 * KIJK;
 	a.schipper.route(route);
 	a.vorig = a.nieuw = stand_van(a.schipper);
 	boten.push_back(std::move(a));
@@ -120,7 +122,12 @@ void VletSpel::Binnen::Vrij::kijk() {
 	std::vector<Vaartuig> alle = anderen;
 	alle.push_back(ik);
 	const Vector2 wind = b.env.wind_vec();
-	for (size_t i = 0; i < boten.size(); i++) boten[i].schipper.wijk_koers = uitwijken(alle, i, wind);
+	std::vector<double> sturen;
+	for (const Boot& a : boten) sturen.push_back(a.schipper.stuurt);
+	for (size_t i = 0; i < boten.size(); i++) {
+		boten::Schipper& s = boten[i].schipper;
+		s.wijk_koers = ruim_uitwijken(alle, i, {s.gewenst, s.wijk_koers, b.env.wind_from, sturen, &b.plas});
+	}
 	if (!telt || !wil_aan(VAARREGELS)) {
 		scheids.raad.clear();
 		return scheids.vergeet();

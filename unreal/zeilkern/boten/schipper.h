@@ -20,11 +20,14 @@ public:
 	double rond = 18.0;                        // m, zo dichtbij is een punt gehaald
 	double baan = 45.0;                        // m, zo ver mag hij opzij bij het kruisen
 	double wijk_koers = NAN;                   // rad kompas, om voor een ander uit te wijken; NAN = niet nodig
+	double stuurt = NAN;                       // rad kompas, waar hij nu heen stuurt
+	double kijkt_uit = 0.0;                    // s dat hij wacht met overstag gaan, om te kijken of er ruimte is (uitwijken zet dan wijk_koers)
+	double gewenst = 0.0;                      // rad kompas, waar hij anders heen zou sturen
 
 private:
 	double boeg = 1.0;                         // 1 = de wind over stuurboord, -1 = over bakboord
 	bool haalt_vaart = false, wendt = false, nieuw = false;
-	double wend_t = 0.0, aanloop = 0.0;
+	double wend_t = 0.0, aanloop = 0.0, wil_t = 0.0;
 	Vector2 vorig;
 	double doelkoers(const EnvState& env, const LakeData* plas, double dt);
 	void trim(const EnvState& env, double doel);

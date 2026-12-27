@@ -30,7 +30,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `init_unreal.py`: draait als het project opent
 - `plas_bouw.py`: volgorde en `VERSIE`
-- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/kaartgrond.py`, `plas/gevel.py`, `plas/sier.py`, `plas/neerzetten.py`
+- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/motorverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/waterkant.py`, `plas/kaartgrond.py`, `plas/gevel.py`, `plas/sier.py`, `plas/neerzetten.py`
 - `plas/eigen.py`: verf voor de naam op de boeg en voor je zeiler, onderdeel `eigen`
 - `plas/schade.py`: verf voor krassen, vuil en de gasbrander, ook onderdeel `eigen`
 - `plas/keur.py`: noemt na het bouwen de modellen met schaduw zonder Nanite
@@ -90,7 +90,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`
 - `ontwerp.h`, `ontwerp.cpp`: een parkoers dat de speler zelf maakt, in hetzelfde formaat als `data/courses/*.json`
 - `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat; `spel/test.sh` legt de tijden naast Godot
-- `voorrang.h`, `voorrang.cpp`, `race_baan.h`, `race_baan.cpp`, `race.h`, `race.cpp`, `race_route.cpp`: wedstrijden
+- `voorrang.h`, `voorrang.cpp`, `uitwijken.h`, `uitwijken.cpp` (proef: `spel/test_uitwijken.cpp`), `race_baan.h`, `race_baan.cpp`, `race.h`, `race.cpp`, `race_route.cpp`: wedstrijden
 - `test_race.cpp`: laat computerboten een wedstrijd uitvaren
 
 ## Vaarroute naar de Coolhaven: `zeilkern/route/`
@@ -192,6 +192,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `sluis.py`: haalt de grond uit de kolk van de twee sluizen en onder de beschoeiing vandaan, zet bomen achter de kade, en haalt het effen sluishuis en de oude kades weg; draaien na `maak_ondergrond.py`, na de export van de route of de stad, en na `sluis/maak_sluis.py`
 - `masker.py`: `Bron/ondergrond_masker.png` en `Bron/ondergrond_tint.png`
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
+- `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`; `terras.py`: parasols en picknicktafels in `Bron/terras.json` in plaats van planken in `sier.bin` (na `export.gd`)
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet

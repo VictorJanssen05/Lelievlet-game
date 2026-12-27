@@ -54,6 +54,7 @@ double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt)
 		boeg = rel >= 0.0 ? 1.0 : -1.0;
 		if (oever_voor(plas, p, doel)) doel = wind + boeg * KRUIS_R;
 	}
+	gewenst = doel;
 	if (std::isfinite(wijk_koers)) {
 		const double uit = wrapf(wijk_koers - wind, -GD_PI, GD_PI);
 		doel = absf(uit) > KRUIS_R ? wijk_koers : wind + (uit >= 0.0 ? 1.0 : -1.0) * KRUIS_R;
@@ -65,8 +66,12 @@ double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt)
 		boeg = was;
 		wendt = twa * boeg < deg_to_rad(38.0);
 	} else if (wil * twa < 0.0 && absf(wil) + absf(twa) < GD_PI) {
-		wendt = true;
-		boeg = signf(wil);
+		wil_t += dt;
+		wendt = wil_t > kijkt_uit;
+		boeg = wendt ? signf(wil) : was;
+		if (!wendt) doel = wind + (twa >= 0.0 ? 1.0 : -1.0) * KRUIS_R;
+	} else {
+		wil_t = 0.0;
 	}
 	// Bij harde wind blijft een vlet zonder vaart steken: afvallen, vaart maken en opnieuw. Anders dan in Godot telt een
 	// wending die al door de wind is niet als mislukt, en begint de klok na de aanloop weer bij nul. Daar bleef hij rechtdoor varen.
@@ -122,7 +127,7 @@ void Schipper::trim(const EnvState& env, double doel) {
 }
 
 void Schipper::stap(EnvState& env, const LakeData* plas, const std::vector<Buur>& buren, double dt) {
-	if (!punten.empty()) trim(env, doelkoers(env, plas, dt));
+	if (!punten.empty()) trim(env, stuurt = doelkoers(env, plas, dt));
 	boot.stap(stand, env, plas, buren, dt);
 }
 
