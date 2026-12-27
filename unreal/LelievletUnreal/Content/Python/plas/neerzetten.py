@@ -71,6 +71,11 @@ def struiken_route(s, assen):
     _soorten(_rijen("struiken_route"), "Struiken ", s, assen)
 
 
+def bos_route(s, assen):
+    """De bomen verder van de vaarroute, tot 1 km (gereedschap/grond/achterland.py)."""
+    _soorten(_rijen("bos_route"), "Bos ", s, assen)
+
+
 def _rijen(naam):
     with open(os.path.join(BRON, naam + ".json"), encoding="utf-8") as f:
         return json.load(f)

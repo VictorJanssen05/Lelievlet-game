@@ -24,7 +24,7 @@ from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
 from plas.keur import zonder_nanite
 from plas.materialen import lijnen_dikker
-from plas.neerzetten import bomen, havenvletten, licht, struiken_route, zet, zet_model
+from plas.neerzetten import bomen, bos_route, havenvletten, licht, struiken_route, zet, zet_model
 from plas.ondergrond import ondergrond, sluisgras
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
@@ -84,7 +84,12 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "route_rand"]) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+
+
+def achterhuizen():
+    """De huizen verder van de vaarroute (gereedschap/grond/achterhuizen.py); hoeveel bestanden het zijn, hangt af van het gebied."""
+    return sorted(n[:-len(".glb")] for n in os.listdir(BRON) if n.startswith("route_huizen_") and n.endswith(".glb"))
 
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
@@ -157,6 +162,8 @@ def stap(n, s, assen):
         gevels(assen)
     elif n == "struiken_route":
         struiken_route(s, assen)
+    elif n == "bos_route":
+        bos_route(s, assen)
     elif n == "straat":
         straat(assen)
     elif n == "planten":
