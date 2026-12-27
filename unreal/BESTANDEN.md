@@ -30,7 +30,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `init_unreal.py`: draait als het project opent
 - `plas_bouw.py`: volgorde en `VERSIE`
-- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
+- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/kaartgrond.py`, `plas/sier.py`, `plas/neerzetten.py`
 - `plas/eigen.py`: verf voor de naam op de boeg en voor je zeiler, onderdeel `eigen`
 - `plas/schade.py`: verf voor krassen, vuil en de gasbrander, ook onderdeel `eigen`
 - `plas/keur.py`: noemt na het bouwen de modellen met schaduw zonder Nanite
@@ -187,6 +187,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet
+- `soortkaart.py`: wat er op de grond ligt langs de vaarroute en in Harderhaven (`Gebied`), voor de drie hieronder; na `export.gd` opnieuw draaien
+- `kaartgrond.py`: `Bron/kaartgrond/`, de kaarten voor het materiaal; `groen_buiten.py`: gras en struiken daar; `route_rand.py`: `Bron/route_rand.glb`, het land tot aan de beschoeiing
 - `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb`, het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
 - `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien
 - `buiten.py`: `Bron/grond_ver.glb`, het deel van `grond.glb` buiten de kaart; na `export.gd` draaien

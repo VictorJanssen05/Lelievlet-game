@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace vletspel {
 
@@ -110,7 +111,37 @@ bool Groei::lees_gras(const std::string& bin) {
 	return true;
 }
 
+/// Kop: aantal vakken (i32). Dan per vak i, j (i16) en zijn hoogtes (i16), en daarna van alle vakken achter elkaar het gras.
+bool Groei::lees_strook(const std::string& bin) {
+	strook.clear();
+	if (bin.empty()) return true;
+	int32_t n = 0;
+	constexpr size_t KOP = 4 + sizeof(Strook::grond);
+	if (bin.size() < 4) return false;
+	std::memcpy(&n, bin.data(), 4);
+	size_t p = 4 + static_cast<size_t>(std::max(n, 0)) * KOP;
+	std::vector<uint8_t> g;
+	if (n < 0 || p > bin.size() || !pak_uit(bin, p, static_cast<size_t>(n) * Strook::M * Strook::M, g) || p != bin.size()) return false;
+	for (int32_t k = 0; k < n; k++) {
+		int16_t ij[2];
+		const char* q = bin.data() + 4 + static_cast<size_t>(k) * KOP;
+		std::memcpy(ij, q, 4);
+		Strook& s = strook[sleutel(ij[0], ij[1])];
+		std::memcpy(s.grond.data(), q + 4, sizeof(s.grond));
+		std::copy_n(g.begin() + static_cast<std::ptrdiff_t>(k) * Strook::M * Strook::M, Strook::M * Strook::M, s.gras.begin());
+	}
+	return true;
+}
+
+double Groei::Strook::land(double x, double z) const {
+	const double fx = std::clamp(x * 0.5, 0.0, P - 1.001), fz = std::clamp(z * 0.5, 0.0, P - 1.001);
+	const int i = static_cast<int>(fx), j = static_cast<int>(fz);
+	const int16_t* k = &grond[static_cast<size_t>(j * P + i)];
+	return 0.01 * ((k[0] * (1.0 - fx + i) + k[1] * (fx - i)) * (1.0 - fz + j) + (k[P] * (1.0 - fx + i) + k[P + 1] * (fx - i)) * (fz - j));
+}
+
 bool Groei::iets(GroeiLaag laag, int i, int j) const {
+	if (laag == WEI && land && strook.count(sleutel(i, j))) return true;
 	const int m = static_cast<int>(MATEN[laag]), rij = N / m, a = i + HALF / m, b = j + HALF / m;
 	return land && !vol[laag].empty() && a >= 0 && b >= 0 && a < rij && b < rij && vol[laag][static_cast<size_t>(b) * rij + static_cast<size_t>(a)];
 }
@@ -120,10 +151,13 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 	if (!iets(laag, i, j)) return;
 	const int m = static_cast<int>(MATEN[laag]);
 	Toeval t{schud(static_cast<uint32_t>(i) * 73856093U ^ static_cast<uint32_t>(j) * 19349663U ^ static_cast<uint32_t>(laag) * 83492791U)};
+	const auto los = laag == WEI ? strook.find(sleutel(i, j)) : strook.end();
+	const Strook* eigen = los == strook.end() ? nullptr : &los->second;
+	const auto op = [&](double x, double z) { return eigen ? eigen->land(x - i * m, z - j * m) : land->land(x, z); };
 	const auto zet = [&](GroeiSoort s, double x, double z, double breed, double hoog, double draai) {
-		const double y = land->land(x, z);
+		const double y = op(x, z);
 		uit[s].push_back({static_cast<float>(x), static_cast<float>(y - 0.01), static_cast<float>(z), static_cast<float>(draai), static_cast<float>(breed), static_cast<float>(hoog),
-				static_cast<float>(land->land(x + 0.5, z) - land->land(x - 0.5, z)), static_cast<float>(land->land(x, z + 0.5) - land->land(x, z - 0.5))});
+				static_cast<float>(op(x + 0.5, z) - op(x - 0.5, z)), static_cast<float>(op(x, z + 0.5) - op(x, z - 0.5))});
 	};
 	/// Ergens in een vakje van een meter; in het water staat hij op de bodem net onder het oppervlak.
 	const auto pol = [&](GroeiSoort s, double x, double z, double breed, double hoog) {
@@ -133,10 +167,11 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 	for (int b = 0; b < m; b++) {
 		for (int a = 0; a < m; a++) {
 			const double x = i * m + a + 0.5, z = j * m + b + 0.5;
-			const size_t p = plek(i * m + a + HALF, j * m + b + HALF);
+			const size_t p = eigen ? static_cast<size_t>(b * m + a) : plek(i * m + a + HALF, j * m + b + HALF);
 			if (laag == WEI) {
-				if (gras[p] == 0) continue;
-				const double hoog = gras[p] * 0.02 * (1.0 + 0.8 * vlekken(x, z, 0.09, 33)) * t.tussen(0.75, 1.25);      // plekken met langer en korter gras
+				const int lang = eigen ? eigen->gras[p] : gras[p];
+				if (lang == 0) continue;
+				const double hoog = lang * 0.02 * (1.0 + 0.8 * vlekken(x, z, 0.09, 33)) * t.tussen(0.75, 1.25);      // plekken met langer en korter gras
 				zet(WEIDE, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
 				continue;
 			}
