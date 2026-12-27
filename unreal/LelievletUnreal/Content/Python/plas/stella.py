@@ -2,6 +2,7 @@
 
 Nagemaakt naar een foto van Victor. Het model is dezelfde afgemeerde vlet als de Bootjes in Harderhaven; hier krijgt elke boot andere stoffen.
 De vakken stootrand en dolboord en het plaatje met de naam maakt gereedschap/stella_maris.py.
+Hun sleper en kajuitboot krijgen dezelfde kleuren uit een plaatje van gereedschap/stella_schepen.py; de kajuitboot deint in plas/haven.py.
 """
 import unreal
 
@@ -13,6 +14,7 @@ from .ondergrond import instellen
 # lineair, van de foto maar iets schoner: die is op een grijze dag gemaakt
 BLAUW, GRIJS, BINNEN, ROOD = (0.020, 0.032, 0.066), (0.215, 0.230, 0.245), (0.290, 0.306, 0.322), (0.560, 0.030, 0.026)
 NAAM = (-0.90, 0.26, 0.045, 0.165)      # m: van achter tot voor, hoe ver boven de stootrand, en hoe hoog
+SCHIP = "stella_schip"                    # het vak van de sleper en de kajuitboot
 WATER = -0.10                            # m: hier ligt het water tegen de romp
 
 
@@ -53,6 +55,20 @@ def stoffen(assen):
             "binnen": _lak("M_stella_binnen", effen % _kleur(BINNEN), assen),
             "rood": _lak("M_stella_rood", effen % _kleur(ROOD), assen)}
     return KLAAR["stella"]
+
+
+def schepen_plaat():
+    return instellen(plaatje("stella_schepen"), unreal.TextureCompressionSettings.TC_DEFAULT, True)
+
+
+def sleper(m):
+    """Verf wat in haven_boten bij de sleper van Stella Maris hoort."""
+    s = nieuw_materiaal("M_stella_schip")
+    s.set_editor_property("used_with_nanite", True)
+    plek = naar_lokaal(s, knoop(s, unreal.MaterialExpressionWorldPosition, -1500, 100), 100)
+    t = knoop(s, unreal.MaterialExpressionTextureSample, -900, 300, texture=schepen_plaat())
+    glans(s, hlsl(s, RUIS + "return T * lerp(0.92, 1.05, s.n(P * 0.031));", [("P", plek, ""), ("T", t, "RGB")], F3, 100))
+    m.set_material(slots(m).index(SCHIP), bewaar(s))
 
 
 def stella_maris(c, m, assen):

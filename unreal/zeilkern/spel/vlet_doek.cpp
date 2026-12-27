@@ -1,5 +1,6 @@
 // Het zeildoek voor het beeld: een vloeiend net door de punten van de berekening, en een bakke fok die om de mast heen ligt.
 // De krachten merken hier niets van: die komen uit zeilkern/bron/sail_cloth.cpp.
+#include "doekrand.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -106,6 +107,7 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 			voet = *giek_st * Vector3(-doek.luff_off - uf * onderlijk, doek.foot_dy, 0.0);
 			if (doek.losse_broek) voet += (onder - p[0].lerp(p[doek.nu], uf)) * clampf(hijs, 0.0, 1.0);
 			kop = *gaffel_st * Vector3(-doek.head_dy + doek.kop_uitwijking(uf), h0 + uf * doek.gaff_len, 0.0);
+			if (!zoals_godot) kop = *gaffel_st * Vector3(doekrand::onder_gaffel(schouw, h0 + uf * doek.gaff_len), h0 + uf * doek.gaff_len, 0.0);
 		}
 		for (int j = 0; j <= nv; j++) {
 			const double vf = static_cast<double>(j) / nv;
@@ -116,8 +118,34 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 			v[static_cast<size_t>(j * (nu + 1) + i)] = q;
 		}
 	}
-	if (!giek_st && !zoals_godot) langs_mast(v, vlet.mast_x_local);
+	if (!giek_st && !zoals_godot) {
+		langs_stag(v, schouw);
+		langs_mast(v, vlet.mast_x_local);
+	}
 	zeil_af(uit, v, vorm[0]);      // hetzelfde net voor beide zeilen
+}
+
+/// Legt het voorlijk van de fok vlak achter de voorstag; het doek erachter schuift steeds minder mee.
+void VletSpel::Binnen::langs_stag(std::vector<Vector3>& v, bool is_schouw) const {
+	const size_t rij = static_cast<size_t>(nu) + 1;
+	for (size_t j = 0; j + rij <= v.size(); j += rij) {
+		const Vector3 weg(doekrand::voorlijk(is_schouw, v[j].y) - v[j].x, 0.0, -v[j].z);
+		for (size_t i = 0; i < rij; i++) v[j + i] += weg * doekrand::mee(static_cast<double>(i) / nu);
+	}
+}
+
+/// De leuvers: haakjes die de fok aan de voorstag houden. In het model loopt de stag langs y en zit het doek aan de kant van +x.
+void VletSpel::Binnen::maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const {
+	const doekrand::Stag& stag = doekrand::STAG[schouw ? 1 : 0];
+	const Vector3 y = Vector3(-stag.helling, 1.0, 0.0).normalized(), x(-y.y, y.x, 0.0);
+	uit.clear();
+	for (int i = 1; i <= stag.leuvers; i++) {      // op dezelfde plek in het voorlijk als de ogen in het plaatje van het zeil
+		const double f = static_cast<double>(i) / (stag.leuvers + 1) * nv;
+		const int j = static_cast<int>(f);
+		const size_t k = static_cast<size_t>(j * (nu + 1));
+		const Vector3 oog = vec(fok[k]).lerp(vec(fok[k + static_cast<size_t>(nu) + 1]), f - j);
+		uit.push_back(houding({Basis(x, y, x.cross(y)), oog - x * doekrand::ACHTER_STAG}));
+	}
 }
 
 /// Legt de fok om de mast als hij erdoorheen zou gaan. Het voorlijk zit aan het stag en blijft waar het is.

@@ -20,6 +20,7 @@ BRON = os.path.join(HIER, "..", "LelievletUnreal", "Bron")
 VLOOT = os.path.join(HIER, "..", "zeilkern", "boten", "vloot.h")
 MAAT, FIJN = 2048, 2                     # beeldpunten van een plaatje; zoveel keer groter getekend en dan verkleind
 TAPE, ZOOM, OGEN = 0.030, 0.022, 0.28      # m: tape en zoom langs de rand, afstand tussen de ogen
+LEUVER = {"zeil": 8, "schouw": 9}      # zoveel leuvers houden de fok aan de voorstag, elk door een oog; ook in zeilkern/spel/doekrand.h
 NADEN = {4: (0.163, 0.189), 3: (0.20, 0.23)}      # opgemeten op een foto van echte vletten: hoogte van de onderste naad langs het achterlijk en de afstand tot de volgende, in delen; grootzeil en fok
 LATTEN = ((0.247, 0.44), (0.483, 0.55), (0.741, 0.42))      # idem: hoogte langs het achterlijk en lengte in m
 WIT, ZWART, RVS = (247, 240, 230), (12, 13, 15), (196, 199, 203)
@@ -86,9 +87,9 @@ class Doek:
         for d in (0.12, 0.88):
             self.stiksel(a + binnen * breed * d, b + binnen * breed * d, donker(kleur, 0.35) if kleur != ZWART else (46, 47, 50))
 
-    def getapet(self, a, b, binnen):
+    def getapet(self, a, b, binnen, ogen=0):
         self.rand(a, b, binnen, TAPE, self.tape, 150 if self.wit else 60, 110)
-        n = max(2, int(np.ceil(np.hypot(*(b - a)) / OGEN)))
+        n = ogen + 1 if ogen else max(2, int(np.ceil(np.hypot(*(b - a)) / OGEN)))
         for i in range(n + 1):
             self.oog(a + (b - a) * i / n + binnen * TAPE * 0.5, 0.011 if 0 < i < n else 0.018)
 
@@ -215,7 +216,7 @@ def teken(zeil, kleur):
             d.hoeklap(*q)
         zoom(hals, schoot)
         zoom(schoot, top)
-        d.getapet(hals, top, binnen(hals, top))
+        d.getapet(hals, top, binnen(hals, top), LEUVER["schouw" if schouw else "zeil"])
         d.oog(schoot + eenheid(midden - schoot) * 0.05, 0.016)
         d.label(hals + eenheid(schoot - hals) * 0.36 + binnen(hals, schoot) * 0.12)
         return d, h, None

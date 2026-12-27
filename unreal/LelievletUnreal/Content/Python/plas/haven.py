@@ -2,9 +2,10 @@
 import unreal
 
 from .basis import MAP, MP, eal, mel, zeg
-from .inlezen import nanite
+from .inlezen import nanite, slots
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 from .neerzetten import schaduw_vast, zet_model
+from .stella import SCHIP, schepen_plaat
 
 
 def jachtboten(m, naam, assen):
@@ -13,7 +14,9 @@ def jachtboten(m, naam, assen):
     platen = [a for a in (eal.load_asset(p) for p in eal.list_assets(MAP + "/" + naam, recursive=True)) if isinstance(a, unreal.Texture2D)]
     if len(platen) != 1:
         raise RuntimeError("%s: %d plaatjes in plaats van 1" % (naam, len(platen)))
-    m.set_material(0, _deinend("M_" + naam.replace("/", "_"), platen[0], assen))
+    for i, vak in enumerate(slots(m)):      # in de haven van de Maasgroep ligt ook de kajuitboot van Stella Maris, met zijn eigen plaatje
+        stella = vak == SCHIP
+        m.set_material(i, _deinend("M_stella_kajuit" if stella else "M_" + naam.replace("/", "_"), schepen_plaat() if stella else platen[0], assen))
     nanite(m)
     c = zet_model(m, naam)
     c.set_editor_property("world_position_offset_disable_distance", 20000)      # verder dan 200 m zie je het niet

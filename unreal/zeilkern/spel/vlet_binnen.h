@@ -32,7 +32,7 @@ constexpr int DOEK_NU = 18, DOEK_NV = 32;      // vakken van het zeildoek in bee
 /// Alles wat je ziet na één rekenstap.
 struct Beeld {
 	Houding boot, deel[DELEN];
-	std::vector<Houding> lijnen;
+	std::vector<Houding> lijnen, leuvers;
 	Zeil zeil[2];
 	double tijd = 0.0, roer = 0.0;      // roer: -1..1
 };
@@ -263,6 +263,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak(Beeld& uit);
 	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
+	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
+	void maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const;
 	void langs_mast(std::vector<Vector3>& v, double mx) const;
 	static void zeil_af(Zeil& uit, const std::vector<Vector3>& v, const ZeilVorm& vorm);
 	void meet_doek(Tuig& t, BoatPhysics& boot);

@@ -98,6 +98,14 @@ void AVletPawn::Teken()
 	}
 	TekenSchade();
 	TekenLijnen(Lijnen, Spel->lijnen(), Wortel);
+	const std::vector<vletspel::Houding>& Haakjes = Spel->leuvers();
+	while (Leuvers.Num() < static_cast<int32>(Haakjes.size())) Leuvers.Add(MaakModel(TEXT("leuver"), false));
+	for (int32 I = 0; I < Leuvers.Num(); I++)
+	{
+		const bool bEr = I < static_cast<int32>(Haakjes.size()) && Haakjes[I].zichtbaar;      // een schouw heeft er meer dan een vlet
+		Leuvers[I]->SetVisibility(bEr);
+		if (bEr) Leuvers[I]->SetRelativeTransform(Omzetten(Haakjes[I]));
+	}
 	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenWol();

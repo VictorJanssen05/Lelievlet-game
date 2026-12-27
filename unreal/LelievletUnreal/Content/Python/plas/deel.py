@@ -21,7 +21,7 @@ ANDERS = {
          "harderhaven|harderhaven/steigers", "harderhaven|harderhaven/haven", "harderhaven|harderhaven/stad_nw", "harderhaven|harderhaven/stad_z?"),
     45: ("|bomen", "|straat", "|sluis_lamp_*", "|zeildoek", "|vlet_*", "|schouw_*", "|avontuur_romp", "|haven_1", "|haven_vlet_blauw", "harderhaven|bootjes",
          "harderhaven|harderhaven/bootje_*", "harderhaven|haven_vlet_blauw", "harderhaven|harderhaven/haven", "harderhaven|harderhaven/ponton_*"),
-    46: ("|haven_?", "|geluid", "|eigen", "|loods_*"),
+    46: ("|haven_?", "|geluid", "|eigen", "|loods_*", "|vlet_leuver", "|vlet_gaffel", "|schouw_gaffel", "|zeildoek", "|haven_boten", "|jachtboten", "harderhaven|bootjes"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"bomen": ("Bomen ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",),
