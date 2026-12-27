@@ -78,7 +78,7 @@ def main():
           'lantaarn': bgt('paal', 'lichtmast'), 'wijzer': bgt('bord', 'wegwijzer')}
     al['bak'] = np.concatenate([bgt('bak', 'afvalbak'), np.array(al['bak']).reshape(-1, 2)])
     zand = shapely.union_all([shapely.make_valid(q) for n in ('onbegroeidterreindeel',) for q, p in R.lees_bgt(n, 0) if _zand(n, p)])
-    haven = cKDTree(np.concatenate([v[:, [0, 2]] for n in ('haven_0', 'haven_1', 'haven_2') for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))]))
+    haven = cKDTree(np.concatenate([v[:, [0, 2]] for n in ('haven_0', 'haven_1', 'haven_2', 'steigers') for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))]))
     wegen = shapely.union_all([shapely.make_valid(q) for q, _ in R.lees_bgt('wegdeel', 0)])
     uit = {'bron': 'BGT (CC0), (c) OpenStreetMap-bijdragers (ODbL)'}
     for soort, (hoog, ver) in SOORTEN.items():

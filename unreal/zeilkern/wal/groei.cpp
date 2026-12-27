@@ -11,12 +11,12 @@ using namespace planten;
 const char* const GROEI_NAAM[GROEI_SOORTEN] = {
 	"riet", "gras", "paars", "geel", "wit", "lelie",
 	"adelaarsvaren", "wijfjesvaren", "fluitenkruid", "boskortsteel", "kropaar", "kattenstaart", "margriet", "lis", "hazelaar", "vlier",
-	"gazon", "madelief"
+	"gazon", "madelief", "weide"
 };
 
 namespace {
 constexpr double TAU_ = 6.283185307179586;
-constexpr double MATEN[GROEI_LAGEN] = {80.0, 40.0, 20.0};
+constexpr double MATEN[GROEI_LAGEN] = {80.0, 40.0, 20.0, 40.0};
 constexpr int LANGS_PAD = 1, ZOOM = 2;      // kruiden: laag langs een pad, hoger gras op de rand van het bos; 3 is bosgrond
 
 uint32_t schud(uint32_t h) {
@@ -45,6 +45,20 @@ double golf(double x, double z, uint32_t zaad) {
 	return (p(0, 0) * (1.0 - u) + p(1, 0) * u) * (1.0 - v) + (p(0, 1) * (1.0 - u) + p(1, 1) * u) * v;
 }
 
+/// Zoveel vakjes uitpakken: steeds een aantal (u16) en een waarde (u8). p loopt mee.
+bool pak_uit(const std::string& bin, size_t& p, size_t vakjes, std::vector<uint8_t>& laag) {
+	laag.clear();
+	laag.reserve(vakjes);
+	while (laag.size() < vakjes) {
+		if (p + 3 > bin.size()) return false;
+		const size_t n = static_cast<uint8_t>(bin[p]) | static_cast<size_t>(static_cast<uint8_t>(bin[p + 1])) << 8;
+		if (n == 0 || laag.size() + n > vakjes) return false;
+		laag.insert(laag.end(), n, static_cast<uint8_t>(bin[p + 2]));
+		p += 3;
+	}
+	return true;
+}
+
 /// Vlekken van ongeveer 1 / per meter, meestal tussen -0,75 en 0,75: even grillig als de ruis van Godot (gemiddeld 0, spreiding 0,25).
 double vlekken(double x, double z, double per, uint32_t zaad) {
 	double som = 0.0, sterk = 0.52;
@@ -66,21 +80,12 @@ double Groei::afstand(GroeiLaag laag, int i, int j, double x, double z) {
 
 bool Groei::lees(const std::string& bin, const Loopkaart& kaart) {
 	land = nullptr;
-	const size_t vakjes = static_cast<size_t>(N) * N;
 	size_t p = 0;
-	for (std::vector<uint8_t>* laag : {&wat, &hoogte, &dicht, &water}) {
-		laag->clear();
-		laag->reserve(vakjes);
-		while (laag->size() < vakjes) {
-			if (p + 3 > bin.size()) return false;
-			const size_t n = static_cast<uint8_t>(bin[p]) | static_cast<size_t>(static_cast<uint8_t>(bin[p + 1])) << 8;
-			if (n == 0 || laag->size() + n > vakjes) return false;
-			laag->insert(laag->end(), n, static_cast<uint8_t>(bin[p + 2]));
-			p += 3;
-		}
-	}
+	for (std::vector<uint8_t>* laag : {&wat, &hoogte, &dicht, &water}) if (!pak_uit(bin, p, static_cast<size_t>(N) * N, *laag)) return false;
 	if (p != bin.size()) return false;
-	for (int laag = 0; laag < GROEI_LAGEN; laag++) {
+	gras.clear();
+	vol[WEI].clear();
+	for (int laag = 0; laag < WEI; laag++) {
 		const int m = static_cast<int>(MATEN[laag]), rij = N / m, masker = laag == OEVER ? 3 : laag == KRUIDEN ? 12 : 48;
 		vol[laag].assign(static_cast<size_t>(rij) * rij, false);
 		for (int z = 0; z < N; z++) {
@@ -91,9 +96,23 @@ bool Groei::lees(const std::string& bin, const Loopkaart& kaart) {
 	return true;
 }
 
+bool Groei::lees_gras(const std::string& bin) {
+	if (bin.empty()) return true;
+	size_t p = 0;
+	std::vector<uint8_t> g;
+	if (!pak_uit(bin, p, static_cast<size_t>(N) * N, g) || p != bin.size()) return false;
+	const int m = static_cast<int>(MATEN[WEI]), rij = N / m;
+	vol[WEI].assign(static_cast<size_t>(rij) * rij, false);
+	for (int z = 0; z < N; z++) {
+		for (int x = 0; x < N; x++) if (g[plek(x, z)]) vol[WEI][static_cast<size_t>(z / m) * rij + static_cast<size_t>(x / m)] = true;
+	}
+	gras = std::move(g);
+	return true;
+}
+
 bool Groei::iets(GroeiLaag laag, int i, int j) const {
 	const int m = static_cast<int>(MATEN[laag]), rij = N / m, a = i + HALF / m, b = j + HALF / m;
-	return land && a >= 0 && b >= 0 && a < rij && b < rij && vol[laag][static_cast<size_t>(b) * rij + static_cast<size_t>(a)];
+	return land && !vol[laag].empty() && a >= 0 && b >= 0 && a < rij && b < rij && vol[laag][static_cast<size_t>(b) * rij + static_cast<size_t>(a)];
 }
 
 void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
@@ -115,6 +134,12 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 		for (int a = 0; a < m; a++) {
 			const double x = i * m + a + 0.5, z = j * m + b + 0.5;
 			const size_t p = plek(i * m + a + HALF, j * m + b + HALF);
+			if (laag == WEI) {
+				if (gras[p] == 0) continue;
+				const double hoog = gras[p] * 0.02 * (1.0 + 0.8 * vlekken(x, z, 0.09, 33)) * t.tussen(0.75, 1.25);      // plekken met langer en korter gras
+				zet(WEIDE, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
+				continue;
+			}
 			const int w = wat[p];
 			if (laag == OEVER) {
 				if ((w & 3) == 0) continue;

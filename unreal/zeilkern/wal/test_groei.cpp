@@ -16,7 +16,7 @@ int test_groei(const VletSpel& s, const std::string& plaat) {
 		std::printf("%s %s: %.3f, %.3f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
 	};
 	const Groei& g = s.groei();
-	const double VER[GROEI_LAGEN] = {260.0, 80.0, 45.0};
+	const double VER[GROEI_LAGEN] = {260.0, 80.0, 45.0, 200.0};
 	// een rondje langs de hele kaart: hoeveel staat er hooguit tegelijk
 	long totaal[GROEI_SOORTEN] = {}, vakken = 0;
 	double traagst = 0.0, laag = 9.0, hoog = -9.0;
@@ -62,6 +62,22 @@ int test_groei(const VletSpel& s, const std::string& plaat) {
 	}
 	meld(meest > 1000.0 && meest < 400000.0, "meeste planten aan de oever tegelijk", meest);
 	std::printf("       bij %.0f, %.0f\n", mx, mz);
+	double wei = 0.0;
+	for (int z = -1000; z <= 1000; z += 100) {
+		for (int x = -1000; x <= 1000; x += 100) {
+			double n = 0.0;
+			const int r = 7;
+			for (int j = z / 40 - r; j <= z / 40 + r; j++) {
+				for (int i = x / 40 - r; i <= x / 40 + r; i++) {
+					if (!g.iets(WEI, i, j) || Groei::afstand(WEI, i, j, x, z) > VER[WEI]) continue;
+					g.vak(WEI, i, j, uit);
+					n += static_cast<double>(uit[planten::WEIDE].size());
+				}
+			}
+			wei = std::fmax(wei, n);
+		}
+	}
+	meld(wei > 5000.0 && wei < 80000.0, "meeste pollen gras in de wei tegelijk", wei);
 	// vakken om je heen: van dichtbij naar ver, elk vak een keer
 	std::set<std::pair<int, int>> al;
 	double vorige = 0.0;
@@ -83,7 +99,7 @@ int test_groei(const VletSpel& s, const std::string& plaat) {
 	if (!plaat.empty()) {
 		const int M = 1000;      // 20 cm per punt
 		std::vector<uint8_t> beeld(static_cast<size_t>(M) * M * 3, 235);
-		const uint8_t kleur[GROEI_LAGEN][3] = {{150, 190, 90}, {30, 110, 40}, {200, 225, 170}};
+		const uint8_t kleur[GROEI_LAGEN][3] = {{150, 190, 90}, {30, 110, 40}, {200, 225, 170}, {120, 170, 60}};
 		for (int l = GROEI_LAGEN - 1; l >= 0; l--) {
 			const GroeiLaag L = static_cast<GroeiLaag>(l);
 			const double m = Groei::maat(L);

@@ -6,7 +6,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera; `VletDelen.h`: kleine bundels die daarbij horen
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
-- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletSamen.cpp`, `VletLaadscherm.h`, `VletLaadscherm.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletSamen.cpp`, `VletLaadscherm.h`, `VletLaadscherm.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
 - `VletSchade.h`, `VletSchade.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
@@ -24,6 +24,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
 - `plas/eigen.py`: verf voor de naam op de boeg en voor je zeiler, onderdeel `eigen`
 - `plas/schade.py`: verf voor krassen, vuil en de gasbrander, ook onderdeel `eigen`
+- `plas/keur.py`: noemt na het bouwen de modellen met schaduw zonder Nanite
 - `plas/ondergrond.py`: de grond van de plas en zijn materialen; `plas/straat.py`: lantaarns, banken en stoplichten; `plas/deel.py`: alleen bouwen wat veranderd is
 
 ## Je eigen vlet: `zeilkern/eigen/` en `zeilkern/helling/`
@@ -167,7 +168,20 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`
+- `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet
+- `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb`, het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
+- `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien
 - `buiten.py`: `Bron/grond_ver.glb`, het deel van `grond.glb` buiten de kaart; na `export.gd` draaien
+
+## De steigers: `gereedschap/steigers/`
+
+Draai `maak_steigers.py` opnieuw na `export.gd` met haven, stad, lopen of les: die export zet de oude steigers terug. Het duurt een kwart minuut en kan vaker achter elkaar.
+
+- `maak_steigers.py`: `Bron/steigers.glb` van beide kaarten, `Bron/les_dek.glb` en `Bron/les_paal.glb`, en past `scene.json`, `loopkaart.bin`, `haven*.glb` en `stad_*.glb` aan
+- `bronnen.py`: waar elke steiger ligt; `omtrek.json`: de omtrek uit de gemeentekaart (BGT, CC0), gehaald met `omtrek_ophalen.py`
+- `recht.py`: zet steigers haaks op elkaar en trekt ingemeten randen recht; `planken.py`: planken, balken en palen
+- `oud_weg.py`: haalt de oude steigers uit de modellen; `kaart.py`: botsen en lopen
+- `Python/plas/steigers.py`: het hout in Unreal
 
 ## Overig
 

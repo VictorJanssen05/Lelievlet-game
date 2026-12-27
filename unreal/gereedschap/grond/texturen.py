@@ -20,6 +20,7 @@ SOORTEN = {
     'gras': ('leafy_grass', (78, 94, 47), 0.75),
     'bos': ('forest_leaves_03', (70, 57, 40), 0.8),
     'schelpen': ('shell_floor_01', (168, 156, 136), 1.0),
+    'steigerhout': ('rough_wood', (142, 128, 110), 1.0),      # planken en palen van de steigers: gereedschap/steigers
     'zand': ('coast_sand_03', (176, 157, 125), 0.8),
 }
 

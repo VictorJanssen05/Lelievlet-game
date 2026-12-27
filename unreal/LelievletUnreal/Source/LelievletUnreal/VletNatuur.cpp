@@ -10,7 +10,7 @@ void AVletPawn::NatuurFotos(float DeltaSeconds)
 		{ -540.0, -52.0, 112.0, 180.0, 0.10, 16.0, TEXT("natuur_0_eiland") },      // zoals op de foto van Victor, vanaf de steiger van de Maasgroep
 		{ 90.0, -570.0, 49.0, 180.0, 0.18, 9.0, TEXT("natuur_1_riet") }, { 540.0, -360.0, 19.0, 120.0, 0.25, 14.0, TEXT("natuur_2_riet_ver") },
 		{ -270.0, 400.0, 209.0, 180.0, 0.35, 9.0, TEXT("natuur_3_waterlelies") }, { 60.0, -670.0, 319.0, 180.0, 0.18, 9.0, TEXT("natuur_4_bos") },
-		{ 390.0, 820.0, 111.0, 180.0, 0.25, 10.0, TEXT("natuur_5_varens") }, { 380.0, 410.0, 93.0, 180.0, 0.20, 12.0, TEXT("natuur_6_huizen_en_molen") },
+		{ 390.0, 820.0, 111.0, 180.0, 0.25, 10.0, TEXT("natuur_5_varens") }, { 310.0, 405.0, 98.0, 180.0, 0.12, 12.0, TEXT("natuur_6_huizen_en_molen") },
 		{ 600.0, -320.0, 67.0, 180.0, 0.20, 12.0, TEXT("natuur_7_huizen") }, { -300.0, -100.0, 235.0, 180.0, 0.12, 14.0, TEXT("natuur_8_skyline") },
 		{ -540.0, -20.0, 300.0, 180.0, 0.55, 70.0, TEXT("natuur_9_maasgroep_boven") },
 	};

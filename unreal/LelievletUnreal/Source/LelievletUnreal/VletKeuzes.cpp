@@ -76,6 +76,7 @@ void AVletPawn::ZetBeeld(int32 Nr)
 	Scalability::FQualityLevels Niveau;
 	Niveau.SetFromSingleQualityLevel(Nr == 0 ? 0 : Nr == 1 ? 1 : 3);
 	if (Nr == 2) Niveau.ResolutionQuality = 0.0f;      // 0 = de scherpte die Unreal zelf bij het scherm kiest; vol uitgerekend kost een derde van de fps
+	if (Nr == 2) Niveau.GlobalIlluminationQuality = 2;      // de hoogste stand van het weerkaatste licht is bedoeld voor 30 beelden per seconde
 	Scalability::SetQualityLevels(Niveau);
 }
 
@@ -84,7 +85,7 @@ void AVletPawn::LeesKeuzes()
 	MaakKeuzes();
 	BootNr = Vloot().eerste;
 	// een proefvaart is altijd hetzelfde, wat er in het menu ook gekozen was
-	const bool bOnthouden = !bProefvaart && !bMenuFoto && !bLesFoto && !bWalFoto && SamenFoto.IsEmpty();
+	const bool bOnthouden = !MetFotos();
 	const auto Lees = [&](int32 Nr, int32& Waarde)
 	{
 		if (bOnthouden) GConfig->GetInt(VAK, KeuzeSleutel(Nr), Waarde, GGameUserSettingsIni);
@@ -110,7 +111,7 @@ void AVletPawn::LeesKeuzes()
 
 void AVletPawn::BewaarKeuzes() const
 {
-	if (bProefvaart || bMenuFoto || bLesFoto || bWalFoto || !SamenFoto.IsEmpty()) return;
+	if (MetFotos()) return;
 	for (int32 Nr = 0; Nr < Keuzes().Num(); Nr++) GConfig->SetInt(VAK, KeuzeSleutel(Nr), KeuzeStand(Nr), GGameUserSettingsIni);
 	GConfig->Flush(false, GGameUserSettingsIni);
 }

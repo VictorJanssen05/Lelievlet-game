@@ -1,4 +1,4 @@
-// Wat er groeit langs het water en op het land: riet, gras, bloemen, waterlelies, varens, struikjes en gazon, vak voor vak rond de camera.
+// Wat er groeit langs het water en op het land: riet, gras, bloemen, waterlelies, varens, struikjes, gazon en de wei, vak voor vak rond de camera.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -14,15 +14,15 @@ namespace planten {
 enum Soort {
 	RIET, GRAS, PAARS, GEEL, WIT, LELIE,
 	ADELAARSVAREN, WIJFJESVAREN, FLUITENKRUID, BOSKORTSTEEL, KROPAAR, KATTENSTAART, MARGRIET, LIS, HAZELAAR, VLIER,
-	GAZON, MADELIEF, SOORTEN
+	GAZON, MADELIEF, WEIDE, SOORTEN
 };
 }  // namespace planten
 using GroeiSoort = planten::Soort;
 inline constexpr int GROEI_SOORTEN = planten::SOORTEN;
 extern const char* const GROEI_NAAM[GROEI_SOORTEN];
 
-/// Drie lagen, elk met een eigen maat van de vakken en een eigen afstand.
-enum GroeiLaag { OEVER, KRUIDEN, GRASVELD, GROEI_LAGEN };
+/// Vier lagen, elk met een eigen maat van de vakken en een eigen afstand. WEI is het gras dat je vanaf de boot ziet, GRASVELD het korte gazon vlak om je heen.
+enum GroeiLaag { OEVER, KRUIDEN, GRASVELD, WEI, GROEI_LAGEN };
 
 /// Een plant: de voet, de draaiing (rad), hoe breed en hoog (keer het model) en hoe de grond daar helt.
 struct Plant {
@@ -34,6 +34,9 @@ using Vakplanten = std::array<std::vector<Plant>, GROEI_SOORTEN>;
 class Groei {
 public:
 	bool lees(const std::string& bin, const Loopkaart& kaart);
+	/// Leest Bron/graskaart.bin (gereedschap/grond/gras.py), na lees. Leeg mag: dan is er geen laag WEI.
+	bool lees_gras(const std::string& bin);
+	bool heeft_gras() const { return !gras.empty(); }
 	/// Alles in vak i, j van een laag; een vak begint op i * maat(laag) meter. Steeds hetzelfde voor hetzelfde vak.
 	void vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const;
 	/// Groeit daar iets?
@@ -46,7 +49,7 @@ public:
 private:
 	static constexpr int N = 2400, HALF = 1200;
 	const Loopkaart* land = nullptr;
-	std::vector<uint8_t> wat, hoogte, dicht, water;      // per m2
+	std::vector<uint8_t> wat, hoogte, dicht, water, gras;      // per m2; gras: hoogte per 2 cm
 	std::array<std::vector<bool>, GROEI_LAGEN> vol;      // per vak
 	size_t plek(int x, int z) const { return static_cast<size_t>(z) * N + static_cast<size_t>(x); }
 };

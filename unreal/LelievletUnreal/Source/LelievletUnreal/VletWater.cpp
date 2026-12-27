@@ -115,6 +115,7 @@ void AVletPawn::TekenWater()
 	Spel->peilen(Peil);
 	WaterMateriaal->SetVectorParameterValue(TEXT("Peilen"), FLinearColor(Peil[0], Peil[1], Peil[2], Peil[3]));
 	Drie(TEXT("Tp"), G.tp_laag, G.tp_hoog, G.kop);
-	VulPlaatje(Effecten.Rompen, Spel->rompen(X, Z));
-	TekenSchroef(X, Z);
+	if (Zonder(TEXT("rompen"))) VulPlaatje(Effecten.Rompen, std::vector<float>(vletspel::Rompen::MAX * vletspel::Rompen::RIJEN * 4, 0.0f));
+	else VulPlaatje(Effecten.Rompen, Spel->rompen(X, Z));
+	if (!Zonder(TEXT("schroef"))) TekenSchroef(X, Z);
 }

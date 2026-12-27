@@ -8,6 +8,7 @@ De onderdelen staan in de map plas hiernaast; hier staat de volgorde.
 import json
 import os
 import shutil
+import time
 
 import unreal
 
@@ -18,15 +19,17 @@ from plas.eigen import eigen
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
+from plas.keur import zonder_nanite
 from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
+from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
 from plas.straat import straat
 from plas.water import water
 
-VERSIE = 43      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 44      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
@@ -74,7 +77,7 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
 
 
@@ -103,6 +106,7 @@ def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
             balk.enter_progress_frame(1, "Bezig met: " + n)
             if stand.neem(gebied + "|" + n):
                 stand.af(gebied + "|" + n, probeer(n, stap, n, s, assen) is not None)
+    probeer("schaduw nakijken", zonder_nanite, os.path.basename(pad))
     zeg("level %s staat: %d onderdelen" % (os.path.basename(pad), len(onderdelen(gebied, s))))
     return True
 
@@ -119,7 +123,7 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin", "naamplaat.bin", "cijfers.bin", "vlet_romp.glb", "zeil_groot_bb.png", "zeil_groot_sb.png"):
+    for naam in ("graskaart.bin", "vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin", "naamplaat.bin", "cijfers.bin", "vlet_romp.glb", "zeil_groot_bb.png", "zeil_groot_sb.png"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     os.makedirs(os.path.join(doel, "harderhaven"), exist_ok=True)
     for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "groeikaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
@@ -178,17 +182,22 @@ def stap(n, s, assen):
         bewaar_als(m, naam.removeprefix("vlet_"))
     elif naam.startswith(MOTORBOOT):      # motorboten, elk deel los
         m = mesh(n)
-        if n.endswith(("_romp", "_motor", "_man", "_glas")):
-            probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
-        elif n.endswith("_touw"):
+        if n.endswith("_touw"):
             lijnen_dikker(m, n)
+        else:      # ook de kleine delen: Unreal kan maar weinig losse schaduwen zonder nanite aan
+            probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
         bewaar_als(m, naam)
     elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
         m = mesh(n)
         probeer("nanite " + n, nanite, m)
         bewaar_als(m, naam)
     elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, deuren en lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
-        bewaar_als(mesh(n), n)
+        m = mesh(n)
+        if n in ("les_dek", "les_paal"):
+            lessteiger(m, n, assen)
+        bewaar_als(m, n)
+    elif naam == "steigers":
+        steigers(n, assen)
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
     elif n.startswith("haven_vlet_"):
@@ -229,19 +238,21 @@ def start(daarna=None):
         if probeer("bouwen", bouw, daarna is not None) is None and os.path.exists(VERDER):
             os.remove(VERDER)      # een fout buiten de onderdelen gaat niet over door opnieuw te starten
         if daarna:
-            daarna()
+            sluit_straks(daarna)
 
     greep = unreal.register_slate_post_tick_callback(tik)
 
 
 def sluit_straks(sluit):
-    """Er was niets te bouwen: sluit zodra de editor helemaal open is."""
-    stand = {"n": 0}
+    """Sluit als de Editor weer een tijdje gedraaid heeft: pas dan vinkt Unreal op nieuwe materialen aan dat Nanite ze gebruikt. Zonder dat vinkje
+    is het model in het spel grijs of weg, dus daarna nog een keer opslaan."""
+    stand = {"n": 0, "begin": time.monotonic()}
 
     def tik(_dt):
         stand["n"] += 1
-        if stand["n"] >= 60:
+        if stand["n"] >= 120 and time.monotonic() - stand["begin"] > 15.0:
             unreal.unregister_slate_post_tick_callback(greep)
+            unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
             sluit()
 
     greep = unreal.register_slate_post_tick_callback(tik)

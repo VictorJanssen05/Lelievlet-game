@@ -27,6 +27,10 @@ echo "Alle lessen en examens zijn te halen."
 for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4 -I{} sh -c '"$1/test_parkoers" "$2" {} godot > "$1/baan_{}.txt" || true' sh "$map" "$spel"
 for r in "T1-01: 3:22,6" "T1-02: 4:43,8" "T1-03: 6:48,6" "T1-04: 4:33,7" "T2-03: 0:38,9"; do grep -qh "PASS. $r" "$map"/baan_t*.txt || { echo "FOUT: parkoers $r klopt niet meer met Godot"; exit 1; }; done
 echo "De parkoersen geven dezelfde tijden als in Godot."
+# aanleggen en de drenkeling doet de stuurautomaat beter dan in Godot; alles moet lukken, met de golven van de test en die van het spel
+for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4 -I{} sh -c '"$1/test_parkoers" "$2" {} > "$1/spelbaan_{}.txt" || true' sh "$map" "$spel"
+grep -h FAIL "$map"/baan_t*.txt "$map"/spelbaan_t*.txt && exit 1
+echo "De computer haalt elk parkoers."
 "$map/test_route" "$spel"
 "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }
 if [ -f "$map/namen_godot.txt" ]; then "$map/test_namen" "$spel" "$map"; fi

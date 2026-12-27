@@ -8,6 +8,7 @@ import raster as R
 
 N = 1201
 RAND = 0.24      # m boven het water: tot net onder de bovenkant van de beschoeiing
+OEVER = 12.0     # m van het water: alleen hier houden we het land boven water; de polders verderop liggen echt lager dan de plas
 KANT = 1.3       # m onder water: zo diep begint de bodem bij de beschoeiing
 
 
@@ -28,7 +29,7 @@ class Hoogte:
         s = self.s4[np.ix_(k, k)]
         nat = s < 0.6      # vlak bij de oever loopt het rooster al omlaag: neem de eerste echte hoogte erachter
         i = nd.distance_transform_edt(nat, return_distances=False, return_indices=True)
-        self.land = np.maximum(h[tuple(i)], RAND)
+        self.land = np.where(s < OEVER, np.maximum(h[tuple(i)], RAND), h)
         self.bodem = np.minimum(h, -KANT)
         x, z = np.meshgrid(np.arange(N) * 2.0 - 1200, np.arange(N) * 2.0 - 1200)
         op = shapely.contains_xy(terrein.buffer(1.0), x, z)
