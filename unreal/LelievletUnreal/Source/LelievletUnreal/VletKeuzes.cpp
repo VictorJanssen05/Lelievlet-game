@@ -44,7 +44,7 @@ int32 AVletPawn::KeuzeStand(int32 Nr) const
 {
 	switch (Nr)
 	{
-	case BOOT: return BootNr;
+	case BOOT: return bGeladen && Spel->samen() ? Spel->boot_nr() : BootNr;
 	case PLEK: return PlekNr;
 	case WIND: return bGeladen ? FMath::Clamp(FMath::RoundToInt32(Spel->meters().windkracht) - LICHTSTE_WIND, 0, Keuzes()[WIND].Standen.Num() - 1) : 0;
 	case TIJD: return Dag;
@@ -87,7 +87,7 @@ void AVletPawn::LeesKeuzes()
 	MaakKeuzes();
 	BootNr = Vloot().eerste;
 	// een proefvaart is altijd hetzelfde, wat er in het menu ook gekozen was
-	const bool bOnthouden = !bProefvaart && !bMenuFoto && !bLesFoto && !bWalFoto;
+	const bool bOnthouden = !bProefvaart && !bMenuFoto && !bLesFoto && !bWalFoto && SamenFoto.IsEmpty();
 	const auto Lees = [&](int32 Nr, int32& Waarde)
 	{
 		if (bOnthouden) GConfig->GetInt(VAK, KeuzeSleutel(Nr), Waarde, GGameUserSettingsIni);
@@ -116,7 +116,7 @@ void AVletPawn::LeesKeuzes()
 
 void AVletPawn::BewaarKeuzes() const
 {
-	if (bProefvaart || bMenuFoto || bLesFoto || bWalFoto) return;
+	if (bProefvaart || bMenuFoto || bLesFoto || bWalFoto || !SamenFoto.IsEmpty()) return;
 	for (int32 Nr = 0; Nr < Keuzes().Num(); Nr++) GConfig->SetInt(VAK, KeuzeSleutel(Nr), KeuzeStand(Nr), GGameUserSettingsIni);
 	GConfig->Flush(false, GGameUserSettingsIni);
 }

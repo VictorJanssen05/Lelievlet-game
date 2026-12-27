@@ -30,7 +30,7 @@ Race::Race(const Baan& b, int aantal, EnvState& e, const LakeData* p, int eigen)
 	}
 }
 
-Vector2 Race::startplek(int n) const {
+Vector2 startplek(const Baan& baan, int n) {
 	static const double RIJ[] = {0.0, 1.0, -1.0, 2.0, -2.0};
 	const Poort& g = baan.poorten.front();
 	return g.midden - g.richting * (ACHTER_LIJN + n / 5 * 12.0) + rechts_van(g.richting) * RIJ[n % 5] * 9.0;

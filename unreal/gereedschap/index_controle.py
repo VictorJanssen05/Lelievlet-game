@@ -34,7 +34,9 @@ def functies(regels):
 def koppen():
     mis = []
     for map_ in ("gereedschap", "zeilkern", "LelievletUnreal/Source", "LelievletUnreal/Content/Python"):
-        for hier, _, bestanden in os.walk(os.path.join(HIER, map_)):
+        for hier, onder, bestanden in os.walk(os.path.join(HIER, map_)):
+            if "enet" in onder:
+                onder.remove("enet")      # niet zelf geschreven
             for b in bestanden:
                 if not b.endswith((".cpp", ".h", ".py", ".gd")) or b.startswith("Kern_") or b == "__init__.py":
                     continue

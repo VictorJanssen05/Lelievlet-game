@@ -74,8 +74,15 @@ vletspel::SchermInvoer AVletPawn::LeesScherm()
 	const APlayerController* Speler = Cast<APlayerController>(GetController());
 	if (!Speler) return In;
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return 1; return 0; };
-	In.ok = Tik({ EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom }) != 0;
-	if (LesSchermOpen())      // tijdens het varen zijn dit de toetsen van de boot
+	if (Typt())      // de toetsen komen dan binnen via TypLetter en TypToets
+	{
+		In.getypt = TCHAR_TO_UTF8(*Getypt);
+		In.wis = Gewist;
+		In.ok = bTypKlaar;
+		In.terug = bTypTerug;
+	}
+	else In.ok = Tik({ EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom }) != 0;
+	if (LesSchermOpen() && !Typt())      // tijdens het varen zijn dit de toetsen van de boot
 	{
 		In.op = Tik({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down }) - Tik({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up });
 		In.opzij = Tik({ EKeys::Right, EKeys::D, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right }) - Tik({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left });
@@ -105,6 +112,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 		bLessen = false;
 		LesLijst.clear();
 		ZetMuis(false);
+		if (bOnderweg) return;      // samen zeilen: gewoon verder waar je bent
 		BeginPlek();
 		OpenMenu();
 		return;

@@ -94,6 +94,12 @@ struct Tuig {
 	ZeilVorm vorm[2];
 	Stuurman man;
 	RompVak vak;
+	/// Maten van gehesen zeilen, voor de boten van anderen (vlet_anderen.cpp).
+	struct Doekmaat {
+		SailCloth groot;
+		Vector3 fok_hals, fok_top;
+		double fok_voet = 0.0, fok_op = 0.0, roer_max = 0.0;      // fok_voet 0: nog niet gemeten
+	} maat;
 	void lees(const Variant& d);
 };
 
@@ -142,6 +148,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool sleept = false;                                          // heeft een beting om mee te slepen
 		boten::Sleep sleep;
 		std::unique_ptr<Scheepsdek> dek;                              // alleen als je erop kunt rondlopen (vlet_dek.cpp)
+		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
+		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
 		double dek_koers = 0.0;                                       // rad, toen de schipper voor het laatst meebewoog
 		Vorm vorm() const;
 		double tot(double x, double z) const;      // m tot het boord
@@ -152,12 +160,14 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	boten::MotorInvoer motor_in;
 	int aan_stuur = -1;            // welke motorboot je vaart
 	int sleper = -1;               // achter welke motorboot je eigen boot hangt (vlet_sleep.cpp)
-	Vector3 fok_hals, fok_top;     // maten van de fok, voor de andere boten
-	double fok_voet = 0.0, fok_op = 0.0;
 	LesSpel les{vlet, env, plas, invoer};
 	LesScherm scherm{les};
 	BaanSpel baan{vlet, env, plas, invoer};
 	BaanScherm baan_scherm{baan};
+	struct Samen;                  // samen zeilen (samen.h)
+	std::unique_ptr<Samen> samen;
+	Binnen();
+	~Binnen();
 
 	Uitleg uitleg;
 	struct Stroomlijn { std::vector<Vector3> punten; std::vector<uint32_t> kleuren; };      // kleur per stuk tussen twee punten
@@ -227,13 +237,16 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Vector2 mijn_plek() const;
 	void gids(double dt, bool knop);
 	void zeg_sluis(int nr, const Vector2& ik);
+	Stand3 mast_stand(double plat_, double mast_x) const;
 	void maak_mast(Beeld& uit) const;
 	void maak(Beeld& uit);
 	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
-	void zeil_af(Zeil& uit, const std::vector<Vector3>& v) const;
-	void meet_fok();
-	void maak_ander(AndereBoot& uit, const BootStand& s);
+	static void zeil_af(Zeil& uit, const std::vector<Vector3>& v, const ZeilVorm& vorm);
+	void meet_doek(Tuig& t, BoatPhysics& boot);
+	void meet_tuigen();
+	/// hijs: hoe ver grootzeil en fok gehesen zijn; plat: 1 als de mast ligt.
+	void maak_ander(AndereBoot& uit, const BootStand& s, const Tuig& t, const double hijs[2], double plat);
 	void maak_anderen(double t);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();

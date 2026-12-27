@@ -28,7 +28,7 @@ private:
 	void naar(Wat w, int eerste_knop);
 	void doe(int id);
 	void kies(int i);
-	const wedstrijd::Baan& baan() const { return spel.banen[static_cast<size_t>(nr)]; }
+	const wedstrijd::Baan& baan() const { return spel.samen ? spel.baan() : spel.banen[static_cast<size_t>(nr)]; }
 	bool kan_voordoen() const { return groep == 1; }      // aanleggen gaat de computer niet elke keer goed af
 	int hierna() const { return nr + 1 < static_cast<int>(spel.banen.size()) ? nr + 1 : -1; }
 	void teken_lijst();

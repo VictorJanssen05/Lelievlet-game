@@ -44,7 +44,7 @@ void AVletPawn::TekenMotorboten()
 		Motorboten[Nr].Wortel->SetWorldTransform(Omzetten(M.boot));
 		for (int32 K = 0; K < Motorboten[Nr].Delen.Num(); K++)
 		{
-			if (M.delen[K].man) Motorboten[Nr].Delen[K]->SetVisibility(M.bemand && Stand != ECamera::AanBoord);
+			if (M.delen[K].man) Motorboten[Nr].Delen[K]->SetVisibility(M.bemand && (Nr != MotorNr || Stand != ECamera::AanBoord));
 			Motorboten[Nr].Delen[K]->SetRelativeTransform(Omzetten(M.delen[K].stand));
 		}
 	}

@@ -3,7 +3,7 @@ extends SceneTree
 ## xvfb-run godot --path . --script res://unreal/gereedschap/menuplaatjes.gd
 
 const NAMEN: Array[String] = ["anker", "wind", "zon", "camera", "hoorn", "verder", "stoppen",
-	"beker", "bocht", "boei", "fok", "gijp", "kompas", "opschieter", "roer", "route", "schoot", "steiger", "stop", "terug", "voorrang", "zeilboot", "zigzag"]
+	"beker", "boten", "bocht", "boei", "fok", "gijp", "kompas", "opschieter", "roer", "route", "schoot", "steiger", "stop", "terug", "voorrang", "zeilboot", "zigzag"]
 const MAAT := 128
 
 

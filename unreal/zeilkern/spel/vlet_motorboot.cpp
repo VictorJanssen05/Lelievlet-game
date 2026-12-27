@@ -1,6 +1,6 @@
 // De motorboten waar je in kunt stappen (RIB, Baldur, Thor): instappen vanaf de wal, varen, oproepen en weer uitstappen.
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
-#include "vlet_binnen.h"
+#include "samen.h"
 
 namespace vletspel {
 
@@ -49,6 +49,7 @@ int VletSpel::Binnen::kan_motorboot() const {
 }
 
 void VletSpel::Binnen::in_motorboot_stappen(int nr) {
+	if (!samen->vraag_motor(nr)) return;
 	te_voet = false;
 	aan_stuur = nr;
 	meters.bericht = "Je vaart de " + motorboten[nr].naam;
@@ -111,6 +112,7 @@ void VletSpel::Binnen::roep_motorboot() {
 		meters.bericht = "Weer in de vlet";
 		return;
 	}
+	if (motorboten[0].volgt && !samen->vraag_motor(0)) return;
 	Motorplek& m = motorboten[0];
 	const double mx = te_voet ? loper.x : vlet.pos.x, mz = te_voet ? loper.z : vlet.pos.z;
 	for (const double r : {5.0, 8.0, 12.0, 16.0, 22.0, 30.0, 42.0, 60.0}) {
@@ -167,9 +169,10 @@ void VletSpel::Binnen::stap_motorboten() {
 	Variant om_vlet = Variant::lijst({});
 	for (int i = 0; i < static_cast<int>(motorboten.size()); i++) {
 		Motorplek& m = motorboten[i];
-		const bool bemand = i == aan_stuur;
+		if (m.volgt) samen->zet_volgboot(i);
+		const bool bemand = i == aan_stuur || m.volgt;
 		Variant bij = Variant::lijst({});
-		if (bemand || !m.boot->vast) {      // ook als hij uitdrijft terwijl jij op het dek loopt
+		if (!m.volgt && (bemand || !m.boot->vast)) {      // ook als hij uitdrijft terwijl jij op het dek loopt
 			const Vector2 p(m.boot->plek().x, m.boot->plek().z);
 			if (p.distance_to(m.vormen_bij) > STUK) {
 				m.vormen_bij = p;
@@ -178,12 +181,14 @@ void VletSpel::Binnen::stap_motorboten() {
 			bij = m.vormen.duplicate();
 			bij.append(boek(eigen, w));
 			plas.deuren(p.x, p.y, env.sim_time, bij);
+			samen->hinder(p, bij);
 			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
 		}
-		m.boot->stap(motor_in, bemand, bemand && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
+		m.boot->stap(motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
 		if (m.tot(vlet.pos.x, vlet.pos.z) < DICHTBIJ) om_vlet.append(boek(m.vorm(), m.boot->snelheid()));
 	}
 	plas.deuren(vlet.pos.x, vlet.pos.z, env.sim_time, om_vlet);
+	samen->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
 	vlet.obstacles = om_vlet;
 }
 

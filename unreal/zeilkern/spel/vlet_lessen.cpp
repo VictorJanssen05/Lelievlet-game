@@ -1,5 +1,5 @@
 // VletSpel aan de zeillessen en de parkoersen: open water zoeken, wind terugzetten, scherm en voorwerpen doorgeven.
-#include "vlet_binnen.h"
+#include "samen.h"
 
 namespace vletspel {
 
@@ -37,15 +37,17 @@ void VletSpel::Binnen::koppel_les() {
 
 // lessen, parkoersen en wedstrijden zijn gemaakt voor de vlet: wie een schouw koos, vaart ze in de Draak
 void VletSpel::open_lessen() {
+	b->samen->weg("");
 	b->neem_vlet();
 	b->scherm.open_lijst();
 }
 void VletSpel::open_parkoersen() {
+	b->samen->weg("");
 	b->neem_vlet();
 	b->baan_scherm.open_lijst();
 }
 bool VletSpel::lessen_open() const { return b->bezig() || scherm_open(); }
-bool VletSpel::scherm_open() const { return b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
+bool VletSpel::scherm_open() const { return b->samen->scherm.wat != SamenScherm::DICHT || b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
 bool VletSpel::in_les() const { return b->bezig(); }
 bool VletSpel::begin_les(const std::string& id, bool voordoen) {
 	b->neem_vlet();
@@ -61,10 +63,12 @@ bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) {
 }
 void VletSpel::pauzeer_les() {
 	if (scherm_open()) return;
+	if (samen()) return b->samen->scherm.open();
 	if (b->les.bezig()) b->scherm.pauze();
 	else if (b->baan.bezig()) b->baan_scherm.pauze();
 }
 const std::vector<MeterDing>& VletSpel::scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z) {
+	if (b->samen->scherm.wat != SamenScherm::DICHT) return b->samen->scherm.beeld(breed, dt, in);
 	const bool parkoers = b->baan.bezig() || b->baan_scherm.wat != BaanScherm::VAART;
 	return parkoers ? b->baan_scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z) : b->scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z);
 }

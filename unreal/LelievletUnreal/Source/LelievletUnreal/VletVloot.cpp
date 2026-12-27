@@ -65,7 +65,7 @@ FBootVerf& AVletPawn::Verf(int32 Nr)
 }
 
 /// De romp, het roer en het zwaard van een Bootje van de zeilschool; de vakken heten zoals in vlet_romp.glb.
-void AVletPawn::VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen)
+void AVletPawn::VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, bool bZwaard)
 {
 	const auto Vakken = [&](int32 Deel, std::initializer_list<const TCHAR*> Namen, UMaterialInterface* Stof)
 	{
@@ -78,7 +78,7 @@ void AVletPawn::VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMe
 	Vakken(vletspel::ROMP, { TEXT("lak_") }, V.Romp);
 	Vakken(vletspel::ROMP, { TEXT("casco_binnen"), TEXT("berghout_geel"), TEXT("mat_11"), TEXT("mat_12") }, V.Binnen);
 	Vakken(vletspel::ROER, { TEXT("lak_") }, V.Roer);
-	Vakken(vletspel::ZWAARD, { TEXT("antifouling") }, V.Zwaard);
+	if (bZwaard) Vakken(vletspel::ZWAARD, { TEXT("antifouling") }, V.Zwaard);
 }
 
 /// Maakt van deze losse delen de boot Nr. Naam is het deel met de letters op de boeg; het grootzeil zijn de eerste twee zeilen, dan de fok.
@@ -91,8 +91,14 @@ void AVletPawn::VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>
 		if (Vak != INDEX_NONE) Deel->SetMaterial(Vak, V.Beslag);
 	}
 	for (int32 I = 0; I < V.Doek.Num(); I++) Doeken[I]->SetMaterial(0, V.Doek[I]);
-	if (V.Romp) VerfBootje(V, BootDelen);
+	if (V.Romp) VerfBootje(V, BootDelen, &BootDelen == &Delen);      // andere boten hebben geen los zwaard
 	Naam->SetStaticMesh(LaadModel(UTF8_TO_TCHAR(Vloot()[Nr].bord)));
+}
+
+/// De gewone fok van een vlet of schouw; een Bootje krijgt daarna van VerfBoot zijn eigen.
+void AVletPawn::ZetFok(const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, bool bSchouw)
+{
+	for (int32 Kant = 0; Kant < 2; Kant++) Doeken[2 + Kant]->SetMaterial(0, Materiaal(FString::Printf(TEXT("M_%szeil_fok_%s"), Voor(bSchouw), KANTEN[Kant])));
 }
 
 /// Kiest een andere boot. Hoe hij eruitziet volgt vanzelf: VolgBoot kijkt elk beeld in welke boot je vaart.
@@ -116,7 +122,7 @@ void AVletPawn::VolgBoot()
 			Delen[I]->EmptyOverrideMaterials();
 			Delen[I]->SetStaticMesh(Naam.IsEmpty() ? nullptr : LaadModel(Naam));
 		}
-		for (int32 Kant = 0; Kant < 2; Kant++) Zeilen[2 + Kant]->SetMaterial(0, Materiaal(FString::Printf(TEXT("M_%szeil_fok_%s"), Voor(bSchouw), KANTEN[Kant])));
+		ZetFok(Zeilen, bSchouw);
 		for (int32 I = 0; I < 2; I++) TekenZeil(I, true);
 		KleedStuurman(bSchouw ? TEXT("schouw_stuurman") : TEXT("stuurman"));
 		if (WaterMateriaal)      // het gat in het water heeft de vorm van de romp
