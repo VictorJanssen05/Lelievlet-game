@@ -1,6 +1,7 @@
 // De soorten motorboten: hoe hendel en stuur naar de natuurkunde gaan, en hoe hij vastligt.
 #include "motorboten.h"
 #include "wachtschip.h"
+#include "../bron/boat_physics.h"
 
 namespace boten {
 
@@ -50,6 +51,27 @@ void RibBoot::toerental() {
 	rpm = lerpf(rpm, doel, minf(1.0, STAP * (doel > rpm ? 9.0 : 4.0)));
 }
 
+/// Bij een harde klap duwen de zachte tubes in RibPhysics te langzaam terug: hij schoof een halve meter in de andere boot. Hier houdt het op.
+void RibBoot::houd_buiten() {
+	constexpr double ACHTER = -0.56, VOOR = 0.91, INDUK = 0.05;      // m, de romp van het model langs de boot, en zo ver geven de tubes mee
+	const Vector3 x = rib.basis.kolom(0);
+	bool raakt = false;
+	for (const Variant& o : rib.obstacles) {
+		const Vector2 hier(rib.pos.x, rib.pos.z), langs(x.x, x.z);
+		const Variant bij = BoatPhysics::closest_points_segments(hier + langs * ACHTER, hier + langs * VOOR, o["a"], o["b"]);
+		const Vector2 weg = Vector2(bij[0]) - Vector2(bij[1]);
+		const double ver = weg.length(), diep = getal(o["r"]) + RibPhysics::BEAM * 0.5 - INDUK - ver;
+		raakt |= diep > -0.1;
+		if (diep <= 0.0 || ver < 1e-5) continue;
+		const Vector2 n = weg / ver, ander = o.get("v", Vector2::ZERO);
+		rib.pos += Vector3(n.x, 0.0, n.y) * diep;
+		const double erin = (rib.vel.x - ander.x) * n.x + (rib.vel.z - ander.y) * n.y;
+		if (erin < 0.0) rib.vel -= Vector3(n.x, 0.0, n.y) * erin;
+	}
+	if (raakt && !raakte) klappen++;
+	raakte = raakt;
+}
+
 void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant&) {
 	const double g = clampf(in.gas, -1.0, 1.0), s = clampf(in.stuur, -1.0, 1.0);
 	hendel = move_toward(hendel, g, STAP * (absf(g) > absf(hendel) ? 1.6 : 2.5));
@@ -60,6 +82,7 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 	rib.turbo = in.turbo;
 	rib.obstacles = obstakels;
 	rib.step(env, plas, STAP);
+	houd_buiten();
 	if (bemand) toerental();
 	else rpm = 0.0;
 }

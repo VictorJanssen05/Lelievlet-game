@@ -1,4 +1,5 @@
 // Harderhaven: de tweede kaart inlezen, een Bootje kiezen, varen, aanleggen, en met de Whaly en de Animal weg.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -37,6 +38,16 @@ int test_harderhaven(const std::string& spel) {
 	meld(s.schouw() && std::string(s.vloot()[s.boot_nr()].naam) == "Poseidon", "de schouw kan ook", s.boot_nr(), 0.0);
 	s.zet_boot(3);
 	tik({}, 5);
+	s.laat_rondvaren(true);
+	tik({}, 5);
+	std::vector<Punt> eerst;
+	for (const AndereBoot& a : s.anderen()) eerst.push_back(a.boot.plek);
+	tik({}, 60 * 90);
+	double minst = 1e9;
+	for (size_t i = 0; i < eerst.size(); i++) minst = std::min(minst, std::hypot(s.anderen()[i].boot.plek.x - eerst[i].x, s.anderen()[i].boot.plek.z - eerst[i].z));
+	meld(eerst.size() == 3 && minst > 40.0, "drie andere Bootjes varen rond (minste afstand in m na 90 s)", minst, static_cast<double>(eerst.size()));
+	s.laat_rondvaren(false);
+	tik({}, 1);
 	const auto& boten = s.motorboten();
 	int liggen = 0;
 	for (const auto& m : boten) liggen += m.zichtbaar ? 1 : 0;

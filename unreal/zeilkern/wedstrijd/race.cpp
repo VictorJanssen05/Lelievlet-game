@@ -67,22 +67,23 @@ static double wijk_koers(const Vaartuig& a, const Vaartuig& b) {
 	return kompas_van(Vector2(va.x * std::cos(h) - va.y * std::sin(h), va.x * std::sin(h) + va.y * std::cos(h)));
 }
 
+double uitwijken(const std::vector<Vaartuig>& alle, size_t i, const Vector2& wind) {
+	double eerst = WIJK_S, koers = NAN;
+	for (size_t j = 0; j < alle.size(); j++) {
+		if (i == j) continue;
+		const Nadering c = nadering(alle[i], alle[j]);
+		if (!c.nadert || c.afstand > WIJK_M || c.t > eerst) continue;
+		if (beslis(alle[i], alle[j], wind).wijkt == ANDER && c.nu > 9.0) continue;      // wie voorrang heeft houdt koers, tot het echt misgaat
+		eerst = c.t;
+		koers = wijk_koers(alle[i], alle[j]);
+	}
+	return koers;
+}
+
 void Race::laat_wijken(const Vaartuig& speler) {
 	std::vector<Vaartuig> alle = vaartuigen();
 	alle.push_back(speler);
-	const Vector2 wind = env.wind_vec();
-	for (size_t i = 0; i < boten.size(); i++) {
-		double eerst = WIJK_S;
-		boten[i].schipper.wijk_koers = NAN;
-		for (size_t j = 0; j < alle.size(); j++) {
-			if (i == j) continue;
-			const Nadering c = nadering(alle[i], alle[j]);
-			if (!c.nadert || c.afstand > WIJK_M || c.t > eerst) continue;
-			if (beslis(alle[i], alle[j], wind).wijkt == ANDER && c.nu > 9.0) continue;      // wie voorrang heeft houdt koers, tot het echt misgaat
-			eerst = c.t;
-			boten[i].schipper.wijk_koers = wijk_koers(alle[i], alle[j]);
-		}
-	}
+	for (size_t i = 0; i < boten.size(); i++) boten[i].schipper.wijk_koers = uitwijken(alle, i, env.wind_vec());
 }
 
 std::vector<Race::Regel> Race::stand(const BaanLoop& speler, const Vector2& plek) const {

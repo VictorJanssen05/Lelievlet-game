@@ -16,6 +16,7 @@
 #include "Misc/Parse.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "VletHulp.h"
 #include "VletMeters.h"
 #include "../../../zeilkern/spel/gebied.h"
 

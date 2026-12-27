@@ -1,4 +1,4 @@
-// Wind en water voor het beeld: de getallen voor het watermateriaal en de golf achter de boot.
+// Wind en water voor het beeld: de getallen voor het watermateriaal de golf achter de boten staat in golfburen.cpp.
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -70,19 +70,6 @@ void VletSpel::Binnen::zet_wind(double ms) {
 		rimpel.append(GD_TAU / (0.2 * std::pow(15.0, rng.randf())));
 		rimpel.append(rng.randf() * GD_TAU);
 	}
-}
-
-Hekgolf& VletSpel::hekgolf() {
-	if (b->aan_stuur >= 0) {
-		const Punt& p = b->motor_beeld[b->aan_stuur].boot.plek;
-		Binnen::Motorplek& m = b->motorboten[b->aan_stuur];
-		const Vector3 v = m.boot->snelheid();
-		m.hek.volg(p.x, p.z, v.x, v.z, b->beeld.tijd);
-		return m.hek;
-	}
-	const Vector3 v = b->vlet.get_world_velocity();
-	b->hek.volg(b->beeld.boot.plek.x, b->beeld.boot.plek.z, v.x, v.z, b->beeld.tijd);
-	return b->hek;
 }
 
 const Golfplaatjes& VletSpel::golven(double x, double z) {

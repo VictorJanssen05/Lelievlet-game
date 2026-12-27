@@ -2,6 +2,7 @@
 #include "doekrand.h"
 #include "opdoek.h"
 #include "samen.h"
+#include "vrij.h"
 
 namespace vletspel {
 
@@ -121,6 +122,7 @@ void VletSpel::Binnen::maak_anderen(double t, double dt) {
 		}
 		return;
 	}
+	if (!bezig() && !vrij->boten.empty()) return vrij->maak(anderen, t, dt);
 	const RaceSpel* r = baan.wedstrijd();
 	anderen.resize(r ? r->nieuw.size() : 0);
 	for (size_t i = 0; i < anderen.size(); i++) {

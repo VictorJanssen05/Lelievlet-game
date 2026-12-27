@@ -81,7 +81,7 @@ private:
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
 	void MaakZeilen();
 	UProceduralMeshComponent* MaakDoek(int32 Nr, int32 Kant, USceneComponent* Ouder);
-	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer);
+	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer, bool bStil = false);
 	void MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot); void TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot);
 	void TekenAnderen();
 	void MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot); void TekenUiterlijk(FAndereVlet& A, const vletspel::AndereBoot& Boot, bool bOpnieuw);      // VletUiterlijk.cpp

@@ -2,6 +2,7 @@
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
 #include "loods.h"
 #include "samen.h"
+#include "vrij.h"
 #include "voorkeuren.h"
 
 namespace vletspel {
@@ -197,6 +198,7 @@ void VletSpel::Binnen::stap_motorboten() {
 			bij.append(boek(eigen, w));
 			plas.deuren(p.x, p.y, env.sim_time, bij);
 			samen->hinder(p, bij);
+			vrij->hinder(p, bij);
 			loods->hinder(p, bij);
 			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
 		}
@@ -208,6 +210,7 @@ void VletSpel::Binnen::stap_motorboten() {
 	}
 	plas.deuren(vlet.pos.x, vlet.pos.z, env.sim_time, om_vlet);
 	samen->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
+	vrij->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
 	loods->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
 	vlet.obstacles = om_vlet;
 }

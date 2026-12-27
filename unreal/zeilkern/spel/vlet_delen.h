@@ -25,5 +25,6 @@
 #include "sluiswacht.h"
 #include "spetters.h"
 #include "stand3.h"
+#include "tuig.h"
 #include "vlet_spel.h"
 #include "zeil_tips.h"
