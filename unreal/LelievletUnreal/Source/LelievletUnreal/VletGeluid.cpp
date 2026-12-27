@@ -51,6 +51,7 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	Geluid.volg(DeltaSeconds, M.schijn_ms, M.vaart_ms, M.klap_ms);
 	const bool bAan = bGeluid && !(bMenu && bOnderweg);      // stil in de pauze
 	const auto Hard = [&](vletspel::Voorkeur V) { return bAan ? static_cast<float>(vletspel::volume(V)) : 0.0f; };
+	SpeelKlus(DeltaSeconds);
 	const float Natuur = Hard(vletspel::VOL_NATUUR), Motor = Hard(vletspel::VOL_MOTOR), Effect = Hard(vletspel::VOL_EFFECT);
 	WindGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.wind));
 	WaterGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.water));

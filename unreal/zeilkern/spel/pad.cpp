@@ -53,6 +53,12 @@ void Pad::volg(double dt, const PadStand& nu, const Meters& m, const std::string
 		std::copy(std::begin(nu.knop), std::end(nu.knop), std::begin(was));
 		return;
 	}
+	if (m.klus) {
+		open = l3 = rennen = false;
+		klussen(dt, nu, in, uit);
+		std::copy(std::begin(nu.knop), std::end(nu.knop), std::begin(was));
+		return;
+	}
 	const bool motor = !m.motorboot.empty(), loopt = m.te_voet;
 	const bool dicht = open && (tik(nu, PAD_MENU) || tik(nu, PAD_VIEW) || tik(nu, PAD_B));
 	if (!loopt) wiel(dt, nu, m, camera, in, uit, dicht);
@@ -174,10 +180,30 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 	in.lopen.bukken = in.lopen.bukken || nu.lt > 0.35;
 	in.lopen.springen = in.lopen.springen || tik(nu, PAD_A);
 	if (tik(nu, PAD_LB)) in.vastmaken = true;      // een landvast bij een bolder
+	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw of de botenkar
 	if (tik(nu, PAD_X)) in.in_uit = true;
 }
 
 /// Een klap tegen de kant, of een motorboot die weer op het water neerkomt.
+/// In de botenloods, in first person; de knoppen staan onder in beeld (klus_hud.cpp).
+void Pad::klussen(double dt, const PadStand& nu, Invoer& in, PadUit& uit) {
+	double x = nu.lx, y = nu.ly, rx = nu.rx, ry = nu.ry;
+	stick(x, y);
+	stick(rx, ry);
+	in.lopen.vooruit += y;
+	in.lopen.opzij += x;
+	in.lopen.bukken = in.lopen.bukken || nu.lt > 0.35;
+	in.kijk_x += rx * 2.4 * dt;
+	in.kijk_y -= ry * 1.8 * dt;
+	in.klus_werk = in.klus_werk || nu.rt > 0.35;
+	if (tik(nu, PAD_RB)) in.gebruiken = true;
+	if (tik(nu, PAD_OP)) in.klus_volgende = -1;
+	if (tik(nu, PAD_NEER)) in.klus_volgende = 1;
+	if (tik(nu, PAD_Y)) in.klus_draai = true;
+	if (tik(nu, PAD_B)) in.in_uit = true;
+	if (tik(nu, PAD_MENU)) uit.menu = true;
+}
+
 void Pad::tril(const Meters& m, PadUit& uit) {
 	const bool motor = !m.motorboot.empty();
 	if (wil_aan(TRILLEN) && motor && vloog > 0.15 && m.vliegt_s == 0.0) {

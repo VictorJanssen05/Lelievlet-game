@@ -40,7 +40,7 @@ std::vector<Regel> varen() {
 
 std::vector<Regel> lopen() {
 	std::vector<Regel> r = {{samen({LOOP_VOOR, LOOP_LINKS, LOOP_ACHTER, LOOP_RECHTS}, ""), "stick", "lopen"}, {toets_naam(RENNEN), "B", "rennen"}, {toets_naam(SPRINGEN), "A", "springen"},
-			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {"Muis", "R stick", "rondkijken"}};
+			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(GEBRUIKEN), "RB", "deur, touw of kar"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {"Muis", "R stick", "rondkijken"}};
 	overal(r);
 	return r;
 }

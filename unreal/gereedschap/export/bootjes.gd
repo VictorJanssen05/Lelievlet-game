@@ -1,6 +1,6 @@
 extends "onderdeel.gd"
 # De Bootjes van de zeilschool in Harderhaven: witte zeilen, en de namen op de boeg. Verder zijn het dezelfde vletten; de kleuren
-# van de romp doet het spel (VletVloot.cpp). Het nummer in het zeil komt uit zeilnummer.py.
+# van de romp doet het spel (VletVloot.cpp). Het nummer in het zeil komt uit zeildoek.py.
 
 func bootjes(pal) -> void:
 	var grp: Node3D = v.boat.group

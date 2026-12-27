@@ -71,9 +71,15 @@ void AVletPawn::BeginPlay()
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
 	bPontonFoto = FParse::Param(FCommandLine::Get(), TEXT("pontonfoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
+	bBootFoto = FParse::Param(FCommandLine::Get(), TEXT("bootfoto"));
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
+	Eigen.bFoto = FParse::Param(FCommandLine::Get(), TEXT("vletfoto"));
+	Helling.bFoto = FParse::Param(FCommandLine::Get(), TEXT("loodsfoto"));
+	Schade.bFoto = FParse::Param(FCommandLine::Get(), TEXT("schadefoto"));
+	Klus.bFoto = FParse::Param(FCommandLine::Get(), TEXT("klusfoto"));
+	Helling.bFoto = Helling.bFoto || Klus.bFoto;      // begint met dezelfde rit
 	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
-	bWalFoto = bLaadfilm || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bWalFoto = bLaadfilm || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bBootFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -94,6 +100,7 @@ void AVletPawn::BeginPlay()
 		UE_LOG(LogVlet, Error, TEXT("%s"), *FoutTekst);
 		return;
 	}
+	LeesEigen();
 	Spel->zet_windkracht(2 + BeginWind);
 	BeginPlek();
 
@@ -107,6 +114,9 @@ void AVletPawn::BeginPlay()
 	MaakWater();
 	MaakEffecten();
 	MaakSluis();
+	MaakHelling();
+	MaakSchade();
+	MaakKlus();
 	MaakGeluid();
 	MaakSpullen();
 	LeesSamen();
@@ -132,6 +142,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	const bool bKnoppen = LesSchermOpen();      // de toets waarmee je een scherm sluit, is niet ook voor de boot
 	WerkLessenBij(DeltaSeconds);
 	WerkSamenBij();
+	BewaarEigen(DeltaSeconds);
 	if (!bGeladen) return;      // op weg naar een andere kaart
 	vletspel::Invoer In;
 	const bool bVaart = !bMenu && !bKnoppen && !LesSchermOpen();
@@ -145,7 +156,11 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else if (bMotorFoto) MotorFotos(DeltaSeconds);
 		else if (bAvontuurFoto) AvontuurFotos(DeltaSeconds);
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
+		else if (bBootFoto) BootFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
+		else if (Eigen.bFoto) EigenFotos(DeltaSeconds);
+		else if (Schade.bFoto) SchadeFotos(DeltaSeconds);
+		else if (Helling.bFoto) HellingFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
 		else if (bPontonFoto) PontonFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
@@ -160,16 +175,18 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (!Spel->meters().bericht.empty())
 	{
 		BerichtTekst = UTF8_TO_TCHAR(Spel->meters().bericht.c_str());
-		BerichtTijd = 2.5;
+		BerichtTijd = FMath::Max(2.5, BerichtTekst.Len() * 0.06);      // een lange uitleg blijft langer staan
 	}
 	BerichtTijd -= DeltaSeconds;
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
 	TekenSluis();
+	TekenHelling();
+	TekenKlus();
 	TekenPontons();
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
-	if (!FilmCamera()) ZetCamera(DeltaSeconds);
+	if (!FilmCamera() && !VlagCamera()) ZetCamera(DeltaSeconds);
 	MaakPadBeeld(bVaart && !bMenu && !LesSchermOpen());
 }

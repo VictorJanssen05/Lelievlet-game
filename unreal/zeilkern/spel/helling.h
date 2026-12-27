@@ -1,0 +1,86 @@
+// De botenhelling en de botenloods in het spel: de kar, het touw, wie er helpt, en de deuren. De regels staan in helling/. Wat er met de boot gebeurt
+// staat in vlet_helling.cpp, wat de speler doet in helling_doen.cpp, wat je ziet in helling_beeld.cpp.
+#pragma once
+#include "../helling/erf.h"
+#include "../helling/hulp.h"
+#include "helling_beeld.h"
+#include "vlet_binnen.h"
+
+namespace vletspel {
+
+struct VletSpel::Binnen::Helling {
+	explicit Helling(Binnen& binnen) : b(binnen) {}
+
+	Binnen& b;
+	bool er = false;                       // alleen op de plas
+	helling::Terrein t;
+	helling::Kar kar;
+	helling::Erf erf;
+	helling::Hulp hulp{t};
+	HellingBeeld beeld;
+	std::vector<AndereLoper> helpers;      // wie er nu komt of helpt, om te tekenen
+
+	// voor de rest van het spel
+	/// Na het laden. gegevens: motorboot_beeld.json, met waar het terrein ligt.
+	void begin(const Variant& gegevens);
+	/// Jij hebt het touw of de kar vast: de toetsen zijn daarvoor.
+	bool bezig() const { return kar.trekt || erf.duwt; }
+	bool droog() const { return er && kar.droog; }
+	/// De boot staat droog, op de kar of in de loods: je kunt eraan klussen.
+	bool klusbaar() const { return droog() && !bezig(); }
+	/// Mast, zeilen, roer en zwaard zijn eraf.
+	bool kaal() const { return er && (erf.vrij || erf.plek >= 0); }
+	/// Een rekenstap. Ja: de boot staat droog en rekent niet mee.
+	bool stap(double dt);
+	/// Een beeld te voet terwijl je bezig bent.
+	void bedien(const Invoer& in);
+	/// De toets Gebruiken als je niet bezig bent. Nee: hier is niets van de helling of de loods.
+	bool gebruik();
+	void draai_om();                       // de boot in de loods met de boeg de andere kant op
+	bool enter();                          // Enter: loslaten. Nee: je had niets vast
+	/// Na de rekenstappen: helpers, deuren, waar jij staat, en de regels boven in beeld.
+	void maak_beeld(double t_, double dt);
+	void kleed(Beeld& uit) const;          // verbergt wat eraf is
+
+private:
+	enum Doen { NIETS, PAK_TOUW, PAK_KAR, HAAL, DEUREN };
+	struct Toen { double kar_d = helling::D_ONDER, gereden = 0.0; helling::Stand los; } vorig, nu;
+	double wil_rij = 0.0, wil_stuur = 0.0, roep_t = 0.0, deur = 0.0, touw_kracht = 0.0;
+	bool mag_vast = true, was_aan_boord = false;
+	int rib = -1;                          // deze motorboot ligt opzij, want hij lag op de helling
+	std::vector<std::unique_ptr<Lijf>> lijven;
+
+	const helling::Boot& boot() const { return b.schouw ? helling::SCHOUW : helling::VLET; }
+	helling::Plek boot_plek() const { return t.naar_terrein(b.vlet.pos.x, b.vlet.pos.z); }
+	helling::Plek mijn_plek() const { return t.naar_terrein(b.loper.x, b.loper.z); }
+	double recht() const;
+	void zeg(const std::string& wat) { b.meters.bericht = wat; }
+	// vlet_helling.cpp
+	void laat_vrij();
+	void zet_droog(bool ja);
+	void probeer_vast();
+	void stap_rails(double dt);
+	void stap_erf(double dt);
+	void draag(double dt);
+	void zet_boot(double k);
+	void werk_los();
+	void ruim_rib();
+	void rib_terug();
+	// helling_doen.cpp
+	Doen wat_kan() const;
+	helling::Plek plaats(int i) const { return erf.vrij ? erf.duwplek(i) : helling::trekplek(i, kar.d); }
+	void roep();
+	void laat_los(bool juich = false);
+	void pak_touw();
+	void pak_kar();
+	void haal();
+	void kijk(double richting, double hoogte, double afstand);
+	void tips();
+	// helling_beeld.cpp
+	Stand3 stel(const helling::Plek& p, double hoogte, double hoek) const;
+	void maak_touw(const Stand3& kar_stand, double kar_d);
+	void zet_mij(double dt, const Toen& mix);
+	void zet_helpers(double dt);
+};
+
+}  // namespace vletspel

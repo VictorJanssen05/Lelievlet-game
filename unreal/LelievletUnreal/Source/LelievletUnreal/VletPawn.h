@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletSchade (krassen, deuken en vuil), VletKlus (klussen in de loods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -6,6 +6,8 @@
 #include "GameFramework/Pawn.h"
 #include "VletBouw.h"
 #include "VletDelen.h"
+#include "VletEigen.h"
+#include "VletSchade.h"
 #include "geluid.h"
 #include "pad.h"
 #include "toetsen.h"
@@ -51,8 +53,7 @@ public:
 	UTexture2D* MenuPlaatje(const FString& Naam);
 
 	// de zeillessen (VletLessen.cpp)
-	void OpenLessen();
-	void OpenParkoersen();
+	void OpenLessen(); void OpenParkoersen();
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
@@ -66,6 +67,7 @@ public:
 	bool Typt() const { return bGeladen && Spel->typt(); }      // de toetsen zijn voor je naam of een adres
 	void TypLetter(TCHAR Letter);
 	void OpenInstellingen();                                     // VletInstellen.cpp
+	void OpenMijnVlet(); void OpenZeiler();                      // VletEigen.cpp
 	bool TypToets(const FKey& Toets, bool bHerhaling);                            // nee: deze toets doet niets
 
 private:
@@ -107,11 +109,14 @@ private:
 	double PlekKoers() const;
 	void MaakKeuzes();
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
-	void MaakStuurman();
-	void KleedStuurman(const TCHAR* Model);
+	void MaakStuurman(); void KleedStuurman(const TCHAR* Model);
+	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
+	void VerfEigen(bool bOpnieuw); void KleedZeiler(UProceduralMeshComponent* Mens);      // VletEigenVerf.cpp
+	void MaakSchade(); void TekenSchade(); void BuigRomp(); void VerfRomp(); void KlaarSchade(); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil);      // VletSchade.cpp
+	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
+	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp
 	void TekenStuurman(bool bEersteKeer);
-	void MaakLoper();
-	void TekenLoper();
+	void MaakLoper(); void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
 	void LeesZeilen(vletspel::Invoer& In) const;
 	void MaakMotorboten();
@@ -122,8 +127,7 @@ private:
 	double Houdt(vletspel::Actie A) const;
 	bool Drukt(vletspel::Actie A) const;
 	bool MetFotos() const;
-	void LeesInstellingen();
-	void BewaarInstellingen();
+	void LeesInstellingen(); void BewaarInstellingen();
 	void VolgendeCamera();
 	void DrukMenu();
 	void BeginPad();
@@ -139,30 +143,24 @@ private:
 	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();
 	void LegOever();
-	void MaakSluis();
-	void TekenWol();
-	void KleurZeilen();
+	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
+	void TekenWol(); void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
-	void TekenSluis();
-	void TekenPontons();
+	void TekenSluis(); void TekenPontons();
 	void PontonFotos(float DeltaSeconds);
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
+	void BootFotos(float DeltaSeconds);
+	bool VlagCamera();
 	void RouteFotos(float DeltaSeconds);
-	void Teken();
-	void TekenZeil(int32 Nr, bool bEersteKeer);
-	void TekenWater();
-	void MaakEffecten();
-	void TekenEffecten();
+	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater();
+	void MaakEffecten(); void TekenEffecten();
 	void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
-	void BeginDag();
-	void ZetDag(int32 Nr);
-	void VolgendDagdeel();
-	void MaakGeluid();
-	void SpeelGeluid(float DeltaSeconds);
+	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel();
+	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds);
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);
@@ -170,15 +168,13 @@ private:
 	void LesFotos(float DeltaSeconds);
 	void WerkLessenBij(float DeltaSeconds);
 	vletspel::SchermInvoer LeesScherm();
-	void MaakSpullen();
-	void TekenSpullen();
+	void MaakSpullen(); void TekenSpullen();
 	void HaalMenuWeg();
 	void ZetMuis(bool bAan);
 	void LetOpController();
 	void OpenMenu();
 	void MaakMeters();
-	void LeesKeuzes();
-	void BewaarKeuzes() const;
+	void LeesKeuzes(); void BewaarKeuzes() const;
 	void ZetKeuze(int32 Nr, int32 Waarde);
 	void ZetBeeld(int32 Nr);
 	void BeginPlek();
@@ -202,6 +198,10 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> VeldPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> OeverPlaatje;
 	UPROPERTY() FVletEffecten Effecten;
+	UPROPERTY() FVletHelling Helling;
+	UPROPERTY() FVletEigen Eigen;                                        // je eigen vlet en je zeiler
+	UPROPERTY() FVletSchade Schade;
+	UPROPERTY() FVletKlus Klus;                                          // in de botenloods
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
@@ -272,8 +272,7 @@ private:
 	std::string Voortgang;             // zoals bewaard
 	int32 SpullenVersie = -1;
 	FVletBouw Bouw;                    // zelf een parkoers maken
-	bool bLessen = false;              // het vorige beeld: in de lessen
-	bool bLesMuis = false;
+	bool bLessen = false, bLesMuis = false;      // het vorige beeld: in de lessen
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
 
@@ -282,7 +281,7 @@ private:
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
-	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
+	bool bEffectFoto = false, bBootFoto = false;      // -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
 	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening

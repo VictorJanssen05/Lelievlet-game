@@ -19,6 +19,7 @@ ANDERS = {
          "|avontuur_*", "|thor_*", "|baldur_*", "|rib_*", "|steigers", "|les_dek", "|les_paal", "harderhaven|licht", "harderhaven|bomen",
          "harderhaven|harderhaven/jachtboten", "harderhaven|harderhaven/grond", "harderhaven|harderhaven/whaly_*", "harderhaven|harderhaven/animal_*",
          "harderhaven|harderhaven/steigers", "harderhaven|harderhaven/haven", "harderhaven|harderhaven/stad_nw", "harderhaven|harderhaven/stad_z?"),
+    45: ("|sluis_lamp_*",),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"bomen": ("Bomen ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",),
@@ -39,7 +40,7 @@ def raakt(patronen, naam):
 
 
 def modellen_houden():
-    """Bomen staan in beide levels, en touw en staaldraad zitten op veel modellen: gebruik die er al zijn, anders raken de andere de hunne kwijt."""
+    """Bomen staan in beide levels, en touw, staaldraad, lak en hout zitten op veel modellen: gebruik die er al zijn, anders raken de andere de hunne kwijt."""
     for pad in eal.list_assets(MAP, recursive=True):
         naam = pad[len(MAP) + 1:].split("/")[0]
         if naam.startswith("boom_") and naam not in KLAAR:
@@ -47,7 +48,7 @@ def modellen_houden():
             if isinstance(m, unreal.StaticMesh):
                 KLAAR[naam] = m
         stof = pad.split("/")[-1].split(".")[0]
-        if naam == "materialen" and (stof.startswith(("M_lijn_", "M_staaldraad_")) or stof == "M_mat_14"):
+        if naam == "materialen" and (stof.startswith(("M_lijn_", "M_staaldraad_", "M_boot_")) or stof == "M_mat_14"):
             KLAAR[stof] = eal.load_asset(pad)
 
 

@@ -62,6 +62,7 @@ const Soort SOORT[ACTIES] = {
 	{"rennen", GROEP_WAL, "Rennen", "LeftShift", "RightShift"},
 	{"bukken", GROEP_WAL, "Bukken", "LeftControl", "RightControl"},
 	{"springen", GROEP_WAL, "Springen", "SpaceBar"},
+	{"gebruiken", GROEP_WAL, "Deur openen of iets gebruiken", "E"},
 	{"gas_vooruit", GROEP_MOTOR, "Gas vooruit", "W", "Up"},
 	{"gas_achteruit", GROEP_MOTOR, "Gas achteruit", "S", "Down"},
 	{"stuur_bb", GROEP_MOTOR, "Naar bakboord sturen", "A", "Left"},

@@ -34,6 +34,10 @@ func te_voet(pal) -> void:
 	_houding({"mode": "buk", "diep": 1.0}, 0.0)
 	_begin("sluip", 16, 1.0, 1.7)
 	for i in 16: _houding({"mode": "buk", "diep": 1.0, "speed": 1.2, "phase": TAU * i / 16.0}, 0.0)
+	for q in [["hang", {"mode": "trek", "kracht": 0.0}], ["trek", {"mode": "trek", "kracht": 1.0, "speed": 0.7}], ["steun", {"mode": "duw"}], ["duw", {"mode": "duw", "speed": 1.0}]]:      # de botenkar
+		var n := 16 if q[1].has("speed") else 1
+		_begin(q[0], n, 1.0, 0.0)
+		for i in n: _houding((q[1] as Dictionary).merged({"phase": TAU * i / n}), 0.0)
 	_schrijf()
 	_s.free()
 

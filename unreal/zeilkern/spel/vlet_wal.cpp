@@ -1,5 +1,6 @@
 // Uitstappen, aan wal lopen en weer instappen (scripts/player/walker.gd). Het lopen zelf staat in wal/loper.cpp.
-#include "vlet_binnen.h"
+#include "helling.h"
+#include "klus.h"
 
 namespace vletspel {
 
@@ -32,11 +33,12 @@ bool VletSpel::Binnen::uitstap(double& x, double& z) const {
 }
 
 bool VletSpel::Binnen::kan_in() {
-	return te_voet && absf(loper.y - vlet.pos.y) < HOOG && tot_boot() < (loper.zwemt ? INSTAP_ZWEM : INSTAP);
+	return te_voet && !helling->droog() && absf(loper.y - vlet.pos.y) < HOOG && tot_boot() < (loper.zwemt ? INSTAP_ZWEM : INSTAP);
 }
 
 void VletSpel::Binnen::in_uit() {
 	if (aan_stuur >= 0) return uit_motorboot_stappen();
+	if (helling->enter()) return;
 	const int motor = kan_motorboot();
 	if (motor >= 0 && (!kan_in() || motorboten[motor].tot(loper.x, loper.z) < tot_boot() - half_breed)) return in_motorboot_stappen(motor);
 	if (te_voet) {
@@ -45,7 +47,7 @@ void VletSpel::Binnen::in_uit() {
 			return;
 		}
 		if (!kan_in()) {
-			meters.bericht = "Loop eerst naar je boot";
+			meters.bericht = helling->droog() ? "Je boot staat op het droge" : "Loop eerst naar je boot";
 			return;
 		}
 		te_voet = false;
@@ -74,12 +76,14 @@ void VletSpel::Binnen::laat_vlet_los() {
 void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	meters.bericht.clear();
 	laat_vlet_los();
+	if (helling->bezig()) return helling->bedien(in);
+	if (in.gebruiken && (klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});
 	for (const Motorplek& m : motorboten) {
 		const Vorm v = m.vorm();
-		if (!m.dek && m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
+		if (!m.dek && !m.weg && m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
 	}
 	for (const Vorm& v : vormen) {
 		if (v.boot && std::hypot(v.a.x - loper.x, v.a.y - loper.z) < DICHTBIJ + v.r + v.a.distance_to(v.b)) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
@@ -91,6 +95,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	lijf.volg(dt, loper.stand());
 	if (in.vastmaken) {
 		if (m && m->hut && m->dek->aan_boord) wissel_bolder();
+		else if (helling->droog()) meters.bericht = "Je boot staat op het droge";
 		else if (tot_boot() < INSTAP + 1.0) wissel_vast();
 		else meters.bericht = "Je boot is te ver weg";
 	}

@@ -74,6 +74,8 @@ void AVletPawn::LeesKijken(float DeltaSeconds)
 	if (Drukt(vletspel::CAMERA_TOETS)) VolgendeCamera();
 	if (Speler->WasInputKeyJustPressed(EKeys::Escape)) DrukMenu();
 
+	if (Spel->klus().bezig) return;      // dan is de muis je hoofd (VletKlus.cpp)
+
 	// rondkijken: muis met een knop ingedrukt
 	if (Speler->IsInputKeyDown(EKeys::LeftMouseButton) || Speler->IsInputKeyDown(EKeys::RightMouseButton))
 	{

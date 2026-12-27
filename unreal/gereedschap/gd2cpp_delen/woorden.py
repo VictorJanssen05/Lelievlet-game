@@ -34,6 +34,7 @@ PACKED = {"PackedFloat32Array": "double", "PackedFloat64Array": "double", "Packe
           "PackedVector2Array": "Vector2", "PackedVector3Array": "Vector3"}
 CALLABLES = {"amp_scale_cb": "double(double, double)", "shelter_cb": "double(double, double)", "fetch_cb": "double(double, double)",
              "golf_map_cb": "Vector2(double, double)", "golf_at_cb": "Vector2(double, double)", "vuile_wind_cb": "Vector2(double, double)", "water_override": "bool(double, double)",
+             "raak_cb": "void(const Variant&, const Vector2&, const Vector2&, double, double, double, double, double)", "wal_cb": "void(bool, double, double, double)",
              "wind_fn": "Vector3(const Vector3&)"}
 FUNCTIES = {"sin": "double", "cos": "double", "tan": "double", "sqrt": "double", "pow": "double", "exp": "double", "log": "double", "atan2": "double",
             "tanh": "double", "atan": "double", "asin": "double", "acos": "double", "absf": "double", "minf": "double", "maxf": "double",

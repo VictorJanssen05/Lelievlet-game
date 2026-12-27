@@ -15,18 +15,22 @@ import unreal
 from plas.assen import Assen
 from plas import deel
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
+from plas.bootverf import bekleed, bootkleur, romplak
+from plas.eigen import eigen
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
-from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
+from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.keur import zonder_nanite
-from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
+from plas.materialen import lijnen_dikker
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
 from plas.straat import straat
+from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
+from plas.zeildoek import MAAT, zeildoek
 
 VERSIE = 44      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
@@ -74,8 +78,8 @@ def onderdelen(gebied, s):
     def alles(*voor):
         return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
 
-    lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "ponton_")
-    lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
+    lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
+    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
 
@@ -114,7 +118,7 @@ def gegevens_mee():
     """De losse versie heeft geen map Bron: zet wat het spel zelf leest in Content/Data, dat gaat mee."""
     doel = os.path.join(PROJECT, "Content", "Data")
     os.makedirs(doel, exist_ok=True)
-    for naam in ("lelievlet.json", "vlet_physics.json", "lelieschouw.json", "schouw_physics.json", "plas.json", "kielzog.json", "kielzog.bin"):
+    for naam in ("lelievlet.json", "vlet_physics.json", "lelieschouw.json", "schouw_physics.json", "plas.json", "vlet_huid.json", "kielzog.json", "kielzog.bin"):
         shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", naam), os.path.join(doel, naam))
     for naam in ("wsa1.json", "wsa2.json", "wsa3.json", "wsa4.json", "oorzaken.json", "ponton.json"):
         shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", "leerlijn", naam), os.path.join(doel, naam))
@@ -122,7 +126,7 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("graskaart.bin", "vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
+    for naam in ("graskaart.bin", "vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin", "naamplaat.bin", "cijfers.bin", "vlet_romp.glb", "zeil_groot_bb.png", "zeil_groot_sb.png"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     os.makedirs(os.path.join(doel, "harderhaven"), exist_ok=True)
     for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "groeikaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
@@ -154,18 +158,22 @@ def stap(n, s, assen):
         m.set_material(0, water(assen))
         bewaar_als(m, "water")
     elif n == "geluid":
-        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot"):
-            opname(naam, not naam.startswith("bots_"))
+        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot",
+                     "klus_schuren", "klus_spons", "klus_kwast", "klus_brander", "klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4", "klus_bel_1"):
+            opname(naam, not naam.startswith(("bots_", "klus_hamer", "klus_bel")))
     elif n == "zeildoek":
-        for naam in ("zeil_groot_bb", "zeil_groot_sb", "zeil_fok_bb", "zeil_fok_sb", "schouw_zeil_groot_bb", "schouw_zeil_groot_sb", "schouw_zeil_fok_bb", "schouw_zeil_fok_sb"):
-            # voor- en achterkant liggen op dezelfde plek en zijn elk maar van een kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen
-            doorschijnend("M_" + naam, plaatje(naam), (1.0, 1.0, 1.0), (0.5, 0.42, 0.34), 0.62, False, dubbel=False)
-        for bestand in os.listdir(BRON):      # het grootzeil met het nummer van elke boot (gereedschap/zeilnummer.py)
+        for naam in MAAT:
+            for kant in ("_bb", "_sb"):
+                zeildoek(naam + kant)
+        for bestand in os.listdir(BRON):      # het grootzeil met het nummer van elke boot (gereedschap/zeildoek.py)
             if "zeil_groot_" in bestand and "_nr" in bestand:
                 plaatje(bestand[:-len(".png")])
         bootkleur()
         romplak(assen)
         spetters()
+        vlaggen()
+    elif n == "eigen":
+        eigen()
     elif n == "bootjes":      # witte zeilen, het grootzeil met het nummer van elk Bootje
         for bestand in os.listdir(os.path.join(BRON, "harderhaven")):
             if bestand.startswith("bootje_zeil_"):
@@ -175,6 +183,8 @@ def stap(n, s, assen):
         if n != "vlet_lijn":      # lijnen worden uitgerekt en zijn te dun voor nanite
             probeer("nanite " + n, nanite, m)
             lijnen_dikker(m, n)
+            bekleed(m, naam)
+            vaantje(m)
         bewaar_als(m, naam.removeprefix("vlet_"))
     elif naam.startswith(MOTORBOOT):      # motorboten, elk deel los
         m = mesh(n)
@@ -187,7 +197,7 @@ def stap(n, s, assen):
         m = mesh(n)
         probeer("nanite " + n, nanite, m)
         bewaar_als(m, naam)
-    elif n.startswith(("les_", "sluis_")):      # boeien en steigers van een les, deuren en lampen van een sluis; de C++-code zet ze neer
+    elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, deuren en lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
         m = mesh(n)
         if n in ("les_dek", "les_paal"):
             lessteiger(m, n, assen)
@@ -197,6 +207,8 @@ def stap(n, s, assen):
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
     elif n.startswith("haven_vlet_"):
+        probeer("lak " + n, bekleed, mesh_eens(n), n)
+        vaantje(mesh_eens(n))
         havenvletten(n, s, assen)
     else:
         m = mesh(n)

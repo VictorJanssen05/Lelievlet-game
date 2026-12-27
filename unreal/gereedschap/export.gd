@@ -1,7 +1,7 @@
 extends SceneTree
 # godot --path . --resolution 320x180 --script res://unreal/gereedschap/export.gd -- --kwaliteit=hoog
 # Haalt de hele plas en de vlet in losse delen uit het spel: glb's, scene.json en vlet.json voor Unreal.
-#   delen=vlet,stootwillen,te_voet,motorboten,lopen,les,stad,haven,route,grond,bomen,water   (alles als je dit weglaat)
+#   delen=vlet,stootwillen,te_voet,motorboten,lopen,les,stad,haven,loods,klussen,route,grond,bomen,water   (alles als je dit weglaat)
 #   --kaart=harderhaven   het andere vaargebied, naar Bron/harderhaven; alleen wat daar anders is dan op de plas
 # De lelieschouw heeft een eigen begin: export_schouw.gd. Elk onderdeel staat in een eigen bestand in de map export.
 const Gedeeld = preload("export/basis.gd")
@@ -10,6 +10,8 @@ const Vlet = preload("export/vlet.gd")
 const Stoot = preload("export/stootwillen.gd")
 const Stad = preload("export/stad.gd")
 const Haven = preload("export/haven.gd")
+const Loods = preload("export/loods.gd")
+const Klussen = preload("export/klussen.gd")
 const Natuur = preload("export/natuur.gd")
 const Les = preload("export/les.gd")
 const Water = preload("export/water.gd")
@@ -45,7 +47,7 @@ func _go():
 	for i in 360: v.advance(1.0 / 30.0)
 	print("klaar met laden ", Time.get_ticks_msec())
 	await process_frame
-	var wat := "bootjes,motorboten,stad,haven,lopen,grond,bomen,groei,sier" if elders else "vlet,stootwillen,te_voet,motorboten,lopen,les,stad,haven,route,grond,bomen,groei,sier,water"
+	var wat := "bootjes,motorboten,stad,haven,lopen,grond,bomen,groei,sier" if elders else "vlet,stootwillen,te_voet,motorboten,lopen,les,stad,haven,loods,klussen,route,grond,bomen,groei,sier,water"
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("delen="): wat = q.trim_prefix("delen=")
 	if FileAccess.file_exists(Gedeeld.UIT + "scene.json"): Gedeeld.data = JSON.parse_string(FileAccess.get_file_as_string(Gedeeld.UIT + "scene.json"))
@@ -60,6 +62,8 @@ func _go():
 	if "les" in deel: Les.new().les()
 	if "stad" in deel: Stad.new().stad(pal)
 	if "haven" in deel: await Haven.new().haven(pal)
+	if "loods" in deel: await Loods.new().loods(pal)
+	if "klussen" in deel: Klussen.new().klussen(pal)      # na de loods
 	if "route" in deel:
 		Route.new().route(pal)
 		RouteSluis.new().sluis(pal)

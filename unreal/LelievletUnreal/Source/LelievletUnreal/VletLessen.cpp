@@ -128,7 +128,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 		return;
 	}
 	bLessen = true;
-	bInstellen = Spel->instellen();
+	bInstellen = Spel->instellen() || Spel->eigen_open();
 	int32 Breed = 1920, Hoog = 1080;
 	if (const APlayerController* Speler = Cast<APlayerController>(GetController())) Speler->GetViewportSize(Breed, Hoog);
 	FVector Kijk = Camera->GetForwardVector();

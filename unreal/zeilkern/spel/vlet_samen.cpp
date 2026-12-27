@@ -1,4 +1,6 @@
 // Samen zeilen: meedoen en weggaan, de klok en de wind van de server overnemen, een plek om te beginnen, en je eigen stand sturen.
+#include "eigen.h"
+#include "helling.h"
 #include "samen.h"
 
 #include "../boten/vuile_wind.h"
@@ -255,10 +257,9 @@ void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
 // ---- VletSpel naar buiten toe ----
 
 bool VletSpel::samen() const { return b->samen->aan(); }
-void VletSpel::open_samen() { b->samen->scherm.open(); }
 void VletSpel::sluit_scherm() { b->samen->scherm.dicht(); }
 std::string VletSpel::samen_zet_open() { return b->samen->scherm.openen(0); }
-const std::vector<AndereLoper>& VletSpel::andere_lopers() const { return b->samen->lopers; }
+const std::vector<AndereLoper>& VletSpel::andere_lopers() const { return b->samen->aan() ? b->samen->lopers : b->helling->helpers; }
 std::string VletSpel::samen_keuze() const { return b->samen->keuze.regel(); }
 void VletSpel::zet_samen_keuze(const std::string& regel) { b->samen->keuze.lees(regel); }
 void VletSpel::ook_server(const std::string& adres, const std::string& naam) { b->samen->scherm.ook(adres, naam); }
@@ -272,7 +273,7 @@ void VletSpel::samen_blijf(const std::string& reden) {
 	b->samen->waarom = reden;
 }
 
-bool VletSpel::typt() const { return b->samen->scherm.typt() || b->baan_scherm.typt() || b->instel.vraagt_toets(); }
+bool VletSpel::typt() const { return b->samen->scherm.typt() || b->baan_scherm.typt() || b->eigen->scherm.typt() || b->eigen->zeiler.typt() || b->instel.vraagt_toets(); }
 
 bool VletSpel::samen_reis(int& gebied, std::string& doel) {
 	std::optional<Binnen::Samen::Doel>& r = b->samen->reis;

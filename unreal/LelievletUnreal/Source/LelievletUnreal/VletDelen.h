@@ -1,4 +1,4 @@
-// Kleine bundels voor de vlet (VletPawn.h): een regel van het startmenu, de verf van een boot, en de losse delen van andere boten en motorboten.
+// Kleine bundels voor de vlet (VletPawn.h): een regel van het startmenu, de verf van een boot, en de losse delen van andere boten, motorboten en de botenloods.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -7,6 +7,7 @@
 
 class AActor;
 class AVletGroei;
+class AVletVlaggen;
 class UAudioComponent;
 class UCameraComponent;
 class UInstancedStaticMeshComponent;
@@ -76,5 +77,24 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<UTexture2D> Rompen;                      // de boten waar geen water in hoort
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Spat;           // druppels en windstrepen
 	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
+	UPROPERTY() TObjectPtr<AVletVlaggen> Vlaggen;                    // VletVlaggen.cpp
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
+};
+
+/// De botenhelling en de botenloods (VletHelling.cpp).
+USTRUCT()
+struct FVletHelling
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Kar;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wielen;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Deuren;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bokken;     // onder een geparkeerde boot
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Nummers;    // op de vloer: per plek het witte en het gele
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lampen;
+	UPROPERTY() TObjectPtr<USceneComponent> TouwPlek;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Touw;
+	int32 Kijk = 0;                    // de laatste camerastand die het spel vroeg
+	bool bBezig = false;               // het vorige beeld
+	bool bFoto = false;                // -loodsfoto
 };
