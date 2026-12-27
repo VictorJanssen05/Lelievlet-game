@@ -8,6 +8,7 @@ map=${ZEILKERN_MAP:-/tmp/zeilkern}
 mkdir -p "$map/spel"
 rm -f "$map"/spel/*.o      # ook van bestanden die niet meer bestaan
 if [ -n "$1" ]; then
+	"$1" --headless --path "$spel" --script res://unreal/gereedschap/meetspel.gd -- "uit=$map" soort=schouw
 	for m in meetspel meetboten; do "$1" --headless --path "$spel" --script "res://unreal/gereedschap/$m.gd" -- "uit=$map"; done
 fi
 for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
@@ -32,4 +33,5 @@ echo "De parkoersen geven dezelfde tijden als in Godot."
 for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w"; done; done | xargs -P 4 -L 1 sh -c '"$1/test_race" "$2" "$3" "$4" | grep FOUT && exit 1; exit 0' sh "$map" "$spel"
 echo "Alle computerboten halen de finish."
 "$map/test_spel" "$spel" "$map"
+"$map/test_spel" "$spel" "$map" schouw
 sh "$spel/unreal/controle.sh"

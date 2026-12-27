@@ -7,7 +7,6 @@ namespace {
 constexpr double INSTAP = 3.0, INSTAP_ZWEM = 4.5, HOOG = 2.6;      // m tot de hartlijn van de boot, en hoogteverschil
 constexpr double UIT_V = 0.8;                                      // m/s: sneller kun je niet uitstappen
 constexpr double HALF_LANG = 2.3;                                  // m, de hartlijn waar je dichtbij moet staan
-constexpr double ROMP_HALF = 2.75, ROMP_R = 0.90;                  // m, de eigen romp als je zwemt
 constexpr double DICHTBIJ = 9.0;                                   // m, zo ver kijken we naar rompen
 }
 
@@ -39,7 +38,7 @@ bool VletSpel::Binnen::kan_in() {
 void VletSpel::Binnen::in_uit() {
 	if (aan_stuur >= 0) return uit_motorboot_stappen();
 	const int motor = kan_motorboot();
-	if (motor >= 0 && (!kan_in() || motorboten[motor].tot(loper.x, loper.z) < tot_boot() - ROMP_R)) return in_motorboot_stappen(motor);
+	if (motor >= 0 && (!kan_in() || motorboten[motor].tot(loper.x, loper.z) < tot_boot() - half_breed)) return in_motorboot_stappen(motor);
 	if (te_voet) {
 		if (!kan_in()) {
 			meters.bericht = "Loop eerst naar je boot";
@@ -72,8 +71,8 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	meters.bericht.clear();
 	laat_vlet_los();
 	std::vector<Loper::Romp> rompen;
-	const Vector3 f = vlet.get_boat_basis() * Vector3(ROMP_HALF - ROMP_R, 0.0, 0.0);
-	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, ROMP_R});
+	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
+	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});
 	for (const Motorplek& m : motorboten) {
 		const Vorm v = m.vorm();
 		if (m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});

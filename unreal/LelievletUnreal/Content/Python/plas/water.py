@@ -1,5 +1,4 @@
 """Het watermateriaal M_Water: golven, hekgolf, weerspiegeling en het gat voor de romp."""
-import json
 import os
 
 import unreal
@@ -110,24 +109,18 @@ float3 kaats = reflect(-oog, n);
 kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));
 n = normalize(normalize(kaats) + oog);
 return float4(%s, schuim);""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unreal("n", False))
-    # binnen de romp geen water: halve breedte van de huid per plek in de lengte en hoogte van de boot
-    r = romp_maten()
+    # binnen de romp geen water: halve breedte van de huid per plek in de lengte en hoogte van de boot. De C++-code zet erbij
+    # welke romp het is: RompPlek = begin in de lengte en hoogte en de breedte bij wit, RompMaat = lengte en hoogte (VolgBoot)
     masker = "float3 v = %s - Boot;\n" % assen.hlsl_naar_spel("Q")
     masker += "float3 b = float3(dot(v, BootX), dot(v, BootY), dot(v, BootZ));\n"
-    masker += "float2 uv = (b.xy - float2(%.5f, %.5f)) / float2(%.5f, %.5f);\n" % (
-        r["x0"] - 0.5 * r["dx"], r["y0"] - 0.5 * r["dy"], r["nx"] * r["dx"], r["ny"] * r["dy"])
+    masker += "float2 uv = (b.xy - RompPlek.xy) / max(RompMaat.xy, 0.001);\n"
     masker += "if (any(uv < 0.0) || any(uv > 1.0)) return 1.0;\n"
-    masker += "return abs(b.z) < Romp.SampleLevel(RompSampler, uv, 0).r * %.4f - 0.015 ? 0.0 : 1.0;" % r["breedte"]
+    masker += "return abs(b.z) < Romp.SampleLevel(RompSampler, uv, 0).r * RompPlek.z - 0.015 ? 0.0 : 1.0;"
     return schuif, normaal, masker
 
 
-def romp_maten():
-    with open(os.path.join(BRON, "vlet.json"), encoding="utf-8") as f:
-        return json.load(f)["romp"]
-
-
-def rompplaatje():
-    t = plaatje("rompbreedte")
+def rompplaatje(naam="rompbreedte"):
+    t = plaatje(naam)
     t.set_editor_property("srgb", False)
     t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
     t.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
@@ -148,6 +141,7 @@ def water(assen):
     q = naar_lokaal(m, knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100), 100)
     c = naar_lokaal(m, knoop(m, unreal.MaterialExpressionCameraPositionWS, -900, 200), 200)
     romp = rompplaatje()
+    rompplaatje("schouw_rompbreedte")
 
     def beeld(naam, y):      # de C++-code vult deze plaatjes; tot die tijd staat er iets neutraals in
         return knoop(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=naam, texture=romp)
@@ -159,7 +153,8 @@ def water(assen):
             ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 10.0), 700), ""),
             ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 1.0), 1400), "")]
     boot = [("Q", q, ""), ("Romp", beeld("Romp", 800), ""), ("Boot", drie("Boot", (0.0, -100.0, 0.0), 900), ""), ("BootX", drie("BootX", (1.0, 0.0, 0.0), 1000), ""),
-            ("BootY", drie("BootY", (0.0, 1.0, 0.0), 1100), ""), ("BootZ", drie("BootZ", (0.0, 0.0, 1.0), 1200), "")]
+            ("BootY", drie("BootY", (0.0, 1.0, 0.0), 1100), ""), ("BootZ", drie("BootZ", (0.0, 0.0, 1.0), 1200), ""),
+            ("RompPlek", drie("RompPlek", (0.0, 0.0, 0.0), 1500), ""), ("RompMaat", drie("RompMaat", (1.0, 1.0, 0.0), 1600), "")]
     schuif, normaal, masker = water_code(assen)
     float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
     vast(hlsl(m, schuif, golf, float3, 0), "", MP.MP_WORLD_POSITION_OFFSET)

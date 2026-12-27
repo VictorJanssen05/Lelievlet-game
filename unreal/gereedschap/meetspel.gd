@@ -1,5 +1,5 @@
 extends SceneTree
-# godot --headless --path . --script res://unreal/gereedschap/meetspel.gd -- uit=<map>
+# godot --headless --path . --script res://unreal/gereedschap/meetspel.gd -- uit=<map> [soort=schouw]
 # Waar elk onderdeel van de vlet staat na 13 s varen, volgens het spel. unreal/zeilkern/spel/test.sh legt er de C++-versie naast.
 const STAP := 1.0 / 60.0
 
@@ -13,11 +13,12 @@ func t3(t: Transform3D) -> Array:
 
 func _go() -> void:
 	var map := "/tmp/zeilkern"
+	var soort := BootType.VLET
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("uit="): map = q.trim_prefix("uit=")
-	var model := ModelData.new()
-	model.load_from_file("res://data/lelievlet.json")
-	var bouwer := BoatBuilder.new(model, Vector3(0, -1, 0))
+		if q.begins_with("soort="): soort = q.trim_prefix("soort=")
+	var model := BootType.model(soort)
+	var bouwer := BootType.bouwer(soort, Vector3(0, -1, 0))
 	var boot := bouwer.build_lelievlet({"fsi": true, "crew": false})
 	root.add_child(boot.group)
 	# de plas zonder de vaarroute naar het westen: die zit nog niet in de C++-versie
@@ -37,18 +38,23 @@ func _go() -> void:
 	lake.rebuild_fetch(env.wind_base_from)
 	env.rebuild_waves()
 	var phys := BoatPhysics.new()
-	phys.load_config("res://data/vlet_physics.json")
-	phys.init_geometry(model)
+	phys.load_config(BootType.van(BootType.VLET)["config"])
+	phys.init_geometry(BootType.model(BootType.VLET))
 	var inv := {"rudder": 0.0, "player": 0.0, "sheet": 0.25, "jib_sheet": 0.28, "jib_mode": "normal", "board": 1.0, "piekeval": 0.45, "main_hoist": 1.0,
 		"jib_hoist": 1.0, "rif": 0.0, "stormfok": false, "outhaul": 0.3, "jib_lead": 0.35, "crew_trim_x": 0.0, "crew_hike_z": 0.0, "crew_count": 3,
 		"auto_hike": true, "bailing": false, "wrik": 0.0, "wrikstand": false, "free_helm": false}
-	phys.crew_count = 3
-	phys.reset_state(-283.0, -351.0, deg_to_rad(73.0))
-	phys.zet_rif(0.0)
-	phys.u = 1.5
-	for i in 180:
-		phys.step(inv, env, lake, STAP)
-		env.sim_time += STAP
+	# VletSpel begint in de vlet en stapt dan over, net als hier
+	for boot_soort: String in [BootType.VLET] if soort == BootType.VLET else [BootType.VLET, soort]:
+		if phys.soort != boot_soort:
+			phys.load_config(BootType.van(boot_soort)["config"])
+			phys.init_geometry(model)
+		phys.crew_count = 3
+		phys.reset_state(-283.0, -351.0, deg_to_rad(73.0))
+		phys.zet_rif(0.0)
+		phys.u = 1.5
+		for i in 180:
+			phys.step(inv, env, lake, STAP)
+			env.sim_time += STAP
 	var som := 0.0
 	var uit := {"standen": []}
 	for i in 600:
@@ -69,12 +75,16 @@ func _go() -> void:
 			var P: Dictionary = boot.parts
 			var giek: Transform3D = P["boom"].transform
 			var st := {"boot": t3(phys.get_boat_transform()), "giek": t3(giek), "gaffel": t3(giek * P["gaff_piv"].transform * P["gaff_mi"].transform),
-				"rijglijn": t3(giek * P["rijglijn"].transform), "roer": t3(P["rud"].transform), "zwaard": t3(P["board"].transform),
-				"loper": t3(P["zwaardstang"].transform), "hendel": t3(P["zwaardstang"].transform * P["loperpen"].transform)}
+				"rijglijn": t3(giek * P["rijglijn"].transform), "roer": t3(P["rud"].transform), "zwaard": t3(P["board"].transform)}
+			if soort == BootType.VLET:
+				st["loper"] = t3(P["zwaardstang"].transform)
+				st["hendel"] = t3(P["zwaardstang"].transform * P["loperpen"].transform)
+			else: st["loper"] = t3(P["zwaarden"][1].transform)      # zelfde plek in de lijst van VletSpel
 			st["vaan"] = t3(Transform3D(P["vane"]["vane"].basis, P["vane"]["root"].position + P["vane"]["vane"].position))
 			for k in 4:
 				var x: Transform3D = P["ropes"][k]["mi"].transform
-				x.basis = Basis(x.basis.x * 0.0035, x.basis.y, x.basis.z * 0.0035)
+				var dik: float = (P["ropes"][k]["mi"].mesh as CylinderMesh).top_radius
+				x.basis = Basis(x.basis.x * dik, x.basis.y, x.basis.z * dik)
 				st["lijn%d" % k] = t3(x)
 			for z in [["grootzeil", "main"], ["fok", "jib"]]:
 				var a: Array = (P[z[1]]["front"].mesh as ArrayMesh).surface_get_arrays(0)
@@ -85,6 +95,7 @@ func _go() -> void:
 			for k in 20: h.append(env.water_height(-250.0 + k * 17.0, -300.0 + k * 11.0, env.sim_time))
 			st["water"] = h
 			uit["standen"].append(st)
+	if soort != BootType.VLET: return _klaar(map + "/spel_godot_%s.json" % soort, uit)
 	# hekgolf: een boot die een bocht maakt en daarna vaart mindert
 	var bw := BoatWaves.new()
 	bw.setup(0)
@@ -105,7 +116,10 @@ func _go() -> void:
 		var w := SailingAudio.sterktes(k * 0.8, k * 0.24)
 		klank.append([w.x, w.y, SailingAudio.klap_sterkte(k * 0.12), SailingAudio.dreun_deel(k * 0.12)])
 	uit["geluid"] = klank
-	var f := FileAccess.open(map + "/spel_godot.json", FileAccess.WRITE)
+	_klaar(map + "/spel_godot.json", uit)
+
+func _klaar(pad: String, uit: Dictionary) -> void:
+	var f := FileAccess.open(pad, FileAccess.WRITE)
 	f.store_string(JSON.stringify(uit))
 	f.close()
 	print("gemeten")

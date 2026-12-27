@@ -14,8 +14,9 @@ BRON = os.path.join(HIER, "..", "LelievletUnreal", "Bron")
 VLOOT = os.path.join(HIER, "..", "zeilkern", "boten", "vloot.h")
 WIT = (247, 240, 230)
 BREED = 300                              # beeldpunten: zoveel doek wordt eerst schoongemaakt
-# per kant: het midden van het nummer, en een x waar op dezelfde hoogte schoon doek ligt
-KANTEN = {"bb": ((337, 437), 510), "sb": ((689, 437), 514)}
+# per zeil: het midden van het nummer, en een x waar op dezelfde hoogte schoon doek ligt
+ZEILEN = {"zeil_groot_bb": ((337, 437), 510), "zeil_groot_sb": ((689, 437), 514),
+          "schouw_zeil_groot_bb": ((406, 560), 580), "schouw_zeil_groot_sb": ((617, 560), 440)}
 
 
 def cijfers(nummer):
@@ -36,12 +37,14 @@ def cijfers(nummer):
 
 
 with open(VLOOT, encoding="utf-8") as f:
-    nummers = re.findall(r'\{"\w+", "(\d+)"', f.read())
-for kant, ((mx, my), schoon) in KANTEN.items():
-    leeg = Image.open(os.path.join(BRON, "zeil_groot_%s.png" % kant)).convert("RGB")
+    boten = re.findall(r'\{"\w+", "(\d+)"(.*)\}', f.read())
+for zeil, ((mx, my), schoon) in ZEILEN.items():
+    leeg = Image.open(os.path.join(BRON, zeil + ".png")).convert("RGB")
     leeg.paste(leeg.crop((schoon, my - 54, schoon + 1, my + 54)).resize((BREED, 108)), (mx - BREED // 2, my - 54))
-    for nr in nummers:
+    for nr, rest in boten:
+        if ("true" in rest) != zeil.startswith("schouw"):
+            continue
         beeld, n = leeg.copy(), cijfers(nr)
         beeld.paste(WIT, (mx - n.width // 2, my - n.height // 2), n)
-        beeld.save(os.path.join(BRON, "zeil_groot_%s_nr%s.png" % (kant, nr)))
-print("Zeilnummers:", ", ".join(nummers))
+        beeld.save(os.path.join(BRON, "%s_nr%s.png" % (zeil, nr)))
+print("Zeilnummers:", ", ".join(b[0] for b in boten))

@@ -3,8 +3,6 @@
 
 namespace vletspel {
 
-const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "mensen_bb", "mensen_sb"};
-
 static constexpr int MAX_STAPPEN = 4;      // op een trage computer gaat het spel langzamer in plaats van te haperen
 
 void VletSpel::Binnen::lees_meters() {
@@ -52,11 +50,23 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 		goed = goed && v.soort == Variant::BOEK;
 		return v;
 	};
-	if (!b->model.lees(lees("lelievlet.json"))) return "lelievlet.json";
-	const Variant maten = json("vlet_physics.json");
-	if (!goed) return "vlet_physics.json";
-	const Variant delen = json("vlet.json");
-	if (!goed) return "vlet.json";
+	static const char* const BESTAND[2][4] = {{"lelievlet.json", "vlet_physics.json", "vlet.json", "stuurman.bin"}, {"lelieschouw.json", "schouw_physics.json", "schouw.json", "schouw_stuurman.bin"}};
+	for (int i = 0; i < 2; i++) {
+		Tuig& t = b->tuigen[i];
+		if (!t.model.lees(lees(BESTAND[i][0]))) return BESTAND[i][0];
+		t.maten = json(BESTAND[i][1]);
+		if (!goed) return BESTAND[i][1];
+		const Variant delen = json(BESTAND[i][2]);
+		if (!goed) return BESTAND[i][2];
+		t.lees(delen);
+		if (!t.man.lees(lees(BESTAND[i][3]))) return BESTAND[i][3];
+	}
+	Tuig& sch = b->tuigen[1];
+	sch.half_lang = 2.98;
+	sch.half_breed = 1.10;
+	sch.boeg = Vector3(2.80, 0.66, 0.0);
+	sch.hek_oog = Vector3(-2.90, 0.62, 0.0);
+	static_cast<Tuig&>(*b) = b->tuigen[0];
 	const Variant scene = json("scene.json");
 	if (!goed || !scene.has("start")) return "scene.json";
 	if (!b->plas.lees(lees("plas.json"))) return "plas.json";
@@ -76,14 +86,12 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 	const Variant motor = json("motorboot_beeld.json"), motormaten = json("motorboten.json");
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
-	b->lees_vlet(delen);
-	if (!b->man.lees(lees("stuurman.bin"))) return "stuurman.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
 	b->zet_wind();
-	b->vlet.load_config(maten);
+	b->vlet.load_config(b->maten);
 	b->vlet.init_geometry(b->model);
 	b->begin();
 	b->meng_beeld(1.0, 0.0);
@@ -102,8 +110,6 @@ void VletSpel::zet_start(double x, double z, double koers) {
 	b->lees_meters();
 }
 
-void VletSpel::zet_boot(int nr) { b->baan.mijn_boot = nr; }
-
 void VletSpel::zet_windkracht(double bft) {
 	b->windkracht = clampf(bft, 0.0, 8.0);
 	b->zet_wind();
@@ -112,6 +118,7 @@ void VletSpel::zet_windkracht(double bft) {
 
 void VletSpel::verder(double dt, const Invoer& in) {
 	dt = clampf(dt, 0.0, 0.25);
+	if (!lessen_open()) b->neem_boot(b->gekozen);      // na een les weer in je eigen schouw
 	if (scherm_open() && b->bezig()) dt = 0.0;      // tijdens het lezen staat alles stil
 	const bool les = b->les.bezig() && dt > 0.0, baan = b->baan.bezig() && dt > 0.0;
 	if (b->bezig()) {

@@ -8,17 +8,22 @@
 #include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
 
-UStaticMeshComponent* AVletPawn::MaakModel(const TCHAR* Naam, bool bSchaduw)
+UStaticMesh* AVletPawn::LaadModel(const FString& Naam)
 {
-	UStaticMesh* Model = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Plas/vlet/%s.%s"), Naam, Naam));
+	UStaticMesh* Model = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Plas/vlet/%s.%s"), *Naam, *Naam));
 	if (!Model)
 	{
-		FoutTekst = FString::Printf(TEXT("Model '%s' ontbreekt. Open het project eerst een keer in de Unreal Editor, dan wordt de plas gebouwd."), Naam);
+		FoutTekst = FString::Printf(TEXT("Model '%s' ontbreekt. Open het project eerst een keer in de Unreal Editor, dan wordt de plas gebouwd."), *Naam);
 		UE_LOG(LogVlet, Error, TEXT("%s"), *FoutTekst);
 	}
+	return Model;
+}
+
+UStaticMeshComponent* AVletPawn::MaakModel(const TCHAR* Naam, bool bSchaduw)
+{
 	UStaticMeshComponent* Deel = NewObject<UStaticMeshComponent>(this);
 	Deel->SetMobility(EComponentMobility::Movable);
-	Deel->SetStaticMesh(Model);
+	Deel->SetStaticMesh(LaadModel(Naam));
 	Deel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Deel->SetCastShadow(bSchaduw);
 	Deel->SetupAttachment(Wortel);
@@ -49,6 +54,7 @@ void AVletPawn::MaakZeilen()
 
 void AVletPawn::Teken()
 {
+	VolgBoot();
 	Wortel->SetWorldTransform(Omzetten(Spel->boot()));
 	for (int32 I = 0; I < Delen.Num(); I++)
 	{
@@ -56,11 +62,14 @@ void AVletPawn::Teken()
 		Delen[I]->SetVisibility(H.zichtbaar);
 		if (H.zichtbaar) Delen[I]->SetRelativeTransform(Omzetten(H));
 	}
+	const std::vector<vletspel::Houding>& Touw = Spel->lijnen();
+	while (Lijnen.Num() < static_cast<int32>(Touw.size())) Lijnen.Add(MaakModel(TEXT("lijn"), false));
 	for (int32 I = 0; I < Lijnen.Num(); I++)
 	{
-		const vletspel::Houding& H = Spel->lijnen()[I];
-		Lijnen[I]->SetVisibility(H.zichtbaar);
-		if (!H.zichtbaar) continue;
+		const bool bEr = I < static_cast<int32>(Touw.size()) && Touw[I].zichtbaar;      // de ene boot heeft meer lijnen dan de andere
+		Lijnen[I]->SetVisibility(bEr);
+		if (!bEr) continue;
+		const vletspel::Houding& H = Touw[I];
 		// een lijn blijft minstens ongeveer een beeldpunt breed, anders valt hij in de verte in streepjes uiteen
 		FTransform T = Omzetten(H);
 		const double Ver = FVector::Dist(Camera->GetComponentLocation(), Wortel->GetComponentLocation()) * 0.01;

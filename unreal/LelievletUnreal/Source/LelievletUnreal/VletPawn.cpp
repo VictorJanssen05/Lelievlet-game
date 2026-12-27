@@ -81,8 +81,6 @@ void AVletPawn::BeginPlay()
 	BeginPlek();
 
 	for (int32 I = 0; I < vletspel::DELEN; I++) Delen.Add(MaakModel(UTF8_TO_TCHAR(vletspel::DEEL_NAAM[I])));
-	for (size_t I = 0; I < Spel->lijnen().size(); I++) Lijnen.Add(MaakModel(TEXT("lijn"), false));
-
 	NaamDeel = MaakModel(TEXT("naam_3"), false);
 	MaakZeilen();
 	ZetBoot(BootNr);
@@ -94,7 +92,6 @@ void AVletPawn::BeginPlay()
 	MaakSpullen();
 
 	bGeladen = true;
-	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, true);
 	Teken();
 	ZetCamera(0.0f);
 	MaakMeters();

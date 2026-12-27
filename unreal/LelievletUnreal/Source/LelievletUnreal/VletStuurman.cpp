@@ -16,7 +16,13 @@ void AVletPawn::MaakStuurman()
 	Stuurman->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Stuurman->SetupAttachment(Wortel);
 	Stuurman->RegisterComponent();
-	if (KleedHuid(Stuurman, Spel->stuurman(), TEXT("stuurman"))) TekenStuurman(true);
+}
+
+/// Een andere soort boot heeft zijn eigen stuurman, met zijn eigen houdingen.
+void AVletPawn::KleedStuurman(const TCHAR* Model)
+{
+	Stuurman->ClearAllMeshSections();
+	if (KleedHuid(Stuurman, Spel->stuurman(), Model)) TekenStuurman(true);
 }
 
 void AVletPawn::TekenStuurman(bool bEersteKeer)

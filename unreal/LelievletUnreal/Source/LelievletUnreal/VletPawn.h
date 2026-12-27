@@ -96,6 +96,7 @@ public:
 private:
 	enum class ECamera : uint8 { Volgen, Vrij, AanBoord, Boven, Aantal };
 
+	UStaticMesh* LaadModel(const FString& Naam);
 	UStaticMeshComponent* MaakModel(const TCHAR* Naam, bool bSchaduw = true);
 	UTexture2D* MaakPlaatje(int32 Breedte, int32 Hoogte);
 	static void VulPlaatje(UTexture2D* Plaatje, const std::vector<float>& Getallen);
@@ -108,8 +109,10 @@ private:
 	FBootVerf& Verf(int32 Nr);
 	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
 	void ZetBoot(int32 Nr);
+	void VolgBoot();
 	static TArray<FString> BootNamen();
 	void MaakStuurman();
+	void KleedStuurman(const TCHAR* Model);
 	void TekenStuurman(bool bEersteKeer);
 	void MaakLoper();
 	void TekenLoper();
@@ -205,6 +208,7 @@ private:
 	TSharedPtr<SVletMeters> MeterVlak;
 	bool bMenu = false, bOnderweg = false;
 	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
+	int32 ToonNr = -1;                 // de boot die er nu staat (VolgBoot)
 	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 2;
 	double MenuTijd = 0.0;
 

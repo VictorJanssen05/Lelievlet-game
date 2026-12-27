@@ -2,7 +2,7 @@ extends SceneTree
 # godot --path . --resolution 320x180 --script res://unreal/gereedschap/export.gd -- --kwaliteit=hoog
 # Haalt de hele plas en de vlet in losse delen uit het spel: glb's, scene.json en vlet.json voor Unreal.
 #   delen=vlet,te_voet,motorboten,lopen,les,stad,haven,grond,bomen,water   (alles als je dit weglaat)
-# Elk onderdeel staat in een eigen bestand in de map export.
+# De lelieschouw heeft een eigen begin: export_schouw.gd. Elk onderdeel staat in een eigen bestand in de map export.
 const Gedeeld = preload("export/basis.gd")
 const Vlet = preload("export/vlet.gd")
 const Stad = preload("export/stad.gd")
@@ -40,7 +40,7 @@ func _go():
 	var basis_ := Gedeeld.new()
 	var pal := basis_.maak_palet()
 	var deel := wat.split(",")
-	if "vlet" in deel: await Vlet.new().vlet(pal)
+	if "vlet" in deel: await Vlet.new().boot(pal)
 	if "te_voet" in deel: TeVoet.new().te_voet(pal)
 	if "motorboten" in deel: await Motorboten.new().motorboten(pal)
 	if "les" in deel: Les.new().les()

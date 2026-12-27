@@ -1,48 +1,7 @@
-// Inlezen van vlet.json, beginnen op de startplek, en wat er in de buurt ligt om tegenaan te varen.
+// Beginnen op de startplek, en wat er in de buurt ligt om tegenaan te varen.
 #include "vlet_binnen.h"
 
 namespace vletspel {
-
-void VletSpel::Binnen::lees_vlet(const Variant& d) {
-	nu = static_cast<int>(geheel(d["nu"]));
-	nv = static_cast<int>(geheel(d["nv"]));
-	giek = vec(d["giek"]);
-	roer = vec(d["roer"]);
-	roer_as = vec(d["roer_as"]);
-	zwaard = vec(d["zwaard"]);
-	vaan = vec(d["vaan"]);
-	gaffel_y = d["gaffel_y"];
-	gaffel_hoek = d["gaffel_hoek"];
-	const auto stel = [](const std::string& s) { return s == "boom" ? 1 : s == "gaff" ? 2 : 0; };
-	for (const Variant& l : d["lijnen"]) lijnen.push_back({stel(l["fa"].tekst()), stel(l["fb"].tekst()), vec(l["a"]), vec(l["b"]), l["r"]});
-	for (int k = 0; k < 2; k++) {
-		const Variant& h = d["handen"][k == 0 ? "bb" : "sb"];
-		for (int i = 0; i < 2 && i < h.size(); i++) {
-			heeft_hand[k][i] = h[i].size() == 3;
-			if (heeft_hand[k][i]) hand[k][i] = vec(h[i]);
-		}
-	}
-	const Variant& sm = d["stuurman"];
-	man.per_meter = getal(sm["per_meter"]);
-	for (const Variant& q : sm["delen"]) man.delen.push_back({q["materiaal"].tekst(), static_cast<int>(geheel(q["punten"])), static_cast<int>(geheel(q["hoeken"]))});
-	for (const Variant& q : sm["kanten"]) {
-		man.kanten.emplace_back();
-		for (const Variant& r : q["roer"]) man.kanten.back().roer.push_back(getal(r));
-		for (const Variant& r : q["hand"]) man.kanten.back().hand.push_back(static_cast<int>(geheel(r)));
-	}
-	for (int z = 0; z < 2; z++) {
-		const Variant& q = d[z == 0 ? "main" : "jib"];
-		for (const Variant& w : q["uv_front"]) vorm[z].uv_bb.push_back(static_cast<float>(getal(w)));
-		for (const Variant& w : q["uv_back"]) vorm[z].uv_sb.push_back(static_cast<float>(getal(w)));
-		for (int j = 0; j < nv; j++) {
-			for (int i = 0; i < nu; i++) {
-				const int a = j * (nu + 1) + i, o = a + nu + 1;
-				for (const int k : {a, o, a + 1, a + 1, o, o + 1}) vorm[z].driehoeken_bb.push_back(k);
-				for (const int k : {a, a + 1, o, a + 1, o + 1, o}) vorm[z].driehoeken_sb.push_back(k);
-			}
-		}
-	}
-}
 
 void VletSpel::Binnen::begin() {
 	hek.vergeet();

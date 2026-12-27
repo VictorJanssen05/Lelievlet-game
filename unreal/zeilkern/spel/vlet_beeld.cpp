@@ -37,17 +37,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	uit.deel[RIJGLIJN] = houding(st_giek * Stand3{kort, Vector3()});
 	uit.deel[ROER] = houding({Basis(roer_as, vlet.rudder * vlet.rudder_max_angle_rad), roer});
 
-	// zwaard met de lopers en de hendel (BoatBuilder._zet_zwaard)
-	const double op = vlet.zwaard_standen[0], hoek = deg_to_rad(lerpf(-2.3, 41.0, op) - 27.5);
-	const Vector3 gat(-0.874, 0.047, 0.0), pen(-0.048, 0.066, 0.0);
-	uit.deel[ZWAARD] = houding({draai_z(hoek), zwaard});
-	const Vector3 stang = zwaard + draai_z(hoek) * gat;
-	const double over_rand = GD_PI * 0.5 - std::atan2(0.230 - stang.y, stang.x + 0.073);
-	const double onder = over_rand * (1.0 - smoothstep(0.0, 0.12, op));
-	const Stand3 st_loper{draai_z(onder), stang};
-	uit.deel[LOPER] = houding(st_loper);
-	uit.deel[HENDEL] = houding(st_loper * Stand3{draai_z(2.40 * (1.0 - smoothstep(0.10, 0.25, op)) - onder), pen - (zwaard + gat)});
-
+	maak_zwaard(uit);
 	const Vector3 lucht = vlet.vlm.eval_velocity_at(vaan, vlet.eval_wind_at_local(vaan));
 	if (lucht.x * lucht.x + lucht.z * lucht.z > 0.0001) vaan_hoek = std::atan2(-lucht.z, lucht.x);
 	uit.deel[VAAN] = houding({draai_y(vaan_hoek), vaan});

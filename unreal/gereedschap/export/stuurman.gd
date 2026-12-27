@@ -5,6 +5,8 @@ extends "onderdeel.gd"
 const STANDEN := 17                # gelijk verdeeld van roer -1 tot 1; er komen er twee bij waar hij van hand wisselt
 const PER_METER := 8000.0          # plekken als heel getal van 16 bits
 
+var naam := "vlet_stuurman"      # van het model
+var bestand := "stuurman.bin"
 var _bin := StreamPeerBuffer.new()
 var _kop := {"delen": [], "kanten": []}
 var _bak: Bak
@@ -68,9 +70,9 @@ func klaar() -> Dictionary:
 	for m in _bak.delen:
 		for q: int in _bak.delen[m][3]: _bin.put_32(q)      # geteld binnen het deel
 	_kop["per_meter"] = PER_METER
-	var f := FileAccess.open(UIT + "stuurman.bin", FileAccess.WRITE)
+	var f := FileAccess.open(UIT + bestand, FileAccess.WRITE)
 	f.store_buffer(_bin.data_array)
 	f.close()
 	print("stuurman: ", nv, " punten, ", ni / 3, " driehoeken, ", _kop["kanten"].map(func(q): return q["roer"].size()), " standen, ", _bin.data_array.size(), " bytes")
-	bewaar(_bak, "vlet_stuurman")
+	bewaar(_bak, naam)
 	return _kop

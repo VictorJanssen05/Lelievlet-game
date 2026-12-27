@@ -104,6 +104,7 @@ void AVletPawn::LeesKeuzes()
 	};
 	int32 Klank = 0;
 	Lees(BOOT, BootNr);
+	if (FParse::Value(FCommandLine::Get(), TEXT("-boot="), BootNr)) BootNr = FMath::Clamp(BootNr - 1, 0, Keuzes()[BOOT].Standen.Num() - 1);      // -boot=7 is de eerste schouw
 	Lees(PLEK, PlekNr);
 	Lees(WIND, BeginWind);
 	Lees(TIJD, Dag);

@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "../boten/motorboten.h"
+#include "../boten/vloot.h"
 #include "../boten/zeilen.h"
 #include "../bron/boat_physics.h"
 #include "baan_scherm.h"
@@ -75,25 +76,39 @@ struct Landvast {
 	double lang = 0.0;
 };
 
-struct VletSpel::Binnen {
+/// Wat er per soort zeilboot anders is: de maten, de losse delen, het zeildoek en de stuurman (vlet_boot.cpp).
+struct Tuig {
+	Variant maten;                  // data/vlet_physics.json of data/schouw_physics.json
 	ModelData model;
+	double half_lang = 2.75, half_breed = 0.90;      // m, de romp als je ernaast zwemt
+	Vector3 boeg{2.72, 0.66, 0.0}, hek_oog{-2.35, 0.48, 0.0};      // waar de landvasten aan de boot zitten
+	std::vector<Lijn> lijnen;
+	Vector3 giek, roer, roer_as, zwaard, zwaard_bb, vaan, hand[2][2];
+	bool heeft_hand[2][2] = {};
+	double gaffel_y = 0.0, gaffel_hoek = 0.0;
+	int nu = 14, nv = 12;
+	ZeilVorm vorm[2];
+	Stuurman man;
+	RompVak vak;
+	void lees(const Variant& d);
+};
+
+struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaart
+	Tuig tuigen[2];                 // 0 vlet, 1 schouw
+	bool schouw = false;
+	int boot_nr = boten::DRAAK, gekozen = boten::DRAAK;      // boten::VLOOT: waar je nu in vaart, en wat je koos
 	Plas plas;
 	EnvState env;
 	BoatPhysics vlet;
 	Variant invoer, start;
 	SchootLoop schoot;
 	Meters meters;
-	ZeilVorm vorm[2];
 	Golfplaatjes water;
 	Hekgolf hek;
-	Stuurman man;
 	bool man_nieuw = false;
 	PackedFloat32Array rimpel;
-	std::vector<Lijn> lijnen;
-	Vector3 giek, roer, roer_as, zwaard, vaan, hand[2][2];
-	bool heeft_hand[2][2] = {};
-	double gaffel_y = 0.0, gaffel_hoek = 0.0, rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
-	int nu = 14, nv = 12, stappen = 0, vlaag_rij = 0;
+	double rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
+	int stappen = 0, vlaag_rij = 0;
 	struct Vorm { Vector2 a, b; double r; bool boot; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
@@ -134,7 +149,8 @@ struct VletSpel::Binnen {
 	bool bezig() const { return les.bezig() || baan.bezig(); }
 	void koppel_les();
 	void op_nieuwe_plek();
-	void lees_vlet(const Variant& d);
+	void neem_boot(int nr);
+	void neem_vlet() { neem_boot(boten::VLOOT[gekozen].schouw ? boten::DRAAK : gekozen); }
 	void begin();
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }
 	void zet_wind(double ms);
@@ -165,6 +181,7 @@ struct VletSpel::Binnen {
 	void meters_motorboot();
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
+	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
 	void zeil_af(Zeil& uit, const std::vector<Vector3>& v) const;
 	void meet_fok();

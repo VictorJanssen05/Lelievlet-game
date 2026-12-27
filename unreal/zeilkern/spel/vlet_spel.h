@@ -25,8 +25,7 @@ struct Houding {
 	bool zichtbaar = true;
 };
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, DELEN };
-/// Naam van het model (Bron/vlet_<naam>.glb).
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden en geen lopers
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Wat de speler dit beeld doet. Vasthouden is -1..1 of ja/nee, een tik geldt één keer.
@@ -107,6 +106,11 @@ struct MotorBeeld {
 	bool bemand = false;
 };
 
+/// Welk stuk van de boot rompbreedte.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
+struct RompVak {
+	double x0 = 0.0, y0 = 0.0, w = 1.0, h = 1.0, breedte = 1.0;
+};
+
 /// Vaste gegevens van een zeil.
 struct ZeilVorm {
 	std::vector<float> uv_bb, uv_sb;
@@ -128,12 +132,16 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, stuurman.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
-	/// In welke boot van boten::VLOOT je vaart. Alle vletten varen hetzelfde; tegenstanders krijgen een andere.
+	/// Kiest een boot van boten::VLOOT (vlet_boot.cpp). boot_nr is waar je nu in vaart: in een les is dat altijd een vlet.
 	void zet_boot(int nr);
+	int boot_nr() const;
+	bool schouw() const;
+	const RompVak& rompvak() const;             // het gat in het water
+	std::string model(Deel d) const;            // naam van het model, leeg als deze boot dat deel niet heeft
 	/// Windkracht in Beaufort, 0 tot 8.
 	void zet_windkracht(double bft);
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.

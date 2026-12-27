@@ -4,7 +4,6 @@
 namespace vletspel {
 
 namespace {
-const Vector3 BOEG(2.72, 0.66, 0.0), HEK(-2.35, 0.48, 0.0);      // waar de lijnen aan de boot zitten
 constexpr double STEIGER_HOOG = 0.45, PAAL_HOOG = 1.5;           // m boven het water
 constexpr double BEREIK = 2.2, BEREIK_PAAL = 3.0;                // m van het oog tot de steiger of de paal: zo ver kun je een lijn leggen
 constexpr double STEIGER_V = 0.6, PAAL_V = 1.2;                  // m/s: sneller lukt het niet
@@ -18,10 +17,10 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 	uit.clear();
 	const Basis stand = vlet.get_boat_basis();
 	const Vector3 langs = stand * Vector3(1.0, 0.0, 0.0);
-	const Vector2 boeg = Vector2(langs.x, langs.z);
+	const Vector2 vooruit = Vector2(langs.x, langs.z);
 	const Vorm* paal = nullptr;
 	double paal_ver = BEREIK_PAAL;
-	for (const Vector3& oog : {BOEG, HEK}) {
+	for (const Vector3& oog : {boeg, hek_oog}) {
 		const Vector3 w = stand * oog + vlet.pos;
 		const Vector2 p(w.x, w.z);
 		double best = BEREIK;
@@ -42,7 +41,7 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 			if (lang < 1.5 || ver >= best) continue;
 			best = ver;
 			// ligt hij erlangs, dan gaat de lijn een stukje naar voren en naar achteren
-			const double mee = r.dot(boeg), schuin = absf(mee) > 0.7 ? SPRING * signf(mee) * signf(oog.x) : 0.0;
+			const double mee = r.dot(vooruit), schuin = absf(mee) > 0.7 ? SPRING * signf(mee) * signf(oog.x) : 0.0;
 			const Vector2 q = v.a + r * clampf(t + schuin, 0.0, lang), af = p - (v.a + r * t);
 			const double af_l = af.length();
 			const Vector2 rand = af_l > 0.01 ? q + af / af_l * v.r : q;
@@ -53,7 +52,7 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 	int soort = uit.empty() ? 0 : 1;
 	if (soort == 0 && paal != nullptr) {
 		soort = 2;
-		uit.push_back({BOEG, Vector3(paal->a.x, PAAL_HOOG, paal->a.y), 0.0});
+		uit.push_back({boeg, Vector3(paal->a.x, PAAL_HOOG, paal->a.y), 0.0});
 	}
 	for (Landvast& l : uit) l.lang = maxf(soort == 2 ? KORT : 0.4, (stand * l.oog + vlet.pos).distance_to(l.wal) + 0.05);
 	return soort;

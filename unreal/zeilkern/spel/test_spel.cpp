@@ -28,23 +28,8 @@ static std::vector<double> rij(const Houding& h) {
 	return r;
 }
 
-int test_aanleggen(VletSpel& s);      // test_aanleggen.cpp
-int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
-int test_baanscherm(VletSpel& s);     // test_baanscherm.cpp
-int test_wedstrijd(VletSpel& s);      // test_wedstrijd.cpp
-int test_wal(VletSpel& s, const std::string& spel);      // wal/test_wal.cpp
-int test_motorvaart(VletSpel& s);
-
-int main(int argc, char** argv) {
-	if (argc < 3) return 2;
-	const std::string spel = argv[1];
-	VletSpel s;
-	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
-	if (!fout.empty()) { std::printf("niet gelezen: %s\n", fout.c_str()); return 2; }
-	if (argc > 3 && std::string(argv[3]) == "motor") return test_motorvaart(s);
-	if (argc > 3 && std::string(argv[3]) == "wal") return test_wal(s, spel);
-	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_wedstrijd(s);      // alleen de schermen
-	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
+/// Vaart 10 s met de stuurautomaat en legt drie standen naast die van Godot. Geeft het aantal verschillen.
+int vergelijk(VletSpel& s, const zeil::Variant& goud) {
 	const double grens = 1e-4;      // m
 	int mis = 0;
 	int64_t nr = 0;
@@ -58,7 +43,7 @@ int main(int argc, char** argv) {
 		if (i != 300 && i != 341 && i != 600) continue;      // het beeld loopt een stap achter op de berekening
 		std::map<std::string, std::vector<double>> ik;
 		ik["boot"] = rij(s.boot());
-		for (int d = GIEK; d <= VAAN; d++) ik[DEEL_NAAM[d]] = rij(s.deel(static_cast<Deel>(d)));
+		for (int d = GIEK; d <= VAAN; d++) if (!s.model(static_cast<Deel>(d)).empty()) ik[DEEL_NAAM[d]] = rij(s.deel(static_cast<Deel>(d)));
 		for (size_t k = 0; k < 4; k++) ik["lijn" + std::to_string(k)] = rij(s.lijnen()[k]);
 		for (const Punt& p : s.zeil(0).punten) erbij(ik["grootzeil"], p);
 		for (const Punt& p : s.zeil(1).punten) erbij(ik["fok"], p);
@@ -72,6 +57,29 @@ int main(int argc, char** argv) {
 		}
 		nr++;
 	}
+	return mis;
+}
+
+int test_aanleggen(VletSpel& s);      // test_aanleggen.cpp
+int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
+int test_baanscherm(VletSpel& s);     // test_baanscherm.cpp
+int test_wedstrijd(VletSpel& s);      // test_wedstrijd.cpp
+int test_wal(VletSpel& s, const std::string& spel);      // wal/test_wal.cpp
+int test_motorvaart(VletSpel& s);
+int test_schouw(VletSpel& s, const std::string& map);
+
+int main(int argc, char** argv) {
+	if (argc < 3) return 2;
+	const std::string spel = argv[1];
+	VletSpel s;
+	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
+	if (!fout.empty()) { std::printf("niet gelezen: %s\n", fout.c_str()); return 2; }
+	if (argc > 3 && std::string(argv[3]) == "motor") return test_motorvaart(s);
+	if (argc > 3 && std::string(argv[3]) == "schouw") return test_schouw(s, argv[2]);
+	if (argc > 3 && std::string(argv[3]) == "wal") return test_wal(s, spel);
+	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_wedstrijd(s);      // alleen de schermen
+	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
+	int mis = vergelijk(s, goud);
 	// de vlagen op het water: verschil tussen ruw en rustig te zien, en wat ze per beeld kosten
 	{
 		const auto toen = std::chrono::steady_clock::now();
