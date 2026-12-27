@@ -28,7 +28,11 @@ namespace
 
 void AVletPawn::MaakHelling()
 {
-	if (!Spel->helling().er) return;
+	if (!Spel->helling().er)
+	{
+		if (Gebied == 0) UE_LOG(LogVlet, Warning, TEXT("De helling ontbreekt: geen kar, deuren of touw"));
+		return;
+	}
 	const auto Los = [this](const FString& Naam)
 	{
 		UStaticMeshComponent* Deel = MaakModel(*Naam);

@@ -68,6 +68,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bruggen langs de vaarroute: hekken, randbalken, liggers | `gereedschap/grond/bruggen.py` | `brug`, `randen` |
 | Oever langs de vaarroute: kier achter een kade of gras in het water | `gereedschap/grond/route_grond.py`, `gereedschap/grond/route_rand.py`, `gereedschap/grond/oeverlijn.py` | `hoogtes`, `vakje`, `verfijn` |
 | Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
+| Bos en land aan de overkant bij Harderhaven, tot 7 km | `gereedschap/grond/harderhaven_ver.py`; `bomen` in `Python/plas/neerzetten.py` | `bomen`, `verre_grond`; maakt `Bron/harderhaven/bos.json` en `grond_ver.glb` |
 | Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
 | Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
 | Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |
@@ -109,11 +110,12 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, lopers, motorboten en sluizen van anderen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `volg_motorboten`, `vrije_rib` |
 | Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
+| Andere mensen te voet tekenen: spelers, helpers, klussers, en hoe vaak ze een nieuwe huid krijgen | `Source/VletLopers.cpp` | `TekenLopers`, `Tempo` |
 | Samen zeilen: het gereedschap dat een ander vasthoudt | `spel/vlet_loods.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
 | Samen zeilen: het scherm Bootnamen | `spel/samen_namen.cpp` | `teken_namen`, `meld_naam` |
-| Samen zeilen in Unreal: openen, letters, naar de andere kaart, lopers tekenen | `Source/VletSamen.cpp` | `OpenSamen`, `WerkSamenBij`, `TekenAndereLopers`, `SamenFotos` |
+| Samen zeilen in Unreal: openen, letters, naar de andere kaart | `Source/VletSamen.cpp` | `OpenSamen`, `WerkSamenBij`, `SamenFotos` |
 | Berichten tussen spelers en server, poorten, versienummer | `net/afspraken.h` | `VERSIE`, `SPELVERSIE`, `POORT` |
 | Server: wie mag erin, motorboten, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
 | Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
@@ -197,6 +199,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Tekst, vlakken en kleuren op het scherm | `spel/tekenlijst.cpp`, met Slate in `Source/VletTekenlijst.cpp` | `Doek`, `TekenLijst` |
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen, en eruit als je er dwars in steekt | `spel/vlet_laden.cpp` | `zoek_vormen`, `duw_uit_steiger` |
+| RIB die op volle vaart een steiger raakt | `boten/motorboten.cpp` | `stuit` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `bomen` |
 | Blad, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal` |
@@ -213,6 +216,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lantaarns, banken, bakken, stoplichten: waar ze staan en wat je vanaf het water ziet | `gereedschap/grond/straat.py`, `Python/plas/straat.py` | `SOORTEN`, `zichtbaar`, `straat` |
 | Oude lantaarns en bankjes uit het model van de stad halen | `gereedschap/grond/stad_dubbel.py` | `MODEL`, `weg_te_halen` |
 | Hoe een lantaarn, bank of stoplicht eruitziet | `Python/plas/straat.py` (model van Fab), `gereedschap/grond/straat_vormen.py` (terugval) | `fab_model`, `MAAT`, `Vorm`, `lantaarn` |
+| Parasols op het terras bij de molens | `gereedschap/grond/terras.py`, `gereedschap/grond/straat_vormen.py` | `parasol`; plekken in `Bron/terras.json` |
 | Steigers: waar ze liggen, planken, palen, rechtzetten | `gereedschap/steigers/maak_steigers.py`, vorm in `gereedschap/steigers/planken.py`, recht in `gereedschap/steigers/recht.py` | `maak`, `Hout`, `zet_haaks`, `omtrek_recht` |
 | Steigers: het hout in Unreal | `Python/plas/steigers.py` | `hout`, `KLEUR` |
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |

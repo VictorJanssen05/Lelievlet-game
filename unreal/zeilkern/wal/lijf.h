@@ -26,8 +26,9 @@ public:
 	void volg(double dt, const LijfStand& wil);
 
 	/// In zijn eigen assen: x = waar hij heen kijkt, y omhoog, voeten op 0. x, y, z per punt.
-	const std::vector<float>& punten() const { return plek; }
-	const std::vector<float>& normalen() const { return normaal; }
+	/// De huid wordt pas gemaakt als je erom vraagt: dat is verreweg het meeste werk, en niet iedereen is in beeld.
+	const std::vector<float>& punten() const { if (oud) vorm(); return plek; }
+	const std::vector<float>& normalen() const { if (oud) vorm(); return normaal; }
 	const std::vector<float>& uv() const { return plaatje; }
 	/// Waar zijn rechterhand iets vasthoudt, in dezelfde assen.
 	std::array<double, 3> hand() const;
@@ -47,7 +48,9 @@ private:
 	Klem klem[KLEMMEN];
 	int botten = 0, palm_bot = 0;
 	std::array<double, 3> palm{};
-	std::vector<float> rust, rust_n, plek, normaal, plaatje;
+	std::vector<float> rust, rust_n, plaatje;
+	mutable std::vector<float> plek, normaal;
+	mutable bool oud = true;                // de botten zijn verder dan de huid
 	std::vector<uint8_t> bot, gewicht;      // vier per punt
 	std::vector<int32_t> hoeken;
 	std::vector<float> standen;             // alle beeldjes achter elkaar
@@ -58,7 +61,7 @@ private:
 	void pak(Botten& uit, Naam k, double f) const;
 	double gang(Botten& uit, double v) const;      // geeft hoeveel rondjes per meter
 	static void meng(Botten& a, const Botten& b, double w);
-	void vorm();
+	void vorm() const;
 };
 
 }  // namespace vletspel

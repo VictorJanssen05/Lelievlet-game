@@ -33,6 +33,7 @@ private:
 	RibPhysics rib;
 	double hendel = 0.0, stuur = 0.0, rpm = 0.0;
 	void toerental();
+	void stuit(const Variant& obstakels);
 };
 
 /// Baldur, Whaly en Animal: de gashendel blijft staan (scripts/gameplay/baldur_mode.gd).

@@ -8,7 +8,7 @@ namespace vletspel {
 using namespace helling;
 
 void VletSpel::Binnen::Helling::begin(const Variant& g) {
-	er = b.vloot == &boten::DE_PLAS && g.has("nul") && g.has("langs") && g.has("uit");
+	beeld.er = er = b.vloot == &boten::DE_PLAS && g.has("nul") && g.has("langs") && g.has("uit");      // Unreal maakt de kar en de deuren al voor het eerste beeld
 	b.kaart.anders = nullptr;
 	b.vlet.water_override = nullptr;
 	if (!er) return;

@@ -60,8 +60,27 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 	rib.turbo = in.turbo;
 	rib.obstacles = obstakels;
 	rib.step(env, plas, STAP);
+	stuit(obstakels);
 	if (bemand) toerental();
 	else rpm = 0.0;
+}
+
+/// De tubes veren in RibPhysics zo zacht dat hij op volle vaart over een smalle steiger heen schoot. Dieper dan INDRUK gaan ze niet:
+/// dan staat hij in die richting meteen stil, en duwen ze hem gewoon weer terug.
+void RibBoot::stuit(const Variant& obstakels) {
+	constexpr double INDRUK = 0.3, HALF = 0.75;      // m; HALF: zo ver loopt de hartlijn van de romp in RibPhysics naar voren en naar achteren
+	for (const Variant& ob : obstakels) {
+		const Vector2 midden(rib.pos.x, rib.pos.z), langs(rib.basis.kolom(0).x * HALF, rib.basis.kolom(0).z * HALF);
+		const Variant p = BoatPhysics::closest_points_segments(midden - langs, midden + langs, ob["a"], ob["b"]);
+		const Vector2 raak(p[0]), af = raak - Vector2(p[1]);
+		const double ver = af.length(), te_diep = getal(ob["r"]) + RibPhysics::BEAM * 0.5 - INDRUK - ver;
+		if (te_diep <= -INDRUK || ver < 1e-5) continue;
+		const Vector2 n = af / ver, ander(ob.get("v", Vector2::ZERO));
+		const double erin = (rib.vel.x - ander.x) * n.x + (rib.vel.z - ander.y) * n.y;
+		if (te_diep <= 0.0 && ver + erin * STAP > 0.1) continue;      // met de turbo kan hij in een stap over het midden heen zijn
+		rib.pos += Vector3(n.x, 0.0, n.y) * maxf(0.0, te_diep);
+		if (erin < 0.0) rib.vel -= Vector3(n.x, 0.0, n.y) * erin;
+	}
 }
 
 void RibBoot::houd_vast(const Vector3& p, double k) { aan_de_lijn(rib, p, koers(), k); }
