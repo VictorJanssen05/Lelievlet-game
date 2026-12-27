@@ -39,6 +39,8 @@ VERSIE = 49      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
+# alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
+OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "straat": straat, "wieken": wieken, "planten": planten}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -154,22 +156,12 @@ def stap(n, s, assen):
         zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     elif n == "bomen":
         bomen(s, assen)
-    elif n == "ondergrond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
-        ondergrond(assen)
-    elif n == "kaartgrond":      # het materiaal voor de grond van de vaarroute en Harderhaven, voor de modellen zelf
-        kaartgrond(assen)
-    elif n == "gevels":      # de materialen van alle huizen, voor de modellen zelf
-        gevels(assen)
+    elif n in OP_DE_PLAS:
+        OP_DE_PLAS[n](assen)
     elif n == "struiken_route":
         struiken_route(s, assen)
     elif n == "bos_route":
         bos_route(s, assen)
-    elif n == "straat":
-        straat(assen)
-    elif n == "wieken":
-        wieken(assen)
-    elif n == "planten":
-        planten(assen)
     elif n == "sier":
         sier(s["gebied"], assen)
     elif n == "water":

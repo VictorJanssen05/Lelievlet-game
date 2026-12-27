@@ -285,8 +285,16 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |
 | Helling en loods in het spel: boot op de kar, droog, RIB opzij | `spel/vlet_helling.cpp` | `stap`, `probeer_vast`, `zet_boot`, `kleed`, `ruim_rib` |
 | Helling en loods: wat de toets Gebruiken (E) doet, tips in beeld | `spel/helling_doen.cpp` | `wat_kan`, `gebruik`, `bedien`, `tips` |
-| Helling en loods: waar kar, deuren, touw en helpers staan | `spel/helling_beeld.cpp` | `maak_beeld`, `maak_touw`, `zet_mij`, `zet_helpers` |
+| Helling en loods: waar kar, deuren, touw en helpers staan | `spel/helling_beeld.cpp` | `maak_beeld`, `maak_touw`, `pak_vast`, `zet_mij`, `zet_helpers`, `kleren` |
+| Handen op het touw: armen buigen | `wal/lijf_greep.cpp` | `grijp`, `reik`, `zoek_armen` |
 | Helling en loods in Unreal: tekenen, lampen, camera, foto's (`-loodsfoto`) | `Source/VletHelling.cpp` | `MaakHelling`, `TekenHelling`, `HellingFotos` |
+| Botenloods en helling: het gebouw als model, de oude eruit knippen | `gereedschap/loods/maak_loods.py` | `oud`, `meld`, `main` |
+| Botenloods van binnen: vloer, wanden, staal, ramen, deuren | `gereedschap/loods/binnenkant.py` | `wanden`, `staal`, `raam`, `glasdeur` |
+| Botenloods: werkbank, riemen, masten, zeilzakken, lampen, schoolbord | `gereedschap/loods/inboedel.py`, de foto's en bordjes in `gereedschap/loods/platen.py` | `werkbank`, `riemen`, `onder_plafond`, `bord` |
+| Botenloods: gereedschap, zwemvesten, laarzen, kratten | `gereedschap/loods/spullen.py` | `SPUL`, `matrix` |
+| Botenloods van buiten, het beton en de rails van de helling, deuren, botenkar, bokken | `gereedschap/loods/buitenkant.py` | `gevel`, `pui`, `talud`, `deur`, `kar`, `wiel` |
+| Botenloods: kleuren van alle verf | `gereedschap/loods/bouwer.py` | `VERF`, `PLAAT` |
+| Botenloods: materialen in Unreal, vuil en algen | `Python/plas/loods.py` | `STOFFEN`, `VUIL`, `stof`, `glas` |
 | Klussen in de loods: beginnen, stoppen, rondkijken, waar de spullen liggen, geluid | `spel/vlet_klus.cpp` | `pak_op`, `stop`, `neem_invoer`, `LIGT`, `klank` |
 | Klussen: wat elk gereedschap doet, tips en opdrachten in beeld | `spel/klus_doen.cpp` | `werk`, `doe_plek`, `doe_deuk`, `doe_gaaf`, `zet_stand` |
 | Klussen: waaraan, je eigen vlet, de reservevlet of het houtwerk; omdraaien | `spel/klus_waar.cpp` | `kies_waar`, `stand_van`, `draai_om` |

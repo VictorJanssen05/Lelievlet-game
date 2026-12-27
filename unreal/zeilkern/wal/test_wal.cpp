@@ -213,7 +213,8 @@ int test_wal(VletSpel& s, const std::string& spel) {
 	for (const double kant : {1.0, -1.0}) {
 		Greep was{};
 		for (int k = 0; k < 240; k++) {
-			half.volg(1.0 / 60.0, {LijfStand::TREK, k < 120 ? 0.0 : 0.8, k < 120 ? 0.0 : std::fmin(1.0, (k - 120) / 40.0)});
+			const double kracht = std::clamp((k - 120) / 40.0, 0.0, 1.0);
+			half.volg(1.0 / 60.0, {LijfStand::TREK, 0.8 * kracht, kracht});
 			const Greep g = half.grijp(kant);
 			if (k > 20) los = std::fmax(los, std::fmax(std::fabs(g.achter[2] - kant * 0.13), std::fabs(g.voor[2] - kant * 0.06)));
 			if (g.voor[0] < g.achter[0] || g.achter[1] < 0.9 || g.voor[1] > 1.45) los = 9.0;

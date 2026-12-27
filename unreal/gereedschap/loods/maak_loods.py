@@ -17,6 +17,7 @@ import buitenkant as buiten      # noqa: E402
 import inboedel      # noqa: E402
 import platen      # noqa: E402
 from oud_weg import knip      # noqa: E402
+import glb      # noqa: E402
 
 
 def oud(q, naam):
@@ -54,7 +55,8 @@ def los(naam, vul, *meer):
 
 def main():
     for pad in sorted(glob.glob(os.path.join(BRON, "haven_[0-9].glb"))):
-        print(os.path.basename(pad), knip(pad, waar=oud), "driehoeken weg")
+        weg = np.concatenate([p[oud(p, naam)] for naam, p, _ in glb.lees(pad)])
+        print(os.path.basename(pad), knip(pad, weg), "driehoeken weg")
     b, glas = Loods(), Loods()
     binnen.alles(b, glas)
     inboedel.alles(b)

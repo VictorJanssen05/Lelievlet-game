@@ -22,9 +22,8 @@ def dozen(steigers):
     return np.array(uit)
 
 
-def knip(pad, punten=None, palen=(), straal=0.13, laag=3.0, stoffen=None, waar=None):
-    """punten: hoekpunten van wat weg moet; palen: (x, z) van ronde palen; stoffen: materialen die helemaal weg mogen;
-    waar: functie (punten, materiaal) die zegt welke punten weg mogen. Geeft het aantal driehoeken."""
+def knip(pad, punten=None, palen=(), straal=0.13, laag=3.0, stoffen=None):
+    """punten: hoekpunten van wat weg moet; palen: (x, z) van ronde palen; stoffen: materialen die helemaal weg mogen. Geeft het aantal driehoeken."""
     b = bytearray(open(pad, 'rb').read())
     n = struct.unpack('<I', b[12:16])[0]
     j, d = json.loads(b[20:20 + n]), 28 + n
@@ -44,8 +43,6 @@ def knip(pad, punten=None, palen=(), straal=0.13, laag=3.0, stoffen=None, waar=N
                 oud[:] = True
             if boom is not None:
                 oud |= boom.query(q, distance_upper_bound=0.004)[0] < 0.004
-            if waar is not None:
-                oud |= waar(q, naam)
             weg = oud[f].all(1)
             if bomen is not None and naam.startswith(('wand', 'hout', 'mat')):
                 af, wie = bomen.query(q[:, [0, 2]], distance_upper_bound=straal)
