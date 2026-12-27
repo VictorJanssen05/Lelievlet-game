@@ -115,7 +115,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `export_schouw.gd`: de lelieschouw, met `export/schouw.gd`; een eigen begin omdat de bemanning er anders zit (ook met een scherm)
 - `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py`, `gd2cpp_delen/pleister_motorboten.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
-- `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, `uitleg_svg.cpp`, `instel_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen, het actiewiel, de uitleg over het zeilen en de instellingen bekijken zonder Unreal
+- `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, `uitleg_svg.cpp`, `instel_svg.cpp`, `ponton_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen, het actiewiel, de uitleg over het zeilen, de instellingen en het oefenen bij de pontons bekijken zonder Unreal
 - `rompatlas.py`: de breedte van elke romp in een plaatje, na `export.gd` of `meet_motorboten.gd` draaien
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`

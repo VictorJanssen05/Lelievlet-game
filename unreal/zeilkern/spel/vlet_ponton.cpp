@@ -50,6 +50,7 @@ void VletSpel::open_oefenen() {
 	if (b->kan_oefenen() && !scherm_open()) b->ponton_scherm.doe_open();
 }
 bool VletSpel::begin_oefening(int ponton, const std::string& id, bool voordoen) {
+	b->ponton_scherm.open = false;
 	b->ponton.kies(ponton, id, voordoen);
 	return oefent();
 }
