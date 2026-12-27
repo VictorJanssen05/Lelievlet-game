@@ -75,9 +75,9 @@ void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const 
 	vaart += (wil - vaart) * std::fmin(1.0, dt * (wil > vaart ? 6.0 : 9.0));
 	double nx = std::clamp(x + std::sin(koers) * vaart * dt, -Loopkaart::RAND, Loopkaart::RAND);
 	double nz = std::clamp(z - std::cos(koers) * vaart * dt, -Loopkaart::RAND, Loopkaart::RAND);
-	if (kaart.muur(nx, nz) && !kaart.muur(x, z)) {      // langs de muur schuiven
-		if (!kaart.muur(nx, z)) nz = z;
-		else if (!kaart.muur(x, nz)) nx = x;
+	if (kaart.houdt_tegen(nx, nz) && !kaart.houdt_tegen(x, z)) {      // langs de muur schuiven
+		if (!kaart.houdt_tegen(nx, z)) nz = z;
+		else if (!kaart.houdt_tegen(x, nz)) nx = x;
 		else {
 			nx = x;
 			nz = z;
@@ -88,7 +88,7 @@ void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const 
 	if (zwemt || lucht || grond(nx, nz).water) {      // om de boten heen, ook als je van de steiger stapt
 		double ox = nx, oz = nz;
 		uit_rompen(ox, oz, rompen);
-		if (!kaart.muur(ox, oz)) {
+		if (!kaart.houdt_tegen(ox, oz)) {
 			nx = ox;
 			nz = oz;
 		}

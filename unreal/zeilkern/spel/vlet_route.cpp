@@ -46,11 +46,13 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	plat = move_toward(plat, dicht && maxf(vlet.main_hoist, vlet.jib_hoist) < 0.05 ? 1.0 : 0.0, dt / STRIJKTIJD);
 	const Vector2 ik = mijn_plek();
 	const int nr = plas.op_route(ik.x) ? plas.route->sluizen.knop_bij(ik) : -1;
+	leg_planken(ik);
 	if (nr < 0) {
 		if (knop) meters.bericht = "Ga eerst naar een sluis";
 		return;
 	}
-	if (knop) {
+	if (knop && te_voet && kaart.plank_op(loper.x, loper.z)) meters.bericht = "Loop eerst van de sluisdeur af";
+	else if (knop) {
 		std::vector<Vector2> boten{Vector2(vlet.pos.x, vlet.pos.z)};
 		for (const Motorplek& m : motorboten) if (!m.weg) boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
 		meters.bericht = plas.route->sluizen.schut(ik, env.sim_time, boten);

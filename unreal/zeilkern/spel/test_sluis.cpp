@@ -118,5 +118,45 @@ int test_sluis(const std::string& spel) {
 	}
 	const double langs = zeil::Vector2(s.boot().plek.x - sl.a.x, s.boot().plek.z - sl.a.y).dot(sl.r);
 	meld(langs > 1.0 && langs < sl.lang - 1.0 && !s.meters().vol && gewaarschuwd, "los drijft hij rond in de kolk (m verschoven, m van deur a)", weg, langs);
+	// aan wal: over de dichte deuren naar de overkant, en de leuning houdt je droog
+	const zeil::Vector2 voor = sl.r * -1.0, ligplek = m - voor * 6.0 + sl.q * (sl.half - 1.15);
+	s.zet_start(ligplek.x, ligplek.y, std::atan2(voor.x, -zeil::getal(voor.y)) * 180.0 / 3.14159265);
+	tik(strijk);
+	for (int i = 0; i < 60 * 20 && s.meters().kan_vast != 1; i++) tik(niets);
+	tik(vast);
+	for (int i = 0; i < 60 * 60 && s.meters().sluis_knop == false; i++) tik(niets);
+	Invoer uit;
+	uit.in_uit = true;
+	tik(uit);
+	meld(s.te_voet(), "uitstappen op de kade (m hoog)", s.loper().y, s.te_voet());
+	const int kant = s.sluisdeuren()[0].groen ? 1 : 0;
+	const zeil::Vector2 deur = kant == 0 ? sl.a : sl.b, binnen = sl.r * (kant == 0 ? 1.0 : -1.0);
+	bool nat = false;
+	const auto loop = [&](const zeil::Vector2& doel, int beelden) {
+		for (int i = 0; i < beelden; i++) {
+			const zeil::Vector2 d = doel - zeil::Vector2(s.loper().x, s.loper().z);
+			if (d.length() < 0.15) return;
+			Invoer in;
+			in.lopen.vooruit = std::fmin(1.0, 0.3 + zeil::getal(d.length()));
+			in.lopen.kijk = std::atan2(d.y, -zeil::getal(d.x));
+			tik(in);
+			nat = nat || s.loper().y < 1.9;
+		}
+	};
+	route::Sluizen::Blad blad[2];
+	kaart.bladen(0, kant, 0.0, blad);
+	loop(deur + binnen * 3.0 + sl.q * (sl.half + 0.9), 60 * 30);
+	loop(blad[1].scharnier + sl.q * 0.6, 60 * 10);
+	loop(blad[1].eind, 60 * 6);
+	const double midden = (zeil::Vector2(s.loper().x, s.loper().z) - deur).dot(sl.q);
+	loop(blad[1].eind + sl.r * 3.0, 60 * 2);
+	loop(blad[1].eind - sl.r * 3.0, 60 * 2);
+	meld(!nat && std::fabs(midden) < 0.3 && s.loper().y > 2.2, "de leuning houdt je op de deur (m van het midden, m hoog)", midden, s.loper().y);
+	tik(knop);
+	meld(s.meters().bericht.find("Loop eerst") != std::string::npos, "de sluis werkt niet als je op de deur staat", 0.0, 0.0);
+	loop(blad[0].eind, 60 * 4);
+	loop(blad[0].scharnier - sl.q * 0.8, 60 * 10);
+	const double over = (zeil::Vector2(s.loper().x, s.loper().z) - deur).dot(sl.q);
+	meld(!nat && over < -sl.half - 0.4, "over de deuren naar de overkant (m van het midden, m hoog)", over, s.loper().y);
 	return mis;
 }

@@ -17,6 +17,7 @@ from maat import BRON, sluizen      # noqa: E402
 
 MUUR = 1.25                    # m: tot hier is het achter de voorkant van de muur; daar liggen de dekstenen en de nis van de deur
 DIEP = -2.6                    # m
+STAM = 0.8                     # m: zo ver achter de kade staat een boom minstens
 STROOK, ONDER_GRAS = 2.1, 0.25      # m: zo breed is de strook gras achter de beschoeiing, en zo hoog boven het water mag de grond eronder komen
 
 
@@ -91,6 +92,30 @@ def dubbel_weg(kralingen, berg):
     weg("route_8.glb", "de oude kades", lambda v: binnen(berg, v, (-berg.voor - 0.5, berg.lang + berg.voorbij + 0.5), (-naast, naast)) & (v[:, :, 1].max(1) < 2.75))
 
 
+def bomen(sl):
+    """Schuift bomen die op de kade staan net erachter. Alleen die getallen in scene.json veranderen."""
+    pad = os.path.join(BRON, "scene.json")
+    with open(pad, encoding="utf-8", newline="") as f:
+        tekst = f.read()
+    tel = 0
+    for t in json.loads(tekst)["route_bomen"]:
+        for s in sl:
+            v = np.array([t[1], t[3]]) - s.a
+            langs, dwars = v @ s.r, v @ s.q
+            rand = s.half + s.breed[int(dwars > 0)] + STAM
+            if -s.voor < langs < s.lang + s.voorbij and abs(dwars) < rand - 0.02:
+                x, z = s.a + s.r * langs + s.q * np.copysign(rand, dwars)
+                oud, nieuw = (json.dumps(r, separators=(",", ":")) for r in (t, [t[0], round(float(x), 2), t[2], round(float(z), 2)] + t[4:]))
+                assert tekst.count(oud) == 1, oud
+                tekst = tekst.replace(oud, nieuw)
+                tel += 1
+    if tel:
+        with open(pad + ".nieuw", "w", encoding="utf-8", newline="") as f:
+            f.write(tekst)
+        os.replace(pad + ".nieuw", pad)
+        print("%d bomen van de kade" % tel)
+
+
 def main():
     sl, lijnen = sluizen(), list(oeverlijnen())
     for naam in ["ondergrond.glb"] + sorted(n for n in os.listdir(BRON) if n.startswith("route_") and (n[6:-4].isdigit() or n == "route_rand.glb")):
@@ -108,6 +133,7 @@ def main():
             schrijf(naam, j, d)
             print("%s: %d punten van de grond omlaag" % (naam, weg))
     dubbel_weg(*sl)
+    bomen(sl)
 
 
 if __name__ == "__main__":

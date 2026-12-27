@@ -24,7 +24,7 @@ ANDERS = {
     46: ("|ondergrond", "|route_sluis", "|haven_?", "|geluid", "|eigen", "|loods_*", "|vlet_leuver", "|vlet_gaffel", "|schouw_gaffel", "|zeildoek", "|haven_boten", "|jachtboten", "harderhaven|bootjes"),
     47: ("|kaartgrond", "|struiken_route", "|route_rand", "|route_[!s]*", "|planten", "harderhaven|harderhaven/grond", "harderhaven|bomen",
          "|gevels", "|stad_*", "harderhaven|harderhaven/stad_*", "|bos_route",
-         "|ondergrond", "|route_sluis", "|route_kade_?", "|sluis_*", "|geluid"),
+         "|ondergrond", "|route_sluis", "|route_kade_?", "|sluis_*", "|geluid", "|bomen"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",),

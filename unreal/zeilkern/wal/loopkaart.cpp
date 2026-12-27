@@ -9,6 +9,7 @@ namespace vletspel {
 
 namespace {
 constexpr double WADEN = -0.45;      // m, tot hier kun je bij een strandje staan
+constexpr double LEUNING = 0.25, AAN_WAL = 0.6;      // m: zo dik telt een leuning; zo ver van de kade begint hij; in het midden sluiten de leuningen op elkaar aan
 int32_t nummer(int x, int z) { return x * 4096 + z; }
 }
 
@@ -46,11 +47,27 @@ double Loopkaart::land(double x, double z) const {
 	return (h(i, j) * (1.0 - u) + h(i + 1, j) * u) * (1.0 - v) + (h(i, j + 1) * (1.0 - u) + h(i + 1, j + 1) * u) * v;
 }
 
+/// Ligt dit punt op het vlot, met ruim m extra opzij, en begin en eind m korter?
+static bool op_vlot(const Loopkaart::Vlot& v, double x, double z, double ruim = 0.0, double begin = 0.0, double eind = 0.0) {
+	const double dx = x - v.x, dz = z - v.z, langs = dx * v.lx + dz * v.lz;
+	return langs >= begin - v.half_lang && langs <= v.half_lang - eind && std::fabs(dz * v.lx - dx * v.lz) <= v.half_breed + ruim;
+}
+
+const Loopkaart::Plank* Loopkaart::plank_op(double x, double z) const {
+	for (const Plank& p : planken) if (op_vlot(p, x, z)) return &p;
+	return nullptr;
+}
+
+bool Loopkaart::houdt_tegen(double x, double z) const {
+	if (muur(x, z)) return true;
+	if (planken.empty() || plank_op(x, z)) return false;
+	for (const Plank& p : planken) if (p.leuning && op_vlot(p, x, z, LEUNING, AAN_WAL, -LEUNING)) return true;
+	return false;
+}
+
 Grond Loopkaart::op(double x, double z) const {
-	for (const Vlot& v : vlotten) {
-		const double dx = x - v.x, dz = z - v.z;
-		if (std::fabs(dx * v.lx + dz * v.lz) <= v.half_lang && std::fabs(dz * v.lx - dx * v.lz) <= v.half_breed) return {v.hoogte, false};
-	}
+	if (const Plank* p = plank_op(x, z)) return {p->hoogte, false};
+	for (const Vlot& v : vlotten) if (op_vlot(v, x, z)) return {v.hoogte, false};
 	const int16_t v = vakje(x, z);
 	if ((v & ~1) != NIETS) {
 		const double h = (v & ~1) * 0.001;

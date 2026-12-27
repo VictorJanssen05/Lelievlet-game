@@ -34,6 +34,13 @@ public:
 	/// Een drijvend dek dat anders kan komen te liggen: de oefenpontons (spel/vlet_ponton.cpp). lx, lz = de lange kant op.
 	struct Vlot { double x, z, lx, lz, half_lang, half_breed, hoogte; };
 	std::vector<Vlot> vlotten;
+	/// De loopplanken over de sluisdeuren, met een leuning als de deur dicht is (spel/vlet_sluis.cpp).
+	struct Plank : Vlot { bool leuning; };
+	std::vector<Plank> planken;
+	/// Loop je hier tegen een muur of een leuning? Kijken en varen gaat over een leuning heen, dus die kent muur() niet.
+	bool houdt_tegen(double x, double z) const;
+	/// De plank waar je hier op staat, of niets.
+	const Plank* plank_op(double x, double z) const;
 
 	static constexpr double RAND = 1150.0;      // m, verder kun je niet lopen
 

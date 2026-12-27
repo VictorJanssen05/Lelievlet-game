@@ -6,6 +6,8 @@
 namespace vletspel {
 
 namespace {
+constexpr double OP_KADE = 0.4, PUNT = 0.12;              // m: zover telt de loopplank door op de kade, en voorbij de punt waar de deuren elkaar raken
+constexpr double PLANK_HALF = 0.28, PLANK_HOOG = 0.10;    // m: halve breedte van de loopplank en zijn hoogte boven de deur (gereedschap/sluis/deuren.py)
 constexpr double DEUR_BOVEN[2] = {2.15, 2.5};             // m boven de plas (gereedschap/sluis/maat.py)
 constexpr double DROOGT = 0.012;                          // m/s: zo snel zakt de natte rand op de muur achter het water aan
 constexpr double ZIE = 160.0, ZIE_LEK = 70.0, HOOR = 45.0; // m
@@ -17,6 +19,25 @@ void VletSpel::peilen(double uit[4]) const {
 	uit[0] = route::PEIL[route::BOEZEM];
 	uit[1] = route::PEIL[route::SCHIE];
 	for (int nr = 0; nr < 2; nr++) uit[2 + nr] = b->plas.route ? b->plas.route->sluizen.kolk_peil(nr, b->beeld.tijd) : 0.0;
+}
+
+/// Op elk deurblad ligt een loopplank: zijn de deuren dicht, dan loop je zo naar de overkant.
+void VletSpel::Binnen::leg_planken(const Vector2& ik) {
+	kaart.planken.clear();
+	if (!plas.op_route(ik.x)) return;
+	const route::Sluizen& s = plas.route->sluizen;
+	const int nr = s.knop_bij(ik);
+	if (nr < 0) return;
+	for (int kant = 0; kant < 2; kant++) {
+		const double open = s.deur_open(nr, kant, env.sim_time);
+		route::Sluizen::Blad blad[2];
+		s.bladen(nr, kant, open, blad);
+		for (const route::Sluizen::Blad& b : blad) {
+			const double lang = b.scharnier.distance_to(b.eind);
+			const Vector2 r = (b.eind - b.scharnier) / lang, m = b.scharnier + r * ((lang - OP_KADE + PUNT) * 0.5);
+			kaart.planken.push_back({{m.x, m.y, r.x, r.y, (lang + OP_KADE + PUNT) * 0.5, PLANK_HALF, DEUR_BOVEN[nr] + PLANK_HOOG}, open <= 0.0});
+		}
+	}
 }
 
 /// Waar de vier paar sluisdeuren, hun schuiven en hun lampen nu staan; leeg waar geen sluis is.

@@ -183,7 +183,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/omgeving/haal.py ahn foto bgt`, met `OMGEVING_CACHE=<map>` voor alles hieronder.
 
 - `maak_ondergrond.py`: `Bron/ondergrond.glb`, met `vlakken.py` (kaart naar materialen), `hoogte.py` (hoogte van land en bodem), `snijden.py` (vlakken in driehoeken), `glb.py` (modellen lezen en schrijven)
-- `sluis.py`: haalt de grond uit de kolk van de twee sluizen en onder de beschoeiing vandaan, en haalt het effen sluishuis en de oude kades weg; draaien na `maak_ondergrond.py`, na de export van de route of de stad, en na `sluis/maak_sluis.py`
+- `sluis.py`: haalt de grond uit de kolk van de twee sluizen en onder de beschoeiing vandaan, zet bomen achter de kade, en haalt het effen sluishuis en de oude kades weg; draaien na `maak_ondergrond.py`, na de export van de route of de stad, en na `sluis/maak_sluis.py`
 - `masker.py`: `Bron/ondergrond_masker.png` en `Bron/ondergrond_tint.png`
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `struiken.py`: `Bron/struiken.json`
@@ -204,6 +204,7 @@ Alles van de twee sluizen, naar foto's van Victor. Draai `maak_sluis.py` en daar
 - `maat.py`: plek, maten en waterstanden; `bouw.py`: balken, buizen en platen, en de effen kleuren (`STOF`)
 - `deuren.py`: `Bron/sluis_deur_<nr>.glb` en `Bron/sluis_schuif_<nr>.glb`; `kolk.py`: `Bron/sluis_kolk_<nr>.glb`; deze zet de C++-code neer
 - `kade.py`, `huis.py`, `huisjes.py`: `Bron/route_kade_<nr>.glb`; `brug.py`: `Bron/route_sluis.glb`, de Langepadbrug en de beschoeiing langs de vaargeul
+- `lopen.py`: zet de huisjes, hekken en palen op de kade als muur in `Bron/loopkaart.bin`; draaien na `maak_sluis.py` en na een nieuwe loopkaart (`delen=lopen`, `steigers/`)
 - `Python/plas/sluis.py`: steen, hout en dakpannen in Unreal
 
 ## De steigers: `gereedschap/steigers/`
