@@ -16,11 +16,13 @@ struct Speler {
 	VletSpel s;
 	helling::Terrein t;
 	Invoer in;
+	std::function<void()> klok;      // bij samen zeilen: na elk beeld de server en de andere speler
 	int vreemd = 0;      // beelden waarin een hand of arm niet bij je is
 
 	void stap(int n = 1) {
 		for (int i = 0; i < n; i++) {
 			s.verder(1.0 / 60.0, in);
+			if (klok) klok();
 			if (!s.klus().bezig) continue;
 			for (const Houding* h : {&s.klus().hand[0], &s.klus().hand[1], &s.klus().arm[0], &s.klus().arm[1]})
 				if (h->zichtbaar && !(std::hypot(h->plek.x - s.loper().x, h->plek.z - s.loper().z) < 2.0 && std::isfinite(h->x.x + h->y.y + h->z.z))) vreemd++;
@@ -114,7 +116,7 @@ inline bool duw(Speler& p, double a, double d, bool achteruit = false) {
 }
 
 /// Ligt de boot in de loods? Helling op, erf over en parkeren.
-inline bool naar_binnen(Speler& p) {
+inline bool naar_binnen(Speler& p, int plek = helling::VRIJE_PLEK) {
 	Punt w = p.kaart(20.9, 7.0);
 	p.s.zet_start(w.x, w.z, p.t.koers(0.0, -1.0) * 57.29577951308232);
 	p.in = {};
@@ -141,7 +143,7 @@ inline bool naar_binnen(Speler& p) {
 	p.in = {};
 	p.e();
 	p.stap(600);
-	return p.s.helling().bok[helling::VRIJE_PLEK].zichtbaar;
+	return p.s.helling().bok[plek].zichtbaar;
 }
 
 /// Naast de boot gaan staan, bij x op de romp aan kant z.

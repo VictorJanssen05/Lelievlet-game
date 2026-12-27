@@ -1,13 +1,19 @@
 // Berichten van samen zeilen in- en uitpakken. De eerste byte is altijd de soort.
 #include "afspraken.h"
 
+#include "../eigen/klus_spullen.h"
+#include "../wal/lijf.h"
+
 namespace net {
 
 namespace {
 
 constexpr double VER = 20000.0;      // m: verder weg is er geen kaart
 constexpr double RIF_MEEST = 2.54;    // m doek om de giek
+constexpr double ERF = 80.0;          // m: verder van de helling komt de botenkar niet
 constexpr double SNEL = 60.0;        // m/s: harder gaat geen boot
+
+constexpr int SOORTEN = vletspel::LijfStand::KWAST, SPULLEN = eigen::SPULLEN;
 
 Schrijver begin(Bericht soort) {
 	Schrijver s;
@@ -60,8 +66,10 @@ void pak(Schrijver& s, const Staat& v) {
 	if (v.te_voet) {
 		const LoperStaat& p = v.loper;
 		plek(s, p.x, p.y, p.z);
-		s.hoek(p.koers).klein(p.vaart, SNEL).klein(p.buk, 1.0).u8(p.soort);
+		s.hoek(p.koers).klein(p.vaart, SNEL).klein(p.buk, 1.0).u8(p.soort).u8(p.spul + 1);
 	}
+	s.u8(int(v.droog) | v.kaal << 1 | v.heeft_kar << 2 | v.kar.vrij << 3 | v.kar.vol << 4 | (v.loods + 1) << 5);
+	if (v.heeft_kar) s.f32(v.kar.a).f32(v.kar.d).hoek(v.kar.hoek).u8(std::clamp(v.kar.helpers, 0, HELPERS_MEEST));
 	if (v.motor >= 0) {
 		s.u8(v.motor);
 		pak(s, v.vaartuig);
@@ -96,7 +104,24 @@ bool lees(Lezer& l, Staat& v) {
 		p.vaart = l.klein(SNEL);
 		p.buk = l.klein(1.0);
 		p.soort = l.u8();
-		if (p.soort > 3) l.goed = false;
+		p.spul = l.u8() - 1;
+		if (p.soort > SOORTEN || p.spul >= SPULLEN) l.goed = false;
+	}
+	const int wal = l.u8();
+	v.droog = wal & 1;
+	v.kaal = wal & 2;
+	v.heeft_kar = wal & 4;
+	v.kar = {};
+	v.kar.vrij = wal & 8;
+	v.kar.vol = wal & 16;
+	v.loods = (wal >> 5) - 1;
+	if (v.loods >= LOODSPLEKKEN) l.goed = false;
+	if (v.heeft_kar) {
+		v.kar.a = l.f32();
+		v.kar.d = l.f32();
+		v.kar.hoek = l.hoek();
+		v.kar.helpers = l.u8();
+		if (std::fabs(v.kar.a) > ERF || std::fabs(v.kar.d) > ERF || v.kar.helpers > HELPERS_MEEST) l.goed = false;
 	}
 	v.motor = -1;
 	if (vlag & 32) {
@@ -226,11 +251,19 @@ bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& lijst) {
 	return klaar(l) && lijst.size() <= SLUIZEN_MEEST;
 }
 
+Bytes pak_kar(const Kar& k) { return begin(KAR).u8(k.wie).f32(k.d).b; }
+bool lees_kar(const Bytes& b, Kar& k) {
+	Lezer l = open(b);
+	k.wie = l.u8();
+	k.d = l.f32();
+	return klaar(l);
+}
+
 Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a).f32(w.b).u16(w.ronde).b; }
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::OEFEN) return false;
+	if (soort > Wens::KAR) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
 	w.a = l.f64();
@@ -244,33 +277,6 @@ std::string lees_zin(const Bytes& b) {
 	Lezer l = open(b);
 	const std::string t = l.tekst(1000);
 	return klaar(l) ? t : "";
-}
-
-std::string nette_tekst(const std::string& naam, size_t hooguit) {
-	std::string uit;
-	size_t letters = 0;
-	for (size_t i = 0; i < naam.size() && letters < hooguit;) {
-		const uint8_t c = static_cast<uint8_t>(naam[i]);
-		const size_t lang = c < 0x80 ? 1 : c >= 0xC2 && c < 0xE0 ? 2 : c >= 0xE0 && c < 0xF0 ? 3 : c >= 0xF0 && c < 0xF5 ? 4 : 0;      // UTF-8
-		bool heel = lang > 0 && i + lang <= naam.size();
-		for (size_t k = 1; heel && k < lang; k++) heel = (static_cast<uint8_t>(naam[i + k]) & 0xC0) == 0x80;
-		if (!heel) {
-			i++;
-			continue;
-		}
-		if ((c >= 32 && c != 127) && !(uit.empty() && c == ' ')) {
-			uit.append(naam, i, lang);
-			letters++;
-		}
-		i += lang;
-	}
-	while (!uit.empty() && uit.back() == ' ') uit.pop_back();
-	return uit;
-}
-
-std::string nette_naam(const std::string& naam, const std::string& anders) {
-	const std::string uit = nette_tekst(naam, NAAM_MAX);
-	return uit.empty() ? anders : uit;
 }
 
 }  // namespace net

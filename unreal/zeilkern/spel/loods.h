@@ -40,7 +40,9 @@ struct VletSpel::Binnen::Loods {
 	void terug();                          // idem, en jij zit weer in een boot van de club
 	int club_boot() const { return b.gekozen == boten::RESERVE ? tweede.nr : b.gekozen; }
 	void maak_ruimte(double x, double z);      // hier begin je opnieuw
-	int vrije_plek() const { return tweede.plek == helling::RESERVE_PLEK ? helling::VRIJE_PLEK : helling::RESERVE_PLEK; }
+	int vrije_plek() const;                // -1: bij samen zeilen kan de loods vol zijn
+	/// Gereedschap in de hand van iemand die klust; bank: aan de werkbank, anders tegen een romp.
+	static void geef_in_hand(AndereLoper& wie, int spul, bool bank);
 	void draai_om() { tweede.boeg_achter = !tweede.boeg_achter; zet_boot(); }
 	void hinder(const Vector2& bij, Variant& uit) const;
 	void romp(std::vector<Loper::Romp>& uit) const;

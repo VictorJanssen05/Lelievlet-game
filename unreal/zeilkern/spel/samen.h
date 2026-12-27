@@ -1,7 +1,7 @@
 // Samen zeilen in het spel. Ieder rekent zijn eigen boot uit, precies zoals alleen; hier komt erbij waar de anderen zijn, dezelfde klok en
 // dezelfde wind. Het netwerk staat in net/. Verdeeld over vlet_samen.cpp (meedoen, klok, wind, je eigen stand), samen_anderen.cpp (boten,
 // lopers, motorboten en sluizen van anderen), samen_pas.cpp (eigen vlet en
-// zeiler), samen_ponton.cpp (om de beurt oefenen), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
+// zeiler), samen_kar.cpp (je eigen stand en de botenkar), samen_ponton.cpp (om de beurt oefenen), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
 #pragma once
 #include <optional>
 
@@ -77,6 +77,10 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void neem_sluizen();
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
 
+	// samen_kar.cpp
+	void volg_kar();
+	void meld_kar();
+
 	// samen_pas.cpp
 	bool in_eigen() const;                 // je vaart nu in je eigen vlet
 	int eigen_plek() const;
@@ -103,6 +107,8 @@ private:
 	Doel doel;
 	int mijn_motor = -1;                   // die ik van de server heb of vroeg
 	int motor_vraag = -1;                  // vaartuigen_versie toen ik hem vroeg
+	bool mijn_kar = false;                 // ik heb de botenkar, of vroeg hem net
+	int kar_vraag = 0, kar_gezien = -1;
 	void welkom();
 	void neem_wind();
 	void neem_boot();                      // samen_pas.cpp

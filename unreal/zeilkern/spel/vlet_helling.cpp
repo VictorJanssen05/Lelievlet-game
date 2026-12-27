@@ -56,11 +56,12 @@ void VletSpel::Binnen::Helling::probeer_vast() {
 		mag_vast = mag_vast || p.d > 0.8 || afstand(p, {SLIP_A, 0.0}) > 9.0;
 		return;
 	}
-	if (!mag_vast || kar.d < D_ONDER - 0.01 || b.te_voet || b.aan_stuur >= 0 || v.board > 0.3 || b.sleper >= 0) return;
+	if (ander.er || !mag_vast || kar.d < D_ONDER - 0.01 || b.te_voet || b.aan_stuur >= 0 || v.board > 0.3 || b.sleper >= 0) return;
 	kar.vast = true;
 	kar.boeg_land = recht() > 0.0;
 	b.vast = 1;
 	b.landvasten.clear();
+	uit_loods = -1;
 	zeg("Je ligt boven de kar!");
 }
 
@@ -159,12 +160,14 @@ void VletSpel::Binnen::Helling::draai_om() {
 /// Waar je nu niet doorheen loopt: de boot in de loods, en de kar als hij stilstaat.
 void VletSpel::Binnen::Helling::werk_los() {
 	t.los.clear();
+	for (const Buur& q : buren) t.los.push_back(kiellijn(LOODS_PLEK[q.plek], q.schouw ? SCHOUW : VLET));
 	if (const int plek = b.loods->tweede.plek; plek >= 0) t.los.push_back(kiellijn(LOODS_PLEK[plek], b.loods->maat()));
 	if (erf.plek >= 0) t.los.push_back(kiellijn(LOODS_PLEK[erf.plek], boot()));
 	else if (erf.vrij) {
 		if (!erf.duwt) t.los.push_back(kiellijn(erf.kar, boot()));
-	} else if (kar.d < -8.0) {
-		const double half = (kar.vast ? boot().half_lang : 1.4) - 1.0;
+	} else if (ander.vrij) t.los.push_back(kiellijn(ander.kar, VLET));
+	else if (kar.d < -8.0) {
+		const double half = (kar.vast || ander.vol ? boot().half_lang : 1.4) - 1.0;
 		t.los.push_back({SLIP_A, kar.d - half, SLIP_A, kar.d + half, 1.0});
 	}
 }
@@ -172,14 +175,15 @@ void VletSpel::Binnen::Helling::werk_los() {
 /// De RIB heeft zijn ligplaats boven de kar. Kom je met je zeilboot naar de helling, dan ligt hij zo lang ergens anders.
 void VletSpel::Binnen::Helling::ruim_rib() {
 	const Plek p = boot_plek();
-	const bool aanvaren = !b.te_voet && b.aan_stuur < 0 && std::fabs(p.a - SLIP_A) < 4.5 && p.d < 16.0 && p.d > -8.5;
-	const bool nodig = aanvaren || kar.vast || erf.vrij || kar.trekt || kar.d < D_ONDER;
+	const bool aanvaren = !b.te_voet && b.aan_stuur < 0 && bij_helling(p);
+	bool nodig = aanvaren || ander.er || kar.vast || erf.vrij || kar.trekt || kar.d < D_ONDER;
+	for (const Samen::Ander& a : b.samen->anderen) nodig = nodig || (a.er && !a.toen.boot.onbemand && bij_helling(t.naar_terrein(a.toen.boot.x, a.toen.boot.z)));
 	if (rib >= 0 && !b.motorboten[rib].weg) rib = -1;      // iemand riep hem op
 	if (nodig && rib < 0) {
 		for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) {
 			Motorplek& m = b.motorboten[i];
 			const Plek q = t.naar_terrein(m.boot->plek().x, m.boot->plek().z);
-			if (m.weg || i == b.aan_stuur || q.a < GEUL_A0 - 1.0 || q.a > GEUL_A1 + 1.0 || q.d < GEUL_D0 - 1.0 || q.d > 1.0 || m.sleutel != "rib") continue;
+			if (m.weg || m.volgt || i == b.aan_stuur || q.a < GEUL_A0 - 1.0 || q.a > GEUL_A1 + 1.0 || q.d < GEUL_D0 - 1.0 || q.d > 1.0 || m.sleutel != "rib") continue;
 			m.weg = true;
 			rib = i;
 			if (aanvaren) zeg("De RIB is even opzij gelegd");
@@ -192,14 +196,43 @@ void VletSpel::Binnen::Helling::rib_terug() {
 	rib = -1;
 }
 
+void VletSpel::Binnen::Helling::los() {
+	if (!kar.vast && !kar.droog && !erf.vrij && erf.plek < 0 && !kar.trekt) return;
+	erf.stop();
+	erf.plek = -1;
+	laat_vrij();
+}
+
+void VletSpel::Binnen::Helling::zet_kar(double d) {
+	kar.d = vorig.kar_d = nu.kar_d = d;
+	kar.v = 0.0;
+}
+
+void VletSpel::Binnen::Helling::te_laat() {
+	const int plek = erf.vrij ? uit_loods : erf.plek;
+	los();
+	if (plek < 0) return;
+	erf.plek = plek;
+	erf.kar = LOODS_PLEK[plek];
+	zet_droog(true);
+	zet_boot(1.0);
+}
+
+void VletSpel::Binnen::Helling::alleen() {
+	const bool stond_er = ander.er;
+	ander = {};
+	buren.clear();
+	if (stond_er) zet_kar(D_ONDER);
+	if (erf.plek <= VRIJE_PLEK) return;      // vooraan staat hij de reservevlet in de weg
+	erf.plek = VRIJE_PLEK;
+	erf.kar = LOODS_PLEK[VRIJE_PLEK];
+	zet_boot(1.0);
+}
+
 bool VletSpel::Binnen::Helling::stap(double dt) {
 	if (!er) return false;
-	if (b.bezig() || b.samen->aan()) {      // in een les, een wedstrijd en bij samen zeilen doet de helling niet mee
-		if (kar.vast || kar.droog || erf.vrij || erf.plek >= 0 || kar.trekt) {
-			erf.stop();
-			erf.plek = -1;
-			laat_vrij();
-		}
+	if (b.bezig() || b.samen->race()) {      // in een les en een wedstrijd doet de helling niet mee
+		los();
 		rib_terug();
 		werk_los();
 		return false;
@@ -208,7 +241,7 @@ bool VletSpel::Binnen::Helling::stap(double dt) {
 	vorig = nu;
 	ruim_rib();
 	stap_erf(dt);
-	if (!erf.vrij) stap_rails(dt);
+	if (!erf.vrij && !ander.er) stap_rails(dt);
 	werk_los();
 	nu = {kar.d, erf.gereden, erf.kar};
 	if (std::fabs(nu.kar_d - vorig.kar_d) > 1.0) vorig = nu;      // de lege kar staat ineens weer onder water
