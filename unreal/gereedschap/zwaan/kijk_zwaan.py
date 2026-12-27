@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Bekijk de zwaan zonder Unreal: buigt zijn hals in de houdingen van zeilkern/spel/zwaan_houding.cpp en maakt er een plaatje van.
+"""Bekijk een vogel zonder Unreal: buigt zijn hals in de houdingen van zeilkern/spel/zwaan_houding.cpp (de zwaan) of vogel_soorten.cpp
+(eend, gans, reiger) en maakt er een plaatje van.
 
-    pip install bpy numpy pillow; python3 kijk_zwaan.py plaatje.png
+    pip install bpy numpy pillow; python3 kijk_zwaan.py plaatje.png [zwaan]
 """
 import json
 import math
@@ -63,10 +64,12 @@ def stof(naam, kleur, ruw, beeld=None, dekking=1.0):
 
 
 def main():
-    tekst = lees("zwaan_houding.cpp")
-    houdingen = [(getallen(a), getallen(b) or [0.0] * 7) for a, b in re.findall(r"static const ZwaanHouding \w+\{\{([^}]*)\}, \{([^}]*)\}\}", tekst)]
-    gewrichten = np.array(getallen(re.search(r"ZWAAN_HALS\[7\]\[2\] = (.*);", lees("zwaan_botten.h")).group(1))).reshape(7, 2)
-    with open(os.path.join(BRON, "zwaan.glb"), "rb") as f:
+    dier_naam = sys.argv[2] if len(sys.argv) > 2 else "zwaan"
+    zwaan = dier_naam == "zwaan"
+    tekst = lees("zwaan_houding.cpp" if zwaan else "vogel_soorten.cpp")
+    houdingen = [(getallen(a), getallen(b) or [0.0] * 7) for a, b in re.findall(r"static const ZwaanHouding " + ("" if zwaan else dier_naam.upper()) + r"\w+\{\{([^}]*)\}, \{([^}]*)\}\}", tekst)]
+    gewrichten = np.array(getallen(re.search(dier_naam.upper() + r"_HALS\[\d\]\[2\] = (.*);", lees("zwaan_botten.h" if zwaan else "vogel_botten.h")).group(1))).reshape(-1, 2)
+    with open(os.path.join(BRON, dier_naam + ".glb"), "rb") as f:
         ruw = f.read()
     lang = struct.unpack("<I", ruw[12:16])[0]
     kop, inhoud = json.loads(ruw[20:20 + lang]), ruw[28 + lang:]
@@ -87,9 +90,9 @@ def main():
     s.camera = oog
     bpy.ops.mesh.primitive_plane_add(size=60)
     bpy.context.object.data.materials.append(stof("water", (0.03, 0.07, 0.08, 1.0), 0.12, None, 0.85))
-    wit = stof("zwaan", (1.0, 1.0, 1.0, 1.0), 0.6, os.path.join(BRON, "zwaan_kleur.jpg"))
-    bpy.ops.import_scene.gltf(filepath=os.path.join(BRON, "zwaan.glb"))
-    dier = next(o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith("zwaan"))
+    wit = stof("zwaan", (1.0, 1.0, 1.0, 1.0), 0.6, os.path.join(BRON, dier_naam + "_kleur.jpg"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(BRON, dier_naam + ".glb"))
+    dier = next(o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith(dier_naam))
     dier.modifiers.clear()
     dier.data.materials.clear()
     dier.data.materials.append(wit)
@@ -101,8 +104,9 @@ def main():
             dier.data.update()
             if dier.data.has_custom_normals:
                 dier.data.normals_split_custom_set([(0.0, 0.0, 0.0)] * len(dier.data.loops))
-            oog.location = (1.6, -2.2, 0.75)
-            oog.rotation_euler = (mathutils.Vector((0.1, 0.0, 0.3)) - oog.location).to_track_quat("-Z", "Y").to_euler()
+            maat = np.ptp(p, axis=0).max()
+            oog.location = (1.6 * maat, -2.2 * maat, 0.75 * maat)
+            oog.rotation_euler = (mathutils.Vector((0.1 * maat, 0.0, p[:, 1].max() * 0.45)) - oog.location).to_track_quat("-Z", "Y").to_euler()
             s.render.filepath = os.path.join(map_, "%d.png" % i)
             bpy.ops.render.render(write_still=True)
             with Image.open(s.render.filepath) as b:

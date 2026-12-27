@@ -38,9 +38,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, marllijn | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py` | `onder_gaffel`, `voorlijk`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
-| Zwanen: waar ze zwemmen, uitwijken, eten, poetsen, rusten | `spel/zwanen.cpp`, `spel/zwaan_houding.cpp`, `spel/vlet_zwanen.cpp` | `zet_zwanen`, `botten` |
-| Zwanen tekenen, en foto's ervan (`-zwaanfoto`) | `Source/VletZwanen.cpp`, `Python/plas/zwanen.py` | `Volg`, `ZwaanFotos`, `ZwaanCamera`, `zwanen` |
+| Zwanen, eenden, ganzen en reigers: waar ze zijn, uitwijken, eten, poetsen, rusten | `spel/zwanen.cpp`, `spel/zwaan_houding.cpp`, `spel/vlet_zwanen.cpp` | `zet_zwanen`, `plek_vrij`, `kies`, `botten` |
+| Hoeveel vogels per soort, hoe hard, hoe dicht bij elkaar, houdingen | `spel/vogel_soorten.cpp` | `van` |
+| Zwanen en andere vogels tekenen, en foto's ervan (`-zwaanfoto`) | `Source/VletZwanen.cpp`, `Python/plas/zwanen.py` | `Volg`, `ZwaanFotos`, `ZwaanCamera`, `zwanen`, `vogel` |
 | Model van de zwaan: maat, botten, hals | `gereedschap/zwaan/maak_zwaan.py`, `gereedschap/zwaan/kijk_zwaan.py` | `buis`, `BUIS_DIK` |
+| Model van de eend, gans en reiger: maat, waterlijn, botten | `gereedschap/vogels/maak_vogels.py` | `SOORTEN`, `maak` |
 | Vaantje op de mast: rimpelen, en hoe groot en hoe hoog | `Python/plas/vlaggen.py`, `gereedschap/vlaggen.py` | `vaandoek`, `vaantje`, `KLEINER`, `LAGER` |
 | Kleuren en naam van de vletten van Stella Maris | `Python/plas/stella.py`, `gereedschap/stella_maris.py` | `stella_maris`, `stoffen`, `NAAM`, `randen` |
 | Sleper en kajuitboot van Stella Maris | `gereedschap/stella_schepen.py`, `Python/plas/stella.py`, `Python/plas/haven.py` | `kajuitboot`, `sleper`, `schepen_plaat`, `jachtboten` |

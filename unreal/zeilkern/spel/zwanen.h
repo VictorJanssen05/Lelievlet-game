@@ -1,5 +1,7 @@
-// De knobbelzwanen langs de oever: ze zwemmen met zijn tweeën, eten, poetsen, rusten en gaan voor een boot opzij. Alleen beeld: geen boot voelt ze.
+// De vogels op het water: zwanen, eenden en ganzen zwemmen in groepjes, eten, poetsen, rusten en gaan voor een boot opzij. Reigers staan aan de kant.
+// Alleen beeld: geen boot voelt ze.
 // Het model is Bron/zwaan.glb met botten in zijn hals (gereedschap/zwaan/maak_zwaan.py); welke houding daarbij hoort staat in zwaan_houding.cpp.
+// De andere soorten: gereedschap/vogels/maak_vogels.py en vogel_soorten.cpp.
 #pragma once
 #include <functional>
 #include <vector>
@@ -14,23 +16,42 @@ struct ZwaanHouding {
 	double omhoog[7] = {}, opzij[7] = {};
 	void naar(const ZwaanHouding& h, double deel);
 	/// kijk: graden die de kop naar rechts draait, los van de houding.
-	void botten(float* uit, double kijk) const;
+	void botten(float* uit, double kijk, const struct WaterVogel& soort) const;
+};
+
+struct WaterVogel {
+	enum { ZWAAN, EEND, GANS, REIGER, SOORTEN };
+	const char* model;                     // in Bron/ en in /Game/Plas/vlet
+	int gewrichten;
+	const double (*hals)[2];               // m vooruit en m boven het water, van de borst naar de kop
+	const double* snavel;
+	double lang, breed;                    // m
+	int groepen, groep;                    // hoeveel groepen er zijn, en met zijn hoevelen
+	double samen, los;                     // m: achter elkaar aan, en hoe dicht ze op elkaar komen
+	double rustig, haast, vlucht;          // m/s
+	double te_zien;                        // m, verder weg teken je hem niet
+	double kantel;                         // graden die hij voorover gaat met zijn kop onder water
+	ZwaanHouding zwemt, rust, kop_onder, kop_boven, poetst, kijkt_op;
+	static const WaterVogel& van(int nr);
 };
 
 struct Zwaan {
 	enum Doet { ZWEMT, RUST, EET, POETST, KIJKT_OP, SOORTEN } doet = ZWEMT;
 	zeil::Vector2 plek, thuis;
 	double koers = 0.0, vaart = 0.0, wil_vaart = 0.0, wil_koers = 0.0;      // rad (0 = oost, met de klok mee van boven), m/s
+	int soort = 0;               // WaterVogel
 	int partner = -1;            // achter wie hij aan zwemt, -1 = hij bepaalt het zelf
+	double achter = 2.6;         // rad, aan welke kant achter hem
 	double nog = 0.0;            // s dat hij dit nog doet
 	double slag = 0.0;           // fase van zijn poten
 	double kijk = 0.0, wil_kijk = 0.0, kijk_nog = 0.0, schrik = 0.0;      // graden, graden, s, s
 	double duik = 0.0;           // s in deze hap
+	double voorover = 0.0;       // 0 tot 1
 	int kant = 1;                // waar hij zich poetst
 	ZwaanHouding houding, onderweg;        // onderweg gaat voorop, zo begint en stopt elke beweging zacht
 	std::vector<zeil::Vector2> palen;      // punten van steigers en palen in de buurt
 	double zoek = 0.0;           // s tot hij daar weer naar kijkt
-	static const ZwaanHouding& stand(Doet d, double duik);
+	const ZwaanHouding& stand(Doet d) const;
 };
 
 class Zwanen {
@@ -47,7 +68,7 @@ public:
 		std::function<void(const zeil::Vector2&, double, std::vector<zeil::Vector2>&)> palen;      // wat er in de buurt in het water staat
 	};
 
-	/// Een stel dicht bij waar je begint, de rest verspreid langs de oever tot half van het midden.
+	/// Van elke soort een groep dicht bij waar je begint, de rest verspreid langs de oever tot half van het midden.
 	void begin(const Water& water, const zeil::Vector2& start, double half, uint32_t zaad);
 	void verder(const Water& water, const std::vector<Boot>& boten, const zeil::Vector2& oog, double dt);
 	const std::vector<Zwaan>& lijst() const { return zwanen; }
@@ -64,7 +85,8 @@ private:
 
 	double kans() { dobbel = dobbel * 1664525u + 1013904223u; return static_cast<double>(dobbel >> 8) / 16777216.0; }
 	double tussen(double a, double b) { return a + (b - a) * kans(); }
-	bool zet(const Water& water, const zeil::Vector2& bij, double van, double tot);
+	bool zet(const Water& water, int soort, const zeil::Vector2& bij, double van, double tot);
+	bool plek_vrij(const Water& water, int soort, const zeil::Vector2& p);
 	void kies(Zwaan& z);
 	/// Weg van een boot die eraan komt; ja als hij moet maken dat hij wegkomt.
 	bool wijk(Zwaan& z, const std::vector<Boot>& boten);

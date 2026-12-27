@@ -1,4 +1,4 @@
-// De zwanen op het water: het model met botten in zijn hals (plas/zwanen.py). Hoe ze zwemmen en hun hals houden rekent zeilkern/spel/zwanen.cpp uit.
+// De zwanen, eenden, ganzen en reigers: modellen met botten in hun hals (plas/zwanen.py). Hoe ze zwemmen en hun hals houden rekent zeilkern/spel/zwanen.cpp uit.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -9,6 +9,7 @@
 #include "VletZwanen.generated.h"
 
 class UPoseableMeshComponent;
+class USkeletalMesh;
 
 UCLASS()
 class AVletZwanen : public AActor
@@ -21,9 +22,9 @@ public:
 	void Volg(const std::vector<vletspel::ZwaanBeeld>& Zwanen, const FVector& Oog);
 
 private:
-	UPoseableMeshComponent* Maak();
+	UPoseableMeshComponent* Maak(USkeletalMesh* Model);
 
-	UPROPERTY() FVletMens Model;
-	UPROPERTY() TArray<TObjectPtr<UPoseableMeshComponent>> Dieren;
-	bool bGelezen = false;
+	UPROPERTY() TArray<FVletMens> Modellen;      // per soort (vletspel::WaterVogel)
+	UPROPERTY() TArray<TObjectPtr<UPoseableMeshComponent>> Dieren;      // leeg als zijn model ontbreekt
+	TArray<int32> Soorten;      // van elk dier
 };

@@ -1,11 +1,12 @@
-// De zwanen: ze blijven in open water, gaan voor een boot opzij, bewegen vloeiend en houden hun kop waar hij hoort.
+// De vogels op het water: ze blijven in open water, gaan voor een boot opzij, bewegen vloeiend en houden hun kop waar hij hoort. De reigers staan stil in ondiep water.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 
 #include "lees_los.h"
 #include "vlet_spel.h"
-#include "zwaan_botten.h"
+#include "zwanen.h"
 
 using namespace vletspel;
 
@@ -14,11 +15,13 @@ constexpr double DT = 1.0 / 60.0;
 
 double ver(const Punt& a, const Punt& b) { return std::hypot(a.x - b.x, a.z - b.z); }
 
-/// Waar de punt van zijn snavel is, in de assen van de zwaan.
+/// Waar de punt van zijn snavel is, in de assen van de vogel; de hoogte ook met het voorover hangen erbij.
 Punt snavel(const ZwaanBeeld& z) {
-	const float* b = z.botten + 7 * 12;
-	const double x = ZWAAN_SNAVEL[0], y = ZWAAN_SNAVEL[1];
-	return {b[0] * x + b[3] * y + b[9], b[1] * x + b[4] * y + b[10], b[2] * x + b[5] * y + b[11]};
+	const WaterVogel& s = WaterVogel::van(z.soort);
+	const float* b = z.botten + s.gewrichten * 12;
+	const double x = s.snavel[0], y = s.snavel[1];
+	const double voor = b[0] * x + b[3] * y + b[9], op = b[1] * x + b[4] * y + b[10], opzij = b[2] * x + b[5] * y + b[11];
+	return {voor, voor * z.stand.x.y + op * z.stand.y.y + opzij * z.stand.z.y, opzij};
 }
 }
 
@@ -41,17 +44,25 @@ int test_zwanen(const std::string& spel) {
 		const size_t n = s.zwanen().size();
 		std::vector<Punt> begin(n), was(n), neus(n);
 		std::vector<double> weg(n, 0.0);
-		double dichtst = 1e9;
-		for (size_t i = 0; i < n; i++) begin[i] = s.zwanen()[i].stand.plek, dichtst = std::min(dichtst, ver(begin[i], s.boot().plek));
-		meld(n >= 8 && dichtst > 15.0 && dichtst < 200.0, gebied ? "in Harderhaven (hoeveel, m tot de dichtstbijzijnde)" : "op de plas (hoeveel, m tot de dichtstbijzijnde)", static_cast<double>(n), dichtst);
-		double sprong = 0.0, zwiep = 0.0, land = 1e9, laag = 1e9, hoog = -1e9, elkaar = 1e9, uit_huis = 0.0, onder = 0.0;
-		for (int k = 0; k < 60 * 600; k++) {
+		std::array<int, WaterVogel::SOORTEN> aantal{};
+		std::array<double, WaterVogel::SOORTEN> laag{}, hoog{}, onder{}, dichtst{};
+		laag.fill(1e9), hoog.fill(-1e9), dichtst.fill(1e9);
+		for (size_t i = 0; i < n; i++) {
+			const int soort = s.zwanen()[i].soort;
+			begin[i] = s.zwanen()[i].stand.plek;
+			aantal[soort]++;
+			dichtst[soort] = std::min(dichtst[soort], ver(begin[i], s.boot().plek));
+		}
+		std::printf("-- %s\n", gebied ? "Harderhaven" : "de plas");
+		double sprong = 0.0, zwiep = 0.0, land = 1e9, elkaar = 1e9, uit_huis = 0.0, reiger = 0.0, diep = 0.0;
+		for (int k = 0; k < 60 * 900; k++) {
 			s.verder(DT, {});
 			for (size_t i = 0; i < n; i++) was[i] = s.zwanen()[i].stand.plek;
-			s.effecten(begin[(k / 3600) % n]);      // de camera steeds bij een ander, want ver weg staan ze stil in beeld
+			s.effecten(begin[(k / 1200) % n]);      // de camera steeds bij een ander, want ver weg staan ze stil in beeld
 			for (size_t i = 0; i < n; i++) {
 				const ZwaanBeeld& z = s.zwanen()[i];
 				const Punt p = z.stand.plek, q = snavel(z);
+				const size_t soort = static_cast<size_t>(z.soort);
 				if (!z.stand.zichtbaar) { neus[i].x = 0.0; continue; }
 				if (neus[i].x != 0.0) {
 					sprong = std::max(sprong, ver(p, was[i]));
@@ -59,25 +70,38 @@ int test_zwanen(const std::string& spel) {
 					zwiep = std::max(zwiep, std::sqrt((q.x - neus[i].x) * (q.x - neus[i].x) + (q.y - neus[i].y) * (q.y - neus[i].y) + (q.z - neus[i].z) * (q.z - neus[i].z)) / DT);
 				}
 				neus[i] = q;
-				laag = std::min(laag, q.y), hoog = std::max(hoog, q.y);
-				onder += q.y < -0.05 ? 1.0 : 0.0;
+				laag[soort] = std::min(laag[soort], q.y), hoog[soort] = std::max(hoog[soort], q.y);
+				onder[soort] += q.y < -0.02 ? 1.0 : 0.0;
+				if (z.soort == WaterVogel::REIGER) {
+					reiger = std::max(reiger, ver(p, begin[i])), diep = std::max(diep, -s.grondhoogte(p.x, p.z));
+					continue;
+				}
 				land = std::min(land, -s.grondhoogte(p.x, p.z));
 				uit_huis = std::max(uit_huis, ver(p, begin[i]));
 				for (size_t j = 0; j < i; j++) if (s.zwanen()[j].stand.zichtbaar) elkaar = std::min(elkaar, ver(p, s.zwanen()[j].stand.plek));
 			}
 		}
-		meld(sprong < 0.05 && zwiep < 2.5, "ze bewegen vloeiend (m per beeld, m/s van de snavel)", sprong, zwiep);
+		meld(sprong < 0.05 && zwiep < 3.0, "ze bewegen vloeiend (m per beeld, m/s van de snavel, met de golven erbij)", sprong, zwiep);
 		meld(*std::max_element(weg.begin(), weg.end()) > 40.0 && uit_huis < 75.0, "ze zwemmen rond en blijven in de buurt (m)", *std::max_element(weg.begin(), weg.end()), uit_huis);
 		meld(land > 0.2, "ze blijven van de kant (m water)", land);
-		meld(elkaar > 0.6, "ze zwemmen niet door elkaar (m)", elkaar);
-		meld(laag < -0.1 && laag > -0.6 && hoog > 0.55 && hoog < 0.95 && onder > 600.0, "ze eten onder water en kijken op (m, laagste en hoogste snavel)", laag, hoog);
+		meld(elkaar > 0.35, "ze zwemmen niet door elkaar (m)", elkaar);
+		meld(reiger < 1e-6 && diep < 1.6, "de reigers staan stil aan de kant (m)", reiger, diep);
+		for (size_t i = 0; i < WaterVogel::SOORTEN; i++) {
+			const WaterVogel& v = WaterVogel::van(static_cast<int>(i));
+			const double top = v.snavel[1];
+			std::printf("-- %s\n", v.model);
+			meld(aantal[i] >= 3 && dichtst[i] > 15.0 && dichtst[i] < 400.0, "ze zijn er (hoeveel, m tot de dichtstbijzijnde)", aantal[i], dichtst[i]);
+			if (i != WaterVogel::REIGER) meld(laag[i] < -0.03 && laag[i] > -0.6 && onder[i] > 600.0, "ze eten onder water (m, beelden)", laag[i], onder[i]);
+			meld(hoog[i] > top * 0.8 && hoog[i] < top + 0.5, "ze kijken op (m)", hoog[i], top);
+		}
 
 		// met de RIB recht op ze af
 		int rib = -1;
 		for (size_t i = 0; i < s.motorboten().size(); i++) if (s.motorboten()[i].sleutel == "rib") { rib = static_cast<int>(i); break; }
 		double boord = 1e9;
 		int keer = 0;
-		for (size_t i = 0; i < n && rib >= 0; i += 2) {
+		for (size_t i = 0; i < n && rib >= 0; i++) {
+			if (s.zwanen()[i].soort == WaterVogel::REIGER || i % 3 != 0) continue;
 			s.effecten(s.zwanen()[i].stand.plek);
 			const Punt doel = s.zwanen()[i].stand.plek;
 			const double hoek = std::atan2(doel.z - s.boot().plek.z, doel.x - s.boot().plek.x);
@@ -99,7 +123,7 @@ int test_zwanen(const std::string& spel) {
 					for (const ZwaanBeeld& z : s.zwanen()) {
 						const double dx = z.stand.plek.x - b.plek.x, dz = z.stand.plek.z - b.plek.z;
 						const double langs = std::fabs(dx * b.x.x + dz * b.x.z), naast = std::fabs(-dx * b.x.z + dz * b.x.x);
-						if (z.stand.zichtbaar && langs < 2.5) boord = std::min(boord, naast);
+						if (z.stand.zichtbaar && z.soort != WaterVogel::REIGER && langs < 2.5) boord = std::min(boord, naast);
 					}
 				}
 				break;

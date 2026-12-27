@@ -95,6 +95,7 @@ struct ZwaanBeeld {
 	static constexpr int BOTTEN = 8;           // het lijf, zes in de hals en de kop
 	Houding stand;                             // op de kaart; zichtbaar = nee als hij te ver weg is
 	float botten[BOTTEN * 12] = {};
+	int soort = 0;                             // WaterVogel (zwanen.h); een eend, gans of reiger heeft minder botten
 };
 
 /// Een paar sluisdeuren met zijn twee lampen; draai in rad om de y-as, langs x als hij 0 is.
