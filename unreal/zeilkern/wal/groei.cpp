@@ -162,6 +162,7 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 	/// Ergens in een vakje van een meter; in het water staat hij op de bodem net onder het oppervlak.
 	const auto pol = [&](GroeiSoort s, double x, double z, double breed, double hoog) {
 		const double px = x + t.r() - 0.5, pz = z + t.r() - 0.5, y = s == LELIE ? 0.05 : std::max(land->land(px, pz), -0.25);
+		if (s != RIET && s != LELIE && std::abs(op(px + 0.3, pz) - op(px - 0.3, pz)) + std::abs(op(px, pz + 0.3) - op(px, pz - 0.3)) > 0.35) return;      // niet halverwege de beschoeiing
 		uit[s].push_back({static_cast<float>(px), static_cast<float>(y - 0.03), static_cast<float>(pz), static_cast<float>(t.r() * TAU_), static_cast<float>(breed), static_cast<float>(hoog), 0.0f, 0.0f});
 	};
 	for (int b = 0; b < m; b++) {
@@ -171,7 +172,7 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 			if (laag == WEI) {
 				const int lang = eigen ? eigen->gras[p] : gras[p];
 				if (lang == 0) continue;
-				const double hoog = lang * 0.02 * (1.0 + 0.8 * vlekken(x, z, 0.09, 33)) * t.tussen(0.75, 1.25);      // plekken met langer en korter gras
+				const double hoog = lang * 0.02 * (1.0 + 0.9 * vlekken(x, z, 0.09, 33) + 0.8 * vlekken(x, z, 0.45, 34)) * t.tussen(0.7, 1.3);      // plekken en pollen met langer en korter gras
 				zet(WEIDE, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
 				continue;
 			}
