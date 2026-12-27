@@ -82,7 +82,6 @@ return lerp(c, lerp(lak * lerp(1.0, lerp(1.12, 0.82, nerf), hout), float3(0.55, 
 RUW = """float r = lerp(0.86, lerp(lerp(0.70, 0.93, diep), 0.42 + 0.25 * streep, staal), a.x);
 return lerp(lerp(r, 0.10, nat * (1.0 - schuim)), lerp(0.12, 0.34, gaaf), dekt);"""
 METAAL = "return staal * (1.0 - roest) * 0.75 * stuk * (1.0 - dekt) * step(hout, 0.5);"
-BLANK = "return max(dekt * 0.7, nat * 0.5);"
 GLOED = """float gloei = smoothstep(0.25, 1.0, hitte) * smoothstep(0.35, 0.95, b.z + 0.25 * (grof - 0.5));
 return (float3(1.0, 0.85, 0.45) * lijn * wijs * 0.8 + lerp(float3(0.55, 0.02, 0.0), float3(0.95, 0.17, 0.015), gloei) * gloei * 0.75) * Licht;"""
 STIP = "InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8)"
@@ -117,15 +116,13 @@ def _getal(m, naam, w, y):
 
 def schade_verf():
     m = _gestippeld("M_schade")
-    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_CLEAR_COAT)
     leeg = rompatlas()      # de C++-code vult de plaatjes; tot die tijd staat er iets neutraals in
     invoer = [("U", knoop(m, unreal.MaterialExpressionTextureCoordinate, -900, 0), "")]
     invoer += [(naam, knoop(m, unreal.MaterialExpressionTextureObjectParameter, -900, 100 + 100 * i, parameter_name=naam, texture=leeg), "") for i, naam in enumerate(("A", "B", "Eig"))]
     licht = [("Licht", _getal(m, "Licht", 1.0, 500), "")]
-    for i, (code, soort, naar) in enumerate(((KLEUR, DRIE, MP.MP_BASE_COLOR), (RUW, EEN, MP.MP_ROUGHNESS), (METAAL, EEN, MP.MP_METALLIC), (BLANK, EEN, MP.MP_CUSTOM_DATA0),
+    for i, (code, soort, naar) in enumerate(((KLEUR, DRIE, MP.MP_BASE_COLOR), (RUW, EEN, MP.MP_ROUGHNESS), (METAAL, EEN, MP.MP_METALLIC),
                                              (GLOED, DRIE, MP.MP_EMISSIVE_COLOR), (DEKKING, EEN, MP.MP_OPACITY_MASK))):
         vast(hlsl(m, PLEK + code, invoer + (licht if code == GLOED else []), soort, 150 * i), "", naar)
-    vast(getal(m, 0.1, 1000), "", MP.MP_CUSTOM_DATA1)
     return bewaar(m)
 
 
