@@ -28,6 +28,25 @@ void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	schroef.volg(nr, *s, straal(*s, plek.x, plek.z, kracht, r.x, r.z, vaart), dt);
 }
 
+/// Elke vlag naar zijn stok, en de wind erin. Op een varende boot is dat de schijnbare wind.
+void VletSpel::Binnen::zet_vlaggen(double dt) {
+	for (size_t k = 0; k < vlaggen.lijst().size(); k++) {
+		const Vlaggen::Vlag& v = vlaggen.lijst()[k];
+		if (v.aan == Vlaggen::PONTON && v.nr < static_cast<int>(vlot_beeld.size())) vlaggen.zet(k, vlot_beeld[v.nr], {});
+		for (size_t m = 0; v.aan == Vlaggen::AVONTUUR && m < motorboten.size(); m++) {
+			if (!motorboten[m].hut) continue;
+			Houding h = motor_beeld[m].boot;
+			h.zichtbaar = motor_beeld[m].zichtbaar;
+			vlaggen.zet(k, h, punt(motorboten[m].boot->snelheid()));
+		}
+	}
+	// zonder de luwte van de oever: ze hangen boven de bomen
+	vlaggen.verder([this](const Punt& p) {
+		const Vector2 w = env.wind_vec_at(p.x, p.z, beeld.tijd) * (env.wind_speed * clampf(env.gust_raw(p.x, p.z, beeld.tijd), 0.3, 1.8));
+		return Punt{w.x, 0.0, w.y};
+	}, dt);
+}
+
 /// oog: de camera, m op de kaart.
 void VletSpel::effecten(const Punt& oog) {
 	Binnen& i = *b;
@@ -44,6 +63,8 @@ void VletSpel::effecten(const Punt& oog) {
 		const Deining::Ligger& l = i.deining.liggers()[k];
 		i.liggers[k] = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + Binnen::LIG_Y, l.p.y)});
 	}
+
+	i.zet_vlaggen(dt);
 
 	const Vector2 wind = i.env.wind_vec() * i.env.wind_speed;
 	const bool spat = wil_aan(SPETTERS) && dt > 0.0;
@@ -96,6 +117,7 @@ const std::vector<float>& VletSpel::rompen(double x, double z) {
 const Groei& VletSpel::groei() const { return b->groei; }
 Schroefwater& VletSpel::schroefwater() { return b->schroef; }
 const EffectBeeld& VletSpel::effect() const { return b->effect; }
+const std::vector<VlagBeeld>& VletSpel::vlaggen() const { return b->vlaggen.beeld(); }
 const std::vector<Houding>& VletSpel::liggers() const { return b->liggers; }
 
 }  // namespace vletspel

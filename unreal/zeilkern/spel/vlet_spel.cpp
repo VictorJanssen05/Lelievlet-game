@@ -61,7 +61,7 @@ void VletSpel::Binnen::lees_meters() {
 VletSpel::Binnen::Binnen() : samen(new Samen(*this)) {}
 VletSpel::Binnen::~Binnen() { samen.reset(); }
 
-VletSpel::VletSpel() : b(new Binnen) {}
+VletSpel::VletSpel(bool zoals_godot) : b(new Binnen) { b->zoals_godot = zoals_godot; }
 VletSpel::~VletSpel() = default;
 
 std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_pad, int gebied) {
@@ -85,6 +85,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 		const Variant delen = json(BESTAND[i][2]);
 		if (!goed) return BESTAND[i][2];
 		t.lees(delen);
+		if (!b->zoals_godot) t.verfijn(DOEK_NU, DOEK_NV);
 		if (!t.man.lees(lees(BESTAND[i][3]))) return BESTAND[i][3];
 	}
 	Tuig& sch = b->tuigen[1];
@@ -112,6 +113,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	}
 	for (const Variant& v : scene["haven_vletten"]) b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])));
 	if (scene.has("haven_schepen")) for (const Variant& v : scene["haven_schepen"]) b->schepen.push_back({v[0].tekst(), houding({draai_y(deg_to_rad(getal(v[4]))), Vector3(getal(v[1]), getal(v[2]), getal(v[3]))})});
+	b->vlaggen.begin(gebied);
 	b->liggers.resize(b->deining.liggers().size());
 	const Variant motor = json("motorboot_beeld.json"), motormaten = json("motorboten.json");
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";

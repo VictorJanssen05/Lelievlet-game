@@ -42,14 +42,8 @@ void Tuig::lees(const Variant& d) {
 		const Variant& q = d[z == 0 ? "main" : "jib"];
 		for (const Variant& w : q["uv_front"]) vorm[z].uv_bb.push_back(static_cast<float>(getal(w)));
 		for (const Variant& w : q["uv_back"]) vorm[z].uv_sb.push_back(static_cast<float>(getal(w)));
-		for (int j = 0; j < nv; j++) {
-			for (int i = 0; i < nu; i++) {
-				const int a = j * (nu + 1) + i, o = a + nu + 1;
-				for (const int k : {a, o, a + 1, a + 1, o, o + 1}) vorm[z].driehoeken_bb.push_back(k);
-				for (const int k : {a, a + 1, o, a + 1, o + 1, o}) vorm[z].driehoeken_sb.push_back(k);
-			}
-		}
 	}
+	leg_driehoeken();
 }
 
 /// Stapt over in een andere boot van de club. Een andere soort begint weer op de startplek.

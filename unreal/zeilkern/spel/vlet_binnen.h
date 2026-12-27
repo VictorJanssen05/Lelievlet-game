@@ -26,6 +26,7 @@ namespace vletspel {
 using namespace zeil;
 
 constexpr double STAP = 1.0 / 60.0;
+constexpr int DOEK_NU = 18, DOEK_NV = 32;      // vakken van het zeildoek in beeld, langs het onderlijk en langs de mast
 
 /// Hoe snel de grootschoot loopt (scripts/.../SchootLoop): fijn als hij bijna strak is, vlot vlak na een gijp.
 struct SchootLoop {
@@ -90,6 +91,8 @@ struct Tuig {
 		double roer_max = 0.0;
 	} maat;
 	void lees(const Variant& d);
+	void verfijn(int fijn_u, int fijn_v);      // vlet_doek.cpp
+	void leg_driehoeken();
 };
 
 struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaart
@@ -109,6 +112,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Schroefwater schroef;
 	Spetters spetters;
 	Deining deining;
+	Vlaggen vlaggen;
 	Rompen rompen;
 	struct Schip { std::string soort; Houding boot; };
 	std::vector<Schip> schepen;    // die altijd in de haven liggen
@@ -124,6 +128,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
 	std::vector<Landvast> landvasten;
+	struct Doeknet { int nu = 0, nv = 0; std::vector<double> u, v; } doeknet[2];      // gewichten voor grootzeil en fok (vlet_doek.cpp)
+	bool zoals_godot = false;      // de zeilen precies zoals Godot ze tekent; alleen voor de test
 	int vast = 0;      // 0 los, 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker
 	Beeld vorig, nieuw, beeld;
 	Loopkaart kaart;
@@ -220,6 +226,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
 	void volg_schroef(int nr, double dt);
+	void zet_vlaggen(double dt);
 	int kan_motorboot() const;
 	void in_motorboot_stappen(int nr);
 	bool uit_motorboot(double& x, double& z) const;
@@ -270,6 +277,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak(Beeld& uit);
 	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
+	void langs_mast(std::vector<Vector3>& v, double mx) const;
 	static void zeil_af(Zeil& uit, const std::vector<Vector3>& v, const ZeilVorm& vorm);
 	void meet_doek(Tuig& t, BoatPhysics& boot);
 	void meet_tuigen();

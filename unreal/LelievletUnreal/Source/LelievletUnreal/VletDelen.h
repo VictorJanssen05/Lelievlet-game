@@ -7,6 +7,7 @@
 
 class AActor;
 class AVletGroei;
+class AVletVlaggen;
 class UAudioComponent;
 class UCameraComponent;
 class UInstancedStaticMeshComponent;
@@ -76,5 +77,6 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<UTexture2D> Rompen;                      // de boten waar geen water in hoort
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Spat;           // druppels en windstrepen
 	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
+	UPROPERTY() TObjectPtr<AVletVlaggen> Vlaggen;                    // VletVlaggen.cpp
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
 };

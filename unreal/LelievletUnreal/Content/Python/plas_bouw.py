@@ -15,18 +15,21 @@ import unreal
 from plas.assen import Assen
 from plas import deel
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
+from plas.bootverf import bekleed, bootkleur, romplak
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
-from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
+from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.keur import zonder_nanite
-from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
+from plas.materialen import lijnen_dikker
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
 from plas.straat import straat
+from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
+from plas.zeildoek import MAAT, zeildoek
 
 VERSIE = 45      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
@@ -157,15 +160,16 @@ def stap(n, s, assen):
         for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot"):
             opname(naam, not naam.startswith("bots_"))
     elif n == "zeildoek":
-        for naam in ("zeil_groot_bb", "zeil_groot_sb", "zeil_fok_bb", "zeil_fok_sb", "schouw_zeil_groot_bb", "schouw_zeil_groot_sb", "schouw_zeil_fok_bb", "schouw_zeil_fok_sb"):
-            # voor- en achterkant liggen op dezelfde plek en zijn elk maar van een kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen
-            doorschijnend("M_" + naam, plaatje(naam), (1.0, 1.0, 1.0), (0.5, 0.42, 0.34), 0.62, False, dubbel=False)
-        for bestand in os.listdir(BRON):      # het grootzeil met het nummer van elke boot (gereedschap/zeilnummer.py)
+        for naam in MAAT:
+            for kant in ("_bb", "_sb"):
+                zeildoek(naam + kant)
+        for bestand in os.listdir(BRON):      # het grootzeil met het nummer van elke boot (gereedschap/zeildoek.py)
             if "zeil_groot_" in bestand and "_nr" in bestand:
                 plaatje(bestand[:-len(".png")])
         bootkleur()
         romplak(assen)
         spetters()
+        vlaggen()
     elif n == "bootjes":      # witte zeilen, het grootzeil met het nummer van elk Bootje
         for bestand in os.listdir(os.path.join(BRON, "harderhaven")):
             if bestand.startswith("bootje_zeil_"):
@@ -175,6 +179,8 @@ def stap(n, s, assen):
         if n != "vlet_lijn":      # lijnen worden uitgerekt en zijn te dun voor nanite
             probeer("nanite " + n, nanite, m)
             lijnen_dikker(m, n)
+            bekleed(m, naam)
+            vaantje(m)
         bewaar_als(m, naam.removeprefix("vlet_"))
     elif naam.startswith(MOTORBOOT):      # motorboten, elk deel los
         m = mesh(n)
@@ -197,6 +203,8 @@ def stap(n, s, assen):
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
     elif n.startswith("haven_vlet_"):
+        probeer("lak " + n, bekleed, mesh_eens(n), n)
+        vaantje(mesh_eens(n))
         havenvletten(n, s, assen)
     else:
         m = mesh(n)

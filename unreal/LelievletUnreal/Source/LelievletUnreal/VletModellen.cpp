@@ -8,6 +8,39 @@
 #include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
 
+namespace
+{
+	/// Welke kant het plaatje op loopt in elk punt van een doek; zonder dit staan naden en kreukels (de normaalkaart) scheef.
+	TArray<FProcMeshTangent> Draadrichting(const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const std::vector<float>& U, const std::vector<int32_t>& D)
+	{
+		TArray<FVector> Langs, Dwars;
+		Langs.SetNumZeroed(Punten.Num());
+		Dwars.SetNumZeroed(Punten.Num());
+		for (size_t T = 0; T + 2 < D.size(); T += 3)
+		{
+			const int32 A = D[T], B = D[T + 1], C = D[T + 2];
+			const double U1 = U[B * 2] - U[A * 2], V1 = U[B * 2 + 1] - U[A * 2 + 1], U2 = U[C * 2] - U[A * 2], V2 = U[C * 2 + 1] - U[A * 2 + 1];
+			const double Vlak = U1 * V2 - U2 * V1;
+			if (FMath::Abs(Vlak) < 1e-9) continue;
+			const FVector E1 = Punten[B] - Punten[A], E2 = Punten[C] - Punten[A];
+			const FVector Du = (E1 * V2 - E2 * V1) / Vlak, Dv = (E2 * U1 - E1 * U2) / Vlak;
+			for (const int32 K : { A, B, C })
+			{
+				Langs[K] += Du;
+				Dwars[K] += Dv;
+			}
+		}
+		TArray<FProcMeshTangent> Uit;
+		Uit.Reserve(Punten.Num());
+		for (int32 I = 0; I < Punten.Num(); I++)
+		{
+			const FVector X = (Langs[I] - Normalen[I] * FVector::DotProduct(Langs[I], Normalen[I])).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			Uit.Emplace(X, FVector::DotProduct(FVector::CrossProduct(Normalen[I], X), Dwars[I]) < 0.0);
+		}
+		return Uit;
+	}
+}
+
 UStaticMesh* AVletPawn::LaadModel(const FString& Naam)
 {
 	UStaticMesh* Model = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Plas/vlet/%s.%s"), *Naam, *Naam));
@@ -118,20 +151,21 @@ void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z,
 	TArray<FColor> Kleuren;      // de druk op het zeil, alleen als die aanstaat
 	Kleuren.Reserve(static_cast<int32>(Z.kleuren.size()));
 	for (const uint32_t K : Z.kleuren) Kleuren.Add(FLinearColor::FromSRGBColor(FColor(K >> 24, (K >> 16) & 255, (K >> 8) & 255)).ToFColor(false));
+	const std::vector<float>& U = Kant == 0 ? Vorm.uv_bb : Vorm.uv_sb;
+	const std::vector<int32_t>& D = Kant == 0 ? Vorm.driehoeken_bb : Vorm.driehoeken_sb;
+	const TArray<FProcMeshTangent> Draden = Draadrichting(Punten, Normalen, U, D);
 	if (!bEersteKeer)
 	{
-		Doek->UpdateMeshSection(0, Punten, Normalen, Uv, Kleuren, TArray<FProcMeshTangent>());
+		Doek->UpdateMeshSection(0, Punten, Normalen, Uv, Kleuren, Draden);
 		return;
 	}
-	const std::vector<float>& U = Kant == 0 ? Vorm.uv_bb : Vorm.uv_sb;
 	for (int32 I = 0; I < N; I++) Uv.Add(FVector2D(U[I * 2], U[I * 2 + 1]));
 	TArray<int32> Driehoeken;
-	const std::vector<int32_t>& D = Kant == 0 ? Vorm.driehoeken_bb : Vorm.driehoeken_sb;
 	for (size_t T = 0; T + 2 < D.size(); T += 3)      // Unreal telt de hoeken andersom
 	{
 		Driehoeken.Add(D[T]);
 		Driehoeken.Add(D[T + 2]);
 		Driehoeken.Add(D[T + 1]);
 	}
-	Doek->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+	Doek->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, TArray<FColor>(), Draden, false);
 }
