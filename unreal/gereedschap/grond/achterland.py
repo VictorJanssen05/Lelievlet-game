@@ -49,8 +49,8 @@ def ogen(g):
 
 
 class Zicht:
-    def __init__(self, dak, p, oog, per=1080, stap=4.0, tot=1100.0):
-        self.p, self.oog, self.stap, self.van = p, oog, stap, 10.0
+    def __init__(self, dak, p, oog, per=1080, stap=4.0, tot=1100.0, cel=cel):
+        self.p, self.oog, self.stap, self.van, self.tot = p, oog, stap, 10.0, tot
         r = np.arange(self.van, tot, stap)
         h = np.arange(per) * 2 * np.pi / per
         s = np.stack([np.cos(h)[:, None] * r, np.sin(h)[:, None] * r], -1)
@@ -65,7 +65,7 @@ class Zicht:
             r = np.hypot(*d.T)
             i = np.round(np.arctan2(d[:, 1], d[:, 0]) / (2 * np.pi) * n).astype(int) % n
             j = np.clip(((r - ruim - self.van) / self.stap).astype(int), 0, m - 1)
-            goed |= (r < 1090) & ((top - over - o) / r > s[i, j])
+            goed |= (r < self.tot - 10) & ((top - over - o) / r > s[i, j])
         return goed
 
 

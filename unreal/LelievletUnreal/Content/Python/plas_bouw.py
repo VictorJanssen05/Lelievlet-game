@@ -83,7 +83,7 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
@@ -237,7 +237,7 @@ def stap(n, s, assen):
         m = mesh(n)
         if n == "route_sluis":
             sluisgras(m)
-        if n.startswith("route_") or n == "harderhaven/grond":
+        if n.startswith("route_") or n.startswith("harderhaven/grond"):
             verf_grond(m)
         if naam.startswith(("stad_", "route_")):
             verf_stad(m)
