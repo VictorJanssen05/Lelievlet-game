@@ -21,6 +21,7 @@
 #include "spetters.h"
 #include "stand3.h"
 #include "vlet_spel.h"
+#include "zeil_tips.h"
 
 namespace vletspel {
 
@@ -86,6 +87,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Variant invoer, start;
 	SchootLoop schoot;
 	Meters meters;
+	ZeilTips tips;
 	Golfplaatjes water;
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water

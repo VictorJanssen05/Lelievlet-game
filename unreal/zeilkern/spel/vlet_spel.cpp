@@ -24,6 +24,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.wind_schijn = graden(vlet.schijn_hoek);
 	meters.grootschoot = invoer["sheet"];
 	meters.fokkenschoot = invoer["jib_sheet"];
+	meters.zeiltip = tips.nu();
+	meters.vlaag = tips.vlaag();
 	meters.zwaard = vlet.board;
 	meters.water_kg = vlet.hydro.water_in_boat_kg;
 	meters.giek = vlet.boom;
@@ -255,6 +257,8 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
+	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
+	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt);
 	b->lees_meters();
 	b->helling->maak_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->eigen->verder(dt);
