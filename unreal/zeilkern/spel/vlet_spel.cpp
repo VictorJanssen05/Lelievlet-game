@@ -31,6 +31,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.rif = static_cast<int>(std::llround(vlet.rif));
 	meters.rif_max = static_cast<int>(vlet.rif_max);
 	meters.heeft_stormfok = vlet.heeft_stormfok();
+	meters.roer = vlet.rudder;
 	meters.piekeval = invoer["piekeval"];
 	meters.onderlijk = invoer["outhaul"];
 	meters.leioog = invoer["jib_lead"];
@@ -191,7 +192,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (in.opnieuw && baan) samen.aan() ? samen.race_opnieuw() : b->baan.opnieuw();
 		if (les) b->les.voor();
 		if (dt > 0.0) b->bestuur(dt, mee);
-		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
+		if (les) b->les.na(b->helmstok(in), dt);
 	} else if (dt > 0.0) {
 		if (in.opnieuw && oefent) {
 			b->ponton.opnieuw();
@@ -203,7 +204,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
-		if (oefent && b->ponton.bezig()) b->ponton.na(clampf(in.roer + in.stick, -1.0, 1.0), dt, b->vast != 0);
+		if (oefent && b->ponton.bezig()) b->ponton.na(b->helmstok(in), dt, b->vast != 0);
 		b->gids(dt, in.sluis);
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();

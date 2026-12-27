@@ -13,6 +13,7 @@ struct MeterVraag {
 	bool uitleg = false;              // de toetsen erbij
 	bool pad_open = false;            // het actiewiel of de knoppenkaart staat eroverheen: dan geen toetsen
 	bool controller = false;          // de speler stuurt met een controller
+	bool schuiven = false;            // bedien_paneel.h staat in beeld: daar staan de schoten dan
 	bool les = false;                 // in een zeilles: de les zegt zelf wat je moet doen
 	std::string bericht;              // net veranderd
 	int fps = 0;                      // 0 = niet tonen

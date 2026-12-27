@@ -253,6 +253,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_stroom(const Stand3& mee);
 	void trek_stroom(size_t nr);
 	void maak_meting();
+	double vast_roer = NAN;      // met de muis gekozen, tot je weer zelf stuurt
+	/// Wat de speler met het roer wil, -1..1.
+	double helmstok(const Invoer& in);
 	void bestuur(double dt, const Invoer& in);
 	void wissel_wrikken();
 	void kies_wind(const Invoer& in);

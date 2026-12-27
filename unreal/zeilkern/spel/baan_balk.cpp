@@ -2,6 +2,7 @@
 #include <cmath>
 
 #include "baan_scherm.h"
+#include "hud_maat.h"
 #include "scherm_delen.h"
 
 namespace vletspel {
@@ -28,6 +29,7 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 	if (!spel.bezig()) return;
 	const BaanLoop& loop = spel.verloop();
 	const double b = 860.0, x = midden - b * 0.5;
+	size_t van = doek.uit.size();
 	doek.vak(x, 18, b, 128, 0x0C1C29E6, 20.0);
 	Vector2 waar;
 	if (const Poort* p = loop.doel(); p && spel.doel(waar)) {
@@ -61,9 +63,13 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 			zy += 32.0 * REGEL_HOOG;
 		}
 	}
+	hud_groot(doek.uit, van, MIDDENBOVEN, breed);
+	van = doek.uit.size();
 	kaartje(28, 732, 320, 320, true);
-	if (spel.voordoen) knoppen.knop(doek, VAREN, midden - 180, 930, 360, 92, "Nu zelf varen", "zeilboot", Knoppen::HOOFD, 34);
-	(void)breed;
+	if (spel.tegen()) race_stand();
+	hud_groot(doek.uit, van, LINKSONDER, breed);
+	if (spel.tegen()) race_tussen();
+	if (spel.voordoen) knoppen.knop(doek, VAREN, midden - 180, 820, 360, 92, "Nu zelf varen", "zeilboot", Knoppen::HOOFD, 34);
 }
 
 void BaanScherm::kaartje(double x, double y, double b, double h, bool boot) {

@@ -136,7 +136,7 @@ bool lees_welkom(const Bytes& b, Welkom& w) {
 Bytes pak_spelers(const std::vector<Speler>& lijst) {
 	Schrijver s = begin(SPELERS);
 	s.u8(static_cast<int>(lijst.size()));
-	for (const Speler& p : lijst) s.u8(p.id).tekst(p.naam).u8(p.boot).u8(p.plek).u8(p.beheerder);
+	for (const Speler& p : lijst) s.u8(p.id).tekst(p.naam).u8(p.boot).u8(p.plek).u8(p.beheerder).u8(p.ponton + 1).u8(p.oefening).u16(p.beurt);
 	return s.b;
 }
 bool lees_spelers(const Bytes& b, std::vector<Speler>& lijst) {
@@ -148,6 +148,9 @@ bool lees_spelers(const Bytes& b, std::vector<Speler>& lijst) {
 		p.boot = l.u8();
 		p.plek = l.u8();
 		p.beheerder = l.u8() != 0;
+		p.ponton = l.u8() - 1;
+		p.oefening = l.u8();
+		p.beurt = l.u16();
 	}
 	return klaar(l);
 }
@@ -227,7 +230,7 @@ Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a)
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::MELD_NAAM) return false;
+	if (soort > Wens::OEFEN) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
 	w.a = l.f64();

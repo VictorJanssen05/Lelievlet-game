@@ -135,7 +135,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 	if (FMath::Abs(Kijk.Z) > 0.95) Kijk = Camera->GetUpVector();      // recht van boven: wat boven in beeld ligt
 	const vletspel::SchermInvoer In = LeesScherm();
 	LesLijst = Spel->scherm(Hoog > 0 ? Breed * 1080.0 / Hoog : 1920.0, DeltaSeconds, In, bController, Kijk.X, Kijk.Y);
-	ZetMuis(LesSchermOpen());
+	ZetMuis(LesSchermOpen() || Paneel.aan());
 	if (bInstellen) BewaarInstellingen();
 	Bouw.Bewaar(*Spel);
 	const std::string Nu = Spel->voortgang();
