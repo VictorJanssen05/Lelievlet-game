@@ -33,7 +33,8 @@ Vector2 Race::heen(size_t i) const {
 
 /// Een lijn die in de wind ligt: begin schuin erachter (kant 1 = rechts), dan haalt hij hem over één boeg.
 Vector2 Race::aanloop(const Tegenstander& a, double kant) const {
-	const Poort& g = baan.poorten[a.loop->volgende];
+	const size_t i = a.loop->volgende;
+	const Poort& g = baan.poorten[i < baan.poorten.size() ? i : 0];      // wie binnen is, vaart terug naar achter de startlijn
 	return g.midden - g.richting * a.achter + rechts_van(g.richting) * kant * (a.achter * std::tan(AAN_DE_WIND) + RUIM_AANLOPEN);
 }
 Punten Race::over_een_boeg(const Tegenstander& a, double kant) const {

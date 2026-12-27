@@ -15,6 +15,7 @@
 #include "deining.h"
 #include "film.h"
 #include "instel_scherm.h"
+#include "klem.h"
 #include "les_scherm.h"
 #include "minikaart.h"
 #include "plas.h"

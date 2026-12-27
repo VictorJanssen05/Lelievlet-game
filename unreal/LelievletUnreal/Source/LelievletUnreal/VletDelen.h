@@ -93,6 +93,7 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
 	UPROPERTY() TObjectPtr<AVletVlaggen> Vlaggen;                    // VletVlaggen.cpp
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
+	UPROPERTY() TArray<TObjectPtr<AActor>> Wieken;                   // van de molens in het level
 	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
 	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m

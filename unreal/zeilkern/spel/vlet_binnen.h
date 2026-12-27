@@ -41,9 +41,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vorm { Vector2 a, b; double r; bool boot; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
-	struct Klem { Vector2 a, b; double kant; };      // een steiger waar de boot in steekt; kant: aan welke zijde hij eruit moet
-	std::vector<Klem> klemmen;
-	Variant vormen_hier = Variant::lijst({});        // zoals ze op de kaart staan, dicht bij de boot
+	Klemmen klemmen;
 	std::vector<Landvast> landvasten;
 	struct Doeknet { int nu = 0, nv = 0; std::vector<double> u, v; } doeknet[2];      // gewichten voor grootzeil en fok (vlet_doek.cpp)
 	bool zoals_godot = false;      // de zeilen precies zoals Godot ze tekent; alleen voor de test
@@ -144,7 +142,6 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void leg_veld(double x, double z);
 	void vul_veld();
 	void zoek_vormen();
-	void duw_uit_steiger();
 	Variant vormen_rond(const Vector2& p, double ruim) const;
 	int zoek_wal(std::vector<Landvast>& uit);
 	int kan_vast();
@@ -153,9 +150,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	double tot_boot();
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();
-	void in_uit();
+	void in_uit(), laat_vlet_los();
 	void loop(double dt, const Invoer& in);
-	void laat_vlet_los();
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
 	void volg_schroef(int nr, double dt);

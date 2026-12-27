@@ -67,6 +67,15 @@ def bewaar(m):
     return m
 
 
+# elke boom net een andere kleur (R), en in de kroon lichte en donkere takken; anders is een bos een effen groen vlak
+BLAD_CODE = """struct S { float h(float3 p) { return frac(sin(dot(p, float3(127.1, 311.7, 74.7))) * 43758.5453); }
+float n(float3 p) { float3 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f);
+return lerp(lerp(lerp(h(i), h(i + float3(1, 0, 0)), f.x), lerp(h(i + float3(0, 1, 0)), h(i + float3(1, 1, 0)), f.x), f.y),
+lerp(lerp(h(i + float3(0, 0, 1)), h(i + float3(1, 0, 1)), f.x), lerp(h(i + float3(0, 1, 1)), h(i + float3(1, 1, 1)), f.x), f.y), f.z); } } s;
+float3 boom = R < 0.5 ? lerp(float3(0.74, 0.86, 0.90), float3(1.0, 1.0, 1.0), R * 2.0) : lerp(float3(1.0, 1.0, 1.0), float3(1.34, 1.16, 0.78), R * 2.0 - 1.0);
+return K * T * boom * lerp(0.76, 1.22, s.n(P * 0.013)) * lerp(0.88, 1.12, s.n(P * 0.05));"""
+
+
 def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
     """Blad: het licht van de zon schijnt erdoorheen."""
     m = nieuw_materiaal(naam)
@@ -75,9 +84,9 @@ def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     t = knoop(m, unreal.MaterialExpressionTextureSampleParameter2D, -900, 0, texture=tex, parameter_name="Doek")
-    k = knoop(m, unreal.MaterialExpressionMultiply, -500, 0)
-    mel.connect_material_expressions(t, "RGB", k, "A")
-    mel.connect_material_expressions(kleur(m, *tint, y=200), "", k, "B")
+    plek = knoop(m, unreal.MaterialExpressionWorldPosition, -1200, 100, world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    k = hlsl(m, BLAD_CODE, [("K", t, "RGB"), ("T", kleur(m, *tint, y=200), ""), ("R", knoop(m, unreal.MaterialExpressionPerInstanceRandom, -1200, 200), ""), ("P", plek, "")],
+             unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
     vast(k, "", MP.MP_BASE_COLOR)
     s = knoop(m, unreal.MaterialExpressionMultiply, -300, 300)
     mel.connect_material_expressions(k, "", s, "A")
