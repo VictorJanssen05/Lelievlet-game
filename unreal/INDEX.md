@@ -103,6 +103,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, lopers, motorboten en sluizen van anderen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `volg_motorboten`, `vrije_rib` |
+| Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
+| Samen zeilen: het gereedschap dat een ander vasthoudt | `spel/vlet_loods.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
 | Samen zeilen: het scherm Bootnamen | `spel/samen_namen.cpp` | `teken_namen`, `meld_naam` |

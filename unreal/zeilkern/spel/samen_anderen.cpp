@@ -1,4 +1,5 @@
 // Wat de anderen doen bij samen zeilen: hun boten in beeld en in de weg, wie er loopt, wie welke motorboot vaart, en de sluizen.
+#include "loods.h"
 #include "samen.h"
 #include "uiterlijk.h"
 
@@ -41,6 +42,7 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 		const net::LoperStaat& l = a.toen.loper;
 		const net::Speler* s = klant.zoek(a.id);
 		lopers.push_back({{l.x, l.y, l.z}, l.koers, a.lijf.get(), s->naam, s->boot, a.uiterlijk ? a.uiterlijk->zeiler : eigen::Zeiler(), "", {}});
+		if (l.spul >= 0 && l.vaart < 0.3) Loods::geef_in_hand(lopers.back(), l.spul, l.buk > 0.5);
 	}
 }
 
@@ -55,12 +57,13 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		AndereBoot& u = uit[n++];
 		u.vloot = s->boot;
 		u.naam = a.toen.te_voet ? "" : s->naam;      // dan staat zijn naam boven hemzelf
-		u.bemand = !q.onbemand;
-		u.scouts = q.scouts;
+		u.bemand = !q.onbemand && !a.toen.droog;
+		u.scouts = a.toen.droog ? 1 : q.scouts;      // op het droge zit er niemand in
+		u.kaal = a.toen.kaal;
 		u.motor = a.toen.motor;
 		u.uiterlijk = a.uiterlijk;
 		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
-		const double hoger = b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
+		const double hoger = a.toen.droog ? 0.0 : b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[s->boot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
 		b.stuur_ander(u, q.roer, dt);
 		maak_sleeplijn(u, a, b.tuigen[u.schouw ? 1 : 0]);
@@ -90,7 +93,7 @@ void VletSpel::Binnen::Samen::hinder(const Vector2& bij, Variant& uit) const {
 	for (const Ander& a : anderen) {
 		const net::BootStaat& q = a.nu.boot;
 		const Vector2 m(q.x, q.z);
-		if (!a.er || m.distance_to(bij) > DICHTBIJ) continue;
+		if (!a.er || a.nu.droog || m.distance_to(bij) > DICHTBIJ) continue;
 		const net::Speler* s = klant.zoek(a.id);
 		const Tuig& t = b.tuigen[s && s->boot < b.vloot->aantal && (*b.vloot)[s->boot].schouw ? 1 : 0];
 		const Vector2 half = Vector2(std::cos(q.yaw), -std::sin(q.yaw)) * (t.half_lang - t.half_breed);

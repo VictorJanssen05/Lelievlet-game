@@ -50,6 +50,11 @@ Staat meng(const Staat& a, const Staat& b, double f) {
 		u.loper.vaart = tussen(a.loper.vaart, b.loper.vaart, f);
 		u.loper.buk = tussen(a.loper.buk, b.loper.buk, f);
 	}
+	if (a.heeft_kar && b.heeft_kar && std::hypot(b.kar.a - a.kar.a, b.kar.d - a.kar.d) < SPRONG) {
+		u.kar.a = tussen(a.kar.a, b.kar.a, f);
+		u.kar.d = tussen(a.kar.d, b.kar.d, f);
+		u.kar.hoek = draai(a.kar.hoek, b.kar.hoek, f);
+	}
 	const MotorStaat &m = a.vaartuig, &n = b.vaartuig;
 	if (a.motor >= 0 && a.motor == b.motor && std::hypot(n.x - m.x, n.z - m.z) < SPRONG) {
 		MotorStaat& w = u.vaartuig;
@@ -80,6 +85,7 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	spelers.clear();
 	vaartuigen.clear();
 	sluizen.clear();
+	kar = {};
 	wedloop = {};
 	standen.clear();
 	passen.clear();
@@ -190,6 +196,12 @@ void Klant::bericht(const Bytes& b, double nu) {
 			if (std::vector<Sluisstand> v; lees_sluizen(b, v)) {
 				sluizen = v;
 				sluizen_versie++;
+			}
+			break;
+		case KAR:
+			if (Kar k; lees_kar(b, k)) {
+				kar = k;
+				kar_versie++;
 			}
 			break;
 		case PAS_VAN: {
