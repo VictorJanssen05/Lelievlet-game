@@ -41,6 +41,7 @@ for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w"; done; done | xargs -P
 echo "Alle computerboten halen de finish."
 "$map/test_spel" "$spel" "$map"
 "$map/test_spel" "$spel" "$map" schouw
+"$map/test_spel" "$spel" "$map" film
 # de oefenpontons: eerst of ze goed liggen, daarna vaart de robot elke oefening uit
 "$map/test_spel" "$spel" "$map" pontons plek
 printf '%s\n' hogerwal lagerwal opschieter anker drenkeling overstag gijpen opkruisen stilliggen deinzen | xargs -P 4 -I{} "$map/test_spel" "$spel" "$map" pontons {}

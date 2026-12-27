@@ -125,11 +125,13 @@ void VletSpel::begin_film() {
 
 /// Seconden in de film: onder nul varen ze nog in, en NAN als er geen film loopt.
 double VletSpel::film_tijd() const { return b->film ? b->film->tijd() : NAN; }
-bool VletSpel::film_klaar() const { return b->film && b->film->tijd() >= Film::DUUR; }
+bool VletSpel::film_klaar() const { return b->film && b->film->tijd() >= Film::DUUR + 0.05; }
 
-/// Waar de drone hangt: x is vooruit, y omhoog en z naar rechts.
+/// Waar de drone hangt: x is vooruit, y omhoog en z naar rechts. Niet zichtbaar als er geen film loopt.
 Houding VletSpel::film_oog() const {
-	if (!b->film) return {};
+	Houding uit;
+	uit.zichtbaar = false;
+	if (!b->film) return uit;
 	const Film::Oog o = b->film->oog();
 	return houding({draai_y(GD_PI * 0.5 - o.koers) * draai_z(o.helling), o.plek});
 }

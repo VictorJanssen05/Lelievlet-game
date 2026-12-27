@@ -31,8 +31,10 @@ int test_film(const std::string& spel) {
 	std::vector<Punt> was;
 	Punt oog_was;
 	std::printf("       windkracht %.2f\n", s.meters().windkracht);
-	int beelden = 0, in_beeld = 0;
+	meld(!s.motorboten().empty() && s.film_oog().zichtbaar, "de drone hangt klaar");
+	int opnames = 0, beelden = 0, in_beeld = 0;
 	while (!s.film_klaar() && beelden < 3000) {
+		if (s.film_tijd() >= 0.0) opnames++;      // zo telt VletLaadfilm.cpp ze ook
 		s.verder(1.0 / 30.0, in);
 		std::vector<std::pair<std::string, Punt>> alles = {{"Draak", s.boot().plek}};
 		for (const AndereBoot& a : s.anderen()) alles.push_back({"zeiler " + std::to_string(a.vloot), a.boot.plek});
@@ -72,6 +74,6 @@ int test_film(const std::string& spel) {
 	meld(min_y > -0.65 && max_y < 0.6, "en boven de balk", min_y, max_y);
 	meld(sprong < 0.3, "de drone vliegt vloeiend (m per beeld)", sprong);
 	meld(in_beeld >= 8, "zoveel boten in beeld na 20 s", in_beeld);
-	meld(std::abs(beelden - 43 * 30) < 3, "beelden", beelden);
+	meld(opnames >= 930 && opnames < 935, "genoeg beelden voor laadfilm.sh", opnames);
 	return mis;
 }
