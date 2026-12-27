@@ -30,7 +30,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `init_unreal.py`: draait als het project opent
 - `plas_bouw.py`: volgorde en `VERSIE`
-- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/waterkant.py`, `plas/kaartgrond.py`, `plas/gevel.py`, `plas/sier.py`, `plas/neerzetten.py`
+- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/motorverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/waterkant.py`, `plas/kaartgrond.py`, `plas/gevel.py`, `plas/sier.py`, `plas/neerzetten.py`
 - `plas/eigen.py`: verf voor de naam op de boeg en voor je zeiler, onderdeel `eigen`
 - `plas/schade.py`: verf voor krassen, vuil en de gasbrander, ook onderdeel `eigen`
 - `plas/keur.py`: noemt na het bouwen de modellen met schaduw zonder Nanite
