@@ -3,6 +3,21 @@
 
 namespace vletspel {
 
+/// De volgende rijen van het vlagenveld: dezelfde vlaag die de boot voelt, met de luwte van de wal. Bij de laatste rij is het plaatje nieuw.
+void VletSpel::Binnen::reken_vlagen(int rijen) {
+	constexpr int N = Golfplaatjes::VELD;
+	for (int j = 0; j < rijen; j++) {
+		for (int i = 0; i < N; i++) {
+			const double x = i * Golfplaatjes::VAK - Golfplaatjes::RAND, z = vlaag_rij * Golfplaatjes::VAK - Golfplaatjes::RAND;
+			water.veld[static_cast<size_t>((vlaag_rij * N + i) * 4 + 2)] = static_cast<float>(env.gust_at(x, z, beeld.tijd));
+		}
+		if (++vlaag_rij == N) {
+			vlaag_rij = 0;
+			water.versie++;
+		}
+	}
+}
+
 void VletSpel::Binnen::zet_wind() {
 	env.wind_speed = GolfVeld::beaufort(windkracht);
 	plas.koppel(env);
@@ -17,6 +32,8 @@ void VletSpel::Binnen::zet_wind() {
 		water.veld[static_cast<size_t>(i * 4)] = plas.hs[i].v;
 		water.veld[static_cast<size_t>(i * 4 + 1)] = plas.tp[i].v;
 	}
+	vlaag_rij = 0;
+	reken_vlagen(Golfplaatjes::VELD);
 	water.versie++;
 	// richting x, z, golfgetal en fase van de kleine rimpels (GolfVeld.rimpels)
 	RandomNumberGenerator rng;
@@ -46,6 +63,7 @@ const Golfplaatjes& VletSpel::golven(double x, double z) {
 	const EnvState& e = b->env;
 	const double t = b->beeld.tijd;
 	const auto fase = [](double f) { return static_cast<float>(std::remainder(f, GD_TAU)); };
+	b->reken_vlagen(8);      // na 16 beelden is het hele veld weer bij
 	w.golven.assign(static_cast<size_t>(Golfplaatjes::GOLF_B * Golfplaatjes::GOLF_H * 4), 0.0f);
 	float* g = w.golven.data();
 	for (int64_t c = 0; c < mini(e._s_k.size(), Golfplaatjes::GOLF_B); c++) {

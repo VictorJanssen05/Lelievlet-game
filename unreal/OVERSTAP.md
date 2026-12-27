@@ -61,6 +61,9 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.
 - Geluid: de opnames uit `assets/geluid`, afgespeeld door `VletGeluid.cpp`. F7 zet het uit. Een proefvaart is stil, behalve met `-geluid`.
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
+- Stuurman: 19 houdingen per kant in `Bron/stuurman.bin`, gemengd in `zeilkern/spel/stuurman.cpp`. Het model `vlet_stuurman` is er alleen voor de materialen.
+- Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
+- Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
 - Startmenu: `VletMenu` is het uiterlijk, `VletKeuzes.cpp` de keuzes. Esc opent het, onderweg is het een pauze. Een nieuwe keuze is een regel in `Keuzes` en een geval in `ZetKeuze`.
   `-menufoto` maakt vier foto's van het menu en stopt dan.
 

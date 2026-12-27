@@ -21,6 +21,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
+| Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `vlaag` in `water_code` |
 | Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |

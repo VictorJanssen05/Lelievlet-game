@@ -31,8 +31,9 @@ def water_code(assen):
     kop += """float2 w = clamp((p.xz + Plek.xy + 1190.625) / 18.75, 0.0, 126.999);
 int2 w0 = int2(w);
 float2 wf = w - float2(w0);
-float2 hstp = lerp(lerp(Veld.Load(int3(w0, 0)).xy, Veld.Load(int3(w0 + int2(1, 0), 0)).xy, wf.x),
-  lerp(Veld.Load(int3(w0 + int2(0, 1), 0)).xy, Veld.Load(int3(w0 + int2(1, 1), 0)).xy, wf.x), wf.y);
+float3 veld = lerp(lerp(Veld.Load(int3(w0, 0)).xyz, Veld.Load(int3(w0 + int2(1, 0), 0)).xyz, wf.x),
+  lerp(Veld.Load(int3(w0 + int2(0, 1), 0)).xyz, Veld.Load(int3(w0 + int2(1, 1), 0)).xyz, wf.x), wf.y);
+float2 hstp = veld.xy;
 float r = saturate((hstp.y - Tp.x) / max(Tp.y - Tp.x, 0.0001)) * 31.0;
 int r0 = min(int(r), 30);
 float rf = r - float(r0);
@@ -88,7 +89,9 @@ for (int j = 0; j < 24; j++) {
   float4 q = Golven.Load(int3(j, 2, 0));
   fijn += cos(q.z * dot(q.xy, krom) + q.w) * deel[j & 3] * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
 }
-// in het spoor van de romp is het water glad
+// een vlaag maakt het water ruw, in de luwte is het glad; dezelfde vlagen als waar de boot in vaart. In het spoor van de romp is het ook glad
+float vlaag = smoothstep(1.02, 1.36, veld.z);
+vlek *= smoothstep(0.3, 0.9, veld.z) * (1.0 + 0.9 * vlaag);
 n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * e.w));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
 wind = normalize(wind + 0.0001);
@@ -100,6 +103,8 @@ float boeg = smoothstep(0.40, 0.62, length(e.yz) + 0.30 * (0.6 * ruis.v(wp * 5.0
 schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
 // een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
 float3 oog = normalize(%s - p);
+// van opzij zie je van ruw water vooral de kant die naar je toe helt: die spiegelt hoger in de lucht, en daarom is een vlaag donker
+n = normalize(n + float3(oog.x, 0.0, oog.z) * 0.07 * vlaag * Plek.z);
 float3 kaats = reflect(-oog, n);
 // Dichtbij ligt die grens boven de bomen, anders liggen er losse groene vlekjes op de golven; ver weg spiegelen ze wel.
 kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));

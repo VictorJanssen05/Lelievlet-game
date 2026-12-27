@@ -71,8 +71,9 @@ struct ZeilVorm {
 /// Plaatjes voor het water, vier getallen per punt.
 struct Golfplaatjes {
 	static constexpr int GOLF_B = 48, GOLF_H = 3, TAB_B = 5, TAB_H = 32, VELD = 128;
+	static constexpr double VAK = 18.75, RAND = 1190.625;      // m, een vak van het veld en waar het begint
 	std::vector<float> golven;      // elk beeld nieuw: [kx, kz, fase nu, k], [uitwijking x, z, bij de eerste: hoe ver de rimpelvlekken afdreven x, z], [rimpel x, z, k, fase nu]
-	std::vector<float> tabel, veld; // alleen nieuw als de wind verandert: vorm per Tp; Hs en Tp per vak
+	std::vector<float> tabel, veld; // alleen nieuw als versie omhoog gaat: vorm per Tp; Hs, Tp en de vlaag (1 = gewone wind) per vak; de vlagen lopen steeds door
 	double tp_laag = 0.5, tp_hoog = 1.5, rimpel = 0.0;
 	double kop = 10.0;              // zoveel keer steiler dan gewoon moet een golftop zijn om wit te worden
 	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn

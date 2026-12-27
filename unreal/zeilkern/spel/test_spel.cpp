@@ -64,6 +64,22 @@ int main(int argc, char** argv) {
 		}
 		nr++;
 	}
+	// de vlagen op het water: verschil tussen ruw en rustig te zien, en wat ze per beeld kosten
+	{
+		const auto toen = std::chrono::steady_clock::now();
+		const int was = s.golven(0.0, 0.0).versie;
+		for (int i = 0; i < 160; i++) s.golven(0.0, 0.0);
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - toen).count() / 161.0;
+		const Golfplaatjes& w = s.golven(0.0, 0.0);
+		double laag = 9.0, hoog = 0.0;
+		for (size_t i = 2; i < w.veld.size(); i += 4) {
+			laag = std::fmin(laag, w.veld[i]);
+			hoog = std::fmax(hoog, w.veld[i]);
+		}
+		const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 10;
+		if (!ok) mis++;
+		std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms);
+	}
 	// de stuurman: niet schokken als het roer rustig heen en weer gaat, en van hand wisselen op twee plekken (een per richting)
 	{
 		Stuurman m = s.stuurman();

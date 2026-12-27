@@ -83,7 +83,7 @@ struct VletSpel::Binnen {
 	Vector3 giek, roer, roer_as, zwaard, vaan, hand[2][2];
 	bool heeft_hand[2][2] = {};
 	double gaffel_y = 0.0, gaffel_hoek = 0.0, rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
-	int nu = 14, nv = 12, stappen = 0;
+	int nu = 14, nv = 12, stappen = 0, vlaag_rij = 0;
 	struct Vorm { Vector2 a, b; double r; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
@@ -92,6 +92,7 @@ struct VletSpel::Binnen {
 	void lees_vlet(const Variant& d);
 	void begin();
 	void zet_wind();
+	void reken_vlagen(int rijen);
 	void zoek_vormen();
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
