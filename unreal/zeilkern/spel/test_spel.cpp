@@ -91,6 +91,7 @@ int test_bedienen(VletSpel& s);
 int test_tips(VletSpel& s);
 int test_minikaart(VletSpel& s);
 int test_vrij(VletSpel& s);
+int test_zwanen(const std::string& spel);
 int test_sluisgast(const std::string& spel);
 int test_avontuursluis(const std::string& spel);
 int test_uitwijken();
@@ -126,6 +127,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);
+	if (argc > 3 && std::string(argv[3]) == "zwanen") return test_zwanen(spel);
 	if (argc > 3 && std::string(argv[3]) == "avontuursluis") return test_avontuursluis(spel);
 	if (argc > 3 && std::string(argv[3]) == "sluisgast") return test_sluisgast(spel);
 	if (argc > 3 && std::string(argv[3]) == "tips") return test_tips(s) + test_ribgevoel(s) + test_minikaart(s);
@@ -143,7 +145,7 @@ int main(int argc, char** argv) {
 		mis += vergelijk(recht, goud);
 	}
 	mis += test_doek(spel);
-	mis += test_vlaggen(spel, "");
+	mis += test_vlaggen(spel, "") + test_zwanen(spel);
 	vaar_uit(s);
 	// de vlagen op het water: verschil tussen ruw en rustig te zien, en wat ze per beeld kosten
 	{

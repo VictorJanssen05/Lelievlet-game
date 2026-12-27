@@ -89,6 +89,13 @@ struct MotorBeeld {
 	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };
 
+/// Een zwaan op het water, het model is Bron/zwaan.glb. botten: per bot drie assen en het nulpunt, vanuit rust (wal/lijf.h).
+struct ZwaanBeeld {
+	static constexpr int BOTTEN = 8;           // het lijf, zes in de hals en de kop
+	Houding stand;                             // op de kaart; zichtbaar = nee als hij te ver weg is
+	float botten[BOTTEN * 12] = {};
+};
+
 /// Een paar sluisdeuren met zijn twee lampen; draai in rad om de y-as, langs x als hij 0 is.
 /// De kolk hoort bij de sluis: nat is tot hoe hoog zijn muren nog nat zijn (m boven de plas), na het zakken droogt dat langzaam op.
 struct SluisKant {

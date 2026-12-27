@@ -27,6 +27,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Spetters spetters;
 	Deining deining;
 	Vlaggen vlaggen;
+	Zwanen zwanen;
 	Rompen rompen;
 	struct Schip { std::string soort; Houding boot; };
 	std::vector<Schip> schepen;    // die altijd in de haven liggen
@@ -158,6 +159,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void leg_motorboot(Motorplek& m);
 	void volg_schroef(int nr, double dt);
 	void zet_vlaggen(double dt);
+	void zet_zwanen(const Punt& oog, double dt);
 	int kan_motorboot() const;
 	void in_motorboot_stappen(int nr);
 	bool uit_motorboot(double& x, double& z) const;
