@@ -33,6 +33,13 @@ grep -h FAIL "$map"/baan_t*.txt "$map"/spelbaan_t*.txt && exit 1
 echo "De computer haalt elk parkoers."
 # de losse tests naast elkaar, alles met netwerkpoorten achter elkaar; de uitvoer komt per test bij elkaar, en bij een fout stopt alles
 cat > "$map/los.txt" <<'LOS'
+"$map/test_spel" "$spel" "$map"
+"$map/test_spel" "$spel" "$map" sluis
+"$map/test_spel" "$spel" "$map" klank
+"$map/test_spel" "$spel" "$map" harderhaven
+"$map/test_spel" "$spel" "$map" onderweg
+"$map/test_spel" "$spel" "$map" avontuursluis
+"$map/test_spel" "$spel" "$map" sluisgast
 "$map/test_route" "$spel"
 [ ! -f "$map/namen_godot.txt" ] || "$map/test_namen" "$spel" "$map"
 { "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }; "$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }; for m in vrij race ponton; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done; "$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }; "$map/test_samen_loods" "$spel" > "$map/samen_loods.txt" || { grep FOUT "$map/samen_loods.txt"; exit 1; }; for m in vrij race; do "$map/test_samen_velen" "$spel" $m > "$map/velen_$m.txt" || { grep FOUT "$map/velen_$m.txt"; exit 1; }; done; sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"; }
@@ -45,7 +52,6 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_loods" "$spel"
 "$map/test_reserve" "$spel"
 [ ! -f "$map/boten_godot.json" ] || "$map/test_boten" "$spel" "$map"
-"$map/test_spel" "$spel" "$map"
 "$map/test_spel" "$spel" "$map" schouw
 "$map/test_spel" "$spel" "$map" film
 LOS
