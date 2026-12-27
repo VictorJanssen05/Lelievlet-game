@@ -85,6 +85,10 @@ class Stand:
         self._schrijf()
         return not te_vaak
 
+    def opnieuw(self):
+        """Is dit onderdeel een eerdere keer halverwege gestopt? Dan kan er al iets van in het level staan."""
+        return self.s["poging"] > 1
+
     def af(self, naam, gelukt):
         """Na een onderdeel: alles opslaan, dan pas onthouden dat het klaar is."""
         self.s["klaar" if gelukt else "mislukt"].append(naam)
@@ -95,7 +99,7 @@ class Stand:
     def _bewaar(self):
         if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
             zeg("LET OP: niet alles is opgeslagen na " + (self.s["klaar"] or ["het begin"])[-1])
-        self.s["modellen"] = {n: a.get_path_name() for n, a in KLAAR.items() if a}
+        self.s["modellen"] = {n: a.get_path_name() for n, a in KLAAR.items() if hasattr(a, "get_path_name")}
         self._schrijf()
         unreal.SystemLibrary.collect_garbage()
 

@@ -107,6 +107,8 @@ def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
                 return False
             balk.enter_progress_frame(1, "Bezig met: " + n)
             if stand.neem(gebied + "|" + n):
+                if stand.opnieuw():
+                    deel.haal_weg([n])
                 stand.af(gebied + "|" + n, probeer(n, stap, n, s, assen) is not None)
     probeer("schaduw nakijken", zonder_nanite, os.path.basename(pad))
     zeg("level %s staat: %d onderdelen" % (os.path.basename(pad), len(onderdelen(gebied, s))))
