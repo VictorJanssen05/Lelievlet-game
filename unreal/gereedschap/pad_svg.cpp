@@ -19,6 +19,7 @@ int main(int argc, char** argv) {
 	m.zwaard = 1.0;
 	m.piekeval = 0.6;
 	m.windkracht = 4.0;
+	m.sluis_knop = wat == 0;
 	if (wat == 3 || wat == 6) m.motorboot = "RIB", m.motor_soort = "rib";
 	if (wat == 4 || wat == 7) m.motorboot = "Thor", m.motor_soort = "thor";
 	m.te_voet = wat == 8;

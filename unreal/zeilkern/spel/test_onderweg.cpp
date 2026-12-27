@@ -1,0 +1,64 @@
+// Naar de Coolhaven: de vlet schutten in het Kralingseverlaat, en met de mast plat onder een lage brug.
+#include <cmath>
+#include <cstdio>
+
+#include "lees_los.h"
+#include "vlet_spel.h"
+
+using namespace vletspel;
+
+int test_onderweg(const std::string& spel) {
+	int mis = 0;
+	const auto meld = [&](bool goed, const char* wat, double a, double b) {
+		if (!goed) mis++;
+		std::printf("%s onderweg, %s: %.2f, %.2f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
+	};
+	VletSpel s;
+	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
+	if (!fout.empty()) {
+		std::printf("[FOUT] onderweg, laden: %s\n", fout.c_str());
+		return 1;
+	}
+	const auto draai = [&](double tijd, Invoer in) {
+		for (int i = 0; i < static_cast<int>(tijd * 60.0); i++) {
+			s.verder(1.0 / 60.0, in);
+			in.sluis = in.hijs_groot = in.hijs_fok = false;
+		}
+	};
+	Invoer strijk, knop, niets;
+	strijk.hijs_groot = strijk.hijs_fok = true;
+	knop.sluis = true;
+	s.zet_start(-827.0, 127.6, 294.0);      // midden in de kolk, boeg naar de Boezem
+	meld(s.sluisdeuren().size() == 4, "vier paar deuren", static_cast<double>(s.sluisdeuren().size()), 4.0);
+	draai(6.0, strijk);
+	const double laag = s.boot().plek.y;
+	meld(s.meters().sluis_knop, "hier is een knop", 1.0, 1.0);
+	meld(!s.sluisdeuren()[0].groen && s.sluisdeuren()[1].groen, "deuren open aan de plas", 0.0, 1.0);
+	draai(1.0, knop);
+	meld(!s.meters().sluis_knop, "de sluis werkt", 0.0, 0.0);
+	draai(45.0, niets);
+	const double hoog = s.boot().plek.y;
+	meld(std::fabs(hoog - laag - 1.35) < 0.1, "de vlet gaat omhoog met het water (m)", hoog - laag, 1.35);
+	meld(std::fabs(s.waterhoogte(s.boot().plek.x, s.boot().plek.z) - 1.35) < 0.15, "het water in beeld (m)", s.waterhoogte(s.boot().plek.x, s.boot().plek.z), 1.35);
+	meld(s.sluisdeuren()[0].groen && !s.sluisdeuren()[1].groen, "deuren open aan de Boezem", 1.0, 0.0);
+	// wrikken naar de eerste lage brug over de Boezem
+	const double koers = std::atan2(-1094.0 + 921.0, 140.0 + 80.0) * 180.0 / 3.14159265;
+	s.zet_start(-1062.0, -95.0, koers);
+	Invoer wrik;
+	wrik.automaat = true;
+	wrik.koers_doel = koers;
+	s.verder(1.0 / 60.0, wrik);
+	meld(s.meters().brug.find("Strijk") != std::string::npos, "waarschuwt voor de lage brug", 1.0, 1.0);
+	draai(6.0, strijk);
+	wrik.grootschoot = -1.0;
+	double plat = 0.0;
+	for (int i = 0; i < 60 * 200 && s.boot().plek.z > -205.0; i++) {
+		s.verder(1.0 / 60.0, wrik);
+		if (s.boot().plek.z < -120.0 && s.boot().plek.z > -132.0) plat = std::fmax(plat, -s.deel(MAST).y.x);
+	}
+	meld(s.boot().plek.z < -204.0, "wrikt onder twee bruggen door tot z", s.boot().plek.z, -205.0);
+	meld(plat > 0.95, "de mast ligt plat onder de brug", plat, 0.99);
+	draai(5.0, niets);
+	meld(s.deel(MAST).y.y > 0.99 && s.deel(STAGEN).zichtbaar, "erna staat de mast weer", s.deel(MAST).y.y, 1.0);
+	return mis;
+}

@@ -67,6 +67,8 @@ protected:
 	/// De lijnen houden hem hier; deinen mag.
 	virtual void houd_vast(const Vector3& p, double koers) = 0;
 	virtual void waarden(Stand& s) const = 0;
+	/// Schuif hem omhoog: achter de sluis staat het water hoger, en reken() rekent met het water op 0.
+	virtual void til(double hoogte) = 0;
 	virtual double afzetten() const { return 0.0; }      // N waarmee je de boeg van de kant duwt bij het losgooien
 
 private:

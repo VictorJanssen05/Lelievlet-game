@@ -18,7 +18,7 @@ from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 30      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 32      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_")
@@ -88,7 +88,7 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("vlet.json", "schouw.json", "scene.json", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
+    for naam in ("vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     os.makedirs(os.path.join(doel, "harderhaven"), exist_ok=True)
     for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):

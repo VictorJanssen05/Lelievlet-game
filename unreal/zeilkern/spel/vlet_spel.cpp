@@ -85,6 +85,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	const Variant scene = json("scene.json");
 	if (!goed || !scene.has("start")) return "scene.json";
 	if (!b->plas.lees(lees("plas.json"))) return "plas.json";
+	if (!b->plas.lees_route(json("route.json"), lees("route.bin"))) return "route.json";
 	const Variant kop = json("kielzog.json");
 	if (!goed) return "kielzog.json";
 	const std::string golf = lees("kielzog.bin");
@@ -154,6 +155,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
+		b->gids(dt, in.sluis);
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();
 		b->kies_wind(in);
@@ -199,7 +201,7 @@ const ZeilVorm& VletSpel::zeilvorm(int nr) const { return b->vorm[nr]; }
 const Stuurman& VletSpel::stuurman() const { return b->man; }
 bool VletSpel::stuurman_nieuw() const { return b->man_nieuw; }
 const Meters& VletSpel::meters() const { return b->meters; }
-double VletSpel::waterhoogte(double x, double z) const { return b->env.water_height(x, z, b->beeld.tijd); }
+double VletSpel::waterhoogte(double x, double z) const { return b->plas.water_y(b->env, x, z, b->beeld.tijd); }
 double VletSpel::tijd() const { return b->beeld.tijd; }
 int VletSpel::laatste_stappen() const { return b->stappen; }
 

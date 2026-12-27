@@ -155,7 +155,7 @@ int test_pad(VletSpel& s) {
 		for (int stand = 0; stand < 2; stand++) {
 			m.grootzeil_op = m.fok_op = m.heeft_stormfok = m.wrikt = stand > 0;
 			m.zwaard = m.rif = m.vast = stand;
-			m.op_schip = stand > 0;
+			m.op_schip = m.sluis_knop = stand > 0;
 			m.sleper = stand ? "Thor" : "";
 			for (const WielBlad& b : wiel_bladen(m, "volgen")) for (const WielKnop& k : b.knoppen) if (!heeft_icoon(k.icoon)) leeg += " " + k.icoon;
 		}

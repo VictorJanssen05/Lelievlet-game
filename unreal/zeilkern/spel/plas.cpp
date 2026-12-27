@@ -54,8 +54,23 @@ bool Plas::lees(const std::string& json) {
 	return true;
 }
 
+bool Plas::lees_route(const Variant& kop, const std::string& bin) {
+	auto r = std::make_unique<route::Vaarroute>();
+	if (!r->lees(kop, bin)) return false;
+	for (const Variant& g : r->geul) sdf[geheel(g[0])] = getal(g[1]);
+	route = std::move(r);
+	return true;
+}
+
+Vector2 Plas::golf_at(double x, double z) const {
+	return buiten(x) ? Vector2(route->lees_amp(x, z, 2), route->lees_amp(x, z, 3)) : Vector2(rooster(hs, 1, 0, x, z), rooster(tp, 1, 0, x, z));
+}
+double Plas::amp_at(double x, double z, int64_t kanaal) const { return buiten(x) ? route->lees_amp(x, z, static_cast<int>(kanaal)) : rooster(amp, 2, kanaal, x, z); }
+double Plas::fetch_at(double x, double z) const { return buiten(x) ? 60.0 : rooster(fetch, 1, 0, x, z); }      // smal water
+
 double Plas::land_sdf(double x, double z) const {
 	const double fx = (x - begin) / cel, fz = (z - begin) / cel;
+	if (fx < 0.0 && route) return route->land_sdf(x, z);
 	if (fx < 0.0 || fz < 0.0 || fx >= static_cast<double>(n - 1) || fz >= static_cast<double>(n - 1)) {
 		if (ver_n == 0) return 600.0;
 		const auto vak = [&](double w) { return static_cast<int64_t>(clampf((w + ver_half) * static_cast<double>(ver_n) / (ver_half * 2.0), 0.0, static_cast<double>(ver_n - 1))); };
@@ -111,6 +126,7 @@ void Plas::reken_luwte(double wind_van) {
 			fetch[k] = maxf(f, 12.0);
 		}
 	}
+	if (route) route->reken_luwte([this](double x, double z) { return land_sdf(x, z); }, wind_van);
 }
 
 /// Hs en Tp per vak uit strijklengte en diepte (LakeData.update_golfgroei). Geeft de kleinste en grootste Tp.
@@ -137,7 +153,9 @@ Vector2 Plas::reken_golven(double u10, double wind_van) {
 			}
 		}
 	}
-	return hoog > 0.0 ? Vector2(laag, hoog) : Vector2(0.5, 1.5);
+	const Vector2 bereik = hoog > 0.0 ? Vector2(laag, hoog) : Vector2(0.5, 1.5);
+	if (route) route->reken_golven([this](double x, double z) { return land_sdf(x, z); }, u10, bereik, wind_van);
+	return bereik;
 }
 
 void Plas::koppel(EnvState& env) {

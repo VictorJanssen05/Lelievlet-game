@@ -123,6 +123,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Lijf lijf;
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;
+	double plat = 0.0;             // 0 de mast staat, 1 hij ligt (vlet_route.cpp)
+	std::vector<SluisKant> deuren;
 	/// Een motorboot met zijn ligplaats en zijn losse delen (vlet_motorboot.cpp en motorboot_beeld.cpp).
 	struct Motorplek {
 		struct Draai { Vector3 as; int wat; double maal; };      // rad per eenheid van boten::Waarde
@@ -201,6 +203,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void wissel_wrikken();
 	void kies_wind(const Invoer& in);
 	void gewone_wind();
+	Vector2 mijn_plek() const;
+	void gids(double dt, bool knop);
+	void zeg_sluis(int nr, const Vector2& ik);
+	void maak_mast(Beeld& uit) const;
 	void maak(Beeld& uit);
 	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);

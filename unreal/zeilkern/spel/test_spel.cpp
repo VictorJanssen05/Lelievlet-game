@@ -70,6 +70,7 @@ int test_sleep(VletSpel& s);
 int test_dek(VletSpel& s);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
+int test_onderweg(const std::string& spel);
 int test_schouw(VletSpel& s, const std::string& map);
 
 int main(int argc, char** argv) {
@@ -77,6 +78,7 @@ int main(int argc, char** argv) {
 	const std::string spel = argv[1];
 	VletSpel s;
 	if (argc > 3 && std::string(argv[3]) == "harderhaven") return test_harderhaven(spel);
+	if (argc > 3 && std::string(argv[3]) == "onderweg") return test_onderweg(spel);
 	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
 	if (!fout.empty()) { std::printf("niet gelezen: %s\n", fout.c_str()); return 2; }
 	if (argc > 3 && std::string(argv[3]) == "motor") return test_motorvaart(s);
@@ -175,7 +177,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_pad(s) + test_harderhaven(spel);
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_pad(s) + test_harderhaven(spel) + test_onderweg(spel);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_wedstrijd(s);

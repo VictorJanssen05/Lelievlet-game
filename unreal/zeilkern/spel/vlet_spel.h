@@ -27,7 +27,7 @@ struct Houding {
 	bool zichtbaar = true;
 };
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden en geen lopers
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Wat de speler dit beeld doet. Vasthouden is -1..1 of ja/nee, een tik geldt één keer.
@@ -51,6 +51,7 @@ struct Invoer {
 	double motortrim_naar = -1.0;           // de motor van de RIB meteen op deze stand, 0..1; -1 = laten staan
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
+	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
 };
@@ -78,6 +79,8 @@ struct Meters {
 	bool kan_haken = false;      // je kunt je eigen boot nu aan de lijn nemen
 	std::string sleper;          // naam van de motorboot waar je boot achter hangt; leeg = geen (vlet_sleep.cpp)
 	double sleep_n = 0.0;        // N in die lijn
+	std::string sluis, brug;     // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp)
+	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 };
 
@@ -123,6 +126,14 @@ struct MotorBeeld {
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
 	bool bemand = false;
 	RompVak romp;                // het gat in het water; breedte 0: geen
+};
+
+/// Een paar sluisdeuren met zijn twee lampen; draai in rad om de y-as, langs x als hij 0 is.
+struct SluisKant {
+	int sluis = 0;
+	Punt scharnier[2], lamp[2];
+	double draai[2] = {};
+	bool groen = false;
 };
 
 /// Vaste gegevens van een zeil.
@@ -172,6 +183,7 @@ public:
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
 	const std::vector<AndereBoot>& anderen() const;      // leeg als er geen wedstrijd is
+	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
 	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
 	const Stuurman& stuurman() const;
 	bool stuurman_nieuw() const;

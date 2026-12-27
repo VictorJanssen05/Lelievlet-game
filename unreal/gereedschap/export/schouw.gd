@@ -10,7 +10,7 @@ func _init() -> void:
 	fok_oog = Vector3(1.1, 0.654, 0.893)      # tuig.fokleioog in data/schouw_physics.json
 
 func scharnieren(P: Dictionary, grp: Node3D) -> Array:
-	return [["vaan", P["vane"]["vane"]], ["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
+	return [["vaan", P["vane"]["vane"]]] + mast(P, grp) + [["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
 		["zwaard", P["zwaarden"][0]], ["zwaard_bb", P["zwaarden"][1]], ["romp", grp]]
 
 ## In Godot zijn het Label3D's, die gaan niet mee in een glb: hier dezelfde letters als plat model.

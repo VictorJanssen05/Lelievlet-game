@@ -7,9 +7,13 @@ var soort := "vlet"      # zo beginnen de modellen
 var voor := ""           # en zo de plaatjes en stuurman.bin
 var fok_oog := Vector3(0.95, 0.72, 0.72)      # leioog van de fokkenschoot aan stuurboord
 
-## Welk model bij welk deel hoort. De volgorde telt: het eerste deel waar een model onder hangt, krijgt het.
+## De mast met het stokje van het vaantje: die gaat plat onder een lage brug, om een scharnier dat het spel kent.
+func mast(P: Dictionary, grp: Node3D) -> Array:
+	return P["mast_delen"].map(func(n): return ["mast", n, grp])
+
+## Welk model bij welk deel hoort: naam, tak, en in wiens assen (anders in die van de tak zelf). De volgorde telt: het eerste deel waar een model onder hangt, krijgt het.
 func scharnieren(P: Dictionary, grp: Node3D) -> Array:
-	return [["vaan", P["vane"]["vane"]], ["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
+	return [["vaan", P["vane"]["vane"]]] + mast(P, grp) + [["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
 		["hendel", P["loperpen"]], ["loper", P["zwaardstang"]], ["zwaard", P["board"]], ["romp", grp]]
 
 ## De naam op de boeg, per boot; zelfde volgorde als unreal/zeilkern/boten/vloot.h.
@@ -19,6 +23,16 @@ func namen(grp: Node3D, pal) -> void:
 		var nb := Bak.new()
 		erin(nb, grp.get_node("vhull_naam"), grp.global_transform.affine_inverse(), pal)
 		bewaar(nb, "vlet_naam_%d" % i)
+
+## Stagen en vallen van de vlet zitten in Godot aan de romp vast. Hier een los deel, zodat het spel ze weg kan laten als de mast ligt.
+func stagen(bakken: Dictionary) -> void:
+	var romp: Bak = bakken["romp"]
+	for m: Material in romp.delen.keys():
+		var hoog: float = Array(romp.delen[m][0]).reduce(func(h, p): return maxf(h, p.y), 0.0)
+		if hoog < 3.0: continue
+		if not bakken.has("stagen"): bakken["stagen"] = Bak.new()
+		bakken["stagen"].delen[m] = romp.delen[m]
+		romp.delen.erase(m)
 
 ## De boot in losse delen, elk in de assen van zijn eigen scharnier. Hoe ze bewegen staat in vlet.json en in unreal/zeilkern/spel.
 func boot(pal) -> void:
@@ -38,9 +52,10 @@ func boot(pal) -> void:
 		for fr in frames:
 			if fr[1] == n or fr[1].is_ancestor_of(n):
 				if not bakken.has(fr[0]): bakken[fr[0]] = Bak.new()
-				erin(bakken[fr[0]], n, fr[1].global_transform.affine_inverse(), pal)
+				erin(bakken[fr[0]], n, fr[-1].global_transform.affine_inverse(), pal)
 				break
 	std(BoatMaterials.in_kleur("beslag_rondhout", P["stijl"]["bak"])).resource_name = "bootkleur"      # die verft het spel per boot (VletVloot.cpp)
+	stagen(bakken)
 	for k in bakken: bewaar(bakken[k], soort + "_" + k)
 	namen(grp, pal)
 	if soort == "vlet": lijn()

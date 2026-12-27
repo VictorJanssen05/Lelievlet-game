@@ -15,6 +15,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
 
 	In.roep_motorboot = Tik({ EKeys::F6 });
+	In.sluis = Tik({ EKeys::G });
 	bHoorn = false;
 	if (Spel->te_voet() || Spel->aan_stuur() >= 0)
 	{

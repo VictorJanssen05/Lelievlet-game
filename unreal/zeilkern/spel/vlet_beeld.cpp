@@ -40,7 +40,6 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	maak_zwaard(uit);
 	const Vector3 lucht = vlet.vlm.eval_velocity_at(vaan, vlet.eval_wind_at_local(vaan));
 	if (lucht.x * lucht.x + lucht.z * lucht.z > 0.0001) vaan_hoek = std::atan2(-lucht.z, lucht.x);
-	uit.deel[VAAN] = houding({draai_y(vaan_hoek), vaan});
 
 	// de bemanning zit aan loef (BoatBuilder.loef_kant)
 	const Vector3 wind = vlet.eval_wind_at_local(Vector3(vlet.mast_x_local, 2.5, 0.0));
@@ -70,6 +69,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 		else maak_lijn(uit.lijnen, Vector3(), Vector3(), 0.008);
 	}
 
+	maak_mast(uit);
 	maak_sleeplijn(uit.lijnen);
 
 	maak_zeil(uit.zeil[0], vlet.main_cloth, vlet.main_hoist, &st_giek, &st_gaffel, elev);

@@ -103,9 +103,12 @@ WielBlad varen(const Meters& m, const std::string& camera) {
 }  // namespace
 
 std::vector<WielBlad> wiel_bladen(const Meters& m, const std::string& camera) {
-	if (m.motor_soort == "rib") return {rib(m), varen(m, camera)};
-	if (!m.motorboot.empty()) return {motorboot(m), varen(m, camera)};
-	return {zeilen(m), trimmen(m), varen(m, camera)};
+	std::vector<WielBlad> b;
+	if (m.motor_soort == "rib") b = {rib(m), varen(m, camera)};
+	else if (!m.motorboot.empty()) b = {motorboot(m), varen(m, camera)};
+	else b = {zeilen(m), trimmen(m), varen(m, camera)};
+	if (m.sluis_knop && !m.in_les) b[0].knoppen.insert(b[0].knoppen.begin(), knop("sluis", "Sluis", tik(&Invoer::sluis), "laten werken"));      // alleen bij de sluis, en dan bovenaan
+	return b;
 }
 
 }  // namespace vletspel

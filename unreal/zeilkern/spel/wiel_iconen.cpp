@@ -190,6 +190,11 @@ const std::map<std::string, Teken> ICONEN = {
 		s.vlak({{-0.35, -0.16}, {0.25, -0.6}, {0.25, 0.6}, {-0.35, 0.16}, {-0.9, 0.16}, {-0.9, -0.16}});
 		s.boog({0.2, 0.0}, 0.42, -0.7, 0.7, GEEL);
 		s.boog({0.2, 0.0}, 0.75, -0.7, 0.7, GEEL); }},
+	{"sluis", [](const Stift& s) {      // twee deuren in een punt, met water ervoor
+		s.vlak({{-0.9, -0.8}, {-0.6, -0.8}, {-0.6, 0.45}, {-0.9, 0.45}});
+		s.vlak({{0.6, -0.8}, {0.9, -0.8}, {0.9, 0.45}, {0.6, 0.45}});
+		s.lijn({{-0.6, 0.2}, {0.0, -0.35}, {0.6, 0.2}}, GEEL, 0.2);
+		s.lijn({{-0.9, 0.8}, {-0.45, 0.65}, {0.0, 0.8}, {0.45, 0.65}, {0.9, 0.8}}, GROEN); }},
 	{"sleep_vast", [](const Stift& s) { s.sleep(true); }},
 	{"sleep_los", [](const Stift& s) { s.sleep(false); }},
 	{"stuurwiel_los", [](const Stift& s) {
