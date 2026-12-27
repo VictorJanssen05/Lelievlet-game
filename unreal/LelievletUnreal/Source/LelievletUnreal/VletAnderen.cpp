@@ -111,7 +111,7 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 	A.Delen[Stagen]->SetVisibility(B.stagen);
 	if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
-	if (B.stil && !bOpnieuw && !bWasKaal) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
+	if (B.stil && !bOpnieuw && !bWasKaal && !DoekBeweegt(A.Zeilen[0]) && !DoekBeweegt(A.Zeilen[2])) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
 	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);
 }
 

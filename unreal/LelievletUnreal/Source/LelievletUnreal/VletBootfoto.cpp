@@ -23,6 +23,7 @@ namespace
 		{ TEXT("geen_schermstraal"), TEXT("r.Shadow.Virtual.ScreenRayLength"), 0.0f },
 		{ TEXT("fijner_bewegend"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"), -1.0f },
 		{ TEXT("16_stralen"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), 16.0f },
+		{ TEXT("altijd_beweging"), TEXT("r.Velocity.ForceOutput"), 1.0f },
 		{ TEXT("nog_eens_gewoon"), nullptr, 0.0f },      // verschilt de beeldsnelheid hier van de eerste, dan zegt een klein verschil niets
 	};
 	constexpr double PER_SCHADUW = 6.0, WENNEN = 2.0;      // s
