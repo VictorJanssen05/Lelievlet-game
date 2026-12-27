@@ -47,7 +47,9 @@ De starter kijkt in de release `unreal` van deze repo. Maak die als voorlopige r
 `versie.txt` gaat altijd als laatste. Laat de vorige `gegevens` en `lijst` staan tot iedereen klaar kan zijn met downloaden. Een bestand mag bij GitHub niet groter zijn dan 2 GB; `pakken` waarschuwt daarvoor.
 Modellen van Fab zitten dan alleen ingepakt in het spel, niet los in de repo.
 
-## Mac
+## Mac (doen we nu niet)
+
+Victor koos op 2026-12-27 voor alleen Windows. Het script is met een nagemaakte app geprobeerd op een Mac van GitHub; de zeilkern is nooit op een Mac getest. Dit blijft staan voor als er later toch een Mac is.
 
 Van Windows uit kun je geen Mac-versie maken. Nodig volgens Epic voor 5.9 (opgezocht op 2026-12-27):
 
@@ -79,4 +81,4 @@ Bronnen: [eisen voor de Mac](https://dev.epicgames.com/documentation/en-us/unrea
 ## Testen
 
 - `sh unreal/installatie/test.sh`: installeren, bijwerken en herstellen met een nagemaakt spel, zonder Windows.
-- `.github/workflows/unreal_installatie.yml` doet bij elke wijziging in deze map hetzelfde echt op een schone Windows (`windows/proef.ps1`) en een Mac (`mac/proef.sh`), en test daar ook de zeilkern. De uitslag staat in de stappen; de run wordt niet rood.
+- `.github/workflows/unreal_installatie.yml` doet bij elke wijziging in deze map hetzelfde echt op een schone Windows (`windows/proef.ps1`). De uitslag staat in de stappen; de run wordt niet rood.

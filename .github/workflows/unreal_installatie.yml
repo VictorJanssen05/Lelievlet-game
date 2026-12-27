@@ -1,10 +1,10 @@
-# Probeert de installatie van de Unreal-versie met een nagemaakt spel op een schone Windows, en bouwt de zeilkern op een Mac.
+# Probeert de installatie van de Unreal-versie met een nagemaakt spel op een schone Windows.
 # Er wordt niets uitgebracht. Een fout staat in het verslag van de run en kleurt hem niet rood: het is een proef, geen bouw.
 name: Unreal installatie proberen
 on:
   push:
     branches: ['claude/**']
-    paths: ['unreal/installatie/**', 'unreal/zeilkern/spel/test.sh', '.github/workflows/unreal_installatie.yml']
+    paths: ['unreal/installatie/**', '.github/workflows/unreal_installatie.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,16 +31,3 @@ jobs:
           $r = New-Object Drawing.Rectangle ([int]($f.Width / 2 - 260)), ([int]($f.Height / 2 - 120)), 520, 240
           $f.Clone($r, $f.PixelFormat).Save("$env:RUNNER_TEMP\klein.png")
           Write-Host ("FOTO " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\klein.png")))
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 25
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: Installeren en bijwerken
-        run: CXX=clang++ sh unreal/installatie/test.sh
-      - name: Inpakken als dmg
-        run: sh unreal/installatie/mac/proef.sh "$RUNNER_TEMP/dmg"
-      - name: Zeilkern bouwen en testen
-        if: always()
-        run: CXX=clang++ ZEILKERN_MAP="$RUNNER_TEMP/zeilkern" sh unreal/zeilkern/spel/test.sh
