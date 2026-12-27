@@ -15,6 +15,9 @@ void keur(Zeiler& z);
 /// Iets anders, met een getal van buiten; de naam blijft.
 Zeiler willekeurig(const Zeiler& nu, uint32_t zaad);
 
+/// Een scout van de groep: bij hetzelfde nummer altijd dezelfde kleren, en acht nummers achter elkaar zien er nooit twee keer hetzelfde uit.
+Zeiler iemand(int nummer);
+
 /// De delen van het model Joe, in de volgorde van alle modellen (vlet_stuurman, schouw_stuurman, vlet_te_voet).
 enum MensDeel { HAND, ROMP, OGEN, GEZICHT, HAARDOS, VOETEN, BENEN, MOND, SCHOENEN, BROEK, SHIRT, SHIRT_RAND, MENSDELEN };
 struct Tint { double r = 1.0, g = 1.0, b = 1.0; };

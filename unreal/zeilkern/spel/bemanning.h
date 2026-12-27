@@ -1,0 +1,67 @@
+// Iedereen aan boord van een boot: de stuurman met de helmstok in zijn hand, de anderen op hun bank, en allemaal kijken ze rond en hangen ze tegen
+// de helling in. Wie het is en wat hij aanheeft staat in eigen/zeiler.h, hoe hij zit in aan_boord.h.
+#pragma once
+#include <memory>
+#include <vector>
+
+#include "../eigen/eigen_staat.h"
+#include "../wal/lijf.h"
+#include "stuurman.h"
+
+namespace vletspel {
+
+struct Opvarende {
+	std::shared_ptr<Lijf> lijf;
+	eigen::Zeiler kleren;
+	bool zichtbaar = false;
+};
+
+/// Wat de bemanning van de boot voelt.
+struct Gevoel {
+	double helling = 0.0;                  // rad naar stuurboord
+	double stamp = 0.0;                    // rad, boeg omhoog
+	double draait = 0.0;                   // rad/s naar bakboord
+};
+
+/// Rondkijken: om de paar tellen naar iets anders, de een vaker dan de ander.
+class Blik {
+public:
+	/// voor: waar zijn gezicht in zijn houding heen wijst. loef: 1 als hij aan stuurboord zit, -1 aan bakboord, 0 in het midden.
+	Leven volg(double dt, const Gevoel& g, const std::array<double, 3>& voor, double loef, bool stuurt, uint32_t eigen);
+private:
+	uint32_t zaad = 0;
+	double tijd = 0.0, wacht = 0.0;
+	double doel_x = 1.0, doel_y = 0.0, doel_z = 0.0;      // richting in de boot
+	Leven nu;
+	double snel_kijk = 0.0, snel_op = 0.0;
+	double krom = 0.0, scheef = 0.0;                      // hoe hij altijd net anders zit dan een ander, rad
+	double verzit = 0.0, stap[2] = {1.0, 1.0};            // s tot hij zijn voeten verzet of zijn handen verlegt, en hoe ver hij daarmee is
+	double voet_van[2][2] = {}, voet_naar[2][2] = {}, hand_van[2] = {}, hand_naar[2] = {};
+	void ga_verzitten(double dt);
+	void kies_plek(int kant);
+	double kans();
+};
+
+class Bemanning {
+public:
+	static constexpr int PLEKKEN = 4;      // stuurman, fokkenmaat, derde, vierde
+	/// aantal: met de stuurman erbij. nummer: van de boot, zo zitten er in elke boot andere mensen.
+	void volg(double dt, const AanBoord& houding, const Lijf& mal, bool schouw, double roer, int kant, int aantal, const Gevoel& g, int nummer);
+	/// Wat ze voelen, uit de assen van de boot op de kaart: x naar de boeg, en hoe ver de as naar stuurboord omhoog wijst.
+	Gevoel voel(double dt, double x_x, double x_y, double x_z, double z_y);
+	/// Iemand in een motorboot, in de assen van zijn plek.
+	void stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer);
+	/// De stuurman ben jij of een andere speler.
+	void kleed(const eigen::Zeiler& z) { wie[0].kleren = z; }
+
+	std::vector<Opvarende> wie = std::vector<Opvarende>(PLEKKEN);
+	Stuurman stuurman;
+private:
+	Blik blik[PLEKKEN];
+	int gekleed = -1;
+	double koers = 0.0, draait = 0.0;
+	bool voer = false;
+	void zorg(const Lijf& mal, int nummer);
+};
+
+}  // namespace vletspel

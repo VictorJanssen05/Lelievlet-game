@@ -28,7 +28,7 @@ namespace boten { struct Vloot; }
 
 namespace vletspel {
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, MENS3_BB, MENS3_SB, MENS4_BB, MENS4_SB, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen. MENSEN is de fokkenmaat, dan de derde en de vierde aan boord
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Een schuif die de speler met de muis verzet (bedien_paneel.h): meteen op deze waarde.
@@ -138,7 +138,7 @@ class VletSpel {
 public:
 	explicit VletSpel(bool zoals_godot = false);      // ja: de zeilen met rechte stukken, om naast Godot te leggen
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin, grasstrook.bin (mogen leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json en die drie van de schouw, aan_boord.json, aan_boord.bin, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin, grasstrook.bin (mogen leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json, te_voet.bin, gebaren.json of gebaren.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -169,9 +169,9 @@ public:
 	void peilen(double uit[4]) const;             // m boven de plas: Boezem, Schie en de twee kolken nu
 	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
 	std::vector<SluisMast> sluismasten() const; std::vector<SluisRaam> sluisramen() const;      // van de sluis waar je bij bent, anders leeg
-	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
-	const Stuurman& stuurman() const;
-	bool stuurman_nieuw() const;
+	/// Wie er in je eigen boot zitten: de stuurman, de fokkenmaat, de derde en de vierde. Hun plek is in de assen van de boot.
+	const std::vector<Opvarende>& opvarenden() const;
+	bool aan_stuurboord() const;                  // daar zit de bemanning
 	const Meters& meters() const;
 	/// Pijlen, punten, wolletjes en meetgegevens van dit beeld (vlet_uitleg.cpp).
 	const Uitleg& uitleg() const;

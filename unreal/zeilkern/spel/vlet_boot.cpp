@@ -5,7 +5,7 @@
 
 namespace vletspel {
 
-const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "mensen_bb", "mensen_sb", "mens3_bb", "mens3_sb", "mens4_bb", "mens4_sb", "stoot_buiten", "stoot_binnen", "mast", "stagen"};
+const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "stoot_buiten", "stoot_binnen", "mast", "stagen"};
 
 /// Leest vlet.json of schouw.json (gereedschap/export/vlet.gd).
 void Tuig::lees(const Variant& d) {
@@ -30,14 +30,6 @@ void Tuig::lees(const Variant& d) {
 			heeft_hand[k][i] = h[i].size() == 3;
 			if (heeft_hand[k][i]) hand[k][i] = vec(h[i]);
 		}
-	}
-	const Variant& sm = d["stuurman"];
-	man.per_meter = getal(sm["per_meter"]);
-	for (const Variant& q : sm["delen"]) man.delen.push_back({q["materiaal"].tekst(), static_cast<int>(geheel(q["punten"])), static_cast<int>(geheel(q["hoeken"]))});
-	for (const Variant& q : sm["kanten"]) {
-		man.kanten.emplace_back();
-		for (const Variant& r : q["roer"]) man.kanten.back().roer.push_back(getal(r));
-		for (const Variant& r : q["hand"]) man.kanten.back().hand.push_back(static_cast<int>(geheel(r)));
 	}
 	for (int z = 0; z < 2; z++) {
 		const Variant& q = d[z == 0 ? "main" : "jib"];

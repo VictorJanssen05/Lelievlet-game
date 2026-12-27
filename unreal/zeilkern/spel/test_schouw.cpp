@@ -39,10 +39,10 @@ int test_schouw(VletSpel& s, const std::string& spel, const std::string& map) {
 	Invoer erbij;
 	erbij.scouts = true;
 	s.verder(1.0 / 60.0, erbij);
-	kijk(s.meters().scouts == 4 && s.deel(MENS4_BB).zichtbaar != s.deel(MENS4_SB).zichtbaar, "met z'n vieren aan boord");
+	kijk(s.meters().scouts == 4 && s.opvarenden()[3].zichtbaar, "met z'n vieren aan boord");
 	s.begin_les("W1-07", false);
 	s.verder(1.0 / 60.0, stil);
-	kijk(s.meters().scouts == 3 && !s.deel(MENS4_BB).zichtbaar && !s.deel(MENS4_SB).zichtbaar, "een les vaar je met z'n drieën");
+	kijk(s.meters().scouts == 3 && s.opvarenden()[2].zichtbaar && !s.opvarenden()[3].zichtbaar, "een les vaar je met z'n drieën");
 	kijk(!s.schouw() && s.boot_nr() == boten::DRAAK && s.meters().rif == 0, "een les vaar je in een vlet");
 	kijk(s.begin_parkoers("T1-01", true), "een parkoers begint");
 	for (int i = 0; i < 120; i++) s.verder(1.0 / 60.0, stil);

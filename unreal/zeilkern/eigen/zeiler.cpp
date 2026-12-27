@@ -42,6 +42,18 @@ Zeiler willekeurig(const Zeiler& nu, uint32_t zaad) {
 	return z;
 }
 
+Zeiler iemand(int nummer) {
+	constexpr int N = 9, HUIDEN_VAN[N] = {1, 0, 3, 1, 2, 0, 4, 1, 2}, HAREN_VAN[N] = {1, 3, 0, 2, 0, 1, 0, 3, 0}, SHIRTS[N] = {1, 6, 2, 0, 4, 3, 5, 7, 1}, BROEKEN[N] = {6, 1, 6, 6, 6, 1, 6, 6, 1};
+	const int n = nummer < 0 ? -nummer : nummer, i = n % N;
+	Zeiler z;
+	z.huid = HUIDEN_VAN[i];
+	z.haar = HAREN_VAN[i];
+	z.jas = SHIRTS[(n + n / N) % N];
+	z.broek = BROEKEN[i];
+	z.gekozen = true;
+	return z;
+}
+
 Tint tint(const Zeiler& gegeven, MensDeel deel) {
 	Zeiler z = gegeven;
 	keur(z);
