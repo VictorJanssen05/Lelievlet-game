@@ -1,4 +1,5 @@
-// Vaart een wedstrijd met alleen computerboten: past elke baan bij elke wind, starten ze na de toeter en komen ze binnen?
+// Vaart een wedstrijd met alleen computerboten: past elke baan bij elke wind, starten ze na de toeter,
+// blijven ze van elkaar af en komen ze binnen?
 //   test_race <map van het spel> <baan 0..2> <wind in graden> [boten] [wind in m/s] [spoor]
 #include <cstdio>
 
@@ -8,6 +9,8 @@
 #include "race_baan.h"
 
 using namespace wedstrijd;
+
+static constexpr double DICHTST = 2.0;      // m tussen de middens: dichterbij is bijna een botsing
 
 int main(int argc, char** argv) {
 	if (argc < 4) return 2;
@@ -40,7 +43,7 @@ int main(int argc, char** argv) {
 		for (const auto& a : race.boten) if (!a.loop->af()) return false;
 		return true;
 	};
-	for (int i = 0; t < 1800.0 && !klaar(); i++, t += 1.0 / 60.0) {
+	for (int i = 0; t < 3600.0 && !klaar(); i++, t += 1.0 / 60.0) {
 		race.stap(1.0 / 60.0, weg);
 		env.sim_time += 1.0 / 60.0;
 		for (size_t p = 0; p < race.boten.size(); p++)
@@ -58,7 +61,7 @@ int main(int argc, char** argv) {
 		binnen += a.tijd >= 0.0;
 		tijden += "  " + a.naam + " " + (a.tijd >= 0.0 ? tijd_tekst(a.tijd) : "niet binnen, bij " + std::to_string(a.loop->volgende)) + " (straf " + std::to_string(static_cast<int>(a.loop->straf)) + ", start " + std::to_string(static_cast<int>(a.loop->begin_t)) + ")";
 	}
-	const bool goed = binnen == static_cast<int>(race.boten.size());
+	const bool goed = binnen == static_cast<int>(race.boten.size()) && dichtst >= DICHTST;
 	std::printf("[%s] %s, wind %s: dichtste %.1f m%s\n", goed ? "GOED" : "FOUT", b.id.c_str(), argv[3], dichtst, tijden.c_str());
 	return goed ? 0 : 1;
 }
