@@ -10,7 +10,7 @@
 
 #include "VletDelen.generated.h"
 
-namespace vletspel { class Hekgolf; }
+namespace vletspel { class Hekgolf; class Lijf; }
 class AActor;
 class AVletGroei;
 class AVletVlaggen;
@@ -18,9 +18,11 @@ class UAudioComponent;
 class UCameraComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UMeshComponent;
 class UPointLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
+class USkeletalMesh;
 class USoundWave;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -99,12 +101,24 @@ struct FVletEffecten
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
 };
 
+/// Het model met skelet voor iedereen te voet, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.
+USTRUCT()
+struct FVletMens
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<USkeletalMesh> Model;
+	int32 Botten = 0;                  // in het model, ook de wortel
+	TArray<int32> Bot;                 // per bot van de zeilkern zijn nummer in het model
+	TArray<FTransform> Rust;           // idem, zijn stand in rust in de assen van het model
+	TArray<FTransform> Terug;          // idem, van de assen van het model naar die van zijn ouder
+};
+
 /// Een ander mens te voet: een speler, of een scout bij de helling of in de loods (VletSamen.cpp).
 USTRUCT()
 struct FLoper
 {
 	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mens;
+	UPROPERTY() TObjectPtr<UMeshComponent> Mens;                     // met skelet of als losse huid (VletMens.cpp)
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Vast;               // in zijn rechterhand
 	eigen::Zeiler Kleren;              // die hij nu aanheeft
 	FString Ding;                      // het model dat Vast nu toont

@@ -8,6 +8,7 @@
 #include "InputCoreTypes.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
 
 namespace
