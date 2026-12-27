@@ -17,6 +17,7 @@ import shapely
 import glb
 import plek
 import raster as R
+from haven_nat import NAT
 from hoogte import Hoogte
 from masker import _bos, _pad, _zand
 from struiken import TONG
@@ -68,7 +69,7 @@ def kaart():
     h = np.where((h > 0) & tong, np.where(s < 2.5, RUIG * 1.35, RUIG), h)
     h[(s > DUN) & (np.random.default_rng(5).random((N, N)) < 0.5)] = 0      # verder naar achteren zie je de grond toch bijna niet
     h[bos & (s < VER_BOS)] = BOS
-    h[dicht | (s < 0.05) | bij(steiger, m, 1.0)] = 0
+    h[dicht | (s < 0.05) | bij(steiger, m, 1.0) | shapely.intersects_xy(NAT.buffer(0.7), m[:, 0], m[:, 1]).reshape(N, N)] = 0
     return h
 
 

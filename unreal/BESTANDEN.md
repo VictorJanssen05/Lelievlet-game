@@ -192,6 +192,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `sluis.py`: haalt de grond uit de kolk van de twee sluizen en onder de beschoeiing vandaan, zet bomen achter de kade, en haalt het effen sluishuis en de oude kades weg; draaien na `maak_ondergrond.py`, na de export van de route of de stad, en na `sluis/maak_sluis.py`
 - `masker.py`: `Bron/ondergrond_masker.png` en `Bron/ondergrond_tint.png`
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
+- `haven_nat.py`: legt in `ondergrond.glb` de grond voor de kade van Maasgroep 18 en in het haventje met de helling onder water; na `maak_ondergrond.py`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`; `terras.py`: parasols en picknicktafels in `Bron/terras.json` in plaats van planken in `sier.bin` (na `export.gd`)
