@@ -29,7 +29,7 @@ ANDERS = {
          "|rib_*", "|baldur_*", "|thor_*", "|avontuur_*", "|schouw_romp", "|haven_boten", "|jachtboten",
          "harderhaven|harderhaven/whaly_*", "harderhaven|harderhaven/animal_*", "harderhaven|harderhaven/jachtboten"),
     49: ("|route_kade_?", "|sluis_kolk_?", "|route_[!sb]*", "|sier", "|straat", "harderhaven|straat", "|planten", "|struiken_route", "harderhaven|bomen", "|haventerrein", "|haven_0", "|haven_1", "|haven_loods*", "|loods_*"),
-    50: ("|water", "harderhaven|water", "|haven_2", "|planten", "|bomen", "|jachtboten", "harderhaven|harderhaven/jachtboten", "|kaartgrond",
+    50: ("|water", "|haven_2", "|planten", "|bomen", "|jachtboten", "harderhaven|harderhaven/jachtboten", "|kaartgrond",
          "harderhaven|harderhaven/grond", "harderhaven|harderhaven/haven", "harderhaven|harderhaven/zeilschool"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
