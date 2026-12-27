@@ -41,13 +41,16 @@ struct Invoer {
 	double fok_trigger = 0.0;
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
-	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, zeil_knop = false, rif = false, stormfok = false, hozen = false;
+	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, wrikken = false, rif = false, stormfok = false, hozen = false;
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
+	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; sturen met roer en stick
+	double motortrim_naar = -1.0;           // de motor van de RIB meteen op deze stand, 0..1; -1 = laten staan
 	int windkracht = 0;          // erbij of eraf, Bft
+	int wind_draai = 0;          // keer 45 graden met de klok mee
 	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
@@ -56,18 +59,21 @@ struct Invoer {
 /// Voor het scherm.
 struct Meters {
 	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord
+	double wind_uit = 0.0;       // graden: de streek waar de wind vandaan komt, zonder vlagen
 	double wind_van = 0.0, windkracht = 0.0, wind_hoek = 0.0, wind_schijn = 0.0;      // hoeken t.o.v. de boeg, + = stuurboord
 	double grootschoot = 0.0, fokkenschoot = 0.0, zwaard = 0.0, water_kg = 0.0;      // schoot 0 = strak, 1 = los
 	double giek = 0.0, fok_z = 0.0;      // rad en m, + = het eind staat aan stuurboord
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
-	int rif = 0;
+	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
+	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
+	bool heeft_stormfok = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal; kan_vast: wat hier zou kunnen
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
 	bool motor_vast = false, planeert = false, slaat_om = false;
-	double gas = 0.0, toeren = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
+	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
 	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
 	bool kan_haken = false;      // je kunt je eigen boot nu aan de lijn nemen
@@ -166,6 +172,9 @@ struct Golfplaatjes {
 	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn
 };
 
+/// Windstreek bij graden vanaf het noorden: "westen", "zuidwesten".
+std::string windstreek(double graden);
+
 class VletSpel {
 public:
 	VletSpel();
@@ -243,6 +252,8 @@ public:
 
 	// samen zeilen (vlet_samen.cpp); het scherm gaat via scherm(), net als dat van de lessen
 	void open_samen();
+	std::string samen_zet_open();               // zonder scherm: zet een spel open zoals de keuze is en ga erin (voor foto's); leeg als het lukt
+	void sluit_scherm();                        // het scherm van samen zeilen dicht, je blijft meedoen
 	bool samen() const;                         // je vaart nu met anderen: het menu zet het spel dan niet stil
 	const std::vector<AndereLoper>& andere_lopers() const;
 	std::string samen_keuze() const;            // naam en keuzes om te bewaren, als een regel tekst

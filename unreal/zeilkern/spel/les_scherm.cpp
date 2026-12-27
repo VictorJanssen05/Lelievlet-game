@@ -1,5 +1,6 @@
 // Wat elke knop in de zeillessen doet (scripts/academy/wsa/les_kaarten.gd en de lessenlijst). Tekenen staat in les_kaarten.cpp.
 #include "les_scherm.h"
+#include "pad_namen.h"
 
 namespace vletspel {
 
@@ -8,9 +9,12 @@ using lessen::Leerlijn;
 
 std::string met_toetsen(std::string zin, bool controller) {
 	static const char* const namen[][3] = {{"{sturen}", "A en D", "de linker stick"}, {"{schoot_aan}", "W", "RT"}, {"{schoot_los}", "S", "RB"}, {"{fok_aan}", "Q", "LT"}, {"{fok_los}", "E", "LB"},
-			{"{fok_over}", "F", "A"}, {"{opnieuw}", "R", "View"}, {"{groot_strijk}", "7", "rechter stick indrukken"}, {"{fok_strijk}", "8", "rechter stick indrukken"}};
-	for (const auto& n : namen)
-		for (size_t i; (i = zin.find(n[0])) != std::string::npos;) zin.replace(i, std::string(n[0]).size(), n[controller ? 2 : 1]);
+			{"{fok_over}", "F", "A"}, {"{opnieuw}", "R", "X"}, {"{groot_strijk}", "7", "L3"}, {"{fok_strijk}", "8", "L3"}};
+	for (const auto& n : namen) {
+		const bool wiel = std::string(n[2]) == "L3";      // strijken zit in het actiewiel
+		const std::string wordt = !controller ? n[1] : wiel ? "houd " + pad_naam(PAD_L3) + " vast" : pad_tekst(n[2]);
+		for (size_t i; (i = zin.find(n[0])) != std::string::npos;) zin.replace(i, std::string(n[0]).size(), wordt);
+	}
 	return zin;
 }
 

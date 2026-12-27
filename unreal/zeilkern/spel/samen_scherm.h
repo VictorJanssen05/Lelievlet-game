@@ -56,6 +56,7 @@ public:
 	void open();                            // de lijst, of als je al meedoet het spel zelf
 	void wacht() { naar(WACHTEN, TERUG); }  // we komen net van een andere kaart en gaan een spel in
 	void dicht() { naar(DICHT, -1); }
+	std::string openen(int plek);           // zet een spel open: plek 0 op deze computer, anders op een van servers(); leeg als het lukt
 	/// Elk beeld, ook als het scherm dicht is.
 	void werk();
 	void ook(const std::string& adres, const std::string& naam) { zoeker.ook(adres, naam); }
@@ -83,7 +84,6 @@ private:
 	void klaar_met_typen();
 	bool naam_mag();                        // zo niet, dan staat de reden in fout
 	void draai(int keus);
-	void openen();
 	std::vector<Rij> rijen() const;
 	std::vector<const net::Vindplaats*> servers() const;
 	std::string keus_tekst(int keus) const;

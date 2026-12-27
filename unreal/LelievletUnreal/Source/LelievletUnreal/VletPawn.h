@@ -1,9 +1,12 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "VletDelen.h"
 #include "geluid.h"
+#include "pad.h"
 #include "vlet_spel.h"
 
 #include "VletPawn.generated.h"
@@ -21,49 +24,6 @@ class SVletMeters;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
-
-/// Een regel in het startmenu.
-struct FVletKeuze
-{
-	const TCHAR* Naam;
-	const TCHAR* Plaatje;
-	TArray<FString> Standen;
-};
-
-/// De kleuren en het zeilnummer van een boot van de club (VletVloot.cpp).
-USTRUCT()
-struct FBootVerf
-{
-	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Beslag;
-	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Doek;      // grootzeil: bakboord- en stuurboordkant, bij een Bootje ook de fok
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Romp;              // de rest alleen bij de Bootjes van de zeilschool
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Roer;
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Binnen;
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Zwaard;
-};
-
-/// De losse delen van een computerboot (VletAnderen.cpp).
-USTRUCT()
-struct FAndereVlet
-{
-	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
-	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Naam;
-	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
-	bool bSchouw = false;
-};
-
-/// De losse delen van een motorboot (VletMotorboot.cpp).
-USTRUCT()
-struct FMotorboot
-{
-	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
-};
 
 UCLASS()
 class AVletPawn : public APawn
@@ -101,6 +61,7 @@ public:
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
+	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
 	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
 
 	// samen zeilen (VletSamen.cpp)
@@ -128,6 +89,7 @@ private:
 	void HaalServers();
 	void NeemServers(const FString& Regel);
 	void WerkSamenBij();
+	void SamenFotos(float DeltaSeconds, vletspel::Invoer& In);
 	void TekenAndereLopers();
 	bool Pauze() const;
 	FBootVerf& Verf(int32 Nr);
@@ -157,7 +119,15 @@ private:
 	void TekenMotorboten();
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
-	void LeesKijken(float DeltaSeconds);
+	void LeesKijken();
+	void VolgendeCamera();
+	void DrukMenu();
+	void BeginPad();
+	void PadAanUit(EInputDeviceConnectionState Nu, FPlatformUserId Speler, FInputDeviceId Apparaat);
+	vletspel::PadStand LeesPadStand() const;
+	void LeesPad(float DeltaSeconds, vletspel::Invoer& In);
+	void MaakPadBeeld(bool bVaart);
+	void PadFotos(float DeltaSeconds);
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
 	void MaakWater();
@@ -231,6 +201,8 @@ private:
 	bool bHulp = true;
 	bool bGeluid = true;
 	bool bController = false;          // waarmee het laatst bestuurd is
+	vletspel::Pad PadStuur;                 // de controller
+	std::vector<vletspel::MeterDing> PadLijst;      // actiewiel of knoppenkaart van dit beeld
 	vletspel::Geluid Geluid;
 	int32 WaterVersie = -1;
 	int32 Dag = 1;                     // overdag, avondzon, schemering, donker
@@ -264,6 +236,7 @@ private:
 	// samen zeilen
 	FString Getypt, SamenBewaard;
 	int32 Gewist = 0;
+	FString SamenFoto;                 // -samenfoto=open of -samenfoto=mee
 	bool bTypKlaar = false, bTypTerug = false, bTypte = false;      // bTypte: het vorige beeld
 	bool bServersGevraagd = false;
 
@@ -276,6 +249,8 @@ private:
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
 
+	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
+	vletspel::PadStand PadNep;         // wat hij dan indrukt
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB

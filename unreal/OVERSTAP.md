@@ -25,7 +25,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [x] **1. Zeilgedrag.** De berekening van `scripts/core/boat_physics.gd` en `scripts/physics/` in gewone C++, los van Unreal: `zeilkern/`.
       Negen meetvaarten komen in Godot en in C++ tot op de laatste bit gelijk uit (`zeilkern/test.sh`, op Linux). Zie hieronder.
 - [~] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
-      Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd.
+      Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd (de besturing met de controller is getest buiten Unreal).
       Losse versie op dezelfde pc: midden 101 fps, laag 200 fps.
 - [~] **3. De hele plas.** Gebouwen, steigers, dag en nacht, aanleggen, lopen en in- en uitstappen zitten erin. Nog te doen: alle bomen en het weer.
 - [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (boot, plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
@@ -34,7 +34,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [~] **6. De andere boten.** De zes vletten en drie lelieschouwen van de club zijn te kiezen in het startmenu, elk met eigen naam en nummer. Lessen, parkoersen en wedstrijden vaar je altijd in een vlet. De RIB, de Baldur en sleepboot Thor varen: loop erheen en druk op Enter, F6 roept de RIB op. Je eigen boot slepen (toets 9) en rondlopen op de Thor kan ook; zijn deur gaat vanzelf open, in Godot met E. De vaarroute naar de Coolhaven staat klaar: hoger water achter de sluis, twee sluizen die schutten (toets G), lage bruggen waar de mast voor plat gaat, en land, huizen en bomen langs het water; nog niet bekeken in Unreal (`-routefoto`). Verder dan 1150 m van het midden kun je nog niet aan wal lopen. Nog te doen: de Avontuur en Mijn Vlet met schade.
       Harderhaven is een tweede level: kies in het startmenu bij Plek voor Harderhaven, of start met `-harderhaven`. Daar vaar je de negen Bootjes van de zeilschool, de Whaly en de Animal.
 - [~] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina. Vrij zeilen en wedstrijden met hooguit acht spelers op een server: boten, lopers, motorboten, sluizen, botsen, wind en golven zijn voor iedereen gelijk. Getest buiten Unreal met twee spelers en een server (`zeilkern/spel/test_samen.cpp`), nog niet bekeken in Unreal.
-      Proberen op een computer: start het spel twee keer, met `-naam=Anna` en `-naam=Bram`. Poorten: UDP 48800 tot 48808 (spelen) en 48790 tot 48792 (vinden), dus naast de Godot-server. Er is een losse server (`zeilkern/net/server.sh`), nog niet op de clubcomputer gezet.
+      Proberen op een computer: start het spel twee keer, met `-naam=Anna` en `-naam=Bram`. Foto's: twee keer tegelijk, met `-samenfoto=open -naam=Anna` en `-samenfoto=mee -naam=Bram`. Poorten: UDP 48800 tot 48808 (spelen) en 48790 tot 48792 (vinden), dus naast de Godot-server. Er is een losse server (`zeilkern/net/server.sh`), nog niet op de clubcomputer gezet.
       Nog te doen: de beheerpagina, sleeplijnen van anderen in beeld, en meer dan een RIB per spel.
 - [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
 
@@ -68,6 +68,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
 - Stuurman: 19 houdingen per kant in `Bron/stuurman.bin`, gemengd in `zeilkern/spel/stuurman.cpp`. Het model `vlet_stuurman` is er alleen voor de materialen.
 - Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
+- Controller: Unreal geeft alleen door wat er ingedrukt is, `zeilkern/spel/pad.cpp` beslist wat dat doet, met dezelfde knoppen als in Godot. L3 vasthouden opent het actiewiel, View toont alle knoppen.
+  Foto's met `-padfoto` (daar is geen controller voor nodig), bekijken zonder Unreal met `gereedschap/pad_svg.cpp`. Nog niet geprobeerd met een echte controller.
 - Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
 - Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
 - Twee kaarten: een gebied staat in `zeilkern/spel/gebied.h`, heeft een eigen map in `Bron` en een eigen level. Harderhaven haal je uit Godot met `export.gd -- --kaart=harderhaven`.

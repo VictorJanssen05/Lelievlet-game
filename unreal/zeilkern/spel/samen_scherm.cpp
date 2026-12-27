@@ -187,7 +187,7 @@ void SamenScherm::draai(int k) {
 	}
 }
 
-void SamenScherm::openen() {
+std::string SamenScherm::openen(int plek) {
 	const SamenKeuze& q = spel.keuze;
 	net::Instellingen i;
 	const std::string wie = net::nette_naam(q.naam);
@@ -199,16 +199,16 @@ void SamenScherm::openen() {
 	i.keus.aftellen = q.aftellen;
 	i.keus.zelf_start = q.zelf_start;
 	const auto s = servers();
-	const int plek = waar;
 	naar(WACHTEN, TERUG);
 	if (plek > 0 && plek <= static_cast<int>(s.size())) {
 		i.sleutel = maak_sleutel = net::maak_sleutel();
 		i.spelversie = net::SPELVERSIE;
 		zoeker.open_spel(*s[static_cast<size_t>(plek) - 1], i, spel.nu());
-		return;
+		return "";
 	}
 	fout = spel.zet_open(i);
 	if (!fout.empty()) naar(LIJST, MAAK);
+	return fout;
 }
 
 void SamenScherm::doe(int id) {
@@ -259,7 +259,7 @@ void SamenScherm::doe(int id) {
 			naar(NIEUW, OPENEN);
 			break;
 		case MEER: eerste = eerste + PER_BLAD < rijen().size() ? eerste + PER_BLAD : 0; break;
-		case OPENEN: openen(); break;
+		case OPENEN: openen(waar); break;
 		case VERDER: dicht(); break;
 		case WEG:
 			spel.weg("");

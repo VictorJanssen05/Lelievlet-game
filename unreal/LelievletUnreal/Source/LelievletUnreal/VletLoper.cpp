@@ -42,16 +42,15 @@ void AVletPawn::LeesLopen(vletspel::Invoer& In) const
 	if (!Speler) return;
 	const auto Vast = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->IsInputKeyDown(K)) return true; return false; };
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
-	const auto Stick = [&](const FKey& K) { const double W = Speler->GetInputAnalogKeyState(K); return FMath::Abs(W) > 0.18 ? W : 0.0; };
-	In.lopen.vooruit = (Vast({ EKeys::W, EKeys::Up }) ? 1.0 : 0.0) - (Vast({ EKeys::S, EKeys::Down }) ? 1.0 : 0.0) + Stick(EKeys::Gamepad_LeftY);
-	In.lopen.opzij = (Vast({ EKeys::D, EKeys::Right }) ? 1.0 : 0.0) - (Vast({ EKeys::A, EKeys::Left }) ? 1.0 : 0.0) + Stick(EKeys::Gamepad_LeftX);
+	In.lopen.vooruit = (Vast({ EKeys::W, EKeys::Up }) ? 1.0 : 0.0) - (Vast({ EKeys::S, EKeys::Down }) ? 1.0 : 0.0);
+	In.lopen.opzij = (Vast({ EKeys::D, EKeys::Right }) ? 1.0 : 0.0) - (Vast({ EKeys::A, EKeys::Left }) ? 1.0 : 0.0);
 	In.lopen.kijk = Stand == ECamera::Boven ? -UE_DOUBLE_HALF_PI : KijkRichting;      // van boven is vooruit het noorden
-	In.lopen.rennen = Vast({ EKeys::LeftShift, EKeys::RightShift, EKeys::Gamepad_FaceButton_Right });
-	In.lopen.bukken = Vast({ EKeys::LeftControl, EKeys::RightControl }) || Speler->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis) > 0.35f;
-	In.lopen.springen = Tik({ EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom });
-	In.in_uit = Tik({ EKeys::Enter, EKeys::Gamepad_FaceButton_Left });
+	In.lopen.rennen = Vast({ EKeys::LeftShift, EKeys::RightShift });
+	In.lopen.bukken = Vast({ EKeys::LeftControl, EKeys::RightControl });
+	In.lopen.springen = Tik({ EKeys::SpaceBar });
+	In.in_uit = Tik({ EKeys::Enter });
 	In.vastmaken = Tik({ EKeys::Nine });
-	In.opnieuw = Tik({ EKeys::R, EKeys::Gamepad_Special_Left });
+	In.opnieuw = Tik({ EKeys::R });
 }
 
 /// -walfoto: legt aan bij Maasgroep 18, stapt uit, zwemt een stukje, en loopt en rent naar het terrein. Dezelfde punten als in wal/test_wal.cpp.

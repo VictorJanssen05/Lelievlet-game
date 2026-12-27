@@ -20,6 +20,11 @@ inline void schrijf_svg(std::FILE* f, const std::vector<vletspel::MeterDing>& li
 			std::fprintf(f, "<rect x='%g' y='%g' width='%g' height='%g' rx='%g' fill='%s'/>\n", d.punten[0], d.punten[1], d.punten[2], d.punten[3], d.maat, stijl.c_str());
 		} else if (d.soort == MeterDing::TEKST) {
 			std::fprintf(f, "<text x='%g' y='%g' font-size='%g' text-anchor='%s' fill='%s'>%s</text>\n", d.punten[0], d.punten[1] + d.maat * 0.97, d.maat, d.uitlijnen < 0 ? "start" : d.uitlijnen > 0 ? "end" : "middle", stijl.c_str(), d.tekst.c_str());
+		} else if (d.soort == MeterDing::STROOK) {      // heen langs de ene rand, terug langs de andere
+			std::fprintf(f, "<polygon points='");
+			for (size_t i = 0; i + 1 < d.punten.size(); i += 4) std::fprintf(f, "%g,%g ", d.punten[i], d.punten[i + 1]);
+			for (size_t i = d.punten.size() / 4; i-- > 0;) std::fprintf(f, "%g,%g ", d.punten[i * 4 + 2], d.punten[i * 4 + 3]);
+			std::fprintf(f, "' fill='%s'/>\n", stijl.c_str());
 		} else if (d.soort == MeterDing::PLAATJE) {
 			std::fprintf(f, "<image x='%g' y='%g' width='%g' height='%g' data-naam='%s'/>\n", d.punten[0], d.punten[1], d.punten[2], d.punten[3], d.tekst.c_str());
 		} else {

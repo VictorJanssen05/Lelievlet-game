@@ -8,9 +8,9 @@
 namespace vletspel {
 
 struct MeterDing {
-	enum Soort { LIJN, VLAK, VAK, TEKST, PLAATJE } soort = LIJN;
+	enum Soort { LIJN, VLAK, VAK, TEKST, PLAATJE, STROOK } soort = LIJN;
 	uint32_t kleur = 0xFFFFFFFF;      // 0xRRGGBBAA
-	std::vector<float> punten;        // x, y, ...; VLAK is een waaier vanaf het eerste punt, VAK en PLAATJE zijn [x, y, breed, hoog]
+	std::vector<float> punten;        // x, y, ...; VLAK is een waaier vanaf het eerste punt, STROOK een band met om en om een punt van de ene en de andere rand, VAK en PLAATJE zijn [x, y, breed, hoog]
 	float maat = 2.0f;                // dikte, ronding van de hoeken of hoogte van de letters
 	int uitlijnen = -1;               // tekst: -1 begint bij x, 0 staat midden op x, 1 eindigt bij x
 	std::string tekst;                // UTF-8, y is de bovenkant; bij PLAATJE de naam in Bron/menu
@@ -25,6 +25,7 @@ struct Doek {
 	std::vector<MeterDing> uit;
 	void lijn(std::vector<float> p, uint32_t k, double dik);
 	void vlak(std::vector<float> p, uint32_t k);
+	void strook(std::vector<float> p, uint32_t k);
 	void vak(double x, double y, double b, double h, uint32_t k, double rond = 16.0);
 	void tekst(double x, double y, const std::string& t, uint32_t k, double maat, int kant = -1);
 	void plaatje(double x, double y, double maat, const std::string& naam);

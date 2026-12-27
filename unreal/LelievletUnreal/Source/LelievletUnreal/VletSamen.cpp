@@ -4,6 +4,7 @@
 
 #include "Camera/CameraComponent.h"
 #include "Dom/JsonObject.h"
+#include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HttpModule.h"
 #include "InputCoreTypes.h"
@@ -25,6 +26,7 @@ namespace
 	const TCHAR* const KEUZE = TEXT("Keuze");
 	const TCHAR* const SERVERS = TEXT("Servers");      // adres|naam|adres|naam..., voor als de lijst even niet te halen is
 	const TCHAR* const LIJST = TEXT("https://raw.githubusercontent.com/VictorJanssen05/Lelievlet-game/main/internet-servers.json");
+	const TCHAR* const PROEF = TEXT("127.0.0.1,48800,");      // het spel dat -samenfoto=open op deze computer openzet
 	constexpr double VER = 15000.0;                    // cm: verder weg zie je iemand niet meer bewegen
 }
 
@@ -117,7 +119,7 @@ void AVletPawn::WerkSamenBij()
 	bTypte = bTyptNu;
 
 	if (Spel->samen()) bOnderweg = true;      // ga je eruit, dan vaar je alleen verder
-	if (!bTyptNu)
+	if (!bTyptNu && SamenFoto.IsEmpty())
 	{
 		const FString Nu = UTF8_TO_TCHAR(Spel->samen_keuze().c_str());
 		if (Nu != SamenBewaard)
@@ -168,4 +170,59 @@ void AVletPawn::TekenAndereLopers()
 		if (AndereLopers[I]->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), Waar) < VER) TekenHuid(AndereLopers[I], *L.lijf, false);
 		AndereLopers[I]->SetWorldLocationAndRotation(Waar, FRotator(0.0, FMath::RadiansToDegrees(L.koers) - 90.0, 0.0));      // zoals in TekenLoper
 	}
+}
+
+/// Start het spel twee keer, vlak na elkaar: met -samenfoto=open -naam=Anna en met -samenfoto=mee -naam=Bram. Anna zet een spel open, Bram doet
+/// mee in een schouw, ze varen naast elkaar en Anna neemt de RIB. Allebei maken ze foto's; de tijden tellen vanaf het moment dat je meedoet.
+void AVletPawn::SamenFotos(float DeltaSeconds, vletspel::Invoer& In)
+{
+	const bool bOpen = SamenFoto == TEXT("open");
+	const FString Wie = bOpen ? TEXT("anna") : TEXT("bram");
+	ProefWacht += DeltaSeconds;
+	const double Toen = ProefTijd;
+	if (Spel->samen() && (!bOpen || !Spel->anderen().empty())) ProefTijd += DeltaSeconds;
+	else if (ProefTijd > 0.0 || GetWorld()->GetTimeSeconds() > 300.0)      // de ander is weg, of kwam nooit
+	{
+		UE_LOG(LogVlet, Display, TEXT("Samen zeilen: gestopt na %.0f s samen"), ProefTijd);
+		Stoppen();
+		return;
+	}
+	else if (ProefWacht > 20.0 && !Spel->samen() && !LesSchermOpen())
+	{
+		if (bOpen) UE_LOG(LogVlet, Display, TEXT("Spel openzetten: %s"), UTF8_TO_TCHAR(Spel->samen_zet_open().c_str()));
+		else
+		{
+			ZetBoot(6);      // de eerste schouw
+			Spel->samen_verder(TCHAR_TO_UTF8(PROEF));
+		}
+	}
+	else if (LesSchermOpen() && !Spel->samen() && ProefWacht > 30.0)      // Anna was er nog niet: straks nog eens
+	{
+		Spel->sluit_samen();
+		Spel->sluit_scherm();
+		ProefWacht = 16.0;
+	}
+	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefTijd >= Tijd; };
+	const auto Beeld = [&](double Tijd, const TCHAR* Naam) { if (Nu(Tijd)) Foto(*FString::Printf(TEXT("samen_%s_%s"), Naam, *Wie)); };
+	In = vletspel::Invoer();
+	In.automaat = true;
+	In.koers_doel = 73.0;
+	// de camera kijkt over de eigen boot naar de ander
+	if (!Spel->anderen().empty())
+	{
+		const Punt Hier = Spel->vaartuig().plek, Daar = Spel->anderen()[0].boot.plek;
+		KijkRichting = FMath::Atan2(Hier.z - Daar.z, Daar.x - Hier.x) + UE_DOUBLE_PI + 0.35;
+		KijkRust = 0.0;
+	}
+	Beeld(8.0, TEXT("1_naast_elkaar"));
+	Beeld(20.0, TEXT("2_varen"));
+	if (Nu(22.0)) Spel->open_samen();
+	Beeld(24.0, TEXT("3_wie_doet_mee"));
+	if (Nu(26.0)) Spel->sluit_scherm();
+	if (Nu(28.0) && bOpen) In.roep_motorboot = true;
+	if (ProefTijd > 30.0 && bOpen) In.gas = 0.3;
+	Beeld(36.0, TEXT("4_rib"));
+	if (!Nu(40.0)) return;
+	UE_LOG(LogVlet, Display, TEXT("Samen zeilen: foto's klaar, %.1f fps"), Fps);
+	Stoppen();
 }

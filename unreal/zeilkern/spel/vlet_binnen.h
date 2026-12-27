@@ -170,7 +170,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void koppel_les();
 	void op_nieuwe_plek();
 	void neem_boot(int nr);
-	void neem_vlet() { neem_boot((*vloot)[gekozen].schouw ? boten::DRAAK : gekozen); }
+	void neem_vlet() { gewone_wind(); neem_boot((*vloot)[gekozen].schouw ? boten::DRAAK : gekozen); }
 	void begin();
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }
 	void zet_wind(double ms);
@@ -212,6 +212,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meng_motorboten(double t);
 	void meters_motorboot();
 	void bestuur(double dt, const Invoer& in);
+	void wissel_wrikken();
+	void kies_wind(const Invoer& in);
+	void gewone_wind();
 	Vector2 mijn_plek() const;
 	void gids(double dt, bool knop);
 	void zeg_sluis(int nr, const Vector2& ik);

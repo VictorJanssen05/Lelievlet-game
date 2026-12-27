@@ -256,6 +256,8 @@ void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
 
 bool VletSpel::samen() const { return b->samen->aan(); }
 void VletSpel::open_samen() { b->samen->scherm.open(); }
+void VletSpel::sluit_scherm() { b->samen->scherm.dicht(); }
+std::string VletSpel::samen_zet_open() { return b->samen->scherm.openen(0); }
 const std::vector<AndereLoper>& VletSpel::andere_lopers() const { return b->samen->lopers; }
 std::string VletSpel::samen_keuze() const { return b->samen->keuze.regel(); }
 void VletSpel::zet_samen_keuze(const std::string& regel) { b->samen->keuze.lees(regel); }
