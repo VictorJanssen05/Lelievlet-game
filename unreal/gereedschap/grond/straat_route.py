@@ -4,7 +4,7 @@
 Plekken: BGT (CC0) en OpenStreetMap (ODbL). Alleen wat je vanaf het water ziet. Rij: [x, y, z, draai], net als in straat.json.
 """
 import concurrent.futures as cf
-import json, os, sys, urllib.parse
+import glob, json, os, sys, urllib.parse
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HIER, '..', '..', '..', 'tools', q) for q in ('omgeving', 'route')]
 import numpy as np
@@ -60,12 +60,15 @@ def osm(t):
     return S.osm(vak, 'route_%d.xml')
 
 
-def hoogtekaart(t, g):
-    """Bovenkant van alles (m boven de plas), 1 punt per m, over het hele gebied."""
+def hoogtekaart(g):
+    """Bovenkant van alles (m boven de plas), 1 punt per m, over het hele gebied. De tegels liggen op het rooster van achterland_ophalen.py."""
     uit = np.full(g.water.shape, -9.0, 'f4')
-    for x, z in t:
-        pad = os.path.join(CACHE, 'dsm', '%d_%d.tif' % (x, z))
-        if not os.path.exists(pad):
+    paden = glob.glob(os.path.join(CACHE, 'dsm', '*.tif'))
+    if not paden:
+        sys.exit('geen hoogtetegels in %s: eerst achterland_ophalen.py' % CACHE)
+    for pad in paden:
+        x, z = map(int, os.path.basename(pad)[:-4].split('_'))
+        if x + T <= g.x0 or z + T <= g.z0 or x >= g.x0 + g.water.shape[1] or z >= g.z0 + g.water.shape[0]:
             continue
         a = np.nan_to_num(tifffile.imread(pad), nan=-9.0)
         a = np.where(np.abs(a) > 500, -9.0, a) - plek.PEIL_NAP
@@ -82,7 +85,7 @@ def main():
     with cf.ThreadPoolExecutor(6) as ex:
         punten = [q for lijst in ex.map(bgt, [(n, w) for n in ('paal', 'bord', 'bak') for w in t]) for q in lijst]
     kaart = osm(t)
-    dsm = hoogtekaart(t, g)
+    dsm = hoogtekaart(g)
     nat = nd.distance_transform_edt(g.water <= 0)
     z, x = np.nonzero(nat > 3)
     k = (z % 6 == 0) & (x % 6 == 0)

@@ -3,7 +3,7 @@
 cd "$(dirname "$0")" || exit 1
 grens=300
 fout=0
-for f in $(find gereedschap zeilkern LelievletUnreal/Source LelievletUnreal/Content/Python -type f -not -path '*/net/enet/*' -not -path '*/server/derden/*' \( -name '*.cpp' -o -name '*.h' -o -name '*.py' -o -name '*.gd' -o -name '*.sh' -o -name '*.cs' \) | sort); do
+for f in $(find gereedschap zeilkern installatie LelievletUnreal/Source LelievletUnreal/Content/Python -type f -not -path '*/net/enet/*' -not -path '*/server/derden/*' \( -name '*.cpp' -o -name '*.h' -o -name '*.py' -o -name '*.gd' -o -name '*.sh' -o -name '*.cs' \) | sort); do
 	naam=$(basename "$f")
 	case $naam in __init__.py | Kern_*.cpp) continue ;; esac
 	if head -1 "$f" | grep -q '^// Gemaakt uit'; then continue; fi      # vertaald uit Godot

@@ -40,7 +40,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
       Proberen op een computer: start het spel twee keer, met `-naam=Anna` en `-naam=Bram`. Foto's: twee keer tegelijk, met `-samenfoto=open -naam=Anna` en `-samenfoto=mee -naam=Bram`. Poorten: UDP 48800 tot 48808 (spelen) en 48790 tot 48792 (vinden), dus naast de Godot-server. Er is een losse server (`sh unreal/zeilkern/server/server.sh <map> [windows]`), nog niet op de clubcomputer gezet. Zijn beheerpagina staat op poort 48793 (TCP) en gaat alleen open op het eigen netwerk; het adres en de code staan in het venster van de server. Voor spelen via internet moeten de UDP-poorten open in de router, de beheerpagina juist niet.
       Iedere speler kan met F6 een eigen RIB oproepen: er liggen er meer klaar dan je ziet (`Motorplek::extra`), tot acht motorboten per gebied. Je ziet ook de sleeplijn van een ander. Beide zijn getest buiten Unreal, nog niet bekeken op de pc.
       Anderen zien je eigen vlet met naam, nummer, beslag, schade en vuil, je kleren en je stootwillen. Een bootnaam gaat door het namenfilter; spelers kunnen er een melden, wie het spel opende en de beheerpagina kunnen hem afkeuren (de anderen zien dan Naamloos, tot de server herstart). Getest buiten Unreal (`test_samen_eigen.cpp`, `test_pas.cpp`), nog niet bekeken: `-samenfoto` maakt er ook een foto van. Anders dan in Godot: de schade rekent ieder zelf uit en de server bewaart geen register van vletten.
-- [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
+- [~] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie. Voor Windows is er één programma dat installeert, bijwerkt en start, geprobeerd met een nagemaakt spel op een schone Windows; nog niet met het echte spel. Een Mac-versie komt er voorlopig niet (Victor, 2026-12-27). Zie [`installatie/LEESMIJ.md`](installatie/LEESMIJ.md).
 
 ## De zeilkern
 
@@ -98,6 +98,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
   `-menufoto` maakt vier foto's van het menu en stopt dan.
 
 ## De losse versie
+
+Voor spelers: `installatie/windows/installatie_maken.bat`, zie [`installatie/LEESMIJ.md`](installatie/LEESMIJ.md). Hieronder de versie om te proberen en te meten.
 
 Bouw eerst het level (VERSIE), en maak daarna een map die op elke Windows-computer met DirectX 12 start:
 
