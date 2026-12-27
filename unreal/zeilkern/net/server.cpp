@@ -19,6 +19,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 	verbinding_van.clear();
 	vaartuigen.assign(MOTORBOTEN, {});
 	sluizen.clear();
+	kar = {};
 	leider = WedloopLeider();
 	leider.stand.soort = std::clamp(i.keus.soort, 0, WedloopLeider::BANEN - 1);
 	leider.stand.aftellen = i.keus.aftellen;
@@ -84,6 +85,7 @@ void Server::verder(double nu) {
 		stand_t = 0.0;
 		vaartuigen.assign(MOTORBOTEN, {});
 		sluizen.clear();
+		kar = {};
 	}
 	const double t = tijd(nu);
 	if (inst.race) {
@@ -147,6 +149,7 @@ void Server::staat(Klant& k, int id, const Bytes& b, double nu) {
 			m.bekend = true;
 		}
 	}
+	v.heeft_kar = v.heeft_kar && kar.wie == id;
 	k.staat = v;
 	k.heeft_staat = true;
 }
@@ -205,6 +208,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	noteer(s.naam + " doet mee");
 	lijn.stuur(van, pak_welkom({s.id, inst.gebied, inst.race, s.beheerder, inst.naam, inst.wind}), true);
 	lijn.stuur(van, pak_vaartuigen(vaartuigen), true);
+	lijn.stuur(van, pak_kar(kar), true);
 	if (!sluizen.empty()) lijn.stuur(van, pak_sluizen(sluizen), true);
 	allen(pak_spelers(spelers));
 	alle_passen(van);
@@ -223,6 +227,15 @@ void Server::laat_motor(int id, bool thuis) {
 	if (anders) allen(pak_vaartuigen(vaartuigen));
 }
 
+/// De botenkar pakken of teruggeven. Vragen er twee tegelijk, dan heeft de eerste hem; de ander ziet dat aan het antwoord.
+void Server::neem_kar(int id, const Wens& w) {
+	if (inst.race || inst.gebied != 0) return;
+	if (w.nr == 1 && kar.wie == 0) kar.wie = id;
+	else if (w.nr != 1 && kar.wie == id) kar = {0, std::isfinite(w.a) ? std::clamp(w.a, -20.0, Kar().d) : Kar().d};
+	else if (w.nr != 1) return;
+	allen(pak_kar(kar));
+}
+
 void Server::weg(int van) {
 	const int id = id_van(van);
 	klanten.erase(van);
@@ -232,6 +245,7 @@ void Server::weg(int van) {
 	std::erase_if(spelers, [&](const Speler& s) { return s.id == id; });
 	passen.erase(id);
 	laat_motor(id);
+	neem_kar(id, {Wens::KAR, 0, Kar().d});
 	if (inst.race) leider.weg(id);
 	allen(pak_spelers(spelers));
 }
@@ -262,6 +276,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 			// drukten er twee tegelijk, dan geldt de eerste; de ander krijgt die stand terug
 			if (std::fabs(w.a - tijd(nu)) < 3.0 && w.a > sluizen[static_cast<size_t>(w.nr)].toen + SCHUTTIJD) sluizen[static_cast<size_t>(w.nr)] = {w.b > 0.5, w.a};
 			return allen(pak_sluizen(sluizen));
+		case Wens::KAR: return neem_kar(s.id, w);
 		case Wens::MELD_NAAM: return meld_bootnaam(s, w.nr);
 		case Wens::OEFEN: {      // hij begint, of begint aan een nieuwe ronde: dan sluit hij achteraan
 			const bool mag = !inst.race && w.nr < OEFENPONTONS && w.a >= 0.0 && w.a < OEFENINGEN;

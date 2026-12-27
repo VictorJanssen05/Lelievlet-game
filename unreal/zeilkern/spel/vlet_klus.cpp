@@ -212,6 +212,14 @@ KlusHand::Doel VletSpel::Binnen::Klus::hand_doel() {
 	return {true, st * naar(raak.punt), (st.basis * naar(raak.plek->d.n)).normalized(), (st.basis * naar(raak.plek->t)).normalized(), stof(raak.plek->d.zone)};
 }
 
+LijfStand VletSpel::Binnen::Klus::mijn_stand(int& vast) const {
+	LijfStand s = b.loper.stand();
+	if (!bezig()) return s;
+	vast = nu;
+	if (nu == NIETS_VAST || !in.werk || waar == GEEN) return s;
+	return {spul_soort(nu) == SCHUURPAPIER ? LijfStand::SCHUUR : LijfStand::KWAST, s.vaart, is_hout() ? 1.0 : 0.0};
+}
+
 const KlusBeeld& VletSpel::klus() const { return b->klus->beeld; }
 const eigen::SchadeBeeld& VletSpel::hout_schade(int stuk) { return b->klus->hout[stuk].schade->beeld(); }
 

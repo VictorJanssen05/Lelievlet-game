@@ -20,6 +20,29 @@ struct VletSpel::Binnen::Helling {
 	HellingBeeld beeld;
 	std::vector<AndereLoper> helpers;      // wie er nu komt of helpt, om te tekenen
 
+	// samen zeilen (samen_kar.cpp vult dit in)
+	/// De kar terwijl een andere speler hem heeft.
+	struct Ander {
+		bool er = false;
+		bool vrij = false, vol = false;    // los van de rails; met een boot erop
+		bool trekt = false, duwt = false;
+		helling::Stand kar;
+		double gereden = 0.0, vaart = 0.0;
+		int helpers = 0;
+		std::string naam;
+	} ander;
+	/// De boot van een andere speler in de loods.
+	struct Buur { int plek; bool boeg_achter, schouw; std::string naam; };
+	std::vector<Buur> buren;
+	const Buur* buur(int plek) const { for (const Buur& q : buren) if (q.plek == plek) return &q; return nullptr; }
+	LijfStand mijn_stand;                  // hoe je erbij staat met het touw of de kar vast
+	/// Jij hebt de kar: het touw vast, je boot erop, of allebei.
+	bool heeft_kar() const { return er && (kar.vast || kar.trekt || erf.vrij); }
+	void zet_kar(double d);                // de kar op de rails staat hier
+	void te_laat();                        // een ander had de kar net eerder: alles terug zoals het was
+	void los();                            // de boot van de kar en uit de loods: je begint ergens opnieuw
+	void alleen();                         // na het samen zeilen: de kar en de loods zijn weer van jou
+
 	// voor de rest van het spel
 	/// Na het laden. gegevens: motorboot_beeld.json, met waar het terrein ligt.
 	void begin(const Variant& gegevens);
@@ -52,6 +75,7 @@ private:
 	struct Toen { double kar_d = helling::D_ONDER, gereden = 0.0; helling::Stand los; } vorig, nu;
 	double wil_rij = 0.0, wil_stuur = 0.0, roep_t = 0.0, deur = 0.0, touw_kracht = 0.0;
 	bool mag_vast = true, was_aan_boord = false;
+	int uit_loods = -1;                    // daar kwam de boot op de kar vandaan
 	int rib = -1;                          // deze motorboot ligt opzij, want hij lag op de helling
 	std::vector<std::unique_ptr<Lijf>> lijven;
 
@@ -69,6 +93,7 @@ private:
 	void zet_boot(double k);
 	void werk_los();
 	void ruim_rib();
+	bool bij_helling(const helling::Plek& p) const { return std::fabs(p.a - helling::SLIP_A) < 4.5 && p.d < 16.0 && p.d > -8.5; }
 	void rib_terug();
 	// helling_doen.cpp
 	Doen wat_kan() const;
@@ -85,6 +110,7 @@ private:
 	void maak_touw(const Stand3& kar_stand, double kar_d);
 	void zet_mij(double dt, const Toen& mix);
 	void zet_helpers(double dt);
+	void zet_hun_helpers(double dt);
 };
 
 }  // namespace vletspel

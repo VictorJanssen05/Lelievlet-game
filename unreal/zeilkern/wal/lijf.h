@@ -32,6 +32,8 @@ public:
 	/// Waar zijn rechterhand iets vasthoudt, in dezelfde assen.
 	std::array<double, 3> hand() const;
 	/// Hoe ver zijn benen in hun rondje zijn, 0..1.
+	/// Wat hij doet: LijfStand::Soort, of 10 als hij crawlt.
+	int doet() const { return soort; }
 	double rondje() const { return fase; }
 	const std::vector<int32_t>& driehoeken() const { return hoeken; }      // per deel geteld vanaf 0, volgorde zoals Godot
 

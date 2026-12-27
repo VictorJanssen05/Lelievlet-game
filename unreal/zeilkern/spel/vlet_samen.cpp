@@ -71,6 +71,7 @@ void VletSpel::Binnen::Samen::weg(const std::string& zin) {
 	lopers.clear();
 	volg_motorboten();
 	mijn_motor = -1;
+	b.helling->alleen();
 	b.vlet.vuile_wind_cb = nullptr;
 	b.vlet.obstacles = Variant::lijst({});
 	b.gekozen = boot_was;
@@ -142,6 +143,10 @@ void VletSpel::Binnen::Samen::welkom() {
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;
 	race_ronde = race_soort = -1;
 	mijn_motor = motor_vraag = -1;
+	mijn_kar = false;
+	kar_vraag = 0;
+	kar_gezien = -1;
+	b.helling->los();
 	geplaatst = false;
 	neem_wind();
 	neem_boot();
@@ -187,6 +192,7 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	passen();
 	neem_sluizen();
 	volg_motorboten();
+	volg_kar();
 	if (race()) race_beeld();
 	else if (!geplaatst) ligplek();
 	geplaatst = true;
@@ -198,55 +204,15 @@ double VletSpel::Binnen::Samen::tik(double achter) {
 	return STAP * (1.0 + clampf(fout * 2.0, -MEER, MEER));
 }
 
-net::MotorStaat motor_staat(const boten::Motorboot& m) {
-	net::MotorStaat u;
-	const boten::Motorboot::Stand s = m.los();
-	u.x = s.plek.x;
-	u.y = s.plek.y;
-	u.z = s.plek.z;
-	const Vector3 x = s.basis.kolom(0), y = s.basis.kolom(1), v = m.snelheid();
-	const double ax[3] = {x.x, x.y, x.z}, ay[3] = {y.x, y.y, y.z};
-	std::copy(ax, ax + 3, u.ax);
-	std::copy(ay, ay + 3, u.ay);
-	u.vx = v.x;
-	u.vy = v.y;
-	u.vz = v.z;
-	std::copy(s.w, s.w + boten::WAARDEN, u.w);
-	u.vast = m.vast;
-	return u;
-}
-static_assert(boten::WAARDEN == 8, "net::MotorStaat::w heeft er evenveel");
-
-net::Staat VletSpel::Binnen::Samen::mijn() const {
-	net::Staat s;
-	BoatPhysics& v = b.vlet;
-	const Vector3 snel = v.get_world_velocity();
-	const SailCloth& f = v.jib_cloth;
-	const Vector3 onderlijk = f.pos[f.nu] - f.pos[0];
-	s.t = b.env.sim_time;
-	s.boot = {v.pos.x, v.pos.y, v.pos.z, v.yaw, v.pitch, v.phi, snel.x, snel.z, v.r, v.main_cloth.boom_angle * clampf(v.main_hoist, 0.0, 1.0), std::atan2(getal(onderlijk.z), -getal(onderlijk.x)), v.rudder, -b.loef,
-			b.plat, v.main_hoist > 0.5, v.jib_hoist > 0.5, b.vast != 0, b.te_voet || b.aan_stuur >= 0, b.bezig() ? 3 : b.scouts, v.main_cloth.rif_m, v.stormfok};
-	s.te_voet = b.te_voet;
-	if (b.te_voet) {
-		const LijfStand l = b.loper.stand();
-		s.loper = {b.loper.x, b.loper.y, b.loper.z, b.loper.koers, l.vaart, l.buk, l.soort};
-	}
-	const int m = mijn_motor;
-	if (m >= 0 && !b.motorboten[m].volgt) {
-		s.motor = m;
-		s.vaartuig = motor_staat(*b.motorboten[m].boot);
-	}
-	s.sleper = b.sleper;
-	return s;
-}
-
 void VletSpel::Binnen::Samen::na() {
 	if (!melding.empty()) b.meters.bericht = melding;      // nu pas: het besturen maakt de regel elk beeld eerst leeg
 	melding.clear();
 	if (!aan()) return;
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();
+	meld_kar();
 	klant.stuur(mijn(), nu());
+	lopers.insert(lopers.end(), b.helling->helpers.begin(), b.helling->helpers.end());
 }
 
 void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
