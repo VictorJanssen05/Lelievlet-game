@@ -254,7 +254,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Tegels en gras op dat terrein | `Python/plas/haventerrein.py` | `erf`, `VELD`, `KLEUR` |
 | Grassprieten op dat terrein: waar ze staan, en het neerzetten | `gereedschap/haventerrein/terreingras.py`, `Python/plas/haventerrein.py` | `veld`, `pollen`; `sprieten` |
 | Harderhaven, zeilschool: waar gras en klinkerpaden liggen, overgetekend van de luchtfoto | `gereedschap/zeilschool/schoolgrond.py` | `TERREIN`, `PADEN`, `PLEINEN`; `verbeter` |
-| Harderhaven, zeilschool: hagen, tenten, boten op de kant, hek, afdak, banken | `gereedschap/zeilschool/schoolspullen.py`; neerzetten in `Python/plas/haventerrein.py` | `HAGEN`, `TENTEN`, `VLETTEN`, `PICKNICK`; `zeilschool` |
+| Harderhaven, zeilschool: hagen, boten op de kant, hek, afdak, banken | `gereedschap/zeilschool/schoolspullen.py`; neerzetten in `Python/plas/haventerrein.py` | `HAGEN`, `VLETTEN`, `PICKNICK`; `zeilschool` |
 | Harderhaven, het tonnendepot naast de zeilschool | `gereedschap/zeilschool/schooltonnen.py` | `RIJEN`, `ton` |
 | Steigers: waar ze liggen, planken, palen, rechtzetten | `gereedschap/steigers/maak_steigers.py`, vorm in `gereedschap/steigers/planken.py`, recht in `gereedschap/steigers/recht.py` | `maak`, `Hout`, `zet_haaks`, `omtrek_recht` |
 | Steigers: het hout in Unreal | `Python/plas/steigers.py` | `hout`, `KLEUR` |

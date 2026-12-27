@@ -1,4 +1,4 @@
-"""Wat er bij de zeilschool staat en wat je vanaf het water ziet, naar de luchtfoto's van 2023 en 2026 (PDOK). Punten met foto() zijn daar opgemeten."""
+"""Wat er bij de zeilschool staat en wat je vanaf het water ziet, naar de luchtfoto's van 2023 en 2026 (PDOK), zonder de tenten: die wil Victor niet. Punten met foto() zijn daar opgemeten."""
 import numpy as np
 
 from schoolgrond import foto
@@ -8,54 +8,11 @@ from terreinspullen import boei
 
 HAGEN = [      # punten op de foto, hoogte in m
     ([(1290, 248), (1442, 472)], 1.7), ([(505, 872), (175, 1078), (28, 958)], 2.3), ([(600, 602), (322, 762), (60, 915)], 1.9), ([(505, 850), (585, 802), (632, 852)], 2.2)]
-TENTEN = [(1272, 292), (1303, 342), (1338, 393), (1367, 443)]
-RONDE_TENTEN = [((900, 750), 2.6), ((858, 802), 2.2)]
 PICKNICK = [((1212, 430), 40), ((1240, 420), 62), ((1272, 397), 38), ((790, 610), 20), ((1165, 372), -28), ((810, 636), 75)]
 BANKEN = [((1312, 560), 60), ((1062, 712), 60), ((880, 845), 60)]      # met de rug naar het gras, je kijkt over de haven
 VLETTEN = [(785, 908), (809, 895), (833, 880), (850, 866), (874, 850), (898, 836), (638, 1010), (660, 992), (684, 974), (708, 958)]      # ondersteboven op het gras
 HEK = [(600, 985), (678, 1108)]
 STEIGERS = [(1420, 555), (1012, 815), (755, 980)]      # waar ze aan wal komen
-
-
-def tent(t, x, z, half=2.0, graden=238.0):
-    """Witte partytent met een puntdak en dichte wanden aan drie kanten."""
-    h = np.radians(graden)
-    p = lambda l, q, y: t.s.plek(x + l * np.cos(h) - q * np.sin(h), z + l * np.sin(h) + q * np.cos(h), KADE + y)
-    r = lambda l, q, y=0.0: np.array([l * np.cos(h) - q * np.sin(h), y, l * np.sin(h) + q * np.cos(h)])
-    hoek = [(-half, -half), (half, -half), (half, half), (-half, half)]
-    for l, q in hoek:
-        t.buis("zink", [p(l, q, 0.0), p(l, q, 2.15)], 0.025, 8)
-    for i in range(4):
-        a, b = np.array(hoek[i]), np.array(hoek[(i + 1) % 4])
-        uit = (a + b) / 2 / half
-        # het dak hangt tussen de punt en de rand een beetje door
-        for v, w in ((0.0, 0.5), (0.5, 1.0)):
-            y = lambda f: 2.15 + 1.25 * (1 - f) ** 1.5
-            t.vlak("tent", [p(*(a * v), y(v)), p(*(b * v), y(v)), p(*(b * w), y(w)), p(*(a * w), y(w))][1 if v == 0 else 0:], r(*(uit * 0.5), 1.0))
-        t.vlak("tent", [p(*a, 2.15), p(*b, 2.15), p(*b, 1.90), p(*a, 1.90)], r(*uit))
-        if i:      # de kant naar het terras is open
-            n = 9
-            for k in range(n):      # doek met zachte plooien
-                u, w = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
-                d0, d1 = (0.03 * (-1) ** q * uit for q in (k, k + 1))
-                for kant in (1, -1):
-                    t.vlak("tent", [p(*(u + d0), 0.02), p(*(w + d1), 0.02), p(*w, 1.95), p(*u, 1.95)], r(*uit) * kant)
-
-
-def ronde_tent(t, x, z, straal):
-    """Zandkleurige bell-tent: lage wand, hoog puntdak, scheerlijnen."""
-    n = 16
-    q = np.arange(n + 1) / n * 2 * np.pi
-    punt = lambda f, i: t.s.plek(x + straal * f * np.cos(q[i]), z + straal * f * np.sin(q[i]), KADE + (0.0 if f > 1 else 0.65 + 2.05 * (1 - f) ** 1.15))
-    for i in range(n):
-        m = (q[i] + q[i + 1]) / 2
-        uit = np.array([np.cos(m), 0.0, np.sin(m)])
-        t.vlak("doek", [t.s.plek(x + straal * np.cos(w), z + straal * np.sin(w), KADE + y) for w, y in ((q[i], 0.0), (q[i + 1], 0.0), (q[i + 1], 0.65), (q[i], 0.65))], uit)
-        for f0, f1 in ((1.0, 0.66), (0.66, 0.33), (0.33, 0.0)):
-            hoek = [punt(f0, i), punt(f0, i + 1), punt(f1, i + 1), punt(f1, i)][:4 if f1 else 3]
-            t.vlak("doek", hoek, uit * 0.75 + [0, 0.66, 0])
-        if i % 2 == 0:
-            t.buis("touw", [punt(1.0, i), t.s.plek(x + (straal + 1.2) * np.cos(q[i]), z + (straal + 1.2) * np.sin(q[i]), KADE)], 0.006, 4)
 
 
 def vletten(t):
@@ -130,14 +87,6 @@ def boeien(t):
 
 
 def alles(t):
-    for q in TENTEN:
-        x, z = foto(*q)
-        t.s.zet(x, z)
-        tent(t, x, z)
-    for q, r in RONDE_TENTEN:
-        x, z = foto(*q)
-        t.s.zet(x, z)
-        ronde_tent(t, x, z, r)
     vletten(t)
     boten(t)
     hek(t)

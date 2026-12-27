@@ -1,4 +1,4 @@
-"""Maakt Bron/harderhaven/zeilschool.glb en zeilschool.json: hagen, tenten, tonnen, boten op de kant en banken bij de zeilschool in Harderhaven.
+"""Maakt Bron/harderhaven/zeilschool.glb en zeilschool.json: hagen, tonnen, boten op de kant en banken bij de zeilschool in Harderhaven.
 
     python3 unreal/gereedschap/zeilschool/maak_zeilschool.py      (nodig: numpy, scipy, shapely)
 Opnieuw draaien na gereedschap/export.gd voor Harderhaven (haven, lopen of groei). Haalt dan ook de oude blokhagen en tafels en de losse eenden bij de steiger
@@ -26,7 +26,7 @@ MAP = os.path.join(bouw.BRON, "harderhaven")
 OUD = ("wand_16", "hout_11", "mat_81", "mat_82", "mat_83", "mat_84")      # hagen, tafels, en eenden die allemaal op een punt staan
 bouw.STOF.update({
     "hekgroen": ((0.012, 0.035, 0.018), 0.2, 0.5), "band": ((0.014, 0.014, 0.015), 0.0, 0.85), "polyester": ((0.62, 0.62, 0.58), 0.0, 0.28),
-    "dekzeil": ((0.030, 0.042, 0.055), 0.0, 0.75), "vletzwart": ((0.022, 0.023, 0.025), 0.0, 0.5), "tent": ((0.72, 0.72, 0.70), 0.0, 0.8), "doek": ((0.52, 0.46, 0.35), 0.0, 0.9),
+    "dekzeil": ((0.030, 0.042, 0.055), 0.0, 0.75), "vletzwart": ((0.022, 0.023, 0.025), 0.0, 0.5),
     "tonrood": ((0.42, 0.018, 0.014), 0.0, 0.45), "tongroen": ((0.006, 0.13, 0.055), 0.0, 0.45), "tongeel": ((0.70, 0.36, 0.010), 0.0, 0.45), "aanslag": ((0.075, 0.070, 0.045), 0.0, 0.9)})
 
 
