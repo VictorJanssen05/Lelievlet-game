@@ -36,6 +36,7 @@ void AVletPawn::MaakSluis()
 		Deel->SetUsingAbsoluteLocation(true);
 		Deel->SetUsingAbsoluteRotation(true);
 		Deel->SetUsingAbsoluteScale(true);
+		Deel->UpdateComponentToWorld();      // anders blijft een model dat op nul hoort te staan (de kolk) hangen waar de boot begon
 		return Deel;
 	};
 	const std::vector<vletspel::SluisKant>& Kanten = Spel->sluisdeuren();

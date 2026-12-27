@@ -14,6 +14,7 @@ import soortkaart as K
 from gras import BOOM, BOS, GEMAAID, KANT, STRUIK, pak
 from soortkaart import BRON, NR
 from struiken import SOORTEN, kronen
+from waterkant import bij_sluis
 
 VER, VER_BOS, DUN = 45.0, 16.0, 20.0      # m van het water: gras, hoog gras onder struiken, en vanaf waar het dunner staat
 STRUIK_VER = 22.0                         # m van het water
@@ -63,6 +64,15 @@ def gras(g, bomen, vast):
     h[(s > DUN) & (np.random.default_rng(5).random(s.shape) < 0.5)] = 0
     h[bos & (s > 0.05) & (s < VER_BOS)] = BOS
     h[~los] = 0
+    return h
+
+
+def zonder_kade(g, h):
+    """Bij de Bergsluis ligt aan het water een kade: het gras daaronder hing er als een gordijn uit. Alleen voor de route, Harderhaven heeft andere coordinaten."""
+    x, z = rooster(g)
+    kade = np.nonzero((h > 0) & (g.water < 2.6))
+    weg = bij_sluis(np.column_stack([x[kade], z[kade]]))
+    h[kade[0][weg], kade[1][weg]] = 0
     return h
 
 
@@ -133,7 +143,7 @@ def main():
     g = K.route()
     bomen = np.array([(t[1], t[3]) for t in lees('scene.json')['route_bomen']])
     vast = bouwsels(('route_sluis',), 4.0)
-    b, n = strook(g, gras(g, bomen, vast))
+    b, n = strook(g, zonder_kade(g, gras(g, bomen, vast)))
     with open(os.path.join(BRON, 'grasstrook.bin'), 'wb') as f:
         f.write(b)
     r = struiken(g, bomen, vast, 11) + wilgen(g, vast, 21)

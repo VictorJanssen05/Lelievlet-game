@@ -120,7 +120,7 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 	}
 	meld(s.liggers().size() == 5 && hoog - laag > 0.0005 && hoog < 0.4, "vijf vletten deinen op de golven (m laagste, hoogste)", laag, hoog);
 	meld(langs > stil + 0.003 && langs < 0.24, "ze rollen als de RIB langs vaart (rad stil, langs)", stil, langs);
-	// waar geen water hoort: de RIB heeft een dichte romp, de rest ligt op volgorde van afstand
+	// waar geen water hoort: in alle boten, op volgorde van afstand
 	const auto bij = [&](double x, double z, int vorm, double& ver) {
 		const std::vector<float> r = s.rompen(x, z);
 		int n = 0;
@@ -138,6 +138,12 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 	int vletten = bij(lig.x, lig.z, Rompen::vorm("vlet"), ver_romp);
 	meld(vletten >= 5, "geen water in de vletten die er liggen (aantal, m tot de verste)", vletten, ver_romp);
 	meld(bij(lig.x, lig.z, Rompen::vorm("thor"), ver_romp) == 2, "en niet in de Thor en de sleper van Stella Maris");
+	const Houding& rubber = s.motorboten()[0].boot;
+	meld(bij(rubber.plek.x, rubber.plek.z, Rompen::vorm("rib"), ver_romp) >= 1 && s.motorboten()[0].romp.breedte > 0.5, "ook niet in de RIB waarmee je vaart");
+	int zonder = 0, samen_ = 0;
+	for (const MotorBeeld& m : s.motorboten()) zonder += m.zichtbaar && (Rompen::vorm(m.sleutel) < 0 || m.romp.breedte <= 0.0);
+	for (int v = 0; v < Rompen::ATLAS_RIJEN; v++) samen_ += bij(lig.x, lig.z, v, ver_romp);
+	meld(zonder == 0 && samen_ >= 10, "elke boot in de haven staat in de tabel, ook na de achtste (boten zonder romp, in de tabel)", zonder, samen_);
 	meld(bij(lig.x + 5000.0, lig.z, 0, ver_romp) == 0 && ver_romp == 0.0, "ver weg staat er niets in de tabel");
 	s.zet_windkracht(4.0);
 	return mis;

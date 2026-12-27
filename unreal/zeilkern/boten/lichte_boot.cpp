@@ -8,6 +8,7 @@ namespace boten {
 
 static constexpr double ROMP_KG = 950.0, G = 9.81, WATER = 1000.0, MENS = 75.0, MENS_Z = -0.40, MENS_X[] = {-1.90, -0.60, 0.40};
 static constexpr double ROER_X = -2.65, ROER_Z = 0.33, TRAAG_GIEK = 18.0, TRAAG_FOK = 3.5, KANT = 2.2;
+static constexpr double AFDUWEN = 350.0, HAAK = 6.0, VOORIN = 1.2;      // N met twee man, m tot de wal waar het nog kan, en m voor het midden
 // helling in graden -> hoe ver het drijfpunt opschuift, m
 static const double OPRICHT[][2] = {{0, 0.0}, {5, 0.075}, {10, 0.155}, {20, 0.295}, {30, 0.365}, {38, 0.340}, {45, 0.250}, {55, 0.090}, {65, -0.080}};
 
@@ -49,6 +50,7 @@ LichteBoot::Druk LichteBoot::krachten(const Stand& s, double roer, double zwaard
 	Druk uit;
 	uit.fx = romp_weerstand(st.u, st.phi) + wal.x;
 	uit.fy = wal.y;
+	uit.n = afduw_n;
 	// rechtop komen: vorm van de romp, de bemanning en demping
 	uit.k = -ROMP_KG * G * (signf(st.phi) * uit_tabel(OPRICHT, rad_to_deg(absf(st.phi)))) - 220.0 * st.p - 180.0 * st.p * absf(st.p);
 	for (const double mx : MENS_X) uit.k += rechtop(Vector3(mx, bemanning, MENS_Z), st.phi).y * (MENS * G);
@@ -133,6 +135,7 @@ void LichteBoot::stap(const Bediening& in, EnvState& env, const LakeData* plas, 
 	const Vector2 richting = env.wind_vec_at(gx, gz, t);
 	const Wind wind{-richting.y * ws, richting.x * ws};
 	Vector2 wal;      // de oever duwt terug
+	afduw_n = 0.0;
 	aan_land = false;
 	if (plas != nullptr) {
 		const double sdf = plas->land_sdf(gx, gz);
@@ -142,6 +145,11 @@ void LichteBoot::stap(const Bediening& in, EnvState& env, const LakeData* plas, 
 			const double duw = 2600.0 * (sdf + KANT);
 			const Vector2 f = naar_boot(op.y * duw + 900.0 * nu.y, -op.x * duw - 900.0 * nu.x, psi);
 			wal = Vector2(clampf(f.x, -8000.0, 8000.0), clampf(f.y, -8000.0, 8000.0));
+		}
+		if (in.afduwen && sdf > -HAAK) {
+			const Vector2 op = plas->land_grad(gx, gz), f = naar_boot(op.y * AFDUWEN, -op.x * AFDUWEN, psi);
+			wal += f;
+			afduw_n = f.y * VOORIN;
 		}
 	}
 	if (!in.bak) bak_kant = 0;

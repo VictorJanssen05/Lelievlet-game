@@ -26,7 +26,7 @@ namespace
 		{ TEXT("altijd_beweging"), TEXT("r.Velocity.ForceOutput"), 1.0f },
 		{ TEXT("nog_eens_gewoon"), nullptr, 0.0f },      // verschilt de beeldsnelheid hier van de eerste, dan zegt een klein verschil niets
 	};
-	constexpr double PER_SCHADUW = 6.0, WENNEN = 2.0;      // s
+	constexpr double PER_SCHADUW = 9.0, WENNEN = 4.0;      // s
 }
 
 void AVletPawn::BootFotos(float DeltaSeconds)
@@ -40,6 +40,8 @@ void AVletPawn::BootFotos(float DeltaSeconds)
 	if (T < BEGIN) return;
 	WalIn.automaat = true;
 	WalIn.koers_doel = Spel->meters().wind_uit + 75.0;
+	static const bool bSchaduw = FParse::Param(FCommandLine::Get(), TEXT("schaduwproef"));
+	if (bSchaduw) { SchaduwProef(T, Toen); return; }
 	struct FBlik { double Tot, Graden, Hoogte, Afstand; const TCHAR* Naam; };      // graden: van welke kant de camera kijkt, 180 is van achteren
 	const FBlik Blikken[] = {
 		{ 28.0, 90.0, 0.10, 7.5, TEXT("boot_1_zeilen_bakboord") }, { 31.0, 270.0, 0.10, 7.5, TEXT("boot_2_zeilen_stuurboord") },
@@ -49,8 +51,6 @@ void AVletPawn::BootFotos(float DeltaSeconds)
 	};
 	WalIn.fok_over = Nu(34.5) || Nu(43.5);
 	WalIn.rif_stap = Nu(51.5) ? 2 : 0;
-	static const bool bSchaduw = FParse::Param(FCommandLine::Get(), TEXT("schaduwproef"));
-	if (bSchaduw) { SchaduwProef(T, Toen); return; }
 	const vletspel::Houding B = Spel->vaartuig();
 	Stand = ECamera::Vrij;
 	KijkRust = 0.0;
@@ -112,6 +112,7 @@ void AVletPawn::SchaduwProef(double Tijd, double Toen)
 		else if (Schaduwen[Nr].Knop) UE_LOG(LogVlet, Warning, TEXT("Schaduwproef: %s bestaat niet"), Schaduwen[Nr].Knop);
 		Som = 0.0;
 		Beelden = 0;
+		BeginPlek();      // elke instelling vanaf dezelfde plek, anders vergelijk je de achtergrond
 	}
 	const vletspel::Houding B = Spel->vaartuig();
 	const double Halverwege = 0.5 * (WENNEN + PER_SCHADUW);

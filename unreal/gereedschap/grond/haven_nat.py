@@ -12,7 +12,7 @@ from sluis import lees, schrijf
 BODEM = -1.6      # m
 # hoekpunten (x, z)
 VAKKEN = (((-553.63, -99.41), (-549.98, -97.76), (-581.93, -27.37), (-585.57, -29.02)),      # langs de kade
-          ((-586.89, -57.07), (-574.33, -51.37), (-575.81, -48.09), (-588.38, -53.79)))      # het haventje
+          ((-586.06, -58.89), (-573.50, -53.19), (-576.64, -46.27), (-589.21, -51.97)))      # het haventje
 NAT = shapely.union_all([shapely.Polygon(v) for v in VAKKEN])
 
 

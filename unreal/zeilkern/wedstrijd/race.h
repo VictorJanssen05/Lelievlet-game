@@ -16,11 +16,9 @@ struct Tegenstander {
 	std::unique_ptr<BaanLoop> loop;
 	int poort = -1;                            // waar hij heen onderweg is; -1 = wacht op de start
 	double tijd = -1.0;                        // s met straf, of -1
+	int keren = 0;                             // zo vaak miste hij deze boei al
 	double opzij = 0.0, achter = 20.0;         // m: waar hij door een poort gaat, en zijn aanloop
 };
-
-/// De koers waarmee boot i voor de anderen uitwijkt (rad kompas), of NAN als het niet hoeft.
-double uitwijken(const std::vector<Vaartuig>& alle, size_t i, const Vector2& wind);
 
 /// Plek n achter de startlijn van een wedstrijdbaan.
 Vector2 startplek(const Baan& baan, int n);

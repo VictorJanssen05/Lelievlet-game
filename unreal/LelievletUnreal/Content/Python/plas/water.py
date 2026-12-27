@@ -123,10 +123,11 @@ return float4(%s, schuim);""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unre
 
 def romp_code():
     """Binnen een romp geen water: RompAtlas heeft per soort boot de halve breedte van de huid, per plek in de lengte en hoogte. Rompen zegt
-    welke boten er liggen en hoe (zeilkern/spel/rompen.h)."""
+    welke boten er liggen en hoe (zeilkern/spel/rompen.h). Ligt een boot vrij recht, dan telt ook een strook boven het boord mee (groen in het plaatje)."""
     with open(os.path.join(PROJECT, "..", "zeilkern", "spel", "rompen.h"), encoding="utf-8") as f:
         kop = f.read()
     maat = {n: int(re.search(r"\b%s = (\d+)" % n, kop).group(1)) for n in ("MAX", "ATLAS_B", "ATLAS_H", "ATLAS_RIJEN")}
+    maat["BOVEN"] = float(re.search(r"\bBOVEN_BOORD = ([\d.]+)", kop).group(1))
     return """for (int i = 0; i < %(MAX)d; i++) {
   float4 a = Rompen.Load(int3(i, 0, 0));
   if (a.w < 0.5) break;
@@ -134,9 +135,12 @@ def romp_code():
   if (dot(v.xz, v.xz) > 200.0) continue;
   float4 ax = Rompen.Load(int3(i, 1, 0)), ay = Rompen.Load(int3(i, 2, 0)), k = Rompen.Load(int3(i, 4, 0));
   float2 uv = (float2(dot(v, ax.xyz), dot(v, ay.xyz)) - k.xy) * k.zw;
+  bool recht = ay.y > 0.85;
+  if (recht) uv.y = min(uv.y, max(1.0, uv.y - %(BOVEN).2f * k.w));
   if (any(uv < 0.0) || any(uv > 1.0)) continue;
   float2 vak = float2(uv.x * %(ATLAS_B)d.0 - uv.x + 0.5, ax.w * %(ATLAS_H)d.0 + uv.y * %(ATLAS_H)d.0 - uv.y + 0.5) / float2(%(ATLAS_B)d.0, %(ATLAS_H)d.0 * %(ATLAS_RIJEN)d.0);
-  if (abs(dot(v, Rompen.Load(int3(i, 3, 0)).xyz)) < RompAtlas.SampleLevel(RompAtlasSampler, vak, 0).r * ay.w - 0.015) return 0.0;
+  float2 b = RompAtlas.SampleLevel(RompAtlasSampler, vak, 0).rg;
+  if (abs(dot(v, Rompen.Load(int3(i, 3, 0)).xyz)) < (recht ? b.g : b.r) * ay.w - 0.015) return 0.0;
 }
 """ % maat
 

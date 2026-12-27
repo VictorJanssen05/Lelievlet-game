@@ -46,6 +46,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `plas/haven.py`
 - `plas/groei.py`
 - `plas/waterkant.py`
+- `plas/beschoeiing.py`
 - `plas/kaartgrond.py`
 - `plas/gevel.py`
 - `plas/sier.py`
@@ -192,6 +193,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `bouw_svg.cpp`: de schermen van zelf een parkoers maken bekijken zonder Unreal
 - `plaskaart.py`: de kaart van de plas onder een eigen parkoers, naar `Bron/menu/plaskaart.png`
 - `meet_ontwerp.gd`: hetzelfde parkoers in de editor van Godot, voor `test_bouwen.cpp`
+- `rompmeten.py`: meet de romp van de RIB en de Avontuur uit hun model, na `meet_motorboten.gd` draaien
 - `rompatlas.py`: de breedte van elke romp in een plaatje, na `export.gd` of `meet_motorboten.gd` draaien
 - `paspoort_svg.cpp`: het paspoort van je vlet bekijken zonder Unreal
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
@@ -215,6 +217,9 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `haven_nat.py`: legt in `ondergrond.glb` de grond voor de kade van Maasgroep 18 en in het haventje met de helling onder water; na `maak_ondergrond.py`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
+- `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevels.py`, voor `achterland.py`
+- `beschoeiing.py`: `Bron/beschoeiing.json` en `beschoeiing_<nr>.glb`, losse planken, palen en dekplank; opnieuw na een export van `stad_*.glb`
+- `straat_route.py`: `Bron/straat_route.json`, straatspullen langs de vaarroute tot en met de Coolhaven
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`; `terras.py`: parasols en picknicktafels in `Bron/terras.json` in plaats van planken in `sier.bin` (na `export.gd`)
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet
@@ -238,7 +243,8 @@ Alles van de twee sluizen, naar foto's van Victor. Draai `maak_sluis.py` en daar
 - `maat.py`: plek, maten en waterstanden; `bouw.py`: balken, buizen en platen, en de effen kleuren (`STOF`)
 - `deuren.py`: `Bron/sluis_deur_<nr>.glb` en `Bron/sluis_schuif_<nr>.glb`; `kolk.py`: `Bron/sluis_kolk_<nr>.glb`; deze zet de C++-code neer
 - `kade.py`, `huis.py`, `huisjes.py`: `Bron/route_kade_<nr>.glb`; `brug.py`: `Bron/route_sluis.glb`, de Langepadbrug en de beschoeiing langs de vaargeul
-- `lopen.py`: zet de huisjes, hekken en palen op de kade als muur in `Bron/loopkaart.bin`; draaien na `maak_sluis.py` en na een nieuwe loopkaart (`delen=lopen`, `steigers/`)
+- `voorhaven.py`: het water voor en achter de Bergsluis, in `Bron/route_kade_1.glb`; zet ook de steigers en de geleiding in `obstakels` van `Bron/scene.json`, dus na een nieuwe export van de haven `maak_sluis.py` draaien
+- `lopen.py`: lopen bij de sluizen in `Bron/loopkaart.bin`: huisjes, hekken en palen als muur, en vakjes voor heel de omgeving van de Bergsluis, die buiten het raster ligt; draaien na `maak_sluis.py`, na nieuwe grond en na een nieuwe loopkaart (`delen=lopen`, `steigers/`); `sluisraster.py`: hoe hoog modellen liggen, van bovenaf
 - `Python/plas/sluis.py`: steen, hout en dakpannen in Unreal
 
 ## De steigers: `gereedschap/steigers/`
