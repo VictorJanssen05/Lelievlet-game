@@ -1,30 +1,6 @@
 // Het binnenwerk van VletSpel, gedeeld door de vlet_*.cpp hiernaast. Unreal ziet dit bestand niet.
 #pragma once
-#include <cmath>
-
-#include "../boten/motorboten.h"
-#include "../boten/wachtschip.h"
-#include "../boten/sleep.h"
-#include "../boten/vloot.h"
-#include "../boten/zeilen.h"
-#include "../bron/boat_physics.h"
-#include "../wal/avontuurdek.h"
-#include "../wal/scheepsdek.h"
-#include "../wal/stappen.h"
-#include "baan_scherm.h"
-#include "deining.h"
-#include "film.h"
-#include "instel_scherm.h"
-#include "les_scherm.h"
-#include "minikaart.h"
-#include "plas.h"
-#include "rib_gevoel.h"
-#include "ponton_scherm.h"
-#include "schootloop.h"
-#include "spetters.h"
-#include "stand3.h"
-#include "vlet_spel.h"
-#include "zeil_tips.h"
+#include "vlet_delen.h"
 
 namespace vletspel {
 
