@@ -3,12 +3,14 @@
 #include <cmath>
 #include <cstdio>
 
-#include "pad.h"
+#include "lees_los.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
 
-int test_uitleg(VletSpel& s) {
+int test_uitleg(const std::string& spel) {
+	VletSpel s;      // een eigen boot, op de startplek
+	if (!s.laad([&](const char* n) { return lees_los(spel, n); }).empty()) return 1;
 	int mis = 0;
 	const auto kijk = [&](bool goed, const std::string& wat) {
 		if (!goed) mis++;
@@ -23,11 +25,6 @@ int test_uitleg(VletSpel& s) {
 		in.toon = toon;
 		s.verder(1.0 / 60.0, in);
 	};
-	{
-		Invoer in;      // terug naar het begin, onder vol zeil
-		in.opnieuw = true;
-		s.verder(1.0 / 60.0, in);
-	}
 	vaar(600);
 	kijk(s.uitleg().merken.empty() && s.uitleg().meting.regels.empty() && s.zeil(0).kleuren.empty(), "eerst staat alles uit");
 	kijk(s.uitleg().wol[0].size() == 4 && s.uitleg().wol[1].size() == 4 && s.uitleg().wol[0][0].size() == 5, "wolletjes: twee per zeil, aan elke kant");
@@ -82,6 +79,5 @@ int test_uitleg(VletSpel& s) {
 		rij += std::to_string(s.meters().scouts) + std::to_string(tel()) + " ";
 	}
 	kijk(rij == "44 22 33 ", "vier, twee en drie aan boord, en zoveel zie je er: " + rij);
-	druk(s.meters().toon);
 	return mis;
 }
