@@ -35,7 +35,7 @@ from plas.motorverf import motorverf
 from plas.straat import straat
 from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
-from plas.waterkant import waterkant
+from plas.waterkant import oever_ver, waterkant
 from plas.zeildoek import MAAT, zeildoek
 
 VERSIE = 50      # hoger maken als de scène opnieuw gebouwd moet worden
@@ -89,7 +89,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver", "harderhaven/zeilschool"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier", "straat"] + ([] if gebied else ["wieken"] + ["plant_" + n for n in soorten()] + ["waterkant", "beschoeiing", "terreingras", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier", "straat"] + ([gebied + "/waterkant", gebied + "/beschoeiing"] if gebied else ["wieken"] + ["plant_" + n for n in soorten()] + ["waterkant", "beschoeiing", "terreingras", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
 def achterhuizen():
@@ -138,6 +138,11 @@ def stap(n, s, assen):
         zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     elif n == "bomen":
         bomen(s, assen)
+    elif s["gebied"] and naam == "waterkant":
+        oever_ver(s["gebied"], assen, "Oever ver ")
+        waterkant(assen, s["gebied"], "Oever ")
+    elif s["gebied"] and naam == "beschoeiing":
+        beschoeiing(assen, s["gebied"])
     elif n in OP_DE_PLAS:
         OP_DE_PLAS[n](assen)
     elif n.startswith("plant_"):

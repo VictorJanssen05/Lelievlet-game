@@ -64,12 +64,6 @@ def bomen(s, assen):
     # de plas: struiken langs de waterkant en het bos verder weg (gereedschap/grond/struiken.py en bos.py); Harderhaven: groen_buiten.py en harderhaven_ver.py
     erbij = _rijen("harderhaven/struiken") + _rijen("harderhaven/bos") if s["gebied"] else _rijen("struiken") + _rijen("bos")
     _soorten(s["bomen"] + s.get("route_bomen", []) + erbij, "Bomen ", s, assen)
-    if s["gebied"]:      # op de plas zijn dit eigen onderdelen; hier pas laden, want waterkant.py gebruikt dit bestand ook
-        from .beschoeiing import beschoeiing
-        from .waterkant import oever_ver, waterkant
-        probeer("oever in de verte", oever_ver, s["gebied"], assen, "Bomen oever ")
-        probeer("beschoeiing", beschoeiing, assen, s["gebied"], "Bomen beschoeiing ")
-        probeer("ruige oever", waterkant, assen, s["gebied"], "Bomen waterkant ")
 
 
 def struiken_route(s, assen):

@@ -1,6 +1,6 @@
 """De houten beschoeiing rond de plas en langs de vaarroute: losse planken, palen en een dekplank. Waar en welk model: gereedschap/grond/beschoeiing.py.
 
-Het onderdeel "beschoeiing", los van het gras dat eroverheen hangt (waterkant.py); in Harderhaven bij "bomen".
+Het onderdeel "beschoeiing", los van het gras dat eroverheen hangt (waterkant.py); in Harderhaven met "harderhaven/" ervoor.
 """
 import json
 import os
