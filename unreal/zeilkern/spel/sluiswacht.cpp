@@ -12,6 +12,7 @@ namespace {
 constexpr double ZICHT = 90.0, ROEP = 14.0;               // m tot de sluis waarop je hem ziet, en tot hemzelf waarop hij iets zegt
 constexpr double LOOP = 1.5, DRAF = 3.0, DRAAI = 5.0;     // m/s, rad/s
 constexpr double NAAST = 0.45, BIJ_DEUR = 1.6;            // m van de rand van de kade, en van de deur
+constexpr double OPZIJ = 3.6;                             // m van de deur als hij klaar is: dichterbij hangt wat hij zegt voor het sein
 constexpr double NABLIJF = 12.0;                          // s dat hij nog bij de open deuren blijft staan
 constexpr double POST[2] = {11.0, 40.0};                  // m van deur a: hier staat hij als er niets te doen is
 constexpr int HUID[2] = {1, 2}, HAAR[2] = {3, 0}, JAS[2] = {6, 6};
@@ -28,7 +29,7 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		}
 		const double bezig = s.bezig(nr, t);
 		const bool werk = s.bezig(nr, t - NABLIJF) > 0.0;
-		const double doel = !werk ? POST[nr] : s.stand[nr].kant == 0 ? BIJ_DEUR : sl.lang - BIJ_DEUR;
+		const double af_deur = bezig > 0.0 ? BIJ_DEUR : OPZIJ, doel = !werk ? POST[nr] : s.stand[nr].kant == 0 ? af_deur : sl.lang - af_deur;
 		if (w.langs < 0.0) w.langs = doel;
 		if (!w.lijf) w.lijf = std::make_unique<Lijf>(model);
 		w.lijf->word(400u + static_cast<uint32_t>(nr));
@@ -48,6 +49,7 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		l.lijf = w.lijf.get();
 		if (p.distance_to(ik) < ROEP) l.naam = bezig > 0.0 ? "Hou je lijnen in de gaten" : werk ? "Goede vaart!" : "Hoi! Wil je schutten?";
 		l.vloot = vloot;
+		l.zegt = true;
 		l.kleren.huid = HUID[nr];
 		l.kleren.haar = HAAR[nr];
 		l.kleren.jas = l.kleren.broek = JAS[nr];

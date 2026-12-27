@@ -6,6 +6,7 @@ import glob, io, json, os, struct, sys, zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+from scipy.spatial import cKDTree
 
 import oeverlijn
 
@@ -77,6 +78,17 @@ def droge_kant(g):
     g.hoogte = np.where(laag, np.where(af <= 4, g.hoogte[tuple(bij)] - 0.05, p + 0.2), g.hoogte).astype(np.float32)
 
 
+def flauwe_oever(g):
+    """Achter een houten beschoeiing loopt het land vanaf de dekplank omhoog; het lag er soms hoger, met een zwarte kier eronder."""
+    s = g.muren[0]
+    s = s[s[:, 4] == 0]
+    m = (s[:, :2] + s[:, 2:4]) / 2
+    af, _ = cKDTree(m).query(np.column_stack([q.ravel() for q in np.meshgrid(np.arange(g.hoogte.shape[1]) * 2.0 + g.x0, np.arange(g.hoogte.shape[0]) * 2.0 + g.z0)]), distance_upper_bound=6.0)
+    w, bij = g.waterlijn(), np.isfinite(af).reshape(g.hoogte.shape)
+    p = np.broadcast_to(peil(np.arange(g.hoogte.shape[1]) * 2.0 + g.x0), g.hoogte.shape)
+    g.hoogte = np.where(bij & (w > 0) & (w < 6), np.minimum(g.hoogte, p + 0.24 + 0.4 * np.maximum(w - 0.4, 0)), g.hoogte).astype(np.float32)
+
+
 def route():
     g = Gebied()
     delen = {}
@@ -111,6 +123,7 @@ def route():
     g.fijn = fijn.astype(np.float32)
     g.muren = oeverlijn.verfijn(g)      # stukken muur en beschoeiing, en aan welke kant het land ligt
     droge_kant(g)
+    flauwe_oever(g)
     return g
 
 

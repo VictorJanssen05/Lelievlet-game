@@ -55,9 +55,10 @@ public:
 	bool in_kolk(const Vector2& p) const { return gebied(p.x, p.y) >= KOLK; }
 	double deur_open(int nr, int kant, double t) const;      // 0..1
 	double bezig(int nr, double t) const;                    // s tot de deuren open zijn
+	double ver(const Vector2& p) const;                      // m tot de dichtstbijzijnde sluis
 	int knop_bij(const Vector2& p) const;                    // sluis waar je hier de knop van kunt bedienen, of -1
-	/// Op de knop drukken. Leeg als het schutten begint, anders waarom niet.
-	std::string schut(const Vector2& p, double t, const std::vector<Vector2>& boten);
+	/// Op de knop drukken. Leeg als het schutten begint, anders waarom niet. boten: hun midden; romp: punten langs de rand van een lang schip.
+	std::string schut(const Vector2& p, double t, const std::vector<Vector2>& boten, const std::vector<Vector2>& romp = {});
 	/// Van het hoge naar het lage water: die kant spuit het altijd op.
 	Vector2 omlaag(int nr) const { return lijst[static_cast<size_t>(nr)].r * (nr == 0 ? 1.0 : -1.0); }
 	struct Blad { Vector2 scharnier, eind; };

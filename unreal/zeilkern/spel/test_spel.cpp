@@ -93,11 +93,13 @@ int test_tips(VletSpel& s);
 int test_minikaart(VletSpel& s);
 int test_vrij(VletSpel& s);
 int test_sluisgast(const std::string& spel);
+int test_avontuursluis(const std::string& spel);
 int test_uitwijken();
 int test_ribgevoel(VletSpel& s);
 int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
+int test_klanken(const std::string& spel);
 int test_onderweg(const std::string& spel);
 int test_sluis(const std::string& spel);
 int test_pontons(const std::string& spel, const std::string& alleen);
@@ -116,6 +118,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "vlaggen") return test_vlaggen(spel, std::string(argv[2]) + "/vlaggen.json");
 	if (argc > 3 && std::string(argv[3]) == "doek") return test_doek(spel);
 	if (argc > 3 && std::string(argv[3]) == "uitleg") return test_uitleg(spel);
+	if (argc > 3 && std::string(argv[3]) == "klank") return test_klanken(spel);
 	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
 	if (!fout.empty()) { std::printf("niet gelezen: %s\n", fout.c_str()); return 2; }
 	if (argc > 3 && std::string(argv[3]) == "motor") return test_motorvaart(s);
@@ -126,6 +129,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);
+	if (argc > 3 && std::string(argv[3]) == "avontuursluis") return test_avontuursluis(spel);
 	if (argc > 3 && std::string(argv[3]) == "sluisgast") return test_sluisgast(spel);
 	if (argc > 3 && std::string(argv[3]) == "tips") return test_tips(s) + test_ribgevoel(s) + test_minikaart(s);
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s) + test_bedienen(s);
@@ -235,7 +239,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_uitwijken() + test_vrij(s) + test_harderhaven(spel) + test_onderweg(spel) + test_sluis(spel) + test_sluisgast(spel);
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_uitwijken() + test_vrij(s) + test_harderhaven(spel) + test_klanken(spel) + test_onderweg(spel) + test_sluis(spel) + test_sluisgast(spel) + test_avontuursluis(spel);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);

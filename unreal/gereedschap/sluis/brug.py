@@ -10,10 +10,9 @@ from shapely.geometry import Point, Polygon
 
 from kade import BAKSTEEN, PAAL
 from kolk import DEK, Kolk
-from maat import BOEZEM, BRON, KAS
+from maat import BOEZEM, BRON, GODOT_LANG, KAS, TOT
 
 ONDER, BOVEN = 2.5, 2.95      # m; vaarroute.gd (LANGEPADBRUG) en route.json (bruggen)
-TOT = 15.5                    # m voorbij de deur aan de plas
 BREED = 9.6                   # m aan elke kant van het midden van de kolk
 STROKEN = (("stoep", 33.25), ("fietspad", 35.15), ("asfalt", 40.25), ("fietspad", 41.95), ("stoep", 99.0))      # tot waar, langs de kolk
 SCHEEF = -0.035               # de weg kruist de kolk niet helemaal haaks
@@ -37,12 +36,12 @@ def brug(k):
         k.blok(DEK, (l, l + 0.25), (-s.half - 0.5, s.half + 0.5), (ONDER - 0.04, BOVEN + 0.08), af=0.02, water=2)
     van = [l0 + 0.4, l0 + 0.4]
     for stof, tot in STROKEN:
-        eind = [min(tot + SCHEEF * d, l1 - 0.6) for d in (-BREED, BREED)]
+        eind = [min(tot + s.lang - GODOT_LANG + SCHEEF * d, l1 - 0.6) for d in (-BREED, BREED)]
         hoek = [s.plek(l, d, BOVEN + (0.05 if stof == "stoep" else 0.0)) for l, d in ((van[0], -BREED), (eind[0], -BREED), (eind[1], BREED), (van[1], BREED))]
         k.vlak(stof, hoek, (0, 1, 0), [(0, van[0]), (0, eind[0]), (2 * BREED, eind[1]), (2 * BREED, van[1])] if stof != "asfalt" else None)
         van = eind
     for d in np.arange(-BREED + 0.6, BREED - 1, 3.0):      # onderbroken streep midden op de rijbaan
-        k.blok("wit", (37.75, 37.85), (d, d + 1.2), (BOVEN, BOVEN + 0.004))
+        k.blok("wit", (s.lang + 9.11, s.lang + 9.21), (d, d + 1.2), (BOVEN, BOVEN + 0.004))
     leuning(k, l1 - 0.28, -9.5, 9.5)
     leuning(k, l0 + 0.2, -5.4, 5.4)
     # borden naast de doorvaart, aan de kant van de plas

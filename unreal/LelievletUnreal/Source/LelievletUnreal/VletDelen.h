@@ -24,6 +24,7 @@ class URectLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
 class USkeletalMesh;
+class USoundAttenuation;
 class USoundWave;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -129,6 +130,18 @@ struct FVletMens
 };
 
 /// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).
+/// Wat je om je heen hoort (VletKlanken.cpp). Elke lus speelt twee keer: overal om je heen, en van de kant waar hij vandaan komt.
+USTRUCT()
+struct FVletKlanken
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rond;            // volgorde van vletspel::Lus
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Kant;
+	UPROPERTY() TMap<FString, TObjectPtr<USoundWave>> Opnames;
+	UPROPERTY() TObjectPtr<USoundAttenuation> Richting;              // alleen links of rechts; hoe hard rekent het spel uit
+	double Verslag = 0.0;                                            // s tot de volgende regel in het log (-geluid)
+};
+
 /// Losse geluiden: een klap tegen de steiger en voetstappen (VletGeluid.cpp).
 USTRUCT()
 struct FVletKlappen

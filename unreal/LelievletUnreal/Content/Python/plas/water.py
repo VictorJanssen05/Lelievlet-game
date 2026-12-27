@@ -96,11 +96,13 @@ for (int j = 0; j < 24; j++) {
   fijn += cos(q.z * dot(q.xy, krom) + q.w) * deel[j & 3] * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
 }
 // een vlaag maakt het water ruw, in de luwte is het glad; dezelfde vlagen als waar de boot in vaart. In het spoor van de romp is het ook glad
-float vlaag = smoothstep(1.02, 1.36, veld.z);
+// en even snel; de rand is rafelig en ligt in slierten met de wind mee
+wind = normalize(wind + 0.0001);
+float2 langs = float2(dot(vp, wind), dot(vp, float2(-wind.y, wind.x)));
+float vlaag = smoothstep(0.90, 1.24, veld.z + 0.22 * (0.6 * ruis.v(langs * float2(0.035, 0.11)) + 0.4 * ruis.v(langs * float2(0.12, 0.33) + 5.0) - 0.5));
 vlek *= smoothstep(0.3, 0.9, veld.z) * (1.0 + 0.9 * vlaag);
 n = normalize(n - float3(bult.x, 0.0, bult.y) - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * max(e.w, sw.g)));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
-wind = normalize(wind + 0.0001);
 float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
 float rafel = 0.45 * ruis.v(float2(dot(wp, wind) * 7.0, dot(wp, float2(-wind.y, wind.x)) * 2.2)) + 0.30 * ruis.v(wp * 4.2) + 0.25 * ruis.v(wp * 19.0);
 float omslag = 1.0 - lam * hstp.x * rest.z * Tp.z - (xx * zz - xz * xz);
@@ -109,8 +111,9 @@ float boeg = smoothstep(0.40, 0.62, length(e.yz) + 0.30 * (0.6 * ruis.v(wp * 5.0
 schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
 """ + SCHUIM + """// een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
 float3 oog = normalize(%s - p);
-// van opzij zie je van ruw water vooral de kant die naar je toe helt: die spiegelt hoger in de lucht, en daarom is een vlaag donker
-n = normalize(n + float3(oog.x, 0.0, oog.z) * 0.07 * vlaag * Plek.z);
+// van opzij zie je van ruw water vooral de kant die naar je toe helt: die spiegelt hoger in de lucht, en daarom is een vlaag donker. Ver weg
+// zijn de rimpels zelf te klein om te tekenen, dus daar telt dit voor al het water waar wind staat; anders blijft het tot de horizon wit
+n = normalize(n + float3(oog.x, 0.0, oog.z) * Plek.z * (0.22 * vlaag * (0.75 + 0.25 * vlek) + 0.035 * smoothstep(0.4, 0.9, veld.z) * smoothstep(20.0, 160.0, ver)));
 float3 kaats = reflect(-oog, n);
 // Dichtbij ligt die grens boven de bomen, anders liggen er losse groene vlekjes op de golven; ver weg spiegelen ze wel.
 kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));

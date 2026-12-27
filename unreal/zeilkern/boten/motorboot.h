@@ -61,6 +61,8 @@ public:
 	virtual double gas() const = 0;                 // -1..1, de hendel
 	virtual double toeren() const = 0;
 	virtual int64_t botsingen() const = 0;
+	/// Hoe hard de botsing van deze stap was, m/s; vaart is hoe hard hij toen voer.
+	virtual double klap(double vaart) const { return vaart; }
 	virtual bool planeert() const { return false; }
 	virtual bool slaat_om() const { return false; }
 	virtual double vliegt_s() const { return 0.0; }

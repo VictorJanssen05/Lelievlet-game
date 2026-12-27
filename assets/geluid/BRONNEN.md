@@ -28,3 +28,38 @@ Wij hebben ze geknipt, tot een lus gemaakt en even hard gezet met `tools/geluid/
 | `klus_bel_1` | [Small Bell #2](https://freesound.org/people/steffcaffrey/sounds/452379/) | steffcaffrey |
 | `sluis_water` | [Sluice of the "Canal du Midi" ORTF](https://freesound.org/people/LPA134/sounds/547231/) | LPA134 |
 | `sluis_deur`, `sluis_klap_1` | [Canal lock doors opening and closing](https://freesound.org/people/schots/sounds/693568/) | schots |
+
+Sinds 2026-12-27 voor de Unreal-versie, dezelfde bron en licentie, nagekeken op die dag:
+
+| Bestand (.ogg) | Opname | Maker |
+|---|---|---|
+| `riet` | [Roseaux.wav](https://freesound.org/people/nicotep/sounds/559483/) | nicotep |
+| `blad` | [Soft Wind in the Trees - Leaves rustle](https://freesound.org/people/Borgory/sounds/751473/) | Borgory |
+| `oever`, `golfklap_1` tot 4 | [water medium gentle lake waves splash on shore close](https://freesound.org/people/kyles/sounds/451630/) | kyles |
+| `stad` | [AMBTraf Far away highway traffic (...) heard from a peninsula, Ringö, Sweden](https://freesound.org/people/vhio/sounds/833843/) | vhio |
+| `krekels` | [Night Crickets 02](https://freesound.org/people/Vrymaa/sounds/805466/) | Vrymaa |
+| `vallen` | [Halyard](https://freesound.org/people/Tomkin90/sounds/585388/) | Tomkin90 |
+| `kabbel` | [boat knocks fiberglass water laps on hull](https://freesound.org/people/kyles/sounds/637206/) | kyles |
+| `vaart` | [River boat with outboard engine (bow breaking through water)](https://freesound.org/people/nomadas/sounds/690162/) | nomadas |
+| `zeil_ritsel` | [Sailboat sail flapping with insect summer ambience](https://freesound.org/people/maryhelena.clark/sounds/554439/) | maryhelena.clark |
+| `zeil_klapper` | [Cloth Flapping On A Clothesline Thickly](https://freesound.org/people/leonelmail/sounds/330638/) | leonelmail |
+| `schoot` | [Large rope pulley operated](https://freesound.org/people/mikewest/sounds/394222/) | mikewest |
+| `zwem` | [G54-26-Person Swimming](https://freesound.org/people/craigsmith/sounds/438845/) | craigsmith |
+| `tuig` | [Storm wind whistling through harbour boat masts](https://freesound.org/people/dangale/sounds/463373/) | dangale |
+| `merel_1` tot 5 | [230503_Blackbird_DR-07x](https://freesound.org/people/DistinctlyAverage/sounds/873773/) | DistinctlyAverage |
+| `koolmees_1` tot 3 | [Great tit](https://freesound.org/people/BeeProductive/sounds/389404/) | BeeProductive |
+| `tjiftjaf_1`, `tjiftjaf_2` | [Bird_Chiffchaff_ZipZalp_Cevennes](https://freesound.org/people/denkmal/sounds/816325/) | denkmal |
+| `karekiet_1` tot 4 | [reed warbler sings in the windy reeds](https://freesound.org/people/Garuda1982/sounds/572502/) | Garuda1982 |
+| `meerkoet_1` tot 4 | [fotja aguait del sabogal](https://freesound.org/people/AurelioSons/sounds/207472/) | AurelioSons |
+| `eend_1` tot 4 | [Duck_quack_2_Sweden](https://freesound.org/people/calodas/sounds/188375/) | calodas |
+| `kokmeeuw_1` tot 4 | [Very angry black-headed gull at the baltic sea](https://freesound.org/people/Fania_Katz/sounds/848876/) | Fania_Katz |
+| `zilvermeeuw_1` | [Gull](https://freesound.org/people/nigelcoop/sounds/73497/) | nigelcoop |
+| `ganzen_1` | [Geese Flying Overhead](https://freesound.org/people/mike_stranks/sounds/407490/) | mike_stranks |
+| `bosuil_1`, `bosuil_2` | [Tawny owl](https://freesound.org/people/Elanor1995/sounds/688869/) | Elanor1995 |
+| `halsbandparkiet_1` tot 3 | [cotorra_kramer_vr](https://freesound.org/people/UrbanSoundBcn/sounds/384525/) | UrbanSoundBcn |
+| `plons_1` tot 3 | [Foley_Natural_Water_Jump_Mono](https://freesound.org/people/Nox_Sound/sounds/585744/) | Nox_Sound |
+| `touw_1` tot 3 | [Mooring Rope](https://freesound.org/people/Rmutt/sounds/145721/) | Rmutt |
+| `gijp_doek_1` | [Canvas Dropcloth Snap 1](https://freesound.org/people/zembacraftworks/sounds/428337/) | zembacraftworks |
+| `giek_1` | [Woodshop Foley-108](https://freesound.org/people/CVLTIV8R/sounds/800060/) | CVLTIV8R |
+
+`zeil_klapper` is wapperend wasgoed aan een lijn, want een kale opname van een klapperend zeil was er niet. `giek_1` is een klap op hout in een werkplaats.

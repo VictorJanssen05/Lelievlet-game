@@ -17,6 +17,7 @@
 #include "hekgolf.h"
 #include "helling_beeld.h"
 #include "klus_beeld.h"
+#include "klanken.h"
 #include "knoppen.h"
 #include "rompen.h"
 #include "schroefwater.h"
@@ -190,7 +191,7 @@ public:
 	const std::vector<MotorBeeld>& motorboten() const;
 	/// Het kaartje met de vlagen (minikaart.h); leeg als het uitstaat of in een les, parkoers of wedstrijd, want die hebben er zelf een.
 	std::vector<MeterDing> kaartje(double breed) const;
-	void neem_motorboot(int nr);                // er meteen in, op zijn ligplaats (voor foto's)
+	void neem_motorboot(int nr); void leg_motorboot(int nr, double x, double z, double koers);      // er meteen in, op zijn ligplaats of ergens anders (graden); voor foto's en tests
 	void neem_sleper(int nr);                   // er meteen in, op open water vlak voor je eigen boot (voor foto's en tests)
 	Houding vaartuig() const;                   // de boot waar je in zit: een motorboot, anders de vlet
 	/// Golven ten opzichte van dit punt op de kaart.
@@ -202,6 +203,8 @@ public:
 	const Groei& groei() const;      // de planten; verandert na laad niet meer
 	void effecten(const Punt& oog);
 	const std::vector<float>& rompen(double x, double z);      // waar geen water hoort (rompen.h), ten opzichte van dit punt
+	/// Elk beeld na verder(): wat je om je heen hoort (klanken.h). oor: de camera; dag: 0 overdag, 1 avondzon, 2 schemering, 3 donker.
+	const Klanken& klanken(const Punt& oor, int dag);
 	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)
 	const EffectBeeld& effect() const;
 	const std::vector<VlagBeeld>& vlaggen() const;   // van dit beeld, op de kaart (vlaggen.h)
@@ -288,13 +291,10 @@ public:
 	bool tweede_te_zien() const;
 	const std::vector<AndereLoper>& klussers() const;     // scouts in de loods en op het terrein, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
-
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;
-
 private:
 	struct Binnen;
 	std::unique_ptr<Binnen> b;
 };
-
 }  // namespace vletspel

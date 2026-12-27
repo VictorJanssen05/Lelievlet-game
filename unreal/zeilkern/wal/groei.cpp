@@ -146,6 +146,11 @@ bool Groei::iets(GroeiLaag laag, int i, int j) const {
 	return land && !vol[laag].empty() && a >= 0 && b >= 0 && a < rij && b < rij && vol[laag][static_cast<size_t>(b) * rij + static_cast<size_t>(a)];
 }
 
+bool Groei::riet(double x, double z) const {
+	const int a = static_cast<int>(std::floor(x)) + HALF, b = static_cast<int>(std::floor(z)) + HALF;
+	return land && a >= 0 && b >= 0 && a < N && b < N && (wat[plek(a, b)] & 3) == 1 && (dicht[plek(a, b)] & 127) > 0;
+}
+
 void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 	for (auto& u : uit) u.clear();
 	if (!iets(laag, i, j)) return;

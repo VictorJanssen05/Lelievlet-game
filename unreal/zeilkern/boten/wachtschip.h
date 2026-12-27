@@ -17,6 +17,7 @@ public:
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.rpm; }
 	int64_t botsingen() const override { return boot.impact_count; }
+	double klap(double) const override { return boot.last_impact; }      // recht op de muur; zacht erlangs schuiven is geen botsing
 	Wachtschip* wachtschip() override { return this; }
 
 	/// Alle landvasten los, of weer vast. bij_kant: er is hier een steiger of kade; ver van zijn ligplaats gaat hij daar in een keer aan vast.
@@ -24,6 +25,8 @@ public:
 	std::string wissel_lijn(int i);          // een landvast los of vast; geeft terug wat er gebeurde
 	std::string wissel_hut();                // de stuurhut omhoog of omlaag
 	bool op_zijn_plek(double ruim) const;    // ligt hij binnen zoveel m van zijn ligplaats?
+
+	std::vector<Vector2> romprand() const;   // punten langs de rand van de romp, op de kaart
 
 	Trossen trossen;
 	double hut = 0.0;                        // 0 = stuurhut omhoog, 1 = omlaag
@@ -42,6 +45,8 @@ private:
 	Variant lijn_maten;
 	Vector3 thuis;
 	double thuis_yaw = 0.0, hut_doel = 0.0, laadtijd = 0.0;
+	double ver = 0.0;            // m van het midden tot het verste punt van de romp
+	Variant dichtbij(const Variant& obstakels) const;
 	void meters();
 };
 

@@ -33,6 +33,13 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::vector<Houding> liggers;
 	EffectBeeld effect;
 	double effect_tijd = 0.0, boot_y = 0.0;
+	Klanken klanken;               // wat je om je heen hoort (vlet_klank.cpp)
+	KlankStand klankstand;
+	std::unordered_map<int64_t, float> bomen;      // hoeveel er per vak staan
+	double klank_tijd = 0.0, klank_wacht = 0.0;
+	void tel_bomen(const Variant& scene);
+	void kijk_rond(KlankStand& s);
+	void luister(const Punt& oor, int dag);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
@@ -84,7 +91,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool thuis(double ruim) const;
 	};
 	/// Wat er in de stuurhut van de Avontuur beweegt, na de waarden van boten::Waarde.
-	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, BEELDWAARDEN };
+	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, BEELDWAARDEN };
 	boten::Insteek insteek;
 	std::vector<Motorplek> motorboten;
 	std::vector<MotorBeeld> motor_beeld;
@@ -209,6 +216,12 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Vector2 mijn_plek() const;
 	void gids(double dt, bool knop);
 	// de sluis (vlet_route.cpp, vlet_sluis.cpp)
+	struct Schutting {
+		int nr = -1, van = -1;          // in de kolk van welke sluis, en door welke deuren je binnenkwam
+		bool erdoor = false;           // je bent geschut en de sluis weer uit
+	} schutting;
+	bool brug_door = false;           // de mast lag al plat voor deze brug: dan ben je erdoor
+	void volg_sluis(int nr, const Vector2& ik);
 	void zeg_sluis(int nr, const Vector2& ik);
 	void hoor_sluis(int nr, const Vector2& ik);
 	void leg_planken(const Vector2& ik);

@@ -3,6 +3,8 @@ import numpy as np
 
 from voorhaven import letter_p
 
+PLANTVAK = (7.4, 26.6)      # m langs de smalle kade: een strook aarde tegen het hek, met struiken (heesters.py)
+
 
 def bedieningshuisje(k, l0=1.9, l1=5.9, hoog=2.45):
     """Groene planken, ramen naar het water, een plat dak met overstek en daarnaast een open afdak (foto's van Victor)."""
@@ -80,6 +82,13 @@ def kas(k, l0=1.6, l1=6.4):
         k.vlak("kunststof", [s.plek(*v) for v in boog(l)], k.e[0] * op)
 
 
+def plantvak(k):
+    s = k.s
+    rand = s.half + s.breed[0]
+    k.blok("grond", PLANTVAK, (-(rand - 0.12), -(rand - 1.75)), (s.kade - 0.02, s.kade + 0.035))
+    k.blok("sluis_deksteen", PLANTVAK, (-(rand - 1.75), -(rand - 1.85)), (s.kade - 0.05, s.kade + 0.06), af=0.008)
+
+
 def bloembakken(k):
     """Terracotta potten langs het huis, met wat groen en bloemen."""
     s = k.s
@@ -108,7 +117,9 @@ def bloembakken(k):
 def borden(k):
     """Sluisbord bij de steigers en het blauwe aanlegbord."""
     s = k.s
-    for x, z, y in ((-868.0, 107.7, 1.80), (-780.0, 138.0, 0.45)):
+    e = s.godot()
+    p, knop = (e.plek(l, d, 0)[[0, 2]] for l, d in ((-30.0, 4.45), (-9.5, 6.4)))      # op de wachtsteiger, aan de kant van de oever
+    for x, z, y in ((*p, 1.80), (-780.0, 138.0, 0.45)):
         k.buis("zink", [(x, y, z), (x, y + 1.85, z)], 0.03, 10)
         k.balk("wit", (x, y + 1.55, z + 0.035), [(0.27, 0, 0), (0, 0.27, 0), (0, 0, 0.008)], af=0.004)
         k.balk("blauw", (x, y + 1.55, z + 0.037), [(0.25, 0, 0), (0, 0.25, 0), (0, 0, 0.008)])
@@ -118,7 +129,7 @@ def borden(k):
         k.blok("zwart", (0.342, 0.350), (s.half + 2.1, s.half + 3.0 - 0.17 * (i % 3)), (s.kade + 1.02 + i * 0.10, s.kade + 1.045 + i * 0.10))
     for d in (s.half + 2.1, s.half + 3.0):
         k.pijp("zink", [(0.42, d, s.kade), (0.42, d, s.kade + 1.6)], 0.025, 8)
-    for x, z, y in ((-849.6, 117.3, 1.80), (-789.5, 138.4, 0.45)):      # de knop op de steigers
+    for x, z, y in ((*knop, 1.80), (-789.5, 138.4, 0.45)):      # de knop op de steigers
         k.buis("zwart", [(x, y, z), (x, y + 1.05, z)], 0.045, 12)
         k.balk("geel", (x, y + 1.21, z), np.array((0.13, 0.21, 0.08))[:, None] * k.e, af=0.015)
         for op in (-1, 1):
@@ -128,5 +139,6 @@ def borden(k):
 def alles(k):
     bedieningshuisje(k)
     kas(k)
+    plantvak(k)
     bloembakken(k)
     borden(k)

@@ -16,7 +16,7 @@ constexpr Vlaggen::Vlag DE_PLAS[] = {
 	{Vlaggen::WAL, 0, "nederland", {-595.270, 10.977, -58.459}, {-595.270, 9.923, -58.459}, 1.7},      // aan de gaffel van de mast van Maasgroep 18
 	{Vlaggen::WAL, 0, "scouting", {-594.181, 9.615, -56.866}, {-594.181, 8.685, -56.866}, 1.5},        // aan de ra
 	{Vlaggen::WAL, 0, "blauwwit", {-564.416, 9.558, -81.685}, {-564.416, 8.442, -81.685}, 1.8},        // aan zijn eigen mast
-	{Vlaggen::AVONTUUR, 0, "nederland", {-12.622, 3.594, 0.0}, {-12.292, 2.779, 0.0}, 1.32},           // aan de schuine stok op de spiegel
+	{Vlaggen::AVONTUUR, 0, "nederland", {-11.748, 3.594, 0.0}, {-11.441, 2.779, 0.0}, 1.32},           // aan de schuine stok op de spiegel
 };
 constexpr Vlaggen::Vlag HARDERHAVEN[] = {
 	{Vlaggen::WAL, 0, "nederland", {-388.0, 9.408, -417.2}, {-388.0, 8.288, -417.2}, 1.8},

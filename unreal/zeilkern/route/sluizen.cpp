@@ -10,10 +10,11 @@ namespace {
 constexpr double PUNT = 0.331;           // tan van de hoek van de dichte deuren
 constexpr double DICHTER_VRIJ = 1.2;     // m, voor deuren_dik: met 2.4 is de deur al weg als de boeg van de vlet hem raakt
 constexpr double DIK = 0.6;              // m: een boot met vaart schiet door een dunne deur heen; daarom is hij aan de andere kant dikker
-constexpr double KNOP = 30.0;            // m van de kolk: zo ver kun je hem nog bedienen
+constexpr double KNOP[2] = {30.0, 75.0};      // m van de kolk: zo ver kun je hem nog bedienen; bij de Bergsluis ligt de wachtplaats verder weg
 constexpr double DUW = 130.0, ZUIG = 90.0, WOEL = 55.0;      // N op een vlet, als het water op zijn hardst loopt
 constexpr double VOOR = 5.2, BREED[2] = {5.0, 1.0};           // m: zo ver lopen de kades door voorbij de deuren, en naast de kolk
 constexpr double BOLDER_OM = 4.1, BOLDER_IN = 1.02, BOLDER_HOOG = 0.18;      // m: tussen twee bolders, achter de rand van de kade, en zo hoog zit je lijn erop
+constexpr double DRAAI_VRIJ = 0.2;       // m die een schip van een draaiende deur af moet blijven
 constexpr double HOEK = 0.32;            // rad, zo schuin staat een dichte deur
 
 /// Hoeveel er door de schuiven kon stromen, in s met alles open. Uit de wet van Torricelli volgt dat de wortel van het verschil hiermee gelijk op afneemt.
@@ -136,19 +137,29 @@ double Sluizen::deur_open(int nr, int kant, double t) const {
 double Sluizen::bezig(int nr, double t) const { return maxf(0.0, stand[nr].toen + SCHUT - t); }
 
 int Sluizen::knop_bij(const Vector2& p) const {
-	if (p.x < BRUG_OOST + KNOP)
-		for (size_t nr = 0; nr < lijst.size(); nr++) if (tot_lijn(p, lijst[nr].a, lijst[nr].b) < KNOP) return static_cast<int>(nr);
+	if (p.x < BRUG_OOST + KNOP[0])
+		for (size_t nr = 0; nr < lijst.size(); nr++) if (tot_lijn(p, lijst[nr].a, lijst[nr].b) < KNOP[nr]) return static_cast<int>(nr);
 	return -1;
 }
 
-std::string Sluizen::schut(const Vector2& p, double t, const std::vector<Vector2>& boten) {
+double Sluizen::ver(const Vector2& p) const {
+	double beste = 1e9;
+	for (const Sluis& s : lijst) beste = minf(beste, tot_lijn(p, s.a, s.b));
+	return beste;
+}
+
+std::string Sluizen::schut(const Vector2& p, double t, const std::vector<Vector2>& boten, const std::vector<Vector2>& romp) {
 	const int nr = knop_bij(p);
 	if (nr < 0) return "Vaar of loop eerst naar de sluis";
 	if (bezig(nr, t) > 0.0) return "De sluis is al bezig";
 	const Sluis& s = lijst[static_cast<size_t>(nr)];
 	const Vector2 d = stand[nr].kant == 0 ? s.a : s.b;
 	for (const Vector2& b : boten)
-		if (absf((b - d).dot(s.r)) < 3.2 && absf((b - d).dot(s.q)) < s.half + 0.5) return "Er ligt een boot tussen de deuren. Vaar eerst door";
+		if (absf((b - d).dot(s.r)) < 3.2 && absf((b - d).dot(s.q)) < s.half + 0.5) return b.distance_to(p) < 0.5 ? "Je ligt tussen de deuren. Vaar eerst verder" : "Er ligt een boot tussen de deuren. Wacht even";
+	for (const Vector2& b : romp) {      // een lang schip: steekt het in de draai van een deur?
+		const double langs = (b - d).dot(s.r) * hoog_zijde(nr), opzij = absf((b - d).dot(s.q));
+		if (langs > -0.4 && opzij < s.half + 0.3 && std::hypot(langs, s.half - opzij) < s.half / std::cos(HOEK) + DRAAI_VRIJ) return "Het schip steekt nog tussen de deuren. Vaar een stukje verder";
+	}
 	stand[nr] = {1 - stand[nr].kant, t};
 	return "";
 }

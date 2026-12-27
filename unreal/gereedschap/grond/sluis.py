@@ -12,8 +12,8 @@ import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "sluis"))
-from brug import TOT, oeverlijnen      # noqa: E402
-from maat import BRON, sluizen      # noqa: E402
+from brug import oeverlijnen      # noqa: E402
+from maat import BRON, TOT, sluizen      # noqa: E402
 
 MUUR = 1.25                    # m: tot hier is het achter de voorkant van de muur; daar liggen de dekstenen en de nis van de deur
 DIEP = -2.6                    # m
@@ -91,9 +91,13 @@ def binnen(s, v, langs, dwars):
 
 def dubbel_weg(kralingen, berg):
     """Wat uit Godot komt en nu mooier in gereedschap/sluis zit: het effen sluishuis met het bedieningshuisje, en de kades van de Bergsluis."""
-    weg("stad_zw_0.glb", "het sluishuis", lambda v: (binnen(kralingen, v, (9, 18.5), (7, 17.5)) | binnen(kralingen, v, (1, 7), (3.4, 8.2))) & (v[:, :, 1].max(1) < 11))
+    weg("stad_zw_0.glb", "het sluishuis", lambda v: (binnen(kralingen.godot(), v, (9, 18.5), (7, 17.5)) | binnen(kralingen.godot(), v, (1, 7), (3.4, 8.2))) & (v[:, :, 1].max(1) < 11))
     naast = berg.half + berg.breed[0] + 0.3
     weg("route_8.glb", "de oude kades", lambda v: binnen(berg, v, (-berg.voor - 0.5, berg.lang + berg.voorbij + 0.5), (-naast, naast)) & (v[:, :, 1].max(1) < 2.75))
+    # rode klinkers achter de kades liggen er in het echt niet (luchtfoto): daar is het gras. Het huisje staat nu in gereedschap/sluis/bergkade.py.
+    plat = lambda v: (v[:, :, 1].max(1) < 2.75) & (v[:, :, 1].min(1) > 1.7)
+    weg("route_8.glb", "de klinkers", lambda v: plat(v) & (binnen(berg, v, (-41.9, 112.9), (-24.0, 25.0)) | binnen(berg, v, (90.0, 136.2), (20.5, 25.0))))
+    weg("route_8.glb", "het oude huisje", lambda v: binnen(berg, v, (43.3, 48.2), (5.0, 8.4)))
 
 
 def bomen(sl):

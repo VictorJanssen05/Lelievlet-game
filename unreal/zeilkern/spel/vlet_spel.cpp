@@ -31,7 +31,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.toeter = baan.bezig() && baan.na_toeter() >= 0.0 && baan.na_toeter() < TOETER_S;
 	meters.zwaard = vlet.board;
 	meters.water_kg = vlet.hydro.water_in_boat_kg;
-	meters.giek = vlet.boom;
+	meters.giek = vlet.boom * clampf(vlet.main_hoist, 0.0, 1.0);      // gestreken ligt hij midscheeps, net als in beeld (vlet_beeld.cpp)
 	meters.fok_z = vlet.jib_cloth.pos[vlet.jib_cloth.nu].z;
 	meters.rif = static_cast<int>(std::llround(vlet.rif));
 	meters.rif_max = static_cast<int>(vlet.rif_max);

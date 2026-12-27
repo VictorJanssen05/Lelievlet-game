@@ -184,7 +184,12 @@ void vrij() {
 	// de sluis: Anna drukt op de knop, bij Bram gaat het water ook omhoog
 	loop(0.2, stap);
 	a.zet_start(-827.0, 127.6, 294.0);
-	loop(6.0, rem);
+	b.zet_start(-812.0, 134.27, 294.0);
+	loop(0.4, rem, rem);
+	loop(0.1, knop);
+	kijk(a.sluisdeuren()[1].groen && a.meters().sluis.find("dicht") == std::string::npos, "de deuren gaan niet dicht als Bram ertussen ligt");
+	b.zet_start(-700.0, 60.0, 90.0);
+	loop(4.0, rem, rem);
 	loop(0.5, knop);
 	kijk(!b.sluisdeuren().empty() && b.sluisdeuren()[1].groen == a.sluisdeuren()[1].groen && !b.sluisdeuren()[1].groen, "de sluis gaat ook bij Bram dicht");
 	loop(45.0);
