@@ -9,6 +9,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "RHITypes.h"
+#include "VletGroei.h"
 #include "VletHulp.h"
 
 namespace
@@ -56,6 +57,9 @@ void AVletPawn::MaakEffecten()
 	Spat->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, Kleuren, TArray<FProcMeshTangent>(), false);
 	Effecten.Spat = Spat;
 
+	Effecten.Groei = GetWorld()->SpawnActor<AVletGroei>();
+	Effecten.Groei->Begin(Spel->groei());
+
 	// de afgemeerde vletten staan in het level, met hun nummer als tag (Content/Python/plas/neerzetten.py)
 	Effecten.Liggers.SetNum(static_cast<int32>(Spel->liggers().size()));
 	for (TActorIterator<AStaticMeshActor> Actor(GetWorld()); Actor; ++Actor)
@@ -68,6 +72,7 @@ void AVletPawn::TekenEffecten()
 {
 	const FVector Oog = Camera->GetComponentLocation();
 	Spel->effecten({ Oog.X * 0.01, Oog.Z * 0.01, Oog.Y * 0.01 });
+	Effecten.Groei->Volg(Oog, BeeldNr);
 	for (int32 Nr = 0; Nr < Effecten.Liggers.Num(); Nr++)
 	{
 		AActor* Vlet = Effecten.Liggers[Nr];

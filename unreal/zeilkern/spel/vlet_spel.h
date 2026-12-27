@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../wal/groei.h"
 #include "../wal/loper.h"
 #include "effect.h"
 #include "hekgolf.h"
@@ -184,7 +185,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -238,6 +239,7 @@ public:
 	/// De golf achter de boot waar je in zit. Elk beeld: geeft hekgolf().begin() ja, reken dan elk blok(nr) uit (mag tegelijk).
 	Hekgolf& hekgolf();
 	/// Elk beeld na verder(): schroefwater, spetters en de afgemeerde vletten (vlet_effect.cpp). oog: de camera.
+	const Groei& groei() const;      // de planten; verandert na laad niet meer
 	void effecten(const Punt& oog);
 	const std::vector<float>& rompen(double x, double z);      // waar geen water hoort (rompen.h), ten opzichte van dit punt
 	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)

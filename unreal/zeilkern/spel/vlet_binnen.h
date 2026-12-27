@@ -141,6 +141,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int vast = 0;      // 0 los, 1 aan een steiger, 2 met de neus aan een paal
 	Beeld vorig, nieuw, beeld;
 	Loopkaart kaart;
+	Groei groei;
 	Loper loper;
 	Lijf lijf;
 	bool te_voet = false;

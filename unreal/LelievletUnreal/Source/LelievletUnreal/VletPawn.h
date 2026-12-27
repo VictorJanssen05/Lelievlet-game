@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -155,6 +155,7 @@ private:
 	void TekenEffecten();
 	void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
+	void NatuurFotos(float DeltaSeconds);
 	void BeginDag();
 	void ZetDag(int32 Nr);
 	void VolgendDagdeel();
@@ -277,6 +278,7 @@ private:
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
+	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB
 	vletspel::Invoer WalIn;            // wat de speler dan doet

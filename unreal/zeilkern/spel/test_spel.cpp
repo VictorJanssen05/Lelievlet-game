@@ -65,6 +65,7 @@ int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
 int test_baanscherm(VletSpel& s);     // test_baanscherm.cpp
 int test_wedstrijd(VletSpel& s);      // test_wedstrijd.cpp
 int test_wal(VletSpel& s, const std::string& spel);      // wal/test_wal.cpp
+int test_groei(const VletSpel& s, const std::string& plaat);      // wal/test_groei.cpp
 int test_motorvaart(VletSpel& s);
 int test_sleep(VletSpel& s);
 int test_dek(VletSpel& s);
@@ -92,6 +93,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s);
 	if (argc > 3 && std::string(argv[3]) == "schouw") return test_schouw(s, argv[2]);
+	if (argc > 3 && std::string(argv[3]) == "groei") return test_groei(s, std::string(argv[2]) + "/groei.ppm");
 	if (argc > 3 && std::string(argv[3]) == "wal") return test_wal(s, spel);
 	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_wedstrijd(s);      // alleen de schermen
 	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
@@ -183,7 +185,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_harderhaven(spel) + test_onderweg(spel);
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_harderhaven(spel) + test_onderweg(spel);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_wedstrijd(s);

@@ -115,6 +115,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
+	if (!b->groei.lees(lees("groeikaart.bin"), b->kaart)) return "groeikaart.bin";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));

@@ -85,20 +85,26 @@ def _boom(soort, lijst, s, assen):
     plekken = []
     for t in lijst:      # soort, x, y, z, hoogte, breedte, draaiing
         plekken.append(unreal.Transform(assen.punt(t[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[6]), unreal.Vector(t[5], t[5], t[4])))
-    drager = zet(unreal.StaticMeshActor, naam="Bomen " + soort)
+    comp = groep("Bomen " + soort, m, unreal.HierarchicalInstancedStaticMeshComponent)
+    comp.set_editor_property("world_position_offset_disable_distance", 12000)      # verder dan 120 m zie je het blad niet bewegen
+    comp.add_instances(plekken, False, True)
+
+
+def groep(naam, m, soort=unreal.InstancedStaticMeshComponent):
+    """Een leeg onderdeel in het level waar een model op veel plekken in kan."""
+    drager = zet(unreal.StaticMeshActor, naam=naam)
     sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     ouder = sub.k2_gather_subobject_data_for_instance(drager)[0]
     par = unreal.AddNewSubobjectParams()
     par.set_editor_property("parent_handle", ouder)
-    par.set_editor_property("new_class", unreal.HierarchicalInstancedStaticMeshComponent)
+    par.set_editor_property("new_class", soort)
     greep, reden = sub.add_new_subobject(par)
     bib = unreal.SubobjectDataBlueprintFunctionLibrary
     comp = bib.get_object(bib.get_data(greep))
     if not isinstance(comp, unreal.InstancedStaticMeshComponent):
         raise RuntimeError("groep maken lukte niet: %s" % reden)
     comp.set_static_mesh(m)
-    comp.set_editor_property("world_position_offset_disable_distance", 12000)      # verder dan 120 m zie je het blad niet bewegen
-    comp.add_instances(plekken, False, True)
+    return comp
 
 
 def licht(s, assen):

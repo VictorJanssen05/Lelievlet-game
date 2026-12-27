@@ -1,0 +1,86 @@
+"""Riet, gras, bloemen, varens en gazon: de modellen met hun materiaal. Waar ze staan, bepaalt het spel zelf (Source/LelievletUnreal/VletGroei.cpp)."""
+import os
+import re
+
+import unreal
+
+from .basis import MAP, MP, PROJECT, eal, mel, zeg
+from .inlezen import KLAAR, bewaar_als, mesh, nanite, plaatje
+from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
+
+STRUIKEN = ("hazelaar", "vlier")      # dezelfde modellen als in het bos (neerzetten.py)
+# hoogte van een gewone plant (m) en hoe ver de top meegaat met de wind (m); de rest is een kruid
+MATEN = {"riet": (2.0, 0.16), "gras": (0.6, 0.12), "paars": (0.8, 0.10), "geel": (0.5, 0.08), "wit": (0.5, 0.08), "lelie": (0.1, 0.0),
+         "gazon": (0.09, 0.006), "madelief": (0.09, 0.006)}
+KRUID = (0.7, 0.07)
+
+
+def soorten():
+    with open(os.path.join(PROJECT, "..", "zeilkern", "wal", "groei.cpp"), encoding="utf-8") as f:
+        return re.findall(r'"(\w+)"', re.search(r"GROEI_NAAM\[GROEI_SOORTEN\] = \{(.*?)\};", f.read(), re.S).group(1))
+
+
+def planten(assen):
+    for naam in soorten():
+        if naam in STRUIKEN:
+            bewaar_als(KLAAR["boom_" + naam], "groei_" + naam)
+            continue
+        m = mesh("groei_" + naam)
+        eigen = naam in MATEN      # kleuren uit het palet, geen foto met doorzichtige randen
+        if eigen:
+            plaat = [a for a in (eal.load_asset(p) for p in eal.list_assets(MAP + "/groei_" + naam, recursive=True)) if isinstance(a, unreal.Texture2D)][0]
+        else:
+            plaat = plaatje("groei_" + naam)
+        m.set_material(0, _materiaal("M_groei_" + naam, plaat, not eigen, *MATEN.get(naam, KRUID), assen))
+        nanite(m, True, True)
+        bewaar_als(m, "groei_" + naam)
+    zeg("planten staan klaar")
+
+
+def buig_code(hoog, zwaai, assen):
+    """Buigen in de wind, en bij de rand van het zicht in de grond zakken in plaats van opeens verdwijnen. H = hoogte in de plant, 0 tot 1."""
+    return ("float2 p = P.xy * 0.01, wind = float2(0.86, 0.51);\n"
+            "float weg = smoothstep(Ver * 0.78, Ver, distance(P.xy, C.xy) * 0.01);\n"
+            "float vlaag = 0.5 + 0.5 * sin(T * 1.1 - dot(p, wind) * 0.35 + sin(p.x * 0.21) * 1.7);\n"
+            "float tril = 0.25 * sin(T * 4.2 + p.x * 5.0 + p.y * 3.0);\n"
+            "float duw = (0.35 + vlaag + tril) * %.3f * H * H;\n"
+            "float3 d = float3(wind.x * duw, -0.3 * duw - weg * H * %.2f, wind.y * duw);\n"
+            "return %s;" % (zwaai, hoog * 1.4, assen.hlsl_naar_unreal("d")))
+
+
+KLEUR_CODE = ("float3 k = K * lerp(float3(0.80, 0.86, 0.75), float3(1.22, 1.10, 1.20), R);\n"      # elke plant net een andere kleur
+              "return k * lerp(0.35, 1.0, smoothstep(0.0, 0.55, H + 0.55 * Plat));")                # onderin is het donker
+
+
+def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
+    m = nieuw_materiaal(naam)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_nanite", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    t = knoop(m, unreal.MaterialExpressionTextureSample, -1200, 0, texture=plaat)
+    uv = knoop(m, unreal.MaterialExpressionTextureCoordinate, -1200, 300, coordinate_index=1)
+    h = knoop(m, unreal.MaterialExpressionComponentMask, -1000, 300, r=True, g=False, b=False, a=False)
+    mel.connect_material_expressions(uv, "", h, "")
+    toeval = knoop(m, unreal.MaterialExpressionPerInstanceRandom, -1200, 400)
+    plat = getal(m, 1.0 if hoog < 0.2 else 0.0, 450)      # een waterlelie en kort gras hebben geen donkere voet
+    k = hlsl(m, KLEUR_CODE, [("K", t, "RGB"), ("R", toeval, ""), ("H", h, ""), ("Plat", plat, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
+    vast(k, "", MP.MP_BASE_COLOR)
+    door = knoop(m, unreal.MaterialExpressionMultiply, -300, 600)
+    mel.connect_material_expressions(k, "", door, "A")
+    mel.connect_material_expressions(kleur(m, 0.7, 0.75, 0.38, 700), "", door, "B")
+    vast(door, "", MP.MP_SUBSURFACE_COLOR)
+    vast(getal(m, 0.8, 800), "", MP.MP_ROUGHNESS)
+    vast(getal(m, 0.12, 900), "", MP.MP_SPECULAR)
+    if masker:
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        m.set_editor_property("opacity_mask_clip_value", 0.4)
+        vast(t, "A", MP.MP_OPACITY_MASK)
+    plek = knoop(m, unreal.MaterialExpressionWorldPosition, -1200, 1000,
+                 world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    cam = knoop(m, unreal.MaterialExpressionCameraPositionWS, -1200, 1100)
+    tijd = knoop(m, unreal.MaterialExpressionTime, -1200, 1200)
+    ver = knoop(m, unreal.MaterialExpressionScalarParameter, -1200, 1300, parameter_name="Ver", default_value=100.0)
+    vast(hlsl(m, buig_code(hoog, zwaai, assen), [("P", plek, ""), ("C", cam, ""), ("T", tijd, ""), ("H", h, ""), ("Ver", ver, "")],
+              unreal.CustomMaterialOutputType.CMOT_FLOAT3, 1000), "", MP.MP_WORLD_POSITION_OFFSET)
+    return bewaar(m)
