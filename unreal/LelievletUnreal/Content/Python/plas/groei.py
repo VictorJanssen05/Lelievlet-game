@@ -6,8 +6,10 @@ import unreal
 
 from .basis import MAP, MP, PROJECT, eal, mel, zeg
 from .inlezen import KLAAR, bewaar_als, mesh, nanite, plaatje
+from .kaartgrond import TINT, kaart
+from .kaartgrond import plaat as kaartplaat
 from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
-from .ondergrond import RUIS, instellen, monster, plek
+from .ondergrond import RUIS, instellen, plek
 
 STRUIKEN = ("hazelaar", "vlier")      # dezelfde modellen als in het bos (neerzetten.py)
 # hoogte van een gewone plant (m) en hoe ver de top meegaat met de wind (m); de rest is een kruid
@@ -63,17 +65,23 @@ KLEUR_CODE = ("float3 k = K * lerp(float3(0.80, 0.86, 0.75), float3(1.22, 1.10, 
 
 # Gras: onderaan de kleur van de grond (zelfde sommen als zacht() in ondergrond.py), naar de punt lichter, en golven als er een vlaag overheen trekt.
 GRAS_CODE = (RUIS + "float2 p = P.xy * 0.01, wind = float2(0.86, 0.51);\n" + VLAAG +
-             "float3 grond = %s * (1.0 + (Tint - 0.5) * 1.3) * lerp(0.85, 1.12, s.n(S.xz * 0.23));\n"
-             "float3 k = lerp(K, K / float3(%.3f, %.3f, %.3f) * grond, Kaart) * lerp(0.82, 1.20, R);\n"
+             "float3 tint = 1.0 + (Tint - 0.5) * 1.3;\n"
+             "if (Kaart > 1.5) tint = pow(max(Tint, 0.05) * 2.0, 1.6);\n"                       # Harderhaven en de vaarroute: zoals in kaartgrond.py
+             "if (S.x < -1200.0) tint = pow(max(Route, 0.05) * 2.0, 1.6);\n"
+             "float3 grond = %s * tint * lerp(0.85, 1.12, s.n(S.xz * 0.23));\n"
+             "float3 k = lerp(K, K / float3(%.3f, %.3f, %.3f) * grond, saturate(Kaart)) * lerp(0.82, 1.20, R);\n"
              "return k * lerp(float3(0.80, 0.80, 0.80), float3(1.65, 1.50, 1.35), saturate(H)) * lerp(0.92, 1.12, vlaag * H);")
 
 
 def gras_kleur(m, soort, k, toeval, h, assen):
-    """Kaart is 1 op de plas (Source/VletGroei.cpp zet hem); Harderhaven houdt de kleur van het model."""
+    """Kaart is 1 op de plas en 2 in Harderhaven, met een andere Tint (Source/VletGroei.cpp zet ze); 0 houdt de kleur van het model."""
     s = plek(m, assen)
     uv = hlsl(m, "return (S.xz + 1200.0) / 2400.0;", [("S", s, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT2, 1500)
-    tint = monster(m, instellen(plaatje("ondergrond_tint"), unreal.TextureCompressionSettings.TC_MASKS, False), uv, "ruw", 1500)
-    invoer = [("K", k[0], k[1]), ("R", toeval, ""), ("H", h, ""), ("Tint", tint, "RGB"), ("S", s, ""), ("P", knoop(m, unreal.MaterialExpressionWorldPosition, -1200, 1700), ""),
+    tint = kaart(m, "Tint", instellen(plaatje("ondergrond_tint"), unreal.TextureCompressionSettings.TC_MASKS, False), uv, 1500)
+    x0, z0, breed, hoog = TINT["route"]
+    ruv = hlsl(m, "return (S.xz - float2(%.1f, %.1f)) / float2(%.1f, %.1f);" % (x0, z0, breed, hoog), [("S", s, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT2, 1600)
+    route = kaart(m, "Route", kaartplaat("route_tint", ".jpg"), ruv, 1600)
+    invoer = [("K", k[0], k[1]), ("R", toeval, ""), ("H", h, ""), ("Tint", tint, "RGB"), ("Route", route, "RGB"), ("S", s, ""), ("P", knoop(m, unreal.MaterialExpressionWorldPosition, -1200, 1700), ""),
               ("T", knoop(m, unreal.MaterialExpressionTime, -1200, 1800), ""),
               ("Kaart", knoop(m, unreal.MaterialExpressionScalarParameter, -1200, 1900, parameter_name="Kaart", default_value=0.0), "")]
     return hlsl(m, GRAS_CODE % ((GROND,) + GRAS[soort]), invoer, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)

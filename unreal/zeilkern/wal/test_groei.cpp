@@ -78,6 +78,17 @@ int test_groei(const VletSpel& s, const std::string& plaat) {
 		}
 	}
 	meld(wei > 5000.0 && wei < 80000.0, "meeste pollen gras in de wei tegelijk", wei);
+	// langs de vaarroute, voorbij de kaart: gras vlak bij de grond van het land daar
+	double strook = 0.0, onder = 99.0, boven = -99.0;
+	for (int q = -25; q < 82; q++) {
+		for (int p = -149; p < -30; p++) {
+			g.vak(WEI, p, q, uit);
+			strook += static_cast<double>(uit[planten::WEIDE].size());
+			for (const Plant& w : uit[planten::WEIDE]) { onder = std::fmin(onder, w.y); boven = std::fmax(boven, w.y); }
+		}
+	}
+	meld(strook > 50000.0 && onder > -5.0 && boven < 14.0, "pollen gras langs de vaarroute, laagste en hoogste (m)", onder, boven);
+	std::printf("       %.0f pollen\n", strook);
 	// vakken om je heen: van dichtbij naar ver, elk vak een keer
 	std::set<std::pair<int, int>> al;
 	double vorige = 0.0;
