@@ -17,7 +17,7 @@ struct Bediening {
 	double schoot = 0.45, fokkenschoot = 0.45; // 0 strak, 1 los
 	bool bak = false;
 	double zwaard = 1.0;
-	bool afduwen = false;                      // tegen de wal: de bemanning duwt de boeg eraf met de pikhaak
+	double afduwen = NAN;                      // rad kompas: tegen de wal duwt de bemanning de boeg met de pikhaak deze kant op; NAN = niet
 };
 
 class LichteBoot {

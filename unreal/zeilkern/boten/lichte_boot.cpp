@@ -146,8 +146,8 @@ void LichteBoot::stap(const Bediening& in, EnvState& env, const LakeData* plas, 
 			const Vector2 f = naar_boot(op.y * duw + 900.0 * nu.y, -op.x * duw - 900.0 * nu.x, psi);
 			wal = Vector2(clampf(f.x, -8000.0, 8000.0), clampf(f.y, -8000.0, 8000.0));
 		}
-		if (in.afduwen && sdf > -HAAK) {
-			const Vector2 op = plas->land_grad(gx, gz), f = naar_boot(op.y * AFDUWEN, -op.x * AFDUWEN, psi);
+		if (std::isfinite(in.afduwen) && sdf > -HAAK) {
+			const Vector2 f = naar_boot(std::cos(in.afduwen) * AFDUWEN, std::sin(in.afduwen) * AFDUWEN, psi);
 			wal += f;
 			afduw_n = f.y * VOORIN;
 		}

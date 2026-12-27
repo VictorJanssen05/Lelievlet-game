@@ -55,7 +55,7 @@ for n in $(seq "$(wc -l < "$map/los.txt")"); do cat "$map/los_$n.txt"; [ "$(cat 
 echo "Samen zeilen werkt: twee spelers en een server."
 # elke wedstrijdbaan bij vier windrichtingen: alle computerboten halen de finish zonder elkaar te raken. De laatste vijf gingen eerst mis:
 # stil tegen de wal, of steeds hetzelfde rondje bij een boei
-{ for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w 3 10.5"; done; done; printf '%s\n' "0 270 4 5" "0 225 4 5" "0 45 4 7" "2 90 4 7" "2 180 4 7"; } | xargs -P 4 -L 1 sh -c '"$1/test_race" "$2" "$3" "$4" "$5" "$6" | grep FOUT && exit 1; exit 0' sh "$map" "$spel"
+{ for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w 3 10.5"; done; done; printf '%s\n' "0 270 4 5" "0 225 4 5" "0 45 4 7" "2 90 4 7" "2 180 4 7" "1 270 3 10.5" "1 270 4 10.5"; } | xargs -P 4 -L 1 sh -c '"$1/test_race" "$2" "$3" "$4" "$5" "$6" | grep FOUT && exit 1; exit 0' sh "$map" "$spel"
 echo "Alle computerboten halen de finish."
 # de oefenpontons: eerst of ze goed liggen, daarna vaart de robot elke oefening uit
 "$map/test_spel" "$spel" "$map" pontons plek
