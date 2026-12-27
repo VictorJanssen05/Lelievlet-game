@@ -32,7 +32,7 @@ constexpr Startplek STARTPLEKKEN[] = {
 /// Waar dit bestand voor dit gebied staat, zoals VletSpel::laad het vraagt.
 inline std::string gebied_pad(const Gebied& g, const std::string& naam) {
 	if (naam == "plas.json") return std::string(g.map) + (*g.map ? "/" : "") + g.kaart;
-	const bool eigen = naam == "scene.json" || naam == "loopkaart.bin" || naam == "motorboot_beeld.json";
+	const bool eigen = naam == "scene.json" || naam == "loopkaart.bin" || naam == "groeikaart.bin" || naam == "motorboot_beeld.json";
 	return *g.map && eigen ? std::string(g.map) + "/" + naam : naam;
 }
 

@@ -19,6 +19,8 @@ const Bootjes = preload("export/bootjes.gd")
 const Route = preload("export/route.gd")
 const RouteSluis = preload("export/route_sluis.gd")
 const Motorboten = preload("export/motorboten.gd")
+const Groei = preload("export/groei.gd")
+const Sierwerk = preload("export/sier.gd")
 
 func _initialize():
 	seed(95)
@@ -43,7 +45,7 @@ func _go():
 	for i in 360: v.advance(1.0 / 30.0)
 	print("klaar met laden ", Time.get_ticks_msec())
 	await process_frame
-	var wat := "bootjes,motorboten,stad,haven,lopen,grond,bomen" if elders else "vlet,stootwillen,te_voet,motorboten,lopen,les,stad,haven,route,grond,bomen,water"
+	var wat := "bootjes,motorboten,stad,haven,lopen,grond,bomen,groei,sier" if elders else "vlet,stootwillen,te_voet,motorboten,lopen,les,stad,haven,route,grond,bomen,groei,sier,water"
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("delen="): wat = q.trim_prefix("delen=")
 	if FileAccess.file_exists(Gedeeld.UIT + "scene.json"): Gedeeld.data = JSON.parse_string(FileAccess.get_file_as_string(Gedeeld.UIT + "scene.json"))
@@ -64,6 +66,8 @@ func _go():
 	if "lopen" in deel: Lopen.new().lopen()      # na de haven: zet erbij welke obstakels boten zijn
 	if "grond" in deel: Natuur.new().grond()
 	if "bomen" in deel: Natuur.new().bomen(not elders)
+	if "groei" in deel: Groei.new().groei(pal, not elders)
+	if "sier" in deel: Sierwerk.new().sier(not elders)
 	if "water" in deel: Water.new().water()
 	if not elders: Water.new().ijk()
 	Gedeeld.data["zon"] = basis_.arr3(v.light.direction)

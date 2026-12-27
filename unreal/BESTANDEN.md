@@ -1,0 +1,128 @@
+# Alle bestanden van de Unreal-versie
+
+Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier staat per map welk bestand waarvoor is.
+
+## In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
+
+- `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera; `VletDelen.h`: kleine bundels die daarbij horen
+- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletSamen.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
+- `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
+- `VletMenu.h`, `VletMenu.cpp`: het startmenu
+- `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern; `VletLetter.h`, `VletLetter.cpp`: de letters
+- `VletScherm.h`, `VletScherm.cpp`: de spelstand en foutmeldingen
+- `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in de zeilkern? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
+- `LelievletUnreal.cpp`, `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
+
+## Level bouwen: `LelievletUnreal/Content/Python/`
+
+- `init_unreal.py`: draait als het project opent
+- `plas_bouw.py`: volgorde en `VERSIE`
+- `plas/basis.py` paden en verslag, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
+
+## Boot tussen berekening en beeld: `zeilkern/spel/`
+
+- `vlet_spel.h`: alles wat Unreal van de boot ziet
+- `vlet_binnen.h`: gedeeld binnenwerk
+- `gebied.h`: de vaargebieden en startplekken; `test_harderhaven.cpp` vaart op de tweede kaart
+- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_boot.cpp` vlet of schouw, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`, `vlet_motorboot.cpp`, `vlet_sleep.cpp`, `vlet_dek.cpp`, `vlet_route.cpp`, `vlet_uitleg.cpp`, `vlet_lucht.cpp`, `vlet_meting.cpp`, `motorboot_beeld.cpp`; `test_motorvaart.cpp` vaart een rondje met elke motorboot, `test_sleep.cpp` sleept, `test_dek.cpp` loopt over de Thor, `test_onderweg.cpp` gaat door de sluis en onder een lage brug door
+- `effect.h`, `vlet_effect.cpp`, `schroefwater.h`, `schroefwater.cpp`, `schroefkaart.cpp`, `spetters.h`, `spetters.cpp`, `deining.h`, `deining.cpp`, `rompen.h`, `rompen.cpp`: wat er op en rond het water beweegt; `test_effect.cpp` vaart ermee
+- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
+- `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
+- `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
+- `uitleg.h`, `uitleg_beeld.cpp`, `meetpaneel.cpp`: uitleg over het zeilen; `test_uitleg.cpp` zet alles aan en uit
+- `pad.h`, `pad.cpp`, `pad_namen.h`, `pad_namen.cpp`, `wiel_bladen.cpp`, `wiel_iconen.cpp`, `wiel_beeld.cpp`: de controller; `test_pad.cpp` drukt op de knoppen
+- `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.cpp`, `les_tekening.h`, `les_tekening.cpp`
+- `baan_spel.h`, `baan_spel.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
+- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_race.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_kaarten.cpp`; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen
+- `test_spel.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
+
+## Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
+
+- `les_stand.h`, `les_stand.cpp` (plek en stand van de boot ten opzichte van de wind), `leerlijn.h`, `leerlijn.cpp`, `les_opdracht.h`, `les_opdracht.cpp`, `les_loop.h`, `les_loop.cpp`, `zeil_hulp.h`, `zeil_hulp.cpp`, `les_coach.h`, `les_coach.cpp`, `les_oorzaak.h`, `les_oorzaak.cpp`, `les_robot.h`, `les_robot.cpp`, `les_robot_aanleg.cpp`
+- `test_lessen.cpp`: vaart elke les en elk examen; draait mee in `spel/test.sh`
+
+## Parkoersen en wedstrijden: `zeilkern/wedstrijd/`
+
+- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`
+- `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat; `spel/test.sh` legt de tijden naast Godot
+- `voorrang.h`, `voorrang.cpp`, `race_baan.h`, `race_baan.cpp`, `race.h`, `race.cpp`, `race_route.cpp`: wedstrijden
+- `test_race.cpp`: laat computerboten een wedstrijd uitvaren
+
+## Vaarroute naar de Coolhaven: `zeilkern/route/`
+
+- `vaarroute.h`, `vaarroute.cpp`, `sluizen.h`, `sluizen.cpp`, `bruggen.h`, `bruggen.cpp`: getallen uit `Bron/route.json` en `Bron/route.bin`
+- `test_route.cpp`: legt alles naast Godot (`route_meting.json`) en vaart door een sluis
+
+## Computerboten: `zeilkern/boten/`
+
+- `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
+- `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
+- `volgboot.h`: een motorboot die een andere speler vaart
+- `test_rib.cpp`, `test_motorboten.cpp`: leggen ze naast de metingen uit Godot (`rib_meting.json`, `motorboten_meting.json`)
+- `vloot.h`: de zes vletten, negen Bootjes en drie schouwen waaruit je kiest
+- `profiel.h`, `profiel.cpp` (kracht op een zeil, zwaard of roer), `zeilen.h`, `zeilen.cpp`, `lichte_boot.h`, `lichte_boot.cpp`, `vuile_wind.h`, `vuile_wind.cpp`, `schipper.h`, `schipper.cpp`
+- `test_boten.cpp`: legt een lichte boot naast Godot. De schipper is bewust beter dan in Godot: daar stond de regel "te ver opzij, dus overstag" verkeerd om, en miste hij bij harde wind de boeien.
+
+## Samen zeilen, het netwerk: `zeilkern/net/`
+
+Ieder rekent zijn eigen boot uit, net als alleen; de server geeft door waar iedereen is. Kent geen beeld en geen boten.
+
+- `pakje.h` (getallen in bytes), `afspraken.h`, `afspraken.cpp`, `verbinding.h`, `verbinding.cpp` (het enige bestand dat ENet kent), `enet_alles.cpp`
+- `server.h`, `server.cpp`, `server_beheer.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
+- `naam_filter.h`, `naam_filter.cpp` (zoeken), `naam_woorden.cpp` (inlezen): vertaald uit `scripts/accounts/naam_filter.gd`
+- `test_net.cpp`: server en spelers met een slecht net ertussen; `test_namen.cpp`: het namenfilter naast dat van Godot
+- `enet/`: ENet 1.3.17, niet zelf geschreven en niet wijzigen
+
+## Losse server met beheerpagina: `zeilkern/server/`
+
+Een programma op zich, zonder Unreal; Unreal bouwt deze map niet. Gebruikt `net/`.
+
+- `server_main.cpp`, `keuzes.h`, `keuzes.cpp` (server.txt)
+- `beheer_daden.h`, `beheer_daden.cpp`, `beheer_stand.cpp`, `beheer_lezen.h` (velden uit een opdracht), `beheer_web.h`, `beheer_web.cpp`
+- `pagina/`: de webpagina zelf (html, js, css)
+- `server.sh` (bouwen, ook voor Windows), `test.sh`, `test_beheer.cpp` (met `kijken` erachter blijft hij staan voor een browser)
+- `derden/`: cpp-httplib en JSON for Modern C++, niet zelf geschreven en niet wijzigen
+
+## Aan wal: `zeilkern/wal/`
+
+- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`
+- `dek.h`: wat de schipper van een schip moet weten; `scheepsdek.h`, `scheepsdek.cpp`: het dek en de kajuit van de Thor
+- `groei.h`, `groei.cpp`: welke planten er rond de camera staan; `test_groei.cpp` telt ze en tekent een kaartje
+- `test_wal.cpp`: legt `plekken.json` (4000 plekken uit Godot) naast de loopkaart en loopt een rondje; draait mee in `spel/test_spel.cpp`
+
+## Berekening: `zeilkern/bron/`
+
+Vertaald uit Godot, dus lang en niet met de hand te wijzigen. Pas de Godot-code aan en draai `gereedschap/gd2cpp.py`.
+
+| C++ | Godot | Waarover |
+|---|---|---|
+| `boat_physics` | `scripts/core/boat_physics.gd` | de hele boot, elke rekenstap |
+| `hull_volume`, `hull_hydrostatics` | `scripts/physics/` | drijven, helling, water in de boot |
+| `sail_vlm`, `sail_cloth` | `scripts/physics/` | wind op het zeil, vorm van het doek |
+| `oorzaak_zoeker` | `scripts/academy/root_cause_analyzer.gd` | waardoor een manoeuvre misging, zonder de teksten |
+| `env_state`, `golf_veld` | `scripts/core/` | wind, vlagen, golven |
+
+Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `model_data.cpp`, `lake_data.h`.
+`zeilkern/test.sh` en `zeilkern/test/vergelijk.cpp` vergelijken met de meetvaarten in `zeilkern/test/vaarten.json`.
+
+## Gereedschap: `gereedschap/`
+
+- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stootwillen.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/lopen.gd`, `export/motorboten.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/groei.gd`, `export/sier.gd`, `export/gebied_vaart.gd`, `export/bootjes.gd`, `export/water.gd`, `export/les.gd`, `export/route.gd`, `export/route_sluis.gd`
+- `export_schouw.gd`: de lelieschouw, met `export/schouw.gd`; een eigen begin omdat de bemanning er anders zit (ook met een scherm)
+- `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`
+- `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py`, `gd2cpp_delen/pleister_motorboten.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
+- `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, `uitleg_svg.cpp`, `instel_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen, het actiewiel, de uitleg over het zeilen en de instellingen bekijken zonder Unreal
+- `rompatlas.py`: de breedte van elke romp in een plaatje, na `export.gd` of `meet_motorboten.gd` draaien
+- `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
+- `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
+- `meetvaarten.gd`, `meetspel.gd`, `meetboten.gd`, `meet_rib.gd`, `meet_motorboten.gd`, `meet_namen.gd`: metingen in Godot voor de tests
+- `zeilnummer.py`: het grootzeil met het nummer van elke boot uit `boten/vloot.h`, na `export.gd` draaien
+
+## Overig
+
+- `OVERSTAP.md`: plan, stand en leerpunten
+- `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand)
+- `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; `harderhaven/` is wat daar anders is; niet lezen, wel groot
+- `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie
+- `LelievletUnreal/Config/`: instellingen van het project

@@ -91,6 +91,7 @@ const std::vector<float>& VletSpel::rompen(double x, double z) {
 	return i.rompen.klaar();
 }
 
+const Groei& VletSpel::groei() const { return b->groei; }
 Schroefwater& VletSpel::schroefwater() { return b->schroef; }
 const EffectBeeld& VletSpel::effect() const { return b->effect; }
 const std::vector<Houding>& VletSpel::liggers() const { return b->liggers; }

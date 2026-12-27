@@ -13,10 +13,12 @@ import unreal
 
 from plas.assen import Assen
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
+from plas.groei import planten
 from plas.haven import jachtboten, spetters
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
 from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
+from plas.sier import sier
 from plas.water import water
 
 VERSIE = 36      # hoger maken als de scène opnieuw gebouwd moet worden
@@ -36,6 +38,7 @@ def bouw():
         with open(os.path.join(BRON, gebied, "scene.json"), encoding="utf-8") as f:
             scenes.append(json.load(f))
         scenes[-1]["bladtint"] = scenes[0]["bladtint"]
+        scenes[-1]["gebied"] = gebied
     fout = sum(bouw_niveau(g, MAP + "/" + n, s, assen) for (g, n), s in zip(GEBIEDEN, scenes))
     gegevens_mee()
     eal.save_directory(MAP)
@@ -63,7 +66,7 @@ def bouw_niveau(gebied, pad, s, assen):
 
     stappen = alles(*ZEILBOOT, *MOTORBOOT, "les_")
     stappen += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
-    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen"] + alles("route_", "sluis_")
+    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen", "sier"] + ([] if gebied else ["planten"]) + alles("route_", "sluis_")
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "%s bouwen..." % os.path.basename(pad)) as balk:
         balk.make_dialog(False)
@@ -90,10 +93,10 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
+    for naam in ("vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     os.makedirs(os.path.join(doel, "harderhaven"), exist_ok=True)
-    for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
+    for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "groeikaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
         shutil.copyfile(os.path.join(bron, "harderhaven", naam), os.path.join(doel, "harderhaven", naam))
     shutil.copytree(os.path.join(BRON, "menu"), os.path.join(doel, "menu"), dirs_exist_ok=True)
     shutil.copytree(os.path.join(PROJECT, "..", "..", "data", "naamfilter"), os.path.join(doel, "naamfilter"), dirs_exist_ok=True)
@@ -105,6 +108,10 @@ def stap(n, s, assen):
         licht(s, assen)
     elif n == "bomen":
         bomen(s, assen)
+    elif n == "planten":
+        planten(assen)
+    elif n == "sier":
+        sier(s["gebied"], assen)
     elif n == "water":
         m = mesh("water")
         nanite(m, False)

@@ -8,6 +8,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
+#include "VletGroei.h"
 #include "VletHulp.h"
 #include "VletMenu.h"
 #include "VletMeters.h"
@@ -120,6 +121,7 @@ void AVletPawn::EndPlay(const EEndPlayReason::Type Reden)
 		if (Reden != EEndPlayReason::LevelTransition) Spel->sluit_samen();
 		bGeladen = false;
 	}
+	if (Effecten.Groei) Effecten.Groei->Klaar();      // rekent misschien nog met de kaart van dit spel
 	Spel.Reset();
 	Super::EndPlay(Reden);
 }

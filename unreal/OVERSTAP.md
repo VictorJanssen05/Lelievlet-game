@@ -75,6 +75,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
   De zeilkern maakt de pijlen en vraagt aan Unreal waar ze op het scherm komen. Bekijken zonder Unreal met `gereedschap/uitleg_svg.cpp`, foto's met `-uitlegfoto`.
 - Water in de boten: het watermateriaal laat het water weg in de acht dichtstbijzijnde rompen (`rompen.cpp`). Een nieuwe soort boot is een naam in `VORMEN` en `rompatlas.py` draaien.
 - Schroefwater, spetters, windstrepen, deinende boten en stootwillen (toets komma): foto's met `-effectfoto`. Spetters en windstrepen kun je uitzetten bij Instellingen.
+- Riet, gras, bloemen en varens staan niet in het level: het spel zet ze neer in vakken rond de camera, een vak tegelijk (`VletGroei.cpp`). `groeikaart.bin` zegt per vierkante meter wat er mag groeien.
+  Hoe ver je ze ziet, hangt af van Beeld in het menu. Foto's en de fps per plek met `-natuurfoto`. De modellen van de planten en de kozijnen (`sier_*.glb`) horen bij beide kaarten.
 - Bemanning: B kiest twee, drie of vier aan boord. Iedereen is een eigen model (`mensen` is de fokkenmaat, dan `mens3` en `mens4`). In lessen en wedstrijden zijn het er altijd drie.
 - Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
 - Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
@@ -93,7 +95,7 @@ Kopieer de `.bat`-bestanden uit `LelievletUnreal/LosseVersie/` ernaast. `Varen.b
 
 ## Afspraken
 
-- Eén onderwerp per bestand, hooguit 300 regels, en elk bestand in `INDEX.md`. `sh unreal/controle.sh` kijkt dat na, ook aan het eind van `zeilkern/spel/test.sh`.
+- Eén onderwerp per bestand, hooguit 300 regels, en elk bestand in `INDEX.md` of `BESTANDEN.md`. `sh unreal/controle.sh` kijkt dat na, ook aan het eind van `zeilkern/spel/test.sh`.
 - De zeilberekening staat los van Unreal, zodat we hem overal kunnen testen, ook zonder Unreal.
 - Vergelijk nieuw zeilgedrag altijd met Godot. Wijkt het af, dan is Godot de waarheid, tenzij Victor anders kiest.
 - `data/` blijft de bron voor kaarten en lessen. Niet met de hand kopiëren maar overzetten met een script.
