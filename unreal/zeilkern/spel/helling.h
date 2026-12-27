@@ -69,6 +69,8 @@ struct VletSpel::Binnen::Helling {
 	bool enter();                          // Enter: loslaten. Nee: je had niets vast
 	/// Na de rekenstappen: helpers, deuren, waar jij staat, en de regels boven in beeld.
 	void maak_beeld(double t_, double dt);
+	/// Wie van de scouts aan wal zijn eigen gang gaat (scouts_aan_wal.cpp); na maak_beeld.
+	void zet_thuis(double dt, std::vector<AndereLoper>& uit);
 	void kleed(Beeld& uit) const;          // verbergt wat eraf is
 
 private:
@@ -112,6 +114,8 @@ private:
 	void pak_vast(Lijf& l, int plaats, const Vector3& voeten, double koers);
 	void maak_touw(const Stand3& kar_stand, double kar_d);
 	void zet_mij(double dt, const Toen& mix);
+	Lijf& lijf_van(size_t i);              // scout i, elk met zijn eigen tempo
+	static eigen::Zeiler kleren(size_t i);
 	void zet_helpers(double dt);
 	void zet_hun_helpers(double dt);
 };

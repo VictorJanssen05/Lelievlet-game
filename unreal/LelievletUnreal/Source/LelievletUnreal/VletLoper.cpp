@@ -54,6 +54,10 @@ void AVletPawn::WalFotos(float DeltaSeconds)
 		{ -526.0, -62.0, false, 3.5, TEXT("wal_2_zwemmen") }, { -532.8, -61.0, false, 0.0, nullptr }, { -531.5, -65.6, false, 0.0, nullptr },
 		{ -545.0, -72.2, false, 3.0, TEXT("wal_3_lopen") }, { -558.0, -79.0, true, 1.2, TEXT("wal_4_rennen") }, { -566.0, -78.0, true, 0.0, nullptr },
 		{ -576.0, -79.0, false, 4.0, TEXT("wal_5_terrein") },
+		// de scouts aan wal: bij de vuurplaats, voor de hal en aan de picknicktafel
+		{ -570.3, -77.7, false, 2.5, TEXT("wal_6_vuurplaats") }, { -567.0, -67.5, true, 0.0, nullptr }, { -567.8, -65.7, false, 0.0, nullptr },
+		{ -573.5, -62.8, false, 1.5, TEXT("wal_7_kletsen") }, { -575.6, -58.2, true, 0.0, nullptr }, { -579.7, -59.0, true, 0.0, nullptr },
+		{ -592.4, -64.7, true, 0.0, nullptr }, { -596.8, -67.2, false, 1.5, TEXT("wal_8_picknicktafel") },
 	};
 	WalIn = vletspel::Invoer();
 	const double Toen = ProefWacht;
@@ -69,7 +73,7 @@ void AVletPawn::WalFotos(float DeltaSeconds)
 	if (Nu(33.5)) WalIn.in_uit = true;
 	if (Nu(36.0)) { Foto(TEXT("wal_1_uitgestapt")); ProefTijd = 0.0; ProefStap = 0; }
 	if (ProefWacht < 36.5) return;
-	if (ProefStap >= UE_ARRAY_COUNT(Route) || ProefWacht > 100.0)
+	if (ProefStap >= UE_ARRAY_COUNT(Route) || ProefWacht > 140.0)
 	{
 		UE_LOG(LogVlet, Display, TEXT("Walfoto's klaar na %.0f s, bij punt %d van %d, te voet %d"), ProefWacht, ProefStap, static_cast<int32>(UE_ARRAY_COUNT(Route)), Spel->te_voet() ? 1 : 0);
 		if (ProefWacht > 40.0) Stoppen();
