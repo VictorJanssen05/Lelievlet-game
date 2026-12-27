@@ -3,6 +3,7 @@
 #include "gebied.h"
 #include "helling.h"
 #include "klus.h"
+#include "loods.h"
 #include "samen.h"
 #include "vlet_binnen.h"
 
@@ -61,7 +62,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters_motorboot();
 }
 
-VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)) {}
+VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), loods(new Loods(*this)) {}
 VletSpel::Binnen::~Binnen() { samen.reset(); }
 
 VletSpel::VletSpel(bool zoals_godot) : b(new Binnen) { b->zoals_godot = zoals_godot; }
@@ -134,6 +135,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->helling->begin(motor);
 	b->eigen->begin(lees("vlet_huid.json"));
 	b->klus->begin(lees("vlet_huid.json"));
+	b->loods->begin();
 	b->begin();
 	b->meng_beeld(1.0, 0.0);
 	b->meng_motorboten(1.0);
@@ -256,6 +258,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->helling->maak_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->eigen->verder(dt);
 	b->klus->verder(dt);
+	b->loods->verder(dt);
 	b->maak_uitleg(dt);
 	samen.na();
 }

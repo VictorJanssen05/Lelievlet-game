@@ -9,6 +9,7 @@ var _botten: Array = []            # [skin-bot, bindstand]
 var _delen := {}                   # materiaal -> {punten, normalen, uv, bot, gewicht, hoeken}
 var _standen := StreamPeerBuffer.new()
 var _klemmen := []
+var _palm := {}
 
 func te_voet(pal) -> void:
 	_s = Sailor.new(v.boat["parts"]["crew"][0]["node"].look)
@@ -38,6 +39,11 @@ func te_voet(pal) -> void:
 		var n := 16 if q[1].has("speed") else 1
 		_begin(q[0], n, 1.0, 0.0)
 		for i in n: _houding((q[1] as Dictionary).merged({"phase": TAU * i / n}), 0.0)
+	# klussen in de loods: schuren of verven, voorover aan de werkbank of rechtop tegen een romp (scripts/gameplay/loods_klussers.gd)
+	for q in [["schuur_bank", 0.37, 0.94, true], ["schuur_boot", 0.43, 1.12, true], ["kwast_bank", 0.37, 0.94, false], ["kwast_boot", 0.43, 1.12, false]]:
+		_begin(q[0], 16, 1.0, 0.0)
+		for i in 16: _klus(q[1], q[2], q[3], TAU * i / 16.0)
+	_hand()
 	_schrijf()
 	_s.free()
 
@@ -61,6 +67,30 @@ func _houding(st: Dictionary, fase: float, slag := -1.0) -> void:
 			_s.arms[i]["sh"].rotation.z = 0.95 + sin(slag) * 0.08
 			_s.arms[i]["sh"].rotation.x = kant * (0.42 + sin(slag) * 0.38)
 	m.volg()
+	_bewaar_stand()
+
+func _klus(ver: float, hoog: float, schuur: bool, slag: float) -> void:
+	var m := _s.mens
+	m._t = -1.0
+	m._soort = ""
+	m._over = 1.0
+	_s.pose({"mode": "klus", "phase": slag, "t": 0.0, "diep": 1.0 if hoog < 1.05 else 0.0})
+	m.volg()
+	_s.reach(0, _s.to_global(Vector3(ver, hoog, -0.09 * 1.8)))
+	_s.reach(1, _s.to_global(Vector3(ver, hoog + (0.03 if schuur else 0.08), sin(slag) * (0.07 if schuur else 0.11) + 0.09)))
+	_bewaar_stand()
+
+## Welk bot de rechterhand is, en waar zijn palm in rust zit: daar houdt hij zijn gereedschap vast.
+func _hand() -> void:
+	var m := _s.mens
+	var bot: int = m._bot[m.KANT[1] + "Hand"]
+	var nr := _botten.find_custom(func(q): return q[0] == bot)
+	var x: Transform3D = m.transform * m.sk.transform * m._nu[bot] * _botten[nr][1]
+	var p: Vector3 = x.affine_inverse() * m.palm_plek(1)
+	_palm = {"bot": nr, "plek": [p.x, p.y, p.z]}
+
+func _bewaar_stand() -> void:
+	var m := _s.mens
 	for q in _botten:
 		var x: Transform3D = m.transform * m.sk.transform * m._nu[q[0]] * q[1]
 		for r in [x.basis.x, x.basis.y, x.basis.z, x.origin]:
@@ -103,7 +133,7 @@ func _huid(pal) -> void:
 ## Alles achter elkaar: plekken, normalen, uv, botten en gewichten, hoeken, en dan de standen.
 func _schrijf() -> void:
 	var bin := StreamPeerBuffer.new()
-	var kop := {"delen": [], "botten": _botten.size(), "klemmen": _klemmen}
+	var kop := {"delen": [], "botten": _botten.size(), "klemmen": _klemmen, "hand": _palm}
 	for wat in ["punten", "normalen", "uv", "bot", "gewicht", "hoeken"]:
 		for mat in _delen:
 			for q in _delen[mat][wat]:

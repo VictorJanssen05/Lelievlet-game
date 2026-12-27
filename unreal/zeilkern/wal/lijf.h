@@ -8,8 +8,8 @@
 namespace vletspel {
 
 struct LijfStand {
-	enum Soort { GANG, SPRONG, LANDEN, ZWEM, TREK, DUW } soort = GANG;      // GANG: stilstaan, lopen en rennen, dat hangt van de vaart af. TREK aan een touw, DUW tegen de kar
-	double vaart = 0.0, buk = 0.0;      // bij TREK is buk hoe hard hij trekt, 0..1
+	enum Soort { GANG, SPRONG, LANDEN, ZWEM, TREK, DUW, SCHUUR, KWAST } soort = GANG;      // GANG: stilstaan, lopen en rennen, dat hangt van de vaart af. TREK aan een touw, DUW tegen de kar
+	double vaart = 0.0, buk = 0.0;      // bij TREK is buk hoe hard hij trekt, 0..1; bij SCHUUR en KWAST 1 = aan de werkbank, 0 = tegen een romp
 };
 
 class Lijf {
@@ -29,17 +29,20 @@ public:
 	const std::vector<float>& punten() const { return plek; }
 	const std::vector<float>& normalen() const { return normaal; }
 	const std::vector<float>& uv() const { return plaatje; }
+	/// Waar zijn rechterhand iets vasthoudt, in dezelfde assen.
+	std::array<double, 3> hand() const;
 	const std::vector<int32_t>& driehoeken() const { return hoeken; }      // per deel geteld vanaf 0, volgorde zoals Godot
 
 private:
-	enum Naam { STAAN, WANDEL, STAP, JOG, REN, CRAWL, TRAPPEL, IN_LUCHT, NEER, BUK, SLUIP, HANG, TREKT, STEUN, DUWT, KLEMMEN };
+	enum Naam { STAAN, WANDEL, STAP, JOG, REN, CRAWL, TRAPPEL, IN_LUCHT, NEER, BUK, SLUIP, HANG, TREKT, STEUN, DUWT, SCHUUR_BANK, SCHUUR_BOOT, KWAST_BANK, KWAST_BOOT, KLEMMEN };
 	struct Klem {
 		int eerste = 0, beelden = 0;
 		double duur = 1.0, meter = 0.0;      // s en m per rondje
 	};
 	using Botten = std::vector<float>;      // per bot twaalf getallen: drie assen en het nulpunt
 	Klem klem[KLEMMEN];
-	int botten = 0;
+	int botten = 0, palm_bot = 0;
+	std::array<double, 3> palm{};
 	std::vector<float> rust, rust_n, plek, normaal, plaatje;
 	std::vector<uint8_t> bot, gewicht;      // vier per punt
 	std::vector<int32_t> hoeken;

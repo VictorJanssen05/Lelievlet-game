@@ -1,6 +1,6 @@
 // Klussen aan je vlet in de botenloods, in first person (scripts/gameplay/klus_mode.gd): spullen uit de verfhoek pakken, schrammen schuren, wassen,
 // spoelen en verven, deuken heet stoken en uitkloppen, vuil afwassen, en de giek en de riem lakken. Beginnen, invoer en beeld staan in vlet_klus.cpp,
-// het werk zelf in klus_doen.cpp, het scherm in klus_hud.cpp en je handen in klus_hand.cpp.
+// het werk zelf in klus_doen.cpp, waaraan in klus_waar.cpp, het scherm in klus_hud.cpp en je handen in klus_hand.cpp.
 #pragma once
 #include "../eigen/loods_hout.h"
 #include "eigen.h"
@@ -14,6 +14,7 @@ struct VletSpel::Binnen::Klus {
 	Binnen& b;
 	KlusBeeld beeld;
 	bool bezig() const { return beeld.bezig; }
+	bool aan_reserve() const { return waar == RESERVE; }
 	void begin(const std::string& vlet_huid);      // na het laden
 	/// De toets Gebruiken te voet. Nee: je staat niet bij de verfhoek.
 	bool pak_op();
@@ -32,7 +33,7 @@ struct VletSpel::Binnen::Klus {
 	} hout[eigen::HOUTSTUKKEN];
 
 private:
-	enum Waar { GEEN = -1, BOOT, EERSTE_HOUT };      // daarna de stukken hout
+	enum Waar { GEEN = -1, BOOT, RESERVE, EERSTE_HOUT };      // daarna de stukken hout
 	eigen::Huid huid;
 	KlusHand handen;
 	Stand3 hoek;                           // de verfhoek
@@ -61,11 +62,15 @@ private:
 	eigen::Romp& vorm();
 	Stand3 stand_van();
 	std::string naam() const;
+	double vuil() const;                   // 0..1, van waar je aan klust; alleen je eigen vlet wordt vuil
 	void bewaar();
 	std::string wie() const;               // aan het begin van een zin: "De giek", of de naam van je vlet
 	void maak_beeld(double dt, bool werkt);
 	void maak_geluid(bool werkt);
 	KlusHand::Doel hand_doel();
+	// klus_waar.cpp
+	void draai_om();
+	void kies_waar();
 	// klus_doen.cpp
 	void tip(const std::string& wat, double duur = 2.5) { tekst = wat; tip_t = duur; }
 	void ting(bool hoger);
@@ -73,9 +78,7 @@ private:
 	void pak();
 	void kies(int s);
 	void volgende(int kant);
-	void draai_om();
 	void doop();
-	void kies_waar();
 	void zoek();
 	std::string mag() const;               // waarom je hier niet kunt werken
 	void waarom_niet();

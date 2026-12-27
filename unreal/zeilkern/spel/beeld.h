@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "../eigen/eigen_staat.h"
 #include "../wal/lijf.h"
 #include "stuurman.h"
 #include "uitleg.h"
@@ -52,13 +53,16 @@ struct AndereBoot {
 	std::shared_ptr<Uiterlijk> uiterlijk;      // van een speler: zijn eigen vlet, zijn kleren en stootwillen; leeg: zoals de club hem heeft
 };
 
-/// Een andere speler die loopt of zwemt (samen_anderen.cpp).
+/// Een ander mens te voet: een andere speler (samen_anderen.cpp), of een scout die helpt (helling_beeld.cpp) of klust (vlet_loods.cpp).
 struct AndereLoper {
 	Punt plek;                                 // zijn voeten
 	double koers = 0.0;                        // rad, 0 = noord
 	const Lijf* lijf = nullptr;
 	std::string naam;
 	int vloot = 0;                             // zijn boot, voor de kleur van zijn naam
+	eigen::Zeiler kleren;                      // gekozen = nee: de kleren van het model
+	std::string vast;                          // model in zijn rechterhand, leeg = niets
+	Houding hand;                              // en waar dat is, op de kaart
 };
 
 /// Welk stuk van de boot zijn vak in rompatlas.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.

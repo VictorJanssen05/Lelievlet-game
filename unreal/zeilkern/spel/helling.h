@@ -36,6 +36,8 @@ struct VletSpel::Binnen::Helling {
 	void bedien(const Invoer& in);
 	/// De toets Gebruiken als je niet bezig bent. Nee: hier is niets van de helling of de loods.
 	bool gebruik();
+	/// Een stand op het terrein: hoogte boven het water, hoek om de y-as.
+	Stand3 stel(const helling::Plek& p, double hoogte, double hoek) const;
 	void draai_om();                       // de boot in de loods met de boeg de andere kant op
 	bool enter();                          // Enter: loslaten. Nee: je had niets vast
 	/// Na de rekenstappen: helpers, deuren, waar jij staat, en de regels boven in beeld.
@@ -77,7 +79,6 @@ private:
 	void kijk(double richting, double hoogte, double afstand);
 	void tips();
 	// helling_beeld.cpp
-	Stand3 stel(const helling::Plek& p, double hoogte, double hoek) const;
 	void maak_touw(const Stand3& kar_stand, double kar_d);
 	void zet_mij(double dt, const Toen& mix);
 	void zet_helpers(double dt);

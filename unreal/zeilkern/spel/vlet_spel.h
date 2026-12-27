@@ -250,6 +250,8 @@ public:
 
 	const KlusBeeld& klus() const;              // klussen in de botenloods (vlet_klus.cpp)
 	const eigen::SchadeBeeld& hout_schade(int stuk);      // de plekken op KlusBeeld::hout
+	const eigen::SchadeBeeld& reserve_schade();           // en die op KlusBeeld::reserve (vlet_loods.cpp)
+	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld

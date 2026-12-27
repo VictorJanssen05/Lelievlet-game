@@ -131,7 +131,7 @@ inline bool naar_binnen(Speler& p) {
 	p.in = {};
 	p.e();
 	p.stap(600);
-	return p.s.helling().bok[0].zichtbaar;
+	return p.s.helling().bok[helling::VRIJE_PLEK].zichtbaar;
 }
 
 /// Naast de boot gaan staan, bij x op de romp aan kant z.
