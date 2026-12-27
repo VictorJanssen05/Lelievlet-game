@@ -29,6 +29,8 @@ public:
 	double peil(double x, double z, double t) const override { return op_route(x) ? route->sluizen.peil(x, z, t) : 0.0; }
 	bool onder_brug(const Vector2& p) const override { return op_route(p.x) && route->bruggen.boven(p); }
 	Vector2 mast_kracht(const Vector2& p, const Vector2& v) const override { return op_route(p.x) ? route->bruggen.mast_kracht(p, v) : Vector2(); }
+	/// N waarmee het water van een sluis die werkt een boot meetrekt.
+	Vector2 stroom(const Vector2& p, double t) const override { return op_route(p.x) ? route->sluizen.stroom(p, t) : Vector2(); }
 	/// De golven op het water van de plek zelf, m boven de plas.
 	double water_y(const EnvState& env, double x, double z, double t) const { return const_cast<EnvState&>(env).water_height(x, z, t) + peil(x, z, t); }
 	/// Sluisdeuren waar een boot hier tegenaan kan varen, erbij in uit.

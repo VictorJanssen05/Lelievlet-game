@@ -21,6 +21,7 @@
 #include "rib_gevoel.h"
 #include "ponton_scherm.h"
 #include "schootloop.h"
+#include "sluiswacht.h"
 #include "spetters.h"
 #include "stand3.h"
 #include "vlet_spel.h"
