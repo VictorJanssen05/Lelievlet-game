@@ -40,6 +40,7 @@ Staat meng(const Staat& a, const Staat& b, double f) {
 		u.boot.giek = tussen(p.giek, q.giek, f);
 		u.boot.fok = tussen(p.fok, q.fok, f);
 		u.boot.roer = tussen(p.roer, q.roer, f);
+		u.boot.mast = tussen(p.mast, q.mast, f);
 	}
 	if (a.te_voet && b.te_voet && std::hypot(b.loper.x - a.loper.x, b.loper.z - a.loper.z) < SPRONG) {
 		u.loper.x = tussen(a.loper.x, b.loper.x, f);
@@ -73,10 +74,12 @@ Staat meng(const Staat& a, const Staat& b, double f) {
 bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu) {
 	stop();
 	hallo = h;
+	poort_ = poort;
 	waarom.clear();
 	welkom = {};
 	spelers.clear();
 	vaartuigen.clear();
+	sluizen.clear();
 	wedloop = {};
 	standen.clear();
 	peilingen.clear();
@@ -177,6 +180,12 @@ void Klant::bericht(const Bytes& b, double nu) {
 			if (std::vector<Vaartuig> v; lees_vaartuigen(b, v)) {
 				vaartuigen = v;
 				vaartuigen_versie++;
+			}
+			break;
+		case SLUIZEN:
+			if (std::vector<Sluisstand> v; lees_sluizen(b, v)) {
+				sluizen = v;
+				sluizen_versie++;
 			}
 			break;
 		case MELDING:

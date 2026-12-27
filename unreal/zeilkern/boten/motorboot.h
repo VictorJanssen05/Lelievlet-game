@@ -40,6 +40,14 @@ public:
 	void stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels);
 	/// Tussen de vorige en deze stap, t = 0..1.
 	Stand stand(double t) const;
+	/// Zoals hij nu ligt; W_SCHROEF is dan de snelheid van de schroef in rad per s.
+	Stand los() const {
+		Stand s;
+		s.plek = plek();
+		s.basis = houding();
+		waarden(s);
+		return s;
+	}
 
 	virtual Vector3 plek() const = 0;
 	virtual Basis houding() const = 0;

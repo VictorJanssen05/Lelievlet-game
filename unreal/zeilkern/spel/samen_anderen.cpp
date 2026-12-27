@@ -1,0 +1,189 @@
+// Wat de anderen doen bij samen zeilen: hun boten in beeld en in de weg, wie er loopt, wie welke motorboot vaart, en de sluizen.
+#include "samen.h"
+
+#include "../boten/volgboot.h"
+
+namespace vletspel {
+
+namespace {
+constexpr double DICHTBIJ = 25.0;            // m: verder weg hoeft de botsing het niet te weten
+constexpr double HIJSTIJD = 2.0;             // s
+constexpr double SCHEEF = 0.3;               // m: ligt een motorboot verder van de plek die de server noemt, dan leggen we hem goed
+}
+
+/// Waar iedereen is: vloeiend voor het beeld, en zo goed mogelijk geraden voor de botsingen.
+void VletSpel::Binnen::Samen::kijk(double dt) {
+	std::erase_if(anderen, [&](const Ander& a) { return !klant.zoek(a.id); });
+	const double t = klant.klok(beeld_nu);
+	for (const net::Speler& s : klant.spelers) {
+		if (s.id == klant.welkom.id) continue;
+		auto a = std::find_if(anderen.begin(), anderen.end(), [&](const Ander& q) { return q.id == s.id; });
+		if (a == anderen.end()) {
+			anderen.push_back({});
+			a = anderen.end() - 1;
+			a->id = s.id;
+		}
+		const bool nieuw = !a->er;
+		a->er = klant.toen(s.id, t - net::Klant::KIJK_ACHTER, a->toen) && klant.nu(s.id, t, a->nu);
+		if (!a->er) continue;
+		const bool op[2] = {a->toen.boot.groot_op, a->toen.boot.fok_op};
+		for (int i = 0; i < 2; i++) a->hijs[i] = nieuw ? op[i] : move_toward(a->hijs[i], op[i] ? 1.0 : 0.0, dt / HIJSTIJD);
+		if (a->toen.te_voet) {
+			if (!a->lijf) a->lijf = std::make_unique<Lijf>(b.lijf);
+			a->lijf->volg(dt, {static_cast<LijfStand::Soort>(a->toen.loper.soort), a->toen.loper.vaart, a->toen.loper.buk});
+		}
+	}
+	lopers.clear();
+	for (const Ander& a : anderen) {
+		if (!a.er || !a.toen.te_voet) continue;
+		const net::LoperStaat& l = a.toen.loper;
+		const net::Speler* s = klant.zoek(a.id);
+		lopers.push_back({{l.x, l.y, l.z}, l.koers, a.lijf.get(), s->naam, s->boot});
+	}
+}
+
+void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit) {
+	size_t n = 0;
+	uit.resize(anderen.size());
+	const double t = b.env.sim_time - net::Klant::KIJK_ACHTER;
+	for (const Ander& a : anderen) {
+		const net::Speler* s = klant.zoek(a.id);
+		if (!a.er || !s || s->boot >= b.vloot->aantal) continue;
+		const net::BootStaat& q = a.toen.boot;
+		AndereBoot& u = uit[n++];
+		u.vloot = s->boot;
+		u.naam = a.toen.te_voet ? "" : s->naam;      // dan staat zijn naam boven hemzelf
+		u.bemand = !q.onbemand;
+		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
+		const double hoger = b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
+		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[s->boot].schouw ? 1 : 0], a.hijs, q.mast);
+	}
+	uit.resize(n);
+}
+
+/// De rompen van de anderen in de buurt van een punt, zoals BoatPhysics.obstacles ze wil.
+void VletSpel::Binnen::Samen::hinder(const Vector2& bij, Variant& uit) const {
+	for (const Ander& a : anderen) {
+		const net::BootStaat& q = a.nu.boot;
+		const Vector2 m(q.x, q.z);
+		if (!a.er || m.distance_to(bij) > DICHTBIJ) continue;
+		const net::Speler* s = klant.zoek(a.id);
+		const Tuig& t = b.tuigen[s && s->boot < b.vloot->aantal && (*b.vloot)[s->boot].schouw ? 1 : 0];
+		const Vector2 half = Vector2(std::cos(q.yaw), -std::sin(q.yaw)) * (t.half_lang - t.half_breed);
+		uit.append(Variant::boek({{"a", m - half}, {"b", m + half}, {"r", t.half_breed}, {"v", Vector2(q.vx, q.vz)}}));
+	}
+}
+
+std::vector<wedstrijd::Vaartuig> VletSpel::Binnen::Samen::vaartuigen() const {
+	std::vector<wedstrijd::Vaartuig> uit;
+	for (const Ander& a : anderen) {
+		const net::Speler* s = klant.zoek(a.id);
+		if (a.er && s) uit.push_back({s->naam, Vector2(a.nu.boot.x, a.nu.boot.z), Vector2(a.nu.boot.vx, a.nu.boot.vz), a.nu.boot.yaw});
+	}
+	return uit;
+}
+
+// ---- motorboten ----
+
+bool VletSpel::Binnen::Samen::vraag_motor(int nr) {
+	if (!aan()) return true;
+	const int wie = nr < static_cast<int>(klant.vaartuigen.size()) ? klant.vaartuigen[nr].schipper : 0;
+	if (wie != 0 && wie != klant.welkom.id) {
+		const net::Speler* s = klant.zoek(wie);
+		b.meters.bericht = (s ? s->naam : std::string("Iemand")) + " vaart al met de " + b.motorboten[nr].naam;
+		return false;
+	}
+	was_te_voet = b.te_voet;
+	mijn_motor = nr;
+	motor_vraag = klant.vaartuigen_versie;
+	klant.wens({net::Wens::MOTOR, nr, 0.0, 0.0, 0});
+	return true;
+}
+
+void VletSpel::Binnen::Samen::laat_motor() {
+	mijn_motor = -1;
+	klant.wens({net::Wens::LAAT_MOTOR, 0, 0.0, 0.0, 0});
+}
+
+/// Neemt over wie welke motorboot vaart, en waar de boten liggen die niemand heeft.
+void VletSpel::Binnen::Samen::volg_motorboten() {
+	const bool nieuws = aan() && klant.vaartuigen_versie != motor_gezien;
+	motor_gezien = klant.vaartuigen_versie;
+	for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) {
+		Motorplek& m = b.motorboten[i];
+		const net::Vaartuig v = aan() && i < static_cast<int>(klant.vaartuigen.size()) ? klant.vaartuigen[i] : net::Vaartuig();
+		const bool ander = v.schipper != 0 && v.schipper != klant.welkom.id;
+		if (ander && i == mijn_motor && klant.vaartuigen_versie > motor_vraag) {      // net te laat
+			mijn_motor = -1;
+			if (b.aan_stuur == i) {
+				b.aan_stuur = -1;
+				b.te_voet = was_te_voet;
+			}
+		}
+		if (ander && !m.volgt && i != mijn_motor) {
+			auto volg = std::make_unique<boten::VolgBoot>();
+			volg->doel = m.boot->los();
+			volg->leg(0.0, 0.0, 0.0);
+			volg->vast = m.boot->vast;
+			m.boot->sleept = false;
+			m.boot->sleeplijn = Variant::lijst({});
+			m.echt = std::move(m.boot);
+			m.boot = std::move(volg);
+			m.volgt = true;
+		} else if (!ander && m.volgt) {
+			const Vector3 p = m.boot->plek();
+			const double koers = m.boot->koers();
+			m.boot = std::move(m.echt);
+			m.volgt = false;
+			m.boot->leg(p.x, p.z, koers);
+			m.vormen_bij = Vector2(1e9, 1e9);
+			m.hek.vergeet();
+		}
+		if (nieuws && v.schipper == 0 && v.bekend && i != mijn_motor && !m.volgt) {
+			const Vector3 p = m.boot->plek();
+			if (std::hypot(p.x - v.staat.x, p.z - v.staat.z) < SCHEEF) continue;
+			m.boot->leg(v.staat.x, v.staat.z, std::atan2(v.staat.ax[0], -v.staat.ax[2]));
+			m.vormen_bij = Vector2(1e9, 1e9);
+			m.hek.vergeet();
+		}
+	}
+}
+
+/// Legt de motorboot van een ander waar hij na deze rekenstap ligt.
+void VletSpel::Binnen::Samen::zet_volgboot(int nr) {
+	auto& boot = static_cast<boten::VolgBoot&>(*b.motorboten[nr].boot);
+	net::MotorStaat s = klant.vaartuigen[nr].staat;
+	bool er = klant.vaartuigen[nr].bekend;
+	net::Staat q;
+	if (klant.toen(klant.vaartuigen[nr].schipper, b.env.sim_time + STAP - net::Klant::KIJK_ACHTER, q) && q.motor == nr) {
+		s = q.vaartuig;
+		er = true;
+	}
+	if (!er) return;
+	boot.doel.plek = Vector3(s.x, s.y, s.z);
+	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
+	boot.doel.basis = Basis(x, y, x.cross(y)).orthonormalized();
+	std::copy(s.w, s.w + boten::WAARDEN, boot.doel.w);
+	boot.snel = Vector3(s.vx, s.vy, s.vz);
+	boot.vast = s.vast;
+}
+
+// ---- sluizen ----
+
+/// Er is op de knop gedrukt en hier begon het schutten: zeg het de anderen.
+void VletSpel::Binnen::Samen::druk_sluis() {
+	if (!aan() || !b.plas.route) return;
+	for (int i = 0; i < 2; i++) {
+		const route::Sluizen::Stand& s = b.plas.route->sluizen.stand[i];
+		if (s.toen == b.env.sim_time) klant.wens({net::Wens::SLUIS, i, s.toen, static_cast<double>(s.kant), 0});
+	}
+}
+
+void VletSpel::Binnen::Samen::neem_sluizen() {
+	if (!b.plas.route || klant.sluizen_versie == sluis_gezien) return;
+	sluis_gezien = klant.sluizen_versie;
+	for (size_t i = 0; i < klant.sluizen.size() && i < 2; i++)
+		if (klant.sluizen[i].toen > -1000.0) b.plas.route->sluizen.stand[i] = {klant.sluizen[i].kant, klant.sluizen[i].toen};
+}
+
+}  // namespace vletspel

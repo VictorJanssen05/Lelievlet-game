@@ -23,9 +23,10 @@ public:
 	Welkom welkom;
 	std::vector<Speler> spelers;
 	std::vector<Vaartuig> vaartuigen;
+	std::vector<Sluisstand> sluizen;
 	Wedloop wedloop;
 	// gaan omhoog als er iets veranderde
-	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0;
+	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0, sluizen_versie = 0;
 	std::deque<std::string> meldingen;
 
 	bool verbind(const std::string& ip, int poort, const Hallo& h, double nu);
@@ -42,6 +43,7 @@ public:
 	/// Hoe lang we niets hoorden (s).
 	double stilte(double nu) const { return nu - laatst; }
 
+	int poort() const { return poort_; }
 	const Speler* ik() const { return zoek(welkom.id); }
 	const Speler* zoek(int id) const;
 	/// Hoe een ander er op tijd t bij lag, voor het beeld. Nee als we nog niets weten.
@@ -53,6 +55,7 @@ private:
 	struct Peiling { double heen, verschil; };
 	Verbinding lijn;
 	Hallo hallo;
+	int poort_ = 0;
 	std::map<int, std::deque<Staat>> standen;
 	std::deque<Peiling> peilingen;
 	double verschil = 0.0, rtt = 0.0, begonnen = 0.0, laatst = 0.0, peil_t = 0.0, stuur_t = 0.0, vorig_nu = 0.0;

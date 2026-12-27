@@ -42,11 +42,32 @@ void BaanSpel::klaarzetten(int i, bool doe_voor) {
 	automaat = Stuurautomaat();
 	if (!loop) wind_was = env.wind_base_from;
 	nr = i;
+	eigen.reset();
+	samen.reset();
 	const Baan& b = baan();
 	env.wind_base_from = env.wind_from = b.wind_van;
-	env.gust_enabled = false;      // overal dezelfde wind, dan is elke rit eerlijk
 	env.reset_rng(b.toeval);
+	env.gust_enabled = false;
 	zet_wind(WIND);
+	maak_klaar(b.start);
+	if (b.groep != 3) return;
+	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas, mijn_boot);
+	zin = "Blijf achter de startlijn tot de toeter.";
+}
+
+void BaanSpel::klaarzetten_samen(const Baan& b, const Vector2& plek) {
+	voordoen = false;
+	if (!loop) wind_was = env.wind_base_from;
+	eigen = b;
+	samen.emplace();
+	maak_klaar(plek);
+	zin = "Blijf achter de startlijn tot de toeter.";
+}
+
+/// Boot, zeilen en boeien klaar; de wind staat al goed.
+void BaanSpel::maak_klaar(const Vector2& plek) {
+	const Baan& b = baan();
+	env.gust_enabled = false;      // overal dezelfde wind, dan is elke rit eerlijk
 	race.reset();
 	loop = std::make_unique<BaanLoop>(b, [this](const std::string& s, const std::string& tekst) {
 		soort = s;
@@ -55,7 +76,7 @@ void BaanSpel::klaarzetten(int i, bool doe_voor) {
 	});
 	phys.obstacles = Variant::lijst({});
 	for (const Steiger& s : b.steigers) phys.obstacles.append(Variant::boek({{"a", s.a}, {"b", s.b}, {"r", s.r}}));
-	phys.reset_state(b.start.x, b.start.y, b.koers);
+	phys.reset_state(plek.x, plek.y, b.koers);
 	for (const char* k : {"rudder", "player", "crew_trim_x", "crew_hike_z", "rif"}) inp[k] = 0.0;
 	for (const char* k : {"main_hoist", "jib_hoist", "board"}) inp[k] = 1.0;
 	inp["sheet"] = inp["jib_sheet"] = 0.45;
@@ -70,13 +91,12 @@ void BaanSpel::klaarzetten(int i, bool doe_voor) {
 	zin_t = 5.0;
 	leg_spullen();
 	verplaatst();
-	if (b.groep != 3) return;
-	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas, mijn_boot);
-	zin = "Blijf achter de startlijn tot de toeter.";
 }
 
 void BaanSpel::stop() {
 	race.reset();
+	eigen.reset();
+	samen.reset();
 	loop.reset();
 	phys.obstacles = Variant::lijst({});
 	env.wind_base_from = env.wind_from = wind_was;
@@ -107,6 +127,10 @@ void BaanSpel::stap(double dt, bool klap) {
 		if (!race->race.gestart()) return;
 		t = race->race.tijd();
 		klap = klap && !race->raakt_boot();
+	}
+	if (samen) {
+		if (!gestart()) return;
+		t = env.sim_time - samen->start_t;
 	}
 	if (loop->af()) return;
 	const size_t was = loop->volgende;
@@ -167,7 +191,46 @@ void BaanSpel::leg_spullen() {
 	}
 }
 
+void BaanSpel::zeg(const std::string& soort_, const std::string& zin_, double straf) {
+	if (!loop || loop->af()) return;
+	loop->straf += straf;
+	soort = soort_;
+	zin = zin_ + (straf > 0.0 ? " +" + std::to_string(static_cast<int>(straf)) + " s" : "");
+	zin_t = 4.0;
+}
+
+bool BaanSpel::gestart() const { return race ? race->race.gestart() : !samen || (samen->fase != Samen::WACHT && env.sim_time >= samen->start_t); }
+
+double BaanSpel::toon_klok() const {
+	if (gestart()) return klok();
+	return race ? race->race.tot_start() : samen->fase == Samen::WACHT ? 0.0 : samen->start_t - env.sim_time;
+}
+
+std::vector<BaanSpel::Regel> BaanSpel::stand() const {
+	if (samen) return samen->stand;
+	std::vector<Regel> uit;
+	for (const Race::Regel& r : race->race.stand(*loop, plek())) {
+		uint32_t kl = kleur::WIT;
+		for (const Tegenstander& a : race->race.boten) if (a.naam == r.naam) kl = boten::VLOOT[a.boot].scherm;
+		uit.push_back({r.naam, kl, r.tijd, r.jij, false});
+	}
+	return uit;
+}
+
+std::vector<BaanSpel::Stip> BaanSpel::stippen() const {
+	if (samen) return samen->boten;
+	std::vector<Stip> uit;
+	for (size_t i = 0; race && i < race->nieuw.size(); i++) uit.push_back({race->nieuw[i].plek, boten::VLOOT[race->race.boten[i].boot].scherm});
+	return uit;
+}
+
+const std::string& BaanSpel::raad(bool& wijken) const {
+	wijken = samen ? samen->raad_wijken : race->scheids.raad_wijken;
+	return samen ? samen->raad : race->scheids.raad;
+}
+
 double BaanSpel::klok() const {
+	if (samen) return (loop->stand == BaanLoop::BINNEN ? loop->eind_t : t) + loop->straf;
 	if (race) return (loop->stand == BaanLoop::BINNEN ? loop->eind_t : race->race.tijd()) + loop->straf;
 	return loop->stand == BaanLoop::WACHT ? 0.0 : loop->netto();
 }

@@ -1,7 +1,7 @@
 // Onderweg naar de Coolhaven (scripts/world/route/route_gids.gd): de sluis bedienen, zeggen wat er aankomt, en de mast plat onder een lage brug.
 #include <cstdio>
 
-#include "vlet_binnen.h"
+#include "samen.h"
 
 namespace vletspel {
 
@@ -53,6 +53,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 		std::vector<Vector2> boten{Vector2(vlet.pos.x, vlet.pos.z)};
 		for (const Motorplek& m : motorboten) boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
 		meters.bericht = plas.route->sluizen.schut(ik, env.sim_time, boten);
+		if (meters.bericht.empty()) samen->druk_sluis();
 	}
 	zeg_sluis(nr, ik);
 }
@@ -78,10 +79,14 @@ void VletSpel::Binnen::zeg_sluis(int nr, const Vector2& ik) {
 	} else zeg = "De deuren gaan open";
 }
 
+Stand3 VletSpel::Binnen::mast_stand(double plat_, double mast_x) const {
+	const Vector3 s(mast_x, SCHARNIER, 0.0);
+	return Stand3{draai_z(smoothstep(0.0, 1.0, plat_) * HOEK), s} * Stand3{Basis(), s * -1.0};
+}
+
 /// De mast met zijn vaantje aan het scharnier bij de mastvoet. Lijnen naar boven in de mast zijn weg zolang hij ligt.
 void VletSpel::Binnen::maak_mast(Beeld& uit) const {
-	const Vector3 s(vlet.mast_x_local, SCHARNIER, 0.0);
-	const Stand3 mast = Stand3{draai_z(smoothstep(0.0, 1.0, plat) * HOEK), s} * Stand3{Basis(), s * -1.0};
+	const Stand3 mast = mast_stand(plat, vlet.mast_x_local);
 	uit.deel[MAST] = houding(mast);
 	uit.deel[VAAN] = houding(mast * Stand3{draai_y(vaan_hoek), vaan});
 	uit.deel[STAGEN] = houding(Stand3());

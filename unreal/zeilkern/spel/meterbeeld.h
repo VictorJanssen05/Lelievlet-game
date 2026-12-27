@@ -18,7 +18,7 @@ struct MeterVraag {
 };
 
 /// Naam boven een computerboot (race_beeld.cpp); boot: welke van boten::VLOOT; x en y op het scherm, de naam komt er net boven.
-std::vector<MeterDing> naambordje(const std::string& naam, int boot, double x, double y);
+std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y);
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v);
 
 }  // namespace vletspel

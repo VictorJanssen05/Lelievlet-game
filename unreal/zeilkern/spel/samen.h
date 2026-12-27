@@ -1,0 +1,102 @@
+// Samen zeilen in het spel. Ieder rekent zijn eigen boot uit, precies zoals alleen; hier komt erbij waar de anderen zijn, dezelfde klok en
+// dezelfde wind. Het netwerk staat in net/. Verdeeld over vlet_samen.cpp (meedoen, klok, wind, je eigen stand), samen_anderen.cpp (boten,
+// lopers, motorboten en sluizen van anderen), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
+#pragma once
+#include <optional>
+
+#include "../net/huis.h"
+#include "../net/klant.h"
+#include "../wedstrijd/voorrang.h"
+#include "samen_scherm.h"
+#include "vlet_binnen.h"
+
+namespace vletspel {
+
+struct VletSpel::Binnen::Samen : SamenSpel {
+	explicit Samen(Binnen& binnen) : b(binnen), scherm(*this) {}
+	~Samen() override { weg(""); }
+
+	Binnen& b;
+	int gebied = 0;                        // de kaart die nu geladen is
+	std::function<double()> klok;          // voor de tests; anders de klok van de computer
+	enum Stand { UIT, VERBINDEN, AAN } stand = UIT;
+	/// Dit spel is op een andere kaart: die moet eerst geladen worden.
+	using Doel = SamenDoel;
+	std::optional<Doel> reis;
+	SamenScherm scherm;
+
+	double nu() const override { return klok ? klok() : net::seconden(); }
+	bool aan() const override { return stand == AAN; }
+	bool bezig() const override { return stand == VERBINDEN || reis; }
+	bool hier_open() const override;
+	uint32_t kleur_van(int boot) const override { return boot < b.vloot->aantal ? (*b.vloot)[boot].scherm : kleur::WIT; }
+	std::string boot_naam(int boot) const override { return boot < b.vloot->aantal ? (*b.vloot)[boot].naam : ""; }
+	bool race() const { return aan() && klant.welkom.race; }
+
+	// vlet_samen.cpp
+	void mee(const Doel& d) override;
+	void verbind(const Doel& d);
+	/// Een spel openzetten op deze computer en erin gaan. Leeg als het lukt.
+	std::string zet_open(net::Instellingen i) override;
+	void weg(const std::string& zin) override;
+	/// Voor de rekenstappen van dit beeld.
+	void voor(double dt);
+	/// Hoeveel de klok van het spel deze rekenstap vooruit gaat; achter: wat er dit beeld nog te rekenen valt.
+	double tik(double achter);
+	void na();
+	void kies_wind(double bft, double van) override;
+	void ligplek();
+
+	// samen_anderen.cpp
+	struct Ander {
+		int id = 0;
+		bool er = false;                   // we weten waar hij is
+		net::Staat toen, nu;               // toen: voor het beeld, een tel geleden; nu: om niet tegenaan te varen
+		double hijs[2] = {1.0, 1.0};
+		std::unique_ptr<Lijf> lijf;
+	};
+	std::vector<Ander> anderen;
+	std::vector<AndereLoper> lopers;
+	void kijk(double dt);
+	void maak_boten(std::vector<AndereBoot>& uit);
+	void hinder(const Vector2& bij, Variant& uit) const;
+	bool plek_vrij(const Vector2& p) const;
+	/// Mag ik in deze motorboot? Vraagt hem aan de server; blijkt hij net bezet, dan sta je weer waar je stond.
+	bool vraag_motor(int nr);
+	void volg_motorboten();
+	void zet_volgboot(int nr);             // voor elke rekenstap
+	void druk_sluis();
+	void neem_sluizen();
+	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
+
+	// samen_race.cpp
+	void race_beeld();
+	void race_stap(bool klap);
+	void race_opnieuw();
+
+private:
+	double begonnen = 0.0, beeld_nu = 0.0, wind_was = 0.0, kracht_was = 4.0;
+	int boot_was = 0, wind_gezien = 0, motor_gezien = 0, sluis_gezien = 0, spelers_gezien = 0;
+	bool geplaatst = false, was_te_voet = false;
+	Doel doel;
+	int mijn_motor = -1;                   // die ik van de server heb of vroeg
+	int motor_vraag = -1;                  // vaartuigen_versie toen ik hem vroeg
+	void welkom();
+	void neem_wind();
+	void neem_boot();
+	net::Staat mijn() const;
+	void laat_motor();
+	// wedstrijd
+	int race_ronde = -1, race_soort = -1, race_gezien = 0, gemeld = -1;
+	double race_van = -1.0, race_bft = -1.0, kijk_t = 0.0, meld_t = 0.0;
+	bool getoeterd = false, gebotst = false;
+	Vector2 plek_was;
+	wedstrijd::Scheidsrechter scheids;
+	void leg_race();
+	void meld();
+};
+
+/// Een motorboot die van niemand is, of die iemand anders vaart.
+net::MotorStaat motor_staat(const boten::Motorboot& m);
+
+}  // namespace vletspel

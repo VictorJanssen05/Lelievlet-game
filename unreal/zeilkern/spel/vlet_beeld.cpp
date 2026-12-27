@@ -105,13 +105,13 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 			v[static_cast<size_t>(j * (nu + 1) + i)] = q;
 		}
 	}
-	zeil_af(uit, v);
+	zeil_af(uit, v, vorm[0]);      // hetzelfde net voor beide zeilen
 }
 
 /// Punten en normalen van een zeil naar buiten toe.
-void VletSpel::Binnen::zeil_af(Zeil& uit, const std::vector<Vector3>& v) const {
+void VletSpel::Binnen::zeil_af(Zeil& uit, const std::vector<Vector3>& v, const ZeilVorm& vorm) {
 	std::vector<Vector3> n(v.size());
-	const std::vector<int32_t>& d = vorm[0].driehoeken_bb;      // hetzelfde net voor beide zeilen
+	const std::vector<int32_t>& d = vorm.driehoeken_bb;
 	for (size_t t = 0; t + 2 < d.size(); t += 3) {
 		const size_t a = static_cast<size_t>(d[t]), b = static_cast<size_t>(d[t + 1]), c = static_cast<size_t>(d[t + 2]);
 		const Vector3 k = (v[c] - v[a]).cross(v[b] - v[a]);

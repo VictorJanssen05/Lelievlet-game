@@ -52,7 +52,7 @@ void pak(Schrijver& s, const Staat& v) {
 	s.f64(v.t);
 	plek(s, b.x, b.y, b.z);
 	for (const double h : {b.yaw, b.duik, b.helling, b.giek, b.fok, b.wind}) s.hoek(h);
-	s.klein(b.vx, SNEL).klein(b.vz, SNEL).klein(b.draai, 10.0).klein(b.roer, 1.0);
+	s.klein(b.vx, SNEL).klein(b.vz, SNEL).klein(b.draai, 10.0).klein(b.roer, 1.0).klein(b.mast, 1.0);
 	s.u8(b.groot_op | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5);
 	s.u8(v.sleper + 1);
 	if (v.te_voet) {
@@ -75,6 +75,7 @@ bool lees(Lezer& l, Staat& v) {
 	b.vz = l.klein(SNEL);
 	b.draai = l.klein(10.0);
 	b.roer = l.klein(1.0);
+	b.mast = l.klein(1.0);
 	const int vlag = l.u8();
 	b.groot_op = vlag & 1;
 	b.fok_op = vlag & 2;
@@ -200,14 +201,30 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& lijst) {
 	return klaar(l);
 }
 
-Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f32(w.a).f32(w.b).u16(w.ronde).b; }
+Bytes pak_sluizen(const std::vector<Sluisstand>& lijst) {
+	Schrijver s = begin(SLUIZEN);
+	s.u8(static_cast<int>(lijst.size()));
+	for (const Sluisstand& v : lijst) s.u8(v.kant).f64(v.toen);
+	return s.b;
+}
+bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& lijst) {
+	Lezer l = open(b);
+	lijst.resize(static_cast<size_t>(l.u8()));
+	for (Sluisstand& v : lijst) {
+		v.kant = l.u8() & 1;
+		v.toen = l.f64();
+	}
+	return klaar(l) && lijst.size() <= SLUIZEN_MEEST;
+}
+
+Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a).f32(w.b).u16(w.ronde).b; }
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::VOORTGANG) return false;
+	if (soort > Wens::SLUIS) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
-	w.a = l.f32();
+	w.a = l.f64();
 	w.b = l.f32();
 	w.ronde = l.u16();
 	return klaar(l);

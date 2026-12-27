@@ -9,6 +9,7 @@
 namespace net {
 
 constexpr int VERSIE = 1;
+constexpr const char* SPELVERSIE = "1";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
 constexpr int ZOEK_POORTEN[] = {48790, 48791, 48792};    // "wie is er?" op de wifi
@@ -21,7 +22,7 @@ enum Bericht : uint8_t {
 	// speler naar server
 	HALLO = 1, STAAT, WENS,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN,
 	// heen en terug
 	PEIL = 40,
 };
@@ -31,6 +32,7 @@ struct BootStaat {
 	double x = 0.0, y = 0.0, z = 0.0, yaw = 0.0, duik = 0.0, helling = 0.0;
 	double vx = 0.0, vz = 0.0, draai = 0.0;
 	double giek = 0.0, fok = 0.0, roer = 0.0, wind = 0.0;      // wind: schijnbaar, + van stuurboord
+	double mast = 0.0;                                         // 0 staat, 1 ligt plat (onder een lage brug)
 	bool groot_op = true, fok_op = true, onbemand = false, vast = false;
 };
 
@@ -104,9 +106,9 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG } soort = BOOT;
-	int nr = 0;                  // boot, motorboot, soort baan of volgende poort
-	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS } soort = BOOT;
+	int nr = 0;                  // boot, motorboot, soort baan, volgende poort of sluis
+	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat
 	int ronde = 0;               // bij VOORTGANG
 };
 
@@ -116,6 +118,13 @@ struct Vaartuig {
 	bool bekend = false;
 	MotorStaat staat;
 };
+
+/// Van een sluis: welke kant opengaat en wanneer er op de knop gedrukt is; de rest volgt daaruit (route/sluizen.h).
+struct Sluisstand {
+	int kant = 0;                // telt pas als toen > -1000: tot dan zoals het spel begint
+	double toen = -1000.0;
+};
+constexpr int SLUIZEN_MEEST = 4;
 
 void pak(Schrijver& s, const Staat& v);
 bool lees(Lezer& l, Staat& v);
@@ -134,6 +143,8 @@ Bytes pak_wedloop(const Wedloop& w);
 bool lees_wedloop(const Bytes& b, Wedloop& w);
 Bytes pak_vaartuigen(const std::vector<Vaartuig>& v);
 bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& v);
+Bytes pak_sluizen(const std::vector<Sluisstand>& v);
+bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& v);
 Bytes pak_wens(const Wens& w);
 bool lees_wens(const Bytes& b, Wens& w);
 /// Een los zinnetje: MELDING of WEIGER.

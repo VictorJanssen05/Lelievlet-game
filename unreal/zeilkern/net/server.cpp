@@ -6,6 +6,7 @@ namespace net {
 namespace {
 constexpr int MAX_PER_S = 150;                    // berichten per speler
 constexpr double HALLO_BINNEN = 5.0;              // s om je voor te stellen
+constexpr double SCHUTTIJD = 40.0;                // s, iets korter dan route::Sluizen::SCHUT
 constexpr double LEEG_STOP = 60.0, EERSTE_BINNEN = 90.0, BEHEERDER_BINNEN = 60.0;
 const char* const GEBLOKKEERD = "De beheerder heeft je van deze server gehaald. Probeer het later nog eens.";
 }
@@ -17,6 +18,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 	klanten.clear();
 	verbinding_van.clear();
 	vaartuigen.assign(MOTORBOTEN, {});
+	sluizen.clear();
 	leider = WedloopLeider();
 	leider.stand.soort = std::clamp(i.keus.soort, 0, WedloopLeider::BANEN - 1);
 	leider.stand.aftellen = i.keus.aftellen;
@@ -80,6 +82,7 @@ void Server::verder(double nu) {
 		begin_t = nu;                   // niemand: de klok begint opnieuw, en de motorboten liggen weer thuis
 		stand_t = 0.0;
 		vaartuigen.assign(MOTORBOTEN, {});
+		sluizen.clear();
 	}
 	const double t = tijd(nu);
 	if (inst.race) {
@@ -126,7 +129,7 @@ void Server::bericht(int van, const Bytes& b, double nu) {
 	if (!k.binnen || id == 0) return;
 	if (b[0] == STAAT) return staat(k, id, b, nu);
 	Wens w;
-	if (b[0] == WENS && lees_wens(b, w)) verzoek(*zoek(id), w);
+	if (b[0] == WENS && lees_wens(b, w)) verzoek(*zoek(id), w, nu);
 }
 
 void Server::staat(Klant& k, int id, const Bytes& b, double nu) {
@@ -199,6 +202,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	noteer(s.naam + " doet mee");
 	lijn.stuur(van, pak_welkom({s.id, inst.gebied, inst.race, s.beheerder, inst.naam, inst.wind}), true);
 	lijn.stuur(van, pak_vaartuigen(vaartuigen), true);
+	if (!sluizen.empty()) lijn.stuur(van, pak_sluizen(sluizen), true);
 	allen(pak_spelers(spelers));
 	if (!fout.empty()) zeg(s.id, fout + " Je heet nu " + s.naam + ".");
 	if (inst.race) leider.erbij(s, tijd(nu));
@@ -226,7 +230,7 @@ void Server::weg(int van) {
 	allen(pak_spelers(spelers));
 }
 
-void Server::verzoek(Speler& s, const Wens& w) {
+void Server::verzoek(Speler& s, const Wens& w, double nu) {
 	switch (w.soort) {
 		case Wens::BOOT:
 			s.boot = vrije_boot(w.nr, s.id);
@@ -246,6 +250,12 @@ void Server::verzoek(Speler& s, const Wens& w) {
 			return allen(pak_vaartuigen(vaartuigen));
 		}
 		case Wens::LAAT_MOTOR: return laat_motor(s.id);
+		case Wens::SLUIS:
+			if (w.nr >= SLUIZEN_MEEST) return;
+			if (static_cast<int>(sluizen.size()) <= w.nr) sluizen.resize(static_cast<size_t>(w.nr) + 1, {0, -1000.0});
+			// drukten er twee tegelijk, dan geldt de eerste; de ander krijgt die stand terug
+			if (std::fabs(w.a - tijd(nu)) < 3.0 && w.a > sluizen[static_cast<size_t>(w.nr)].toen + SCHUTTIJD) sluizen[static_cast<size_t>(w.nr)] = {w.b > 0.5, w.a};
+			return allen(pak_sluizen(sluizen));
 		case Wens::VOORTGANG:
 			if (inst.race) leider.voortgang(s.id, w);
 			return;

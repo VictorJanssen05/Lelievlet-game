@@ -63,6 +63,7 @@ private:
 	std::map<int, Klant> klanten;                              // nummer van de verbinding
 	std::map<int, int> verbinding_van;                         // nummer van de speler (1..255) -> verbinding
 	std::vector<Vaartuig> vaartuigen;
+	std::vector<Sluisstand> sluizen;                           // leeg zolang niemand op een knop drukte
 	WedloopLeider leider;
 	double begin_t = 0.0, stand_t = 0.0, leeg_sinds = 0.0;
 	bool ooit_iemand = false, ooit_beheerder = false;
@@ -71,7 +72,7 @@ private:
 	void bericht(int van, const Bytes& b, double nu);
 	void hallo(int van, const Bytes& b, double nu);
 	void staat(Klant& k, int id, const Bytes& b, double nu);
-	void verzoek(Speler& s, const Wens& w);
+	void verzoek(Speler& s, const Wens& w, double nu);
 	void weiger(int van, const std::string& reden, double nu);
 	void weg(int van);
 	void allen(const Bytes& b, bool vast = true);

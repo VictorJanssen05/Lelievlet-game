@@ -92,13 +92,24 @@ struct Voorwerp {
 	bool nu = false;             // het doel van nu
 };
 
-/// Een computerboot in een wedstrijd, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
+/// Een computerboot in een wedstrijd of de boot van een andere speler, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
 struct AndereBoot {
-	int vloot = 0;                             // welke van boten::VLOOT
+	int vloot = 0;                             // welke van vloot()
 	std::string naam;
-	Houding boot, giek, gaffel, roer;
+	Houding boot, giek, gaffel, rijglijn, roer, mast;
+	bool schouw = false, bemand = true;
+	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
+};
+
+/// Een andere speler die loopt of zwemt (samen_anderen.cpp).
+struct AndereLoper {
+	Punt plek;                                 // zijn voeten
+	double koers = 0.0;                        // rad, 0 = noord
+	const Lijf* lijf = nullptr;
+	std::string naam;
+	int vloot = 0;                             // zijn boot, voor de kleur van zijn naam
 };
 
 /// Welk stuk van de boot rompbreedte.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
@@ -173,7 +184,8 @@ public:
 	const std::vector<Houding>& lijnen() const; // in de assen van de boot; het model is 1 m lang met straal 1 m
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
-	const std::vector<AndereBoot>& anderen() const;      // leeg als er geen wedstrijd is
+	const ZeilVorm& zeilvorm(int nr, bool schouw) const;
+	const std::vector<AndereBoot>& anderen() const;      // leeg als je alleen vaart
 	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
 	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
 	const Stuurman& stuurman() const;
@@ -218,6 +230,20 @@ public:
 	const std::vector<Voorwerp>& voorwerpen(int& versie) const;
 	std::string voortgang() const;              // sterren en diploma's als een regel tekst
 	void zet_voortgang(const std::string& regel);
+
+	// samen zeilen (vlet_samen.cpp); het scherm gaat via scherm(), net als dat van de lessen
+	void open_samen();
+	bool samen() const;                         // je vaart nu met anderen: het menu zet het spel dan niet stil
+	const std::vector<AndereLoper>& andere_lopers() const;
+	std::string samen_keuze() const;            // naam en keuzes om te bewaren, als een regel tekst
+	void zet_samen_keuze(const std::string& regel);
+	void ook_server(const std::string& adres, const std::string& naam);      // een server op internet om ook naar te kijken
+	/// Het gekozen spel is op een andere kaart: laad gebied, en geef doel daarna aan samen_verder.
+	bool samen_reis(int& gebied, std::string& doel);
+	void samen_verder(const std::string& doel);
+	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot
+	void sluit_samen();                         // het spel gaat dicht
+	void samen_klok(std::function<double()> klok);      // voor de tests: s, in plaats van de klok van de computer
 
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;
