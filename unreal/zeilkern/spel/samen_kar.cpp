@@ -42,11 +42,7 @@ net::Staat VletSpel::Binnen::Samen::mijn() const {
 	s.boot = {v.pos.x, v.pos.y, v.pos.z, v.yaw, v.pitch, v.phi, snel.x, snel.z, v.r, v.main_cloth.boom_angle * clampf(v.main_hoist, 0.0, 1.0), std::atan2(getal(onderlijk.z), -getal(onderlijk.x)), v.rudder, -b.loef,
 			b.plat, v.main_hoist > 0.5, v.jib_hoist > 0.5, b.vast != 0, b.te_voet || b.aan_stuur >= 0, b.bezig() ? 3 : b.scouts, v.main_cloth.rif_m, v.stormfok};
 	s.te_voet = b.te_voet;
-	if (b.te_voet) {
-		int spul = eigen::NIETS_VAST;
-		const LijfStand l = b.helling->bezig() ? b.helling->mijn_stand : b.klus->mijn_stand(spul);
-		s.loper = {b.loper.x, b.loper.y, b.loper.z, b.loper.koers, l.vaart, l.buk, l.soort, spul};
-	}
+	if (b.te_voet) s.loper = mijn_loper();
 	const int m = mijn_motor;
 	if (m >= 0 && !b.motorboten[m].volgt) {
 		s.motor = m;

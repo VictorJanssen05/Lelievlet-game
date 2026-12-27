@@ -56,6 +56,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 		return;
 	}
 	if (knop && te_voet && kaart.plank_op(loper.x, loper.z)) meters.bericht = "Loop eerst van de sluisdeur af";
+	else if (const std::string wie = knop ? samen->op_plank() : ""; !wie.empty()) meters.bericht = wie + " staat nog op de sluisdeur";
 	else if (knop) {
 		std::vector<Vector2> boten{Vector2(vlet.pos.x, vlet.pos.z)}, romp;
 		for (const Motorplek& m : motorboten) {

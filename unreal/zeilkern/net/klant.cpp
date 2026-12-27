@@ -42,7 +42,7 @@ Staat meng(const Staat& a, const Staat& b, double f) {
 		u.boot.roer = tussen(p.roer, q.roer, f);
 		u.boot.mast = tussen(p.mast, q.mast, f);
 	}
-	if (a.te_voet && b.te_voet && std::hypot(b.loper.x - a.loper.x, b.loper.z - a.loper.z) < SPRONG) {
+	if (a.te_voet && b.te_voet && a.loper.dek == b.loper.dek && std::hypot(b.loper.x - a.loper.x, b.loper.z - a.loper.z) < SPRONG) {
 		u.loper.x = tussen(a.loper.x, b.loper.x, f);
 		u.loper.y = tussen(a.loper.y, b.loper.y, f);
 		u.loper.z = tussen(a.loper.z, b.loper.z, f);
@@ -81,6 +81,7 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	hallo = h;
 	poort_ = poort;
 	waarom.clear();
+	geweigerd = false;
 	welkom = {};
 	spelers.clear();
 	vaartuigen.clear();
@@ -165,6 +166,7 @@ void Klant::bericht(const Bytes& b, double nu) {
 			break;
 		case WEIGER:
 			waarom = lees_zin(b);
+			geweigerd = true;
 			return op("Je kunt hier nu niet meedoen.");
 		case SPELERS:
 			if (std::vector<Speler> s; lees_spelers(b, s)) {

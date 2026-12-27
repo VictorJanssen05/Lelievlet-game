@@ -187,13 +187,14 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	const auto blok = gedeeld.geblokkeerd.find(ip);
 	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second.tot) return weiger(van, GEBLOKKEERD, nu);
 	if (sluit_t > 0.0) return weiger(van, "Dit spel gaat dicht.", nu);
+	const std::string was = ruim_oude(h.zelfde);
 	if (static_cast<int>(spelers.size()) >= inst.hooguit) return weiger(van, "Dit spel is vol. Probeer het later nog eens.", nu);
 	Speler s;
 	do {
 		s.id = volgend_nr;
 		volgend_nr = volgend_nr % 250 + 1;
 	} while (verbinding_van.count(s.id));
-	const std::string wens = nette_naam(h.naam), fout = gedeeld.keur ? gedeeld.keur(wens) : "";
+	const std::string wens = was.empty() ? nette_naam(h.naam) : was, fout = gedeeld.keur ? gedeeld.keur(wens) : "";
 	s.naam = vrije_naam(fout.empty() ? wens : "Zeiler", 0);
 	s.boot = vrije_boot(h.boot, 0);
 	s.beheerder = !inst.sleutel.empty() && h.sleutel == inst.sleutel;
@@ -203,9 +204,10 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 		if (bezet) s.plek++;
 	}
 	klanten[van].binnen = true;
+	klanten[van].zelfde = h.zelfde;
 	verbinding_van[s.id] = van;
 	spelers.push_back(s);
-	noteer(s.naam + " doet mee");
+	noteer(s.naam + (was.empty() ? " doet mee" : " is terug"));
 	lijn.stuur(van, pak_welkom({s.id, inst.gebied, inst.race, s.beheerder, inst.naam, inst.wind}), true);
 	lijn.stuur(van, pak_vaartuigen(vaartuigen), true);
 	lijn.stuur(van, pak_kar(kar), true);
@@ -214,26 +216,6 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	alle_passen(van);
 	if (!fout.empty()) zeg(s.id, fout + " Je heet nu " + s.naam + ".");
 	if (inst.race) leider.erbij(s, tijd(nu));
-}
-
-void Server::laat_motor(int id, bool thuis) {
-	bool anders = false;
-	for (Vaartuig& v : vaartuigen) {
-		if (v.schipper != id) continue;
-		v.schipper = 0;
-		if (thuis) v = {};
-		anders = true;
-	}
-	if (anders) allen(pak_vaartuigen(vaartuigen));
-}
-
-/// De botenkar pakken of teruggeven. Vragen er twee tegelijk, dan heeft de eerste hem; de ander ziet dat aan het antwoord.
-void Server::neem_kar(int id, const Wens& w) {
-	if (inst.race || inst.gebied != 0) return;
-	if (w.nr == 1 && kar.wie == 0) kar.wie = id;
-	else if (w.nr != 1 && kar.wie == id) kar = {0, std::isfinite(w.a) ? std::clamp(w.a, -20.0, Kar().d) : Kar().d};
-	else if (w.nr != 1) return;
-	allen(pak_kar(kar));
 }
 
 void Server::weg(int van) {
@@ -262,7 +244,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 		case Wens::MOTOR: {
 			if (inst.race || w.nr >= MOTORBOTEN) return;
 			Vaartuig& v = vaartuigen[static_cast<size_t>(w.nr)];
-			if (v.schipper != 0 && v.schipper != s.id) zeg(s.id, "Daar vaart al iemand anders in.");
+			if (v.schipper != 0 && v.schipper != s.id && !stuur_vrij(v.schipper, w.nr)) zeg(s.id, "Daar vaart al iemand anders in.");
 			else {
 				for (Vaartuig& ander : vaartuigen) if (ander.schipper == s.id) ander.schipper = 0;
 				v.schipper = s.id;

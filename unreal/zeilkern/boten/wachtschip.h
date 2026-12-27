@@ -13,6 +13,7 @@ public:
 	Vector3 plek() const override { return boot.pos + Vector3(0.0, boot.heave, 0.0); }
 	Basis houding() const override { return Trossen::stand(boot.yaw, boot.pitch, boot.roll); }
 	Vector3 snelheid() const override;
+	void neem_vaart(const Vector3& w) override;
 	double koers() const override { return GD_PI * 0.5 - boot.yaw; }
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.rpm; }

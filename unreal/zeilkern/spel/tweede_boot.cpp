@@ -12,7 +12,7 @@ constexpr double DICHTBIJ = 25.0;                                  // m: verder 
 constexpr double RUIMTE = 7.0;                                     // m tussen twee boten
 }
 
-bool VletSpel::Binnen::Loods::ligt() const { return tweede.plek < 0 && !b.bezig() && !b.samen->aan(); }
+bool VletSpel::Binnen::Loods::ligt() const { return tweede.plek < 0 && !b.bezig() && !b.samen->doet_mee(); }
 
 std::string VletSpel::Binnen::Loods::naam(int nr) const { return is_eigen(nr) ? b.eigen->p.vlet.naam : (*b.vloot)[nr].naam; }
 
