@@ -24,6 +24,7 @@ class URectLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
 class USkeletalMesh;
+class USoundAttenuation;
 class USoundWave;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -50,6 +51,19 @@ struct FBootVerf
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Zwaard;
 };
 
+/// Een mens: te voet (VletLopers.cpp) of in een boot (VletBemanning.cpp).
+USTRUCT()
+struct FLoper
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UMeshComponent> Mens;                     // met skelet of als losse huid (VletMens.cpp)
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Vast;               // in zijn rechterhand
+	eigen::Zeiler Kleren;              // die hij nu aanheeft
+	FString Ding;                      // het model dat Vast nu toont
+	double Sinds = 0.0;                // s sinds zijn huid is bijgewerkt
+	bool bWasEr = false, bZonderKop = false;
+};
+
 namespace vletspel { struct Uiterlijk; }
 
 /// De losse delen van een computerboot of de boot van een andere speler (VletAnderen.cpp, VletUiterlijk.cpp).
@@ -61,13 +75,12 @@ struct FAndereVlet
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Naam;
-	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Man;      // wie er stuurt
+	UPROPERTY() TArray<FLoper> Mensen;                        // de stuurman en de rest van de bemanning
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Sleeplijn;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stoot;      // stootwillen: buitenboord, binnenboord
 	UPROPERTY() FVletVerf Verf;                                      // als hij in zijn eigen vlet vaart
 	UPROPERTY() FVletSchade Schade;
 	std::shared_ptr<vletspel::Uiterlijk> Van;                        // van wie dit het laatst was
-	int32 Versie = -1;     // van Van, zoals hij nu gekleed is
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;
 	bool bKaal = false;    // alleen de romp is te zien
@@ -80,6 +93,7 @@ struct FMotorboot
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+	UPROPERTY() TArray<FLoper> Mensen;                               // wie hem vaart
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw;      // landvasten, alleen bij de Avontuur (VletAvontuur.cpp)
 	UPROPERTY() TObjectPtr<UPointLightComponent> Lamp;              // zacht licht in de stuurhut als jij daar staat, ook alleen bij de Avontuur
 	TArray<FTransform> TouwWas;
@@ -102,32 +116,32 @@ struct FVletEffecten
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
 };
 
-/// Het model met skelet voor iedereen te voet, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.
+/// Het model van iedereen, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.
 USTRUCT()
 struct FVletMens
 {
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<USkeletalMesh> Model;
+	bool Er() const { return Model != nullptr; }
 	int32 Botten = 0;                  // in het model, ook de wortel
 	TArray<int32> Bot;                 // per bot van de zeilkern zijn nummer in het model
 	TArray<FTransform> Rust;           // idem, zijn stand in rust in de assen van het model
 	TArray<FTransform> Terug;          // idem, van de assen van het model naar die van zijn ouder
 };
 
-/// Een ander mens te voet: een speler, of een scout bij de helling of in de loods (VletSamen.cpp).
+/// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).
+/// Wat je om je heen hoort (VletKlanken.cpp). Elke lus speelt twee keer: overal om je heen, en van de kant waar hij vandaan komt.
 USTRUCT()
-struct FLoper
+struct FVletKlanken
 {
 	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<UMeshComponent> Mens;                     // met skelet of als losse huid (VletMens.cpp)
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Vast;               // in zijn rechterhand
-	eigen::Zeiler Kleren;              // die hij nu aanheeft
-	FString Ding;                      // het model dat Vast nu toont
-	double Sinds = 0.0;                // s sinds zijn huid is bijgewerkt
-	bool bWasEr = false;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rond;            // volgorde van vletspel::Lus
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Kant;
+	UPROPERTY() TMap<FString, TObjectPtr<USoundWave>> Opnames;
+	UPROPERTY() TObjectPtr<USoundAttenuation> Richting;              // alleen links of rechts; hoe hard rekent het spel uit
+	double Verslag = 0.0;                                            // s tot de volgende regel in het log (-geluid)
 };
 
-/// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).
 /// Losse geluiden: een klap tegen de steiger en voetstappen (VletGeluid.cpp).
 USTRUCT()
 struct FVletKlappen

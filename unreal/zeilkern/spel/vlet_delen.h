@@ -1,6 +1,7 @@
 // Alle onderdelen waar vlet_binnen.h uit bestaat. Een nieuw onderdeel in VletSpel::Binnen: zet zijn .h hier.
 #pragma once
 #include <cmath>
+#include <unordered_map>
 
 #include "../boten/motorboten.h"
 #include "../boten/wachtschip.h"
@@ -15,6 +16,7 @@
 #include "deining.h"
 #include "film.h"
 #include "instel_scherm.h"
+#include "klanken.h"
 #include "klem.h"
 #include "les_scherm.h"
 #include "minikaart.h"

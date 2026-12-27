@@ -29,7 +29,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 		goed = goed && v.soort == Variant::BOEK;
 		return v;
 	};
-	static const char* const BESTAND[2][4] = {{"lelievlet.json", "vlet_physics.json", "vlet.json", "stuurman.bin"}, {"lelieschouw.json", "schouw_physics.json", "schouw.json", "schouw_stuurman.bin"}};
+	static const char* const BESTAND[2][3] = {{"lelievlet.json", "vlet_physics.json", "vlet.json"}, {"lelieschouw.json", "schouw_physics.json", "schouw.json"}};
 	for (int i = 0; i < 2; i++) {
 		Tuig& t = b->tuigen[i];
 		if (!t.model.lees(lees(BESTAND[i][0]))) return BESTAND[i][0];
@@ -39,7 +39,6 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 		if (!goed) return BESTAND[i][2];
 		t.lees(delen);
 		if (!b->zoals_godot) t.verfijn(DOEK_NU, DOEK_NV);
-		if (!t.man.lees(lees(BESTAND[i][3]))) return BESTAND[i][3];
 	}
 	Tuig& sch = b->tuigen[1];
 	sch.half_lang = 2.98;
@@ -61,6 +60,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	};
 	if (!lees_hek(b->hek, "vlet")) return "kielzog.bin";
 	b->start = scene["start"];
+	b->tel_bomen(scene);
 	if (scene.has("obstakels")) {
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4]), v.size() > 5 && getal(v[5]) > 0.5});
 	}
@@ -78,6 +78,11 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (hier.pontons && !b->laad_pontons(lees("ponton.json"))) return "ponton.json";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;
+	const std::string gebaren = b->lijf.lees_gebaren(lees("gebaren.json"), lees("gebaren.bin"));
+	if (!gebaren.empty()) return gebaren;
+	b->lijf.word(1);      // jij
+	const std::string zittend = b->houdingen.lees(lees("aan_boord.json"), lees("aan_boord.bin"));
+	if (!zittend.empty()) return zittend;
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
 	b->zet_wind();
 	b->vlet.load_config(b->maten);
@@ -90,7 +95,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->begin();
 	b->loods->zet_boot();
 	b->meng_beeld(1.0, 0.0);
-	b->meng_motorboten(1.0);
+	b->meng_motorboten(1.0, 0.0);
 	b->lees_meters();
 	b->koppel_les();
 	const auto filter = std::make_shared<net::NaamFilter>();

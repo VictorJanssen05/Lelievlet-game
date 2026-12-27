@@ -8,7 +8,7 @@
 
 #include "../eigen/eigen_staat.h"
 #include "../wal/lijf.h"
-#include "stuurman.h"
+#include "bemanning.h"
 #include "uitleg.h"
 
 namespace vletspel {
@@ -42,8 +42,7 @@ struct AndereBoot {
 	std::string naam;
 	Houding boot, giek, gaffel, rijglijn, roer, mast;
 	bool schouw = false, bemand = true;        // bemand: er zit iemand aan het roer; de rest van de bemanning blijft altijd aan boord
-	std::shared_ptr<Stuurman> man;             // wie er stuurt
-	bool man_nieuw = false;                    // hij beweegt dit beeld
+	std::shared_ptr<Bemanning> mensen;         // wie erin zitten; leeg: niemand
 	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	int scouts = 3;                            // aan boord, met de stuurman erbij
@@ -77,7 +76,7 @@ struct MotorBeeld {
 	struct Deel {
 		std::string model;
 		Houding stand;
-		bool man = false;        // alleen te zien als hij bemand is
+		bool man = false;        // hier zit de stuurman: geen model, maar iemand van de bemanning
 	};
 	std::string sleutel, naam;
 	Houding boot;
@@ -86,6 +85,7 @@ struct MotorBeeld {
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
 	std::vector<Houding> touwen; // landvasten, in de boot; zelfde model als lijnen()
 	bool bemand = false, zichtbaar = true;
+	std::shared_ptr<Bemanning> mensen;      // leeg zolang er nog niemand mee voer
 	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };
 

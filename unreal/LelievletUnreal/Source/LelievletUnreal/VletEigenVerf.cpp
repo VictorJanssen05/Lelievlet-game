@@ -2,7 +2,9 @@
 // de stuurman en de schipper aan wal. De plaatjes worden tijdens het spelen gemaakt met de letters en cijfers uit Bron (zeilkern/eigen).
 #include "VletPawn.h"
 
+#include "Components/PoseableMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "ImageCore.h"
@@ -212,9 +214,11 @@ void AVletPawn::VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const st
 void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
 {
 	const UProceduralMeshComponent* Huid = Cast<UProceduralMeshComponent>(Wie);
-	if (!Wie || (Huid ? Huid->GetNumSections() : Wie->GetNumMaterials()) != eigen::MENSDELEN) return;
-	const eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
-	for (int32 I = 0; I < eigen::MENSDELEN; I++)
+	eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
+	eigen::keur(Z);
+	const int32 Aantal = !Wie ? 0 : FMath::Min<int32>(Huid ? Huid->GetNumSections() : Wie->GetNumMaterials(), eigen::MENSDELEN);
+	if (Aantal < eigen::MENSDELEN) return;
+	for (int32 I = 0; I < Aantal; I++)
 	{
 		const eigen::MensDeel Deel = static_cast<eigen::MensDeel>(I);
 		if (Deel == eigen::OGEN || Deel == eigen::MOND || Deel == eigen::SCHOENEN) continue;
