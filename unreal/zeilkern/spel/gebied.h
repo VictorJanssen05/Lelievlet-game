@@ -12,10 +12,14 @@ struct Gebied {
 	const char* kaart;           // oever en diepte
 	const char* level;           // naam van het level in Unreal
 	const boten::Vloot* vloot;
+	bool pontons;                // de oefenpontons van de zeilschool
+	const char* laadtitel;       // op het laadscherm (VletLaadscherm.cpp)
+	const char* laadfoto;        // in Bron/menu, als er geen film is
+	const char* laadfilm;        // in Content/Movies, zonder .mp4; leeg is geen film
 };
 constexpr Gebied GEBIEDEN[] = {
-	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS},
-	{"harderhaven", "kaart.json", "Harderhaven", &boten::DE_ZEILSCHOOL},
+	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS, false, "Lelievlet op de Kralingse Plas", "laad_plas.jpg", "laadfilm"},
+	{"harderhaven", "kaart.json", "Harderhaven", &boten::DE_ZEILSCHOOL, true, "Lelievlet in Harderhaven", "laad_harderhaven.jpg", ""},
 };
 
 struct Startplek {
@@ -32,7 +36,7 @@ constexpr Startplek STARTPLEKKEN[] = {
 /// Waar dit bestand voor dit gebied staat, zoals VletSpel::laad het vraagt.
 inline std::string gebied_pad(const Gebied& g, const std::string& naam) {
 	if (naam == "plas.json") return std::string(g.map) + (*g.map ? "/" : "") + g.kaart;
-	const bool eigen = naam == "scene.json" || naam == "loopkaart.bin" || naam == "motorboot_beeld.json";
+	const bool eigen = naam == "scene.json" || naam == "loopkaart.bin" || naam == "groeikaart.bin" || naam == "graskaart.bin" || naam == "motorboot_beeld.json";
 	return *g.map && eigen ? std::string(g.map) + "/" + naam : naam;
 }
 

@@ -1,10 +1,11 @@
 """Modellen, bomen, zon en lucht in het level zetten."""
+import json
 import os
 import re
 
 import unreal
 
-from .basis import PROJECT, eal, probeer, zeg
+from .basis import BRON, PROJECT, eal, probeer, zeg
 from .inlezen import KLAAR, mesh_eens, nanite, plaatje, slots
 from .materialen import doorschijnend, verf
 
@@ -57,7 +58,12 @@ def _bootje(c, m, nr):
 
 def bomen(s, assen):
     per = {}
-    for t in s["bomen"] + s.get("route_bomen", []):
+    erbij = []
+    if not s["gebied"]:      # de plas: struiken langs de waterkant, en het bos verder weg (gereedschap/grond/struiken.py en bos.py)
+        for naam in ("struiken", "bos"):
+            with open(os.path.join(BRON, naam + ".json"), encoding="utf-8") as f:
+                erbij += json.load(f)
+    for t in s["bomen"] + s.get("route_bomen", []) + erbij:
         per.setdefault(int(t[0]), []).append(t)
     for i, lijst in sorted(per.items()):
         soort = s["boomsoorten"][i]
@@ -85,20 +91,32 @@ def _boom(soort, lijst, s, assen):
     plekken = []
     for t in lijst:      # soort, x, y, z, hoogte, breedte, draaiing
         plekken.append(unreal.Transform(assen.punt(t[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[6]), unreal.Vector(t[5], t[5], t[4])))
-    drager = zet(unreal.StaticMeshActor, naam="Bomen " + soort)
+    comp = groep("Bomen " + soort, m, unreal.HierarchicalInstancedStaticMeshComponent)
+    comp.set_editor_property("world_position_offset_disable_distance", 9000)      # verder dan 90 m zie je het blad niet bewegen
+    schaduw_vast(comp)
+    comp.add_instances(plekken, False, True)
+
+
+def schaduw_vast(comp):
+    """De schaduw niet elk beeld opnieuw tekenen omdat blad of een boot een beetje beweegt: dat kost bij duizenden bomen veel beelden per seconde."""
+    comp.set_editor_property("shadow_cache_invalidation_behavior", unreal.ShadowCacheInvalidationBehavior.RIGID)
+
+
+def groep(naam, m, soort=unreal.InstancedStaticMeshComponent):
+    """Een leeg onderdeel in het level waar een model op veel plekken in kan."""
+    drager = zet(unreal.StaticMeshActor, naam=naam)
     sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     ouder = sub.k2_gather_subobject_data_for_instance(drager)[0]
     par = unreal.AddNewSubobjectParams()
     par.set_editor_property("parent_handle", ouder)
-    par.set_editor_property("new_class", unreal.HierarchicalInstancedStaticMeshComponent)
+    par.set_editor_property("new_class", soort)
     greep, reden = sub.add_new_subobject(par)
     bib = unreal.SubobjectDataBlueprintFunctionLibrary
     comp = bib.get_object(bib.get_data(greep))
     if not isinstance(comp, unreal.InstancedStaticMeshComponent):
         raise RuntimeError("groep maken lukte niet: %s" % reden)
     comp.set_static_mesh(m)
-    comp.set_editor_property("world_position_offset_disable_distance", 12000)      # verder dan 120 m zie je het blad niet bewegen
-    comp.add_instances(plekken, False, True)
+    return comp
 
 
 def licht(s, assen):
@@ -120,7 +138,7 @@ def licht(s, assen):
     pp.set_editor_property("unbound", True)
     i = pp.get_editor_property("settings")
     for k, w in {"motion_blur_amount": 0.0, "vignette_intensity": 0.15, "bloom_intensity": 0.3, "auto_exposure_bias": 0.3,
-                 "lumen_scene_lighting_quality": 1.5, "lumen_final_gather_quality": 1.5}.items():
+                 "lumen_scene_lighting_quality": 1.0, "lumen_final_gather_quality": 1.0}.items():
         i.set_editor_property("override_" + k, True)
         i.set_editor_property(k, w)
     pp.set_editor_property("settings", i)

@@ -1,13 +1,23 @@
-// Rondlopen op de Thor: meebewegen met het schip, het stuur pakken en weer loslaten (scripts/gameplay/thor_mode.gd).
-// Waar je kunt staan rekent wal/scheepsdek.cpp uit.
+// Rondlopen op de Thor en de Avontuur: meebewegen met het schip, het stuur pakken en weer loslaten (scripts/gameplay/thor_mode.gd).
+// Waar je kunt staan rekenen wal/scheepsdek.cpp en wal/avontuurdek.cpp uit.
 #include "vlet_binnen.h"
 
 namespace vletspel {
 
 /// Het schip waar je op of vlak naast loopt, of niets.
 VletSpel::Binnen::Motorplek* VletSpel::Binnen::schip() {
-	for (Motorplek& m : motorboten) if (m.dek && te_voet) return &m;      // er is er maar een met een dek
-	return nullptr;
+	Motorplek* beste = nullptr;
+	double ver = 0.0;
+	for (Motorplek& m : motorboten) {
+		if (!m.dek || !te_voet) continue;
+		if (m.dek->aan_boord) return &m;
+		const double d = m.tot(loper.x, loper.z);
+		if (!beste || d < ver) {
+			ver = d;
+			beste = &m;
+		}
+	}
+	return beste;
 }
 
 /// Het schip staat nu in beeld zoals op tijdstip t: neem de schipper mee, en doe de deur.
@@ -17,6 +27,7 @@ void VletSpel::Binnen::draag(double t, double dt) {
 		if (!m.dek) continue;
 		const boten::Motorboot::Stand s = m.boot->stand(t);
 		m.dek->zet(s.basis, s.plek);
+		if (m.hut) stel_hut(m, s.w[boten::W_HUT]);
 		if (!te_voet) m.dek->aan_boord = false;
 		if (m.dek->aan_boord) {
 			const Vector3 p = m.dek->naar_kaart(m.dek->lok);
@@ -45,7 +56,7 @@ void VletSpel::Binnen::laat_stuur_los() {
 	m.dek_koers = m.boot->koers();
 	lijf.volg(0.0, loper.stand());
 	draag(1.0, 0.0);
-	meters.bericht = "Je staat in de kajuit. De deur is achter je";
+	meters.bericht = m.hut ? "Je staat in de stuurhut. Links en rechts is een deur" : "Je staat in de kajuit. De deur is achter je";
 }
 
 void VletSpel::Binnen::meters_dek() {

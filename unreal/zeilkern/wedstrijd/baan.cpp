@@ -68,6 +68,21 @@ static void lees_aanleg(Poort& p, const Variant& g, double wind_van) {
 	p.steiger = {m - p.richting * l * 0.5, m + p.richting * l * 0.5, STEIGER_BREED * 0.5};
 }
 
+void Baan::mis(const std::string& wat) {
+	fout = wat;
+	fouten.push_back(wat);
+}
+
+double Baan::lengte() const {
+	double som = 0.0;
+	Vector2 van = start;
+	for (const Poort& p : poorten) {
+		som += van.distance_to(p.midden);
+		van = p.midden;
+	}
+	return som;
+}
+
 Baan Baan::lees(const Variant& d, const Vector2& thuis, const LakeData* plas) {
 	Baan b;
 	b.id = tekst(d.get("id", ""));
@@ -96,7 +111,7 @@ Baan Baan::lees(const Variant& d, const Vector2& thuis, const LakeData* plas) {
 		const Variant& g = poorten[i];
 		Poort p;
 		p.soort = soort_van(tekst(g.get("type", "gate")));
-		if ((p.soort == Poort::START && i != 0) || (p.soort == Poort::FINISH && i != poorten.size() - 1)) b.fout = "start of finish op de verkeerde plek";
+		if ((p.soort == Poort::START && i != 0) || (p.soort == Poort::FINISH && i != poorten.size() - 1)) b.mis("De start of de finish staat op de verkeerde plek");
 		p.midden = lees_punt(g, anker);
 		if (g.has("heading_deg")) {
 			p.richting = richting_van(deg_to_rad(getal(g["heading_deg"])));
@@ -125,7 +140,7 @@ Baan Baan::lees(const Variant& d, const Vector2& thuis, const LakeData* plas) {
 		vorig = p.midden;
 		b.poorten.push_back(p);
 	}
-	if (b.poorten.empty()) b.fout = "geen poortjes";
+	if (b.poorten.empty()) b.mis("Er staan nog geen boeien");
 	for (const Variant& s : d.get("jetties", Variant::lijst({}))) {
 		const Vector2 m = lees_punt(s, anker), r = richting_van(deg_to_rad(getal(s.get("heading_deg", 0.0))));
 		const double l = getal(s.get("length", 20.0));
@@ -136,15 +151,16 @@ Baan Baan::lees(const Variant& d, const Vector2& thuis, const LakeData* plas) {
 	b.drie = getal(ster.get("3", 0.0));
 	b.twee = getal(ster.get("2", 0.0));
 	b.een = getal(ster.get("1", b.limiet));
-	if (b.drie <= 0.0 || b.drie > b.twee || b.twee > b.een) b.fout = "sterrentijden kloppen niet";
+	if (b.drie <= 0.0 || b.drie > b.twee || b.twee > b.een) b.mis("De sterrentijden kloppen niet");
 	if (plas) {
-		if (plas->land_sdf(b.start.x, b.start.y) > -6.0) b.fout = "start ligt op het land";
+		if (plas->land_sdf(b.start.x, b.start.y) > -6.0) b.mis("De boot ligt op het land, of er vlak bij");
 		for (const Poort& p : b.poorten) {
 			std::vector<Vector2> punten{p.links, p.rechts};
 			if (p.soort == Poort::BOEI || p.soort == Poort::DRENKELING) punten = {p.midden};
 			else if (p.soort == Poort::AANLEG) punten = {p.links + p.normaal * p.diepte, p.rechts + p.normaal * p.diepte, p.links, p.rechts};
 			for (const Vector2& q : punten)
-				if (plas->land_sdf(q.x, q.y) > (p.soort == Poort::AANLEG ? -0.5 : 0.0)) b.fout = p.naam + " ligt op het land";
+				if (const double s = plas->land_sdf(q.x, q.y); s > (p.soort == Poort::AANLEG ? -0.5 : 0.0)) b.mis(p.naam + " ligt op het land");
+				else if (p.soort != Poort::AANLEG && s > -6.0) b.let_op.push_back(p.naam + " ligt erg dicht bij de kant");
 		}
 	}
 	return b;

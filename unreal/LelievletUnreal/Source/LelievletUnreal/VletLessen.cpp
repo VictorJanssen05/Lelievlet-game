@@ -17,6 +17,7 @@ namespace
 	const TCHAR* const LES_REGEL = TEXT("Voortgang");
 	const TCHAR* const SOORT_NAAM[vletspel::Voorwerp::SOORTEN] = { TEXT("les_boei_geel"), TEXT("les_boei_rood"), TEXT("les_boei_groen"), TEXT("les_boei_oranje"), TEXT("les_boei_wit"),
 		TEXT("les_drenkeling"), TEXT("les_mikpunt"), TEXT("les_dek") };
+	constexpr double DEK_LANG = 3.0;      // m, zo lang is les_dek
 	constexpr double PAAL_OM = 4.0, PAAL_UIT = 0.8;      // m tussen de palen, en van het midden van de steiger
 }
 
@@ -26,6 +27,7 @@ void AVletPawn::MaakSpullen()
 	if (!bLesFoto) GConfig->GetString(LES_VAK, LES_REGEL, Regel, GGameUserSettingsIni);
 	Voortgang = TCHAR_TO_UTF8(*Regel);
 	Spel->zet_voortgang(Voortgang);
+	if (!bLesFoto) Bouw.Lees(*Spel);
 	DoelPijl = MaakModel(TEXT("les_pijl"), false);
 	DoelPijl->SetUsingAbsoluteLocation(true);
 	DoelPijl->SetUsingAbsoluteRotation(true);
@@ -101,6 +103,7 @@ vletspel::SchermInvoer AVletPawn::LeesScherm()
 		In.y = Nu.Y;
 		In.klik = Tik({ EKeys::LeftMouseButton }) != 0;
 	}
+	if (LesSchermOpen()) Bouw.Invoer(*Speler, In);
 	return In;
 }
 
@@ -134,6 +137,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 	LesLijst = Spel->scherm(Hoog > 0 ? Breed * 1080.0 / Hoog : 1920.0, DeltaSeconds, In, bController, Kijk.X, Kijk.Y);
 	ZetMuis(LesSchermOpen());
 	if (bInstellen) BewaarInstellingen();
+	Bouw.Bewaar(*Spel);
 	const std::string Nu = Spel->voortgang();
 	if (Nu != Voortgang)
 	{
@@ -163,16 +167,24 @@ void AVletPawn::TekenSpullen()
 		SpullenVersie = Versie;
 		for (UStaticMeshComponent* Deel : Spullen) if (Deel) Deel->DestroyComponent();
 		Spullen.Reset();
-		// eerst één component per voorwerp, in dezelfde volgorde; daarna de palen onder de steigers
+		// eerst één component per voorwerp, in dezelfde volgorde; daarna het dek en de palen van de steigers
 		for (const vletspel::Voorwerp& V : Lijst)
 		{
 			UStaticMeshComponent* Deel = Zet(SOORT_NAAM[V.soort], V);
-			if (V.soort == vletspel::Voorwerp::STEIGER) Deel->SetWorldScale3D(FVector(V.lengte, 1.0, 1.0));
+			if (V.soort == vletspel::Voorwerp::STEIGER) Deel->SetVisibility(false);      // het dek ligt hieronder, in stukken
 		}
 		for (const vletspel::Voorwerp& V : Lijst)
 		{
 			if (V.soort != vletspel::Voorwerp::STEIGER) continue;
 			const double C = FMath::Cos(V.draai), S = -FMath::Sin(V.draai);      // langs de steiger, in x en z van het spel
+			const int32 Delen = FMath::Max(1, FMath::RoundToInt32(V.lengte / DEK_LANG));      // dan blijven de planken even breed
+			for (int32 Nr = 0; Nr < Delen; Nr++)
+			{
+				const double K = ((Nr + 0.5) / Delen - 0.5) * V.lengte;
+				vletspel::Voorwerp Dek = V;
+				Dek.plek = { V.plek.x + C * K, V.plek.y, V.plek.z + S * K };
+				Zet(TEXT("les_dek"), Dek)->SetWorldScale3D(FVector(V.lengte / Delen / DEK_LANG, 1.0, 1.0));
+			}
 			for (double K = -V.lengte * 0.5; K <= V.lengte * 0.5 + 0.01; K += PAAL_OM)
 			{
 				for (const double Kant : { -PAAL_UIT, PAAL_UIT })
@@ -205,7 +217,7 @@ void AVletPawn::TekenSpullen()
 	DoelPijl->SetVisibility(bDoel);
 }
 
-/// -lesfoto: elk soort les en een parkoers een stukje laten voordoen.
+/// -lesfoto: elk soort les en een parkoers een stukje laten voordoen. -bouwfoto: zelf een parkoers maken (VletBouw.cpp).
 void AVletPawn::LesFotos(float DeltaSeconds)
 {
 	Punt Doel;
@@ -217,6 +229,14 @@ void AVletPawn::LesFotos(float DeltaSeconds)
 	}
 	const double Toen = ProefWacht;
 	ProefWacht += DeltaSeconds;
+	if (Bouw.bFoto)
+	{
+		if (Toen < 19.0 && ProefWacht >= 19.0) OpenParkoersen();
+		const TCHAR* Naam = Bouw.Foto(Toen, ProefWacht, *Spel);
+		if (Naam && *Naam) Foto(Naam);
+		else if (Naam) Stoppen();
+		return;
+	}
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
 	if (Nu(20.0)) { Spel->zet_voortgang("W1-00=3 W1-01=3 W1-02=2"); OpenLessen(); }
 	if (Nu(26.0)) Foto(TEXT("les_1_lijst"));

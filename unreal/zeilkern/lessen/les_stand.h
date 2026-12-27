@@ -35,6 +35,7 @@ struct LesStand {
 	bool bak = false;
 	double giek = 0.0;           // graden uit het midden, teken = kant
 	double groot_op = 1.0, fok_op = 1.0;      // 1 = gehesen, 0 = gestreken
+	bool anker = false, lijn_strak = false;      // ligt voor anker, en de ankerlijn staat (bijna) strak
 	double t = 0.0;              // s sinds het begin van de les
 
 	void lees(BoatPhysics& phys, const EnvState& env, const Oefenveld& veld, const Variant& inp);

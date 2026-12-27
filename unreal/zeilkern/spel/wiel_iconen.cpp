@@ -159,6 +159,9 @@ const std::map<std::string, Teken> ICONEN = {
 	{"zwaard_neer", [](const Stift& s) { s.zwaard(false); }},
 	{"vast", [](const Stift& s) { s.landvast(true); }},
 	{"los", [](const Stift& s) { s.landvast(false); }},
+	{"oefenen", [](const Stift& s) {      // boot bij een ponton
+		s.vlak(ROMP, 0.75, {0.0, -0.3});
+		s.vlak({{-0.95, 0.4}, {0.95, 0.4}, {0.95, 0.75}, {-0.95, 0.75}}, 1.0, {0.0, 0.0}, GEEL); }},
 	{"wrikken", [](const Stift& s) { s.wrikken(); }},
 	{"wrikken_stop", [](const Stift& s) { s.wrikken(); s.kruis(); }},
 	{"stootwil", [](const Stift& s) {      // een stootwil aan zijn lijntje, tegen de romp
@@ -195,6 +198,12 @@ const std::map<std::string, Teken> ICONEN = {
 		s.vlak({{-0.35, -0.16}, {0.25, -0.6}, {0.25, 0.6}, {-0.35, 0.16}, {-0.9, 0.16}, {-0.9, -0.16}});
 		s.boog({0.2, 0.0}, 0.42, -0.7, 0.7, GEEL);
 		s.boog({0.2, 0.0}, 0.75, -0.7, 0.7, GEEL); }},
+	{"stuurhut", [](const Stift& s) {      // het dak gaat omlaag, op de romp
+		s.vlak({{-0.95, 0.35}, {0.95, 0.35}, {0.75, 0.8}, {-0.75, 0.8}});
+		s.lijn({{-0.55, -0.35}, {-0.55, 0.35}}, HALF);
+		s.lijn({{0.25, -0.35}, {0.25, 0.35}}, HALF);
+		s.lijn({{-0.75, -0.45}, {0.45, -0.45}}, W, 0.2);
+		s.pijl({0.8, -0.65}, {0.8, 0.2}, GEEL); }},
 	{"sluis", [](const Stift& s) {      // twee deuren in een punt, met water ervoor
 		s.vlak({{-0.9, -0.8}, {-0.6, -0.8}, {-0.6, 0.45}, {-0.9, 0.45}});
 		s.vlak({{0.6, -0.8}, {0.9, -0.8}, {0.9, 0.45}, {0.6, 0.45}});

@@ -14,6 +14,7 @@ struct BootStand {
 	zeil::Vector2 plek;
 	double yaw = 0.0, hoogte = 0.0, duik = 0.0, helling = 0.0, giek = 0.0, fok = 0.0, roer = 0.0, wind = 0.0;      // rad, m; roer -1..1
 };
+BootStand stand_van(const boten::Schipper& s);
 BootStand meng(const BootStand& a, const BootStand& b, double t);
 
 class RaceSpel {

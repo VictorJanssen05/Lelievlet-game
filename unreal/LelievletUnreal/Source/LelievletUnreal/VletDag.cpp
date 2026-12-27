@@ -24,12 +24,15 @@ namespace
 		float Belichting;        // stops
 	};
 	const FDagdeel Dagdelen[] = {
-		{ TEXT("overdag"), TEXT("Overdag"), 27.0, 9.0f, FLinearColor::White, 1.4f, 0.3f },
+		{ TEXT("overdag"), TEXT("Overdag"), 40.0, 9.0f, FLinearColor::White, 1.9f, 0.2f },
 		{ TEXT("avondzon"), TEXT("Avondzon"), 10.0, 9.0f, FLinearColor::White, 1.6f, 1.0f },
 		{ TEXT("schemering"), TEXT("Schemering"), 2.5, 6.0f, FLinearColor::White, 1.6f, 2.4f },
 		{ TEXT("donker"), TEXT("Donker"), 23.0, 0.12f, FLinearColor(0.61f, 0.76f, 1.0f), 1.6f, 5.0f },
 	};
 	constexpr double ZonRichting = 218.0;      // graden op het kompas, zuidwest
+	constexpr float ZonBreed = 1.3f;           // graden: hoe groter, hoe zachter de rand van een schaduw (de echte zon is 0,5)
+	constexpr float Weerkaatst = 1.5f;         // licht dat via water, gras en blad in de schaduw komt
+	constexpr float SchaduwContrast = 0.70f;   // lager dan 1 haalt donkere plekken op, zoals je oog dat ook doet
 }
 
 void AVletPawn::BeginDag()
@@ -55,9 +58,13 @@ void AVletPawn::ZetDag(int32 Nr)
 		Zon->SetActorRotation((-Richting(NaarZon)).Rotation());
 		Zon->GetLightComponent()->SetIntensity(D.Sterkte);
 		Zon->GetLightComponent()->SetLightColor(D.Kleur);
+		Zon->GetLightComponent()->SetIndirectLightingIntensity(Weerkaatst);
+		if (UDirectionalLightComponent* Licht = Cast<UDirectionalLightComponent>(Zon->GetLightComponent())) Licht->SetLightSourceAngle(ZonBreed);
 	}
 	for (TActorIterator<ASkyLight> Hemel(GetWorld()); Hemel; ++Hemel) Hemel->GetLightComponent()->SetIntensity(D.Hemellicht);
 	Camera->PostProcessSettings.AutoExposureBias = D.Belichting;
+	Camera->PostProcessSettings.bOverride_LocalExposureShadowContrastScale = true;
+	Camera->PostProcessSettings.LocalExposureShadowContrastScale = SchaduwContrast;
 }
 
 void AVletPawn::VolgendDagdeel()

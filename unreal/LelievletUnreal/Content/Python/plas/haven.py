@@ -4,7 +4,7 @@ import unreal
 from .basis import MAP, MP, eal, mel, zeg
 from .inlezen import nanite
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
-from .neerzetten import zet_model
+from .neerzetten import schaduw_vast, zet_model
 
 
 def jachtboten(m, naam, assen):
@@ -17,6 +17,7 @@ def jachtboten(m, naam, assen):
     nanite(m)
     c = zet_model(m, naam)
     c.set_editor_property("world_position_offset_disable_distance", 20000)      # verder dan 200 m zie je het niet
+    schaduw_vast(c)
     eal.save_loaded_asset(m)
 
 

@@ -40,19 +40,24 @@ std::vector<Regel> varen() {
 
 std::vector<Regel> lopen() {
 	std::vector<Regel> r = {{samen({LOOP_VOOR, LOOP_LINKS, LOOP_ACHTER, LOOP_RECHTS}, ""), "stick", "lopen"}, {toets_naam(RENNEN), "B", "rennen"}, {toets_naam(SPRINGEN), "A", "springen"},
-			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {"Muis", "R stick", "rondkijken"}};
+			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {"Muis", "R stick", "rondkijken"}};
 	overal(r);
 	return r;
 }
 
-/// hendel: hier blijft de gashendel staan.
-std::vector<Regel> motor(bool hendel) {
+std::vector<Regel> motor(const Meters& m) {
+	const bool hendel = m.motor_soort != "rib", avontuur = m.motor_soort == "avontuur";      // hendel: hier blijft het gas staan
 	std::vector<Regel> r;
 	const Regel sturen{samen({STUUR_BB, STUUR_SB}), "stick", "sturen"};
 	const std::string gas = samen({GAS_VOORUIT, GAS_ACHTERUIT});
-	if (hendel) r = {{gas, "RT  LT", "vooruit, achteruit"}, {toets_naam(MOTOR_IN), "LB", "gas in het midden"}, sturen, {toets_naam(VASTMAKEN), "B", "je boot slepen, los"},
-			{toets_naam(HOORN_TOETS), "A", "hoorn van de Thor"}, {toets_naam(IN_UIT), "X", "uitstappen, stuur loslaten"}};
+	if (hendel) r = {{gas, "RT  LT", "vooruit, achteruit"}, {toets_naam(MOTOR_IN), "LB", "gas in het midden"}, sturen, {toets_naam(VASTMAKEN), "B", avontuur ? "alle landvasten los, vast" : "je boot slepen, los"}};
 	else r = {{gas, "RT  LT", "gas, achteruit"}, sturen, {samen({MOTOR_IN, MOTOR_UIT}), "LB  RB", "motor schuin zetten"}, {toets_naam(IN_UIT), "X", "uitstappen bij de kant"}};
+	if (avontuur) {
+		r.push_back({samen({LANDVAST_1, LANDVAST_2, LANDVAST_3, LANDVAST_4}, " "), "L3", "een landvast los, vast"});
+		r.push_back({toets_naam(STUURHUT_TOETS), "L3", "stuurhut omlaag, omhoog"});
+	}
+	if (avontuur || m.motor_soort == "thor") r.push_back({toets_naam(HOORN_TOETS), "A", "scheepshoorn"});
+	if (hendel) r.push_back({toets_naam(IN_UIT), "X", m.op_schip ? "stuurwiel loslaten" : "uitstappen bij de kant"});
 	r.push_back({toets_naam(OPNIEUW_TOETS), "L3", "terug naar zijn plek"});
 	r.push_back({toets_naam(NAAR_MOTORBOOT), "", "terug in de vlet"});
 	overal(r);
@@ -63,7 +68,7 @@ std::vector<Regel> motor(bool hendel) {
 
 /// Toetsenbord en controller naast elkaar; waar je nu mee stuurt, is geel.
 void toets_hulp(Doek& d, const Meters& m, bool controller) {
-	const std::vector<Regel> regels = !m.motorboot.empty() ? motor(m.motor_soort != "rib") : m.te_voet ? lopen() : varen();
+	const std::vector<Regel> regels = !m.motorboot.empty() ? motor(m) : m.te_voet ? lopen() : varen();
 	const double n = static_cast<double>(regels.size()), boven = 1052.0 - n * 36.0 - 28.0;
 	const auto kort = [&](double x, double y, const std::string& t, uint32_t k, double ruimte) {      // een lange naam wordt kleiner
 		const double maat = std::fmin(25.0, 25.0 * ruimte / std::fmax(1.0, tekst_breed(t, 25.0)));

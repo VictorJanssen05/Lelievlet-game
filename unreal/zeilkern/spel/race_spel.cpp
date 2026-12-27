@@ -11,6 +11,11 @@ using namespace wedstrijd;
 static constexpr double HALF_LANG = 2.75, HALF_BREED = 0.90;      // m, een vlet als hindernis
 static constexpr double KIJK = 0.1;                               // s, zo vaak kijkt de scheidsrechter
 
+BootStand stand_van(const boten::Schipper& s) {
+	const auto& b = s.boot;
+	return {b.plek(), b.yaw(), b.hoogte, b.duik, b.phi, b.giek, b.fok, s.stand.roer, b.schijn_hoek};
+}
+
 BootStand meng(const BootStand& a, const BootStand& b, double t) {
 	BootStand u = b;
 	u.plek = a.plek + (b.plek - a.plek) * t;
@@ -43,10 +48,7 @@ RaceSpel::~RaceSpel() {
 
 std::vector<BootStand> RaceSpel::standen() const {
 	std::vector<BootStand> uit;
-	for (const Tegenstander& a : race.boten) {
-		const auto& b = a.schipper.boot;
-		uit.push_back({b.plek(), b.yaw(), b.hoogte, b.duik, b.phi, b.giek, b.fok, a.schipper.stand.roer, b.schijn_hoek});
-	}
+	for (const Tegenstander& a : race.boten) uit.push_back(stand_van(a.schipper));
 	return uit;
 }
 

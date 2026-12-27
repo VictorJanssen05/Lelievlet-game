@@ -107,7 +107,7 @@ void AVletPawn::BeginPad()
 /// Valt de controller uit terwijl je ermee vaart, dan gaat het spel op pauze.
 void AVletPawn::PadAanUit(EInputDeviceConnectionState Nu, FPlatformUserId, FInputDeviceId)
 {
-	if (Nu != EInputDeviceConnectionState::Disconnected || !bController || !bGeladen) return;
+	if (Nu != EInputDeviceConnectionState::Disconnected || !bController || !bGeladen || bPadFoto) return;
 	bController = false;
 	if (!bMenu && !LesSchermOpen()) DrukMenu();
 	BerichtTekst = TEXT("Controller losgekoppeld");

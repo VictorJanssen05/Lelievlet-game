@@ -4,6 +4,9 @@
 #include "CoreMinimal.h"
 #include "vlet_spel.h"
 
+class USceneComponent;
+class UWorld;
+
 DECLARE_LOG_CATEGORY_EXTERN(LogVlet, Log, All);
 
 using vletspel::Punt;
@@ -21,6 +24,11 @@ inline FTransform Omzetten(const vletspel::Houding& H)
 	const FMatrix M(X.GetSafeNormal(), Y.GetSafeNormal(), Z.GetSafeNormal(), FVector::ZeroVector);
 	return FTransform(FQuat(M), Plek(H.plek), FVector(X.Size(), Y.Size(), Z.Size()));
 }
+
+// VletMeten.cpp
+bool Zonder(const TCHAR* Onderdeel);
+void ZetAlsTeZien(USceneComponent* Deel, const FTransform& Nu, const FVector& Oog);
+FString SchaduwLijst(const UWorld* Wereld);
 }
 
 using namespace vletunreal;

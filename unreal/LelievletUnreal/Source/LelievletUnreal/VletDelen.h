@@ -6,9 +6,16 @@
 #include "VletDelen.generated.h"
 
 class AActor;
+class AVletGroei;
+class UAudioComponent;
+class UCameraComponent;
+class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UPointLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
+class USoundWave;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
 
@@ -55,6 +62,9 @@ struct FMotorboot
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw;      // landvasten, alleen bij de Avontuur (VletAvontuur.cpp)
+	UPROPERTY() TObjectPtr<UPointLightComponent> Lamp;              // zacht licht in de stuurhut als jij daar staat, ook alleen bij de Avontuur
+	TArray<FTransform> TouwWas;
 };
 
 /// Wat er om de boten heen beweegt (VletEffect.cpp).
@@ -65,5 +75,6 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<UTexture2D> Schroef;                      // de kaart met schroefwater
 	UPROPERTY() TObjectPtr<UTexture2D> Rompen;                      // de boten waar geen water in hoort
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Spat;           // druppels en windstrepen
+	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
 };

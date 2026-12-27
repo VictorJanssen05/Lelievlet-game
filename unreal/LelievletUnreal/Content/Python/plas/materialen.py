@@ -5,10 +5,7 @@ import os
 import unreal
 
 from .basis import BRON, MAP, MP, eal, mel, zeg
-from .inlezen import slots
-
-
-LIJNEN_KLAAR = set()      # materialen die deze keer al gemaakt zijn
+from .inlezen import KLAAR, slots
 
 
 def nieuw_materiaal(naam):
@@ -146,11 +143,11 @@ def verf(naam, ouder, rgb, grens=None):
 
 def lijn_materiaal(naam, rgb, metaal, ruw):
     """Touw en staaldraad: wordt in de verte dikker, zodat hij minstens een beeldpunt breed blijft en niet in streepjes uiteenvalt."""
-    pad = MAP + "/materialen/" + naam
-    if naam in LIJNEN_KLAAR:
-        return unreal.load_asset(pad)
+    if naam in KLAAR:
+        return KLAAR[naam]
     m = nieuw_materiaal(naam)
     m.set_editor_property("used_with_nanite", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)      # de landvasten van de Avontuur
     vast(kleur(m, *rgb), "", MP.MP_BASE_COLOR)
     vast(getal(m, metaal, 200), "", MP.MP_METALLIC)
     vast(getal(m, ruw, 300), "", MP.MP_ROUGHNESS)
@@ -161,8 +158,8 @@ def lijn_materiaal(naam, rgb, metaal, ruw):
     # cm; de dunste draad heeft een straal van ongeveer 0.2 cm
     code = "return N * clamp(length(P - C) * 0.0008 - 0.2, 0.0, 4.0);"
     vast(hlsl(m, code, [("P", plek, ""), ("C", cam, ""), ("N", richting, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 400), "", MP.MP_WORLD_POSITION_OFFSET)
-    LIJNEN_KLAAR.add(naam)
-    return bewaar(m)
+    KLAAR[naam] = bewaar(m)
+    return KLAAR[naam]
 
 
 def lijnen_dikker(m, bestand):

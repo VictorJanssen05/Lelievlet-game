@@ -20,6 +20,11 @@ int main(int argc, char** argv) {
 		m.vaart_kn = 0.8; m.wind_hoek = -25; m.giek = 0.1; m.fok_z = -0.6; m.fok_bak = true; m.water_kg = 40; m.aan_de_grond = true;
 		v.uitleg = v.controller = true; m.kan_vast = 1; v.bericht = "Windkracht 5";
 	}
+	if (argc > 1 && std::atoi(argv[1]) == 3) {      // de Avontuur, met twee landvasten vast
+		m.motorboot = "Avontuur"; m.motor_soort = "avontuur"; m.vaart_ms = 1.2; m.gas = 0.4; m.toeren = 1183; m.motor_roer = 22.0;
+		m.landvasten = "voorspring (strak), achterspring"; m.op_schip = m.kan_uit = true;
+		v.uitleg = true; v.bericht = "Koplijn los";
+	}
 	schrijf_svg(stdout, meterbeeld(m, v));
 	return 0;
 }

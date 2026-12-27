@@ -51,6 +51,15 @@ void LesLoop::begin(BoatPhysics& phys, EnvState& env, Variant& inp) {
 	begin_opdracht();
 }
 
+void LesLoop::begin_hier(BoatPhysics& phys, EnvState& env, Variant& inp) {
+	melder.reset();
+	stoten.clear();
+	stand.lees(phys, env, veld, inp);
+	hulp.begin(inp);
+	giek = stand.t = 0.0;
+	begin_opdracht();
+}
+
 void LesLoop::leg_neer(BoatPhysics& phys, EnvState& env, Variant& inp, const Begin& waar) {
 	const Vector2 w = veld.naar_wereld(waar.p);
 	phys.reset_state(w.x, w.y, veld.kompas(waar.rel));
@@ -123,7 +132,7 @@ double LesLoop::tot_steiger() const {
 
 bool LesLoop::stil_mag() const {
 	if (opdracht().soort == "aanleg") return tot_steiger() < 2.0;      // te vroeg stil: dan mag de computer de boot weer op gang helpen
-	return opdracht().is_een_van({"stop", "deins", "drenkeling", "strijk", "hijs", "tempo"});
+	return opdracht().is_een_van({"stop", "deins", "drenkeling", "strijk", "hijs", "tempo", "anker"});
 }
 
 LesLoop::Nieuws LesLoop::stap(BoatPhysics& phys, EnvState& env, const Variant& inp, double dt) {

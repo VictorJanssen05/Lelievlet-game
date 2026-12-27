@@ -37,6 +37,7 @@ const Soort SOORT[ACTIES] = {
 	{"stootwillen", GROEP_ZEILEN, "Stootwillen buiten of binnen", "Comma"},
 	{"hozen", GROEP_ZEILEN, "Water hozen", "L"},
 	{"scouts", GROEP_ZEILEN, "Scouts aan boord", "B"},
+	{"oefenen", GROEP_ZEILEN, "Oefening kiezen bij een ponton", "SpaceBar"},
 	{"uitzit_auto", GROEP_TRIM, "Vanzelf uitzitten", "U"},
 	{"uitzit_bb", GROEP_TRIM, "Uitzitten naar bakboord", "N"},
 	{"uitzit_sb", GROEP_TRIM, "Uitzitten naar stuurboord", "M"},
@@ -67,7 +68,12 @@ const Soort SOORT[ACTIES] = {
 	{"stuur_sb", GROEP_MOTOR, "Naar stuurboord sturen", "D", "Right"},
 	{"motor_in", GROEP_MOTOR, "Motor rechtop, of gas in het midden", "Q"},
 	{"motor_uit", GROEP_MOTOR, "Motor schuin", "E"},
-	{"hoorn", GROEP_MOTOR, "Hoorn van de Thor", "SpaceBar"},
+	{"hoorn", GROEP_MOTOR, "Scheepshoorn", "SpaceBar"},
+	{"stuurhut", GROEP_MOTOR, "Stuurhut Avontuur omlaag", "U"},
+	{"landvast_1", GROEP_MOTOR, "Koplijn", "One"},
+	{"landvast_2", GROEP_MOTOR, "Voorspring", "Two"},
+	{"landvast_3", GROEP_MOTOR, "Achterspring", "Three"},
+	{"landvast_4", GROEP_MOTOR, "Achterlandvast", "Four"},
 	{"in_uit", GROEP_ALTIJD, "In- en uitstappen", "Enter"},
 	{"vastmaken", GROEP_ALTIJD, "Vastmaken of losgooien", "Nine"},
 	{"opnieuw", GROEP_ALTIJD, "Opnieuw beginnen", "R"},
@@ -173,7 +179,8 @@ void lees_toetsen(const std::string& regel) {
 
 std::string met_toetsen(std::string zin, bool controller) {
 	static const struct { const char* wat; Actie a; const char* pad; } LIJST[] = {{"{schoot_aan}", GROOT_AAN, "RT"}, {"{schoot_los}", GROOT_VIER, "RB"}, {"{fok_aan}", FOK_AAN, "LT"}, {"{fok_los}", FOK_VIER, "LB"},
-			{"{fok_over}", FOK_OVER, "A"}, {"{opnieuw}", OPNIEUW_TOETS, "X"}, {"{groot_strijk}", HIJS_GROOT, "L3"}, {"{fok_strijk}", HIJS_FOK, "L3"}};
+			{"{fok_over}", FOK_OVER, "A"}, {"{opnieuw}", OPNIEUW_TOETS, "X"}, {"{groot_strijk}", HIJS_GROOT, "L3"}, {"{fok_strijk}", HIJS_FOK, "L3"},
+			{"{anker}", VASTMAKEN, "L3"}, {"{oefenen}", OEFENEN, "L3"}, {"{oefen_opnieuw}", OPNIEUW_TOETS, "L3"}};
 	const auto vervang = [&](const std::string& wat, const std::string& door) {
 		for (size_t i = 0; (i = zin.find(wat, i)) != std::string::npos; i += door.size()) zin.replace(i, wat.size(), door);
 	};

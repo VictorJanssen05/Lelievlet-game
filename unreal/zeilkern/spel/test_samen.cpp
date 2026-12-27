@@ -117,6 +117,8 @@ void vrij() {
 	loop(4.0, gas);
 	const MotorBeeld &ma = a.motorboten()[0], &mb = b.motorboten()[0];
 	kijk(mb.bemand && ver(ma.boot.plek, mb.boot.plek) < 3.0 && a.meters().vaart_kn > 5.0, "de RIB van Anna vaart ook bij Bram, " + std::to_string(ver(ma.boot.plek, mb.boot.plek)) + " m verschil bij " + std::to_string(a.meters().vaart_kn) + " knopen");
+	const Punt bord = b.naam_plek(b.anderen()[0]);
+	kijk(ver(bord, mb.boot.plek) < 0.01 && bord.y - mb.boot.plek.y > 2.0 && ver(bord, b.anderen()[0].boot.plek) > 5.0, "Anna's naam gaat mee met de RIB, " + std::to_string(bord.y - mb.boot.plek.y) + " m erboven");
 	b.neem_motorboot(0);
 	loop(0.2, gas);
 	kijk(b.aan_stuur() < 0 && a.aan_stuur() == 0, "Bram kan er niet ook in");
@@ -177,6 +179,7 @@ void vrij() {
 	loop(5.0, vast);
 	loop(0.5, stap);
 	kijk(a.te_voet() && b.andere_lopers().size() == 1 && ver(b.andere_lopers()[0].plek, a.loper()) < 0.3 && b.andere_lopers()[0].naam == "Anna", "Bram ziet Anna op de steiger");
+	kijk(b.naam_plek(a.anderen()[0]).y > 5.0, "de naam van wie zeilt staat boven de mast");
 	// de sluis: Anna drukt op de knop, bij Bram gaat het water ook omhoog
 	loop(0.2, stap);
 	a.zet_start(-827.0, 127.6, 294.0);

@@ -62,13 +62,18 @@ void AVletPawn::BeginPlay()
 	Super::BeginPlay();
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
-	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
+	Bouw.bFoto = FParse::Param(FCommandLine::Get(), TEXT("bouwfoto"));
+	bLesFoto = Bouw.bFoto || FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
 	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
+	bAvontuurFoto = FParse::Param(FCommandLine::Get(), TEXT("avontuurfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
 	bUitlegFoto = FParse::Param(FCommandLine::Get(), TEXT("uitlegfoto"));
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
+	bPontonFoto = FParse::Param(FCommandLine::Get(), TEXT("pontonfoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
-	bWalFoto = bMotorFoto || bRouteFoto || bEffectFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
+	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
+	bWalFoto = bLaadfilm || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -136,9 +141,13 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (!SamenFoto.IsEmpty()) SamenFotos(DeltaSeconds, In);
 	if (bWalFoto)
 	{
-		if (bMotorFoto) MotorFotos(DeltaSeconds);
+		if (bLaadfilm) LaadFilm(DeltaSeconds);
+		else if (bMotorFoto) MotorFotos(DeltaSeconds);
+		else if (bAvontuurFoto) AvontuurFotos(DeltaSeconds);
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
+		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
+		else if (bPontonFoto) PontonFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
 		In = WalIn;
 	}
@@ -157,9 +166,10 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
 	TekenSluis();
+	TekenPontons();
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
-	ZetCamera(DeltaSeconds);
+	if (!FilmCamera()) ZetCamera(DeltaSeconds);
 	MaakPadBeeld(bVaart && !bMenu && !LesSchermOpen());
 }

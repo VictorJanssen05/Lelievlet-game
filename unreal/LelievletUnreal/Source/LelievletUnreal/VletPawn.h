@@ -1,9 +1,10 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "VletBouw.h"
 #include "VletDelen.h"
 #include "geluid.h"
 #include "pad.h"
@@ -16,16 +17,8 @@
 namespace boten { struct Vloot; }
 struct FKey;
 
-class UAudioComponent;
-class UCameraComponent;
-class UMaterialInstanceDynamic;
-class UProceduralMeshComponent;
-class USoundWave;
 class SVletMenu;
 class SVletMeters;
-class UStaticMesh;
-class UStaticMeshComponent;
-class UTexture2D;
 
 UCLASS()
 class AVletPawn : public APawn
@@ -141,6 +134,9 @@ private:
 	void PadFotos(float DeltaSeconds);
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
+	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M);
+	void TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan);
+	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();
 	void LegOever();
 	void MaakSluis();
@@ -148,6 +144,11 @@ private:
 	void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
 	void TekenSluis();
+	void TekenPontons();
+	void PontonFotos(float DeltaSeconds);
+	void TekenSpatten(const FVector& Oog);
+	void LaadFilm(float DeltaSeconds);
+	bool FilmCamera();
 	void RouteFotos(float DeltaSeconds);
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -156,6 +157,7 @@ private:
 	void TekenEffecten();
 	void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
+	void NatuurFotos(float DeltaSeconds);
 	void BeginDag();
 	void ZetDag(int32 Nr);
 	void VolgendDagdeel();
@@ -201,12 +203,14 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> OeverPlaatje;
 	UPROPERTY() FVletEffecten Effecten;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorLaag;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorHoog;
 	UPROPERTY() TObjectPtr<UAudioComponent> Diesel;
 	UPROPERTY() TObjectPtr<UAudioComponent> Hoorn;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> SchipGeluid;      // de Avontuur: stationair, op toeren, hoorn
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
 	UPROPERTY() TObjectPtr<USoundWave> Dreun;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
@@ -267,6 +271,7 @@ private:
 	std::vector<vletspel::MeterDing> LesLijst;
 	std::string Voortgang;             // zoals bewaard
 	int32 SpullenVersie = -1;
+	FVletBouw Bouw;                    // zelf een parkoers maken
 	bool bLessen = false;              // het vorige beeld: in de lessen
 	bool bLesMuis = false;
 	FVector2D MuisWas = FVector2D::ZeroVector;
@@ -278,13 +283,15 @@ private:
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
+	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
-	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB
+	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
+	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
+	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
-	bool bProefvaart = false;
-	bool bHaven = false;               // -haven: beginnen voor Maasgroep 18
+	bool bProefvaart = false, bHaven = false;      // -haven: beginnen voor Maasgroep 18
 	FString Kwaliteit;                 // -kwaliteit=, leeg = zoals Unreal het instelt
 	FString ProefMap;                  // eigen map voor de beelden als -tijd= is meegegeven
 	double ProefTijd = 0.0, ProefWacht = 0.0;

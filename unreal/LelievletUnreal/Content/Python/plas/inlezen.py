@@ -31,7 +31,7 @@ def mesh(naam):
     return meshes[0]
 
 
-KLAAR = {}      # modellen die in twee levels staan
+KLAAR = {}      # modellen en materialen die meer onderdelen delen; plas/stand.py onthoudt ze als Unreal opnieuw start
 
 
 def mesh_eens(naam):
@@ -42,8 +42,8 @@ def mesh_eens(naam):
     return KLAAR[naam]
 
 
-def plaatje(naam):
-    for a in importeer(naam + ".png", MAP + "/plaatjes"):
+def plaatje(naam, eind=".png"):
+    for a in importeer(naam + eind, MAP + "/plaatjes"):
         if isinstance(a, unreal.Texture2D) and a.get_name() == os.path.basename(naam):
             return a
     raise RuntimeError("plaatje niet gevonden: " + naam)

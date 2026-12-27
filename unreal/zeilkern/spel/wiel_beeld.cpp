@@ -56,7 +56,7 @@ std::vector<KaartRegel> kaart_regels(const Meters& m, std::string& titel) {
 	const KaartRegel kijk{n(PAD_STICK_R), "rondkijken"}, zoom{n(PAD_R3), "dichterbij of verder weg"}, camera{n(PAD_Y), "andere camera"}, menu{n(PAD_MENU), "menu"};
 	if (m.te_voet) {
 		titel = "Lopen met de controller";
-		return {{n(PAD_STICK_L), "lopen"}, kijk, {n(PAD_A), "springen"}, {n(PAD_B), "vasthouden = rennen"}, {n(PAD_LT), "vasthouden = bukken"}, {n(PAD_X), "instappen, stuur pakken"}, camera,
+		return {{n(PAD_STICK_L), "lopen"}, kijk, {n(PAD_A), "springen"}, {n(PAD_B), "vasthouden = rennen"}, {n(PAD_LT), "vasthouden = bukken"}, {n(PAD_X), "instappen, stuur pakken"}, {n(PAD_LB), "landvast los of vast"}, camera,
 				{n(PAD_L3), "rennen aan of uit"}, zoom, menu};
 	}
 	if (m.motor_soort == "rib") {
@@ -66,9 +66,9 @@ std::vector<KaartRegel> kaart_regels(const Meters& m, std::string& titel) {
 	}
 	if (!m.motorboot.empty()) {
 		titel = "Varen met de " + m.motorboot;
-		std::vector<KaartRegel> r{{n(PAD_STICK_L), "stuurwiel"}, kijk, {n(PAD_RT), "gas naar voren"}, {n(PAD_LT), "gas naar achteren"}, {n(PAD_LB), "gas in het midden"}, {n(PAD_B), "je boot slepen, of weer los"},
+		std::vector<KaartRegel> r{{n(PAD_STICK_L), "stuurwiel"}, kijk, {n(PAD_RT), "gas naar voren"}, {n(PAD_LT), "gas naar achteren"}, {n(PAD_LB), "gas in het midden"}, {n(PAD_B), m.motor_soort == "avontuur" ? "alle landvasten los of vast" : "je boot slepen, of weer los"},
 				{n(PAD_X), m.op_schip ? "stuurwiel loslaten" : "uitstappen bij de kant"}, camera, {n(PAD_L3), "vasthouden = wiel met alle andere knoppen"}, zoom, menu};
-		if (m.motor_soort == "thor") r.insert(r.begin() + 5, {n(PAD_A), "scheepshoorn"});
+		if (m.motor_soort == "thor" || m.motor_soort == "avontuur") r.insert(r.begin() + 5, {n(PAD_A), "scheepshoorn"});
 		return r;
 	}
 	titel = "Zeilen met de controller";

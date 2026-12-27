@@ -1,18 +1,28 @@
 // De motorboten inlezen (motorboot_beeld.json uit gereedschap/export/motorboten.gd), hoe hun delen staan, en hun getallen voor de meters.
 #include "vlet_binnen.h"
 
-#include <array>
+#include <iterator>
 
 namespace vletspel {
 
 namespace {
-const std::array<const char*, boten::WAARDEN> WAARDE_NAAM = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur"};
+const char* const WAARDE_NAAM[] = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur",      // boten::Waarde
+	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur"};      // Beeldwaarde in vlet_binnen.h
+int waarde(const std::string& naam) {
+	int i = 0;
+	for (const char* w : WAARDE_NAAM) {
+		if (naam == w) return i;
+		i++;
+	}
+	return -1;
+}
 constexpr int HOOGUIT = 8;      // motorboten in een gebied, net als net::MOTORBOTEN; wat over is zijn extra RIB's, voor samen zeilen
 Vector2 paar(const Variant& v, int i = 0) { return Vector2(getal(v[i]), getal(v[i + 1])); }
 }
 
 /// beeld: motorboot_beeld.json, maten: motorboten.json. Leeg als het lukte.
 bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& maten) {
+	static_assert(std::size(WAARDE_NAAM) == BEELDWAARDEN);
 	if (!beeld_.has("boten") || !beeld_.has("water")) return false;
 	insteek.nul = paar(beeld_["nul"]);
 	insteek.langs = paar(beeld_["langs"]);
@@ -39,8 +49,13 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 		}
 		if (m.sleept) m.sleep.lees(maat["sleep"]);
 		if (maat.has("dek")) {
-			m.dek = std::make_unique<Scheepsdek>();
-			if (!m.dek->lees(maat["dek"])) return false;
+			auto dek = std::make_unique<Scheepsdek>();
+			if (!dek->lees(maat["dek"])) return false;
+			m.dek = std::move(dek);
+		} else if (maat.has("steiger")) {
+			auto dek = std::make_unique<Avontuurdek>(getal(maat["steiger"]));
+			m.hut = dek.get();
+			m.dek = std::move(dek);
 		}
 		m.lig = paar(b["ligplaats"]);
 		m.koers = getal(b["ligplaats"][2]);
@@ -56,11 +71,16 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 			for (int k = 0; k < static_cast<int>(m.delen.size()); k++) if (m.delen[k].naam == ouder) deel.ouder = k;
 			deel.naam = naam;
 			for (const Variant& q : d["draai"]) {
-				int wat = 0;
-				while (wat < boten::WAARDEN && q["wat"].tekst() != WAARDE_NAAM[wat]) wat++;
-				if (wat == boten::WAARDEN) return false;
+				const int wat = waarde(q["wat"].tekst());
+				if (wat < 0) return false;
 				deel.draai.push_back({vec(q["as"]).normalized(), wat, getal(q["maal"])});
 			}
+			if (d.has("schuif")) for (const Variant& q : d["schuif"]) {
+				const int wat = waarde(q["wat"].tekst());
+				if (wat < 0) return false;
+				deel.schuif.push_back({vec(q["langs"]), wat});
+			}
+			if (d.has("weg")) deel.weg = waarde(d["weg"].tekst());
 			m.delen.push_back(deel);
 			uit.delen.push_back({m.sleutel + "_" + naam, Houding(), naam == "man"});
 		}
@@ -69,7 +89,7 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 	}
 	for (Motorplek& m : motorboten) {
 		// zijn vaste vorm in de haven telt niet meer mee: hij vaart zelf
-		std::erase_if(vormen, [&](const Vorm& v) { return v.boot && ((v.a + v.b) * 0.5).distance_to(m.lig) < 0.5; });
+		std::erase_if(vormen, [&](const Vorm& v) { return absf(v.r - m.breed) < 0.05 && ((v.a + v.b) * 0.5).distance_to(m.lig) < 0.5; });
 		leg_motorboot(m);
 	}
 	return !motorboten.empty();
@@ -81,17 +101,23 @@ void VletSpel::Binnen::meng_motorboten(double t) {
 		motor_beeld[i].zichtbaar = !m.weg;
 		if (m.weg) continue;
 		boten::Motorboot::Stand s = m.boot->stand(t);
-		if (m.dek) s.w[boten::W_DEUR] = m.dek->deur * m.dek->deur * (3.0 - 2.0 * m.dek->deur);
+		double w[BEELDWAARDEN] = {};
+		std::copy(std::begin(s.w), std::end(s.w), w);
+		if (m.dek) w[boten::W_DEUR] = smoothstep(0.0, 1.0, m.dek->deur[0]);
+		if (m.hut) hut_waarden(m, s.w[boten::W_HUT], w);
 		MotorBeeld& uit = motor_beeld[i];
 		uit.boot = houding({s.basis, s.plek});
-		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt;
+		if (m.hut) maak_trossen(m, {s.basis, s.plek}, uit.touwen);
+		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt || (film && !m.boot->vast);
 		std::vector<Stand3> st(m.delen.size());
 		for (size_t k = 0; k < m.delen.size(); k++) {
 			const Motorplek::Deel& d = m.delen[k];
 			Stand3 q{Basis(), d.plek};
-			for (const auto& r : d.draai) q.basis = q.basis * Basis(r.as, r.maal * s.w[r.wat]);
+			for (const auto& r : d.draai) q.basis = q.basis * Basis(r.as, r.maal * w[r.wat]);
+			for (const auto& r : d.schuif) q.plek = q.plek + r.langs * w[r.wat];
 			st[k] = d.ouder >= 0 ? st[d.ouder] * q : q;
 			uit.delen[k].stand = houding(st[k]);
+			uit.delen[k].stand.zichtbaar = d.weg < 0 || w[d.weg] < 0.999;
 		}
 	}
 }
@@ -99,6 +125,7 @@ void VletSpel::Binnen::meng_motorboten(double t) {
 void VletSpel::Binnen::meters_motorboot() {
 	meters_sleep();
 	meters_dek();
+	meters_avontuur();
 	const int kan = kan_motorboot();
 	meters.kan_motorboot = kan >= 0 ? motorboten[kan].naam : "";
 	meters.motorboot = aan_stuur >= 0 ? motorboten[aan_stuur].naam : "";

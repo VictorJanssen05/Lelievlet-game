@@ -18,7 +18,7 @@ double LesRobot::stuur(Variant& inp, int nr, const LesOpdracht& o, const LesStan
 	t += dt;
 	rak += dt;
 	inp["jib_mode"] = "normal";
-	if (!o.is_een_van({"strijk", "aanleg"})) inp["main_hoist"] = inp["jib_hoist"] = 1.0;
+	if (!o.is_een_van({"strijk", "aanleg", "anker"})) inp["main_hoist"] = inp["jib_hoist"] = 1.0;
 	const Vaart w{inp, o, s, phys, dt};
 	const double boeg = signf(s.rel);
 	if (o.soort == "vaar") return gijpend(w, ga(w, o.doel(), o.getal_uit("geul", GD_INF), o.getal_uit("geul_x", 0.0)));
@@ -45,6 +45,10 @@ double LesRobot::stuur(Variant& inp, int nr, const LesOpdracht& o, const LesStan
 		trim(w);
 		if (s.helling > o.getal_uit("max_helling", 20.0) * 0.6) inp["sheet"] = move_toward(getal(inp["sheet"]), 0.8, dt * 0.9);
 		return houd(w, boeg * 60.0);
+	}
+	if (o.soort == "anker") {      // de punt in de wind houden; het anker laten zakken doet wie de robot gebruikt
+		schoten(w, 1.0, 1.0, 2.0);
+		return houd(w, 0.0);
 	}
 	// stoppen, strijken en hijsen: zeilen los en de punt schuin in de wind
 	const std::string z = o.tekst_uit("zeil");
