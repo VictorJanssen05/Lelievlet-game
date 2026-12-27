@@ -18,6 +18,7 @@ from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.bootverf import bekleed, bootkleur, romplak
 from plas.eigen import eigen
 from plas.groei import planten
+from plas.gevel import gevels, verf_stad
 from plas.haven import jachtboten, spetters
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
@@ -81,7 +82,7 @@ def onderdelen(gebied, s):
         return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
-    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid"]
+    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "route_rand"]) + alles("route_", "sluis_") + ["start"]
 
@@ -152,6 +153,8 @@ def stap(n, s, assen):
         ondergrond(assen)
     elif n == "kaartgrond":      # het materiaal voor de grond van de vaarroute en Harderhaven, voor de modellen zelf
         kaartgrond(assen)
+    elif n == "gevels":      # de materialen van alle huizen, voor de modellen zelf
+        gevels(assen)
     elif n == "struiken_route":
         struiken_route(s, assen)
     elif n == "straat":
@@ -229,6 +232,8 @@ def stap(n, s, assen):
             sluisgras(m)
         if n.startswith("route_") or n == "harderhaven/grond":
             verf_grond(m)
+        if naam.startswith(("stad_", "route_")):
+            verf_stad(m)
         probeer("nanite " + n, nanite, m)
         zet_model(m, n)
     return True
