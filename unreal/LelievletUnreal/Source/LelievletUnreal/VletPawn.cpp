@@ -176,7 +176,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	BerichtTijd -= DeltaSeconds;
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
-	TekenSluis(); TekenSluisLicht();
+	TekenSluis(); TekenSluisLicht(); TekenSluisRamen();
 	TekenHelling();
 	TekenKlus();
 	TekenPontons();

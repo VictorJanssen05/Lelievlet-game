@@ -12,9 +12,9 @@ import shapely
 from scipy.spatial import cKDTree
 
 import glb
-import raster as R
 import soortkaart as K
 from hoogte import Hoogte
+from oeverrand import randlijnen
 from planken import Hout
 from waterkant import BRON, HAVEN, bij_sluis
 
@@ -74,21 +74,18 @@ def stukken(punten, r):
 
 def lijnen_plas():
     H = Hoogte(shapely.box(-9999, -9999, -9998, -9998))
-    for g, p in R.lees_bgt('scheiding_lijn', 0):
-        if p.get('type') not in ('walbescherming', 'damwand'):
+    for q in randlijnen(H):
+        if q.length < 0.4:
             continue
-        for q in getattr(g, 'geoms', [g]):
-            if q.geom_type != 'LineString' or q.length < 0.4:
-                continue
-            v = shapely.get_coordinates(shapely.line_interpolate_point(q, np.append(np.arange(0, q.length, 0.1), q.length)))[:, :2]
-            haven = (v[:, 0] > HAVEN[0]) & (v[:, 0] < HAVEN[1]) & (v[:, 1] > HAVEN[2]) & (v[:, 1] < HAVEN[3])
-            goed = (np.abs(v).max(1) < 1195) & (np.abs(H.sdf(v)) < 2.2) & ~haven & ~bij_sluis(v)
-            for deel in np.split(np.arange(len(v)), np.nonzero(np.diff(goed))[0] + 1):
-                if goed[deel[0]] and len(deel) > 4:
-                    w = v[deel]
-                    t = np.gradient(w, axis=0)
-                    n = np.column_stack([-t[:, 1], t[:, 0]]) / np.maximum(np.hypot(*t.T), 1e-6)[:, None]
-                    yield w, 1.0 if (H.sdf(w - n) - H.sdf(w + n)).mean() > 0 else -1.0, 0.0
+        v = shapely.get_coordinates(shapely.line_interpolate_point(q, np.append(np.arange(0, q.length, 0.1), q.length)))[:, :2]
+        haven = (v[:, 0] > HAVEN[0]) & (v[:, 0] < HAVEN[1]) & (v[:, 1] > HAVEN[2]) & (v[:, 1] < HAVEN[3])
+        goed = (np.abs(v).max(1) < 1195) & (np.abs(H.sdf(v)) < 2.2) & ~haven & ~bij_sluis(v)
+        for deel in np.split(np.arange(len(v)), np.nonzero(np.diff(goed))[0] + 1):
+            if goed[deel[0]] and len(deel) > 4:
+                w = v[deel]
+                t = np.gradient(w, axis=0)
+                n = np.column_stack([-t[:, 1], t[:, 0]]) / np.maximum(np.hypot(*t.T), 1e-6)[:, None]
+                yield w, 1.0 if (H.sdf(w - n) - H.sdf(w + n)).mean() > 0 else -1.0, 0.0
 
 
 def lijnen_route():

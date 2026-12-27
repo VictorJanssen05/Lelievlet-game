@@ -2,7 +2,8 @@
 """Maakt Bron/aan_boord.json en aan_boord.bin: hoe iedereen in de boten zit, als stand van 27 botten. Draai dit na een export van de vlet, de schouw of
 de motorboten (gereedschap/export.gd); de grote modellen van zittende mensen die dat maakt worden daarna weggegooid.
 
-    python3 gereedschap/mensen/aan_boord.py
+    python3 gereedschap/mensen/aan_boord.py          alles
+    python3 gereedschap/mensen/aan_boord.py lijst    alleen de lijst in scene.json bijwerken
 
 De export geeft van elke houding alle punten van de huid. Die huid is altijd dezelfde man, dus er is maar een stand van de botten die daarbij past; die
 zoek ik terug en controleer ik. Volgorde in de .bin: per zeilboot, per kant en stand van het roer de stuurman (27 x 12 getallen en de plek van zijn
@@ -10,6 +11,7 @@ vrije hand), dan fokkenmaat, derde en vierde aan bakboord en stuurboord, en als 
 """
 import json
 import os
+import sys
 
 import numpy as np
 
@@ -63,7 +65,13 @@ def streep_weg(namen):
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
 
 
+MODELLEN = ["%s_%s" % (v, m) for v in ("vlet", "schouw") for m in ["stuurman"] + ["%s_%s" % (q, k) for q in MATEN for k in ("bb", "sb")]]
+MODELLEN += [b + "_man" for b in ("rib", "baldur", "thor", "avontuur", "whaly", "animal")]
+
+
 def main():
+    if "lijst" in sys.argv[1:]:      # alleen scene.json, bijvoorbeeld na een samenvoeging
+        return streep_weg(MODELLEN)
     z, kop, uit, weg = Zoeker(), {"botten": BOTTEN, "boten": [], "motor": []}, [], []
     for soort, bin_, boek in (("vlet", "stuurman.bin", "vlet.json"), ("schouw", "schouw_stuurman.bin", "schouw.json")):
         sm, ruw = json.loads(lees(boek))["stuurman"], lees(bin_)
@@ -93,7 +101,7 @@ def main():
         json.dump(kop, f)
     for f in weg:
         os.remove(os.path.join(BRON, f))
-    streep_weg({os.path.basename(f)[:-4] for f in weg})
+    streep_weg(MODELLEN)
     print("aan_boord.bin: %d standen, hooguit %.1f mm ernaast, %d kB; %d grote bestanden weg" % (sum(len(u) > 3 for u in uit), z.ergst * 1000, sum(len(u) for u in uit) * 4 // 1000, len(weg)))
 
 

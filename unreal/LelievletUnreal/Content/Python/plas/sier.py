@@ -18,6 +18,7 @@ def sier(gebied, assen):
     _bestand(os.path.join(BRON, gebied, "sier.bin"), "", assen)
     if not gebied:
         _bestand(os.path.join(BRON, "sier_route.bin"), "route ", assen)      # gereedschap/grond/route_ramen.py
+        _bestand(os.path.join(BRON, "sier_woonboten.bin"), "woonboten ", assen)      # gereedschap/grond/woonboten.py
 
 
 def _bestand(pad, waar, assen):
@@ -31,7 +32,8 @@ def _bestand(pad, waar, assen):
     for model, lijst in sorted(per.items()):
         plekken = [unreal.Transform(assen.punt(r[0:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-math.degrees(r[3])), unreal.Vector(r[4], 1.0, r[5])) for r in lijst]
         _zet("Ramen %s%d" % (waar, model), _model("sier_%d" % model), plekken, [r[7] for r in lijst])
-    _zet("Ramen %sgoten" % waar if waar else "Goten en lijsten", _model("sier_balk"), [_balk(b, assen) for b in balken], [b[8] for b in balken], BALK_VER)
+    if balken:
+        _zet("Ramen %sgoten" % waar if waar else "Goten en lijsten", _model("sier_balk"), [_balk(b, assen) for b in balken], [b[8] for b in balken], BALK_VER)
     zeg("%s%d ramen en %d balken" % (waar, len(ramen), len(balken)))
 
 

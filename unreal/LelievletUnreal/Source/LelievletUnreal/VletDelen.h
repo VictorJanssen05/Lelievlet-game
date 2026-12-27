@@ -180,6 +180,9 @@ struct FVletSluis
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lampen;     // in de lichtmasten, zoveel als een sluis er heeft
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Kappen; // het lichtgevende vlak onder in elke kap
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Schijn;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ramen;          // het licht achter de ramen (VletSluisRamen.cpp)
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RaamStof; // een per strook, van onder naar boven
+	UPROPERTY() TObjectPtr<UPointLightComponent> RaamLamp;           // wat er door de erker op de kade valt
 	UPROPERTY() TObjectPtr<UAudioComponent> Water;
 	UPROPERTY() TObjectPtr<UAudioComponent> Deur;
 	UPROPERTY() TObjectPtr<USoundWave> Klap;

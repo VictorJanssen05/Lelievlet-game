@@ -1,23 +1,51 @@
 """Wat er in de haven beweegt: de boten van de jachthavens, en het materiaal van de spetters."""
 import unreal
 
-from .basis import MAP, MP, eal, mel, zeg
+from .basis import MP, eal, mel, zeg
 from .bootverf import F1, F3, RUIS, plek
-from .inlezen import nanite, slots
+from .inlezen import nanite, plaatje, slots
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 from .neerzetten import schaduw_vast, zet_model
+from .ondergrond import instellen
 from .stella import SCHIP, schepen_plaat
 
 
+# Hoe elke rij van het palet eruitziet; de volgorde staat in gereedschap/jachten/kleuren.py: lak, dek, doek, glas, hout, metaal, rubber, onder water.
+# P = plek in meters (z omhoog), W = plek op de boot (langs, en dwars of hoog), D = afstand tot de camera in cm, F = getal van de boot.
+KLEUR = """int s0 = int(U.y * 8.0);
+float n = s.n(P * 2.3 + F * 40.0), fijn = s.n(P * 9.0);
+float3 K = T;
+if (s0 == 0) K *= lerp(0.93, 1.03, n) * lerp(float3(1, 1, 1), float3(0.70, 0.68, 0.58), smoothstep(0.42, 0.06, P.z + 0.12 * fijn) * 0.55);
+else if (s0 == 1) K *= lerp(0.84, 1.04, n) * lerp(0.94, 1.04, fijn);
+else if (s0 == 2) K *= lerp(0.80, 1.10, s.n(P * float3(4.0, 4.0, 1.6) + F * 17.0)) * lerp(0.95, 1.04, fijn);
+else if (s0 == 4) {
+    float lat = W.y * 14.0, naad = smoothstep(0.42, 0.48, abs(frac(lat) - 0.5));
+    K *= lerp(0.78, 1.15, frac(sin(floor(lat) * 12.99 + F * 78.2) * 43758.5)) * lerp(0.82, 1.10, s.n(float3(W.x * 2.5, W.y * 70.0, F * 9.0)));
+    K *= 1.0 - 0.60 * naad * smoothstep(3500.0, 900.0, D);
+}
+else if (s0 == 6) K *= lerp(0.80, 1.05, fijn);
+else if (s0 == 7) K = lerp(K, float3(0.045, 0.055, 0.025), 0.55 * n);
+return K;"""
+RUW = """int s0 = int(U.y * 8.0);
+float n = s.n(P * 2.1 + F * 40.0);
+if (s0 == 0) return 0.20 + 0.16 * n;
+if (s0 == 1) return 0.60 + 0.10 * n;
+if (s0 == 2) return 0.86;
+if (s0 == 3) return 0.07;
+if (s0 == 4) return 0.40 + 0.18 * n;
+if (s0 == 5) return 0.26 + 0.12 * n;
+if (s0 == 6) return 0.55;
+return 0.75;"""
+
+
 def jachtboten(m, naam, assen):
-    """Ruim honderd boten in een model. Elk punt heeft in uv 1 en 2 waar het heen gaat als zijn boot rolt (m per rad) en
-    waar in de golf die boot begint; zie gereedschap/export/haven.gd en shaders/terrein/havenboot.gdshader."""
-    platen = [a for a in (eal.load_asset(p) for p in eal.list_assets(MAP + "/" + naam, recursive=True)) if isinstance(a, unreal.Texture2D)]
-    if len(platen) != 1:
-        raise RuntimeError("%s: %d plaatjes in plaats van 1" % (naam, len(platen)))
-    for i, vak in enumerate(slots(m)):      # in de haven van de Maasgroep ligt ook de kajuitboot van Stella Maris, met zijn eigen plaatje
-        stella = vak == SCHIP
-        m.set_material(i, _deinend("M_stella_kajuit" if stella else "M_" + naam.replace("/", "_"), schepen_plaat() if stella else platen[0], assen))
+    """Ruim honderd boten in een model, van gereedschap/jachten. Elk punt heeft in uv 1 en 2 waar het heen gaat als zijn boot rolt (m per rad) en
+    waar in de golf die boot begint; zie gereedschap/export/haven.gd en shaders/terrein/havenboot.gdshader. uv 3 is de plek op de boot."""
+    vakken = slots(m)
+    if "jachten" not in vakken:
+        raise RuntimeError("%s heeft nog de boten van Godot: draai gereedschap/jachten/maak_jachten.py" % naam)
+    for i, vak in enumerate(vakken):      # in de haven van de Maasgroep ligt ook de kajuitboot van Stella Maris, met zijn eigen plaatje
+        m.set_material(i, _deinend("M_stella_kajuit", schepen_plaat(), assen, False) if vak == SCHIP else _deinend("M_" + naam.replace("/", "_"), palet(), assen, True))
     nanite(m)
     c = zet_model(m, naam)
     c.set_editor_property("world_position_offset_disable_distance", 20000)      # verder dan 200 m zie je het niet
@@ -25,21 +53,33 @@ def jachtboten(m, naam, assen):
     eal.save_loaded_asset(m)
 
 
-def _deinend(naam, plaat, assen):
+def palet():
+    return instellen(plaatje("jachten_palet"), unreal.TextureCompressionSettings.TC_DEFAULT, True)
+
+
+def _uv(m, nr, y):
+    return knoop(m, unreal.MaterialExpressionTextureCoordinate, -900, y, coordinate_index=nr)
+
+
+def _deinend(naam, plaat, assen, soorten):
     m = nieuw_materiaal(naam)
     m.set_editor_property("used_with_nanite", True)
     t = knoop(m, unreal.MaterialExpressionTextureSample, -600, 0, texture=plaat)
-    # ruiten zijn blauwzwart in het plaatje en spiegelen; de rest is gelakt polyester, de ene plek doffer dan de andere
-    p = plek(m)
-    vast(hlsl(m, RUIS + "return T * lerp(0.90, 1.04, s.n(P * 0.9)) * lerp(0.95, 1.03, s.n(P * 7.0));", [("P", p, ""), ("T", t, "RGB")], F3, 100), "", MP.MP_BASE_COLOR)
-    code = "bool ruit = T.b < 0.015 && T.b > 1.4 * T.r;\nreturn ruit ? 0.07 : 0.24 + 0.20 * s.n(P * 2.1);"
-    vast(hlsl(m, RUIS + code, [("P", p, ""), ("T", t, "RGB")], F1, 300), "", MP.MP_ROUGHNESS)
-    a = knoop(m, unreal.MaterialExpressionTextureCoordinate, -900, 400, coordinate_index=1)
-    b = knoop(m, unreal.MaterialExpressionTextureCoordinate, -900, 500, coordinate_index=2)
+    p, a, b = plek(m), _uv(m, 1, 400), _uv(m, 2, 500)
+    if soorten:
+        f = hlsl(m, "return B.y;", [("B", b, "")], F1, 550)
+        u = _uv(m, 0, 250)
+        vast(hlsl(m, RUIS + KLEUR, [("P", p, ""), ("T", t, "RGB"), ("U", u, ""), ("W", _uv(m, 3, 350), ""), ("F", f, ""), ("D", knoop(m, unreal.MaterialExpressionPixelDepth, -900, 150), "")], F3, 100),
+             "", MP.MP_BASE_COLOR)
+        vast(hlsl(m, RUIS + RUW, [("P", p, ""), ("U", u, ""), ("F", f, "")], F1, 300), "", MP.MP_ROUGHNESS)
+        vast(hlsl(m, "return int(U.y * 8.0) == 5 ? 0.9 : 0.0;", [("U", u, "")], F1, 350), "", MP.MP_METALLIC)
+    else:
+        vast(hlsl(m, RUIS + "return T * lerp(0.90, 1.04, s.n(P * 0.9)) * lerp(0.95, 1.03, s.n(P * 7.0));", [("P", p, ""), ("T", t, "RGB")], F3, 100), "", MP.MP_BASE_COLOR)
+        vast(hlsl(m, RUIS + "return 0.24 + 0.20 * s.n(P * 2.1);", [("P", p, "")], F1, 300), "", MP.MP_ROUGHNESS)
     tijd = knoop(m, unreal.MaterialExpressionTime, -900, 600)
     code = ("float f = B.y * 6.2832;\nfloat rol = 0.012 * sin(T * 1.35 + f) + 0.006 * sin(T * 2.1 + f * 3.0);\n"
             "float3 d = float3(A.x, A.y, B.x) * rol + float3(0.0, 0.018 * sin(T * 1.05 + f * 2.0), 0.0);\nreturn %s;" % assen.hlsl_naar_unreal("d"))
-    vast(hlsl(m, code, [("A", a, ""), ("B", b, ""), ("T", tijd, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 400), "", MP.MP_WORLD_POSITION_OFFSET)
+    vast(hlsl(m, code, [("A", a, ""), ("B", b, ""), ("T", tijd, "")], F3, 400), "", MP.MP_WORLD_POSITION_OFFSET)
     return bewaar(m)
 
 
