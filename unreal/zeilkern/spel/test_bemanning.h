@@ -5,7 +5,10 @@
 namespace vletspel {
 int toets_bemanning(const std::string& json, const std::string& bin, const std::string& voet_json, const std::string& voet_bin, const std::string& gebaren_json, const std::string& gebaren_bin);
 class Lijf;
+struct AanBoord;
 /// De opnames van echte mensen, met een lijf dat ze kent (test_gebaren.cpp).
 int toets_gebaren(const Lijf& mal);
+/// Van kant wisselen, bukken en uithangen (test_overstap.cpp).
+int toets_overstap(const AanBoord& houding, const Lijf& mal);
 
 }  // namespace vletspel

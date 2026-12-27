@@ -77,7 +77,8 @@ std::array<double, 3> Lijf::buig_arm(int kant, std::array<double, 3> naar) {
 }
 
 /// Hetzelfde voor elke twee botten achter elkaar, ook dij en scheen. begin, knik en eind zijn de gewrichten in rust; zak: hoeveel de knik omlaag wil.
-std::array<double, 3> Lijf::buig(int bot, const P3& begin, const P3& knik_rust, const P3& eind, P3 naar, double zak) {
+/// knikt: als het lijf ver van zijn houding is, waar de knik dan heen wijst; anders blijft hij aan de kant waar hij was.
+std::array<double, 3> Lijf::buig(int bot, const P3& begin, const P3& knik_rust, const P3& eind, P3 naar, double zak, const P3* knikt) {
 	const auto m = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
 	const P3 s = punt(m(bot), begin), e = punt(m(bot), knik_rust), w = punt(m(bot + 1), eind);
 	const double boven = std::sqrt(in(min(e, s), min(e, s))), onder = std::sqrt(in(min(w, e), min(w, e)));
@@ -86,7 +87,7 @@ std::array<double, 3> Lijf::buig(int bot, const P3& begin, const P3& knik_rust, 
 	lijn = een(lijn);
 	naar = plus(s, lijn, ver);
 	// de elleboog blijft aan de kant waar hij was, en zakt een beetje
-	P3 opzij = plus(min(e, s), {0.0, -zak, 0.0});
+	P3 opzij = knikt ? *knikt : plus(min(e, s), {0.0, -zak, 0.0});
 	opzij = een(plus(opzij, lijn, -in(opzij, lijn)));
 	const double langs = (ver * ver + boven * boven - onder * onder) / (2.0 * ver);
 	const P3 knik = plus(plus(s, lijn, langs), opzij, std::sqrt(std::fmax(0.0, boven * boven - langs * langs)));

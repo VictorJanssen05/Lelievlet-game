@@ -1,0 +1,185 @@
+// Iemand die zit komt van zijn plek: heupen, voeten en handen gaan ergens anders heen, en zijn benen en armen buigen mee. Wanneer en waarheen staat in spel/overstap.cpp.
+#include "lijf.h"
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+#include "lijf_reken.h"
+
+namespace vletspel {
+
+using namespace lijf_reken;
+
+namespace {
+constexpr double OP_SCHOOT = 0.17;      // m van zijn palm tot het midden van zijn dij
+const float* bot_van(const std::vector<float>& h, int nr) { return &h[static_cast<size_t>(nr) * PER_BOT]; }
+/// Een richting in de assen van een bot: x naar links, y omhoog, z naar voren.
+P3 in_assen(const float* m, const P3& r) {
+	P3 p{};
+	for (size_t k = 0; k < 3; k++) p[k] = m[k] * r[0] + m[3 + k] * r[1] + m[6 + k] * r[2];
+	return p;
+}
+
+/// Zijn elleboog draait om de lijn van schouder naar pols naar waar hij heen wil, en nooit in een keer naar de andere kant.
+void draai_mee(double (&was)[3], P3& wil, const P3& pols, const P3& schouder, double mee) {
+	P3 as{};
+	double lang = 1e-9;
+	for (size_t k = 0; k < 3; k++) as[k] = pols[k] - schouder[k];
+	for (const double x : as) lang += x * x;
+	for (double& x : as) x /= std::sqrt(lang);
+	const auto dwars = [&](const P3& r) {
+		const double in = r[0] * as[0] + r[1] * as[1] + r[2] * as[2];
+		P3 d{r[0] - as[0] * in, r[1] - as[1] * in, r[2] - as[2] * in};
+		const double l = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) + 1e-9;
+		for (double& x : d) x /= l;
+		return d;
+	};
+	wil = dwars(wil);
+	if (was[0] != 0.0 || was[1] != 0.0 || was[2] != 0.0) {
+		const P3 w = dwars({was[0], was[1], was[2]});
+		const P3 naast{as[1] * w[2] - as[2] * w[1], as[2] * w[0] - as[0] * w[2], as[0] * w[1] - as[1] * w[0]};
+		const double hoek = std::atan2(wil[0] * naast[0] + wil[1] * naast[1] + wil[2] * naast[2], wil[0] * w[0] + wil[1] * w[1] + wil[2] * w[2]);
+		const double stuk = std::clamp(hoek * mee, -0.25, 0.25);
+		for (size_t k = 0; k < 3; k++) wil[k] = w[k] * std::cos(stuk) + naast[k] * std::sin(stuk);
+	}
+	std::copy(wil.begin(), wil.end(), was);
+}
+}
+
+std::array<double, 3> Lijf::palm_in(const std::vector<float>& houding, int kant) const { return punt(bot_van(houding, arm[kant].hand), arm[kant].palm); }
+std::array<double, 3> Lijf::enkel_in(const std::vector<float>& houding, int kant) const { return punt(bot_van(houding, kant == 0 ? 3 : 6), scharnier[kant == 0 ? 3 : 6]); }
+std::array<double, 3> Lijf::heup_in(const std::vector<float>& houding) const {
+	const P3 l = punt(&houding[0], scharnier[1]), r = punt(&houding[0], scharnier[4]);
+	return {(l[0] + r[0]) * 0.5, (l[1] + r[1]) * 0.5, (l[2] + r[2]) * 0.5};
+}
+
+std::array<double, 3> Lijf::hoofd_in(const std::vector<float>& houding) const {
+	const P3& s = scharnier[18];
+	return punt(bot_van(houding, 18), {s[0], s[1] + 0.08, s[2] + 0.03});
+}
+double Lijf::achterover(const std::vector<float>& houding) const {
+	const P3 heup = heup_in(houding), kop = hoofd_in(houding);
+	const double lang = std::fmax(1e-6, std::hypot(houding[6], houding[8]));
+	return std::atan2(-((kop[0] - heup[0]) * houding[6] + (kop[2] - heup[2]) * houding[8]) / lang, kop[1] - heup[1]);
+}
+
+std::vector<float> Lijf::verzet(const std::vector<float>& houding, const Verzet& v) {
+	if (houding.size() != nu.size() || scharnier.empty()) return houding;
+	const Botten hiervoor = nu;
+	nu = houding;
+	recht();
+	const auto bot = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
+
+	// een hand die op zijn been ligt gaat met dat been mee: hoe ver langs de dij, en hoe ver ernaast
+	const auto dij = [&](int kant) {
+		const int b = kant == 0 ? 1 : 4;
+		return std::pair<P3, P3>{punt(bot(0), scharnier[static_cast<size_t>(b)]), punt(bot(b), scharnier[static_cast<size_t>(b + 1)])};
+	};
+	double langs[2] = {}, op_been_nu[2] = {};
+	P3 naast[2]{};
+	for (int kant = 0; kant < 2; kant++) {
+		const auto [heup, knie] = dij(kant);
+		const P3 p = palm_in(nu, kant);
+		double lang = 0.0;
+		for (size_t k = 0; k < 3; k++) {
+			lang += (knie[k] - heup[k]) * (knie[k] - heup[k]);
+			langs[kant] += (p[k] - heup[k]) * (knie[k] - heup[k]);
+		}
+		langs[kant] = std::clamp(langs[kant] / lang, 0.0, 1.0);
+		for (size_t k = 0; k < 3; k++) naast[kant][k] = p[k] - heup[k] - (knie[k] - heup[k]) * langs[kant];
+		const double ver = std::hypot(naast[kant][0], naast[kant][1], naast[kant][2]);
+		op_been_nu[kant] = 1.0 - std::clamp((ver - OP_SCHOOT) / 0.05, 0.0, 1.0);
+	}
+
+	const P3 omhoog{0.0, 1.0, 0.0}, midden = heup_in(nu);
+	const Draai om(omhoog, v.draai, midden);
+	for (int nr = 0; nr < botten; nr++) {
+		om.zet(bot(nr));
+		for (size_t k = 0; k < 3; k++) bot(nr)[9 + k] += static_cast<float>(v.schuif[k]);
+	}
+	const float* b0 = bot(0);
+	const P3 voorover{b0[8], 0.0, -b0[6]};      // de as waar hij om buigt: links van waar hij heen zit
+	if (v.buk != 0.0) for (const auto& [nr, deel] : {std::pair<int, double>{7, 0.5}, {8, 0.35}, {17, 0.15}}) {
+		const Draai d(voorover, v.buk * deel, punt(bot(OUDER[nr]), scharnier[static_cast<size_t>(nr)]));
+		for (int q = nr; q < botten; q++) if (nr != 17 || q <= 18) d.zet(bot(q));
+	}
+
+	for (int kant = 0; kant < 2; kant++) {
+		const int b = kant == 0 ? 1 : 4;
+		const P3 knie = in_assen(bot(0), {kant == 0 ? 0.12 : -0.12, 0.6, 1.0});
+		const P3 was = punt(bot(b + 2), scharnier[static_cast<size_t>(b + 2)]);
+		const P3 kwam = buig(b, scharnier[static_cast<size_t>(b)], scharnier[static_cast<size_t>(b + 1)], scharnier[static_cast<size_t>(b + 2)], {v.enkel[kant][0], v.enkel[kant][1], v.enkel[kant][2]}, 0.0, &knie);
+		for (size_t k = 0; k < 3; k++) bot(b + 2)[9 + k] += static_cast<float>(kwam[k] - was[k]);
+	}
+
+	// kan een hand er niet bij, dan leunt hij erheen
+	for (int keer = 0; keer < 3; keer++) for (int kant = 0; kant < 2; kant++) {
+		const Arm& q = arm[kant];
+		const Verzet::Hand& h = v.hand[kant];
+		if (!q.er || h.f <= 0.0) continue;
+		const P3 s = punt(bot(q.hand - 2), q.schouder), e = punt(bot(q.hand - 2), q.elleboog), w = punt(bot(q.hand - 1), q.pols), onder = punt(bot(OUDER[7]), scharnier[7]);
+		const auto lang = [](const P3& a, const P3& b) { return std::hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+		const double tekort = lang(h.plek, s) - (lang(s, e) + lang(e, w) + 0.06), hoog = std::fmax(0.2, lang(s, onder));
+		if (tekort <= 0.0) continue;
+		const P3 romp{s[0] - onder[0], s[1] - onder[1], s[2] - onder[2]}, heen{h.plek[0] - s[0], h.plek[1] - s[1], h.plek[2] - s[2]};
+		const P3 as{romp[1] * heen[2] - romp[2] * heen[1], romp[2] * heen[0] - romp[0] * heen[2], romp[0] * heen[1] - romp[1] * heen[0]};
+		const Draai d(as, std::fmin(tekort / hoog, 0.35) * h.f * (1.0 - 0.8 * std::clamp(v.buk, 0.0, 1.0)), onder);
+		for (int nr = 7; nr < botten; nr++) d.zet(bot(nr));
+	}
+
+	for (int kant = 0; kant < 2; kant++) {
+		const Arm& q = arm[kant];
+		if (!q.er) continue;
+		const Verzet::Hand& h = v.hand[kant];
+		const auto [heup, knie] = dij(kant);
+		P3 doel = palm_in(nu, kant), mee = naast[kant];
+		const double c = std::cos(v.draai), s = std::sin(v.draai);
+		mee = {c * mee[0] + s * mee[2], mee[1], -s * mee[0] + c * mee[2]};
+		for (size_t k = 0; k < 3; k++) {
+			const double been = heup[k] + (knie[k] - heup[k]) * langs[kant] + mee[k];
+			doel[k] += (been - doel[k]) * op_been_nu[kant];
+			doel[k] += (h.plek[k] - doel[k]) * h.f;
+		}
+		// eerst de stand van de hand, dan de arm eronder, en de vingers zoals ze dat vasthouden
+		float vinger[4][PER_BOT];
+		for (int i = 0; i < 4; i++) {
+			const int nr = q.hand + 1 + i, ouder = OUDER[nr];
+			los_van(bot(ouder), bot(nr), vinger[i]);
+			if (h.f <= 0.0 || !h.zoals) continue;
+			float zo[PER_BOT], meng_[PER_BOT];
+			los_van(bot_van(*h.zoals, ouder), bot_van(*h.zoals, nr), zo);
+			draai_naar(vinger[i], zo, h.f, meng_);
+			std::memcpy(vinger[i], meng_, 9 * sizeof(float));
+		}
+		if (h.f > 0.0 && h.zoals) {
+			float stand[PER_BOT];
+			draai_naar(bot(q.hand), bot_van(*h.zoals, q.hand), h.f, stand);
+			std::memcpy(bot(q.hand), stand, 9 * sizeof(float));
+		}
+		const auto hang_aan = [&](int nr, const P3& r, const P3& waar) {
+			for (size_t k = 9; k < 12; k++) bot(nr)[k] = 0.0f;
+			const P3 nog = punt(bot(nr), r);
+			for (size_t k = 0; k < 3; k++) bot(nr)[9 + k] = static_cast<float>(waar[k] - nog[k]);
+		};
+		hang_aan(q.hand, q.palm, doel);
+		const double grip = h.zoals ? h.f : h.f > 0.0 ? 1.0 : 0.0, zij = kant == 0 ? 1.0 : -1.0;
+		P3 elleboog = in_assen(bot(0), {zij * (0.7 - 0.35 * grip), -0.8 - 0.2 * grip, -0.5 + 0.6 * grip});
+		const P3 schouder = punt(bot(q.hand - 2), q.schouder), daar = punt(bot(q.hand - 2), q.elleboog);
+		const double maten = std::hypot(elleboog[0], elleboog[1], elleboog[2]), bov = std::hypot(daar[0] - schouder[0], daar[1] - schouder[1], daar[2] - schouder[2]);
+		for (size_t k = 0; k < 3; k++) elleboog[k] = (daar[k] - schouder[k]) / bov * (1.0 - h.knik) + elleboog[k] / maten * h.knik;
+		if (h.was) draai_mee(*h.was, elleboog, punt(bot(q.hand), q.pols), schouder, h.mee);
+		const P3 pols = buig(q.hand - 2, q.schouder, q.elleboog, q.pols, punt(bot(q.hand), q.pols), 0.0, &elleboog);
+		hang_aan(q.hand, q.pols, pols);
+		for (int i = 0; i < 4; i++) {
+			const int nr = q.hand + 1 + i, ouder = OUDER[nr];
+			vast_aan(bot(ouder), vinger[i], bot(nr));
+			hang_aan(nr, scharnier[static_cast<size_t>(nr)], punt(bot(ouder), scharnier[static_cast<size_t>(nr)]));
+		}
+	}
+	Botten uit = std::move(nu);
+	nu = hiervoor;
+	return uit;
+}
+
+}  // namespace vletspel

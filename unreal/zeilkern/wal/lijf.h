@@ -31,8 +31,25 @@ struct Leven {
 	double los = 0.7;                   // hoeveel van zijn eigen bewegingen zijn romp en hoofd laten zien
 	double dt = 0.0;                    // s sinds het vorige beeld, voor wat hij uit zichzelf doet
 	bool houdt[2] = {true, true};       // zijn linker- en rechterhand houden iets vast; ligt een vrije hand op zijn been, dan mag die krabben of wijzen
+	double rustig = 0.0;                // 1: geen gebaren, hij heeft zijn handen zo nodig
 	double voet[2][3] = {};             // m, links en rechts: hoe ver zijn voet verder naar voren, naar buiten en omhoog staat
 	double hand[2] = {};                // m: hoe ver een hand op zijn been verder naar zijn knie ligt
+};
+
+/// Een houding op een andere plek: hoe iemand die zit van zijn bank komt, bukt en iets anders vastpakt (lijf_verzet.cpp). In de assen van de boot.
+struct Verzet {
+	double schuif[3] = {};              // m, zijn heupen
+	double draai = 0.0;                 // rad naar links, met zijn hele lijf
+	double buk = 0.0;                   // rad voorover, met zijn hoofd mee
+	double enkel[2][3] = {};            // waar zijn enkels komen
+	struct Hand {
+		double f = 0.0;                                // 0: hij ligt zoals in de houding, op zijn been of bij zijn lijf; 1: op plek
+		std::array<double, 3> plek{};                  // van zijn handpalm
+		double knik = 0.0;                             // 0: zijn elleboog wijst heen waar hij in de houding wees, 1: opzij en omlaag; voor als die houding ver weg is
+		double (*was)[3] = nullptr;                    // waar zijn elleboog het vorige beeld heen wees; daar draait hij rustig vandaan, een stuk mee per beeld
+		double mee = 1.0;
+		const std::vector<float>* zoals = nullptr;     // in welke houding deze hand dat vastheeft: zo staan zijn hand en vingers
+	} hand[2];
 };
 
 class Lijf {
@@ -67,6 +84,15 @@ public:
 	void zit(const std::vector<float>& houding, const Leven& doet);
 	/// Een houding tussen twee andere in (f van 0 tot 1), waarbij elk gewricht blijft kloppen: armen draaien, ze worden nooit korter.
 	std::vector<float> tussen(const std::vector<float>& a, const std::vector<float>& b, double f) const;
+	/// De houding met zijn heupen, voeten en handen ergens anders; alle gewrichten blijven kloppen.
+	std::vector<float> verzet(const std::vector<float>& houding, const Verzet& v);
+	/// Waar zijn handpalm (0 links, 1 rechts) en zijn enkel in een houding zijn, en het midden tussen zijn heupgewrichten.
+	std::array<double, 3> palm_in(const std::vector<float>& houding, int kant) const;
+	std::array<double, 3> enkel_in(const std::vector<float>& houding, int kant) const;
+	std::array<double, 3> heup_in(const std::vector<float>& houding) const;
+	std::array<double, 3> hoofd_in(const std::vector<float>& houding) const;      // het midden van zijn hoofd
+	/// Hoe ver hij in een houding achterover zit, rad.
+	double achterover(const std::vector<float>& houding) const;
 	/// Waar zijn gezicht heen wijst, in de assen van de houding.
 	std::array<double, 3> gezicht() const;
 	/// Het midden van zijn hand in rust: 0 links, 1 rechts.
@@ -105,8 +131,10 @@ private:
 	double loopt = 0.0;                     // m/s, wat vloeiender dan de vaart die hij krijgt
 	double staat = 1.0;                     // 1: hij staat stil, 0: hij loopt
 	double bezig[2] = {};                   // hoe ver elke hand zittend met een gebaar bezig is
+	double mag = 1.0;                       // hoeveel zijn romp mag bewegen zonder dat zijn handen loslaten
+	double op_been[2] = {-1.0, -1.0};       // 1: die hand ligt op zijn been, 0: hij houdt iets vast; -1: nog niet bekend
 	bool leeft() const { return gebaren && gewoonte.leeft(); }
-	void uit_zichzelf(double dt, double buiten, const bool (&vrij)[2], double (&los)[2]);
+	void uit_zichzelf(double dt, double buiten, double rustig, const bool (&vrij)[2], double (&los)[2]);
 
 	void pak(Botten& uit, Naam k, double f) const;
 	std::vector<float> vingers() const;
@@ -121,11 +149,11 @@ private:
 	std::array<double, 3> gewricht(int a, int c) const;
 	std::vector<std::array<double, 3>> scharnier;      // per bot waar het aan zijn ouder vastzit, in rust
 	void zoek_gewrichten();
-	std::array<double, 3> buig(int bot, const std::array<double, 3>& begin, const std::array<double, 3>& knik, const std::array<double, 3>& eind, std::array<double, 3> naar, double zak);
+	std::array<double, 3> buig(int bot, const std::array<double, 3>& begin, const std::array<double, 3>& knik, const std::array<double, 3>& eind, std::array<double, 3> naar, double zak, const std::array<double, 3>* knikt = nullptr);
 	std::array<double, 3> buig_arm(int kant, std::array<double, 3> naar);
 	void zet_voet(int kant, const double (&erbij)[3]);
 	std::array<double, 3> reik(int kant, const std::array<double, 3>& doel);
-	void blijf_erbij(const std::vector<float>& houding, const bool (&houdt)[2]);
+	void blijf_erbij(double dt, const std::vector<float>& houding, const bool (&houdt)[2]);
 	void vloei(double f);
 	void vorm() const;
 };

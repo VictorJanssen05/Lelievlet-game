@@ -58,6 +58,7 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	const Stand3 st_giek{draai_y(s.giek), t.giek}, st_gaffel = st_giek * Stand3{draai_y(twist * hijs[0]), Vector3(0.0, klauw, 0.0)} * Stand3{draai_z(GD_PI * 0.5 - helling), Vector3()};
 	uit.giek = houding(st_giek);
 	uit.gaffel = houding(st_gaffel);
+	uit.giek_lang = hijs[0] > 0.5 ? g.boom_len : 0.0;
 	Basis kort;
 	kort.m[1][1] = static_cast<float>(maxf(0.03, klauw / t.gaffel_y));
 	uit.rijglijn = houding(st_giek * Stand3{kort, Vector3()});
@@ -110,7 +111,11 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 	if (!uit.mensen) uit.mensen = std::make_shared<Bemanning>();
 	Bemanning& m = *uit.mensen;
 	const Houding& h = uit.boot;
-	m.volg(dt, houdingen, lijf, uit.schouw, roer, uit.aan_stuurboord ? 1 : 0, uit.scouts, m.voel(dt, h.x.x, h.x.y, h.x.z, h.z.y), uit.vloot);
+	Gevoel g = m.voel(dt, h.x.x, h.x.y, h.x.z, h.z.y);
+	const Tuig& t = tuigen[uit.schouw ? 1 : 0];
+	const double giek = std::atan2(-uit.giek.x.z, uit.giek.x.x);
+	g.om = {0.0, {uit.giek.plek.x, uit.giek.plek.y, giek, uit.giek_lang}, {absf(giek) / boten::GIEK_MAX, absf(giek) / boten::GIEK_MAX}, {t.roer.x, t.roer.y, t.roer.z}, {t.roer_as.x, t.roer_as.y, t.roer_as.z}, roer * t.maat.roer_max, true};      // hoe hun schoten staan zie je alleen aan de giek
+	m.volg(dt, houdingen, lijf, uit.schouw, roer, uit.aan_stuurboord ? 1 : 0, uit.scouts, g, uit.vloot);
 	m.wie[0].zichtbaar = uit.bemand;
 	if (uit.uiterlijk) m.kleed(uit.uiterlijk->zeiler);
 }
