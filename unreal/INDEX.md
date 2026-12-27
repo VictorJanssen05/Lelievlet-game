@@ -68,6 +68,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bruggen langs de vaarroute: hekken, randbalken, liggers | `gereedschap/grond/bruggen.py` | `brug`, `randen` |
 | Oever langs de vaarroute: kier achter een kade of gras in het water | `gereedschap/grond/route_grond.py`, `gereedschap/grond/route_rand.py`, `gereedschap/grond/oeverlijn.py` | `hoogtes`, `vakje`, `verfijn` |
 | Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
+| Bos en land aan de overkant bij Harderhaven, tot 7 km | `gereedschap/grond/harderhaven_ver.py`; `bomen` in `Python/plas/neerzetten.py` | `bomen`, `verre_grond`; maakt `Bron/harderhaven/bos.json` en `grond_ver.glb` |
 | Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
 | Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
 | Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |
@@ -214,6 +215,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lantaarns, banken, bakken, stoplichten: waar ze staan en wat je vanaf het water ziet | `gereedschap/grond/straat.py`, `Python/plas/straat.py` | `SOORTEN`, `zichtbaar`, `straat` |
 | Oude lantaarns en bankjes uit het model van de stad halen | `gereedschap/grond/stad_dubbel.py` | `MODEL`, `weg_te_halen` |
 | Hoe een lantaarn, bank of stoplicht eruitziet | `Python/plas/straat.py` (model van Fab), `gereedschap/grond/straat_vormen.py` (terugval) | `fab_model`, `MAAT`, `Vorm`, `lantaarn` |
+| Parasols op het terras bij de molens | `gereedschap/grond/terras.py`, `gereedschap/grond/straat_vormen.py` | `parasol`; plekken in `Bron/terras.json` |
 | Steigers: waar ze liggen, planken, palen, rechtzetten | `gereedschap/steigers/maak_steigers.py`, vorm in `gereedschap/steigers/planken.py`, recht in `gereedschap/steigers/recht.py` | `maak`, `Hout`, `zet_haaks`, `omtrek_recht` |
 | Steigers: het hout in Unreal | `Python/plas/steigers.py` | `hout`, `KLEUR` |
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |

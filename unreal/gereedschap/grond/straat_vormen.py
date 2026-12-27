@@ -1,4 +1,4 @@
-"""Maakt Bron/straat_<soort>.glb: eenvoudige lantaarn, bank, prullenbak, wegwijzer, stoplicht en fietsnietjes.
+"""Maakt Bron/straat_<soort>.glb: eenvoudige lantaarn, bank, prullenbak, wegwijzer, stoplicht, fietsnietjes en parasols.
 
     python3 unreal/gereedschap/grond/straat_vormen.py
 Voorkant naar +x, voet op y = 0. Ze staan er als er geen mooier model van Fab op de pc staat (Python/plas/straat.py).
@@ -13,7 +13,7 @@ STOF = {
     'zink': ((0.30, 0.32, 0.33), 0.8, 0.45), 'zwart': ((0.012, 0.012, 0.013), 0.0, 0.5), 'wit': ((0.72, 0.72, 0.70), 0.0, 0.45),
     'hout': ((0.23, 0.115, 0.05), 0.0, 0.7), 'groen': ((0.022, 0.052, 0.036), 0.2, 0.45), 'rood': ((0.50, 0.012, 0.012), 0.0, 0.4),
     'glas': ((0.80, 0.78, 0.70), 0.0, 0.2), 'lens_rood': ((0.65, 0.01, 0.01), 0.0, 0.2), 'lens_geel': ((0.10, 0.05, 0.005), 0.0, 0.2),
-    'lens_groen': ((0.005, 0.07, 0.03), 0.0, 0.2),
+    'lens_groen': ((0.005, 0.07, 0.03), 0.0, 0.2), 'doek': ((0.62, 0.55, 0.42), 0.0, 0.9), 'doek_rood': ((0.40, 0.045, 0.025), 0.0, 0.9),
 }
 
 
@@ -133,6 +133,41 @@ def fietsen():
     v.bewaar('fietsen')
 
 
+def parasol(naam, doek):
+    """Terrasparasol van 2,8 m met acht banen: het doek hangt tussen de baleinen iets door en heeft een rand die naar beneden hangt."""
+    v = Vorm()
+    v.buis('zwart', (0, 0, 0), (0, 0.09, 0), 0.30, 0.28, 20)
+    v.buis('hout', (0, 0.09, 0), (0, 2.72, 0), 0.024, 0.022)
+    v.buis('hout', (0, 2.72, 0), (0, 2.80, 0), 0.035, 0.012)
+    per, ringen = 6, 5
+
+    def punt(a, r):
+        s = np.cos(np.pi / 8) / np.cos((a + np.pi / 8) % (np.pi / 4) - np.pi / 8)      # achthoek
+        tussen = 1 - abs(((a / (np.pi / 4)) % 1) * 2 - 1)
+        return np.array([np.cos(a) * r * s, 2.70 - 0.42 * (r / 1.4) ** 0.9 - 0.07 * tussen * r / 1.4, np.sin(a) * r * s])
+
+    def dubbel(p):
+        for q in (p, p[::-1]):
+            v.vlak(doek, q)
+    hoek = np.arange(8 * per + 1) * np.pi / 4 / per + np.pi / 8
+    for a, b in zip(hoek[:-1], hoek[1:]):
+        for i in range(ringen):
+            r0, r1 = 1.4 * i / ringen, 1.4 * (i + 1) / ringen
+            p = [punt(b, r0), punt(a, r0), punt(a, r1), punt(b, r1)]
+            dubbel(p[1:] if i == 0 else p[:3])
+            if i:
+                dubbel([p[0], p[2], p[3]])
+        af = np.array([0, 0.16, 0])
+        dubbel([punt(b, 1.4), punt(a, 1.4), punt(a, 1.4) * [1.01, 1, 1.01] - af, punt(b, 1.4) * [1.01, 1, 1.01] - af])
+    for k in range(8):
+        a = np.pi / 8 + k * np.pi / 4
+        v.buis('hout', (0, 2.05, 0), punt(a, 0.75) - [0, 0.03, 0], 0.008, 0.008, 5, False)
+        v.buis('hout', punt(a, 0.05) - [0, 0.02, 0], punt(a, 1.38) - [0, 0.02, 0], 0.009, 0.007, 5, False)
+    v.bewaar(naam)
+
+
 if __name__ == '__main__':
     for maak in (lantaarn, bank, bak, wijzer, stoplicht, fietsen):
         maak()
+    parasol('parasol', 'doek')
+    parasol('parasol_rood', 'doek_rood')

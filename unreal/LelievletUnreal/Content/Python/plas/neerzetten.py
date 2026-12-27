@@ -61,8 +61,8 @@ def _bootje(c, m, nr):
 
 
 def bomen(s, assen):
-    # de plas: struiken langs de waterkant en het bos verder weg (gereedschap/grond/struiken.py en bos.py); Harderhaven: groen_buiten.py
-    erbij = _rijen("harderhaven/struiken") if s["gebied"] else _rijen("struiken") + _rijen("bos")
+    # de plas: struiken langs de waterkant en het bos verder weg (gereedschap/grond/struiken.py en bos.py); Harderhaven: groen_buiten.py en harderhaven_ver.py
+    erbij = _rijen("harderhaven/struiken") + _rijen("harderhaven/bos") if s["gebied"] else _rijen("struiken") + _rijen("bos")
     _soorten(s["bomen"] + s.get("route_bomen", []) + erbij, "Bomen ", s, assen)
 
 

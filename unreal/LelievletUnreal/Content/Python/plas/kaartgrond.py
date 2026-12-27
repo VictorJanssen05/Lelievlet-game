@@ -69,14 +69,14 @@ def kaartgrond(assen):
     bewaar(m)
 
 
-def _variant(naam, vak, gebied, soort=None):
+def _variant(naam, vak, gebied, soort=None, tint=None):
     pad = MAP + "/materialen/" + naam
     v = eal.load_asset(pad) if eal.does_asset_exist(pad) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         naam, MAP + "/materialen", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(v, eal.load_asset(MAP + "/materialen/" + NAAM))
     mel.set_material_instance_vector_parameter_value(v, "Vak", unreal.LinearColor(*vak, 0.0))
-    mel.set_material_instance_vector_parameter_value(v, "Tintvak", unreal.LinearColor(*TINT[gebied][:3], 0.0))
-    mel.set_material_instance_scalar_parameter_value(v, "Tinthoog", TINT[gebied][3])
+    mel.set_material_instance_vector_parameter_value(v, "Tintvak", unreal.LinearColor(*(tint or TINT[gebied])[:3], 0.0))
+    mel.set_material_instance_scalar_parameter_value(v, "Tinthoog", (tint or TINT[gebied])[3])
     mel.set_material_instance_texture_parameter_value(v, "Tint", eal.load_asset(MAP + "/plaatjes/%s_tint" % gebied))
     if soort:
         mel.set_material_instance_texture_parameter_value(v, "Soort", soort)
@@ -92,6 +92,8 @@ def verf_grond(m):
             if n not in klaar:
                 a, b = (int(q) for q in n.split("_")[1:3])
                 klaar[n] = _variant("MI_" + n, ((a - 100) * VAK + VAK_X, (b - 100) * VAK, VAK), "route", plaat("route_%d_%d_soort" % (a, b), ".png"))
+        elif n.startswith("verre_grond") and "grond_ver" in m.get_name():      # Harderhaven: overal de tint van de westrand van de kaart, die is neutraal
+            klaar[n] = _variant("MI_verre_grond_harderhaven", (1.0e6, 1.0e6, 1.0), "harderhaven", tint=(1.0e6, -5.5e6, 1.0e7, 1.0e7))
         elif n.startswith("verre_grond"):
             klaar[n] = _variant("MI_verre_grond", (1.0e6, 1.0e6, 1.0), "route")      # ver van elke kaart: gewoon gras
         elif n.startswith("grond"):
