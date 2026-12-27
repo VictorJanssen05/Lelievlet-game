@@ -72,6 +72,7 @@ void VletSpel::Binnen::laat_vlet_los() {
 	for (const char* k : {"rudder", "player", "wrik", "crew_hike_z"}) invoer[k] = 0.0;
 	invoer["sheet"] = invoer["jib_sheet"] = 1.0;
 	invoer["free_helm"] = invoer["wrikstand"] = false;
+	vast_roer = NAN;
 }
 
 /// Een beeld te voet: de toetsen zijn voor de schipper.
@@ -96,6 +97,9 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	loper.stap(minf(dt, 0.05), in.lopen, kaart, water, rompen, m ? m->dek.get() : nullptr);
 	if (m) m->dek->onthoud(loper.x, loper.y, loper.z, loper.zwemt);
 	lijf.volg(dt, loper.stand());
+	voeten.stap(loper, lijf, kaart, helling->er && helling->t.kade(helling->t.naar_terrein(loper.x, loper.z)));
+	meters.stap = voeten.sterkte;
+	meters.stap_op = static_cast<int>(voeten.waarop);
 	if (in.vastmaken) {
 		if (m && m->hut && m->dek->aan_boord) wissel_bolder();
 		else if (helling->droog()) meters.bericht = "Je boot staat op het droge";

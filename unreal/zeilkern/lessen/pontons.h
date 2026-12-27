@@ -14,6 +14,7 @@ struct Ponton {
 	const char* naam;
 	double x, z;                 // midden, op de kaart
 	double lang, breed, dek;     // m; dek = hoogte boven het water
+	double licht[3];             // het toplicht in de mast, in zijn eigen assen: langs, omhoog, van de wind af
 	Vector2 plek() const { return Vector2(x, z); }
 };
 

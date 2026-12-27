@@ -2,6 +2,7 @@
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
 #include "loods.h"
 #include "samen.h"
+#include "voorkeuren.h"
 
 namespace vletspel {
 
@@ -147,8 +148,10 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	motor_in.stuur = in.roer + in.stick;
 	motor_in.trim = in.motortrim;
 	motor_in.trim_naar = in.motortrim_naar;
+	motor_in.turbo = wil_aan(ONTWIKKEL) && wil_aan(RIB_TURBO) && !samen->aan();
 	motor_in.neutraal = in.motortrim < -0.5;
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;
+	meters.turbo = motor_in.turbo && motorboten[aan_stuur].sleutel == "rib";
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
 	else if (in.vastmaken) wissel_sleep();
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";

@@ -43,9 +43,12 @@ bool Terrein::geblokt(const Plek& p, double ruim) const {
 	return !deur_open && tot_lijn(p, DEUR) < ruim + DEUR.r;
 }
 
+static bool op_terrein(const Plek& p) { return p.a >= A0 && p.a <= A1 && p.d >= D0 && p.d <= 0.0; }
+
+bool Terrein::kade(const Plek& p) const { return op_terrein(p) && !(p.a >= GEUL_A0 && p.a <= GEUL_A1 && p.d >= GEUL_D0); }
+
 bool Terrein::vloer(const Plek& p) const {
-	const bool water = p.a >= GEUL_A0 && p.a <= GEUL_A1 && p.d >= GEUL_D0;
-	if (p.a >= A0 && p.a <= A1 && p.d >= D0 && p.d <= 0.0) return !water;
+	if (op_terrein(p)) return kade(p);
 	double x = 0.0, z = 0.0;
 	naar_kaart(p, x, z);
 	return kaart != nullptr && !kaart->op(x, z).water;

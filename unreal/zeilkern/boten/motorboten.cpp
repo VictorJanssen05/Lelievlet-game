@@ -57,6 +57,7 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 	rib.throttle = vast ? 0.0 : hendel;
 	rib.steer = stuur;
 	rib.trim = in.trim_naar >= 0.0 ? in.trim_naar : clampf(rib.trim + in.trim * 0.5 * STAP, 0.0, 1.0);
+	rib.turbo = in.turbo;
 	rib.obstacles = obstakels;
 	rib.step(env, plas, STAP);
 	if (bemand) toerental();

@@ -24,6 +24,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.wind_schijn = graden(vlet.schijn_hoek);
 	meters.grootschoot = invoer["sheet"];
 	meters.fokkenschoot = invoer["jib_sheet"];
+	meters.zeiltip = tips.nu();
+	meters.vlaag = tips.vlaag();
 	meters.zwaard = vlet.board;
 	meters.water_kg = vlet.hydro.water_in_boat_kg;
 	meters.giek = vlet.boom;
@@ -31,6 +33,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.rif = static_cast<int>(std::llround(vlet.rif));
 	meters.rif_max = static_cast<int>(vlet.rif_max);
 	meters.heeft_stormfok = vlet.heeft_stormfok();
+	meters.roer = vlet.rudder;
 	meters.piekeval = invoer["piekeval"];
 	meters.onderlijk = invoer["outhaul"];
 	meters.leioog = invoer["jib_lead"];
@@ -172,6 +175,7 @@ void VletSpel::zet_windkracht(double bft) {
 
 void VletSpel::verder(double dt, const Invoer& speler) {
 	dt = clampf(dt, 0.0, 0.25);
+	b->meters.stap = 0.0;
 	Binnen::Samen& samen = *b->samen;
 	Invoer in = speler;
 	samen.voor(dt);
@@ -195,7 +199,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (in.opnieuw && baan) samen.aan() ? samen.race_opnieuw() : b->baan.opnieuw();
 		if (les) b->les.voor();
 		if (dt > 0.0) b->bestuur(dt, mee);
-		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
+		if (les) b->les.na(b->helmstok(in), dt);
 	} else if (dt > 0.0) {
 		if (in.opnieuw && oefent) {
 			b->ponton.opnieuw();
@@ -207,7 +211,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
-		if (oefent && b->ponton.bezig()) b->ponton.na(clampf(in.roer + in.stick, -1.0, 1.0), dt, b->vast != 0);
+		if (oefent && b->ponton.bezig()) b->ponton.na(b->helmstok(in), dt, b->vast != 0);
 		b->gids(dt, in.sluis);
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();
@@ -259,6 +263,8 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
+	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
+	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt);
 	b->lees_meters();
 	b->helling->maak_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->eigen->verder(dt);

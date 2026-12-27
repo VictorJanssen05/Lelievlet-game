@@ -17,6 +17,8 @@ public:
 	void lees(const std::map<std::string, std::string>& nieuw);
 	/// Erbij, of in plaats van dat met dezelfde id. Alleen als er geen parkoers gevaren wordt.
 	void bewaar(const wedstrijd::Ontwerp& o);
+	/// Weg uit de lijst, met je tijd erbij. Unreal legt het bestand apart.
+	void gooi_weg(const std::string& id);
 	std::string vrije_id() const;                    // EIGEN-01 en zo verder
 
 private:

@@ -3,6 +3,7 @@
 
 #include <cmath>
 
+#include "hud_maat.h"
 #include "les_scherm.h"
 #include "scherm_delen.h"
 
@@ -35,6 +36,7 @@ static void wie_doet_wat(const lessen::ZeilHulp& h, std::vector<std::string>& ji
 
 void les_balk(Doek& doek, double midden, double kijk_x, double kijk_z, bool pad, const LesBalk& wat) {
 	const lessen::LesLoop& loop = wat.loop;
+	size_t van = doek.uit.size();
 	const lessen::LesOpdracht& o = loop.opdracht();
 	const double b = 860.0, x = midden - b * 0.5;
 	const bool doel = o.heeft_doel() && !loop.af;
@@ -67,6 +69,9 @@ void les_balk(Doek& doek, double midden, double kijk_x, double kijk_z, bool pad,
 		}
 	}
 
+	hud_groot(doek.uit, van, MIDDENBOVEN, midden * 2.0);
+	van = doek.uit.size();
+
 	std::vector<std::string> jij, pc;
 	wie_doet_wat(loop.hulp, jij, pc);
 	if (!wat.ook.empty()) jij.push_back(wat.ook);
@@ -85,6 +90,7 @@ void les_balk(Doek& doek, double midden, double kijk_x, double kijk_z, bool pad,
 	};
 	stuk("Jij", jij, GEEL);
 	if (!pc.empty()) stuk("Computer", pc, BLAUW);
+	hud_groot(doek.uit, van, LINKSONDER, midden * 2.0);
 }
 
 void LesScherm::balk(double breed, double kijk_x, double kijk_z) {
@@ -93,7 +99,7 @@ void LesScherm::balk(double breed, double kijk_x, double kijk_z) {
 	const int n = static_cast<int>(loop.opdrachten.size());
 	les_balk(doek, midden, kijk_x, kijk_z, pad, {loop, tekst(spel.les()["titel"]) + (n > 1 ? "   " + std::to_string(std::min(loop.nu + 1, n)) + " van " + std::to_string(n) : ""), "", spel.zin, ""});
 	if (spel.geroepen_t > 0.0) doek.pil(midden, 250.0, spel.geroepen, GROEN, 46);
-	if (spel.voordoen) knoppen.knop(doek, VAREN, midden - 180, 930, 360, 92, "Nu zelf varen", "zeilboot", Knoppen::HOOFD, 34);
+	if (spel.voordoen) knoppen.knop(doek, VAREN, midden - 180, 820, 360, 92, "Nu zelf varen", "zeilboot", Knoppen::HOOFD, 34);
 	(void)breed;
 }
 

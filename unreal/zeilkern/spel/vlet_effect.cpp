@@ -8,8 +8,10 @@ namespace vletspel {
 /// De schroef van een motorboot. Rekent met wat iedereen van een boot weet (hendel, toeren en vaart), dus ook bij de boten van anderen.
 void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	const Motorplek& m = motorboten[nr];
-	const SchroefSoort* s = schroefsoort(m.sleutel);
-	if (!s) return;
+	const SchroefSoort* gewoon = schroefsoort(m.sleutel);
+	if (!gewoon) return;
+	SchroefSoort s = *gewoon;
+	if (m.boot->romp() && m.boot->romp()->turbo) s.vol = zeil::RibPhysics::T_TURBO;
 	const boten::Motorboot::Stand w = m.boot->stand(1.0);
 	const Basis& bas = w.basis;
 	const Vector3 voor = bas.kolom(0), zij = bas.kolom(2);
@@ -21,12 +23,12 @@ void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	};
 	if (m.sleutel == "thor") van_schip(static_cast<const ThorPhysics*>(nullptr));
 	else if (m.hut) van_schip(static_cast<const WachtschipPhysics*>(nullptr));
-	else if (m.boot->vliegt_s() <= 0.0) kracht = kracht_buitenboord(*s, hendel, vaart);
+	else if (m.boot->vliegt_s() <= 0.0) kracht = kracht_buitenboord(s, hendel, vaart);
 	if (m.boot->vast || m.weg) kracht = 0.0;
 	Vector3 plek = w.plek;
 	for (const MotorBeeld::Deel& d : motor_beeld[nr].delen) if (d.model.ends_with("_schroef")) plek = w.plek + bas * vec(d.stand.plek);
 	const Vector3 r = voor * std::cos(hoek) - zij * std::sin(hoek);
-	schroef.volg(nr, *s, straal(*s, plek.x, plek.z, kracht, r.x, r.z, vaart), dt);
+	schroef.volg(nr, s, straal(s, plek.x, plek.z, kracht, r.x, r.z, vaart), dt);
 }
 
 /// Elke vlag naar zijn stok, en de wind erin. Op een varende boot is dat de schijnbare wind.

@@ -65,6 +65,7 @@ void VletSpel::Binnen::Samen::passen() {
 }
 
 std::string VletSpel::Binnen::Samen::boot_van(const net::Speler& s) const {
+	if (s.ponton >= 0 && s.oefening < b.ponton.oefeningen.size()) return "oefent " + b.ponton.oefeningen[s.oefening]["naam"].tekst();
 	if (s.id == klant.welkom.id && in_eigen()) return eigen::toon_naam(b.eigen->p.vlet, filter.get());
 	const auto i = klant.passen.find(s.id);
 	if (i != klant.passen.end() && i->second.pas.vlet.er) return i->second.pas.vlet.naam;

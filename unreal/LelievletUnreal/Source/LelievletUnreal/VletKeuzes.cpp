@@ -171,6 +171,7 @@ void AVletPawn::HaalMenuWeg()
 	{
 		Speler->SetInputMode(FInputModeGameOnly());
 		Speler->SetShowMouseCursor(false);
+		bLesMuis = false;
 		Speler->FlushPressedKeys();
 	}
 	BewaarKeuzes();

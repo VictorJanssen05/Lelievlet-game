@@ -10,6 +10,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 {
 	using namespace vletspel;
 	Invoer In;
+	LeesPaneel();
 	In.roep_motorboot = Drukt(NAAR_MOTORBOOT);
 	In.sluis = Spel->meters().sluis_knop && Drukt(SLUIS_TOETS);
 	bHoorn = false;
@@ -48,6 +49,7 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 	In.wind_draai = Drukt(WIND_DRAAIEN) ? 1 : 0;
 	In.windkracht = (Drukt(WIND_MEER) ? 1 : 0) - (Drukt(WIND_MINDER) ? 1 : 0);
 	In.scouts = Drukt(SCOUTS_OM);
+	In.zet = Paneel.verschoven();
 	In.oefenen = Drukt(OEFENEN);
 	const std::pair<Actie, unsigned> Tonen[] = { { UITLEG_PIJLEN, TOON_PIJLEN }, { UITLEG_PUNTEN, TOON_PUNTEN }, { UITLEG_DRUK, TOON_DRUK }, { UITLEG_STROOM, TOON_STROOM }, { UITLEG_METEN, TOON_METEN }, { UITLEG_GRAFIEKEN, TOON_GRAFIEKEN } };
 	for (const auto& [Welke, Wat] : Tonen)
@@ -55,6 +57,23 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 		const bool bSluis = Welke == UITLEG_GRAFIEKEN && In.sluis;      // zelfde toets: bij de sluis gaat die voor
 		if (!bSluis && Drukt(Welke)) In.toon |= Wat;
 	}
+}
+
+/// De schuiven en knoppen in beeld (zeilkern/spel/bedien_paneel.cpp). Dan is de muis te zien; naast het paneel draait hij nog steeds de camera.
+void AVletPawn::LeesPaneel()
+{
+	const APlayerController* Speler = Cast<APlayerController>(GetController());
+	int32 Breed = 0, Hoog = 0;
+	if (Speler) Speler->GetViewportSize(Breed, Hoog);
+	if (Hoog < 1) return;
+	vletspel::BedienPaneel::Muis Muis;
+	float X = -1.0f, Y = -1.0f;
+	if (Speler->GetMousePosition(X, Y))
+	{
+		Muis = { X * 1080.0 / Hoog, Y * 1080.0 / Hoog, Speler->WasInputKeyJustPressed(EKeys::LeftMouseButton), Speler->IsInputKeyDown(EKeys::LeftMouseButton) };
+	}
+	Paneel.werk(Breed * 1080.0 / Hoog, true, Muis, Spel->meters());
+	ZetMuis(Paneel.aan());
 }
 
 /// Wat aan boord en aan wal hetzelfde is: camera, menu, uitleg, geluid en dagdeel.
@@ -77,7 +96,7 @@ void AVletPawn::LeesKijken(float DeltaSeconds)
 	if (Spel->klus().bezig) return;      // dan is de muis je hoofd (VletKlus.cpp)
 
 	// rondkijken: muis met een knop ingedrukt
-	if (Speler->IsInputKeyDown(EKeys::LeftMouseButton) || Speler->IsInputKeyDown(EKeys::RightMouseButton))
+	if ((Speler->IsInputKeyDown(EKeys::LeftMouseButton) && !Paneel.pakt()) || Speler->IsInputKeyDown(EKeys::RightMouseButton))
 	{
 		float X = 0.0f, Y = 0.0f;
 		Speler->GetInputMouseDelta(X, Y);

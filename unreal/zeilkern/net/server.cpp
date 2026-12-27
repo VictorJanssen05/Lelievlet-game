@@ -263,6 +263,15 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 			if (std::fabs(w.a - tijd(nu)) < 3.0 && w.a > sluizen[static_cast<size_t>(w.nr)].toen + SCHUTTIJD) sluizen[static_cast<size_t>(w.nr)] = {w.b > 0.5, w.a};
 			return allen(pak_sluizen(sluizen));
 		case Wens::MELD_NAAM: return meld_bootnaam(s, w.nr);
+		case Wens::OEFEN: {      // hij begint, of begint aan een nieuwe ronde: dan sluit hij achteraan
+			const bool mag = !inst.race && w.nr < OEFENPONTONS && w.a >= 0.0 && w.a < OEFENINGEN;
+			if (!mag && s.ponton < 0) return;
+			s.ponton = mag ? w.nr : -1;
+			s.oefening = mag ? static_cast<int>(w.a) : 0;
+			beurt = beurt % 65000 + 1;
+			s.beurt = mag ? beurt : 0;
+			return allen(pak_spelers(spelers));
+		}
 		case Wens::VOORTGANG:
 			if (inst.race) leider.voortgang(s.id, w);
 			return;

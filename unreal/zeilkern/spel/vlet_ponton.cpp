@@ -17,6 +17,9 @@ bool VletSpel::Binnen::laad_pontons(const std::string& oefeningen) {
 		return ver;
 	};
 	ponton.anker_om = [this] { wissel_vast(); };
+	ponton.meld = [this] { samen->meld_oefening(); };
+	ponton.rij = [this] { return samen->oefen_rij(); };
+	ponton.wie = [this](int nr, int oefening) { return samen->wie_oefent(nr, oefening); };
 	return true;
 }
 
@@ -55,6 +58,10 @@ bool VletSpel::begin_oefening(int ponton, const std::string& id, bool voordoen) 
 	return oefent();
 }
 const std::vector<Houding>& VletSpel::pontons() const { return b->vlot_beeld; }
+Punt VletSpel::ponton_licht(int nr) {
+	const double* l = lessen::Pontons::LIJST[nr].licht;
+	return {l[0], l[1], l[2]};
+}
 const char* VletSpel::ponton_model(int nr) { return lessen::Pontons::LIJST[nr].model; }
 
 }  // namespace vletspel

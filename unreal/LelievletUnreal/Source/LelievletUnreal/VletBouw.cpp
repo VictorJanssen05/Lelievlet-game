@@ -47,6 +47,13 @@ void FVletBouw::Bewaar(const vletspel::VletSpel& Spel)
 		if (FFileHelper::SaveArrayToFile(Ruw, *Pad)) Bewaard[Naam] = Inhoud;
 		else UE_LOG(LogVlet, Error, TEXT("Kan het parkoers niet bewaren: %s"), *Pad);
 	}
+	for (auto Oud = Bewaard.begin(); Oud != Bewaard.end();)      // weggegooid: apart gelegd, dan is een vergissing nog te herstellen
+	{
+		if (Alle.count(Oud->first)) { ++Oud; continue; }
+		const FString Naam = UTF8_TO_TCHAR(Oud->first.c_str());
+		if (!IFileManager::Get().Move(*(EigenMap() / TEXT("Weggegooid") / Naam), *(EigenMap() / Naam))) UE_LOG(LogVlet, Error, TEXT("Kan het parkoers niet weggooien: %s"), *Naam);
+		Oud = Bewaard.erase(Oud);
+	}
 }
 
 void FVletBouw::Invoer(const APlayerController& Speler, vletspel::SchermInvoer& In)

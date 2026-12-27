@@ -6,8 +6,8 @@
 
 namespace vletspel {
 
-enum Voorkeur { KIJK_SNELHEID, KIJK_OMGEKEERD, TRILLEN, VOL_ALLES, VOL_NATUUR, VOL_MOTOR, VOL_EFFECT, IN_BEELD, HULP_KORT, SNELHEID_IN, VAARREGELS, SPETTERS, WINDSTREPEN, LESSEN_OPEN, FPS_TELLER, VOORKEUREN };
-enum { INSTEL_KIJKEN, INSTEL_GELUID, INSTEL_BEELD, INSTEL_GROEPEN };
+enum Voorkeur { KIJK_SNELHEID, KIJK_OMGEKEERD, TRILLEN, MUIS_STUREN, VOL_ALLES, VOL_NATUUR, VOL_MOTOR, VOL_EFFECT, IN_BEELD, HULP_KORT, SNELHEID_IN, VAARREGELS, SPETTERS, WINDSTREPEN, TEKST_MAAT, LESSEN_OPEN, FPS_TELLER, ONTWIKKEL, RIB_TURBO, VOORKEUREN };
+enum { INSTEL_KIJKEN, INSTEL_GELUID, INSTEL_BEELD, INSTEL_BEGELEIDER, INSTEL_GROEPEN };
 
 struct VoorkeurSoort {
 	enum Vorm { SCHUIF, AANUIT, KEUZE } vorm;
@@ -18,11 +18,14 @@ struct VoorkeurSoort {
 	double vast;                 // de standaard
 	double min = 0.0, max = 1.0, stap = 1.0;
 	std::vector<const char*> opties = {};      // bij KEUZE, voor 0, 1, 2
+	int alleen_bij = -1;         // staat alleen op het scherm als deze voorkeur aan is
 };
 const VoorkeurSoort& voorkeur(Voorkeur v);
 
 double wil(Voorkeur v);
 inline bool wil_aan(Voorkeur v) { return wil(v) > 0.5; }
+/// Staat deze nu op het scherm Instellingen?
+bool voorkeur_te_zien(Voorkeur v);
 void zet_voorkeur(Voorkeur v, double w);
 /// Een stap verder: een schuif stopt aan het eind, de rest begint weer vooraan.
 void stap_voorkeur(Voorkeur v, int stap);

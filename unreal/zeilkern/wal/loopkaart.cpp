@@ -46,11 +46,18 @@ double Loopkaart::land(double x, double z) const {
 	return (h(i, j) * (1.0 - u) + h(i + 1, j) * u) * (1.0 - v) + (h(i, j + 1) * (1.0 - u) + h(i + 1, j + 1) * u) * v;
 }
 
-Grond Loopkaart::op(double x, double z) const {
+const Loopkaart::Vlot* Loopkaart::vlot(double x, double z) const {
 	for (const Vlot& v : vlotten) {
 		const double dx = x - v.x, dz = z - v.z;
-		if (std::fabs(dx * v.lx + dz * v.lz) <= v.half_lang && std::fabs(dz * v.lx - dx * v.lz) <= v.half_breed) return {v.hoogte, false};
+		if (std::fabs(dx * v.lx + dz * v.lz) <= v.half_lang && std::fabs(dz * v.lx - dx * v.lz) <= v.half_breed) return &v;
 	}
+	return nullptr;
+}
+
+bool Loopkaart::vloer(double x, double z) const { return vlot(x, z) || (vakje(x, z) & ~1) != NIETS; }
+
+Grond Loopkaart::op(double x, double z) const {
+	if (const Vlot* v = vlot(x, z)) return {v->hoogte, false};
 	const int16_t v = vakje(x, z);
 	if ((v & ~1) != NIETS) {
 		const double h = (v & ~1) * 0.001;

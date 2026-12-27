@@ -52,6 +52,13 @@ void EigenBanen::bewaar(const wedstrijd::Ontwerp& o) {
 	zet_in_lijst();
 }
 
+void EigenBanen::gooi_weg(const std::string& id) {
+	if (teksten.erase(bestand_van(id)) == 0) return;
+	spel.vergeet_tijd(id);
+	versie++;
+	zet_in_lijst();
+}
+
 std::string EigenBanen::vrije_id() const {
 	for (int i = 1;; i++) {
 		const std::string id = std::string(i < 10 ? "EIGEN-0" : "EIGEN-") + std::to_string(i);
