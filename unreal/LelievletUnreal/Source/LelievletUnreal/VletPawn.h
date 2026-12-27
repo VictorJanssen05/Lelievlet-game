@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -61,6 +61,8 @@ private:
 	static void VulPlaatje(UTexture2D* Plaatje, const std::vector<float>& Getallen);
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
 	void MaakZeilen();
+	void MaakStuurman();
+	void TekenStuurman(bool bEersteKeer);
 	void MaakWater();
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -87,6 +89,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lijnen;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stuurman;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Water;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WaterMateriaal;
 	UPROPERTY() TObjectPtr<UTexture2D> GolfPlaatje;

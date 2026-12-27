@@ -27,6 +27,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const Stand3 st_gaffel = st_giek * Stand3{draai_y(g.gaff_twist_rad * zwaai), klauw_plek} * Stand3{draai_z(GD_PI * 0.5 - elev), Vector3()};
 
 	uit.tijd = env.sim_time;
+	uit.roer = vlet.rudder;
 	uit.boot = houding({vlet.get_boat_basis(), vlet.pos});
 	uit.deel[ROMP] = houding(romp);
 	uit.deel[GIEK] = houding(st_giek);
@@ -122,7 +123,7 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 	}
 }
 
-void VletSpel::Binnen::meng_beeld(double t) {
+void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	beeld.boot = meng(vorig.boot, nieuw.boot, t);
 	for (int i = 0; i < DELEN; i++) beeld.deel[i] = meng(vorig.deel[i], nieuw.deel[i], t);
 	beeld.lijnen.resize(nieuw.lijnen.size());
@@ -137,6 +138,15 @@ void VletSpel::Binnen::meng_beeld(double t) {
 		}
 	}
 	beeld.tijd = lerpf(vorig.tijd, nieuw.tijd, t);
+	beeld.roer = lerpf(vorig.roer, nieuw.roer, t);
+	// de stuurman volgt de helmstok van dit beeld, en de grootschoot loopt naar zijn vrije hand
+	man_nieuw = man.volg(dt, beeld.roer, beeld.deel[MENSEN_BB].zichtbaar ? 0 : 1);
+	const size_t schoot_nr = lijnen.size() + 1;
+	const float* h = man.vrije_hand();
+	std::vector<Houding> een;
+	maak_lijn(een, lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
+	een[0].zichtbaar &= beeld.lijnen[schoot_nr].zichtbaar;
+	beeld.lijnen[schoot_nr] = een[0];
 }
 
 }  // namespace vletspel

@@ -1,5 +1,6 @@
 extends "onderdeel.gd"
-# De vlet: losse delen, bemanning, lijnen, zeildoek en vlet.json.
+# De vlet: losse delen, bemanning, lijnen, zeildoek en vlet.json. De stuurman staat apart in stuurman.gd.
+const Stuurman = preload("stuurman.gd")
 
 ## De vlet in losse delen, elk in de assen van zijn eigen scharnier. Hoe ze bewegen staat in vlet.json en in unreal/zeilkern/spel.
 func vlet(pal) -> void:
@@ -32,6 +33,7 @@ func vlet(pal) -> void:
 
 	# de bemanning zittend aan bakboord en aan stuurboord
 	var handen := {}
+	var stuurman := Stuurman.new()
 	v.camera.global_position = Vector3(0, 2, 6)      # ver van de camera bewegen de mensen niet
 	for kant in [-1.0, 1.0]:
 		var xs := []
@@ -52,11 +54,18 @@ func vlet(pal) -> void:
 		var hand := []
 		for i in xs.size():
 			var c: Dictionary = P["crew"][i]
-			for n: MeshInstance3D in c["node"].find_children("*", "MeshInstance3D", true, false): erin(b, n, grp.global_transform.affine_inverse(), pal)
+			if i > 0:
+				for n: MeshInstance3D in c["node"].find_children("*", "MeshInstance3D", true, false): erin(b, n, grp.global_transform.affine_inverse(), pal)
 			var ln: MeshInstance3D = c.get("lijn")
 			hand.append(arr3(ln.transform * Vector3(0, 0.5, 0)) if ln != null and ln.visible else [])
 		handen[nm] = hand
 		bewaar(b, "vlet_mensen_" + nm)
+		var t: float = 1000.0 * (2.0 + kant) + 499.0 / 30.0
+		var zet := func(r: float) -> void:
+			P["rud"].basis = Basis(P["rud_axis"], r * v.phys.rudder_max_angle_rad)
+			for q in [t + 100.0, t]: v.builder._zet_mensen(P, xs, kanten, q, true)      # een sprong in de tijd: meteen in de eindhouding
+		await stuurman.kant(P["crew"][0]["zit"], P["crew"][0]["node"], grp, zet, pal)
+		P["rud"].basis = Basis.IDENTITY
 
 	var lijnen := []
 	for i in P["ropes"].size():
@@ -69,7 +78,7 @@ func vlet(pal) -> void:
 	for y in HullVolume.NY:
 		for x in HullVolume.NX: im.set_pixel(x, y, Color.from_hsv(0, 0, clampf(vol.width[y * HullVolume.NX + x] / B, 0, 1)))
 	im.save_png(UIT + "rompbreedte.png")
-	var uit := {"lijnen": lijnen, "handen": handen, "giek": arr3(P["boom"].position), "gaffel_y": P["gaff_throat_y"], "gaffel_hoek": P["gaff_base_ang"],
+	var uit := {"lijnen": lijnen, "handen": handen, "stuurman": stuurman.klaar(), "giek": arr3(P["boom"].position), "gaffel_y": P["gaff_throat_y"], "gaffel_hoek": P["gaff_base_ang"],
 		"roer": arr3(P["rud"].position), "roer_as": arr3(P["rud_axis"]), "zwaard": arr3(P["board"].position),
 		"vaan": arr3(P["vane"]["root"].position + P["vane"]["vane"].position), "nu": BoatBuilder.SAIL_NU, "nv": BoatBuilder.SAIL_NV,
 		"romp": {"x0": vol.x0, "y0": vol.y0, "dx": vol.dxg, "dy": vol.dyg, "nx": HullVolume.NX, "ny": HullVolume.NY, "breedte": B}}

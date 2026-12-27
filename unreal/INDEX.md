@@ -16,6 +16,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Tekst en meters op het scherm | `Source/VletScherm.cpp` | `DrawHUD` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn`, `maak_zeil` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil` |
+| Stuurman die met de helmstok meebeweegt | `spel/stuurman.cpp`, `Source/VletStuurman.cpp` | `volg`, `TekenStuurman` |
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
@@ -29,6 +30,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Blad, zeildoek, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal` |
 | Volgorde van het bouwen van het level | `Python/plas_bouw.py` | `bouw`, `stap`, `VERSIE` |
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `vlet` |
+| Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |
 | Haven en jachthavens uit Godot halen | `gereedschap/export/haven.gd` | `haven` |
 | Huizen en skyline uit Godot halen | `gereedschap/export/stad.gd` | `stad`, `gevel` |
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |
@@ -47,7 +49,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 ### In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera
-- `VletInvoer.cpp`, `VletModellen.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
 - `VletScherm.h`, `VletScherm.cpp`: tekst in beeld en de spelstand
@@ -65,7 +67,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 - `vlet_spel.h`: alles wat Unreal van de boot ziet
 - `vlet_binnen.h`: gedeeld binnenwerk
 - `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`
-- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`
+- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`
 - `test_spel.cpp`, `test.sh`: vergelijkt met Godot
 
 ### Berekening: `zeilkern/bron/`
@@ -84,7 +86,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 ### Gereedschap: `gereedschap/`
 
-- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`
+- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
 - `meetvaarten.gd`, `meetspel.gd`: metingen in Godot voor de twee tests

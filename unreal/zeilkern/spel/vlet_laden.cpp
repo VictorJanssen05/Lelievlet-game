@@ -22,6 +22,14 @@ void VletSpel::Binnen::lees_vlet(const Variant& d) {
 			if (heeft_hand[k][i]) hand[k][i] = vec(h[i]);
 		}
 	}
+	const Variant& sm = d["stuurman"];
+	man.per_meter = getal(sm["per_meter"]);
+	for (const Variant& q : sm["delen"]) man.delen.push_back({q["materiaal"].tekst(), static_cast<int>(geheel(q["punten"])), static_cast<int>(geheel(q["hoeken"]))});
+	for (const Variant& q : sm["kanten"]) {
+		man.kanten.emplace_back();
+		for (const Variant& r : q["roer"]) man.kanten.back().roer.push_back(getal(r));
+		for (const Variant& r : q["hand"]) man.kanten.back().hand.push_back(static_cast<int>(geheel(r)));
+	}
 	for (int z = 0; z < 2; z++) {
 		const Variant& q = d[z == 0 ? "main" : "jib"];
 		for (const Variant& w : q["uv_front"]) vorm[z].uv_bb.push_back(static_cast<float>(getal(w)));

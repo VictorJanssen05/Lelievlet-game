@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "hekgolf.h"
+#include "stuurman.h"
 
 namespace vletspel {
 
@@ -80,7 +81,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, kielzog.json of kielzog.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, kielzog.json, kielzog.bin of stuurman.bin. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
@@ -94,6 +95,9 @@ public:
 	const std::vector<Houding>& lijnen() const; // in de assen van de boot; het model is 1 m lang met straal 1 m
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
+	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
+	const Stuurman& stuurman() const;
+	bool stuurman_nieuw() const;
 	const Meters& meters() const;
 	/// Golven ten opzichte van dit punt op de kaart.
 	const Golfplaatjes& golven(double x, double z);

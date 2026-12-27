@@ -68,6 +68,7 @@ void AVletPawn::Teken()
 		Lijnen[I]->SetRelativeTransform(T);
 	}
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
+	TekenStuurman(false);
 	TekenWater();
 }
 

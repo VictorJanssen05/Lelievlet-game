@@ -56,7 +56,7 @@ struct Beeld {
 	Houding boot, deel[DELEN];
 	std::vector<Houding> lijnen;
 	Zeil zeil[2];
-	double tijd = 0.0;
+	double tijd = 0.0, roer = 0.0;      // roer: -1..1
 };
 
 struct Lijn {
@@ -76,6 +76,8 @@ struct VletSpel::Binnen {
 	ZeilVorm vorm[2];
 	Golfplaatjes water;
 	Hekgolf hek;
+	Stuurman man;
+	bool man_nieuw = false;
 	PackedFloat32Array rimpel;
 	std::vector<Lijn> lijnen;
 	Vector3 giek, roer, roer_as, zwaard, vaan, hand[2][2];
@@ -96,7 +98,7 @@ struct VletSpel::Binnen {
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();
-	void meng_beeld(double t);
+	void meng_beeld(double t, double dt);
 };
 
 }  // namespace vletspel

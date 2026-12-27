@@ -81,6 +81,7 @@ void AVletPawn::BeginPlay()
 	for (size_t I = 0; I < Spel->lijnen().size(); I++) Lijnen.Add(MaakModel(TEXT("lijn"), false));
 
 	MaakZeilen();
+	MaakStuurman();
 	MaakWater();
 	MaakGeluid();
 

@@ -60,12 +60,13 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4])});
 	}
 	b->lees_vlet(delen);
+	if (!b->man.lees(lees("stuurman.bin"))) return "stuurman.bin";
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
 	b->zet_wind();
 	b->vlet.load_config(maten);
 	b->vlet.init_geometry(b->model);
 	b->begin();
-	b->meng_beeld(1.0);
+	b->meng_beeld(1.0, 0.0);
 	b->lees_meters();
 	return "";
 }
@@ -74,7 +75,7 @@ void VletSpel::zet_start(double x, double z, double koers) {
 	b->start["plek"] = Variant::lijst({x, 0.0, z});
 	b->start["koers"] = koers;
 	b->begin();
-	b->meng_beeld(1.0);
+	b->meng_beeld(1.0, 0.0);
 	b->lees_meters();
 }
 
@@ -106,7 +107,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->maak(b->nieuw);
 	}
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
-	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0));
+	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->lees_meters();
 }
 
@@ -115,6 +116,8 @@ Houding VletSpel::deel(Deel d) const { return b->beeld.deel[d]; }
 const std::vector<Houding>& VletSpel::lijnen() const { return b->beeld.lijnen; }
 const Zeil& VletSpel::zeil(int nr) const { return b->beeld.zeil[nr]; }
 const ZeilVorm& VletSpel::zeilvorm(int nr) const { return b->vorm[nr]; }
+const Stuurman& VletSpel::stuurman() const { return b->man; }
+bool VletSpel::stuurman_nieuw() const { return b->man_nieuw; }
 const Meters& VletSpel::meters() const { return b->meters; }
 double VletSpel::waterhoogte(double x, double z) const { return b->env.water_height(x, z, b->beeld.tijd); }
 double VletSpel::tijd() const { return b->beeld.tijd; }
