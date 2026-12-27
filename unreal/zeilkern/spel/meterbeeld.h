@@ -17,6 +17,8 @@ struct MeterVraag {
 	int fps = 0;                      // 0 = niet tonen
 };
 
+/// Naam boven een computerboot (race_beeld.cpp); x en y op het scherm, de naam komt er net boven.
+std::vector<MeterDing> naambordje(const std::string& naam, int nr, double x, double y);
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v);
 
 }  // namespace vletspel

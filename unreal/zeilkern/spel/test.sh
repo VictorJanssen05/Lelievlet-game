@@ -9,7 +9,7 @@ mkdir -p "$map/spel"
 if [ -n "$1" ]; then
 	for m in meetspel meetboten; do "$1" --headless --path "$spel" --script "res://unreal/gereedschap/$m.gd" -- "uit=$map"; done
 fi
-for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
+for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
 	echo "$f"
 done | xargs -P 4 -I{} sh -c '${CXX:-g++} -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable -c "$1" -o "$2/$(basename "$1" .cpp).o"' "$spel" {} "$map/spel"
 los="test_lessen test_parkoers test_race test_boten"      # programma's op zich

@@ -18,7 +18,7 @@ from plas.materialen import doorschijnend, lijnen_dikker
 from plas.neerzetten import bomen, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 21      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 22      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -71,7 +71,7 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("vlet.json", "scene.json", "stuurman.bin"):
+    for naam in ("vlet.json", "scene.json", "stuurman.bin", "loopkaart.bin", "te_voet.json", "te_voet.bin"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     shutil.copytree(os.path.join(BRON, "menu"), os.path.join(doel, "menu"), dirs_exist_ok=True)
 

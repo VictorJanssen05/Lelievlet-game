@@ -35,6 +35,8 @@ public:
 	const wedstrijd::Baan& baan() const { return banen[static_cast<size_t>(nr)]; }
 	const wedstrijd::BaanLoop& verloop() const { return *loop; }
 	int nummer() const { return nr; }
+	/// Liggen start en finish op dezelfde plek, dan is alleen de lijn te zien die nu telt.
+	bool lijn_zichtbaar(size_t i) const;
 	const RaceSpel* wedstrijd() const { return race.get(); }      // niets bij een gewoon parkoers
 	int tegenstanders = 2;                     // bij de volgende wedstrijd
 	double klok() const;                       // s met straf; in een wedstrijd vanaf de toeter

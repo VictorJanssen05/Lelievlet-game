@@ -6,7 +6,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 
 | Onderwerp | Bestand | Functie |
 |---|---|---|
-| Toetsen, muis, controller | `Source/VletInvoer.cpp` | `LeesInvoer` |
+| Toetsen, muis, controller | `Source/VletInvoer.cpp` | `LeesInvoer`, `LeesKijken` |
 | Wat een toets met de boot doet | `spel/vlet_bestuur.cpp` | `bestuur` |
 | Camerastanden | `Source/VletCamera.cpp` | `ZetCamera` |
 | Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag` |
@@ -18,6 +18,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn`, `maak_zeil` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil` |
 | Stuurman die met de helmstok meebeweegt | `spel/stuurman.cpp`, `Source/VletStuurman.cpp` | `volg`, `TekenStuurman` |
+| Uitstappen, instappen, wat de boot dan doet | `spel/vlet_wal.cpp` | `in_uit`, `uitstap`, `loop` |
+| Hoe snel je loopt, springen, zwemmen, muren | `wal/loper.cpp` | `stap`, `uit_rompen` |
+| Hoogte van grond en steigers, waar muren staan | `wal/loopkaart.cpp` | `op`, `droog`, `muur` |
+| Bewegingen van de schipper te voet | `wal/lijf.cpp` | `volg`, `gang`, `vorm` |
+| Schipper aan wal tekenen, looptoetsen, foto's | `Source/VletLoper.cpp`, `Source/VletHuid.h` | `TekenLoper`, `LeesLopen`, `WalFotos` |
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
@@ -43,7 +48,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
 | Schermen van een wedstrijd: stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_balk`, `race_uitslag` |
-| Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `TekenAnderen` |
+| Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `TekenAnderen`, `NamenBeeld` |
 | Aftellen, stand en uitwijken van de computerboten | `wedstrijd/race.cpp` | `stap`, `laat_wijken`, `stand` |
 | Route van een computerboot: starten, boeien, opnieuw na een misser | `wedstrijd/race_route.cpp` | `stuur`, `over_een_boeg`, `punten` |
 | Waar de wedstrijdbanen liggen | `wedstrijd/race_baan.cpp` | `race_baan`, `kruisbaan`, `rondje` |
@@ -67,6 +72,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zeilnummer op het grootzeil | `gereedschap/zeilnummer.py` | `cijfers` |
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `vlet` |
 | Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |
+| Bewegingen te voet uit Godot halen | `gereedschap/export/te_voet.gd` | `te_voet` |
+| Loopkaart uit Godot halen | `gereedschap/export/lopen.gd` | `lopen` |
 | Haven en jachthavens uit Godot halen | `gereedschap/export/haven.gd` | `haven` |
 | Boeien, lessteiger en doelpijl maken | `gereedschap/export/les.gd` | `les` |
 | Huizen en skyline uit Godot halen | `gereedschap/export/stad.gd` | `stad`, `gevel` |
@@ -74,7 +81,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
 
-`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`, `boten/` is `zeilkern/boten/`.
+`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`, `boten/` is `zeilkern/boten/`, `wal/` is `zeilkern/wal/`.
 
 ## Hoe het samenhangt
 
@@ -86,7 +93,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 ### In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera
-- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
 - `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern; `VletLetter.h`, `VletLetter.cpp`: de letters
@@ -104,7 +112,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 
 - `vlet_spel.h`: alles wat Unreal van de boot ziet
 - `vlet_binnen.h`: gedeeld binnenwerk
-- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`
+- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.cpp`, `les_tekening.h`, `les_tekening.cpp`
@@ -128,6 +136,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 - `profiel.h`, `profiel.cpp` (kracht op een zeil, zwaard of roer), `zeilen.h`, `zeilen.cpp`, `lichte_boot.h`, `lichte_boot.cpp`, `vuile_wind.h`, `vuile_wind.cpp`, `schipper.h`, `schipper.cpp`
 - `test_boten.cpp`: legt een lichte boot naast Godot. De schipper is bewust beter dan in Godot: daar stond de regel "te ver opzij, dus overstag" verkeerd om, en miste hij bij harde wind de boeien.
 
+### Aan wal: `zeilkern/wal/`
+
+- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`
+- `test_wal.cpp`: legt `plekken.json` (4000 plekken uit Godot) naast de loopkaart en loopt een rondje; draait mee in `spel/test_spel.cpp`
+
 ### Berekening: `zeilkern/bron/`
 
 Vertaald uit Godot, dus lang en niet met de hand te wijzigen. Pas de Godot-code aan en draai `gereedschap/gd2cpp.py`.
@@ -145,7 +158,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 ### Gereedschap: `gereedschap/`
 
-- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`, `export/les.gd`
+- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/lopen.gd`, `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`, `export/les.gd`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` en `gd2cpp_delen/pleister_oorzaak.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
 - `meters_svg.cpp`, `lessen_svg.cpp`, met `svg.h`: de meters en de schermen van de lessen bekijken zonder Unreal
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`

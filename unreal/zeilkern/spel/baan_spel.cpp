@@ -128,6 +128,20 @@ bool BaanSpel::doel(Vector2& waar) const {
 	return p != nullptr;
 }
 
+bool BaanSpel::lijn_zichtbaar(size_t i) const {
+	constexpr double SAMEN = 30.0;      // m
+	const Poort& p = baan().poorten[i];
+	if (p.soort != Poort::START && p.soort != Poort::FINISH) return true;
+	const size_t nu = loop ? loop->volgende : 0;
+	for (size_t k = 0; k < baan().poorten.size(); k++) {
+		const Poort& q = baan().poorten[k];
+		if (k == i || q.soort == p.soort || (q.soort != Poort::START && q.soort != Poort::FINISH) || q.midden.distance_to(p.midden) > SAMEN) continue;
+		const size_t start = p.soort == Poort::START ? i : k;
+		return (p.soort == Poort::START) == (nu <= start);
+	}
+	return true;
+}
+
 /// Startlijn oranje, poortjes rood links en groen rechts, finish wit, te ronden boeien geel.
 void BaanSpel::leg_spullen() {
 	spullen.clear();
@@ -144,6 +158,7 @@ void BaanSpel::leg_spullen() {
 				if (i == loop->volgende) leg(Voorwerp::DRENKELING, p.midden);
 				break;
 			default: {
+				if (!lijn_zichtbaar(i)) break;
 				const bool start = p.soort == Poort::START, finish = p.soort == Poort::FINISH;
 				leg(start ? Voorwerp::BOEI_ORANJE : finish ? Voorwerp::BOEI_WIT : Voorwerp::BOEI_ROOD, p.links);
 				leg(start ? Voorwerp::BOEI_ORANJE : finish ? Voorwerp::BOEI_WIT : Voorwerp::BOEI_GROEN, p.rechts);

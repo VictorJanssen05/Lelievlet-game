@@ -1,0 +1,155 @@
+// Aan wal: de loopkaart naast vierduizend plekken uit Godot (plekken.json), en een rondje uitstappen, lopen, zwemmen en weer aan boord.
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+
+#include "../bron/gd.h"
+#include "../spel/lees_los.h"
+#include "../spel/vlet_spel.h"
+
+using namespace vletspel;
+
+static int kaart_test(const std::string& spel) {
+	std::ifstream f(spel + "/unreal/zeilkern/wal/plekken.json", std::ios::binary);
+	std::stringstream t;
+	t << f.rdbuf();
+	const zeil::Variant d = zeil::Variant::lees_json(t.str());
+	Loopkaart kaart;
+	if (!kaart.lees(lees_los(spel, "loopkaart.bin")) || !d.has("plekken")) { std::printf("[FOUT] loopkaart niet te lezen\n"); return 1; }
+	int n = 0, hoogte = 0, water = 0, muur = 0;
+	for (const zeil::Variant& q : d["plekken"]) {
+		const double x = zeil::getal(q[0]), z = zeil::getal(q[1]);
+		const Grond g = kaart.op(x, z);
+		const bool nat = zeil::getal(q[3]) > 0.5;
+		n++;
+		if (g.water != nat) water++;
+		else if (!nat && std::fabs(g.hoogte - zeil::getal(q[2])) > 0.05) hoogte++;
+		if (kaart.muur(x, z) != (zeil::getal(q[4]) > 0.5)) muur++;
+	}
+	// vakjes van 25 cm: aan de rand van een steiger of muur mag het schelen
+	const bool ok = n == 4000 && hoogte < 40 && water < 80 && muur < 80;
+	std::printf("%s loopkaart: van %d plekken anders dan in Godot: hoogte %d, water %d, muur %d\n", ok ? "[GOED]" : "[FOUT]", n, hoogte, water, muur);
+	return ok ? 0 : 1;
+}
+
+int test_wal(VletSpel& s, const std::string& spel) {
+	int mis = kaart_test(spel);
+	const auto meld = [&](bool goed, const char* wat, double a, double b) {
+		if (!goed) mis++;
+		std::printf("%s aan wal, %s: %.2f, %.2f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
+	};
+	const auto tik = [&](const Invoer& in) { s.verder(1.0 / 60.0, in); };
+	Invoer niets, vast, strijk, wissel;
+	vast.vastmaken = true;
+	strijk.hijs_groot = strijk.hijs_fok = true;
+	wissel.in_uit = true;
+	const auto loop_naar = [&](double x, double z, double t, bool rennen) {      // geeft hoe ver het nog is
+		double ver = 0.0;
+		for (int i = 0; i < static_cast<int>(t * 60.0); i++) {
+			const Punt p = s.loper();
+			ver = std::hypot(x - p.x, z - p.z);
+			if (ver < 0.25) break;
+			Invoer in;
+			in.lopen.vooruit = 1.0;
+			in.lopen.rennen = rennen;
+			in.lopen.kijk = std::atan2(z - p.z, -(x - p.x));
+			tik(in);
+		}
+		return ver;
+	};
+
+	s.zet_start(-283.0, -351.0, 73.0);
+	tik(wissel);
+	meld(!s.te_voet() && !s.meters().kan_uit, "midden op de plas kun je niet uitstappen", 0.0, 0.0);
+	s.zet_windkracht(3.0);
+	s.zet_start(-530.6, -61.6, 335.6);
+	tik(strijk);
+	for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);
+	tik(vast);
+	for (int i = 0; i < 300; i++) tik(niets);
+	const bool kon = s.meters().kan_uit;
+	tik(wissel);
+	const Punt op = s.loper();
+	meld(kon && s.te_voet() && std::fabs(op.y - 0.69) < 0.03, "op de steiger stappen (hoogte)", op.y, 0.0);
+	for (int i = 0; i < 60; i++) tik(niets);
+	double laag = 9.0, hoog = -9.0;
+	for (size_t i = 1; i < s.lijf().punten().size(); i += 3) {
+		laag = std::fmin(laag, s.lijf().punten()[i]);
+		hoog = std::fmax(hoog, s.lijf().punten()[i]);
+	}
+	meld(std::fabs(laag) < 0.03 && hoog > 1.6 && hoog < 1.85, "staan: laagste en hoogste punt van zijn lijf", laag, hoog);
+
+	// springen vanaf de steiger het water in, terugzwemmen, en weer op de steiger
+	double top = 0.0;
+	Invoer spring;
+	spring.lopen.springen = true;
+	tik(spring);
+	for (int i = 0; i < 90; i++) {
+		tik(niets);
+		top = std::fmax(top, s.loper().y);
+	}
+	meld(top > 1.35 && top < 1.65 && std::fabs(s.loper().y - op.y) < 0.02, "springen (hoogste punt, daarna)", top, s.loper().y);
+	const Punt boot = s.boot().plek;
+	const double wx = op.x - boot.x, wz = op.z - boot.z, l = std::hypot(wx, wz);
+	Punt nat{};
+	bool zwom = false;
+	for (int hoek = 0; hoek < 16 && !zwom; hoek++) {      // ergens is de rand
+		const double a = hoek * 0.3927;
+		loop_naar(op.x + std::cos(a) * 6.0, op.z + std::sin(a) * 6.0, 6.0, false);
+		zwom = s.meters().zwemt;
+		nat = s.loper();
+	}
+	meld(zwom && nat.y < -0.1 && nat.y > -0.6, "van de steiger in het water (hoogte)", nat.y, 0.0);
+	loop_naar(boot.x, boot.z, 12.0, false);      // dwars door de boot kan niet
+	const Punt bij = s.loper();
+	meld(std::hypot(bij.x - boot.x, bij.z - boot.z) > 0.9 && s.meters().kan_in, "zwemmen: de romp houdt je tegen (m)", std::hypot(bij.x - boot.x, bij.z - boot.z), l);
+	loop_naar(nat.x, nat.z, 20.0, false);      // om de boot heen terug naar waar hij erin viel
+	loop_naar(op.x + wx / l * 0.5, op.z + wz / l * 0.5, 20.0, false);      // niet precies op de rand
+	const double terug = std::hypot(s.loper().x - op.x, s.loper().z - op.z);
+	meld(!s.meters().zwemt && std::fabs(s.loper().y - op.y) < 0.02, "terug op de steiger (m ernaast)", terug, s.loper().y);
+	tik(wissel);
+	meld(!s.te_voet() && s.meters().vast == 1, "weer aan boord, de boot ligt nog vast", s.meters().vast, 0.0);
+
+	// dezelfde route als -walfoto in Unreal: een stukje zwemmen, de steiger op en naar het terrein
+	tik(wissel);
+	double rest_ver = 0.0;
+	bool nat_geweest = false;
+	for (const auto& p : {std::array<double, 3>{-526.0, -62.0, 0.0}, {-532.8, -61.0, 0.0}, {-531.5, -65.6, 0.0}, {-545.0, -72.2, 0.0}, {-558.0, -79.0, 1.0}, {-566.0, -78.0, 1.0}, {-576.0, -79.0, 0.0}}) {
+		rest_ver = std::fmax(rest_ver, loop_naar(p[0], p[1], 14.0, p[2] > 0.5));
+		nat_geweest = nat_geweest || s.meters().zwemt;
+	}
+	meld(rest_ver < 0.3 && nat_geweest && !s.meters().zwemt, "van de boot naar het terrein (m ernaast, hoogte)", rest_ver, s.loper().y);
+	s.zet_start(-530.6, -61.6, 335.6);
+	tik(strijk);
+	for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);
+	tik(vast);
+	for (int i = 0; i < 300; i++) tik(niets);
+
+	// over de steiger naar de kade en tegen het clubhuis aan rennen
+	tik(wissel);
+	double ver = 0.0, snel = 0.0, sprong = 0.0;
+	Punt was = s.loper();
+	std::vector<float> lijf = s.lijf().punten();
+	const Punt begin = was;
+	for (int i = 0; i < 60 * 40; i++) {
+		Invoer in;
+		in.lopen.vooruit = 1.0;
+		in.lopen.rennen = i > 600;
+		in.lopen.kijk = i * 0.002;
+		tik(in);
+		const Punt p = s.loper();
+		snel = std::fmax(snel, std::hypot(p.x - was.x, p.z - was.z) * 60.0);
+		ver = std::fmax(ver, std::hypot(p.x - begin.x, p.z - begin.z));
+		was = p;
+		for (size_t k = 0; k < lijf.size(); k++) sprong = std::fmax(sprong, std::fabs(s.lijf().punten()[k] - lijf[k]));
+		lijf = s.lijf().punten();
+	}
+	meld(ver > 5.0 && snel < 7.0, "rondrennen (m ver, m/s)", ver, snel);
+	meld(sprong < 0.40, "zijn lijf beweegt zonder schokken (m per beeld)", sprong, 0.0);
+	s.zet_windkracht(4.0);
+	s.zet_start(-283.0, -351.0, 73.0);
+	meld(!s.te_voet(), "opnieuw beginnen is aan boord", 0.0, 0.0);
+	return mis;
+}

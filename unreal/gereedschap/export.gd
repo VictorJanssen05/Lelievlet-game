@@ -1,7 +1,7 @@
 extends SceneTree
 # godot --path . --resolution 320x180 --script res://unreal/gereedschap/export.gd -- --kwaliteit=hoog
 # Haalt de hele plas en de vlet in losse delen uit het spel: glb's, scene.json en vlet.json voor Unreal.
-#   delen=vlet,les,stad,haven,grond,bomen,water   (alles als je dit weglaat)
+#   delen=vlet,te_voet,lopen,les,stad,haven,grond,bomen,water   (alles als je dit weglaat)
 # Elk onderdeel staat in een eigen bestand in de map export.
 const Gedeeld = preload("export/basis.gd")
 const Vlet = preload("export/vlet.gd")
@@ -10,6 +10,8 @@ const Haven = preload("export/haven.gd")
 const Natuur = preload("export/natuur.gd")
 const Les = preload("export/les.gd")
 const Water = preload("export/water.gd")
+const TeVoet = preload("export/te_voet.gd")
+const Lopen = preload("export/lopen.gd")
 
 func _initialize():
 	seed(95)
@@ -30,7 +32,7 @@ func _go():
 	for i in 360: v.advance(1.0 / 30.0)
 	print("klaar met laden ", Time.get_ticks_msec())
 	await process_frame
-	var wat := "vlet,les,stad,haven,grond,bomen,water"
+	var wat := "vlet,te_voet,lopen,les,stad,haven,grond,bomen,water"
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("delen="): wat = q.trim_prefix("delen=")
 	if FileAccess.file_exists(Gedeeld.UIT + "scene.json"): Gedeeld.data = JSON.parse_string(FileAccess.get_file_as_string(Gedeeld.UIT + "scene.json"))
@@ -38,6 +40,8 @@ func _go():
 	var pal := basis_.maak_palet()
 	var deel := wat.split(",")
 	if "vlet" in deel: await Vlet.new().vlet(pal)
+	if "te_voet" in deel: TeVoet.new().te_voet(pal)
+	if "lopen" in deel: Lopen.new().lopen()
 	if "les" in deel: Les.new().les()
 	if "stad" in deel: Stad.new().stad(pal)
 	if "haven" in deel: await Haven.new().haven(pal)

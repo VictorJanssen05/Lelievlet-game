@@ -1,0 +1,92 @@
+// Uitstappen, aan wal lopen en weer instappen (scripts/player/walker.gd). Het lopen zelf staat in wal/loper.cpp.
+#include "vlet_binnen.h"
+
+namespace vletspel {
+
+namespace {
+constexpr double INSTAP = 3.0, INSTAP_ZWEM = 4.5, HOOG = 2.6;      // m tot de hartlijn van de boot, en hoogteverschil
+constexpr double UIT_V = 0.8;                                      // m/s: sneller kun je niet uitstappen
+constexpr double HALF_LANG = 2.3;                                  // m, de hartlijn waar je dichtbij moet staan
+constexpr double ROMP_HALF = 2.75, ROMP_R = 0.90;                  // m, de eigen romp als je zwemt
+constexpr double DICHTBIJ = 9.0;                                   // m, zo ver kijken we naar rompen
+}
+
+/// Afstand tot de hartlijn van de eigen boot.
+double VletSpel::Binnen::tot_boot() {
+	const Vector3 f = vlet.get_boat_basis() * Vector3(1.0, 0.0, 0.0);
+	const double l = maxf(1e-6, std::hypot(f.x, f.z)), fx = f.x / l, fz = f.z / l, rx = loper.x - vlet.pos.x, rz = loper.z - vlet.pos.z;
+	const double t = clampf(rx * fx + rz * fz, -HALF_LANG, HALF_LANG);
+	return std::hypot(rx - fx * t, rz - fz * t);
+}
+
+/// De dichtstbijzijnde droge plek naast de boot.
+bool VletSpel::Binnen::uitstap(double& x, double& z) const {
+	if (std::hypot(vlet.u, vlet.v) > UIT_V) return false;
+	for (const double r : {1.6, 2.4, 3.2}) {
+		for (int a = 0; a < 24; a++) {
+			x = vlet.pos.x + std::cos(a * GD_TAU / 24.0) * r;
+			z = vlet.pos.z + std::sin(a * GD_TAU / 24.0) * r;
+			if (kaart.droog(x, z)) return true;
+		}
+	}
+	return false;
+}
+
+bool VletSpel::Binnen::kan_in() {
+	return te_voet && absf(loper.y - vlet.pos.y) < HOOG && tot_boot() < (loper.zwemt ? INSTAP_ZWEM : INSTAP);
+}
+
+void VletSpel::Binnen::in_uit() {
+	if (te_voet) {
+		if (!kan_in()) {
+			meters.bericht = "Loop eerst naar je boot";
+			return;
+		}
+		te_voet = false;
+		invoer["sheet"] = 0.55;
+		invoer["jib_sheet"] = 0.5;
+		meters.bericht = vast != 0 ? "Aan boord. Gooi eerst los" : "Aan boord";
+		return;
+	}
+	double x = 0.0, z = 0.0;
+	if (uitstap(x, z)) {
+		te_voet = true;
+		loper.zet(kaart, x, z, std::atan2(x - vlet.pos.x, -(z - vlet.pos.z)), 0.0);
+		lijf.volg(0.0, loper.stand());
+		meters.bericht = vast != 0 ? "Je staat aan wal" : "Je boot ligt nog los!";
+	} else meters.bericht = std::hypot(vlet.u, vlet.v) > UIT_V ? "Eerst stilliggen" : "Hier kun je niet uitstappen";
+}
+
+/// Een beeld te voet: de toetsen zijn voor de schipper, de boot ligt onbemand met losse schoten.
+void VletSpel::Binnen::loop(double dt, const Invoer& in) {
+	meters.bericht.clear();
+	for (const char* k : {"rudder", "player", "wrik", "crew_hike_z"}) invoer[k] = 0.0;
+	invoer["sheet"] = invoer["jib_sheet"] = 1.0;
+	invoer["free_helm"] = invoer["wrikstand"] = false;
+	std::vector<Loper::Romp> rompen;
+	const Vector3 f = vlet.get_boat_basis() * Vector3(ROMP_HALF - ROMP_R, 0.0, 0.0);
+	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, ROMP_R});
+	for (const Vorm& v : vormen) {
+		if (v.boot && std::hypot(v.a.x - loper.x, v.a.y - loper.z) < DICHTBIJ + v.r + v.a.distance_to(v.b)) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
+	}
+	const auto water = [&](double x, double z) { return env.water_height(x, z, env.sim_time); };
+	loper.stap(minf(dt, 0.05), in.lopen, kaart, water, rompen);
+	lijf.volg(dt, loper.stand());
+	if (in.vastmaken) {
+		if (tot_boot() < INSTAP + 1.0) wissel_vast();
+		else meters.bericht = "Je boot is te ver weg";
+	}
+}
+
+bool VletSpel::te_voet() const { return b->te_voet; }
+Punt VletSpel::loper() const { return {b->loper.x, b->loper.y, b->loper.z}; }
+double VletSpel::loper_koers() const { return b->loper.koers; }
+double VletSpel::loper_vaart() const { return b->loper.vaart; }
+double VletSpel::loper_oog() const { return 1.15 - 0.6 * b->loper.zak(); }
+const Lijf& VletSpel::lijf() const { return b->lijf; }
+double VletSpel::grondhoogte(double x, double z) const {
+	const Grond g = b->kaart.op(x, z);
+	return g.water ? b->kaart.land(x, z) : g.hoogte;
+}
+
+}  // namespace vletspel

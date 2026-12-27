@@ -1,0 +1,154 @@
+// De opgenomen bewegingen mengen en de huid om de botten leggen (scripts/render/mens.gd en mens_beweging.gd).
+#include "lijf.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+#include "../bron/gd.h"
+
+namespace vletspel {
+
+namespace {
+constexpr double OVERGANG = 0.22;      // s
+constexpr double CRAWL_VANAF = 0.35;   // m/s, langzamer is watertrappelen
+constexpr size_t PER_BOT = 12;
+}
+
+std::string Lijf::lees(const std::string& json, const std::string& bin) {
+	bool goed = false;
+	const zeil::Variant d = zeil::Variant::lees_json(json, &goed);
+	if (!goed || !d.has("delen") || !d.has("klemmen")) return "te_voet.json";
+	size_t n = 0, nh = 0;
+	delen.clear();
+	for (const zeil::Variant& q : d["delen"]) {
+		delen.push_back({q["materiaal"].tekst(), static_cast<int>(zeil::geheel(q["punten"])), static_cast<int>(zeil::geheel(q["hoeken"]))});
+		n += static_cast<size_t>(delen.back().punten);
+		nh += static_cast<size_t>(delen.back().hoeken);
+	}
+	botten = static_cast<int>(zeil::geheel(d["botten"]));
+	const char* const namen[KLEMMEN] = {"staan", "wandel", "stap", "jog", "ren", "crawl", "trappel", "sprong", "landen", "buk", "sluip"};
+	int beelden = 0;
+	for (const zeil::Variant& q : d["klemmen"]) {
+		const std::string naam = q["naam"].tekst();
+		const int b = static_cast<int>(zeil::geheel(q["beelden"]));
+		for (int k = 0; k < KLEMMEN; k++) if (naam == namen[k]) klem[k] = {beelden, b, zeil::getal(q["duur"]), zeil::getal(q["meter"])};
+		beelden += b;
+	}
+	for (const Klem& k : klem) if (k.beelden < 1) return "te_voet.json";
+	const size_t ns = static_cast<size_t>(beelden) * static_cast<size_t>(botten) * PER_BOT;
+	if (n == 0 || botten < 1 || bin.size() != n * (12 + 12 + 8 + 4 + 4) + nh * 4 + ns * 4) return "te_voet.bin";
+	const char* p = bin.data();
+	const auto haal = [&](auto& doel, size_t aantal) {
+		doel.resize(aantal);
+		const size_t bytes = aantal * sizeof(doel[0]);
+		std::memcpy(doel.data(), p, bytes);
+		p += bytes;
+	};
+	haal(rust, n * 3);
+	haal(rust_n, n * 3);
+	haal(plaatje, n * 2);
+	haal(bot, n * 4);
+	haal(gewicht, n * 4);
+	haal(hoeken, nh);
+	haal(standen, ns);
+	for (const uint8_t b : bot) if (b >= botten) return "te_voet.bin";
+	size_t h = 0;
+	for (const Deel& q : delen) for (int i = 0; i < q.hoeken; i++, h++) if (hoeken[h] < 0 || hoeken[h] >= q.punten) return "te_voet.bin";
+	plek.assign(n * 3, 0.0f);
+	normaal.assign(n * 3, 0.0f);
+	soort = -1;
+	volg(0.0, {});
+	return "";
+}
+
+/// De stand op fase f (0..1) van een lus.
+void Lijf::pak(Botten& uit, Naam k, double f) const {
+	const size_t maat = static_cast<size_t>(botten) * PER_BOT;
+	const Klem& q = klem[k];
+	f = (f - std::floor(f)) * q.beelden;
+	const int a = std::min(static_cast<int>(f), q.beelden - 1), b = (a + 1) % q.beelden;
+	const float w = static_cast<float>(f - a);
+	const float* pa = &standen[static_cast<size_t>(q.eerste + a) * maat];
+	const float* pb = &standen[static_cast<size_t>(q.eerste + b) * maat];
+	uit.resize(maat);
+	for (size_t i = 0; i < maat; i++) uit[i] = pa[i] + (pb[i] - pa[i]) * w;
+}
+
+void Lijf::meng(Botten& a, const Botten& b, double w) {
+	const float f = static_cast<float>(w);
+	for (size_t i = 0; i < a.size(); i++) a[i] += (b[i] - a[i]) * f;
+}
+
+/// Stilstaan, lopen of rennen: de twee opnames die bij deze vaart horen, zonder sprong ertussen.
+double Lijf::gang(Botten& uit, double v) const {
+	const auto snel = [&](int k) { return klem[k].meter / klem[k].duur; };
+	int k = WANDEL;
+	while (k < JOG && v >= snel(k + 1)) k++;
+	const double w = std::clamp((v - snel(k)) / (snel(k + 1) - snel(k)), 0.0, 1.0), stil = zeil::smoothstep(0.0, 1.0, (0.7 - v) / 0.65);
+	Botten ander;
+	pak(uit, static_cast<Naam>(k), fase);
+	if (w > 0.001) {
+		pak(ander, static_cast<Naam>(k + 1), fase);
+		meng(uit, ander, w);
+	}
+	if (stil > 0.001) {
+		pak(ander, STAAN, tijd / klem[STAAN].duur);
+		meng(uit, ander, stil);
+	}
+	return 1.0 / (klem[k].meter + (klem[k + 1].meter - klem[k].meter) * w);
+}
+
+void Lijf::volg(double dt, const LijfStand& wil) {
+	tijd += dt;
+	const double v = std::fabs(wil.vaart);
+	const int nieuw = wil.soort == LijfStand::ZWEM && v > CRAWL_VANAF ? 10 : static_cast<int>(wil.soort);
+	if (nieuw != soort) {
+		van = nu;
+		over = soort < 0 ? 1.0 : 0.0;
+		soort = nieuw;
+	}
+	if (wil.soort == LijfStand::GANG) {
+		double per_m = gang(nu, v);
+		if (wil.buk > 0.001) {
+			Botten laag, sluip;
+			pak(laag, BUK, 0.0);
+			pak(sluip, SLUIP, fase);
+			meng(laag, sluip, std::fmin(1.0, v / 1.2));
+			meng(nu, laag, wil.buk);
+			per_m += (1.0 / klem[SLUIP].meter - per_m) * wil.buk;
+		}
+		fase += v * dt * per_m;
+	} else if (nieuw == 10) {
+		pak(nu, CRAWL, fase);
+		fase += dt / klem[CRAWL].duur * std::clamp(v, 0.8, 2.0);
+	} else if (wil.soort == LijfStand::ZWEM) pak(nu, TRAPPEL, tijd / klem[TRAPPEL].duur);
+	else pak(nu, wil.soort == LijfStand::SPRONG ? IN_LUCHT : NEER, 0.0);
+	fase -= std::floor(fase);
+	if (over < 1.0) {
+		over = std::fmin(1.0, over + dt / OVERGANG);
+		Botten uit = van;
+		meng(uit, nu, zeil::smoothstep(0.0, 1.0, over));
+		nu = uit;
+	}
+	vorm();
+}
+
+void Lijf::vorm() {
+	for (size_t i = 0; i * 3 < rust.size(); i++) {
+		float m[PER_BOT] = {};
+		for (size_t q = i * 4; q < i * 4 + 4; q++) {
+			if (gewicht[q] == 0) continue;
+			const float w = static_cast<float>(gewicht[q]) / 255.0f;
+			const float* b = &nu[bot[q] * PER_BOT];
+			for (size_t k = 0; k < PER_BOT; k++) m[k] += b[k] * w;
+		}
+		const float *p = &rust[i * 3], *r = &rust_n[i * 3];
+		for (size_t k = 0; k < 3; k++) {
+			plek[i * 3 + k] = m[k] * p[0] + m[3 + k] * p[1] + m[6 + k] * p[2] + m[9 + k];
+			normaal[i * 3 + k] = m[k] * r[0] + m[3 + k] * r[1] + m[6 + k] * r[2];
+		}
+	}
+}
+
+}  // namespace vletspel

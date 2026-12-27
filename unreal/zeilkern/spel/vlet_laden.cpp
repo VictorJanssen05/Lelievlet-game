@@ -47,6 +47,7 @@ void VletSpel::Binnen::lees_vlet(const Variant& d) {
 void VletSpel::Binnen::begin() {
 	hek.vergeet();
 	vast = 0;
+	te_voet = false;
 	landvasten.clear();
 	vlet.trek = Variant::lijst({});
 	invoer = Variant::boek({{"rudder", 0.0}, {"player", 0.0}, {"sheet", 0.25}, {"jib_sheet", 0.28}, {"jib_mode", "normal"}, {"board", 1.0}, {"piekeval", 0.45},
@@ -60,6 +61,7 @@ void VletSpel::Binnen::begin() {
 	vlet.zet_rif(0.0);
 	vlet.u = 1.5;
 	for (int i = 0; i < 180; i++) {      // zeilen laten vollopen voordat het beeld opengaat
+		zoek_vormen();
 		vlet.step(invoer, env, &plas, STAP);
 		env.sim_time += STAP;
 	}

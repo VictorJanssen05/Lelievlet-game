@@ -34,6 +34,11 @@ void VletSpel::Binnen::lees_meters() {
 	meters.vol = vlet.flooded;
 	meters.vast = vast;
 	meters.kan_vast = kan_vast();
+	double x = 0.0, z = 0.0;
+	meters.te_voet = te_voet;
+	meters.zwemt = te_voet && loper.zwemt;
+	meters.kan_in = kan_in();
+	meters.kan_uit = !te_voet && !bezig() && uitstap(x, z);
 }
 
 VletSpel::VletSpel() : b(new Binnen) {}
@@ -61,10 +66,13 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 			static_cast<int>(geheel(hv["laag"])), static_cast<int>(geheel(hv["lagen"])), getal(hv["v0"]))) return "kielzog.bin";
 	b->start = scene["start"];
 	if (scene.has("obstakels")) {
-		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4])});
+		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4]), v.size() > 5 && getal(v[5]) > 0.5});
 	}
 	b->lees_vlet(delen);
 	if (!b->man.lees(lees("stuurman.bin"))) return "stuurman.bin";
+	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
+	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
+	if (!te_voet.empty()) return te_voet;
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
 	b->zet_wind();
 	b->vlet.load_config(maten);
@@ -96,8 +104,9 @@ void VletSpel::verder(double dt, const Invoer& in) {
 	if (scherm_open() && b->bezig()) dt = 0.0;      // tijdens het lezen staat alles stil
 	const bool les = b->les.bezig() && dt > 0.0, baan = b->baan.bezig() && dt > 0.0;
 	if (b->bezig()) {
+		b->te_voet = false;
 		Invoer mee = in;      // wind en lijnen horen bij de les of het parkoers
-		mee.vastmaken = mee.opnieuw = false;
+		mee.vastmaken = mee.opnieuw = mee.in_uit = false;
 		mee.windkracht = 0;
 		if (in.opnieuw && les) b->les.opnieuw();
 		if (in.opnieuw && baan) b->baan.opnieuw();
@@ -106,7 +115,9 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
 	} else if (dt > 0.0) {
 		if (in.opnieuw) b->begin();
-		b->bestuur(dt, in);
+		if (b->te_voet) b->loop(dt, in);
+		else b->bestuur(dt, in);
+		if (in.in_uit) b->in_uit();
 	}
 	if (in.opnieuw && dt > 0.0) b->meters.bericht = "Opnieuw";
 	b->rest += dt;

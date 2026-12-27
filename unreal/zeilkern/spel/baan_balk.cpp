@@ -100,6 +100,7 @@ void BaanScherm::kaartje(double x, double y, double b, double h, bool boot) {
 		const Poort& p = ba.poorten[i];
 		if (i == nu) stip(p.midden, 0xFFC24D66, 20.0);
 		if (p.is_lijn()) {
+			if (boot && !spel.lijn_zichtbaar(i)) continue;
 			const bool start = p.soort == Poort::START, finish = p.soort == Poort::FINISH;
 			lijn(p.links, p.rechts, start ? ORANJE : finish ? WIT : 0xFFFFFF88, 3.0);
 			stip(p.links, start ? ORANJE : finish ? WIT : ROOD, 6.0);

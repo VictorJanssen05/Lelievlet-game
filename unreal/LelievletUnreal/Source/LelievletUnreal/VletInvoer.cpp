@@ -27,6 +27,12 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
 	const auto As = [&](const FKey& K) { return static_cast<double>(Speler->GetInputAnalogKeyState(K)); };
 
+	if (Spel->te_voet())
+	{
+		LeesLopen(In);
+		LeesKijken(DeltaSeconds);
+		return In;
+	}
 	In.roer = Vast({ EKeys::D, EKeys::Right }) - Vast({ EKeys::A, EKeys::Left });
 	In.stick = Stuurkromme(As(EKeys::Gamepad_LeftX));
 	In.roer_midden = Vast({ EKeys::Zero }) > 0.0;
@@ -39,7 +45,9 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.piekeval = Vast({ EKeys::Two }) - Vast({ EKeys::One });
 	In.onderlijk = Vast({ EKeys::Four }) - Vast({ EKeys::Three });
 	In.leioog = Vast({ EKeys::Six }) - Vast({ EKeys::Five });
-	In.fok_over = Tik({ EKeys::F, EKeys::Gamepad_FaceButton_Bottom });
+	const bool bVast = Spel->meters().vast != 0;      // vastgemaakt is A op de controller uitstappen, anders de fok over
+	In.in_uit = Tik({ EKeys::Enter }) || (bVast && Tik({ EKeys::Gamepad_FaceButton_Bottom }));
+	In.fok_over = Tik({ EKeys::F }) || (!bVast && Tik({ EKeys::Gamepad_FaceButton_Bottom }));
 	In.zwaard = Tik({ EKeys::Z, EKeys::Gamepad_FaceButton_Right });
 	In.hijs_groot = Tik({ EKeys::Seven });
 	In.hijs_fok = Tik({ EKeys::Eight });
@@ -52,6 +60,18 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.opnieuw = Tik({ EKeys::R, EKeys::Gamepad_Special_Left });
 	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
 
+	LeesKijken(DeltaSeconds);
+	return In;
+}
+
+/// Wat aan boord en aan wal hetzelfde is: camera, menu, uitleg, geluid en dagdeel.
+void AVletPawn::LeesKijken(float DeltaSeconds)
+{
+	const APlayerController* Speler = Cast<APlayerController>(GetController());
+	if (!Speler) return;
+	const auto Vast = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->IsInputKeyDown(K)) return 1.0; return 0.0; };
+	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
+	const auto As = [&](const FKey& K) { return static_cast<double>(Speler->GetInputAnalogKeyState(K)); };
 	if (Tik({ EKeys::H })) bHulp = !bHulp;
 	if (Tik({ EKeys::F8 })) VolgendDagdeel();
 	if (Tik({ EKeys::F7 }))
@@ -63,6 +83,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	if (Tik({ EKeys::C, EKeys::Gamepad_FaceButton_Top }))
 	{
 		Stand = static_cast<ECamera>((static_cast<uint8>(Stand) + 1) % static_cast<uint8>(ECamera::Aantal));
+		if (Stand == ECamera::AanBoord && Spel->te_voet()) Stand = ECamera::Boven;
 		bKijkKlaar = false;
 		const TCHAR* Namen[] = { TEXT("Camera: volgen"), TEXT("Camera: vrij"), TEXT("Camera: aan boord"), TEXT("Camera: van boven") };
 		BerichtTekst = Namen[static_cast<uint8>(Stand)];
@@ -93,8 +114,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	KijkHoogte = FMath::Clamp(KijkHoogte, -0.35, 1.3);
 	if (Tik({ EKeys::MouseScrollUp })) KijkAfstand *= 0.9;
 	if (Tik({ EKeys::MouseScrollDown })) KijkAfstand *= 1.11;
-	KijkAfstand = FMath::Clamp(KijkAfstand, 5.0, 60.0);
-	return In;
+	KijkAfstand = FMath::Clamp(KijkAfstand, Spel->te_voet() ? 2.5 : 5.0, 60.0);
 }
 
 /// Stuurt de speler met een controller of met het toetsenbord? Daar hangt de uitleg van af.

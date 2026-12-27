@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../wal/loper.h"
 #include "hekgolf.h"
 #include "knoppen.h"
 #include "stuurman.h"
@@ -41,6 +42,8 @@ struct Invoer {
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
 	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, zeil_knop = false, rif = false, stormfok = false, hozen = false;
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien
+	bool in_uit = false;         // uitstappen, of weer aan boord
+	LoopInvoer lopen;            // alleen als hij te voet is
 	int windkracht = 0;          // erbij of eraf, Bft
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
@@ -56,6 +59,7 @@ struct Meters {
 	int rif = 0;
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal; kan_vast: wat hier zou kunnen
+	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 };
 
@@ -102,7 +106,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin of stuurman.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, stuurman.bin, loopkaart.bin, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
@@ -121,6 +125,14 @@ public:
 	const Stuurman& stuurman() const;
 	bool stuurman_nieuw() const;
 	const Meters& meters() const;
+	// aan wal (vlet_wal.cpp): plek van de voeten, kant waar hij heen kijkt (0 = noord, met de klok mee), en hoe hij eruitziet
+	bool te_voet() const;
+	Punt loper() const;
+	double loper_koers() const;
+	double loper_vaart() const;
+	double loper_oog() const;                   // m boven zijn voeten waar de camera naar kijkt
+	const Lijf& lijf() const;
+	double grondhoogte(double x, double z) const;
 	/// Golven ten opzichte van dit punt op de kaart.
 	const Golfplaatjes& golven(double x, double z);
 	double waterhoogte(double x, double z) const;

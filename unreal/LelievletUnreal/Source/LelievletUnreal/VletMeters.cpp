@@ -29,6 +29,7 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 	Vraag.fps = FMath::RoundToInt32(Vlet->BeeldenPerSeconde());
 
 	Vraag.les = Vlet->LesOpen();
+	Laag = TekenLijst(Vlet->NamenBeeld(), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(vletspel::meterbeeld(*M, Vraag), Vlet, S, Vlak, Uit, Laag);
 	if (Vlet->LesOpen()) Laag = TekenLijst(Vlet->LesBeeld(), Vlet, S, Vlak, Uit, Laag);
 	return Laag;

@@ -11,6 +11,11 @@ int main(int argc, char** argv) {
 	MeterVraag v;
 	v.fps = 61;
 	m.vaart_kn = 4.2; m.windkracht = 4; m.wind_hoek = 70; m.giek = -0.45; m.fok_z = -0.7; m.grootschoot = 0.3; m.fokkenschoot = 0.4;
+	if (argc > 1 && std::atoi(argv[1]) == 2) {      // aan wal naast de boot
+		m.te_voet = m.kan_in = true;
+		v.uitleg = true;
+		v.bericht = "Je boot ligt nog los!";
+	}
 	if (argc > 1 && std::atoi(argv[1]) == 1) {      // van alles aan de hand, en de uitleg open
 		m.vaart_kn = 0.8; m.wind_hoek = -25; m.giek = 0.1; m.fok_z = -0.6; m.fok_bak = true; m.water_kg = 40; m.aan_de_grond = true;
 		v.uitleg = v.controller = true; m.kan_vast = 1; v.bericht = "Windkracht 5";

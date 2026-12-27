@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -17,7 +17,6 @@ class SVletMenu;
 class SVletMeters;
 class UStaticMesh;
 class UStaticMeshComponent;
-class UTextRenderComponent;
 class UTexture2D;
 
 /// Een regel in het startmenu.
@@ -36,7 +35,6 @@ struct FAndereVlet
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
-	UPROPERTY() TObjectPtr<UTextRenderComponent> Naam;
 };
 
 UCLASS()
@@ -73,6 +71,7 @@ public:
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
+	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
 
 private:
 	enum class ECamera : uint8 { Volgen, Vrij, AanBoord, Boven, Aantal };
@@ -88,6 +87,11 @@ private:
 	void TekenAnderen();
 	void MaakStuurman();
 	void TekenStuurman(bool bEersteKeer);
+	void MaakLoper();
+	void TekenLoper();
+	void LeesLopen(vletspel::Invoer& In) const;
+	void LeesKijken(float DeltaSeconds);
+	void WalFotos(float DeltaSeconds);
 	void MaakWater();
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -124,6 +128,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lijnen;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stuurman;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Schipper;           // de speler aan wal
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Water;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WaterMateriaal;
 	UPROPERTY() TObjectPtr<UTexture2D> GolfPlaatje;
@@ -155,6 +160,7 @@ private:
 	double KijkRichting = 0.0, KijkHoogte = 0.22, KijkAfstand = 12.0, KijkRust = 0.0;
 	vletspel::Punt KijkDoel;
 	bool bKijkKlaar = false;
+	bool bTeVoet = false;              // het vorige beeld
 
 	// startmenu
 	TSharedPtr<SVletMenu> Menu;
@@ -172,6 +178,9 @@ private:
 	bool bLesMuis = false;
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
+
+	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
+	vletspel::Invoer WalIn;
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
 	bool bProefvaart = false;

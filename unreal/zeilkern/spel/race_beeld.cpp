@@ -17,6 +17,13 @@ static uint32_t kleur_van(const std::string& naam, const Race& r) {
 	return WIT;
 }
 
+/// De naam van een computerboot op het scherm, midden boven (x, y). nr: de hoeveelste.
+std::vector<MeterDing> naambordje(const std::string& naam, int nr, double x, double y) {
+	Doek d;
+	d.pil(x, y - 52.0, naam, BOOT_KLEUR[nr % Race::MAX_BOTEN], 30);
+	return d.uit;
+}
+
 /// Onder de balk: voorrang als er een boot aankomt, en links wie er voor ligt.
 void BaanScherm::race_balk(double x, double y, double b) {
 	const RaceSpel& r = *spel.wedstrijd();

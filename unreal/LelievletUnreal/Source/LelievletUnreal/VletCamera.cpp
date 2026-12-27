@@ -8,17 +8,21 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 {
 	// zelfde standen als in scripts/main.gd; hoeken in de assen van het spel
 	const vletspel::Houding B = Spel->boot();
-	const double Koers = FMath::Atan2(-B.x.z, B.x.x);
+	const bool bLoopt = Spel->te_voet();
+	// te voet volgt de camera de schipper; zijn koers telt vanaf het noorden, hier vanaf het oosten
+	const double Koers = bLoopt ? UE_DOUBLE_HALF_PI - Spel->loper_koers() : FMath::Atan2(-B.x.z, B.x.x);
+	const Punt Wie = bLoopt ? Spel->loper() : B.plek;
+	const double Oogpunt = bLoopt ? Spel->loper_oog() : 1.3;
 	Punt Oog, Doel;
 	FVector Boven = FVector::UpVector;
 	KijkRust += DeltaSeconds;
 	// de boot ligt ineens ergens anders (een les begint): meteen erachter gaan kijken
-	if (Stand != ECamera::AanBoord && bKijkKlaar && FMath::Square(KijkDoel.x - B.plek.x) + FMath::Square(KijkDoel.z - B.plek.z) > 25.0) bKijkKlaar = bMenu;
+	if (Stand != ECamera::AanBoord && bKijkKlaar && FMath::Square(KijkDoel.x - Wie.x) + FMath::Square(KijkDoel.z - Wie.z) > 25.0) bKijkKlaar = bMenu;
 	if (!bKijkKlaar)
 	{
 		KijkRichting = Stand == ECamera::AanBoord ? 0.0 : Koers + UE_DOUBLE_PI;
 		KijkHoogte = Stand == ECamera::AanBoord ? 0.05 : 0.22;
-		KijkDoel = { B.plek.x, B.plek.y + 1.3, B.plek.z };
+		KijkDoel = { Wie.x, Wie.y + Oogpunt, Wie.z };
 	}
 	if (Stand == ECamera::AanBoord)
 	{
@@ -30,24 +34,26 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	}
 	else if (Stand == ECamera::Boven)
 	{
-		Doel = B.plek;
+		Doel = Wie;
 		Oog = { Doel.x, Doel.y + KijkAfstand * 3.0, Doel.z };
 		Boven = Richting({ 0.0, 0.0, -1.0 });
 	}
 	else
 	{
-		if (Stand == ECamera::Volgen && KijkRust > 2.5)
+		if (Stand == ECamera::Volgen && KijkRust > (bLoopt ? 1.2 : 2.5) && (!bLoopt || Spel->loper_vaart() > 0.6))
 		{
-			KijkRichting += FMath::UnwindRadians(Koers + UE_DOUBLE_PI - KijkRichting) * FMath::Min(1.0, DeltaSeconds * 0.8);
+			double Bij = FMath::UnwindRadians(Koers + UE_DOUBLE_PI - KijkRichting);
+			if (bLoopt) Bij *= FMath::SmoothStep(0.75, 0.95, FMath::Cos(Bij));      // opzij lopen gaat ten opzichte van de camera: draait die mee, dan blijf je tollen
+			KijkRichting += Bij * FMath::Min(1.0, DeltaSeconds * 0.8);
 		}
 		// de boot blijft vast in beeld, alleen het deinen wordt gedempt
-		KijkDoel.x = B.plek.x;
-		KijkDoel.z = B.plek.z;
-		KijkDoel.y = FMath::Lerp(KijkDoel.y, B.plek.y + 1.3, FMath::Min(1.0, DeltaSeconds * 6.0));
+		KijkDoel.x = Wie.x;
+		KijkDoel.z = Wie.z;
+		KijkDoel.y = FMath::Lerp(KijkDoel.y, Wie.y + Oogpunt, FMath::Min(1.0, DeltaSeconds * 6.0));
 		Doel = KijkDoel;
 		const double C = FMath::Cos(KijkHoogte);
 		Oog = { Doel.x + FMath::Cos(KijkRichting) * C * KijkAfstand, Doel.y + FMath::Sin(KijkHoogte) * KijkAfstand, Doel.z - FMath::Sin(KijkRichting) * C * KijkAfstand };
-		Oog.y = FMath::Max(Oog.y, Spel->waterhoogte(Oog.x, Oog.z) + 0.5);
+		Oog.y = FMath::Max(Oog.y, FMath::Max(Spel->waterhoogte(Oog.x, Oog.z), bLoopt ? Spel->grondhoogte(Oog.x, Oog.z) : -9.0) + 0.5);
 	}
 	bKijkKlaar = true;
 	const FVector Van = Plek(Oog);

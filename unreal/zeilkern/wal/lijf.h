@@ -1,0 +1,57 @@
+// Het lijf van de schipper als hij loopt, rent, springt, bukt of zwemt. Bron/te_voet.json en te_voet.bin komen uit gereedschap/export/te_voet.gd.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace vletspel {
+
+struct LijfStand {
+	enum Soort { GANG, SPRONG, LANDEN, ZWEM } soort = GANG;      // GANG: stilstaan, lopen en rennen, dat hangt van de vaart af
+	double vaart = 0.0, buk = 0.0;
+};
+
+class Lijf {
+public:
+	struct Deel {
+		std::string materiaal;
+		int punten = 0, hoeken = 0;
+	};
+	std::vector<Deel> delen;
+
+	/// Leeg als het lukte, anders welk bestand niet klopt.
+	std::string lees(const std::string& json, const std::string& bin);
+	/// Een beeld verder. Van de ene naar de andere soort beweging vloeit hij in 0,22 s over.
+	void volg(double dt, const LijfStand& wil);
+
+	/// In zijn eigen assen: x = waar hij heen kijkt, y omhoog, voeten op 0. x, y, z per punt.
+	const std::vector<float>& punten() const { return plek; }
+	const std::vector<float>& normalen() const { return normaal; }
+	const std::vector<float>& uv() const { return plaatje; }
+	const std::vector<int32_t>& driehoeken() const { return hoeken; }      // per deel geteld vanaf 0, volgorde zoals Godot
+
+private:
+	enum Naam { STAAN, WANDEL, STAP, JOG, REN, CRAWL, TRAPPEL, IN_LUCHT, NEER, BUK, SLUIP, KLEMMEN };
+	struct Klem {
+		int eerste = 0, beelden = 0;
+		double duur = 1.0, meter = 0.0;      // s en m per rondje
+	};
+	using Botten = std::vector<float>;      // per bot twaalf getallen: drie assen en het nulpunt
+	Klem klem[KLEMMEN];
+	int botten = 0;
+	std::vector<float> rust, rust_n, plek, normaal, plaatje;
+	std::vector<uint8_t> bot, gewicht;      // vier per punt
+	std::vector<int32_t> hoeken;
+	std::vector<float> standen;             // alle beeldjes achter elkaar
+	Botten nu, van;
+	double tijd = 0.0, fase = 0.0, over = 1.0;
+	int soort = -1;
+
+	void pak(Botten& uit, Naam k, double f) const;
+	double gang(Botten& uit, double v) const;      // geeft hoeveel rondjes per meter
+	static void meng(Botten& a, const Botten& b, double w);
+	void vorm();
+};
+
+}  // namespace vletspel

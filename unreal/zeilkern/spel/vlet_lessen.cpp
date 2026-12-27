@@ -39,8 +39,16 @@ void VletSpel::open_parkoersen() { b->baan_scherm.open_lijst(); }
 bool VletSpel::lessen_open() const { return b->bezig() || scherm_open(); }
 bool VletSpel::scherm_open() const { return b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
 bool VletSpel::in_les() const { return b->bezig(); }
-bool VletSpel::begin_les(const std::string& id, bool voordoen) { return b->scherm.begin(id, voordoen); }
-bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) { return b->baan_scherm.begin(id, voordoen); }
+bool VletSpel::begin_les(const std::string& id, bool voordoen) {
+	if (b->baan.bezig()) b->baan.stop();      // er kan er maar een tegelijk open zijn
+	b->baan_scherm.wat = BaanScherm::VAART;
+	return b->scherm.begin(id, voordoen);
+}
+bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) {
+	if (b->les.bezig()) b->les.stop();
+	b->scherm.wat = LesScherm::VAART;
+	return b->baan_scherm.begin(id, voordoen);
+}
 void VletSpel::pauzeer_les() {
 	if (scherm_open()) return;
 	if (b->les.bezig()) b->scherm.pauze();

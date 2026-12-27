@@ -93,12 +93,16 @@ struct VletSpel::Binnen {
 	bool heeft_hand[2][2] = {};
 	double gaffel_y = 0.0, gaffel_hoek = 0.0, rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
 	int nu = 14, nv = 12, stappen = 0, vlaag_rij = 0;
-	struct Vorm { Vector2 a, b; double r; };
+	struct Vorm { Vector2 a, b; double r; bool boot; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
 	std::vector<Landvast> landvasten;
 	int vast = 0;      // 0 los, 1 aan een steiger, 2 met de neus aan een paal
 	Beeld vorig, nieuw, beeld;
+	Loopkaart kaart;
+	Loper loper;
+	Lijf lijf;
+	bool te_voet = false;
 	std::vector<AndereBoot> anderen;
 	Vector3 fok_hals, fok_top;     // maten van de fok, voor de andere boten
 	double fok_voet = 0.0, fok_op = 0.0;
@@ -120,6 +124,11 @@ struct VletSpel::Binnen {
 	int kan_vast();
 	void wissel_vast();
 	void trek_lijnen();
+	double tot_boot();
+	bool uitstap(double& x, double& z) const;
+	bool kan_in();
+	void in_uit();
+	void loop(double dt, const Invoer& in);
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);

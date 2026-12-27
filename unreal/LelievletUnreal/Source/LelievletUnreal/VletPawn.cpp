@@ -63,6 +63,7 @@ void AVletPawn::BeginPlay()
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
 	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
+	bWalFoto = FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	bHulp = !bProefvaart;
 	LeesKeuzes();
 	BeginDag();
@@ -83,6 +84,7 @@ void AVletPawn::BeginPlay()
 
 	MaakZeilen();
 	MaakStuurman();
+	MaakLoper();
 	MaakWater();
 	MaakGeluid();
 	MaakSpullen();
@@ -92,7 +94,7 @@ void AVletPawn::BeginPlay()
 	Teken();
 	ZetCamera(0.0f);
 	MaakMeters();
-	if (!bProefvaart) OpenMenu();
+	if (!bProefvaart && !bWalFoto) OpenMenu();
 }
 
 void AVletPawn::Tick(float DeltaSeconds)
@@ -109,6 +111,11 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (bMenu || (LesSchermOpen() && !Spel->in_les())) In = MenuVaart(DeltaSeconds);
 	else if (!bKnoppen && !LesSchermOpen()) In = LeesInvoer(DeltaSeconds);
 	if (bProefvaart) Proefvaart(DeltaSeconds, In);
+	if (bWalFoto)
+	{
+		WalFotos(DeltaSeconds);
+		In = WalIn;
+	}
 	Spel->verder(bMenu && bOnderweg ? 0.0 : DeltaSeconds, In);
 	if (!Spel->meters().bericht.empty())
 	{
@@ -118,6 +125,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	BerichtTijd -= DeltaSeconds;
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
+	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
 	ZetCamera(DeltaSeconds);

@@ -1,18 +1,17 @@
 // De computerboten van een wedstrijd: dezelfde modellen als de eigen vlet, met een naam erboven.
 #include "VletPawn.h"
 
-#include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/TextRenderComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
+#include "meterbeeld.h"
 
 namespace
 {
 	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Aantal };
 	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb") };
-	const FColor KLEUR[] = { FColor(216, 73, 58), FColor(61, 127, 214), FColor(240, 138, 44), FColor(237, 226, 204) };      // als BOOT_KLEUR in race_beeld.cpp
-	constexpr double NAAM_HOOG = 7.4;      // m boven het water
+	constexpr double NAAM_HOOG = 6.3;      // m boven het water, net boven de mast
 }
 
 void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
@@ -35,16 +34,6 @@ void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
 		Nieuw.Zeilen.Add(MaakDoek(I / 2, I % 2, Nieuw.Wortel));
 		VulDoek(Nieuw.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, true);
 	}
-	Nieuw.Naam = NewObject<UTextRenderComponent>(this);
-	Nieuw.Naam->SetMobility(EComponentMobility::Movable);
-	Nieuw.Naam->SetupAttachment(Nieuw.Wortel);
-	Nieuw.Naam->SetUsingAbsoluteRotation(true);
-	Nieuw.Naam->SetUsingAbsoluteLocation(true);
-	Nieuw.Naam->SetHorizontalAlignment(EHTA_Center);
-	Nieuw.Naam->SetCastShadow(false);
-	Nieuw.Naam->SetText(FText::FromString(UTF8_TO_TCHAR(Boot.naam.c_str())));
-	Nieuw.Naam->SetTextRenderColor(KLEUR[Anderen.Num() % 4]);
-	Nieuw.Naam->RegisterComponent();
 	Anderen.Add(Nieuw);
 }
 
@@ -67,9 +56,25 @@ void AVletPawn::TekenAnderen()
 		A.Delen[Bakboord]->SetVisibility(!B.aan_stuurboord);
 		A.Delen[Stuurboord]->SetVisibility(B.aan_stuurboord);
 		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, false);
-		// de naam kijkt naar de camera en blijft van ver leesbaar
-		const FVector Boven = Plek(B.boot.plek) + FVector(0.0, 0.0, NAAM_HOOG * 100.0), Kijk = Camera->GetComponentLocation() - Boven;
-		A.Naam->SetWorldLocationAndRotation(Boven, FRotator(0.0, Kijk.Rotation().Yaw, 0.0));
-		A.Naam->SetWorldSize(FMath::Clamp(Kijk.Size() * 0.028, 60.0, 500.0));
 	}
+}
+
+/// De namen boven de computerboten, op een scherm van 1080 hoog.
+std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
+{
+	std::vector<vletspel::MeterDing> Lijst;
+	const APlayerController* Speler = Cast<APlayerController>(GetController());
+	int32 Breed = 0, Hoog = 0;
+	if (!Speler || !bGeladen) return Lijst;
+	Speler->GetViewportSize(Breed, Hoog);
+	if (Hoog < 1) return Lijst;
+	const std::vector<vletspel::AndereBoot>& Boten = Spel->anderen();
+	for (int32 I = 0; I < static_cast<int32>(Boten.size()); I++)
+	{
+		FVector2D Op;
+		if (!Speler->ProjectWorldLocationToScreen(Plek(Boten[I].boot.plek) + FVector(0.0, 0.0, NAAM_HOOG * 100.0), Op, true)) continue;      // achter de camera
+		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Boten[I].naam, I, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
+		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
+	}
+	return Lijst;
 }

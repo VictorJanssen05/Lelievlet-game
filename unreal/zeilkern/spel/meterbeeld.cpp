@@ -1,6 +1,7 @@
 // De meters: snelheid, windroos met de boot van boven, schoten, waarschuwingen en de uitleg van de toetsen.
 #include "meterbeeld.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 
@@ -85,23 +86,44 @@ void schoot(Doek& d, const char* naam, double los, bool op, double x, double ond
 }
 
 /// Toetsenbord en controller naast elkaar; waar je nu mee stuurt, is geel.
-void uitleg(Doek& d, bool controller) {
-	const char* const regels[][3] = {{"A  D", "stick", "sturen"}, {"W  S", "RT  RB", "grootschoot strak, los"}, {"Q  E", "LT  LB", "fokkenschoot strak, los"}, {"F", "A", "fok over"},
-			{"Z", "B", "zwaard"}, {"C", "Y", "camera"}, {"9", "X", "vastmaken, los"}, {"R", "View", "opnieuw"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
-	const int n = static_cast<int>(sizeof regels / sizeof regels[0]);
+using Regel = std::array<const char*, 3>;      // toets, controller, wat het doet
+const std::vector<Regel> VAREN = {{"A  D", "stick", "sturen"}, {"W  S", "RT  RB", "grootschoot strak, los"}, {"Q  E", "LT  LB", "fokkenschoot strak, los"}, {"F", "A", "fok over"},
+			{"Z", "B", "zwaard"}, {"C", "Y", "camera"}, {"9", "X", "vastmaken, los"}, {"Enter", "A", "uitstappen als je vastligt"}, {"R", "View", "opnieuw"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
+const std::vector<Regel> LOPEN = {{"WASD", "stick", "lopen"}, {"Shift", "B", "rennen"}, {"Spatie", "A", "springen"}, {"Ctrl", "LT", "bukken"}, {"Enter", "X", "instappen bij je boot"},
+		{"Muis", "R stick", "rondkijken"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
+
+void uitleg(Doek& d, bool controller, const std::vector<Regel>& regels) {
+	const int n = static_cast<int>(regels.size());
 	const double boven = 1052.0 - n * 36.0 - 28.0;
 	d.vak(28, boven, 530, n * 36.0 + 28.0, ACHTER);
-	for (int i = 0; i < n; i++) {
-		const double y = boven + 14.0 + i * 36.0;
+	for (size_t i = 0; i < regels.size(); i++) {
+		const double y = boven + 14.0 + static_cast<double>(i) * 36.0;
 		d.tekst(52, y, regels[i][0], controller ? DIM : GEEL, 25);
 		d.tekst(136, y, regels[i][1], controller ? GEEL : DIM, 25);
 		d.tekst(240, y, regels[i][2], WIT, 25);
 	}
 }
 
+/// Aan wal: geen meters, wel wat je hier kunt doen.
+std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
+	Doek d;
+	const double mx = v.breed * 0.5;
+	double y = 36.0;
+	if (m.kan_in) {
+		d.pil(mx, y, std::string("Instappen: druk op ") + (v.controller ? "X" : "Enter"), GROEN, 32);
+		y += 72.0;
+		if (m.vast == 0 && !v.controller) d.pil(mx, y, "Je boot ligt los. Vastmaken: druk op 9", GEEL, 32);
+	} else if (m.zwemt) d.pil(mx, y, "Zwem naar de kant of naar je boot", BLAUW, 32);
+	if (!v.bericht.empty()) d.pil(mx, 250.0, v.bericht, WIT, 44);
+	if (v.uitleg) uitleg(d, v.controller, LOPEN);
+	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
+	return d.uit;
+}
+
 }  // namespace
 
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
+	if (m.te_voet) return aan_wal(m, v);
 	Doek d;
 	snelheid(d, m);
 	const double mx = v.breed - 176.0, onder = 1006.0;
@@ -122,8 +144,9 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + (v.controller ? "A" : "F"), GEEL);
 	if (m.vast != 0) let_op(std::string(m.vast == 2 ? "Vast aan de paal" : "Je ligt vast") + ". Los: druk op " + negen, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
+	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + (v.controller ? "A" : "Enter"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	if (v.uitleg && !v.les) uitleg(d, v.controller);
+	if (v.uitleg && !v.les) uitleg(d, v.controller, VAREN);
 	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
 	return d.uit;
 }

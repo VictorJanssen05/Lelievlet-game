@@ -93,7 +93,7 @@ void AVletPawn::ZetBeeld(int32 Nr)
 void AVletPawn::LeesKeuzes()
 {
 	// een proefvaart is altijd hetzelfde, wat er in het menu ook gekozen was
-	const bool bOnthouden = !bProefvaart && !bMenuFoto && !bLesFoto;
+	const bool bOnthouden = !bProefvaart && !bMenuFoto && !bLesFoto && !bWalFoto;
 	const auto Lees = [&](int32 Nr, int32& Waarde)
 	{
 		if (bOnthouden) GConfig->GetInt(VAK, Keuzes()[Nr].Naam, Waarde, GGameUserSettingsIni);
@@ -106,7 +106,7 @@ void AVletPawn::LeesKeuzes()
 	Lees(BEELD, BeeldNr);
 	Lees(GELUID, Klank);
 	bGeluid = Klank == 0;
-	if (FParse::Param(FCommandLine::Get(), TEXT("haven"))) PlekNr = 1;
+	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || bWalFoto) PlekNr = 1;
 	bHaven = PlekNr == 1;
 	// -kwaliteit=laag, midden of hoog
 	if (FParse::Value(FCommandLine::Get(), TEXT("-kwaliteit="), Kwaliteit))
@@ -119,7 +119,7 @@ void AVletPawn::LeesKeuzes()
 
 void AVletPawn::BewaarKeuzes() const
 {
-	if (bProefvaart || bMenuFoto || bLesFoto) return;
+	if (bProefvaart || bMenuFoto || bLesFoto || bWalFoto) return;
 	for (int32 Nr = 0; Nr < Keuzes().Num(); Nr++) GConfig->SetInt(VAK, Keuzes()[Nr].Naam, KeuzeStand(Nr), GGameUserSettingsIni);
 	GConfig->Flush(false, GGameUserSettingsIni);
 }
