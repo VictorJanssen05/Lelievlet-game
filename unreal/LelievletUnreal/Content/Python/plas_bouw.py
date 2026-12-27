@@ -84,7 +84,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
 def achterhuizen():

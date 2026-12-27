@@ -108,7 +108,7 @@ float2 c = floor(frac(U) * 64.0); float nr = c.x + c.y * 64.0;
 float3 verf = pow(float3(fmod(nr, 16.0), fmod(floor(nr / 16.0), 16.0), floor(nr / 256.0)) / 15.0, float3(2.2, 2.2, 2.2));
 float3 vakje = float3(fmod(nr, 16.0), fmod(floor(nr / 16.0), 16.0), floor(nr / 256.0));
 float nat = P.y - (P.x > -850.0 ? 0.0 : P.x < -3440.0 ? 1.95 : 1.35);      // m boven het water: plas, Boezem, Schie
-bool warm = verf.x > verf.z * 1.25;
+bool warm = verf.x > verf.z * 1.25 && vakje.x > vakje.y + 0.5 && vakje.x > vakje.z + 1.5;      // baksteen; beton is lichtgeel
 // beschoeiing, steigers en leuningen (tools/route/maak_vakken.py en tools/omgeving/maak_bouwwerken.py), en de klinkers achter de kade
 bool hout = nat < 3.6 && vakje.x > vakje.z && (vakje.x < 5.5 ? vakje.y > vakje.x - 1.5 : vakje.x < 7.5 && vakje.y > 4.5 && vakje.x - vakje.z > 2.5);
 bool straat = N.y >= 0.96 && nat < 3.6 && abs(vakje.x - 7.0) + abs(vakje.y - 6.0) + abs(vakje.z - 6.0) < 0.5;
