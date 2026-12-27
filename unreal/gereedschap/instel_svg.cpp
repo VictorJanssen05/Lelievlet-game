@@ -31,8 +31,9 @@ int main(int argc, char** argv) {
 	teken("instel_toetsen");
 	klik("Altijd");
 	teken("instel_altijd");
-	for (const auto& [blad, naam] : {std::pair{InstelScherm::KIJKEN, "instel_kijken"}, {InstelScherm::GELUID, "instel_geluid"}, {InstelScherm::BEELD, "instel_beeld"}}) {
+	for (const auto& [blad, naam] : {std::pair{InstelScherm::KIJKEN, "instel_kijken"}, {InstelScherm::GELUID, "instel_geluid"}, {InstelScherm::BEELD, "instel_beeld"}, {InstelScherm::BEGELEIDER, "instel_begeleider"}}) {
 		s.open(blad);
+		if (blad == InstelScherm::BEGELEIDER) zet_voorkeur(ONTWIKKEL, 1.0);      // dan staat de turbo er ook bij
 		teken(naam);
 	}
 	return 0;

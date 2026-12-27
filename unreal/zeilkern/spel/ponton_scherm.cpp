@@ -66,7 +66,9 @@ void PontonScherm::teken() {
 		const bool nu = spel.bezig() && tekst(o["id"]) == tekst(spel.oefening()["id"]);
 		knoppen.vlak(doek, OEFENING + i++, x, y, b, h);
 		doek.plaatje(x + 16, y + h * 0.16, h * 0.68, tekst(o["icoon"]));
-		doek.tekst(x + h + 16, y + h * 0.5 - 17, tekst(o["naam"]), nu ? GEEL : WIT, 27);
+		const std::string wie = spel.wie ? spel.wie(nr, i - 1) : "";      // wie er bij samen zeilen al mee bezig is
+		doek.tekst(x + h + 16, y + h * 0.5 - (wie.empty() ? 17 : 29), tekst(o["naam"]), nu ? GEEL : WIT, 27);
+		if (!wie.empty()) doek.tekst(x + h + 16, y + h * 0.5 + 5, wie, BLAUW, 19);
 		const int ster = spel.sterren(tekst(o["id"]));
 		if (ster > 0) sterren_rij(doek, x + b - 84, y + h * 0.5, 13, ster);
 		else doek.tekst(x + b - 20, y + h * 0.5 - 14, "WSA " + std::to_string(geheel(o["wsa"])), DIM, 21, 1);

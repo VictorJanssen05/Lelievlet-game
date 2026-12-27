@@ -16,11 +16,11 @@ STOFFEN = {
     "sluis_muur": ("sluismuur", 2.0, (0.95, 0.93, 0.90), 1.0, 0.0, 1.0),
     "sluis_deksteen": ("beton", 1.7, (1.15, 1.12, 1.05), 0.7, 0.25, 0.6),
     "sluis_tegel": ("stoep", 1.8, (0.92, 0.88, 0.80), 1.0, 0.0, 0.0),
-    "sluis_baksteen": ("baksteen", 2.0, (0.80, 0.78, 0.76), 1.0, 0.0, 0.8),
+    "sluis_baksteen": ("sluissteen", 2.0, (0.80, 0.78, 0.76), 1.0, 0.0, 0.8),
     "sluis_deurhout": ("steigerhout", 0.85, (0.40, 0.34, 0.28), 1.0, 0.45, 1.0),
     "sluis_paalhout": ("steigerhout", 0.85, (0.52, 0.47, 0.41), 1.0, 0.45, 1.0),
     "sluis_steigerhout": ("steigerhout", 0.85, (0.95, 0.93, 0.90), 1.0, 0.45, 0.0),
-    "sluis_gevel": ("beton", 2.6, (1.35, 1.42, 1.55), 0.25, 0.0, 0.0),
+    "sluis_gevel": ("pleister", 2.0, (0.60, 0.64, 0.71), 1.0, 0.0, 0.0),
     "sluis_dakpannen": ("dakpannen", 1.5, (1.0, 1.0, 1.0), 1.0, 0.0, 0.0),
 }
 WEG = ("stoep", "asfalt", "fietspad")

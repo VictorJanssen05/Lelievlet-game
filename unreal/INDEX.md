@@ -61,6 +61,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Riet, gras, bloemen en varens: wat waar groeit | `wal/groei.cpp`, `wal/groei.h` | `vak`, `volgende` |
 | Planten in beeld zetten rond de camera, hoe ver je ze ziet | `Source/VletGroei.cpp` | `Volg`, `Hang`, `VER` |
 | Hoe hoog het gras waar is, en hoe een pol eruitziet | `gereedschap/grond/gras.py` (`Bron/graskaart.bin`) | `kaart`, `pol` |
+| Grond langs het Schiekanaal en in Harderhaven: welk stuk gras, klinkers, tegels of asfalt is | `gereedschap/grond/kaartgrond.py` (`Bron/kaartgrond/`), materiaal in `Python/plas/kaartgrond.py` | `lagen`, `tint`; `kaartgrond`, `verf_grond` |
+| Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
+| Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
+| Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
+| Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |
 | Kleur van gras, gelijk aan de grond eronder | `Python/plas/groei.py` | `GRAS_CODE`, `gras_kleur` |
 | Bos verder dan 90 m van het water (tegen een lege horizon) | `gereedschap/grond/bos.py` (`Bron/bos.json`) | `te_zien`, `onderhout`, `SOORTEN` |
 | Hoe planten eruitzien en buigen in de wind | `Python/plas/groei.py`, modellen uit `gereedschap/export/groei.gd` | `buig_code`, `KLEUR_CODE`, `_planten` |
@@ -87,7 +92,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zelf een parkoers maken: de kaart, schuiven en zoomen | `spel/bouw_kaart.cpp` | `teken_kaart`, `teken_punt`, `zoom` |
 | Zelf een parkoers maken: hoe de knoppen links eruitzien | `spel/bouw_paneel.cpp` | `teken_tekenen`, `teken_gegevens`, `teken_stand` |
 | Punten van een eigen parkoers: volgorde, draaien, sterrentijden, als bestand | `wedstrijd/ontwerp.cpp` | `zet`, `draai`, `tijden`, `json`, `neem` |
-| Eigen parkoersen in de lijst, namen van de bestanden | `spel/eigen_banen.cpp` | `zet_in_lijst`, `bewaar`, `vrije_id` |
+| Eigen parkoersen in de lijst, namen van de bestanden | `spel/eigen_banen.cpp` | `zet_in_lijst`, `bewaar`, `gooi_weg`, `vrije_id` |
 | Zelf een parkoers maken in Unreal: bestanden, muis en controller, foto's (`-bouwfoto`) | `Source/VletBouw.cpp` | `Lees`, `Bewaar`, `Invoer`, `Foto` |
 | De kaart van de plas onder het parkoers | `gereedschap/plaskaart.py` | `vloeiend`, `main` |
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
@@ -140,6 +145,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
+| Bij een sluis: hooguit twee meldingen, links | `spel/meterbeeld.cpp` | `bij_sluis` |
 | Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |
 | Sluis: hoe snel het water loopt, de schuiven, de stroming op een boot | `route/sluizen.cpp` | `kolk_peil`, `straal`, `stroom`, `schuif_open` |
 | Sluis: vast aan de kade, lijnen vieren en inhalen | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `trek_lijnen`, `steiger_v` |
@@ -159,7 +165,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Oefenpontons: een oefening varen, ronde na ronde, boeien, uitslag | `spel/ponton_spel.cpp` | `ronde`, `stap`, `klaar`, `leg_spullen` |
 | Oefenpontons: het scherm waar je een oefening kiest (spatie) | `spel/ponton_scherm.cpp` | `doe_open` |
 | Oefenpontons in het spel: wanneer je kunt kiezen, dek en botsing bijwerken | `spel/vlet_ponton.cpp` | `kan_oefenen`, `draai_pontons`, `begin_oefening` |
-| Oefenpontons: tekenen en foto's (`-pontonfoto`) | `Source/VletPonton.cpp`, modellen uit `gereedschap/export/haven.gd` | `TekenPontons`, `PontonFotos`, `_pontons` |
+| Oefenpontons: om de beurt bij samen zeilen | `spel/samen_ponton.cpp`, in beeld `spel/ponton_spel.cpp`, op de server `net/server.cpp` | `oefen_rij`, `meld_oefening`, `beurt`, `verzoek` |
+| Oefenpontons: tekenen, toplicht en foto's (`-pontonfoto`) | `Source/VletPonton.cpp`, modellen uit `gereedschap/export/haven.gd` | `TekenPontons`, `TekenToplichten`, `PontonFotos`, `_pontons` |
 | Laadscherm: foto of video, balk en tekst zolang een level laadt | `Laadscherm/VletLaadscherm.cpp`, titel en foto per kaart in `spel/gebied.h` | `ZetKlaar`, `MaakScherm`, `HoeVer` |
 | Laadscherm laten staan tot het water en de modellen te zien zijn | `Laadscherm/VletLaadwacht.cpp` | `WachtOpBeeld`, `Kijk`, `Bezig` |
 | Waar de gegevens van het spel op de schijf staan | `Laadscherm/VletGegevens.cpp` | `VletGegevensPad` |
@@ -181,6 +188,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |
+| Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |
+| Grotere tekst en meters tijdens het varen | `spel/hud_maat.cpp` | `hud_maat`, `hud_groot` |
+| Turbo voor de RIB | `spel/vlet_motorboot.cpp`, natuurkunde in `zeilkern/bron/rib_physics.cpp` | `vaar_motorboot` |
 | Het scherm Instellingen | `spel/instel_scherm.cpp`, in Unreal `Source/VletInstellen.cpp` | `teken_toetsen`, `neem_toets`, `OpenInstellingen`, `BewaarInstellingen` |
 | Is een toets van een actie ingedrukt | `Source/VletInstellen.cpp` | `Houdt`, `Drukt` |
 | Lijst met toetsen links onder in beeld | `spel/toets_hulp.cpp`, wanneer hij er staat `spel/voorkeuren.cpp` | `varen`, `lopen`, `motor`, `volg` |
@@ -238,7 +248,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen | `helling/hulp.cpp` | `roep`, `naar_huis`, `verder` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
-| Loods: de reservevlet met oude schrammen, en de klussende scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `zet_vlet`, `zet_scouts`, `TekenLoods` |
+| Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
+| Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |
 | Helling en loods: om muren en boten heen lopen | `helling/weg.cpp` | `rooster`, `pad` |
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |
 | Helling en loods in het spel: boot op de kar, droog, RIB opzij | `spel/vlet_helling.cpp` | `stap`, `probeer_vast`, `zet_boot`, `kleed`, `ruim_rib` |

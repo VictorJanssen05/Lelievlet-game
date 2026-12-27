@@ -115,6 +115,8 @@ void AVletPawn::UitlegFotos(float DeltaSeconds)
 		{ 76.0, vletspel::TOON_DRUK | vletspel::TOON_PIJLEN, 215.0, 0.18, 12.0, TEXT("uitleg_8_voor_de_wind") },
 		{ 79.0, 0, 205.0, 0.55, 5.5, TEXT("uitleg_9_met_zijn_vieren") },
 		{ 82.0, 0, 205.0, 0.55, 5.5, TEXT("uitleg_10_met_zijn_tweeen") },
+		{ 85.0, 0, 215.0, 0.18, 12.0, TEXT("uitleg_11_sturen_met_de_muis") },
+		{ 88.0, 0, 215.0, 0.18, 12.0, TEXT("uitleg_12_ontwikkelmodus_grote_tekst") },
 	};
 	if (Nu(25.0)) BeginPlek();
 	double Vorige = 26.0;
@@ -133,5 +135,7 @@ void AVletPawn::UitlegFotos(float DeltaSeconds)
 		Vorige = M.Tijd + 0.5;
 	}
 	WalIn.scouts = Nu(77.0) || Nu(80.0);      // van drie naar vier, en naar twee
-	if (Nu(84.0)) Stoppen();
+	if (Nu(83.0)) vletspel::zet_voorkeur(vletspel::MUIS_STUREN, 1.0);
+	if (Nu(86.0)) { vletspel::zet_voorkeur(vletspel::ONTWIKKEL, 1.0); vletspel::zet_voorkeur(vletspel::TEKST_MAAT, 2.0); }
+	if (Nu(90.0)) Stoppen();
 }

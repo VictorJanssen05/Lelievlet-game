@@ -31,6 +31,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.rif = static_cast<int>(std::llround(vlet.rif));
 	meters.rif_max = static_cast<int>(vlet.rif_max);
 	meters.heeft_stormfok = vlet.heeft_stormfok();
+	meters.roer = vlet.rudder;
 	meters.piekeval = invoer["piekeval"];
 	meters.onderlijk = invoer["outhaul"];
 	meters.leioog = invoer["jib_lead"];
@@ -60,6 +61,10 @@ void VletSpel::Binnen::lees_meters() {
 	meters.kan_in = kan_in();
 	meters.kan_uit = !te_voet && !bezig() && uitstap(x, z);
 	meters_motorboot();
+	if (loods->bij_boot()) {
+		meters.kan_motorboot = loods->naam(loods->tweede.nr);
+		meters.kan_in = false;
+	}
 }
 
 VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), loods(new Loods(*this)) {}
@@ -124,7 +129,8 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
 	if (!b->groei.lees(lees("groeikaart.bin"), b->kaart)) return "groeikaart.bin";
-	if (!b->groei.lees_gras(lees("graskaart.bin"))) return "graskaart.bin";      // Harderhaven heeft er nog geen
+	if (!b->groei.lees_gras(lees("graskaart.bin"))) return "graskaart.bin";
+	if (gebied == 0 && !b->groei.lees_strook(lees("grasstrook.bin"))) return "grasstrook.bin";
 	if (hier.pontons && !b->laad_pontons(lees("ponton.json"))) return "ponton.json";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;
@@ -137,6 +143,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->klus->begin(lees("vlet_huid.json"));
 	b->loods->begin();
 	b->begin();
+	b->loods->zet_boot();
 	b->meng_beeld(1.0, 0.0);
 	b->meng_motorboten(1.0);
 	b->lees_meters();
@@ -190,7 +197,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (in.opnieuw && baan) samen.aan() ? samen.race_opnieuw() : b->baan.opnieuw();
 		if (les) b->les.voor();
 		if (dt > 0.0) b->bestuur(dt, mee);
-		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
+		if (les) b->les.na(b->helmstok(in), dt);
 	} else if (dt > 0.0) {
 		if (in.opnieuw && oefent) {
 			b->ponton.opnieuw();
@@ -202,7 +209,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
-		if (oefent && b->ponton.bezig()) b->ponton.na(clampf(in.roer + in.stick, -1.0, 1.0), dt, b->vast != 0);
+		if (oefent && b->ponton.bezig()) b->ponton.na(b->helmstok(in), dt, b->vast != 0);
 		b->gids(dt, in.sluis);
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();

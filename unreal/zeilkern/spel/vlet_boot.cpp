@@ -1,5 +1,6 @@
 // In welke zeilboot je vaart: een vlet of een schouw. Inlezen wat er per soort anders is, wisselen, en de zwaarden
 // (scripts/gameplay/boot_wissel.gd en scripts/render/schouw_builder.gd). De berekening is voor allebei dezelfde.
+#include "loods.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -46,15 +47,22 @@ void Tuig::lees(const Variant& d) {
 	leg_driehoeken();
 }
 
-/// Stapt over in een andere boot van de club. Een andere soort begint weer op de startplek.
-void VletSpel::Binnen::neem_boot(int nr) {
-	if (nr == boot_nr) return;
+bool VletSpel::Binnen::neem_tuig(int nr) {
 	boot_nr = baan.mijn_boot = nr;
-	if ((*vloot)[nr].schouw == schouw) return;
+	if ((*vloot)[nr].schouw == schouw) return false;
 	schouw = !schouw;
 	static_cast<Tuig&>(*this) = tuigen[schouw ? 1 : 0];
 	vlet.load_config(maten);
 	vlet.init_geometry(model);
+	vlet.crew_count = scouts;
+	return true;
+}
+
+/// Kiest een andere boot van de club. Een andere soort begint weer op de startplek.
+void VletSpel::Binnen::neem_boot(int nr) {
+	if (nr == boot_nr) return;
+	if (loods->tweede.nr != boten::RESERVE) loods->herstel();      // je voer in de reservevlet
+	if (!neem_tuig(nr)) return;
 	begin();
 	meng_beeld(1.0, 0.0);
 	lees_meters();

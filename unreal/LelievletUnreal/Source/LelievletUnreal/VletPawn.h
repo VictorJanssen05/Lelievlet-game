@@ -8,10 +8,9 @@
 #include "VletDelen.h"
 #include "VletEigen.h"
 #include "VletSchade.h"
+#include "bedien_paneel.h"
 #include "geluid.h"
 #include "pad.h"
-#include "toetsen.h"
-#include "vlet_spel.h"
 #include "voorkeuren.h"
 
 #include "VletPawn.generated.h"
@@ -59,6 +58,7 @@ public:
 	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
 	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
 	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
+	const vletspel::BedienPaneel& Bedienpaneel() const { return Paneel; }
 	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
 
 	// samen zeilen (VletSamen.cpp)
@@ -81,7 +81,7 @@ private:
 	void MaakZeilen();
 	UProceduralMeshComponent* MaakDoek(int32 Nr, int32 Kant, USceneComponent* Ouder);
 	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer);
-	void MaakAnder(const vletspel::AndereBoot& Boot);
+	void MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot); void TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot);
 	void TekenAnderen();
 	void MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot); void TekenUiterlijk(FAndereVlet& A, const vletspel::AndereBoot& Boot, bool bOpnieuw);      // VletUiterlijk.cpp
 	void ZetFok(const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, bool bSchouw);
@@ -113,7 +113,7 @@ private:
 	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
 	void MaakSchade(); void TekenSchade(); void WerkSchade(FVletSchade& S, const FSchadeVan& Van); void BuigRomp(FVletSchade& S, const FSchadeVan& Van); void VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp); void KlaarSchade(); void KlaarSchade(FVletSchade& S); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil); void GeefSamenVlet();      // VletSchade.cpp en VletSchadeFoto.cpp
 	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
-	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void MaakReserve(); void TekenLoods(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp en VletLoods.cpp
+	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenLoods(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp en VletLoods.cpp
 	void TekenStuurman(bool bEersteKeer);
 	void MaakLoper(); void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
@@ -122,7 +122,7 @@ private:
 	void TekenMotorboten();
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
-	void LeesKijken(float DeltaSeconds);
+	void LeesKijken(float DeltaSeconds); void LeesPaneel();
 	double Houdt(vletspel::Actie A) const;
 	bool Drukt(vletspel::Actie A) const;
 	bool MetFotos() const;
@@ -145,7 +145,8 @@ private:
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
 	void TekenWol(); void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
-	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void SpeelSluis(float DeltaSeconds, float Natuur, float Effect); void TekenPontons();
+	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void SpeelSluis(float DeltaSeconds, float Natuur, float Effect);
+	void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
 	void PontonFotos(float DeltaSeconds);
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
@@ -153,9 +154,8 @@ private:
 	void BootFotos(float DeltaSeconds);
 	bool VlagCamera();
 	void RouteFotos(float DeltaSeconds);
-	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater();
-	void MaakEffecten(); void TekenEffecten();
-	void TekenSchroef(double X, double Z);
+	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);
+	void MaakEffecten(); void TekenEffecten(); void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
 	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel();
@@ -203,7 +203,7 @@ private:
 	UPROPERTY() FVletSchade Schade;
 	UPROPERTY() FVletKlus Klus;                                          // in de botenloods
 	UPROPERTY() FVletSluis Sluis;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
+	UPROPERTY() FVletPontons Pontons;                                    // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorLaag;
@@ -218,6 +218,7 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
 	UPROPERTY() TArray<FMotorboot> Motorboten;                        // zelfde volgorde als Spel->motorboten()
 	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als je alleen vaart
+	UPROPERTY() TArray<FAndereVlet> Tweede;                           // de boot die je liet staan, hooguit een (VletLoods.cpp)
 	UPROPERTY() TArray<FLoper> AndereLopers;                          // andere spelers te voet, idem
 	UPROPERTY() TArray<FLoper> Klussers;                              // de scouts in de loods
 
@@ -226,6 +227,7 @@ private:
 	bool bHulp = true;
 	bool bGeluid = true;               // F7: even stil
 	vletspel::ToetsHulp Hulp;
+	vletspel::BedienPaneel Paneel;     // schuiven voor de muis
 	std::string InstelBewaard;
 	bool bInstellen = false;           // het vorige beeld: in het scherm Instellingen
 	std::string NieuweToets;           // net ingedrukt, voor dat scherm
@@ -258,8 +260,7 @@ private:
 	TArray<FVletKeuze> KeuzeLijst;
 	int32 Gebied = 0;                  // welke van vletspel::GEBIEDEN
 	bool bPlekVast = false;            // de plek kwam mee met de reis of de opdrachtregel
-	double WisselTijd = 0.0;           // s tot de andere kaart geladen wordt
-	FString ReisDoel;
+	double WisselTijd = 0.0; FString ReisDoel;           // s tot de andere kaart geladen wordt
 
 	// samen zeilen
 	FString Getypt, SamenBewaard;

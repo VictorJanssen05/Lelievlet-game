@@ -1,6 +1,7 @@
 // Samen zeilen: meedoen en weggaan, de klok en de wind van de server overnemen, een plek om te beginnen, en je eigen stand sturen.
 #include "eigen.h"
 #include "helling.h"
+#include "loods.h"
 #include "samen.h"
 
 #include "../boten/vuile_wind.h"
@@ -38,9 +39,9 @@ void VletSpel::Binnen::Samen::verbind(const Doel& d) {
 	h.spelversie = net::SPELVERSIE;
 	h.naam = net::nette_naam(keuze.naam);
 	h.sleutel = d.sleutel;
-	h.boot = b.gekozen;
+	h.boot = b.loods->club_boot();
 	had_vlet = b.eigen->p.vlet.er;
-	met_eigen = had_vlet && gebied == 0 && b.gekozen == b.eigen->p.vlet.plek;
+	met_eigen = had_vlet && gebied == 0 && h.boot == b.eigen->p.vlet.plek;
 	begonnen = nu();
 	stand = klant.verbind(d.ip, d.poort, h, begonnen) ? VERBINDEN : UIT;
 	waarom = klant.waarom;
@@ -135,6 +136,7 @@ void VletSpel::Binnen::Samen::welkom() {
 	b.baan_scherm.wat = BaanScherm::VAART;
 	wind_was = b.env.wind_base_from;
 	kracht_was = b.windkracht;
+	b.loods->terug();      // de reservevlet doet niet mee
 	boot_was = b.gekozen;
 	stand = AAN;
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;

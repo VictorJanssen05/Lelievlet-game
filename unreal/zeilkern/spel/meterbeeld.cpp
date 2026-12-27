@@ -1,5 +1,6 @@
 // De meters: snelheid, windroos met de boot van boven, schoten en waarschuwingen. De uitleg van de toetsen staat in toets_hulp.cpp.
 #include "meterbeeld.h"
+#include "hud_maat.h"
 #include "pad_namen.h"
 #include "toetsen.h"
 #include "voorkeuren.h"
@@ -100,6 +101,24 @@ void onderweg(Doek& d, const Meters& m, const MeterVraag& v, double x, double& y
 	}
 }
 
+/// Bij een sluis kijk je naar de deuren en het water: hooguit twee meldingen, links onder de snelheid in plaats van midden voor het zeil.
+void bij_sluis(Doek& d, const Meters& m, const MeterVraag& v) {
+	std::vector<std::pair<std::string, uint32_t>> lijst;
+	const auto houd = [&](Actie a) { return v.controller ? ": houd " + pad_naam(PAD_L3) + " vast" : ": druk op " + toets_naam(a); };
+	if (m.vol) lijst.push_back({std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD});
+	else if (m.water_kg > 25.0) lijst.push_back({m.hoost ? "Aan het hozen" : "Water in de boot. Hozen" + houd(HOZEN), GEEL});
+	if (!v.bericht.empty()) lijst.push_back({v.bericht, WIT});
+	lijst.push_back({m.sluis_knop ? m.sluis + houd(SLUIS_TOETS) : m.sluis, BLAUW});
+	if (!m.sleper.empty()) lijst.push_back({"Je hangt aan de " + m.sleper + ". Los" + houd(VASTMAKEN), GROEN});
+	else if (m.vast != 0) lijst.push_back({"Je ligt vast. Los" + houd(VASTMAKEN), GROEN});
+	else if (m.kan_vast != 0) lijst.push_back({std::string("Vastmaken: druk op ") + toets(v, VASTMAKEN, "X"), BLAUW});
+	else if (!m.brug.empty()) lijst.push_back({m.brug, GEEL});
+	const size_t van = d.uit.size();
+	double y = 192.0;
+	for (size_t i = 0; i < lijst.size() && i < 2; i++, y += 62.0) d.pil(28.0 + (tekst_breed(lijst[i].first, 28.0) + 28.0 * 1.6) * 0.5, y, lijst[i].first, lijst[i].second, 28);
+	hud_groot(d.uit, van, LINKSBOVEN, v.breed);
+}
+
 void fps(Doek& d, const MeterVraag& v) {
 	if (v.fps <= 0) return;
 	d.vak(v.breed - 122.0, 20.0, 102, 36, ACHTER, 12);
@@ -115,6 +134,15 @@ void tip(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
 		d.pil(v.breed * 0.5, y, *t, t == &m.tip ? BLAUW : GROEN, 32);
 		y += 72.0;
 	}
+}
+
+/// Het blok boven in het midden is af; daarna de toetsen links onder.
+void klaar(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toetsen) {
+	hud_groot(d.uit, van, MIDDENBOVEN, v.breed);
+	if (!toetsen || v.pad_open) return;
+	van = d.uit.size();
+	toets_hulp(d, m, v.controller);
+	hud_groot(d.uit, van, LINKSONDER, v.breed);
 }
 
 /// De Avontuur: waar het roer staat, en de toeren van de motor.
@@ -133,17 +161,21 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	const double mx = v.breed * 0.5;
 	const std::string vaart = std::to_string(static_cast<int>(std::lround(m.vaart_ms * 3.6)));
 	d.vak(28, 28, 286, 146, ACHTER);
-	d.tekst(52, 36, vaart, WIT, 72);
+	d.tekst(52, vaart.size() > 2 ? 48 : 36, vaart, WIT, vaart.size() > 2 ? 56 : 72);
 	d.tekst(290, 72, "km per uur", DIM, 28, 1);
-	d.tekst(52, 124, m.vliegt_s > 0.12 ? "Los van het water!" : m.planeert ? "Je planeert" : !m.sleper.empty() ? "Je sleept" : m.motor_vast ? "Ligt vast" : m.vaart_ms > 0.5 ? "Varen" : "Stil", GEEL, 30);
+	d.tekst(52, 124, m.vliegt_s > 0.12 ? "Los van het water!" : m.turbo ? "TURBO 100 pk" : m.planeert ? "Je planeert" : !m.sleper.empty() ? "Je sleept" : m.motor_vast ? "Ligt vast" : m.vaart_ms > 0.5 ? "Varen" : "Stil", GEEL, 30);
+	hud_groot(d.uit, 0, LINKSBOVEN, v.breed);
+	size_t van = d.uit.size();
 	const double hoog = 170.0, x = v.breed - 120.0, onder = 1006.0, vol = std::fabs(m.gas) * hoog;
 	d.vak(x - 60.0, onder - 194.0, 120, 240, ACHTER);
 	d.vak(x - 13, onder - hoog, 26, hoog, LEEG, 13);
 	if (vol >= 1.0) d.vak(x - 13, onder - std::fmax(vol, 26.0), 26, std::fmax(vol, 26.0), m.gas < 0.0 ? GEEL : GROEN, 13);
 	d.tekst(x, onder + 8, m.gas < -0.02 ? "Achteruit" : "Gas", WIT, 24, 0);
+	if (m.motor_soort == "avontuur") avontuur(d, m, x);
+	hud_groot(d.uit, van, RECHTSONDER, v.breed);
+	van = d.uit.size();
 	double y = 108.0;
 	if (m.motor_soort == "avontuur") {
-		avontuur(d, m, x);
 		if (!m.landvasten.empty()) {
 			d.pil(mx, y, "Vast: " + m.landvasten, BLAUW, 26);
 			y += 64.0;
@@ -156,7 +188,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	if (v.uitleg && !v.pad_open) toets_hulp(d, m, v.controller);
+	klaar(d, van, m, v, v.uitleg);
 	fps(d, v);
 	return d.uit;
 }
@@ -165,6 +197,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	Doek d;
 	const double mx = v.breed * 0.5;
+	const size_t van = 0;
 	double y = 36.0;
 	if (m.bij_wiel) d.pil(mx, y, "Stuur pakken: druk op " + toets(v, IN_UIT, "X"), GROEN, 32);
 	else if (!m.kan_motorboot.empty()) d.pil(mx, y, "In de " + m.kan_motorboot + " stappen: druk op " + toets(v, IN_UIT, "X"), GROEN, 32);
@@ -179,7 +212,7 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	tip(d, m, v, y);
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	if (v.uitleg && !v.pad_open) toets_hulp(d, m, v.controller);
+	klaar(d, van, m, v, v.uitleg);
 	fps(d, v);
 	return d.uit;
 }
@@ -192,13 +225,17 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.te_voet) return aan_wal(m, v);
 	Doek d;
 	snelheid(d, m);
+	hud_groot(d.uit, 0, LINKSBOVEN, v.breed);
+	size_t van = d.uit.size();
 	const double mx = v.breed - 176.0, onder = 1006.0;
 	windroos(d, m, mx, 904.0);
-	if (wil_aan(IN_BEELD)) {
+	if (wil_aan(IN_BEELD) && !v.schuiven) {
 		d.vak(mx - 330.0, onder - 194.0, 172, 240, ACHTER);
 		schoot(d, "Groot", m.grootschoot, m.grootzeil_op, mx - 286.0, onder, GROEN);
 		schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 	}
+	hud_groot(d.uit, van, RECHTSONDER, v.breed);
+	van = d.uit.size();
 
 	const std::string negen = toets(v, VASTMAKEN, "X"), los = v.controller ? "Los: houd " + pad_naam(PAD_L3) + " vast" : "Los: druk op " + toets_naam(VASTMAKEN);
 	double y = v.les ? 340.0 : 36.0;
@@ -206,6 +243,13 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		d.pil(v.breed * 0.5, y, t, k, 32);
 		y += 72.0;
 	};
+	if (!m.sluis.empty() && !v.les) {
+		bij_sluis(d, m, v);
+		van = d.uit.size();
+		klaar(d, van, m, v, v.uitleg && !(wil_aan(ONTWIKKEL) && !m.oefent));
+		fps(d, v);
+		return d.uit;
+	}
 	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD);
 	else if (m.aan_de_grond && m.vast == 0) let_op("Je ligt aan de wal", GEEL);
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);
@@ -218,7 +262,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (!v.les) onderweg(d, m, v, v.breed * 0.5, y);
 	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	if (v.uitleg && !v.pad_open && !v.les) toets_hulp(d, m, v.controller);
+	klaar(d, van, m, v, v.uitleg && !v.les && !(wil_aan(ONTWIKKEL) && !m.oefent));      // in de ontwikkelmodus staan daar de schuiven
 	fps(d, v);
 	return d.uit;
 }

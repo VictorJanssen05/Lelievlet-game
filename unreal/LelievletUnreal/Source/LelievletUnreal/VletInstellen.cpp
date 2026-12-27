@@ -48,6 +48,7 @@ double AVletPawn::Houdt(vletspel::Actie A) const
 /// Alleen in het beeld waarin de toets omlaag gaat.
 bool AVletPawn::Drukt(vletspel::Actie A) const
 {
+	if (Paneel.drukt(A)) return true;      // op zijn knop in beeld geklikt
 	const APlayerController* Speler = Cast<APlayerController>(GetController());
 	if (Speler) for (const FKey& K : Knoppen(A)) if (Speler->WasInputKeyJustPressed(K)) return true;
 	return false;

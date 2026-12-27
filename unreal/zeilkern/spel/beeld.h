@@ -49,8 +49,10 @@ struct AndereBoot {
 	int scouts = 3;                            // aan boord, met de stuurman erbij
 	int motor = -1;                            // welke van motorboten() hij nu vaart, of -1
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
-	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of leeg
+	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of zijn landvasten; anders leeg
 	std::shared_ptr<Uiterlijk> uiterlijk;      // van een speler: zijn eigen vlet, zijn kleren en stootwillen; leeg: zoals de club hem heeft
+	bool kaal = false;                         // op bokken in de loods: alleen de romp met zijn naam
+	bool stil = false;                         // hij ligt afgemeerd: de zeilen veranderen niet
 };
 
 /// Een ander mens te voet: een andere speler (samen_anderen.cpp), of een scout die helpt (helling_beeld.cpp) of klust (vlet_loods.cpp).

@@ -1,5 +1,7 @@
 // Wat de speler bij de helling en in de loods doet: het touw pakken, trekken, roepen, de kar duwen, parkeren en ophalen, en de regels die erbij in beeld staan.
 #include "helling.h"
+#include "loods.h"
+#include "samen.h"
 #include "toetsen.h"
 
 namespace vletspel {
@@ -33,13 +35,19 @@ VletSpel::Binnen::Helling::Doen VletSpel::Binnen::Helling::wat_kan() const {
 		const double af = tot_lijn(p, kiellijn(erf.vrij ? erf.kar : Stand{SLIP_A, kar.d, 0.0}, boot()));
 		if (af < KAR_R) return af - 1.0 < ver ? PAK_KAR : beste;
 	}
-	if (erf.plek >= 0 && p.a > LOODS_A0 && p.a < LOODS_A1 && p.d > LOODS_D0 && p.d < LOODS_D1) {
-		const double af = tot_lijn(p, kiellijn(LOODS_PLEK[erf.plek], boot()));
-		if (af < BOOT_R) return af < ver ? HAAL : beste;
-	}
+	if (haal_plek() >= 0) return HAAL;
 	const double af = tot_lijn(p, DEUR);
 	if (af < DEUR_R) kies(DEUREN, af);
 	return beste;
+}
+
+int VletSpel::Binnen::Helling::haal_plek() const {
+	const Plek p = mijn_plek();
+	if (p.a < LOODS_A0 || p.a > LOODS_A1 || p.d < LOODS_D0 || p.d > LOODS_D1) return -1;
+	const int tweede = b.samen->aan() ? -1 : b.loods->tweede.plek;
+	const double mijn = erf.plek < 0 ? 1e9 : tot_lijn(p, kiellijn(LOODS_PLEK[erf.plek], boot()));
+	const double andere = tweede < 0 ? 1e9 : tot_lijn(p, kiellijn(LOODS_PLEK[tweede], b.loods->maat()));
+	return std::fmin(mijn, andere) > BOOT_R ? -1 : mijn < andere ? erf.plek : tweede;
 }
 
 bool VletSpel::Binnen::Helling::gebruik() {
@@ -81,20 +89,43 @@ void VletSpel::Binnen::Helling::pak_kar() {
 	kijk(GD_PI * 1.5 - t.koers(f.a, f.d), 0.45, 9.0);
 }
 
-/// De boot uit de loods op de kar zetten; die halen ze van de helling.
+/// Een boot uit de loods op de kar zetten; die halen ze van de helling. Is het niet de jouwe, dan ruil je van boot.
 void VletSpel::Binnen::Helling::haal() {
+	const int plek = haal_plek();
+	if (erf.vrij || (kar.vast && erf.plek < 0)) {
+		zeg("De kar is bezet: er staat al een boot op");
+		return;
+	}
+	if (plek != erf.plek && erf.plek < 0 && b.vast != 1 && b.vast != 2) {
+		zeg("Maak eerst je eigen boot vast");
+		return;
+	}
 	if (kar.trekt || kar.d < D_ONDER) {
 		zeg("Laat de kar eerst zakken");
 		return;
 	}
-	kar.vast = true;
-	erf.haal();
-	nu.los = vorig.los = erf.kar;
+	const bool achter = plek == erf.plek ? kar.boeg_land : b.loods->tweede.boeg_achter;
+	if (plek != erf.plek) {
+		b.loods->wissel();
+		zeg("Je gaat nu varen met de " + b.loods->naam(b.boot_nr));
+	}
+	op_de_kar(plek, achter);
 	t.deur_open = true;
 	double hoek = 0.0;
 	erf.eindplek(hoek);
 	const Plek f = voorkant(hoek);
 	kijk(GD_PI * 1.5 - t.koers(f.a, f.d), 0.45, 9.0);
+}
+
+void VletSpel::Binnen::Helling::op_de_kar(int plek, bool boeg_achter) {
+	kar.vast = true;
+	kar.boeg_land = boeg_achter;
+	erf.haal(plek);
+	nu.los = vorig.los = erf.kar;
+	zet_droog(true);
+	zet_boot(1.0);
+	b.op_nieuwe_plek();
+	b.vast = 1;
 }
 
 void VletSpel::Binnen::Helling::roep() {
@@ -140,7 +171,7 @@ void VletSpel::Binnen::Helling::bedien(const Invoer& in) {
 	if (!in.gebruiken) return;
 	if (erf.duwt && erf.in_loods()) {
 		hulp.naar_huis(true);
-		erf.parkeer(VRIJE_PLEK);
+		erf.parkeer(b.loods->vrije_plek());
 	} else if (erf.duwt && erf.bij_rails()) erf.op_rails();
 	else laat_los();
 }
@@ -161,7 +192,7 @@ void VletSpel::Binnen::Helling::tips() {
 			return;
 		}
 		k = {{"rijden", LOOP_VOOR, "stick"}, {"draaien", LOOP_LINKS, "stick opzij"}};
-		if (erf.in_loods()) k.push_back({"parkeren op plek " + std::to_string(VRIJE_PLEK + 1), GEBRUIKEN, "RB"});
+		if (erf.in_loods()) k.push_back({"parkeren op plek " + std::to_string(b.loods->vrije_plek() + 1), GEBRUIKEN, "RB"});
 		else if (erf.bij_rails()) k.push_back({"op de rails zetten", GEBRUIKEN, "RB"});
 		else k.push_back({"loslaten", GEBRUIKEN, "RB"});
 		k.push_back({"om hulp roepen", SPRINGEN, "A"});
@@ -170,7 +201,7 @@ void VletSpel::Binnen::Helling::tips() {
 	switch (wat_kan()) {
 	case PAK_TOUW: k = {{"Touw van de kar pakken", GEBRUIKEN, "RB"}}; break;
 	case PAK_KAR: k = {{"De kar duwen", GEBRUIKEN, "RB"}}; break;
-	case HAAL: k = {{"De boot op de kar zetten", GEBRUIKEN, "RB"}}; break;
+	case HAAL: k = {{"De " + b.loods->naam(haal_plek() == erf.plek ? b.boot_nr : b.loods->tweede.nr) + " op de kar zetten", GEBRUIKEN, "RB"}}; break;
 	case DEUREN: k = {{t.deur_open ? "Schuifdeuren sluiten" : "Schuifdeuren openen", GEBRUIKEN, "RB"}}; break;
 	default: break;
 	}

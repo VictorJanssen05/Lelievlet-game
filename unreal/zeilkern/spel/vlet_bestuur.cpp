@@ -10,10 +10,38 @@ std::string windstreek(double graden) {
 	return NAAM[((std::lround(graden / 45.0) % 8) + 8) % 8];
 }
 
+double VletSpel::Binnen::helmstok(const Invoer& in) {
+	const double kr = clampf(in.roer + in.stick, -1.0, 1.0);
+	if (kr != 0.0 || in.roer_midden || in.automaat) vast_roer = NAN;
+	for (const Zet& z : in.zet) if (z.wat == Zet::ROER) vast_roer = clampf(z.w, -1.0, 1.0);
+	return std::isnan(vast_roer) ? kr : vast_roer;
+}
+
+/// Wat met de muis verzet is; het roer gaat via helmstok().
+static void neem_schuiven(const std::vector<Zet>& zet, Variant& invoer, int& scouts, bool les) {
+	for (const Zet& z : zet) {
+		switch (z.wat) {
+			case Zet::ROER: break;
+			case Zet::GROOT: invoer["sheet"] = clampf(z.w, 0.0, 1.0); break;
+			case Zet::FOK: invoer["jib_sheet"] = clampf(z.w, 0.0, 1.0); break;
+			case Zet::SCOUTS: if (!les) scouts = static_cast<int>(clampf(z.w, 2.0, 4.0)); break;
+			case Zet::PLAATS: invoer["crew_trim_x"] = clampf(z.w, -1.0, 1.0); break;
+			case Zet::UITZITTEN:
+				invoer["auto_hike"] = false;
+				invoer["crew_hike_z"] = clampf(z.w, -1.0, 1.0);
+				break;
+			case Zet::PIEKEVAL: invoer["piekeval"] = clampf(z.w, 0.0, 1.0); break;
+			case Zet::ONDERLIJK: invoer["outhaul"] = clampf(z.w, 0.0, 1.0); break;
+			case Zet::LEIOOG: invoer["jib_lead"] = clampf(z.w, 0.0, 1.0); break;
+		}
+	}
+}
+
 void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	const auto schuif = [&](const char* k, double snelheid, double lo = 0.0) { invoer[k] = clampf(getal(invoer[k]) + dt * snelheid, lo, 1.0); };
 	const auto wissel = [&](const char* k) { invoer[k] = getal(invoer[k]) > 0.5 ? 0.0 : 1.0; return getal(invoer[k]) > 0.5; };
 
+	const double kr = helmstok(in);
 	if (in.automaat) {
 		double fout = deg_to_rad(in.koers_doel) - vlet.get_compass_heading();
 		fout = std::atan2(std::sin(fout), std::cos(fout));
@@ -21,10 +49,9 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 		invoer["player"] = vlet.pilot_helm(fout * 2.6 + koers_som * 1.1 + vlet.r * 1.4);
 		invoer["free_helm"] = false;
 	} else {
-		const double kr = clampf(in.roer + in.stick, -1.0, 1.0);
 		if (in.roer_midden) invoer["player"] = 0.0;
-		else invoer["player"] = lerpf(getal(invoer["player"]), kr, minf(1.0, dt * (in.stick != 0.0 ? 8.0 : kr != 0.0 ? 3.0 : 5.0)));
-		const bool los = absf(kr) < 1e-5 && !in.roer_midden;      // niemand aan de helmstok: het roer zoekt zelf zijn stand
+		else invoer["player"] = lerpf(getal(invoer["player"]), kr, minf(1.0, dt * (in.stick != 0.0 || !std::isnan(vast_roer) ? 8.0 : kr != 0.0 ? 3.0 : 5.0)));
+		const bool los = absf(kr) < 1e-5 && !in.roer_midden && std::isnan(vast_roer);      // niemand aan de helmstok: het roer zoekt zelf zijn stand
 		invoer["free_helm"] = los;
 		if (los) invoer["player"] = vlet.rudder;
 	}
@@ -52,6 +79,7 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	schuif("piekeval", 0.4 * in.piekeval);
 	schuif("outhaul", 0.4 * in.onderlijk);
 	schuif("jib_lead", 0.4 * in.leioog);
+	neem_schuiven(in.zet, invoer, scouts, bezig());
 
 	std::string& zeg = meters.bericht;
 	zeg.clear();

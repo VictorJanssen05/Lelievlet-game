@@ -3,6 +3,7 @@
 
 #include "VletPawn.h"
 #include "VletTekenlijst.h"
+#include "bedien_paneel.h"
 #include "meterbeeld.h"
 
 void SVletMeters::Construct(const FArguments& InArgs, AVletPawn* InVlet)
@@ -30,9 +31,11 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 	Vraag.fps = FMath::RoundToInt32(Vlet->BeeldenPerSeconde());
 
 	Vraag.les = Vlet->LesOpen();
+	Vraag.schuiven = Vlet->Bedienpaneel().aan();
 	Laag = TekenLijst(Vlet->NamenBeeld(), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(Vlet->UitlegBeeld(), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(vletspel::meterbeeld(*M, Vraag), Vlet, S, Vlak, Uit, Laag);
+	Laag = TekenLijst(Vlet->Bedienpaneel().beeld(*M), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(vletspel::meetpaneel(Vlet->Uitleg(), Vraag.breed), Vlet, S, Vlak, Uit, Laag);
 	if (Vlet->LesOpen()) Laag = TekenLijst(Vlet->LesBeeld(), Vlet, S, Vlak, Uit, Laag);
 	return TekenLijst(Vlet->PadBeeld(), Vlet, S, Vlak, Uit, Laag);

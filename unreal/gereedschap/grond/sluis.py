@@ -93,7 +93,7 @@ def dubbel_weg(kralingen, berg):
 
 def main():
     sl, lijnen = sluizen(), list(oeverlijnen())
-    for naam in ["ondergrond.glb"] + sorted(n for n in os.listdir(BRON) if n.startswith("route_") and n[6:-4].isdigit()):
+    for naam in ["ondergrond.glb"] + sorted(n for n in os.listdir(BRON) if n.startswith("route_") and (n[6:-4].isdigit() or n == "route_rand.glb")):
         j, d = lees(naam)
         weg = 0
         for i, stof in {(p["attributes"]["POSITION"], j["materials"][p["material"]]["name"]) for m in j["meshes"] for p in m["primitives"]}:

@@ -1,6 +1,7 @@
 // Uitstappen, aan wal lopen en weer instappen (scripts/player/walker.gd). Het lopen zelf staat in wal/loper.cpp.
 #include "helling.h"
 #include "klus.h"
+#include "loods.h"
 
 namespace vletspel {
 
@@ -40,6 +41,7 @@ void VletSpel::Binnen::in_uit() {
 	if (aan_stuur >= 0) return uit_motorboot_stappen();
 	if (helling->enter()) return;
 	const int motor = kan_motorboot();
+	if (loods->bij_boot()) return loods->stap_in();
 	if (motor >= 0 && (!kan_in() || motorboten[motor].tot(loper.x, loper.z) < tot_boot() - half_breed)) return in_motorboot_stappen(motor);
 	if (te_voet) {
 		if (schip() && schip()->dek->aan_boord && !kan_in()) {
@@ -70,6 +72,7 @@ void VletSpel::Binnen::laat_vlet_los() {
 	for (const char* k : {"rudder", "player", "wrik", "crew_hike_z"}) invoer[k] = 0.0;
 	invoer["sheet"] = invoer["jib_sheet"] = 1.0;
 	invoer["free_helm"] = invoer["wrikstand"] = false;
+	vast_roer = NAN;
 }
 
 /// Een beeld te voet: de toetsen zijn voor de schipper.
@@ -81,6 +84,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});
+	loods->romp(rompen);
 	for (const Motorplek& m : motorboten) {
 		const Vorm v = m.vorm();
 		if (!m.dek && !m.weg && m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});

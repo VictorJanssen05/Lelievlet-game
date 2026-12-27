@@ -1,6 +1,8 @@
 // De motorboten waar je in kunt stappen (RIB, Baldur, Thor, Avontuur): instappen vanaf de wal, varen, oproepen en weer uitstappen.
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
+#include "loods.h"
 #include "samen.h"
+#include "voorkeuren.h"
 
 namespace vletspel {
 
@@ -146,8 +148,10 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	motor_in.stuur = in.roer + in.stick;
 	motor_in.trim = in.motortrim;
 	motor_in.trim_naar = in.motortrim_naar;
+	motor_in.turbo = wil_aan(ONTWIKKEL) && wil_aan(RIB_TURBO) && !samen->aan();
 	motor_in.neutraal = in.motortrim < -0.5;
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;
+	meters.turbo = motor_in.turbo && motorboten[aan_stuur].sleutel == "rib";
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
 	else if (in.vastmaken) wissel_sleep();
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
@@ -193,6 +197,7 @@ void VletSpel::Binnen::stap_motorboten() {
 			bij.append(boek(eigen, w));
 			plas.deuren(p.x, p.y, env.sim_time, bij);
 			samen->hinder(p, bij);
+			loods->hinder(p, bij);
 			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
 		}
 		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
@@ -203,6 +208,7 @@ void VletSpel::Binnen::stap_motorboten() {
 	}
 	plas.deuren(vlet.pos.x, vlet.pos.z, env.sim_time, om_vlet);
 	samen->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
+	loods->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
 	vlet.obstacles = om_vlet;
 }
 

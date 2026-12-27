@@ -65,7 +65,7 @@ void AVletPawn::MaakEffecten()
 	Effecten.Spat = Spat;
 
 	Effecten.Groei = GetWorld()->SpawnActor<AVletGroei>();
-	Effecten.Groei->Begin(Spel->groei());
+	Effecten.Groei->Begin(Spel->groei(), Gebied);
 	Effecten.Vlaggen = GetWorld()->SpawnActor<AVletVlaggen>();
 
 	// de afgemeerde vletten staan in het level, met hun nummer als tag (Content/Python/plas/neerzetten.py)

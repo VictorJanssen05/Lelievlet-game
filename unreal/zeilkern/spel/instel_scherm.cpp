@@ -12,8 +12,8 @@ namespace {
 constexpr double KOLOM = 614.0, X = 36.0, B = KOLOM - 72.0;      // de kolom links, net als bij de lessen
 constexpr double PX = KOLOM + 36.0;                              // waar het rechterdeel begint
 constexpr double RIJ = 112.0, BALK = 300.0;
-const char* const NAAM[InstelScherm::BLADEN] = {"", "Toetsen", "Kijken en controller", "Geluid", "In beeld"};
-const char* const PLAATJE[InstelScherm::BLADEN] = {"", "schoot", "camera", "hoorn", "kompas"};
+const char* const NAAM[InstelScherm::BLADEN] = {"", "Toetsen", "Sturen en kijken", "Geluid", "In beeld", "Voor begeleiders"};
+const char* const PLAATJE[InstelScherm::BLADEN] = {"", "schoot", "camera", "hoorn", "kompas", "zeiler"};
 constexpr double BOVEN = 128.0;
 }
 
@@ -129,7 +129,7 @@ void InstelScherm::teken_voorkeuren(int groep_nr) {
 	for (int i = 0; i < VOORKEUREN; i++) {
 		const Voorkeur v = static_cast<Voorkeur>(i);
 		const VoorkeurSoort& s = voorkeur(v);
-		if (s.groep != groep_nr) continue;
+		if (s.groep != groep_nr || !voorkeur_te_zien(v)) continue;
 		doek.vak(PX, y, rechts - PX, RIJ - 12.0, KNOP);
 		const bool uitleg = s.uitleg[0] != 0;
 		doek.tekst(PX + 24, y + (uitleg ? 16 : 32), s.naam, WIT, 30);
@@ -159,7 +159,7 @@ void InstelScherm::sleep(const SchermInvoer& in) {
 	double y = BOVEN;
 	for (int i = 0; i < VOORKEUREN; i++) {
 		const VoorkeurSoort& s = voorkeur(static_cast<Voorkeur>(i));
-		if (s.groep != wat - KIJKEN) continue;
+		if (s.groep != wat - KIJKEN || !voorkeur_te_zien(static_cast<Voorkeur>(i))) continue;
 		const double deel = (in.x - (rechts - 100.0 - BALK)) / BALK;
 		if (s.vorm == VoorkeurSoort::SCHUIF && in.y >= y && in.y < y + RIJ - 12.0 && deel >= -0.05 && deel <= 1.05) zet_voorkeur(static_cast<Voorkeur>(i), s.min + std::clamp(deel, 0.0, 1.0) * (s.max - s.min));
 		y += RIJ;

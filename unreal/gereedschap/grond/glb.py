@@ -5,8 +5,8 @@ import numpy as np
 SOORT = {'<f4': 5126, '<u4': 5125}
 
 
-def lees(pad):
-    """Van elk deel: (naam van het materiaal, punten, driehoeken)."""
+def lees(pad, alles=False):
+    """Van elk deel: (naam van het materiaal, punten, driehoeken), of met alles: (naam, punten, normalen, uv, driehoeken)."""
     b = open(pad, 'rb').read()
     n = struct.unpack('<I', b[12:16])[0]
     j, d = json.loads(b[20:20 + n]), b[28 + n:]
@@ -16,6 +16,9 @@ def lees(pad):
         v = j['bufferViews'][a['bufferView']]
         t, k = {5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}[a['componentType']], {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
         return np.frombuffer(d, t, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
+    if alles:
+        return [(j['materials'][p['material']]['name'], *(rij(p['attributes'][q]) for q in ('POSITION', 'NORMAL', 'TEXCOORD_0')), rij(p['indices']).reshape(-1, 3))
+                for m in j['meshes'] for p in m['primitives']]
     return [(j['materials'][p['material']]['name'], rij(p['attributes']['POSITION']), rij(p['indices']).reshape(-1, 3))
             for m in j['meshes'] for p in m['primitives']]
 
@@ -25,7 +28,7 @@ def _stof(s):
 
 
 def schrijf(pad, naam, delen, stoffen=None):
-    """delen: [(materiaal, punten, normalen, uv, driehoeken, en misschien een tweede uv)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid)}."""
+    """delen: [(materiaal, punten, normalen, uv, driehoeken, en misschien nog meer uv's)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid)}."""
     buf, zicht, acc, prim = bytearray(), [], [], []
 
     def erbij(a, t, soort, doel):
@@ -40,8 +43,8 @@ def schrijf(pad, naam, delen, stoffen=None):
     for i, (_, v, n, uv, f, *uv1) in enumerate(delen):
         prim.append(dict(attributes=dict(POSITION=erbij(v, '<f4', 'VEC3', 34962), NORMAL=erbij(n, '<f4', 'VEC3', 34962), TEXCOORD_0=erbij(uv, '<f4', 'VEC2', 34962)),
                          indices=erbij(np.asarray(f).reshape(-1, 1), '<u4', 'SCALAR', 34963), material=i))
-        if uv1:
-            prim[-1]['attributes']['TEXCOORD_1'] = erbij(uv1[0], '<f4', 'VEC2', 34962)
+        for nr, u in enumerate(uv1):
+            prim[-1]['attributes']['TEXCOORD_%d' % (nr + 1)] = erbij(u, '<f4', 'VEC2', 34962)
     j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=naam)], meshes=[dict(name=naam, primitives=prim)],
              materials=[dict(name=d[0], **_stof((stoffen or {}).get(d[0]))) for d in delen], accessors=acc, bufferViews=zicht, buffers=[dict(byteLength=len(buf))])
     k = json.dumps(j, separators=(',', ':')).encode()

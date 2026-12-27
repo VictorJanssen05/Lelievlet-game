@@ -7,9 +7,9 @@ static constexpr double RAND = 0.3;      // m, straal van de stootrand
 static constexpr double VRIJ = 13.0;     // m water om elke boei heen
 
 const Ponton Pontons::LIJST[AANTAL] = {
-	{"ponton_groot", "het grote ponton", -131.7, -422.4, 17.4, 5.8, 0.62},
-	{"ponton_banden", "het bandenponton", -406.9, -304.6, 11.8, 5.7, 0.56},
-	{"ponton_klein", "het kleine ponton", -26.7, -134.4, 8.6, 2.9, 0.5},
+	{"ponton_groot", "het grote ponton", -131.7, -422.4, 17.4, 5.8, 0.62, {-0.6, 5.47, 0.0}},
+	{"ponton_banden", "het bandenponton", -406.9, -304.6, 11.8, 5.7, 0.56, {-2.7, 5.31, 0.9}},
+	{"ponton_klein", "het kleine ponton", -26.7, -134.4, 8.6, 2.9, 0.5, {-1.075, 5.85, 0.0}},
 };
 
 /// Een plek uit de oefening, met de boeien in spiegelbeeld of dichterbij.

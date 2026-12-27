@@ -25,6 +25,10 @@ int main(int argc, char** argv) {
 		m.landvasten = "voorspring (strak), achterspring"; m.op_schip = m.kan_uit = true;
 		v.uitleg = true; v.bericht = "Koplijn los";
 	}
+	if (argc > 1 && std::atoi(argv[1]) == 4) {      // in de sluis, met van alles tegelijk
+		m.vaart_kn = 0.1; m.fok_bak = m.aan_de_grond = m.kan_uit = m.sluis_knop = true; m.water_kg = 8; m.vast = 1;
+		m.sluis = "Laat de sluis werken"; m.brug = "Lage brug. De mast gaat zo plat";
+	}
 	schrijf_svg(stdout, meterbeeld(m, v));
 	return 0;
 }

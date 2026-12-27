@@ -215,6 +215,18 @@ int test_bouwen(VletSpel& s) {
 	klik("Ander parkoers");
 	klik("Terug");
 	kijk(!s.lessen_open(), "terug naar gewoon varen");
+	s.open_parkoersen();
+	klik("Zelf");
+	klik("Rondje");
+	klik("Weggooien");
+	kijk(s.eigen_parkoersen(versie).count("eigen_01.json") == 1 && staat_er("Zeker weten?"), "weggooien vraagt het eerst nog een keer");
+	klik("Terug");
+	klik("Rondje");
+	kijk(!staat_er("Zeker weten?"), "en is dat vergeten als je iets anders doet");
+	klik("Weggooien");
+	klik("Zeker weten?");
+	kijk(s.eigen_parkoersen(versie).count("eigen_01.json") == 0 && s.eigen_parkoersen(versie).count("eigen_02.json") == 1 && s.scherm_open() && !s.in_les() && !staat_er("Rondje"), "daarna is het weg, en de andere staat er nog");
+	klik("Terug");
 	s.zet_eigen_parkoersen({});
 	s.zet_voortgang("");
 	return mis;

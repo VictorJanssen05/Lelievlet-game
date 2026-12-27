@@ -1,4 +1,4 @@
-"""Haalt de foto's van asfalt, klinkers, tegels, gras en zand op en geeft ze de kleur van hier: Bron/ondergrond/<naam>_{kleur,normaal,ruw}.jpg.
+"""Haalt de foto's van asfalt, klinkers, tegels, gras, zand en van baksteen, dakpannen en pleister op en geeft ze de kleur van hier: Bron/ondergrond/<naam>_{kleur,normaal,ruw}.jpg.
 
     python3 unreal/gereedschap/grond/texturen.py [naam ...]
 Alles komt van polyhaven.com en is CC0: vrij te gebruiken, ook in het spel en in deze openbare map.
@@ -23,8 +23,12 @@ SOORTEN = {
     'steigerhout': ('rough_wood', (142, 128, 110), 1.0),      # planken en palen van de steigers: gereedschap/steigers
     'sluismuur': ('seaworn_stone_tiles', (122, 109, 93), 1.0),      # sluizen: gereedschap/sluis en Python/plas/sluis.py
     'beton': ('concrete_floor_02', (138, 131, 118), 0.8),
-    'baksteen': ('castle_brick_07', (98, 72, 61), 0.55),
+    'sluissteen': ('castle_brick_07', (98, 72, 61), 0.55),
     'dakpannen': ('roof_tiles_14', (176, 88, 54), 0.7),
+    # voor de huizen (Python/plas/gevel.py): gemiddeld middengrijs, de kleur van het huis komt er in het materiaal overheen
+    'baksteen': ('red_brick_03', (188, 188, 188), 0.35),
+    'dakpan': ('roof_09', (188, 188, 188), 0.35),
+    'pleister': ('white_plaster_02', (188, 188, 188), 0.3),
     'zand': ('coast_sand_03', (176, 157, 125), 0.8),
 }
 

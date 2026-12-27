@@ -5,6 +5,7 @@
 #include "../route/sluizen.h"
 #include "lees_los.h"
 #include "schroefwater.h"
+#include "meterbeeld.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -78,6 +79,16 @@ int test_sluis(const std::string& spel) {
 				meld(helling < 25.0 && scheef < 0.35 && !s.meters().vol, naam + ", hangt niet aan zijn lijnen (graden helling, m)", helling, scheef);
 				meld(s.sluisdeuren()[nr * 2].groen != s.sluisdeuren()[nr * 2 + 1].groen, naam + ", een kant open", s.sluisdeuren()[nr * 2].groen, s.sluisdeuren()[nr * 2 + 1].groen);
 			}
+			// hooguit twee meldingen, en die staan links
+			MeterVraag vraag;
+			vraag.bericht = "Windkracht 3";
+			int pillen = 0;
+			double rechts = 0.0;
+			for (const MeterDing& d : meterbeeld(s.meters(), vraag)) if (d.soort == MeterDing::VAK && d.punten[1] > 180.0f && d.punten[1] < 700.0f) {
+				pillen++;
+				rechts = std::fmax(rechts, d.punten[0] + d.punten[2]);
+			}
+			meld(pillen > 0 && pillen <= 2 && rechts < 960.0, naam + ", meldingen naast het zeil (aantal, tot waar)", pillen, rechts);
 			tik(vast);
 			meld(s.meters().vast == 0, naam + ", weer los", s.meters().vast, 0.0);
 		}
