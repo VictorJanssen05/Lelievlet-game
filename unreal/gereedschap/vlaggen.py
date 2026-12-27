@@ -1,4 +1,4 @@
-"""Haalt de stilstaande vlaggen uit de modellen, geeft de vaantjes op de masten een net dat kan rimpelen, en tekent de vlaggen.
+"""Haalt de stilstaande vlaggen uit de modellen, maakt de vaantjes op de masten kleiner en rimpelbaar, en tekent de vlaggen.
 
     python3 unreal/gereedschap/vlaggen.py
 Draai dit na gereedschap/export.gd: dat bakt de vlaggen stil in de haven, de pontons en de Avontuur. Nog een keer draaien kan geen kwaad.
@@ -20,6 +20,8 @@ AVONTUUR = (0.423, 0.823, 0.015)      # rood, wit en blauw van zijn vlag, alle d
 VAANTJES = ("vlet_vaan", "schouw_vaan", "haven_vlet_blauw")
 VAAN_ROOD, VAANDOEK = 0.89, "vaandoek"
 NU, NV = 16, 4      # vakjes in een vaantje
+KLEINER, LAGER = 0.65, 0.17      # het vaantje van Godot is te groot en staat te hoog (m) boven de mast
+STOKJES = ("vlet_mast", "schouw_mast")      # daar zit het stokje aan de mast; in de afgemeerde vlet zit alles in een model
 
 
 def lees(pad):
@@ -103,6 +105,36 @@ def rimpelbaar(j, d):
     raise SystemExit("Geen vaantje gevonden")
 
 
+def verklein(j, d, naam):
+    """Vaantje, draad en stokje kleiner en lager. In vlet_vaan ligt de bovenkant van het stokje op 0, in de andere modellen bovenaan de mast."""
+    if j["asset"].get("extras", {}).get("vaantje"):
+        return False
+    top = 0.0
+    delen = {p["attributes"]["POSITION"] for m in j["meshes"] for p in m["primitives"] if j["materials"][p["material"]]["name"] == VAANDOEK}
+    if not naam.endswith("_vaan"):
+        # het stokje: het enige zonder naam dat tot boven de mast komt en daar dun is
+        hoogst = {p["attributes"]["POSITION"]: rij(j, d, p["attributes"]["POSITION"]) for m in j["meshes"] for p in m["primitives"]}
+        mast = max(v[:, 1].max() for i, v in hoogst.items() if i not in delen and np.ptp(v[:, 1]) > 3.0)
+        delen |= {i for i, v in hoogst.items() if v[:, 1].max() > mast + 0.1}
+        stok = max((hoogst[i] for i in delen), key=lambda v: np.ptp(v[:, 1]))
+        top, hart = stok[:, 1].max(), stok[stok[:, 1] < mast][:, [0, 2]].mean(0)
+    else:
+        delen, hart, mast = {p["attributes"]["POSITION"] for m in j["meshes"] for p in m["primitives"]}, np.zeros(2), -9.0
+    for i in delen:
+        v = rij(j, d, i).copy()
+        boven = v[:, 1] > mast
+        v[boven, 1] = top - LAGER + (v[boven, 1] - top) * KLEINER
+        opzij = v[:, [0, 2]] - hart
+        v[:, [0, 2]] = hart + opzij * np.where(np.linalg.norm(opzij, axis=1) > 0.012, KLEINER, 1.0)[:, None]      # het stokje zelf blijft even dik
+        a = j["accessors"][i]
+        w = j["bufferViews"][a["bufferView"]]
+        begin = w.get("byteOffset", 0) + a.get("byteOffset", 0)
+        d[begin:begin + v.nbytes] = v.astype("<f4").tobytes()
+        a.update(min=v.min(0).tolist(), max=v.max(0).tolist())
+    j["asset"].setdefault("extras", {})["vaantje"] = KLEINER
+    return True
+
+
 def teken(naam, lang, hoog, banen, lelie=False):
     """Een vlag met een zoom rondom en een broeking van wit band aan de stok; alfa is hoeveel licht erdoor komt, net als bij de zeilen."""
     d = Doek(lang, banen[0])
@@ -141,9 +173,15 @@ def main():
     for naam in VAANTJES:
         pad = os.path.join(BRON, naam + ".glb")
         j, d = lees(pad)
-        if rimpelbaar(j, d):
+        if rimpelbaar(j, d) + verklein(j, d, naam):
             schrijf(pad, j, d)
-            print(naam + ": vaantje kan rimpelen")
+            print(naam + ": vaantje kan rimpelen en is kleiner")
+    for naam in STOKJES:
+        pad = os.path.join(BRON, naam + ".glb")
+        j, d = lees(pad)
+        if verklein(j, d, naam):
+            schrijf(pad, j, d)
+            print(naam + ": stokje van het vaantje korter")
     rood, wit, blauw = (174, 28, 40), (242, 242, 238), (33, 70, 139)
     teken("nederland", 1.7, 1.054, (rood, wit, blauw))
     teken("scouting", 1.5, 0.93, ((31, 47, 122),), True)

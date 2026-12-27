@@ -36,7 +36,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
-| Vaantje op de mast | `Python/plas/vlaggen.py` | `vaandoek`, `vaantje` |
+| Vaantje op de mast: rimpelen, en hoe groot en hoe hoog | `Python/plas/vlaggen.py`, `gereedschap/vlaggen.py` | `vaandoek`, `vaantje`, `KLEINER`, `LAGER` |
+| Kleuren en naam van de vletten van Stella Maris | `Python/plas/stella.py`, `gereedschap/stella_maris.py` | `stella_maris`, `stoffen`, `NAAM`, `randen` |
 | Foto's van zeilen, lak en vlaggen (`-bootfoto`) | `Source/VletBootfoto.cpp` | `BootFotos`, `VlagCamera` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil`, `TekenLijnen` |
 | Stuurman die met de helmstok meebeweegt | `spel/stuurman.cpp`, `Source/VletStuurman.cpp` | `volg`, `TekenStuurman` |
