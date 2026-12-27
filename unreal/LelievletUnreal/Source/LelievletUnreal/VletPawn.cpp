@@ -68,9 +68,10 @@ void AVletPawn::BeginPlay()
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
 	bUitlegFoto = FParse::Param(FCommandLine::Get(), TEXT("uitlegfoto"));
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
+	bPontonFoto = FParse::Param(FCommandLine::Get(), TEXT("pontonfoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
-	bWalFoto = bMotorFoto || bAvontuurFoto || bRouteFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bWalFoto = bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -143,6 +144,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
+		else if (bPontonFoto) PontonFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
 		In = WalIn;
 	}
@@ -161,6 +163,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
 	TekenSluis();
+	TekenPontons();
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);

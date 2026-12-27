@@ -50,6 +50,7 @@ struct Invoer {
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
+	bool oefenen = false;        // bij een ponton een oefening kiezen (vlet_ponton.cpp)
 	bool scouts = false;         // een scout erbij aan boord, na vier weer twee
 	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
@@ -68,7 +69,7 @@ struct Meters {
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
 	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, stootwillen = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
-	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal; kan_vast: wat hier zou kunnen
+	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker; kan_vast: wat hier zou kunnen
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
@@ -84,6 +85,8 @@ struct Meters {
 	bool kan_haken = false;      // je kunt je eigen boot nu aan de lijn nemen
 	std::string sleper;          // naam van de motorboot waar je boot achter hangt; leeg = geen (vlet_sleep.cpp)
 	double sleep_n = 0.0;        // N in die lijn
+	bool oefent = false;         // bij een ponton van de zeilschool
+	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
 	std::string sluis, brug;     // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp)
 	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
@@ -98,7 +101,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -161,6 +164,11 @@ public:
 
 	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze
 	void open_lessen();
+	void open_oefenen();                        // kies een oefening bij het ponton waar je bij vaart (vlet_ponton.cpp)
+	bool oefent() const;
+	bool begin_oefening(int ponton, const std::string& id, bool voordoen);      // meteen, zonder scherm
+	const std::vector<Houding>& pontons() const;      // waar ze liggen, volgorde van lessen/pontons.cpp; leeg als dit gebied ze niet heeft
+	static const char* ponton_model(int nr);
 	void open_parkoersen();                     // baan_spel.cpp en baan_scherm.cpp
 	bool lessen_open() const;                   // in een les of parkoers, of in het scherm ervan
 	bool in_les() const;                        // de boot vaart of ligt klaar voor een les of parkoers

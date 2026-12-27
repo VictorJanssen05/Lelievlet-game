@@ -9,6 +9,7 @@ constexpr double BEREIK = 2.2, BEREIK_PAAL = 3.0;                // m van het oo
 constexpr double STEIGER_V = 0.6, PAAL_V = 1.2;                  // m/s: sneller lukt het niet
 constexpr double SPRING = 1.2;                                   // m langs de steiger naar buiten, anders schuift de boot heen en weer
 constexpr double EA = 6.0e4, DEMP = 1500.0, KORT = 1.5;          // rekstijfheid (N), N per m/s, m
+constexpr double ANKER = 8.0, DIEP = -1.6;                       // m: de lengte van de ankerlijn, en waar het anker op de bodem ligt
 constexpr double INHAAL = 0.4, KNAPT = 2.0;                      // m/s waarmee je een slappe lijn inhaalt; m te ver: de boot is ergens anders neergezet
 }
 
@@ -62,6 +63,7 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 int VletSpel::Binnen::kan_vast() {
 	const double v = std::sqrt(vlet.u * vlet.u + vlet.v * vlet.v);
 	if (vast != 0 || v > PAAL_V) return 0;
+	if (ponton.wil_anker()) return 3;
 	std::vector<Landvast> l;
 	const int soort = zoek_wal(l);
 	return soort == 1 && v > STEIGER_V ? 0 : soort;
@@ -70,14 +72,22 @@ int VletSpel::Binnen::kan_vast() {
 void VletSpel::Binnen::wissel_vast() {
 	if (sleper >= 0) return wissel_sleep();
 	if (vast != 0) {
+		if (vast == 3 && ponton.bezig()) ponton.roep("Anker op!");
+		meters.bericht = vast == 3 ? "Anker op! Je vaart weer vrij" : "Los!";
 		vast = 0;
 		landvasten.clear();
-		meters.bericht = "Los!";
 		return;
 	}
 	std::vector<Landvast> l;
 	const int soort = zoek_wal(l);
 	const double v = std::sqrt(vlet.u * vlet.u + vlet.v * vlet.v);
+	if (ponton.wil_anker()) {      // bij het ankeren laat dezelfde toets het anker zakken
+		if (v > PAAL_V) return ponton.roep("Je gaat te hard om te ankeren");
+		const Vector3 neus = vlet.get_boat_basis() * boeg + vlet.pos;
+		vast = 3;
+		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER}};
+		return ponton.roep("Anker zakt");
+	}
 	if (soort == 0) meters.bericht = "Hier kun je niet vastmaken";
 	else if (v > (soort == 2 ? PAAL_V : STEIGER_V)) meters.bericht = "Te snel om vast te maken";
 	else {
@@ -92,6 +102,7 @@ void VletSpel::Binnen::trek_lijnen() {
 	Variant uit = Variant::lijst({});
 	const Basis stand = vlet.get_boat_basis();
 	const Vector3 snel = vlet.get_world_velocity();
+	bool strak = false;
 	for (Landvast& l : landvasten) {
 		const Vector3 arm = stand * l.oog, r = l.wal - (arm + vlet.pos);
 		const double d = r.length();
@@ -101,6 +112,7 @@ void VletSpel::Binnen::trek_lijnen() {
 			uit = Variant::lijst({});
 			break;
 		}
+		strak = strak || d > l.lang - 1.0;
 		if (vast == 2 && d < l.lang) l.lang = maxf(KORT, l.lang - INHAAL * STAP);
 		if (d <= l.lang) continue;
 		const Vector3 v(snel.x + vlet.r * arm.z, 0.0, snel.z - vlet.r * arm.x), n = r / d;
@@ -108,6 +120,8 @@ void VletSpel::Binnen::trek_lijnen() {
 		uit.append(Variant::lijst({l.oog, n * (veer + clampf(-DEMP * v.dot(n), -veer, veer))}));
 	}
 	vlet.trek = uit;
+	invoer["anker"] = vast == 3;      // voor het ankeren bij een ponton (lessen/les_stand.cpp)
+	invoer["lijn_strak"] = vast == 3 && strak;
 }
 
 }  // namespace vletspel

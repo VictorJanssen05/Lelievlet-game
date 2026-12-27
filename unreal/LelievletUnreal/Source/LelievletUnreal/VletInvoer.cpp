@@ -48,6 +48,7 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 	In.wind_draai = Drukt(WIND_DRAAIEN) ? 1 : 0;
 	In.windkracht = (Drukt(WIND_MEER) ? 1 : 0) - (Drukt(WIND_MINDER) ? 1 : 0);
 	In.scouts = Drukt(SCOUTS_OM);
+	In.oefenen = Drukt(OEFENEN);
 	const std::pair<Actie, unsigned> Tonen[] = { { UITLEG_PIJLEN, TOON_PIJLEN }, { UITLEG_PUNTEN, TOON_PUNTEN }, { UITLEG_DRUK, TOON_DRUK }, { UITLEG_STROOM, TOON_STROOM }, { UITLEG_METEN, TOON_METEN }, { UITLEG_GRAFIEKEN, TOON_GRAFIEKEN } };
 	for (const auto& [Welke, Wat] : Tonen)
 	{
@@ -102,6 +103,6 @@ void AVletPawn::VolgendeCamera()
 
 void AVletPawn::DrukMenu()
 {
-	if (Spel->in_les()) Spel->pauzeer_les();
+	if (Spel->in_les() || Spel->oefent()) Spel->pauzeer_les();
 	else OpenMenu();
 }

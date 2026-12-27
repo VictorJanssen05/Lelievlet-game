@@ -33,9 +33,9 @@ int test_instellen(VletSpel& s) {
 	auto anders = zet_toets(HOZEN, "Z");
 	kijk(anders.size() == 1 && anders[0] == ZWAARD_OP_NEER && toets_van(ZWAARD_OP_NEER) == "L", "een bezette toets wisselt van plek");
 	anders = zet_toets(GROOT_AAN, "SpaceBar");
-	kijk(anders.empty() && toets_van(SPRINGEN) == "SpaceBar" && toets_van(LOOP_VOOR) == "W", "springen aan wal zit de grootschoot niet in de weg");
-	anders = zet_toets(CAMERA_TOETS, "W");      // geldt overal: lopen en gas hebben hem ook, en C is maar een keer vrij per plek
-	kijk(anders.size() == 2 && toets_van(LOOP_VOOR) == "C" && toets_van(GAS_VOORUIT) == "C", "een toets die overal geldt wisselt met elk vaartuig");
+	kijk(anders.size() == 1 && anders[0] == OEFENEN && toets_van(SPRINGEN) == "SpaceBar" && toets_van(LOOP_VOOR) == "W", "springen aan wal zit de grootschoot niet in de weg");
+	anders = zet_toets(CAMERA_TOETS, "W");      // geldt overal: lopen, gas en oefenen hebben hem ook, en C is maar een keer vrij per plek
+	kijk(anders.size() == 3 && toets_van(OEFENEN) == "C" && toets_van(LOOP_VOOR) == "C" && toets_van(GAS_VOORUIT) == "C", "een toets die overal geldt wisselt met elk vaartuig");
 	zet_toets(HOZEN, "Left");
 	kijk(!werkt(ROER_BB, "Left") && werkt(ROER_BB, "A"), "het pijltje doet niet twee dingen");
 	kijk(zet_toets(HOZEN, "Escape").empty() && toets_van(HOZEN) == "Left", "Escape blijft van het menu");

@@ -159,6 +159,9 @@ const std::map<std::string, Teken> ICONEN = {
 	{"zwaard_neer", [](const Stift& s) { s.zwaard(false); }},
 	{"vast", [](const Stift& s) { s.landvast(true); }},
 	{"los", [](const Stift& s) { s.landvast(false); }},
+	{"oefenen", [](const Stift& s) {      // boot bij een ponton
+		s.vlak(ROMP, 0.75, {0.0, -0.3});
+		s.vlak({{-0.95, 0.4}, {0.95, 0.4}, {0.95, 0.75}, {-0.95, 0.75}}, 1.0, {0.0, 0.0}, GEEL); }},
 	{"wrikken", [](const Stift& s) { s.wrikken(); }},
 	{"wrikken_stop", [](const Stift& s) { s.wrikken(); s.kruis(); }},
 	{"stootwil", [](const Stift& s) {      // een stootwil aan zijn lijntje, tegen de romp

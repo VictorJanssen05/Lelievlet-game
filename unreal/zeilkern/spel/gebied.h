@@ -12,10 +12,11 @@ struct Gebied {
 	const char* kaart;           // oever en diepte
 	const char* level;           // naam van het level in Unreal
 	const boten::Vloot* vloot;
+	bool pontons;                // de oefenpontons van de zeilschool
 };
 constexpr Gebied GEBIEDEN[] = {
-	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS},
-	{"harderhaven", "kaart.json", "Harderhaven", &boten::DE_ZEILSCHOOL},
+	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS, false},
+	{"harderhaven", "kaart.json", "Harderhaven", &boten::DE_ZEILSCHOOL, true},
 };
 
 struct Startplek {

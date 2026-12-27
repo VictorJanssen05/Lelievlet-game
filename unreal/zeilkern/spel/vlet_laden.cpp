@@ -4,6 +4,8 @@
 namespace vletspel {
 
 void VletSpel::Binnen::begin() {
+	ponton.stop();
+	draai_pontons();
 	sleep_los();
 	hek.vergeet();
 	vast = 0;
