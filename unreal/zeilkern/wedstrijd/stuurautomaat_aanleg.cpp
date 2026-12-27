@@ -5,10 +5,17 @@
 
 namespace wedstrijd {
 
+static constexpr double REM = 0.024;              // zoveel van de windsnelheid verliest hij per meter met losse zeilen in de wind
+static constexpr double DOORVAREN = 16.0;         // m na het poortje, voor hij omkeert naar de drenkeling
+// lager wal: grootzeil omlaag op AFSTAND, en dan langzamer naarmate hij dichterbij komt. UITLOOP: zoveel schuift hij nog door.
+static constexpr double AFSTAND = 44.0, OPZIJ = 3.8, UITLOOP = 5.5, REMHOEK = 47.0;
+
 void Stuurautomaat::maak_plan(const Poort& g, const Vector2& plek, double wind) {
 	plan = Plan();
 	plan.er = true;
 	plan.bij = g.midden;
+	plan.van = plek;
+	plan.rechtdoor = koers_nu;
 	plan.aanloop.breed = 6.0;
 	plan.aanloop.aanloop = 30.0;
 	laatste = false;
@@ -17,7 +24,7 @@ void Stuurautomaat::maak_plan(const Poort& g, const Vector2& plek, double wind) 
 		plan.drijven = true;
 		plan.koers = kompas_van(g.richting);
 		plan.doel = g.midden + g.normaal * (AanlegKeuring::HALF_BREED + 0.4);
-		plan.aanloop.midden = g.midden + g.normaal * 4.0 - g.richting * 34.0;
+		plan.aanloop.midden = g.midden + g.normaal * OPZIJ - g.richting * AFSTAND;
 		plan.aanloop.richting = g.richting;
 		return;
 	}
@@ -25,29 +32,37 @@ void Stuurautomaat::maak_plan(const Poort& g, const Vector2& plek, double wind) 
 	double s = signf(wrapf(kompas_van(steiger ? g.richting : g.midden - plek) - wind, -GD_PI, GD_PI));
 	if (s == 0.0) s = 1.0;
 	plan.kant = s;
-	plan.koers = fposmod(wind + s * deg_to_rad(12.0), GD_TAU);
+	plan.rest = steiger ? 0.38 : 0.23;
+	plan.ruim = steiger ? 2.3 : 2.45;
+	plan.koers = steiger ? fposmod(kompas_van(g.richting) - s * deg_to_rad(8.0), GD_TAU) : fposmod(wind + s * deg_to_rad(18.0), GD_TAU);
 	plan.max_hoek = deg_to_rad(steiger ? 60.0 : 45.0);
 	if (steiger) {
-		plan.doel = g.midden + g.normaal * (AanlegKeuring::HALF_BREED + 0.45);
-		plan.aanloop.midden = g.midden + g.normaal * 2.5 - g.richting * 7.0;
-		plan.aanloop.richting = richting_van(fposmod(kompas_van(g.richting) + s * deg_to_rad(35.0), GD_TAU));
+		plan.doel = g.midden + g.normaal * (AanlegKeuring::HALF_BREED + 0.9);
+		plan.aanloop.richting = richting_van(fposmod(kompas_van(g.richting) + s * deg_to_rad(31.0), GD_TAU));
 	} else {
 		const Vector2 op = richting_van(wind), voor = richting_van(plan.koers);
 		plan.doel = g.midden + (op - voor * op.dot(voor)).normalized() * 1.5;      // iets bovenwinds, want je drijft af
 		plan.aanloop.richting = richting_van(fposmod(wind + s * deg_to_rad(KRUIS), GD_TAU));
-		plan.aanloop.midden = plan.doel - plan.aanloop.richting * 25.0;
 	}
 }
 
 /// Nee zolang hij nog naar de aanloop zeilt.
 bool Stuurautomaat::aanleg(const Poort& g, const Vector2& plek, double wind, double dt, Eind& uit) {
 	if (!plan.er || !is_equal_approx(plan.bij.x, g.midden.x) || !is_equal_approx(plan.bij.y, g.midden.y)) maak_plan(g, plek, wind);
+	if (g.soort == Poort::DRENKELING && !plan.weg) {      // eerst een eind doorvaren, anders draait hij tegen een boei van het poortje
+		plan.weg = plek.distance_to(plan.van) > DOORVAREN;
+		const double zeil = schoot(rad_to_deg(absf(wrapf(plan.rechtdoor - wind, -GD_PI, GD_PI))));
+		uit = {plan.rechtdoor, zeil, zeil, "normal"};
+		return true;
+	}
 	const double ver = plek.distance_to(plan.doel);
+	const double rem = REM * wind_ms;
 	if (!laatste) {
+		if (!plan.drijven) plan.aanloop.midden = plan.doel - richting_van(plan.koers) * (maxf(vaart - plan.rest, 0.0) / rem + plan.ruim);
 		const Vector2 bij = plek - plan.aanloop.midden;
 		const double langs = bij.dot(plan.aanloop.richting);
 		if (plan.drijven) laatste = langs > -1.0 && absf(bij.dot(rechts_van(plan.aanloop.richting))) < 6.0;
-		else laatste = bij.length() < 4.0 || ver < 7.0 || (langs > -0.5 && ver < 14.0);
+		else laatste = bij.length() < 1.5 || (langs > -0.5 && absf(bij.dot(rechts_van(plan.aanloop.richting))) < 6.0);
 		if (!laatste) return false;
 	}
 	if (ver < plan.beste - 0.3) {
@@ -64,14 +79,14 @@ bool Stuurautomaat::aanleg(const Poort& g, const Vector2& plek, double wind, dou
 	}
 	if (plan.drijven) {
 		const double naar_wind = signf(wrapf(wind - plan.koers, -GD_PI, GD_PI));
-		const double langs = (plek - g.midden).dot(g.richting), uit_de_wal = (plek - g.midden).dot(g.normaal) - AanlegKeuring::HALF_BREED;
-		const double wil = clampf(0.08 * -langs + 0.2, 0.0, 0.9);
+		const double langs = (plek - g.midden).dot(g.richting) + UITLOOP, uit_de_wal = (plek - g.midden).dot(g.normaal) - AanlegKeuring::HALF_BREED;
+		const double wil = clampf(0.069 * -langs + 0.276, 0.0, 0.9);
 		uit = {0.0, 1.0, 1.0, "los", 0.25, 0.0};
 		double hoek = 8.0;
 		if (langs > 1.5 || vaart > wil + 0.12) {
 			uit.fok_stand = "bak";
 			uit.fok = 0.25;
-			hoek = 18.0;
+			hoek = REMHOEK;
 		} else if (langs < -1.0 && vaart < wil - 0.12) {
 			uit.fok_stand = "normal";
 			uit.fok = 0.55;
@@ -82,10 +97,10 @@ bool Stuurautomaat::aanleg(const Poort& g, const Vector2& plek, double wind, dou
 	}
 	const double s = plan.kant, mikpunt = kompas_van(plan.doel + richting_van(plan.koers) * 1.5 - plek);
 	double rel = clampf(wrapf(mikpunt - wind, -GD_PI, GD_PI) * s, deg_to_rad(10.0), plan.max_hoek);
-	const double nodig = clampf(std::sqrt(maxf(ver - 1.0, 0.0) / 3.5), 0.0, 1.3);
+	const double nodig = plan.rest + rem * maxf(ver - 0.5, 0.0);
 	double zeil = 1.0;
-	if (vaart < minf(nodig - 0.1, 0.6) && rel > deg_to_rad(30.0)) zeil = schoot(rad_to_deg(rel));
-	if (vaart > nodig || ver < 1.8) rel = deg_to_rad(14.0);      // te veel vaart of er al naast: in de wind
+	if (vaart < nodig - 0.12 && rel > deg_to_rad(30.0)) zeil = schoot(rad_to_deg(rel));
+	if (vaart > nodig || ver < 1.8) rel = deg_to_rad(16.0);      // te veel vaart of er al naast: in de wind
 	uit = {fposmod(wind + rel * s, GD_TAU), zeil, zeil, "normal"};
 	return true;
 }

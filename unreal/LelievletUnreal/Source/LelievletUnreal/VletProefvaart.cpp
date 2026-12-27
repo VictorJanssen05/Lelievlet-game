@@ -86,7 +86,7 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	const FIntPoint Maat = GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint::ZeroValue;
 	const FString Verslag = FString::Printf(TEXT("%s, %s, %d x %d\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
 		*FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Maat.X, Maat.Y, Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
-		Som > 0.0 ? N / Som : 0.0, Traag > 0.0 ? 1.0 / Traag : 0.0, N, M.vaart_kn, M.koers, M.helling, M.water_kg);
+		Som > 0.0 ? N / Som : 0.0, Traag > 0.0 ? 1.0 / Traag : 0.0, N, M.vaart_kn, M.koers, M.helling, M.water_kg) + SchaduwLijst(GetWorld());
 	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / ProefMap / (Gebied > 0 ? TEXT("harderhaven") : TEXT("")) / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;

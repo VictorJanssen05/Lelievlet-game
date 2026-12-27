@@ -23,7 +23,11 @@ void AVletPawn::MaakMotorboten()
 			const FString Naam = UTF8_TO_TCHAR(D.model.c_str());
 			UStaticMeshComponent* Deel = MaakModel(*Naam, !Naam.EndsWith(TEXT("_glas")));
 			Deel->AttachToComponent(Boot.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
-			if (Deel->GetStaticMesh() && Deel->GetStaticMesh()->GetBounds().SphereRadius < 60.0) Deel->SetCullDistance(6000.0f);      // naalden en hendels zie je van ver toch niet
+			if (Deel->GetStaticMesh() && Deel->GetStaticMesh()->GetBounds().SphereRadius < 60.0)
+			{
+				Deel->SetCullDistance(6000.0f);      // naalden en hendels zie je van ver toch niet, en hun schaduw nooit
+				Deel->SetCastShadow(false);
+			}
 			Boot.Delen.Add(Deel);
 		}
 	}
@@ -45,7 +49,8 @@ void AVletPawn::TekenMotorboten()
 		const vletspel::MotorBeeld& M = Beelden[Nr];
 		if (Motorboten[Nr].Wortel->GetVisibleFlag() != M.zichtbaar) Motorboten[Nr].Wortel->SetVisibility(M.zichtbaar, true);
 		if (!M.zichtbaar) continue;      // een extra RIB die niemand opriep
-		Motorboten[Nr].Wortel->SetWorldTransform(Omzetten(M.boot));
+		if (Nr == MotorNr) Motorboten[Nr].Wortel->SetWorldTransform(Omzetten(M.boot));
+		else if (!Zonder(TEXT("boten")) || Motorboten[Nr].Wortel->GetComponentLocation().IsZero()) ZetAlsTeZien(Motorboten[Nr].Wortel, Omzetten(M.boot), Camera->GetComponentLocation());
 		for (int32 K = 0; K < Motorboten[Nr].Delen.Num(); K++)
 		{
 			const bool bZie = M.delen[K].man ? M.bemand && (Nr != MotorNr || Stand != ECamera::AanBoord) : M.delen[K].stand.zichtbaar;

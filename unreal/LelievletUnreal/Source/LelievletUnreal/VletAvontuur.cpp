@@ -14,6 +14,7 @@ void AVletPawn::TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M)
 		Boot.Touw = NewObject<UInstancedStaticMeshComponent>(this);
 		Boot.Touw->SetMobility(EComponentMobility::Movable);
 		Boot.Touw->SetStaticMesh(LaadModel(TEXT("avontuur_touw")));
+		Boot.Touw->SetCastShadow(false);      // te dun, en wel honderd stukjes
 		Boot.Touw->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Boot.Touw->SetupAttachment(Boot.Wortel);
 		Boot.Touw->RegisterComponent();

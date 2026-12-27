@@ -105,20 +105,21 @@ void InstelScherm::teken_toetsen() {
 	for (int a = 0; a < ACTIES; a++) if (groep_van(static_cast<Actie>(a)) == groep) rij.push_back(static_cast<Actie>(a));
 	const size_t per = (rij.size() + 1) / 2;
 	const double kb = (breed - 20.0) * 0.5;
+	const double stap = std::fmin(84.0, (884.0 - BOVEN - 88.0) / static_cast<double>(std::max<size_t>(1, per))), midden = stap * 0.5 - 5.0;      // boven de uitleg onderaan
 	for (size_t i = 0; i < rij.size(); i++) {
-		const double x = PX + (i / per) * (kb + 20.0), y = BOVEN + 88.0 + static_cast<double>(i % per) * 84.0;
-		knoppen.vlak(doek, TOETS + static_cast<int>(rij[i]), x, y, kb, 74);
+		const double x = PX + (i / per) * (kb + 20.0), y = BOVEN + 88.0 + static_cast<double>(i % per) * stap;
+		knoppen.vlak(doek, TOETS + static_cast<int>(rij[i]), x, y, kb, stap - 10.0);
 		const auto regels = regels_van(actie_naam(rij[i]), 26, kb - 220.0);
-		double ry = y + 37.0 - static_cast<double>(regels.size()) * 26.0 * REGEL_HOOG * 0.5;
+		double ry = y + midden - static_cast<double>(regels.size()) * 26.0 * REGEL_HOOG * 0.5;
 		for (const std::string& r : regels) {
 			doek.tekst(x + 18, ry, r, WIT, 26);
 			ry += 26.0 * REGEL_HOOG;
 		}
 		const bool nu = rij[i] == wacht;
 		const std::string t = nu ? "Druk nu" : toets_naam(rij[i]);
-		doek.vak(x + kb - 176, y + 10, 164, 54, nu ? ROOD : LEEG, 12);
+		doek.vak(x + kb - 176, y + 8, 164, stap - 26.0, nu ? ROOD : LEEG, 12);
 		const double maat = std::fmin(28.0, 28.0 * 148.0 / std::fmax(1.0, tekst_breed(t, 28.0)));
-		doek.tekst(x + kb - 94, y + 37.0 - maat * 0.62, t, toets_van(rij[i]).empty() && !nu ? GEEL : WIT, maat, 0);
+		doek.tekst(x + kb - 94, y + midden - maat * 0.62, t, toets_van(rij[i]).empty() && !nu ? GEEL : WIT, maat, 0);
 	}
 	doek.blok(PX + 8, 900, breed - 16, melding.empty() ? "Kies een regel om de toets te veranderen." : melding, melding.empty() ? DIM : GEEL, 28);
 }
