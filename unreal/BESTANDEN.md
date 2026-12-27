@@ -162,7 +162,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 
 ## Aan wal: `zeilkern/wal/`
 
-- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`, `stappen.h`, `stappen.cpp`
+- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`, `lijf_greep.cpp` (handen op het touw), `stappen.h`, `stappen.cpp`
 - `dek.h`: wat de schipper van een schip moet weten; `schipdek.h`, `schipdek.cpp`: wat voor elk dek gelijk is; `scheepsdek.h`, `scheepsdek.cpp`: het dek en de kajuit van de Thor; `avontuurdek.h`, `avontuurdek.cpp`: dat van de Avontuur
 - `groei.h`, `groei.cpp`: welke planten er rond de camera staan; `test_groei.cpp` telt ze en tekent een kaartje
 - `test_wal.cpp`: legt `plekken.json` (4000 plekken uit Godot) naast de loopkaart en loopt een rondje; draait mee in `spel/test_spel.cpp`
@@ -217,6 +217,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `masker.py`: `Bron/ondergrond_masker.png` en `Bron/ondergrond_tint.png`
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `haven_nat.py`: legt in `ondergrond.glb` de grond voor de kade van Maasgroep 18 en in het haventje met de helling onder water; na `maak_ondergrond.py`
+- `oever_ver.py`: `Bron/oever_ver.json` en `Bron/harderhaven/oever_ver.json`; na `export.gd`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevels.py`, voor `achterland.py`
 - `beschoeiing.py`: `Bron/beschoeiing.json` en `beschoeiing_<nr>.glb`, losse planken, palen en dekplank; opnieuw na een export van `stad_*.glb`
@@ -236,6 +237,14 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `gevels.py`: voegt de gevels in `Bron/stad_*.glb`, `route_*.glb` en `harderhaven/stad_*.glb` samen tot één materiaal, met in de uv's welk raam waar zit; na `export.gd`, `stad_dubbel.py` en `maak_steigers.py` draaien, nog een keer draaien kan geen kwaad
 - `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien
 - `buiten.py`: `Bron/grond_ver.glb`, het deel van `grond.glb` buiten de kaart; na `export.gd` draaien
+
+## De botenloods en de helling: `gereedschap/loods/`
+
+- `maak_loods.py`: draai dit na elke export van de haven, na `steigers/maak_steigers.py`. Haalt de oude loods en helling uit `Bron/haven_0..2.glb` en maakt `haven_loods.glb`, `haven_loods_glas.glb`, `loods_deur_l/r.glb`, `loods_kar.glb`, `loods_wiel.glb` en `loods_bok.glb`; na de export van `loods.gd` ook, want die zet de oude kar en deuren terug
+- `binnenkant.py`, `inboedel.py`, `buitenkant.py`: de onderdelen, in de maten van `scripts/world/botenloods.gd`; `bouwer.py`: de bouwstenen en de verf (`Bron/loods_verf.json`), bovenop `sluis/bouw.py`
+- `platen.py`: `Bron/loods_beeld.jpg` met de foto's uit `fotos/` (beelden uit het spel), het schoolbord en de bordjes
+- `spullen.py`: `Bron/haven_loods_spullen.glb` van modellen van Poly Haven (CC0): bench_vice_01, metal_toolbox, hand_plane_no4, Drill_01, handsaw_wood, cross_pein_hammer, plastic_broom, rubber_boots, life_jacket, lifebuoy, plastic_crate_02, metal_jerrycan_green, wall_clock
+- `proefbeeld.py`: beelden van de loods met Blender, zonder Unreal
 
 ## De sluizen: `gereedschap/sluis/`
 
@@ -257,6 +266,15 @@ Draai `maak_steigers.py` opnieuw na `export.gd` met haven, stad, lopen of les: d
 - `recht.py`: zet steigers haaks op elkaar en trekt ingemeten randen recht; `planken.py`: planken, balken en palen
 - `oud_weg.py`: haalt de oude steigers uit de modellen; `kaart.py`: botsen en lopen
 - `Python/plas/steigers.py`: het hout in Unreal
+
+## Het haventerrein: `gereedschap/haventerrein/`
+
+De kade en de spullen op het terrein van Maasgroep 18 en Stella Maris, naar de luchtfoto's van PDOK. Draai `maak_haventerrein.py` opnieuw na `export.gd` met haven of lopen en na `maak_steigers.py`: de export zet de oude kade terug. Het duurt een paar tellen en kan vaker achter elkaar.
+
+- `maak_haventerrein.py`: `Bron/haventerrein.glb` en `haventerrein.json` (tafels, banken, struiken), haalt de oude kade en hekken uit `haven_<nr>.glb` en zet muren in `loopkaart.bin` (met `sluis/lopen.py`)
+- `terreinplek.py`: maten en assen van het terrein; `terreinkade.py`: kade en hekken; `terreinboten.py`: boten, kajaks en trailers; `terreinspullen.py`: de rest
+- `terreingras.py`: waar de graspollen staan; verander je `VELD` in `Python/plas/haventerrein.py`, verander dan ook `veld` hier
+- `Python/plas/haventerrein.py`: tegels, gras en het neerzetten in Unreal
 
 ## Overig
 

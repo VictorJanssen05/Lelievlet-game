@@ -13,13 +13,14 @@ import time
 import unreal
 
 from plas.assen import Assen
-from plas import deel, sluis
+from plas import deel, loods, sluis
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.bootverf import bekleed, bootkleur, romplak
 from plas.eigen import eigen
 from plas.groei import planten
 from plas.gevel import gevels, verf_stad
 from plas.haven import jachtboten, spetters
+from plas.haventerrein import haventerrein
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
 from plas.keur import zonder_nanite
@@ -39,6 +40,8 @@ VERSIE = 49      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
+# alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
+OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "straat": straat, "wieken": wieken, "planten": planten}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -83,7 +86,7 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["ondergrond", "grond_ver"])
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
@@ -154,22 +157,12 @@ def stap(n, s, assen):
         zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     elif n == "bomen":
         bomen(s, assen)
-    elif n == "ondergrond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
-        ondergrond(assen)
-    elif n == "kaartgrond":      # het materiaal voor de grond van de vaarroute en Harderhaven, voor de modellen zelf
-        kaartgrond(assen)
-    elif n == "gevels":      # de materialen van alle huizen, voor de modellen zelf
-        gevels(assen)
+    elif n in OP_DE_PLAS:
+        OP_DE_PLAS[n](assen)
     elif n == "struiken_route":
         struiken_route(s, assen)
     elif n == "bos_route":
         bos_route(s, assen)
-    elif n == "straat":
-        straat(assen)
-    elif n == "wieken":
-        wieken(assen)
-    elif n == "planten":
-        planten(assen)
     elif n == "sier":
         sier(s["gebied"], assen)
     elif n == "water":
@@ -214,19 +207,21 @@ def stap(n, s, assen):
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
             probeer("lak " + n, motorverf, m, naam)
         bewaar_als(m, naam)
-    elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
-        m = mesh(n)
-        probeer("nanite " + n, nanite, m)
-        bewaar_als(m, naam)
     elif n == "route_sluis" or n.startswith("route_kade_"):
         sluis.kade(n, assen)
     elif n.startswith(("sluis_deur_", "sluis_schuif_", "sluis_kolk_")):
         bewaar_als(sluis.beweegt(n, assen), n)
-    elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
+    elif n.startswith(("loods_", "haven_loods")):      # de botenloods en de helling, en wat je bij het klussen vasthoudt
+        loods.stap(n, assen)
+    elif naam.startswith(("les_", "sluis_", "ponton_")):      # boeien en steigers van een les, lampen van een sluis, de oefenpontons; de C++-code zet ze neer
         m = mesh(n)
+        if naam.startswith("ponton_"):
+            probeer("nanite " + n, nanite, m)
         if n in ("les_dek", "les_paal"):
             lessteiger(m, n, assen)
-        bewaar_als(m, n)
+        bewaar_als(m, naam)
+    elif n in ("haven_0", "haventerrein"):      # de grond zit in haven_0
+        haventerrein(n, s, assen)
     elif naam == "steigers":
         steigers(n, assen)
     elif naam == "jachtboten":

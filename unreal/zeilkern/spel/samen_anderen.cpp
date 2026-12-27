@@ -34,6 +34,7 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 		if (a->toen.te_voet) {
 			if (!a->lijf) a->lijf = std::make_unique<Lijf>(b.lijf);
 			a->lijf->volg(dt, {static_cast<LijfStand::Soort>(a->toen.loper.soort), a->toen.loper.vaart, a->toen.loper.buk});
+			if (a->toen.loper.soort == LijfStand::TREK) a->lijf->grijp(-1.0);      // de voorste plaats aan het touw
 		}
 	}
 	lopers.clear();

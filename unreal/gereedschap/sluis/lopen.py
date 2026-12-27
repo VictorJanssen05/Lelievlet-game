@@ -19,11 +19,12 @@ ONDER, BOVEN = 0.35, 1.7                           # m boven de kade: wat daartu
 VLOER = GROND + ("sluis_tegel", "sluis_deksteen")
 HOOGST = 3.3                                       # m boven de plas: wat hoger ligt is geen grond
 
-def vakjes(naam, kade, neem=lambda p: True):
+
+def vakjes(naam, kade, neem=None):
     """De vakjes van 0,25 m waar iets staat dat je tegenhoudt."""
     uit = set()
     for t in driehoeken(naam):
-        t = t[neem(t[:, :, [0, 2]].mean(1))] if naam != "route_kade_0.glb" else t
+        t = t[neem(t[:, :, [0, 2]].mean(1))] if neem else t
         t = t[(t[:, :, 1].max(1) > kade + ONDER) & (t[:, :, 1].min(1) < kade + BOVEN)]
         for a, b, c in t.astype(float):
             n = max(2, int(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / 0.1) + 1)
@@ -59,13 +60,42 @@ def berg(s):
     return {(x0 + i, z0 + j): int(waarde[j, i]) for j in range(z1 - z0) for i in range(x1 - x0)}
 
 
-def main():
-    pad = os.path.join(BRON, "loopkaart.bin")
-    with open(pad, "rb") as f:
+def lees():
+    """De loopkaart als (raster van 2 m, {(x, z): tegel van 64 bij 64 vakjes})."""
+    with open(os.path.join(BRON, "loopkaart.bin"), "rb") as f:
         b = f.read()
-    land, per, (kralingen, bergsluis) = N * N * 2, 4 + TEGEL * TEGEL * 2, sluizen()
+    land, per = N * N * 2, 4 + TEGEL * TEGEL * 2
     aantal = struct.unpack_from("<i", b, land)[0]
-    tegels = {struct.unpack_from("<hh", b, land + 4 + i * per): np.frombuffer(b, "<i2", TEGEL * TEGEL, land + 8 + i * per).copy() for i in range(aantal)}
+    return b[:land], {struct.unpack_from("<hh", b, land + 4 + i * per): np.frombuffer(b, "<i2", TEGEL * TEGEL, land + 8 + i * per).copy() for i in range(aantal)}
+
+
+def schrijf(land, tegels, uit=None):
+    with open(uit or os.path.join(BRON, "loopkaart.bin"), "wb") as f:
+        f.write(land + struct.pack("<i", len(tegels)) + b"".join(struct.pack("<hh", *k) + v.tobytes() for k, v in tegels.items()))
+
+
+def zet_muur(tegels, waar, kade):
+    tel = 0
+    for x, z in waar:
+        t = tegels.get((x >> 6, z >> 6))
+        if t is not None:
+            i = (z & 63) * TEGEL + (x & 63)
+            oud = t[i]
+            t[i] = (int(kade * 1000) if oud & ~1 == NIETS else oud) | 1
+            tel += int(t[i] != oud)
+    return tel
+
+
+def muren(waar, kade):
+    """Zet vakjes als muur in de loopkaart; voor ../haventerrein."""
+    land, tegels = lees()
+    print("%d vakjes muur erbij" % zet_muur(tegels, waar, kade))
+    schrijf(land, tegels)
+
+
+def main():
+    land, tegels = lees()
+    kralingen, bergsluis = sluizen()
     was = {k: v.copy() for k, v in tegels.items()}
     for (x, z), h in berg(bergsluis).items():
         tegels.setdefault((x >> 6, z >> 6), np.full(TEGEL * TEGEL, NIETS, "<i2"))[(z & 63) * TEGEL + (x & 63)] = h
@@ -73,14 +103,9 @@ def main():
     def op_kade(p):
         w = p - bergsluis.a
         return (np.abs(w @ bergsluis.q) < bergsluis.half + bergsluis.breed[0] + 0.1) & (w @ bergsluis.r > -4.2) & (w @ bergsluis.r < bergsluis.lang + bergsluis.voorbij + 0.1)
-    for s, muren in ((kralingen, vakjes("route_kade_0.glb", kralingen.kade)), (bergsluis, vakjes("route_kade_1.glb", bergsluis.kade, op_kade))):
-        for x, z in muren:
-            t = tegels.get((x >> 6, z >> 6))
-            if t is not None:
-                i = (z & 63) * TEGEL + (x & 63)
-                t[i] = (int(s.kade * 1000) if t[i] & ~1 == NIETS else t[i]) | 1
-    with open(sys.argv[1] if len(sys.argv) > 1 else pad, "wb") as f:
-        f.write(b[:land] + struct.pack("<i", len(tegels)) + b"".join(struct.pack("<hh", *k) + v.tobytes() for k, v in tegels.items()))
+    zet_muur(tegels, vakjes("route_kade_0.glb", kralingen.kade), kralingen.kade)
+    zet_muur(tegels, vakjes("route_kade_1.glb", bergsluis.kade, op_kade), bergsluis.kade)
+    schrijf(land, tegels, sys.argv[1] if len(sys.argv) > 1 else None)
     print("loopkaart: %d vakjes anders, %d tegels erbij" % (sum(int((v != was[k]).sum()) for k, v in tegels.items() if k in was), len(tegels) - len(was)))
 
 
