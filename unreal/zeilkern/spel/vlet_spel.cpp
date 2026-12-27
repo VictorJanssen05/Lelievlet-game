@@ -13,6 +13,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.koers = fposmod(rad_to_deg(koers), 360.0);
 	meters.helling = rad_to_deg(vlet.phi);
 	meters.wind_van = fposmod(rad_to_deg(vlet.wind_van), 360.0);
+	meters.wind_uit = fposmod(rad_to_deg(env.wind_base_from), 360.0);
 	meters.windkracht = bezig() ? std::round(std::pow(env.wind_speed / 0.836, 2.0 / 3.0)) : windkracht;
 	meters.wind_hoek = graden(vlet.wind_van - koers);
 	meters.wind_schijn = graden(vlet.schijn_hoek);
@@ -23,6 +24,15 @@ void VletSpel::Binnen::lees_meters() {
 	meters.giek = vlet.boom;
 	meters.fok_z = vlet.jib_cloth.pos[vlet.jib_cloth.nu].z;
 	meters.rif = static_cast<int>(std::llround(vlet.rif));
+	meters.rif_max = static_cast<int>(vlet.rif_max);
+	meters.heeft_stormfok = vlet.heeft_stormfok();
+	meters.piekeval = invoer["piekeval"];
+	meters.onderlijk = invoer["outhaul"];
+	meters.leioog = invoer["jib_lead"];
+	meters.plaats = invoer["crew_trim_x"];
+	meters.uitzitten = invoer["crew_hike_z"];
+	meters.wrikt = ja(invoer["wrikstand"]);
+	meters.in_les = bezig();
 	meters.grootzeil_op = getal(invoer["main_hoist"]) > 0.5;
 	meters.fok_op = getal(invoer["jib_hoist"]) > 0.5;
 	meters.fok_bak = vlet.fok_over;
@@ -111,6 +121,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 void VletSpel::zet_start(double x, double z, double koers) {
 	b->start["plek"] = Variant::lijst({x, 0.0, z});
 	b->start["koers"] = koers;
+	b->gewone_wind();
 	b->begin();
 	b->meng_beeld(1.0, 0.0);
 	b->lees_meters();
@@ -147,6 +158,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->gids(dt, in.sluis);
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();
+		b->kies_wind(in);
 	}
 	if (in.opnieuw && dt > 0.0) b->meters.bericht = "Opnieuw";
 	b->rest += dt;

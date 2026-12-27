@@ -6,7 +6,14 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 
 | Onderwerp | Bestand | Functie |
 |---|---|---|
-| Toetsen, muis, controller | `Source/VletInvoer.cpp` | `LeesInvoer`, `LeesKijken` |
+| Toetsen en muis | `Source/VletInvoer.cpp` | `LeesInvoer`, `LeesKijken` |
+| Welke knop van de controller wat doet, wanneer hij trilt | `spel/pad.cpp` | `varen`, `motorboot`, `lopen`, `tril` |
+| Wat er in het actiewiel zit (L3 vasthouden) | `spel/wiel_bladen.cpp` | `zeilen`, `trimmen`, `rib`, `varen` |
+| Plaatjes in het actiewiel | `spel/wiel_iconen.cpp` | `wiel_icoon`, `heeft_icoon` |
+| Hoe het actiewiel en de knoppenkaart eruitzien | `spel/wiel_beeld.cpp` | `teken_wiel`, `teken_kaart` |
+| Namen van de knoppen op Xbox, PlayStation en Nintendo | `spel/pad_namen.cpp` | `zet_pad_soort`, `pad_naam`, `pad_tekst` |
+| Controller uitlezen, trillen, losgekoppeld, foto's (`-padfoto`) | `Source/VletPad.cpp` | `LeesPad`, `MaakPadBeeld`, `PadAanUit`, `PadFotos` |
+| Wind draaien, meer of minder wind | `spel/vlet_bestuur.cpp` | `kies_wind`, `gewone_wind` |
 | Wat een toets met de boot doet | `spel/vlet_bestuur.cpp` | `bestuur` |
 | Camerastanden | `Source/VletCamera.cpp` | `ZetCamera` |
 | Welke kaarten en startplekken er zijn | `spel/gebied.h` | `GEBIEDEN`, `STARTPLEKKEN`, `gebied_pad` |
@@ -128,7 +135,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 ### In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera
-- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
@@ -151,6 +158,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 - `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_boot.cpp` vlet of schouw, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`, `vlet_motorboot.cpp`, `vlet_sleep.cpp`, `vlet_dek.cpp`, `vlet_route.cpp`, `motorboot_beeld.cpp`; `test_motorvaart.cpp` vaart een rondje met elke motorboot, `test_sleep.cpp` sleept, `test_dek.cpp` loopt over de Thor, `test_onderweg.cpp` gaat door de sluis en onder een lage brug door
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
+- `pad.h`, `pad.cpp`, `pad_namen.h`, `pad_namen.cpp`, `wiel_bladen.cpp`, `wiel_iconen.cpp`, `wiel_beeld.cpp`: de controller; `test_pad.cpp` drukt op de knoppen
 - `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.cpp`, `les_tekening.h`, `les_tekening.cpp`
 - `baan_spel.h`, `baan_spel.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
 - `test_spel.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
@@ -208,7 +216,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `export_schouw.gd`: de lelieschouw, met `export/schouw.gd`; een eigen begin omdat de bemanning er anders zit (ook met een scherm)
 - `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py`, `gd2cpp_delen/pleister_motorboten.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
-- `meters_svg.cpp`, `lessen_svg.cpp`, met `svg.h`: de meters en de schermen van de lessen bekijken zonder Unreal
+- `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen en het actiewiel bekijken zonder Unreal
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
 - `meetvaarten.gd`, `meetspel.gd`, `meetboten.gd`, `meet_rib.gd`, `meet_motorboten.gd`: metingen in Godot voor de tests

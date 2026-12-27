@@ -135,6 +135,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	motor_in.gas = in.gas;
 	motor_in.stuur = in.roer + in.stick;
 	motor_in.trim = in.motortrim;
+	motor_in.trim_naar = in.motortrim_naar;
 	motor_in.neutraal = in.motortrim < -0.5;
 	if (in.vastmaken) wissel_sleep();
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;

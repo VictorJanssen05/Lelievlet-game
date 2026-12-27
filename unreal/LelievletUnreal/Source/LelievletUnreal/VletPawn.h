@@ -1,9 +1,11 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
 #include "geluid.h"
+#include "pad.h"
 #include "vlet_spel.h"
 
 #include "VletPawn.generated.h"
@@ -99,6 +101,7 @@ public:
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
+	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
 	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
 
 private:
@@ -141,7 +144,15 @@ private:
 	void TekenMotorboten();
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
-	void LeesKijken(float DeltaSeconds);
+	void LeesKijken();
+	void VolgendeCamera();
+	void DrukMenu();
+	void BeginPad();
+	void PadAanUit(EInputDeviceConnectionState Nu, FPlatformUserId Speler, FInputDeviceId Apparaat);
+	vletspel::PadStand LeesPadStand() const;
+	void LeesPad(float DeltaSeconds, vletspel::Invoer& In);
+	void MaakPadBeeld(bool bVaart);
+	void PadFotos(float DeltaSeconds);
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
 	void MaakWater();
@@ -214,6 +225,8 @@ private:
 	bool bHulp = true;
 	bool bGeluid = true;
 	bool bController = false;          // waarmee het laatst bestuurd is
+	vletspel::Pad PadStuur;                 // de controller
+	std::vector<vletspel::MeterDing> PadLijst;      // actiewiel of knoppenkaart van dit beeld
 	vletspel::Geluid Geluid;
 	int32 WaterVersie = -1;
 	int32 Dag = 1;                     // overdag, avondzon, schemering, donker
@@ -253,6 +266,8 @@ private:
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
 
+	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
+	vletspel::PadStand PadNep;         // wat hij dan indrukt
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB

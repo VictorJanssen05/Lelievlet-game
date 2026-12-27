@@ -62,15 +62,13 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	if (!Speler) return;
 	const auto Vast = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->IsInputKeyDown(K)) return 1.0; return 0.0; };
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
-	In.gas = Vast({ EKeys::W, EKeys::Up }) - Vast({ EKeys::S, EKeys::Down }) + Speler->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) - Speler->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+	In.gas = Vast({ EKeys::W, EKeys::Up }) - Vast({ EKeys::S, EKeys::Down });
 	In.roer = Vast({ EKeys::D, EKeys::Right }) - Vast({ EKeys::A, EKeys::Left });
-	const double Stick = Speler->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
-	In.stick = FMath::Abs(Stick) > 0.12 ? Stick : 0.0;
-	In.motortrim = Vast({ EKeys::E, EKeys::Gamepad_RightShoulder }) - Vast({ EKeys::Q, EKeys::Gamepad_LeftShoulder });
-	In.vastmaken = Tik({ EKeys::Nine, EKeys::Gamepad_FaceButton_Right });      // de sleeplijn
-	In.in_uit = Tik({ EKeys::Enter, EKeys::Gamepad_FaceButton_Left });
-	In.opnieuw = Tik({ EKeys::R, EKeys::Gamepad_Special_Left });
-	bHoorn = Vast({ EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom }) > 0.0;
+	In.motortrim = Vast({ EKeys::E }) - Vast({ EKeys::Q });
+	In.vastmaken = Tik({ EKeys::Nine });      // de sleeplijn
+	In.in_uit = Tik({ EKeys::Enter });
+	In.opnieuw = Tik({ EKeys::R });
+	bHoorn = Vast({ EKeys::SpaceBar }) > 0.0;
 }
 
 /// -ribfoto: de motorboten op hun ligplaats, en dan met de RIB weg: planeren en een bocht. Dan sleept de Thor de vlet, en als laatste laat de schipper het stuur los.

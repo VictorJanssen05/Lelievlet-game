@@ -1,5 +1,6 @@
 // De meters: snelheid, windroos met de boot van boven, schoten, waarschuwingen en de uitleg van de toetsen.
 #include "meterbeeld.h"
+#include "pad_namen.h"
 
 #include <array>
 #include <cmath>
@@ -10,6 +11,9 @@ namespace vletspel {
 namespace {
 
 using namespace kleur;
+
+/// De toets of de knop om op te drukken; pad is de naam op een Xbox-controller.
+std::string toets(const MeterVraag& v, const char* toetsenbord, const char* pad) { return v.controller ? pad_tekst(pad) : toetsenbord; }
 
 /// Een zeil van boven: een bolle lijn van a naar b.
 std::vector<float> bol(double ax, double ay, double bx, double by, double bolling) {
@@ -88,13 +92,13 @@ void schoot(Doek& d, const char* naam, double los, bool op, double x, double ond
 /// Toetsenbord en controller naast elkaar; waar je nu mee stuurt, is geel.
 using Regel = std::array<const char*, 3>;      // toets, controller, wat het doet
 const std::vector<Regel> VAREN = {{"A  D", "stick", "sturen"}, {"W  S", "RT  RB", "grootschoot strak, los"}, {"Q  E", "LT  LB", "fokkenschoot strak, los"}, {"F", "A", "fok over"},
-			{"Z", "B", "zwaard"}, {"C", "Y", "camera"}, {"9", "X", "vastmaken, los"}, {"Enter", "A", "uitstappen als je vastligt"}, {"R", "View", "opnieuw"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
+			{"Z", "B", "zwaard"}, {"C", "Y", "camera"}, {"9", "X", "vastmaken, los"}, {"Enter", "X", "uitstappen als je vastligt"}, {"R", "L3", "opnieuw"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}, {"", "L3", "vasthouden: alle knoppen"}};
 const std::vector<Regel> LOPEN = {{"WASD", "stick", "lopen"}, {"Shift", "B", "rennen"}, {"Spatie", "A", "springen"}, {"Ctrl", "LT", "bukken"}, {"Enter", "X", "instappen bij je boot"},
 		{"Muis", "R stick", "rondkijken"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 
 /// Wat er bij een sluis of een lage brug te doen is.
-void onderweg(Doek& d, const Meters& m, double x, double& y) {
-	for (const std::string& t : {m.brug, m.sluis.empty() || !m.sluis_knop ? m.sluis : m.sluis + ": druk op G"}) {
+void onderweg(Doek& d, const Meters& m, const MeterVraag& v, double x, double& y) {
+	for (const std::string& t : {m.brug, m.sluis.empty() || !m.sluis_knop ? m.sluis : m.sluis + (v.controller ? ": houd " + pad_naam(PAD_L3) + " vast" : ": druk op G")}) {
 		if (t.empty()) continue;
 		d.pil(x, y, t, t == m.brug ? GEEL : BLAUW, 32);
 		y += 72.0;
@@ -110,20 +114,20 @@ void fps(Doek& d, const MeterVraag& v) {
 void uitleg(Doek& d, bool controller, const std::vector<Regel>& regels) {
 	const int n = static_cast<int>(regels.size());
 	const double boven = 1052.0 - n * 36.0 - 28.0;
-	d.vak(28, boven, 530, n * 36.0 + 28.0, ACHTER);
+	d.vak(28, boven, 550, n * 36.0 + 28.0, ACHTER);
 	for (size_t i = 0; i < regels.size(); i++) {
 		const double y = boven + 14.0 + static_cast<double>(i) * 36.0;
 		d.tekst(52, y, regels[i][0], controller ? DIM : GEEL, 25);
-		d.tekst(136, y, regels[i][1], controller ? GEEL : DIM, 25);
-		d.tekst(240, y, regels[i][2], WIT, 25);
+		d.tekst(136, y, pad_tekst(regels[i][1]), controller ? GEEL : DIM, 25);
+		d.tekst(252, y, regels[i][2], WIT, 25);
 	}
 }
 
 const std::vector<Regel> MOTOR = {{"W  S", "RT  LT", "gas, achteruit"}, {"A  D", "stick", "sturen"}, {"Q  E", "LB  RB", "motor schuin zetten"}, {"Enter", "X", "uitstappen bij de kant"},
-		{"R", "View", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
+		{"R", "L3", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 /// Hier blijft de gashendel staan.
 const std::vector<Regel> HENDEL = {{"W  S", "RT  LT", "vooruit, achteruit"}, {"Q", "LB", "gas in het midden"}, {"A  D", "stick", "sturen"}, {"9", "B", "je boot slepen, los"}, {"Spatie", "A", "hoorn van de Thor"}, {"Enter", "X", "uitstappen, stuur loslaten"},
-		{"R", "View", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
+		{"R", "L3", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 
 /// In een motorboot: snelheid in km per uur en het gas.
 std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
@@ -140,11 +144,11 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	if (vol >= 1.0) d.vak(x - 13, onder - std::fmax(vol, 26.0), 26, std::fmax(vol, 26.0), m.gas < 0.0 ? GEEL : GROEN, 13);
 	d.tekst(x, onder + 8, m.gas < -0.02 ? "Achteruit" : "Gas", WIT, 24, 0);
 	if (m.slaat_om) d.pil(mx, 36.0, "Omgeslagen! Wacht even", ROOD, 32);
-	else if (!m.sleper.empty()) d.pil(mx, 36.0, std::string("Je boot hangt aan de lijn. Los: druk op ") + (v.controller ? "B" : "9"), GROEN, 32);
-	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + (v.controller ? "B" : "9"), BLAUW, 32);
-	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + (v.controller ? "X" : "Enter"), WIT, 32);
+	else if (!m.sleper.empty()) d.pil(mx, 36.0, std::string("Je boot hangt aan de lijn. Los: druk op ") + toets(v, "9", "B"), GROEN, 32);
+	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, "9", "B"), BLAUW, 32);
+	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, "Enter", "X"), WIT, 32);
 	double y = 108.0;
-	onderweg(d, m, mx, y);
+	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg) uitleg(d, v.controller, m.motor_soort == "rib" ? MOTOR : HENDEL);
 	fps(d, v);
@@ -156,15 +160,15 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	Doek d;
 	const double mx = v.breed * 0.5;
 	double y = 36.0;
-	if (m.bij_wiel) d.pil(mx, y, "Stuur pakken: druk op " + std::string(v.controller ? "X" : "Enter"), GROEN, 32);
-	else if (!m.kan_motorboot.empty()) d.pil(mx, y, "In de " + m.kan_motorboot + " stappen: druk op " + (v.controller ? "X" : "Enter"), GROEN, 32);
+	if (m.bij_wiel) d.pil(mx, y, "Stuur pakken: druk op " + toets(v, "Enter", "X"), GROEN, 32);
+	else if (!m.kan_motorboot.empty()) d.pil(mx, y, "In de " + m.kan_motorboot + " stappen: druk op " + toets(v, "Enter", "X"), GROEN, 32);
 	else if (m.kan_in) {
-		d.pil(mx, y, std::string("Instappen: druk op ") + (v.controller ? "X" : "Enter"), GROEN, 32);
+		d.pil(mx, y, std::string("Instappen: druk op ") + toets(v, "Enter", "X"), GROEN, 32);
 		y += 72.0;
 		if (m.vast == 0 && !v.controller) d.pil(mx, y, "Je boot ligt los. Vastmaken: druk op 9", GEEL, 32);
 	} else if (m.zwemt) d.pil(mx, y, "Zwem naar de kant of naar je boot", BLAUW, 32);
 	y += 72.0;
-	onderweg(d, m, mx, y);
+	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg) uitleg(d, v.controller, LOPEN);
 	fps(d, v);
@@ -184,21 +188,21 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	schoot(d, "Groot", m.grootschoot, m.grootzeil_op, mx - 286.0, onder, GROEN);
 	schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 
-	const std::string negen = v.controller ? "X" : "9";
+	const std::string negen = toets(v, "9", "X"), los = v.controller ? "Los: houd " + pad_naam(PAD_L3) + " vast" : "Los: druk op 9";
 	double y = v.les ? 340.0 : 36.0;
 	const auto let_op = [&](const std::string& t, uint32_t k) {
 		d.pil(v.breed * 0.5, y, t, k, 32);
 		y += 72.0;
 	};
-	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + (v.controller ? "View" : "R"), ROOD);
+	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, "R", "X"), ROOD);
 	else if (m.aan_de_grond && m.vast == 0) let_op("Je ligt aan de wal", GEEL);
-	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? "Aan het hozen" : "Water in de boot. Hozen: druk op L", GEEL);
-	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + (v.controller ? "A" : "F"), GEEL);
-	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". Los: druk op " + negen, GROEN);
-	else if (m.vast != 0) let_op(std::string(m.vast == 2 ? "Vast aan de paal" : "Je ligt vast") + ". Los: druk op " + negen, GROEN);
+	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op L", GEEL);
+	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + toets(v, "F", "A"), GEEL);
+	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
+	else if (m.vast != 0) let_op(m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
-	if (!v.les) onderweg(d, m, v.breed * 0.5, y);
-	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + (v.controller ? "A" : "Enter"), WIT);
+	if (!v.les) onderweg(d, m, v, v.breed * 0.5, y);
+	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + toets(v, "Enter", "X"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg && !v.les) uitleg(d, v.controller, VAREN);
 	fps(d, v);

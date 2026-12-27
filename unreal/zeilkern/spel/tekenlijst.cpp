@@ -9,6 +9,7 @@ namespace vletspel {
 
 void Doek::lijn(std::vector<float> p, uint32_t k, double dik) { uit.push_back({MeterDing::LIJN, k, std::move(p), static_cast<float>(dik), -1, {}}); }
 void Doek::vlak(std::vector<float> p, uint32_t k) { uit.push_back({MeterDing::VLAK, k, std::move(p), 0.0f, -1, {}}); }
+void Doek::strook(std::vector<float> p, uint32_t k) { uit.push_back({MeterDing::STROOK, k, std::move(p), 0.0f, -1, {}}); }
 
 void Doek::vak(double x, double y, double b, double h, uint32_t k, double hoek) {
 	uit.push_back({MeterDing::VAK, k, {static_cast<float>(x), static_cast<float>(y), static_cast<float>(b), static_cast<float>(h)}, static_cast<float>(hoek), -1, {}});
