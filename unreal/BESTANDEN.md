@@ -155,6 +155,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `plaskaart.py`: de kaart van de plas onder een eigen parkoers, naar `Bron/menu/plaskaart.png`
 - `meet_ontwerp.gd`: hetzelfde parkoers in de editor van Godot, voor `test_bouwen.cpp`
 - `rompatlas.py`: de breedte van elke romp in een plaatje, na `export.gd` of `meet_motorboten.gd` draaien
+- `paspoort_svg.cpp`: het paspoort van je vlet bekijken zonder Unreal
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
 - `meetvaarten.gd`, `meetspel.gd`, `meetboten.gd`, `meet_rib.gd`, `meet_motorboten.gd` met `meet_avontuur.gd`, `meet_namen.gd`: metingen in Godot voor de tests

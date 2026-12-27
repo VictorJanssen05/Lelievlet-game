@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <random>
 #include <sstream>
 
 namespace eigen {
@@ -34,6 +35,14 @@ bool richting_goed(const Plaats& n) {
 }
 double grens(double v, double a, double b, double anders) { return std::isfinite(v) ? std::clamp(v, a, b) : anders; }
 
+bool sleutel(const std::string& s, size_t lang) { return s.size() == lang && s.find_first_not_of("0123456789abcdef") == std::string::npos; }
+std::string nieuwe_sleutel(size_t lang) {
+	std::random_device bron;
+	std::string s;
+	while (s.size() < lang) s += "0123456789abcdef"[bron() % 16];
+	return s;
+}
+
 void schrijf(std::ostream& uit, const Plaats& p) { uit << ' ' << p.x << ' ' << p.y << ' ' << p.z; }
 std::istream& lees(std::istream& in, Plaats& p) { return in >> p.x >> p.y >> p.z; }
 }
@@ -62,10 +71,12 @@ std::string profiel_tekst(const Profiel& p) {
 	uit.precision(9);
 	const Zeiler& z = p.zeiler;
 	uit << KOP << "\nzeiler " << z.gekozen << ' ' << z.huid << ' ' << z.haar << ' ' << z.jas << ' ' << z.broek << "\nzeilernaam " << plat(z.naam) << '\n';
+	if (!p.geheim.empty()) uit << "geheim " << p.geheim << '\n';
 	const EigenVlet& v = p.vlet;
 	if (v.er) {
 		uit << "vlet " << v.beslag << ' ' << v.plek << ' ' << v.versie << ' ' << v.vuil << ' ' << v.uren << ' ' << v.meters << ' ' << v.botsingen << ' ' << v.reparaties << ' ' << v.teller << "\nnaam "
-			<< plat(v.naam) << "\nnummer " << plat(v.nummer) << '\n';
+			<< plat(v.naam) << "\nnummer " << plat(v.nummer) << "\ngemaakt " << v.gemaakt << '\n';
+		if (!v.id.empty()) uit << "id " << v.id << '\n';
 		for (const SchadePlek& q : v.plekken) {
 			uit << "plek " << q.id << ' ' << q.zone << ' ' << q.soort << ' ' << q.stap << ' ' << q.gaaf << ' ' << q.r << ' ' << q.ernst << ' ' << q.hoek << ' ' << q.zaad << ' ' << q.tijd;
 			schrijf(uit, q.p);
@@ -106,6 +117,9 @@ bool lees_profiel(const std::string& tekst, Profiel& p) {
 		else if (wat == "vlet") v.er = static_cast<bool>(in >> v.beslag >> v.plek >> v.versie >> v.vuil >> v.uren >> v.meters >> v.botsingen >> v.reparaties >> v.teller);
 		else if (wat == "naam") v.naam = rest;
 		else if (wat == "nummer") v.nummer = rest;
+		else if (wat == "gemaakt") in >> v.gemaakt;
+		else if (wat == "id" && sleutel(rest, 32)) v.id = rest;
+		else if (wat == "geheim" && sleutel(rest, 64)) uit.geheim = rest;
 		else if (wat == "plek") {
 			SchadePlek q;
 			int zone = 0, soort = 0, stap = 0;
@@ -132,6 +146,13 @@ bool lees_profiel(const std::string& tekst, Profiel& p) {
 	v.uren = grens(v.uren, 0.0, 1e6, 0.0);
 	v.meters = grens(v.meters, 0.0, 1e10, 0.0);
 	p = uit;
+	return true;
+}
+
+bool geef_id(Profiel& p) {
+	if (!p.vlet.er || (!p.vlet.id.empty() && !p.geheim.empty())) return false;
+	if (p.vlet.id.empty()) p.vlet.id = nieuwe_sleutel(32);
+	if (p.geheim.empty()) p.geheim = nieuwe_sleutel(64);
 	return true;
 }
 

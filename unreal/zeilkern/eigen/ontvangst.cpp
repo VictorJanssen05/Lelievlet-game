@@ -2,6 +2,8 @@
 #include "ontvangst.h"
 
 #include <algorithm>
+#include <chrono>
+#include <ctime>
 
 namespace eigen {
 
@@ -50,6 +52,8 @@ bool ontvang(Profiel& p, const net::NaamFilter* filter, const std::string& naam,
 	p.vlet.nummer = nummer;
 	p.vlet.beslag = beslag;
 	p.vlet.plek = std::clamp(plek, 0, 5);
+	p.vlet.gemaakt = std::time(nullptr);
+	geef_id(p);
 	return true;
 }
 
@@ -64,6 +68,11 @@ bool wijzig(Profiel& p, const net::NaamFilter* filter, const std::string& naam, 
 
 bool naam_goed(const EigenVlet& v, const net::NaamFilter* filter) { return v.er && bootnaam_oordeel(filter, v.naam).empty(); }
 std::string toon_naam(const EigenVlet& v, const net::NaamFilter* filter) { return naam_goed(v, filter) ? v.naam : NEUTRAAL; }
+
+std::string dag_tekst(int64_t tijd) {
+	const std::chrono::year_month_day d{std::chrono::floor<std::chrono::days>(std::chrono::sys_seconds{std::chrono::seconds{tijd}})};
+	return std::to_string(static_cast<unsigned>(d.day())) + "-" + std::to_string(static_cast<unsigned>(d.month())) + "-" + std::to_string(static_cast<int>(d.year()));
+}
 
 std::string uren_tekst(double uren) {
 	const int m = static_cast<int>(uren * 60.0);

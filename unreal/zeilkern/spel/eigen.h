@@ -17,6 +17,7 @@ struct VletSpel::Binnen::Eigen : EigenSpel {
 	const net::NaamFilter* filter() const override;
 	eigen::EigenVlet voorstel() const override;
 	std::vector<std::string> lessen() const override;
+	std::string diplomas() const override;
 
 	/// Vaar je nu in je eigen vlet? Op de zeilschool in Harderhaven en in een schouw nooit.
 	bool vaart() const;

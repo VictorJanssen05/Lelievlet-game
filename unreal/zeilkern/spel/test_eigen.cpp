@@ -1,5 +1,6 @@
 // Jouw zeiler en Mijn Vlet: klikken en typen door de schermen, een afgekeurde naam, Terug, bewaren en teruglezen, en een kapot bestand.
 //   test_eigen <map van het spel> [map met de metingen van gereedschap/naamplaat.gd proef=<map>]
+#include <ctime>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -99,6 +100,11 @@ void vlet(VletSpel& s) {
 	kijk(s.eigen_beeld().beslag == 0x7A2A8C && s.eigen_beeld().kijk == EigenBeeld::BESLAG, "paars beslag");
 	ik.klik("Neem je vlet in ontvangst");
 	kijk(s.profiel().vlet.er && s.profiel().vlet.naam == "Zilver meeuw" && s.profiel().vlet.plek == 4 && ik.staat("Naam, nummer en beslag"), "in ontvangst genomen; daarna zie je het paspoort");
+	kijk(s.profiel().vlet.id.size() == 32 && s.profiel().geheim.size() == 64 && ik.staat(eigen::dag_tekst(std::time(nullptr))) && eigen::dag_tekst(1798329600) == "27-12-2026", "met een eigen id, en in de vaart sinds vandaag");
+	kijk(!ik.staat("Speldiploma"), "nog geen diploma op het paspoort");
+	s.zet_voortgang("W1-01=2 W1-EX=3");
+	ik.doe({});
+	kijk(ik.staat("Speldiploma's") && ik.staat("WSA 1"), "na het examen wel");
 	kijk(ik.staat("Als nieuw") && ik.staat("niets") && !ik.staat("onderhoudsbeurt"), "als nieuw, niets te doen");
 	kijk(s.in_eigen_vlet(), "je vaart in je eigen vlet");
 	ik.klik("Naam, nummer en beslag");
