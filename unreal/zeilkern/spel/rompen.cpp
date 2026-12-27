@@ -8,7 +8,7 @@
 namespace vletspel {
 
 namespace {
-const char* const VORMEN[] = {"vlet", "schouw", "baldur", "whaly", "animal", "thor"};      // de volgorde in rompatlas.png
+const char* const VORMEN[] = {"vlet", "schouw", "baldur", "whaly", "animal", "thor", "rib", "avontuur"};      // de volgorde in rompatlas.png
 constexpr double ZICHT = 150.0;      // m, verder weg zie je het water in een boot niet
 }  // namespace
 

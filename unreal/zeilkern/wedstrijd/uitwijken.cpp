@@ -9,7 +9,6 @@ namespace wedstrijd {
 
 using namespace zeil;
 
-static constexpr double RUIM = 13.0;                      // m tussen twee boten: meer hoeft niet
 static constexpr int VOORUIT = 20;                        // s dat hij vooruit kijkt, in stappen van een seconde
 static constexpr double DRAAIT = 0.10;                    // rad per meter, zo krap draait een vlet: zonder vaart bijna niet
 static constexpr double HOOGST = 50.0;                    // graden van de wind: hoger kan hij niet varen
@@ -37,10 +36,10 @@ static Spoor spoor(const Vaartuig& a, double koers, double wind_van) {
 	return uit;
 }
 
-/// Hoe dichtbij een ander komt (m, hooguit RUIM) als boot a nu naar deze koers draait.
-static double vrij(const Vaartuig& a, const std::vector<Spoor>& anderen, double koers, double wind_van) {
+/// Hoe dichtbij een ander komt (m, hooguit ruim) als boot a nu naar deze koers draait.
+static double vrij(const Vaartuig& a, const std::vector<Spoor>& anderen, double koers, double wind_van, double ruim) {
 	const Spoor ik = spoor(a, koers, wind_van);
-	double dichtst = RUIM;
+	double dichtst = ruim;
 	for (const Spoor& b : anderen) for (int t = 0; t < VOORUIT; t++) dichtst = minf(dichtst, ik[t].distance_to(b[t]));
 	return dichtst;
 }
@@ -51,7 +50,7 @@ double ruim_uitwijken(const std::vector<Vaartuig>& alle, size_t i, const Wijkvra
 	std::vector<Spoor> anderen;
 	for (size_t j = 0; j < alle.size(); j++) {
 		const double ver = alle[j].plek.distance_to(a.plek);
-		if (j == i || ver > RUIM + VOORUIT * (a.vaart.length() + alle[j].vaart.length() + 0.5)) continue;
+		if (j == i || ver > v.ruim + VOORUIT * (a.vaart.length() + alle[j].vaart.length() + 0.5)) continue;
 		if (ver > VOORRANG_M && beslis(a, alle[j], wind).wijkt == ANDER) continue;
 		anderen.push_back(spoor(alle[j], j < v.sturen.size() ? v.sturen[j] : NAN, v.wind_van));
 	}
@@ -59,7 +58,7 @@ double ruim_uitwijken(const std::vector<Vaartuig>& alle, size_t i, const Wijkvra
 	const double over = hoek(GD_PI * 0.5 - a.yaw, v.wind_van);
 	const auto punten = [&](double koers) {
 		const double w = hoek(koers, v.wind_van);
-		double n = vrij(a, anderen, koers, v.wind_van) - OM * rad_to_deg(absf(hoek(koers, v.gewenst)));
+		double n = vrij(a, anderen, koers, v.wind_van, v.ruim) - OM * rad_to_deg(absf(hoek(koers, v.gewenst)));
 		if (std::isfinite(v.was)) n -= WISSEL * rad_to_deg(absf(hoek(koers, v.was)));
 		if (w * over < 0.0 && absf(w) + absf(over) < GD_PI) n -= OVERSTAG;
 		return n;

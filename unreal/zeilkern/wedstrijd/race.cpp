@@ -4,10 +4,11 @@
 #include <algorithm>
 
 #include "race_baan.h"
+#include "uitwijken.h"
 
 namespace wedstrijd {
 
-static constexpr double WIJK_M = 7.0, WIJK_S = 12.0;      // zo dichtbij en zo ver vooruit wijkt een computerboot
+static constexpr double RUIM = 10.0;      // m tussen twee boten: bij een boei varen ze dichter langs elkaar dan op open water
 static_assert(Race::MAX_BOTEN < boten::VLETTEN, "elke tegenstander heeft een eigen boot");
 
 Race::Race(const Baan& b, int aantal, EnvState& e, const LakeData* p, int eigen) : baan(b), env(e), plas(p) {
@@ -24,6 +25,7 @@ Race::Race(const Baan& b, int aantal, EnvState& e, const LakeData* p, int eigen)
 		a.schipper.boot.leg(s.x, s.y, baan.koers);
 		a.schipper.boot.u = 1.0;
 		a.schipper.rond = 7.0;
+		a.schipper.kijkt_uit = 0.25;
 		a.schipper.baan = 35.0;
 		wacht_rondje(a);
 		boten.push_back(std::move(a));
@@ -59,31 +61,15 @@ void Race::stap(double dt, const Vaartuig& speler) {
 	}
 }
 
-/// Achter de ander langs, of van hem af als ze naast elkaar varen.
-static double wijk_koers(const Vaartuig& a, const Vaartuig& b) {
-	const Vector2 va = a.boeg(), vb = b.boeg(), naar = b.plek - a.plek;
-	if (va.dot(vb) <= 0.7) return kompas_van(naar - vb * 11.0);
-	const double h = -signf(getal(va.x) * naar.y - getal(va.y) * naar.x) * deg_to_rad(25.0);
-	return kompas_van(Vector2(va.x * std::cos(h) - va.y * std::sin(h), va.x * std::sin(h) + va.y * std::cos(h)));
-}
-
-double uitwijken(const std::vector<Vaartuig>& alle, size_t i, const Vector2& wind) {
-	double eerst = WIJK_S, koers = NAN;
-	for (size_t j = 0; j < alle.size(); j++) {
-		if (i == j) continue;
-		const Nadering c = nadering(alle[i], alle[j]);
-		if (!c.nadert || c.afstand > WIJK_M || c.t > eerst) continue;
-		if (beslis(alle[i], alle[j], wind).wijkt == ANDER && c.nu > 9.0) continue;      // wie voorrang heeft houdt koers, tot het echt misgaat
-		eerst = c.t;
-		koers = wijk_koers(alle[i], alle[j]);
-	}
-	return koers;
-}
-
 void Race::laat_wijken(const Vaartuig& speler) {
 	std::vector<Vaartuig> alle = vaartuigen();
 	alle.push_back(speler);
-	for (size_t i = 0; i < boten.size(); i++) boten[i].schipper.wijk_koers = uitwijken(alle, i, env.wind_vec());
+	std::vector<double> sturen;
+	for (const Tegenstander& a : boten) sturen.push_back(a.schipper.stuurt);
+	for (size_t i = 0; i < boten.size(); i++) {
+		boten::Schipper& s = boten[i].schipper;
+		s.wijk_koers = ruim_uitwijken(alle, i, {s.gewenst, s.wijk_koers, env.wind_from, sturen, plas, RUIM});
+	}
 }
 
 std::vector<Race::Regel> Race::stand(const BaanLoop& speler, const Vector2& plek) const {
