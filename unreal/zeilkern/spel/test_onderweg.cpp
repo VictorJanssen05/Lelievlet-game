@@ -41,6 +41,13 @@ int test_onderweg(const std::string& spel) {
 	meld(std::fabs(hoog - laag - 1.35) < 0.1, "de vlet gaat omhoog met het water (m)", hoog - laag, 1.35);
 	meld(std::fabs(s.waterhoogte(s.boot().plek.x, s.boot().plek.z) - 1.35) < 0.15, "het water in beeld (m)", s.waterhoogte(s.boot().plek.x, s.boot().plek.z), 1.35);
 	meld(s.sluisdeuren()[0].groen && !s.sluisdeuren()[1].groen, "deuren open aan de Boezem", 1.0, 0.0);
+	// met volle zeilen op een dichte deur af: hij blijft binnen
+	s.zet_windkracht(5.0);
+	s.zet_start(-827.0, 127.6, 114.0);
+	draai(20.0, niets);
+	const double langs = (s.boot().plek.x + 839.8) * 0.9112 + (s.boot().plek.z - 121.7) * 0.4120;
+	meld(langs > 0.0 && langs < 28.6, "vaart niet door een dichte deur (m in de kolk van 28,6)", langs, 28.6);
+	s.zet_windkracht(3.0);
 	// wrikken naar de eerste lage brug over de Boezem
 	const double koers = std::atan2(-1094.0 + 921.0, 140.0 + 80.0) * 180.0 / 3.14159265;
 	s.zet_start(-1062.0, -95.0, koers);

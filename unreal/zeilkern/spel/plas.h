@@ -32,7 +32,7 @@ public:
 	/// De golven op het water van de plek zelf, m boven de plas.
 	double water_y(const EnvState& env, double x, double z, double t) const { return const_cast<EnvState&>(env).water_height(x, z, t) + peil(x, z, t); }
 	/// Sluisdeuren waar een boot hier tegenaan kan varen, erbij in uit.
-	void deuren(double x, double z, double t, Variant& uit) const { if (op_route(x)) route->sluizen.deuren_bij(x, z, t, uit); }
+	void deuren(double x, double z, double t, Variant& uit) const { if (op_route(x)) route->sluizen.deuren_dik(x, z, t, uit); }
 	Vector2 golf_at(double x, double z) const;
 	double amp_at(double x, double z, int64_t kanaal) const;
 	double fetch_at(double x, double z) const;
