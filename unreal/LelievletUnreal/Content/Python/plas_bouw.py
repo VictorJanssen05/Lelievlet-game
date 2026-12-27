@@ -23,7 +23,7 @@ from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.keur import zonder_nanite
 from plas.materialen import lijnen_dikker
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
-from plas.ondergrond import ondergrond
+from plas.ondergrond import ondergrond, sluisgras
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
@@ -220,6 +220,8 @@ def stap(n, s, assen):
         havenvletten(n, s, assen)
     else:
         m = mesh(n)
+        if n == "route_sluis":
+            sluisgras(m)
         probeer("nanite " + n, nanite, m)
         zet_model(m, n)
     return True

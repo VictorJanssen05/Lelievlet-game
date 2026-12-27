@@ -181,6 +181,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/omgeving/haal.py ahn foto bgt`, met `OMGEVING_CACHE=<map>` voor alles hieronder.
 
 - `maak_ondergrond.py`: `Bron/ondergrond.glb`, met `vlakken.py` (kaart naar materialen), `hoogte.py` (hoogte van land en bodem), `snijden.py` (vlakken in driehoeken), `glb.py` (modellen lezen en schrijven)
+- `sluis.py`: haalt de grond uit de kolk van de sluis en geeft de randen gras; na `maak_ondergrond.py` en na de export van de route draaien
 - `masker.py`: `Bron/ondergrond_masker.png` en `Bron/ondergrond_tint.png`
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `struiken.py`: `Bron/struiken.json`
