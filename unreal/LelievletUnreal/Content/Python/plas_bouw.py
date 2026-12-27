@@ -20,7 +20,7 @@ from plas.eigen import eigen
 from plas.groei import planten
 from plas.gevel import gevels, verf_stad
 from plas.haven import jachtboten, spetters
-from plas.haventerrein import haventerrein
+from plas.haventerrein import haventerrein, zeilschool
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
 from plas.keur import zonder_nanite
@@ -86,7 +86,7 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver", "harderhaven/zeilschool"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
@@ -222,6 +222,8 @@ def stap(n, s, assen):
         bewaar_als(m, naam)
     elif n in ("haven_0", "haventerrein"):      # de grond zit in haven_0
         haventerrein(n, s, assen)
+    elif naam == "zeilschool":
+        zeilschool(n, s, assen)
     elif naam == "steigers":
         steigers(n, assen)
     elif naam == "jachtboten":

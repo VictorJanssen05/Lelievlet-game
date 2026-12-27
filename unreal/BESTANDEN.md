@@ -276,6 +276,16 @@ De kade en de spullen op het terrein van Maasgroep 18 en Stella Maris, naar de l
 - `terreingras.py`: waar de graspollen staan; verander je `VELD` in `Python/plas/haventerrein.py`, verander dan ook `veld` hier
 - `Python/plas/haventerrein.py`: tegels, gras en het neerzetten in Unreal
 
+## De zeilschool in Harderhaven: `gereedschap/zeilschool/`
+
+Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's van PDOK van 2023 en 2026. Draai `maak_zeilschool.py` opnieuw na `export.gd` voor Harderhaven, en daarna `grond/groen_buiten.py`. Muren komen er alleen bij: verzet je iets, zet dan eerst `harderhaven/loopkaart.bin` terug.
+
+- `maak_zeilschool.py`: `Bron/harderhaven/zeilschool.glb` en `zeilschool.json` (tafels, banken, hagen), haalt oude hagen, tafels en losse eenden uit `haven.glb`, zet muren in `loopkaart.bin` en gazon in `groeikaart.bin`
+- `schoolgrond.py`: waar gras en klinkers liggen; `grond/soortkaart.py` gebruikt dit. Na een wijziging ook `grond/kaartgrond.py` en `grond/groen_buiten.py` draaien
+- `schoolplek.py`: neerzetten op de hoogte van de grond, met de vormen uit `gereedschap/haventerrein/`
+- `schoolspullen.py`: tenten, boten, hek, afdak, reddingsboeien
+- `schooltonnen.py`: de rijen tonnen van Rijkswaterstaat
+
 ## Overig
 
 - `OVERSTAP.md`: plan, stand en leerpunten
