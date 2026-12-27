@@ -5,6 +5,7 @@
 #include <ctime>
 
 #include "klus.h"
+#include "samen.h"
 
 namespace vletspel {
 
@@ -59,6 +60,22 @@ void VletSpel::Binnen::Loods::verder(double dt) {
 	zet_scouts(dt);
 }
 
+int VletSpel::Binnen::Loods::vrije_plek() const {
+	if (!b.samen->aan()) return tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;
+	for (int i = VRIJE_PLEK; i < PLEKKEN; i++) if (!b.helling->buur(i)) return i;
+	return -1;
+}
+
+void VletSpel::Binnen::Loods::geef_in_hand(AndereLoper& l, int spul, bool bank) {
+	const std::array<double, 3> q = l.lijf->hand();
+	const Stand3 mens{draai_y(GD_PI * 0.5 - l.koers), vec(l.plek)};
+	const eigen::SpulSoort soort = eigen::spul_soort(spul);
+	const bool blok = soort == eigen::SCHUURPAPIER || soort == eigen::VERF;      // een schuurblok of kwast; de rest is het model uit je eigen hand, en dat wijst langs -z
+	l.vast = blok ? std::string("loods_werk_") + eigen::SPUL[spul].sleutel : soort == eigen::SOP || soort == eigen::SPONS ? "loods_hand_spons" : std::string("loods_hand_") + eigen::SPUL[spul].sleutel;
+	const Stand3 hand = mens * Stand3{draai_z(bank ? BANK_HOOK : ROMP_HOOK), Vector3(q[0], q[1], q[2])};
+	l.hand = houding(blok ? hand : hand * Stand3{draai_y(-GD_PI * 0.5), Vector3(0.0, 0.0, 0.0)});
+}
+
 void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 	scouts.clear();
 	const Helling& h = *b.helling;
@@ -67,8 +84,8 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 	if (afstand(nu.jij, {7.8, -15.8}) > ZICHT) return;
 	nu.te_voet = b.te_voet;
 	nu.klust = b.klus->bezig();
-	nu.kar = h.erf.vrij && h.erf.kar.a < 17.0;
-	for (int i = 0; i < PLEKKEN; i++) nu.bezet[i] = i == tweede.plek || i == h.erf.plek;
+	nu.kar = (h.erf.vrij && h.erf.kar.a < 17.0) || (h.ander.vrij && h.ander.kar.a < 17.0);
+	for (int i = 0; i < PLEKKEN; i++) nu.bezet[i] = i == tweede.plek || i == h.erf.plek || h.buur(i);
 	klussers.verder(dt, nu);
 	for (size_t i = 0; i < klussers.wie.size(); i++) {
 		const Klusser& w = klussers.wie[i];
@@ -88,12 +105,7 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 		l.kleren.haar = HAAR[i];
 		l.kleren.jas = l.kleren.broek = BLAUW;
 		l.kleren.gekozen = true;
-		if (w.werk.spul != eigen::NIETS_VAST && w.pad.empty()) {
-			const std::array<double, 3> q = lijven[i]->hand();
-			const Stand3 mens{draai_y(GD_PI * 0.5 - l.koers), vec(l.plek)};
-			l.vast = std::string("loods_werk_") + eigen::SPUL[w.werk.spul].sleutel;
-			l.hand = houding(mens * Stand3{draai_z(bank ? BANK_HOOK : ROMP_HOOK), Vector3(q[0], q[1], q[2])});
-		}
+		if (w.werk.spul != eigen::NIETS_VAST && w.pad.empty()) geef_in_hand(l, w.werk.spul, bank);
 		scouts.push_back(l);
 	}
 }

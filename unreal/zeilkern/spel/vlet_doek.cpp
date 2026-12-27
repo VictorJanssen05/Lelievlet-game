@@ -1,6 +1,7 @@
 // Het zeildoek voor het beeld: een vloeiend net door de punten van de berekening, en een bakke fok die om de mast heen ligt.
 // De krachten merken hier niets van: die komen uit zeilkern/bron/sail_cloth.cpp.
 #include "doekrand.h"
+#include "opdoek.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -97,17 +98,24 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 	};
 	const double h0 = giek_st ? doek.luff_off / std::cos(elev) - doek.head_dy * std::tan(elev) : 0.0;
 	const double onderlijk = giek_st ? p[0].distance_to(p[doek.nu]) : 0.0;
+	const double dicht = zoals_godot ? 0.0 : opdoek::dicht(hijs);
+	const Vector3 hals = p[0], eind = opdoek::fok_eind(hals, hals.distance_to(p[doek.nu]), vlet.mast_x_local);
 	std::vector<Vector3> v(static_cast<size_t>((nu + 1) * (nv + 1))), kolom(cv + 1);
 	for (int i = 0; i <= nu; i++) {
 		const double uf = static_cast<double>(i) / nu;
 		for (size_t j = 0; j <= cv; j++) kolom[j] = langs(j, i);
 		const Vector3 &onder = kolom[0], &boven = kolom[cv];
-		Vector3 voet, kop;
+		Vector3 voet, kop, laag, top;      // laag en top: voet en kop als het zeil opgedoekt is
 		if (giek_st) {
 			voet = *giek_st * Vector3(-doek.luff_off - uf * onderlijk, doek.foot_dy, 0.0);
 			if (doek.losse_broek) voet += (onder - p[0].lerp(p[doek.nu], uf)) * clampf(hijs, 0.0, 1.0);
 			kop = *gaffel_st * Vector3(-doek.head_dy + doek.kop_uitwijking(uf), h0 + uf * doek.gaff_len, 0.0);
 			if (!zoals_godot) kop = *gaffel_st * Vector3(doekrand::onder_gaffel(schouw, h0 + uf * doek.gaff_len), h0 + uf * doek.gaff_len, 0.0);
+			if (dicht > 0.0) {
+				const double deel = uf * onderlijk / doek.gaff_len, y = h0 + minf(deel, 1.0) * doek.gaff_len;
+				laag = *giek_st * Vector3(-doek.luff_off - uf * onderlijk, opdoek::op_giek(doek.losse_broek, doek.foot_dy), 0.0);
+				top = opdoek::bovenkant(laag, *gaffel_st * Vector3(doekrand::onder_gaffel(schouw, y), y, 0.0), deel);
+			}
 		}
 		for (int j = 0; j <= nv; j++) {
 			const double vf = static_cast<double>(j) / nv;
@@ -115,6 +123,7 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 			for (size_t k = 0; k <= cv; k++) q += kolom[k] * net.v[static_cast<size_t>(j) * (cv + 1) + k];
 			if (hijs < 0.999) q = onder.lerp(q, maxf(hijs, 0.03));      // gestreken: het doek zakt op het onderlijk
 			if (giek_st) q += voet.lerp(kop, vf) - onder.lerp(boven, vf * (hijs < 0.999 ? maxf(hijs, 0.03) : 1.0));
+			if (dicht > 0.0) q = q.lerp(giek_st ? opdoek::groot(laag, top, uf, vf) : opdoek::fok(hals, eind, uf, vf), dicht);
 			v[static_cast<size_t>(j * (nu + 1) + i)] = q;
 		}
 	}
@@ -143,7 +152,9 @@ void VletSpel::Binnen::maak_leuvers(std::vector<Houding>& uit, const std::vector
 		const double f = static_cast<double>(i) / (stag.leuvers + 1) * nv;
 		const int j = static_cast<int>(f);
 		const size_t k = static_cast<size_t>(j * (nu + 1));
-		const Vector3 oog = vec(fok[k]).lerp(vec(fok[k + static_cast<size_t>(nu) + 1]), f - j);
+		Vector3 oog = vec(fok[k]).lerp(vec(fok[k + static_cast<size_t>(nu) + 1]), f - j);
+		oog.y = lerpf(oog.y, fok[0].y + opdoek::leuver(i), opdoek::dicht(vlet.jib_hoist));      // gestreken liggen ze op elkaar
+		oog.x = doekrand::voorlijk(schouw, oog.y);
 		uit.push_back(houding({Basis(x, y, x.cross(y)), oog - x * doekrand::ACHTER_STAG}));
 	}
 }

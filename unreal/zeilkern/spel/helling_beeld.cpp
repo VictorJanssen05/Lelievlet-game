@@ -22,11 +22,11 @@ Stand3 VletSpel::Binnen::Helling::stel(const Plek& p, double hoogte, double hoek
 /// Van het sleepoog door de handen van de trekkers, met een slag langs de vlaggenmast, of los op de grond.
 void VletSpel::Binnen::Helling::maak_touw(const Stand3& kar_stand, double kar_d) {
 	beeld.touw.clear();
-	if (erf.vrij) return;
+	if (erf.vrij || ander.vrij) return;
 	const Vector3 w = kar_stand * Vector3(OOG_X, OOG_Y, 0.0);
 	const double oog_d = t.naar_terrein(w.x, w.z).d, oog_y = w.y, eerste = trekplek(0, kar_d).d + 0.62;
-	const bool bezet = kar.trekt || hulp.bezig() > 0;
-	double laatste = trekplek(0, kar_d).d;
+	const bool bezet = kar.trekt || ander.trekt || hulp.bezig() > 0;
+	double laatste = trekplek(ander.helpers, kar_d).d;
 	for (const Helper& h : hulp.wie) if (h.fase == Helper::BEZIG) laatste = minf(laatste, trekplek(h.plaats, kar_d).d);
 	const double bij_mast = maxf(0.17, NAAST * (MAST_D - oog_d) / (eerste - oog_d));
 	const auto opzij = [&](double d) {      // hoever naast het hart van de rails
@@ -74,7 +74,8 @@ void VletSpel::Binnen::Helling::zet_mij(double dt, const Toen& mix) {
 	l.vaart = erf.duwt && snel > 0.2 ? 1.0 : 0.0;
 	l.buk = 0.0;
 	l.zwemt = l.lucht = false;
-	b.lijf.volg(dt, {erf.duwt ? LijfStand::DUW : LijfStand::TREK, erf.duwt ? snel : minf(1.0, snel * 2.0), touw_kracht});
+	mijn_stand = {erf.duwt ? LijfStand::DUW : LijfStand::TREK, erf.duwt ? snel : minf(1.0, snel * 2.0), touw_kracht};
+	b.lijf.volg(dt, mijn_stand);
 }
 
 void VletSpel::Binnen::Helling::zet_helpers(double dt) {
@@ -99,6 +100,25 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 		const Grond g = b.kaart.op(x, z);
 		helpers.push_back({{x, g.water ? KADE : g.hoogte, z}, t.koers(h.kijk_a, h.kijk_d), lijven[i].get(), h.zegt, b.boot_nr, {}, "", {}});
 	}
+	zet_hun_helpers(dt);
+}
+
+/// De scouts die een andere speler helpen; ze staan meteen op hun plek.
+void VletSpel::Binnen::Helling::zet_hun_helpers(double dt) {
+	Erf e;
+	e.kar = ander.kar;
+	const Plek f = ander.vrij ? voorkant(ander.kar.hoek) : Plek{0.0, 1.0};
+	const size_t eerste = hulp.wie.size();
+	lijven.resize(eerste + static_cast<size_t>(ander.helpers));
+	for (int i = 0; i < ander.helpers; i++) {
+		std::unique_ptr<Lijf>& l = lijven[eerste + static_cast<size_t>(i)];
+		if (!l) l = std::make_unique<Lijf>(b.lijf);
+		l->volg(dt, {ander.vrij ? LijfStand::DUW : LijfStand::TREK, ander.vaart, 0.6});
+		const Plek p = ander.vrij ? e.duwplek(i + 1) : trekplek(i + 1, ander.kar.d);
+		double x = 0.0, z = 0.0;
+		t.naar_kaart(p, x, z);
+		helpers.push_back({{x, KADE, z}, t.koers(f.a, f.d), l.get(), "", b.boot_nr, {}, "", {}});
+	}
 }
 
 void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
@@ -109,17 +129,19 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 	if (!er) return;
 	roep_t = maxf(0.0, roep_t - dt);
 	const double draai = std::remainder(nu.los.hoek - vorig.los.hoek, GD_TAU);
-	const Toen mix{lerpf(vorig.kar_d, nu.kar_d, t_), lerpf(vorig.gereden, nu.gereden, t_),
+	Toen mix{lerpf(vorig.kar_d, nu.kar_d, t_), lerpf(vorig.gereden, nu.gereden, t_),
 			{lerpf(vorig.los.a, nu.los.a, t_), lerpf(vorig.los.d, nu.los.d, t_), vorig.los.hoek + draai * t_}};
+	const bool vrij = erf.vrij || ander.vrij;
+	if (ander.vrij) mix = {kar.d, ander.gereden, ander.kar};
 
 	Stand3 k;
-	if (erf.vrij) k = stel({mix.los.a, mix.los.d}, KADE, mix.los.hoek);
+	if (vrij) k = stel({mix.los.a, mix.los.d}, KADE, mix.los.hoek);
 	else {
 		const Assen h = assen(mix.kar_d);
 		k = stel({SLIP_A, mix.kar_d}, (h.voor + h.achter) * 0.5, 0.0) * Stand3{draai_z(std::atan2(h.achter - h.voor, 2.0 * AS)), Vector3()};
 	}
 	beeld.kar = houding(k);
-	const double rol = (erf.vrij ? mix.gereden : 0.0) / WIEL_R - (mix.kar_d - D_ONDER) / WIEL_R;
+	const double rol = (vrij ? mix.gereden : 0.0) / WIEL_R - (mix.kar_d - D_ONDER) / WIEL_R;
 	for (int i = 0; i < 4; i++) beeld.wiel[i] = houding(k * Stand3{draai_z(rol), Vector3(i < 2 ? -AS : AS, WIEL_R, i % 2 == 0 ? -SLIP_SPOOR : SLIP_SPOOR)});
 
 	deur = move_toward(deur, t.deur_open ? 1.0 : 0.0, dt / DEUR_TIJD);
@@ -131,9 +153,10 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 	for (int i = 0; i < PLEKKEN; i++) {
 		const Stand& s = LOODS_PLEK[i];
 		const bool tweede = i == b.loods->tweede.plek;
-		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + 0.05, s.hoek + ((tweede ? b.loods->tweede.boeg_achter : kar.boeg_land) ? 0.0 : GD_PI)));
+		const Buur* q = buur(i);
+		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + 0.05, s.hoek + ((q ? q->boeg_achter : tweede ? b.loods->tweede.boeg_achter : kar.boeg_land) ? 0.0 : GD_PI)));
 		beeld.nummer[i] = houding(stel({s.a, s.d}, KADE + 0.056, s.hoek + GD_PI));
-		beeld.bok[i].zichtbaar = tweede || erf.plek == i;
+		beeld.bok[i].zichtbaar = q || tweede || erf.plek == i;
 		beeld.nummer[i].zichtbaar = !beeld.bok[i].zichtbaar;
 	}
 	beeld.doel = erf.duwt && !erf.schuift() ? b.loods->vrije_plek() : -1;

@@ -60,6 +60,7 @@ public:
 	bool gaat_dicht() const { return sluit_t > 0.0; }
 	void keur_opnieuw();                                       // de regels voor namen zijn veranderd
 	bool naar_huis(int motorboot);                             // nee als er iemand in vaart
+	const Kar& botenkar() const { return kar; }
 	double binnen_sinds(int id) const;
 	const Staat* staat_van(int id) const;                      // niets als we het nog niet weten
 	const std::vector<Vaartuig>& motorboten() const { return vaartuigen; }
@@ -88,6 +89,7 @@ private:
 	std::map<int, int> verbinding_van;                         // nummer van de speler (1..255) -> verbinding
 	std::map<int, Eigen> passen;                               // nummer van de speler
 	std::vector<Vaartuig> vaartuigen;
+	Kar kar;
 	std::vector<Sluisstand> sluizen;                           // leeg zolang niemand op een knop drukte
 	WedloopLeider leider;
 	double begin_t = 0.0, stand_t = 0.0, leeg_sinds = 0.0, sluit_t = 0.0;      // sluit_t > 0: dan gaat het dicht
@@ -108,6 +110,7 @@ private:
 	void keur_bootnamen();
 	void meld_bootnaam(const Speler& wie, int id);
 	void rond();                                               // iedereens stand
+	void neem_kar(int id, const Wens& w);
 	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats
 	std::string vrije_naam(const std::string& basis, int behalve) const;
 	int vrije_boot(int wens, int behalve) const;

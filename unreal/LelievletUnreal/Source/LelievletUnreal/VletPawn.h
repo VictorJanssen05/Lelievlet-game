@@ -81,7 +81,7 @@ private:
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
 	void MaakZeilen();
 	UProceduralMeshComponent* MaakDoek(int32 Nr, int32 Kant, USceneComponent* Ouder);
-	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer);
+	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer, bool bStil = false);
 	void MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot); void TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot);
 	void TekenAnderen();
 	void MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot); void TekenUiterlijk(FAndereVlet& A, const vletspel::AndereBoot& Boot, bool bOpnieuw);      // VletUiterlijk.cpp
@@ -151,7 +151,7 @@ private:
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
-	void BootFotos(float DeltaSeconds);
+	void BootFotos(float DeltaSeconds); void SchaduwProef(double Tijd, double Toen); double ZonKant(double Graden) const;
 	bool VlagCamera();
 	void RouteFotos(float DeltaSeconds);
 	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);

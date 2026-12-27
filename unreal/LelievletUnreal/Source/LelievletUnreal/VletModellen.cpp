@@ -151,7 +151,7 @@ void AVletPawn::TekenZeil(int32 Nr, bool bEersteKeer)
 	}
 }
 
-void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer)
+void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer, bool bStil)
 {
 	const vletspel::ZeilVorm& Vorm = Spel->zeilvorm(Nr, bSchouw);
 	const int32 N = static_cast<int32>(Z.punten.size());
@@ -172,7 +172,7 @@ void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z,
 	const TArray<FProcMeshTangent> Draden = Draadrichting(Punten, Normalen, U, D);
 	if (!bEersteKeer)
 	{
-		Doek->UpdateMeshSection(0, Punten, Normalen, Uv, Kleuren, Draden);
+		ZetDoek(Doek, Punten, Normalen, Kleuren, Draden, bStil);
 		return;
 	}
 	for (int32 I = 0; I < N; I++) Uv.Add(FVector2D(U[I * 2], U[I * 2 + 1]));

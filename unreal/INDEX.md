@@ -34,6 +34,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
+| Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, marllijn | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py` | `onder_gaffel`, `voorlijk`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
@@ -41,6 +42,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kleuren en naam van de vletten van Stella Maris | `Python/plas/stella.py`, `gereedschap/stella_maris.py` | `stella_maris`, `stoffen`, `NAAM`, `randen` |
 | Sleper en kajuitboot van Stella Maris | `gereedschap/stella_schepen.py`, `Python/plas/stella.py`, `Python/plas/haven.py` | `kajuitboot`, `sleper`, `schepen_plaat`, `jachtboten` |
 | Foto's van zeilen, lak en vlaggen (`-bootfoto`) | `Source/VletBootfoto.cpp` | `BootFotos`, `VlagCamera` |
+| Zeilen en vlaggen vegen uit of krijgen vlekken in de schaduw | `Source/VletDoek.cpp`, `Python/plas/zeildoek.py` | `ZetDoek`, `doekbeweging` |
+| Schaduwinstellingen naast elkaar proberen (`-bootfoto -schaduwproef`) | `Source/VletBootfoto.cpp` | `SchaduwProef` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil`, `TekenLijnen` |
 | Stuurman die met de helmstok meebeweegt | `spel/stuurman.cpp`, `Source/VletStuurman.cpp` | `volg`, `TekenStuurman` |
 | Uitstappen, instappen, wat de boot dan doet | `spel/vlet_wal.cpp` | `in_uit`, `uitstap`, `loop` |
@@ -63,6 +66,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Planten in beeld zetten rond de camera, hoe ver je ze ziet | `Source/VletGroei.cpp` | `Volg`, `Hang`, `VER` |
 | Hoe hoog het gras waar is, en hoe een pol eruitziet | `gereedschap/grond/gras.py` (`Bron/graskaart.bin`) | `kaart`, `pol` |
 | Grond langs het Schiekanaal en in Harderhaven: welk stuk gras, klinkers, tegels of asfalt is | `gereedschap/grond/kaartgrond.py` (`Bron/kaartgrond/`), materiaal in `Python/plas/kaartgrond.py` | `lagen`, `tint`; `kaartgrond`, `verf_grond` |
+| Bruggen langs de vaarroute: hekken, randbalken, liggers | `gereedschap/grond/bruggen.py` | `brug`, `randen` |
+| Oever langs de vaarroute: kier achter een kade of gras in het water | `gereedschap/grond/route_grond.py`, `gereedschap/grond/route_rand.py`, `gereedschap/grond/oeverlijn.py` | `hoogtes`, `vakje`, `verfijn` |
 | Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
 | Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
 | Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
@@ -105,6 +110,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, lopers, motorboten en sluizen van anderen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `volg_motorboten`, `vrije_rib` |
+| Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
+| Samen zeilen: het gereedschap dat een ander vasthoudt | `spel/vlet_loods.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
 | Samen zeilen: het scherm Bootnamen | `spel/samen_namen.cpp` | `teken_namen`, `meld_naam` |

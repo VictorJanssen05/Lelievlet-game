@@ -9,6 +9,7 @@ from .basis import MP
 from .bootverf import F2, F3, bootfoto, lees
 from .inlezen import KLAAR, plaatje, slots
 from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
+from .zeildoek import doekbeweging
 
 VLAGGEN = {"nederland": 1.7, "scouting": 1.5, "blauwwit": 1.8}      # m, de lengte
 WEEFSEL = 0.266      # m: zo groot is de foto van het weefsel
@@ -32,6 +33,7 @@ def vlaggen():
         uv0 = knoop(m, unreal.MaterialExpressionTextureCoordinate, -1500, 0)
         fijn = hlsl(m, "return U * float2(%.3f, %.3f);" % (lang / WEEFSEL, lang * 0.62 / WEEFSEL), [("U", uv0, "")], F2, 300)
         vast(hlsl(m, "return normalize(float3(W.xy * 0.5, W.z));", [("W", lees(m, bootfoto("doek", "normaal"), fijn, "normaal", 300), "RGB")], F3, 300), "", MP.MP_NORMAL)
+        doekbeweging(m, 3.0)
         bewaar(m)
 
 

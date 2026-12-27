@@ -40,10 +40,10 @@ func klussen(pal) -> void:
 	_werkers(bak, pal)
 	bak.queue_free()
 
-## Wat de klussende scouts in hun hand hebben (LoodsKlussers._geef).
+## Schuurblokken en kwasten in de hand van scouts en andere spelers (LoodsKlussers._geef); de rest is loods_hand_*.
 func _werkers(bak: Node3D, pal) -> void:
 	var k := LoodsKlussers.new()
-	for id: String in ["p80", "p150", "p240", "rood", "beige"]:
+	for id: String in ["p80", "p120", "p150", "p240", "rood", "geel", "beige", "lak", "grond"]:
 		var hand := Node3D.new()
 		bak.add_child(hand)
 		k._geef({"id": "", "hand": hand}, id)

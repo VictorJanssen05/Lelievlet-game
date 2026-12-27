@@ -75,9 +75,9 @@ namespace
 			if (!M.uv.empty()) Uv.Add(FVector2D(M.uv[I * 2], M.uv[I * 2 + 1]));
 			if (!M.raak.empty()) Raak.Add(FProcMeshTangent(Naar(&M.raak[I * 4]), M.raak[I * 4 + 3] < 0.0f));
 		}
-		TArray<int32> Driehoeken;
+		TArray<int32> Driehoeken;      // de hoeken blijven op volgorde: uit een glb staan ze goed voor Unreal, anders dan bij naamplaat.bin
 		Driehoeken.Reserve(static_cast<int32>(M.hoek.size()));
-		for (size_t I = 0; I + 2 < M.hoek.size(); I += 3) Driehoeken.Append({ static_cast<int32>(M.hoek[I]), static_cast<int32>(M.hoek[I + 2]), static_cast<int32>(M.hoek[I + 1]) });
+		for (const uint32_t H : M.hoek) Driehoeken.Add(static_cast<int32>(H));
 		Vel->CreateMeshSection(Nr, Punten, Driehoeken, Normalen, Uv, TArray<FColor>(), Raak, false);
 	}
 }

@@ -34,7 +34,9 @@ namespace
 	constexpr float Weerkaatst = 1.5f;         // licht dat via water, gras en blad in de schaduw komt
 	constexpr float LichtContrast = 0.65f;     // lager dan 1 tempert felle plekken: de lucht bij de horizon, witte zeilen, de zon op het water
 	constexpr float Gloed = 0.18f;             // waas om felle plekken
-	constexpr float SchaduwContrast = 0.70f;   // lager dan 1 haalt donkere plekken op, zoals je oog dat ook doet
+	constexpr float HemelDoor = 0.06f;         // deel van het hemellicht dat ook onder dicht blad komt, anders is de schaduw onder bomen bijna zwart
+	constexpr float KleurDoor = 1.8f;          // hoeveel licht donker blad en gras doorgeven aan wat ernaast staat (1 is gewoon, 4 het meest)
+	constexpr float SchaduwContrast = 0.60f;   // lager dan 1 haalt donkere plekken op, zoals je oog dat ook doet
 }
 
 void AVletPawn::BeginDag()
@@ -47,6 +49,8 @@ void AVletPawn::BeginDag()
 	ZetDag(Dag);
 	// om uit te proberen zonder opnieuw te bouwen
 	FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
+	FParse::Value(FCommandLine::Get(), TEXT("-hemeldoor="), Camera->PostProcessSettings.LumenSkylightLeaking);
+	FParse::Value(FCommandLine::Get(), TEXT("-kleurdoor="), Camera->PostProcessSettings.LumenDiffuseColorBoost);
 }
 
 void AVletPawn::ZetDag(int32 Nr)
@@ -69,6 +73,10 @@ void AVletPawn::ZetDag(int32 Nr)
 	Camera->PostProcessSettings.LocalExposureShadowContrastScale = SchaduwContrast;
 	Camera->PostProcessSettings.bOverride_LocalExposureHighlightContrastScale = true;
 	Camera->PostProcessSettings.LocalExposureHighlightContrastScale = LichtContrast;
+	Camera->PostProcessSettings.bOverride_LumenSkylightLeaking = true;
+	Camera->PostProcessSettings.LumenSkylightLeaking = HemelDoor;
+	Camera->PostProcessSettings.bOverride_LumenDiffuseColorBoost = true;
+	Camera->PostProcessSettings.LumenDiffuseColorBoost = KleurDoor;
 	Camera->PostProcessSettings.bOverride_BloomIntensity = true;
 	Camera->PostProcessSettings.BloomIntensity = Gloed;
 }
