@@ -13,6 +13,7 @@ from .basis import BRON, MAP, MP, eal, mel, zeg
 from .bootverf import F1, F3, RUIS, bootverf, golfjes, plek
 from .inlezen import KLAAR, slots
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
+from .stella import SCHIP, sleper
 
 REEKS = "M_deel1_"      # hoger maken als de code van de twee materialen verandert: een deelbouw houdt wat er al is (plas/deel.py)
 GETALLEN = {"lak": {"Ruw": 0.3, "Golf": 1.0, "Streep": 0.0, "Grens": 9.0},
@@ -172,6 +173,8 @@ def motorverf(m, bestand):
     with open(next(p for p in paden if os.path.exists(p)), "rb") as f:
         lengte = int.from_bytes(f.read(20)[12:16], "little")
         stoffen = {x["name"]: x for x in json.loads(f.read(lengte))["materials"]}
+    if SCHIP in slots(m):      # de sleper van Stella Maris ligt in haven_boten
+        sleper(m)
     raak = []
     for i, vak in enumerate(slots(m)):
         if vak == "rib_doek":
