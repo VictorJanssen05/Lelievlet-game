@@ -64,6 +64,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
 - `rib_gevoel.h`, `rib_gevoel.cpp`: hoe hard de RIB aanvoelt; `test_ribgevoel.cpp` geeft vol gas en laat hem steigeren
+- `minikaart.h`, `minikaart.cpp`, `vlet_minikaart.cpp`: het kaartje rechts boven; `test_minikaart.cpp`
 - `zeil_tips.h`, `zeil_tips.cpp`: wanneer een tip in beeld komt en weer weggaat; `test_tips.cpp` kijkt ook of je er bij gewoon zeilen geen last van hebt
 - `bedien_paneel.h`, `bedien_paneel.cpp`: schuiven en knoppen voor de muis; `hud_maat.h`, `hud_maat.cpp`: blokken in beeld groter maken; `test_bedienen.cpp` sleept aan elke schuif en vaart met de turbo
 - `uitleg.h`, `uitleg_beeld.cpp`, `meetpaneel.cpp`: uitleg over het zeilen; `test_uitleg.cpp` zet alles aan en uit

@@ -1,6 +1,7 @@
 """Tekent de kaart van de plas voor het scherm waarop je zelf een parkoers maakt: python3 unreal/gereedschap/plaskaart.py
 Uit data/plas.json (oever en grondgebruik) komt Bron/menu/plaskaart.png: 2400 x 2400 m, noorden boven, in de kleuren van course_editor_map.gd.
-Opnieuw draaien als data/plas.json verandert."""
+Daarnaast de kleine kaartjes tijdens het varen (zeilkern/spel/minikaart.cpp): minikaart_plas.png en minikaart_harderhaven.png.
+Opnieuw draaien als data/plas.json of data/harderhaven/kaart.json verandert."""
 import base64
 import json
 import os
@@ -25,21 +26,27 @@ def vloeiend(raster, n):
     return rijen[:, a] * (1 - f) + rijen[:, a + 1] * f
 
 
-def main():
-    with open(os.path.join(HIER, "../../data/plas.json"), encoding="utf-8") as f:
+def teken(bron, breed, naam, half=None):
+    """Een kaart van breed x breed punten. half: m van het midden tot de rand, standaard alles."""
+    with open(os.path.join(HIER, "../../data", bron), encoding="utf-8") as f:
         plas = json.load(f)
     n = plas["n"]
+    heel = breed if half is None else int(round(breed * plas["size"] / (2.0 * half)))
     oever = np.frombuffer(base64.b64decode(plas["sdf"]), "<f4").reshape(n, n)
     grond = np.minimum(np.frombuffer(base64.b64decode(plas["lu"]), np.uint8).reshape(n, n), len(LAND) - 1)
-    s = vloeiend(oever, BREED)[..., None]                                   # m tot de oever, onder 0 is water
-    land = vloeiend(np.array(LAND, np.float32)[grond], BREED)
+    s = vloeiend(oever, heel)[..., None]                                    # m tot de oever, onder 0 is water
+    land = vloeiend(np.array(LAND, np.float32)[grond], heel)
     diep = np.clip(-s / 120.0, 0.0, 1.0)
     water = np.array(WATER) * (1 - diep) + np.array(DIEP) * diep
     ondiep = np.clip(1.0 + s / 6.0, 0.0, 1.0) * 0.5                         # lichter vlak bij de kant: daar kan geen boei
     water = water * (1 - ondiep) + np.array(RAND) * ondiep
-    is_land = np.clip(s / (plas["size"] / BREED) + 0.5, 0.0, 1.0)           # zachte rand van een punt breed
-    beeld = Image.fromarray(np.uint8(np.round((water * (1 - is_land) + land * is_land) * 255.0)), "RGB")
-    beeld.quantize(192, dither=Image.Dither.NONE).convert("RGB").save(os.path.join(HIER, "../LelievletUnreal/Bron/menu/plaskaart.png"), optimize=True)
+    is_land = np.clip(s / (plas["size"] / heel) + 0.5, 0.0, 1.0)            # zachte rand van een punt breed
+    begin = (heel - breed) // 2
+    kleur = (water * (1 - is_land) + land * is_land)[begin:begin + breed, begin:begin + breed]
+    beeld = Image.fromarray(np.uint8(np.round(kleur * 255.0)), "RGB")
+    beeld.quantize(192, dither=Image.Dither.NONE).convert("RGB").save(os.path.join(HIER, "../LelievletUnreal/Bron/menu", naam), optimize=True)
 
 
-main()
+teken("plas.json", BREED, "plaskaart.png")
+teken("plas.json", 768, "minikaart_plas.png", 760.0)                        # zelfde maten als in zeilkern/spel/vlet_spel.cpp
+teken("harderhaven/kaart.json", 768, "minikaart_harderhaven.png", 1180.0)

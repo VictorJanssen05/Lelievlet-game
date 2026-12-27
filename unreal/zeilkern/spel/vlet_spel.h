@@ -66,6 +66,7 @@ struct Invoer {
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
 	bool oefenen = false;        // bij een ponton een oefening kiezen (vlet_ponton.cpp)
+	bool kaart = false;          // het kaartje groot, uit of weer klein
 	bool scouts = false;         // een scout erbij aan boord, na vier weer twee
 	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
 	std::vector<Zet> zet;        // met de muis verzet; het roer blijft daar staan tot je weer zelf stuurt
@@ -181,6 +182,8 @@ public:
 	// de motorboten (vlet_motorboot.cpp)
 	int aan_stuur() const;                      // welke van motorboten() je vaart, of -1
 	const std::vector<MotorBeeld>& motorboten() const;
+	/// Het kaartje met de vlagen (minikaart.h); leeg als het uitstaat of in een les, parkoers of wedstrijd, want die hebben er zelf een.
+	std::vector<MeterDing> kaartje(double breed) const;
 	void neem_motorboot(int nr);                // er meteen in, op zijn ligplaats (voor foto's)
 	void neem_sleper(int nr);                   // er meteen in, op open water vlak voor je eigen boot (voor foto's en tests)
 	Houding vaartuig() const;                   // de boot waar je in zit: een motorboot, anders de vlet

@@ -1,6 +1,6 @@
 // Tekent het scherm tijdens het varen met de schuiven voor de muis als svg, om het zonder Unreal te bekijken. In deze map:
 // g++ -std=c++20 -O2 bedien_svg.cpp $(ls ../zeilkern/*/*.cpp | grep -v 'test_\|server_main') -o /tmp/bedien && /tmp/bedien ../.. 2 ontwikkel > /tmp/bedien.svg
-// Getal: de grootte van de tekst, 0 tot 2. Daarna: muis, ontwikkel, geen, rib (met turbo), les of baan. Het derde: de breedte bij 1080 hoog.
+// Getal: de grootte van de tekst, 0 tot 2. Daarna: muis, ontwikkel, geen, rib (met turbo), les of baan. Dan de breedte bij 1080 hoog, en 0 tot 2 voor het kaartje.
 #include <cstdlib>
 #include <cstring>
 
@@ -22,6 +22,7 @@ int main(int argc, char** argv) {
 	zet_voorkeur(MUIS_STUREN, wat != "geen");
 	zet_voorkeur(ONTWIKKEL, wat == "ontwikkel" || wat == "rib");
 	zet_voorkeur(RIB_TURBO, 1.0);
+	if (argc > 5) zet_voorkeur(KAARTJE, std::atof(argv[5]));
 	if (wat == "les") s.begin_les("W1-07", true);
 	if (wat == "baan") s.begin_parkoers("R-UPDOWN", true);
 	if (wat == "rib") s.neem_sleper(0);
@@ -41,7 +42,7 @@ int main(int argc, char** argv) {
 	v.schuiven = p.aan();
 	v.bericht = "Zwaard omlaag";
 	Doek d;
-	for (const auto& deel : {meterbeeld(s.meters(), v), p.beeld(s.meters()), les}) d.uit.insert(d.uit.end(), deel.begin(), deel.end());
+	for (const auto& deel : {s.kaartje(breed), meterbeeld(s.meters(), v), p.beeld(s.meters()), les}) d.uit.insert(d.uit.end(), deel.begin(), deel.end());
 	schrijf_svg(stdout, d.uit);
 	return 0;
 }

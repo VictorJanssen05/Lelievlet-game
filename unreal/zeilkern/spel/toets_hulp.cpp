@@ -25,6 +25,7 @@ std::string samen(std::initializer_list<Actie> acties, const char* ertussen = " 
 
 void overal(std::vector<Regel>& r) {
 	r.push_back({toets_naam(CAMERA_TOETS), "Y", "camera"});
+	r.push_back({toets_naam(KAART_TOETS), "", "kaartje"});
 	r.push_back({"Esc", "Menu", "menu"});
 	r.push_back({toets_naam(HULP_TOETS), "", "uitleg weg"});
 }

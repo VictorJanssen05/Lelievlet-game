@@ -56,6 +56,7 @@ int test_baanscherm(VletSpel& s) {
 	klik("Zelf varen");
 	vaar(2, {});
 	kijk(!s.scherm_open() && staat_er("1 van 4") && s.meters().windkracht == 5.0, "zelf varen, bij windkracht 5");
+	kijk(s.in_les() && s.kaartje(1920.0).empty(), "het kaartje met de vlagen is dan weg: een parkoers heeft er zelf een");
 	const Houding weg = s.boot();
 	Invoer in;
 	in.opnieuw = true;

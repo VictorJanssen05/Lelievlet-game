@@ -34,6 +34,7 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 	Vraag.schuiven = Vlet->Bedienpaneel().aan();
 	Laag = TekenLijst(Vlet->NamenBeeld(), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(Vlet->UitlegBeeld(), Vlet, S, Vlak, Uit, Laag);
+	if (!Vraag.pad_open) Laag = TekenLijst(Vlet->Kaartje(Vraag.breed), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(vletspel::meterbeeld(*M, Vraag), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(Vlet->Bedienpaneel().beeld(*M), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(vletspel::meetpaneel(Vlet->Uitleg(), Vraag.breed), Vlet, S, Vlak, Uit, Laag);

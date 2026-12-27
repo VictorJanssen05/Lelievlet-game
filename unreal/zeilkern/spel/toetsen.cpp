@@ -84,6 +84,7 @@ const Soort SOORT[ACTIES] = {
 	{"wind_minder", GROEP_ALTIJD, "Minder wind", "Hyphen", "Subtract"},
 	{"wind_draai", GROEP_ALTIJD, "Wind draaien", "V"},
 	{"camera", GROEP_ALTIJD, "Andere camera", "C"},
+	{"kaart", GROEP_ALTIJD, "Kaartje groot, uit of klein", "Tab"},
 	{"hulp", GROEP_ALTIJD, "Toetsen in beeld", "H"},
 	{"stil", GROEP_ALTIJD, "Geluid aan of uit", "F7"},
 	{"dagdeel", GROEP_ALTIJD, "Ander moment van de dag", "F8"},

@@ -16,6 +16,7 @@
 #include "film.h"
 #include "instel_scherm.h"
 #include "les_scherm.h"
+#include "minikaart.h"
 #include "plas.h"
 #include "rib_gevoel.h"
 #include "ponton_scherm.h"
@@ -91,6 +92,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Meters meters;
 	ZeilTips tips;
 	RibGevoel rib_gevoel;
+	MiniKaart minikaart;
 	Golfplaatjes water;
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
@@ -252,6 +254,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_motorboot();
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
+	void kaart_verder(bool wissel);
 	void maak_pijlen(const Stand3& mee);
 	void maak_punten(const Stand3& mee);
 	void maak_druk();
