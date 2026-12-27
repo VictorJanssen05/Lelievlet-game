@@ -52,6 +52,11 @@ Vector3 Wachtschip::snelheid() const {
 	return b.forward() * boot.u + b.starboard() * boot.v;
 }
 
+void Wachtschip::neem_vaart(const Vector3& w) {
+	boot.u = w.dot(boot.forward());
+	boot.v = w.dot(boot.starboard());
+}
+
 std::vector<Vector2> Wachtschip::romprand() const {
 	std::vector<Vector2> uit;
 	WachtschipPhysics& b = const_cast<WachtschipPhysics&>(boot);

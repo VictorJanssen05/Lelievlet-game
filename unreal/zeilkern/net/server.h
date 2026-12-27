@@ -81,7 +81,7 @@ private:
 		int berichten = 0, passen = 0;                         // in dit venster
 		bool binnen = false, heeft_staat = false;
 		Staat staat;
-		std::string ip;
+		std::string ip, zelfde;                                // zelfde: uit zijn Hallo
 	};
 	Gedeeld& gedeeld;
 	Verbinding lijn;
@@ -110,8 +110,11 @@ private:
 	void keur_bootnamen();
 	void meld_bootnaam(const Speler& wie, int id);
 	void rond();                                               // iedereens stand
+	// server_spullen.cpp
 	void neem_kar(int id, const Wens& w);
 	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats
+	std::string ruim_oude(const std::string& zelfde);
+	bool stuur_vrij(int schipper, int motorboot) const;      // hij liet het stuur los en loopt over het dek
 	std::string vrije_naam(const std::string& basis, int behalve) const;
 	int vrije_boot(int wens, int behalve) const;
 	Speler* zoek(int id);

@@ -154,6 +154,7 @@ Baan Baan::lees(const Variant& d, const Vector2& thuis, const LakeData* plas) {
 	if (b.drie <= 0.0 || b.drie > b.twee || b.twee > b.een) b.mis("De sterrentijden kloppen niet");
 	if (plas) {
 		if (plas->land_sdf(b.start.x, b.start.y) > -6.0) b.mis("De boot ligt op het land, of er vlak bij");
+		for (const Poort& p : b.poorten) if (p.heeft_steiger && afstand_lijnstuk(b.start, p.steiger.a, p.steiger.b) < p.steiger.r + 4.0) b.mis("De boot ligt tegen een steiger");
 		for (const Poort& p : b.poorten) {
 			std::vector<Vector2> punten{p.links, p.rechts};
 			if (p.soort == Poort::BOEI || p.soort == Poort::DRENKELING) punten = {p.midden};

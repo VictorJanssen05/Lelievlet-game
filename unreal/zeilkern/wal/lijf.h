@@ -11,7 +11,7 @@
 namespace vletspel {
 
 struct LijfStand {
-	enum Soort { GANG, SPRONG, LANDEN, ZWEM, TREK, DUW, SCHUUR, KWAST, ZIT, ZWAAI, CRAWL_NR, JUICH } soort = GANG;      // GANG: stilstaan, lopen en rennen, dat hangt van de vaart af. TREK aan een touw, DUW tegen de kar, ZIT op een bank. CRAWL_NR kiest hij zelf
+	enum Soort { GANG, SPRONG, LANDEN, ZWEM, TREK, DUW, SCHUUR, KWAST, ZIT, ZWAAI, CRAWL_NR, JUICH, LAATSTE = JUICH } soort = GANG;      // GANG: stilstaan, lopen en rennen, dat hangt van de vaart af. TREK aan een touw, DUW tegen de kar, ZIT op een bank. CRAWL_NR kiest hij zelf
 	double vaart = 0.0, buk = 0.0;      // bij TREK is buk hoe hard hij trekt, 0..1; bij SCHUUR en KWAST 1 = aan de werkbank, 0 = tegen een romp
 	bool praat = false;      // hij staat bij iemand
 };

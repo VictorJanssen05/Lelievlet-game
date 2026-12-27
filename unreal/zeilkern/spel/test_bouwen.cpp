@@ -58,6 +58,34 @@ static int naast_godot(const std::function<void(bool, const char*)>& kijk) {
 	return 0;
 }
 
+/// Steigers en drenkelingen: neerzetten, veranderen en weer inlezen.
+static void steigers(const std::function<void(bool, const char*)>& kijk) {
+	const Vector2 a(-511.6, 16.6);
+	Ontwerp o;
+	o.start = a;
+	o.wind_van = 270.0;
+	o.zet(Poort::START, a + Vector2(30, 0));
+	const double kaal = o.tijden().drie;
+	const int man = o.zet(Poort::DRENKELING, a + Vector2(60, 0)), wal = o.zet(Poort::AANLEG, a + Vector2(120, 30));
+	Baan b = o.baan(a, nullptr);
+	kijk(b.fout.empty() && b.poorten[man].soort == Poort::DRENKELING && b.poorten[wal].wal == "hoger" && b.steigers.size() == 1, "een nieuwe steiger ligt aan hoger wal");
+	kijk(o.tijden().drie > kaal + 100.0, "aanleggen en oppikken geven meer tijd");
+	const Vector2 water = b.poorten[wal].normaal;
+	o.andersom(wal);
+	kijk(o.baan(a, nullptr).poorten[wal].normaal.dot(water) < -0.99 && o.baan(a, nullptr).poorten[wal].wal == "lager", "de andere kant is lager wal");
+	o.breder(wal, 100.0);
+	o.breder(man, 5.0);
+	o.draai(man, 15.0);
+	o.draai(wal, 15.0);
+	Ontwerp p;
+	const bool kan = p.neem(o.baan(a, nullptr));
+	p.id = o.id;
+	kijk(kan && p.punten[wal].breed == Ontwerp::STEIGER_MAX && p.json(a) == p.baan(a, nullptr).fout + p.json(a) && p.punten[wal].naam.empty(), "een steiger van hooguit 20 m");
+	const Baan q = p.baan(a, nullptr), r = o.baan(a, nullptr);
+	kijk(q.steigers.size() == 1 && q.steigers[0].a.distance_to(r.steigers[0].a) < 0.1 && q.steigers[0].b.distance_to(r.steigers[0].b) < 0.1 && q.poorten[wal].beide_kanten && q.poorten[wal].max_hoek == 35.0, "openen geeft dezelfde steiger terug");
+	kijk(o.pak(r.poorten[wal].rechts, 3.0) == wal, "klikken op het eind van de aanlegplek kiest hem");
+}
+
 int test_bouwen(VletSpel& s) {
 	int mis = 0;
 	const std::function<void(bool, const char*)> kijk = [&](bool goed, const char* wat) {
@@ -65,6 +93,7 @@ int test_bouwen(VletSpel& s) {
 		std::printf("%s zelf een parkoers maken: %s\n", goed ? "[GOED]" : "[FOUT]", wat);
 	};
 	naast_godot(kijk);
+	steigers(kijk);
 	const auto beeld = [&](const SchermInvoer& in) { return s.scherm(1920, 1.0 / 60.0, in, false, 1, 0); };
 	const auto staat_er = [&](const std::string& zoek) {
 		std::string alles;
@@ -215,6 +244,28 @@ int test_bouwen(VletSpel& s) {
 	klik("Ander parkoers");
 	klik("Terug");
 	kijk(!s.lessen_open(), "terug naar gewoon varen");
+	s.open_parkoersen();
+	klik("Varen");
+	klik("Zelf");
+	klik("Zelf een parkoers maken");
+	klik("Nieuw");
+	klik("Nieuw");
+	druk(bx + 90, by - 10);                   // halve wind weg, en dan aan de wind naar de steiger
+	klik("Drenkeling");
+	druk(bx + 270, by - 30);
+	klik("Steiger");
+	druk(bx + 207, by + 79);
+	kijk(staat_er("hoger wal") && staat_er("3 punten"), "een drenkeling en een steiger op de kaart");
+	klik("Opslaan");
+	kijk(s.eigen_parkoersen(versie).count("eigen_03.json") == 1, "en opslaan");
+	klik("Uitproberen");
+	s.laat_voordoen();
+	vaar(300);
+	kijk(staat_er("3 van 3"), "de computer doet het voor en pikt de drenkeling op");      // aanleggen lukt hem hier nog niet altijd
+	s.pauzeer_les();
+	klik("Verder maken");
+	klik("Terug");
+	klik("Terug");
 	s.open_parkoersen();
 	klik("Zelf");
 	klik("Rondje");

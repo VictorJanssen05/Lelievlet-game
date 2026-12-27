@@ -11,7 +11,7 @@ using namespace zeil;
 using namespace kleur;
 using namespace wedstrijd;
 
-static constexpr uint32_t WATER = 0x1E5570FF, ORANJE = 0xF08A2CFF, LICHT = 0x73F2FFFF;
+static constexpr uint32_t WATER = 0x1E5570FF, ORANJE = 0xF08A2CFF, HOUT = 0xC79A62FF, LICHT = 0x73F2FFFF;
 static constexpr double DICHTSTE = 8.0, VERSTE = 0.4;      // punten per meter
 
 void BouwScherm::begrens() {
@@ -84,6 +84,22 @@ void BouwScherm::teken_punt(Doek& doek, size_t i) {
 		doek.vlak(punt, GEEL);
 		stip(x, y, GEEL);
 		onder = y + ring;
+	} else if (p.soort == Poort::DRENKELING) {
+		doek.lijn(boog(x, y, r + 14.0, 0.0, 360.0, 24), aan ? LICHT : 0xFFFFFF99, 3.0);
+		stip(x, y, ORANJE);
+		onder = y + r + 14.0;
+	} else if (p.soort == Poort::AANLEG) {
+		// de steiger, en in het water ernaast het vak waar je moet liggen
+		std::vector<float> vak;
+		for (const Vector2& q : {p.links, p.rechts, p.rechts + p.normaal * p.diepte, p.links + p.normaal * p.diepte}) {
+			vak.push_back(static_cast<float>(px(q)));
+			vak.push_back(static_cast<float>(py(q)));
+			onder = maxf(onder, py(q));
+		}
+		doek.vlak(vak, aan ? LICHT : 0x9FE8B0CC);
+		const Vector2 &a = p.steiger.a, &b = p.steiger.b;
+		doek.lijn({static_cast<float>(px(a)), static_cast<float>(py(a)), static_cast<float>(px(b)), static_cast<float>(py(b))}, HOUT, maxf(7.0, p.steiger.r * 2.0 * schaal));
+		onder = maxf(onder, maxf(py(a), py(b))) + 8.0;
 	} else {
 		const bool start = p.soort == Poort::START, finish = p.soort == Poort::FINISH;
 		doek.lijn({static_cast<float>(px(p.links)), static_cast<float>(py(p.links)), static_cast<float>(px(p.rechts)), static_cast<float>(py(p.rechts))}, aan ? LICHT : start ? ORANJE : finish ? WIT : 0xFFFFFF99, aan ? 7.0 : 4.0);

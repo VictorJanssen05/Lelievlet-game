@@ -69,6 +69,7 @@ void VletSpel::effecten(const Punt& oog) {
 	}
 
 	i.zet_vlaggen(dt);
+	i.zet_zwanen(oog, dt);
 
 	const Vector2 wind = i.env.wind_vec() * i.env.wind_speed;
 	const bool spat = wil_aan(SPETTERS) && dt > 0.0;

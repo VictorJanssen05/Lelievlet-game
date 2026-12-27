@@ -21,33 +21,47 @@ namespace
 	}
 }
 
+void FVletMens::Lees(const TCHAR* Naam, int32 Aantal)
+{
+	*this = FVletMens();
+	USkeletalMesh* Gevonden = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Plas/vlet/%s.%s"), Naam, Naam), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Gevonden) return;
+	const FReferenceSkeleton& Skelet = Gevonden->GetRefSkeleton();
+	TArray<FTransform> Alle = Skelet.GetRefBonePose();      // eerst ten opzichte van zijn ouder; ouders staan altijd voor hun kinderen
+	for (int32 I = 0; I < Alle.Num(); I++) if (const int32 Ouder = Skelet.GetParentIndex(I); Ouder != INDEX_NONE) Alle[I] = Alle[I] * Alle[Ouder];
+	for (int32 I = 0; I < Aantal; I++)
+	{
+		const int32 Nr = Skelet.FindBoneIndex(FName(*FString::Printf(TEXT("bot_%d"), I)));
+		const int32 Ouder = Nr == INDEX_NONE ? INDEX_NONE : Skelet.GetParentIndex(Nr);
+		if (Nr == INDEX_NONE || (Ouder != INDEX_NONE && Skelet.GetBoneName(Ouder).ToString().StartsWith(TEXT("bot_"))))
+		{
+			*this = FVletMens();
+			return;
+		}
+		Bot.Add(Nr);
+		Rust.Add(Alle[Nr]);
+		Terug.Add(Ouder == INDEX_NONE ? FTransform::Identity : Alle[Ouder].Inverse());
+	}
+	Botten = Alle.Num();
+	Model = Gevonden;
+}
+
+void FVletMens::Buig(UPoseableMeshComponent* Pop, const float* Standen) const
+{
+	if (!Pop || Pop->BoneSpaceTransforms.Num() != Botten) return;
+	// een punt gaat van rust naar het bot en met het bot mee; de draai van de zeilkern zit daartussen
+	for (int32 I = 0; I < Bot.Num(); I++) Pop->BoneSpaceTransforms[Bot[I]] = Rust[I] * Draai(&Standen[I * PER_BOT]) * Terug[I];
+	Pop->MarkRefreshTransformDirty();
+}
+
 /// Een keer, bij het laden: het model zoeken en onthouden waar elk bot in rust staat.
 void AVletPawn::LeesMens()
 {
 	Mens = FVletMens();
 	if (Zonder(TEXT("skelet"))) return;
-	const int32 Aantal = static_cast<int32>(Spel->lijf().stand_nu().size()) / PER_BOT;
-	USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Plas/vlet/mens.mens"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	if (Model)
-	{
-		const FReferenceSkeleton& Skelet = Model->GetRefSkeleton();
-		TArray<FTransform> Alle = Skelet.GetRefBonePose();      // eerst ten opzichte van zijn ouder; ouders staan altijd voor hun kinderen
-		for (int32 I = 0; I < Alle.Num(); I++) if (const int32 Ouder = Skelet.GetParentIndex(I); Ouder != INDEX_NONE) Alle[I] = Alle[I] * Alle[Ouder];
-		for (int32 I = 0; I < Aantal; I++)
-		{
-			const int32 Nr = Skelet.FindBoneIndex(FName(*FString::Printf(TEXT("bot_%d"), I)));
-			const int32 Ouder = Nr == INDEX_NONE ? INDEX_NONE : Skelet.GetParentIndex(Nr);
-			if (Nr == INDEX_NONE || (Ouder != INDEX_NONE && Skelet.GetBoneName(Ouder).ToString().StartsWith(TEXT("bot_")))) break;
-			Mens.Bot.Add(Nr);
-			Mens.Rust.Add(Alle[Nr]);
-			Mens.Terug.Add(Ouder == INDEX_NONE ? FTransform::Identity : Alle[Ouder].Inverse());
-		}
-		Mens.Botten = Alle.Num();
-		if (Mens.Bot.Num() == Aantal) Mens.Model = Model;
-	}
+	Mens.Lees(TEXT("mens"), static_cast<int32>(Spel->lijf().stand_nu().size()) / PER_BOT);
 	if (!Mens.Er())      // dan iedereen op de trage manier
 	{
-		Mens = FVletMens();
 		UE_LOG(LogVlet, Warning, TEXT("Het model 'mens' ontbreekt of zijn skelet klopt niet. Bouw het onderdeel 'eigen'"));
 	}
 }
@@ -95,8 +109,5 @@ void AVletPawn::BeweegMens(UMeshComponent* M, const vletspel::Lijf& Lijf)
 	}
 	UPoseableMeshComponent* Pop = Cast<UPoseableMeshComponent>(M);
 	const std::vector<float>& Botten = Lijf.stand_nu();
-	if (!Pop || Pop->BoneSpaceTransforms.Num() != Mens.Botten || static_cast<int32>(Botten.size()) != Mens.Bot.Num() * PER_BOT) return;
-	// een punt gaat van rust naar het bot en met het bot mee; de draai van de zeilkern zit daartussen
-	for (int32 I = 0; I < Mens.Bot.Num(); I++) Pop->BoneSpaceTransforms[Mens.Bot[I]] = Mens.Rust[I] * Draai(&Botten[I * PER_BOT]) * Mens.Terug[I];
-	Pop->MarkRefreshTransformDirty();
+	if (static_cast<int32>(Botten.size()) == Mens.Bot.Num() * PER_BOT) Mens.Buig(Pop, Botten.data());
 }

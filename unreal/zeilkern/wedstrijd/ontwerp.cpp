@@ -6,13 +6,15 @@
 namespace wedstrijd {
 
 static constexpr double GEMIDDELD = 1.6;      // m/s, zo snel rekenen we voor de sterrentijden
-static const char* const SOORT[] = {"start", "gate", "mark", "finish"};      // Poort::Soort
+static constexpr double AANLEG_S = 40.0, DRENKELING_S = 60.0;      // s erbij: vaart eruit, stil liggen en weer op gang komen
+static const char* const SOORT[] = {"start", "gate", "mark", "finish", "dock", "mob"};      // Poort::Soort
 
 int Ontwerp::zet(Poort::Soort soort, const Vector2& plek, int na) {
 	Bouwpunt p;
 	p.soort = soort;
 	p.plek = plek;
-	p.breed = soort == Poort::START ? 28.0 : soort == Poort::FINISH ? 24.0 : 18.0;
+	p.breed = soort == Poort::START ? 28.0 : soort == Poort::FINISH ? 24.0 : soort == Poort::AANLEG ? STEIGER_MIN : 18.0;
+	if (soort == Poort::AANLEG) p.richting = fposmod(std::round(wind_van + 30.0), 360.0);      // hoger wal: hoog aan de wind kom je er zacht langszij
 	const bool begint = !punten.empty() && punten.front().soort == Poort::START, eindigt = !punten.empty() && punten.back().soort == Poort::FINISH;
 	const int n = static_cast<int>(punten.size());
 	if (soort == Poort::START) {
@@ -35,11 +37,16 @@ int Ontwerp::zet(Poort::Soort soort, const Vector2& plek, int na) {
 void Ontwerp::weg(int i) { if (is(i)) punten.erase(punten.begin() + i); }
 
 void Ontwerp::breder(int i, double m) {
-	if (is(i) && punten[static_cast<size_t>(i)].soort != Poort::BOEI) punten[static_cast<size_t>(i)].breed = clampf(punten[static_cast<size_t>(i)].breed + m, SMALST, BREEDST);
+	if (!is(i)) return;
+	Bouwpunt& p = punten[static_cast<size_t>(i)];
+	if (p.soort == Poort::BOEI || p.soort == Poort::DRENKELING) return;
+	const bool steiger = p.soort == Poort::AANLEG;
+	p.breed = clampf(p.breed + m, steiger ? STEIGER_MIN : SMALST, steiger ? STEIGER_MAX : BREEDST);
+	p.steiger_lang = 0.0;
 }
 
 void Ontwerp::draai(int i, double graden) {
-	if (!is(i) || punten[static_cast<size_t>(i)].soort == Poort::BOEI) return;
+	if (!is(i) || punten[static_cast<size_t>(i)].soort == Poort::BOEI || punten[static_cast<size_t>(i)].soort == Poort::DRENKELING) return;
 	Bouwpunt& p = punten[static_cast<size_t>(i)];
 	const double nu = p.richting ? *p.richting : rad_to_deg(kompas_van(vorm().poorten[static_cast<size_t>(i)].richting));
 	p.richting = fposmod(std::round(nu + graden), 360.0);
@@ -54,7 +61,7 @@ int Ontwerp::pak(const Vector2& p, double ver) const {
 	for (size_t i = 0; i < b.poorten.size(); i++) {
 		const Poort& q = b.poorten[i];
 		double d = p.distance_to(q.midden);
-		if (q.is_lijn()) d = minf(d, minf(p.distance_to(q.links), p.distance_to(q.rechts)));
+		if (q.is_lijn() || q.soort == Poort::AANLEG) d = minf(d, minf(p.distance_to(q.links), p.distance_to(q.rechts)));
 		if (d >= ver) continue;
 		ver = d;
 		beste = static_cast<int>(i);
@@ -67,10 +74,10 @@ Ontwerp::Tijden Ontwerp::tijden() const {
 	const Baan b = vorm();
 	double lang = b.lengte();
 	if (!b.poorten.empty() && b.poorten[0].soort == Poort::START) lang -= start.distance_to(b.poorten[0].midden);      // de klok begint bij de startlijn
-	int boeien = 0;
-	for (const Bouwpunt& p : punten) boeien += p.soort == Poort::BOEI;
+	double extra = 0.0;
+	for (const Bouwpunt& p : punten) extra += p.soort == Poort::BOEI ? 8.0 : p.soort == Poort::AANLEG ? AANLEG_S : p.soort == Poort::DRENKELING ? DRENKELING_S : 0.0;
 	const auto vijf = [](double s) { return std::ceil(s / 5.0) * 5.0; };
-	const double s = vijf(maxf(lang / GEMIDDELD + 8.0 * boeien, 20.0));
+	const double s = vijf(maxf(lang / GEMIDDELD + extra, 20.0));
 	return {s, vijf(s * 1.3), vijf(s * 2.2)};
 }
 
@@ -118,7 +125,12 @@ std::string Ontwerp::schrijf(const Vector2& anker, const Tijden& t) const {
 	for (size_t i = 0; i < punten.size(); i++) {
 		const Bouwpunt& p = punten[i];
 		s += std::string(i ? ",\n\t\t" : "\n\t\t") + "{\"type\": \"" + SOORT[p.soort] + "\", " + plek_tekst(p.plek - anker);
-		s += p.soort == Poort::BOEI ? std::string(", \"rounding\": \"") + (p.bakboord ? "port" : "starboard") + "\"" : ", \"width\": " + getal_tekst(std::round(p.breed * 2.0) / 2.0);
+		const std::string kant = p.bakboord ? "\"port\"" : "\"starboard\"", lang = getal_tekst(std::round(p.breed * 2.0) / 2.0);
+		if (p.soort == Poort::BOEI) s += ", \"rounding\": " + kant;
+		else if (p.soort == Poort::AANLEG) {
+			s += ", \"side\": " + kant + ", \"length\": " + lang + ", \"max_angle_deg\": " + getal_tekst(p.max_hoek) + ", \"bow_either_way\": " + (p.beide_kanten ? "true" : "false");
+			if (p.steiger_lang > 0.0) s += ", \"jetty_length\": " + getal_tekst(p.steiger_lang);
+		} else if (p.soort != Poort::DRENKELING) s += ", \"width\": " + lang;
 		if (p.richting) s += ", \"heading_deg\": " + getal_tekst(*p.richting);
 		if (!p.naam.empty()) s += ", \"label\": " + citaat(p.naam);
 		s += "}";
@@ -132,7 +144,12 @@ Baan Ontwerp::vorm() const { return Baan::lees(Variant::lees_json(schrijf(start,
 Baan Ontwerp::baan(const Vector2& anker, const LakeData* plas) const { return Baan::lees(Variant::lees_json(json(anker)), anker, plas); }
 
 bool Ontwerp::neem(const Baan& b) {
-	for (const Poort& p : b.poorten) if (p.soort > Poort::FINISH) return false;
+	size_t steigers = 0;
+	for (const Poort& p : b.poorten) {
+		if (p.soort == Poort::AANLEG && !p.heeft_steiger) return false;
+		steigers += p.heeft_steiger;
+	}
+	if (steigers != b.steigers.size()) return false;
 	id = b.id;
 	naam = b.naam;
 	uitleg = b.uitleg;
@@ -150,10 +167,17 @@ bool Ontwerp::neem(const Baan& b) {
 		q.soort = p.soort;
 		q.plek = p.midden;
 		q.breed = p.breed;
-		q.bakboord = p.bakboord;
+		q.bakboord = p.soort == Poort::AANLEG ? p.aan_bakboord : p.bakboord;
+		if (p.soort == Poort::AANLEG) {
+			const double lang = p.steiger.a.distance_to(p.steiger.b);
+			q.steiger_lang = absf(lang - p.lengte - 10.0) < 0.05 ? 0.0 : lang;
+			q.max_hoek = p.max_hoek;
+			q.beide_kanten = p.beide_kanten;
+			q.richting = std::round(rad_to_deg(kompas_van(p.richting)) * 2.0) / 2.0;
+		}
 		// een vaste richting alleen als die afwijkt van die vanaf het vorige punt
 		if (p.is_lijn() && (p.midden - vorig).normalized().dot(p.richting) < 0.9995) q.richting = std::round(rad_to_deg(kompas_van(p.richting)) * 2.0) / 2.0;
-		const char* const vanzelf = p.soort == Poort::START ? "Startlijn" : p.soort == Poort::FINISH ? "Finish" : p.soort == Poort::BOEI ? "Boei" : "";
+		const char* const vanzelf = p.soort == Poort::START ? "Startlijn" : p.soort == Poort::FINISH ? "Finish" : p.soort == Poort::BOEI ? "Boei" : p.soort == Poort::AANLEG ? "Aanlegplek" : p.soort == Poort::DRENKELING ? "Drenkeling" : "";
 		if (p.naam.rfind("Poortje ", 0) != 0 && p.naam != vanzelf) q.naam = p.naam;
 		punten.push_back(q);
 		vorig = p.midden;

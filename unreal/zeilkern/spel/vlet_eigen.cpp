@@ -7,7 +7,7 @@ namespace vletspel {
 
 bool VletSpel::Binnen::Eigen::vaart() const {
 	if (!p.vlet.er || b.samen->gebied != 0) return false;
-	return b.samen->aan() ? b.samen->in_eigen() : b.boot_nr == p.vlet.plek;
+	return b.samen->doet_mee() ? b.samen->in_eigen() : b.boot_nr == p.vlet.plek;
 }
 
 const net::NaamFilter* VletSpel::Binnen::Eigen::filter() const { return b.samen->filter.get(); }
