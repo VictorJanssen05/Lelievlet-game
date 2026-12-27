@@ -37,8 +37,9 @@ bool VletSpel::Binnen::kan_in() {
 }
 
 void VletSpel::Binnen::in_uit() {
-	if (in_rib) return uit_rib_stappen();
-	if (kan_rib() && (!kan_in() || tot_rib() < tot_boot())) return in_rib_stappen();
+	if (aan_stuur >= 0) return uit_motorboot_stappen();
+	const int motor = kan_motorboot();
+	if (motor >= 0 && (!kan_in() || motorboten[motor].tot(loper.x, loper.z) < tot_boot() - ROMP_R)) return in_motorboot_stappen(motor);
 	if (te_voet) {
 		if (!kan_in()) {
 			meters.bericht = "Loop eerst naar je boot";
@@ -73,7 +74,10 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(ROMP_HALF - ROMP_R, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, ROMP_R});
-	rompen.push_back(rib_romp());
+	for (const Motorplek& m : motorboten) {
+		const Vorm v = m.vorm();
+		if (m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
+	}
 	for (const Vorm& v : vormen) {
 		if (v.boot && std::hypot(v.a.x - loper.x, v.a.y - loper.z) < DICHTBIJ + v.r + v.a.distance_to(v.b)) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
 	}

@@ -43,9 +43,9 @@ struct Invoer {
 	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, zeil_knop = false, rif = false, stormfok = false, hozen = false;
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien
 	bool in_uit = false;         // uitstappen, of weer aan boord
-	bool roep_rib = false;       // de RIB naast je laten komen en instappen, of terug in de vlet
+	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	LoopInvoer lopen;            // alleen als hij te voet is
-	double gas = 0.0, motortrim = 0.0;      // alleen in de RIB: -1 achteruit .. 1 vol vooruit, motor -1 naar binnen .. 1 naar buiten; sturen met roer en stick
+	double gas = 0.0, motortrim = 0.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; sturen met roer en stick
 	int windkracht = 0;          // erbij of eraf, Bft
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
@@ -62,9 +62,10 @@ struct Meters {
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal; kan_vast: wat hier zou kunnen
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
-	// de RIB (vlet_rib.cpp)
-	bool in_rib = false, kan_rib = false, planeert = false, slaat_om = false;      // kan_rib: hier kun je instappen
-	double gas = 0.0, motortrim = 0.0, toeren = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
+	// een motorboot (motorboot_beeld.cpp)
+	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
+	bool motor_vast = false, planeert = false, slaat_om = false;
+	double gas = 0.0, toeren = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 };
 
@@ -91,9 +92,18 @@ struct AndereBoot {
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 };
 
-/// De RIB; motor en schroef staan in de assen van de boot. Modellen: Bron/rib_romp, rib_motor, rib_schroef en rib_man.
-struct RibBeeld {
-	Houding boot, motor, schroef;
+/// Een motorboot die je zelf kunt varen. De delen staan in de assen van de boot; het model heet zoals het bestand in Bron.
+struct MotorBeeld {
+	struct Deel {
+		std::string model;
+		Houding stand;
+		bool man = false;        // alleen te zien als hij bemand is
+	};
+	std::string sleutel, naam;
+	Houding boot;
+	std::vector<Deel> delen;
+	Punt oog;                    // ogen van de stuurman, in de boot
+	double kijk = 8.0;           // m, zo ver erachter hangt de camera
 	bool bemand = false;
 };
 
@@ -118,7 +128,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, stuurman.bin, loopkaart.bin, rib.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, stuurman.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
@@ -147,10 +157,11 @@ public:
 	double loper_oog() const;                   // m boven zijn voeten waar de camera naar kijkt
 	const Lijf& lijf() const;
 	double grondhoogte(double x, double z) const;
-	// de RIB (vlet_rib.cpp)
-	bool in_rib() const;
-	const RibBeeld& rib() const;
-	Houding vaartuig() const;                   // de boot waar je in zit: de RIB, anders de vlet
+	// de motorboten (vlet_motorboot.cpp)
+	int aan_stuur() const;                      // welke van motorboten() je vaart, of -1
+	const std::vector<MotorBeeld>& motorboten() const;
+	void neem_motorboot(int nr);                // er meteen in, op zijn ligplaats (voor foto's)
+	Houding vaartuig() const;                   // de boot waar je in zit: een motorboot, anders de vlet
 	/// Golven ten opzichte van dit punt op de kaart.
 	const Golfplaatjes& golven(double x, double z);
 	double waterhoogte(double x, double z) const;

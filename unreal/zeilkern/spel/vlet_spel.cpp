@@ -39,7 +39,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.zwemt = te_voet && loper.zwemt;
 	meters.kan_in = kan_in();
 	meters.kan_uit = !te_voet && !bezig() && uitstap(x, z);
-	meters_rib();
+	meters_motorboot();
 }
 
 VletSpel::VletSpel() : b(new Binnen) {}
@@ -68,13 +68,14 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 		return h.lees(golf, static_cast<int>(geheel(kop["nx"])), static_cast<int>(geheel(kop["ny"])), getal(kop["x0"]), getal(kop["dx"]), getal(kop["stap"]),
 				static_cast<int>(geheel(hv["laag"])), static_cast<int>(geheel(hv["lagen"])), getal(hv["v0"]));
 	};
-	if (!lees_hek(b->hek, "vlet") || !lees_hek(b->rib_hek, "rib")) return "kielzog.bin";
-	const Variant rib = json("rib.json");
-	if (!goed || !b->lees_rib(rib)) return "rib.json";
+	if (!lees_hek(b->hek, "vlet")) return "kielzog.bin";
 	b->start = scene["start"];
 	if (scene.has("obstakels")) {
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4]), v.size() > 5 && getal(v[5]) > 0.5});
 	}
+	const Variant motor = json("motorboot_beeld.json"), motormaten = json("motorboten.json");
+	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
+	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	b->lees_vlet(delen);
 	if (!b->man.lees(lees("stuurman.bin"))) return "stuurman.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
@@ -86,7 +87,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 	b->vlet.init_geometry(b->model);
 	b->begin();
 	b->meng_beeld(1.0, 0.0);
-	b->meng_rib(1.0);
+	b->meng_motorboten(1.0);
 	b->lees_meters();
 	b->koppel_les();
 	const std::string mis = b->les.lijn.laad(lees);
@@ -114,7 +115,8 @@ void VletSpel::verder(double dt, const Invoer& in) {
 	if (scherm_open() && b->bezig()) dt = 0.0;      // tijdens het lezen staat alles stil
 	const bool les = b->les.bezig() && dt > 0.0, baan = b->baan.bezig() && dt > 0.0;
 	if (b->bezig()) {
-		b->te_voet = b->in_rib = false;
+		b->te_voet = false;
+		b->aan_stuur = -1;
 		Invoer mee = in;      // wind en lijnen horen bij de les of het parkoers
 		mee.vastmaken = mee.opnieuw = mee.in_uit = false;
 		mee.windkracht = 0;
@@ -124,18 +126,19 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		if (dt > 0.0) b->bestuur(dt, mee);
 		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
 	} else if (dt > 0.0) {
-		if (in.opnieuw && b->in_rib) b->leg_rib();
+		if (in.opnieuw && b->aan_stuur >= 0) b->leg_motorboot(b->motorboten[b->aan_stuur]);
 		else if (in.opnieuw) b->begin();
-		if (b->in_rib) b->vaar_rib(in);
+		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
 		if (in.in_uit) b->in_uit();
-		if (in.roep_rib) b->roep_rib();
+		if (in.roep_motorboot) b->roep_motorboot();
 	}
 	if (in.opnieuw && dt > 0.0) b->meters.bericht = "Opnieuw";
 	b->rest += dt;
 	b->stappen = 0;
-	b->meters.klap_ms = b->rib.klap_ms = 0.0;
+	b->meters.klap_ms = 0.0;
+	for (Binnen::Motorplek& m : b->motorboten) m.boot->klap_ms = 0.0;
 	while (b->rest >= STAP - 1e-6 && b->stappen < MAX_STAPPEN) {
 		b->rest = maxf(0.0, b->rest - STAP);
 		b->stappen++;
@@ -147,7 +150,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->meters.schijn_ms = getal(uit["apparent"]);
 		b->meters.vaart_ms = getal(uit["speed"]);
 		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
-		if (!b->bezig()) b->stap_rib();
+		if (!b->bezig()) b->stap_motorboten();
 		b->env.sim_time += STAP;
 		std::swap(b->vorig, b->nieuw);
 		b->maak(b->nieuw);
@@ -158,7 +161,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 	if (baan) b->baan.verder(dt);
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
-	b->meng_rib(clampf(b->rest / STAP, 0.0, 1.0));
+	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
 	b->lees_meters();
 }
 

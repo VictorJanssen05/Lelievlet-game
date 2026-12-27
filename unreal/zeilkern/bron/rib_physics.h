@@ -7,6 +7,7 @@ namespace zeil {
 
 class RibPhysics {
 public:
+	virtual ~RibPhysics() = default;
 	// 6-DOF fysica van een kleine RIB (2,5 m) met een (veel te grote) 25 pk buitenboordmotor.
 	//
 	// De romp is een rij druk-/liftpunten onder een V-bodem (deadrise). Per punt dat onder het
@@ -117,21 +118,21 @@ public:
 	double _leg_slip = 0.0;
 	double wheelie = 0.0;  // rad, boeghoek t.o.v. het wateroppervlak wanneer de boeg los is (anders 0)
 	RibPhysics();
-	void _build_points();
-	void reset_state(double x, double z, double compass_heading, double y = 0.0);
+	virtual void _build_points();
+	virtual void reset_state(double x, double z, double compass_heading, double y = 0.0);
 	Vector3 forward();
 	// Maten die het water en de golven nodig hebben; de Baldur (BaldurPhysics) heeft andere.
-	double massa();
-	Vector3 schroef();
-	double stuw_vol();
-	double lengte();
+	virtual double massa();
+	virtual Vector3 schroef();
+	virtual double stuw_vol();
+	virtual double lengte();
 	double get_compass_heading();
-	void step(EnvState& env, LakeData* lake, double dt);
-	void _substep(EnvState& env, LakeData* lake, double dt);
+	virtual void step(EnvState& env, LakeData* lake, double dt);
+	virtual void _substep(EnvState& env, LakeData* lake, double dt);
 	// Moment van de stuurman die de bocht in leunt. Hij reageert op de kracht opzij, dus vanzelf meer bij meer snelheid.
 	Vector3 _hang(double dt, double kg, double ver, double tegen = 0.0);
 	// Hoek van de motorpoot (rad).
-	double uitslag();
+	virtual double uitslag();
 	Basis _inv_inertia_world();
 	// Kapseisd? (te ver op zijn kant of ondersteboven)
 	bool is_capsized();

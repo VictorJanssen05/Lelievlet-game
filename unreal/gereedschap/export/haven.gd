@@ -17,8 +17,10 @@ func haven(klein) -> void:
 	var blad := Bak.new()
 	var vletten := {}      # soort -> Bak in de assen van de boot
 	var plekken := []
+	var zelf := {bouw.thor.g: true}      # hier vaar je zelf mee: zie motorboten.gd
+	for b in bouw.motorboten.values(): zelf[b.g] = true
 	for top in bouw.get_children():
-		if not top is Node3D or top.name == "ScoutsAanWal": continue
+		if not top is Node3D or top.name == "ScoutsAanWal" or zelf.has(top): continue
 		var doel := vast
 		var naar := Transform3D.IDENTITY
 		if top in bouw.moored:      # de vletten van de groep: een model, op meer plekken

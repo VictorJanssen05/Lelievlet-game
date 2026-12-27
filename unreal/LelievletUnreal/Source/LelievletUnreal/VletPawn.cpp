@@ -63,8 +63,8 @@ void AVletPawn::BeginPlay()
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
 	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
-	bRibFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
-	bWalFoto = bRibFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
+	bWalFoto = bMotorFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	bHulp = !bProefvaart;
 	LeesKeuzes();
 	BeginDag();
@@ -88,7 +88,7 @@ void AVletPawn::BeginPlay()
 	ZetBoot(BootNr);
 	MaakStuurman();
 	MaakLoper();
-	MaakRib();
+	MaakMotorboten();
 	MaakWater();
 	MaakGeluid();
 	MaakSpullen();
@@ -117,7 +117,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (bProefvaart) Proefvaart(DeltaSeconds, In);
 	if (bWalFoto)
 	{
-		if (bRibFoto) RibFotos(DeltaSeconds);
+		if (bMotorFoto) MotorFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
 		In = WalIn;
 	}

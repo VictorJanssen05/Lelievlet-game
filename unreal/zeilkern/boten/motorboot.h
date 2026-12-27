@@ -1,7 +1,11 @@
-// Een motorboot die je zelf vaart: gas en stuur, toerental, botsen, omslaan, en vloeiend beeld tussen de rekenstappen
-// (scripts/gameplay/tender_mode.gd). De natuurkunde zelf staat in bron/rib_physics.cpp.
+// Een motorboot die je zelf vaart: gas en stuur, vastliggen, losgooien, omslaan, en vloeiend beeld tussen de rekenstappen.
+// De soorten (RIB, open boten, Thor) staan in motorboten.h; de natuurkunde zelf in bron/.
 #pragma once
-#include "../bron/rib_physics.h"
+#include <memory>
+#include <vector>
+
+#include "../bron/env_state.h"
+#include "../bron/lake_data.h"
 
 namespace boten {
 
@@ -10,37 +14,61 @@ using namespace zeil;
 /// Wat de schipper doet, alles -1..1 en vastgehouden.
 struct MotorInvoer {
 	double gas = 0.0, stuur = 0.0, trim = 0.0;      // achteruit .. vooruit, bakboord .. stuurboord, motor naar binnen .. naar buiten
+	bool neutraal = false;                          // de gashendel in het midden (boten waar hij blijft staan)
 };
 
-/// Hier is water, ook al zegt de kaart land: een insteekhaventje. Rechthoek langs twee assen vanaf nul.
-struct Haventje {
-	Vector2 nul, langs, uit, van, tot;
+/// Hier is water, ook al zegt de kaart land: rechthoeken langs twee assen vanaf nul.
+struct Insteek {
+	struct Vak { Vector2 van, tot; };
+	Vector2 nul, langs, uit;
+	std::vector<Vak> vakken;
 	bool in(double x, double z, double rand) const;
 };
+
+/// Wat er aan de boot beweegt.
+enum Waarde { W_ROER, W_TRIM, W_SCHROEF, W_HENDEL, W_TOEREN, W_KOERS, W_HANG, WAARDEN };
 
 class Motorboot {
 public:
 	static constexpr double STAP = 1.0 / 60.0;
-	struct Stand { Vector3 plek; Basis basis; double draai = 0.0; };      // draai: stand van de schroef, rad
+	struct Stand { Vector3 plek; Basis basis; double w[WAARDEN] = {}; };
 
+	virtual ~Motorboot() = default;
+	/// Neerleggen, vast aan de kant; koers in rad, 0 = noord.
 	void leg(double x, double z, double koers);
-	/// Eén rekenstap. bemand: er zit iemand in, anders staat de motor uit.
-	void stap(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels);
+	/// Eén rekenstap. bemand: er zit iemand in, anders staat de motor uit. wal: aan die kant ligt de wal (-1 bakboord, 1 stuurboord, 0 geen).
+	void stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels);
 	/// Tussen de vorige en deze stap, t = 0..1.
 	Stand stand(double t) const;
-	double motorhoek() { return rib.uitslag(); }
-	double motortrim() const { return lerpf(-0.05, 0.12, rib.trim); }
 
-	RibPhysics rib;
-	Haventje haventje;
-	double gas = 0.0, stuur = 0.0, toeren = 0.0;
+	virtual Vector3 plek() const = 0;
+	virtual Basis houding() const = 0;
+	virtual Vector3 snelheid() const = 0;
+	virtual double koers() const = 0;               // rad, kompas
+	virtual double gas() const = 0;                 // -1..1, de hendel
+	virtual double toeren() const = 0;
+	virtual int64_t botsingen() const = 0;
+	virtual bool planeert() const { return false; }
+	virtual bool slaat_om() const { return false; }
+	virtual double vliegt_s() const { return 0.0; }
+	double vaart() const { const Vector3 v = snelheid(); return std::hypot(v.x, v.z); }
+
+	bool vast = true;               // ligt aan de kant; gas geven gooit los
 	double klap_ms = 0.0;           // de hardste botsing sinds iemand hem op 0 zette
 	bool rechtgezet = false;        // net na omslaan weer rechtop gelegd; zet zelf terug
 
+protected:
+	virtual void zet_neer(double x, double z, double koers) = 0;
+	virtual void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) = 0;
+	/// De lijnen houden hem hier; deinen mag.
+	virtual void houd_vast(const Vector3& p, double koers) = 0;
+	virtual void waarden(Stand& s) const = 0;
+	virtual double afzetten() const { return 0.0; }      // N waarmee je de boeg van de kant duwt bij het losgooien
+
 private:
 	Stand vorig, nieuw;
-	double om_t = 0.0;
-	void toerental();
+	double om_t = 0.0, draai = 0.0, duw_t = 0.0, duw_kant = 0.0, vast_koers = 0.0;
+	Vector3 vast_plek;
 };
 
 }  // namespace boten

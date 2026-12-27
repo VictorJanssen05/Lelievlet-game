@@ -27,7 +27,7 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	if (Stand == ECamera::AanBoord)
 	{
 		const double Kant = Spel->deel(vletspel::MENSEN_SB).zichtbaar ? 1.0 : -1.0;
-		const Punt P = Spel->in_rib() ? Punt{ -1.0, 1.35, 0.0 } : Punt{ -1.75, 1.45, 0.42 * Kant };
+		const Punt P = Spel->aan_stuur() >= 0 ? Spel->motorboten()[Spel->aan_stuur()].oog : Punt{ -1.75, 1.45, 0.42 * Kant };
 		Oog = { B.plek.x + B.x.x * P.x + B.y.x * P.y + B.z.x * P.z, B.plek.y + B.x.y * P.x + B.y.y * P.y + B.z.y * P.z, B.plek.z + B.x.z * P.x + B.y.z * P.y + B.z.z * P.z };
 		const double H = Koers + KijkRichting, L = KijkHoogte - 0.05;
 		Doel = { Oog.x + FMath::Cos(H) * FMath::Cos(L) * 10.0, Oog.y + FMath::Sin(L) * 10.0, Oog.z - FMath::Sin(H) * FMath::Cos(L) * 10.0 };

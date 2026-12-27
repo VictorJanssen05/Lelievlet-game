@@ -225,8 +225,8 @@ inline double clampf(double a, double lo, double hi) { return a < lo ? lo : (a >
 inline int64_t clampi(int64_t a, int64_t lo, int64_t hi) { return a < lo ? lo : (a > hi ? hi : a); }
 inline double lerpf(double a, double b, double t) { return a + (b - a) * t; }
 inline double signf(double a) { return a > 0.0 ? 1.0 : (a < 0.0 ? -1.0 : 0.0); }
-inline double deg_to_rad(double a) { return a * (GD_PI / 180.0); }
-inline double rad_to_deg(double a) { return a * (180.0 / GD_PI); }
+constexpr double deg_to_rad(double a) { return a * (GD_PI / 180.0); }
+constexpr double rad_to_deg(double a) { return a * (180.0 / GD_PI); }
 double fposmod(double a, double b);
 double wrapf(double v, double lo, double hi);
 double move_toward(double van, double naar, double stap);

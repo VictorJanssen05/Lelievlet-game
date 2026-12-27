@@ -1,0 +1,77 @@
+"""Thor en de open motorboten (Baldur, Whaly, Animal): hun maten komen uit motorboten.json in plaats van uit het 3D-model; golven van andere boten en sluizen gaan niet mee."""
+import re
+
+
+def _zonder_golf(s, n, bestand):
+    s, k = re.subn(r" ?\+? ?\(golf\.hoogte\([^()]*\) if golf != null else 0\.0\)", "", s)
+    if k != n:
+        raise SystemExit("%s: golven van andere boten staan er %d keer in plaats van %d" % (bestand, k, n))
+    return s
+
+
+def botsing(s, pleister, zonder):
+    return pleister(s, [
+        ("	for p: Vector2 in pts:", "	for pt: Variant in pts:\n		var p: Vector2 = pt", 1),
+        ("var ab: Vector2 = ob[\"b\"] - a", "var ab: Vector2 = (ob[\"b\"] as Vector2) - a", 1),
+        ("ob.get(\"v\", Vector2.ZERO)", "ob.get(\"v\", Vector2.ZERO) as Vector2", 1),
+        ("	var uit := {\"x\": 0.0, \"y\": 0.0, \"n\": 0.0, \"raak\": false, \"klap\": 0.0}\n", "	var fx := 0.0; var fy := 0.0; var fn := 0.0; var klap := 0.0\n	var raak := false\n", 1),
+        ("uit[\"raak\"] = true", "raak = true", 1), ("uit[\"klap\"] = maxf(uit[\"klap\"], -vn)", "klap = maxf(klap, -vn)", 1),
+        ("uit[\"x\"] +=", "fx +=", 1), ("uit[\"y\"] +=", "fy +=", 1), ("uit[\"n\"] +=", "fn +=", 1),
+        ("	return uit\n", "	return {\"x\": fx, \"y\": fy, \"n\": fn, \"raak\": raak, \"klap\": klap}\n", 1),
+    ], "schip_botsing.gd")
+
+
+def thor(s, pleister, zonder):
+    s = _zonder_golf(s, 1, "thor_physics.gd")
+    s = zonder(s, "func get_transform()", "func compass_deg()")
+    s = zonder(s, "static func _tabel(", "## Vollastkoppel")
+    return pleister(s, [
+        ("var golf: GolfSporen.Voeler = null   # golven van andere boten\n", "", 1),
+        ("				if golf != null:\n					h += golf.hoogte(x, zz)\n", "", 1),
+        ("func _init() -> void:\n	spanten = ThorData.kop()[\"spanten\"]\n",
+         "static func _tabel(xs: Array, ys: Array, x: float) -> float:\n	if x <= float(xs[0]):\n		return float(ys[0])\n	for i in xs.size() - 1:\n		if x <= float(xs[i + 1]):\n"
+         "			return lerpf(float(ys[i]), float(ys[i + 1]), (x - float(xs[i])) / (float(xs[i + 1]) - float(xs[i])))\n	return float(ys[ys.size() - 1])\n\n\n"
+         "## De spanten uit motorboten.json (thor).\nfunc zet(maten: Dictionary) -> void:\n	spanten = maten[\"spanten\"]\n", 1),
+        ("	if lake != null:\n		pos.y = lake.peil(pos.x, pos.z, env.sim_time + dt)      # voorbij de sluis staat het water hoger\n", "", 1),
+        ("Vector2(w.x, w.z), \"mat\": \"staal\"}", "Vector2(w.x, w.z)}", 1),
+        ("	for deel: float in [RUDDER_IN_PROP, 1.0 - RUDDER_IN_PROP]:\n", "	for deel: float in PackedFloat64Array([RUDDER_IN_PROP, 1.0 - RUDDER_IN_PROP]):\n", 1),
+        ("bots[\"raak\"] and", "bool(bots[\"raak\"]) and", 1),
+        ("env != null", "true", 5), ("env.sim_time if true else 0.0", "env.sim_time", 1),
+        ("	var eta: Array[float] = []\n", "	var eta := PackedFloat64Array()\n", 1),
+        ("float(_vak[i][3])", "float(_vak[i][3])", 1),
+    ], "thor_physics.gd")
+
+
+def baldur(s, pleister, zonder):
+    s = _zonder_golf(s, 3, "baldur_physics.gd")
+    s = zonder(s, "func _build_points()", "func reset_state(")
+    s = zonder(s, "## De druk per stuk van de romp zetten", "func uitslag()")
+    s = zonder(s, "	for j in SECTIES:\n		_druk[j]", "	# golfweerstand: hoe verder")
+    for i, as_ in enumerate("xyz"):
+        s = re.sub(r"\bbasis\.%s\b" % as_, "basis.kolom(%d)" % i, s)
+    lees = "\n".join("	%s = maten[\"%s\"]" % (v, v) for v in
+                     "massa_kg lang breed statisch vermogen schroef_eta kantel_vrij staart lucht c_zuig c_wrijf c_schuin c_grip c_zij poot golf_lang golf_deel stil vinnen".split())
+    s = pleister(s, [
+        ("var soort := Bijboot.BALDUR\n", "", 1),
+        ("const KLEM := ", "const _KLEM := ", 1), ("const VIN_PLAAT := ", "const _VIN_PLAAT := ", 1),
+        ("func reset_state(", "## Alles waarin de open motorboten verschillen, uit motorboten.json. Daarna reset_state.\nfunc zet(maten: Dictionary) -> void:\n" + lees + "\n"
+         "	_x0 = maten[\"x0\"]\n	kantel = kantel_vrij\n	schroef_plek = _drie(maten[\"schroef\"])\n	inertia_body = _drie(maten[\"traagheid\"])\n"
+         "	_pts.clear(); _nrm.clear(); _area.clear(); _paneel_v.clear(); _vin.clear(); _sectie.clear()\n	for p: Array in maten[\"vin\"]:\n		_vin.append(_drie(p))\n"
+         "	for p: Array in maten[\"panelen\"]:\n		var plek := _drie(p)\n		var v := Vector3(float(p[3]), float(p[4]), float(p[5]))\n		_pts.append(plek)\n		_paneel_v.append(v)\n"
+         "		_nrm.append(v.normalized())\n		_area.append(v.length())\n		_sectie.append(clampi(int((plek.x - _x0) / lang * SECTIES), 0, SECTIES - 1))\n\n\n"
+         "static func _drie(p: Array) -> Vector3:\n	return Vector3(float(p[0]), float(p[1]), float(p[2]))\n\n\nfunc reset_state(", 1),
+        (", \"boat\": true" if False else ", \"boot\": true, \"mat\": \"staal\"}", "}", 1),
+        ("	var last := PackedVector4Array()\n	last.resize(SECTIES)\n", "	var rust := 0.0      # m3, wat hij aan water wegdrukt\n", 1),
+        ("		last[_sectie[i]] += Vector4(_pts[i].x, _pts[i].y, _pts[i].z, 1.0) * maxf(f.y, 0.0) / (RHO * G)\n", "		rust += maxf(f.y, 0.0) / (RHO * G)\n", 1),
+        ("		var rust := 0.0\n		for m in _druk:\n			rust += m.w\n", "", 1), ("clampf(rust * RHO", "clampf(_rust * RHO", 1),
+        ("	# golfweerstand: hoe verder", "	_rust = lerpf(_rust, rust, 1.0 - exp(-dt / 0.3)) if nat > 0.0 else 0.0\n	# golfweerstand: hoe verder", 1),
+        ("var _x0 := 0.0\n", "var _x0 := 0.0\nvar _rust := 0.0                   # idem, gladgestreken over 0,3 s\n", 1), ("	u = 0.0\n	lever = 0.0\n", "	_rust = 0.0\n	u = 0.0\n	lever = 0.0\n", 1),
+        ("j / 2 + 0.5", "floorf(j / 2.0) + 0.5", 1),
+        ("		torque += m\n		scheef", "		torque += m\n		scheef", 1),
+        ("var cp := BoatPhysics.", "var cp: Array = BoatPhysics.", 1),
+        ("var dv: Vector2 = cp[0] - cp[1]", "var dv: Vector2 = (cp[0] as Vector2) - (cp[1] as Vector2)", 1),
+        ("Vector3(cp[0].x - pos.x, 0.0, cp[0].y - pos.z)", "Vector3((cp[0] as Vector2).x - pos.x, 0.0, (cp[0] as Vector2).y - pos.z)", 1),
+        ("		force += l[1]\n", "		force += l[1] as Vector3\n", 1), (".cross(l[1])", ".cross(l[1] as Vector3)", 1),
+        ("force += stoot[0]", "force += stoot[0] as Vector3", 1), ("torque += stoot[1]", "torque += stoot[1] as Vector3", 1),
+    ], "baldur_physics.gd")
+    return s

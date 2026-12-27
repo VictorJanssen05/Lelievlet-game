@@ -61,6 +61,7 @@ func erin(b: Bak, n: MeshInstance3D, naar: Transform3D, pal) -> void:
 							if u.x < 0 or u.x > 1 or u.y < 0 or u.y > 1: ok = false
 						if ok: I1.append_array(I0.slice(t, t + 3))
 					a[Mesh.ARRAY_INDEX] = I1
+				"antislip.gdshader": uitm = vlak("antislip", _p(mt, "u_kleur", Color(.45, .45, .43)), 0.9)
 				_: uitm = vlak("rest", Color(.5, .5, .5), 0.6); print("onbekend ", mt.shader.resource_path)
 		elif mt is StandardMaterial3D:
 			uitm = std(mt)

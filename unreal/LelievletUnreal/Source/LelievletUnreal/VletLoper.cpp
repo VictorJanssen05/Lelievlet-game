@@ -27,7 +27,7 @@ void AVletPawn::TekenLoper()
 		// net uit- of ingestapt: de camera erachter, dichterbij als je loopt
 		bTeVoet = bNu;
 		bKijkKlaar = false;
-		KijkAfstand = bNu ? 5.5 : Spel->in_rib() ? 7.5 : 12.0;
+		KijkAfstand = VaartuigAfstand();
 		if (bNu && Stand == ECamera::AanBoord) Stand = ECamera::Volgen;
 	}
 	if (!bNu) return;

@@ -110,7 +110,7 @@ void AVletPawn::LeesKeuzes()
 	Lees(BEELD, BeeldNr);
 	Lees(GELUID, Klank);
 	bGeluid = Klank == 0;
-	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bRibFoto)) PlekNr = 1;
+	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto)) PlekNr = 1;
 	bHaven = PlekNr == 1;
 	// -kwaliteit=laag, midden of hoog
 	if (FParse::Value(FCommandLine::Get(), TEXT("-kwaliteit="), Kwaliteit))

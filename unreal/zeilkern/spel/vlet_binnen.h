@@ -2,7 +2,7 @@
 #pragma once
 #include <cmath>
 
-#include "../boten/motorboot.h"
+#include "../boten/motorboten.h"
 #include "../boten/zeilen.h"
 #include "../bron/boat_physics.h"
 #include "baan_scherm.h"
@@ -105,15 +105,25 @@ struct VletSpel::Binnen {
 	Lijf lijf;
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;
-	boten::Motorboot rib;          // vlet_rib.cpp
-	boten::MotorInvoer rib_in;
-	RibBeeld rib_beeld;
-	Hekgolf rib_hek;
-	bool in_rib = false;
-	Vector3 rib_motor, rib_schroef;
-	Vector2 rib_plek, rib_vormen_bij = Vector2(1e9, 1e9);
-	Variant rib_vormen = Variant::lijst({});
-	double rib_koers = 0.0, rib_schaal = 1.0;
+	/// Een motorboot met zijn ligplaats en zijn losse delen (vlet_motorboot.cpp en motorboot_beeld.cpp).
+	struct Motorplek {
+		struct Draai { Vector3 as; int wat; double maal; };      // rad per eenheid van boten::Waarde
+		struct Deel { std::string naam; int ouder = -1; Vector3 plek; std::vector<Draai> draai; };
+		std::string sleutel, naam;
+		std::unique_ptr<boten::Motorboot> boot;
+		std::vector<Deel> delen;
+		Vector2 lig, vormen_bij = Vector2(1e9, 1e9);
+		double koers = 0.0, achter = 0.0, voor = 0.0, breed = 0.0;      // zijn romp: van en tot langs de boot, en de halve breedte
+		Variant vormen = Variant::lijst({});                          // steigers in de buurt
+		Hekgolf hek;
+		Vorm vorm() const;
+		double tot(double x, double z) const;      // m tot het boord
+	};
+	boten::Insteek insteek;
+	std::vector<Motorplek> motorboten;
+	std::vector<MotorBeeld> motor_beeld;
+	boten::MotorInvoer motor_in;
+	int aan_stuur = -1;            // welke motorboot je vaart
 	Vector3 fok_hals, fok_top;     // maten van de fok, voor de andere boten
 	double fok_voet = 0.0, fok_op = 0.0;
 	LesSpel les{vlet, env, plas, invoer};
@@ -141,19 +151,18 @@ struct VletSpel::Binnen {
 	void in_uit();
 	void loop(double dt, const Invoer& in);
 	void laat_vlet_los();
-	bool lees_rib(const Variant& d);
-	void leg_rib();
-	double tot_rib() const;
-	bool kan_rib() const;
-	void in_rib_stappen();
-	bool uit_rib(double& x, double& z) const;
-	void uit_rib_stappen();
-	void vaar_rib(const Invoer& in);
-	void stap_rib();
-	void roep_rib();
-	Loper::Romp rib_romp() const;
-	void meng_rib(double t);
-	void meters_rib();
+	bool lees_motorboten(const Variant& beeld, const Variant& maten);
+	void leg_motorboot(Motorplek& m);
+	int kan_motorboot() const;
+	void in_motorboot_stappen(int nr);
+	bool uit_motorboot(double& x, double& z) const;
+	void uit_motorboot_stappen();
+	void vaar_motorboot(const Invoer& in);
+	double wal_kant(const Motorplek& m) const;
+	void stap_motorboten();
+	void roep_motorboot();
+	void meng_motorboten(double t);
+	void meters_motorboot();
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);

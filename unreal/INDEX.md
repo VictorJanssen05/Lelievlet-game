@@ -53,11 +53,14 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Route van een computerboot: starten, boeien, opnieuw na een misser | `wedstrijd/race_route.cpp` | `stuur`, `over_een_boeg`, `punten` |
 | Waar de wedstrijdbanen liggen | `wedstrijd/race_baan.cpp` | `race_baan`, `kruisbaan`, `rondje` |
 | Wie voorrang heeft, en of je het goed deed | `wedstrijd/voorrang.cpp` | `beslis`, `kijk` |
-| De RIB varen (natuurkunde) | `zeilkern/bron/rib_physics.cpp`, vertaald | `_substep` |
-| Een motorboot in het spel: gas, toeren, omslaan | `boten/motorboot.cpp` | `stap`, `toerental`, `stand` |
-| In en uit de RIB, oproepen, zijn ligplaats | `spel/vlet_rib.cpp` | `in_rib_stappen`, `roep_rib`, `lees_rib` |
-| De RIB tekenen, zijn toetsen en foto's | `Source/VletRib.cpp` | `TekenRib`, `LeesRib`, `RibFotos` |
-| Snelheid en gas van de RIB in beeld | `spel/meterbeeld.cpp` | `motorboot` |
+| Een nieuwe motorboot erbij | `gereedschap/export/motorboten.gd`, dan `boten/motorboten.cpp` | `motorboten`, `maak_motorboot` |
+| Motorboten: natuurkunde (vertaald) | `zeilkern/bron/rib_physics.cpp`, `zeilkern/bron/baldur_physics.cpp`, `zeilkern/bron/thor_physics.cpp` | `_substep`, `_stap` |
+| Motorboten: vastliggen, losgooien, omslaan | `boten/motorboot.cpp` | `stap`, `leg` |
+| Motorboten: gashendel en stuur per soort | `boten/motorboten.cpp` | `reken`, `toerental`, `zet_hendel` |
+| Motorboten: in- en uitstappen, oproepen, botsen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
+| Motorboten: ligplaats, draaiende delen, getallen | `spel/motorboot_beeld.cpp` | `lees_motorboten`, `meng_motorboten` |
+| Motorboten: tekenen, toetsen, foto's | `Source/VletMotorboot.cpp` | `TekenMotorboten`, `LeesMotorboot`, `MotorFotos` |
+| Motorboten: snelheid en gas in beeld | `spel/meterbeeld.cpp` | `motorboot` |
 | De boten van de club: naam, nummer, kleur | `boten/vloot.h` | `VLOOT`, `tegenstander` |
 | Die kleur, naam en dat nummer op een boot zetten | `Source/VletVloot.cpp` | `VerfBoot`, `ZetBoot` |
 | Hoe een computerboot kruist, wendt en trimt | `boten/schipper.cpp` | `doelkoers`, `trim` |
@@ -80,7 +83,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `vlet` |
 | Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |
 | Bewegingen te voet uit Godot halen | `gereedschap/export/te_voet.gd` | `te_voet` |
-| Model en ligplaats van de RIB uit Godot halen | `gereedschap/export/rib.gd` | `rib` |
+| Modellen en ligplaatsen van de motorboten uit Godot halen | `gereedschap/export/motorboten.gd` | `motorboten` |
+| Maten en proefvaarten van de motorboten uit Godot halen | `gereedschap/meet_motorboten.gd` | `_vaar` |
 | Loopkaart uit Godot halen | `gereedschap/export/lopen.gd` | `lopen` |
 | Haven en jachthavens uit Godot halen | `gereedschap/export/haven.gd` | `haven` |
 | Boeien, lessteiger en doelpijl maken | `gereedschap/export/les.gd` | `les` |
@@ -101,7 +105,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 ### In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera
-- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletVloot.cpp`, `VletRib.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
@@ -120,7 +124,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 
 - `vlet_spel.h`: alles wat Unreal van de boot ziet
 - `vlet_binnen.h`: gedeeld binnenwerk
-- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`, `vlet_rib.cpp`; `test_ribvaart.cpp` vaart een rondje met de RIB
+- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`, `vlet_motorboot.cpp`, `motorboot_beeld.cpp`; `test_motorvaart.cpp` vaart een rondje met elke motorboot
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.cpp`, `les_tekening.h`, `les_tekening.cpp`
@@ -141,8 +145,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 
 ### Computerboten: `zeilkern/boten/`
 
-- `motorboot.h`, `motorboot.cpp`: een motorboot die je zelf vaart
-- `test_rib.cpp`: legt de RIB naast `rib_meting.json` uit Godot (`gereedschap/meet_rib.gd`); hij komt tot op de laatste bit gelijk uit
+- `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
+- `test_rib.cpp`, `test_motorboten.cpp`: leggen ze naast de metingen uit Godot (`rib_meting.json`, `motorboten_meting.json`)
 - `vloot.h`: de zes vletten waaruit je kiest
 - `profiel.h`, `profiel.cpp` (kracht op een zeil, zwaard of roer), `zeilen.h`, `zeilen.cpp`, `lichte_boot.h`, `lichte_boot.cpp`, `vuile_wind.h`, `vuile_wind.cpp`, `schipper.h`, `schipper.cpp`
 - `test_boten.cpp`: legt een lichte boot naast Godot. De schipper is bewust beter dan in Godot: daar stond de regel "te ver opzij, dus overstag" verkeerd om, en miste hij bij harde wind de boeien.
@@ -169,12 +173,12 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 ### Gereedschap: `gereedschap/`
 
-- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/lopen.gd`, `export/rib.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`, `export/les.gd`
-- `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
+- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/lopen.gd`, `export/motorboten.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`, `export/les.gd`
+- `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py`, `gd2cpp_delen/pleister_motorboten.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
 - `meters_svg.cpp`, `lessen_svg.cpp`, met `svg.h`: de meters en de schermen van de lessen bekijken zonder Unreal
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
-- `meetvaarten.gd`, `meetspel.gd`, `meetboten.gd`, `meet_rib.gd`: metingen in Godot voor de tests
+- `meetvaarten.gd`, `meetspel.gd`, `meetboten.gd`, `meet_rib.gd`, `meet_motorboten.gd`: metingen in Godot voor de tests
 - `zeilnummer.py`: het grootzeil met het nummer van elke boot uit `boten/vloot.h`, na `export.gd` draaien
 
 ### Overig

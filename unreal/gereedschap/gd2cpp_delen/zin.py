@@ -187,6 +187,9 @@ class Zin:
             t = {"float": "double", "int": "int64_t", "bool": "bool", "str": "std::string"}[x]
             if args[0][1] == t:
                 return (args[0][0] if re.match(r"^[\w.]+$|^\w[\w.]*\([^()]*\)$", args[0][0]) else "(%s)" % args[0][0]), t
+        elif x == "super":
+            x = "%s::%s" % (self.v.kl.ouder, self.v.functie)
+            t = "void"
         elif x in FUNCTIES:
             t = FUNCTIES[x]
         elif x in ("Vector2", "Vector3", "Basis"):

@@ -21,7 +21,7 @@ void AVletPawn::MaakStuurman()
 
 void AVletPawn::TekenStuurman(bool bEersteKeer)
 {
-	Stuurman->SetVisibility(!Spel->te_voet() && !Spel->in_rib());      // jij bent de stuurman
+	Stuurman->SetVisibility(!Spel->te_voet() && Spel->aan_stuur() < 0);      // jij bent de stuurman
 	if (!bEersteKeer && (!Spel->stuurman_nieuw() || FVector::Dist(Camera->GetComponentLocation(), Wortel->GetComponentLocation()) > VER)) return;
 	TekenHuid(Stuurman, Spel->stuurman(), bEersteKeer);
 }

@@ -7,7 +7,7 @@
 namespace vletspel {
 
 static constexpr double WIND_MAX = 0.18, WATER_MAX = 0.42;
-static constexpr double MOTOR_LAAG = 900.0, MOTOR_HOOG = 4500.0, MOTOR_MAX = 0.5;      // toeren van de opnames
+static constexpr double MOTOR_LAAG = 900.0, MOTOR_HOOG = 4500.0, MOTOR_MAX = 0.5, DIESEL = 1100.0;      // toeren van de opnames
 static constexpr double BOTS_MIN = 0.15;      // m/s: zachter aanleggen maakt geen geluid
 static constexpr double BOTS_RUST = 0.25;     // s tussen twee klappen, anders ratelt het langs een steiger
 
@@ -22,10 +22,15 @@ double Geluid::klap_sterkte(double snelheid) { return snelheid < BOTS_MIN ? 0.0 
 double Geluid::dreun_deel(double snelheid) { return zacht(0.5, 1.4, snelheid); }
 
 /// Stationair en op toeren vloeien in elkaar over; de toon stijgt minder dan evenredig, anders klinkt een opname onecht.
-void Geluid::motor(double toeren, double gas) {
-	motor_laag = motor_hoog = 0.0;
+void Geluid::motor(double toeren, double gas, bool is_diesel) {
+	motor_laag = motor_hoog = diesel = 0.0;
 	if (toeren < 1.0) return;
 	const auto toon = [&](double opname) { return std::clamp(std::pow(toeren / opname, 0.7), 0.5, 2.0); };
+	if (is_diesel) {
+		toon_diesel = toon(DIESEL);
+		diesel = MOTOR_MAX * (0.6 + 0.4 * std::clamp(gas, 0.0, 1.0));
+		return;
+	}
 	toon_laag = toon(MOTOR_LAAG);
 	toon_hoog = toon(MOTOR_HOOG);
 	const double meer = MOTOR_HOOG - MOTOR_LAAG, hoek = zacht(MOTOR_LAAG + 0.15 * meer, MOTOR_LAAG + 0.75 * meer, toeren) * std::acos(-1.0) * 0.5;

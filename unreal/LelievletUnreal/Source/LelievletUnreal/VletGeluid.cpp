@@ -34,12 +34,14 @@ void AVletPawn::MaakGeluid()
 	WaterGeluid = Lus(TEXT("water"));
 	MotorLaag = Lus(TEXT("rib_laag"));
 	MotorHoog = Lus(TEXT("rib_hoog"));
+	Diesel = Lus(TEXT("diesel_klein"));
+	Hoorn = Lus(TEXT("hoorn_klein"));
 	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Tikken.Add(Laad(Naam));
 	Dreun = Laad(TEXT("bots_hard_1"));
 	// een proefvaart draait terwijl iemand anders op de computer werkt: dan stil, behalve met -geluid
 	if (bProefvaart || bMenuFoto) bGeluid = FParse::Param(FCommandLine::Get(), TEXT("geluid"));
-	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
-	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 8 opnames geladen"), Aantal);
+	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + (Diesel->Sound ? 1 : 0) + (Hoorn->Sound ? 1 : 0) + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
+	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 10 opnames geladen"), Aantal);
 }
 
 void AVletPawn::SpeelGeluid(float DeltaSeconds)
@@ -49,7 +51,11 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	const float Aan = bGeluid && !(bMenu && bOnderweg) ? 1.0f : 0.0f;      // stil in de pauze
 	WindGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.wind));
 	WaterGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.water));
-	Geluid.motor(M.toeren, FMath::Abs(M.gas));
+	const bool bDiesel = M.motor_soort == "thor";
+	Geluid.motor(M.toeren, FMath::Abs(M.gas), bDiesel);
+	Diesel->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.diesel));
+	Diesel->SetPitchMultiplier(static_cast<float>(Geluid.toon_diesel));
+	Hoorn->SetVolumeMultiplier(bDiesel && bHoorn ? Aan * 0.5f : 0.0f);
 	MotorLaag->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.motor_laag));
 	MotorHoog->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.motor_hoog));
 	MotorLaag->SetPitchMultiplier(static_cast<float>(Geluid.toon_laag));

@@ -1,0 +1,126 @@
+// De motorboten in het spel: vanuit het water instappen, het haventje uit varen, planeren, een bocht, en weer aan wal.
+#include <array>
+#include <cmath>
+#include <cstdio>
+
+#include "vlet_spel.h"
+
+using namespace vletspel;
+
+int test_motorvaart(VletSpel& s) {
+	int mis = 0;
+	const auto meld = [&](bool goed, const char* wat, double a, double b) {
+		if (!goed) mis++;
+		std::printf("%s %s: %.2f, %.2f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
+	};
+	const auto tik = [&](const Invoer& in) { s.verder(1.0 / 60.0, in); };
+	Invoer niets, vast, strijk, wissel;
+	vast.vastmaken = true;
+	strijk.hijs_groot = strijk.hijs_fok = true;
+	wissel.in_uit = true;
+	const auto naar = [&](double x, double z, double t) {
+		double ver = 9.0;
+		for (int i = 0; i < static_cast<int>(t * 60.0) && ver > 0.4; i++) {
+			const Punt p = s.loper();
+			ver = std::hypot(x - p.x, z - p.z);
+			Invoer in;
+			in.lopen.vooruit = 1.0;
+			in.lopen.rennen = true;
+			in.lopen.kijk = std::atan2(z - p.z, -(x - p.x));
+			tik(in);
+		}
+		return ver;
+	};
+	s.zet_start(-530.6, -61.6, 335.6);
+	tik(strijk);
+	for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);
+	tik(vast);
+	for (int i = 0; i < 120; i++) tik(niets);
+	tik(wissel);
+	const Punt lig = s.motorboten()[0].boot.plek;
+	double ver = 0.0;
+	for (const auto& p : {std::array<double, 2>{-526.0, -62.0}, {-527.0, -34.0}, {-572.4, -48.5}, {-577.2, -50.2}}) ver = std::fmax(ver, naar(p[0], p[1], 90.0));
+	meld(ver < 0.5 && s.meters().kan_motorboot == "RIB", "RIB ernaartoe zwemmen (m ernaast)", ver, 0.0);
+	tik(wissel);
+	meld(s.aan_stuur() == 0 && !s.te_voet() && s.motorboten()[0].bemand && std::fabs(lig.y) < 0.4, "RIB instappen (hoogte)", s.motorboten()[0].boot.plek.y, lig.y);
+
+	Invoer gas;
+	gas.gas = 0.5;
+	for (int i = 0; i < 150; i++) tik(gas);
+	const Punt uit = s.motorboten()[0].boot.plek;
+	meld(std::hypot(uit.x - lig.x, uit.z - lig.z) > 6.0, "RIB het haventje uit (m gevaren, km per uur)", std::hypot(uit.x - lig.x, uit.z - lig.z), s.meters().vaart_ms * 3.6);
+	double snel = 0.0, klap = 0.0, sprong = 0.0;
+	bool plan = false;
+	Punt was = uit;
+	for (int i = 0; i < 60 * 14; i++) {      // vol gas naar open water, en een bocht
+		Invoer in;
+		in.gas = 1.0;
+		in.roer = i > 420 && i < 600 ? 1.0 : 0.0;
+		tik(in);
+		const Punt p = s.vaartuig().plek;
+		snel = std::fmax(snel, s.meters().vaart_ms * 3.6);
+		klap = std::fmax(klap, s.meters().klap_ms);
+		plan = plan || s.meters().planeert;
+		sprong = std::fmax(sprong, std::hypot(p.x - was.x, p.z - was.z));
+		was = p;
+	}
+	meld(plan && snel > 35.0 && snel < 70.0, "RIB planeren (hoogste km per uur, klap)", snel, klap);
+	meld(sprong < 0.4 && s.meters().toeren > 3000.0, "RIB vloeiend (m per beeld, toeren)", sprong, s.meters().toeren);
+	tik(wissel);
+	meld(s.aan_stuur() == 0, "RIB op volle vaart kun je niet uitstappen", 0.0, 0.0);
+	Hekgolf& h = s.hekgolf();
+	h.begin();
+	for (int i = 0; i < Hekgolf::BLOKKEN; i++) h.blok(i);
+	double golf = 0.0;
+	for (size_t i = 0; i < h.veld().size(); i += 4) golf = std::fmax(golf, std::fabs(h.veld()[i]));
+	meld(golf > 0.03 && golf < 1.0, "RIB de hekgolf (m)", golf, 0.0);
+	Invoer terug = niets;
+	terug.opnieuw = true;
+	tik(terug);
+	for (int i = 0; i < 60; i++) tik(niets);
+	const Punt weer = s.motorboten()[0].boot.plek;
+	meld(s.aan_stuur() == 0 && std::hypot(weer.x - lig.x, weer.z - lig.z) < 0.6, "RIB opnieuw: terug in het haventje (m ernaast)", std::hypot(weer.x - lig.x, weer.z - lig.z), 0.0);
+	const bool kon = s.meters().kan_uit;
+	tik(wissel);
+	meld(kon && s.te_voet() && !s.meters().zwemt, "RIB uitstappen op de kade (hoogte)", s.loper().y, 0.0);
+	// de Baldur ligt aan de kade, de Thor met zijn kont aan de steiger
+	const auto rondje = [&](int nr, const std::vector<std::array<double, 2>>& weg, double min_kmh, double max_kmh) {
+		const std::string naam = s.motorboten()[nr].naam;
+		const Punt box = s.motorboten()[nr].boot.plek;
+		double er = 0.0;
+		for (const auto& p : weg) er = naar(p[0], p[1], 60.0);
+		meld(s.meters().kan_motorboot == naam, (naam + " bij de boot (m ernaast)").c_str(), er, 0.0);
+		tik(wissel);
+		meld(s.aan_stuur() == nr, (naam + " instappen").c_str(), s.motorboten()[nr].boot.plek.y, 0.0);
+		for (int i = 0; i < 120; i++) tik(niets);
+		const Punt stil = s.vaartuig().plek;
+		meld(std::hypot(stil.x - box.x, stil.z - box.z) < 0.05 && s.meters().motor_vast, (naam + " ligt vast tot je gas geeft (m)").c_str(), std::hypot(stil.x - box.x, stil.z - box.z), 0.0);
+		double top = 0.0, stoot = 0.0;
+		for (int i = 0; i < 60 * 30; i++) {
+			Invoer in;
+			in.gas = 1.0;
+			in.roer = i > 300 && i < 420 ? 0.5 : 0.0;
+			tik(in);
+			top = std::fmax(top, s.meters().vaart_ms * 3.6);
+			stoot = std::fmax(stoot, s.meters().klap_ms);
+		}
+		meld(top > min_kmh && top < max_kmh, (naam + " vol gas (hoogste km per uur, klap)").c_str(), top, stoot);
+		tik(terug);
+		const Punt thuis = s.vaartuig().plek;
+		meld(std::hypot(thuis.x - box.x, thuis.z - box.z) < 0.1, (naam + " terug op zijn plek (m)").c_str(), std::hypot(thuis.x - box.x, thuis.z - box.z), 0.0);
+		tik(wissel);
+		meld(s.te_voet(), (naam + " uitstappen (hoogte)").c_str(), s.loper().y, 0.0);
+	};
+	rondje(1, {{-575.0, -44.0}}, 30.0, 50.0);
+	rondje(2, {{-558.4, -51.2}}, 9.0, 16.0);
+	s.zet_start(-283.0, -351.0, 73.0);
+	Invoer roep;
+	roep.roep_motorboot = true;
+	tik(roep);
+	const Punt a = s.boot().plek, c = s.motorboten()[0].boot.plek;
+	const bool erin = s.aan_stuur() == 0;
+	tik(roep);
+	meld(erin && s.aan_stuur() < 0 && std::hypot(a.x - c.x, a.z - c.z) < 9.0, "RIB oproepen op de plas, en terug in de vlet (m ernaast)", std::hypot(a.x - c.x, a.z - c.z), 0.0);
+	meld(!s.te_voet() && s.aan_stuur() < 0, "RIB opnieuw beginnen is aan boord van de vlet", 0.0, 0.0);
+	return mis;
+}

@@ -1,61 +1,68 @@
-// Een motorboot die je zelf vaart (scripts/gameplay/tender_mode.gd).
+// Een motorboot die je zelf vaart (scripts/gameplay/tender_mode.gd, baldur_mode.gd en thor_mode.gd): wat voor elke soort gelijk is.
 #include "motorboot.h"
 
 namespace boten {
 
-static constexpr double OM_NA = 2.0;      // s omgeslagen, dan ligt hij vanzelf weer rechtop
+static constexpr double OM_NA = 2.0;                 // s omgeslagen, dan ligt hij vanzelf weer rechtop
+static constexpr double LOS_BIJ = 0.16;              // zoveel gas gooit de lijnen los
+static constexpr double DUW_S = 1.6, DUW_X = 1.5;    // s dat je afzet, en m voor het midden
 
-bool Haventje::in(double x, double z, double rand) const {
+bool Insteek::in(double x, double z, double rand) const {
 	const Vector2 d = Vector2(x, z) - nul;
 	const double a = d.dot(langs), b = d.dot(uit);
-	return a >= van.x - rand && a <= tot.x + rand && b >= van.y - rand && b <= tot.y + rand;
+	for (const Vak& v : vakken) if (a >= v.van.x - rand && a <= v.tot.x + rand && b >= v.van.y - rand && b <= v.tot.y + rand) return true;
+	return false;
 }
 
-void Motorboot::leg(double x, double z, double koers) {
-	rib.reset_state(x, z, koers, 0.0);
-	rib.trim = 0.4;
-	gas = stuur = toeren = om_t = klap_ms = 0.0;
-	nieuw.plek = rib.pos;
-	nieuw.basis = rib.basis;
+void Motorboot::leg(double x, double z, double koers_) {
+	zet_neer(x, z, koers_);
+	vast = true;
+	om_t = klap_ms = duw_t = draai = 0.0;
+	vast_plek = plek();
+	vast_koers = koers_;
+	nieuw = Stand();
+	nieuw.plek = plek();
+	nieuw.basis = houding();
+	waarden(nieuw);
 	vorig = nieuw;
-	rib.water_override = [this](double px, double pz) { return haventje.in(px, pz, 0.4); };
 }
 
-/// Tweetakt: de toeren schieten op, zeker als de schroef uit het water komt.
-void Motorboot::toerental() {
-	const double g = absf(gas);
-	double doel = 900.0 + 4800.0 * g * (rib.thrust > 0.0 || gas == 0.0 ? 1.0 : 1.15);
-	if (rib.airborne || (rib.thrust == 0.0 && g > 0.1)) doel = 900.0 + 5600.0 * g;
-	doel = minf(doel + 1700.0 * rib.vent * g, 6600.0);
-	toeren = lerpf(toeren, doel, minf(1.0, STAP * (doel > toeren ? 9.0 : 4.0)));
-}
-
-void Motorboot::stap(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels) {
-	const double g = bemand ? clampf(in.gas, -1.0, 1.0) : 0.0, s = bemand ? clampf(in.stuur, -1.0, 1.0) : 0.0;
-	gas = move_toward(gas, g, STAP * (absf(g) > absf(gas) ? 1.6 : 2.5));
-	stuur = move_toward(stuur, s, STAP * (s != 0.0 ? 3.5 : 4.5));
-	rib.throttle = gas;
-	rib.steer = stuur;
-	if (bemand) rib.trim = clampf(rib.trim + in.trim * 0.5 * STAP, 0.0, 1.0);
-	rib.obstacles = obstakels;
-	const int64_t botsingen = rib.impact_count;
-	const double vaart = rib.speed;
-	rib.step(env, plas, STAP);
-	if (rib.impact_count > botsingen) klap_ms = maxf(klap_ms, vaart);
-	if (bemand) toerental();
-	else toeren = 0.0;
-	vorig = nieuw;
-	om_t = rib.is_capsized() || rib.pos.y < -2.0 ? om_t + STAP : 0.0;
+void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels) {
+	const MotorInvoer niets;
+	if (!bemand && !vast) {      // je stapte uit: de lijnen gaan vast
+		vast = true;
+		vast_plek = plek();
+		vast_koers = koers();
+	}
+	if (bemand && vast && absf(gas()) > LOS_BIJ) {
+		vast = false;
+		duw_t = wal != 0.0 ? DUW_S : 0.0;
+		duw_kant = -wal;
+	}
+	Variant trek = Variant::lijst({});
+	if (duw_t > 0.0 && afzetten() > 0.0) trek.append(Variant::lijst({Vector3(DUW_X, 0.0, 0.0), houding().kolom(2) * (duw_kant * afzetten())}));
+	duw_t = maxf(0.0, duw_t - STAP);
+	const int64_t toen = botsingen();
+	const double v = vaart();
+	reken(bemand ? in : niets, bemand, env, vast ? nullptr : plas, vast ? Variant::lijst({}) : obstakels, trek);
+	if (botsingen() > toen) klap_ms = maxf(klap_ms, v);
+	if (vast) houd_vast(vast_plek, vast_koers);
+	om_t = slaat_om() || plek().y < -2.0 ? om_t + STAP : 0.0;
 	if (om_t > OM_NA) {
-		const double trim = rib.trim;
-		leg(rib.pos.x, rib.pos.z, rib.get_compass_heading());
-		rib.trim = trim;
+		const Vector3 p = plek();
+		const bool lag = vast;
+		leg(p.x, p.z, koers());
+		vast = lag;
 		rechtgezet = true;
 	}
-	nieuw.plek = rib.pos;
-	nieuw.basis = rib.basis;
-	nieuw.draai = fposmod(vorig.draai + toeren / 60.0 * GD_TAU * STAP * 0.25, GD_TAU);      // een kwart van echt, anders is het een waas
-	if (nieuw.draai < vorig.draai) vorig.draai -= GD_TAU;
+	vorig = nieuw;
+	nieuw.plek = plek();
+	nieuw.basis = houding();
+	waarden(nieuw);
+	draai = fposmod(draai + nieuw.w[W_SCHROEF] * STAP, GD_TAU);      // waarden() geeft de snelheid van de schroef in rad per s
+	nieuw.w[W_SCHROEF] = draai;
+	if (absf(vorig.w[W_SCHROEF] - draai) > GD_PI) vorig.w[W_SCHROEF] += vorig.w[W_SCHROEF] > draai ? -GD_TAU : GD_TAU;
+	nieuw.w[W_KOERS] = vorig.w[W_KOERS] + wrapf(nieuw.w[W_KOERS] - vorig.w[W_KOERS], -GD_PI, GD_PI);
 }
 
 Motorboot::Stand Motorboot::stand(double t) const {
@@ -63,7 +70,7 @@ Motorboot::Stand Motorboot::stand(double t) const {
 	s.plek = vorig.plek.lerp(nieuw.plek, t);
 	const Vector3 x = vorig.basis.kolom(0).lerp(nieuw.basis.kolom(0), t), y = vorig.basis.kolom(1).lerp(nieuw.basis.kolom(1), t);
 	s.basis = Basis(x, y, x.cross(y)).orthonormalized();
-	s.draai = lerpf(vorig.draai, nieuw.draai, t);
+	for (int i = 0; i < WAARDEN; i++) s.w[i] = lerpf(vorig.w[i], nieuw.w[i], t);
 	return s;
 }
 

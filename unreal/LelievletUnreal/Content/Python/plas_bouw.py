@@ -18,7 +18,7 @@ from plas.materialen import bootkleur, doorschijnend, lijnen_dikker
 from plas.neerzetten import bomen, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 24      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 25      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -38,7 +38,7 @@ def bouw():
     assen = Assen(mesh("ijk"))
     b = s["bestanden"]
     vlet = [n for d in b if d.startswith("vlet_") for n in b[d]]
-    stappen = vlet + [n for d in b if d.startswith(("rib_", "les_")) for n in b[d]] + ["zeildoek", "water", "geluid", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
+    stappen = vlet + [n for d in b if d.startswith(("rib_", "baldur_", "thor_", "les_")) for n in b[d]] + ["zeildoek", "water", "geluid", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "De Kralingse Plas bouwen...") as balk:
         balk.make_dialog(False)
@@ -71,7 +71,7 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("vlet.json", "scene.json", "stuurman.bin", "loopkaart.bin", "rib.json", "te_voet.json", "te_voet.bin"):
+    for naam in ("vlet.json", "scene.json", "stuurman.bin", "loopkaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     shutil.copytree(os.path.join(BRON, "menu"), os.path.join(doel, "menu"), dirs_exist_ok=True)
 
@@ -87,8 +87,8 @@ def stap(n, s, assen):
         m.set_material(0, water(assen))
         bewaar_als(m, "water")
     elif n == "geluid":
-        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog"):
-            opname(naam, naam in ("wind", "water", "rib_laag", "rib_hoog"))
+        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein"):
+            opname(naam, not naam.startswith("bots_"))
     elif n == "zeildoek":
         for naam in ("groot_bb", "groot_sb", "fok_bb", "fok_sb"):
             # voor- en achterkant liggen op dezelfde plek en zijn elk maar van een kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen
@@ -103,9 +103,9 @@ def stap(n, s, assen):
             probeer("nanite " + n, nanite, m)
             lijnen_dikker(m, n)
         bewaar_als(m, n[len("vlet_"):])
-    elif n.startswith("rib_"):
+    elif n.startswith(("rib_", "baldur_", "thor_")):      # motorboten, elk deel los
         m = mesh(n)
-        if n != "rib_schroef":
+        if n.endswith(("_romp", "_motor", "_man")):
             probeer("nanite " + n, nanite, m)
         bewaar_als(m, n)
     elif n.startswith("les_"):      # boeien en steigers; de C++-code zet ze neer als een les ze nodig heeft

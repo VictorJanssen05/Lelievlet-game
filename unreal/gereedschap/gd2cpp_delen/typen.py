@@ -21,7 +21,14 @@ def element(t):
 
 class Klasse:
     def __init__(self, naam):
+        self.ouder = None
         self.naam, self.velden, self.consts, self.funcs = naam, {}, {}, {}
+
+
+    def erf(self, ouder):
+        """Alles van de ouder kennen (GDScript: extends)."""
+        self.ouder = ouder.naam
+        self.velden, self.consts, self.funcs = dict(ouder.velden), dict(ouder.consts), dict(ouder.funcs)
 
 
 KENNIS = {}

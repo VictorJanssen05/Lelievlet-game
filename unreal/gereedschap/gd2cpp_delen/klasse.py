@@ -45,6 +45,9 @@ FUNC = re.compile(r"(static )?func (\w+)\((.*)\)\s*(?:->\s*([\w\[\]]+))?\s*:$", 
 def verzamel(kl, regels):
     v = Vertaler(kl)
     for r in regels:
+        if r.code.startswith("extends ") and r.code[8:].strip() in KENNIS:
+            kl.erf(KENNIS[r.code[8:].strip()])
+    for r in regels:
         m = FUNC.match(r.code)
         if m:
             kl.funcs[m.group(2)] = ctype(m.group(4) or "void")
@@ -80,9 +83,9 @@ def vertaal(bestand, kl, headers, regels):
                 h.append("\t%s();" % kl.naam)
                 c.append("%s::%s() {" % (kl.naam, kl.naam))
             else:
-                h.append("\t%s%s %s(%s);" % (stat or "", terug, naam, ", ".join(pcpp(p, lijf, kl, v, True) for p in ps)))
+                h.append("\t%s%s %s(%s);" % ("virtual " if naam in VIRTUEEL.get(kl.naam, []) else stat or "", terug, naam, ", ".join(pcpp(p, lijf, kl, v, True) for p in ps)))
                 c.append("%s %s::%s(%s) {" % (terug, kl.naam, naam, ", ".join(pcpp(p, lijf, kl, v, False) for p in ps)) + ("  " + tc if tc else ""))
-            v.uit, v.terug = [], terug
+            v.uit, v.terug, v.functie = [], terug, naam
             v.lagen = [{n: t for n, t, _ in ps}]
             v.blok(r.blok, 1)
             while v.uit and not v.uit[-1].strip():
@@ -114,7 +117,8 @@ def vertaal(bestand, kl, headers, regels):
     b = HEADER[kl.naam]
     with open(os.path.join(UIT, b + ".h"), "w") as f:
         f.write(kopje + "#pragma once\n#include \"gd.h\"\n" + "".join('#include "%s.h"\n' % HEADER[x] for x in headers)
-                + "\nnamespace zeil {\n\nclass %s {\npublic:\n" % kl.naam + "\n".join(h) + "\n};\n\n}  // namespace zeil\n")
+                + "\nnamespace zeil {\n\nclass %s%s {\npublic:\n" % (kl.naam, " : public " + kl.ouder if kl.ouder else "")
+                + ("\tvirtual ~%s() = default;\n" % kl.naam if kl.naam in VIRTUEEL else "") + "\n".join(h) + "\n};\n\n}  // namespace zeil\n")
     with open(os.path.join(UIT, b + ".cpp"), "w") as f:
         f.write(kopje + '#include "%s.h"\n\nnamespace zeil {\n\n' % b + "\n".join(c) + "\n}  // namespace zeil\n")
 

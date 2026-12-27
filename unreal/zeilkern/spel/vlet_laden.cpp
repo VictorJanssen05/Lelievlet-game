@@ -47,7 +47,8 @@ void VletSpel::Binnen::lees_vlet(const Variant& d) {
 void VletSpel::Binnen::begin() {
 	hek.vergeet();
 	vast = 0;
-	te_voet = in_rib = false;
+	te_voet = false;
+	aan_stuur = -1;
 	landvasten.clear();
 	vlet.trek = Variant::lijst({});
 	invoer = Variant::boek({{"rudder", 0.0}, {"player", 0.0}, {"sheet", 0.25}, {"jib_sheet", 0.28}, {"jib_mode", "normal"}, {"board", 1.0}, {"piekeval", 0.45},

@@ -48,6 +48,15 @@ struct FAndereVlet
 	int32 Vloot = -1;      // welke van boten::VLOOT hij nu is
 };
 
+/// De losse delen van een motorboot (VletMotorboot.cpp).
+USTRUCT()
+struct FMotorboot
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+};
+
 UCLASS()
 class AVletPawn : public APawn
 {
@@ -105,12 +114,13 @@ private:
 	void MaakLoper();
 	void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
-	void MaakRib();
-	void TekenRib();
-	void LeesRib(vletspel::Invoer& In) const;
+	void MaakMotorboten();
+	void TekenMotorboten();
+	double VaartuigAfstand() const;
+	void LeesMotorboot(vletspel::Invoer& In);
 	void LeesKijken(float DeltaSeconds);
 	void WalFotos(float DeltaSeconds);
-	void RibFotos(float DeltaSeconds);
+	void MotorFotos(float DeltaSeconds);
 	void MaakWater();
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -160,13 +170,14 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorLaag;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorHoog;
+	UPROPERTY() TObjectPtr<UAudioComponent> Diesel;
+	UPROPERTY() TObjectPtr<UAudioComponent> Hoorn;
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
 	UPROPERTY() TObjectPtr<USoundWave> Dreun;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
-	UPROPERTY() TObjectPtr<USceneComponent> RibWortel;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> RibDelen;
+	UPROPERTY() TArray<FMotorboot> Motorboten;                        // zelfde volgorde als Spel->motorboten()
 	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als er geen wedstrijd is
 
 	TUniquePtr<vletspel::VletSpel> Spel;
@@ -185,7 +196,9 @@ private:
 	double KijkRichting = 0.0, KijkHoogte = 0.22, KijkAfstand = 12.0, KijkRust = 0.0;
 	vletspel::Punt KijkDoel;
 	bool bKijkKlaar = false;
-	bool bTeVoet = false, bInRib = false;      // het vorige beeld
+	bool bTeVoet = false;              // het vorige beeld
+	int32 MotorNr = -1;                // idem, welke motorboot
+	bool bHoorn = false;
 
 	// startmenu
 	TSharedPtr<SVletMenu> Menu;
@@ -205,7 +218,7 @@ private:
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
 
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
-	bool bRibFoto = false;             // -ribfoto: hetzelfde met de RIB
+	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
