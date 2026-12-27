@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Tasks/Task.h"
 #include <memory>
 #include "VletEigen.h"
 #include "VletSchade.h"
@@ -9,6 +10,7 @@
 
 #include "VletDelen.generated.h"
 
+namespace vletspel { class Hekgolf; }
 class AActor;
 class AVletGroei;
 class AVletVlaggen;
@@ -91,6 +93,9 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
 	UPROPERTY() TObjectPtr<AVletVlaggen> Vlaggen;                    // VletVlaggen.cpp
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
+	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
+	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
+	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
 };
 
 /// Een ander mens te voet: een speler, of een scout bij de helling of in de loods (VletSamen.cpp).

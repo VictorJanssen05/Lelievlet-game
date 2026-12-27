@@ -71,6 +71,7 @@ int test_motorvaart(VletSpel& s) {
 	Hekgolf& h = s.hekgolf();
 	h.begin();
 	for (int i = 0; i < Hekgolf::BLOKKEN; i++) h.blok(i);
+	h.klaar();
 	double golf = 0.0;
 	for (size_t i = 0; i < h.veld().size(); i += 4) golf = std::fmax(golf, std::fabs(h.veld()[i]));
 	meld(golf > 0.03 && golf < 1.0, "RIB de hekgolf (m)", golf, 0.0);

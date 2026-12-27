@@ -190,6 +190,7 @@ int main(int argc, char** argv) {
 		hek.begin();
 		const auto toen = std::chrono::steady_clock::now();
 		for (int n = 0; n < Hekgolf::BLOKKEN; n++) hek.blok(n);
+		hek.klaar();
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - toen).count();
 		for (int j = 40; j < Hekgolf::N - 40; j += 7) {
 			for (int i = 40; i < Hekgolf::N - 40; i += 7) {

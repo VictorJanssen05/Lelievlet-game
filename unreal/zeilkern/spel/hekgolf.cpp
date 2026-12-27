@@ -47,7 +47,7 @@ bool Hekgolf::lees(const std::string& bin, int nx_, int ny_, double x0_, double 
 }
 
 void Hekgolf::volg(double x, double z, double vx, double vz, double t) {
-	const double snel = std::hypot(vx, vz), dt = t - tijd;
+	const double snel = std::hypot(vx, vz), dt = t - nu.tijd;
 	if (weg || dt < 0.0 || std::hypot(x - px, z - pz) > SPRONG) {
 		// alsof hij al een tijd zo voer, anders moet de hekgolf eerst nog groeien
 		weg = false;
@@ -71,14 +71,14 @@ void Hekgolf::volg(double x, double z, double vx, double vz, double t) {
 			if (punten.size() > PUNTEN) punten.pop_back();
 		}
 	}
-	px = x; pz = z; tijd = t;
-	baan.assign(1, {px, pz, rx, rz, v, tijd});
-	baan.insert(baan.end(), punten.begin(), punten.end());
-	stuk.resize(baan.size() - 1);
-	for (size_t i = 0; i + 1 < baan.size(); i++) {
+	px = x; pz = z; nu.tijd = t;
+	nu.baan.assign(1, {px, pz, rx, rz, v, nu.tijd});
+	nu.baan.insert(nu.baan.end(), punten.begin(), punten.end());
+	nu.stuk.resize(nu.baan.size() - 1);
+	for (size_t i = 0; i + 1 < nu.baan.size(); i++) {
 		const auto laag = [&](double w) { return w > 0.0 ? std::clamp(std::log(w / v0) / lr, 0.0, lagen - 1.001) : 0.0; };
 		const auto sterk = [&](double w) { return glad(0.65 * v0, 1.1 * v0, w); };
-		stuk[i] = {std::hypot(baan[i + 1].x - baan[i].x, baan[i + 1].z - baan[i].z) + 1e-4, sterk(baan[i].v), sterk(baan[i + 1].v), laag(baan[i].v), laag(baan[i + 1].v)};
+		nu.stuk[i] = {std::hypot(nu.baan[i + 1].x - nu.baan[i].x, nu.baan[i + 1].z - nu.baan[i].z) + 1e-4, sterk(nu.baan[i].v), sterk(nu.baan[i + 1].v), laag(nu.baan[i].v), laag(nu.baan[i + 1].v)};
 	}
 }
 
@@ -105,11 +105,11 @@ static double afstand(double x, double z, double ax, double az, double bx, doubl
 	return std::sqrt(dx * dx + dz * dz);
 }
 
-int Hekgolf::zoek(double x, double z, double straal, int* welke) const {
+int Hekgolf::zoek(const Moment& m, double x, double z, double straal, int* welke) const {
 	double d[PUNTEN + 1], dicht = 1e12, f;
-	const int n = static_cast<int>(baan.size()) - 1;
+	const int n = static_cast<int>(m.baan.size()) - 1;
 	for (int i = 0; i < n; i++) {
-		d[i] = afstand(x, z, baan[i].x, baan[i].z, baan[i + 1].x, baan[i + 1].z, f);
+		d[i] = afstand(x, z, m.baan[i].x, m.baan[i].z, m.baan[i + 1].x, m.baan[i + 1].z, f);
 		dicht = std::min(dicht, d[i]);
 	}
 	if (dicht > OPZIJ + straal) return 0;
@@ -118,36 +118,35 @@ int Hekgolf::zoek(double x, double z, double straal, int* welke) const {
 	return uit_n;
 }
 
-double Hekgolf::som(const int* welke, int n, double x, double z) const {
+double Hekgolf::som(const Moment& m, const int* welke, int n, double x, double z) const {
+	// eerst alle afstanden, zonder keuzes in de lus: dan rekent de processor er meer tegelijk
 	double d[PUNTEN + 1], fr[PUNTEN + 1], dicht = 1e12;
-	for (int j = 0; j < n; j++) {
-		const Punt2 &a = baan[welke[j]], &b = baan[welke[j] + 1];
-		d[j] = afstand(x, z, a.x, a.z, b.x, b.z, fr[j]);
-		dicht = std::min(dicht, d[j]);
-	}
+	for (int j = 0; j < n; j++) d[j] = afstand(x, z, m.baan[welke[j]].x, m.baan[welke[j]].z, m.baan[welke[j] + 1].x, m.baan[welke[j] + 1].z, fr[j]);
+	for (int j = 0; j < n; j++) dicht = std::min(dicht, d[j]);
+	if (dicht >= OPZIJ) return 0.0;
 	double h = 0.0, w_som = 1e-6;
 	for (int j = 0; j < n; j++) {
 		if (d[j] > dicht + 1.15) continue;
-		const Punt2 &a = baan[welke[j]], &b = baan[welke[j] + 1];
+		const Punt2 &a = m.baan[welke[j]], &b = m.baan[welke[j] + 1];
 		const double f = fr[j], ex = b.x - a.x, ez = b.z - a.z;
-		const double w = std::exp(-VEEG * (d[j] - dicht)) * stuk[welke[j]].lang;
+		const double w = std::exp(-VEEG * (d[j] - dicht)) * m.stuk[welke[j]].lang;
 		double qx = meng(a.rx, b.rx, f), qz = meng(a.rz, b.rz, f);
 		const double l = std::max(std::sqrt(qx * qx + qz * qz), 1e-9);
 		qx /= l; qz /= l;
 		const double vaart = meng(a.v, b.v, f), ux = x - a.x - ex * f, uz = z - a.z - ez * f;
-		const Stuk& s = stuk[welke[j]];
-		h += w * patroon(meng(s.sterk0, s.sterk1, f), meng(s.laag0, s.laag1, f), vaart, ux * qx + uz * qz - vaart * (tijd - meng(a.t, b.t, f)), std::fabs(qx * uz - qz * ux));
+		const Stuk& s = m.stuk[welke[j]];
+		h += w * patroon(meng(s.sterk0, s.sterk1, f), meng(s.laag0, s.laag1, f), vaart, ux * qx + uz * qz - vaart * (m.tijd - meng(a.t, b.t, f)), std::fabs(qx * uz - qz * ux));
 		w_som += w;
 	}
 	return h / w_som;
 }
 
 /// Door de romp geroerd water dempt de rimpels: scripts/render/schroefwater.gd en shaders/schroefwater_kaart.gdshader ("vlet").
-double Hekgolf::spoor(const int* welke, int n, double x, double z) const {
+double Hekgolf::spoor(const Moment& m, const int* welke, int n, double x, double z) const {
 	double beste = 0.0, f = 0.0;
 	for (int j = 0; j < n; j++) {
-		const Punt2 &a = baan[welke[j]], &b = baan[welke[j] + 1];
-		const double d = afstand(x, z, a.x, a.z, b.x, b.z, f), oud = std::max(0.0, tijd - meng(a.t, b.t, f));
+		const Punt2 &a = m.baan[welke[j]], &b = m.baan[welke[j] + 1];
+		const double d = afstand(x, z, a.x, a.z, b.x, b.z, f), oud = std::max(0.0, m.tijd - meng(a.t, b.t, f));
 		if (oud > 15.0) continue;
 		const double half_ = 0.5 + 0.23 * std::sqrt(oud);
 		const double g = glad(0.3, 1.2, meng(a.v, b.v, f)) * std::exp(-0.13 * oud) * (1.0 - glad(10.5, 15.0, oud)) * (1.0 - glad(0.3, 1.2, d / half_));
@@ -158,44 +157,63 @@ double Hekgolf::spoor(const int* welke, int n, double x, double z) const {
 
 double Hekgolf::hoogte(double x, double z) const {
 	int welke[PUNTEN + 1];
-	return som(welke, baan.size() < 2 ? 0 : zoek(x, z, 0.0, welke), x, z);
+	return som(nu, welke, nu.baan.size() < 2 ? 0 : zoek(nu, x, z, 0.0, welke), x, z);
 }
 
 bool Hekgolf::begin() {
-	if (t_veld >= 0.0 && tijd >= t_veld && tijd - t_veld < 1.0 / 30.0 - 0.002) return false;
-	t_veld = tijd;
+	if (t_veld >= 0.0 && nu.tijd >= t_veld && nu.tijd - t_veld < 1.0 / 30.0 - 0.002) return false;
+	t_veld = nu.tijd;
 	// de boot vooraan, het water erachter in beeld
 	const double half_ = 0.5 * N * TEXEL, terug = std::min(14.0, 6.0 * v);
-	ox = std::round((px - rx * terug - half_) / TEXEL) * TEXEL;
-	oz = std::round((pz - rz * terug - half_) / TEXEL) * TEXEL;
+	nu.ox = std::round((px - rx * terug - half_) / TEXEL) * TEXEL;
+	nu.oz = std::round((pz - rz * terug - half_) / TEXEL) * TEXEL;
+	werk = nu;
+	werk_uit.resize(uit.size());
 	return true;
+}
+
+void Hekgolf::klaar() {
+	uit.swap(werk_uit);
+	uit_x = werk.ox;
+	uit_z = werk.oz;
 }
 
 void Hekgolf::blok(int nr) {
 	const int bi = nr % (N / BLOK) * BLOK, bj = nr / (N / BLOK) * BLOK;
-	int welke[PUNTEN + 1];
-	const double mx = ox + (bi + BLOK * 0.5) * TEXEL, mz = oz + (bj + BLOK * 0.5) * TEXEL;
-	const int n = baan.size() < 2 || tabel.empty() ? 0 : zoek(mx, mz, (BLOK * 0.5 + 1.0) * TEXEL * 1.4143, welke);
+	const Moment& m = werk;
+	int welke[PUNTEN + 1], jong[PUNTEN + 1];      // jong: de stukken baan waarvan het gladde spoor dit blok raakt
+	const double mx = m.ox + (bi + BLOK * 0.5) * TEXEL, mz = m.oz + (bj + BLOK * 0.5) * TEXEL, straal = (BLOK * 0.5 + 1.0) * TEXEL * 1.4143;
+	const int n = m.baan.size() < 2 || tabel.empty() ? 0 : zoek(m, mx, mz, straal, welke);
+	int n_jong = 0;
+	bool golft = false;
+	for (int j = 0; j < n; j++) {
+		const Punt2 &a = m.baan[welke[j]], &b = m.baan[welke[j] + 1];
+		double f;
+		golft = golft || m.stuk[welke[j]].sterk0 > 0.0 || m.stuk[welke[j]].sterk1 > 0.0;
+		if (m.tijd - a.t <= 15.0 && std::max(a.v, b.v) > 0.3 && afstand(mx, mz, a.x, a.z, b.x, b.z, f) < straal + 1.7) jong[n_jong++] = welke[j];
+	}
 	constexpr int R = BLOK + 2;
 	double h[R * R];
-	if (n > 0) {
+	if (golft) {
+		const auto rand = [](int q) { const double u = static_cast<double>(q) / (N - 1); return glad(0.0, 0.08, u) * (1.0 - glad(0.92, 1.0, u)); };
+		double breed[R];
+		for (int i = 0; i < R; i++) breed[i] = rand(bi + i - 1);
 		for (int j = 0; j < R; j++) {
+			const double hoog = rand(bj + j - 1);
 			for (int i = 0; i < R; i++) {
-				const int x = bi + i - 1, z = bj + j - 1;
-				const auto rand = [](int q) { const double u = static_cast<double>(q) / (N - 1); return glad(0.0, 0.08, u) * (1.0 - glad(0.92, 1.0, u)); };
-				const double sterk = rand(x) * rand(z);
-				h[j * R + i] = sterk > 0.0 ? sterk * som(welke, n, ox + x * TEXEL, oz + z * TEXEL) : 0.0;
+				const double sterk = breed[i] * hoog;
+				h[j * R + i] = sterk > 0.0 ? sterk * som(m, welke, n, m.ox + (bi + i - 1) * TEXEL, m.oz + (bj + j - 1) * TEXEL) : 0.0;
 			}
 		}
 	}
 	for (int j = 0; j < BLOK; j++) {
-		float* p = uit.data() + (static_cast<size_t>(bj + j) * N + bi) * 4;
+		float* p = werk_uit.data() + (static_cast<size_t>(bj + j) * N + bi) * 4;
 		for (int i = 0; i < BLOK; i++, p += 4) {
 			const double* q = h + (j + 1) * R + i + 1;
-			p[0] = n > 0 ? static_cast<float>(q[0]) : 0.0f;
-			p[1] = n > 0 ? static_cast<float>((q[1] - q[-1]) / (2.0 * TEXEL)) : 0.0f;
-			p[2] = n > 0 ? static_cast<float>((q[R] - q[-R]) / (2.0 * TEXEL)) : 0.0f;
-			p[3] = n > 0 ? static_cast<float>(spoor(welke, n, ox + (bi + i) * TEXEL, oz + (bj + j) * TEXEL)) : 0.0f;
+			p[0] = golft ? static_cast<float>(q[0]) : 0.0f;
+			p[1] = golft ? static_cast<float>((q[1] - q[-1]) / (2.0 * TEXEL)) : 0.0f;
+			p[2] = golft ? static_cast<float>((q[R] - q[-R]) / (2.0 * TEXEL)) : 0.0f;
+			p[3] = n_jong > 0 ? static_cast<float>(spoor(m, jong, n_jong, m.ox + (bi + i) * TEXEL, m.oz + (bj + j) * TEXEL)) : 0.0f;
 		}
 	}
 }
