@@ -15,6 +15,7 @@ ANDERS = {
     41: ("|straat",),
     42: ("harderhaven|harderhaven/haven", "harderhaven|harderhaven/ponton_groot", "harderhaven|harderhaven/ponton_banden", "harderhaven|harderhaven/ponton_klein"),
     43: (),      # alleen gegevens voor de losse versie
+    44: ("|bomen", "|ondergrond", "|planten", "|stad_no", "|stad_nw", "|stad_zo", "|stad_zw_0"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"bomen": ("Bomen ",), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",),
