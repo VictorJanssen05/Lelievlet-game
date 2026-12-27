@@ -46,6 +46,7 @@ void Server::sluit(double nu) {
 void Server::keur_opnieuw() {
 	const std::vector<Speler> toen = spelers;
 	for (const Speler& s : toen) if (gedeeld.keur && !gedeeld.keur(s.naam).empty()) hernoem(s.id, "Zeiler");
+	keur_bootnamen();
 }
 
 bool Server::naar_huis(int motorboot) {

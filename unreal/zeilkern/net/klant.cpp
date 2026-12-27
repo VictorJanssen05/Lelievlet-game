@@ -82,6 +82,9 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	sluizen.clear();
 	wedloop = {};
 	standen.clear();
+	passen.clear();
+	pas_was.clear();
+	pas_t = 0.0;
 	peilingen.clear();
 	meldingen.clear();
 	begonnen = laatst = vorig_nu = nu;
@@ -162,6 +165,7 @@ void Klant::bericht(const Bytes& b, double nu) {
 				spelers = s;
 				spelers_versie++;
 				std::erase_if(standen, [&](const auto& i) { return !zoek(i.first); });
+				std::erase_if(passen, [&](const auto& i) { return !zoek(i.first); });
 			}
 			break;
 		case WIND:
@@ -188,6 +192,11 @@ void Klant::bericht(const Bytes& b, double nu) {
 				sluizen_versie++;
 			}
 			break;
+		case PAS_VAN: {
+			Pas p;
+			if (int id = 0; lees_pas(b, id, p) && zoek(id)) passen[id] = {p, ++pas_nr};
+			break;
+		}
 		case MELDING:
 			if (const std::string z = lees_zin(b); !z.empty() && meldingen.size() < 20) meldingen.push_back(z);
 			break;

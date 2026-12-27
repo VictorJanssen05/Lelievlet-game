@@ -4,8 +4,10 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 
 #include "naam_filter.h"
+#include "pas.h"
 #include "verbinding.h"
 #include "wedloop.h"
 
@@ -28,6 +30,8 @@ public:
 		struct Blok { double tot = 0.0; std::string naam; };   // tot wanneer (s)
 		std::map<std::string, Blok> geblokkeerd;               // per ip
 		std::function<std::string(const std::string&)> keur;   // wat er mis is met een bijnaam, of leeg
+		std::function<std::string(const std::string&)> keur_boot;      // hetzelfde voor de naam van een eigen vlet
+		std::set<std::string> afgekeurd;                       // bootnamen (platte_naam) die de beheerder niet wil; tot de server stopt
 		std::function<bool(const std::string&)> ongepast;      // staat er iets in de naam van een spel dat niet kan
 		void neem(std::shared_ptr<const NaamFilter> f);        // allebei met dit filter
 		std::function<void(const std::string&)> noteer;        // logboek van de beheerder
@@ -59,12 +63,21 @@ public:
 	double binnen_sinds(int id) const;
 	const Staat* staat_van(int id) const;                      // niets als we het nog niet weten
 	const std::vector<Vaartuig>& motorboten() const { return vaartuigen; }
+	// eigen vletten (server_pas.cpp)
+	struct Eigen {
+		Pas pas;                                               // zoals de anderen hem krijgen
+		std::string naam;                                      // zoals de eigenaar hem noemt
+		bool verborgen = false;                                // de naam mag niet
+		std::set<int> melders;
+	};
+	const Eigen* eigen_vlet(int id) const;                     // niets als hij in een boot van de club vaart
+	bool keur_bootnaam_af(int id);                             // nee als er geen eigen vlet is of de naam al weg was
 	void wens(const Wens& w);                                  // zoals de beheerder in het spel
 
 private:
 	struct Klant {
 		double sinds = 0.0, venster = 0.0, weg_t = 0.0;        // weg_t > 0: dan wordt hij opgehangen
-		int berichten = 0;
+		int berichten = 0, passen = 0;                         // in dit venster
 		bool binnen = false, heeft_staat = false;
 		Staat staat;
 		std::string ip;
@@ -73,6 +86,7 @@ private:
 	Verbinding lijn;
 	std::map<int, Klant> klanten;                              // nummer van de verbinding
 	std::map<int, int> verbinding_van;                         // nummer van de speler (1..255) -> verbinding
+	std::map<int, Eigen> passen;                               // nummer van de speler
 	std::vector<Vaartuig> vaartuigen;
 	std::vector<Sluisstand> sluizen;                           // leeg zolang niemand op een knop drukte
 	WedloopLeider leider;
@@ -87,6 +101,12 @@ private:
 	void weiger(int van, const std::string& reden, double nu);
 	void weg(int van);
 	void allen(const Bytes& b, bool vast = true);
+	void neem_pas(Klant& k, int id, const Bytes& b);
+	void kijk_naam(Eigen& e);
+	void stuur_pas(int id, const Eigen& e);
+	void alle_passen(int van);
+	void keur_bootnamen();
+	void meld_bootnaam(const Speler& wie, int id);
 	void rond();                                               // iedereens stand
 	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats
 	std::string vrije_naam(const std::string& basis, int behalve) const;

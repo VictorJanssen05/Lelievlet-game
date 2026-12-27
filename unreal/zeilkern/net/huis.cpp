@@ -1,6 +1,8 @@
 // Het vaste spel, eigen spellen van spelers en gevonden worden (scripts/net/server_main.gd en net_zoeker.gd).
 #include "huis.h"
 
+#include "../eigen/ontvangst.h"
+
 #include <chrono>
 
 namespace net {
@@ -48,6 +50,7 @@ std::vector<Gevonden> Huis::lijst() const {
 void Server::Gedeeld::neem(std::shared_ptr<const NaamFilter> f) {
 	if (!f) return;
 	keur = [f](const std::string& naam) { return f->oordeel(naam); };
+	keur_boot = [f](const std::string& naam) { return eigen::bootnaam_oordeel(f.get(), naam); };
 	ongepast = [f](const std::string& naam) { return f->ongepast(naam); };
 }
 
