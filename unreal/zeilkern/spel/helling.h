@@ -115,7 +115,6 @@ private:
 	void maak_touw(const Stand3& kar_stand, double kar_d);
 	void zet_mij(double dt, const Toen& mix);
 	Lijf& lijf_van(size_t i);              // scout i, elk met zijn eigen tempo
-	static eigen::Zeiler kleren(size_t i);
 	void zet_helpers(double dt);
 	void zet_hun_helpers(double dt);
 };

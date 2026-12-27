@@ -2,14 +2,17 @@
 
     ACHTERLAND_CACHE=<map> python3 unreal/gereedschap/grond/groene_oever.py      (na gevels.py en voor route_grond.py; opnieuw draaien mag)
 tools/route/maak_vakken.py legt een kade van baksteen zodra er binnen 3 m iets van bestrating of erf op de kaart staat. Langs het Schiekanaal en de Schie lag
-daardoor kilometers kade met gras erdoorheen. Hier telt wat er op vier plekken achter de rand ligt, en op een erf of de luchtfoto groen is.
+daardoor kilometers kade met gras erdoorheen. Hier telt wat er op vier plekken achter de rand ligt, en op een erf of de luchtfoto groen is. Heeft de
+gemeente er wel een kademuur staan, dan blijft de muur met zijn deksteen en gaan alleen de klinkers erachter weg.
 """
 import glob, os
 import numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
+import shapely
 
 import glb
+import hekken
 import luchtfoto
 import oeverlijn
 import soortkaart as K
@@ -81,7 +84,8 @@ def main():
     s, n = g.muren
     goed = groene_stukken(g, s, n)
     lang = np.hypot(*(s[:, 2:4] - s[:, :2]).T)
-    print('kade:', round(lang[s[:, 4] > 0].sum()), 'm, waarvan groene oever:', round(lang[goed].sum()), 'm')
+    muur = shapely.distance(shapely.points((s[:, :2] + s[:, 2:4]) / 2), hekken.kademuren(g)) < 1.5
+    print('kade:', round(lang[s[:, 4] > 0].sum()), 'm, waarvan groene oever:', round(lang[goed].sum()), 'm; muur blijft bij', round(lang[goed & muur].sum()), 'm')
     p, wie = oeverlijn._punten(s[:, :4])
     p, wie = p[s[wie, 4] > 0], wie[s[wie, 4] > 0]
     rijen = np.concatenate([p + n[wie] * a for a in np.arange(0.0, BREED, 0.2)])
@@ -98,10 +102,11 @@ def main():
         af, k = bij.query(T[:, [0, 2]])
         dichtst = van[k]
         weg = np.isin(c[:, 0] + c[:, 1] * 64, STEEN) & (af < 0.4) & goed[dichtst] & (np.abs(T[:, 1] - s[dichtst, 5]) < 2.0)
+        weg &= ~muur[dichtst] | (c[:, 0] + c[:, 1] * 64 == STEEN[2])
         if not weg.any():
             continue
         F = F[~weg]
-        doos = [balk(s[i, :2], s[i, 2:4], n[i], float(K.peil(s[i, 0]))) for i in np.unique(dichtst[weg])]
+        doos = [balk(s[i, :2], s[i, 2:4], n[i], float(K.peil(s[i, 0]))) for i in np.unique(dichtst[weg]) if not muur[i]]
         begin = len(V)
         for P, M, D in doos:
             V, N, F = np.vstack([V, P]), np.vstack([N, M]), np.vstack([F, D + len(V)])

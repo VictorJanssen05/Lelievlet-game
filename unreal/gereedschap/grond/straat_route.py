@@ -79,6 +79,15 @@ def hoogtekaart(g):
     return uit
 
 
+def vaarwater(g):
+    """Punten (x, z) op de vaarroute om de zes meter: vanaf hier kijk je naar de kant."""
+    nat = nd.distance_transform_edt(g.water <= 0)
+    z, x = np.nonzero(nat > 3)
+    k = (z % 6 == 0) & (x % 6 == 0)
+    water = np.column_stack([x[k] + g.x0 + 0.5, z[k] + g.z0 + 0.5])
+    return water[shapely.distance(lijn.ROUTE_SPEL, shapely.points(water)) < VAART]      # niet vanuit singels waar je niet komt
+
+
 def main():
     g = K.route()
     t = tegels(g, max(VER.values()))
@@ -86,11 +95,7 @@ def main():
         punten = [q for lijst in ex.map(bgt, [(n, w) for n in ('paal', 'bord', 'bak') for w in t]) for q in lijst]
     kaart = osm(t)
     dsm = hoogtekaart(g)
-    nat = nd.distance_transform_edt(g.water <= 0)
-    z, x = np.nonzero(nat > 3)
-    k = (z % 6 == 0) & (x % 6 == 0)
-    water = np.column_stack([x[k] + g.x0 + 0.5, z[k] + g.z0 + 0.5])
-    water = water[shapely.distance(lijn.ROUTE_SPEL, shapely.points(water)) < VAART]      # niet vanuit singels waar je niet komt
+    water = vaarwater(g)
     z, x = np.nonzero(np.isin(g.soort[::2, ::2], PAD))      # 1 punt per m
     pad = np.column_stack([x + g.x0 + 0.5, z + g.z0 + 0.5])
     pad_boom = cKDTree(pad)

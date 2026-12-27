@@ -3,6 +3,7 @@
 #include "opdoek.h"
 #include "samen.h"
 #include "sluisgast.h"
+#include "uiterlijk.h"
 #include "vrij.h"
 
 namespace vletspel {
@@ -100,11 +101,18 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	zeil_af(uit.zeil[1], fok, t.vorm[0]);
 }
 
-/// Wie er aan het roer zit beweegt mee met zijn helmstok.
+/// Wie er in zit: de stuurman beweegt mee met zijn helmstok.
 void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
-	const Stuurman& mal = tuigen[uit.schouw ? 1 : 0].man;
-	if (!uit.man || uit.man->driehoeken().size() != mal.driehoeken().size()) uit.man = std::make_shared<Stuurman>(mal);      // een andere soort boot
-	uit.man_nieuw = uit.man->volg(dt, roer, uit.aan_stuurboord ? 1 : 0);
+	if (uit.kaal || (!uit.bemand && uit.scouts < 2)) {
+		uit.mensen.reset();
+		return;
+	}
+	if (!uit.mensen) uit.mensen = std::make_shared<Bemanning>();
+	Bemanning& m = *uit.mensen;
+	const Houding& h = uit.boot;
+	m.volg(dt, houdingen, lijf, uit.schouw, roer, uit.aan_stuurboord ? 1 : 0, uit.scouts, m.voel(dt, h.x.x, h.x.y, h.x.z, h.z.y), uit.vloot);
+	m.wie[0].zichtbaar = uit.bemand;
+	if (uit.uiterlijk) m.kleed(uit.uiterlijk->zeiler);
 }
 
 void VletSpel::Binnen::maak_anderen(double t, double dt) {

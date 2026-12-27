@@ -4,6 +4,7 @@ import os
 
 import unreal
 
+from .autos import autos
 from .basis import BRON, MAP, PROJECT, eal, probeer, zeg
 from .inlezen import importeer, mesh, nanite
 from .neerzetten import groep
@@ -44,6 +45,7 @@ def straat(gebied, assen):
     if not gebied:
         with open(os.path.join(BRON, "terras.json"), encoding="utf-8") as f:      # parasols (gereedschap/grond/terras.py)
             plekken.update(json.load(f))
+        probeer("auto's", autos, assen)
     for soort, rij in plekken.items():
         if not rij:
             continue

@@ -1,5 +1,6 @@
 // De twee sluiswachters: waar ze staan, wanneer ze naar de deuren lopen en wat ze zeggen.
 #include "sluiswacht.h"
+#include "../eigen/zeiler.h"
 
 #include <cmath>
 
@@ -31,6 +32,7 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		const double af_deur = bezig > 0.0 ? BIJ_DEUR : OPZIJ, doel = !werk ? POST[nr] : s.stand[nr].kant == 0 ? af_deur : sl.lang - af_deur;
 		if (w.langs < 0.0) w.langs = doel;
 		if (!w.lijf) w.lijf = std::make_unique<Lijf>(model);
+		w.lijf->word(400u + static_cast<uint32_t>(nr));
 		const double nog = doel - w.langs, hard = werk && absf(nog) > 20.0 ? DRAF : LOOP;
 		const double wil = absf(nog) < 0.05 ? 0.0 : clampf(nog * 1.5, -hard, hard);
 		w.vaart = move_toward(w.vaart, wil, dt * 3.0);

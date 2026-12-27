@@ -82,7 +82,6 @@ void AVletPawn::BewaarEigen(float DeltaSeconds, bool bNu)
 	{
 		Eigen.Versie = Nu;
 		if (Eigen.Wacht < 0.0) Eigen.Wacht = WACHT;
-		KleedZeiler(Stuurman, Spel->profiel().zeiler);
 		KleedZeiler(Schipper, Spel->profiel().zeiler);
 		KeuzeLijst[0].Standen = BootNamen();
 	}
@@ -131,7 +130,7 @@ bool AVletPawn::KijkEigen(float DeltaSeconds)
 	}
 	const int32 Wat = static_cast<int32>(Spel->eigen_beeld().kijk);
 	FBlik Blik = BLIKKEN[Wat];
-	const bool bBakboord = Wat == vletspel::EigenBeeld::ZEILER && !Spel->deel(vletspel::MENSEN_SB).zichtbaar;
+	const bool bBakboord = Wat == vletspel::EigenBeeld::ZEILER && !Spel->aan_stuurboord();
 	if (bBakboord != Eigen.bBakboord && Wat == Eigen.Kijk) Eigen.Hoek = -Eigen.Hoek;      // hij verzit: mee naar de andere kant, anders hangt het zeil voor zijn gezicht
 	Eigen.bBakboord = bBakboord;
 	if (bBakboord)

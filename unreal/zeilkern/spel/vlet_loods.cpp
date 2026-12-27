@@ -1,4 +1,5 @@
 // De oude schrammen op de reservevlet, en de klussende scouts neerzetten (scripts/gameplay/vloot_haven.gd en loods_klussers.gd).
+#include "../eigen/zeiler.h"
 #include "loods.h"
 
 #include <algorithm>
@@ -94,6 +95,7 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 	for (size_t i = 0; i < klussers.wie.size(); i++) {
 		const Klusser& w = klussers.wie[i];
 		if (!lijven[i]) lijven[i] = std::make_unique<Lijf>(b.lijf);
+		lijven[i]->word(300u + static_cast<uint32_t>(i));
 		const bool bank = w.werk.boot < 0;
 		const LijfStand::Soort werk = eigen::spul_soort(w.werk.spul) == eigen::SCHUURPAPIER ? LijfStand::SCHUUR : LijfStand::KWAST;
 		lijven[i]->volg(dt, {w.werkt ? werk : LijfStand::GANG, w.vaart, w.werkt && bank ? 1.0 : 0.0});
