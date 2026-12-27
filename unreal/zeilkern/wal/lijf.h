@@ -31,6 +31,8 @@ public:
 	const std::vector<float>& uv() const { return plaatje; }
 	/// Waar zijn rechterhand iets vasthoudt, in dezelfde assen.
 	std::array<double, 3> hand() const;
+	/// Hoe ver zijn benen in hun rondje zijn, 0..1.
+	double rondje() const { return fase; }
 	const std::vector<int32_t>& driehoeken() const { return hoeken; }      // per deel geteld vanaf 0, volgorde zoals Godot
 
 private:

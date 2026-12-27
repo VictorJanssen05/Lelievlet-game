@@ -7,7 +7,7 @@
 
 namespace vletspel {
 
-enum HudPlek { LINKSBOVEN, MIDDENBOVEN, LINKSONDER, RECHTSONDER };
+enum HudPlek { LINKSBOVEN, MIDDENBOVEN, RECHTSBOVEN, LINKSONDER, RECHTSONDER };
 constexpr double HUD_RAND = 28.0, HUD_BOVEN = 18.0, HUD_ONDER = 1052.0;      // hier beginnen en eindigen de blokken
 
 /// 1 tot 1,2; op een smal scherm minder, anders lopen de blokken over elkaar.

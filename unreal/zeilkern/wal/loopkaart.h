@@ -19,6 +19,8 @@ public:
 	/// false als de lengte niet klopt.
 	bool lees(const std::string& bin);
 	Grond op(double x, double z) const;
+	/// Een steiger, kade of ponton, dus geen kale grond.
+	bool vloer(double x, double z) const;
 	/// Staat hier een muur, hek of gebouw?
 	bool muur(double x, double z) const {
 		const int k = anders ? anders(x, z) : -1;
@@ -51,6 +53,7 @@ private:
 	std::vector<int16_t> grond;                                    // mm; het laagste bit: er is een strandje bij
 	std::unordered_map<int32_t, std::vector<int16_t>> tegels;      // mm; het laagste bit: een muur
 	int16_t vakje(double x, double z) const;
+	const Vlot* vlot(double x, double z) const;
 };
 
 }  // namespace vletspel

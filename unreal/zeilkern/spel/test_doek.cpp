@@ -78,6 +78,22 @@ int test_doek(const std::string& spel) {
 		kijk(s.schouw() == (boot == 6) && dichtst > 0.018 && verst < 0.022, "het voorlijk van de fok zit overal 2 cm achter de voorstag, verste punt in m", verst);
 		kijk(leuver < 0.001 && s.leuvers().size() == static_cast<size_t>(doekrand::STAG[boot == 6].leuvers), "elke leuver zit op de voorstag, in m", leuver);
 		kijk(gaffel < 0.002, "het grootzeil sluit over de hele lengte aan op de gaffel, in m", gaffel);
+		for (int i = 0; i < 600; i++) {
+			Invoer in;
+			in.automaat = true;
+			in.koers_doel = 80.0;
+			in.hijs_groot = in.hijs_fok = i == 0;
+			s.verder(1.0 / 60.0, in);
+		}
+		double opzij = 0.0, hoog = 0.0;
+		for (int z = 0; z < 2; z++) {
+			for (const Punt& p : s.zeil(z).punten) {
+				opzij = std::fmax(opzij, std::fabs(static_cast<double>(p.z)));
+				hoog = std::fmax(hoog, std::fabs(static_cast<double>(p.y - s.zeil(z).punten[0].y)));
+			}
+		}
+		kijk(opzij < 0.12, "gestreken zeilen liggen opgedoekt midden in de boot, verste punt opzij in m", opzij);
+		kijk(hoog < 0.30, "en er steekt niets meer omhoog, in m", hoog);
 	}
 	double hoek[2] = {};
 	for (int recht = 0; recht < 2; recht++) {

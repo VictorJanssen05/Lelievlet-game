@@ -25,6 +25,11 @@ inline void schrijf_svg(std::FILE* f, const std::vector<vletspel::MeterDing>& li
 			for (size_t i = 0; i + 1 < d.punten.size(); i += 4) std::fprintf(f, "%g,%g ", d.punten[i], d.punten[i + 1]);
 			for (size_t i = d.punten.size() / 4; i-- > 0;) std::fprintf(f, "%g,%g ", d.punten[i * 4 + 2], d.punten[i * 4 + 3]);
 			std::fprintf(f, "' fill='%s'/>\n", stijl.c_str());
+		} else if (d.soort == MeterDing::VAKKEN) {
+			for (size_t i = 0; i < d.kleuren.size(); i++) {
+				const float* p = &d.punten[i * 4];
+				std::fprintf(f, "<rect x='%g' y='%g' width='%g' height='%g' fill='#%08x' shape-rendering='crispEdges'/>\n", p[0], p[1], p[2] - p[0], p[3] - p[1], d.kleuren[i]);
+			}
 		} else if (d.soort == MeterDing::PLAATJE) {
 			std::fprintf(f, "<image x='%g' y='%g' width='%g' height='%g' data-naam='%s'/>\n", d.punten[0], d.punten[1], d.punten[2], d.punten[3], d.tekst.c_str());
 		} else {

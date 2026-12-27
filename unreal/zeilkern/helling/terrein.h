@@ -43,6 +43,8 @@ public:
 	double koers(double da, double dd) const;
 	/// Loopt hier een muur, hek of boot, met zoveel m ruimte eromheen?
 	bool geblokt(const Plek& p, double ruim) const;
+	/// De tegels van de kade en het terrein, geen steiger.
+	bool kade(const Plek& p) const;
 	/// Tegels of steiger onder je voeten.
 	bool vloer(const Plek& p) const;
 	/// Het water van de helling: hier houdt de grove oever van de kaart een boot niet tegen.

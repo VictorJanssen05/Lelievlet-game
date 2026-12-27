@@ -65,9 +65,15 @@ bool Loopkaart::houdt_tegen(double x, double z) const {
 	return false;
 }
 
+const Loopkaart::Vlot* Loopkaart::vlot(double x, double z) const {
+	for (const Vlot& v : vlotten) if (op_vlot(v, x, z)) return &v;
+	return plank_op(x, z);
+}
+
+bool Loopkaart::vloer(double x, double z) const { return vlot(x, z) || (vakje(x, z) & ~1) != NIETS; }
+
 Grond Loopkaart::op(double x, double z) const {
-	if (const Plank* p = plank_op(x, z)) return {p->hoogte, false};
-	for (const Vlot& v : vlotten) if (op_vlot(v, x, z)) return {v.hoogte, false};
+	if (const Vlot* v = vlot(x, z)) return {v->hoogte, false};
 	const int16_t v = vakje(x, z);
 	if ((v & ~1) != NIETS) {
 		const double h = (v & ~1) * 0.001;

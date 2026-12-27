@@ -12,8 +12,8 @@ constexpr double PAST = 1600.0;      // breedte waarbij gewone blokken precies r
 double hud_maat(double breed) { return std::max(1.0, std::min(1.0 + 0.1 * wil(TEKST_MAAT), breed / PAST)); }
 
 void hud_groot(std::vector<MeterDing>& uit, size_t van, HudPlek plek, double breed) {
-	const double ax = plek == MIDDENBOVEN ? breed * 0.5 : plek == RECHTSONDER ? breed - HUD_RAND : HUD_RAND;
-	const double ay = plek == LINKSBOVEN ? HUD_RAND : plek == MIDDENBOVEN ? HUD_BOVEN : HUD_ONDER;
+	const double ax = plek == MIDDENBOVEN ? breed * 0.5 : plek == RECHTSONDER || plek == RECHTSBOVEN ? breed - HUD_RAND : HUD_RAND;
+	const double ay = plek == LINKSBOVEN || plek == RECHTSBOVEN ? HUD_RAND : plek == MIDDENBOVEN ? HUD_BOVEN : HUD_ONDER;
 	schaal_dingen(uit, van, ax, ay, hud_maat(breed));
 }
 
