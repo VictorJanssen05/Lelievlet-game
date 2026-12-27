@@ -42,7 +42,7 @@ def main():
         px, pz = strooi(r, per_m2 > 0, per_m2, g)
         goed = (px < -1200) & ~nabij(vast, px, pz, STEIGER) & ~bij_sluis(np.column_stack([px, pz])) & (g.op(g.fijn, px, pz, 2) > 0.1)
         px, pz = px[goed], pz[goed]
-        steen = oeverlijn.onder_bestrating(*g.muren, px, pz) - 0.25      # bovenkant van de kade
+        steen = oeverlijn.onder_bestrating(*g.muren, px, pz) - 0.31      # net onder de bovenkant van de kade
         y = np.where(np.isfinite(steen), steen, g.land(px, pz))
         nieuw = rijen(r, naam, px, pz, y - 0.02)
         uit.setdefault(naam, []).extend(nieuw)
