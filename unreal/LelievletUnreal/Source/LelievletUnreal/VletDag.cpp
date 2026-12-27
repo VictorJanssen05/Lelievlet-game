@@ -31,12 +31,12 @@ namespace
 	};
 	constexpr double ZonRichting = 218.0;      // graden op het kompas, zuidwest
 	constexpr float ZonBreed = 1.3f;           // graden: hoe groter, hoe zachter de rand van een schaduw (de echte zon is 0,5)
-	constexpr float Weerkaatst = 1.5f;         // licht dat via water, gras en blad in de schaduw komt
+	constexpr float Weerkaatst = 2.2f;         // licht dat via water, gras en blad in de schaduw komt
 	constexpr float LichtContrast = 0.65f;     // lager dan 1 tempert felle plekken: de lucht bij de horizon, witte zeilen, de zon op het water
 	constexpr float Gloed = 0.18f;             // waas om felle plekken
 	constexpr float HemelDoor = 0.06f;         // deel van het hemellicht dat ook onder dicht blad komt, anders is de schaduw onder bomen bijna zwart
 	constexpr float KleurDoor = 1.8f;          // hoeveel licht donker blad en gras doorgeven aan wat ernaast staat (1 is gewoon, 4 het meest)
-	constexpr float SchaduwContrast = 0.60f;   // lager dan 1 haalt donkere plekken op, zoals je oog dat ook doet
+	constexpr float SchaduwContrast = 0.45f;   // lager dan 1 haalt donkere plekken op, zoals je oog dat ook doet
 }
 
 void AVletPawn::BeginDag()
@@ -51,6 +51,10 @@ void AVletPawn::BeginDag()
 	FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
 	FParse::Value(FCommandLine::Get(), TEXT("-hemeldoor="), Camera->PostProcessSettings.LumenSkylightLeaking);
 	FParse::Value(FCommandLine::Get(), TEXT("-kleurdoor="), Camera->PostProcessSettings.LumenDiffuseColorBoost);
+	FParse::Value(FCommandLine::Get(), TEXT("-schaduwcontrast="), Camera->PostProcessSettings.LocalExposureShadowContrastScale);
+	float Proef = 0.0f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("-weerkaatst="), Proef))
+		for (TActorIterator<ADirectionalLight> Zon(GetWorld()); Zon; ++Zon) Zon->GetLightComponent()->SetIndirectLightingIntensity(Proef);
 }
 
 void AVletPawn::ZetDag(int32 Nr)

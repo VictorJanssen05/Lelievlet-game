@@ -14,6 +14,7 @@ import soortkaart as K
 from gras import BOOM, BOS, GEMAAID, KANT, STRUIK, pak
 from soortkaart import BRON, NR
 from struiken import SOORTEN, kronen
+from waterkant import bij_sluis
 
 VER, VER_BOS, DUN = 45.0, 16.0, 20.0      # m van het water: gras, hoog gras onder struiken, en vanaf waar het dunner staat
 STRUIK_VER = 22.0                         # m van het water
@@ -63,6 +64,9 @@ def gras(g, bomen, vast):
     h[(s > DUN) & (np.random.default_rng(5).random(s.shape) < 0.5)] = 0
     h[bos & (s > 0.05) & (s < VER_BOS)] = BOS
     h[~los] = 0
+    kade = np.nonzero((h > 0) & (s < 2.6))      # bij de Bergsluis ligt daar de kade: het gras hing er als een gordijn onderuit
+    weg = bij_sluis(np.column_stack([x[kade], z[kade]]))
+    h[kade[0][weg], kade[1][weg]] = 0
     return h
 
 
