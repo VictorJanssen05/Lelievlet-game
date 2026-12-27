@@ -186,7 +186,7 @@ def stap(n, s, assen):
     elif n == "eigen":
         eigen()
     elif n == "zwanen":
-        zwanen()
+        probeer("zwanen", zwanen)
     elif n == "bootjes":      # witte zeilen, het grootzeil met het nummer van elk Bootje
         for bestand in os.listdir(os.path.join(BRON, "harderhaven")):
             if bestand.startswith("bootje_zeil_"):
