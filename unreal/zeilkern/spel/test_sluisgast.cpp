@@ -29,7 +29,7 @@ int test_sluisgast(const std::string& spel) {
 	route::Sluizen kaart;
 	kaart.lees(zeil::Variant::lees_json(lees_los(spel, "route.json"))["sluizen"]);
 	// jij ligt achter hem te wachten: de sluis, de kant, en je plek langs en dwars (m)
-	struct { int nr, kant; double l, d; } proef[] = {{0, 0, -26.0, -12.0}, {0, 1, 78.0, 9.0}, {1, 0, -26.0, 9.0}, {1, 1, 113.0, 9.0}};
+	struct { int nr, kant; double l, d; } proef[] = {{0, 0, -26.0, -12.0}, {0, 1, 78.0, 9.0}, {1, 0, -26.0, 9.0}, {1, 1, 113.0, -5.0}};
 	for (const auto& w : proef) {
 		VletSpel s;      // telkens een nieuwe middag: de sluizen staan weer zoals ze begonnen
 		s.laad([&](const char* n) { return lees_los(spel, n); });
@@ -121,7 +121,7 @@ int test_sluisgast(const std::string& spel) {
 		const zeil::Vector2 p = sl.a + sl.r * l + sl.q * d;
 		s.zet_start(p.x, p.y, std::atan2(sl.r.x, -zeil::getal(sl.r.y)) * 180.0 / 3.14159265);
 	};
-	leg(-9.0, -1.2);
+	leg(-14.0, -1.2);
 	s.laat_rondvaren(true);
 	double dichtst = 1e9;
 	Invoer in;
@@ -135,7 +135,7 @@ int test_sluisgast(const std::string& spel) {
 	}
 	const double achter = in_sluis(sl, s.anderen().back().boot.plek).x;
 	meld(dichtst > 1.9 && dichtst < 12.0 && achter < -9.0, "hij vaart niet tegen je aan (m tussen de kielen, m langs)", dichtst, achter);
-	leg(16.0, 1.9);
+	leg(12.0, 1.9);
 	bool geweigerd = false;
 	for (int i = 0; i < 60 * 60 && !geweigerd; i++) {
 		in = Invoer();

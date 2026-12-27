@@ -270,9 +270,10 @@ Alles van de twee sluizen, naar foto's van Victor. Draai `maak_sluis.py` en daar
 
 - `maat.py`: plek, maten en waterstanden; `bouw.py`: balken, buizen en platen, en de effen kleuren (`STOF`)
 - `deuren.py`: `Bron/sluis_deur_<nr>.glb` en `Bron/sluis_schuif_<nr>.glb`; `kolk.py`: `Bron/sluis_kolk_<nr>.glb`; deze zet de C++-code neer
-- `kade.py`, `huis.py`, `huisjes.py`: `Bron/route_kade_<nr>.glb`; `brug.py`: `Bron/route_sluis.glb`, de Langepadbrug en de beschoeiing langs de vaargeul
+- `kade.py`, `bergkade.py` (alleen de Bergsluis, naar de luchtfoto), `huis.py`, `huisjes.py`: `Bron/route_kade_<nr>.glb`; `brug.py`: `Bron/route_sluis.glb`, de Langepadbrug en de beschoeiing langs de vaargeul
+- `heesters.py`: struiken naast de sluizen, in `Bron/struiken_route.json`; draaien na `groen_buiten.py` en `groen_gemeten.py`
 - `maat.py`: alle maten van de sluizen; `opmaat.py`: zet de sluizen in `route.json` en `scene.json` op hun echte maat, met de wachtsteiger tegen de oever; `vaargeul.py`: maakt de vaarlijn door het Kralingseverlaat diep genoeg. Alle drie draaien mee in `maak_sluis.py`
-- `voorhaven.py`: het water voor en achter de Bergsluis, in `Bron/route_kade_1.glb`; zet ook de steigers en de geleiding in `obstakels` van `Bron/scene.json`, dus na een nieuwe export van de haven `maak_sluis.py` draaien
+- `voorhaven.py`: het water voor en achter de Bergsluis, in `Bron/route_kade_1.glb`; zet ook de wachtplaatsen en de geleiding in `obstakels` van `Bron/scene.json`, dus na een nieuwe export van de haven `maak_sluis.py` draaien
 - `lopen.py`: lopen bij de sluizen in `Bron/loopkaart.bin`: huisjes, hekken en palen als muur, en vakjes voor heel de omgeving van de Bergsluis, die buiten het raster ligt; draaien na `maak_sluis.py`, na nieuwe grond en na een nieuwe loopkaart (`delen=lopen`, `steigers/`); `sluisraster.py`: hoe hoog modellen liggen, van bovenaf
 - `Python/plas/sluis.py`: steen, hout en dakpannen in Unreal
 

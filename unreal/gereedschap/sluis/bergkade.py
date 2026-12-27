@@ -1,0 +1,113 @@
+"""Wat er op de kades van de Bergsluis staat, op de plekken van de luchtfoto (PDOK, 8 cm per pixel). Hoort bij kade.py, Bron/route_kade_1.glb.
+
+De bredere koppen bij de deuren, de witte kasten van het draaiwerk, de leuningen, de lichtmasten en het bedieningshuisje met zijn afdak.
+Op de luchtfoto zie je de omtrek en het dak van het huisje. Hoe hoog het is komt uit de 3D BAG; de ramen en de deur zijn een aanname.
+"""
+import numpy as np
+
+from kolk import DEK, MUUR
+from huis import raam
+
+TEGEL, STEEN, PAN = "sluis_tegel", "sluis_baksteen", "sluis_dakpannen"
+KOP = 7.6                     # m van het midden van de kolk tot de rand van de brede stukken bij de deuren
+# langs en dwars (m); sluismasten() in zeilkern/spel/vlet_sluis.cpp heeft dezelfde plekken
+MASTEN = ((4.5, -4.6), (84.0, -4.6), (15.5, 5.55), (78.5, 5.55))
+KAST = ((1.05, 3.75), (2.45, 5.5))      # vanaf het hart van de deur: van de rand van de kolk schuin de kade op
+H0, H1, HD0, HD1 = 43.9, 47.3, 5.95, 9.7      # het huisje: langs en dwars; het dak steekt aan alle kanten over
+GOOT, NOK = 2.35, 3.05        # m boven de kade
+
+
+def koppen(k):
+    s = k.s
+    a, b = -s.voor, s.lang + s.voorbij
+    for kant, stukken in ((-1, ((a, 3.0), (s.lang - 1.0, b))), (1, ((a, 5.5), (s.lang - 3.0, b)))):
+        van = s.half + s.breed[int(kant > 0)]
+        for l0, l1 in stukken:
+            k.blok(TEGEL, (l0 + 0.1, l1 - 0.1), (kant * van, kant * (KOP - 0.1)), (s.kade - 0.14, s.kade + 0.011), tint=0.5)
+            for l, d in (((l0, l1), (KOP - 0.1, KOP)), ((l0, l0 + 0.1), (van, KOP - 0.1)), ((l1 - 0.1, l1), (van, KOP - 0.1))):
+                k.blok(DEK, l, sorted((kant * d[0], kant * d[1])), (s.kade - 0.2, s.kade + 0.02), af=0.01)
+            for l, d in (((l0, l1), (KOP - 0.24, KOP - 0.02)), ((l0 + 0.02, l0 + 0.24), (van, KOP - 0.1)), ((l1 - 0.24, l1 - 0.02), (van, KOP - 0.1))):
+                k.blok(MUUR, l, sorted((kant * d[0], kant * d[1])), (-1.6, s.kade - 0.1), water=1 if l0 < 0 else 2, tint=0.5)
+            leuning(k, l0 + 0.4, l1 - 0.4, kant * (KOP - 0.18))
+
+
+def leuning(k, van, tot, d, hoog=1.05):
+    y = k.s.kade
+    n = max(2, round((tot - van) / 1.6))
+    for l in np.linspace(van, tot, n + 1):
+        k.pijp("zink", [(l, d, y - 0.05), (l, d, y + hoog)], 0.022, 9)
+    for h in (0.52, hoog):
+        k.pijp("zink", [(van, d, y + h), (tot, d, y + h)], 0.022, 9)
+
+
+def draaiwerk(k):
+    """Bij elke deur een lange witte kast, schuin op de kolk. Daarin schuift de stang die de deur open en dicht duwt."""
+    s = k.s
+    for l0 in (0.0, s.lang):
+        for kant in (-1, 1):
+            a, b = (np.array((l0 + l, kant * d)) for l, d in KAST)
+            r = (b - a) / np.linalg.norm(b - a)
+            lang = np.linalg.norm(b - a) / 2
+            R, Q = (k.e[0] * u[0] + k.e[2] * u[1] for u in (r, (-r[1], r[0])))
+            m = lambda y: s.plek(*(a + b) / 2, s.kade + y)
+            for stof, h0, h1, rand in ((DEK, -0.02, 0.07, 0.10), ("wit", 0.07, 0.66, 0.0), ("zink", 0.66, 0.70, 0.03)):
+                k.balk(stof, m((h0 + h1) / 2), [R * (lang + rand), k.e[1] * (h1 - h0) / 2, Q * (0.30 + rand)], af=0.012)
+
+
+def huisje(k):
+    s, y = k.s, k.s.kade - 0.1
+    l0, l1, d0, d1, midden = H0 + 0.2, H1 - 0.2, HD0, HD1 - 0.2, (H0 + H1) / 2
+    top = lambda l: s.kade + GOOT + (NOK - GOOT) * (1 - abs(l - midden) / (midden - l0))
+
+    def muur(punten, n):
+        p = [s.plek(*q) for q in punten]
+        n = k.e[0] * n[0] + k.e[2] * n[1]
+        langs = np.cross(n, [0, 1, 0])
+        k.vlak(STEEN, p, n, [(q @ langs, -q[1]) for q in p], tint=0.5)
+    for l, op in ((l0, -1), (l1, 1)):
+        muur([(l, d0, y), (l, d1, y), (l, d1, top(l)), (l, d0, top(l))], (op, 0))
+    for d, op in ((d0, -1), (d1, 1)):
+        muur([(l0, d, y), (l1, d, y), (l1, d, top(l1)), (midden, d, top(midden)), (l0, d, top(l0))], (0, op))
+    for op in (-1, 1):      # het dak: de nok staat dwars op de kolk
+        a = np.array(((midden, s.kade + NOK + 0.05), (midden + op * (midden - H0), s.kade + GOOT - 0.03)))
+        lang = np.linalg.norm(a[1] - a[0])
+        r = k.e[0] * (a[1] - a[0])[0] / lang + k.e[1] * (a[1] - a[0])[1] / lang
+        n = np.cross(k.e[2], r)
+        n = n if n[1] > 0 else -n
+        dl, dh = d0 - 0.35, HD1
+        m = s.plek(a[:, 0].mean(), (dl + dh) / 2, a[:, 1].mean())
+        k.balk("wit", m - n * 0.02, [r * lang / 2, n * 0.05, k.e[2] * (dh - dl) / 2])
+        h = [s.plek(l, d, hoog) + n * 0.055 for (l, hoog), d in ((a[0], dl), (a[1], dl), (a[1], dh), (a[0], dh))]
+        k.vlak(PAN, h, n, [(dl, -lang), (dl, 0), (dh, 0), (dh, -lang)])
+    for i in range(round((HD1 - d0 + 0.35) / 0.4)):
+        d = d0 - 0.35 + i * 0.4
+        k.pijp("terracotta", [(midden, d, s.kade + NOK + 0.09), (midden, d + 0.41, s.kade + NOK + 0.09)], (0.10, 0.09), 10)
+    raam(k, 0, d0, -1, l0 + 0.5, l1 - 0.5, s.kade + 0.95, s.kade + 2.0, 3)      # uitzicht op de kolk, en naar allebei de deuren
+    for l, op in ((l0, -1), (l1, 1)):
+        raam(k, 1, l, op, d0 + 0.3, d0 + 1.5, s.kade + 0.95, s.kade + 2.0, 2)
+    m = sorted((d1 - 0.02, d1 + 0.05))
+    k.blok("groen", (midden - 0.48, midden + 0.48), m, (s.kade + 0.02, s.kade + 2.08), af=0.01)
+    k.blok("wit", (midden - 0.55, midden + 0.55), (d1 - 0.02, d1 + 0.035), (s.kade, s.kade + 2.15), af=0.01)
+    k.pijp("zink", [(midden + 0.38, d1 + 0.05, s.kade + 1.05), (midden + 0.38, d1 + 0.11, s.kade + 1.05), (midden + 0.26, d1 + 0.11, s.kade + 1.05)], 0.011, 8, strak=True)
+
+
+def afdak(k, l0=47.45, l1=49.2, d0=5.7, d1=10.1):
+    """Het blauwe afdak naast het huisje: golfplaat op een licht frame, aflopend van het huisje af."""
+    s = k.s
+    y0, y1 = s.kade + 2.25, s.kade + 2.05
+    for l, y in ((l0 + 0.05, y0), (l1 - 0.05, y1)):
+        for d in (d0 + 0.1, (d0 + d1) / 2, d1 - 0.1):
+            k.pijp("zink", [(l, d, s.kade - 0.45), (l, d, y)], 0.03, 9)
+        k.pijp("zink", [(l, d0, y), (l, d1, y)], 0.025, 9)
+    n = 24
+    for i in range(n):
+        d = d0 + (d1 - d0) * (i + 0.5) / n
+        k.balk("blauw", s.plek((l0 + l1) / 2, d, (y0 + y1) / 2 + 0.045 + 0.012 * (i % 2)),
+               [k.e[0] * (l1 - l0) / 2 + k.e[1] * (y1 - y0) / 2, k.e[1] * 0.006, k.e[2] * (d1 - d0) / n / 2])
+
+
+def alles(k):
+    koppen(k)
+    draaiwerk(k)
+    huisje(k)
+    afdak(k)

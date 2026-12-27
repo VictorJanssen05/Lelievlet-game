@@ -3,6 +3,8 @@ import numpy as np
 
 from voorhaven import letter_p
 
+PLANTVAK = (7.4, 26.6)      # m langs de smalle kade: een strook aarde tegen het hek, met struiken (heesters.py)
+
 
 def bedieningshuisje(k, l0=1.9, l1=5.9, hoog=2.45):
     """Groene planken, ramen naar het water, een plat dak met overstek en daarnaast een open afdak (foto's van Victor)."""
@@ -80,6 +82,13 @@ def kas(k, l0=1.6, l1=6.4):
         k.vlak("kunststof", [s.plek(*v) for v in boog(l)], k.e[0] * op)
 
 
+def plantvak(k):
+    s = k.s
+    rand = s.half + s.breed[0]
+    k.blok("grond", PLANTVAK, (-(rand - 0.12), -(rand - 1.75)), (s.kade - 0.02, s.kade + 0.035))
+    k.blok("sluis_deksteen", PLANTVAK, (-(rand - 1.75), -(rand - 1.85)), (s.kade - 0.05, s.kade + 0.06), af=0.008)
+
+
 def bloembakken(k):
     """Terracotta potten langs het huis, met wat groen en bloemen."""
     s = k.s
@@ -130,5 +139,6 @@ def borden(k):
 def alles(k):
     bedieningshuisje(k)
     kas(k)
+    plantvak(k)
     bloembakken(k)
     borden(k)

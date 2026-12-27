@@ -10,13 +10,15 @@ import sys
 
 import numpy as np
 
+from bergkade import KOP
 from maat import BOEZEM, BRON, SCHIE, STEIGER, STEIGER_BREED, TOT, sluizen
 from sluisraster import GROND, NIKS, driehoeken, hoogte
-from voorhaven import BIJ as LANGS, BREED, HEK as DWARS, STEIGERS
+from voorhaven import BIJ as LANGS, HEK as DWARS
 
 N, TEGEL, VAK, NIETS = 1201, 64, 0.25, -32768      # zoals zeilkern/wal/loopkaart.h
 ONDER, BOVEN = 0.35, 1.7                           # m boven de kade: wat daartussen zit houdt je tegen
 VLOER = GROND + ("sluis_tegel", "sluis_deksteen")
+OPLOOP = 1.2                                       # m
 HOOGST = 3.3                                       # m boven de plas: wat hoger ligt is geen grond
 
 
@@ -37,7 +39,7 @@ def vakjes(naam, kade, neem=None):
 
 
 def berg(s):
-    """Hoogte (mm) van elk vakje rond de Bergsluis als {(x, z): waarde}: grond, kades en steigers, water waar niets ligt, en een muur erbuiten."""
+    """Hoogte (mm) van elk vakje rond de Bergsluis als {(x, z): waarde}: grond en kades, water waar niets ligt, en een muur erbuiten."""
     hoek = np.array([s.plek(l, d, 0)[[0, 2]] for l in (-LANGS, s.lang + LANGS) for d in (-DWARS, DWARS)]) / VAK
     x0, z0 = (np.floor(hoek.min(0)).astype(int) >> 6 << 6)
     x1, z1 = ((np.ceil(hoek.max(0)).astype(int) >> 6) + 1 << 6)
@@ -45,15 +47,14 @@ def berg(s):
     w = np.stack([X, Z], 2) * VAK - s.a
     langs, dwars = w @ s.r, w @ s.q
     top = hoogte(("route_8.glb", "route_rand.glb", "route_kade_1.glb", "sluis_kolk_1.glb"), VLOER, x0, z0, x1 - x0, z1 - z0, VAK, HOOGST)
+    # het gras loopt op naar de kade: anders is die op de laagste plekken te hoog om op te stappen
+    kop = (langs < np.where(dwars < 0, 3.0, 5.5)) | (langs > s.lang - np.where(dwars < 0, 1.0, 3.0))
+    naast = np.abs(dwars) - np.where(kop, KOP, s.half + np.where(dwars < 0, *s.breed))
+    berm = (naast > 0) & (naast < OPLOOP) & (langs > -s.voor) & (langs < s.lang + s.voorbij) & (top > -5)
+    top[berm] = np.maximum(top[berm], s.kade - 0.2 - 0.5 * naast[berm])
     peil = np.where(langs < s.lang / 2, BOEZEM, SCHIE)
     top[top < peil - 0.05] = NIKS
     top[(np.abs(dwars) < s.half) & (langs > -s.voor - 1) & (langs < s.lang + s.voorbij + 1)] = NIKS      # de kolk
-    for a, b, h, _ in STEIGERS:
-        a, b = np.array(a), np.array(b)
-        r = (b - a) / np.linalg.norm(b - a)
-        v = np.stack([langs, dwars], 2) - a
-        op = (v @ r > 0) & (v @ r < np.linalg.norm(b - a)) & (np.abs(v @ np.array([r[1], -r[0]])) < BREED / 2)
-        top[op] = h + 0.45
     waarde = np.where(top > -5, np.round(top * 1000).astype(int) & ~1, NIETS)
     buiten = (langs < -LANGS) | (langs > s.lang + LANGS) | (np.abs(dwars) > DWARS)
     waarde[buiten] |= 1
@@ -136,7 +137,7 @@ def main():
 
     def op_kade(p):
         w = p - bergsluis.a
-        return (np.abs(w @ bergsluis.q) < bergsluis.half + bergsluis.breed[0] + 0.1) & (w @ bergsluis.r > -4.2) & (w @ bergsluis.r < bergsluis.lang + bergsluis.voorbij + 0.1)
+        return (np.abs(w @ bergsluis.q) < KOP + 2.6) & (w @ bergsluis.r > -4.2) & (w @ bergsluis.r < bergsluis.lang + bergsluis.voorbij + 0.1)
     zet_muur(tegels, vakjes("route_kade_0.glb", kralingen.kade), kralingen.kade)
     zet_muur(tegels, vakjes("route_kade_1.glb", bergsluis.kade, op_kade), bergsluis.kade)
     schrijf(land, tegels, sys.argv[1] if len(sys.argv) > 1 else None)

@@ -82,7 +82,9 @@ int main(int argc, char** argv) {
 		const double mijn[] = {plas.land_sdf(x, z), static_cast<double>(plas.route->sluizen.gebied(x, z)), plas.route->sluizen.peil_vast(x, z), golf.x, golf.y, plas.amp_at(x, z, 0), plas.amp_at(x, z, 1),
 				plas.route->bruggen.boven(Vector2(x, z)) ? 1.0 : 0.0, mast.x, mast.y, static_cast<double>(plas.route->sluizen.knop_bij(Vector2(x, z)))};
 		if (mast.length() > 0.0) bij_brug++;
-		for (int i = 0; i < 11; i++) {
+		// de knop van de Bergsluis doet het hier al vanaf de wachtplaats, tot 75 m; in Godot tot 30 m
+		const bool wachtplaats = mijn[10] == 1.0 && getal(p[12]) < 0.0 && plas.route->sluizen.ver(Vector2(x, z)) >= 30.0;
+		for (int i = 0; i < (wachtplaats ? 10 : 11); i++) {
 			double& e = erg[i < 9 ? i : i - 1];
 			e = maxf(e, absf(mijn[i] - getal(p[i + 2])));
 		}

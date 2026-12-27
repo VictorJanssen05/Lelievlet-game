@@ -5,6 +5,7 @@ De plekken van de steigers zijn die uit scripts/world/route/sluis_bouw.gd, want 
 """
 import numpy as np
 
+import bergkade
 import huisjes
 from huis import huis
 from kolk import DEK, DIK, MUUR, Kolk
@@ -148,8 +149,8 @@ def kade(s):
     k = Kade(s)
     kades(k)
     lampen(k)
-    deurkasten(k)
     if s.nr == 0:
+        deurkasten(k)
         huisjes.alles(k)
         k.s = s.godot()      # het huis blijft op zijn plek
         huis(k)
@@ -166,10 +167,10 @@ def kade(s):
         for a, b in zip(p, p[1:]):
             steiger(k, a, b, STEIGER_BREED, BOEZEM, 1)
     else:
-        n = 6
-        masten(k, [(s.lang * (i + 0.5) / n, (1 if i % 2 else -1) * (s.half + 2.0)) for i in range(n)], 6.0)
+        bergkade.alles(k)
+        masten(k, bergkade.MASTEN, 6.0)
         for i in (0.2, 0.7):
-            boei(k, s.lang * i, s.half + 1.9)
+            boei(k, s.lang * i, s.half + 2.3)
         for l, op in ((-2.4, -1), (s.lang + 2.4, -1)):
             bedieningskast(k, l, s.half + 1.5, op)
         voorhaven(k)
