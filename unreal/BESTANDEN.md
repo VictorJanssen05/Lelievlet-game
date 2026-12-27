@@ -16,7 +16,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern
 - `VletScherm.h`, `VletScherm.cpp`: de spelstand en foutmeldingen
 - `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in de zeilkern? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
-- `LelievletUnreal.cpp`, `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
+- `LelievletUnreal.cpp` (kiest ook op welke kaart je begint), `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
 
 ## Laadscherm: `LelievletUnreal/Source/LelievletLaadscherm/`
 
@@ -30,7 +30,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `init_unreal.py`: draait als het project opent
 - `plas_bouw.py`: volgorde en `VERSIE`
-- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
+- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/kaartgrond.py`, `plas/gevel.py`, `plas/sier.py`, `plas/neerzetten.py`
 - `plas/eigen.py`: verf voor de naam op de boeg en voor je zeiler, onderdeel `eigen`
 - `plas/schade.py`: verf voor krassen, vuil en de gasbrander, ook onderdeel `eigen`
 - `plas/keur.py`: noemt na het bouwen de modellen met schaduw zonder Nanite
@@ -190,7 +190,11 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet
+- `soortkaart.py`: wat er op de grond ligt langs de vaarroute en in Harderhaven (`Gebied`), voor de drie hieronder; na `export.gd` opnieuw draaien
+- `kaartgrond.py`: `Bron/kaartgrond/`, de kaarten voor het materiaal; `groen_buiten.py`: gras en struiken daar; `route_rand.py`: `Bron/route_rand.glb`, het land tot aan de beschoeiing
 - `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb`, het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
+- `achterland_ophalen.py`: haalt hoogtes (AHN) en huizen (BGT) tot 1 km van de vaarroute op; `achterland.py`: `Bron/bos_route.json` en `route_ver.glb` (na `export.gd` opnieuw draaien), met `achterhuizen.py` ook `Bron/route_huizen_*.glb`; na `gevels.py` draaien
+- `gevels.py`: voegt de gevels in `Bron/stad_*.glb`, `route_*.glb` en `harderhaven/stad_*.glb` samen tot één materiaal, met in de uv's welk raam waar zit; na `export.gd`, `stad_dubbel.py` en `maak_steigers.py` draaien, nog een keer draaien kan geen kwaad
 - `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien
 - `buiten.py`: `Bron/grond_ver.glb`, het deel van `grond.glb` buiten de kaart; na `export.gd` draaien
 

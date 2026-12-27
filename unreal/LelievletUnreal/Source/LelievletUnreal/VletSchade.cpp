@@ -268,7 +268,7 @@ void AVletPawn::VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp)
 	for (size_t I = 0; I < Stukken.size(); I++)
 	{
 		const int32 Vak = Romp->GetMaterialIndex(FName(UTF8_TO_TCHAR(Stukken[I].stof.c_str())));
-		if (Vak == INDEX_NONE) UE_LOG(LogVlet, Warning, TEXT("De romp heeft geen vak %s"), UTF8_TO_TCHAR(Stukken[I].stof.c_str()));
+		if (Vak == INDEX_NONE) { UE_LOG(LogVlet, Warning, TEXT("De romp heeft geen vak %s"), UTF8_TO_TCHAR(Stukken[I].stof.c_str())); }
 		else S.Romp->SetMaterial(static_cast<int32>(I), Romp->GetMaterial(Vak));
 	}
 }

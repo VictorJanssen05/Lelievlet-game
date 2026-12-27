@@ -4,8 +4,10 @@
 #include "Async/Async.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "VletHulp.h"
+#include "../../../zeilkern/spel/gebied.h"
 
 using namespace vletspel;
 
@@ -34,9 +36,11 @@ AVletGroei::AVletGroei()
 	RootComponent->SetMobility(EComponentMobility::Movable);
 }
 
-void AVletGroei::Begin(const Groei& InKern)
+void AVletGroei::Begin(const Groei& InKern, int32 Gebied)
 {
 	Kern = &InKern;
+	const FString Map = UTF8_TO_TCHAR(GEBIEDEN[Gebied].map);      // leeg op de plas: die kaart zit al in het materiaal
+	UTexture2D* Tint = Map.IsEmpty() ? nullptr : LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Plas/plaatjes/%s_tint.%s_tint"), *Map, *Map));
 	Soorten.SetNum(GROEI_SOORTEN);
 	for (int32 I = 0; I < GROEI_SOORTEN; I++)
 	{
@@ -51,7 +55,8 @@ void AVletGroei::Begin(const Groei& InKern)
 		for (int32 K = 0; K < S.Model->GetStaticMaterials().Num(); K++)
 		{
 			UMaterialInstanceDynamic* V = UMaterialInstanceDynamic::Create(S.Model->GetMaterial(K), this);
-			V->SetScalarParameterValue(TEXT("Kaart"), InKern.heeft_gras() ? 1.0f : 0.0f);      // de kleur van de grond is er alleen op de plas
+			V->SetScalarParameterValue(TEXT("Kaart"), !InKern.heeft_gras() ? 0.0f : Tint ? 2.0f : 1.0f);      // het gras krijgt de kleur van de grond
+			if (Tint) V->SetTextureParameterValue(TEXT("Tint"), Tint);
 			S.Verf.Add(V);
 		}
 	}

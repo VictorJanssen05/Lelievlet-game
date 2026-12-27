@@ -61,6 +61,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Riet, gras, bloemen en varens: wat waar groeit | `wal/groei.cpp`, `wal/groei.h` | `vak`, `volgende` |
 | Planten in beeld zetten rond de camera, hoe ver je ze ziet | `Source/VletGroei.cpp` | `Volg`, `Hang`, `VER` |
 | Hoe hoog het gras waar is, en hoe een pol eruitziet | `gereedschap/grond/gras.py` (`Bron/graskaart.bin`) | `kaart`, `pol` |
+| Grond langs het Schiekanaal en in Harderhaven: welk stuk gras, klinkers, tegels of asfalt is | `gereedschap/grond/kaartgrond.py` (`Bron/kaartgrond/`), materiaal in `Python/plas/kaartgrond.py` | `lagen`, `tint`; `kaartgrond`, `verf_grond` |
+| Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
+| Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
+| Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
+| Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |
 | Kleur van gras, gelijk aan de grond eronder | `Python/plas/groei.py` | `GRAS_CODE`, `gras_kleur` |
 | Bos verder dan 90 m van het water (tegen een lege horizon) | `gereedschap/grond/bos.py` (`Bron/bos.json`) | `te_zien`, `onderhout`, `SOORTEN` |
 | Hoe planten eruitzien en buigen in de wind | `Python/plas/groei.py`, modellen uit `gereedschap/export/groei.gd` | `buig_code`, `KLEUR_CODE`, `_planten` |

@@ -153,9 +153,8 @@ private:
 	void BootFotos(float DeltaSeconds);
 	bool VlagCamera();
 	void RouteFotos(float DeltaSeconds);
-	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater();
-	void MaakEffecten(); void TekenEffecten();
-	void TekenSchroef(double X, double Z);
+	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);
+	void MaakEffecten(); void TekenEffecten(); void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
 	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel();

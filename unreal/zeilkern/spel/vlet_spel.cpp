@@ -131,7 +131,8 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
 	if (!b->groei.lees(lees("groeikaart.bin"), b->kaart)) return "groeikaart.bin";
-	if (!b->groei.lees_gras(lees("graskaart.bin"))) return "graskaart.bin";      // Harderhaven heeft er nog geen
+	if (!b->groei.lees_gras(lees("graskaart.bin"))) return "graskaart.bin";
+	if (gebied == 0 && !b->groei.lees_strook(lees("grasstrook.bin"))) return "grasstrook.bin";
 	if (hier.pontons && !b->laad_pontons(lees("ponton.json"))) return "ponton.json";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;

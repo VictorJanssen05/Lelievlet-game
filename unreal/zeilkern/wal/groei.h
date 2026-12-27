@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "loopkaart.h"
@@ -36,6 +37,8 @@ public:
 	bool lees(const std::string& bin, const Loopkaart& kaart);
 	/// Leest Bron/graskaart.bin (gereedschap/grond/gras.py), na lees. Leeg mag: dan is er geen laag WEI.
 	bool lees_gras(const std::string& bin);
+	/// Leest Bron/grasstrook.bin (gereedschap/grond/groen_buiten.py): de laag WEI langs de vaarroute, voorbij de kaart. Leeg mag.
+	bool lees_strook(const std::string& bin);
 	bool heeft_gras() const { return !gras.empty(); }
 	/// Alles in vak i, j van een laag; een vak begint op i * maat(laag) meter. Steeds hetzelfde voor hetzelfde vak.
 	void vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const;
@@ -51,6 +54,15 @@ private:
 	const Loopkaart* land = nullptr;
 	std::vector<uint8_t> wat, hoogte, dicht, water, gras;      // per m2; gras: hoogte per 2 cm
 	std::array<std::vector<bool>, GROEI_LAGEN> vol;      // per vak
+	/// Een vak van WEI buiten de kaart, met zijn eigen hoogtes: de loopkaart komt daar niet.
+	struct Strook {
+		static constexpr int M = 40, P = M / 2 + 1;      // m, en punten om de 2 m
+		std::array<int16_t, P * P> grond;                // cm
+		std::array<uint8_t, M * M> gras;
+		double land(double x, double z) const;           // m vanaf de hoek van het vak
+	};
+	std::unordered_map<int64_t, Strook> strook;
+	static int64_t sleutel(int i, int j) { return static_cast<int64_t>(i) * 100000 + j; }
 	size_t plek(int x, int z) const { return static_cast<size_t>(z) * N + static_cast<size_t>(x); }
 };
 
