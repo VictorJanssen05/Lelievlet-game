@@ -110,8 +110,9 @@ def ladders(k):
 
 
 def bolders(k):
+    """Om de vier meter een bolder. Dezelfde plekken als Sluizen::bolder in zeilkern/route/sluizen.cpp, want daar gaan je landvasten omheen."""
     s = k.s
-    n = max(3, round(s.lang / 9))
+    n = round(s.lang / 4.1)
     for kant in (-1, 1):
         for i in range(n):
             l, d, y = s.lang * (i + 0.72) / (n + 0.44), kant * (s.half + 1.02), s.kade

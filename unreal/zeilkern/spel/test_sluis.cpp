@@ -49,7 +49,13 @@ int test_sluis(const std::string& spel) {
 			for (int i = 0; i < 60 * 20 && (s.meters().kan_vast != 1); i++) tik(niets);
 			tik(vast);
 			meld(s.meters().vast == 1, naam + ", ligt vast", s.meters().vast, s.meters().vaart_kn);
-			for (int i = 0; i < 60 * 5; i++) tik(niets);
+			for (int i = 0; i < 60 * 12; i++) tik(niets);
+			const zeil::Vector2 ligt(s.boot().plek.x, s.boot().plek.z), neus(s.boot().x.x, s.boot().x.z);
+			const double opzij = sl.half - std::fabs(zeil::getal((ligt - sl.a).dot(sl.q))), draai = std::asin(std::fmin(1.0, std::fabs(zeil::getal(neus.dot(sl.q)))));
+			meld(opzij < 1.5 && draai < 0.12, naam + ", ligt netjes langs de kade (m van de muur tot het midden, rad scheef)", opzij, draai);
+			int om = 0;
+			for (const auto& q : s.lijnen()) om += q.zichtbaar ? 1 : 0;
+			meld(om >= 4, naam + ", lijnen over de rand om een bolder", om, 0.0);
 			for (int keer = 0; keer < 2; keer++) {      // omhoog en weer omlaag, of andersom
 				const Punt van = s.boot().plek;
 				double peil[4], weg = 0.0, helling = 0.0, scheef = 0.0;
