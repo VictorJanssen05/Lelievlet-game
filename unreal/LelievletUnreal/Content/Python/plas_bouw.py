@@ -41,7 +41,7 @@ GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map i
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
 # alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
-OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "straat": straat, "wieken": wieken, "planten": planten}
+OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "planten": planten}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -87,7 +87,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier", "straat"] + ([] if gebied else ["wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
 def achterhuizen():
@@ -165,6 +165,8 @@ def stap(n, s, assen):
         bos_route(s, assen)
     elif n == "sier":
         sier(s["gebied"], assen)
+    elif n == "straat":
+        straat(s["gebied"], assen)
     elif n == "water":
         m = mesh("water")
         nanite(m, False)
