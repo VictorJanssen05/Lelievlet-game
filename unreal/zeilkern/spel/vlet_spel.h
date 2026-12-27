@@ -125,6 +125,7 @@ public:
 	const ZeilVorm& zeilvorm(int nr) const;
 	const ZeilVorm& zeilvorm(int nr, bool schouw) const;
 	const std::vector<AndereBoot>& anderen() const;      // leeg als je alleen vaart
+	Punt naam_plek(const AndereBoot& a) const;    // daar hoort zijn naam: boven zijn mast, of boven de motorboot die hij vaart
 	OeverPlaat oeverplaat() const;                // een keer nodig, bij het begin
 	void peilen(double uit[4]) const;             // m boven de plas: Boezem, Schie en de twee kolken nu
 	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
@@ -189,6 +190,7 @@ public:
 	/// Meteen een vaarles in, zonder scherm: voor de tests en de foto's.
 	bool begin_les(const std::string& id, bool voordoen);
 	bool begin_parkoers(const std::string& id, bool voordoen);
+	void laat_voordoen();                       // de stuurautomaat vaart je baan of wedstrijd verder (voor tests en foto's)
 	void pauzeer_les();
 	/// Waar de gele pijl boven het water hoort, of nee.
 	bool doel(Punt& waar) const;

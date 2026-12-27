@@ -15,7 +15,7 @@ namespace
 	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"),
 		TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mens3_bb"), TEXT("mens3_sb"), TEXT("mens4_bb"), TEXT("mens4_sb") };
 	constexpr double MAN_VER = 6000.0;      // cm: verder weg zie je hem niet meer bewegen
-	constexpr double NAAM_HOOG = 6.3, LOPER_HOOG = 2.1;      // m boven het water, net boven de mast; en boven de voeten van wie loopt
+	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
 
 void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
@@ -110,7 +110,7 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Vloot()[BootVan].scherm, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
 		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
 	};
-	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(B.naam, B.vloot, B.boot.plek, NAAM_HOOG);
+	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(B.naam, B.vloot, Spel->naam_plek(B), 0.0);
 	for (const vletspel::AndereLoper& L : Spel->andere_lopers()) Bord(L.naam, L.vloot, L.plek, LOPER_HOOG);
 	return Lijst;
 }
