@@ -167,7 +167,7 @@ def _doek_rib(bestand):
 
 def motorverf(m, bestand):
     """Geef dit model onze stoffen; bestand is de naam zonder map, zoals "thor_romp"."""
-    if bestand.endswith(("_man", "_touw", "_glas")):
+    if bestand.endswith(("_touw", "_glas")):
         return
     paden = [os.path.join(BRON, map_, bestand + ".glb") for map_ in ("", "harderhaven")]
     with open(next(p for p in paden if os.path.exists(p)), "rb") as f:

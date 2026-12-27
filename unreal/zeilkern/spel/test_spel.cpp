@@ -10,6 +10,7 @@
 #include "../bron/gd.h"
 #include "geluid.h"
 #include "lees_los.h"
+#include "test_bemanning.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -161,23 +162,7 @@ int main(int argc, char** argv) {
 		if (!ok) mis++;
 		std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms);
 	}
-	// de stuurman: niet schokken als het roer rustig heen en weer gaat, en van hand wisselen op twee plekken (een per richting)
-	{
-		Stuurman m = s.stuurman();
-		double sprong = 0.0;
-		int wissels = 0, hand = -1;
-		std::vector<float> was;
-		for (int i = 0; i <= 1200; i++) {
-			m.volg(1.0 / 60.0, 0.6 * std::sin(i * 6.283185307 / 600.0), 1);
-			if (i > 0) for (size_t k = 0; k < was.size(); k++) sprong = std::fmax(sprong, std::fabs(m.punten()[k] - was[k]));
-			was = m.punten();
-			if (i > 0 && m.hand() != hand) wissels++;
-			hand = m.hand();
-		}
-		const bool ok = sprong < 0.09 && wissels == 4;
-		if (!ok) mis++;
-		std::printf("%s stuurman: grootste stap %.3f m per beeld, %d keer van hand gewisseld\n", ok ? "[GOED]" : "[FOUT]", sprong, wissels);
-	}
+	mis += toets_bemanning(lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.json"), lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.json"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.json"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.bin"));
 	// de golf achter de boot: zelfde bocht als in meetspel.gd, en het net moet gelijk zijn aan losse punten
 	{
 		Hekgolf hek;

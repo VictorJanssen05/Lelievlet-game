@@ -3,68 +3,17 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 
 namespace vletspel {
 
 namespace {
-constexpr double OVERPAK = 0.35;      // s om van hand te wisselen
+constexpr double OVERPAK = 0.55;      // s om van hand te wisselen
 constexpr double SPELING = 0.02;      // zoveel voorbij het wisselpunt, anders blijft hij heen en weer pakken
 }
 
-bool Stuurman::lees(const std::string& bin) {
-	aantal = 0;
-	int nh = 0;
-	for (const Deel& d : delen) {
-		aantal += d.punten;
-		nh += d.hoeken;
-	}
-	const size_t n = static_cast<size_t>(aantal), np = (n + 1) * 3, nn = n * 3;
-	size_t standen = 0;
-	for (const Kant& k : kanten) {
-		if (k.roer.empty() || k.roer.size() != k.hand.size()) return false;
-		standen += k.roer.size();
-	}
-	if (aantal == 0 || kanten.size() != 2 || bin.size() != standen * (np * 2 + nn) + n * 8 + static_cast<size_t>(nh) * 4) return false;
-	const char* p = bin.data();
-	const auto pak = [&](void* doel, size_t bytes) {
-		std::memcpy(doel, p, bytes);
-		p += bytes;
-	};
-	std::vector<std::vector<Vorm>> nieuw(2);
-	for (size_t k = 0; k < 2; k++) {
-		nieuw[k].resize(kanten[k].roer.size());
-		for (Vorm& v : nieuw[k]) {
-			v.plek.resize(np);
-			v.normaal.resize(nn);
-			// in de volgorde van het bestand: plekken, de vrije hand, normalen
-			pak(v.plek.data(), np * 2);
-			pak(v.normaal.data(), nn);
-		}
-	}
-	vormen = std::make_shared<const std::vector<std::vector<Vorm>>>(std::move(nieuw));
-	plaatje.resize(n * 2);
-	pak(plaatje.data(), n * 8);
-	hoeken.resize(static_cast<size_t>(nh));
-	pak(hoeken.data(), static_cast<size_t>(nh) * 4);
-	int h = 0;
-	for (const Deel& d : delen) {
-		for (int i = 0; i < d.hoeken; i++, h++) {
-			if (hoeken[static_cast<size_t>(h)] < 0 || hoeken[static_cast<size_t>(h)] >= d.punten) return false;
-		}
-	}
-	plek.assign(np, 0.0f);
-	rest.assign(np, 0.0f);
-	normaal.assign(nn, 0.0f);
-	nu_kant = nu_hand = -1;
-	return true;
-}
-
-bool Stuurman::volg(double dt, double roer, int kant) {
-	if (!vormen) return false;
+void Stuurman::volg(double dt, const Lijf& mal, const AanBoord::Boot& boot, double roer, int kant) {
 	const bool sprong = kant != nu_kant;
-	if (!sprong && over <= 0.0 && std::fabs(roer - vorig_roer) < 2e-4) return false;
-	const Kant& k = kanten[static_cast<size_t>(kant)];
+	const AanBoord::Kant& k = boot.kant[static_cast<size_t>(kant)];
 	const size_t laatste = k.roer.size() - 1;
 	size_t i = 0;
 	while (i + 1 < laatste && k.roer[i + 1] < roer) i++;
@@ -84,23 +33,28 @@ bool Stuurman::volg(double dt, double roer, int kant) {
 	const bool wissel = !sprong && hand != nu_hand;
 	if (sprong) over = 0.0;
 
-	const Vorm &a = (*vormen)[static_cast<size_t>(kant)][i], &b = (*vormen)[static_cast<size_t>(kant)][i + 1];
-	const float fa = static_cast<float>((1.0 - f) / per_meter), fb = static_cast<float>(f / per_meter);
+	const AanBoord::Stand &a = k.stand[i], &b = k.stand[i + 1];
+	const float fb = static_cast<float>(f);
+	std::vector<float> wil(a.size());
+	for (size_t q = 0; q < a.size(); q++) wil[q] = a[q] + (b[q] - a[q]) * fb;
+	std::array<double, 3> los{};
+	for (size_t q = 0; q < 3; q++) los[q] = k.vrij[i][q] + (k.vrij[i + 1][q] - k.vrij[i][q]) * f;
 	if (wissel) {
-		rest = plek;
-		for (size_t q = 0; q < plek.size(); q++) rest[q] -= a.plek[q] * fa + b.plek[q] * fb;
+		van = nu;
+		for (size_t q = 0; q < 3; q++) vrij_rest[q] = vrij[q] - los[q];
 		over = 1.0;
 	} else {
 		over = std::max(0.0, over - dt / OVERPAK);
 	}
-	const float r = static_cast<float>(over * over * (3.0 - 2.0 * over));
-	for (size_t q = 0; q < plek.size(); q++) plek[q] = a.plek[q] * fa + b.plek[q] * fb + rest[q] * r;
-	const float na = static_cast<float>((1.0 - f) / 127.0), nb = static_cast<float>(f / 127.0);
-	for (size_t q = 0; q < normaal.size(); q++) normaal[q] = a.normaal[q] * na + b.normaal[q] * nb;
-	vorig_roer = roer;
+	const double r = over * over * (3.0 - 2.0 * over);
+	if (r > 0.0) {
+		wil = mal.tussen(van, wil, 1.0 - r);
+		for (size_t q = 0; q < 3; q++) los[q] += vrij_rest[q] * r;
+	}
+	nu = std::move(wil);
+	vrij = los;
 	nu_kant = kant;
 	nu_hand = hand;
-	return true;
 }
 
 }  // namespace vletspel

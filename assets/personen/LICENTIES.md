@@ -12,7 +12,9 @@ Wat wij aan Joe hebben veranderd: skelet met vingers toegevoegd, van ongeveer 53
 een lichte versie van 5.000 driehoeken voor op afstand gemaakt, textures verkleind en de korte broek grijs gemaakt
 zodat het spel hem kan kleuren. De scripts daarvoor staan in `tools/personen/`.
 
-Van Rocketbox gebruiken we alleen bewegingen, geen personen. Ze zijn omgezet naar het skelet van Joe: `tools/personen/bewegingen/`.
+Van Rocketbox gebruiken we alleen bewegingen, geen personen. Ze zijn omgezet naar het skelet van Joe: `tools/personen/bewegingen/`, en voor
+Unreal `unreal/LelievletUnreal/Bron/gebaren.bin` (uit `unreal/gereedschap/mensen/opnames.py`). In Unreal houdt Joe zijn 53.000 driehoeken
+en zijn plaatjes op volle grootte (`Bron/mens.glb` en `Bron/joe_*`); alleen de broek is daar grijs gemaakt en de hals ligt iets dieper onder de kraag.
 
 ## Licentie van Microsoft Rocketbox
 
