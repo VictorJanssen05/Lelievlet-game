@@ -73,6 +73,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
   Foto's met `-padfoto` (daar is geen controller voor nodig), bekijken zonder Unreal met `gereedschap/pad_svg.cpp`. Nog niet geprobeerd met een echte controller.
 - Uitleg over het zeilen: X krachtpijlen, K zeilpunten, P druk op het zeil, O luchtstroom, T meetgegevens, G grafieken (bij de sluis is G de sluisknop). Ook in het actiewiel.
   De zeilkern maakt de pijlen en vraagt aan Unreal waar ze op het scherm komen. Bekijken zonder Unreal met `gereedschap/uitleg_svg.cpp`, foto's met `-uitlegfoto`.
+- Water in de boten: het watermateriaal laat het water weg in de acht dichtstbijzijnde rompen (`rompen.cpp`). Een nieuwe soort boot is een naam in `VORMEN` en `rompatlas.py` draaien.
+- Schroefwater, spetters, windstrepen, deinende boten en stootwillen (toets komma): foto's met `-effectfoto`. Spetters en windstrepen kun je uitzetten bij Instellingen.
 - Bemanning: B kiest twee, drie of vier aan boord. Iedereen is een eigen model (`mensen` is de fokkenmaat, dan `mens3` en `mens4`). In lessen en wedstrijden zijn het er altijd drie.
 - Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
 - Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
