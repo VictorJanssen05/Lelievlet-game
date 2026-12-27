@@ -18,6 +18,7 @@ struct Beeld {
 	std::vector<Houding> lijnen, leuvers;
 	Zeil zeil[2];
 	double tijd = 0.0, roer = 0.0;      // roer: -1..1
+	int kant = 1, aan_boord = 3;        // waar de bemanning zit (0 bakboord, 1 stuurboord), en met z'n hoevelen
 };
 
 struct Lijn {
@@ -46,7 +47,6 @@ struct Tuig {
 	double gaffel_y = 0.0, gaffel_hoek = 0.0;
 	int nu = 14, nv = 12;
 	ZeilVorm vorm[2];
-	Stuurman man;
 	RompVak vak;
 	/// Maten van gehesen zeilen, voor de boten van anderen (vlet_anderen.cpp).
 	struct Doekmaat {

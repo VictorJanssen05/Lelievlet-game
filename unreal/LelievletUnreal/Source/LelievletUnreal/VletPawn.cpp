@@ -103,7 +103,6 @@ void AVletPawn::BeginPlay()
 	NaamDeel = MaakModel(TEXT("naam_3"), false);
 	MaakZeilen();
 	ZetBoot(BootNr);
-	MaakStuurman();
 	MaakLoper();
 	MaakMotorboten();
 	MaakWater();

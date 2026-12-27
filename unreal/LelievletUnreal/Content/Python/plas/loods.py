@@ -86,11 +86,14 @@ def stof(naam, assen):
 
 def beeld():
     """Foto's, het schoolbord en de bordjes: een verzamelplaat."""
+    if REEKS + "beeld" in KLAAR:
+        return KLAAR[REEKS + "beeld"]
     m = nieuw(REEKS + "beeld")
     t = instellen(plaatje("loods_beeld", ".jpg"), unreal.TextureCompressionSettings.TC_DEFAULT, True)
     vast(knoop(m, unreal.MaterialExpressionTextureSample, -900, 0, texture=t), "RGB", MP.MP_BASE_COLOR)
     vast(getal(m, 0.45, 500), "", MP.MP_ROUGHNESS)
-    return bewaar(m)
+    KLAAR[REEKS + "beeld"] = bewaar(m)
+    return KLAAR[REEKS + "beeld"]
 
 
 def licht():
@@ -106,6 +109,8 @@ def licht():
 
 def glas():
     """Dun, helder glas: bijna alles gaat erdoor, en schuin erlangs spiegelt het."""
+    if REEKS + "glas" in KLAAR:
+        return KLAAR[REEKS + "glas"]
     m = nieuw(REEKS + "glas")
     m.set_editor_property("used_with_nanite", False)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
@@ -115,7 +120,8 @@ def glas():
     vast(getal(m, 0.05, 500), "", MP.MP_ROUGHNESS)
     schuin = knoop(m, unreal.MaterialExpressionFresnel, -600, 700, exponent=4.0, base_reflect_fraction=0.10)
     vast(hlsl(m, "return lerp(0.08, 0.6, saturate(F));", [("F", schuin, "")], F1, 700), "", MP.MP_OPACITY)
-    return bewaar(m)
+    KLAAR[REEKS + "glas"] = bewaar(m)
+    return KLAAR[REEKS + "glas"]
 
 
 def bekleed(m, assen):

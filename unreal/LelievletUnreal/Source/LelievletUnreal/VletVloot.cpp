@@ -126,7 +126,6 @@ void AVletPawn::VolgBoot()
 		}
 		ZetFok(Zeilen, bSchouw);
 		for (int32 I = 0; I < 2; I++) TekenZeil(I, true);
-		KleedStuurman(bSchouw ? TEXT("schouw_stuurman") : TEXT("stuurman"));
 	}
 	VerfBoot(Nr, Delen, Zeilen, NaamDeel);
 	VerfEigen(true);
