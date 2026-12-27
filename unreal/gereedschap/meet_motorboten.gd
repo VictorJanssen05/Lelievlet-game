@@ -7,6 +7,7 @@ const MATEN := "res://unreal/LelievletUnreal/Bron/motorboten.json"
 const METING := "res://unreal/zeilkern/boten/motorboten_meting.json"
 const VELDEN := ["massa_kg", "lang", "breed", "statisch", "vermogen", "schroef_eta", "kantel_vrij", "staart", "lucht", "c_zuig", "c_wrijf", "c_schuin", "c_grip",
 	"c_zij", "poot", "golf_lang", "golf_deel", "stil", "vinnen"]
+const Avontuur := preload("meet_avontuur.gd")
 
 
 ## Rechte oever bij x = -90.
@@ -31,9 +32,22 @@ func _initialize() -> void:
 		m["romp"] = _romp(soort, Bijboot.kop(soort)["masker"])
 		maten[soort] = m
 		meting[soort] = _vaar(b)
+	maten["avontuur"] = Avontuur.maten()
+	meting.merge(Avontuur.proeven(_lucht, Wal.new()))
 	_bewaar(MATEN, maten)
 	_bewaar(METING, meting)
 	quit()
+
+
+## Wind uit het zuidwesten zonder vlagen, m/s.
+func _lucht(wind: float) -> EnvState:
+	var env := EnvState.new()
+	env.wind_from = deg_to_rad(225.0)
+	env.wind_base_from = env.wind_from
+	env.wind_speed = wind
+	env.gust_enabled = false
+	env.rebuild_waves()
+	return env
 
 
 func _drie(v: Vector3) -> Array: return [v.x, v.y, v.z]
@@ -62,12 +76,7 @@ func _sleep(s: Sleep) -> Dictionary:
 
 ## 40 s met een onbemande vlet erachter: wegtrekken, een bocht, gas los.
 func _sleep_vaart(b, sleep: Sleep) -> Array:
-	var env := EnvState.new()
-	env.wind_from = deg_to_rad(225.0)
-	env.wind_base_from = env.wind_from
-	env.wind_speed = 4.0
-	env.gust_enabled = false
-	env.rebuild_waves()
+	var env := _lucht(4.0)
 	b.reset_state(0.0, 0.0, PI / 2 if b is ThorPhysics else 0.0)      # allebei naar het noorden
 	b.start_engine()
 	var model := ModelData.new()
@@ -100,12 +109,7 @@ func _sleep_vaart(b, sleep: Sleep) -> Array:
 
 ## 60 s: gas, bochten, een ruk aan de sleeplijn, achteruit naar de paal, weer vooruit.
 func _vaar(b) -> Array:
-	var env := EnvState.new()
-	env.wind_from = deg_to_rad(225.0)
-	env.wind_base_from = env.wind_from
-	env.wind_speed = 6.0
-	env.gust_enabled = false
-	env.rebuild_waves()
+	var env := _lucht(6.0)
 	b.reset_state(0.0, 0.0, 0.0)
 	b.start_engine()
 	b.obstacles = [{"a": Vector2(-7.0, -30.0), "b": Vector2(-5.0, -30.0), "r": 0.3}]

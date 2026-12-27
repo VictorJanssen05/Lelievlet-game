@@ -7,6 +7,7 @@
 
 class AActor;
 class AVletGroei;
+class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USceneComponent;
@@ -55,6 +56,8 @@ struct FMotorboot
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw;      // landvasten, alleen bij de Avontuur (VletAvontuur.cpp)
+	TArray<FTransform> TouwWas;
 };
 
 /// Wat er om de boten heen beweegt (VletEffect.cpp).

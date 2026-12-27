@@ -16,12 +16,14 @@ KLASSEN = [
     ("scripts/physics/rib_physics.gd", "RibPhysics", ["BoatPhysics"]),
     ("scripts/physics/schip_botsing.gd", "SchipBotsing", ["LakeData"]),
     ("scripts/physics/thor_physics.gd", "ThorPhysics", ["EnvState", "SchipBotsing"]),
+    ("scripts/physics/wachtschip_physics.gd", "WachtschipPhysics", ["EnvState", "SchipBotsing"]),
     ("scripts/physics/baldur_physics.gd", "BaldurPhysics", ["RibPhysics", "ThorPhysics"]),
     ("scripts/academy/root_cause_analyzer.gd", "RootCauseAnalyzer", ["BoatPhysics"]),
 ]
 HEADER = {"GolfVeld": "golf_veld", "EnvState": "env_state", "HullVolume": "hull_volume", "HullHydrostatics": "hull_hydrostatics",
           "SailVLM": "sail_vlm", "SailCloth": "sail_cloth", "BoatPhysics": "boat_physics", "ModelData": "model_data", "LakeData": "lake_data", "RootCauseAnalyzer": "oorzaak_zoeker", "RibPhysics": "rib_physics",
-          "SchipBotsing": "schip_botsing", "ThorPhysics": "thor_physics", "BaldurPhysics": "baldur_physics"}
+          "SchipBotsing": "schip_botsing", "ThorPhysics": "thor_physics", "BaldurPhysics": "baldur_physics",
+          "WachtschipPhysics": "wachtschip_physics"}
 # hier rekent een andere boot anders: die functies zijn virtual
 VIRTUEEL = {"RibPhysics": ["_build_points", "reset_state", "massa", "schroef", "stuw_vol", "lengte", "uitslag", "step", "_substep"]}
 NAMEN = [k for _, k, _ in KLASSEN] + ["ModelData", "LakeData"]

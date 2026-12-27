@@ -12,7 +12,7 @@ namespace server {
 namespace {
 constexpr size_t LOGBOEK = 200;      // regels op de pagina
 /// De motorboten per gebied, in de volgorde van motorboot_beeld.json (test_beheer.cpp kijkt dat na).
-const std::vector<std::string> MOTORBOOT[] = {{"RIB", "Baldur", "Thor"}, {"RIB", "Baldur", "Whaly", "Animal"}};
+const std::vector<std::string> MOTORBOOT[] = {{"RIB", "Baldur", "Thor", "Avontuur"}, {"RIB", "Baldur", "Whaly", "Animal"}};
 
 int geheel(double v) { return static_cast<int>(std::lround(v)); }
 }

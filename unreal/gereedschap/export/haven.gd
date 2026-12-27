@@ -1,6 +1,8 @@
 extends "onderdeel.gd"
 # Maasgroep 18 en de jachthavens.
 
+const Avontuur = preload("avontuur.gd")
+
 ## Kade, steigers, gebouwen en afgemeerde boten. De scouts aan wal, losse grassprieten en bloemen gaan niet mee.
 func haven(klein) -> void:
 	# deze bestanden krijgen jpg-plaatjes: grotere vakjes, anders lopen de kleuren van het palet in elkaar over
@@ -24,6 +26,12 @@ func haven(klein) -> void:
 	var plekken := []
 	var zelf := {bouw.thor.g: true} if bouw.thor != null else {}      # hier vaar je zelf mee: zie motorboten.gd
 	for b in bouw.motorboten.values(): zelf[b.g] = true
+	if bouw.avontuur != null:
+		zelf[bouw.avontuur.g] = true
+		if bouw.details.wacht_lijnen: bouw.details.wacht_lijnen.visible = false      # de stootkussens gaan met hem mee
+		var bolders := Node3D.new()
+		bouw.add_child(bolders)
+		Avontuur.bolders(bolders, bouw.avontuur.g.transform)
 	for top in bouw.get_children():
 		if not top is Node3D or top.name == "ScoutsAanWal" or zelf.has(top): continue
 		var doel := vast
@@ -36,7 +44,7 @@ func haven(klein) -> void:
 			vletten[soort] = Bak.new()
 			doel = vletten[soort]
 			naar = top.global_transform.affine_inverse()
-		elif str(top.name) in ["Avontuur", "Sleper", "Baldur"] or top.name.begins_with("@"): doel = boten
+		elif str(top.name) in ["Sleper", "Baldur"] or top.name.begins_with("@"): doel = boten
 		var lijst: Array = top.find_children("*", "GeometryInstance3D", true, false)
 		if top is GeometryInstance3D: lijst.append(top)
 		for n: GeometryInstance3D in lijst:

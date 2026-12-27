@@ -3,17 +3,20 @@
 
 namespace vletspel {
 
+/// Welke opnames bij deze boot horen: een buitenboordmotor (twee lussen), de diesel van de Thor, of de Bedford van de Avontuur (weer twee).
+enum class Klank { BUITENBOORD, DIESEL, SCHIP };
+
 class Geluid {
 public:
 	double wind = 0.0, water = 0.0;      // sterkte van de twee lussen nu, 0..1
 	double tik = 0.0, dreun = 0.0;       // dit beeld af te spelen: doffe tik op de romp en zware klap; 0 = niets
 
-	double motor_laag = 0.0, motor_hoog = 0.0;                // sterkte van de twee lussen van een buitenboordmotor
-	double diesel = 0.0, toon_diesel = 1.0;                   // en van de Thor
+	double motor_laag = 0.0, motor_hoog = 0.0;                // sterkte van de twee lussen van een buitenboordmotor of de Bedford
+	double diesel = 0.0, toon_diesel = 1.0;                   // en van de Thor, die maar een lus heeft
 	double toon_laag = 1.0, toon_hoog = 1.0;                  // zoveel sneller afspelen
 
 	/// Elk beeld: het toerental van de motor, 0 = uit, en hoeveel gas (0..1). Uit scripts/audio/motor_klank.gd.
-	void motor(double toeren, double gas, bool is_diesel = false);
+	void motor(double toeren, double gas, Klank klank = Klank::BUITENBOORD);
 	/// Elk beeld. wind_ms: schijnbare wind, vaart_ms: vaart door het water, klap_ms: snelheid van een nieuwe botsing of 0.
 	void volg(double dt, double wind_ms, double vaart_ms, double klap_ms);
 

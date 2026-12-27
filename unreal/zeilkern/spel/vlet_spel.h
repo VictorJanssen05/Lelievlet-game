@@ -50,6 +50,8 @@ struct Invoer {
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; sturen met roer en stick
 	double motortrim_naar = -1.0;           // de motor van de RIB meteen op deze stand, 0..1; -1 = laten staan
+	int landvast = 0;            // op de Avontuur: deze los of vast, 1 tot 4; vastmaken doet ze allemaal
+	bool stuurhut = false;       // en de stuurhut omlaag of omhoog
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
@@ -79,6 +81,11 @@ struct Meters {
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
 	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
+	double motor_roer = 0.0;     // graden, + = stuurboord; alleen op de Avontuur (vlet_avontuur.cpp)
+	std::string landvasten;      // welke er vastzitten: "koplijn, voorspring"
+	bool landvast_vast[4] = {};
+	std::string bolder;          // wat je bij deze bolder kunt doen: "koplijn losgooien"; leeg = geen
+	bool stuurhut_laag = false;
 	bool kan_haken = false;      // je kunt je eigen boot nu aan de lijn nemen
 	std::string sleper;          // naam van de motorboot waar je boot achter hangt; leeg = geen (vlet_sleep.cpp)
 	double sleep_n = 0.0;        // N in die lijn
@@ -144,6 +151,7 @@ struct MotorBeeld {
 	std::vector<Deel> delen;
 	Punt oog;                    // ogen van de stuurman, in de boot
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
+	std::vector<Houding> touwen; // landvasten, in de boot; zelfde model als lijnen()
 	bool bemand = false;
 	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };

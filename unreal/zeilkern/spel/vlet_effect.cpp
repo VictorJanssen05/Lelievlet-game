@@ -14,11 +14,13 @@ void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	const Vector3 voor = bas.kolom(0), zij = bas.kolom(2);
 	const double vaart = m.boot->snelheid().dot(voor), hendel = w.w[boten::W_HENDEL], roer = w.w[boten::W_ROER];
 	double kracht = 0.0, hoek = roer;
-	if (m.sleutel == "thor") {
-		using T = ThorPhysics;
+	const auto van_schip = [&]<class T>(const T*) {
 		kracht = kracht_schip(hendel, T::NEUTRAL, w.w[boten::W_TOEREN] / 60.0 / T::GEAR, vaart * (1.0 - T::WAKE), T::PROP_D, T::KT0, T::J_T);
 		hoek = kracht > 0.0 ? roer * 0.6 : 0.0;      // vooruit staat het roer in de straal en buigt hem om, achteruit niet
-	} else if (m.boot->vliegt_s() <= 0.0) kracht = kracht_buitenboord(*s, hendel, vaart);
+	};
+	if (m.sleutel == "thor") van_schip(static_cast<const ThorPhysics*>(nullptr));
+	else if (m.hut) van_schip(static_cast<const WachtschipPhysics*>(nullptr));
+	else if (m.boot->vliegt_s() <= 0.0) kracht = kracht_buitenboord(*s, hendel, vaart);
 	if (m.boot->vast) kracht = 0.0;
 	Vector3 plek = w.plek;
 	for (const MotorBeeld::Deel& d : motor_beeld[nr].delen) if (d.model.ends_with("_schroef")) plek = w.plek + bas * vec(d.stand.plek);

@@ -151,6 +151,7 @@ def lijn_materiaal(naam, rgb, metaal, ruw):
         return unreal.load_asset(pad)
     m = nieuw_materiaal(naam)
     m.set_editor_property("used_with_nanite", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)      # de landvasten van de Avontuur
     vast(kleur(m, *rgb), "", MP.MP_BASE_COLOR)
     vast(getal(m, metaal, 200), "", MP.MP_METALLIC)
     vast(getal(m, ruw, 300), "", MP.MP_ROUGHNESS)

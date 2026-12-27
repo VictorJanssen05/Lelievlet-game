@@ -3,10 +3,12 @@
 #include <cmath>
 
 #include "../boten/motorboten.h"
+#include "../boten/wachtschip.h"
 #include "../boten/sleep.h"
 #include "../boten/vloot.h"
 #include "../boten/zeilen.h"
 #include "../bron/boat_physics.h"
+#include "../wal/avontuurdek.h"
 #include "../wal/scheepsdek.h"
 #include "baan_scherm.h"
 #include "deining.h"
@@ -152,8 +154,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::vector<SluisKant> deuren;
 	/// Een motorboot met zijn ligplaats en zijn losse delen (vlet_motorboot.cpp en motorboot_beeld.cpp).
 	struct Motorplek {
-		struct Draai { Vector3 as; int wat; double maal; };      // rad per eenheid van boten::Waarde
-		struct Deel { std::string naam; int ouder = -1; Vector3 plek; std::vector<Draai> draai; };
+		struct Draai { Vector3 as; int wat; double maal; };      // rad per eenheid van boten::Waarde of Beeldwaarde
+		struct Schuif { Vector3 langs; int wat; };               // m per eenheid
+		struct Deel { std::string naam; int ouder = -1, weg = -1; Vector3 plek; std::vector<Draai> draai; std::vector<Schuif> schuif; };      // weg: niet te zien als die waarde 1 is
 		std::string sleutel, naam;
 		std::unique_ptr<boten::Motorboot> boot;
 		std::vector<Deel> delen;
@@ -163,13 +166,18 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		Hekgolf hek;
 		bool sleept = false;                                          // heeft een beting om mee te slepen
 		boten::Sleep sleep;
-		std::unique_ptr<Scheepsdek> dek;                              // alleen als je erop kunt rondlopen (vlet_dek.cpp)
+		std::unique_ptr<Schipdek> dek;                                // alleen als je erop kunt rondlopen (vlet_dek.cpp)
 		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
 		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
+		Avontuurdek* hut = nullptr;                                   // hetzelfde dek, alleen bij de Avontuur (vlet_avontuur.cpp)
 		double dek_koers = 0.0;                                       // rad, toen de schipper voor het laatst meebewoog
 		Vorm vorm() const;
 		double tot(double x, double z) const;      // m tot het boord
+		boten::Wachtschip* wacht() const;          // ook als een ander hem vaart; niets bij andere boten
+		bool thuis(double ruim) const;
 	};
+	/// Wat er in de stuurhut van de Avontuur beweegt, na de waarden van boten::Waarde.
+	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, BEELDWAARDEN };
 	boten::Insteek insteek;
 	std::vector<Motorplek> motorboten;
 	std::vector<MotorBeeld> motor_beeld;
@@ -231,6 +239,14 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void draag(double t, double dt);
 	void laat_stuur_los();
 	void meters_dek();
+	bool kant_naast(const Motorplek& m) const;
+	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
+	int bolder_bij();
+	void wissel_bolder();
+	void stel_hut(Motorplek& m, double hut) const;
+	void hut_waarden(const Motorplek& m, double hut, double* w) const;
+	static void maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit);
+	void meters_avontuur();
 	bool kan_haken();
 	void sleep_los();
 	void wissel_sleep();

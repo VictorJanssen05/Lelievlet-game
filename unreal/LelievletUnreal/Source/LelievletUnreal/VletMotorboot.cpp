@@ -1,7 +1,8 @@
-// De motorboten (RIB, Baldur, Thor): tekenen, en de toetsen om ze te varen. Waar ze zijn rekent de zeilkern uit (spel/vlet_motorboot.cpp).
+// De motorboten (RIB, Baldur, Thor, Avontuur): tekenen, en de toetsen om ze te varen. Waar ze zijn rekent de zeilkern uit (spel/vlet_motorboot.cpp).
 #include "VletPawn.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "VletHulp.h"
@@ -22,6 +23,7 @@ void AVletPawn::MaakMotorboten()
 			const FString Naam = UTF8_TO_TCHAR(D.model.c_str());
 			UStaticMeshComponent* Deel = MaakModel(*Naam, !Naam.EndsWith(TEXT("_glas")));
 			Deel->AttachToComponent(Boot.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
+			if (Deel->GetStaticMesh() && Deel->GetStaticMesh()->GetBounds().SphereRadius < 60.0) Deel->SetCullDistance(6000.0f);      // naalden en hendels zie je van ver toch niet
 			Boot.Delen.Add(Deel);
 		}
 	}
@@ -44,9 +46,11 @@ void AVletPawn::TekenMotorboten()
 		Motorboten[Nr].Wortel->SetWorldTransform(Omzetten(M.boot));
 		for (int32 K = 0; K < Motorboten[Nr].Delen.Num(); K++)
 		{
-			if (M.delen[K].man) Motorboten[Nr].Delen[K]->SetVisibility(M.bemand && (Nr != MotorNr || Stand != ECamera::AanBoord));
-			Motorboten[Nr].Delen[K]->SetRelativeTransform(Omzetten(M.delen[K].stand));
+			const bool bZie = M.delen[K].man ? M.bemand && (Nr != MotorNr || Stand != ECamera::AanBoord) : M.delen[K].stand.zichtbaar;
+			Motorboten[Nr].Delen[K]->SetVisibility(bZie);
+			if (bZie) Motorboten[Nr].Delen[K]->SetRelativeTransform(Omzetten(M.delen[K].stand));
 		}
+		TekenTrossen(Motorboten[Nr], M);
 	}
 }
 
@@ -62,7 +66,9 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	In.gas = Houdt(GAS_VOORUIT) - Houdt(GAS_ACHTERUIT);
 	In.roer = Houdt(STUUR_SB) - Houdt(STUUR_BB);
 	In.motortrim = Houdt(MOTOR_UIT) - Houdt(MOTOR_IN);
-	In.vastmaken = Drukt(VASTMAKEN);      // de sleeplijn
+	In.vastmaken = Drukt(VASTMAKEN);      // de sleeplijn, of alle landvasten van de Avontuur
+	In.stuurhut = Drukt(STUURHUT_TOETS);
+	for (int32 Nr = 0; Nr < 4; Nr++) if (Drukt(static_cast<Actie>(LANDVAST_1 + Nr))) In.landvast = Nr + 1;
 	In.in_uit = Drukt(IN_UIT);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
 	bHoorn = Houdt(HOORN_TOETS) > 0.0;

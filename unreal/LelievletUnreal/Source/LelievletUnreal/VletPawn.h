@@ -140,6 +140,8 @@ private:
 	void PadFotos(float DeltaSeconds);
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
+	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M);
+	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();
 	void LegOever();
 	void MaakSluis();
@@ -207,6 +209,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorHoog;
 	UPROPERTY() TObjectPtr<UAudioComponent> Diesel;
 	UPROPERTY() TObjectPtr<UAudioComponent> Hoorn;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> SchipGeluid;      // de Avontuur: stationair, op toeren, hoorn
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
 	UPROPERTY() TObjectPtr<USoundWave> Dreun;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
@@ -280,7 +283,7 @@ private:
 	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
 	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
-	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB
+	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid

@@ -28,7 +28,9 @@ struct Insteek {
 };
 
 /// Wat er aan de boot beweegt.
-enum Waarde { W_ROER, W_TRIM, W_SCHROEF, W_HENDEL, W_TOEREN, W_KOERS, W_HANG, W_DEUR, WAARDEN };
+enum Waarde { W_ROER, W_TRIM, W_SCHROEF, W_HENDEL, W_TOEREN, W_KOERS, W_HANG, W_DEUR, WAARDEN, W_HUT = W_TRIM };      // W_HUT: de stuurhut van de Avontuur, 1 = omlaag
+
+class Wachtschip;
 
 class Motorboot {
 public:
@@ -62,9 +64,10 @@ public:
 	virtual bool slaat_om() const { return false; }
 	virtual double vliegt_s() const { return 0.0; }
 	virtual const RibPhysics* romp() const { return nullptr; }      // voor de spetters; niets bij een schip
+	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
 	double vaart() const { const Vector3 v = snelheid(); return std::hypot(v.x, v.z); }
 
-	bool vast = true;               // ligt aan de kant; gas geven gooit los
+	bool vast = true;               // ligt aan de kant; gas geven gooit los, behalve bij de Avontuur
 	double klap_ms = 0.0;           // de hardste botsing sinds iemand hem op 0 zette
 	bool iemand = false;            // er loopt iemand op het dek: zonder stuurman drijft hij dan uit in plaats van vast te liggen
 	bool sleept = false;            // er hangt een boot achter
@@ -80,6 +83,13 @@ protected:
 	/// Schuif hem omhoog: achter de sluis staat het water hoger, en reken() rekent met het water op 0.
 	virtual void til(double hoogte) = 0;
 	virtual double afzetten() const { return 0.0; }      // N waarmee je de boeg van de kant duwt bij het losgooien
+
+	virtual bool gas_gooit_los() const { return true; }
+	void maak_vast(const Vector3& p, double koers_) {
+		vast = true;
+		vast_plek = p;
+		vast_koers = koers_;
+	}
 
 private:
 	Stand vorig, nieuw;
