@@ -109,6 +109,11 @@ def main():
     bpy.context.view_layer.objects.active = o = alles[0]
     bpy.ops.object.join()
     o.name = o.data.name = "haven_loods_spullen"
+    for m in o.data.materials:      # hun foto's hebben geen doorzichtige delen, en Nanite kan die niet tekenen
+        alfa = m.node_tree.nodes["Principled BSDF"].inputs["Alpha"]
+        for lijn in list(alfa.links):
+            m.node_tree.links.remove(lijn)
+        alfa.default_value = 1.0
     pad = os.path.join(BRON, "haven_loods_spullen.glb")
     bpy.ops.export_scene.gltf(filepath=pad, use_selection=True, export_image_format="JPEG", export_jpeg_quality=85, export_yup=True)
     o.data.calc_loop_triangles()

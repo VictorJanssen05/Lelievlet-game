@@ -7,11 +7,11 @@
 namespace eigen {
 
 const uint32_t HUID[HUIDEN] = {0xF7D5BB, 0xEAB792, 0xCD9064, 0x94613F, 0x5E3B27};
-const uint32_t HAAR[HAREN] = {0x2A1C13, 0x5B3A1F, 0x9C6330, 0xD8B26A, 0xC0442C, 0xE7E2D8};
+const uint32_t HAAR[HAREN] = {0x2A1C13, 0x5B3A1F, 0x9C6330, 0xD8B26A, 0xA9542F, 0xE7E2D8};
 const uint32_t STOF[STOFFEN] = {0xC0392B, 0x1F5FA8, 0x2E8B57, 0xF1C40F, 0xE67E22, 0x8E44AD, 0x1D2B3A, 0xECF0F1, 0x16A085, 0xD35480};
 
 namespace {
-constexpr Tint HAARPLAATJE{0.16, 0.14, 0.12};      // gemiddelde kleur
+constexpr Tint HAARPLAATJE{0.60, 0.60, 0.60};      // gemiddelde kleur, HAAR_LICHT in gereedschap/mensen/maak_mens.py
 constexpr int LICHT = 1;                           // de huid van het model
 
 Tint rgb(uint32_t k) { return {((k >> 16) & 255) / 255.0, ((k >> 8) & 255) / 255.0, (k & 255) / 255.0}; }

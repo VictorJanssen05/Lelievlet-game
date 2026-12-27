@@ -26,6 +26,7 @@ from lijfmodel import BOTTEN, BRON, BROEK, GEZICHT, HAARDOS, SHIRT, SHIRT_RAND, 
 MATERIAAL = ["Hand", "Torso", "Eyes", "Face", "Hair", "Feet", "Legs", "Mouth", "Shoes", "Shorts", "T-shirt", "T-shirt_0"]
 ERNAAST = 0.012      # m: zo ver mag het lichte model hooguit van het origineel af liggen
 ONDER = 0.004        # m onder de stof
+HAAR_LICHT = 0.60    # gemiddelde grijs van het haar, HAARPLAATJE in zeilkern/eigen/zeiler.cpp
 FLOAT, U8, U32 = 5126, 5121, 5125
 
 
@@ -118,6 +119,16 @@ def bouw(origineel):
     return delen
 
 
+def licht_haar(beeld):
+    """Het haar van Joe is bijna zwart. Hier wordt het lichtgrijs met alleen de lokken erin: zo blijft blond haar egaal in plaats van vol donkere vlekken. De kleur komt uit het spel."""
+    a = np.asarray(beeld.convert("RGBA")).copy()
+    licht = np.maximum(a[..., :3].astype("f4") @ np.array([0.2126, 0.7152, 0.0722], "f4"), 1.0)
+    dekt = a[..., 3] > 107
+    licht = np.where(dekt, licht, np.median(licht[dekt])) ** 0.6
+    a[..., :3] = np.clip(licht / licht[dekt].mean() * HAAR_LICHT * 255.0, 0, 255)[..., None]
+    return Image.fromarray(a)
+
+
 def plaatjes(origineel):
     """Kleur en reliëf per deel: joe_<nr>.jpg en joe_<nr>_relief.jpg. Alleen het haar heeft gaatjes en is dus een png."""
     totaal = 0
@@ -132,7 +143,7 @@ def plaatjes(origineel):
             pad = os.path.join(BRON, "joe_%d%s" % (i, "_relief" if soort == "relief" else ""))
             if i == HAARDOS:
                 pad += ".png"
-                beeld.save(pad)
+                licht_haar(beeld).save(pad)
             else:
                 pad += ".jpg"
                 beeld.convert("RGB").save(pad, quality=93, subsampling=0)

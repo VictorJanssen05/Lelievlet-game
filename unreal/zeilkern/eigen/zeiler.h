@@ -21,7 +21,7 @@ Zeiler iemand(int nummer);
 /// De delen van het model Joe, in de volgorde van alle modellen (vlet_stuurman, schouw_stuurman, vlet_te_voet).
 enum MensDeel { HAND, ROMP, OGEN, GEZICHT, HAARDOS, VOETEN, BENEN, MOND, SCHOENEN, BROEK, SHIRT, SHIRT_RAND, MENSDELEN };
 struct Tint { double r = 1.0, g = 1.0, b = 1.0; };
-/// Waar het plaatje van dit deel mee vermenigvuldigd wordt, in lineaire kleur; mag boven 1 zijn (het haar is in het plaatje bijna zwart).
+/// Waar het plaatje van dit deel mee vermenigvuldigd wordt, in lineaire kleur; mag boven 1 zijn (het haar is in het plaatje middelgrijs).
 Tint tint(const Zeiler& z, MensDeel deel);
 
 }  // namespace eigen

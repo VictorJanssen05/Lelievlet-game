@@ -171,6 +171,15 @@ int test_helling(VletSpel& s, const std::string& map) {
 	const double begin_d = plek().d;
 	speel(4.0, trek, nullptr);
 	const double alleen = begin_d - plek().d;
+	// het losse eind van het touw: vlak achter hem hangt het nog, verderop ligt het op de grond
+	double hangt = 0.0, ligt = 0.0;
+	for (const Houding& h : s.helling().touw) {
+		const helling::Plek p = t.naar_terrein(h.plek.x, h.plek.z);
+		const double achter = ik().d - p.d, boven_grond = h.plek.y - helling::slip_h(p.d);
+		if (achter > 0.75) ligt = std::fmax(ligt, boven_grond);
+		if (achter > -0.1 && achter < 0.3) hangt = std::fmax(hangt, boven_grond);
+	}
+	meld(hangt > 0.4 && ligt > 0.0 && ligt < 0.06, "het losse eind hangt slap en ligt op de grond (m boven de grond, bij hem en verderop)", hangt, ligt);
 	s.verder(1.0 / 60.0, hulp);
 	const size_t komen = s.andere_lopers().size();
 	speel(20.0, niets, [&] { return s.meters().tip.find("onderweg") == std::string::npos; });
