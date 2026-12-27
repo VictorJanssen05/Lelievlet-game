@@ -8,7 +8,7 @@
 
 namespace net {
 
-constexpr int VERSIE = 2;
+constexpr int VERSIE = 3;
 constexpr const char* SPELVERSIE = "1";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
@@ -37,6 +37,8 @@ struct BootStaat {
 	bool groot_op = true, fok_op = true, vast = false;
 	bool onbemand = false;                                     // niemand aan het roer; de anderen blijven aan boord
 	int scouts = 3;                                            // 2 tot 4, met de stuurman erbij
+	double rif = 0.0;                                          // m doek om de giek
+	bool stormfok = false;
 };
 
 /// Iemand die loopt of zwemt.
