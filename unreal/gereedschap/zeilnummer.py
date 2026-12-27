@@ -1,6 +1,7 @@
 """Maakt de plaatjes van het grootzeil met het zeilnummer van elke boot: ronde cijfers met ruimte ertussen.
 
 De hoekige 95 uit Godot liep van ver in elkaar over tot een vorm die op een hakenkruis leek.
+De letters nr ervoor zijn nodig: een naam op _1528 ziet Unreal als een tegel van een groter plaatje (UDIM).
 De nummers komen uit zeilkern/boten/vloot.h. Draai dit na gereedschap/export.gd:  python3 unreal/gereedschap/zeilnummer.py
 """
 import os
@@ -42,5 +43,5 @@ for kant, ((mx, my), schoon) in KANTEN.items():
     for nr in nummers:
         beeld, n = leeg.copy(), cijfers(nr)
         beeld.paste(WIT, (mx - n.width // 2, my - n.height // 2), n)
-        beeld.save(os.path.join(BRON, "zeil_groot_%s_%s.png" % (kant, nr)))
+        beeld.save(os.path.join(BRON, "zeil_groot_%s_nr%s.png" % (kant, nr)))
 print("Zeilnummers:", ", ".join(nummers))

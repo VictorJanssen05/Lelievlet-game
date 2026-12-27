@@ -31,7 +31,7 @@ FBootVerf& AVletPawn::Verf(int32 Nr)
 	for (const TCHAR* Kant : { TEXT("groot_bb"), TEXT("groot_sb") })
 	{
 		UMaterialInstanceDynamic* Doek = UMaterialInstanceDynamic::Create(Materiaal(*FString::Printf(TEXT("M_zeil_%s"), Kant)), this);
-		const FString Plaatje = FString::Printf(TEXT("zeil_%s_%s"), Kant, UTF8_TO_TCHAR(B.nummer));
+		const FString Plaatje = FString::Printf(TEXT("zeil_%s_nr%s"), Kant, UTF8_TO_TCHAR(B.nummer));
 		UTexture2D* Beeld = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Plas/plaatjes/%s.%s"), *Plaatje, *Plaatje));
 		if (Beeld) Doek->SetTextureParameterValue(TEXT("Doek"), Beeld);
 		else UE_LOG(LogVlet, Warning, TEXT("Zeilplaatje %s ontbreekt"), *Plaatje);
