@@ -17,6 +17,6 @@ namen = set()
 for gebied, _ in plas_bouw.GEBIEDEN:
     with open(os.path.join(UNREAL, "Bron", gebied, "scene.json"), encoding="utf-8") as f:
         namen |= {gebied + "|" + n for n in plas_bouw.onderdelen(gebied, json.load(f))}
-fouten = ["ONBEKEND ONDERDEEL in ANDERS: versie %d, %s" % (v, n) for v, lijst in deel.ANDERS.items() for n in lijst if n not in namen]
+fouten = ["ONBEKEND ONDERDEEL in ANDERS: versie %d, %s" % (v, n) for v, lijst in deel.ANDERS.items() for n in lijst if not any(deel.raakt((n,), m) for m in namen)]
 print("\n".join(fouten) if fouten else "Elk onderdeel in ANDERS bestaat.")
 sys.exit(1 if fouten else 0)

@@ -79,7 +79,7 @@ def onderdelen(gebied, s):
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
     """Een vaargebied, of alleen wat er anders is (plas/deel.py). Geeft False als het geheugen vol raakt; dan is alles tot daar opgeslagen."""
-    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n) and (anders is None or gebied + "|" + n in anders)]
+    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n) and deel.raakt(anders, gebied + "|" + n)]
     if not te_doen:
         return True
     niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
