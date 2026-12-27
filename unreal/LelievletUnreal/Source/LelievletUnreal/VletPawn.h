@@ -151,7 +151,7 @@ private:
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
-	void BootFotos(float DeltaSeconds);
+	void BootFotos(float DeltaSeconds); void SchaduwProef(double Tijd, double Toen); double ZonKant(double Graden) const;
 	bool VlagCamera();
 	void RouteFotos(float DeltaSeconds);
 	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);
