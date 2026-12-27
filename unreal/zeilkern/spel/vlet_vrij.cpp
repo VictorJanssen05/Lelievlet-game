@@ -4,6 +4,7 @@
 #include "../boten/vuile_wind.h"
 #include "../wedstrijd/uitwijken.h"
 #include "samen.h"
+#include "sluisgast.h"
 #include "voorkeuren.h"
 
 namespace vletspel {
@@ -37,7 +38,7 @@ static Rondje pas(Rondje r, const LakeData& plas) {
 int VletSpel::Binnen::Vrij::vrije_boot() const {
 	for (int n = 1; n <= b.vloot->aantal; n++) {
 		const int nr = (b.boot_nr + n) % b.vloot->aantal;
-		bool bezet = nr == b.boot_nr || nr == b.gekozen || (*b.vloot)[nr].schouw;
+		bool bezet = nr == b.boot_nr || nr == b.gekozen || (*b.vloot)[nr].schouw || nr == b.gast->vloot;
 		for (const Boot& a : boten) bezet |= a.vloot == nr;
 		if (!bezet) return nr;
 	}
@@ -178,8 +179,8 @@ void VletSpel::Binnen::Vrij::hinder(const Vector2& bij, Variant& uit) const {
 }
 
 void VletSpel::Binnen::Vrij::maak(std::vector<AndereBoot>& uit, double t, double dt) const {
-	uit.resize(boten.size());
-	for (size_t i = 0; i < uit.size(); i++) {
+	for (size_t i = 0; i < boten.size(); i++) {
+		uit[i].sleeplijn.clear();
 		uit[i].vloot = boten[i].vloot;
 		uit[i].naam.clear();
 		uit[i].bemand = true;
