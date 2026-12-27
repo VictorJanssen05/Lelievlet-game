@@ -155,7 +155,8 @@ void vrij() {
 	b.neem_motorboot(0);
 	loop(0.2, gas);
 	kijk(b.aan_stuur() < 0 && a.aan_stuur() == 0, "Bram kan er niet ook in");
-	kijk(b.anderen()[0].bemand == false, "Anna's vlet is zolang leeg");
+	kijk(b.anderen()[0].bemand == false, "in Anna's vlet zit zolang niemand aan het roer");
+	kijk(a.anderen()[0].man && a.anderen()[0].bemand && !a.anderen()[0].man->punten().empty(), "en bij Bram wel");
 	Invoer uit;
 	uit.roep_motorboot = true;      // nog een keer roepen: weer in de vlet, de RIB gaat terug
 	a.verder(1.0 / 60.0, uit);

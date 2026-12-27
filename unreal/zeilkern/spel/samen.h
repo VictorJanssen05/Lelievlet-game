@@ -60,7 +60,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	std::vector<Ander> anderen;
 	std::vector<AndereLoper> lopers;
 	void kijk(double dt);
-	void maak_boten(std::vector<AndereBoot>& uit);
+	void maak_boten(std::vector<AndereBoot>& uit, double dt);
 	void hinder(const Vector2& bij, Variant& uit) const;
 	bool plek_vrij(const Vector2& p) const;
 	/// Mag ik in deze motorboot? Vraagt hem aan de server; blijkt hij net bezet, dan sta je weer waar je stond.

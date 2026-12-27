@@ -76,15 +76,24 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	zeil_af(uit.zeil[1], fok, t.vorm[0]);
 }
 
-void VletSpel::Binnen::maak_anderen(double t) {
-	if (samen->aan()) return samen->maak_boten(anderen);
+/// Wie er aan het roer zit beweegt mee met zijn helmstok.
+void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
+	const Stuurman& mal = tuigen[uit.schouw ? 1 : 0].man;
+	if (!uit.man || uit.man->driehoeken().size() != mal.driehoeken().size()) uit.man = std::make_shared<Stuurman>(mal);      // een andere soort boot
+	uit.man_nieuw = uit.man->volg(dt, roer, uit.aan_stuurboord ? 1 : 0);
+}
+
+void VletSpel::Binnen::maak_anderen(double t, double dt) {
+	if (samen->aan()) return samen->maak_boten(anderen, dt);
 	static constexpr double OP[2] = {1.0, 1.0};
 	const RaceSpel* r = baan.wedstrijd();
 	anderen.resize(r ? r->nieuw.size() : 0);
 	for (size_t i = 0; i < anderen.size(); i++) {
 		anderen[i].vloot = r->race.boten[i].boot;
 		anderen[i].naam = r->race.boten[i].naam;
-		maak_ander(anderen[i], meng(r->vorig[i], r->nieuw[i], t), tuigen[0], OP, 0.0);
+		const BootStand s = meng(r->vorig[i], r->nieuw[i], t);
+		maak_ander(anderen[i], s, tuigen[0], OP, 0.0);
+		stuur_ander(anderen[i], s.roer, dt);
 	}
 }
 

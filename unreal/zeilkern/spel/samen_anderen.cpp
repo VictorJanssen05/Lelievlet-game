@@ -43,7 +43,7 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 	}
 }
 
-void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit) {
+void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt) {
 	size_t n = 0;
 	uit.resize(anderen.size());
 	const double t = b.env.sim_time - net::Klant::KIJK_ACHTER;
@@ -58,6 +58,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit) {
 		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
 		const double hoger = b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[s->boot].schouw ? 1 : 0], a.hijs, q.mast);
+		b.stuur_ander(u, q.roer, dt);
 	}
 	uit.resize(n);
 }

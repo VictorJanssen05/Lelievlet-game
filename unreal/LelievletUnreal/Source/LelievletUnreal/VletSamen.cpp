@@ -118,7 +118,11 @@ void AVletPawn::WerkSamenBij()
 	else if (!bTyptNu && bTypte) FSlateApplication::Get().SetAllUserFocusToGameViewport();
 	bTypte = bTyptNu;
 
-	if (Spel->samen()) bOnderweg = true;      // ga je eruit, dan vaar je alleen verder
+	if (Spel->samen() && !bOnderweg)
+	{
+		bOnderweg = true;      // ga je eruit, dan vaar je alleen verder
+		if (bMenu) HaalMenuWeg();
+	}
 	if (!bTyptNu && SamenFoto.IsEmpty())
 	{
 		const FString Nu = UTF8_TO_TCHAR(Spel->samen_keuze().c_str());
@@ -213,6 +217,14 @@ void AVletPawn::SamenFotos(float DeltaSeconds, vletspel::Invoer& In)
 		const Punt Hier = Spel->vaartuig().plek, Daar = Spel->anderen()[0].boot.plek;
 		KijkRichting = FMath::Atan2(Hier.z - Daar.z, Daar.x - Hier.x) + UE_DOUBLE_PI + 0.35;
 		KijkRust = 0.0;
+		if (ProefTijd > 28.0 && !Spel->motorboten().empty())      // de RIB: hoger, en precies tussen de lege vlet en wat ernaast vaart door
+		{
+			const Punt Leeg = bOpen ? Spel->boot().plek : Daar, Ernaast = bOpen ? Daar : Spel->motorboten()[0].boot.plek;
+			const FVector2D Een = FVector2D(Leeg.x - Hier.x, Hier.z - Leeg.z).GetSafeNormal(), Twee = FVector2D(Ernaast.x - Hier.x, Hier.z - Ernaast.z).GetSafeNormal();
+			KijkRichting = FMath::Atan2(Een.Y + Twee.Y, Een.X + Twee.X) + UE_DOUBLE_PI;
+			KijkHoogte = 0.6;
+			KijkAfstand = 16.0;
+		}
 	}
 	Beeld(8.0, TEXT("1_naast_elkaar"));
 	Beeld(20.0, TEXT("2_varen"));

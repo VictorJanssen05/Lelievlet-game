@@ -151,7 +151,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	maak_lijn(een, lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
 	een[0].zichtbaar &= beeld.lijnen[schoot_nr].zichtbaar;
 	beeld.lijnen[schoot_nr] = een[0];
-	maak_anderen(t);
+	maak_anderen(t, dt);
 }
 
 }  // namespace vletspel

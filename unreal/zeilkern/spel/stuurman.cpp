@@ -31,10 +31,10 @@ bool Stuurman::lees(const std::string& bin) {
 		std::memcpy(doel, p, bytes);
 		p += bytes;
 	};
-	vormen.assign(2, {});
+	std::vector<std::vector<Vorm>> nieuw(2);
 	for (size_t k = 0; k < 2; k++) {
-		vormen[k].resize(kanten[k].roer.size());
-		for (Vorm& v : vormen[k]) {
+		nieuw[k].resize(kanten[k].roer.size());
+		for (Vorm& v : nieuw[k]) {
 			v.plek.resize(np);
 			v.normaal.resize(nn);
 			// in de volgorde van het bestand: plekken, de vrije hand, normalen
@@ -42,6 +42,7 @@ bool Stuurman::lees(const std::string& bin) {
 			pak(v.normaal.data(), nn);
 		}
 	}
+	vormen = std::make_shared<const std::vector<std::vector<Vorm>>>(std::move(nieuw));
 	plaatje.resize(n * 2);
 	pak(plaatje.data(), n * 8);
 	hoeken.resize(static_cast<size_t>(nh));
@@ -60,7 +61,7 @@ bool Stuurman::lees(const std::string& bin) {
 }
 
 bool Stuurman::volg(double dt, double roer, int kant) {
-	if (vormen.empty()) return false;
+	if (!vormen) return false;
 	const bool sprong = kant != nu_kant;
 	if (!sprong && over <= 0.0 && std::fabs(roer - vorig_roer) < 2e-4) return false;
 	const Kant& k = kanten[static_cast<size_t>(kant)];
@@ -83,7 +84,7 @@ bool Stuurman::volg(double dt, double roer, int kant) {
 	const bool wissel = !sprong && hand != nu_hand;
 	if (sprong) over = 0.0;
 
-	const Vorm &a = vormen[static_cast<size_t>(kant)][i], &b = vormen[static_cast<size_t>(kant)][i + 1];
+	const Vorm &a = (*vormen)[static_cast<size_t>(kant)][i], &b = (*vormen)[static_cast<size_t>(kant)][i + 1];
 	const float fa = static_cast<float>((1.0 - f) / per_meter), fb = static_cast<float>(f / per_meter);
 	if (wissel) {
 		rest = plek;

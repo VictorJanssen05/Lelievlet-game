@@ -112,7 +112,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 		bLessen = false;
 		LesLijst.clear();
 		ZetMuis(false);
-		if (bOnderweg) return;      // samen zeilen: gewoon verder waar je bent
+		if (bOnderweg || Spel->samen()) return;      // samen zeilen: gewoon verder waar je bent
 		BeginPlek();
 		OpenMenu();
 		return;
