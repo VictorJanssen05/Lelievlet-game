@@ -122,6 +122,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vaarroute: water op het juiste peil, geen water op het land | `Python/plas/water_route.py`, getallen in `Source/VletWater.cpp` | `gebied_code`, `masker_code`, `LegOever` |
 | Vaarroute: golven en vlagen rond de boot | `spel/vlet_water.cpp` | `leg_veld`, `vul_veld` |
 | Sluisdeuren en lampen tekenen, foto's van de route | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `RouteFotos` |
+| Oefenpontons: waar ze liggen, meedraaien met de wind, waar je ertegen botst, welke les erbij hoort | `lessen/pontons.cpp`, inhoud in `data/leerlijn/ponton.json` | `zet_wind`, `als_les`, `passend`, `ruimte` |
+| Oefenpontons: een oefening varen, ronde na ronde, boeien, uitslag | `spel/ponton_spel.cpp` | `ronde`, `stap`, `klaar`, `leg_spullen` |
+| Oefenpontons: het scherm waar je een oefening kiest (spatie) | `spel/ponton_scherm.cpp` | `doe_open` |
+| Oefenpontons in het spel: wanneer je kunt kiezen, dek en botsing bijwerken | `spel/vlet_ponton.cpp` | `kan_oefenen`, `draai_pontons`, `begin_oefening` |
+| Oefenpontons: tekenen en foto's (`-pontonfoto`) | `Source/VletPonton.cpp`, modellen uit `gereedschap/export/haven.gd` | `TekenPontons`, `PontonFotos`, `_pontons` |
 | Hoogte van het water op een plek, met de waterstand achter de sluis | `spel/plas.h` | `water_y` |
 | De zeilboten van de club en de zeilschool: naam, nummer, kleur | `boten/vloot.h` | `VLOOT`, `BOOTJES`, `DE_ZEILSCHOOL`, `tegenstander` |
 | Van boot wisselen: maten, delen en zwaarden van vlet en schouw | `spel/vlet_boot.cpp` | `neem_boot`, `lees`, `maak_zwaard` |

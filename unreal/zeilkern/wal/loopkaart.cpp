@@ -47,6 +47,10 @@ double Loopkaart::land(double x, double z) const {
 }
 
 Grond Loopkaart::op(double x, double z) const {
+	for (const Vlot& v : vlotten) {
+		const double dx = x - v.x, dz = z - v.z;
+		if (std::fabs(dx * v.lx + dz * v.lz) <= v.half_lang && std::fabs(dz * v.lx - dx * v.lz) <= v.half_breed) return {v.hoogte, false};
+	}
 	const int16_t v = vakje(x, z);
 	if ((v & ~1) != NIETS) {
 		const double h = (v & ~1) * 0.001;

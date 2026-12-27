@@ -42,6 +42,7 @@ void LesOpdracht::stap(const LesStand& s, double dt, const Gebeurtenissen& g) {
 	else if (soort == "aanleg") aanleg(s, dt, g);
 	else if (soort == "afvaart") afvaart(s, g);
 	else if (soort == "drenkeling") drenkeling(s);
+	else if (soort == "anker") anker(s, dt);
 	else zeilen(s, soort == "strijk");
 }
 
@@ -50,7 +51,7 @@ void LesOpdracht::let_op(const LesStand& s, double dt, const Gebeurtenissen& g) 
 	for (const auto& e : g)
 		if (e.soort == "klapgijp") fout("klapgijp", "Klapgijp: haal eerst de schoot in.");
 	if (s.helling > 27.0) fout("scheef", "De boot ging te scheef: laat de schoot los in een vlaag.");
-	if (is_een_van({"stop", "deins", "aanleg", "drenkeling", "strijk", "hijs", "afvaart"})) return;
+	if (is_een_van({"stop", "deins", "aanleg", "drenkeling", "strijk", "hijs", "afvaart", "anker"})) return;
 	in_wind = s.hoek < 35.0 && s.v < 0.4 ? in_wind + dt : 0.0;
 	if (in_wind > 6.0) fout("in_wind", "Je bleef stil in de wind liggen: maak eerst vaart.");
 }
@@ -251,6 +252,26 @@ void LesOpdracht::zeilen(const LesStand& s, bool strijken) {
 		deel = minf(z != "fok" ? s.groot_op : 1.0, z != "groot" ? s.fok_op : 1.0);
 		if (deel > 0.95) af(3);
 	}
+}
+
+/// Punt in de wind, stilliggen, anker laten zakken, achteruit drijven tot de lijn strak staat.
+void LesOpdracht::anker(const LesStand& s, double dt) {
+	if (!s.anker) {
+		if (ligt) fout("los", "Het anker ging te vroeg op: wacht tot de lijn strak staat.");
+		ligt = false;
+		houd = 0.0;
+		deel = (s.hoek < 30.0 ? 0.2 : 0.0) + (s.v < STIL ? 0.2 : 0.0);
+		return;
+	}
+	if (!ligt) {
+		ligt = true;
+		if (s.u > 0.5) fout("vaart", "Je voer nog. Laat het anker pas zakken als je stilligt.");
+		if (s.hoek > 40.0) fout("hoek", "Leg eerst de punt in de wind, en laat dan het anker zakken.");
+	}
+	if (s.lijn_strak && s.v < 0.7) houd += dt;
+	const double sec = getal_uit("sec", 6.0);
+	deel = 0.5 + 0.5 * minf(1.0, houd / sec);
+	if (houd >= sec) af(3);
 }
 
 }  // namespace lessen

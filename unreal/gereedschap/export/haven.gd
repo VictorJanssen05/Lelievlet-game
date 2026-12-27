@@ -14,10 +14,6 @@ func haven(klein) -> void:
 	var site = v._shore.site
 	# touwen alleen bij boxen waar een boot ligt, anders hangen ze los in de lucht
 	if bouw.details.has_method("zet_box_touwen"): bouw.details.zet_box_touwen(bouw.moored.map(func(b): return Vector2(b.position.x, b.position.z)))
-	var pontons = site.havens.pontons      # de oefenpontons van de zeilschool liggen dwars op de wind
-	if pontons != null:
-		pontons.zet_wind(v.env.wind_base_from)
-		bouw.pontons.werk_bij(0.0, v.env.wind_vec())
 	var vast := Bak.new()
 	var boten := Bak.new()
 	var blad := Bak.new()
@@ -33,7 +29,7 @@ func haven(klein) -> void:
 		bouw.add_child(bolders)
 		Avontuur.bolders(bolders, bouw.avontuur.g.transform)
 	for top in bouw.get_children():
-		if not top is Node3D or top.name == "ScoutsAanWal" or zelf.has(top): continue
+		if not top is Node3D or top.name in ["ScoutsAanWal", "Pontons"] or zelf.has(top): continue
 		var doel := vast
 		var naar := Transform3D.IDENTITY
 		if top in bouw.moored:      # de vletten van de groep: een model, op meer plekken
@@ -57,6 +53,7 @@ func haven(klein) -> void:
 	bewaar(blad, "haven_blad")
 	bewaar(jacht, "jachtboten")
 	for soort in vletten: bewaar(vletten[soort], soort)
+	if site.havens.pontons != null: _pontons(bouw.pontons, pal)
 	var bootjes: Array = site.berths.filter(func(q): return q["kind"] == "vlet" and q.has("boot")) if site is HarderhavenSite else []
 	for q: Dictionary in bootjes:      # het model van de plas, met de kleur van Bootje q["boot"] (plas/neerzetten.py)
 		var w: Vector2 = site.to_world(q["a"], q["d"])
@@ -74,9 +71,22 @@ func haven(klein) -> void:
 	for vak in site.havens._botsing.values():
 		for c in vak:
 			if not al.has(c): al[c] = true; vormen.append(c)
-	if pontons != null: for lijst in pontons._vormen: vormen.append_array(lijst)
 	data["obstakels"] = vormen.map(func(c): return [c["a"].x, c["a"].y, c["b"].x, c["b"].y, c["r"]].map(func(w): return snappedf(w, 0.001)))
 	print("obstakels ", vormen.size(), " vletten ", plekken)
+
+## De oefenpontons van de zeilschool, elk in zijn eigen assen: ze draaien met de wind mee en de C++-code zet ze neer (VletPonton.cpp).
+## Waar ze liggen en waar je ertegen botst staat in zeilkern/lessen/pontons.cpp, dus dat hoort niet bij de obstakels.
+func _pontons(beeld: Node3D, pal) -> void:
+	v._shore.site.havens.pontons.zet_wind(v.env.wind_base_from)
+	beeld.werk_bij(0.0, v.env.wind_vec())      # de vlag waait van de wind af, en blijft dat doen als het ponton meedraait
+	for g: Node3D in beeld.get_children():
+		var b := Bak.new()
+		var naar := g.global_transform.affine_inverse()
+		for n: GeometryInstance3D in g.find_children("*", "GeometryInstance3D", true, false):
+			if not n.is_visible_in_tree(): continue
+			if n is MultiMeshInstance3D: haven_deel(b, b, n, n.multimesh, naar, pal)
+			elif n is MeshInstance3D: haven_deel(b, b, n, null, naar, pal)
+		bewaar(b, str(g.name).to_lower())
 
 func _is_jacht(n: MultiMeshInstance3D) -> bool:
 	return n.material_override is ShaderMaterial and n.material_override.shader.resource_path.ends_with("/havenboot.gdshader") and n.multimesh.use_custom_data
@@ -108,6 +118,9 @@ func _casco_kleur(romp: MeshInstance3D) -> String:
 func haven_deel(b: Bak, blad: Bak, n: GeometryInstance3D, mm: MultiMesh, naar: Transform3D, pal) -> void:
 	var me: Mesh = mm.mesh if mm else n.mesh
 	if me == null: return
+	if me is PlaneMesh and n.material_override is ShaderMaterial and n.material_override.shader.resource_path.ends_with("/vlag.gdshader"):
+		me = me.duplicate()
+		me.subdivide_depth = 5      # zes rijen: dan loopt elke kleur precies tot een rand
 	for s in me.get_surface_count():
 		var mt = n.material_override
 		if mt == null: mt = n.get_active_material(s) if mm == null else me.surface_get_material(s)

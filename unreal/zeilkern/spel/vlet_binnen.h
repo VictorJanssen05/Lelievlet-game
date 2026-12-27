@@ -15,6 +15,7 @@
 #include "instel_scherm.h"
 #include "les_scherm.h"
 #include "plas.h"
+#include "ponton_scherm.h"
 #include "spetters.h"
 #include "stand3.h"
 #include "vlet_spel.h"
@@ -122,7 +123,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
 	std::vector<Landvast> landvasten;
-	int vast = 0;      // 0 los, 1 aan een steiger, 2 met de neus aan een paal
+	int vast = 0;      // 0 los, 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker
 	Beeld vorig, nieuw, beeld;
 	Loopkaart kaart;
 	Groei groei;
@@ -171,6 +172,14 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	InstelScherm instel;
 	BaanSpel baan{vlet, env, plas, invoer};
 	BaanScherm baan_scherm{baan};
+	PontonSpel ponton{vlet, env, invoer, les.lijn};      // oefenen bij de zeilschool (vlet_ponton.cpp)
+	PontonScherm ponton_scherm{ponton};
+	lessen::Pontons vlotten;
+	std::vector<Houding> vlot_beeld;
+	size_t vaste_vormen = 0;       // daarna komen in vormen die van de pontons
+	bool laad_pontons(const std::string& oefeningen);
+	void draai_pontons();
+	bool kan_oefenen() const;
 	struct Samen;                  // samen zeilen (samen.h)
 	std::unique_ptr<Samen> samen;
 	Binnen();
@@ -187,7 +196,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void koppel_les();
 	void op_nieuwe_plek();
 	void neem_boot(int nr);
-	void neem_vlet() { gewone_wind(); invoer["crew_count"] = 3; neem_boot((*vloot)[gekozen].schouw ? boten::DRAAK : gekozen); }
+	void neem_vlet() { ponton.stop(); gewone_wind(); invoer["crew_count"] = 3; neem_boot((*vloot)[gekozen].schouw ? boten::DRAAK : gekozen); }
 	void begin();
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }
 	void zet_wind(double ms);

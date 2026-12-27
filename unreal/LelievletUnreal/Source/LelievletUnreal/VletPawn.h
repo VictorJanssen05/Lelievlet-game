@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -17,16 +17,8 @@
 namespace boten { struct Vloot; }
 struct FKey;
 
-class UAudioComponent;
-class UCameraComponent;
-class UMaterialInstanceDynamic;
-class UProceduralMeshComponent;
-class USoundWave;
 class SVletMenu;
 class SVletMeters;
-class UStaticMesh;
-class UStaticMeshComponent;
-class UTexture2D;
 
 UCLASS()
 class AVletPawn : public APawn
@@ -151,6 +143,8 @@ private:
 	void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
 	void TekenSluis();
+	void TekenPontons();
+	void PontonFotos(float DeltaSeconds);
 	void RouteFotos(float DeltaSeconds);
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -205,6 +199,7 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> OeverPlaatje;
 	UPROPERTY() FVletEffecten Effecten;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorLaag;
@@ -286,6 +281,7 @@ private:
 	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
 	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
+	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
 	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 
