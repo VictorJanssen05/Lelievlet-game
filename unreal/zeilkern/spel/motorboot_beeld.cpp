@@ -76,7 +76,7 @@ void VletSpel::Binnen::meng_motorboten(double t) {
 		if (m.dek) s.w[boten::W_DEUR] = m.dek->deur * m.dek->deur * (3.0 - 2.0 * m.dek->deur);
 		MotorBeeld& uit = motor_beeld[i];
 		uit.boot = houding({s.basis, s.plek});
-		uit.bemand = static_cast<int>(i) == aan_stuur;
+		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt;
 		std::vector<Stand3> st(m.delen.size());
 		for (size_t k = 0; k < m.delen.size(); k++) {
 			const Motorplek::Deel& d = m.delen[k];

@@ -98,13 +98,24 @@ struct Voorwerp {
 	bool nu = false;             // het doel van nu
 };
 
-/// Een computerboot in een wedstrijd, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
+/// Een computerboot in een wedstrijd of de boot van een andere speler, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
 struct AndereBoot {
-	int vloot = 0;                             // welke van boten::VLOOT
+	int vloot = 0;                             // welke van vloot()
 	std::string naam;
-	Houding boot, giek, gaffel, roer;
+	Houding boot, giek, gaffel, rijglijn, roer, mast;
+	bool schouw = false, bemand = true;
+	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
+};
+
+/// Een andere speler die loopt of zwemt (samen_anderen.cpp).
+struct AndereLoper {
+	Punt plek;                                 // zijn voeten
+	double koers = 0.0;                        // rad, 0 = noord
+	const Lijf* lijf = nullptr;
+	std::string naam;
+	int vloot = 0;                             // zijn boot, voor de kleur van zijn naam
 };
 
 /// Welk stuk van de boot rompbreedte.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
@@ -168,7 +179,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -190,7 +201,8 @@ public:
 	const std::vector<Houding>& lijnen() const; // in de assen van de boot; het model is 1 m lang met straal 1 m
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
-	const std::vector<AndereBoot>& anderen() const;      // leeg als er geen wedstrijd is
+	const ZeilVorm& zeilvorm(int nr, bool schouw) const;
+	const std::vector<AndereBoot>& anderen() const;      // leeg als je alleen vaart
 	OeverPlaat oeverplaat() const;                // een keer nodig, bij het begin
 	void peilen(double uit[4]) const;             // m boven de plas: Boezem, Schie en de twee kolken nu
 	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
@@ -237,6 +249,23 @@ public:
 	const std::vector<Voorwerp>& voorwerpen(int& versie) const;
 	std::string voortgang() const;              // sterren en diploma's als een regel tekst
 	void zet_voortgang(const std::string& regel);
+
+	// samen zeilen (vlet_samen.cpp); het scherm gaat via scherm(), net als dat van de lessen
+	void open_samen();
+	std::string samen_zet_open();               // zonder scherm: zet een spel open zoals de keuze is en ga erin (voor foto's); leeg als het lukt
+	void sluit_scherm();                        // het scherm van samen zeilen dicht, je blijft meedoen
+	bool samen() const;                         // je vaart nu met anderen: het menu zet het spel dan niet stil
+	const std::vector<AndereLoper>& andere_lopers() const;
+	std::string samen_keuze() const;            // naam en keuzes om te bewaren, als een regel tekst
+	void zet_samen_keuze(const std::string& regel);
+	void ook_server(const std::string& adres, const std::string& naam);      // een server op internet om ook naar te kijken
+	/// Het gekozen spel is op een andere kaart: laad gebied, en geef doel daarna aan samen_verder.
+	bool samen_reis(int& gebied, std::string& doel);
+	void samen_verder(const std::string& doel);
+	void samen_blijf(const std::string& reden);      // die kaart is er niet: toch niet op reis
+	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot
+	void sluit_samen();                         // het spel gaat dicht
+	void samen_klok(std::function<double()> klok);      // voor de tests: s, in plaats van de klok van de computer
 
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;

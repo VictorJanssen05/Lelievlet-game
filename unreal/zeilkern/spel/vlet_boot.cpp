@@ -1,6 +1,6 @@
 // In welke zeilboot je vaart: een vlet of een schouw. Inlezen wat er per soort anders is, wisselen, en de zwaarden
 // (scripts/gameplay/boot_wissel.gd en scripts/render/schouw_builder.gd). De berekening is voor allebei dezelfde.
-#include "vlet_binnen.h"
+#include "samen.h"
 
 namespace vletspel {
 
@@ -92,6 +92,7 @@ bool VletSpel::schouw() const { return b->schouw; }
 const RompVak& VletSpel::rompvak() const { return b->vak; }
 
 void VletSpel::zet_boot(int nr) {
+	if (samen()) return b->samen->klant.wens({net::Wens::BOOT, nr, 0.0, 0.0, 0});
 	b->gekozen = nr;
 	if (!lessen_open()) b->neem_boot(nr);
 }

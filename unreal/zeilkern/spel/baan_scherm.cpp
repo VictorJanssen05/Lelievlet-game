@@ -45,7 +45,7 @@ const std::vector<MeterDing>& BaanScherm::beeld(double breed, double dt, const S
 	pad = controller;
 	midden = breed * 0.5;
 	t += dt;
-	if (wat == VAART && spel.bezig() && spel.afgelopen()) {
+	if (wat == VAART && spel.bezig() && spel.afgelopen() && !spel.samen) {
 		if (spel.voordoen) {      // gezien hoe het moet: nu zelf
 			kies(nr);
 			return beeld(breed, 0.0, {}, controller, kijk_x, kijk_z);

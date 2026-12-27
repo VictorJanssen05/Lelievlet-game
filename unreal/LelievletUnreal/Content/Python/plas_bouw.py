@@ -95,6 +95,7 @@ def gegevens_mee():
     for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
         shutil.copyfile(os.path.join(bron, "harderhaven", naam), os.path.join(doel, "harderhaven", naam))
     shutil.copytree(os.path.join(BRON, "menu"), os.path.join(doel, "menu"), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(PROJECT, "..", "..", "data", "naamfilter"), os.path.join(doel, "naamfilter"), dirs_exist_ok=True)
 
 
 def stap(n, s, assen):

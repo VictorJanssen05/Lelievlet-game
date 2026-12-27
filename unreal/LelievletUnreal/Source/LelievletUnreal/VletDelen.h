@@ -1,0 +1,54 @@
+// Kleine bundels voor de vlet (VletPawn.h): een regel van het startmenu, de verf van een boot, en de losse delen van andere boten en motorboten.
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "VletDelen.generated.h"
+
+class UMaterialInstanceDynamic;
+class UProceduralMeshComponent;
+class USceneComponent;
+class UStaticMeshComponent;
+
+/// Een regel in het startmenu.
+struct FVletKeuze
+{
+	const TCHAR* Naam;
+	const TCHAR* Plaatje;
+	TArray<FString> Standen;
+};
+
+/// De kleuren en het zeilnummer van een boot van de club (VletVloot.cpp).
+USTRUCT()
+struct FBootVerf
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Beslag;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Doek;      // grootzeil: bakboord- en stuurboordkant, bij een Bootje ook de fok
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Romp;              // de rest alleen bij de Bootjes van de zeilschool
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Roer;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Binnen;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Zwaard;
+};
+
+/// De losse delen van een computerboot (VletAnderen.cpp).
+USTRUCT()
+struct FAndereVlet
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Naam;
+	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
+	bool bSchouw = false;
+};
+
+/// De losse delen van een motorboot (VletMotorboot.cpp).
+USTRUCT()
+struct FMotorboot
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+};

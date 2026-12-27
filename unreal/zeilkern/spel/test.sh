@@ -9,12 +9,12 @@ mkdir -p "$map/spel"
 rm -f "$map"/spel/*.o      # ook van bestanden die niet meer bestaan
 if [ -n "$1" ]; then
 	"$1" --headless --path "$spel" --script res://unreal/gereedschap/meetspel.gd -- "uit=$map" soort=schouw
-	for m in meetspel meetboten; do "$1" --headless --path "$spel" --script "res://unreal/gereedschap/$m.gd" -- "uit=$map"; done
+	for m in meetspel meetboten meet_namen; do "$1" --headless --path "$spel" --script "res://unreal/gereedschap/$m.gd" -- "uit=$map"; done
 fi
-for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/route/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
+for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/route/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/net/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
 	echo "$f"
-done | xargs -P 4 -I{} sh -c '${CXX:-g++} -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable -c "$1" -o "$2/$(basename "$1" .cpp).o"' "$spel" {} "$map/spel"
-los="test_lessen test_parkoers test_race test_boten test_rib test_motorboten test_route"      # programma's op zich
+done | xargs -P 4 -I{} sh -c '${CXX:-g++} -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable $(case "$1" in */enet_alles.cpp) echo -w ;; esac) -I"$0/unreal/zeilkern/net/enet/include" -c "$1" -o "$2/$(basename "$1" .cpp).o"' "$spel" {} "$map/spel"
+los="test_lessen test_parkoers test_race test_boten test_rib test_motorboten test_route test_net test_samen test_namen server_main"      # programma's op zich
 for t in $los; do mv "$map/spel/$t.o" "$map/"; done
 ${CXX:-g++} "$map"/spel/*.o -o "$map/test_spel" &
 for t in $los; do ${CXX:-g++} "$map/$t.o" $(ls "$map"/spel/*.o | grep -v '/test_') -o "$map/$t" & done
@@ -27,6 +27,10 @@ for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4
 for r in "T1-01: 3:22,6" "T1-02: 4:43,8" "T1-03: 6:48,6" "T1-04: 4:33,7" "T2-03: 0:38,9"; do grep -qh "PASS. $r" "$map"/baan_t*.txt || { echo "FOUT: parkoers $r klopt niet meer met Godot"; exit 1; }; done
 echo "De parkoersen geven dezelfde tijden als in Godot."
 "$map/test_route" "$spel"
+"$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }
+if [ -f "$map/namen_godot.txt" ]; then "$map/test_namen" "$spel" "$map"; fi
+for m in vrij race; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done
+echo "Samen zeilen werkt: twee spelers en een server."
 "$map/test_rib" "$spel"
 "$map/test_motorboten" "$spel"
 [ -f "$map/boten_godot.json" ] && "$map/test_boten" "$spel" "$map"

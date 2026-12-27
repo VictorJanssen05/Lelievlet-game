@@ -3,6 +3,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 
 #include "../bron/boat_physics.h"
 #include "../wedstrijd/baanloop.h"
@@ -30,14 +31,35 @@ public:
 	/// Zet boot, wind en boeien klaar. Meteen daarna kan er gevaren worden.
 	void klaarzetten(int nr, bool voordoen = false);
 	void opnieuw() { klaarzetten(nr); }
+	/// Een wedstrijd tegen andere spelers (samen_race.cpp): de baan volgt uit de wind van nu, de klok is die van de server.
+	void klaarzetten_samen(const wedstrijd::Baan& b, const zeil::Vector2& plek);
 	void stop();
 	bool afgelopen() const { return klaar_t == 0.0; }      // de uitslag mag in beeld
-	const wedstrijd::Baan& baan() const { return banen[static_cast<size_t>(nr)]; }
+	const wedstrijd::Baan& baan() const { return eigen ? *eigen : banen[static_cast<size_t>(nr)]; }
 	const wedstrijd::BaanLoop& verloop() const { return *loop; }
 	int nummer() const { return nr; }
 	/// Liggen start en finish op dezelfde plek, dan is alleen de lijn te zien die nu telt.
 	bool lijn_zichtbaar(size_t i) const;
 	const RaceSpel* wedstrijd() const { return race.get(); }      // niets bij een gewoon parkoers
+	/// Een regel van de stand, voor computerboten en voor spelers.
+	struct Regel { std::string naam; uint32_t kleur = 0; double tijd = -1.0; bool jij = false, gestopt = false; };
+	struct Stip { zeil::Vector2 plek; uint32_t kleur = 0; };
+	struct Samen {
+		enum Fase { WACHT, VAREN, UITSLAG } fase = WACHT;
+		double start_t = 0.0;                  // env.sim_time van de toeter
+		std::string wacht, raad;               // wat er staat zolang er nog niemand op start drukte; en wie er moet wijken
+		bool raad_wijken = false;
+		std::vector<Regel> stand;
+		std::vector<Stip> boten;
+	};
+	std::optional<Samen> samen;                // gevuld in een wedstrijd tegen andere spelers
+	bool tegen() const { return race || samen; }
+	bool gestart() const;
+	double toon_klok() const;                  // s: tot de toeter, en daarna je eigen tijd
+	std::vector<Regel> stand() const;          // wie voor ligt staat bovenaan
+	std::vector<Stip> stippen() const;         // de anderen, voor het kaartje
+	const std::string& raad(bool& wijken) const;
+	void zeg(const std::string& soort_, const std::string& zin_, double straf = 0.0);
 	int tegenstanders = 2;                     // bij de volgende wedstrijd
 	int mijn_boot = boten::DRAAK;              // boten::VLOOT; de tegenstanders krijgen een andere
 	double klok() const;                       // s met straf; in een wedstrijd vanaf de toeter
@@ -75,8 +97,10 @@ private:
 	std::unique_ptr<RaceSpel> race;
 	wedstrijd::Stuurautomaat automaat;
 	std::map<std::string, Score> scores;
+	std::optional<wedstrijd::Baan> eigen;      // de baan van samen
 	int nr = 0;
 	double t = 0.0, klaar_t = -1.0, wind_was = 0.0;
+	void maak_klaar(const zeil::Vector2& plek);
 	void leg_spullen();
 };
 

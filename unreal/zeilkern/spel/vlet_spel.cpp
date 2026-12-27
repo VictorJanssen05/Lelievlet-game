@@ -1,5 +1,6 @@
 // VletSpel naar buiten toe: laden, verder rekenen in vaste stappen, en de getallen voor het scherm.
 #include "gebied.h"
+#include "samen.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -51,6 +52,9 @@ void VletSpel::Binnen::lees_meters() {
 	meters_motorboot();
 }
 
+VletSpel::Binnen::Binnen() : samen(new Samen(*this)) {}
+VletSpel::Binnen::~Binnen() { samen.reset(); }
+
 VletSpel::VletSpel() : b(new Binnen) {}
 VletSpel::~VletSpel() = default;
 
@@ -58,6 +62,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	const Gebied& hier = GEBIEDEN[gebied];
 	const std::function<std::string(const char*)> lees = [&](const char* naam) { return lees_pad(gebied_pad(hier, naam).c_str()); };
 	b->vloot = hier.vloot;
+	b->samen->gebied = gebied;
 	b->boot_nr = b->gekozen = hier.vloot->eerste;
 	bool goed = false;
 	const auto json = [&](const char* naam) {
@@ -114,6 +119,10 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->meng_motorboten(1.0);
 	b->lees_meters();
 	b->koppel_les();
+	const auto filter = std::make_shared<net::NaamFilter>();
+	const std::string lijst = filter->laad(lees);
+	if (!lijst.empty()) return lijst;
+	b->samen->filter = filter;
 	const std::string mis = b->les.lijn.laad(lees);
 	return mis.empty() ? b->baan.laad(lees) : mis;
 }
@@ -128,15 +137,23 @@ void VletSpel::zet_start(double x, double z, double koers) {
 }
 
 void VletSpel::zet_windkracht(double bft) {
+	if (samen()) return b->samen->kies_wind(bft, rad_to_deg(b->env.wind_base_from));
 	b->windkracht = clampf(bft, 0.0, 8.0);
 	b->zet_wind();
 	b->lees_meters();
 }
 
-void VletSpel::verder(double dt, const Invoer& in) {
+void VletSpel::verder(double dt, const Invoer& speler) {
 	dt = clampf(dt, 0.0, 0.25);
+	Binnen::Samen& samen = *b->samen;
+	Invoer in = speler;
+	samen.voor(dt);
+	if (samen.aan() && in.windkracht != 0) {      // de wind is van iedereen
+		if (!samen.race()) samen.kies_wind(b->windkracht + in.windkracht, rad_to_deg(b->env.wind_base_from));
+		in.windkracht = 0;
+	}
 	if (!lessen_open()) b->neem_boot(b->gekozen);      // na een les weer in je eigen schouw
-	if (scherm_open() && b->bezig()) dt = 0.0;      // tijdens het lezen staat alles stil
+	if (scherm_open() && b->bezig() && !samen.aan()) dt = 0.0;      // tijdens het lezen staat alles stil
 	const bool les = b->les.bezig() && dt > 0.0, baan = b->baan.bezig() && dt > 0.0;
 	if (b->bezig()) {
 		b->te_voet = false;
@@ -145,13 +162,13 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		mee.vastmaken = mee.opnieuw = mee.in_uit = false;
 		mee.windkracht = 0;
 		if (in.opnieuw && les) b->les.opnieuw();
-		if (in.opnieuw && baan) b->baan.opnieuw();
+		if (in.opnieuw && baan) samen.aan() ? samen.race_opnieuw() : b->baan.opnieuw();
 		if (les) b->les.voor();
 		if (dt > 0.0) b->bestuur(dt, mee);
 		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
 	} else if (dt > 0.0) {
 		if (in.opnieuw && b->aan_stuur >= 0) b->leg_motorboot(b->motorboten[b->aan_stuur]);
-		else if (in.opnieuw) b->begin();
+		else if (in.opnieuw) samen.aan() ? samen.ligplek() : b->begin();
 		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
@@ -178,9 +195,15 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->meters.vaart_ms = getal(uit["speed"]);
 		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		if (!b->bezig()) b->stap_motorboten();
-		b->env.sim_time += STAP;
+		else if (samen.aan()) {
+			Variant om = Variant::lijst({});
+			samen.hinder(Vector2(b->vlet.pos.x, b->vlet.pos.z), om);
+			b->vlet.obstacles = om;
+		}
+		b->env.sim_time += samen.aan() ? samen.tik(b->rest) : STAP;
 		std::swap(b->vorig, b->nieuw);
 		b->maak(b->nieuw);
+		if (samen.race()) samen.race_stap(b->vlet.impact_count > botsingen);
 		if (baan) b->baan.stap(STAP, b->vlet.impact_count > botsingen);
 		if (les && !b->les.stap(STAP, b->vlet.impact_count > botsingen ? b->vlet.impact_speed : 0.0)) break;
 	}
@@ -191,6 +214,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
 	b->lees_meters();
+	samen.na();
 }
 
 Houding VletSpel::boot() const { return b->beeld.boot; }
@@ -198,6 +222,7 @@ Houding VletSpel::deel(Deel d) const { return b->beeld.deel[d]; }
 const std::vector<Houding>& VletSpel::lijnen() const { return b->beeld.lijnen; }
 const Zeil& VletSpel::zeil(int nr) const { return b->beeld.zeil[nr]; }
 const ZeilVorm& VletSpel::zeilvorm(int nr) const { return b->vorm[nr]; }
+const ZeilVorm& VletSpel::zeilvorm(int nr, bool schouw) const { return b->tuigen[schouw ? 1 : 0].vorm[nr]; }
 const Stuurman& VletSpel::stuurman() const { return b->man; }
 bool VletSpel::stuurman_nieuw() const { return b->man_nieuw; }
 const Meters& VletSpel::meters() const { return b->meters; }

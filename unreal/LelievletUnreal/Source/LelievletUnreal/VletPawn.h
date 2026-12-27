@@ -1,9 +1,10 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "VletDelen.h"
 #include "geluid.h"
 #include "pad.h"
 #include "vlet_spel.h"
@@ -11,6 +12,7 @@
 #include "VletPawn.generated.h"
 
 namespace boten { struct Vloot; }
+struct FKey;
 
 class UAudioComponent;
 class UCameraComponent;
@@ -22,48 +24,6 @@ class SVletMeters;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
-
-/// Een regel in het startmenu.
-struct FVletKeuze
-{
-	const TCHAR* Naam;
-	const TCHAR* Plaatje;
-	TArray<FString> Standen;
-};
-
-/// De kleuren en het zeilnummer van een boot van de club (VletVloot.cpp).
-USTRUCT()
-struct FBootVerf
-{
-	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Beslag;
-	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Doek;      // grootzeil: bakboord- en stuurboordkant, bij een Bootje ook de fok
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Romp;              // de rest alleen bij de Bootjes van de zeilschool
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Roer;
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Binnen;
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Zwaard;
-};
-
-/// De losse delen van een computerboot (VletAnderen.cpp).
-USTRUCT()
-struct FAndereVlet
-{
-	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
-	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Naam;
-	int32 Vloot = -1;      // welke van boten::VLOOT hij nu is
-};
-
-/// De losse delen van een motorboot (VletMotorboot.cpp).
-USTRUCT()
-struct FMotorboot
-{
-	GENERATED_BODY()
-	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
-};
 
 UCLASS()
 class AVletPawn : public APawn
@@ -104,6 +64,12 @@ public:
 	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
 	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
 
+	// samen zeilen (VletSamen.cpp)
+	void OpenSamen();
+	bool Typt() const { return bGeladen && Spel->typt(); }      // de toetsen zijn voor je naam of een adres
+	void TypLetter(TCHAR Letter);
+	bool TypToets(const FKey& Toets);                            // nee: deze toets doet niets
+
 private:
 	enum class ECamera : uint8 { Volgen, Vrij, AanBoord, Boven, Aantal };
 
@@ -114,14 +80,23 @@ private:
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
 	void MaakZeilen();
 	UProceduralMeshComponent* MaakDoek(int32 Nr, int32 Kant, USceneComponent* Ouder);
-	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bEersteKeer);
+	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer);
 	void MaakAnder(const vletspel::AndereBoot& Boot);
 	void TekenAnderen();
+	void MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot);
+	void ZetFok(const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, bool bSchouw);
+	void LeesSamen();
+	void HaalServers();
+	void NeemServers(const FString& Regel);
+	void WerkSamenBij();
+	void SamenFotos(float DeltaSeconds, vletspel::Invoer& In);
+	void TekenAndereLopers();
+	bool Pauze() const;
 	FBootVerf& Verf(int32 Nr);
 	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
 	void ZetBoot(int32 Nr);
 	void VolgBoot();
-	void VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen);
+	void VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, bool bZwaard);
 	TArray<FString> BootNamen() const;
 	const boten::Vloot& Vloot() const;      // de boten van dit gebied
 	void LeesGebied();
@@ -218,7 +193,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
 	UPROPERTY() TArray<FMotorboot> Motorboten;                        // zelfde volgorde als Spel->motorboten()
-	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als er geen wedstrijd is
+	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als je alleen vaart
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> AndereLopers;      // andere spelers te voet, idem
 
 	TUniquePtr<vletspel::VletSpel> Spel;
 	bool bGeladen = false;
@@ -256,6 +232,13 @@ private:
 	double WisselTijd = 0.0;           // s tot de andere kaart geladen wordt
 	FString ReisDoel;
 	FString GatVan;                    // de motorboot die nu een gat in het water heeft
+
+	// samen zeilen
+	FString Getypt, SamenBewaard;
+	int32 Gewist = 0;
+	FString SamenFoto;                 // -samenfoto=open of -samenfoto=mee
+	bool bTypKlaar = false, bTypTerug = false, bTypte = false;      // bTypte: het vorige beeld
+	bool bServersGevraagd = false;
 
 	// zeillessen
 	std::vector<vletspel::MeterDing> LesLijst;

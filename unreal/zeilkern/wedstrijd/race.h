@@ -19,6 +19,9 @@ struct Tegenstander {
 	double opzij = 0.0, achter = 20.0;         // m: waar hij door een poort gaat, en zijn aanloop
 };
 
+/// Plek n achter de startlijn van een wedstrijdbaan.
+Vector2 startplek(const Baan& baan, int n);
+
 class Race {
 public:
 	static constexpr int MAX_BOTEN = 4;
@@ -36,7 +39,7 @@ public:
 	/// Wie voor ligt staat bovenaan.
 	std::vector<Regel> stand(const BaanLoop& speler, const Vector2& plek) const;
 	/// Plek n achter de startlijn; 0 is de speler.
-	Vector2 startplek(int n) const;
+	Vector2 startplek(int n) const { return wedstrijd::startplek(baan, n); }
 	std::vector<Vaartuig> vaartuigen() const;
 
 	const Baan baan;

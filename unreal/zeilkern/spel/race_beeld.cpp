@@ -9,32 +9,40 @@ using namespace kleur;
 using namespace wedstrijd;
 
 static std::string plaats_tekst(int n) { return std::to_string(n) + "e"; }
-static uint32_t kleur_van(const std::string& naam, const Race& r) {
-	for (size_t i = 0; i < r.boten.size(); i++) if (r.boten[i].naam == naam) return boten::VLOOT[r.boten[i].boot].scherm;
-	return WIT;
-}
 
-/// De naam van een computerboot op het scherm, midden boven (x, y). boot: welke van boten::VLOOT.
-std::vector<MeterDing> naambordje(const std::string& naam, int boot, double x, double y) {
+/// De naam van een computerboot of een andere speler op het scherm, midden boven (x, y).
+std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y) {
 	Doek d;
-	d.pil(x, y - 52.0, naam, boten::VLOOT[boot].scherm, 30);
+	d.pil(x, y - 52.0, naam, kleur, 30);
 	return d.uit;
 }
 
 /// Onder de balk: voorrang als er een boot aankomt, en links wie er voor ligt.
 void BaanScherm::race_balk(double x, double y, double b) {
-	const RaceSpel& r = *spel.wedstrijd();
-	if (spel.zin_t <= 0.0 && !r.scheids.raad.empty()) {
-		doek.vak(x, y, b, 68, r.scheids.raad_wijken ? 0xA8621AF0 : 0x1E5570F0, 18.0);
-		doek.blok(midden, y + 14, b - 40, r.scheids.raad, WIT, 28, 0);
+	bool wijken = false;
+	const std::string& raad = spel.raad(wijken);
+	const auto* samen = spel.samen ? &*spel.samen : nullptr;
+	if (samen && samen->fase == BaanSpel::Samen::UITSLAG) {
+		constexpr double BB = 1000.0;
+		doek.vak(midden - BB * 0.5, 215, BB, 640, DICHT, 26.0);
+		doek.tekst(midden, 245, "Uitslag", WIT, 56, 0);
+		doek.tekst(midden, 326, "Zo begint de volgende ronde", DIM, 28, 0);
+		race_uitslag(170.0, BB);
+	} else if (samen && samen->fase == BaanSpel::Samen::WACHT) {
+		doek.vak(x, y, b, 68, 0x1E5570F0, 18.0);
+		doek.blok(midden, y + 14, b - 40, samen->wacht, WIT, 28, 0);
 	}
-	const auto stand = r.race.stand(spel.verloop(), spel.plek());
+	if (spel.zin_t <= 0.0 && !raad.empty()) {
+		doek.vak(x, y, b, 68, wijken ? 0xA8621AF0 : 0x1E5570F0, 18.0);
+		doek.blok(midden, y + 14, b - 40, raad, WIT, 28, 0);
+	}
+	const auto stand = spel.stand();
 	const double h = 44.0, hoog = 20.0 + h * static_cast<double>(stand.size()), top = 716.0 - hoog;
 	doek.vak(28, top, 320, hoog, 0x0C1C29D8, 18.0);
 	for (size_t i = 0; i < stand.size(); i++) {
 		const double ry = top + 10.0 + h * static_cast<double>(i);
 		doek.tekst(48, ry + 6, plaats_tekst(static_cast<int>(i) + 1), DIM, 26);
-		doek.vak(100, ry + 12, 20, 20, kleur_van(stand[i].naam, r.race), 10.0);
+		doek.vak(100, ry + 12, 20, 20, stand[i].kleur, 10.0);
 		doek.tekst(134, ry + 6, stand[i].naam, stand[i].jij ? GEEL : WIT, 26);
 		if (stand[i].tijd >= 0.0) doek.tekst(332, ry + 8, tijd_tekst(stand[i].tijd), DIM, 22, 1);
 	}
@@ -47,16 +55,15 @@ void BaanScherm::race_uitleg(double x, double y) {
 }
 
 void BaanScherm::race_uitslag(double y, double b) {
-	const RaceSpel& r = *spel.wedstrijd();
-	const auto stand = r.race.stand(spel.verloop(), spel.plek());
+	const auto stand = spel.stand();
 	const double x = midden - b * 0.5 + 220.0, breed = b - 440.0;
 	double ry = y + 226.0;
 	for (size_t i = 0; i < stand.size(); i++, ry += 62.0) {
 		doek.vak(x, ry, breed, 54, stand[i].jij ? 0x2C7D43FF : KNOP, 14.0);
 		doek.tekst(x + 24, ry + 10, plaats_tekst(static_cast<int>(i) + 1), WIT, 30);
-		doek.vak(x + 92, ry + 16, 22, 22, kleur_van(stand[i].naam, r.race), 11.0);
+		doek.vak(x + 92, ry + 16, 22, 22, stand[i].kleur, 11.0);
 		doek.tekst(x + 130, ry + 10, stand[i].naam, WIT, 30);
-		doek.tekst(x + breed - 24, ry + 10, stand[i].tijd >= 0.0 ? tijd_tekst(stand[i].tijd) : "vaart nog", stand[i].tijd >= 0.0 ? WIT : DIM, 30, 1);
+		doek.tekst(x + breed - 24, ry + 10, stand[i].tijd >= 0.0 ? tijd_tekst(stand[i].tijd) : stand[i].gestopt ? "niet binnen" : "vaart nog", stand[i].tijd >= 0.0 ? WIT : DIM, 30, 1);
 	}
 	if (spel.verloop().straf > 0.0) doek.tekst(midden, ry + 6, "Bij jouw tijd zit " + std::to_string(static_cast<int>(spel.verloop().straf)) + " s straf", GEEL, 24, 0);
 }

@@ -38,7 +38,7 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 	} else {
 		doek.tekst(x + 40, 56, "Klaar!", WIT, 40);
 	}
-	doek.tekst(x + b - 30, 30, tijd_tekst(spel.wedstrijd() && !spel.wedstrijd()->race.gestart() ? spel.wedstrijd()->race.tot_start() : spel.klok()), WIT, 46, 1);
+	doek.tekst(x + b - 30, 30, tijd_tekst(spel.toon_klok()), WIT, 46, 1);
 	if (loop.straf > 0.0) doek.tekst(x + b - 30, 92, "+" + std::to_string(static_cast<int>(loop.straf)) + " s straf", ROOD, 24, 1);
 	double y = 158.0;
 	if (const AanlegKeuring* k = loop.keuring(); k && k->binnen) {      // aanleggen: hoe hard ga je nog
@@ -50,7 +50,7 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 		doek.tekst(x + 30, y + 10, k->vaart < AanlegKeuring::GROEN ? "Rustig" : "Te hard", kl, 28);
 		y += 66.0;
 	}
-	if (spel.wedstrijd()) race_balk(x, y, b);
+	if (spel.tegen()) race_balk(x, y, b);
 	if (spel.zin_t > 0.0) {
 		const uint32_t k = spel.soort == "hard" ? 0xA83227F0 : spel.soort == "let_op" ? 0x8A5A12F0 : 0x2C7D43F0;
 		const auto z = regels_van(spel.zin, 32, b - 60.0);
@@ -108,11 +108,10 @@ void BaanScherm::kaartje(double x, double y, double b, double h, bool boot) {
 			stip(p.midden, p.soort == Poort::DRENKELING ? ORANJE : GEEL, 8.0);
 		}
 	}
-	if (boot && spel.wedstrijd()) {
-		const RaceSpel& r = *spel.wedstrijd();
-		for (size_t i = 0; i < r.nieuw.size(); i++) {
-			stip(r.nieuw[i].plek, WIT, 9.0);
-			stip(r.nieuw[i].plek, boten::VLOOT[r.race.boten[i].boot].scherm, 7.0);
+	if (boot) {
+		for (const BaanSpel::Stip& s : spel.stippen()) {
+			stip(s.plek, WIT, 9.0);
+			stip(s.plek, s.kleur, 7.0);
 		}
 	}
 	const bool vaart = boot && spel.bezig();

@@ -67,6 +67,7 @@ void AVletPawn::BeginPlay()
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
 	bWalFoto = bMotorFoto || bRouteFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
+	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesGebied();
 	LeesKeuzes();
@@ -99,13 +100,14 @@ void AVletPawn::BeginPlay()
 	MaakSluis();
 	MaakGeluid();
 	MaakSpullen();
+	LeesSamen();
 	BeginPad();
 
 	bGeladen = true;
 	Teken();
 	ZetCamera(0.0f);
 	MaakMeters();
-	if (!bProefvaart && !bWalFoto && !bPadFoto) KomAan();
+	if (!bProefvaart && !bWalFoto && !bPadFoto && SamenFoto.IsEmpty()) KomAan();
 }
 
 void AVletPawn::Tick(float DeltaSeconds)
@@ -120,11 +122,14 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (!bMenu) LetOpController();
 	const bool bKnoppen = LesSchermOpen();      // de toets waarmee je een scherm sluit, is niet ook voor de boot
 	WerkLessenBij(DeltaSeconds);
+	WerkSamenBij();
+	if (!bGeladen) return;      // op weg naar een andere kaart
 	vletspel::Invoer In;
 	const bool bVaart = !bMenu && !bKnoppen && !LesSchermOpen();
 	if (bMenu || (LesSchermOpen() && !Spel->in_les())) In = MenuVaart(DeltaSeconds);
 	else if (bVaart) In = LeesInvoer(DeltaSeconds);
 	if (bProefvaart) Proefvaart(DeltaSeconds, In);
+	if (!SamenFoto.IsEmpty()) SamenFotos(DeltaSeconds, In);
 	if (bWalFoto)
 	{
 		if (bMotorFoto) MotorFotos(DeltaSeconds);
@@ -132,7 +137,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else WalFotos(DeltaSeconds);
 		In = WalIn;
 	}
-	Spel->verder(bMenu && bOnderweg ? 0.0 : DeltaSeconds, In);
+	Spel->verder(Pauze() ? 0.0 : DeltaSeconds, In);
 	if (!Spel->meters().bericht.empty())
 	{
 		BerichtTekst = UTF8_TO_TCHAR(Spel->meters().bericht.c_str());
