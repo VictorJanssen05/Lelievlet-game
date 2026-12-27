@@ -64,19 +64,21 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	const double h0 = g.luff_off / std::cos(elev) - g.head_dy * std::tan(elev), voet = g.pos[0].distance_to(g.pos[g.nu]) * (g.schoothoek_x() - g.luff_off) / heel;
 	const Vector3 lij = st_giek.basis * Vector3(0.0, 0.0, kant);
 	const double fk = s.fok < 0.0 ? -1.0 : 1.0;
+	const double naar = s.fok * s.wind > 0.0 && absf(s.fok) < 0.7 ? -fk : fk;      // een bakke fok staat aan loef en bolt naar lij
 	for (int j = 0; j <= nv; j++) {
 		const double v = static_cast<double>(j) / nv;
 		for (int i = 0; i <= nu; i++) {
 			const double u = static_cast<double>(i) / nu;
 			const Vector3 onder = st_giek * Vector3(-g.luff_off - u * voet, g.foot_dy, 0.0), boven = st_gaffel * Vector3(-g.head_dy + g.kop_uitwijking(u), h0 + u * g.gaff_len, 0.0);
 			groot.push_back(onder.lerp(boven, v) + lij * (BOL_GROOT * voet * bol(u, v) * hijs[0]));      // gestreken ligt de gaffel op de giek, met het doek ertussen
-			const double h = s.fok + fk * deg_to_rad(10.0) * v, breed = f.voet * (1.0 - v);
-			const Vector3 langs(-std::cos(h), 0.0, std::sin(h)), dwars(std::sin(h) * fk, 0.0, std::cos(h) * fk);
+			const double h = s.fok + naar * deg_to_rad(10.0) * v, breed = f.voet * (1.0 - v);
+			const Vector3 langs(-std::cos(h), 0.0, std::sin(h)), dwars(std::sin(h) * naar, 0.0, std::cos(h) * naar);
 			fok.push_back(t.maat.fok_hals.lerp(f.top, v) + langs * (u * breed) + Vector3(0.0, f.op * u * (1.0 - v), 0.0) + dwars * (BOL_FOK * breed * bol(u, 0.5)));
 		}
 	}
 	const size_t rij = static_cast<size_t>(nu) + 1;
 	if (hijs[1] < 0.999) for (size_t i = fok.size(); i-- > 0;) fok[i] = fok[i % rij].lerp(fok[i], maxf(hijs[1], 0.03));      // de fok zakt op zijn onderlijk
+	if (hijs[1] >= 0.999) langs_mast(fok, g.mast_x);
 	zeil_af(uit.zeil[0], groot, t.vorm[0]);
 	zeil_af(uit.zeil[1], fok, t.vorm[0]);
 }

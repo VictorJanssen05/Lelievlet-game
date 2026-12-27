@@ -32,7 +32,12 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
 | Meters, waarschuwingen en uitleg in beeld | `spel/meterbeeld.cpp` | `meterbeeld`, `windroos`, `snelheid` |
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Source/VletLetter.cpp` | `OnPaint`, `VletLetter` |
-| Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn`, `maak_zeil` |
+| Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
+| Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
+| Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
+| Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
+| Vaantje op de mast | `Python/plas/vlaggen.py` | `vaandoek`, `vaantje` |
+| Foto's van zeilen, lak en vlaggen (`-bootfoto`) | `Source/VletBootfoto.cpp` | `BootFotos`, `VlagCamera` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil`, `TekenLijnen` |
 | Stuurman die met de helmstok meebeweegt | `spel/stuurman.cpp`, `Source/VletStuurman.cpp` | `volg`, `TekenStuurman` |
 | Uitstappen, instappen, wat de boot dan doet | `spel/vlet_wal.cpp` | `in_uit`, `uitstap`, `loop` |
@@ -160,7 +165,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botsen met steigers en palen | `spel/vlet_laden.cpp` | `zoek_vormen` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `bomen` |
-| Blad, zeildoek, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal`, `bootkleur` |
+| Blad, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal` |
+| Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
+| Hoe het zeildoek eruitziet | `Python/plas/zeildoek.py`, plaatjes uit `gereedschap/zeildoek.py` | `zeildoek`, `teken`, `relief` |
 | Volgorde van het bouwen van de levels | `Python/plas_bouw.py` | `bouw`, `bouw_niveau`, `onderdelen`, `stap`, `VERSIE` |
 | Bouwen in stukken, verder na een herstart, geheugen | `Python/plas/stand.py` | `Stand`, `neem`, `af`, `vol`, `geheugen` |
 | Alleen bouwen wat veranderd is | `Python/plas/deel.py` | `ANDERS`, `anders`, `haal_weg` |
@@ -172,7 +179,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe een lantaarn, bank of stoplicht eruitziet | `Python/plas/straat.py` (model van Fab), `gereedschap/grond/straat_vormen.py` (terugval) | `fab_model`, `MAAT`, `Vorm`, `lantaarn` |
 | Struiken langs de waterkant | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |
-| Zeilnummer op het grootzeil | `gereedschap/zeilnummer.py` | `cijfers` |
+| Zeilnummer op het grootzeil | `gereedschap/zeildoek.py` | `teken` |
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `boot`, `scharnieren`, `namen` |
 | Model van de lelieschouw uit Godot halen, waar zijn bemanning zit | `gereedschap/export/schouw.gd`, `gereedschap/export_schouw.gd` | `scharnieren`, `ANDERS` |
 | Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |

@@ -19,6 +19,7 @@
 #include "schroefwater.h"
 #include "stuurman.h"
 #include "uitleg.h"
+#include "vlaggen.h"
 
 namespace boten { struct Vloot; }
 
@@ -100,7 +101,7 @@ std::string windstreek(double graden);
 
 class VletSpel {
 public:
-	VletSpel();
+	explicit VletSpel(bool zoals_godot = false);      // ja: de zeilen met rechte stukken, om naast Godot te leggen
 	~VletSpel();
 	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
@@ -161,6 +162,7 @@ public:
 	const std::vector<float>& rompen(double x, double z);      // waar geen water hoort (rompen.h), ten opzichte van dit punt
 	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)
 	const EffectBeeld& effect() const;
+	const std::vector<VlagBeeld>& vlaggen() const;   // van dit beeld, op de kaart (vlaggen.h)
 	const std::vector<Houding>& liggers() const;      // waar de afgemeerde vletten nu liggen; volgorde van haven_vletten in scene.json
 
 	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze

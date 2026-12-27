@@ -47,12 +47,13 @@ def _bootje(c, m, nr):
     if "binnen" not in KLAAR:
         KLAAR["binnen"] = verf("M_bootje_binnen", "M_bootkleur", 0xC3C7C8)
     lak = [romp, roer]
+    effen = [slot for slot in slots(m) if slot.startswith("mat_")]      # de nummers verschuiven als Godot opnieuw exporteert, de volgorde niet
     for i, slot in enumerate(slots(m)):
         if slot.startswith("lak_") and lak:      # eerst de romp, dan het roer
             c.set_material(i, lak.pop(0))
-        elif slot == "mat_135":                  # de binnenkant
+        elif slot == effen[0]:                    # de binnenkant
             c.set_material(i, KLAAR["binnen"])
-        elif slot == "mat_141":                  # het beslag op mast en giek
+        elif slot == effen[1]:                    # het beslag op mast en giek
             c.set_material(i, verf("M_bootje_%d_beslag" % nr, "M_bootkleur", kleur))
 
 

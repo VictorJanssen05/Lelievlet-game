@@ -147,6 +147,8 @@ private:
 	void PontonFotos(float DeltaSeconds);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
+	void BootFotos(float DeltaSeconds);
+	bool VlagCamera();
 	void RouteFotos(float DeltaSeconds);
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -270,8 +272,7 @@ private:
 	std::string Voortgang;             // zoals bewaard
 	int32 SpullenVersie = -1;
 	FVletBouw Bouw;                    // zelf een parkoers maken
-	bool bLessen = false;              // het vorige beeld: in de lessen
-	bool bLesMuis = false;
+	bool bLessen = false, bLesMuis = false;      // het vorige beeld: in de lessen
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
 
@@ -280,7 +281,7 @@ private:
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
-	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
+	bool bEffectFoto = false, bBootFoto = false;      // -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
 	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
