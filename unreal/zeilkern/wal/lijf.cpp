@@ -151,7 +151,7 @@ void Lijf::volg(double dt, const LijfStand& wil) {
 		meng(uit, nu, zeil::smoothstep(0.0, 1.0, over));
 		nu = uit;
 	}
-	vorm();
+	oud = true;
 }
 
 std::array<double, 3> Lijf::hand() const {
@@ -161,7 +161,8 @@ std::array<double, 3> Lijf::hand() const {
 	return uit;
 }
 
-void Lijf::vorm() {
+void Lijf::vorm() const {
+	oud = false;
 	for (size_t i = 0; i * 3 < rust.size(); i++) {
 		float m[PER_BOT] = {};
 		for (size_t q = i * 4; q < i * 4 + 4; q++) {

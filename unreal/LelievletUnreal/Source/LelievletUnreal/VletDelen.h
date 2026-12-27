@@ -108,6 +108,8 @@ struct FLoper
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Vast;               // in zijn rechterhand
 	eigen::Zeiler Kleren;              // die hij nu aanheeft
 	FString Ding;                      // het model dat Vast nu toont
+	double Sinds = 0.0;                // s sinds zijn huid is bijgewerkt
+	bool bWasEr = false;
 };
 
 /// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).

@@ -20,6 +20,7 @@ namespace
 	const TCHAR* const LUSSEN[] = { TEXT("klus_schuren"), TEXT("klus_spons"), TEXT("klus_kwast"), TEXT("klus_brander") };
 	const TCHAR* const LOS[] = { TEXT("klus_hamer_1"), TEXT("klus_hamer_2"), TEXT("klus_hamer_3"), TEXT("klus_hamer_4"), TEXT("klus_bel_1") };
 	constexpr int32 HAMERS = 4;
+	constexpr float KLUSHOEK = 86.0f;      // graden van links naar rechts, zoals in Godot: smaller vallen je handen half buiten beeld
 	constexpr double MUIS = 0.03;      // rad per stap van de muis, net als bij het rondkijken buiten
 
 	void ZetNeer(UStaticMeshComponent* Deel, const vletspel::Houding& H)
@@ -261,5 +262,6 @@ bool AVletPawn::KijkKlus()
 	const vletspel::KlusBeeld& K = Spel->klus();
 	if (!K.bezig) return false;
 	Camera->SetWorldLocationAndRotation(Plek(K.oog), FRotationMatrix::MakeFromXZ(Richting(K.kijk), FVector::UpVector).ToQuat());
+	if (Camera->FieldOfView != KLUSHOEK) Camera->SetFieldOfView(KLUSHOEK);      // na het klussen zet ZetCamera hem terug
 	return true;
 }
