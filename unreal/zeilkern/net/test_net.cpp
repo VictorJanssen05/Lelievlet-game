@@ -102,11 +102,11 @@ void berichten() {
 	s.vaartuig.x = -120.25;
 	s.vaartuig.w[2] = 4.0;
 	s.sleper = 2;
-	s.boot.scouts = 4;
+	s.boot.scouts = 4, s.boot.rif = 0.42, s.boot.stormfok = true;
 	Schrijver b;
 	pak(b, s);
 	Lezer l(b.b);
-	ok(lees(l, u) && l.op() && std::fabs(u.boot.x - s.boot.x) < 0.01 && std::fabs(u.boot.yaw - 0.6) < 1e-3 && u.te_voet && u.motor == 1 && u.sleper == 2 && u.boot.scouts == 4 && std::fabs(u.vaartuig.x + 120.25) < 0.01,
+	ok(lees(l, u) && l.op() && std::fabs(u.boot.x - s.boot.x) < 0.01 && std::fabs(u.boot.yaw - 0.6) < 1e-3 && u.te_voet && u.motor == 1 && u.sleper == 2 && u.boot.scouts == 4 && u.boot.stormfok && std::fabs(u.boot.rif - 0.42) < 0.01 && std::fabs(u.vaartuig.x + 120.25) < 0.01,
 		"een stand komt heel over (" + std::to_string(b.b.size()) + " bytes)");
 	bool heel = true;
 	for (size_t n = 0; n < b.b.size(); n++) {

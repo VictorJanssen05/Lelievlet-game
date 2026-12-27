@@ -143,6 +143,24 @@ void vrij() {
 	a.verder(1.0 / 60.0, erbij);
 	loop(0.5);
 	kijk(a.meters().scouts == 4 && b.anderen()[0].scouts == 4 && a.anderen()[0].scouts == 3, "met z'n vieren aan boord, ook bij Bram in beeld");
+	Invoer reef;
+	reef.rif = true;
+	for (int i = 0; i < 3; i++) a.verder(1.0 / 60.0, reef);
+	reef.rif = false;
+	reef.stormfok = true;
+	a.verder(1.0 / 60.0, reef);
+	loop(25.0, oost, west);
+	const auto top = [](const Zeil& v) { double h = 0.0; for (const Punt& p : v.punten) h = std::fmax(h, p.y); return h; };
+	const AndereBoot& bij = b.anderen()[0];
+	const double zakt = bij.gaffel.plek.y - a.deel(GAFFEL).plek.y, fok = top(bij.zeil[1]) - top(a.zeil(1));
+	kijk(a.meters().rif == 3 && a.meters().stormfok && std::fabs(zakt) < 0.05 && std::fabs(fok) < 0.1, "drie riffen en de stormfok staan bij Bram net zo, " + std::to_string(zakt) + " en " + std::to_string(fok) + " m verschil");
+	reef.stormfok = false;
+	reef.rif_stap = -6;
+	a.verder(1.0 / 60.0, reef);
+	reef.rif_stap = 0;
+	reef.stormfok = true;
+	a.verder(1.0 / 60.0, reef);
+	loop(25.0, oost, west);
 	// een schouw
 	b.zet_boot(boten::VLETTEN);
 	loop(1.0);
