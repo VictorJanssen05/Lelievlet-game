@@ -7,6 +7,6 @@ public class LelievletUnrealTarget : TargetRules
 		Type = TargetType.Game;
 		DefaultBuildSettings = BuildSettingsVersion.Latest;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
-		ExtraModuleNames.Add("LelievletUnreal");
+		ExtraModuleNames.AddRange(new string[] { "LelievletUnreal", "LelievletLaadscherm" });
 	}
 }
