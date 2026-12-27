@@ -74,7 +74,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
 | Voetstappen: wanneer, hoe hard en waarop | `wal/stappen.cpp` | `stap` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
-| Startplek, en inlezen van alle bestanden | `spel/vlet_laden.cpp`, `spel/vlet_spel.cpp` | `begin`, `laad` |
+| Startplek, en inlezen van alle bestanden | `spel/vlet_laden.cpp`, `spel/vlet_inlezen.cpp` | `begin`, `laad` |
+| Andere boten bij vrij zeilen, en hulp bij voorrang | `spel/vlet_vrij.cpp`; de regels in `wedstrijd/voorrang.cpp`, uitwijken in `wedstrijd/race.cpp` | `erbij`, `kijk`, `beslis`, `uitwijken` |
 | Welke lessen er zijn, voortgang en diploma's | `lessen/leerlijn.cpp`, inhoud in `data/leerlijn/*.json` | `laad`, `les_open`, `bewaar` |
 | Wanneer een opdracht klaar is en hoeveel punten | `lessen/les_opdracht.cpp` | per soort: `vaar`, `aanleg`, ... |
 | Verloop van een les, opnieuw beginnen, uitslag | `lessen/les_loop.cpp` | `stap`, `opnieuw` |

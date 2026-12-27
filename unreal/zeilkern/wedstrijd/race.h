@@ -19,6 +19,9 @@ struct Tegenstander {
 	double opzij = 0.0, achter = 20.0;         // m: waar hij door een poort gaat, en zijn aanloop
 };
 
+/// De koers waarmee boot i voor de anderen uitwijkt (rad kompas), of NAN als het niet hoeft.
+double uitwijken(const std::vector<Vaartuig>& alle, size_t i, const Vector2& wind);
+
 /// Plek n achter de startlijn van een wedstrijdbaan.
 Vector2 startplek(const Baan& baan, int n);
 
