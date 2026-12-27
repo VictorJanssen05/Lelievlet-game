@@ -25,7 +25,7 @@ ANDERS = {
     47: ("|kaartgrond", "|struiken_route", "|route_rand", "|route_[!s]*", "|planten", "harderhaven|harderhaven/grond", "harderhaven|bomen",
          "|gevels", "|stad_*", "harderhaven|harderhaven/stad_*", "|bos_route", "|loods_werk_*", "|geluid",
          "|ondergrond", "|route_sluis", "|route_kade_?", "|sluis_*", "|bomen", "|zeildoek", "|straat", "|sier", "|route_bruggen", "|wieken", "harderhaven|harderhaven/grond_ver"),
-    48: ("|eigen", "|straat", "|bomen", "|ondergrond", "|struiken_route", "|bos_route", "|planten", "harderhaven|bomen", "|gevels", "|stad_*", "|licht", "harderhaven|licht",
+    48: ("|water", "|eigen", "|straat", "|bomen", "|ondergrond", "|struiken_route", "|bos_route", "|planten", "harderhaven|bomen", "|gevels", "|stad_*", "|licht", "harderhaven|licht",
          "|rib_*", "|baldur_*", "|thor_*", "|avontuur_*", "|schouw_romp", "|haven_boten", "|jachtboten",
          "harderhaven|harderhaven/whaly_*", "harderhaven|harderhaven/animal_*", "harderhaven|harderhaven/jachtboten"),
 }
