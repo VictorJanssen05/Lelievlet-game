@@ -11,7 +11,7 @@ import numpy as np
 
 from kolk import DEK
 from maat import BOEZEM, BRON, SCHIE
-from raster import GROND, hoogte
+from sluisraster import GROND, hoogte
 
 STEEN, HOUT, PAAL, TEGEL = "sluis_baksteen", "sluis_steigerhout", "sluis_paalhout", "sluis_tegel"
 VOOR = 0.10                   # m: zo ver staat de nieuwe muur voor de oude

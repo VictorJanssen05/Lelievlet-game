@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 from maat import BOEZEM, BRON, SCHIE, sluizen
-from raster import GROND, NIKS, driehoeken, hoogte
+from sluisraster import GROND, NIKS, driehoeken, hoogte
 from voorhaven import BIJ as LANGS, BREED, HEK as DWARS, STEIGERS
 
 N, TEGEL, VAK, NIETS = 1201, 64, 0.25, -32768      # zoals zeilkern/wal/loopkaart.h
