@@ -84,7 +84,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	for (const Vorm& v : vormen) {
 		if (v.boot && std::hypot(v.a.x - loper.x, v.a.y - loper.z) < DICHTBIJ + v.r + v.a.distance_to(v.b)) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
 	}
-	const auto water = [&](double x, double z) { return env.water_height(x, z, env.sim_time); };
+	const auto water = [&](double x, double z) { return plas.water_y(env, x, z, env.sim_time); };
 	Motorplek* const thor = schip();
 	loper.stap(minf(dt, 0.05), in.lopen, kaart, water, rompen, thor ? thor->dek.get() : nullptr);
 	if (thor) thor->dek->onthoud(loper.x, loper.y, loper.z, loper.zwemt);

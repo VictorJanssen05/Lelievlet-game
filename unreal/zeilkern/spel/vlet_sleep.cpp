@@ -90,7 +90,7 @@ void VletSpel::Binnen::maak_sleeplijn(std::vector<Houding>& uit) {
 		}
 		const double t = static_cast<double>(i) / STUKJES;
 		Vector3 p = a.lerp(b, t) - Vector3(0.0, 4.0 * zak * t * (1.0 - t), 0.0);
-		p.y = maxf(p.y, env.water_height(p.x, p.z, env.sim_time) + STRAAL);
+		p.y = maxf(p.y, plas.water_y(env, p.x, p.z, env.sim_time) + STRAAL);
 		const Vector3 q = terug * (p - vlet.pos);
 		maak_lijn(uit, vorige, q, STRAAL);
 		vorige = q;

@@ -15,6 +15,13 @@ public:
 	virtual bool heeft_diepte() const { return false; }
 	/// Hoogte van de bodem (m, onder 0) op een plek met deze afstand tot de oever.
 	virtual double bodem_op(double, double, double) const { return -2.6; }
+	/// De vaarroute achter de sluis (route/vaarroute.h): kan het water hier op een andere hoogte staan, en zijn er lage bruggen?
+	virtual bool op_route(double) const { return false; }
+	/// Hoogte van het water zonder golven op tijd t.
+	virtual double peil(double, double, double) const { return 0.0; }
+	virtual bool onder_brug(const Vector2&) const { return false; }
+	/// Kracht van een lage brug op een staande mast op deze plek, met deze snelheid.
+	virtual Vector2 mast_kracht(const Vector2&, const Vector2&) const { return Vector2(); }
 };
 
 }  // namespace zeil

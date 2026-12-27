@@ -9,8 +9,8 @@
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Mast, Stagen, Aantal };
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mast"), TEXT("stagen") };
 	constexpr double NAAM_HOOG = 6.3;      // m boven het water, net boven de mast
 }
 

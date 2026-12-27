@@ -24,6 +24,7 @@ protected:
 	void zet_neer(double x, double z, double koers) override;
 	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
 	void houd_vast(const Vector3& p, double koers) override;
+	void til(double hoogte) override { rib.pos.y += hoogte; }
 	void waarden(Stand& s) const override;
 
 private:
@@ -53,6 +54,7 @@ protected:
 	void zet_neer(double x, double z, double koers) override;
 	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
 	void houd_vast(const Vector3& p, double koers) override;
+	void til(double hoogte) override { boot.pos.y += hoogte; }
 	void waarden(Stand& s) const override;
 	double afzetten() const override { return 450.0; }
 
@@ -77,6 +79,7 @@ protected:
 	void zet_neer(double x, double z, double koers) override;
 	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
 	void houd_vast(const Vector3& p, double koers) override;
+	void til(double hoogte) override { boot.pos.y += hoogte; }
 	void waarden(Stand& s) const override;
 
 private:

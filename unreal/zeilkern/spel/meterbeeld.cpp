@@ -92,6 +92,15 @@ const std::vector<Regel> VAREN = {{"A  D", "stick", "sturen"}, {"W  S", "RT  RB"
 const std::vector<Regel> LOPEN = {{"WASD", "stick", "lopen"}, {"Shift", "B", "rennen"}, {"Spatie", "A", "springen"}, {"Ctrl", "LT", "bukken"}, {"Enter", "X", "instappen bij je boot"},
 		{"Muis", "R stick", "rondkijken"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 
+/// Wat er bij een sluis of een lage brug te doen is.
+void onderweg(Doek& d, const Meters& m, double x, double& y) {
+	for (const std::string& t : {m.brug, m.sluis.empty() || !m.sluis_knop ? m.sluis : m.sluis + ": druk op G"}) {
+		if (t.empty()) continue;
+		d.pil(x, y, t, t == m.brug ? GEEL : BLAUW, 32);
+		y += 72.0;
+	}
+}
+
 void fps(Doek& d, const MeterVraag& v) {
 	if (v.fps <= 0) return;
 	d.vak(v.breed - 122.0, 20.0, 102, 36, ACHTER, 12);
@@ -134,7 +143,9 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (!m.sleper.empty()) d.pil(mx, 36.0, std::string("Je boot hangt aan de lijn. Los: druk op ") + (v.controller ? "B" : "9"), GROEN, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + (v.controller ? "B" : "9"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + (v.controller ? "X" : "Enter"), WIT, 32);
-	if (!v.bericht.empty()) d.pil(mx, 250.0, v.bericht, WIT, 44);
+	double y = 108.0;
+	onderweg(d, m, mx, y);
+	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg) uitleg(d, v.controller, m.motor_soort == "rib" ? MOTOR : HENDEL);
 	fps(d, v);
 	return d.uit;
@@ -152,7 +163,9 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 		y += 72.0;
 		if (m.vast == 0 && !v.controller) d.pil(mx, y, "Je boot ligt los. Vastmaken: druk op 9", GEEL, 32);
 	} else if (m.zwemt) d.pil(mx, y, "Zwem naar de kant of naar je boot", BLAUW, 32);
-	if (!v.bericht.empty()) d.pil(mx, 250.0, v.bericht, WIT, 44);
+	y += 72.0;
+	onderweg(d, m, mx, y);
+	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg) uitleg(d, v.controller, LOPEN);
 	fps(d, v);
 	return d.uit;
@@ -184,6 +197,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". Los: druk op " + negen, GROEN);
 	else if (m.vast != 0) let_op(std::string(m.vast == 2 ? "Vast aan de paal" : "Je ligt vast") + ". Los: druk op " + negen, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
+	if (!v.les) onderweg(d, m, v.breed * 0.5, y);
 	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + (v.controller ? "A" : "Enter"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg && !v.les) uitleg(d, v.controller, VAREN);

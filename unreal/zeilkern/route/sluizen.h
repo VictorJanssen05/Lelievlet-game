@@ -1,0 +1,51 @@
+// De twee sluizen van de vaarroute: Kralingseverlaat (plas en Boezem) en de Bergsluis (Boezem en Schie). Naar scripts/world/route/vaarroute.gd.
+// Alles volgt uit de tijd waarop iemand op de knop drukte, dus bij samen zeilen ziet iedereen hetzelfde.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "../bron/gd.h"
+
+namespace route {
+
+using namespace zeil;
+
+enum Water { PLAS, BOEZEM, SCHIE, KOLK };              // KOLK + nummer van de sluis
+constexpr double PEIL[3] = {0.0, 1.35, 1.95};          // m boven de plas
+constexpr double BRUG_OOST = -780.0;                   // ten oosten hiervan is er geen sluis, brug of ander peil
+
+struct Sluis {
+	std::string naam;
+	Vector2 a, b, r, q;      // deur a en b, richting langs en dwars
+	double half = 0.0, lang = 0.0;
+};
+
+class Sluizen {
+public:
+	static constexpr double DICHT = 8.0, VUL = 26.0, OPEN = 8.0;      // s: deuren dicht, kolk vullen of legen, deuren open
+	static constexpr double SCHUT = DICHT + VUL + OPEN;
+	static constexpr double DEUR_R = 0.14;
+
+	void lees(const Variant& lijst);
+	/// Bij welk water hoort deze plek?
+	int gebied(double x, double z) const;
+	double peil(double x, double z, double t) const;
+	double peil_vast(double x, double z) const;      // zonder op het schutten te letten: een kolk telt als het lage water
+	double kolk_peil(int nr, double t) const;
+	double deur_open(int nr, int kant, double t) const;      // 0..1
+	double bezig(int nr, double t) const;                    // s tot de deuren open zijn
+	int knop_bij(const Vector2& p) const;                    // sluis waar je hier de knop van kunt bedienen, of -1
+	/// Op de knop drukken. Leeg als het schutten begint, anders waarom niet.
+	std::string schut(const Vector2& p, double t, const std::vector<Vector2>& boten);
+	struct Blad { Vector2 scharnier, eind; };
+	/// De twee deurbladen aan kant 0 (a) of 1 (b).
+	void bladen(int nr, int kant, double open, Blad uit[2]) const;
+	/// De deuren waar je hier tegenaan kunt varen, erbij in uit.
+	void deuren_bij(double x, double z, double t, Variant& uit) const;
+	static int water_aan(int nr, int kant) { return kant == (nr == 0 ? 0 : 1) ? (nr == 0 ? BOEZEM : SCHIE) : (nr == 0 ? PLAS : BOEZEM); }
+
+	std::vector<Sluis> lijst;
+	struct Stand { int kant; double toen; } stand[2] = {{1, -1000.0}, {0, -1000.0}};      // welke kant opengaat, en wanneer er gedrukt is
+};
+
+}  // namespace route

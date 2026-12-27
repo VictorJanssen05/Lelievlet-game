@@ -5,7 +5,7 @@ import sys
 
 HIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MAPPEN = {"Source/": "LelievletUnreal/Source/LelievletUnreal/", "Python/": "LelievletUnreal/Content/Python/", "data/": "../data/"}
-MAPPEN.update({m + "/": "zeilkern/" + m + "/" for m in ("spel", "lessen", "wedstrijd", "wal", "boten", "net")})
+MAPPEN.update({m + "/": "zeilkern/" + m + "/" for m in ("spel", "lessen", "wedstrijd", "wal", "boten", "route", "net")})
 
 
 def pad(naam):
