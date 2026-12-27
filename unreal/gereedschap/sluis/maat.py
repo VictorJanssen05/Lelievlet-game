@@ -61,4 +61,4 @@ class Sluis:
 
 
 def sluizen():
-    return [Sluis(0, 2.2, 2.15, (5.0 + GODOT_LANG - LANG, 2.6), (3.92, 4.82), -1, (BOEZEM, PLAS)), Sluis(1, 2.6, 2.5, (4.0, 6.1), (2.4, 2.4), 1, (BOEZEM, SCHIE))]
+    return [Sluis(0, 2.2, 2.15, (5.0 + GODOT_LANG - LANG, 2.6), (3.92, 4.82), -1, (BOEZEM, PLAS)), Sluis(1, 2.6, 2.5, (4.0, 6.1), (1.95, 2.85), 1, (BOEZEM, SCHIE))]

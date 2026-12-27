@@ -6,7 +6,7 @@
 namespace vletspel {
 
 namespace {
-constexpr double STEIGER_R = 0.45, KADE_BREED = 2.4;      // m: een muur is smaller dan een steiger; de kade van de Bergsluis (gereedschap/sluis/maat.py)
+constexpr double STEIGER_R = 0.45, KADE_BREED[2] = {1.95, 2.85}, KOP = 7.6;      // m: een muur is smaller dan een steiger; de kades van de Bergsluis (gereedschap/sluis/maat.py) en de brede koppen bij de deuren (bergkade.py)
 constexpr double OP_KADE = 0.4, PUNT = 0.12;              // m: zover telt de loopplank door op de kade, en voorbij de punt waar de deuren elkaar raken
 constexpr double MAST_ZICHT = 250.0, MAST_ARM = 0.72, MAST_HOOG[2] = {5.42, 6.02};      // m: zover zie je ze branden; het kapje hangt zover naar de kolk en zo hoog boven de kade
 constexpr double PLANK_HALF = 0.28, PLANK_HOOG = 0.10;    // m: halve breedte van de loopplank en zijn hoogte boven de deur (gereedschap/sluis/deuren.py)
@@ -53,10 +53,12 @@ Ondergrond VletSpel::Binnen::sluisvloer(double x, double z) const {
 	}
 	const route::Sluizen& s = plas.route->sluizen;
 	const route::Sluis& sl = s.lijst[1];
-	return x < -Loopkaart::RAND && absf((p - sl.a).dot(sl.q)) > sl.half + KADE_BREED ? Ondergrond::GRAS : Ondergrond::STEEN;
+	const double langs = (p - sl.a).dot(sl.r), opzij = (p - sl.a).dot(sl.q);
+	const bool kop = langs < (opzij < 0.0 ? 3.0 : 5.5) || langs > sl.lang - (opzij < 0.0 ? 1.0 : 3.0);
+	return x < -Loopkaart::RAND && absf(opzij) > (kop ? KOP : sl.half + KADE_BREED[opzij > 0.0]) ? Ondergrond::GRAS : Ondergrond::STEEN;
 }
 
-/// Dezelfde plekken als masten() in gereedschap/sluis/kade.py.
+/// Dezelfde plekken als masten() in gereedschap/sluis/kade.py en MASTEN in bergkade.py.
 std::vector<SluisMast> VletSpel::sluismasten() const {
 	std::vector<SluisMast> uit;
 	const Vector2 ik = b->mijn_plek();
@@ -76,7 +78,7 @@ std::vector<SluisMast> VletSpel::sluismasten() const {
 			mast(sl.lang - 1.6, -(sl.half + 1.5));
 			mast(sl.lang * 0.55, sl.half + 4.3);
 		} else {
-			for (int i = 0; i < 6; i++) mast(sl.lang * (i + 0.5) / 6.0, (i % 2 ? 1.0 : -1.0) * (sl.half + 2.0));
+			for (const Vector2& p : {Vector2(4.5, -4.6), Vector2(84.0, -4.6), Vector2(15.5, 5.55), Vector2(78.5, 5.55)}) mast(p.x, p.y);
 		}
 	}
 	return uit;
