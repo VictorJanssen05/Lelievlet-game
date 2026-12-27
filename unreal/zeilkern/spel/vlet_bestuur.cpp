@@ -1,7 +1,14 @@
 // Van toetsen naar roer, schoten en bemanning (scripts/main.gd, _boot_toetsen).
+#include <algorithm>
+
 #include "vlet_binnen.h"
 
 namespace vletspel {
+
+std::string windstreek(double graden) {
+	static const char* const NAAM[] = {"noorden", "noordoosten", "oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten"};
+	return NAAM[((std::lround(graden / 45.0) % 8) + 8) % 8];
+}
 
 void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	const auto schuif = [&](const char* k, double snelheid, double lo = 0.0) { invoer[k] = clampf(getal(invoer[k]) + dt * snelheid, lo, 1.0); };
@@ -52,14 +59,9 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	if (in.zwaard) zeg = wissel("board") ? "Zwaard omlaag" : "Zwaard omhoog";
 	if (in.hijs_groot) zeg = wissel("main_hoist") ? "Grootzeil hijsen" : "Grootzeil strijken";
 	if (in.hijs_fok) zeg = wissel("jib_hoist") ? "Fok hijsen" : "Fok strijken";
-	if (in.zeil_knop) {      // één knop op de controller: eerst het grootzeil omlaag, dan de fok, dan weer allebei omhoog
-		const bool groot = getal(invoer["main_hoist"]) > 0.5, fok = getal(invoer["jib_hoist"]) > 0.5;
-		if (groot || fok) wissel(groot ? "main_hoist" : "jib_hoist");
-		else invoer["main_hoist"] = invoer["jib_hoist"] = 1.0;
-		zeg = groot ? "Grootzeil strijken" : fok ? "Fok strijken" : "Zeilen hijsen";
-	}
-	if (in.rif && vlet.rif_max > 0) {
-		const int64_t r = (std::llround(getal(invoer["rif"])) + 1) % (vlet.rif_max + 1);
+	if (in.wrikken) wissel_wrikken();
+	if ((in.rif || in.rif_stap != 0) && vlet.rif_max > 0) {
+		const int64_t nu = std::llround(getal(invoer["rif"])), r = in.rif ? (nu + 1) % (vlet.rif_max + 1) : std::max<int64_t>(0, std::min(nu + in.rif_stap, vlet.rif_max));
 		invoer["rif"] = static_cast<double>(r);
 		zeg = r == 0 ? "Alle riffen eruit" : "Rif " + std::to_string(r);
 	}
@@ -76,11 +78,38 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 		zeg = ja(invoer["auto_hike"]) ? "Vanzelf uitzitten: aan" : "Zelf uitzitten";
 	}
 	if (in.vastmaken) wissel_vast();
-	if (in.windkracht != 0) {
-		windkracht = clampf(windkracht + in.windkracht, 0.0, 8.0);
-		zet_wind();
-		zeg = "Windkracht " + std::to_string(static_cast<int>(windkracht));
+}
+
+/// In een keer klaar om te wrikken (zeilen neer en los van de kant), of weer onder zeil.
+void VletSpel::Binnen::wissel_wrikken() {
+	const bool terug = ja(invoer["wrikstand"]);
+	if (!terug && sleper >= 0) {
+		meters.bericht = "Gooi eerst de sleep los";
+		return;
 	}
+	invoer["main_hoist"] = invoer["jib_hoist"] = terug ? 1.0 : 0.0;
+	if (!terug) {
+		vast = 0;
+		landvasten.clear();
+	}
+	meters.bericht = terug ? "Zeilen hijsen" : "Wrikken";
+}
+
+/// Meer of minder wind, of uit een andere hoek. In een les of parkoers ligt de wind vast.
+void VletSpel::Binnen::kies_wind(const Invoer& in) {
+	if (in.windkracht == 0 && in.wind_draai == 0) return;
+	windkracht = clampf(windkracht + in.windkracht, 0.0, 8.0);
+	if (in.wind_draai != 0) env.wind_from = env.wind_base_from = fposmod(env.wind_base_from + in.wind_draai * GD_PI * 0.25, GD_TAU);
+	zet_wind();
+	meters.bericht = in.wind_draai != 0 ? "Wind uit het " + windstreek(rad_to_deg(env.wind_base_from)) : "Windkracht " + std::to_string(static_cast<int>(windkracht));
+}
+
+/// Een nieuwe tocht of les begint met de wind die bij de plek hoort, ook als hij onderweg gedraaid was.
+void VletSpel::Binnen::gewone_wind() {
+	const double hoort = deg_to_rad(getal(start["wind"]));
+	if (is_equal_approx(env.wind_base_from, hoort)) return;
+	env.wind_from = env.wind_base_from = hoort;
+	zet_wind();
 }
 
 }  // namespace vletspel

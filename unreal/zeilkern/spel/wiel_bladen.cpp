@@ -1,0 +1,111 @@
+// Wat er in het actiewiel van de controller staat: per vaartuig een paar bladen met knoppen (scripts/input/wiel_bladen.gd).
+// Elk beeld opnieuw, dus de namen kloppen met wat er nu aanstaat. Een plaatje laat zien wat er gebeurt: groot_op = grootzeil omhoog.
+#include <cmath>
+
+#include "pad.h"
+
+namespace vletspel {
+
+namespace {
+
+using Doe = std::function<void(Invoer&, PadUit&)>;
+
+/// Een knop die een ja/nee in de Invoer aanzet.
+Doe tik(bool Invoer::*wat) {
+	return [wat](Invoer& in, PadUit&) { in.*wat = true; };
+}
+Doe stap(int Invoer::*wat, int hoeveel) {
+	return [wat, hoeveel](Invoer& in, PadUit&) { in.*wat = hoeveel; };
+}
+
+WielKnop knop(const std::string& icoon, const std::string& naam, Doe doe, const std::string& stand = "", bool aan = false) { return {icoon, naam, stand, aan, std::move(doe), nullptr, 0.0}; }
+
+/// Een trimknop: vast te houden met de triggers. tempo: hoeveel sneller dan met de toets.
+WielKnop trim(const std::string& icoon, const std::string& naam, double Invoer::*wat, double tempo, const std::string& stand, double deel) {
+	return {icoon, naam, stand, false, nullptr, [wat, tempo](Invoer& in, double hoeveel) { in.*wat = hoeveel * tempo; }, deel};
+}
+
+std::string procent(double deel) { return std::to_string(static_cast<int>(std::lround(deel * 100.0))) + "%"; }
+std::string kant(double w, const char* min_naam, const char* plus_naam) {
+	return std::fabs(w) < 0.05 ? "midden" : procent(std::fabs(w)) + " " + (w > 0.0 ? plus_naam : min_naam);
+}
+
+WielBlad zeilen(const Meters& m) {
+	WielBlad b{"Zeilen", {}};
+	auto& k = b.knoppen;
+	if (!m.in_les) {
+		if (!m.sleper.empty()) k.push_back(knop("sleep_los", "Sleep losgooien", tik(&Invoer::vastmaken), "achter de " + m.sleper));
+		else if (m.vast == 2 || (m.vast == 0 && m.kan_vast == 2)) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Los van de paal" : "Lijn om de paal", tik(&Invoer::vastmaken), m.vast ? "neus aan de paal" : "neus bij de paal"));
+		else k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "vaart los"));
+	}
+	k.push_back(knop(m.grootzeil_op ? "groot_neer" : "groot_op", m.grootzeil_op ? "Grootzeil strijken" : "Grootzeil hijsen", tik(&Invoer::hijs_groot), m.grootzeil_op ? "staat" : "gestreken", m.grootzeil_op));
+	k.push_back(knop(m.fok_op ? "fok_neer" : "fok_op", m.fok_op ? "Fok strijken" : "Fok hijsen", tik(&Invoer::hijs_fok), m.fok_op ? "staat" : "gestreken", m.fok_op));
+	k.push_back(knop("fok_over", "Fok over", tik(&Invoer::fok_over)));
+	const std::string rif = m.rif == 0 ? "geen rif" : "rif " + std::to_string(m.rif);
+	if (m.rif < m.rif_max) k.push_back(knop("reven", m.rif > 0 ? "Rif erbij" : "Reven", stap(&Invoer::rif_stap, 1), rif, m.rif > 0));
+	if (m.rif > 0) k.push_back(knop("rif_eruit", "Rif eruit", stap(&Invoer::rif_stap, -1), rif));
+	if (m.heeft_stormfok) k.push_back(knop("stormfok", m.stormfok ? "Gewone fok" : "Stormfok", tik(&Invoer::stormfok), m.stormfok ? "stormfok staat" : "gewone fok staat", m.stormfok));
+	const bool neer = m.zwaard > 0.5;
+	k.push_back(knop(neer ? "zwaard_op" : "zwaard_neer", neer ? "Zwaard op" : "Zwaard neer", tik(&Invoer::zwaard), neer ? "omlaag" : "omhoog", neer));
+	if (!m.in_les) k.push_back(knop(m.wrikt ? "wrikken_stop" : "wrikken", m.wrikt ? "Stoppen met wrikken" : "Wrikken", tik(&Invoer::wrikken), m.wrikt ? "zeilen hijsen" : "zeilen neer en los", m.wrikt));
+	k.push_back(knop("hozen", "Water hozen", tik(&Invoer::hozen), m.hoost ? "aan" : "uit", m.hoost));
+	return b;
+}
+
+WielBlad trimmen(const Meters& m) {
+	const std::string zit = m.vanzelf_uitzitten ? "vanzelf" : kant(m.uitzitten, "bakboord", "stuurboord");
+	return {"Trim en bemanning", {
+		trim("piekeval", "Piekeval", &Invoer::piekeval, 1.25, procent(m.piekeval), m.piekeval),
+		trim("onderlijk", "Onderlijk", &Invoer::onderlijk, 1.25, procent(m.onderlijk), m.onderlijk),
+		trim("leioog", "Leioog fok", &Invoer::leioog, 1.25, procent(m.leioog), m.leioog),
+		trim("plaats", "Plaats in de boot", &Invoer::bemanning_voor, 1.25, kant(m.plaats, "achterin", "voorin"), m.plaats * 0.5 + 0.5),
+		trim("uitzitten", "Uitzitten", &Invoer::uitzitten, 0.83, zit, m.uitzitten * 0.5 + 0.5),
+		knop("uitzitten_auto", "Vanzelf uitzitten", tik(&Invoer::vanzelf_uitzitten), m.vanzelf_uitzitten ? "aan" : "uit", m.vanzelf_uitzitten),
+	}};
+}
+
+WielBlad rib(const Meters& m) {
+	WielBlad b{"RIB", {}};
+	const auto stand = [&](const char* icoon, const char* naam, double w) {
+		b.knoppen.push_back(knop(icoon, naam, [w](Invoer& in, PadUit&) { in.motortrim_naar = w; }, procent(w), std::fabs(m.motortrim - w) < 0.02));
+	};
+	stand("trim_in", "Motor intrimmen", 0.0);
+	stand("trim_half", "Motor half", 0.4);
+	stand("trim_uit", "Motor uittrimmen", 1.0);
+	b.knoppen.push_back(knop("uitstappen", "Uitstappen", tik(&Invoer::in_uit), "bij de kant"));
+	b.knoppen.push_back(knop("rib_weg", "RIB opruimen", tik(&Invoer::roep_motorboot)));
+	return b;
+}
+
+WielBlad motorboot(const Meters& m) {
+	const bool sleept = !m.sleper.empty();
+	WielBlad b{m.motorboot, {knop("neutraal", "Gas in het midden", [](Invoer& in, PadUit&) { in.motortrim = -1.0; })}};
+	b.knoppen.push_back(knop(sleept ? "sleep_los" : "sleep_vast", sleept ? "Sleep losgooien" : "Vlet aanhaken", tik(&Invoer::vastmaken), sleept ? "sleept" : "", sleept));
+	if (m.motor_soort == "thor") b.knoppen.push_back(knop("hoorn", "Scheepshoorn", nullptr));      // die houdt Pad nog even vast
+	b.knoppen.push_back(m.op_schip ? knop("stuurwiel_los", "Stuurwiel loslaten", tik(&Invoer::in_uit)) : knop("uitstappen", "Uitstappen", tik(&Invoer::in_uit), "bij de kant"));
+	return b;
+}
+
+/// Overal hetzelfde: camera, wind, en terug naar het begin.
+WielBlad varen(const Meters& m, const std::string& camera) {
+	WielBlad b{m.in_les ? "Camera" : "Camera en wind", {knop("camera", "Andere camera", [](Invoer&, PadUit& uit) { uit.camera = true; }, camera)}};
+	if (!m.in_les) {      // in een les of parkoers ligt de wind vast
+		const std::string wind = "windkracht " + std::to_string(static_cast<int>(std::lround(m.windkracht)));
+		b.knoppen.push_back(knop("wind_meer", "Meer wind", stap(&Invoer::windkracht, 1), wind));
+		b.knoppen.push_back(knop("wind_draai", "Wind draaien", stap(&Invoer::wind_draai, 1), "uit het " + windstreek(m.wind_uit)));
+		b.knoppen.push_back(knop("wind_minder", "Minder wind", stap(&Invoer::windkracht, -1), wind));
+		if (m.motorboot.empty()) b.knoppen.push_back(knop("rib", "Naar de RIB", tik(&Invoer::roep_motorboot)));
+	}
+	b.knoppen.push_back(knop("opnieuw", "Opnieuw", tik(&Invoer::opnieuw), m.motorboot.empty() ? "terug naar het begin" : "terug naar zijn plek"));
+	return b;
+}
+
+}  // namespace
+
+std::vector<WielBlad> wiel_bladen(const Meters& m, const std::string& camera) {
+	if (m.motor_soort == "rib") return {rib(m), varen(m, camera)};
+	if (!m.motorboot.empty()) return {motorboot(m), varen(m, camera)};
+	return {zeilen(m), trimmen(m), varen(m, camera)};
+}
+
+}  // namespace vletspel

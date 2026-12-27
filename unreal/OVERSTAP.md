@@ -25,7 +25,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [x] **1. Zeilgedrag.** De berekening van `scripts/core/boat_physics.gd` en `scripts/physics/` in gewone C++, los van Unreal: `zeilkern/`.
       Negen meetvaarten komen in Godot en in C++ tot op de laatste bit gelijk uit (`zeilkern/test.sh`, op Linux). Zie hieronder.
 - [~] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
-      Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd.
+      Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd (de besturing met de controller is getest buiten Unreal).
       Losse versie op dezelfde pc: midden 101 fps, laag 200 fps.
 - [~] **3. De hele plas.** Gebouwen, steigers, dag en nacht, aanleggen, lopen en in- en uitstappen zitten erin. Nog te doen: alle bomen en het weer.
 - [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (boot, plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
@@ -65,6 +65,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
 - Stuurman: 19 houdingen per kant in `Bron/stuurman.bin`, gemengd in `zeilkern/spel/stuurman.cpp`. Het model `vlet_stuurman` is er alleen voor de materialen.
 - Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
+- Controller: Unreal geeft alleen door wat er ingedrukt is, `zeilkern/spel/pad.cpp` beslist wat dat doet, met dezelfde knoppen als in Godot. L3 vasthouden opent het actiewiel, View toont alle knoppen.
+  Foto's met `-padfoto` (daar is geen controller voor nodig), bekijken zonder Unreal met `gereedschap/pad_svg.cpp`. Nog niet geprobeerd met een echte controller.
 - Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
 - Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
 - Twee kaarten: een gebied staat in `zeilkern/spel/gebied.h`, heeft een eigen map in `Bron` en een eigen level. Harderhaven haal je uit Godot met `export.gd -- --kaart=harderhaven`.
