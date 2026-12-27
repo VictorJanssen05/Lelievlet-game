@@ -10,7 +10,7 @@ namespace {
 constexpr double PUNT = 0.331;           // tan van de hoek van de dichte deuren
 constexpr double DICHTER_VRIJ = 1.2;     // m, voor deuren_dik: met 2.4 is de deur al weg als de boeg van de vlet hem raakt
 constexpr double DIK = 0.6;              // m: een boot met vaart schiet door een dunne deur heen; daarom is hij aan de andere kant dikker
-constexpr double KNOP = 30.0;            // m van de kolk: zo ver kun je hem nog bedienen
+constexpr double KNOP[2] = {30.0, 75.0};      // m van de kolk: zo ver kun je hem nog bedienen; bij de Bergsluis ligt de wachtplaats verder weg
 constexpr double DUW = 130.0, ZUIG = 90.0, WOEL = 55.0;      // N op een vlet, als het water op zijn hardst loopt
 constexpr double VOOR = 5.2, BREED[2] = {5.0, 1.0};           // m: zo ver lopen de kades door voorbij de deuren, en naast de kolk
 constexpr double BOLDER_OM = 4.1, BOLDER_IN = 1.02, BOLDER_HOOG = 0.18;      // m: tussen twee bolders, achter de rand van de kade, en zo hoog zit je lijn erop
@@ -137,8 +137,8 @@ double Sluizen::deur_open(int nr, int kant, double t) const {
 double Sluizen::bezig(int nr, double t) const { return maxf(0.0, stand[nr].toen + SCHUT - t); }
 
 int Sluizen::knop_bij(const Vector2& p) const {
-	if (p.x < BRUG_OOST + KNOP)
-		for (size_t nr = 0; nr < lijst.size(); nr++) if (tot_lijn(p, lijst[nr].a, lijst[nr].b) < KNOP) return static_cast<int>(nr);
+	if (p.x < BRUG_OOST + KNOP[0])
+		for (size_t nr = 0; nr < lijst.size(); nr++) if (tot_lijn(p, lijst[nr].a, lijst[nr].b) < KNOP[nr]) return static_cast<int>(nr);
 	return -1;
 }
 

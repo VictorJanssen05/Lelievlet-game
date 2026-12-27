@@ -1,7 +1,8 @@
-"""Het water voor en achter de Bergsluis: kademuren rondom, wachtsteigers en houten geleiding naar de deuren. Komt in Bron/route_kade_1.glb.
+"""Het water voor en achter de Bergsluis: kademuren rondom, wachtplaatsen en houten geleiding naar de deuren. Komt in Bron/route_kade_1.glb.
 
 De kademuren staan waar de gemeentekaart (BGT, scheiding "kademuur") en de modellen Bron/route_<n>.glb ze hebben. De nieuwe muur staat er een
-decimeter voor, zodat de effen oude muur erachter verdwijnt. De wachtsteigers en de geleiding zijn van ons: in het echt lig je er aan de kade.
+decimeter voor, zodat de effen oude muur erachter verdwijnt. De wachtplaatsen en de geleiding liggen zoals op de luchtfoto (PDOK, 8 cm per pixel):
+een balk langs palen in het water, zonder loopplank. Je kunt er wachten, maar niet van boord.
 Waar je tegenaan vaart en aan kunt aanleggen komt met botsen() in "obstakels" van Bron/scene.json.
 """
 import json
@@ -27,10 +28,11 @@ MUREN = [
     (2, SCHIE, [(94.75, 5.3, 2.52), (94.7, 7.2, 2.30), (94.6, 18.5, 2.25), (94.6, 20.95, 2.38), (131.0, 21.0, 2.38)]),
 ]
 HOEKEN = [((-3.0, -0.6), (18.6, 22.4), 2.22), ((92.4, 94.5), (18.6, 22.4), 2.38)]      # hier zat geen grond achter de muur
-# van, tot (langs, dwars), waterstand, welk water. Het hart ligt 0,95 m voor de muur.
-STEIGERS = [((-28.0, -15.85), (-8.6, -11.55), BOEZEM, 1), ((98.6, -10.2), (118.6, -10.2), SCHIE, 2)]
-BREED = 1.4
-GELEIDING = [((-4.5, d * 5.0), (-12.5, d * 7.6), BOEZEM, 1) for d in (-1, 1)] + [((95.4, d * 5.0), (103.4, d * 7.6), SCHIE, 2) for d in (-1, 1)]
+# van, tot (langs, dwars), waterstand, welk water, hoeveel palen
+WACHTPLAATSEN = [((-28.4, -10.35), (-69.0, -19.9), BOEZEM, 1, 9), ((107.4, 6.8), (124.2, 14.1), SCHIE, 2, 4), ((124.2, 14.1), (163.6, 13.8), SCHIE, 2, 9)]
+GELEIDING = [((-4.5, d * 3.15), (-8.1, d * 4.1), BOEZEM, 1, 2) for d in (-1, 1)] + [((95.9, d * 3.1), (99.7, d * 4.15), SCHIE, 2, 2) for d in (-1, 1)]
+BALK_R = 0.2                  # m: zo dik is de balk om tegenaan te varen
+WACHT_VER = 80.0              # m voorbij de deuren: tot hier liggen er vormen van ons in scene.json
 
 
 def lijn(s, a, b):
@@ -83,21 +85,19 @@ def muur(k, water, peil, punten, vrij):
                 bolder(k, p, m, hoog(m))
 
 
-def geleiding(k, a, b, peil, water):
-    """Palen met liggende balken, schuin naar de deuren toe: wie scheef aankomt glijdt erlangs naar binnen."""
+def balken(k, a, b, peil, water, palen):
+    """Liggende balken langs palen: de geleiding naar de deuren, en de plaatsen waar je wacht. De palen staan aan de kant van de oever."""
     p, e, lang = lijn(k.s, a, b)
-    n = round(lang / 1.7)
-    for i in range(n + 1):
-        l = lang * i / n
-        top = peil + (1.55 if i == n else 1.05)
+    n = max(2, round(lang / 2.4))
+    for i in range(palen):
+        l = 0.7 + (lang - 1.4) * i / (palen - 1)
+        top = peil + 1.15
         k.buis(PAAL, [p(l, -0.16, -2.2), p(l, -0.16, top)], 0.145, 16, water)
         k.buis("wit", [p(l, -0.16, top), p(l, -0.16, top + 0.05), p(l, -0.16, top + 0.09)], (0.155, 0.155, 0.06), 16)
     for h in (0.10, 0.42, 0.74):
         for i in range(n):
             k.balk(HOUT, p(lang * (i + 0.5) / n, 0.055, peil + h + k.r.uniform(-0.008, 0.008)), np.array((lang / n / 2 - 0.004, 0.10, 0.055))[:, None] * e, 0, water, 0.012)
     k.balk(PAAL, p(lang / 2, -0.03, peil + 0.94), np.array((lang / 2 + 0.05, 0.035, 0.16))[:, None] * e, 0, water, 0.01)
-    for h in (1.18, 1.36):      # rode en witte band op de buitenste paal, die zie je ook in de schemering
-        k.buis("rood", [p(lang, -0.16, peil + h), p(lang, -0.16, peil + h + 0.09)], 0.149, 16)
 
 
 def letter_p(k, midden, rechts, voor):
@@ -113,15 +113,6 @@ def letter_p(k, midden, rechts, voor):
         q = (b - a) / lang
         e = np.array([r * q[0] + op * q[1], r * -q[1] + op * q[0], v])
         k.balk("wit", m + r * (a + b)[0] / 2 + op * (a + b)[1] / 2 + v * i * 0.0006, np.array((lang / 2 + 0.008, 0.022, 0.003))[:, None] * e)
-
-
-def bord(k, plek, y, op):
-    """Blauw bord met een witte P op de wachtsteiger. op: de kant langs de kolk waar je vandaan komt."""
-    l, d = plek
-    k.pijp("zink", [(l, d, y), (l, d, y + 1.85)], 0.03, 10)
-    for stof, half, dik in (("wit", 0.27, 0.008), ("blauw", 0.25, 0.011)):
-        k.blok(stof, (l + op * 0.03 - dik, l + op * 0.03 + dik), (d - half, d + half), (y + 1.55 - half, y + 1.55 + half))
-    letter_p(k, k.s.plek(l + op * 0.043, d, y + 1.55), k.e[2] * op, k.e[0] * op)
 
 
 def hekwerk(k):
@@ -148,32 +139,18 @@ def hekwerk(k):
 
 
 def voorhaven(k):
-    from kade import steiger
-    s = k.s
-    nat = lambda q: all(min(max(abs(q[0] - (a[0] + b[0]) / 2) - abs(b[0] - a[0]) / 2, 0.0), 99) > 0.6 or q[1] > 0 for a, b, *_ in STEIGERS)
     for water, peil, punten in MUREN:
-        muur(k, water, peil, punten, nat)
+        muur(k, water, peil, punten, lambda q: True)
     for l, d, y in HOEKEN:
         k.blok(TEGEL, l, d, (y - 0.5, y), tint=0.5)
-    for a, b, peil, water in STEIGERS:
-        w = [s.plek(*q, 0)[[0, 2]] for q in (a, b)]
-        steiger(k, w[0], w[1], BREED, peil, water)
-        r = (np.array(b) - a) / np.linalg.norm(np.array(b) - a)
-        kant = np.array([-r[1], r[0]]) * (BREED / 2 - 0.12)      # de kant van de muur
-        kant = kant if kant[1] < 0 else -kant
-        bord(k, (np.array(a) + b) / 2 + kant, peil + 0.45, -1 if a[0] < 40 else 1)
-        for f in (0.12, 0.5, 0.88):      # klampen om je lijn op te leggen
-            q = np.array(a) + (np.array(b) - a) * f - kant
-            k.pijp("ijzer", [(*(q - r * 0.14), peil + 0.53), (*(q + r * 0.14), peil + 0.53)], 0.022, 8)
-            k.pijp("ijzer", [(*q, peil + 0.44), (*q, peil + 0.53)], 0.03, 8)
     hekwerk(k)
-    for g in GELEIDING:
-        geleiding(k, *g)
+    for g in GELEIDING + WACHTPLAATSEN:
+        balken(k, *g)
 
 
 def botsen(s):
-    """Zet de steigers, de geleiding en het verlengde van de kolkmuur in "obstakels" van scene.json; wat er nog van een vorige keer staat gaat weg."""
-    nieuw = [(a, b, BREED / 2) for a, b, *_ in STEIGERS] + [(a, b, 0.2) for a, b, *_ in GELEIDING]
+    """Zet de wachtplaatsen, de geleiding en het verlengde van de kolkmuur in "obstakels" van scene.json; wat er nog van een vorige keer staat gaat weg."""
+    nieuw = [(a, b, BALK_R) for a, b, *_ in WACHTPLAATSEN + GELEIDING]
     nieuw += [((s.lang + 3.9, d * (s.half + 0.3)), (s.lang + s.voorbij, d * (s.half + 0.3)), 0.3) for d in (-1, 1)]
     rij = [[round(float(w), 3) for q in (a, b) for w in s.plek(*q, 0)[[0, 2]]] + [r, 0.0] for a, b, r in nieuw]
     pad = os.path.join(BRON, "scene.json")
@@ -186,7 +163,9 @@ def botsen(s):
     def van_ons(c):
         w = [np.array(c[i:i + 2]) - s.a for i in (0, 2)]
         l, d = [q @ s.r for q in w], [abs(q @ s.q) for q in w]
-        return max(d) < 30 and (-BIJ < min(l) and max(l) < -4.1 or s.lang + 3.8 < min(l) and max(l) < s.lang + BIJ)
+        # dun: van ons. Dikker en dichtbij: de wachtsteigers die hier eerst lagen. Verderop liggen woonboten, die blijven.
+        ver = WACHT_VER if c[4] < 0.31 else BIJ if abs(c[4] - 0.7) < 0.001 else 0.0
+        return max(d) < 30 and (-ver < min(l) and max(l) < -4.1 or s.lang + 3.8 < min(l) and max(l) < s.lang + ver)
     uit = [c for c in oud if not van_ons(c)] + rij
     if uit != oud:
         with open(pad, "w", encoding="utf-8", newline="") as f:
