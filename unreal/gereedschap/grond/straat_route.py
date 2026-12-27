@@ -6,13 +6,15 @@ Plekken: BGT (CC0) en OpenStreetMap (ODbL). Alleen wat je vanaf het water ziet. 
 import concurrent.futures as cf
 import json, os, sys, urllib.parse
 HIER = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HIER, '..', '..', '..', 'tools', 'omgeving')]
+sys.path[:0] = [os.path.join(HIER, '..', '..', '..', 'tools', q) for q in ('omgeving', 'route')]
 import numpy as np
 import pyproj
+import shapely
 import tifffile
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
+import lijn
 import plek
 import soortkaart as K
 import straat as S
@@ -23,6 +25,7 @@ from waterkant import bij_sluis
 BGT = {'lantaarn': ('paal', 'lichtmast'), 'wijzer': ('bord', 'wegwijzer'), 'bak': ('bak', 'afvalbak')}
 OSM = {'bank': ('amenity', 'bench'), 'stoplicht': ('highway', 'traffic_signals'), 'fietsen': ('amenity', 'bicycle_parking'), 'bak': ('amenity', 'waste_basket')}
 VER = {'lantaarn': 90.0, 'bank': 60.0, 'bak': 50.0, 'wijzer': 80.0, 'stoplicht': 120.0, 'fietsen': 50.0}      # m van het water: in de stad kijk je minder ver
+VAART = 60.0      # m van het hart van de vaarroute
 PAD = [K.NR[q] for q in ('asfalt', 'klinkers', 'stoep', 'fietspad', 'pad', 'plein', 'parkeren', 'erf')]
 
 
@@ -84,6 +87,7 @@ def main():
     z, x = np.nonzero(nat > 3)
     k = (z % 6 == 0) & (x % 6 == 0)
     water = np.column_stack([x[k] + g.x0 + 0.5, z[k] + g.z0 + 0.5])
+    water = water[shapely.distance(lijn.ROUTE_SPEL, shapely.points(water)) < VAART]      # niet vanuit singels waar je niet komt
     z, x = np.nonzero(np.isin(g.soort[::2, ::2], PAD))      # 1 punt per m
     pad = np.column_stack([x + g.x0 + 0.5, z + g.z0 + 0.5])
     pad_boom = cKDTree(pad)
@@ -97,6 +101,7 @@ def main():
         p = p[np.unique((p / 1.5).round(), axis=0, return_index=True)[1]]
         d = g.op(g.water, p[:, 0], p[:, 1], 1)
         p = p[(d > 0.8) & (d < ver) & ~(bij_sluis(p) & (d < 8))]
+        p = p[cKDTree(water).query(p)[0] < ver + 12]
         y, peil = g.land(p[:, 0], p[:, 1]), K.peil(p[:, 0])
         ziet = S.zichtbaar(p, y, S.SOORTEN[soort][0], water, dsm, (g.x0, g.z0), 1, peil) & (y > peil)
         p, y = p[ziet], y[ziet]
