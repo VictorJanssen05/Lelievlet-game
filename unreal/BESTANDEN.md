@@ -291,7 +291,7 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `maak_zeilschool.py`: `Bron/harderhaven/zeilschool.glb` en `zeilschool.json` (tafels, banken, hagen), haalt oude hagen, tafels en losse eenden uit `haven.glb`, zet muren in `loopkaart.bin` en gazon in `groeikaart.bin`
 - `schoolgrond.py`: waar gras en klinkers liggen; `grond/soortkaart.py` gebruikt dit. Na een wijziging ook `grond/kaartgrond.py` en `grond/groen_buiten.py` draaien
 - `schoolplek.py`: neerzetten op de hoogte van de grond, met de vormen uit `gereedschap/haventerrein/`
-- `schoolspullen.py`: tenten, boten, hek, afdak, reddingsboeien
+- `schoolspullen.py`: boten, hek, afdak, reddingsboeien
 - `schooltonnen.py`: de rijen tonnen van Rijkswaterstaat
 
 ## Overig

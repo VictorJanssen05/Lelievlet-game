@@ -75,7 +75,7 @@ def haventerrein(n, s, assen):
 
 
 def zeilschool(n, s, assen):
-    """Harderhaven: hagen, tenten, tonnen, boten op de kant en banken bij de zeilschool (gereedschap/zeilschool)."""
+    """Harderhaven: hagen, tonnen, boten op de kant en banken bij de zeilschool (gereedschap/zeilschool)."""
     m = mesh(n)
     bekleed(m, "zeilschool", assen)
     with open(os.path.join(BRON, n + ".json"), encoding="utf-8") as f:
