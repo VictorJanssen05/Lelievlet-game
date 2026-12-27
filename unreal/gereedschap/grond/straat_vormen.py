@@ -9,10 +9,11 @@ import numpy as np
 import glb
 
 BRON = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'LelievletUnreal', 'Bron')
+# het vierde getal is eigen licht: overdag valt het niet op, bij schemering en donker brandt de lamp
 STOF = {
     'zink': ((0.30, 0.32, 0.33), 0.8, 0.45), 'zwart': ((0.012, 0.012, 0.013), 0.0, 0.5), 'wit': ((0.72, 0.72, 0.70), 0.0, 0.45),
     'hout': ((0.23, 0.115, 0.05), 0.0, 0.7), 'groen': ((0.022, 0.052, 0.036), 0.2, 0.45), 'rood': ((0.50, 0.012, 0.012), 0.0, 0.4),
-    'glas': ((0.80, 0.78, 0.70), 0.0, 0.2), 'lens_rood': ((0.65, 0.01, 0.01), 0.0, 0.2), 'lens_geel': ((0.10, 0.05, 0.005), 0.0, 0.2),
+    'glas': ((0.80, 0.78, 0.70), 0.0, 0.2, (0.60, 0.43, 0.24)), 'lens_rood': ((0.65, 0.01, 0.01), 0.0, 0.2, (0.60, 0.02, 0.01)), 'lens_geel': ((0.10, 0.05, 0.005), 0.0, 0.2),
     'lens_groen': ((0.005, 0.07, 0.03), 0.0, 0.2), 'doek': ((0.62, 0.55, 0.42), 0.0, 0.9), 'doek_rood': ((0.40, 0.045, 0.025), 0.0, 0.9),
 }
 
