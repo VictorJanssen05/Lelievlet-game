@@ -253,7 +253,7 @@ bool VletSpel::Binnen::Helling::stap(double dt) {
 void VletSpel::Binnen::Helling::kleed(Beeld& uit) const {
 	uit.zeil[0].zichtbaar = uit.zeil[1].zichtbaar = !kaal();
 	if (!droog()) return;
-	for (int i = MENSEN_BB; i <= MENS4_SB; i++) uit.deel[i].zichtbaar = false;
+	uit.aan_boord = 0;
 	if (!kaal()) return;
 	for (int i = 0; i < DELEN; i++) if (i != ROMP) uit.deel[i].zichtbaar = false;
 	for (Houding& l : uit.lijnen) l.zichtbaar = false;

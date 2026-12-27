@@ -22,7 +22,9 @@ void AVletPawn::MaakMotorboten()
 		for (const vletspel::MotorBeeld::Deel& D : M.delen)
 		{
 			const FString Naam = UTF8_TO_TCHAR(D.model.c_str());
-			UStaticMeshComponent* Deel = MaakModel(*Naam, !Naam.EndsWith(TEXT("_glas")));
+			UStaticMeshComponent* Deel = D.man ? MaakLos(TEXT(""), false) : MaakModel(*Naam, !Naam.EndsWith(TEXT("_glas")));      // waar de stuurman zit: alleen een plek
+			Deel->SetUsingAbsoluteLocation(false);
+			Deel->SetUsingAbsoluteRotation(false);
 			Deel->AttachToComponent(Boot.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
 			if (Deel->GetStaticMesh() && Deel->GetStaticMesh()->GetBounds().SphereRadius < 60.0)
 			{
@@ -54,9 +56,10 @@ void AVletPawn::TekenMotorboten()
 		else if (!Zonder(TEXT("boten")) || Motorboten[Nr].Wortel->GetComponentLocation().IsZero()) ZetAlsTeZien(Motorboten[Nr].Wortel, Omzetten(M.boot), Camera->GetComponentLocation());
 		for (int32 K = 0; K < Motorboten[Nr].Delen.Num(); K++)
 		{
-			const bool bZie = M.delen[K].man ? M.bemand && (Nr != MotorNr || Stand != ECamera::AanBoord) : M.delen[K].stand.zichtbaar;
+			const bool bZie = M.delen[K].man ? M.bemand : M.delen[K].stand.zichtbaar;
 			Motorboten[Nr].Delen[K]->SetVisibility(bZie);
 			if (bZie) Motorboten[Nr].Delen[K]->SetRelativeTransform(Omzetten(M.delen[K].stand));
+			if (M.delen[K].man) TekenBemanning(Motorboten[Nr].Mensen, M.bemand && M.mensen && (Nr != MotorNr || Stand != ECamera::AanBoord) ? &M.mensen->wie : nullptr, Motorboten[Nr].Delen[K], false);
 		}
 		TekenTrossen(Motorboten[Nr], M);
 		TekenLamp(Motorboten[Nr], M, Nr == MotorNr && Stand == ECamera::AanBoord);

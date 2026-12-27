@@ -5,16 +5,14 @@
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
-#include "VletHuid.h"
+#include "VletHulp.h"
 #include "meterbeeld.h"
 #include "../../../zeilkern/boten/vloot.h"
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Maten, Aantal = Maten + 6 };      // Maten: de fokkenmaat, de derde en de vierde, elk aan bakboord en aan stuurboord
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"),
-		TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mens3_bb"), TEXT("mens3_sb"), TEXT("mens4_bb"), TEXT("mens4_sb") };
-	constexpr double MAN_VER = 6000.0;      // cm: verder weg zie je hem niet meer bewegen
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Aantal };
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen") };
 	constexpr double DOEK_VER = 12000.0;    // cm: verder weg zie je de zeilen niet meer elk beeld bewegen
 	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
@@ -40,11 +38,6 @@ void AVletPawn::MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot)
 		Nieuw.Stoot.Add(MaakModel(Naam));
 		Nieuw.Stoot.Last()->AttachToComponent(Nieuw.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
 	}
-	Nieuw.Man = NewObject<UProceduralMeshComponent>(this);
-	Nieuw.Man->SetMobility(EComponentMobility::Movable);
-	Nieuw.Man->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Nieuw.Man->SetupAttachment(Nieuw.Wortel);
-	Nieuw.Man->RegisterComponent();
 	for (int32 I = 0; I < 4; I++) Nieuw.Zeilen.Add(MaakDoek(I / 2, I % 2, Nieuw.Wortel));
 	MaakSoort(Nieuw, Boot);
 }
@@ -53,7 +46,7 @@ void AVletPawn::MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot)
 void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 {
 	A.bSchouw = Boot.schouw;
-	A.Vloot = A.Versie = -1;      // opnieuw verven en kleden
+	A.Vloot = -1;      // opnieuw verven
 	for (int32 I = 0; I < Aantal; I++)
 	{
 		const bool bGeen = Boot.schouw && I == Stagen;      // die zitten bij een schouw aan de mast vast
@@ -62,8 +55,6 @@ void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 	}
 	ZetFok(A.Zeilen, Boot.schouw);
 	for (int32 I = 0; I < 4; I++) VulDoek(A.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, Boot.schouw, true);
-	A.Man->ClearAllMeshSections();
-	if (Boot.man && KleedHuid(A.Man, *Boot.man, Boot.schouw ? TEXT("schouw_stuurman") : TEXT("stuurman"))) TekenHuid(A.Man, *Boot.man, true);
 }
 
 void AVletPawn::TekenAnderen()
@@ -95,15 +86,14 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	TekenUiterlijk(A, B, bOpnieuw);
 	A.Wortel->SetWorldTransform(Omzetten(B.boot));
 	TekenLijnen(A.Sleeplijn, B.sleeplijn, A.Wortel);
-	A.Man->SetVisibility(B.bemand);
+	TekenBemanning(A.Mensen, B.mensen ? &B.mensen->wie : nullptr, A.Wortel, false);
 	const bool bWasKaal = A.bKaal;
 	A.bKaal = B.kaal;
 	if (B.kaal != bWasKaal)
 	{
-		for (int32 I = Rijglijn; I < Maten; I++) A.Delen[I]->SetVisibility(!B.kaal);
+		for (int32 I = Rijglijn; I < Aantal; I++) A.Delen[I]->SetVisibility(!B.kaal);
 		for (UProceduralMeshComponent* Zeil : A.Zeilen) Zeil->SetVisibility(!B.kaal);
 	}
-	for (int32 M = 0; M < Aantal - Maten; M++) A.Delen[Maten + M]->SetVisibility(!B.kaal && B.scouts >= M / 2 + 2 && B.aan_stuurboord == (M % 2 == 1));
 	if (B.kaal) return;
 	A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
 	A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.rijglijn));
@@ -111,7 +101,6 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
 	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 	A.Delen[Stagen]->SetVisibility(B.stagen);
-	if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
 	if (B.stil && !bOpnieuw && !bWasKaal && !DoekBeweegt(A.Zeilen[0]) && !DoekBeweegt(A.Zeilen[2])) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
 	const bool bVer = FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) > DOEK_VER;
 	if (bVer && !bOpnieuw && (GFrameCounter + B.vloot) % 8 != 0) return;      // de boten om de beurt, dat scheelt rekenwerk

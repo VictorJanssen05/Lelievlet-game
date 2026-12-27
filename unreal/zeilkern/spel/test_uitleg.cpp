@@ -71,7 +71,7 @@ int test_uitleg(const std::string& spel) {
 
 	Invoer in = stil;
 	in.scouts = true;
-	const auto tel = [&] { int n = 1; for (int d = MENSEN_BB; d <= MENS4_SB; d++) n += s.deel(static_cast<Deel>(d)).zichtbaar; return n; };
+	const auto tel = [&] { int n = 0; for (const Opvarende& o : s.opvarenden()) n += o.zichtbaar; return n; };
 	std::string rij;
 	for (int i = 0; i < 3; i++) {
 		s.verder(1.0 / 60.0, in);

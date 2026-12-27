@@ -38,7 +38,7 @@ from plas.water import water
 from plas.waterkant import oever_ver, waterkant
 from plas.zeildoek import MAAT, zeildoek
 
-VERSIE = 50      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 51      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
@@ -99,8 +99,8 @@ def onderdelen(gebied, s):
 
 
 def achterhuizen():
-    """De huizen verder van de vaarroute en de woonboten (gereedschap/grond/achterhuizen.py en woonboten.py); hoeveel bestanden het zijn, hangt af van het gebied."""
-    return sorted(n[:-len(".glb")] for n in os.listdir(BRON) if n.startswith(("route_huizen_", "route_woonboten")) and n.endswith(".glb"))
+    """De huizen verder van de vaarroute, de woonboten en de hekken (gereedschap/grond/achterhuizen.py, woonboten.py en hekken.py); hoeveel bestanden het zijn, hangt af van het gebied."""
+    return sorted(n[:-len(".glb")] for n in os.listdir(BRON) if n.startswith(("route_huizen_", "route_woonboten", "route_hekken")) and n.endswith(".glb"))
 
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):

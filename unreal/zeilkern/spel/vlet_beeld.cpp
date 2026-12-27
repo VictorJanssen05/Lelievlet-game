@@ -1,4 +1,5 @@
 // Waar elk onderdeel, elke lijn en het zeildoek staat (scripts/render/boat_builder.gd, pose_boat_fsi).
+#include "eigen.h"
 #include "helling.h"
 
 namespace vletspel {
@@ -46,9 +47,8 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const double sterk = std::sqrt(wind.x * wind.x + wind.z * wind.z), giek_nu = g.boom_angle * zwaai;
 	if (sterk > 0.5 && absf(wind.z) / sterk > 0.2) loef = -signf(wind.z);
 	else if (absf(giek_nu) > 0.15) loef = -signf(giek_nu);
-	const int kant = loef < 0.0 ? 0 : 1;
-	for (int i = 0; i < 3; i++)      // fokkenmaat, derde en vierde
-		for (int k = 0; k < 2; k++) uit.deel[MENSEN_BB + i * 2 + k].zichtbaar = kant == k && (bezig() ? 3 : scouts) >= i + 2;
+	const int kant = uit.kant = loef < 0.0 ? 0 : 1;
+	uit.aan_boord = bezig() ? 3 : scouts;
 
 	uit.deel[STOOT_BUITEN].zichtbaar = !schouw && stoot == 1;
 	uit.deel[STOOT_BINNEN].zichtbaar = !schouw && stoot == 2;
@@ -104,9 +104,12 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	beeld.tijd = lerpf(vorig.tijd, nieuw.tijd, t);
 	beeld.roer = lerpf(vorig.roer, nieuw.roer, t);
 	// de stuurman volgt de helmstok van dit beeld, en de grootschoot loopt naar zijn vrije hand
-	man_nieuw = man.volg(dt, beeld.roer, beeld.deel[MENSEN_BB].zichtbaar ? 0 : 1);
+	beeld.kant = nieuw.kant;
+	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, mensen.voel(dt, beeld.boot.x.x, beeld.boot.x.y, beeld.boot.x.z, beeld.boot.z.y), boot_nr);
+	mensen.kleed(eigen->p.zeiler);
+	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
 	const size_t schoot_nr = lijnen.size() + 1;
-	const float* h = man.vrije_hand();
+	const std::array<double, 3>& h = mensen.stuurman.vrije_hand();
 	std::vector<Houding> een;
 	maak_lijn(een, lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
 	een[0].zichtbaar &= beeld.lijnen[schoot_nr].zichtbaar;

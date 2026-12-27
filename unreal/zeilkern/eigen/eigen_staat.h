@@ -59,6 +59,7 @@ struct Zeiler {
 	std::string naam;
 	int huid = 1, haar = 1, jas = 0, broek = 6;           // zo ziet het model eruit
 	bool gekozen = false;                                 // nee: de kleren van het model
+	bool operator==(const Zeiler&) const = default;
 };
 
 constexpr int LOODS_STUKKEN = 3;                          // de reservevlet, de giek en de riem
