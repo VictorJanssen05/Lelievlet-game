@@ -137,6 +137,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`
+- `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien
 - `buiten.py`: `Bron/grond_ver.glb`, het deel van `grond.glb` buiten de kaart; na `export.gd` draaien
 
 ## Overig
