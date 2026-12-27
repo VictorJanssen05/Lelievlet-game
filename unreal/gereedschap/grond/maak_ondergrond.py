@@ -39,6 +39,15 @@ def wand(P, boven, onder, h):
     return v.reshape(-1, 3), np.repeat(n, 4, 0), np.concatenate([k + [0, 1, 2], k + [0, 2, 3]])
 
 
+def rok(h, diep=5.0):
+    """Een wand langs de vier randen van de kaart: de grove grond daarbuiten (grond_ver.glb) ligt niet overal even hoog, en in die kier was het zwart."""
+    g = np.arange(-1200.0, 1200.1, 2.0)
+    P = np.concatenate([np.stack([np.column_stack(a), np.column_stack(b)], 1) for r in (-1200.0, 1200.0) for a, b in (
+        ((g[:-1], np.full(len(g) - 1, r)), (g[1:], np.full(len(g) - 1, r))), ((np.full(len(g) - 1, r), g[:-1]), (np.full(len(g) - 1, r), g[1:])))])
+    v, n, f = wand(P, 0.0, Hoogte.op(h, P[:, 0])[0] - diep, h)
+    return v, np.tile([0.0, 1.0, 0.0], (len(v), 1)), v[:, [0, 2]], np.concatenate([f, f[:, ::-1]])      # van beide kanten te zien
+
+
 def main():
     t0 = time.time()
     H = Hoogte(erf())
@@ -81,6 +90,7 @@ def main():
                 W, wn, wf = wand(r, 0.0, -KANT - 0.3, H.land)
                 delen.setdefault('natuur', []).append((W, wn, W[:, [0, 2]], wf))
         print(soort, len(F), 'driehoeken %.0f s' % (time.time() - t0), flush=True)
+    delen['natuur'].append(rok(H.land))
     uit = []
     for soort in sorted(delen):
         m, Q = 0, []
