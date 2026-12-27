@@ -112,6 +112,7 @@ void AVletPawn::MotorFotos(float DeltaSeconds)
 	{
 		const double In8 = FMath::Fmod(FMath::Max(ProefWacht - 24.0, 0.0), 8.0), Ver = VaartuigAfstand();
 		if (In8 < 4.0) Kijk(35.0, 0.25, Ver * 0.85);
+		else if (In8 < 5.8) Kijk(150.0, 0.95, Ver * 0.5);      // op de vloer kijken: staat er water in?
 		else Kijk(205.0, 0.45, Ver * 0.6);
 	}
 	else if (T < 4.0) Kijk(-40.0, 0.25, 5.5);
@@ -125,6 +126,7 @@ void AVletPawn::MotorFotos(float DeltaSeconds)
 	{
 		const FString Naam = UTF8_TO_TCHAR(Spel->motorboten()[Nr].sleutel.c_str());
 		if (Nu(27.5 + 8.0 * Nr)) Foto(*FString::Printf(TEXT("%s_1_voor"), *Naam));
+		if (Nu(29.6 + 8.0 * Nr)) Foto(*FString::Printf(TEXT("%s_3_vloer"), *Naam));
 		if (Nu(31.5 + 8.0 * Nr)) Foto(*FString::Printf(TEXT("%s_2_achter"), *Naam));
 	}
 	if (Nu(Weg + 3.5)) Foto(TEXT("rib_1_stil"));

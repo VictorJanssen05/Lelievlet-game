@@ -53,8 +53,9 @@ export map spel
 seq "$(wc -l < "$map/los.txt")" | xargs -P 4 -I{} sh -c 'sh -c "$(sed -n {}p "$map/los.txt")" > "$map/los_{}.txt" 2>&1; echo $? > "$map/los_{}.uit"'
 for n in $(seq "$(wc -l < "$map/los.txt")"); do cat "$map/los_$n.txt"; [ "$(cat "$map/los_$n.uit")" = 0 ] || { echo "FOUT: $(sed -n ${n}p "$map/los.txt" | cut -c1-80)"; exit 1; }; done
 echo "Samen zeilen werkt: twee spelers en een server."
-# elke wedstrijdbaan bij vier windrichtingen: alle computerboten halen de finish
-for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w"; done; done | xargs -P 4 -L 1 sh -c '"$1/test_race" "$2" "$3" "$4" | grep FOUT && exit 1; exit 0' sh "$map" "$spel"
+# elke wedstrijdbaan bij vier windrichtingen: alle computerboten halen de finish zonder elkaar te raken. De laatste vijf gingen eerst mis:
+# stil tegen de wal, of steeds hetzelfde rondje bij een boei
+{ for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w 3 10.5"; done; done; printf '%s\n' "0 270 4 5" "0 225 4 5" "0 45 4 7" "2 90 4 7" "2 180 4 7"; } | xargs -P 4 -L 1 sh -c '"$1/test_race" "$2" "$3" "$4" "$5" "$6" | grep FOUT && exit 1; exit 0' sh "$map" "$spel"
 echo "Alle computerboten halen de finish."
 # de oefenpontons: eerst of ze goed liggen, daarna vaart de robot elke oefening uit
 "$map/test_spel" "$spel" "$map" pontons plek

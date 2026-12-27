@@ -1,4 +1,5 @@
-// Ruim om andere boten heen varen: probeert een waaier van koersen en neemt de beste. Voor de boten die rondvaren bij vrij zeilen.
+// Ruim om andere boten heen varen: probeert een waaier van koersen en neemt de beste. Voor de tegenstanders in een
+// wedstrijd en de boten die rondvaren bij vrij zeilen.
 #pragma once
 #include "../bron/lake_data.h"
 #include "voorrang.h"
@@ -11,6 +12,7 @@ struct Wijkvraag {
 	double wind_van = 0.0;                 // rad kompas
 	std::vector<double> sturen = {};       // rad kompas: waar elke boot van alle nu heen stuurt; NAN of te kort = hij vaart rechtdoor
 	const zeil::LakeData* plas = nullptr;  // zonder: overal water
+	double ruim = 13.0;                    // m tussen twee boten: meer hoeft niet
 };
 
 /// Welke koers boot i moet varen om vrij te blijven van de anderen; NAN = gewoon zijn eigen weg.

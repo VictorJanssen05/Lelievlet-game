@@ -7,6 +7,7 @@ static constexpr double HARD = 9.0;                    // m/s, harde wind
 static constexpr double WEND_MAX = 8.0, AANLOOP = 7.0; // s
 static constexpr double HAALT = 58.0;                   // graden van de wind die hij bij harde wind over de grond echt haalt
 static constexpr double OEVER = -22.0, AAN_DE_KANT = -9.0;      // m tot de kant
+static constexpr double VAST = 12.0, DUWT = 9.0;                // s stil tegen de wal voor ze afduwen, en hoe lang
 static const double HOOG = deg_to_rad(Schipper::DOOD), KRUIS_R = deg_to_rad(Schipper::KRUIS), RUIM = deg_to_rad(165.0);
 
 static Vector2 heen(double kompas) { return Vector2(std::sin(kompas), -std::cos(kompas)); }
@@ -101,6 +102,17 @@ double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt)
 		wendt = false;
 	} else if (boot.u > 1.2 || absf(twa) > deg_to_rad(110.0)) {
 		haalt_vaart = false;
+	}
+	// Tegen de wal en geen vaart meer: afduwen, en dan weg over de boeg met het meeste water ervoor.
+	stand.afduwen = false;
+	const bool stil = plas != nullptr && snel < 0.35 && sdf(plas, p) > AAN_DE_KANT;
+	vast_t = stil || vast_t >= VAST ? vast_t + dt : 0.0;
+	if (vast_t >= VAST) {
+		stand.afduwen = true;
+		boeg = ruimte(plas, p, wind + KRUIS_R) >= ruimte(plas, p, wind - KRUIS_R) ? 1.0 : -1.0;
+		if (vast_t >= VAST + DUWT) vast_t = 0.0;
+		haalt_vaart = wendt = false;
+		return wind + boeg * deg_to_rad(60.0);
 	}
 	if (haalt_vaart) {
 		boeg = twa >= 0.0 ? 1.0 : -1.0;

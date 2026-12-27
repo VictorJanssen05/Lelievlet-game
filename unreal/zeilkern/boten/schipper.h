@@ -27,7 +27,7 @@ public:
 private:
 	double boeg = 1.0;                         // 1 = de wind over stuurboord, -1 = over bakboord
 	bool haalt_vaart = false, wendt = false, nieuw = false;
-	double wend_t = 0.0, aanloop = 0.0, wil_t = 0.0;
+	double wend_t = 0.0, aanloop = 0.0, wil_t = 0.0, vast_t = 0.0;
 	Vector2 vorig;
 	double doelkoers(const EnvState& env, const LakeData* plas, double dt);
 	void trim(const EnvState& env, double doel);

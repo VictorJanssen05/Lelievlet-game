@@ -17,6 +17,7 @@ struct Bediening {
 	double schoot = 0.45, fokkenschoot = 0.45; // 0 strak, 1 los
 	bool bak = false;
 	double zwaard = 1.0;
+	bool afduwen = false;                      // tegen de wal: de bemanning duwt de boeg eraf met de pikhaak
 };
 
 class LichteBoot {
@@ -41,7 +42,7 @@ private:
 	struct Stand { double s[8]; };             // x y psi phi u v p r
 	struct Druk;                               // alle krachten bij één stand
 	struct Wind { double x, y; };
-	double rest = 0.0, bemanning = 0.0;
+	double rest = 0.0, bemanning = 0.0, afduw_n = 0.0;
 	int bak_kant = 0;
 	bool gevaren = false;
 	void een_stap(double roer, double groot_max, double fok_max, double zwaard, const Wind& w, const Vector2& wal, const std::vector<Buur>& buren, double dt);
