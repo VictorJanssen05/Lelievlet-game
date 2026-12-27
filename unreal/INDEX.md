@@ -190,6 +190,13 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Helling en loods: wat de toets Gebruiken (E) doet, tips in beeld | `spel/helling_doen.cpp` | `wat_kan`, `gebruik`, `bedien`, `tips` |
 | Helling en loods: waar kar, deuren, touw en helpers staan | `spel/helling_beeld.cpp` | `maak_beeld`, `maak_touw`, `zet_mij`, `zet_helpers` |
 | Helling en loods in Unreal: tekenen, lampen, camera, foto's (`-loodsfoto`) | `Source/VletHelling.cpp` | `MaakHelling`, `TekenHelling`, `HellingFotos` |
+| Klussen in de loods: beginnen, stoppen, rondkijken, waar de spullen liggen, geluid | `spel/vlet_klus.cpp` | `pak_op`, `stop`, `neem_invoer`, `LIGT`, `klank` |
+| Klussen: wat elk gereedschap doet, tips en opdrachten in beeld | `spel/klus_doen.cpp` | `werk`, `doe_plek`, `doe_deuk`, `doe_gaaf`, `zet_stand` |
+| Klussen: wat Unreal ervan tekent en laat horen | `spel/klus_beeld.h` | `KlusBeeld`, `KlusStand`, `KlusGeluid` |
+| Klussen: het scherm met vizier, spullen en stappen | `spel/klus_hud.cpp` | `klus_scherm` |
+| Klussen: je handen, kwast dopen, hamerslag, stof | `spel/klus_hand.cpp` | `KlusHand`, `verder`, `stuif`, `maak` |
+| De giek en de riem in de loods waar je aan kunt klussen | `eigen/loods_hout.cpp` | `HOUT_INFO`, `hout_vorm`, `oud_hout` |
+| Verfhoek, gereedschap en handen uit Godot halen | `gereedschap/export/klussen.gd` | `klussen` |
 | Kar, schuifdeuren, bok en vloernummers uit Godot halen | `gereedschap/export/loods.gd` | `loods` |
 | Zeilnummer op het grootzeil | `gereedschap/zeilnummer.py` | `cijfers` |
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `boot`, `scharnieren`, `namen` |

@@ -187,6 +187,7 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 }  // namespace
 
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
+	if (m.klus && !v.pad_open) return klus_scherm(*m.klus, v.breed, v.controller);
 	if (!m.motorboot.empty()) return motorboot(m, v);
 	if (m.te_voet) return aan_wal(m, v);
 	Doek d;

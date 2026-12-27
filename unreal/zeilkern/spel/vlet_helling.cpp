@@ -147,6 +147,13 @@ void VletSpel::Binnen::Helling::stap_erf(double dt) {
 	if (erf.vrij) zet_boot(minf(1.0, dt * 10.0));
 }
 
+void VletSpel::Binnen::Helling::draai_om() {
+	if (erf.plek < 0) return;
+	kar.boeg_land = !kar.boeg_land;
+	erf.kar = LOODS_PLEK[erf.plek];
+	zet_boot(1.0);
+}
+
 /// Waar je nu niet doorheen loopt: de boot in de loods, en de kar als hij stilstaat.
 void VletSpel::Binnen::Helling::werk_los() {
 	t.los.clear();

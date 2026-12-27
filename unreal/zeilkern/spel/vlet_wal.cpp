@@ -1,5 +1,6 @@
 // Uitstappen, aan wal lopen en weer instappen (scripts/player/walker.gd). Het lopen zelf staat in wal/loper.cpp.
 #include "helling.h"
+#include "klus.h"
 
 namespace vletspel {
 
@@ -76,7 +77,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	meters.bericht.clear();
 	laat_vlet_los();
 	if (helling->bezig()) return helling->bedien(in);
-	if (in.gebruiken && helling->gebruik()) return;
+	if (in.gebruiken && (klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});

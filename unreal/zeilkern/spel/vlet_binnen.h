@@ -188,6 +188,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::unique_ptr<Eigen> eigen;
 	struct Helling;                // de helling en de botenloods (helling.h)
 	std::unique_ptr<Helling> helling;
+	struct Klus;                   // klussen in de botenloods (klus.h)
+	std::unique_ptr<Klus> klus;
 	Binnen();
 	~Binnen();
 

@@ -32,6 +32,8 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `spel/vlet_scherm.h`, `spel/vlet_scherm.cpp`, `spel/vlet_kaarten.cpp`: het formulier en het paspoort; `spel/zeiler_scherm.h`, `spel/zeiler_scherm.cpp`: Jouw zeiler; `spel/tikveld.h`: het invulveld en de kleurvakken
 - `spel/test_eigen.cpp`: de test van dit alles, met de metingen van `gereedschap/naamplaat.gd`
 - `spel/helling.h`: de helling en de botenloods in het spel
+- klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
+- `spel/test_klus.cpp`, met de speler in `spel/test_klusser.h`: knapt een plek, een deuk, het vuil en de giek op, van spullen pakken tot bewaren
 
 ## Boot tussen berekening en beeld: `zeilkern/spel/`
 

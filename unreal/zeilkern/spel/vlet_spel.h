@@ -16,6 +16,7 @@
 #include "effect.h"
 #include "hekgolf.h"
 #include "helling_beeld.h"
+#include "klus_beeld.h"
 #include "knoppen.h"
 #include "rompen.h"
 #include "schroefwater.h"
@@ -46,6 +47,9 @@ struct Invoer {
 	bool in_uit = false;         // uitstappen, of weer aan boord
 	bool gebruiken = false;      // te voet: een deur, het touw of de kar
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
+	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
+	bool klus_werk = false, klus_draai = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien
+	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; sturen met roer en stick
 	double motortrim_naar = -1.0;           // de motor van de RIB meteen op deze stand, 0..1; -1 = laten staan
@@ -95,6 +99,7 @@ struct Meters {
 	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
 	int scouts = 3;              // aan boord, met de stuurman erbij
+	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 	std::string tip;             // wat er hier te doen is, leeg = niets
 	std::vector<KnopTip> knoppen;      // en met welke toets
@@ -238,6 +243,8 @@ public:
 	const std::vector<eigen::Kuil>& kuilen(int& versie) const;      // de deuken; versie gaat omhoog als ze veranderen
 	void doe_klap(const eigen::Klap& k);        // alsof je ergens tegenaan voer (voor foto's en tests)
 
+	const KlusBeeld& klus() const;              // klussen in de botenloods (vlet_klus.cpp)
+	const eigen::SchadeBeeld& hout_schade(int stuk);      // de plekken op KlusBeeld::hout
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld

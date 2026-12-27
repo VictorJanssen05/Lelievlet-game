@@ -36,6 +36,7 @@ struct VletSpel::Binnen::Helling {
 	void bedien(const Invoer& in);
 	/// De toets Gebruiken als je niet bezig bent. Nee: hier is niets van de helling of de loods.
 	bool gebruik();
+	void draai_om();                       // de boot in de loods met de boeg de andere kant op
 	bool enter();                          // Enter: loslaten. Nee: je had niets vast
 	/// Na de rekenstappen: helpers, deuren, waar jij staat, en de regels boven in beeld.
 	void maak_beeld(double t_, double dt);
