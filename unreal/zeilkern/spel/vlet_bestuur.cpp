@@ -69,6 +69,10 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 		invoer["stormfok"] = !ja(invoer["stormfok"]);
 		zeg = ja(invoer["stormfok"]) ? "Stormfok" : "Gewone fok";
 	}
+	if (in.stootwillen) {
+		if (!schouw) stoot = stoot == 1 ? 2 : 1;
+		zeg = schouw ? "Deze boot heeft geen stootwillen aan boord" : stoot == 1 ? "Stootwillen buitenboord" : "Stootwillen binnenboord";
+	}
 	if (in.hozen) {
 		invoer["bailing"] = !ja(invoer["bailing"]);
 		zeg = ja(invoer["bailing"]) ? "Hozen" : "Stoppen met hozen";

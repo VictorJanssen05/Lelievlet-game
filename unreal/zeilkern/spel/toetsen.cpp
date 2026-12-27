@@ -34,6 +34,7 @@ const Soort SOORT[ACTIES] = {
 	{"hijs_fok", GROEP_ZEILEN, "Fok strijken of hijsen", "Eight"},
 	{"reven", GROEP_ZEILEN, "Reven", "Period"},
 	{"stormfok", GROEP_ZEILEN, "Stormfok of gewone fok", "Slash"},
+	{"stootwillen", GROEP_ZEILEN, "Stootwillen buiten of binnen", "Comma"},
 	{"hozen", GROEP_ZEILEN, "Water hozen", "L"},
 	{"scouts", GROEP_ZEILEN, "Scouts aan boord", "B"},
 	{"uitzit_auto", GROEP_TRIM, "Vanzelf uitzitten", "U"},

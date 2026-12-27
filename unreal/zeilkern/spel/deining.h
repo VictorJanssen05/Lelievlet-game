@@ -1,0 +1,34 @@
+// De afgemeerde vletten deinen op de golven, en schommelen na als jij langs vaart (scripts/render/boot_deining.gd).
+// Alleen beeld: botsen gaat tegen de stilliggende boot. De honderden boten van de jachthavens bewegen in hun materiaal (plas/haven.py).
+#pragma once
+#include <functional>
+#include <vector>
+
+#include "../bron/gd.h"
+
+namespace vletspel {
+
+class Deining {
+public:
+	struct Ligger {
+		zeil::Vector2 p;
+		double yaw = 0.0;                      // rad, 0 = boeg naar het oosten
+		zeil::Vector3 h, hv, naar;             // stand en snelheid: hoogte (m), rol en stamp (rad); en wat het water doet
+		double y = 0.0;                        // m, het water met de gewone golven
+		bool stil() const;
+	};
+	using Hoogte = std::function<double(double, double)>;
+
+	void erbij(double x, double z, double yaw) { lijst.push_back({zeil::Vector2(x, z), yaw, {}, {}, {}, 0.0}); }
+	/// water: het water met de wind; hek: de golf achter de boot waar je in vaart; oog: ver weg rekenen we niet.
+	void verder(const Hoogte& water, const Hoogte& hek, const zeil::Vector2& oog, double dt);
+	const std::vector<Ligger>& liggers() const { return lijst; }
+	/// Hoe hij nu kantelt, in de assen van de boot.
+	static zeil::Basis kantel(const Ligger& l);
+
+private:
+	std::vector<Ligger> lijst;
+	double wacht = 0.0;                        // s tot we de hekgolf weer bekijken
+};
+
+}  // namespace vletspel

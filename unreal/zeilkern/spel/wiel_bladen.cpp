@@ -48,6 +48,7 @@ WielBlad zeilen(const Meters& m) {
 	const bool neer = m.zwaard > 0.5;
 	k.push_back(knop(neer ? "zwaard_op" : "zwaard_neer", neer ? "Zwaard op" : "Zwaard neer", tik(&Invoer::zwaard), neer ? "omlaag" : "omhoog", neer));
 	if (!m.in_les) k.push_back(knop(m.wrikt ? "wrikken_stop" : "wrikken", m.wrikt ? "Stoppen met wrikken" : "Wrikken", tik(&Invoer::wrikken), m.wrikt ? "zeilen hijsen" : "zeilen neer en los", m.wrikt));
+	if (m.heeft_stootwillen) k.push_back(knop("stootwil", m.stootwillen ? "Stootwillen binnen" : "Stootwillen buiten", tik(&Invoer::stootwillen), m.stootwillen ? "hangen buiten" : "", m.stootwillen));
 	k.push_back(knop("hozen", "Water hozen", tik(&Invoer::hozen), m.hoost ? "aan" : "uit", m.hoost));
 	return b;
 }

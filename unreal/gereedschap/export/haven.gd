@@ -19,6 +19,7 @@ func haven(klein) -> void:
 	var vast := Bak.new()
 	var boten := Bak.new()
 	var blad := Bak.new()
+	var jacht := Bak.new()
 	var vletten := {}      # soort -> Bak in de assen van de boot
 	var plekken := []
 	var zelf := {bouw.thor.g: true} if bouw.thor != null else {}      # hier vaar je zelf mee: zie motorboten.gd
@@ -41,16 +42,22 @@ func haven(klein) -> void:
 		for n: GeometryInstance3D in lijst:
 			if not n.is_visible_in_tree() or n.visibility_range_begin > 0.0: continue
 			if n is MeshInstance3D: haven_deel(doel, blad, n, null, naar, pal)
+			elif n is MultiMeshInstance3D and _is_jacht(n): _jachtboten(jacht, vast, blad, n, pal)
 			elif n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh: haven_deel(doel, blad, n, n.multimesh, naar, pal)
 	bewaar(vast, "haven")
 	bewaar(boten, "haven_boten")
 	bewaar(blad, "haven_blad")
+	bewaar(jacht, "jachtboten")
 	for soort in vletten: bewaar(vletten[soort], soort)
 	var bootjes: Array = site.berths.filter(func(q): return q["kind"] == "vlet" and q.has("boot")) if site is HarderhavenSite else []
 	for q: Dictionary in bootjes:      # het model van de plas, met de kleur van Bootje q["boot"] (plas/neerzetten.py)
 		var w: Vector2 = site.to_world(q["a"], q["d"])
 		plekken.append(["haven_vlet_blauw", w.x, 0.1, w.y, rad_to_deg(site.yaw_of(q["dir"])), q["boot"]])
 	data["haven_vletten"] = plekken
+	# de sleper van Stella Maris is een Thor in andere kleuren: ook daar hoort geen water in
+	data["haven_schepen"] = site.berths.filter(func(q): return q["kind"] == "sleper").map(func(q):
+		var w: Vector2 = site.to_world(q["a"], q["d"])
+		return ["thor", w.x, 0.0, w.y, rad_to_deg(site.yaw_of(q["dir"]))])
 	# waar de vlet tegenaan kan varen: begin, eind en straal
 	var vormen: Array = site.obstacles(not bootjes.is_empty())
 	for q: Dictionary in site.berths:      # de schouwen liggen er in beeld niet
@@ -62,6 +69,25 @@ func haven(klein) -> void:
 	if pontons != null: for lijst in pontons._vormen: vormen.append_array(lijst)
 	data["obstakels"] = vormen.map(func(c): return [c["a"].x, c["a"].y, c["b"].x, c["b"].y, c["r"]].map(func(w): return snappedf(w, 0.001)))
 	print("obstakels ", vormen.size(), " vletten ", plekken)
+
+func _is_jacht(n: MultiMeshInstance3D) -> bool:
+	return n.material_override is ShaderMaterial and n.material_override.shader.resource_path.ends_with("/havenboot.gdshader") and n.multimesh.use_custom_data
+
+## De boten van de jachthavens deinen in hun materiaal (Python/plas/haven.py, shaders/terrein/havenboot.gdshader). Elk punt weet waar het
+## heen gaat als zijn boot rolt (m per rad, x y z) en waar in de golf die boot begint (0 tot 1). Wie op de kant staat, gaat bij de rest.
+func _jachtboten(jacht: Bak, vast: Bak, blad: Bak, n: MultiMeshInstance3D, pal) -> void:
+	var mm := n.multimesh
+	var a := mm.mesh.surface_get_arrays(0)
+	for i in mm.instance_count:
+		var fase := mm.get_instance_custom_data(i).a
+		var xf := n.global_transform * mm.get_instance_transform(i)
+		_haven_vlak(jacht if fase >= 0.0 else vast, blad, n.material_override, "havenboot.gdshader", a, xf, mm, i, pal)
+		if fase < 0.0: continue
+		if not jacht.deint.has(pal): jacht.deint[pal] = [PackedVector2Array(), PackedFloat32Array()]
+		for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			var weg := xf.basis * Vector3(0.0, p.z, -p.y)
+			jacht.deint[pal][0].append(Vector2(weg.x, weg.y))
+			jacht.deint[pal][1].append_array([weg.z, fase])
 
 func _casco_kleur(romp: MeshInstance3D) -> String:
 	for s in romp.mesh.get_surface_count():

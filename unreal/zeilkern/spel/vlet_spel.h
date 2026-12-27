@@ -9,8 +9,11 @@
 #include <vector>
 
 #include "../wal/loper.h"
+#include "effect.h"
 #include "hekgolf.h"
 #include "knoppen.h"
+#include "rompen.h"
+#include "schroefwater.h"
 #include "stuurman.h"
 #include "uitleg.h"
 
@@ -24,7 +27,7 @@ struct Houding {
 	bool zichtbaar = true;
 };
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, MENS3_BB, MENS3_SB, MENS4_BB, MENS4_SB, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen. MENSEN is de fokkenmaat, dan de derde en de vierde aan boord
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, MENS3_BB, MENS3_SB, MENS4_BB, MENS4_SB, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen. MENSEN is de fokkenmaat, dan de derde en de vierde aan boord
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Wat de speler dit beeld doet. Vasthouden is -1..1 of ja/nee, een tik geldt één keer.
@@ -38,7 +41,7 @@ struct Invoer {
 	double fok_trigger = 0.0;
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
-	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, wrikken = false, rif = false, stormfok = false, hozen = false;
+	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, stootwillen = false, wrikken = false, rif = false, stormfok = false, hozen = false;
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
@@ -65,8 +68,8 @@ struct Meters {
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
 	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
-	bool heeft_stormfok = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
-	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
+	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
+	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, stootwillen = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal; kan_vast: wat hier zou kunnen
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
@@ -120,7 +123,7 @@ struct AndereLoper {
 	int vloot = 0;                             // zijn boot, voor de kleur van zijn naam
 };
 
-/// Welk stuk van de boot rompbreedte.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
+/// Welk stuk van de boot zijn vak in rompatlas.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
 struct RompVak {
 	double x0 = 0.0, y0 = 0.0, w = 1.0, h = 1.0, breedte = 1.0;
 };
@@ -138,7 +141,7 @@ struct MotorBeeld {
 	Punt oog;                    // ogen van de stuurman, in de boot
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
 	bool bemand = false;
-	RompVak romp;                // het gat in het water; breedte 0: geen
+	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };
 
 /// Een paar sluisdeuren met zijn twee lampen; draai in rad om de y-as, langs x als hij 0 is.
@@ -191,7 +194,6 @@ public:
 	void zet_boot(int nr);
 	int boot_nr() const;
 	bool schouw() const;
-	const RompVak& rompvak() const;             // het gat in het water
 	std::string model(Deel d) const;            // naam van het model, leeg als deze boot dat deel niet heeft
 	/// Windkracht in Beaufort, 0 tot 8.
 	void zet_windkracht(double bft);
@@ -235,6 +237,12 @@ public:
 	double waterhoogte(double x, double z) const;
 	/// De golf achter de boot waar je in zit. Elk beeld: geeft hekgolf().begin() ja, reken dan elk blok(nr) uit (mag tegelijk).
 	Hekgolf& hekgolf();
+	/// Elk beeld na verder(): schroefwater, spetters en de afgemeerde vletten (vlet_effect.cpp). oog: de camera.
+	void effecten(const Punt& oog);
+	const std::vector<float>& rompen(double x, double z);      // waar geen water hoort (rompen.h), ten opzichte van dit punt
+	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)
+	const EffectBeeld& effect() const;
+	const std::vector<Houding>& liggers() const;      // waar de afgemeerde vletten nu liggen; volgorde van haven_vletten in scene.json
 
 	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze
 	void open_lessen();

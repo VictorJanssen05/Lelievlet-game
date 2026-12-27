@@ -9,9 +9,11 @@
 #include "../bron/boat_physics.h"
 #include "../wal/scheepsdek.h"
 #include "baan_scherm.h"
+#include "deining.h"
 #include "instel_scherm.h"
 #include "les_scherm.h"
 #include "plas.h"
+#include "spetters.h"
 #include "vlet_spel.h"
 
 namespace vletspel {
@@ -117,6 +119,17 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Meters meters;
 	Golfplaatjes water;
 	Hekgolf hek;
+	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
+	Schroefwater schroef;
+	Spetters spetters;
+	Deining deining;
+	Rompen rompen;
+	struct Schip { std::string soort; Houding boot; };
+	std::vector<Schip> schepen;    // die altijd in de haven liggen
+	std::vector<Houding> liggers;
+	EffectBeeld effect;
+	double effect_tijd = 0.0, boot_y = 0.0;
+	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	bool man_nieuw = false;
 	PackedFloat32Array rimpel;
 	double rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
@@ -203,6 +216,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void laat_vlet_los();
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
+	void volg_schroef(int nr, double dt);
 	int kan_motorboot() const;
 	void in_motorboot_stappen(int nr);
 	bool uit_motorboot(double& x, double& z) const;

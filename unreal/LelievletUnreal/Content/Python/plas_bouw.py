@@ -13,6 +13,7 @@ import unreal
 
 from plas.assen import Assen
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
+from plas.haven import jachtboten, spetters
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
 from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
@@ -62,7 +63,7 @@ def bouw_niveau(gebied, pad, s, assen):
 
     stappen = alles(*ZEILBOOT, *MOTORBOOT, "les_")
     stappen += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
-    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen"] + alles("route_", "sluis_")
+    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen"] + alles("route_", "sluis_")
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "%s bouwen..." % os.path.basename(pad)) as balk:
         balk.make_dialog(False)
@@ -121,6 +122,7 @@ def stap(n, s, assen):
                 plaatje(bestand[:-len(".png")])
         bootkleur()
         romplak(assen)
+        spetters()
     elif n == "bootjes":      # witte zeilen, het grootzeil met het nummer van elk Bootje
         for bestand in os.listdir(os.path.join(BRON, "harderhaven")):
             if bestand.startswith("bootje_zeil_"):
@@ -138,6 +140,8 @@ def stap(n, s, assen):
         bewaar_als(m, naam)
     elif n.startswith(("les_", "sluis_")):      # boeien en steigers van een les, deuren en lampen van een sluis; de C++-code zet ze neer
         bewaar_als(mesh(n), n)
+    elif naam == "jachtboten":
+        jachtboten(mesh(n), n, assen)
     elif n.startswith("haven_vlet_"):
         havenvletten(n, s, assen)
     else:

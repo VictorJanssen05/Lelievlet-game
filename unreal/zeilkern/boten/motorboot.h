@@ -6,6 +6,7 @@
 
 #include "../bron/env_state.h"
 #include "../bron/lake_data.h"
+#include "../bron/rib_physics.h"
 
 namespace boten {
 
@@ -60,6 +61,7 @@ public:
 	virtual bool planeert() const { return false; }
 	virtual bool slaat_om() const { return false; }
 	virtual double vliegt_s() const { return 0.0; }
+	virtual const RibPhysics* romp() const { return nullptr; }      // voor de spetters; niets bij een schip
 	double vaart() const { const Vector3 v = snelheid(); return std::hypot(v.x, v.z); }
 
 	bool vast = true;               // ligt aan de kant; gas geven gooit los

@@ -1,0 +1,44 @@
+// Spetters bij de boeg en de windstrepen in de lucht (scripts/render/spray_and_streaks.gd en romp_spetters.gd).
+// Alles in meters op de kaart. Tekenen doet VletEffect.cpp.
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <vector>
+
+#include "../bron/rib_physics.h"
+
+namespace vletspel {
+
+struct Druppel {
+	zeil::Vector3 plek, snel;
+	double oud = 1.0, duur = 1.0, maat = 0.0;      // oud: 0..1, daarna is hij weg
+	bool wind = false;                             // de wind neemt hem mee
+};
+
+class Spetters {
+public:
+	static constexpr int BOEG = 160, ROMP = 900, STREPEN = 200;
+	using Water = std::function<double(double, double)>;      // hoogte van het water, m
+
+	Spetters();
+	/// De vlet slaat door een golf. plek en voor: waar de boot is en heen wijst; op: m/s omhoog.
+	void boeg(const zeil::Vector3& plek, const zeil::Vector2& voor, double vaart, double op, const Water& water, double dt);
+	/// Een motorboot: druppels waar de romp met kracht het water in slaat.
+	void romp(const zeil::RibPhysics& b, const zeil::EnvState& env, const Water& water, double dt);
+	/// Alle druppels en strepen verder. wind: m/s; oog: de camera.
+	void verder(const zeil::Vector2& wind, const zeil::Vector3& oog, const Water& water, double dt);
+
+	const std::vector<Druppel>& druppels() const { return lijst; }      // eerst BOEG, dan ROMP
+	struct Streep { double x, y, z, lang; };
+	const std::vector<Streep>& strepen() const { return streep; }
+
+private:
+	std::vector<Druppel> lijst;
+	std::vector<Streep> streep;
+	int boeg_nr = 0, romp_nr = 0;
+	double vorig_op = 0.0, rest = 0.0;
+	uint32_t zaad = 5;
+	double los(double van, double tot);
+};
+
+}  // namespace vletspel

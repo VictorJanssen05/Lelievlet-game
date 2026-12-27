@@ -1,0 +1,125 @@
+// Schroefwater, spetters, deinende havenvletten en stootwillen.
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+
+#include "vlet_spel.h"
+
+using namespace vletspel;
+
+static double nu_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+
+/// plaat: hier komt het schroefwater als plaatje (ppm), of leeg.
+int test_effect(VletSpel& s, const std::string& plaat) {
+	int mis = 0;
+	const auto meld = [&](bool goed, const char* wat, double a = 0.0, double b = 0.0) {
+		if (!goed) mis++;
+		std::printf("%s %s: %.3f, %.3f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
+	};
+	Punt oog;
+	double duur = 0.0, ergst = 0.0;
+	int keer = 0;
+	const auto tik = [&](const Invoer& in) {
+		s.verder(1.0 / 60.0, in);
+		const Punt p = s.vaartuig().plek;
+		oog = {p.x - 8.0, 3.0, p.z};
+		s.hekgolf();      // volgt de boot; het veld zelf is hier niet nodig
+		s.effecten(oog);
+		const double toen = nu_ms();
+		if (s.schroefwater().begin(p.x, p.z)) {
+			for (int i = 0; i < Schroefwater::BANEN; i++) s.schroefwater().baan(i);
+			duur += nu_ms() - toen;
+			ergst = std::fmax(ergst, nu_ms() - toen);
+			keer++;
+		}
+	};
+	const auto dekking = [&](int kanaal) {
+		double som = 0.0;
+		const auto& k = s.schroefwater().kaart();
+		for (size_t i = static_cast<size_t>(kanaal); i < k.size(); i += 4) som += k[i] / 255.0;
+		return som * Schroefwater::TEXEL * Schroefwater::TEXEL;
+	};
+	// natuurkunde van de straal
+	{
+		const SchroefSoort& r = *schroefsoort("rib");
+		const Straal stil = straal(r, 0, 0, kracht_buitenboord(r, 1.0, 0.0), 1.0, 0.0, 0.0), snel = straal(r, 0, 0, kracht_buitenboord(r, 1.0, 10.0), 1.0, 0.0, 10.0), terug = straal(r, 0, 0, kracht_buitenboord(r, -1.0, 0.0), 1.0, 0.0, 0.0);
+		meld(stil.vx < -6.0 && stil.vx > -7.5 && stil.wit == 1.0, "vol gas en stil spuit het water naar achteren (m/s, wit)", stil.vx, stil.wit);
+		meld(snel.vx > stil.vx * 0.5 && snel.vx < 0.0 && snel.wit > 0.9, "met vaart blijft het bijna liggen (m/s, wit)", snel.vx, snel.wit);
+		meld(terug.vx > 3.0 && terug.terug, "achteruit gaat het naar voren (m/s)", terug.vx);
+		meld(schroefsoort("vlet") == nullptr, "de vlet heeft geen schroef");
+	}
+	s.zet_start(-250.0, -300.0, 90.0);
+	Invoer niets, rib;
+	for (int i = 0; i < 60; i++) tik(niets);
+	meld(!s.schroefwater().aan() && keer == 0, "zonder motorboot geen schroefwater");
+	int druppels = 0;
+	s.zet_windkracht(5.0);
+	for (int i = 0; i < 900; i++) {
+		Invoer in;
+		in.automaat = true;
+		in.koers_doel = 80.0;
+		tik(in);
+		druppels = std::max(druppels, static_cast<int>(s.effect().spatten.size()));
+	}
+	meld(druppels > 3 && druppels <= 160, "spetters bij de boeg van de vlet", druppels);
+	meld(s.effect().strepen.size() == 200, "windstrepen", static_cast<double>(s.effect().strepen.size()), s.effect().streep_dekking);
+	double ver = 0.0;
+	for (const Windstreep& w : s.effect().strepen) ver = std::fmax(ver, std::fmax(std::fabs(w.a.x - oog.x), std::fabs(w.a.z - oog.z)));
+	meld(ver <= 40.01, "strepen blijven rond de camera (m)", ver);
+	Invoer wil;
+	wil.stootwillen = true;
+	meld(!s.deel(STOOT_BUITEN).zichtbaar && !s.deel(STOOT_BINNEN).zichtbaar, "stootwillen beginnen opgeborgen");
+	tik(wil);
+	tik(niets);
+	meld(s.deel(STOOT_BUITEN).zichtbaar && s.meters().stootwillen, "stootwillen buitenboord");
+	tik(wil);
+	tik(niets);
+	meld(!s.deel(STOOT_BUITEN).zichtbaar && s.deel(STOOT_BINNEN).zichtbaar, "stootwillen binnenboord");
+
+	rib.roep_motorboot = true;
+	tik(rib);
+	Invoer gas;
+	gas.gas = 1.0;
+	druppels = 0;
+	for (int i = 0; i < 60 * 9; i++) {
+		gas.roer = i > 300 && i < 420 ? 1.0 : 0.0;
+		tik(gas);
+		druppels = std::max(druppels, static_cast<int>(s.effect().spatten.size()));
+	}
+	const double wit = dekking(0), glad = dekking(1), kolk = dekking(2);
+	meld(wit > 15.0 && wit < 400.0, "de RIB laat wit water achter (m2 wit, m2 glad)", wit, glad);
+	meld(kolk > 3.0, "en kolken (m2)", kolk);
+	meld(druppels > 20 && druppels <= 1060, "spetters onder de RIB", druppels);
+	meld(ergst < 60.0, "tekenen van de kaart op een kern (ms gemiddeld, ergst)", duur / keer, ergst);
+	if (!plaat.empty()) {
+		FILE* f = std::fopen(plaat.c_str(), "wb");
+		std::fprintf(f, "P6\n%d %d\n255\n", Schroefwater::N, Schroefwater::N);
+		for (size_t i = 0; i < s.schroefwater().kaart().size(); i += 4) std::fwrite(&s.schroefwater().kaart()[i], 1, 3, f);
+		std::fclose(f);
+	}
+	tik(rib);      // terug in de vlet: na een kwart minuut is het water weer gewoon
+	for (int i = 0; i < 60 * 17; i++) tik(niets);
+	meld(!s.schroefwater().aan() && dekking(0) + dekking(1) == 0.0, "daarna trekt het weg");
+
+	// de afgemeerde vletten: rustig deinen, en rollen als er een boot langs vaart
+	const auto rol = [&] { double r = 0.0; for (const Houding& h : s.liggers()) r = std::fmax(r, std::fabs(h.z.y)); return r; };
+	s.zet_start(-530.6, -61.6, 335.6);
+	double stil = 0.0, langs = 0.0, hoog = 0.0, laag = 9.0;
+	for (int i = 0; i < 300; i++) {
+		tik(niets);
+		stil = std::fmax(stil, rol());
+		hoog = std::fmax(hoog, s.liggers()[0].plek.y);
+		laag = std::fmin(laag, s.liggers()[0].plek.y);
+	}
+	tik(rib);
+	for (int i = 0; i < 60 * 14; i++) {
+		gas.gas = 0.6;
+		gas.roer = 0.4;
+		tik(gas);
+		langs = std::fmax(langs, rol());
+	}
+	meld(s.liggers().size() == 5 && hoog - laag > 0.0005 && hoog < 0.4, "vijf vletten deinen op de golven (m laagste, hoogste)", laag, hoog);
+	meld(langs > stil + 0.003 && langs < 0.24, "ze rollen als de RIB langs vaart (rad stil, langs)", stil, langs);
+	s.zet_windkracht(4.0);
+	return mis;
+}

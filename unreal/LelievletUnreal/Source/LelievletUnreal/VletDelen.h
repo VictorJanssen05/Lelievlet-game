@@ -5,10 +5,12 @@
 
 #include "VletDelen.generated.h"
 
+class AActor;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USceneComponent;
 class UStaticMeshComponent;
+class UTexture2D;
 
 /// Een regel in het startmenu.
 struct FVletKeuze
@@ -51,4 +53,15 @@ struct FMotorboot
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+};
+
+/// Wat er om de boten heen beweegt (VletEffect.cpp).
+USTRUCT()
+struct FVletEffecten
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UTexture2D> Schroef;                      // de kaart met schroefwater
+	UPROPERTY() TObjectPtr<UTexture2D> Rompen;                      // de boten waar geen water in hoort
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Spat;           // druppels en windstrepen
+	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
 };
