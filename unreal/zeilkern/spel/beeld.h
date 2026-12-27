@@ -111,6 +111,11 @@ struct SluisMast {
 	double draai = 0.0;
 };
 
+/// Een verlicht raam bij een sluis. hoek: linksonder, rechtsonder, rechtsboven, linksboven.
+struct SluisRaam {
+	Punt hoek[4];
+};
+
 /// De oever ten westen van de plas als plaatje: 0..255 voor -32..32 m tot de oever, onder 0 is water. Leeg als er geen vaarroute is.
 struct OeverPlaat {
 	int breed = 0, hoog = 0;

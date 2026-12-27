@@ -146,7 +146,7 @@ private:
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
 	void TekenWol(); void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
-	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void TekenSluisLicht(); void SpeelSluis(float DeltaSeconds, float Natuur, float Effect);
+	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void TekenSluisLicht(); void TekenSluisRamen(); void SpeelSluis(float DeltaSeconds, float Natuur, float Effect);
 	void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
 	void PontonFotos(float DeltaSeconds);
 	void TekenSpatten(const FVector& Oog);

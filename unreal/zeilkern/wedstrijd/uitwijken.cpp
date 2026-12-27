@@ -56,11 +56,15 @@ double ruim_uitwijken(const std::vector<Vaartuig>& alle, size_t i, const Wijkvra
 	}
 	if (anderen.empty()) return NAN;
 	const double over = hoek(GD_PI * 0.5 - a.yaw, v.wind_van);
-	const auto punten = [&](double koers) {
+	const auto door_de_wind = [&](double koers) {
 		const double w = hoek(koers, v.wind_van);
+		return w * over < 0.0 && absf(w) + absf(over) < GD_PI;
+	};
+	const bool mag_om = !v.stelt_uit && door_de_wind(v.gewenst);      // hij wil toch al overstag: dan kost het niets extra
+	const auto punten = [&](double koers) {
 		double n = vrij(a, anderen, koers, v.wind_van, v.ruim) - OM * rad_to_deg(absf(hoek(koers, v.gewenst)));
 		if (std::isfinite(v.was)) n -= WISSEL * rad_to_deg(absf(hoek(koers, v.was)));
-		if (w * over < 0.0 && absf(w) + absf(over) < GD_PI) n -= OVERSTAG;
+		if (!mag_om && door_de_wind(koers)) n -= OVERSTAG;
 		return n;
 	};
 	double beste = punten(v.gewenst), koers = NAN;

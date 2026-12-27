@@ -7,7 +7,7 @@ static constexpr double HARD = 9.0;                    // m/s, harde wind
 static constexpr double WEND_MAX = 8.0, AANLOOP = 7.0; // s
 static constexpr double HAALT = 58.0;                   // graden van de wind die hij bij harde wind over de grond echt haalt
 static constexpr double OEVER = -22.0, AAN_DE_KANT = -9.0;      // m tot de kant
-static constexpr double VAST = 12.0, DUWT = 9.0;                // s stil tegen de wal voor ze afduwen, en hoe lang
+static constexpr double VAST = 12.0, DUWT = 25.0;               // s stil tegen de wal voor ze afduwen, en hoe lang hooguit
 static const double HOOG = deg_to_rad(Schipper::DOOD), KRUIS_R = deg_to_rad(Schipper::KRUIS), RUIM = deg_to_rad(165.0);
 
 static Vector2 heen(double kompas) { return Vector2(std::sin(kompas), -std::cos(kompas)); }
@@ -20,11 +20,37 @@ static bool oever_voor(const LakeData* plas, const Vector2& p, double koers) {
 /// Meters water 25 m verderop.
 static double ruimte(const LakeData* plas, const Vector2& p, double koers) { return maxf(0.0, -sdf(plas, p + heen(koers) * 25.0)); }
 
+/// De kant op waar je het snelst vrij water hebt, zonder over land te hoeven. In een inham is dat niet recht van de wal af.
+static double vrij_water(const LakeData* plas, const Vector2& p) {
+	double beste = INFINITY, uit = 0.0;
+	for (int k = 0; k < 24; k++) {
+		const double koers = k * GD_TAU / 24.0;
+		double land = 0.0, ver = -INFINITY;
+		for (double m = 3.0; m <= 18.0; m += 3.0) {
+			ver = sdf(plas, p + heen(koers) * m);
+			land = maxf(land, ver + 1.5);
+		}
+		if (const double n = ver + 10.0 * land; n < beste) beste = n, uit = koers;
+	}
+	return uit;
+}
+
 void Schipper::route(const std::vector<Vector2>& p) {
 	punten = p;
 	nu = 0;
 	vorig = boot.plek();
 	nieuw = true;
+}
+
+/// Er ligt land recht voor: de koers die daar het minst van afwijkt, te zeilen is en wel vrij is. Anders aan de wind.
+static double langs_de_kant(const LakeData* plas, const Vector2& p, double wind, double doel, double boeg) {
+	for (double af = 15.0; af <= 120.0; af += 15.0) {
+		for (const double kant : {boeg, -boeg}) {
+			const double koers = doel - kant * deg_to_rad(af);
+			if (absf(wrapf(koers - wind, -GD_PI, GD_PI)) >= KRUIS_R && !oever_voor(plas, p, koers)) return koers;
+		}
+	}
+	return wind + boeg * KRUIS_R;
 }
 
 double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt) {
@@ -37,6 +63,7 @@ double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt)
 	const Vector2 naar = punten[nu];
 	const double wind = env.wind_from, peiling = std::atan2(getal(naar.x) - p.x, -(getal(naar.y) - p.y)), rel = wrapf(peiling - wind, -GD_PI, GD_PI);
 	const double was = boeg, snel = boot.snelheid().length();
+	const bool kiest = nieuw;
 	double doel = peiling;
 	if (nieuw) {
 		nieuw = false;
@@ -53,7 +80,7 @@ double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt)
 		doel = wind + boeg * schuin;
 	} else {
 		boeg = rel >= 0.0 ? 1.0 : -1.0;
-		if (oever_voor(plas, p, doel)) doel = wind + boeg * KRUIS_R;
+		if (oever_voor(plas, p, doel)) doel = langs_de_kant(plas, p, wind, doel, boeg);
 	}
 	gewenst = doel;
 	if (std::isfinite(wijk_koers)) {
@@ -70,7 +97,10 @@ double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt)
 		wil_t += dt;
 		wendt = wil_t > kijkt_uit;
 		boeg = wendt ? signf(wil) : was;
-		if (!wendt) doel = wind + (twa >= 0.0 ? 1.0 : -1.0) * KRUIS_R;
+		if (!wendt) {
+			nieuw = kiest;      // nog rondkijken: straks opnieuw de boeg voor dit punt kiezen, anders vaart hij de lange slag
+			doel = wind + (twa >= 0.0 ? 1.0 : -1.0) * KRUIS_R;
+		}
 	} else {
 		wil_t = 0.0;
 	}
@@ -104,11 +134,14 @@ double Schipper::doelkoers(const EnvState& env, const LakeData* plas, double dt)
 		haalt_vaart = false;
 	}
 	// Tegen de wal en geen vaart meer: afduwen, en dan weg over de boeg met het meeste water ervoor.
-	stand.afduwen = false;
-	const bool stil = plas != nullptr && snel < 0.35 && sdf(plas, p) > AAN_DE_KANT;
-	vast_t = stil || vast_t >= VAST ? vast_t + dt : 0.0;
+	stand.afduwen = NAN;
+	const bool kant = plas != nullptr && sdf(plas, p) > AAN_DE_KANT;
+	const double was_vast = vast_t;
+	if (!kant) vast_t = 0.0;
+	else if (snel < 0.8 || vast_t >= VAST) vast_t += dt;      // ook als hij af en toe een stukje langs de wal schuurt
+	if (was_vast < VAST && vast_t >= VAST) duw = vrij_water(plas, p);
 	if (vast_t >= VAST) {
-		stand.afduwen = true;
+		stand.afduwen = duw;
 		boeg = ruimte(plas, p, wind + KRUIS_R) >= ruimte(plas, p, wind - KRUIS_R) ? 1.0 : -1.0;
 		if (vast_t >= VAST + DUWT) vast_t = 0.0;
 		haalt_vaart = wendt = false;
