@@ -2,6 +2,7 @@
 
     OMGEVING_CACHE=<map> python3 unreal/gereedschap/grond/beschoeiing.py      (opnieuw na een export van stad_*.glb; de effen balk daaruit blijft erachter zitten)
 Plas: de lijnen "walbescherming" en "damwand" van de gemeentekaart. Vaarroute: de houten stukken uit oeverlijn.py. Niet bij de haven van Maasgroep 18 en de sluizen.
+Harderhaven: dezelfde lijnen uit wal_harderhaven.py, in Bron/harderhaven/beschoeiing.json. Niet bij de zeilschool.
 Rij: [model, x, y, z, draai, lengte]; y is het verschil met de rand van de plas (0,30 m), lengte rekt het model een beetje. Python/plas/beschoeiing.py zet ze neer.
 """
 import glob, json, os, struct, sys
@@ -16,6 +17,7 @@ import soortkaart as K
 from hoogte import Hoogte
 from oeverrand import randlijnen
 from planken import Hout
+import wal_harderhaven
 from waterkant import BRON, HAVEN, bij_sluis
 
 TOP = 0.30                  # m, bovenkant van de effen balk
@@ -25,6 +27,7 @@ PAAL = 0.055                # m, straal
 # lengte van elk model (m), waar de palen staan en waar elke rij planken een naad heeft
 MODELLEN = [(2.4, (0.0, 0.8, 1.6), (None, 0.8, 1.6, None)), (2.4, (0.0, 0.8, 1.6), (1.6, None, 0.8, None)), (2.4, (0.0, 0.8, 1.6), (0.8, 1.6, None, 0.8)),
             (1.6, (0.0, 0.8), (None, 0.8, None, 0.8)), (0.8, (0.0,), (None,) * 4), (0.4, (), (None,) * 4)]
+SCHOOL = (-475.0, -325.0, -475.0, -365.0)      # x van, x tot, z van, z tot: het terrein van de zeilschool in Harderhaven heeft zijn eigen kade
 BOCHT = 0.05                # m, zo ver mag een recht stuk van de echte lijn afwijken
 
 
@@ -72,20 +75,35 @@ def stukken(punten, r):
     return uit
 
 
+def met_kant(v, goed, water):
+    """De goede stukken van een lijn, met de kant van het water. water: functie van punten naar m tot het water (min is nat)."""
+    for deel in np.split(np.arange(len(v)), np.nonzero(np.diff(goed))[0] + 1):
+        if goed[deel[0]] and len(deel) > 4:
+            w = v[deel]
+            t = np.gradient(w, axis=0)
+            n = np.column_stack([-t[:, 1], t[:, 0]]) / np.maximum(np.hypot(*t.T), 1e-6)[:, None]
+            yield w, 1.0 if (water(w - n) - water(w + n)).mean() > 0 else -1.0, 0.0
+
+
+def in_vak(v, vak):
+    return (v[:, 0] > vak[0]) & (v[:, 0] < vak[1]) & (v[:, 1] > vak[2]) & (v[:, 1] < vak[3])
+
+
 def lijnen_plas():
     H = Hoogte(shapely.box(-9999, -9999, -9998, -9998))
     for q in randlijnen(H):
         if q.length < 0.4:
             continue
         v = shapely.get_coordinates(shapely.line_interpolate_point(q, np.append(np.arange(0, q.length, 0.1), q.length)))[:, :2]
-        haven = (v[:, 0] > HAVEN[0]) & (v[:, 0] < HAVEN[1]) & (v[:, 1] > HAVEN[2]) & (v[:, 1] < HAVEN[3])
-        goed = (np.abs(v).max(1) < 1195) & (np.abs(H.sdf(v)) < 2.2) & ~haven & ~bij_sluis(v)
-        for deel in np.split(np.arange(len(v)), np.nonzero(np.diff(goed))[0] + 1):
-            if goed[deel[0]] and len(deel) > 4:
-                w = v[deel]
-                t = np.gradient(w, axis=0)
-                n = np.column_stack([-t[:, 1], t[:, 0]]) / np.maximum(np.hypot(*t.T), 1e-6)[:, None]
-                yield w, 1.0 if (H.sdf(w - n) - H.sdf(w + n)).mean() > 0 else -1.0, 0.0
+        yield from met_kant(v, (np.abs(v).max(1) < 1195) & (np.abs(H.sdf(v)) < 2.2) & ~in_vak(v, HAVEN) & ~bij_sluis(v), H.sdf)
+
+
+def lijnen_harderhaven():
+    g = K.harderhaven()
+    water = lambda p: g.op(g.water, p[:, 0], p[:, 1], 1)
+    for q in wal_harderhaven.lijnen(('damwand', 'walbescherming')):
+        v = wal_harderhaven.op_afstand(q, 0.1)
+        yield from met_kant(v, (np.abs(v).max(1) < 1195) & (np.abs(water(v)) < 2.2) & ~in_vak(v, SCHOOL), water)
 
 
 def lijnen_route():
@@ -99,10 +117,10 @@ def lijnen_route():
         yield a + (b - a) * np.linspace(0, 1, max(round(l * 10), 4) + 1)[:, None], 1.0 if np.array([-t[1], t[0]]) @ n < 0 else -1.0, top - TOP
 
 
-def oude_palen(plekken):
+def oude_palen(plekken, patroon):
     """De palen van de effen balk staken 8 cm boven de rand uit: die komen gelijk met de rand, onder de dekplank."""
     boom, n = cKDTree(plekken), 0
-    for pad in sorted(glob.glob(os.path.join(BRON, 'stad_*.glb'))):
+    for pad in sorted(glob.glob(os.path.join(BRON, patroon))):
         b = bytearray(open(pad, 'rb').read())
         k = struct.unpack('<I', b[12:16])[0]
         j = json.loads(b[20:20 + k])
@@ -118,19 +136,25 @@ def oude_palen(plekken):
     print(n, 'punten van oude palen verlaagd')
 
 
-def main():
-    r, uit, langs, lang = np.random.default_rng(12), [], [], 0.0
-    for lijst in (lijnen_plas(), lijnen_route()):
+def leg(lijsten, r, naam, patroon):
+    """Legt de stukken langs de lijnen, schrijft Bron/<naam> en zet de oude palen in de stadsdelen eronder."""
+    uit, langs, lang = [], [], 0.0
+    for lijst in lijsten:
         for v, kant, y in lijst:
             for nr, m, t, rek in stukken(v, r):
                 w = np.array([-t[1], t[0]]) * kant      # naar het water
                 uit.append([nr, *(round(float(q), 3) for q in (m[0], y, m[1])), round(float(np.degrees(np.arctan2(-w[1], w[0]))), 2), round(rek, 3)])
                 lang += rek * MODELLEN[nr][0]
                 langs.append(m + t * rek * MODELLEN[nr][0] * np.linspace(-0.5, 0.5, 8)[:, None])
-        print(len(uit), 'stukken,', round(lang), 'm')
-    with open(os.path.join(BRON, 'beschoeiing.json'), 'w') as f:
+        print(naam, len(uit), 'stukken,', round(lang), 'm')
+    with open(os.path.join(BRON, naam), 'w') as f:
         json.dump(uit, f, separators=(',', ':'))
-    oude_palen(np.concatenate(langs))
+    oude_palen(np.concatenate(langs), patroon)
+
+
+def main():
+    leg((lijnen_plas(), lijnen_route()), np.random.default_rng(12), 'beschoeiing.json', 'stad_*.glb')
+    leg((lijnen_harderhaven(),), np.random.default_rng(13), 'harderhaven/beschoeiing.json', 'harderhaven/stad_*.glb')
     for nr in range(len(MODELLEN)):
         d = model(nr)
         glb.schrijf(os.path.join(BRON, 'beschoeiing_%d.glb' % nr), 'beschoeiing_%d' % nr, [d])
