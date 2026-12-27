@@ -128,6 +128,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->vlet.load_config(b->maten);
 	b->vlet.init_geometry(b->model);
 	b->helling->begin(motor);
+	b->eigen->begin(lees("vlet_huid.json"));
 	b->begin();
 	b->meng_beeld(1.0, 0.0);
 	b->meng_motorboten(1.0);
@@ -218,7 +219,8 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 			const Variant uit = b->vlet.step(b->invoer, b->env, &b->plas, STAP);
 			b->meters.schijn_ms = getal(uit["apparent"]);
 			b->meters.vaart_ms = getal(uit["speed"]);
-		}
+			b->eigen->na_stap(true);
+		} else b->eigen->na_stap(false);
 		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		if (!b->bezig()) b->stap_motorboten();
 		else if (samen.aan()) {
@@ -246,6 +248,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
 	b->lees_meters();
 	b->helling->maak_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
+	b->eigen->verder(dt);
 	b->maak_uitleg(dt);
 	samen.na();
 }

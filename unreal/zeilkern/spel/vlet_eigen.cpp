@@ -61,6 +61,7 @@ const eigen::Profiel& VletSpel::profiel(int* versie) const {
 std::string VletSpel::profiel_tekst() const { return eigen::profiel_tekst(b->eigen->p); }
 bool VletSpel::zet_profiel(const std::string& tekst) {
 	if (!eigen::lees_profiel(tekst, b->eigen->p)) return false;
+	b->eigen->neem_over();
 	b->eigen->veranderd();
 	return true;
 }

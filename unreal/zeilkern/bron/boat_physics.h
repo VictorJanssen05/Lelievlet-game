@@ -215,6 +215,9 @@ public:
 	Vector2 impact_point = Vector2::ZERO;  // waar de laatste klap was, wereld-XZ
 	// wind (x, z in m/s) naar de wind met andere boten in de buurt
 	std::function<Vector2(double, double)> vuile_wind_cb;
+	// luisteren mee met botsingen, voor schade aan je eigen vlet (eigen/schade_meter.h)
+	std::function<void(const Variant&, const Vector2&, const Vector2&, double, double, double, double, double)> raak_cb;
+	std::function<void(bool, double, double, double)> wal_cb;
 	double impact_speed = 0.0;
 	std::string impact_kind = "";  // "steiger" | "wal"
 	int64_t impact_count = 0;  // +1 bij elke nieuwe aanraking

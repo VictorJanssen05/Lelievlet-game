@@ -1505,6 +1505,9 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 	if (on_land && !_was_on_land) {
 		Vector2 g_in = lake->land_grad(pos.x, pos.z);
 		_register_impact(maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), "wal", Vector2(pos.x, pos.z));
+		if (static_cast<bool>(wal_cb)) {
+			wal_cb(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass);
+		}
 	}
 	_was_on_land = on_land;
 
@@ -1590,6 +1593,11 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 				fx_tot += f_w.x * fwd.x + f_w.y * fwd.z;
 				fy_tot += f_w.x * port.x + f_w.y * port.z;
 				n_tot += hrel.y * f_w.x - hrel.x * f_w.y;
+				if (static_cast<bool>(raak_cb)) {
+					Vector2 lp_hit = Vector2(hrel.x * fwd.x + hrel.y * fwd.z, hrel.dot(stbd_xz));
+					Vector2 tl = Vector2(tang.x * fwd.x + tang.y * fwd.z, tang.dot(stbd_xz));
+					raak_cb(ob, lp_hit, Vector2(hn.x * fwd.x + hn.y * fwd.z, hn.dot(stbd_xz)), vn, hv.dot(tang) * (tl.x < 0.0 ? -1.0 : 1.0), f_n, 1.0, dt);
+				}
 				continue;
 			}
 			Variant hits = Variant::lijst({});
@@ -1633,6 +1641,10 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 				fx_tot += f_w.x * fwd.x + f_w.y * fwd.z;
 				fy_tot += f_w.x * port.x + f_w.y * port.z;
 				n_tot += hrel.y * f_w.x - hrel.x * f_w.y;
+				if (static_cast<bool>(raak_cb)) {
+					Vector2 tl = Vector2(tang.x * fwd.x + tang.y * fwd.z, tang.dot(stbd_xz));
+					raak_cb(ob, (Vector2(h["lp"])), Vector2(hn.x * fwd.x + hn.y * fwd.z, hn.dot(stbd_xz)), getal(h["vn"]), hv.dot(tang) * (tl.x < 0.0 ? -1.0 : 1.0), f_n, w_inv, dt);
+				}
 			}
 			continue;
 		}

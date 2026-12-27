@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include "../eigen/eigen_staat.h"
+#include "../eigen/boot_schade.h"
 #include "../wal/groei.h"
 #include "../wal/loper.h"
 #include "beeld.h"
@@ -107,7 +107,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -230,6 +230,13 @@ public:
 	bool eigen_open() const;                    // een van die twee is open
 	bool in_eigen_vlet() const;
 	EigenBeeld eigen_beeld() const;             // naam, nummer en beslag zoals ze nu op je vlet horen, en waar de camera naar kijkt
+
+	// schade aan je eigen vlet (vlet_schade.cpp)
+	bool zet_romp(const std::string& glb);      // de inhoud van vlet_romp.glb, een keer; nee: die klopt niet
+	const eigen::Romp& romp() const;
+	const eigen::SchadeBeeld& schade();         // krassen en kapotte lak, elk beeld opvragen
+	const std::vector<eigen::Kuil>& kuilen(int& versie) const;      // de deuken; versie gaat omhoog als ze veranderen
+	void doe_klap(const eigen::Klap& k);        // alsof je ergens tegenaan voer (voor foto's en tests)
 
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 

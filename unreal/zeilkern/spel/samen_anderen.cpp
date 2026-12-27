@@ -91,7 +91,7 @@ void VletSpel::Binnen::Samen::hinder(const Vector2& bij, Variant& uit) const {
 		const net::Speler* s = klant.zoek(a.id);
 		const Tuig& t = b.tuigen[s && s->boot < b.vloot->aantal && (*b.vloot)[s->boot].schouw ? 1 : 0];
 		const Vector2 half = Vector2(std::cos(q.yaw), -std::sin(q.yaw)) * (t.half_lang - t.half_breed);
-		uit.append(Variant::boek({{"a", m - half}, {"b", m + half}, {"r", t.half_breed}, {"v", Vector2(q.vx, q.vz)}}));
+		uit.append(Variant::boek({{"a", m - half}, {"b", m + half}, {"r", t.half_breed}, {"v", Vector2(q.vx, q.vz)}, {"boot", true}}));
 	}
 }
 

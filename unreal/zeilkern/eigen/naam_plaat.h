@@ -2,13 +2,13 @@
 // waar het op komt. De letters en de plaat komen uit Bron/naamplaat.bin (gereedschap/naamplaat.gd).
 #pragma once
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "eigen_staat.h"
+#include "romp_vorm.h"
 
 namespace eigen {
 
@@ -30,8 +30,8 @@ public:
 	bool lees(const std::string& ruw);
 	bool er() const { return !plaat.empty(); }
 	LetterBeeld beeld(const std::string& naam) const;
-	/// duw: verschuift een punt en zijn normaal met de deuken mee; leeg = een gave romp.
-	NaamVorm vorm(const std::string& naam, const std::function<void(Plaats&, Plaats&)>& duw = {}) const;
+	/// kuil: de deuken waar de letters mee buigen.
+	NaamVorm vorm(const std::string& naam, const std::vector<Kuil>& kuil = {}) const;
 
 private:
 	struct Letter { int b = 0, h = 0; float x = 0.0f, y = 0.0f, verder = 0.0f; std::vector<uint8_t> punten; };

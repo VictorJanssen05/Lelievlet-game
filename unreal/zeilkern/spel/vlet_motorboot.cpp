@@ -196,7 +196,10 @@ void VletSpel::Binnen::stap_motorboten() {
 			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
 		}
 		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
-		if (m.tot(vlet.pos.x, vlet.pos.z) < DICHTBIJ) om_vlet.append(boek(m.vorm(), m.boot->snelheid()));
+		if (m.tot(vlet.pos.x, vlet.pos.z) < DICHTBIJ) {
+			om_vlet.append(boek(m.vorm(), m.boot->snelheid()));
+			om_vlet[om_vlet.size() - 1].bk->emplace("mat", m.sleutel == "rib" ? "rubber" : "staal");
+		}
 	}
 	plas.deuren(vlet.pos.x, vlet.pos.z, env.sim_time, om_vlet);
 	samen->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);

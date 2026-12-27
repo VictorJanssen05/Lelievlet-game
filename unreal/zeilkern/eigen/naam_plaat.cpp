@@ -6,6 +6,8 @@
 #include <cstring>
 
 #include "../net/naam_filter.h"
+#include "plaats.h"
+#include "romp_vorm.h"
 
 namespace eigen {
 
@@ -29,26 +31,6 @@ struct Lezer {
 	}
 };
 
-Plaats operator+(const Plaats& a, const Plaats& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-Plaats operator*(const Plaats& a, double f) { return {a.x * f, a.y * f, a.z * f}; }
-double ver(const Plaats& a, const Plaats& b) { return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)); }
-Plaats een_lang(const Plaats& a) {
-	const double l = std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
-	return l > 0.0 ? a * (1.0 / l) : a;
-}
-
-/// Welke stukken overblijven als deze randen doormidden gaan: 0-2 = hoeken, 3-5 = midden van rand 0-1, 1-2 en 2-0.
-std::vector<std::vector<int>> patroon(int randen) {
-	switch (randen) {
-		case 1: return {{0, 3, 2}, {3, 1, 2}};
-		case 2: return {{1, 4, 0}, {4, 2, 0}};
-		case 4: return {{2, 5, 1}, {5, 0, 1}};
-		case 3: return {{3, 1, 4}, {0, 3, 4}, {0, 4, 2}};
-		case 6: return {{4, 2, 5}, {1, 4, 5}, {1, 5, 0}};
-		case 5: return {{5, 0, 3}, {2, 5, 3}, {2, 3, 1}};
-		default: return {{0, 3, 5}, {3, 1, 4}, {5, 4, 2}, {3, 4, 5}};
-	}
-}
 }
 
 bool NaamPlaat::lees(const std::string& ruw) {
@@ -137,7 +119,7 @@ NaamPlaat::Strook NaamPlaat::strook(double x) const {
 	return {a.onder + (b.onder - a.onder) * d, a.boven + (b.boven - a.boven) * d, a.lengte + (b.lengte - a.lengte) * d};
 }
 
-NaamVorm NaamPlaat::vorm(const std::string& naam, const std::function<void(Plaats&, Plaats&)>& duw) const {
+NaamVorm NaamPlaat::vorm(const std::string& naam, const std::vector<Kuil>& kuil) const {
 	NaamVorm uit;
 	if (!er() || naam.empty()) return uit;
 	const double v = beeld(naam).verhouding;
@@ -150,13 +132,13 @@ NaamVorm NaamPlaat::vorm(const std::string& naam, const std::function<void(Plaat
 	for (size_t i = 0; i < plaat.size(); i += 3) {
 		const auto [x0, x1] = std::minmax({plaat[i].p.x, plaat[i + 1].p.x, plaat[i + 2].p.x});
 		if (strook(x1).lengte < midden - b * 0.5 || strook(x0).lengte > midden + b * 0.5) continue;
-		Stuk s;
-		for (size_t j = 0; j < 3; j++) {
-			s.vlak[j] = s.echt[j] = plaat[i + j];
-			if (duw) duw(s.echt[j].p, s.echt[j].n);
+		const VelOpRomp met = op_huid({{plaat[i].p, plaat[i + 1].p, plaat[i + 2].p}, {plaat[i].n, plaat[i + 1].n, plaat[i + 2].n}}, kuil, 0.0);
+		for (size_t j = 0; j < met.p.size(); j += 3) {
+			Stuk s;
+			for (size_t k = 0; k < 3; k++) s.vlak[k] = {met.gaaf[j + k], met.n[j + k]}, s.echt[k] = {met.p[j + k], met.n[j + k]};
+			s.diep = 0;
+			stapel.push_back(s);
 		}
-		s.diep = 0;
-		stapel.push_back(s);
 		while (!stapel.empty()) {
 			const Stuk g = stapel.back();
 			stapel.pop_back();
