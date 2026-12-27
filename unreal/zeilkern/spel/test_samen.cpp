@@ -1,66 +1,8 @@
 // Samen zeilen zonder beeld: twee keer het hele spel, met een server ertussen. De klok loopt mee met de rekenstappen, niet met de echte tijd.
 //   test_samen <map van het spel> [vrij|race]
-#include <cmath>
-#include <cstdio>
-
-#include "../boten/vloot.h"
-#include "../net/huis.h"
-#include "lees_los.h"
-#include "vlet_spel.h"
-
-using namespace vletspel;
+#include "test_samen.h"
 
 namespace {
-int mis = 0;
-double nu = 1000.0;
-net::Huis huis;
-VletSpel a, b;
-
-void kijk(bool goed, const std::string& wat) {
-	if (!goed) mis++;
-	std::printf("%s samen: %s\n", goed ? "[GOED]" : "[FOUT]", wat.c_str());
-}
-std::string tekst(VletSpel& s) {
-	std::string alles;
-	for (const MeterDing& d : s.scherm(1920, 0.0, {}, false, 1, 0)) alles += d.tekst + " ";
-	return alles;
-}
-void klik(VletSpel& s, const std::string& naam) {
-	SchermInvoer in;
-	for (const MeterDing& d : s.scherm(1920, 0.0, {}, false, 1, 0)) {
-		if (in.klik || d.tekst.rfind(naam, 0) != 0) continue;
-		in.klik = true;
-		in.x = d.punten[0];
-		in.y = d.punten[1] + 10.0;
-	}
-	if (!in.klik) kijk(false, "geen knop " + naam + " in: " + tekst(s));
-	s.scherm(1920, 1.0 / 60.0, in, false, 1, 0);
-}
-void typ(VletSpel& s, const std::string& t) {
-	for (const char c : t) {
-		SchermInvoer in;
-		in.getypt = std::string(1, c);
-		s.scherm(1920, 1.0 / 60.0, in, false, 1, 0);
-	}
-	SchermInvoer in;
-	in.ok = true;
-	s.scherm(1920, 1.0 / 60.0, in, false, 1, 0);
-}
-template <class F> bool tot(double s, F&& klaar, const Invoer& ia = {}, const Invoer& ib = {}) {
-	for (int i = 0; i < s * 60; i++) {
-		nu += 1.0 / 60.0;
-		huis.verder(nu);
-		Invoer ja = ia, jb = ib;
-		if (i > 0) for (Invoer* in : {&ja, &jb}) in->in_uit = in->sluis = in->vastmaken = in->hijs_groot = in->hijs_fok = false;      // een tik
-		a.verder(1.0 / 60.0, ja);
-		b.verder(1.0 / 60.0, jb);
-		if (klaar()) return true;
-	}
-	return false;
-}
-void loop(double s, const Invoer& ia = {}, const Invoer& ib = {}) { tot(s, [] { return false; }, ia, ib); }
-double ver(const Punt& p, const Punt& q) { return std::hypot(p.x - q.x, p.z - q.z); }
-
 void begin(bool race) {
 	net::Instellingen i;
 	i.naam = "Proefspel";
@@ -271,6 +213,20 @@ void race() {
 	huis.spellen[0]->wens({net::Wens::RACE_OPNIEUW, 0, 0, 0, 0});
 	loop(1.0);
 	kijk(ver(a.boot().plek, b.boot().plek) > 6.0 && ver(a.boot().plek, b.boot().plek) < 20.0 && tekst(a).find("Blijf achter") != std::string::npos, "een nieuwe ronde: weer in het startvak");
+	// de hele baan: de stuurautomaat vaart ze allebei, Bram gaat later weg
+	loop(20.0);
+	a.laat_voordoen();
+	loop(20.0);
+	b.laat_voordoen();
+	const bool uit = tot(1500.0, [&] { return w->fase == net::Wedloop::UITSLAG; });
+	const auto& v = w->vaarders;
+	kijk(uit && v.size() == 2 && v[0].tijd > 60.0 && v[1].tijd > v[0].tijd, "allebei over de finish");
+	if (v.size() < 2) return;
+	loop(1.0);
+	const std::string een = wedstrijd::tijd_tekst(v[0].tijd), twee = wedstrijd::tijd_tekst(v[1].tijd), ta = tekst(a), tb = tekst(b);
+	kijk(ta.find(een) != std::string::npos && ta.find(twee) != std::string::npos && tb.find(een) != std::string::npos && tb.find(twee) != std::string::npos, "dezelfde uitslag bij allebei: " + v[0].naam + " " + een + ", " + v[1].naam + " " + twee);
+	const int ronde = w->ronde;
+	kijk(tot(120.0, [&] { return w->ronde != ronde; }), "na de uitslag komt er vanzelf een nieuwe ronde");
 }
 }
 

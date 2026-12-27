@@ -259,6 +259,7 @@ public:
 	/// Meteen een vaarles in, zonder scherm: voor de tests en de foto's.
 	bool begin_les(const std::string& id, bool voordoen);
 	bool begin_parkoers(const std::string& id, bool voordoen);
+	void laat_voordoen();                       // de stuurautomaat vaart je baan of wedstrijd verder (voor tests en foto's)
 	void pauzeer_les();
 	/// Waar de gele pijl boven het water hoort, of nee.
 	bool doel(Punt& waar) const;
