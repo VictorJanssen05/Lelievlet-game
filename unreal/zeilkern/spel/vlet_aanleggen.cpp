@@ -7,10 +7,15 @@ namespace {
 constexpr double STEIGER_HOOG = 0.45, PAAL_HOOG = 1.5;           // m boven het water
 constexpr double BEREIK = 2.2, BEREIK_PAAL = 3.0;                // m van het oog tot de steiger of de paal: zo ver kun je een lijn leggen
 constexpr double STEIGER_V = 0.6, PAAL_V = 1.2;                  // m/s: sneller lukt het niet
+constexpr double SLIP = 900.0;                                   // N: in de sluis slipt de lijn dan om de bolder, zo rem je er netjes mee af
 constexpr double SPRING = 1.2;                                   // m langs de steiger naar buiten, anders schuift de boot heen en weer
 constexpr double EA = 6.0e4, DEMP = 1500.0, KORT = 1.5;          // rekstijfheid (N), N per m/s, m
 constexpr double ANKER = 8.0, DIEP = -1.6;                       // m: de lengte van de ankerlijn, en waar het anker op de bodem ligt
+constexpr double SLIP_V = 1.5;                                   // m/s, zo hard laat je hem hooguit lopen
 constexpr double INHAAL = 0.4, KNAPT = 2.0;                      // m/s waarmee je een slappe lijn inhaalt; m te ver: de boot is ergens anders neergezet
+
+/// In de sluis leg je de lijn om een bolder en laat je hem slippen: dat kan ook als je nog wat vaart hebt.
+double steiger_v(const std::vector<Landvast>& l) { return !l.empty() && l[0].vlak > 0.0 ? PAAL_V : STEIGER_V; }
 }
 
 /// Wat hier kan: 0 niets, 1 steiger, 2 paal. Vult lijnen met waar ze naartoe gaan.
@@ -46,14 +51,16 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 			const Vector2 q = v.a + r * clampf(t + schuin, 0.0, lang), af = p - (v.a + r * t);
 			const double af_l = af.length();
 			const Vector2 rand = af_l > 0.01 ? q + af / af_l * v.r : q;
-			l = {oog, Vector3(rand.x, STEIGER_HOOG, rand.y), 0.0};
+			double hoog = plas.peil(rand.x, rand.y, env.sim_time) + STEIGER_HOOG;      // achter de sluis ligt alles hoger
+			const bool sluis = plas.op_route(p.x) && plas.route->sluizen.kade_bij(rand, hoog);
+			l = {oog, Vector3(rand.x, hoog, rand.y), 0.0, sluis && plas.route->sluizen.in_kolk(p) ? maxf(0.4, Vector2(rand.x, rand.y).distance_to(p)) + 0.05 : 0.0};
 		}
 		if (best < BEREIK) uit.push_back(l);
 	}
 	int soort = uit.empty() ? 0 : 1;
 	if (soort == 0 && paal != nullptr) {
 		soort = 2;
-		uit.push_back({boeg, Vector3(paal->a.x, PAAL_HOOG, paal->a.y), 0.0});
+		uit.push_back({boeg, Vector3(paal->a.x, plas.peil(paal->a.x, paal->a.y, env.sim_time) + PAAL_HOOG, paal->a.y), 0.0, 0.0});
 	}
 	for (Landvast& l : uit) l.lang = maxf(soort == 2 ? KORT : 0.4, (stand * l.oog + vlet.pos).distance_to(l.wal) + 0.05);
 	return soort;
@@ -66,7 +73,7 @@ int VletSpel::Binnen::kan_vast() {
 	if (ponton.wil_anker()) return 3;
 	std::vector<Landvast> l;
 	const int soort = zoek_wal(l);
-	return soort == 1 && v > STEIGER_V ? 0 : soort;
+	return soort == 1 && v > steiger_v(l) ? 0 : soort;
 }
 
 void VletSpel::Binnen::wissel_vast() {
@@ -85,15 +92,15 @@ void VletSpel::Binnen::wissel_vast() {
 		if (v > PAAL_V) return ponton.roep("Je gaat te hard om te ankeren");
 		const Vector3 neus = vlet.get_boat_basis() * boeg + vlet.pos;
 		vast = 3;
-		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER}};
+		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER, 0.0}};
 		return ponton.roep("Anker zakt");
 	}
 	if (soort == 0) meters.bericht = "Hier kun je niet vastmaken";
-	else if (v > (soort == 2 ? PAAL_V : STEIGER_V)) meters.bericht = "Te snel om vast te maken";
+	else if (v > (soort == 2 ? PAAL_V : steiger_v(l))) meters.bericht = "Te snel om vast te maken";
 	else {
 		vast = soort;
 		landvasten = l;
-		meters.bericht = soort == 2 ? "Vast aan de paal" : "Vastgemaakt";
+		meters.bericht = soort == 2 ? "Vast aan de paal" : l[0].vlak > 0.0 ? "Vast. Je houdt de lijnen in de hand" : "Vastgemaakt";
 	}
 }
 
@@ -106,6 +113,7 @@ void VletSpel::Binnen::trek_lijnen() {
 	for (Landvast& l : landvasten) {
 		const Vector3 arm = stand * l.oog, r = l.wal - (arm + vlet.pos);
 		const double d = r.length();
+		if (l.vlak > 0.0) l.lang = std::hypot(l.vlak, r.y);
 		if (d > l.lang + KNAPT) {
 			vast = 0;
 			landvasten.clear();
@@ -116,9 +124,15 @@ void VletSpel::Binnen::trek_lijnen() {
 		if (vast == 2 && d < l.lang) l.lang = maxf(KORT, l.lang - INHAAL * STAP);
 		if (d <= l.lang) continue;
 		const Vector3 v(snel.x + vlet.r * arm.z, 0.0, snel.z - vlet.r * arm.x), n = r / d;
-		const double veer = EA / maxf(l.lang, KORT) * (d - l.lang);
+		double veer = EA / maxf(l.lang, KORT) * (d - l.lang);
+		if (l.vlak > 0.0 && veer > SLIP) {
+			l.vlak += minf((veer - SLIP) / veer * (d - l.lang), SLIP_V * STAP);
+			veer = SLIP;
+		}
 		uit.append(Variant::lijst({l.oog, n * (veer + clampf(-DEMP * v.dot(n), -veer, veer))}));
 	}
+	const Vector2 stroom = plas.stroom(Vector2(vlet.pos.x, vlet.pos.z), env.sim_time);
+	if (stroom.length() > 0.0) uit.append(Variant::lijst({Vector3(0.6 * std::sin(env.sim_time * 0.8), 0.0, 0.0), Vector3(stroom.x, 0.0, stroom.y)}));      // niet precies in het midden: hij draait ook wat
 	vlet.trek = uit;
 	invoer["anker"] = vast == 3;      // voor het ankeren bij een ponton (lessen/les_stand.cpp)
 	invoer["lijn_strak"] = vast == 3 && strak;

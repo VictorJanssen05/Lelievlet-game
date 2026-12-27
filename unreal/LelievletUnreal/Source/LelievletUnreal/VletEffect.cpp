@@ -15,7 +15,7 @@
 
 namespace
 {
-	constexpr int32 STREPEN = 200, DRUPPELS = 1060;
+	constexpr int32 STREPEN = 200, DRUPPELS = 1300;
 }
 
 void AVletPawn::MaakEffecten()

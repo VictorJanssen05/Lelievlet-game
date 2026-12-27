@@ -40,6 +40,10 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 	const double v = vaart();
 	const Vector3 begin = plek();
 	const bool hoog = plas && plas->op_route(begin.x);
+	if (hoog && !vast) {      // in een sluis die werkt
+		const Vector2 s = plas->stroom(Vector2(begin.x, begin.z), env.sim_time);
+		if (s.length() > 0.0) trek.append(Variant::lijst({Vector3(0.3, 0.0, 0.0), Vector3(s.x, 0.0, s.y)}));
+	}
 	if (hoog) til(-plas->peil(begin.x, begin.z, env.sim_time));
 	reken(bemand ? in : niets, bemand, env, vast ? nullptr : plas, vast ? Variant::lijst({}) : obstakels, trek);
 	if (botsingen() > toen) klap_ms = maxf(klap_ms, v);

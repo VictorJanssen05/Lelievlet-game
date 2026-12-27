@@ -47,6 +47,7 @@ struct Lijn {
 struct Landvast {
 	Vector3 oog, wal;      // in de boot, en op de kaart
 	double lang = 0.0;
+	double vlak = 0.0;     // m, in de sluis: zo ver mag het oog opzij van de bolder; de bemanning viert en haalt in zoals het water loopt
 };
 
 /// Wat er per soort zeilboot anders is: de maten, de losse delen, het zeildoek en de stuurman (vlet_boot.cpp).
@@ -260,6 +261,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Vector2 mijn_plek() const;
 	void gids(double dt, bool knop);
 	void zeg_sluis(int nr, const Vector2& ik);
+	void hoor_sluis(int nr, const Vector2& ik);
+	void woel_sluis(const Vector3& oog, bool spat, double dt);
 	Stand3 mast_stand(double plat_, double mast_x) const;
 	void maak_mast(Beeld& uit) const;
 	void maak(Beeld& uit);

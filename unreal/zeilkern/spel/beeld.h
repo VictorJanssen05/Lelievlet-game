@@ -88,11 +88,16 @@ struct MotorBeeld {
 };
 
 /// Een paar sluisdeuren met zijn twee lampen; draai in rad om de y-as, langs x als hij 0 is.
+/// De kolk hoort bij de sluis: nat is tot hoe hoog zijn muren nog nat zijn (m boven de plas), na het zakken droogt dat langzaam op.
 struct SluisKant {
+	double kolk = 0.0, nat = 0.0;
 	int sluis = 0;
 	Punt scharnier[2], lamp[2];
 	double draai[2] = {};
 	bool groen = false;
+	double schuif = 0.0;         // hoe ver de schuiven in deze deuren open staan, 0..1
+	double verval = 0.0;         // m dat het water aan de ene kant van de deuren hoger staat
+	double water = 0.0;          // m boven de plas: het lage water, daar spuit een lek in
 };
 
 /// De oever ten westen van de plas als plaatje: 0..255 voor -32..32 m tot de oever, onder 0 is water. Leeg als er geen vaarroute is.

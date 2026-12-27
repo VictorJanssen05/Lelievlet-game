@@ -17,7 +17,7 @@ struct Druppel {
 
 class Spetters {
 public:
-	static constexpr int BOEG = 160, ROMP = 900, STREPEN = 200;
+	static constexpr int BOEG = 160, ROMP = 900, LEK = 240, STREPEN = 200;
 	using Water = std::function<double(double, double)>;      // hoogte van het water, m
 
 	Spetters();
@@ -25,18 +25,20 @@ public:
 	void boeg(const zeil::Vector3& plek, const zeil::Vector2& voor, double vaart, double op, const Water& water, double dt);
 	/// Een motorboot: druppels waar de romp met kracht het water in slaat.
 	void romp(const zeil::RibPhysics& b, const zeil::EnvState& env, const Water& water, double dt);
+	/// Een lek in een sluisdeur. nr: welk lek; plek: de naad bij het lage water; weg: die kant spuit het op; val: m verschil; per_s: druppels.
+	void lek(int nr, const zeil::Vector3& plek, const zeil::Vector2& weg, double val, double per_s, const Water& water, double dt);
 	/// Alle druppels en strepen verder. wind: m/s; oog: de camera.
 	void verder(const zeil::Vector2& wind, const zeil::Vector3& oog, const Water& water, double dt);
 
-	const std::vector<Druppel>& druppels() const { return lijst; }      // eerst BOEG, dan ROMP
+	const std::vector<Druppel>& druppels() const { return lijst; }      // eerst BOEG, dan ROMP, dan LEK
 	struct Streep { double x, y, z, lang; };
 	const std::vector<Streep>& strepen() const { return streep; }
 
 private:
 	std::vector<Druppel> lijst;
 	std::vector<Streep> streep;
-	int boeg_nr = 0, romp_nr = 0;
-	double vorig_op = 0.0, rest = 0.0;
+	int boeg_nr = 0, romp_nr = 0, lek_nr = 0;
+	double vorig_op = 0.0, rest = 0.0, lek_rest[3] = {};
 	uint32_t zaad = 5;
 	double los(double van, double tot);
 };

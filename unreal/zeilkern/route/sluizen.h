@@ -22,9 +22,11 @@ struct Sluis {
 
 class Sluizen {
 public:
-	static constexpr double DICHT = 8.0, VUL = 26.0, OPEN = 8.0;      // s: deuren dicht, kolk vullen of legen, deuren open
+	static constexpr double DICHT = 8.0, VUL = 26.0, OPEN = 8.0;      // s: deuren dicht, schuiven open en de kolk vullen of legen, deuren open
 	static constexpr double SCHUT = DICHT + VUL + OPEN;
 	static constexpr double DEUR_R = 0.14;
+	static constexpr double SCHUIF = 4.0;                             // s om de schuiven op te draaien
+	static constexpr double KADE[2] = {2.2, 2.6};                     // m boven de plas
 
 	void lees(const Variant& lijst);
 	/// Bij welk water hoort deze plek?
@@ -32,11 +34,26 @@ public:
 	double peil(double x, double z, double t) const;
 	double peil_vast(double x, double z) const;      // zonder op het schutten te letten: een kolk telt als het lage water
 	double kolk_peil(int nr, double t) const;
+	/// Hoe ver de schuiven in de deur aan deze kant open staan, 0..1. Alleen in de deur die daarna opengaat.
+	double schuif_open(int nr, int kant, double t) const;
+	/// m/s waarmee het water in de kolk stijgt (+) of zakt (-).
+	double stijging(int nr, double t) const;
+	/// m dat het water aan de hoge kant van dit paar deuren hoger staat dan aan de lage kant.
+	double verval(int nr, int kant, double t) const;
+	/// Hoe hard het door de schuiven spuit, 0..1; 1 is met alles open en het volle verschil.
+	double straal(int nr, double t) const;
+	/// N waarmee het stromende water een boot hier meetrekt.
+	Vector2 stroom(const Vector2& p, double t) const;
+	/// Ligt deze plek van de wal aan een sluis? Dan komt hier de hoogte van de kade in, m boven de plas.
+	bool kade_bij(const Vector2& p, double& hoogte) const;
+	bool in_kolk(const Vector2& p) const { return gebied(p.x, p.y) >= KOLK; }
 	double deur_open(int nr, int kant, double t) const;      // 0..1
 	double bezig(int nr, double t) const;                    // s tot de deuren open zijn
 	int knop_bij(const Vector2& p) const;                    // sluis waar je hier de knop van kunt bedienen, of -1
 	/// Op de knop drukken. Leeg als het schutten begint, anders waarom niet.
 	std::string schut(const Vector2& p, double t, const std::vector<Vector2>& boten);
+	/// Van het hoge naar het lage water: die kant spuit het altijd op.
+	Vector2 omlaag(int nr) const { return lijst[static_cast<size_t>(nr)].r * (nr == 0 ? 1.0 : -1.0); }
 	struct Blad { Vector2 scharnier, eind; };
 	/// De twee deurbladen aan kant 0 (a) of 1 (b).
 	void bladen(int nr, int kant, double open, Blad uit[2]) const;

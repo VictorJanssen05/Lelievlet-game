@@ -55,6 +55,7 @@ void VletSpel::effecten(const Punt& oog) {
 	if (dt < 0.0 || dt > 2.0) dt = 0.0;      // opnieuw begonnen
 	const auto water = [&](double x, double z) { return i.plas.water_y(i.env, x, z, i.beeld.tijd); };
 	for (int k = 0; k < static_cast<int>(i.motorboten.size()); k++) i.volg_schroef(k, dt);
+	i.woel_sluis(vec(oog), wil_aan(SPETTERS), dt);
 	i.schroef.verder(dt);
 
 	const Hekgolf& hek = i.aan_stuur >= 0 ? i.motorboten[i.aan_stuur].hek : i.hek;

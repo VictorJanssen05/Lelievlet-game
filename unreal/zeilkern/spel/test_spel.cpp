@@ -91,6 +91,7 @@ int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
 int test_onderweg(const std::string& spel);
+int test_sluis(const std::string& spel);
 int test_pontons(const std::string& spel, const std::string& alleen);
 int test_film(const std::string& spel);
 int test_schouw(VletSpel& s, const std::string& spel, const std::string& map);
@@ -101,6 +102,7 @@ int main(int argc, char** argv) {
 	VletSpel s;
 	if (argc > 3 && std::string(argv[3]) == "harderhaven") return test_harderhaven(spel);
 	if (argc > 3 && std::string(argv[3]) == "onderweg") return test_onderweg(spel);
+	if (argc > 3 && std::string(argv[3]) == "sluis") return test_sluis(spel);
 	if (argc > 3 && std::string(argv[3]) == "pontons") return test_pontons(spel, argc > 4 ? argv[4] : "");
 	if (argc > 3 && std::string(argv[3]) == "film") return test_film(spel);
 	if (argc > 3 && std::string(argv[3]) == "vlaggen") return test_vlaggen(spel, std::string(argv[2]) + "/vlaggen.json");
@@ -218,7 +220,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_harderhaven(spel) + test_onderweg(spel);
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_harderhaven(spel) + test_onderweg(spel) + test_sluis(spel);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);

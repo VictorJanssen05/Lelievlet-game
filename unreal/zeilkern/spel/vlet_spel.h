@@ -98,6 +98,7 @@ struct Meters {
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
 	std::string sluis, brug;     // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp)
 	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
+	double sluis_water = 0.0, sluis_deur = 0.0;      // hoe hard je het water door de schuiven en de draaiende deuren hoort, 0..1
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
 	int scouts = 3;              // aan boord, met de stuurman erbij
 	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)

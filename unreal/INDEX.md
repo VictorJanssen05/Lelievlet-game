@@ -140,7 +140,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
-| Vaarroute: sluisknop, wat er in beeld staat, de mast plat, stand van de deuren | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast`, `sluisdeuren` |
+| Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |
+| Sluis: hoe snel het water loopt, de schuiven, de stroming op een boot | `route/sluizen.cpp` | `kolk_peil`, `straal`, `stroom`, `schuif_open` |
+| Sluis: vast aan de kade, lijnen vieren en inhalen | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `trek_lijnen`, `steiger_v` |
+| Sluis: stand van deuren en schuiven, wit water, lekkende deuren, hoe hard je het hoort | `spel/vlet_sluis.cpp` | `sluisdeuren`, `woel_sluis`, `hoor_sluis` |
 | Vaarroute: water op het juiste peil, geen water op het land | `Python/plas/water_route.py`, getallen in `Source/VletWater.cpp` | `gebied_code`, `masker_code`, `LegOever` |
 | Vaarroute: golven en vlagen rond de boot | `spel/vlet_water.cpp` | `leg_veld`, `vul_veld` |
 | Sluisdeuren en lampen tekenen, foto's van de route | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `RouteFotos` |
