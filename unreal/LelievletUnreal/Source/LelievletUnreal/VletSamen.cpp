@@ -189,7 +189,7 @@ void AVletPawn::SamenFotos(float DeltaSeconds, vletspel::Invoer& In)
 	}
 	else if (ProefWacht > 20.0 && !Spel->samen() && !LesSchermOpen())
 	{
-		if (bOpen) UE_LOG(LogVlet, Display, TEXT("Spel openzetten: %s"), UTF8_TO_TCHAR(Spel->samen_zet_open().c_str()));
+		if (bOpen) { UE_LOG(LogVlet, Display, TEXT("Spel openzetten: %s"), UTF8_TO_TCHAR(Spel->samen_zet_open().c_str())); }
 		else
 		{
 			ZetBoot(6);      // de eerste schouw
