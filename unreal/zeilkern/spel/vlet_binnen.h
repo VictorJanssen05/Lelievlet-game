@@ -113,7 +113,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Klus;                   // klussen in de botenloods (klus.h)
 	std::unique_ptr<Klus> klus;
 	struct Loods;                  // de reservevlet en de klussende scouts (loods.h)
-	std::unique_ptr<Loods> loods; SluisWacht sluiswacht;
+	std::unique_ptr<Loods> loods;
+	SluisWacht sluiswacht;         // de sluiswachter bij elke sluis
 	struct Vrij;                   // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	std::unique_ptr<Vrij> vrij;
 	struct Golfburen;              // de golven van andere boten (golfburen.h)
@@ -188,7 +189,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_uitleg(double dt);
 	void kaart_verder(bool wissel);
 	void maak_pijlen(const Stand3& mee);
-	void maak_punten(const Stand3& mee); void maak_druk(); void maak_wol();
+	void maak_punten(const Stand3& mee);
+	void maak_druk();
+	void maak_wol();
 	void maak_stroom(const Stand3& mee);
 	void trek_stroom(size_t nr);
 	void maak_meting();
@@ -196,12 +199,16 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	/// Wat de speler met het roer wil, -1..1.
 	double helmstok(const Invoer& in);
 	void bestuur(double dt, const Invoer& in);
-	void wissel_wrikken(); void kies_wind(const Invoer& in);
+	void wissel_wrikken();
+	void kies_wind(const Invoer& in);
 	void gewone_wind();
 	Vector2 mijn_plek() const;
 	void gids(double dt, bool knop);
 	// de sluis (vlet_route.cpp, vlet_sluis.cpp)
-	void zeg_sluis(int nr, const Vector2& ik); void hoor_sluis(int nr, const Vector2& ik); void leg_planken(const Vector2& ik); void woel_sluis(const Vector3& oog, bool spat, double dt);
+	void zeg_sluis(int nr, const Vector2& ik);
+	void hoor_sluis(int nr, const Vector2& ik);
+	void leg_planken(const Vector2& ik);
+	void woel_sluis(const Vector3& oog, bool spat, double dt);
 	Stand3 mast_stand(double plat_, double mast_x) const;
 	void maak_mast(Beeld& uit) const;
 	void maak(Beeld& uit);

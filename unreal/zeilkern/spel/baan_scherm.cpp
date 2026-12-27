@@ -163,6 +163,10 @@ void BaanScherm::doe(int id) {
 		case WEGGOOIEN: if (nog_een_keer) gooi_weg(); break;
 		case MEER: eerste += PER_BLAD; break;      // teken_lijst begint weer vooraan als dat te ver is
 		case UITLEG_KNOP: naar(UITLEG, VAREN); break;
+		case VRIJ:
+			spel.laat_gaan();
+			naar(VAART, -1);
+			break;
 		case BOTEN:
 			spel.tegenstanders = spel.tegenstanders % RaceSpel::MEESTE + 1;
 			spel.klaarzetten(nr);
@@ -273,6 +277,7 @@ void BaanScherm::teken_pauze() {
 	knoppen.knop(doek, UITLEG_KNOP, X, 462, B, 104, "Uitleg en kaart", "kompas", Knoppen::GEWOON, 32);
 	if (spel.proef) knoppen.knop(doek, BOUW, X, 586, B, 104, "Verder maken", "route", Knoppen::GEWOON, 32);
 	else knoppen.knop(doek, KIEZEN, X, 586, B, 104, "Ander parkoers", "route", Knoppen::GEWOON, 32);
+	if (!spel.proef) knoppen.knop(doek, VRIJ, X, 710, B, 104, "Stoppen en vrij zeilen", "wind", Knoppen::GEWOON, 32);
 }
 
 }  // namespace vletspel

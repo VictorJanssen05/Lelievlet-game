@@ -30,7 +30,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wat je in het startmenu kiest, onthouden, pauze | `Source/VletKeuzes.cpp` | `MaakKeuzes`, `ZetKeuze`, `OpenMenu` |
 | Hoe het startmenu eruitziet en bedient | `Source/VletMenu.cpp` | `Construct`, `OnKeyDown` |
 | Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
-| Meters, waarschuwingen en uitleg in beeld | `spel/meterbeeld.cpp` | `meterbeeld`, `windroos`, `snelheid` |
+| Meters, waarschuwingen en uitleg in beeld | `spel/meterbeeld.cpp`, `spel/windroos.cpp` | `meterbeeld`, `snelheid`, `windroos`, `streken` |
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
@@ -95,7 +95,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Plaatje bij de uitleg van een les | `spel/les_tekening.cpp` | `les_tekening` |
 | Een les in het echte spel varen, boeien en steiger klaarleggen | `spel/les_spel.cpp`, `spel/vlet_lessen.cpp` | `klaarzetten`, `leg_spullen`, `koppel_les` |
 | Lessen en parkoersen in Unreal: toetsen, muis, boeien neerzetten, bewaren | `Source/VletLessen.cpp` | `WerkLessenBij`, `LeesScherm`, `TekenSpullen` |
-| Parkoersen in het echte spel: wind, start, boeien neerleggen, beste tijd | `spel/baan_spel.cpp` | `klaarzetten`, `leg_spullen`, `bewaar` |
+| Parkoersen in het echte spel: wind, start, boeien neerleggen, stoppen, beste tijd | `spel/baan_spel.cpp`, `spel/baan_tijden.cpp` | `klaarzetten`, `leg_spullen`, `laat_gaan`, `bewaar` |
 | Schermen van de parkoersen: lijst, uitleg, uitslag, pauze | `spel/baan_scherm.cpp` | `doe`, `teken_lijst`, `teken_uitslag` |
 | Zelf een parkoers maken: wat elke knop doet, klikken en slepen, naam typen | `spel/bouw_scherm.cpp` | `doe`, `klik`, `op_kaart`, `typ` |
 | Zelf een parkoers maken: de kaart, schuiven en zoomen | `spel/bouw_kaart.cpp` | `teken_kaart`, `teken_punt`, `zoom` |
@@ -106,7 +106,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | De kaart van de plas onder het parkoers | `gereedschap/plaskaart.py` | `vloeiend`, `teken` |
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
-| Schermen van een wedstrijd: stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_balk`, `race_uitslag` |
+| Schermen van een wedstrijd: aftellen, stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_aftellen`, `race_balk`, `race_uitslag` |
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
@@ -159,6 +159,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
+| Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
 | Bij een sluis: hooguit twee meldingen, links | `spel/meterbeeld.cpp` | `bij_sluis` |
@@ -170,6 +171,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vaarroute: golven en vlagen rond de boot | `spel/vlet_water.cpp` | `leg_veld`, `vul_veld` |
 | Sluisdeuren, schuiven, lampen en natte kolkmuren tekenen | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `NatteStof` |
 | Foto's van de vaarroute en van het schutten (-routefoto) | `Source/VletSluisFoto.cpp` | `RouteFotos` |
+| Lichtmasten bij de sluizen laten branden | `Source/VletSluisLicht.cpp` | `TekenSluisLicht` |
 | Geluid van de sluis: stromend water, deuren | `Source/VletGeluid.cpp` | `SpeelSluis` |
 | Sluis: deuren en schuiven als model | `gereedschap/sluis/deuren.py` | `blad`, `schuif` |
 | Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
@@ -216,8 +218,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Tekst, vlakken en kleuren op het scherm | `spel/tekenlijst.cpp`, met Slate in `Source/VletTekenlijst.cpp` | `Doek`, `TekenLijst` |
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen, en eruit als je er dwars in steekt | `spel/vlet_laden.cpp` | `zoek_vormen`, `duw_uit_steiger` |
+| RIB die op volle vaart een steiger of boot raakt | `boten/motorboten.cpp` | `houd_buiten` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
-| Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `bomen` |
+| Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `WOLKEN`, `bomen` |
 | Blad, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Hoe het zeildoek eruitziet | `Python/plas/zeildoek.py`, plaatjes uit `gereedschap/zeildoek.py` | `zeildoek`, `teken`, `relief` |
@@ -237,7 +240,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Steigers: waar ze liggen, planken, palen, rechtzetten | `gereedschap/steigers/maak_steigers.py`, vorm in `gereedschap/steigers/planken.py`, recht in `gereedschap/steigers/recht.py` | `maak`, `Hout`, `zet_haaks`, `omtrek_recht` |
 | Steigers: het hout in Unreal | `Python/plas/steigers.py` | `hout`, `KLEUR` |
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |
-| Struiken langs de waterkant | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken` |
+| Struiken langs de waterkant, volle wilgen en elzen tot in het water, het eiland voor de Maasgroep | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken`; `KROON`, `kronen`; `EILAND`, `eiland` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |
 | Regels voor de naam en het nummer van je vlet, wat er te doen is | `eigen/ontvangst.cpp` | `bootnaam_oordeel`, `nummer_mag`, `ontvang`, `wijzig` |
 | Mijn Vlet: het formulier en het paspoort | `spel/vlet_scherm.cpp`, uiterlijk in `spel/vlet_kaarten.cpp` | `teken_formulier`, `teken_paspoort`, `klopt` |

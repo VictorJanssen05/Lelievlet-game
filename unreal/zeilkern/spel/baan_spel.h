@@ -21,7 +21,8 @@ public:
 	BaanSpel(zeil::BoatPhysics& boot, zeil::EnvState& weer, const zeil::Plas& water, zeil::Variant& invoer) : phys(boot), env(weer), plas(water), inp(invoer) {}
 	std::function<void(double)> zet_wind;      // m/s
 	std::function<void()> verplaatst;          // de boot ligt ineens ergens anders
-	std::function<void()> gestopt;             // weer gewoon varen
+	std::function<void()> gestopt;             // weer gewoon varen, vanaf het begin
+	std::function<void()> losgelaten;          // weer gewoon varen, waar de boot nu is
 	std::function<bool(const zeil::Vector2&)> bezet;      // ligt daar een steiger of paal? Voor de wedstrijdbanen
 
 	/// Leest alle parkoersen; geeft de naam terug van een bestand dat niet klopt, of niets.
@@ -38,6 +39,8 @@ public:
 	/// Een wedstrijd tegen andere spelers (samen_race.cpp): de baan volgt uit de wind van nu, de klok is die van de server.
 	void klaarzetten_samen(const wedstrijd::Baan& b, const zeil::Vector2& plek);
 	void stop();
+	void laat_gaan();                          // stoppen, maar de boot vaart verder waar hij is
+	bool vrij_verder = false;                  // dat is net gebeurd; tot het volgende parkoers
 	bool afgelopen() const { return klaar_t == 0.0; }      // de uitslag mag in beeld
 	const wedstrijd::Baan& baan() const { return eigen ? *eigen : banen[static_cast<size_t>(nr)]; }
 	const zeil::Plas& water() const { return plas; }
@@ -62,6 +65,7 @@ public:
 	bool tegen() const { return race || samen; }
 	bool gestart() const;
 	double toon_klok() const;                  // s: tot de toeter, en daarna je eigen tijd
+	double na_toeter() const;                  // s sinds de toeter, negatief ervoor; ver weg als er niet wordt afgeteld
 	std::vector<Regel> stand() const;          // wie voor ligt staat bovenaan
 	std::vector<Stip> stippen() const;         // de anderen, voor het kaartje
 	const std::string& raad(bool& wijken) const;
@@ -97,6 +101,7 @@ public:
 	void vergeet_tijd(const std::string& id) { scores.erase(id); }      // het parkoers is veranderd
 
 private:
+	void ruim_op();
 	zeil::BoatPhysics& phys;
 	zeil::EnvState& env;
 	const zeil::Plas& plas;

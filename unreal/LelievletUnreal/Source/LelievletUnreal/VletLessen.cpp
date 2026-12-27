@@ -122,6 +122,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 			OpenMenu();
 			return;
 		}
+		if (Spel->vrij_verder()) bOnderweg = true;
 		if (bOnderweg || Spel->samen()) return;      // samen zeilen: gewoon verder waar je bent
 		BeginPlek();
 		OpenMenu();
