@@ -50,6 +50,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil`, `TekenLijnen` |
 | Stuurman die met de helmstok meebeweegt en van hand wisselt | `spel/stuurman.cpp` | `volg`, `OVERPAK` |
 | Bemanning: rondkijken, ademen, tegen de helling in hangen, wie er zit | `spel/bemanning.cpp`, `Source/VletBemanning.cpp` | `Blik::volg`, `ga_verzitten`, `Bemanning::volg`, `TekenBemanning` |
+| Overstag en gijpen: bemanning gaat naar de andere kant, bukt voor de giek, hangt uit in een vlaag | `spel/overstap.cpp`, wie waar langs gaat in `spel/bemanning.cpp` | `volg`, `ga`, `kijk_giek`, `zet_voeten`, `voorbij`; test `spel/test_overstap.cpp` |
+| Handen aan helmstok en schoot tijdens het overstappen | `spel/overstap_handen.cpp` | `pak_stok`, `stuurhanden`, `fokhanden` |
+| Iemand die zit verplaatsen: heupen, voeten, handen, ellebogen | `wal/lijf_verzet.cpp`, rekenwerk in `wal/lijf_reken.h` | `verzet`, `draai_mee`, `palm_in`, `Draai` |
+| Mensen lichter tekenen op afstand | `Python/plas/mensen.py` | `LICHTER`, `maak_lichter` |
 | Zittende houding laten leven zonder dat de handen loslaten | `wal/lijf_zit.cpp` | `zit`, `uit_zichzelf`, `blijf_erbij`, `tussen` |
 | Houdingen van iedereen in de boten (json en bin inlezen) | `spel/aan_boord.cpp`, gemaakt met `gereedschap/mensen/aan_boord.py` | `lees`, `Zoeker` |
 | Het model van iedereen (Joe), met skelet en plaatjes | `gereedschap/mensen/maak_mens.py`, `gereedschap/mensen/lijfmodel.py` | `bouw`, `gewichten`, `onder_shirt`, `plaatjes` |

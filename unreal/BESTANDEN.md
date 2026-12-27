@@ -75,6 +75,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_waar.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
 - `spel/test_klus.cpp`, met de speler in `spel/test_klusser.h`: knapt een plek, een deuk, het vuil en de giek op, van spullen pakken tot bewaren
 - `spel/test_bemanning.cpp`, `spel/test_bemanning.h`: handen blijven vast, niemand schokt, iedereen kijkt rond
+- `spel/test_overstap.cpp`: vier mensen gaan overstag in de vlet en de schouw; niemand schokt, raakt de giek of de mast, of laat de helmstok te lang los
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, en een oude schram op de reservevlet schuren
 - `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
@@ -92,7 +93,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
 - `zwanen.h`, `zwanen.cpp`, `zwaan_houding.cpp`, `vlet_zwanen.cpp`, `zwaan_botten.h` (gemaakt met `gereedschap/zwaan/maak_zwaan.py`): de zwanen; `test_zwanen.cpp` kijkt of ze rustig bewegen, van de kant blijven en opzij gaan
 - `klanken.h`, `klanken.cpp`, `vogels.h`, `vogels.cpp`, `vlet_klank.cpp`, `masten.h`: wat je om je heen hoort; `test_klanken.cpp` luistert op de plas, in het riet, in de haven en 's nachts
-- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `windroos.cpp`
+- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `windroos.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
 - `rib_gevoel.h`, `rib_gevoel.cpp`: hoe hard de RIB aanvoelt; `test_ribgevoel.cpp` geeft vol gas en laat hem steigeren
@@ -170,7 +171,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 
 ## Aan wal: `zeilkern/wal/`
 
-- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`, `lijf_greep.cpp` (handen op het touw), `lijf_zit.cpp` (zitten in een boot), `gebaren.h`, `gebaren.cpp` (opnames van echte mensen), `gewoonte.cpp` (wat iemand uit zichzelf doet), `stappen.h`, `stappen.cpp`
+- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`, `lijf_greep.cpp` (handen op het touw), `lijf_zit.cpp` (zitten in een boot), `lijf_verzet.cpp` (van zijn plek komen), `lijf_reken.h` (rekenen met botten), `gebaren.h`, `gebaren.cpp` (opnames van echte mensen), `gewoonte.cpp` (wat iemand uit zichzelf doet), `stappen.h`, `stappen.cpp`
 - `dek.h`: wat de schipper van een schip moet weten; `schipdek.h`, `schipdek.cpp`: wat voor elk dek gelijk is; `scheepsdek.h`, `scheepsdek.cpp`: het dek en de kajuit van de Thor; `avontuurdek.h`, `avontuurdek.cpp`: dat van de Avontuur
 - `groei.h`, `groei.cpp`: welke planten er rond de camera staan; `test_groei.cpp` telt ze en tekent een kaartje
 - `test_wal.cpp`: legt `plekken.json` (4000 plekken uit Godot) naast de loopkaart en loopt een rondje; draait mee in `spel/test_spel.cpp`

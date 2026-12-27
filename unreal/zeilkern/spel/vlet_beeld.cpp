@@ -103,17 +103,22 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	}
 	beeld.tijd = lerpf(vorig.tijd, nieuw.tijd, t);
 	beeld.roer = lerpf(vorig.roer, nieuw.roer, t);
-	// de stuurman volgt de helmstok van dit beeld, en de grootschoot loopt naar zijn vrije hand
+	// de stuurman volgt de helmstok van dit beeld, en iedereen bukt voor de giek van dit beeld
 	beeld.kant = nieuw.kant;
-	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, mensen.voel(dt, beeld.boot.x.x, beeld.boot.x.y, beeld.boot.x.z, beeld.boot.z.y), boot_nr);
+	Gevoel g = mensen.voel(dt, beeld.boot.x.x, beeld.boot.x.y, beeld.boot.x.z, beeld.boot.z.y);
+	const Houding& gk = beeld.deel[GIEK];
+	g.om = {0.0, {gk.plek.x, gk.plek.y, std::atan2(-gk.x.z, gk.x.x), vlet.main_hoist > 0.5 ? vlet.main_cloth.boom_len : 0.0}, {vlet.sheet, vlet.jib_sheet}, {roer.x, roer.y, roer.z}, {roer_as.x, roer_as.y, roer_as.z}, beeld.roer * vlet.rudder_max_angle_rad, true};
+	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, g, boot_nr);
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
-	const size_t schoot_nr = lijnen.size() + 1;
-	const std::array<double, 3>& h = mensen.stuurman.vrije_hand();
-	std::vector<Houding> een;
-	maak_lijn(een, lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
-	een[0].zichtbaar &= beeld.lijnen[schoot_nr].zichtbaar;
-	beeld.lijnen[schoot_nr] = een[0];
+	for (int i = 0; i < 2; i++) {      // allebei de schoten lopen naar de hand die ze vasthoudt
+		Houding& lijn = beeld.lijnen[lijnen.size() + 1 + static_cast<size_t>(i)];
+		const std::array<double, 3>& h = mensen.gang(i).schoot();
+		std::vector<Houding> een;
+		maak_lijn(een, i == 1 ? vlet.jib_cloth.jib_lead_pt : lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
+		een[0].zichtbaar &= lijn.zichtbaar && mensen.gang(i).houdt_schoot() && i < nieuw.aan_boord;
+		lijn = een[0];
+	}
 	maak_anderen(t, dt);
 }
 

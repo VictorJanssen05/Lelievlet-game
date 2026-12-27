@@ -6,6 +6,7 @@
 
 #include "../eigen/eigen_staat.h"
 #include "../wal/lijf.h"
+#include "overstap.h"
 #include "stuurman.h"
 
 namespace vletspel {
@@ -21,6 +22,7 @@ struct Gevoel {
 	double helling = 0.0;                  // rad naar stuurboord
 	double stamp = 0.0;                    // rad, boeg omhoog
 	double draait = 0.0;                   // rad/s naar bakboord
+	Omgeving om;                           // de giek en de schoten
 };
 
 /// Rondkijken: om de paar tellen naar iets anders, de een vaker dan de ander.
@@ -55,8 +57,14 @@ public:
 	void kleed(const eigen::Zeiler& z) { wie[0].kleren = z; }
 
 	std::vector<Opvarende> wie = std::vector<Opvarende>(PLEKKEN);
-	Stuurman stuurman;
+	/// De houding van de stuurman aan de kant waar hij zit of heen gaat.
+	const Stuurman& aan_roer() const { return stuurman[nu_kant]; }
+	/// Hoe ver iedereen naar de andere kant is, en waar het eind van zijn schoot is (0 de grootschoot, 1 de fokkenschoot).
+	const Overstap& gang(int i) const { return overstap[i]; }
 private:
+	Stuurman stuurman[2];                  // bakboord, stuurboord
+	Overstap overstap[PLEKKEN];
+	int nu_kant = 0;
 	Blik blik[PLEKKEN];
 	int gekleed = -1;
 	double koers = 0.0, draait = 0.0;

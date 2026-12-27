@@ -1,0 +1,78 @@
+// Hoe iemand aan boord van bakboord naar stuurboord gaat en terug: van zijn bank af, bukken voor de giek, voeten over de vloer, en onderweg de helmstok
+// of de schoot overpakken. In een vlaag gaat hij op het boord zitten. Naar scripts/render/mens_zit.gd.
+#pragma once
+#include <array>
+#include <vector>
+
+#include "../wal/lijf.h"
+
+namespace vletspel {
+
+/// Wat er in de boot om hem heen gebeurt, in de assen van de boot.
+struct Omgeving {
+	double helling = 0.0;                             // rad naar stuurboord
+	double giek[4] = {};                              // x en y van de mast bij de giek, rad naar stuurboord, en m lang; 0 lang: geen zeil op
+	double schoot[2] = {};                            // hoe ver de grootschoot en de fokkenschoot staan, 0..1
+	std::array<double, 3> roer{}, roer_as{};          // waar het roer draait en om welke as; geen as: de helmstok staat zoals in de houding
+	double roer_hoek = 0.0;                           // rad
+	bool kast = true;                                 // er staat een zwaardkast midden in de boot
+};
+
+/// Wie hij is en waar hij zit.
+struct Zitplaats {
+	using Stand = std::vector<float>;
+	const Stand* aan[2] = {};                         // zijn houding aan bakboord en aan stuurboord
+	bool buiten[2] = {true, true};                    // zit hij daar tegen het boord aan, of midden op de bank
+	double boord[3] = {};                             // m van zijn bank naar het boord: naar voren, omhoog en naar buiten; nul: hij hangt niet uit
+	double voorbij = 0.0;                             // m dat hij halverwege naar voren gaat, om de helmstok of de mast heen
+	double dieper = 0.0;                    // rad die hij extra bukt
+	bool stuurt = false, fok = false;                 // hij heeft de helmstok en de grootschoot, of de fokkenschoot
+	int hand[2] = {-1, -1};                           // met welke hand hij aan elke kant de helmstok of de fokkenschoot vasthoudt
+	const Stand* greep[2] = {};                       // in welke houding die hand dat doet
+	std::array<double, 3> vrij[2]{};                  // waar hij aan elke kant de grootschoot vasthoudt
+	std::array<double, 3> stok[2]{};                  // en de helmstok
+	double stok_hoog = 0.64, stok_van = 0.56;         // m: zo ver boven en voor de as van het roer pakt hij hem vast, als het roer recht staat
+};
+
+class Overstap {
+public:
+	/// Een beeld verder; geeft zijn houding. naar: 0 bakboord, 1 stuurboord. wacht: s voor hij in beweging komt.
+	const std::vector<float>& volg(double dt, Lijf& lijf, const Zitplaats& z, int naar, double wacht, const Omgeving& om);
+	/// 0 aan bakboord, 1 aan stuurboord, ertussen is hij onderweg.
+	double waar() const { return plek; }
+	bool onderweg() const { return plek > 0.0 && plek < 1.0; }
+	/// 1 als hij midden in de oversteek zit, vloeiend naar 0 aan elke kant.
+	double midden() const;
+	/// Hoe ver hij buigt voor de giek, en hoe ver hij op het boord hangt, 0..1.
+	double duikt() const { return buk; }
+	double hangt() const { return hang; }
+	/// Houden zijn handen iets vast of zijn ze ermee bezig?
+	bool bezig(int kant) const { return vast[kant]; }
+	/// 1 als hij zo gaat of op het boord zit: dan krabt of wijst hij niet.
+	double rustig() const { return rust > 0.0 || onderweg() ? 1.0 : hang > 0.1 ? 1.0 : hang * 10.0; }
+	/// Waar het eind van zijn schoot is, en of hij die nu vasthoudt.
+	const std::array<double, 3>& schoot() const { return eind; }
+	bool houdt_schoot() const { return heeft_schoot; }
+
+private:
+	std::vector<float> nu;
+	double plek = -1.0, snel = 0.0, rust = 0.0;       // rust: s tot hij gaat
+	int doel = -1;
+	double buk = 0.0, hang = 0.0, giek_was = 0.0, giek_snel = 0.0;
+	double voet[2][3] = {}, voet_van[2][3] = {}, voet_naar[2][3] = {}, stap[2] = {1.0, 1.0};
+	double pak[2] = {};                               // 0..1: hoe ver elke hand aan de helmstok of de fokkenschoot zit
+	double elleboog[2][3] = {};
+	double rechts = 0.0;                              // 1: de schoot zit in zijn rechterhand
+	double trek = 0.0, schoot_was = -1.0, klok = 0.0;
+	bool vast[2] = {}, heeft_schoot = false;
+	std::array<double, 3> eind{}, stok_nu{}, langs{1.0, 0.0, 0.0};      // waar hij de helmstok vastpakt, en waar die heen wijst
+	double achteruit = 0.0;                           // m dat hij naar achteren schuift omdat de helmstok dwars staat
+	void ga(double dt, double ver, int naar, double wacht);
+	void zet_voeten(double dt, bool meteen, const double (&wil)[2][3], const Omgeving& om);
+	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, const Omgeving& om);
+	void pak_stok(const Zitplaats& z, const std::array<double, 3>& heup, const Omgeving& om);
+	void stuurhanden(double dt, bool meteen, const Zitplaats& z, Verzet& v);
+	void fokhanden(double dt, bool meteen, const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, Verzet& v);
+};
+
+}  // namespace vletspel

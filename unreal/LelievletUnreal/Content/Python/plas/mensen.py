@@ -9,7 +9,9 @@ from .basis import MAP, eal, probeer, zeg
 from .inlezen import importeer
 from .mensverf import DELEN, verf
 
-LICHTER = 4                 # het model zelf en drie lichtere versies voor verder weg
+# het model zelf en drie lichtere versies: welk deel van de driehoeken, en hoe groot hij dan hooguit in beeld is (1 = het hele scherm).
+# Bij 90 graden beeldhoek is dat vanaf ongeveer 6, 16 en 40 m.
+LICHTER = ((1.0, 1.0), (0.35, 0.28), (0.12, 0.105), (0.04, 0.042))
 
 
 def kleed(m):
@@ -22,6 +24,27 @@ def kleed(m):
         vak.set_editor_property("material_interface", stof)
         nieuw.append(vak)
     m.set_editor_property("materials", nieuw)
+
+
+def maak_lichter(s, m):
+    """Het beste model alleen dichtbij: de bemanning van een andere boot heeft een fractie van de driehoeken nodig."""
+    if not s.regenerate_lod(m, len(LICHTER)):
+        raise RuntimeError("geen lichtere versies")
+    alles = m.get_editor_property("lod_info")
+    for i, (deel, groot) in enumerate(LICHTER):
+        q = alles[i]
+        q.set_editor_property("screen_size", unreal.PerPlatformFloat(groot))
+        q.set_editor_property("lod_hysteresis", 0.02)
+        if i:
+            r = q.get_editor_property("reduction_settings")
+            r.set_editor_property("termination_criterion", unreal.SkeletalMeshTerminationCriterion.SMTC_NUM_OF_TRIANGLES)
+            r.set_editor_property("num_of_triangles_percentage", deel)
+            r.set_editor_property("base_lod", 0)
+            q.set_editor_property("reduction_settings", r)
+        alles[i] = q
+    m.set_editor_property("lod_info", alles)
+    if not s.regenerate_lod(m, len(LICHTER)):
+        raise RuntimeError("lichtere versies niet opnieuw gemaakt")
 
 
 def lees_in(naam):
@@ -45,7 +68,7 @@ def lees_in(naam):
         raise RuntimeError("%s staat niet rechtop of is te groot of te klein: midden %.0f, hoog %.0f cm" % (naam, midden, hoog))
     kleed(m)
     s = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
-    probeer("lichtere mensen", s.regenerate_lod, m, LICHTER)
+    probeer("lichtere mensen", maak_lichter, s, m)
     eal.save_directory(MAP + "/" + naam)
     pad = MAP + "/vlet/" + naam
     k = eal.duplicate_loaded_asset(m, pad)

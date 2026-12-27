@@ -12,6 +12,9 @@ namespace {
 constexpr double ZIJWAARTS = 0.95, OMHOOG = 0.40, OMLAAG = -0.35;      // rad: verder draait hij zijn hoofd niet
 constexpr double PI = 3.14159265358979;
 constexpr double VERZET = 0.7;      // s om een voet te verzetten
+constexpr double STOK[2][2] = {{0.644, 0.562}, {0.420, 0.783}};      // m boven en voor de as van het roer, uit aan_boord.bin met het roer recht
+/// Van de bank naar het boord, gemeten aan vlet_romp.glb en schouw_romp.glb: naar voren, omhoog, naar buiten; per boot voor de twee banken.
+constexpr double BOORD[2][2][3] = {{{0.28, 0.14, 0.17}, {0.30, 0.09, 0.17}}, {{0.30, 0.22, 0.17}, {0.24, 0.25, 0.13}}};
 }
 
 double Blik::kans() {
@@ -119,16 +122,60 @@ Gevoel Bemanning::voel(double dt, double x_x, double x_y, double x_z, double z_y
 void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool schouw, double roer, int kant, int aantal, const Gevoel& g, int nummer) {
 	zorg(mal, nummer);
 	const AanBoord::Boot& b = houding.boot[schouw ? 1 : 0];
-	stuurman.volg(dt, mal, b, roer, kant);
+	nu_kant = kant;
+	for (int k = 0; k < 2; k++) {      // onderweg telt hoe hij aan allebei de kanten zou zitten
+		if (k == kant || overstap[0].onderweg() || overstap[0].waar() == k) stuurman[k].volg(dt, mal, b, roer, k);
+		else stuurman[k].weg();
+	}
+	Omgeving om = g.om;
+	om.helling = g.helling;
+	om.kast = !schouw;
+	const int buur = schouw ? 1 : 2;      // op zijn bank zit ook de vierde
 	for (int i = 0; i < PLEKKEN; i++) {
 		Opvarende& o = wie[static_cast<size_t>(i)];
 		o.zichtbaar = i < aantal;
 		if (!o.zichtbaar) continue;
-		const std::vector<float>& stand = i == 0 ? stuurman.stand() : b.maat[i - 1][kant];
+		Zitplaats z;
+		double wacht = 0.05 + 0.06 * ((nummer + i * 3) % 4);
+		if (i == 0) {
+			z.stuurt = true;
+			z.voorbij = 0.22;
+			z.stok_hoog = STOK[schouw ? 1 : 0][0];
+			z.stok_van = STOK[schouw ? 1 : 0][1];
+			wacht += 0.15;
+			for (int k = 0; k < 2; k++) {
+				// was hij aan de andere kant nog niet nodig, dan telt deze
+				const Stuurman& q = stuurman[stuurman[k].stand().empty() ? kant : k];
+				z.aan[k] = &q.stand();
+				z.stok[k] = q.stok();
+				z.hand[k] = q.hand();
+				z.vrij[k] = q.vrije_hand();
+			}
+		} else {
+			for (int k = 0; k < 2; k++) {
+				// met zijn tweeen op een bank zit wie het laatst aan de lage kant zat midden op de bank: zo schuiven ze achter elkaar aan in plaats van door elkaar heen
+				const bool midden = aantal == PLEKKEN && ((i == 3 && k == 0) || (i == buur && k == 1));
+				z.aan[k] = &b.maat[midden ? 2 : i == 3 ? buur - 1 : i - 1][k];
+				z.buiten[k] = !midden;
+				z.hand[k] = 1 - k;
+				z.greep[k] = &b.maat[0][k];
+			}
+			z.fok = i == 1;
+			if (i == (schouw ? 2 : 1)) z.voorbij = schouw ? -0.68 : -0.23;      // achter de mast langs, ook met zijn hoofd
+			if (schouw && i == 2) z.dieper = 0.45;      // hij moet vlak achter de mast onder de giek door, waar die laag is
+			std::copy(BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1], BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1] + 3, z.boord);
+			if (aantal == PLEKKEN && (i == 3 || i == buur)) wacht = (i == 3) == (kant == 1) ? 0.05 : 0.30;      // wie voorop zit gaat eerst
+		}
+		const std::vector<float>& stand = overstap[i].volg(dt, *o.lijf, z, kant, wacht, om);
 		const float* h = &stand[18 * 12];
 		Leven doet = blik[i].volg(dt, g, {h[6], h[7], h[8]}, i == 3 ? 0.0 : kant == 1 ? 1.0 : -1.0, i == 0, static_cast<uint32_t>(nummer * PLEKKEN + i + 1));
-		doet.houdt[0] = doet.houdt[1] = i == 0;      // helmstok en schoot
+		for (int k = 0; k < 2; k++) doet.houdt[k] = overstap[i].bezig(k);      // helmstok en schoot
 		if (i == 0) doet.los = 0.3;
+		const double zelf = 1.0 - 0.8 * overstap[i].midden();      // onderweg let hij op waar hij loopt
+		doet.rustig = overstap[i].rustig();
+		doet.leun *= zelf;
+		doet.buig *= zelf;
+		doet.los *= zelf;
 		o.lijf->zit(stand, doet);
 	}
 }

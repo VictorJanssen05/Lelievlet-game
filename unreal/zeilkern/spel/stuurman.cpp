@@ -39,9 +39,13 @@ void Stuurman::volg(double dt, const Lijf& mal, const AanBoord::Boot& boot, doub
 	for (size_t q = 0; q < a.size(); q++) wil[q] = a[q] + (b[q] - a[q]) * fb;
 	std::array<double, 3> los{};
 	for (size_t q = 0; q < 3; q++) los[q] = k.vrij[i][q] + (k.vrij[i + 1][q] - k.vrij[i][q]) * f;
+	std::array<double, 3> vast = mal.palm_in(wil, hand);
 	if (wissel) {
 		van = nu;
-		for (size_t q = 0; q < 3; q++) vrij_rest[q] = vrij[q] - los[q];
+		for (size_t q = 0; q < 3; q++) {
+			vrij_rest[q] = vrij[q] - los[q];
+			greep_rest[q] = greep[q] - vast[q];
+		}
 		over = 1.0;
 	} else {
 		over = std::max(0.0, over - dt / OVERPAK);
@@ -49,10 +53,14 @@ void Stuurman::volg(double dt, const Lijf& mal, const AanBoord::Boot& boot, doub
 	const double r = over * over * (3.0 - 2.0 * over);
 	if (r > 0.0) {
 		wil = mal.tussen(van, wil, 1.0 - r);
-		for (size_t q = 0; q < 3; q++) los[q] += vrij_rest[q] * r;
+		for (size_t q = 0; q < 3; q++) {
+			los[q] += vrij_rest[q] * r;
+			vast[q] += greep_rest[q] * r;
+		}
 	}
 	nu = std::move(wil);
 	vrij = los;
+	greep = vast;
 	nu_kant = kant;
 	nu_hand = hand;
 }
