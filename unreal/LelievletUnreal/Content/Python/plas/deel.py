@@ -9,7 +9,7 @@ from .inlezen import KLAAR
 # versie: welke onderdelen (zie onderdelen() in plas_bouw.py) in die versie anders zijn, als "gebied|naam".
 # Staat een versie hier niet, dan wordt alles opnieuw gebouwd.
 ANDERS = {
-    39: ("|ondergrond", "|grond_ver", "|bomen"),
+    40: ("|ondergrond", "|grond_ver", "|bomen"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"bomen": ("Bomen ",), "ondergrond": ("ondergrond", "grond")}
