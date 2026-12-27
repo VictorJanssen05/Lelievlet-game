@@ -216,7 +216,7 @@ void AVletPawn::EffectFotos(float DeltaSeconds)
 	if (Nu(70.0)) Foto(TEXT("effect_6_schip_vol_gas"));
 	if (Nu(76.0)) Foto(TEXT("effect_7_schip_vaart"));
 	// langs de afgemeerde vletten met de RIB: ze rollen in zijn golven
-	if (Nu(78.0)) { if (Gebied == 0) Spel->zet_start(-530.6, -61.6, 335.6); else BeginPlek(); }
+	if (Nu(78.0)) { if (Gebied == 0) Spel->zet_start(-541.3, -73.7, 138.4); else BeginPlek(); }
 	if (Nu(78.5)) WalIn.roep_motorboot = true;
 	if (T > 57.0 && T < 63.5) { WalIn.gas = 0.6; WalIn.roer = 0.4; }
 	if (T > 56.0) Kijk(230.0, 0.35, 16.0);
