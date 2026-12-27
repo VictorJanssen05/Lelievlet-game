@@ -12,12 +12,12 @@ using namespace vletspel;
 namespace
 {
 	/// m, per kwaliteit (laag, midden, hoog): tot hoe ver een laag te zien is. Zoals de niveaus in scripts/core/beeld_lijst.gd.
-	constexpr double VER[3][GROEI_LAGEN] = { { 80.0, 0.0, 0.0 }, { 180.0, 50.0, 24.0 }, { 260.0, 80.0, 45.0 } };
+	constexpr double VER[3][GROEI_LAGEN] = { { 80.0, 0.0, 0.0, 70.0 }, { 180.0, 50.0, 24.0, 160.0 }, { 260.0, 80.0, 45.0, 200.0 } };
 	constexpr double GRAS_DEEL = 0.4;      // gras en bloemen aan de oever tot dit deel van de afstand
 	constexpr double EXTRA = 12.0;         // m verder weg gaat een vak weer weg
 	constexpr double HOOG = 80.0;          // m boven de grond zie je het kleine groen niet meer
 
-	GroeiLaag LaagVan(int32 Soort) { return Soort <= planten::LELIE ? OEVER : Soort >= planten::GAZON ? GRASVELD : KRUIDEN; }
+	GroeiLaag LaagVan(int32 Soort) { return Soort == planten::WEIDE ? WEI : Soort <= planten::LELIE ? OEVER : Soort >= planten::GAZON ? GRASVELD : KRUIDEN; }
 
 	FTransform Omzetten(const Plant& P)
 	{
@@ -48,7 +48,12 @@ void AVletGroei::Begin(const Groei& InKern)
 			UE_LOG(LogVlet, Warning, TEXT("Plant %s ontbreekt"), *Naam);
 			continue;
 		}
-		for (int32 K = 0; K < S.Model->GetStaticMaterials().Num(); K++) S.Verf.Add(UMaterialInstanceDynamic::Create(S.Model->GetMaterial(K), this));
+		for (int32 K = 0; K < S.Model->GetStaticMaterials().Num(); K++)
+		{
+			UMaterialInstanceDynamic* V = UMaterialInstanceDynamic::Create(S.Model->GetMaterial(K), this);
+			V->SetScalarParameterValue(TEXT("Kaart"), InKern.heeft_gras() ? 1.0f : 0.0f);      // de kleur van de grond is er alleen op de plas
+			S.Verf.Add(V);
+		}
 	}
 }
 

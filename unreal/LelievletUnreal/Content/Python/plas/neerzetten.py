@@ -59,11 +59,12 @@ def _bootje(c, m, nr):
 
 def bomen(s, assen):
     per = {}
-    struiken = []
-    if not s["gebied"]:      # langs de waterkant van de plas (gereedschap/grond/struiken.py)
-        with open(os.path.join(BRON, "struiken.json"), encoding="utf-8") as f:
-            struiken = json.load(f)
-    for t in s["bomen"] + s.get("route_bomen", []) + struiken:
+    erbij = []
+    if not s["gebied"]:      # de plas: struiken langs de waterkant, en het bos verder weg (gereedschap/grond/struiken.py en bos.py)
+        for naam in ("struiken", "bos"):
+            with open(os.path.join(BRON, naam + ".json"), encoding="utf-8") as f:
+                erbij += json.load(f)
+    for t in s["bomen"] + s.get("route_bomen", []) + erbij:
         per.setdefault(int(t[0]), []).append(t)
     for i, lijst in sorted(per.items()):
         soort = s["boomsoorten"][i]
@@ -92,8 +93,14 @@ def _boom(soort, lijst, s, assen):
     for t in lijst:      # soort, x, y, z, hoogte, breedte, draaiing
         plekken.append(unreal.Transform(assen.punt(t[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[6]), unreal.Vector(t[5], t[5], t[4])))
     comp = groep("Bomen " + soort, m, unreal.HierarchicalInstancedStaticMeshComponent)
-    comp.set_editor_property("world_position_offset_disable_distance", 12000)      # verder dan 120 m zie je het blad niet bewegen
+    comp.set_editor_property("world_position_offset_disable_distance", 9000)      # verder dan 90 m zie je het blad niet bewegen
+    schaduw_vast(comp)
     comp.add_instances(plekken, False, True)
+
+
+def schaduw_vast(comp):
+    """De schaduw niet elk beeld opnieuw tekenen omdat blad of een boot een beetje beweegt: dat kost bij duizenden bomen veel beelden per seconde."""
+    comp.set_editor_property("shadow_cache_invalidation_behavior", unreal.ShadowCacheInvalidationBehavior.RIGID)
 
 
 def groep(naam, m, soort=unreal.InstancedStaticMeshComponent):
@@ -132,7 +139,7 @@ def licht(s, assen):
     pp.set_editor_property("unbound", True)
     i = pp.get_editor_property("settings")
     for k, w in {"motion_blur_amount": 0.0, "vignette_intensity": 0.15, "bloom_intensity": 0.3, "auto_exposure_bias": 0.3,
-                 "lumen_scene_lighting_quality": 1.5, "lumen_final_gather_quality": 1.5}.items():
+                 "lumen_scene_lighting_quality": 1.0, "lumen_final_gather_quality": 1.0}.items():
         i.set_editor_property("override_" + k, True)
         i.set_editor_property(k, w)
     pp.set_editor_property("settings", i)
