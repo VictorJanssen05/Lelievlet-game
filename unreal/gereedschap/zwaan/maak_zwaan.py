@@ -193,7 +193,7 @@ def main():
     zwaar = np.zeros((len(p), 4), np.uint8)
     zwaar[:, 0], zwaar[:, 2] = np.round(delen[:, 0] * 255), np.round(delen[:, 2] * 255)
     zwaar[:, 1] = 255 - zwaar[:, 0].astype(int) - zwaar[:, 2]
-    schrijf(p, n, uv, drie, bot, zwaar, platen)
+    schrijf("zwaan", p, n, uv, drie, bot, zwaar, platen)
     with open(KOP, "w") as f:
         f.write("// Gemaakt door gereedschap/zwaan/maak_zwaan.py: niet met de hand wijzigen.\n#pragma once\n\nnamespace vletspel {\n\n")
         f.write("/// De gewrichten in de hals van de zwaan in rust, van de borst naar de kop: m vooruit en m boven het water.\n")
@@ -205,7 +205,8 @@ def main():
     print("gewrichten", np.round(plek, 3).tolist())
 
 
-def schrijf(p, n, uv, drie, bot, zwaar, platen):
+def schrijf(naam, p, n, uv, drie, bot, zwaar, platen, gewrichten=GEWRICHTEN):
+    """Bron/<naam>.glb met zijn botten, en zijn twee plaatjes ernaast. Ook voor de andere vogels (vogels/maak_vogels.py)."""
     data = bytearray()
     nieuw = {"asset": {"version": "2.0", "generator": "maak_zwaan.py"}, "scene": 0, "scenes": [{"nodes": [0, 1]}], "accessors": [], "bufferViews": []}
 
@@ -224,21 +225,22 @@ def schrijf(p, n, uv, drie, bot, zwaar, platen):
     deel = {"attributes": {"POSITION": erbij(p, 5126, "VEC3", 34962, min=p.min(0).tolist(), max=p.max(0).tolist()), "NORMAL": erbij(n.astype("<f4"), 5126, "VEC3", 34962),
                            "TEXCOORD_0": erbij(uv.astype("<f4"), 5126, "VEC2", 34962), "JOINTS_0": erbij(bot, 5121, "VEC4", 34962), "WEIGHTS_0": erbij(zwaar, 5121, "VEC4", 34962, normalized=True)},
             "indices": erbij(drie.astype("<u4").reshape(-1), 5125, "SCALAR", 34963), "material": 0, "mode": 4}
-    aantal = GEWRICHTEN + 2      # de wortel, het lijf en de gewrichten
+    aantal = gewrichten + 2      # de wortel, het lijf en de gewrichten
     los = np.tile(np.eye(4, dtype="<f4").reshape(1, 16), (aantal, 1))
-    nieuw["skins"] = [{"name": "zwaan", "skeleton": 1, "joints": list(range(1, aantal + 1)), "inverseBindMatrices": erbij(los, 5126, "MAT4")}]
-    for naam, plaat in (("kleur", platen[0]), ("relief", platen[2])):      # Unreal maakt er zelf een materiaal van (plas/zwanen.py)
-        with open(os.path.join(os.path.dirname(BRON), "zwaan_%s.jpg" % naam), "wb") as f:
+    nieuw["skins"] = [{"name": naam, "skeleton": 1, "joints": list(range(1, aantal + 1)), "inverseBindMatrices": erbij(los, 5126, "MAT4")}]
+    for wat, plaat in (("kleur", platen[0]), ("relief", platen[2])):      # Unreal maakt er zelf een materiaal van (plas/zwanen.py)
+        with open(os.path.join(os.path.dirname(BRON), "%s_%s.jpg" % (naam, wat)), "wb") as f:
             f.write(plaat)
-    nieuw["materials"] = [{"name": "zwaan", "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.6}}]
-    nieuw["meshes"] = [{"name": "zwaan", "primitives": [deel]}]
-    nieuw["nodes"] = [{"name": "zwaan", "mesh": 0, "skin": 0}, {"name": "wortel", "children": list(range(2, aantal + 1))}] + [{"name": "bot_%d" % i} for i in range(aantal - 1)]
+    nieuw["materials"] = [{"name": naam, "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.6}}]
+    nieuw["meshes"] = [{"name": naam, "primitives": [deel]}]
+    nieuw["nodes"] = [{"name": naam, "mesh": 0, "skin": 0}, {"name": "wortel", "children": list(range(2, aantal + 1))}] + [{"name": "bot_%d" % i} for i in range(aantal - 1)]
     data.extend(b"\0" * (-len(data) % 4))
     nieuw["buffers"] = [{"byteLength": len(data)}]
     tekst = json.dumps(nieuw, separators=(",", ":")).encode()
     tekst += b" " * (-len(tekst) % 4)
-    with open(BRON, "wb") as f:
+    with open(os.path.join(os.path.dirname(BRON), naam + ".glb"), "wb") as f:
         f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(tekst) + len(data)) + struct.pack("<I4s", len(tekst), b"JSON") + tekst + struct.pack("<I4s", len(data), b"BIN\0") + data)
 
 
-main()
+if __name__ == "__main__":
+    main()
