@@ -36,12 +36,12 @@ from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
 from plas.zeildoek import MAAT, zeildoek
 
-VERSIE = 49      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 50      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
 # alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
-OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "straat": straat, "wieken": wieken, "planten": planten}
+OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "planten": planten}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -87,12 +87,12 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver", "harderhaven/zeilschool"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier", "straat"] + ([] if gebied else ["wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
 def achterhuizen():
-    """De huizen verder van de vaarroute (gereedschap/grond/achterhuizen.py); hoeveel bestanden het zijn, hangt af van het gebied."""
-    return sorted(n[:-len(".glb")] for n in os.listdir(BRON) if n.startswith("route_huizen_") and n.endswith(".glb"))
+    """De huizen verder van de vaarroute en de woonboten (gereedschap/grond/achterhuizen.py en woonboten.py); hoeveel bestanden het zijn, hangt af van het gebied."""
+    return sorted(n[:-len(".glb")] for n in os.listdir(BRON) if n.startswith(("route_huizen_", "route_woonboten")) and n.endswith(".glb"))
 
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
@@ -165,6 +165,8 @@ def stap(n, s, assen):
         bos_route(s, assen)
     elif n == "sier":
         sier(s["gebied"], assen)
+    elif n == "straat":
+        straat(s["gebied"], assen)
     elif n == "water":
         m = mesh("water")
         nanite(m, False)
