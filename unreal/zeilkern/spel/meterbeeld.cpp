@@ -92,6 +92,12 @@ const std::vector<Regel> VAREN = {{"A  D", "stick", "sturen"}, {"W  S", "RT  RB"
 const std::vector<Regel> LOPEN = {{"WASD", "stick", "lopen"}, {"Shift", "B", "rennen"}, {"Spatie", "A", "springen"}, {"Ctrl", "LT", "bukken"}, {"Enter", "X", "instappen bij je boot"},
 		{"Muis", "R stick", "rondkijken"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 
+void fps(Doek& d, const MeterVraag& v) {
+	if (v.fps <= 0) return;
+	d.vak(v.breed - 122.0, 20.0, 102, 36, ACHTER, 12);
+	d.tekst(v.breed - 34.0, 24.0, std::to_string(v.fps) + " fps", WIT, 22, 1);
+}
+
 void uitleg(Doek& d, bool controller, const std::vector<Regel>& regels) {
 	const int n = static_cast<int>(regels.size());
 	const double boven = 1052.0 - n * 36.0 - 28.0;
@@ -107,7 +113,7 @@ void uitleg(Doek& d, bool controller, const std::vector<Regel>& regels) {
 const std::vector<Regel> MOTOR = {{"W  S", "RT  LT", "gas, achteruit"}, {"A  D", "stick", "sturen"}, {"Q  E", "LB  RB", "motor schuin zetten"}, {"Enter", "X", "uitstappen bij de kant"},
 		{"R", "View", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 /// Hier blijft de gashendel staan.
-const std::vector<Regel> HENDEL = {{"W  S", "RT  LT", "gashendel naar voren, naar achteren"}, {"Q", "LB", "gashendel in het midden"}, {"A  D", "stick", "sturen"}, {"9", "B", "je boot slepen, los"}, {"Spatie", "A", "hoorn van de Thor"}, {"Enter", "X", "uitstappen, stuur loslaten"},
+const std::vector<Regel> HENDEL = {{"W  S", "RT  LT", "vooruit, achteruit"}, {"Q", "LB", "gas in het midden"}, {"A  D", "stick", "sturen"}, {"9", "B", "je boot slepen, los"}, {"Spatie", "A", "hoorn van de Thor"}, {"Enter", "X", "uitstappen, stuur loslaten"},
 		{"R", "View", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 
 /// In een motorboot: snelheid in km per uur en het gas.
@@ -130,7 +136,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + (v.controller ? "X" : "Enter"), WIT, 32);
 	if (!v.bericht.empty()) d.pil(mx, 250.0, v.bericht, WIT, 44);
 	if (v.uitleg) uitleg(d, v.controller, m.motor_soort == "rib" ? MOTOR : HENDEL);
-	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
+	fps(d, v);
 	return d.uit;
 }
 
@@ -148,7 +154,7 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	} else if (m.zwemt) d.pil(mx, y, "Zwem naar de kant of naar je boot", BLAUW, 32);
 	if (!v.bericht.empty()) d.pil(mx, 250.0, v.bericht, WIT, 44);
 	if (v.uitleg) uitleg(d, v.controller, LOPEN);
-	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
+	fps(d, v);
 	return d.uit;
 }
 
@@ -181,7 +187,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + (v.controller ? "A" : "Enter"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	if (v.uitleg && !v.les) uitleg(d, v.controller, VAREN);
-	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
+	fps(d, v);
 	return d.uit;
 }
 

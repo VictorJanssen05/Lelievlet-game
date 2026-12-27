@@ -18,7 +18,7 @@ from plas.materialen import bootkleur, doorschijnend, lijnen_dikker
 from plas.neerzetten import bomen, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 28      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 29      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -37,7 +37,7 @@ def bouw():
         raise RuntimeError("nieuw level maken lukte niet")
     assen = Assen(mesh("ijk"))
     b = s["bestanden"]
-    vlet = [n for d in b if d.startswith("vlet_") for n in b[d]]
+    vlet = [n for d in b if d.startswith(("vlet_", "schouw_")) for n in b[d]]
     stappen = vlet + [n for d in b if d.startswith(("rib_", "baldur_", "thor_", "les_")) for n in b[d]] + ["zeildoek", "water", "geluid", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "De Kralingse Plas bouwen...") as balk:
@@ -105,8 +105,8 @@ def stap(n, s, assen):
         bewaar_als(m, n.removeprefix("vlet_"))
     elif n.startswith(("rib_", "baldur_", "thor_")):      # motorboten, elk deel los
         m = mesh(n)
-        if n.endswith(("_romp", "_motor", "_man")):
-            probeer("nanite " + n, nanite, m)
+        if n.endswith(("_romp", "_motor", "_man", "_glas")):
+            probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
         bewaar_als(m, n)
     elif n.startswith("les_"):      # boeien en steigers; de C++-code zet ze neer als een les ze nodig heeft
         bewaar_als(mesh(n), n)
