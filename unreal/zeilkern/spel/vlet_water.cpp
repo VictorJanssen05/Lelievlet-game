@@ -53,6 +53,11 @@ void VletSpel::Binnen::zet_wind(double ms) {
 }
 
 Hekgolf& VletSpel::hekgolf() {
+	if (b->in_rib) {
+		const Punt& p = b->rib_beeld.boot.plek;
+		b->rib_hek.volg(p.x, p.z, b->rib.rib.vel.x, b->rib.rib.vel.z, b->beeld.tijd);
+		return b->rib_hek;
+	}
 	const Vector3 v = b->vlet.get_world_velocity();
 	b->hek.volg(b->beeld.boot.plek.x, b->beeld.boot.plek.z, v.x, v.z, b->beeld.tijd);
 	return b->hek;

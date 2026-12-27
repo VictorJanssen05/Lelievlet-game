@@ -7,7 +7,7 @@
 void AVletPawn::ZetCamera(float DeltaSeconds)
 {
 	// zelfde standen als in scripts/main.gd; hoeken in de assen van het spel
-	const vletspel::Houding B = Spel->boot();
+	const vletspel::Houding B = Spel->vaartuig();
 	const bool bLoopt = Spel->te_voet();
 	// te voet volgt de camera de schipper; zijn koers telt vanaf het noorden, hier vanaf het oosten
 	const double Koers = bLoopt ? UE_DOUBLE_HALF_PI - Spel->loper_koers() : FMath::Atan2(-B.x.z, B.x.x);
@@ -27,7 +27,7 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	if (Stand == ECamera::AanBoord)
 	{
 		const double Kant = Spel->deel(vletspel::MENSEN_SB).zichtbaar ? 1.0 : -1.0;
-		const Punt P{ -1.75, 1.45, 0.42 * Kant };
+		const Punt P = Spel->in_rib() ? Punt{ -1.0, 1.35, 0.0 } : Punt{ -1.75, 1.45, 0.42 * Kant };
 		Oog = { B.plek.x + B.x.x * P.x + B.y.x * P.y + B.z.x * P.z, B.plek.y + B.x.y * P.x + B.y.y * P.y + B.z.y * P.z, B.plek.z + B.x.z * P.x + B.y.z * P.y + B.z.z * P.z };
 		const double H = Koers + KijkRichting, L = KijkHoogte - 0.05;
 		Doel = { Oog.x + FMath::Cos(H) * FMath::Cos(L) * 10.0, Oog.y + FMath::Sin(L) * 10.0, Oog.z - FMath::Sin(H) * FMath::Cos(L) * 10.0 };

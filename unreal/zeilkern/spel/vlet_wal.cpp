@@ -37,6 +37,8 @@ bool VletSpel::Binnen::kan_in() {
 }
 
 void VletSpel::Binnen::in_uit() {
+	if (in_rib) return uit_rib_stappen();
+	if (kan_rib() && (!kan_in() || tot_rib() < tot_boot())) return in_rib_stappen();
 	if (te_voet) {
 		if (!kan_in()) {
 			meters.bericht = "Loop eerst naar je boot";
@@ -57,15 +59,21 @@ void VletSpel::Binnen::in_uit() {
 	} else meters.bericht = std::hypot(vlet.u, vlet.v) > UIT_V ? "Eerst stilliggen" : "Hier kun je niet uitstappen";
 }
 
-/// Een beeld te voet: de toetsen zijn voor de schipper, de boot ligt onbemand met losse schoten.
-void VletSpel::Binnen::loop(double dt, const Invoer& in) {
-	meters.bericht.clear();
+/// Niemand aan boord van de vlet: roer los, schoten los.
+void VletSpel::Binnen::laat_vlet_los() {
 	for (const char* k : {"rudder", "player", "wrik", "crew_hike_z"}) invoer[k] = 0.0;
 	invoer["sheet"] = invoer["jib_sheet"] = 1.0;
 	invoer["free_helm"] = invoer["wrikstand"] = false;
+}
+
+/// Een beeld te voet: de toetsen zijn voor de schipper.
+void VletSpel::Binnen::loop(double dt, const Invoer& in) {
+	meters.bericht.clear();
+	laat_vlet_los();
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(ROMP_HALF - ROMP_R, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, ROMP_R});
+	rompen.push_back(rib_romp());
 	for (const Vorm& v : vormen) {
 		if (v.boot && std::hypot(v.a.x - loper.x, v.a.y - loper.z) < DICHTBIJ + v.r + v.a.distance_to(v.b)) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
 	}

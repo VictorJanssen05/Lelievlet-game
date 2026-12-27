@@ -8,7 +8,7 @@ namespace vletspel {
 
 /// naam zoals VletSpel::laad hem vraagt; spel = de map van het spel.
 inline std::string lees_los(const std::string& spel, const std::string& naam) {
-	const bool bron = naam == "vlet.json" || naam == "scene.json" || naam == "stuurman.bin" || naam == "loopkaart.bin" || naam.rfind("te_voet", 0) == 0, les = naam.rfind("wsa", 0) == 0 || naam == "oorzaken.json", baan = naam.rfind("t1_", 0) == 0 || naam.rfind("t2_", 0) == 0;
+	const bool bron = naam == "vlet.json" || naam == "scene.json" || naam == "stuurman.bin" || naam == "loopkaart.bin" || naam == "rib.json" || naam.rfind("te_voet", 0) == 0, les = naam.rfind("wsa", 0) == 0 || naam == "oorzaken.json", baan = naam.rfind("t1_", 0) == 0 || naam.rfind("t2_", 0) == 0;
 	std::ifstream f(spel + (bron ? "/unreal/LelievletUnreal/Bron/" : les ? "/data/leerlijn/" : baan ? "/data/courses/" : "/data/") + naam, std::ios::binary);
 	std::ostringstream t;
 	t << f.rdbuf();

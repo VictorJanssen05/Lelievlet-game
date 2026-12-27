@@ -1,4 +1,4 @@
-// Geluid: de lussen van wind en water, en de klap tegen een steiger. Hoe hard iets klinkt staat in zeilkern/spel/geluid.cpp.
+// Geluid: de lussen van wind, water en de motor, en de klap tegen een steiger. Hoe hard iets klinkt staat in zeilkern/spel/geluid.cpp.
 #include "VletPawn.h"
 
 #include "Components/AudioComponent.h"
@@ -32,12 +32,14 @@ void AVletPawn::MaakGeluid()
 	};
 	WindGeluid = Lus(TEXT("wind"));
 	WaterGeluid = Lus(TEXT("water"));
+	MotorLaag = Lus(TEXT("rib_laag"));
+	MotorHoog = Lus(TEXT("rib_hoog"));
 	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Tikken.Add(Laad(Naam));
 	Dreun = Laad(TEXT("bots_hard_1"));
 	// een proefvaart draait terwijl iemand anders op de computer werkt: dan stil, behalve met -geluid
 	if (bProefvaart || bMenuFoto) bGeluid = FParse::Param(FCommandLine::Get(), TEXT("geluid"));
-	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
-	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 6 opnames geladen"), Aantal);
+	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
+	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 8 opnames geladen"), Aantal);
 }
 
 void AVletPawn::SpeelGeluid(float DeltaSeconds)
@@ -47,6 +49,11 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	const float Aan = bGeluid && !(bMenu && bOnderweg) ? 1.0f : 0.0f;      // stil in de pauze
 	WindGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.wind));
 	WaterGeluid->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.water));
+	Geluid.motor(M.toeren, FMath::Abs(M.gas));
+	MotorLaag->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.motor_laag));
+	MotorHoog->SetVolumeMultiplier(Aan * static_cast<float>(Geluid.motor_hoog));
+	MotorLaag->SetPitchMultiplier(static_cast<float>(Geluid.toon_laag));
+	MotorHoog->SetPitchMultiplier(static_cast<float>(Geluid.toon_hoog));
 	if (!bGeluid) return;
 	// elke klap iets anders van toon en sterkte, zodat het niet mechanisch klinkt
 	const auto Klap = [this](USoundWave* Opname, double Sterkte, float Toon)

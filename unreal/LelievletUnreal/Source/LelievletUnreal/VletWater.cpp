@@ -66,10 +66,10 @@ void AVletPawn::MaakWater()
 void AVletPawn::TekenWater()
 {
 	if (!WaterMateriaal) return;
-	// het net schuift met de boot mee (of met de schipper als hij aan wal is) in stappen van één vak, zodat de golven stil blijven staan ten opzichte van de oever
+	// het net schuift mee met de boot waar je in zit (of met de schipper als hij aan wal is) in stappen van één vak, zodat de golven stil blijven staan ten opzichte van de oever
 	constexpr double Vak = 0.25;
 	const vletspel::Houding B = Spel->boot();
-	const Punt Midden = Spel->te_voet() ? Spel->loper() : B.plek;
+	const Punt Midden = Spel->te_voet() ? Spel->loper() : Spel->vaartuig().plek;
 	const double X = FMath::RoundToDouble(Midden.x / Vak) * Vak, Z = FMath::RoundToDouble(Midden.z / Vak) * Vak;
 	Water->SetWorldLocation(FVector(X, Z, 0.0) * 100.0);
 	const vletspel::Golfplaatjes& G = Spel->golven(X, Z);

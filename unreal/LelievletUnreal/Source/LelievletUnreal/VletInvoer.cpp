@@ -27,9 +27,11 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
 	const auto As = [&](const FKey& K) { return static_cast<double>(Speler->GetInputAnalogKeyState(K)); };
 
-	if (Spel->te_voet())
+	In.roep_rib = Tik({ EKeys::F6 });
+	if (Spel->te_voet() || Spel->in_rib())
 	{
-		LeesLopen(In);
+		if (Spel->in_rib()) LeesRib(In);
+		else LeesLopen(In);
 		LeesKijken(DeltaSeconds);
 		return In;
 	}

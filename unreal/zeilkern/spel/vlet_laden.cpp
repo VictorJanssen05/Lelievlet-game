@@ -47,7 +47,7 @@ void VletSpel::Binnen::lees_vlet(const Variant& d) {
 void VletSpel::Binnen::begin() {
 	hek.vergeet();
 	vast = 0;
-	te_voet = false;
+	te_voet = in_rib = false;
 	landvasten.clear();
 	vlet.trek = Variant::lijst({});
 	invoer = Variant::boek({{"rudder", 0.0}, {"player", 0.0}, {"sheet", 0.25}, {"jib_sheet", 0.28}, {"jib_mode", "normal"}, {"board", 1.0}, {"piekeval", 0.45},
@@ -76,14 +76,19 @@ void VletSpel::Binnen::zoek_vormen() {
 	const Vector2 p(vlet.pos.x, vlet.pos.z);
 	if (p.distance_squared_to(vormen_bij) < STUK * STUK) return;
 	vormen_bij = p;
+	vlet.static_obstacles = vormen_rond(p, RUIM);
+}
+
+/// Alles waar je tegenaan kunt varen, tot zoveel meter van p.
+Variant VletSpel::Binnen::vormen_rond(const Vector2& p, double ruim) const {
 	Variant bij = Variant::lijst({});
 	for (const Vorm& v : vormen) {
 		const Vector2 d = v.b - v.a;
 		const double l2 = d.dot(d), t = l2 > 0.0 ? clampf((p - v.a).dot(d) / l2, 0.0, 1.0) : 0.0;
-		const double ver = v.r + RUIM;
+		const double ver = v.r + ruim;
 		if (p.distance_squared_to(v.a + d * t) < ver * ver) bij.append(Variant::boek({{"a", v.a}, {"b", v.b}, {"r", v.r}}));
 	}
-	vlet.static_obstacles = bij;
+	return bij;
 }
 
 }  // namespace vletspel

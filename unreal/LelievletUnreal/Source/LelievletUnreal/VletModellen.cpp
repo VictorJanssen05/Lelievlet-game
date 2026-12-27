@@ -71,6 +71,7 @@ void AVletPawn::Teken()
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenStuurman(false);
 	TekenAnderen();
+	TekenRib();
 	TekenWater();
 }
 

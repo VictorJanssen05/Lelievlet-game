@@ -116,8 +116,11 @@ struct Basis {
 	Basis operator*(const Basis& o) const;
 	Basis transposed() const;
 	Basis inverse() const;
+	Basis orthonormalized() const;
 	double determinant() const;
 };
+
+inline Basis basis_schaal(const Vector3& s) { return Basis(Vector3(s.x, 0.0, 0.0), Vector3(0.0, s.y, 0.0), Vector3(0.0, 0.0, s.z)); }
 
 /// Lijst met een vast soort inhoud (PackedFloat32Array en familie).
 template <class T>

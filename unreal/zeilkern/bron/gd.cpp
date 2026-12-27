@@ -58,6 +58,15 @@ Basis Basis::transposed() const {
 	return r;
 }
 
+/// Gram-Schmidt, in dezelfde volgorde als Godot.
+Basis Basis::orthonormalized() const {
+	const Vector3 kx = kolom(0).normalized();
+	Vector3 ky = kolom(1), kz = kolom(2);
+	ky = (ky - kx * kx.dot(ky)).normalized();
+	kz = (kz - kx * kx.dot(kz) - ky * ky.dot(kz)).normalized();
+	return Basis(kx, ky, kz);
+}
+
 double Basis::determinant() const {
 	return m[0][0] * (m[1][1] * m[2][2] - m[2][1] * m[1][2]) - m[1][0] * (m[0][1] * m[2][2] - m[2][1] * m[0][2]) +
 			m[2][0] * (m[0][1] * m[1][2] - m[1][1] * m[0][2]);

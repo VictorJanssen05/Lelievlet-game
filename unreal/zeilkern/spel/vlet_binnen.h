@@ -2,6 +2,7 @@
 #pragma once
 #include <cmath>
 
+#include "../boten/motorboot.h"
 #include "../boten/zeilen.h"
 #include "../bron/boat_physics.h"
 #include "baan_scherm.h"
@@ -104,6 +105,15 @@ struct VletSpel::Binnen {
 	Lijf lijf;
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;
+	boten::Motorboot rib;          // vlet_rib.cpp
+	boten::MotorInvoer rib_in;
+	RibBeeld rib_beeld;
+	Hekgolf rib_hek;
+	bool in_rib = false;
+	Vector3 rib_motor, rib_schroef;
+	Vector2 rib_plek, rib_vormen_bij = Vector2(1e9, 1e9);
+	Variant rib_vormen = Variant::lijst({});
+	double rib_koers = 0.0, rib_schaal = 1.0;
 	Vector3 fok_hals, fok_top;     // maten van de fok, voor de andere boten
 	double fok_voet = 0.0, fok_op = 0.0;
 	LesSpel les{vlet, env, plas, invoer};
@@ -120,6 +130,7 @@ struct VletSpel::Binnen {
 	void zet_wind(double ms);
 	void reken_vlagen(int rijen);
 	void zoek_vormen();
+	Variant vormen_rond(const Vector2& p, double ruim) const;
 	int zoek_wal(std::vector<Landvast>& uit);
 	int kan_vast();
 	void wissel_vast();
@@ -129,6 +140,20 @@ struct VletSpel::Binnen {
 	bool kan_in();
 	void in_uit();
 	void loop(double dt, const Invoer& in);
+	void laat_vlet_los();
+	bool lees_rib(const Variant& d);
+	void leg_rib();
+	double tot_rib() const;
+	bool kan_rib() const;
+	void in_rib_stappen();
+	bool uit_rib(double& x, double& z) const;
+	void uit_rib_stappen();
+	void vaar_rib(const Invoer& in);
+	void stap_rib();
+	void roep_rib();
+	Loper::Romp rib_romp() const;
+	void meng_rib(double t);
+	void meters_rib();
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);

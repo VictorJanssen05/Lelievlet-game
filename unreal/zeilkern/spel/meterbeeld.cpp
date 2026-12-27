@@ -104,12 +104,38 @@ void uitleg(Doek& d, bool controller, const std::vector<Regel>& regels) {
 	}
 }
 
+const std::vector<Regel> MOTOR = {{"W  S", "RT  LT", "gas, achteruit"}, {"A  D", "stick", "sturen"}, {"Q  E", "LB  RB", "motor schuin zetten"}, {"Enter", "X", "uitstappen bij de kant"},
+		{"R", "View", "terug naar het haventje"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
+
+/// In de RIB: snelheid in km per uur en het gas.
+std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
+	Doek d;
+	const double mx = v.breed * 0.5;
+	const std::string vaart = std::to_string(static_cast<int>(std::lround(m.vaart_ms * 3.6)));
+	d.vak(28, 28, 286, 146, ACHTER);
+	d.tekst(52, 36, vaart, WIT, 72);
+	d.tekst(290, 72, "km per uur", DIM, 28, 1);
+	d.tekst(52, 124, m.vliegt_s > 0.12 ? "Los van het water!" : m.planeert ? "Je planeert" : m.vaart_ms > 0.5 ? "Varen" : "Stil", GEEL, 30);
+	const double hoog = 170.0, x = v.breed - 120.0, onder = 1006.0, vol = std::fabs(m.gas) * hoog;
+	d.vak(x - 60.0, onder - 194.0, 120, 240, ACHTER);
+	d.vak(x - 13, onder - hoog, 26, hoog, LEEG, 13);
+	if (vol >= 1.0) d.vak(x - 13, onder - std::fmax(vol, 26.0), 26, std::fmax(vol, 26.0), m.gas < 0.0 ? GEEL : GROEN, 13);
+	d.tekst(x, onder + 8, m.gas < -0.02 ? "Achteruit" : "Gas", WIT, 24, 0);
+	if (m.slaat_om) d.pil(mx, 36.0, "Omgeslagen! Wacht even", ROOD, 32);
+	else if (m.kan_uit) d.pil(mx, 36.0, std::string("Uitstappen: druk op ") + (v.controller ? "X" : "Enter"), WIT, 32);
+	if (!v.bericht.empty()) d.pil(mx, 250.0, v.bericht, WIT, 44);
+	if (v.uitleg) uitleg(d, v.controller, MOTOR);
+	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
+	return d.uit;
+}
+
 /// Aan wal: geen meters, wel wat je hier kunt doen.
 std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	Doek d;
 	const double mx = v.breed * 0.5;
 	double y = 36.0;
-	if (m.kan_in) {
+	if (m.kan_rib) d.pil(mx, y, std::string("In de RIB stappen: druk op ") + (v.controller ? "X" : "Enter"), GROEN, 32);
+	else if (m.kan_in) {
 		d.pil(mx, y, std::string("Instappen: druk op ") + (v.controller ? "X" : "Enter"), GROEN, 32);
 		y += 72.0;
 		if (m.vast == 0 && !v.controller) d.pil(mx, y, "Je boot ligt los. Vastmaken: druk op 9", GEEL, 32);
@@ -123,6 +149,7 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 }  // namespace
 
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
+	if (m.in_rib) return motorboot(m, v);
 	if (m.te_voet) return aan_wal(m, v);
 	Doek d;
 	snelheid(d, m);

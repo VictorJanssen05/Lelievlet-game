@@ -4,6 +4,7 @@ import re
 import sys
 
 from .pleister_oorzaak import oorzaak
+from .pleister_rib import rib
 
 
 def pleister(tekst, stukken, bestand):
@@ -24,6 +25,8 @@ def pleisters(bestand, s):
     b = os.path.basename(bestand)
     if b == "root_cause_analyzer.gd":
         return oorzaak(s)
+    if b == "rib_physics.gd":
+        return rib(s, pleister, zonder)
     if b == "golf_veld.gd":
         s = zonder(s, "## WMO-golfhoogte", "## Golfgetal k")
         s = s[:s.index("## Korte golfjes die alleen")]

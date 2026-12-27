@@ -31,7 +31,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (boot, plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
 - [~] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.** De lessen zitten erin: kiezen, uitleg, vragen, voordoen, varen, uitslag en diploma. Ook de acht parkoersen en drie wedstrijden tegen computerboten (aftellen, voorrang, straf, uitslag) zitten erin. Bekeken in Unreal op 2026-12-27: 86 tot 93 fps.
       Foto's: starten met `-game -lesfoto`.
-- [~] **6. De andere boten.** De zes vletten van de club zijn te kiezen, elk met eigen kleur, naam en nummer. Nog te doen: lelieschouwen en motorboten, Mijn Vlet met schade, de vaarroute en Harderhaven.
+- [~] **6. De andere boten.** De zes vletten van de club zijn te kiezen, elk met eigen kleur, naam en nummer. De RIB vaart (F6 roept hem op). Nog te doen: lelieschouwen, de andere motorboten, Mijn Vlet met schade, de vaarroute en Harderhaven.
 - [ ] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina.
 - [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
 

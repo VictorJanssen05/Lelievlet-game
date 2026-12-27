@@ -8,6 +8,11 @@ public:
 	double wind = 0.0, water = 0.0;      // sterkte van de twee lussen nu, 0..1
 	double tik = 0.0, dreun = 0.0;       // dit beeld af te spelen: doffe tik op de romp en zware klap; 0 = niets
 
+	double motor_laag = 0.0, motor_hoog = 0.0;                // sterkte van de twee motorlussen
+	double toon_laag = 1.0, toon_hoog = 1.0;                  // zoveel sneller afspelen
+
+	/// Elk beeld: het toerental van de motor, 0 = uit, en hoeveel gas (0..1). Uit scripts/audio/motor_klank.gd.
+	void motor(double toeren, double gas);
 	/// Elk beeld. wind_ms: schijnbare wind, vaart_ms: vaart door het water, klap_ms: snelheid van een nieuwe botsing of 0.
 	void volg(double dt, double wind_ms, double vaart_ms, double klap_ms);
 
