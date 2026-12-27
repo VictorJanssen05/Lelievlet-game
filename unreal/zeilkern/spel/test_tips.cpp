@@ -46,6 +46,18 @@ int test_tips(VletSpel& s) {
 	w.stap(b, true, 1.0, 1.0 / 60.0);
 	meld(vlaag && nog && !w.vlaag(), "een vlaag", vlaag, nog);
 
+	// klem: stil tegen iets aan komt de tip na vijf tellen, in een parkoers niet, en hij gaat weg als je loskomt
+	b = zeil::BoatPhysics();
+	b.afduw_t = 1.0;
+	ZeilTips k, p;
+	for (int i = 0; i < 4 * 60; i++) k.stap(b, true, 1.0, 1.0 / 60.0, true);
+	const bool nog_niet = k.nu() == ZeilTip::GEEN;
+	for (int i = 0; i < 2 * 60; i++) k.stap(b, true, 1.0, 1.0 / 60.0, true), p.stap(b, true, 1.0, 1.0 / 60.0, false);
+	const bool klem = k.nu() == ZeilTip::KLEM;
+	b.afduw_t = 0.0;
+	for (int i = 0; i < 4 * 60; i++) k.stap(b, true, 1.0, 1.0 / 60.0, true);
+	meld(nog_niet && klem && p.nu() == ZeilTip::GEEN && k.nu() == ZeilTip::GEEN, "klem tegen een steiger", nog_niet, klem);
+
 	// midden op de plas met de schoten goed: geen tip
 	const double wind = s.meters().windkracht;
 	for (const double bft : {3.0, 4.0}) {
@@ -77,6 +89,11 @@ int test_tips(VletSpel& s) {
 		return false;
 	};
 	meld(staat_er("Je helt te veel. Grootschoot vieren: S") && staat_er("Zwaard omhoog, rif 1"), "in beeld", 1.0, 1.0);
+	m.zeiltip = ZeilTip::KLEM;
+	const bool strijk = staat_er("Je ligt klem. Strijk de zeilen om af te duwen: 7 en 8");
+	m.wrikt = true;
+	meld(strijk && staat_er("Je ligt klem. Houd S vast om af te duwen"), "in beeld als je klem ligt", strijk, 1.0);
+	m.zeiltip = ZeilTip::HELLING;
 	v.les = true;
 	meld(!staat_er("Je helt te veel. Grootschoot vieren: S"), "in een les zegt de les het", 0.0, 0.0);
 	s.zet_windkracht(wind);
