@@ -16,7 +16,7 @@ from plas import deel
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
-from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
+from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje, vinkjes
 from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
@@ -25,7 +25,7 @@ from plas.stand import VERDER, Stand
 from plas.straat import straat
 from plas.water import water
 
-VERSIE = 43      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 44      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
@@ -74,7 +74,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"] + (["vinkjes"] if gebied else [])      # als allerlaatste
 
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
@@ -118,7 +118,7 @@ def gegevens_mee():
     for naam in os.listdir(banen):
         if naam.startswith(("t1_", "t2_")):
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
-    for naam in ("vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
+    for naam in ("graskaart.bin", "vlet.json", "schouw.json", "scene.json", "route.json", "route.bin", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "groeikaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     os.makedirs(os.path.join(doel, "harderhaven"), exist_ok=True)
     for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "groeikaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
@@ -138,6 +138,8 @@ def stap(n, s, assen):
         bomen(s, assen)
     elif n == "ondergrond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
         ondergrond(assen)
+    elif n == "vinkjes":
+        vinkjes()
     elif n == "straat":
         straat(assen)
     elif n == "planten":
