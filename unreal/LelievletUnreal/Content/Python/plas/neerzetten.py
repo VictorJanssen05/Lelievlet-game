@@ -61,17 +61,33 @@ def _bootje(c, m, nr):
 
 
 def bomen(s, assen):
+    # de plas: struiken langs de waterkant en het bos verder weg (gereedschap/grond/struiken.py en bos.py); Harderhaven: groen_buiten.py
+    erbij = _rijen("harderhaven/struiken") if s["gebied"] else _rijen("struiken") + _rijen("bos")
+    _soorten(s["bomen"] + s.get("route_bomen", []) + erbij, "Bomen ", s, assen)
+
+
+def struiken_route(s, assen):
+    """Struiken langs de vaarroute, los van de bomen: samen vragen ze te veel geheugen (gereedschap/grond/groen_buiten.py)."""
+    _soorten(_rijen("struiken_route"), "Struiken ", s, assen)
+
+
+def bos_route(s, assen):
+    """De bomen verder van de vaarroute, tot 1 km (gereedschap/grond/achterland.py)."""
+    _soorten(_rijen("bos_route"), "Bos ", s, assen)
+
+
+def _rijen(naam):
+    with open(os.path.join(BRON, naam + ".json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _soorten(rijen, groepnaam, s, assen):
     per = {}
-    erbij = []
-    if not s["gebied"]:      # de plas: struiken langs de waterkant, en het bos verder weg (gereedschap/grond/struiken.py en bos.py)
-        for naam in ("struiken", "bos"):
-            with open(os.path.join(BRON, naam + ".json"), encoding="utf-8") as f:
-                erbij += json.load(f)
-    for t in s["bomen"] + s.get("route_bomen", []) + erbij:
+    for t in rijen:
         per.setdefault(int(t[0]), []).append(t)
     for i, lijst in sorted(per.items()):
         soort = s["boomsoorten"][i]
-        probeer("boom " + soort, _boom, soort, lijst, s, assen)
+        probeer("boom " + soort, _boom, soort, lijst, s, assen, groepnaam)
 
 
 def _boom_model(soort, s):
@@ -89,13 +105,13 @@ def _boom_model(soort, s):
     return m
 
 
-def _boom(soort, lijst, s, assen):
+def _boom(soort, lijst, s, assen, groepnaam):
     m = _boom_model(soort, s)
     zeg("%s: %d bomen" % (soort, len(lijst)))
     plekken = []
     for t in lijst:      # soort, x, y, z, hoogte, breedte, draaiing
         plekken.append(unreal.Transform(assen.punt(t[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[6]), unreal.Vector(t[5], t[5], t[4])))
-    comp = groep("Bomen " + soort, m, unreal.HierarchicalInstancedStaticMeshComponent)
+    comp = groep(groepnaam + soort, m, unreal.HierarchicalInstancedStaticMeshComponent)
     comp.set_editor_property("world_position_offset_disable_distance", 9000)      # verder dan 90 m zie je het blad niet bewegen
     schaduw_vast(comp)
     comp.add_instances(plekken, False, True)

@@ -1,5 +1,6 @@
 // De boot op de botenkar: vangen, omhoog, over het erf en in de loods (scripts/gameplay/helling_mode.gd en loods_mode.gd). De regels staan in helling/.
 #include "helling.h"
+#include "loods.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -157,7 +158,8 @@ void VletSpel::Binnen::Helling::draai_om() {
 
 /// Waar je nu niet doorheen loopt: de boot in de loods, en de kar als hij stilstaat.
 void VletSpel::Binnen::Helling::werk_los() {
-	t.los = {kiellijn(LOODS_PLEK[RESERVE_PLEK], VLET)};
+	t.los.clear();
+	if (const int plek = b.loods->tweede.plek; plek >= 0) t.los.push_back(kiellijn(LOODS_PLEK[plek], b.loods->maat()));
 	if (erf.plek >= 0) t.los.push_back(kiellijn(LOODS_PLEK[erf.plek], boot()));
 	else if (erf.vrij) {
 		if (!erf.duwt) t.los.push_back(kiellijn(erf.kar, boot()));

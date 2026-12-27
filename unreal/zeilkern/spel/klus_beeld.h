@@ -41,8 +41,6 @@ struct KlusBeeld {
 	int kijkt = eigen::NIETS_VAST;           // dit ding zit onder het vizier: laat het oplichten
 	Houding hout[2];                         // loods_giek en loods_riem; de schade erop geeft VletSpel::hout_schade
 
-	Houding reserve;                         // de reservevlet op zijn bokken: alleen de kale romp; de schade erop geeft VletSpel::reserve_schade
-
 	// first person, alleen als bezig
 	Punt oog, kijk;                          // plek van de camera, en de richting (lengte 1)
 	Houding hand[2], arm[2];                 // rechts en links: loods_hand_r en loods_hand_l, loods_hand_arm (1 m lang langs y, al op maat)

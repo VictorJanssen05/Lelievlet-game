@@ -1,4 +1,5 @@
 // Wat elk beeld meebeweegt zonder dat de boot er iets van voelt: schroefwater, spetters, windstrepen en de afgemeerde vletten.
+#include "loods.h"
 #include "vlet_binnen.h"
 #include "voorkeuren.h"
 
@@ -105,6 +106,7 @@ const std::vector<float>& VletSpel::rompen(double x, double z) {
 	i.rompen.erbij(i.schouw ? SCHOUW : VLET, i.beeld.boot, i.vak);
 	for (const MotorBeeld& m : i.motor_beeld) if (m.zichtbaar) i.rompen.erbij(Rompen::vorm(m.sleutel), m.boot, m.romp);
 	for (const AndereBoot& a : i.anderen) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
+	if (const AndereBoot& a = i.loods->beeld; i.loods->ligt()) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
 	for (const Houding& h : i.liggers) i.rompen.erbij(VLET, h, i.tuigen[0].vak);
 	for (const Binnen::Schip& s : i.schepen) {
 		for (const MotorBeeld& m : i.motor_beeld) {

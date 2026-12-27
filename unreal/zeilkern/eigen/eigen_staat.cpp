@@ -45,6 +45,42 @@ std::string nieuwe_sleutel(size_t lang) {
 
 void schrijf(std::ostream& uit, const Plaats& p) { uit << ' ' << p.x << ' ' << p.y << ' ' << p.z; }
 std::istream& lees(std::istream& in, Plaats& p) { return in >> p.x >> p.y >> p.z; }
+
+/// Een regel per plek en per deuk, met voor aan het begin.
+void schrijf(std::ostream& uit, const Schade& s, const std::string& voor) {
+	for (const SchadePlek& q : s.plekken) {
+		uit << voor << "plek " << q.id << ' ' << q.zone << ' ' << q.soort << ' ' << q.stap << ' ' << q.gaaf << ' ' << q.r << ' ' << q.ernst << ' ' << q.hoek << ' ' << q.zaad << ' ' << q.tijd;
+		schrijf(uit, q.p);
+		schrijf(uit, q.n);
+		uit << '\n';
+	}
+	for (const Deuk& q : s.deuken) {
+		uit << voor << "deuk " << q.id << ' ' << q.r << ' ' << q.diep << ' ' << q.zaad << ' ' << q.tijd;
+		schrijf(uit, q.p);
+		schrijf(uit, q.n);
+		uit << '\n';
+	}
+}
+
+/// De rest van zo'n regel; wat = "plek" of "deuk".
+void lees(std::istream& in, const std::string& wat, Schade& s) {
+	if (wat == "plek") {
+		SchadePlek q;
+		int zone = 0, soort = 0, stap = 0;
+		in >> q.id >> zone >> soort >> stap >> q.gaaf >> q.r >> q.ernst >> q.hoek >> q.zaad >> q.tijd;
+		lees(lees(in, q.p), q.n);
+		if (!in || zone < 0 || zone > LAK || soort < 0 || soort > SCHUUR || stap < 0 || stap > GRONDEN) return;
+		q.zone = static_cast<Zone>(zone);
+		q.soort = static_cast<Soort>(soort);
+		q.stap = static_cast<Stap>(stap);
+		s.plekken.push_back(q);
+	} else if (wat == "deuk") {
+		Deuk q;
+		in >> q.id >> q.r >> q.diep >> q.zaad >> q.tijd;
+		lees(lees(in, q.p), q.n);
+		if (in) s.deuken.push_back(q);
+	}
+}
 }
 
 void keur(Schade& s) {
@@ -77,19 +113,9 @@ std::string profiel_tekst(const Profiel& p) {
 		uit << "vlet " << v.beslag << ' ' << v.plek << ' ' << v.versie << ' ' << v.vuil << ' ' << v.uren << ' ' << v.meters << ' ' << v.botsingen << ' ' << v.reparaties << ' ' << v.teller << "\nnaam "
 			<< plat(v.naam) << "\nnummer " << plat(v.nummer) << "\ngemaakt " << v.gemaakt << '\n';
 		if (!v.id.empty()) uit << "id " << v.id << '\n';
-		for (const SchadePlek& q : v.plekken) {
-			uit << "plek " << q.id << ' ' << q.zone << ' ' << q.soort << ' ' << q.stap << ' ' << q.gaaf << ' ' << q.r << ' ' << q.ernst << ' ' << q.hoek << ' ' << q.zaad << ' ' << q.tijd;
-			schrijf(uit, q.p);
-			schrijf(uit, q.n);
-			uit << '\n';
-		}
-		for (const Deuk& q : v.deuken) {
-			uit << "deuk " << q.id << ' ' << q.r << ' ' << q.diep << ' ' << q.zaad << ' ' << q.tijd;
-			schrijf(uit, q.p);
-			schrijf(uit, q.n);
-			uit << '\n';
-		}
+		schrijf(uit, v, "");
 	}
+	for (int i = 0; i < LOODS_STUKKEN; i++) schrijf(uit, p.loods[i], "loods " + std::to_string(i) + ' ');
 	const std::string t = uit.str();
 	char som[16];
 	std::snprintf(som, sizeof som, "%08x\n", controle(t));
@@ -120,25 +146,15 @@ bool lees_profiel(const std::string& tekst, Profiel& p) {
 		else if (wat == "gemaakt") in >> v.gemaakt;
 		else if (wat == "id" && sleutel(rest, 32)) v.id = rest;
 		else if (wat == "geheim" && sleutel(rest, 64)) uit.geheim = rest;
-		else if (wat == "plek") {
-			SchadePlek q;
-			int zone = 0, soort = 0, stap = 0;
-			in >> q.id >> zone >> soort >> stap >> q.gaaf >> q.r >> q.ernst >> q.hoek >> q.zaad >> q.tijd;
-			lees(lees(in, q.p), q.n);
-			if (!in || zone < 0 || zone >= LAK || soort < 0 || soort > SCHUUR || stap < 0 || stap > GRONDEN) continue;
-			q.zone = static_cast<Zone>(zone);
-			q.soort = static_cast<Soort>(soort);
-			q.stap = static_cast<Stap>(stap);
-			v.plekken.push_back(q);
-		} else if (wat == "deuk") {
-			Deuk q;
-			in >> q.id >> q.r >> q.diep >> q.zaad >> q.tijd;
-			lees(lees(in, q.p), q.n);
-			if (in) v.deuken.push_back(q);
-		}
+		else if (wat == "loods") {
+			int i = -1;
+			if (in >> i >> wat && i >= 0 && i < LOODS_STUKKEN) lees(in, wat, uit.loods[i]);
+		} else lees(in, wat, v);
 	}
 	EigenVlet& v = uit.vlet;
+	std::erase_if(v.plekken, [](const SchadePlek& q) { return q.zone == LAK; });      // dat zit alleen op hout
 	keur(v);
+	for (Schade& s : uit.loods) keur(s);
 	v.beslag = std::clamp(v.beslag, 0, KLEUR_AANTAL - 1);
 	v.plek = std::clamp(v.plek, 0, 5);
 	v.versie = std::max(1, v.versie);

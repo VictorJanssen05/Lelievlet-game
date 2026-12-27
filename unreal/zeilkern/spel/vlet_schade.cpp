@@ -33,7 +33,7 @@ void VletSpel::Binnen::Eigen::begin(const std::string& vlet_huid) {
 		meter.contact(wie, stof_van(ob, a.x), l.x, l.y, n.x, n.y, vn, vt, kracht, deel, dt);
 	};
 	b.vlet.wal_cb = [this](bool vooruit, double zij, double v, double massa) { if (vaart()) meter.wal(vooruit, zij, v, massa); };
-	in_loods = [this] { return vaart() && b.helling->erf.plek >= 0; };
+	in_loods = [this] { return (vaart() && b.helling->erf.plek >= 0) || (b.loods->is_eigen(b.loods->tweede.nr) && b.loods->tweede.plek >= 0); };
 	beurt = [this] { als_nieuw(); };
 }
 

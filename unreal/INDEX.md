@@ -61,6 +61,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Riet, gras, bloemen en varens: wat waar groeit | `wal/groei.cpp`, `wal/groei.h` | `vak`, `volgende` |
 | Planten in beeld zetten rond de camera, hoe ver je ze ziet | `Source/VletGroei.cpp` | `Volg`, `Hang`, `VER` |
 | Hoe hoog het gras waar is, en hoe een pol eruitziet | `gereedschap/grond/gras.py` (`Bron/graskaart.bin`) | `kaart`, `pol` |
+| Grond langs het Schiekanaal en in Harderhaven: welk stuk gras, klinkers, tegels of asfalt is | `gereedschap/grond/kaartgrond.py` (`Bron/kaartgrond/`), materiaal in `Python/plas/kaartgrond.py` | `lagen`, `tint`; `kaartgrond`, `verf_grond` |
+| Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
+| Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
+| Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
+| Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |
 | Kleur van gras, gelijk aan de grond eronder | `Python/plas/groei.py` | `GRAS_CODE`, `gras_kleur` |
 | Bos verder dan 90 m van het water (tegen een lege horizon) | `gereedschap/grond/bos.py` (`Bron/bos.json`) | `te_zien`, `onderhout`, `SOORTEN` |
 | Hoe planten eruitzien en buigen in de wind | `Python/plas/groei.py`, modellen uit `gereedschap/export/groei.gd` | `buig_code`, `KLEUR_CODE`, `_planten` |
@@ -235,7 +240,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen | `helling/hulp.cpp` | `roep`, `naar_huis`, `verder` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
-| Loods: de reservevlet met oude schrammen, en de klussende scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `zet_vlet`, `zet_scouts`, `TekenLoods` |
+| Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
+| Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |
 | Helling en loods: om muren en boten heen lopen | `helling/weg.cpp` | `rooster`, `pad` |
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |
 | Helling en loods in het spel: boot op de kar, droog, RIB opzij | `spel/vlet_helling.cpp` | `stap`, `probeer_vast`, `zet_boot`, `kleed`, `ruim_rib` |

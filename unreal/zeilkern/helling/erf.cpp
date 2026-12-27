@@ -70,8 +70,8 @@ void Erf::op_rails() {
 	begin_schuif(OP_RAILS, {SLIP_A, D_BOVEN, omgedraaid ? PI : 0.0});
 }
 
-void Erf::haal() {
-	kar = LOODS_PLEK[plek];
+void Erf::haal(int nr) {
+	kar = LOODS_PLEK[nr];
 	plek = -1;
 	vrij = duwt = true;
 	begin_schuif(OP_DE_KAR, BINNEN);

@@ -135,7 +135,7 @@ class VletSpel {
 public:
 	explicit VletSpel(bool zoals_godot = false);      // ja: de zeilen met rechte stukken, om naast Godot te leggen
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin (mag leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin, grasstrook.bin (mogen leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -275,7 +275,10 @@ public:
 
 	const KlusBeeld& klus() const;              // klussen in de botenloods (vlet_klus.cpp)
 	const eigen::SchadeBeeld& hout_schade(int stuk);      // de plekken op KlusBeeld::hout
-	const eigen::SchadeBeeld& reserve_schade();           // en die op KlusBeeld::reserve (vlet_loods.cpp)
+	const eigen::SchadeBeeld& reserve_schade();           // op de reservevlet, ook als je erin vaart
+	bool in_reserve() const;                    // je vaart in de reservevlet
+	const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
+	bool tweede_te_zien() const;
 	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 

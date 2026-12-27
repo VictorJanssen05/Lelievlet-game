@@ -91,6 +91,28 @@ struct Speler {
 	}
 };
 
+/// Waar de boot op de kar heen wijst, in de assen van het terrein.
+inline double kar_hoek(const Speler& p) {
+	const Houding& k = p.s.helling().kar;
+	return std::atan2(-(k.x.x * p.t.langs[0] + k.x.z * p.t.langs[1]), k.x.x * p.t.uit[0] + k.x.z * p.t.uit[1]);
+}
+
+/// De kar over het erf duwen, of trekken. Ja: hij is er.
+inline bool duw(Speler& p, double a, double d, bool achteruit = false) {
+	for (int i = 0; i < 3600; i++) {
+		const helling::Plek b = p.t.naar_terrein(p.s.boot().plek.x, p.s.boot().plek.z);
+		const double wa = a - b.a, wd = d - b.d;
+		p.in = {};
+		if (std::hypot(wa, wd) < 0.25) return true;
+		const double af = std::remainder(std::atan2(wa, -wd) + (achteruit ? 3.141592653589793 : 0.0) - kar_hoek(p), 6.283185307179586);
+		p.in.lopen.opzij = af > 0.03 ? -1.0 : af < -0.03 ? 1.0 : 0.0;
+		if (std::fabs(af) < 0.12) p.in.lopen.vooruit = achteruit ? -1.0 : 1.0;
+		p.stap();
+	}
+	p.in = {};
+	return false;
+}
+
 /// Ligt de boot in de loods? Helling op, erf over en parkeren.
 inline bool naar_binnen(Speler& p) {
 	Punt w = p.kaart(20.9, 7.0);
@@ -114,20 +136,8 @@ inline bool naar_binnen(Speler& p) {
 	p.stap(60);
 	p.loop(22.8, -17.5);
 	p.e();
-	for (const helling::Plek& doel : {helling::Plek{17.8, -15.7}, helling::Plek{10.2, -15.7}}) {
-		for (int i = 0; i < 3600; i++) {
-			const Houding& k = p.s.helling().kar;
-			const helling::Plek b = p.t.naar_terrein(p.s.boot().plek.x, p.s.boot().plek.z);
-			const double wa = doel.a - b.a, wd = doel.d - b.d;
-			if (std::hypot(wa, wd) < 0.25) break;
-			const double nu = std::atan2(-(k.x.x * p.t.langs[0] + k.x.z * p.t.langs[1]), k.x.x * p.t.uit[0] + k.x.z * p.t.uit[1]);
-			const double af = std::remainder(std::atan2(wa, -wd) - nu, 6.283185307179586);
-			p.in = {};
-			p.in.lopen.opzij = af > 0.03 ? -1.0 : af < -0.03 ? 1.0 : 0.0;
-			if (std::fabs(af) < 0.12) p.in.lopen.vooruit = 1.0;
-			p.stap();
-		}
-	}
+	duw(p, 17.8, -15.7);
+	duw(p, 10.2, -15.7);
 	p.in = {};
 	p.e();
 	p.stap(600);

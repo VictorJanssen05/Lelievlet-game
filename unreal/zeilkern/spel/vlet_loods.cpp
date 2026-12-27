@@ -1,5 +1,8 @@
-// De reservevlet op zijn bokken en de klussende scouts neerzetten (scripts/gameplay/vloot_haven.gd en loods_klussers.gd).
+// De oude schrammen op de reservevlet, en de klussende scouts neerzetten (scripts/gameplay/vloot_haven.gd en loods_klussers.gd).
 #include "loods.h"
+
+#include <algorithm>
+#include <ctime>
 
 #include "klus.h"
 
@@ -8,6 +11,7 @@ namespace vletspel {
 using namespace helling;
 
 namespace {
+constexpr double SCHUIF = 0.2;                                          // m: zoveel verschilt de plek van een oude schram per keer
 constexpr double ZICHT = 45.0;                                          // m: van verder weg zie je ze niet
 constexpr double BANK_HOOK = 0.35, ROMP_HOOK = 1.25;                    // rad: haren of papier omlaag op de bank, naar voren tegen een romp
 constexpr eigen::Zone ROOD = eigen::ROOD, GEEL = eigen::GEEL, BEIGE = eigen::BEIGE;
@@ -19,25 +23,39 @@ constexpr int HUID[Klussers::AANTAL] = {1, 3, 1}, HAAR[Klussers::AANTAL] = {1, 0
 
 void VletSpel::Binnen::Loods::begin() {
 	if (!b.helling->er) return;
+	schrammen(4711);
+}
+
+/// zaad bepaalt waar ze precies zitten en hoe ze eruitzien.
+void VletSpel::Binnen::Loods::schrammen(int zaad) {
 	staat = {};
-	for (int i = 0; i < 4; i++) eigen::oude_schram(staat, b.eigen->huid, OUD[i].zone, OUD[i].x, OUD[i].kant, OUD[i].hard, 4711 + 97 * i);
+	for (int i = 0; i < 4; i++) eigen::oude_schram(staat, b.eigen->huid, OUD[i].zone, OUD[i].x + SCHUIF * ((zaad / 7 + 37 * i) % 41 - 20) / 20.0, OUD[i].kant, OUD[i].hard, zaad + 97 * i);
 	schade.neem_over(staat);
-	zet_vlet();
 }
 
-void VletSpel::Binnen::Loods::zet_vlet() {
-	const Stand& s = LOODS_PLEK[RESERVE_PLEK];
-	b.klus->beeld.reserve = houding(b.helling->stel({s.a, s.d}, boot_hoogte(VLET), s.hoek + (boeg_achter ? GD_PI : 0.0)));
+void VletSpel::Binnen::Loods::bewaar(eigen::Profiel& p) const {
+	if (!b.helling->er) return;
+	p.loods[0] = staat;
+	for (int i = 0; i < eigen::HOUTSTUKKEN; i++) p.loods[1 + i] = b.klus->hout[i].staat;
 }
 
-void VletSpel::Binnen::Loods::draai_om() {
-	boeg_achter = !boeg_achter;
-	zet_vlet();
+void VletSpel::Binnen::Loods::neem_over(const eigen::Profiel& p) {
+	if (!b.helling->er) return;
+	const auto te_doen = [](const eigen::Schade& s) { return !s.deuken.empty() || std::any_of(s.plekken.begin(), s.plekken.end(), [](const eigen::SchadePlek& q) { return q.stap != eigen::KLAAR; }); };
+	const int zaad = static_cast<int>(std::time(nullptr) % 90000);
+	if (te_doen(p.loods[0])) schade.neem_over(staat = p.loods[0]);
+	else schrammen(zaad);
+	for (int i = 0; i < eigen::HOUTSTUKKEN; i++) {
+		Klus::Hout& h = b.klus->hout[i];
+		h.schade->neem_over(h.staat = te_doen(p.loods[1 + i]) ? p.loods[1 + i] : eigen::oud_hout(static_cast<eigen::HoutStuk>(i), zaad + i));
+	}
 }
 
 void VletSpel::Binnen::Loods::verder(double dt) {
 	if (!b.helling->er) return;
-	if (schade.verder(dt) > 0) schade.bewaar(staat);      // de verf is droog: die plek is weg
+	if (schade.verder(dt) > 0 && schade.bewaar(staat)) b.eigen->veranderd();      // de verf is droog: die plek is weg
+	if (tweede.plek >= 0 && tweede.plek == b.helling->erf.plek) tweede.plek = tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;      // net tegelijk neergezet
+	zet_boot();
 	zet_scouts(dt);
 }
 
@@ -50,7 +68,7 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 	nu.te_voet = b.te_voet;
 	nu.klust = b.klus->bezig();
 	nu.kar = h.erf.vrij && h.erf.kar.a < 17.0;
-	for (int i = 0; i < PLEKKEN; i++) nu.bezet[i] = i == RESERVE_PLEK || i == h.erf.plek;
+	for (int i = 0; i < PLEKKEN; i++) nu.bezet[i] = i == tweede.plek || i == h.erf.plek;
 	klussers.verder(dt, nu);
 	for (size_t i = 0; i < klussers.wie.size(); i++) {
 		const Klusser& w = klussers.wie[i];
@@ -81,6 +99,5 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 }
 
 const std::vector<AndereLoper>& VletSpel::klussers() const { return b->loods->scouts; }
-const eigen::SchadeBeeld& VletSpel::reserve_schade() { return b->loods->schade.beeld(); }
 
 }  // namespace vletspel

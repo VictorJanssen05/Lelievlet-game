@@ -40,7 +40,7 @@ class AVletGroei : public AActor
 
 public:
 	AVletGroei();
-	void Begin(const vletspel::Groei& InKern);
+	void Begin(const vletspel::Groei& InKern, int32 Gebied);      // Gebied: welke van vletspel::GEBIEDEN
 	/// Elk beeld: haalt weg wat te ver is en zet er een vak bij. Kwaliteit 0 laag, 1 midden, 2 hoog.
 	void Volg(const FVector& Oog, int32 Kwaliteit);
 	/// Wacht op het vak dat nog uitgerekend wordt: daarna mag de kern weg.

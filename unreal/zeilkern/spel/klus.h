@@ -14,7 +14,6 @@ struct VletSpel::Binnen::Klus {
 	Binnen& b;
 	KlusBeeld beeld;
 	bool bezig() const { return beeld.bezig; }
-	bool aan_reserve() const { return waar == RESERVE; }
 	void begin(const std::string& vlet_huid);      // na het laden
 	/// De toets Gebruiken te voet. Nee: je staat niet bij de verfhoek.
 	bool pak_op();
@@ -33,7 +32,7 @@ struct VletSpel::Binnen::Klus {
 	} hout[eigen::HOUTSTUKKEN];
 
 private:
-	enum Waar { GEEN = -1, BOOT, RESERVE, EERSTE_HOUT };      // daarna de stukken hout
+	enum Waar { GEEN = -1, BOOT, TWEEDE, EERSTE_HOUT };      // waar je mee vaart, de andere vlet in de loods, en daarna de stukken hout
 	eigen::Huid huid;
 	KlusHand handen;
 	Stand3 hoek;                           // de verfhoek
@@ -55,6 +54,8 @@ private:
 	Stand3 op_terrein(double a, double d, double hoog) const;
 	Vector3 plek_van(int s) const;
 	bool bij_hoek() const;
+	int boot() const;                      // welke van de vloot; -1 bij hout
+	bool aan_eigen() const;                // je eigen vlet
 	bool is_hout() const { return waar >= EERSTE_HOUT; }
 	Hout& stuk() { return hout[waar - EERSTE_HOUT]; }
 	eigen::BootSchade* schade();           // van waar je aan klust, of niets

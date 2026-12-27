@@ -63,6 +63,10 @@ void VletSpel::Binnen::lees_meters() {
 	meters.kan_in = kan_in();
 	meters.kan_uit = !te_voet && !bezig() && uitstap(x, z);
 	meters_motorboot();
+	if (loods->bij_boot()) {
+		meters.kan_motorboot = loods->naam(loods->tweede.nr);
+		meters.kan_in = false;
+	}
 }
 
 VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), loods(new Loods(*this)) {}
@@ -127,7 +131,8 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
 	if (!b->groei.lees(lees("groeikaart.bin"), b->kaart)) return "groeikaart.bin";
-	if (!b->groei.lees_gras(lees("graskaart.bin"))) return "graskaart.bin";      // Harderhaven heeft er nog geen
+	if (!b->groei.lees_gras(lees("graskaart.bin"))) return "graskaart.bin";
+	if (gebied == 0 && !b->groei.lees_strook(lees("grasstrook.bin"))) return "grasstrook.bin";
 	if (hier.pontons && !b->laad_pontons(lees("ponton.json"))) return "ponton.json";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;
@@ -141,6 +146,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->loods->begin();
 	b->minikaart.begin(b->plas, gebied == 0 ? "minikaart_plas" : "minikaart_harderhaven", gebied == 0 ? 760.0 : 1180.0);
 	b->begin();
+	b->loods->zet_boot();
 	b->meng_beeld(1.0, 0.0);
 	b->meng_motorboten(1.0);
 	b->lees_meters();
