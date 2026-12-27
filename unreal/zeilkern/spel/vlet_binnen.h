@@ -29,7 +29,6 @@
 namespace vletspel {
 
 using namespace zeil;
-
 constexpr double STAP = 1.0 / 60.0;
 constexpr int DOEK_NU = 18, DOEK_NV = 32;      // vakken van het zeildoek in beeld, langs het onderlijk en langs de mast
 
