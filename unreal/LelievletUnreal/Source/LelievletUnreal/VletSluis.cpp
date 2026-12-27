@@ -45,7 +45,8 @@ void AVletPawn::MaakSluis()
 		const vletspel::SluisKant& K = Kanten[Nr];
 		for (int32 I = 0; I < PER_KANT; I++)
 		{
-			UStaticMeshComponent* Deel = Los(I < 4 ? FString::Printf(TEXT("sluis_%s_%d"), I < 2 ? TEXT("deur") : TEXT("schuif"), K.sluis) : I < 6 ? TEXT("sluis_lamp_groen") : TEXT("sluis_lamp_rood"), I < 4);
+			const TCHAR* Soort = I < 2 ? TEXT("deur") : I < 4 ? TEXT("schuif") : I < 6 ? TEXT("lamp_groen") : TEXT("lamp_rood");
+			UStaticMeshComponent* Deel = Los(I < 4 ? FString::Printf(TEXT("sluis_%s_%d"), Soort, K.sluis) : FString::Printf(TEXT("sluis_%s"), Soort), I < 4);
 			if (I < 4) NatteStof(Deel, Nr);
 			else Deel->SetWorldLocation(Plek(K.lamp[I % 2]) + FVector(0.0, 0.0, (I < 6 ? -LAMP : LAMP) * 100.0));
 			Sluis.Delen.Add(Deel);
