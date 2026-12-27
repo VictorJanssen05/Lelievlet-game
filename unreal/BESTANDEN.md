@@ -218,6 +218,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `haven_nat.py`: legt in `ondergrond.glb` de grond voor de kade van Maasgroep 18 en in het haventje met de helling onder water; na `maak_ondergrond.py`
 - `oever_ver.py`: `Bron/oever_ver.json` en `Bron/harderhaven/oever_ver.json`; na `export.gd`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
+- `ligplaatsen.py`: waar woonboten liggen (BAG) en hoe groot ze zijn (AHN); hoort bij `woonboten.py`
+- `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevels.py`, voor `achterland.py`
 - `beschoeiing.py`: `Bron/beschoeiing.json` en `beschoeiing_<nr>.glb`, losse planken, palen en dekplank; opnieuw na een export van `stad_*.glb`
 - `straat_route.py`: `Bron/straat_route.json`, straatspullen langs de vaarroute tot en met de Coolhaven
