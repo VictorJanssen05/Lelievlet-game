@@ -31,6 +31,10 @@ public:
 	/// Droog genoeg om vanuit de boot op te stappen.
 	bool droog(double x, double z) const;
 
+	/// Een drijvend dek dat anders kan komen te liggen: de oefenpontons (spel/vlet_ponton.cpp). lx, lz = de lange kant op.
+	struct Vlot { double x, z, lx, lz, half_lang, half_breed, hoogte; };
+	std::vector<Vlot> vlotten;
+
 	static constexpr double RAND = 1150.0;      // m, verder kun je niet lopen
 
 private:

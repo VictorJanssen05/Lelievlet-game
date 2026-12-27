@@ -109,7 +109,7 @@ std::string LesCoach::kies(const LesOpdracht& o, const LesStand& s, const ZeilHu
 	if (h.bezig == "wending") return "Goed zo! De computer maakt de draai af.";
 	if (h.bezig == "gijp") return Zin("Pas op voor de gijp, hoofd laag!") + (h.gijp_af ? " De computer draait door." : "");
 	if (h.bezig == "remmen" && (o.tot_steiger(s) >= 4.5 || o.gemist(s))) return "De computer laat de zeilen los om te remmen.";
-	const bool stil_goed = o.is_een_van({"stop", "deins", "strijk", "hijs", "aanleg", "drenkeling", "afvaart", "tempo"});
+	const bool stil_goed = o.is_een_van({"stop", "deins", "strijk", "hijs", "aanleg", "drenkeling", "afvaart", "tempo", "anker"});
 	const bool los = h.zeilen == "los";
 	if (!stil_goed && s.hoek < 35.0 && s.v < 0.45) return Zin("Je ligt in de wind. ") + (los ? "Druk op {fok_over} en stuur één kant op." : "Stuur rustig één kant op.");
 	if (!stil_goed && o.soort != "overstag" && s.hoek < 38.0 && s.u > 0.4 && niveau >= 2) return "Je zeil klappert: stuur van de wind af.";
@@ -159,7 +159,12 @@ std::string LesCoach::bij(const LesOpdracht& o, const LesStand& s, const ZeilHul
 	} else if (o.soort == "afvaart") {
 		if (s.hoek < 45.0 && h.zeilen != "auto") return h.fok_zelf || h.zeilen == "los" ? "Fok bak ({fok_over}) duwt de punt weg." : "Stuur één kant op en houd vol.";
 		if (s.schoot > goed + 0.2) return "Schoot aan ({schoot_aan}) en wegvaren.";
+	} else if (o.soort == "anker") {
+		if (s.anker) return "Goed zo. Laat de boot achteruit drijven tot de lijn strak staat.";
+		if (s.hoek > 25.0) return "Stuur de punt in de wind: " + (s.u > -0.05 ? naar : weg) + ".";
+		return s.v < 0.4 ? "Laat nu het anker zakken ({anker})." : "Punt in de wind en wachten tot je stilligt.";
 	} else if (o.soort == "strijk") {
+		if (s.anker) return "";
 		if (s.hoek > 70.0) return "Stuur eerst naar de wind toe: " + naar + ".";
 	}
 	return "";

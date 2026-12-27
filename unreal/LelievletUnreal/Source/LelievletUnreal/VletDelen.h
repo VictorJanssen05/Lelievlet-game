@@ -7,11 +7,15 @@
 
 class AActor;
 class AVletGroei;
+class UAudioComponent;
+class UCameraComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
+class USoundWave;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
 

@@ -1,9 +1,10 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "VletBouw.h"
 #include "VletDelen.h"
 #include "VletEigen.h"
 #include "geluid.h"
@@ -17,16 +18,8 @@
 namespace boten { struct Vloot; }
 struct FKey;
 
-class UAudioComponent;
-class UCameraComponent;
-class UMaterialInstanceDynamic;
-class UProceduralMeshComponent;
-class USoundWave;
 class SVletMenu;
 class SVletMeters;
-class UStaticMesh;
-class UStaticMeshComponent;
-class UTexture2D;
 
 UCLASS()
 class AVletPawn : public APawn
@@ -150,6 +143,10 @@ private:
 	void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
 	void TekenSluis();
+	void TekenPontons();
+	void PontonFotos(float DeltaSeconds);
+	void LaadFilm(float DeltaSeconds);
+	bool FilmCamera();
 	void RouteFotos(float DeltaSeconds);
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -203,6 +200,7 @@ private:
 	UPROPERTY() FVletHelling Helling;
 	UPROPERTY() FVletEigen Eigen;                                        // je eigen vlet en je zeiler
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorLaag;
@@ -270,6 +268,7 @@ private:
 	std::vector<vletspel::MeterDing> LesLijst;
 	std::string Voortgang;             // zoals bewaard
 	int32 SpullenVersie = -1;
+	FVletBouw Bouw;                    // zelf een parkoers maken
 	bool bLessen = false;              // het vorige beeld: in de lessen
 	bool bLesMuis = false;
 	FVector2D MuisWas = FVector2D::ZeroVector;
@@ -283,6 +282,8 @@ private:
 	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
 	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
+	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
+	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
 	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 

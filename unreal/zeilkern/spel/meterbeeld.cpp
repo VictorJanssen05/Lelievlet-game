@@ -210,8 +210,9 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);
 	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
-	else if (m.vast != 0) let_op(m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
+	else if (m.vast != 0) let_op(m.vast == 3 ? (v.controller ? "Je ligt voor anker. Ophalen: houd " + pad_naam(PAD_L3) + " vast" : "Je ligt voor anker. Ophalen: druk op " + toets_naam(VASTMAKEN)) : m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
+	if (!m.ponton.empty() && !v.les && m.vast == 0) let_op("Je bent bij " + m.ponton + ". Oefenen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : "druk op " + toets_naam(OEFENEN)), BLAUW);
 	if (!v.les) tip(d, m, v, y);
 	if (!v.les) onderweg(d, m, v, v.breed * 0.5, y);
 	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT);

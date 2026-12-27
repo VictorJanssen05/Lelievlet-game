@@ -36,6 +36,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.uitzitten = invoer["crew_hike_z"];
 	meters.wrikt = ja(invoer["wrikstand"]);
 	meters.in_les = bezig();
+	meters.oefent = ponton.bezig();
+	meters.ponton = kan_oefenen() ? lessen::Pontons::LIJST[ponton.bezig() ? ponton.ponton : ponton.bij].naam : "";
 	meters.grootzeil_op = getal(invoer["main_hoist"]) > 0.5;
 	meters.fok_op = getal(invoer["jib_hoist"]) > 0.5;
 	meters.fok_bak = vlet.fok_over;
@@ -118,6 +120,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
 	if (!b->groei.lees(lees("groeikaart.bin"), b->kaart)) return "groeikaart.bin";
+	if (hier.pontons && !b->laad_pontons(lees("ponton.json"))) return "ponton.json";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
@@ -165,6 +168,8 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	}
 	if (!lessen_open()) b->neem_boot(b->gekozen);      // na een les weer in je eigen schouw
 	if (scherm_open() && b->bezig() && !samen.aan()) dt = 0.0;      // tijdens het lezen staat alles stil
+	if (in.oefenen) open_oefenen();
+	const bool oefent = b->ponton.bezig() && dt > 0.0 && b->aan_stuur < 0 && !b->te_voet;
 	const bool les = b->les.bezig() && dt > 0.0, baan = b->baan.bezig() && dt > 0.0;
 	if (b->bezig()) {
 		b->te_voet = false;
@@ -178,11 +183,17 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (dt > 0.0) b->bestuur(dt, mee);
 		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
 	} else if (dt > 0.0) {
+		if (in.opnieuw && oefent) {
+			b->ponton.opnieuw();
+			in.opnieuw = false;
+		}
+		if (oefent) b->ponton.voor();
 		if (in.opnieuw && b->aan_stuur >= 0) b->leg_motorboot(b->motorboten[b->aan_stuur]);
 		else if (in.opnieuw) samen.aan() ? samen.ligplek() : b->begin();
 		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
+		if (oefent && b->ponton.bezig()) b->ponton.na(clampf(in.roer + in.stick, -1.0, 1.0), dt, b->vast != 0);
 		b->gids(dt, in.sluis);
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();
@@ -190,6 +201,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	}
 	if (in.opnieuw && dt > 0.0) b->meters.bericht = "Opnieuw";
 	if (in.toon != 0) b->wissel_uitleg(in.toon);
+	b->draai_pontons();
 	b->rest += dt;
 	b->stappen = 0;
 	b->meters.klap_ms = 0.0;
@@ -214,14 +226,19 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 			samen.hinder(Vector2(b->vlet.pos.x, b->vlet.pos.z), om);
 			b->vlet.obstacles = om;
 		}
+		if (b->film) b->film->stap(STAP, Vector2(b->vlet.pos.x, b->vlet.pos.z), Vector2(b->vlet.get_world_velocity().x, b->vlet.get_world_velocity().z), b->env, b->plas);
 		b->env.sim_time += samen.aan() ? samen.tik(b->rest) : STAP;
 		std::swap(b->vorig, b->nieuw);
 		b->maak(b->nieuw);
 		if (samen.race()) samen.race_stap(b->vlet.impact_count > botsingen);
 		if (baan) b->baan.stap(STAP, b->vlet.impact_count > botsingen);
+		if (oefent && b->ponton.bezig()) b->ponton.stap(STAP, b->vlet.impact_count > botsingen ? b->vlet.impact_speed : 0.0);
 		if (les && !b->les.stap(STAP, b->vlet.impact_count > botsingen ? b->vlet.impact_speed : 0.0)) break;
 	}
 	if (les) b->les.verder(dt);
+	b->ponton.verder(dt, b->aan_stuur < 0 && !b->te_voet);
+	if (!b->ponton.bericht.empty()) b->meters.bericht.swap(b->ponton.bericht);
+	b->ponton.bericht.clear();
 	if (baan) b->baan.verder(dt);
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);

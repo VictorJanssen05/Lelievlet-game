@@ -273,7 +273,7 @@ void VletSpel::samen_blijf(const std::string& reden) {
 	b->samen->waarom = reden;
 }
 
-bool VletSpel::typt() const { return b->samen->scherm.typt() || b->eigen->scherm.typt() || b->eigen->zeiler.typt() || b->instel.vraagt_toets(); }
+bool VletSpel::typt() const { return b->samen->scherm.typt() || b->baan_scherm.typt() || b->eigen->scherm.typt() || b->eigen->zeiler.typt() || b->instel.vraagt_toets(); }
 
 bool VletSpel::samen_reis(int& gebied, std::string& doel) {
 	std::optional<Binnen::Samen::Doel>& r = b->samen->reis;

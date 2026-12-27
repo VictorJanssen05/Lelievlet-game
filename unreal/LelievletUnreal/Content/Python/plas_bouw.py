@@ -26,7 +26,7 @@ from plas.stand import VERDER, Stand
 from plas.straat import straat
 from plas.water import water
 
-VERSIE = 41      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 43      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
@@ -72,7 +72,7 @@ def onderdelen(gebied, s):
     def alles(*voor):
         return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
 
-    lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_")
+    lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
@@ -80,7 +80,7 @@ def onderdelen(gebied, s):
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
     """Een vaargebied, of alleen wat er anders is (plas/deel.py). Geeft False als het geheugen vol raakt; dan is alles tot daar opgeslagen."""
-    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n) and (anders is None or gebied + "|" + n in anders)]
+    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n) and deel.raakt(anders, gebied + "|" + n)]
     if not te_doen:
         return True
     niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -113,7 +113,7 @@ def gegevens_mee():
     os.makedirs(doel, exist_ok=True)
     for naam in ("lelievlet.json", "vlet_physics.json", "lelieschouw.json", "schouw_physics.json", "plas.json", "kielzog.json", "kielzog.bin"):
         shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", naam), os.path.join(doel, naam))
-    for naam in ("wsa1.json", "wsa2.json", "wsa3.json", "wsa4.json", "oorzaken.json"):
+    for naam in ("wsa1.json", "wsa2.json", "wsa3.json", "wsa4.json", "oorzaken.json", "ponton.json"):
         shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", "leerlijn", naam), os.path.join(doel, naam))
     banen = os.path.join(PROJECT, "..", "..", "data", "courses")
     for naam in os.listdir(banen):
@@ -181,6 +181,10 @@ def stap(n, s, assen):
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
         elif n.endswith("_touw"):
             lijnen_dikker(m, n)
+        bewaar_als(m, naam)
+    elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
+        m = mesh(n)
+        probeer("nanite " + n, nanite, m)
         bewaar_als(m, naam)
     elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, deuren en lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
         bewaar_als(mesh(n), n)

@@ -21,5 +21,6 @@ for n in $(grep -hEo '`[A-Za-z0-9_/.]+\.(cpp|h|py|gd|sh|cs)`' INDEX.md BESTANDEN
 	if [ -z "$(find . ../scripts -name "$(basename "$n")" -print -quit)" ]; then echo "BESTAAT NIET MEER: $n"; fout=1; fi
 done
 if command -v python3 > /dev/null; then python3 gereedschap/index_controle.py || fout=1; fi      # de functies uit de tabel
+if command -v python3 > /dev/null; then python3 gereedschap/anders_controle.py || fout=1; fi      # de onderdelen die opnieuw gebouwd worden
 [ $fout = 0 ] && echo "Index klopt en alle bestanden zijn kort genoeg."
 exit $fout

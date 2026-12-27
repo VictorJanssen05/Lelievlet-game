@@ -108,7 +108,7 @@ void VletSpel::Binnen::meng_motorboten(double t) {
 		MotorBeeld& uit = motor_beeld[i];
 		uit.boot = houding({s.basis, s.plek});
 		if (m.hut) maak_trossen(m, {s.basis, s.plek}, uit.touwen);
-		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt;
+		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt || (film && !m.boot->vast);
 		std::vector<Stand3> st(m.delen.size());
 		for (size_t k = 0; k < m.delen.size(); k++) {
 			const Motorplek::Deel& d = m.delen[k];

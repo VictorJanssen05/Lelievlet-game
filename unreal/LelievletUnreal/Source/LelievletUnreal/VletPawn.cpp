@@ -62,17 +62,20 @@ void AVletPawn::BeginPlay()
 	Super::BeginPlay();
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
-	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
+	Bouw.bFoto = FParse::Param(FCommandLine::Get(), TEXT("bouwfoto"));
+	bLesFoto = Bouw.bFoto || FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
 	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
 	bAvontuurFoto = FParse::Param(FCommandLine::Get(), TEXT("avontuurfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
 	bUitlegFoto = FParse::Param(FCommandLine::Get(), TEXT("uitlegfoto"));
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
+	bPontonFoto = FParse::Param(FCommandLine::Get(), TEXT("pontonfoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
 	Eigen.bFoto = FParse::Param(FCommandLine::Get(), TEXT("vletfoto"));
 	Helling.bFoto = FParse::Param(FCommandLine::Get(), TEXT("loodsfoto"));
-	bWalFoto = Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bEffectFoto || bNatuurFoto || Eigen.bFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
+	bWalFoto = bLaadfilm || Eigen.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -143,13 +146,15 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (!SamenFoto.IsEmpty()) SamenFotos(DeltaSeconds, In);
 	if (bWalFoto)
 	{
-		if (bMotorFoto) MotorFotos(DeltaSeconds);
+		if (bLaadfilm) LaadFilm(DeltaSeconds);
+		else if (bMotorFoto) MotorFotos(DeltaSeconds);
 		else if (bAvontuurFoto) AvontuurFotos(DeltaSeconds);
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
 		else if (Eigen.bFoto) EigenFotos(DeltaSeconds);
 		else if (Helling.bFoto) HellingFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
+		else if (bPontonFoto) PontonFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
 		In = WalIn;
 	}
@@ -169,9 +174,10 @@ void AVletPawn::Tick(float DeltaSeconds)
 	Teken();
 	TekenSluis();
 	TekenHelling();
+	TekenPontons();
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
-	ZetCamera(DeltaSeconds);
+	if (!FilmCamera()) ZetCamera(DeltaSeconds);
 	MaakPadBeeld(bVaart && !bMenu && !LesSchermOpen());
 }
