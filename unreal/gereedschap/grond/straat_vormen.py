@@ -1,7 +1,7 @@
-"""Maakt Bron/straat_<soort>.glb: eenvoudige lantaarn, bank, prullenbak, wegwijzer, stoplicht, fietsnietjes en parasols.
+"""Maakt Bron/straat_<soort>.glb: eenvoudige lantaarn, prullenbak, wegwijzer, stoplicht, fietsnietjes en parasols.
 
     python3 unreal/gereedschap/grond/straat_vormen.py
-Voorkant naar +x, voet op y = 0. Ze staan er als er geen mooier model van Fab op de pc staat (Python/plas/straat.py).
+Voorkant naar +x, voet op y = 0. Ze staan er als er geen mooier model van Fab op de pc staat (Python/plas/straat.py). Bank en picknicktafel: meubels/polyhaven.py.
 """
 import os
 import numpy as np
@@ -75,20 +75,6 @@ def lantaarn():
     v.doos('zink', (0.68, 5.70, 0), (0.62, 0.07, 0.24))
     v.doos('glas', (0.70, 5.655, 0), (0.46, 0.03, 0.18))
     v.bewaar('lantaarn')
-
-
-def bank():
-    v = Vorm()
-    for z in (-0.68, 0.68):
-        v.doos('zwart', (0.02, 0.21, z), (0.42, 0.05, 0.06))
-        v.doos('zwart', (0.18, 0.21, z), (0.05, 0.42, 0.06))
-        v.doos('zwart', (-0.17, 0.21, z), (0.05, 0.42, 0.06))
-        v.doos('zwart', (-0.24, 0.62, z), (0.05, 0.46, 0.06), 12)
-    for x in (-0.13, -0.02, 0.09, 0.20):
-        v.doos('hout', (x, 0.44, 0), (0.095, 0.04, 1.8))
-    for i, y in enumerate((0.58, 0.70, 0.82)):
-        v.doos('hout', (-0.185 - 0.026 * i, y, 0), (0.035, 0.095, 1.8), 12)
-    v.bewaar('bank')
 
 
 def bak():
@@ -167,7 +153,7 @@ def parasol(naam, doek):
 
 
 if __name__ == '__main__':
-    for maak in (lantaarn, bank, bak, wijzer, stoplicht, fietsen):
+    for maak in (lantaarn, bak, wijzer, stoplicht, fietsen):
         maak()
     parasol('parasol', 'doek')
     parasol('parasol_rood', 'doek_rood')
