@@ -8,7 +8,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
 - `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
-- `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletLoods.cpp`: de reservevlet en de klussende scouts
+- `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
@@ -51,6 +51,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_waar.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
 - `spel/test_klus.cpp`, met de speler in `spel/test_klusser.h`: knapt een plek, een deuk, het vuil en de giek op, van spullen pakken tot bewaren
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, en een oude schram op de reservevlet schuren
+- `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
 ## Boot tussen berekening en beeld: `zeilkern/spel/`
 
@@ -128,7 +129,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 
 - `terrein.h`, `terrein.cpp`: maten, muren, vloer en de schuifdeur; `muren.cpp`: gemaakt door `gereedschap/helling_muren.gd`, niet met de hand wijzigen
 - `kar.h`, `kar.cpp`: de kar op de rails; `erf.h`, `erf.cpp`: de kar los over het erf en in de loods; `hulp.h`, `hulp.cpp`: de scouts die komen helpen; `klussers.h`, `klussers.cpp`: de scouts die altijd in de loods klussen; `weg.h`, `weg.cpp`: hun weg zoeken
-- In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`; de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`
+- In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`; de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`, ruilen van boot in `spel/tweede_boot.cpp`
 - `spel/test_helling.cpp`: de test, een hele rit van het water naar de loods en terug, met de metingen van `gereedschap/meet_helling.gd`; los te draaien met `test_spel <map> <metingen> helling`
 
 ## Aan wal: `zeilkern/wal/`

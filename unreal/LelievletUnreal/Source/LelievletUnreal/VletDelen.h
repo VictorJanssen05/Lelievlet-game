@@ -65,6 +65,7 @@ struct FAndereVlet
 	int32 Versie = -1;     // van Van, zoals hij nu gekleed is
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;
+	bool bKaal = false;    // alleen de romp is te zien
 };
 
 /// De losse delen van een motorboot (VletMotorboot.cpp).

@@ -38,6 +38,9 @@ struct VletSpel::Binnen::Helling {
 	bool gebruik();
 	/// Een stand op het terrein: hoogte boven het water, hoek om de y-as.
 	Stand3 stel(const helling::Plek& p, double hoogte, double hoek) const;
+	/// Zet de boot die nu de jouwe is op de kar; hij stond op deze plek in de loods.
+	void op_de_kar(int plek, bool boeg_achter);
+	void zet_droog(bool ja);
 	void draai_om();                       // de boot in de loods met de boeg de andere kant op
 	bool enter();                          // Enter: loslaten. Nee: je had niets vast
 	/// Na de rekenstappen: helpers, deuren, waar jij staat, en de regels boven in beeld.
@@ -59,7 +62,6 @@ private:
 	void zeg(const std::string& wat) { b.meters.bericht = wat; }
 	// vlet_helling.cpp
 	void laat_vrij();
-	void zet_droog(bool ja);
 	void probeer_vast();
 	void stap_rails(double dt);
 	void stap_erf(double dt);
@@ -70,6 +72,7 @@ private:
 	void rib_terug();
 	// helling_doen.cpp
 	Doen wat_kan() const;
+	int haal_plek() const;                 // van de boot waar je in de loods naast staat, of -1
 	helling::Plek plaats(int i) const { return erf.vrij ? erf.duwplek(i) : helling::trekplek(i, kar.d); }
 	void roep();
 	void laat_los(bool juich = false);

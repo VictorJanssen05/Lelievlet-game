@@ -130,13 +130,13 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 	}
 	for (int i = 0; i < PLEKKEN; i++) {
 		const Stand& s = LOODS_PLEK[i];
-		const bool reserve = i == RESERVE_PLEK;
-		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + 0.05, s.hoek + ((reserve ? b.loods->boeg_achter : kar.boeg_land) ? 0.0 : GD_PI)));
+		const bool tweede = i == b.loods->tweede.plek;
+		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + 0.05, s.hoek + ((tweede ? b.loods->tweede.boeg_achter : kar.boeg_land) ? 0.0 : GD_PI)));
 		beeld.nummer[i] = houding(stel({s.a, s.d}, KADE + 0.056, s.hoek + GD_PI));
-		beeld.bok[i].zichtbaar = reserve || erf.plek == i;
+		beeld.bok[i].zichtbaar = tweede || erf.plek == i;
 		beeld.nummer[i].zichtbaar = !beeld.bok[i].zichtbaar;
 	}
-	beeld.doel = erf.duwt && !erf.schuift() ? VRIJE_PLEK : -1;
+	beeld.doel = erf.duwt && !erf.schuift() ? b.loods->vrije_plek() : -1;
 	maak_touw(k, mix.kar_d);
 	zet_helpers(dt);
 	if (bezig()) zet_mij(dt, mix);
