@@ -128,7 +128,7 @@ func _bewaar(b: Bak, naam: String) -> void:
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = d[0]; a[Mesh.ARRAY_NORMAL] = d[1]; a[Mesh.ARRAY_TEX_UV] = d[2]; a[Mesh.ARRAY_INDEX] = d[3]
-		if naam.begins_with("stad") or naam.begins_with("haven") or naam.begins_with("route"):      # gelijke hoekpunten samenvoegen
+		if naam.begins_with("stad") or naam.begins_with("haven") or naam.begins_with("ponton") or naam.begins_with("route"):      # gelijke hoekpunten samenvoegen
 			var st := SurfaceTool.new()
 			var los_ := ArrayMesh.new()
 			a[Mesh.ARRAY_VERTEX] = _uit(d[0], d[3]); a[Mesh.ARRAY_NORMAL] = _uit(d[1], d[3]); a[Mesh.ARRAY_TEX_UV] = _uit(d[2], d[3]); a[Mesh.ARRAY_INDEX] = null
@@ -152,7 +152,7 @@ func _bewaar(b: Bak, naam: String) -> void:
 	var mi := MeshInstance3D.new(); mi.name = naam; mi.mesh = am
 	r.add_child(mi); mi.owner = r
 	var g := GLTFDocument.new()
-	if (naam.begins_with("haven") and naam != "haven_blad") or naam.begins_with("route") or naam == "grond":
+	if (naam.begins_with("haven") and naam != "haven_blad") or naam.begins_with("ponton") or naam.begins_with("route") or naam == "grond":
 		g.image_format = "JPEG"
 		g.lossy_quality = 0.95 if naam == "grond" else 0.88
 	var s := GLTFState.new()

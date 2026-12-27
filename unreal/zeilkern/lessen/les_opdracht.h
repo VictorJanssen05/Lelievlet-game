@@ -7,6 +7,7 @@
 //   vlaag      sec, max_helling               aanleg    bij [x, y], wal hoger/lager, breed, manier
 //   afvaart    weg (m van de steiger)         drenkeling bij [x, y]
 //   strijk     zeil groot/fok/beide           hijs      zeil
+//   anker      sec (vast aan een strakke lijn)
 #pragma once
 #include <set>
 #include <string>
@@ -66,7 +67,7 @@ public:
 private:
 	Vector2 begin;
 	double houd = 0.0, laagste = GD_INF, in_wind = 0.0;
-	bool ruim = false, te_hard_nu = false;
+	bool ruim = false, te_hard_nu = false, ligt = false;      // ligt: het anker is uit
 	bool is_gemeld(const std::string& id) const;
 	void let_op(const LesStand& s, double dt, const Gebeurtenissen& g);
 	void af(int basis, const std::string& wat = "");
@@ -83,6 +84,7 @@ private:
 	void afvaart(const LesStand& s, const Gebeurtenissen& g);
 	void drenkeling(const LesStand& s);
 	void zeilen(const LesStand& s, bool strijken);
+	void anker(const LesStand& s, double dt);
 };
 
 }  // namespace lessen

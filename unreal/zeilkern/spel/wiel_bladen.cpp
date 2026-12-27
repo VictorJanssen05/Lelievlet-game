@@ -35,9 +35,11 @@ WielBlad zeilen(const Meters& m) {
 	auto& k = b.knoppen;
 	if (!m.in_les) {
 		if (!m.sleper.empty()) k.push_back(knop("sleep_los", "Sleep losgooien", tik(&Invoer::vastmaken), "achter de " + m.sleper));
+		else if (m.vast == 3 || m.kan_vast == 3) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Anker ophalen" : "Anker laten zakken", tik(&Invoer::vastmaken), m.vast ? "ligt voor anker" : ""));
 		else if (m.vast == 2 || (m.vast == 0 && m.kan_vast == 2)) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Los van de paal" : "Lijn om de paal", tik(&Invoer::vastmaken), m.vast ? "neus aan de paal" : "neus bij de paal"));
 		else k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "vaart los"));
 	}
+	if (!m.ponton.empty()) k.push_back(knop("oefenen", m.oefent ? "Andere oefening" : "Oefenen", tik(&Invoer::oefenen), "bij het ponton", m.oefent));
 	k.push_back(knop(m.grootzeil_op ? "groot_neer" : "groot_op", m.grootzeil_op ? "Grootzeil strijken" : "Grootzeil hijsen", tik(&Invoer::hijs_groot), m.grootzeil_op ? "staat" : "gestreken", m.grootzeil_op));
 	k.push_back(knop(m.fok_op ? "fok_neer" : "fok_op", m.fok_op ? "Fok strijken" : "Fok hijsen", tik(&Invoer::hijs_fok), m.fok_op ? "staat" : "gestreken", m.fok_op));
 	k.push_back(knop("fok_over", "Fok over", tik(&Invoer::fok_over)));
@@ -123,7 +125,7 @@ WielBlad varen(const Meters& m, const std::string& camera) {
 		b.knoppen.push_back(knop("wind_minder", "Minder wind", stap(&Invoer::windkracht, -1), wind));
 		if (m.motorboot.empty()) b.knoppen.push_back(knop("rib", "Naar de RIB", tik(&Invoer::roep_motorboot)));
 	}
-	b.knoppen.push_back(knop("opnieuw", "Opnieuw", tik(&Invoer::opnieuw), m.motorboot.empty() ? "terug naar het begin" : "terug naar zijn plek"));
+	b.knoppen.push_back(knop("opnieuw", "Opnieuw", tik(&Invoer::opnieuw), m.oefent ? "deze oefening" : m.motorboot.empty() ? "terug naar het begin" : "terug naar zijn plek"));
 	return b;
 }
 

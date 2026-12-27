@@ -46,6 +46,8 @@ void LesStand::lees(BoatPhysics& phys, const EnvState& env, const Oefenveld& vel
 	giek = rad_to_deg(phys.boom);
 	groot_op = phys.main_hoist;
 	fok_op = phys.jib_hoist;
+	anker = ja(inp.get("anker", false));      // zet spel/vlet_aanleggen.cpp
+	lijn_strak = ja(inp.get("lijn_strak", false));
 }
 
 double LesStand::peiling(const Vector2& naar) const {

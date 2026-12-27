@@ -47,11 +47,22 @@ void VletSpel::open_parkoersen() {
 	b->neem_vlet();
 	b->baan_scherm.open_lijst();
 }
+void VletSpel::open_bouwen(const std::string& van) {
+	b->samen->weg("");
+	b->neem_vlet();
+	b->baan_scherm.open_bouwen(van);
+}
+const std::map<std::string, std::string>& VletSpel::eigen_parkoersen(int& versie) const {
+	const EigenBanen& e = b->baan_scherm.bouw.eigen;
+	versie = e.versie;
+	return e.teksten;
+}
+void VletSpel::zet_eigen_parkoersen(const std::map<std::string, std::string>& teksten) { b->baan_scherm.bouw.eigen.lees(teksten); }
 void VletSpel::open_instellingen() { b->instel.open(); }
 bool VletSpel::instellen() const { return b->instel.wat != InstelScherm::DICHT; }
 bool VletSpel::vraagt_toets() const { return b->instel.vraagt_toets(); }
-bool VletSpel::lessen_open() const { return b->bezig() || scherm_open(); }
-bool VletSpel::scherm_open() const { return instellen() || b->samen->scherm.wat != SamenScherm::DICHT || b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
+bool VletSpel::lessen_open() const { return b->bezig() || oefent() || scherm_open(); }
+bool VletSpel::scherm_open() const { return instellen() || b->ponton_scherm.open || b->samen->scherm.wat != SamenScherm::DICHT || b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
 bool VletSpel::in_les() const { return b->bezig(); }
 bool VletSpel::begin_les(const std::string& id, bool voordoen) {
 	b->neem_vlet();
@@ -67,6 +78,7 @@ bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) {
 }
 void VletSpel::pauzeer_les() {
 	if (scherm_open()) return;
+	if (oefent()) return open_oefenen();
 	if (samen()) return b->samen->scherm.open();
 	if (b->les.bezig()) b->scherm.pauze();
 	else if (b->baan.bezig()) b->baan_scherm.pauze();
@@ -74,12 +86,13 @@ void VletSpel::pauzeer_les() {
 const std::vector<MeterDing>& VletSpel::scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z) {
 	if (instellen()) return b->instel.beeld(breed, in);
 	if (b->samen->scherm.wat != SamenScherm::DICHT) return b->samen->scherm.beeld(breed, dt, in);
+	if (b->ponton_scherm.open || (oefent() && !b->bezig())) return b->ponton_scherm.beeld(breed, in, controller, kijk_x, kijk_z);
 	const bool parkoers = b->baan.bezig() || b->baan_scherm.wat != BaanScherm::VAART;
 	return parkoers ? b->baan_scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z) : b->scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z);
 }
 const std::vector<Voorwerp>& VletSpel::voorwerpen(int& versie) const {
-	versie = b->les.spullen_versie + b->baan.spullen_versie;      // elk van beide gaat alleen omhoog
-	return b->baan.bezig() ? b->baan.spullen : b->les.spullen;
+	versie = b->les.spullen_versie + b->baan.spullen_versie + b->ponton.spullen_versie;      // elk van de drie gaat alleen omhoog
+	return b->baan.bezig() ? b->baan.spullen : oefent() ? b->ponton.spullen : b->les.spullen;
 }
 bool VletSpel::doel(Punt& waar) const {
 	Vector2 p;
@@ -87,7 +100,7 @@ bool VletSpel::doel(Punt& waar) const {
 		waar = {p.x, 0.0, p.y};
 		return true;
 	}
-	for (const Voorwerp& v : b->les.spullen) {
+	for (const Voorwerp& v : oefent() ? b->ponton.spullen : b->les.spullen) {
 		if (!v.nu) continue;
 		waar = v.plek;
 		return true;

@@ -41,6 +41,8 @@ public:
 	const LesOpdracht& opdracht() const { return const_cast<LesLoop*>(this)->opdracht(); }
 	/// Zet de boot op het begin van de les.
 	void begin(BoatPhysics& phys, EnvState& env, Variant& inp);
+	/// Begin waar de boot nu ligt, met de zeilen zoals ze staan (oefenen bij een ponton).
+	void begin_hier(BoatPhysics& phys, EnvState& env, Variant& inp);
 	/// Deze opdracht opnieuw, vanaf de plek waar hij begon. Te hard aangelegd kost een punt.
 	void opnieuw(BoatPhysics& phys, EnvState& env, Variant& inp);
 	void stoot(double v) { stoten.push_back({"stoot", v}); }
