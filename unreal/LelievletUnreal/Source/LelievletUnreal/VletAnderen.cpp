@@ -1,17 +1,20 @@
 // De computerboten van een wedstrijd en de boten van andere spelers: dezelfde modellen als de eigen boot, met een naam erboven.
 #include "VletPawn.h"
 
+#include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
-#include "VletHulp.h"
+#include "VletHuid.h"
 #include "meterbeeld.h"
 #include "../../../zeilkern/boten/vloot.h"
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Bakboord3, Stuurboord3, Mast, Stagen, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mens3_bb"), TEXT("mens3_sb"), TEXT("mast"), TEXT("stagen") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Maten, Aantal = Maten + 6 };      // Maten: de fokkenmaat, de derde en de vierde, elk aan bakboord en aan stuurboord
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"),
+		TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mens3_bb"), TEXT("mens3_sb"), TEXT("mens4_bb"), TEXT("mens4_sb") };
+	constexpr double MAN_VER = 6000.0;      // cm: verder weg zie je hem niet meer bewegen
 	constexpr double NAAM_HOOG = 6.3, LOPER_HOOG = 2.1;      // m boven het water, net boven de mast; en boven de voeten van wie loopt
 }
 
@@ -32,6 +35,11 @@ void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
 	}
 	Nieuw.Naam = MaakModel(TEXT("naam_3"), false);
 	Nieuw.Naam->AttachToComponent(Nieuw.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
+	Nieuw.Man = NewObject<UProceduralMeshComponent>(this);
+	Nieuw.Man->SetMobility(EComponentMobility::Movable);
+	Nieuw.Man->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Nieuw.Man->SetupAttachment(Nieuw.Wortel);
+	Nieuw.Man->RegisterComponent();
 	for (int32 I = 0; I < 4; I++) Nieuw.Zeilen.Add(MaakDoek(I / 2, I % 2, Nieuw.Wortel));
 	MaakSoort(Nieuw, Boot);
 	Anderen.Add(Nieuw);
@@ -50,6 +58,8 @@ void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 	}
 	ZetFok(A.Zeilen, Boot.schouw);
 	for (int32 I = 0; I < 4; I++) VulDoek(A.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, Boot.schouw, true);
+	A.Man->ClearAllMeshSections();
+	if (Boot.man && KleedHuid(A.Man, *Boot.man, Boot.schouw ? TEXT("schouw_stuurman") : TEXT("stuurman"))) TekenHuid(A.Man, *Boot.man, true);
 }
 
 void AVletPawn::TekenAnderen()
@@ -76,8 +86,9 @@ void AVletPawn::TekenAnderen()
 		A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
 		A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 		A.Delen[Stagen]->SetVisibility(B.stagen);
-		for (const int32 D : { Bakboord, Bakboord3 }) A.Delen[D]->SetVisibility(B.bemand && !B.aan_stuurboord);
-		for (const int32 D : { Stuurboord, Stuurboord3 }) A.Delen[D]->SetVisibility(B.bemand && B.aan_stuurboord);
+		for (int32 M = 0; M < Aantal - Maten; M++) A.Delen[Maten + M]->SetVisibility(B.scouts >= M / 2 + 2 && B.aan_stuurboord == (M % 2 == 1));
+		A.Man->SetVisibility(B.bemand);
+		if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
 		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);
 	}
 }

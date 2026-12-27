@@ -109,9 +109,12 @@ struct AndereBoot {
 	int vloot = 0;                             // welke van vloot()
 	std::string naam;
 	Houding boot, giek, gaffel, rijglijn, roer, mast;
-	bool schouw = false, bemand = true;
+	bool schouw = false, bemand = true;        // bemand: er zit iemand aan het roer; de rest van de bemanning blijft altijd aan boord
+	std::shared_ptr<Stuurman> man;             // wie er stuurt
+	bool man_nieuw = false;                    // hij beweegt dit beeld
 	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
+	int scouts = 3;                            // aan boord, met de stuurman erbij
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 };
 

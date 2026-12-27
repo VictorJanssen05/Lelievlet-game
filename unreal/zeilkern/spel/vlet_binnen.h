@@ -100,8 +100,9 @@ struct Tuig {
 	/// Maten van gehesen zeilen, voor de boten van anderen (vlet_anderen.cpp).
 	struct Doekmaat {
 		SailCloth groot;
-		Vector3 fok_hals, fok_top;
-		double fok_voet = 0.0, fok_op = 0.0, roer_max = 0.0;      // fok_voet 0: nog niet gemeten
+		Vector3 fok_hals;
+		struct Fok { Vector3 top; double voet = 0.0, op = 0.0; } fok[2];      // gewoon en stormfok; voet 0: nog niet gemeten
+		double roer_max = 0.0;
 	} maat;
 	void lees(const Variant& d);
 };
@@ -262,9 +263,14 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	static void zeil_af(Zeil& uit, const std::vector<Vector3>& v, const ZeilVorm& vorm);
 	void meet_doek(Tuig& t, BoatPhysics& boot);
 	void meet_tuigen();
-	/// hijs: hoe ver grootzeil en fok gehesen zijn; plat: 1 als de mast ligt.
-	void maak_ander(AndereBoot& uit, const BootStand& s, const Tuig& t, const double hijs[2], double plat);
-	void maak_anderen(double t);
+	struct ZeilStand {
+		double hijs[2] = {1.0, 1.0};    // hoe ver grootzeil en fok gehesen zijn
+		double plat = 0.0, rif = 0.0;   // plat: 1 als de mast ligt; rif: m doek om de giek
+		bool stormfok = false;
+	};
+	void maak_ander(AndereBoot& uit, const BootStand& s, const Tuig& t, const ZeilStand& z);
+	void stuur_ander(AndereBoot& uit, double roer, double dt);
+	void maak_anderen(double t, double dt);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();
 	void meng_beeld(double t, double dt);

@@ -28,7 +28,7 @@ void VletSpel::Binnen::begin() {
 		env.sim_time += STAP;
 	}
 	Tuig& t = tuigen[schouw ? 1 : 0];
-	if (t.maat.fok_voet == 0.0) meet_doek(t, vlet);
+	if (t.maat.fok[0].voet == 0.0) meet_doek(t, vlet);
 	maak(vorig);
 	nieuw = vorig;
 }

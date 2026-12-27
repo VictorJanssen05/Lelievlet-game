@@ -64,7 +64,7 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	MotorHoog->SetPitchMultiplier(static_cast<float>(Geluid.toon_hoog));
 	if (Effect <= 0.0f) return;
 	// elke klap iets anders van toon en sterkte, zodat het niet mechanisch klinkt
-	const auto Klap = [this](USoundWave* Opname, double Sterkte, float Toon)
+	const auto Klap = [this, Effect](USoundWave* Opname, double Sterkte, float Toon)
 	{
 		if (!Opname || Sterkte <= 0.0) return;
 		UGameplayStatics::PlaySound2D(this, Opname, Effect * Sterkte * FMath::FRandRange(0.8f, 1.25f), FMath::FRandRange(1.0f / Toon, Toon));

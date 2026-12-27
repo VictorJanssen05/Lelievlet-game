@@ -1,6 +1,7 @@
 // De stuurman beweegt mee met de helmstok: mengt de houdingen uit Bron/stuurman.bin (gereedschap/export/stuurman.gd).
 #pragma once
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -40,7 +41,7 @@ private:
 		std::vector<int8_t> normaal;
 	};
 	int aantal = 0;
-	std::vector<std::vector<Vorm>> vormen;
+	std::shared_ptr<const std::vector<std::vector<Vorm>>> vormen;      // gedeeld door iedereen die in zo'n boot stuurt
 	std::vector<float> plek, normaal, plaatje, rest;      // rest: wat er na het wisselen van hand nog van de oude houding over is
 	std::vector<int32_t> hoeken;
 	double vorig_roer = 9.0, over = 0.0;

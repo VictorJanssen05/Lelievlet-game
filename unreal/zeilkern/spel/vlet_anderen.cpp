@@ -15,15 +15,16 @@ void VletSpel::Binnen::meet_doek(Tuig& t, BoatPhysics& boot) {
 	t.maat.groot = boot.main_cloth;
 	t.maat.roer_max = boot.rudder_max_angle_rad;
 	t.maat.fok_hals = hals;
-	t.maat.fok_top = top;
-	t.maat.fok_voet = std::hypot(schoothoek.x - hals.x, schoothoek.z - hals.z);
-	t.maat.fok_op = schoothoek.y - hals.y;
+	t.maat.fok[0] = t.maat.fok[1] = {top, std::hypot(schoothoek.x - hals.x, schoothoek.z - hals.z), schoothoek.y - hals.y};
+	if (!boot.heeft_stormfok()) return;
+	const Vector3 sh = boot._fokken[1][0], st = boot._fokken[1][1], ss = boot._fokken[1][2];      // hals, top en schoothoek
+	t.maat.fok[1] = {st, std::hypot(ss.x - sh.x, ss.z - sh.z), ss.y - sh.y};
 }
 
 /// Ook van de soort boot waar je zelf niet in vaart: een ander kan er wel in varen.
 void VletSpel::Binnen::meet_tuigen() {
 	for (Tuig& t : tuigen) {
-		if (t.maat.fok_voet > 0.0) continue;
+		if (t.maat.fok[0].voet > 0.0) continue;
 		BoatPhysics boot;
 		boot.load_config(t.maten);
 		boot.init_geometry(t.model);
@@ -36,13 +37,17 @@ void VletSpel::Binnen::meet_tuigen() {
 	}
 }
 
-void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tuig& t, const double hijs[2], double plat_) {
+void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tuig& t, const ZeilStand& z) {
 	SailCloth g = t.maat.groot;
+	const double heel = g.boom_len - g.luff_off;
+	g.rif_m = z.rif;
+	const auto& hijs = z.hijs;
+	const Tuig::Doekmaat::Fok& f = t.maat.fok[z.stormfok ? 1 : 0];
 	const int nu = t.nu, nv = t.nv;
 	const Basis stand = draai_y(s.yaw) * draai_z(s.duik) * Basis(Vector3(1.0, 0.0, 0.0), s.helling);
 	uit.boot = houding({stand, Vector3(s.plek.x, s.hoogte, s.plek.y)});
 	const double kant = s.giek < 0.0 ? -1.0 : 1.0, twist = kant * deg_to_rad(6.0 + 14.0 * absf(s.giek) / boten::GIEK_MAX);
-	const double elev = t.gaffel_hoek + lerpf(-0.18, 0.14, 0.45), helling = lerpf(0.04, elev, hijs[0]), klauw = lerpf(0.12, t.gaffel_y, hijs[0]);
+	const double elev = t.gaffel_hoek + lerpf(-0.18, 0.14, 0.45), helling = lerpf(0.04, elev, hijs[0]), klauw = lerpf(0.12, t.gaffel_y - z.rif, hijs[0]);
 	const Stand3 st_giek{draai_y(s.giek), t.giek}, st_gaffel = st_giek * Stand3{draai_y(twist * hijs[0]), Vector3(0.0, klauw, 0.0)} * Stand3{draai_z(GD_PI * 0.5 - helling), Vector3()};
 	uit.giek = houding(st_giek);
 	uit.gaffel = houding(st_gaffel);
@@ -50,13 +55,13 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	kort.m[1][1] = static_cast<float>(maxf(0.03, klauw / t.gaffel_y));
 	uit.rijglijn = houding(st_giek * Stand3{kort, Vector3()});
 	uit.roer = houding({Basis(t.roer_as, s.roer * t.maat.roer_max), t.roer});
-	uit.mast = houding(mast_stand(plat_, g.mast_x));
-	uit.stagen = plat_ <= 0.0;
+	uit.mast = houding(mast_stand(z.plat, g.mast_x));
+	uit.stagen = z.plat <= 0.0;
 	uit.schouw = &t == &tuigen[1];
 	uit.aan_stuurboord = s.wind > 0.0;      // de bemanning zit aan loef
 
 	std::vector<Vector3> groot, fok;
-	const double h0 = g.luff_off / std::cos(elev) - g.head_dy * std::tan(elev), voet = g.pos[0].distance_to(g.pos[g.nu]);
+	const double h0 = g.luff_off / std::cos(elev) - g.head_dy * std::tan(elev), voet = g.pos[0].distance_to(g.pos[g.nu]) * (g.schoothoek_x() - g.luff_off) / heel;
 	const Vector3 lij = st_giek.basis * Vector3(0.0, 0.0, kant);
 	const double fk = s.fok < 0.0 ? -1.0 : 1.0;
 	for (int j = 0; j <= nv; j++) {
@@ -65,9 +70,9 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 			const double u = static_cast<double>(i) / nu;
 			const Vector3 onder = st_giek * Vector3(-g.luff_off - u * voet, g.foot_dy, 0.0), boven = st_gaffel * Vector3(-g.head_dy + g.kop_uitwijking(u), h0 + u * g.gaff_len, 0.0);
 			groot.push_back(onder.lerp(boven, v) + lij * (BOL_GROOT * voet * bol(u, v) * hijs[0]));      // gestreken ligt de gaffel op de giek, met het doek ertussen
-			const double h = s.fok + fk * deg_to_rad(10.0) * v, breed = t.maat.fok_voet * (1.0 - v);
+			const double h = s.fok + fk * deg_to_rad(10.0) * v, breed = f.voet * (1.0 - v);
 			const Vector3 langs(-std::cos(h), 0.0, std::sin(h)), dwars(std::sin(h) * fk, 0.0, std::cos(h) * fk);
-			fok.push_back(t.maat.fok_hals.lerp(t.maat.fok_top, v) + langs * (u * breed) + Vector3(0.0, t.maat.fok_op * u * (1.0 - v), 0.0) + dwars * (BOL_FOK * breed * bol(u, 0.5)));
+			fok.push_back(t.maat.fok_hals.lerp(f.top, v) + langs * (u * breed) + Vector3(0.0, f.op * u * (1.0 - v), 0.0) + dwars * (BOL_FOK * breed * bol(u, 0.5)));
 		}
 	}
 	const size_t rij = static_cast<size_t>(nu) + 1;
@@ -76,15 +81,25 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	zeil_af(uit.zeil[1], fok, t.vorm[0]);
 }
 
-void VletSpel::Binnen::maak_anderen(double t) {
-	if (samen->aan()) return samen->maak_boten(anderen);
-	static constexpr double OP[2] = {1.0, 1.0};
+/// Wie er aan het roer zit beweegt mee met zijn helmstok.
+void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
+	const Stuurman& mal = tuigen[uit.schouw ? 1 : 0].man;
+	if (!uit.man || uit.man->driehoeken().size() != mal.driehoeken().size()) uit.man = std::make_shared<Stuurman>(mal);      // een andere soort boot
+	uit.man_nieuw = uit.man->volg(dt, roer, uit.aan_stuurboord ? 1 : 0);
+}
+
+void VletSpel::Binnen::maak_anderen(double t, double dt) {
+	if (samen->aan()) return samen->maak_boten(anderen, dt);
 	const RaceSpel* r = baan.wedstrijd();
 	anderen.resize(r ? r->nieuw.size() : 0);
 	for (size_t i = 0; i < anderen.size(); i++) {
 		anderen[i].vloot = r->race.boten[i].boot;
 		anderen[i].naam = r->race.boten[i].naam;
-		maak_ander(anderen[i], meng(r->vorig[i], r->nieuw[i], t), tuigen[0], OP, 0.0);
+		anderen[i].bemand = true;
+		anderen[i].scouts = 3;
+		const BootStand s = meng(r->vorig[i], r->nieuw[i], t);
+		maak_ander(anderen[i], s, tuigen[0], {});
+		stuur_ander(anderen[i], s.roer, dt);
 	}
 }
 

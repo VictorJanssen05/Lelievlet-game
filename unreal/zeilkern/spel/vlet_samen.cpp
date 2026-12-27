@@ -225,7 +225,7 @@ net::Staat VletSpel::Binnen::Samen::mijn() const {
 	const Vector3 onderlijk = f.pos[f.nu] - f.pos[0];
 	s.t = b.env.sim_time;
 	s.boot = {v.pos.x, v.pos.y, v.pos.z, v.yaw, v.pitch, v.phi, snel.x, snel.z, v.r, v.main_cloth.boom_angle * clampf(v.main_hoist, 0.0, 1.0), std::atan2(getal(onderlijk.z), -getal(onderlijk.x)), v.rudder, -b.loef,
-			b.plat, v.main_hoist > 0.5, v.jib_hoist > 0.5, b.te_voet || b.aan_stuur >= 0, b.vast != 0};
+			b.plat, v.main_hoist > 0.5, v.jib_hoist > 0.5, b.vast != 0, b.te_voet || b.aan_stuur >= 0, b.bezig() ? 3 : b.scouts, v.main_cloth.rif_m, v.stormfok};
 	s.te_voet = b.te_voet;
 	if (b.te_voet) {
 		const LijfStand l = b.loper.stand();

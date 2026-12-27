@@ -43,6 +43,7 @@ struct FAndereVlet
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Naam;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Man;      // wie er stuurt
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;
 };
