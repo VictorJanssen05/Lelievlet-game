@@ -209,19 +209,22 @@ void AVletPawn::VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const st
 }
 
 /// Huid, haar, shirt en broek zoals gekozen bij Jouw zeiler, van jou of van een ander. Zonder keuze houdt hij de kleren van het model.
-void AVletPawn::KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler& Keuze)
+void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
 {
-	if (!Mens || Mens->GetNumSections() != eigen::MENSDELEN) return;
+	const UProceduralMeshComponent* Huid = Cast<UProceduralMeshComponent>(Wie);
+	if (!Wie || (Huid ? Huid->GetNumSections() : Wie->GetNumMaterials()) != eigen::MENSDELEN) return;
 	const eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
 	for (int32 I = 0; I < eigen::MENSDELEN; I++)
 	{
 		const eigen::MensDeel Deel = static_cast<eigen::MensDeel>(I);
 		if (Deel == eigen::OGEN || Deel == eigen::MOND || Deel == eigen::SCHOENEN) continue;
-		UMaterialInstanceDynamic* Tintverf = Cast<UMaterialInstanceDynamic>(Mens->GetMaterial(I));
+		int32 Vak = Huid ? I : Wie->GetMaterialIndex(FName(*FString::Printf(TEXT("mat_%d"), I)));      // het model met skelet mag een andere volgorde hebben
+		if (Vak == INDEX_NONE) Vak = I;
+		UMaterialInstanceDynamic* Tintverf = Cast<UMaterialInstanceDynamic>(Wie->GetMaterial(Vak));
 		if (!Tintverf)
 		{
 			if (!Z.gekozen) continue;
-			UMaterialInterface* Stof = Mens->GetMaterial(I);
+			UMaterialInterface* Stof = Wie->GetMaterial(Vak);
 			if (!HeeftTint(Stof)) Stof = Materiaal(FString::Printf(TEXT("M_zeiler_%d"), I));
 			if (!HeeftTint(Stof))
 			{
@@ -229,7 +232,7 @@ void AVletPawn::KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler&
 				continue;
 			}
 			Tintverf = UMaterialInstanceDynamic::Create(Stof, this);
-			Mens->SetMaterial(I, Tintverf);
+			Wie->SetMaterial(Vak, Tintverf);
 		}
 		const eigen::Tint T = eigen::tint(Z, Deel);
 		Tintverf->SetVectorParameterValue(TINT, FLinearColor(T.r, T.g, T.b, 1.0f));
