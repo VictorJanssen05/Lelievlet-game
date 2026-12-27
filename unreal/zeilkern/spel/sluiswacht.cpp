@@ -49,6 +49,7 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		l.lijf = w.lijf.get();
 		if (p.distance_to(ik) < ROEP) l.naam = bezig > 0.0 ? "Hou je lijnen in de gaten" : werk ? "Goede vaart!" : "Hoi! Wil je schutten?";
 		l.vloot = vloot;
+		l.zegt = true;
 		l.kleren.huid = HUID[nr];
 		l.kleren.haar = HAAR[nr];
 		l.kleren.jas = l.kleren.broek = JAS[nr];

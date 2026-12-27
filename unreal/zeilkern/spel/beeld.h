@@ -61,6 +61,7 @@ struct AndereLoper {
 	const Lijf* lijf = nullptr;
 	std::string naam;
 	int vloot = 0;                             // zijn boot, voor de kleur van zijn naam
+	bool zegt = false;                         // naam is wat hij zegt: wit in plaats van de kleur van zijn boot
 	eigen::Zeiler kleren;                      // gekozen = nee: de kleren van het model
 	std::string vast;                          // model in zijn rechterhand, leeg = niets
 	Houding hand;                              // en waar dat is, op de kaart
