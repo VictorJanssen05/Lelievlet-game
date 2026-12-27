@@ -24,14 +24,16 @@ namespace
 		float Belichting;        // stops
 	};
 	const FDagdeel Dagdelen[] = {
-		{ TEXT("overdag"), TEXT("Overdag"), 40.0, 9.0f, FLinearColor::White, 1.9f, 0.2f },
-		{ TEXT("avondzon"), TEXT("Avondzon"), 10.0, 9.0f, FLinearColor::White, 1.6f, 1.0f },
-		{ TEXT("schemering"), TEXT("Schemering"), 2.5, 6.0f, FLinearColor::White, 1.6f, 2.4f },
+		{ TEXT("overdag"), TEXT("Overdag"), 40.0, 9.0f, FLinearColor::White, 1.6f, -0.45f },
+		{ TEXT("avondzon"), TEXT("Avondzon"), 10.0, 9.0f, FLinearColor::White, 1.6f, 0.5f },
+		{ TEXT("schemering"), TEXT("Schemering"), 2.5, 6.0f, FLinearColor::White, 1.6f, 2.1f },
 		{ TEXT("donker"), TEXT("Donker"), 23.0, 0.12f, FLinearColor(0.61f, 0.76f, 1.0f), 1.6f, 5.0f },
 	};
 	constexpr double ZonRichting = 218.0;      // graden op het kompas, zuidwest
 	constexpr float ZonBreed = 1.3f;           // graden: hoe groter, hoe zachter de rand van een schaduw (de echte zon is 0,5)
 	constexpr float Weerkaatst = 1.5f;         // licht dat via water, gras en blad in de schaduw komt
+	constexpr float LichtContrast = 0.65f;     // lager dan 1 tempert felle plekken: de lucht bij de horizon, witte zeilen, de zon op het water
+	constexpr float Gloed = 0.18f;             // waas om felle plekken
 	constexpr float SchaduwContrast = 0.70f;   // lager dan 1 haalt donkere plekken op, zoals je oog dat ook doet
 }
 
@@ -65,6 +67,10 @@ void AVletPawn::ZetDag(int32 Nr)
 	Camera->PostProcessSettings.AutoExposureBias = D.Belichting;
 	Camera->PostProcessSettings.bOverride_LocalExposureShadowContrastScale = true;
 	Camera->PostProcessSettings.LocalExposureShadowContrastScale = SchaduwContrast;
+	Camera->PostProcessSettings.bOverride_LocalExposureHighlightContrastScale = true;
+	Camera->PostProcessSettings.LocalExposureHighlightContrastScale = LichtContrast;
+	Camera->PostProcessSettings.bOverride_BloomIntensity = true;
+	Camera->PostProcessSettings.BloomIntensity = Gloed;
 }
 
 void AVletPawn::VolgendDagdeel()
