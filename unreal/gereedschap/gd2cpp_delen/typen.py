@@ -37,7 +37,8 @@ KENNIS["ModelData"].velden = {"meta": "Variant"}
 KENNIS["ModelData"].funcs = {"st_at": "double", "jib_geometry": "Lijst<Vector3>", "lees_onderdeel": "bool"}
 KENNIS["ModelData"].consts = {"JIB_TOP": "double"}
 KENNIS["LakeData"] = Klasse("LakeData")
-KENNIS["LakeData"].funcs = {"land_sdf": "double", "land_grad": "Vector2", "heeft_diepte": "bool", "bodem_op": "double"}
+KENNIS["LakeData"].funcs = {"land_sdf": "double", "land_grad": "Vector2", "heeft_diepte": "bool", "bodem_op": "double",
+                             "op_route": "bool", "peil": "double", "onder_brug": "bool", "mast_kracht": "Vector2"}
 
 
 # ---------------------------------------------------------------- uitdrukkingen

@@ -44,6 +44,9 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 	duw_t = maxf(0.0, duw_t - STAP);
 	const int64_t toen = botsingen();
 	const double v = vaart();
+	const Vector3 begin = plek();
+	const bool hoog = plas && plas->op_route(begin.x);
+	if (hoog) til(-plas->peil(begin.x, begin.z, env.sim_time));
 	reken(bemand ? in : niets, bemand, env, vast ? nullptr : plas, vast ? Variant::lijst({}) : obstakels, trek);
 	if (botsingen() > toen) klap_ms = maxf(klap_ms, v);
 	if (vast) houd_vast(vast_plek, vast_koers);
@@ -55,6 +58,7 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 		vast = lag;
 		rechtgezet = true;
 	}
+	if (hoog) til(plas->peil(plek().x, plek().z, env.sim_time + STAP));
 	vorig = nieuw;
 	nieuw.plek = plek();
 	nieuw.basis = houding();

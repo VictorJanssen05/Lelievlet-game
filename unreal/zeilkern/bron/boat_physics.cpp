@@ -754,7 +754,14 @@ Vector3 BoatPhysics::get_world_velocity() {
 }
 
 Variant BoatPhysics::step(Variant input, EnvState& env, LakeData* lake, double dt) {
-	return _stap(input, env, lake, dt);
+	if (lake == nullptr || !lake->op_route(pos.x)) {
+		return _stap(input, env, lake, dt);
+	}
+	// voorbij de sluis staat het water hoger: hieronder rekent alles met het water op 0
+	pos.y -= lake->peil(pos.x, pos.z, env.sim_time);
+	Variant uit = _stap(input, env, lake, dt);
+	pos.y += lake->peil(pos.x, pos.z, env.sim_time + dt);
+	return uit;
 }
 
 Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double dt) {
@@ -766,13 +773,16 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 	Basis basis_inv = basis.transposed();
 
 	// ---- Read controls ----
+	bool brug_bij = lake != nullptr && lake->op_route(pos.x);  // bruggen en sluizen naar de Coolhaven
 	sheet = clampf(getal(input.get("sheet", 0.45)), 0.0, 1.0);
 	jib_sheet = clampf(getal(input.get("jib_sheet", 0.45)), 0.0, 1.0);
 	std::string jib_mode = tekst(input.get("jib_mode", "normal"));
 	piekeval = clampf(getal(input.get("piekeval", 0.55)), 0.0, 1.0);
-	main_hoist = _hoist_toward(main_hoist, getal(input.get("main_hoist", 1.0)), dt);
+	// onder een lage brug ligt de mast plat: hijsen kan daar niet
+	bool mast_plat = brug_bij && lake->onder_brug(Vector2(pos.x + fwd.x * mast_x_local, pos.z + fwd.z * mast_x_local));
+	main_hoist = _hoist_toward(main_hoist, mast_plat ? 0.0 : getal(input.get("main_hoist", 1.0)), dt);
 	double fok_op = _reef_stap(input, dt);
-	jib_hoist = _hoist_toward(jib_hoist, fok_op, dt);
+	jib_hoist = _hoist_toward(jib_hoist, mast_plat ? 0.0 : fok_op, dt);
 	// Gestreken fok geeft geen lift meer en hangt los (vrije schoothoorn).
 	if (jib_hoist < 0.35) {
 		jib_mode = "los";
@@ -1514,6 +1524,17 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 			Vector2 f_grond = -v_w.normalized() * rem * minf(v_w.length() / 0.12, 1.0);
 			fx_tot += f_grond.x * fwd.x + f_grond.y * fwd.z;
 			fy_tot += f_grond.x * port.x + f_grond.y * port.z;
+		}
+	}
+
+	// ---- 9aa. Een staande mast (er staat nog een zeil) komt niet onder een lage brug door ----
+	if (brug_bij && maxf(main_hoist, jib_hoist) > 0.05) {
+		Vector2 arm = Vector2(fwd.x, fwd.z) * mast_x_local;
+		Vector2 f_mast = lake->mast_kracht(Vector2(pos.x, pos.z) + arm, Vector2(vel_w.x + r * arm.y, vel_w.z - r * arm.x));
+		if (f_mast != Vector2::ZERO) {
+			fx_tot += f_mast.x * fwd.x + f_mast.y * fwd.z;
+			fy_tot += f_mast.x * port.x + f_mast.y * port.z;
+			n_tot += arm.y * f_mast.x - arm.x * f_mast.y;
 		}
 	}
 
