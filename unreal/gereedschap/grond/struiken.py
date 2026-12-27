@@ -44,7 +44,7 @@ def main():
     shapely.prepare(bos)
     hoog = np.nan_to_num(R.ahn('dsm_05m', plek.GROND) - R.vul(R.ahn('dtm_05m', plek.GROND)), nan=0.0)
     hoog = nd.maximum_filter(nd.median_filter(hoog, 3), 3)
-    steiger = np.concatenate([v for n in ('haven_0', 'haven_1', 'haven_2') for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))])
+    steiger = np.concatenate([v for n in ('haven_0', 'haven_1', 'haven_2', 'steigers') for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))])
     steiger = cKDTree(np.unique(steiger[(steiger[:, 1] > -0.5) & (steiger[:, 1] < 1.6)][:, [0, 2]].round(0), axis=0))
     with open(os.path.join(BRON, 'scene.json')) as f:
         al = cKDTree(np.array([(t[1], t[3]) for t in json.load(f)['bomen']]))
