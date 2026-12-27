@@ -37,6 +37,7 @@ from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
 from plas.waterkant import oever_ver, waterkant
 from plas.zeildoek import MAAT, zeildoek
+from plas.zwanen import zwanen
 
 VERSIE = 51      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
@@ -93,7 +94,7 @@ def onderdelen(gebied, s):
         return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
-    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
+    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "zwanen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver", "harderhaven/zeilschool"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier", "straat"] + ([gebied + "/waterkant", gebied + "/beschoeiing"] if gebied else ["wieken"] + ["plant_" + n for n in soorten()] + ["waterkant", "beschoeiing", "terreingras", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
@@ -184,6 +185,8 @@ def stap(n, s, assen):
         vlaggen()
     elif n == "eigen":
         eigen()
+    elif n == "zwanen":
+        zwanen()
     elif n == "bootjes":      # witte zeilen, het grootzeil met het nummer van elk Bootje
         for bestand in os.listdir(os.path.join(BRON, "harderhaven")):
             if bestand.startswith("bootje_zeil_"):

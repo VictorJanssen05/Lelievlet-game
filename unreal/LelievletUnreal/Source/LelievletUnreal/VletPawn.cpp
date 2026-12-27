@@ -67,13 +67,14 @@ void AVletPawn::BeginPlay()
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
 	bBootFoto = FParse::Param(FCommandLine::Get(), TEXT("bootfoto"));
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
+	bZwaanFoto = FParse::Param(FCommandLine::Get(), TEXT("zwaanfoto"));
 	Eigen.bFoto = FParse::Param(FCommandLine::Get(), TEXT("vletfoto"));
 	Helling.bFoto = FParse::Param(FCommandLine::Get(), TEXT("loodsfoto"));
 	Schade.bFoto = FParse::Param(FCommandLine::Get(), TEXT("schadefoto"));
 	Klus.bFoto = FParse::Param(FCommandLine::Get(), TEXT("klusfoto"));
 	Helling.bFoto = Helling.bFoto || Klus.bFoto;      // begint met dezelfde rit
 	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
-	bWalFoto = bLaadfilm || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bBootFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bWalFoto = bLaadfilm || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bBootFoto || bNatuurFoto || bZwaanFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -154,6 +155,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bBootFoto) BootFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
+		else if (bZwaanFoto) ZwaanFotos(DeltaSeconds);
 		else if (Eigen.bFoto) EigenFotos(DeltaSeconds);
 		else if (Schade.bFoto) SchadeFotos(DeltaSeconds);
 		else if (Helling.bFoto) HellingFotos(DeltaSeconds);
@@ -183,6 +185,6 @@ void AVletPawn::Tick(float DeltaSeconds)
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
-	if (!FilmCamera() && !VlagCamera()) ZetCamera(DeltaSeconds);
+	if (!FilmCamera() && !VlagCamera() && !ZwaanCamera()) ZetCamera(DeltaSeconds);
 	MaakPadBeeld(bVaart && !bMenu && !LesSchermOpen());
 }

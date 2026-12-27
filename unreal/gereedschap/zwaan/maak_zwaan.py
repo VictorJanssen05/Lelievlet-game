@@ -24,8 +24,9 @@ BORST = (0.42, -0.05)       # daarvoor buigt de borst nog een beetje mee
 NAAD = [(-0.50, 0.60), (-0.02, 0.48), (0.035, 0.36), (0.125, 0.305), (0.21, 0.25), (0.33, 0.14), (0.36, -0.12)]      # daaronder zitten de vleugels en het lijf, die blijven staan
 KIER = 0.15                 # m boven het water: hierboven is de hals los van de rug, daaronder groeit hij er geleidelijk aan vast
 BUIS = (0.3, 4.3)           # van en tot welk punt van HALS de ronde achterkant loopt
-BUIS_DIK = ((0.3, 1.0, 3.0, 3.8, 4.3), (0.085, 0.082, 0.078, 0.071, 0.055))      # m
-DIK = 0.060                 # m, van het midden tot de achterkant van de hals
+BUIS_DIK = ((0.3, 1.0, 2.0, 3.0, 3.5, 4.3), (0.080, 0.074, 0.064, 0.053, 0.050, 0.040))      # m naar achteren
+BUIS_BREED = ((0.3, 3.0, 3.6, 4.3), (0.078, 0.074, 0.072, 0.060))                            # m opzij
+DIK = 0.045                 # m, van het midden tot de achterkant van de hals
 GEWRICHTEN = 7              # de laatste is de kop
 
 
@@ -44,7 +45,7 @@ def lees(pad):
 
     p = kop["meshes"][0]["primitives"][0]
     platen = [inhoud[(v := kop["bufferViews"][i["bufferView"]]).get("byteOffset", 0):][:v["byteLength"]] for i in kop["images"]]
-    return *(rij(p["attributes"][n]) for n in ("POSITION", "NORMAL", "TEXCOORD_0")), rij(p["indices"]).reshape(-1, 3), platen, kop
+    return *(rij(p["attributes"][n]) for n in ("POSITION", "NORMAL", "TEXCOORD_0")), rij(p["indices"]).reshape(-1, 3), platen
 
 
 def langs(lijn, p):
@@ -148,10 +149,10 @@ def buis():
     m, r = lijn(t), lijn(t, 1)
     r /= np.linalg.norm(r, axis=1)[:, None]
     dwars = np.stack([-r[:, 1], r[:, 0]], axis=1)      # in het vlak van opzij, naar achteren
-    dik = np.interp(t, *BUIS_DIK)
+    dik, breed = np.interp(t, *BUIS_DIK), np.interp(t, *BUIS_BREED)
     hoek = np.linspace(-np.pi * 0.62, np.pi * 0.62, 17)
     c, s = np.cos(hoek), np.sin(hoek)
-    p = np.concatenate([(m[:, None] + dwars[:, None] * (c[None] * dik[:, None])[:, :, None]), (s[None] * dik[:, None] * 0.95)[:, :, None]], axis=2)
+    p = np.concatenate([(m[:, None] + dwars[:, None] * (c[None] * dik[:, None])[:, :, None]), (s[None] * breed[:, None])[:, :, None]], axis=2)
     n = np.concatenate([dwars[:, None] * c[None, :, None], np.broadcast_to(s[None, :, None], (len(t), len(hoek), 1))], axis=2)
     nr = np.arange(len(t) * len(hoek)).reshape(len(t), -1)
     a, b, d, e = nr[:-1, :-1], nr[1:, :-1], nr[:-1, 1:], nr[1:, 1:]
@@ -163,7 +164,7 @@ def buis():
 
 
 def main():
-    p, n, uv, drie, platen, oud = lees(os.path.join(HIER, "white-swan.glb"))
+    p, n, uv, drie, platen = lees(os.path.join(HIER, "white-swan.glb"))
     draai = lambda v: np.stack([v[:, 2], v[:, 1], -v[:, 0]], axis=1)      # hij keek naar +z
     p, n = draai(p) * MAAT, draai(n)
     p[:, 1] -= p[:, 1].min() + DIEP
@@ -192,7 +193,7 @@ def main():
     zwaar = np.zeros((len(p), 4), np.uint8)
     zwaar[:, 0], zwaar[:, 2] = np.round(delen[:, 0] * 255), np.round(delen[:, 2] * 255)
     zwaar[:, 1] = 255 - zwaar[:, 0].astype(int) - zwaar[:, 2]
-    schrijf(p, n, uv, drie, bot, zwaar, platen, oud)
+    schrijf(p, n, uv, drie, bot, zwaar, platen)
     with open(KOP, "w") as f:
         f.write("// Gemaakt door gereedschap/zwaan/maak_zwaan.py: niet met de hand wijzigen.\n#pragma once\n\nnamespace vletspel {\n\n")
         f.write("/// De gewrichten in de hals van de zwaan in rust, van de borst naar de kop: m vooruit en m boven het water.\n")
@@ -204,7 +205,7 @@ def main():
     print("gewrichten", np.round(plek, 3).tolist())
 
 
-def schrijf(p, n, uv, drie, bot, zwaar, platen, oud):
+def schrijf(p, n, uv, drie, bot, zwaar, platen):
     data = bytearray()
     nieuw = {"asset": {"version": "2.0", "generator": "maak_zwaan.py"}, "scene": 0, "scenes": [{"nodes": [0, 1]}], "accessors": [], "bufferViews": []}
 
@@ -226,9 +227,10 @@ def schrijf(p, n, uv, drie, bot, zwaar, platen, oud):
     aantal = GEWRICHTEN + 2      # de wortel, het lijf en de gewrichten
     los = np.tile(np.eye(4, dtype="<f4").reshape(1, 16), (aantal, 1))
     nieuw["skins"] = [{"name": "zwaan", "skeleton": 1, "joints": list(range(1, aantal + 1)), "inverseBindMatrices": erbij(los, 5126, "MAT4")}]
-    nieuw["images"] = [{"name": "zwaan_" + naam, "mimeType": "image/jpeg", "bufferView": blik(plaat)} for naam, plaat in zip(("kleur", "orm", "normaal"), platen)]
-    nieuw["textures"] = [{"source": i} for i in range(3)]
-    nieuw["materials"] = [{**oud["materials"][0], "name": "zwaan"}]
+    for naam, plaat in (("kleur", platen[0]), ("relief", platen[2])):      # Unreal maakt er zelf een materiaal van (plas/zwanen.py)
+        with open(os.path.join(os.path.dirname(BRON), "zwaan_%s.jpg" % naam), "wb") as f:
+            f.write(plaat)
+    nieuw["materials"] = [{"name": "zwaan", "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.6}}]
     nieuw["meshes"] = [{"name": "zwaan", "primitives": [deel]}]
     nieuw["nodes"] = [{"name": "zwaan", "mesh": 0, "skin": 0}, {"name": "wortel", "children": list(range(2, aantal + 1))}] + [{"name": "bot_%d" % i} for i in range(aantal - 1)]
     data.extend(b"\0" * (-len(data) % 4))
