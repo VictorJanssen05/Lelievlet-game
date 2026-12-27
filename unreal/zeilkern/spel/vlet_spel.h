@@ -9,11 +9,14 @@
 #include <string>
 #include <vector>
 
+#include "../eigen/boot_schade.h"
 #include "../wal/groei.h"
 #include "../wal/loper.h"
 #include "beeld.h"
 #include "effect.h"
 #include "hekgolf.h"
+#include "helling_beeld.h"
+#include "klus_beeld.h"
 #include "knoppen.h"
 #include "rompen.h"
 #include "schroefwater.h"
@@ -43,7 +46,11 @@ struct Invoer {
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
+	bool gebruiken = false;      // te voet: een deur, het touw of de kar
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
+	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
+	bool klus_werk = false, klus_draai = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien
+	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; sturen met roer en stick
 	double motortrim_naar = -1.0;           // de motor van de RIB meteen op deze stand, 0..1; -1 = laten staan
@@ -93,7 +100,10 @@ struct Meters {
 	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
 	int scouts = 3;              // aan boord, met de stuurman erbij
+	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
 	std::string bericht;         // net veranderd, leeg = niets nieuws
+	std::string tip;             // wat er hier te doen is, leeg = niets
+	std::vector<KnopTip> knoppen;      // en met welke toets
 };
 
 /// Windstreek bij graden vanaf het noorden: "westen", "zuidwesten".
@@ -103,7 +113,7 @@ class VletSpel {
 public:
 	explicit VletSpel(bool zoals_godot = false);      // ja: de zeilen met rechte stukken, om naast Godot te leggen
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin (mag leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin (mag leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -219,6 +229,27 @@ public:
 	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot; ook als er een toets gevraagd wordt
 	void sluit_samen();                         // het spel gaat dicht
 	void samen_klok(std::function<double()> klok);      // voor de tests: s, in plaats van de klok van de computer
+
+	// jouw zeiler en jouw eigen vlet (vlet_eigen.cpp); versie gaat omhoog als er iets veranderde
+	const eigen::Profiel& profiel(int* versie = nullptr) const;
+	std::string profiel_tekst() const;          // om te bewaren
+	bool zet_profiel(const std::string& tekst); // nee: de tekst is beschadigd
+	void open_mijn_vlet(bool erin = true);      // vlet_scherm.cpp; erin: ga meteen in die boot zitten, dan zie je hem
+	void open_zeiler();                         // zeiler_scherm.cpp
+	bool eigen_open() const;                    // een van die twee is open
+	bool in_eigen_vlet() const;
+	EigenBeeld eigen_beeld() const;             // naam, nummer en beslag zoals ze nu op je vlet horen, en waar de camera naar kijkt
+
+	// schade aan je eigen vlet (vlet_schade.cpp)
+	bool zet_romp(const std::string& glb);      // de inhoud van vlet_romp.glb, een keer; nee: die klopt niet
+	const eigen::Romp& romp() const;
+	const eigen::SchadeBeeld& schade();         // krassen en kapotte lak, elk beeld opvragen
+	const std::vector<eigen::Kuil>& kuilen(int& versie) const;      // de deuken; versie gaat omhoog als ze veranderen
+	void doe_klap(const eigen::Klap& k);        // alsof je ergens tegenaan voer (voor foto's en tests)
+
+	const KlusBeeld& klus() const;              // klussen in de botenloods (vlet_klus.cpp)
+	const eigen::SchadeBeeld& hout_schade(int stuk);      // de plekken op KlusBeeld::hout
+	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;

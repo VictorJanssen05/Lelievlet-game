@@ -51,7 +51,10 @@ Variant VletSpel::Binnen::vormen_rond(const Vector2& p, double ruim) const {
 		const Vector2 d = v.b - v.a;
 		const double l2 = d.dot(d), t = l2 > 0.0 ? clampf((p - v.a).dot(d) / l2, 0.0, 1.0) : 0.0;
 		const double ver = v.r + ruim;
-		if (p.distance_squared_to(v.a + d * t) < ver * ver) bij.append(Variant::boek({{"a", v.a}, {"b", v.b}, {"r", v.r}}));
+		if (p.distance_squared_to(v.a + d * t) < ver * ver) {
+			bij.append(Variant::boek({{"a", v.a}, {"b", v.b}, {"r", v.r}}));
+			if (v.boot) bij[bij.size() - 1].bk->emplace("boot", true);
+		}
 	}
 	return bij;
 }

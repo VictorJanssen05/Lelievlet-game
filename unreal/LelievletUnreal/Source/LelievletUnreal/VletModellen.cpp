@@ -92,9 +92,11 @@ void AVletPawn::Teken()
 	for (int32 I = 0; I < Delen.Num(); I++)
 	{
 		const vletspel::Houding H = Spel->deel(static_cast<vletspel::Deel>(I));
-		Delen[I]->SetVisibility(H.zichtbaar);
+		const bool bGebogen = I == vletspel::ROMP && Schade.bToont && Schade.bDeuken;      // dan staat er een romp met deuken (VletSchade.cpp)
+		Delen[I]->SetVisibility(H.zichtbaar && !bGebogen);
 		if (H.zichtbaar) Delen[I]->SetRelativeTransform(Omzetten(H));
 	}
+	TekenSchade();
 	TekenLijnen(Lijnen, Spel->lijnen(), Wortel);
 	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
@@ -132,7 +134,13 @@ void AVletPawn::TekenLijnen(TArray<TObjectPtr<UStaticMeshComponent>>& Stukken, c
 
 void AVletPawn::TekenZeil(int32 Nr, bool bEersteKeer)
 {
-	for (int32 Kant = 0; Kant < 2; Kant++) VulDoek(Zeilen[Nr * 2 + Kant], Spel->zeil(Nr), Nr, Kant, Spel->schouw(), bEersteKeer);
+	const vletspel::Zeil& Z = Spel->zeil(Nr);
+	for (int32 Kant = 0; Kant < 2; Kant++)
+	{
+		UProceduralMeshComponent* Doek = Zeilen[Nr * 2 + Kant];
+		if (Doek->GetVisibleFlag() != Z.zichtbaar) Doek->SetVisibility(Z.zichtbaar);      // in de loods is de mast eraf
+		if (Z.zichtbaar || bEersteKeer) VulDoek(Doek, Z, Nr, Kant, Spel->schouw(), bEersteKeer);
+	}
 }
 
 void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer)

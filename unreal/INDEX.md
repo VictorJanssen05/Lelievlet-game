@@ -152,6 +152,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | De zeilboten van de club en de zeilschool: naam, nummer, kleur | `boten/vloot.h` | `VLOOT`, `BOOTJES`, `DE_ZEILSCHOOL`, `tegenstander` |
 | Van boot wisselen: maten, delen en zwaarden van vlet en schouw | `spel/vlet_boot.cpp` | `neem_boot`, `lees`, `maak_zwaard` |
 | Model, kleur, naam en nummer van de boot op het scherm | `Source/VletVloot.cpp` | `VolgBoot`, `VerfBoot`, `VerfBootje`, `ZetBoot` |
+| Mijn Vlet en jouw zeiler: wat er bewaard wordt | `eigen/eigen_staat.h`, `eigen/eigen_staat.cpp` | `Profiel`, `profiel_tekst`, `lees_profiel`, `staat_tekst` |
+| Mijn Vlet: is de boot waar je in vaart van jou | `spel/vlet_eigen.cpp` | `vaart`, `zet_profiel` |
 | Hoe een computerboot kruist, wendt en trimt | `boten/schipper.cpp` | `doelkoers`, `trim` |
 | Hoe een computerboot vaart (lichte berekening) | `boten/lichte_boot.cpp`, zeilen `boten/zeilen.cpp` | `stap`, `krachten`, `zeilen` |
 | Wind achter en naast andere boten | `boten/vuile_wind.cpp` | `vuile_wind` |
@@ -189,7 +191,46 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |
 | Struiken langs de waterkant | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |
-| Zeilnummer op het grootzeil | `gereedschap/zeildoek.py` | `teken` |
+| Regels voor de naam en het nummer van je vlet, wat er te doen is | `eigen/ontvangst.cpp` | `bootnaam_oordeel`, `nummer_mag`, `ontvang`, `wijzig` |
+| Mijn Vlet: het formulier en het paspoort | `spel/vlet_scherm.cpp`, uiterlijk in `spel/vlet_kaarten.cpp` | `teken_formulier`, `teken_paspoort`, `klopt` |
+| Jouw zeiler: het scherm | `spel/zeiler_scherm.cpp` | `vakken`, `doe` |
+| Jouw zeiler: welke kleuren er zijn | `eigen/zeiler.h`, `eigen/zeiler.cpp` | `HUID`, `HAAR`, `STOF`, `willekeurig`, `tint` |
+| Je eigen naam op de boeg | `eigen/naam_plaat.cpp` | `beeld`, `vorm` |
+| Je eigen nummer in het zeil | `eigen/zeilnummer.cpp` | `zet` |
+| Je profiel bewaren (`Saved`), camera en foto's (`-vletfoto`) | `Source/VletEigen.cpp` | `LeesEigen`, `BewaarEigen`, `KijkEigen`, `EigenFotos` |
+| Je vlet en je zeiler verven in Unreal | `Source/VletEigenVerf.cpp` | `VerfEigen`, `KleedZeiler` |
+| Schade: hoe hard je ergens tegenaan kwam, klap of langsschuren | `eigen/schade_meter.cpp` | `contact`, `stap`, `haal` |
+| Schade: wat een klap aanricht, uitleg in beeld, verbrande verf | `eigen/schade_regels.cpp` | `verwerk`, `niveau`, `uitleg`, `verbrand` |
+| Schade: meeluisteren in het spel, vuil, vaaruren, wie iets overhoudt | `spel/vlet_schade.cpp` | `begin`, `na_stap`, `verder`, `demo` |
+| Schade: alle plekken en deuken van een boot, heet stoken en kloppen | `eigen/boot_schade.cpp` | `neem_over`, `bewaar`, `raak`, `stook`, `sla` |
+| Schade: het vel over de romp en de plaatjes voor Unreal | `eigen/schade_vel.cpp` | `maak_vel`, `teken`, `beeld` |
+| Deuken in de romp duwen | `eigen/romp_vorm.cpp` | `kuilen`, `duw`, `vervorm`, `op_huid` |
+| De vorm van de romp inlezen en erop mikken | `eigen/romp.cpp` | `lees_glb`, `onder`, `raak`, `buitenkant` |
+| Klussen: een plek schuren, wassen, spoelen, drogen en verven | `eigen/klus_plek.cpp`, vorm van de kras in `eigen/klus_vorm.cpp` | `werk`, `wacht`, `nodig`, `bezwaar`, `opdracht`, `vorm_van` |
+| Klussen: welke spullen er zijn, met hun toets en kleur | `eigen/klus_spullen.cpp` | `SPUL`, `korrel_tip` |
+| Schade in Unreal: krassen, deuken en vuil tekenen, foto's (`-schadefoto`) | `Source/VletSchade.cpp` | `TekenLaag`, `BuigRomp`, `TekenSchade`, `SchadeFotos` |
+| Hoe kapotte lak, schuurplekken, natte verf en vuil eruitzien | `Python/plas/schade.py` | `KLEUR`, `RUW`, `GLOED`, `DEKKING`, `VUIL` |
+| Klussen in Unreal: verfhoek, handen, stof, geluid, toetsen, camera | `Source/VletKlus.cpp` | `MaakKlus`, `TekenKlus`, `SpeelKlus`, `LeesKlus` |
+| Klussen: foto's (`-klusfoto`) | `Source/VletKlusFoto.cpp` | `KlusFotos` |
+| Klussen met de controller | `spel/pad.cpp` | `klussen` |
+| Schade in Godot meten, om naast de C++ te leggen | `gereedschap/meet_schade.gd` | |
+| Botenhelling: de kar op de rails, hoe zwaar hij trekt | `helling/kar.cpp` | `nodig`, `rij`, `gelicht`, `boven_de_kar` |
+| Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
+| Helling en loods: scouts die komen helpen, en hun weg erheen | `helling/hulp.cpp` | `roep`, `naar_huis`, `pad`, `verder` |
+| Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |
+| Helling en loods in het spel: boot op de kar, droog, RIB opzij | `spel/vlet_helling.cpp` | `stap`, `probeer_vast`, `zet_boot`, `kleed`, `ruim_rib` |
+| Helling en loods: wat de toets Gebruiken (E) doet, tips in beeld | `spel/helling_doen.cpp` | `wat_kan`, `gebruik`, `bedien`, `tips` |
+| Helling en loods: waar kar, deuren, touw en helpers staan | `spel/helling_beeld.cpp` | `maak_beeld`, `maak_touw`, `zet_mij`, `zet_helpers` |
+| Helling en loods in Unreal: tekenen, lampen, camera, foto's (`-loodsfoto`) | `Source/VletHelling.cpp` | `MaakHelling`, `TekenHelling`, `HellingFotos` |
+| Klussen in de loods: beginnen, stoppen, rondkijken, waar de spullen liggen, geluid | `spel/vlet_klus.cpp` | `pak_op`, `stop`, `neem_invoer`, `LIGT`, `klank` |
+| Klussen: wat elk gereedschap doet, tips en opdrachten in beeld | `spel/klus_doen.cpp` | `werk`, `doe_plek`, `doe_deuk`, `doe_gaaf`, `zet_stand` |
+| Klussen: wat Unreal ervan tekent en laat horen | `spel/klus_beeld.h` | `KlusBeeld`, `KlusStand`, `KlusGeluid` |
+| Klussen: het scherm met vizier, spullen en stappen | `spel/klus_hud.cpp` | `klus_scherm` |
+| Klussen: je handen, kwast dopen, hamerslag, stof | `spel/klus_hand.cpp` | `KlusHand`, `verder`, `stuif`, `maak` |
+| De giek en de riem in de loods waar je aan kunt klussen | `eigen/loods_hout.cpp` | `HOUT_INFO`, `hout_vorm`, `oud_hout` |
+| Verfhoek, gereedschap en handen uit Godot halen | `gereedschap/export/klussen.gd` | `klussen` |
+| Kar, schuifdeuren, bok en vloernummers uit Godot halen | `gereedschap/export/loods.gd` | `loods` |
+| Zeilnummer op het grootzeil | `gereedschap/zeildoek.py` | `teken`, `losse_cijfers` |
 | Naden, latten, hoeken en lelie op het zeil | `gereedschap/zeildoek.py` | `NADEN`, `LATTEN`, `banen`, `latzak`, `hoeklap`, `lelie` |
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `boot`, `scharnieren`, `namen` |
 | Model van de lelieschouw uit Godot halen, waar zijn bemanning zit | `gereedschap/export/schouw.gd`, `gereedschap/export_schouw.gd` | `scharnieren`, `ANDERS` |
@@ -211,7 +252,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
 | Onderdelen uitzetten om te meten (`-zonder=`), dure schaduwen | `Source/VletMeten.cpp` | `Zonder`, `SchaduwLijst` |
 
-`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`, `boten/` is `zeilkern/boten/`, `wal/` is `zeilkern/wal/`, `route/` is `zeilkern/route/`, `net/` is `zeilkern/net/`.
+`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`, `boten/` is `zeilkern/boten/`, `wal/` is `zeilkern/wal/`, `route/` is `zeilkern/route/`, `net/` is `zeilkern/net/`, `eigen/` is `zeilkern/eigen/`, `helling/` is `zeilkern/helling/`, `helling/` is `zeilkern/helling/`.
 
 ## Hoe het samenhangt
 

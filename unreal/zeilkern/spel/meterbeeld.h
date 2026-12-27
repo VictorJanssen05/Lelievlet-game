@@ -22,6 +22,8 @@ struct MeterVraag {
 std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y);
 /// De uitleg van de toetsen links onder (toets_hulp.cpp).
 void toets_hulp(Doek& d, const Meters& m, bool controller);
+/// Het scherm bij het klussen: vizier, de spullen onderaan, en wat de plek nodig heeft (klus_hud.cpp).
+std::vector<MeterDing> klus_scherm(const KlusStand& s, double breed, bool controller);
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v);
 
 }  // namespace vletspel

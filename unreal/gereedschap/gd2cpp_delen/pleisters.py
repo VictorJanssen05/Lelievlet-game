@@ -58,7 +58,7 @@ def pleisters(bestand, s):
     if b == "boat_physics.gd":
         s = pleister(s, [
             ("var havens: Havens = null\n", "", 1), ("var meter: SchadeMeter = null\n", "", 1),
-            ("signal impact(speed: float, kind: String, point: Vector2)\n", "var impact_point := Vector2.ZERO  # waar de laatste klap was, wereld-XZ\n## wind (x, z in m/s) naar de wind met andere boten in de buurt\nvar vuile_wind_cb: Callable = Callable()\n", 1), ("var _stoten: Array = []\n", "", 1),
+            ("signal impact(speed: float, kind: String, point: Vector2)\n", "var impact_point := Vector2.ZERO  # waar de laatste klap was, wereld-XZ\n## wind (x, z in m/s) naar de wind met andere boten in de buurt\nvar vuile_wind_cb: Callable = Callable()\n## luisteren mee met botsingen, voor schade aan je eigen vlet (eigen/schade_meter.h)\nvar raak_cb: Callable = Callable()\nvar wal_cb: Callable = Callable()\n", 1), ("var _stoten: Array = []\n", "", 1),
             ("var static_obstacles: Array = []", "var static_obstacles: Array = []", 1),
             ("	tab.sort_custom(func(a, b): return float(a[\"massa_kg\"]) < float(b[\"massa_kg\"]))\n", "	_sorteer_op_massa(tab)\n", 1),
             ("h_cfg[\"tabel\"].duplicate()", "(h_cfg[\"tabel\"] as Array).duplicate()", 1),
@@ -68,7 +68,8 @@ def pleisters(bestand, s):
              "	var obs: Array = []\n	for ob: Dictionary in obstacles:\n		obs.append(ob)\n	for ob: Dictionary in static_obstacles:\n		obs.append(ob)\n", 1),
             ("	if havens != null:\n		var hier := havens.bij(pos.x, pos.z)\n		if not hier.is_empty():\n			obs = obs + hier\n", "", 1),
             ("	if meter != null:\n		meter.stap(dt)\n", "", 1),
-            ("		if meter != null:\n			meter.wal(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass)\n", "", 1),
+            ("		if meter != null:\n			meter.wal(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass)\n",
+             "		if wal_cb.is_valid():\n			wal_cb.call(u >= 0.0, vel_w.dot(-port), maxf(0.0, vel_w.x * g_in.x + vel_w.z * g_in.y), mass)\n", 1),
             ("Vector2(cp[0].x - pos.x, cp[0].y - pos.z)", "Vector2((cp[0] as Vector2).x - pos.x, (cp[0] as Vector2).y - pos.z)", 1),
             ("var d_vec: Vector2 = cp[0] - cp[1]", "var d_vec: Vector2 = (cp[0] as Vector2) - (cp[1] as Vector2)", 1),
             ("	var brug_bij := pos.x < -780.0 and lake != null and lake.route != null      # Vaarroute: bruggen en sluizen naar de Coolhaven\n", "	var brug_bij := lake != null and lake.op_route(pos.x)      # bruggen en sluizen naar de Coolhaven\n", 1),
@@ -88,8 +89,12 @@ def pleisters(bestand, s):
         s = s.replace("	impact_count += 1\n", "	impact_point = point\n	impact_count += 1\n")
         a = s.index("	if OS.get_thread_caller_id()")
         s = s[:a] + s[s.index("# Lesson and benchmark pilots were tuned"):]
-        # schade meten: twee lange aanroepen
-        s, n = re.subn(r"\n(\t+)(?:var lp_hit := [^\n]*\n\t+)?if meter != null:\n(?:\1\t[^\n]*\n)+", "\n", s)
+        # schade meten: twee lange aanroepen; waar het tegenaan komt zoekt spel/vlet_schade.cpp uit
+        s, n = re.subn(r"if meter != null:", "if raak_cb.is_valid():", s)
+        s, k = re.subn(r"meter\.contact\(ob\.get\(\"id\"[^\n]*?\"hout\"\), ", "raak_cb.call(ob, ", s)
+        s = s.replace("raak_cb.call(ob, h[\"lp\"],", "raak_cb.call(ob, (h[\"lp\"] as Vector2),").replace("hn.dot(stbd_xz)), h[\"vn\"], hv.dot(tang)", "hn.dot(stbd_xz)), float(h[\"vn\"]), hv.dot(tang)")
+        if n != 2 or k != 2:
+            sys.exit("de aanroepen van de schademeter zijn veranderd")
         a = s.index("	# Andere boten: hun zeilen buigen")
         s = s[:a] + ("	fleet_zone = \"\"; fleet_speed = 1.0; fleet_shift_deg = 0.0\n"
                      "	if vuile_wind_cb.is_valid():      # boten/vuile_wind.cpp\n		var vw := vuile_wind_cb.call(target_wx, target_wz)\n		target_wx = vw.x\n		target_wz = vw.y\n") + s[s.index("	var first_wind := not _aw_init"):]

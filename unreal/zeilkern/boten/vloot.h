@@ -39,13 +39,13 @@ constexpr ClubBoot BOOTJES[] = {
 	VLOOT[VLETTEN], VLOOT[VLETTEN + 1], VLOOT[VLETTEN + 2],
 };
 
-/// De boten van een vaargebied. De lessen en wedstrijden zijn altijd op de plas, dus met VLOOT.
+/// De boten van een vaargebied. De lessen en wedstrijden zijn altijd op de plas, dus met VLOOT. DE_PLAS heeft overal hetzelfde adres (inline).
 struct Vloot {
 	const ClubBoot* boten;
 	int aantal, eerste;      // eerste: waarmee je begint
 	const ClubBoot& operator[](int i) const { return boten[i]; }
 };
-constexpr Vloot DE_PLAS{VLOOT, 9, DRAAK}, DE_ZEILSCHOOL{BOOTJES, 12, 3};
+inline constexpr Vloot DE_PLAS{VLOOT, 9, DRAAK}, DE_ZEILSCHOOL{BOOTJES, 12, 3};
 
 /// De boot van tegenstander n (0, 1, ...): altijd een vlet, nooit de boot waar je zelf in vaart.
 constexpr int tegenstander(int eigen, int n) { return (eigen + 1 + n % (VLETTEN - 1)) % VLETTEN; }

@@ -1,5 +1,5 @@
 // Waar elk onderdeel, elke lijn en het zeildoek staat (scripts/render/boat_builder.gd, pose_boat_fsi).
-#include "vlet_binnen.h"
+#include "helling.h"
 
 namespace vletspel {
 
@@ -77,6 +77,8 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	maak_sleeplijn(uit.lijnen);
 
 	maak_zeil(uit.zeil[0], vlet.main_cloth, vlet.main_hoist, &st_giek, &st_gaffel, elev);
+	maak_zeil(uit.zeil[1], vlet.jib_cloth, vlet.jib_hoist, nullptr, nullptr, 0.0);
+	helling->kleed(uit);
 }
 
 void VletSpel::Binnen::meng_beeld(double t, double dt) {
@@ -86,6 +88,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	for (size_t i = 0; i < nieuw.lijnen.size(); i++) beeld.lijnen[i] = meng(vorig.lijnen[i], nieuw.lijnen[i], t);
 	for (int z = 0; z < 2; z++) {
 		const Zeil &a = vorig.zeil[z], &c = nieuw.zeil[z];
+		beeld.zeil[z].zichtbaar = c.zichtbaar;
 		beeld.zeil[z].punten.resize(c.punten.size());
 		beeld.zeil[z].normalen.resize(c.punten.size());
 		for (size_t i = 0; i < c.punten.size(); i++) {

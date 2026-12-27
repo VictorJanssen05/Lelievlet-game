@@ -1,10 +1,11 @@
 """Tekent het doek van alle zeilen: banen, naden, tape, ogen, lelie en zeilnummer, met een kaart van het reliëf.
 
-    python3 unreal/gereedschap/zeildoek.py [voorbeeld]
+    python3 unreal/gereedschap/zeildoek.py [voorbeeld|alleen_cijfers]
 Draai dit na gereedschap/export.gd, dat zet er de oude tekening uit Godot neer (scripts/render/sail_art.gd). De maten zijn hier dezelfde.
 Bron/<zeil>.png         kleur, en in alfa hoeveel licht het doek doorlaat: 255 is één laag, een naad minder, een metalen oog bijna niets
 Bron/<zeil>_nr<nr>.png  hetzelfde met het nummer van een boot; "nr" is nodig, want een naam op _1528 ziet Unreal als tegel (UDIM)
 Bron/<zeil>_relief.jpg   de bobbels als normaalkaart, voor de bakboordkant
+Bron/cijfers.bin         losse cijfers, waarmee het spel jouw eigen nummer op het zeil zet (zeilkern/eigen/zeilnummer.cpp)
 Er zitten geen gaatjes voor een bindrif in: gereefd wordt er door de giek te rollen. De nummers komen uit zeilkern/boten/vloot.h.
 """
 import os
@@ -22,6 +23,7 @@ TAPE, ZOOM, OGEN = 0.030, 0.022, 0.28      # m: tape en zoom langs de rand, afst
 NADEN = {4: (0.163, 0.189), 3: (0.20, 0.23)}      # opgemeten op een foto van echte vletten: hoogte van de onderste naad langs het achterlijk en de afstand tot de volgende, in delen; grootzeil en fok
 LATTEN = ((0.247, 0.44), (0.483, 0.55), (0.741, 0.42))      # idem: hoogte langs het achterlijk en lengte in m
 WIT, ZWART, RVS = (247, 240, 230), (12, 13, 15), (196, 199, 203)
+CIJFERS = ((0.41, 0.15), (0.35, 0.09))      # m: hoogte van een nummer en ruimte ertussen, bij minder dan vier cijfers en bij vier
 ROOD, WITDOEK = (125, 31, 36), (240, 239, 234)
 # maat: zoveel meter is het plaatje; hoeken in delen van het plaatje, van linksonder (zoals uv_front in vlet.json en schouw.json): hals, schoothoorn, top, klauw
 ZEILEN = {
@@ -246,7 +248,24 @@ def teken(zeil, kleur):
     return d, h, op(hoog * (0.46 if schouw else 0.585), 0.5 if schouw else 0.55)
 
 
+def losse_cijfers():
+    """Per hoogte (minder dan vier cijfers, en vier) de cijfers 0 tot en met 9: breedte, hoogte en dan de punten."""
+    letter = ImageFont.truetype(os.path.join(BRON, "menu", "fredoka-600.ttf"), 900)
+    with open(os.path.join(BRON, "cijfers.bin"), "wb") as f:
+        for hoog, _ in CIJFERS:
+            h = round(hoog * MAAT / ZEILEN["zeil_groot"][0])
+            for c in "0123456789":
+                x0, y0, x1, y1 = letter.getbbox(c)
+                d = Image.new("L", (x1 - x0, y1 - y0))
+                ImageDraw.Draw(d).text((-x0, -y0), c, 255, font=letter)
+                d = d.resize((round(d.width * h / d.height), h), Image.LANCZOS)
+                f.write(bytes(d.size) + d.tobytes())
+
+
 def main():
+    losse_cijfers()
+    if "alleen_cijfers" in sys.argv:
+        return
     with open(VLOOT, encoding="utf-8") as f:
         vloot = f.read()
     boten = re.findall(r'\{"\w+", "(\d+)"(.*)\}', vloot)
@@ -264,7 +283,7 @@ def main():
                 doek.bewaar("%s%s_%s" % (voor, zeil, kant), kant == "sb")
                 for nr in nummers:
                     met = doek.kopie()
-                    met.nummer(plek, nr, *((0.41, 0.15) if len(nr) < 4 else (0.35, 0.09)), kant == "bb")
+                    met.nummer(plek, nr, *CIJFERS[len(nr) >= 4], kant == "bb")
                     met.bewaar("%s%s_%s_nr%s" % (voor, zeil, kant, nr), kant == "sb")
             print(voor + zeil, nummers, flush=True)
             if "voorbeeld" in sys.argv:

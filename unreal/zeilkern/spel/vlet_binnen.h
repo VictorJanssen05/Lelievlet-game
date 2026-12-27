@@ -17,6 +17,7 @@
 #include "les_scherm.h"
 #include "plas.h"
 #include "ponton_scherm.h"
+#include "schootloop.h"
 #include "spetters.h"
 #include "stand3.h"
 #include "vlet_spel.h"
@@ -27,27 +28,6 @@ using namespace zeil;
 
 constexpr double STAP = 1.0 / 60.0;
 constexpr int DOEK_NU = 18, DOEK_NV = 32;      // vakken van het zeildoek in beeld, langs het onderlijk en langs de mast
-
-/// Hoe snel de grootschoot loopt (scripts/.../SchootLoop): fijn als hij bijna strak is, vlot vlak na een gijp.
-struct SchootLoop {
-	double kant = 0.0, over = 0.0;
-	double factor(double giek, double twa, double dt) {
-		over = maxf(0.0, over - dt);
-		const double nu = absf(giek) > deg_to_rad(2.5) ? signf(giek) : 0.0;
-		if (nu != 0.0 && nu != kant) {
-			if (kant != 0.0 && absf(rad_to_deg(wrapf(twa, -GD_PI, GD_PI))) > 90.0) over = 6.0;
-			kant = nu;
-		}
-		return over > 0.0 ? 3.0 : 1.0;
-	}
-	static double trek(double s, double deel) {
-		const double strak = SailCloth::STRAK;
-		const bool fijn = s < strak || (deel < 0.0 && is_equal_approx(s, strak));
-		if (!fijn && s + deel < strak) deel += (strak - s - deel) * 0.5;
-		else if (fijn) deel *= 0.5;
-		return clampf(s + deel, 0.0, 1.0);
-	}
-};
 
 /// Alles wat je ziet na één rekenstap.
 struct Beeld {
@@ -190,6 +170,12 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	bool kan_oefenen() const;
 	struct Samen;                  // samen zeilen (samen.h)
 	std::unique_ptr<Samen> samen;
+	struct Eigen;                  // jouw zeiler en jouw eigen vlet (eigen.h)
+	std::unique_ptr<Eigen> eigen;
+	struct Helling;                // de helling en de botenloods (helling.h)
+	std::unique_ptr<Helling> helling;
+	struct Klus;                   // klussen in de botenloods (klus.h)
+	std::unique_ptr<Klus> klus;
 	Binnen();
 	~Binnen();
 

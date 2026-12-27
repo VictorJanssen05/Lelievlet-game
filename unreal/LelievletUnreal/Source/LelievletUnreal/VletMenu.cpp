@@ -28,6 +28,7 @@ namespace
 	const TCHAR* const WIT = TEXT("FFF8EC");
 	const TCHAR* const DIM = TEXT("A9C0CF");
 	const TCHAR* const GEEL = TEXT("FFC24D");
+	constexpr int32 PAREN = 4, REGELS = 8;                 // zoveel knoppen onder de keuzes; vanaf PAREN staan ze met zijn tweeën naast elkaar
 	constexpr float BREED = 614.0f, HOOG = 1080.0f;      // 32% van een scherm van 1920 x 1080; schaalt mee met de hoogte
 }
 
@@ -67,8 +68,14 @@ void SVletMenu::Construct(const FArguments& InArgs, AVletPawn* InVlet)
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 1, TEXT("boten"), TEXT("Samen zeilen"))];
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 2, TEXT("roer"), TEXT("Zeillessen"))];
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 3, TEXT("beker"), TEXT("Parkoersen"))];
-	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 4, TEXT("kompas"), TEXT("Instellingen"))];
-	Kolom->AddSlot().AutoHeight()[MaakKlein(Aantal + 5, TEXT("stoppen"), TEXT("Stoppen"))];
+	const auto Paar = [this](int32 Nr, const TCHAR* Links, const TCHAR* LinksNaam, const TCHAR* Rechts, const TCHAR* RechtsNaam)
+	{
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(0.0f, 0.0f, 6.0f, 0.0f)[MaakKlein(Nr, Links, LinksNaam, true)]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(6.0f, 0.0f, 0.0f, 0.0f)[MaakKlein(Nr + 1, Rechts, RechtsNaam, true)];
+	};
+	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[Paar(Aantal + PAREN, TEXT("zeilboot"), TEXT("Mijn Vlet"), TEXT("zeiler"), TEXT("Jouw zeiler"))];
+	Kolom->AddSlot().AutoHeight()[Paar(Aantal + PAREN + 2, TEXT("kompas"), TEXT("Instellingen"), TEXT("stoppen"), TEXT("Stoppen"))];
 
 	ChildSlot
 	[
@@ -151,21 +158,21 @@ TSharedRef<SWidget> SVletMenu::MaakGroot()
 	];
 }
 
-TSharedRef<SWidget> SVletMenu::MaakKlein(int32 Nr, const TCHAR* Plaatje, const TCHAR* Naam)
+TSharedRef<SWidget> SVletMenu::MaakKlein(int32 Nr, const TCHAR* Plaatje, const TCHAR* Naam, bool bHalf)
 {
 	return SNew(SBox).HeightOverride(56.0f)
 	[
 		SNew(SBorder).Padding(0.0f).BorderImage_Lambda([this, Nr]() -> const FSlateBrush* { return Gekozen == Nr ? &KnopGekozen : &Knop; })
 		[
-			SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(26.0f, 0.0f)).IsFocusable(false).VAlign(VAlign_Center)
+			SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(bHalf ? 8.0f : 26.0f, 0.0f)).IsFocusable(false).VAlign(VAlign_Center)
 				.OnHovered_Lambda([this, Nr]() { Gekozen = Nr; })
 				.OnClicked_Lambda([this, Nr]() { Gekozen = Nr; Druk(); return FReply::Handled(); })
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 30.0f, 0.0f)[MaakPlaatje(Plaatje, 38.0f)]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, bHalf ? 14.0f : 30.0f, 0.0f)[MaakPlaatje(Plaatje, 38.0f)]
 				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(FText::FromString(Naam)).Font(VletLetter(true, 24.0f)).ColorAndOpacity(Verf(WIT))
+					SNew(STextBlock).Text(FText::FromString(Naam)).Font(VletLetter(true, bHalf ? 21.0f : 24.0f)).ColorAndOpacity(Verf(WIT))
 				]
 			]
 		]
@@ -177,6 +184,22 @@ void SVletMenu::Kies(int32 Nr, int32 Stap)
 	if (Vlet.IsValid()) Vlet->Kies(Nr, Stap);
 }
 
+/// Een regel omhoog (-1) of omlaag (1). Binnen een paar blijf je aan dezelfde kant.
+void SVletMenu::Verder(int32 Stap)
+{
+	const int32 Eerste = Aantal + PAREN, Alle = Aantal + REGELS;
+	const bool bPaar = Gekozen >= Eerste;
+	int32 Nr = Gekozen + (bPaar ? Stap * 2 : Stap);
+	if (bPaar && Nr < Eerste) Nr = Eerste - 1;
+	Gekozen = Nr < 0 ? Alle - 2 : Nr >= Alle ? 0 : Nr;
+}
+
+void SVletMenu::Opzij(int32 Stap)
+{
+	if (Gekozen < Aantal) Kies(Gekozen, Stap);
+	else if (Gekozen >= Aantal + PAREN) Gekozen = Aantal + PAREN + ((Gekozen - Aantal - PAREN) ^ 1);
+}
+
 void SVletMenu::Druk()
 {
 	if (!Vlet.IsValid()) return;
@@ -185,7 +208,9 @@ void SVletMenu::Druk()
 	else if (Gekozen == Aantal + 1) Vlet->OpenSamen();
 	else if (Gekozen == Aantal + 2) Vlet->OpenLessen();
 	else if (Gekozen == Aantal + 3) Vlet->OpenParkoersen();
-	else if (Gekozen == Aantal + 4) Vlet->OpenInstellingen();
+	else if (Gekozen == Aantal + PAREN) Vlet->OpenMijnVlet();
+	else if (Gekozen == Aantal + PAREN + 1) Vlet->OpenZeiler();
+	else if (Gekozen == Aantal + PAREN + 2) Vlet->OpenInstellingen();
 	else Vlet->Stoppen();
 }
 
@@ -198,11 +223,10 @@ FReply SVletMenu::OnKeyDown(const FGeometry& Vlak, const FKeyEvent& Toets)
 {
 	const FKey K = Toets.GetKey();
 	const auto Is = [&](std::initializer_list<FKey> Lijst) { for (const FKey& L : Lijst) if (K == L) return true; return false; };
-	const int32 Regels = Aantal + 6;
-	if (Is({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up })) Gekozen = (Gekozen + Regels - 1) % Regels;
-	else if (Is({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down })) Gekozen = (Gekozen + 1) % Regels;
-	else if (Is({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left })) { if (Gekozen < Aantal) Kies(Gekozen, -1); }
-	else if (Is({ EKeys::Right, EKeys::D, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right })) { if (Gekozen < Aantal) Kies(Gekozen, 1); }
+	if (Is({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up })) Verder(-1);
+	else if (Is({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down })) Verder(1);
+	else if (Is({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left })) Opzij(-1);
+	else if (Is({ EKeys::Right, EKeys::D, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right })) Opzij(1);
 	else if (Toets.IsRepeat()) return FReply::Handled();
 	else if (Is({ EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom })) Druk();
 	else if (Is({ EKeys::Escape, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_Special_Right })) { if (Vlet.IsValid() && Vlet->Onderweg()) Vlet->SluitMenu(); }

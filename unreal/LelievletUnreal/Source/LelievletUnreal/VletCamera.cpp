@@ -6,6 +6,7 @@
 
 void AVletPawn::ZetCamera(float DeltaSeconds)
 {
+	if (KijkEigen(DeltaSeconds) || KijkKlus() || KijkSchade()) return;
 	// zelfde standen als in scripts/main.gd; hoeken in de assen van het spel
 	const vletspel::Houding B = Spel->vaartuig();
 	const bool bLoopt = Spel->te_voet();

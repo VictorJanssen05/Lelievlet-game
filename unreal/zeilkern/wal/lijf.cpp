@@ -27,7 +27,7 @@ std::string Lijf::lees(const std::string& json, const std::string& bin) {
 		nh += static_cast<size_t>(delen.back().hoeken);
 	}
 	botten = static_cast<int>(zeil::geheel(d["botten"]));
-	const char* const namen[KLEMMEN] = {"staan", "wandel", "stap", "jog", "ren", "crawl", "trappel", "sprong", "landen", "buk", "sluip"};
+	const char* const namen[KLEMMEN] = {"staan", "wandel", "stap", "jog", "ren", "crawl", "trappel", "sprong", "landen", "buk", "sluip", "hang", "trek", "steun", "duw"};
 	int beelden = 0;
 	for (const zeil::Variant& q : d["klemmen"]) {
 		const std::string naam = q["naam"].tekst();
@@ -122,6 +122,13 @@ void Lijf::volg(double dt, const LijfStand& wil) {
 	} else if (nieuw == 10) {
 		pak(nu, CRAWL, fase);
 		fase += dt / klem[CRAWL].duur * std::clamp(v, 0.8, 2.0);
+	} else if (wil.soort == LijfStand::TREK || wil.soort == LijfStand::DUW) {      // klaarstaan of vol aan het werk; de voeten gaan met de vaart mee
+		const bool trek = wil.soort == LijfStand::TREK;
+		Botten werk;
+		pak(nu, trek ? HANG : STEUN, 0.0);
+		pak(werk, trek ? TREKT : DUWT, fase);
+		meng(nu, werk, std::clamp(trek ? std::fmax(wil.buk, v) : v, 0.0, 1.0));
+		fase += dt * (2.0 + 6.0 * std::fmin(1.0, v)) / 6.283185307179586;
 	} else if (wil.soort == LijfStand::ZWEM) pak(nu, TRAPPEL, tijd / klem[TRAPPEL].duur);
 	else pak(nu, wil.soort == LijfStand::SPRONG ? IN_LUCHT : NEER, 0.0);
 	fase -= std::floor(fase);

@@ -196,6 +196,21 @@ int test_pad(VletSpel& s) {
 	const bool nintendo = pad_naam(PAD_A) == "B" && pad_tekst("stick") == "stick";
 	zet_pad_soort("XInputController");
 	kijk(ps && nintendo && pad_naam(PAD_X) == "X", "namen voor PlayStation, Nintendo en Xbox");
+	{
+		// klussen in de loods: andere knoppen, en de camera en de boot merken er niets van
+		Pad pad;
+		KlusStand scherm;
+		Meters mk;
+		mk.te_voet = true;
+		mk.klus = &scherm;
+		PadStand p;
+		p.rt = p.rx = 1.0;
+		p.knop[PAD_NEER] = p.knop[PAD_B] = true;
+		Invoer i;
+		PadUit u;
+		pad.volg(0.1, p, mk, "volgen", i, u);
+		kijk(i.klus_werk && i.in_uit && i.klus_volgende == 1 && i.kijk_x > 0.2 && u.kijk_x == 0.0 && !i.lopen.rennen, "klussen met de controller");
+	}
 	s.zet_windkracht(4.0);
 	return mis;
 }
