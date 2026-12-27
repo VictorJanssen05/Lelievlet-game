@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "hekgolf.h"
+#include "knoppen.h"
 #include "stuurman.h"
 
 namespace vletspel {
@@ -38,7 +39,7 @@ struct Invoer {
 	double fok_trigger = 0.0;
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
-	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, rif = false, stormfok = false, hozen = false;
+	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, zeil_knop = false, rif = false, stormfok = false, hozen = false;
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien
 	int windkracht = 0;          // erbij of eraf, Bft
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
@@ -63,6 +64,15 @@ struct Zeil {
 	bool zichtbaar = true;
 };
 
+/// Iets dat in een les op het water ligt. Een steiger ligt langs x en is lengte m lang; de rest is een model op ware grootte.
+struct Voorwerp {
+	enum Soort { BOEI_GEEL, BOEI_ROOD, BOEI_GROEN, BOEI_ORANJE, BOEI_WIT, DRENKELING, MIKPUNT, STEIGER, SOORTEN } soort = BOEI_GEEL;
+	Punt plek;
+	double draai = 0.0;          // rad om de y-as
+	double lengte = 1.0;
+	bool nu = false;             // het doel van nu
+};
+
 /// Vaste gegevens van een zeil.
 struct ZeilVorm {
 	std::vector<float> uv_bb, uv_sb;
@@ -84,7 +94,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, kielzog.json, kielzog.bin of stuurman.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, kielzog.json, kielzog.bin of stuurman.bin. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
@@ -107,6 +117,21 @@ public:
 	double waterhoogte(double x, double z) const;
 	/// De golf achter de boot. Elk beeld: geeft hekgolf().begin() ja, reken dan elk blok(nr) uit (mag tegelijk).
 	Hekgolf& hekgolf();
+
+	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze
+	void open_lessen();
+	bool lessen_open() const;                   // in een les of in het scherm van de lessen
+	bool in_les() const;                        // de boot vaart of ligt klaar voor een les
+	bool scherm_open() const;                   // er staan knoppen in beeld: toetsen gaan naar scherm(). In een les ligt de boot dan stil
+	/// Een beeld van het scherm verder. kijk_x, kijk_z = waar de camera heen kijkt.
+	const std::vector<MeterDing>& scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);
+	/// Meteen een vaarles in, zonder scherm: voor de tests en de foto's.
+	bool begin_les(const std::string& id, bool voordoen);
+	void pauzeer_les();
+	const std::vector<Voorwerp>& voorwerpen(int& versie) const;
+	std::string voortgang() const;              // sterren en diploma's als een regel tekst
+	void zet_voortgang(const std::string& regel);
+
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;
 

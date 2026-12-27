@@ -14,7 +14,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe het startmenu eruitziet en bedient | `Source/VletMenu.cpp` | `Construct`, `OnKeyDown` |
 | Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
 | Meters, waarschuwingen en uitleg in beeld | `spel/meterbeeld.cpp` | `meterbeeld`, `windroos`, `uitleg` |
-| Meters met Slate tekenen, letters | `Source/VletMeters.cpp`, `Source/VletLetter.cpp` | `OnPaint`, `VletLetter` |
+| Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Source/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn`, `maak_zeil` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil` |
 | Stuurman die met de helmstok meebeweegt | `spel/stuurman.cpp`, `Source/VletStuurman.cpp` | `volg`, `TekenStuurman` |
@@ -33,6 +33,13 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wat de instructeur zegt | `lessen/les_coach.cpp` | `kies`, `bij` |
 | Waardoor iets misging | `lessen/les_oorzaak.cpp`, tekst in `data/leerlijn/oorzaken.json` | `zoek` |
 | Robot die een les voordoet | `lessen/les_robot.cpp`, `lessen/les_robot_aanleg.cpp` | `stuur` |
+| Schermen van de lessen: wat elke knop doet | `spel/les_scherm.cpp` | `doe`, `open_lijst`, `toon_uitslag` |
+| Schermen van de lessen: hoe ze eruitzien | `spel/les_kaarten.cpp`, tijdens het varen `spel/les_balk.cpp` | `teken_lijst`, `teken_kaart`, `balk` |
+| Plaatje bij de uitleg van een les | `spel/les_tekening.cpp` | `les_tekening` |
+| Een les in het echte spel varen, boeien en steiger klaarleggen | `spel/les_spel.cpp`, `spel/vlet_lessen.cpp` | `klaarzetten`, `leg_spullen`, `koppel_les` |
+| Lessen in Unreal: toetsen, muis, boeien neerzetten, bewaren | `Source/VletLessen.cpp` | `WerkLessenBij`, `LeesScherm`, `TekenSpullen` |
+| Knoppen kiezen met pijltjes, muis en controller | `spel/knoppen.cpp` | `verwerk`, `stap` |
+| Tekst, vlakken en kleuren op het scherm | `spel/tekenlijst.cpp`, met Slate in `Source/VletTekenlijst.cpp` | `Doek`, `TekenLijst` |
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen | `spel/vlet_laden.cpp` | `zoek_vormen` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
@@ -42,10 +49,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `vlet` |
 | Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |
 | Haven en jachthavens uit Godot halen | `gereedschap/export/haven.gd` | `haven` |
+| Boeien, lessteiger en doelpijl maken | `gereedschap/export/les.gd` | `les` |
 | Huizen en skyline uit Godot halen | `gereedschap/export/stad.gd` | `stad`, `gevel` |
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
-| Foto's maken en fps meten | `Source/VletProefvaart.cpp` | `Proefvaart` |
+| Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
 
 `Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`.
 
@@ -59,10 +67,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 ### In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera
-- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
-- `VletMeters.h`, `VletMeters.cpp`: tekent de meters; `VletLetter.h`, `VletLetter.cpp`: de letters
+- `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern; `VletLetter.h`, `VletLetter.cpp`: de letters
 - `VletScherm.h`, `VletScherm.cpp`: de spelstand en foutmeldingen
 - `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in `bron/` of `spel/`? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
 - `LelievletUnreal.cpp`, `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
@@ -77,9 +85,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 
 - `vlet_spel.h`: alles wat Unreal van de boot ziet
 - `vlet_binnen.h`: gedeeld binnenwerk
-- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`
+- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
-- `test_spel.cpp`, `test_aanleggen.cpp`, `test.sh`: vergelijkt met Godot
+- `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
+- `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.cpp`, `les_tekening.h`, `les_tekening.cpp`
+- `test_spel.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test.sh`: vergelijkt met Godot
 
 ### Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
 
@@ -103,9 +113,10 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 ### Gereedschap: `gereedschap/`
 
-- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`
+- `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`, `export/les.gd`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` en `gd2cpp_delen/pleister_oorzaak.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
-- `meters_svg.cpp`: de meters bekijken zonder Unreal
+- `meters_svg.cpp`, `lessen_svg.cpp`, met `svg.h`: de meters en de schermen van de lessen bekijken zonder Unreal
+- `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
 - `meetvaarten.gd`, `meetspel.gd`: metingen in Godot voor de twee tests
 

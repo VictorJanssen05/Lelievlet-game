@@ -43,6 +43,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.zwaard = Tik({ EKeys::Z, EKeys::Gamepad_FaceButton_Right });
 	In.hijs_groot = Tik({ EKeys::Seven });
 	In.hijs_fok = Tik({ EKeys::Eight });
+	In.zeil_knop = Tik({ EKeys::Gamepad_RightThumbstick });
 	In.rif = Tik({ EKeys::Period });
 	In.stormfok = Tik({ EKeys::Slash });
 	In.hozen = Tik({ EKeys::L });
@@ -50,10 +51,6 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.vastmaken = Tik({ EKeys::Nine, EKeys::Gamepad_FaceButton_Left });
 	In.opnieuw = Tik({ EKeys::R, EKeys::Gamepad_Special_Left });
 	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
-
-	if (Tik({ EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder })
-		|| FMath::Abs(As(EKeys::Gamepad_LeftX)) > 0.3 || In.groot_trigger > 0.3 || In.fok_trigger > 0.3) bController = true;
-	else if (Speler->WasInputKeyJustPressed(EKeys::AnyKey)) bController = false;
 
 	if (Tik({ EKeys::H })) bHulp = !bHulp;
 	if (Tik({ EKeys::F8 })) VolgendDagdeel();
@@ -71,7 +68,11 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 		BerichtTekst = Namen[static_cast<uint8>(Stand)];
 		BerichtTijd = 2.5;
 	}
-	if (Tik({ EKeys::Escape, EKeys::Gamepad_Special_Right })) OpenMenu();
+	if (Tik({ EKeys::Escape, EKeys::Gamepad_Special_Right }))
+	{
+		if (Spel->in_les()) Spel->pauzeer_les();
+		else OpenMenu();
+	}
 
 	// rondkijken: muis met een knop ingedrukt, of de rechterstick
 	if (Vast({ EKeys::LeftMouseButton, EKeys::RightMouseButton }) > 0.0)
@@ -94,4 +95,17 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	if (Tik({ EKeys::MouseScrollDown })) KijkAfstand *= 1.11;
 	KijkAfstand = FMath::Clamp(KijkAfstand, 5.0, 60.0);
 	return In;
+}
+
+/// Stuurt de speler met een controller of met het toetsenbord? Daar hangt de uitleg van af.
+void AVletPawn::LetOpController()
+{
+	const APlayerController* Speler = Cast<APlayerController>(GetController());
+	if (!Speler) return;
+	bool bKnop = false;
+	for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder,
+		EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right }) bKnop = bKnop || Speler->WasInputKeyJustPressed(K);
+	for (const FKey& K : { EKeys::Gamepad_LeftX, EKeys::Gamepad_LeftY, EKeys::Gamepad_LeftTriggerAxis, EKeys::Gamepad_RightTriggerAxis }) bKnop = bKnop || FMath::Abs(Speler->GetInputAnalogKeyState(K)) > 0.3f;
+	if (bKnop) bController = true;
+	else if (Speler->WasInputKeyJustPressed(EKeys::AnyKey)) bController = false;
 }

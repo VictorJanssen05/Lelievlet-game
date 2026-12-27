@@ -28,6 +28,7 @@ static std::vector<double> rij(const Houding& h) {
 }
 
 int test_aanleggen(VletSpel& s);      // test_aanleggen.cpp
+int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
 
 int main(int argc, char** argv) {
 	if (argc < 3) return 2;
@@ -35,9 +36,10 @@ int main(int argc, char** argv) {
 	VletSpel s;
 	const std::string fout = s.laad([&](const char* n) {
 		const std::string naam = n;
-		return lees(spel + (naam == "vlet.json" || naam == "scene.json" || naam == "stuurman.bin" ? "/unreal/LelievletUnreal/Bron/" : "/data/") + naam);
+		return lees(spel + (naam == "vlet.json" || naam == "scene.json" || naam == "stuurman.bin" ? "/unreal/LelievletUnreal/Bron/" : naam.rfind("wsa", 0) == 0 || naam == "oorzaken.json" ? "/data/leerlijn/" : "/data/") + naam);
 	});
 	if (!fout.empty()) { std::printf("niet gelezen: %s\n", fout.c_str()); return 2; }
+	if (argc > 3) return test_lesscherm(s);      // alleen de zeillessen
 	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
 	const double grens = 1e-4;      // m
 	int mis = 0;
@@ -154,6 +156,7 @@ int main(int argc, char** argv) {
 	}
 	s.zet_windkracht(4.0);
 	mis += test_aanleggen(s);
+	mis += test_lesscherm(s);
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);
 	double west = 1e9, snelst = 0.0, hardst = 0.0;

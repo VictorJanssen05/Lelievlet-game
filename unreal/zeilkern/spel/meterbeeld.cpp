@@ -8,39 +8,7 @@ namespace vletspel {
 
 namespace {
 
-constexpr double PI_GETAL = 3.14159265358979323846;
-constexpr uint32_t ACHTER = 0x0C1C29B8, WIT = 0xFFF8ECFF, DIM = 0xA9C0CFFF, GEEL = 0xFFC24DFF, ROOD = 0xD8493AFF, GROEN = 0x5FBF72FF, BLAUW = 0x6FC3F0FF, LEEG = 0x2F5670FF;
-
-struct Doek {
-	std::vector<MeterDing> uit;
-	void lijn(std::vector<float> p, uint32_t k, double dik) { uit.push_back({MeterDing::LIJN, k, std::move(p), static_cast<float>(dik), -1, {}}); }
-	void vlak(std::vector<float> p, uint32_t k) { uit.push_back({MeterDing::VLAK, k, std::move(p), 0.0f, -1, {}}); }
-	void vak(double x, double y, double b, double h, uint32_t k, double rond = 16.0) {
-		uit.push_back({MeterDing::VAK, k, {static_cast<float>(x), static_cast<float>(y), static_cast<float>(b), static_cast<float>(h)}, static_cast<float>(rond), -1, {}});
-	}
-	void tekst(double x, double y, const std::string& t, uint32_t k, double maat, int kant = -1) {
-		uit.push_back({MeterDing::TEKST, k, {static_cast<float>(x), static_cast<float>(y)}, static_cast<float>(maat), kant, t});
-	}
-	/// Tekst in een vakje, midden op x.
-	void pil(double x, double y, const std::string& t, uint32_t k, double maat) {
-		const double b = static_cast<double>(t.size()) * maat * 0.54 + maat * 1.6;
-		vak(x - b * 0.5, y, b, maat * 1.9, ACHTER, maat * 0.95);
-		tekst(x, y + maat * 0.33, t, k, maat, 0);
-	}
-};
-
-/// Punt op een cirkel; hoek in graden, 0 is boven (de boeg), + is rechtsom (stuurboord).
-void rond(std::vector<float>& p, double mx, double my, double r, double graden) {
-	const double h = graden * PI_GETAL / 180.0;
-	p.push_back(static_cast<float>(mx + r * std::sin(h)));
-	p.push_back(static_cast<float>(my - r * std::cos(h)));
-}
-
-std::vector<float> boog(double mx, double my, double r, double van, double tot, int stukken) {
-	std::vector<float> p;
-	for (int i = 0; i <= stukken; i++) rond(p, mx, my, r, van + (tot - van) * i / stukken);
-	return p;
-}
+using namespace kleur;
 
 /// Een zeil van boven: een bolle lijn van a naar b.
 std::vector<float> bol(double ax, double ay, double bx, double by, double bolling) {
@@ -143,7 +111,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 
 	const std::string negen = v.controller ? "X" : "9";
-	double y = 36.0;
+	double y = v.les ? 340.0 : 36.0;
 	const auto let_op = [&](const std::string& t, uint32_t k) {
 		d.pil(v.breed * 0.5, y, t, k, 32);
 		y += 72.0;
@@ -153,9 +121,9 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? "Aan het hozen" : "Water in de boot. Hozen: druk op L", GEEL);
 	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + (v.controller ? "A" : "F"), GEEL);
 	if (m.vast != 0) let_op(std::string(m.vast == 2 ? "Vast aan de paal" : "Je ligt vast") + ". Los: druk op " + negen, GROEN);
-	else if (m.kan_vast != 0) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
-	if (!v.bericht.empty()) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	if (v.uitleg) uitleg(d, v.controller);
+	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
+	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
+	if (v.uitleg && !v.les) uitleg(d, v.controller);
 	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
 	return d.uit;
 }

@@ -1,0 +1,198 @@
+// De zeillessen in Unreal: toetsen en muis naar het scherm van de lessen, en boeien, steigers en de drenkeling op het water.
+#include "VletPawn.h"
+
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Misc/ConfigCacheIni.h"
+#include "VletHulp.h"
+
+namespace
+{
+	const TCHAR* const LES_VAK = TEXT("Vlet.Lessen");
+	const TCHAR* const LES_REGEL = TEXT("Voortgang");
+	const TCHAR* const SOORT_NAAM[vletspel::Voorwerp::SOORTEN] = { TEXT("les_boei_geel"), TEXT("les_boei_rood"), TEXT("les_boei_groen"), TEXT("les_boei_oranje"), TEXT("les_boei_wit"),
+		TEXT("les_drenkeling"), TEXT("les_mikpunt"), TEXT("les_dek") };
+	constexpr double PAAL_OM = 4.0, PAAL_UIT = 0.8;      // m tussen de palen, en van het midden van de steiger
+}
+
+void AVletPawn::MaakSpullen()
+{
+	FString Regel;
+	if (!bLesFoto) GConfig->GetString(LES_VAK, LES_REGEL, Regel, GGameUserSettingsIni);
+	Voortgang = TCHAR_TO_UTF8(*Regel);
+	Spel->zet_voortgang(Voortgang);
+	DoelPijl = MaakModel(TEXT("les_pijl"), false);
+	DoelPijl->SetUsingAbsoluteLocation(true);
+	DoelPijl->SetUsingAbsoluteRotation(true);
+	DoelPijl->SetUsingAbsoluteScale(true);
+	DoelPijl->SetVisibility(false);
+}
+
+void AVletPawn::OpenLessen()
+{
+	if (!bMenu) return;
+	HaalMenuWeg();
+	bOnderweg = false;
+	Stand = ECamera::Volgen;
+	Spel->open_lessen();
+}
+
+void AVletPawn::ZetMuis(bool bAan)
+{
+	APlayerController* Speler = GetWorld()->GetFirstPlayerController();
+	if (!Speler || bAan == bLesMuis) return;
+	bLesMuis = bAan;
+	if (bAan)
+	{
+		FInputModeGameAndUI Bediening;
+		Bediening.SetHideCursorDuringCapture(false);
+		Speler->SetInputMode(Bediening);
+	}
+	else Speler->SetInputMode(FInputModeGameOnly());
+	Speler->SetShowMouseCursor(bAan);
+}
+
+vletspel::SchermInvoer AVletPawn::LeesScherm()
+{
+	vletspel::SchermInvoer In;
+	const APlayerController* Speler = Cast<APlayerController>(GetController());
+	if (!Speler) return In;
+	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return 1; return 0; };
+	In.ok = Tik({ EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom }) != 0;
+	if (LesSchermOpen())      // tijdens het varen zijn dit de toetsen van de boot
+	{
+		In.op = Tik({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down }) - Tik({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up });
+		In.opzij = Tik({ EKeys::Right, EKeys::D, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right }) - Tik({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left });
+		In.terug = Tik({ EKeys::Escape, EKeys::BackSpace, EKeys::Gamepad_FaceButton_Right }) != 0;
+	}
+	int32 Breed = 0, Hoog = 0;
+	Speler->GetViewportSize(Breed, Hoog);
+	float X = -1.0f, Y = -1.0f;
+	if (Hoog > 0 && Speler->GetMousePosition(X, Y))
+	{
+		const FVector2D Nu(X * 1080.0 / Hoog, Y * 1080.0 / Hoog);
+		In.muis = !Nu.Equals(MuisWas, 0.5);
+		MuisWas = Nu;
+		In.x = Nu.X;
+		In.y = Nu.Y;
+		In.klik = Tik({ EKeys::LeftMouseButton }) != 0;
+	}
+	return In;
+}
+
+/// Elk beeld, voor het varen. Zijn de lessen net dichtgegaan, dan komt het startmenu terug.
+void AVletPawn::WerkLessenBij(float DeltaSeconds)
+{
+	if (!LesOpen())
+	{
+		if (!bLessen) return;
+		bLessen = false;
+		LesLijst.clear();
+		ZetMuis(false);
+		BeginPlek();
+		OpenMenu();
+		return;
+	}
+	bLessen = true;
+	int32 Breed = 1920, Hoog = 1080;
+	if (const APlayerController* Speler = Cast<APlayerController>(GetController())) Speler->GetViewportSize(Breed, Hoog);
+	FVector Kijk = Camera->GetForwardVector();
+	if (FMath::Abs(Kijk.Z) > 0.95) Kijk = Camera->GetUpVector();      // recht van boven: wat boven in beeld ligt
+	const vletspel::SchermInvoer In = LeesScherm();
+	LesLijst = Spel->scherm(Hoog > 0 ? Breed * 1080.0 / Hoog : 1920.0, DeltaSeconds, In, bController, Kijk.X, Kijk.Y);
+	ZetMuis(LesSchermOpen());
+	const std::string Nu = Spel->voortgang();
+	if (Nu != Voortgang)
+	{
+		Voortgang = Nu;
+		if (bLesFoto) return;
+		GConfig->SetString(LES_VAK, LES_REGEL, UTF8_TO_TCHAR(Nu.c_str()), GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
+}
+
+void AVletPawn::TekenSpullen()
+{
+	int32 Versie = 0;
+	const std::vector<vletspel::Voorwerp>& Lijst = Spel->voorwerpen(Versie);
+	const auto Zet = [this](const TCHAR* Naam, const vletspel::Voorwerp& V)
+	{
+		UStaticMeshComponent* Deel = MaakModel(Naam);
+		Deel->SetUsingAbsoluteLocation(true);
+		Deel->SetUsingAbsoluteRotation(true);
+		Deel->SetUsingAbsoluteScale(true);
+		Deel->SetWorldLocationAndRotation(Plek(V.plek), FRotator(0.0, -FMath::RadiansToDegrees(V.draai), 0.0));
+		Spullen.Add(Deel);
+		return Deel;
+	};
+	if (Versie != SpullenVersie)
+	{
+		SpullenVersie = Versie;
+		for (UStaticMeshComponent* Deel : Spullen) if (Deel) Deel->DestroyComponent();
+		Spullen.Reset();
+		// eerst één component per voorwerp, in dezelfde volgorde; daarna de palen onder de steigers
+		for (const vletspel::Voorwerp& V : Lijst)
+		{
+			UStaticMeshComponent* Deel = Zet(SOORT_NAAM[V.soort], V);
+			if (V.soort == vletspel::Voorwerp::STEIGER) Deel->SetWorldScale3D(FVector(V.lengte, 1.0, 1.0));
+		}
+		for (const vletspel::Voorwerp& V : Lijst)
+		{
+			if (V.soort != vletspel::Voorwerp::STEIGER) continue;
+			const double C = FMath::Cos(V.draai), S = -FMath::Sin(V.draai);      // langs de steiger, in x en z van het spel
+			for (double K = -V.lengte * 0.5; K <= V.lengte * 0.5 + 0.01; K += PAAL_OM)
+			{
+				for (const double Kant : { -PAAL_UIT, PAAL_UIT })
+				{
+					vletspel::Voorwerp Paal = V;
+					Paal.plek = { V.plek.x + C * K - S * Kant, V.plek.y, V.plek.z + S * K + C * Kant };
+					Zet(TEXT("les_paal"), Paal);
+				}
+			}
+		}
+	}
+	bool bDoel = false;
+	for (size_t I = 0; I < Lijst.size(); I++)
+	{
+		const vletspel::Voorwerp& V = Lijst[I];
+		const bool bVast = V.soort == vletspel::Voorwerp::STEIGER || V.soort == vletspel::Voorwerp::MIKPUNT;
+		Punt P = V.plek;
+		if (!bVast)
+		{
+			P.y = Spel->waterhoogte(P.x, P.z);
+			Spullen[static_cast<int32>(I)]->SetWorldLocation(Plek(P));
+		}
+		if (!V.nu) continue;
+		bDoel = true;
+		P.y += 2.6 + 0.25 * FMath::Sin(Spel->tijd() * 2.5);
+		DoelPijl->SetWorldLocation(Plek(P));
+		// van ver net zo goed te zien
+		const double Ver = FVector::Dist(Camera->GetComponentLocation(), Plek(P)) * 0.01;
+		DoelPijl->SetWorldScale3D(FVector(FMath::Clamp(Ver / 30.0, 1.0, 4.0)));
+	}
+	DoelPijl->SetVisibility(bDoel);
+}
+
+/// -lesfoto: elk soort les een stukje laten voordoen.
+void AVletPawn::LesFotos(float DeltaSeconds)
+{
+	const double Toen = ProefWacht;
+	ProefWacht += DeltaSeconds;
+	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
+	if (Nu(20.0)) { Spel->zet_voortgang("W1-00=3 W1-01=3 W1-02=2"); OpenLessen(); }
+	if (Nu(26.0)) Foto(TEXT("les_1_lijst"));
+	if (Nu(28.0)) Spel->begin_les("W1-07", true);      // boei
+	if (Nu(40.0)) Foto(TEXT("les_2_boei"));
+	if (Nu(42.0)) Spel->pauzeer_les();
+	if (Nu(43.0)) Foto(TEXT("les_3_pauze"));
+	if (Nu(45.0)) Spel->begin_les("W1-08", true);      // steiger
+	if (Nu(65.0)) Foto(TEXT("les_4_steiger"));
+	if (Nu(67.0)) Spel->begin_les("W4-06", true);      // drenkeling
+	if (Nu(80.0)) Foto(TEXT("les_5_drenkeling"));
+	if (Nu(83.0)) Stoppen();
+}

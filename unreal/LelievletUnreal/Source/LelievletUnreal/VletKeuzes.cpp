@@ -92,7 +92,7 @@ void AVletPawn::ZetBeeld(int32 Nr)
 void AVletPawn::LeesKeuzes()
 {
 	// een proefvaart is altijd hetzelfde, wat er in het menu ook gekozen was
-	const bool bOnthouden = !bProefvaart && !bMenuFoto;
+	const bool bOnthouden = !bProefvaart && !bMenuFoto && !bLesFoto;
 	const auto Lees = [&](int32 Nr, int32& Waarde)
 	{
 		if (bOnthouden) GConfig->GetInt(VAK, Keuzes()[Nr].Naam, Waarde, GGameUserSettingsIni);
@@ -118,17 +118,18 @@ void AVletPawn::LeesKeuzes()
 
 void AVletPawn::BewaarKeuzes() const
 {
-	if (bProefvaart || bMenuFoto) return;
+	if (bProefvaart || bMenuFoto || bLesFoto) return;
 	for (int32 Nr = 0; Nr < Keuzes().Num(); Nr++) GConfig->SetInt(VAK, Keuzes()[Nr].Naam, KeuzeStand(Nr), GGameUserSettingsIni);
 	GConfig->Flush(false, GGameUserSettingsIni);
 }
 
 UTexture2D* AVletPawn::MenuPlaatje(const FString& Naam)
 {
+	if (const TObjectPtr<UTexture2D>* Al = MenuPlaatjes.Find(Naam)) return Al->Get();
 	const FString Pad = GegevensPad(FString(TEXT("menu")) / Naam + TEXT(".png"));
 	UTexture2D* Plaatje = Pad.IsEmpty() ? nullptr : FImageUtils::ImportFileAsTexture2D(Pad);
-	if (Plaatje) MenuPlaatjes.Add(Plaatje);
-	else UE_LOG(LogVlet, Warning, TEXT("Menuplaatje %s ontbreekt"), *Naam);
+	if (!Plaatje) UE_LOG(LogVlet, Warning, TEXT("Menuplaatje %s ontbreekt"), *Naam);
+	MenuPlaatjes.Add(Naam, Plaatje);
 	return Plaatje;
 }
 
@@ -165,6 +166,12 @@ void AVletPawn::SluitMenu()
 		KijkAfstand = 12.0;
 	}
 	bOnderweg = true;
+	HaalMenuWeg();
+}
+
+void AVletPawn::HaalMenuWeg()
+{
+	bMenu = false;
 	if (UGameViewportClient* Venster = GetWorld()->GetGameViewport()) Venster->RemoveViewportWidgetContent(Menu.ToSharedRef());
 	if (APlayerController* Speler = GetWorld()->GetFirstPlayerController())
 	{
@@ -184,7 +191,7 @@ void AVletPawn::Stoppen()
 vletspel::Invoer AVletPawn::MenuVaart(float DeltaSeconds)
 {
 	// zonder focus doen toetsen en controller niets; in de Editor niet afpakken
-	if (!GetWorld()->IsPlayInEditor() && !Menu->HasAnyUserFocus()) FSlateApplication::Get().SetAllUserFocus(Menu);
+	if (bMenu && !GetWorld()->IsPlayInEditor() && !Menu->HasAnyUserFocus()) FSlateApplication::Get().SetAllUserFocus(Menu);
 	vletspel::Invoer In;
 	if (bOnderweg) return In;      // pauze: alles staat stil
 	MenuTijd += DeltaSeconds;

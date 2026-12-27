@@ -14,7 +14,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.koers = fposmod(rad_to_deg(koers), 360.0);
 	meters.helling = rad_to_deg(vlet.phi);
 	meters.wind_van = fposmod(rad_to_deg(vlet.wind_van), 360.0);
-	meters.windkracht = windkracht;
+	meters.windkracht = les.bezig() ? std::round(std::pow(env.wind_speed / 0.836, 2.0 / 3.0)) : windkracht;
 	meters.wind_hoek = graden(vlet.wind_van - koers);
 	meters.wind_schijn = graden(vlet.schijn_hoek);
 	meters.grootschoot = invoer["sheet"];
@@ -72,7 +72,8 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 	b->begin();
 	b->meng_beeld(1.0, 0.0);
 	b->lees_meters();
-	return "";
+	b->koppel_les();
+	return b->les.lijn.laad(lees);
 }
 
 void VletSpel::zet_start(double x, double z, double koers) {
@@ -91,9 +92,23 @@ void VletSpel::zet_windkracht(double bft) {
 
 void VletSpel::verder(double dt, const Invoer& in) {
 	dt = clampf(dt, 0.0, 0.25);
-	if (in.opnieuw) b->begin();
-	b->bestuur(dt, in);
-	if (in.opnieuw) b->meters.bericht = "Opnieuw";
+	if (scherm_open() && b->les.bezig()) dt = 0.0;      // tijdens het lezen staat alles stil
+	const bool les = b->les.bezig() && dt > 0.0;
+	if (b->les.bezig()) {
+		Invoer mee = in;      // wind en lijnen horen in een les bij de les
+		mee.vastmaken = mee.opnieuw = false;
+		mee.windkracht = 0;
+		if (les) {
+			if (in.opnieuw) b->les.opnieuw();
+			b->les.voor();
+			b->bestuur(dt, mee);
+			b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
+		}
+	} else if (dt > 0.0) {
+		if (in.opnieuw) b->begin();
+		b->bestuur(dt, in);
+	}
+	if (in.opnieuw && dt > 0.0) b->meters.bericht = "Opnieuw";
 	b->rest += dt;
 	b->stappen = 0;
 	b->meters.klap_ms = 0.0;
@@ -110,7 +125,9 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->env.sim_time += STAP;
 		std::swap(b->vorig, b->nieuw);
 		b->maak(b->nieuw);
+		if (les && !b->les.stap(STAP, b->vlet.impact_count > botsingen ? b->vlet.impact_speed : 0.0)) break;
 	}
+	if (les) b->les.verder(dt);
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->lees_meters();

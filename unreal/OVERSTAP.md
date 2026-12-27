@@ -29,7 +29,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
       Losse versie op dezelfde pc: midden 101 fps, laag 200 fps.
 - [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
 - [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
-- [ ] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.**
+- [~] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.** De lessen zitten erin: kiezen, uitleg, vragen, voordoen, varen, uitslag en diploma.
+      Getest zonder Unreal, nog niet op de pc gebouwd. Foto's: starten met `-game -lesfoto`.
 - [ ] **6. De andere boten,** Mijn Vlet met schade, de vaarroute en Harderhaven.
 - [ ] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina.
 - [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
@@ -54,7 +55,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Het water rekent met dezelfde 48 golven als de boot. De formule staat in `Content/Python/plas/water.py`, de getallen komen elk beeld uit `VletSpel::golven`.
 - `zeilkern/spel/hekgolf.*` rekent de golf achter de boot uit, met dezelfde patronen (`data/kielzog.bin`) en dezelfde som als `scripts/physics/kielzog.gd`.
 - De haven van Maasgroep 18 en de jachthavens komen uit `export.gd` met `delen=haven`. Waar je tegenaan vaart staat als `obstakels` in `scene.json`.
-- `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,stad,haven,grond,bomen,water`), `Content/Python/plas_bouw.py`
+- `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,les,stad,haven,grond,bomen,water`), `Content/Python/plas_bouw.py`
   bouwt daar het level van.
 - Unreal vernieuwt bij opnieuw inlezen de materialen van een model niet; `inlezen.py` gooit daarom eerst de oude weg.
 - Verander je `plas_bouw.py`, iets in de map `plas` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.

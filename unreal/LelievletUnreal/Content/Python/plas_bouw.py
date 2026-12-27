@@ -18,7 +18,7 @@ from plas.materialen import doorschijnend, lijnen_dikker
 from plas.neerzetten import bomen, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 18      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 19      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -38,7 +38,7 @@ def bouw():
     assen = Assen(mesh("ijk"))
     b = s["bestanden"]
     vlet = [n for d in b if d.startswith("vlet_") for n in b[d]]
-    stappen = vlet + ["zeildoek", "water", "geluid", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
+    stappen = vlet + [n for d in b if d.startswith("les_") for n in b[d]] + ["zeildoek", "water", "geluid", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "De Kralingse Plas bouwen...") as balk:
         balk.make_dialog(False)
@@ -65,6 +65,8 @@ def gegevens_mee():
     os.makedirs(doel, exist_ok=True)
     for naam in ("lelievlet.json", "vlet_physics.json", "plas.json", "kielzog.json", "kielzog.bin"):
         shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", naam), os.path.join(doel, naam))
+    for naam in ("wsa1.json", "wsa2.json", "wsa3.json", "wsa4.json", "oorzaken.json"):
+        shutil.copyfile(os.path.join(PROJECT, "..", "..", "data", "leerlijn", naam), os.path.join(doel, naam))
     for naam in ("vlet.json", "scene.json", "stuurman.bin"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
     shutil.copytree(os.path.join(BRON, "menu"), os.path.join(doel, "menu"), dirs_exist_ok=True)
@@ -93,6 +95,8 @@ def stap(n, s, assen):
             probeer("nanite " + n, nanite, m)
             lijnen_dikker(m, n)
         bewaar_als(m, n[len("vlet_"):])
+    elif n.startswith("les_"):      # boeien en steigers; de C++-code zet ze neer als een les ze nodig heeft
+        bewaar_als(mesh(n), n)
     elif n.startswith("haven_vlet_"):      # een model, op meer plekken
         m = mesh(n)
         probeer("nanite " + n, nanite, m)

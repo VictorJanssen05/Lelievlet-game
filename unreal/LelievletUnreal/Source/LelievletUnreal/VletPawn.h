@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -55,6 +55,12 @@ public:
 	void Stoppen();
 	UTexture2D* MenuPlaatje(const FString& Naam);
 
+	// de zeillessen (VletLessen.cpp)
+	void OpenLessen();
+	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
+	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
+	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
+
 private:
 	enum class ECamera : uint8 { Volgen, Vrij, AanBoord, Boven, Aantal };
 
@@ -78,6 +84,14 @@ private:
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);
 	void MenuFotos(float DeltaSeconds);
+	void LesFotos(float DeltaSeconds);
+	void WerkLessenBij(float DeltaSeconds);
+	vletspel::SchermInvoer LeesScherm();
+	void MaakSpullen();
+	void TekenSpullen();
+	void HaalMenuWeg();
+	void ZetMuis(bool bAan);
+	void LetOpController();
 	void OpenMenu();
 	void MaakMeters();
 	void LeesKeuzes();
@@ -103,7 +117,9 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
 	UPROPERTY() TObjectPtr<USoundWave> Dreun;
-	UPROPERTY() TArray<TObjectPtr<UTexture2D>> MenuPlaatjes;
+	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
 
 	TUniquePtr<vletspel::VletSpel> Spel;
 	bool bGeladen = false;
@@ -129,6 +145,15 @@ private:
 	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
 	int32 PlekNr = 0, BeeldNr = 1, BeginWind = 2;
 	double MenuTijd = 0.0;
+
+	// zeillessen
+	std::vector<vletspel::MeterDing> LesLijst;
+	std::string Voortgang;             // zoals bewaard
+	int32 SpullenVersie = -1;
+	bool bLessen = false;              // het vorige beeld: in de lessen
+	bool bLesMuis = false;
+	FVector2D MuisWas = FVector2D::ZeroVector;
+	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
 	bool bProefvaart = false;

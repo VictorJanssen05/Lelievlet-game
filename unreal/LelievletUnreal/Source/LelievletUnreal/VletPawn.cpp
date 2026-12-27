@@ -27,7 +27,7 @@ namespace
 FString AVletPawn::GegevensPad(const FString& Naam)
 {
 	const FString Project = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
-	for (const FString& Map : { Project / TEXT("Bron"), Project / TEXT("../../data"), Project / TEXT("Content/Data") })      // de losse versie heeft alleen Content/Data
+	for (const FString& Map : { Project / TEXT("Bron"), Project / TEXT("../../data"), Project / TEXT("../../data/leerlijn"), Project / TEXT("Content/Data") })      // de losse versie heeft alleen Content/Data
 	{
 		if (FPaths::FileExists(Map / Naam)) return Map / Naam;
 	}
@@ -62,6 +62,7 @@ void AVletPawn::BeginPlay()
 	Super::BeginPlay();
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
+	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
 	bHulp = !bProefvaart;
 	LeesKeuzes();
 	BeginDag();
@@ -84,6 +85,7 @@ void AVletPawn::BeginPlay()
 	MaakStuurman();
 	MaakWater();
 	MaakGeluid();
+	MaakSpullen();
 
 	bGeladen = true;
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, true);
@@ -99,7 +101,13 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (!bGeladen) return;
 	if (DeltaSeconds > 0.0f) Fps = FMath::Lerp(Fps > 0.0 ? Fps : 1.0 / DeltaSeconds, 1.0 / DeltaSeconds, 0.05);
 	if (bMenuFoto) MenuFotos(DeltaSeconds);
-	vletspel::Invoer In = bMenu ? MenuVaart(DeltaSeconds) : LeesInvoer(DeltaSeconds);
+	if (bLesFoto) LesFotos(DeltaSeconds);
+	if (!bMenu) LetOpController();
+	const bool bKnoppen = LesSchermOpen();      // de toets waarmee je een scherm sluit, is niet ook voor de boot
+	WerkLessenBij(DeltaSeconds);
+	vletspel::Invoer In;
+	if (bMenu || (LesSchermOpen() && !Spel->in_les())) In = MenuVaart(DeltaSeconds);
+	else if (!bKnoppen && !LesSchermOpen()) In = LeesInvoer(DeltaSeconds);
 	if (bProefvaart) Proefvaart(DeltaSeconds, In);
 	Spel->verder(bMenu && bOnderweg ? 0.0 : DeltaSeconds, In);
 	if (!Spel->meters().bericht.empty())
@@ -110,6 +118,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	BerichtTijd -= DeltaSeconds;
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
+	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
 	ZetCamera(DeltaSeconds);
 }

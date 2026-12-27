@@ -63,7 +63,8 @@ void SVletMenu::Construct(const FArguments& InArgs, AVletPawn* InVlet)
 	for (int32 I = 0; I < Aantal; I++) Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)[MaakKeuze(I)];
 	Kolom->AddSlot().FillHeight(1.0f)[SNew(SSpacer)];
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)[MaakGroot()];
-	Kolom->AddSlot().AutoHeight()[MaakStoppen()];
+	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)[MaakKlein(Aantal + 1, TEXT("beker"), TEXT("Zeillessen"))];
+	Kolom->AddSlot().AutoHeight()[MaakKlein(Aantal + 2, TEXT("stoppen"), TEXT("Stoppen"))];
 
 	ChildSlot
 	[
@@ -89,7 +90,7 @@ TSharedRef<SWidget> SVletMenu::MaakPijl(int32 Nr, int32 Stap)
 TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
 {
 	const FVletKeuze& Keuze = AVletPawn::Keuzes()[Nr];
-	return SNew(SBox).HeightOverride(112.0f)
+	return SNew(SBox).HeightOverride(104.0f)
 	[
 		SNew(SBorder).Padding(FMargin(20.0f, 0.0f, 6.0f, 0.0f)).VAlign(VAlign_Center)
 			.BorderImage_Lambda([this, Nr]() -> const FSlateBrush* { return Gekozen == Nr ? &KnopGekozen : &Knop; })
@@ -146,21 +147,21 @@ TSharedRef<SWidget> SVletMenu::MaakGroot()
 	];
 }
 
-TSharedRef<SWidget> SVletMenu::MaakStoppen()
+TSharedRef<SWidget> SVletMenu::MaakKlein(int32 Nr, const TCHAR* Plaatje, const TCHAR* Naam)
 {
-	return SNew(SBox).HeightOverride(76.0f)
+	return SNew(SBox).HeightOverride(72.0f)
 	[
-		SNew(SBorder).Padding(0.0f).BorderImage_Lambda([this]() -> const FSlateBrush* { return Gekozen == Aantal + 1 ? &KnopGekozen : &Knop; })
+		SNew(SBorder).Padding(0.0f).BorderImage_Lambda([this, Nr]() -> const FSlateBrush* { return Gekozen == Nr ? &KnopGekozen : &Knop; })
 		[
 			SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(26.0f, 0.0f)).IsFocusable(false).VAlign(VAlign_Center)
-				.OnHovered_Lambda([this]() { Gekozen = Aantal + 1; })
-				.OnClicked_Lambda([this]() { Gekozen = Aantal + 1; Druk(); return FReply::Handled(); })
+				.OnHovered_Lambda([this, Nr]() { Gekozen = Nr; })
+				.OnClicked_Lambda([this, Nr]() { Gekozen = Nr; Druk(); return FReply::Handled(); })
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 30.0f, 0.0f)[MaakPlaatje(TEXT("stoppen"), 38.0f)]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 30.0f, 0.0f)[MaakPlaatje(Plaatje, 38.0f)]
 				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("Stoppen"))).Font(VletLetter(true, 24.0f)).ColorAndOpacity(Verf(WIT))
+					SNew(STextBlock).Text(FText::FromString(Naam)).Font(VletLetter(true, 24.0f)).ColorAndOpacity(Verf(WIT))
 				]
 			]
 		]
@@ -177,6 +178,7 @@ void SVletMenu::Druk()
 	if (!Vlet.IsValid()) return;
 	if (Gekozen < Aantal) Vlet->Kies(Gekozen, 1);
 	else if (Gekozen == Aantal) Vlet->SluitMenu();
+	else if (Gekozen == Aantal + 1) Vlet->OpenLessen();
 	else Vlet->Stoppen();
 }
 
@@ -189,7 +191,7 @@ FReply SVletMenu::OnKeyDown(const FGeometry& Vlak, const FKeyEvent& Toets)
 {
 	const FKey K = Toets.GetKey();
 	const auto Is = [&](std::initializer_list<FKey> Lijst) { for (const FKey& L : Lijst) if (K == L) return true; return false; };
-	const int32 Regels = Aantal + 2;
+	const int32 Regels = Aantal + 3;
 	if (Is({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up })) Gekozen = (Gekozen + Regels - 1) % Regels;
 	else if (Is({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down })) Gekozen = (Gekozen + 1) % Regels;
 	else if (Is({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left })) { if (Gekozen < Aantal) Kies(Gekozen, -1); }

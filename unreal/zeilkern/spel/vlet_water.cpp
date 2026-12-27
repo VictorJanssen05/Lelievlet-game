@@ -18,8 +18,8 @@ void VletSpel::Binnen::reken_vlagen(int rijen) {
 	}
 }
 
-void VletSpel::Binnen::zet_wind() {
-	env.wind_speed = GolfVeld::beaufort(windkracht);
+void VletSpel::Binnen::zet_wind(double ms) {
+	env.wind_speed = ms;
 	plas.koppel(env);
 	water.tp_laag = env.spec_tp.x;
 	water.tp_hoog = env.spec_tp.y;

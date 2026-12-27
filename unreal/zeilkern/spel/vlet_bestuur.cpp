@@ -52,6 +52,12 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	if (in.zwaard) zeg = wissel("board") ? "Zwaard omlaag" : "Zwaard omhoog";
 	if (in.hijs_groot) zeg = wissel("main_hoist") ? "Grootzeil hijsen" : "Grootzeil strijken";
 	if (in.hijs_fok) zeg = wissel("jib_hoist") ? "Fok hijsen" : "Fok strijken";
+	if (in.zeil_knop) {      // één knop op de controller: eerst het grootzeil omlaag, dan de fok, dan weer allebei omhoog
+		const bool groot = getal(invoer["main_hoist"]) > 0.5, fok = getal(invoer["jib_hoist"]) > 0.5;
+		if (groot || fok) wissel(groot ? "main_hoist" : "jib_hoist");
+		else invoer["main_hoist"] = invoer["jib_hoist"] = 1.0;
+		zeg = groot ? "Grootzeil strijken" : fok ? "Fok strijken" : "Zeilen hijsen";
+	}
 	if (in.rif && vlet.rif_max > 0) {
 		const int64_t r = (std::llround(getal(invoer["rif"])) + 1) % (vlet.rif_max + 1);
 		invoer["rif"] = static_cast<double>(r);

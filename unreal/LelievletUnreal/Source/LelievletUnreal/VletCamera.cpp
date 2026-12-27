@@ -12,6 +12,8 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	Punt Oog, Doel;
 	FVector Boven = FVector::UpVector;
 	KijkRust += DeltaSeconds;
+	// de boot ligt ineens ergens anders (een les begint): meteen erachter gaan kijken
+	if (Stand != ECamera::AanBoord && bKijkKlaar && FMath::Square(KijkDoel.x - B.plek.x) + FMath::Square(KijkDoel.z - B.plek.z) > 25.0) bKijkKlaar = bMenu;
 	if (!bKijkKlaar)
 	{
 		KijkRichting = Stand == ECamera::AanBoord ? 0.0 : Koers + UE_DOUBLE_PI;
@@ -49,6 +51,6 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	}
 	bKijkKlaar = true;
 	const FVector Van = Plek(Oog);
-	const FQuat Opzij(FVector::UpVector, bMenu && !bOnderweg ? -0.24 : 0.0);      // naast het startmenu staat de boot rechts van het midden
+	const FQuat Opzij(FVector::UpVector, (bMenu && !bOnderweg) || (LesSchermOpen() && !Spel->in_les()) ? -0.24 : 0.0);      // naast het startmenu staat de boot rechts van het midden
 	Camera->SetWorldLocationAndRotation(Van, Opzij * FRotationMatrix::MakeFromXZ(Plek(Doel) - Van, Boven).ToQuat());
 }
