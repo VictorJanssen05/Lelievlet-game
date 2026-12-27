@@ -32,11 +32,10 @@ void AVletPawn::TekenBemanning(TArray<FLoper>& Wie, const std::vector<vletspel::
 		const vletspel::Opvarende& O = (*Mensen)[I];
 		const bool bNieuw = !W.Mens;
 		if (bNieuw) W.Mens = MaakMens(Boot);
-		if (bNieuw || W.Kleren != O.kleren || W.bVest != O.vest)
+		if (bNieuw || W.Kleren != O.kleren)
 		{
 			W.Kleren = O.kleren;
-			W.bVest = O.vest;
-			KleedZeiler(W.Mens, O.kleren, O.vest);
+			KleedZeiler(W.Mens, O.kleren);
 			W.bZonderKop = false;
 		}
 		if (const bool bZonderKop = bIk && I == 0; W.bZonderKop != bZonderKop)

@@ -60,7 +60,7 @@ struct FLoper
 	eigen::Zeiler Kleren;              // die hij nu aanheeft
 	FString Ding;                      // het model dat Vast nu toont
 	double Sinds = 0.0;                // s sinds zijn huid is bijgewerkt
-	bool bWasEr = false, bVest = false, bZonderKop = false;
+	bool bWasEr = false, bZonderKop = false;
 };
 
 namespace vletspel { struct Uiterlijk; }
@@ -115,13 +115,13 @@ struct FVletEffecten
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
 };
 
-/// De zes modellen met hetzelfde skelet, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.
+/// Het model van iedereen, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.
 USTRUCT()
 struct FVletMens
 {
 	GENERATED_BODY()
-	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Modellen;            // per eigen::Zeiler::wie
-	bool Er() const { return !Modellen.IsEmpty(); }
+	UPROPERTY() TObjectPtr<USkeletalMesh> Model;
+	bool Er() const { return Model != nullptr; }
 	int32 Botten = 0;                  // in het model, ook de wortel
 	TArray<int32> Bot;                 // per bot van de zeilkern zijn nummer in het model
 	TArray<FTransform> Rust;           // idem, zijn stand in rust in de assen van het model

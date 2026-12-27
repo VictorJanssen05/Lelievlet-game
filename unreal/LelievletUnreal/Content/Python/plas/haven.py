@@ -64,6 +64,7 @@ def _uv(m, nr, y):
 def _deinend(naam, plaat, assen, soorten):
     m = nieuw_materiaal(naam)
     m.set_editor_property("used_with_nanite", True)
+    m.set_editor_property("two_sided", True)      # de boten zijn van losse vlakken: anders zie je door de helft van de kuip en het dek heen het water
     t = knoop(m, unreal.MaterialExpressionTextureSample, -600, 0, texture=plaat)
     p, a, b = plek(m), _uv(m, 1, 400), _uv(m, 2, 500)
     if soorten:

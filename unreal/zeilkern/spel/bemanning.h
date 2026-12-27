@@ -14,7 +14,6 @@ struct Opvarende {
 	std::shared_ptr<Lijf> lijf;
 	eigen::Zeiler kleren;
 	bool zichtbaar = false;
-	bool vest = true;                      // zwemvest aan
 };
 
 /// Wat de bemanning van de boot voelt.
@@ -35,6 +34,11 @@ private:
 	double doel_x = 1.0, doel_y = 0.0, doel_z = 0.0;      // richting in de boot
 	Leven nu;
 	double snel_kijk = 0.0, snel_op = 0.0;
+	double krom = 0.0, scheef = 0.0;                      // hoe hij altijd net anders zit dan een ander, rad
+	double verzit = 0.0, stap[2] = {1.0, 1.0};            // s tot hij zijn voeten verzet of zijn handen verlegt, en hoe ver hij daarmee is
+	double voet_van[2][2] = {}, voet_naar[2][2] = {}, hand_van[2] = {}, hand_naar[2] = {};
+	void ga_verzitten(double dt);
+	void kies_plek(int kant);
 	double kans();
 };
 
@@ -47,8 +51,8 @@ public:
 	Gevoel voel(double dt, double x_x, double x_y, double x_z, double z_y);
 	/// Iemand in een motorboot, in de assen van zijn plek.
 	void stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer);
-	/// De stuurman ben jij of een andere speler; wie er net zo uitziet, wordt iemand anders.
-	void kleed(const eigen::Zeiler& z);
+	/// De stuurman ben jij of een andere speler.
+	void kleed(const eigen::Zeiler& z) { wie[0].kleren = z; }
 
 	std::vector<Opvarende> wie = std::vector<Opvarende>(PLEKKEN);
 	Stuurman stuurman;

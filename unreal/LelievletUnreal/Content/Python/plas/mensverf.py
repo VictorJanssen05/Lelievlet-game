@@ -1,20 +1,19 @@
-"""De stoffen van mensen: huid, haar, ogen, kleren en zwemvest. Alle mensen delen ze, alleen gezicht en haar verschillen (Bron/mensen.json).
+"""De stoffen van mensen: huid, haar, ogen en kleren van Joe, met zijn eigen plaatjes op volle grootte (Bron/joe_*.jpg, uit gereedschap/mensen/maak_mens.py).
 
 Het spel kleurt ze met de parameter BaseColorFactor (VletEigenVerf.cpp); die heet zoals Unreal hem noemt in materialen uit een glb.
 """
-import json
-import os
-
 import unreal
 
-from .basis import BRON, MP, PROJECT, eal, mel, probeer, zeg
+from .basis import MP, eal, mel, probeer, zeg
 from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 
-MODEL = "vlet_te_voet"      # hier zitten de plaatjes van Joe in: kleur en reliëf per deel, in de volgorde van zeilkern/eigen/zeiler.h
-HUID, GEZICHT, HAAR, VEST = (0, 1, 3, 5, 6), 3, 4, 12
+DELEN = 12      # eigen::MENSDELEN in zeilkern/eigen/zeiler.h: hand, armen, ogen, gezicht, haar, voeten, benen, mond, schoenen, broek, shirt, mouwen
+HUID, HAAR = (0, 1, 3, 5, 6), 4
+ZONDER_KLEUR, ZONDER_RELIEF = (10, 11), (2, 4, 7)
 BENEN, LICHTER = 6, 1.25      # op het plaatje van Joe zijn zijn benen donkerder dan zijn armen
-RUW_HUID, RUW_HAAR, RUW_VEST = 0.52, 0.46, 0.72
+SHIRT = (0.588, 0.588, 0.588, 1.0)
+RUW_HUID, RUW = 0.52, {2: 0.08, 4: 0.46, 7: 0.45, 8: 0.55, 9: 0.85, 10: 0.88, 11: 0.88}      # natte ogen, glanzend haar, doffe kleren
 GAATJES = 0.42
 
 
@@ -64,59 +63,18 @@ def verfstof(naam, tex, ruw, masker=False, tint=(1.0, 1.0, 1.0, 1.0), relief=Non
     return bewaar(m)
 
 
-def delen_uit_glb():
-    """Per deel van de mens: kleurplaatje, reliëf (None als het er niet is), ruwheid, of er gaatjes in zitten, en de kleur eroverheen."""
-    with open(os.path.join(BRON, MODEL + ".glb"), "rb") as f:
-        ruw = f.read()
-    lengte = int.from_bytes(ruw[12:16], "little")
-    g = json.loads(ruw[20:20 + lengte])
-    inhoud = ruw[28 + lengte:]
-    map_ = os.path.join(PROJECT, "Saved", "Zeiler")
-    os.makedirs(map_, exist_ok=True)
-
-    def pak(tex, naam):
-        if tex is None:
-            return None
-        stuk = g["bufferViews"][g["images"][g["textures"][tex["index"]]["source"]]["bufferView"]]
-        pad = os.path.join(map_, naam)
-        with open(pad + ".png", "wb") as f:
-            f.write(inhoud[stuk.get("byteOffset", 0):stuk.get("byteOffset", 0) + stuk["byteLength"]])
-        return plaatje(pad)
-
-    uit = []
-    for i, stof in enumerate(g["materials"]):
-        pbr = stof["pbrMetallicRoughness"]
-        relief = pak(stof.get("normalTexture"), "zeiler_%d_relief" % i)
-        if relief:
-            reliefplaat(relief)
-        uit.append((pak(pbr.get("baseColorTexture"), "zeiler_%d" % i), relief, pbr.get("roughnessFactor", 0.8), stof.get("alphaMode") == "MASK", pbr.get("baseColorFactor", (1.0, 1.0, 1.0, 1.0))))
-    return uit
-
-
 def verf():
-    """M_zeiler_0 tot en met 11 (iedereen, en Joe zelf), een gezicht en een kapsel per soort, en het zwemvest."""
+    """M_zeiler_0 tot en met 11, in de volgorde van eigen::MensDeel. Een deel zonder kleurplaatje (het shirt) is wit: de kleur komt uit het spel."""
     wit = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
-    with open(os.path.join(BRON, "mensen.json")) as f:
-        mensen = json.load(f)
-    delen = delen_uit_glb()
-    for i, (beeld, relief, ruw, masker, tint) in enumerate(delen):
-        if beeld and i == HAAR:
+    for i in range(DELEN):
+        beeld = relief = None
+        if i not in ZONDER_KLEUR:
+            beeld = plaatje("joe_%d" % i, ".png" if i == HAAR else ".jpg")
+        if i not in ZONDER_RELIEF:
+            relief = plaatje("joe_%d_relief" % i, ".jpg")
+            reliefplaat(relief)
+        if i == HAAR:
             probeer("haar van ver", houd_haar_dik, beeld)
-        verfstof("M_zeiler_%d" % i, beeld or wit, RUW_HUID if i in HUID else RUW_HAAR if i == HAAR else ruw, masker, tint, relief, i in HUID, True, LICHTER if i == BENEN else 1.0)
-    for soort in sorted({m["gezicht"] for m in mensen} - {"man"}):
-        verfstof("M_gezicht_" + soort, plaatje("mens_gezicht_" + soort), RUW_HUID, relief=delen[GEZICHT][1], huid=True, skelet=True)
-    for soort in sorted({m["haar"] for m in mensen} - {"joe"}):
-        beeld = plaatje("mens_haar_" + soort)
-        probeer("haar van ver", houd_haar_dik, beeld)
-        verfstof("M_haar_" + soort, beeld, RUW_HAAR, True, delen[HAAR][4], skelet=True)
-    verfstof("M_zwemvest", plaatje("mens_zwemvest"), RUW_VEST, skelet=True)
-    zeg("verf voor mensen: %d delen, %d mensen" % (len(delen), len(mensen)))
-
-
-def stof_van(mens, deel):
-    """De naam van het materiaal voor dit deel van deze mens uit mensen.json."""
-    if deel == GEZICHT and mens["gezicht"] != "man":
-        return "M_gezicht_" + mens["gezicht"]
-    if deel == HAAR and mens["haar"] != "joe":
-        return "M_haar_" + mens["haar"]
-    return "M_zwemvest" if deel == VEST else "M_zeiler_%d" % deel
+        tint = SHIRT if i in ZONDER_KLEUR else (1.0, 1.0, 1.0, 1.0)
+        verfstof("M_zeiler_%d" % i, beeld or wit, RUW.get(i, RUW_HUID), i == HAAR, tint, relief, i in HUID, True, LICHTER if i == BENEN else 1.0)
+    zeg("verf voor mensen: %d delen" % DELEN)

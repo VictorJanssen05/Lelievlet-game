@@ -11,6 +11,7 @@ namespace vletspel {
 namespace {
 constexpr double ZIJWAARTS = 0.95, OMHOOG = 0.40, OMLAAG = -0.35;      // rad: verder draait hij zijn hoofd niet
 constexpr double PI = 3.14159265358979;
+constexpr double VERZET = 0.7;      // s om een voet te verzetten
 }
 
 double Blik::kans() {
@@ -23,6 +24,12 @@ Leven Blik::volg(double dt, const Gevoel& g, const std::array<double, 3>& voor, 
 		zaad = eigen * 2654435761u + 12345u;
 		for (int i = 0; i < 4; i++) kans();
 		tijd = kans() * 10.0;
+		krom = -0.05 + 0.17 * kans();
+		scheef = (kans() - 0.5) * 0.12;
+		for (int kant = 0; kant < 2; kant++) kies_plek(kant);
+		stap[0] = stap[1] = 1.0;
+		if (stuurt) krom *= 0.3;      // zijn handen moeten bij de helmstok en de schoot kunnen
+		verzit = 2.0 + 14.0 * kans();
 	}
 	tijd += dt;
 	wacht -= dt;
@@ -52,25 +59,52 @@ Leven Blik::volg(double dt, const Gevoel& g, const std::array<double, 3>& voor, 
 	veer(nu.op, snel_op, wil_op, 4.0);
 	const double mee = 1.0 - std::exp(-std::min(dt, 0.25) * 3.0);
 	const double wiebel = 0.015 * std::sin(tijd * 0.43 + 2.0 * std::sin(tijd * 0.17));
-	nu.leun += (std::clamp(-g.helling * 0.45 - g.draait * 0.10, -0.22, 0.22) + wiebel - nu.leun) * mee;
-	nu.buig += (std::clamp(g.stamp * 0.5, -0.12, 0.12) + 0.012 * std::sin(tijd * 0.31) - nu.buig) * mee;
+	nu.leun += (std::clamp(-g.helling * 0.45 - g.draait * 0.10, -0.22, 0.22) + wiebel + scheef - nu.leun) * mee;
+	nu.buig += (std::clamp(g.stamp * 0.5, -0.12, 0.12) + 0.012 * std::sin(tijd * 0.31) + krom - nu.buig) * mee;
 	nu.adem = 0.013 * std::sin(tijd * 1.7);
+	ga_verzitten(dt);
+	nu.dt = dt;
 	return nu;
+}
+
+/// Waar een voet en een hand hierna komen te staan.
+void Blik::kies_plek(int kant) {
+	voet_van[kant][0] = nu.voet[kant][0];
+	voet_van[kant][1] = nu.voet[kant][1];
+	hand_van[kant] = nu.hand[kant];
+	voet_naar[kant][0] = -0.09 + 0.15 * kans();
+	voet_naar[kant][1] = -0.03 + 0.08 * kans();
+	hand_naar[kant] = -0.07 + 0.14 * kans();
+	stap[kant] = 0.0;
+}
+
+/// Af en toe een voet verzetten of een hand verleggen, ieder op zijn eigen moment.
+void Blik::ga_verzitten(double dt) {
+	verzit -= dt;
+	if (verzit <= 0.0) {
+		verzit = 6.0 + 20.0 * kans();
+		const double k = kans();
+		if (k < 0.65) kies_plek(0);
+		if (k > 0.35) kies_plek(1);
+		if (kans() < 0.4) scheef = (kans() - 0.5) * 0.12;
+	}
+	for (int kant = 0; kant < 2; kant++) {
+		stap[kant] = std::min(1.0, stap[kant] + dt / VERZET);
+		const double f = stap[kant] * stap[kant] * (3.0 - 2.0 * stap[kant]);
+		for (int k = 0; k < 2; k++) nu.voet[kant][k] = voet_van[kant][k] + (voet_naar[kant][k] - voet_van[kant][k]) * f;
+		nu.voet[kant][2] = 0.035 * std::sin(PI * f);
+		nu.hand[kant] = hand_van[kant] + (hand_naar[kant] - hand_van[kant]) * f;
+	}
 }
 
 void Bemanning::zorg(const Lijf& mal, int nummer) {
 	for (Opvarende& o : wie) if (!o.lijf) o.lijf = std::make_shared<Lijf>(mal);
 	if (gekleed == nummer) return;
 	gekleed = nummer;
-	for (int i = 0; i < PLEKKEN; i++) wie[static_cast<size_t>(i)].kleren = eigen::iemand(nummer * PLEKKEN + i);
-}
-
-void Bemanning::kleed(const eigen::Zeiler& z) {
-	wie[0].kleren = z;
-	const int ik = z.gekozen ? z.wie : 0, vrij = eigen::iemand(gekleed * PLEKKEN).wie;      // vrij: wie er anders aan het roer zat
-	for (int i = 1; i < PLEKKEN; i++) {
-		const int hij = eigen::iemand(gekleed * PLEKKEN + i).wie;
-		wie[static_cast<size_t>(i)].kleren.wie = hij == ik ? vrij : hij;
+	for (int i = 0; i < PLEKKEN; i++) {
+		Opvarende& o = wie[static_cast<size_t>(i)];
+		o.kleren = eigen::iemand(nummer * PLEKKEN + i);
+		o.lijf->word(static_cast<uint32_t>(nummer * PLEKKEN + i + 1));
 	}
 }
 
@@ -92,7 +126,10 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		if (!o.zichtbaar) continue;
 		const std::vector<float>& stand = i == 0 ? stuurman.stand() : b.maat[i - 1][kant];
 		const float* h = &stand[18 * 12];
-		o.lijf->zit(stand, blik[i].volg(dt, g, {h[6], h[7], h[8]}, i == 3 ? 0.0 : kant == 1 ? 1.0 : -1.0, i == 0, static_cast<uint32_t>(nummer * PLEKKEN + i + 1)));
+		Leven doet = blik[i].volg(dt, g, {h[6], h[7], h[8]}, i == 3 ? 0.0 : kant == 1 ? 1.0 : -1.0, i == 0, static_cast<uint32_t>(nummer * PLEKKEN + i + 1));
+		doet.houdt[0] = doet.houdt[1] = i == 0;      // helmstok en schoot
+		if (i == 0) doet.los = 0.3;
+		o.lijf->zit(stand, doet);
 	}
 }
 

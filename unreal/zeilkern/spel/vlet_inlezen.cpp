@@ -49,7 +49,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	const Variant scene = json("scene.json");
 	if (!goed || !scene.has("start")) return "scene.json";
 	if (!b->plas.lees(lees("plas.json"))) return "plas.json";
-	if (!b->plas.lees_route(json("route.json"), lees("route.bin"))) return "route.json";
+	if (!*hier.map && !b->plas.lees_route(json("route.json"), lees("route.bin"))) return "route.json";
 	const Variant kop = json("kielzog.json");
 	if (!goed) return "kielzog.json";
 	const std::string golf = lees("kielzog.bin");
@@ -77,6 +77,9 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (hier.pontons && !b->laad_pontons(lees("ponton.json"))) return "ponton.json";
 	const std::string te_voet = b->lijf.lees(lees("te_voet.json"), lees("te_voet.bin"));
 	if (!te_voet.empty()) return te_voet;
+	const std::string gebaren = b->lijf.lees_gebaren(lees("gebaren.json"), lees("gebaren.bin"));
+	if (!gebaren.empty()) return gebaren;
+	b->lijf.word(1);      // jij
 	const std::string zittend = b->houdingen.lees(lees("aan_boord.json"), lees("aan_boord.bin"));
 	if (!zittend.empty()) return zittend;
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));

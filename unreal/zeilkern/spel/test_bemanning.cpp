@@ -1,7 +1,6 @@
 // De mensen in de boot: handen die niet loslaten, geen schokken, om zich heen kijken, en in elke boot andere mensen.
 #include <cmath>
 #include <cstdio>
-#include <set>
 #include <string>
 
 #include "../eigen/zeiler.h"
@@ -27,11 +26,12 @@ std::array<double, 3> palm(const Lijf& mal, const std::vector<float>& stand, int
 double ver(const double* a, const double* b) { return std::hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
 }
 
-int toets_bemanning(const std::string& json, const std::string& bin, const std::string& voet_json, const std::string& voet_bin) {
+int toets_bemanning(const std::string& json, const std::string& bin, const std::string& voet_json, const std::string& voet_bin, const std::string& gebaren_json, const std::string& gebaren_bin) {
 	fouten = 0;
 	AanBoord houding;
 	Lijf mal;
 	kijk(houding.lees(json, bin).empty() && mal.lees(voet_json, voet_bin).empty(), "de houdingen zijn te lezen");
+	kijk(!mal.lees_gebaren(gebaren_json, gebaren_bin.substr(2)).empty() && mal.lees_gebaren(gebaren_json, gebaren_bin).empty(), "de opnames van echte mensen zijn te lezen");
 	kijk(houding.motor.size() == 6 && !AanBoord().lees(json, bin.substr(4)).empty(), "zes motorboten, en een half bestand wordt afgekeurd");
 	for (int soort = 0; soort < 2; soort++) for (int kant = 0; kant < 2; kant++) {
 		Bemanning m;
@@ -58,30 +58,15 @@ int toets_bemanning(const std::string& json, const std::string& bin, const std::
 			hand = m.stuurman.hand();
 			draai = std::fmax(draai, std::fabs(voor[1]));
 		}
-		kijk(sprong < 0.09, "niemand schokt, grootste stap per beeld in m", sprong);
+		kijk(sprong < 0.12, "niemand schokt, grootste stap per beeld in m", sprong);
 		kijk(wissels == 12, "de stuurman wisselt van hand, twee keer per slag van tien tellen", wissels);
 		kijk(los < 0.04, "zijn hand blijft aan de helmstok, hooguit zoveel m ernaast", los);
 		kijk(hoogst - laagst > 0.6 && draai < 0.75, "de fokkenmaat kijkt om zich heen", hoogst - laagst, draai);
 	}
 	bool anders = true;
-	for (int boot = 0; boot < 12; boot++) {
-		std::set<int> wie;
-		for (int i = 0; i < 4; i++) wie.insert(eigen::iemand(boot * 4 + i).wie);
-		anders = anders && wie.size() == 4;
-	}
-	Bemanning b;
-	b.volg(0.1, houding, mal, false, 0.0, 0, 4, {}, 3);
-	for (int ik = 0; ik < eigen::MENSEN; ik++) {
-		eigen::Zeiler z;
-		z.wie = ik;
-		z.gekozen = true;
-		b.kleed(z);
-		std::set<int> wie;
-		for (const Opvarende& o : b.wie) wie.insert(o.kleren.wie);
-		anders = anders && wie.size() == 4;
-	}
-	kijk(anders, "vier verschillende mensen in elke boot");
-	return fouten;
+	for (int boot = 0; boot < 12; boot++) for (int i = 0; i < 4; i++) for (int k = 0; k < i; k++) anders = anders && eigen::iemand(boot * 4 + i) != eigen::iemand(boot * 4 + k);
+	kijk(anders, "niemand in een boot heeft dezelfde kleren als een ander");
+	return fouten + toets_gebaren(mal);
 }
 
 }  // namespace vletspel

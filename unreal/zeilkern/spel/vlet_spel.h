@@ -78,7 +78,7 @@ struct Invoer {
 /// Waar je op moet letten tijdens het zeilen; wanneer dat zo is, bepaalt zeil_tips.h.
 /// Wat er misgaat in een RIB; wanneer, bepaalt rib_gevoel.h.
 enum class RibLetOp { NIETS, GAAT_OM, LUCHT, WIEBELT, STAMPT, TE_STEIL };
-enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF };
+enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF, KLEM };
 
 struct Meters {
 	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord
@@ -138,7 +138,7 @@ class VletSpel {
 public:
 	explicit VletSpel(bool zoals_godot = false);      // ja: de zeilen met rechte stukken, om naast Godot te leggen
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json en die drie van de schouw, aan_boord.json, aan_boord.bin, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin, grasstrook.bin (mogen leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json en die drie van de schouw, aan_boord.json, aan_boord.bin, vlet_huid.json, plas.json, scene.json, wsa1.json tot en met wsa4.json, ponton.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, groeikaart.bin, graskaart.bin, grasstrook.bin (mogen leeg zijn), motorboot_beeld.json, motorboten.json, te_voet.json, te_voet.bin, gebaren.json of gebaren.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -286,7 +286,7 @@ public:
 	bool in_reserve() const;                    // je vaart in de reservevlet
 	const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
 	bool tweede_te_zien() const;
-	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, en de sluiswachters; ook bij samen zeilen
+	const std::vector<AndereLoper>& klussers() const;     // scouts in de loods en op het terrein, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld

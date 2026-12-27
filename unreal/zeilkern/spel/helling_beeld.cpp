@@ -109,16 +109,16 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 	for (size_t i = 0; i < hulp.wie.size(); i++) {
 		const Helper& h = hulp.wie[i];
 		if (h.fase == Helper::THUIS) continue;
-		if (!lijven[i]) lijven[i] = std::make_unique<Lijf>(b.lijf);
+		Lijf& l = lijf_van(i);
 		const bool helpt = h.fase == Helper::BEZIG;
-		lijven[i]->volg(dt, {!helpt ? LijfStand::GANG : erf.vrij ? LijfStand::DUW : LijfStand::TREK, helpt ? minf(1.0, h.vaart * (erf.vrij ? 1.0 : 2.0)) : h.vaart, helpt ? touw_kracht : 0.0});
+		l.volg(dt, {!helpt ? h.juicht ? LijfStand::JUICH : LijfStand::GANG : erf.vrij ? LijfStand::DUW : LijfStand::TREK, helpt ? minf(1.0, h.vaart * (erf.vrij ? 1.0 : 2.0)) : h.vaart, helpt ? touw_kracht : 0.0});
 		double x = 0.0, z = 0.0;
 		t.naar_kaart(h.p, x, z);
 		const Grond g = b.kaart.op(x, z);
 		const Vector3 voeten(x, g.water ? KADE : g.hoogte, z);
 		const double koers = t.koers(h.kijk_a, h.kijk_d);
-		if (helpt && !erf.vrij) pak_vast(*lijven[i], h.plaats, voeten, koers);
-		helpers.push_back({{voeten.x, voeten.y, voeten.z}, koers, lijven[i].get(), h.zegt, b.boot_nr, eigen::iemand(static_cast<int>(i)), "", {}});
+		if (helpt && !erf.vrij) pak_vast(l, h.plaats, voeten, koers);
+		helpers.push_back({{voeten.x, voeten.y, voeten.z}, koers, &l, h.zegt, b.boot_nr, eigen::iemand(static_cast<int>(i)), "", {}});
 	}
 	zet_hun_helpers(dt);
 }
@@ -133,6 +133,7 @@ void VletSpel::Binnen::Helling::zet_hun_helpers(double dt) {
 	for (int i = 0; i < ander.helpers; i++) {
 		std::unique_ptr<Lijf>& l = lijven[eerste + static_cast<size_t>(i)];
 		if (!l) l = std::make_unique<Lijf>(b.lijf);
+		l->word(700u + static_cast<uint32_t>(i));
 		l->volg(dt, {ander.vrij ? LijfStand::DUW : LijfStand::TREK, ander.vaart, 0.6});
 		const Plek p = ander.vrij ? e.duwplek(i + 1) : trekplek(i + 1, ander.kar.d);
 		double x = 0.0, z = 0.0;

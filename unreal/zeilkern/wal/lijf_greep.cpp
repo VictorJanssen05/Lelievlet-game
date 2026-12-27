@@ -73,21 +73,38 @@ void Lijf::zoek_gewrichten() {
 /// Buigt boven- en onderarm tot de pols op naar zit, of zo dichtbij als kan; de hand moet daarna zelf nog mee. Geeft waar de pols kwam.
 std::array<double, 3> Lijf::buig_arm(int kant, std::array<double, 3> naar) {
 	const Arm& q = arm[kant];
+	return buig(q.hand - 2, q.schouder, q.elleboog, q.pols, naar, 0.08);
+}
+
+/// Hetzelfde voor elke twee botten achter elkaar, ook dij en scheen. begin, knik en eind zijn de gewrichten in rust; zak: hoeveel de knik omlaag wil.
+std::array<double, 3> Lijf::buig(int bot, const P3& begin, const P3& knik_rust, const P3& eind, P3 naar, double zak) {
 	const auto m = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
-	const P3 s = punt(m(q.hand - 2), q.schouder), e = punt(m(q.hand - 2), q.elleboog), w = punt(m(q.hand - 1), q.pols);
+	const P3 s = punt(m(bot), begin), e = punt(m(bot), knik_rust), w = punt(m(bot + 1), eind);
 	const double boven = std::sqrt(in(min(e, s), min(e, s))), onder = std::sqrt(in(min(w, e), min(w, e)));
 	P3 lijn = min(naar, s);
 	const double ver = std::clamp(std::sqrt(in(lijn, lijn)), std::fabs(boven - onder) + 0.02, (boven + onder) * 0.985);
 	lijn = een(lijn);
 	naar = plus(s, lijn, ver);
 	// de elleboog blijft aan de kant waar hij was, en zakt een beetje
-	P3 opzij = plus(min(e, s), {0.0, -0.08, 0.0});
+	P3 opzij = plus(min(e, s), {0.0, -zak, 0.0});
 	opzij = een(plus(opzij, lijn, -in(opzij, lijn)));
 	const double langs = (ver * ver + boven * boven - onder * onder) / (2.0 * ver);
 	const P3 knik = plus(plus(s, lijn, langs), opzij, std::sqrt(std::fmax(0.0, boven * boven - langs * langs)));
-	beweeg(m(q.hand - 2), een(min(e, s)), een(min(knik, s)), s, s);
-	beweeg(m(q.hand - 1), een(min(w, e)), een(min(naar, knik)), e, knik);
+	beweeg(m(bot), een(min(e, s)), een(min(knik, s)), s, s);
+	beweeg(m(bot + 1), een(min(w, e)), een(min(naar, knik)), e, knik);
 	return naar;
+}
+
+/// Zet een voet een stukje anders neer (naar voren, naar buiten, omhoog); hij houdt zijn stand, knie en dij gaan mee.
+void Lijf::zet_voet(int kant, const double (&erbij)[3]) {
+	const int dij = kant == 0 ? 1 : 4;
+	float* voet = &nu[static_cast<size_t>(dij + 2) * PER_BOT];
+	const float* heup = &nu[0];
+	const P3 enkel = punt(voet, scharnier[static_cast<size_t>(dij + 2)]);
+	const double lang = std::fmax(1e-6, std::hypot(heup[6], heup[8])), x = heup[6] / lang, z = heup[8] / lang, buiten = kant == 0 ? -1.0 : 1.0;      // waar hij heen zit, en rechts daarvan
+	const P3 naar = plus(enkel, {x * erbij[0] - z * erbij[1] * buiten, erbij[2], z * erbij[0] + x * erbij[1] * buiten});
+	const P3 kwam = buig(dij, scharnier[static_cast<size_t>(dij)], scharnier[static_cast<size_t>(dij + 1)], scharnier[static_cast<size_t>(dij + 2)], naar, 0.0);
+	for (size_t k = 0; k < 3; k++) voet[9 + k] += static_cast<float>(kwam[k] - enkel[k]);
 }
 
 std::array<double, 3> Lijf::reik(int kant, const std::array<double, 3>& doel) {

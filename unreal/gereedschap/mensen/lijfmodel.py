@@ -12,7 +12,7 @@ JOE = os.path.join(HIER, "..", "..", "..", "assets", "personen", "joe")
 sys.path.insert(0, os.path.join(HIER, "..", "grond"))
 import glb  # noqa: E402
 
-HAND, ROMP, OGEN, GEZICHT, HAARDOS, VOETEN, BENEN, MOND, SCHOENEN, BROEK, SHIRT, SHIRT_RAND, ZWEMVEST = range(13)      # als eigen::MensDeel in zeilkern/eigen/zeiler.h
+HAND, ROMP, OGEN, GEZICHT, HAARDOS, VOETEN, BENEN, MOND, SCHOENEN, BROEK, SHIRT, SHIRT_RAND = range(12)      # als eigen::MensDeel in zeilkern/eigen/zeiler.h
 BOTTEN = 27
 
 

@@ -1,5 +1,6 @@
 // De twee sluiswachters: waar ze staan, wanneer ze naar de deuren lopen en wat ze zeggen.
 #include "sluiswacht.h"
+#include "../eigen/zeiler.h"
 
 #include <cmath>
 
@@ -13,7 +14,7 @@ constexpr double LOOP = 1.5, DRAF = 3.0, DRAAI = 5.0;     // m/s, rad/s
 constexpr double NAAST = 0.45, BIJ_DEUR = 1.6;            // m van de rand van de kade, en van de deur
 constexpr double NABLIJF = 12.0;                          // s dat hij nog bij de open deuren blijft staan
 constexpr double POST[2] = {11.0, 40.0};                  // m van deur a: hier staat hij als er niets te doen is
-constexpr int HUID[2] = {1, 2}, HAAR[2] = {3, 0}, JAS[2] = {6, 6}, WIE[2] = {0, 1};
+constexpr int HUID[2] = {1, 2}, HAAR[2] = {3, 0}, JAS[2] = {6, 6};
 }
 
 void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, double t, const Lijf& model, int vloot, std::vector<AndereLoper>& uit) {
@@ -30,6 +31,7 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		const double doel = !werk ? POST[nr] : s.stand[nr].kant == 0 ? BIJ_DEUR : sl.lang - BIJ_DEUR;
 		if (w.langs < 0.0) w.langs = doel;
 		if (!w.lijf) w.lijf = std::make_unique<Lijf>(model);
+		w.lijf->word(400u + static_cast<uint32_t>(nr));
 		const double nog = doel - w.langs, hard = werk && absf(nog) > 20.0 ? DRAF : LOOP;
 		const double wil = absf(nog) < 0.05 ? 0.0 : clampf(nog * 1.5, -hard, hard);
 		w.vaart = move_toward(w.vaart, wil, dt * 3.0);
@@ -49,7 +51,6 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		l.kleren.huid = HUID[nr];
 		l.kleren.haar = HAAR[nr];
 		l.kleren.jas = l.kleren.broek = JAS[nr];
-		l.kleren.wie = WIE[nr];
 		l.kleren.gekozen = true;
 		uit.push_back(l);
 	}

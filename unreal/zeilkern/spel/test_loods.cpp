@@ -88,7 +88,12 @@ int main(int argc, char** argv) {
 	for (const AndereLoper& l : p.s.klussers()) begroet = begroet || l.naam == "Hoi! Kom je ook klussen?";
 	kijk(begroet, "ze groeten je");
 	const bool binnen = p.loop(6.6, -14.4);
-	kijk(binnen && p.s.klussers().size() == 3, "ze zijn er als jij binnenkomt", p.ik().a, p.ik().d);
+	int klussen = 0;      // de rest zit of loopt buiten
+	for (const AndereLoper& l : p.s.klussers()) {
+		const helling::Plek q = p.t.naar_terrein(l.plek.x, l.plek.z);
+		klussen += q.a > helling::LOODS_A0 && q.a < helling::LOODS_A1 && q.d > helling::LOODS_D0 && q.d < helling::LOODS_D1;
+	}
+	kijk(binnen && klussen == 3 && p.s.klussers().size() > 9, "ze zijn er als jij binnenkomt", p.ik().a, p.ik().d);
 	double ver = 0.0;
 	int met = 0;
 	for (int i = 0; i < 60 * 60; i++) {

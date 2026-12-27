@@ -43,6 +43,12 @@ func te_voet(pal) -> void:
 	for q in [["schuur_bank", 0.37, 0.94, true], ["schuur_boot", 0.43, 1.12, true], ["kwast_bank", 0.37, 0.94, false], ["kwast_boot", 0.43, 1.12, false]]:
 		_begin(q[0], 16, 1.0, 0.0)
 		for i in 16: _klus(q[1], q[2], q[3], TAU * i / 16.0)
+	# scouts aan wal (scripts/world/shore_scouts.gd): op een bank zitten en rondkijken, en zwaaien. De voeten staan op 0. Zitten gaat heen en weer
+	# terug door dezelfde beelden, dan is het een lus
+	_begin("zit", 32, 22.0, 0.0)
+	for i in 32: _houding({"mode": "sit", "t": 5.5 * (1.0 - cos(TAU * i / 32.0)), "vloer": 0.47}, 0.0, -1.0, 0.47 - Sailor.HIP_H)
+	_begin("zwaai", 16, TAU / 8.0, 0.0)
+	for i in 16: _houding({"mode": "wave", "t": TAU / 8.0 * i / 16.0}, 0.0)
 	_hand()
 	_schrijf()
 	_s.free()
@@ -50,7 +56,7 @@ func te_voet(pal) -> void:
 func _begin(naam: String, beelden: int, duur: float, pas: float) -> void:
 	_klemmen.append({"naam": naam, "beelden": beelden, "duur": duur, "meter": pas})
 
-func _houding(st: Dictionary, fase: float, slag := -1.0) -> void:
+func _houding(st: Dictionary, fase: float, slag := -1.0, hoger := 0.0) -> void:
 	var m := _s.mens
 	m._t = -1.0
 	m._soort = ""
@@ -67,6 +73,7 @@ func _houding(st: Dictionary, fase: float, slag := -1.0) -> void:
 			_s.arms[i]["sh"].rotation.z = 0.95 + sin(slag) * 0.08
 			_s.arms[i]["sh"].rotation.x = kant * (0.42 + sin(slag) * 0.38)
 	m.volg()
+	m.position.y += hoger
 	_bewaar_stand()
 
 func _klus(ver: float, hoog: float, schuur: bool, slag: float) -> void:

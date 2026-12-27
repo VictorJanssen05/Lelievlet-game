@@ -6,11 +6,14 @@
 #include <string>
 #include <vector>
 
+#include "gebaren.h"
+
 namespace vletspel {
 
 struct LijfStand {
-	enum Soort { GANG, SPRONG, LANDEN, ZWEM, TREK, DUW, SCHUUR, KWAST } soort = GANG;      // GANG: stilstaan, lopen en rennen, dat hangt van de vaart af. TREK aan een touw, DUW tegen de kar
+	enum Soort { GANG, SPRONG, LANDEN, ZWEM, TREK, DUW, SCHUUR, KWAST, ZIT, ZWAAI, CRAWL_NR, JUICH } soort = GANG;      // GANG: stilstaan, lopen en rennen, dat hangt van de vaart af. TREK aan een touw, DUW tegen de kar, ZIT op een bank. CRAWL_NR kiest hij zelf
 	double vaart = 0.0, buk = 0.0;      // bij TREK is buk hoe hard hij trekt, 0..1; bij SCHUUR en KWAST 1 = aan de werkbank, 0 = tegen een romp
+	bool praat = false;      // hij staat bij iemand
 };
 
 /// Waar zijn handen een touw vasthouden, in zijn eigen assen.
@@ -25,6 +28,11 @@ struct Leven {
 	double buig = 0.0;                  // naar de boeg
 	double adem = 0.0;                  // borst op en neer
 	double kijk = 0.0, op = 0.0;        // hoofd naar links en omhoog, vanaf waar het in de houding heen wijst
+	double los = 0.7;                   // hoeveel van zijn eigen bewegingen zijn romp en hoofd laten zien
+	double dt = 0.0;                    // s sinds het vorige beeld, voor wat hij uit zichzelf doet
+	bool houdt[2] = {true, true};       // zijn linker- en rechterhand houden iets vast; ligt een vrije hand op zijn been, dan mag die krabben of wijzen
+	double voet[2][3] = {};             // m, links en rechts: hoe ver zijn voet verder naar voren, naar buiten en omhoog staat
+	double hand[2] = {};                // m: hoe ver een hand op zijn been verder naar zijn knie ligt
 };
 
 class Lijf {
@@ -37,6 +45,10 @@ public:
 
 	/// Leeg als het lukte, anders welk bestand niet klopt.
 	std::string lees(const std::string& json, const std::string& bin);
+	/// Hoe echte mensen staan en zitten (gebaren.h); zonder dit beweegt iedereen hetzelfde. Leeg als het lukte.
+	std::string lees_gebaren(const std::string& json, const std::string& bin);
+	/// Wie dit is: elk zaad beweegt anders. 0: alleen de vaste bewegingen.
+	void word(uint32_t zaad) { gewoonte.word(zaad); }
 	/// Een beeld verder. Van de ene naar de andere soort beweging vloeit hij in 0,22 s over.
 	void volg(double dt, const LijfStand& wil);
 
@@ -66,7 +78,7 @@ public:
 	const std::vector<int32_t>& driehoeken() const { return vast->hoeken; }      // per deel geteld vanaf 0, volgorde zoals Godot
 
 private:
-	enum Naam { STAAN, WANDEL, STAP, JOG, REN, CRAWL, TRAPPEL, IN_LUCHT, NEER, BUK, SLUIP, HANG, TREKT, STEUN, DUWT, SCHUUR_BANK, SCHUUR_BOOT, KWAST_BANK, KWAST_BOOT, KLEMMEN };
+	enum Naam { STAAN, WANDEL, STAP, JOG, REN, CRAWL, TRAPPEL, IN_LUCHT, NEER, BUK, SLUIP, HANG, TREKT, STEUN, DUWT, SCHUUR_BANK, SCHUUR_BOOT, KWAST_BANK, KWAST_BOOT, ZITTEN, ZWAAIEN, KLEMMEN };
 	struct Klem {
 		int eerste = 0, beelden = 0;
 		double duur = 1.0, meter = 0.0;      // s en m per rondje
@@ -85,12 +97,20 @@ private:
 	float maat = 1.0f;                      // hoe groot de standen de rusthouding maken
 	mutable std::vector<float> plek, normaal;
 	mutable bool oud = true;                // de botten zijn verder dan de huid
-	Botten nu, van;
+	Botten nu, van, begin;                  // begin: hoe de nieuwe beweging begon
 	double tijd = 0.0, fase = 0.0, over = 1.0;
 	int soort = -1;
+	std::shared_ptr<const Gebaren> gebaren;
+	Gewoonte gewoonte;
+	double loopt = 0.0;                     // m/s, wat vloeiender dan de vaart die hij krijgt
+	double staat = 1.0;                     // 1: hij staat stil, 0: hij loopt
+	double bezig[2] = {};                   // hoe ver elke hand zittend met een gebaar bezig is
+	bool leeft() const { return gebaren && gewoonte.leeft(); }
+	void uit_zichzelf(double dt, double buiten, const bool (&vrij)[2], double (&los)[2]);
 
 	void pak(Botten& uit, Naam k, double f) const;
-	double gang(Botten& uit, double v) const;      // geeft hoeveel rondjes per meter
+	std::vector<float> vingers() const;
+	double gang(Botten& uit, double v, double dt, bool praat);      // geeft hoeveel rondjes per meter
 	static void meng(Botten& a, const Botten& b, double w);
 	void recht();
 	struct Arm {
@@ -101,8 +121,12 @@ private:
 	std::array<double, 3> gewricht(int a, int c) const;
 	std::vector<std::array<double, 3>> scharnier;      // per bot waar het aan zijn ouder vastzit, in rust
 	void zoek_gewrichten();
+	std::array<double, 3> buig(int bot, const std::array<double, 3>& begin, const std::array<double, 3>& knik, const std::array<double, 3>& eind, std::array<double, 3> naar, double zak);
 	std::array<double, 3> buig_arm(int kant, std::array<double, 3> naar);
+	void zet_voet(int kant, const double (&erbij)[3]);
 	std::array<double, 3> reik(int kant, const std::array<double, 3>& doel);
+	void blijf_erbij(const std::vector<float>& houding, const bool (&houdt)[2]);
+	void vloei(double f);
 	void vorm() const;
 };
 

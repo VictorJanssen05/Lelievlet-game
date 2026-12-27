@@ -10,7 +10,8 @@
 namespace vletspel {
 
 namespace {
-constexpr double OVERGANG = 0.22;      // s
+constexpr double OVERGANG = 0.22, LEVEND = 0.35;      // s; iemand met eigen bewegingen komt soms van verder
+constexpr double TOT_STAND = 0.3;      // s van lopen naar stilstaan en terug
 constexpr double CRAWL_VANAF = 0.35;   // m/s, langzamer is watertrappelen
 constexpr double SCHUUR_V = 11.0, KWAST_V = 4.0;      // rad/s: heen en weer met schuurpapier, en met een kwast
 constexpr size_t PER_BOT = 12;
@@ -31,7 +32,7 @@ std::string Lijf::lees(const std::string& json, const std::string& bin) {
 	palm_bot = static_cast<int>(zeil::geheel(d["hand"]["bot"]));
 	for (int i = 0; i < 3; i++) palm[static_cast<size_t>(i)] = zeil::getal(d["hand"]["plek"][i]);
 	if (palm_bot < 0 || palm_bot >= botten) return "te_voet.json";
-	const char* const namen[KLEMMEN] = {"staan", "wandel", "stap", "jog", "ren", "crawl", "trappel", "sprong", "landen", "buk", "sluip", "hang", "trek", "steun", "duw", "schuur_bank", "schuur_boot", "kwast_bank", "kwast_boot"};
+	const char* const namen[KLEMMEN] = {"staan", "wandel", "stap", "jog", "ren", "crawl", "trappel", "sprong", "landen", "buk", "sluip", "hang", "trek", "steun", "duw", "schuur_bank", "schuur_boot", "kwast_bank", "kwast_boot", "zit", "zwaai"};
 	int beelden = 0;
 	for (const zeil::Variant& q : d["klemmen"]) {
 		const std::string naam = q["naam"].tekst();
@@ -76,6 +77,27 @@ std::string Lijf::lees(const std::string& json, const std::string& bin) {
 	soort = -1;
 	volg(0.0, {});
 	return "";
+}
+
+std::string Lijf::lees_gebaren(const std::string& json, const std::string& bin) {
+	const auto g = std::make_shared<Gebaren>();
+	const std::string mis = botten == MENS_BOTTEN ? g->lees(json, bin) : "te_voet.json";
+	if (!mis.empty()) return mis;
+	if (g->scharnier.size() != MENS_BOTTEN) return "gebaren.json";
+	gebaren = g;
+	scharnier = g->scharnier;      // precies, in plaats van geschat uit de huid
+	for (Arm& q : arm) {
+		q.schouder = scharnier[static_cast<size_t>(q.hand - 2)];
+		q.elleboog = scharnier[static_cast<size_t>(q.hand - 1)];
+		q.pols = scharnier[static_cast<size_t>(q.hand)];
+	}
+	return "";
+}
+
+/// Een stand waarin zijn vingers los gekromd zijn.
+std::vector<float> Lijf::vingers() const {
+	const auto begin = vast->standen.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(klem[STAAN].eerste * botten) * PER_BOT);
+	return {begin, begin + static_cast<std::ptrdiff_t>(static_cast<size_t>(botten) * PER_BOT)};
 }
 
 /// De stand op fase f (0..1) van een lus.
@@ -127,11 +149,13 @@ void Lijf::recht() {
 }
 
 /// Stilstaan, lopen of rennen: de twee opnames die bij deze vaart horen, zonder sprong ertussen.
-double Lijf::gang(Botten& uit, double v) const {
+double Lijf::gang(Botten& uit, double v, double dt, bool praat) {
 	const auto snel = [&](int k) { return klem[k].meter / klem[k].duur; };
 	int k = WANDEL;
 	while (k < JOG && v >= snel(k + 1)) k++;
-	const double w = std::clamp((v - snel(k)) / (snel(k + 1) - snel(k)), 0.0, 1.0), stil = zeil::smoothstep(0.0, 1.0, (0.7 - v) / 0.65);
+	const double w = std::clamp((v - snel(k)) / (snel(k + 1) - snel(k)), 0.0, 1.0), wil_stil = std::clamp((0.7 - v) / 0.65, 0.0, 1.0);
+	staat = leeft() ? staat + std::clamp(wil_stil - staat, -dt / TOT_STAND, dt / TOT_STAND) : wil_stil;      // wie wegrent heeft even nodig om zijn armen mee te krijgen
+	const double stil = zeil::smoothstep(0.0, 1.0, staat);
 	Botten ander;
 	pak(uit, static_cast<Naam>(k), fase);
 	if (w > 0.001) {
@@ -139,8 +163,11 @@ double Lijf::gang(Botten& uit, double v) const {
 		meng(uit, ander, w);
 	}
 	if (stil > 0.001) {
-		pak(ander, STAAN, tijd / klem[STAAN].duur);
-		meng(uit, ander, stil);
+		if (leeft()) gebaren->botten(gewoonte.volg(dt, *gebaren, praat ? Gewoonte::PRATEN : Gewoonte::RUST), vingers(), ander);
+		else pak(ander, STAAN, tijd / klem[STAAN].duur);
+		if (stil > 0.999) uit = ander;
+		else if (leeft()) uit = tussen(uit, ander, stil);      // een hand die net bij zijn gezicht was, zwaait omlaag en schiet niet dwars door hem heen
+		else meng(uit, ander, stil);
 	}
 	return 1.0 / (klem[k].meter + (klem[k + 1].meter - klem[k].meter) * w);
 }
@@ -148,14 +175,16 @@ double Lijf::gang(Botten& uit, double v) const {
 void Lijf::volg(double dt, const LijfStand& wil) {
 	tijd += dt;
 	const double v = std::fabs(wil.vaart);
-	const int nieuw = wil.soort == LijfStand::ZWEM && v > CRAWL_VANAF ? 10 : static_cast<int>(wil.soort);
-	if (nieuw != soort) {
+	const int nieuw = wil.soort == LijfStand::ZWEM && v > CRAWL_VANAF ? static_cast<int>(LijfStand::CRAWL_NR) : static_cast<int>(wil.soort);
+	const bool begint = nieuw != soort;
+	if (begint) {
 		van = nu;
 		over = soort < 0 ? 1.0 : 0.0;
 		soort = nieuw;
 	}
 	if (wil.soort == LijfStand::GANG) {
-		double per_m = gang(nu, v);
+		loopt = leeft() ? loopt + (v - loopt) * std::fmin(1.0, dt * 6.0) : v;      // wie ineens stilstaat, zet eerst zijn voet nog neer
+		double per_m = gang(nu, loopt, dt, wil.praat);
 		if (wil.buk > 0.001) {
 			Botten laag, sluip;
 			pak(laag, BUK, 0.0);
@@ -165,7 +194,7 @@ void Lijf::volg(double dt, const LijfStand& wil) {
 			per_m += (1.0 / klem[SLUIP].meter - per_m) * wil.buk;
 		}
 		fase += v * dt * per_m;
-	} else if (nieuw == 10) {
+	} else if (nieuw == LijfStand::CRAWL_NR) {
 		pak(nu, CRAWL, fase);
 		fase += dt / klem[CRAWL].duur * std::clamp(v, 0.8, 2.0);
 	} else if (wil.soort == LijfStand::TREK || wil.soort == LijfStand::DUW) {      // klaarstaan of vol aan het werk; de voeten gaan met de vaart mee
@@ -184,14 +213,29 @@ void Lijf::volg(double dt, const LijfStand& wil) {
 			meng(nu, bank, std::fmin(1.0, wil.buk));
 		}
 		fase += dt * (schuur ? SCHUUR_V : KWAST_V) / 6.283185307179586;
-	} else if (wil.soort == LijfStand::ZWEM) pak(nu, TRAPPEL, tijd / klem[TRAPPEL].duur);
+	} else if (wil.soort == LijfStand::ZWEM || wil.soort == LijfStand::ZIT || wil.soort == LijfStand::ZWAAI) {
+		const Naam k = wil.soort == LijfStand::ZWEM ? TRAPPEL : wil.soort == LijfStand::ZIT ? ZITTEN : ZWAAIEN;
+		if (leeft() && k != TRAPPEL) gebaren->botten(gewoonte.volg(dt, *gebaren, k == ZITTEN ? Gewoonte::ZITTEN : Gewoonte::ZWAAIEN), vingers(), nu);
+		else pak(nu, k, tijd / klem[k].duur);
+	}
+	else if (wil.soort == LijfStand::JUICH) {
+		if (leeft()) gebaren->botten(gewoonte.volg(dt, *gebaren, Gewoonte::JUICHEN), vingers(), nu);
+		else pak(nu, STAAN, tijd / klem[STAAN].duur);
+	}
 	else pak(nu, wil.soort == LijfStand::SPRONG ? IN_LUCHT : NEER, 0.0);
 	fase -= std::floor(fase);
 	if (over < 1.0) {
-		over = std::fmin(1.0, over + dt / OVERGANG);
-		Botten uit = van;
-		meng(uit, nu, zeil::smoothstep(0.0, 1.0, over));
-		nu = uit;
+		over = std::fmin(1.0, over + dt / (leeft() ? LEVEND : OVERGANG));
+		const double f = zeil::smoothstep(0.0, 1.0, over);
+		if (leeft()) {
+			if (begint) begin = nu;
+			vloei(f);
+		}
+		else {
+			Botten uit = van;
+			meng(uit, nu, f);
+			nu = uit;
+		}
 	}
 	recht();
 	oud = true;

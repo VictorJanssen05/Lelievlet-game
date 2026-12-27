@@ -26,6 +26,9 @@ int test_harderhaven(const std::string& spel) {
 	const Punt p = s.boot().plek;
 	meld(std::hypot(p.x - begin.x, p.z - begin.z) < 12.0, "het begin is op de startplek (m ernaast)", std::hypot(p.x - begin.x, p.z - begin.z), 0.0);
 	meld(s.vloot().aantal == 12 && std::string(s.vloot()[s.boot_nr()].naam) == "Bootje Rood", "je begint in Bootje Rood", s.boot_nr(), s.vloot().aantal);
+	double hoogst = 0.0;
+	for (double x = -1190.0; x < 1200.0; x += 35.0) for (double z = -1190.0; z < 1200.0; z += 35.0) hoogst = std::max(hoogst, std::fabs(s.waterhoogte(x, z)));
+	meld(hoogst < 0.5, "het water ligt overal even hoog, zonder de sluizen van de plas (m)", hoogst, 0.0);
 	const auto tik = [&](const Invoer& in, int keer = 1) { for (int i = 0; i < keer; i++) s.verder(1.0 / 60.0, in); };
 	Invoer varen;
 	varen.automaat = true;

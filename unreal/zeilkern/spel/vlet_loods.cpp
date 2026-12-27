@@ -1,4 +1,5 @@
 // De oude schrammen op de reservevlet, en de klussende scouts neerzetten (scripts/gameplay/vloot_haven.gd en loods_klussers.gd).
+#include "../eigen/zeiler.h"
 #include "loods.h"
 
 #include <algorithm>
@@ -19,7 +20,7 @@ constexpr eigen::Zone ROOD = eigen::ROOD, GEEL = eigen::GEEL, BEIGE = eigen::BEI
 /// Oude schrammen: zone, x, kant, en hoe hard het ging (0..1). De meeste aan de kant waar je ruimte hebt.
 const struct { eigen::Zone zone; double x, kant, hard; } OUD[] = {{ROOD, 0.9, -1.0, 0.88}, {GEEL, -0.5, -1.0, 0.52}, {BEIGE, -1.5, -1.0, 0.45}, {ROOD, 0.0, 1.0, 0.52}};
 /// Huid en haar; ze dragen alle drie een blauwe overall.
-constexpr int HUID[Klussers::AANTAL] = {1, 3, 1}, HAAR[Klussers::AANTAL] = {1, 0, 3}, WIE[Klussers::AANTAL] = {1, 0, 3}, BLAUW = 6;
+constexpr int HUID[Klussers::AANTAL] = {1, 3, 1}, HAAR[Klussers::AANTAL] = {1, 0, 3}, BLAUW = 6;
 }
 
 void VletSpel::Binnen::Loods::begin() {
@@ -58,6 +59,7 @@ void VletSpel::Binnen::Loods::verder(double dt) {
 	if (tweede.plek >= 0 && tweede.plek == b.helling->erf.plek) tweede.plek = tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;      // net tegelijk neergezet
 	zet_boot();
 	zet_scouts(dt);
+	b.helling->zet_thuis(dt, scouts);
 	if (b.plas.route) b.sluiswacht.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, b.boot_nr, scouts);
 }
 
@@ -93,6 +95,7 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 	for (size_t i = 0; i < klussers.wie.size(); i++) {
 		const Klusser& w = klussers.wie[i];
 		if (!lijven[i]) lijven[i] = std::make_unique<Lijf>(b.lijf);
+		lijven[i]->word(300u + static_cast<uint32_t>(i));
 		const bool bank = w.werk.boot < 0;
 		const LijfStand::Soort werk = eigen::spul_soort(w.werk.spul) == eigen::SCHUURPAPIER ? LijfStand::SCHUUR : LijfStand::KWAST;
 		lijven[i]->volg(dt, {w.werkt ? werk : LijfStand::GANG, w.vaart, w.werkt && bank ? 1.0 : 0.0});
@@ -107,7 +110,6 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 		l.kleren.huid = HUID[i];
 		l.kleren.haar = HAAR[i];
 		l.kleren.jas = l.kleren.broek = BLAUW;
-		l.kleren.wie = WIE[i];
 		l.kleren.gekozen = true;
 		if (w.werk.spul != eigen::NIETS_VAST && w.pad.empty()) geef_in_hand(l, w.werk.spul, bank);
 		scouts.push_back(l);

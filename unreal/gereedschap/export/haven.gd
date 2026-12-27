@@ -9,6 +9,7 @@ func haven(klein) -> void:
 	var groot := palet_img.duplicate() as Image
 	groot.resize(1024, 1024, Image.INTERPOLATE_NEAREST)
 	var pal := beeldmat("palet", ImageTexture.create_from_image(groot), klein.roughness)
+	pal.cull_mode = BaseMaterial3D.CULL_DISABLED      # de boten op de kant zijn van losse vlakken, zie havenboot.gdshader
 	await v._shore._build_marina()
 	var bouw = v._shore.site_builder
 	var site = v._shore.site
