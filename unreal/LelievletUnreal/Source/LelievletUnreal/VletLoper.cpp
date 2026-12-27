@@ -1,18 +1,13 @@
 // De schipper aan wal: tekenen, en de toetsen om te lopen. Waar hij is en hoe hij beweegt rekent de zeilkern uit (vlet_wal.cpp, wal/).
 #include "VletPawn.h"
 
-#include "VletHuid.h"
+#include "Components/MeshComponent.h"
+#include "VletHulp.h"
 
 void AVletPawn::MaakLoper()
 {
-	Schipper = NewObject<UProceduralMeshComponent>(this);
-	Schipper->SetMobility(EComponentMobility::Movable);
-	Schipper->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Schipper->SetupAttachment(Wortel);
-	Schipper->SetUsingAbsoluteLocation(true);
-	Schipper->SetUsingAbsoluteRotation(true);
-	Schipper->RegisterComponent();
-	if (KleedHuid(Schipper, Spel->lijf(), TEXT("te_voet"))) TekenHuid(Schipper, Spel->lijf(), true);
+	LeesMens();
+	Schipper = MaakMens();
 	KleedZeiler(Schipper, Spel->profiel().zeiler);
 	Schipper->SetVisibility(false);
 }
@@ -30,7 +25,7 @@ void AVletPawn::TekenLoper()
 		if (bNu && Stand == ECamera::AanBoord) Stand = ECamera::Volgen;
 	}
 	if (!bNu) return;
-	TekenHuid(Schipper, Spel->lijf(), false);
+	BeweegMens(Schipper, Spel->lijf());
 	// koers 0 = noord en met de klok mee; zijn model kijkt langs x, het oosten
 	Schipper->SetWorldLocationAndRotation(Plek(Spel->loper()), FRotator(0.0, FMath::RadiansToDegrees(Spel->loper_koers()) - 90.0, 0.0));
 }

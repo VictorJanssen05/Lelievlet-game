@@ -6,7 +6,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera; `VletDelen.h`: kleine bundels die daarbij horen
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
-- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletDoek.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletLopers.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletSluisFoto.cpp`, `VletSluisLicht.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletDoek.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletLopers.cpp`, `VletMens.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletSluisFoto.cpp`, `VletSluisLicht.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
 - `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
@@ -30,7 +30,28 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `init_unreal.py`: draait als het project opent
 - `plas_bouw.py`: volgorde en `VERSIE`
-- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/bootverf.py`, `plas/motorverf.py`, `plas/zeildoek.py`, `plas/vlaggen.py`, `plas/stella.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/waterkant.py`, `plas/kaartgrond.py`, `plas/gevel.py`, `plas/sier.py`, `plas/neerzetten.py`
+- `plas/basis.py` paden en verslag
+- `plas/stand.py` hoe ver het bouwen is
+- `plas/inlezen.py` modellen en plaatjes
+- `plas/assen.py` assen
+- `plas/materialen.py`
+- `plas/bootverf.py`
+- `plas/motorverf.py`
+- `plas/zeildoek.py`
+- `plas/vlaggen.py`
+- `plas/stella.py`
+- `plas/water.py`
+- `plas/water_route.py`
+- `plas/schroef.py`
+- `plas/haven.py`
+- `plas/groei.py`
+- `plas/waterkant.py`
+- `plas/beschoeiing.py`
+- `plas/kaartgrond.py`
+- `plas/gevel.py`
+- `plas/sier.py`
+- `plas/neerzetten.py`
+- `plas/mensen.py`: de mens te voet met skelet, ook onderdeel `eigen`; los te proberen met `gereedschap/proef_mens.py`
 - `plas/eigen.py`: verf voor de naam op de boeg en voor je zeiler, onderdeel `eigen`
 - `plas/schade.py`: verf voor krassen, vuil en de gasbrander, ook onderdeel `eigen`
 - `plas/keur.py`: noemt na het bouwen de modellen met schaduw zonder Nanite
@@ -166,6 +187,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `export_schouw.gd`: de lelieschouw, met `export/schouw.gd`; een eigen begin omdat de bemanning er anders zit (ook met een scherm)
 - `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py`, `gd2cpp_delen/pleister_motorboten.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
+- `mens_skelet.py`: maakt `Bron/mens.glb` uit de export van `te_voet.gd`; `proef_mens.py`: in Unreal proberen of dat inleest
 - `laadfilm.sh`: beelden van `-laadfilm` omzetten naar de video van het laadscherm
 - `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, `uitleg_svg.cpp`, `instel_svg.cpp`, `vlet_svg.cpp`, `ponton_svg.cpp`, `bedien_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen, het actiewiel, de uitleg over het zeilen, de instellingen, Mijn Vlet, het oefenen bij de pontons en het sturen met de muis bekijken zonder Unreal
 - `bouw_svg.cpp`: de schermen van zelf een parkoers maken bekijken zonder Unreal
@@ -192,7 +214,10 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `sluis.py`: haalt de grond uit de kolk van de twee sluizen en onder de beschoeiing vandaan, zet bomen achter de kade, en haalt het effen sluishuis en de oude kades weg; draaien na `maak_ondergrond.py`, na de export van de route of de stad, en na `sluis/maak_sluis.py`
 - `masker.py`: `Bron/ondergrond_masker.png` en `Bron/ondergrond_tint.png`
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
+- `haven_nat.py`: legt in `ondergrond.glb` de grond voor de kade van Maasgroep 18 en in het haventje met de helling onder water; na `maak_ondergrond.py`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
+- `beschoeiing.py`: `Bron/beschoeiing.json` en `beschoeiing_<nr>.glb`, losse planken, palen en dekplank; opnieuw na een export van `stad_*.glb`
+- `straat_route.py`: `Bron/straat_route.json`, straatspullen langs de vaarroute tot en met de Coolhaven
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`; `terras.py`: parasols en picknicktafels in `Bron/terras.json` in plaats van planken in `sier.bin` (na `export.gd`)
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet

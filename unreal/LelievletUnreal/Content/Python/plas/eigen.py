@@ -10,14 +10,15 @@ import unreal
 from .basis import BRON, MAP, MP, PROJECT, eal, mel, zeg
 from .inlezen import plaatje
 from .materialen import bewaar, getal, knoop, nieuw_materiaal, vast
+from .mensen import mensen
 from .schade import schade
 
 MODEL = "vlet_te_voet"      # alle mensen hebben dezelfde delen in dezelfde volgorde (zeilkern/eigen/zeiler.h)
 
 
-def verfstof(naam, tex, ruw, masker):
+def verfstof(naam, tex, ruw, masker, tint=(1.0, 1.0, 1.0, 1.0)):
     m = nieuw_materiaal(naam)
-    kleur = knoop(m, unreal.MaterialExpressionVectorParameter, -700, 200, parameter_name="BaseColorFactor", default_value=unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    kleur = knoop(m, unreal.MaterialExpressionVectorParameter, -700, 200, parameter_name="BaseColorFactor", default_value=unreal.LinearColor(*tint))
     beeld = knoop(m, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0, texture=tex, parameter_name="BaseColorTexture")
     maal = knoop(m, unreal.MaterialExpressionMultiply, -400, 0)
     mel.connect_material_expressions(beeld, "RGB", maal, "A")
@@ -32,7 +33,7 @@ def verfstof(naam, tex, ruw, masker):
 
 
 def plaatjes_uit_glb():
-    """De kleurplaatjes van de mens, een per deel (None als dat deel alleen een kleur heeft), en welke delen gaatjes hebben."""
+    """De kleurplaatjes van de mens, een per deel (None als dat deel alleen een kleur heeft), en welke delen gaatjes hebben, en de kleur eroverheen."""
     with open(os.path.join(BRON, MODEL + ".glb"), "rb") as f:
         ruw = f.read()
     lengte = int.from_bytes(ruw[12:16], "little")
@@ -52,15 +53,16 @@ def plaatjes_uit_glb():
         with open(pad + ".png", "wb") as f:
             f.write(inhoud[stuk.get("byteOffset", 0):stuk.get("byteOffset", 0) + stuk["byteLength"]])
         uit.append(plaatje(pad))
-    return uit, [s.get("alphaMode") == "MASK" for s in g["materials"]]
+    return uit, [s.get("alphaMode") == "MASK" for s in g["materials"]], [s["pbrMetallicRoughness"].get("baseColorFactor", (1.0, 1.0, 1.0, 1.0)) for s in g["materials"]]
 
 
 def eigen():
     wit = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
     verfstof("M_rompnaam", wit, 0.35, True)
-    beelden, maskers = plaatjes_uit_glb()
-    for i, (beeld, masker) in enumerate(zip(beelden, maskers)):
-        verfstof("M_zeiler_%d" % i, beeld or wit, 0.75, masker)
+    beelden, maskers, tinten = plaatjes_uit_glb()
+    for i, (beeld, masker, tint) in enumerate(zip(beelden, maskers, tinten)):
+        verfstof("M_zeiler_%d" % i, beeld or wit, 0.75, masker, tint)
     schade()
+    mensen()
     zeg("verf voor je eigen vlet en je zeiler: %d delen in %s" % (len(beelden), MAP))
     return eal.does_asset_exist(MAP + "/materialen/M_rompnaam")

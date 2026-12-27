@@ -59,6 +59,15 @@ std::string Lijf::lees(const std::string& json, const std::string& bin) {
 	for (const uint8_t b : bot) if (b >= botten) return "te_voet.bin";
 	size_t h = 0;
 	for (const Deel& q : delen) for (int i = 0; i < q.hoeken; i++, h++) if (hoeken[h] < 0 || hoeken[h] >= q.punten) return "te_voet.bin";
+	midden.assign(static_cast<size_t>(botten) * 3, 0.0f);
+	std::vector<float> som(static_cast<size_t>(botten), 1e-6f);
+	for (size_t i = 0; i < n * 4; i++) {
+		const float w = static_cast<float>(gewicht[i]);
+		som[bot[i]] += w;
+		for (size_t k = 0; k < 3; k++) midden[bot[i] * 3u + k] += w * rust[i / 4 * 3 + k];
+	}
+	for (size_t i = 0; i < midden.size(); i++) midden[i] /= som[i / 3];
+	maat = std::hypot(standen[0], standen[1], standen[2]);
 	plek.assign(n * 3, 0.0f);
 	normaal.assign(n * 3, 0.0f);
 	soort = -1;
@@ -82,6 +91,35 @@ void Lijf::pak(Botten& uit, Naam k, double f) const {
 void Lijf::meng(Botten& a, const Botten& b, double w) {
 	const float f = static_cast<float>(w);
 	for (size_t i = 0; i < a.size(); i++) a[i] += (b[i] - a[i]) * f;
+}
+
+/// Mengen maakt de assen van een bot korter en scheef. Zet ze weer haaks en op maat, om het midden van zijn huid, zodat armen en benen niet dunner
+/// worden en een model met skelet (dat alleen draaien kan) precies hetzelfde laat zien.
+void Lijf::recht() {
+	for (size_t b = 0; b < static_cast<size_t>(botten); b++) {
+		float *m = &nu[b * PER_BOT], *c = &midden[b * 3];
+		double a[9], was[3];
+		for (size_t k = 0; k < 9; k++) a[k] = m[k] / maat;
+		for (size_t k = 0; k < 3; k++) was[k] = m[k] * c[0] + m[3 + k] * c[1] + m[6 + k] * c[2] + m[9 + k];
+		for (int keer = 0; keer < 8; keer++) {      // steeds het gemiddelde met zijn omgekeerde: dat loopt naar de dichtstbijzijnde zuivere draai
+			double u[9];
+			for (size_t r = 0; r < 3; r++) for (size_t k = 0; k < 3; k++) {
+				const size_t r1 = (r + 1) % 3 * 3, r2 = (r + 2) % 3 * 3, k1 = (k + 1) % 3, k2 = (k + 2) % 3;
+				u[r * 3 + k] = a[r1 + k1] * a[r2 + k2] - a[r1 + k2] * a[r2 + k1];
+			}
+			const double det = a[0] * u[0] + a[1] * u[1] + a[2] * u[2];
+			if (det < 1e-3) break;      // precies tussen twee tegengestelde standen in
+			double fout = 0.0;
+			for (size_t k = 0; k < 9; k++) {
+				const double beter = 0.5 * (a[k] + u[k] / det);
+				fout = std::fmax(fout, std::fabs(beter - a[k]));
+				a[k] = beter;
+			}
+			if (fout < 1e-6) break;
+		}
+		for (size_t k = 0; k < 9; k++) m[k] = static_cast<float>(a[k]) * maat;
+		for (size_t k = 0; k < 3; k++) m[9 + k] = static_cast<float>(was[k] - m[k] * c[0] - m[3 + k] * c[1] - m[6 + k] * c[2]);
+	}
 }
 
 /// Stilstaan, lopen of rennen: de twee opnames die bij deze vaart horen, zonder sprong ertussen.
@@ -151,6 +189,7 @@ void Lijf::volg(double dt, const LijfStand& wil) {
 		meng(uit, nu, zeil::smoothstep(0.0, 1.0, over));
 		nu = uit;
 	}
+	recht();
 	oud = true;
 }
 

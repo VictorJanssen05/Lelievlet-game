@@ -3,14 +3,16 @@
 
 #include "Async/ParallelFor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/MeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
-#include "VletHuid.h"
+#include "VletHulp.h"
 
 namespace
 {
 	constexpr double VER = 15000.0;                    // cm: verder weg zie je iemand niet meer bewegen
 
-	/// Om de hoeveel s iemand een nieuwe huid krijgt. Dat is veel werk: 18.000 punten per mens, en bij de helling zijn het er twaalf.
+	/// Zonder skelet: om de hoeveel s iemand een nieuwe huid krijgt. Dat is veel werk: 18.000 punten per mens, en bij de helling zijn het er twaalf.
 	double Tempo(const FVector& Oog, const FVector& Kijk, const FVector& Waar)
 	{
 		const FVector Heen = Waar + FVector(0.0, 0.0, 90.0) - Oog;
@@ -31,17 +33,10 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 {
 	while (Wie.Num() < static_cast<int32>(Lopers.size()))
 	{
-		UProceduralMeshComponent* Mens = NewObject<UProceduralMeshComponent>(this);
-		Mens->SetMobility(EComponentMobility::Movable);
-		Mens->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Mens->SetupAttachment(Wortel);
-		Mens->SetUsingAbsoluteLocation(true);
-		Mens->SetUsingAbsoluteRotation(true);
-		Mens->RegisterComponent();
-		if (KleedHuid(Mens, Spel->lijf(), TEXT("te_voet"))) TekenHuid(Mens, Spel->lijf(), true);
-		Wie.AddDefaulted_GetRef().Mens = Mens;
+		UMeshComponent* Nieuw = MaakMens();
+		Wie.AddDefaulted_GetRef().Mens = Nieuw;
 	}
-	// eerst wie er aan de beurt is, zodat de huiden tegelijk op verschillende draden gemaakt worden
+	// eerst wie er aan de beurt is (met een skelet kost het bijna niets, dan is dat iedereen dichtbij genoeg), zodat de huiden tegelijk op verschillende draden gemaakt worden
 	const FVector Oog = Camera->GetComponentLocation(), Kijk = Camera->GetForwardVector();
 	const double Dt = GetWorld()->GetDeltaSeconds();
 	TArray<int32> Beurt;
@@ -50,10 +45,10 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 		FLoper& W = Wie[I];
 		const bool bEr = I < static_cast<int32>(Lopers.size());
 		W.Sinds += Dt;
-		if (bEr && W.Mens->GetNumSections() > 0 && !vletunreal::Zonder(TEXT("mensen")))
+		if (bEr && !vletunreal::Zonder(TEXT("mensen")))
 		{
 			const FVector Waar = Plek(Lopers[I].plek);
-			const double Wacht = Tempo(Oog, Kijk, Waar);
+			const double Wacht = Mens.Model ? 0.0 : Tempo(Oog, Kijk, Waar);
 			if (!W.bWasEr || (W.Sinds >= Wacht && FVector::Dist(Oog, Waar) < VER))
 			{
 				Beurt.Add(I);
@@ -62,8 +57,8 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 		}
 		W.bWasEr = bEr;
 	}
-	ParallelFor(Beurt.Num(), [&](int32 Nr) { Lopers[Beurt[Nr]].lijf->punten(); });
-	for (const int32 I : Beurt) TekenHuid(Wie[I].Mens, *Lopers[I].lijf, false);
+	if (!Mens.Model) ParallelFor(Beurt.Num(), [&](int32 Nr) { Lopers[Beurt[Nr]].lijf->punten(); });
+	for (const int32 I : Beurt) BeweegMens(Wie[I].Mens, *Lopers[I].lijf);
 	for (int32 I = 0; I < Wie.Num(); I++)
 	{
 		FLoper& W = Wie[I];

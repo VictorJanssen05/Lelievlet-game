@@ -29,6 +29,8 @@ public:
 	/// De huid wordt pas gemaakt als je erom vraagt: dat is verreweg het meeste werk, en niet iedereen is in beeld.
 	const std::vector<float>& punten() const { if (oud) vorm(); return plek; }
 	const std::vector<float>& normalen() const { if (oud) vorm(); return normaal; }
+	/// Hoe elk bot staat ten opzichte van rust: per bot twaalf getallen, drie haakse assen en het nulpunt. Voor een model met skelet.
+	const std::vector<float>& stand_nu() const { return nu; }
 	const std::vector<float>& uv() const { return plaatje; }
 	/// Waar zijn rechterhand iets vasthoudt, in dezelfde assen.
 	std::array<double, 3> hand() const;
@@ -48,7 +50,8 @@ private:
 	Klem klem[KLEMMEN];
 	int botten = 0, palm_bot = 0;
 	std::array<double, 3> palm{};
-	std::vector<float> rust, rust_n, plaatje;
+	std::vector<float> rust, rust_n, plaatje, midden;      // midden: per bot het midden van zijn huid in rust
+	float maat = 1.0f;                      // hoe groot de standen de rusthouding maken
 	mutable std::vector<float> plek, normaal;
 	mutable bool oud = true;                // de botten zijn verder dan de huid
 	std::vector<uint8_t> bot, gewicht;      // vier per punt
@@ -61,6 +64,7 @@ private:
 	void pak(Botten& uit, Naam k, double f) const;
 	double gang(Botten& uit, double v) const;      // geeft hoeveel rondjes per meter
 	static void meng(Botten& a, const Botten& b, double w);
+	void recht();
 	void vorm() const;
 };
 
