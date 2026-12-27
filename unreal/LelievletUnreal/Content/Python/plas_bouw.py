@@ -25,7 +25,7 @@ from plas.stand import VERDER, Stand
 from plas.straat import straat
 from plas.water import water
 
-VERSIE = 41      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 42      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
@@ -79,7 +79,7 @@ def onderdelen(gebied, s):
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
     """Een vaargebied, of alleen wat er anders is (plas/deel.py). Geeft False als het geheugen vol raakt; dan is alles tot daar opgeslagen."""
-    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n) and (anders is None or gebied + "|" + n in anders)]
+    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n) and deel.raakt(anders, gebied + "|" + n)]
     if not te_doen:
         return True
     niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
