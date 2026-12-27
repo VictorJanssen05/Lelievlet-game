@@ -73,6 +73,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bos en land aan de overkant bij Harderhaven, tot 7 km | `gereedschap/grond/harderhaven_ver.py`; `bomen` in `Python/plas/neerzetten.py` | `bomen`, `verre_grond`; maakt `Bron/harderhaven/bos.json` en `grond_ver.glb` |
 | Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
 | Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
+| Vaarroute: groene oever in plaats van een stenen kade | `gereedschap/grond/groene_oever.py` | `groene_stukken`, `balk` |
+| Vaarroute: struiken uit de hoogtemeting, ruige rand langs het water | `gereedschap/grond/groen_gemeten.py`, `gereedschap/grond/waterkant_route.py` | `groen`, `kandidaten`; `zet` |
+| Wat er op de luchtfoto groen of wit is langs de vaarroute | `gereedschap/grond/luchtfoto.py` | `kaarten` |
 | Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |
 | Kleur van gras, gelijk aan de grond eronder | `Python/plas/groei.py` | `GRAS_CODE`, `gras_kleur` |
 | Bos verder dan 90 m van het water (tegen een lege horizon) | `gereedschap/grond/bos.py` (`Bron/bos.json`) | `te_zien`, `onderhout`, `SOORTEN` |

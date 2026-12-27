@@ -242,6 +242,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `harderhaven_ver.py`: bomen en land over het Veluwemeer tot 7 km (AHN, BGT); haalt zijn gegevens zelf op. Na `export.gd` en `groen_buiten.py` opnieuw draaien, met `PLEK=harderhaven`
 - `molens.py`: haalt de wieken uit `Bron/stad_zo.glb` en maakt `Bron/wieken_ster.glb`, `wieken_lelie.glb` en `wieken.json`. Na `export.gd` en `gevels.py` opnieuw draaien
 - `route_grond.py`: de grond in `Bron/route_<n>.glb` opnieuw, met de oever op de goede plek; na `export.gd` en `gevels.py`, daarna `route_rand.py`, `groen_buiten.py` en `achterland.py`; `oeverlijn.py`: waar de kademuren en de beschoeiing precies staan, gebruikt door `soortkaart.py`
+- `groene_oever.py`: haalt de stenen kade uit `Bron/route_<n>.glb` waar gras of plantsoen ligt; na `gevels.py`, daarna `route_grond.py`, `route_rand.py`, `groen_buiten.py`, `groen_gemeten.py`, `waterkant.py`, `beschoeiing.py`, `waterkant_route.py` en `straat_route.py`
+- `luchtfoto.py`: haalt de luchtfoto langs de vaarroute op; `groen_gemeten.py`: struiken erbij in `struiken_route.json`, na `groen_buiten.py`; `waterkant_route.py`: hoge halmen in `waterkant.json`, na `waterkant.py`. Alle drie met `ACHTERLAND_CACHE`
 - `bruggen.py`: `Bron/route_bruggen.glb`, uit `data/route/route.json`
 - `gevels.py`: voegt de gevels in `Bron/stad_*.glb`, `route_*.glb` en `harderhaven/stad_*.glb` samen tot één materiaal, met in de uv's welk raam waar zit; na `export.gd`, `stad_dubbel.py` en `maak_steigers.py` draaien, nog een keer draaien kan geen kwaad
 - `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien

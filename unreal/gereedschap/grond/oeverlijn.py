@@ -17,6 +17,7 @@ STAP = 0.1                 # m tussen de punten op de lijn
 
 def stukken():
     """Van elk stuk muur of balk: begin en eind (x, z), of het een kade is, en de hoogte van de bovenkant en de buitenkant (x, z)."""
+    from soortkaart import peil      # die gebruikt dit bestand ook
     uit = []
     for pad in sorted(glob.glob(os.path.join(BRON, 'route_[0-9]*.glb'))):
         for naam, V, N, U, F in glb.lees(pad, True):
@@ -24,18 +25,20 @@ def stukken():
                 continue
             c = np.floor(U[F].mean(1) * 64).astype(int)
             nr = c[:, 0] + c[:, 1] * 64
-            for kleur in (KADE, HOUT):
-                neem = (nr == kleur) & (np.abs(N[F[:, 0], 1]) < 0.3)
-                T, nor = V[F[neem]], N[F[neem][:, 0]][:, [0, 2]]
-                y = T[..., 1]
-                laag = y - y.min(1, keepdims=True) < 0.05
-                twee = laag.sum(1) == 2      # de driehoek met de onderkant van de muur
-                T, laag, nor = T[twee], laag[twee], nor[twee]
-                p = T[laag].reshape(-1, 2, 3)
-                lang = np.hypot(p[:, 1, 0] - p[:, 0, 0], p[:, 1, 2] - p[:, 0, 2])
-                goed = (lang > 0.25) & (T[..., 1].max(1) - p[:, 0, 1] > 0.8)
-                top = T[..., 1].max(1)
-                uit += [(*a[0, [0, 2]], *a[1, [0, 2]], kleur == KADE, t, *w) for a, t, w in zip(p[goed], top[goed], nor[goed])]
+            staat = np.abs(N[F[:, 0], 1]) < 0.3
+            T, nor, nr = V[F[staat]], N[F[staat][:, 0]][:, [0, 2]], nr[staat]
+            y = T[..., 1]
+            laag = y - y.min(1, keepdims=True) < 0.05
+            twee = laag.sum(1) == 2      # de driehoek met de onderkant van de muur
+            T, laag, nor, nr = T[twee], laag[twee], nor[twee], nr[twee]
+            p, top = T[laag].reshape(-1, 2, 3), T[..., 1].max(1)
+            lang = np.hypot(p[:, 1, 0] - p[:, 0, 0], p[:, 1, 2] - p[:, 0, 2])
+            onder, water = p[:, 0, 1], peil(p[:, 0, 0])
+            # een balk herken je aan zijn hoogte (balk() in maak_vakken.py), want zijn kleur verschilt per vak en is soms die van de baksteen
+            hout = (np.abs(onder - water + 0.9) < 0.04) & (np.abs(top - water - 0.3) < 0.04)
+            kade = (nr == KADE) & (onder < water - 1.2) & (top - onder > 0.8)
+            goed = (lang > 0.25) & (hout | kade)
+            uit += [(*a[0, [0, 2]], *a[1, [0, 2]], d, t, *w) for a, d, t, w in zip(p[goed], kade[goed], top[goed], nor[goed])]
     return np.array(uit, float)
 
 

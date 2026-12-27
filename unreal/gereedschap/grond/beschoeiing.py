@@ -117,26 +117,27 @@ def lijnen_route():
         yield a + (b - a) * np.linspace(0, 1, max(round(l * 10), 4) + 1)[:, None], 1.0 if np.array([-t[1], t[0]]) @ n < 0 else -1.0, top - TOP
 
 
-def oude_palen(plekken, patroon):
+def oude_palen(plekken, patronen, peil):
     """De palen van de effen balk staken 8 cm boven de rand uit: die komen gelijk met de rand, onder de dekplank."""
     boom, n = cKDTree(plekken), 0
-    for pad in sorted(glob.glob(os.path.join(BRON, patroon))):
+    for pad in sorted(q for p in patronen for q in glob.glob(os.path.join(BRON, p))):
         b = bytearray(open(pad, 'rb').read())
         k = struct.unpack('<I', b[12:16])[0]
         j = json.loads(b[20:20 + k])
         for i in {p['attributes']['POSITION'] for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name'] == 'palet'}:
             a = j['accessors'][i]
             v = np.frombuffer(b, '<f4', a['count'] * 3, 28 + k + j['bufferViews'][a['bufferView']].get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3)      # schrijft in b
-            q = np.nonzero(np.abs(v[:, 1] - 0.38) < 0.002)[0]
+            water = peil(v[:, 0])
+            q = np.nonzero(np.abs(v[:, 1] - water - 0.38) < 0.006)[0]
             q = q[boom.query(v[q][:, [0, 2]])[0] < 0.4]
-            v[q, 1] = TOP
+            v[q, 1] = water[q] + TOP
             n += len(q)
         with open(pad, 'wb') as f:
             f.write(b)
     print(n, 'punten van oude palen verlaagd')
 
 
-def leg(lijsten, r, naam, patroon):
+def leg(lijsten, r, naam, patronen, peil):
     """Legt de stukken langs de lijnen, schrijft Bron/<naam> en zet de oude palen in de stadsdelen eronder."""
     uit, langs, lang = [], [], 0.0
     for lijst in lijsten:
@@ -149,12 +150,12 @@ def leg(lijsten, r, naam, patroon):
         print(naam, len(uit), 'stukken,', round(lang), 'm')
     with open(os.path.join(BRON, naam), 'w') as f:
         json.dump(uit, f, separators=(',', ':'))
-    oude_palen(np.concatenate(langs), patroon)
+    oude_palen(np.concatenate(langs), patronen, peil)
 
 
 def main():
-    leg((lijnen_plas(), lijnen_route()), np.random.default_rng(12), 'beschoeiing.json', 'stad_*.glb')
-    leg((lijnen_harderhaven(),), np.random.default_rng(13), 'harderhaven/beschoeiing.json', 'harderhaven/stad_*.glb')
+    leg((lijnen_plas(), lijnen_route()), np.random.default_rng(12), 'beschoeiing.json', ('stad_*.glb', 'route_[0-9]*.glb'), K.peil)
+    leg((lijnen_harderhaven(),), np.random.default_rng(13), 'harderhaven/beschoeiing.json', ('harderhaven/stad_*.glb',), np.zeros_like)
     for nr in range(len(MODELLEN)):
         d = model(nr)
         glb.schrijf(os.path.join(BRON, 'beschoeiing_%d.glb' % nr), 'beschoeiing_%d' % nr, [d])
