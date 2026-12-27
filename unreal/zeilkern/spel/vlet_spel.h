@@ -169,6 +169,12 @@ public:
 	bool begin_oefening(int ponton, const std::string& id, bool voordoen);      // meteen, zonder scherm
 	const std::vector<Houding>& pontons() const;      // waar ze liggen, volgorde van lessen/pontons.cpp; leeg als dit gebied ze niet heeft
 	static const char* ponton_model(int nr);
+
+	// de dronevlucht voor het laadscherm (vlet_film.cpp)
+	void begin_film();
+	double film_tijd() const;
+	bool film_klaar() const;
+	Houding film_oog() const;
 	void open_parkoersen();                     // baan_spel.cpp en baan_scherm.cpp
 	bool lessen_open() const;                   // in een les of parkoers, of in het scherm ervan
 	bool in_les() const;                        // de boot vaart of ligt klaar voor een les of parkoers

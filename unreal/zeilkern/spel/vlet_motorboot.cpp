@@ -179,7 +179,8 @@ void VletSpel::Binnen::stap_motorboten() {
 		Motorplek& m = motorboten[i];
 		if (m.weg) continue;
 		if (m.volgt) samen->zet_volgboot(i);
-		const bool bemand = i == aan_stuur || m.volgt;
+		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot, STAP) : nullptr;      // in de film vaart iedereen
+		const bool bemand = i == aan_stuur || m.volgt || mee;
 		Variant bij = Variant::lijst({});
 		if (!m.volgt && (bemand || !m.boot->vast)) {      // ook als hij uitdrijft terwijl jij op het dek loopt
 			const Vector2 p(m.boot->plek().x, m.boot->plek().z);
@@ -193,7 +194,7 @@ void VletSpel::Binnen::stap_motorboten() {
 			samen->hinder(p, bij);
 			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
 		}
-		m.boot->stap(motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
+		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
 		if (m.tot(vlet.pos.x, vlet.pos.z) < DICHTBIJ) om_vlet.append(boek(m.vorm(), m.boot->snelheid()));
 	}
 	plas.deuren(vlet.pos.x, vlet.pos.z, env.sim_time, om_vlet);

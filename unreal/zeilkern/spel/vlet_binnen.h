@@ -12,6 +12,7 @@
 #include "../wal/scheepsdek.h"
 #include "baan_scherm.h"
 #include "deining.h"
+#include "film.h"
 #include "instel_scherm.h"
 #include "les_scherm.h"
 #include "plas.h"
@@ -165,6 +166,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::vector<Motorplek> motorboten;
 	std::vector<MotorBeeld> motor_beeld;
 	boten::MotorInvoer motor_in;
+	std::unique_ptr<Film> film;    // de opname voor het laadscherm (vlet_film.cpp)
 	int aan_stuur = -1;            // welke motorboot je vaart
 	int sleper = -1;               // achter welke motorboot je eigen boot hangt (vlet_sleep.cpp)
 	LesSpel les{vlet, env, plas, invoer};
