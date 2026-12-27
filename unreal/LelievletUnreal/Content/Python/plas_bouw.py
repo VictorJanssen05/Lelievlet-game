@@ -20,6 +20,7 @@ from plas.eigen import eigen
 from plas.groei import planten
 from plas.gevel import gevels, verf_stad
 from plas.haven import jachtboten, spetters
+from plas.haventerrein import haventerrein
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
 from plas.keur import zonder_nanite
@@ -83,7 +84,7 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["ondergrond", "grond_ver"])
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
@@ -164,12 +165,8 @@ def stap(n, s, assen):
         struiken_route(s, assen)
     elif n == "bos_route":
         bos_route(s, assen)
-    elif n == "straat":
-        straat(assen)
-    elif n == "wieken":
-        wieken(assen)
-    elif n == "planten":
-        planten(assen)
+    elif n in ("straat", "wieken", "planten"):
+        {"straat": straat, "wieken": wieken, "planten": planten}[n](assen)
     elif n == "sier":
         sier(s["gebied"], assen)
     elif n == "water":
@@ -227,6 +224,8 @@ def stap(n, s, assen):
         if n in ("les_dek", "les_paal"):
             lessteiger(m, n, assen)
         bewaar_als(m, n)
+    elif n in ("haven_0", "haventerrein"):      # de grond zit in haven_0
+        haventerrein(n, s, assen)
     elif naam == "steigers":
         steigers(n, assen)
     elif naam == "jachtboten":

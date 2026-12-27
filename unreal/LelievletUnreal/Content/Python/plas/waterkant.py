@@ -12,9 +12,9 @@ from .inlezen import bewaar_als, mesh, nanite
 from .neerzetten import groep, schaduw_vast
 
 
-def _vast_materiaal(soort, gebied=""):
-    """Zoals de plant in het spel, maar altijd in zicht en in de kleur van de grond (Kaart: zie gras_kleur in groei.py)."""
-    naam = "M_groei_waterkant_" + soort + gebied
+def _vast_materiaal(soort, gebied="", bij="waterkant", kaart=1.0):
+    """Zoals de plant in het spel, maar altijd in zicht en in de kleur van de grond (Kaart: zie gras_kleur in groei.py; 0: zijn eigen kleur)."""
+    naam = "M_groei_%s_%s" % (bij, soort) + gebied
     pad = MAP + "/materialen/" + naam
     if eal.does_asset_exist(pad):
         eal.delete_asset(pad)
@@ -22,7 +22,7 @@ def _vast_materiaal(soort, gebied=""):
     mel.set_material_instance_parent(m, unreal.load_asset(MAP + "/materialen/M_groei_" + soort))
     mel.set_material_instance_scalar_parameter_value(m, "Ver", 100000.0)
     if soort in ("weide", "gras"):
-        mel.set_material_instance_scalar_parameter_value(m, "Kaart", 2.0 if gebied else 1.0)
+        mel.set_material_instance_scalar_parameter_value(m, "Kaart", 2.0 if gebied else kaart)
         if gebied:
             mel.set_material_instance_texture_parameter_value(m, "Tint", eal.load_asset(MAP + "/plaatjes/%s_tint" % gebied))
     mel.update_material_instance(m)

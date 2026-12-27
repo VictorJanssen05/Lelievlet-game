@@ -22,8 +22,8 @@ def dozen(steigers):
     return np.array(uit)
 
 
-def knip(pad, punten=None, palen=(), straal=0.13, laag=3.0, stoffen=None):
-    """punten: hoekpunten van wat weg moet; palen: (x, z) van ronde palen; stoffen: materialen die helemaal weg mogen. Geeft het aantal driehoeken."""
+def knip(pad, punten=None, palen=(), straal=0.13, laag=3.0, stoffen=None, kappen=True):
+    """punten: hoekpunten van wat weg moet; palen: (x, z) van ronde palen; stoffen: materialen die helemaal weg mogen; kappen: laat staan wat hoog zit. Geeft het aantal driehoeken."""
     b = bytearray(open(pad, 'rb').read())
     n = struct.unpack('<I', b[12:16])[0]
     j, d = json.loads(b[20:20 + n]), 28 + n
@@ -47,7 +47,7 @@ def knip(pad, punten=None, palen=(), straal=0.13, laag=3.0, stoffen=None):
             if bomen is not None and naam.startswith(('wand', 'hout', 'mat')):
                 af, wie = bomen.query(q[:, [0, 2]], distance_upper_bound=straal)
                 bij = (af < straal) & (q[:, 1] < laag)
-                kap = q[f][:, :, 1].min(1) > 1.6      # de witte kapjes op de meerpalen blijven
+                kap = kappen & (q[f][:, :, 1].min(1) > 1.6)      # de witte kapjes op de meerpalen blijven
                 weg |= ~kap & bij[f].all(1) & (wie[f[:, 0]] == wie[f[:, 1]]) & (wie[f[:, 0]] == wie[f[:, 2]])
             tel += int(weg.sum())
             f = f[~weg]
