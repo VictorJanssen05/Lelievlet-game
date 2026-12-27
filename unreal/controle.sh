@@ -3,7 +3,7 @@
 cd "$(dirname "$0")" || exit 1
 grens=300
 fout=0
-for f in $(find gereedschap zeilkern LelievletUnreal/Source LelievletUnreal/Content/Python -type f -not -path '*/net/enet/*' \( -name '*.cpp' -o -name '*.h' -o -name '*.py' -o -name '*.gd' -o -name '*.sh' -o -name '*.cs' \) | sort); do
+for f in $(find gereedschap zeilkern LelievletUnreal/Source LelievletUnreal/Content/Python -type f -not -path '*/net/enet/*' -not -path '*/server/derden/*' \( -name '*.cpp' -o -name '*.h' -o -name '*.py' -o -name '*.gd' -o -name '*.sh' -o -name '*.cs' \) | sort); do
 	naam=$(basename "$f")
 	case $naam in __init__.py | Kern_*.cpp) continue ;; esac
 	if head -1 "$f" | grep -q '^// Gemaakt uit'; then continue; fi      # vertaald uit Godot
@@ -13,7 +13,7 @@ for f in $(find gereedschap zeilkern LelievletUnreal/Source LelievletUnreal/Cont
 done
 for f in zeilkern/bron/*.cpp zeilkern/route/*.cpp zeilkern/boten/*.cpp zeilkern/wal/*.cpp zeilkern/lessen/*.cpp zeilkern/wedstrijd/*.cpp zeilkern/net/*.cpp zeilkern/spel/*.cpp; do
 	naam=$(basename "$f")
-	case $naam in test_* | server_main.cpp) continue ;; esac
+	case $naam in test_*) continue ;; esac
 	if ! grep -rqs "/$naam\"" LelievletUnreal/Source/LelievletUnreal/Zeilkern; then echo "NIET IN UNREAL: $f (maak Zeilkern/Kern_${naam})"; fout=1; fi
 done
 # namen in de index die niet meer bestaan

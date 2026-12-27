@@ -94,6 +94,7 @@ void vrij() {
 	west.koers_doel = 150.0;
 	double plek = 0.0, water = 0.0, tijd = 0.0, stand = 0.0;
 	std::vector<Punt> spoor;
+	const Punt thuis = b.motorboten()[0].boot.plek;
 	loop(2.0, oost, west);
 	tot(12.0, [&] {
 		spoor.push_back(a.boot().plek);
@@ -182,6 +183,16 @@ void vrij() {
 	kijk(!b.sluisdeuren().empty() && b.sluisdeuren()[1].groen == a.sluisdeuren()[1].groen && !b.sluisdeuren()[1].groen, "de sluis gaat ook bij Bram dicht");
 	loop(45.0);
 	kijk(b.sluisdeuren()[0].groen && std::fabs(b.waterhoogte(-827.0, 127.6) - a.waterhoogte(-827.0, 127.6)) < 0.01, "en het water staat er bij allebei even hoog, " + std::to_string(b.waterhoogte(-827.0, 127.6)) + " m");
+	// Bram gaat weg en laat de RIB ergens achter; de beheerder haalt hem terug
+	loop(6.0, {}, gas);
+	const bool mocht = huis.spellen[0]->naar_huis(0);
+	b.sluit_samen();
+	loop(1.0);
+	const double weg = ver(a.motorboten()[0].boot.plek, thuis);
+	const bool lukt = huis.spellen[0]->naar_huis(0);
+	loop(1.0);
+	const double terug = ver(a.motorboten()[0].boot.plek, thuis);
+	kijk(!mocht && lukt && weg > 5.0 && terug < 1.0, "de beheerder legt de RIB terug, maar niet terwijl Bram erin vaart: van " + std::to_string(weg) + " m naar " + std::to_string(terug) + " m");
 }
 
 void race() {

@@ -51,6 +51,20 @@ void Server::Gedeeld::neem(std::shared_ptr<const NaamFilter> f) {
 	ongepast = [f](const std::string& naam) { return f->ongepast(naam); };
 }
 
+Server* Huis::open_kamer(Instellingen i, double nu) {
+	if (!open() || vol()) return nullptr;
+	i.boten = vloot ? vloot(i.gebied) : i.boten;
+	for (int k = 1; k <= KAMERS; k++) {
+		i.poort = spellen.front()->inst.poort + k;
+		auto s = std::make_unique<Server>(gedeeld);
+		if (!s->begin(i, nu)) continue;
+		spellen.push_back(std::move(s));
+		if (gedeeld.noteer) gedeeld.noteer("Nieuw spel: " + i.naam);
+		return spellen.back().get();
+	}
+	return nullptr;
+}
+
 std::string Huis::maak_kamer(Instellingen i, const std::string& ip, double nu) {
 	const std::string sleutel = i.sleutel;
 	int van_hem = 0;
@@ -59,22 +73,15 @@ std::string Huis::maak_kamer(Instellingen i, const std::string& ip, double nu) {
 		van_hem += e.ip == ip;
 	}
 	const auto blok = gedeeld.geblokkeerd.find(ip);
-	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second) return geopend_briefje(sleutel, 0, "De beheerder heeft je van deze server gehaald.");
+	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second.tot) return geopend_briefje(sleutel, 0, "De beheerder heeft je van deze server gehaald.");
 	if (i.spelversie != versie) return geopend_briefje(sleutel, 0, "De server heeft een andere versie van het spel. Werk het spel bij.");
-	if (static_cast<int>(eigenaars.size()) >= KAMERS || van_hem >= PER_IP) return geopend_briefje(sleutel, 0, "Er zijn al genoeg spellen open. Doe met een daarvan mee.");
+	if (vol() || van_hem >= PER_IP) return geopend_briefje(sleutel, 0, "Er zijn al genoeg spellen open. Doe met een daarvan mee.");
 	if (i.naam.empty() || (gedeeld.ongepast && gedeeld.ongepast(i.naam))) i.naam = i.race ? "Wedstrijd" : "Vrij zeilen";
-	i.boten = vloot ? vloot(i.gebied) : i.boten;
 	i.stop_als_leeg = true;
-	for (int k = 1; k <= KAMERS; k++) {
-		i.poort = spellen.front()->inst.poort + k;
-		auto s = std::make_unique<Server>(gedeeld);
-		if (!s->begin(i, nu)) continue;
-		eigenaars.push_back({sleutel, ip, i.poort});
-		spellen.push_back(std::move(s));
-		if (gedeeld.noteer) gedeeld.noteer("Nieuw spel: " + i.naam);
-		return geopend_briefje(sleutel, i.poort, "");
-	}
-	return geopend_briefje(sleutel, 0, "Er is geen plek voor nog een spel.");
+	const Server* s = open_kamer(i, nu);
+	if (!s) return geopend_briefje(sleutel, 0, "Er is geen plek voor nog een spel.");
+	eigenaars.push_back({sleutel, ip, s->inst.poort});
+	return geopend_briefje(sleutel, s->inst.poort, "");
 }
 
 void Huis::verder(double nu) {
