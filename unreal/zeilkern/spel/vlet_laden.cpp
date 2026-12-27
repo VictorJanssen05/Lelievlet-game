@@ -63,6 +63,7 @@ void VletSpel::Binnen::begin() {
 		vlet.step(invoer, env, &plas, STAP);
 		env.sim_time += STAP;
 	}
+	if (fok_voet == 0.0) meet_fok();
 	maak(vorig);
 	nieuw = vorig;
 }

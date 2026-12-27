@@ -67,5 +67,13 @@ int main(int argc, char** argv) {
 	teken("baan_varen");
 	s.pauzeer_les();
 	teken("baan_pauze");
+	s.begin_parkoers("R-DRIEHOEK", false);
+	vaar(75);
+	teken("race_varen");
+	s.pauzeer_les();
+	toets(1, 0, false);
+	toets(1, 0, false);
+	toets(0, 0, true);
+	teken("race_uitleg");
 	return 0;
 }

@@ -8,6 +8,7 @@
 #include "../wedstrijd/baanloop.h"
 #include "../wedstrijd/stuurautomaat.h"
 #include "plas.h"
+#include "race_spel.h"
 #include "vlet_spel.h"
 
 namespace vletspel {
@@ -18,6 +19,7 @@ public:
 	std::function<void(double)> zet_wind;      // m/s
 	std::function<void()> verplaatst;          // de boot ligt ineens ergens anders
 	std::function<void()> gestopt;             // weer gewoon varen
+	std::function<bool(const zeil::Vector2&)> bezet;      // ligt daar een steiger of paal? Voor de wedstrijdbanen
 
 	/// Leest alle parkoersen; geeft de naam terug van een bestand dat niet klopt, of niets.
 	std::string laad(const std::function<std::string(const char*)>& lees);
@@ -33,6 +35,10 @@ public:
 	const wedstrijd::Baan& baan() const { return banen[static_cast<size_t>(nr)]; }
 	const wedstrijd::BaanLoop& verloop() const { return *loop; }
 	int nummer() const { return nr; }
+	const RaceSpel* wedstrijd() const { return race.get(); }      // niets bij een gewoon parkoers
+	int tegenstanders = 2;                     // bij de volgende wedstrijd
+	double klok() const;                       // s met straf; in een wedstrijd vanaf de toeter
+	int sterren() const;                       // in een wedstrijd naar je plaats
 
 	bool voordoen = false;                     // de computer vaart
 	/// Voor elke rekenstap, na de toetsen.
@@ -63,6 +69,7 @@ private:
 	const zeil::Plas& plas;
 	zeil::Variant& inp;
 	std::unique_ptr<wedstrijd::BaanLoop> loop;
+	std::unique_ptr<RaceSpel> race;
 	wedstrijd::Stuurautomaat automaat;
 	std::map<std::string, Score> scores;
 	int nr = 0;

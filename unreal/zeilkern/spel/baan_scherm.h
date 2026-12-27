@@ -17,7 +17,7 @@ public:
 	const std::vector<MeterDing>& beeld(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);
 
 private:
-	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, GROEP = 100, BAAN = 300 };
+	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, GROEP = 100, BAAN = 300 };
 	BaanSpel& spel;
 	Knoppen knoppen;
 	Doek doek;
@@ -40,6 +40,10 @@ private:
 	void balk(double breed, double kijk_x, double kijk_z);
 	/// Kaartje van het parkoers, noorden boven; tijdens het varen met de boot erop.
 	void kaartje(double x, double y, double b, double h, bool boot);
+	// race_beeld.cpp
+	void race_balk(double x, double y, double b);
+	void race_uitleg(double x, double y);
+	void race_uitslag(double y, double b);
 };
 
 }  // namespace vletspel

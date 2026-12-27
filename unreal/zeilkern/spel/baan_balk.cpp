@@ -10,6 +10,7 @@ using namespace zeil;
 using namespace kleur;
 using namespace wedstrijd;
 
+extern const uint32_t BOOT_KLEUR[];      // race_beeld.cpp
 constexpr uint32_t WATER = 0x1E5570FF, ORANJE = 0xF08A2CFF;
 
 /// Wat je bij dit punt moet doen, in een paar woorden.
@@ -38,7 +39,7 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 	} else {
 		doek.tekst(x + 40, 56, "Klaar!", WIT, 40);
 	}
-	doek.tekst(x + b - 30, 30, tijd_tekst(loop.stand == BaanLoop::WACHT ? 0.0 : loop.netto()), WIT, 46, 1);
+	doek.tekst(x + b - 30, 30, tijd_tekst(spel.wedstrijd() && !spel.wedstrijd()->race.gestart() ? spel.wedstrijd()->race.tot_start() : spel.klok()), WIT, 46, 1);
 	if (loop.straf > 0.0) doek.tekst(x + b - 30, 92, "+" + std::to_string(static_cast<int>(loop.straf)) + " s straf", ROOD, 24, 1);
 	double y = 158.0;
 	if (const AanlegKeuring* k = loop.keuring(); k && k->binnen) {      // aanleggen: hoe hard ga je nog
@@ -50,6 +51,7 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 		doek.tekst(x + 30, y + 10, k->vaart < AanlegKeuring::GROEN ? "Rustig" : "Te hard", kl, 28);
 		y += 66.0;
 	}
+	if (spel.wedstrijd()) race_balk(x, y, b);
 	if (spel.zin_t > 0.0) {
 		const uint32_t k = spel.soort == "hard" ? 0xA83227F0 : spel.soort == "let_op" ? 0x8A5A12F0 : 0x2C7D43F0;
 		const auto z = regels_van(spel.zin, 32, b - 60.0);
@@ -104,6 +106,13 @@ void BaanScherm::kaartje(double x, double y, double b, double h, bool boot) {
 			stip(p.rechts, start ? ORANJE : finish ? WIT : GROEN, 6.0);
 		} else {
 			stip(p.midden, p.soort == Poort::DRENKELING ? ORANJE : GEEL, 8.0);
+		}
+	}
+	if (boot && spel.wedstrijd()) {
+		int i = 0;
+		for (const BootStand& s : spel.wedstrijd()->nieuw) {
+			stip(s.plek, WIT, 9.0);
+			stip(s.plek, BOOT_KLEUR[i++], 7.0);
 		}
 	}
 	const bool vaart = boot && spel.bezig();

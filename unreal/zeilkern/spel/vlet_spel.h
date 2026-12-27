@@ -73,6 +73,14 @@ struct Voorwerp {
 	bool nu = false;             // het doel van nu
 };
 
+/// Een computerboot in een wedstrijd, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
+struct AndereBoot {
+	std::string naam;
+	Houding boot, giek, gaffel, roer;
+	bool aan_stuurboord = false;               // daar zit de bemanning
+	Zeil zeil[2];                              // zelfde net als zeilvorm()
+};
+
 /// Vaste gegevens van een zeil.
 struct ZeilVorm {
 	std::vector<float> uv_bb, uv_sb;
@@ -108,6 +116,7 @@ public:
 	const std::vector<Houding>& lijnen() const; // in de assen van de boot; het model is 1 m lang met straal 1 m
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
+	const std::vector<AndereBoot>& anderen() const;      // leeg als er geen wedstrijd is
 	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
 	const Stuurman& stuurman() const;
 	bool stuurman_nieuw() const;

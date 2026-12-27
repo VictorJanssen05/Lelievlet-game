@@ -2,6 +2,7 @@
 #pragma once
 #include <cmath>
 
+#include "../boten/zeilen.h"
 #include "../bron/boat_physics.h"
 #include "baan_scherm.h"
 #include "les_scherm.h"
@@ -98,6 +99,9 @@ struct VletSpel::Binnen {
 	std::vector<Landvast> landvasten;
 	int vast = 0;      // 0 los, 1 aan een steiger, 2 met de neus aan een paal
 	Beeld vorig, nieuw, beeld;
+	std::vector<AndereBoot> anderen;
+	Vector3 fok_hals, fok_top;     // maten van de fok, voor de andere boten
+	double fok_voet = 0.0, fok_op = 0.0;
 	LesSpel les{vlet, env, plas, invoer};
 	LesScherm scherm{les};
 	BaanSpel baan{vlet, env, plas, invoer};
@@ -119,6 +123,10 @@ struct VletSpel::Binnen {
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
+	void zeil_af(Zeil& uit, const std::vector<Vector3>& v) const;
+	void meet_fok();
+	void maak_ander(AndereBoot& uit, const BootStand& s);
+	void maak_anderen(double t);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();
 	void meng_beeld(double t, double dt);

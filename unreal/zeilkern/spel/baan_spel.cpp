@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <sstream>
 
+#include "../wedstrijd/race_baan.h"
+
 namespace vletspel {
 
 using namespace zeil;
@@ -26,10 +28,14 @@ std::string BaanSpel::laad(const std::function<std::string(const char*)>& lees) 
 			for (size_t i; (i = b.uitleg.find(van)) != std::string::npos;) b.uitleg.replace(i, van.size(), naar);
 		banen.push_back(b);
 	}
+	for (int r = 0; r < RACES; r++) {      // passend bij de wind van de kaart; past er een niet, dan staat hij niet in de lijst
+		const Baan b = race_baan(static_cast<RaceSoort>(r), plas, bezet, plas.vertrek, env.wind_base_from);
+		if (b.fout.empty()) banen.push_back(b);
+	}
 	return "";
 }
 
-const char* BaanSpel::plaatje(int i) const { return LIJST[i].plaatje; }
+const char* BaanSpel::plaatje(int i) const { return banen[static_cast<size_t>(i)].groep == 3 ? "beker" : LIJST[i].plaatje; }
 
 void BaanSpel::klaarzetten(int i, bool doe_voor) {
 	voordoen = doe_voor;
@@ -41,6 +47,7 @@ void BaanSpel::klaarzetten(int i, bool doe_voor) {
 	env.gust_enabled = false;      // overal dezelfde wind, dan is elke rit eerlijk
 	env.reset_rng(b.toeval);
 	zet_wind(WIND);
+	race.reset();
 	loop = std::make_unique<BaanLoop>(b, [this](const std::string& s, const std::string& tekst) {
 		soort = s;
 		zin = tekst;
@@ -63,9 +70,13 @@ void BaanSpel::klaarzetten(int i, bool doe_voor) {
 	zin_t = 5.0;
 	leg_spullen();
 	verplaatst();
+	if (b.groep != 3) return;
+	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas);
+	zin = "Blijf achter de startlijn tot de toeter.";
 }
 
 void BaanSpel::stop() {
+	race.reset();
 	loop.reset();
 	phys.obstacles = Variant::lijst({});
 	env.wind_base_from = env.wind_from = wind_was;
@@ -85,6 +96,18 @@ void BaanSpel::voor(double dt) {
 
 void BaanSpel::stap(double dt, bool klap) {
 	t += dt;
+	if (race) {
+		for (const auto& n : race->stap(dt, klap)) {
+			if (loop->af()) break;
+			loop->straf += n.straf;
+			soort = n.soort;
+			zin = n.zin + (n.straf > 0.0 ? " +" + std::to_string(static_cast<int>(n.straf)) + " s" : "");
+			zin_t = 4.0;
+		}
+		if (!race->race.gestart()) return;
+		t = race->race.tijd();
+		klap = klap && !race->raakt_boot();
+	}
 	if (loop->af()) return;
 	const size_t was = loop->volgende;
 	if (klap) loop->klap(phys.impact_speed, phys.impact_kind, phys.impact_point);
@@ -129,6 +152,13 @@ void BaanSpel::leg_spullen() {
 	}
 }
 
+double BaanSpel::klok() const {
+	if (race) return (loop->stand == BaanLoop::BINNEN ? loop->eind_t : race->race.tijd()) + loop->straf;
+	return loop->stand == BaanLoop::WACHT ? 0.0 : loop->netto();
+}
+
+int BaanSpel::sterren() const { return !race ? loop->sterren() : loop->stand != BaanLoop::BINNEN ? 0 : std::max(1, 4 - race->plaats(*loop)); }
+
 BaanSpel::Score BaanSpel::score(const std::string& id) const {
 	const auto i = scores.find(id);
 	return i == scores.end() ? Score() : i->second;
@@ -137,9 +167,9 @@ BaanSpel::Score BaanSpel::score(const std::string& id) const {
 bool BaanSpel::bewaar() {
 	if (voordoen || loop->stand != BaanLoop::BINNEN) return false;
 	Score& s = scores[baan().id];
-	const bool sneller = s.tijd <= 0.0 || loop->netto() < s.tijd;
-	s.sterren = std::max(s.sterren, loop->sterren());
-	if (sneller) s.tijd = loop->netto();
+	const bool sneller = s.tijd <= 0.0 || klok() < s.tijd;
+	s.sterren = std::max(s.sterren, sterren());
+	if (sneller) s.tijd = klok();
 	return sneller;
 }
 

@@ -11,7 +11,7 @@ using namespace kleur;
 using wedstrijd::tijd_tekst;
 
 static constexpr double KOLOM = 614.0, X = 36.0, B = KOLOM - 72.0;
-static const char* const GROEPEN[] = {"", "Varen", "Aanleggen"};
+static const char* const GROEPEN[] = {"", "Varen", "Aanleggen", "Wedstrijd"};
 
 void BaanScherm::naar(Wat w, int eerste_knop) {
 	wat = w;
@@ -51,7 +51,7 @@ const std::vector<MeterDing>& BaanScherm::beeld(double breed, double dt, const S
 			return beeld(breed, 0.0, {}, controller, kijk_x, kijk_z);
 		}
 		record = spel.bewaar();
-		naar(UITSLAG, spel.verloop().sterren() > 0 && hierna() >= 0 ? VOLGENDE : OPNIEUW);
+		naar(UITSLAG, spel.sterren() > 0 && hierna() >= 0 ? VOLGENDE : OPNIEUW);
 	}
 	const auto alles = [&] {
 		doek.uit.clear();
@@ -100,6 +100,10 @@ void BaanScherm::doe(int id) {
 		case VOLGENDE: kies(hierna()); break;
 		case KIEZEN: open_lijst(); break;
 		case UITLEG_KNOP: naar(UITLEG, VAREN); break;
+		case BOTEN:
+			spel.tegenstanders = spel.tegenstanders % RaceSpel::MEESTE + 1;
+			spel.klaarzetten(nr);
+			break;
 		default: break;
 	}
 }
@@ -107,11 +111,11 @@ void BaanScherm::doe(int id) {
 void BaanScherm::teken_lijst() {
 	doek.vak(0, 0, KOLOM, 1080, 0x0C1C29E0, 0.0);
 	doek.tekst(X + 8, 22, "Parkoersen", WIT, 52);
-	const double tb = (B - 12.0) * 0.5;
-	for (int g = 1; g <= 2; g++) {
+	const double tb = (B - 24.0) / 3.0;
+	for (int g = 1; g <= (spel.banen.back().groep == 3 ? 3 : 2); g++) {
 		const double tx = X + (g - 1) * (tb + 12.0);
 		knoppen.vlak(doek, GROEP + g, tx, 98, tb, 70, g == groep ? Knoppen::HOOFD : Knoppen::GEWOON);
-		doek.tekst(tx + tb * 0.5, 115, GROEPEN[g], WIT, 30, 0);
+		doek.tekst(tx + tb * 0.5, 118, GROEPEN[g], WIT, 26, 0);
 	}
 	double y = 196.0;
 	const double h = 96.0;
@@ -146,28 +150,32 @@ void BaanScherm::teken_uitleg() {
 	doek.tekst(x + 40, y + 28, baan().naam, WIT, 46);
 	kaartje(x + 40, y + 108, 500, 510, false);
 	doek.blok(x + 580, y + 108, b - 620.0, met_toetsen(baan().uitleg, pad), WIT, 30);
-	tijden(x + 580, y + 552);
+	if (baan().groep == 3) race_uitleg(x + 580, y + 552);
+	else tijden(x + 580, y + 552);
 	knoppen.knop(doek, TERUG, x + 40, onder, 260, 84, "Terug", "terug");
+	if (baan().groep == 3) knoppen.knop(doek, BOTEN, x + b - 720, onder, 330, 84, "Tegen " + std::to_string(spel.tegenstanders) + (spel.tegenstanders == 1 ? " boot" : " boten"), "voorrang");
 	if (kan_voordoen()) knoppen.knop(doek, KIJK, x + b - 720, onder, 330, 84, "Doe het voor", "camera");
 	knoppen.knop(doek, VAREN, x + b - 370, onder, 330, 84, "Zelf varen", "zeilboot", Knoppen::HOOFD);
 }
 
 void BaanScherm::teken_uitslag() {
 	const auto& loop = spel.verloop();
-	const int sterren = loop.sterren();
+	const int sterren = spel.sterren();
 	const bool binnen = loop.stand == wedstrijd::BaanLoop::BINNEN, straks = sterren > 0 && hierna() >= 0;
 	const double b = 1120.0, h = 640.0, x = midden - b * 0.5, y = 215.0, onder = y + h - 116.0;
 	doek.vak(x, y, b, h, DICHT, 26.0);
 	static const char* const namen[] = {"Bijna!", "Gelukt!", "Goed gedaan!", "Netjes gevaren!"};
 	doek.tekst(midden, y + 32, binnen ? namen[sterren] : "Net niet binnen", binnen ? WIT : GEEL, 56, 0);
 	sterren_rij(doek, midden - 46 * 2.3, y + 160, 46, sterren, t);
-	if (binnen) {
+	if (spel.wedstrijd()) {
+		race_uitslag(y, b);
+	} else if (binnen) {
 		doek.tekst(midden, y + 226, tijd_tekst(loop.netto()), WIT, 60, 0);
 		std::string klein = record ? "Je snelste tijd tot nu toe!" : "Je beste tijd is " + tijd_tekst(spel.score(baan().id).tijd);
 		if (loop.straf > 0.0) klein += "   (" + std::to_string(static_cast<int>(loop.straf)) + " s straf erbij geteld)";
 		doek.tekst(midden, y + 304, klein, record ? GEEL : DIM, 28, 0);
 	}
-	doek.blok(midden, y + 366, b - 140, loop.tip(), WIT, 32, 0);
+	if (!spel.wedstrijd()) doek.blok(midden, y + 366, b - 140, loop.tip(), WIT, 32, 0);
 	const double kb = (b - 80 - 40) / 3.0;
 	knoppen.knop(doek, KIEZEN, x + 40, onder, kb, 84, "Kiezen", "route");
 	knoppen.knop(doek, OPNIEUW, x + 60 + kb, onder, kb, 84, "Nog een keer", "bocht", straks ? Knoppen::GEWOON : Knoppen::HOOFD);

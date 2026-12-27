@@ -24,7 +24,7 @@ TYPES = {"float": "double", "int": "int64_t", "bool": "bool", "String": "std::st
 PACKED = {"PackedFloat32Array": "double", "PackedFloat64Array": "double", "PackedInt32Array": "int64_t", "PackedByteArray": "int64_t",
           "PackedVector2Array": "Vector2", "PackedVector3Array": "Vector3"}
 CALLABLES = {"amp_scale_cb": "double(double, double)", "shelter_cb": "double(double, double)", "fetch_cb": "double(double, double)",
-             "golf_map_cb": "Vector2(double, double)", "golf_at_cb": "Vector2(double, double)", "water_override": "bool(double, double)",
+             "golf_map_cb": "Vector2(double, double)", "golf_at_cb": "Vector2(double, double)", "vuile_wind_cb": "Vector2(double, double)", "water_override": "bool(double, double)",
              "wind_fn": "Vector3(const Vector3&)"}
 FUNCTIES = {"sin": "double", "cos": "double", "tan": "double", "sqrt": "double", "pow": "double", "exp": "double", "log": "double", "atan2": "double",
             "tanh": "double", "atan": "double", "asin": "double", "acos": "double", "absf": "double", "minf": "double", "maxf": "double",

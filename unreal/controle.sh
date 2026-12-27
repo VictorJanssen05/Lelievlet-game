@@ -11,7 +11,7 @@ for f in $(find gereedschap zeilkern LelievletUnreal/Source LelievletUnreal/Cont
 	if [ "$regels" -gt "$grens" ]; then echo "TE LANG: $f ($regels regels, hooguit $grens)"; fout=1; fi
 	if ! grep -Eq "[\`/]$naam\`" INDEX.md; then echo "NIET IN DE INDEX: $f"; fout=1; fi
 done
-for f in zeilkern/bron/*.cpp zeilkern/lessen/*.cpp zeilkern/wedstrijd/*.cpp zeilkern/spel/*.cpp; do
+for f in zeilkern/bron/*.cpp zeilkern/boten/*.cpp zeilkern/lessen/*.cpp zeilkern/wedstrijd/*.cpp zeilkern/spel/*.cpp; do
 	naam=$(basename "$f")
 	case $naam in test_*) continue ;; esac
 	if ! grep -rqs "/$naam\"" LelievletUnreal/Source/LelievletUnreal/Zeilkern; then echo "NIET IN UNREAL: $f (maak Zeilkern/Kern_${naam})"; fout=1; fi

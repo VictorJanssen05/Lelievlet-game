@@ -31,6 +31,7 @@ static std::vector<double> rij(const Houding& h) {
 int test_aanleggen(VletSpel& s);      // test_aanleggen.cpp
 int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
 int test_baanscherm(VletSpel& s);     // test_baanscherm.cpp
+int test_wedstrijd(VletSpel& s);      // test_wedstrijd.cpp
 
 int main(int argc, char** argv) {
 	if (argc < 3) return 2;
@@ -38,7 +39,7 @@ int main(int argc, char** argv) {
 	VletSpel s;
 	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
 	if (!fout.empty()) { std::printf("niet gelezen: %s\n", fout.c_str()); return 2; }
-	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s);      // alleen de schermen
+	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_wedstrijd(s);      // alleen de schermen
 	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
 	const double grens = 1e-4;      // m
 	int mis = 0;
@@ -157,6 +158,7 @@ int main(int argc, char** argv) {
 	mis += test_aanleggen(s);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
+	mis += test_wedstrijd(s);
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);
 	double west = 1e9, snelst = 0.0, hardst = 0.0;

@@ -51,7 +51,7 @@ def pleisters(bestand, s):
     if b == "boat_physics.gd":
         s = pleister(s, [
             ("var havens: Havens = null\n", "", 1), ("var meter: SchadeMeter = null\n", "", 1),
-            ("signal impact(speed: float, kind: String, point: Vector2)\n", "var impact_point := Vector2.ZERO  # waar de laatste klap was, wereld-XZ\n", 1), ("var _stoten: Array = []\n", "", 1),
+            ("signal impact(speed: float, kind: String, point: Vector2)\n", "var impact_point := Vector2.ZERO  # waar de laatste klap was, wereld-XZ\n## wind (x, z in m/s) naar de wind met andere boten in de buurt\nvar vuile_wind_cb: Callable = Callable()\n", 1), ("var _stoten: Array = []\n", "", 1),
             ("var static_obstacles: Array = []", "var static_obstacles: Array = []", 1),
             ("	tab.sort_custom(func(a, b): return float(a[\"massa_kg\"]) < float(b[\"massa_kg\"]))\n", "	_sorteer_op_massa(tab)\n", 1),
             ("h_cfg[\"tabel\"].duplicate()", "(h_cfg[\"tabel\"] as Array).duplicate()", 1),
@@ -85,7 +85,8 @@ def pleisters(bestand, s):
         # schade meten: twee lange aanroepen
         s, n = re.subn(r"\n(\t+)(?:var lp_hit := [^\n]*\n\t+)?if meter != null:\n(?:\1\t[^\n]*\n)+", "\n", s)
         a = s.index("	# Andere boten: hun zeilen buigen")
-        s = s[:a] + "	fleet_zone = \"\"; fleet_speed = 1.0; fleet_shift_deg = 0.0\n" + s[s.index("	var first_wind := not _aw_init"):]
+        s = s[:a] + ("	fleet_zone = \"\"; fleet_speed = 1.0; fleet_shift_deg = 0.0\n"
+                     "	if vuile_wind_cb.is_valid():      # boten/vuile_wind.cpp\n		var vw := vuile_wind_cb.call(target_wx, target_wz)\n		target_wx = vw.x\n		target_wz = vw.y\n") + s[s.index("	var first_wind := not _aw_init"):]
         a = s.index("	# ---- 9aa. Een staande mast")
         s = s[:a] + s[s.index("	# ---- 9b. WP-3.3"):]
         if re.search(r"\bmeter\b\.|Vaarroute|havens\b\.|P4Fleet\.", s):

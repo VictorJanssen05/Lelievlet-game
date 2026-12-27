@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen en parkoersen), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -17,6 +17,7 @@ class SVletMenu;
 class SVletMeters;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UTextRenderComponent;
 class UTexture2D;
 
 /// Een regel in het startmenu.
@@ -25,6 +26,17 @@ struct FVletKeuze
 	const TCHAR* Naam;
 	const TCHAR* Plaatje;
 	TArray<FString> Standen;
+};
+
+/// De losse delen van een computerboot (VletAnderen.cpp).
+USTRUCT()
+struct FAndereVlet
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
+	UPROPERTY() TObjectPtr<UTextRenderComponent> Naam;
 };
 
 UCLASS()
@@ -70,6 +82,10 @@ private:
 	static void VulPlaatje(UTexture2D* Plaatje, const std::vector<float>& Getallen);
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
 	void MaakZeilen();
+	UProceduralMeshComponent* MaakDoek(int32 Nr, int32 Kant, USceneComponent* Ouder);
+	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bEersteKeer);
+	void MaakAnder(const vletspel::AndereBoot& Boot);
+	void TekenAnderen();
 	void MaakStuurman();
 	void TekenStuurman(bool bEersteKeer);
 	void MaakWater();
@@ -121,6 +137,7 @@ private:
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
+	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als er geen wedstrijd is
 
 	TUniquePtr<vletspel::VletSpel> Spel;
 	bool bGeladen = false;

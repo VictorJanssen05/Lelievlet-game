@@ -861,6 +861,11 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 	fleet_zone = "";
 	fleet_speed = 1.0;
 	fleet_shift_deg = 0.0;
+	if (static_cast<bool>(vuile_wind_cb)) {  // boten/vuile_wind.cpp
+		Vector2 vw = vuile_wind_cb(target_wx, target_wz);
+		target_wx = vw.x;
+		target_wz = vw.y;
+	}
 	bool first_wind = !_aw_init;
 	if (first_wind) {
 		awx_world = target_wx;

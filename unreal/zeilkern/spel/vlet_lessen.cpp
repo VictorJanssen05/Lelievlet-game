@@ -21,6 +21,10 @@ void VletSpel::Binnen::koppel_les() {
 	const Vector3 p = vec(start["plek"]);
 	les.thuis = Vector2(p.x, p.z);
 	les.zet_wind = baan.zet_wind = [this](double ms) { zet_wind(ms); };
+	baan.bezet = [this](const Vector2& p) {
+		for (const Vorm& v : vormen) if (wedstrijd::afstand_lijnstuk(p, v.a, v.b) < v.r + 8.0) return true;
+		return false;
+	};
 	les.verplaatst = baan.verplaatst = [this] { op_nieuwe_plek(); };
 	les.gestopt = baan.gestopt = [this] {
 		zet_wind();

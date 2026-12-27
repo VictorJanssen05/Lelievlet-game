@@ -189,6 +189,13 @@ void AVletPawn::TekenSpullen()
 /// -lesfoto: elk soort les en een parkoers een stukje laten voordoen.
 void AVletPawn::LesFotos(float DeltaSeconds)
 {
+	Punt Doel;
+	if (Spel->doel(Doel))      // de camera achter de boot, met het doel net naast het zeil in beeld
+	{
+		const Punt Hier = Spel->boot().plek;
+		KijkRichting = FMath::Atan2(Hier.z - Doel.z, Doel.x - Hier.x) + UE_DOUBLE_PI + 0.25;
+		KijkRust = 0.0;
+	}
 	const double Toen = ProefWacht;
 	ProefWacht += DeltaSeconds;
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
@@ -208,5 +215,8 @@ void AVletPawn::LesFotos(float DeltaSeconds)
 	if (Nu(103.0)) Spel->pauzeer_les();
 	if (Nu(104.0)) Spel->open_parkoersen();
 	if (Nu(106.0)) Foto(TEXT("baan_2_lijst"));
-	if (Nu(109.0)) Stoppen();
+	if (Nu(108.0)) Spel->begin_parkoers("R-UPDOWN", false);
+	if (Nu(113.0)) Foto(TEXT("race_1_start"));
+	if (Nu(150.0)) Foto(TEXT("race_2_varen"));
+	if (Nu(153.0)) Stoppen();
 }

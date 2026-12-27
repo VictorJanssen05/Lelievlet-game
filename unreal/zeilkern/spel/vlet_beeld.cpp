@@ -113,6 +113,11 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 			v[static_cast<size_t>(j * (nu + 1) + i)] = q;
 		}
 	}
+	zeil_af(uit, v);
+}
+
+/// Punten en normalen van een zeil naar buiten toe.
+void VletSpel::Binnen::zeil_af(Zeil& uit, const std::vector<Vector3>& v) const {
 	std::vector<Vector3> n(v.size());
 	const std::vector<int32_t>& d = vorm[0].driehoeken_bb;      // hetzelfde net voor beide zeilen
 	for (size_t t = 0; t + 2 < d.size(); t += 3) {
@@ -154,6 +159,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	maak_lijn(een, lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
 	een[0].zichtbaar &= beeld.lijnen[schoot_nr].zichtbaar;
 	beeld.lijnen[schoot_nr] = een[0];
+	maak_anderen(t);
 }
 
 }  // namespace vletspel

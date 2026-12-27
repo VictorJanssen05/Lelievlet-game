@@ -29,7 +29,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
       Losse versie op dezelfde pc: midden 101 fps, laag 200 fps.
 - [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
 - [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
-- [~] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.** De lessen zitten erin: kiezen, uitleg, vragen, voordoen, varen, uitslag en diploma.
+- [~] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.** De lessen zitten erin: kiezen, uitleg, vragen, voordoen, varen, uitslag en diploma. Ook de acht parkoersen en drie wedstrijden tegen computerboten (aftellen, voorrang, straf, uitslag) zitten erin. Nog niet in Unreal bekeken.
       Getest zonder Unreal, nog niet op de pc gebouwd. Foto's: starten met `-game -lesfoto`.
 - [ ] **6. De andere boten,** Mijn Vlet met schade, de vaarroute en Harderhaven.
 - [ ] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina.
