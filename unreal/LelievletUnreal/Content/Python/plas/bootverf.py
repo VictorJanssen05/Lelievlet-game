@@ -12,14 +12,19 @@ from .materialen import bewaar, hlsl, knoop, naar_lokaal, nieuw_materiaal, vast
 from .ondergrond import instellen
 
 F1, F2, F3 = (unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT2, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-WATERLIJN = 0.5933      # v op de modellen: boven deze lijn lak, eronder zwarte antifouling
+WATERLIJN = {"rood": 0.5933, "rood_schouw": 0.5952}      # v op de modellen: boven deze lijn lak, eronder zwarte antifouling
 # hout: (foto, maat van de foto in m, u en v per meter op het model, tint, ruwheid onder de lak); lak en metaal: (kleur, lineair, ruwheid)
 STOFFEN = {
     "oregon": ("hout", "oregon", 1.0, (0.7, 7.0), (1.0, 1.0, 1.0), 0.9),
     "doft": ("hout", "doft", 0.5, (0.8, 7.0), (1.0, 1.0, 1.0), 0.8),
     "vlonder": ("hout", "vlonder", 1.0, (0.8, 7.0), (0.9, 0.9, 0.9), 1.1),
     "blok": ("hout", "doft", 0.3, (3.0, 18.0), (1.5, 1.6, 1.6), 0.9),
+    # de Avontuur: daar is een eenheid van uv een meter; de tint brengt het hout op de kleur uit het model
+    "binnenhout": ("hout", "doft", 0.5, (1.0, 1.0), (1.57, 2.4, 2.2), 0.9),
+    "eik": ("hout", "oregon", 1.0, (1.0, 1.0), (1.06, 1.65, 3.1), 1.1),
+    "loopplank": ("hout", "vlonder", 1.0, (1.9, 1.9), (1.44, 1.83, 2.0), 1.4),
     "rood": ("lak", (0.107, 0.0033, 0.0065), 0.30),
+    "rood_schouw": ("lak", (0.107, 0.0033, 0.0065), 0.30),
     "binnen": ("lak", (0.507, 0.253, 0.073), 0.42),
     "geel": ("lak", (0.700, 0.350, 0.008), 0.34),
     "beslag": ("metaal", (0.56, 0.57, 0.58), 0.34),
@@ -95,8 +100,8 @@ def laag(m, stof):
                 "normaal": (hlsl(m, "return normalize(float3(N.xy * 0.7, N.z));", [("N", n, "RGB")], F3, 250), ""), "wereld": False, "lak": True, "metaal": 0.0}
     rgb, ruw = wat
     code = RUIS + "float3 k = float3(%.4f, %.4f, %.4f) * lerp(0.93, 1.05, s.n(P * 3.1));\n" % rgb
-    if stof == "rood":
-        code += "k = lerp(k, float3(0.0012, 0.0015, 0.0021), smoothstep(%.5f, %.5f, U.y));\n" % (WATERLIJN - 0.0007, WATERLIJN + 0.0007)
+    if stof in WATERLIJN:
+        code += "k = lerp(k, float3(0.0012, 0.0015, 0.0021), smoothstep(%.5f, %.5f, U.y));\n" % (WATERLIJN[stof] - 0.0007, WATERLIJN[stof] + 0.0007)
     vlek = "0.12 * s.n(P * 6.0) * s.n(P * 1.7)" if soort == "lak" else "0.22 * s.n(P * 23.0) * s.n(P * 5.0)"      # vingers en opgedroogd water
     return {"kleur": (hlsl(m, code + "return k;", [("P", p, ""), ("U", uv0, "")], F3, 0), ""),
             "ruw": (hlsl(m, RUIS + "return %.3f + %s;" % (ruw, vlek), [("P", p, "")], F1, 500), ""),
@@ -154,6 +159,8 @@ def bekleed(m, bestand):
         stof = next((s for begin, s in VAKKEN.items() if vak.startswith(begin)), None) or (ROMP.get(vak) if bestand == "vlet_romp" else None)
         if stof == "rood" and bestand.startswith("haven_vlet"):      # die houden hun eigen kleur; de Bootjes krijgen hem in neerzetten.py
             continue
+        if stof == "rood" and bestand.startswith("schouw_"):
+            stof = "rood_schouw"
         if stof:
             m.set_material(i, bootverf(stof))
             raak.append(vak)

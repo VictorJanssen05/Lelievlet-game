@@ -2,6 +2,7 @@
 import unreal
 
 from .basis import MAP, MP, eal, mel, zeg
+from .bootverf import F1, F3, RUIS, plek
 from .inlezen import nanite, slots
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 from .neerzetten import schaduw_vast, zet_model
@@ -28,8 +29,11 @@ def _deinend(naam, plaat, assen):
     m = nieuw_materiaal(naam)
     m.set_editor_property("used_with_nanite", True)
     t = knoop(m, unreal.MaterialExpressionTextureSample, -600, 0, texture=plaat)
-    vast(t, "RGB", MP.MP_BASE_COLOR)
-    vast(getal(m, 0.35, 300), "", MP.MP_ROUGHNESS)
+    # ruiten zijn blauwzwart in het plaatje en spiegelen; de rest is gelakt polyester, de ene plek doffer dan de andere
+    p = plek(m)
+    vast(hlsl(m, RUIS + "return T * lerp(0.90, 1.04, s.n(P * 0.9)) * lerp(0.95, 1.03, s.n(P * 7.0));", [("P", p, ""), ("T", t, "RGB")], F3, 100), "", MP.MP_BASE_COLOR)
+    code = "bool ruit = T.b < 0.015 && T.b > 1.4 * T.r;\nreturn ruit ? 0.07 : 0.24 + 0.20 * s.n(P * 2.1);"
+    vast(hlsl(m, RUIS + code, [("P", p, ""), ("T", t, "RGB")], F1, 300), "", MP.MP_ROUGHNESS)
     a = knoop(m, unreal.MaterialExpressionTextureCoordinate, -900, 400, coordinate_index=1)
     b = knoop(m, unreal.MaterialExpressionTextureCoordinate, -900, 500, coordinate_index=2)
     tijd = knoop(m, unreal.MaterialExpressionTime, -900, 600)

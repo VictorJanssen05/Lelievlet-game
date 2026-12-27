@@ -31,6 +31,7 @@ from plas.sier import sier
 from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
 from plas.stella import sleper
+from plas.motorverf import motorverf
 from plas.straat import straat
 from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
@@ -213,6 +214,7 @@ def stap(n, s, assen):
             lijnen_dikker(m, n)
         else:      # ook de kleine delen: Unreal kan maar weinig losse schaduwen zonder nanite aan
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
+            probeer("lak " + n, motorverf, m, naam)
         bewaar_als(m, naam)
     elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
         m = mesh(n)
@@ -234,6 +236,7 @@ def stap(n, s, assen):
     elif n == "haven_boten":
         m = mesh(n)
         sleper(m)
+        probeer("lak " + n, motorverf, m, n)
         probeer("nanite " + n, nanite, m)
         zet_model(m, n)
     elif n.startswith("haven_vlet_"):

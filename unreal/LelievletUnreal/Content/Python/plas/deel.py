@@ -54,7 +54,7 @@ def modellen_houden():
             if isinstance(m, unreal.StaticMesh):
                 KLAAR[naam] = m
         stof = pad.split("/")[-1].split(".")[0]
-        if naam == "materialen" and (stof.startswith(("M_lijn_", "M_staaldraad_", "M_boot_")) or stof == "M_mat_14"):
+        if naam == "materialen" and (stof.startswith(("M_lijn_", "M_staaldraad_", "M_boot_", "M_deel")) or stof == "M_mat_14"):
             KLAAR[stof] = eal.load_asset(pad)
 
 
