@@ -12,6 +12,9 @@ struct LijfStand {
 	double vaart = 0.0, buk = 0.0;      // bij TREK is buk hoe hard hij trekt, 0..1; bij SCHUUR en KWAST 1 = aan de werkbank, 0 = tegen een romp
 };
 
+/// Waar zijn handen een touw vasthouden, in zijn eigen assen.
+struct Greep { std::array<double, 3> voor{}, achter{}; };
+
 class Lijf {
 public:
 	struct Deel {
@@ -34,9 +37,11 @@ public:
 	const std::vector<float>& uv() const { return plaatje; }
 	/// Waar zijn rechterhand iets vasthoudt, in dezelfde assen.
 	std::array<double, 3> hand() const;
-	/// Hoe ver zijn benen in hun rondje zijn, 0..1.
+	/// Meteen na volg, bij TREK: allebei zijn handen op het touw dat aan zijn rechterkant (kant 1) of linkerkant (-1) langs hem loopt (lijf_greep.cpp).
+	Greep grijp(double kant);
 	/// Wat hij doet: LijfStand::Soort, of 10 als hij crawlt.
 	int doet() const { return soort; }
+	/// Hoe ver zijn benen in hun rondje zijn, 0..1.
 	double rondje() const { return fase; }
 	const std::vector<int32_t>& driehoeken() const { return hoeken; }      // per deel geteld vanaf 0, volgorde zoals Godot
 
@@ -65,6 +70,14 @@ private:
 	double gang(Botten& uit, double v) const;      // geeft hoeveel rondjes per meter
 	static void meng(Botten& a, const Botten& b, double w);
 	void recht();
+	struct Arm {
+		int hand = 0;                        // het bot; onderarm en bovenarm zitten er vlak voor, de vingers erachter
+		bool er = false;
+		std::array<double, 3> schouder{}, elleboog{}, pols{}, palm{};      // in rust
+	} arm[2];                               // links, rechts
+	std::array<double, 3> gewricht(int a, int c) const;
+	void zoek_armen();
+	std::array<double, 3> reik(int kant, const std::array<double, 3>& doel);
 	void vorm() const;
 };
 

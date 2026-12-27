@@ -13,7 +13,7 @@ import time
 import unreal
 
 from plas.assen import Assen
-from plas import deel, sluis
+from plas import deel, loods, sluis
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.bootverf import bekleed, bootkleur, romplak
 from plas.eigen import eigen
@@ -214,19 +214,19 @@ def stap(n, s, assen):
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
             probeer("lak " + n, motorverf, m, naam)
         bewaar_als(m, naam)
-    elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
-        m = mesh(n)
-        probeer("nanite " + n, nanite, m)
-        bewaar_als(m, naam)
     elif n == "route_sluis" or n.startswith("route_kade_"):
         sluis.kade(n, assen)
     elif n.startswith(("sluis_deur_", "sluis_schuif_", "sluis_kolk_")):
         bewaar_als(sluis.beweegt(n, assen), n)
-    elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
+    elif n.startswith(("loods_", "haven_loods")):      # de botenloods en de helling, en wat je bij het klussen vasthoudt
+        loods.stap(n, assen)
+    elif naam.startswith(("les_", "sluis_", "ponton_")):      # boeien en steigers van een les, lampen van een sluis, de oefenpontons; de C++-code zet ze neer
         m = mesh(n)
+        if naam.startswith("ponton_"):
+            probeer("nanite " + n, nanite, m)
         if n in ("les_dek", "les_paal"):
             lessteiger(m, n, assen)
-        bewaar_als(m, n)
+        bewaar_als(m, naam)
     elif naam == "steigers":
         steigers(n, assen)
     elif naam == "jachtboten":
