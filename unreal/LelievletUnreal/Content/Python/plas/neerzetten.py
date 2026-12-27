@@ -95,7 +95,7 @@ def _boom_model(soort, s):
     if naam in KLAAR:      # staat ook al in het vorige level
         return KLAAR[naam]
     m = mesh_eens(naam)
-    blad = doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), s["bladtint"][soort], (0.98, 1.20, 0.44), 0.6, True, 3.0)      # tegen de zon in licht het blad geelgroen op
+    blad = doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), s["bladtint"][soort], (0.92, 1.14, 0.50), 0.6, True, 3.0)      # tegen de zon in licht het blad geelgroen op
     namen = slots(m)
     for i, n in enumerate(namen):
         if "blad" in n.lower() or (i == 1 and len(namen) == 2):
