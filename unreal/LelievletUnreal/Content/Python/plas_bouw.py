@@ -25,7 +25,7 @@ from plas.water import water
 VERSIE = 38      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
-MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_")
+MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -136,7 +136,7 @@ def stap(n, s, assen):
         m.set_material(0, water(assen))
         bewaar_als(m, "water")
     elif n == "geluid":
-        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein"):
+        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot"):
             opname(naam, not naam.startswith("bots_"))
     elif n == "zeildoek":
         for naam in ("zeil_groot_bb", "zeil_groot_sb", "zeil_fok_bb", "zeil_fok_sb", "schouw_zeil_groot_bb", "schouw_zeil_groot_sb", "schouw_zeil_fok_bb", "schouw_zeil_fok_sb"):
@@ -162,6 +162,8 @@ def stap(n, s, assen):
         m = mesh(n)
         if n.endswith(("_romp", "_motor", "_man", "_glas")):
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
+        elif n.endswith("_touw"):
+            lijnen_dikker(m, n)
         bewaar_als(m, naam)
     elif n.startswith(("les_", "sluis_")):      # boeien en steigers van een les, deuren en lampen van een sluis; de C++-code zet ze neer
         bewaar_als(mesh(n), n)

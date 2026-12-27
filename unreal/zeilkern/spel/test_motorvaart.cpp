@@ -112,7 +112,7 @@ int test_motorvaart(VletSpel& s) {
 		meld(s.te_voet() && s.meters().op_dek == (naam == "Thor"), (naam + " uitstappen (hoogte)").c_str(), s.loper().y, 0.0);
 	};
 	rondje(1, {{-575.0, -44.0}}, 30.0, 50.0);
-	rondje(2, {{-558.4, -51.2}}, 9.0, 16.0);
+	rondje(2, {{-572.5, -57.9}, {-558.26, -51.44}}, 9.0, 16.0);      // over de steiger, langs de Avontuur
 	s.zet_start(-283.0, -351.0, 73.0);
 	Invoer roep;
 	roep.roep_motorboot = true;

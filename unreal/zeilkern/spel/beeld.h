@@ -1,0 +1,115 @@
+// Wat Unreal van de zeilkern krijgt om te tekenen: boten met hun losse delen, zeilen, voorwerpen, sluisdeuren en de plaatjes voor het water.
+// Net als vlet_spel.h zonder iets uit de zeilkern. Alles in meters en in de assen van het spel: x = oost of boeg, y = omhoog, z = zuid of stuurboord.
+#pragma once
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "../wal/lijf.h"
+#include "stuurman.h"
+#include "uitleg.h"
+
+namespace vletspel {
+
+/// Plek en stand van een onderdeel: de drie assen (met schaal erin) en het nulpunt.
+struct Houding {
+	Punt x{1.0, 0.0, 0.0}, y{0.0, 1.0, 0.0}, z{0.0, 0.0, 1.0}, plek;
+	bool zichtbaar = true;
+};
+
+struct Zeil {
+	std::vector<Punt> punten, normalen;      // (nu + 1) x (nv + 1), in de assen van de boot; normaal van de bakboordkant
+	std::vector<uint32_t> kleuren;           // 0xRRGGBBAA per punt: de druk op het zeil; leeg als die uit staat
+	bool zichtbaar = true;
+};
+
+/// Iets dat in een les of parkoers op het water ligt. Een steiger ligt langs x en is lengte m lang; de rest is een model op ware grootte.
+struct Voorwerp {
+	enum Soort { BOEI_GEEL, BOEI_ROOD, BOEI_GROEN, BOEI_ORANJE, BOEI_WIT, DRENKELING, MIKPUNT, STEIGER, SOORTEN } soort = BOEI_GEEL;
+	Punt plek;
+	double draai = 0.0;          // rad om de y-as
+	double lengte = 1.0;
+	bool nu = false;             // het doel van nu
+};
+
+/// Een computerboot in een wedstrijd of de boot van een andere speler, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
+struct AndereBoot {
+	int vloot = 0;                             // welke van vloot()
+	std::string naam;
+	Houding boot, giek, gaffel, rijglijn, roer, mast;
+	bool schouw = false, bemand = true;        // bemand: er zit iemand aan het roer; de rest van de bemanning blijft altijd aan boord
+	std::shared_ptr<Stuurman> man;             // wie er stuurt
+	bool man_nieuw = false;                    // hij beweegt dit beeld
+	bool stagen = true;                        // weg zolang de mast plat ligt
+	bool aan_stuurboord = false;               // daar zit de bemanning
+	int scouts = 3;                            // aan boord, met de stuurman erbij
+	Zeil zeil[2];                              // zelfde net als zeilvorm()
+	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of leeg
+};
+
+/// Een andere speler die loopt of zwemt (samen_anderen.cpp).
+struct AndereLoper {
+	Punt plek;                                 // zijn voeten
+	double koers = 0.0;                        // rad, 0 = noord
+	const Lijf* lijf = nullptr;
+	std::string naam;
+	int vloot = 0;                             // zijn boot, voor de kleur van zijn naam
+};
+
+/// Welk stuk van de boot zijn vak in rompatlas.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
+struct RompVak {
+	double x0 = 0.0, y0 = 0.0, w = 1.0, h = 1.0, breedte = 1.0;
+};
+
+/// Een motorboot die je zelf kunt varen. De delen staan in de assen van de boot; het model heet zoals het bestand in Bron.
+struct MotorBeeld {
+	struct Deel {
+		std::string model;
+		Houding stand;
+		bool man = false;        // alleen te zien als hij bemand is
+	};
+	std::string sleutel, naam;
+	Houding boot;
+	std::vector<Deel> delen;
+	Punt oog;                    // ogen van de stuurman, in de boot
+	double kijk = 8.0;           // m, zo ver erachter hangt de camera
+	std::vector<Houding> touwen; // landvasten, in de boot; zelfde model als lijnen()
+	bool bemand = false, zichtbaar = true;
+	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
+};
+
+/// Een paar sluisdeuren met zijn twee lampen; draai in rad om de y-as, langs x als hij 0 is.
+struct SluisKant {
+	int sluis = 0;
+	Punt scharnier[2], lamp[2];
+	double draai[2] = {};
+	bool groen = false;
+};
+
+/// De oever ten westen van de plas als plaatje: 0..255 voor -32..32 m tot de oever, onder 0 is water. Leeg als er geen vaarroute is.
+struct OeverPlaat {
+	int breed = 0, hoog = 0;
+	double x0 = 0.0, z0 = 0.0, cel = 5.0;
+	std::vector<uint8_t> punten;
+};
+
+/// Vaste gegevens van een zeil.
+struct ZeilVorm {
+	std::vector<float> uv_bb, uv_sb;
+	std::vector<int32_t> driehoeken_bb, driehoeken_sb;      // volgorde zoals Godot: met de klok mee is de voorkant
+};
+
+/// Plaatjes voor het water, vier getallen per punt.
+struct Golfplaatjes {
+	static constexpr int GOLF_B = 48, GOLF_H = 3, TAB_B = 5, TAB_H = 32, VELD = 128;
+	static constexpr double VAK = 18.75, RAND = 1190.625;      // m, een vak van het veld en waar het begint
+	std::vector<float> golven;      // elk beeld nieuw: [kx, kz, fase nu, k], [uitwijking x, z, bij de eerste: hoe ver de rimpelvlekken afdreven x, z], [rimpel x, z, k, fase nu]
+	std::vector<float> tabel, veld; // alleen nieuw als versie omhoog gaat: vorm per Tp; Hs, Tp en de vlaag (1 = gewone wind) per vak; de vlagen lopen steeds door
+	double tp_laag = 0.5, tp_hoog = 1.5, rimpel = 0.0;
+	double veld_x = -RAND, veld_z = -RAND;      // waar het veld begint; op de vaarroute schuift het mee
+	double kop = 10.0;              // zoveel keer steiler dan gewoon moet een golftop zijn om wit te worden
+	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn
+};
+
+}  // namespace vletspel

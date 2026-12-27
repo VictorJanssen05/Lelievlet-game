@@ -1,8 +1,9 @@
 extends "onderdeel.gd"
-# De motorboten waar je zelf mee vaart (RIB, Baldur, Thor, en in Harderhaven de Whaly en de Animal) in losse delen, met de stuurman erin, en motorboot_beeld.json: waar elk
+# De motorboten waar je zelf mee vaart (RIB, Baldur, Thor, de Avontuur uit avontuur.gd, en in Harderhaven de Whaly en de Animal) in losse delen, met de stuurman erin, en motorboot_beeld.json: waar elk
 # deel om draait, en de ligplaatsen. Gelezen door zeilkern/spel/motorboot_beeld.cpp, getekend door VletMotorboot.cpp.
 # Heeft een scherm nodig (xvfb-run), anders staat de stuurman niet goed. De maten voor het varen haalt meet_motorboten.gd op.
 
+const Avontuur = preload("avontuur.gd")
 const LANG := 3.0                      # m tube van de RIB per plaatje
 const ROND := TAU * RibBuilder.TUBE_R  # m, een keer om de tube heen
 
@@ -15,6 +16,7 @@ func motorboten(pal) -> void:
 	var site: MaasgroepSite = v._shore.site
 	for soort: String in [Bijboot.WHALY, Bijboot.ANIMAL]: if not _ligplaats(soort).is_empty(): await _helmstok(pal, soort)
 	if not _ligplaats("thor").is_empty(): await _thor(pal)
+	if not _ligplaats("wachtschip").is_empty(): await Avontuur.leg(self, _ligplaats("wachtschip"), pal)      # altijd als laatste: het nummer telt mee bij samen zeilen
 	var i: Array = MaasgroepSite.INLET
 	var insteek := [[i[0], i[2], i[1], 0.0], [12.0, 0.3, 33.0, 4.0]] if site.near_inlet(site.to_world(i[0], -1.0).x, site.to_world(i[0], -1.0).y, 1.0) else []
 	var f := FileAccess.open(UIT + "motorboot_beeld.json", FileAccess.WRITE)
@@ -117,28 +119,37 @@ func _vorm(b) -> Array:
 	return [c["a"].x, c["b"].x, c["r"]]
 
 # ---------------------------------------------------------------- losse delen
-## delen: [naam, knoop, zit vast aan, [[as in de boot, welke waarde, zoveel rad per eenheid], ...]]. Elk deel blijft in de assen van de boot
+## delen: [naam, knoop of knopen, zit vast aan, [[as in de boot, welke waarde, zoveel rad per eenheid], ...], [[richting, welke waarde], ...], weg als deze
+## waarde 1 is]; de laatste twee hoeven niet. Doorzichtige ruiten van de Avontuur worden een eigen deel met _glas erachter. Elk deel blijft in de assen van de boot
 ## staan, met zijn draaipunt op nul: dan is de stand gewoon ouder x plek x draaien.
 func _leg_vast(sleutel: String, naam: String, boot: Node3D, lig: Array, pal, delen: Array, erbij_: Dictionary) -> void:
 	var thuis := boot.global_transform.affine_inverse()
 	var plek := {"romp": Vector3.ZERO}
 	var bakken := {"romp": Bak.new(), "glas": Bak.new()}
+	var glas := {"romp": "glas"}
 	for d: Array in delen:
 		bakken[d[0]] = Bak.new()
-		plek[d[0]] = thuis * (d[1] as Node3D).global_position
+		glas[d[0]] = d[0] + "_glas"
+		bakken[glas[d[0]]] = Bak.new()
+		plek[d[0]] = thuis * (d[1][0] if d[1] is Array else d[1]).global_position
 	for n: MeshInstance3D in boot.find_children("*", "MeshInstance3D", true, false):
 		var bij := "romp"
 		for d: Array in delen:
-			if d[1] == n or d[1].is_ancestor_of(n): bij = d[0]      # het laatste deel wint: de schroef zit in de motor
+			for k: Node3D in (d[1] if d[1] is Array else [d[1]]): if k == n or k.is_ancestor_of(n): bij = d[0]      # het laatste deel wint: de schroef zit in de motor
 		var naar: Transform3D = Transform3D(Basis.IDENTITY, -plek[bij]) * thuis
 		_neem(bakken["glas"] if bij == "romp" and _is_glas(n) else bakken[bij], n, naar, pal)
+	if sleutel == "avontuur": for bij: String in glas: Avontuur.ruim_op(bakken[bij], bakken[glas[bij]])
 	if sleutel == "thor": _keer_naambord(bakken["romp"])
 	var uit := []
-	for d: Array in [["romp", boot, "", []], ["glas", boot, "romp", []]] + delen:
+	var alles := [["romp", boot, "", []], ["glas", boot, "romp", []]]
+	for d: Array in delen: alles.append_array([d, [glas[d[0]], d[1], d[0], [], [], d[5] if d.size() > 5 else ""]])
+	for d: Array in alles:
 		if bakken[d[0]].delen.is_empty(): continue
 		if UIT == BRON or not FileAccess.file_exists(BRON + sleutel + "_" + d[0] + ".glb"): bewaar(bakken[d[0]], sleutel + "_" + d[0])      # de RIB en de Baldur zijn overal gelijk
-		uit.append({"deel": d[0], "ouder": d[2], "plek": arr3(plek[d[0]] - plek[d[2]]) if d[2] != "" and d[0] != "glas" else [0, 0, 0],
+		uit.append({"deel": d[0], "ouder": d[2], "plek": arr3(plek[d[0]] - plek[d[2]]) if d[2] != "" and plek.has(d[0]) else [0, 0, 0],
 			"draai": d[3].map(func(q): return {"as": arr3(q[0]), "wat": q[1], "maal": q[2]})})
+		if d.size() > 4 and not d[4].is_empty(): uit[-1]["schuif"] = d[4].map(func(q): return {"langs": arr3(q[0]), "wat": q[1]})
+		if d.size() > 5 and d[5] != "": uit[-1]["weg"] = d[5]
 	_boten.append({"sleutel": sleutel, "naam": naam, "ligplaats": lig, "delen": uit}.merged(erbij_))
 	boot.free()
 

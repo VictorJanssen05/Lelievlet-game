@@ -90,11 +90,26 @@ WielBlad rib(const Meters& m) {
 }
 
 WielBlad motorboot(const Meters& m) {
-	const bool sleept = !m.sleper.empty();
+	const bool sleept = !m.sleper.empty(), avontuur = m.motor_soort == "avontuur";
 	WielBlad b{m.motorboot, {knop("neutraal", "Gas in het midden", [](Invoer& in, PadUit&) { in.motortrim = -1.0; })}};
-	b.knoppen.push_back(knop(sleept ? "sleep_los" : "sleep_vast", sleept ? "Sleep losgooien" : "Vlet aanhaken", tik(&Invoer::vastmaken), sleept ? "sleept" : "", sleept));
-	if (m.motor_soort == "thor") b.knoppen.push_back(knop("hoorn", "Scheepshoorn", nullptr));      // die houdt Pad nog even vast
+	if (!avontuur) b.knoppen.push_back(knop(sleept ? "sleep_los" : "sleep_vast", sleept ? "Sleep losgooien" : "Vlet aanhaken", tik(&Invoer::vastmaken), sleept ? "sleept" : "", sleept));
+	else {
+		b.knoppen.push_back(knop(m.landvasten.empty() && !m.motor_vast ? "vast" : "los", m.landvasten.empty() && !m.motor_vast ? "Vastmaken" : "Alles losgooien", tik(&Invoer::vastmaken)));
+		b.knoppen.push_back(knop("stuurhut", m.stuurhut_laag ? "Stuurhut omhoog" : "Stuurhut omlaag", tik(&Invoer::stuurhut)));
+	}
+	if (avontuur || m.motor_soort == "thor") b.knoppen.push_back(knop("hoorn", "Scheepshoorn", nullptr));      // die houdt Pad nog even vast
 	b.knoppen.push_back(m.op_schip ? knop("stuurwiel_los", "Stuurwiel loslaten", tik(&Invoer::in_uit)) : knop("uitstappen", "Uitstappen", tik(&Invoer::in_uit), "bij de kant"));
+	return b;
+}
+
+/// De vier lijnen van de Avontuur los van elkaar.
+WielBlad landvasten(const Meters& m) {
+	WielBlad b{"Landvasten", {}};
+	const char* const NAAM[] = {"Koplijn", "Voorspring", "Achterspring", "Achterlandvast"};
+	for (int i = 0; i < 4; i++) {
+		const bool vast = m.landvast_vast[i];
+		b.knoppen.push_back(knop(vast ? "los" : "vast", std::string(NAAM[i]) + (vast ? " losgooien" : " vastmaken"), [i](Invoer& in, PadUit&) { in.landvast = i + 1; }, "", vast));
+	}
 	return b;
 }
 
@@ -117,6 +132,7 @@ WielBlad varen(const Meters& m, const std::string& camera) {
 std::vector<WielBlad> wiel_bladen(const Meters& m, const std::string& camera) {
 	std::vector<WielBlad> b;
 	if (m.motor_soort == "rib") b = {rib(m), varen(m, camera)};
+	else if (m.motor_soort == "avontuur") b = {motorboot(m), landvasten(m), varen(m, camera)};
 	else if (!m.motorboot.empty()) b = {motorboot(m), varen(m, camera)};
 	else b = {zeilen(m), trimmen(m), varen(m, camera), uitleg(m)};
 	if (m.sluis_knop && !m.in_les) b[0].knoppen.insert(b[0].knoppen.begin(), knop("sluis", "Sluis", tik(&Invoer::sluis), "laten werken"));      // alleen bij de sluis, en dan bovenaan

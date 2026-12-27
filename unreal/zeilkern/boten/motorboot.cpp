@@ -16,10 +16,8 @@ bool Insteek::in(double x, double z, double rand) const {
 
 void Motorboot::leg(double x, double z, double koers_) {
 	zet_neer(x, z, koers_);
-	vast = true;
+	maak_vast(plek(), koers_);
 	om_t = klap_ms = duw_t = draai = 0.0;
-	vast_plek = plek();
-	vast_koers = koers_;
 	nieuw = Stand();
 	nieuw.plek = plek();
 	nieuw.basis = houding();
@@ -29,12 +27,8 @@ void Motorboot::leg(double x, double z, double koers_) {
 
 void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels) {
 	const MotorInvoer niets;
-	if (!bemand && !vast && !iemand) {      // je stapte uit: de lijnen gaan vast
-		vast = true;
-		vast_plek = plek();
-		vast_koers = koers();
-	}
-	if (bemand && vast && absf(gas()) > LOS_BIJ) {
+	if (!bemand && !vast && !iemand) maak_vast(plek(), koers());      // je stapte uit: de lijnen gaan vast
+	if (bemand && vast && gas_gooit_los() && absf(gas()) > LOS_BIJ) {
 		vast = false;
 		duw_t = wal != 0.0 ? DUW_S : 0.0;
 		duw_kant = -wal;

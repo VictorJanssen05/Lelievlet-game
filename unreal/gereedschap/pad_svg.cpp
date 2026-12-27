@@ -1,6 +1,6 @@
 // Tekent het actiewiel of de knoppenkaart van de controller als svg, om ze zonder Unreal te bekijken. In deze map:
 // g++ -std=c++20 pad_svg.cpp $(ls ../zeilkern/*/*.cpp | grep -v test_) -o /tmp/pad && /tmp/pad 1 3 > /tmp/wiel.svg
-// Eerste getal: 0 zeilen, 1 trim, 2 camera en wind, 3 RIB, 4 Thor, 5 kaart zeilen, 6 kaart RIB, 7 kaart Thor, 8 kaart lopen, 9 uitleg en meten. Tweede: het aangewezen vak.
+// Eerste getal: 0 zeilen, 1 trim, 2 camera en wind, 3 RIB, 4 Thor, 5 kaart zeilen, 6 kaart RIB, 7 kaart Thor, 8 kaart lopen, 9 uitleg en meten, 10 Avontuur, 11 haar landvasten. Tweede: het aangewezen vak.
 #include <cmath>
 #include <cstdlib>
 
@@ -22,6 +22,7 @@ int main(int argc, char** argv) {
 	m.sluis_knop = wat == 0;
 	if (wat == 3 || wat == 6) m.motorboot = "RIB", m.motor_soort = "rib";
 	if (wat == 4 || wat == 7) m.motorboot = "Thor", m.motor_soort = "thor";
+	if (wat == 10 || wat == 11) m.motorboot = "Avontuur", m.motor_soort = "avontuur", m.landvasten = "koplijn", m.landvast_vast[0] = m.op_schip = true;
 	m.te_voet = wat == 8;
 	Pad pad;
 	PadStand nu;
@@ -34,7 +35,7 @@ int main(int argc, char** argv) {
 	} else {
 		nu.knop[PAD_L3] = true;
 		for (int i = 0; i < 4; i++) beeld();
-		for (int i = 0; i < (wat == 9 ? 3 : wat < 3 ? wat : 0); i++) {
+		for (int i = 0; i < (wat == 9 ? 3 : wat == 11 ? 1 : wat < 3 ? wat : 0); i++) {
 			nu.knop[PAD_RB] = true;
 			beeld();
 			nu.knop[PAD_RB] = false;

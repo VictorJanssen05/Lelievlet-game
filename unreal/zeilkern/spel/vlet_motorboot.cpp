@@ -1,4 +1,4 @@
-// De motorboten waar je in kunt stappen (RIB, Baldur, Thor): instappen vanaf de wal, varen, oproepen en weer uitstappen.
+// De motorboten waar je in kunt stappen (RIB, Baldur, Thor, Avontuur): instappen vanaf de wal, varen, oproepen en weer uitstappen.
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
 #include "samen.h"
 
@@ -146,8 +146,9 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	motor_in.trim = in.motortrim;
 	motor_in.trim_naar = in.motortrim_naar;
 	motor_in.neutraal = in.motortrim < -0.5;
-	if (in.vastmaken) wissel_sleep();
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;
+	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
+	else if (in.vastmaken) wissel_sleep();
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
 	b.rechtgezet = false;
 }
@@ -184,7 +185,7 @@ void VletSpel::Binnen::stap_motorboten() {
 			const Vector2 p(m.boot->plek().x, m.boot->plek().z);
 			if (p.distance_to(m.vormen_bij) > STUK) {
 				m.vormen_bij = p;
-				m.vormen = vormen_rond(p, RUIM);
+				m.vormen = vormen_rond(p, RUIM + maxf(0.0, m.voor - 6.0));      // een lang schip raakt ook verder weg nog iets
 			}
 			bij = m.vormen.duplicate();
 			bij.append(boek(eigen, w));
