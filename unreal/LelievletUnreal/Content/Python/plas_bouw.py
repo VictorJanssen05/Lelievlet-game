@@ -176,10 +176,10 @@ def stap(n, s, assen):
         bewaar_als(m, naam.removeprefix("vlet_"))
     elif naam.startswith(MOTORBOOT):      # motorboten, elk deel los
         m = mesh(n)
-        if n.endswith(("_romp", "_motor", "_man", "_glas")):
-            probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
-        elif n.endswith("_touw"):
+        if n.endswith("_touw"):
             lijnen_dikker(m, n)
+        else:      # ook de kleine delen: Unreal kan maar weinig losse schaduwen zonder nanite aan
+            probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
         bewaar_als(m, naam)
     elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
         m = mesh(n)

@@ -14,7 +14,7 @@
 
 namespace
 {
-	constexpr int32 STREPEN = 200, VLAKJES = 1060 + STREPEN;      // eerst de druppels, dan de strepen in de wind
+	constexpr int32 STREPEN = 200, DRUPPELS = 1060;
 }
 
 void AVletPawn::MaakEffecten()
@@ -38,23 +38,29 @@ void AVletPawn::MaakEffecten()
 	Spat->SetUsingAbsoluteRotation(true);
 	Spat->SetUsingAbsoluteScale(true);
 	Spat->RegisterComponent();
-	Spat->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Plas/materialen/M_spetters.M_spetters")));
-	TArray<FVector> Punten, Normalen;
-	TArray<FVector2D> Uv;
-	TArray<FColor> Kleuren;
-	TArray<int32> Driehoeken;
-	Punten.Init(FVector::ZeroVector, VLAKJES * 4);
-	Normalen.Init(FVector::UpVector, VLAKJES * 4);
-	Kleuren.Init(FColor(0, 0, 0, 0), VLAKJES * 4);
-	for (int32 I = 0; I < VLAKJES; I++)
+	UMaterialInterface* Stof = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Plas/materialen/M_spetters.M_spetters"));
+	for (int32 Deel = 0; Deel < 2; Deel++)      // de druppels, en de strepen in de wind
 	{
-		// de strepen achteraan zijn over hun hele lengte even dicht: alleen dwars vervagen ze
-		if (I < VLAKJES - STREPEN) Uv.Append({ FVector2D(0.0, 0.0), FVector2D(1.0, 0.0), FVector2D(1.0, 1.0), FVector2D(0.0, 1.0) });
-		else Uv.Append({ FVector2D(0.5, 0.0), FVector2D(0.5, 0.0), FVector2D(0.5, 1.0), FVector2D(0.5, 1.0) });
-		const int32 B = I * 4;
-		Driehoeken.Append({ B, B + 1, B + 2, B, B + 2, B + 3 });
+		const int32 VLAKJES = Deel == 0 ? DRUPPELS : STREPEN;
+		TArray<FVector> Punten, Normalen;
+		TArray<FVector2D> Uv;
+		TArray<FColor> Kleuren;
+		TArray<int32> Driehoeken;
+		Punten.Init(FVector::ZeroVector, VLAKJES * 4);
+		Normalen.Init(FVector::UpVector, VLAKJES * 4);
+		Kleuren.Init(FColor(0, 0, 0, 0), VLAKJES * 4);
+		for (int32 I = 0; I < VLAKJES; I++)
+		{
+			// de strepen zijn over hun hele lengte even dicht: alleen dwars vervagen ze
+			if (Deel == 0) Uv.Append({ FVector2D(0.0, 0.0), FVector2D(1.0, 0.0), FVector2D(1.0, 1.0), FVector2D(0.0, 1.0) });
+			else Uv.Append({ FVector2D(0.5, 0.0), FVector2D(0.5, 0.0), FVector2D(0.5, 1.0), FVector2D(0.5, 1.0) });
+			const int32 B = I * 4;
+			Driehoeken.Append({ B, B + 1, B + 2, B, B + 2, B + 3 });
+		}
+		Spat->CreateMeshSection(Deel, Punten, Driehoeken, Normalen, Uv, Kleuren, TArray<FProcMeshTangent>(), false);
+		Spat->SetMeshSectionVisible(Deel, false);
+		Spat->SetMaterial(Deel, Stof);
 	}
-	Spat->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, Kleuren, TArray<FProcMeshTangent>(), false);
 	Effecten.Spat = Spat;
 
 	Effecten.Groei = GetWorld()->SpawnActor<AVletGroei>();
@@ -72,49 +78,58 @@ void AVletPawn::TekenEffecten()
 {
 	const FVector Oog = Camera->GetComponentLocation();
 	Spel->effecten({ Oog.X * 0.01, Oog.Z * 0.01, Oog.Y * 0.01 });
-	Effecten.Groei->Volg(Oog, BeeldNr);
-	for (int32 Nr = 0; Nr < Effecten.Liggers.Num(); Nr++)
+	if (!Zonder(TEXT("groei"))) Effecten.Groei->Volg(Oog, BeeldNr);
+	for (int32 Nr = 0; !Zonder(TEXT("boten")) && Nr < Effecten.Liggers.Num(); Nr++)
 	{
 		AActor* Vlet = Effecten.Liggers[Nr];
-		if (Vlet && FVector::Dist2D(Oog, Vlet->GetActorLocation()) < 16000.0) Vlet->SetActorTransform(Omzetten(Spel->liggers()[Nr]));
+		if (Vlet && FVector::Dist2D(Oog, Vlet->GetActorLocation()) < 16000.0) ZetAlsTeZien(Vlet->GetRootComponent(), Omzetten(Spel->liggers()[Nr]), Oog);
 	}
 
+	TekenSpatten(Oog);
+}
+
+/// De druppels en de strepen. Zijn ze er niet, dan kost het niets.
+void AVletPawn::TekenSpatten(const FVector& Oog)
+{
 	const vletspel::EffectBeeld& E = Spel->effect();
-	const bool bIets = !E.spatten.empty() || !E.strepen.empty();
-	Effecten.Spat->SetVisibility(bIets);
-	if (!bIets) return;
-	TArray<FVector> Punten, Normalen;
-	TArray<FColor> Kleuren;
-	Punten.Init(Oog, VLAKJES * 4);      // wat er niet is, ligt als een punt bij de camera
-	Normalen.Init(FVector::UpVector, VLAKJES * 4);
-	Kleuren.Init(FColor(0, 0, 0, 0), VLAKJES * 4);
-	const auto Zet = [&](int32 Nr, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FLinearColor& Kleur)
-	{
-		const FColor K = Kleur.ToFColor(false);
-		const FVector Hoek[4] = { A, B, C, D };
-		for (int32 I = 0; I < 4; I++)
-		{
-			Punten[Nr * 4 + I] = Hoek[I];
-			Kleuren[Nr * 4 + I] = K;
-		}
-	};
+	const int32 Aantal[2] = { Zonder(TEXT("spetters")) ? 0 : FMath::Min(static_cast<int32>(E.spatten.size()), DRUPPELS), Zonder(TEXT("strepen")) ? 0 : FMath::Min(static_cast<int32>(E.strepen.size()), STREPEN) };
 	const FVector Rechts = Camera->GetRightVector(), Op = Camera->GetUpVector();
-	const int32 Druppels = FMath::Min(static_cast<int32>(E.spatten.size()), VLAKJES - STREPEN);
-	for (int32 I = 0; I < Druppels; I++)
-	{
-		const vletspel::Spat& S = E.spatten[I];
-		const FVector P = Plek(S.plek), X = Rechts * S.maat * 50.0, Y = Op * S.maat * 50.0;
-		Zet(I, P - X - Y, P + X - Y, P + X + Y, P - X + Y, FLinearColor(0.80f, 0.84f, 0.86f, static_cast<float>(S.dekking)));
-	}
 	const FLinearColor Lucht(1.0f, 0.88f, 0.72f, static_cast<float>(E.streep_dekking));
-	for (int32 I = 0; I < FMath::Min(static_cast<int32>(E.strepen.size()), STREPEN); I++)
+	for (int32 Deel = 0; Deel < 2; Deel++)
 	{
-		// ongeveer een beeldpunt breed
-		const FVector A = Plek(E.strepen[I].a), B = Plek(E.strepen[I].b), Zicht = A - Oog;
-		const FVector Dik = FVector::CrossProduct(B - A, Zicht).GetSafeNormal() * FMath::Max(0.05, Zicht.Size() * 0.0006);
-		Zet(VLAKJES - STREPEN + I, A - Dik, B - Dik, B + Dik, A + Dik, Lucht);
+		if (Effecten.Spat->IsMeshSectionVisible(Deel) != (Aantal[Deel] > 0)) Effecten.Spat->SetMeshSectionVisible(Deel, Aantal[Deel] > 0);
+		if (Aantal[Deel] == 0) continue;
+		const int32 Hoeken = (Deel == 0 ? DRUPPELS : STREPEN) * 4;
+		TArray<FVector> Punten;
+		TArray<FColor> Kleuren;
+		Punten.Init(Oog, Hoeken);      // wat er niet is, ligt als een punt bij de camera
+		Kleuren.Init(FColor(0, 0, 0, 0), Hoeken);
+		const auto Zet = [&](int32 Nr, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FLinearColor& Kleur)
+		{
+			const FVector Hoek[4] = { A, B, C, D };
+			for (int32 I = 0; I < 4; I++)
+			{
+				Punten[Nr * 4 + I] = Hoek[I];
+				Kleuren[Nr * 4 + I] = Kleur.ToFColor(false);
+			}
+		};
+		for (int32 I = 0; I < Aantal[Deel]; I++)
+		{
+			if (Deel == 0)
+			{
+				const vletspel::Spat& S = E.spatten[I];
+				const FVector P = Plek(S.plek), X = Rechts * S.maat * 50.0, Y = Op * S.maat * 50.0;
+				Zet(I, P - X - Y, P + X - Y, P + X + Y, P - X + Y, FLinearColor(0.80f, 0.84f, 0.86f, static_cast<float>(S.dekking)));
+				continue;
+			}
+			// ongeveer een beeldpunt breed
+			const FVector A = Plek(E.strepen[I].a), B = Plek(E.strepen[I].b), Zicht = A - Oog;
+			const FVector Dik = FVector::CrossProduct(B - A, Zicht).GetSafeNormal() * FMath::Max(0.05, Zicht.Size() * 0.0006);
+			Zet(I, A - Dik, B - Dik, B + Dik, A + Dik, Lucht);
+		}
+		// lege lijsten: normalen en uv blijven zoals ze zijn
+		Effecten.Spat->UpdateMeshSection(Deel, Punten, TArray<FVector>(), TArray<FVector2D>(), Kleuren, TArray<FProcMeshTangent>());
 	}
-	Effecten.Spat->UpdateMeshSection(0, Punten, Normalen, TArray<FVector2D>(), Kleuren, TArray<FProcMeshTangent>());
 }
 
 /// De kaart met schroefwater voor M_Water. X, Z: waar het net van het water ligt, m.

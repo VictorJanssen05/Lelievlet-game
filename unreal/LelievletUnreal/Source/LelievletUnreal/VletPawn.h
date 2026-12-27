@@ -145,6 +145,7 @@ private:
 	void TekenSluis();
 	void TekenPontons();
 	void PontonFotos(float DeltaSeconds);
+	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
 	void RouteFotos(float DeltaSeconds);
