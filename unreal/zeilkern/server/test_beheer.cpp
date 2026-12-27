@@ -81,6 +81,7 @@ struct Zeiler {
 	double x;
 	std::vector<std::string> zinnen;
 	bool te_voet = false;
+	net::Pas pas;
 	Zeiler(const std::string& naam, int boot, int poort, double waar) : x(waar) {
 		net::Hallo h;
 		h.spelversie = net::SPELVERSIE;
@@ -97,6 +98,7 @@ struct Zeiler {
 		s.boot.x = x;
 		s.te_voet = te_voet;
 		k.stuur(s, nu);
+		k.stuur_pas([this] { return pas; }, nu);
 	}
 };
 
@@ -156,8 +158,13 @@ void beheren(Proef& p, Browser& b, std::vector<std::unique_ptr<Zeiler>>& z) {
 	const auto kijk = [&](auto&& klopt) { return tot(z, [&] { s = b.stand(); return klopt(); }); };
 	ok(kijk([&] { return s["spellen"][0]["spelers"].size() == 2 && s["spellen"][0]["spelers"][0]["waar"] == "vaart" && s["spellen"][0]["spelers"][1]["waar"] == "loopt rond"; }), "Anna vaart en Bram loopt");
 	ok(s["spellen"][0]["spelers"][0]["boot"] == "Draak" && s["spellen"][0]["naam"] == "Clubhuis", "in de goede boot en het goede spel");
+	z[0]->pas.vlet.er = true;
+	z[0]->pas.vlet.naam = "Zilver meeuw";
+	z[0]->pas.vlet.nummer = "71";
+	ok(kijk([&] { return s["spellen"][0]["spelers"][0]["bootnaam"] == "Zilver meeuw"; }) && s["spellen"][0]["spelers"][1]["bootnaam"] == "", "de naam van Anna's eigen vlet staat erbij");
 	const int anna = s["spellen"][0]["spelers"][0]["id"], bram = s["spellen"][0]["spelers"][1]["id"];
 	ok(b.doe({{"doe", "hernoem"}, {"spel", SPEL}, {"speler", bram}, {"naam", "Kees"}}).empty() && kijk([&] { return s["spellen"][0]["spelers"][1]["naam"] == "Kees"; }), "Bram heet nu Kees");
+	ok(b.doe({{"doe", "bootnaam_af"}, {"spel", SPEL}, {"speler", anna}}).empty() && kijk([&] { return s["spellen"][0]["spelers"][0]["bootnaam_af"] == true && z[1]->k.passen[anna].pas.vlet.naam == "Naamloos"; }) && b.doe({{"doe", "bootnaam_af"}, {"spel", SPEL}, {"speler", bram}}) != "", "een bootnaam afkeuren: Bram ziet Naamloos");
 	ok(b.doe({{"doe", "bericht"}, {"tekst", "Kom binnen!"}}).empty() && b.doe({{"doe", "bericht"}, {"spel", SPEL}, {"speler", anna}, {"tekst", ""}}) == "Vul een bericht in.", "een bericht aan iedereen, maar geen leeg bericht");
 	ok(b.doe({{"doe", "woord_erbij"}, {"woord", "kees"}}).empty() && kijk([&] { return s["spellen"][0]["spelers"][1]["naam"] == "Zeiler" && s["woorden"] == Json{"kees"}; }), "een verboden woord geldt meteen");
 	ok(b.doe({{"doe", "woord_weg"}, {"woord", "kees"}}).empty() && b.stand()["woorden"].empty() && b.doe({{"doe", "woord_erbij"}, {"woord", "ab"}}) != "", "en mag weer weg; twee letters is te kort");

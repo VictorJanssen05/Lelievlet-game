@@ -33,6 +33,8 @@ struct Voorwerp {
 	bool nu = false;             // het doel van nu
 };
 
+struct Uiterlijk;                              // uiterlijk.h
+
 /// Een computerboot in een wedstrijd of de boot van een andere speler, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
 struct AndereBoot {
 	int vloot = 0;                             // welke van vloot()
@@ -47,6 +49,7 @@ struct AndereBoot {
 	int motor = -1;                            // welke van motorboten() hij nu vaart, of -1
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of leeg
+	std::shared_ptr<Uiterlijk> uiterlijk;      // van een speler: zijn eigen vlet, zijn kleren en stootwillen; leeg: zoals de club hem heeft
 };
 
 /// Een andere speler die loopt of zwemt (samen_anderen.cpp).

@@ -111,7 +111,11 @@ function speler(s, p) {
       if (v) doe({ doe: "weg", ...bij, minuten: Number(v.minuten) }, `${p.naam} is weggestuurd`);
     }, "gevaar"), "weg"),
   ];
-  return el("div", { className: "speler" }, el("div", {}, el("strong", {}, p.naam), p.host && el("span", { className: "zacht" }, "  host van dit spel"), el("p", { className: "zacht" }, `${p.waar}, ${p.boot}, ${p.minuten} min in het spel`)),
+  if (p.bootnaam && !p.bootnaam_af) knoppen.splice(1, 0, sl(knop("Bootnaam afkeuren", async () => {
+    if (await venster(`${p.bootnaam} afkeuren?`, `Iedereen ziet dan Naamloos op de vlet van ${p.naam}, tot die een andere naam kiest. De naam blijft afgekeurd tot de server herstart. Verbied een naar woord ook bij Verboden woorden.`, [], "Afkeuren", true)) doe({ doe: "bootnaam_af", ...bij }, "Bootnaam afgekeurd");
+  }), "bootnaam"));
+  const boot = p.bootnaam ? `eigen vlet ${p.bootnaam}${p.bootnaam_af ? " (afgekeurd)" : ""}` : p.boot;
+  return el("div", { className: "speler" }, el("div", {}, el("strong", {}, p.naam), p.host && el("span", { className: "zacht" }, "  host van dit spel"), el("p", { className: "zacht" }, `${p.waar}, ${boot}, ${p.minuten} min in het spel`)),
     el("div", { className: "knoppen" }, ...knoppen));
 }
 
@@ -207,7 +211,7 @@ function woorddeel() {
     document.activeElement.blur();
     if (await doe({ doe: "woord_erbij", woord }, "Dat woord mag niet meer")) f.elements.woord.value = "";
   };
-  return [...lijst("Verboden woorden", "Naast het gewone naamfilter kun je hier zelf woorden verbieden, voor namen van spelers en spellen.",
+  return [...lijst("Verboden woorden", "Naast het gewone naamfilter kun je hier zelf woorden verbieden, voor namen van spelers, eigen vletten en spellen.",
     S.woorden.map((w) => el("li", {}, w, knop("Weer toestaan", () => doe({ doe: "woord_weg", woord: w }, "Dat woord mag weer"))))), f];
 }
 

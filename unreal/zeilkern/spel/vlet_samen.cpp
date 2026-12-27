@@ -39,6 +39,8 @@ void VletSpel::Binnen::Samen::verbind(const Doel& d) {
 	h.naam = net::nette_naam(keuze.naam);
 	h.sleutel = d.sleutel;
 	h.boot = b.gekozen;
+	had_vlet = b.eigen->p.vlet.er;
+	met_eigen = had_vlet && gebied == 0 && b.gekozen == b.eigen->p.vlet.plek;
 	begonnen = nu();
 	stand = klant.verbind(d.ip, d.poort, h, begonnen) ? VERBINDEN : UIT;
 	waarom = klant.waarom;
@@ -71,12 +73,13 @@ void VletSpel::Binnen::Samen::weg(const std::string& zin) {
 	b.vlet.vuile_wind_cb = nullptr;
 	b.vlet.obstacles = Variant::lijst({});
 	b.gekozen = boot_was;
+	eigen_terug();
 	b.windkracht = kracht_was;
 	b.env.wind_base_from = b.env.wind_from = wind_was;
 	b.env.gust_enabled = true;
 	b.zet_wind();
 	if (was_race && b.baan.bezig()) b.baan.stop();
-	if (!zin.empty()) b.meters.bericht = zin;
+	if (!zin.empty()) melding = zin;
 }
 
 void VletSpel::Binnen::Samen::neem_wind() {
@@ -85,14 +88,6 @@ void VletSpel::Binnen::Samen::neem_wind() {
 	b.windkracht = clampf(w.bft, 0.0, 8.0);
 	b.env.wind_base_from = b.env.wind_from = deg_to_rad(w.van);
 	b.zet_wind();
-}
-
-/// De server zegt in welke boot je vaart: jouw keuze, of een vrije als iemand die al heeft.
-void VletSpel::Binnen::Samen::neem_boot() {
-	const net::Speler* ik = klant.ik();
-	if (!ik || ik->boot >= b.vloot->aantal) return;
-	b.gekozen = ik->boot;
-	if (!race()) b.neem_boot(ik->boot);
 }
 
 bool VletSpel::Binnen::Samen::plek_vrij(const Vector2& p) const {
@@ -157,7 +152,7 @@ void VletSpel::Binnen::Samen::welkom() {
 		return Vector2(w.y, -w.x);
 	};
 	scherm.dicht();
-	b.meters.bericht = "Je doet mee met " + klant.welkom.spelnaam;
+	melding = "Je doet mee met " + klant.welkom.spelnaam;
 }
 
 void VletSpel::Binnen::Samen::voor(double dt) {
@@ -176,17 +171,18 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	if (!aan()) return;
 	if (klant.wind_versie != wind_gezien) {
 		neem_wind();
-		b.meters.bericht = "De wind is nu windkracht " + std::to_string(static_cast<int>(std::lround(b.windkracht)));
+		melding = "De wind is nu windkracht " + std::to_string(static_cast<int>(std::lround(b.windkracht)));
 	}
 	if (klant.spelers_versie != spelers_gezien) {
 		spelers_gezien = klant.spelers_versie;
 		neem_boot();
 	}
 	if (!klant.meldingen.empty()) {
-		b.meters.bericht = klant.meldingen.front();
+		melding = klant.meldingen.front();
 		klant.meldingen.pop_front();
 	}
 	kijk(dt);
+	passen();
 	neem_sluizen();
 	volg_motorboten();
 	if (race()) race_beeld();
@@ -243,6 +239,8 @@ net::Staat VletSpel::Binnen::Samen::mijn() const {
 }
 
 void VletSpel::Binnen::Samen::na() {
+	if (!melding.empty()) b.meters.bericht = melding;      // nu pas: het besturen maakt de regel elk beeld eerst leeg
+	melding.clear();
 	if (!aan()) return;
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();
@@ -250,7 +248,7 @@ void VletSpel::Binnen::Samen::na() {
 }
 
 void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
-	if (!beheerder()) b.meters.bericht = "De wind kiest wie het spel opende";
+	if (!beheerder()) melding = "De wind kiest wie het spel opende";
 	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, 8.0), van, 0});
 }
 

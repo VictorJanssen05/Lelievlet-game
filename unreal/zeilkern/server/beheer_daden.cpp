@@ -90,6 +90,8 @@ std::string BeheerDaden::met_speler(net::Server& s, int id, const std::string& w
 		const std::string naam = net::nette_tekst(tekst(d, "naam"), net::NAAM_MAX);
 		if (naam.empty()) return "Vul een naam in.";
 		s.hernoem(id, naam);
+	} else if (wat == "bootnaam_af") {
+		if (!s.keur_bootnaam_af(id)) return "Die bootnaam is er niet meer.";
 	} else if (wat == "weg") s.stuur_weg(id, getal(d, "minuten", 0, 0, MAX_BLOK), nu);
 	else return "Dat kan niet.";
 	return "";

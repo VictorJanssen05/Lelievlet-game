@@ -15,7 +15,7 @@ fi
 for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/route/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/net/*.cpp "$spel"/unreal/zeilkern/eigen/*.cpp "$spel"/unreal/zeilkern/helling/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
 	[ -f "$f" ] && echo "$f" || true
 done | xargs -P 4 -I{} sh -c '${CXX:-g++} -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable $(case "$1" in */enet_alles.cpp) echo -w ;; esac) -I"$0/unreal/zeilkern/net/enet/include" -c "$1" -o "$2/$(basename "$1" .cpp).o"' "$spel" {} "$map/spel"
-los="test_lessen test_parkoers test_race test_boten test_rib test_motorboten test_route test_net test_samen test_namen test_avontuur test_eigen test_schade test_klus"      # programma's op zich
+los="test_lessen test_parkoers test_race test_boten test_rib test_motorboten test_route test_net test_pas test_samen test_samen_eigen test_namen test_avontuur test_eigen test_schade test_klus"      # programma's op zich
 for t in $los; do mv "$map/spel/$t.o" "$map/"; done
 ${CXX:-g++} "$map"/spel/*.o -o "$map/test_spel" &
 for t in $los; do ${CXX:-g++} "$map/$t.o" $(ls "$map"/spel/*.o | grep -v '/test_') -o "$map/$t" & done
@@ -33,8 +33,10 @@ grep -h FAIL "$map"/baan_t*.txt "$map"/spelbaan_t*.txt && exit 1
 echo "De computer haalt elk parkoers."
 "$map/test_route" "$spel"
 "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }
+"$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }
 if [ -f "$map/namen_godot.txt" ]; then "$map/test_namen" "$spel" "$map"; fi
 for m in vrij race; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done
+"$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }
 echo "Samen zeilen werkt: twee spelers en een server."
 sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"
 "$map/test_rib" "$spel"

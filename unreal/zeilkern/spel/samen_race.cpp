@@ -25,7 +25,7 @@ void VletSpel::Binnen::Samen::leg_race() {
 	getoeterd = gebotst = false;
 	scheids = {};
 	if (!baan.fout.empty()) {
-		b.meters.bericht = beheerder() ? "Deze baan past niet bij deze wind. Kies een andere" : "Deze baan past niet bij deze wind";
+		melding = beheerder() ? "Deze baan past niet bij deze wind. Kies een andere" : "Deze baan past niet bij deze wind";
 		if (!b.baan.bezig()) ligplek();
 		return;
 	}

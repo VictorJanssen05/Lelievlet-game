@@ -74,8 +74,8 @@ std::vector<SamenScherm::Rij> SamenScherm::rijen() const {
 
 void SamenScherm::werk() {
 	const double nu = spel.nu();
-	if (wat == DICHT || wat == MEEDOEN) {
-		if (wat == MEEDOEN && !spel.aan()) open();      // de verbinding viel weg terwijl je keek
+	if (wat == DICHT || wat == MEEDOEN || wat == NAMEN) {
+		if (wat != DICHT && !spel.aan()) open();      // de verbinding viel weg terwijl je keek
 		return;
 	}
 	zoeker.verder(nu);
@@ -213,6 +213,7 @@ std::string SamenScherm::openen(int plek) {
 
 void SamenScherm::doe(int id) {
 	if (id != ADRES) fout.clear();
+	if (id >= MELD) return meld_naam(id - MELD);
 	if ((id >= GEVONDEN || id == MAAK || id == ADRES) && !naam_mag()) return;
 	if (id >= GEVONDEN) {
 		const auto r = rijen();
@@ -232,6 +233,7 @@ void SamenScherm::doe(int id) {
 	switch (id) {
 		case TERUG:
 			if (wat == NIEUW) naar(LIJST, MAAK);
+			else if (wat == NAMEN) naar(MEEDOEN, VERDER);
 			else if (wat == WACHTEN) {
 				spel.weg("");
 				naar(LIJST, MAAK);
@@ -261,6 +263,7 @@ void SamenScherm::doe(int id) {
 		case MEER: eerste = eerste + PER_BLAD < rijen().size() ? eerste + PER_BLAD : 0; break;
 		case OPENEN: openen(waar); break;
 		case VERDER: dicht(); break;
+		case NAMEN_OPEN: naar(NAMEN, TERUG); break;
 		case WEG:
 			spel.weg("");
 			open();

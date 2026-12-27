@@ -4,7 +4,10 @@
 
 namespace vletspel {
 
-bool VletSpel::Binnen::Eigen::vaart() const { return p.vlet.er && b.samen->gebied == 0 && b.boot_nr == p.vlet.plek; }
+bool VletSpel::Binnen::Eigen::vaart() const {
+	if (!p.vlet.er || b.samen->gebied != 0) return false;
+	return b.samen->aan() ? b.samen->in_eigen() : b.boot_nr == p.vlet.plek;
+}
 
 const net::NaamFilter* VletSpel::Binnen::Eigen::filter() const { return b.samen->filter.get(); }
 
@@ -56,6 +59,7 @@ bool VletSpel::eigen_open() const { return b->eigen->open(); }
 bool VletSpel::in_eigen_vlet() const { return b->eigen->vaart(); }
 EigenBeeld VletSpel::eigen_beeld() const {
 	EigenBeeld e = b->eigen->scherm.uiterlijk();
+	if (b->eigen->p.vlet.er && samen()) e.plek = b->samen->eigen_plek();
 	if (b->eigen->zeiler.wat != ZeilerScherm::DICHT) e.kijk = EigenBeeld::ZEILER;
 	return e;
 }

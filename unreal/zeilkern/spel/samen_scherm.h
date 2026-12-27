@@ -1,6 +1,7 @@
 // Het scherm van samen zeilen: je naam, de spellen die er zijn, zelf een spel openen, en tijdens het varen wie er meedoet en de wind
-// (scripts/net/lobby_ui.gd). Wat de knoppen doen staat in samen_scherm.cpp, hoe het eruitziet in samen_kaarten.cpp.
+// (scripts/net/lobby_ui.gd). Wat de knoppen doen staat in samen_scherm.cpp, hoe het eruitziet in samen_kaarten.cpp en samen_namen.cpp.
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 
@@ -39,7 +40,7 @@ public:
 	virtual bool hier_open() const = 0;     // het spel draait op deze computer
 	virtual std::string keur(const std::string& naam) const = 0;      // wat er mis is met je naam, of leeg
 	virtual uint32_t kleur_van(int boot) const = 0;
-	virtual std::string boot_naam(int boot) const = 0;
+	virtual std::string boot_van(const net::Speler& s) const = 0;      // de naam van zijn eigen vlet, of die van de club
 	virtual void mee(const SamenDoel& d) = 0;
 	virtual void weg(const std::string& zin) = 0;
 	virtual std::string zet_open(net::Instellingen i) = 0;      // op deze computer; leeg als het lukt
@@ -50,7 +51,7 @@ public:
 class SamenScherm {
 public:
 	explicit SamenScherm(SamenSpel& s) : spel(s) {}
-	enum Wat { DICHT, LIJST, NIEUW, WACHTEN, MEEDOEN };
+	enum Wat { DICHT, LIJST, NIEUW, WACHTEN, MEEDOEN, NAMEN };
 	Wat wat = DICHT;
 
 	void open();                            // de lijst, of als je al meedoet het spel zelf
@@ -64,7 +65,7 @@ public:
 	const std::vector<MeterDing>& beeld(double breed, double dt, const SchermInvoer& in);
 
 private:
-	enum Knop { TERUG = 0, NAAM, ADRES, MAAK, MEER, OPENEN, VERDER, WEG, START, OPNIEUW, WIND_MIN, WIND_PLUS, WIND_OM, KEUS = 100, GEVONDEN = 200 };
+	enum Knop { TERUG = 0, NAAM, ADRES, MAAK, MEER, OPENEN, VERDER, WEG, START, OPNIEUW, WIND_MIN, WIND_PLUS, WIND_OM, NAMEN_OPEN, KEUS = 100, GEVONDEN = 200, MELD = 1000 };
 	enum Keus { WAAR, SOORT, KAART, KRACHT, STREEK, BAAN, AFTELLEN, STARTEN, KEUZES };
 	enum Veld { NIETS, NAAMVELD, ADRESVELD } veld = NIETS;
 	struct Rij { net::Gevonden g; std::string plaats; };      // plaats: de naam van de server
@@ -95,6 +96,11 @@ private:
 	void teken_wachten();
 	void teken_spel();
 	double let_op(double y);
+	// samen_namen.cpp
+	std::map<int, std::string> gemeld;      // speler, en de bootnaam die je meldde
+	bool namen_er() const;
+	void teken_namen();
+	void meld_naam(int id);
 };
 
 }  // namespace vletspel
