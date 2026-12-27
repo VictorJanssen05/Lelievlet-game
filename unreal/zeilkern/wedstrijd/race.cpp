@@ -68,7 +68,7 @@ void Race::laat_wijken(const Vaartuig& speler) {
 	for (const Tegenstander& a : boten) sturen.push_back(a.schipper.stuurt);
 	for (size_t i = 0; i < boten.size(); i++) {
 		boten::Schipper& s = boten[i].schipper;
-		s.wijk_koers = ruim_uitwijken(alle, i, {s.gewenst, s.wijk_koers, env.wind_from, sturen, plas, RUIM});
+		s.wijk_koers = ruim_uitwijken(alle, i, {s.gewenst, s.wijk_koers, env.wind_from, sturen, plas, RUIM, false});
 	}
 }
 

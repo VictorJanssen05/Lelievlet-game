@@ -40,7 +40,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
       Proberen op een computer: start het spel twee keer, met `-naam=Anna` en `-naam=Bram`. Foto's: twee keer tegelijk, met `-samenfoto=open -naam=Anna` en `-samenfoto=mee -naam=Bram`. Poorten: UDP 48800 tot 48808 (spelen) en 48790 tot 48792 (vinden), dus naast de Godot-server. Er is een losse server (`sh unreal/zeilkern/server/server.sh <map> [windows]`), nog niet op de clubcomputer gezet. Zijn beheerpagina staat op poort 48793 (TCP) en gaat alleen open op het eigen netwerk; het adres en de code staan in het venster van de server. Voor spelen via internet moeten de UDP-poorten open in de router, de beheerpagina juist niet.
       Iedere speler kan met F6 een eigen RIB oproepen: er liggen er meer klaar dan je ziet (`Motorplek::extra`), tot acht motorboten per gebied. Je ziet ook de sleeplijn van een ander. Beide zijn getest buiten Unreal, nog niet bekeken op de pc.
       Anderen zien je eigen vlet met naam, nummer, beslag, schade en vuil, je kleren en je stootwillen. Een bootnaam gaat door het namenfilter; spelers kunnen er een melden, wie het spel opende en de beheerpagina kunnen hem afkeuren (de anderen zien dan Naamloos, tot de server herstart). Getest buiten Unreal (`test_samen_eigen.cpp`, `test_pas.cpp`), nog niet bekeken: `-samenfoto` maakt er ook een foto van. Anders dan in Godot: de schade rekent ieder zelf uit en de server bewaart geen register van vletten.
-- [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
+- [~] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie. Voor Windows is er één programma dat installeert, bijwerkt en start, geprobeerd met een nagemaakt spel op een schone Windows; nog niet met het echte spel. Een Mac-versie komt er voorlopig niet (Victor, 2026-12-27). Zie [`installatie/LEESMIJ.md`](installatie/LEESMIJ.md).
 
 ## De zeilkern
 
@@ -83,7 +83,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Schroefwater, spetters, windstrepen, deinende boten en stootwillen (toets komma): foto's met `-effectfoto`. Spetters en windstrepen kun je uitzetten bij Instellingen.
 - Riet, gras, bloemen en varens staan niet in het level: het spel zet ze neer in vakken rond de camera, een vak tegelijk (`VletGroei.cpp`). `groeikaart.bin` zegt per vierkante meter wat er mag groeien.
   Hoe ver je ze ziet, hangt af van Beeld in het menu. Foto's en de fps per plek met `-natuurfoto`. De modellen van de planten en de kozijnen (`sier_*.glb`) horen bij beide kaarten.
-- Zeilen, lak en vlaggen: na elke `export.gd` ook `gereedschap/zeildoek.py`, `gereedschap/vlaggen.py`, `gereedschap/stella_maris.py`, `gereedschap/stella_schepen.py` en `gereedschap/doekrand.py` draaien (in die volgorde), anders komen de oude zeilen en de stilstaande vlaggen terug. Foto's met `-bootfoto`, ook met `-harderhaven`.
+- Zeilen, lak en vlaggen: na elke `export.gd` ook `gereedschap/zeildoek.py`, `gereedschap/vlaggen.py`, `gereedschap/stella_maris.py`, `gereedschap/stella_schepen.py`, `gereedschap/jachten/maak_jachten.py` en `gereedschap/doekrand.py` draaien (in die volgorde), anders komen de oude zeilen en de stilstaande vlaggen terug. Foto's met `-bootfoto`, ook met `-harderhaven`.
   De fok wordt alleen in beeld om de mast gelegd (`langs_mast`), de zeilberekening is niet veranderd. Hout en weefsel zijn foto's van polyhaven.com (CC0, `gereedschap/bootfoto.py`).
 - Bemanning: B kiest twee, drie of vier aan boord. Iedereen is een eigen model (`mensen` is de fokkenmaat, dan `mens3` en `mens4`). In lessen en wedstrijden zijn het er altijd drie.
 - Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
@@ -98,6 +98,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
   `-menufoto` maakt vier foto's van het menu en stopt dan.
 
 ## De losse versie
+
+Voor spelers: `installatie/windows/installatie_maken.bat`, zie [`installatie/LEESMIJ.md`](installatie/LEESMIJ.md). Hieronder de versie om te proberen en te meten.
 
 Bouw eerst het level (VERSIE), en maak daarna een map die op elke Windows-computer met DirectX 12 start:
 

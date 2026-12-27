@@ -28,7 +28,8 @@ ANDERS = {
     48: ("|water", "|eigen", "|straat", "|bomen", "|ondergrond", "|struiken_route", "|bos_route", "|planten", "harderhaven|bomen", "|gevels", "|stad_*", "|licht", "harderhaven|licht",
          "|rib_*", "|baldur_*", "|thor_*", "|avontuur_*", "|schouw_romp", "|haven_boten", "|jachtboten",
          "harderhaven|harderhaven/whaly_*", "harderhaven|harderhaven/animal_*", "harderhaven|harderhaven/jachtboten"),
-    49: ("|route_kade_?", "|sluis_kolk_?", "|route_[!sb]*", "|sier", "|planten", "|struiken_route", "harderhaven|bomen", "|haventerrein", "|haven_0", "|haven_1", "|haven_loods*", "|loods_*"),
+    49: ("|route_kade_?", "|sluis_kolk_?", "|route_[!sb]*", "|sier", "|straat", "harderhaven|straat", "|planten", "|struiken_route", "harderhaven|bomen", "|haventerrein", "|haven_0", "|haven_1", "|haven_loods*", "|loods_*"),
+    50: ("|jachtboten", "harderhaven|harderhaven/jachtboten"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",), "wieken": ("Wieken ",), "planten": ("Waterkant ", "Beschoeiing "), "haventerrein": ("haventerrein", "Haventerrein "),
