@@ -23,6 +23,19 @@ def lees(pad, alles=False):
             for m in j['meshes'] for p in m['primitives']]
 
 
+def delen(pad):
+    """Alles van een model in de vorm die schrijf() wil: (naam, punten, normalen, uv, driehoeken, andere uv's)."""
+    b = open(pad, 'rb').read()
+    n = struct.unpack('<I', b[12:16])[0]
+    j, d = json.loads(b[20:20 + n]), b[28 + n:]
+
+    def uv(i):
+        a = j['accessors'][i]
+        return np.frombuffer(d, '<f4', a['count'] * 2, j['bufferViews'][a['bufferView']].get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 2)
+    meer = [[uv(p['attributes'][k]) for k in ('TEXCOORD_1', 'TEXCOORD_2', 'TEXCOORD_3') if k in p['attributes']] for m in j['meshes'] for p in m['primitives']]
+    return [(*q, *u) for q, u in zip(lees(pad, True), meer)]
+
+
 def _stof(s):
     return dict(pbrMetallicRoughness=dict(baseColorFactor=[*s[0], 1.0], metallicFactor=s[1], roughnessFactor=s[2])) if s else {}
 
