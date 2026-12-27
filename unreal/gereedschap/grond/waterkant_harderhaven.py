@@ -48,7 +48,7 @@ def dunner_riet(g):
     v[0][om] = v[0][om] & 252 | np.where(droog[om], GRAS, 0)
     v[1][droog], v[2][droog] = 10, 128 | 30      # 0,5 m hoog; 2 pollen per m2, met bloemen
     with open(pad, 'wb') as f:
-        f.write(pak(v))
+        f.write(b''.join(pak(q) for q in v))      # elke laag apart: groei.cpp leest niet over de grens van een laag heen
     return int(om.sum())
 
 
