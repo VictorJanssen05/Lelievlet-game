@@ -16,7 +16,7 @@ void AVletPawn::NatuurFotos(float DeltaSeconds)
 	};
 	static const FPunt Harderhaven[] = {
 		{ -500.0, 440.0, 33.0, 180.0, 0.18, 9.0, TEXT("natuur_1_riet") }, { 540.0, 600.0, 0.0, 180.0, 0.25, 14.0, TEXT("natuur_2_riet_ver") },
-		{ -510.0, 190.0, 144.0, 180.0, 0.18, 9.0, TEXT("natuur_3_bos") }, { -240.0, 1060.0, 10.0, 180.0, 0.20, 12.0, TEXT("natuur_4_huizen") },
+		{ -910.0, 298.0, 205.0, 180.0, 0.18, 9.0, TEXT("natuur_3_bos") }, { -240.0, 1060.0, 10.0, 180.0, 0.20, 12.0, TEXT("natuur_4_huizen") },
 	};
 	constexpr double PER_PLEK = 8.0, BEGIN = 20.0;
 	const FPunt* Punten = Gebied == 0 ? Plas : Harderhaven;

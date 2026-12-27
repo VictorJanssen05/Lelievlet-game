@@ -217,7 +217,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |
-| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven) | `spel/zeil_tips.cpp` | `stap`, `zeiltip_tekst`, `zeilstand_tekst` |
+| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen) | `spel/zeil_tips.cpp` | `stap`, `zeiltip_tekst`, `zeilstand_tekst` |
 | Kaartje van de plas met de vlagen (Tab) | `spel/minikaart.cpp`, wie erop staan `spel/vlet_minikaart.cpp`, plaatjes `gereedschap/plaskaart.py` | `beeld`, `ververs`, `kaart_verder`, `teken` |
 | Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |
 | Grotere tekst en meters tijdens het varen | `spel/hud_maat.cpp` | `hud_maat`, `hud_groot` |
@@ -261,6 +261,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |
 | Grond onder water bij de kade van Maasgroep 18 | `gereedschap/grond/haven_nat.py` | `VAKKEN` |
 | Overgang van land naar water: gras over de beschoeiing, riet ervoor, bloemen erachter | plekken en model: `gereedschap/grond/waterkant.py`; neerzetten: `Python/plas/waterkant.py` | `rand`, `kruiden`, `model`; `waterkant` |
+| Waar op de plas een houten rand hoort (getekend op de kaart of aangevuld) | `gereedschap/grond/oeverrand.py` | `randlijnen`, `aangevuld`, `spelrand` |
+| Harderhaven: damwanden, waar het echte water begint en gazon in de achtertuinen | `gereedschap/grond/wal_harderhaven.py` (`Bron/harderhaven/wal.json`) | `voor_de_wal`, `ondiep`, `tuinen` |
 | Woonboten langs de vaarroute (plek en maat; model, ramen en botsen) | `gereedschap/grond/ligplaatsen.py`, `gereedschap/grond/woonboten.py`; ramen neerzetten: `Python/plas/sier.py` | `ligplaatsen`, `boten`, `VRIJ`; `woonboot`, `hek`, `botsen` |
 | Ramen in de huizen langs de vaarroute | `gereedschap/grond/route_ramen.py`; neerzetten: `Python/plas/sier.py` | `losse_ramen`, `raam_in`; `sier` |
 | Riet en oevergras in de verte (plas en Harderhaven) | plekken: `gereedschap/grond/oever_ver.py`; neerzetten: `Python/plas/waterkant.py` | `pollen`; `oever_ver` |
@@ -295,6 +297,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenhelling: de kar op de rails, hoe zwaar hij trekt | `helling/kar.cpp` | `nodig`, `rij`, `gelicht`, `boven_de_kar` |
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen | `helling/hulp.cpp` | `roep`, `naar_huis`, `verder` |
+| Scouts aan wal bij Maasgroep 18 en Stella Maris: waar ze zitten, kletsen en lopen, hun kleren | `helling/hulp.cpp`, neerzetten in `spel/scouts_aan_wal.cpp` | `THUIS`, `leef`, `zet_thuis`, `kleren` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
 | Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |

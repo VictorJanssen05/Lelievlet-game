@@ -4,7 +4,7 @@
 Maakt Bron/grasstrook.bin (gras langs de route, per vak van 40 m met de hoogte van de grond; zeilkern/wal/groei.cpp leest hem), Bron/harderhaven/graskaart.bin
 (zoals gras.py), Bron/struiken_route.json en Bron/harderhaven/struiken.json (zoals struiken.py). Draai dit na export.gd.
 """
-import json, os, struct
+import glob, json, os, struct
 import numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
@@ -13,12 +13,13 @@ import glb
 import soortkaart as K
 from gras import BOOM, BOS, GEMAAID, KANT, STRUIK, pak
 from soortkaart import BRON, NR
-from struiken import SOORTEN, kronen
+from struiken import OPEN, SOORTEN, kronen, vlekken
 from waterkant import bij_sluis
 
 VER, VER_BOS, DUN = 45.0, 16.0, 20.0      # m van het water: gras, hoog gras onder struiken, en vanaf waar het dunner staat
 STRUIK_VER = 22.0                         # m van het water
 STEIGER = 3.0                             # m vrij rond steigers, palen en muren
+HUIS = 28.0                               # m: zo dicht bij een huis geen wilgen tot in het water, daar kijk je vanaf de boot tegen de gevels aan
 M = 40                                    # m, een vak van WEI in groei.cpp
 
 
@@ -32,6 +33,13 @@ def bouwsels(namen, onder=3.0):
     p = [v for n in namen for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))]
     p = np.concatenate(p)
     return np.unique(p[(p[:, 1] > -0.5) & (p[:, 1] < onder)][:, [0, 2]].round(0), axis=0)
+
+
+def gevels(patroon):
+    """Hoekpunten van de huizen: het onderdeel gevel van de stadsdelen."""
+    paden = sorted(glob.glob(os.path.join(BRON, patroon)))
+    p = np.concatenate([v[:, [0, 2]] for q in paden for n, v, _ in glb.lees(q) if n == 'gevel'])
+    return np.unique(p.round(0), axis=0)
 
 
 def rooster(g, stap=1.0):
@@ -102,17 +110,19 @@ def struiken(g, bomen, vast, zaad, ruim=1.0):
     return rijen
 
 
-def wilgen(g, vast, zaad):
-    """Volle wilgen en elzen tot in het water, zoals langs de plas: in groepen, met stukken lager struikgewas ertussen."""
+def wilgen(g, vast, huizen, zaad):
+    """Volle wilgen en elzen tot in het water, zoals langs de plas: in groepen, met stukken lager struikgewas ertussen. Bij huizen niet."""
     r = np.random.default_rng(zaad)
     x, z = (q.ravel() + r.uniform(-0.4, 0.4, q.size) for q in rooster(g))
     s = g.op(g.water, x, z, 1)
     golf = np.sin(x * 0.045 + 1.7 * np.sin(z * 0.03)) * 0.5 + np.sin(z * 0.06 + x * 0.02) * 0.5
     goed = (s > 1.6) & (s < 7.0) & (golf > -0.1) & np.isin(g.op(g.soort, x, z, 2), [NR['bosgrond'], NR['planten']])
     x, z, s, golf = (q[goed] for q in (x, z, s, golf))
-    goed = ~nabij(vast, x, z, STEIGER + 1.5)
-    x, z, s, golf = (q[goed] for q in (x, z, s, golf))
-    return kronen(r, np.column_stack([x, z]), s, 3.4 + 3.6 * golf + r.uniform(0, 1.2, len(x)), g.land(x, z), np.zeros(len(x), bool))
+    groepje = vlekken(np.column_stack([x, z]))      # dezelfde gaten als langs de plas, anders wordt een lange groep een muur
+    goed = ~nabij(vast, x, z, STEIGER + 1.5) & ~nabij(huizen, x, z, HUIS) & (groepje > OPEN)
+    x, z, s, golf, groepje = (q[goed] for q in (x, z, s, golf, groepje))
+    h = (3.4 + 3.6 * golf + r.uniform(0, 1.2, len(x))) * np.interp(groepje, (OPEN, 0.6), (0.65, 1.1))
+    return kronen(r, np.column_stack([x, z]), s, h, g.land(x, z), np.zeros(len(x), bool))
 
 
 def strook(g, h):
@@ -146,7 +156,7 @@ def main():
     b, n = strook(g, zonder_kade(g, gras(g, bomen, vast)))
     with open(os.path.join(BRON, 'grasstrook.bin'), 'wb') as f:
         f.write(b)
-    r = struiken(g, bomen, vast, 11) + wilgen(g, vast, 21)
+    r = struiken(g, bomen, vast, 11) + wilgen(g, vast, gevels('route_*.glb'), 21)
     schrijf('struiken_route.json', r)
     print('route:', n, 'vakken gras,', len(b) // 1024, 'kB,', len(r), 'struiken')
     g = K.harderhaven()
@@ -155,7 +165,7 @@ def main():
     h = gras(g, bomen, vast)
     with open(os.path.join(BRON, 'harderhaven', 'graskaart.bin'), 'wb') as f:
         n = f.write(pak(np.round(h * 50).astype(np.uint8)))
-    r = struiken(g, bomen, vast, 12, 1.6) + wilgen(g, vast, 22)
+    r = struiken(g, bomen, vast, 12, 1.6) + wilgen(g, vast, gevels('harderhaven/stad_*.glb'), 22)
     schrijf('harderhaven/struiken.json', r)
     print('Harderhaven:', int((h > 0).sum()), 'm2 gras,', n // 1024, 'kB,', len(r), 'struiken')
 

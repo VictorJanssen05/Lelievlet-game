@@ -78,7 +78,7 @@ struct Invoer {
 /// Waar je op moet letten tijdens het zeilen; wanneer dat zo is, bepaalt zeil_tips.h.
 /// Wat er misgaat in een RIB; wanneer, bepaalt rib_gevoel.h.
 enum class RibLetOp { NIETS, GAAT_OM, LUCHT, WIEBELT, STAMPT, TE_STEIL };
-enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF };
+enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF, KLEM };
 
 struct Meters {
 	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord
@@ -286,7 +286,7 @@ public:
 	bool in_reserve() const;                    // je vaart in de reservevlet
 	const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
 	bool tweede_te_zien() const;
-	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, en de sluiswachters; ook bij samen zeilen
+	const std::vector<AndereLoper>& klussers() const;     // scouts in de loods en op het terrein, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld

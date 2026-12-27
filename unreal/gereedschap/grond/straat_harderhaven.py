@@ -25,6 +25,7 @@ BGT = {'lantaarn': ('paal', 'lichtmast'), 'wijzer': ('bord', 'wegwijzer'), 'bak'
 OSM = {'bank': ('amenity', 'bench'), 'stoplicht': ('highway', 'traffic_signals'), 'fietsen': ('amenity', 'bicycle_parking'), 'bak': ('amenity', 'waste_basket')}
 VER = {'lantaarn': 250.0, 'bank': 120.0, 'bak': 100.0, 'wijzer': 120.0, 'stoplicht': 300.0, 'fietsen': 100.0}      # m van het water
 STEIGER = 1.5
+ZEILSCHOOL = (-475.0, -325.0, -475.0, -365.0)      # x van, x tot, z van, z tot: bakken en banken daar horen bij harderhaven/zeilschool.json
 PAD = [K.NR[q] for q in ('asfalt', 'klinkers', 'stoep', 'fietspad', 'pad', 'plein', 'parkeren', 'erf')]
 TEGEL, STAP = 1000, 2      # m, zoals in harderhaven_ver.py
 
@@ -93,6 +94,9 @@ def main():
         p = p[np.unique((p / 1.5).round(), axis=0, return_index=True)[1]]
         d = g.op(g.water, p[:, 0], p[:, 1], 1)
         p = p[(d > 0.8) & (d < ver) & (g.op(g.soort, p[:, 0], p[:, 1], 2) != K.NR['zand']) & (steiger.query(p)[0] > STEIGER)]
+        if soort in ('bak', 'bank'):
+            x0, x1, z0, z1 = ZEILSCHOOL
+            p = p[~((p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1))]
         y = g.land(p[:, 0], p[:, 1])
         ziet = S.zichtbaar(p, y, S.SOORTEN[soort][0], water, dsm, (g.x0, g.z0), 1 / STAP) & (y > 0.1)
         p, y = p[ziet], y[ziet]
