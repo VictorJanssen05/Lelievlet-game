@@ -55,6 +55,7 @@ void AVletPawn::MaakWater()
 		WaterMateriaal->SetTextureParameterValue(TEXT("Veld"), VeldPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Hekgolf"), HekPlaatje);
 		WaterMateriaal->SetVectorParameterValue(TEXT("Droog"), FLinearColor(Gebied > 0 ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f));
+		LegOever();
 		float Lichter = 1.0f;
 		if (FParse::Value(FCommandLine::Get(), TEXT("-waterkleur="), Lichter))
 		{
@@ -62,6 +63,23 @@ void AVletPawn::MaakWater()
 			if (WaterMateriaal->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Waterkleur")), Kleur)) WaterMateriaal->SetVectorParameterValue(TEXT("Waterkleur"), Kleur * Lichter);
 		}
 	}
+}
+
+/// De kaart van de oever langs de vaarroute, zodat daar op het land geen water ligt.
+void AVletPawn::LegOever()
+{
+	const vletspel::OeverPlaat O = Spel->oeverplaat();
+	if (O.punten.empty()) return;
+	OeverPlaatje = UTexture2D::CreateTransient(O.breed, O.hoog, PF_G8, NAME_None, TConstArrayView64<uint8>(O.punten.data(), O.punten.size()));
+	OeverPlaatje->SRGB = false;
+	OeverPlaatje->Filter = TF_Bilinear;
+	OeverPlaatje->AddressX = TA_Clamp;
+	OeverPlaatje->AddressY = TA_Clamp;
+	OeverPlaatje->NeverStream = true;
+	OeverPlaatje->UpdateResource();
+	WaterMateriaal->SetTextureParameterValue(TEXT("Oever"), OeverPlaatje);
+	WaterMateriaal->SetVectorParameterValue(TEXT("Route"), FLinearColor(1.0f, O.x0, O.z0, 0.0f));
+	WaterMateriaal->SetVectorParameterValue(TEXT("OeverMaat"), FLinearColor(1.0 / (O.breed * O.cel), 1.0 / (O.hoog * O.cel), 0.0f, 0.0f));
 }
 
 void AVletPawn::TekenWater()
@@ -90,6 +108,10 @@ void AVletPawn::TekenWater()
 	const auto Drie = [&](const TCHAR* Naam, double A, double C, double E) { WaterMateriaal->SetVectorParameterValue(Naam, FLinearColor(A, C, E, 0.0f)); };
 	Drie(TEXT("Plek"), X, Z, G.rimpel);
 	Drie(TEXT("Hek"), Hek.hoek_x() - X, Hek.hoek_z() - Z, vletspel::Hekgolf::TEXEL);
+	Drie(TEXT("Veldplek"), G.veld_x - X, G.veld_z - Z, 0.0);
+	double Peil[4];
+	Spel->peilen(Peil);
+	WaterMateriaal->SetVectorParameterValue(TEXT("Peilen"), FLinearColor(Peil[0], Peil[1], Peil[2], Peil[3]));
 	Drie(TEXT("Tp"), G.tp_laag, G.tp_hoog, G.kop);
 	TekenRompen(X, Z);
 }

@@ -26,8 +26,8 @@ func grond() -> void:
 			im.clear_mipmaps(); im.convert(Image.FORMAT_RGB8)
 			if im.get_width() > 4096: im.resize(4096, 4096)
 			foto = beeldmat("grond", ImageTexture.create_from_image(im), 0.95)
-		if hoek == null: hoek = RenderingServer.shader_get_parameter_default(mt.shader.get_rid(), "u_hoek")
-		if maat == null: maat = RenderingServer.shader_get_parameter_default(mt.shader.get_rid(), "u_maat")
+		if hoek == null: hoek = Vector2(-1200, -1200)      # wat in de shader staat
+		if maat == null: maat = 2400.0
 		var xf := naar * n.global_transform
 		for s in n.mesh.get_surface_count():
 			var a := n.mesh.surface_get_arrays(s)
@@ -42,8 +42,16 @@ func grond() -> void:
 					V[i] = n.global_transform.affine_inverse() * Vector3(w.x, h + minf(V[i].y, 0.0) * 1.5, w.z)
 				U[i] = ((Vector2(w.x, w.z) - (hoek as Vector2)) / float(maat)).clamp(Vector2(.001, .001), Vector2(.999, .999))
 			a[Mesh.ARRAY_VERTEX] = V
-			erbij(b, foto, a, xf, U)
+			if v.lake.route != null: a[Mesh.ARRAY_INDEX] = _zonder_route(a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(V.size())), n.global_transform * V)
+			if a[Mesh.ARRAY_INDEX] == null or not a[Mesh.ARRAY_INDEX].is_empty(): erbij(b, foto, a, xf, U)
 	bewaar(b, "grond")
+
+## Ten westen van de plas heeft de vaarroute zijn eigen grond (route.gd). De grove grond van de plas moet daar weg, anders ligt er land over het water.
+func _zonder_route(I: PackedInt32Array, W: PackedVector3Array) -> PackedInt32Array:
+	var uit := PackedInt32Array()
+	for t in range(0, I.size() - 2, 3):
+		if (W[I[t]].x + W[I[t + 1]].x + W[I[t + 2]].x) / 3.0 > Vaarroute.RAND_X: uit.append_array(I.slice(t, t + 3))
+	return uit
 
 func _lees(im: Image, p: Vector2) -> float:
 	var g := im.get_size() - Vector2i.ONE
