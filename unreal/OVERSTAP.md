@@ -102,6 +102,13 @@ Kopieer de `.bat`-bestanden uit `LelievletUnreal/LosseVersie/` ernaast. `Varen.b
 - `data/` blijft de bron voor kaarten en lessen. Niet met de hand kopiëren maar overzetten met een script.
 - Wat Unreal zelf maakt (`Content/Plas`, `Saved`, `Intermediate`) komt niet in git; het project bouwt de scène zelf op.
 
+## Met meer threads tegelijk
+
+- Iedereen werkt op een eigen branch vanaf `claude/project-thread-hshykr`. De hoofdthread voegt samen, draait alle tests en is de enige die op de pc bouwt.
+- Heb je een nieuw level nodig? Laat `VERSIE` met rust en schrijf in je bericht welke onderdelen anders zijn, als `gebied|naam` (zie `onderdelen` in `plas_bouw.py`). De hoofdthread zet ze bij `ANDERS` in `plas/deel.py`; dan bouwt de pc alleen die onderdelen.
+- Zet een nieuw model in een eigen onderdeel, en hernoem bestaande onderdelen liever niet: dat scheelt een hele bouwronde.
+- Stuur erbij: de commit, met welke starter je foto's maakt, en waar we op de beelden op moeten letten.
+
 ## Nog onzeker
 
 - **Snelheid op de laptops van de scouts.** Nog niet gemeten. Valt het tegen bij stap 2, dan is dat het moment om opnieuw te kiezen.
