@@ -1,0 +1,37 @@
+# Probeert de installatie van de Unreal-versie met een nagemaakt spel op een schone Windows, en bouwt de zeilkern op een Mac.
+# Er wordt niets uitgebracht. Een fout staat in het verslag van de run en kleurt hem niet rood: het is een proef, geen bouw.
+name: Unreal installatie proberen
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['unreal/installatie/**', '.github/workflows/unreal_installatie.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "unreal-installatie-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bouwen met Visual Studio
+        shell: cmd
+        run: unreal\installatie\windows\starter_bouwen.bat "%RUNNER_TEMP%\gereedschap"
+      - name: Installeren, bijwerken en verwijderen
+        shell: pwsh
+        run: ./unreal/installatie/windows/proef.ps1 -Gereedschap "$env:RUNNER_TEMP\gereedschap" -Werk "$env:RUNNER_TEMP\werk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: venster, path: "${{ runner.temp }}/werk/venster.png", retention-days: 3 }
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installeren en bijwerken
+        run: CXX=clang++ sh unreal/installatie/test.sh
+      - name: Zeilkern bouwen en testen
+        run: CXX=clang++ ZEILKERN_MAP="$RUNNER_TEMP/zeilkern" sh unreal/zeilkern/spel/test.sh
