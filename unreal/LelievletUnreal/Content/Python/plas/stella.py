@@ -43,18 +43,19 @@ def _kleur(k):
 
 
 def stoffen(assen):
-    if "stella" not in KLAAR:
-        romp = HART + ("float3 K = lerp(%s, %s, smoothstep(hart - 0.003, hart + 0.003, p.y));\n" % (_kleur(GRIJS), _kleur(BLAUW))
-                       + "float alg = smoothstep(%.3f, %.3f, p.y - 0.03 * s.n(p * 7.0));\n" % (WATER + 0.05, WATER)      # een vaal randje waar het water staat
-                       + "K = lerp(K, float3(0.150, 0.150, 0.085), 0.7 * alg);\n"
-                       + "bool hier = abs(p.z) > 0.5 && all(U > 0.0) && all(U < 1.0);\nK = lerp(K, 0.72, hier ? T.r : 0.0);\n")
-        effen = "float3 K = %s;\n"
-        KLAAR["stella"] = {
-            "romp": _lak("M_stella_romp", romp, assen, True),
-            "roer": _lak("M_stella_roer", "float3 K = lerp(%s, %s, smoothstep(0.371, 0.377, p.y));\n" % (_kleur(GRIJS), _kleur(BLAUW)), assen),
-            "binnen": _lak("M_stella_binnen", effen % _kleur(BINNEN), assen),
-            "rood": _lak("M_stella_rood", effen % _kleur(ROOD), assen)}
-    return KLAAR["stella"]
+    """De vier lakken, elk los in KLAAR: plas/stand.py onthoudt ze zo als Unreal tussendoor opnieuw start."""
+    romp = HART + ("float3 K = lerp(%s, %s, smoothstep(hart - 0.003, hart + 0.003, p.y));\n" % (_kleur(GRIJS), _kleur(BLAUW))
+                   + "float alg = smoothstep(%.3f, %.3f, p.y - 0.03 * s.n(p * 7.0));\n" % (WATER + 0.05, WATER)      # een vaal randje waar het water staat
+                   + "K = lerp(K, float3(0.150, 0.150, 0.085), 0.7 * alg);\n"
+                   + "bool hier = abs(p.z) > 0.5 && all(U > 0.0) && all(U < 1.0);\nK = lerp(K, 0.72, hier ? T.r : 0.0);\n")
+    effen = "float3 K = %s;\n"
+    code = {"romp": romp, "roer": "float3 K = lerp(%s, %s, smoothstep(0.371, 0.377, p.y));\n" % (_kleur(GRIJS), _kleur(BLAUW)),
+            "binnen": effen % _kleur(BINNEN), "rood": effen % _kleur(ROOD)}
+    for vak, tekst in code.items():
+        naam = "M_stella_" + vak
+        if not KLAAR.get(naam):
+            KLAAR[naam] = _lak(naam, tekst, assen, vak == "romp")
+    return {vak: KLAAR["M_stella_" + vak] for vak in code}
 
 
 def schepen_plaat():
