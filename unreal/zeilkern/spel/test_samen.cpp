@@ -172,7 +172,7 @@ void vrij() {
 	// aan wal, bij de steiger van Maasgroep 18
 	huis.spellen[0]->zet_wind({3.0, 225.0});
 	loop(0.3);
-	a.zet_start(-530.6, -61.6, 335.6);
+	a.zet_start(-541.3, -73.7, 138.4);
 	Invoer vast, stap, knop;
 	vast.vastmaken = stap.in_uit = knop.sluis = true;
 	a.verder(1.0 / 60.0, rem);

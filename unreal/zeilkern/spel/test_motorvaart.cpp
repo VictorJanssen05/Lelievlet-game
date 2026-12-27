@@ -31,7 +31,7 @@ int test_motorvaart(VletSpel& s) {
 		}
 		return ver;
 	};
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	tik(strijk);
 	for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);
 	tik(vast);

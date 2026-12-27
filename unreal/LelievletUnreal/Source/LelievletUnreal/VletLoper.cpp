@@ -66,12 +66,12 @@ void AVletPawn::WalFotos(float DeltaSeconds)
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
 	if (Nu(25.0))
 	{
-		Spel->zet_start(-530.6, -61.6, 335.6);
+		Spel->zet_start(-541.3, -73.7, 138.4);
 		bKijkKlaar = false;
 		WalIn.hijs_groot = WalIn.hijs_fok = true;
 	}
-	if (Nu(29.0) || Nu(31.0)) WalIn.vastmaken = Spel->meters().vast == 0;
-	if (Nu(33.0)) WalIn.in_uit = true;
+	if (ProefWacht > 27.0 && ProefWacht < 33.0) WalIn.vastmaken = Spel->meters().vast == 0 && Spel->meters().kan_vast == 1;
+	if (Nu(33.5)) WalIn.in_uit = true;
 	if (Nu(36.0)) { Foto(TEXT("wal_1_uitgestapt")); ProefTijd = 0.0; ProefStap = 0; }
 	if (ProefWacht < 36.5) return;
 	if (ProefStap >= UE_ARRAY_COUNT(Route) || ProefWacht > 100.0)

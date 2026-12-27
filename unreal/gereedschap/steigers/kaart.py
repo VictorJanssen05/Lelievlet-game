@@ -17,7 +17,7 @@ def obstakels(map_, ruil, oud, nieuw):
     pad = os.path.join(map_, 'scene.json')
     with open(pad, encoding='utf-8') as f:
         s = json.load(f)
-    sleutel = lambda c: tuple(round(w, 2) for w in c[:5])
+    sleutel = lambda c: tuple(round(round(float(w), 3), 2) for w in c[:5])      # eerst zoals het in het bestand staat, anders vindt een volgende keer hem niet terug
     wissel, weg = {sleutel(o): n for o, n in ruil}, {sleutel(c) for c in oud + nieuw}
     uit, tel = [], [0, 0, 0]
     for c in s['obstakels']:
