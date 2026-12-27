@@ -40,10 +40,18 @@ const std::vector<SluisKant>& VletSpel::sluisdeuren() const {
 		u.schuif = s.schuif_open(nr, kant, t);
 		u.verval = open > 0.0 ? 0.0 : s.verval(nr, kant, t);
 		u.water = minf(u.kolk, buiten);
+		const bool buiten_hoog = buiten >= route::PEIL[route::Sluizen::water_aan(nr, 1 - kant)];
+		u.buiten = buiten;
+		u.hoog = buiten_hoog ? buiten : u.kolk;
+		u.laag = buiten_hoog ? u.kolk : buiten;
 		for (int k = 0; k < 2; k++) {
 			const Vector2 d = blad[k].eind - blad[k].scharnier;
 			u.scharnier[k] = {blad[k].scharnier.x, 0.0, blad[k].scharnier.y};
 			u.draai[k] = -std::atan2(d.y, d.x);
+			route::Sluizen::Blad toe[2];      // de planken zitten in het model aan de kant van +z en horen aan het hoge water
+			s.bladen(nr, kant, 0.0, toe);
+			const Vector2 r = toe[k].eind - toe[k].scharnier, w = s.omlaag(nr);
+			u.spiegel[k] = -r.y * w.x + r.x * w.y > 0.0;
 			const route::Sluis& sl = s.lijst[nr];      // de lampen staan aan de buitenkant van de deur
 			const Vector2 p = (kant == 0 ? sl.a - sl.r * 1.2 : sl.b + sl.r * 1.2) + sl.q * ((k == 0 ? -1.0 : 1.0) * (sl.half + 0.55));
 			u.lamp[k] = {p.x, DEUR_BOVEN[nr] + 2.5, p.y};

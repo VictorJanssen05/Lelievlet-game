@@ -23,7 +23,8 @@ from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.keur import zonder_nanite
 from plas.materialen import lijnen_dikker
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
-from plas.ondergrond import ondergrond, sluisgras
+from plas import sluis
+from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
@@ -162,8 +163,8 @@ def stap(n, s, assen):
         bewaar_als(m, "water")
     elif n == "geluid":
         for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot",
-                     "klus_schuren", "klus_spons", "klus_kwast", "klus_brander", "klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4", "klus_bel_1"):
-            opname(naam, not naam.startswith(("bots_", "klus_hamer", "klus_bel")))
+                     "klus_schuren", "klus_spons", "klus_kwast", "klus_brander", "klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4", "klus_bel_1", "sluis_water", "sluis_deur", "sluis_klap_1"):
+            opname(naam, not naam.startswith(("bots_", "klus_hamer", "klus_bel", "sluis_klap")))
     elif n == "zeildoek":
         for naam in MAAT:
             for kant in ("_bb", "_sb"):
@@ -200,7 +201,11 @@ def stap(n, s, assen):
         m = mesh(n)
         probeer("nanite " + n, nanite, m)
         bewaar_als(m, naam)
-    elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, deuren en lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
+    elif n == "route_sluis" or n.startswith("route_kade_"):
+        sluis.kade(n, assen)
+    elif n.startswith(("sluis_deur_", "sluis_schuif_", "sluis_kolk_")):
+        bewaar_als(sluis.beweegt(n, assen), n)
+    elif n.startswith(("les_", "sluis_", "loods_")):      # boeien en steigers van een les, lampen van een sluis, de botenkar en de loodsdeuren; de C++-code zet ze neer
         m = mesh(n)
         if n in ("les_dek", "les_paal"):
             lessteiger(m, n, assen)
@@ -220,8 +225,6 @@ def stap(n, s, assen):
         havenvletten(n, s, assen)
     else:
         m = mesh(n)
-        if n == "route_sluis":
-            sluisgras(m)
         probeer("nanite " + n, nanite, m)
         zet_model(m, n)
     return True

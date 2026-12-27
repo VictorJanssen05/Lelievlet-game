@@ -21,6 +21,10 @@ SOORTEN = {
     'bos': ('forest_leaves_03', (70, 57, 40), 0.8),
     'schelpen': ('shell_floor_01', (168, 156, 136), 1.0),
     'steigerhout': ('rough_wood', (142, 128, 110), 1.0),      # planken en palen van de steigers: gereedschap/steigers
+    'sluismuur': ('seaworn_stone_tiles', (122, 109, 93), 1.0),      # sluizen: gereedschap/sluis en Python/plas/sluis.py
+    'beton': ('concrete_floor_02', (138, 131, 118), 0.8),
+    'baksteen': ('castle_brick_07', (98, 72, 61), 0.55),
+    'dakpannen': ('roof_tiles_14', (176, 88, 54), 0.7),
     'zand': ('coast_sand_03', (176, 157, 125), 0.8),
 }
 

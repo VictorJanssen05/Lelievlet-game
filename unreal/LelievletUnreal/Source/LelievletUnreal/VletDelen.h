@@ -120,3 +120,18 @@ struct FVletHelling
 	bool bBezig = false;               // het vorige beeld
 	bool bFoto = false;                // -loodsfoto
 };
+
+/// De twee sluizen van de vaarroute (VletSluis.cpp, geluid in VletGeluid.cpp).
+USTRUCT()
+struct FVletSluis
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;      // per kant van een sluis acht
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Stof;   // steen en hout, nat tot aan het water
+	TArray<int32> StofNr;                                            // welk peil bij die stof hoort
+	TArray<FLinearColor> Peil;                                       // van elke kant, en daarna van elke kolk
+	UPROPERTY() TObjectPtr<UAudioComponent> Water;
+	UPROPERTY() TObjectPtr<UAudioComponent> Deur;
+	UPROPERTY() TObjectPtr<USoundWave> Klap;
+	float DeurHard = 0.0f;                                           // hoe hard de deur nu klinkt
+};

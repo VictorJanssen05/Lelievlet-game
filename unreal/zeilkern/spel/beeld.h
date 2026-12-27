@@ -98,6 +98,9 @@ struct SluisKant {
 	double schuif = 0.0;         // hoe ver de schuiven in deze deuren open staan, 0..1
 	double verval = 0.0;         // m dat het water aan de ene kant van de deuren hoger staat
 	double water = 0.0;          // m boven de plas: het lage water, daar spuit een lek in
+	double buiten = 0.0;         // m boven de plas: het water buiten deze deuren
+	double hoog = 0.0, laag = 0.0;      // het water aan de kant van de planken en aan de kant van het raamwerk
+	bool spiegel[2] = {};        // dit blad is het spiegelbeeld van het model
 };
 
 /// De oever ten westen van de plas als plaatje: 0..255 voor -32..32 m tot de oever, onder 0 is water. Leeg als er geen vaarroute is.

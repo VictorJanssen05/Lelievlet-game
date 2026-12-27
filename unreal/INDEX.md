@@ -146,7 +146,15 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluis: stand van deuren en schuiven, wit water, lekkende deuren, hoe hard je het hoort | `spel/vlet_sluis.cpp` | `sluisdeuren`, `woel_sluis`, `hoor_sluis` |
 | Vaarroute: water op het juiste peil, geen water op het land | `Python/plas/water_route.py`, getallen in `Source/VletWater.cpp` | `gebied_code`, `masker_code`, `LegOever` |
 | Vaarroute: golven en vlagen rond de boot | `spel/vlet_water.cpp` | `leg_veld`, `vul_veld` |
-| Sluisdeuren en lampen tekenen, foto's van de route | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `RouteFotos` |
+| Sluisdeuren, schuiven, lampen en natte kolkmuren tekenen | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `NatteStof` |
+| Foto's van de vaarroute en van het schutten (-routefoto) | `Source/VletSluisFoto.cpp` | `RouteFotos` |
+| Geluid van de sluis: stromend water, deuren | `Source/VletGeluid.cpp` | `SpeelSluis` |
+| Sluis: deuren en schuiven als model | `gereedschap/sluis/deuren.py` | `blad`, `schuif` |
+| Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
+| Sluis: kades, seinen, steigers, masten, reddingsboei | `gereedschap/sluis/kade.py` | `kades`, `lampen`, `steiger` |
+| Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
+| Langepadbrug en de beschoeiing langs de vaargeul | `gereedschap/sluis/brug.py` | `brug`, `oever`, `oeverlijnen` |
+| Sluis: hoe steen en hout eruitzien, nat tot aan het water | `Python/plas/sluis.py` | `STOFFEN`, `stof`, `kade`, `beweegt` |
 | Oefenpontons: waar ze liggen, meedraaien met de wind, waar je ertegen botst, welke les erbij hoort | `lessen/pontons.cpp`, inhoud in `data/leerlijn/ponton.json` | `zet_wind`, `als_les`, `passend`, `ruimte` |
 | Oefenpontons: een oefening varen, ronde na ronde, boeien, uitslag | `spel/ponton_spel.cpp` | `ronde`, `stap`, `klaar`, `leg_spullen` |
 | Oefenpontons: het scherm waar je een oefening kiest (spatie) | `spel/ponton_scherm.cpp` | `doe_open` |
@@ -189,7 +197,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bouwen in stukken, verder na een herstart, geheugen | `Python/plas/stand.py` | `Stand`, `neem`, `af`, `vol`, `geheugen` |
 | Alleen bouwen wat veranderd is | `Python/plas/deel.py` | `ANDERS`, `anders`, `haal_weg` |
 | Hoe gras, paden, asfalt, klinkers en tegels eruitzien | `Python/plas/ondergrond.py` | `HARD`, `ZACHT`, `hard`, `zacht` |
-| Sluis: grond uit de kolk, gras naast de kades | `gereedschap/grond/sluis.py`, `Python/plas/ondergrond.py` | `kolk`, `gras`, `sluisgras` |
+| Sluis: grond uit de kolk en onder de oever, dubbele huizen en kades weg | `gereedschap/grond/sluis.py`, `Python/plas/ondergrond.py` | `kolk`, `oever`, `dubbel_weg`, `sluisgras` |
 | Waar gras, paden en wegen liggen (gemeentekaart) | `gereedschap/grond/vlakken.py`, `gereedschap/grond/maak_ondergrond.py` | `LAGEN`, `vlakken`, `main` |
 | Zandpaden, bosgrond, zand en de tint van het gras | `gereedschap/grond/masker.py` | `_pad`, `_bos`, `_zand`, `tint` |
 | Foto's voor de grond ophalen en hun kleur kiezen | `gereedschap/grond/texturen.py` | `SOORTEN`, `kleuren` |
@@ -260,7 +268,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Haven en jachthavens uit Godot halen | `gereedschap/export/haven.gd` | `haven` |
 | Oever, sluizen en bruggen van de vaarroute uit Godot halen | `gereedschap/export_route.gd` | |
 | Land, huizen en bomen langs de vaarroute uit Godot halen | `gereedschap/export/route.gd` | `route` |
-| Sluizen met hun deuren en lampen uit Godot halen | `gereedschap/export/route_sluis.gd` | `sluis`, `_steen` |
+| Lampen van de sluizen uit Godot halen | `gereedschap/export/route_sluis.gd` | `sluis` |
 | Boeien, lessteiger en doelpijl maken | `gereedschap/export/les.gd` | `les` |
 | Huizen en skyline uit Godot halen | `gereedschap/export/stad.gd` | `stad`, `gevel` |
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |

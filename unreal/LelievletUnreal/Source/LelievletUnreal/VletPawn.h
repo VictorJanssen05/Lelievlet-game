@@ -145,7 +145,7 @@ private:
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
 	void TekenWol(); void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
-	void TekenSluis(); void TekenPontons();
+	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void SpeelSluis(float DeltaSeconds, float Natuur, float Effect); void TekenPontons();
 	void PontonFotos(float DeltaSeconds);
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
@@ -202,7 +202,7 @@ private:
 	UPROPERTY() FVletEigen Eigen;                                        // je eigen vlet en je zeiler
 	UPROPERTY() FVletSchade Schade;
 	UPROPERTY() FVletKlus Klus;                                          // in de botenloods
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
+	UPROPERTY() FVletSluis Sluis;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;

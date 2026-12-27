@@ -39,10 +39,13 @@ void AVletPawn::MaakGeluid()
 	for (const TCHAR* Naam : { TEXT("diesel_groot_laag"), TEXT("diesel_groot_hoog"), TEXT("hoorn_groot") }) SchipGeluid.Add(Lus(Naam));
 	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Tikken.Add(Laad(Naam));
 	Dreun = Laad(TEXT("bots_hard_1"));
+	Sluis.Water = Lus(TEXT("sluis_water"));
+	Sluis.Deur = Lus(TEXT("sluis_deur"));
+	Sluis.Klap = Laad(TEXT("sluis_klap_1"));
 	// een proefvaart draait terwijl iemand anders op de computer werkt: dan stil, behalve met -geluid
 	if (bProefvaart || bMenuFoto) bGeluid = FParse::Param(FCommandLine::Get(), TEXT("geluid"));
-	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + (Diesel->Sound ? 1 : 0) + (Hoorn->Sound ? 1 : 0) + SchipGeluid.FilterByPredicate([](const TObjectPtr<UAudioComponent>& S) { return S->Sound != nullptr; }).Num() + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
-	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 13 opnames geladen"), Aantal);
+	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + (Diesel->Sound ? 1 : 0) + (Hoorn->Sound ? 1 : 0) + SchipGeluid.FilterByPredicate([](const TObjectPtr<UAudioComponent>& S) { return S->Sound != nullptr; }).Num() + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0) + (Sluis.Water->Sound ? 1 : 0) + (Sluis.Deur->Sound ? 1 : 0) + (Sluis.Klap ? 1 : 0);
+	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 16 opnames geladen"), Aantal);
 }
 
 void AVletPawn::SpeelGeluid(float DeltaSeconds)
@@ -55,6 +58,7 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	const float Natuur = Hard(vletspel::VOL_NATUUR), Motor = Hard(vletspel::VOL_MOTOR), Effect = Hard(vletspel::VOL_EFFECT);
 	WindGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.wind));
 	WaterGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.water));
+	SpeelSluis(DeltaSeconds, bAan ? Natuur : 0.0f, Effect);
 	const bool bDiesel = M.motor_soort == "thor", bSchip = M.motor_soort == "avontuur";
 	Geluid.motor(M.toeren, FMath::Abs(M.gas), bSchip ? vletspel::Klank::SCHIP : bDiesel ? vletspel::Klank::DIESEL : vletspel::Klank::BUITENBOORD);
 	Diesel->SetVolumeMultiplier(Motor * static_cast<float>(Geluid.diesel));
@@ -80,4 +84,16 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	};
 	Klap(Tikken[FMath::RandHelper(Tikken.Num())], Geluid.tik, 1.08f);
 	Klap(Dreun, Geluid.dreun, 1.12f);
+}
+
+/// De sluis: het water dat door de schuiven stroomt, de deuren die draaien, en de bons als ze dicht zijn.
+void AVletPawn::SpeelSluis(float DeltaSeconds, float Natuur, float Effect)
+{
+	const vletspel::Meters& M = Spel->meters();
+	const float Deur = static_cast<float>(M.sluis_deur);
+	Sluis.Water->SetVolumeMultiplier(Natuur * static_cast<float>(M.sluis_water));
+	Sluis.Water->SetPitchMultiplier(0.9f + 0.15f * static_cast<float>(M.sluis_water));      // lager als het minder hard stroomt
+	Sluis.Deur->SetVolumeMultiplier(Effect * FMath::Min(Deur, Sluis.DeurHard + DeltaSeconds));      // niet met een tik beginnen
+	if (Deur <= 0.0f && Sluis.DeurHard > 0.05f && Sluis.Klap && Effect > 0.0f) UGameplayStatics::PlaySound2D(this, Sluis.Klap, Effect * Sluis.DeurHard);
+	Sluis.DeurHard = Deur <= 0.0f ? 0.0f : FMath::Min(Deur, Sluis.DeurHard + DeltaSeconds);
 }

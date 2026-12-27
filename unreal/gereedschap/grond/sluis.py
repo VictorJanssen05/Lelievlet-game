@@ -1,20 +1,23 @@
-"""Past de grond aan bij de sluis Kralingseverlaat: geen oeverland meer door de kolk en onder de brug, en echt gras op de randen naast de kades.
+"""Past de grond aan bij de twee sluizen en langs de vaargeul: geen land in de kolk of onder de brug, en geen grond die door de beschoeiing steekt.
 
     python3 unreal/gereedschap/grond/sluis.py
-Draai dit na maak_ondergrond.py en na gereedschap/export/route.gd. Nog een keer draaien kan geen kwaad.
-De maten staan in scripts/world/route/sluis_bouw.gd; het gras krijgt zijn stof in Python/plas_bouw.py.
+Draai dit na maak_ondergrond.py en na de export van de route uit Godot. Nog een keer draaien kan geen kwaad. De maten staan in gereedschap/sluis/maat.py.
 """
 import json
 import os
 import struct
+import sys
 
 import numpy as np
 
-BRON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "LelievletUnreal", "Bron")
-VOOR, VOORBIJ = 5.0, 15.5      # m: zo ver steken de muren uit voor de deur aan de Boezem en voorbij die aan de plas
-MUUR = 0.45                    # m: tot hier is het achter de voorkant van de muur, dat ziet niemand
+HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HIER, "..", "sluis"))
+from brug import TOT, oeverlijnen      # noqa: E402
+from maat import BRON, sluizen      # noqa: E402
+
+MUUR = 1.25                    # m: tot hier is het achter de voorkant van de muur; daar liggen de dekstenen en de nis van de deur
 DIEP = -2.6                    # m
-GRAS, NAAM = (0.0079, 0.0163, 0.0031), "gras_sluis"      # het effen groen uit Godot
+STROOK, ONDER_GRAS = 2.1, 0.25      # m: zo breed is de strook gras achter de beschoeiing, en zo hoog boven het water mag de grond eronder komen
 
 
 def lees(naam):
@@ -31,37 +34,81 @@ def schrijf(naam, j, d):
         f.write(struct.pack("<4sIIII", b"glTF", 2, 28 + len(k) + len(d), len(k), 0x4E4F534A) + k + struct.pack("<II", len(d), 0x004E4942) + d)
 
 
-def kolk():
+def kolk(v, s):
     """Alles tussen de muren gaat onder de bodem; de grond erachter loopt dan achter de muur omlaag."""
-    with open(os.path.join(BRON, "route.json"), encoding="utf-8") as f:
-        s = json.load(f)["sluizen"][0]
-    a, b = np.array(s["a"]), np.array(s["b"])
-    lang = np.linalg.norm(b - a)
-    r = (b - a) / lang
-    j, d = lees("ondergrond.glb")
-    weg = 0
-    for i in {p["attributes"]["POSITION"] for m in j["meshes"] for p in m["primitives"]}:
-        q = j["accessors"][i]
-        van = j["bufferViews"][q["bufferView"]].get("byteOffset", 0) + q.get("byteOffset", 0)
-        v = np.frombuffer(d, "<f4", q["count"] * 3, van).reshape(-1, 3)
+    w = v[:, [0, 2]] - s.a
+    langs, dwars = w @ s.r, np.abs(w @ s.q)
+    voorbij = TOT if s.nr == 0 else s.voorbij
+    k = (langs > -s.voor) & (langs < s.lang + voorbij) & (dwars < s.half + np.where(langs > s.lang + s.voorbij, 0.45, MUUR)) & (v[:, 1] > DIEP)
+    v[k, 1] = DIEP
+    return int(k.sum())
+
+
+def oever(v, lijnen):
+    """Achter de beschoeiing blijft de grond onder de strook gras, en ervoor onder water."""
+    n = 0
+    for a, b, land, y in lijnen:
+        r = b - a
+        lang = np.linalg.norm(r)
         w = v[:, [0, 2]] - a
-        langs, dwars = w @ r, np.abs(w @ np.array([-r[1], r[0]]))
-        k = (langs > -VOOR) & (langs < lang + VOORBIJ) & (dwars < s["half"] + MUUR) & (v[:, 1] > DIEP)
-        v[k, 1] = DIEP
-        q.update(min=v.min(0).tolist(), max=v.max(0).tolist())
-        weg += int(k.sum())
-    schrijf("ondergrond.glb", j, d)
-    return weg
+        langs, diep = w @ (r / lang), w @ land
+        for k, hoog in (((diep > 0) & (diep < STROOK), y + ONDER_GRAS), ((diep <= 0) & (diep > -1.5), y - 0.9)):
+            k = k & (langs > -0.05) & (langs < lang + 0.05) & (v[:, 1] > hoog)
+            v[k, 1] = hoog
+            n += int(k.sum())
+    return n
 
 
-def gras():
-    j, d = lees("route_sluis.glb")
-    raak = [m for m in j["materials"] if np.allclose(m["pbrMetallicRoughness"].get("baseColorFactor", [9] * 4)[:3], GRAS, atol=0.0005)]
-    for m in raak:
-        m["name"] = NAAM
-    schrijf("route_sluis.glb", j, d)
-    return len(raak)
+def weg(naam, wat, keuze):
+    """Driehoeken weghalen waar keuze(langs, dwars, hoogte) waar is; elk van de drie heeft een rij per driehoek."""
+    j, d = lees(naam)
+
+    def rij(i, k):
+        q = j["accessors"][i]
+        soort = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[q["componentType"]]
+        return np.frombuffer(d, soort, q["count"] * k, j["bufferViews"][q["bufferView"]].get("byteOffset", 0) + q.get("byteOffset", 0)).reshape(-1, 3)
+    n = 0
+    for p in (p for m in j["meshes"] for p in m["primitives"] if not j["materials"][p["material"]]["name"].startswith("luchtfoto")):
+        v, f = rij(p["attributes"]["POSITION"], 3), rij(p["indices"], 1)
+        k = keuze(v[f]) & (f[:, 0] != f[:, 1])
+        f[k] = f[k][:, :1]      # drie keer hetzelfde punt: die ziet Unreal niet
+        n += int(k.sum())
+    if n:
+        schrijf(naam, j, d)
+        print("%s: %d driehoeken van %s weg" % (naam, n, wat))
+
+
+def binnen(s, v, langs, dwars):
+    w = v[:, :, [0, 2]] - s.a
+    l, d = w @ s.r, w @ s.q
+    return ((l > langs[0]) & (l < langs[1]) & (d > dwars[0]) & (d < dwars[1])).all(1)
+
+
+def dubbel_weg(kralingen, berg):
+    """Wat uit Godot komt en nu mooier in gereedschap/sluis zit: het effen sluishuis met het bedieningshuisje, en de kades van de Bergsluis."""
+    weg("stad_zw_0.glb", "het sluishuis", lambda v: (binnen(kralingen, v, (9, 18.5), (7, 17.5)) | binnen(kralingen, v, (1, 7), (3.4, 8.2))) & (v[:, :, 1].max(1) < 11))
+    naast = berg.half + berg.breed[0] + 0.3
+    weg("route_8.glb", "de oude kades", lambda v: binnen(berg, v, (-berg.voor - 0.5, berg.lang + berg.voorbij + 0.5), (-naast, naast)) & (v[:, :, 1].max(1) < 2.75))
+
+
+def main():
+    sl, lijnen = sluizen(), list(oeverlijnen())
+    for naam in ["ondergrond.glb"] + sorted(n for n in os.listdir(BRON) if n.startswith("route_") and n[6:-4].isdigit()):
+        j, d = lees(naam)
+        weg = 0
+        for i, stof in {(p["attributes"]["POSITION"], j["materials"][p["material"]]["name"]) for m in j["meshes"] for p in m["primitives"]}:
+            if naam != "ondergrond.glb" and not stof.startswith("luchtfoto"):
+                continue
+            q = j["accessors"][i]
+            van = j["bufferViews"][q["bufferView"]].get("byteOffset", 0) + q.get("byteOffset", 0)
+            v = np.frombuffer(d, "<f4", q["count"] * 3, van).reshape(-1, 3)
+            weg += sum(kolk(v, s) for s in sl) + oever(v, lijnen)
+            q.update(min=v.min(0).tolist(), max=v.max(0).tolist())
+        if weg:
+            schrijf(naam, j, d)
+            print("%s: %d punten van de grond omlaag" % (naam, weg))
+    dubbel_weg(*sl)
 
 
 if __name__ == "__main__":
-    print("%d punten van de grond uit de kolk, %d keer gras" % (kolk(), gras()))
+    main()
