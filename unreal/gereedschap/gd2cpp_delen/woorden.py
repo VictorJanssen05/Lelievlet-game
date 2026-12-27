@@ -13,9 +13,10 @@ KLASSEN = [
     ("scripts/physics/sail_vlm.gd", "SailVLM", ["EnvState"]),
     ("scripts/physics/sail_cloth.gd", "SailCloth", ["ModelData", "SailVLM"]),
     ("scripts/core/boat_physics.gd", "BoatPhysics", ["HullHydrostatics", "LakeData", "SailCloth"]),
+    ("scripts/academy/root_cause_analyzer.gd", "RootCauseAnalyzer", ["BoatPhysics"]),
 ]
 HEADER = {"GolfVeld": "golf_veld", "EnvState": "env_state", "HullVolume": "hull_volume", "HullHydrostatics": "hull_hydrostatics",
-          "SailVLM": "sail_vlm", "SailCloth": "sail_cloth", "BoatPhysics": "boat_physics", "ModelData": "model_data", "LakeData": "lake_data"}
+          "SailVLM": "sail_vlm", "SailCloth": "sail_cloth", "BoatPhysics": "boat_physics", "ModelData": "model_data", "LakeData": "lake_data", "RootCauseAnalyzer": "oorzaak_zoeker"}
 NAMEN = [k for _, k, _ in KLASSEN] + ["ModelData", "LakeData"]
 
 TYPES = {"float": "double", "int": "int64_t", "bool": "bool", "String": "std::string", "Dictionary": "Variant", "Array": "Variant",

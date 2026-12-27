@@ -26,6 +26,13 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
 | Startplek en inlezen van de boot | `spel/vlet_laden.cpp` | `lees_vlet`, `begin` |
+| Welke lessen er zijn, voortgang en diploma's | `lessen/leerlijn.cpp`, inhoud in `data/leerlijn/*.json` | `laad`, `les_open`, `bewaar` |
+| Wanneer een opdracht klaar is en hoeveel punten | `lessen/les_opdracht.cpp` | per soort: `vaar`, `aanleg`, ... |
+| Verloop van een les, opnieuw beginnen, uitslag | `lessen/les_loop.cpp` | `stap`, `opnieuw` |
+| Hoe de computer meehelpt in een les | `lessen/zeil_hulp.cpp` | `na`, `wend`, `kom_los` |
+| Wat de instructeur zegt | `lessen/les_coach.cpp` | `kies`, `bij` |
+| Waardoor iets misging | `lessen/les_oorzaak.cpp`, tekst in `data/leerlijn/oorzaken.json` | `zoek` |
+| Robot die een les voordoet | `lessen/les_robot.cpp`, `lessen/les_robot_aanleg.cpp` | `stuur` |
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen | `spel/vlet_laden.cpp` | `zoek_vormen` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
@@ -40,7 +47,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp` | `Proefvaart` |
 
-`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`.
+`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`.
 
 ## Hoe het samenhangt
 
@@ -74,6 +81,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
 - `test_spel.cpp`, `test_aanleggen.cpp`, `test.sh`: vergelijkt met Godot
 
+### Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
+
+- `les_stand.h`, `les_stand.cpp` (plek en stand van de boot ten opzichte van de wind), `leerlijn.h`, `leerlijn.cpp`, `les_opdracht.h`, `les_opdracht.cpp`, `les_loop.h`, `les_loop.cpp`, `zeil_hulp.h`, `zeil_hulp.cpp`, `les_coach.h`, `les_coach.cpp`, `les_oorzaak.h`, `les_oorzaak.cpp`, `les_robot.h`, `les_robot.cpp`, `les_robot_aanleg.cpp`
+- `test_lessen.cpp`: vaart elke les en elk examen; draait mee in `spel/test.sh`
+
 ### Berekening: `zeilkern/bron/`
 
 Vertaald uit Godot, dus lang en niet met de hand te wijzigen. Pas de Godot-code aan en draai `gereedschap/gd2cpp.py`.
@@ -83,6 +95,7 @@ Vertaald uit Godot, dus lang en niet met de hand te wijzigen. Pas de Godot-code 
 | `boat_physics` | `scripts/core/boat_physics.gd` | de hele boot, elke rekenstap |
 | `hull_volume`, `hull_hydrostatics` | `scripts/physics/` | drijven, helling, water in de boot |
 | `sail_vlm`, `sail_cloth` | `scripts/physics/` | wind op het zeil, vorm van het doek |
+| `oorzaak_zoeker` | `scripts/academy/root_cause_analyzer.gd` | waardoor een manoeuvre misging, zonder de teksten |
 | `env_state`, `golf_veld` | `scripts/core/` | wind, vlagen, golven |
 
 Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `model_data.cpp`, `lake_data.h`.
@@ -91,7 +104,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 ### Gereedschap: `gereedschap/`
 
 - `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stuurman.gd`, `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/water.gd`
-- `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
+- `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` en `gd2cpp_delen/pleister_oorzaak.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
 - `meters_svg.cpp`: de meters bekijken zonder Unreal
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
 - `meetvaarten.gd`, `meetspel.gd`: metingen in Godot voor de twee tests

@@ -3,6 +3,8 @@ import os
 import re
 import sys
 
+from .pleister_oorzaak import oorzaak
+
 
 def pleister(tekst, stukken, bestand):
     for oud, nieuw, n in stukken:
@@ -20,6 +22,8 @@ def zonder(tekst, begin, eind):
 
 def pleisters(bestand, s):
     b = os.path.basename(bestand)
+    if b == "root_cause_analyzer.gd":
+        return oorzaak(s)
     if b == "golf_veld.gd":
         s = zonder(s, "## WMO-golfhoogte", "## Golfgetal k")
         s = s[:s.index("## Korte golfjes die alleen")]
