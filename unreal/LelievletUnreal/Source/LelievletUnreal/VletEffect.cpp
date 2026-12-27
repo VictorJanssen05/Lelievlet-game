@@ -149,7 +149,7 @@ void AVletPawn::TekenSchroef(double X, double Z)
 		FUpdateTextureRegion2D* Vak = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
 		Effecten.Schroef->UpdateTextureRegions(0, 1, Vak, N * 4, 4, Kopie, [](uint8* Data, const FUpdateTextureRegion2D* Vakken) { FMemory::Free(Data); delete Vakken; });
 	}
-	WaterMateriaal->SetVectorParameterValue(TEXT("SchroefMaat"), FLinearColor(S.hoek_x() - X, S.hoek_z() - Z, Schroefwater::N * Schroefwater::TEXEL, S.aan() ? 1.0f : 0.0f));
+	WaterMateriaal->SetVectorParameterValue(TEXT("SchroefMaat"), FLinearColor(S.hoek_x() - X, S.hoek_z() - Z, static_cast<float>(Schroefwater::N * Schroefwater::TEXEL), S.aan() ? 1.0f : 0.0f));
 }
 
 /// -effectfoto: stootwillen, spetters bij harde wind, het schroefwater van de RIB en de Thor, en de boten in de haven.
