@@ -19,6 +19,9 @@ def reling(bt, r, t0, t1, h=0.55, n=5, dicht=True, draad=False):
 
 
 def stootwillen(bt, r, lijst, kleur, bol=False):
+    """Zonder kleur geen stootwillen: dan staat de boot op de wal."""
+    if not kleur:
+        return
     for t in lijst:
         for s in (-1, 1):
             v = r.rand(t, s, -0.12)
