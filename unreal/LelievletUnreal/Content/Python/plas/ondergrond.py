@@ -5,7 +5,7 @@ Buiten de kaart, verder dan 1200 m, ligt de grove grond (grond_ver.glb, een eige
 """
 import unreal
 
-from .basis import MP, mel, probeer, zeg
+from .basis import MAP, MP, mel, probeer, zeg
 from .inlezen import mesh, nanite, plaatje, slots
 from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
 from .neerzetten import zet_model
@@ -130,3 +130,12 @@ def ondergrond(assen):
             m.set_material(i, q)
     probeer("nanite ondergrond", nanite, m)
     zet_model(m, "ondergrond")
+
+
+def sluisgras(m):
+    """De randen naast de kades van de sluis krijgen hetzelfde gras als de grond eromheen (gereedschap/grond/sluis.py)."""
+    gras = unreal.EditorAssetLibrary.load_asset(MAP + "/materialen/M_grond_natuur")
+    if "gras_sluis" in slots(m) and gras:
+        m.set_material(slots(m).index("gras_sluis"), gras)
+    else:
+        zeg("LET OP: het gras bij de sluis blijft effen groen")

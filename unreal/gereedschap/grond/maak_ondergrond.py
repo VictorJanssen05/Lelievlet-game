@@ -1,7 +1,7 @@
 """Maakt Bron/ondergrond.glb: het land zoals het op de gemeentekaart staat, elk pad en elke weg met zijn eigen materiaal.
 
     OMGEVING_CACHE=<map> python3 unreal/gereedschap/grond/maak_ondergrond.py      (eerst: tools/omgeving/haal.py ahn foto bgt)
-Nodig: numpy, scipy, shapely 2.1, mapbox_earcut, pillow, tifffile. Daarna masker.py. Welke texturen erop komen: Python/plas/ondergrond.py.
+Nodig: numpy, scipy, shapely 2.1, mapbox_earcut, pillow, tifffile. Daarna masker.py en sluis.py. Welke texturen erop komen: Python/plas/ondergrond.py.
 """
 import os, sys, time
 HIER = os.path.dirname(os.path.abspath(__file__))
