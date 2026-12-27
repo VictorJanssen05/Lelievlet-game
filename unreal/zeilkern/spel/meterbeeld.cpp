@@ -116,15 +116,18 @@ void schoot(Doek& d, const char* naam, double los, bool op, double x, double ond
 	d.tekst(x, onder + 8, naam, op ? WIT : DIM, 24, 0);
 }
 
-void uitleg(Doek& d) {
-	const char* const regels[][2] = {{"A  D", "sturen"}, {"W  S", "grootschoot strak, los"}, {"Q  E", "fokkenschoot strak, los"}, {"F", "fok over"},
-			{"Z", "zwaard"}, {"C", "camera"}, {"R", "opnieuw"}, {"Esc", "menu"}, {"H", "uitleg weg"}};
+/// Toetsenbord en controller naast elkaar; waar je nu mee stuurt, is geel.
+void uitleg(Doek& d, bool controller) {
+	const char* const regels[][3] = {{"A  D", "stick", "sturen"}, {"W  S", "RT  RB", "grootschoot strak, los"}, {"Q  E", "LT  LB", "fokkenschoot strak, los"}, {"F", "A", "fok over"},
+			{"Z", "B", "zwaard"}, {"C", "Y", "camera"}, {"9", "X", "vastmaken, los"}, {"R", "View", "opnieuw"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 	const int n = static_cast<int>(sizeof regels / sizeof regels[0]);
 	const double boven = 1052.0 - n * 36.0 - 28.0;
-	d.vak(28, boven, 430, n * 36.0 + 28.0, ACHTER);
+	d.vak(28, boven, 530, n * 36.0 + 28.0, ACHTER);
 	for (int i = 0; i < n; i++) {
-		d.tekst(52, boven + 14.0 + i * 36.0, regels[i][0], GEEL, 25);
-		d.tekst(140, boven + 14.0 + i * 36.0, regels[i][1], WIT, 25);
+		const double y = boven + 14.0 + i * 36.0;
+		d.tekst(52, y, regels[i][0], controller ? DIM : GEEL, 25);
+		d.tekst(136, y, regels[i][1], controller ? GEEL : DIM, 25);
+		d.tekst(240, y, regels[i][2], WIT, 25);
 	}
 }
 
@@ -139,17 +142,20 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	schoot(d, "Groot", m.grootschoot, m.grootzeil_op, mx - 286.0, onder, GROEN);
 	schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 
+	const std::string negen = v.controller ? "X" : "9";
 	double y = 36.0;
 	const auto let_op = [&](const std::string& t, uint32_t k) {
 		d.pil(v.breed * 0.5, y, t, k, 32);
 		y += 72.0;
 	};
-	if (m.vol) let_op("Volgelopen! Druk op R", ROOD);
-	else if (m.aan_de_grond) let_op("Je ligt aan de wal", GEEL);
-	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? "Aan het hozen" : "Water in de boot: L is hozen", GEEL);
-	if (m.fok_bak) let_op("Fok staat bak: druk op F", GEEL);
-	if (!v.bericht.empty()) d.pil(v.breed * 0.5, 250.0, v.bericht, WIT, 44);
-	if (v.uitleg) uitleg(d);
+	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + (v.controller ? "View" : "R"), ROOD);
+	else if (m.aan_de_grond && m.vast == 0) let_op("Je ligt aan de wal", GEEL);
+	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? "Aan het hozen" : "Water in de boot. Hozen: druk op L", GEEL);
+	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + (v.controller ? "A" : "F"), GEEL);
+	if (m.vast != 0) let_op(std::string(m.vast == 2 ? "Vast aan de paal" : "Je ligt vast") + ". Los: druk op " + negen, GROEN);
+	else if (m.kan_vast != 0) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
+	if (!v.bericht.empty()) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
+	if (v.uitleg) uitleg(d, v.controller);
 	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
 	return d.uit;
 }

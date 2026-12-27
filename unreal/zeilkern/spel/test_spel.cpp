@@ -27,6 +27,8 @@ static std::vector<double> rij(const Houding& h) {
 	return r;
 }
 
+int test_aanleggen(VletSpel& s);      // test_aanleggen.cpp
+
 int main(int argc, char** argv) {
 	if (argc < 3) return 2;
 	const std::string spel = argv[1];
@@ -151,6 +153,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
+	mis += test_aanleggen(s);
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);
 	double west = 1e9, snelst = 0.0, hardst = 0.0;

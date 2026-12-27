@@ -39,7 +39,7 @@ struct Invoer {
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
 	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, rif = false, stormfok = false, hozen = false;
-	bool vanzelf_uitzitten = false, opnieuw = false;
+	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien
 	int windkracht = 0;          // erbij of eraf, Bft
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
@@ -54,6 +54,7 @@ struct Meters {
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
 	int rif = 0;
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
+	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal; kan_vast: wat hier zou kunnen
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 };
 

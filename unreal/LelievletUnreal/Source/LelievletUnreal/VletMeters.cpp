@@ -35,6 +35,7 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 	vletspel::MeterVraag Vraag;
 	Vraag.breed = Maat.X / S;
 	Vraag.uitleg = Vlet->ToonHulp();
+	Vraag.controller = Vlet->MetController();
 	Vraag.bericht = TCHAR_TO_UTF8(*Vlet->Bericht());
 	Vraag.fps = FMath::RoundToInt32(Vlet->BeeldenPerSeconde());
 

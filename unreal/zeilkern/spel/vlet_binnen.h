@@ -65,6 +65,12 @@ struct Lijn {
 	double r;
 };
 
+/// Een lijn van de boot naar de steiger of een paal.
+struct Landvast {
+	Vector3 oog, wal;      // in de boot, en op de kaart
+	double lang = 0.0;
+};
+
 struct VletSpel::Binnen {
 	ModelData model;
 	Plas plas;
@@ -87,6 +93,8 @@ struct VletSpel::Binnen {
 	struct Vorm { Vector2 a, b; double r; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
+	std::vector<Landvast> landvasten;
+	int vast = 0;      // 0 los, 1 aan een steiger, 2 met de neus aan een paal
 	Beeld vorig, nieuw, beeld;
 
 	void lees_vlet(const Variant& d);
@@ -94,6 +102,10 @@ struct VletSpel::Binnen {
 	void zet_wind();
 	void reken_vlagen(int rijen);
 	void zoek_vormen();
+	int zoek_wal(std::vector<Landvast>& uit);
+	int kan_vast();
+	void wissel_vast();
+	void trek_lijnen();
 	void bestuur(double dt, const Invoer& in);
 	void maak(Beeld& uit);
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);

@@ -21,6 +21,7 @@ struct MeterDing {
 struct MeterVraag {
 	double breed = 1920.0;
 	bool uitleg = false;              // de toetsen erbij
+	bool controller = false;          // de speler stuurt met een controller
 	std::string bericht;              // net veranderd
 	int fps = 0;                      // 0 = niet tonen
 };

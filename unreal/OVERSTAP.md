@@ -63,6 +63,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
 - Stuurman: 19 houdingen per kant in `Bron/stuurman.bin`, gemengd in `zeilkern/spel/stuurman.cpp`. Het model `vlet_stuurman` is er alleen voor de materialen.
 - Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
+- Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
 - Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
 - Startmenu: `VletMenu` is het uiterlijk, `VletKeuzes.cpp` de keuzes. Esc opent het, onderweg is het een pauze. Een nieuwe keuze is een regel in `Keuzes` en een geval in `ZetKeuze`.
   `-menufoto` maakt vier foto's van het menu en stopt dan.

@@ -32,6 +32,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.vanzelf_uitzitten = ja(invoer["auto_hike"]);
 	meters.aan_de_grond = vlet.on_land;
 	meters.vol = vlet.flooded;
+	meters.vast = vast;
+	meters.kan_vast = kan_vast();
 }
 
 VletSpel::VletSpel() : b(new Binnen) {}
@@ -99,6 +101,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->rest = maxf(0.0, b->rest - STAP);
 		b->stappen++;
 		b->zoek_vormen();
+		b->trek_lijnen();
 		const int64_t botsingen = b->vlet.impact_count;
 		const Variant uit = b->vlet.step(b->invoer, b->env, &b->plas, STAP);
 		b->meters.schijn_ms = getal(uit["apparent"]);

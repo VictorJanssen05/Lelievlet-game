@@ -69,6 +69,7 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 		invoer["auto_hike"] = !ja(invoer["auto_hike"]);
 		zeg = ja(invoer["auto_hike"]) ? "Vanzelf uitzitten: aan" : "Zelf uitzitten";
 	}
+	if (in.vastmaken) wissel_vast();
 	if (in.windkracht != 0) {
 		windkracht = clampf(windkracht + in.windkracht, 0.0, 8.0);
 		zet_wind();

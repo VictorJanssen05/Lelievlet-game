@@ -46,6 +46,9 @@ void VletSpel::Binnen::lees_vlet(const Variant& d) {
 
 void VletSpel::Binnen::begin() {
 	hek.vergeet();
+	vast = 0;
+	landvasten.clear();
+	vlet.trek = Variant::lijst({});
 	invoer = Variant::boek({{"rudder", 0.0}, {"player", 0.0}, {"sheet", 0.25}, {"jib_sheet", 0.28}, {"jib_mode", "normal"}, {"board", 1.0}, {"piekeval", 0.45},
 			{"main_hoist", 1.0}, {"jib_hoist", 1.0}, {"rif", 0.0}, {"stormfok", false}, {"outhaul", 0.3}, {"jib_lead", 0.35}, {"crew_trim_x", 0.0}, {"crew_hike_z", 0.0},
 			{"crew_count", 3}, {"auto_hike", true}, {"bailing", false}, {"wrik", 0.0}, {"wrikstand", false}, {"free_helm", false}});

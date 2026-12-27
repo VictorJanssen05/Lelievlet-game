@@ -47,8 +47,13 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.stormfok = Tik({ EKeys::Slash });
 	In.hozen = Tik({ EKeys::L });
 	In.vanzelf_uitzitten = Tik({ EKeys::U, EKeys::Gamepad_LeftThumbstick });
+	In.vastmaken = Tik({ EKeys::Nine, EKeys::Gamepad_FaceButton_Left });
 	In.opnieuw = Tik({ EKeys::R, EKeys::Gamepad_Special_Left });
 	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
+
+	if (Tik({ EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder })
+		|| FMath::Abs(As(EKeys::Gamepad_LeftX)) > 0.3 || In.groot_trigger > 0.3 || In.fok_trigger > 0.3) bController = true;
+	else if (Speler->WasInputKeyJustPressed(EKeys::AnyKey)) bController = false;
 
 	if (Tik({ EKeys::H })) bHulp = !bHulp;
 	if (Tik({ EKeys::F8 })) VolgendDagdeel();

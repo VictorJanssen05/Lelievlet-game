@@ -13,7 +13,7 @@ int main(int argc, char** argv) {
 	m.vaart_kn = 4.2; m.windkracht = 4; m.wind_hoek = 70; m.giek = -0.45; m.fok_z = -0.7; m.grootschoot = 0.3; m.fokkenschoot = 0.4;
 	if (argc > 1 && std::atoi(argv[1]) == 1) {      // van alles aan de hand, en de uitleg open
 		m.vaart_kn = 0.8; m.wind_hoek = -25; m.giek = 0.1; m.fok_z = -0.6; m.fok_bak = true; m.water_kg = 40; m.aan_de_grond = true;
-		v.uitleg = true; v.bericht = "Windkracht 5";
+		v.uitleg = v.controller = true; m.kan_vast = 1; v.bericht = "Windkracht 5";
 	}
 	std::printf("<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080' font-family='Fredoka'><rect width='1920' height='1080' fill='#5a7f8c'/>\n");
 	for (const MeterDing& d : meterbeeld(m, v)) {

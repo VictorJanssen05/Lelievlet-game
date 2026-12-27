@@ -41,6 +41,7 @@ public:
 	const FString& Fout() const { return FoutTekst; }
 	const FString& Bericht() const { return BerichtTekst; }
 	bool ToonHulp() const { return bHulp; }
+	bool MetController() const { return bController; }
 	double BeeldenPerSeconde() const { return Fps; }
 
 	// voor het startmenu (VletMenu)
@@ -108,6 +109,7 @@ private:
 	bool bGeladen = false;
 	bool bHulp = true;
 	bool bGeluid = true;
+	bool bController = false;          // waarmee het laatst bestuurd is
 	vletspel::Geluid Geluid;
 	int32 WaterVersie = -1;
 	int32 Dag = 1;                     // overdag, avondzon, schemering, donker
