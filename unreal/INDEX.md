@@ -26,12 +26,12 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Camerastanden | `Source/VletCamera.cpp` | `ZetCamera` |
 | Welke kaarten en startplekken er zijn | `spel/gebied.h` | `GEBIEDEN`, `STARTPLEKKEN`, `gebied_pad` |
 | Naar de andere kaart (Harderhaven) gaan | `Source/VletGebied.cpp` | `Reis`, `KiesPlek`, `LeesGebied` |
-| Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag`, `ZonBreed`, `SchaduwContrast` |
+| Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag`, `ZonBreed`, `SchaduwContrast`, `LichtContrast` |
 | Wat je in het startmenu kiest, onthouden, pauze | `Source/VletKeuzes.cpp` | `MaakKeuzes`, `ZetKeuze`, `OpenMenu` |
 | Hoe het startmenu eruitziet en bedient | `Source/VletMenu.cpp` | `Construct`, `OnKeyDown` |
 | Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
 | Meters, waarschuwingen en uitleg in beeld | `spel/meterbeeld.cpp` | `meterbeeld`, `windroos`, `snelheid` |
-| Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Source/VletLetter.cpp` | `OnPaint`, `VletLetter` |
+| Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, marllijn | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py` | `onder_gaffel`, `voorlijk`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn` |
@@ -93,7 +93,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
 | Schermen van een wedstrijd: stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_balk`, `race_uitslag` |
-| Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld` |
+| Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, lopers, motorboten en sluizen van anderen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `volg_motorboten`, `vrije_rib` |
@@ -125,7 +125,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur: hoe hard een landvast trekt | `boten/trossen.cpp` | `kracht`, `zet` |
 | Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
 | Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |
-| Avontuur: touwen tekenen en foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `AvontuurFotos` |
+| Avontuur: touwen en licht in de stuurhut tekenen, foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `TekenLamp`, `AvontuurFotos` |
 | Avontuur: losse delen uit Godot halen | `gereedschap/export/avontuur.gd` | `leg`, `bolders` |
 | Rondlopen op een schip: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
 | Op een schip staan en lopen, voor elk dek gelijk | `wal/schipdek.cpp` | `vloer`, `loop`, `onthoud` |
@@ -145,7 +145,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Oefenpontons: het scherm waar je een oefening kiest (spatie) | `spel/ponton_scherm.cpp` | `doe_open` |
 | Oefenpontons in het spel: wanneer je kunt kiezen, dek en botsing bijwerken | `spel/vlet_ponton.cpp` | `kan_oefenen`, `draai_pontons`, `begin_oefening` |
 | Oefenpontons: tekenen en foto's (`-pontonfoto`) | `Source/VletPonton.cpp`, modellen uit `gereedschap/export/haven.gd` | `TekenPontons`, `PontonFotos`, `_pontons` |
-| Laadscherm: foto of video, balk en tekst zolang een level laadt | `Source/VletLaadscherm.cpp`, titel en foto per kaart in `spel/gebied.h` | `ZetKlaar`, `MaakScherm`, `HoeVer` |
+| Laadscherm: foto of video, balk en tekst zolang een level laadt | `Laadscherm/VletLaadscherm.cpp`, titel en foto per kaart in `spel/gebied.h` | `ZetKlaar`, `MaakScherm`, `HoeVer` |
+| Laadscherm laten staan tot het water en de modellen te zien zijn | `Laadscherm/VletLaadwacht.cpp` | `WachtOpBeeld`, `Kijk`, `Bezig` |
+| Waar de gegevens van het spel op de schijf staan | `Laadscherm/VletGegevens.cpp` | `VletGegevensPad` |
 | Dronevlucht voor het laadscherm: wie er meevaart en waar de drone hangt | `spel/vlet_film.cpp` | `Film`, `begin_film`, `film_oog` |
 | Dronevlucht opnemen (`-laadfilm`) en omzetten naar video | `Source/VletLaadfilm.cpp`, `gereedschap/laadfilm.sh` | `LaadFilm`, `FilmCamera` |
 | Hoogte van het water op een plek, met de waterstand achter de sluis | `spel/plas.h` | `water_y` |
@@ -184,6 +186,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lantaarns, banken, bakken, stoplichten: waar ze staan en wat je vanaf het water ziet | `gereedschap/grond/straat.py`, `Python/plas/straat.py` | `SOORTEN`, `zichtbaar`, `straat` |
 | Oude lantaarns en bankjes uit het model van de stad halen | `gereedschap/grond/stad_dubbel.py` | `MODEL`, `weg_te_halen` |
 | Hoe een lantaarn, bank of stoplicht eruitziet | `Python/plas/straat.py` (model van Fab), `gereedschap/grond/straat_vormen.py` (terugval) | `fab_model`, `MAAT`, `Vorm`, `lantaarn` |
+| Steigers: waar ze liggen, planken, palen, rechtzetten | `gereedschap/steigers/maak_steigers.py`, vorm in `gereedschap/steigers/planken.py`, recht in `gereedschap/steigers/recht.py` | `maak`, `Hout`, `zet_haaks`, `omtrek_recht` |
+| Steigers: het hout in Unreal | `Python/plas/steigers.py` | `hout`, `KLEUR` |
+| Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |
 | Struiken langs de waterkant | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |
 | Zeilnummer op het grootzeil | `gereedschap/zeildoek.py` | `teken` |
@@ -206,6 +211,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
+| Onderdelen uitzetten om te meten (`-zonder=`), dure schaduwen | `Source/VletMeten.cpp` | `Zonder`, `SchaduwLijst` |
 
 `Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`, `boten/` is `zeilkern/boten/`, `wal/` is `zeilkern/wal/`, `route/` is `zeilkern/route/`, `net/` is `zeilkern/net/`.
 

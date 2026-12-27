@@ -6,15 +6,23 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera; `VletDelen.h`: kleine bundels die daarbij horen
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
-- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletSamen.cpp`, `VletLaadscherm.h`, `VletLaadscherm.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
-- `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern; `VletLetter.h`, `VletLetter.cpp`: de letters
+- `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern
 - `VletScherm.h`, `VletScherm.cpp`: de spelstand en foutmeldingen
 - `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in de zeilkern? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
 - `LelievletUnreal.cpp`, `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
+
+## Laadscherm: `LelievletUnreal/Source/LelievletLaadscherm/`
+
+Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `INDEX.md` heet deze map `Laadscherm/`.
+
+- `VletLaadscherm.h`, `VletLaadscherm.cpp`: foto of film met een balk; `VletLaadwacht.cpp`: na het laden wachten tot het beeld af is
+- `VletGegevens.h`, `VletGegevens.cpp`: bestanden van het spel vinden; `VletLetter.h`, `VletLetter.cpp`: de letters. Het spel zelf gebruikt ze ook.
+- `LelievletLaadscherm.cpp`, `LelievletLaadscherm.Build.cs`: aanmelden bij Unreal
 
 ## Level bouwen: `LelievletUnreal/Content/Python/`
 
@@ -41,7 +49,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `ponton_spel.h`, `ponton_spel.cpp`, `ponton_scherm.h`, `ponton_scherm.cpp`: oefenen bij de pontons van de zeilschool; `test_pontons.cpp` legt ze bij elke wind neer en laat de robot elke oefening uitvaren
 - `baan_spel.h`, `baan_spel.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
 - zelf een parkoers maken: `bouw_scherm.h`, `bouw_scherm.cpp`, `bouw_kaart.cpp`, `bouw_paneel.cpp`, `eigen_banen.h`, `eigen_banen.cpp`; `test_bouwen.cpp` klikt er een in elkaar en legt de punten naast die van Godot (`test_bouwen_godot.inc`, uit `gereedschap/meet_ontwerp.gd`)
-- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_race.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_kaarten.cpp`; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen
+- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_race.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_kaarten.cpp`; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok)
 - `test_spel.cpp`, `test_film.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
 
 ## Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
@@ -150,6 +158,16 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb`, het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
 - `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien
 - `buiten.py`: `Bron/grond_ver.glb`, het deel van `grond.glb` buiten de kaart; na `export.gd` draaien
+
+## De steigers: `gereedschap/steigers/`
+
+Draai `maak_steigers.py` opnieuw na `export.gd` met haven, stad, lopen of les: die export zet de oude steigers terug. Het duurt een kwart minuut en kan vaker achter elkaar.
+
+- `maak_steigers.py`: `Bron/steigers.glb` van beide kaarten, `Bron/les_dek.glb` en `Bron/les_paal.glb`, en past `scene.json`, `loopkaart.bin`, `haven*.glb` en `stad_*.glb` aan
+- `bronnen.py`: waar elke steiger ligt; `omtrek.json`: de omtrek uit de gemeentekaart (BGT, CC0), gehaald met `omtrek_ophalen.py`
+- `recht.py`: zet steigers haaks op elkaar en trekt ingemeten randen recht; `planken.py`: planken, balken en palen
+- `oud_weg.py`: haalt de oude steigers uit de modellen; `kaart.py`: botsen en lopen
+- `Python/plas/steigers.py`: het hout in Unreal
 
 ## Overig
 

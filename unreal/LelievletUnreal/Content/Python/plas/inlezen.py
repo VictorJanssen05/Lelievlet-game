@@ -68,33 +68,7 @@ def nanite(m, aan=True, blad=False):
             n.set_editor_property("shape_preservation", unreal.NaniteShapePreservation.PRESERVE_AREA)
         except Exception:
             zeg("LET OP: kronen kunnen in de verte dunner worden")
-    if aan:
-        for stof in m.get_editor_property("static_materials"):
-            mag_nanite(stof.get_editor_property("material_interface"))
     s.set_nanite_settings(m, n, True)
-
-
-def mag_nanite(stof):
-    """Zonder dit vinkje tekent het spel het model in het standaardgrijs. De Editor zet het vanzelf, maar soms pas na het opslaan."""
-    basis = stof.get_base_material() if stof else None
-    bib = unreal.MaterialEditingLibrary
-    if not basis or not basis.get_path_name().startswith(MAP) or bib.has_material_usage(basis, unreal.MaterialUsage.MATUSAGE_NANITE):
-        return False
-    bib.set_material_usage(basis, unreal.MaterialUsage.MATUSAGE_NANITE)
-    bib.recompile_material(basis)
-    eal.save_loaded_asset(basis)
-    return True
-
-
-def vinkjes():
-    """Alle ingelezen materialen in een keer nalopen, ook van onderdelen die deze keer niet opnieuw gebouwd zijn. Zelfgemaakte (materialen/) regelen het zelf."""
-    aantal = 0
-    for pad in eal.list_assets(MAP, recursive=True):
-        if "/materialen/" not in pad and str(eal.find_asset_data(pad).asset_class_path.asset_name) == "Material":
-            stof = eal.load_asset(pad)
-            if stof.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_TRANSLUCENT:
-                aantal += mag_nanite(stof)
-    zeg("nanite aangevinkt op %d materialen" % aantal)
 
 
 def slots(m):

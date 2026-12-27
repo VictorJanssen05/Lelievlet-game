@@ -6,6 +6,8 @@ namespace vletspel {
 
 static constexpr double BOL_GROOT = 0.11, BOL_FOK = 0.13;      // diepte van het zeil, deel van de breedte
 
+static constexpr double NAAM_HOOG = 6.3, NAAM_BOVEN_OOG = 1.4;      // m boven het water, net boven de mast; en boven de ogen van wie een motorboot stuurt
+
 /// Naar lij gebold: niets aan de randen, het meest op een derde van voren.
 static double bol(double u, double v) { return 4.0 * u * (1.0 - u) * (1.25 - 0.5 * u) * std::sin(GD_PI * clampf(0.12 + 0.80 * v, 0.0, 1.0)); }
 
@@ -122,5 +124,13 @@ void VletSpel::Binnen::maak_anderen(double t, double dt) {
 }
 
 const std::vector<AndereBoot>& VletSpel::anderen() const { return b->anderen; }
+
+Punt VletSpel::naam_plek(const AndereBoot& a) const {
+	const std::vector<MotorBeeld>& m = b->motor_beeld;
+	const bool motor = a.motor >= 0 && a.motor < static_cast<int>(m.size()) && m[a.motor].zichtbaar;
+	Punt p = motor ? m[a.motor].boot.plek : a.boot.plek;
+	p.y += motor ? m[a.motor].oog.y + NAAM_BOVEN_OOG : NAAM_HOOG;
+	return p;
+}
 
 }  // namespace vletspel

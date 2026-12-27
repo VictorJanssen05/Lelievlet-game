@@ -20,14 +20,18 @@ double Stuurautomaat::schoot(double h) {
 Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics& phys, const EnvState& env, double dt) {
 	const double koers = phys.get_compass_heading();
 	vaart = phys.u;
+	koers_nu = koers;
+	wind_ms = maxf(2.0, env.wind_speed);
 	if (doel && (doel->soort == Poort::AANLEG || doel->soort == Poort::DRENKELING)) {
 		Eind e{};
 		if (aanleg(*doel, plek, env.wind_from, dt, e)) return naar_steiger(e, koers, phys, dt);
 		doel = &plan.aanloop;
 	} else {
 		plan = Plan();
+		if (doel && doel->soort != Poort::BOEI) boeien = {doel->links, doel->rechts};
 	}
 	double wil = doel ? koers_naar(*doel, plek, koers, env.wind_from, dt) : koers;
+	if (plan.er) wil = langs_boeien(plek, wil);
 	const double rel = wrapf(koers - env.wind_from, -GD_PI, GD_PI), wil_rel = wrapf(wil - env.wind_from, -GD_PI, GD_PI);
 	if (!wendt && absf(rel) > 0.1 && signf(wil_rel) != signf(rel) && absf(rel) + absf(wil_rel) < GD_PI) {
 		if (vaart >= WEND_VAART) {
@@ -97,6 +101,19 @@ double Stuurautomaat::koers_naar(const Poort& p, const Vector2& plek, double koe
 		wendt = true;
 	}
 	return fposmod(wind + boeg_kant * hoog, GD_TAU);
+}
+
+/// Terug langs het poortje waar je net doorheen ging: met ruimte om de boeien heen.
+double Stuurautomaat::langs_boeien(const Vector2& plek, double wil) const {
+	static constexpr double RUIMTE = 5.0, KIJK = 22.0;      // m
+	for (const Vector2& b : boeien) {
+		const Vector2 naar = b - plek;
+		const double ver = naar.length(), opzij = wrapf(kompas_van(naar) - wil, -GD_PI, GD_PI);
+		if (ver > KIJK || ver < 0.1 || absf(opzij) > GD_PI * 0.5) continue;
+		const double nodig = std::asin(minf(1.0, RUIMTE / ver));
+		if (absf(opzij) < nodig) return fposmod(wil - (opzij >= 0.0 ? 1.0 : -1.0) * (nodig - absf(opzij)), GD_TAU);
+	}
+	return wil;
 }
 
 /// Recht door een poortje; op een afstandje om een boei heen.

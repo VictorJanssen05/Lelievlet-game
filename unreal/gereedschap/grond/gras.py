@@ -52,7 +52,7 @@ def kaart():
     dicht = (vlak(lambda q, p: True, ('wegdeel', 'pand')) > 0.05) | (vlak(_pad, grond) > 0.05) | zand
     with open(os.path.join(BRON, 'scene.json')) as f:
         bomen = np.array([(t[1], t[3]) for t in json.load(f)['bomen']])
-    steiger = np.concatenate([v for n in ('haven_0', 'haven_1', 'haven_2') for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))])
+    steiger = np.concatenate([v for n in ('haven_0', 'haven_1', 'haven_2', 'steigers') for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))])
     steiger = np.unique(steiger[(steiger[:, 1] > -0.5) & (steiger[:, 1] < 1.6)][:, [0, 2]].round(0), axis=0)
     kaal = bij(steiger, m, 4.0) | nd.binary_dilation(zand, iterations=6)
     h = np.zeros((N, N), np.float32)

@@ -15,7 +15,7 @@ namespace
 {
 	constexpr double PER_SECONDE = 30.0;      // beelden
 	constexpr double LADEN = 25.0;            // s, tot de bomen en texturen scherp zijn
-	constexpr double BEELDHOEK = 65.8;        // graden van links naar rechts: 40 van onder naar boven, net als in Godot
+	constexpr float BEELDHOEK = 65.8f;       // graden van links naar rechts: 40 van onder naar boven, net als in Godot
 }
 
 /// Schrijft Beelden/laadfilm/f0000.png en verder, en stopt dan.

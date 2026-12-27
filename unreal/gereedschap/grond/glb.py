@@ -25,7 +25,7 @@ def _stof(s):
 
 
 def schrijf(pad, naam, delen, stoffen=None):
-    """delen: [(materiaal, punten, normalen, uv, driehoeken)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid)}."""
+    """delen: [(materiaal, punten, normalen, uv, driehoeken, en misschien een tweede uv)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid)}."""
     buf, zicht, acc, prim = bytearray(), [], [], []
 
     def erbij(a, t, soort, doel):
@@ -37,9 +37,11 @@ def schrijf(pad, naam, delen, stoffen=None):
         acc.append(q)
         buf.extend(a.tobytes())
         return len(acc) - 1
-    for i, (_, v, n, uv, f) in enumerate(delen):
+    for i, (_, v, n, uv, f, *uv1) in enumerate(delen):
         prim.append(dict(attributes=dict(POSITION=erbij(v, '<f4', 'VEC3', 34962), NORMAL=erbij(n, '<f4', 'VEC3', 34962), TEXCOORD_0=erbij(uv, '<f4', 'VEC2', 34962)),
                          indices=erbij(np.asarray(f).reshape(-1, 1), '<u4', 'SCALAR', 34963), material=i))
+        if uv1:
+            prim[-1]['attributes']['TEXCOORD_1'] = erbij(uv1[0], '<f4', 'VEC2', 34962)
     j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=naam)], meshes=[dict(name=naam, primitives=prim)],
              materials=[dict(name=d[0], **_stof((stoffen or {}).get(d[0]))) for d in delen], accessors=acc, bufferViews=zicht, buffers=[dict(byteLength=len(buf))])
     k = json.dumps(j, separators=(',', ':')).encode()

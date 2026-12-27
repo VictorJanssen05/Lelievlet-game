@@ -8,6 +8,7 @@ De onderdelen staan in de map plas hiernaast; hier staat de volgorde.
 import json
 import os
 import shutil
+import time
 
 import unreal
 
@@ -17,12 +18,13 @@ from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.bootverf import bekleed, bootkleur, romplak
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
-from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje, vinkjes
+from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.keur import zonder_nanite
 from plas.materialen import lijnen_dikker
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
+from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
 from plas.stella import sleper
 from plas.straat import straat
@@ -30,7 +32,7 @@ from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
 from plas.zeildoek import MAAT, zeildoek
 
-VERSIE = 44      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 45      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
@@ -78,8 +80,8 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"] + (["vinkjes"] if gebied else [])      # als allerlaatste
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
 
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
@@ -144,8 +146,6 @@ def stap(n, s, assen):
         bomen(s, assen)
     elif n == "ondergrond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
         ondergrond(assen)
-    elif n == "vinkjes":
-        vinkjes()
     elif n == "straat":
         straat(assen)
     elif n == "planten":
@@ -185,17 +185,22 @@ def stap(n, s, assen):
         bewaar_als(m, naam.removeprefix("vlet_"))
     elif naam.startswith(MOTORBOOT):      # motorboten, elk deel los
         m = mesh(n)
-        if n.endswith(("_romp", "_motor", "_man", "_glas")):
-            probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
-        elif n.endswith("_touw"):
+        if n.endswith("_touw"):
             lijnen_dikker(m, n)
+        else:      # ook de kleine delen: Unreal kan maar weinig losse schaduwen zonder nanite aan
+            probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
         bewaar_als(m, naam)
     elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
         m = mesh(n)
         probeer("nanite " + n, nanite, m)
         bewaar_als(m, naam)
     elif n.startswith(("les_", "sluis_")):      # boeien en steigers van een les, deuren en lampen van een sluis; de C++-code zet ze neer
-        bewaar_als(mesh(n), n)
+        m = mesh(n)
+        if n in ("les_dek", "les_paal"):
+            lessteiger(m, n, assen)
+        bewaar_als(m, n)
+    elif naam == "steigers":
+        steigers(n, assen)
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
     elif n == "haven_boten":
@@ -243,19 +248,21 @@ def start(daarna=None):
         if probeer("bouwen", bouw, daarna is not None) is None and os.path.exists(VERDER):
             os.remove(VERDER)      # een fout buiten de onderdelen gaat niet over door opnieuw te starten
         if daarna:
-            daarna()
+            sluit_straks(daarna)
 
     greep = unreal.register_slate_post_tick_callback(tik)
 
 
 def sluit_straks(sluit):
-    """Er was niets te bouwen: sluit zodra de editor helemaal open is."""
-    stand = {"n": 0}
+    """Sluit als de Editor weer een tijdje gedraaid heeft: pas dan vinkt Unreal op nieuwe materialen aan dat Nanite ze gebruikt. Zonder dat vinkje
+    is het model in het spel grijs of weg, dus daarna nog een keer opslaan."""
+    stand = {"n": 0, "begin": time.monotonic()}
 
     def tik(_dt):
         stand["n"] += 1
-        if stand["n"] >= 60:
+        if stand["n"] >= 120 and time.monotonic() - stand["begin"] > 15.0:
             unreal.unregister_slate_post_tick_callback(greep)
+            unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
             sluit()
 
     greep = unreal.register_slate_post_tick_callback(tik)

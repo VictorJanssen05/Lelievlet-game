@@ -2,9 +2,9 @@
 // Tijdens het laden staat het spel stil. Slate tekent dit scherm dan op een eigen draad: gebruik er niets van het spel, alleen wat hier is klaargezet.
 #include "VletLaadscherm.h"
 
-#include "CoreMinimal.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateDynamicImageBrush.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformTime.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -13,8 +13,8 @@
 #include "Misc/Paths.h"
 #include "MoviePlayer.h"
 #include "UObject/UObjectGlobals.h"
+#include "VletGegevens.h"
 #include "VletLetter.h"
-#include "VletPawn.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
@@ -27,6 +27,7 @@
 namespace
 {
 	const TCHAR* const VAK = TEXT("Laadscherm");      // in GameUserSettings.ini staat hoe lang elk level de vorige keer duurde
+	const TCHAR* const START = TEXT("Start");         // de naam daarin voor het opstarten van het programma, met het eerste level erbij
 	constexpr double EERSTE_KEER = 25.0;              // s, als we dat nog niet weten
 	constexpr double BIJNA = 0.95;                    // verder komt de balk niet voordat het echt klaar is
 	const FLinearColor NACHT(FColor(12, 28, 41)), SPOOR(FColor(38, 62, 80)), ORANJE(FColor(255, 173, 92)), ZACHT(FColor(206, 221, 234));
@@ -90,7 +91,7 @@ namespace
 	/// Een foto uit de map menu als plaatje dat Slate ook zonder het spel kan tekenen.
 	TSharedPtr<FSlateDynamicImageBrush> LeesFoto(const FString& Naam)
 	{
-		const FString Pad = AVletPawn::GegevensPad(TEXT("menu") / Naam);
+		const FString Pad = VletGegevensPad(TEXT("menu") / Naam);
 		FImage Beeld;
 		if (Pad.IsEmpty() || !FImageUtils::LoadImage(*Pad, Beeld)) return nullptr;
 		Beeld.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
@@ -119,20 +120,26 @@ namespace
 		return Scherm;
 	}
 
+	const vletspel::Gebied& Kaart()
+	{
+		for (const vletspel::Gebied& G : vletspel::GEBIEDEN) if (Level == UTF8_TO_TCHAR(G.level)) return G;
+		return vletspel::GEBIEDEN[0];
+	}
+
 	/// Zet het scherm klaar voor dit level; Unreal toont het zodra het laden begint.
 	void ZetKlaar(const FString& Pad)
 	{
-		if (!IsMoviePlayerEnabled() || !GetMoviePlayer()) return;
+		if (!IsMoviePlayerEnabled() || !GetMoviePlayer() || !FSlateApplication::IsInitialized()) return;
+		if (GetMoviePlayer()->IsMovieCurrentlyPlaying()) return;      // het eerste level: het scherm van het opstarten staat er nog en loopt door
+		vletlaad::StopWacht();
 		Level = FPaths::GetBaseFilename(Pad);
 		Begonnen = FPlatformTime::Seconds();
 		Verwacht = EERSTE_KEER;
 		GConfig->GetDouble(VAK, *Level, Verwacht, GGameUserSettingsIni);
-		int32 Gebied = 0;
-		for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(vletspel::GEBIEDEN)); I++) if (Level == UTF8_TO_TCHAR(vletspel::GEBIEDEN[I].level)) Gebied = I;
-		const vletspel::Gebied& G = vletspel::GEBIEDEN[Gebied];
+		const vletspel::Gebied& G = Kaart();
 		const FString Film = UTF8_TO_TCHAR(G.laadfilm);
 		const bool bFilm = !Film.IsEmpty() && FPaths::FileExists(FPaths::ProjectContentDir() / TEXT("Movies") / Film + TEXT(".mp4"));      // opnemen: VletLaadfilm.cpp
-		if (!bFilm) Foto = LeesFoto(UTF8_TO_TCHAR(G.laadfoto));
+		Foto = LeesFoto(UTF8_TO_TCHAR(G.laadfoto));      // na een film staat de foto er tot het beeld af is
 		FLoadingScreenAttributes Scherm;
 		Scherm.bAutoCompleteWhenLoadingCompletes = true;
 		Scherm.bMoviesAreSkippable = false;
@@ -145,16 +152,23 @@ namespace
 		GetMoviePlayer()->SetupLoadingScreen(Scherm);
 	}
 
-	/// Onthoud hoe lang het duurde: daar loopt de balk de volgende keer naar.
 	void Geladen(UWorld*)
 	{
-		if (Level.IsEmpty()) return;
-		GConfig->SetDouble(VAK, *Level, FPlatformTime::Seconds() - Begonnen, GGameUserSettingsIni);
-		GConfig->Flush(false, GGameUserSettingsIni);
-		Level.Reset();
+		if (!vletlaad::Wacht()) vletlaad::Klaar();
 	}
 
 	FDelegateHandle Voor, Na;
+}
+
+TSharedRef<SWidget> vletlaad::MaakFotoScherm() { return MaakScherm(UTF8_TO_TCHAR(Kaart().laadtitel), false); }
+
+/// Onthoud hoe lang het duurde: daar loopt de balk de volgende keer naar.
+void vletlaad::Klaar()
+{
+	if (Level.IsEmpty()) return;
+	GConfig->SetDouble(VAK, *Level, FPlatformTime::Seconds() - Begonnen, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+	Level.Reset();
 }
 
 void vletlaad::Begin()
@@ -162,11 +176,13 @@ void vletlaad::Begin()
 	if (IsRunningCommandlet() || IsRunningDedicatedServer() || GIsEditor) return;
 	Voor = FCoreUObjectDelegates::PreLoadMap.AddStatic(&ZetKlaar);
 	Na = FCoreUObjectDelegates::PostLoadMapWithWorld.AddStatic(&Geladen);
+	ZetKlaar(START);      // Unreal toont dit scherm meteen in het nieuwe venster
 }
 
 void vletlaad::Einde()
 {
 	FCoreUObjectDelegates::PreLoadMap.Remove(Voor);
 	FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(Na);
+	StopWacht();
 	Foto.Reset();
 }

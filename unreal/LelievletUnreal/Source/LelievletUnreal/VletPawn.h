@@ -134,6 +134,7 @@ private:
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
 	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M);
+	void TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan);
 	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();
 	void LegOever();
@@ -144,6 +145,7 @@ private:
 	void TekenSluis();
 	void TekenPontons();
 	void PontonFotos(float DeltaSeconds);
+	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
 	void BootFotos(float DeltaSeconds);
@@ -282,16 +284,14 @@ private:
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bEffectFoto = false, bBootFoto = false;      // -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
-	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
-	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
+	bool bNatuurFoto = false, bRouteFoto = false;      // -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
 	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
 	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
-	bool bProefvaart = false;
-	bool bHaven = false;               // -haven: beginnen voor Maasgroep 18
+	bool bProefvaart = false, bHaven = false;      // -haven: beginnen voor Maasgroep 18
 	FString Kwaliteit;                 // -kwaliteit=, leeg = zoals Unreal het instelt
 	FString ProefMap;                  // eigen map voor de beelden als -tijd= is meegegeven
 	double ProefTijd = 0.0, ProefWacht = 0.0;

@@ -64,12 +64,13 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - `zeilkern/spel/hekgolf.*` rekent de golf achter de boot uit, met dezelfde patronen (`data/kielzog.bin`) en dezelfde som als `scripts/physics/kielzog.gd`.
 - De haven van Maasgroep 18 en de jachthavens komen uit `export.gd` met `delen=haven`. Waar je tegenaan vaart staat als `obstakels` in `scene.json`.
 - `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,les,stad,haven,grond,bomen,water`; de schouw met `export_schouw.gd`), `Content/Python/plas_bouw.py`
-  bouwt daar het level van.
+  bouwt daar het level van. Draai na `haven`, `stad`, `lopen` of `les` ook `gereedschap/steigers/maak_steigers.py`.
 - Unreal vernieuwt bij opnieuw inlezen de materialen van een model niet; `inlezen.py` gooit daarom eerst de oude weg.
 - Verander je `plas_bouw.py`, iets in de map `plas` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
 - Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.
 - Geluid: de opnames uit `assets/geluid`, afgespeeld door `VletGeluid.cpp`. F7 zet het uit. Een proefvaart is stil, behalve met `-geluid`.
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
+- Meten waar de beeldsnelheid blijft: `-zonder=spetters,strepen,schroef,rompen,boten,groei` zet bij een proefvaart onderdelen uit (`VletMeten.cpp`). In `proefvaart.txt` staat ook welke modellen zonder Nanite een schaduw maken; dat moeten er weinig zijn.
 - Stuurman: 19 houdingen per kant in `Bron/stuurman.bin`, gemengd in `zeilkern/spel/stuurman.cpp`. Het model `vlet_stuurman` is er alleen voor de materialen.
 - Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
 - Controller: Unreal geeft alleen door wat er ingedrukt is, `zeilkern/spel/pad.cpp` beslist wat dat doet, met dezelfde knoppen als in Godot. L3 vasthouden opent het actiewiel, View toont alle knoppen.
@@ -86,7 +87,8 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Vastmaken: toets 9 of X. Aan een steiger twee lijnen, aan een paal een lijn vanaf de neus. Anders dan in Godot wordt de boot niet op zijn plek gezet: de lijnen trekken echt, hij beweegt nog een beetje.
 - Vlagen: het plaatje `Veld` heeft per vak ook de vlaag die de boot daar voelt.
 - Oefenpontons (Harderhaven): binnen 75 m kies je met de spatiebalk een van de tien oefeningen en hoeveel hulp je krijgt. De pontons draaien mee met de wind en horen dus niet bij de haven, de loopkaart of de obstakels in `scene.json`. Bekijken zonder Unreal met `gereedschap/ponton_svg.cpp`, foto's met `-harderhaven -pontonfoto`. Niet over uit Godot: om de beurt oefenen bij samen zeilen en het licht in de mast 's nachts.
-- Laadscherm: `VletLaadscherm.cpp` toont een foto uit `Bron/menu` met een balk, of de video `Content/Movies/laadfilm.mp4` als die er is. De balk loopt op de tijd die dit level de vorige keer nodig had. Het werkt alleen buiten de Editor (losse versie, of met `-game`).
+- Stuurautomaat: aanleggen (T2-01, T2-02) en de drenkeling (T2-04) mislukken in Godot nog steeds; `wedstrijd/stuurautomaat_aanleg.cpp` is hier bewust anders. Hij loeft op zodra zijn uitloop past bij de afstand, remt aan lager wal met een bakke fok, en vaart na een poortje eerst door.
+- Laadscherm: een eigen module, `Source/LelievletLaadscherm`, die Unreal inlaadt voordat er een venster is. `VletLaadwacht.cpp` laat de foto na het laden staan tot de shaders klaar zijn, want tot dan tekent Unreal geen water en modellen (het logboek meldt hoe lang). `VletLaadscherm.cpp` toont een foto uit `Bron/menu` met een balk, of de video `Content/Movies/laadfilm.mp4` als die er is. De balk loopt op de tijd die dit level de vorige keer nodig had. Het werkt alleen buiten de Editor (losse versie, of met `-game`).
 - Laadfilm opnieuw maken, één keer als een grafische update af is: start met `-game -laadfilm -kwaliteit=hoog -windowed -ResX=1920 -ResY=1080`. Dat schrijft 930 beelden in `Beelden/laadfilm`, zo'n 3 GB. Daarna `sh unreal/gereedschap/laadfilm.sh` (ffmpeg nodig); dat maakt de video en de foto. De beelden mogen dan weg.
 - Twee kaarten: een gebied staat in `zeilkern/spel/gebied.h`, heeft een eigen map in `Bron` en een eigen level. Harderhaven haal je uit Godot met `export.gd -- --kaart=harderhaven`.
   Een andere kaart kiezen laadt het andere level (`VletGebied.cpp`); lessen en parkoersen zijn altijd op de plas.
