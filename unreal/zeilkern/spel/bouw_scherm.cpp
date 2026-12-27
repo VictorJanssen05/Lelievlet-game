@@ -1,6 +1,7 @@
 // Zelf een parkoers maken: wat elke knop doet, klikken en slepen op de kaart, en het intypen van de naam.
 #include "bouw_scherm.h"
 
+#include <cctype>
 #include <cmath>
 
 namespace vletspel {
@@ -31,13 +32,13 @@ void BouwScherm::open(const Baan* van) {
 	vast = NIETS_VAST;
 	gooi = wijst = false;
 	melding.clear();
-	knoppen.nieuw(K_PAK + int{POORTJE});
 	Ontwerp kopie;
 	if (van && kopie.neem(*van)) {
 		const bool zelf = van->groep == EIGEN_GROEP;
 		if (!zelf) {
 			kopie.id = eigen.vrije_id();
-			kopie.naam = "Mijn " + van->naam;
+			const bool woord = van->naam.size() > 1 && std::islower(static_cast<unsigned char>(van->naam[1]));
+			kopie.naam = "Mijn " + (woord ? static_cast<char>(std::tolower(static_cast<unsigned char>(van->naam[0]))) + van->naam.substr(1) : van->naam);
 		}
 		ontwerp = kopie;
 		veranderd = !zelf;
@@ -49,6 +50,7 @@ void BouwScherm::open(const Baan* van) {
 	} else if (ontwerp.id.empty() || (!veranderd && !spel.proef)) {
 		nieuw();
 	}
+	knoppen.nieuw(K_PAK + pak);
 }
 
 void BouwScherm::reken() { baan = ontwerp.baan(spel.water().vertrek, &spel.water()); }
@@ -143,7 +145,7 @@ void BouwScherm::klik(const Vector2& p) {
 		gekozen = -1;
 	} else {
 		gekozen = vast = ontwerp.zet(SOORT[pak], p, gekozen);
-		if (pak == STARTLIJN) pak = POORTJE;
+		if (pak == STARTLIJN) knoppen.gekozen = K_PAK + (pak = POORTJE);
 		anders();
 	}
 }

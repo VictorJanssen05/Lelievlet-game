@@ -107,12 +107,14 @@ void BouwScherm::teken_randen(Doek& doek) {
 	doek.vlak(pijl, BLAUW);
 	doek.pil(wx, wy + 58.0, "wind", WIT, 20);
 	doek.tekst(wx, 8, "N", WIT, 26, 0);
-	const double meter = schaal > 1.4 ? 100.0 : schaal > 0.7 ? 200.0 : 500.0, sx = breed - 40.0, sy = 1040.0;
+	double meter = 10.0;
+	for (const double m : {20.0, 50.0, 100.0, 200.0, 500.0}) if (m * schaal < 200.0) meter = m;
+	const double sx = breed - 40.0, sy = 1040.0;
 	doek.lijn({static_cast<float>(sx - meter * schaal), static_cast<float>(sy), static_cast<float>(sx), static_cast<float>(sy)}, WIT, 5.0);
 	doek.tekst(sx, sy - 32.0, std::to_string(static_cast<int>(meter)) + " m", WIT, 22, 1);
 	for (const auto& [id, naam, y] : {std::tuple{K_IN, "+", 868.0}, {K_UIT, "-", 932.0}}) klein(doek, id, breed - 94.0, y, 58.0, naam);
 	const double hx = (KOLOM + breed) * 0.5;
-	doek.pil(hx, 1026.0, wijst ? "Linker stick: aanwijzen   Rechter stick: schuiven   Triggers: dichterbij en verder weg" : "Slepen: verplaatsen   Rechtermuisknop: kaart schuiven   Muiswiel: dichterbij", DIM, 20);
+	doek.pil(hx, 1026.0, wijst ? "Linker stick wijst aan, rechter stick schuift de kaart, triggers zoomen" : "Sleep een boei om hem te verplaatsen. Rechtermuisknop schuift de kaart, muiswiel zoomt.", DIM, 20);
 	if (!wijst) return;
 	const float kx = static_cast<float>(kruis_x), ky = static_cast<float>(kruis_y);
 	doek.lijn({kx - 22.0f, ky, kx + 22.0f, ky}, LICHT, 4.0);

@@ -190,9 +190,19 @@ int test_bouwen(VletSpel& s) {
 	klik("Linksom");
 	klik("Opslaan");
 	kijk(inhoud() != eerst && s.voortgang().find("EIGEN-01") == std::string::npos, "na een wijziging begint de tijd opnieuw");
+	SchermInvoer stick;                       // met de controller: het kruis naar rechts, en daar een boei neerzetten
+	klik("Boei");
+	stick.wijs_x = 1.0;
+	for (int i = 0; i < 20; i++) beeld(stick);
+	stick = {};
+	stick.ok = stick.vast = true;
+	beeld(stick);
+	beeld({});
+	kijk(staat_er("4 punten"), "een boei neerzetten met de controller");
 	klik("Terug");
+	kijk(staat_er("Verder met je parkoers"), "wat nog niet bewaard is, blijft klaarstaan");
 	klik("Varen");
-	klik("Slalom");
+	klik("Oploeven");
 	klik("Namaken");
 	klik("Opslaan");
 	kijk(s.eigen_parkoersen(versie).count("eigen_02.json") == 1 && staat_er("Opgeslagen"), "een vast parkoers namaken");
