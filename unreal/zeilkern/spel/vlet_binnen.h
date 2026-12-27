@@ -17,6 +17,7 @@
 #include "instel_scherm.h"
 #include "les_scherm.h"
 #include "plas.h"
+#include "rib_gevoel.h"
 #include "ponton_scherm.h"
 #include "schootloop.h"
 #include "spetters.h"
@@ -89,6 +90,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	SchootLoop schoot;
 	Meters meters;
 	ZeilTips tips;
+	RibGevoel rib_gevoel;
 	Golfplaatjes water;
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water

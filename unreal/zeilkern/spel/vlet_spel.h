@@ -75,6 +75,8 @@ struct Invoer {
 
 /// Voor het scherm.
 /// Waar je op moet letten tijdens het zeilen; wanneer dat zo is, bepaalt zeil_tips.h.
+/// Wat er misgaat in een RIB; wanneer, bepaalt rib_gevoel.h.
+enum class RibLetOp { NIETS, GAAT_OM, LUCHT, WIEBELT, STAMPT, TE_STEIL };
 enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF };
 
 struct Meters {
@@ -99,6 +101,9 @@ struct Meters {
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
 	bool motor_vast = false, planeert = false, slaat_om = false;
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
+	RibLetOp rib_let_op = RibLetOp::NIETS;
+	double sprint_s = 0.0, sprint_beste = 0.0;      // van 0 naar 40 km per uur; beste is pas gevuld als je er bent
+	double kijk_breder = 0.0, schud_opzij = 0.0, schud_omhoog = 0.0;      // voor de camera: graden erbij, en m
 	bool turbo = false;          // de RIB met 100 pk
 	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
 	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
