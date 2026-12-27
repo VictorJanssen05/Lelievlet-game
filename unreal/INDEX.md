@@ -54,6 +54,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
+| Golven van andere boten in beeld, en de vlet die erop deint | `spel/golfburen.cpp` | `volg`, `til` |
 | Geen water in de boten: welke rompen, en het plaatje met hun breedte | `spel/rompen.cpp`, `Python/plas/water.py`, `gereedschap/rompatlas.py` | `erbij`, `klaar`, `romp_code` |
 | Geen water op de weg van het aquaduct | `Python/plas/water.py` | `droog_code` |
 | Wit water achter een schroef: natuurkunde en kaart | `spel/schroefwater.cpp`, `spel/schroefkaart.cpp`, `Python/plas/schroef.py` | `straal`, `leg_lint`, `bellen_code` |
@@ -80,7 +81,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
 | Voetstappen: wanneer, hoe hard en waarop | `wal/stappen.cpp` | `stap` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
-| Startplek, en inlezen van alle bestanden | `spel/vlet_laden.cpp`, `spel/vlet_spel.cpp` | `begin`, `laad` |
+| Startplek, en inlezen van alle bestanden | `spel/vlet_laden.cpp`, `spel/vlet_inlezen.cpp` | `begin`, `laad` |
+| Andere boten bij vrij zeilen, en hulp bij voorrang | `spel/vlet_vrij.cpp`; de regels in `wedstrijd/voorrang.cpp`, uitwijken in `wedstrijd/race.cpp` | `erbij`, `kijk`, `beslis`, `uitwijken` |
 | Welke lessen er zijn, voortgang en diploma's | `lessen/leerlijn.cpp`, inhoud in `data/leerlijn/*.json` | `laad`, `les_open`, `bewaar` |
 | Wanneer een opdracht klaar is en hoeveel punten | `lessen/les_opdracht.cpp` | per soort: `vaar`, `aanleg`, ... |
 | Verloop van een les, opnieuw beginnen, uitslag | `lessen/les_loop.cpp` | `stap`, `opnieuw` |
@@ -156,10 +158,24 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
-| Vaarroute: sluisknop, wat er in beeld staat, de mast plat, stand van de deuren | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast`, `sluisdeuren` |
+| Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
+| Bij een sluis: hooguit twee meldingen, links | `spel/meterbeeld.cpp` | `bij_sluis` |
+| Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |
+| Sluis: hoe snel het water loopt, de schuiven, de stroming op een boot | `route/sluizen.cpp` | `kolk_peil`, `straal`, `stroom`, `schuif_open` |
+| Sluis: vast aan de kade, lijnen vieren en inhalen | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `trek_lijnen`, `steiger_v` |
+| Sluis: stand van deuren en schuiven, wit water, lekkende deuren, hoe hard je het hoort | `spel/vlet_sluis.cpp` | `sluisdeuren`, `woel_sluis`, `hoor_sluis` |
 | Vaarroute: water op het juiste peil, geen water op het land | `Python/plas/water_route.py`, getallen in `Source/VletWater.cpp` | `gebied_code`, `masker_code`, `LegOever` |
 | Vaarroute: golven en vlagen rond de boot | `spel/vlet_water.cpp` | `leg_veld`, `vul_veld` |
-| Sluisdeuren en lampen tekenen, foto's van de route | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `RouteFotos` |
+| Sluisdeuren, schuiven, lampen en natte kolkmuren tekenen | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `NatteStof` |
+| Foto's van de vaarroute en van het schutten (-routefoto) | `Source/VletSluisFoto.cpp` | `RouteFotos` |
+| Geluid van de sluis: stromend water, deuren | `Source/VletGeluid.cpp` | `SpeelSluis` |
+| Sluis: deuren en schuiven als model | `gereedschap/sluis/deuren.py` | `blad`, `schuif` |
+| Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
+| Sluis: kades, seinen, steigers, masten, reddingsboei | `gereedschap/sluis/kade.py` | `kades`, `lampen`, `steiger` |
+| Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
+| Langepadbrug en de beschoeiing langs de vaargeul | `gereedschap/sluis/brug.py` | `brug`, `oever`, `oeverlijnen` |
+| Sluis: hoe steen en hout eruitzien, nat tot aan het water | `Python/plas/sluis.py` | `STOFFEN`, `stof`, `kade`, `beweegt` |
 | Oefenpontons: waar ze liggen, meedraaien met de wind, waar je ertegen botst, welke les erbij hoort | `lessen/pontons.cpp`, inhoud in `data/leerlijn/ponton.json` | `zet_wind`, `als_les`, `passend`, `ruimte` |
 | Oefenpontons: een oefening varen, ronde na ronde, boeien, uitslag | `spel/ponton_spel.cpp` | `ronde`, `stap`, `klaar`, `leg_spullen` |
 | Oefenpontons: het scherm waar je een oefening kiest (spatie) | `spel/ponton_scherm.cpp` | `doe_open` |
@@ -208,7 +224,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bouwen in stukken, verder na een herstart, geheugen | `Python/plas/stand.py` | `Stand`, `neem`, `af`, `vol`, `geheugen` |
 | Alleen bouwen wat veranderd is | `Python/plas/deel.py` | `ANDERS`, `anders`, `haal_weg` |
 | Hoe gras, paden, asfalt, klinkers en tegels eruitzien | `Python/plas/ondergrond.py` | `HARD`, `ZACHT`, `hard`, `zacht` |
-| Sluis: grond uit de kolk, gras naast de kades | `gereedschap/grond/sluis.py`, `Python/plas/ondergrond.py` | `kolk`, `gras`, `sluisgras` |
+| Sluis: grond uit de kolk en onder de oever, dubbele huizen en kades weg | `gereedschap/grond/sluis.py`, `Python/plas/ondergrond.py` | `kolk`, `oever`, `dubbel_weg`, `sluisgras` |
 | Waar gras, paden en wegen liggen (gemeentekaart) | `gereedschap/grond/vlakken.py`, `gereedschap/grond/maak_ondergrond.py` | `LAGEN`, `vlakken`, `main` |
 | Zandpaden, bosgrond, zand en de tint van het gras | `gereedschap/grond/masker.py` | `_pad`, `_bos`, `_zand`, `tint` |
 | Foto's voor de grond ophalen en hun kleur kiezen | `gereedschap/grond/texturen.py` | `SOORTEN`, `kleuren` |
@@ -282,7 +298,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Haven en jachthavens uit Godot halen | `gereedschap/export/haven.gd` | `haven` |
 | Oever, sluizen en bruggen van de vaarroute uit Godot halen | `gereedschap/export_route.gd` | |
 | Land, huizen en bomen langs de vaarroute uit Godot halen | `gereedschap/export/route.gd` | `route` |
-| Sluizen met hun deuren en lampen uit Godot halen | `gereedschap/export/route_sluis.gd` | `sluis`, `_steen` |
+| Lampen van de sluizen uit Godot halen | `gereedschap/export/route_sluis.gd` | `sluis` |
 | Boeien, lessteiger en doelpijl maken | `gereedschap/export/les.gd` | `les` |
 | Huizen en skyline uit Godot halen | `gereedschap/export/stad.gd` | `stad`, `gevel` |
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |

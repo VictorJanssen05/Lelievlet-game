@@ -1,82 +1,88 @@
-// De sluizen van de vaarroute: deurbladen en lampen neerzetten waar het spel zegt dat ze staan, en foto's van de route.
+// De sluizen van de vaarroute: deuren, schuiven, lampen en kolkmuren neerzetten waar het spel zegt dat ze staan, met natte muren tot aan het water.
 #include "VletPawn.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "VletHulp.h"
 
-/// Per kant van een sluis twee deurbladen, twee groene en twee rode lampen, in die volgorde.
+namespace
+{
+	constexpr int32 PER_KANT = 8;             // twee deuren, twee schuiven, twee groene en twee rode lampen
+	constexpr double SCHUIF_OP = 0.60;        // m dat een schuif omhoog gaat (gereedschap/sluis/deuren.py)
+	constexpr double LAMP = 0.19;             // m: rood zit zoveel boven het midden van het sein, groen eronder (gereedschap/sluis/kade.py)
+}
+
+/// De stenen en het hout van dit model krijgen het peil van water Nr (TekenSluis).
+void AVletPawn::NatteStof(UStaticMeshComponent* Deel, int32 Nr)
+{
+	const TArray<FName> Namen = Deel->GetMaterialSlotNames();
+	for (int32 I = 0; I < Namen.Num(); I++)
+	{
+		if (!Namen[I].ToString().StartsWith(TEXT("sluis_"))) continue;
+		if (UMaterialInstanceDynamic* Stof = Deel->CreateDynamicMaterialInstance(I))
+		{
+			Sluis.Stof.Add(Stof);
+			Sluis.StofNr.Add(Nr);
+		}
+	}
+}
+
+/// Per kant van een sluis de delen van PER_KANT, in die volgorde. De kolkmuren hangen niet aan een kant en staan alleen in Sluis.Stof.
 void AVletPawn::MaakSluis()
 {
-	for (const vletspel::SluisKant& K : Spel->sluisdeuren())
+	const auto Los = [this](const FString& Naam, bool bSchaduw)
 	{
-		const FString Blad = FString::Printf(TEXT("sluis_deur_%d"), K.sluis);
-		for (int32 I = 0; I < 6; I++)
+		UStaticMeshComponent* Deel = MaakModel(*Naam, bSchaduw);
+		Deel->SetUsingAbsoluteLocation(true);
+		Deel->SetUsingAbsoluteRotation(true);
+		Deel->SetUsingAbsoluteScale(true);
+		return Deel;
+	};
+	const std::vector<vletspel::SluisKant>& Kanten = Spel->sluisdeuren();
+	Sluis.Peil.Init(FLinearColor(-99.0f, 0.0f, 0.0f, 0.0f), static_cast<int32>(Kanten.size() * 3 / 2));
+	for (int32 Nr = 0; Nr < static_cast<int32>(Kanten.size()); Nr++)
+	{
+		const vletspel::SluisKant& K = Kanten[Nr];
+		for (int32 I = 0; I < PER_KANT; I++)
 		{
-			UStaticMeshComponent* Deel = MaakModel(I < 2 ? *Blad : I < 4 ? TEXT("sluis_lamp_groen") : TEXT("sluis_lamp_rood"), I < 2);
-			Deel->SetUsingAbsoluteLocation(true);
-			Deel->SetUsingAbsoluteRotation(true);
-			Deel->SetUsingAbsoluteScale(true);
-			if (I >= 2) Deel->SetWorldLocation(Plek(K.lamp[I % 2]));
-			SluisDelen.Add(Deel);
+			const TCHAR* Soort = I < 2 ? TEXT("deur") : I < 4 ? TEXT("schuif") : I < 6 ? TEXT("lamp_groen") : TEXT("lamp_rood");
+			UStaticMeshComponent* Deel = Los(I < 4 ? FString::Printf(TEXT("sluis_%s_%d"), Soort, K.sluis) : FString::Printf(TEXT("sluis_%s"), Soort), I < 4);
+			if (I < 4) NatteStof(Deel, Nr);
+			else Deel->SetWorldLocation(Plek(K.lamp[I % 2]) + FVector(0.0, 0.0, (I < 6 ? -LAMP : LAMP) * 100.0));
+			Sluis.Delen.Add(Deel);
 		}
+		if (Nr % 2) continue;
+		UStaticMeshComponent* Kolk = Los(FString::Printf(TEXT("sluis_kolk_%d"), K.sluis), true);      // dit model staat al op zijn plek in het vaargebied
+		Kolk->SetWorldLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
+		NatteStof(Kolk, static_cast<int32>(Kanten.size()) + Nr / 2);
 	}
 }
 
 void AVletPawn::TekenSluis()
 {
-	if (SluisDelen.IsEmpty()) return;
+	if (Sluis.Delen.IsEmpty()) return;
 	const std::vector<vletspel::SluisKant>& Kanten = Spel->sluisdeuren();
-	for (int32 Nr = 0; Nr < static_cast<int32>(Kanten.size()); Nr++)
+	const int32 Aantal = static_cast<int32>(Kanten.size());
+	TArray<FLinearColor> Peil = Sluis.Peil;      // (kolk, water 1, water 2, tot hier is de muur nat), zie plas/sluis.py
+	for (int32 Nr = 0; Nr < Aantal; Nr++)
 	{
 		const vletspel::SluisKant& K = Kanten[Nr];
 		for (int32 I = 0; I < 2; I++)
 		{
-			SluisDelen[Nr * 6 + I]->SetWorldLocationAndRotation(Plek(K.scharnier[I]), FRotator(0.0, -FMath::RadiansToDegrees(K.draai[I]), 0.0));
-			SluisDelen[Nr * 6 + 2 + I]->SetVisibility(K.groen);
-			SluisDelen[Nr * 6 + 4 + I]->SetVisibility(!K.groen);
+			const FRotator Draai(0.0, -FMath::RadiansToDegrees(K.draai[I]), 0.0);
+			const FVector Schaal(1.0, K.spiegel[I] ? -1.0 : 1.0, 1.0), Hier = Plek(K.scharnier[I]);
+			Sluis.Delen[Nr * PER_KANT + I]->SetWorldTransform(FTransform(Draai, Hier, Schaal));
+			Sluis.Delen[Nr * PER_KANT + 2 + I]->SetWorldTransform(FTransform(Draai, Hier + FVector(0.0, 0.0, K.schuif * SCHUIF_OP * 100.0), Schaal));
+			Sluis.Delen[Nr * PER_KANT + 4 + I]->SetVisibility(K.groen);
+			Sluis.Delen[Nr * PER_KANT + 6 + I]->SetVisibility(!K.groen);
 		}
+		Peil[Nr] = FLinearColor(K.kolk, K.hoog, K.laag, K.nat);
+		if (Nr % 2 == 0) Peil[Aantal + Nr / 2] = FLinearColor(K.kolk, K.buiten, Kanten[Nr + 1].buiten, FMath::Max(K.nat, Kanten[Nr + 1].nat));
 	}
-}
-
-/// -routefoto: legt de vlet op een paar plekken langs de vaarroute en maakt daar foto's. Elke plek duurt 8 s, dan zijn de plaatjes scherp geladen.
-void AVletPawn::RouteFotos(float DeltaSeconds)
-{
-	struct FPunt { double X, Z, Koers, Graden, Hoogte, Afstand; const TCHAR* Naam; };      // graden: van welke kant de camera kijkt, 180 is van achteren
-	static const FPunt Punten[] = {
-		{ -791.0, 143.8, 294.0, 180.0, 0.30, 14.0, TEXT("route_1_voor_de_sluis") }, { -828.0, 127.3, 294.0, 150.0, 0.55, 14.0, TEXT("route_2_in_de_kolk") },
-		{ -870.0, 118.0, 278.0, 15.0, 0.55, 14.0, TEXT("route_3_achter_de_sluis") }, { -1200.0, -283.0, 323.0, 180.0, 0.25, 14.0, TEXT("route_4_boezem") },
-		{ -2800.0, -563.0, 259.0, 170.0, 0.25, 14.0, TEXT("route_5_schiekanaal") }, { -3440.0, -408.0, 235.0, 180.0, 0.35, 16.0, TEXT("route_6_bergsluis") },
-		{ -4600.0, 121.0, 289.0, 180.0, 0.25, 14.0, TEXT("route_7_schie") }, { -5324.0, 1558.0, 135.0, 180.0, 0.25, 14.0, TEXT("route_8_delfshaven") },
-		{ -3794.0, 2918.0, 110.0, 180.0, 0.30, 16.0, TEXT("route_9_coolhaven") },
-	};
-	constexpr double PER_PLEK = 8.0, BEGIN = 20.0, SCHUTTEN = 12.0;
-	WalIn = vletspel::Invoer();
-	const double Toen = ProefWacht;
-	ProefWacht += DeltaSeconds;
-	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
-	const int32 Aantal = static_cast<int32>(UE_ARRAY_COUNT(Punten));
-	const double Klaar = BEGIN + PER_PLEK * Aantal;
-	for (int32 I = 0; I <= Aantal; I++)      // de laatste keer weer in de kolk, om te schutten
+	for (int32 I = 0; I < Sluis.Stof.Num(); I++)
 	{
-		const FPunt& P = Punten[I < Aantal ? I : 1];
-		const double Van = BEGIN + PER_PLEK * I;
-		if (Nu(Van)) Spel->zet_start(P.X, P.Z, P.Koers);
-		if (ProefWacht >= Van)
-		{
-			const vletspel::Houding B = Spel->vaartuig();
-			KijkRichting = FMath::Atan2(-B.x.z, B.x.x) + FMath::DegreesToRadians(P.Graden);
-			KijkHoogte = P.Hoogte;
-			KijkAfstand = P.Afstand;
-			KijkRust = 0.0;
-		}
-		if (I < Aantal && Nu(Van + PER_PLEK - 0.5)) Foto(P.Naam);
+		const int32 Nr = Sluis.StofNr[I];
+		if (!Peil[Nr].Equals(Sluis.Peil[Nr], 0.002f)) Sluis.Stof[I]->SetVectorParameterValue(TEXT("Peil"), Peil[Nr]);
 	}
-	if (Nu(Klaar + 0.5)) WalIn.hijs_groot = WalIn.hijs_fok = true;      // zonder zeilen blijft hij in het midden liggen
-	if (Nu(Klaar + 1.0)) WalIn.sluis = true;
-	if (Nu(Klaar + SCHUTTEN)) Foto(TEXT("route_10_schutten"));
-	if (Nu(Klaar + SCHUTTEN + 2.0))
-	{
-		UE_LOG(LogVlet, Display, TEXT("Foto's van de vaarroute klaar, gemiddeld %.1f fps, water in de sluis op %.2f m"), Fps, Spel->waterhoogte(-828.0, 127.3));
-		Stoppen();
-	}
+	for (int32 Nr = 0; Nr < Peil.Num(); Nr++) if (!Peil[Nr].Equals(Sluis.Peil[Nr], 0.002f)) Sluis.Peil[Nr] = Peil[Nr];
 }

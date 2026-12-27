@@ -89,6 +89,8 @@ struct Meters {
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
 	ZeilTip zeiltip = ZeilTip::GEEN;
 	bool vlaag = false;          // het waait hier nu harder dan daarnet
+	std::string voorrang;        // wie er moet wijken, of hoe het ging; leeg = geen boot in de buurt
+	bool voorrang_goed = false;  // je hoeft niets te doen, of het ging goed
 	double roer = 0.0;           // -1 bakboord .. 1 stuurboord
 	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
@@ -120,6 +122,7 @@ struct Meters {
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
 	std::string sluis, brug;     // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp)
 	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
+	double sluis_water = 0.0, sluis_deur = 0.0;      // hoe hard je het water door de schuiven en de draaiende deuren hoort, 0..1
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
 	int scouts = 3;              // aan boord, met de stuurman erbij
 	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
@@ -158,6 +161,8 @@ public:
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
 	const ZeilVorm& zeilvorm(int nr, bool schouw) const;
+	/// Bij vrij zeilen varen er andere boten rond (vrij.h); hoeveel kiest de speler. Standaard uit, dan is de plas leeg.
+	void laat_rondvaren(bool aan);
 	const std::vector<AndereBoot>& anderen() const;      // leeg als je alleen vaart
 	Punt naam_plek(const AndereBoot& a) const;    // daar hoort zijn naam: boven zijn mast, of boven de motorboot die hij vaart
 	OeverPlaat oeverplaat() const;                // een keer nodig, bij het begin
@@ -279,7 +284,7 @@ public:
 	bool in_reserve() const;                    // je vaart in de reservevlet
 	const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
 	bool tweede_te_zien() const;
-	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, ook bij samen zeilen
+	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld

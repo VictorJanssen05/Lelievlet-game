@@ -19,6 +19,8 @@ public:
 	virtual bool op_route(double) const { return false; }
 	/// Hoogte van het water zonder golven op tijd t.
 	virtual double peil(double, double, double) const { return 0.0; }
+	/// N waarmee het water van een sluis die werkt een boot meetrekt.
+	virtual Vector2 stroom(const Vector2&, double) const { return Vector2(); }
 	virtual bool onder_brug(const Vector2&) const { return false; }
 	/// Kracht van een lage brug op een staande mast op deze plek, met deze snelheid.
 	virtual Vector2 mast_kracht(const Vector2&, const Vector2&) const { return Vector2(); }

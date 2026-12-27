@@ -58,6 +58,7 @@ void VletSpel::Binnen::Loods::verder(double dt) {
 	if (tweede.plek >= 0 && tweede.plek == b.helling->erf.plek) tweede.plek = tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;      // net tegelijk neergezet
 	zet_boot();
 	zet_scouts(dt);
+	if (b.plas.route) b.sluiswacht.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, b.boot_nr, scouts);
 }
 
 int VletSpel::Binnen::Loods::vrije_plek() const {
