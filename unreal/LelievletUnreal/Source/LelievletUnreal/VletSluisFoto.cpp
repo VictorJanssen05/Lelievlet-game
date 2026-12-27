@@ -62,7 +62,16 @@ void AVletPawn::RouteFotos(float DeltaSeconds)
 			break;
 		}
 	}
-	if (Nu(Klaar + SCHUT_DUUR * 2.0))
+	// en in het donker: branden de lichtmasten?
+	const double Donker = Klaar + SCHUT_DUUR * 2.0;
+	if (Nu(Donker))
+	{
+		ZetDag(3);
+		Spel->zet_start(Sluizen[0].X, Sluizen[0].Z, Sluizen[0].Koers);
+	}
+	if (ProefWacht >= Donker) Kijk(165.0, 0.30, 11.0);
+	if (Nu(Donker + PER_PLEK - 0.5)) Foto(TEXT("sluis_kralingen_f_donker"));
+	if (Nu(Donker + PER_PLEK + 1.0))
 	{
 		UE_LOG(LogVlet, Display, TEXT("Foto's van de vaarroute klaar, gemiddeld %.1f fps"), Fps);
 		Stoppen();
