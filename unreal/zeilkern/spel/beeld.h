@@ -64,6 +64,7 @@ struct AndereLoper {
 	eigen::Zeiler kleren;                      // gekozen = nee: de kleren van het model
 	std::string vast;                          // model in zijn rechterhand, leeg = niets
 	Houding hand;                              // en waar dat is, op de kaart
+	bool zegt = false;                         // naam is wat hij zegt: wit in plaats van de kleur van zijn boot
 };
 
 /// Welk stuk van de boot zijn vak in rompatlas.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
