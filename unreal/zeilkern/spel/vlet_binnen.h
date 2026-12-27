@@ -33,6 +33,13 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::vector<Houding> liggers;
 	EffectBeeld effect;
 	double effect_tijd = 0.0, boot_y = 0.0;
+	Klanken klanken;               // wat je om je heen hoort (vlet_klank.cpp)
+	KlankStand klankstand;
+	std::unordered_map<int64_t, float> bomen;      // hoeveel er per vak staan
+	double klank_tijd = 0.0, klank_wacht = 0.0;
+	void tel_bomen(const Variant& scene);
+	void kijk_rond(KlankStand& s);
+	void luister(const Punt& oor, int dag);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot

@@ -48,6 +48,7 @@ void AVletPawn::MaakGeluid()
 	Sluis.Klap = Laad(TEXT("sluis_klap_1"));
 	// een proefvaart draait terwijl iemand anders op de computer werkt: dan stil, behalve met -geluid
 	if (bProefvaart || bMenuFoto) bGeluid = FParse::Param(FCommandLine::Get(), TEXT("geluid"));
+	MaakKlanken();
 	const auto Er = [](const TArray<TObjectPtr<USoundWave>>& Lijst) { return Lijst.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num(); };
 	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + (Diesel->Sound ? 1 : 0) + (Hoorn->Sound ? 1 : 0) + SchipGeluid.FilterByPredicate([](const TObjectPtr<UAudioComponent>& S) { return S->Sound != nullptr; }).Num() + Er(Klappen.Tikken) + Er(Klappen.Stappen) + (Klappen.Dreun ? 1 : 0) + (Sluis.Water->Sound ? 1 : 0) + (Sluis.Deur->Sound ? 1 : 0) + (Sluis.Klap ? 1 : 0);
 	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 28 opnames geladen"), Aantal);
@@ -60,6 +61,7 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	const bool bAan = bGeluid && !(bMenu && bOnderweg);      // stil in de pauze
 	const auto Hard = [&](vletspel::Voorkeur V) { return bAan ? static_cast<float>(vletspel::volume(V)) : 0.0f; };
 	SpeelKlus(DeltaSeconds);
+	SpeelKlanken(DeltaSeconds);
 	const float Natuur = Hard(vletspel::VOL_NATUUR), Motor = Hard(vletspel::VOL_MOTOR), Effect = Hard(vletspel::VOL_EFFECT);
 	WindGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.wind));
 	WaterGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.water));

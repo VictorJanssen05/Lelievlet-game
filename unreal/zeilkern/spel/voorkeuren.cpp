@@ -23,7 +23,7 @@ const VoorkeurSoort& soort(size_t i) {
 		{S::AANUIT, "trillen", INSTEL_KIJKEN, "Controller laat je voelen", "Trillen bij een botsing, een gijp of in de RIB.", 1.0},
 		{S::AANUIT, "muis_sturen", INSTEL_KIJKEN, "Sturen met de muis", "Schuiven in beeld voor het roer en de schoten.", 0.0},
 		{S::SCHUIF, "vol_alles", INSTEL_GELUID, "Alles", "", 1.0, 0.0, 1.0, 0.1},
-		{S::SCHUIF, "vol_natuur", INSTEL_GELUID, "Wind en water", "", 1.0, 0.0, 1.0, 0.1},
+		{S::SCHUIF, "vol_natuur", INSTEL_GELUID, "Wind, water en vogels", "Alles wat je buiten hoort.", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_motor", INSTEL_GELUID, "Motoren", "De RIB en de andere motorboten.", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_effect", INSTEL_GELUID, "Botsen en lopen", "", 1.0, 0.0, 1.0, 0.1},
 		{S::KEUZE, "hud", INSTEL_BEELD, "Meters in beeld", "Alles: ook je helling, je schoten en de wind aan boord (geel).", 1.0, 0.0, 1.0, 1.0, {"Rustig", "Alles"}},

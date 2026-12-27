@@ -92,6 +92,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
+| Riet, vogels, oever, jachthaven, zeilen, gijp en golfklappen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `eenmalig` |
+| Wat er om je heen geluid maakt: riet, bomen, masten, motoren van anderen | `spel/vlet_klank.cpp` | `kijk_rond`, `luister` |
+| Welke vogel waar en wanneer roept | `spel/vogels.cpp` | `VOGELS`, `zoek` |
+| Die geluiden afspelen, van links en rechts | `Source/VletKlanken.cpp` | `MaakKlanken`, `SpeelKlanken` |
+| Waar de masten van de jachthavens staan | `gereedschap/masten.py` (`spel/masten.h`) | `masten` |
 | Voetstappen: wanneer, hoe hard en waarop | `wal/stappen.cpp` | `stap` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
 | Startplek, en inlezen van alle bestanden | `spel/vlet_laden.cpp`, `spel/vlet_inlezen.cpp` | `begin`, `laad` |
