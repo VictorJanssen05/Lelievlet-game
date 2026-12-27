@@ -13,6 +13,7 @@ struct Wijkvraag {
 	std::vector<double> sturen = {};       // rad kompas: waar elke boot van alle nu heen stuurt; NAN of te kort = hij vaart rechtdoor
 	const zeil::LakeData* plas = nullptr;  // zonder: overal water
 	double ruim = 13.0;                    // m tussen twee boten: meer hoeft niet
+	bool stelt_uit = true;                 // wacht met overstag gaan zolang er iemand in de buurt is: rustig, maar in een wedstrijd kost dat veel tijd
 };
 
 /// Welke koers boot i moet varen om vrij te blijven van de anderen; NAN = gewoon zijn eigen weg.
