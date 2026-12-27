@@ -97,13 +97,28 @@ def geleiding(k, a, b, peil, water):
         k.buis("rood", [p(lang, -0.16, peil + h), p(lang, -0.16, peil + h + 0.09)], 0.149, 16)
 
 
-def bord(k, plek, y):
-    """Blauw bord op de wachtsteiger, met het kastje om de sluis te bedienen ernaast."""
-    s = k.s
+def letter_p(k, midden, rechts, voor):
+    """De witte P van het bord "hier mag je aanleggen" (BPR E.5): een stok en een boog, op een plek met de richtingen naar rechts en naar de kijker."""
+    m, r, v = (np.asarray(w, float) for w in (midden, rechts, voor))
+    op = np.array([0.0, 1.0, 0.0])
+    h = np.linspace(-np.pi / 2, np.pi / 2, 9)
+    boog = [(0.02 + 0.075 * np.cos(q), 0.07 + 0.085 * np.sin(q)) for q in h]
+    lijnen = [((-0.075, -0.17), (-0.075, 0.177))] + [((-0.075, y), (0.02, y)) for y in (-0.015, 0.155)] + list(zip(boog, boog[1:]))
+    for i, (a, b) in enumerate(lijnen):
+        a, b = np.array(a), np.array(b)
+        lang = np.linalg.norm(b - a)
+        q = (b - a) / lang
+        e = np.array([r * q[0] + op * q[1], r * -q[1] + op * q[0], v])
+        k.balk("wit", m + r * (a + b)[0] / 2 + op * (a + b)[1] / 2 + v * i * 0.0006, np.array((lang / 2 + 0.008, 0.022, 0.003))[:, None] * e)
+
+
+def bord(k, plek, y, op):
+    """Blauw bord met een witte P op de wachtsteiger. op: de kant langs de kolk waar je vandaan komt."""
     l, d = plek
     k.pijp("zink", [(l, d, y), (l, d, y + 1.85)], 0.03, 10)
     for stof, half, dik in (("wit", 0.27, 0.008), ("blauw", 0.25, 0.011)):
-        k.blok(stof, (l - 0.03 - dik, l - 0.03 + dik), (d - half, d + half), (y + 1.55 - half, y + 1.55 + half))
+        k.blok(stof, (l + op * 0.03 - dik, l + op * 0.03 + dik), (d - half, d + half), (y + 1.55 - half, y + 1.55 + half))
+    letter_p(k, k.s.plek(l + op * 0.043, d, y + 1.55), k.e[2] * op, k.e[0] * op)
 
 
 def voorhaven(k):
@@ -120,7 +135,7 @@ def voorhaven(k):
         r = (np.array(b) - a) / np.linalg.norm(np.array(b) - a)
         kant = np.array([-r[1], r[0]]) * (BREED / 2 - 0.12)      # de kant van de muur
         kant = kant if kant[1] < 0 else -kant
-        bord(k, (np.array(a) + b) / 2 + kant, peil + 0.45)
+        bord(k, (np.array(a) + b) / 2 + kant, peil + 0.45, -1 if a[0] < 40 else 1)
         for f in (0.12, 0.5, 0.88):      # klampen om je lijn op te leggen
             q = np.array(a) + (np.array(b) - a) * f - kant
             k.pijp("ijzer", [(*(q - r * 0.14), peil + 0.53), (*(q + r * 0.14), peil + 0.53)], 0.022, 8)
