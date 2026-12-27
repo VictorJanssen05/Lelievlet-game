@@ -22,6 +22,7 @@ void SamenScherm::teken() {
 		case NIEUW: teken_nieuw(); break;
 		case WACHTEN: teken_wachten(); break;
 		case MEEDOEN: teken_spel(); break;
+		case NAMEN: teken_namen(); break;
 		default: break;
 	}
 }
@@ -93,7 +94,7 @@ void SamenScherm::teken_spel() {
 		doek.vak(X, y, B, 46, KNOP, 12.0);
 		doek.vak(X + 16, y + 13, 20, 20, spel.kleur_van(s.boot), 10.0);
 		doek.tekst(X + 50, y + 8, s.naam, s.id == k.welkom.id ? GEEL : WIT, 26);
-		doek.tekst(X + B - 16, y + 10, spel.boot_naam(s.boot), DIM, 22, 1);
+		doek.tekst(X + B - 16, y + 10, spel.boot_van(s), DIM, 22, 1);
 		y += 52.0;
 	}
 	y += 8.0;
@@ -116,7 +117,10 @@ void SamenScherm::teken_spel() {
 			else knoppen.knop(doek, OPNIEUW, X, y, B, 76, "Opnieuw beginnen", "bocht");
 		}
 	}
-	knoppen.knop(doek, WEG, X, 990, B, 66, "Uit dit spel", "stoppen");
+	const bool namen = namen_er();      // dan delen ze de onderste regel
+	const double half = (B - 12.0) / 2.0;
+	if (namen) knoppen.knop(doek, NAMEN_OPEN, X + half + 12, 990, half, 66, "Bootnamen", "", Knoppen::GEWOON, 26);
+	knoppen.knop(doek, WEG, X, 990, namen ? half : B, 66, "Uit dit spel", "stoppen");
 }
 
 }  // namespace vletspel

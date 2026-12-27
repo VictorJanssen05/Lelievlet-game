@@ -74,7 +74,8 @@ Json BeheerDaden::toon_speler(const net::Server& s, const net::Speler& p, double
 	}
 	const int gebied = s.inst.gebied < static_cast<int>(std::size(vletspel::GEBIEDEN)) ? s.inst.gebied : 0;      // een speler vraagt het gebied zelf aan
 	const boten::Vloot& vloot = *vletspel::GEBIEDEN[gebied].vloot;
-	return {{"id", p.id}, {"naam", p.naam}, {"waar", waar}, {"host", p.beheerder}, {"minuten", static_cast<int>((nu - s.binnen_sinds(p.id)) / 60.0)},
+	const net::Server::Eigen* eigen = s.eigen_vlet(p.id);
+	return {{"id", p.id}, {"naam", p.naam}, {"bootnaam", eigen ? eigen->naam : ""}, {"bootnaam_af", eigen && eigen->verborgen}, {"waar", waar}, {"host", p.beheerder}, {"minuten", static_cast<int>((nu - s.binnen_sinds(p.id)) / 60.0)},
 		{"boot", p.boot >= 0 && p.boot < vloot.aantal ? vloot[p.boot].naam : ""}};
 }
 

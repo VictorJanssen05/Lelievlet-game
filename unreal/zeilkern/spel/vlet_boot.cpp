@@ -85,7 +85,7 @@ int VletSpel::boot_nr() const { return b->boot_nr; }
 bool VletSpel::schouw() const { return b->schouw; }
 
 void VletSpel::zet_boot(int nr) {
-	if (samen()) return b->samen->klant.wens({net::Wens::BOOT, nr, 0.0, 0.0, 0});
+	if (samen()) return b->samen->kies_boot(nr);
 	b->gekozen = nr;
 	if (!lessen_open()) b->neem_boot(nr);
 }

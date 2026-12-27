@@ -113,70 +113,76 @@ namespace
 void AVletPawn::VerfEigen(bool bOpnieuw)
 {
 	const vletspel::EigenBeeld Wil = Spel->eigen_beeld();
-	const bool bMijn = Wil.er && Gebied == 0 && !Spel->schouw() && ToonNr == Wil.plek;
-	if (!bMijn)
+	if (Wil.er && Gebied == 0 && !Spel->schouw() && ToonNr == Wil.plek)
 	{
-		if (!bOpnieuw && Eigen.bOpBoot) VerfBoot(ToonNr, Delen, Zeilen, NaamDeel);
-		if (Eigen.Naam) Eigen.Naam->SetVisibility(false);
-		Eigen.bOpBoot = false;
+		int Deuk = 0;
+		const std::vector<eigen::Kuil>& Kuil = Spel->kuilen(Deuk);
+		VerfVlet(Eigen.Verf, Wil, Kuil, Deuk, bOpnieuw, Delen, Zeilen, NaamDeel);
 		return;
 	}
-	const bool bAlles = bOpnieuw || !Eigen.bOpBoot;
-	int Deuk = 0;
-	const std::vector<eigen::Kuil>& Kuil = Spel->kuilen(Deuk);      // de letters buigen mee met een deuk in de boeg
-	const bool bBuig = Deuk != Eigen.NaamDeuk;
-	if (!bAlles && !bBuig && Wil == Eigen.Toont) return;
-	Eigen.NaamDeuk = Deuk;
-	if (!Eigen.Bron) Eigen.Bron = LeesBron();
-	const vletspel::EigenBeeld Was = Eigen.Toont;
-	Eigen.bOpBoot = true;
-	Eigen.Toont = Wil;
+	if (!bOpnieuw && Eigen.Verf.bOpBoot) VerfBoot(ToonNr, Delen, Zeilen, NaamDeel);
+	if (Eigen.Verf.Naam) Eigen.Verf.Naam->SetVisibility(false);
+	Eigen.Verf.bOpBoot = false;
+}
 
-	if (!Eigen.Beslag) Eigen.Beslag = UMaterialInstanceDynamic::Create(Materiaal(TEXT("M_bootkleur")), this);
-	Eigen.Beslag->SetVectorParameterValue(TEXT("Kleur"), FLinearColor::FromSRGBColor(FColor((Wil.beslag >> 16) & 255, (Wil.beslag >> 8) & 255, Wil.beslag & 255)));
+/// Verft een boot als eigen vlet, van jou of van een ander. Deuk: de versie van Kuil, want de letters buigen mee met een deuk in de boeg.
+void AVletPawn::VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw,
+	const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord)
+{
+	const bool bAlles = bOpnieuw || !V.bOpBoot;
+	const bool bBuig = Deuk != V.NaamDeuk;
+	if (!bAlles && !bBuig && Wil == V.Toont) return;
+	V.NaamDeuk = Deuk;
+	if (!Eigen.Bron) Eigen.Bron = LeesBron();
+	const vletspel::EigenBeeld Was = V.Toont;
+	V.bOpBoot = true;
+	V.Toont = Wil;
+
+	if (!V.Beslag) V.Beslag = UMaterialInstanceDynamic::Create(Materiaal(TEXT("M_bootkleur")), this);
+	V.Beslag->SetVectorParameterValue(TEXT("Kleur"), FLinearColor::FromSRGBColor(FColor((Wil.beslag >> 16) & 255, (Wil.beslag >> 8) & 255, Wil.beslag & 255)));
 	if (bAlles)
 	{
-		for (UStaticMeshComponent* Deel : Delen)
+		for (UStaticMeshComponent* Deel : BootDelen)
 		{
 			const int32 Vak = Deel->GetMaterialIndex(KLEURVAK);
-			if (Vak != INDEX_NONE) Deel->SetMaterial(Vak, Eigen.Beslag);
+			if (Vak != INDEX_NONE) Deel->SetMaterial(Vak, V.Beslag);
 		}
 	}
 
-	if (Eigen.Nummers.IsEmpty() || Wil.nummer != Was.nummer)
+	if (V.Nummers.IsEmpty() || Wil.nummer != Was.nummer)
 	{
-		Eigen.Nummers.Reset();
+		V.Nummers.Reset();
 		for (int32 Kant = 0; Kant < 2; Kant++)
 		{
 			std::vector<uint8_t> Beeld = Eigen.Bron->Doek[Kant];
 			Eigen.Bron->Cijfers.zet(Beeld, Eigen.Bron->Breed, Eigen.Bron->Hoog, Kant == 1, Wil.nummer);
-			Eigen.Nummers.Add(Beeld.empty() ? nullptr : MaakBeeld(Beeld.data(), Eigen.Bron->Breed, Eigen.Bron->Hoog));
-			if (Eigen.Doek.Num() <= Kant) Eigen.Doek.Add(UMaterialInstanceDynamic::Create(Materiaal(FString::Printf(TEXT("M_zeil_groot_%s"), KANTEN[Kant])), this));
-			if (Eigen.Nummers[Kant]) Eigen.Doek[Kant]->SetTextureParameterValue(TEXT("Doek"), Eigen.Nummers[Kant]);
+			V.Nummers.Add(Beeld.empty() ? nullptr : MaakBeeld(Beeld.data(), Eigen.Bron->Breed, Eigen.Bron->Hoog));
+			if (V.Doek.Num() <= Kant) V.Doek.Add(UMaterialInstanceDynamic::Create(Materiaal(FString::Printf(TEXT("M_zeil_groot_%s"), KANTEN[Kant])), this));
+			if (V.Nummers[Kant]) V.Doek[Kant]->SetTextureParameterValue(TEXT("Doek"), V.Nummers[Kant]);
 		}
 	}
-	if (bAlles) for (int32 Kant = 0; Kant < 2; Kant++) if (Eigen.Nummers[Kant]) Zeilen[Kant]->SetMaterial(0, Eigen.Doek[Kant]);
+	if (bAlles) for (int32 Kant = 0; Kant < 2; Kant++) if (V.Nummers[Kant]) Doeken[Kant]->SetMaterial(0, V.Doek[Kant]);
 
-	if (bAlles) NaamDeel->SetStaticMesh(nullptr);
-	if (!Eigen.Naam)
+	if (bAlles) Bord->SetStaticMesh(nullptr);
+	if (!V.Naam)
 	{
-		Eigen.Naam = NewObject<UProceduralMeshComponent>(this);
-		Eigen.Naam->SetMobility(EComponentMobility::Movable);
-		Eigen.Naam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Eigen.Naam->SetCastShadow(false);
-		Eigen.Naam->SetupAttachment(NaamDeel->GetAttachParent());
-		Eigen.Naam->SetRelativeTransform(NaamDeel->GetRelativeTransform());
-		Eigen.Naam->RegisterComponent();
+		V.Naam = NewObject<UProceduralMeshComponent>(this);
+		V.Naam->SetMobility(EComponentMobility::Movable);
+		V.Naam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		V.Naam->SetCastShadow(false);
+		V.Naam->SetupAttachment(Bord->GetAttachParent());
+		V.Naam->SetRelativeTransform(Bord->GetRelativeTransform());
+		V.Naam->RegisterComponent();
 	}
-	Eigen.Naam->SetVisibility(true);
+	V.Naam->SetVisibility(true);
 	if (!bAlles && !bBuig && Wil.naam == Was.naam) return;
-	Eigen.Naam->ClearAllMeshSections();
+	V.Naam->ClearAllMeshSections();
 	if (Wil.naam.empty() || !Eigen.Bron->Plaat.er()) return;
 	const eigen::LetterBeeld Letters = Eigen.Bron->Plaat.beeld(Wil.naam);
 	TArray<uint8> Verflaag;
 	Verflaag.Reserve(static_cast<int32>(Letters.punten.size()) * 4);
 	for (const uint8_t P : Letters.punten) Verflaag.Append({ static_cast<uint8>(GEEL & 255), static_cast<uint8>((GEEL >> 8) & 255), static_cast<uint8>(GEEL >> 16), P });
-	Eigen.Letters = MaakBeeld(Verflaag.GetData(), Letters.breed, Letters.hoog);
+	V.Letters = MaakBeeld(Verflaag.GetData(), Letters.breed, Letters.hoog);
 	const eigen::NaamVorm Vorm = Eigen.Bron->Plaat.vorm(Wil.naam, Kuil);
 	TArray<FVector> Punten, Normalen;
 	TArray<FVector2D> Uv;
@@ -189,28 +195,27 @@ void AVletPawn::VerfEigen(bool bOpnieuw)
 		Uv.Add(FVector2D(Vorm.uv[I * 2], Vorm.uv[I * 2 + 1]));
 	}
 	for (int32 I = 0; I + 2 < N; I += 3) Driehoeken.Append({ I, I + 2, I + 1 });      // Unreal telt de hoeken andersom
-	Eigen.Naam->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+	V.Naam->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
 	// het materiaal van de naam op een clubboot doet precies dit; kan zijn plaatje niet anders, dan dat van plas/eigen.py
 	UMaterialInterface* Stof = nullptr;
-	if (const UStaticMesh* Bord = LaadModel(TEXT("naam_3"))) Stof = Bord->GetMaterial(0);
+	if (const UStaticMesh* Clubnaam = LaadModel(TEXT("naam_3"))) Stof = Clubnaam->GetMaterial(0);
 	if (!HeeftPlaatje(Stof)) Stof = Materiaal(TEXT("M_rompnaam"));
 	if (!HeeftPlaatje(Stof))
 	{
 		UE_LOG(LogVlet, Warning, TEXT("Geen materiaal voor de naam op de boeg: het onderdeel 'eigen' moet gebouwd worden"));
-		Eigen.Naam->SetVisibility(false);
+		V.Naam->ClearAllMeshSections();
 		return;
 	}
 	UMaterialInstanceDynamic* Lak = UMaterialInstanceDynamic::Create(Stof, this);
-	Lak->SetTextureParameterValue(PLAATJE, Eigen.Letters);
-	Eigen.Naam->SetMaterial(0, Lak);
+	Lak->SetTextureParameterValue(PLAATJE, V.Letters);
+	V.Naam->SetMaterial(0, Lak);
 }
 
-/// Huid, haar, shirt en broek zoals gekozen bij Jouw zeiler. Zonder keuze houdt hij de kleren van het model.
-void AVletPawn::KleedZeiler(UProceduralMeshComponent* Mens)
+/// Huid, haar, shirt en broek zoals gekozen bij Jouw zeiler, van jou of van een ander. Zonder keuze houdt hij de kleren van het model.
+void AVletPawn::KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler& Keuze)
 {
 	if (!Mens || Mens->GetNumSections() != eigen::MENSDELEN) return;
-	eigen::Zeiler Z = Spel->profiel().zeiler;
-	if (!Z.gekozen) Z = eigen::Zeiler();
+	const eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
 	for (int32 I = 0; I < eigen::MENSDELEN; I++)
 	{
 		const eigen::MensDeel Deel = static_cast<eigen::MensDeel>(I);

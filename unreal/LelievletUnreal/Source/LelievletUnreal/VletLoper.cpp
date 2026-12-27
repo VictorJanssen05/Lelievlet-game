@@ -13,7 +13,7 @@ void AVletPawn::MaakLoper()
 	Schipper->SetUsingAbsoluteRotation(true);
 	Schipper->RegisterComponent();
 	if (KleedHuid(Schipper, Spel->lijf(), TEXT("te_voet"))) TekenHuid(Schipper, Spel->lijf(), true);
-	KleedZeiler(Schipper);
+	KleedZeiler(Schipper, Spel->profiel().zeiler);
 	Schipper->SetVisibility(false);
 }
 

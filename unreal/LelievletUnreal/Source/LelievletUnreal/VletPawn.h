@@ -84,7 +84,7 @@ private:
 	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer);
 	void MaakAnder(const vletspel::AndereBoot& Boot);
 	void TekenAnderen();
-	void MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot);
+	void MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot); void TekenUiterlijk(FAndereVlet& A, const vletspel::AndereBoot& Boot, bool bOpnieuw);      // VletUiterlijk.cpp
 	void ZetFok(const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, bool bSchouw);
 	void LeesSamen();
 	void HaalServers();
@@ -111,8 +111,8 @@ private:
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
 	void MaakStuurman(); void KleedStuurman(const TCHAR* Model);
 	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
-	void VerfEigen(bool bOpnieuw); void KleedZeiler(UProceduralMeshComponent* Mens);      // VletEigenVerf.cpp
-	void MaakSchade(); void TekenSchade(); void BuigRomp(); void VerfRomp(); void KlaarSchade(); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil);      // VletSchade.cpp
+	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
+	void MaakSchade(); void TekenSchade(); void WerkSchade(FVletSchade& S, const FSchadeVan& Van); void BuigRomp(FVletSchade& S, const FSchadeVan& Van); void VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp); void KlaarSchade(); void KlaarSchade(FVletSchade& S); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil); void GeefSamenVlet();      // VletSchade.cpp en VletSchadeFoto.cpp
 	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
 	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp
 	void TekenStuurman(bool bEersteKeer);

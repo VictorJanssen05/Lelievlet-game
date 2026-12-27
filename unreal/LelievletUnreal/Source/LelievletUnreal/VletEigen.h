@@ -1,4 +1,4 @@
-// Wat Unreal onthoudt over je eigen vlet en je zeiler (VletEigen.cpp en VletEigenVerf.cpp).
+// Wat Unreal onthoudt over je eigen vlet en je zeiler (VletEigen.cpp en VletEigenVerf.cpp), en over de verf van de vlet van een ander.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -13,8 +13,9 @@ class UProceduralMeshComponent;
 class UTexture2D;
 struct FEigenBron;
 
+/// Hoe een eigen vlet nu geverfd is: die van jou, en bij samen zeilen die van een ander.
 USTRUCT()
-struct FVletEigen
+struct FVletVerf
 {
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Naam;             // de letters op de boeg
@@ -22,14 +23,22 @@ struct FVletEigen
 	UPROPERTY() TArray<TObjectPtr<UTexture2D>> Nummers;                // grootzeil, bakboord en stuurboord
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Doek;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Beslag;
-	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Kleren;   // van de stuurman en van de schipper aan wal
-
 	vletspel::EigenBeeld Toont;        // zo is de boot nu geverfd
 	int32 NaamDeuk = -1;               // de versie van de deuken waarmee de letters gebogen zijn
-	bool bOpBoot = false;              // de boot waar je in vaart is je eigen vlet
+	bool bOpBoot = false;              // deze boot is nu een eigen vlet
+};
+
+USTRUCT()
+struct FVletEigen
+{
+	GENERATED_BODY()
+	UPROPERTY() FVletVerf Verf;                                        // van de boot waar je in vaart
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Kleren;   // van de stuurman en van de schipper aan wal
+
 	std::shared_ptr<FEigenBron> Bron;  // de letters en cijfers uit Bron (VletEigenVerf.cpp)
 
 	int32 Versie = -1;                 // van het profiel, zoals het laatst bekeken
+	int32 Plek = -2;                   // waar je vlet in de lijst met boten staat
 	std::string Bewaard;               // zoals het op schijf staat
 	double Wacht = -1.0;               // s tot het bewaard wordt, na een verandering
 	double Zeker = 0.0;                // s sinds de laatste keer kijken of er iets te bewaren is

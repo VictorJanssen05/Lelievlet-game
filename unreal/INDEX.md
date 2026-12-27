@@ -96,10 +96,14 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, lopers, motorboten en sluizen van anderen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `volg_motorboten`, `vrije_rib` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
+| Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
+| Samen zeilen: het scherm Bootnamen | `spel/samen_namen.cpp` | `teken_namen`, `meld_naam` |
 | Samen zeilen in Unreal: openen, letters, naar de andere kaart, lopers tekenen | `Source/VletSamen.cpp` | `OpenSamen`, `WerkSamenBij`, `TekenAndereLopers`, `SamenFotos` |
 | Berichten tussen spelers en server, poorten, versienummer | `net/afspraken.h` | `VERSIE`, `SPELVERSIE`, `POORT` |
 | Server: wie mag erin, motorboten, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
 | Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
+| Eigen vlet en zeiler naar de anderen: wat er meegaat, klein ingepakt | `net/pas.h`, `net/pas.cpp` | `pak_pas`, `lees_pas` |
+| Server: eigen vletten doorgeven, bootnamen nakijken, melden en afkeuren | `net/server_pas.cpp` | `neem_pas`, `kijk_naam`, `meld_bootnaam`, `keur_bootnaam_af` |
 | Speler: verbinden, klok gelijk zetten, waar de anderen zijn | `net/klant.cpp` | `verder`, `klok`, `toen` |
 | Spellen vinden op de wifi of op internet | `net/zoeker.cpp`, de briefjes zelf `net/briefjes.cpp` | `ook`, `open_spel` |
 | Eigen spellen van spelers op een server, een spel op je eigen computer | `net/huis.cpp` | `maak_kamer`, `start` |
@@ -198,7 +202,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Je eigen naam op de boeg | `eigen/naam_plaat.cpp` | `beeld`, `vorm` |
 | Je eigen nummer in het zeil | `eigen/zeilnummer.cpp` | `zet` |
 | Je profiel bewaren (`Saved`), camera en foto's (`-vletfoto`) | `Source/VletEigen.cpp` | `LeesEigen`, `BewaarEigen`, `KijkEigen`, `EigenFotos` |
-| Je vlet en je zeiler verven in Unreal | `Source/VletEigenVerf.cpp` | `VerfEigen`, `KleedZeiler` |
+| Je vlet en je zeiler verven in Unreal | `Source/VletEigenVerf.cpp` | `VerfEigen`, `VerfVlet`, `KleedZeiler` |
+| De vlet en de kleren van een andere speler in Unreal | `Source/VletUiterlijk.cpp` | `TekenUiterlijk` |
 | Schade: hoe hard je ergens tegenaan kwam, klap of langsschuren | `eigen/schade_meter.cpp` | `contact`, `stap`, `haal` |
 | Schade: wat een klap aanricht, uitleg in beeld, verbrande verf | `eigen/schade_regels.cpp` | `verwerk`, `niveau`, `uitleg`, `verbrand` |
 | Schade: meeluisteren in het spel, vuil, vaaruren, wie iets overhoudt | `spel/vlet_schade.cpp` | `begin`, `na_stap`, `verder`, `demo` |
@@ -208,7 +213,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | De vorm van de romp inlezen en erop mikken | `eigen/romp.cpp` | `lees_glb`, `onder`, `raak`, `buitenkant` |
 | Klussen: een plek schuren, wassen, spoelen, drogen en verven | `eigen/klus_plek.cpp`, vorm van de kras in `eigen/klus_vorm.cpp` | `werk`, `wacht`, `nodig`, `bezwaar`, `opdracht`, `vorm_van` |
 | Klussen: welke spullen er zijn, met hun toets en kleur | `eigen/klus_spullen.cpp` | `SPUL`, `korrel_tip` |
-| Schade in Unreal: krassen, deuken en vuil tekenen, foto's (`-schadefoto`) | `Source/VletSchade.cpp` | `TekenLaag`, `BuigRomp`, `TekenSchade`, `SchadeFotos` |
+| Schade in Unreal: krassen, deuken en vuil tekenen | `Source/VletSchade.cpp`, foto's (`-schadefoto`) in `Source/VletSchadeFoto.cpp` | `TekenLaag`, `BuigRomp`, `WerkSchade`, `SchadeFotos` |
 | Hoe kapotte lak, schuurplekken, natte verf en vuil eruitzien | `Python/plas/schade.py` | `KLEUR`, `RUW`, `GLOED`, `DEKKING`, `VUIL` |
 | Klussen in Unreal: verfhoek, handen, stof, geluid, toetsen, camera | `Source/VletKlus.cpp` | `MaakKlus`, `TekenKlus`, `SpeelKlus`, `LeesKlus` |
 | Klussen: foto's (`-klusfoto`) | `Source/VletKlusFoto.cpp` | `KlusFotos` |

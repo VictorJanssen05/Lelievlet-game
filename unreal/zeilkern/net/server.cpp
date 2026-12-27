@@ -117,7 +117,7 @@ void Server::bericht(int van, const Bytes& b, double nu) {
 	Klant& k = i->second;
 	if (nu - k.venster > 1.0) {
 		k.venster = nu;
-		k.berichten = 0;
+		k.berichten = k.passen = 0;
 	}
 	if (++k.berichten > MAX_PER_S) return;
 	if (b[0] == HALLO && !k.binnen) return hallo(van, b, nu);
@@ -129,6 +129,7 @@ void Server::bericht(int van, const Bytes& b, double nu) {
 	const int id = id_van(van);
 	if (!k.binnen || id == 0) return;
 	if (b[0] == STAAT) return staat(k, id, b, nu);
+	if (b[0] == PAS) return neem_pas(k, id, b);
 	Wens w;
 	if (b[0] == WENS && lees_wens(b, w)) verzoek(*zoek(id), w, nu);
 }
@@ -206,6 +207,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	lijn.stuur(van, pak_vaartuigen(vaartuigen), true);
 	if (!sluizen.empty()) lijn.stuur(van, pak_sluizen(sluizen), true);
 	allen(pak_spelers(spelers));
+	alle_passen(van);
 	if (!fout.empty()) zeg(s.id, fout + " Je heet nu " + s.naam + ".");
 	if (inst.race) leider.erbij(s, tijd(nu));
 }
@@ -228,6 +230,7 @@ void Server::weg(int van) {
 	if (const Speler* s = zoek(id)) noteer(s->naam + " is weg");
 	verbinding_van.erase(id);
 	std::erase_if(spelers, [&](const Speler& s) { return s.id == id; });
+	passen.erase(id);
 	laat_motor(id);
 	if (inst.race) leider.weg(id);
 	allen(pak_spelers(spelers));
@@ -259,6 +262,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 			// drukten er twee tegelijk, dan geldt de eerste; de ander krijgt die stand terug
 			if (std::fabs(w.a - tijd(nu)) < 3.0 && w.a > sluizen[static_cast<size_t>(w.nr)].toen + SCHUTTIJD) sluizen[static_cast<size_t>(w.nr)] = {w.b > 0.5, w.a};
 			return allen(pak_sluizen(sluizen));
+		case Wens::MELD_NAAM: return meld_bootnaam(s, w.nr);
 		case Wens::VOORTGANG:
 			if (inst.race) leider.voortgang(s.id, w);
 			return;

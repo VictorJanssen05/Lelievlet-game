@@ -1,5 +1,5 @@
-// Schade aan je eigen vlet tekenen: krassen als een dun vel over de romp, deuken in de romp zelf, en vuil. Wat er stuk is en welke vorm dat heeft
-// rekent zeilkern/eigen uit; de materialen staan in Content/Python/plas/schade.py. En -schadefoto.
+// Schade aan een eigen vlet tekenen, van jou of van een andere speler: krassen als een dun vel over de romp, deuken in de romp zelf, en
+// vuil. Wat er stuk is en welke vorm dat heeft rekent zeilkern/eigen uit; de materialen staan in Content/Python/plas/schade.py.
 #include "VletPawn.h"
 
 #include "Async/Async.h"
@@ -144,44 +144,70 @@ void AVletPawn::MaakSchade()
 }
 
 /// Nog bezig op de achtergrond? Dan eerst afwachten: hij leest uit dit spel.
-void AVletPawn::KlaarSchade()
+void AVletPawn::KlaarSchade(FVletSchade& S)
 {
-	if (Schade.Werk) Schade.Werk->Af.Wait();
-	Schade.Werk.Reset();
+	if (S.Werk) S.Werk->Af.Wait();
+	S.Werk.Reset();
 }
 
+void AVletPawn::KlaarSchade()
+{
+	KlaarSchade(Schade);
+	for (FAndereVlet& A : Anderen) KlaarSchade(A.Schade);
+}
+
+/// De schade aan je eigen vlet; die van anderen gaat via VletUiterlijk.cpp.
 void AVletPawn::TekenSchade()
 {
+	FSchadeVan Van;
+	Van.Wortel = Wortel;
+	Van.Romp = Delen[vletspel::ROMP];
+	Van.bRompTeZien = Spel->deel(vletspel::ROMP).zichtbaar;
+	if (Eigen.Verf.bOpBoot)
+	{
+		int Versie = 0;
+		Van.Beeld = &Spel->schade();
+		Van.Kuil = &Spel->kuilen(Versie);
+		Van.Versie = Versie;
+		Van.Vuil = static_cast<float>(Spel->profiel().vlet.vuil);
+	}
+	WerkSchade(Schade, Van);
+}
+
+void AVletPawn::WerkSchade(FVletSchade& S, const FSchadeVan& Van)
+{
 	if (!Schade.bRomp) return;
-	const bool bMijn = Eigen.bOpBoot;
-	if (bMijn || Schade.bToont) TekenLaag(Schade.Krassen, Spel->schade(), Wortel, bMijn);
-	if (bMijn) BuigRomp();
-	const bool bDeuk = bMijn && Schade.bDeuken;
-	const float Vies = bMijn ? static_cast<float>(Spel->profiel().vlet.vuil) : 0.0f;
-	if (Schade.Romp)
+	const bool bZien = Van.Beeld != nullptr;
+	if (bZien)
 	{
-		if (bDeuk && !Schade.bToont) VerfRomp();      // de boot is net opnieuw geverfd
-		Schade.Romp->SetVisibility(bDeuk && Spel->deel(vletspel::ROMP).zichtbaar);      // Teken() laat het gewone model dan weg
+		TekenLaag(S.Krassen, *Van.Beeld, Van.Wortel, true);
+		BuigRomp(S, Van);
 	}
-	if (Schade.Vuil)
+	else if (S.Krassen.Vel) S.Krassen.Vel->SetVisibility(false);
+	const bool bDeuk = bZien && S.bDeuken;
+	if (S.Romp)
 	{
-		Schade.Vuil->SetVisibility(Vies > 0.01f && Schade.VuilVerf != nullptr);
-		if (Schade.VuilVerf) Schade.VuilVerf->SetScalarParameterValue(TEXT("Vuil"), Vies);
+		if (bDeuk && !S.bToont) VerfRomp(S, Van.Romp);      // de boot is net opnieuw geverfd
+		S.Romp->SetVisibility(bDeuk && Van.bRompTeZien);      // het gewone model gaat dan weg
 	}
-	Schade.bToont = bMijn;
+	if (S.Vuil)
+	{
+		const float Vies = bZien ? Van.Vuil : 0.0f;
+		S.Vuil->SetVisibility(Vies > 0.01f && S.VuilVerf != nullptr);
+		if (S.VuilVerf) S.VuilVerf->SetScalarParameterValue(TEXT("Vuil"), Vies);
+	}
+	S.bToont = bZien;
 }
 
 /// Een nieuwe deuk: de romp en de laag vuil op de achtergrond opnieuw maken, en neerzetten zodra dat klaar is.
-void AVletPawn::BuigRomp()
+void AVletPawn::BuigRomp(FVletSchade& S, const FSchadeVan& Van)
 {
-	int Versie = 0;
-	const std::vector<eigen::Kuil>& Kuil = Spel->kuilen(Versie);
-	if (!Schade.Werk && Versie != Schade.Deuken)
+	if (!S.Werk && Van.Versie != S.Deuken)
 	{
-		Schade.Werk = MakeShared<FRompWerk>();
-		Schade.Werk->Versie = Versie;
-		Schade.Werk->Kuil = Kuil;
-		FRompWerk* W = Schade.Werk.Get();
+		S.Werk = MakeShared<FRompWerk>();
+		S.Werk->Versie = Van.Versie;
+		S.Werk->Kuil = *Van.Kuil;
+		FRompWerk* W = S.Werk.Get();
 		const eigen::Romp* Gaaf = &Spel->romp();
 		W->Af = Async(EAsyncExecution::ThreadPool, [W, Gaaf]()
 		{
@@ -195,15 +221,15 @@ void AVletPawn::BuigRomp()
 		});
 		return;
 	}
-	if (!Schade.Werk || !Schade.Werk->Af.IsReady()) return;
-	const TSharedPtr<FRompWerk> W = Schade.Werk;
-	Schade.Werk.Reset();
-	Schade.Deuken = W->Versie;
-	Schade.bDeuken = !W->Delen.empty();
-	if (!Schade.Vuil)
+	if (!S.Werk || !S.Werk->Af.IsReady()) return;
+	const TSharedPtr<FRompWerk> W = S.Werk;
+	S.Werk.Reset();
+	S.Deuken = W->Versie;
+	S.bDeuken = !W->Delen.empty();
+	if (!S.Vuil)
 	{
-		Schade.Vuil = MaakVel(Wortel, false);
-		if (UMaterialInterface* Stof = Materiaal(TEXT("M_vuil"))) Schade.VuilVerf = UMaterialInstanceDynamic::Create(Stof, this);
+		S.Vuil = MaakVel(Van.Wortel, false);
+		if (UMaterialInterface* Stof = Materiaal(TEXT("M_vuil"))) S.VuilVerf = UMaterialInstanceDynamic::Create(Stof, this);
 	}
 	eigen::Mesh Laag;
 	for (size_t I = 0; I < W->Vuil.p.size(); I++)
@@ -213,65 +239,22 @@ void AVletPawn::BuigRomp()
 		for (const double Q : { N.x, N.y, N.z }) Laag.n.push_back(static_cast<float>(Q));
 		Laag.hoek.push_back(static_cast<uint32_t>(I));
 	}
-	ZetDeel(Schade.Vuil, 0, Laag);
-	Schade.Vuil->SetMaterial(0, Schade.VuilVerf);
-	if (!Schade.bDeuken) return;
-	if (!Schade.Romp) Schade.Romp = MaakVel(Wortel, true);
-	for (size_t I = 0; I < W->Delen.size(); I++) ZetDeel(Schade.Romp, static_cast<int32>(I), W->Delen[I]);
-	VerfRomp();
+	ZetDeel(S.Vuil, 0, Laag);
+	S.Vuil->SetMaterial(0, S.VuilVerf);
+	if (!S.bDeuken) return;
+	if (!S.Romp) S.Romp = MaakVel(Van.Wortel, true);
+	for (size_t I = 0; I < W->Delen.size(); I++) ZetDeel(S.Romp, static_cast<int32>(I), W->Delen[I]);
+	VerfRomp(S, Van.Romp);
 }
 
 /// De romp met deuken krijgt de materialen van het gewone model; de vakken heten zoals in vlet_romp.glb.
-void AVletPawn::VerfRomp()
+void AVletPawn::VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp)
 {
 	const std::vector<eigen::RompDeel>& Stukken = Spel->romp().delen();
 	for (size_t I = 0; I < Stukken.size(); I++)
 	{
-		const int32 Vak = Delen[vletspel::ROMP]->GetMaterialIndex(FName(UTF8_TO_TCHAR(Stukken[I].stof.c_str())));
+		const int32 Vak = Romp->GetMaterialIndex(FName(UTF8_TO_TCHAR(Stukken[I].stof.c_str())));
 		if (Vak == INDEX_NONE) UE_LOG(LogVlet, Warning, TEXT("De romp heeft geen vak %s"), UTF8_TO_TCHAR(Stukken[I].stof.c_str()));
-		else Schade.Romp->SetMaterial(static_cast<int32>(I), Delen[vletspel::ROMP]->GetMaterial(Vak));
+		else S.Romp->SetMaterial(static_cast<int32>(I), Romp->GetMaterial(Vak));
 	}
-}
-
-/// -schadefoto: je eigen vlet, eerst gaaf en vuil, dan steeds erger beschadigd, van dichtbij en van ver.
-void AVletPawn::SchadeFotos(float DeltaSeconds)
-{
-	const double Toen = ProefWacht;
-	ProefWacht += DeltaSeconds;
-	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
-	WalIn = vletspel::Invoer();
-	WalIn.automaat = true;
-	WalIn.koers_doel = PlekKoers();
-	const auto Klap = [this](double X, double Z, double Energie, double Schuif)
-	{
-		eigen::Klap K;
-		K.stof = eigen::STAAL;
-		K.x = X;
-		K.z = Z;
-		K.nz = Z > 0.0 ? 1.0 : -1.0;
-		K.e = Energie;
-		K.v = 1.4;
-		K.vt = Schuif;
-		Spel->doe_klap(K);
-	};
-	if (Nu(20.0)) GeefVlet(1.0);
-	if (Nu(26.0)) Foto(TEXT("schade_1_vuil"));
-	if (Nu(27.0)) { Klap(0.9, 0.9, 25.0, 1.5); Klap(0.1, 0.9, 90.0, 1.0); Klap(1.7, 0.8, 200.0, 0.0); }
-	if (Nu(31.0)) Foto(TEXT("schade_2_krassen"));
-	if (Nu(32.0)) { Klap(0.5, 0.9, 900.0, 0.0); Klap(2.2, 0.7, 1400.0, 0.4); }
-	if (Nu(36.0)) Foto(TEXT("schade_3_deuken"));
-	if (Nu(41.0)) Foto(TEXT("schade_4_dichtbij"));
-	if (Nu(46.0)) Foto(TEXT("schade_5_van_ver"));
-	if (Nu(48.0)) Stoppen();
-}
-
-/// De camera bij -schadefoto, aan stuurboord naast de romp.
-bool AVletPawn::KijkSchade()
-{
-	if (!Schade.bFoto || ProefWacht < 20.0) return false;
-	const Punt Oog = ProefWacht < 37.0 ? Punt{ 3.0, 1.1, 4.6 } : ProefWacht < 42.0 ? Punt{ 0.9, 0.7, 2.3 } : Punt{ 9.0, 3.0, 14.0 };
-	const FTransform Boot = Omzetten(Spel->boot());
-	const FVector Van = Boot.TransformPosition(Plek(Oog)), Doel = Boot.TransformPosition(Plek({ 0.7, 0.45, 0.8 }));
-	Camera->SetWorldLocationAndRotation(Van, FRotationMatrix::MakeFromXZ(Doel - Van, FVector::UpVector).ToQuat());
-	return true;
 }

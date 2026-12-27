@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include <vector>
 
 #include "VletSchade.generated.h"
 
@@ -13,7 +14,21 @@ class USoundWave;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
+class USceneComponent;
 struct FRompWerk;
+namespace eigen { struct Kuil; struct SchadeBeeld; }
+
+/// Van welke boot: wat AVletPawn::WerkSchade ervan moet weten.
+struct FSchadeVan
+{
+	const eigen::SchadeBeeld* Beeld = nullptr;      // leeg: er is geen schade te tekenen op deze boot
+	const std::vector<eigen::Kuil>* Kuil = nullptr;
+	int32 Versie = 0;                               // van de deuken
+	float Vuil = 0.0f;
+	USceneComponent* Wortel = nullptr;
+	const UStaticMeshComponent* Romp = nullptr;     // het gewone model
+	bool bRompTeZien = true;
+};
 
 /// Een vel met krassen over de romp of over een stuk hout (eigen::SchadeBeeld).
 USTRUCT()
@@ -26,6 +41,7 @@ struct FSchadeLaag
 	int32 Vorm = -1, Plaat = -1;                                       // de versies die er nu staan
 };
 
+/// Van je eigen vlet, en van die van elke andere speler.
 USTRUCT()
 struct FVletSchade
 {
@@ -36,7 +52,7 @@ struct FVletSchade
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> VuilVerf;
 	TSharedPtr<FRompWerk> Werk;        // de romp die op de achtergrond gebogen wordt
 	bool bRomp = false;                // vlet_romp.glb is ingelezen
-	bool bToont = false;               // het vorige beeld: je eigen vlet
+	bool bToont = false;               // het vorige beeld: er was schade te tekenen
 	bool bDeuken = false;
 	int32 Deuken = -1;                 // de versie van de deuken die er nu staat
 	bool bFoto = false;                // -schadefoto

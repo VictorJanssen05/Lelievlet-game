@@ -5,6 +5,7 @@
 
 #include "verbinding.h"
 #include "afspraken.h"
+#include "pas.h"
 
 namespace net {
 
@@ -28,6 +29,8 @@ public:
 	// gaan omhoog als er iets veranderde
 	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0, sluizen_versie = 0;
 	std::deque<std::string> meldingen;
+	struct Uiterlijk { Pas pas; int versie = 0; };
+	std::map<int, Uiterlijk> passen;    // hoe de vlet en de zeiler van een ander eruitzien; niets als we het nog niet weten
 
 	bool verbind(const std::string& ip, int poort, const Hallo& h, double nu);
 	void stop();
@@ -35,6 +38,13 @@ public:
 	void wens(const Wens& w);
 	/// Mag elk beeld; gaat 20 keer per seconde de deur uit.
 	void stuur(const Staat& s, double nu);
+
+	/// Hoe je eigen vlet en zeiler eruitzien. Mag elk beeld; mijn() wordt hooguit een keer per seconde gevraagd en gaat alleen de deur uit als er iets veranderde.
+	template <class F> void stuur_pas(F&& mijn, double nu) {
+		if (stand != BINNEN || nu < pas_t) return;
+		pas_t = nu + PAS_ELKE;
+		if (Bytes b = pak_pas(PAS, 0, mijn()); b != pas_was) lijn.stuur(1, pas_was = std::move(b), true);
+	}
 
 	bool klok_klaar() const { return !peilingen.empty(); }
 	/// De tijd op de server.
@@ -55,7 +65,10 @@ private:
 	struct Peiling { double heen, verschil; };
 	Verbinding lijn;
 	Hallo hallo;
-	int poort_ = 0;
+	int poort_ = 0, pas_nr = 0;
+	static constexpr double PAS_ELKE = 1.0;      // s
+	double pas_t = 0.0;
+	Bytes pas_was;                      // zoals de server hem heeft
 	std::map<int, std::deque<Staat>> standen;
 	std::deque<Peiling> peilingen;
 	double verschil = 0.0, rtt = 0.0, begonnen = 0.0, laatst = 0.0, peil_t = 0.0, stuur_t = 0.0, vorig_nu = 0.0;

@@ -19,7 +19,7 @@ struct VletSpel::Binnen::Eigen : EigenSpel {
 	std::vector<std::string> lessen() const override;
 	std::string diplomas() const override;
 
-	/// Vaar je nu in je eigen vlet? Op de zeilschool in Harderhaven en in een schouw nooit.
+	/// Vaar je nu in je eigen vlet? Bij samen zeilen beslist samen_pas.cpp. Op de zeilschool in Harderhaven en in een schouw nooit.
 	bool vaart() const;
 
 	// schade (vlet_schade.cpp)

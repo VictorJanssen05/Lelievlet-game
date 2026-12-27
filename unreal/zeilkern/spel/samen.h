@@ -1,6 +1,7 @@
 // Samen zeilen in het spel. Ieder rekent zijn eigen boot uit, precies zoals alleen; hier komt erbij waar de anderen zijn, dezelfde klok en
 // dezelfde wind. Het netwerk staat in net/. Verdeeld over vlet_samen.cpp (meedoen, klok, wind, je eigen stand), samen_anderen.cpp (boten,
-// lopers, motorboten en sluizen van anderen), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
+// lopers, motorboten en sluizen van anderen), samen_pas.cpp (eigen vlet en
+// zeiler), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
 #pragma once
 #include <optional>
 
@@ -32,7 +33,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	bool hier_open() const override;
 	std::string keur(const std::string& naam) const override { return filter && !naam.empty() ? filter->oordeel(naam) : ""; }
 	uint32_t kleur_van(int boot) const override { return boot < b.vloot->aantal ? (*b.vloot)[boot].scherm : kleur::WIT; }
-	std::string boot_naam(int boot) const override { return boot < b.vloot->aantal ? (*b.vloot)[boot].naam : ""; }
+	std::string boot_van(const net::Speler& s) const override;
 	bool race() const { return aan() && klant.welkom.race; }
 
 	// vlet_samen.cpp
@@ -56,6 +57,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 		net::Staat toen, nu;               // toen: voor het beeld, een tel geleden; nu: om niet tegenaan te varen
 		double hijs[2] = {1.0, 1.0};
 		std::unique_ptr<Lijf> lijf;
+		std::shared_ptr<Uiterlijk> uiterlijk;      // leeg zolang we het nog niet weten
 	};
 	std::vector<Ander> anderen;
 	std::vector<AndereLoper> lopers;
@@ -75,6 +77,13 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void neem_sluizen();
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
 
+	// samen_pas.cpp
+	bool in_eigen() const;                 // je vaart nu in je eigen vlet
+	int eigen_plek() const;
+	void kies_boot(int nr);
+	void passen();
+	void eigen_terug();
+
 	// samen_race.cpp
 	void race_beeld();
 	void race_stap(bool klap);
@@ -84,12 +93,15 @@ private:
 	double begonnen = 0.0, beeld_nu = 0.0, wind_was = 0.0, kracht_was = 4.0;
 	int boot_was = 0, wind_gezien = 0, motor_gezien = 0, sluis_gezien = 0, spelers_gezien = 0;
 	bool geplaatst = false, was_te_voet = false;
+	bool met_eigen = false, had_vlet = false;      // je koos voor je eigen vlet; je had er al een
+	std::string melding;                   // komt aan het eind van dit beeld onderin te staan
 	Doel doel;
 	int mijn_motor = -1;                   // die ik van de server heb of vroeg
 	int motor_vraag = -1;                  // vaartuigen_versie toen ik hem vroeg
 	void welkom();
 	void neem_wind();
-	void neem_boot();
+	void neem_boot();                      // samen_pas.cpp
+	net::Pas mijn_pas() const;
 	net::Staat mijn() const;
 	void laat_motor();
 	// wedstrijd
