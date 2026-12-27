@@ -160,6 +160,9 @@ struct FVletSluis
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Stof;   // steen en hout, nat tot aan het water
 	TArray<int32> StofNr;                                            // welk peil bij die stof hoort
 	TArray<FLinearColor> Peil;                                       // van elke kant, en daarna van elke kolk
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lampen;     // in de lichtmasten, zoveel als een sluis er heeft
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Kappen; // het lichtgevende vlak onder in elke kap
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Schijn;
 	UPROPERTY() TObjectPtr<UAudioComponent> Water;
 	UPROPERTY() TObjectPtr<UAudioComponent> Deur;
 	UPROPERTY() TObjectPtr<USoundWave> Klap;

@@ -94,6 +94,10 @@ int test_sluis(const std::string& spel) {
 				rechts = std::fmax(rechts, d.punten[0] + d.punten[2]);
 			}
 			meld(pillen > 0 && pillen <= 2 && rechts < 960.0, naam + ", meldingen naast het zeil (aantal, tot waar)", pillen, rechts);
+			const std::vector<SluisMast> masten = s.sluismasten();
+			double laagst = 99.0;
+			for (const SluisMast& q : masten) laagst = std::fmin(laagst, q.lamp.y);
+			meld(masten.size() == (nr == 0 ? 3u : 6u) && laagst > 7.0, naam + ", lichtmasten (aantal, m hoog)", static_cast<double>(masten.size()), laagst);
 			tik(vast);
 			meld(s.meters().vast == 0, naam + ", weer los", s.meters().vast, 0.0);
 		}
