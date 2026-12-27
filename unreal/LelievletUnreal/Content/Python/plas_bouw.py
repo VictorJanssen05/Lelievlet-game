@@ -24,6 +24,7 @@ from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.stand import VERDER, Stand
+from plas.stella import sleper
 from plas.straat import straat
 from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
@@ -197,6 +198,11 @@ def stap(n, s, assen):
         bewaar_als(mesh(n), n)
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
+    elif n == "haven_boten":
+        m = mesh(n)
+        sleper(m)
+        probeer("nanite " + n, nanite, m)
+        zet_model(m, n)
     elif n.startswith("haven_vlet_"):
         probeer("lak " + n, bekleed, mesh_eens(n), n)
         vaantje(mesh_eens(n))

@@ -1,8 +1,9 @@
-// Het zeildoek in beeld: een bakke fok ligt om de mast en niet erdoorheen, en het achterlijk loopt zonder knik langs de zeillatten.
+// Het zeildoek in beeld: de randen zitten vast aan gaffel en voorstag, een bakke fok ligt om de mast en niet erdoorheen, en het achterlijk loopt zonder knik langs de zeillatten.
 #include <cmath>
 #include <cstdio>
 
 #include "../bron/gd.h"
+#include "doekrand.h"
 #include "lees_los.h"
 #include "vlet_spel.h"
 
@@ -37,12 +38,47 @@ static double knik(const Zeil& z, size_t rij) {
 	return ergst;
 }
 
+/// Hoe ver het voorlijk van de fok van de voorstag zit, haaks gemeten in m, en of elke leuver op de stag zit; en hoe ver het grootzeil onder de gaffel uitkomt.
+static void aan_de_randen(VletSpel& s, bool schouw, size_t rij, double& dichtst, double& verst, double& leuver, double& gaffel) {
+	const auto van_de_stag = [&](const Punt& p) { return std::hypot((doekrand::op_de_stag(schouw, p.y) - p.x) / std::hypot(1.0, doekrand::STAG[schouw].helling), static_cast<double>(p.z)); };
+	const Zeil &fok = s.zeil(1), &groot = s.zeil(0);
+	for (size_t k = 0; k < fok.punten.size(); k += rij) {
+		dichtst = std::fmin(dichtst, van_de_stag(fok.punten[k]));
+		verst = std::fmax(verst, van_de_stag(fok.punten[k]));
+	}
+	for (const Houding& h : s.leuvers()) leuver = std::fmax(leuver, h.zichtbaar ? van_de_stag(h.plek) : 9.0);
+	const Houding g = s.deel(GAFFEL);
+	for (size_t k = groot.punten.size() - rij; k < groot.punten.size(); k++) {
+		const Punt& p = groot.punten[k];
+		const double dx = p.x - g.plek.x, dy = p.y - g.plek.y, dz = p.z - g.plek.z;
+		const double op = dx * g.x.x + dy * g.x.y + dz * g.x.z, langs = dx * g.y.x + dy * g.y.y + dz * g.y.z;
+		gaffel = std::fmax(gaffel, std::fabs(op - doekrand::onder_gaffel(schouw, langs)));
+	}
+}
+
 int test_doek(const std::string& spel) {
 	int mis = 0;
 	const auto kijk = [&](bool goed, const char* wat, double w) {
 		if (!goed) mis++;
 		std::printf("%s zeildoek: %s (%.3f)\n", goed ? "[GOED]" : "[FOUT]", wat, w);
 	};
+	for (const int boot : {3, 6}) {      // een vlet en een schouw
+		VletSpel s;
+		s.laad([&](const char* n) { return lees_los(spel, n); });
+		s.zet_boot(boot);
+		double dichtst = 9.0, verst = 0.0, leuver = 0.0, gaffel = 0.0;
+		for (int i = 0; i < 600; i++) {
+			Invoer in;
+			in.automaat = true;
+			in.koers_doel = 80.0;
+			in.fok_over = i == 300;
+			s.verder(1.0 / 60.0, in);
+			if (i > 60) aan_de_randen(s, s.schouw(), 19, dichtst, verst, leuver, gaffel);
+		}
+		kijk(s.schouw() == (boot == 6) && dichtst > 0.018 && verst < 0.022, "het voorlijk van de fok zit overal 2 cm achter de voorstag, verste punt in m", verst);
+		kijk(leuver < 0.001 && s.leuvers().size() == static_cast<size_t>(doekrand::STAG[boot == 6].leuvers), "elke leuver zit op de voorstag, in m", leuver);
+		kijk(gaffel < 0.002, "het grootzeil sluit over de hele lengte aan op de gaffel, in m", gaffel);
+	}
 	double hoek[2] = {};
 	for (int recht = 0; recht < 2; recht++) {
 		double bij = 9.0;

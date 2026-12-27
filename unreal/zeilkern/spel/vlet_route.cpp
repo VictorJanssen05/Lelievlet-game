@@ -92,6 +92,7 @@ void VletSpel::Binnen::maak_mast(Beeld& uit) const {
 	uit.deel[STAGEN] = houding(Stand3());
 	uit.deel[STAGEN].zichtbaar = plat <= 0.0;
 	if (plat <= 0.0) return;
+	for (Houding& l : uit.leuvers) l.zichtbaar = false;
 	for (size_t i = 0; i < lijnen.size(); i++) {
 		const Lijn& l = lijnen[i];
 		if ((l.van == 0 && l.a.y > HOOG) || (l.naar == 0 && l.b.y > HOOG)) uit.lijnen[i].zichtbaar = false;

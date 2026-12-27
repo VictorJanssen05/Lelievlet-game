@@ -59,6 +59,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const SailCloth& f = vlet.jib_cloth;
 	const bool fok_op = vlet.jib_hoist > 0.5;
 	maak_zeil(uit.zeil[1], vlet.jib_cloth, vlet.jib_hoist, nullptr, nullptr, 0.0);
+	maak_leuvers(uit.leuvers, uit.zeil[1].punten);
 	maak_lijn(uit.lijnen, vec(uit.zeil[1].punten[static_cast<size_t>(nu)]), f.jib_lead_pt, 0.005);
 	uit.lijnen.back().zichtbaar &= fok_op;
 	maak_lijn(uit.lijnen, lijnen.empty() ? Vector3() : lijnen[0].a, hand[kant][0], 0.005);      // schoten in de hand
@@ -84,6 +85,8 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	for (int i = 0; i < DELEN; i++) beeld.deel[i] = meng(vorig.deel[i], nieuw.deel[i], t);
 	beeld.lijnen.resize(nieuw.lijnen.size());
 	for (size_t i = 0; i < nieuw.lijnen.size(); i++) beeld.lijnen[i] = meng(vorig.lijnen[i], nieuw.lijnen[i], t);
+	beeld.leuvers.resize(nieuw.leuvers.size());
+	for (size_t i = 0; i < nieuw.leuvers.size(); i++) beeld.leuvers[i] = meng(vorig.leuvers[i], nieuw.leuvers[i], t);
 	for (int z = 0; z < 2; z++) {
 		const Zeil &a = vorig.zeil[z], &c = nieuw.zeil[z];
 		beeld.zeil[z].punten.resize(c.punten.size());

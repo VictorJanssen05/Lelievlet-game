@@ -1,4 +1,5 @@
 // Waar romp, giek, gaffel, roer en zeilen van de computerboten en van andere spelers staan. Hun zeilen zijn een vaste bolling, geen berekend doek.
+#include "doekrand.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -69,7 +70,7 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 		const double v = static_cast<double>(j) / nv;
 		for (int i = 0; i <= nu; i++) {
 			const double u = static_cast<double>(i) / nu;
-			const Vector3 onder = st_giek * Vector3(-g.luff_off - u * voet, g.foot_dy, 0.0), boven = st_gaffel * Vector3(-g.head_dy + g.kop_uitwijking(u), h0 + u * g.gaff_len, 0.0);
+			const Vector3 onder = st_giek * Vector3(-g.luff_off - u * voet, g.foot_dy, 0.0), boven = st_gaffel * Vector3(doekrand::onder_gaffel(uit.schouw, h0 + u * g.gaff_len), h0 + u * g.gaff_len, 0.0);
 			groot.push_back(onder.lerp(boven, v) + lij * (BOL_GROOT * voet * bol(u, v) * hijs[0]));      // gestreken ligt de gaffel op de giek, met het doek ertussen
 			const double h = s.fok + naar * deg_to_rad(10.0) * v, breed = f.voet * (1.0 - v);
 			const Vector3 langs(-std::cos(h), 0.0, std::sin(h)), dwars(std::sin(h) * naar, 0.0, std::cos(h) * naar);
@@ -78,6 +79,7 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	}
 	const size_t rij = static_cast<size_t>(nu) + 1;
 	if (hijs[1] < 0.999) for (size_t i = fok.size(); i-- > 0;) fok[i] = fok[i % rij].lerp(fok[i], maxf(hijs[1], 0.03));      // de fok zakt op zijn onderlijk
+	langs_stag(fok, uit.schouw);
 	if (hijs[1] >= 0.999) langs_mast(fok, g.mast_x);
 	zeil_af(uit.zeil[0], groot, t.vorm[0]);
 	zeil_af(uit.zeil[1], fok, t.vorm[0]);

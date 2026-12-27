@@ -16,7 +16,6 @@
 
 namespace boten { struct Vloot; }
 struct FKey;
-
 class SVletMenu;
 class SVletMeters;
 
@@ -188,6 +187,7 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lijnen;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leuvers;           // haakjes van de fok aan de voorstag
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NaamDeel;               // de letters op de boeg
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
