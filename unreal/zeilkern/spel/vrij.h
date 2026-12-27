@@ -26,8 +26,10 @@ struct VletSpel::Binnen::Vrij {
 	void stap();
 	/// Hun rompen in de buurt van een punt, zoals BoatPhysics.obstacles ze wil.
 	void hinder(const Vector2& bij, Variant& uit) const;
+	/// uit is al groot genoeg.
 	void maak(std::vector<AndereBoot>& uit, double t, double dt) const;
 	void vul(Meters& m) const;
+	int vrije_boot() const;                // een zeilboot die nog niemand heeft
 
 private:
 	Binnen& b;
@@ -38,7 +40,6 @@ private:
 	double oordeel_t = 0.0, kijk_t = 0.0;
 
 	void erbij();
-	int vrije_boot() const;
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
 	/// Waar jij in vaart. telt: je krijgt hulp bij voorrang; niet als je vastligt, te voet bent of een groot schip vaart.
 	wedstrijd::Vaartuig jij(bool& telt) const;

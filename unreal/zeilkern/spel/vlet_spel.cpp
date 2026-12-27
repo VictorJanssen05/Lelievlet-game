@@ -5,6 +5,7 @@
 #include "klus.h"
 #include "loods.h"
 #include "samen.h"
+#include "sluisgast.h"
 #include "vrij.h"
 
 namespace vletspel {
@@ -135,6 +136,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	if (in.toon != 0) b->wissel_uitleg(in.toon);
 	b->draai_pontons();
 	b->vrij->verder(dt);
+	b->gast->verder();
 	b->rest += dt;
 	b->stappen = 0;
 	b->meters.klap_ms = 0.0;
@@ -156,6 +158,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		} else b->eigen->na_stap(false);
 		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		b->vrij->stap();
+		b->gast->stap();
 		if (!b->bezig()) b->stap_motorboten();
 		else if (samen.aan()) {
 			Variant om = Variant::lijst({});
