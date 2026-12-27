@@ -13,7 +13,7 @@ import glb
 import soortkaart as K
 from gras import BOOM, BOS, GEMAAID, KANT, STRUIK, pak
 from soortkaart import BRON, NR
-from struiken import SOORTEN
+from struiken import SOORTEN, kronen
 
 VER, VER_BOS, DUN = 45.0, 16.0, 20.0      # m van het water: gras, hoog gras onder struiken, en vanaf waar het dunner staat
 STRUIK_VER = 22.0                         # m van het water
@@ -92,6 +92,19 @@ def struiken(g, bomen, vast, zaad, ruim=1.0):
     return rijen
 
 
+def wilgen(g, vast, zaad):
+    """Volle wilgen en elzen tot in het water, zoals langs de plas: in groepen, met stukken lager struikgewas ertussen."""
+    r = np.random.default_rng(zaad)
+    x, z = (q.ravel() + r.uniform(-0.4, 0.4, q.size) for q in rooster(g))
+    s = g.op(g.water, x, z, 1)
+    golf = np.sin(x * 0.045 + 1.7 * np.sin(z * 0.03)) * 0.5 + np.sin(z * 0.06 + x * 0.02) * 0.5
+    goed = (s > 1.6) & (s < 7.0) & (golf > -0.1) & np.isin(g.op(g.soort, x, z, 2), [NR['bosgrond'], NR['planten']])
+    x, z, s, golf = (q[goed] for q in (x, z, s, golf))
+    goed = ~nabij(vast, x, z, STEIGER + 1.5)
+    x, z, s, golf = (q[goed] for q in (x, z, s, golf))
+    return kronen(r, np.column_stack([x, z]), s, 3.4 + 3.6 * golf + r.uniform(0, 1.2, len(x)), g.land(x, z), np.zeros(len(x), bool))
+
+
 def strook(g, h):
     """Alleen vakken met gras, voorbij de kaart van de plas (x < -1200)."""
     kop, gr = [], []
@@ -123,7 +136,7 @@ def main():
     b, n = strook(g, gras(g, bomen, vast))
     with open(os.path.join(BRON, 'grasstrook.bin'), 'wb') as f:
         f.write(b)
-    r = struiken(g, bomen, vast, 11)
+    r = struiken(g, bomen, vast, 11) + wilgen(g, vast, 21)
     schrijf('struiken_route.json', r)
     print('route:', n, 'vakken gras,', len(b) // 1024, 'kB,', len(r), 'struiken')
     g = K.harderhaven()
@@ -132,7 +145,7 @@ def main():
     h = gras(g, bomen, vast)
     with open(os.path.join(BRON, 'harderhaven', 'graskaart.bin'), 'wb') as f:
         n = f.write(pak(np.round(h * 50).astype(np.uint8)))
-    r = struiken(g, bomen, vast, 12, 1.6)
+    r = struiken(g, bomen, vast, 12, 1.6) + wilgen(g, vast, 22)
     schrijf('harderhaven/struiken.json', r)
     print('Harderhaven:', int((h > 0).sum()), 'm2 gras,', n // 1024, 'kB,', len(r), 'struiken')
 
