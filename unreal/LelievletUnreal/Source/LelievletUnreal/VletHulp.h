@@ -4,8 +4,10 @@
 #include "CoreMinimal.h"
 #include "vlet_spel.h"
 
+class UProceduralMeshComponent;
 class USceneComponent;
 class UWorld;
+struct FProcMeshTangent;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogVlet, Log, All);
 
@@ -31,6 +33,10 @@ inline FTransform Omzetten(const vletspel::Houding& H)
 bool Zonder(const TCHAR* Onderdeel);
 void ZetAlsTeZien(USceneComponent* Deel, const FTransform& Nu, const FVector& Oog);
 FString SchaduwLijst(const UWorld* Wereld);
+
+// VletDoek.cpp
+void ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil = false);
+bool DoekBeweegt(UProceduralMeshComponent* Doek);
 }
 
 using namespace vletunreal;

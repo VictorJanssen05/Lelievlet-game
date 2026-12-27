@@ -67,7 +67,7 @@ def verfijn(g):
     af, k = cKDTree(p).query(q, distance_upper_bound=BIJ)
     dicht = np.isfinite(af)
     k = k[dicht]
-    erin = np.where(s[wie[k], 4] > 0, 0.02, 0.11)      # de grond loopt een stukje door in de muur; de balk is 0,14 m dik
+    erin = np.where(s[wie[k], 4] > 0, -0.04, 0.11)      # tot net achter de kademuur, en een stukje onder de balk van 0,14 m door
     langs = ((q[dicht] - p[k]) * n[wie[k]]).sum(1)
     g.fijn[j[dicht], i[dicht]] = np.where(np.abs(langs) > 0.02, np.sign(langs) * af[dicht], langs) + erin
     return s, n

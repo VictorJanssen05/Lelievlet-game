@@ -82,11 +82,12 @@ void AVletVlaggen::Volg(const std::vector<vletspel::VlagBeeld>& Vlaggen, const F
 			continue;
 		}
 		const FVector Begin = Plek(Vlag.punten[0]);      // de punten staan ten opzichte van de stok: ver van het midden van de kaart blijft het dan precies
-		if (FVector::Dist(Oog, Begin) > VER) continue;
+		const bool bVer = FVector::Dist(Oog, Begin) > VER;
+		if (bVer && !DoekBeweegt(Doeken[Nr])) continue;
 		TArray<FVector> Punten, Normalen;
 		TArray<FProcMeshTangent> Draden;
 		Vul(Vlag, Begin, Punten, Normalen, Draden);
 		Doeken[Nr]->SetWorldLocation(Begin);
-		Doeken[Nr]->UpdateMeshSection(0, Punten, Normalen, TArray<FVector2D>(), TArray<FColor>(), Draden);
+		ZetDoek(Doeken[Nr], Punten, Normalen, TArray<FColor>(), Draden, bVer);
 	}
 }

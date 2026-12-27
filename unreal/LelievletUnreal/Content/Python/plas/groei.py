@@ -60,7 +60,7 @@ def buig_code(hoog, zwaai, assen):
 
 
 KLEUR_CODE = ("float3 k = K * lerp(float3(0.80, 0.86, 0.75), float3(1.22, 1.10, 1.20), R);\n"      # elke plant net een andere kleur
-              "return k * lerp(0.35, 1.0, smoothstep(0.0, 0.55, H + 0.55 * Plat));")                # onderin is het donker
+              "return k * lerp(0.50, 1.0, smoothstep(0.0, 0.55, H + 0.55 * Plat));")                # onderin is het donker
 
 
 # Gras: onderaan de kleur van de grond (zelfde sommen als zacht() in ondergrond.py), naar de punt lichter, en golven als er een vlaag overheen trekt.
@@ -69,8 +69,8 @@ GRAS_CODE = (RUIS + "float2 p = P.xy * 0.01, wind = float2(0.86, 0.51);\n" + VLA
              "if (Kaart > 1.5) tint = pow(max(Tint, 0.05) * 2.0, 1.6);\n"                       # Harderhaven en de vaarroute: zoals in kaartgrond.py
              "if (S.x < -1200.0) tint = pow(max(Route, 0.05) * 2.0, 1.6);\n"
              "float3 grond = %s * tint * lerp(0.85, 1.12, s.n(S.xz * 0.23));\n"
-             "float3 k = lerp(K, K / float3(%.3f, %.3f, %.3f) * grond, saturate(Kaart)) * lerp(0.82, 1.20, R);\n"
-             "return k * lerp(float3(0.80, 0.80, 0.80), float3(1.65, 1.50, 1.35), saturate(H)) * lerp(0.92, 1.12, vlaag * H);")
+             "float3 k = lerp(K, K / float3(%.3f, %.3f, %.3f) * grond, saturate(Kaart)) * lerp(0.80, 1.25, R) * lerp((float3)1.0, float3(1.30, 1.08, 0.85), frac(R * 7.31) * 0.6);\n"      # hier en daar een gele pol
+             "return k * lerp(float3(0.62, 0.66, 0.60), float3(1.95, 1.75, 1.40), saturate(H * 1.6)) * lerp(0.92, 1.12, vlaag * H);")
 
 
 def gras_kleur(m, soort, k, toeval, h, assen):
