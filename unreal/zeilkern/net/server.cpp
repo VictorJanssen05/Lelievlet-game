@@ -24,7 +24,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 	leider.stand.aftellen = i.keus.aftellen;
 	leider.stand.zelf_start = i.keus.zelf_start;
 	begin_t = leeg_sinds = nu;
-	stand_t = 0.0;
+	stand_t = sluit_t = 0.0;
 	ooit_iemand = ooit_beheerder = false;
 	return lijn.luister(inst.poort, inst.hooguit + 2);      // twee over, om netjes te kunnen zeggen dat het vol is
 }
@@ -70,6 +70,7 @@ void Server::verder(double nu) {
 			lijn.verbreek(nr);
 		}
 	}
+	if (sluit_t > 0.0 && nu >= sluit_t) return stop();
 	bool beheerder = false;
 	for (const Speler& s : spelers) beheerder = beheerder || s.beheerder;
 	ooit_beheerder = ooit_beheerder || beheerder;
@@ -180,7 +181,8 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	if (!lees_hallo(b, h) || h.versie != VERSIE || h.spelversie != inst.spelversie) return weiger(van, "Jullie hebben niet dezelfde versie van het spel. Werk het spel bij en probeer het nog eens.", nu);
 	const std::string ip = klanten[van].ip;
 	const auto blok = gedeeld.geblokkeerd.find(ip);
-	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second) return weiger(van, GEBLOKKEERD, nu);
+	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second.tot) return weiger(van, GEBLOKKEERD, nu);
+	if (sluit_t > 0.0) return weiger(van, "Dit spel gaat dicht.", nu);
 	if (static_cast<int>(spelers.size()) >= inst.hooguit) return weiger(van, "Dit spel is vol. Probeer het later nog eens.", nu);
 	Speler s;
 	do {
@@ -262,39 +264,6 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 		default:
 			if (s.beheerder) this->wens(w);
 	}
-}
-
-void Server::wens(const Wens& w) {
-	if (inst.race) leider.wens(w, spelers);
-}
-
-void Server::zet_wind(const Wind& w) {
-	inst.wind = {std::clamp(w.bft, 0.0, 8.0), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
-	allen(pak_wind(inst.wind));
-}
-
-void Server::hernoem(int id, const std::string& naam) {
-	Speler* s = zoek(id);
-	if (!s) return;
-	const std::string nieuw = vrije_naam(nette_naam(naam), id);
-	noteer(s->naam + " heet nu " + nieuw);
-	s->naam = nieuw;
-	leider.hernoem(id, nieuw);
-	allen(pak_spelers(spelers));
-	zeg(id, "De beheerder heeft je naam veranderd in " + nieuw + ".");
-}
-
-void Server::stuur_weg(int id, double minuten, double nu) {
-	const Speler* s = zoek(id);
-	if (!s) return;
-	const int van = verbinding_van[id];
-	if (minuten > 0.0) gedeeld.geblokkeerd[klanten[van].ip] = nu + minuten * 60.0;
-	noteer(s->naam + " is weggestuurd");
-	Klant k = klanten[van];
-	weg(van);
-	klanten[van] = k;
-	klanten[van].binnen = false;
-	weiger(van, minuten > 0.0 ? GEBLOKKEERD : "De beheerder heeft je uit dit spel gehaald.", nu);
 }
 
 }  // namespace net

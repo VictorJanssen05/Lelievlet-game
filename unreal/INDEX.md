@@ -73,11 +73,15 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen in Unreal: openen, letters, naar de andere kaart, lopers tekenen | `Source/VletSamen.cpp` | `OpenSamen`, `WerkSamenBij`, `TekenAndereLopers`, `SamenFotos` |
 | Berichten tussen spelers en server, poorten, versienummer | `net/afspraken.h` | `VERSIE`, `SPELVERSIE`, `POORT` |
-| Server: wie mag erin, wind, motorboten, sluizen, wegsturen | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
+| Server: wie mag erin, motorboten, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
+| Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
 | Speler: verbinden, klok gelijk zetten, waar de anderen zijn | `net/klant.cpp` | `verder`, `klok`, `toen` |
 | Spellen vinden op de wifi of op internet | `net/zoeker.cpp`, de briefjes zelf `net/briefjes.cpp` | `ook`, `open_spel` |
 | Eigen spellen van spelers op een server, een spel op je eigen computer | `net/huis.cpp` | `maak_kamer`, `start` |
-| Losse server voor een computer die altijd aanstaat | `net/server_main.cpp`, bouwen met `net/server.sh` | `lees_keuzes` |
+| Losse server voor een computer die altijd aanstaat | `server/server_main.cpp`, bouwen met `server/server.sh`, instellingen `server/keuzes.cpp` | `main`, `laad`, `bewaar` |
+| Beheerpagina: wat de beheerder kan doen | `server/beheer_daden.cpp` | `doe`, `pas_aan`, `race`, `open_spel`, `woord` |
+| Beheerpagina: wat de beheerder ziet | `server/beheer_stand.cpp`, hoe het eruitziet `server/pagina/` | `stand`, `toon_spel`, `toon_speler` |
+| Beheerpagina: inloggen, wie erbij mag | `server/beheer_web.cpp` | `eigen_netwerk`, `log_in`, `opdracht` |
 | Welke namen niet mogen | `net/naam_filter.cpp`, woorden in `data/naamfilter/*.txt` | `oordeel`, `ongepast`, `onzin` |
 | Aftellen, stand en uitwijken van de computerboten | `wedstrijd/race.cpp` | `stap`, `laat_wijken`, `stand` |
 | Route van een computerboot: starten, boeien, opnieuw na een misser | `wedstrijd/race_route.cpp` | `stuur`, `over_een_boeg`, `punten` |
@@ -223,11 +227,20 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 Ieder rekent zijn eigen boot uit, net als alleen; de server geeft door waar iedereen is. Kent geen beeld en geen boten.
 
 - `pakje.h` (getallen in bytes), `afspraken.h`, `afspraken.cpp`, `verbinding.h`, `verbinding.cpp` (het enige bestand dat ENet kent), `enet_alles.cpp`
-- `server.h`, `server.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
+- `server.h`, `server.cpp`, `server_beheer.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
 - `naam_filter.h`, `naam_filter.cpp` (zoeken), `naam_woorden.cpp` (inlezen): vertaald uit `scripts/accounts/naam_filter.gd`
-- `server_main.cpp`, `server.sh`: de losse server
 - `test_net.cpp`: server en spelers met een slecht net ertussen; `test_namen.cpp`: het namenfilter naast dat van Godot
 - `enet/`: ENet 1.3.17, niet zelf geschreven en niet wijzigen
+
+### Losse server met beheerpagina: `zeilkern/server/`
+
+Een programma op zich, zonder Unreal; Unreal bouwt deze map niet. Gebruikt `net/`.
+
+- `server_main.cpp`, `keuzes.h`, `keuzes.cpp` (server.txt)
+- `beheer_daden.h`, `beheer_daden.cpp`, `beheer_stand.cpp`, `beheer_lezen.h` (velden uit een opdracht), `beheer_web.h`, `beheer_web.cpp`
+- `pagina/`: de webpagina zelf (html, js, css)
+- `server.sh` (bouwen, ook voor Windows), `test.sh`, `test_beheer.cpp` (met `kijken` erachter blijft hij staan voor een browser)
+- `derden/`: cpp-httplib en JSON for Modern C++, niet zelf geschreven en niet wijzigen
 
 ### Aan wal: `zeilkern/wal/`
 

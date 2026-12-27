@@ -43,8 +43,8 @@ void AVletPawn::RouteFotos(float DeltaSeconds)
 {
 	struct FPunt { double X, Z, Koers, Graden, Hoogte, Afstand; const TCHAR* Naam; };      // graden: van welke kant de camera kijkt, 180 is van achteren
 	static const FPunt Punten[] = {
-		{ -790.0, 124.0, 294.0, 180.0, 0.30, 14.0, TEXT("route_1_voor_de_sluis") }, { -828.0, 127.3, 294.0, 150.0, 0.55, 14.0, TEXT("route_2_in_de_kolk") },
-		{ -905.0, 113.0, 278.0, 20.0, 0.30, 16.0, TEXT("route_3_achter_de_sluis") }, { -1200.0, -283.0, 323.0, 180.0, 0.25, 14.0, TEXT("route_4_boezem") },
+		{ -791.0, 143.8, 294.0, 180.0, 0.30, 14.0, TEXT("route_1_voor_de_sluis") }, { -828.0, 127.3, 294.0, 150.0, 0.55, 14.0, TEXT("route_2_in_de_kolk") },
+		{ -870.0, 118.0, 278.0, 15.0, 0.55, 14.0, TEXT("route_3_achter_de_sluis") }, { -1200.0, -283.0, 323.0, 180.0, 0.25, 14.0, TEXT("route_4_boezem") },
 		{ -2800.0, -563.0, 259.0, 170.0, 0.25, 14.0, TEXT("route_5_schiekanaal") }, { -3440.0, -408.0, 235.0, 180.0, 0.35, 16.0, TEXT("route_6_bergsluis") },
 		{ -4600.0, 121.0, 289.0, 180.0, 0.25, 14.0, TEXT("route_7_schie") }, { -5324.0, 1558.0, 135.0, 180.0, 0.25, 14.0, TEXT("route_8_delfshaven") },
 		{ -3794.0, 2918.0, 110.0, 180.0, 0.30, 16.0, TEXT("route_9_coolhaven") },
@@ -71,6 +71,7 @@ void AVletPawn::RouteFotos(float DeltaSeconds)
 		}
 		if (I < Aantal && Nu(Van + PER_PLEK - 0.5)) Foto(P.Naam);
 	}
+	if (Nu(Klaar + 0.5)) WalIn.hijs_groot = WalIn.hijs_fok = true;      // zonder zeilen blijft hij in het midden liggen
 	if (Nu(Klaar + 1.0)) WalIn.sluis = true;
 	if (Nu(Klaar + SCHUTTEN)) Foto(TEXT("route_10_schutten"));
 	if (Nu(Klaar + SCHUTTEN + 2.0))

@@ -1,5 +1,5 @@
 // Een spel op de server: wie er meedoet, de klok, de wind, wie welke motorboot heeft, en de wedstrijd. Kent geen beeld en rekent geen boten
-// uit; het kan dus in het spel zelf draaien (openzetten op de wifi) en los op de computer van het clubhuis (server_main.cpp).
+// uit; het kan dus in het spel zelf draaien (openzetten op de wifi) en los op de computer van het clubhuis (server/server_main.cpp).
 #pragma once
 #include <functional>
 #include <map>
@@ -25,7 +25,8 @@ class Server {
 public:
 	/// Wat voor alle spellen op deze computer samen geldt.
 	struct Gedeeld {
-		std::map<std::string, double> geblokkeerd;             // ip -> tot wanneer (s)
+		struct Blok { double tot = 0.0; std::string naam; };   // tot wanneer (s)
+		std::map<std::string, Blok> geblokkeerd;               // per ip
 		std::function<std::string(const std::string&)> keur;   // wat er mis is met een bijnaam, of leeg
 		std::function<bool(const std::string&)> ongepast;      // staat er iets in de naam van een spel dat niet kan
 		void neem(std::shared_ptr<const NaamFilter> f);        // allebei met dit filter
@@ -46,11 +47,18 @@ public:
 	const Wedloop* wedstrijd() const { return inst.race ? &leider.stand : nullptr; }
 	double tijd(double nu) const { return nu - begin_t; }      // de klok van dit spel
 
-	// beheer
+	// beheer (server_beheer.cpp)
 	void zet_wind(const Wind& w);
 	void zeg(int id, const std::string& zin);                  // id 0: iedereen
 	void hernoem(int id, const std::string& naam);
-	void stuur_weg(int id, double minuten, double nu);         // minuten 0: hij mag meteen weer meedoen
+	void stuur_weg(int id, double minuten, double nu, const std::string& reden = "");      // minuten 0: hij mag meteen weer meedoen
+	void sluit(double nu);                                     // iedereen eruit, en daarna dicht
+	bool gaat_dicht() const { return sluit_t > 0.0; }
+	void keur_opnieuw();                                       // de regels voor namen zijn veranderd
+	bool naar_huis(int motorboot);                             // nee als er iemand in vaart
+	double binnen_sinds(int id) const;
+	const Staat* staat_van(int id) const;                      // niets als we het nog niet weten
+	const std::vector<Vaartuig>& motorboten() const { return vaartuigen; }
 	void wens(const Wens& w);                                  // zoals de beheerder in het spel
 
 private:
@@ -68,7 +76,7 @@ private:
 	std::vector<Vaartuig> vaartuigen;
 	std::vector<Sluisstand> sluizen;                           // leeg zolang niemand op een knop drukte
 	WedloopLeider leider;
-	double begin_t = 0.0, stand_t = 0.0, leeg_sinds = 0.0;
+	double begin_t = 0.0, stand_t = 0.0, leeg_sinds = 0.0, sluit_t = 0.0;      // sluit_t > 0: dan gaat het dicht
 	bool ooit_iemand = false, ooit_beheerder = false;
 	int volgend_nr = 1;
 

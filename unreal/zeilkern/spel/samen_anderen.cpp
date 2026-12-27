@@ -8,6 +8,7 @@ namespace vletspel {
 namespace {
 constexpr double DICHTBIJ = 25.0;            // m: verder weg hoeft de botsing het niet te weten
 constexpr double HIJSTIJD = 2.0;             // s
+constexpr double THUIS = 3.0;                // m: zover van zijn ligplaats ligt een motorboot niet meer thuis
 constexpr double SCHEEF = 0.3;               // m: ligt een motorboot verder van de plek die de server noemt, dan leggen we hem goed
 }
 
@@ -138,6 +139,10 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			m.boot->leg(p.x, p.z, koers);
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();
+		}
+		if (nieuws && v.schipper == 0 && !v.bekend && i != mijn_motor && !m.volgt) {      // van niemand: op zijn ligplaats, ook als de beheerder hem terughaalde
+			const Vector3 p = m.boot->plek();
+			if (std::hypot(p.x - m.lig.x, p.z - m.lig.y) > THUIS) b.leg_motorboot(m);
 		}
 		if (nieuws && v.schipper == 0 && v.bekend && i != mijn_motor && !m.volgt) {
 			const Vector3 p = m.boot->plek();

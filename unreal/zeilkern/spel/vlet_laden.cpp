@@ -19,6 +19,7 @@ void VletSpel::Binnen::begin() {
 	const Vector3 p = vec(start["plek"]);
 	vlet.crew_count = scouts;
 	vlet.reset_state(p.x, p.z, deg_to_rad(getal(start["koers"])));
+	vlet.pos.y += plas.peil(p.x, p.z, env.sim_time);      // achter de sluis staat het water hoger
 	vlet.zet_rif(0.0);
 	vlet.u = 1.5;
 	for (int i = 0; i < 180; i++) {      // zeilen laten vollopen voordat het beeld opengaat

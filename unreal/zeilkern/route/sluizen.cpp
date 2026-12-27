@@ -7,7 +7,8 @@ namespace route {
 
 namespace {
 constexpr double PUNT = 0.331;           // tan van de hoek van de dichte deuren
-constexpr double DEUR_VRIJ = 2.4;        // m: wie zo ver in de opening ligt, krijgt de deur niet dwars door de boot
+constexpr double DICHTER_VRIJ = 1.2;     // m, voor deuren_dik: met 2.4 is de deur al weg als de boeg van de vlet hem raakt
+constexpr double DIK = 0.6;              // m: een boot met vaart schiet door een dunne deur heen; daarom is hij aan de andere kant dikker
 constexpr double KNOP = 30.0;            // m van de kolk: zo ver kun je hem nog bedienen
 constexpr double HOEK = 0.32;            // rad, zo schuin staat een dichte deur
 
@@ -103,7 +104,7 @@ void Sluizen::bladen(int nr, int kant, double open, Blad uit[2]) const {
 	}
 }
 
-void Sluizen::deuren_bij(double x, double z, double t, Variant& uit) const {
+void Sluizen::deuren_bij(double x, double z, double t, Variant& uit, double vrij) const {
 	const Vector2 p(x, z);
 	for (int nr = 0; nr < static_cast<int>(lijst.size()); nr++) {
 		const Sluis& s = lijst[static_cast<size_t>(nr)];
@@ -111,11 +112,21 @@ void Sluizen::deuren_bij(double x, double z, double t, Variant& uit) const {
 			const Vector2 d = kant == 0 ? s.a : s.b;
 			if (d.distance_squared_to(p) > 400.0) continue;
 			const double open = deur_open(nr, kant, t);
-			if (open > 0.97 || (absf((p - d).dot(s.r)) < DEUR_VRIJ && absf((p - d).dot(s.q)) < s.half)) continue;
+			if (open > 0.97 || (absf((p - d).dot(s.r)) < vrij && absf((p - d).dot(s.q)) < s.half)) continue;
 			Blad blad[2];
 			bladen(nr, kant, open, blad);
 			for (const Blad& b : blad) uit.append(Variant::boek({{"a", b.scharnier}, {"b", b.eind}, {"r", DEUR_R}}));
 		}
+	}
+}
+
+void Sluizen::deuren_dik(double x, double z, double t, Variant& uit) const {
+	Variant dun = Variant::lijst({});
+	deuren_bij(x, z, t, dun, DICHTER_VRIJ);
+	for (const Variant& d : dun) {
+		const Vector2 a = d["a"], b = d["b"], r = (b - a) / maxf(a.distance_to(b), 0.01), n(r.y, -r.x);
+		const Vector2 weg = n * ((Vector2(x, z) - a).dot(n) > 0.0 ? DEUR_R - DIK : DIK - DEUR_R);
+		uit.append(Variant::boek({{"a", a + weg}, {"b", b + weg}, {"r", DIK}}));
 	}
 }
 
