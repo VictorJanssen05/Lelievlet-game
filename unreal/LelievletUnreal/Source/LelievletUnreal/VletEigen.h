@@ -48,6 +48,7 @@ struct FVletEigen
 	double NuHoek = 0.0, NuHoogte = 0.0, NuAfstand = 0.0;
 	FVector NuPunt = FVector::ZeroVector;                              // in de assen van de boot, m
 	FVector2D Muis = FVector2D::ZeroVector;
+	bool bBakboord = false;            // je zeiler zit aan bakboord
 	bool bSleept = false;
 	bool bFoto = false;                // -vletfoto
 };

@@ -70,9 +70,9 @@ std::vector<MeterDing> klus_scherm(const KlusStand& s, double breed, bool contro
 	const double mx = breed * 0.5;
 	if (s.donker > 0.0) d.vak(0, 0, breed, 1080, half(0x000000FF, s.donker), 0);
 	vizier(d, s, mx, 540.0);
-	d.tekst(mx, 1042.0, bediening(controller), half(WIT, 0.85), 21, 0);
+	d.tekst(mx, 1046.0, bediening(controller), half(WIT, 0.85), 21, 0);
 	if (!s.uitleg.empty()) d.tekst(mx, 1010.0, s.uitleg, WIT, 23, 0);
-	double y = riem(d, s, breed, 998.0) - 14.0;
+	double y = riem(d, s, breed, 986.0) - 28.0;
 	if (!s.titel.empty()) y = paneel(d, s, mx, y) - 14.0;
 	if (!s.tip.empty()) d.pil(mx, y - 60.0, s.tip, GEEL, 30);
 	return d.uit;
