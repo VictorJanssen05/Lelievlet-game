@@ -44,7 +44,7 @@ VletSpel::Binnen::Helling::Doen VletSpel::Binnen::Helling::wat_kan() const {
 int VletSpel::Binnen::Helling::haal_plek() const {
 	const Plek p = mijn_plek();
 	if (p.a < LOODS_A0 || p.a > LOODS_A1 || p.d < LOODS_D0 || p.d > LOODS_D1) return -1;
-	const int tweede = b.samen->aan() ? -1 : b.loods->tweede.plek;
+	const int tweede = b.samen->doet_mee() ? -1 : b.loods->tweede.plek;
 	const double mijn = erf.plek < 0 ? 1e9 : tot_lijn(p, kiellijn(LOODS_PLEK[erf.plek], boot()));
 	const double andere = tweede < 0 ? 1e9 : tot_lijn(p, kiellijn(LOODS_PLEK[tweede], b.loods->maat()));
 	return std::fmin(mijn, andere) > BOOT_R ? -1 : mijn < andere ? erf.plek : tweede;

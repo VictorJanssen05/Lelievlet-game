@@ -13,7 +13,7 @@ constexpr double RIF_MEEST = 2.54;    // m doek om de giek
 constexpr double ERF = 80.0;          // m: verder van de helling komt de botenkar niet
 constexpr double SNEL = 60.0;        // m/s: harder gaat geen boot
 
-constexpr int SOORTEN = vletspel::LijfStand::KWAST, SPULLEN = eigen::SPULLEN;
+constexpr int SOORTEN = vletspel::LijfStand::LAATSTE, SPULLEN = eigen::SPULLEN;
 
 Schrijver begin(Bericht soort) {
 	Schrijver s;
@@ -66,7 +66,7 @@ void pak(Schrijver& s, const Staat& v) {
 	if (v.te_voet) {
 		const LoperStaat& p = v.loper;
 		plek(s, p.x, p.y, p.z);
-		s.hoek(p.koers).klein(p.vaart, SNEL).klein(p.buk, 1.0).u8(p.soort).u8(p.spul + 1);
+		s.hoek(p.koers).klein(p.vaart, SNEL).klein(p.buk, 1.0).u8(p.soort).u8(p.spul + 1).u8(p.dek + 1);
 	}
 	s.u8(int(v.droog) | v.kaal << 1 | v.heeft_kar << 2 | v.kar.vrij << 3 | v.kar.vol << 4 | (v.loods + 1) << 5);
 	if (v.heeft_kar) s.f32(v.kar.a).f32(v.kar.d).hoek(v.kar.hoek).u8(std::clamp(v.kar.helpers, 0, HELPERS_MEEST));
@@ -105,7 +105,8 @@ bool lees(Lezer& l, Staat& v) {
 		p.buk = l.klein(1.0);
 		p.soort = l.u8();
 		p.spul = l.u8() - 1;
-		if (p.soort > SOORTEN || p.spul >= SPULLEN) l.goed = false;
+		p.dek = l.u8() - 1;
+		if (p.soort > SOORTEN || p.spul >= SPULLEN || p.dek >= MOTORBOTEN) l.goed = false;
 	}
 	const int wal = l.u8();
 	v.droog = wal & 1;
@@ -132,7 +133,7 @@ bool lees(Lezer& l, Staat& v) {
 	return l.goed;
 }
 
-Bytes pak_hallo(const Hallo& h) { return begin(HALLO).u16(h.versie).tekst(h.spelversie).tekst(h.naam).tekst(h.sleutel).u8(h.boot).b; }
+Bytes pak_hallo(const Hallo& h) { return begin(HALLO).u16(h.versie).tekst(h.spelversie).tekst(h.naam).tekst(h.sleutel).tekst(h.zelfde).u8(h.boot).b; }
 bool lees_hallo(const Bytes& b, Hallo& h) {
 	Lezer l = open(b);
 	h.versie = l.u16();
@@ -140,6 +141,7 @@ bool lees_hallo(const Bytes& b, Hallo& h) {
 	h.spelversie = l.tekst(40);
 	h.naam = l.tekst(200);
 	h.sleutel = l.tekst(64);
+	h.zelfde = l.tekst(64);
 	h.boot = l.u8();
 	return klaar(l);
 }

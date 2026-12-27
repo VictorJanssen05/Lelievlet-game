@@ -147,6 +147,11 @@ Vector3 Sleepboot::snelheid() const {
 	return b.forward() * boot.u + b.starboard() * boot.v;
 }
 
+void Sleepboot::neem_vaart(const Vector3& w) {
+	boot.u = w.dot(boot.forward());
+	boot.v = w.dot(boot.starboard());
+}
+
 void Sleepboot::zet_neer(double x, double z, double koers_) {
 	boot.reset_state(x, z, GD_PI * 0.5 - koers_);
 	boot.lever = boot.rudder_cmd = boot.rpm = boot.speed = 0.0;
