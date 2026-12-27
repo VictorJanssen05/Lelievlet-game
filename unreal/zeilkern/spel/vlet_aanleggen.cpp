@@ -5,12 +5,13 @@ namespace vletspel {
 
 namespace {
 constexpr double STEIGER_HOOG = 0.45, PAAL_HOOG = 1.5;           // m boven het water
-constexpr double BEREIK = 2.2, BEREIK_PAAL = 3.0;                // m van het oog tot de steiger of de paal: zo ver kun je een lijn leggen
+constexpr double BEREIK = 2.2, BEREIK_PAAL = 3.0, BEREIK_KOLK = 6.5;                // m van het oog tot de steiger of de paal: zo ver kun je een lijn leggen
 constexpr double STEIGER_V = 0.6, PAAL_V = 1.2;                  // m/s: sneller lukt het niet
 constexpr double SLIP = 900.0;                                   // N: in de sluis slipt de lijn dan om de bolder, zo rem je er netjes mee af
 constexpr double SPRING = 1.2;                                   // m langs de steiger naar buiten, anders schuift de boot heen en weer
 constexpr double EA = 6.0e4, DEMP = 1500.0, KORT = 1.5;          // rekstijfheid (N), N per m/s, m
 constexpr double ANKER = 8.0, DIEP = -1.6;                       // m: de lengte van de ankerlijn, en waar het anker op de bodem ligt
+constexpr double HAAL = 0.15, HAAL_REK = 0.015;                    // m/s waarmee je de boot in de sluis naar de kant trekt, en hoe strak de lijn dan hooguit staat (m rek)
 constexpr double SLIP_V = 1.5;                                   // m/s, zo hard laat je hem hooguit lopen
 constexpr double INHAAL = 0.4, KNAPT = 2.0;                      // m/s waarmee je een slappe lijn inhaalt; m te ver: de boot is ergens anders neergezet
 
@@ -26,10 +27,22 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 	const Vector2 vooruit = Vector2(langs.x, langs.z);
 	const Vorm* paal = nullptr;
 	double paal_ver = BEREIK_PAAL;
+	// in een kolk gaan allebei de lijnen naar dezelfde kant, anders trek je de boot dwars tussen de muren vast
+	double kant = 0.0;
+	int nr = -1;
+	for (const Vector3& oog : {boeg, hek_oog}) {
+		const Vector3 w = stand * oog + vlet.pos;
+		const int hier = plas.op_route(w.x) ? plas.route->sluizen.kolk(Vector2(w.x, w.z)) : -1;
+		if (hier < 0) continue;
+		const double af = plas.route->sluizen.opzij(hier, Vector2(w.x, w.z));
+		if (absf(af) > absf(kant)) kant = af;
+		nr = hier;
+	}
 	for (const Vector3& oog : {boeg, hek_oog}) {
 		const Vector3 w = stand * oog + vlet.pos;
 		const Vector2 p(w.x, w.z);
-		double best = BEREIK;
+		const double bereik = nr >= 0 ? BEREIK_KOLK : BEREIK;
+		double best = bereik;
 		Landvast l;
 		for (const Vorm& v : vormen) {
 			const Vector2 d = v.b - v.a;
@@ -45,22 +58,31 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 			const Vector2 r = d / lang;
 			const double t = clampf((p - v.a).dot(r), 0.0, lang), ver = p.distance_to(v.a + r * t) - v.r;
 			if (lang < 1.5 || ver >= best) continue;
+			if (nr >= 0 && plas.route->sluizen.opzij(nr, v.a + r * t) * kant < 0.0) continue;
 			best = ver;
 			// ligt hij erlangs, dan gaat de lijn een stukje naar voren en naar achteren
 			const double mee = r.dot(vooruit), schuin = absf(mee) > 0.7 ? SPRING * signf(mee) * signf(oog.x) : 0.0;
 			const Vector2 q = v.a + r * clampf(t + schuin, 0.0, lang), af = p - (v.a + r * t);
 			const double af_l = af.length();
-			const Vector2 rand = af_l > 0.01 ? q + af / af_l * v.r : q;
+			Vector2 rand = af_l > 0.01 ? q + af / af_l * v.r : q;
 			double hoog = plas.peil(rand.x, rand.y, env.sim_time) + STEIGER_HOOG;      // achter de sluis ligt alles hoger
 			const bool sluis = plas.op_route(p.x) && plas.route->sluizen.kade_bij(rand, hoog);
-			l = {oog, Vector3(rand.x, hoog, rand.y), 0.0, sluis && plas.route->sluizen.in_kolk(p) ? maxf(0.4, Vector2(rand.x, rand.y).distance_to(p)) + 0.05 : 0.0};
+			const bool kolk = sluis && plas.route->sluizen.in_kolk(p);
+			const Vector3 bolder = kolk ? plas.route->sluizen.bolder(p) : Vector3();
+			if (kolk) rand = rand + r * (Vector2(bolder.x, bolder.z) - rand).dot(r);      // recht voor de bolder over de rand
+			l = {oog, Vector3(rand.x, hoog, rand.y), 0.0, kolk ? maxf(0.4, rand.distance_to(p)) + 0.05 : 0.0, bolder};
 		}
-		if (best < BEREIK) uit.push_back(l);
+		if (best < bereik) uit.push_back(l);
+	}
+	if (nr >= 0 && !uit.empty()) {      // een van de twee moet je wel van dichtbij kunnen omleggen
+		double dichtbij = BEREIK_KOLK;
+		for (const Landvast& l : uit) dichtbij = minf(dichtbij, l.vlak);
+		if (dichtbij > BEREIK) uit.clear();
 	}
 	int soort = uit.empty() ? 0 : 1;
 	if (soort == 0 && paal != nullptr) {
 		soort = 2;
-		uit.push_back({boeg, Vector3(paal->a.x, plas.peil(paal->a.x, paal->a.y, env.sim_time) + PAAL_HOOG, paal->a.y), 0.0, 0.0});
+		uit.push_back({boeg, Vector3(paal->a.x, plas.peil(paal->a.x, paal->a.y, env.sim_time) + PAAL_HOOG, paal->a.y), 0.0, 0.0, Vector3()});
 	}
 	for (Landvast& l : uit) l.lang = maxf(soort == 2 ? KORT : 0.4, (stand * l.oog + vlet.pos).distance_to(l.wal) + 0.05);
 	return soort;
@@ -92,7 +114,7 @@ void VletSpel::Binnen::wissel_vast() {
 		if (v > PAAL_V) return ponton.roep("Je gaat te hard om te ankeren");
 		const Vector3 neus = vlet.get_boat_basis() * boeg + vlet.pos;
 		vast = 3;
-		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER, 0.0}};
+		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER, 0.0, Vector3()}};
 		return ponton.roep("Anker zakt");
 	}
 	if (soort == 0) meters.bericht = "Hier kun je niet vastmaken";
@@ -113,7 +135,10 @@ void VletSpel::Binnen::trek_lijnen() {
 	for (Landvast& l : landvasten) {
 		const Vector3 arm = stand * l.oog, r = l.wal - (arm + vlet.pos);
 		const double d = r.length();
-		if (l.vlak > 0.0) l.lang = std::hypot(l.vlak, r.y);
+		if (l.vlak > 0.0) {      // de bemanning haalt hem rustig binnen, tot de boot langs de kant ligt
+			if (d < std::hypot(l.vlak, r.y) + HAAL_REK) l.vlak = maxf(0.4, l.vlak - HAAL * STAP);
+			l.lang = std::hypot(l.vlak, r.y);
+		}
 		if (d > l.lang + KNAPT) {
 			vast = 0;
 			landvasten.clear();

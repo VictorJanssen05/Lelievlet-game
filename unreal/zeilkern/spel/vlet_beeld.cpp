@@ -67,11 +67,13 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	maak_lijn(uit.lijnen, f.jib_lead_pt, hand[kant][1], 0.005);
 	uit.lijnen.back().zichtbaar &= heeft_hand[kant][1] && fok_op;
 
-	// de landvasten, altijd twee lijnen: Unreal maakt ze een keer aan
+	// de landvasten, altijd vier lijnen: Unreal maakt ze een keer aan
 	const Basis terug = vlet.get_boat_basis().inverse();
 	for (size_t i = 0; i < 2; i++) {
-		if (i < landvasten.size()) maak_lijn(uit.lijnen, landvasten[i].oog, terug * (landvasten[i].wal - vlet.pos), 0.008);
-		else maak_lijn(uit.lijnen, Vector3(), Vector3(), 0.008);
+		const bool er = i < landvasten.size(), om_bolder = er && landvasten[i].vlak > 0.0;      // in de sluis over de rand van de kade naar een bolder
+		const Vector3 wal = er ? terug * (landvasten[i].wal - vlet.pos) : Vector3();
+		maak_lijn(uit.lijnen, er ? landvasten[i].oog : Vector3(), wal, 0.008);
+		maak_lijn(uit.lijnen, om_bolder ? wal : Vector3(), om_bolder ? terug * (landvasten[i].bolder - vlet.pos) : Vector3(), 0.008);
 	}
 
 	maak_zeil(uit.zeil[0], vlet.main_cloth, vlet.main_hoist, &st_giek, &st_gaffel, elev);

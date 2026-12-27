@@ -46,6 +46,12 @@ public:
 	Vector2 stroom(const Vector2& p, double t) const;
 	/// Ligt deze plek van de wal aan een sluis? Dan komt hier de hoogte van de kade in, m boven de plas.
 	bool kade_bij(const Vector2& p, double& hoogte) const;
+	/// De kolk waar deze plek in ligt (0 of 1), -1 als het geen kolk is.
+	int kolk(const Vector2& p) const { return gebied(p.x, p.y) - KOLK; }
+	/// m dwars van het midden van die kolk, + is de kant van q; ook voor plekken naast de kolk.
+	double opzij(int nr, const Vector2& p) const { return (p - lijst[static_cast<size_t>(nr)].a).dot(lijst[static_cast<size_t>(nr)].q); }
+	/// De bolder op de kade het dichtst bij deze plek in een kolk: het midden van de kop, m boven de plas.
+	Vector3 bolder(const Vector2& p) const;
 	bool in_kolk(const Vector2& p) const { return gebied(p.x, p.y) >= KOLK; }
 	double deur_open(int nr, int kant, double t) const;      // 0..1
 	double bezig(int nr, double t) const;                    // s tot de deuren open zijn

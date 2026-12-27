@@ -12,6 +12,7 @@ constexpr double SCHARNIER = 0.75;                       // m boven de waterlijn
 constexpr double NET_OPEN = 25.0;                         // s dat we na het schutten zeggen dat je eruit kunt
 constexpr double HOOG = 2.5;                             // m: een lijn die hoger vastzit, zit aan de mast
 
+constexpr double GELIJK = 0.05;      // m
 std::string meter(double m) {
 	char t[16];
 	std::snprintf(t, sizeof t, "%.1f m", m);
@@ -85,7 +86,7 @@ void VletSpel::Binnen::zeg_sluis(int nr, const Vector2& ik) {
 	else if (wacht > Sluizen::OPEN) {
 		const double om = PEIL[Sluizen::water_aan(nr, naar)] - PEIL[Sluizen::water_aan(nr, 1 - naar)];
 		const double nog = absf(PEIL[Sluizen::water_aan(nr, naar)] - s.kolk_peil(nr, env.sim_time));
-		zeg = !in_kolk ? "Wacht op het groene licht" : los ? "Het water woelt. Maak je boot vast" : "Het water gaat nog " + meter(nog) + (om > 0.0 ? " omhoog" : " omlaag") + (vast != 0 ? om > 0.0 ? ". Je haalt de lijnen in" : ". Je viert de lijnen" : "");
+		zeg = !in_kolk ? "Wacht op het groene licht" : los ? "Het water woelt. Maak je boot vast" : nog < GELIJK ? "Het water staat gelijk. Zo gaan de deuren open" : "Het water gaat nog " + meter(nog) + (om > 0.0 ? " omhoog" : " omlaag") + (vast != 0 ? om > 0.0 ? ". Je haalt de lijnen in" : ". Je viert de lijnen" : "");
 	} else zeg = "De deuren gaan open";
 }
 
