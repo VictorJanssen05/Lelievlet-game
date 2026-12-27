@@ -1,7 +1,8 @@
 extends RefCounted
 # Gedeeld door alle onderdelen: het spel zelf, materialen, het palet en het wegschrijven van een glb.
 
-const UIT := "res://unreal/LelievletUnreal/Bron/"
+const BRON := "res://unreal/LelievletUnreal/Bron/"
+static var UIT := BRON             # een ander vaargebied schrijft in zijn eigen map daarin
 static var v                        # MenuVaart: de hele plas met de vlet erin
 static var data := {}               # wordt scene.json
 static var palet_img: Image

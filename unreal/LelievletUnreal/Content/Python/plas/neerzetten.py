@@ -1,9 +1,12 @@
 """Modellen, bomen, zon en lucht in het level zetten."""
+import os
+import re
+
 import unreal
 
-from .basis import eal, probeer, zeg
-from .inlezen import mesh, nanite, plaatje, slots
-from .materialen import doorschijnend
+from .basis import PROJECT, eal, probeer, zeg
+from .inlezen import KLAAR, mesh_eens, nanite, plaatje, slots
+from .materialen import doorschijnend, verf
 
 
 def zet(soort, plek=None, draai=None, naam=""):
@@ -20,6 +23,34 @@ def zet_model(m, naam, schaduw=True):
     return c
 
 
+def havenvletten(naam, s, assen):
+    """Afgemeerde vletten: een model op meer plekken. Met een zesde getal is het dat Bootje van de zeilschool, in zijn eigen kleur."""
+    m = mesh_eens(naam)
+    probeer("nanite " + naam, nanite, m)
+    for nr, p in enumerate(q for q in s["haven_vletten"] if q[0] == naam):
+        c = zet_model(m, "%s %d" % (naam, nr + 1))
+        c.get_owner().set_actor_location_and_rotation(assen.punt(p[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-p[4]), False, True)
+        if len(p) > 5:
+            _bootje(c, m, int(p[5]))
+
+
+def _bootje(c, m, nr):
+    with open(os.path.join(PROJECT, "..", "zeilkern", "boten", "vloot.h"), encoding="utf-8") as f:
+        kleur = int(re.findall(r'"bootje_naam_%d", false, 0x(\w+)' % nr, f.read())[0], 16)
+    romp = verf("M_bootje_%d" % nr, "M_romplak", kleur)
+    roer = verf("M_bootje_%d_roer" % nr, "M_romplak", kleur, 0.374)
+    if "binnen" not in KLAAR:
+        KLAAR["binnen"] = verf("M_bootje_binnen", "M_bootkleur", 0xC3C7C8)
+    lak = [romp, roer]
+    for i, slot in enumerate(slots(m)):
+        if slot.startswith("lak_") and lak:      # eerst de romp, dan het roer
+            c.set_material(i, lak.pop(0))
+        elif slot == "mat_135":                  # de binnenkant
+            c.set_material(i, KLAAR["binnen"])
+        elif slot == "mat_141":                  # het beslag op mast en giek
+            c.set_material(i, verf("M_bootje_%d_beslag" % nr, "M_bootkleur", kleur))
+
+
 def bomen(s, assen):
     per = {}
     for t in s["bomen"]:
@@ -29,17 +60,24 @@ def bomen(s, assen):
         probeer("boom " + soort, _boom, soort, lijst, s, assen)
 
 
-def _boom(soort, lijst, s, assen):
-    m = mesh("boom_" + soort)
-    tint = s["bladtint"][soort]
-    blad = doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), tint, (0.78, 1.0, 0.42), 0.6, True, 3.0)
+def _boom_model(soort, s):
+    naam = "boom_" + soort
+    if naam in KLAAR:      # staat ook al in het vorige level
+        return KLAAR[naam]
+    m = mesh_eens(naam)
+    blad = doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), s["bladtint"][soort], (0.78, 1.0, 0.42), 0.6, True, 3.0)
     namen = slots(m)
-    zeg("%s: %d bomen, materialen %s" % (soort, len(lijst), namen))
     for i, n in enumerate(namen):
         if "blad" in n.lower() or (i == 1 and len(namen) == 2):
             m.set_material(i, blad)
     probeer("nanite " + soort, nanite, m, True, True)
     eal.save_loaded_asset(m)
+    return m
+
+
+def _boom(soort, lijst, s, assen):
+    m = _boom_model(soort, s)
+    zeg("%s: %d bomen" % (soort, len(lijst)))
     plekken = []
     for t in lijst:      # soort, x, y, z, hoogte, breedte, draaiing
         plekken.append(unreal.Transform(assen.punt(t[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[6]), unreal.Vector(t[5], t[5], t[4])))

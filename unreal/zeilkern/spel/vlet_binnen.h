@@ -98,7 +98,8 @@ struct Tuig {
 struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaart
 	Tuig tuigen[2];                 // 0 vlet, 1 schouw
 	bool schouw = false;
-	int boot_nr = boten::DRAAK, gekozen = boten::DRAAK;      // boten::VLOOT: waar je nu in vaart, en wat je koos
+	const boten::Vloot* vloot = &boten::DE_PLAS;
+	int boot_nr = boten::DRAAK, gekozen = boten::DRAAK;      // in vloot: waar je nu in vaart, en wat je koos
 	Plas plas;
 	EnvState env;
 	BoatPhysics vlet;
@@ -157,7 +158,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void koppel_les();
 	void op_nieuwe_plek();
 	void neem_boot(int nr);
-	void neem_vlet() { neem_boot(boten::VLOOT[gekozen].schouw ? boten::DRAAK : gekozen); }
+	void neem_vlet() { neem_boot((*vloot)[gekozen].schouw ? boten::DRAAK : gekozen); }
 	void begin();
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }
 	void zet_wind(double ms);

@@ -56,7 +56,7 @@ void Tuig::lees(const Variant& d) {
 void VletSpel::Binnen::neem_boot(int nr) {
 	if (nr == boot_nr) return;
 	boot_nr = baan.mijn_boot = nr;
-	if (boten::VLOOT[nr].schouw == schouw) return;
+	if ((*vloot)[nr].schouw == schouw) return;
 	schouw = !schouw;
 	static_cast<Tuig&>(*this) = tuigen[schouw ? 1 : 0];
 	vlet.load_config(maten);
@@ -86,6 +86,7 @@ void VletSpel::Binnen::maak_zwaard(Beeld& uit) const {
 	uit.deel[HENDEL] = houding(st_loper * Stand3{draai_z(2.40 * (1.0 - smoothstep(0.10, 0.25, op)) - onder), pen - (zwaard + gat)});
 }
 
+const boten::Vloot& VletSpel::vloot() const { return *b->vloot; }
 int VletSpel::boot_nr() const { return b->boot_nr; }
 bool VletSpel::schouw() const { return b->schouw; }
 const RompVak& VletSpel::rompvak() const { return b->vak; }

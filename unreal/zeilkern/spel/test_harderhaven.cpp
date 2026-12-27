@@ -1,0 +1,70 @@
+// Harderhaven: de tweede kaart inlezen, een Bootje kiezen, varen, aanleggen, en met de Whaly en de Animal weg.
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+#include "gebied.h"
+#include "lees_los.h"
+#include "vlet_spel.h"
+
+using namespace vletspel;
+
+int test_harderhaven(const std::string& spel) {
+	int mis = 0;
+	const auto meld = [&](bool goed, const char* wat, double a, double b) {
+		if (!goed) mis++;
+		std::printf("%s Harderhaven, %s: %.2f, %.2f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
+	};
+	VletSpel s;
+	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); }, 1);
+	if (!fout.empty()) {
+		std::printf("[FOUT] Harderhaven niet gelezen: %s\n", fout.c_str());
+		return 1;
+	}
+	const Startplek& begin = STARTPLEKKEN[2];
+	const Punt p = s.boot().plek;
+	meld(std::hypot(p.x - begin.x, p.z - begin.z) < 12.0, "het begin is op de startplek (m ernaast)", std::hypot(p.x - begin.x, p.z - begin.z), 0.0);
+	meld(s.vloot().aantal == 12 && std::string(s.vloot()[s.boot_nr()].naam) == "Bootje Rood", "je begint in Bootje Rood", s.boot_nr(), s.vloot().aantal);
+	const auto tik = [&](const Invoer& in, int keer = 1) { for (int i = 0; i < keer; i++) s.verder(1.0 / 60.0, in); };
+	Invoer varen;
+	varen.automaat = true;
+	varen.koers_doel = begin.koers;
+	tik(varen, 60 * 25);
+	const Punt q = s.boot().plek;
+	meld(std::hypot(q.x - p.x, q.z - p.z) > 25.0 && !s.meters().aan_de_grond, "25 s zeilen (m, knopen)", std::hypot(q.x - p.x, q.z - p.z), s.meters().vaart_kn);
+	s.zet_boot(9);
+	tik({}, 5);
+	meld(s.schouw() && std::string(s.vloot()[s.boot_nr()].naam) == "Poseidon", "de schouw kan ook", s.boot_nr(), 0.0);
+	s.zet_boot(3);
+	tik({}, 5);
+	const auto& boten = s.motorboten();
+	meld(boten.size() == 4 && boten[0].sleutel == "rib", "vier motorboten", static_cast<double>(boten.size()), 0.0);
+	for (int nr = 0; nr < static_cast<int>(boten.size()); nr++) {
+		s.neem_motorboot(nr);
+		tik({}, 60);
+		const Punt box = s.vaartuig().plek;
+		Invoer gas;
+		gas.gas = 1.0;
+		double top = 0.0, klap = 0.0, ver = 0.0;
+		for (int i = 0; i < 60 * 8; i++) {
+			tik(gas);
+			top = std::fmax(top, s.meters().vaart_ms * 3.6);
+			const Punt nu = s.vaartuig().plek;
+			ver = std::fmax(ver, std::hypot(nu.x - box.x, nu.z - box.z));
+			if (ver < 8.0) klap = std::fmax(klap, s.meters().klap_ms);
+		}
+		// voor de RIB en de Baldur ligt na zo'n 17 m een groot schip: rechtdoor varen kan daar niet
+		meld(std::fabs(box.y) < 0.6 && ver > 10.0, (boten[nr].naam + " vaart zijn box uit (m, km per uur)").c_str(), ver, top);
+		meld(klap < 1.0, (boten[nr].naam + " raakt niets in de eerste 8 m (m/s)").c_str(), klap, 0.0);
+		Invoer terug;
+		terug.opnieuw = true;
+		tik(terug);
+		tik({}, 30);
+		meld(s.meters().kan_uit, (boten[nr].naam + " ligt weer aan de steiger").c_str(), s.meters().vaart_ms, 0.0);
+	}
+	Invoer wissel;
+	wissel.in_uit = true;
+	tik(wissel);
+	meld(s.te_voet() && !s.meters().zwemt && s.loper().y > 0.2, "op de steiger stappen (hoogte)", s.loper().y, 0.0);
+	return mis;
+}

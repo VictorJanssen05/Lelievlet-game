@@ -2,8 +2,10 @@ extends SceneTree
 # godot --path . --resolution 320x180 --script res://unreal/gereedschap/export.gd -- --kwaliteit=hoog
 # Haalt de hele plas en de vlet in losse delen uit het spel: glb's, scene.json en vlet.json voor Unreal.
 #   delen=vlet,te_voet,motorboten,lopen,les,stad,haven,grond,bomen,water   (alles als je dit weglaat)
+#   --kaart=harderhaven   het andere vaargebied, naar Bron/harderhaven; alleen wat daar anders is dan op de plas
 # De lelieschouw heeft een eigen begin: export_schouw.gd. Elk onderdeel staat in een eigen bestand in de map export.
 const Gedeeld = preload("export/basis.gd")
+const Vaart = preload("export/gebied_vaart.gd")
 const Vlet = preload("export/vlet.gd")
 const Stad = preload("export/stad.gd")
 const Haven = preload("export/haven.gd")
@@ -12,6 +14,7 @@ const Les = preload("export/les.gd")
 const Water = preload("export/water.gd")
 const TeVoet = preload("export/te_voet.gd")
 const Lopen = preload("export/lopen.gd")
+const Bootjes = preload("export/bootjes.gd")
 const Motorboten = preload("export/motorboten.gd")
 
 func _initialize():
@@ -24,7 +27,11 @@ func _go():
 	L.actief = false
 	var laden = L.new()
 	root.add_child(laden)
-	var v = load("res://scripts/ui/menu_vaart.gd").new()
+	var kaart := Kaart.uit_startregel() if Kaart.uit_startregel() != "" else Kaart.PLAS
+	var elders := kaart != Kaart.PLAS
+	if elders: Gedeeld.UIT = Gedeeld.BRON + kaart + "/"
+	DirAccess.make_dir_recursive_absolute(Gedeeld.UIT)
+	var v = Vaart.new(kaart)
 	Gedeeld.v = v
 	root.add_child(v)
 	await v.bouw(laden)
@@ -33,7 +40,7 @@ func _go():
 	for i in 360: v.advance(1.0 / 30.0)
 	print("klaar met laden ", Time.get_ticks_msec())
 	await process_frame
-	var wat := "vlet,te_voet,motorboten,lopen,les,stad,haven,grond,bomen,water"
+	var wat := "bootjes,motorboten,stad,haven,lopen,grond,bomen" if elders else "vlet,te_voet,motorboten,lopen,les,stad,haven,grond,bomen,water"
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("delen="): wat = q.trim_prefix("delen=")
 	if FileAccess.file_exists(Gedeeld.UIT + "scene.json"): Gedeeld.data = JSON.parse_string(FileAccess.get_file_as_string(Gedeeld.UIT + "scene.json"))
@@ -42,15 +49,16 @@ func _go():
 	var deel := wat.split(",")
 	if "vlet" in deel: await Vlet.new().boot(pal)
 	if "te_voet" in deel: TeVoet.new().te_voet(pal)
+	if "bootjes" in deel: Bootjes.new().bootjes(pal)
 	if "motorboten" in deel: await Motorboten.new().motorboten(pal)
 	if "les" in deel: Les.new().les()
 	if "stad" in deel: Stad.new().stad(pal)
 	if "haven" in deel: await Haven.new().haven(pal)
 	if "lopen" in deel: Lopen.new().lopen()      # na de haven: zet erbij welke obstakels boten zijn
 	if "grond" in deel: Natuur.new().grond()
-	if "bomen" in deel: Natuur.new().bomen()
+	if "bomen" in deel: Natuur.new().bomen(not elders)
 	if "water" in deel: Water.new().water()
-	Water.new().ijk()
+	if not elders: Water.new().ijk()
 	Gedeeld.data["zon"] = basis_.arr3(v.light.direction)
 	Gedeeld.data["start"] = {"plek": basis_.arr3(v._vaart["start"]), "koers": v._vaart["koers"], "wind": rad_to_deg(v.env.wind_base_from), "windsnelheid": v.env.wind_speed}
 	var f := FileAccess.open(Gedeeld.UIT + "scene.json", FileAccess.WRITE)

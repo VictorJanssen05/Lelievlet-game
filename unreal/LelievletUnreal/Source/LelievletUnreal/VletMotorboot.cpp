@@ -91,7 +91,7 @@ void AVletPawn::MotorFotos(float DeltaSeconds)
 	const auto Stop = [&](int32 Nr) { if (Nu(24.0 + 8.0 * Nr)) Spel->neem_motorboot(Nr); };      // telkens de volgende boot
 	for (int32 Nr = 1; Nr < Motorboten.Num(); Nr++) Stop(Nr);
 	const double Weg = 24.0 + 8.0 * Motorboten.Num();
-	if (Nu(Weg)) Spel->zet_start(-283.0, -351.0, 73.0);
+	if (Nu(Weg)) BeginPlek();
 	if (Nu(Weg + 1.0)) WalIn.roep_motorboot = true;
 	const double T = ProefWacht - Weg;
 	if (T > 4.0 && T < 22.0) WalIn.gas = 1.0;
@@ -102,7 +102,7 @@ void AVletPawn::MotorFotos(float DeltaSeconds)
 		if (In8 < 4.0) Kijk(35.0, 0.25, Ver * 0.85);
 		else Kijk(205.0, 0.45, Ver * 0.6);
 	}
-	else if (T < 4.0) Kijk(40.0, 0.25, 5.5);
+	else if (T < 4.0) Kijk(-40.0, 0.25, 5.5);
 	else if (T < 12.0) Kijk(155.0, 0.2, 7.0);
 	else if (T < 19.0) Kijk(60.0, 0.15, 6.5);
 	else if (T < 25.0) Kijk(180.0, 0.5, 14.0);
@@ -119,18 +119,32 @@ void AVletPawn::MotorFotos(float DeltaSeconds)
 	if (Nu(Weg + 11.5)) Foto(TEXT("rib_2_planeren"));
 	if (Nu(Weg + 18.0)) Foto(TEXT("rib_3_bocht"));
 	if (Nu(Weg + 21.5)) Foto(TEXT("rib_4_golf"));
+	if (Gebied > 0 && T > 24.0) return Stoppen();      // hier is geen Thor
 	// slepen: zeilen neer, de Thor ervoor, lijn vast en rustig weg
-	if (Nu(Weg + 25.0)) Spel->zet_start(-283.0, -351.0, 73.0);
+	if (Nu(Weg + 25.0)) BeginPlek();
 	if (Nu(Weg + 25.2)) WalIn.hijs_groot = WalIn.hijs_fok = true;
 	for (int32 Nr = 0; Nr < Motorboten.Num(); Nr++) if (Nu(Weg + 34.0) && Spel->motorboten()[Nr].sleutel == "thor") Spel->neem_sleper(Nr);
 	if (T > 34.1 && T < 52.0) WalIn.gas = 1.0;
 	if (Nu(Weg + 34.6)) WalIn.vastmaken = true;
 	if (Nu(Weg + 45.0)) Foto(TEXT("sleep_1_achter"));
 	if (Nu(Weg + 50.0)) Foto(TEXT("sleep_2_opzij"));
-	// het stuur loslaten: in de kajuit staan, en achteruit door de deur naar buiten lopen terwijl hij uitdrijft
+	// het stuur loslaten: in de kajuit staan, en door de deur naar buiten lopen terwijl hij uitdrijft
 	if (Nu(Weg + 52.0)) WalIn.in_uit = true;
-	if (T > 54.0 && T < 57.0) WalIn.lopen.vooruit = -1.0;
-	WalIn.lopen.kijk = KijkRichting;
+	if (T > 54.0 && T < 58.0)
+	{
+		// eerst voor de deur gaan staan, dan de kuip in (m langs en dwars op het schip)
+		for (const vletspel::MotorBeeld& M : Spel->motorboten())
+		{
+			if (M.sleutel != "thor") continue;
+			const Punt P = Spel->loper();
+			const vletspel::Houding& H = M.boot;
+			const double Langs = (P.x - H.plek.x) * H.x.x + (P.z - H.plek.z) * H.x.z, Dwars = (P.x - H.plek.x) * H.z.x + (P.z - H.plek.z) * H.z.z;
+			const double NaarX = (T < 55.0 ? 0.25 : -0.9) - Langs, NaarZ = -0.68 - Dwars;
+			if (FMath::Sqrt(NaarX * NaarX + NaarZ * NaarZ) < 0.12) continue;
+			WalIn.lopen.vooruit = 0.6;
+			WalIn.lopen.kijk = FMath::Atan2(NaarX * H.x.z + NaarZ * H.z.z, -(NaarX * H.x.x + NaarZ * H.z.x));
+		}
+	}
 	if (Nu(Weg + 53.5)) Foto(TEXT("dek_1_kajuit"));
 	if (Nu(Weg + 58.0)) Foto(TEXT("dek_2_buiten"));
 	if (Nu(Weg + 60.0))

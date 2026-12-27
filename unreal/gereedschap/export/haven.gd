@@ -11,13 +11,17 @@ func haven(klein) -> void:
 	var bouw = v._shore.site_builder
 	var site = v._shore.site
 	# touwen alleen bij boxen waar een boot ligt, anders hangen ze los in de lucht
-	bouw.details.zet_box_touwen(bouw.moored.map(func(b): return Vector2(b.position.x, b.position.z)))
+	if bouw.details.has_method("zet_box_touwen"): bouw.details.zet_box_touwen(bouw.moored.map(func(b): return Vector2(b.position.x, b.position.z)))
+	var pontons = site.havens.pontons      # de oefenpontons van de zeilschool liggen dwars op de wind
+	if pontons != null:
+		pontons.zet_wind(v.env.wind_base_from)
+		bouw.pontons.werk_bij(0.0, v.env.wind_vec())
 	var vast := Bak.new()
 	var boten := Bak.new()
 	var blad := Bak.new()
 	var vletten := {}      # soort -> Bak in de assen van de boot
 	var plekken := []
-	var zelf := {bouw.thor.g: true}      # hier vaar je zelf mee: zie motorboten.gd
+	var zelf := {bouw.thor.g: true} if bouw.thor != null else {}      # hier vaar je zelf mee: zie motorboten.gd
 	for b in bouw.motorboten.values(): zelf[b.g] = true
 	for top in bouw.get_children():
 		if not top is Node3D or top.name == "ScoutsAanWal" or zelf.has(top): continue
@@ -42,13 +46,20 @@ func haven(klein) -> void:
 	bewaar(boten, "haven_boten")
 	bewaar(blad, "haven_blad")
 	for soort in vletten: bewaar(vletten[soort], soort)
+	var bootjes: Array = site.berths.filter(func(q): return q["kind"] == "vlet" and q.has("boot")) if site is HarderhavenSite else []
+	for q: Dictionary in bootjes:      # het model van de plas, met de kleur van Bootje q["boot"] (plas/neerzetten.py)
+		var w: Vector2 = site.to_world(q["a"], q["d"])
+		plekken.append(["haven_vlet_blauw", w.x, 0.1, w.y, rad_to_deg(site.yaw_of(q["dir"])), q["boot"]])
 	data["haven_vletten"] = plekken
 	# waar de vlet tegenaan kan varen: begin, eind en straal
-	var vormen: Array = site.obstacles()
+	var vormen: Array = site.obstacles(not bootjes.is_empty())
+	for q: Dictionary in site.berths:      # de schouwen liggen er in beeld niet
+		if q["kind"] == "schouw": vormen = vormen.filter(func(c): return not c.has("boot") or ((c["a"] + c["b"]) * 0.5).distance_to(site.to_world(q["a"], q["d"])) > 0.5)
 	var al := {}
 	for vak in site.havens._botsing.values():
 		for c in vak:
 			if not al.has(c): al[c] = true; vormen.append(c)
+	if pontons != null: for lijst in pontons._vormen: vormen.append_array(lijst)
 	data["obstakels"] = vormen.map(func(c): return [c["a"].x, c["a"].y, c["b"].x, c["b"].y, c["r"]].map(func(w): return snappedf(w, 0.001)))
 	print("obstakels ", vormen.size(), " vletten ", plekken)
 
@@ -141,6 +152,11 @@ func _haven_vlak(b: Bak, blad: Bak, mt, naam: String, a: Array, xf: Transform3D,
 				var m := vlak("vlag", _p(mt, "k%d" % baan, Color.WHITE), 0.85)
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
 				if not J.is_empty(): erbij(b, m, deel, xf, U)
+		"drijver.gdshader":      # ponton: verf met roest
+			erbij(b, vlak("ponton", _p(mt, "verf", Color(.12, .13, .13)).lerp(Color(.27, .13, .07), 0.7 * _p(mt, "roestig", 0.0)), maxf(0.5, _p(mt, "ruw", 0.5)), 0.5 * _p(mt, "metaal", 0.0)), a, xf, U)
+		"rooster.gdshader": erbij(b, vlak("rooster", _p(mt, "kleur", Color(.45, .44, .41)).darkened(0.35), 0.85), a, xf, U)
+		"band.gdshader":         # geverfde autoband
+			erbij(b, vlak("band", (mm.get_instance_color(i) if mm and mm.use_colors else Color(.05, .05, .05)).lerp(Color(.03, .03, .03), 0.35), 0.75), a, xf, U)
 		"glas.gdshader": erbij(b, vlak("glas", Color(.05, .07, .08), 0.08), a, xf, U)
 		"antislip.gdshader": erbij(b, vlak("antislip", _p(mt, "u_kleur", Color(.45, .45, .43)), 0.9), a, xf, U)
 		"grond.gdshader":

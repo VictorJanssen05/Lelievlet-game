@@ -36,6 +36,7 @@ void AVletPawn::MaakSpullen()
 void AVletPawn::OpenLessen()
 {
 	if (!bMenu) return;
+	if (Gebied > 0) return Reis(0, TEXT("lessen"));      // de lessen en parkoersen zijn op de plas
 	HaalMenuWeg();
 	bOnderweg = false;
 	Stand = ECamera::Volgen;
@@ -45,6 +46,7 @@ void AVletPawn::OpenLessen()
 void AVletPawn::OpenParkoersen()
 {
 	if (!bMenu) return;
+	if (Gebied > 0) return Reis(0, TEXT("parkoersen"));
 	HaalMenuWeg();
 	bOnderweg = false;
 	Stand = ECamera::Volgen;

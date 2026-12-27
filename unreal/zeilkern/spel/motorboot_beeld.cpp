@@ -26,6 +26,11 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 		if (!m.boot || b["ligplaats"].size() != 3) return false;
 		const Variant& maat = maten[m.sleutel.c_str()];
 		m.sleept = maat.has("sleep");
+		uit.romp.breedte = 0.0;
+		if (maat.has("romp")) {
+			const Variant& r = maat["romp"];
+			uit.romp = {getal(r["x0"]), getal(r["y0"]), getal(r["w"]), getal(r["h"]), getal(r["breedte"])};
+		}
 		if (m.sleept) m.sleep.lees(maat["sleep"]);
 		if (maat.has("dek")) {
 			m.dek = std::make_unique<Scheepsdek>();

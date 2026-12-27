@@ -61,6 +61,11 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 		Doel = KijkDoel;
 		const double C = FMath::Cos(KijkHoogte);
 		Oog = { Doel.x + FMath::Cos(KijkRichting) * C * KijkAfstand, Doel.y + FMath::Sin(KijkHoogte) * KijkAfstand, Doel.z - FMath::Sin(KijkRichting) * C * KijkAfstand };
+		if (bLoopt)      // niet door een muur heen achter hem gaan hangen
+		{
+			const double Vrij = FMath::Max(Spel->vrij_zicht(Doel, Oog), 0.6 / KijkAfstand);
+			Oog = { Doel.x + (Oog.x - Doel.x) * Vrij, Doel.y + (Oog.y - Doel.y) * Vrij, Doel.z + (Oog.z - Doel.z) * Vrij };
+		}
 		Oog.y = FMath::Max(Oog.y, FMath::Max(Spel->waterhoogte(Oog.x, Oog.z), bLoopt ? Spel->grondhoogte(Oog.x, Oog.z) : -9.0) + 0.5);
 	}
 	bKijkKlaar = true;

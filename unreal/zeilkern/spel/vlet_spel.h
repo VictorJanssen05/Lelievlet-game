@@ -13,6 +13,8 @@
 #include "knoppen.h"
 #include "stuurman.h"
 
+namespace boten { struct Vloot; }
+
 namespace vletspel {
 
 struct Punt {
@@ -96,6 +98,11 @@ struct AndereBoot {
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 };
 
+/// Welk stuk van de boot rompbreedte.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
+struct RompVak {
+	double x0 = 0.0, y0 = 0.0, w = 1.0, h = 1.0, breedte = 1.0;
+};
+
 /// Een motorboot die je zelf kunt varen. De delen staan in de assen van de boot; het model heet zoals het bestand in Bron.
 struct MotorBeeld {
 	struct Deel {
@@ -109,11 +116,7 @@ struct MotorBeeld {
 	Punt oog;                    // ogen van de stuurman, in de boot
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
 	bool bemand = false;
-};
-
-/// Welk stuk van de boot rompbreedte.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
-struct RompVak {
-	double x0 = 0.0, y0 = 0.0, w = 1.0, h = 1.0, breedte = 1.0;
+	RompVak romp;                // het gat in het water; breedte 0: geen
 };
 
 /// Vaste gegevens van een zeil.
@@ -138,10 +141,12 @@ public:
 	VletSpel();
 	~VletSpel();
 	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
-	std::string laad(const std::function<std::string(const char*)>& lees);
+	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
+	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
-	/// Kiest een boot van boten::VLOOT (vlet_boot.cpp). boot_nr is waar je nu in vaart: in een les is dat altijd een vlet.
+	const boten::Vloot& vloot() const;          // de boten van dit gebied
+	/// Kiest een boot van vloot() (vlet_boot.cpp). boot_nr is waar je nu in vaart: in een les is dat altijd een vlet.
 	void zet_boot(int nr);
 	int boot_nr() const;
 	bool schouw() const;
@@ -170,6 +175,8 @@ public:
 	double loper_oog() const;                   // m boven zijn voeten waar de camera naar kijkt
 	const Lijf& lijf() const;
 	double grondhoogte(double x, double z) const;
+	/// Welk deel (0 tot 1) van de lijn van a naar b vrij is van muren, met een beetje afstand tot de muur: zo blijft de camera buiten de gebouwen.
+	double vrij_zicht(const Punt& a, const Punt& b) const;
 	// de motorboten (vlet_motorboot.cpp)
 	int aan_stuur() const;                      // welke van motorboten() je vaart, of -1
 	const std::vector<MotorBeeld>& motorboten() const;

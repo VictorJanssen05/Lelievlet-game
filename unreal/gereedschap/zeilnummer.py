@@ -13,6 +13,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 BRON = os.path.join(HIER, "..", "LelievletUnreal", "Bron")
 VLOOT = os.path.join(HIER, "..", "zeilkern", "boten", "vloot.h")
 WIT = (247, 240, 230)
+ZWART = (12, 13, 15)
 BREED = 300                              # beeldpunten: zoveel doek wordt eerst schoongemaakt
 # per zeil: het midden van het nummer, en een x waar op dezelfde hoogte schoon doek ligt
 ZEILEN = {"zeil_groot_bb": ((337, 437), 510), "zeil_groot_sb": ((689, 437), 514),
@@ -36,15 +37,22 @@ def cijfers(nummer):
     return uit.transpose(Image.FLIP_LEFT_RIGHT)      # het doek ligt gespiegeld op het zeil
 
 
-with open(VLOOT, encoding="utf-8") as f:
-    boten = re.findall(r'\{"\w+", "(\d+)"(.*)\}', f.read())
-for zeil, ((mx, my), schoon) in ZEILEN.items():
-    leeg = Image.open(os.path.join(BRON, zeil + ".png")).convert("RGB")
+def maak(map_, zeil, plek, schoon, nummers, inkt):
+    mx, my = plek
+    leeg = Image.open(os.path.join(BRON, map_, zeil + ".png")).convert("RGB")
     leeg.paste(leeg.crop((schoon, my - 54, schoon + 1, my + 54)).resize((BREED, 108)), (mx - BREED // 2, my - 54))
-    for nr, rest in boten:
-        if ("true" in rest) != zeil.startswith("schouw"):
-            continue
+    for nr in nummers:
         beeld, n = leeg.copy(), cijfers(nr)
-        beeld.paste(WIT, (mx - n.width // 2, my - n.height // 2), n)
-        beeld.save(os.path.join(BRON, "%s_nr%s.png" % (zeil, nr)))
-print("Zeilnummers:", ", ".join(b[0] for b in boten))
+        beeld.paste(inkt, (mx - n.width // 2, my - n.height // 2), n)
+        beeld.save(os.path.join(BRON, map_, "%s_nr%s.png" % (zeil, nr)))
+
+
+with open(VLOOT, encoding="utf-8") as f:
+    vloot = f.read()
+boten = re.findall(r'\{"\w+", "(\d+)"(.*)\}', vloot)
+bootjes = re.findall(r'\{"Bootje \w+", "(\d+)"', vloot)
+for zeil, (plek, schoon) in ZEILEN.items():
+    maak("", zeil, plek, schoon, [nr for nr, rest in boten if ("true" in rest) == zeil.startswith("schouw")], WIT)
+    if not zeil.startswith("schouw"):      # de Bootjes van de zeilschool hebben witte zeilen
+        maak("harderhaven", "bootje_" + zeil, plek, schoon, bootjes, ZWART)
+print("Zeilnummers:", ", ".join([b[0] for b in boten] + bootjes))

@@ -52,10 +52,11 @@ func _lees(im: Image, p: Vector2) -> float:
 	var f := p - Vector2(i)
 	return lerpf(lerpf(im.get_pixel(i.x, i.y).r, im.get_pixel(i.x + 1, i.y).r, f.x), lerpf(im.get_pixel(i.x, i.y + 1).r, im.get_pixel(i.x + 1, i.y + 1).r, f.x), f.y)
 
-func bomen() -> void:
+## modellen: ook de bomen zelf ophalen, en niet alleen waar ze staan.
+func bomen(modellen := true) -> void:
 	var bos: Bos = v._shore.bos
 	var namen: Array = Bos.SOORTEN.keys()
-	for i in namen.size():
+	for i in (namen.size() if modellen else 0):
 		var na: String = namen[i]
 		var tint: Vector3 = Bos.SOORTEN[na]
 		var me: Mesh = load(Bos.MAP + "modellen/%s_1.res" % na)

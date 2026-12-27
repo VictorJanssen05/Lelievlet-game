@@ -1,4 +1,5 @@
 // VletSpel naar buiten toe: laden, verder rekenen in vaste stappen, en de getallen voor het scherm.
+#include "gebied.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -43,7 +44,11 @@ void VletSpel::Binnen::lees_meters() {
 VletSpel::VletSpel() : b(new Binnen) {}
 VletSpel::~VletSpel() = default;
 
-std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) {
+std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_pad, int gebied) {
+	const Gebied& hier = GEBIEDEN[gebied];
+	const std::function<std::string(const char*)> lees = [&](const char* naam) { return lees_pad(gebied_pad(hier, naam).c_str()); };
+	b->vloot = hier.vloot;
+	b->boot_nr = b->gekozen = hier.vloot->eerste;
 	bool goed = false;
 	const auto json = [&](const char* naam) {
 		const Variant v = Variant::lees_json(lees(naam), &goed);

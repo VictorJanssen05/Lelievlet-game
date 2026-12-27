@@ -38,7 +38,7 @@ func erin(b: Bak, n: MeshInstance3D, naar: Transform3D, pal) -> void:
 						mat_cache[mt] = beeldmat("lak_%d" % mat_cache.size(), ImageTexture.create_from_image(im), 0.3)
 					uitm = mat_cache[mt]
 				"lijn.gdshader": uitm = vlak("lijn", _p(mt, "u_kleur", Color(.95, .94, .91)), 0.7)
-				"romp_naam.gdshader":
+				"romp_naam.gdshader", "whaly_logo.gdshader":
 					if not mat_cache.has(mt):
 						var im: Image = los(mt.get_shader_parameter("u_letters")).get_image().duplicate()
 						im.convert(Image.FORMAT_RGBA8)
@@ -61,6 +61,10 @@ func erin(b: Bak, n: MeshInstance3D, naar: Transform3D, pal) -> void:
 							if u.x < 0 or u.x > 1 or u.y < 0 or u.y > 1: ok = false
 						if ok: I1.append_array(I0.slice(t, t + 3))
 					a[Mesh.ARRAY_INDEX] = I1
+				"kunststof.gdshader": uitm = vlak("kunststof", _p(mt, "u_kleur", Color(.8, .2, .1)), _p(mt, "u_ruwheid", 0.45))
+				"aluminium.gdshader":      # geverfd aluminium, of kaal
+					var verf: float = _p(mt, "u_verf", 0.0)
+					uitm = vlak("alu", _p(mt, "u_kleur", Color(.38, .40, .43)).lerp(_p(mt, "u_verf_kleur", Color.WHITE), verf), lerpf(0.42, 0.6, verf), 0.75 * (1.0 - verf))
 				"antislip.gdshader": uitm = vlak("antislip", _p(mt, "u_kleur", Color(.45, .45, .43)), 0.9)
 				_: uitm = vlak("rest", Color(.5, .5, .5), 0.6); print("onbekend ", mt.shader.resource_path)
 		elif mt is StandardMaterial3D:

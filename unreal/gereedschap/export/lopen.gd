@@ -33,7 +33,10 @@ func lopen() -> void:
 	for vak in site.havens._dek.values():
 		for s in vak: erbij_.call(s["a"], s["b"], s["r"])
 	for j: Array in site.jetties: erbij_.call(site.to_world(j[0], j[1]), site.to_world(j[2], j[3]), float(j[4]))
-	for a in range(int(site.A0) - 3, int(site.A1) + 4, 4):
+	if site is HarderhavenSite:
+		for p: Dictionary in site.panden: erbij_.call(p["r"].position, p["r"].end, 1.0)
+		for w: Array in site.lijnen: erbij_.call(w[0], w[1], float(w[2]) + 0.5)
+	else: for a in range(int(site.A0) - 3, int(site.A1) + 4, 4):
 		for d in range(int(site.D0) - 3, 16, 4): erbij_.call(site.to_world(a, d), site.to_world(a, d), 3.0)
 	var tegels := []
 	for t: Vector2i in wil:
@@ -63,12 +66,12 @@ func lopen() -> void:
 	var pb: Dictionary = site.player_berth
 	print("loopkaart: ", tegels.size(), " tegels van ", wil.size(), ", ", bin.data_array.size(), " bytes, ligplaats ", site.to_world(pb["a"], pb["d"]))
 	_boten(site)
-	_ijk(site)
+	if v.lake.kaart == Kaart.PLAS: _ijk(site)
 
 ## Een zesde getal bij de obstakels van haven.gd: 1 = een boot, daar zwem je omheen; onder een steiger door kan wel.
 func _boten(site: MaasgroepSite) -> void:
 	var boot := {}
-	var vormen: Array = site.obstacles()
+	var vormen: Array = site.obstacles(true)
 	for vak in site.havens._botsing.values(): vormen.append_array(vak)
 	for c in vormen:
 		if c.has("boot"): boot[_sleutel([c["a"].x, c["a"].y, c["b"].x, c["b"].y])] = true

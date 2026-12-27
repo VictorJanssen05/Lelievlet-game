@@ -66,11 +66,17 @@ void AVletPawn::BeginPlay()
 	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
 	bWalFoto = bMotorFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	bHulp = !bProefvaart;
+	LeesGebied();
 	LeesKeuzes();
+	if (PlekElders())      // de vorige keer op de andere kaart gestopt
+	{
+		Reis(PlekNr, *ReisDoel);
+		return;
+	}
 	BeginDag();
 
 	Spel = MakeUnique<vletspel::VletSpel>();
-	const std::string Mis = Spel->laad(LeesTekst);
+	const std::string Mis = Spel->laad(LeesTekst, Gebied);
 	if (!Mis.empty())
 	{
 		FoutTekst = FString::Printf(TEXT("Kan %s niet lezen."), UTF8_TO_TCHAR(Mis.c_str()));
@@ -95,7 +101,7 @@ void AVletPawn::BeginPlay()
 	Teken();
 	ZetCamera(0.0f);
 	MaakMeters();
-	if (!bProefvaart && !bWalFoto) OpenMenu();
+	if (!bProefvaart && !bWalFoto) KomAan();
 }
 
 void AVletPawn::Tick(float DeltaSeconds)
@@ -105,6 +111,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (DeltaSeconds > 0.0f) Fps = FMath::Lerp(Fps > 0.0 ? Fps : 1.0 / DeltaSeconds, 1.0 / DeltaSeconds, 0.05);
 	if (bMenuFoto) MenuFotos(DeltaSeconds);
 	if (bLesFoto) LesFotos(DeltaSeconds);
+	WerkReisBij(DeltaSeconds);
 	if (!bMenu) LetOpController();
 	const bool bKnoppen = LesSchermOpen();      // de toets waarmee je een scherm sluit, is niet ook voor de boot
 	WerkLessenBij(DeltaSeconds);

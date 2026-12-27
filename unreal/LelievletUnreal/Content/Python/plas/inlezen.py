@@ -31,9 +31,20 @@ def mesh(naam):
     return meshes[0]
 
 
+KLAAR = {}      # modellen die in twee levels staan
+
+
+def mesh_eens(naam):
+    """Zoals mesh, maar een tweede level krijgt hetzelfde model."""
+    if naam not in KLAAR:
+        KLAAR[naam] = mesh(naam)
+        eal.save_loaded_asset(KLAAR[naam])
+    return KLAAR[naam]
+
+
 def plaatje(naam):
     for a in importeer(naam + ".png", MAP + "/plaatjes"):
-        if isinstance(a, unreal.Texture2D) and a.get_name() == naam:
+        if isinstance(a, unreal.Texture2D) and a.get_name() == os.path.basename(naam):
             return a
     raise RuntimeError("plaatje niet gevonden: " + naam)
 

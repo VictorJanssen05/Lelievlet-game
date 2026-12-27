@@ -1,9 +1,10 @@
 """Het watermateriaal M_Water: golven, hekgolf, weerspiegeling en het gat voor de romp."""
+import json
 import os
 
 import unreal
 
-from .basis import BRON, MP, eal, mel, zeg
+from .basis import MP, PROJECT, eal, mel, zeg
 from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, kleur, knoop, naar_lokaal, nieuw_materiaal, vast
 
@@ -110,13 +111,30 @@ kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));
 n = normalize(normalize(kaats) + oog);
 return float4(%s, schuim);""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unreal("n", False))
     # binnen de romp geen water: halve breedte van de huid per plek in de lengte en hoogte van de boot. De C++-code zet erbij
-    # welke romp het is: RompPlek = begin in de lengte en hoogte en de breedte bij wit, RompMaat = lengte en hoogte (VolgBoot)
-    masker = "float3 v = %s - Boot;\n" % assen.hlsl_naar_spel("Q")
-    masker += "float3 b = float3(dot(v, BootX), dot(v, BootY), dot(v, BootZ));\n"
-    masker += "float2 uv = (b.xy - RompPlek.xy) / max(RompMaat.xy, 0.001);\n"
-    masker += "if (any(uv < 0.0) || any(uv > 1.0)) return 1.0;\n"
-    masker += "return abs(b.z) < Romp.SampleLevel(RompSampler, uv, 0).r * RompPlek.z - 0.015 ? 0.0 : 1.0;"
+    # welke romp het is: RompPlek = begin in de lengte en hoogte en de breedte bij wit, RompMaat = lengte en hoogte (VolgBoot).
+    # Alles met een 2 is de dichtstbijzijnde motorboot (TekenWater).
+    masker = "float3 q = %s;\n" % assen.hlsl_naar_spel("Q")
+    for nr in ("", "2"):
+        masker += """{
+  float3 v = q - Boot#;
+  float3 b = float3(dot(v, Boot#X), dot(v, Boot#Y), dot(v, Boot#Z));
+  float2 uv = (b.xy - Romp#Plek.xy) / max(Romp#Maat.xy, 0.001);
+  if (all(uv >= 0.0) && all(uv <= 1.0) && abs(b.z) < Romp#.SampleLevel(Romp#Sampler, uv, 0).r * Romp#Plek.z - 0.015) return 0.0;
+}
+""".replace("#", nr)
+    masker += droog_code() + "return 1.0;"
     return schuif, normaal, masker
+
+
+def droog_code():
+    """Harderhaven: de weg van het aquaduct ligt lager dan het water ernaast, daar tekenen we geen water (shaders/route/droog.gdshaderinc)."""
+    code = "if (Droog.x > 0.5) {\n  float2 m = q.xz + Plek.xy, d;\n"
+    with open(os.path.join(PROJECT, "..", "..", "data", "harderhaven", "kaart.json"), encoding="utf-8") as f:
+        for x, z, lx, lz, dx, dz, lang, breed in json.load(f)["droog"]:
+            det = lx * dz - lz * dx
+            code += "  d = m - float2(%.4f, %.4f);\n" % (x, z)
+            code += "  if (abs(d.x * %.4f - d.y * %.4f) < %.4f && abs(%.4f * d.y - %.4f * d.x) < %.4f) return 0.0;\n" % (dz, dx, lang * abs(det), lx, lz, breed * abs(det))
+    return code + "}\n"
 
 
 def rompplaatje(naam="rompbreedte"):
@@ -141,7 +159,8 @@ def water(assen):
     q = naar_lokaal(m, knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100), 100)
     c = naar_lokaal(m, knoop(m, unreal.MaterialExpressionCameraPositionWS, -900, 200), 200)
     romp = rompplaatje()
-    rompplaatje("schouw_rompbreedte")
+    for soort in ("schouw", "baldur", "whaly", "animal", "thor"):
+        rompplaatje(soort + "_rompbreedte")
 
     def beeld(naam, y):      # de C++-code vult deze plaatjes; tot die tijd staat er iets neutraals in
         return knoop(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=naam, texture=romp)
@@ -152,9 +171,13 @@ def water(assen):
     golf = [("P", p, ""), ("C", c, ""), ("Golven", beeld("Golven", 300), ""), ("Tabel", beeld("Tabel", 400), ""), ("Veld", beeld("Veld", 500), ""),
             ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 10.0), 700), ""),
             ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 1.0), 1400), "")]
-    boot = [("Q", q, ""), ("Romp", beeld("Romp", 800), ""), ("Boot", drie("Boot", (0.0, -100.0, 0.0), 900), ""), ("BootX", drie("BootX", (1.0, 0.0, 0.0), 1000), ""),
-            ("BootY", drie("BootY", (0.0, 1.0, 0.0), 1100), ""), ("BootZ", drie("BootZ", (0.0, 0.0, 1.0), 1200), ""),
-            ("RompPlek", drie("RompPlek", (0.0, 0.0, 0.0), 1500), ""), ("RompMaat", drie("RompMaat", (1.0, 1.0, 0.0), 1600), "")]
+    boot = [("Q", q, ""), ("Plek", golf[5][1], ""), ("Droog", drie("Droog", (0.0, 0.0, 0.0), 1700), "")]
+    for i, nr in enumerate(("", "2")):
+        y = 800 + 1000 * i
+        boot.append(("Romp" + nr, beeld("Romp" + nr, y), ""))
+        for j, (naam, w) in enumerate((("Boot%s", (0.0, -100.0, 0.0)), ("Boot%sX", (1.0, 0.0, 0.0)), ("Boot%sY", (0.0, 1.0, 0.0)), ("Boot%sZ", (0.0, 0.0, 1.0)),
+                                       ("Romp%sPlek", (0.0, 0.0, 0.0)), ("Romp%sMaat", (1.0, 1.0, 0.0)))):
+            boot.append((naam % nr, drie(naam % nr, w, y + 100 * (j + 1)), ""))
     schuif, normaal, masker = water_code(assen)
     float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
     vast(hlsl(m, schuif, golf, float3, 0), "", MP.MP_WORLD_POSITION_OFFSET)

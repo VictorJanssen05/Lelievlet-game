@@ -1,5 +1,5 @@
 extends "onderdeel.gd"
-# De motorboten waar je zelf mee vaart (RIB, Baldur, Thor) in losse delen, met de stuurman erin, en motorboot_beeld.json: waar elk
+# De motorboten waar je zelf mee vaart (RIB, Baldur, Thor, en in Harderhaven de Whaly en de Animal) in losse delen, met de stuurman erin, en motorboot_beeld.json: waar elk
 # deel om draait, en de ligplaatsen. Gelezen door zeilkern/spel/motorboot_beeld.cpp, getekend door VletMotorboot.cpp.
 # Heeft een scherm nodig (xvfb-run), anders staat de stuurman niet goed. De maten voor het varen haalt meet_motorboten.gd op.
 
@@ -12,12 +12,14 @@ var _boten := []
 func motorboten(pal) -> void:
 	await _rib(pal)
 	await _baldur(pal)
-	await _thor(pal)
 	var site: MaasgroepSite = v._shore.site
+	for soort: String in [Bijboot.WHALY, Bijboot.ANIMAL]: if not _ligplaats(soort).is_empty(): await _helmstok(pal, soort)
+	if not _ligplaats("thor").is_empty(): await _thor(pal)
 	var i: Array = MaasgroepSite.INLET
+	var insteek := [[i[0], i[2], i[1], 0.0], [12.0, 0.3, 33.0, 4.0]] if site.near_inlet(site.to_world(i[0], -1.0).x, site.to_world(i[0], -1.0).y, 1.0) else []
 	var f := FileAccess.open(UIT + "motorboot_beeld.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"boten": _boten, "nul": _twee(site.origin), "langs": _twee(site.v), "uit": _twee(site.u),
-		"water": [[i[0], i[2], i[1], 0.0], [12.0, 0.3, 33.0, 4.0]]}, "\t"))      # hier is water, ook al zegt de kaart land: het haventje en de kade
+		"water": insteek}, "\t"))      # hier is water, ook al zegt de kaart land: het haventje en de kade
 	f.close()
 
 func _twee(p: Vector2) -> Array: return [p.x, p.y]
@@ -63,6 +65,22 @@ func _baldur(pal) -> void:
 		["hendel", bouwer._hendel, "romp", [[Vector3.BACK, "hendel", -0.85]]],
 		["man", man, "romp", [[Vector3.RIGHT, "hang", 1.0 / 0.95]]]],
 		{"oog": arr3(bouwer.oog()), "kijk": 8.5, "vorm": _vorm(BaldurPhysics.new())})
+
+## De Whaly en de Animal: een motor met een helmstok, en de stuurman zit.
+func _helmstok(pal, soort: String) -> void:
+	var bouwer := Bijboot.bouwer(soort)
+	var boot := bouwer.build()
+	v.add_child(boot)
+	bouwer.toon(0.0, 0.0, 0.0, 0.0)
+	var man := _man(boot)
+	for q in 4:
+		bouwer.zet_stuurman(man, 0.0, 0.0, 100.0 + q)
+		await v.get_tree().process_frame
+	_leg_vast(soort, Bijboot.naam(soort), boot, _ligplaats(soort), pal, [
+		["motor", bouwer.motor.pivot, "romp", [[Vector3.UP, "roer", 1.0]]],
+		["schroef", bouwer.motor.prop, "motor", [[Vector3.RIGHT, "schroef", 1.0]]],
+		["man", man, "romp", [[Vector3.RIGHT, "hang", 1.0 / 0.45]]]],
+		{"oog": arr3(bouwer.oog()), "kijk": 8.0, "vorm": _vorm(Bijboot.fysica(soort))})
 
 func _thor(pal) -> void:
 	var bouwer := ThorBuilder.new()
@@ -118,7 +136,7 @@ func _leg_vast(sleutel: String, naam: String, boot: Node3D, lig: Array, pal, del
 	var uit := []
 	for d: Array in [["romp", boot, "", []], ["glas", boot, "romp", []]] + delen:
 		if bakken[d[0]].delen.is_empty(): continue
-		bewaar(bakken[d[0]], sleutel + "_" + d[0])
+		if UIT == BRON or not FileAccess.file_exists(BRON + sleutel + "_" + d[0] + ".glb"): bewaar(bakken[d[0]], sleutel + "_" + d[0])      # de RIB en de Baldur zijn overal gelijk
 		uit.append({"deel": d[0], "ouder": d[2], "plek": arr3(plek[d[0]] - plek[d[2]]) if d[2] != "" and d[0] != "glas" else [0, 0, 0],
 			"draai": d[3].map(func(q): return {"as": arr3(q[0]), "wat": q[1], "maal": q[2]})})
 	_boten.append({"sleutel": sleutel, "naam": naam, "ligplaats": lig, "delen": uit}.merged(erbij_))

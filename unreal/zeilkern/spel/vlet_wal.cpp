@@ -101,6 +101,14 @@ double VletSpel::loper_koers() const { return b->loper.koers; }
 double VletSpel::loper_vaart() const { return b->loper.vaart; }
 double VletSpel::loper_oog() const { return 1.15 - 0.6 * b->loper.zak(); }
 const Lijf& VletSpel::lijf() const { return b->lijf; }
+double VletSpel::vrij_zicht(const Punt& a, const Punt& b_) const {
+	constexpr double STUK = 0.2, RUIM = 0.35;      // m
+	const double dx = b_.x - a.x, dz = b_.z - a.z, ver = std::hypot(dx, dz);
+	if (ver < 0.01) return 1.0;
+	for (double d = STUK; d < ver + RUIM; d += STUK)
+		if (b->kaart.muur(a.x + dx / ver * d, a.z + dz / ver * d)) return clampf((d - RUIM) / ver, 0.0, 1.0);
+	return 1.0;
+}
 double VletSpel::grondhoogte(double x, double z) const {
 	const Grond g = b->kaart.op(x, z);
 	return g.water ? b->kaart.land(x, z) : g.hoogte;

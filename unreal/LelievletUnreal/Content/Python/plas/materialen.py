@@ -103,6 +103,39 @@ def bootkleur():
     return bewaar(m)
 
 
+def romplak(assen):
+    """De romp van een Bootje van de zeilschool: gekleurd boven het berghout en zwart eronder (shaders/casco.gdshader).
+
+    Grens: hoogte in het model waar de kleur begint; -9 = het hart van het berghout, dat loopt gebogen langs de romp.
+    """
+    m = nieuw_materiaal("M_romplak")
+    m.set_editor_property("used_with_nanite", True)
+    plek = knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100)
+    rgb = knoop(m, unreal.MaterialExpressionVectorParameter, -900, 200, parameter_name="Kleur", default_value=unreal.LinearColor(0.434, 0.013, 0.021, 1.0))
+    grens = knoop(m, unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name="Grens", default_value=-9.0)
+    code = "float3 p = %s;\n" % assen.hlsl_naar_spel("P")
+    code += "float hart = Grens > -5.0 ? Grens : 0.1993 + p.x * (-0.0052 + p.x * (0.0377 + p.x * (0.0037 + p.x * 0.0012)));\n"
+    code += "return lerp(float3(0.0012, 0.0014, 0.0022), Kleur, smoothstep(hart - 0.003, hart + 0.003, p.y));"
+    vast(hlsl(m, code, [("P", naar_lokaal(m, plek, 100), ""), ("Kleur", rgb, ""), ("Grens", grens, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 100), "", MP.MP_BASE_COLOR)
+    vast(getal(m, 0.3, 300), "", MP.MP_ROUGHNESS)
+    return bewaar(m)
+
+
+def verf(naam, ouder, rgb, grens=None):
+    """Een vaste kleur van M_romplak of M_bootkleur, voor de Bootjes die in de haven liggen."""
+    pad = MAP + "/materialen/" + naam
+    if eal.does_asset_exist(pad):
+        eal.delete_asset(pad)
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset(naam, MAP + "/materialen", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(m, unreal.load_asset(MAP + "/materialen/" + ouder))
+    lineair = [(q / 255.0 / 12.92) if q <= 10 else ((q / 255.0 + 0.055) / 1.055) ** 2.4 for q in ((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255)]
+    mel.set_material_instance_vector_parameter_value(m, "Kleur", unreal.LinearColor(*lineair, 1.0))
+    if grens is not None:
+        mel.set_material_instance_scalar_parameter_value(m, "Grens", grens)
+    eal.save_loaded_asset(m)
+    return m
+
+
 def lijn_materiaal(naam, rgb, metaal, ruw):
     """Touw en staaldraad: wordt in de verte dikker, zodat hij minstens een beeldpunt breed blijft en niet in streepjes uiteenvalt."""
     pad = MAP + "/materialen/" + naam

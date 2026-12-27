@@ -17,7 +17,7 @@
 
 void AVletPawn::Foto(const TCHAR* Naam)
 {
-	const FString Pad = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) / TEXT("Beelden") / Kwaliteit / ProefMap / FString::Printf(TEXT("%s.png"), Naam);
+	const FString Pad = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) / TEXT("Beelden") / Kwaliteit / ProefMap / (Gebied > 0 ? TEXT("harderhaven") : TEXT("")) / FString::Printf(TEXT("%s.png"), Naam);
 	FScreenshotRequest::RequestScreenshot(Pad, true, false);
 }
 
@@ -87,7 +87,7 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	const FString Verslag = FString::Printf(TEXT("%s, %s, %d x %d\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
 		*FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Maat.X, Maat.Y, Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
 		Som > 0.0 ? N / Som : 0.0, Traag > 0.0 ? 1.0 / Traag : 0.0, N, M.vaart_kn, M.koers, M.helling, M.water_kg);
-	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / ProefMap / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
+	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / ProefMap / (Gebied > 0 ? TEXT("harderhaven") : TEXT("")) / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
@@ -101,7 +101,7 @@ void AVletPawn::MenuFotos(float DeltaSeconds)
 	if (Nu(25.0)) Foto(TEXT("menu_1_start"));
 	if (Nu(27.0)) { Kies(0, 1); Kies(1, 1); Kies(2, 2); Kies(3, 1); }
 	if (Nu(33.0)) Foto(TEXT("menu_2_haven"));
-	if (Nu(35.0)) { Kies(1, 1); Kies(3, -1); SluitMenu(); }
+	if (Nu(35.0)) { Kies(1, -1); Kies(3, -1); SluitMenu(); }
 	if (Nu(43.0)) Foto(TEXT("menu_3_uitgevaren"));
 	if (Nu(44.0)) OpenMenu();
 	if (Nu(46.0)) Foto(TEXT("menu_4_pauze"));

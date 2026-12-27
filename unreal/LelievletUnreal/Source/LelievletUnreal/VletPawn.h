@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -7,6 +7,8 @@
 #include "vlet_spel.h"
 
 #include "VletPawn.generated.h"
+
+namespace boten { struct Vloot; }
 
 class UAudioComponent;
 class UCameraComponent;
@@ -33,7 +35,11 @@ struct FBootVerf
 {
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Beslag;
-	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Doek;      // grootzeil: bakboord- en stuurboordkant
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Doek;      // grootzeil: bakboord- en stuurboordkant, bij een Bootje ook de fok
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Romp;              // de rest alleen bij de Bootjes van de zeilschool
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Roer;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Binnen;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Zwaard;
 };
 
 /// De losse delen van een computerboot (VletAnderen.cpp).
@@ -66,6 +72,7 @@ public:
 	AVletPawn();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reden) override;
 
 	const vletspel::Meters* Meters() const { return bGeladen ? &Spel->meters() : nullptr; }
 	const FString& Fout() const { return FoutTekst; }
@@ -75,7 +82,8 @@ public:
 	double BeeldenPerSeconde() const { return Fps; }
 
 	// voor het startmenu (VletMenu)
-	static const TArray<FVletKeuze>& Keuzes();
+	bool PlekElders() const;                // de gekozen plek is op de andere kaart
+	const TArray<FVletKeuze>& Keuzes() const { return KeuzeLijst; }
 	static FString GegevensPad(const FString& Naam);      // leeg als het bestand er niet is
 	int32 KeuzeStand(int32 Nr) const;
 	void Kies(int32 Nr, int32 Stap);
@@ -110,7 +118,19 @@ private:
 	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
 	void ZetBoot(int32 Nr);
 	void VolgBoot();
-	static TArray<FString> BootNamen();
+	void VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen);
+	TArray<FString> BootNamen() const;
+	const boten::Vloot& Vloot() const;      // de boten van dit gebied
+	void LeesGebied();
+	static TArray<FString> PlekNamen();
+	void Reis(int32 Nr, const TCHAR* Doel);
+	void KiesPlek(int32 Nr);
+	void WerkReisBij(float DeltaSeconds);
+	void KomAan();
+	double PlekKoers() const;
+	void MaakKeuzes();
+	const TCHAR* KeuzeSleutel(int32 Nr) const;
+	void TekenRompen(double X, double Z);
 	void MaakStuurman();
 	void KleedStuurman(const TCHAR* Model);
 	void TekenStuurman(bool bEersteKeer);
@@ -211,6 +231,12 @@ private:
 	int32 ToonNr = -1;                 // de boot die er nu staat (VolgBoot)
 	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 2;
 	double MenuTijd = 0.0;
+	TArray<FVletKeuze> KeuzeLijst;
+	int32 Gebied = 0;                  // welke van vletspel::GEBIEDEN
+	bool bPlekVast = false;            // de plek kwam mee met de reis of de opdrachtregel
+	double WisselTijd = 0.0;           // s tot de andere kaart geladen wordt
+	FString ReisDoel;
+	FString GatVan;                    // de motorboot die nu een gat in het water heeft
 
 	// zeillessen
 	std::vector<vletspel::MeterDing> LesLijst;

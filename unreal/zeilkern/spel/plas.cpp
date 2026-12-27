@@ -1,4 +1,4 @@
-// De kaart van de Kralingse Plas inlezen, en per plek oever, luwte en golven uitrekenen.
+// De kaart van het vaargebied inlezen, en per plek oever, luwte en golven uitrekenen.
 #include "plas.h"
 
 #include <cstring>
@@ -39,15 +39,44 @@ bool Plas::lees(const std::string& json) {
 	if (n < 2 || ruw.size() < static_cast<size_t>(n * n) * 4) return false;
 	sdf.resize(static_cast<size_t>(n * n));
 	std::memcpy(sdf.data(), ruw.data(), static_cast<size_t>(n * n) * 4);
+	if (d.has("diepte")) {
+		diepte_n = geheel(d["diepte"]["n"]);
+		diepte = ontcijfer(d["diepte"]["dm"].tekst());
+		if (diepte.size() < static_cast<size_t>(diepte_n * diepte_n)) return false;
+	}
+	if (d.has("ver")) {
+		ver_n = geheel(d["ver"]["n"]);
+		ver_half = getal(d["ver"]["half"]);
+		ver_stap = getal(d["ver"]["stap"]);
+		ver = ontcijfer(d["ver"]["sdf"].tekst());
+		if (ver.size() < static_cast<size_t>(ver_n * ver_n)) return false;
+	}
 	return true;
 }
 
 double Plas::land_sdf(double x, double z) const {
 	const double fx = (x - begin) / cel, fz = (z - begin) / cel;
-	if (fx < 0.0 || fz < 0.0 || fx >= static_cast<double>(n - 1) || fz >= static_cast<double>(n - 1)) return 600.0;
+	if (fx < 0.0 || fz < 0.0 || fx >= static_cast<double>(n - 1) || fz >= static_cast<double>(n - 1)) {
+		if (ver_n == 0) return 600.0;
+		const auto vak = [&](double w) { return static_cast<int64_t>(clampf((w + ver_half) * static_cast<double>(ver_n) / (ver_half * 2.0), 0.0, static_cast<double>(ver_n - 1))); };
+		return static_cast<double>(static_cast<int8_t>(ver[static_cast<size_t>(vak(z) * ver_n + vak(x))])) * ver_stap;
+	}
 	const int64_t i = static_cast<int64_t>(std::floor(fx)), j = static_cast<int64_t>(std::floor(fz)), k = j * n + i;
 	const double u = fx - static_cast<double>(i), v = fz - static_cast<double>(j);
 	return lerpf(lerpf(sdf[k], sdf[k + 1], u), lerpf(sdf[k + n], sdf[k + n + 1], u), v);
+}
+
+/// Zonder dieptekaart volgt de bodem uit de afstand tot de oever.
+double Plas::bodem_op(double x, double z, double s) const {
+	if (diepte_n == 0) return maxf(-2.6, 0.12 + s * 0.11);
+	const double vak = MAAT / static_cast<double>(diepte_n);
+	const double fx = clampf((x + MAAT * 0.5) / vak - 0.5, 0.0, static_cast<double>(diepte_n) - 1.001);
+	const double fz = clampf((z + MAAT * 0.5) / vak - 0.5, 0.0, static_cast<double>(diepte_n) - 1.001);
+	const int64_t i = static_cast<int64_t>(fx), j = static_cast<int64_t>(fz), k = j * diepte_n + i;
+	const double u = fx - static_cast<double>(i), v = fz - static_cast<double>(j);
+	const auto dm = [&](int64_t q) { return static_cast<double>(static_cast<uint8_t>(diepte[static_cast<size_t>(q)])); };
+	const double d = lerpf(lerpf(dm(k), dm(k + 1), u), lerpf(dm(k + diepte_n), dm(k + diepte_n + 1), u), v);
+	return minf(maxf(0.12 + s * 0.11, -0.3), -0.1 * d);      // de kaart is te grof voor de laatste meters bij de oever
 }
 
 Vector2 Plas::land_grad(double x, double z) const {

@@ -1,0 +1,106 @@
+// Het vaargebied: welke kaart bij dit level hoort, en de reis naar de andere kaart (een ander level). De plekken staan in zeilkern/spel/gebied.h.
+#include "VletPawn.h"
+
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "Misc/Parse.h"
+#include "VletHulp.h"
+#include "VletMenu.h"
+#include "VletMeters.h"
+#include "../../../zeilkern/spel/gebied.h"
+
+namespace
+{
+	constexpr double BEDENKTIJD = 0.8;      // s: zo lang kun je in het menu nog verder klikken voor de andere kaart geladen wordt
+
+	FString LevelPad(int32 Nr) { return FString(TEXT("/Game/Plas/")) + UTF8_TO_TCHAR(vletspel::GEBIEDEN[Nr].level); }
+}
+
+/// Aan het begin: in welk gebied staan we, en waarvoor kwamen we hier (de opties van Reis).
+void AVletPawn::LeesGebied()
+{
+	const FString Level = GetWorld()->GetMapName();
+	Gebied = 0;
+	for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(vletspel::GEBIEDEN)); I++) if (Level.EndsWith(UTF8_TO_TCHAR(vletspel::GEBIEDEN[I].level))) Gebied = I;
+	const AGameModeBase* Spelregels = GetWorld()->GetAuthGameMode();
+	const FString Opties = Spelregels ? Spelregels->OptionsString : FString();
+	ReisDoel = UGameplayStatics::ParseOption(Opties, TEXT("doel"));
+	const FString PlekOptie = UGameplayStatics::ParseOption(Opties, TEXT("plek"));
+	if (!PlekOptie.IsEmpty()) PlekNr = FMath::Clamp(FCString::Atoi(*PlekOptie), 0, static_cast<int32>(UE_ARRAY_COUNT(vletspel::STARTPLEKKEN)) - 1);
+	else if (FParse::Param(FCommandLine::Get(), TEXT("harderhaven"))) PlekNr = 2;
+	bPlekVast = !PlekOptie.IsEmpty() || FParse::Param(FCommandLine::Get(), TEXT("harderhaven"));
+}
+
+/// De plekken waarvan het level in dit spel zit.
+TArray<FString> AVletPawn::PlekNamen()
+{
+	TArray<FString> Namen;
+	for (const vletspel::Startplek& P : vletspel::STARTPLEKKEN) if (FPackageName::DoesPackageExist(LevelPad(P.gebied))) Namen.Add(UTF8_TO_TCHAR(P.naam));
+	return Namen;
+}
+
+const boten::Vloot& AVletPawn::Vloot() const { return *vletspel::GEBIEDEN[Gebied].vloot; }
+
+bool AVletPawn::PlekElders() const { return vletspel::STARTPLEKKEN[PlekNr].gebied != Gebied; }
+
+/// Laadt het level van deze plek. Doel: wat er daarna open moet, "lessen", "parkoersen", "varen" of niets.
+void AVletPawn::Reis(int32 Nr, const TCHAR* Doel)
+{
+	PlekNr = Nr;
+	WisselTijd = 0.0;
+	if (bGeladen) BewaarKeuzes();
+	const vletspel::Startplek& P = vletspel::STARTPLEKKEN[Nr];
+	UE_LOG(LogVlet, Display, TEXT("Op weg naar %s"), UTF8_TO_TCHAR(P.naam));
+	UGameplayStatics::OpenLevel(this, FName(*LevelPad(P.gebied)), true, FString::Printf(TEXT("plek=%d?doel=%s"), Nr, Doel));
+}
+
+/// Een andere plek gekozen in het menu.
+void AVletPawn::KiesPlek(int32 Nr)
+{
+	PlekNr = Nr;
+	bOnderweg = false;      // een andere plek is een nieuwe tocht
+	WisselTijd = PlekElders() ? BEDENKTIJD : 0.0;
+	if (!PlekElders()) BeginPlek();
+}
+
+void AVletPawn::WerkReisBij(float DeltaSeconds)
+{
+	if (WisselTijd <= 0.0) return;
+	WisselTijd -= DeltaSeconds;
+	if (WisselTijd <= 0.0) Reis(PlekNr, TEXT("menu"));
+}
+
+/// Na het laden: open waar je voor kwam.
+void AVletPawn::KomAan()
+{
+	OpenMenu();
+	if (ReisDoel == TEXT("lessen")) OpenLessen();
+	else if (ReisDoel == TEXT("parkoersen")) OpenParkoersen();
+	else if (ReisDoel == TEXT("varen")) SluitMenu();
+}
+
+void AVletPawn::BeginPlek()
+{
+	const vletspel::Startplek& P = vletspel::STARTPLEKKEN[PlekNr];
+	Spel->zet_start(P.x, P.z, P.koers);
+	MenuTijd = 0.0;
+	bKijkKlaar = false;
+}
+
+/// De koers vanaf de gekozen plek; zolang de andere kaart nog niet geladen is, die waar de boot op ligt.
+double AVletPawn::PlekKoers() const { return PlekElders() ? Spel->meters().koers : vletspel::STARTPLEKKEN[PlekNr].koers; }
+
+void AVletPawn::EndPlay(const EEndPlayReason::Type Reden)
+{
+	// het menu en de meters horen bij het venster en blijven anders staan in het volgende level
+	if (UGameViewportClient* Venster = GetWorld() ? GetWorld()->GetGameViewport() : nullptr)
+	{
+		if (Menu.IsValid()) Venster->RemoveViewportWidgetContent(Menu.ToSharedRef());
+		if (MeterVlak.IsValid()) Venster->RemoveViewportWidgetContent(MeterVlak.ToSharedRef());
+	}
+	Super::EndPlay(Reden);
+}

@@ -34,22 +34,54 @@ namespace
 /// De verf van een boot, een keer gemaakt.
 FBootVerf& AVletPawn::Verf(int32 Nr)
 {
-	if (Verven.IsEmpty()) Verven.SetNum(boten::ZEILBOTEN);
+	if (Verven.IsEmpty()) Verven.SetNum(Vloot().aantal);
 	FBootVerf& V = Verven[Nr];
 	if (V.Beslag) return V;
-	const boten::ClubBoot& B = boten::VLOOT[Nr];
-	V.Beslag = UMaterialInstanceDynamic::Create(Materiaal(FString(TEXT("M_bootkleur"))), this);
-	V.Beslag->SetVectorParameterValue(TEXT("Kleur"), FLinearColor::FromSRGBColor(FColor((B.beslag >> 16) & 255, (B.beslag >> 8) & 255, B.beslag & 255)));
-	for (const TCHAR* Kant : KANTEN)
+	const boten::ClubBoot& B = Vloot()[Nr];
+	const auto Kleur = [this](const TCHAR* Naam, uint32 Rgb)
 	{
-		UMaterialInstanceDynamic* Doek = UMaterialInstanceDynamic::Create(Materiaal(FString::Printf(TEXT("M_%szeil_groot_%s"), Voor(B.schouw), Kant)), this);
-		if (UTexture2D* Beeld = Plaatje(FString::Printf(TEXT("%szeil_groot_%s_nr%s"), Voor(B.schouw), Kant, UTF8_TO_TCHAR(B.nummer)))) Doek->SetTextureParameterValue(TEXT("Doek"), Beeld);
+		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Materiaal(Naam), this);
+		M->SetVectorParameterValue(TEXT("Kleur"), FLinearColor::FromSRGBColor(FColor((Rgb >> 16) & 255, (Rgb >> 8) & 255, Rgb & 255)));
+		return M;
+	};
+	const auto Zeildoek = [this, &V](const FString& Stof, const FString& Beeldnaam)
+	{
+		UMaterialInstanceDynamic* Doek = UMaterialInstanceDynamic::Create(Materiaal(Stof), this);
+		if (UTexture2D* Beeld = Plaatje(Beeldnaam)) Doek->SetTextureParameterValue(TEXT("Doek"), Beeld);
 		V.Doek.Add(Doek);
+	};
+	V.Beslag = Kleur(TEXT("M_bootkleur"), B.beslag);
+	for (const TCHAR* Kant : KANTEN) Zeildoek(FString::Printf(TEXT("M_%szeil_groot_%s"), Voor(B.schouw), Kant), FString::Printf(TEXT("%szeil_groot_%s_nr%s"), B.romp ? TEXT("bootje_") : Voor(B.schouw), Kant, UTF8_TO_TCHAR(B.nummer)));
+	if (B.romp)
+	{
+		for (const TCHAR* Kant : KANTEN) Zeildoek(FString::Printf(TEXT("M_zeil_fok_%s"), Kant), FString::Printf(TEXT("bootje_zeil_fok_%s"), Kant));
+		V.Romp = Kleur(TEXT("M_romplak"), B.romp);
+		V.Roer = Kleur(TEXT("M_romplak"), B.romp);
+		V.Roer->SetScalarParameterValue(TEXT("Grens"), 0.374f);      // m boven de onderkant van het roer: daar begint het hoedje
+		V.Binnen = Kleur(TEXT("M_bootkleur"), 0xC3C7C8);
+		V.Zwaard = Kleur(TEXT("M_bootkleur"), 0x05060A);
 	}
 	return V;
 }
 
-/// Maakt van deze losse delen de boot Nr. Naam is het deel met de letters op de boeg; het grootzeil zijn de eerste twee zeilen.
+/// De romp, het roer en het zwaard van een Bootje van de zeilschool; de vakken heten zoals in vlet_romp.glb.
+void AVletPawn::VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen)
+{
+	const auto Vakken = [&](int32 Deel, std::initializer_list<const TCHAR*> Namen, UMaterialInterface* Stof)
+	{
+		int32 Raak = 0;
+		const TArray<FName> Alle = BootDelen[Deel]->GetMaterialSlotNames();
+		for (int32 I = 0; I < Alle.Num(); I++)
+			for (const TCHAR* Naam : Namen) if (Alle[I].ToString().StartsWith(Naam)) { BootDelen[Deel]->SetMaterial(I, Stof); Raak++; }
+		if (Raak == 0) UE_LOG(LogVlet, Warning, TEXT("Geen vak om te verven in deel %d van het Bootje"), Deel);
+	};
+	Vakken(vletspel::ROMP, { TEXT("lak_") }, V.Romp);
+	Vakken(vletspel::ROMP, { TEXT("casco_binnen"), TEXT("berghout_geel"), TEXT("mat_11"), TEXT("mat_12") }, V.Binnen);
+	Vakken(vletspel::ROER, { TEXT("lak_") }, V.Roer);
+	Vakken(vletspel::ZWAARD, { TEXT("antifouling") }, V.Zwaard);
+}
+
+/// Maakt van deze losse delen de boot Nr. Naam is het deel met de letters op de boeg; het grootzeil zijn de eerste twee zeilen, dan de fok.
 void AVletPawn::VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam)
 {
 	const FBootVerf& V = Verf(Nr);
@@ -58,9 +90,9 @@ void AVletPawn::VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>
 		const int32 Vak = Deel->GetMaterialIndex(KLEURVAK);
 		if (Vak != INDEX_NONE) Deel->SetMaterial(Vak, V.Beslag);
 	}
-	for (int32 Kant = 0; Kant < 2; Kant++) Doeken[Kant]->SetMaterial(0, V.Doek[Kant]);
-	const bool bSchouw = boten::VLOOT[Nr].schouw;
-	Naam->SetStaticMesh(LaadModel(FString::Printf(TEXT("%snaam_%d"), Voor(bSchouw), bSchouw ? Nr - boten::VLETTEN : Nr)));
+	for (int32 I = 0; I < V.Doek.Num(); I++) Doeken[I]->SetMaterial(0, V.Doek[I]);
+	if (V.Romp) VerfBootje(V, BootDelen);
+	Naam->SetStaticMesh(LaadModel(UTF8_TO_TCHAR(Vloot()[Nr].bord)));
 }
 
 /// Kiest een andere boot. Hoe hij eruitziet volgt vanzelf: VolgBoot kijkt elk beeld in welke boot je vaart.
@@ -74,7 +106,7 @@ void AVletPawn::VolgBoot()
 {
 	const int32 Nr = Spel->boot_nr();
 	if (Nr == ToonNr) return;
-	const bool bSchouw = Spel->schouw(), bAndereSoort = ToonNr < 0 || boten::VLOOT[ToonNr].schouw != bSchouw;
+	const bool bSchouw = Spel->schouw(), bAndereSoort = ToonNr < 0 || Vloot()[ToonNr].schouw != bSchouw;
 	ToonNr = Nr;
 	if (bAndereSoort)
 	{
@@ -98,9 +130,13 @@ void AVletPawn::VolgBoot()
 	VerfBoot(Nr, Delen, Zeilen, NaamDeel);
 }
 
-TArray<FString> AVletPawn::BootNamen()
+TArray<FString> AVletPawn::BootNamen() const
 {
 	TArray<FString> Namen;
-	for (const boten::ClubBoot& B : boten::VLOOT) Namen.Add(FString::Printf(TEXT("%s (%s)"), UTF8_TO_TCHAR(B.naam), B.schouw ? TEXT("schouw") : UTF8_TO_TCHAR(B.nummer)));
+	for (int32 I = 0; I < Vloot().aantal; I++)
+	{
+		const boten::ClubBoot& B = Vloot()[I];
+		Namen.Add(FString::Printf(TEXT("%s (%s)"), UTF8_TO_TCHAR(B.naam), B.schouw ? TEXT("schouw") : UTF8_TO_TCHAR(B.nummer)));
+	}
 	return Namen;
 }

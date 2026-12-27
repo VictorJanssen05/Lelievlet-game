@@ -20,6 +20,7 @@ class Wal extends LakeData:
 func _initialize() -> void:
 	var maten := {"thor": {"spanten": ThorData.kop()["spanten"], "sleep": _sleep(Sleep.new()),
 		"dek": ThorData.kop()["loop"].merged({"wand_x": ThorBuilder.WAND_X, "kajuit_voor": ThorMode.KAJUIT_VOOR, "deur_z": ThorBuilder.DEUR_Z, "stuurplek": _drie(ThorBuilder.STUURPLEK)})}}
+	maten["thor"]["romp"] = _romp("thor", ThorData.kop()["masker"])
 	var meting := {"thor": _vaar(ThorPhysics.new()), "sleep_thor": _sleep_vaart(ThorPhysics.new(), Sleep.new()),
 		"sleep_baldur": _sleep_vaart(Bijboot.fysica(Bijboot.BALDUR), Bijboot.sleep(Bijboot.BALDUR, false))}
 	for soort: String in Bijboot.SOORTEN:
@@ -27,6 +28,7 @@ func _initialize() -> void:
 		var m := {"x0": b._x0, "schroef": _drie(b.schroef_plek), "traagheid": _drie(b.inertia_body), "vin": b._vin.map(_drie), "sleep": _sleep(Bijboot.sleep(soort, false)), "panelen": []}
 		for v: String in VELDEN: m[v] = b.get(v)
 		for i in b._pts.size(): m["panelen"].append(_drie(b._pts[i]) + _drie(b._paneel_v[i]))
+		m["romp"] = _romp(soort, Bijboot.kop(soort)["masker"])
 		maten[soort] = m
 		meting[soort] = _vaar(b)
 	_bewaar(MATEN, maten)
@@ -35,6 +37,17 @@ func _initialize() -> void:
 
 
 func _drie(v: Vector3) -> Array: return [v.x, v.y, v.z]
+
+
+## De vorm van het gat in het water: de halve breedte van de romp per plek in de lengte en hoogte, als grijs plaatje (plas/water.py).
+func _romp(soort: String, m: Dictionary) -> Dictionary:
+	const BREED := 1.5      # m bij wit
+	var b: Array = m["b"]
+	var im := Image.create(b.size(), b[0].size(), false, Image.FORMAT_L8)
+	for x in b.size():
+		for y in b[x].size(): im.set_pixel(x, y, Color.from_hsv(0.0, 0.0, clampf(b[x][y] / BREED, 0.0, 1.0)))
+	im.save_png(MATEN.get_base_dir() + "/" + soort + "_rompbreedte.png")
+	return {"x0": m["x0"] - m["dx"] * 0.5, "y0": m["y0"] - m["dy"] * 0.5, "w": m["dx"] * b.size(), "h": m["dy"] * b[0].size(), "breedte": BREED}
 
 
 func _bewaar(pad: String, d: Dictionary) -> void:

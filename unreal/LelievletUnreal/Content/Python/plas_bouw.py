@@ -1,4 +1,4 @@
-"""Bouwt het level van de Kralingse Plas en de losse delen van de vlet, uit de bestanden in de map Bron.
+"""Bouwt de levels (Kralingse Plas en Harderhaven) en de losse delen van de boten, uit de bestanden in de map Bron.
 
 Opnieuw bouwen kan in Unreal onder Output Log > Python:  import plas_bouw; plas_bouw.start()
 Alle posities in scene.json zijn in meters in de assen van het spel: x = oost, y = omhoog, z = zuid.
@@ -12,13 +12,16 @@ import shutil
 import unreal
 
 from plas.assen import Assen
-from plas.basis import BRON, LOG, MAP, NIVEAU, PROJECT, eal, probeer, zeg
+from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
-from plas.materialen import bootkleur, doorschijnend, lijnen_dikker
-from plas.neerzetten import bomen, licht, zet, zet_model
+from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
+from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 29      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 30      # hoger maken als de scène opnieuw gebouwd moet worden
+GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
+ZEILBOOT = ("vlet_", "schouw_", "bootje_")
+MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_")
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -26,29 +29,14 @@ def bouw():
     if os.path.exists(LOG):
         os.remove(LOG)
     zeg("Unreal " + unreal.SystemLibrary.get_engine_version())
-    with open(os.path.join(BRON, "scene.json"), encoding="utf-8") as f:
-        s = json.load(f)
-    niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
-    if eal.does_asset_exist(NIVEAU):
-        niveau.load_level(NIVEAU)
-        acteurs = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-        acteurs.destroy_actors([a for a in acteurs.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))])
-    elif not niveau.new_level(NIVEAU):
-        raise RuntimeError("nieuw level maken lukte niet")
     assen = Assen(mesh("ijk"))
-    b = s["bestanden"]
-    vlet = [n for d in b if d.startswith(("vlet_", "schouw_")) for n in b[d]]
-    stappen = vlet + [n for d in b if d.startswith(("rib_", "baldur_", "thor_", "les_")) for n in b[d]] + ["zeildoek", "water", "geluid", "licht"] + [n for d in b if d.startswith("stad_") for n in b[d]] + [n for d in b if d.startswith("haven") for n in b[d]] + b["grond"] + ["bomen"]
-    fout = 0
-    with unreal.ScopedSlowTask(len(stappen), "De Kralingse Plas bouwen...") as balk:
-        balk.make_dialog(False)
-        for n in stappen:
-            balk.enter_progress_frame(1, "Bezig met: " + n)
-            fout += probeer(n, stap, n, s, assen) is None
+    scenes = []
+    for gebied, _ in GEBIEDEN:
+        with open(os.path.join(BRON, gebied, "scene.json"), encoding="utf-8") as f:
+            scenes.append(json.load(f))
+        scenes[-1]["bladtint"] = scenes[0]["bladtint"]
+    fout = sum(bouw_niveau(g, MAP + "/" + n, s, assen) for (g, n), s in zip(GEBIEDEN, scenes))
     gegevens_mee()
-    p = s["start"]["plek"]
-    zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
-    niveau.save_current_level()
     eal.save_directory(MAP)
     if fout:
         zeg("NIET KLAAR: %d onderdelen mislukt" % fout)
@@ -57,6 +45,35 @@ def bouw():
     with open(MERK, "w") as f:
         f.write(str(VERSIE))
     zeg("scene staat")
+
+
+def bouw_niveau(gebied, pad, s, assen):
+    """Een vaargebied. Wat de C++-code overal gebruikt (vlet, water, geluid), hoort bij het eerste."""
+    niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if eal.does_asset_exist(pad):
+        niveau.load_level(pad)
+        acteurs = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+        acteurs.destroy_actors([a for a in acteurs.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))])
+    elif not niveau.new_level(pad):
+        raise RuntimeError("nieuw level maken lukte niet: " + pad)
+
+    def alles(*voor):
+        return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
+
+    stappen = alles(*ZEILBOOT, *MOTORBOOT, "les_")
+    stappen += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
+    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen"]
+    fout = 0
+    with unreal.ScopedSlowTask(len(stappen), "%s bouwen..." % os.path.basename(pad)) as balk:
+        balk.make_dialog(False)
+        for n in stappen:
+            balk.enter_progress_frame(1, "Bezig met: " + n)
+            fout += probeer(n, stap, n, s, assen) is None
+    p = s["start"]["plek"]
+    zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
+    niveau.save_current_level()
+    zeg("level %s: %d onderdelen, %d mislukt" % (os.path.basename(pad), len(stappen), fout))
+    return fout
 
 
 def gegevens_mee():
@@ -73,10 +90,14 @@ def gegevens_mee():
             shutil.copyfile(os.path.join(banen, naam), os.path.join(doel, naam))
     for naam in ("vlet.json", "schouw.json", "scene.json", "stuurman.bin", "schouw_stuurman.bin", "loopkaart.bin", "motorboot_beeld.json", "motorboten.json", "te_voet.json", "te_voet.bin"):
         shutil.copyfile(os.path.join(BRON, naam), os.path.join(doel, naam))
+    os.makedirs(os.path.join(doel, "harderhaven"), exist_ok=True)
+    for bron, naam in ((BRON, "scene.json"), (BRON, "loopkaart.bin"), (BRON, "motorboot_beeld.json"), (os.path.join(PROJECT, "..", "..", "data"), "kaart.json")):
+        shutil.copyfile(os.path.join(bron, "harderhaven", naam), os.path.join(doel, "harderhaven", naam))
     shutil.copytree(os.path.join(BRON, "menu"), os.path.join(doel, "menu"), dirs_exist_ok=True)
 
 
 def stap(n, s, assen):
+    naam = os.path.basename(n)      # zonder de map van het gebied
     if n == "licht":
         licht(s, assen)
     elif n == "bomen":
@@ -97,25 +118,26 @@ def stap(n, s, assen):
             if "zeil_groot_" in bestand and "_nr" in bestand:
                 plaatje(bestand[:-len(".png")])
         bootkleur()
-    elif n.startswith(("vlet_", "schouw_")):
+        romplak(assen)
+    elif n == "bootjes":      # witte zeilen, het grootzeil met het nummer van elk Bootje
+        for bestand in os.listdir(os.path.join(BRON, "harderhaven")):
+            if bestand.startswith("bootje_zeil_"):
+                plaatje("harderhaven/" + bestand[:-len(".png")])
+    elif naam.startswith(ZEILBOOT):
         m = mesh(n)
         if n != "vlet_lijn":      # lijnen worden uitgerekt en zijn te dun voor nanite
             probeer("nanite " + n, nanite, m)
             lijnen_dikker(m, n)
-        bewaar_als(m, n.removeprefix("vlet_"))
-    elif n.startswith(("rib_", "baldur_", "thor_")):      # motorboten, elk deel los
+        bewaar_als(m, naam.removeprefix("vlet_"))
+    elif naam.startswith(MOTORBOOT):      # motorboten, elk deel los
         m = mesh(n)
         if n.endswith(("_romp", "_motor", "_man", "_glas")):
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
-        bewaar_als(m, n)
+        bewaar_als(m, naam)
     elif n.startswith("les_"):      # boeien en steigers; de C++-code zet ze neer als een les ze nodig heeft
         bewaar_als(mesh(n), n)
-    elif n.startswith("haven_vlet_"):      # een model, op meer plekken
-        m = mesh(n)
-        probeer("nanite " + n, nanite, m)
-        for nr, p in enumerate(q for q in s["haven_vletten"] if q[0] == n):
-            c = zet_model(m, "%s %d" % (n, nr + 1))
-            c.get_owner().set_actor_location_and_rotation(assen.punt(p[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-p[4]), False, True)
+    elif n.startswith("haven_vlet_"):
+        havenvletten(n, s, assen)
     else:
         m = mesh(n)
         probeer("nanite " + n, nanite, m)
@@ -125,7 +147,7 @@ def stap(n, s, assen):
 
 def nodig():
     """Staat de scène er nog niet, of is hij van een oudere versie?"""
-    if not eal.does_asset_exist(NIVEAU):
+    if not all(eal.does_asset_exist(MAP + "/" + n) for _, n in GEBIEDEN):
         return True
     try:
         with open(MERK) as f:

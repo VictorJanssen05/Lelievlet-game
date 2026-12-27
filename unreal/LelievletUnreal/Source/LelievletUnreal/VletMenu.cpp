@@ -54,7 +54,7 @@ TSharedRef<SWidget> SVletMenu::MaakPlaatje(const TCHAR* Naam, float Maat)
 void SVletMenu::Construct(const FArguments& InArgs, AVletPawn* InVlet)
 {
 	Vlet = InVlet;
-	Aantal = AVletPawn::Keuzes().Num();
+	Aantal = Vlet->Keuzes().Num();
 	Gekozen = Aantal;
 	const TSharedRef<SVerticalBox> Kolom = SNew(SVerticalBox);
 	Kolom->AddSlot().AutoHeight().Padding(8.0f, 0.0f, 0.0f, 12.0f)
@@ -91,7 +91,7 @@ TSharedRef<SWidget> SVletMenu::MaakPijl(int32 Nr, int32 Stap)
 
 TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
 {
-	const FVletKeuze& Keuze = AVletPawn::Keuzes()[Nr];
+	const FVletKeuze& Keuze = Vlet->Keuzes()[Nr];
 	return SNew(SBox).HeightOverride(84.0f)
 	[
 		SNew(SBorder).Padding(FMargin(20.0f, 0.0f, 6.0f, 0.0f)).VAlign(VAlign_Center)
@@ -116,7 +116,7 @@ TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
 							SNew(STextBlock).Font(VletLetter(true, 27.0f)).ColorAndOpacity(Verf(WIT))
-								.Text_Lambda([this, Nr]() { return FText::FromString(Vlet.IsValid() ? AVletPawn::Keuzes()[Nr].Standen[Vlet->KeuzeStand(Nr)] : TEXT("")); })
+								.Text_Lambda([this, Nr]() { return FText::FromString(Vlet.IsValid() ? Vlet->Keuzes()[Nr].Standen[Vlet->KeuzeStand(Nr)] : TEXT("")); })
 						]
 					]
 				]
@@ -142,7 +142,7 @@ TSharedRef<SWidget> SVletMenu::MaakGroot()
 				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 				[
 					SNew(STextBlock).Font(VletLetter(true, 36.0f)).ColorAndOpacity(Verf(WIT))
-						.Text_Lambda([this]() { return FText::FromString(Vlet.IsValid() && Vlet->Onderweg() ? TEXT("Verder varen") : TEXT("Uitvaren")); })
+						.Text_Lambda([this]() { return FText::FromString(Vlet.IsValid() && Vlet->PlekElders() ? TEXT("Even laden") : Vlet.IsValid() && Vlet->Onderweg() ? TEXT("Verder varen") : TEXT("Uitvaren")); })
 				]
 			]
 		]

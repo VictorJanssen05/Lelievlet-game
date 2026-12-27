@@ -15,29 +15,30 @@
 #include "VletHulp.h"
 #include "VletMenu.h"
 #include "VletMeters.h"
+#include "../../../zeilkern/boten/vloot.h"
 
 namespace
 {
 	enum { BOOT, PLEK, WIND, TIJD, BEELD, GELUID };
-	struct FStartplek { double X, Z, Koers; };
-	const FStartplek Plekken[] = { { -283.0, -351.0, 73.0 }, { -505.0, -48.0, 270.0 } };
 	constexpr int32 LICHTSTE_WIND = 2;                 // Beaufort bij de eerste stand
 	constexpr double RONDJE = 60.0;                    // s, zo lang vaart de vlet achter het menu voor hij opnieuw begint
 	const TCHAR* const VAK = TEXT("Vlet.Menu");
 }
 
-const TArray<FVletKeuze>& AVletPawn::Keuzes()
+void AVletPawn::MaakKeuzes()
 {
-	static const TArray<FVletKeuze> Lijst = {
+	KeuzeLijst = {
 		{ TEXT("Boot"), TEXT("zeilboot"), BootNamen() },
-		{ TEXT("Plek"), TEXT("anker"), { TEXT("Kralingse Plas"), TEXT("Maasgroep 18") } },
+		{ TEXT("Plek"), TEXT("anker"), PlekNamen() },
 		{ TEXT("Wind"), TEXT("wind"), { TEXT("Weinig (2)"), TEXT("Gewoon (3)"), TEXT("Flink (4)"), TEXT("Hard (5)"), TEXT("Heel hard (6)") } },
 		{ TEXT("Tijd"), TEXT("zon"), { TEXT("Overdag"), TEXT("Avondzon"), TEXT("Schemering"), TEXT("Donker") } },
 		{ TEXT("Beeld"), TEXT("camera"), { TEXT("Snel"), TEXT("Gewoon"), TEXT("Mooi") } },
 		{ TEXT("Geluid"), TEXT("hoorn"), { TEXT("Aan"), TEXT("Uit") } },
 	};
-	return Lijst;
 }
+
+/// Zo heet de keuze in de instellingen: elk gebied onthoudt zijn eigen boot.
+const TCHAR* AVletPawn::KeuzeSleutel(int32 Nr) const { return Nr == BOOT && Gebied > 0 ? TEXT("Bootje") : Keuzes()[Nr].Naam; }
 
 int32 AVletPawn::KeuzeStand(int32 Nr) const
 {
@@ -63,24 +64,12 @@ void AVletPawn::ZetKeuze(int32 Nr, int32 Waarde)
 	switch (Nr)
 	{
 	case BOOT: ZetBoot(Waarde); break;
-	case PLEK:
-		PlekNr = Waarde;
-		bOnderweg = false;      // een andere plek is een nieuwe tocht
-		BeginPlek();
-		break;
+	case PLEK: KiesPlek(Waarde); break;
 	case WIND: Spel->zet_windkracht(LICHTSTE_WIND + Waarde); break;
 	case TIJD: ZetDag(Waarde); break;
 	case BEELD: ZetBeeld(Waarde); break;
 	default: bGeluid = Waarde == 0; break;
 	}
-}
-
-void AVletPawn::BeginPlek()
-{
-	const FStartplek& P = Plekken[PlekNr];
-	Spel->zet_start(P.X, P.Z, P.Koers);
-	MenuTijd = 0.0;
-	bKijkKlaar = false;
 }
 
 void AVletPawn::ZetBeeld(int32 Nr)
@@ -95,23 +84,26 @@ void AVletPawn::ZetBeeld(int32 Nr)
 
 void AVletPawn::LeesKeuzes()
 {
+	MaakKeuzes();
+	BootNr = Vloot().eerste;
 	// een proefvaart is altijd hetzelfde, wat er in het menu ook gekozen was
 	const bool bOnthouden = !bProefvaart && !bMenuFoto && !bLesFoto && !bWalFoto;
 	const auto Lees = [&](int32 Nr, int32& Waarde)
 	{
-		if (bOnthouden) GConfig->GetInt(VAK, Keuzes()[Nr].Naam, Waarde, GGameUserSettingsIni);
+		if (bOnthouden) GConfig->GetInt(VAK, KeuzeSleutel(Nr), Waarde, GGameUserSettingsIni);
 		Waarde = FMath::Clamp(Waarde, 0, Keuzes()[Nr].Standen.Num() - 1);
 	};
 	int32 Klank = 0;
 	Lees(BOOT, BootNr);
 	if (FParse::Value(FCommandLine::Get(), TEXT("-boot="), BootNr)) BootNr = FMath::Clamp(BootNr - 1, 0, Keuzes()[BOOT].Standen.Num() - 1);      // -boot=7 is de eerste schouw
-	Lees(PLEK, PlekNr);
+	if (!bPlekVast) Lees(PLEK, PlekNr);
+	if (PlekNr >= Keuzes()[PLEK].Standen.Num()) PlekNr = 0;      // dat level zit er niet in
 	Lees(WIND, BeginWind);
 	Lees(TIJD, Dag);
 	Lees(BEELD, BeeldNr);
 	Lees(GELUID, Klank);
 	bGeluid = Klank == 0;
-	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto)) PlekNr = 1;
+	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto && Gebied == 0 && PlekNr != 2)) PlekNr = 1;
 	bHaven = PlekNr == 1;
 	// -kwaliteit=laag, midden of hoog
 	if (FParse::Value(FCommandLine::Get(), TEXT("-kwaliteit="), Kwaliteit))
@@ -125,7 +117,7 @@ void AVletPawn::LeesKeuzes()
 void AVletPawn::BewaarKeuzes() const
 {
 	if (bProefvaart || bMenuFoto || bLesFoto || bWalFoto) return;
-	for (int32 Nr = 0; Nr < Keuzes().Num(); Nr++) GConfig->SetInt(VAK, Keuzes()[Nr].Naam, KeuzeStand(Nr), GGameUserSettingsIni);
+	for (int32 Nr = 0; Nr < Keuzes().Num(); Nr++) GConfig->SetInt(VAK, KeuzeSleutel(Nr), KeuzeStand(Nr), GGameUserSettingsIni);
 	GConfig->Flush(false, GGameUserSettingsIni);
 }
 
@@ -164,6 +156,7 @@ void AVletPawn::OpenMenu()
 void AVletPawn::SluitMenu()
 {
 	if (!bMenu) return;
+	if (PlekElders()) return Reis(PlekNr, TEXT("varen"));      // de andere kaart is nog niet geladen
 	bMenu = false;
 	if (!bOnderweg)
 	{
@@ -201,9 +194,9 @@ vletspel::Invoer AVletPawn::MenuVaart(float DeltaSeconds)
 	vletspel::Invoer In;
 	if (bOnderweg) return In;      // pauze: alles staat stil
 	MenuTijd += DeltaSeconds;
-	if (MenuTijd > RONDJE) BeginPlek();
+	if (MenuTijd > RONDJE && !PlekElders()) BeginPlek();
 	In.automaat = true;
-	In.koers_doel = Plekken[PlekNr].Koers;
+	In.koers_doel = PlekKoers();
 	// schuin van voren aan lij, zoals in het hoofdmenu van het Godot-spel: de boeg wijst naar de knoppen
 	const vletspel::Houding B = Spel->boot();
 	Stand = ECamera::Volgen;
