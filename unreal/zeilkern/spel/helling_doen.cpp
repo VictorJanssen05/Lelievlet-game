@@ -26,7 +26,7 @@ VletSpel::Binnen::Helling::Doen VletSpel::Binnen::Helling::wat_kan() const {
 		ver = af;
 		beste = wat;
 	};
-	if (!erf.vrij) {
+	if (!erf.vrij && !ander.vrij) {
 		const double af = afstand(p, {SLIP_A + NAAST * 0.5, std::fmax(kar.d - TOUW_LANG - 1.5, std::fmin(p.d, std::fmin(kar.d - 3.2, GEUL_D0)))});
 		if (af < TOUW_R) kies(PAK_TOUW, af);
 	}
@@ -70,6 +70,7 @@ void VletSpel::Binnen::Helling::kijk(double richting, double hoogte, double ver)
 }
 
 void VletSpel::Binnen::Helling::pak_touw() {
+	if (ander.er) return zeg(ander.naam + " is bezig met de botenkar");
 	kar.trekt = true;
 	if (kar.vast) b.invoer["main_hoist"] = b.invoer["jib_hoist"] = 0.0;
 	kijk(std::atan2(-t.uit[1], t.uit[0]) - GD_PI * 0.6, 0.3, 8.0);      // van opzij, aan de kant van de haag: daar staan geen bomen voor
@@ -92,6 +93,8 @@ void VletSpel::Binnen::Helling::pak_kar() {
 /// Een boot uit de loods op de kar zetten; die halen ze van de helling. Is het niet de jouwe, dan ruil je van boot.
 void VletSpel::Binnen::Helling::haal() {
 	const int plek = haal_plek();
+	if (ander.er) return zeg(ander.naam + " is bezig met de botenkar");
+	if (const Buur* q = buur(PLEKKEN - 1); q && plek < PLEKKEN - 1) return zeg("De boot van " + q->naam + " staat ervoor");
 	if (erf.vrij || (kar.vast && erf.plek < 0)) {
 		zeg("De kar is bezet: er staat al een boot op");
 		return;
@@ -120,6 +123,7 @@ void VletSpel::Binnen::Helling::haal() {
 void VletSpel::Binnen::Helling::op_de_kar(int plek, bool boeg_achter) {
 	kar.vast = true;
 	kar.boeg_land = boeg_achter;
+	uit_loods = plek;
 	erf.haal(plek);
 	nu.los = vorig.los = erf.kar;
 	zet_droog(true);
@@ -170,8 +174,10 @@ void VletSpel::Binnen::Helling::bedien(const Invoer& in) {
 	if (in.lopen.springen) roep();
 	if (!in.gebruiken) return;
 	if (erf.duwt && erf.in_loods()) {
+		const int plek = b.loods->vrije_plek();
+		if (plek < 0) return zeg("De loods is vol");
 		hulp.naar_huis(true);
-		erf.parkeer(b.loods->vrije_plek());
+		erf.parkeer(plek);
 	} else if (erf.duwt && erf.bij_rails()) erf.op_rails();
 	else laat_los();
 }
@@ -192,10 +198,11 @@ void VletSpel::Binnen::Helling::tips() {
 			return;
 		}
 		k = {{"rijden", LOOP_VOOR, "stick"}, {"draaien", LOOP_LINKS, "stick opzij"}};
-		if (erf.in_loods()) k.push_back({"parkeren op plek " + std::to_string(b.loods->vrije_plek() + 1), GEBRUIKEN, "RB"});
+		if (erf.in_loods() && b.loods->vrije_plek() >= 0) k.push_back({"parkeren op plek " + std::to_string(b.loods->vrije_plek() + 1), GEBRUIKEN, "RB"});
 		else if (erf.bij_rails()) k.push_back({"op de rails zetten", GEBRUIKEN, "RB"});
 		else k.push_back({"loslaten", GEBRUIKEN, "RB"});
 		k.push_back({"om hulp roepen", SPRINGEN, "A"});
+		if (const Buur* q = buur(PLEKKEN - 1)) tip = "De boot van " + q->naam + " staat vooraan in de loods";
 		return;
 	}
 	switch (wat_kan()) {
@@ -210,6 +217,7 @@ void VletSpel::Binnen::Helling::tips() {
 	if (b.te_voet || b.aan_stuur >= 0 || b.bezig()) return;
 	if (kar.vast) tip = "Je ligt boven de kar. Stap uit en pak op de kant het touw";
 	else if (!mag_vast || std::fabs(p.a - SLIP_A) > 4.5 || p.d > 16.0 || p.d < -8.5) return;
+	else if (ander.er) tip = "Helling: " + ander.naam + " is bezig met de botenkar";
 	else if (kar.d < D_ONDER - 0.01) tip = "Helling: de kar staat nog op de kant. Laat hem eerst zakken";
 	else if (b.vlet.board > 0.3 || getal(b.invoer["board"]) > 0.5) tip = "Helling: haal eerst je zwaard op";
 	else tip = "Helling: vaar rustig en recht tussen de gele paaltjes van de kar";

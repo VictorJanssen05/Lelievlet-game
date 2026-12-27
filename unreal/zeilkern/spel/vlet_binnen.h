@@ -21,6 +21,7 @@
 #include "rib_gevoel.h"
 #include "ponton_scherm.h"
 #include "schootloop.h"
+#include "sluiswacht.h"
 #include "spetters.h"
 #include "stand3.h"
 #include "vlet_spel.h"
@@ -185,7 +186,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Klus;                   // klussen in de botenloods (klus.h)
 	std::unique_ptr<Klus> klus;
 	struct Loods;                  // de reservevlet en de klussende scouts (loods.h)
-	std::unique_ptr<Loods> loods;
+	std::unique_ptr<Loods> loods; SluisWacht sluiswacht;
 	Binnen();
 	~Binnen();
 
@@ -265,8 +266,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	/// Wat de speler met het roer wil, -1..1.
 	double helmstok(const Invoer& in);
 	void bestuur(double dt, const Invoer& in);
-	void wissel_wrikken();
-	void kies_wind(const Invoer& in);
+	void wissel_wrikken(); void kies_wind(const Invoer& in);
 	void gewone_wind();
 	Vector2 mijn_plek() const;
 	void gids(double dt, bool knop);

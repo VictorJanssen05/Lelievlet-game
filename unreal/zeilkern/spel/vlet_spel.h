@@ -280,7 +280,7 @@ public:
 	bool in_reserve() const;                    // je vaart in de reservevlet
 	const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
 	bool tweede_te_zien() const;
-	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, ook bij samen zeilen
+	const std::vector<AndereLoper>& klussers() const;     // scouts die altijd in de loods klussen, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 
 	double tijd() const;                        // s, van het beeld

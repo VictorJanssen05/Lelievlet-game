@@ -20,6 +20,8 @@ struct VletSpel::Binnen::Klus {
 	void stop();
 	/// Voor het rekenen: haalt de toetsen eruit die nu voor het klussen zijn, en zet de looprichting goed.
 	void neem_invoer(Invoer& in);
+	/// Hoe je erbij staat, voor de andere spelers; spul: wat je in je hand hebt.
+	LijfStand mijn_stand(int& spul) const;
 	/// Een beeld verder, als alles op zijn plek staat.
 	void verder(double dt);
 

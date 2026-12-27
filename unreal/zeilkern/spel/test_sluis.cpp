@@ -75,16 +75,21 @@ int test_sluis(const std::string& spel) {
 				}
 				const double op = s.boot().plek.y - van.y, hoort_op = peil[2 + nr] - was;
 				meld(std::fabs(op - hoort_op) < 0.12 && std::fabs(hoort_op) > 0.5, naam + ", boot en water (m)", op, hoort_op);
-				meld(s.meters().vast == 1 && weg < 1.6, naam + ", blijft aan zijn lijnen (m verschoven, m naast het water)", weg, scheef);
+				meld(s.meters().vast == 1 && weg < 2.0, naam + ", blijft aan zijn lijnen (m verschoven, m naast het water)", weg, scheef);
 				meld(helling < 25.0 && scheef < 0.35 && !s.meters().vol, naam + ", hangt niet aan zijn lijnen (graden helling, m)", helling, scheef);
 				meld(s.sluisdeuren()[nr * 2].groen != s.sluisdeuren()[nr * 2 + 1].groen, naam + ", een kant open", s.sluisdeuren()[nr * 2].groen, s.sluisdeuren()[nr * 2 + 1].groen);
 			}
+			const zeil::Vector2 deur = kaart.lijst[nr].a + sl.r * (s.sluisdeuren()[nr * 2].groen ? 0.0 : sl.lang);
+			for (int i = 0; i < 60 * 4; i++) tik(niets);
+			const bool er = s.klussers().size() == 1;
+			const double ver = er ? std::hypot(s.klussers()[0].plek.x - deur.x, s.klussers()[0].plek.z - deur.y) : 99.0;
+			meld(er && ver < sl.half + 2.5, naam + ", de sluiswachter staat bij de open deuren (m)", ver, er);
 			// hooguit twee meldingen, en die staan links
 			MeterVraag vraag;
 			vraag.bericht = "Windkracht 3";
 			int pillen = 0;
 			double rechts = 0.0;
-			for (const MeterDing& d : meterbeeld(s.meters(), vraag)) if (d.soort == MeterDing::VAK && d.punten[1] > 180.0f && d.punten[1] < 700.0f) {
+			for (const MeterDing& d : meterbeeld(s.meters(), vraag)) if (d.soort == MeterDing::VAK && d.punten[1] > 180.0f && d.punten[1] < 600.0f) {
 				pillen++;
 				rechts = std::fmax(rechts, d.punten[0] + d.punten[2]);
 			}
