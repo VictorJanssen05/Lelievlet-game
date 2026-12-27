@@ -2,7 +2,7 @@
 
 Beide gebieden komen in dezelfde vorm: Gebied. Gebruikt door kaartgrond.py (kleuren en materiaal) en groen_buiten.py (gras en struiken).
 """
-import glob, io, json, os, struct, zlib
+import glob, io, json, os, struct, sys, zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -10,6 +10,8 @@ from scipy import ndimage as nd
 import oeverlijn
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(HIER, '..', 'zeilschool'))
+import schoolgrond      # noqa: E402
 DATA = os.path.join(HIER, '..', '..', '..', 'data')
 BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
 SOORT = ['gras', 'bosgrond', 'planten', 'asfalt', 'klinkers', 'stoep', 'fietspad', 'pad', 'zand', 'erf', 'parkeren', 'ballast', 'sportveld', 'sloot', 'plein', 'vloer']
@@ -115,7 +117,7 @@ def harderhaven():
     g = Gebied()
     d = lees_bak(os.path.join(DATA, 'harderhaven', 'beeld.bin'))[0]
     g.x0 = g.z0 = -1200
-    g.soort, g.kleur = beeld(d['soort']), beeld(d['kleur'])[..., :3]
+    g.soort, g.kleur = schoolgrond.verbeter(beeld(d['soort']), NR, g.x0, g.z0), beeld(d['kleur'])[..., :3]
     g.hoogte = lees_bak(os.path.join(DATA, 'harderhaven', 'hoogte.bin'))[0]['fijn'].reshape(1201, 1201)
     nat = g.soort[::2, ::2] == NR['sloot']
     nr, n = nd.label(nat)

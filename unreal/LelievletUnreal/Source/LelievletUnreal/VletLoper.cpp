@@ -47,31 +47,38 @@ void AVletPawn::LeesLopen(vletspel::Invoer& In) const
 }
 
 /// -walfoto: legt aan bij Maasgroep 18, stapt uit, zwemt een stukje, en loopt en rent naar het terrein. Dezelfde punten als in wal/test_wal.cpp.
+/// In Harderhaven: van de Whaly aan de grote steiger over het klinkerpad naar het gras. Dezelfde punten als in spel/test_harderhaven.cpp.
 void AVletPawn::WalFotos(float DeltaSeconds)
 {
 	struct FPunt { double X, Z; bool bRen; double FotoBij; const TCHAR* Naam; };      // FotoBij: s nadat hij naar dit punt vertrok
-	static const FPunt Route[] = {
+	static const FPunt Plas[] = {
 		{ -526.0, -62.0, false, 3.5, TEXT("wal_2_zwemmen") }, { -532.8, -61.0, false, 0.0, nullptr }, { -531.5, -65.6, false, 0.0, nullptr },
 		{ -545.0, -72.2, false, 3.0, TEXT("wal_3_lopen") }, { -558.0, -79.0, true, 1.2, TEXT("wal_4_rennen") }, { -566.0, -78.0, true, 0.0, nullptr },
 		{ -576.0, -79.0, false, 4.0, TEXT("wal_5_terrein") },
 	};
+	static const FPunt Zeilschool[] = {
+		{ -362.8, -431.2, false, 3.0, TEXT("wal_3_lopen") }, { -370.3, -428.0, true, 1.2, TEXT("wal_4_rennen") }, { -384.0, -420.0, true, 0.0, nullptr },
+		{ -383.5, -437.0, false, 5.0, TEXT("wal_5_terrein") },
+	};
+	const TArrayView<const FPunt> Route = Gebied == 0 ? MakeArrayView(Plas) : MakeArrayView(Zeilschool);
 	WalIn = vletspel::Invoer();
 	const double Toen = ProefWacht;
 	ProefWacht += DeltaSeconds;
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
-	if (Nu(25.0))
+	if (Nu(25.0) && Gebied > 0) Spel->neem_motorboot(2);      // de Whaly
+	else if (Nu(25.0))
 	{
 		Spel->zet_start(-541.3, -73.7, 138.4);
 		bKijkKlaar = false;
 		WalIn.hijs_groot = WalIn.hijs_fok = true;
 	}
-	if (ProefWacht > 27.0 && ProefWacht < 33.0) WalIn.vastmaken = Spel->meters().vast == 0 && Spel->meters().kan_vast == 1;
+	if (Gebied == 0 && ProefWacht > 27.0 && ProefWacht < 33.0) WalIn.vastmaken = Spel->meters().vast == 0 && Spel->meters().kan_vast == 1;
 	if (Nu(33.5)) WalIn.in_uit = true;
 	if (Nu(36.0)) { Foto(TEXT("wal_1_uitgestapt")); ProefTijd = 0.0; ProefStap = 0; }
 	if (ProefWacht < 36.5) return;
-	if (ProefStap >= UE_ARRAY_COUNT(Route) || ProefWacht > 100.0)
+	if (ProefStap >= Route.Num() || ProefWacht > 100.0)
 	{
-		UE_LOG(LogVlet, Display, TEXT("Walfoto's klaar na %.0f s, bij punt %d van %d, te voet %d"), ProefWacht, ProefStap, static_cast<int32>(UE_ARRAY_COUNT(Route)), Spel->te_voet() ? 1 : 0);
+		UE_LOG(LogVlet, Display, TEXT("Walfoto's klaar na %.0f s, bij punt %d van %d, te voet %d"), ProefWacht, ProefStap, Route.Num(), Spel->te_voet() ? 1 : 0);
 		if (ProefWacht > 40.0) Stoppen();
 		return;
 	}
