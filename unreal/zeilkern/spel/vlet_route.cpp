@@ -62,8 +62,14 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 			if (m.weg) continue;
 			boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
 			if (boten::Wachtschip* w = m.boot->wachtschip()) romp = w->romprand();
+			else if (m.hut) {      // een ander vaart hem
+				const Vorm v = m.vorm();
+				const Vector2 f = (v.b - v.a).normalized() * v.r;
+				romp = {v.a - f, v.a, v.b, v.b + f};
+			}
 		}
 		gast->punten(boten);
+		if (samen->aan()) for (const wedstrijd::Vaartuig& v : samen->vaartuigen()) boten.push_back(v.plek);
 		meters.bericht = plas.route->sluizen.schut(ik, env.sim_time, boten, romp);
 		if (meters.bericht.empty()) samen->druk_sluis();
 	}

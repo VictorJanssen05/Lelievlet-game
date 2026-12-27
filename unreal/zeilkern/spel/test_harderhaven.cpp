@@ -26,6 +26,9 @@ int test_harderhaven(const std::string& spel) {
 	const Punt p = s.boot().plek;
 	meld(std::hypot(p.x - begin.x, p.z - begin.z) < 12.0, "het begin is op de startplek (m ernaast)", std::hypot(p.x - begin.x, p.z - begin.z), 0.0);
 	meld(s.vloot().aantal == 12 && std::string(s.vloot()[s.boot_nr()].naam) == "Bootje Rood", "je begint in Bootje Rood", s.boot_nr(), s.vloot().aantal);
+	double hoogst = 0.0;
+	for (double x = -1190.0; x < 1200.0; x += 35.0) for (double z = -1190.0; z < 1200.0; z += 35.0) hoogst = std::max(hoogst, std::fabs(s.waterhoogte(x, z)));
+	meld(hoogst < 0.5, "het water ligt overal even hoog, zonder de sluizen van de plas (m)", hoogst, 0.0);
 	const auto tik = [&](const Invoer& in, int keer = 1) { for (int i = 0; i < keer; i++) s.verder(1.0 / 60.0, in); };
 	Invoer varen;
 	varen.automaat = true;
@@ -79,5 +82,25 @@ int test_harderhaven(const std::string& spel) {
 	wissel.in_uit = true;
 	tik(wissel);
 	meld(s.te_voet() && !s.meters().zwemt && s.loper().y > 0.2, "op de steiger stappen (hoogte)", s.loper().y, 0.0);
+
+	// dezelfde route als -walfoto in Unreal: van de Whaly over het klinkerpad naar het gras bij het gebouw
+	tik(wissel);
+	s.neem_motorboot(2);
+	tik({}, 60);
+	tik(wissel);
+	double rest = 0.0;
+	for (const Punt& naar : {Punt{-362.8, 0.0, -431.2}, Punt{-370.3, 0.0, -428.0}, Punt{-384.0, 0.0, -420.0}, Punt{-383.5, 0.0, -437.0}}) {
+		double over = 1e9;
+		for (int i = 0; i < 60 * 20 && over > 0.3; i++) {
+			const Punt hier = s.loper();
+			over = std::hypot(naar.x - hier.x, naar.z - hier.z);
+			Invoer stap;
+			stap.lopen.vooruit = 1.0;
+			stap.lopen.kijk = std::atan2(naar.z - hier.z, hier.x - naar.x);
+			tik(stap);
+		}
+		rest = std::fmax(rest, over);
+	}
+	meld(rest < 0.35 && s.loper().y > 0.8, "van de steiger naar het gras van de zeilschool (m ernaast, hoogte)", rest, s.loper().y);
 	return mis;
 }

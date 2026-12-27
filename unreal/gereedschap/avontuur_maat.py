@@ -11,8 +11,12 @@ import glob
 import json
 import os
 import struct
+import sys
 
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "sluis"))
+from maak_sluis import meld      # noqa: E402
 
 BRON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "LelievletUnreal", "Bron")
 LANG, BREED = 23.47, 3.89                # m, echt
@@ -232,7 +236,33 @@ def beeld():
         f.write("\n")
 
 
+def in_de_haven():
+    """Zijn vaste vorm bij de botsvormen van scene.json. Het spel haalt die weg zodra hij zelf vaart, en zoekt hem op plek en breedte."""
+    with open(os.path.join(BRON, "motorboot_beeld.json"), encoding="utf-8") as f:
+        b = next(b for b in json.load(f)["boten"] if b["sleutel"] == "avontuur")
+    x, z, koers = b["ligplaats"]
+    achter, voor, straal = b["vorm"]
+    langs = np.array([np.sin(koers), -np.cos(koers)])
+    pad = os.path.join(BRON, "scene.json")
+    with open(pad, encoding="utf-8", newline="") as f:
+        tekst = f.read()
+    rij = json.loads(tekst)["obstakels"]
+    nu = [o for o in rij if abs(o[4] - 2.3) < 0.01 and np.hypot((o[0] + o[2]) / 2 - x, (o[1] + o[3]) / 2 - z) < 1.0]
+    if not nu:
+        return
+    a, e = np.array([x, z]) + langs * voor, np.array([x, z]) + langs * achter
+    if np.hypot(*(a - nu[0][:2])) > np.hypot(*(e - nu[0][:2])):
+        a, e = e, a
+    oud = json.dumps(nu[0], separators=(",", ":"))
+    assert len(nu) == 1 and tekst.count(oud) == 1, oud
+    nieuw = json.dumps([round(float(v), 3) for v in (*a, *e, straal)] + nu[0][5:], separators=(",", ":"))
+    with open(pad, "w", encoding="utf-8", newline="") as f:
+        f.write(tekst.replace(oud, nieuw))
+
+
 if __name__ == "__main__":
     modellen()
     getallen()
     beeld()
+    in_de_haven()
+    meld(["avontuur_stootblok_" + naam for naam in ("bb", "sb")])      # anders komen ze niet in Unreal

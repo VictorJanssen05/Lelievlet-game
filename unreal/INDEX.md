@@ -59,6 +59,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Geen water op de weg van het aquaduct | `Python/plas/water.py` | `droog_code` |
 | Wit water achter een schroef: natuurkunde en kaart | `spel/schroefwater.cpp`, `spel/schroefkaart.cpp`, `Python/plas/schroef.py` | `straal`, `leg_lint`, `bellen_code` |
 | Spetters en windstrepen | `spel/spetters.cpp`, `Source/VletEffect.cpp` | `TekenEffecten`, `EffectFotos` |
+| Soorten en kleuren van de boten in de jachthavens | `gereedschap/jachten/maak_jachten.py`, `gereedschap/jachten/kleuren.py`, `Python/plas/haven.py` | `keuze`, `KLEUREN`, `_deinend` |
 | Afgemeerde vletten deinen, jachthavenboten ook | `spel/deining.h`, `Python/plas/haven.py` | `Deining`, `jachtboten` |
 | Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `vlaag` in `water_code` |
 | Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
@@ -75,7 +76,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |
 | Kleur van gras, gelijk aan de grond eronder | `Python/plas/groei.py` | `GRAS_CODE`, `gras_kleur` |
 | Bos verder dan 90 m van het water (tegen een lege horizon) | `gereedschap/grond/bos.py` (`Bron/bos.json`) | `te_zien`, `onderhout`, `SOORTEN` |
-| Hoe planten eruitzien en buigen in de wind | `Python/plas/groei.py`, modellen uit `gereedschap/export/groei.gd` | `buig_code`, `KLEUR_CODE`, `_planten` |
+| Hoe planten eruitzien en buigen in de wind | `Python/plas/groei.py`, modellen uit `gereedschap/export/groei.gd` | `buig_code`, `KLEUR_CODE`, `planten` (elke plant is een onderdeel, `plant_riet` enz.) |
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
@@ -193,6 +194,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Oefenpontons in het spel: wanneer je kunt kiezen, dek en botsing bijwerken | `spel/vlet_ponton.cpp` | `kan_oefenen`, `draai_pontons`, `begin_oefening` |
 | Oefenpontons: om de beurt bij samen zeilen | `spel/samen_ponton.cpp`, in beeld `spel/ponton_spel.cpp`, op de server `net/server.cpp` | `oefen_rij`, `meld_oefening`, `beurt`, `verzoek` |
 | Oefenpontons: tekenen, toplicht en foto's (`-pontonfoto`) | `Source/VletPonton.cpp`, modellen uit `gereedschap/export/haven.gd` | `TekenPontons`, `TekenToplichten`, `PontonFotos`, `_pontons` |
+| Installeren en bijwerken: hoe het werkt, uitbrengen, Mac | `installatie/LEESMIJ.md` | |
+| Installatie voor Windows of Mac maken | `installatie/windows/installatie_maken.bat`, `installatie/mac/installatie_maken.sh` | |
+| Wat de starter (`Lelievlet.exe`) doet en zegt | `installatie/starter/starter.cpp` | `doe`, `werk_bij`, `verwijderen` |
+| Bijwerken: alleen stukken die anders zijn, onderbroken download, op zijn plek zetten | `installatie/starter/bijwerken.cpp` | `zet_klaar`, `plaats` |
+| Welke bestanden meegaan in de installatie | `installatie/starter/pakken.cpp` | `mee`, `knip` |
 | Laadscherm: foto of video, balk en tekst zolang een level laadt | `Laadscherm/VletLaadscherm.cpp`, titel en foto per kaart in `spel/gebied.h` | `ZetKlaar`, `MaakScherm`, `HoeVer` |
 | Laadscherm laten staan tot het water en de modellen te zien zijn | `Laadscherm/VletLaadwacht.cpp` | `WachtOpBeeld`, `Kijk`, `Bezig` |
 | Waar de gegevens van het spel op de schijf staan | `Laadscherm/VletGegevens.cpp` | `VletGegevensPad` |
@@ -214,7 +220,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |
-| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven) | `spel/zeil_tips.cpp` | `stap`, `zeiltip_tekst`, `zeilstand_tekst` |
+| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen) | `spel/zeil_tips.cpp` | `stap`, `zeiltip_tekst`, `zeilstand_tekst` |
 | Kaartje van de plas met de vlagen (Tab) | `spel/minikaart.cpp`, wie erop staan `spel/vlet_minikaart.cpp`, plaatjes `gereedschap/plaskaart.py` | `beeld`, `ververs`, `kaart_verder`, `teken` |
 | Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |
 | Grotere tekst en meters tijdens het varen | `spel/hud_maat.cpp` | `hud_maat`, `hud_groot` |
@@ -241,7 +247,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar gras, paden en wegen liggen (gemeentekaart) | `gereedschap/grond/vlakken.py`, `gereedschap/grond/maak_ondergrond.py` | `LAGEN`, `vlakken`, `main` |
 | Zandpaden, bosgrond, zand en de tint van het gras | `gereedschap/grond/masker.py` | `_pad`, `_bos`, `_zand`, `tint` |
 | Foto's voor de grond ophalen en hun kleur kiezen | `gereedschap/grond/texturen.py` | `SOORTEN`, `kleuren` |
-| Lantaarns, banken, bakken, stoplichten: waar ze staan en wat je vanaf het water ziet | plas: `gereedschap/grond/straat.py`, vaarroute: `gereedschap/grond/straat_route.py`; neerzetten: `Python/plas/straat.py` | `SOORTEN`, `zichtbaar`, `straat` |
+| Lantaarns, banken, bakken, stoplichten: waar ze staan en wat je vanaf het water ziet | plas: `gereedschap/grond/straat.py`, vaarroute: `gereedschap/grond/straat_route.py`, Harderhaven: `gereedschap/grond/straat_harderhaven.py`; neerzetten: `Python/plas/straat.py` | `SOORTEN`, `zichtbaar`, `straat` |
 | Oude lantaarns en bankjes uit het model van de stad halen | `gereedschap/grond/stad_dubbel.py` | `MODEL`, `weg_te_halen` |
 | Hoe een lantaarn, bank of stoplicht eruitziet | `Python/plas/straat.py` (model van Fab), `gereedschap/grond/straat_vormen.py`, `gereedschap/meubels/polyhaven.py` (bank en picknicktafel) | `fab_model`, `MAAT`, `Vorm`, `lantaarn` |
 | Parasols en tafels op het terras bij de molens | `gereedschap/grond/terras.py`, `gereedschap/grond/straat_vormen.py` | `parasol`; plekken in `Bron/terras.json` |
@@ -250,11 +256,18 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wat er op dat terrein staat: kajaks, boten op een trailer, vuurplaats, veranda, tafels, reddingsboeien | `gereedschap/haventerrein/terreinboten.py`, `gereedschap/haventerrein/terreinspullen.py` | `kajaks`, `trailer`, `romp`; `TAFELS`, `BANKEN`, `STRUIKEN`, `veranda`, `boei` |
 | Tegels en gras op dat terrein | `Python/plas/haventerrein.py` | `erf`, `VELD`, `KLEUR` |
 | Grassprieten op dat terrein: waar ze staan, en het neerzetten | `gereedschap/haventerrein/terreingras.py`, `Python/plas/haventerrein.py` | `veld`, `pollen`; `sprieten` |
+| Harderhaven, zeilschool: waar gras en klinkerpaden liggen, overgetekend van de luchtfoto | `gereedschap/zeilschool/schoolgrond.py` | `TERREIN`, `PADEN`, `PLEINEN`; `verbeter` |
+| Harderhaven, zeilschool: hagen, boten op de kant, hek, afdak, banken | `gereedschap/zeilschool/schoolspullen.py`; neerzetten in `Python/plas/haventerrein.py` | `HAGEN`, `VLETTEN`, `PICKNICK`; `zeilschool` |
+| Harderhaven, het tonnendepot naast de zeilschool | `gereedschap/zeilschool/schooltonnen.py` | `RIJEN`, `ton` |
 | Steigers: waar ze liggen, planken, palen, rechtzetten | `gereedschap/steigers/maak_steigers.py`, vorm in `gereedschap/steigers/planken.py`, recht in `gereedschap/steigers/recht.py` | `maak`, `Hout`, `zet_haaks`, `omtrek_recht` |
 | Steigers: het hout in Unreal | `Python/plas/steigers.py` | `hout`, `KLEUR` |
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |
 | Grond onder water bij de kade van Maasgroep 18 | `gereedschap/grond/haven_nat.py` | `VAKKEN` |
 | Overgang van land naar water: gras over de beschoeiing, riet ervoor, bloemen erachter | plekken en model: `gereedschap/grond/waterkant.py`; neerzetten: `Python/plas/waterkant.py` | `rand`, `kruiden`, `model`; `waterkant` |
+| Waar op de plas een houten rand hoort (getekend op de kaart of aangevuld) | `gereedschap/grond/oeverrand.py` | `randlijnen`, `aangevuld`, `spelrand` |
+| Harderhaven: ruige oever, bloemen, lengte van het gras en lage bosjes | `gereedschap/grond/waterkant_harderhaven.py` (`Bron/harderhaven/waterkant.json`), `gereedschap/grond/groen_buiten.py` | `oever`, `dunner_riet`; `natuurlijk`, `ruig`, `bosjes` |
+| Harderhaven: damwanden, waar het echte water begint en gazon in de achtertuinen | `gereedschap/grond/wal_harderhaven.py` (`Bron/harderhaven/wal.json`) | `voor_de_wal`, `ondiep`, `tuinen` |
+| Woonboten langs de vaarroute (plek en maat; model, ramen en botsen) | `gereedschap/grond/ligplaatsen.py`, `gereedschap/grond/woonboten.py`; ramen neerzetten: `Python/plas/sier.py` | `ligplaatsen`, `boten`, `VRIJ`; `woonboot`, `hek`, `botsen` |
 | Ramen in de huizen langs de vaarroute | `gereedschap/grond/route_ramen.py`; neerzetten: `Python/plas/sier.py` | `losse_ramen`, `raam_in`; `sier` |
 | Riet en oevergras in de verte (plas en Harderhaven) | plekken: `gereedschap/grond/oever_ver.py`; neerzetten: `Python/plas/waterkant.py` | `pollen`; `oever_ver` |
 | Houten beschoeiing: planken, palen en dekplank, op de plas en de vaarroute | plekken en modellen: `gereedschap/grond/beschoeiing.py`; neerzetten: `Python/plas/beschoeiing.py` | `model`, `stukken`; `beschoeiing` |
@@ -288,6 +301,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenhelling: de kar op de rails, hoe zwaar hij trekt | `helling/kar.cpp` | `nodig`, `rij`, `gelicht`, `boven_de_kar` |
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen | `helling/hulp.cpp` | `roep`, `naar_huis`, `verder` |
+| Scouts aan wal bij Maasgroep 18 en Stella Maris: waar ze zitten, kletsen en lopen, hun kleren | `helling/hulp.cpp`, neerzetten in `spel/scouts_aan_wal.cpp` | `THUIS`, `leef`, `zet_thuis`, `kleren` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
 | Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |

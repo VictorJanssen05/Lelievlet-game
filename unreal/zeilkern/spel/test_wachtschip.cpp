@@ -94,7 +94,7 @@ int test_wachtschip(VletSpel& s) {
 	const double dak = deel("dak").plek.x;
 	tik(hut);
 	tik(niets, 60 * 9);
-	meld(s.meters().stuurhut_laag && dak - deel("dak").plek.x > 2.9 && !deel("zijwand_bb").zichtbaar && !deel("bovendeur_sb_glas").zichtbaar && deel("deur_sb").zichtbaar, "stuurhut omlaag (m dat het dak schuift, hoogte)", dak - deel("dak").plek.x, deel("dak").plek.y);
+	meld(s.meters().stuurhut_laag && dak - deel("dak").plek.x > 2.9 * Avontuurdek::MAAT_X && !deel("zijwand_bb").zichtbaar && !deel("bovendeur_sb_glas").zichtbaar && deel("deur_sb").zichtbaar, "stuurhut omlaag (m dat het dak schuift, hoogte)", dak - deel("dak").plek.x, deel("dak").plek.y);
 	tik(terug);
 	tik(niets, 30);
 	p = schip().boot.plek;

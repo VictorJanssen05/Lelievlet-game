@@ -14,6 +14,8 @@ from PIL import Image
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 BRON = os.path.join(HIER, "..", "LelievletUnreal", "Bron")
+# waar de spiegel staat (m, in de assen van de boot). Daarachter steken alleen drijvers, een motorsteun of een zwemplateau uit en ligt gewoon water
+SPIEGEL = {"whaly": -1.02, "animal": -1.165, "thor": -3.28}
 
 
 def lees(naam):
@@ -40,10 +42,20 @@ def vak(bron, breed, hoog):
     return uit
 
 
+def motorrompen():
+    """De maten van het plaatje van elke motorboot: x0, y0, w en h in m."""
+    with open(os.path.join(BRON, "motorboten.json"), encoding="utf-8") as f:
+        return {naam: b["romp"] for naam, b in json.load(f).items() if "romp" in b}
+
+
+def tot_de_spiegel(vak, romp, spiegel):
+    """Achter de spiegel is de romp nul breed, anders zit daar een gat in het water."""
+    vak.paste(0, (0, 0, round((spiegel - romp["x0"]) / romp["w"] * (vak.width - 1)) + 1, vak.height))
+
+
 def hoogtes():
     """Hoe hoog het plaatje van elke soort boot is, in m."""
-    with open(os.path.join(BRON, "motorboten.json"), encoding="utf-8") as f:
-        uit = {naam: b["romp"]["h"] for naam, b in json.load(f).items() if "romp" in b}
+    uit = {naam: romp["h"] for naam, romp in motorrompen().items()}
     for naam, bestand in (("vlet", "vlet.json"), ("schouw", "schouw.json")):
         with open(os.path.join(BRON, bestand), encoding="utf-8") as f:
             r = json.load(f)["romp"]
@@ -76,6 +88,8 @@ def main():
     for i, naam in enumerate(vormen):
         with Image.open(os.path.join(BRON, (naam + "_" if naam != "vlet" else "") + "rompbreedte.png")) as im:
             romp = vak(im.convert("L"), breed, hoog)
+            if naam in SPIEGEL:
+                tot_de_spiegel(romp, motorrompen()[naam], SPIEGEL[naam])
             groen = verhoog(romp, round(extra / maat[naam] * hoog))
             atlas.paste(Image.merge("RGB", (romp, groen, Image.new("L", romp.size))), (0, i * hoog))
     atlas.save(os.path.join(BRON, "rompatlas.png"))

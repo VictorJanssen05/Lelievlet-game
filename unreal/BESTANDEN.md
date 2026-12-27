@@ -45,6 +45,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `plas/schroef.py`
 - `plas/haven.py`
 - `plas/groei.py`
+- `plas/gegevens.py`: wat het spel zelf leest, voor de losse versie
 - `plas/waterkant.py`
 - `plas/beschoeiing.py`
 - `plas/kaartgrond.py`
@@ -159,7 +160,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 
 - `terrein.h`, `terrein.cpp`: maten, muren, vloer en de schuifdeur; `muren.cpp`: gemaakt door `gereedschap/helling_muren.gd`, niet met de hand wijzigen
 - `kar.h`, `kar.cpp`: de kar op de rails; `erf.h`, `erf.cpp`: de kar los over het erf en in de loods; `hulp.h`, `hulp.cpp`: de scouts die komen helpen; `klussers.h`, `klussers.cpp`: de scouts die altijd in de loods klussen; `weg.h`, `weg.cpp`: hun weg zoeken
-- In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`; de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`, ruilen van boot in `spel/tweede_boot.cpp`
+- In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`, `spel/scouts_aan_wal.cpp` (wie er niet helpt); de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`, ruilen van boot in `spel/tweede_boot.cpp`
 - `spel/test_helling.cpp`: de test, een hele rit van het water naar de loods en terug, met de metingen van `gereedschap/meet_helling.gd`; los te draaien met `test_spel <map> <metingen> helling`
 
 ## Aan wal: `zeilkern/wal/`
@@ -208,6 +209,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `vlaggen.py`: haalt de stilstaande vlaggen uit de modellen en maakt de plaatjes van de vlaggen, na `export.gd` draaien
 - `stella_maris.py`: eigen vakken voor dolboord en stootrand van de afgemeerde vlet, en de naam van Stella Maris; na `vlaggen.py` draaien
 - `stella_schepen.py`: dezelfde kleuren op de sleper en de kajuitboot van Stella Maris, na `stella_maris.py` draaien
+- `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet)
 - `doekrand.py`: het model van een fokkenleuver, en de marllijn strak om de gaffel; daarna draaien
 - `bootfoto.py`: foto's van hout en weefsel voor de boten naar `Bron/boot/`, van polyhaven.com (CC0)
 
@@ -220,10 +222,16 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `masker.py`: `Bron/ondergrond_masker.png` en `Bron/ondergrond_tint.png`
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `haven_nat.py`: legt in `ondergrond.glb` de grond voor de kade van Maasgroep 18 en in het haventje met de helling onder water; na `maak_ondergrond.py`
+- `oeverrand.py`: de lijnen waar een houten rand hoort; gebruikt door `beschoeiing.py` en `waterkant.py`
 - `oever_ver.py`: `Bron/oever_ver.json` en `Bron/harderhaven/oever_ver.json`; na `export.gd`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
+- `waterkant_harderhaven.py`: hoog gras, riet en bloemen op de oevers daar; draai het na `groen_buiten.py` en daarna `oever_ver.py`
+- `wal_harderhaven.py`: muren van Harderhaven en het water ervoor. Na een wijziging `kaartgrond.py`, `groen_buiten.py`, `oever_ver.py`, `beschoeiing.py` en `harderhaven_ver.py` draaien
+- `ligplaatsen.py`: waar woonboten liggen (BAG) en hoe groot ze zijn (AHN); hoort bij `woonboten.py`
+- `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevels.py`, voor `achterland.py`
 - `beschoeiing.py`: `Bron/beschoeiing.json` en `beschoeiing_<nr>.glb`, losse planken, palen en dekplank; opnieuw na een export van `stad_*.glb`
+- `straat_harderhaven.py`: `Bron/harderhaven/straat.json`: lantaarns, banken, bakken en borden in Harderhaven
 - `straat_route.py`: `Bron/straat_route.json`, straatspullen langs de vaarroute tot en met de Coolhaven
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`; `terras.py`: parasols en picknicktafels in `Bron/terras.json` in plaats van planken in `sier.bin` (na `export.gd`)
@@ -280,6 +288,16 @@ De kade en de spullen op het terrein van Maasgroep 18 en Stella Maris, naar de l
 - `terreingras.py`: waar de graspollen staan; verander je `VELD` in `Python/plas/haventerrein.py`, verander dan ook `veld` hier
 - `Python/plas/haventerrein.py`: tegels, gras en het neerzetten in Unreal
 
+## De zeilschool in Harderhaven: `gereedschap/zeilschool/`
+
+Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's van PDOK van 2023 en 2026. Draai `maak_zeilschool.py` opnieuw na `export.gd` voor Harderhaven, en daarna `grond/groen_buiten.py`. Muren komen er alleen bij: verzet je iets, zet dan eerst `harderhaven/loopkaart.bin` terug.
+
+- `maak_zeilschool.py`: `Bron/harderhaven/zeilschool.glb` en `zeilschool.json` (tafels, banken, hagen), haalt oude hagen, tafels en losse eenden uit `haven.glb`, zet muren in `loopkaart.bin` en gazon in `groeikaart.bin`
+- `schoolgrond.py`: waar gras en klinkers liggen; `grond/soortkaart.py` gebruikt dit. Na een wijziging ook `grond/kaartgrond.py` en `grond/groen_buiten.py` draaien
+- `schoolplek.py`: neerzetten op de hoogte van de grond, met de vormen uit `gereedschap/haventerrein/`
+- `schoolspullen.py`: boten, hek, afdak, reddingsboeien
+- `schooltonnen.py`: de rijen tonnen van Rijkswaterstaat
+
 ## Overig
 
 - `OVERSTAP.md`: plan, stand en leerpunten
@@ -287,3 +305,13 @@ De kade en de spullen op het terrein van Maasgroep 18 en Stella Maris, naar de l
 - `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; `harderhaven/` is wat daar anders is; niet lezen, wel groot
 - `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie
 - `LelievletUnreal/Config/`: instellingen van het project
+
+## Installeren en bijwerken: `installatie/`
+
+- `LEESMIJ.md`: hoe het werkt, maken, uitbrengen, de Mac
+- `starter/starter.cpp`: `Lelievlet.exe`; `venster.h`, `venster.cpp`: zijn venster; `plek.h`, `plek.cpp`: snelkoppelingen en Geïnstalleerde apps; `web.h`, `web.cpp`: downloaden
+- `starter/bijwerken.h`, `bijwerken.cpp`: een versie klaarzetten en plaatsen; `lijst.h`, `lijst.cpp`: de lijst met bestanden en stukken; `som.h`, `som.cpp`: SHA-256
+- `starter/pakken.cpp`: een losse versie in stukken knippen; `starter/bouwen.sh`: starter en pakker bouwen op Linux
+- `starter/test_bijwerken.cpp`, `test.sh`: test zonder Windows
+- `windows/`: `installatie_maken.bat`, `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`
+- `mac/`: `installatie_maken.sh` en de proef `proef.sh`

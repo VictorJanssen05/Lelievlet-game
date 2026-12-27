@@ -15,7 +15,7 @@ tijdelijk=$(mktemp -d)
 trap 'rm -rf "$tijdelijk"' EXIT
 for f in "$kern"/net/*.cpp "$kern"/eigen/eigen_staat.cpp "$kern"/eigen/ontvangst.cpp "$kern"/eigen/zeiler.cpp "$kern"/server/*.cpp; do
 	case $f in */test_beheer.cpp) if [ "$2" = test ]; then echo "$f"; fi ;; */test_*) ;; *) echo "$f" ;; esac
-done | xargs -P 4 -I{} sh -c '$0 -std=c++20 -O2 $(case "$2" in */enet_alles.cpp) echo -w ;; *) echo -Wall -Wextra ;; esac) -I"$1/net/enet/include" -isystem "$1/server/derden" -c "$2" -o "$3/$(basename "$2" .cpp).o"' "$bouw" "$kern" {} "$tijdelijk"
+done | xargs -P 4 -I{} sh -c '$0 -std=c++20 -O2 $(case "$2" in (*/enet_alles.cpp) echo -w ;; (*) echo -Wall -Wextra ;; esac) -I"$1/net/enet/include" -isystem "$1/server/derden" -c "$2" -o "$3/$(basename "$2" .cpp).o"' "$bouw" "$kern" {} "$tijdelijk"
 if [ "$2" = test ]; then
 	mv "$tijdelijk/server_main.o" "$tijdelijk/server_main.los"
 	$bouw "$tijdelijk"/*.o -o "$doel/test_beheer" $met

@@ -60,9 +60,9 @@ def berg(s):
     return {(x0 + i, z0 + j): int(waarde[j, i]) for j in range(z1 - z0) for i in range(x1 - x0)}
 
 
-def lees():
+def lees(pad=None):
     """De loopkaart als (raster van 2 m, {(x, z): tegel van 64 bij 64 vakjes})."""
-    with open(os.path.join(BRON, "loopkaart.bin"), "rb") as f:
+    with open(pad or os.path.join(BRON, "loopkaart.bin"), "rb") as f:
         b = f.read()
     land, per = N * N * 2, 4 + TEGEL * TEGEL * 2
     aantal = struct.unpack_from("<i", b, land)[0]
@@ -86,11 +86,11 @@ def zet_muur(tegels, waar, kade):
     return tel
 
 
-def muren(waar, kade):
-    """Zet vakjes als muur in de loopkaart; voor ../haventerrein."""
-    land, tegels = lees()
+def muren(waar, kade, pad=None):
+    """Zet vakjes als muur in de loopkaart; voor ../haventerrein en ../zeilschool."""
+    land, tegels = lees(pad)
     print("%d vakjes muur erbij" % zet_muur(tegels, waar, kade))
-    schrijf(land, tegels)
+    schrijf(land, tegels, pad)
 
 
 def kralingse(s, land, tegels):
