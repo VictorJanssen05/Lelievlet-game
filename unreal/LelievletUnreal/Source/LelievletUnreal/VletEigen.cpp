@@ -130,7 +130,10 @@ bool AVletPawn::KijkEigen(float DeltaSeconds)
 	}
 	const int32 Wat = static_cast<int32>(Spel->eigen_beeld().kijk);
 	FBlik Blik = BLIKKEN[Wat];
-	if (Wat == vletspel::EigenBeeld::ZEILER && !Spel->deel(vletspel::MENSEN_SB).zichtbaar)      // hij zit aan de andere kant
+	const bool bBakboord = Wat == vletspel::EigenBeeld::ZEILER && !Spel->deel(vletspel::MENSEN_SB).zichtbaar;
+	if (bBakboord != Eigen.bBakboord && Wat == Eigen.Kijk) Eigen.Hoek = -Eigen.Hoek;      // hij verzit: mee naar de andere kant, anders hangt het zeil voor zijn gezicht
+	Eigen.bBakboord = bBakboord;
+	if (bBakboord)
 	{
 		Blik.Punt.Z = -Blik.Punt.Z;
 		Blik.Hoek = -Blik.Hoek;

@@ -65,7 +65,9 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 		if (bLoopt)      // niet door een muur heen achter hem gaan hangen
 		{
 			const double Vrij = FMath::Max(Spel->vrij_zicht(Doel, Oog), 0.6 / KijkAfstand);
-			Oog = { Doel.x + (Oog.x - Doel.x) * Vrij, Doel.y + (Oog.y - Doel.y) * Vrij, Doel.z + (Oog.z - Doel.z) * Vrij };
+			// aan het touw staat er een rij mensen om je heen: is er opzij geen plaats, dan kijkt hij over hun hoofden
+			const double Hoger = Spel->helling().bezig && !Spel->helling().touw.empty() ? (1.0 - Vrij) * KijkAfstand * 0.6 : 0.0;
+			Oog = { Doel.x + (Oog.x - Doel.x) * Vrij, Doel.y + (Oog.y - Doel.y) * Vrij + Hoger, Doel.z + (Oog.z - Doel.z) * Vrij };
 		}
 		Oog.y = FMath::Max(Oog.y, FMath::Max(Spel->waterhoogte(Oog.x, Oog.z), bLoopt ? Spel->grondhoogte(Oog.x, Oog.z) : -9.0) + 0.5);
 	}

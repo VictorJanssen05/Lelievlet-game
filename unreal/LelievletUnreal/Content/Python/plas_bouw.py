@@ -25,7 +25,7 @@ from plas.kaartgrond import kaartgrond, verf_grond
 from plas.keur import zonder_nanite
 from plas.materialen import lijnen_dikker
 from plas import sluis
-from plas.neerzetten import bomen, bos_route, havenvletten, licht, struiken_route, zet, zet_model
+from plas.neerzetten import bomen, bos_route, havenvletten, licht, struiken_route, wieken, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
@@ -84,8 +84,8 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver"] if gebied else ["ondergrond", "grond_ver"])
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "wieken", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
 def achterhuizen():
@@ -167,6 +167,8 @@ def stap(n, s, assen):
         bos_route(s, assen)
     elif n == "straat":
         straat(assen)
+    elif n == "wieken":
+        wieken(assen)
     elif n == "planten":
         planten(assen)
     elif n == "sier":
@@ -240,7 +242,7 @@ def stap(n, s, assen):
         havenvletten(n, s, assen)
     else:
         m = mesh(n)
-        if n.startswith("route_") or n == "harderhaven/grond":
+        if n.startswith(("route_", "harderhaven/grond")):
             verf_grond(m)
         if naam.startswith(("stad_", "route_")):
             verf_stad(m)

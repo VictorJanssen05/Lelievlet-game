@@ -69,7 +69,7 @@ void varen() {
 	// aan wal, bij de steiger van Maasgroep 18
 	Invoer rem, vast, stap;
 	rem.hijs_groot = rem.hijs_fok = vast.vastmaken = stap.in_uit = true;
-	a.zet_start(-530.6, -61.6, 335.6);
+	a.zet_start(-541.3, -73.7, 138.4);
 	a.verder(1.0 / 60.0, rem);
 	tot(20.0, [] { return a.meters().vaart_kn < 0.9 && a.meters().kan_vast != 0; });
 	loop(5.0, vast);

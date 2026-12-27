@@ -1,84 +1,10 @@
 // Het binnenwerk van VletSpel, gedeeld door de vlet_*.cpp hiernaast. Unreal ziet dit bestand niet.
 #pragma once
-#include <cmath>
-
-#include "../boten/motorboten.h"
-#include "../boten/wachtschip.h"
-#include "../boten/sleep.h"
-#include "../boten/vloot.h"
-#include "../boten/zeilen.h"
-#include "../bron/boat_physics.h"
-#include "../wal/avontuurdek.h"
-#include "../wal/scheepsdek.h"
-#include "../wal/stappen.h"
-#include "baan_scherm.h"
-#include "deining.h"
-#include "film.h"
-#include "instel_scherm.h"
-#include "les_scherm.h"
-#include "minikaart.h"
-#include "plas.h"
-#include "rib_gevoel.h"
-#include "ponton_scherm.h"
-#include "schootloop.h"
-#include "sluiswacht.h"
-#include "spetters.h"
-#include "stand3.h"
-#include "vlet_spel.h"
-#include "zeil_tips.h"
+#include "vlet_delen.h"
 
 namespace vletspel {
 
 using namespace zeil;
-constexpr double STAP = 1.0 / 60.0;
-constexpr int DOEK_NU = 18, DOEK_NV = 32;      // vakken van het zeildoek in beeld, langs het onderlijk en langs de mast
-
-/// Alles wat je ziet na één rekenstap.
-struct Beeld {
-	Houding boot, deel[DELEN];
-	std::vector<Houding> lijnen, leuvers;
-	Zeil zeil[2];
-	double tijd = 0.0, roer = 0.0;      // roer: -1..1
-};
-
-struct Lijn {
-	int van, naar;      // 0 romp, 1 giek, 2 gaffel
-	Vector3 a, b;
-	double r;
-};
-
-/// Een lijn van de boot naar de steiger of een paal.
-struct Landvast {
-	Vector3 oog, wal;      // in de boot, en op de kaart
-	double lang = 0.0;
-	double vlak = 0.0;     // m, in de sluis: zo ver mag het oog opzij van de bolder; de bemanning viert en haalt in zoals het water loopt
-};
-
-/// Wat er per soort zeilboot anders is: de maten, de losse delen, het zeildoek en de stuurman (vlet_boot.cpp).
-struct Tuig {
-	Variant maten;                  // data/vlet_physics.json of data/schouw_physics.json
-	ModelData model;
-	double half_lang = 2.75, half_breed = 0.90;      // m, de romp als je ernaast zwemt
-	Vector3 boeg{2.72, 0.66, 0.0}, hek_oog{-2.35, 0.48, 0.0};      // waar de landvasten aan de boot zitten
-	std::vector<Lijn> lijnen;
-	Vector3 giek, roer, roer_as, zwaard, zwaard_bb, vaan, hand[2][2];
-	bool heeft_hand[2][2] = {};
-	double gaffel_y = 0.0, gaffel_hoek = 0.0;
-	int nu = 14, nv = 12;
-	ZeilVorm vorm[2];
-	Stuurman man;
-	RompVak vak;
-	/// Maten van gehesen zeilen, voor de boten van anderen (vlet_anderen.cpp).
-	struct Doekmaat {
-		SailCloth groot;
-		Vector3 fok_hals;
-		struct Fok { Vector3 top; double voet = 0.0, op = 0.0; } fok[2];      // gewoon en stormfok; voet 0: nog niet gemeten
-		double roer_max = 0.0;
-	} maat;
-	void lees(const Variant& d);
-	void verfijn(int fijn_u, int fijn_v);      // vlet_doek.cpp
-	void leg_driehoeken();
-};
 
 struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaart
 	Tuig tuigen[2];                 // 0 vlet, 1 schouw
@@ -115,6 +41,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vorm { Vector2 a, b; double r; bool boot; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
+	Klemmen klemmen;
 	std::vector<Landvast> landvasten;
 	struct Doeknet { int nu = 0, nv = 0; std::vector<double> u, v; } doeknet[2];      // gewichten voor grootzeil en fok (vlet_doek.cpp)
 	bool zoals_godot = false;      // de zeilen precies zoals Godot ze tekent; alleen voor de test
@@ -187,6 +114,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::unique_ptr<Klus> klus;
 	struct Loods;                  // de reservevlet en de klussende scouts (loods.h)
 	std::unique_ptr<Loods> loods; SluisWacht sluiswacht;
+	struct Vrij;                   // andere boten bij vrij zeilen, en voorrang (vrij.h)
+	std::unique_ptr<Vrij> vrij;
+	struct Golfburen;              // de golven van andere boten (golfburen.h)
+	std::unique_ptr<Golfburen> golfburen;
 	Binnen();
 	~Binnen();
 
@@ -218,9 +149,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	double tot_boot();
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();
-	void in_uit();
+	void in_uit(), laat_vlet_los();
 	void loop(double dt, const Invoer& in);
-	void laat_vlet_los();
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
 	void volg_schroef(int nr, double dt);

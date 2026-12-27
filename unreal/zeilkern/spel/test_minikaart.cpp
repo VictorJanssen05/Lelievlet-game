@@ -37,7 +37,7 @@ int test_minikaart(VletSpel& s) {
 	meld(!s.kaartje(1920.0).empty(), "en dan weer klein", wil(KAARTJE), 0.0);
 	s.zet_start(-827.0, 127.6, 294.0);
 	meld(s.kaartje(1920.0).empty(), "voorbij de sluis is het weg", 0.0, 0.0);
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	zet_voorkeur(KAARTJE, was);
 	return mis;
 }

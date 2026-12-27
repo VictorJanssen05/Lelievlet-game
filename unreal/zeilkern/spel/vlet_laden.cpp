@@ -1,4 +1,6 @@
 // Beginnen op de startplek, en wat er in de buurt ligt om tegenaan te varen.
+#include <algorithm>
+
 #include "loods.h"
 #include "vlet_binnen.h"
 
@@ -9,6 +11,8 @@ void VletSpel::Binnen::begin() {
 	draai_pontons();
 	sleep_los();
 	hek.vergeet();
+	klemmen.nu.clear();
+	vormen_bij = Vector2(1e9, 1e9);      // de vormen opnieuw zoeken
 	vast = 0;
 	te_voet = false;
 	aan_stuur = -1;
@@ -42,9 +46,53 @@ void VletSpel::Binnen::begin() {
 void VletSpel::Binnen::zoek_vormen() {
 	const double RUIM = 16.0, STUK = 4.0;      // m; de boot is 2,9 m naar voren en naar achteren
 	const Vector2 p(vlet.pos.x, vlet.pos.z);
-	if (p.distance_squared_to(vormen_bij) < STUK * STUK) return;
-	vormen_bij = p;
-	vlet.static_obstacles = vormen_rond(p, RUIM);
+	if (p.distance_squared_to(vormen_bij) >= STUK * STUK) {
+		vormen_bij = p;
+		klemmen.hier = vlet.static_obstacles = vormen_rond(p, RUIM);
+	}
+	klemmen.duw_uit_steiger(vlet);
+}
+
+/// Een boot die voorbij het midden van een steiger steekt, wordt door de rekenkern naar de verkeerde kant geduwd en blijft dan hangen.
+/// Zolang dat zo is, krijgt de kern een andere vorm: een dikke, waarvan de rand vlak achter het diepste punt van de romp ligt.
+/// Zo gaat hij rustig terug naar de kant waar zijn midden is. Raakt hij gewoon een steiger, dan verandert er niets.
+void Klemmen::duw_uit_steiger(BoatPhysics& vlet) {
+	const double DRUK = 0.08, DIK = 3.0;      // m: zo diep drukt hij in de rand (samen met DOCK_K de kracht), en de straal van die vorm
+	const Vector2 midden(vlet.pos.x, vlet.pos.z), f(std::cos(vlet.yaw), -std::sin(vlet.yaw)), sb(-f.y, f.x);
+	const double lang = vlet.hull_half_len, breed = vlet.hull_half_beam;
+	std::vector<Vector2> romp;
+	const auto punt = [&](double x, double y) { romp.push_back(midden + f * x + sb * y); };
+	Variant uit;
+	bool anders = false;
+	std::vector<Klem> nog;
+	for (int i = 0; i < static_cast<int>(hier.size()); i++) {
+		const Vector2 a(hier[i]["a"]), b(hier[i]["b"]), ab = b - a;
+		const double r = getal(hier[i]["r"]), l = ab.length();
+		if (l < 1e-3) continue;      // een paal
+		const Vector2 langs = ab / l, dwars(-langs.y, langs.x), naar = midden - a;
+		if (std::fabs(naar.dot(dwars)) > lang + breed || naar.dot(langs) < -lang - breed || naar.dot(langs) > l + lang + breed) continue;
+		if (romp.empty()) {
+			for (const Vector2& p : vlet.hull_outline) punt(p.x, p.y);
+			if (romp.empty()) for (const double k : {-1.0, 1.0}) { punt(k * (lang + breed), 0.0); punt(k * lang, breed); punt(k * lang, -breed); }      // de schouw
+		}
+		const auto oud = std::find_if(nu.begin(), nu.end(), [&](const Klem& k) { return k.a == a && k.b == b; });
+		const double kant = oud != nu.end() ? oud->kant : naar.dot(dwars) < 0.0 ? -1.0 : 1.0;
+		double diep = 1e9;      // van de hartlijn tot het diepste punt van de romp; onder 0 is er voorbij
+		for (const Vector2& p : romp) if ((p - a).dot(langs) > 0.0 && (p - a).dot(langs) < l) diep = minf(diep, (p - a).dot(dwars) * kant);
+		if (diep > (oud != nu.end() ? r - DRUK : 0.0)) continue;
+		nog.push_back({a, b, kant});
+		if (!anders) uit = hier.duplicate();
+		anders = true;
+		const Vector2 weg = dwars * (kant * (diep + DRUK - DIK));
+		Variant dik = hier[i].duplicate();
+		dik["a"] = a + weg;
+		dik["b"] = b + weg;
+		dik["r"] = DIK;
+		uit[i] = dik;
+	}
+	if (anders) vlet.static_obstacles = uit;
+	else if (!nu.empty()) vlet.static_obstacles = hier;
+	nu.swap(nog);
 }
 
 /// Alles waar je tegenaan kunt varen, tot zoveel meter van p.

@@ -88,6 +88,7 @@ void AVletPawn::BeginPlay()
 
 	Spel = MakeUnique<vletspel::VletSpel>();
 	const std::string Mis = Spel->laad(LeesTekst, Gebied);
+	Spel->laat_rondvaren(true);
 	if (!Mis.empty())
 	{
 		FoutTekst = FString::Printf(TEXT("Kan %s niet lezen."), UTF8_TO_TCHAR(Mis.c_str()));

@@ -1,4 +1,5 @@
 // De krachtpijlen, zeilpunten en luchtstroom op het scherm, en de uitleg van de kleuren op het zeil.
+#include <algorithm>
 #include <cmath>
 
 #include "uitleg.h"
@@ -50,9 +51,9 @@ void pijl(Doek& d, const P2& a, const P2& b, double straal, uint32_t kleur) {
 
 struct Vak { double x, y, b, h; };
 
-/// Teksten die over elkaar zouden vallen, schuiven omlaag tot er plaats is.
+/// Teksten die over elkaar of over een stip zouden vallen, schuiven opzij, en anders omlaag tot er plaats is.
 void tekst(Doek& d, std::vector<Vak>& bezet, const Merk& m, const P2& p) {
-	constexpr double MAAT = 23.0, REGEL = 27.0;
+	constexpr double MAAT = 23.0, REGEL = 27.0, LUCHT = 8.0;
 	std::vector<std::string> regels{""};
 	for (const char c : m.tekst) {
 		if (c == '\n') regels.emplace_back();
@@ -61,15 +62,24 @@ void tekst(Doek& d, std::vector<Vak>& bezet, const Merk& m, const P2& p) {
 	double breed = 0.0;
 	for (const std::string& r : regels) breed = std::fmax(breed, tekst_breed(r, MAAT));
 	Vak v{p.x - breed * 0.5 - 12.0, p.y - 17.0, breed + 24.0, REGEL * static_cast<double>(regels.size()) + 8.0};
+	const auto botst = [&](const Vak& o) { return v.x < o.x + o.b + LUCHT && o.x < v.x + v.b + LUCHT && v.y < o.y + o.h + LUCHT && o.y < v.y + v.h + LUCHT; };
+	const auto vrij = [&] { return std::none_of(bezet.begin(), bezet.end(), botst); };
+	const double midden = v.x;
+	for (const double kant : {0.0, 1.0, -1.0}) {      // liefst op zijn plek, anders er net naast
+		v.x = midden + kant * (v.b * 0.5 + 34.0);
+		if (vrij()) break;
+	}
+	if (!vrij()) v.x = midden;
 	for (bool schuift = true; schuift;) {      // opnieuw kijken na elke keer schuiven: hij kan op een andere terechtkomen
 		schuift = false;
 		for (const Vak& o : bezet) {
-			if (v.x >= o.x + o.b || o.x >= v.x + v.b || v.y >= o.y + o.h + 4.0 || o.y >= v.y + v.h + 4.0) continue;
-			v.y = o.y + o.h + 4.001;
+			if (!botst(o)) continue;
+			v.y = o.y + o.h + LUCHT + 0.001;
 			schuift = true;
 		}
 	}
 	bezet.push_back(v);
+	if (v.y > p.y) d.lijn({f(p.x), f(p.y), f(p.x), f(v.y)}, m.kleur, 2.0);      // zo zie je nog waar hij bij hoort
 	d.vak(v.x, v.y, v.b, v.h, ACHTER, 10.0);
 	for (size_t i = 0; i < regels.size(); i++) d.tekst(v.x + v.b * 0.5, v.y + 3.0 + REGEL * static_cast<double>(i), regels[i], m.kleur, MAAT, 0);
 }
@@ -94,7 +104,10 @@ std::vector<MeterDing> uitlegbeeld(const Uitleg& u, const Oog& oog) {
 	for (const Merk& m : u.merken) {
 		P2 a, b;
 		if (m.soort == Merk::STIP) {
-			if (oog.op_scherm(m.punten[0], a.x, a.y)) d.vlak(boog(a.x, a.y, std::fmin(40.0, std::fmax(6.0, beeldpunten(oog, m.punten[0], m.dik))), 0.0, 360.0, 20), m.kleur);
+			if (!oog.op_scherm(m.punten[0], a.x, a.y)) continue;
+			const double r = std::fmin(40.0, std::fmax(6.0, beeldpunten(oog, m.punten[0], m.dik)));
+			d.vlak(boog(a.x, a.y, r, 0.0, 360.0, 20), m.kleur);
+			bezet.push_back({a.x - r * 0.7, a.y - r * 0.7, r * 1.4, r * 1.4});
 		} else if (m.soort == Merk::PIJL) {
 			const double straal = std::fmin(14.0, std::fmax(2.0, beeldpunten(oog, tussen(m.punten[0], m.punten[1], 0.5), m.dik)));
 			if (stuk(oog, m.punten[0], m.punten[1], a, b)) pijl(d, a, b, straal, m.kleur);

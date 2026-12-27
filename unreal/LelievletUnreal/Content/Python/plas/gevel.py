@@ -66,6 +66,12 @@ float hoogte = Q.y * M.y, goot = L.y * M.y;
 muur *= lerp(1.0, 0.62, smoothstep(goot - 0.75, goot - 0.05, hoogte) * step(hoogte, goot + 0.05));
 muur = lerp(muur, muur * float3(0.52, 0.58, 0.42), (1.0 - smoothstep(0.0, 1.1, hoogte + 0.5 * fijn)) * 0.75);
 muur = lerp(muur, float3(0.10, 0.09, 0.085), (1.0 - smoothstep(0.28, 0.34, hoogte)) * 0.6);
+// hoge torens: van ver vloeien de ramen samen, dan zie je nog de lagen met installaties, de kolommen en de kroon
+float toren = smoothstep(11.5, 14.5, L.y), ritme = 9.0 + floor(s.h(float2(kl, 21.0)) * 6.0), breed = 4.0 + floor(s.h(float2(kl, 22.0)) * 4.0);
+float laag = max(s.in1(vak.y + 0.5 - ritme * (floor(vak.y / ritme) + 0.5), 0.5, 0.01), step(L.y - 1.5, vak.y) * step(vak.y, L.y - 0.5)) * toren;
+float kolom = s.in1(frac(Q.x / breed + 0.5) - 0.5, 0.45 / (breed * M.x), max(w / (breed * M.x), 0.001)) * toren * (1.0 - gat);
+muur = lerp(muur, muur * 0.30, laag);
+muur = lerp(muur, muur * (s.h(float2(kl, 23.0)) < 0.5 ? 1.45 : 0.6), kolom * 0.8);
 muur = lerp(muur, stijl < 0.5 ? float3(0.42, 0.39, 0.33) : muur * 0.75, latei * 0.8);
 muur = lerp(muur, float3(0.38, 0.37, 0.34), dorpel);
 float3 hout = stijl > 6.5 ? float3(0.10, 0.11, 0.12) : (stijl < 0.5 || s.h(float2(pand, 2.0)) < 0.78) ? float3(0.62, 0.61, 0.57) : float3(0.05, 0.055, 0.06);
@@ -86,7 +92,7 @@ binnenkleur = lerp(binnenkleur, stof * 0.6, stijl > 4.5 ? 0.0 : gordijn) * lerp(
 float3 k = lerp(muur, muur * 0.55, gat);
 k = lerp(k, hout, gat * binnen);
 k = lerp(k, deurkleur, paneel);
-return lerp(k, binnenkleur, ruit);
+return lerp(k, binnenkleur, ruit * (1.0 - 0.7 * laag));
 """
 
 NORMAAL = RAAM + """
@@ -108,17 +114,26 @@ float2 c = floor(frac(U) * 64.0); float nr = c.x + c.y * 64.0;
 float3 verf = pow(float3(fmod(nr, 16.0), fmod(floor(nr / 16.0), 16.0), floor(nr / 256.0)) / 15.0, float3(2.2, 2.2, 2.2));
 float3 vakje = float3(fmod(nr, 16.0), fmod(floor(nr / 16.0), 16.0), floor(nr / 256.0));
 float nat = P.y - (P.x > -850.0 ? 0.0 : P.x < -3440.0 ? 1.95 : 1.35);      // m boven het water: plas, Boezem, Schie
-bool warm = verf.x > verf.z * 1.25;
+bool warm = verf.x > verf.z * 1.25 && vakje.x > vakje.y + 0.5 && vakje.x > vakje.z + 1.5;      // baksteen; beton is lichtgeel
 // beschoeiing, steigers en leuningen (tools/route/maak_vakken.py en tools/omgeving/maak_bouwwerken.py), en de klinkers achter de kade
 bool hout = nat < 3.6 && vakje.x > vakje.z && (vakje.x < 5.5 ? vakje.y > vakje.x - 1.5 : vakje.x < 7.5 && vakje.y > 4.5 && vakje.x - vakje.z > 2.5);
 bool straat = N.y >= 0.96 && nat < 3.6 && abs(vakje.x - 7.0) + abs(vakje.y - 6.0) + abs(vakje.z - 6.0) < 0.5;
-bool dak = !hout && N.y > 0.3 && N.y < 0.96, muur = !hout && abs(N.y) <= 0.3;
+// de romp en de kap van De Ster en De Lelie zijn van riet (scripts/world/omgeving/molen.gd)
+bool riet = P.y > 4.0 && abs(vakje.x - 7.0) + abs(vakje.y - 6.0) + abs(vakje.z - 6.0) < 0.5 && min(length(P.xz - float2(398.9, 456.7)), length(P.xz - float2(431.5, 369.1))) < 7.0;
+bool dak = !riet && !hout && N.y > 0.3 && N.y < 0.96, muur = !riet && !hout && abs(N.y) <= 0.3;
 float3 zij = normalize(float3(N.z, 0.0, -N.x) + float3(0.00001, 0.0, 0.0));
 """
 PALET_UV = PALET + "return (dak || abs(N.y) <= 0.7 ? float2(dot(P, zij), -P.y / sqrt(max(1.0 - N.y * N.y, 0.05))) : P.xz) / %.2f;"
 PALET_KLEUR = PALET + """
 float grof = s.n(P.xz * 0.5 + P.y * 0.3);
 float alg = (1.0 - smoothstep(0.05, 0.75, nat + 0.35 * grof)) * step(N.y, 0.9) * step(-3.0, nat);
+if (riet) {
+float u = dot(P, zij), halm = s.n(float2(u * 70.0, P.y * 3.0)), bos = s.n(float2(u * 9.0, P.y * 1.2)), vlek = s.n(float2(u * 0.7 + 3.0, P.y * 0.35));
+halm = lerp(halm, 0.5, smoothstep(25.0, 90.0, length(O - P)));
+float3 k = lerp(float3(0.105, 0.085, 0.058), float3(0.29, 0.245, 0.17), 0.45 * halm + 0.35 * bos + 0.2 * vlek);
+k = lerp(k, float3(0.09, 0.105, 0.05), smoothstep(0.62, 0.85, vlek) * 0.45);
+return k * (0.72 + 0.28 * smoothstep(0.0, 0.14, frac(P.y / 0.42 + 0.15 * bos)));
+}
 if (hout) return lerp(verf * lerp(float3(1.0, 1.0, 1.0), Hk / float3(0.27, 0.22, 0.16), 0.8) * lerp(0.75, 1.25, grof), float3(0.022, 0.030, 0.014), alg * 0.75);
 if (straat) return Kk * lerp(0.84, 1.14, grof);
 if (dak) { float3 k = verf * lerp(float3(1.0, 1.0, 1.0), Dk * 2.0, 0.9) * lerp(0.78, 1.12, grof); return lerp(k, float3(0.075, 0.090, 0.030), smoothstep(0.62, 0.9, grof) * 0.4); }

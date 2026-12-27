@@ -90,6 +90,7 @@ int test_instellen(VletSpel& s);
 int test_bedienen(VletSpel& s);
 int test_tips(VletSpel& s);
 int test_minikaart(VletSpel& s);
+int test_vrij(VletSpel& s);
 int test_ribgevoel(VletSpel& s);
 int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
@@ -121,6 +122,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "avontuur") return test_wachtschip(s);
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
+	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);
 	if (argc > 3 && std::string(argv[3]) == "tips") return test_tips(s) + test_ribgevoel(s) + test_minikaart(s);
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s) + test_bedienen(s);
 	if (argc > 3 && std::string(argv[3]) == "bouwen") return test_bouwen(s);
@@ -203,6 +205,25 @@ int main(int argc, char** argv) {
 				net = std::fmax(net, std::fabs(hek.veld()[static_cast<size_t>((j * Hekgolf::N + i) * 4)] - hek.hoogte(hek.hoek_x() + i * Hekgolf::TEXEL, hek.hoek_z() + j * Hekgolf::TEXEL)));
 			}
 		}
+		// een tweede boot 8 m ernaast: op het net staan nu de golven van allebei
+		Hekgolf ander;
+		ander.neem_patroon(hek);
+		for (int i = 0; i < 600; i++) ander.volg(bx + 8.0, bz + (i - 600) * 0.04, 0.0, 2.4, t - (600 - i) / 60.0);
+		hek.zet_buren({&ander});
+		hek.volg(bx, bz, 0.0, 0.0, t + 0.1);
+		hek.begin();
+		for (int n = 0; n < Hekgolf::BLOKKEN; n++) hek.blok(n);
+		hek.klaar();
+		double samen = 0.0, erbij = 0.0;
+		for (int j = 40; j < Hekgolf::N - 40; j += 7) {
+			for (int i = 40; i < Hekgolf::N - 40; i += 7) {
+				const double px = hek.hoek_x() + i * Hekgolf::TEXEL, pz = hek.hoek_z() + j * Hekgolf::TEXEL, bij = ander.hoogte(px, pz);
+				samen = std::fmax(samen, std::fabs(hek.veld()[static_cast<size_t>((j * Hekgolf::N + i) * 4)] - hek.hoogte(px, pz) - bij));
+				erbij = std::fmax(erbij, std::fabs(bij));
+			}
+		}
+		ok = ok && samen < 1e-4 && erbij > 0.01;
+		std::printf("       met een boot ernaast: zijn golf %.3f m, verschil met de som %.1e m\n", erbij, samen);
 		ok = ok && erg < 5e-4 && net < 1e-4 && hoog > 0.01;
 		if (!ok) mis++;
 		std::printf("%s hekgolf: hoogste %.3f m, verschil met Godot %.1e m, net %.1e m, heel net %.1f ms op een kern\n", ok ? "[GOED]" : "[FOUT]", hoog, erg, net, ms);
@@ -226,7 +247,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_harderhaven(spel) + test_onderweg(spel) + test_sluis(spel);
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_vrij(s) + test_harderhaven(spel) + test_onderweg(spel) + test_sluis(spel);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);

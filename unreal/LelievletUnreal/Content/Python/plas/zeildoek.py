@@ -4,7 +4,7 @@ De tekening en het reliëf komen uit gereedschap/zeildoek.py, het weefsel uit ge
 """
 import unreal
 
-from .basis import MP
+from .basis import MP, zeg
 from .bootverf import F1, F2, F3, RUIS, bootfoto, lees
 from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
@@ -12,7 +12,36 @@ from .ondergrond import instellen
 
 MAAT = {"zeil_groot": 4.580, "zeil_fok": 4.081, "schouw_zeil_groot": 5.436, "schouw_zeil_fok": 4.505}      # m, zoals in gereedschap/zeildoek.py
 WEEFSEL = 0.266                 # m: zo groot is de foto van het weefsel
+SCHUIF = 7.0                    # cm: zo ver schuift het doek in de schaduwkaart van de zon af
 DOOR = (0.36, 0.29, 0.24)       # hoeveel licht er door een enkele laag komt
+
+
+def _verbind(bron, doel, *namen):
+    """De eerste naam die past: Unreal schrijft de ingang van sommige knopen met en van andere zonder spatie."""
+    if not any(unreal.MaterialEditingLibrary.connect_material_expressions(bron, "", doel, n) for n in namen):
+        zeg("LET OP: beweging of schaduw van het doek niet verbonden: %s" % namen[0])
+
+
+def doekbeweging(m, schuif):
+    """Voor doek dat het spel elk beeld een nieuwe vorm geeft (ZetDoek in VletDoek.cpp).
+
+    Vorig beeld: in uv 1 en 2 staat waar elk punt net nog was. Zonder dat weet Unreal niet dat het doek beweegt, en vegen nummer, rand en schaduw uit.
+    Schaduwkaart: daar ligt het doek "schuif" cm verder van de zon. Anders ligt het precies op het zichtbare doek en werpt het vlekken op zichzelf,
+    want op doorschijnend materiaal gebruikt Unreal geen marge. De schuif loopt met de zonnestralen mee: de schaduw op de rest blijft op zijn plek."""
+    niets = knoop(m, unreal.MaterialExpressionConstant3Vector, -900, 1000)
+    toen = [knoop(m, unreal.MaterialExpressionTextureCoordinate, -1200, 1100 + 100 * i, coordinate_index=i) for i in (1, 2)]
+    was = hlsl(m, "return float3(A, B.x);", [("A", toen[0], ""), ("B", toen[1], "")], F3, 1100)
+    wereld = knoop(m, unreal.MaterialExpressionTransform, -450, 1100, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
+                   transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    _verbind(was, wereld, "", "Input", "VectorInput")
+    vorig = knoop(m, unreal.MaterialExpressionPreviousFrameSwitch, -300, 1050)
+    _verbind(niets, vorig, "Current Frame", "CurrentFrame")
+    _verbind(wereld, vorig, "Previous Frame", "PreviousFrame")
+    zon = knoop(m, unreal.MaterialExpressionSkyAtmosphereLightDirection, -900, 900)
+    alleen = knoop(m, unreal.MaterialExpressionShadowReplace, -150, 900)      # "Shadow Pass Switch"
+    _verbind(vorig, alleen, "Default")
+    _verbind(hlsl(m, "return -L * %.1f;" % schuif, [("L", zon, "")], F3, 900), alleen, "Shadow")
+    vast(alleen, "", MP.MP_WORLD_POSITION_OFFSET)
 
 
 def zeildoek(naam):
@@ -43,4 +72,5 @@ def zeildoek(naam):
     vast(hlsl(m, spiegel + "return normalize(float3(R.xy * 1.4 + W.xy * 0.6, R.z));", [("R", relief, "RGB"), ("W", draad, "RGB")], F3, 600), "", MP.MP_NORMAL)
     vast(hlsl(m, "return lerp(0.42, 0.66, W.g);", [("W", weef, "RGB")], F1, 500), "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.35, 650), "", MP.MP_SPECULAR)
+    doekbeweging(m, SCHUIF)
     return bewaar(m)

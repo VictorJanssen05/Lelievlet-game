@@ -19,11 +19,12 @@ import plek
 import raster as R
 from hoogte import Hoogte
 from masker import _bos, _pad, _zand
+from vlakken import LAGEN, ZACHT
 
 BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
 N = 2400
 VER, VER_BOS, DUN = 40.0, 14.0, 18.0      # m van het water
-GEMAAID, BOOM, KANT, STRUIK, BOS = 0.10, 0.24, 0.32, 0.34, 0.46      # m
+GEMAAID, BOOM, KANT, STRUIK, BOS = 0.16, 0.28, 0.42, 0.38, 0.48      # m
 SPRIETEN = 170
 
 
@@ -47,9 +48,10 @@ def kaart():
     grond = ('begroeidterreindeel', 'onbegroeidterreindeel', 'ondersteunendwegdeel')
     bos = vlak(_bos, grond) > 0.5
     zand = vlak(_zand, grond + ('wegdeel',)) > 0
-    gras = vlak(lambda q, p: not _bos(q, p) and not _pad(q, p) and (q == 'begroeidterreindeel' or p.get('fysiek_voorkomen') == 'groenvoorziening'), grond)
+    # overal waar de grond als gras getekend is (vlakken.py), ook op erven en slootkanten: anders zie je daar een kaal groen vlak
+    gras = vlak(lambda q, p: LAGEN[q](p) == ZACHT and not (_bos(q, p) or _pad(q, p) or _zand(q, p)), [q for q in LAGEN if q not in ('pand', 'waterdeel')])
     gras = (gras > 0.8) | ((gras > 0.4) & (s < 1.5))      # aan de waterkant tot op de rand
-    dicht = (vlak(lambda q, p: True, ('wegdeel', 'pand')) > 0.05) | (vlak(_pad, grond) > 0.05) | zand
+    dicht = (vlak(lambda q, p: q == 'pand' or LAGEN[q](p) != ZACHT, [q for q in LAGEN if q != 'waterdeel']) > 0.05) | (vlak(_pad, grond) > 0.05) | zand
     with open(os.path.join(BRON, 'scene.json')) as f:
         bomen = np.array([(t[1], t[3]) for t in json.load(f)['bomen']])
     steiger = np.concatenate([v for n in ('haven_0', 'haven_1', 'haven_2', 'steigers') for _, v, _ in glb.lees(os.path.join(BRON, n + '.glb'))])
@@ -85,7 +87,7 @@ def pol():
     V, W, U, F = [], [], [], []
     for _ in range(SPRIETEN):
         voet, hoek, naar = r.uniform(-0.56, 0.56, 2), r.uniform(0, np.pi), r.uniform(0, 2 * np.pi)
-        lang, breed, buig = r.uniform(0.45, 1.0), r.uniform(0.006, 0.011), r.uniform(0.08, 0.38)
+        lang, breed, buig = r.uniform(0.35, 1.0) ** 1.3, r.uniform(0.007, 0.015), r.uniform(0.08, 0.45)
         dwars, weg = np.array([np.cos(hoek), np.sin(hoek)]), np.array([np.cos(naar), np.sin(naar)])
         n0 = len(V)
         for t in (0.0, 0.5, 1.0):

@@ -15,7 +15,7 @@ public:
 	double koers() const override;
 	double gas() const override { return hendel; }
 	double toeren() const override { return rpm; }
-	int64_t botsingen() const override { return rib.impact_count; }
+	int64_t botsingen() const override { return klappen; }
 	bool planeert() const override { return rib.planing; }
 	bool slaat_om() const override { return rib.basis.kolom(1).y < 0.1; }
 	double vliegt_s() const override { return rib.airborne ? rib.air_time : 0.0; }
@@ -32,7 +32,10 @@ private:
 	const Insteek& insteek;
 	RibPhysics rib;
 	double hendel = 0.0, stuur = 0.0, rpm = 0.0;
+	int64_t klappen = 0;      // telt hier en niet in rib: die merkt een klap recht op de punt niet meer
+	bool raakte = false;
 	void toerental();
+	void houd_buiten();
 };
 
 /// Baldur, Whaly en Animal: de gashendel blijft staan (scripts/gameplay/baldur_mode.gd).

@@ -136,6 +136,13 @@ void tip(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
 	}
 }
 
+/// Wie er moet wijken, of hoe het ging.
+void voorrang(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
+	if (m.voorrang.empty()) return;
+	d.pil(v.breed * 0.5, y, m.voorrang, m.voorrang_goed ? GROEN : GEEL, 30);
+	y += 72.0;
+}
+
 /// Het blok boven in het midden is af; daarna de toetsen links onder.
 void klaar(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toetsen) {
 	hud_groot(d.uit, van, MIDDENBOVEN, v.breed);
@@ -191,6 +198,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 		d.pil(mx, y, t, t[0] == '0' ? GROEN : ROOD, 32);
 		y += 72.0;
 	}
+	voorrang(d, m, v, y);
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	klaar(d, van, m, v, v.uitleg);
@@ -256,6 +264,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		fps(d, v);
 		return d.uit;
 	}
+	if (!v.les) voorrang(d, m, v, y);
 	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD);
 	else if (m.aan_de_grond && m.vast == 0) let_op(m.zwaard > 0.5 && !v.les ? "Je ligt aan de wal. Zwaard omhoog: " + toets(v, ZWAARD_OP_NEER, "B") : "Je ligt aan de wal", GEEL);
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);

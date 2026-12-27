@@ -15,6 +15,7 @@ namespace
 	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"),
 		TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mens3_bb"), TEXT("mens3_sb"), TEXT("mens4_bb"), TEXT("mens4_sb") };
 	constexpr double MAN_VER = 6000.0;      // cm: verder weg zie je hem niet meer bewegen
+	constexpr double DOEK_VER = 12000.0;    // cm: verder weg zie je de zeilen niet meer elk beeld bewegen
 	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
 
@@ -111,8 +112,10 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 	A.Delen[Stagen]->SetVisibility(B.stagen);
 	if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
-	if (B.stil && !bOpnieuw && !bWasKaal) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
-	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);
+	if (B.stil && !bOpnieuw && !bWasKaal && !DoekBeweegt(A.Zeilen[0]) && !DoekBeweegt(A.Zeilen[2])) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
+	const bool bVer = FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) > DOEK_VER;
+	if (bVer && !bOpnieuw && (GFrameCounter + B.vloot) % 8 != 0) return;      // de boten om de beurt, dat scheelt rekenwerk
+	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false, bVer);
 }
 
 /// De namen boven de andere boten en boven wie er loopt, op een scherm van 1080 hoog.

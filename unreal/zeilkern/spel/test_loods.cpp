@@ -63,6 +63,7 @@ int main(int argc, char** argv) {
 	Speler p;
 	const std::string fout = p.s.laad([&](const char* n) { return lees_los(map, n); }, 0);
 	kijk(fout.empty(), "het spel laadt " + fout);
+	kijk(p.s.helling().er && p.s.klus().er, "Unreal weet meteen dat er een helling en een loods zijn, nog voor het eerste beeld");
 	std::ifstream g(map + "/unreal/LelievletUnreal/Bron/vlet_romp.glb", std::ios::binary);
 	std::ostringstream ruw;
 	ruw << g.rdbuf();

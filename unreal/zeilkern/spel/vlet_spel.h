@@ -89,6 +89,8 @@ struct Meters {
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
 	ZeilTip zeiltip = ZeilTip::GEEN;
 	bool vlaag = false;          // het waait hier nu harder dan daarnet
+	std::string voorrang;        // wie er moet wijken, of hoe het ging; leeg = geen boot in de buurt
+	bool voorrang_goed = false;  // je hoeft niets te doen, of het ging goed
 	double roer = 0.0;           // -1 bakboord .. 1 stuurboord
 	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
@@ -159,6 +161,8 @@ public:
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
 	const ZeilVorm& zeilvorm(int nr, bool schouw) const;
+	/// Bij vrij zeilen varen er andere boten rond (vrij.h); hoeveel kiest de speler. Standaard uit, dan is de plas leeg.
+	void laat_rondvaren(bool aan);
 	const std::vector<AndereBoot>& anderen() const;      // leeg als je alleen vaart
 	Punt naam_plek(const AndereBoot& a) const;    // daar hoort zijn naam: boven zijn mast, of boven de motorboot die hij vaart
 	OeverPlaat oeverplaat() const;                // een keer nodig, bij het begin
