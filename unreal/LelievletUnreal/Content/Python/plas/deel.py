@@ -1,4 +1,5 @@
 """Alleen de onderdelen opnieuw bouwen die veranderd zijn, in een level dat er al staat. Dat scheelt een hele bouwronde."""
+import fnmatch
 import os
 
 import unreal
@@ -6,14 +7,17 @@ import unreal
 from .basis import MAP, eal, zeg
 from .inlezen import KLAAR
 
-# versie: welke onderdelen (zie onderdelen() in plas_bouw.py) in die versie anders zijn, als "gebied|naam".
+# versie: welke onderdelen (zie onderdelen() in plas_bouw.py) in die versie anders zijn, als "gebied|naam"; een * past op alles.
 # Staat een versie hier niet, dan wordt alles opnieuw gebouwd.
 ANDERS = {
+    39: ("|avontuur_*", "|haven_?", "|haven_boten", "|geluid"),
     40: ("|ondergrond", "|grond_ver", "|bomen"),
     41: ("|straat",),
+    42: ("harderhaven|harderhaven/haven", "harderhaven|harderhaven/ponton_groot", "harderhaven|harderhaven/ponton_banden", "harderhaven|harderhaven/ponton_klein"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"bomen": ("Bomen ",), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",),
+        "haven_boten": ("haven_boten", "haven_boten_0", "haven_boten_1"),
         "harderhaven/haven": ("harderhaven/haven", "harderhaven/haven_0", "harderhaven/haven_1")}      # was in twee stukken, met de pontons erin
 
 
@@ -24,14 +28,22 @@ def anders(van, tot):
     return {n for v in range(van + 1, tot + 1) for n in ANDERS[v]}
 
 
+def raakt(patronen, naam):
+    """Hoort dit onderdeel ("gebied|naam") bij wat er anders is? patronen: uit anders(), None is alles."""
+    return patronen is None or any(fnmatch.fnmatchcase(naam, p) for p in patronen)
+
+
 def modellen_houden():
-    """Bomen staan in beide levels: gebruik de modellen die er al zijn, anders raakt het andere level de zijne kwijt."""
+    """Bomen staan in beide levels, en touw en staaldraad zitten op veel modellen: gebruik die er al zijn, anders raken de andere de hunne kwijt."""
     for pad in eal.list_assets(MAP, recursive=True):
         naam = pad[len(MAP) + 1:].split("/")[0]
         if naam.startswith("boom_") and naam not in KLAAR:
             m = eal.load_asset(pad)
             if isinstance(m, unreal.StaticMesh):
                 KLAAR[naam] = m
+        stof = pad.split("/")[-1].split(".")[0]
+        if naam == "materialen" and (stof.startswith(("M_lijn_", "M_staaldraad_")) or stof == "M_mat_14"):
+            KLAAR[stof] = eal.load_asset(pad)
 
 
 def haal_weg(namen):
