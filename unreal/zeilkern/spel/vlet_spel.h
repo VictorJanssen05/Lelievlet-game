@@ -190,7 +190,7 @@ public:
 	const std::vector<MotorBeeld>& motorboten() const;
 	/// Het kaartje met de vlagen (minikaart.h); leeg als het uitstaat of in een les, parkoers of wedstrijd, want die hebben er zelf een.
 	std::vector<MeterDing> kaartje(double breed) const;
-	void neem_motorboot(int nr);                // er meteen in, op zijn ligplaats (voor foto's)
+	void neem_motorboot(int nr); void leg_motorboot(int nr, double x, double z, double koers);      // er meteen in, op zijn ligplaats of ergens anders (graden); voor foto's en tests
 	void neem_sleper(int nr);                   // er meteen in, op open water vlak voor je eigen boot (voor foto's en tests)
 	Houding vaartuig() const;                   // de boot waar je in zit: een motorboot, anders de vlet
 	/// Golven ten opzichte van dit punt op de kaart.

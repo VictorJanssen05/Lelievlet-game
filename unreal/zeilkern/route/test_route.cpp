@@ -66,9 +66,18 @@ int main(int argc, char** argv) {
 	kijk("golftijd van de plas (s)", maxf(absf(bereik.x - getal(m["bereik"][0])), absf(bereik.y - getal(m["bereik"][1]))), 1e-4);
 	const char* naam[] = {"oever (m)", "welk water", "waterstand (m)", "golfhoogte (m)", "golftijd (s)", "deining", "luwte", "onder een brug", "mast tegen brug (N)", "knop van de sluis"};
 	double erg[10] = {};
-	int bij_brug = 0;
+	int bij_brug = 0, anders = 0;
+	// het Kralingseverlaat is op ware grootte en zijn vaargeul is dieper (gereedschap/sluis/opmaat.py en vaargeul.py): daar klopt Godot niet meer mee
+	const route::Sluis echt = plas.route->sluizen.lijst[0];
+	constexpr double ROND = 75.0, GODOT_BERG = 3.02;      // m
+	const double berg = plas.route->sluizen.lijst[1].half;
+	plas.route->sluizen.lijst[1].half = GODOT_BERG;
 	for (const Variant& p : m["plekken"]) {
 		const double x = getal(p[0]), z = getal(p[1]);
+		if (Vector2(x, z).distance_to((echt.a + echt.b) * 0.5) < ROND) {
+			anders++;
+			continue;
+		}
 		const Vector2 mast = plas.route->bruggen.mast_kracht(Vector2(x, z), Vector2(1.0, 0.5)), golf = plas.golf_at(x, z);
 		const double mijn[] = {plas.land_sdf(x, z), static_cast<double>(plas.route->sluizen.gebied(x, z)), plas.route->sluizen.peil_vast(x, z), golf.x, golf.y, plas.amp_at(x, z, 0), plas.amp_at(x, z, 1),
 				plas.route->bruggen.boven(Vector2(x, z)) ? 1.0 : 0.0, mast.x, mast.y, static_cast<double>(plas.route->sluizen.knop_bij(Vector2(x, z)))};
@@ -79,7 +88,16 @@ int main(int argc, char** argv) {
 		}
 	}
 	for (int i = 0; i < 10; i++) kijk(naam[i], erg[i], i == 1 || i == 7 || i == 9 ? 0.0 : i == 8 ? 0.5 : 2e-3);
+	kijk("overgeslagen bij de sluis (deel)", static_cast<double>(anders) / static_cast<double>(m["plekken"].size()), 0.35);
 	std::printf("     %d plekken, bij %d raakt de mast een brug\n", static_cast<int>(m["plekken"].size()), bij_brug);
+	{      // de deuren zelf rekenen we na met de maten van Godot
+		std::vector<route::Sluis>& l = plas.route->sluizen.lijst;
+		l[0].a = Vector2(-839.7999877929688, 121.69999694824219);
+		l[0].half = 2.2235679626464844;
+		l[0].lang = l[0].a.distance_to(l[0].b);
+		l[0].r = (l[0].b - l[0].a) / l[0].lang;
+		l[0].q = Vector2(l[0].r.y, -l[0].r.x);
+	}
 	bool loopt = true;
 	double kolk = 0.0, deur = 0.0, bezig = 0.0, plek = 0.0;
 	int nr = 0;
@@ -118,6 +136,8 @@ int main(int argc, char** argv) {
 	kijk("deuren open", deur, 1e-4);
 	kijk("nog bezig (s)", bezig, 1e-4);
 	kijk("plek van de deuren (m)", plek, 1e-3);
+	plas.route->sluizen.lijst[0] = echt;
+	plas.route->sluizen.lijst[1].half = berg;
 	env.wind_speed = 3.0;
 	plas.koppel(env);
 	vaar(spel, plas, env);

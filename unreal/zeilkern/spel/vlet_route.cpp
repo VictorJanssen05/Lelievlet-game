@@ -10,7 +10,6 @@ namespace {
 constexpr double BRUG_ZEG = 45.0, MAST_PLAT = 28.0;      // m tot de brug: dan zeggen we het, en dan gaat een kale mast omlaag
 constexpr double STRIJKTIJD = 3.0, HOEK = 1.42;          // s, en rad achterover
 constexpr double SCHARNIER = 0.75;                       // m boven de waterlijn, bij de mastvoet
-constexpr double NET_OPEN = 25.0;                         // s dat we na het schutten zeggen dat je eruit kunt
 constexpr double HOOG = 2.5;                             // m: een lijn die hoger vastzit, zit aan de mast
 
 constexpr double GELIJK = 0.05;      // m
@@ -40,29 +39,55 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 		double ver = 0.0;
 		const route::Brug* brug = plas.route->bruggen.bij(Vector2(vlet.pos.x, vlet.pos.z), BRUG_ZEG, ver);
 		dicht = brug && ver < MAST_PLAT;
-		if (brug && aan_stuur < 0 && !te_voet) {
+		brug_door = brug && (brug_door || dicht);
+		if (brug && aan_stuur < 0 && !te_voet && vast == 0) {
 			if (maxf(vlet.main_hoist, vlet.jib_hoist) > 0.05) meters.brug = "Lage brug, " + meter(brug->onder) + " hoog. Strijk je zeilen";
-			else meters.brug = dicht ? "Mast plat. Wrik onder de brug door" : "Lage brug. De mast gaat zo plat";
+			else if (dicht) meters.brug = "Mast plat. Wrik onder de brug door";
+			else if (!brug_door) meters.brug = "Lage brug. De mast gaat zo plat";
 		}
 	}
 	plat = move_toward(plat, dicht && maxf(vlet.main_hoist, vlet.jib_hoist) < 0.05 ? 1.0 : 0.0, dt / STRIJKTIJD);
 	const Vector2 ik = mijn_plek();
 	const int nr = plas.op_route(ik.x) ? plas.route->sluizen.knop_bij(ik) : -1;
 	leg_planken(ik);
+	volg_sluis(nr, ik);
 	if (nr < 0) {
 		if (knop) meters.bericht = "Ga eerst naar een sluis";
 		return;
 	}
 	if (knop && te_voet && kaart.plank_op(loper.x, loper.z)) meters.bericht = "Loop eerst van de sluisdeur af";
 	else if (knop) {
-		std::vector<Vector2> boten{Vector2(vlet.pos.x, vlet.pos.z)};
-		for (const Motorplek& m : motorboten) if (!m.weg) boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
+		std::vector<Vector2> boten{Vector2(vlet.pos.x, vlet.pos.z)}, romp;
+		for (const Motorplek& m : motorboten) {
+			if (m.weg) continue;
+			boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
+			if (boten::Wachtschip* w = m.boot->wachtschip()) romp = w->romprand();
+		}
 		gast->punten(boten);
-		meters.bericht = plas.route->sluizen.schut(ik, env.sim_time, boten);
+		meters.bericht = plas.route->sluizen.schut(ik, env.sim_time, boten, romp);
 		if (meters.bericht.empty()) samen->druk_sluis();
 	}
 	zeg_sluis(nr, ik);
 	hoor_sluis(nr, ik);
+}
+
+/// Onthoudt door welke deuren je de kolk in kwam: zo weten we of je nog moet schutten of er al uit mag.
+void VletSpel::Binnen::volg_sluis(int nr, const Vector2& ik) {
+	using namespace route;
+	if (nr < 0) {
+		schutting = Schutting();
+		return;
+	}
+	const Sluizen& s = plas.route->sluizen;
+	if (s.gebied(ik.x, ik.y) >= KOLK) {
+		if (schutting.nr == nr) return;
+		schutting.van = s.bezig(nr, env.sim_time) > 0.0 ? 1 - s.stand[nr].kant : s.stand[nr].kant;
+		schutting.nr = nr;
+		schutting.erdoor = false;
+	} else if (schutting.nr >= 0) {
+		schutting.erdoor = Sluizen::water_aan(nr, 1 - schutting.van) == s.gebied(ik.x, ik.y);
+		schutting.nr = -1;
+	}
 }
 
 void VletSpel::Binnen::zeg_sluis(int nr, const Vector2& ik) {
@@ -70,18 +95,20 @@ void VletSpel::Binnen::zeg_sluis(int nr, const Vector2& ik) {
 	const Sluizen& s = plas.route->sluizen;
 	const int g = s.gebied(ik.x, ik.y), naar = s.stand[nr].kant;
 	const double wacht = s.bezig(nr, env.sim_time);
-	const bool in_kolk = g >= KOLK;
+	const bool in_kolk = g >= KOLK, mijn_vlet = aan_stuur < 0 && !te_voet;
 	std::string& zeg = meters.sluis;
-	const bool los = in_kolk && aan_stuur < 0 && !te_voet && vast == 0;
+	const bool los = in_kolk && mijn_vlet && vast == 0;
 	if (wacht <= 0.0) {
 		meters.sluis_knop = true;
 		if (in_kolk) {
-			// net geschut, of net binnen? De open deuren zijn de kant waar je heen kunt
-			if (s.bezig(nr, env.sim_time - NET_OPEN) > 0.0) zeg = vast != 0 ? "Groen licht. Maak los en vaar eruit" : "Groen licht. Vaar eruit";
-			else zeg = los ? "Maak je boot eerst vast. Dan de sluis laten werken" : "Laat de sluis werken";
+			if (naar != schutting.van) {
+				zeg = te_voet ? "De deuren zijn open" : vast != 0 ? "Groen licht. Maak los en vaar eruit" : "Groen licht. Vaar eruit";
+				meters.sluis_knop = te_voet;
+			} else zeg = los ? "Maak je boot eerst vast. Dan de sluis laten werken" : "Laat de sluis werken";
 		}
 		else if (Sluizen::water_aan(nr, naar) == g) {
-			zeg = "De sluis is open. Strijk je zeilen en vaar erin";
+			const bool zeil = maxf(vlet.main_hoist, vlet.jib_hoist) > 0.05;
+			zeg = schutting.erdoor ? "Goed zo, je bent door de sluis" : te_voet ? "De sluis is open" : mijn_vlet && zeil ? "De sluis is open. Strijk je zeilen" : mijn_vlet ? "De sluis is open. Wrik naar binnen" : "De sluis is open. Vaar naar binnen";
 			meters.sluis_knop = false;
 		} else zeg = "De sluis is dicht. Openen";
 	} else if (wacht > Sluizen::VUL + Sluizen::OPEN) zeg = "De deuren gaan dicht. Blijf er weg";

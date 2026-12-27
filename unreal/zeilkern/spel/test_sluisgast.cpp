@@ -41,8 +41,11 @@ int test_sluisgast(const std::string& spel) {
 		s.zet_start(p.x, p.y, koers);
 		const OeverPlaat oever = s.oeverplaat();
 		const auto wal = [&](const zeil::Vector2& q) {      // m tot de oever, op het water boven 0
-			const int i = static_cast<int>((q.x - oever.x0) / oever.cel), j = static_cast<int>((q.y - oever.z0) / oever.cel);
-			return i < 0 || j < 0 || i >= oever.breed || j >= oever.hoog ? 99.0 : 32.0 - oever.punten[static_cast<size_t>(j * oever.breed + i)] / 255.0 * 64.0;
+			const double u = (q.x - oever.x0) / oever.cel - 0.5, v = (q.y - oever.z0) / oever.cel - 0.5;
+			const int i = static_cast<int>(u), j = static_cast<int>(v);
+			if (i < 0 || j < 0 || i + 1 >= oever.breed || j + 1 >= oever.hoog) return 99.0;
+			const auto punt = [&](int a, int b) { return 32.0 - oever.punten[static_cast<size_t>(b * oever.breed + a)] / 255.0 * 64.0; };
+			return std::lerp(std::lerp(punt(i, j), punt(i + 1, j), u - i), std::lerp(punt(i, j + 1), punt(i + 1, j + 1), u - i), v - j);
 		};
 		s.laat_rondvaren(true);
 		Invoer strijk, knop;

@@ -11,10 +11,12 @@ using namespace zeil;
 namespace {
 constexpr double NIETS = std::numeric_limits<double>::quiet_NaN();
 constexpr double MUUR = 9.0;                                             // hoogte die "muur" betekent
+// Alle maten hieronder zijn die uit Godot. Het schip zelf is op zijn echte maat (gereedschap/avontuur_maat.py): deel de plek eerst door MAAT_X en MAAT_Z.
+constexpr double MAAT_X = Avontuurdek::MAAT_X, MAAT_Z = Avontuurdek::MAAT_Z;
 constexpr double LANG = 25.0, BREED = 4.6;                               // m, over de reling
 constexpr double HUT_ACHTER = -7.75, HUT_VOOR = -5.35, HUT_B = 1.28, HUT_VLOER = 1.14, RAAM_Y = 2.02;
 constexpr double DEUR_X[2] = {-6.72, -5.95}, DEUR_R = 1.0, DEUR_S = 1.1;      // m, m van het midden van de deur, en hoe snel hij opengaat (per s)
-constexpr double PLANK_X[2] = {-6.62, -6.05}, PLANK_L = 0.95;            // m: hij ligt aan stuurboord en steekt zo ver buiten de romp
+constexpr double PLANK_X[2] = {-6.62, -6.05}, PLANK_L = 0.95 / MAAT_Z;            // m: hij ligt aan stuurboord en steekt zo ver buiten de romp
 constexpr double LIJF = 0.2, RAND = 0.03;                                // m: zo dicht kom je bij een wand, en er schuin langs lopend
 constexpr double WIEL_R = 0.65, BOLDER_R = 0.9;                          // m
 
@@ -35,16 +37,18 @@ bool in_de_hut(double x, double z) { return x > HUT_ACHTER && x < HUT_VOOR && ab
 bool binnen_reling(double x, double z) { return absf(x) < LANG * 0.5 && absf(z) < breed(s_van(x)) - 0.11; }
 }  // namespace
 
-Avontuurdek::Avontuurdek(double steiger_) : steiger(steiger_) { stuurplek = Vector3(-6.62, HUT_VLOER, 0.0); }
+Avontuurdek::Avontuurdek(double steiger_) : steiger(steiger_) { stuurplek = Vector3(-6.62 * MAAT_X, HUT_VLOER, 0.0); }
 
 void Avontuurdek::verder(double dt) {
 	for (int k = 0; k < 2; k++) {
-		const bool open = aan_boord && std::hypot(lok.x - (DEUR_X[0] + DEUR_X[1]) * 0.5, lok.z - (k == 0 ? -HUT_B : HUT_B)) < DEUR_R;
+		const bool open = aan_boord && std::hypot(lok.x / MAAT_X - (DEUR_X[0] + DEUR_X[1]) * 0.5, lok.z / MAAT_Z - (k == 0 ? -HUT_B : HUT_B)) < DEUR_R;
 		deur[k] = move_toward(deur[k], open ? 1.0 : 0.0, dt * DEUR_S);
 	}
 }
 
-double Avontuurdek::top(double x, double z) const {
+double Avontuurdek::top(double x, double z) const { return hoogte(x / MAAT_X, z / MAAT_Z); }
+
+double Avontuurdek::hoogte(double x, double z) const {
 	if (absf(x) > LANG * 0.5) return NIETS;
 	const double s = s_van(x), rand = breed(s), az = absf(z);
 	if (plank && x > PLANK_X[0] && x < PLANK_X[1] && z > rand - 0.05 && z < rand + PLANK_L)
@@ -86,14 +90,15 @@ double Avontuurdek::sta(double x, double z, double voet, double stap) const {
 }
 
 /// Niet door de romp, de reling op van onder water, wanden, roefen of de stuurstand. Overboord alleen met een sprong of over de loopplank.
-bool Avontuurdek::mag(const Vector3& van, const Vector3& naar, bool zwemt) const {
+bool Avontuurdek::mag(const Vector3& van_, const Vector3& naar_, bool zwemt) const {
+	const Vector3 van(van_.x / MAAT_X, van_.y, van_.z / MAAT_Z), naar(naar_.x / MAAT_X, naar_.y, naar_.z / MAAT_Z);
 	const double stap = zwemt ? TREDE_ZWEM : TREDE, dx = naar.x - van.x, dz = naar.z - van.z, ver = std::hypot(dx, dz);
 	const double vx = ver > 1e-5 ? dx / ver * LIJF : 0.0, vz = ver > 1e-5 ? dz / ver * LIJF : 0.0;
 	const bool op_dek = binnen_reling(van.x, van.z);
 	// schuin langs een wand kijkt de tweede plek er bijna langs: blijf er ook dwars een klein stukje vanaf
 	const double plekken[3][2] = {{naar.x, naar.z}, {naar.x + vx, naar.z + vz}, {naar.x + (absf(dx) > 1e-4 ? signf(dx) : 0.0) * RAND, naar.z + (absf(dz) > 1e-4 ? signf(dz) : 0.0) * RAND}};
 	for (const auto& q : plekken) {
-		const double h = top(q[0], q[1]);
+		const double h = hoogte(q[0], q[1]);
 		if (h > van.y + stap) return false;
 		const bool bij_plank = plank && q[0] > PLANK_X[0] + 0.05 && q[0] < PLANK_X[1] - 0.05 && q[1] > 0.0;
 		if (op_dek && !binnen_reling(q[0], q[1]) && !bij_plank && van.y < h + 0.3) return false;
@@ -102,8 +107,8 @@ bool Avontuurdek::mag(const Vector3& van, const Vector3& naar, bool zwemt) const
 }
 
 /// De loopplank zelf hoort bij de steiger.
-bool Avontuurdek::hoort_erbij(const Vector3& l) const { return absf(l.z) <= breed(s_van(l.x)); }
-bool Avontuurdek::binnen() const { return aan_boord && in_de_hut(lok.x, lok.z) && lok.y > HUT_VLOER - 0.2; }
+bool Avontuurdek::hoort_erbij(const Vector3& l) const { return absf(l.z) <= breed(s_van(l.x / MAAT_X)) * MAAT_Z; }
+bool Avontuurdek::binnen() const { return aan_boord && in_de_hut(lok.x / MAAT_X, lok.z / MAAT_Z) && lok.y > HUT_VLOER - 0.2; }
 bool Avontuurdek::bij_wiel() const { return binnen() && std::hypot(lok.x - stuurplek.x, lok.z - stuurplek.z) < WIEL_R; }
 
 int Avontuurdek::bij_bolder(const Vector3* bolder, int aantal) const {

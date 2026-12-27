@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "../wal/avontuurdek.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -26,7 +27,9 @@ int test_wachtschip(VletSpel& s) {
 		const double x = p.x - h.plek.x, z = p.z - h.plek.z;
 		return Punt{x * h.x.x + z * h.x.z, p.y - h.plek.y, x * h.z.x + z * h.z.z};
 	};
-	const auto loop = [&](double x, double z, double tijd) {
+	const auto loop = [&](double x, double z, double tijd) {      // langs en dwars in de maten van Godot
+		x *= Avontuurdek::MAAT_X;
+		z *= Avontuurdek::MAAT_Z;
 		for (int i = 0; i < static_cast<int>(tijd * 60.0); i++) {
 			const Punt l = lok();
 			if (std::hypot(x - l.x, z - l.z) < 0.12) return true;

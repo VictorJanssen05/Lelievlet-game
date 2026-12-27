@@ -46,7 +46,7 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 	}
 	if (hoog) til(-plas->peil(begin.x, begin.z, env.sim_time));
 	reken(bemand ? in : niets, bemand, env, vast ? nullptr : plas, vast ? Variant::lijst({}) : obstakels, trek);
-	if (botsingen() > toen) klap_ms = maxf(klap_ms, v);
+	if (botsingen() > toen) klap_ms = maxf(klap_ms, klap(v));
 	if (vast) houd_vast(vast_plek, vast_koers);
 	om_t = slaat_om() || plek().y < -2.0 ? om_t + STAP : 0.0;
 	if (om_t > OM_NA) {
