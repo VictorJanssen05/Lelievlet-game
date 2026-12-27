@@ -156,6 +156,10 @@ private:
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
 	void MaakWater();
+	void LegOever();
+	void MaakSluis();
+	void TekenSluis();
+	void RouteFotos(float DeltaSeconds);
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
 	void TekenWater();
@@ -200,6 +204,8 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> TabelPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> HekPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> VeldPlaatje;
+	UPROPERTY() TObjectPtr<UTexture2D> OeverPlaatje;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorLaag;
@@ -263,6 +269,7 @@ private:
 	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
 	vletspel::PadStand PadNep;         // wat hij dan indrukt
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
+	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 

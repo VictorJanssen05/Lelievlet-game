@@ -3,12 +3,39 @@
 
 namespace vletspel {
 
+/// Legt het veld om deze plek: op de plas ligt het vast, op de vaarroute gaat het mee.
+void VletSpel::Binnen::leg_veld(double x, double z) {
+	const double half = Golfplaatjes::RAND, over = half - 300.0;
+	const bool ver = plas.op_route(x) && x < route::RAND_X + 300.0;
+	const double mx = water.veld_x + half, mz = water.veld_z + half, nx = ver ? x : 0.0, nz = ver ? z : 0.0;
+	if (!water.veld.empty() && (ver ? absf(x - mx) < over * 0.6 && absf(z - mz) < over * 0.6 : mx == 0.0 && mz == 0.0)) return;
+	water.veld_x = nx - half;
+	water.veld_z = nz - half;
+	vul_veld();
+}
+
+/// Hoogte en tijd van de golven per vak, en alle vlagen in een keer.
+void VletSpel::Binnen::vul_veld() {
+	constexpr int N = Golfplaatjes::VELD;
+	water.veld.assign(static_cast<size_t>(N * N * 4), 0.0f);
+	for (int j = 0; j < N; j++) {
+		for (int i = 0; i < N; i++) {
+			const Vector2 g = plas.golf_at(water.veld_x + i * Golfplaatjes::VAK, water.veld_z + j * Golfplaatjes::VAK);
+			float* v = &water.veld[static_cast<size_t>((j * N + i) * 4)];
+			v[0] = static_cast<float>(g.x);
+			v[1] = static_cast<float>(g.y);
+		}
+	}
+	vlaag_rij = 0;
+	reken_vlagen(N);
+}
+
 /// De volgende rijen van het vlagenveld: dezelfde vlaag die de boot voelt, met de luwte van de wal. Bij de laatste rij is het plaatje nieuw.
 void VletSpel::Binnen::reken_vlagen(int rijen) {
 	constexpr int N = Golfplaatjes::VELD;
 	for (int j = 0; j < rijen; j++) {
 		for (int i = 0; i < N; i++) {
-			const double x = i * Golfplaatjes::VAK - Golfplaatjes::RAND, z = vlaag_rij * Golfplaatjes::VAK - Golfplaatjes::RAND;
+			const double x = water.veld_x + i * Golfplaatjes::VAK, z = water.veld_z + vlaag_rij * Golfplaatjes::VAK;
 			water.veld[static_cast<size_t>((vlaag_rij * N + i) * 4 + 2)] = static_cast<float>(env.gust_at(x, z, beeld.tijd));
 		}
 		if (++vlaag_rij == N) {
@@ -27,14 +54,7 @@ void VletSpel::Binnen::zet_wind(double ms) {
 	water.rimpel = clampf(env.wind_speed / 7.0, 0.05, 1.0);
 	water.tabel.assign(static_cast<size_t>(Golfplaatjes::TAB_B * Golfplaatjes::TAB_H * 4), 0.0f);
 	for (size_t i = 0; i < water.tabel.size() && i < static_cast<size_t>(env.spec_tab.size()); i++) water.tabel[i] = env.spec_tab[static_cast<int64_t>(i)].v;
-	water.veld.assign(static_cast<size_t>(Golfplaatjes::VELD * Golfplaatjes::VELD * 4), 0.0f);
-	for (int64_t i = 0; i < Plas::AMP_N * Plas::AMP_N; i++) {
-		water.veld[static_cast<size_t>(i * 4)] = plas.hs[i].v;
-		water.veld[static_cast<size_t>(i * 4 + 1)] = plas.tp[i].v;
-	}
-	vlaag_rij = 0;
-	reken_vlagen(Golfplaatjes::VELD);
-	water.versie++;
+	vul_veld();
 	// richting x, z, golfgetal en fase van de kleine rimpels (GolfVeld.rimpels)
 	RandomNumberGenerator rng;
 	rng.zet_seed(3);
@@ -70,6 +90,7 @@ const Golfplaatjes& VletSpel::golven(double x, double z) {
 	const EnvState& e = b->env;
 	const double t = b->beeld.tijd;
 	const auto fase = [](double f) { return static_cast<float>(std::remainder(f, GD_TAU)); };
+	b->leg_veld(x, z);
 	b->reken_vlagen(8);      // na 16 beelden is het hele veld weer bij
 	w.golven.assign(static_cast<size_t>(Golfplaatjes::GOLF_B * Golfplaatjes::GOLF_H * 4), 0.0f);
 	float* g = w.golven.data();

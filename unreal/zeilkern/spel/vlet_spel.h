@@ -136,6 +136,13 @@ struct SluisKant {
 	bool groen = false;
 };
 
+/// De oever ten westen van de plas als plaatje: 0..255 voor -32..32 m tot de oever, onder 0 is water. Leeg als er geen vaarroute is.
+struct OeverPlaat {
+	int breed = 0, hoog = 0;
+	double x0 = 0.0, z0 = 0.0, cel = 5.0;
+	std::vector<uint8_t> punten;
+};
+
 /// Vaste gegevens van een zeil.
 struct ZeilVorm {
 	std::vector<float> uv_bb, uv_sb;
@@ -149,6 +156,7 @@ struct Golfplaatjes {
 	std::vector<float> golven;      // elk beeld nieuw: [kx, kz, fase nu, k], [uitwijking x, z, bij de eerste: hoe ver de rimpelvlekken afdreven x, z], [rimpel x, z, k, fase nu]
 	std::vector<float> tabel, veld; // alleen nieuw als versie omhoog gaat: vorm per Tp; Hs, Tp en de vlaag (1 = gewone wind) per vak; de vlagen lopen steeds door
 	double tp_laag = 0.5, tp_hoog = 1.5, rimpel = 0.0;
+	double veld_x = -RAND, veld_z = -RAND;      // waar het veld begint; op de vaarroute schuift het mee
 	double kop = 10.0;              // zoveel keer steiler dan gewoon moet een golftop zijn om wit te worden
 	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn
 };
@@ -183,6 +191,8 @@ public:
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
 	const std::vector<AndereBoot>& anderen() const;      // leeg als er geen wedstrijd is
+	OeverPlaat oeverplaat() const;                // een keer nodig, bij het begin
+	void peilen(double uit[4]) const;             // m boven de plas: Boezem, Schie en de twee kolken nu
 	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
 	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
 	const Stuurman& stuurman() const;

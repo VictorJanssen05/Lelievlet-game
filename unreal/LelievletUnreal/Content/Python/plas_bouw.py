@@ -18,7 +18,7 @@ from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 32      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 33      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_")
@@ -62,7 +62,7 @@ def bouw_niveau(gebied, pad, s, assen):
 
     stappen = alles(*ZEILBOOT, *MOTORBOOT, "les_")
     stappen += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
-    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen"]
+    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen"] + alles("route_", "sluis_")
     fout = 0
     with unreal.ScopedSlowTask(len(stappen), "%s bouwen..." % os.path.basename(pad)) as balk:
         balk.make_dialog(False)
@@ -134,7 +134,7 @@ def stap(n, s, assen):
         if n.endswith(("_romp", "_motor", "_man", "_glas")):
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
         bewaar_als(m, naam)
-    elif n.startswith("les_"):      # boeien en steigers; de C++-code zet ze neer als een les ze nodig heeft
+    elif n.startswith(("les_", "sluis_")):      # boeien en steigers van een les, deuren en lampen van een sluis; de C++-code zet ze neer
         bewaar_als(mesh(n), n)
     elif n.startswith("haven_vlet_"):
         havenvletten(n, s, assen)
