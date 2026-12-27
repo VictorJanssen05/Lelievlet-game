@@ -52,6 +52,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
 | Riet, gras, bloemen en varens: wat waar groeit | `wal/groei.cpp`, `wal/groei.h` | `vak`, `volgende` |
 | Planten in beeld zetten rond de camera, hoe ver je ze ziet | `Source/VletGroei.cpp` | `Volg`, `Hang`, `VER` |
+| Hoe hoog het gras waar is, en hoe een pol eruitziet | `gereedschap/grond/gras.py` (`Bron/graskaart.bin`) | `kaart`, `pol` |
+| Kleur van gras, gelijk aan de grond eronder | `Python/plas/groei.py` | `GRAS_CODE`, `gras_kleur` |
+| Bos verder dan 90 m van het water (tegen een lege horizon) | `gereedschap/grond/bos.py` (`Bron/bos.json`) | `te_zien`, `onderhout`, `SOORTEN` |
 | Hoe planten eruitzien en buigen in de wind | `Python/plas/groei.py`, modellen uit `gereedschap/export/groei.gd` | `buig_code`, `KLEUR_CODE`, `_planten` |
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |

@@ -58,11 +58,12 @@ def _bootje(c, m, nr):
 
 def bomen(s, assen):
     per = {}
-    struiken = []
-    if not s["gebied"]:      # langs de waterkant van de plas (gereedschap/grond/struiken.py)
-        with open(os.path.join(BRON, "struiken.json"), encoding="utf-8") as f:
-            struiken = json.load(f)
-    for t in s["bomen"] + s.get("route_bomen", []) + struiken:
+    erbij = []
+    if not s["gebied"]:      # de plas: struiken langs de waterkant, en het bos verder weg (gereedschap/grond/struiken.py en bos.py)
+        for naam in ("struiken", "bos"):
+            with open(os.path.join(BRON, naam + ".json"), encoding="utf-8") as f:
+                erbij += json.load(f)
+    for t in s["bomen"] + s.get("route_bomen", []) + erbij:
         per.setdefault(int(t[0]), []).append(t)
     for i, lijst in sorted(per.items()):
         soort = s["boomsoorten"][i]
