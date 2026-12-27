@@ -2,6 +2,7 @@
 #include <cmath>
 
 #include "les_scherm.h"
+#include "scherm_delen.h"
 
 namespace vletspel {
 
@@ -52,12 +53,7 @@ void LesScherm::balk(double breed, double kijk_x, double kijk_z) {
 	if (vol > 16.0) doek.vak(tx, y + 8, vol, 16, GROEN, 8.0);
 	if (doel) {      // pijl naar het doel, gezien vanaf de camera: omhoog = rechtdoor in beeld
 		const Vector2 d = loop.veld.naar_wereld(o.doel()) - loop.veld.naar_wereld(loop.stand.p);
-		const double hoek = rad_to_deg(std::atan2(getal(d.x), -getal(d.y)) - std::atan2(kijk_x, -kijk_z)), mx = x + 64.0, my = 18.0 + hoog * 0.5 - 14.0;
-		doek.vlak(boog(mx, my, 40.0, 0.0, 360.0, 32), KNOP);
-		std::vector<float> p;
-		for (const auto& [h, r] : {std::pair{0.0, 32.0}, {130.0, 28.0}, {180.0, 8.0}, {230.0, 28.0}}) rond(p, mx, my, r, hoek + h);
-		doek.vlak(p, GEEL);
-		doek.tekst(mx, my + 40.0, std::to_string(std::lround(d.length())) + " m", WIT, 22, 0);
+		doel_pijl(doek, x + 64.0, 18.0 + hoog * 0.5 - 14.0, rad_to_deg(std::atan2(getal(d.x), -getal(d.y)) - std::atan2(kijk_x, -kijk_z)), d.length());
 	}
 	const double onder = 18.0 + hoog + 12.0;
 	if (!spel.zin.empty()) {

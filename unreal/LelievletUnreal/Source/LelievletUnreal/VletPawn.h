@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer, VletModellen, VletStuurman, VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletLessen (zeillessen en parkoersen), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -57,6 +57,7 @@ public:
 
 	// de zeillessen (VletLessen.cpp)
 	void OpenLessen();
+	void OpenParkoersen();
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }

@@ -37,7 +37,15 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Schermen van de lessen: hoe ze eruitzien | `spel/les_kaarten.cpp`, tijdens het varen `spel/les_balk.cpp` | `teken_lijst`, `teken_kaart`, `balk` |
 | Plaatje bij de uitleg van een les | `spel/les_tekening.cpp` | `les_tekening` |
 | Een les in het echte spel varen, boeien en steiger klaarleggen | `spel/les_spel.cpp`, `spel/vlet_lessen.cpp` | `klaarzetten`, `leg_spullen`, `koppel_les` |
-| Lessen in Unreal: toetsen, muis, boeien neerzetten, bewaren | `Source/VletLessen.cpp` | `WerkLessenBij`, `LeesScherm`, `TekenSpullen` |
+| Lessen en parkoersen in Unreal: toetsen, muis, boeien neerzetten, bewaren | `Source/VletLessen.cpp` | `WerkLessenBij`, `LeesScherm`, `TekenSpullen` |
+| Parkoersen in het echte spel: wind, start, boeien neerleggen, beste tijd | `spel/baan_spel.cpp` | `klaarzetten`, `leg_spullen`, `bewaar` |
+| Schermen van de parkoersen: lijst, uitleg, uitslag, pauze | `spel/baan_scherm.cpp` | `doe`, `teken_lijst`, `teken_uitslag` |
+| Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
+| Een parkoers inlezen en nakijken | `wedstrijd/baan.cpp`, inhoud in `data/courses/*.json` | `lees` |
+| Spelregels van een parkoers: start, poortjes, ronden, straf, sterren | `wedstrijd/baanloop.cpp` | `volg`, `kruist`, `rond`, `sterren` |
+| Hoe netjes je aanlegt of iemand oppikt | `wedstrijd/aanlegkeuring.cpp` | `aanleg`, `drenkeling`, `sterren` |
+| Computer die een parkoers voordoet | `wedstrijd/stuurautomaat.cpp`, `wedstrijd/stuurautomaat_aanleg.cpp` | `stuur`, `aanleg` |
+| Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Knoppen kiezen met pijltjes, muis en controller | `spel/knoppen.cpp` | `verwerk`, `stap` |
 | Tekst, vlakken en kleuren op het scherm | `spel/tekenlijst.cpp`, met Slate in `Source/VletTekenlijst.cpp` | `Doek`, `TekenLijst` |
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
@@ -55,7 +63,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
 
-`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`.
+`Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`.
 
 ## Hoe het samenhangt
 
@@ -72,7 +80,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
 - `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern; `VletLetter.h`, `VletLetter.cpp`: de letters
 - `VletScherm.h`, `VletScherm.cpp`: de spelstand en foutmeldingen
-- `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in `bron/` of `spel/`? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
+- `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in de zeilkern? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
 - `LelievletUnreal.cpp`, `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
 
 ### Level bouwen: `LelievletUnreal/Content/Python/`
@@ -89,12 +97,18 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.cpp`, `les_tekening.h`, `les_tekening.cpp`
-- `test_spel.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test.sh`: vergelijkt met Godot
+- `baan_spel.h`, `baan_spel.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
+- `test_spel.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
 
 ### Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
 
 - `les_stand.h`, `les_stand.cpp` (plek en stand van de boot ten opzichte van de wind), `leerlijn.h`, `leerlijn.cpp`, `les_opdracht.h`, `les_opdracht.cpp`, `les_loop.h`, `les_loop.cpp`, `zeil_hulp.h`, `zeil_hulp.cpp`, `les_coach.h`, `les_coach.cpp`, `les_oorzaak.h`, `les_oorzaak.cpp`, `les_robot.h`, `les_robot.cpp`, `les_robot_aanleg.cpp`
 - `test_lessen.cpp`: vaart elke les en elk examen; draait mee in `spel/test.sh`
+
+### Parkoersen en wedstrijden: `zeilkern/wedstrijd/`
+
+- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`
+- `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat; `spel/test.sh` legt de tijden naast Godot
 
 ### Berekening: `zeilkern/bron/`
 
@@ -123,7 +137,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 ### Overig
 
 - `OVERSTAP.md`: plan, stand en leerpunten
-- `controle.sh`: controleert deze index en de lengte van de bestanden
+- `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand)
 - `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; niet lezen, wel groot
 - `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie
 - `LelievletUnreal/Config/`: instellingen van het project
@@ -132,4 +146,4 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 - Eén onderwerp per bestand, met bovenaan één regel die zegt waar het over gaat.
 - Hooguit 300 regels. Wordt het langer, knip het dan op.
-- Nieuw bestand? Zet het in deze index.
+- Nieuw bestand? Zet het in deze index, met de belangrijkste functie erbij. Draai `sh unreal/controle.sh`; die keurt het af als er iets ontbreekt.

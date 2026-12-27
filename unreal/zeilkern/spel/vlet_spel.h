@@ -64,7 +64,7 @@ struct Zeil {
 	bool zichtbaar = true;
 };
 
-/// Iets dat in een les op het water ligt. Een steiger ligt langs x en is lengte m lang; de rest is een model op ware grootte.
+/// Iets dat in een les of parkoers op het water ligt. Een steiger ligt langs x en is lengte m lang; de rest is een model op ware grootte.
 struct Voorwerp {
 	enum Soort { BOEI_GEEL, BOEI_ROOD, BOEI_GROEN, BOEI_ORANJE, BOEI_WIT, DRENKELING, MIKPUNT, STEIGER, SOORTEN } soort = BOEI_GEEL;
 	Punt plek;
@@ -94,7 +94,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, kielzog.json, kielzog.bin of stuurman.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, plas.json, vlet.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin of stuurman.bin. Leeg als het lukte, anders wat er mis is.
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
@@ -120,14 +120,18 @@ public:
 
 	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze
 	void open_lessen();
-	bool lessen_open() const;                   // in een les of in het scherm van de lessen
-	bool in_les() const;                        // de boot vaart of ligt klaar voor een les
+	void open_parkoersen();                     // baan_spel.cpp en baan_scherm.cpp
+	bool lessen_open() const;                   // in een les of parkoers, of in het scherm ervan
+	bool in_les() const;                        // de boot vaart of ligt klaar voor een les of parkoers
 	bool scherm_open() const;                   // er staan knoppen in beeld: toetsen gaan naar scherm(). In een les ligt de boot dan stil
 	/// Een beeld van het scherm verder. kijk_x, kijk_z = waar de camera heen kijkt.
 	const std::vector<MeterDing>& scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);
 	/// Meteen een vaarles in, zonder scherm: voor de tests en de foto's.
 	bool begin_les(const std::string& id, bool voordoen);
+	bool begin_parkoers(const std::string& id, bool voordoen);
 	void pauzeer_les();
+	/// Waar de gele pijl boven het water hoort, of nee.
+	bool doel(Punt& waar) const;
 	const std::vector<Voorwerp>& voorwerpen(int& versie) const;
 	std::string voortgang() const;              // sterren en diploma's als een regel tekst
 	void zet_voortgang(const std::string& regel);

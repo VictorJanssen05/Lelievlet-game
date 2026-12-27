@@ -1,3 +1,4 @@
+// De kaart van de Kralingse Plas inlezen, en per plek oever, luwte en golven uitrekenen.
 #include "plas.h"
 
 #include <cstring>
@@ -30,6 +31,7 @@ bool Plas::lees(const std::string& json) {
 	bool goed = false;
 	const Variant d = Variant::lees_json(json, &goed);
 	if (!goed || !d.has("sdf") || !d.has("n") || d.get("fmt").tekst() != "f32") return false;
+	vertrek = Vector2(getal(d["poi"]["vertrek"][0]), getal(d["poi"]["vertrek"][1]));
 	n = geheel(d["n"]);
 	cel = MAAT / static_cast<double>(n);
 	begin = -1200.0 + cel * 0.5;

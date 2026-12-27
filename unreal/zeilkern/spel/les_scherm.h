@@ -49,7 +49,6 @@ private:
 	void teken_uitslag();
 	void teken_pauze();
 	void vaar_knoppen(double x, double y);
-	void sterren_rij(double x, double y, double r, int aantal, bool groei);
 	// les_balk.cpp
 	void balk(double breed, double kijk_x, double kijk_z);
 };

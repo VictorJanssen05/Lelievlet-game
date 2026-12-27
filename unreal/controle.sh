@@ -11,7 +11,7 @@ for f in $(find gereedschap zeilkern LelievletUnreal/Source LelievletUnreal/Cont
 	if [ "$regels" -gt "$grens" ]; then echo "TE LANG: $f ($regels regels, hooguit $grens)"; fout=1; fi
 	if ! grep -Eq "[\`/]$naam\`" INDEX.md; then echo "NIET IN DE INDEX: $f"; fout=1; fi
 done
-for f in zeilkern/bron/*.cpp zeilkern/lessen/*.cpp zeilkern/spel/*.cpp; do
+for f in zeilkern/bron/*.cpp zeilkern/lessen/*.cpp zeilkern/wedstrijd/*.cpp zeilkern/spel/*.cpp; do
 	naam=$(basename "$f")
 	case $naam in test_*) continue ;; esac
 	if ! grep -rqs "/$naam\"" LelievletUnreal/Source/LelievletUnreal/Zeilkern; then echo "NIET IN UNREAL: $f (maak Zeilkern/Kern_${naam})"; fout=1; fi
@@ -20,5 +20,6 @@ done
 for n in $(grep -Eo '`[A-Za-z0-9_/.]+\.(cpp|h|py|gd|sh|cs)`' INDEX.md | tr -d '`' | sort -u); do
 	if [ -z "$(find . ../scripts -name "$(basename "$n")" -print -quit)" ]; then echo "BESTAAT NIET MEER: $n"; fout=1; fi
 done
+if command -v python3 > /dev/null; then python3 gereedschap/index_controle.py || fout=1; fi      # de functies uit de tabel
 [ $fout = 0 ] && echo "Index klopt en alle bestanden zijn kort genoeg."
 exit $fout

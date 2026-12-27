@@ -1,8 +1,6 @@
-// Tekent de schermen van de zeillessen als svg, om ze zonder Unreal te bekijken: lessen_svg <map van het spel> <map voor de svg's>
+// Tekent de schermen van de zeillessen en parkoersen als svg, om ze zonder Unreal te bekijken: lessen_svg <map van het spel> <map voor de svg's>
 // Eerst sh unreal/zeilkern/spel/test.sh, dan: g++ -std=c++20 -O2 unreal/gereedschap/lessen_svg.cpp $(ls /tmp/zeilkern/spel/*.o | grep -v /test_) -o /tmp/lessen_svg
-#include <fstream>
-#include <sstream>
-
+#include "../zeilkern/spel/lees_los.h"
 #include "../zeilkern/spel/vlet_spel.h"
 #include "svg.h"
 
@@ -12,13 +10,7 @@ int main(int argc, char** argv) {
 	if (argc < 3) return 2;
 	const std::string spel = argv[1], uit = argv[2];
 	VletSpel s;
-	const std::string fout = s.laad([&](const char* n) {
-		const std::string naam = n;
-		std::ifstream f(spel + (naam == "vlet.json" || naam == "scene.json" || naam == "stuurman.bin" ? "/unreal/LelievletUnreal/Bron/" : naam.rfind("wsa", 0) == 0 || naam == "oorzaken.json" ? "/data/leerlijn/" : "/data/") + naam, std::ios::binary);
-		std::stringstream t;
-		t << f.rdbuf();
-		return t.str();
-	});
+	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
 	if (!fout.empty()) return 2;
 	const auto teken = [&](const std::string& naam, bool controller = false) {
 		std::FILE* f = std::fopen((uit + "/" + naam + ".svg").c_str(), "w");
@@ -61,5 +53,19 @@ int main(int argc, char** argv) {
 	for (int i = 0; i < 80 && s.voortgang().find("W1-10") == std::string::npos; i++) toets(0, 0, true);
 	s.scherm(1920, 3.0, {}, false, 1, 0);
 	teken("uitslag");
+	s.zet_voortgang("|T1-01=3/202.6 T1-02=1/402.1");
+	toets(0, 0, false, true);      // terug naar de lijst, en de lessen uit
+	toets(0, 0, false, true);
+	s.open_parkoersen();
+	teken("banen");
+	toets(1, 0, false);
+	toets(1, 0, false);
+	toets(0, 0, true);
+	teken("baan_uitleg");
+	toets(0, 0, true);
+	vaar(3);
+	teken("baan_varen");
+	s.pauzeer_les();
+	teken("baan_pauze");
 	return 0;
 }

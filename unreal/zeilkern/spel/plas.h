@@ -25,6 +25,7 @@ public:
 	double amp_at(double x, double z, int64_t kanaal) const { return rooster(amp, 2, kanaal, x, z); }
 	double fetch_at(double x, double z) const { return rooster(fetch, 1, 0, x, z); }
 
+	Vector2 vertrek;                // hier begint het spel; de parkoersen liggen eromheen
 	PackedFloat32Array hs, tp;      // per vak van AMP_CEL meter
 
 private:

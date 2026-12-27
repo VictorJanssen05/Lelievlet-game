@@ -1,25 +1,28 @@
-// VletSpel en de zeillessen aan elkaar: open water zoeken, wind terugzetten, scherm en voorwerpen doorgeven.
+// VletSpel aan de zeillessen en de parkoersen: open water zoeken, wind terugzetten, scherm en voorwerpen doorgeven.
 #include "vlet_binnen.h"
 
 namespace vletspel {
 
+/// De boot ligt ineens ergens anders: vergeet het spoor, de lijnen en de vorige stand.
+void VletSpel::Binnen::op_nieuwe_plek() {
+	hek.vergeet();
+	vast = 0;
+	landvasten.clear();
+	vlet.trek = Variant::lijst({});
+	schoot = SchootLoop();
+	koers_som = rest = 0.0;
+	vormen_bij = Vector2(1e9, 1e9);
+	maak(vorig);
+	nieuw = vorig;
+	meng_beeld(1.0, 0.0);
+}
+
 void VletSpel::Binnen::koppel_les() {
 	const Vector3 p = vec(start["plek"]);
 	les.thuis = Vector2(p.x, p.z);
-	les.zet_wind = [this](double ms) { zet_wind(ms); };
-	les.verplaatst = [this] {
-		hek.vergeet();
-		vast = 0;
-		landvasten.clear();
-		vlet.trek = Variant::lijst({});
-		schoot = SchootLoop();
-		koers_som = rest = 0.0;
-		vormen_bij = Vector2(1e9, 1e9);
-		maak(vorig);
-		nieuw = vorig;
-		meng_beeld(1.0, 0.0);
-	};
-	les.gestopt = [this] {
+	les.zet_wind = baan.zet_wind = [this](double ms) { zet_wind(ms); };
+	les.verplaatst = baan.verplaatst = [this] { op_nieuwe_plek(); };
+	les.gestopt = baan.gestopt = [this] {
 		zet_wind();
 		begin();
 		meng_beeld(1.0, 0.0);
@@ -28,21 +31,43 @@ void VletSpel::Binnen::koppel_les() {
 }
 
 void VletSpel::open_lessen() { b->scherm.open_lijst(); }
-bool VletSpel::lessen_open() const { return b->les.bezig() || scherm_open(); }
-bool VletSpel::scherm_open() const { return b->scherm.wat != LesScherm::VAART; }
-bool VletSpel::in_les() const { return b->les.bezig(); }
+void VletSpel::open_parkoersen() { b->baan_scherm.open_lijst(); }
+bool VletSpel::lessen_open() const { return b->bezig() || scherm_open(); }
+bool VletSpel::scherm_open() const { return b->scherm.wat != LesScherm::VAART || b->baan_scherm.wat != BaanScherm::VAART; }
+bool VletSpel::in_les() const { return b->bezig(); }
 bool VletSpel::begin_les(const std::string& id, bool voordoen) { return b->scherm.begin(id, voordoen); }
+bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) { return b->baan_scherm.begin(id, voordoen); }
 void VletSpel::pauzeer_les() {
-	if (b->les.bezig() && !scherm_open()) b->scherm.pauze();
+	if (scherm_open()) return;
+	if (b->les.bezig()) b->scherm.pauze();
+	else if (b->baan.bezig()) b->baan_scherm.pauze();
 }
 const std::vector<MeterDing>& VletSpel::scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z) {
-	return b->scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z);
+	const bool parkoers = b->baan.bezig() || b->baan_scherm.wat != BaanScherm::VAART;
+	return parkoers ? b->baan_scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z) : b->scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z);
 }
 const std::vector<Voorwerp>& VletSpel::voorwerpen(int& versie) const {
-	versie = b->les.spullen_versie;
-	return b->les.spullen;
+	versie = b->les.spullen_versie + b->baan.spullen_versie;      // elk van beide gaat alleen omhoog
+	return b->baan.bezig() ? b->baan.spullen : b->les.spullen;
 }
-std::string VletSpel::voortgang() const { return b->les.lijn.voortgang(); }
-void VletSpel::zet_voortgang(const std::string& regel) { b->les.lijn.lees_voortgang(regel); }
+bool VletSpel::doel(Punt& waar) const {
+	Vector2 p;
+	if (b->baan.doel(p)) {
+		waar = {p.x, 0.0, p.y};
+		return true;
+	}
+	for (const Voorwerp& v : b->les.spullen) {
+		if (!v.nu) continue;
+		waar = v.plek;
+		return true;
+	}
+	return false;
+}
+std::string VletSpel::voortgang() const { return b->les.lijn.voortgang() + "|" + b->baan.voortgang(); }
+void VletSpel::zet_voortgang(const std::string& regel) {
+	const size_t i = regel.find('|');
+	b->les.lijn.lees_voortgang(regel.substr(0, i));
+	b->baan.lees_voortgang(i == std::string::npos ? "" : regel.substr(i + 1));
+}
 
 }  // namespace vletspel

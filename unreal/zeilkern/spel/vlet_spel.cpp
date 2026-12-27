@@ -14,7 +14,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.koers = fposmod(rad_to_deg(koers), 360.0);
 	meters.helling = rad_to_deg(vlet.phi);
 	meters.wind_van = fposmod(rad_to_deg(vlet.wind_van), 360.0);
-	meters.windkracht = les.bezig() ? std::round(std::pow(env.wind_speed / 0.836, 2.0 / 3.0)) : windkracht;
+	meters.windkracht = bezig() ? std::round(std::pow(env.wind_speed / 0.836, 2.0 / 3.0)) : windkracht;
 	meters.wind_hoek = graden(vlet.wind_van - koers);
 	meters.wind_schijn = graden(vlet.schijn_hoek);
 	meters.grootschoot = invoer["sheet"];
@@ -73,7 +73,8 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees) 
 	b->meng_beeld(1.0, 0.0);
 	b->lees_meters();
 	b->koppel_les();
-	return b->les.lijn.laad(lees);
+	const std::string mis = b->les.lijn.laad(lees);
+	return mis.empty() ? b->baan.laad(lees) : mis;
 }
 
 void VletSpel::zet_start(double x, double z, double koers) {
@@ -92,18 +93,17 @@ void VletSpel::zet_windkracht(double bft) {
 
 void VletSpel::verder(double dt, const Invoer& in) {
 	dt = clampf(dt, 0.0, 0.25);
-	if (scherm_open() && b->les.bezig()) dt = 0.0;      // tijdens het lezen staat alles stil
-	const bool les = b->les.bezig() && dt > 0.0;
-	if (b->les.bezig()) {
-		Invoer mee = in;      // wind en lijnen horen in een les bij de les
+	if (scherm_open() && b->bezig()) dt = 0.0;      // tijdens het lezen staat alles stil
+	const bool les = b->les.bezig() && dt > 0.0, baan = b->baan.bezig() && dt > 0.0;
+	if (b->bezig()) {
+		Invoer mee = in;      // wind en lijnen horen bij de les of het parkoers
 		mee.vastmaken = mee.opnieuw = false;
 		mee.windkracht = 0;
-		if (les) {
-			if (in.opnieuw) b->les.opnieuw();
-			b->les.voor();
-			b->bestuur(dt, mee);
-			b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
-		}
+		if (in.opnieuw && les) b->les.opnieuw();
+		if (in.opnieuw && baan) b->baan.opnieuw();
+		if (les) b->les.voor();
+		if (dt > 0.0) b->bestuur(dt, mee);
+		if (les) b->les.na(clampf(in.roer + in.stick, -1.0, 1.0), dt);
 	} else if (dt > 0.0) {
 		if (in.opnieuw) b->begin();
 		b->bestuur(dt, in);
@@ -118,6 +118,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->zoek_vormen();
 		b->trek_lijnen();
 		const int64_t botsingen = b->vlet.impact_count;
+		if (baan) b->baan.voor(STAP);
 		const Variant uit = b->vlet.step(b->invoer, b->env, &b->plas, STAP);
 		b->meters.schijn_ms = getal(uit["apparent"]);
 		b->meters.vaart_ms = getal(uit["speed"]);
@@ -125,9 +126,11 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->env.sim_time += STAP;
 		std::swap(b->vorig, b->nieuw);
 		b->maak(b->nieuw);
+		if (baan) b->baan.stap(STAP, b->vlet.impact_count > botsingen);
 		if (les && !b->les.stap(STAP, b->vlet.impact_count > botsingen ? b->vlet.impact_speed : 0.0)) break;
 	}
 	if (les) b->les.verder(dt);
+	if (baan) b->baan.verder(dt);
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->lees_meters();

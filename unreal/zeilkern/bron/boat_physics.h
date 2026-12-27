@@ -212,6 +212,7 @@ public:
 	// WP-3.3 — Botsing-uitlezing (alleen gemeten, verandert niets aan de fysica zelf):
 	// naderingssnelheid loodrecht op de steiger/wal (m/s) bij de laatste nieuwe aanraking.
 	// Luistert mee met botsingen en meet hoe hard ze zijn, voor blijvende schade (SchadeMeter). null = niemand luistert.
+	Vector2 impact_point = Vector2::ZERO;  // waar de laatste klap was, wereld-XZ
 	double impact_speed = 0.0;
 	std::string impact_kind = "";  // "steiger" | "wal"
 	int64_t impact_count = 0;  // +1 bij elke nieuwe aanraking

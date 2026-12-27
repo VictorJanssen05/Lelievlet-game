@@ -1,0 +1,166 @@
+// Een parkoers varen (scripts/gameplay/course_mode.gd). De regels zelf staan in wedstrijd/baanloop.cpp.
+#include "baan_spel.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <sstream>
+
+namespace vletspel {
+
+using namespace zeil;
+using namespace wedstrijd;
+
+static constexpr double WIND = 10.5;      // m/s, windkracht 5: op elk parkoers dezelfde wind (NetWereld.RACE_WINDSTAND)
+static const struct { const char *bestand, *plaatje; } LIJST[] = {{"t1_01_eerste_rak.json", "route"}, {"t1_02_slalom.json", "zigzag"}, {"t1_03_opkruisen.json", "boei"}, {"t1_04_gijpen.json", "gijp"},
+		{"t2_01_hoger_wal.json", "steiger"}, {"t2_02_lager_wal.json", "steiger"}, {"t2_03_afvaren_lager_wal.json", "zeilboot"}, {"t2_04_man_over_boord.json", "bocht"}};
+
+std::string BaanSpel::laad(const std::function<std::string(const char*)>& lees) {
+	for (const auto& [bestand, plaatje] : LIJST) {
+		bool goed = false;
+		const Variant d = Variant::lees_json(lees(bestand), &goed);
+		if (!goed || d.soort != Variant::BOEK) return bestand;
+		Baan b = Baan::lees(d, plas.vertrek, &plas);
+		if (!b.fout.empty()) return bestand + (": " + b.fout);
+		for (const auto& [van, naar] : {std::pair<std::string, std::string>{"(toets 7)", "({groot_strijk})"}, {"(F)", "({fok_over})"}})
+			for (size_t i; (i = b.uitleg.find(van)) != std::string::npos;) b.uitleg.replace(i, van.size(), naar);
+		banen.push_back(b);
+	}
+	return "";
+}
+
+const char* BaanSpel::plaatje(int i) const { return LIJST[i].plaatje; }
+
+void BaanSpel::klaarzetten(int i, bool doe_voor) {
+	voordoen = doe_voor;
+	automaat = Stuurautomaat();
+	if (!loop) wind_was = env.wind_base_from;
+	nr = i;
+	const Baan& b = baan();
+	env.wind_base_from = env.wind_from = b.wind_van;
+	env.gust_enabled = false;      // overal dezelfde wind, dan is elke rit eerlijk
+	env.reset_rng(b.toeval);
+	zet_wind(WIND);
+	loop = std::make_unique<BaanLoop>(b, [this](const std::string& s, const std::string& tekst) {
+		soort = s;
+		zin = tekst;
+		zin_t = s == "hard" || s == "let_op" ? 4.0 : 3.0;
+	});
+	phys.obstacles = Variant::lijst({});
+	for (const Steiger& s : b.steigers) phys.obstacles.append(Variant::boek({{"a", s.a}, {"b", s.b}, {"r", s.r}}));
+	phys.reset_state(b.start.x, b.start.y, b.koers);
+	for (const char* k : {"rudder", "player", "crew_trim_x", "crew_hike_z", "rif"}) inp[k] = 0.0;
+	for (const char* k : {"main_hoist", "jib_hoist", "board"}) inp[k] = 1.0;
+	inp["sheet"] = inp["jib_sheet"] = 0.45;
+	inp["jib_mode"] = "normal";
+	inp["auto_hike"] = true;
+	inp["bailing"] = inp["stormfok"] = false;
+	phys.zet_rif(0.0);
+	t = 0.0;
+	klaar_t = -1.0;
+	soort = "goed";
+	zin = "Vaar over de startlijn. Dan gaat de klok lopen.";
+	zin_t = 5.0;
+	leg_spullen();
+	verplaatst();
+}
+
+void BaanSpel::stop() {
+	loop.reset();
+	phys.obstacles = Variant::lijst({});
+	env.wind_base_from = env.wind_from = wind_was;
+	env.gust_enabled = true;
+	spullen.clear();
+	spullen_versie++;
+	gestopt();
+}
+
+void BaanSpel::voor(double dt) {
+	if (!voordoen) return;
+	const Variant wil = automaat.stuur(loop->af() ? nullptr : loop->doel(), plek(), phys, env, dt);
+	for (const auto& [k, v] : *wil.bk) inp[k.c_str()] = v;
+	inp["player"] = inp["rudder"];
+	inp["free_helm"] = false;
+}
+
+void BaanSpel::stap(double dt, bool klap) {
+	t += dt;
+	if (loop->af()) return;
+	const size_t was = loop->volgende;
+	if (klap) loop->klap(phys.impact_speed, phys.impact_kind, phys.impact_point);
+	const Vector3 f = phys.get_forward_xz();
+	loop->volg(plek(), Vector2(f.x, f.z), t);
+	if (loop->volgende != was) leg_spullen();
+	if (loop->af()) klaar_t = 1.8;
+}
+
+void BaanSpel::verder(double dt) {
+	zin_t = maxf(0.0, zin_t - dt);
+	if (klaar_t > 0.0) klaar_t = maxf(0.0, klaar_t - dt);
+}
+
+bool BaanSpel::doel(Vector2& waar) const {
+	const Poort* p = loop && !loop->af() ? loop->doel() : nullptr;
+	if (p) waar = p->midden;
+	return p != nullptr;
+}
+
+/// Startlijn oranje, poortjes rood links en groen rechts, finish wit, te ronden boeien geel.
+void BaanSpel::leg_spullen() {
+	spullen.clear();
+	spullen_versie++;
+	const auto leg = [&](Voorwerp::Soort s, const Vector2& w, double draai = 0.0, double lengte = 1.0) { spullen.push_back({s, {w.x, 0.0, w.y}, draai, lengte, false}); };
+	const auto langs = [](const Vector2& d) { return std::atan2(-d.y, getal(d.x)); };
+	for (const Steiger& s : baan().steigers) leg(Voorwerp::STEIGER, (s.a + s.b) * 0.5, langs(s.b - s.a), s.a.distance_to(s.b));
+	for (size_t i = 0; i < baan().poorten.size(); i++) {
+		const Poort& p = baan().poorten[i];
+		switch (p.soort) {
+			case Poort::BOEI: leg(Voorwerp::BOEI_GEEL, p.midden); break;
+			case Poort::AANLEG: leg(Voorwerp::MIKPUNT, p.midden - p.normaal * 0.18, langs(p.richting)); break;
+			case Poort::DRENKELING:
+				if (i == loop->volgende) leg(Voorwerp::DRENKELING, p.midden);
+				break;
+			default: {
+				const bool start = p.soort == Poort::START, finish = p.soort == Poort::FINISH;
+				leg(start ? Voorwerp::BOEI_ORANJE : finish ? Voorwerp::BOEI_WIT : Voorwerp::BOEI_ROOD, p.links);
+				leg(start ? Voorwerp::BOEI_ORANJE : finish ? Voorwerp::BOEI_WIT : Voorwerp::BOEI_GROEN, p.rechts);
+			}
+		}
+	}
+}
+
+BaanSpel::Score BaanSpel::score(const std::string& id) const {
+	const auto i = scores.find(id);
+	return i == scores.end() ? Score() : i->second;
+}
+
+bool BaanSpel::bewaar() {
+	if (voordoen || loop->stand != BaanLoop::BINNEN) return false;
+	Score& s = scores[baan().id];
+	const bool sneller = s.tijd <= 0.0 || loop->netto() < s.tijd;
+	s.sterren = std::max(s.sterren, loop->sterren());
+	if (sneller) s.tijd = loop->netto();
+	return sneller;
+}
+
+std::string BaanSpel::voortgang() const {
+	std::string uit;
+	char t_[24];
+	for (const auto& [id, s] : scores) {
+		std::snprintf(t_, sizeof t_, "=%d/%.1f", s.sterren, s.tijd);
+		uit += (uit.empty() ? "" : " ") + id + t_;
+	}
+	return uit;
+}
+
+void BaanSpel::lees_voortgang(const std::string& regel) {
+	scores.clear();
+	std::istringstream in(regel);
+	for (std::string stuk; in >> stuk;) {
+		const size_t i = stuk.find('=');
+		Score s;
+		if (i != std::string::npos && std::sscanf(stuk.c_str() + i + 1, "%d/%lf", &s.sterren, &s.tijd) == 2) scores[stuk.substr(0, i)] = {std::clamp(s.sterren, 0, 3), s.tijd};
+	}
+}
+
+}  // namespace vletspel

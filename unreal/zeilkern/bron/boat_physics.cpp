@@ -720,6 +720,7 @@ Variant BoatPhysics::closest_points_segments(const Vector2& p1, const Vector2& q
 void BoatPhysics::_register_impact(double speed, const std::string& kind, const Vector2& point) {
 	impact_speed = speed;
 	impact_kind = kind;
+	impact_point = point;
 	impact_count += 1;
 }
 

@@ -1,3 +1,4 @@
+// De Godot-typen en rekenregels die niet in gd.h passen: Variant, json, toeval.
 #include "gd.h"
 
 #include <cctype>

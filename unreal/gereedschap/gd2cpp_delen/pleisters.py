@@ -51,7 +51,7 @@ def pleisters(bestand, s):
     if b == "boat_physics.gd":
         s = pleister(s, [
             ("var havens: Havens = null\n", "", 1), ("var meter: SchadeMeter = null\n", "", 1),
-            ("signal impact(speed: float, kind: String, point: Vector2)\n", "", 1), ("var _stoten: Array = []\n", "", 1),
+            ("signal impact(speed: float, kind: String, point: Vector2)\n", "var impact_point := Vector2.ZERO  # waar de laatste klap was, wereld-XZ\n", 1), ("var _stoten: Array = []\n", "", 1),
             ("var static_obstacles: Array = []", "var static_obstacles: Array = []", 1),
             ("	tab.sort_custom(func(a, b): return float(a[\"massa_kg\"]) < float(b[\"massa_kg\"]))\n", "	_sorteer_op_massa(tab)\n", 1),
             ("h_cfg[\"tabel\"].duplicate()", "(h_cfg[\"tabel\"] as Array).duplicate()", 1),
@@ -79,6 +79,7 @@ def pleisters(bestand, s):
         a = s.index("func load_config(")
         s = s[:a] + ("## Neemt de instellingen van data/vlet_physics.json over (Variant::lees_json).\nfunc load_config(instellingen: Dictionary) -> void:\n"
                      "	cfg = instellingen\n	_lees_boottype()\n	recalculate()\n\n\n") + s[s.index("## Maten die per boottype anders zijn."):]
+        s = s.replace("	impact_count += 1\n", "	impact_point = point\n	impact_count += 1\n")
         a = s.index("	if OS.get_thread_caller_id()")
         s = s[:a] + s[s.index("# Lesson and benchmark pilots were tuned"):]
         # schade meten: twee lange aanroepen

@@ -1,3 +1,4 @@
+// Het model van de vlet uit data/lelievlet.json lezen.
 #include "model_data.h"
 
 namespace zeil {

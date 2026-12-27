@@ -3,6 +3,7 @@
 
 #include "les_scherm.h"
 #include "les_tekening.h"
+#include "scherm_delen.h"
 
 namespace vletspel {
 
@@ -19,17 +20,6 @@ void LesScherm::teken() {
 		case DIPLOMA: teken_uitslag(); break;
 		case PAUZE: teken_pauze(); break;
 		default: teken_kaart(); break;
-	}
-}
-
-/// Drie sterren; met groei verschijnen ze één voor één.
-void LesScherm::sterren_rij(double x, double y, double r, int aantal, bool groei) {
-	for (int i = 0; i < 3; i++) {
-		const double f = i >= aantal ? 0.0 : groei ? clampf((t - 0.25 - i * 0.35) * 4.0, 0.0, 1.0) : 1.0;
-		const double maat = r * (groei && f > 0.0 ? 1.0 + 0.35 * std::sin(GD_PI * f) : 1.0), mx = x + i * r * 2.3;
-		std::vector<float> p{static_cast<float>(mx), static_cast<float>(y)};
-		for (int k = 0; k <= 10; k++) rond(p, mx, y, maat * (k % 2 == 0 ? 1.0 : 0.45), k * 36.0);
-		doek.vlak(p, f > 0.0 ? GEEL : LEEG);
 	}
 }
 
@@ -54,7 +44,7 @@ void LesScherm::teken_lijst() {
 		knoppen.vlak(doek, LES + i++, x, y, b, h);
 		doek.plaatje(x + 16, y + h * 0.16, h * 0.68, tekst(l["icoon"]));
 		doek.tekst(x + h + 16, y + h * 0.5 - 17, tekst(l["titel"]), open ? WIT : DIM, 27);
-		if (open) sterren_rij(x + b - 84, y + h * 0.5, 13, spel.lijn.sterren(tekst(l["id"])), false);
+		if (open) sterren_rij(doek, x + b - 84, y + h * 0.5, 13, spel.lijn.sterren(tekst(l["id"])));
 		else doek.tekst(x + b - 20, y + h * 0.5 - 13, "eerst de lessen", DIM, 20, 1);
 		y += h + 6.0;
 	}
@@ -124,7 +114,7 @@ void LesScherm::teken_uitslag() {
 		zin = niveau < Leerlijn::NIVEAUS ? "Je hebt het examen gehaald!\n\nWSA " + std::to_string(niveau + 1) + " is nu open: " + tekst(spel.lijn.niveau(niveau + 1)["kort"]) : "Je hebt alle examens gehaald. Jij bent een schipper!";
 	}
 	doek.tekst(midden, y + 32, kop, wat == DIPLOMA || gehaald ? WIT : GEEL, 56, 0);
-	sterren_rij(midden - 46 * 2.3, y + 160, 46, sterren, true);
+	sterren_rij(doek, midden - 46 * 2.3, y + 160, 46, sterren, t);
 	doek.blok(midden, y + 238, b - 140, met_toetsen(zin, pad), WIT, 32, 0);
 	const bool straks = gehaald && (wat == DIPLOMA ? niveau < Leerlijn::NIVEAUS : hierna().soort == Variant::BOEK);
 	const double kb = (b - 80 - 40) / 3.0;

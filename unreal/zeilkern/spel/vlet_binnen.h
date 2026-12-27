@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "../bron/boat_physics.h"
+#include "baan_scherm.h"
 #include "les_scherm.h"
 #include "plas.h"
 #include "vlet_spel.h"
@@ -99,8 +100,12 @@ struct VletSpel::Binnen {
 	Beeld vorig, nieuw, beeld;
 	LesSpel les{vlet, env, plas, invoer};
 	LesScherm scherm{les};
+	BaanSpel baan{vlet, env, plas, invoer};
+	BaanScherm baan_scherm{baan};
 
+	bool bezig() const { return les.bezig() || baan.bezig(); }
 	void koppel_les();
+	void op_nieuwe_plek();
 	void lees_vlet(const Variant& d);
 	void begin();
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }

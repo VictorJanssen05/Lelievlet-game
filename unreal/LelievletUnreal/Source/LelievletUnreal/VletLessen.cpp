@@ -1,4 +1,4 @@
-// De zeillessen in Unreal: toetsen en muis naar het scherm van de lessen, en boeien, steigers en de drenkeling op het water.
+// De zeillessen en parkoersen in Unreal: toetsen en muis naar het scherm van de lessen, en boeien, steigers en de drenkeling op het water.
 #include "VletPawn.h"
 
 #include "Camera/CameraComponent.h"
@@ -40,6 +40,15 @@ void AVletPawn::OpenLessen()
 	bOnderweg = false;
 	Stand = ECamera::Volgen;
 	Spel->open_lessen();
+}
+
+void AVletPawn::OpenParkoersen()
+{
+	if (!bMenu) return;
+	HaalMenuWeg();
+	bOnderweg = false;
+	Stand = ECamera::Volgen;
+	Spel->open_parkoersen();
 }
 
 void AVletPawn::ZetMuis(bool bAan)
@@ -156,29 +165,28 @@ void AVletPawn::TekenSpullen()
 			}
 		}
 	}
-	bool bDoel = false;
 	for (size_t I = 0; I < Lijst.size(); I++)
 	{
 		const vletspel::Voorwerp& V = Lijst[I];
-		const bool bVast = V.soort == vletspel::Voorwerp::STEIGER || V.soort == vletspel::Voorwerp::MIKPUNT;
+		if (V.soort == vletspel::Voorwerp::STEIGER || V.soort == vletspel::Voorwerp::MIKPUNT) continue;
 		Punt P = V.plek;
-		if (!bVast)
-		{
-			P.y = Spel->waterhoogte(P.x, P.z);
-			Spullen[static_cast<int32>(I)]->SetWorldLocation(Plek(P));
-		}
-		if (!V.nu) continue;
-		bDoel = true;
-		P.y += 2.6 + 0.25 * FMath::Sin(Spel->tijd() * 2.5);
-		DoelPijl->SetWorldLocation(Plek(P));
+		P.y = Spel->waterhoogte(P.x, P.z);
+		Spullen[static_cast<int32>(I)]->SetWorldLocation(Plek(P));
+	}
+	Punt Doel;
+	const bool bDoel = Spel->doel(Doel);
+	if (bDoel)
+	{
+		Doel.y = Spel->waterhoogte(Doel.x, Doel.z) + 2.6 + 0.25 * FMath::Sin(Spel->tijd() * 2.5);
+		DoelPijl->SetWorldLocation(Plek(Doel));
 		// van ver net zo goed te zien
-		const double Ver = FVector::Dist(Camera->GetComponentLocation(), Plek(P)) * 0.01;
+		const double Ver = FVector::Dist(Camera->GetComponentLocation(), Plek(Doel)) * 0.01;
 		DoelPijl->SetWorldScale3D(FVector(FMath::Clamp(Ver / 30.0, 1.0, 4.0)));
 	}
 	DoelPijl->SetVisibility(bDoel);
 }
 
-/// -lesfoto: elk soort les een stukje laten voordoen.
+/// -lesfoto: elk soort les en een parkoers een stukje laten voordoen.
 void AVletPawn::LesFotos(float DeltaSeconds)
 {
 	const double Toen = ProefWacht;
@@ -194,5 +202,11 @@ void AVletPawn::LesFotos(float DeltaSeconds)
 	if (Nu(65.0)) Foto(TEXT("les_4_steiger"));
 	if (Nu(67.0)) Spel->begin_les("W4-06", true);      // drenkeling
 	if (Nu(80.0)) Foto(TEXT("les_5_drenkeling"));
-	if (Nu(83.0)) Stoppen();
+	if (Nu(82.0)) { Spel->pauzeer_les(); }
+	if (Nu(84.0)) Spel->begin_parkoers("T1-02", true);
+	if (Nu(100.0)) Foto(TEXT("baan_1_varen"));
+	if (Nu(103.0)) Spel->pauzeer_les();
+	if (Nu(104.0)) Spel->open_parkoersen();
+	if (Nu(106.0)) Foto(TEXT("baan_2_lijst"));
+	if (Nu(109.0)) Stoppen();
 }
