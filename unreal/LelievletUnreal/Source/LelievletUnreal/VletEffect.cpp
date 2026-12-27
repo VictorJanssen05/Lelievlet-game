@@ -176,9 +176,9 @@ void AVletPawn::EffectFotos(float DeltaSeconds)
 	if (Nu(54.5)) Foto(TEXT("effect_4_rib_achter"));
 	if (Nu(61.5)) Foto(TEXT("effect_5_rib_bocht"));
 	// de Thor in vol gas vlak na het wegvaren: dan spuit de schroef het water ver weg
-	int32 Laatste = Motorboten.Num() - 1;
-	while (Laatste > 0 && !Spel->motorboten()[Laatste].zichtbaar) Laatste--;      // niet een extra RIB
-	if (Nu(63.0)) { BeginPlek(); Spel->neem_sleper(Laatste); }
+	int32 Schip = Motorboten.Num() - 1;
+	for (int32 I = 0; I < Motorboten.Num(); I++) if (Spel->motorboten()[I].sleutel == "thor") Schip = I;
+	if (Nu(63.0)) { BeginPlek(); Spel->neem_sleper(Schip); }
 	if (T > 42.0 && T < 56.0) WalIn.gas = 1.0;
 	if (T > 41.0 && T < 56.0) Kijk(165.0, 0.45, 15.0);
 	if (Nu(70.0)) Foto(TEXT("effect_6_schip_vol_gas"));

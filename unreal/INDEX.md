@@ -97,14 +97,21 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar de wedstrijdbanen liggen | `wedstrijd/race_baan.cpp` | `race_baan`, `kruisbaan`, `rondje` |
 | Wie voorrang heeft, en of je het goed deed | `wedstrijd/voorrang.cpp` | `beslis`, `kijk` |
 | Een nieuwe motorboot erbij | `gereedschap/export/motorboten.gd`, dan `boten/motorboten.cpp` | `motorboten`, `maak_motorboot` |
-| Motorboten: natuurkunde (vertaald) | `zeilkern/bron/rib_physics.cpp`, `zeilkern/bron/baldur_physics.cpp`, `zeilkern/bron/thor_physics.cpp` | `_substep`, `_stap` |
+| Motorboten: natuurkunde (vertaald) | `zeilkern/bron/rib_physics.cpp`, `zeilkern/bron/baldur_physics.cpp`, `zeilkern/bron/thor_physics.cpp`, `zeilkern/bron/wachtschip_physics.cpp` | `_substep`, `_stap` |
 | Motorboten: vastliggen, losgooien, omslaan | `boten/motorboot.cpp` | `stap`, `leg` |
 | Motorboten: gashendel en stuur per soort | `boten/motorboten.cpp` | `reken`, `toerental`, `zet_hendel` |
 | Motorboten: in- en uitstappen, oproepen, botsen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
 | Slepen: aanhaken, losgooien, de lijn in beeld | `spel/vlet_sleep.cpp` | `wissel_sleep`, `trek_sleep`, `span_lijn` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
-| Rondlopen op de Thor: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
-| Waar je op de Thor kunt staan, de deur | `wal/scheepsdek.cpp` | `vloer`, `mag`, `bij_deur` |
+| Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
+| Avontuur: hoe hard een landvast trekt | `boten/trossen.cpp` | `kracht`, `zet` |
+| Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
+| Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |
+| Avontuur: touwen tekenen en foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `AvontuurFotos` |
+| Avontuur: losse delen uit Godot halen | `gereedschap/export/avontuur.gd` | `leg`, `bolders` |
+| Rondlopen op een schip: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
+| Op een schip staan en lopen, voor elk dek gelijk | `wal/schipdek.cpp` | `vloer`, `loop`, `onthoud` |
+| Waar je op de Thor kunt staan, de deur | `wal/scheepsdek.cpp` | `sta`, `mag`, `bij_deur` |
 | Motorboten: ligplaats, draaiende delen, getallen | `spel/motorboot_beeld.cpp` | `lees_motorboten`, `meng_motorboten` |
 | Motorboten: tekenen, toetsen, foto's | `Source/VletMotorboot.cpp` | `TekenMotorboten`, `LeesMotorboot`, `MotorFotos` |
 | Motorboten: snelheid en gas in beeld | `spel/meterbeeld.cpp` | `motorboot` |

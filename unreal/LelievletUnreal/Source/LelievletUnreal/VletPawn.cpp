@@ -64,12 +64,13 @@ void AVletPawn::BeginPlay()
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
 	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
 	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
+	bAvontuurFoto = FParse::Param(FCommandLine::Get(), TEXT("avontuurfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
 	bUitlegFoto = FParse::Param(FCommandLine::Get(), TEXT("uitlegfoto"));
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
-	bWalFoto = bMotorFoto || bRouteFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bWalFoto = bMotorFoto || bAvontuurFoto || bRouteFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -138,6 +139,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (bWalFoto)
 	{
 		if (bMotorFoto) MotorFotos(DeltaSeconds);
+		else if (bAvontuurFoto) AvontuurFotos(DeltaSeconds);
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);

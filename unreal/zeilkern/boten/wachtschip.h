@@ -1,0 +1,48 @@
+// Wachtschip Avontuur om zelf te varen (scripts/gameplay/wachtschip_mode.gd): hendel, stuurwiel, landvasten, de stuurhut die omlaag kan
+// voor lage bruggen, en de meters in de stuurhut. De natuurkunde staat in bron/wachtschip_physics.cpp.
+#pragma once
+#include "motorboot.h"
+#include "trossen.h"
+
+namespace boten {
+
+class Wachtschip : public Motorboot {
+public:
+	/// maten: zijn deel van motorboten.json. De eerste leg() is zijn ligplaats.
+	explicit Wachtschip(const Variant& maten);
+	Vector3 plek() const override { return boot.pos + Vector3(0.0, boot.heave, 0.0); }
+	Basis houding() const override { return Trossen::stand(boot.yaw, boot.pitch, boot.roll); }
+	Vector3 snelheid() const override;
+	double koers() const override { return GD_PI * 0.5 - boot.yaw; }
+	double gas() const override { return boot.lever; }
+	double toeren() const override { return boot.rpm; }
+	int64_t botsingen() const override { return boot.impact_count; }
+	Wachtschip* wachtschip() override { return this; }
+
+	/// Alle landvasten los, of weer vast. bij_kant: er is hier een steiger of kade; ver van zijn ligplaats gaat hij daar in een keer aan vast.
+	std::string wissel_alles(bool bij_kant);
+	std::string wissel_lijn(int i);          // een landvast los of vast; geeft terug wat er gebeurde
+	std::string wissel_hut();                // de stuurhut omhoog of omlaag
+	bool op_zijn_plek(double ruim) const;    // ligt hij binnen zoveel m van zijn ligplaats?
+
+	Trossen trossen;
+	double hut = 0.0;                        // 0 = stuurhut omhoog, 1 = omlaag
+	double olie = 0.0, temperatuur = 14.0, ampere = 0.0;      // bar, graden en A op de meters
+
+protected:
+	void zet_neer(double x, double z, double koers) override;
+	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
+	void houd_vast(const Vector3& p, double koers) override;
+	void til(double hoogte) override { boot.pos.y += hoogte; }
+	void waarden(Stand& s) const override;
+	bool gas_gooit_los() const override { return false; }
+
+private:
+	WachtschipPhysics boot;
+	Variant lijn_maten;
+	Vector3 thuis;
+	double thuis_yaw = 0.0, hut_doel = 0.0, laadtijd = 0.0;
+	void meters();
+};
+
+}  // namespace boten

@@ -42,6 +42,34 @@ def thor(s, pleister, zonder):
     ], "thor_physics.gd")
 
 
+def wachtschip(s, pleister, zonder):
+    s = zonder(s, "## Actuele x-positie van het draaipunt", "func reset_state(")
+    s = zonder(s, "func get_transform()", "## Kompaskoers in graden")
+    s = zonder(s, "## Punten langs de rand van de romp", "## Capsule van de romp")
+    s = _zonder_golf(s, 1, "wachtschip_physics.gd")
+    return pleister(s, [
+        ("var golf: GolfSporen.Voeler = null   # golven van andere boten\n", "", 1),
+        ("var vorm: Dictionary = {}            # 3D-gescande romp-, roer-, schroef- en windvanggegevens (AvontuurVorm)\n",
+         "var vorm: Dictionary = {}            # gemeten aan het 3D-model: motorboten.json (avontuur)\nvar omtrek: Array = []               # punten langs de rand van de romp\n", 1),
+        ("func _init() -> void:\n	vorm = AvontuurVorm.haal()\n",
+         "## Zijn deel van motorboten.json.\nfunc zet(maten: Dictionary) -> void:\n	vorm = maten[\"vorm\"]\n	omtrek.clear()\n	for p: Array in vorm[\"hull_pts\"]:\n		omtrek.append(Vector2(float(p[0]), float(p[1])))\n", 1),
+        ("	for st: Vector4 in strips:\n		var sx := st.x\n", "	for st: Array in strips:\n		var sx := float(st[0])\n", 1),
+        ("st.y * (CD_CROSS * st.z + CD_FIN * st.w)", "float(st[1]) * (CD_CROSS * float(st[2]) + CD_FIN * float(st[3]))", 1),
+        ("	for ws: Vector3 in w_strips:\n		var wa := lerpf(ws.y, ws.z, hf)\n", "	for ws: Array in w_strips:\n		var wx := float(ws[0])\n		var wa := lerpf(float(ws[1]), float(ws[2]), hf)\n", 1),
+        ("r * ws.x", "r * wx", 1), ("dfy * ws.x", "dfy * wx", 1),
+        ("vorm[\"hull_pts\"], obstacles", "omtrek, obstacles", 1),
+        ("float(bots[\"klap\"]) > 0.3 and", "float(bots[\"klap\"]) > 0.3 and", 1),
+        ("	if env != null:\n		var g", "	if true:\n		var g", 1),
+        ("	if env == null:\n		return\n", "", 1),
+        ("	var h := func(a: float, b: float) -> float:\n		var p := pos + f3 * a + s3 * b\n		return env.water_height(p.x, p.z, env.sim_time)\n", "", 1),
+        ("h.call(LWL * 0.35, 0.0)", "_op_water(env, LWL * 0.35, 0.0)", 1), ("h.call(-LWL * 0.35, 0.0)", "_op_water(env, -LWL * 0.35, 0.0)", 1),
+        ("h.call(0.0, BEAM * 0.4)", "_op_water(env, 0.0, BEAM * 0.4)", 1), ("h.call(0.0, -BEAM * 0.4)", "_op_water(env, 0.0, -BEAM * 0.4)", 1),
+        ("## Deinen, rollen en stampen alleen", "## Hoogte van het water a m voor en b m rechts van het midden.\nfunc _op_water(env: EnvState, a: float, b: float) -> float:\n"
+         "	var p := pos + forward() * a + starboard() * b\n	return env.water_height(p.x, p.z, env.sim_time)\n\n\n## Deinen, rollen en stampen alleen", 1),
+        (", \"mat\": \"staal\"}     # zwemmers: AvontuurLopen.mag houdt ze buiten de romp", "}", 1),
+    ], "wachtschip_physics.gd")
+
+
 def baldur(s, pleister, zonder):
     s = _zonder_golf(s, 3, "baldur_physics.gd")
     s = zonder(s, "func _build_points()", "func reset_state(")

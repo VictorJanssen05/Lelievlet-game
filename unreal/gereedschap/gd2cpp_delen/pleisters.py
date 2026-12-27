@@ -4,7 +4,7 @@ import re
 import sys
 
 from .pleister_oorzaak import oorzaak
-from .pleister_motorboten import baldur, botsing, thor
+from .pleister_motorboten import baldur, botsing, thor, wachtschip
 from .pleister_rib import rib
 
 
@@ -28,7 +28,7 @@ def pleisters(bestand, s):
         return oorzaak(s)
     if b == "rib_physics.gd":
         return rib(s, pleister, zonder)
-    for naam, doe in (("schip_botsing.gd", botsing), ("thor_physics.gd", thor), ("baldur_physics.gd", baldur)):
+    for naam, doe in (("schip_botsing.gd", botsing), ("thor_physics.gd", thor), ("wachtschip_physics.gd", wachtschip), ("baldur_physics.gd", baldur)):
         if b == naam:
             return doe(s, pleister, zonder)
     if b == "golf_veld.gd":
