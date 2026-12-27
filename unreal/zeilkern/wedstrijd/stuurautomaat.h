@@ -17,8 +17,10 @@ public:
 
 private:
 	struct Plan {      // voor aanleggen of oppikken
-		bool er = false, drijven = false;
-		Vector2 bij, doel;
+		bool er = false, drijven = false, weg = false;
+		Vector2 bij, doel, van;
+		double rechtdoor = 0.0;             // koers waarmee hij door het poortje ging
+		double rest = 0.0, ruim = 0.0;      // m/s die er bij het doel nog in mag zitten, en m speling voor het opdraaien
 		double koers = 0.0, kant = 1.0, max_hoek = 0.0, beste = 1e9;
 		Poort aanloop;
 	};
@@ -27,11 +29,13 @@ private:
 		const char* fok_stand;
 		double zwaard = 1.0, groot_op = 1.0;
 	};
-	double boeg_kant = 0.0, slag_t = 0.0, wend_t = 0.0, fout_som = 0.0, vorige_kant = 0.0, vaart = 0.0, stil_t = 0.0;
+	double boeg_kant = 0.0, slag_t = 0.0, wend_t = 0.0, fout_som = 0.0, vorige_kant = 0.0, vaart = 0.0, stil_t = 0.0, wind_ms = 5.0, koers_nu = 0.0;
 	bool wendt = false, laatste = false;
 	Plan plan;
+	std::vector<Vector2> boeien;      // van het laatste poortje
 
 	double koers_naar(const Poort& p, const Vector2& plek, double koers, double wind, double dt);
+	double langs_boeien(const Vector2& plek, double wil) const;
 	static Vector2 mik(const Poort& p, const Vector2& plek);
 	// stuurautomaat_aanleg.cpp
 	void maak_plan(const Poort& p, const Vector2& plek, double wind);
