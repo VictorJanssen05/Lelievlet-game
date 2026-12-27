@@ -212,7 +212,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `vlaggen.py`: haalt de stilstaande vlaggen uit de modellen en maakt de plaatjes van de vlaggen, na `export.gd` draaien
 - `stella_maris.py`: eigen vakken voor dolboord en stootrand van de afgemeerde vlet, en de naam van Stella Maris; na `vlaggen.py` draaien
 - `stella_schepen.py`: dezelfde kleuren op de sleper en de kajuitboot van Stella Maris, na `stella_maris.py` draaien
-- `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet)
+- `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet); daarna `maak_wal.py` voor de boten op de kant, met `onderstel.py` (kiel, schroef, stempels, trailers)
 - `doekrand.py`: het model van een fokkenleuver, en de marllijn strak om de gaffel; daarna draaien
 - `bootfoto.py`: foto's van hout en weefsel voor de boten naar `Bron/boot/`, van polyhaven.com (CC0)
 
@@ -249,6 +249,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `route_grond.py`: de grond in `Bron/route_<n>.glb` opnieuw, met de oever op de goede plek; na `export.gd` en `gevels.py`, daarna `route_rand.py`, `groen_buiten.py` en `achterland.py`; `oeverlijn.py`: waar de kademuren en de beschoeiing precies staan, gebruikt door `soortkaart.py`
 - `groene_oever.py`: haalt de stenen kade uit `Bron/route_<n>.glb` waar gras of plantsoen ligt; na `gevels.py`, daarna `route_grond.py`, `route_rand.py`, `groen_buiten.py`, `groen_gemeten.py`, `waterkant.py`, `beschoeiing.py`, `waterkant_route.py` en `straat_route.py`
 - `hekken.py`: `Bron/route_hekken.glb` uit de gemeentekaart, met `ACHTERLAND_CACHE`; na `route_grond.py`
+- `parkeren.py`: `Bron/autos.json`, met `ACHTERLAND_CACHE`; na `route_grond.py`
 - `luchtfoto.py`: haalt de luchtfoto langs de vaarroute op; `groen_gemeten.py`: struiken erbij in `struiken_route.json`, na `groen_buiten.py`; `waterkant_route.py`: hoge halmen in `waterkant.json`, na `waterkant.py`. Alle drie met `ACHTERLAND_CACHE`
 - `bruggen.py`: `Bron/route_bruggen.glb`, uit `data/route/route.json`
 - `gevels.py`: voegt de gevels in `Bron/stad_*.glb`, `route_*.glb` en `harderhaven/stad_*.glb` samen tot één materiaal, met in de uv's welk raam waar zit; na `export.gd`, `stad_dubbel.py` en `maak_steigers.py` draaien, nog een keer draaien kan geen kwaad

@@ -20,7 +20,7 @@ from plas.eigen import eigen
 from plas.groei import planten, soorten
 from plas.gegevens import gegevens_mee
 from plas.gevel import gevels, verf_stad
-from plas.haven import jachtboten, spetters
+from plas.haven import jachtboten, spetters, walboten
 from plas.haventerrein import haventerrein, sprieten, zeilschool
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
@@ -225,6 +225,8 @@ def stap(n, s, assen):
         steigers(n, assen)
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
+    elif naam == "jachtboten_wal":
+        walboten(mesh(n), n, assen)
     elif n == "haven_boten":
         m = mesh(n)
         probeer("lak " + n, motorverf, m, n)

@@ -68,6 +68,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wit water achter een schroef: natuurkunde en kaart | `spel/schroefwater.cpp`, `spel/schroefkaart.cpp`, `Python/plas/schroef.py` | `straal`, `leg_lint`, `bellen_code` |
 | Spetters en windstrepen | `spel/spetters.cpp`, `Source/VletEffect.cpp` | `TekenEffecten`, `EffectFotos` |
 | Soorten en kleuren van de boten in de jachthavens | `gereedschap/jachten/maak_jachten.py`, `gereedschap/jachten/kleuren.py`, `Python/plas/haven.py` | `keuze`, `KLEUREN`, `_deinend` |
+| Boten op de kant: stempels, schragen, trailers, zwaardboten op de vlonder | `gereedschap/jachten/maak_wal.py`, `gereedschap/jachten/onderstel.py`, `Python/plas/haven.py` | `op_de_kant`, `zwaardboot`, `stempels`, `walboten` |
 | Afgemeerde vletten deinen, jachthavenboten ook | `spel/deining.h`, `Python/plas/haven.py` | `Deining`, `jachtboten` |
 | Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `vlaag` in `water_code` |
 | Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
@@ -83,6 +84,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
 | Vaarroute: groene oever in plaats van een stenen kade | `gereedschap/grond/groene_oever.py` | `groene_stukken`, `balk` |
 | Vaarroute: hekken, muurtjes en geluidsschermen; waar echt een kademuur staat | `gereedschap/grond/hekken.py` (`Bron/route_hekken.glb`) | `hek`, `scherm`, `kademuren` |
+| Geparkeerde auto's: plekken uit de gemeentekaart | `gereedschap/grond/parkeren.py` (`Bron/autos.json`) | `in_vak` |
+| Geparkeerde auto's: modellen van Epic neerzetten (alleen op de pc) | `LelievletUnreal/Content/Python/plas/autos.py` | `modellen`, `autos` |
 | Vaarroute: struiken uit de hoogtemeting, ruige rand langs het water | `gereedschap/grond/groen_gemeten.py`, `gereedschap/grond/waterkant_route.py` | `groen`, `kandidaten`; `zet` |
 | Wat er op de luchtfoto groen of wit is langs de vaarroute | `gereedschap/grond/luchtfoto.py` | `kaarten` |
 | Land langs het Schiekanaal tot aan de beschoeiing | `gereedschap/grond/route_rand.py` (`Bron/route_rand.glb`) | `main` |

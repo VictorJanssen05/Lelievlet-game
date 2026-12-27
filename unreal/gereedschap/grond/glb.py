@@ -37,11 +37,16 @@ def delen(pad):
 
 
 def _stof(s):
-    return dict(pbrMetallicRoughness=dict(baseColorFactor=[*s[0], 1.0], metallicFactor=s[1], roughnessFactor=s[2])) if s else {}
+    if not s:
+        return {}
+    uit = dict(pbrMetallicRoughness=dict(baseColorFactor=[*s[0], 1.0], metallicFactor=s[1], roughnessFactor=s[2]))
+    if len(s) > 3:
+        uit['emissiveFactor'] = list(s[3])
+    return uit
 
 
 def schrijf(pad, naam, delen, stoffen=None):
-    """delen: [(materiaal, punten, normalen, uv, driehoeken, en misschien nog meer uv's)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid)}."""
+    """delen: [(materiaal, punten, normalen, uv, driehoeken, en misschien nog meer uv's)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid, en misschien eigen licht (r, g, b))}."""
     buf, zicht, acc, prim = bytearray(), [], [], []
 
     def erbij(a, t, soort, doel):
