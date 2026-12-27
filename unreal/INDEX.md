@@ -236,6 +236,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe een lantaarn, bank of stoplicht eruitziet | `Python/plas/straat.py` (model van Fab), `gereedschap/grond/straat_vormen.py`, `gereedschap/meubels/polyhaven.py` (bank en picknicktafel) | `fab_model`, `MAAT`, `Vorm`, `lantaarn` |
 | Parasols en tafels op het terras bij de molens | `gereedschap/grond/terras.py`, `gereedschap/grond/straat_vormen.py` | `parasol`; plekken in `Bron/terras.json` |
 | Draaiende wieken van De Ster en De Lelie | `gereedschap/grond/molens.py`; `wieken` in `Python/plas/neerzetten.py`; `Source/VletEffect.cpp` | `TekenEffecten` |
+| Haventerrein van Maasgroep 18 en Stella Maris: kademuur, bolders, hekken, plaat tussen steiger en wal | `gereedschap/haventerrein/terreinkade.py` | `wand`, `bolders`, `overgang`, `hekken` |
+| Wat er op dat terrein staat: kajaks, boten op een trailer, vuurplaats, veranda, tafels, reddingsboeien | `gereedschap/haventerrein/terreinboten.py`, `gereedschap/haventerrein/terreinspullen.py` | `kajaks`, `trailer`, `romp`; `TAFELS`, `BANKEN`, `STRUIKEN`, `veranda`, `boei` |
+| Tegels en gras op dat terrein | `Python/plas/haventerrein.py` | `erf`, `VELD`, `KLEUR` |
 | Steigers: waar ze liggen, planken, palen, rechtzetten | `gereedschap/steigers/maak_steigers.py`, vorm in `gereedschap/steigers/planken.py`, recht in `gereedschap/steigers/recht.py` | `maak`, `Hout`, `zet_haaks`, `omtrek_recht` |
 | Steigers: het hout in Unreal | `Python/plas/steigers.py` | `hout`, `KLEUR` |
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |

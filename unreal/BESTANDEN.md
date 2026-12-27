@@ -228,6 +228,14 @@ Draai `maak_steigers.py` opnieuw na `export.gd` met haven, stad, lopen of les: d
 - `oud_weg.py`: haalt de oude steigers uit de modellen; `kaart.py`: botsen en lopen
 - `Python/plas/steigers.py`: het hout in Unreal
 
+## Het haventerrein: `gereedschap/haventerrein/`
+
+De kade en de spullen op het terrein van Maasgroep 18 en Stella Maris, naar de luchtfoto's van PDOK. Draai `maak_haventerrein.py` opnieuw na `export.gd` met haven of lopen en na `maak_steigers.py`: de export zet de oude kade terug. Het duurt een paar tellen en kan vaker achter elkaar.
+
+- `maak_haventerrein.py`: `Bron/haventerrein.glb` en `haventerrein.json` (tafels, banken, struiken), haalt de oude kade en hekken uit `haven_<nr>.glb` en zet muren in `loopkaart.bin` (met `sluis/lopen.py`)
+- `terreinplek.py`: maten en assen van het terrein; `terreinkade.py`: kade en hekken; `terreinboten.py`: boten, kajaks en trailers; `terreinspullen.py`: de rest
+- `Python/plas/haventerrein.py`: tegels, gras en het neerzetten in Unreal
+
 ## Overig
 
 - `OVERSTAP.md`: plan, stand en leerpunten
