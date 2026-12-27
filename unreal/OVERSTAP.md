@@ -79,7 +79,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
   Foto's met `-padfoto` (daar is geen controller voor nodig), bekijken zonder Unreal met `gereedschap/pad_svg.cpp`. Nog niet geprobeerd met een echte controller.
 - Uitleg over het zeilen: X krachtpijlen, K zeilpunten, P druk op het zeil, O luchtstroom, T meetgegevens, G grafieken (bij de sluis is G de sluisknop). Ook in het actiewiel.
   De zeilkern maakt de pijlen en vraagt aan Unreal waar ze op het scherm komen. Bekijken zonder Unreal met `gereedschap/uitleg_svg.cpp`, foto's met `-uitlegfoto`.
-- Water in de boten: het watermateriaal laat het water weg in de acht dichtstbijzijnde rompen (`rompen.cpp`). Een nieuwe soort boot is een naam in `VORMEN` en `rompatlas.py` draaien.
+- Water in de boten: het watermateriaal laat het water weg in de 24 dichtstbijzijnde rompen (`rompen.cpp`), en tot 25 cm boven het boord zolang de boot vrij recht ligt. Een nieuwe soort boot is een naam in `VORMEN` en `rompatlas.py` draaien; heeft hij in Godot geen gat in het water, dan eerst een regel in `rompmeten.py`.
 - Schroefwater, spetters, windstrepen, deinende boten en stootwillen (toets komma): foto's met `-effectfoto`. Spetters en windstrepen kun je uitzetten bij Instellingen.
 - Riet, gras, bloemen en varens staan niet in het level: het spel zet ze neer in vakken rond de camera, een vak tegelijk (`VletGroei.cpp`). `groeikaart.bin` zegt per vierkante meter wat er mag groeien.
   Hoe ver je ze ziet, hangt af van Beeld in het menu. Foto's en de fps per plek met `-natuurfoto`. De modellen van de planten en de kozijnen (`sier_*.glb`) horen bij beide kaarten.

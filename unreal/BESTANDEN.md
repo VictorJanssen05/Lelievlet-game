@@ -192,6 +192,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `bouw_svg.cpp`: de schermen van zelf een parkoers maken bekijken zonder Unreal
 - `plaskaart.py`: de kaart van de plas onder een eigen parkoers, naar `Bron/menu/plaskaart.png`
 - `meet_ontwerp.gd`: hetzelfde parkoers in de editor van Godot, voor `test_bouwen.cpp`
+- `rompmeten.py`: meet de romp van de RIB en de Avontuur uit hun model, na `meet_motorboten.gd` draaien
 - `rompatlas.py`: de breedte van elke romp in een plaatje, na `export.gd` of `meet_motorboten.gd` draaien
 - `paspoort_svg.cpp`: het paspoort van je vlet bekijken zonder Unreal
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
