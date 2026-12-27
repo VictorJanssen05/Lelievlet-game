@@ -8,7 +8,7 @@ import os
 import unreal
 
 from .basis import BRON, MAP, eal, mel, probeer, zeg
-from .inlezen import bewaar_als, mesh, nanite
+from .inlezen import bewaar_als, mesh_eerst, nanite
 from .neerzetten import groep, schaduw_vast
 
 
@@ -30,20 +30,25 @@ def _vast_materiaal(soort, gebied="", bij="waterkant", kaart=1.0):
     return m
 
 
-def waterkant(assen):
-    with open(os.path.join(BRON, "waterkant.json"), encoding="utf-8") as f:
+def waterkant(assen, gebied="", label="Waterkant "):
+    """gebied: "" is de plas en de vaarroute, daarna volgt meteen de verte; Harderhaven: gereedschap/grond/waterkant_harderhaven.py."""
+    with open(os.path.join(BRON, gebied, "waterkant.json"), encoding="utf-8") as f:
         d = json.load(f)
     for soort, rijen in d.items():
         stof = "weide" if soort == "gras" else soort.replace("hoog_", "")      # een plant uit het spel (groei.py), behalve het gras dat over de rand hangt
-        model = mesh("waterkant_gras") if soort == "gras" else bewaar_als(eal.load_asset(MAP + "/vlet/groei_" + stof), "waterkant_" + soort)
-        model.set_material(0, _vast_materiaal(stof))
+        model = mesh_eerst("waterkant_gras", not gebied)[0] if soort == "gras" else eal.load_asset(MAP + "/vlet/groei_" + stof)
+        if gebied or soort != "gras":
+            model = bewaar_als(model, "waterkant_" + soort + gebied)      # eigen kopie: de kleur van de grond verschilt per gebied
+        model.set_material(0, _vast_materiaal(stof, gebied))
         nanite(model, True, True)
-        comp = groep("Waterkant " + soort, model, unreal.HierarchicalInstancedStaticMeshComponent)
+        eal.save_loaded_asset(model)
+        comp = groep(label + soort, model, unreal.HierarchicalInstancedStaticMeshComponent)
         comp.set_editor_property("world_position_offset_disable_distance", 6000)
         probeer("schaduw waterkant", schaduw_vast, comp)
         comp.add_instances([unreal.Transform(assen.punt(t[:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[3]), unreal.Vector(t[4], t[4], t[5])) for t in rijen], False, True)
         zeg("waterkant: %d %s" % (len(rijen), soort))
-    oever_ver("", assen, "Waterkant ver ")
+    if not gebied:
+        oever_ver("", assen, "Waterkant ver ")
 
 
 def oever_ver(gebied, assen, label):

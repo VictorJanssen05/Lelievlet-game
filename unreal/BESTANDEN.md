@@ -223,6 +223,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `oeverrand.py`: de lijnen waar een houten rand hoort; gebruikt door `beschoeiing.py` en `waterkant.py`
 - `oever_ver.py`: `Bron/oever_ver.json` en `Bron/harderhaven/oever_ver.json`; na `export.gd`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
+- `waterkant_harderhaven.py`: hoog gras, riet en bloemen op de oevers daar; draai het na `groen_buiten.py` en daarna `oever_ver.py`
 - `wal_harderhaven.py`: muren van Harderhaven en het water ervoor. Na een wijziging `kaartgrond.py`, `groen_buiten.py`, `oever_ver.py`, `beschoeiing.py` en `harderhaven_ver.py` draaien
 - `ligplaatsen.py`: waar woonboten liggen (BAG) en hoe groot ze zijn (AHN); hoort bij `woonboten.py`
 - `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`

@@ -18,6 +18,7 @@ from waterkant import bij_sluis
 
 VER, VER_BOS, DUN = 45.0, 16.0, 20.0      # m van het water: gras, hoog gras onder struiken, en vanaf waar het dunner staat
 STRUIK_VER = 22.0                         # m van het water
+SCHOOL, TUIN = (-475.0, -325.0, -475.0, -365.0), 22.0      # zeilschool in Harderhaven (x van, x tot, z van, z tot), en m rond een huis: daar wordt gemaaid
 STEIGER = 3.0                             # m vrij rond steigers, palen en muren
 HUIS = 28.0                               # m: zo dicht bij een huis geen wilgen tot in het water, daar kijk je vanaf de boot tegen de gevels aan
 M = 40                                    # m, een vak van WEI in groei.cpp
@@ -51,6 +52,59 @@ def rooster(g, stap=1.0):
 def nabij(punten, x, z, straal):
     d, _ = cKDTree(punten).query(np.stack([x, z], -1), distance_upper_bound=straal)
     return d < straal
+
+
+def golven(x, z, lengte):
+    """Grillige plekken van ongeveer lengte m breed, -1 tot 1."""
+    a, b = x / lengte, z / lengte
+    return 0.5 * np.sin(a * 2.1 + 1.6 * np.sin(b * 1.3 + 0.4)) + 0.5 * np.sin(b * 2.6 + 1.4 * np.sin(a * 1.1) + 1.9)
+
+
+def ruig(g, huizen):
+    """Waar niet elke week gemaaid wordt: weg van huizen, van het terrein van de zeilschool en van paden (1 vakje per m)."""
+    x, z = rooster(g)
+    dichtbij = (g.water > 0) & (g.water < VER)
+    uit = np.zeros(g.water.shape, bool)
+    uit[dichtbij] = ~nabij(huizen, x[dichtbij], z[dichtbij], TUIN)
+    a, b, c, d = SCHOOL
+    uit &= ~((x > a) & (x < b) & (z > c) & (z < d))
+    hard = np.isin(g.soort[::2, ::2], [NR[n] for n in ('asfalt', 'fietspad', 'pad', 'klinkers', 'stoep', 'parkeren')])
+    return uit & ~nd.binary_dilation(hard, iterations=2)
+
+
+def natuurlijk(g, h, huizen, oever):
+    """Van gemaaid gras een landschap: kort gazon bij huizen, ruige weide met langere plekken erbuiten, en een hoge strook langs het water (oever)."""
+    x, z = rooster(g)
+    r, plek = np.random.default_rng(6), golven(x, z, 9.0)
+    gewoon = h == np.float32(GEMAAID)
+    wild = ruig(g, huizen)
+    h = np.where(gewoon & wild, np.clip(0.26 + 0.16 * plek, 0.14, 0.46), h)
+    h = np.where(gewoon & ~wild, 0.11 + 0.03 * plek, h)
+    leeg = oever & (h == 0) & ((g.soort[::2, ::2] != NR['plein']) | (r.random(h.shape) < 0.45))      # tussen de stenen alleen losse pollen
+    h = np.where(leeg | (oever & (h > 0)), np.clip(0.55 + 0.22 * plek, 0.35, 0.8), h)
+    return h.astype(np.float32)
+
+
+def bosjes(g, oever, vast, huizen, zaad):
+    """Af en toe een klein bosje op de ruige oever: een paar lage wilgen of vlieren bij elkaar, op ongelijke afstand."""
+    r = np.random.default_rng(zaad)
+    x, z = rooster(g)
+    p = np.column_stack([x[oever], z[oever]])
+    p = p[~nabij(vast, *p.T, STEIGER + 1.0) & ~nabij(huizen, *p.T, 12.0)]
+    uit, midden = [], np.empty((0, 2))
+    for q in p[r.permutation(len(p))]:
+        if len(midden) and np.hypot(*(midden - q).T).min() < r.uniform(9.0, 34.0):
+            continue
+        midden = np.vstack([midden, q])
+        school = SCHOOL[0] < q[0] < SCHOOL[1] and SCHOOL[2] < q[1] < SCHOOL[3]      # daar blijft het laag: je moet de vletten op de kant zien
+        for _ in range(r.integers(2, 6)):
+            a = q + r.normal(0, 1.1, 2)
+            if g.op(g.water, *a, 1) < 0.3:
+                continue
+            nr, maat, diep = ((5, 17.5, 0.46), (7, 5.1, 0.02), (6, 4.2, 0.02))[r.choice(3, p=(0.6, 0.25, 0.15))]
+            f = r.uniform(0.7, 1.4 if school else 2.4) / (maat * (1 - diep))
+            uit.append([nr] + [round(float(w), 2) for w in (a[0], g.land(*a[:, None])[0] - maat * f * diep, a[1], f, f * r.uniform(0.85, 1.2), r.uniform(0, 360))])
+    return uit
 
 
 def gras(g, bomen, vast):
@@ -119,7 +173,8 @@ def wilgen(g, vast, huizen, zaad):
     goed = (s > 1.6) & (s < 7.0) & (golf > -0.1) & np.isin(g.op(g.soort, x, z, 2), [NR['bosgrond'], NR['planten']])
     x, z, s, golf = (q[goed] for q in (x, z, s, golf))
     groepje = vlekken(np.column_stack([x, z]))      # dezelfde gaten als langs de plas, anders wordt een lange groep een muur
-    goed = ~nabij(vast, x, z, STEIGER + 1.5) & ~nabij(huizen, x, z, HUIS) & (groepje > OPEN)
+    school = (x > SCHOOL[0]) & (x < SCHOOL[1]) & (z > SCHOOL[2]) & (z < SCHOOL[3])
+    goed = ~nabij(vast, x, z, STEIGER + 1.5) & ~nabij(huizen, x, z, HUIS) & (groepje > OPEN) & ~school
     x, z, s, golf, groepje = (q[goed] for q in (x, z, s, golf, groepje))
     h = (3.4 + 3.6 * golf + r.uniform(0, 1.2, len(x))) * np.interp(groepje, (OPEN, 0.6), (0.65, 1.1))
     return kronen(r, np.column_stack([x, z]), s, h, g.land(x, z), np.zeros(len(x), bool))
@@ -161,11 +216,16 @@ def main():
     print('route:', n, 'vakken gras,', len(b) // 1024, 'kB,', len(r), 'struiken')
     g = K.harderhaven()
     bomen = np.array([(t[1], t[3]) for t in lees('harderhaven/scene.json')['bomen']])
-    vast = bouwsels(['harderhaven/' + q for q in ('haven', 'steigers', 'jachtboten', 'haven_boten')])
-    h = gras(g, bomen, vast)
+    vast = bouwsels(['harderhaven/' + q for q in ('haven', 'steigers', 'jachtboten', 'haven_boten', 'zeilschool')])
+    huizen = gevels('harderhaven/stad_*.glb')
+    from waterkant_harderhaven import oever      # die gebruikt dit bestand ook
+    kant = oever(g)
+    h = natuurlijk(g, gras(g, bomen, vast), huizen, kant)
+    x, z = rooster(g)
+    h[kant] *= ~nabij(vast, x[kant], z[kant], 1.0)
     with open(os.path.join(BRON, 'harderhaven', 'graskaart.bin'), 'wb') as f:
         n = f.write(pak(np.round(h * 50).astype(np.uint8)))
-    r = struiken(g, bomen, vast, 12, 1.6) + wilgen(g, vast, gevels('harderhaven/stad_*.glb'), 22)
+    r = struiken(g, bomen, vast, 12, 1.6) + wilgen(g, vast, huizen, 22) + bosjes(g, kant, vast, huizen, 32)
     schrijf('harderhaven/struiken.json', r)
     print('Harderhaven:', int((h > 0).sum()), 'm2 gras,', n // 1024, 'kB,', len(r), 'struiken')
 

@@ -262,6 +262,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Grond onder water bij de kade van Maasgroep 18 | `gereedschap/grond/haven_nat.py` | `VAKKEN` |
 | Overgang van land naar water: gras over de beschoeiing, riet ervoor, bloemen erachter | plekken en model: `gereedschap/grond/waterkant.py`; neerzetten: `Python/plas/waterkant.py` | `rand`, `kruiden`, `model`; `waterkant` |
 | Waar op de plas een houten rand hoort (getekend op de kaart of aangevuld) | `gereedschap/grond/oeverrand.py` | `randlijnen`, `aangevuld`, `spelrand` |
+| Harderhaven: ruige oever, bloemen, lengte van het gras en lage bosjes | `gereedschap/grond/waterkant_harderhaven.py` (`Bron/harderhaven/waterkant.json`), `gereedschap/grond/groen_buiten.py` | `oever`, `dunner_riet`; `natuurlijk`, `ruig`, `bosjes` |
 | Harderhaven: damwanden, waar het echte water begint en gazon in de achtertuinen | `gereedschap/grond/wal_harderhaven.py` (`Bron/harderhaven/wal.json`) | `voor_de_wal`, `ondiep`, `tuinen` |
 | Woonboten langs de vaarroute (plek en maat; model, ramen en botsen) | `gereedschap/grond/ligplaatsen.py`, `gereedschap/grond/woonboten.py`; ramen neerzetten: `Python/plas/sier.py` | `ligplaatsen`, `boten`, `VRIJ`; `woonboot`, `hek`, `botsen` |
 | Ramen in de huizen langs de vaarroute | `gereedschap/grond/route_ramen.py`; neerzetten: `Python/plas/sier.py` | `losse_ramen`, `raam_in`; `sier` |

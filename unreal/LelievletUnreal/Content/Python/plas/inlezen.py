@@ -42,6 +42,14 @@ def mesh_eens(naam):
     return KLAAR[naam]
 
 
+def mesh_eerst(naam, eerste):
+    """Voor een model dat eerst op de plas (eerste) en daarna in Harderhaven staat: (model, of het nu ingelezen is en dus nog een materiaal moet krijgen)."""
+    vers = eerste or naam not in KLAAR
+    if vers:
+        KLAAR[naam] = mesh(naam)
+    return KLAAR[naam], vers
+
+
 def plaatje(naam, eind=".png"):
     for a in importeer(naam + eind, MAP + "/plaatjes"):
         if isinstance(a, unreal.Texture2D) and a.get_name() == os.path.basename(naam):
