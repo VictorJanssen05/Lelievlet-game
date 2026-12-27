@@ -1,6 +1,7 @@
 // Het spel opbouwen, en alle bestanden van een vaargebied inlezen.
 #include "eigen.h"
 #include "gebied.h"
+#include "golfburen.h"
 #include "helling.h"
 #include "klus.h"
 #include "loods.h"
@@ -9,7 +10,7 @@
 
 namespace vletspel {
 
-VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)) {}
+VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)), golfburen(new Golfburen(*this)) {}
 VletSpel::Binnen::~Binnen() { samen.reset(); }
 
 VletSpel::VletSpel(bool zoals_godot) : b(new Binnen) { b->zoals_godot = zoals_godot; }

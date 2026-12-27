@@ -1,5 +1,6 @@
 // VletSpel naar buiten toe: verder rekenen in vaste stappen, en de getallen voor het scherm.
 #include "eigen.h"
+#include "golfburen.h"
 #include "helling.h"
 #include "klus.h"
 #include "loods.h"
@@ -144,6 +145,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		b->trek_sleep();
 		const int64_t botsingen = b->vlet.impact_count;
 		if (baan) b->baan.voor(STAP);
+		b->golfburen->til();
 		if (!b->helling->stap(STAP)) {      // op de kar of in de loods rekent de boot niet mee
 			const Variant uit = b->vlet.step(b->invoer, b->env, &b->plas, STAP);
 			b->meters.schijn_ms = getal(uit["apparent"]);
