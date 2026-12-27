@@ -41,6 +41,8 @@ void AVletPawn::TekenMotorboten()
 	for (int32 Nr = 0; Nr < Motorboten.Num(); Nr++)
 	{
 		const vletspel::MotorBeeld& M = Beelden[Nr];
+		if (Motorboten[Nr].Wortel->GetVisibleFlag() != M.zichtbaar) Motorboten[Nr].Wortel->SetVisibility(M.zichtbaar, true);
+		if (!M.zichtbaar) continue;      // een extra RIB die niemand opriep
 		Motorboten[Nr].Wortel->SetWorldTransform(Omzetten(M.boot));
 		for (int32 K = 0; K < Motorboten[Nr].Delen.Num(); K++)
 		{
@@ -83,9 +85,11 @@ void AVletPawn::MotorFotos(float DeltaSeconds)
 		KijkAfstand = Afstand;
 		KijkRust = 0.0;
 	};
+	int32 Aantal = 0;      // zonder de extra RIB's
+	for (const vletspel::MotorBeeld& M : Spel->motorboten()) Aantal += M.zichtbaar ? 1 : 0;
 	const auto Stop = [&](int32 Nr) { if (Nu(24.0 + 8.0 * Nr)) Spel->neem_motorboot(Nr); };      // telkens de volgende boot
-	for (int32 Nr = 1; Nr < Motorboten.Num(); Nr++) Stop(Nr);
-	const double Weg = 24.0 + 8.0 * Motorboten.Num();
+	for (int32 Nr = 1; Nr < Aantal; Nr++) Stop(Nr);
+	const double Weg = 24.0 + 8.0 * Aantal;
 	if (Nu(Weg)) BeginPlek();
 	if (Nu(Weg + 1.0)) WalIn.roep_motorboot = true;
 	const double T = ProefWacht - Weg;
@@ -104,7 +108,7 @@ void AVletPawn::MotorFotos(float DeltaSeconds)
 	else if (T < 46.0) Kijk(150.0, 0.3, 16.0);
 	else if (T < 52.0) Kijk(75.0, 0.25, 17.0);
 	else if (T > 57.0) Kijk(150.0, 0.35, 5.5);
-	for (int32 Nr = 1; Nr < Motorboten.Num(); Nr++)
+	for (int32 Nr = 1; Nr < Aantal; Nr++)
 	{
 		const FString Naam = UTF8_TO_TCHAR(Spel->motorboten()[Nr].sleutel.c_str());
 		if (Nu(27.5 + 8.0 * Nr)) Foto(*FString::Printf(TEXT("%s_1_voor"), *Naam));

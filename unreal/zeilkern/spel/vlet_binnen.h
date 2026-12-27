@@ -150,6 +150,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool sleept = false;                                          // heeft een beting om mee te slepen
 		boten::Sleep sleep;
 		std::unique_ptr<Scheepsdek> dek;                              // alleen als je erop kunt rondlopen (vlet_dek.cpp)
+		bool extra = false, weg = false;                              // extra: een RIB erbij voor samen zeilen; weg: die ligt nergens, tot iemand hem oproept
 		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
 		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
 		double dek_koers = 0.0;                                       // rad, toen de schipper voor het laatst meebewoog
@@ -221,6 +222,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void wissel_sleep();
 	void trek_sleep();
 	void maak_sleeplijn(std::vector<Houding>& uit);
+	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
 	void meters_sleep();
 	void meng_motorboten(double t);
 	void meters_motorboot();

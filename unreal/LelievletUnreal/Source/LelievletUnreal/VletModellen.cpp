@@ -62,21 +62,7 @@ void AVletPawn::Teken()
 		Delen[I]->SetVisibility(H.zichtbaar);
 		if (H.zichtbaar) Delen[I]->SetRelativeTransform(Omzetten(H));
 	}
-	const std::vector<vletspel::Houding>& Touw = Spel->lijnen();
-	while (Lijnen.Num() < static_cast<int32>(Touw.size())) Lijnen.Add(MaakModel(TEXT("lijn"), false));
-	for (int32 I = 0; I < Lijnen.Num(); I++)
-	{
-		const bool bEr = I < static_cast<int32>(Touw.size()) && Touw[I].zichtbaar;      // de ene boot heeft meer lijnen dan de andere
-		Lijnen[I]->SetVisibility(bEr);
-		if (!bEr) continue;
-		const vletspel::Houding& H = Touw[I];
-		// een lijn blijft minstens ongeveer een beeldpunt breed, anders valt hij in de verte in streepjes uiteen
-		FTransform T = Omzetten(H);
-		const double Ver = FVector::Dist(Camera->GetComponentLocation(), Wortel->GetComponentLocation()) * 0.01;
-		const double Dik = FMath::Max(1.0, Ver * 0.0008 / FMath::Max(T.GetScale3D().X, 0.0001));
-		T.SetScale3D(T.GetScale3D() * FVector(Dik, Dik, 1.0));
-		Lijnen[I]->SetRelativeTransform(T);
-	}
+	TekenLijnen(Lijnen, Spel->lijnen(), Wortel);
 	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenWol();
@@ -85,6 +71,29 @@ void AVletPawn::Teken()
 	TekenAndereLopers();
 	TekenMotorboten();
 	TekenWater();
+}
+
+/// Touwen, in de assen van de boot Aan.
+void AVletPawn::TekenLijnen(TArray<TObjectPtr<UStaticMeshComponent>>& Stukken, const std::vector<vletspel::Houding>& Touw, USceneComponent* Aan)
+{
+	while (Stukken.Num() < static_cast<int32>(Touw.size()))
+	{
+		UStaticMeshComponent* Stuk = MaakModel(TEXT("lijn"), false);
+		if (Aan != Wortel) Stuk->AttachToComponent(Aan, FAttachmentTransformRules::KeepRelativeTransform);
+		Stukken.Add(Stuk);
+	}
+	// een lijn blijft minstens ongeveer een beeldpunt breed, anders valt hij in de verte in streepjes uiteen
+	const double Ver = FVector::Dist(Camera->GetComponentLocation(), Aan->GetComponentLocation()) * 0.01;
+	for (int32 I = 0; I < Stukken.Num(); I++)
+	{
+		const bool bEr = I < static_cast<int32>(Touw.size()) && Touw[I].zichtbaar;      // de ene boot heeft meer lijnen dan de andere
+		Stukken[I]->SetVisibility(bEr);
+		if (!bEr) continue;
+		FTransform T = Omzetten(Touw[I]);
+		const double Dik = FMath::Max(1.0, Ver * 0.0008 / FMath::Max(T.GetScale3D().X, 0.0001));
+		T.SetScale3D(T.GetScale3D() * FVector(Dik, Dik, 1.0));
+		Stukken[I]->SetRelativeTransform(T);
+	}
 }
 
 void AVletPawn::TekenZeil(int32 Nr, bool bEersteKeer)

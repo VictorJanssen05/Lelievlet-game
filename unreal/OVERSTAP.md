@@ -35,7 +35,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
       Harderhaven is een tweede level: kies in het startmenu bij Plek voor Harderhaven, of start met `-harderhaven`. Daar vaar je de negen Bootjes van de zeilschool, de Whaly en de Animal.
 - [~] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina. Vrij zeilen en wedstrijden met hooguit acht spelers op een server: boten, lopers, motorboten, sluizen, botsen, wind en golven zijn voor iedereen gelijk. Getest buiten Unreal met twee spelers en een server (`zeilkern/spel/test_samen.cpp`), nog niet bekeken in Unreal.
       Proberen op een computer: start het spel twee keer, met `-naam=Anna` en `-naam=Bram`. Foto's: twee keer tegelijk, met `-samenfoto=open -naam=Anna` en `-samenfoto=mee -naam=Bram`. Poorten: UDP 48800 tot 48808 (spelen) en 48790 tot 48792 (vinden), dus naast de Godot-server. Er is een losse server (`sh unreal/zeilkern/server/server.sh <map> [windows]`), nog niet op de clubcomputer gezet. Zijn beheerpagina staat op poort 48793 (TCP) en gaat alleen open op het eigen netwerk; het adres en de code staan in het venster van de server. Voor spelen via internet moeten de UDP-poorten open in de router, de beheerpagina juist niet.
-      Nog te doen: sleeplijnen van anderen in beeld, en meer dan een RIB per spel.
+      Iedere speler kan met F6 een eigen RIB oproepen: er liggen er meer klaar dan je ziet (`Motorplek::extra`), tot acht motorboten per gebied. Je ziet ook de sleeplijn van een ander. Beide zijn getest buiten Unreal, nog niet bekeken op de pc.
 - [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
 
 ## De zeilkern

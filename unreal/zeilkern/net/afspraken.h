@@ -8,7 +8,7 @@
 
 namespace net {
 
-constexpr int VERSIE = 3;
+constexpr int VERSIE = 4;
 constexpr const char* SPELVERSIE = "1";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
@@ -17,7 +17,7 @@ constexpr int KAMERS = 8, MAX_SPELERS = 8;
 constexpr double STAND_ELKE = 0.05;                      // s, zo vaak gaan de standen rond
 constexpr size_t NAAM_MAX = 14, SPELNAAM_MAX = 30;       // letters
 constexpr size_t MAX_BERICHT = 4096;                     // bytes
-constexpr int MOTORBOTEN = 8;                            // hooguit zoveel soorten in een gebied
+constexpr int MOTORBOTEN = 8;                            // hooguit zoveel motorboten in een gebied, met de extra RIB's
 
 enum Bericht : uint8_t {
 	// speler naar server

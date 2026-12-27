@@ -7,6 +7,7 @@ namespace vletspel {
 
 namespace {
 const std::array<const char*, boten::WAARDEN> WAARDE_NAAM = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur"};
+constexpr int HOOGUIT = 8;      // motorboten in een gebied, net als net::MOTORBOTEN; wat over is zijn extra RIB's, voor samen zeilen
 Vector2 paar(const Variant& v, int i = 0) { return Vector2(getal(v[i]), getal(v[i + 1])); }
 }
 
@@ -17,10 +18,15 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 	insteek.langs = paar(beeld_["langs"]);
 	insteek.uit = paar(beeld_["uit"]);
 	for (const Variant& v : beeld_["water"]) insteek.vakken.push_back({paar(v), paar(v, 2)});
-	for (const Variant& b : beeld_["boten"]) {
+	std::vector<Variant> lijst;
+	for (const Variant& b : beeld_["boten"]) lijst.push_back(b);
+	const size_t eigen = lijst.size();
+	while (eigen > 0 && lijst.size() < HOOGUIT) lijst.push_back(Variant(lijst[0]));
+	for (const Variant& b : lijst) {
 		Motorplek m;
 		MotorBeeld uit;
 		m.sleutel = uit.sleutel = b["sleutel"].tekst();
+		m.extra = motorboten.size() >= eigen;
 		m.naam = uit.naam = b["naam"].tekst();
 		m.boot = boten::maak_motorboot(m.sleutel, insteek, maten);
 		if (!m.boot || b["ligplaats"].size() != 3) return false;
@@ -72,6 +78,8 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 void VletSpel::Binnen::meng_motorboten(double t) {
 	for (size_t i = 0; i < motorboten.size(); i++) {
 		const Motorplek& m = motorboten[i];
+		motor_beeld[i].zichtbaar = !m.weg;
+		if (m.weg) continue;
 		boten::Motorboot::Stand s = m.boot->stand(t);
 		if (m.dek) s.w[boten::W_DEUR] = m.dek->deur * m.dek->deur * (3.0 - 2.0 * m.dek->deur);
 		MotorBeeld& uit = motor_beeld[i];

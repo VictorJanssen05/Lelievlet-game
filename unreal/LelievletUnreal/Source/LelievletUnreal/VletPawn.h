@@ -80,6 +80,7 @@ private:
 
 	UStaticMesh* LaadModel(const FString& Naam);
 	UStaticMeshComponent* MaakModel(const TCHAR* Naam, bool bSchaduw = true);
+	void TekenLijnen(TArray<TObjectPtr<UStaticMeshComponent>>& Stukken, const std::vector<vletspel::Houding>& Touw, USceneComponent* Aan);
 	UTexture2D* MaakPlaatje(int32 Breedte, int32 Hoogte);
 	static void VulPlaatje(UTexture2D* Plaatje, const std::vector<float>& Getallen);
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);

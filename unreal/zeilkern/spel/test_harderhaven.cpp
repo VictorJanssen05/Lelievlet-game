@@ -38,8 +38,10 @@ int test_harderhaven(const std::string& spel) {
 	s.zet_boot(3);
 	tik({}, 5);
 	const auto& boten = s.motorboten();
-	meld(boten.size() == 4 && boten[0].sleutel == "rib", "vier motorboten", static_cast<double>(boten.size()), 0.0);
-	for (int nr = 0; nr < static_cast<int>(boten.size()); nr++) {
+	int liggen = 0;
+	for (const auto& m : boten) liggen += m.zichtbaar ? 1 : 0;
+	meld(liggen == 4 && boten.size() == 8 && boten[0].sleutel == "rib" && !boten[4].zichtbaar, "vier motorboten in de haven, en RIB's op afroep", liggen, static_cast<double>(boten.size()));
+	for (int nr = 0; nr < liggen; nr++) {
 		s.neem_motorboot(nr);
 		tik({}, 60);
 		const Punt box = s.vaartuig().plek;

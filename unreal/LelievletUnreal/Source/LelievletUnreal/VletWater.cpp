@@ -130,7 +130,7 @@ void AVletPawn::TekenRompen(double X, double Z)
 	for (const vletspel::MotorBeeld& M : Spel->motorboten())
 	{
 		const double D = FMath::Square(M.boot.plek.x - X) + FMath::Square(M.boot.plek.z - Z);
-		if (M.romp.breedte > 0.0 && D < Ver) { Bij = &M; Ver = D; }
+		if (M.zichtbaar && M.romp.breedte > 0.0 && D < Ver) { Bij = &M; Ver = D; }
 	}
 	if (!Bij) return;
 	const FString Sleutel = UTF8_TO_TCHAR(Bij->sleutel.c_str());

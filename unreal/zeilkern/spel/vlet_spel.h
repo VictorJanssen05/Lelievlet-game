@@ -112,6 +112,7 @@ struct AndereBoot {
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	int scouts = 3;                            // aan boord, met de stuurman erbij
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
+	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of leeg
 };
 
 /// Een andere speler die loopt of zwemt (samen_anderen.cpp).
@@ -140,7 +141,7 @@ struct MotorBeeld {
 	std::vector<Deel> delen;
 	Punt oog;                    // ogen van de stuurman, in de boot
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
-	bool bemand = false;
+	bool bemand = false, zichtbaar = true;
 	RompVak romp;                // het gat in het water; breedte 0: geen
 };
 
