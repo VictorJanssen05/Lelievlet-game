@@ -46,9 +46,13 @@ def al_gebouwd():
     vol = np.zeros((M, M), bool)
     for pad in glob.glob(os.path.join(BRON, 'stad_*.glb')) + glob.glob(os.path.join(BRON, 'route_[0-9]*.glb')):
         for naam, v, f in glb.lees(pad):
-            if naam != 'gevel':
+            if naam not in ('gevel', 'palet'):
                 continue
-            q = v[f][:, :, [0, 2]]
+            q = v[f]
+            if naam == 'palet':      # huizen vlak langs het water hebben losse ramen (route_ramen.py); kades en hekken zijn lager
+                n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+                q = q[(np.abs(n[:, 1]) < 0.2 * np.linalg.norm(n, axis=1)) & (np.ptp(q[:, :, 1], axis=1) > 2.3)]
+            q = q[:, :, [0, 2]]
             q = q[((q > np.array([X0, Z0]) + 1) & (q < np.array([X0, Z0]) + M - 1)).all((1, 2))]
             for t in np.linspace(0, 1, 12):
                 for a, b in ((0, 1), (1, 2), (2, 0)):
@@ -73,13 +77,13 @@ class Bak:
         if lang < 0.4:
             return
         r = (b - a) / lang
-        n = np.array([-r[1], r[0]])                # buitenkant
+        n = np.array([r[1], -r[0]])                # buitenkant; z wijst naar het zuiden, dus dat is links op de kaart
         langs = np.array([n[1], -n[0]])            # zo telt het materiaal naar rechts
         aantal = max(1, round(lang / (2.0 if stijl == 0 else 2.7)))
         lagen = max(1, round((goot - y0) / 3.0))
         breed, hoog = lang / aantal, (goot - y0) / lagen
         s = np.sign(langs @ r)
-        for p, y in ((a, y0), (b, y0), (b, yb), (a, y0), (b, yb), (a, ya)):
+        for p, y in ((a, y0), (b, yb), (b, y0), (a, y0), (a, ya), (b, yb)):      # Unreal tekent alleen de kant waar deze volgorde tegen de klok in gaat
             u = (p - a) @ r / breed
             self.gevel.append((p[0], y, p[1], n[0], 0, n[1], u, (y - y0) / hoog, s * breed, hoog, kleur, stijl * 200 + toeval, aantal, lagen))
 

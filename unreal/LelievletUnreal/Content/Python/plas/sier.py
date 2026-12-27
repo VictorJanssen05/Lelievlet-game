@@ -1,4 +1,4 @@
-"""Kozijnen, deuren, goten, lijsten en balkons van de huizen langs het water (gereedschap/export/sier.gd)."""
+"""Kozijnen, deuren, goten, lijsten en balkons van de huizen langs het water (gereedschap/export/sier.gd), op de plas, langs de vaarroute en in Harderhaven."""
 import math
 import os
 import struct
@@ -15,7 +15,13 @@ VERF = {}             # materialen die al gemaakt zijn
 
 
 def sier(gebied, assen):
-    with open(os.path.join(BRON, gebied, "sier.bin"), "rb") as f:
+    _bestand(os.path.join(BRON, gebied, "sier.bin"), "", assen)
+    if not gebied:
+        _bestand(os.path.join(BRON, "sier_route.bin"), "route ", assen)      # gereedschap/grond/route_ramen.py
+
+
+def _bestand(pad, waar, assen):
+    with open(pad, "rb") as f:
         ramen, balken = struct.unpack("<2i", f.read(8))
         ramen = list(struct.iter_unpack("<8f", f.read(ramen * 32)))
         balken = list(struct.iter_unpack("<9f", f.read(balken * 36)))
@@ -24,9 +30,9 @@ def sier(gebied, assen):
         per.setdefault(int(r[6]), []).append(r)
     for model, lijst in sorted(per.items()):
         plekken = [unreal.Transform(assen.punt(r[0:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-math.degrees(r[3])), unreal.Vector(r[4], 1.0, r[5])) for r in lijst]
-        _zet("Ramen %d" % model, _model("sier_%d" % model), plekken, [r[7] for r in lijst])
-    _zet("Goten en lijsten", _model("sier_balk"), [_balk(b, assen) for b in balken], [b[8] for b in balken], BALK_VER)
-    zeg("%d ramen en %d balken" % (len(ramen), len(balken)))
+        _zet("Ramen %s%d" % (waar, model), _model("sier_%d" % model), plekken, [r[7] for r in lijst])
+    _zet("Ramen %sgoten" % waar if waar else "Goten en lijsten", _model("sier_balk"), [_balk(b, assen) for b in balken], [b[8] for b in balken], BALK_VER)
+    zeg("%s%d ramen en %d balken" % (waar, len(ramen), len(balken)))
 
 
 def _kruis(a, b):
