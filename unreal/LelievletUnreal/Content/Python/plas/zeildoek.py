@@ -33,7 +33,9 @@ def zeildoek(naam):
     punt = knoop(m, unreal.MaterialExpressionVertexColor, -900, 700)
     # het doek is hier en daar wat verbleekt en vuil
     code = RUIS + ("float3 q = float3(U * %.2f, 0.5);\nfloat vlek = s.n(q * 1.3) * 0.6 + s.n(q * 4.1) * 0.4;\n"
-                   "return lerp(K * lerp(0.86, 1.10, vlek) * lerp(0.86, 1.0, W.r), V, D);" % MAAT[zeil])
+                   "float3 k = K * lerp(0.86, 1.10, vlek) * lerp(0.86, 1.0, W.r);\n"
+                   "k *= lerp(1.0, 0.78, saturate(dot(k, float3(0.21, 0.72, 0.07)) * 1.2));\n"      # wit doek kaatst in het echt zo'n 70% terug; meer licht te fel op
+                   "return lerp(k, V, D);" % MAAT[zeil])
     kleur = hlsl(m, code, [("U", uv0, ""), ("K", doek, "RGB"), ("W", weef, "RGB"), ("V", punt, ""), ("D", druk, "")], F3, 0)
     vast(kleur, "", MP.MP_BASE_COLOR)
     vast(hlsl(m, "return K * L * float3(%.3f, %.3f, %.3f);" % DOOR, [("K", kleur, ""), ("L", doek, "A")], F3, 300), "", MP.MP_SUBSURFACE_COLOR)

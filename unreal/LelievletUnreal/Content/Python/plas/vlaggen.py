@@ -27,8 +27,8 @@ def vlaggen():
     for naam, lang in VLAGGEN.items():
         m = _doek("M_vlag_" + naam)
         t = knoop(m, unreal.MaterialExpressionTextureSample, -900, 0, texture=plaatje("vlag_" + naam))
-        vast(t, "RGB", MP.MP_BASE_COLOR)
-        vast(hlsl(m, "return K * L * 0.42;", [("K", t, "RGB"), ("L", t, "A")], F3, 200), "", MP.MP_SUBSURFACE_COLOR)
+        vast(hlsl(m, "return K * 0.78;", [("K", t, "RGB")], F3, 0), "", MP.MP_BASE_COLOR)      # wit doek kaatst zo'n 70% terug, niet alles
+        vast(hlsl(m, "return K * L * 0.33;", [("K", t, "RGB"), ("L", t, "A")], F3, 200), "", MP.MP_SUBSURFACE_COLOR)
         uv0 = knoop(m, unreal.MaterialExpressionTextureCoordinate, -1500, 0)
         fijn = hlsl(m, "return U * float2(%.3f, %.3f);" % (lang / WEEFSEL, lang * 0.62 / WEEFSEL), [("U", uv0, "")], F2, 300)
         vast(hlsl(m, "return normalize(float3(W.xy * 0.5, W.z));", [("W", lees(m, bootfoto("doek", "normaal"), fijn, "normaal", 300), "RGB")], F3, 300), "", MP.MP_NORMAL)

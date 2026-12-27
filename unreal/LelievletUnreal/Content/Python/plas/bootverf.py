@@ -21,7 +21,7 @@ STOFFEN = {
     "blok": ("hout", "doft", 0.3, (3.0, 18.0), (1.5, 1.6, 1.6), 0.9),
     "rood": ("lak", (0.107, 0.0033, 0.0065), 0.30),
     "binnen": ("lak", (0.507, 0.253, 0.073), 0.42),
-    "geel": ("lak", (0.880, 0.440, 0.010), 0.34),
+    "geel": ("lak", (0.700, 0.350, 0.008), 0.34),
     "beslag": ("metaal", (0.56, 0.57, 0.58), 0.34),
 }
 # begin van de naam van een vak: stof; de laatste twee zijn de rand en de kap van de romp, in de kleur van de binnenkant
