@@ -1,5 +1,6 @@
 // Waar de kar, de deuren, de bokken, het touw en de helpers staan (scripts/world/helling_kar.gd, botenloods.gd en gameplay/helling_beeld.gd).
 #include "helling.h"
+#include "loods.h"
 
 namespace vletspel {
 
@@ -96,7 +97,7 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 		double x = 0.0, z = 0.0;
 		t.naar_kaart(h.p, x, z);
 		const Grond g = b.kaart.op(x, z);
-		helpers.push_back({{x, g.water ? KADE : g.hoogte, z}, t.koers(h.kijk_a, h.kijk_d), lijven[i].get(), h.zegt, b.boot_nr});
+		helpers.push_back({{x, g.water ? KADE : g.hoogte, z}, t.koers(h.kijk_a, h.kijk_d), lijven[i].get(), h.zegt, b.boot_nr, {}, "", {}});
 	}
 }
 
@@ -129,12 +130,13 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 	}
 	for (int i = 0; i < PLEKKEN; i++) {
 		const Stand& s = LOODS_PLEK[i];
-		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + 0.05, s.hoek + (kar.boeg_land ? 0.0 : GD_PI)));
+		const bool reserve = i == RESERVE_PLEK;
+		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + 0.05, s.hoek + ((reserve ? b.loods->boeg_achter : kar.boeg_land) ? 0.0 : GD_PI)));
 		beeld.nummer[i] = houding(stel({s.a, s.d}, KADE + 0.056, s.hoek + GD_PI));
-		beeld.bok[i].zichtbaar = erf.plek == i;
-		beeld.nummer[i].zichtbaar = erf.plek != i;
+		beeld.bok[i].zichtbaar = reserve || erf.plek == i;
+		beeld.nummer[i].zichtbaar = !beeld.bok[i].zichtbaar;
 	}
-	beeld.doel = erf.duwt && !erf.schuift() ? 0 : -1;
+	beeld.doel = erf.duwt && !erf.schuift() ? VRIJE_PLEK : -1;
 	maak_touw(k, mix.kar_d);
 	zet_helpers(dt);
 	if (bezig()) zet_mij(dt, mix);

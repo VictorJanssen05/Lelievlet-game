@@ -190,15 +190,15 @@ int test_helling(VletSpel& s, const std::string& map) {
 	const bool erf = duw(17.8, -15.7), binnen = duw(10.2, -15.7);
 	meld(erf && binnen, "door de deuren de loods in geduwd (a, d)", plek().a, plek().d);
 	tik(&Invoer::gebruiken);
-	speel(10.0, niets, [&] { return s.helling().bok[0].zichtbaar; });
+	speel(10.0, niets, [&] { return s.helling().bok[helling::VRIJE_PLEK].zichtbaar; });
 	speel(1.0, niets, nullptr);
-	meld(s.helling().bok[0].zichtbaar && std::hypot(plek().a - 4.0, plek().d + 16.1) < 0.05, "geparkeerd op plek 1 (a, d)", plek().a, plek().d);
+	meld(s.helling().bok[helling::VRIJE_PLEK].zichtbaar && std::hypot(plek().a - 9.6, plek().d + 12.4) < 0.05, "geparkeerd op plek 2, naast de reservevlet (a, d)", plek().a, plek().d);
 	const double kar_a = t.naar_terrein(s.helling().kar.plek.x, s.helling().kar.plek.z).a;
 	meld(std::fabs(kar_a - 20.9) < 0.01 && s.motorboten()[0].zichtbaar, "de kar staat weer in de helling en de RIB ligt terug", kar_a);
 	speel(20.0, niets, [&] { return s.andere_lopers().empty(); });
 	meld(s.andere_lopers().empty(), "de helpers zijn naar huis");
-	meld(!loop(4.0, -16.1, 4.0), "door de geparkeerde boot loop je niet heen (a, d)", ik().a, ik().d);
-	const bool naar_deur = loop(8.6, -14.6, 6.0) && loop(12.0, -15.7, 6.0) && loop(15.0, -15.7, 6.0);
+	meld(!loop(9.6, -12.4, 4.0), "door de geparkeerde boot loop je niet heen (a, d)", ik().a, ik().d);
+	const bool naar_deur = loop(12.7, -12.0, 3.0) && loop(12.65, -14.5, 6.0) && loop(12.0, -15.7, 6.0) && loop(15.0, -15.7, 6.0);
 	meld(naar_deur, "door de open deuren naar buiten (a, d)", ik().a, ik().d);
 	loop(14.4, -15.7, 3.0);
 	tik(&Invoer::gebruiken);
@@ -206,7 +206,7 @@ int test_helling(VletSpel& s, const std::string& map) {
 	meld(!loop(11.0, -15.7, 4.0), "met de deuren dicht kom je er niet in (a, d)", ik().a, ik().d);
 	tik(&Invoer::gebruiken);
 	loop(8.6, -15.7, 8.0);
-	const bool dichtbij = loop(5.6, -15.7, 4.0) || !s.meters().knoppen.empty();
+	const bool dichtbij = loop(9.0, -14.6, 4.0) || !s.meters().knoppen.empty();
 	meld(dichtbij && !s.meters().knoppen.empty(), s.meters().knoppen.empty() ? "niets te doen bij de boot" : s.meters().knoppen[0].wat.c_str(), ik().a, ik().d);
 	tik(&Invoer::gebruiken);
 	speel(8.0, niets, [&] { return s.meters().tip.empty() && !s.meters().knoppen.empty(); });

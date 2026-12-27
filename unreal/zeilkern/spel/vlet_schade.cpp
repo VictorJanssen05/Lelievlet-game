@@ -4,6 +4,7 @@
 
 #include "eigen.h"
 #include "helling.h"
+#include "loods.h"
 #include "toetsen.h"
 
 namespace vletspel {
@@ -90,6 +91,7 @@ void VletSpel::Binnen::Eigen::als_nieuw() {
 bool VletSpel::zet_romp(const std::string& glb) {
 	if (!b->eigen->romp.lees_glb(glb)) return false;
 	b->eigen->neem_over();
+	b->loods->schade.neem_over(b->loods->staat);
 	return true;
 }
 const eigen::Romp& VletSpel::romp() const { return b->eigen->romp; }

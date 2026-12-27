@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
 
 	Klap k;      // een kras en een deuk aan de kant waar je erbij kunt
 	k.stof = STAAL;
-	k.nz = p.t.naar_terrein(p.op_boot({0.0, 0.0, 1.0}).x, p.op_boot({0.0, 0.0, 1.0}).z).a > 4.0 ? 1.0 : -1.0;
+	k.nz = p.t.naar_terrein(p.op_boot({0.0, 0.0, 1.0}).x, p.op_boot({0.0, 0.0, 1.0}).z).d < -12.4 ? 1.0 : -1.0;
 	k.z = 0.9 * k.nz;
 	k.x = 0.9;
 	k.e = 60.0;
@@ -57,8 +57,9 @@ int main(int argc, char** argv) {
 	p.s.doe_klap(k);
 	kijk(!v.plekken.empty() && v.deuken.size() == 1, "er is wat te doen: plekken en deuken", static_cast<double>(v.plekken.size()), static_cast<double>(v.deuken.size()));
 
-	p.loop(6.6, -14.6);
-	const bool bij = p.loop(6.4, -12.9) && p.loop(4.4, -12.6, 6.0);
+	p.loop(12.5, -14.5);      // achter je boot langs, en tussen de twee vletten door
+	p.loop(7.0, -14.5);
+	const bool bij = p.loop(6.2, -12.7) && p.loop(4.4, -12.6, 6.0);
 	kijk(bij && !p.s.meters().knoppen.empty() && p.s.meters().knoppen[0].wat == "Klussen: spullen pakken", "bij de verfhoek staat wat je kunt doen", p.ik().a, p.ik().d);
 	p.e();
 	p.stap(30);
@@ -82,7 +83,8 @@ int main(int argc, char** argv) {
 	};
 	SchadePlek plek = welke(false);
 	const int nummer = plek.id;
-	p.loop(6.6, -14.0);
+	p.loop(6.2, -12.9);
+	p.loop(7.0, -14.4);
 	naast(p, plek.p);
 	const auto vlak = [&](const SchadePlek& q) {
 		return [&p, q](double a, double b) { return p.op_boot({q.p.x + q.r * 0.9 * a, q.p.y + q.r * 0.9 * b, q.p.z}); };

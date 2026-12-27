@@ -4,6 +4,7 @@
 
 namespace helling {
 
+constexpr int RESERVE_PLEK = 0, VRIJE_PLEK = 1;           // van LOODS_PLEK: daar staat altijd de reservevlet, en daar komt jouw boot
 constexpr int DUWERS = 5;                                 // zoveel scouts kunnen er meeduwen
 /// De kant van het sleepoog bij deze hoek.
 inline Plek voorkant(double hoek) { return {std::sin(hoek), -std::cos(hoek)}; }

@@ -39,7 +39,7 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 		if (!a.er || !a.toen.te_voet) continue;
 		const net::LoperStaat& l = a.toen.loper;
 		const net::Speler* s = klant.zoek(a.id);
-		lopers.push_back({{l.x, l.y, l.z}, l.koers, a.lijf.get(), s->naam, s->boot});
+		lopers.push_back({{l.x, l.y, l.z}, l.koers, a.lijf.get(), s->naam, s->boot, {}, "", {}});
 	}
 }
 

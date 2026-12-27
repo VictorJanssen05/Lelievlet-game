@@ -19,6 +19,7 @@ void VletSpel::Binnen::Helling::begin(const Variant& g) {
 	t.kaart = &b.kaart;
 	b.kaart.anders = [this](double x, double z) { return t.muur(x, z); };
 	b.vlet.water_override = [this](double x, double z) { return t.geul(x, z); };
+	werk_los();
 }
 
 /// +1 = de boeg recht de kant op, -1 = recht het water op.
@@ -156,7 +157,7 @@ void VletSpel::Binnen::Helling::draai_om() {
 
 /// Waar je nu niet doorheen loopt: de boot in de loods, en de kar als hij stilstaat.
 void VletSpel::Binnen::Helling::werk_los() {
-	t.los.clear();
+	t.los = {kiellijn(LOODS_PLEK[RESERVE_PLEK], VLET)};
 	if (erf.plek >= 0) t.los.push_back(kiellijn(LOODS_PLEK[erf.plek], boot()));
 	else if (erf.vrij) {
 		if (!erf.duwt) t.los.push_back(kiellijn(erf.kar, boot()));
@@ -181,7 +182,7 @@ void VletSpel::Binnen::Helling::ruim_rib() {
 			rib = i;
 			if (aanvaren) zeg("De RIB is even opzij gelegd");
 		}
-	} else if (!nodig && rib >= 0 && afstand(p, {SLIP_A, D_ONDER}) > 20.0) rib_terug();
+	} else if (!nodig && rib >= 0 && (erf.plek >= 0 || afstand(p, {SLIP_A, D_ONDER}) > 20.0)) rib_terug();
 }
 
 void VletSpel::Binnen::Helling::rib_terug() {
@@ -198,6 +199,7 @@ bool VletSpel::Binnen::Helling::stap(double dt) {
 			laat_vrij();
 		}
 		rib_terug();
+		werk_los();
 		return false;
 	}
 	if (bezig() && !b.te_voet) laat_los();
