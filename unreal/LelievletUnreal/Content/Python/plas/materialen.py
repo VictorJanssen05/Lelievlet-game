@@ -1,4 +1,4 @@
-"""Materialen maken: de bouwstenen, blad en zeildoek, en de lijnen."""
+"""Materialen maken: de bouwstenen, blad en de lijnen. Zeildoek staat in zeildoek.py, lak en hout van de boten in bootverf.py."""
 import json
 import os
 
@@ -58,8 +58,7 @@ def bewaar(m):
 
 
 def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
-    """Blad of zeildoek: het licht van de zon schijnt erdoorheen. Het spel kan het plaatje wisselen (Doek) en
-    op een zeil de druk als kleur laten zien (Druk van 0 tot 1, de kleuren zitten in de punten van het zeil)."""
+    """Blad: het licht van de zon schijnt erdoorheen."""
     m = nieuw_materiaal(naam)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property("two_sided", dubbel)
@@ -69,13 +68,6 @@ def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
     k = knoop(m, unreal.MaterialExpressionMultiply, -500, 0)
     mel.connect_material_expressions(t, "RGB", k, "A")
     mel.connect_material_expressions(kleur(m, *tint, y=200), "", k, "B")
-    if not masker:
-        druk = knoop(m, unreal.MaterialExpressionScalarParameter, -700, 700, parameter_name="Druk", default_value=0.0)
-        punt = knoop(m, unreal.MaterialExpressionVertexColor, -900, 700)
-        meng = knoop(m, unreal.MaterialExpressionLinearInterpolate, -400, 0)
-        for van, naar in ((k, "A"), (punt, "B"), (druk, "Alpha")):
-            mel.connect_material_expressions(van, "", meng, naar)
-        k = meng
     vast(k, "", MP.MP_BASE_COLOR)
     s = knoop(m, unreal.MaterialExpressionMultiply, -300, 300)
     mel.connect_material_expressions(k, "", s, "A")
@@ -95,34 +87,6 @@ def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
         code = ("float3 q = P * 0.01;\nfloat a = dot(floor(q * 0.7), float3(1.7, 2.9, 2.3));\n"
                 "return %.3f * float3(sin(T * 1.9 + a), cos(T * 1.7 + a), 0.6 * sin(T * 2.3 + a * 1.3) + 0.5 * sin(T * 6.5 + dot(q, float3(3.1, 2.3, 4.7))));" % wind)
         vast(hlsl(m, code, [("P", n, ""), ("T", tijd, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 800), "", MP.MP_WORLD_POSITION_OFFSET)
-    return bewaar(m)
-
-
-def bootkleur():
-    """De verf van het beslag op mast en giek; het spel geeft elke boot zijn eigen kleur (VletVloot.cpp)."""
-    m = nieuw_materiaal("M_bootkleur")
-    m.set_editor_property("used_with_nanite", True)
-    k = knoop(m, unreal.MaterialExpressionVectorParameter, -300, 0, parameter_name="Kleur", default_value=unreal.LinearColor(0.578, 0.005, 0.027, 1.0))
-    vast(k, "", MP.MP_BASE_COLOR)
-    vast(getal(m, 0.3, 300), "", MP.MP_ROUGHNESS)
-    return bewaar(m)
-
-
-def romplak(assen):
-    """De romp van een Bootje van de zeilschool: gekleurd boven het berghout en zwart eronder (shaders/casco.gdshader).
-
-    Grens: hoogte in het model waar de kleur begint; -9 = het hart van het berghout, dat loopt gebogen langs de romp.
-    """
-    m = nieuw_materiaal("M_romplak")
-    m.set_editor_property("used_with_nanite", True)
-    plek = knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100)
-    rgb = knoop(m, unreal.MaterialExpressionVectorParameter, -900, 200, parameter_name="Kleur", default_value=unreal.LinearColor(0.434, 0.013, 0.021, 1.0))
-    grens = knoop(m, unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name="Grens", default_value=-9.0)
-    code = "float3 p = %s;\n" % assen.hlsl_naar_spel("P")
-    code += "float hart = Grens > -5.0 ? Grens : 0.1993 + p.x * (-0.0052 + p.x * (0.0377 + p.x * (0.0037 + p.x * 0.0012)));\n"
-    code += "return lerp(float3(0.0012, 0.0014, 0.0022), Kleur, smoothstep(hart - 0.003, hart + 0.003, p.y));"
-    vast(hlsl(m, code, [("P", naar_lokaal(m, plek, 100), ""), ("Kleur", rgb, ""), ("Grens", grens, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 100), "", MP.MP_BASE_COLOR)
-    vast(getal(m, 0.3, 300), "", MP.MP_ROUGHNESS)
     return bewaar(m)
 
 

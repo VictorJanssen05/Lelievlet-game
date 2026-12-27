@@ -5,13 +5,14 @@
 
 #include "../boten/vloot.h"
 #include "../bron/gd.h"
+#include "lees_los.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
 
 int vergelijk(VletSpel& s, const zeil::Variant& goud);      // test_spel.cpp
 
-int test_schouw(VletSpel& s, const std::string& map) {
+int test_schouw(VletSpel& s, const std::string& spel, const std::string& map) {
 	constexpr int POSEIDON = boten::VLETTEN;
 	int mis = 0;
 	const auto kijk = [&](bool goed, const char* wat) {
@@ -24,7 +25,12 @@ int test_schouw(VletSpel& s, const std::string& map) {
 	s.zet_boot(POSEIDON);
 	kijk(s.schouw() && s.boot_nr() == POSEIDON && s.model(ROMP) == "schouw_romp" && s.model(HENDEL).empty(), "gekozen, met zijn eigen modellen");
 	if (t.str().empty()) std::printf("(geen meting van Godot, zie test.sh)\n");
-	else mis += vergelijk(s, zeil::Variant::lees_json(t.str()));
+	else {
+		VletSpel recht(true);
+		recht.laad([&](const char* n) { return lees_los(spel, n); });
+		recht.zet_boot(POSEIDON);
+		mis += vergelijk(recht, zeil::Variant::lees_json(t.str()));
+	}
 	Invoer stil;
 	s.zet_boot(boten::VLETTEN + 2);
 	const Punt voor = s.boot().plek;

@@ -11,7 +11,7 @@ const SpulInfo SPUL[SPULLEN] = {
 	{"ammonia", SOP, "Fles ammonia", "Ammonia", 0.55f, 0.78f, 0.62f, 0},
 	{"water", SPONS, "Emmer schoon water met spons", "Water", 0.30f, 0.58f, 0.85f, 0},
 	{"rood", VERF, "Rode verf (romp)", "Rood", 0.36f, 0.045f, 0.075f, 0},
-	{"geel", VERF, "Gele verf (berghout)", "Geel", 0.98f, 0.72f, 0.08f, 0},
+	{"geel", VERF, "Gele verf (berghout)", "Geel", 0.855f, 0.627f, 0.086f, 0},      // zoals "geel" in Python/plas/bootverf.py, iets doffer dan in Godot
 	{"beige", VERF, "Beige verf (dolboord)", "Beige", 0.74f, 0.54f, 0.30f, 0},
 	{"lak", VERF, "Blanke lak (houtwerk)", "Lak", 0.62f, 0.36f, 0.12f, 0},
 	{"grond", VERF, "Grondverf (op blank staal)", "Grond", 0.55f, 0.56f, 0.55f, 0},

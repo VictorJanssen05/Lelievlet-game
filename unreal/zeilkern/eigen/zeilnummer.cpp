@@ -7,12 +7,11 @@
 namespace eigen {
 
 namespace {
-constexpr int BREED = 300, HALF = 54;      // beeldpunten: zoveel doek wordt eerst schoongemaakt
-constexpr int MIDDEN_Y = 437;
-constexpr int MIDDEN_X[2] = {337, 689}, SCHOON[2] = {510, 514};      // SCHOON: een x waar op dezelfde hoogte leeg doek ligt
-constexpr int TUSSEN[2] = {34, 20};
-constexpr int WIT[3] = {247, 240, 230};
-constexpr int MAAT = 1024;
+// maten in beeldpunten, zoals nummer() in gereedschap/zeildoek.py
+constexpr int MAAT = 2048, MIDDEN_Y = 873;
+constexpr int MIDDEN_X[2] = {673, 1376};
+constexpr int TUSSEN[2] = {67, 40};
+constexpr int INKT[4] = {230, 240, 247, 170};      // zoals het beeld in Unreal staat: blauw, groen, rood, en hoeveel licht er door de verf komt
 }
 
 bool ZeilCijfers::lees(const std::string& ruw) {
@@ -39,7 +38,6 @@ void ZeilCijfers::zet(std::vector<uint8_t>& beeld, int breed, int hoog, bool stu
 	if (!er() || breed != MAAT || hoog != MAAT || beeld.size() != static_cast<size_t>(MAAT) * MAAT * 4) return;
 	const int k = stuurboord ? 1 : 0, mx = MIDDEN_X[k];
 	const auto punt = [&](int x, int y) { return beeld.begin() + static_cast<long>(y * breed + x) * 4; };
-	for (int y = MIDDEN_Y - HALF; y < MIDDEN_Y + HALF; y++) for (int x = mx - BREED / 2; x < mx + BREED / 2; x++) std::copy_n(punt(SCHOON[k], y), 4, punt(x, y));
 	const size_t m = nummer.size() < 4 ? 0 : 1;
 	int lang = -TUSSEN[m], h = 0;
 	for (const char c : nummer) {
@@ -56,8 +54,7 @@ void ZeilCijfers::zet(std::vector<uint8_t>& beeld, int breed, int hoog, bool stu
 			for (int x = 0; x < q.b; x++) {
 				const int a = q.punten[static_cast<size_t>(y * q.b + x)];
 				const auto p = punt(rechts - x, boven + y);
-				// het beeld staat zoals in Unreal: blauw, groen, rood, dekking
-				for (int e = 0; e < 3; e++) p[e] = static_cast<uint8_t>(std::lround((p[e] * (255 - a) + WIT[2 - e] * a) / 255.0));
+				for (int e = 0; e < 4; e++) p[e] = static_cast<uint8_t>(std::lround((p[e] * (255 - a) + INKT[e] * a) / 255.0));
 			}
 		}
 		rechts -= q.b + TUSSEN[m];
