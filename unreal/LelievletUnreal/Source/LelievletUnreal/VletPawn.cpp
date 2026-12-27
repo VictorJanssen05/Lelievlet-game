@@ -38,7 +38,7 @@ AVletPawn::AVletPawn()
 	Camera->SetupAttachment(Wortel);
 	Camera->SetUsingAbsoluteLocation(true);
 	Camera->SetUsingAbsoluteRotation(true);
-	Camera->SetFieldOfView(75.0f);
+	Camera->SetFieldOfView(KIJKHOEK);
 	// vaste belichting, net als in het Godot-spel: anders wordt de boot spierwit zodra je op donker water kijkt
 	FPostProcessSettings& Beeld = Camera->PostProcessSettings;
 	Beeld.bOverride_AutoExposureMethod = true;

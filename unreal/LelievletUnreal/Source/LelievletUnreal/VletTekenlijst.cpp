@@ -48,6 +48,23 @@ int32 TekenLijst(const std::vector<vletspel::MeterDing>& Lijst, const TWeakObjec
 			}
 			FSlateDrawElement::MakeCustomVerts(Uit, Laag, Egaal, Hoeken, Volgorde, nullptr, 0, 0);
 		}
+		else if (D.soort == vletspel::MeterDing::VAKKEN)
+		{
+			TArray<FSlateVertex> Hoeken;
+			TArray<SlateIndex> Volgorde;
+			Hoeken.Reserve(static_cast<int32>(D.kleuren.size()) * 4);
+			Volgorde.Reserve(static_cast<int32>(D.kleuren.size()) * 6);
+			for (size_t V = 0; V < D.kleuren.size(); V++)
+			{
+				const float* R = &P[V * 4];
+				const FColor VakKleur = LijstKleur(D.kleuren[V]);
+				const SlateIndex Eerste = static_cast<SlateIndex>(Hoeken.Num());
+				for (const FVector2f& Hoek : { FVector2f(R[0], R[1]), FVector2f(R[2], R[1]), FVector2f(R[2], R[3]), FVector2f(R[0], R[3]) })
+					Hoeken.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Naar, Hoek * S, FVector2f(0.5f, 0.5f), VakKleur));
+				for (const int32 H : { 0, 1, 2, 0, 2, 3 }) Volgorde.Add(Eerste + static_cast<SlateIndex>(H));
+			}
+			if (Hoeken.Num() > 0) FSlateDrawElement::MakeCustomVerts(Uit, Laag, Egaal, Hoeken, Volgorde, nullptr, 0, 0);
+		}
 		else if (D.soort == vletspel::MeterDing::VAK)
 		{
 			const FSlateRoundedBoxBrush Vak(FSlateColor(FLinearColor::White), D.maat * S, FSlateColor(FLinearColor::Transparent), 0.0f);

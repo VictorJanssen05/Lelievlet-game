@@ -12,8 +12,8 @@
 /// Wie de vorige keer in Harderhaven stopte, begint daar ook weer: zonder dit laadt eerst de hele plas en daarna pas Harderhaven.
 class FLelievletModule : public FDefaultGameModuleImpl
 {
-	virtual void StartupModule() override { Wacht = FCoreDelegates::OnPostEngineInit.AddStatic(&FLelievletModule::KiesLevel); }
-	virtual void ShutdownModule() override { FCoreDelegates::OnPostEngineInit.Remove(Wacht); }
+	virtual void StartupModule() override { Wacht = FCoreDelegates::GetOnPostEngineInit().AddStatic(&FLelievletModule::KiesLevel); }
+	virtual void ShutdownModule() override { FCoreDelegates::GetOnPostEngineInit().Remove(Wacht); }
 
 	static void KiesLevel()
 	{
