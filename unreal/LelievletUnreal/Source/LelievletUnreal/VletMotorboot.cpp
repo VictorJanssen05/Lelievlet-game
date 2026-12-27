@@ -58,6 +58,7 @@ void AVletPawn::TekenMotorboten()
 			if (bZie) Motorboten[Nr].Delen[K]->SetRelativeTransform(Omzetten(M.delen[K].stand));
 		}
 		TekenTrossen(Motorboten[Nr], M);
+		TekenLamp(Motorboten[Nr], M, Nr == MotorNr && Stand == ECamera::AanBoord);
 	}
 }
 

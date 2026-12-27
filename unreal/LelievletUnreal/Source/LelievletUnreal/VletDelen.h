@@ -11,6 +11,7 @@ class UAudioComponent;
 class UCameraComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UPointLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
 class USoundWave;
@@ -62,6 +63,7 @@ struct FMotorboot
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw;      // landvasten, alleen bij de Avontuur (VletAvontuur.cpp)
+	UPROPERTY() TObjectPtr<UPointLightComponent> Lamp;              // zacht licht in de stuurhut als jij daar staat, ook alleen bij de Avontuur
 	TArray<FTransform> TouwWas;
 };
 

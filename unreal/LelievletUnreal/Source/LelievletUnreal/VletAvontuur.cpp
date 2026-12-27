@@ -1,8 +1,10 @@
-// De Avontuur tekenen voor zover hij anders is dan de andere motorboten: zijn landvasten, en -avontuurfoto. De losse delen gaan mee in VletMotorboot.cpp,
+// De Avontuur tekenen voor zover hij anders is dan de andere motorboten: zijn landvasten, het licht in de stuurhut, en -avontuurfoto. De losse delen gaan mee in VletMotorboot.cpp,
 // wat er beweegt rekent zeilkern/spel/vlet_avontuur.cpp uit.
 #include "VletPawn.h"
 
+#include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "VletHulp.h"
 
 /// Alle stukjes touw samen in een component. Ligt het schip stil, dan verandert er niets en wordt er ook niets naar de videokaart gestuurd.
@@ -32,6 +34,29 @@ void AVletPawn::TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M)
 		if (Nu.Num() > 0) Boot.Touw->AddInstances(Nu, false);
 	}
 	Boot.TouwWas = MoveTemp(Nu);
+}
+
+/// Door de kleine ruiten komt te weinig daglicht binnen om het dashboard te zien; je eigen ogen zouden daaraan wennen, de camera niet.
+/// De lamp doet dat na: op elk moment van de dag even licht in beeld. Hij is alleen aan als je zelf in de hut staat.
+void AVletPawn::TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan)
+{
+	if (M.sleutel != "avontuur" || (!bAan && !Boot.Lamp)) return;
+	if (!Boot.Lamp)
+	{
+		Boot.Lamp = NewObject<UPointLightComponent>(this);
+		Boot.Lamp->SetMobility(EComponentMobility::Movable);
+		Boot.Lamp->SetupAttachment(Boot.Wortel);
+		Boot.Lamp->SetRelativeLocation(Plek({ M.oog.x + 0.1, M.oog.y + 0.3, M.oog.z }));      // vlak onder het dak
+		Boot.Lamp->SetIntensityUnits(ELightUnits::Candelas);
+		Boot.Lamp->SetAttenuationRadius(260.0f);
+		Boot.Lamp->SetSourceRadius(40.0f);      // groot en zacht, geen lampje dat in het glas spiegelt
+		Boot.Lamp->SetSpecularScale(0.0f);
+		Boot.Lamp->SetCastShadows(false);
+		Boot.Lamp->SetLightColor(FLinearColor(1.0f, 0.95f, 0.88f));
+		Boot.Lamp->RegisterComponent();
+	}
+	if (Boot.Lamp->GetVisibleFlag() != bAan) Boot.Lamp->SetVisibility(bAan);
+	if (bAan) Boot.Lamp->SetIntensity(1.5f * FMath::Pow(2.0f, -Camera->PostProcessSettings.AutoExposureBias));
 }
 
 /// -avontuurfoto: op zijn ligplaats, in de stuurhut, een lijn los bij de bolder, wegvaren, en de stuurhut omlaag.
@@ -64,7 +89,7 @@ void AVletPawn::AvontuurFotos(float DeltaSeconds)
 	if (T < 5.0) Kijk(-40.0, 0.2, 24.0);
 	else if (T < 9.0) Kijk(40.0, 0.35, 20.0);
 	else if (T < 13.0) Kijk(150.0, 0.3, 16.0);
-	else if (T < 17.0) { Stand = ECamera::AanBoord; KijkHoogte = 0.25; }
+	else if (T < 17.0) { Stand = ECamera::AanBoord; KijkRichting = 0.0; KijkHoogte = -0.32; }      // aan boord telt de richting vanaf de boeg: over het stuurwiel naar het dashboard
 	else if (T < 28.0) Kijk(110.0, 0.3, 24.0);
 	else if (T < 38.0) Kijk(-140.0, 0.4, 14.0);
 	else Kijk(150.0, 0.3, 26.0);

@@ -135,6 +135,7 @@ private:
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
 	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M);
+	void TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan);
 	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();
 	void LegOever();
@@ -290,8 +291,7 @@ private:
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 
 	// proefvaart (-proefvaart op de opdrachtregel): vaart zelf een rondje, maakt foto's en meet de snelheid
-	bool bProefvaart = false;
-	bool bHaven = false;               // -haven: beginnen voor Maasgroep 18
+	bool bProefvaart = false, bHaven = false;      // -haven: beginnen voor Maasgroep 18
 	FString Kwaliteit;                 // -kwaliteit=, leeg = zoals Unreal het instelt
 	FString ProefMap;                  // eigen map voor de beelden als -tijd= is meegegeven
 	double ProefTijd = 0.0, ProefWacht = 0.0;

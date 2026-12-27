@@ -1,5 +1,4 @@
 // De krachtpijlen, zeilpunten en luchtstroom op het scherm, en de uitleg van de kleuren op het zeil.
-#include <algorithm>
 #include <cmath>
 
 #include "uitleg.h"
@@ -51,7 +50,7 @@ void pijl(Doek& d, const P2& a, const P2& b, double straal, uint32_t kleur) {
 
 struct Vak { double x, y, b, h; };
 
-/// Teksten die over elkaar zouden vallen, schuiven omlaag.
+/// Teksten die over elkaar zouden vallen, schuiven omlaag tot er plaats is.
 void tekst(Doek& d, std::vector<Vak>& bezet, const Merk& m, const P2& p) {
 	constexpr double MAAT = 23.0, REGEL = 27.0;
 	std::vector<std::string> regels{""};
@@ -62,8 +61,14 @@ void tekst(Doek& d, std::vector<Vak>& bezet, const Merk& m, const P2& p) {
 	double breed = 0.0;
 	for (const std::string& r : regels) breed = std::fmax(breed, tekst_breed(r, MAAT));
 	Vak v{p.x - breed * 0.5 - 12.0, p.y - 17.0, breed + 24.0, REGEL * static_cast<double>(regels.size()) + 8.0};
-	std::sort(bezet.begin(), bezet.end(), [](const Vak& a, const Vak& b) { return a.y < b.y; });
-	for (const Vak& o : bezet) if (v.x < o.x + o.b && o.x < v.x + v.b && v.y < o.y + o.h + 4.0 && o.y < v.y + v.h + 4.0) v.y = o.y + o.h + 4.0;
+	for (bool schuift = true; schuift;) {      // opnieuw kijken na elke keer schuiven: hij kan op een andere terechtkomen
+		schuift = false;
+		for (const Vak& o : bezet) {
+			if (v.x >= o.x + o.b || o.x >= v.x + v.b || v.y >= o.y + o.h + 4.0 || o.y >= v.y + v.h + 4.0) continue;
+			v.y = o.y + o.h + 4.001;
+			schuift = true;
+		}
+	}
 	bezet.push_back(v);
 	d.vak(v.x, v.y, v.b, v.h, ACHTER, 10.0);
 	for (size_t i = 0; i < regels.size(); i++) d.tekst(v.x + v.b * 0.5, v.y + 3.0 + REGEL * static_cast<double>(i), regels[i], m.kleur, MAAT, 0);

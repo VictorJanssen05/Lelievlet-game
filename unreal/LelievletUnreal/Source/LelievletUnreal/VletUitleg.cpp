@@ -103,6 +103,7 @@ void AVletPawn::UitlegFotos(float DeltaSeconds)
 	WalIn.automaat = true;
 	WalIn.koers_doel = ProefWacht < 62.0 ? 80.0 : 270.0;
 	struct FMoment { double Tijd; uint32 Toon; double Richting, Hoogte, Afstand; const TCHAR* Naam; };      // Richting: graden vanaf de boeg
+	// de bemanning schuin van achteren: recht van opzij zitten er twee op dezelfde doft achter elkaar
 	static const FMoment Momenten[] = {
 		{ 32.0, 0, 215.0, 0.10, 6.0, TEXT("uitleg_1_wolletjes") },
 		{ 37.0, vletspel::TOON_PIJLEN, 215.0, 0.18, 12.0, TEXT("uitleg_2_krachtpijlen") },
@@ -112,8 +113,8 @@ void AVletPawn::UitlegFotos(float DeltaSeconds)
 		{ 57.0, vletspel::TOON_METEN, 215.0, 0.18, 12.0, TEXT("uitleg_6_meetgegevens") },
 		{ 62.0, vletspel::TOON_GRAFIEKEN, 215.0, 0.18, 12.0, TEXT("uitleg_7_grafieken") },
 		{ 76.0, vletspel::TOON_DRUK | vletspel::TOON_PIJLEN, 215.0, 0.18, 12.0, TEXT("uitleg_8_voor_de_wind") },
-		{ 79.0, 0, 90.0, 0.30, 6.0, TEXT("uitleg_9_met_zijn_vieren") },
-		{ 82.0, 0, 90.0, 0.30, 6.0, TEXT("uitleg_10_met_zijn_tweeen") },
+		{ 79.0, 0, 205.0, 0.55, 5.5, TEXT("uitleg_9_met_zijn_vieren") },
+		{ 82.0, 0, 205.0, 0.55, 5.5, TEXT("uitleg_10_met_zijn_tweeen") },
 	};
 	if (Nu(25.0)) BeginPlek();
 	double Vorige = 26.0;
