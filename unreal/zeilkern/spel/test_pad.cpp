@@ -152,7 +152,7 @@ int test_pad(VletSpel& s) {
 	kijk(los_wiel && los_kaart, "de lijst met toetsen maakt plaats voor het wiel en de kaart");
 
 	// aan de kant: X maakt vast, stapt uit en stapt weer in; losgooien zit in het wiel
-	s.zet_start(-530.6, -61.6, 335.6);
+	s.zet_start(-541.3, -73.7, 138.4);
 	kijk(std::fabs(s.meters().wind_uit - was) < 1e-6, "op een nieuwe plek is de wind weer gewoon");
 	wiel("Wrikken");
 	for (int i = 0; i < 1200 && s.meters().kan_vast == 0; i++) beeld();

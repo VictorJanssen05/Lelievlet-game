@@ -29,13 +29,14 @@ int test_aanleggen(VletSpel& s) {
 	meld(s.meters().vast == 0 && s.meters().kan_vast == 0, "open water", s.meters().vast, s.meters().kan_vast);
 
 	for (const double bft : {3.0, 6.0}) {
-		// langs de kop van de steiger van Maasgroep 18, met de zeilen neer
+		// langs de lange steiger van Maasgroep 18, met de zeilen neer
 		s.zet_windkracht(bft);
-		s.zet_start(-530.6, -61.6, 335.6);
+		s.zet_start(-541.3, -73.7, 138.4);
 		tik(strijk);
 		for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);
 		const int kan = s.meters().kan_vast;
 		tik(vast);
+		vaar(s, 5.0, niets);      // hij komt schuin aan en zwaait eerst langszij
 		const Punt begin = s.boot().plek;
 		double weg = 0.0, snel = 0.0;
 		for (int i = 0; i < 60 * 40; i++) {
@@ -64,5 +65,14 @@ int test_aanleggen(VletSpel& s) {
 		meld(s.meters().vast == 0 && ver({-505.35, 0.0, -10.3}, s.boot().plek) > weg - 6.0, "paal los (m van de paal)", ver({-505.35, 0.0, -10.3}, s.boot().plek), 0.0);
 	}
 	s.zet_windkracht(4.0);
+
+	// hier begint hij met zijn boeg voorbij het midden van de kop van de steiger: hij moet er vanzelf uit komen
+	s.zet_start(-530.6, -61.6, 335.6);
+	tik(strijk);
+	vaar(s, 20.0, niets);
+	const Houding na = s.boot();
+	double diep = 9.0;      // m van de hartlijn van de steiger, aan de kant waar zijn midden is
+	for (const double l : {2.8, 1.5, 0.0, -1.5, -2.7}) diep = std::fmin(diep, 0.911 * (na.plek.x + na.x.x * l + 531.01) + 0.413 * (na.plek.z + na.x.z * l + 65.76));
+	meld(diep > 0.7, "uit de steiger geduwd (m van het midden)", diep, 0.0);
 	return mis;
 }

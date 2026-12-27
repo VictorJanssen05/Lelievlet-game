@@ -80,6 +80,7 @@ int main(int argc, char** argv) {
 	}
 	for (int i = 0; i < 10; i++) kijk(naam[i], erg[i], i == 1 || i == 7 || i == 9 ? 0.0 : i == 8 ? 0.5 : 2e-3);
 	std::printf("     %d plekken, bij %d raakt de mast een brug\n", static_cast<int>(m["plekken"].size()), bij_brug);
+	bool loopt = true;
 	double kolk = 0.0, deur = 0.0, bezig = 0.0, plek = 0.0;
 	int nr = 0;
 	for (const Variant& t : m["tijden"]) {
@@ -91,7 +92,10 @@ int main(int argc, char** argv) {
 			continue;
 		}
 		const double nu = getal(t[0]);
-		kolk = maxf(kolk, absf(sl.kolk_peil(nr, nu) - getal(t[1])));
+		// onderweg loopt het water zoals in het echt, in Godot gelijkmatig: alleen begin en eind horen gelijk te zijn
+		const double sinds = nu - sl.stand[nr].toen;
+		if (sinds < route::Sluizen::DICHT || sinds > route::Sluizen::DICHT + route::Sluizen::VUL) kolk = maxf(kolk, absf(sl.kolk_peil(nr, nu) - getal(t[1])));
+		loopt = loopt && absf((sl.kolk_peil(nr, nu + 0.05) - sl.kolk_peil(nr, nu - 0.05)) * 10.0 - sl.stijging(nr, nu)) < 0.01;
 		for (int k = 0; k < 2; k++) deur = maxf(deur, absf(sl.deur_open(nr, k, nu) - getal(t[2 + k])));
 		bezig = maxf(bezig, absf(sl.bezig(nr, nu) - getal(t[4])));
 		Variant d = Variant::lijst({});
@@ -110,6 +114,7 @@ int main(int argc, char** argv) {
 		}
 	}
 	kijk("water in de kolk (m)", kolk, 1e-4);
+	kijk("stijging hoort bij het peil", loopt ? 0.0 : 1.0, 0.0);
 	kijk("deuren open", deur, 1e-4);
 	kijk("nog bezig (s)", bezig, 1e-4);
 	kijk("plek van de deuren (m)", plek, 1e-3);

@@ -1,0 +1,135 @@
+// Wat je ziet en hoort van een sluis die werkt: deuren, schuiven en lampen, water dat door de schuiven spuit, lekkende deuren en natte muren.
+// Het schutten zelf staat in route/sluizen.cpp, de knop en de tekst in vlet_route.cpp.
+#include "vlet_binnen.h"
+#include "voorkeuren.h"
+
+namespace vletspel {
+
+namespace {
+constexpr double OP_KADE = 0.4, PUNT = 0.12;              // m: zover telt de loopplank door op de kade, en voorbij de punt waar de deuren elkaar raken
+constexpr double PLANK_HALF = 0.28, PLANK_HOOG = 0.10;    // m: halve breedte van de loopplank en zijn hoogte boven de deur (gereedschap/sluis/deuren.py)
+constexpr double DEUR_BOVEN[2] = {2.15, 2.5};             // m boven de plas (gereedschap/sluis/maat.py)
+constexpr double DROOGT = 0.012;                          // m/s: zo snel zakt de natte rand op de muur achter het water aan
+constexpr double ZIE = 160.0, ZIE_LEK = 70.0, HOOR = 45.0; // m
+constexpr int EERSTE = Schroefwater::BOTEN - 2;           // de laatste twee banen van het schroefwater zijn van de schuiven
+const SchroefSoort SCHUIFSTRAAL{"schuif", 0.55, 0.45, 0.6, 1000.0, 1.0, 5.0, 0.3};
+}  // namespace
+
+void VletSpel::peilen(double uit[4]) const {
+	uit[0] = route::PEIL[route::BOEZEM];
+	uit[1] = route::PEIL[route::SCHIE];
+	for (int nr = 0; nr < 2; nr++) uit[2 + nr] = b->plas.route ? b->plas.route->sluizen.kolk_peil(nr, b->beeld.tijd) : 0.0;
+}
+
+/// Op elk deurblad ligt een loopplank: zijn de deuren dicht, dan loop je zo naar de overkant.
+void VletSpel::Binnen::leg_planken(const Vector2& ik) {
+	kaart.planken.clear();
+	if (!plas.op_route(ik.x)) return;
+	const route::Sluizen& s = plas.route->sluizen;
+	const int nr = s.knop_bij(ik);
+	if (nr < 0) return;
+	for (int kant = 0; kant < 2; kant++) {
+		const double open = s.deur_open(nr, kant, env.sim_time);
+		route::Sluizen::Blad blad[2];
+		s.bladen(nr, kant, open, blad);
+		for (const route::Sluizen::Blad& b : blad) {
+			const double lang = b.scharnier.distance_to(b.eind);
+			const Vector2 r = (b.eind - b.scharnier) / lang, m = b.scharnier + r * ((lang - OP_KADE + PUNT) * 0.5);
+			kaart.planken.push_back({{m.x, m.y, r.x, r.y, (lang + OP_KADE + PUNT) * 0.5, PLANK_HALF, DEUR_BOVEN[nr] + PLANK_HOOG}, open <= 0.0});
+		}
+	}
+}
+
+/// Waar de vier paar sluisdeuren, hun schuiven en hun lampen nu staan; leeg waar geen sluis is.
+const std::vector<SluisKant>& VletSpel::sluisdeuren() const {
+	std::vector<SluisKant>& uit = b->deuren;
+	if (!b->plas.route) return uit;
+	const route::Sluizen& s = b->plas.route->sluizen;
+	const double t = b->beeld.tijd;
+	uit.resize(s.lijst.size() * 2);
+	for (int i = 0; i < static_cast<int>(uit.size()); i++) {
+		const int nr = i / 2, kant = i % 2, naar = s.stand[nr].kant;
+		const double open = s.deur_open(nr, kant, t), buiten = route::PEIL[route::Sluizen::water_aan(nr, kant)];
+		const double was = route::PEIL[route::Sluizen::water_aan(nr, 1 - naar)];
+		route::Sluizen::Blad blad[2];
+		s.bladen(nr, kant, open, blad);
+		SluisKant& u = uit[i];
+		u.sluis = nr;
+		u.groen = open >= 1.0;
+		u.kolk = s.kolk_peil(nr, t);
+		u.nat = maxf(u.kolk, was - DROOGT * (t - s.stand[nr].toen));
+		u.schuif = s.schuif_open(nr, kant, t);
+		u.verval = open > 0.0 ? 0.0 : s.verval(nr, kant, t);
+		u.water = minf(u.kolk, buiten);
+		const bool buiten_hoog = buiten >= route::PEIL[route::Sluizen::water_aan(nr, 1 - kant)];
+		u.buiten = buiten;
+		u.hoog = buiten_hoog ? buiten : u.kolk;
+		u.laag = buiten_hoog ? u.kolk : buiten;
+		for (int k = 0; k < 2; k++) {
+			const Vector2 d = blad[k].eind - blad[k].scharnier;
+			u.scharnier[k] = {blad[k].scharnier.x, 0.0, blad[k].scharnier.y};
+			u.draai[k] = -std::atan2(d.y, d.x);
+			route::Sluizen::Blad toe[2];      // de planken zitten in het model aan de kant van +z en horen aan het hoge water
+			s.bladen(nr, kant, 0.0, toe);
+			const Vector2 r = toe[k].eind - toe[k].scharnier, w = s.omlaag(nr);
+			u.spiegel[k] = -r.y * w.x + r.x * w.y > 0.0;
+			const route::Sluis& sl = s.lijst[nr];      // de lampen staan aan de buitenkant van de deur
+			const Vector2 p = (kant == 0 ? sl.a - sl.r * 1.2 : sl.b + sl.r * 1.2) + sl.q * ((k == 0 ? -1.0 : 1.0) * (sl.half + 0.55));
+			u.lamp[k] = {p.x, DEUR_BOVEN[nr] + 2.5, p.y};
+		}
+	}
+	return uit;
+}
+
+/// Hoe hard je het water en de deuren hoort, 0..1.
+void VletSpel::Binnen::hoor_sluis(int nr, const Vector2& ik) {
+	const route::Sluizen& s = plas.route->sluizen;
+	const route::Sluis& sl = s.lijst[nr];
+	const double t = env.sim_time;
+	const int naar = s.stand[nr].kant;
+	const auto dichtbij = [&](int kant) { return 1.0 - smoothstep(4.0, HOOR, ik.distance_to(kant == 0 ? sl.a : sl.b)); };
+	meters.sluis_water = std::sqrt(s.straal(nr, t)) * dichtbij(naar);
+	for (int kant = 0; kant < 2; kant++) {
+		const double open = s.deur_open(nr, kant, t);
+		if (open > 0.0 && open < 1.0) meters.sluis_deur = maxf(meters.sluis_deur, dichtbij(kant) * smoothstep(0.0, 0.06, minf(open, 1.0 - open)));
+	}
+}
+
+/// Elk beeld: het witte water achter de schuiven, en druppels uit de naden van dichte deuren.
+void VletSpel::Binnen::woel_sluis(const Vector3& oog, bool spat, double dt) {
+	if (!plas.route || dt <= 0.0) return;
+	const route::Sluizen& s = plas.route->sluizen;
+	const double t = beeld.tijd;
+	const auto water = [&](double x, double z) { return plas.water_y(env, x, z, t); };
+	for (int nr = 0; nr < static_cast<int>(s.lijst.size()); nr++) {
+		const route::Sluis& sl = s.lijst[nr];
+		if (Vector2(oog.x, oog.z).distance_to((sl.a + sl.b) * 0.5) > ZIE) continue;
+		const Vector2 weg = s.omlaag(nr);
+		route::Sluizen::Blad blad[2];
+		const int naar = s.stand[nr].kant;
+		s.bladen(nr, naar, 0.0, blad);
+		const double hard = s.straal(nr, t), snel = 0.4 * std::sqrt(2.0 * 9.81 * s.verval(nr, naar, t));
+		for (int k = 0; k < 2; k++) {
+			const Vector2 p = (blad[k].scharnier + blad[k].eind) * 0.5 + weg * 0.5;
+			Straal q;
+			q.x = p.x;
+			q.z = p.y;
+			q.vx = weg.x * snel;
+			q.vz = weg.y * snel;
+			q.wit = q.glad = std::sqrt(hard);
+			schroef.volg(EERSTE + k, SCHUIFSTRAAL, q, dt);
+		}
+		if (!spat) continue;
+		for (int kant = 0; kant < 2; kant++) {
+			const double val = s.verval(nr, kant, t);
+			if (s.deur_open(nr, kant, t) > 0.0 || val < 0.05 || Vector2(oog.x, oog.z).distance_to(kant == 0 ? sl.a : sl.b) > ZIE_LEK) continue;
+			s.bladen(nr, kant, 0.0, blad);
+			const double laag = minf(s.kolk_peil(nr, t), route::PEIL[route::Sluizen::water_aan(nr, kant)]);
+			// de naad in het midden lekt het meest, bij de muren een beetje
+			spetters.lek(0, Vector3(blad[0].eind.x, laag, blad[0].eind.y), weg, val, 34.0, water, dt);
+			for (int k = 0; k < 2; k++) spetters.lek(1 + k, Vector3(blad[k].scharnier.x, laag, blad[k].scharnier.y) + Vector3(weg.x, 0.0, weg.y) * 0.1, weg, val, 9.0, water, dt);
+		}
+	}
+}
+
+}  // namespace vletspel

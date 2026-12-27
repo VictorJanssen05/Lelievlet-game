@@ -1,0 +1,57 @@
+// De twee sluiswachters: waar ze staan, wanneer ze naar de deuren lopen en wat ze zeggen.
+#include "sluiswacht.h"
+
+#include <cmath>
+
+namespace vletspel {
+
+using namespace zeil;
+
+namespace {
+constexpr double ZICHT = 90.0, ROEP = 14.0;               // m tot de sluis waarop je hem ziet, en tot hemzelf waarop hij iets zegt
+constexpr double LOOP = 1.5, DRAF = 3.0, DRAAI = 5.0;     // m/s, rad/s
+constexpr double NAAST = 0.45, BIJ_DEUR = 1.6;            // m van de rand van de kade, en van de deur
+constexpr double NABLIJF = 12.0;                          // s dat hij nog bij de open deuren blijft staan
+constexpr double POST[2] = {11.0, 40.0};                  // m van deur a: hier staat hij als er niets te doen is
+constexpr int HUID[2] = {1, 2}, HAAR[2] = {3, 0}, JAS[2] = {6, 6};
+}
+
+void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, double t, const Lijf& model, int vloot, std::vector<AndereLoper>& uit) {
+	for (int nr = 0; nr < 2 && nr < static_cast<int>(s.lijst.size()); nr++) {
+		const route::Sluis& sl = s.lijst[static_cast<size_t>(nr)];
+		Wachter& w = wie[nr];
+		const double mijn = (ik - sl.a).dot(sl.r), opzij = (ik - sl.a).dot(sl.q);
+		if (std::hypot(mijn - clampf(mijn, 0.0, sl.lang), opzij) > ZICHT) {
+			w.langs = -1.0;
+			continue;
+		}
+		const double bezig = s.bezig(nr, t);
+		const bool werk = s.bezig(nr, t - NABLIJF) > 0.0;
+		const double doel = !werk ? POST[nr] : s.stand[nr].kant == 0 ? BIJ_DEUR : sl.lang - BIJ_DEUR;
+		if (w.langs < 0.0) w.langs = doel;
+		if (!w.lijf) w.lijf = std::make_unique<Lijf>(model);
+		const double nog = doel - w.langs, hard = werk && absf(nog) > 20.0 ? DRAF : LOOP;
+		const double wil = absf(nog) < 0.05 ? 0.0 : clampf(nog * 1.5, -hard, hard);
+		w.vaart = move_toward(w.vaart, wil, dt * 3.0);
+		w.langs += w.vaart * dt;
+		// lopend kijkt hij vooruit, bij de deur naar het windwerk en anders over de kolk
+		const Vector2 kijk = absf(w.vaart) > 0.15 ? sl.r * (w.vaart > 0.0 ? 1.0 : -1.0) : werk ? sl.r * (s.stand[nr].kant == 0 ? -1.0 : 1.0) - sl.q : sl.q * -1.0;
+		const double af = std::remainder(std::atan2(kijk.x, -getal(kijk.y)) - w.koers, GD_TAU);
+		w.koers += clampf(af, -DRAAI * dt, DRAAI * dt);
+		w.lijf->volg(dt, {LijfStand::GANG, absf(w.vaart), 0.0});
+		const Vector2 p = sl.a + sl.r * w.langs + sl.q * (sl.half + NAAST);
+		AndereLoper l;
+		l.plek = {p.x, route::Sluizen::KADE[nr], p.y};
+		l.koers = w.koers;
+		l.lijf = w.lijf.get();
+		if (p.distance_to(ik) < ROEP) l.naam = bezig > 0.0 ? "Hou je lijnen in de gaten" : werk ? "Goede vaart!" : "Hoi! Wil je schutten?";
+		l.vloot = vloot;
+		l.kleren.huid = HUID[nr];
+		l.kleren.haar = HAAR[nr];
+		l.kleren.jas = l.kleren.broek = JAS[nr];
+		l.kleren.gekozen = true;
+		uit.push_back(l);
+	}
+}
+
+}  // namespace vletspel

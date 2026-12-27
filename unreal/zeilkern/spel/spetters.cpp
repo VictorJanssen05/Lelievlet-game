@@ -12,7 +12,7 @@ constexpr double DREMPEL = 1.2;      // m/s waarmee een stuk romp het water in m
 constexpr double RUIMTE = 40.0;      // m rond de camera met strepen
 }  // namespace
 
-Spetters::Spetters() : lijst(BOEG + ROMP) {
+Spetters::Spetters() : lijst(BOEG + ROMP + LEK) {
 	for (int i = 0; i < STREPEN; i++) streep.push_back({los(-RUIMTE, RUIMTE), los(0.5, 7.5), los(-RUIMTE, RUIMTE), los(0.6, 2.2)});
 }
 
@@ -67,6 +67,23 @@ void Spetters::romp(const RibPhysics& b, const EnvState& env, const Water& water
 			d.maat = los(0.03, 0.10);
 			d.wind = true;
 		}
+	}
+}
+
+/// Het spuit uit de naad, onderaan het hardst, en valt in een boogje in het lage water.
+void Spetters::lek(int nr, const Vector3& plek, const Vector2& weg, double val, double per_s, const Water& water, double dt) {
+	double& r = lek_rest[nr];
+	r += per_s * std::fmin(val, 1.5) * dt;
+	for (; r >= 1.0; r -= 1.0) {
+		Druppel& d = lijst[static_cast<size_t>(BOEG + ROMP + lek_nr)];
+		lek_nr = (lek_nr + 1) % LEK;
+		const double hoog = val * los(0.05, 0.95), snel = std::sqrt(2.0 * 9.81 * (val - hoog)) * los(0.35, 0.6), dwars = los(-0.25, 0.25);
+		d.plek = Vector3(plek.x, std::fmax(plek.y, water(plek.x + weg.x * 0.3, plek.z + weg.y * 0.3)) + hoog, plek.z);
+		d.snel = Vector3(weg.x * snel - weg.y * dwars, los(-0.2, 0.3), weg.y * snel + weg.x * dwars);
+		d.oud = 0.0;
+		d.duur = los(0.6, 1.0);
+		d.maat = los(0.02, 0.05);
+		d.wind = false;
 	}
 }
 

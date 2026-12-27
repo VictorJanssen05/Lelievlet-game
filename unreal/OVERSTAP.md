@@ -60,6 +60,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - De levels bouwen: dubbelklik op `LelievletUnreal/Levels bouwen.bat`. Unreal gebruikt steeds meer geheugen tijdens het bouwen (tot 21 GB, op een pc met 32 GB te veel). Daarom slaat het bouwen na elk onderdeel op, en start Unreal opnieuw als het 4 GB gegroeid is of als er minder dan 4 GB vrij is. Hoe ver het is, staat in `Saved/bouw_stand.json`. Open je het project gewoon in Unreal, dan bouwt het zonder herstarten.
 - `zeilkern/spel/plas.*` leest `data/plas.json`: oever, bodem, luwte en golven per plek. Ten westen van x = -1200 neemt `zeilkern/route/vaarroute.*` het over.
   Hoogte 0 is het water van de plas. Achter de sluis staat het hoger: teken alles wat op het water ligt met `plas.water_y`, niet met `env.water_height`.
+- De twee sluizen schutten echt: `zeilkern/route` rekent het water dat door de schuiven stroomt, `VletSluis.cpp` tekent de deuren, schuiven en natte muren. De modellen komen uit `gereedschap/sluis/maak_sluis.py`; draai na een nieuwe export of nieuwe grond eerst dat, en daarna `gereedschap/grond/sluis.py`. Foto's van het hele schutten: `-routefoto`.
 - `LelievletUnreal/Source/` tekent alleen: `VletPawn`, met per onderwerp een eigen `Vlet*.cpp`, `VletMenu` en `VletMeters`.
 - Het water rekent met dezelfde 48 golven als de boot. De formule staat in `Content/Python/plas/water.py`, de getallen komen elk beeld uit `VletSpel::golven`.
 - `zeilkern/spel/hekgolf.*` rekent de golf achter de boot uit, met dezelfde patronen (`data/kielzog.bin`) en dezelfde som als `scripts/physics/kielzog.gd`.
@@ -71,7 +72,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.
 - Geluid: de opnames uit `assets/geluid`, afgespeeld door `VletGeluid.cpp`. F7 zet het uit. Een proefvaart is stil, behalve met `-geluid`.
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
-- Meten waar de beeldsnelheid blijft: `-zonder=spetters,strepen,schroef,rompen,boten,groei` zet bij een proefvaart onderdelen uit (`VletMeten.cpp`). In `proefvaart.txt` staat ook welke modellen zonder Nanite een schaduw maken; dat moeten er weinig zijn.
+- Meten waar de beeldsnelheid blijft: `-zonder=spetters,strepen,schroef,rompen,boten,groei,mensen` zet bij een proefvaart onderdelen uit (`VletMeten.cpp`). In `proefvaart.txt` staat ook welke modellen zonder Nanite een schaduw maken; dat moeten er weinig zijn.
 - Stuurman: 19 houdingen per kant in `Bron/stuurman.bin`, gemengd in `zeilkern/spel/stuurman.cpp`. Het model `vlet_stuurman` is er alleen voor de materialen.
 - Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
 - Controller: Unreal geeft alleen door wat er ingedrukt is, `zeilkern/spel/pad.cpp` beslist wat dat doet, met dezelfde knoppen als in Godot. L3 vasthouden opent het actiewiel, View toont alle knoppen.

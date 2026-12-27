@@ -107,6 +107,8 @@ struct FLoper
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Vast;               // in zijn rechterhand
 	eigen::Zeiler Kleren;              // die hij nu aanheeft
 	FString Ding;                      // het model dat Vast nu toont
+	double Sinds = 0.0;                // s sinds zijn huid is bijgewerkt
+	bool bWasEr = false;
 };
 
 /// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).
@@ -146,4 +148,19 @@ struct FVletHelling
 	int32 Kijk = 0;                    // de laatste camerastand die het spel vroeg
 	bool bBezig = false;               // het vorige beeld
 	bool bFoto = false;                // -loodsfoto
+};
+
+/// De twee sluizen van de vaarroute (VletSluis.cpp, geluid in VletGeluid.cpp).
+USTRUCT()
+struct FVletSluis
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;      // per kant van een sluis acht
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Stof;   // steen en hout, nat tot aan het water
+	TArray<int32> StofNr;                                            // welk peil bij die stof hoort
+	TArray<FLinearColor> Peil;                                       // van elke kant, en daarna van elke kolk
+	UPROPERTY() TObjectPtr<UAudioComponent> Water;
+	UPROPERTY() TObjectPtr<UAudioComponent> Deur;
+	UPROPERTY() TObjectPtr<USoundWave> Klap;
+	float DeurHard = 0.0f;                                           // hoe hard de deur nu klinkt
 };

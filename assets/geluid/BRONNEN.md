@@ -26,3 +26,5 @@ Wij hebben ze geknipt, tot een lus gemaakt en even hard gezet met `tools/geluid/
 | `klus_brander` | [Gas Torch Burn](https://freesound.org/people/SyntaxSeed/sounds/244230/) | SyntaxSeed |
 | `klus_hamer_1`, `klus_hamer_2`, `klus_hamer_3`, `klus_hamer_4` | [tap hammer small piece of metal gentle hits](https://freesound.org/people/kyles/sounds/450874/) | kyles |
 | `klus_bel_1` | [Small Bell #2](https://freesound.org/people/steffcaffrey/sounds/452379/) | steffcaffrey |
+| `sluis_water` | [Sluice of the "Canal du Midi" ORTF](https://freesound.org/people/LPA134/sounds/547231/) | LPA134 |
+| `sluis_deur`, `sluis_klap_1` | [Canal lock doors opening and closing](https://freesound.org/people/schots/sounds/693568/) | schots |

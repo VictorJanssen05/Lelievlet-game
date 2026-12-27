@@ -57,6 +57,24 @@ void onderweg(Doek& d, const Meters& m, const MeterVraag& v, double x, double& y
 	}
 }
 
+/// Bij een sluis kijk je naar de deuren en het water: hooguit twee meldingen, links onder de snelheid in plaats van midden voor het zeil.
+void bij_sluis(Doek& d, const Meters& m, const MeterVraag& v) {
+	std::vector<std::pair<std::string, uint32_t>> lijst;
+	const auto houd = [&](Actie a) { return v.controller ? ": houd " + pad_naam(PAD_L3) + " vast" : ": druk op " + toets_naam(a); };
+	if (m.vol) lijst.push_back({std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD});
+	else if (m.water_kg > 25.0) lijst.push_back({m.hoost ? "Aan het hozen" : "Water in de boot. Hozen" + houd(HOZEN), GEEL});
+	if (!v.bericht.empty()) lijst.push_back({v.bericht, WIT});
+	lijst.push_back({m.sluis_knop ? m.sluis + houd(SLUIS_TOETS) : m.sluis, BLAUW});
+	if (!m.sleper.empty()) lijst.push_back({"Je hangt aan de " + m.sleper + ". Los" + houd(VASTMAKEN), GROEN});
+	else if (m.vast != 0) lijst.push_back({"Je ligt vast. Los" + houd(VASTMAKEN), GROEN});
+	else if (m.kan_vast != 0) lijst.push_back({std::string("Vastmaken: druk op ") + toets(v, VASTMAKEN, "X"), BLAUW});
+	else if (!m.brug.empty()) lijst.push_back({m.brug, GEEL});
+	const size_t van = d.uit.size();
+	double y = 192.0;
+	for (size_t i = 0; i < lijst.size() && i < 2; i++, y += 62.0) d.pil(28.0 + (tekst_breed(lijst[i].first, 28.0) + 28.0 * 1.6) * 0.5, y, lijst[i].first, lijst[i].second, 28);
+	hud_groot(d.uit, van, LINKSBOVEN, v.breed);
+}
+
 void fps(Doek& d, const MeterVraag& v) {
 	if (v.fps <= 0) return;
 	d.vak(v.breed - 122.0, 20.0, 102, 36, ACHTER, 12);
@@ -195,6 +213,13 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		d.pil(v.breed * 0.5, y, t, k, 32);
 		y += 72.0;
 	};
+	if (!m.sluis.empty() && !v.les) {
+		bij_sluis(d, m, v);
+		van = d.uit.size();
+		klaar(d, van, m, v, v.uitleg && !(wil_aan(ONTWIKKEL) && !m.oefent));
+		fps(d, v);
+		return d.uit;
+	}
 	if (!v.les) voorrang(d, m, v, y);
 	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD);
 	else if (m.aan_de_grond && m.vast == 0) let_op(m.zwaard > 0.5 && !v.les ? "Je ligt aan de wal. Zwaard omhoog: " + toets(v, ZWAARD_OP_NEER, "B") : "Je ligt aan de wal", GEEL);

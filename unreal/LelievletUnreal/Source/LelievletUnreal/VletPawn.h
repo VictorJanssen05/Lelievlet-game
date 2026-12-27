@@ -146,7 +146,8 @@ private:
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
 	void TekenWol(); void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
-	void TekenSluis(); void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
+	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void SpeelSluis(float DeltaSeconds, float Natuur, float Effect);
+	void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
 	void PontonFotos(float DeltaSeconds);
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
@@ -202,7 +203,7 @@ private:
 	UPROPERTY() FVletEigen Eigen;                                        // je eigen vlet en je zeiler
 	UPROPERTY() FVletSchade Schade;
 	UPROPERTY() FVletKlus Klus;                                          // in de botenloods
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
+	UPROPERTY() FVletSluis Sluis;
 	UPROPERTY() FVletPontons Pontons;                                    // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
@@ -259,8 +260,7 @@ private:
 	TArray<FVletKeuze> KeuzeLijst;
 	int32 Gebied = 0;                  // welke van vletspel::GEBIEDEN
 	bool bPlekVast = false;            // de plek kwam mee met de reis of de opdrachtregel
-	double WisselTijd = 0.0;           // s tot de andere kaart geladen wordt
-	FString ReisDoel;
+	double WisselTijd = 0.0; FString ReisDoel;           // s tot de andere kaart geladen wordt
 
 	// samen zeilen
 	FString Getypt, SamenBewaard;

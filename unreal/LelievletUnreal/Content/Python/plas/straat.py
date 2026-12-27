@@ -37,6 +37,8 @@ def fab_model(soort):
 def straat(assen):
     with open(os.path.join(BRON, "straat.json"), encoding="utf-8") as f:
         plekken = {soort: rij for soort, rij in json.load(f).items() if isinstance(rij, list)}
+    with open(os.path.join(BRON, "terras.json"), encoding="utf-8") as f:      # parasols (gereedschap/grond/terras.py)
+        plekken.update(json.load(f))
     for soort, rij in plekken.items():
         probeer("straat " + soort, _soort, soort, rij, assen)
 

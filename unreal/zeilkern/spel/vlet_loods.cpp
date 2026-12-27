@@ -58,6 +58,7 @@ void VletSpel::Binnen::Loods::verder(double dt) {
 	if (tweede.plek >= 0 && tweede.plek == b.helling->erf.plek) tweede.plek = tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;      // net tegelijk neergezet
 	zet_boot();
 	zet_scouts(dt);
+	if (b.plas.route) b.sluiswacht.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, b.boot_nr, scouts);
 }
 
 int VletSpel::Binnen::Loods::vrije_plek() const {
@@ -87,6 +88,8 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 	nu.kar = (h.erf.vrij && h.erf.kar.a < 17.0) || (h.ander.vrij && h.ander.kar.a < 17.0);
 	for (int i = 0; i < PLEKKEN; i++) nu.bezet[i] = i == tweede.plek || i == h.erf.plek || h.buur(i);
 	klussers.verder(dt, nu);
+	const bool binnen = nu.jij.a > LOODS_A0 && nu.jij.a < LOODS_A1 && nu.jij.d > LOODS_D0 && nu.jij.d < LOODS_D1;
+	if (!binnen && !h.deuren_op_een_kier()) return;      // dicht: van buiten zie je ze niet
 	for (size_t i = 0; i < klussers.wie.size(); i++) {
 		const Klusser& w = klussers.wie[i];
 		if (!lijven[i]) lijven[i] = std::make_unique<Lijf>(b.lijf);

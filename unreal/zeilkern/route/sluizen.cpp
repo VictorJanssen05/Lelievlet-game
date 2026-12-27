@@ -1,4 +1,4 @@
-// Schutten: deuren dicht, water omhoog of omlaag, deuren aan de andere kant open.
+// Schutten: deuren dicht, schuiven open zodat het water erin of eruit loopt, en bij gelijk water de deuren aan de andere kant open.
 #include "sluizen.h"
 
 #include <cmath>
@@ -10,7 +10,14 @@ constexpr double PUNT = 0.331;           // tan van de hoek van de dichte deuren
 constexpr double DICHTER_VRIJ = 1.2;     // m, voor deuren_dik: met 2.4 is de deur al weg als de boeg van de vlet hem raakt
 constexpr double DIK = 0.6;              // m: een boot met vaart schiet door een dunne deur heen; daarom is hij aan de andere kant dikker
 constexpr double KNOP = 30.0;            // m van de kolk: zo ver kun je hem nog bedienen
+constexpr double DUW = 130.0, ZUIG = 90.0, WOEL = 55.0;      // N op een vlet, als het water op zijn hardst loopt
+constexpr double VOOR = 5.2, BREED[2] = {5.0, 1.0};           // m: zo ver lopen de kades door voorbij de deuren, en naast de kolk
 constexpr double HOEK = 0.32;            // rad, zo schuin staat een dichte deur
+
+/// Hoeveel er door de schuiven kon stromen, in s met alles open. Uit de wet van Torricelli volgt dat de wortel van het verschil hiermee gelijk op afneemt.
+double doorgelaten(double s) { return s <= 0.0 ? 0.0 : s < Sluizen::SCHUIF ? s * s / (2.0 * Sluizen::SCHUIF) : s - Sluizen::SCHUIF * 0.5; }
+/// De wortel van wat er van het verschil over is, s seconden nadat de schuiven opengingen: 1 naar 0.
+double rest(double s) { return 1.0 - clampf(doorgelaten(s) / doorgelaten(Sluizen::VUL), 0.0, 1.0); }
 
 double hoog_zijde(int nr) { return nr == 0 ? -1.0 : 1.0; }      // aan welke kant het hoge water ligt
 Vector2 draai(const Vector2& v, double h) { return Vector2(v.x * std::cos(h) - v.y * std::sin(h), v.x * std::sin(h) + v.y * std::cos(h)); }
@@ -61,10 +68,53 @@ double Sluizen::peil_vast(double x, double z) const {
 	return g < KOLK ? PEIL[g] : minf(PEIL[water_aan(g - KOLK, 0)], PEIL[water_aan(g - KOLK, 1)]);
 }
 
+/// Eerst loopt het water hard, en hoe kleiner het verschil wordt, hoe langzamer.
 double Sluizen::kolk_peil(int nr, double t) const {
 	const int naar = stand[nr].kant;
-	const double k = clampf((t - stand[nr].toen - DICHT) / VUL, 0.0, 1.0);
-	return lerpf(PEIL[water_aan(nr, 1 - naar)], PEIL[water_aan(nr, naar)], smoothstep(0.0, 1.0, k));
+	const double r = rest(t - stand[nr].toen - DICHT);
+	return lerpf(PEIL[water_aan(nr, naar)], PEIL[water_aan(nr, 1 - naar)], r * r);
+}
+
+double Sluizen::schuif_open(int nr, int kant, double t) const {
+	const double s = t - stand[nr].toen - DICHT;
+	return kant != stand[nr].kant ? 0.0 : clampf(s / SCHUIF, 0.0, 1.0) * clampf((VUL + OPEN - s) / SCHUIF, 0.0, 1.0);
+}
+
+double Sluizen::straal(int nr, double t) const {
+	const double s = t - stand[nr].toen - DICHT;
+	return s <= 0.0 || s >= VUL ? 0.0 : schuif_open(nr, stand[nr].kant, t) * rest(s);
+}
+
+double Sluizen::stijging(int nr, double t) const {
+	const int naar = stand[nr].kant;
+	return 2.0 * straal(nr, t) / doorgelaten(VUL) * (PEIL[water_aan(nr, naar)] - PEIL[water_aan(nr, 1 - naar)]);
+}
+
+double Sluizen::verval(int nr, int kant, double t) const { return absf(PEIL[water_aan(nr, kant)] - kolk_peil(nr, t)); }
+
+/// Vullen duwt een boot van de schuiven weg, legen trekt hem ernaartoe. Dicht bij de deur het hardst, en het water woelt heen en weer.
+Vector2 Sluizen::stroom(const Vector2& p, double t) const {
+	const int g = gebied(p.x, p.y);
+	if (g < KOLK) return Vector2();
+	const int nr = g - KOLK, naar = stand[nr].kant;
+	const double hard = straal(nr, t);
+	if (hard <= 0.0) return Vector2();
+	const Sluis& s = lijst[static_cast<size_t>(nr)];
+	const Vector2 weg = naar == 0 ? s.r : s.r * -1.0;      // van de schuiven de kolk in
+	const double ver = absf((p - (naar == 0 ? s.a : s.b)).dot(s.r)), dichtbij = std::exp(-ver / 12.0);
+	const double langs = (stijging(nr, t) > 0.0 ? DUW : -ZUIG) * (0.35 + 0.65 * dichtbij) + WOEL * dichtbij * std::sin(t * 1.7 + ver * 0.6);
+	return (weg * langs + s.q * (WOEL * (0.4 + 0.6 * dichtbij) * std::sin(t * 1.1 + ver * 0.45))) * hard;
+}
+
+bool Sluizen::kade_bij(const Vector2& p, double& hoogte) const {
+	for (size_t nr = 0; nr < lijst.size(); nr++) {
+		const Sluis& s = lijst[nr];
+		const double langs = (p - s.a).dot(s.r), dwars = absf((p - s.a).dot(s.q));
+		if (langs < -VOOR || langs > s.lang + VOOR || dwars > s.half + BREED[nr]) continue;
+		hoogte = KADE[nr];
+		return true;
+	}
+	return false;
 }
 
 double Sluizen::deur_open(int nr, int kant, double t) const {

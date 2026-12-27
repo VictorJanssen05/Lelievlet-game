@@ -39,6 +39,7 @@ struct VletSpel::Binnen::Helling {
 	/// Jij hebt de kar: het touw vast, je boot erop, of allebei.
 	bool heeft_kar() const { return er && (kar.vast || kar.trekt || erf.vrij); }
 	void zet_kar(double d);                // de kar op de rails staat hier
+	bool deuren_op_een_kier() const { return deur > 0.0 || t.deur_open; }
 	void te_laat();                        // een ander had de kar net eerder: alles terug zoals het was
 	void los();                            // de boot van de kar en uit de loods: je begint ergens opnieuw
 	void alleen();                         // na het samen zeilen: de kar en de loods zijn weer van jou
