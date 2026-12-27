@@ -10,6 +10,7 @@ from .kaartgrond import TINT, kaart
 from .kaartgrond import plaat as kaartplaat
 from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
 from .ondergrond import RUIS, instellen, plek
+from .waterkant import waterkant
 
 STRUIKEN = ("hazelaar", "vlier")      # dezelfde modellen als in het bos (neerzetten.py)
 # hoogte van een gewone plant (m) en hoe ver de top meegaat met de wind (m); de rest is een kruid
@@ -42,6 +43,7 @@ def planten(assen):
         m.set_material(0, _materiaal("M_groei_" + naam, plaat, not eigen, *MATEN.get(naam, KRUID), assen))
         nanite(m, True, True)
         bewaar_als(m, "groei_" + naam)
+    waterkant(assen)      # gebruikt de materialen van hierboven
     zeg("planten staan klaar")
 
 

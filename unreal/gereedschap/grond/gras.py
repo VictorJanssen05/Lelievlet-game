@@ -19,6 +19,7 @@ import plek
 import raster as R
 from hoogte import Hoogte
 from masker import _bos, _pad, _zand
+from struiken import TONG
 from vlakken import LAGEN, ZACHT
 
 BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
@@ -26,6 +27,7 @@ N = 2400
 VER, VER_BOS, DUN = 40.0, 14.0, 18.0      # m van het water
 GEMAAID, BOOM, KANT, STRUIK, BOS = 0.16, 0.28, 0.42, 0.38, 0.48      # m
 SPRIETEN = 170
+RUIG = 0.40      # m: op de landtong bij de Maasgroep wordt niet gemaaid (foto van Victor)
 
 
 def vlak(kies, lagen, per_m=4):
@@ -61,6 +63,9 @@ def kaart():
     h[gras & (s < VER)] = GEMAAID
     for waar, hoog in ((bij(bomen, m, 1.3), BOOM), ((s < 1.7) & ~kaal, KANT), (nd.binary_dilation(bos, iterations=2) & ~kaal, STRUIK)):
         h = np.where((h > 0) & waar, np.maximum(h, hoog), h)
+    x, z = m[:, 0].reshape(N, N), m[:, 1].reshape(N, N)
+    tong = (x > TONG[0]) & (x < TONG[1]) & (z > TONG[2]) & (z < TONG[3])
+    h = np.where((h > 0) & tong, np.where(s < 2.5, RUIG * 1.35, RUIG), h)
     h[(s > DUN) & (np.random.default_rng(5).random((N, N)) < 0.5)] = 0      # verder naar achteren zie je de grond toch bijna niet
     h[bos & (s < VER_BOS)] = BOS
     h[dicht | (s < 0.05) | bij(steiger, m, 1.0)] = 0
