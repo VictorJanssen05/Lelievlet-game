@@ -125,13 +125,6 @@ void AVletPawn::VolgBoot()
 		ZetFok(Zeilen, bSchouw);
 		for (int32 I = 0; I < 2; I++) TekenZeil(I, true);
 		KleedStuurman(bSchouw ? TEXT("schouw_stuurman") : TEXT("stuurman"));
-		if (WaterMateriaal)      // het gat in het water heeft de vorm van de romp
-		{
-			const vletspel::RompVak& R = Spel->rompvak();
-			WaterMateriaal->SetTextureParameterValue(TEXT("Romp"), Plaatje(FString(Voor(bSchouw)) + TEXT("rompbreedte")));
-			WaterMateriaal->SetVectorParameterValue(TEXT("RompPlek"), FLinearColor(R.x0, R.y0, R.breedte, 0.0f));
-			WaterMateriaal->SetVectorParameterValue(TEXT("RompMaat"), FLinearColor(R.w, R.h, 0.0f, 0.0f));
-		}
 	}
 	VerfBoot(Nr, Delen, Zeilen, NaamDeel);
 }

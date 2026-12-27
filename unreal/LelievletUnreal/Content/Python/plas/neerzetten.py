@@ -27,8 +27,12 @@ def havenvletten(naam, s, assen):
     """Afgemeerde vletten: een model op meer plekken. Met een zesde getal is het dat Bootje van de zeilschool, in zijn eigen kleur."""
     m = mesh_eens(naam)
     probeer("nanite " + naam, nanite, m)
-    for nr, p in enumerate(q for q in s["haven_vletten"] if q[0] == naam):
+    for nr, p in enumerate(s["haven_vletten"]):
+        if p[0] != naam:
+            continue
         c = zet_model(m, "%s %d" % (naam, nr + 1))
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)      # hij deint: VletEffect.cpp vindt hem aan zijn tag
+        c.get_owner().set_editor_property("tags", ["ligt_%d" % nr])
         c.get_owner().set_actor_location_and_rotation(assen.punt(p[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-p[4]), False, True)
         if len(p) > 5:
             _bootje(c, m, int(p[5]))

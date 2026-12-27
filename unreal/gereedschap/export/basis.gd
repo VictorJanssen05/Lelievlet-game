@@ -73,6 +73,7 @@ func std(m: StandardMaterial3D) -> StandardMaterial3D:
 # ---------------------------------------------------------------- geometrie verzamelen
 class Bak:
 	var delen := {}     # materiaal -> [verts, normals, uvs, idx]
+	var deint := {}     # materiaal -> per punt vier getallen voor het materiaal van de jachtboten (zie jachtboten.gd), of niets
 	func deel(m) -> Array:
 		if not delen.has(m): delen[m] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
 		return delen[m]
@@ -110,6 +111,7 @@ func bewaar(b: Bak, naam: String) -> void:
 	for m in b.delen:
 		if b.delen[m][3].is_empty(): continue
 		stuk.delen[m] = b.delen[m]
+		if b.deint.has(m): stuk.deint[m] = b.deint[m]
 		if stuk.delen.size() == 60:
 			namen.append("%s_%d" % [naam, nr]); _bewaar(stuk, namen[-1]); nr += 1; stuk = Bak.new()
 	if not stuk.delen.is_empty():
@@ -134,7 +136,12 @@ func _bewaar(b: Bak, naam: String) -> void:
 			st.create_from(los_, 0)
 			st.index()
 			a = st.commit_to_arrays()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var vlaggen := 0
+		if b.deint.has(m):      # komt in Unreal binnen als tweede en derde uv
+			a[Mesh.ARRAY_TEX_UV2] = b.deint[m][0]
+			a[Mesh.ARRAY_CUSTOM0] = b.deint[m][1]
+			vlaggen = Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, vlaggen)
 		am.surface_set_material(am.get_surface_count() - 1, m)
 		tri += d[3].size() / 3
 		var mx := 0

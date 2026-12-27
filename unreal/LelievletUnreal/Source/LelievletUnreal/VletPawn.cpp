@@ -67,7 +67,8 @@ void AVletPawn::BeginPlay()
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
 	bUitlegFoto = FParse::Param(FCommandLine::Get(), TEXT("uitlegfoto"));
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
-	bWalFoto = bMotorFoto || bRouteFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
+	bWalFoto = bMotorFoto || bRouteFoto || bEffectFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -99,6 +100,7 @@ void AVletPawn::BeginPlay()
 	MaakLoper();
 	MaakMotorboten();
 	MaakWater();
+	MaakEffecten();
 	MaakSluis();
 	MaakGeluid();
 	MaakSpullen();
@@ -135,6 +137,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (bWalFoto)
 	{
 		if (bMotorFoto) MotorFotos(DeltaSeconds);
+		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
 		In = WalIn;
