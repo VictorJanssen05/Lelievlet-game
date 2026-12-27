@@ -151,6 +151,11 @@ def wieken(assen):
             c.get_owner().set_actor_location(assen.punt(as_), False, True)
 
 
+# Wolken kostten 1,9 ms per beeld op hoog. Minder stappen per straal: het verschil verdwijnt in het samenvoegen van opeenvolgende beelden (TSR).
+WOLKEN = {"view_sample_count_scale": 0.6, "shadow_view_sample_count_scale": 0.5, "reflection_view_sample_count_scale_value": 0.5,
+          "shadow_reflection_view_sample_count_scale_value": 0.5, "stop_tracing_transmittance_threshold": 0.02}
+
+
 def licht(s, assen):
     z = assen.richting([-q for q in s["zon"]])
     zon = zet(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(z), "Zon")
@@ -160,7 +165,9 @@ def licht(s, assen):
     c.set_editor_property("atmosphere_sun_light", True)
     c.set_editor_property("light_source_angle", 0.6)
     zet(unreal.SkyAtmosphere, naam="Lucht")
-    zet(unreal.VolumetricCloud, naam="Wolken")
+    w = zet(unreal.VolumetricCloud, naam="Wolken").get_component_by_class(unreal.VolumetricCloudComponent)
+    for k, deel in WOLKEN.items():
+        probeer("wolken " + k, w.set_editor_property, k, deel)
     h = zet(unreal.SkyLight, unreal.Vector(0, 0, 2000), naam="Hemellicht").get_component_by_class(unreal.SkyLightComponent)
     h.set_mobility(unreal.ComponentMobility.MOVABLE)
     h.set_editor_property("real_time_capture", True)
