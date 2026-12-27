@@ -21,6 +21,7 @@ from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
+from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
 from plas.straat import straat
 from plas.water import water
@@ -73,7 +74,7 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
 
 
@@ -184,7 +185,12 @@ def stap(n, s, assen):
         probeer("nanite " + n, nanite, m)
         bewaar_als(m, naam)
     elif n.startswith(("les_", "sluis_")):      # boeien en steigers van een les, deuren en lampen van een sluis; de C++-code zet ze neer
-        bewaar_als(mesh(n), n)
+        m = mesh(n)
+        if n in ("les_dek", "les_paal"):
+            lessteiger(m, n, assen)
+        bewaar_als(m, n)
+    elif naam == "steigers":
+        steigers(n, assen)
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
     elif n.startswith("haven_vlet_"):

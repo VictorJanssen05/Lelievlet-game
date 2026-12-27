@@ -143,6 +143,16 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `stad_dubbel.py`: haalt uit `Bron/stad_*.glb` wat ook in `straat.json` staat; na `export.gd` en na `straat.py` draaien
 - `buiten.py`: `Bron/grond_ver.glb`, het deel van `grond.glb` buiten de kaart; na `export.gd` draaien
 
+## De steigers: `gereedschap/steigers/`
+
+Draai `maak_steigers.py` opnieuw na `export.gd` met haven, stad, lopen of les: die export zet de oude steigers terug. Het duurt een kwart minuut en kan vaker achter elkaar.
+
+- `maak_steigers.py`: `Bron/steigers.glb` van beide kaarten, `Bron/les_dek.glb` en `Bron/les_paal.glb`, en past `scene.json`, `loopkaart.bin`, `haven*.glb` en `stad_*.glb` aan
+- `bronnen.py`: waar elke steiger ligt; `omtrek.json`: de omtrek uit de gemeentekaart (BGT, CC0), gehaald met `omtrek_ophalen.py`
+- `recht.py`: zet steigers haaks op elkaar en trekt ingemeten randen recht; `planken.py`: planken, balken en palen
+- `oud_weg.py`: haalt de oude steigers uit de modellen; `kaart.py`: botsen en lopen
+- `Python/plas/steigers.py`: het hout in Unreal
+
 ## Overig
 
 - `OVERSTAP.md`: plan, stand en leerpunten
