@@ -68,6 +68,7 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 	kaartje(28, 732, 320, 320, true);
 	if (spel.tegen()) race_stand();
 	hud_groot(doek.uit, van, LINKSONDER, breed);
+	race_aftellen();
 	if (spel.tegen()) race_tussen();
 	if (spel.voordoen) knoppen.knop(doek, VAREN, midden - 180, 820, 360, 92, "Nu zelf varen", "zeilboot", Knoppen::HOOFD, 34);
 }

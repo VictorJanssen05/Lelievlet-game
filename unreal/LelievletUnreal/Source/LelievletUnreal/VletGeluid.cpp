@@ -68,7 +68,8 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	Geluid.motor(M.toeren, FMath::Abs(M.gas), bSchip ? vletspel::Klank::SCHIP : bDiesel ? vletspel::Klank::DIESEL : vletspel::Klank::BUITENBOORD);
 	Diesel->SetVolumeMultiplier(Motor * static_cast<float>(Geluid.diesel));
 	Diesel->SetPitchMultiplier(static_cast<float>(Geluid.toon_diesel));
-	Hoorn->SetVolumeMultiplier(bDiesel && bHoorn ? Motor * 0.5f : 0.0f);
+	const bool bStart = M.toeter && !LesSchermOpen();      // de start van een wedstrijd; in de pauze staat de tijd stil en zou hij blijven gaan
+	Hoorn->SetVolumeMultiplier(bStart ? Effect * 0.6f : bDiesel && bHoorn ? Motor * 0.5f : 0.0f);
 	const auto Lussen = [&](UAudioComponent* Laag, UAudioComponent* Hoog, bool bDeze)
 	{
 		Laag->SetVolumeMultiplier(bDeze ? Motor * static_cast<float>(Geluid.motor_laag) : 0.0f);

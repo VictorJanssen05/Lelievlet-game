@@ -8,6 +8,7 @@ using namespace vletspel;
 
 int test_wedstrijd(VletSpel& s) {
 	int mis = 0;
+	Punt doel;
 	const auto kijk = [&](bool goed, const char* wat) {
 		if (!goed) mis++;
 		std::printf("%s wedstrijd: %s\n", goed ? "[GOED]" : "[FOUT]", wat);
@@ -49,6 +50,7 @@ int test_wedstrijd(VletSpel& s) {
 		los &= std::hypot(a.boot.plek.x - s.boot().plek.x, a.boot.plek.z - s.boot().plek.z) > 5.0;
 		for (const Zeil& z : a.zeil) for (const Punt& p : z.punten) heel &= std::isfinite(p.x) && std::fabs(p.x) < 4.0 && p.y > 0.2 && p.y < 7.0 && std::fabs(p.z) < 4.0;
 	}
+	kijk(!staat_er("Start!") && !s.meters().toeter, "nog geen toeter");
 	kijk(los, "niemand ligt op een ander");
 	kijk(heel, "hun zeilen hebben een gewone maat");
 	// de eigen fok en de fok van een ander horen op dezelfde plek vast te zitten
@@ -56,7 +58,17 @@ int test_wedstrijd(VletSpel& s) {
 	kijk(std::hypot(e.x - a.x, e.y - a.y) < 0.1, "de fok zit op dezelfde plek vast");
 	const Punt eg = s.zeil(0).punten.back(), ag = s.anderen()[0].zeil[0].punten.back();
 	std::printf("       top van het grootzeil: %.2f %.2f en %.2f %.2f\n", eg.x, eg.y, ag.x, ag.y);
-	vaar(30);
+	int cijfers = 0, toeters = 0, starts = 0;
+	for (int i = 0; i < 1920; i++) {      // aftellen duurt een halve minuut
+		vaar(1.0 / 60.0);
+		for (const MeterDing& d : s.scherm(1920, 0.0, {}, false, 1, 0)) {
+			if (d.maat < 100.0f) continue;
+			cijfers += d.tekst == "1" || d.tekst == "2" || d.tekst == "3";
+			starts += d.tekst == "Start!";
+		}
+		toeters += s.meters().toeter;
+	}
+	kijk(std::abs(cijfers - 180) < 4 && std::abs(starts - 90) < 4 && std::abs(toeters - 72) < 4, "3, 2, 1, Start! groot in beeld, met een toeter");
 	kijk(staat_er("1e") && staat_er("4e") && staat_er("Hercules"), "na de toeter staat de stand in beeld");
 	Invoer weer;
 	weer.opnieuw = true;
@@ -67,5 +79,20 @@ int test_wedstrijd(VletSpel& s) {
 	klik("Terug");
 	kijk(!s.lessen_open() && s.anderen().empty(), "terug naar gewoon varen, de boten zijn weg");
 	kijk(s.voortgang() == was, "niet gefinisht telt niet");
+	s.begin_parkoers("T1-01", false);
+	vaar(6);
+	const Houding daar = s.boot();
+	const double vaart = s.meters().vaart_ms;
+	s.pauzeer_les();
+	klik("Stoppen en vrij");
+	kijk(!s.lessen_open() && s.vrij_verder() && std::hypot(s.boot().plek.x - daar.plek.x, s.boot().plek.z - daar.plek.z) < 0.1, "stoppen en vrij zeilen: de boot blijft waar hij is");
+	for (int i = 0; i < 300; i++) s.verder(1.0 / 60.0, {});
+	const double ver = std::hypot(s.boot().plek.x - daar.plek.x, s.boot().plek.z - daar.plek.z);
+	kijk(vaart > 0.3 && ver > 2.0 && ver < 20.0 && !s.doel(doel), "en hij vaart gewoon door, zonder boeien");
+	s.begin_parkoers("T1-01", false);
+	kijk(!s.vrij_verder(), "daarna kun je weer een parkoers varen");
+	s.pauzeer_les();
+	klik("Ander parkoers");
+	klik("Terug");
 	return mis;
 }

@@ -4,11 +4,15 @@
 #include "scherm_delen.h"
 #include "voorkeuren.h"
 
+#include <cmath>
+
 namespace vletspel {
 
 using namespace zeil;
 using namespace kleur;
 using namespace wedstrijd;
+
+static constexpr double START_S = 1.5;      // zo lang blijft "Start!" staan
 
 static std::string plaats_tekst(int n) { return std::to_string(n) + "e"; }
 
@@ -48,6 +52,16 @@ void BaanScherm::race_stand() {
 		doek.tekst(134, ry + 6, stand[i].naam, stand[i].jij ? GEEL : WIT, 26);
 		if (stand[i].tijd >= 0.0) doek.tekst(332, ry + 8, tijd_tekst(stand[i].tijd), DIM, 22, 1);
 	}
+}
+
+/// Groot in beeld: 3, 2, 1, Start!
+void BaanScherm::race_aftellen() {
+	const double na = spel.na_toeter();
+	if (na < -3.0 || na > START_S) return;
+	const std::string tekst = na < 0.0 ? std::to_string(static_cast<int>(std::ceil(-na))) : "Start!";
+	const double maat = 150.0, b = std::fmax(210.0, tekst_breed(tekst, maat) + 90.0);
+	doek.vak(midden - b * 0.5, 330, b, 210, ACHTER, 40.0);
+	doek.tekst(midden, 342, tekst, na < 0.0 ? GEEL : WIT, maat, 0);
 }
 
 /// Na een ronde van samen zeilen.
