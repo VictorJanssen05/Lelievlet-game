@@ -6,7 +6,7 @@ import re
 import unreal
 
 from .basis import BRON, PROJECT, eal, probeer, zeg
-from .inlezen import KLAAR, mesh_eens, nanite, plaatje, slots
+from .inlezen import KLAAR, mesh, mesh_eens, nanite, plaatje, slots
 from .materialen import doorschijnend, verf
 
 
@@ -137,6 +137,18 @@ def groep(naam, m, soort=unreal.InstancedStaticMeshComponent):
         raise RuntimeError("groep maken lukte niet: %s" % reden)
     comp.set_static_mesh(m)
     return comp
+
+
+def wieken(assen):
+    """De wieken van De Ster en De Lelie (gereedschap/grond/molens.py); VletEffect.cpp vindt ze aan hun tag en laat ze draaien."""
+    with open(os.path.join(BRON, "wieken.json"), encoding="utf-8") as f:
+        for naam, as_ in json.load(f).items():
+            m = mesh("wieken_" + naam)
+            probeer("nanite wieken", nanite, m)
+            c = zet_model(m, "Wieken " + naam)
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.get_owner().set_editor_property("tags", ["wieken"])
+            c.get_owner().set_actor_location(assen.punt(as_), False, True)
 
 
 def licht(s, assen):

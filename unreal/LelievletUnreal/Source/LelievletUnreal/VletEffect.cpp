@@ -73,6 +73,7 @@ void AVletPawn::MaakEffecten()
 	for (TActorIterator<AStaticMeshActor> Actor(GetWorld()); Actor; ++Actor)
 	{
 		for (int32 Nr = 0; Nr < Effecten.Liggers.Num(); Nr++) if (Actor->ActorHasTag(*FString::Printf(TEXT("ligt_%d"), Nr))) Effecten.Liggers[Nr] = *Actor;
+		if (Actor->ActorHasTag(TEXT("wieken"))) Effecten.Wieken.Add(*Actor);
 	}
 }
 
@@ -86,6 +87,13 @@ void AVletPawn::TekenEffecten()
 	{
 		AActor* Vlet = Effecten.Liggers[Nr];
 		if (Vlet && FVector::Dist2D(Oog, Vlet->GetActorLocation()) < 16000.0) ZetAlsTeZien(Vlet->GetRootComponent(), Omzetten(Spel->liggers()[Nr]), Oog);
+	}
+
+	// de molens: van voren (het noorden) gezien linksom, bij windkracht 4 ongeveer 15 keer per minuut rond
+	const double Graden = FMath::Clamp((Spel->meters().windkracht - 1.5) * 6.0, 0.0, 20.0) * 6.0 * GetWorld()->GetDeltaSeconds();
+	for (AActor* Wieken : Effecten.Wieken)
+	{
+		if (Wieken && Graden > 0.0 && FVector::Dist2D(Oog, Wieken->GetActorLocation()) < 150000.0) Wieken->AddActorWorldRotation(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(Graden)));
 	}
 
 	TekenSpatten(Oog);

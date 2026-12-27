@@ -26,7 +26,7 @@ ANDERS = {
          "|gevels", "|stad_*", "harderhaven|harderhaven/stad_*", "|bos_route", "|loods_werk_*", "|geluid", "|zeildoek"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
-HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",),
+HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",), "wieken": ("Wieken ",),
         "haven_boten": ("haven_boten", "haven_boten_0", "haven_boten_1"),
         "harderhaven/haven": ("harderhaven/haven", "harderhaven/haven_0", "harderhaven/haven_1")}      # was in twee stukken, met de pontons erin
 
