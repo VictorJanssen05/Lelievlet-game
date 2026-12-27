@@ -102,6 +102,24 @@ int test_sluis(const std::string& spel) {
 			meld(s.meters().vast == 0, naam + ", weer los", s.meters().vast, 0.0);
 		}
 	}
+	// de wachtplaatsen: l en d (m) in de assen van de sluis, op het water naast de steiger, met de boeg naar de deuren
+	s.zet_windkracht(3.0);
+	struct { int nr; double l, d, op, peil; } wacht[] = {{0, -20.0, -1.35, 1.0, 1.35}, {1, -20.8, -12.4, 1.0, 1.35}, {1, 108.0, -8.35, -1.0, 1.95}};
+	for (const auto& w : wacht) {
+		const route::Sluis& sl = kaart.lijst[static_cast<size_t>(w.nr)];
+		const zeil::Vector2 p = sl.a + sl.r * w.l + sl.q * w.d, naar = sl.r * w.op;
+		s.zet_start(p.x, p.y, std::atan2(naar.x, -zeil::getal(naar.y)) * 180.0 / 3.14159265);
+		tik(strijk);
+		for (int i = 0; i < 60 * 20 && s.meters().kan_vast != 1; i++) tik(niets);
+		tik(vast);
+		const bool lag = s.meters().vast == 1;
+		const Punt van = s.boot().plek;
+		for (int i = 0; i < 60 * 20; i++) tik(niets);
+		const Punt nu = s.boot().plek;
+		const double weg = std::hypot(nu.x - van.x, nu.z - van.z);
+		meld(lag && s.meters().vast == 1 && weg < 1.5 && !s.meters().vol && std::fabs(nu.y - w.peil) < 0.5, sl.naam + ", wachten aan de steiger (m verschoven, m hoog)", weg, nu.y);
+		tik(vast);
+	}
 	meld(lekt > 10.0 && lekt <= 1300.0, "druppels uit de deuren", lekt, 1300.0);
 	meld(hoort > 0.5 && kraakt > 0.2, "je hoort het water en de deuren", hoort, kraakt);
 	// midden op de plas is het stil
