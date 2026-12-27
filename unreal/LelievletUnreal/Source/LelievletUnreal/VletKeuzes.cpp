@@ -13,6 +13,7 @@
 #include "Scalability.h"
 #include "VletHulp.h"
 #include "VletMenu.h"
+#include "VletMeters.h"
 
 namespace
 {
@@ -129,6 +130,14 @@ UTexture2D* AVletPawn::MenuPlaatje(const FString& Naam)
 	if (Plaatje) MenuPlaatjes.Add(Plaatje);
 	else UE_LOG(LogVlet, Warning, TEXT("Menuplaatje %s ontbreekt"), *Naam);
 	return Plaatje;
+}
+
+void AVletPawn::MaakMeters()
+{
+	UGameViewportClient* Venster = GetWorld()->GetGameViewport();
+	if (!Venster) return;
+	MeterVlak = SNew(SVletMeters, this);
+	Venster->AddViewportWidgetContent(MeterVlak.ToSharedRef(), 5);
 }
 
 void AVletPawn::OpenMenu()

@@ -14,6 +14,7 @@ class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USoundWave;
 class SVletMenu;
+class SVletMeters;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
@@ -77,6 +78,7 @@ private:
 	void Foto(const TCHAR* Naam);
 	void MenuFotos(float DeltaSeconds);
 	void OpenMenu();
+	void MaakMeters();
 	void LeesKeuzes();
 	void BewaarKeuzes() const;
 	void ZetKeuze(int32 Nr, int32 Waarde);
@@ -120,6 +122,7 @@ private:
 
 	// startmenu
 	TSharedPtr<SVletMenu> Menu;
+	TSharedPtr<SVletMeters> MeterVlak;
 	bool bMenu = false, bOnderweg = false;
 	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
 	int32 PlekNr = 0, BeeldNr = 1, BeginWind = 2;

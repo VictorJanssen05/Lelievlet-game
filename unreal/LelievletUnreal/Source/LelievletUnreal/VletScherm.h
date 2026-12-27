@@ -1,4 +1,4 @@
-// Tekst op het scherm: vaart, wind, schoten, toetsen en fps. Het echte menu en de meters komen in stap 4 van OVERSTAP.md.
+// De spelstand, en een foutmelding in beeld als er iets ontbreekt. De meters staan in VletMeters.
 #pragma once
 
 #include "CoreMinimal.h"

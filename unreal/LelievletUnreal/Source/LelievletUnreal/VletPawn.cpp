@@ -89,6 +89,7 @@ void AVletPawn::BeginPlay()
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, true);
 	Teken();
 	ZetCamera(0.0f);
+	MaakMeters();
 	if (!bProefvaart) OpenMenu();
 }
 

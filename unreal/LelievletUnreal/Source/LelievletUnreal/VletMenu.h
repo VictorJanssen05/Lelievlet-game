@@ -4,7 +4,6 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "CoreMinimal.h"
-#include "Fonts/SlateFontInfo.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/SCompoundWidget.h"
@@ -31,7 +30,6 @@ private:
 	TSharedRef<SWidget> MaakPlaatje(const TCHAR* Naam, float Maat);
 	void Druk();                       // op de gekozen regel
 	void Kies(int32 Nr, int32 Stap);
-	FSlateFontInfo Letter(const TCHAR* Naam, float Maat) const;
 
 	TWeakObjectPtr<AVletPawn> Vlet;
 	int32 Gekozen = 0;                 // eerst de keuzes van boven naar beneden, dan uitvaren, dan stoppen

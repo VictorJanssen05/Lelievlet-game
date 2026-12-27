@@ -1,9 +1,9 @@
 // Hoe het startmenu eruitziet en hoe je het bedient: muis, toetsenbord en controller.
 #include "VletMenu.h"
 
-#include "Fonts/CompositeFont.h"
 #include "InputCoreTypes.h"
 #include "Styling/CoreStyle.h"
+#include "VletLetter.h"
 #include "VletPawn.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -40,14 +40,6 @@ SVletMenu::SVletMenu()
 	Kaal = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder");
 }
 
-FSlateFontInfo SVletMenu::Letter(const TCHAR* Naam, float Maat) const
-{
-	const FString Pad = AVletPawn::GegevensPad(FString(TEXT("menu")) / Naam);
-	if (Pad.IsEmpty()) return FCoreStyle::GetDefaultFontStyle("Bold", FMath::RoundToInt32(Maat));
-	const TSharedPtr<const FCompositeFont> Vorm = MakeShared<FStandaloneCompositeFont>(NAME_None, Pad, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
-	return FSlateFontInfo(Vorm, Maat);
-}
-
 TSharedRef<SWidget> SVletMenu::MaakPlaatje(const TCHAR* Naam, float Maat)
 {
 	const TSharedPtr<FSlateBrush> Vorm = MakeShared<FSlateBrush>();
@@ -66,7 +58,7 @@ void SVletMenu::Construct(const FArguments& InArgs, AVletPawn* InVlet)
 	const TSharedRef<SVerticalBox> Kolom = SNew(SVerticalBox);
 	Kolom->AddSlot().AutoHeight().Padding(8.0f, 0.0f, 0.0f, 26.0f)
 	[
-		SNew(STextBlock).Text(FText::FromString(TEXT("Lelievlet"))).Font(Letter(TEXT("fredoka-600.ttf"), 52.0f)).ColorAndOpacity(Verf(WIT))
+		SNew(STextBlock).Text(FText::FromString(TEXT("Lelievlet"))).Font(VletLetter(true, 52.0f)).ColorAndOpacity(Verf(WIT))
 	];
 	for (int32 I = 0; I < Aantal; I++) Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)[MaakKeuze(I)];
 	Kolom->AddSlot().FillHeight(1.0f)[SNew(SSpacer)];
@@ -90,7 +82,7 @@ TSharedRef<SWidget> SVletMenu::MaakPijl(int32 Nr, int32 Stap)
 	return SNew(SButton).ButtonStyle(&Kaal).ContentPadding(FMargin(14.0f, 4.0f)).IsFocusable(false).VAlign(VAlign_Center)
 		.OnClicked_Lambda([this, Nr, Stap]() { Gekozen = Nr; Kies(Nr, Stap); return FReply::Handled(); })
 		[
-			SNew(STextBlock).Text(FText::FromString(Stap < 0 ? TEXT("\u2039") : TEXT("\u203A"))).Font(Letter(TEXT("fredoka-600.ttf"), 44.0f)).ColorAndOpacity(Verf(GEEL))
+			SNew(STextBlock).Text(FText::FromString(Stap < 0 ? TEXT("\u2039") : TEXT("\u203A"))).Font(VletLetter(true, 44.0f)).ColorAndOpacity(Verf(GEEL))
 		];
 }
 
@@ -116,11 +108,11 @@ TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Text(FText::FromString(Keuze.Naam)).Font(Letter(TEXT("fredoka-500.ttf"), 17.0f)).ColorAndOpacity(Verf(DIM))
+							SNew(STextBlock).Text(FText::FromString(Keuze.Naam)).Font(VletLetter(false, 17.0f)).ColorAndOpacity(Verf(DIM))
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(Letter(TEXT("fredoka-600.ttf"), 27.0f)).ColorAndOpacity(Verf(WIT))
+							SNew(STextBlock).Font(VletLetter(true, 27.0f)).ColorAndOpacity(Verf(WIT))
 								.Text_Lambda([this, Nr]() { return FText::FromString(Vlet.IsValid() ? AVletPawn::Keuzes()[Nr].Standen[Vlet->KeuzeStand(Nr)] : TEXT("")); })
 						]
 					]
@@ -146,7 +138,7 @@ TSharedRef<SWidget> SVletMenu::MaakGroot()
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 22.0f, 0.0f)[MaakPlaatje(TEXT("verder"), 54.0f)]
 				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Font(Letter(TEXT("fredoka-600.ttf"), 36.0f)).ColorAndOpacity(Verf(WIT))
+					SNew(STextBlock).Font(VletLetter(true, 36.0f)).ColorAndOpacity(Verf(WIT))
 						.Text_Lambda([this]() { return FText::FromString(Vlet.IsValid() && Vlet->Onderweg() ? TEXT("Verder varen") : TEXT("Uitvaren")); })
 				]
 			]
@@ -168,7 +160,7 @@ TSharedRef<SWidget> SVletMenu::MaakStoppen()
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 30.0f, 0.0f)[MaakPlaatje(TEXT("stoppen"), 38.0f)]
 				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("Stoppen"))).Font(Letter(TEXT("fredoka-600.ttf"), 24.0f)).ColorAndOpacity(Verf(WIT))
+					SNew(STextBlock).Text(FText::FromString(TEXT("Stoppen"))).Font(VletLetter(true, 24.0f)).ColorAndOpacity(Verf(WIT))
 				]
 			]
 		]

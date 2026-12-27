@@ -50,7 +50,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - `zeilkern/spel/` is de laag tussen berekening en beeld: `VletSpel` neemt de besturing over, rekent in vaste stappen en vertelt waar
   elk onderdeel, elke lijn en het zeildoek staat. Ook zonder Unreal te testen: `sh unreal/zeilkern/spel/test.sh <pad naar Godot 4.8>`.
 - `zeilkern/spel/plas.*` leest `data/plas.json`: oever, bodem, luwte en golven per plek. De vaarroute naar het westen zit er nog niet in.
-- `LelievletUnreal/Source/` tekent alleen: `VletPawn`, met per onderwerp een eigen `Vlet*.cpp`, en `VletScherm` (tekst in beeld).
+- `LelievletUnreal/Source/` tekent alleen: `VletPawn`, met per onderwerp een eigen `Vlet*.cpp`, `VletMenu` en `VletMeters`.
 - Het water rekent met dezelfde 48 golven als de boot. De formule staat in `Content/Python/plas/water.py`, de getallen komen elk beeld uit `VletSpel::golven`.
 - `zeilkern/spel/hekgolf.*` rekent de golf achter de boot uit, met dezelfde patronen (`data/kielzog.bin`) en dezelfde som als `scripts/physics/kielzog.gd`.
 - De haven van Maasgroep 18 en de jachthavens komen uit `export.gd` met `delen=haven`. Waar je tegenaan vaart staat als `obstakels` in `scene.json`.

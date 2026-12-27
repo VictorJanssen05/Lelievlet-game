@@ -21,6 +21,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.fokkenschoot = invoer["jib_sheet"];
 	meters.zwaard = vlet.board;
 	meters.water_kg = vlet.hydro.water_in_boat_kg;
+	meters.giek = vlet.boom;
+	meters.fok_z = vlet.jib_cloth.pos[vlet.jib_cloth.nu].z;
 	meters.rif = static_cast<int>(std::llround(vlet.rif));
 	meters.grootzeil_op = getal(invoer["main_hoist"]) > 0.5;
 	meters.fok_op = getal(invoer["jib_hoist"]) > 0.5;
