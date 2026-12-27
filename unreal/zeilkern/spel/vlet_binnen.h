@@ -173,6 +173,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	BaanScherm baan_scherm{baan};
 	struct Samen;                  // samen zeilen (samen.h)
 	std::unique_ptr<Samen> samen;
+	struct Eigen;                  // jouw zeiler en jouw eigen vlet (eigen.h)
+	std::unique_ptr<Eigen> eigen;
+	struct Helling;                // de helling en de botenloods (helling.h)
+	std::unique_ptr<Helling> helling;
 	Binnen();
 	~Binnen();
 

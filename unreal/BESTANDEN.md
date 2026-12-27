@@ -21,6 +21,11 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
 - `plas/ondergrond.py`: de grond van de plas en zijn materialen; `plas/straat.py`: lantaarns, banken en stoplichten; `plas/deel.py`: alleen bouwen wat veranderd is
 
+## Je eigen vlet: `zeilkern/eigen/` en `zeilkern/helling/`
+
+- `eigen_staat.h`, `eigen_staat.cpp`: het profiel van de speler; `spel/eigen.h`, `spel/vlet_eigen.cpp`: hetzelfde in het spel
+- `spel/helling.h`: de helling en de botenloods in het spel
+
 ## Boot tussen berekening en beeld: `zeilkern/spel/`
 
 - `vlet_spel.h`: alles wat Unreal aan het spel vraagt; `beeld.h`: wat het terugkrijgt om te tekenen

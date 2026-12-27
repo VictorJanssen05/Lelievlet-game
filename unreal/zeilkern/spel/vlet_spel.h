@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../eigen/eigen_staat.h"
 #include "../wal/groei.h"
 #include "../wal/loper.h"
 #include "beeld.h"
@@ -196,6 +197,11 @@ public:
 	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot; ook als er een toets gevraagd wordt
 	void sluit_samen();                         // het spel gaat dicht
 	void samen_klok(std::function<double()> klok);      // voor de tests: s, in plaats van de klok van de computer
+
+	// jouw zeiler en jouw eigen vlet (vlet_eigen.cpp); versie gaat omhoog als er iets veranderde
+	const eigen::Profiel& profiel(int* versie = nullptr) const;
+	std::string profiel_tekst() const;          // om te bewaren
+	bool zet_profiel(const std::string& tekst); // nee: de tekst is beschadigd
 
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;

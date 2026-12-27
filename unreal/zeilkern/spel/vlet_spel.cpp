@@ -1,5 +1,7 @@
 // VletSpel naar buiten toe: laden, verder rekenen in vaste stappen, en de getallen voor het scherm.
+#include "eigen.h"
 #include "gebied.h"
+#include "helling.h"
 #include "samen.h"
 #include "vlet_binnen.h"
 
@@ -56,7 +58,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters_motorboot();
 }
 
-VletSpel::Binnen::Binnen() : samen(new Samen(*this)) {}
+VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)) {}
 VletSpel::Binnen::~Binnen() { samen.reset(); }
 
 VletSpel::VletSpel() : b(new Binnen) {}
