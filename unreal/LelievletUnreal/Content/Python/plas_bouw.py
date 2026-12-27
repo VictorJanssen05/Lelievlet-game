@@ -36,7 +36,7 @@ from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
 from plas.zeildoek import MAAT, zeildoek
 
-VERSIE = 49      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 50      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")

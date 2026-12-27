@@ -50,7 +50,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	const Variant scene = json("scene.json");
 	if (!goed || !scene.has("start")) return "scene.json";
 	if (!b->plas.lees(lees("plas.json"))) return "plas.json";
-	if (!b->plas.lees_route(json("route.json"), lees("route.bin"))) return "route.json";
+	if (!*hier.map && !b->plas.lees_route(json("route.json"), lees("route.bin"))) return "route.json";
 	const Variant kop = json("kielzog.json");
 	if (!goed) return "kielzog.json";
 	const std::string golf = lees("kielzog.bin");
