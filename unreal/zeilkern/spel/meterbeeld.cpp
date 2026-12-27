@@ -168,6 +168,11 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (m.motor_soort == "avontuur" && (m.motor_vast || !m.landvasten.empty())) d.pil(mx, 36.0, "Losgooien: druk op " + toets(v, VASTMAKEN, "B"), GROEN, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
+	for (const std::string& t : {m.slaat_om ? "" : rib_tekst(m, v), sprint_tekst(m)}) {
+		if (t.empty()) continue;
+		d.pil(mx, y, t, t[0] == '0' ? GROEN : ROOD, 32);
+		y += 72.0;
+	}
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	klaar(d, van, m, v, v.uitleg);

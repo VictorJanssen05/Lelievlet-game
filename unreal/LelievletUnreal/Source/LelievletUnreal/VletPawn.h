@@ -60,6 +60,7 @@ public:
 	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
 	const vletspel::BedienPaneel& Bedienpaneel() const { return Paneel; }
 	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
+	std::vector<vletspel::MeterDing> Kaartje(double Breed) const { return Spel->kaartje(Breed); }
 
 	// samen zeilen (VletSamen.cpp)
 	void OpenSamen();

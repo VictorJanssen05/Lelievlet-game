@@ -29,6 +29,9 @@ std::vector<MeterDing> klus_scherm(const KlusStand& s, double breed, bool contro
 std::string zeiltip_tekst(const Meters& m, const MeterVraag& v);
 /// Wat er anders staat dan gewoon: "Zwaard omhoog, rif 1"; leeg = alles gewoon.
 std::string zeilstand_tekst(const Meters& m);
+/// De waarschuwing in een RIB, en de klok van 0 naar 40 km per uur; leeg = niets (rib_gevoel.cpp).
+std::string rib_tekst(const Meters& m, const MeterVraag& v);
+std::string sprint_tekst(const Meters& m);
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v);
 
 }  // namespace vletspel
