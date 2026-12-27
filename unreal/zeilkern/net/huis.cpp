@@ -1,0 +1,120 @@
+// Het vaste spel, eigen spellen van spelers en gevonden worden (scripts/net/server_main.gd en net_zoeker.gd).
+#include "huis.h"
+
+#include <chrono>
+
+namespace net {
+
+namespace {
+constexpr int PER_IP = 3;                 // eigen spellen tegelijk vanaf een adres; op de wifi van het clubhuis delen ze er vaak een
+constexpr int BRIEFJES_PER_S = 200;
+}
+
+double seconden() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+
+bool Huis::begin(const Instellingen& i, bool kamers, double nu) {
+	stop();
+	mag_kamers = kamers;
+	versie = i.spelversie;
+	nummer = maak_sleutel().substr(0, 12);
+	Instellingen eerste = i;
+	auto s = std::make_unique<Server>(gedeeld);
+	for (int k = 0; k <= KAMERS && !s->open(); k++) {
+		eerste.poort = i.poort + k;
+		s->begin(eerste, nu);
+	}
+	if (!s->open()) return false;
+	spellen.push_back(std::move(s));
+	for (int p : ZOEK_POORTEN) if (roeper.open(p)) break;      // lukt dat niet, dan is het spel er nog via het adres
+	return true;
+}
+
+void Huis::stop() {
+	for (auto& s : spellen) s->stop();
+	spellen.clear();
+	eigenaars.clear();
+	roeper.sluit();
+}
+
+std::vector<Gevonden> Huis::lijst() const {
+	std::vector<Gevonden> uit;
+	for (const auto& s : spellen) {
+		const Instellingen& i = s->inst;
+		uit.push_back({"", i.naam, i.spelversie, i.poort, static_cast<int>(s->spelers.size()), i.hooguit, i.gebied, i.race, i.vast, i.wind});
+	}
+	return uit;
+}
+
+std::string Huis::maak_kamer(Instellingen i, const std::string& ip, double nu) {
+	const std::string sleutel = i.sleutel;
+	int van_hem = 0;
+	for (const Eigenaar& e : eigenaars) {
+		if (e.sleutel == sleutel) return geopend_briefje(sleutel, e.poort, "");
+		van_hem += e.ip == ip;
+	}
+	const auto blok = gedeeld.geblokkeerd.find(ip);
+	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second) return geopend_briefje(sleutel, 0, "De beheerder heeft je van deze server gehaald.");
+	if (i.spelversie != versie) return geopend_briefje(sleutel, 0, "De server heeft een andere versie van het spel. Werk het spel bij.");
+	if (static_cast<int>(eigenaars.size()) >= KAMERS || van_hem >= PER_IP) return geopend_briefje(sleutel, 0, "Er zijn al genoeg spellen open. Doe met een daarvan mee.");
+	if (i.naam.empty() || (gedeeld.keur && !gedeeld.keur(i.naam).empty())) i.naam = i.race ? "Wedstrijd" : "Vrij zeilen";
+	i.boten = vloot ? vloot(i.gebied) : i.boten;
+	i.stop_als_leeg = true;
+	for (int k = 1; k <= KAMERS; k++) {
+		i.poort = spellen.front()->inst.poort + k;
+		auto s = std::make_unique<Server>(gedeeld);
+		if (!s->begin(i, nu)) continue;
+		eigenaars.push_back({sleutel, ip, i.poort});
+		spellen.push_back(std::move(s));
+		if (gedeeld.noteer) gedeeld.noteer("Nieuw spel: " + i.naam);
+		return geopend_briefje(sleutel, i.poort, "");
+	}
+	return geopend_briefje(sleutel, 0, "Er is geen plek voor nog een spel.");
+}
+
+void Huis::verder(double nu) {
+	for (auto& s : spellen) s->verder(nu);
+	if (!spellen.empty() && !spellen.front()->open()) return stop();
+	std::erase_if(spellen, [&](const auto& s) {
+		if (s->open()) return false;
+		std::erase_if(eigenaars, [&](const Eigenaar& e) { return e.poort == s->inst.poort; });
+		return true;
+	});
+	if (nu - roep_t > 1.0) {
+		roep_t = nu;
+		roepen = 0;
+	}
+	Roeper::Post p;
+	while (roepen < BRIEFJES_PER_S && roeper.haal(p)) {
+		roepen++;
+		int nr = 0;
+		Instellingen i;
+		if (is_vraag(p.tekst, nr)) roeper.stuur(p.ip, p.poort, antwoord_briefje(nr, nummer, mag_kamers, lijst()));
+		else if (mag_kamers && lees_open(p.tekst, i)) roeper.stuur(p.ip, p.poort, maak_kamer(i, p.ip, nu));
+	}
+}
+
+bool Gastheer::start(const Instellingen& i, int& poort, std::function<std::string(const std::string&)> keur) {
+	stop();
+	huis.gedeeld = {};
+	huis.gedeeld.keur = std::move(keur);
+	if (!huis.begin(i, false, seconden())) return false;
+	poort = huis.spellen.front()->inst.poort;
+	klaar = false;
+	loopt = true;
+	draad = std::thread([this] {
+		while (!klaar && huis.open()) {
+			huis.verder(seconden());
+			std::this_thread::sleep_for(std::chrono::milliseconds(4));
+		}
+		huis.stop();
+		loopt = false;
+	});
+	return true;
+}
+
+void Gastheer::stop() {
+	klaar = true;
+	if (draad.joinable()) draad.join();
+}
+
+}  // namespace net

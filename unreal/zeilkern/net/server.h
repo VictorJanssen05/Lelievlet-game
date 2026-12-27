@@ -1,0 +1,87 @@
+// Een spel op de server: wie er meedoet, de klok, de wind, wie welke motorboot heeft, en de wedstrijd. Kent geen beeld en rekent geen boten
+// uit; het kan dus in het spel zelf draaien (openzetten op de wifi) en los op de computer van het clubhuis (server_main.cpp).
+#pragma once
+#include <functional>
+#include <map>
+#include <memory>
+
+#include "verbinding.h"
+#include "wedloop.h"
+
+namespace net {
+
+struct Instellingen {
+	std::string naam = "Samen zeilen", sleutel, spelversie = "ontwikkel";      // sleutel: wie die meestuurt is de beheerder
+	int poort = POORT, hooguit = MAX_SPELERS, gebied = 0, boten = 9;           // boten: hoeveel er in de vloot van dit gebied zijn
+	Wind wind;
+	bool race = false, vast = false;           // vast: altijd open, een van de servers in het menu
+	bool stop_als_leeg = false;                // een eigen spel van een speler
+	bool stop_zonder_beheerder = false;        // een spel op de wifi: weg als wie het opende weg is
+	Wedloop keus;                              // baan, aftellen en zelf_start bij het begin
+};
+
+class Server {
+public:
+	/// Wat voor alle spellen op deze computer samen geldt.
+	struct Gedeeld {
+		std::map<std::string, double> geblokkeerd;             // ip -> tot wanneer (s)
+		std::function<std::string(const std::string&)> keur;   // wat er mis is met een naam, of leeg
+		std::function<void(const std::string&)> noteer;        // logboek van de beheerder
+	};
+	Instellingen inst;
+	std::vector<Speler> spelers;
+
+	explicit Server(Gedeeld& d) : gedeeld(d) {}
+	/// Nee als de poort bezet is. nu: seconden op een klok die alleen vooruit loopt.
+	bool begin(const Instellingen& i, double nu);
+	/// Zo vaak als kan, minstens 60 keer per seconde als er iemand is.
+	void verder(double nu);
+	void stop();
+	bool open() const { return lijn.open(); }
+
+	const Wind& wind() const { return inst.wind; }
+	const Wedloop* wedstrijd() const { return inst.race ? &leider.stand : nullptr; }
+	double tijd(double nu) const { return nu - begin_t; }      // de klok van dit spel
+
+	// beheer
+	void zet_wind(const Wind& w);
+	void zeg(int id, const std::string& zin);                  // id 0: iedereen
+	void hernoem(int id, const std::string& naam);
+	void stuur_weg(int id, double minuten, double nu);         // minuten 0: hij mag meteen weer meedoen
+	void wens(const Wens& w);                                  // zoals de beheerder in het spel
+
+private:
+	struct Klant {
+		double sinds = 0.0, venster = 0.0, weg_t = 0.0;        // weg_t > 0: dan wordt hij opgehangen
+		int berichten = 0;
+		bool binnen = false, heeft_staat = false;
+		Staat staat;
+		std::string ip;
+	};
+	Gedeeld& gedeeld;
+	Verbinding lijn;
+	std::map<int, Klant> klanten;                              // nummer van de verbinding
+	std::map<int, int> verbinding_van;                         // nummer van de speler (1..255) -> verbinding
+	std::vector<Vaartuig> vaartuigen;
+	WedloopLeider leider;
+	double begin_t = 0.0, stand_t = 0.0, leeg_sinds = 0.0;
+	bool ooit_iemand = false, ooit_beheerder = false;
+	int volgend_nr = 1;
+
+	void bericht(int van, const Bytes& b, double nu);
+	void hallo(int van, const Bytes& b, double nu);
+	void staat(Klant& k, int id, const Bytes& b, double nu);
+	void verzoek(Speler& s, const Wens& w);
+	void weiger(int van, const std::string& reden, double nu);
+	void weg(int van);
+	void allen(const Bytes& b, bool vast = true);
+	void rond();                                               // iedereens stand
+	void laat_motor(int id);
+	std::string vrije_naam(const std::string& basis, int behalve) const;
+	int vrije_boot(int wens, int behalve) const;
+	Speler* zoek(int id);
+	int id_van(int verbinding) const;
+	void noteer(const std::string& zin) const { if (gedeeld.noteer) gedeeld.noteer(inst.naam + ": " + zin); }
+};
+
+}  // namespace net

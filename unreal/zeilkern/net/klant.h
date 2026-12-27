@@ -1,0 +1,64 @@
+// De kant van de speler: verbinden, de klok gelijk zetten met de server, je eigen stand sturen en die van de anderen onthouden.
+#pragma once
+#include <deque>
+#include <map>
+
+#include "verbinding.h"
+#include "afspraken.h"
+
+namespace net {
+
+/// Tussen twee standen in, deel 0 tot 1.
+Staat meng(const Staat& a, const Staat& b, double deel);
+/// Waar iets is dat doorvaart zoals het voer, zoveel seconden later.
+void vaar_door(BootStaat& b, double s);
+void vaar_door(MotorStaat& m, double s);
+
+class Klant {
+public:
+	static constexpr double KIJK_ACHTER = 0.12;      // s: anderen laten we iets later zien, dan bewegen ze vloeiend
+
+	enum Stand { UIT, VERBINDEN, BINNEN } stand = UIT;
+	std::string waarom;                 // waarom het niet lukte of ophield
+	Welkom welkom;
+	std::vector<Speler> spelers;
+	std::vector<Vaartuig> vaartuigen;
+	Wedloop wedloop;
+	// gaan omhoog als er iets veranderde
+	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0;
+	std::deque<std::string> meldingen;
+
+	bool verbind(const std::string& ip, int poort, const Hallo& h, double nu);
+	void stop();
+	void verder(double nu);
+	void wens(const Wens& w);
+	/// Mag elk beeld; gaat 20 keer per seconde de deur uit.
+	void stuur(const Staat& s, double nu);
+
+	bool klok_klaar() const { return !peilingen.empty(); }
+	/// De tijd op de server.
+	double klok(double nu) const { return nu + verschil; }
+	double reistijd() const { return rtt; }      // s heen en terug
+	/// Hoe lang we niets hoorden (s).
+	double stilte(double nu) const { return nu - laatst; }
+
+	const Speler* ik() const { return zoek(welkom.id); }
+	const Speler* zoek(int id) const;
+	/// Hoe een ander er op tijd t bij lag, voor het beeld. Nee als we nog niets weten.
+	bool toen(int id, double t, Staat& uit) const;
+	/// Waar hij nu ongeveer is, om niet tegenaan te varen.
+	bool nu(int id, double t, Staat& uit) const;
+
+private:
+	struct Peiling { double heen, verschil; };
+	Verbinding lijn;
+	Hallo hallo;
+	std::map<int, std::deque<Staat>> standen;
+	std::deque<Peiling> peilingen;
+	double verschil = 0.0, rtt = 0.0, begonnen = 0.0, laatst = 0.0, peil_t = 0.0, stuur_t = 0.0, vorig_nu = 0.0;
+	void bericht(const Bytes& b, double nu);
+	void op(const std::string& reden);
+	void stel_klok(double dt);
+};
+
+}  // namespace net

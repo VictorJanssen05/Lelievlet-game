@@ -1,0 +1,245 @@
+// Berichten van samen zeilen in- en uitpakken. De eerste byte is altijd de soort.
+#include "afspraken.h"
+
+namespace net {
+
+namespace {
+
+constexpr double VER = 20000.0;      // m: verder weg is er geen kaart
+constexpr double SNEL = 60.0;        // m/s: harder gaat geen boot
+
+Schrijver begin(Bericht soort) {
+	Schrijver s;
+	s.u8(soort);
+	return s;
+}
+Lezer open(const Bytes& b) {
+	Lezer l(b);
+	l.u8();
+	return l;
+}
+bool klaar(const Lezer& l) { return l.goed && l.op(); }
+void plek(Schrijver& s, double x, double y, double z) { s.f32(x).f32(y).f32(z); }
+void plek(Lezer& l, double& x, double& y, double& z) {
+	x = l.f32();
+	y = l.f32();
+	z = l.f32();
+	if (std::fabs(x) > VER || std::fabs(z) > VER || std::fabs(y) > 100.0) l.goed = false;
+}
+
+}  // namespace
+
+void pak(Schrijver& s, const MotorStaat& v) {
+	plek(s, v.x, v.y, v.z);
+	for (const double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) s.klein(as[i], 1.0);
+	for (const double w : {v.vx, v.vy, v.vz}) s.klein(w, SNEL);
+	for (const double w : v.w) s.f32(w);
+	s.u8(v.vast);
+}
+
+void lees(Lezer& l, MotorStaat& v) {
+	plek(l, v.x, v.y, v.z);
+	for (double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) as[i] = l.klein(1.0);
+	for (double* w : {&v.vx, &v.vy, &v.vz}) *w = l.klein(SNEL);
+	for (double& w : v.w) w = l.f32();
+	v.vast = l.u8() != 0;
+	const auto lang = [](const double* a) { return a[0] * a[0] + a[1] * a[1] + a[2] * a[2]; };
+	if (std::fabs(lang(v.ax) - 1.0) > 0.1 || std::fabs(lang(v.ay) - 1.0) > 0.1) l.goed = false;      // geen echte assen
+}
+
+void pak(Schrijver& s, const Staat& v) {
+	const BootStaat& b = v.boot;
+	s.f64(v.t);
+	plek(s, b.x, b.y, b.z);
+	for (const double h : {b.yaw, b.duik, b.helling, b.giek, b.fok, b.wind}) s.hoek(h);
+	s.klein(b.vx, SNEL).klein(b.vz, SNEL).klein(b.draai, 10.0).klein(b.roer, 1.0);
+	s.u8(b.groot_op | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5);
+	s.u8(v.sleper + 1);
+	if (v.te_voet) {
+		const LoperStaat& p = v.loper;
+		plek(s, p.x, p.y, p.z);
+		s.hoek(p.koers).klein(p.vaart, SNEL).klein(p.buk, 1.0).u8(p.soort);
+	}
+	if (v.motor >= 0) {
+		s.u8(v.motor);
+		pak(s, v.vaartuig);
+	}
+}
+
+bool lees(Lezer& l, Staat& v) {
+	BootStaat& b = v.boot;
+	v.t = l.f64();
+	plek(l, b.x, b.y, b.z);
+	for (double* h : {&b.yaw, &b.duik, &b.helling, &b.giek, &b.fok, &b.wind}) *h = l.hoek();
+	b.vx = l.klein(SNEL);
+	b.vz = l.klein(SNEL);
+	b.draai = l.klein(10.0);
+	b.roer = l.klein(1.0);
+	const int vlag = l.u8();
+	b.groot_op = vlag & 1;
+	b.fok_op = vlag & 2;
+	b.onbemand = vlag & 4;
+	b.vast = vlag & 8;
+	v.te_voet = vlag & 16;
+	v.sleper = l.u8() - 1;
+	if (v.te_voet) {
+		LoperStaat& p = v.loper;
+		plek(l, p.x, p.y, p.z);
+		p.koers = l.hoek();
+		p.vaart = l.klein(SNEL);
+		p.buk = l.klein(1.0);
+		p.soort = l.u8();
+		if (p.soort > 3) l.goed = false;
+	}
+	v.motor = -1;
+	if (vlag & 32) {
+		v.motor = l.u8();
+		lees(l, v.vaartuig);
+	}
+	if (v.motor >= MOTORBOTEN || v.sleper >= MOTORBOTEN) l.goed = false;
+	return l.goed;
+}
+
+Bytes pak_hallo(const Hallo& h) { return begin(HALLO).u16(h.versie).tekst(h.spelversie).tekst(h.naam).tekst(h.sleutel).u8(h.boot).b; }
+bool lees_hallo(const Bytes& b, Hallo& h) {
+	Lezer l = open(b);
+	h.versie = l.u16();
+	if (h.versie != VERSIE) return l.goed;      // de rest kan er anders uitzien
+	h.spelversie = l.tekst(40);
+	h.naam = l.tekst(200);
+	h.sleutel = l.tekst(64);
+	h.boot = l.u8();
+	return klaar(l);
+}
+
+Bytes pak_welkom(const Welkom& w) { return begin(WELKOM).u8(w.id).u8(w.gebied).u8(w.race | w.beheerder << 1).tekst(w.spelnaam).f32(w.wind.bft).f32(w.wind.van).b; }
+bool lees_welkom(const Bytes& b, Welkom& w) {
+	Lezer l = open(b);
+	w.id = l.u8();
+	w.gebied = l.u8();
+	const int vlag = l.u8();
+	w.race = vlag & 1;
+	w.beheerder = vlag & 2;
+	w.spelnaam = l.tekst(200);
+	w.wind.bft = l.f32();
+	w.wind.van = l.f32();
+	return klaar(l);
+}
+
+Bytes pak_spelers(const std::vector<Speler>& lijst) {
+	Schrijver s = begin(SPELERS);
+	s.u8(static_cast<int>(lijst.size()));
+	for (const Speler& p : lijst) s.u8(p.id).tekst(p.naam).u8(p.boot).u8(p.plek).u8(p.beheerder);
+	return s.b;
+}
+bool lees_spelers(const Bytes& b, std::vector<Speler>& lijst) {
+	Lezer l = open(b);
+	lijst.resize(static_cast<size_t>(l.u8()));
+	for (Speler& p : lijst) {
+		p.id = l.u8();
+		p.naam = l.tekst(200);
+		p.boot = l.u8();
+		p.plek = l.u8();
+		p.beheerder = l.u8() != 0;
+	}
+	return klaar(l);
+}
+
+Bytes pak_wind(const Wind& w) { return begin(WIND).f32(w.bft).f32(w.van).b; }
+bool lees_wind(const Bytes& b, Wind& w) {
+	Lezer l = open(b);
+	w.bft = l.f32();
+	w.van = l.f32();
+	return klaar(l);
+}
+
+Bytes pak_wedloop(const Wedloop& w) {
+	Schrijver s = begin(WEDLOOP);
+	s.u8(w.fase).u8(w.soort).u16(w.ronde).u16(w.aftellen).u8(w.zelf_start).f64(w.start_t).u8(static_cast<int>(w.vaarders.size()));
+	for (const Wedloop::Vaarder& v : w.vaarders) s.u8(v.id).u8(v.poort).f32(v.tijd).u8(v.gestopt).tekst(v.naam);
+	return s.b;
+}
+bool lees_wedloop(const Bytes& b, Wedloop& w) {
+	Lezer l = open(b);
+	const int fase = l.u8();
+	if (fase > Wedloop::UITSLAG) return false;
+	w.fase = static_cast<Wedloop::Fase>(fase);
+	w.soort = l.u8();
+	w.ronde = l.u16();
+	w.aftellen = l.u16();
+	w.zelf_start = l.u8() != 0;
+	w.start_t = l.f64();
+	w.vaarders.resize(static_cast<size_t>(l.u8()));
+	for (Wedloop::Vaarder& v : w.vaarders) {
+		v.id = l.u8();
+		v.poort = l.u8();
+		v.tijd = l.f32();
+		v.gestopt = l.u8() != 0;
+		v.naam = l.tekst(200);
+	}
+	return klaar(l);
+}
+
+Bytes pak_vaartuigen(const std::vector<Vaartuig>& lijst) {
+	Schrijver s = begin(VAARTUIGEN);
+	s.u8(static_cast<int>(lijst.size()));
+	for (const Vaartuig& v : lijst) {
+		s.u8(v.schipper).u8(v.bekend);
+		if (v.bekend) pak(s, v.staat);
+	}
+	return s.b;
+}
+bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& lijst) {
+	Lezer l = open(b);
+	lijst.resize(static_cast<size_t>(l.u8()));
+	for (Vaartuig& v : lijst) {
+		v.schipper = l.u8();
+		v.bekend = l.u8() != 0;
+		if (v.bekend) lees(l, v.staat);
+	}
+	return klaar(l);
+}
+
+Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f32(w.a).f32(w.b).u16(w.ronde).b; }
+bool lees_wens(const Bytes& b, Wens& w) {
+	Lezer l = open(b);
+	const int soort = l.u8();
+	if (soort > Wens::VOORTGANG) return false;
+	w.soort = static_cast<Wens::Soort>(soort);
+	w.nr = l.u8();
+	w.a = l.f32();
+	w.b = l.f32();
+	w.ronde = l.u16();
+	return klaar(l);
+}
+
+Bytes pak_zin(Bericht soort, const std::string& zin) { return begin(soort).tekst(zin).b; }
+std::string lees_zin(const Bytes& b) {
+	Lezer l = open(b);
+	const std::string t = l.tekst(1000);
+	return klaar(l) ? t : "";
+}
+
+std::string nette_naam(const std::string& naam, const std::string& anders) {
+	std::string uit;
+	size_t letters = 0;
+	for (size_t i = 0; i < naam.size() && letters < NAAM_MAX;) {
+		const uint8_t c = static_cast<uint8_t>(naam[i]);
+		const size_t lang = c < 0x80 ? 1 : c >= 0xC2 && c < 0xE0 ? 2 : c >= 0xE0 && c < 0xF0 ? 3 : c >= 0xF0 && c < 0xF5 ? 4 : 0;      // UTF-8
+		bool heel = lang > 0 && i + lang <= naam.size();
+		for (size_t k = 1; heel && k < lang; k++) heel = (static_cast<uint8_t>(naam[i + k]) & 0xC0) == 0x80;
+		if (!heel) {
+			i++;
+			continue;
+		}
+		if ((c >= 32 && c != 127) && !(uit.empty() && c == ' ')) {
+			uit.append(naam, i, lang);
+			letters++;
+		}
+		i += lang;
+	}
+	while (!uit.empty() && uit.back() == ' ') uit.pop_back();
+	return uit.empty() ? anders : uit;
+}
+
+}  // namespace net

@@ -1,0 +1,145 @@
+// Afspraken tussen de server en de spelers van samen zeilen: poorten, soorten berichten en wat erin staat. Iedereen rekent zijn eigen boot uit
+// en stuurt waar die is; de server geeft dat door en bewaakt de klok, de wind, de spelers en de wedstrijd.
+// Verandert er iets aan een bericht, maak VERSIE dan hoger: spelers met een andere versie komen er dan niet in.
+#pragma once
+#include <vector>
+
+#include "pakje.h"
+
+namespace net {
+
+constexpr int VERSIE = 1;
+// andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
+constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
+constexpr int ZOEK_POORTEN[] = {48790, 48791, 48792};    // "wie is er?" op de wifi
+constexpr int KAMERS = 8, MAX_SPELERS = 8;
+constexpr double STAND_ELKE = 0.05;                      // s, zo vaak gaan de standen rond
+constexpr size_t NAAM_MAX = 14, MAX_BERICHT = 4096;      // letters, en bytes
+constexpr int MOTORBOTEN = 8;                            // hooguit zoveel soorten in een gebied
+
+enum Bericht : uint8_t {
+	// speler naar server
+	HALLO = 1, STAAT, WENS,
+	// server naar speler
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING,
+	// heen en terug
+	PEIL = 40,
+};
+
+/// Een vlet of schouw: plek op de kaart (m), stand (rad) en vaart (m/s).
+struct BootStaat {
+	double x = 0.0, y = 0.0, z = 0.0, yaw = 0.0, duik = 0.0, helling = 0.0;
+	double vx = 0.0, vz = 0.0, draai = 0.0;
+	double giek = 0.0, fok = 0.0, roer = 0.0, wind = 0.0;      // wind: schijnbaar, + van stuurboord
+	bool groot_op = true, fok_op = true, onbemand = false, vast = false;
+};
+
+/// Iemand die loopt of zwemt.
+struct LoperStaat {
+	double x = 0.0, y = 0.0, z = 0.0, koers = 0.0, vaart = 0.0, buk = 0.0;
+	int soort = 0;               // vletspel::LijfStand::Soort
+};
+
+/// Een motorboot; de zijkant volgt uit de andere twee assen.
+struct MotorStaat {
+	double x = 0.0, y = 0.0, z = 0.0;
+	double ax[3] = {1.0, 0.0, 0.0}, ay[3] = {0.0, 1.0, 0.0};      // zijn boeg en zijn mast
+	double vx = 0.0, vy = 0.0, vz = 0.0;
+	double w[8] = {};            // boten::Waarde
+	bool vast = true;
+};
+
+/// Alles van een speler op een tijdstip van de server.
+struct Staat {
+	double t = 0.0;
+	BootStaat boot;
+	bool te_voet = false;
+	LoperStaat loper;
+	int motor = -1;              // welke motorboot hij vaart, of -1
+	MotorStaat vaartuig;
+	int sleper = -1;             // achter welke motorboot zijn boot hangt, of -1
+};
+
+struct Speler {
+	int id = 0;
+	std::string naam;
+	int boot = 0;                // welke van de vloot van dit gebied
+	int plek = 0;                // startplek, 0 is de eerste
+	bool beheerder = false;
+};
+
+struct Hallo {
+	int versie = VERSIE;
+	std::string spelversie, naam, sleutel;      // sleutel: van wie het spel opende, die is de beheerder
+	int boot = 0;
+};
+
+struct Wind {
+	double bft = 4.0, van = 225.0;      // graden, kompas
+};
+
+struct Welkom {
+	int id = 0, gebied = 0;
+	bool race = false, beheerder = false;
+	std::string spelnaam;
+	Wind wind;
+};
+
+/// Hoe een wedstrijd ervoor staat. Elke speler legt zelf de baan uit (die volgt uit soort en wind) en meldt hoe ver hij is.
+struct Wedloop {
+	enum Fase { WACHT, AFTELLEN, BEZIG, UITSLAG } fase = WACHT;
+	int soort = 0;               // wedstrijd::RaceSoort
+	int ronde = 0;               // gaat omhoog als iedereen opnieuw klaar moet liggen
+	int aftellen = 60;           // s, van "start" tot de toeter
+	bool zelf_start = true;      // de beheerder drukt op start; anders gaat het vanzelf
+	double start_t = 0.0;        // tijd van de toeter
+	struct Vaarder {
+		int id = 0, poort = 0;   // het volgende doel
+		double tijd = -1.0;      // s met straf, of -1 zolang hij vaart
+		bool gestopt = false;
+		std::string naam;        // blijft staan als hij weggaat
+	};
+	std::vector<Vaarder> vaarders;      // wie voor ligt staat bovenaan
+};
+
+/// Een verzoek van een speler.
+struct Wens {
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG } soort = BOOT;
+	int nr = 0;                  // boot, motorboot, soort baan of volgende poort
+	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel
+	int ronde = 0;               // bij VOORTGANG
+};
+
+/// Wie een motorboot heeft (0 niemand) en waar hij het laatst lag; bekend: iemand heeft hem al eens verplaatst.
+struct Vaartuig {
+	int schipper = 0;
+	bool bekend = false;
+	MotorStaat staat;
+};
+
+void pak(Schrijver& s, const Staat& v);
+bool lees(Lezer& l, Staat& v);
+void pak(Schrijver& s, const MotorStaat& v);
+void lees(Lezer& l, MotorStaat& v);
+
+Bytes pak_hallo(const Hallo& h);
+bool lees_hallo(const Bytes& b, Hallo& h);
+Bytes pak_welkom(const Welkom& w);
+bool lees_welkom(const Bytes& b, Welkom& w);
+Bytes pak_spelers(const std::vector<Speler>& s);
+bool lees_spelers(const Bytes& b, std::vector<Speler>& s);
+Bytes pak_wind(const Wind& w);
+bool lees_wind(const Bytes& b, Wind& w);
+Bytes pak_wedloop(const Wedloop& w);
+bool lees_wedloop(const Bytes& b, Wedloop& w);
+Bytes pak_vaartuigen(const std::vector<Vaartuig>& v);
+bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& v);
+Bytes pak_wens(const Wens& w);
+bool lees_wens(const Bytes& b, Wens& w);
+/// Een los zinnetje: MELDING of WEIGER.
+Bytes pak_zin(Bericht soort, const std::string& zin);
+std::string lees_zin(const Bytes& b);
+/// Weg met regeleinden en andere rare tekens, en hooguit NAAM_MAX letters. Leeg wordt "Zeiler".
+std::string nette_naam(const std::string& naam, const std::string& anders = "Zeiler");
+
+}  // namespace net
