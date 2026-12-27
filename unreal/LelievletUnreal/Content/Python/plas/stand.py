@@ -11,7 +11,7 @@ from .inlezen import KLAAR
 BESTAND = os.path.join(PROJECT, "Saved", "bouw_stand.json")
 VERDER = os.path.join(PROJECT, "Saved", "bouw_verder.txt")      # staat er zolang het bouwen niet af is
 GB = 1024 ** 3
-GROEI, VRIJ = 4 * GB, 4 * GB      # opnieuw starten als Unreal zoveel groter werd, of als de computer minder over heeft
+GROEI, VRIJ = 4 * GB, 6 * GB      # opnieuw starten als Unreal zoveel groter werd, of als de computer minder over heeft
 POGINGEN = 2      # valt Unreal twee keer uit op hetzelfde onderdeel, dan gaat het verder zonder
 
 

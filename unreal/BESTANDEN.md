@@ -45,6 +45,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `plas/schroef.py`
 - `plas/haven.py`
 - `plas/groei.py`
+- `plas/gegevens.py`: wat het spel zelf leest, voor de losse versie
 - `plas/waterkant.py`
 - `plas/beschoeiing.py`
 - `plas/kaartgrond.py`

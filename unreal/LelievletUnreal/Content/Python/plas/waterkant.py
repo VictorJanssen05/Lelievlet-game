@@ -1,6 +1,6 @@
 """De rand van de plas: gras dat over de beschoeiing hangt riet ervoor en hoge halmen en bloemen erachter, en riet en gras in de verte. Waar het staat: gereedschap/grond/waterkant.py en oever_ver.py.
 
-Hoort bij het onderdeel "planten"; in Harderhaven bij "bomen".
+Het onderdeel "waterkant", na de planten (groei.py); in Harderhaven bij "bomen".
 """
 import json
 import os
