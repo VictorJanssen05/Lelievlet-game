@@ -26,6 +26,7 @@ STEIGER = 3.0                  # m vrij rond steigers en boten
 # (nummer, hoogte van het model, straal van de kroon, welk deel onder de grond zit); alleen waar het echte groen hoger is dan LAAG
 KROON = ((5, 17.5, 8.4, 0.42), (5, 17.5, 8.4, 0.46), (3, 15.7, 4.0, 0.34))
 LAAG, OM_DE = 2.8, 3.4         # m; en zoveel m uit elkaar
+OPEN = -0.25                   # onder deze waarde van vlekken() geen wilgen: ongeveer een derde van de oever
 # Het eiland voor de Maasgroep was net gesnoeid toen de hoogtes werden gemeten. Hoogte dus van de foto van Victor: overal struik, met een bult in het midden.
 EILAND = (-506.0, -472.0, -52.0, -11.0)      # x van, x tot, z van, z tot
 # De landtong met gras links daarvan: gras tot aan de beschoeiing, met af en toe een klein bosje op de rand
@@ -91,6 +92,12 @@ def kronen(toeval, p, s, h, y, nauw):
     return rijen
 
 
+def vlekken(p):
+    """Groepjes van ongeveer 8 tot 20 m langs de oever, -1 tot 1: daarmee wordt de rij wilgen geen muur."""
+    x, z = p[:, 0], p[:, 1]
+    return 0.5 * np.sin(x * 0.23 + 1.7 * np.sin(z * 0.11)) + 0.5 * np.sin(z * 0.29 + 1.3 * np.sin(x * 0.13) + 2.0)
+
+
 def kronen_plas(toeval, H, bos, echt, vrij):
     g = np.arange(-1190, 1190, 0.9)
     x, z = np.meshgrid(g, g)
@@ -99,7 +106,9 @@ def kronen_plas(toeval, H, bos, echt, vrij):
     p = p[(s > 1.6) & (s < 7.0)]
     p = p[shapely.contains_xy(bos, p[:, 0], p[:, 1]) | (eiland(p) > 0)]
     h = echt(p)
-    goed = (h > LAAG) & vrij(p)
+    groepje, op = vlekken(p), eiland(p) > 0
+    goed = (h > LAAG) & vrij(p) & (op | (groepje > OPEN))      # in de gaten staan alleen lage struiken, daar kijk je het bos in
+    h = np.where(op, h, h * np.interp(groepje, (OPEN, 0.6), (0.5, 1.05)))
     p, h = p[goed], h[goed]
     return kronen(toeval, p, H.sdf(p), h, Hoogte.op(H.land, p)[0], eiland(p) > 0)
 

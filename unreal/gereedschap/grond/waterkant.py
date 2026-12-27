@@ -1,7 +1,7 @@
 """Maakt Bron/waterkant.json en Bron/waterkant_gras.glb: gras dat over de beschoeiing hangt pollen riet ervoor en hoge halmen en bloemen erachter, zodat land en water in elkaar overlopen.
 
     OMGEVING_CACHE=<map> python3 unreal/gereedschap/grond/waterkant.py      (na gras.py, struiken.py en steigers/maak_steigers.py)
-Op de plas loopt de beschoeiing over de lijnen "walbescherming" en "damwand" van de gemeentekaart (tools/omgeving/maak_bouwwerken.py). Alleen waar gras of bosgrond tot aan de rand komt:
+Op de plas loopt de beschoeiing over de lijnen van oeverrand.py. Alleen waar gras of bosgrond tot aan de rand komt:
 niet bij steigers, kades, paden en het strand. Rij: [x, y, z, draai, breedte, hoogte]. Python/plas/waterkant.py zet ze neer.
 Zet ook de losse boom op de landtong bij de Maasgroep goed: op de foto van Victor is dat een els met een donkere stam, geen berk.
 """
@@ -13,9 +13,9 @@ import shapely
 from scipy.spatial import cKDTree
 
 import glb
-import raster as R
 import soortkaart as K
 from hoogte import Hoogte
+from oeverrand import randlijnen
 from struiken import TONG, eiland
 
 BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
@@ -42,21 +42,18 @@ def golf(p):
 def rand(H):
     """Punten op de beschoeiing, met de richting naar het water."""
     P, W = [], []
-    for g, p in R.lees_bgt('scheiding_lijn', 0):
-        if p.get('type') not in ('walbescherming', 'damwand'):
+    for q in randlijnen(H):
+        if q.length < STAP:
             continue
-        for q in getattr(g, 'geoms', [g]):
-            if q.geom_type != 'LineString' or q.length < STAP:
-                continue
-            d = np.arange(STAP / 2, q.length, STAP)
-            a = shapely.get_coordinates(shapely.line_interpolate_point(q, d))[:, :2]
-            b = shapely.get_coordinates(shapely.line_interpolate_point(q, np.maximum(d - 0.1, 0)))[:, :2]
-            c = shapely.get_coordinates(shapely.line_interpolate_point(q, np.minimum(d + 0.1, q.length)))[:, :2]
-            t = (c - b) / np.maximum(np.linalg.norm(c - b, axis=1), 1e-6)[:, None]
-            n = np.column_stack([-t[:, 1], t[:, 0]])
-            n *= np.where(H.sdf(a + n) > H.sdf(a - n), -1.0, 1.0)[:, None]
-            P.append(a)
-            W.append(n)
+        d = np.arange(STAP / 2, q.length, STAP)
+        a = shapely.get_coordinates(shapely.line_interpolate_point(q, d))[:, :2]
+        b = shapely.get_coordinates(shapely.line_interpolate_point(q, np.maximum(d - 0.1, 0)))[:, :2]
+        c = shapely.get_coordinates(shapely.line_interpolate_point(q, np.minimum(d + 0.1, q.length)))[:, :2]
+        t = (c - b) / np.maximum(np.linalg.norm(c - b, axis=1), 1e-6)[:, None]
+        n = np.column_stack([-t[:, 1], t[:, 0]])
+        n *= np.where(H.sdf(a + n) > H.sdf(a - n), -1.0, 1.0)[:, None]
+        P.append(a)
+        W.append(n)
     P, W = np.concatenate(P), np.concatenate(W)
     goed = (np.abs(P).max(1) < 1190) & (np.abs(H.sdf(P)) < 2.2) & (H.sdf(P + W) < 0) & (H.sdf(P - W) > 0)
     return P[goed], W[goed]
