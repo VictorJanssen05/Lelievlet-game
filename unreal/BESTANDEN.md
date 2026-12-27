@@ -18,7 +18,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 
 - `init_unreal.py`: draait als het project opent
 - `plas_bouw.py`: volgorde en `VERSIE`
-- `plas/basis.py` paden en verslag, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
+- `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
 
 ## Boot tussen berekening en beeld: `zeilkern/spel/`
 

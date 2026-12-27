@@ -31,7 +31,7 @@ def mesh(naam):
     return meshes[0]
 
 
-KLAAR = {}      # modellen die in twee levels staan
+KLAAR = {}      # modellen en materialen die meer onderdelen delen; plas/stand.py onthoudt ze als Unreal opnieuw start
 
 
 def mesh_eens(naam):

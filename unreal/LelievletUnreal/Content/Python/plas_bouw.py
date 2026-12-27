@@ -20,19 +20,22 @@ from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
+from plas.stand import VERDER, Stand
 from plas.water import water
 
-VERSIE = 37      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 38      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_")
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
-def bouw():
-    if os.path.exists(LOG):
+def bouw(mag_herstarten=False):
+    """Bouwt wat er nog niet staat (plas/stand.py). Geeft True als alles geweest is, en False als Unreal eerst opnieuw moet starten."""
+    stand = Stand(VERSIE, mag_herstarten)
+    if os.path.exists(LOG) and not stand.verder:
         os.remove(LOG)
-    zeg("Unreal " + unreal.SystemLibrary.get_engine_version())
+    zeg(("verder in " if stand.verder else "") + "Unreal " + unreal.SystemLibrary.get_engine_version())
     assen = Assen(mesh("ijk"))
     scenes = []
     for gebied, _ in GEBIEDEN:
@@ -40,46 +43,58 @@ def bouw():
             scenes.append(json.load(f))
         scenes[-1]["bladtint"] = scenes[0]["bladtint"]
         scenes[-1]["gebied"] = gebied
-    fout = sum(bouw_niveau(g, MAP + "/" + n, s, assen) for (g, n), s in zip(GEBIEDEN, scenes))
+    for (gebied, naam), s in zip(GEBIEDEN, scenes):
+        if not bouw_niveau(gebied, MAP + "/" + naam, s, assen, stand):
+            return False
     gegevens_mee()
-    eal.save_directory(MAP)
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    fout = stand.s["mislukt"]
+    stand.einde()
     if fout:
-        zeg("NIET KLAAR: %d onderdelen mislukt" % fout)
-        return
+        zeg("NIET KLAAR: %d onderdelen mislukt: %s" % (len(fout), ", ".join(fout)))
+        return True
     os.makedirs(os.path.dirname(MERK), exist_ok=True)
     with open(MERK, "w") as f:
         f.write(str(VERSIE))
     zeg("scene staat")
+    return True
 
 
-def bouw_niveau(gebied, pad, s, assen):
-    """Een vaargebied. Wat de C++-code overal gebruikt (vlet, water, geluid), hoort bij het eerste."""
-    niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
-    if eal.does_asset_exist(pad):
-        niveau.load_level(pad)
-        acteurs = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-        acteurs.destroy_actors([a for a in acteurs.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))])
-    elif not niveau.new_level(pad):
-        raise RuntimeError("nieuw level maken lukte niet: " + pad)
-
+def onderdelen(gebied, s):
+    """Alles wat in een vaargebied gebouwd wordt, op volgorde; zie stap(). Wat de C++-code overal gebruikt (vlet, water, geluid), hoort bij het eerste."""
     def alles(*voor):
         return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
 
-    stappen = alles(*ZEILBOOT, *MOTORBOOT, "les_")
-    stappen += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
-    stappen += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond") + ["bomen", "sier"] + ([] if gebied else ["planten"]) + alles("route_", "sluis_")
-    fout = 0
-    with unreal.ScopedSlowTask(len(stappen), "%s bouwen..." % os.path.basename(pad)) as balk:
+    lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_")
+    lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond")
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["planten"]) + alles("route_", "sluis_") + ["start"]
+
+
+def bouw_niveau(gebied, pad, s, assen, stand):
+    """Een vaargebied. Geeft False als het geheugen vol raakt; dan is alles tot daar opgeslagen."""
+    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n)]
+    if not te_doen:
+        return True
+    niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if eal.does_asset_exist(pad):
+        niveau.load_level(pad)
+    elif not niveau.new_level(pad):
+        raise RuntimeError("nieuw level maken lukte niet: " + pad)
+    if not stand.al_begonnen(gebied):
+        acteurs = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+        acteurs.destroy_actors([a for a in acteurs.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))])
+        stand.level_leeg(gebied)
+    with unreal.ScopedSlowTask(len(te_doen), "%s bouwen..." % os.path.basename(pad)) as balk:
         balk.make_dialog(False)
-        for n in stappen:
+        for n in te_doen:
+            if stand.vol():
+                return False
             balk.enter_progress_frame(1, "Bezig met: " + n)
-            fout += probeer(n, stap, n, s, assen) is None
-            unreal.collect_garbage()      # het bouwen gebruikt veel geheugen: ruim na elk onderdeel op
-    p = s["start"]["plek"]
-    zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
-    niveau.save_current_level()
-    zeg("level %s: %d onderdelen, %d mislukt" % (os.path.basename(pad), len(stappen), fout))
-    return fout
+            if stand.neem(gebied + "|" + n):
+                stand.af(gebied + "|" + n, probeer(n, stap, n, s, assen) is not None)
+    zeg("level %s staat: %d onderdelen" % (os.path.basename(pad), len(onderdelen(gebied, s))))
+    return True
 
 
 def gegevens_mee():
@@ -107,6 +122,9 @@ def stap(n, s, assen):
     naam = os.path.basename(n)      # zonder de map van het gebied
     if n == "licht":
         licht(s, assen)
+    elif n == "start":
+        p = s["start"]["plek"]
+        zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     elif n == "bomen":
         bomen(s, assen)
     elif n == "grond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
@@ -181,7 +199,8 @@ def start(daarna=None):
         if stand["n"] < 60:
             return
         unreal.unregister_slate_post_tick_callback(greep)
-        probeer("bouwen", bouw)
+        if probeer("bouwen", bouw, daarna is not None) is None and os.path.exists(VERDER):
+            os.remove(VERDER)      # een fout buiten de onderdelen gaat niet over door opnieuw te starten
         if daarna:
             daarna()
 
