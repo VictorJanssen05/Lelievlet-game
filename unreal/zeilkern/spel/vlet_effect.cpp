@@ -21,7 +21,7 @@ void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	if (m.sleutel == "thor") van_schip(static_cast<const ThorPhysics*>(nullptr));
 	else if (m.hut) van_schip(static_cast<const WachtschipPhysics*>(nullptr));
 	else if (m.boot->vliegt_s() <= 0.0) kracht = kracht_buitenboord(*s, hendel, vaart);
-	if (m.boot->vast) kracht = 0.0;
+	if (m.boot->vast || m.weg) kracht = 0.0;
 	Vector3 plek = w.plek;
 	for (const MotorBeeld::Deel& d : motor_beeld[nr].delen) if (d.model.ends_with("_schroef")) plek = w.plek + bas * vec(d.stand.plek);
 	const Vector3 r = voor * std::cos(hoek) - zij * std::sin(hoek);
@@ -80,11 +80,15 @@ const std::vector<float>& VletSpel::rompen(double x, double z) {
 	i.rompen.begin(x, z);
 	static const int VLET = Rompen::vorm("vlet"), SCHOUW = Rompen::vorm("schouw");
 	i.rompen.erbij(i.schouw ? SCHOUW : VLET, i.beeld.boot, i.vak);
-	for (const MotorBeeld& m : i.motor_beeld) i.rompen.erbij(Rompen::vorm(m.sleutel), m.boot, m.romp);
+	for (const MotorBeeld& m : i.motor_beeld) if (m.zichtbaar) i.rompen.erbij(Rompen::vorm(m.sleutel), m.boot, m.romp);
 	for (const AndereBoot& a : i.anderen) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
 	for (const Houding& h : i.liggers) i.rompen.erbij(VLET, h, i.tuigen[0].vak);
 	for (const Binnen::Schip& s : i.schepen) {
-		for (const MotorBeeld& m : i.motor_beeld) if (m.sleutel == s.soort) i.rompen.erbij(Rompen::vorm(s.soort), s.boot, m.romp);
+		for (const MotorBeeld& m : i.motor_beeld) {
+			if (m.sleutel != s.soort) continue;
+			i.rompen.erbij(Rompen::vorm(s.soort), s.boot, m.romp);
+			break;      // van de RIB zijn er meer
+		}
 	}
 	return i.rompen.klaar();
 }

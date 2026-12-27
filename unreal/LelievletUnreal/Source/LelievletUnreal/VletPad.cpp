@@ -135,7 +135,7 @@ void AVletPawn::PadFotos(float DeltaSeconds)
 	if (Nu(41.0)) Foto(TEXT("pad_4_knoppen"));
 	if (Nu(43.0))
 	{
-		for (int32 Nr = 0; Nr < Motorboten.Num(); Nr++) if (Spel->motorboten()[Nr].sleutel == "rib") Spel->neem_motorboot(Nr);
+		Spel->neem_motorboot(0);      // de RIB
 	}
 	if (Nu(49.0)) Foto(TEXT("pad_5_rib"));
 	if (Nu(51.0)) Stoppen();

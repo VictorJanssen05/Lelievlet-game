@@ -20,6 +20,7 @@ VletSpel::Binnen::Vorm VletSpel::Binnen::Motorplek::vorm() const {
 }
 
 double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
+	if (weg) return 1e9;
 	const Vorm v = vorm();
 	const Vector2 p(x, z), ab = v.b - v.a;
 	return p.distance_to(v.a + ab * clampf((p - v.a).dot(ab) / maxf(ab.dot(ab), 1e-6), 0.0, 1.0)) - v.r;
@@ -29,6 +30,7 @@ double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
 void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 	if (sleper >= 0 && &m == &motorboten[sleper]) sleep_los();
 	m.boot->leg(m.lig.x, m.lig.y, m.koers);
+	m.weg = m.extra && !m.volgt;
 	m.vormen_bij = Vector2(1e9, 1e9);
 	m.hek.vergeet();
 }
@@ -52,6 +54,7 @@ void VletSpel::Binnen::in_motorboot_stappen(int nr) {
 	if (!samen->vraag_motor(nr)) return;
 	te_voet = false;
 	aan_stuur = nr;
+	motorboten[nr].weg = false;
 	meters.bericht = "Je vaart de " + motorboten[nr].naam;
 }
 
@@ -104,7 +107,7 @@ void VletSpel::neem_sleper(int nr) {
 	b->in_motorboot_stappen(nr);
 }
 
-/// Vanaf elke plek: de eerste motorboot (de RIB) komt naast je op open water liggen en je zit er meteen in. Nog een keer: weer in de vlet.
+/// Vanaf elke plek: een RIB komt naast je op open water liggen en je zit er meteen in. Nog een keer: weer in de vlet.
 void VletSpel::Binnen::roep_motorboot() {
 	if (aan_stuur >= 0) {
 		leg_motorboot(motorboten[aan_stuur]);
@@ -112,8 +115,12 @@ void VletSpel::Binnen::roep_motorboot() {
 		meters.bericht = "Weer in de vlet";
 		return;
 	}
-	if (motorboten[0].volgt && !samen->vraag_motor(0)) return;
-	Motorplek& m = motorboten[0];
+	const int nr = samen->vrije_rib();
+	if (nr < 0) {
+		meters.bericht = "Alle RIB's zijn al bezet";
+		return;
+	}
+	Motorplek& m = motorboten[nr];
 	const double mx = te_voet ? loper.x : vlet.pos.x, mz = te_voet ? loper.z : vlet.pos.z;
 	for (const double r : {5.0, 8.0, 12.0, 16.0, 22.0, 30.0, 42.0, 60.0}) {
 		for (int a = 0; a < 16; a++) {
@@ -123,7 +130,7 @@ void VletSpel::Binnen::roep_motorboot() {
 			m.boot->leg(p.x, p.y, g.length() < 1e-4 ? vlet.get_compass_heading() : std::atan2(-g.x, g.y));      // boeg van de kant af
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();
-			in_motorboot_stappen(0);
+			in_motorboot_stappen(nr);
 			return;
 		}
 	}
@@ -170,6 +177,7 @@ void VletSpel::Binnen::stap_motorboten() {
 	Variant om_vlet = Variant::lijst({});
 	for (int i = 0; i < static_cast<int>(motorboten.size()); i++) {
 		Motorplek& m = motorboten[i];
+		if (m.weg) continue;
 		if (m.volgt) samen->zet_volgboot(i);
 		const bool bemand = i == aan_stuur || m.volgt;
 		Variant bij = Variant::lijst({});

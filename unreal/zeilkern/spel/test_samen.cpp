@@ -184,10 +184,46 @@ void vrij() {
 	uit.roep_motorboot = true;      // nog een keer roepen: weer in de vlet, de RIB gaat terug
 	a.verder(1.0 / 60.0, uit);
 	loop(1.0);
-	kijk(a.aan_stuur() < 0 && !mb.bemand && ver(ma.boot.plek, mb.boot.plek) < 1.0, "de RIB ligt weer thuis, bij allebei, " + std::to_string(ver(ma.boot.plek, mb.boot.plek)) + " m");
+	kijk(a.aan_stuur() < 0 && !mb.bemand && ver(ma.boot.plek, thuis) < 1.0 && ver(mb.boot.plek, thuis) < 1.0, "de RIB ligt weer thuis, bij allebei, " + std::to_string(std::fmax(ver(ma.boot.plek, thuis), ver(mb.boot.plek, thuis))) + " m");
 	b.neem_motorboot(0);
 	loop(0.5);
 	kijk(b.aan_stuur() == 0 && a.motorboten()[0].bemand, "nu mag Bram");
+	b.verder(1.0 / 60.0, uit);
+	loop(1.0);
+	// allebei een eigen RIB
+	const auto ribben = [](const VletSpel& s) { int n = 0; for (const MotorBeeld& m : s.motorboten()) n += m.zichtbaar && m.sleutel == "rib" ? 1 : 0; return n; };
+	a.verder(1.0 / 60.0, uit);
+	b.verder(1.0 / 60.0, uit);
+	loop(1.5);
+	const int ra = a.aan_stuur(), rb = b.aan_stuur();
+	kijk(ra >= 0 && rb >= 0 && ra != rb && a.meters().motor_soort == "rib" && b.meters().motor_soort == "rib", "Anna en Bram roepen tegelijk een RIB en krijgen er allebei een, nummer " + std::to_string(ra) + " en " + std::to_string(rb));
+	kijk(ra >= 0 && rb >= 0 && a.motorboten()[rb].zichtbaar && b.motorboten()[ra].zichtbaar && ver(a.motorboten()[rb].boot.plek, b.motorboten()[rb].boot.plek) < 1.0, "en ze zien elkaars RIB");
+	a.verder(1.0 / 60.0, uit);
+	b.verder(1.0 / 60.0, uit);
+	loop(1.5);
+	kijk(ribben(a) == 1 && ribben(b) == 1, "daarna ligt er weer een RIB in de haven, " + std::to_string(ribben(a)) + " bij Anna en " + std::to_string(ribben(b)) + " bij Bram");
+	// slepen: de lijn van Anna's vlet naar de motorboot staat ook bij Bram in beeld
+	huis.spellen[0]->zet_wind({2.0, 225.0});
+	a.zet_start(-283.0, -351.0, 73.0);
+	loop(0.3);
+	a.verder(1.0 / 60.0, rem);
+	loop(20.0);
+	a.neem_sleper(1);
+	loop(0.4, gas);
+	Invoer haak;
+	haak.vastmaken = true;
+	a.verder(1.0 / 60.0, haak);
+	loop(8.0, gas);
+	size_t stukjes = 0;
+	for (const Houding& h : b.anderen()[0].sleeplijn) stukjes += h.zichtbaar ? 1 : 0;
+	double mis_lijn = 1e9;
+	if (stukjes == 10 && a.lijnen().size() >= 10) mis_lijn = ver(b.anderen()[0].sleeplijn[9].plek, a.lijnen().back().plek);
+	kijk(!a.meters().sleper.empty() && stukjes == 10 && mis_lijn < 0.5, "Bram ziet de sleeplijn van Anna, " + std::to_string(stukjes) + " stukjes, het eind " + std::to_string(mis_lijn) + " m mis");
+	a.verder(1.0 / 60.0, haak);
+	loop(1.0);
+	kijk(a.meters().sleper.empty() && b.anderen()[0].sleeplijn.empty(), "losgegooid: de lijn is ook bij Bram weg");
+	a.neem_motorboot(1);
+	loop(0.5);
 	// aan wal, bij de steiger van Maasgroep 18
 	huis.spellen[0]->zet_wind({3.0, 225.0});
 	loop(0.3);
@@ -208,6 +244,7 @@ void vrij() {
 	loop(45.0);
 	kijk(b.sluisdeuren()[0].groen && std::fabs(b.waterhoogte(-827.0, 127.6) - a.waterhoogte(-827.0, 127.6)) < 0.01, "en het water staat er bij allebei even hoog, " + std::to_string(b.waterhoogte(-827.0, 127.6)) + " m");
 	// Bram gaat weg en laat de RIB ergens achter; de beheerder haalt hem terug
+	b.neem_motorboot(0);
 	loop(6.0, {}, gas);
 	const bool mocht = huis.spellen[0]->naar_huis(0);
 	b.sluit_samen();

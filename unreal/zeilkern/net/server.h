@@ -88,7 +88,7 @@ private:
 	void weg(int van);
 	void allen(const Bytes& b, bool vast = true);
 	void rond();                                               // iedereens stand
-	void laat_motor(int id);
+	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats
 	std::string vrije_naam(const std::string& basis, int behalve) const;
 	int vrije_boot(int wens, int behalve) const;
 	Speler* zoek(int id);

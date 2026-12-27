@@ -16,6 +16,7 @@
 #include "les_scherm.h"
 #include "plas.h"
 #include "spetters.h"
+#include "stand3.h"
 #include "vlet_spel.h"
 
 namespace vletspel {
@@ -23,26 +24,6 @@ namespace vletspel {
 using namespace zeil;
 
 constexpr double STAP = 1.0 / 60.0;
-
-inline Punt punt(const Vector3& v) { return {v.x, v.y, v.z}; }
-inline Vector3 vec(const Variant& v) { return Vector3(getal(v[0]), getal(v[1]), getal(v[2])); }
-
-struct Stand3 {      // Transform3D
-	Basis basis;
-	Vector3 plek;
-	Vector3 operator*(const Vector3& p) const { return basis * p + plek; }
-	Stand3 operator*(const Stand3& o) const { return {basis * o.basis, basis * o.plek + plek}; }
-};
-inline Houding houding(const Stand3& s) { return {punt(s.basis.kolom(0)), punt(s.basis.kolom(1)), punt(s.basis.kolom(2)), punt(s.plek), true}; }
-inline Vector3 vec(const Punt& p) { return Vector3(p.x, p.y, p.z); }
-inline Stand3 stand(const Houding& h) { return {Basis(vec(h.x), vec(h.y), vec(h.z)), vec(h.plek)}; }
-inline Basis draai_y(double h) { return Basis(Vector3(0.0, 1.0, 0.0), h); }
-inline Basis draai_z(double h) { return Basis(Vector3(0.0, 0.0, 1.0), h); }
-
-inline Punt meng(const Punt& a, const Punt& b, double t) { return {lerpf(a.x, b.x, t), lerpf(a.y, b.y, t), lerpf(a.z, b.z, t)}; }
-inline Houding meng(const Houding& a, const Houding& b, double t) {
-	return {meng(a.x, b.x, t), meng(a.y, b.y, t), meng(a.z, b.z, t), meng(a.plek, b.plek, t), b.zichtbaar};
-}
 
 /// Hoe snel de grootschoot loopt (scripts/.../SchootLoop): fijn als hij bijna strak is, vlot vlak na een gijp.
 struct SchootLoop {
@@ -167,6 +148,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool sleept = false;                                          // heeft een beting om mee te slepen
 		boten::Sleep sleep;
 		std::unique_ptr<Schipdek> dek;                                // alleen als je erop kunt rondlopen (vlet_dek.cpp)
+		bool extra = false, weg = false;                              // extra: een RIB erbij voor samen zeilen; weg: die ligt nergens, tot iemand hem oproept
 		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
 		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
 		Avontuurdek* hut = nullptr;                                   // hetzelfde dek, alleen bij de Avontuur (vlet_avontuur.cpp)
@@ -252,6 +234,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void wissel_sleep();
 	void trek_sleep();
 	void maak_sleeplijn(std::vector<Houding>& uit);
+	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
 	void meters_sleep();
 	void meng_motorboten(double t);
 	void meters_motorboot();

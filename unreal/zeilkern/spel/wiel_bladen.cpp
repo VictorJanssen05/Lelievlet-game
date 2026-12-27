@@ -105,10 +105,10 @@ WielBlad motorboot(const Meters& m) {
 /// De vier lijnen van de Avontuur los van elkaar.
 WielBlad landvasten(const Meters& m) {
 	WielBlad b{"Landvasten", {}};
-	const char* const NAAM[] = {"koplijn", "voorspring", "achterspring", "achterlandvast"};
+	const char* const NAAM[] = {"Koplijn", "Voorspring", "Achterspring", "Achterlandvast"};
 	for (int i = 0; i < 4; i++) {
 		const bool vast = m.landvast_vast[i];
-		b.knoppen.push_back(knop(vast ? "los" : "vast", std::string(vast ? "Los: " : "Vast: ") + NAAM[i], [i](Invoer& in, PadUit&) { in.landvast = i + 1; }, vast ? "vast" : "los", vast));
+		b.knoppen.push_back(knop(vast ? "los" : "vast", std::string(NAAM[i]) + (vast ? " losgooien" : " vastmaken"), [i](Invoer& in, PadUit&) { in.landvast = i + 1; }, "", vast));
 	}
 	return b;
 }

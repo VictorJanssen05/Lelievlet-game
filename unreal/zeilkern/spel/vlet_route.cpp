@@ -51,7 +51,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	}
 	if (knop) {
 		std::vector<Vector2> boten{Vector2(vlet.pos.x, vlet.pos.z)};
-		for (const Motorplek& m : motorboten) boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
+		for (const Motorplek& m : motorboten) if (!m.weg) boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
 		meters.bericht = plas.route->sluizen.schut(ik, env.sim_time, boten);
 		if (meters.bericht.empty()) samen->druk_sluis();
 	}

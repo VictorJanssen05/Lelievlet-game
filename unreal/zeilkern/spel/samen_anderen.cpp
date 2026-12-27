@@ -60,8 +60,26 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		const double hoger = b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[s->boot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
 		b.stuur_ander(u, q.roer, dt);
+		maak_sleeplijn(u, a, b.tuigen[u.schouw ? 1 : 0]);
 	}
 	uit.resize(n);
+}
+
+void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, const Tuig& t) const {
+	uit.sleeplijn.clear();
+	const int nr = a.toen.sleper;
+	if (nr < 0 || nr >= static_cast<int>(b.motorboten.size()) || !b.motorboten[nr].sleept) return;
+	const Motorplek& m = b.motorboten[nr];
+	boten::Motorboot::Stand s = m.boot->los();
+	if (a.toen.motor == nr) {      // op hetzelfde moment als zijn vlet
+		const net::MotorStaat& v = a.toen.vaartuig;
+		const Vector3 x(v.ax[0], v.ax[1], v.ax[2]), y(v.ay[0], v.ay[1], v.ay[2]);
+		s.plek = Vector3(v.x, v.y, v.z);
+		s.basis = Basis(x, y, x.cross(y)).orthonormalized();
+	}
+	const Houding& h = uit.boot;
+	const Stand3 boot{Basis(Vector3(h.x.x, h.x.y, h.x.z), Vector3(h.y.x, h.y.y, h.y.z), Vector3(h.z.x, h.z.y, h.z.z)), Vector3(h.plek.x, h.plek.y, h.plek.z)};
+	b.span_lijn(uit.sleeplijn, boot, t.boeg, s.basis * m.sleep.beting + s.plek, 0.0, 0.0);
 }
 
 /// De rompen van de anderen in de buurt van een punt, zoals BoatPhysics.obstacles ze wil.
@@ -103,9 +121,27 @@ bool VletSpel::Binnen::Samen::vraag_motor(int nr) {
 	return true;
 }
 
+int VletSpel::Binnen::Samen::vrije_rib() const {
+	if (!aan()) return 0;
+	std::vector<int> ribben;
+	for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) if (b.motorboten[i].sleutel == b.motorboten[0].sleutel) ribben.push_back(i);
+	const size_t begin = klant.ik() ? static_cast<size_t>(klant.ik()->plek) : 0;      // ieder begint bij een andere, dan vraag je nooit tegelijk om dezelfde
+	int anders = -1;
+	for (size_t k = 0; k < ribben.size(); k++) {
+		const int i = ribben[(begin + k) % ribben.size()];
+		const Motorplek& m = b.motorboten[i];
+		if (m.volgt || (i < static_cast<int>(klant.vaartuigen.size()) && klant.vaartuigen[i].schipper != 0)) continue;
+		if (m.weg || Vector2(m.boot->plek().x, m.boot->plek().z).distance_to(m.lig) < THUIS) return i;
+		if (anders < 0) anders = i;      // deze liet iemand ergens achter
+	}
+	return anders;
+}
+
 void VletSpel::Binnen::Samen::laat_motor() {
+	const Motorplek& m = b.motorboten[mijn_motor];
+	const bool thuis = Vector2(m.boot->plek().x, m.boot->plek().z).distance_to(m.lig) < THUIS;      // teruggestuurd: de server kent alleen de plek van net daarvoor
 	mijn_motor = -1;
-	klant.wens({net::Wens::LAAT_MOTOR, 0, 0.0, 0.0, 0});
+	klant.wens({net::Wens::LAAT_MOTOR, thuis ? 1 : 0, 0.0, 0.0, 0});
 }
 
 /// Neemt over wie welke motorboot vaart, en waar de boten liggen die niemand heeft.
@@ -133,6 +169,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			m.echt = std::move(m.boot);
 			m.boot = std::move(volg);
 			m.volgt = true;
+			m.weg = false;
 		} else if (!ander && m.volgt) {
 			const Vector3 p = m.boot->plek();
 			const double koers = m.boot->koers();
@@ -144,10 +181,11 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 		}
 		if (nieuws && v.schipper == 0 && !v.bekend && i != mijn_motor && !m.volgt) {      // van niemand: op zijn ligplaats, ook als de beheerder hem terughaalde
 			const Vector3 p = m.boot->plek();
-			if (std::hypot(p.x - m.lig.x, p.z - m.lig.y) > THUIS) b.leg_motorboot(m);
+			if (m.extra || std::hypot(p.x - m.lig.x, p.z - m.lig.y) > THUIS) b.leg_motorboot(m);
 		}
 		if (nieuws && v.schipper == 0 && v.bekend && i != mijn_motor && !m.volgt) {
 			const Vector3 p = m.boot->plek();
+			m.weg = m.extra && std::hypot(v.staat.x - m.lig.x, v.staat.z - m.lig.y) < THUIS;      // teruggestuurd, of ergens achtergelaten
 			if (std::hypot(p.x - v.staat.x, p.z - v.staat.z) < SCHEEF) continue;
 			m.boot->leg(v.staat.x, v.staat.z, std::atan2(v.staat.ax[0], -v.staat.ax[2]));
 			m.vormen_bij = Vector2(1e9, 1e9);

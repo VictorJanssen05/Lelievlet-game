@@ -87,6 +87,7 @@ void AVletPawn::TekenAnderen()
 		A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 		A.Delen[Stagen]->SetVisibility(B.stagen);
 		for (int32 M = 0; M < Aantal - Maten; M++) A.Delen[Maten + M]->SetVisibility(B.scouts >= M / 2 + 2 && B.aan_stuurboord == (M % 2 == 1));
+		TekenLijnen(A.Sleeplijn, B.sleeplijn, A.Wortel);
 		A.Man->SetVisibility(B.bemand);
 		if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
 		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);

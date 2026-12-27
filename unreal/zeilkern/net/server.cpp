@@ -210,11 +210,12 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	if (inst.race) leider.erbij(s, tijd(nu));
 }
 
-void Server::laat_motor(int id) {
+void Server::laat_motor(int id, bool thuis) {
 	bool anders = false;
 	for (Vaartuig& v : vaartuigen) {
 		if (v.schipper != id) continue;
 		v.schipper = 0;
+		if (thuis) v = {};
 		anders = true;
 	}
 	if (anders) allen(pak_vaartuigen(vaartuigen));
@@ -251,7 +252,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 			}
 			return allen(pak_vaartuigen(vaartuigen));
 		}
-		case Wens::LAAT_MOTOR: return laat_motor(s.id);
+		case Wens::LAAT_MOTOR: return laat_motor(s.id, w.nr == 1);
 		case Wens::SLUIS:
 			if (w.nr >= SLUIZEN_MEEST) return;
 			if (static_cast<int>(sluizen.size()) <= w.nr) sluizen.resize(static_cast<size_t>(w.nr) + 1, {0, -1000.0});

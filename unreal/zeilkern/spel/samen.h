@@ -65,6 +65,10 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	bool plek_vrij(const Vector2& p) const;
 	/// Mag ik in deze motorboot? Vraagt hem aan de server; blijkt hij net bezet, dan sta je weer waar je stond.
 	bool vraag_motor(int nr);
+	/// De RIB die je kunt oproepen: liefst een die nergens in gebruik is. -1 als iedereen er al een heeft.
+	int vrije_rib() const;
+	/// Naar de boot van een speler die gesleept wordt.
+	void maak_sleeplijn(AndereBoot& uit, const Ander& a, const Tuig& t) const;
 	void volg_motorboten();
 	void zet_volgboot(int nr);             // voor elke rekenstap
 	void druk_sluis();
