@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "../wal/avontuurdek.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -26,7 +27,9 @@ int test_wachtschip(VletSpel& s) {
 		const double x = p.x - h.plek.x, z = p.z - h.plek.z;
 		return Punt{x * h.x.x + z * h.x.z, p.y - h.plek.y, x * h.z.x + z * h.z.z};
 	};
-	const auto loop = [&](double x, double z, double tijd) {
+	const auto loop = [&](double x, double z, double tijd) {      // langs en dwars in de maten van Godot
+		x *= Avontuurdek::MAAT_X;
+		z *= Avontuurdek::MAAT_Z;
 		for (int i = 0; i < static_cast<int>(tijd * 60.0); i++) {
 			const Punt l = lok();
 			if (std::hypot(x - l.x, z - l.z) < 0.12) return true;
@@ -91,7 +94,7 @@ int test_wachtschip(VletSpel& s) {
 	const double dak = deel("dak").plek.x;
 	tik(hut);
 	tik(niets, 60 * 9);
-	meld(s.meters().stuurhut_laag && dak - deel("dak").plek.x > 2.9 && !deel("zijwand_bb").zichtbaar && !deel("bovendeur_sb_glas").zichtbaar && deel("deur_sb").zichtbaar, "stuurhut omlaag (m dat het dak schuift, hoogte)", dak - deel("dak").plek.x, deel("dak").plek.y);
+	meld(s.meters().stuurhut_laag && dak - deel("dak").plek.x > 2.9 * Avontuurdek::MAAT_X && !deel("zijwand_bb").zichtbaar && !deel("bovendeur_sb_glas").zichtbaar && deel("deur_sb").zichtbaar, "stuurhut omlaag (m dat het dak schuift, hoogte)", dak - deel("dak").plek.x, deel("dak").plek.y);
 	tik(terug);
 	tik(niets, 30);
 	p = schip().boot.plek;

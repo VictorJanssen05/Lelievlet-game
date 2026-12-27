@@ -103,6 +103,15 @@ void VletSpel::neem_motorboot(int nr) {
 	b->in_motorboot_stappen(nr);
 }
 
+void VletSpel::leg_motorboot(int nr, double x, double z, double koers) {
+	neem_motorboot(nr);
+	if (b->aan_stuur != nr) return;
+	Binnen::Motorplek& m = b->motorboten[nr];
+	m.boot->leg(x, z, deg_to_rad(koers));
+	m.boot->vast = false;
+	m.vormen_bij = Vector2(1e9, 1e9);
+}
+
 void VletSpel::neem_sleper(int nr) {
 	Binnen::Motorplek& m = b->motorboten[nr];
 	const double k = b->vlet.get_compass_heading(), ver = b->boeg.x + 4.5 - m.achter;

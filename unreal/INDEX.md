@@ -152,6 +152,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
 | Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |
 | Avontuur: touwen en licht in de stuurhut tekenen, foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `TekenLamp`, `AvontuurFotos` |
+| Avontuur op zijn echte maat, en de stootblokken als losse delen | `gereedschap/avontuur_maat.py` | `krimp`, `blokken`, `getallen`, `beeld` |
 | Avontuur: losse delen uit Godot halen | `gereedschap/export/avontuur.gd` | `leg`, `bolders` |
 | Rondlopen op een schip: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
 | Op een schip staan en lopen, voor elk dek gelijk | `wal/schipdek.cpp` | `vloer`, `loop`, `onthoud` |
@@ -179,6 +180,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Foto's van de vaarroute en van het schutten (-routefoto) | `Source/VletSluisFoto.cpp` | `RouteFotos` |
 | Lichtmasten bij de sluizen laten branden | `Source/VletSluisLicht.cpp` | `TekenSluisLicht` |
 | Geluid van de sluis: stromend water, deuren | `Source/VletGeluid.cpp` | `SpeelSluis` |
+| Sluis: echte maten van de kolken, en waar je tegenaan vaart | `gereedschap/sluis/maat.py`, `gereedschap/sluis/opmaat.py` | `HALF`, `LANG`, `STEIGER`, `maten`, `botsen` |
+| Kralingseverlaat: diepte van de vaarlijn onder de brug door | `gereedschap/sluis/vaargeul.py` | `LIJNEN`, `vaargeul` |
 | Sluis: deuren en schuiven als model | `gereedschap/sluis/deuren.py` | `blad`, `schuif` |
 | Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
 | Sluis: kades, seinen, steigers, masten, reddingsboei | `gereedschap/sluis/kade.py` | `kades`, `lampen`, `steiger` |

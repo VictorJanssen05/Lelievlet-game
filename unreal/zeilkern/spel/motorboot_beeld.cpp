@@ -7,7 +7,7 @@ namespace vletspel {
 
 namespace {
 const char* const WAARDE_NAAM[] = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur",      // boten::Waarde
-	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur"};      // Beeldwaarde in vlet_binnen.h
+	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur", "blok_op", "blok_in"};      // Beeldwaarde in vlet_binnen.h
 int waarde(const std::string& naam) {
 	int i = 0;
 	for (const char* w : WAARDE_NAAM) {

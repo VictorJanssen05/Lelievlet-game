@@ -8,6 +8,7 @@ namespace {
 constexpr double WAL_Y = 0.26;                           // m boven het dek van de steiger ligt de lijn om de bolder
 constexpr double BOORD_R = 0.107, WAL_R = 0.137, TOUW = 0.016;      // m, straal van een slag om de bolder aan boord en op de steiger, en van het touw
 constexpr int STUKJES = 12, SLAG = 9;                    // stukjes per lijn, en per slag om een bolder
+constexpr double BLOK_VER = 75.0, BLOK_BIJ = 55.0;      // m van de sluis: de bemanning haalt de stootblokken op, want ze passen niet mee de kolk in
 double zacht(double a, double b, double x) { return smoothstep(a, b, x); }
 }  // namespace
 
@@ -79,6 +80,10 @@ void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) co
 	w[B_DEUR_SB] = zacht(0.0, 1.0, m.dek->deur[1]);
 	w[B_PLANK_WEG] = m.hut->plank ? 0.0 : 1.0;
 	w[B_VERTROKKEN] = m.thuis(0.8) ? 0.0 : 1.0;
+	const Vector3 p = m.boot->plek();
+	const double blok = plas.op_route(p.x) ? 1.0 - smoothstep(BLOK_BIJ, BLOK_VER, plas.route->sluizen.ver(Vector2(p.x, p.z))) : 0.0;
+	w[B_BLOK_OP] = minf(blok * 2.0, 1.0);      // eerst omhoog, dan binnenboord
+	w[B_BLOK_IN] = maxf(blok * 2.0 - 1.0, 0.0);
 	const boten::Wachtschip* s = m.boot->wachtschip();
 	w[B_OLIE] = s ? s->olie : 0.0;
 	w[B_AMPERE] = s ? clampf(s->ampere, -30.0, 30.0) : 0.0;

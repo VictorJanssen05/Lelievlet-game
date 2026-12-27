@@ -8,7 +8,7 @@ import numpy as np
 import huisjes
 from huis import huis
 from kolk import DEK, DIK, MUUR, Kolk
-from maat import BOEZEM, KAS, PLAS
+from maat import BOEZEM, KAS, PLAS, STEIGER, STEIGER_BREED
 from voorhaven import voorhaven
 
 TEGEL, PAAL, BAKSTEEN = "sluis_tegel", "sluis_paalhout", "sluis_baksteen"
@@ -151,15 +151,20 @@ def kade(s):
     deurkasten(k)
     if s.nr == 0:
         huisjes.alles(k)
+        k.s = s.godot()      # het huis blijft op zijn plek
         huis(k)
+        k.s = s
         masten(k, ((1.5, -(s.half + 1.5)), (s.lang - 1.6, -(s.half + 1.5)), (s.lang * 0.55, s.half + 4.3)))
         boei(k, s.lang - 3.4, s.half + 1.5)
         hek(k, 6.0, 30.0, -(s.half + s.breed[0] - 0.06))
         for l, d, op in ((-3.6, s.half + 0.9, -1), (s.lang + 1.9, s.half + 0.9, -1)):
             bedieningskast(k, l, d, op)
-        for van, tot, breed, peil, water in (((-874.6, 105.4), (-847.2, 117.9), 1.2, BOEZEM, 1), ((-852.0, 134.2), (-850.3, 130.0), 1.1, BOEZEM, 1),
+        for van, tot, breed, peil, water in (((-852.0, 134.2), (-850.3, 130.0), 1.1, BOEZEM, 1),
                                              ((-850.3, 130.0), (-846.6, 131.5), 1.1, BOEZEM, 1), ((-792.5, 137.8), (-773.0, 138.7), 1.2, PLAS, 2)):
             steiger(k, van, tot, breed, peil, water)
+        p = [s.godot().plek(*q, 0)[[0, 2]] for q in STEIGER]
+        for a, b in zip(p, p[1:]):
+            steiger(k, a, b, STEIGER_BREED, BOEZEM, 1)
     else:
         n = 6
         masten(k, [(s.lang * (i + 0.5) / n, (1 if i % 2 else -1) * (s.half + 2.0)) for i in range(n)], 6.0)

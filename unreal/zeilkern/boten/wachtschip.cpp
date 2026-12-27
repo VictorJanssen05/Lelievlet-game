@@ -6,11 +6,61 @@ namespace boten {
 static constexpr double HENDEL = 0.55, WIEL = 0.9;      // per s
 static constexpr double HUT_TIJD = 8.0;                 // s om de stuurhut te strijken of op te zetten
 
-Wachtschip::Wachtschip(const Variant& maten) : lijn_maten(maten["lijnen"]) { boot.zet(maten); }
+static constexpr double PUNT_OM = 0.5;                  // m tussen de punten langs de romp waarmee hij botst
+static constexpr double BIJ = 3.0;                      // m naast de romp: wat verder weg ligt kan hij deze stap niet raken
+
+/// De punten uit Godot liggen 2,4 m uit elkaar, twee aan twee (stuurboord, bakboord). Daar schiet de hoek van een muur tussendoor, en dan zit
+/// het schip vast. Hier komen er punten tussen, ook langs de kop en de kont.
+static Variant dicht_op_elkaar(const Variant& ruw) {
+	Variant uit = Variant::lijst({});
+	const auto rij = [&](const Vector2& a, const Vector2& b) {
+		const int n = maxi(1, static_cast<int64_t>(std::ceil(a.distance_to(b) / PUNT_OM)));
+		for (int i = 0; i < n; i++) uit.append(a + (b - a) * (static_cast<double>(i) / n));
+	};
+	std::vector<Vector2> kant[2];
+	for (const Variant& p : ruw) kant[Vector2(p).y > 0.0 ? 0 : 1].push_back(p);
+	if (kant[0].size() != kant[1].size() || kant[0].size() < 2) return ruw;
+	for (size_t i = 0; i + 1 < kant[0].size(); i++) rij(kant[0][i], kant[0][i + 1]);
+	rij(kant[0].back(), kant[1].back());
+	for (size_t i = kant[1].size() - 1; i > 0; i--) rij(kant[1][i], kant[1][i - 1]);
+	rij(kant[1].front(), kant[0].front());
+	return uit;
+}
+
+Wachtschip::Wachtschip(const Variant& maten) : lijn_maten(maten["lijnen"]) {
+	boot.zet(maten);
+	boot.omtrek = dicht_op_elkaar(boot.omtrek);
+	for (const Variant& v : boot.omtrek) ver = maxf(ver, Vector2(v).length());
+}
+
+/// Alleen wat dicht bij de romp ligt: er zijn veel punten, en op open water is er dan niets te rekenen.
+Variant Wachtschip::dichtbij(const Variant& obstakels) const {
+	Variant uit = Variant::lijst({});
+	const Vector2 p(boot.pos.x, boot.pos.z), langs(std::cos(boot.yaw), -std::sin(boot.yaw)), opzij(-langs.y, langs.x);
+	for (const Variant& o : obstakels) {
+		const Vector2 a = o["a"], b = o["b"];
+		// allebei de einden aan dezelfde kant, verder weg dan de romp breed is
+		const double ruim = getal(o["r"]) + BIJ, za = (a - p).dot(opzij), zb = (b - p).dot(opzij), la = (a - p).dot(langs), lb = (b - p).dot(langs);
+		if (minf(za, zb) > ruim || maxf(za, zb) < -ruim || minf(la, lb) > ver + ruim || maxf(la, lb) < -ver - ruim) continue;
+		uit.append(o);
+	}
+	return uit;
+}
 
 Vector3 Wachtschip::snelheid() const {
 	WachtschipPhysics& b = const_cast<WachtschipPhysics&>(boot);
 	return b.forward() * boot.u + b.starboard() * boot.v;
+}
+
+std::vector<Vector2> Wachtschip::romprand() const {
+	std::vector<Vector2> uit;
+	WachtschipPhysics& b = const_cast<WachtschipPhysics&>(boot);
+	const Vector3 f = b.forward(), s = b.starboard();
+	for (const Variant& v : boot.omtrek) {
+		const Vector2 p = v;
+		uit.push_back(Vector2(boot.pos.x + f.x * p.x + s.x * p.y, boot.pos.z + f.z * p.x + s.z * p.y));
+	}
+	return uit;
 }
 
 bool Wachtschip::op_zijn_plek(double ruim) const { return std::hypot(boot.pos.x - thuis.x, boot.pos.z - thuis.z) < ruim; }
@@ -41,11 +91,12 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	}
 	hut = move_toward(hut, hut_doel, STAP / HUT_TIJD);
 	boot.hut_f = hut;
-	boot.obstacles = obstakels;
+	boot.obstacles = dichtbij(obstakels);
 	boot.lijn_kracht = vast || trossen.aantal_vast() == 0 ? Vector3() : trossen.kracht(boot, trossen.alles_vast() && op_zijn_plek(3.0), STAP);
 	// vast aan de kant mag de motor draaien, maar niet in de versnelling
 	const double hendel = boot.lever;
 	if (vast && absf(hendel) > WachtschipPhysics::NEUTRAL) boot.lever = 0.0;
+	boot.last_impact = 0.0;
 	boot.step(env, plas, STAP);
 	boot.lever = hendel;
 	meters();

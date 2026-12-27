@@ -7,6 +7,7 @@ namespace vletspel {
 
 class Avontuurdek : public Schipdek {
 public:
+	static constexpr double MAAT_X = 23.47 / 25.215, MAAT_Z = 3.89 / 4.712;      // echt, tegenover de romp in Godot (gereedschap/avontuur_maat.py)
 	explicit Avontuurdek(double steiger_);
 	void verder(double dt) override;
 	bool bij_wiel() const override;
@@ -27,6 +28,7 @@ protected:
 
 private:
 	double steiger;                 // m boven water
+	double hoogte(double x, double z) const;      // top, met de maten uit Godot
 	double in_hut(double x, double z) const;
 };
 

@@ -45,8 +45,8 @@ int test_onderweg(const std::string& spel) {
 	s.zet_windkracht(5.0);
 	s.zet_start(-827.0, 127.6, 114.0);
 	draai(20.0, niets);
-	const double langs = (s.boot().plek.x + 839.8) * 0.9112 + (s.boot().plek.z - 121.7) * 0.4120;
-	meld(langs > 0.0 && langs < 28.6, "vaart niet door een dichte deur (m in de kolk van 28,6)", langs, 28.6);
+	const double langs = (s.boot().plek.x + 838.4) * 0.9112 + (s.boot().plek.z - 122.333) * 0.4120;
+	meld(langs > 0.0 && langs < 27.1, "vaart niet door een dichte deur (m in de kolk van 27)", langs, 27.1);
 	s.zet_windkracht(3.0);
 	// wrikken naar de eerste lage brug over de Boezem
 	const double koers = std::atan2(-1094.0 + 921.0, 140.0 + 80.0) * 180.0 / 3.14159265;

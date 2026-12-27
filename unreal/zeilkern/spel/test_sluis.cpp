@@ -118,7 +118,7 @@ int test_sluis(const std::string& spel) {
 	}
 	// de wachtplaatsen: l en d (m) in de assen van de sluis, op het water naast de steiger, met de boeg naar de deuren
 	s.zet_windkracht(3.0);
-	struct { int nr; double l, d, op, schuin, peil; } wacht[] = {{0, -20.0, -1.35, 1.0, 0.0, 1.35}, {1, -42.0, -17.1, 1.0, 0.222, 1.35}, {1, 116.6, -8.0, -1.0, 0.0, 1.95}};      // schuin: zo ligt de steiger ten opzichte van de kolk
+	struct { int nr; double l, d, op, schuin, peil; } wacht[] = {{0, -20.0, 2.9, 1.0, 0.107, 1.35}, {1, -42.0, -17.1, 1.0, 0.222, 1.35}, {1, 116.6, -8.0, -1.0, 0.0, 1.95}};      // schuin: zo ligt de steiger ten opzichte van de kolk
 	for (const auto& w : wacht) {
 		const route::Sluis& sl = kaart.lijst[static_cast<size_t>(w.nr)];
 		const zeil::Vector2 p = sl.a + sl.r * w.l + sl.q * w.d, naar = sl.r * w.op + sl.q * w.schuin;
