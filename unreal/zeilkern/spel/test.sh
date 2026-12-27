@@ -31,14 +31,11 @@ echo "De parkoersen geven dezelfde tijden als in Godot."
 for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4 -I{} sh -c '"$1/test_parkoers" "$2" {} > "$1/spelbaan_{}.txt" || true' sh "$map" "$spel"
 grep -h FAIL "$map"/baan_t*.txt "$map"/spelbaan_t*.txt && exit 1
 echo "De computer haalt elk parkoers."
+# de losse tests naast elkaar, alles met netwerkpoorten achter elkaar; de uitvoer komt per test bij elkaar, en bij een fout stopt alles
+cat > "$map/los.txt" <<'LOS'
 "$map/test_route" "$spel"
-"$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }
-"$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }
-if [ -f "$map/namen_godot.txt" ]; then "$map/test_namen" "$spel" "$map"; fi
-for m in vrij race; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done
-"$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }
-echo "Samen zeilen werkt: twee spelers en een server."
-sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"
+[ ! -f "$map/namen_godot.txt" ] || "$map/test_namen" "$spel" "$map"
+{ "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }; "$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }; for m in vrij race; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done; "$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }; sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"; }
 "$map/test_rib" "$spel"
 "$map/test_motorboten" "$spel"
 "$map/test_avontuur" "$spel"
@@ -46,13 +43,18 @@ sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"
 "$map/test_schade" "$spel" "$map"
 "$map/test_klus" "$spel"
 "$map/test_loods" "$spel"
-[ -f "$map/boten_godot.json" ] && "$map/test_boten" "$spel" "$map"
-# elke wedstrijdbaan bij vier windrichtingen: alle computerboten halen de finish
-for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w"; done; done | xargs -P 4 -L 1 sh -c '"$1/test_race" "$2" "$3" "$4" | grep FOUT && exit 1; exit 0' sh "$map" "$spel"
-echo "Alle computerboten halen de finish."
+[ ! -f "$map/boten_godot.json" ] || "$map/test_boten" "$spel" "$map"
 "$map/test_spel" "$spel" "$map"
 "$map/test_spel" "$spel" "$map" schouw
 "$map/test_spel" "$spel" "$map" film
+LOS
+export map spel
+seq "$(wc -l < "$map/los.txt")" | xargs -P 4 -I{} sh -c 'sh -c "$(sed -n {}p "$map/los.txt")" > "$map/los_{}.txt" 2>&1; echo $? > "$map/los_{}.uit"'
+for n in $(seq "$(wc -l < "$map/los.txt")"); do cat "$map/los_$n.txt"; [ "$(cat "$map/los_$n.uit")" = 0 ] || { echo "FOUT: $(sed -n ${n}p "$map/los.txt" | cut -c1-80)"; exit 1; }; done
+echo "Samen zeilen werkt: twee spelers en een server."
+# elke wedstrijdbaan bij vier windrichtingen: alle computerboten halen de finish
+for b in 0 1 2; do for w in 0 90 180 225; do echo "$b $w"; done; done | xargs -P 4 -L 1 sh -c '"$1/test_race" "$2" "$3" "$4" | grep FOUT && exit 1; exit 0' sh "$map" "$spel"
+echo "Alle computerboten halen de finish."
 # de oefenpontons: eerst of ze goed liggen, daarna vaart de robot elke oefening uit
 "$map/test_spel" "$spel" "$map" pontons plek
 printf '%s\n' hogerwal lagerwal opschieter anker drenkeling overstag gijpen opkruisen stilliggen deinzen | xargs -P 4 -I{} "$map/test_spel" "$spel" "$map" pontons {}
