@@ -72,6 +72,13 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lessen en parkoersen in Unreal: toetsen, muis, boeien neerzetten, bewaren | `Source/VletLessen.cpp` | `WerkLessenBij`, `LeesScherm`, `TekenSpullen` |
 | Parkoersen in het echte spel: wind, start, boeien neerleggen, beste tijd | `spel/baan_spel.cpp` | `klaarzetten`, `leg_spullen`, `bewaar` |
 | Schermen van de parkoersen: lijst, uitleg, uitslag, pauze | `spel/baan_scherm.cpp` | `doe`, `teken_lijst`, `teken_uitslag` |
+| Zelf een parkoers maken: wat elke knop doet, klikken en slepen, naam typen | `spel/bouw_scherm.cpp` | `doe`, `klik`, `op_kaart`, `typ` |
+| Zelf een parkoers maken: de kaart, schuiven en zoomen | `spel/bouw_kaart.cpp` | `teken_kaart`, `teken_punt`, `zoom` |
+| Zelf een parkoers maken: hoe de knoppen links eruitzien | `spel/bouw_paneel.cpp` | `teken_tekenen`, `teken_gegevens`, `teken_stand` |
+| Punten van een eigen parkoers: volgorde, draaien, sterrentijden, als bestand | `wedstrijd/ontwerp.cpp` | `zet`, `draai`, `tijden`, `json`, `neem` |
+| Eigen parkoersen in de lijst, namen van de bestanden | `spel/eigen_banen.cpp` | `zet_in_lijst`, `bewaar`, `vrije_id` |
+| Zelf een parkoers maken in Unreal: bestanden, muis en controller, foto's (`-bouwfoto`) | `Source/VletBouw.cpp` | `Lees`, `Bewaar`, `Invoer`, `Foto` |
+| De kaart van de plas onder het parkoers | `gereedschap/plaskaart.py` | `vloeiend`, `main` |
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
 | Schermen van een wedstrijd: stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_balk`, `race_uitslag` |
@@ -162,7 +169,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zandpaden, bosgrond, zand en de tint van het gras | `gereedschap/grond/masker.py` | `_pad`, `_bos`, `_zand`, `tint` |
 | Foto's voor de grond ophalen en hun kleur kiezen | `gereedschap/grond/texturen.py` | `SOORTEN`, `kleuren` |
 | Lantaarns, banken, bakken, stoplichten: waar ze staan en wat je vanaf het water ziet | `gereedschap/grond/straat.py`, `Python/plas/straat.py` | `SOORTEN`, `zichtbaar`, `straat` |
-| Hoe een lantaarn, bank of stoplicht eruitziet | `gereedschap/grond/straat_vormen.py` | `STOF`, `Vorm`, `lantaarn` |
+| Hoe een lantaarn, bank of stoplicht eruitziet | `Python/plas/straat.py` (model van Fab), `gereedschap/grond/straat_vormen.py` (terugval) | `fab_model`, `MAAT`, `Vorm`, `lantaarn` |
 | Struiken langs de waterkant | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |
 | Zeilnummer op het grootzeil | `gereedschap/zeilnummer.py` | `cijfers` |

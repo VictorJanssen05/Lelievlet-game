@@ -1,6 +1,8 @@
 // De schermen van de parkoersen: wat de knoppen doen en hoe het eruitziet.
 #include "baan_scherm.h"
 
+#include <algorithm>
+
 #include "les_scherm.h"
 #include "scherm_delen.h"
 
@@ -11,7 +13,7 @@ using namespace kleur;
 using wedstrijd::tijd_tekst;
 
 static constexpr double KOLOM = 614.0, X = 36.0, B = KOLOM - 72.0;
-static const char* const GROEPEN[] = {"", "Varen", "Aanleggen", "Wedstrijd"};
+static const char* const GROEPEN[] = {"", "Varen", "Aanleggen", "Wedstrijd", "Zelf"};
 
 void BaanScherm::naar(Wat w, int eerste_knop) {
 	wat = w;
@@ -19,7 +21,40 @@ void BaanScherm::naar(Wat w, int eerste_knop) {
 	knoppen.nieuw(eerste_knop);
 }
 
+int BaanScherm::hierna() const {
+	const size_t i = static_cast<size_t>(nr) + 1;
+	return !spel.proef && i < spel.banen.size() && (spel.banen[i].groep != EIGEN_GROEP || groep == EIGEN_GROEP) ? nr + 1 : -1;
+}
+
+/// Terug uit het bouwen: de eigen parkoersen, met dat waar je aan werkte gekozen.
+void BaanScherm::open_eigen() {
+	if (spel.bezig()) spel.stop();
+	groep = EIGEN_GROEP;
+	eerste = 0;
+	int kies_ = BOUW, n = 0;
+	for (size_t i = 0; i < spel.banen.size(); i++) {
+		if (spel.banen[i].groep != EIGEN_GROEP) continue;
+		if (spel.banen[i].id == bouw.id()) {
+			nr = static_cast<int>(i);
+			eerste = n / PER_BLAD * PER_BLAD;
+			kies_ = BAAN + nr;
+		}
+		n++;
+	}
+	naar(LIJST, kies_);
+}
+
+void BaanScherm::open_bouwen(const std::string& van) {
+	const wedstrijd::Baan* b = nullptr;
+	for (const auto& q : spel.banen) if (q.id == van) b = &q;
+	bouw.open(b);
+	if (spel.bezig()) spel.stop();
+	naar(BOUWEN, -1);
+}
+
 void BaanScherm::open_lijst() {
+	if (spel.proef) return open_eigen();
+	nr = std::min(nr, static_cast<int>(spel.banen.size()) - 1);
 	groep = baan().groep;
 	naar(LIJST, BAAN + nr);
 }
@@ -53,6 +88,17 @@ const std::vector<MeterDing>& BaanScherm::beeld(double breed, double dt, const S
 		record = spel.bewaar();
 		naar(UITSLAG, spel.sterren() > 0 && hierna() >= 0 ? VOLGENDE : OPNIEUW);
 	}
+	if (wat == BOUWEN) {
+		switch (bouw.beeld(breed, dt, in, doek)) {
+			case BouwScherm::PROEF:
+				spel.klaarzetten_proef(bouw.parkoers());
+				naar(VAART, -1);
+				break;
+			case BouwScherm::TERUG: open_eigen(); break;
+			default: return doek.uit;
+		}
+		return beeld(breed, 0.0, {}, controller, kijk_x, kijk_z);
+	}
 	const auto alles = [&] {
 		doek.uit.clear();
 		knoppen.begin();
@@ -62,6 +108,7 @@ const std::vector<MeterDing>& BaanScherm::beeld(double breed, double dt, const S
 			case UITLEG: teken_uitleg(); break;
 			case UITSLAG: teken_uitslag(); break;
 			case PAUZE: teken_pauze(); break;
+			case BOUWEN: break;
 		}
 	};
 	alles();
@@ -76,7 +123,8 @@ void BaanScherm::doe(int id) {
 	if (id >= BAAN) return kies(id - BAAN);
 	if (id >= GROEP) {
 		groep = id - GROEP;
-		for (nr = 0; baan().groep != groep;) nr++;
+		eerste = 0;
+		for (size_t i = spel.banen.size(); i-- > 0;) if (spel.banen[i].groep == groep) nr = static_cast<int>(i);      // de eerste van dit blad
 		return naar(LIJST, id);
 	}
 	switch (id) {
@@ -99,6 +147,9 @@ void BaanScherm::doe(int id) {
 			break;
 		case VOLGENDE: kies(hierna()); break;
 		case KIEZEN: open_lijst(); break;
+		case BOUW: open_bouwen(""); break;
+		case AANPASSEN: open_bouwen(baan().id); break;
+		case MEER: eerste += PER_BLAD; break;      // teken_lijst begint weer vooraan als dat te ver is
 		case UITLEG_KNOP: naar(UITLEG, VAREN); break;
 		case BOTEN:
 			spel.tegenstanders = spel.tegenstanders % RaceSpel::MEESTE + 1;
@@ -111,17 +162,26 @@ void BaanScherm::doe(int id) {
 void BaanScherm::teken_lijst() {
 	doek.vak(0, 0, KOLOM, 1080, 0x0C1C29E0, 0.0);
 	doek.tekst(X + 8, 22, "Parkoersen", WIT, 52);
-	const double tb = (B - 24.0) / 3.0;
-	for (int g = 1; g <= (spel.banen.back().groep == 3 ? 3 : 2); g++) {
-		const double tx = X + (g - 1) * (tb + 12.0);
+	int aantal[EIGEN_GROEP + 1] = {}, bladen = 0, n = 0;
+	for (const auto& b : spel.banen) aantal[b.groep]++;
+	aantal[EIGEN_GROEP]++;      // dat blad is er altijd
+	for (int g = 1; g <= EIGEN_GROEP; g++) bladen += aantal[g] > 0;
+	aantal[EIGEN_GROEP]--;
+	const double tb = (B - 10.0 * (bladen - 1)) / bladen;
+	double tx = X;
+	for (int g = 1; g <= EIGEN_GROEP; g++) {
+		if (aantal[g] == 0 && g != EIGEN_GROEP) continue;
 		knoppen.vlak(doek, GROEP + g, tx, 98, tb, 70, g == groep ? Knoppen::HOOFD : Knoppen::GEWOON);
-		doek.tekst(tx + tb * 0.5, 118, GROEPEN[g], WIT, 26, 0);
+		doek.tekst(tx + tb * 0.5, 120, GROEPEN[g], WIT, 23, 0);
+		tx += tb + 10.0;
 	}
+	if (eerste >= aantal[groep]) eerste = 0;
 	double y = 196.0;
 	const double h = 96.0;
 	for (size_t i = 0; i < spel.banen.size(); i++) {
 		const auto& b = spel.banen[i];
 		if (b.groep != groep) continue;
+		if (const int k = n++; groep == EIGEN_GROEP && (k < eerste || k >= eerste + PER_BLAD)) continue;
 		const auto s = spel.score(b.id);
 		knoppen.vlak(doek, BAAN + static_cast<int>(i), X, y, B, h);
 		doek.plaatje(X + 16, y + 18, 60, spel.plaatje(static_cast<int>(i)));
@@ -129,6 +189,11 @@ void BaanScherm::teken_lijst() {
 		doek.tekst(X + 96, y + 53, s.tijd > 0.0 ? "Beste tijd " + tijd_tekst(s.tijd) : "Nog niet gevaren", DIM, 22);
 		sterren_rij(doek, X + B - 84, y + 66, 13, s.sterren);
 		y += h + 10.0;
+	}
+	if (groep == EIGEN_GROEP) {
+		if (n == 0) doek.blok(X + 8, y + 6, B - 16, "Hier komen de parkoersen die je zelf maakt.", DIM, 28);
+		if (n > PER_BLAD) knoppen.knop(doek, MEER, X, 834, B, 54, "Meer", "", Knoppen::GEWOON, 26);
+		knoppen.knop(doek, BOUW, X, 898, B, 80, bouw.onbewaard() ? "Verder met je parkoers" : "Zelf een parkoers maken", "route", Knoppen::HOOFD, 32);
 	}
 	knoppen.knop(doek, TERUG, X, 990, B, 66, "Terug", "terug");
 }
@@ -152,8 +217,10 @@ void BaanScherm::teken_uitleg() {
 	doek.blok(x + 580, y + 108, b - 620.0, met_toetsen(baan().uitleg, pad), WIT, 30);
 	if (baan().groep == 3) race_uitleg(x + 580, y + 552);
 	else tijden(x + 580, y + 552);
-	knoppen.knop(doek, TERUG, x + 40, onder, 260, 84, "Terug", "terug");
+	knoppen.knop(doek, TERUG, x + 40, onder, 200, 84, "Terug", "terug");
+	if (groep == 1 && !spel.proef) knoppen.knop(doek, AANPASSEN, x + 260, onder, 240, 84, "Namaken", "route");
 	if (baan().groep == 3) knoppen.knop(doek, BOTEN, x + b - 720, onder, 330, 84, "Tegen " + std::to_string(spel.tegenstanders) + (spel.tegenstanders == 1 ? " boot" : " boten"), "voorrang");
+	if (groep == EIGEN_GROEP && !spel.proef) knoppen.knop(doek, AANPASSEN, x + b - 720, onder, 330, 84, "Veranderen", "route");
 	if (kan_voordoen()) knoppen.knop(doek, KIJK, x + b - 720, onder, 330, 84, "Doe het voor", "camera");
 	knoppen.knop(doek, VAREN, x + b - 370, onder, 330, 84, "Zelf varen", "zeilboot", Knoppen::HOOFD);
 }
@@ -172,12 +239,14 @@ void BaanScherm::teken_uitslag() {
 	} else if (binnen) {
 		doek.tekst(midden, y + 226, tijd_tekst(loop.netto()), WIT, 60, 0);
 		std::string klein = record ? "Je snelste tijd tot nu toe!" : "Je beste tijd is " + tijd_tekst(spel.score(baan().id).tijd);
+		if (spel.proef) klein = "Dit was een proef, deze tijd bewaren we niet.";
 		if (loop.straf > 0.0) klein += "   (" + std::to_string(static_cast<int>(loop.straf)) + " s straf erbij geteld)";
 		doek.tekst(midden, y + 304, klein, record ? GEEL : DIM, 28, 0);
 	}
 	if (!spel.wedstrijd()) doek.blok(midden, y + 366, b - 140, loop.tip(), WIT, 32, 0);
 	const double kb = (b - 80 - 40) / 3.0;
-	knoppen.knop(doek, KIEZEN, x + 40, onder, kb, 84, "Kiezen", "route");
+	if (spel.proef) knoppen.knop(doek, BOUW, x + 40, onder, kb, 84, "Verder maken", "route");
+	else knoppen.knop(doek, KIEZEN, x + 40, onder, kb, 84, "Kiezen", "route");
 	knoppen.knop(doek, OPNIEUW, x + 60 + kb, onder, kb, 84, "Nog een keer", "bocht", straks ? Knoppen::GEWOON : Knoppen::HOOFD);
 	if (straks) knoppen.knop(doek, VOLGENDE, x + 80 + 2 * kb, onder, kb, 84, "Volgende", "verder", Knoppen::HOOFD);
 }
@@ -189,7 +258,8 @@ void BaanScherm::teken_pauze() {
 	knoppen.knop(doek, VAREN, X, 200, B, 118, "Verder varen", "verder", Knoppen::HOOFD, 38);
 	knoppen.knop(doek, OPNIEUW, X, 338, B, 104, "Opnieuw", "bocht", Knoppen::GEWOON, 32);
 	knoppen.knop(doek, UITLEG_KNOP, X, 462, B, 104, "Uitleg en kaart", "kompas", Knoppen::GEWOON, 32);
-	knoppen.knop(doek, KIEZEN, X, 586, B, 104, "Ander parkoers", "route", Knoppen::GEWOON, 32);
+	if (spel.proef) knoppen.knop(doek, BOUW, X, 586, B, 104, "Verder maken", "route", Knoppen::GEWOON, 32);
+	else knoppen.knop(doek, KIEZEN, X, 586, B, 104, "Ander parkoers", "route", Knoppen::GEWOON, 32);
 }
 
 }  // namespace vletspel

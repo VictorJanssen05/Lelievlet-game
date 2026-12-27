@@ -35,14 +35,30 @@ std::string BaanSpel::laad(const std::function<std::string(const char*)>& lees) 
 	return "";
 }
 
-const char* BaanSpel::plaatje(int i) const { return banen[static_cast<size_t>(i)].groep == 3 ? "beker" : LIJST[i].plaatje; }
+const char* BaanSpel::plaatje(int i) const {
+	const int g = banen[static_cast<size_t>(i)].groep;
+	return g == EIGEN_GROEP ? "boei" : g == 3 ? "beker" : LIJST[i].plaatje;
+}
 
 void BaanSpel::klaarzetten(int i, bool doe_voor) {
+	nr = i;
+	eigen.reset();
+	proef = false;
+	begin_baan(doe_voor);
+}
+
+void BaanSpel::klaarzetten_proef(const Baan& b) {
+	eigen = b;
+	proef = true;
+	begin_baan(false);
+}
+
+void BaanSpel::opnieuw() { proef ? begin_baan(false) : klaarzetten(nr); }
+
+void BaanSpel::begin_baan(bool doe_voor) {
 	voordoen = doe_voor;
 	automaat = Stuurautomaat();
 	if (!loop) wind_was = env.wind_base_from;
-	nr = i;
-	eigen.reset();
 	samen.reset();
 	const Baan& b = baan();
 	env.wind_base_from = env.wind_from = b.wind_van;
@@ -56,7 +72,7 @@ void BaanSpel::klaarzetten(int i, bool doe_voor) {
 }
 
 void BaanSpel::klaarzetten_samen(const Baan& b, const Vector2& plek) {
-	voordoen = false;
+	voordoen = proef = false;
 	if (!loop) wind_was = env.wind_base_from;
 	eigen = b;
 	samen.emplace();
@@ -96,6 +112,7 @@ void BaanSpel::maak_klaar(const Vector2& plek) {
 void BaanSpel::stop() {
 	race.reset();
 	eigen.reset();
+	proef = false;
 	samen.reset();
 	loop.reset();
 	phys.obstacles = Variant::lijst({});
@@ -243,7 +260,7 @@ BaanSpel::Score BaanSpel::score(const std::string& id) const {
 }
 
 bool BaanSpel::bewaar() {
-	if (voordoen || loop->stand != BaanLoop::BINNEN) return false;
+	if (voordoen || proef || loop->stand != BaanLoop::BINNEN) return false;
 	Score& s = scores[baan().id];
 	const bool sneller = s.tijd <= 0.0 || klok() < s.tijd;
 	s.sterren = std::max(s.sterren, sterren());

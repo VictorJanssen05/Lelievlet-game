@@ -25,7 +25,7 @@ from plas.stand import VERDER, Stand
 from plas.straat import straat
 from plas.water import water
 
-VERSIE = 42      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 43      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")

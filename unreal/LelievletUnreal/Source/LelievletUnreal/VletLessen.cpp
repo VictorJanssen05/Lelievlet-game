@@ -26,6 +26,7 @@ void AVletPawn::MaakSpullen()
 	if (!bLesFoto) GConfig->GetString(LES_VAK, LES_REGEL, Regel, GGameUserSettingsIni);
 	Voortgang = TCHAR_TO_UTF8(*Regel);
 	Spel->zet_voortgang(Voortgang);
+	if (!bLesFoto) Bouw.Lees(*Spel);
 	DoelPijl = MaakModel(TEXT("les_pijl"), false);
 	DoelPijl->SetUsingAbsoluteLocation(true);
 	DoelPijl->SetUsingAbsoluteRotation(true);
@@ -101,6 +102,7 @@ vletspel::SchermInvoer AVletPawn::LeesScherm()
 		In.y = Nu.Y;
 		In.klik = Tik({ EKeys::LeftMouseButton }) != 0;
 	}
+	if (LesSchermOpen()) Bouw.Invoer(*Speler, In);
 	return In;
 }
 
@@ -134,6 +136,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 	LesLijst = Spel->scherm(Hoog > 0 ? Breed * 1080.0 / Hoog : 1920.0, DeltaSeconds, In, bController, Kijk.X, Kijk.Y);
 	ZetMuis(LesSchermOpen());
 	if (bInstellen) BewaarInstellingen();
+	Bouw.Bewaar(*Spel);
 	const std::string Nu = Spel->voortgang();
 	if (Nu != Voortgang)
 	{
@@ -205,7 +208,7 @@ void AVletPawn::TekenSpullen()
 	DoelPijl->SetVisibility(bDoel);
 }
 
-/// -lesfoto: elk soort les en een parkoers een stukje laten voordoen.
+/// -lesfoto: elk soort les en een parkoers een stukje laten voordoen. -bouwfoto: zelf een parkoers maken (VletBouw.cpp).
 void AVletPawn::LesFotos(float DeltaSeconds)
 {
 	Punt Doel;
@@ -217,6 +220,14 @@ void AVletPawn::LesFotos(float DeltaSeconds)
 	}
 	const double Toen = ProefWacht;
 	ProefWacht += DeltaSeconds;
+	if (Bouw.bFoto)
+	{
+		if (Toen < 19.0 && ProefWacht >= 19.0) OpenParkoersen();
+		const TCHAR* Naam = Bouw.Foto(Toen, ProefWacht, *Spel);
+		if (Naam && *Naam) Foto(Naam);
+		else if (Naam) Stoppen();
+		return;
+	}
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
 	if (Nu(20.0)) { Spel->zet_voortgang("W1-00=3 W1-01=3 W1-02=2"); OpenLessen(); }
 	if (Nu(26.0)) Foto(TEXT("les_1_lijst"));
