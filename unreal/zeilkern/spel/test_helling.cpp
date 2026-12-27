@@ -244,7 +244,7 @@ int test_helling(VletSpel& s, const std::string& map) {
 	loop(23.6, -29.0, 9.0);
 	loop(21.2, -28.0, 5.0);
 	tik(&Invoer::gebruiken);
-	const bool onder = speel(50.0, zak, [&] { return plek().d > -2.01; });
+	const bool onder = speel(50.0, zak, [&] { return plek().d > -2.05; });      // hij deint nog een paar centimeter aan de kar
 	speel(3.0, niets, nullptr);
 	meld(onder && std::fabs(s.boot().plek.y) < 0.3, "weer te water (d, hoogte)", plek().d, s.boot().plek.y);
 	meld(s.meters().vast != 0 && s.deel(ZWAARD).zichtbaar, "hij ligt nog aan de kar");

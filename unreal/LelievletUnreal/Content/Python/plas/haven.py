@@ -28,6 +28,7 @@ def jachtboten(m, naam, assen):
 def _deinend(naam, plaat, assen):
     m = nieuw_materiaal(naam)
     m.set_editor_property("used_with_nanite", True)
+    m.set_editor_property("two_sided", True)      # de boten zijn van losse vlakken: anders zie je door de helft van de kuip en het dek heen het water
     t = knoop(m, unreal.MaterialExpressionTextureSample, -600, 0, texture=plaat)
     # ruiten zijn blauwzwart in het plaatje en spiegelen; de rest is gelakt polyester, de ene plek doffer dan de andere
     p = plek(m)
