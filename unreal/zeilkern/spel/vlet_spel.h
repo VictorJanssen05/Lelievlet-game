@@ -74,6 +74,9 @@ struct Invoer {
 };
 
 /// Voor het scherm.
+/// Waar je op moet letten tijdens het zeilen; wanneer dat zo is, bepaalt zeil_tips.h.
+enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF };
+
 struct Meters {
 	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord
 	double wind_uit = 0.0;       // graden: de streek waar de wind vandaan komt, zonder vlagen
@@ -81,12 +84,16 @@ struct Meters {
 	double grootschoot = 0.0, fokkenschoot = 0.0, zwaard = 0.0, water_kg = 0.0;      // schoot 0 = strak, 1 = los
 	double giek = 0.0, fok_z = 0.0;      // rad en m, + = het eind staat aan stuurboord
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
+	ZeilTip zeiltip = ZeilTip::GEEN;
+	bool vlaag = false;          // het waait hier nu harder dan daarnet
 	double roer = 0.0;           // -1 bakboord .. 1 stuurboord
 	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
 	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, stootwillen = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker; kan_vast: wat hier zou kunnen
+	double stap = 0.0;           // zo hard klinkt de voetstap van dit beeld, 0 = geen
+	int stap_op = 0;             // 0 hout, 1 steen, 2 gras
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen

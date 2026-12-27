@@ -210,8 +210,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Diesel;
 	UPROPERTY() TObjectPtr<UAudioComponent> Hoorn;
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> SchipGeluid;      // de Avontuur: stationair, op toeren, hoorn
-	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
-	UPROPERTY() TObjectPtr<USoundWave> Dreun;
+	UPROPERTY() FVletKlappen Klappen;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;

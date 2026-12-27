@@ -10,6 +10,7 @@
 #include "../bron/boat_physics.h"
 #include "../wal/avontuurdek.h"
 #include "../wal/scheepsdek.h"
+#include "../wal/stappen.h"
 #include "baan_scherm.h"
 #include "deining.h"
 #include "film.h"
@@ -21,6 +22,7 @@
 #include "spetters.h"
 #include "stand3.h"
 #include "vlet_spel.h"
+#include "zeil_tips.h"
 
 namespace vletspel {
 
@@ -86,6 +88,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Variant invoer, start;
 	SchootLoop schoot;
 	Meters meters;
+	ZeilTips tips;
 	Golfplaatjes water;
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
@@ -115,6 +118,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Loopkaart kaart;
 	Groei groei;
 	Loper loper;
+	Stappen voeten;
 	Lijf lijf;
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;

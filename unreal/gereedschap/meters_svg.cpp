@@ -25,6 +25,10 @@ int main(int argc, char** argv) {
 		m.landvasten = "voorspring (strak), achterspring"; m.op_schip = m.kan_uit = true;
 		v.uitleg = true; v.bericht = "Koplijn los";
 	}
+	if (argc > 1 && std::atoi(argv[1]) == 4) {      // hard zeilen: een vlaag, te veel helling, gereefd en het zwaard op
+		m.windkracht = 6; m.vlaag = true; m.zeiltip = ZeilTip::HELLING; m.zwaard = 0.0; m.stormfok = true; m.grootzeil_op = false;
+		v.uitleg = true;
+	}
 	schrijf_svg(stdout, meterbeeld(m, v));
 	return 0;
 }

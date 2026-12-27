@@ -25,6 +25,10 @@ std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, doubl
 void toets_hulp(Doek& d, const Meters& m, bool controller);
 /// Het scherm bij het klussen: vizier, de spullen onderaan, en wat de plek nodig heeft (klus_hud.cpp).
 std::vector<MeterDing> klus_scherm(const KlusStand& s, double breed, bool controller);
+/// De zeiltip in woorden, met de toets of de knop erbij; leeg = niets te melden (zeil_tips.cpp).
+std::string zeiltip_tekst(const Meters& m, const MeterVraag& v);
+/// Wat er anders staat dan gewoon: "Zwaard omhoog, rif 1"; leeg = alles gewoon.
+std::string zeilstand_tekst(const Meters& m);
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v);
 
 }  // namespace vletspel

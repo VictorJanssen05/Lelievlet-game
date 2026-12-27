@@ -45,8 +45,12 @@ void AVletPawn::SchadeFotos(float DeltaSeconds)
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
 	WalIn = vletspel::Invoer();
 	WalIn.automaat = true;
-	WalIn.koers_doel = PlekKoers();
-	if (Nu(20.0)) GeefVlet(1.0);
+	WalIn.koers_doel = ProefWacht < 20.0 ? PlekKoers() : 73.0;
+	if (Nu(20.0))
+	{
+		Spel->zet_start(-283.0, -351.0, 73.0);      // op open water: bij de haven staat er een meerpaal voor
+		GeefVlet(1.0);
+	}
 	if (Nu(26.0)) Foto(TEXT("schade_1_vuil"));
 	if (Nu(27.0)) { KlapFoto(*Spel, 0.9, 0.9, 25.0, 1.5); KlapFoto(*Spel, 0.1, 0.9, 90.0, 1.0); KlapFoto(*Spel, 1.7, 0.8, 200.0, 0.0); }
 	if (Nu(31.0)) Foto(TEXT("schade_2_krassen"));
