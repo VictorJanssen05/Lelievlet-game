@@ -81,7 +81,7 @@ void AVletPawn::TekenEffecten()
 	const FVector Oog = Camera->GetComponentLocation();
 	Spel->effecten({ Oog.X * 0.01, Oog.Z * 0.01, Oog.Y * 0.01 });
 	if (!Zonder(TEXT("groei"))) Effecten.Groei->Volg(Oog, BeeldNr);
-	Effecten.Vlaggen->Volg(Spel->vlaggen(), Oog);
+	if (!Zonder(TEXT("vlaggen"))) Effecten.Vlaggen->Volg(Spel->vlaggen(), Oog);
 	for (int32 Nr = 0; !Zonder(TEXT("boten")) && Nr < Effecten.Liggers.Num(); Nr++)
 	{
 		AActor* Vlet = Effecten.Liggers[Nr];
@@ -152,7 +152,7 @@ void AVletPawn::TekenSchroef(double X, double Z)
 		FUpdateTextureRegion2D* Vak = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
 		Effecten.Schroef->UpdateTextureRegions(0, 1, Vak, N * 4, 4, Kopie, [](uint8* Data, const FUpdateTextureRegion2D* Vakken) { FMemory::Free(Data); delete Vakken; });
 	}
-	WaterMateriaal->SetVectorParameterValue(TEXT("SchroefMaat"), FLinearColor(S.hoek_x() - X, S.hoek_z() - Z, Schroefwater::N * Schroefwater::TEXEL, S.aan() ? 1.0f : 0.0f));
+	WaterMateriaal->SetVectorParameterValue(TEXT("SchroefMaat"), FLinearColor(S.hoek_x() - X, S.hoek_z() - Z, static_cast<float>(Schroefwater::N * Schroefwater::TEXEL), S.aan() ? 1.0f : 0.0f));
 }
 
 /// -effectfoto: stootwillen, spetters bij harde wind, het schroefwater van de RIB en de Thor, en de boten in de haven.

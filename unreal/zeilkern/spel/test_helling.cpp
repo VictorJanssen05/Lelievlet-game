@@ -206,7 +206,7 @@ int test_helling(VletSpel& s, const std::string& map) {
 	meld(!loop(11.0, -15.7, 4.0), "met de deuren dicht kom je er niet in (a, d)", ik().a, ik().d);
 	tik(&Invoer::gebruiken);
 	loop(8.6, -15.7, 8.0);
-	const bool dichtbij = loop(9.0, -14.6, 4.0) || !s.meters().knoppen.empty();
+	const bool dichtbij = loop(9.0, -14.0, 4.0) || !s.meters().knoppen.empty();
 	meld(dichtbij && !s.meters().knoppen.empty(), s.meters().knoppen.empty() ? "niets te doen bij de boot" : s.meters().knoppen[0].wat.c_str(), ik().a, ik().d);
 	tik(&Invoer::gebruiken);
 	speel(8.0, niets, [&] { return s.meters().tip.empty() && !s.meters().knoppen.empty(); });

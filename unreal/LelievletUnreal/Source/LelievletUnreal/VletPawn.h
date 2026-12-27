@@ -91,7 +91,7 @@ private:
 	void NeemServers(const FString& Regel);
 	void WerkSamenBij();
 	void SamenFotos(float DeltaSeconds, vletspel::Invoer& In);
-	void TekenAndereLopers();
+	void TekenAndereLopers(); void TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::AndereLoper>& Lopers);
 	bool Pauze() const;
 	FBootVerf& Verf(int32 Nr);
 	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
@@ -111,10 +111,10 @@ private:
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
 	void MaakStuurman(); void KleedStuurman(const TCHAR* Model);
 	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
-	void VerfEigen(bool bOpnieuw); void KleedZeiler(UProceduralMeshComponent* Mens);      // VletEigenVerf.cpp
+	void VerfEigen(bool bOpnieuw); void KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
 	void MaakSchade(); void TekenSchade(); void BuigRomp(); void VerfRomp(); void KlaarSchade(); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil);      // VletSchade.cpp
 	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
-	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp
+	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void MaakReserve(); void TekenLoods(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp en VletLoods.cpp
 	void TekenStuurman(bool bEersteKeer);
 	void MaakLoper(); void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
@@ -218,7 +218,8 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
 	UPROPERTY() TArray<FMotorboot> Motorboten;                        // zelfde volgorde als Spel->motorboten()
 	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als je alleen vaart
-	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> AndereLopers;      // andere spelers te voet, idem
+	UPROPERTY() TArray<FLoper> AndereLopers;                          // andere spelers te voet, idem
+	UPROPERTY() TArray<FLoper> Klussers;                              // de scouts in de loods
 
 	TUniquePtr<vletspel::VletSpel> Spel;
 	bool bGeladen = false;
@@ -282,8 +283,7 @@ private:
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bEffectFoto = false, bBootFoto = false;      // -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
-	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
-	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
+	bool bNatuurFoto = false, bRouteFoto = false;      // -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
 	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
 	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten

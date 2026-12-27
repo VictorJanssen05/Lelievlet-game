@@ -9,7 +9,9 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
+#include "VletGegevens.h"
 #include "VletHulp.h"
+#include "VletLaadscherm.h"
 
 DEFINE_LOG_CATEGORY(LogVlet);
 
@@ -24,15 +26,7 @@ namespace
 	}
 }
 
-FString AVletPawn::GegevensPad(const FString& Naam)
-{
-	const FString Project = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
-	for (const FString& Map : { Project / TEXT("Bron"), Project / TEXT("../../data"), Project / TEXT("../../data/leerlijn"), Project / TEXT("../../data/courses"), Project / TEXT("Content/Data") })      // de losse versie heeft alleen Content/Data
-	{
-		if (FPaths::FileExists(Map / Naam)) return Map / Naam;
-	}
-	return FString();
-}
+FString AVletPawn::GegevensPad(const FString& Naam) { return VletGegevensPad(Naam); }
 
 AVletPawn::AVletPawn()
 {
@@ -126,7 +120,9 @@ void AVletPawn::BeginPlay()
 	Teken();
 	ZetCamera(0.0f);
 	MaakMeters();
-	if (!bProefvaart && !bWalFoto && !bPadFoto && !bUitlegFoto && SamenFoto.IsEmpty()) KomAan();
+	const bool bZelf = bProefvaart || bWalFoto || bPadFoto || bUitlegFoto || !SamenFoto.IsEmpty();      // vaart vanzelf en maakt foto's
+	vletlaad::WachtOpBeeld(GetWorld(), bZelf || bMenuFoto || bLesFoto ? 12.0 : 45.0);      // de eerste foto komt na 20 s
+	if (!bZelf) KomAan();
 }
 
 void AVletPawn::Tick(float DeltaSeconds)

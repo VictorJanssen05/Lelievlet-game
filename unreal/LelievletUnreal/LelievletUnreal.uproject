@@ -4,6 +4,7 @@
 	"Category": "",
 	"Description": "Lelievlet op de Kralingse Plas in Unreal Engine",
 	"Modules": [
+		{ "Name": "LelievletLaadscherm", "Type": "Runtime", "LoadingPhase": "PreLoadingScreen" },
 		{ "Name": "LelievletUnreal", "Type": "Runtime", "LoadingPhase": "Default" }
 	],
 	"Plugins": [

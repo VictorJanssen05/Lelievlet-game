@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../../../zeilkern/eigen/eigen_staat.h"
 
 #include "VletDelen.generated.h"
 
@@ -79,6 +80,17 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
 	UPROPERTY() TObjectPtr<AVletVlaggen> Vlaggen;                    // VletVlaggen.cpp
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
+};
+
+/// Een ander mens te voet: een speler, of een scout bij de helling of in de loods (VletSamen.cpp).
+USTRUCT()
+struct FLoper
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mens;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Vast;               // in zijn rechterhand
+	eigen::Zeiler Kleren;              // die hij nu aanheeft
+	FString Ding;                      // het model dat Vast nu toont
 };
 
 /// De botenhelling en de botenloods (VletHelling.cpp).

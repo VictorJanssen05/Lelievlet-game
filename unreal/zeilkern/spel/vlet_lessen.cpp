@@ -77,6 +77,8 @@ bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) {
 	b->scherm.wat = LesScherm::VAART;
 	return b->baan_scherm.begin(id, voordoen);
 }
+void VletSpel::laat_voordoen() { b->baan.voordoen = true; }
+
 void VletSpel::pauzeer_les() {
 	if (scherm_open()) return;
 	if (oefent()) return open_oefenen();

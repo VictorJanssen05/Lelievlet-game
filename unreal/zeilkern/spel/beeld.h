@@ -45,6 +45,7 @@ struct AndereBoot {
 	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	int scouts = 3;                            // aan boord, met de stuurman erbij
+	int motor = -1;                            // welke van motorboten() hij nu vaart, of -1
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of leeg
 };

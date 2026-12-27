@@ -205,12 +205,11 @@ void AVletPawn::VerfEigen(bool bOpnieuw)
 	Eigen.Naam->SetMaterial(0, Lak);
 }
 
-/// Huid, haar, shirt en broek zoals gekozen bij Jouw zeiler. Zonder keuze houdt hij de kleren van het model.
-void AVletPawn::KleedZeiler(UProceduralMeshComponent* Mens)
+/// Huid, haar, shirt en broek zoals bij Jouw zeiler. Zonder keuze houdt hij de kleren van het model.
+void AVletPawn::KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler& Keuze)
 {
 	if (!Mens || Mens->GetNumSections() != eigen::MENSDELEN) return;
-	eigen::Zeiler Z = Spel->profiel().zeiler;
-	if (!Z.gekozen) Z = eigen::Zeiler();
+	const eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
 	for (int32 I = 0; I < eigen::MENSDELEN; I++)
 	{
 		const eigen::MensDeel Deel = static_cast<eigen::MensDeel>(I);

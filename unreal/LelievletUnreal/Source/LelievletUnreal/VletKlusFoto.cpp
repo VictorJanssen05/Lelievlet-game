@@ -6,7 +6,7 @@
 
 namespace
 {
-	constexpr int32 BEGIN = 13;      // de stappen hiervoor zijn van HellingFotos
+	constexpr int32 BEGIN = 15;      // de stappen hiervoor zijn van HellingFotos
 	const eigen::Spul NEEM[] = { eigen::K80, eigen::AMMONIA, eigen::BRANDER };
 
 	helling::Terrein Terrein()      // zoals in Bron/motorboot_beeld.json
@@ -64,9 +64,11 @@ void AVletPawn::KlusFotos(float DeltaSeconds)
 		const FVector P = Omzetten(Spel->boot()).TransformPosition(Plek({ X, Y, Z })) * 0.01;
 		return Punt{ P.X, P.Z, P.Y };
 	};
+	const Punt Stuurboord = OpBoot(0.0, 0.0, 1.0);      // de andere kant staat tegen de muur
+	const double Kant = T.naar_terrein(Stuurboord.x, Stuurboord.z).d < helling::LOODS_PLEK[helling::VRIJE_PLEK].d ? 1.0 : -1.0;
 	const auto Naast = [&](double X)
 	{
-		const Punt W = OpBoot(X, 0.0, 1.75);
+		const Punt W = OpBoot(X, 0.0, 1.75 * Kant);
 		const helling::Plek Q = T.naar_terrein(W.x, W.z);
 		return Loop(Q.a, Q.d);
 	};
@@ -84,16 +86,16 @@ void AVletPawn::KlusFotos(float DeltaSeconds)
 			eigen::Klap Q;
 			Q.stof = eigen::STAAL;
 			Q.x = bDeuk ? -0.9 : 0.9;
-			Q.z = 0.9;
-			Q.nz = 1.0;
+			Q.z = 0.9 * Kant;
+			Q.nz = Kant;
 			Q.e = bDeuk ? 500.0 : 60.0;
 			Q.v = bDeuk ? 2.0 : 0.8;
 			Spel->doe_klap(Q);
 		}
 		Verder();
 		break;
-	case 1: if (Loop(6.6, -14.6)) Verder(); break;
-	case 2: if (Loop(6.4, -12.9)) Verder(); break;
+	case 1: if (Loop(7.0, -14.5)) Verder(); break;
+	case 2: if (Loop(6.2, -12.7)) Verder(); break;
 	case 3: if (Loop(4.4, -12.6)) Verder(); break;
 	case 4:
 		if (Nu(0.2)) WalIn.gebruiken = true;
@@ -112,7 +114,7 @@ void AVletPawn::KlusFotos(float DeltaSeconds)
 		if (Nu(3.5)) Verder();
 		break;
 	}
-	case 8: if (Loop(6.6, -14.0)) Verder(); break;
+	case 8: if (Loop(6.6, -13.8)) Verder(); break;
 	case 9: if (Naast(0.9)) Verder(); break;
 	case 10:
 	case 11:
