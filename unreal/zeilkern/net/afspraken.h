@@ -15,7 +15,8 @@ constexpr int POORT = 48800;                             // het vaste spel; eige
 constexpr int ZOEK_POORTEN[] = {48790, 48791, 48792};    // "wie is er?" op de wifi
 constexpr int KAMERS = 8, MAX_SPELERS = 8;
 constexpr double STAND_ELKE = 0.05;                      // s, zo vaak gaan de standen rond
-constexpr size_t NAAM_MAX = 14, MAX_BERICHT = 4096;      // letters, en bytes
+constexpr size_t NAAM_MAX = 14, SPELNAAM_MAX = 30;       // letters
+constexpr size_t MAX_BERICHT = 4096;                     // bytes
 constexpr int MOTORBOTEN = 8;                            // hooguit zoveel soorten in een gebied
 
 enum Bericht : uint8_t {
@@ -150,7 +151,9 @@ bool lees_wens(const Bytes& b, Wens& w);
 /// Een los zinnetje: MELDING of WEIGER.
 Bytes pak_zin(Bericht soort, const std::string& zin);
 std::string lees_zin(const Bytes& b);
-/// Weg met regeleinden en andere rare tekens, en hooguit NAAM_MAX letters. Leeg wordt "Zeiler".
+/// Weg met regeleinden en andere rare tekens, en hooguit zoveel letters.
+std::string nette_tekst(const std::string& tekst, size_t hooguit);
+/// Hetzelfde voor een bijnaam: hooguit NAAM_MAX letters, en leeg wordt "Zeiler".
 std::string nette_naam(const std::string& naam, const std::string& anders = "Zeiler");
 
 }  // namespace net

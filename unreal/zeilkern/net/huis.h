@@ -22,6 +22,10 @@ public:
 	void verder(double nu);
 	void stop();
 	bool open() const { return !spellen.empty(); }
+	/// Zet er een spel bij op de eerste vrije poort, of geeft niets als er geen plek is.
+	Server* open_kamer(Instellingen i, double nu);
+	bool vol() const { return static_cast<int>(spellen.size()) > KAMERS; }
+	void zet_kamers(bool mogen) { mag_kamers = mogen; }
 
 private:
 	struct Eigenaar { std::string sleutel, ip; int poort; };
