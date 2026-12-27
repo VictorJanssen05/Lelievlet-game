@@ -176,7 +176,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
 | Sluis: kades, seinen, steigers, masten, reddingsboei | `gereedschap/sluis/kade.py` | `kades`, `lampen`, `steiger` |
 | Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
-| Bergsluis: kademuren ervoor en erachter, wachtsteigers, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `STEIGERS`, `GELEIDING`, `botsen` |
+| Bergsluis: kademuren ervoor en erachter, wachtsteigers, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `STEIGERS`, `GELEIDING`, `hekwerk`, `botsen` |
+| Bergsluis: waar je kunt lopen, en tot waar | `gereedschap/sluis/lopen.py`, `wal/loopkaart.cpp` | `berg`, `buiten`, `houdt_tegen` |
+| Sluis: loop je op hout, steen of gras | `spel/vlet_sluis.cpp` | `sluisvloer` |
 | Langepadbrug en de beschoeiing langs de vaargeul | `gereedschap/sluis/brug.py` | `brug`, `oever`, `oeverlijnen` |
 | Sluis: hoe steen en hout eruitzien, nat tot aan het water | `Python/plas/sluis.py` | `STOFFEN`, `stof`, `kade`, `beweegt` |
 | Oefenpontons: waar ze liggen, meedraaien met de wind, waar je ertegen botst, welke les erbij hoort | `lessen/pontons.cpp`, inhoud in `data/leerlijn/ponton.json` | `zet_wind`, `als_les`, `passend`, `ruimte` |

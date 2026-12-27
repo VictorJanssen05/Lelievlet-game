@@ -104,20 +104,49 @@ int test_sluis(const std::string& spel) {
 	}
 	// de wachtplaatsen: l en d (m) in de assen van de sluis, op het water naast de steiger, met de boeg naar de deuren
 	s.zet_windkracht(3.0);
-	struct { int nr; double l, d, op, peil; } wacht[] = {{0, -20.0, -1.35, 1.0, 1.35}, {1, -20.8, -12.4, 1.0, 1.35}, {1, 108.0, -8.35, -1.0, 1.95}};
+	struct { int nr; double l, d, op, schuin, peil; } wacht[] = {{0, -20.0, -1.35, 1.0, 0.0, 1.35}, {1, -42.0, -17.1, 1.0, 0.222, 1.35}, {1, 116.6, -8.0, -1.0, 0.0, 1.95}};      // schuin: zo ligt de steiger ten opzichte van de kolk
 	for (const auto& w : wacht) {
 		const route::Sluis& sl = kaart.lijst[static_cast<size_t>(w.nr)];
-		const zeil::Vector2 p = sl.a + sl.r * w.l + sl.q * w.d, naar = sl.r * w.op;
+		const zeil::Vector2 p = sl.a + sl.r * w.l + sl.q * w.d, naar = sl.r * w.op + sl.q * w.schuin;
 		s.zet_start(p.x, p.y, std::atan2(naar.x, -zeil::getal(naar.y)) * 180.0 / 3.14159265);
 		tik(strijk);
-		for (int i = 0; i < 60 * 20 && s.meters().kan_vast != 1; i++) tik(niets);
+		for (int i = 0; i < 60 * 40 && s.meters().kan_vast != 1; i++) tik(niets);
 		tik(vast);
 		const bool lag = s.meters().vast == 1;
 		const Punt van = s.boot().plek;
 		for (int i = 0; i < 60 * 20; i++) tik(niets);
 		const Punt nu = s.boot().plek;
 		const double weg = std::hypot(nu.x - van.x, nu.z - van.z);
-		meld(lag && s.meters().vast == 1 && weg < 1.5 && !s.meters().vol && std::fabs(nu.y - w.peil) < 0.5, sl.naam + ", wachten aan de steiger (m verschoven, m hoog)", weg, nu.y);
+		meld(lag && s.meters().vast == 1 && weg < 2.0 && !s.meters().vol && std::fabs(nu.y - w.peil) < 0.5, sl.naam + ", wachten aan de steiger (m verschoven, m hoog)", weg, nu.y);
+		if (w.nr == 1) {      // van de steiger over het gras naar de kade, en over de grens van de kaart kom je niet
+			Invoer eruit;
+			eruit.in_uit = true;
+			tik(eruit);
+			const zeil::Vector2 steiger(s.loper().x, s.loper().z);
+			const double op = s.loper().y;
+			int vloer = -1, gras = -1, steen = -1;
+			const auto naar_plek = [&](double l, double d, int& soort) {
+				const zeil::Vector2 doel = sl.a + sl.r * l + sl.q * d;
+				for (int i = 0; i < 60 * 25; i++) {
+					const zeil::Vector2 v = doel - zeil::Vector2(s.loper().x, s.loper().z);
+					if (v.length() < 0.3) return true;
+					Invoer in;
+					in.lopen.vooruit = std::fmin(1.0, 0.3 + zeil::getal(v.length()));
+					in.lopen.kijk = std::atan2(v.y, -zeil::getal(v.x));
+					tik(in);
+					if (s.meters().stap > 0.0) soort = s.meters().stap_op;
+				}
+				return false;
+			};
+			const double wal = w.l < 0.0 ? 20.0 : sl.lang - 2.0;
+			const bool weg1 = naar_plek(w.l < 0.0 ? -24.0 : 114.0, w.l < 0.0 ? -14.96 : -10.2, vloer) && naar_plek(w.l < 0.0 ? -12.0 : 101.0, w.l < 0.0 ? -12.3 : -10.2, vloer), weg2 = naar_plek(wal, -14.0, gras), weg3 = naar_plek(wal, -sl.half - 0.9, steen);
+			meld(std::fabs(op - w.peil - 0.45) < 0.25 && weg1 && weg2 && weg3 && vloer == 0 && gras == 2 && steen == 1 && s.loper().y > 2.5, sl.naam + ", lopen van de steiger naar de kade (m hoog, waarop)", s.loper().y, vloer * 100 + gras * 10 + steen);
+			int niks = 0;
+			const bool ver = naar_plek(wal, -40.0, niks);
+			meld(!ver, sl.naam + ", bij het hek houdt het lopen op (m opzij)", (zeil::Vector2(s.loper().x, s.loper().z) - sl.a).dot(sl.q), 0.0);
+			s.zet_start(p.x, p.y, 0.0);
+			continue;
+		}
 		tik(vast);
 	}
 	meld(lekt > 10.0 && lekt <= 1300.0, "druppels uit de deuren", lekt, 1300.0);

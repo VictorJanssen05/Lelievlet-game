@@ -44,7 +44,8 @@ public:
 	/// De plank waar je hier op staat, of niets.
 	const Plank* plank_op(double x, double z) const;
 
-	static constexpr double RAND = 1150.0;      // m, verder kun je niet lopen
+	static constexpr double RAND = 1150.0;      // m, verder kun je alleen lopen waar er vakjes zijn: rond de Bergsluis (gereedschap/sluis/lopen.py)
+	static bool buiten(double x, double z) { return x < -RAND || x > RAND || z < -RAND || z > RAND; }
 
 private:
 	static constexpr int N = 1201, TEGEL = 64;
@@ -53,6 +54,7 @@ private:
 	std::vector<int16_t> grond;                                    // mm; het laagste bit: er is een strandje bij
 	std::unordered_map<int32_t, std::vector<int16_t>> tegels;      // mm; het laagste bit: een muur
 	int16_t vakje(double x, double z) const;
+	bool tegel(double x, double z) const;
 	const Vlot* vlot(double x, double z) const;
 };
 

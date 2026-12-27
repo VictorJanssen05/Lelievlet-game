@@ -11,10 +11,13 @@ import numpy as np
 
 from kolk import DEK
 from maat import BOEZEM, BRON, SCHIE
+from raster import GROND, hoogte
 
 STEEN, HOUT, PAAL, TEGEL = "sluis_baksteen", "sluis_steigerhout", "sluis_paalhout", "sluis_tegel"
 VOOR = 0.10                   # m: zo ver staat de nieuwe muur voor de oude
 BIJ = 45.0                    # m voorbij de deuren: verder is de oever van gereedschap/grond
+
+HEK = 25.5                    # m van het midden van de kolk: daar staat een hek, en daar houdt het lopen op (lopen.py)
 
 # langs en dwars (m, assen van de sluis) en de hoogte van het land erachter. Elke lijn begint bij de kade van de sluis.
 MUREN = [
@@ -121,6 +124,29 @@ def bord(k, plek, y, op):
     letter_p(k, k.s.plek(l + op * 0.043, d, y + 1.55), k.e[2] * op, k.e[0] * op)
 
 
+def hekwerk(k):
+    """Groen gaashek aan de landkant, want verder kun je niet lopen. Op de kaart (BGT) staat er op ongeveer deze plek ook een."""
+    s = k.s
+    n = round((s.lang + 2 * BIJ) / 2.5)
+    l = np.linspace(-BIJ, s.lang + BIJ, n + 1)
+    for kant in (-1, 1):
+        p = np.array([s.plek(q, kant * HEK, 0) for q in l])
+        vak = np.floor(p[:, [0, 2]] / 0.5).astype(int)
+        x0, z0 = vak.min(0)
+        breed, diep = vak.max(0) - (x0, z0) + 1
+        y = hoogte(("route_8.glb", "route_rand.glb"), GROND, x0, z0, breed, diep, 0.5, 3.3)[vak[:, 1] - z0, vak[:, 0] - x0]
+        droog = y > 1.45
+        p[:, 1] = y
+        for i in np.nonzero(droog)[0]:
+            k.buis("groen", [p[i] - (0, 0.3, 0), p[i] + (0, 1.35, 0)], 0.024, 7)
+            if i < n and droog[i + 1]:
+                for h in np.linspace(0.08, 1.30, 7):
+                    k.buis("groen", [p[i] + (0, h, 0), p[i + 1] + (0, h, 0)], 0.012 if h > 1.2 else 0.004, 4, dicht=False)
+                for f in np.arange(0.04, 1.0, 0.08):      # het gaas, van ver een waas
+                    m = p[i] + (p[i + 1] - p[i]) * f
+                    k.buis("groen", [m + (0, 0.08, 0), m + (0, 1.30, 0)], 0.003, 3, dicht=False)
+
+
 def voorhaven(k):
     from kade import steiger
     s = k.s
@@ -140,6 +166,7 @@ def voorhaven(k):
             q = np.array(a) + (np.array(b) - a) * f - kant
             k.pijp("ijzer", [(*(q - r * 0.14), peil + 0.53), (*(q + r * 0.14), peil + 0.53)], 0.022, 8)
             k.pijp("ijzer", [(*q, peil + 0.44), (*q, peil + 0.53)], 0.03, 8)
+    hekwerk(k)
     for g in GELEIDING:
         geleiding(k, *g)
 
