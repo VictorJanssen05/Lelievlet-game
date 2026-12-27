@@ -28,6 +28,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	const auto As = [&](const FKey& K) { return static_cast<double>(Speler->GetInputAnalogKeyState(K)); };
 
 	In.roep_motorboot = Tik({ EKeys::F6 });
+	In.sluis = Tik({ EKeys::G });
 	bHoorn = false;
 	if (Spel->te_voet() || Spel->aan_stuur() >= 0)
 	{
