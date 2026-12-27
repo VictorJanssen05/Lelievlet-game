@@ -25,12 +25,13 @@ ANDERS = {
     47: ("|kaartgrond", "|struiken_route", "|route_rand", "|route_[!s]*", "|planten", "harderhaven|harderhaven/grond", "harderhaven|bomen",
          "|gevels", "|stad_*", "harderhaven|harderhaven/stad_*", "|bos_route", "|loods_werk_*", "|geluid",
          "|ondergrond", "|route_sluis", "|route_kade_?", "|sluis_*", "|bomen", "|zeildoek", "|straat", "|sier", "|route_bruggen", "|wieken", "harderhaven|harderhaven/grond_ver"),
-    48: ("|eigen", "|bomen", "|ondergrond", "|struiken_route", "|bos_route", "|planten", "harderhaven|bomen", "|gevels", "|stad_*", "|licht", "harderhaven|licht",
+    48: ("|water", "|eigen", "|straat", "|bomen", "|ondergrond", "|struiken_route", "|bos_route", "|planten", "harderhaven|bomen", "|gevels", "|stad_*", "|licht", "harderhaven|licht",
          "|rib_*", "|baldur_*", "|thor_*", "|avontuur_*", "|schouw_romp", "|haven_boten", "|jachtboten",
          "harderhaven|harderhaven/whaly_*", "harderhaven|harderhaven/animal_*", "harderhaven|harderhaven/jachtboten"),
+    49: ("|route_kade_?", "|sluis_kolk_?", "|route_[!sb]*", "|sier", "|planten", "|struiken_route", "harderhaven|bomen", "|haventerrein", "|haven_0", "|haven_1", "|haven_loods*", "|loods_*"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
-HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",), "wieken": ("Wieken ",), "planten": ("Waterkant ", "Beschoeiing "),
+HEET = {"bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",), "wieken": ("Wieken ",), "planten": ("Waterkant ", "Beschoeiing "), "haventerrein": ("haventerrein", "Haventerrein "),
         "haven_boten": ("haven_boten", "haven_boten_0", "haven_boten_1"),
         "harderhaven/haven": ("harderhaven/haven", "harderhaven/haven_0", "harderhaven/haven_1")}      # was in twee stukken, met de pontons erin
 
@@ -56,7 +57,7 @@ def modellen_houden():
             if isinstance(m, unreal.StaticMesh):
                 KLAAR[naam] = m
         stof = pad.split("/")[-1].split(".")[0]
-        if naam == "materialen" and (stof.startswith(("M_lijn_", "M_staaldraad_", "M_boot_", "M_deel")) or stof == "M_mat_14"):
+        if naam == "materialen" and (stof.startswith(("M_lijn_", "M_staaldraad_", "M_boot_", "M_deel", "M_loods")) or stof == "M_mat_14"):
             KLAAR[stof] = eal.load_asset(pad)
 
 

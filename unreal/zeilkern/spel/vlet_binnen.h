@@ -208,6 +208,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void zeg_sluis(int nr, const Vector2& ik);
 	void hoor_sluis(int nr, const Vector2& ik);
 	void leg_planken(const Vector2& ik);
+	Ondergrond sluisvloer(double x, double z) const;
 	void woel_sluis(const Vector3& oog, bool spat, double dt);
 	Stand3 mast_stand(double plat_, double mast_x) const;
 	void maak_mast(Beeld& uit) const;

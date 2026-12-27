@@ -79,6 +79,7 @@ private:
 	int uit_loods = -1;                    // daar kwam de boot op de kar vandaan
 	int rib = -1;                          // deze motorboot ligt opzij, want hij lag op de helling
 	std::vector<std::unique_ptr<Lijf>> lijven;
+	std::vector<Vector3> handen;           // waar het touw in dit beeld vastgehouden wordt
 
 	const helling::Boot& boot() const { return b.schouw ? helling::SCHOUW : helling::VLET; }
 	helling::Plek boot_plek() const { return t.naar_terrein(b.vlet.pos.x, b.vlet.pos.z); }
@@ -108,6 +109,7 @@ private:
 	void kijk(double richting, double hoogte, double afstand);
 	void tips();
 	// helling_beeld.cpp
+	void pak_vast(Lijf& l, int plaats, const Vector3& voeten, double koers);
 	void maak_touw(const Stand3& kar_stand, double kar_d);
 	void zet_mij(double dt, const Toen& mix);
 	void zet_helpers(double dt);

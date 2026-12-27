@@ -209,6 +209,20 @@ int test_wal(VletSpel& s, const std::string& spel) {
 		}
 	}
 	meld(scheef < 0.001, "botten blijven haaks tussen twee bewegingen", scheef, 0.0);
+	double los = 0.0, sprongetje = 0.0;      // trekken: de handen achter elkaar aan zijn kant van het touw, en de armen worden niet langer of schokkerig
+	for (const double kant : {1.0, -1.0}) {
+		Greep was{};
+		for (int k = 0; k < 240; k++) {
+			const double kracht = std::clamp((k - 120) / 40.0, 0.0, 1.0);
+			half.volg(1.0 / 60.0, {LijfStand::TREK, 0.8 * kracht, kracht});
+			const Greep g = half.grijp(kant);
+			if (k > 20) los = std::fmax(los, std::fmax(std::fabs(g.achter[2] - kant * 0.13), std::fabs(g.voor[2] - kant * 0.06)));
+			if (g.voor[0] < g.achter[0] || g.achter[1] < 0.9 || g.voor[1] > 1.45) los = 9.0;
+			if (k > 20) for (size_t i = 0; i < 3; i++) sprongetje = std::fmax(sprongetje, std::fabs(g.voor[i] - was.voor[i]));
+			was = g;
+		}
+	}
+	meld(los < 0.08 && sprongetje < 0.03, "allebei de handen op het touw (m ernaast, m per beeld)", los, sprongetje);
 	s.zet_windkracht(4.0);
 	s.zet_start(-283.0, -351.0, 73.0);
 	meld(!s.te_voet(), "opnieuw beginnen is aan boord", 0.0, 0.0);

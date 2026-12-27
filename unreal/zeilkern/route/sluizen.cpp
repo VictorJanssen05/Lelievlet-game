@@ -1,6 +1,7 @@
 // Schutten: deuren dicht, schuiven open zodat het water erin of eruit loopt, en bij gelijk water de deuren aan de andere kant open.
 #include "sluizen.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace route {
@@ -12,6 +13,7 @@ constexpr double DIK = 0.6;              // m: een boot met vaart schiet door ee
 constexpr double KNOP = 30.0;            // m van de kolk: zo ver kun je hem nog bedienen
 constexpr double DUW = 130.0, ZUIG = 90.0, WOEL = 55.0;      // N op een vlet, als het water op zijn hardst loopt
 constexpr double VOOR = 5.2, BREED[2] = {5.0, 1.0};           // m: zo ver lopen de kades door voorbij de deuren, en naast de kolk
+constexpr double BOLDER_OM = 4.1, BOLDER_IN = 1.02, BOLDER_HOOG = 0.18;      // m: tussen twee bolders, achter de rand van de kade, en zo hoog zit je lijn erop
 constexpr double HOEK = 0.32;            // rad, zo schuin staat een dichte deur
 
 /// Hoeveel er door de schuiven kon stromen, in s met alles open. Uit de wet van Torricelli volgt dat de wortel van het verschil hiermee gelijk op afneemt.
@@ -115,6 +117,15 @@ bool Sluizen::kade_bij(const Vector2& p, double& hoogte) const {
 		return true;
 	}
 	return false;
+}
+
+Vector3 Sluizen::bolder(const Vector2& p) const {
+	const int nr = std::max(0, gebied(p.x, p.y) - KOLK);
+	const Sluis& s = lijst[static_cast<size_t>(nr)];
+	const double n = std::round(s.lang / BOLDER_OM), stap = s.lang / (n + 0.44);      // zoals bolders() in gereedschap/sluis/kolk.py
+	const double i = clampf(std::round((p - s.a).dot(s.r) / stap - 0.72), 0.0, n - 1.0);
+	const Vector2 b = s.a + s.r * (stap * (i + 0.72)) + s.q * (signf((p - s.a).dot(s.q)) * (s.half + BOLDER_IN));
+	return Vector3(b.x, KADE[nr] + BOLDER_HOOG, b.y);
 }
 
 double Sluizen::deur_open(int nr, int kant, double t) const {

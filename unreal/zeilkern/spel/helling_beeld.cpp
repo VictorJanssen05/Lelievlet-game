@@ -7,7 +7,19 @@ namespace vletspel {
 using namespace helling;
 
 namespace {
-constexpr double TOUW_DIK = 0.010, TOUW_EIND = 1.6, HAND = KADE + 0.98;      // m; zoveel touw achter de laatste trekker; hoogte van de handen
+constexpr double TOUW_DIK = 0.010, TOUW_EIND = 2.4;      // m; zoveel touw achter de laatste trekker
+// de helpers in hun eigen kleren (eigen/zeiler.h: nummers uit HUID, HAAR en STOF)
+constexpr int MENSEN = 9, HUIDEN[MENSEN] = {1, 0, 3, 1, 2, 0, 4, 1, 2}, HAREN[MENSEN] = {1, 3, 0, 2, 0, 4, 0, 3, 1}, SHIRTS[MENSEN] = {1, 6, 2, 0, 4, 3, 5, 7, 1}, BROEKEN[MENSEN] = {6, 6, 8, 6, 9, 6, 8, 6, 9};
+eigen::Zeiler kleren(size_t i) {
+	eigen::Zeiler z;
+	i %= MENSEN;
+	z.huid = HUIDEN[i];
+	z.haar = HAREN[i];
+	z.jas = SHIRTS[i];
+	z.broek = BROEKEN[i];
+	z.gekozen = true;
+	return z;
+}
 constexpr double DEUR_TIJD = 1.25;                                          // s
 double stuk(double van, double tot, double w) { return clampf((w - van) / (tot - van), 0.0, 1.0); }
 }
@@ -19,29 +31,44 @@ Stand3 VletSpel::Binnen::Helling::stel(const Plek& p, double hoogte, double hoek
 	return Stand3{Basis(Vector3(t.uit[0], 0.0, t.uit[1]), Vector3(0.0, 1.0, 0.0), Vector3(t.langs[0], 0.0, t.langs[1])), Vector3(x, hoogte, z)} * Stand3{draai_y(hoek), Vector3()};
 }
 
+/// Zijn handen op het touw, en onthouden waar ze zijn; na Lijf::volg. Even plaatsen staan rechts van het touw.
+void VletSpel::Binnen::Helling::pak_vast(Lijf& l, int plaats, const Vector3& voeten, double koers) {
+	const double kant = plaats % 2 == 0 ? -1.0 : 1.0;
+	const Greep g = l.grijp(kant);
+	const Stand3 mens{draai_y(GD_PI * 0.5 - koers), voeten};
+	for (const Vector3& p : {Vector3(g.voor[0], g.voor[1], g.voor[2]), Vector3(g.achter[0], g.achter[1], g.achter[2]), Vector3(-0.05, g.achter[1] - 0.04, kant * 0.23)}) handen.push_back(mens * p);
+}
+
 /// Van het sleepoog door de handen van de trekkers, met een slag langs de vlaggenmast, of los op de grond.
 void VletSpel::Binnen::Helling::maak_touw(const Stand3& kar_stand, double kar_d) {
 	beeld.touw.clear();
 	if (erf.vrij || ander.vrij) return;
-	const Vector3 w = kar_stand * Vector3(OOG_X, OOG_Y, 0.0);
-	const double oog_d = t.naar_terrein(w.x, w.z).d, oog_y = w.y, eerste = trekplek(0, kar_d).d + 0.62;
-	const bool bezet = kar.trekt || ander.trekt || hulp.bezig() > 0;
-	double laatste = trekplek(ander.helpers, kar_d).d;
-	for (const Helper& h : hulp.wie) if (h.fase == Helper::BEZIG) laatste = minf(laatste, trekplek(h.plaats, kar_d).d);
-	const double bij_mast = maxf(0.17, NAAST * (MAST_D - oog_d) / (eerste - oog_d));
-	const auto opzij = [&](double d) {      // hoever naast het hart van de rails
-		if (MAST_D >= oog_d || MAST_D <= eerste) return NAAST * stuk(oog_d, eerste, d);
-		return d > MAST_D ? bij_mast * stuk(oog_d, MAST_D, d) : lerpf(bij_mast, NAAST, stuk(MAST_D, eerste, d));
-	};
-	std::vector<Vector3> punten;
-	const auto erbij = [&](double d, double y) {
+	std::vector<Vector3> punten{kar_stand * Vector3(OOG_X, OOG_Y, 0.0)};
+	const auto op_d = [&](const Vector3& p) { return t.naar_terrein(p.x, p.z).d; };
+	const auto erbij = [&](double a, double d, double y) {
 		double x = 0.0, z = 0.0;
-		t.naar_kaart({SLIP_A + opzij(d), d}, x, z);
-		punten.emplace_back(x, maxf(bezet ? y : -9.0, slip_h(d) + TOUW_DIK + 0.015), z);
+		t.naar_kaart({a, d}, x, z);
+		punten.emplace_back(x, maxf(y, slip_h(d) + TOUW_DIK + 0.015), z);
 	};
-	for (int i = 0; i <= 12; i++) erbij(lerpf(oog_d, eerste, i / 12.0), lerpf(oog_y, HAND, i / 12.0));
-	erbij(laatste + 0.3, HAND);
-	for (int i = 1; i <= 4; i++) erbij(laatste - TOUW_EIND * i / 4.0, HAND * (1.0 - i / 3.0));
+	const double oog_d = op_d(punten[0]), oog_y = punten[0].y;
+	if (ander.trekt) {      // zijn lijf staat in samen_anderen.cpp; zijn handen zijn ongeveer hier
+		const Plek p = trekplek(0, ander.kar.d);
+		erbij(p.a - 0.10, p.d + 0.10, KADE + 1.15);
+		handen.push_back(punten.back());
+		punten.pop_back();
+	}
+	std::sort(handen.begin(), handen.end(), [&](const Vector3& p, const Vector3& q) { return op_d(p) > op_d(q); });
+	const bool bezet = !handen.empty();
+	const double eerste = bezet ? op_d(handen[0]) : trekplek(0, kar_d).d + 0.62, eerste_a = bezet ? t.naar_terrein(handen[0].x, handen[0].z).a : SLIP_A + NAAST, eerste_y = bezet ? handen[0].y : -9.0;
+	for (int i = bezet ? 1 : 0; i < 12; i++) {      // om de vlaggenmast heen als die ertussen staat
+		const double d = lerpf(oog_d, eerste, i / 12.0), recht = (eerste_a - SLIP_A) * i / 12.0;
+		const double mast = maxf(0.17, (eerste_a - SLIP_A) * (MAST_D - oog_d) / (eerste - oog_d));
+		const bool om = MAST_D < oog_d && MAST_D > eerste;
+		erbij(SLIP_A + (!om ? recht : d > MAST_D ? mast * stuk(oog_d, MAST_D, d) : lerpf(mast, eerste_a - SLIP_A, stuk(MAST_D, eerste, d))), d, bezet ? lerpf(oog_y, eerste_y, i / 12.0) : -9.0);
+	}
+	punten.insert(punten.end(), handen.begin(), handen.end());
+	const double laatste = bezet ? op_d(handen.back()) : eerste, hoog = bezet ? handen.back().y : 0.0;
+	for (int i = bezet ? 1 : 0; i <= 6; i++) erbij(SLIP_A + NAAST, laatste - TOUW_EIND * i / 6.0, hoog - (hoog - KADE) * std::pow(i / 4.0, 1.4));      // het losse eind hangt en ligt dan op de grond
 	for (size_t i = 1; i < punten.size(); i++) maak_lijn(beeld.touw, punten[i - 1], punten[i], TOUW_DIK);
 }
 
@@ -76,6 +103,7 @@ void VletSpel::Binnen::Helling::zet_mij(double dt, const Toen& mix) {
 	l.zwemt = l.lucht = false;
 	mijn_stand = {erf.duwt ? LijfStand::DUW : LijfStand::TREK, erf.duwt ? snel : minf(1.0, snel * 2.0), touw_kracht};
 	b.lijf.volg(dt, mijn_stand);
+	if (!erf.duwt) pak_vast(b.lijf, 0, {l.x, l.y, l.z}, l.koers);
 }
 
 void VletSpel::Binnen::Helling::zet_helpers(double dt) {
@@ -98,7 +126,10 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 		double x = 0.0, z = 0.0;
 		t.naar_kaart(h.p, x, z);
 		const Grond g = b.kaart.op(x, z);
-		helpers.push_back({{x, g.water ? KADE : g.hoogte, z}, t.koers(h.kijk_a, h.kijk_d), lijven[i].get(), h.zegt, b.boot_nr, {}, "", {}});
+		const Vector3 voeten(x, g.water ? KADE : g.hoogte, z);
+		const double koers = t.koers(h.kijk_a, h.kijk_d);
+		if (helpt && !erf.vrij) pak_vast(*lijven[i], h.plaats, voeten, koers);
+		helpers.push_back({{voeten.x, voeten.y, voeten.z}, koers, lijven[i].get(), h.zegt, b.boot_nr, kleren(i), "", {}});
 	}
 	zet_hun_helpers(dt);
 }
@@ -117,7 +148,8 @@ void VletSpel::Binnen::Helling::zet_hun_helpers(double dt) {
 		const Plek p = ander.vrij ? e.duwplek(i + 1) : trekplek(i + 1, ander.kar.d);
 		double x = 0.0, z = 0.0;
 		t.naar_kaart(p, x, z);
-		helpers.push_back({{x, KADE, z}, t.koers(f.a, f.d), l.get(), "", b.boot_nr, {}, "", {}});
+		if (!ander.vrij) pak_vast(*l, i + 1, {x, KADE, z}, t.koers(f.a, f.d));
+		helpers.push_back({{x, KADE, z}, t.koers(f.a, f.d), l.get(), "", b.boot_nr, kleren(static_cast<size_t>(i)), "", {}});
 	}
 }
 
@@ -160,9 +192,10 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 		beeld.nummer[i].zichtbaar = !beeld.bok[i].zichtbaar;
 	}
 	beeld.doel = erf.duwt && !erf.schuift() ? b.loods->vrije_plek() : -1;
-	maak_touw(k, mix.kar_d);
+	handen.clear();
 	zet_helpers(dt);
 	if (bezig()) zet_mij(dt, mix);
+	maak_touw(k, mix.kar_d);
 	tips();
 }
 

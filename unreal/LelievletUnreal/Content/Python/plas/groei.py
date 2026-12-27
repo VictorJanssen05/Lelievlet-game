@@ -4,8 +4,9 @@ import re
 
 import unreal
 
-from .basis import MAP, MP, PROJECT, eal, mel, zeg
+from .basis import MAP, MP, PROJECT, eal, mel, probeer, zeg
 from .beschoeiing import beschoeiing
+from .haventerrein import sprieten
 from .inlezen import KLAAR, bewaar_als, mesh, nanite, plaatje
 from .kaartgrond import TINT, kaart
 from .kaartgrond import plaat as kaartplaat
@@ -46,6 +47,7 @@ def planten(assen):
         bewaar_als(m, "groei_" + naam)
     waterkant(assen)      # gebruikt de materialen van hierboven
     beschoeiing(assen)
+    probeer("gras op het haventerrein", sprieten, assen)
     zeg("planten staan klaar")
 
 

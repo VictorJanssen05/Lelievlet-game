@@ -31,6 +31,7 @@ struct Landvast {
 	Vector3 oog, wal;      // in de boot, en op de kaart
 	double lang = 0.0;
 	double vlak = 0.0;     // m, in de sluis: zo ver mag het oog opzij van de bolder; de bemanning viert en haalt in zoals het water loopt
+	Vector3 bolder;        // in de sluis: achter de rand van de kade, daar loopt de lijn van wal naartoe
 };
 
 /// Wat er per soort zeilboot anders is: de maten, de losse delen, het zeildoek en de stuurman (vlet_boot.cpp).

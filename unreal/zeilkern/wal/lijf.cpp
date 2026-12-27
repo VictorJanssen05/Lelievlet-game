@@ -70,6 +70,7 @@ std::string Lijf::lees(const std::string& json, const std::string& bin) {
 	maat = std::hypot(standen[0], standen[1], standen[2]);
 	plek.assign(n * 3, 0.0f);
 	normaal.assign(n * 3, 0.0f);
+	zoek_armen();
 	soort = -1;
 	volg(0.0, {});
 	return "";

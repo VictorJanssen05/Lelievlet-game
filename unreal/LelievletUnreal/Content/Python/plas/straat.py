@@ -1,4 +1,4 @@
-"""Lantaarns, banken, prullenbakken, wegwijzers, stoplichten en fietsnietjes, alleen waar je ze vanaf het water ziet (gereedschap/grond/straat.py)."""
+"""Lantaarns, banken, prullenbakken, wegwijzers, stoplichten en fietsnietjes, alleen waar je ze vanaf het water ziet (gereedschap/grond/straat.py en straat_route.py)."""
 import json
 import os
 
@@ -35,8 +35,12 @@ def fab_model(soort):
 
 
 def straat(assen):
-    with open(os.path.join(BRON, "straat.json"), encoding="utf-8") as f:
-        plekken = {soort: rij for soort, rij in json.load(f).items() if isinstance(rij, list)}
+    plekken = {}
+    for bestand in ("straat.json", "straat_route.json"):      # de plas en de vaarroute
+        with open(os.path.join(BRON, bestand), encoding="utf-8") as f:
+            for soort, rij in json.load(f).items():
+                if isinstance(rij, list):
+                    plekken.setdefault(soort, []).extend(rij)
     with open(os.path.join(BRON, "terras.json"), encoding="utf-8") as f:      # parasols (gereedschap/grond/terras.py)
         plekken.update(json.load(f))
     for soort, rij in plekken.items():
