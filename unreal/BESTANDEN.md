@@ -16,7 +16,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern
 - `VletScherm.h`, `VletScherm.cpp`: de spelstand en foutmeldingen
 - `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in de zeilkern? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
-- `LelievletUnreal.cpp`, `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
+- `LelievletUnreal.cpp` (kiest ook op welke kaart je begint), `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
 
 ## Laadscherm: `LelievletUnreal/Source/LelievletLaadscherm/`
 
