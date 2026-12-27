@@ -1,6 +1,7 @@
 // De motorboten (RIB, Baldur, Thor, Avontuur): tekenen, en de toetsen om ze te varen. Waar ze zijn rekent de zeilkern uit (spel/vlet_motorboot.cpp).
 #include "VletPawn.h"
 
+#include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"

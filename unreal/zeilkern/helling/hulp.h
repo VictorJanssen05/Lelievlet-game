@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "../bron/gd.h"
-#include "terrein.h"
+#include "weg.h"
 
 namespace helling {
 
@@ -26,7 +26,7 @@ struct Helper {
 
 class Hulp {
 public:
-	explicit Hulp(const Terrein& terrein);
+	explicit Hulp(const Terrein& t);
 	std::vector<Helper> wie;                              // wie THUIS is, hoeft niet getekend te worden
 
 	/// Roep vanaf een plek: iedereen die het hoort komt, tot er hooguit zoveel zijn. Zegt hoeveel er komen.
@@ -36,20 +36,11 @@ public:
 	void naar_huis(bool juich);
 	/// Een beeld verder. (kijk_a, kijk_d): waar ze heen kijken als ze helpen; v: hoe snel de kar gaat.
 	void verder(double dt, const Plaatsen& plaats, double v, double kijk_a, double kijk_d);
-	/// Looproute zonder onnodige knikken; roep eerst rooster().
-	std::vector<Plek> pad(const Plek& van, const Plek& naar) const;
-	void rooster();
 
 private:
-	static constexpr int A0 = -2, D0 = -50, NA = 32, ND = 90;      // vakjes van 1 m
-	const Terrein& t;
-	std::vector<bool> dicht;
+	Weg weg;
 	zeil::RandomNumberGenerator toeval;
 	int tel(Helper::Fase f) const;
-	bool loopbaar(const Plek& p) const { return t.vloer(p) && !t.geblokt(p, 0.35); }
-	bool vrij(int a, int d) const { return a >= 0 && a < NA && d >= 0 && d < ND && !dicht[static_cast<size_t>(d * NA + a)]; }
-	int vakje(const Plek& p) const;
-	bool vrij_zicht(const Plek& p, const Plek& q) const;
 };
 
 }  // namespace helling

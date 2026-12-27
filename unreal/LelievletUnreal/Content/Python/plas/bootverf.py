@@ -34,6 +34,9 @@ RUIS = ("struct S { float h(float3 p) { return frac(sin(dot(p, float3(127.1, 311
         "return lerp(lerp(lerp(h(i), h(i + e.xyy), f.x), lerp(h(i + e.yxy), h(i + e.xxy), f.x), f.y),\n"
         "lerp(lerp(h(i + e.yyx), h(i + e.xyx), f.x), lerp(h(i + e.yxx), h(i + 1.0), f.x), f.y), f.z); } } s;\n")
 
+# hoogte van het hart van de stootrand, die gebogen langs de romp loopt; p is de plek in de assen van het spel
+HART = "float hart = 0.1993 + p.x * (-0.0052 + p.x * (0.0377 + p.x * (0.0037 + p.x * 0.0012)));\n"
+
 
 def bootfoto(naam, soort):
     pers = {"kleur": unreal.TextureCompressionSettings.TC_DEFAULT, "normaal": unreal.TextureCompressionSettings.TC_NORMALMAP, "ruw": unreal.TextureCompressionSettings.TC_MASKS}
@@ -120,7 +123,7 @@ def romplak(assen):
     rgb = knoop(m, unreal.MaterialExpressionVectorParameter, -900, 200, parameter_name="Kleur", default_value=unreal.LinearColor(0.434, 0.013, 0.021, 1.0))
     grens = knoop(m, unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name="Grens", default_value=-9.0)
     code = "float3 p = %s;\n" % assen.hlsl_naar_spel("P")
-    code += "float hart = Grens > -5.0 ? Grens : 0.1993 + p.x * (-0.0052 + p.x * (0.0377 + p.x * (0.0037 + p.x * 0.0012)));\n"
+    code += HART + "hart = Grens > -5.0 ? Grens : hart;\n"
     code += "return lerp(float3(0.0012, 0.0014, 0.0022), Kleur, smoothstep(hart - 0.003, hart + 0.003, p.y));"
     glans(m, hlsl(m, code, [("P", naar_lokaal(m, punt, 100), ""), ("Kleur", rgb, ""), ("Grens", grens, "")], F3, 100))
     return bewaar(m)

@@ -177,13 +177,13 @@ void AVletPawn::TekenSpullen()
 		{
 			if (V.soort != vletspel::Voorwerp::STEIGER) continue;
 			const double C = FMath::Cos(V.draai), S = -FMath::Sin(V.draai);      // langs de steiger, in x en z van het spel
-			const int32 Delen = FMath::Max(1, FMath::RoundToInt32(V.lengte / DEK_LANG));      // dan blijven de planken even breed
-			for (int32 Nr = 0; Nr < Delen; Nr++)
+			const int32 Stukken = FMath::Max(1, FMath::RoundToInt32(V.lengte / DEK_LANG));      // dan blijven de planken even breed
+			for (int32 Nr = 0; Nr < Stukken; Nr++)
 			{
-				const double K = ((Nr + 0.5) / Delen - 0.5) * V.lengte;
+				const double K = ((Nr + 0.5) / Stukken - 0.5) * V.lengte;
 				vletspel::Voorwerp Dek = V;
 				Dek.plek = { V.plek.x + C * K, V.plek.y, V.plek.z + S * K };
-				Zet(TEXT("les_dek"), Dek)->SetWorldScale3D(FVector(V.lengte / Delen / DEK_LANG, 1.0, 1.0));
+				Zet(TEXT("les_dek"), Dek)->SetWorldScale3D(FVector(V.lengte / Stukken / DEK_LANG, 1.0, 1.0));
 			}
 			for (double K = -V.lengte * 0.5; K <= V.lengte * 0.5 + 0.01; K += PAAL_OM)
 			{

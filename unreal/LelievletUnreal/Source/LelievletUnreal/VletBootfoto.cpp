@@ -56,7 +56,7 @@ void AVletPawn::BootFotos(float DeltaSeconds)
 	}
 }
 
-/// Tijdens -bootfoto kijkt de camera van opzij naar een vlag. Nee: gewoon de camera van de boot.
+/// Tijdens -bootfoto kijkt de camera van opzij naar een vlag; geeft nee als het gewoon de camera van de boot moet zijn.
 bool AVletPawn::VlagCamera()
 {
 	const std::vector<vletspel::VlagBeeld>& Vlaggen = Spel->vlaggen();

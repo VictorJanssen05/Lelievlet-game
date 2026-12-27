@@ -19,7 +19,9 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 BRON = os.path.join(HIER, "..", "LelievletUnreal", "Bron")
 VLOOT = os.path.join(HIER, "..", "zeilkern", "boten", "vloot.h")
 MAAT, FIJN = 2048, 2                     # beeldpunten van een plaatje; zoveel keer groter getekend en dan verkleind
-TAPE, ZOOM, BAAN, OGEN = 0.035, 0.025, 0.75, 0.28      # m: tape en zoom langs de rand, breedte van een baan, afstand tussen de ogen
+TAPE, ZOOM, OGEN = 0.030, 0.022, 0.28      # m: tape en zoom langs de rand, afstand tussen de ogen
+NADEN = {4: (0.163, 0.189), 3: (0.20, 0.23)}      # opgemeten op een foto van echte vletten: hoogte van de onderste naad langs het achterlijk en de afstand tot de volgende, in delen; grootzeil en fok
+LATTEN = ((0.247, 0.44), (0.483, 0.55), (0.741, 0.42))      # idem: hoogte langs het achterlijk en lengte in m
 WIT, ZWART, RVS = (247, 240, 230), (12, 13, 15), (196, 199, 203)
 CIJFERS = ((0.41, 0.15), (0.35, 0.09))      # m: hoogte van een nummer en ruimte ertussen, bij minder dan vier cijfers en bij vier
 ROOD, WITDOEK = (125, 31, 36), (240, 239, 234)
@@ -90,64 +92,53 @@ class Doek:
         for i in range(n + 1):
             self.oog(a + (b - a) * i / n + binnen * TAPE * 0.5, 0.011 if 0 < i < n else 0.018)
 
-    def banen(self, hoeken, dwars):
-        """Banen dwars op het achterlijk, elke rol doek een tikje anders van kleur, met een dubbel gestikte naad van 2 cm."""
-        langs, midden = np.array([dwars[1], -dwars[0]]), np.mean(hoeken, axis=0)
-        hoog = [np.dot(h, dwars) for h in hoeken]
-        for i, y in enumerate(np.arange(min(hoog) - BAAN * 0.35, max(hoog) + BAAN, BAAN)):
-            m = midden + dwars * (y - np.dot(midden, dwars))
-            a, b = m - langs * 12.0, m + langs * 12.0
-            self.vlak([a, b, b + dwars * BAAN, a + dwars * BAAN], kleur=donker(self.kleur, 0.018 + 0.016 * np.sin(2.4 * i)))
-            self.strook(a, b, 0.020, kleur=donker(self.kleur, 0.05), licht=150, dikte=60)
-            for d in (-0.0075, 0.0075):
-                self.stiksel(m - langs * 4.0 + dwars * d, m + langs * 4.0 + dwars * d)
+    def banen(self, schoot, top, eerste, verder):
+        """Banen dwars op het achterlijk, elke rol doek een tikje anders van kleur, met een smalle naad die nauwelijks donkerder is."""
+        dwars, lang = eenheid(top - schoot), np.hypot(*(top - schoot))
+        langs = np.array([dwars[1], -dwars[0]])
+        for i in range(-1, 6):
+            m = schoot + dwars * lang * (eerste + verder * i)
+            a, b, baan = m - langs * 5.0, m + langs * 5.0, dwars * lang * verder
+            self.vlak([a, b, b + baan, a + baan], kleur=donker(self.kleur, 0.010 + 0.008 * np.sin(2.4 * i)))
+            self.strook(a, b, 0.012, kleur=donker(self.kleur, 0.05), licht=215, dikte=35)
+            self.stiksel(a, b, donker(self.kleur, 0.07 if self.wit else 0.22))
 
-    def hoeklap(self, h, p1, p2):
-        """Drie lagen doek op elkaar in de hoek, elke laag aan de binnenkant gestikt."""
-        for nr, lang in enumerate((0.46, 0.33, 0.20)):
-            r1, r2 = eenheid(p1 - h), eenheid(p2 - h)
-            boog = [h + eenheid(r1 * (1 - f) + r2 * f) * lang for f in np.linspace(0, 1, 14)]
-            self.vlak([h] + boog, kleur=donker(self.kleur, (0.02 if self.wit else 0.05) * (nr + 1)), licht=170 - 45 * nr, dikte=60 + 35 * nr)
-            for a, b in zip(boog, boog[1:]):
-                self.stiksel(a + (h - a) * 0.02, b + (h - b) * 0.02)
+    def hoeklap(self, h, p1, p2, l1, l2):
+        """Een extra laag doek in de hoek, l1 en l2 m langs de randen; vooral te zien als het licht erdoor valt."""
+        r1, r2 = eenheid(p1 - h) * l1, eenheid(p2 - h) * l2
+        boog = [h + r1 * np.cos(f) + r2 * np.sin(f) for f in np.linspace(0, np.pi / 2, 20)]
+        self.vlak([h] + boog, kleur=donker(self.kleur, 0.015 if self.wit else 0.10), licht=170, dikte=50)
+        for a, b in zip(boog, boog[1:]):
+            self.stiksel(a + (h - a) * 0.02, b + (h - b) * 0.02)
 
     def latzak(self, a, b):
-        self.strook(a, b, 0.05, kleur=self.tape, licht=150 if self.wit else 60, dikte=120)
-        n = np.array([0.0, 0.020])
+        """Een zak van hetzelfde doek, dus een tint donkerder en niet zwart."""
+        self.strook(a, b, 0.045, kleur=donker(self.kleur, 0.03 if self.wit else 0.28), licht=150, dikte=110)
+        n = eenheid(np.array([-(b - a)[1], (b - a)[0]])) * 0.019
         for d in (n, -n):
-            self.stiksel(a + d, b + d, donker(self.tape, 0.2) if self.wit else (46, 47, 50))
+            self.stiksel(a + d, b + d, donker(self.kleur, 0.10 if self.wit else 0.45))
 
     def label(self, p):
-        x, y = np.array([0.065, 0.0]), np.array([0.0, 0.03])
+        x, y = np.array([0.080, 0.0]), np.array([0.0, 0.042])
         self.vlak([p - x - y, p + x - y, p + x + y, p - x + y], kleur=WIT, licht=150, dikte=60)
-        for hoogte, k in ((-0.008, (170, 30, 32)), (-0.020, (32, 56, 140))):
-            self.strook(p - x + [0.0, hoogte], p + x + [0.0, hoogte], 0.009, kleur=k)
+        for hoogte, k in ((0.024, (170, 30, 32)), (-0.024, (32, 56, 140))):
+            self.strook(p - x + [0.0, hoogte], p + x + [0.0, hoogte], 0.018, kleur=k)
 
     def lelie(self, p, hoog, met_v):
-        """De lelie van Scouting, met op een vlet de V eronder."""
-        s = hoog * 0.62 / 72.0
-        c = np.array([p[0], p[1] + hoog * 0.5 - hoog * 0.62 * 0.95])
-        inkt = dict(kleur=self.inkt, licht=170, dikte=45)
-        t = np.linspace(0, 1, 60)
-        half = np.sin(t * np.pi) * 16.0 * (1.0 - 0.35 * t) + 5.0 * (1.0 - t)
-        y = -6.0 + 68.0 * t
-        self.vlak([c + s * np.array(q) for q in list(zip(half, y)) + list(zip(-half[::-1], y[::-1]))], **inkt)
-        blad = [(7, 2), (22, 16), (40, 16), (44, 2), (38, -10), (27, -6), (33, 5), (24, 8), (8, -5)]
-        staart = [(4, -14), (15, -28), (16, -44), (7, -34), (2, -24)]
-        for vorm in (blad, staart):
-            for _ in range(4):      # hoeken afronden
-                vorm = [tuple(np.array(a) * (1 - f) + np.array(b) * f) for a, b in zip(vorm, vorm[1:] + vorm[:1]) for f in (0.18, 0.82)]
+        """De lelie van Scouting, met op een vlet de V eronder. Nagetekend van een foto; hoog is het hele teken, p het midden."""
+        onder = -54 if met_v else -4
+        s, inkt = hoog / (126 - onder), dict(kleur=self.inkt, licht=170, dikte=45)
+        c = np.array([p[0], p[1] - s * (126 + onder) / 2])
+        midden = [(0, 126), (8, 106), (13, 84), (12, 62), (6, 36), (5, 18), (-5, 18), (-6, 36), (-12, 62), (-13, 84), (-8, 106)]
+        blad = [(3, 30), (9, 52), (20, 70), (34, 74), (44, 62), (44, 46), (35, 36), (27, 40), (33, 45), (32, 55), (25, 54), (19, 40), (13, 26), (4, 20)]
+        staart = [(-1, 22), (7, 20), (7, 12), (14, 15), (17, 8), (11, 4), (5, 7), (3, -1), (-1, -4)]
+        for vorm, rond in ((midden, 3), (blad, 3), (staart, 2)):
+            for _ in range(rond):      # hoeken afronden
+                vorm = [tuple(np.array(a) * (1 - f) + np.array(b) * f) for a, b in zip(vorm, vorm[1:] + vorm[:1]) for f in (0.2, 0.8)]
             for k in (-1, 1):
-                self.vlak([c + s * np.array([q[0] * k, q[1]]) for q in vorm], **inkt)
-        self.strook(c + s * np.array([-22, -10]), c + s * np.array([22, -10]), 8 * s, **inkt)
+                self.vlak([c + s * np.array([1.15 * q[0] * k, q[1]]) for q in vorm], **inkt)
         if met_v:
-            top, w = p[1] + hoog * 0.5 - hoog * 0.62 * 1.45, hoog * 0.32
-            punt = np.array([p[0], top - hoog * 0.24])
-            for k in (-1, 1):
-                a = np.array([p[0] + w * k, top])
-                self.strook(a, punt, 0.044, **inkt)
-                self.schijf(a, 0.022, **inkt)
-            self.schijf(punt, 0.022, **inkt)
+            self.vlak([c + s * np.array(q) for q in ((-52, 30), (0, -22), (52, 30), (52, 1), (0, -54), (-52, 1))], **inkt)
 
     def kopie(self):
         ander = Doek.__new__(Doek)
@@ -217,10 +208,10 @@ def teken(zeil, kleur):
 
     def zoom(a, b):
         d.rand(a, b, binnen(a, b), ZOOM, donker(kleur, 0.04 if d.wit else 0.12), 130, 90)
-    d.banen(h, eenheid(h[2] - h[1]))
+    d.banen(h[1], h[2], *NADEN[len(h)])
     if len(h) == 3:
         hals, schoot, top = h
-        for q in ((hals, schoot, top), (schoot, hals, top), (top, hals, schoot)):
+        for q in ((hals, schoot, top, 0.24, 0.24), (schoot, hals, top, 0.36, 0.30), (top, hals, schoot, 0.26, 0.26)):
             d.hoeklap(*q)
         zoom(hals, schoot)
         zoom(schoot, top)
@@ -229,13 +220,18 @@ def teken(zeil, kleur):
         d.label(hals + eenheid(schoot - hals) * 0.36 + binnen(hals, schoot) * 0.12)
         return d, h, None
     hals, schoot, top, klauw = h
-    for q in ((hals, schoot, klauw), (schoot, hals, top), (top, klauw, schoot), (klauw, top, hals)):
+    for q in ((hals, schoot, klauw, 0.20, 0.20), (schoot, hals, top, 0.75, 0.42), (top, klauw, schoot, 0.24, 0.24), (klauw, top, hals, 0.20, 0.30)):
         d.hoeklap(*q)
     if not schouw:      # de schouw heeft geen latten
-        for f in (0.25, 0.5, 0.75):
-            d.latzak(schoot + (top - schoot) * f, schoot + (top - schoot) * f + [0.6, 0.0])
-    d.label(hals + [-0.35, 0.22])
-    zoom(schoot, top)
+        dwars = eenheid(top - schoot)
+        for f, lang in LATTEN:      # net als de naden dwars op het achterlijk
+            a = schoot + (top - schoot) * f
+            d.latzak(a, a + np.array([dwars[1], -dwars[0]]) * lang)
+    d.label(hals + [-0.27, 0.20])
+    if d.wit:
+        zoom(schoot, top)
+    else:
+        d.rand(schoot, top, binnen(schoot, top), ZOOM, d.tape, 60, 90)
     if schouw:      # losse broek: het onderlijk heeft een gewone zoom
         zoom(hals, schoot)
     else:
@@ -248,7 +244,7 @@ def teken(zeil, kleur):
         achter = schoot[0] + (top - schoot)[0] * (y - schoot[1]) / (top - schoot)[1]
         return np.array([voor + (achter - voor) * deel, y])
     hoog = top[1]
-    d.lelie(op(hoog * (0.60 if schouw else 0.72), 0.5), 0.95 if schouw else 0.46, not schouw)
+    d.lelie(op(hoog * (0.60 if schouw else 0.72), 0.5), 0.90 if schouw else 0.66, not schouw)
     return d, h, op(hoog * (0.46 if schouw else 0.585), 0.5 if schouw else 0.55)
 
 

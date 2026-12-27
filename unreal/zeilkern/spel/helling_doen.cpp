@@ -140,7 +140,7 @@ void VletSpel::Binnen::Helling::bedien(const Invoer& in) {
 	if (!in.gebruiken) return;
 	if (erf.duwt && erf.in_loods()) {
 		hulp.naar_huis(true);
-		erf.parkeer(0);      // van achter naar voren; er staat hier nooit een andere boot
+		erf.parkeer(VRIJE_PLEK);
 	} else if (erf.duwt && erf.bij_rails()) erf.op_rails();
 	else laat_los();
 }
@@ -161,7 +161,7 @@ void VletSpel::Binnen::Helling::tips() {
 			return;
 		}
 		k = {{"rijden", LOOP_VOOR, "stick"}, {"draaien", LOOP_LINKS, "stick opzij"}};
-		if (erf.in_loods()) k.push_back({"parkeren op plek 1", GEBRUIKEN, "RB"});
+		if (erf.in_loods()) k.push_back({"parkeren op plek " + std::to_string(VRIJE_PLEK + 1), GEBRUIKEN, "RB"});
 		else if (erf.bij_rails()) k.push_back({"op de rails zetten", GEBRUIKEN, "RB"});
 		else k.push_back({"loslaten", GEBRUIKEN, "RB"});
 		k.push_back({"om hulp roepen", SPRINGEN, "A"});

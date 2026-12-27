@@ -12,13 +12,14 @@ namespace vletspel {
 namespace {
 constexpr double OVERGANG = 0.22;      // s
 constexpr double CRAWL_VANAF = 0.35;   // m/s, langzamer is watertrappelen
+constexpr double SCHUUR_V = 11.0, KWAST_V = 4.0;      // rad/s: heen en weer met schuurpapier, en met een kwast
 constexpr size_t PER_BOT = 12;
 }
 
 std::string Lijf::lees(const std::string& json, const std::string& bin) {
 	bool goed = false;
 	const zeil::Variant d = zeil::Variant::lees_json(json, &goed);
-	if (!goed || !d.has("delen") || !d.has("klemmen")) return "te_voet.json";
+	if (!goed || !d.has("delen") || !d.has("klemmen") || !d.has("hand")) return "te_voet.json";
 	size_t n = 0, nh = 0;
 	delen.clear();
 	for (const zeil::Variant& q : d["delen"]) {
@@ -27,7 +28,10 @@ std::string Lijf::lees(const std::string& json, const std::string& bin) {
 		nh += static_cast<size_t>(delen.back().hoeken);
 	}
 	botten = static_cast<int>(zeil::geheel(d["botten"]));
-	const char* const namen[KLEMMEN] = {"staan", "wandel", "stap", "jog", "ren", "crawl", "trappel", "sprong", "landen", "buk", "sluip", "hang", "trek", "steun", "duw"};
+	palm_bot = static_cast<int>(zeil::geheel(d["hand"]["bot"]));
+	for (int i = 0; i < 3; i++) palm[static_cast<size_t>(i)] = zeil::getal(d["hand"]["plek"][i]);
+	if (palm_bot < 0 || palm_bot >= botten) return "te_voet.json";
+	const char* const namen[KLEMMEN] = {"staan", "wandel", "stap", "jog", "ren", "crawl", "trappel", "sprong", "landen", "buk", "sluip", "hang", "trek", "steun", "duw", "schuur_bank", "schuur_boot", "kwast_bank", "kwast_boot"};
 	int beelden = 0;
 	for (const zeil::Variant& q : d["klemmen"]) {
 		const std::string naam = q["naam"].tekst();
@@ -129,6 +133,15 @@ void Lijf::volg(double dt, const LijfStand& wil) {
 		pak(werk, trek ? TREKT : DUWT, fase);
 		meng(nu, werk, std::clamp(trek ? std::fmax(wil.buk, v) : v, 0.0, 1.0));
 		fase += dt * (2.0 + 6.0 * std::fmin(1.0, v)) / 6.283185307179586;
+	} else if (wil.soort == LijfStand::SCHUUR || wil.soort == LijfStand::KWAST) {
+		const bool schuur = wil.soort == LijfStand::SCHUUR;
+		Botten bank;
+		pak(nu, schuur ? SCHUUR_BOOT : KWAST_BOOT, fase);
+		if (wil.buk > 0.001) {
+			pak(bank, schuur ? SCHUUR_BANK : KWAST_BANK, fase);
+			meng(nu, bank, std::fmin(1.0, wil.buk));
+		}
+		fase += dt * (schuur ? SCHUUR_V : KWAST_V) / 6.283185307179586;
 	} else if (wil.soort == LijfStand::ZWEM) pak(nu, TRAPPEL, tijd / klem[TRAPPEL].duur);
 	else pak(nu, wil.soort == LijfStand::SPRONG ? IN_LUCHT : NEER, 0.0);
 	fase -= std::floor(fase);
@@ -139,6 +152,13 @@ void Lijf::volg(double dt, const LijfStand& wil) {
 		nu = uit;
 	}
 	vorm();
+}
+
+std::array<double, 3> Lijf::hand() const {
+	const float* b = &nu[static_cast<size_t>(palm_bot) * PER_BOT];
+	std::array<double, 3> uit{};
+	for (size_t k = 0; k < 3; k++) uit[k] = b[k] * palm[0] + b[3 + k] * palm[1] + b[6 + k] * palm[2] + b[9 + k];
+	return uit;
 }
 
 void Lijf::vorm() {

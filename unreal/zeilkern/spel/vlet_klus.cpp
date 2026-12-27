@@ -1,6 +1,7 @@
 // Klussen in de botenloods: beginnen en stoppen, de invoer, en alles wat Unreal ervan tekent en laat horen.
 #include "helling.h"
 #include "klus.h"
+#include "loods.h"
 #include "toetsen.h"
 
 #include <array>
@@ -94,6 +95,7 @@ void VletSpel::Binnen::Klus::stop() {
 	bewaar();
 	if (BootSchade* s = schade()) s->wijs_aan(nullptr);
 	b.eigen->schade.ruim_op();
+	b.loods->schade.ruim_op();
 	for (Hout& h : hout) h.schade->ruim_op();
 	beeld.bezig = false;
 	beeld.kijkt = NIETS_VAST;
@@ -123,6 +125,7 @@ void VletSpel::Binnen::Klus::neem_invoer(Invoer& i) {
 
 void VletSpel::Binnen::Klus::bewaar() {
 	b.eigen->bewaar_schade();
+	b.loods->schade.bewaar(b.loods->staat);
 	for (Hout& h : hout) h.schade->bewaar(h.staat);
 }
 

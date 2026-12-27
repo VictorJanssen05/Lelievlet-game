@@ -66,6 +66,15 @@ void varen() {
 	kijk(tot(3.0, [&] { return a.boot_nr() == vrij && ziet(b) && !ziet(b)->boot.er; }) && !a.in_eigen_vlet() && ziet(b)->schade.kuil().empty(), "Anna stapt over in een boot van de club, gaaf en met de clubnaam");
 	a.zet_boot(a.eigen_beeld().plek);
 	kijk(tot(3.0, [] { return heet(b, "Zilver meeuw"); }) && a.in_eigen_vlet(), "en weer terug in haar eigen vlet, van " + std::to_string(plek) + " naar " + std::to_string(a.boot_nr()));
+	// aan wal, bij de steiger van Maasgroep 18
+	Invoer rem, vast, stap;
+	rem.hijs_groot = rem.hijs_fok = vast.vastmaken = stap.in_uit = true;
+	a.zet_start(-530.6, -61.6, 335.6);
+	a.verder(1.0 / 60.0, rem);
+	tot(20.0, [] { return a.meters().vaart_kn < 0.9 && a.meters().kan_vast != 0; });
+	loop(5.0, vast);
+	loop(0.5, stap);
+	kijk(b.andere_lopers().size() == 1 && b.andere_lopers()[0].kleren.gekozen && b.andere_lopers()[0].kleren.jas == 4, "ook als Anna loopt heeft ze haar eigen kleren aan");
 	// alleen verder
 	b.sluit_samen();
 	loop(1.0);

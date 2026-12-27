@@ -155,11 +155,16 @@ void AVletPawn::WerkSamenBij()
 	Spel->samen_blijf("Dit spel is op een kaart die jij niet hebt.");
 }
 
-/// De andere spelers die lopen of zwemmen.
+/// De andere spelers die lopen of zwemmen, en scouts die helpen bij de helling.
 void AVletPawn::TekenAndereLopers()
 {
-	const std::vector<vletspel::AndereLoper>& Lopers = Spel->andere_lopers();
-	while (AndereLopers.Num() < static_cast<int32>(Lopers.size()))
+	TekenLopers(AndereLopers, Spel->andere_lopers());
+}
+
+/// Zet deze mensen neer, met hun kleren en wat ze in hun hand hebben. Wie blijft bestaan en gaat uit als er minder zijn.
+void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::AndereLoper>& Lopers)
+{
+	while (Wie.Num() < static_cast<int32>(Lopers.size()))
 	{
 		UProceduralMeshComponent* Mens = NewObject<UProceduralMeshComponent>(this);
 		Mens->SetMobility(EComponentMobility::Movable);
@@ -169,17 +174,31 @@ void AVletPawn::TekenAndereLopers()
 		Mens->SetUsingAbsoluteRotation(true);
 		Mens->RegisterComponent();
 		if (KleedHuid(Mens, Spel->lijf(), TEXT("te_voet"))) TekenHuid(Mens, Spel->lijf(), true);
-		AndereLopers.Add(Mens);
+		Wie.AddDefaulted_GetRef().Mens = Mens;
 	}
-	for (int32 I = 0; I < AndereLopers.Num(); I++)
+	for (int32 I = 0; I < Wie.Num(); I++)
 	{
+		FLoper& W = Wie[I];
 		const bool bEr = I < static_cast<int32>(Lopers.size());
-		AndereLopers[I]->SetVisibility(bEr);
+		W.Mens->SetVisibility(bEr);
+		if (W.Vast) W.Vast->SetVisibility(bEr && !Lopers[I].vast.empty());
 		if (!bEr) continue;
 		const vletspel::AndereLoper& L = Lopers[I];
+		const eigen::Zeiler &Wil = L.kleren, &Nu = W.Kleren;
+		if (Wil.gekozen != Nu.gekozen || Wil.huid != Nu.huid || Wil.haar != Nu.haar || Wil.jas != Nu.jas || Wil.broek != Nu.broek)
+		{
+			W.Kleren = Wil;
+			KleedZeiler(W.Mens, Wil);
+		}
 		const FVector Waar = Plek(L.plek);
-		if (AndereLopers[I]->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), Waar) < VER) TekenHuid(AndereLopers[I], *L.lijf, false);
-		AndereLopers[I]->SetWorldLocationAndRotation(Waar, FRotator(0.0, FMath::RadiansToDegrees(L.koers) - 90.0, 0.0));      // zoals in TekenLoper
+		if (W.Mens->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), Waar) < VER) TekenHuid(W.Mens, *L.lijf, false);
+		W.Mens->SetWorldLocationAndRotation(Waar, FRotator(0.0, FMath::RadiansToDegrees(L.koers) - 90.0, 0.0));      // zoals in TekenLoper
+		if (L.vast.empty()) continue;
+		if (!W.Vast) W.Vast = MaakLos(TEXT(""), false);
+		const FString Ding = UTF8_TO_TCHAR(L.vast.c_str());
+		if (Ding != W.Ding) W.Vast->SetStaticMesh(LaadModel(*Ding));
+		W.Ding = Ding;
+		W.Vast->SetWorldTransform(Omzetten(L.hand));
 	}
 }
 

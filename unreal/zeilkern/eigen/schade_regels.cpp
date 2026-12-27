@@ -176,6 +176,11 @@ std::vector<Wijziging> verwerk(Schade& s, const Klap& k, const Huid& huid, int64
 	return uit;
 }
 
+void oude_schram(Schade& s, const Huid& huid, Zone zone, double x, double kant, double hard, int zaad) {
+	std::vector<Wijziging> uit;
+	zet_plek(s, uit, huid, {zone, x, kant, 0.3 + 0.1 * (zaad % 6), meng(0.15, 0.24, hard), SCHRAM, meng(0.4, 0.8, hard), 0.0}, zaad, 0);
+}
+
 int niveau(const std::vector<Wijziging>& w) {
 	int uit = 0;
 	for (const Wijziging& q : w) uit = std::max(uit, q.deuk ? (q.diep < 0.018 ? 3 : q.diep < 0.035 ? 4 : 5) : q.ernst < 0.3 ? 1 : 2);

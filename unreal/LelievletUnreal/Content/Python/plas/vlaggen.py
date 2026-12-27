@@ -49,7 +49,7 @@ def vaandoek():
     hier = knoop(m, unreal.MaterialExpressionObjectPositionWS, -900, 1000)
     code = ("float f = dot(P, float3(0.013, 0.017, 0.011)), t = T + 0.35 * sin(T * 0.7 + f);\n"      # elk bootje op zijn eigen moment
             "float g = sin(U.x * 8.5 - t * 17.0 + U.y * 1.1 + f) + 0.4 * sin(U.x * 17.0 - t * 29.0 - U.y * 1.9);\n"
-            "return N * (1.9 * U.x * g);")      # cm
+            "return N * (1.2 * U.x * g);")      # cm
     vast(hlsl(m, code, [("U", uv0, ""), ("T", tijd, ""), ("N", normaal, ""), ("P", hier, "")], F3, 700), "", MP.MP_WORLD_POSITION_OFFSET)
     KLAAR["M_boot_vaandoek"] = bewaar(m)
     return KLAAR["M_boot_vaandoek"]

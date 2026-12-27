@@ -62,6 +62,7 @@ void AVletPawn::MaakKlus()
 	Klus.Krassen.SetNum(Klus.Hout.Num());
 	for (int32 I = 0; I < Klus.Hout.Num(); I++) ZetNeer(Klus.Hout[I], K.hout[I]);
 	for (const TCHAR* Naam : { TEXT("loods_hand_r"), TEXT("loods_hand_l"), TEXT("loods_hand_arm"), TEXT("loods_hand_arm") }) Klus.Handen.Add(MaakLos(Naam, false));
+	MaakReserve();
 	Klus.Vast = MaakLos(TEXT(""), false);
 	Klus.Pot = MaakLos(TEXT(""), false);
 	Klus.Schuim = MaakLos(TEXT("loods_hand_schuim"), false);
@@ -127,6 +128,7 @@ void AVletPawn::TekenKlus()
 	// van buiten de loods zie je geen krassen op de giek
 	const bool bDichtbij = FVector::Dist(Camera->GetComponentLocation(), Klus.Verfhoek->GetComponentLocation()) < 2500.0;
 	for (int32 I = 0; I < Klus.Hout.Num(); I++) TekenLaag(Klus.Krassen[I], Spel->hout_schade(I), Klus.Hout[I], bDichtbij);
+	TekenLoods();
 	const float Sterkte = 9.0f * FMath::Pow(2.0f, 0.3f - Camera->PostProcessSettings.AutoExposureBias);      // zoals de lampen in VletHelling.cpp
 	if (!FMath::IsNearlyEqual(Klus.Lamp->Intensity, Sterkte)) Klus.Lamp->SetIntensity(Sterkte);
 

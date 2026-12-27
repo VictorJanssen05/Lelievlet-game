@@ -25,7 +25,8 @@ def zet_model(m, naam, schaduw=True):
 
 
 def havenvletten(naam, s, assen):
-    """Afgemeerde vletten: een model op meer plekken. Met een zesde getal is het dat Bootje van de zeilschool, in zijn eigen kleur."""
+    """Afgemeerde vletten: een model op meer plekken. Met een zesde getal is het dat Bootje van de zeilschool, in zijn eigen kleur; zonder een van Stella Maris."""
+    from .stella import stella_maris      # hier pas: stella.py heeft via bootverf.py en ondergrond.py dit bestand zelf nodig
     m = mesh_eens(naam)
     probeer("nanite " + naam, nanite, m)
     for nr, p in enumerate(s["haven_vletten"]):
@@ -37,6 +38,8 @@ def havenvletten(naam, s, assen):
         c.get_owner().set_actor_location_and_rotation(assen.punt(p[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-p[4]), False, True)
         if len(p) > 5:
             _bootje(c, m, int(p[5]))
+        else:
+            stella_maris(c, m, assen)
 
 
 def _bootje(c, m, nr):
@@ -51,7 +54,7 @@ def _bootje(c, m, nr):
     for i, slot in enumerate(slots(m)):
         if slot.startswith("lak_") and lak:      # eerst de romp, dan het roer
             c.set_material(i, lak.pop(0))
-        elif slot == effen[0]:                    # de binnenkant
+        elif slot in (effen[0], "stootrand", "dolboord"):      # de binnenkant en de randen
             c.set_material(i, KLAAR["binnen"])
         elif slot == effen[1]:                    # het beslag op mast en giek
             c.set_material(i, verf("M_bootje_%d_beslag" % nr, "M_bootkleur", kleur))

@@ -37,7 +37,18 @@ func klussen(pal) -> void:
 	for c in emmer.get_children():      # alleen het schuim: de emmer zelf is loods_spul_water
 		if not (c is MeshInstance3D and c.mesh is SphereMesh): c.visible = false
 	_bewaar_los(emmer, "loods_hand_schuim", pal)
+	_werkers(bak, pal)
 	bak.queue_free()
+
+## Wat de klussende scouts in hun hand hebben (LoodsKlussers._geef).
+func _werkers(bak: Node3D, pal) -> void:
+	var k := LoodsKlussers.new()
+	for id: String in ["p80", "p150", "p240", "rood", "beige"]:
+		var hand := Node3D.new()
+		bak.add_child(hand)
+		k._geef({"id": "", "hand": hand}, id)
+		_bewaar_los(hand, "loods_werk_" + id, pal)
+	k.free()
 
 func _leeg(handen: KlusHanden) -> void:
 	handen.neem("")

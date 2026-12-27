@@ -11,7 +11,6 @@ using namespace eigen;
 
 namespace {
 constexpr double BEREIK = 1.45, PAK_R = 1.9;      // m: armlengte plus een stap naar voren leunen; en om iets te pakken
-constexpr double HOUT_R = 1.3;                    // m, zo dicht bij de giek of riem klus je daaraan, als je ernaar kijkt
 constexpr double SCHOON = 0.12;                   // zoveel vuil per s gaat eraf
 
 double inhoud(int s) { return spul_soort(s) == VERF ? 2.6 : spul_soort(s) == SOP || spul_soort(s) == SPONS ? 3.2 : 0.0; }      // s werken voordat je opnieuw doopt
@@ -69,50 +68,6 @@ void VletSpel::Binnen::Klus::doop() {
 	vol = inhoud(nu);
 }
 
-/// De vlet op zijn plek omdraaien: aan de kant van de muur kun je er niet bij.
-void VletSpel::Binnen::Klus::draai_om() {
-	if (is_hout()) return tip("De " + naam() + " ligt zo prima.");
-	if (waar == GEEN) return tip("Er staat geen vlet binnen.");
-	b.helling->draai_om();
-	raak = {};
-	gaaf = {};
-	donker = 1.6;
-	tip("Hup, met z'n allen: omgedraaid!");
-}
-
-// ------------------------------------------------------------------ waar je aan klust
-BootSchade* VletSpel::Binnen::Klus::schade() {
-	if (is_hout()) return stuk().schade.get();
-	return waar == BOOT && b.eigen->vaart() ? &b.eigen->schade : nullptr;
-}
-Schade& VletSpel::Binnen::Klus::staat() { return is_hout() ? stuk().staat : b.eigen->p.vlet; }
-Romp& VletSpel::Binnen::Klus::vorm() { return is_hout() ? stuk().vorm : b.eigen->romp; }
-Stand3 VletSpel::Binnen::Klus::stand_van() { return is_hout() ? stuk().plek : stand(b.beeld.boot); }
-std::string VletSpel::Binnen::Klus::naam() const {
-	if (is_hout()) return HOUT_INFO[waar - EERSTE_HOUT].naam;
-	return b.eigen->vaart() ? b.eigen->p.vlet.naam : "vlet";
-}
-
-std::string VletSpel::Binnen::Klus::wie() const { return is_hout() ? "De " + naam() : naam(); }
-
-/// Het houtwerk waar je naar kijkt en vlakbij staat, anders de vlet die binnen staat. Terwijl je werkt verandert dat niet.
-void VletSpel::Binnen::Klus::kies_waar() {
-	if (in.werk && waar != GEEN) return;
-	const helling::Plek p = mijn_plek();
-	int best = b.helling->klusbaar() && b.helling->erf.plek >= 0 ? BOOT : GEEN;
-	for (int i = 0; i < HOUTSTUKKEN; i++) {
-		const HoutInfo& h = HOUT_INFO[i];
-		double x = 0.0, z = 0.0;
-		b.helling->t.naar_kaart({clampf(p.a, h.a - h.half, h.a + h.half), h.d}, x, z);
-		const double dx = x - b.loper.x, dz = z - b.loper.z, l = std::hypot(dx, dz);
-		if (l < HOUT_R && (-std::cos(kijk_y) * dx + std::sin(kijk_y) * dz) > 0.4 * l) best = EERSTE_HOUT + i;
-	}
-	if (best == waar) return;
-	if (BootSchade* s = schade()) s->wijs_aan(nullptr);
-	raak = {};
-	waar = best;
-}
-
 void VletSpel::Binnen::Klus::zoek() {
 	spul = NIETS_VAST;
 	double beste = 0.13;
@@ -138,7 +93,7 @@ void VletSpel::Binnen::Klus::zoek() {
 // ------------------------------------------------------------------ het werk
 std::string VletSpel::Binnen::Klus::mag() const {
 	if (waar == GEEN) return "Er staat geen vlet binnen. Trek er een de helling op, of klus aan de giek of de riem.";
-	if (waar == BOOT && !b.eigen->vaart()) return "Deze boot is van de club en is gaaf. Klussen kan aan je eigen vlet, en aan de giek en de riem.";
+	if (waar == BOOT && !b.eigen->vaart()) return "Deze boot is van de club en is gaaf. Klussen kan aan je eigen vlet, de reservevlet, de giek en de riem.";
 	return "";
 }
 
@@ -148,7 +103,7 @@ void VletSpel::Binnen::Klus::waarom_niet() {
 	const SpulSoort s = spul_soort(nu);
 	if (!raak.plek) {
 		if (!gaaf.er) tip(is_hout() ? "Kijk naar de " + naam() + " en ga er vlak bij staan." : "Kijk naar de romp van " + naam() + " en ga er vlak bij staan. Laag plekje? Buk met " + toets_naam(BUKKEN) + ".", 3.5);
-		else if (s != SCHUURPAPIER && s != VLAM && s != KLOP && (s == VERF || is_hout() || b.eigen->p.vlet.vuil <= 0.0)) tip("Eerst schuren, anders pakt het niet.");
+		else if (s != SCHUURPAPIER && s != VLAM && s != KLOP && (s == VERF || vuil() <= 0.0)) tip("Eerst schuren, anders pakt het niet.");
 		return;
 	}
 	if (s == VLAM || s == KLOP) return;
@@ -206,8 +161,11 @@ bool VletSpel::Binnen::Klus::doe_deuk(double dt) {
 	const BootSchade::Stook u = stoken ? s.stook(staat(), q, dt, std::time(nullptr)) : s.sla(staat(), q, dt);
 	d = s.deuk_bij(q);
 	if (s.deuk_versie() != versie || (was < 0.3 && d && s.warm(*d) >= 0.3)) {      // een andere vorm, of de verf is verbrand
-		b.eigen->schade_veranderd();
-		b.eigen->neem_over();
+		if (waar == RESERVE) s.neem_over(staat());
+		else {
+			b.eigen->schade_veranderd();
+			b.eigen->neem_over();
+		}
 		zoek();
 	}
 	switch (u) {
@@ -231,10 +189,9 @@ bool VletSpel::Binnen::Klus::doe_deuk(double dt) {
 /// Op goede verf: schuren opent daar een nieuwe plek, met de spons was je het vuil eraf, met ander gereedschap wrijf je alleen.
 bool VletSpel::Binnen::Klus::doe_gaaf(double dt) {
 	const SpulSoort s = spul_soort(nu);
-	double& vuil = b.eigen->p.vlet.vuil;
-	if ((s == SOP || s == SPONS) && !is_hout() && vuil > 0.0) {
-		vuil = maxf(0.0, vuil - dt * SCHOON);
-		if (vuil > 0.0) return true;
+	if ((s == SOP || s == SPONS) && vuil() > 0.0) {
+		b.eigen->p.vlet.vuil = maxf(0.0, vuil() - dt * SCHOON);
+		if (vuil() > 0.0) return true;
 		ting(true);
 		tip(schade()->open_plekken() > 0 ? "Weer schoon! De krassen zitten er nog, die moet je schuren en verven." : "Weer schoon!", 4.0);
 		b.eigen->schade_veranderd();
@@ -285,10 +242,9 @@ void VletSpel::Binnen::Klus::zet_stand() {
 		return;
 	}
 	const int over = schade()->open_plekken();
-	const bool vuil = !is_hout() && b.eigen->p.vlet.vuil > 0.05;
 	if (over == 0) s.uitleg = wie() + " is gaaf. Je kunt wel elk stuk opschuren en opnieuw " + (is_hout() ? "lakken" : "verven");
 	else s.uitleg = wie() + ": nog " + std::to_string(over) + (over == 1 ? " plek" : " plekken") + " te repareren";
-	if (vuil) s.uitleg += ". Hij is ook vuil: was hem met de spons";
+	if (vuil() > 0.05) s.uitleg += ". Hij is ook vuil: was hem met de spons";
 }
 
 }  // namespace vletspel
