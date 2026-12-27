@@ -13,7 +13,7 @@ namespace eigen {
 
 namespace {
 constexpr double MIDDEN = 1.92, VOOR = 2.42;               // m voor het midden van de boot; verder naar voren wordt de plaat te smal
-constexpr double HOOG = 0.072, LAAG = 0.046, LANG = 1.45, SMAL = 0.74, TIL = 0.0015, RAND = 0.06;      // m; SMAL: zo ver mogen letters in elkaar
+constexpr double HOOG = 0.072, LAAG = 0.046, LANG = 1.45, SMAL = 0.74, TIL = 0.002, RAND = 0.06;      // m; SMAL: zo ver mogen letters in elkaar
 constexpr double KADER = 0.60;                             // deel van het plaatje dat een hoofdletter hoog is
 constexpr int PX = 96, STAPPEN = 60, LUCHT = PX / 8;
 constexpr double STAP = 0.05;
