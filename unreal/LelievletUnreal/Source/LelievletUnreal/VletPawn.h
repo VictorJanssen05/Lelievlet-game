@@ -145,6 +145,8 @@ private:
 	void TekenSluis();
 	void TekenPontons();
 	void PontonFotos(float DeltaSeconds);
+	void LaadFilm(float DeltaSeconds);
+	bool FilmCamera();
 	void RouteFotos(float DeltaSeconds);
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
@@ -282,6 +284,7 @@ private:
 	bool bNatuurFoto = false;          // -natuurfoto: riet, waterlelies, bos en huizen langs de oever
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
+	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
 	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten
 	vletspel::Invoer WalIn;            // wat de speler dan doet
 

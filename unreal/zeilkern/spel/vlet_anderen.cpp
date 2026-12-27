@@ -90,6 +90,20 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 
 void VletSpel::Binnen::maak_anderen(double t, double dt) {
 	if (samen->aan()) return samen->maak_boten(anderen, dt);
+	if (film) {
+		anderen.resize(film->zeilers.size());
+		for (size_t i = 0; i < anderen.size(); i++) {
+			const Film::Zeiler& z = film->zeilers[i];
+			const bool is_schouw = boten::VLOOT[z.vloot].schouw;
+			const BootStand s = meng(z.vorig, z.nieuw, t);
+			anderen[i].vloot = z.vloot;
+			anderen[i].bemand = true;
+			anderen[i].scouts = 3;
+			maak_ander(anderen[i], s, tuigen[is_schouw ? 1 : 0], {});
+			stuur_ander(anderen[i], s.roer, dt);
+		}
+		return;
+	}
 	const RaceSpel* r = baan.wedstrijd();
 	anderen.resize(r ? r->nieuw.size() : 0);
 	for (size_t i = 0; i < anderen.size(); i++) {

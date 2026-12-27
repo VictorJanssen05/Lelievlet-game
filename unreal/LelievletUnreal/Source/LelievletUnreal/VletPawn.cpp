@@ -72,7 +72,8 @@ void AVletPawn::BeginPlay()
 	bPontonFoto = FParse::Param(FCommandLine::Get(), TEXT("pontonfoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
-	bWalFoto = bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
+	bWalFoto = bLaadfilm || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -140,7 +141,8 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (!SamenFoto.IsEmpty()) SamenFotos(DeltaSeconds, In);
 	if (bWalFoto)
 	{
-		if (bMotorFoto) MotorFotos(DeltaSeconds);
+		if (bLaadfilm) LaadFilm(DeltaSeconds);
+		else if (bMotorFoto) MotorFotos(DeltaSeconds);
 		else if (bAvontuurFoto) AvontuurFotos(DeltaSeconds);
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
@@ -168,6 +170,6 @@ void AVletPawn::Tick(float DeltaSeconds)
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
-	ZetCamera(DeltaSeconds);
+	if (!FilmCamera()) ZetCamera(DeltaSeconds);
 	MaakPadBeeld(bVaart && !bMenu && !LesSchermOpen());
 }

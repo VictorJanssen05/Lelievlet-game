@@ -170,6 +170,12 @@ public:
 	bool begin_oefening(int ponton, const std::string& id, bool voordoen);      // meteen, zonder scherm
 	const std::vector<Houding>& pontons() const;      // waar ze liggen, volgorde van lessen/pontons.cpp; leeg als dit gebied ze niet heeft
 	static const char* ponton_model(int nr);
+
+	// de dronevlucht voor het laadscherm (vlet_film.cpp)
+	void begin_film();
+	double film_tijd() const;
+	bool film_klaar() const;
+	Houding film_oog() const;
 	void open_parkoersen();                     // baan_spel.cpp en baan_scherm.cpp
 	void open_bouwen(const std::string& van = "");      // zelf een parkoers maken (bouw_scherm.cpp); van: begin met een kopie van dit parkoers
 	/// De zelfgemaakte parkoersen: bestandsnaam zonder map, en wat erin staat, zoals data/courses/*.json. versie gaat omhoog als er iets te bewaren is.

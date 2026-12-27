@@ -134,6 +134,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Oefenpontons: het scherm waar je een oefening kiest (spatie) | `spel/ponton_scherm.cpp` | `doe_open` |
 | Oefenpontons in het spel: wanneer je kunt kiezen, dek en botsing bijwerken | `spel/vlet_ponton.cpp` | `kan_oefenen`, `draai_pontons`, `begin_oefening` |
 | Oefenpontons: tekenen en foto's (`-pontonfoto`) | `Source/VletPonton.cpp`, modellen uit `gereedschap/export/haven.gd` | `TekenPontons`, `PontonFotos`, `_pontons` |
+| Laadscherm: foto of video, balk en tekst zolang een level laadt | `Source/VletLaadscherm.cpp`, titel en foto per kaart in `spel/gebied.h` | `ZetKlaar`, `MaakScherm`, `HoeVer` |
+| Dronevlucht voor het laadscherm: wie er meevaart en waar de drone hangt | `spel/vlet_film.cpp` | `Film`, `begin_film`, `film_oog` |
+| Dronevlucht opnemen (`-laadfilm`) en omzetten naar video | `Source/VletLaadfilm.cpp`, `gereedschap/laadfilm.sh` | `LaadFilm`, `FilmCamera` |
 | Hoogte van het water op een plek, met de waterstand achter de sluis | `spel/plas.h` | `water_y` |
 | De zeilboten van de club en de zeilschool: naam, nummer, kleur | `boten/vloot.h` | `VLOOT`, `BOOTJES`, `DE_ZEILSCHOOL`, `tegenstander` |
 | Van boot wisselen: maten, delen en zwaarden van vlet en schouw | `spel/vlet_boot.cpp` | `neem_boot`, `lees`, `maak_zwaard` |

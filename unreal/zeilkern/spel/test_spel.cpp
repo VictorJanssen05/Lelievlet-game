@@ -78,6 +78,7 @@ int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
 int test_onderweg(const std::string& spel);
 int test_pontons(const std::string& spel, const std::string& alleen);
+int test_film(const std::string& spel);
 int test_schouw(VletSpel& s, const std::string& map);
 
 int main(int argc, char** argv) {
@@ -87,6 +88,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "harderhaven") return test_harderhaven(spel);
 	if (argc > 3 && std::string(argv[3]) == "onderweg") return test_onderweg(spel);
 	if (argc > 3 && std::string(argv[3]) == "pontons") return test_pontons(spel, argc > 4 ? argv[4] : "");
+	if (argc > 3 && std::string(argv[3]) == "film") return test_film(spel);
 	if (argc > 3 && std::string(argv[3]) == "uitleg") return test_uitleg(spel);
 	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
 	if (!fout.empty()) { std::printf("niet gelezen: %s\n", fout.c_str()); return 2; }

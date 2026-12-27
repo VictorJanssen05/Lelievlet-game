@@ -221,6 +221,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 			samen.hinder(Vector2(b->vlet.pos.x, b->vlet.pos.z), om);
 			b->vlet.obstacles = om;
 		}
+		if (b->film) b->film->stap(STAP, Vector2(b->vlet.pos.x, b->vlet.pos.z), Vector2(b->vlet.get_world_velocity().x, b->vlet.get_world_velocity().z), b->env, b->plas);
 		b->env.sim_time += samen.aan() ? samen.tik(b->rest) : STAP;
 		std::swap(b->vorig, b->nieuw);
 		b->maak(b->nieuw);
