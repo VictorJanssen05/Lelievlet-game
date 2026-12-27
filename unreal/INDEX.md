@@ -188,6 +188,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Oefenpontons in het spel: wanneer je kunt kiezen, dek en botsing bijwerken | `spel/vlet_ponton.cpp` | `kan_oefenen`, `draai_pontons`, `begin_oefening` |
 | Oefenpontons: om de beurt bij samen zeilen | `spel/samen_ponton.cpp`, in beeld `spel/ponton_spel.cpp`, op de server `net/server.cpp` | `oefen_rij`, `meld_oefening`, `beurt`, `verzoek` |
 | Oefenpontons: tekenen, toplicht en foto's (`-pontonfoto`) | `Source/VletPonton.cpp`, modellen uit `gereedschap/export/haven.gd` | `TekenPontons`, `TekenToplichten`, `PontonFotos`, `_pontons` |
+| Installeren en bijwerken: hoe het werkt, uitbrengen, Mac | `installatie/LEESMIJ.md` | |
+| Installatie voor Windows of Mac maken | `installatie/windows/installatie_maken.bat`, `installatie/mac/installatie_maken.sh` | |
+| Wat de starter (`Lelievlet.exe`) doet en zegt | `installatie/starter/starter.cpp` | `doe`, `werk_bij`, `verwijderen` |
+| Bijwerken: alleen stukken die anders zijn, onderbroken download, op zijn plek zetten | `installatie/starter/bijwerken.cpp` | `zet_klaar`, `plaats` |
+| Welke bestanden meegaan in de installatie | `installatie/starter/pakken.cpp` | `mee`, `knip` |
 | Laadscherm: foto of video, balk en tekst zolang een level laadt | `Laadscherm/VletLaadscherm.cpp`, titel en foto per kaart in `spel/gebied.h` | `ZetKlaar`, `MaakScherm`, `HoeVer` |
 | Laadscherm laten staan tot het water en de modellen te zien zijn | `Laadscherm/VletLaadwacht.cpp` | `WachtOpBeeld`, `Kijk`, `Bezig` |
 | Waar de gegevens van het spel op de schijf staan | `Laadscherm/VletGegevens.cpp` | `VletGegevensPad` |

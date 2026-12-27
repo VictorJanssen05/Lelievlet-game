@@ -282,3 +282,13 @@ De kade en de spullen op het terrein van Maasgroep 18 en Stella Maris, naar de l
 - `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; `harderhaven/` is wat daar anders is; niet lezen, wel groot
 - `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie
 - `LelievletUnreal/Config/`: instellingen van het project
+
+## Installeren en bijwerken: `installatie/`
+
+- `LEESMIJ.md`: hoe het werkt, maken, uitbrengen, de Mac
+- `starter/starter.cpp`: `Lelievlet.exe`; `venster.h`, `venster.cpp`: zijn venster; `plek.h`, `plek.cpp`: snelkoppelingen en Geïnstalleerde apps; `web.h`, `web.cpp`: downloaden
+- `starter/bijwerken.h`, `bijwerken.cpp`: een versie klaarzetten en plaatsen; `lijst.h`, `lijst.cpp`: de lijst met bestanden en stukken; `som.h`, `som.cpp`: SHA-256
+- `starter/pakken.cpp`: een losse versie in stukken knippen; `starter/bouwen.sh`: starter en pakker bouwen op Linux
+- `starter/test_bijwerken.cpp`, `test.sh`: test zonder Windows
+- `windows/`: `installatie_maken.bat`, `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`
+- `mac/`: `installatie_maken.sh` en de proef `proef.sh`

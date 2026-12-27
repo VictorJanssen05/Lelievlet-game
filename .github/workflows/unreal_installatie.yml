@@ -4,7 +4,7 @@ name: Unreal installatie proberen
 on:
   push:
     branches: ['claude/**']
-    paths: ['unreal/installatie/**', '.github/workflows/unreal_installatie.yml']
+    paths: ['unreal/installatie/**', 'unreal/zeilkern/spel/test.sh', '.github/workflows/unreal_installatie.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,9 +22,15 @@ jobs:
       - name: Installeren, bijwerken en verwijderen
         shell: powershell      # met PowerShell 7 lukt het nagemaakte spel niet
         run: ./unreal/installatie/windows/proef.ps1 -Gereedschap "$env:RUNNER_TEMP\gereedschap" -Werk "$env:RUNNER_TEMP\werk"
-      - uses: actions/upload-artifact@v4
+      - name: Foto van het venster (base64)
         if: always()
-        with: { name: venster, path: "${{ runner.temp }}/werk/venster.png", retention-days: 3 }
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $f = New-Object Drawing.Bitmap "$env:RUNNER_TEMP\werk\venster.png"
+          $r = New-Object Drawing.Rectangle ([int]($f.Width / 2 - 260)), ([int]($f.Height / 2 - 120)), 520, 240
+          $f.Clone($r, $f.PixelFormat).Save("$env:RUNNER_TEMP\klein.png")
+          Write-Host ("FOTO " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\klein.png")))
   mac:
     runs-on: macos-15
     timeout-minutes: 25
