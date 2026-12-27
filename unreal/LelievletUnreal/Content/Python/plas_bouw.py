@@ -67,6 +67,12 @@ def bouw(mag_herstarten=False):
     for (gebied, naam), s in zip(GEBIEDEN, scenes):
         if not bouw_niveau(gebied, MAP + "/" + naam, s, assen, stand, anders):
             return False
+        if os.environ.get("PLAS_EERST") and not gebied:      # om vast te kunnen spelen; gewoon bouwen gaat daarna verder met Harderhaven
+            gegevens_mee()
+            unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+            os.remove(VERDER)
+            zeg("DE PLAS STAAT, Harderhaven nog niet")
+            return True
     gegevens_mee()
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     fout = stand.s["mislukt"]
