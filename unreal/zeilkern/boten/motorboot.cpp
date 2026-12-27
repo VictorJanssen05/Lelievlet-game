@@ -29,7 +29,7 @@ void Motorboot::leg(double x, double z, double koers_) {
 
 void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels) {
 	const MotorInvoer niets;
-	if (!bemand && !vast) {      // je stapte uit: de lijnen gaan vast
+	if (!bemand && !vast && !iemand) {      // je stapte uit: de lijnen gaan vast
 		vast = true;
 		vast_plek = plek();
 		vast_koers = koers();
@@ -39,7 +39,7 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 		duw_t = wal != 0.0 ? DUW_S : 0.0;
 		duw_kant = -wal;
 	}
-	Variant trek = Variant::lijst({});
+	Variant trek = sleeplijn.duplicate();
 	if (duw_t > 0.0 && afzetten() > 0.0) trek.append(Variant::lijst({Vector3(DUW_X, 0.0, 0.0), houding().kolom(2) * (duw_kant * afzetten())}));
 	duw_t = maxf(0.0, duw_t - STAP);
 	const int64_t toen = botsingen();

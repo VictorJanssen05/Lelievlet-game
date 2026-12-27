@@ -3,6 +3,7 @@
 #include <functional>
 #include <vector>
 
+#include "dek.h"
 #include "lijf.h"
 #include "loopkaart.h"
 
@@ -25,8 +26,8 @@ public:
 	bool zwemt = false, lucht = false;
 
 	void zet(const Loopkaart& kaart, double px, double pz, double naar, double water);
-	/// Een beeld verder. water: hoogte van het water op een plek.
-	void stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const std::function<double(double, double)>& water, const std::vector<Romp>& rompen);
+	/// Een beeld verder. water: hoogte van het water op een plek; dek: een schip in de buurt waar je op kunt lopen, of niets.
+	void stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const std::function<double(double, double)>& water, const std::vector<Romp>& rompen, const Dek* dek = nullptr);
 	LijfStand stand() const;
 	/// Hoeveel lager zijn ogen zitten doordat hij bukt.
 	double zak() const;

@@ -21,7 +21,7 @@ void AVletPawn::MaakLoper()
 void AVletPawn::TekenLoper()
 {
 	const bool bNu = Spel->te_voet();
-	Schipper->SetVisibility(bNu);
+	Schipper->SetVisibility(bNu && !Spel->meters().in_kajuit);
 	if (bNu != bTeVoet)
 	{
 		// net uit- of ingestapt: de camera erachter, dichterbij als je loopt

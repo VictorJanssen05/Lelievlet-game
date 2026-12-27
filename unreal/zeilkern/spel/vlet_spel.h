@@ -40,7 +40,7 @@ struct Invoer {
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
 	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, zeil_knop = false, rif = false, stormfok = false, hozen = false;
-	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien
+	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	bool in_uit = false;         // uitstappen, of weer aan boord
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	LoopInvoer lopen;            // alleen als hij te voet is
@@ -65,6 +65,11 @@ struct Meters {
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
 	bool motor_vast = false, planeert = false, slaat_om = false;
 	double gas = 0.0, toeren = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
+	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
+	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
+	bool kan_haken = false;      // je kunt je eigen boot nu aan de lijn nemen
+	std::string sleper;          // naam van de motorboot waar je boot achter hangt; leeg = geen (vlet_sleep.cpp)
+	double sleep_n = 0.0;        // N in die lijn
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 };
 
@@ -169,6 +174,7 @@ public:
 	int aan_stuur() const;                      // welke van motorboten() je vaart, of -1
 	const std::vector<MotorBeeld>& motorboten() const;
 	void neem_motorboot(int nr);                // er meteen in, op zijn ligplaats (voor foto's)
+	void neem_sleper(int nr);                   // er meteen in, op open water vlak voor je eigen boot (voor foto's en tests)
 	Houding vaartuig() const;                   // de boot waar je in zit: een motorboot, anders de vlet
 	/// Golven ten opzichte van dit punt op de kaart.
 	const Golfplaatjes& golven(double x, double z);

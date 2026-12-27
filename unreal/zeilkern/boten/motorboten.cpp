@@ -93,6 +93,7 @@ void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData
 		boot.stop_engine();
 	}
 	boot.trek = trek;
+	boot.sleept = sleept;
 	boot.obstacles = obstakels;
 	boot.step(env, plas, STAP);
 }

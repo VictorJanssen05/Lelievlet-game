@@ -26,7 +26,7 @@ struct Insteek {
 };
 
 /// Wat er aan de boot beweegt.
-enum Waarde { W_ROER, W_TRIM, W_SCHROEF, W_HENDEL, W_TOEREN, W_KOERS, W_HANG, WAARDEN };
+enum Waarde { W_ROER, W_TRIM, W_SCHROEF, W_HENDEL, W_TOEREN, W_KOERS, W_HANG, W_DEUR, WAARDEN };
 
 class Motorboot {
 public:
@@ -55,6 +55,9 @@ public:
 
 	bool vast = true;               // ligt aan de kant; gas geven gooit los
 	double klap_ms = 0.0;           // de hardste botsing sinds iemand hem op 0 zette
+	bool iemand = false;            // er loopt iemand op het dek: zonder stuurman drijft hij dan uit in plaats van vast te liggen
+	bool sleept = false;            // er hangt een boot achter
+	Variant sleeplijn = Variant::lijst({});      // wat die lijn trekt: [[plek op de boot, kracht in N]]
 	bool rechtgezet = false;        // net na omslaan weer rechtop gelegd; zet zelf terug
 
 protected:

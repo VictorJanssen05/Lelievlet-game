@@ -27,6 +27,7 @@ double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
 
 /// Terug op zijn ligplaats.
 void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
+	if (sleper >= 0 && &m == &motorboten[sleper]) sleep_los();
 	m.boot->leg(m.lig.x, m.lig.y, m.koers);
 	m.vormen_bij = Vector2(1e9, 1e9);
 	m.hek.vergeet();
@@ -36,6 +37,7 @@ void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 int VletSpel::Binnen::kan_motorboot() const {
 	int beste = -1;
 	double ver = INSTAP;
+	for (const Motorplek& m : motorboten) if (te_voet && m.dek && m.dek->aan_boord) return m.dek->bij_wiel() ? static_cast<int>(&m - motorboten.data()) : -1;
 	for (int i = 0; te_voet && i < static_cast<int>(motorboten.size()); i++) {
 		const double d = motorboten[i].tot(loper.x, loper.z);
 		if (d < ver && absf(loper.y - motorboten[i].boot->plek().y) < HOOG) {
@@ -72,6 +74,7 @@ bool VletSpel::Binnen::uit_motorboot(double& x, double& z) const {
 
 void VletSpel::Binnen::uit_motorboot_stappen() {
 	const Motorplek& m = motorboten[aan_stuur];
+	if (m.dek) return laat_stuur_los();
 	double x = 0.0, z = 0.0;
 	if (!uit_motorboot(x, z)) {
 		meters.bericht = m.boot->vaart() > UIT_V ? "Eerst bijna stilliggen" : "Vaar eerst naar de kant";
@@ -88,6 +91,15 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 void VletSpel::neem_motorboot(int nr) {
 	if (nr < 0 || nr >= static_cast<int>(b->motorboten.size())) return;
 	b->leg_motorboot(b->motorboten[nr]);
+	b->in_motorboot_stappen(nr);
+}
+
+void VletSpel::neem_sleper(int nr) {
+	Binnen::Motorplek& m = b->motorboten[nr];
+	const double k = b->vlet.get_compass_heading(), ver = b->boeg.x + 4.5 - m.achter;
+	b->leg_motorboot(m);
+	m.boot->leg(b->vlet.pos.x + std::sin(k) * ver, b->vlet.pos.z - std::cos(k) * ver, k);
+	m.vormen_bij = Vector2(1e9, 1e9);
 	b->in_motorboot_stappen(nr);
 }
 
@@ -124,6 +136,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	motor_in.stuur = in.roer + in.stick;
 	motor_in.trim = in.motortrim;
 	motor_in.neutraal = in.motortrim < -0.5;
+	if (in.vastmaken) wissel_sleep();
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
 	b.rechtgezet = false;
@@ -155,7 +168,7 @@ void VletSpel::Binnen::stap_motorboten() {
 		Motorplek& m = motorboten[i];
 		const bool bemand = i == aan_stuur;
 		Variant bij = Variant::lijst({});
-		if (bemand) {
+		if (bemand || !m.boot->vast) {      // ook als hij uitdrijft terwijl jij op het dek loopt
 			const Vector2 p(m.boot->plek().x, m.boot->plek().z);
 			if (p.distance_to(m.vormen_bij) > STUK) {
 				m.vormen_bij = p;

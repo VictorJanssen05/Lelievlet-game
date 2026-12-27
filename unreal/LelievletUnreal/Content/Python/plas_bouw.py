@@ -18,7 +18,7 @@ from plas.materialen import bootkleur, doorschijnend, lijnen_dikker
 from plas.neerzetten import bomen, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 27      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 28      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 

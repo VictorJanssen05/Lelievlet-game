@@ -107,7 +107,7 @@ void uitleg(Doek& d, bool controller, const std::vector<Regel>& regels) {
 const std::vector<Regel> MOTOR = {{"W  S", "RT  LT", "gas, achteruit"}, {"A  D", "stick", "sturen"}, {"Q  E", "LB  RB", "motor schuin zetten"}, {"Enter", "X", "uitstappen bij de kant"},
 		{"R", "View", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 /// Hier blijft de gashendel staan.
-const std::vector<Regel> HENDEL = {{"W  S", "RT  LT", "gashendel naar voren, naar achteren"}, {"Q", "LB", "gashendel in het midden"}, {"A  D", "stick", "sturen"}, {"Spatie", "A", "hoorn van de Thor"}, {"Enter", "X", "uitstappen bij de kant"},
+const std::vector<Regel> HENDEL = {{"W  S", "RT  LT", "gashendel naar voren, naar achteren"}, {"Q", "LB", "gashendel in het midden"}, {"A  D", "stick", "sturen"}, {"9", "B", "je boot slepen, los"}, {"Spatie", "A", "hoorn van de Thor"}, {"Enter", "X", "uitstappen, stuur loslaten"},
 		{"R", "View", "terug naar zijn plek"}, {"F6", "", "terug in de vlet"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 
 /// In een motorboot: snelheid in km per uur en het gas.
@@ -118,14 +118,16 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	d.vak(28, 28, 286, 146, ACHTER);
 	d.tekst(52, 36, vaart, WIT, 72);
 	d.tekst(290, 72, "km per uur", DIM, 28, 1);
-	d.tekst(52, 124, m.vliegt_s > 0.12 ? "Los van het water!" : m.planeert ? "Je planeert" : m.motor_vast ? "Ligt vast" : m.vaart_ms > 0.5 ? "Varen" : "Stil", GEEL, 30);
+	d.tekst(52, 124, m.vliegt_s > 0.12 ? "Los van het water!" : m.planeert ? "Je planeert" : !m.sleper.empty() ? "Je sleept" : m.motor_vast ? "Ligt vast" : m.vaart_ms > 0.5 ? "Varen" : "Stil", GEEL, 30);
 	const double hoog = 170.0, x = v.breed - 120.0, onder = 1006.0, vol = std::fabs(m.gas) * hoog;
 	d.vak(x - 60.0, onder - 194.0, 120, 240, ACHTER);
 	d.vak(x - 13, onder - hoog, 26, hoog, LEEG, 13);
 	if (vol >= 1.0) d.vak(x - 13, onder - std::fmax(vol, 26.0), 26, std::fmax(vol, 26.0), m.gas < 0.0 ? GEEL : GROEN, 13);
 	d.tekst(x, onder + 8, m.gas < -0.02 ? "Achteruit" : "Gas", WIT, 24, 0);
 	if (m.slaat_om) d.pil(mx, 36.0, "Omgeslagen! Wacht even", ROOD, 32);
-	else if (m.kan_uit) d.pil(mx, 36.0, std::string("Uitstappen: druk op ") + (v.controller ? "X" : "Enter"), WIT, 32);
+	else if (!m.sleper.empty()) d.pil(mx, 36.0, std::string("Je boot hangt aan de lijn. Los: druk op ") + (v.controller ? "B" : "9"), GROEN, 32);
+	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + (v.controller ? "B" : "9"), BLAUW, 32);
+	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + (v.controller ? "X" : "Enter"), WIT, 32);
 	if (!v.bericht.empty()) d.pil(mx, 250.0, v.bericht, WIT, 44);
 	if (v.uitleg) uitleg(d, v.controller, m.motor_soort == "rib" ? MOTOR : HENDEL);
 	if (v.fps > 0) d.tekst(v.breed - 28.0, 24.0, std::to_string(v.fps) + " fps", DIM, 22, 1);
@@ -137,7 +139,8 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	Doek d;
 	const double mx = v.breed * 0.5;
 	double y = 36.0;
-	if (!m.kan_motorboot.empty()) d.pil(mx, y, "In de " + m.kan_motorboot + " stappen: druk op " + (v.controller ? "X" : "Enter"), GROEN, 32);
+	if (m.bij_wiel) d.pil(mx, y, "Stuur pakken: druk op " + std::string(v.controller ? "X" : "Enter"), GROEN, 32);
+	else if (!m.kan_motorboot.empty()) d.pil(mx, y, "In de " + m.kan_motorboot + " stappen: druk op " + (v.controller ? "X" : "Enter"), GROEN, 32);
 	else if (m.kan_in) {
 		d.pil(mx, y, std::string("Instappen: druk op ") + (v.controller ? "X" : "Enter"), GROEN, 32);
 		y += 72.0;
@@ -172,7 +175,8 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	else if (m.aan_de_grond && m.vast == 0) let_op("Je ligt aan de wal", GEEL);
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? "Aan het hozen" : "Water in de boot. Hozen: druk op L", GEEL);
 	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + (v.controller ? "A" : "F"), GEEL);
-	if (m.vast != 0) let_op(std::string(m.vast == 2 ? "Vast aan de paal" : "Je ligt vast") + ". Los: druk op " + negen, GROEN);
+	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". Los: druk op " + negen, GROEN);
+	else if (m.vast != 0) let_op(std::string(m.vast == 2 ? "Vast aan de paal" : "Je ligt vast") + ". Los: druk op " + negen, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
 	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + (v.controller ? "A" : "Enter"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);

@@ -7,6 +7,7 @@ namespace vletspel {
 void VletSpel::Binnen::op_nieuwe_plek() {
 	hek.vergeet();
 	vast = 0;
+	sleep_los();
 	landvasten.clear();
 	vlet.trek = Variant::lijst({});
 	schoot = SchootLoop();

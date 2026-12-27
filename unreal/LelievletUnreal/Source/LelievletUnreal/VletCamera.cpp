@@ -24,7 +24,15 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 		KijkHoogte = Stand == ECamera::AanBoord ? 0.05 : 0.22;
 		KijkDoel = { Wie.x, Wie.y + Oogpunt, Wie.z };
 	}
-	if (Stand == ECamera::AanBoord)
+	if (bLoopt && Spel->meters().in_kajuit && Stand != ECamera::Boven)
+	{
+		// in de kajuit van de Thor kijk je door zijn eigen ogen: een camera achter hem zou in de wand zitten
+		const double C = FMath::Cos(KijkHoogte);
+		Oog = { Wie.x, Wie.y + Oogpunt + 0.45, Wie.z };
+		Doel = { Oog.x - FMath::Cos(KijkRichting) * C, Oog.y - FMath::Sin(KijkHoogte), Oog.z + FMath::Sin(KijkRichting) * C };
+		KijkDoel = { Wie.x, Wie.y + Oogpunt, Wie.z };
+	}
+	else if (Stand == ECamera::AanBoord)
 	{
 		const double Kant = Spel->deel(vletspel::MENSEN_SB).zichtbaar ? 1.0 : -1.0;
 		const Punt P = Spel->aan_stuur() >= 0 ? Spel->motorboten()[Spel->aan_stuur()].oog : Punt{ -1.75, 1.45, 0.42 * Kant };

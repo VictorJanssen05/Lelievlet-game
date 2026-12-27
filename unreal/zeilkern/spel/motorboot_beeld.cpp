@@ -6,7 +6,7 @@
 namespace vletspel {
 
 namespace {
-const std::array<const char*, boten::WAARDEN> WAARDE_NAAM = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang"};
+const std::array<const char*, boten::WAARDEN> WAARDE_NAAM = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur"};
 Vector2 paar(const Variant& v, int i = 0) { return Vector2(getal(v[i]), getal(v[i + 1])); }
 }
 
@@ -24,6 +24,13 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 		m.naam = uit.naam = b["naam"].tekst();
 		m.boot = boten::maak_motorboot(m.sleutel, insteek, maten);
 		if (!m.boot || b["ligplaats"].size() != 3) return false;
+		const Variant& maat = maten[m.sleutel.c_str()];
+		m.sleept = maat.has("sleep");
+		if (m.sleept) m.sleep.lees(maat["sleep"]);
+		if (maat.has("dek")) {
+			m.dek = std::make_unique<Scheepsdek>();
+			if (!m.dek->lees(maat["dek"])) return false;
+		}
 		m.lig = paar(b["ligplaats"]);
 		m.koers = getal(b["ligplaats"][2]);
 		m.achter = getal(b["vorm"][0]);
@@ -60,7 +67,8 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 void VletSpel::Binnen::meng_motorboten(double t) {
 	for (size_t i = 0; i < motorboten.size(); i++) {
 		const Motorplek& m = motorboten[i];
-		const boten::Motorboot::Stand s = m.boot->stand(t);
+		boten::Motorboot::Stand s = m.boot->stand(t);
+		if (m.dek) s.w[boten::W_DEUR] = m.dek->deur * m.dek->deur * (3.0 - 2.0 * m.dek->deur);
 		MotorBeeld& uit = motor_beeld[i];
 		uit.boot = houding({s.basis, s.plek});
 		uit.bemand = static_cast<int>(i) == aan_stuur;
@@ -76,6 +84,8 @@ void VletSpel::Binnen::meng_motorboten(double t) {
 }
 
 void VletSpel::Binnen::meters_motorboot() {
+	meters_sleep();
+	meters_dek();
 	const int kan = kan_motorboot();
 	meters.kan_motorboot = kan >= 0 ? motorboten[kan].naam : "";
 	meters.motorboot = aan_stuur >= 0 ? motorboten[aan_stuur].naam : "";
@@ -93,7 +103,8 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.vliegt_s = b.vliegt_s();
 	meters.planeert = b.planeert();
 	meters.slaat_om = b.slaat_om();
-	meters.kan_uit = uit_motorboot(x, z);
+	meters.op_schip = motorboten[aan_stuur].dek != nullptr;
+	meters.kan_uit = meters.op_schip || uit_motorboot(x, z);
 	meters.klap_ms = b.klap_ms;
 	const Vector3 v = b.snelheid();
 	const Vector2 wind = env.wind_vec();

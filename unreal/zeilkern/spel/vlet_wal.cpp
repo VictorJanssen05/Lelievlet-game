@@ -40,6 +40,10 @@ void VletSpel::Binnen::in_uit() {
 	const int motor = kan_motorboot();
 	if (motor >= 0 && (!kan_in() || motorboten[motor].tot(loper.x, loper.z) < tot_boot() - half_breed)) return in_motorboot_stappen(motor);
 	if (te_voet) {
+		if (schip() && schip()->dek->aan_boord && !kan_in()) {
+			meters.bericht = "Loop door de deur naar het stuurwiel";
+			return;
+		}
 		if (!kan_in()) {
 			meters.bericht = "Loop eerst naar je boot";
 			return;
@@ -75,13 +79,15 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});
 	for (const Motorplek& m : motorboten) {
 		const Vorm v = m.vorm();
-		if (m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
+		if (!m.dek && m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
 	}
 	for (const Vorm& v : vormen) {
 		if (v.boot && std::hypot(v.a.x - loper.x, v.a.y - loper.z) < DICHTBIJ + v.r + v.a.distance_to(v.b)) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});
 	}
 	const auto water = [&](double x, double z) { return env.water_height(x, z, env.sim_time); };
-	loper.stap(minf(dt, 0.05), in.lopen, kaart, water, rompen);
+	Motorplek* const thor = schip();
+	loper.stap(minf(dt, 0.05), in.lopen, kaart, water, rompen, thor ? thor->dek.get() : nullptr);
+	if (thor) thor->dek->onthoud(loper.x, loper.y, loper.z, loper.zwemt);
 	lijf.volg(dt, loper.stand());
 	if (in.vastmaken) {
 		if (tot_boot() < INSTAP + 1.0) wissel_vast();

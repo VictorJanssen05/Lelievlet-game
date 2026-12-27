@@ -4,6 +4,7 @@
 namespace vletspel {
 
 void VletSpel::Binnen::begin() {
+	sleep_los();
 	hek.vergeet();
 	vast = 0;
 	te_voet = false;

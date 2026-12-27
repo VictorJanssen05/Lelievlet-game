@@ -50,7 +50,11 @@ void Loper::uit_rompen(double& px, double& pz, const std::vector<Romp>& rompen) 
 	}
 }
 
-void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const std::function<double(double, double)>& water, const std::vector<Romp>& rompen) {
+void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const std::function<double(double, double)>& water, const std::vector<Romp>& rompen, const Dek* dek) {
+	const auto grond = [&](double gx, double gz) {      // het dek van een schip gaat voor
+		const double h = dek ? dek->vloer(gx, gz, y, zwemt) : NAN;
+		return std::isnan(h) ? kaart.op(gx, gz) : Grond{h, false};
+	};
 	if (in.springen && !lucht && !zwemt) {
 		val = SPRONG;
 		lucht = true;
@@ -80,7 +84,8 @@ void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const 
 		}
 		vaart *= 0.85;
 	}
-	if (zwemt || lucht || kaart.op(nx, nz).water) {      // om de boten heen, ook als je van de steiger stapt
+	if (dek && !dek->loop(x, y, z, nx, nz, zwemt)) vaart *= 0.85;
+	if (zwemt || lucht || grond(nx, nz).water) {      // om de boten heen, ook als je van de steiger stapt
 		double ox = nx, oz = nz;
 		uit_rompen(ox, oz, rompen);
 		if (!kaart.muur(ox, oz)) {
@@ -88,12 +93,12 @@ void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const 
 			nz = oz;
 		}
 	}
-	if (kaart.op(nx, nz).hoogte - y > TREDE && !zwemt && !lucht) vaart *= 0.3;
+	if (grond(nx, nz).hoogte - y > TREDE && !zwemt && !lucht) vaart *= 0.3;
 	else {
 		x = nx;
 		z = nz;
 	}
-	const Grond hier = kaart.op(x, z);
+	const Grond hier = grond(x, z);
 	const double wh = water(x, z);
 	const bool sprong = lucht;
 	if (lucht) {

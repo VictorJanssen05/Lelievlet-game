@@ -1,10 +1,12 @@
 // Legt de Thor, Baldur, Whaly en Animal naast Godot: 60 s gas, bochten, een ruk aan de sleeplijn, achteruit en een paal
-// (motorboten_meting.json, gemaakt met gereedschap/meet_motorboten.gd).   test_motorboten <map van het spel>
+// en een onbemande vlet slepen (motorboten_meting.json, gemaakt met gereedschap/meet_motorboten.gd).   test_motorboten <map van het spel>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
 
 #include "../bron/baldur_physics.h"
+#include "../bron/boat_physics.h"
+#include "sleep.h"
 
 using namespace zeil;
 
@@ -13,12 +15,13 @@ struct Wal : LakeData {
 	Vector2 land_grad(double, double) const override { return Vector2(-1.0, 0.0); }
 };
 
-static Variant lees(const std::string& pad) {
+static std::string tekst(const std::string& pad) {
 	std::ifstream in(pad);
 	std::stringstream s;
 	s << in.rdbuf();
-	return Variant::lees_json(s.str());
+	return s.str();
 }
+static Variant lees(const std::string& pad) { return Variant::lees_json(tekst(pad)); }
 
 static std::vector<double> stand(const ThorPhysics& b) {
 	return {b.pos.x, b.pos.z, b.yaw, b.u, b.v, b.r, b.roll, b.pitch, b.heave, b.rpm, b.thrust, static_cast<double>(b.impact_count)};
@@ -64,6 +67,62 @@ template <class Boot> static bool vaar(const char* naam, const Variant& maten, c
 	return ergst < 0.02;
 }
 
+static Basis houding(const BaldurPhysics& b) { return b.basis; }
+static Vector3 plek(const BaldurPhysics& b) { return b.pos; }
+static Basis houding(const ThorPhysics& b) {
+	return Basis(Vector3(0.0, 1.0, 0.0), b.yaw) * Basis(Vector3(0.0, 0.0, 1.0), b.pitch) * Basis(Vector3(1.0, 0.0, 0.0), -b.roll);
+}
+static Vector3 plek(const ThorPhysics& b) { return b.pos + Vector3(0.0, b.heave, 0.0); }
+
+/// 40 s een vlet slepen: wegtrekken, een bocht, gas los.
+template <class Boot> static bool sleep_vaart(const char* naam, double yaw, const std::string& map, const Variant& maten, const Variant& goud) {
+	EnvState env;
+	env.wind_from = env.wind_base_from = deg_to_rad(225.0);
+	env.wind_speed = 4.0;
+	env.gust_enabled = false;
+	env.rebuild_waves();
+	Boot b;
+	b.zet(maten[naam]);
+	b.reset_state(0.0, 0.0, yaw);
+	b.start_engine();
+	ModelData model;
+	model.lees(tekst(map + "/data/lelievlet.json"));
+	BoatPhysics v;
+	v.load_config(lees(map + "/data/vlet_physics.json"));
+	v.init_geometry(model);
+	v.reset_state(0.0, 11.0, 0.0);
+	v.main_hoist = v.jib_hoist = 0.0;
+	boten::Sleep lijn;
+	lijn.lees(maten[naam]["sleep"]);
+	lijn.haak(0, 6.0);
+	const Variant in = Variant::boek({{"rudder", 0.0}, {"free_helm", true}, {"sheet", 1.0}, {"jib_sheet", 1.0}, {"board", 1.0}, {"main_hoist", 0.0}, {"jib_hoist", 0.0},
+			{"crew_count", 3}, {"auto_hike", true}});
+	std::vector<boten::Sleep::Kracht> k;
+	double ergst = 0.0;
+	for (int i = 0; i < 40 * 60; i++) {
+		const double t = i / 60.0;
+		boten::Sleepling s{v.get_boat_basis(), v.pos};
+		const Vector3 f = lijn.stap(houding(b), plek(b), {s}, k, 1.0 / 60.0);
+		if (k.empty()) return false;
+		v.trek = Variant::lijst({Variant::lijst({s.boeg, k[0].boeg})});
+		b.trek = Variant::lijst({Variant::lijst({lijn.beting, f})});
+		sleep(b, true);
+		b.lever = t < 30.0 ? minf(t / 10.0, 0.5) : 0.0;
+		b.rudder_cmd = t > 15.0 && t < 22.0 ? 0.5 : 0.0;
+		v.step(in, env, nullptr, 1.0 / 60.0);
+		b.step(env, nullptr, 1.0 / 60.0);
+		env.sim_time += 1.0 / 60.0;
+		if (i % 30 != 29) continue;
+		const double nu[] = {b.pos.x, b.pos.z, v.pos.x, v.pos.z, v.yaw, lijn.links[0].f, lijn.links[0].lang};
+		for (int64_t g = 0; g < 7; g++) {
+			const double doel = getal(goud[(std::string("sleep_") + naam).c_str()][i / 30][g]);
+			ergst = maxf(ergst, absf(nu[g] - doel) / (1.0 + absf(doel) / 50.0));
+		}
+	}
+	std::printf("%s met een vlet erachter: grootste verschil met Godot %g\n", naam, ergst);
+	return ergst < 0.02;
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const std::string map = argv[1];
@@ -71,5 +130,7 @@ int main(int argc, char** argv) {
 	if (!goud.has("thor") || goud["thor"].size() != 120) return 2;
 	bool goed = vaar<ThorPhysics>("thor", maten, goud);
 	for (const char* s : {"baldur", "whaly", "animal"}) goed = vaar<BaldurPhysics>(s, maten, goud) && goed;
+	goed = sleep_vaart<ThorPhysics>("thor", GD_PI * 0.5, map, maten, goud) && goed;
+	goed = sleep_vaart<BaldurPhysics>("baldur", 0.0, map, maten, goud) && goed;
 	return goed ? 0 : 1;
 }

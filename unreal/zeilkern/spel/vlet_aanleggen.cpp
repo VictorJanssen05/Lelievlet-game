@@ -68,6 +68,7 @@ int VletSpel::Binnen::kan_vast() {
 }
 
 void VletSpel::Binnen::wissel_vast() {
+	if (sleper >= 0) return wissel_sleep();
 	if (vast != 0) {
 		vast = 0;
 		landvasten.clear();

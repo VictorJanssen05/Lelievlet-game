@@ -151,6 +151,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 		b->stappen++;
 		b->zoek_vormen();
 		b->trek_lijnen();
+		b->trek_sleep();
 		const int64_t botsingen = b->vlet.impact_count;
 		if (baan) b->baan.voor(STAP);
 		const Variant uit = b->vlet.step(b->invoer, b->env, &b->plas, STAP);
@@ -168,6 +169,7 @@ void VletSpel::verder(double dt, const Invoer& in) {
 	if (baan) b->baan.verder(dt);
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
+	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
 	b->lees_meters();
 }

@@ -109,7 +109,7 @@ int test_motorvaart(VletSpel& s) {
 		const Punt thuis = s.vaartuig().plek;
 		meld(std::hypot(thuis.x - box.x, thuis.z - box.z) < 0.1, (naam + " terug op zijn plek (m)").c_str(), std::hypot(thuis.x - box.x, thuis.z - box.z), 0.0);
 		tik(wissel);
-		meld(s.te_voet(), (naam + " uitstappen (hoogte)").c_str(), s.loper().y, 0.0);
+		meld(s.te_voet() && s.meters().op_dek == (naam == "Thor"), (naam + " uitstappen (hoogte)").c_str(), s.loper().y, 0.0);
 	};
 	rondje(1, {{-575.0, -44.0}}, 30.0, 50.0);
 	rondje(2, {{-558.4, -51.2}}, 9.0, 16.0);

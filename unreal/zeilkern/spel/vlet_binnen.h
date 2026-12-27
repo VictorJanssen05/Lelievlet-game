@@ -3,9 +3,11 @@
 #include <cmath>
 
 #include "../boten/motorboten.h"
+#include "../boten/sleep.h"
 #include "../boten/vloot.h"
 #include "../boten/zeilen.h"
 #include "../bron/boat_physics.h"
+#include "../wal/scheepsdek.h"
 #include "baan_scherm.h"
 #include "les_scherm.h"
 #include "plas.h"
@@ -131,6 +133,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		double koers = 0.0, achter = 0.0, voor = 0.0, breed = 0.0;      // zijn romp: van en tot langs de boot, en de halve breedte
 		Variant vormen = Variant::lijst({});                          // steigers in de buurt
 		Hekgolf hek;
+		bool sleept = false;                                          // heeft een beting om mee te slepen
+		boten::Sleep sleep;
+		std::unique_ptr<Scheepsdek> dek;                              // alleen als je erop kunt rondlopen (vlet_dek.cpp)
+		double dek_koers = 0.0;                                       // rad, toen de schipper voor het laatst meebewoog
 		Vorm vorm() const;
 		double tot(double x, double z) const;      // m tot het boord
 	};
@@ -139,6 +145,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::vector<MotorBeeld> motor_beeld;
 	boten::MotorInvoer motor_in;
 	int aan_stuur = -1;            // welke motorboot je vaart
+	int sleper = -1;               // achter welke motorboot je eigen boot hangt (vlet_sleep.cpp)
 	Vector3 fok_hals, fok_top;     // maten van de fok, voor de andere boten
 	double fok_voet = 0.0, fok_op = 0.0;
 	LesSpel les{vlet, env, plas, invoer};
@@ -177,6 +184,16 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	double wal_kant(const Motorplek& m) const;
 	void stap_motorboten();
 	void roep_motorboot();
+	Motorplek* schip();
+	void draag(double t, double dt);
+	void laat_stuur_los();
+	void meters_dek();
+	bool kan_haken();
+	void sleep_los();
+	void wissel_sleep();
+	void trek_sleep();
+	void maak_sleeplijn(std::vector<Houding>& uit);
+	void meters_sleep();
 	void meng_motorboten(double t);
 	void meters_motorboot();
 	void bestuur(double dt, const Invoer& in);

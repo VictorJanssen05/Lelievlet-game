@@ -84,6 +84,7 @@ func _thor(pal) -> void:
 		["hendel", bouwer._handel, "romp", [[Vector3.BACK, "hendel", -0.75]]],
 		["naald", bouwer._naald, "romp", [[naald, "toeren", 4.4 / 3000.0]]],
 		["roos", bouwer._roos, "romp", [[Vector3.UP, "koers", 1.0]]],
+		["deur", bouwer.deur, "romp", [[Vector3.UP, "deur", ThorBuilder.DEUR_OPEN]]],
 		["man", man, "romp", []]], {"oog": arr3(ThorBuilder.OOG), "kijk": 13.0, "vorm": _vorm(ThorPhysics.new())})
 
 func _man(boot: Node3D) -> Sailor:
