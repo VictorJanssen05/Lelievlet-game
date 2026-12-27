@@ -11,6 +11,7 @@ import os
 import numpy as np
 
 import terreinboten
+import terreingras
 import terreinkade
 import terreinspullen
 from terreinplek import A0, A1, BOLDERS, D0, HEKKEN, INHAM, KADE, Terrein
@@ -57,8 +58,6 @@ def main():
     los = {"picknick": [plek(d, a) + [round(t.s.draai(-g), 1)] for d, a, g in terreinspullen.TAFELS],
            "bank": [plek(d, a) + [round(t.s.draai(-g), 1)] for d, a, g in terreinspullen.BANKEN],
            "struiken": [[s, *plek(d, a, KADE - 0.05), h, b, i * 97 % 360] for i, (s, d, a, h, b) in enumerate(terreinspullen.STRUIKEN)]}
-    with open(os.path.join(bouw.BRON, NAAM + ".json"), "w", encoding="utf-8") as f:
-        json.dump(los, f, separators=(",", ":"))
     punten, palen = oude_dozen()
     wereld = np.array([t.s.plek(*p) for p in punten])
     for pad in sorted(glob.glob(os.path.join(bouw.BRON, "haven_[0-9].glb"))):
@@ -75,6 +74,10 @@ def main():
                     p = t.s.plek(d + l * np.cos(h) - z * np.sin(h), a + l * np.sin(h) + z * np.cos(h), 0)
                     vakjes.add((int(np.floor(p[0] / lopen.VAK)), int(np.floor(p[2] / lopen.VAK))))
     lopen.muren(vakjes, KADE)
+    los["gras"] = terreingras.pollen(t.s)      # pas nu, want waar een muur staat groeit niets
+    with open(os.path.join(bouw.BRON, NAAM + ".json"), "w", encoding="utf-8") as f:
+        json.dump(los, f, separators=(",", ":"))
+    print(len(los["gras"]), "pollen gras")
 
 
 if __name__ == "__main__":

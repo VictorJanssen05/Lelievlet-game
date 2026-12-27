@@ -7,12 +7,13 @@ import os
 
 import unreal
 
-from .basis import BRON, MAP, MP, eal, probeer
-from .inlezen import importeer, mesh, nanite, slots
+from .basis import BRON, MAP, MP, eal, probeer, zeg
+from .inlezen import bewaar_als, importeer, mesh, nanite, slots
 from .materialen import bewaar, hlsl, vast
-from .neerzetten import _soorten, groep, zet_model
+from .neerzetten import _soorten, groep, schaduw_vast, zet_model
 from .ondergrond import F1, F2, F3, RUIS, foto, monster, nieuw, plek
 from .sluis import bekleed
+from .waterkant import _vast_materiaal
 
 # d = haaks op de kade, a = langs de kade, in m (gereedschap/haventerrein/terreinplek.py)
 NAAR = "float2 w = P.xz - float2(-566.59985, -68.39957);\nfloat2 q = float2(dot(w, float2(0.91063378, 0.41321437)), dot(w, float2(-0.41321437, 0.91063378)));\n"
@@ -81,3 +82,18 @@ def _los(soort, rij, assen):
     m = next(a for a in importeer("straat_%s.glb" % soort, map_) if isinstance(a, unreal.StaticMesh))
     nanite(m)
     groep("Haventerrein " + soort, m).add_instances([unreal.Transform(assen.punt(q[:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-q[3])) for q in rij], False, True)
+
+
+def sprieten(assen):
+    """Gemaaid gras op het terrein. Hoort bij het onderdeel "planten" (groei.py roept dit aan), want het model en het materiaal komen daarvandaan."""
+    with open(os.path.join(BRON, "haventerrein.json"), encoding="utf-8") as f:
+        rijen = json.load(f)["gras"]
+    model = bewaar_als(eal.load_asset(MAP + "/vlet/groei_weide"), "haventerrein_gras")
+    model.set_material(0, _vast_materiaal("weide", "haventerrein", 0.0))
+    nanite(model, True, True)
+    comp = groep("Waterkant haventerrein", model, unreal.HierarchicalInstancedStaticMeshComponent)
+    comp.set_editor_property("world_position_offset_disable_distance", 2500)
+    comp.set_cull_distances(6000, 8000)      # cm: verder weg zie je alleen de kleur van de grond
+    probeer("schaduw gras haventerrein", schaduw_vast, comp)
+    comp.add_instances([unreal.Transform(assen.punt(t[:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[3]), unreal.Vector(t[4], t[4], t[5])) for t in rijen], False, True)
+    zeg("haventerrein: %d pollen gras" % len(rijen))

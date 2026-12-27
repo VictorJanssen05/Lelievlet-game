@@ -91,7 +91,7 @@ private:
 	void NeemServers(const FString& Regel);
 	void WerkSamenBij();
 	void SamenFotos(float DeltaSeconds, vletspel::Invoer& In);
-	void TekenAndereLopers(); void TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::AndereLoper>& Lopers);
+	void LeesMens(); UMeshComponent* MaakMens(); void BeweegMens(UMeshComponent* M, const vletspel::Lijf& Lijf); void TekenAndereLopers(); void TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::AndereLoper>& Lopers);
 	bool Pauze() const;
 	FBootVerf& Verf(int32 Nr);
 	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
@@ -111,7 +111,7 @@ private:
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
 	void MaakStuurman(); void KleedStuurman(const TCHAR* Model);
 	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
-	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UProceduralMeshComponent* Mens, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
+	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
 	void MaakSchade(); void TekenSchade(); void WerkSchade(FVletSchade& S, const FSchadeVan& Van); void BuigRomp(FVletSchade& S, const FSchadeVan& Van); void VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp); void KlaarSchade(); void KlaarSchade(FVletSchade& S); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil); void GeefSamenVlet();      // VletSchade.cpp en VletSchadeFoto.cpp
 	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
 	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenLoods(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp en VletLoods.cpp
@@ -190,7 +190,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wol;                // de wolletjes in de zeilen: rood en groen
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stuurman;
-	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Schipper;           // de speler aan wal
+	UPROPERTY() TObjectPtr<UMeshComponent> Schipper; UPROPERTY() FVletMens Mens;           // de speler aan wal, en het model van iedereen te voet
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Water;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WaterMateriaal;
 	UPROPERTY() TObjectPtr<UTexture2D> GolfPlaatje;

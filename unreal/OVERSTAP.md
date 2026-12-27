@@ -72,14 +72,14 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.
 - Geluid: de opnames uit `assets/geluid`, afgespeeld door `VletGeluid.cpp`. F7 zet het uit. Een proefvaart is stil, behalve met `-geluid`.
 - Tijd van de dag en belichting staan in `VletDag.cpp` (F8, of `-tijd=overdag`, `avondzon`, `schemering`, `donker`). Proberen kan bij een proefvaart met `-belichting=` en `-waterkleur=`.
-- Meten waar de beeldsnelheid blijft: `-zonder=spetters,strepen,schroef,rompen,boten,groei,mensen` zet bij een proefvaart onderdelen uit (`VletMeten.cpp`). In `proefvaart.txt` staat ook welke modellen zonder Nanite een schaduw maken; dat moeten er weinig zijn.
+- Meten waar de beeldsnelheid blijft: `-zonder=spetters,strepen,schroef,rompen,boten,groei,mensen,skelet` zet bij een proefvaart onderdelen uit (`VletMeten.cpp`). In `proefvaart.txt` staat ook welke modellen zonder Nanite een schaduw maken; dat moeten er weinig zijn.
 - Stuurman: 19 houdingen per kant in `Bron/stuurman.bin`, gemengd in `zeilkern/spel/stuurman.cpp`. Het model `vlet_stuurman` is er alleen voor de materialen.
 - Meters: `meterbeeld.cpp` maakt een lijst van lijnen en teksten. Bekijken zonder Unreal kan met `gereedschap/meters_svg.cpp`.
 - Controller: Unreal geeft alleen door wat er ingedrukt is, `zeilkern/spel/pad.cpp` beslist wat dat doet, met dezelfde knoppen als in Godot. L3 vasthouden opent het actiewiel, View toont alle knoppen.
   Foto's met `-padfoto` (daar is geen controller voor nodig), bekijken zonder Unreal met `gereedschap/pad_svg.cpp`. Nog niet geprobeerd met een echte controller.
 - Uitleg over het zeilen: X krachtpijlen, K zeilpunten, P druk op het zeil, O luchtstroom, T meetgegevens, G grafieken (bij de sluis is G de sluisknop). Ook in het actiewiel.
   De zeilkern maakt de pijlen en vraagt aan Unreal waar ze op het scherm komen. Bekijken zonder Unreal met `gereedschap/uitleg_svg.cpp`, foto's met `-uitlegfoto`.
-- Water in de boten: het watermateriaal laat het water weg in de acht dichtstbijzijnde rompen (`rompen.cpp`). Een nieuwe soort boot is een naam in `VORMEN` en `rompatlas.py` draaien.
+- Water in de boten: het watermateriaal laat het water weg in de 24 dichtstbijzijnde rompen (`rompen.cpp`), en tot 25 cm boven het boord zolang de boot vrij recht ligt. Een nieuwe soort boot is een naam in `VORMEN` en `rompatlas.py` draaien; heeft hij in Godot geen gat in het water, dan eerst een regel in `rompmeten.py`.
 - Schroefwater, spetters, windstrepen, deinende boten en stootwillen (toets komma): foto's met `-effectfoto`. Spetters en windstrepen kun je uitzetten bij Instellingen.
 - Riet, gras, bloemen en varens staan niet in het level: het spel zet ze neer in vakken rond de camera, een vak tegelijk (`VletGroei.cpp`). `groeikaart.bin` zegt per vierkante meter wat er mag groeien.
   Hoe ver je ze ziet, hangt af van Beeld in het menu. Foto's en de fps per plek met `-natuurfoto`. De modellen van de planten en de kozijnen (`sier_*.glb`) horen bij beide kaarten.

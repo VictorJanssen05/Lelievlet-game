@@ -7,6 +7,7 @@ namespace wedstrijd {
 static constexpr double ROND = 7.0, RUIMTE = 9.0, WACHT_ACHTER = 30.0;      // m
 static constexpr double NAAR_LIJN = 1.3;                                    // m/s, waarmee ze schatten wanneer ze naar de lijn moeten
 static constexpr double RUIM_AANLOPEN = 14.0;                               // m opzij extra: de draai kost ruimte, en afvallen kan altijd nog
+static constexpr double VRIJ_VAN_WAL = 35.0;                               // m: dichter bij de kant kan hij niet keren
 static const double AAN_DE_WIND = deg_to_rad(57.0);                         // wat ze echt halen, met verlijeren
 using Punten = std::vector<Vector2>;
 
@@ -104,6 +105,7 @@ void Race::stuur(Tegenstander& a) {
 	const bool gemist = g.soort != Poort::BOEI && (plek - g.midden).dot(g.richting) > 3.0 && (s.punten[s.nu] - g.midden).dot(g.richting) > 0.0;
 	if (static_cast<int>(i) != a.poort) {
 		a.poort = static_cast<int>(i);
+		a.keren = 0;
 		s.route(samen({hier, hierna}));
 	} else if (s.nu + 1 >= s.punten.size() || gemist) {      // alles gehad en toch niet door de poort of om de boei: nog een keer, met aanloop
 		if (g.soort != Poort::BOEI && in_de_wind(g.richting)) {
@@ -113,8 +115,15 @@ void Race::stuur(Tegenstander& a) {
 		}
 		const Vector2 op = bezeild(heen(i));
 		if (g.soort == Poort::BOEI) {      // recht op zijn punt naast de boei af, dan kruist hij er niet aan de verkeerde kant langs
-			const Vector2 naast = g.midden + rechts_van(op) * RUIMTE;
-			s.route(samen({{naast - op * 32.0, naast}, {hier[1], hier[2]}, hierna}));
+			// Lukt het weer niet, dan met een langere aanloop en meer ruimte naar rechts: in de draai verliest hij hoogte, en anders
+			// vaart hij steeds hetzelfde rondje. Met de wind van links kan dat niet, dan haalt hij het punt niet meer.
+			const int keer = a.keren++ % 4;
+			const bool wind_links = in_de_wind(heen(i)) && richting_van(baan.wind_van).dot(rechts_van(op)) < 0.0;
+			const Vector2 naast = g.midden + rechts_van(op) * RUIMTE, ruim = rechts_van(op) * (wind_links ? 0.0 : 10.0 * keer);
+			double terug = 32.0 + 16.0 * keer;
+			Vector2 begin = naast - op * terug + ruim;
+			while (plas != nullptr && terug > 20.0 && plas->land_sdf(begin.x, begin.y) > -VRIJ_VAN_WAL) begin = naast - op * (terug -= 6.0) + ruim;
+			s.route(samen({{begin, naast}, {hier[1], hier[2]}, hierna}));
 			return;
 		}
 		s.route(samen({{g.midden - op * 30.0}, hier, hierna}));

@@ -13,7 +13,7 @@ import time
 import unreal
 
 from plas.assen import Assen
-from plas import deel
+from plas import deel, sluis
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.bootverf import bekleed, bootkleur, romplak
 from plas.eigen import eigen
@@ -25,13 +25,12 @@ from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
 from plas.keur import zonder_nanite
 from plas.materialen import lijnen_dikker
-from plas import sluis
 from plas.neerzetten import bomen, bos_route, havenvletten, licht, struiken_route, wieken, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
 from plas.stand import VERDER, Stand
-from plas.stella import sleper
+from plas.motorverf import motorverf
 from plas.straat import straat
 from plas.vlaggen import vaantje, vlaggen
 from plas.water import water
@@ -210,6 +209,7 @@ def stap(n, s, assen):
             lijnen_dikker(m, n)
         else:      # ook de kleine delen: Unreal kan maar weinig losse schaduwen zonder nanite aan
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
+            probeer("lak " + n, motorverf, m, naam)
         bewaar_als(m, naam)
     elif naam.startswith("ponton_"):      # de oefenpontons draaien met de wind mee; de C++-code zet ze neer
         m = mesh(n)
@@ -232,7 +232,7 @@ def stap(n, s, assen):
         jachtboten(mesh(n), n, assen)
     elif n == "haven_boten":
         m = mesh(n)
-        sleper(m)
+        probeer("lak " + n, motorverf, m, n)
         probeer("nanite " + n, nanite, m)
         zet_model(m, n)
     elif n.startswith("haven_vlet_"):

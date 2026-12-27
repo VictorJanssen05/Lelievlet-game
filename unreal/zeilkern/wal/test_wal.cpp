@@ -197,6 +197,18 @@ int test_wal(VletSpel& s, const std::string& spel) {
 	}
 	meld(ver > 5.0 && snel < 7.0, "rondrennen (m ver, m/s)", ver, snel);
 	meld(sprong < 0.40, "zijn lijf beweegt zonder schokken (m per beeld)", sprong, 0.0);
+	double scheef = 0.0;      // midden in een overgang moeten de botten haaks en even groot blijven, anders past het model met skelet niet
+	Lijf half;
+	half.lees(lees_los(spel, "te_voet.json"), lees_los(spel, "te_voet.bin"));
+	const double maat = std::hypot(half.stand_nu()[0], half.stand_nu()[1], half.stand_nu()[2]);
+	for (int k = 0; k < 90; k++) {
+		half.volg(1.0 / 60.0, {k < 30 ? LijfStand::GANG : k < 60 ? LijfStand::ZWEM : LijfStand::TREK, 1.7, 0.5});
+		for (size_t b = 0; b < half.stand_nu().size(); b += 12) for (size_t r = 0; r < 3; r++) {
+			const float *u = &half.stand_nu()[b + r * 3], *v = &half.stand_nu()[b + (r + 1) % 3 * 3];
+			scheef = std::fmax(scheef, std::fmax(std::fabs(std::hypot(u[0], u[1], u[2]) - maat), std::fabs(u[0] * v[0] + u[1] * v[1] + u[2] * v[2])));
+		}
+	}
+	meld(scheef < 0.001, "botten blijven haaks tussen twee bewegingen", scheef, 0.0);
 	s.zet_windkracht(4.0);
 	s.zet_start(-283.0, -351.0, 73.0);
 	meld(!s.te_voet(), "opnieuw beginnen is aan boord", 0.0, 0.0);
