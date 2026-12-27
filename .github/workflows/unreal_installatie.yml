@@ -1,0 +1,46 @@
+# Probeert de installatie van de Unreal-versie met een nagemaakt spel op een schone Windows, en bouwt de zeilkern op een Mac.
+# Er wordt niets uitgebracht. Een fout staat in het verslag van de run en kleurt hem niet rood: het is een proef, geen bouw.
+name: Unreal installatie proberen
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['unreal/installatie/**', 'unreal/zeilkern/spel/test.sh', '.github/workflows/unreal_installatie.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "unreal-installatie-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bouwen met Visual Studio
+        shell: cmd
+        run: unreal\installatie\windows\starter_bouwen.bat "%RUNNER_TEMP%\gereedschap"
+      - name: Installeren, bijwerken en verwijderen
+        shell: powershell      # met PowerShell 7 lukt het nagemaakte spel niet
+        run: ./unreal/installatie/windows/proef.ps1 -Gereedschap "$env:RUNNER_TEMP\gereedschap" -Werk "$env:RUNNER_TEMP\werk"
+      - name: Foto van het venster (base64)
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $f = New-Object Drawing.Bitmap "$env:RUNNER_TEMP\werk\venster.png"
+          $r = New-Object Drawing.Rectangle ([int]($f.Width / 2 - 260)), ([int]($f.Height / 2 - 120)), 520, 240
+          $f.Clone($r, $f.PixelFormat).Save("$env:RUNNER_TEMP\klein.png")
+          Write-Host ("FOTO " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\klein.png")))
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installeren en bijwerken
+        run: CXX=clang++ sh unreal/installatie/test.sh
+      - name: Inpakken als dmg
+        run: sh unreal/installatie/mac/proef.sh "$RUNNER_TEMP/dmg"
+      - name: Zeilkern bouwen en testen
+        if: always()
+        run: CXX=clang++ ZEILKERN_MAP="$RUNNER_TEMP/zeilkern" sh unreal/zeilkern/spel/test.sh
