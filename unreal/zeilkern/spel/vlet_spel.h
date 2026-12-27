@@ -168,6 +168,7 @@ public:
 	OeverPlaat oeverplaat() const;                // een keer nodig, bij het begin
 	void peilen(double uit[4]) const;             // m boven de plas: Boezem, Schie en de twee kolken nu
 	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
+	std::vector<SluisMast> sluismasten() const;          // van de sluis waar je bij bent, anders leeg
 	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
 	const Stuurman& stuurman() const;
 	bool stuurman_nieuw() const;

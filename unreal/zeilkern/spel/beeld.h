@@ -105,6 +105,12 @@ struct SluisKant {
 	bool spiegel[2] = {};        // dit blad is het spiegelbeeld van het model
 };
 
+/// Een lichtmast bij een sluis: waar het lampenkapje hangt en hoe het gedraaid is (rad om de lijn omhoog, zoals draai hierboven).
+struct SluisMast {
+	Punt lamp;
+	double draai = 0.0;
+};
+
 /// De oever ten westen van de plas als plaatje: 0..255 voor -32..32 m tot de oever, onder 0 is water. Leeg als er geen vaarroute is.
 struct OeverPlaat {
 	int breed = 0, hoog = 0;

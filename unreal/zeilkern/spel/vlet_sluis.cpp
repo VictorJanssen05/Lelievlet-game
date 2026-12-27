@@ -7,6 +7,7 @@ namespace vletspel {
 
 namespace {
 constexpr double OP_KADE = 0.4, PUNT = 0.12;              // m: zover telt de loopplank door op de kade, en voorbij de punt waar de deuren elkaar raken
+constexpr double MAST_ZICHT = 250.0, MAST_ARM = 0.72, MAST_HOOG[2] = {5.42, 6.02};      // m: zover zie je ze branden; het kapje hangt zover naar de kolk en zo hoog boven de kade
 constexpr double PLANK_HALF = 0.28, PLANK_HOOG = 0.10;    // m: halve breedte van de loopplank en zijn hoogte boven de deur (gereedschap/sluis/deuren.py)
 constexpr double DEUR_BOVEN[2] = {2.15, 2.5};             // m boven de plas (gereedschap/sluis/maat.py)
 constexpr double DROOGT = 0.012;                          // m/s: zo snel zakt de natte rand op de muur achter het water aan
@@ -38,6 +39,32 @@ void VletSpel::Binnen::leg_planken(const Vector2& ik) {
 			kaart.planken.push_back({{m.x, m.y, r.x, r.y, (lang + OP_KADE + PUNT) * 0.5, PLANK_HALF, DEUR_BOVEN[nr] + PLANK_HOOG}, open <= 0.0});
 		}
 	}
+}
+
+/// Dezelfde plekken als masten() in gereedschap/sluis/kade.py.
+std::vector<SluisMast> VletSpel::sluismasten() const {
+	std::vector<SluisMast> uit;
+	const Vector2 ik = b->mijn_plek();
+	if (!b->plas.op_route(ik.x)) return uit;
+	const route::Sluizen& s = b->plas.route->sluizen;
+	for (int nr = 0; nr < 2; nr++) {
+		const route::Sluis& sl = s.lijst[nr];
+		const double langs = (ik - sl.a).dot(sl.r);
+		if (std::hypot(langs - clampf(langs, 0.0, sl.lang), (ik - sl.a).dot(sl.q)) > MAST_ZICHT) continue;
+		const auto mast = [&](double l, double d) {      // de arm wijst naar de kolk
+			const double kap = d - signf(d) * MAST_ARM;
+			const Vector2 p = sl.a + sl.r * l + sl.q * kap;
+			uit.push_back({{p.x, route::Sluizen::KADE[nr] + MAST_HOOG[nr], p.y}, -std::atan2(sl.q.y, zeil::getal(sl.q.x))});
+		};
+		if (nr == 0) {
+			mast(1.5, -(sl.half + 1.5));
+			mast(sl.lang - 1.6, -(sl.half + 1.5));
+			mast(sl.lang * 0.55, sl.half + 4.3);
+		} else {
+			for (int i = 0; i < 6; i++) mast(sl.lang * (i + 0.5) / 6.0, (i % 2 ? 1.0 : -1.0) * (sl.half + 2.0));
+		}
+	}
+	return uit;
 }
 
 /// Waar de vier paar sluisdeuren, hun schuiven en hun lampen nu staan; leeg waar geen sluis is.
