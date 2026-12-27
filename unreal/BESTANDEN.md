@@ -46,6 +46,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `plas/haven.py`
 - `plas/groei.py`
 - `plas/waterkant.py`
+- `plas/beschoeiing.py`
 - `plas/kaartgrond.py`
 - `plas/gevel.py`
 - `plas/sier.py`
@@ -216,6 +217,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `texturen.py`: `Bron/ondergrond/*.jpg`, van polyhaven.com (CC0)
 - `haven_nat.py`: legt in `ondergrond.glb` de grond voor de kade van Maasgroep 18 en in het haventje met de helling onder water; na `maak_ondergrond.py`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
+- `beschoeiing.py`: `Bron/beschoeiing.json` en `beschoeiing_<nr>.glb`, losse planken, palen en dekplank; opnieuw na een export van `stad_*.glb`
+- `straat_route.py`: `Bron/straat_route.json`, straatspullen langs de vaarroute tot en met de Coolhaven
 - `struiken.py`: `Bron/struiken.json`
 - `straat.py`: `Bron/straat.json`, plekken uit de gemeentekaart en OpenStreetMap; `straat_vormen.py`: `Bron/straat_<soort>.glb`; `terras.py`: parasols en picknicktafels in `Bron/terras.json` in plaats van planken in `sier.bin` (na `export.gd`)
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet

@@ -26,11 +26,11 @@ OOG = 2.0
 SOORTEN = {'lantaarn': (4.5, 400.0), 'bank': (0.9, 150.0), 'bak': (1.0, 150.0), 'wijzer': (2.2, 200.0), 'stoplicht': (3.0, 500.0), 'fietsen': (0.9, 150.0)}
 
 
-def osm():
+def osm(vakken=VAKKEN, naam='osm%d.xml'):
     """[(tags, x, z)] van alle punten met een eigenschap; van een vlak of lijn het eerste punt."""
     uit, om = {}, pyproj.Transformer.from_crs(4326, 28992, always_xy=True)
-    for nr, vak in enumerate(VAKKEN, 1):
-        pad = os.path.join(plek.CACHE, 'osm', 'osm%d.xml' % nr)
+    for nr, vak in enumerate(vakken, 1):
+        pad = os.path.join(plek.CACHE, 'osm', naam % nr)
         if not os.path.exists(pad):
             os.makedirs(os.path.dirname(pad), exist_ok=True)
             v = urllib.request.Request('https://www.openstreetmap.org/api/0.6/map?bbox=' + vak, headers={'User-Agent': 'python-urllib'})
@@ -51,8 +51,8 @@ def bgt(naam, soort):
     return shapely.get_coordinates(shapely.centroid(v)) if v else np.zeros((0, 2))
 
 
-def zichtbaar(p, y, hoog, water, dsm):
-    """Kijk vanaf de dichtstbijzijnde punten op het water of er niets tussen staat."""
+def zichtbaar(p, y, hoog, water, dsm, hoek=(-plek.GROND, -plek.GROND), per_m=2, peil=0.0):
+    """Kijk vanaf de dichtstbijzijnde punten op het water of er niets tussen staat. hoek = noordwesthoek van dsm."""
     goed = np.zeros(len(p), bool)
     boom = cKDTree(water)
     for k in range(0, 72, 3):
@@ -60,8 +60,8 @@ def zichtbaar(p, y, hoog, water, dsm):
         van = water[i[:, 0]]
         t = np.linspace(0.02, 0.96, 160)[:, None, None]
         q = van * (1 - t) + p * t
-        c = np.clip(((q + plek.GROND) * 2).astype(int), 0, dsm.shape[0] - 1)
-        lijn = OOG * (1 - t[..., 0]) + (y + hoog) * t[..., 0]
+        c = np.clip(((q - hoek) * per_m).astype(int), 0, np.array(dsm.shape[::-1]) - 1)
+        lijn = (peil + OOG) * (1 - t[..., 0]) + (y + hoog) * t[..., 0]
         goed |= (dsm[c[..., 1], c[..., 0]] < lijn).mean(0) > 0.985
     return goed
 
