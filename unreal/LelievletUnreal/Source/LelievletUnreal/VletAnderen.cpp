@@ -35,6 +35,11 @@ void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
 	}
 	Nieuw.Naam = MaakModel(TEXT("naam_3"), false);
 	Nieuw.Naam->AttachToComponent(Nieuw.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
+	for (const TCHAR* Naam : { TEXT("stoot_buiten"), TEXT("stoot_binnen") })
+	{
+		Nieuw.Stoot.Add(MaakModel(Naam));
+		Nieuw.Stoot.Last()->AttachToComponent(Nieuw.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
+	}
 	Nieuw.Man = NewObject<UProceduralMeshComponent>(this);
 	Nieuw.Man->SetMobility(EComponentMobility::Movable);
 	Nieuw.Man->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -49,7 +54,7 @@ void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
 void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 {
 	A.bSchouw = Boot.schouw;
-	A.Vloot = -1;      // opnieuw verven
+	A.Vloot = A.Versie = -1;      // opnieuw verven en kleden
 	for (int32 I = 0; I < Aantal; I++)
 	{
 		const bool bGeen = Boot.schouw && I == Stagen;      // die zitten bij een schouw aan de mast vast
@@ -74,11 +79,13 @@ void AVletPawn::TekenAnderen()
 		if (!bEr) continue;
 		const vletspel::AndereBoot& B = Boten[I];
 		if (A.bSchouw != B.schouw) MaakSoort(A, B);
-		if (A.Vloot != B.vloot)
+		const bool bOpnieuw = A.Vloot != B.vloot;
+		if (bOpnieuw)
 		{
 			A.Vloot = B.vloot;
 			VerfBoot(A.Vloot, A.Delen, A.Zeilen, A.Naam);
 		}
+		TekenUiterlijk(A, B, bOpnieuw);
 		A.Wortel->SetWorldTransform(Omzetten(B.boot));
 		A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
 		A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.rijglijn));

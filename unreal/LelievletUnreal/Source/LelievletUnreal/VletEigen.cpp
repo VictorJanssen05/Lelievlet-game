@@ -81,8 +81,14 @@ void AVletPawn::BewaarEigen(float DeltaSeconds, bool bNu)
 	{
 		Eigen.Versie = Nu;
 		if (Eigen.Wacht < 0.0) Eigen.Wacht = WACHT;
-		KleedZeiler(Stuurman);
-		KleedZeiler(Schipper);
+		KleedZeiler(Stuurman, Spel->profiel().zeiler);
+		KleedZeiler(Schipper, Spel->profiel().zeiler);
+		KeuzeLijst[0].Standen = BootNamen();
+	}
+	const vletspel::EigenBeeld Beeld = Spel->eigen_beeld();
+	if (const int32 Waar = Beeld.er ? Beeld.plek : -1; Waar != Eigen.Plek)      // bij samen zeilen op de plek die de server geeft
+	{
+		Eigen.Plek = Waar;
 		KeuzeLijst[0].Standen = BootNamen();
 	}
 	Eigen.Zeker += DeltaSeconds;

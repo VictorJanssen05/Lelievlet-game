@@ -2,6 +2,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include <memory>
+#include "VletEigen.h"
+#include "VletSchade.h"
 
 #include "VletDelen.generated.h"
 
@@ -41,7 +44,9 @@ struct FBootVerf
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Zwaard;
 };
 
-/// De losse delen van een computerboot (VletAnderen.cpp).
+namespace vletspel { struct Uiterlijk; }
+
+/// De losse delen van een computerboot of de boot van een andere speler (VletAnderen.cpp, VletUiterlijk.cpp).
 USTRUCT()
 struct FAndereVlet
 {
@@ -52,6 +57,11 @@ struct FAndereVlet
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Naam;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Man;      // wie er stuurt
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Sleeplijn;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stoot;      // stootwillen: buitenboord, binnenboord
+	UPROPERTY() FVletVerf Verf;                                      // als hij in zijn eigen vlet vaart
+	UPROPERTY() FVletSchade Schade;
+	std::shared_ptr<vletspel::Uiterlijk> Van;                        // van wie dit het laatst was
+	int32 Versie = -1;     // van Van, zoals hij nu gekleed is
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;
 };

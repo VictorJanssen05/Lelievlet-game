@@ -23,7 +23,7 @@ void AVletPawn::KleedStuurman(const TCHAR* Model)
 {
 	Stuurman->ClearAllMeshSections();
 	if (KleedHuid(Stuurman, Spel->stuurman(), Model)) TekenStuurman(true);
-	KleedZeiler(Stuurman);
+	KleedZeiler(Stuurman, Spel->profiel().zeiler);
 }
 
 void AVletPawn::TekenStuurman(bool bEersteKeer)

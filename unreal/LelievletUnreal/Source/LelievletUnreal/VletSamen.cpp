@@ -200,7 +200,11 @@ void AVletPawn::SamenFotos(float DeltaSeconds, vletspel::Invoer& In)
 	}
 	else if (ProefWacht > 20.0 && !Spel->samen() && !LesSchermOpen())
 	{
-		if (bOpen) { UE_LOG(LogVlet, Display, TEXT("Spel openzetten: %s"), UTF8_TO_TCHAR(Spel->samen_zet_open().c_str())); }
+		if (bOpen)
+		{
+			GeefSamenVlet();
+			UE_LOG(LogVlet, Display, TEXT("Spel openzetten: %s"), UTF8_TO_TCHAR(Spel->samen_zet_open().c_str()));
+		}
 		else
 		{
 			ZetBoot(6);      // de eerste schouw
@@ -234,6 +238,7 @@ void AVletPawn::SamenFotos(float DeltaSeconds, vletspel::Invoer& In)
 		}
 	}
 	Beeld(8.0, TEXT("1_naast_elkaar"));
+	Beeld(14.0, TEXT("5_eigen_vlet"));      // van dichtbij, de camera staat in KijkSchade
 	Beeld(20.0, TEXT("2_varen"));
 	if (Nu(22.0)) Spel->open_samen();
 	Beeld(24.0, TEXT("3_wie_doet_mee"));
