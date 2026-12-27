@@ -47,6 +47,7 @@ void AVletPawn::MaakWater()
 	GolfPlaatje = MaakPlaatje(vletspel::Golfplaatjes::GOLF_B, vletspel::Golfplaatjes::GOLF_H);
 	TabelPlaatje = MaakPlaatje(vletspel::Golfplaatjes::TAB_B, vletspel::Golfplaatjes::TAB_H);
 	HekPlaatje = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N);
+	Effecten.Rompen = MaakPlaatje(vletspel::Rompen::MAX, vletspel::Rompen::RIJEN);
 	VeldPlaatje = MaakPlaatje(vletspel::Golfplaatjes::VELD, vletspel::Golfplaatjes::VELD);
 	if (WaterMateriaal)
 	{
@@ -54,6 +55,7 @@ void AVletPawn::MaakWater()
 		WaterMateriaal->SetTextureParameterValue(TEXT("Tabel"), TabelPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Veld"), VeldPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Hekgolf"), HekPlaatje);
+		WaterMateriaal->SetTextureParameterValue(TEXT("Rompen"), Effecten.Rompen);
 		WaterMateriaal->SetVectorParameterValue(TEXT("Droog"), FLinearColor(Gebied > 0 ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f));
 		LegOever();
 		float Lichter = 1.0f;
@@ -113,38 +115,6 @@ void AVletPawn::TekenWater()
 	Spel->peilen(Peil);
 	WaterMateriaal->SetVectorParameterValue(TEXT("Peilen"), FLinearColor(Peil[0], Peil[1], Peil[2], Peil[3]));
 	Drie(TEXT("Tp"), G.tp_laag, G.tp_hoog, G.kop);
-	TekenRompen(X, Z);
-}
-
-/// Waar geen water hoort: in de romp van je zeilboot en in die van de dichtstbijzijnde motorboot. X, Z: waar het net ligt.
-void AVletPawn::TekenRompen(double X, double Z)
-{
-	const auto Zet = [&](const TCHAR* Naam, const Punt& P) { WaterMateriaal->SetVectorParameterValue(Naam, FLinearColor(P.x, P.y, P.z, 0.0f)); };
-	const vletspel::Houding B = Spel->boot();
-	Zet(TEXT("Boot"), { B.plek.x - X, B.plek.y, B.plek.z - Z });
-	Zet(TEXT("BootX"), B.x);
-	Zet(TEXT("BootY"), B.y);
-	Zet(TEXT("BootZ"), B.z);
-	const vletspel::MotorBeeld* Bij = nullptr;
-	double Ver = 1e18;
-	for (const vletspel::MotorBeeld& M : Spel->motorboten())
-	{
-		const double D = FMath::Square(M.boot.plek.x - X) + FMath::Square(M.boot.plek.z - Z);
-		if (M.romp.breedte > 0.0 && D < Ver) { Bij = &M; Ver = D; }
-	}
-	if (!Bij) return;
-	const FString Sleutel = UTF8_TO_TCHAR(Bij->sleutel.c_str());
-	if (Sleutel != GatVan)
-	{
-		GatVan = Sleutel;
-		const FString Beeld = Sleutel + TEXT("_rompbreedte");
-		if (UTexture2D* Vorm = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Plas/plaatjes/%s.%s"), *Beeld, *Beeld))) WaterMateriaal->SetTextureParameterValue(TEXT("Romp2"), Vorm);
-		Zet(TEXT("Romp2Plek"), { Bij->romp.x0, Bij->romp.y0, Bij->romp.breedte });
-		Zet(TEXT("Romp2Maat"), { Bij->romp.w, Bij->romp.h, 0.0 });
-	}
-	const vletspel::Houding& M = Bij->boot;
-	Zet(TEXT("Boot2"), { M.plek.x - X, M.plek.y, M.plek.z - Z });
-	Zet(TEXT("Boot2X"), M.x);
-	Zet(TEXT("Boot2Y"), M.y);
-	Zet(TEXT("Boot2Z"), M.z);
+	VulPlaatje(Effecten.Rompen, Spel->rompen(X, Z));
+	TekenSchroef(X, Z);
 }

@@ -19,6 +19,7 @@ public:
 	bool planeert() const override { return rib.planing; }
 	bool slaat_om() const override { return rib.basis.kolom(1).y < 0.1; }
 	double vliegt_s() const override { return rib.airborne ? rib.air_time : 0.0; }
+	const RibPhysics* romp() const override { return &rib; }
 
 protected:
 	void zet_neer(double x, double z, double koers) override;
@@ -49,6 +50,7 @@ public:
 	bool planeert() const override { return boot.planing; }
 	bool slaat_om() const override { return boot.basis.kolom(1).y < 0.1; }
 	double vliegt_s() const override { return boot.airborne ? boot.air_time : 0.0; }
+	const RibPhysics* romp() const override { return &boot; }
 
 protected:
 	void zet_neer(double x, double z, double koers) override;

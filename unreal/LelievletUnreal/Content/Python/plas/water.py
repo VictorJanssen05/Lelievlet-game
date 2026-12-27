@@ -1,12 +1,14 @@
 """Het watermateriaal M_Water: golven, hekgolf, weerspiegeling en het gat voor de romp."""
 import json
 import os
+import re
 
 import unreal
 
 from .basis import MP, PROJECT, eal, mel, zeg
 from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, kleur, knoop, naar_lokaal, nieuw_materiaal, vast
+from .schroef import HELLING, LEES, SCHUIM, bellen_code, kleur_code
 from .water_route import INVOER, gebied_code, masker_code
 
 
@@ -22,14 +24,17 @@ Ruis ruis;
 """
 
 
+def plek_code(assen):
+    return "float3 p = %s;\nfloat ver = length(p - %s);\n" % (assen.hlsl_naar_spel("P"), assen.hlsl_naar_spel("C"))
+
+
 def water_code(assen):
     """Dezelfde golven als in de berekening: shaders/plasgolven.gdshaderinc, met alle getallen uit VletSpel::golven.
 
     P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het water.
     Veldplek = hoek van het plaatje Veld ten opzichte van het net. Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel, hoe steil een top moet zijn om wit te worden).
     """
-    kop = "float3 p = %s;\nfloat ver = length(p - %s);\n" % (assen.hlsl_naar_spel("P"), assen.hlsl_naar_spel("C"))
-    kop += gebied_code() + """float2 w = clamp((p.xz - Veldplek.xy) / 18.75, 0.0, 126.999);
+    kop = plek_code(assen) + gebied_code() + """float2 w = clamp((p.xz - Veldplek.xy) / 18.75, 0.0, 126.999);
 int2 w0 = int2(w);
 float2 wf = w - float2(w0);
 float3 veld = lerp(lerp(Veld.Load(int3(w0, 0)).xyz, Veld.Load(int3(w0 + int2(1, 0), 0)).xyz, wf.x),
@@ -77,9 +82,9 @@ if (all(k >= 0.0) && all(k < 287.0)) {
 """
     schuif = kop + "return %s;" % assen.hlsl_naar_unreal("d")
     # xyz: normaal, w: wit schuim
-    normaal = RUIS + kop + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
+    normaal = RUIS + kop + LEES + """float2 wp = p.xz + Plek.xy;
+""" + HELLING + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
 n /= max(n.y, 0.15);
-float2 wp = p.xz + Plek.xy;
 // rimpels: in vlekken die met de wind meedrijven, en nergens in rechte rijen (rimpels() in shaders/plasgolven.gdshaderinc)
 float2 vp = wp - Golven.Load(int3(0, 1, 0)).zw;
 float vlek = 0.35 + 0.65 * smoothstep(0.25, 0.8, 0.65 * ruis.v(vp * 0.045) + 0.35 * ruis.v(vp * 0.13));
@@ -93,7 +98,7 @@ for (int j = 0; j < 24; j++) {
 // een vlaag maakt het water ruw, in de luwte is het glad; dezelfde vlagen als waar de boot in vaart. In het spoor van de romp is het ook glad
 float vlaag = smoothstep(1.02, 1.36, veld.z);
 vlek *= smoothstep(0.3, 0.9, veld.z) * (1.0 + 0.9 * vlaag);
-n = normalize(n - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * e.w));
+n = normalize(n - float3(bult.x, 0.0, bult.y) - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * max(e.w, sw.g)));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
 wind = normalize(wind + 0.0001);
 float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
@@ -102,7 +107,7 @@ float omslag = 1.0 - lam * hstp.x * rest.z * Tp.z - (xx * zz - xz * xz);
 float schuim = smoothstep(-0.10, 0.12, omslag - (rafel - 0.40) * 0.30) * smoothstep(0.30, 0.75, rafel) * lerp(0.35, 1.0, ruis.v(wp * 31.0)) * 0.7 * smoothstep(0.04, 0.09, hstp.x) * dichtbij;
 float boeg = smoothstep(0.40, 0.62, length(e.yz) + 0.30 * (0.6 * ruis.v(wp * 5.0) + 0.4 * ruis.v(wp * 14.0 + 7.0) - 0.5)) * smoothstep(0.0, 0.05, e.x) * 0.58;
 schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
-// een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
+""" + SCHUIM + """// een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
 float3 oog = normalize(%s - p);
 // van opzij zie je van ruw water vooral de kant die naar je toe helt: die spiegelt hoger in de lucht, en daarom is een vlaag donker
 n = normalize(n + float3(oog.x, 0.0, oog.z) * 0.07 * vlaag * Plek.z);
@@ -111,20 +116,29 @@ float3 kaats = reflect(-oog, n);
 kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));
 n = normalize(normalize(kaats) + oog);
 return float4(%s, schuim);""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unreal("n", False))
-    # binnen de romp geen water: halve breedte van de huid per plek in de lengte en hoogte van de boot. De C++-code zet erbij
-    # welke romp het is: RompPlek = begin in de lengte en hoogte en de breedte bij wit, RompMaat = lengte en hoogte (VolgBoot).
-    # Alles met een 2 is de dichtstbijzijnde motorboot (TekenWater).
-    masker = "float3 q = %s;\n" % assen.hlsl_naar_spel("Q")
-    for nr in ("", "2"):
-        masker += """{
-  float3 v = q - Boot#;
-  float3 b = float3(dot(v, Boot#X), dot(v, Boot#Y), dot(v, Boot#Z));
-  float2 uv = (b.xy - Romp#Plek.xy) / max(Romp#Maat.xy, 0.001);
-  if (all(uv >= 0.0) && all(uv <= 1.0) && abs(b.z) < Romp#.SampleLevel(Romp#Sampler, uv, 0).r * Romp#Plek.z - 0.015) return 0.0;
-}
-""".replace("#", nr)
+    masker = "float3 q = %s;\n" % assen.hlsl_naar_spel("Q") + romp_code()
     masker += masker_code() + droog_code() + "return 1.0;"
     return schuif, normaal, masker
+
+
+def romp_code():
+    """Binnen een romp geen water: RompAtlas heeft per soort boot de halve breedte van de huid, per plek in de lengte en hoogte. Rompen zegt
+    welke boten er liggen en hoe (zeilkern/spel/rompen.h)."""
+    with open(os.path.join(PROJECT, "..", "zeilkern", "spel", "rompen.h"), encoding="utf-8") as f:
+        kop = f.read()
+    maat = {n: int(re.search(r"\b%s = (\d+)" % n, kop).group(1)) for n in ("MAX", "ATLAS_B", "ATLAS_H", "ATLAS_RIJEN")}
+    return """for (int i = 0; i < %(MAX)d; i++) {
+  float4 a = Rompen.Load(int3(i, 0, 0));
+  if (a.w < 0.5) break;
+  float3 v = q - a.xyz;
+  if (dot(v.xz, v.xz) > 200.0) continue;
+  float4 ax = Rompen.Load(int3(i, 1, 0)), ay = Rompen.Load(int3(i, 2, 0)), k = Rompen.Load(int3(i, 4, 0));
+  float2 uv = (float2(dot(v, ax.xyz), dot(v, ay.xyz)) - k.xy) * k.zw;
+  if (any(uv < 0.0) || any(uv > 1.0)) continue;
+  float2 vak = float2(uv.x * %(ATLAS_B)d.0 - uv.x + 0.5, ax.w * %(ATLAS_H)d.0 + uv.y * %(ATLAS_H)d.0 - uv.y + 0.5) / float2(%(ATLAS_B)d.0, %(ATLAS_H)d.0 * %(ATLAS_RIJEN)d.0);
+  if (abs(dot(v, Rompen.Load(int3(i, 3, 0)).xyz)) < RompAtlas.SampleLevel(RompAtlasSampler, vak, 0).r * ay.w - 0.015) return 0.0;
+}
+""" % maat
 
 
 def droog_code():
@@ -138,8 +152,8 @@ def droog_code():
     return code + "}\n"
 
 
-def rompplaatje(naam="rompbreedte"):
-    t = plaatje(naam)
+def rompatlas():
+    t = plaatje("rompatlas")
     t.set_editor_property("srgb", False)
     t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
     t.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
@@ -159,9 +173,7 @@ def water(assen):
     p = naar_lokaal(m, stil, 0)
     q = naar_lokaal(m, knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100), 100)
     c = naar_lokaal(m, knoop(m, unreal.MaterialExpressionCameraPositionWS, -900, 200), 200)
-    romp = rompplaatje()
-    for soort in ("schouw", "baldur", "whaly", "animal", "thor"):
-        rompplaatje(soort + "_rompbreedte")
+    romp = rompatlas()
 
     def beeld(naam, y):      # de C++-code vult deze plaatjes; tot die tijd staat er iets neutraals in
         return knoop(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=naam, texture=romp)
@@ -176,16 +188,13 @@ def water(assen):
     golf += [(naam, drie(naam, w, 1500 + 50 * i), "RGBA" if len(w) == 4 else "") for i, (naam, w) in enumerate(INVOER)]
     boot = [("Q", q, ""), ("Plek", golf[5][1], ""), ("Droog", drie("Droog", (0.0, 0.0, 0.0), 1700), ""),
             ("Route", golf[9][1], ""), ("Oever", beeld("Oever", 1650), ""), ("OeverMaat", drie("OeverMaat", (0.0, 0.0, 0.0), 1750), "")]
-    for i, nr in enumerate(("", "2")):
-        y = 800 + 1000 * i
-        boot.append(("Romp" + nr, beeld("Romp" + nr, y), ""))
-        for j, (naam, w) in enumerate((("Boot%s", (0.0, -100.0, 0.0)), ("Boot%sX", (1.0, 0.0, 0.0)), ("Boot%sY", (0.0, 1.0, 0.0)), ("Boot%sZ", (0.0, 0.0, 1.0)),
-                                       ("Romp%sPlek", (0.0, 0.0, 0.0)), ("Romp%sMaat", (1.0, 1.0, 0.0)))):
-            boot.append((naam % nr, drie(naam % nr, w, y + 100 * (j + 1)), ""))
+    boot += [("Rompen", beeld("Rompen", 800), ""), ("RompAtlas", beeld("RompAtlas", 900), "")]
     schuif, normaal, masker = water_code(assen)
     float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
     vast(hlsl(m, schuif, golf, float3, 0), "", MP.MP_WORLD_POSITION_OFFSET)
-    vlak = hlsl(m, normaal, golf, unreal.CustomMaterialOutputType.CMOT_FLOAT4, 300)
+    schroef = [("P", p, ""), ("C", c, ""), ("Plek", golf[5][1], ""), ("T", knoop(m, unreal.MaterialExpressionTime, -900, 1800), ""),
+               ("Schroef", beeld("Schroef", 1850), ""), ("SchroefMaat", drie("SchroefMaat", (0.0, 0.0, 1.0, 0.0), 1900), "RGBA")]
+    vlak = hlsl(m, normaal, golf + schroef[3:], unreal.CustomMaterialOutputType.CMOT_FLOAT4, 300)
 
     def kanaal(y, **welke):
         k = knoop(m, unreal.MaterialExpressionComponentMask, -350, y, **{**dict(r=False, g=False, b=False, a=False), **welke})
@@ -195,7 +204,7 @@ def water(assen):
     vast(kanaal(300, r=True, g=True, b=True), "", MP.MP_NORMAL)
     schuim = kanaal(400, a=True)
     vast(hlsl(m, masker, boot, unreal.CustomMaterialOutputType.CMOT_FLOAT1, 600), "", MP.MP_OPACITY_MASK)
-    vast(kleur(m, 0.80, 0.82, 0.80, 700), "", MP.MP_BASE_COLOR)      # van het schuim
+    vast(hlsl(m, kleur_code(plek_code(assen), RUIS), schroef, float3, 700), "", MP.MP_BASE_COLOR)      # van het schuim
     ruw = knoop(m, unreal.MaterialExpressionLinearInterpolate, -200, 800, const_a=0.05, const_b=0.7)
     mel.connect_material_expressions(schuim, "", ruw, "Alpha")
     vast(ruw, "", MP.MP_ROUGHNESS)
@@ -206,7 +215,8 @@ def water(assen):
     uit = knoop(m, unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0, 1100)
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
-    waarden = {"scatter": knoop(m, unreal.MaterialExpressionVectorParameter, -300, 1100, parameter_name="Waterkleur", default_value=unreal.LinearColor(0.010, 0.024, 0.026, 0.0)), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), "phase": getal(m, 0.3, 1300)}
+    grond = drie("Waterkleur", (0.010, 0.024, 0.026), 1950)
+    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), "phase": getal(m, 0.3, 1300)}
     for pin in pinnen:
         for begin, k in waarden.items():
             if pin.lower().startswith(begin):

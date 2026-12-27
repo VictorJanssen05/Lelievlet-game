@@ -40,6 +40,7 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 	In.hijs_fok = Drukt(HIJS_FOK);
 	In.rif = Drukt(REVEN);
 	In.stormfok = Drukt(STORMFOK_OM);
+	In.stootwillen = Drukt(STOOTWILLEN);
 	In.hozen = Drukt(HOZEN);
 	In.vanzelf_uitzitten = Drukt(UITZIT_AUTO);
 	In.vastmaken = Drukt(VASTMAKEN);

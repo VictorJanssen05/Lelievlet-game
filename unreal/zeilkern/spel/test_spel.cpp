@@ -70,6 +70,7 @@ int test_sleep(VletSpel& s);
 int test_dek(VletSpel& s);
 int test_uitleg(const std::string& spel);
 int test_instellen(VletSpel& s);
+int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
 int test_onderweg(const std::string& spel);
@@ -88,6 +89,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "sleep") return test_sleep(s);
 	if (argc > 3 && std::string(argv[3]) == "dek") return test_dek(s);
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
+	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s);
 	if (argc > 3 && std::string(argv[3]) == "schouw") return test_schouw(s, argv[2]);
 	if (argc > 3 && std::string(argv[3]) == "wal") return test_wal(s, spel);

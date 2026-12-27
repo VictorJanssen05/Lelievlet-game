@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -113,7 +113,6 @@ private:
 	double PlekKoers() const;
 	void MaakKeuzes();
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
-	void TekenRompen(double X, double Z);
 	void MaakStuurman();
 	void KleedStuurman(const TCHAR* Model);
 	void TekenStuurman(bool bEersteKeer);
@@ -152,6 +151,10 @@ private:
 	void Teken();
 	void TekenZeil(int32 Nr, bool bEersteKeer);
 	void TekenWater();
+	void MaakEffecten();
+	void TekenEffecten();
+	void TekenSchroef(double X, double Z);
+	void EffectFotos(float DeltaSeconds);
 	void BeginDag();
 	void ZetDag(int32 Nr);
 	void VolgendDagdeel();
@@ -195,6 +198,7 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> HekPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> VeldPlaatje;
 	UPROPERTY() TObjectPtr<UTexture2D> OeverPlaatje;
+	UPROPERTY() FVletEffecten Effecten;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
@@ -250,7 +254,6 @@ private:
 	bool bPlekVast = false;            // de plek kwam mee met de reis of de opdrachtregel
 	double WisselTijd = 0.0;           // s tot de andere kaart geladen wordt
 	FString ReisDoel;
-	FString GatVan;                    // de motorboot die nu een gat in het water heeft
 
 	// samen zeilen
 	FString Getypt, SamenBewaard;
@@ -273,6 +276,7 @@ private:
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
+	bool bEffectFoto = false;          // -effectfoto: spetters, schroefwater, stootwillen en deinende boten
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB
 	vletspel::Invoer WalIn;            // wat de speler dan doet

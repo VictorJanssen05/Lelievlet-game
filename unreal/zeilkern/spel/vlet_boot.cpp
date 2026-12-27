@@ -4,7 +4,7 @@
 
 namespace vletspel {
 
-const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "mensen_bb", "mensen_sb", "mens3_bb", "mens3_sb", "mens4_bb", "mens4_sb", "mast", "stagen"};
+const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "mensen_bb", "mensen_sb", "mens3_bb", "mens3_sb", "mens4_bb", "mens4_sb", "stoot_buiten", "stoot_binnen", "mast", "stagen"};
 
 /// Leest vlet.json of schouw.json (gereedschap/export/vlet.gd).
 void Tuig::lees(const Variant& d) {
@@ -89,7 +89,6 @@ void VletSpel::Binnen::maak_zwaard(Beeld& uit) const {
 const boten::Vloot& VletSpel::vloot() const { return *b->vloot; }
 int VletSpel::boot_nr() const { return b->boot_nr; }
 bool VletSpel::schouw() const { return b->schouw; }
-const RompVak& VletSpel::rompvak() const { return b->vak; }
 
 void VletSpel::zet_boot(int nr) {
 	if (samen()) return b->samen->klant.wens({net::Wens::BOOT, nr, 0.0, 0.0, 0});
@@ -99,7 +98,7 @@ void VletSpel::zet_boot(int nr) {
 
 std::string VletSpel::model(Deel d) const {
 	if (!b->schouw) return DEEL_NAAM[d];
-	if (d == HENDEL || d == STAGEN) return "";
+	if (d == HENDEL || d == STAGEN || d == STOOT_BUITEN || d == STOOT_BINNEN) return "";
 	return std::string("schouw_") + (d == ZWAARD_BB ? "zwaard_bb" : DEEL_NAAM[d]);
 }
 

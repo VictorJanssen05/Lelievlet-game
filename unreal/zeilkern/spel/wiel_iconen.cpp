@@ -161,6 +161,11 @@ const std::map<std::string, Teken> ICONEN = {
 	{"los", [](const Stift& s) { s.landvast(false); }},
 	{"wrikken", [](const Stift& s) { s.wrikken(); }},
 	{"wrikken_stop", [](const Stift& s) { s.wrikken(); s.kruis(); }},
+	{"stootwil", [](const Stift& s) {      // een stootwil aan zijn lijntje, tegen de romp
+		s.vlak({{-0.9, -0.5}, {-0.15, -0.5}, {-0.3, 0.85}, {-0.9, 0.85}}, 1.0, {0.0, 0.0}, HALF);
+		s.lijn({{-0.3, -0.75}, {0.25, -0.75}, {0.25, -0.35}}, W, 0.09);
+		s.vlak({{0.05, -0.3}, {0.15, -0.4}, {0.35, -0.4}, {0.45, -0.3}, {0.45, 0.6}, {0.35, 0.7}, {0.15, 0.7}, {0.05, 0.6}}, 1.0, {0.0, 0.0}, ROOD);
+	}},
 	{"hozen", [](const Stift& s) {      // hoosblik met druppels
 		s.vlak({{-0.35, -0.35}, {0.95, -0.55}, {0.62, 0.35}, {-0.35, 0.35}});
 		s.lijn({{-0.35, 0.0}, {-0.95, 0.0}}, W, 0.2);

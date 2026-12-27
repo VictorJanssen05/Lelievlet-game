@@ -29,6 +29,8 @@ const VoorkeurSoort& soort(size_t i) {
 		{S::KEUZE, "hints", INSTEL_BEELD, "Toetsen in beeld", "Kort: alleen als je net bent in- of uitgestapt.", 1.0, 0.0, 2.0, 1.0, {"Uit", "Kort", "Altijd"}},
 		{S::KEUZE, "snelheid", INSTEL_BEELD, "Snelheid in", "", 0.0, 0.0, 1.0, 1.0, {"Knopen", "km per uur"}},
 		{S::AANUIT, "vaarregels", INSTEL_BEELD, "Hulp bij voorrang", "Zegt bij een wedstrijd wie er moet wijken.", 1.0},
+		{S::AANUIT, "spetters", INSTEL_BEELD, "Spetters", "Druppels als de boot door een golf slaat.", 1.0},
+		{S::AANUIT, "windstrepen", INSTEL_BEELD, "Windstrepen", "Dunne strepen in de lucht: zo zie je waar de wind heen gaat.", 1.0},
 		{S::AANUIT, "lessen_open", INSTEL_BEELD, "Alle zeillessen open", "Voor begeleiders: je hoeft niet eerst de lessen ervoor te halen.", 0.0},
 		{S::AANUIT, "fps", INSTEL_BEELD, "Beelden per seconde tonen", "", 0.0},
 	};

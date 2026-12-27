@@ -50,6 +50,9 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	for (int i = 0; i < 3; i++)      // fokkenmaat, derde en vierde
 		for (int k = 0; k < 2; k++) uit.deel[MENSEN_BB + i * 2 + k].zichtbaar = kant == k && (bezig() ? 3 : scouts) >= i + 2;
 
+	uit.deel[STOOT_BUITEN].zichtbaar = !schouw && stoot == 1;
+	uit.deel[STOOT_BINNEN].zichtbaar = !schouw && stoot == 2;
+
 	const Stand3* stel[3] = {&romp, &st_giek, &st_gaffel};
 	uit.lijnen.clear();
 	for (const Lijn& l : lijnen) maak_lijn(uit.lijnen, *stel[l.van] * l.a, *stel[l.naar] * l.b, l.r);

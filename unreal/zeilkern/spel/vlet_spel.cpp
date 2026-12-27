@@ -38,6 +38,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.fok_op = getal(invoer["jib_hoist"]) > 0.5;
 	meters.fok_bak = vlet.fok_over;
 	meters.stormfok = vlet.stormfok;
+	meters.heeft_stootwillen = !schouw;
+	meters.stootwillen = !schouw && stoot == 1;
 	meters.hoost = ja(invoer["bailing"]);
 	meters.vanzelf_uitzitten = ja(invoer["auto_hike"]);
 	meters.aan_de_grond = vlet.on_land;
@@ -106,6 +108,9 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (scene.has("obstakels")) {
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4]), v.size() > 5 && getal(v[5]) > 0.5});
 	}
+	for (const Variant& v : scene["haven_vletten"]) b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])));
+	if (scene.has("haven_schepen")) for (const Variant& v : scene["haven_schepen"]) b->schepen.push_back({v[0].tekst(), houding({draai_y(deg_to_rad(getal(v[4]))), Vector3(getal(v[1]), getal(v[2]), getal(v[3]))})});
+	b->liggers.resize(b->deining.liggers().size());
 	const Variant motor = json("motorboot_beeld.json"), motormaten = json("motorboten.json");
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
