@@ -8,7 +8,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
 - `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
-- `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletLoods.cpp`: de reservevlet en de klussende scouts
+- `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
@@ -16,7 +16,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletMeters.h`, `VletMeters.cpp`: meters en lesscherm; `VletTekenlijst.h`, `VletTekenlijst.cpp`: tekent een lijst uit de zeilkern
 - `VletScherm.h`, `VletScherm.cpp`: de spelstand en foutmeldingen
 - `Zeilkern/`: per `.cpp` van de zeilkern een `Kern_<naam>.cpp` dat hem insluit. Nieuw bestand in de zeilkern? Dan hier ook een. `Zeilkern/Regels.h` zet de waarschuwingen goed.
-- `LelievletUnreal.cpp`, `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
+- `LelievletUnreal.cpp` (kiest ook op welke kaart je begint), `LelievletUnreal.Build.cs`, `Source/LelievletUnreal.Target.cs`, `Source/LelievletUnrealEditor.Target.cs`: vaste onderdelen van een Unreal-project
 
 ## Laadscherm: `LelievletUnreal/Source/LelievletLaadscherm/`
 
@@ -51,18 +51,22 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_waar.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
 - `spel/test_klus.cpp`, met de speler in `spel/test_klusser.h`: knapt een plek, een deuk, het vuil en de giek op, van spullen pakken tot bewaren
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, en een oude schram op de reservevlet schuren
+- `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
 ## Boot tussen berekening en beeld: `zeilkern/spel/`
 
 - `vlet_spel.h`: alles wat Unreal aan het spel vraagt; `beeld.h`: wat het terugkrijgt om te tekenen
 - `vlet_binnen.h`: gedeeld binnenwerk; `schootloop.h`: hoe snel de grootschoot loopt; `stand3.h`: een plek met een stand, en omrekenen naar `beeld.h`
 - `gebied.h`: de vaargebieden en startplekken; `test_harderhaven.cpp` vaart op de tweede kaart
-- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_boot.cpp` vlet of schouw, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_doek.cpp` (met `doekrand.h`), `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`, `vlet_motorboot.cpp`, `vlet_sleep.cpp`, `vlet_dek.cpp`, `vlet_avontuur.cpp`, `vlet_ponton.cpp`, `vlet_film.cpp` (met `film.h`), `vlet_route.cpp`, `vlet_uitleg.cpp`, `vlet_lucht.cpp`, `vlet_meting.cpp`, `motorboot_beeld.cpp`; `test_motorvaart.cpp` vaart een rondje met elke motorboot, `test_sleep.cpp` sleept, `test_dek.cpp` loopt over de Thor, `test_wachtschip.cpp` loopt over de Avontuur en vaart ermee, `test_onderweg.cpp` gaat door de sluis en onder een lage brug door
+- `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_boot.cpp` vlet of schouw, `vlet_laden.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_doek.cpp` (met `doekrand.h`), `vlet_opdoek.cpp` (met `opdoek.h`), `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`, `vlet_motorboot.cpp`, `vlet_sleep.cpp`, `vlet_dek.cpp`, `vlet_avontuur.cpp`, `vlet_ponton.cpp`, `vlet_film.cpp` (met `film.h`), `vlet_route.cpp`, `vlet_uitleg.cpp`, `vlet_lucht.cpp`, `vlet_meting.cpp`, `motorboot_beeld.cpp`; `test_motorvaart.cpp` vaart een rondje met elke motorboot, `test_sleep.cpp` sleept, `test_dek.cpp` loopt over de Thor, `test_wachtschip.cpp` loopt over de Avontuur en vaart ermee, `test_onderweg.cpp` gaat door de sluis en onder een lage brug door
 - `effect.h`, `vlet_effect.cpp`, `schroefwater.h`, `schroefwater.cpp`, `schroefkaart.cpp`, `spetters.h`, `spetters.cpp`, `deining.h`, `deining.cpp`, `rompen.h`, `rompen.cpp`: wat er op en rond het water beweegt; `test_effect.cpp` vaart ermee
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
+- `rib_gevoel.h`, `rib_gevoel.cpp`: hoe hard de RIB aanvoelt; `test_ribgevoel.cpp` geeft vol gas en laat hem steigeren
+- `minikaart.h`, `minikaart.cpp`, `vlet_minikaart.cpp`: het kaartje rechts boven; `test_minikaart.cpp`
+- `zeil_tips.h`, `zeil_tips.cpp`: wanneer een tip in beeld komt en weer weggaat; `test_tips.cpp` kijkt ook of je er bij gewoon zeilen geen last van hebt
 - `bedien_paneel.h`, `bedien_paneel.cpp`: schuiven en knoppen voor de muis; `hud_maat.h`, `hud_maat.cpp`: blokken in beeld groter maken; `test_bedienen.cpp` sleept aan elke schuif en vaart met de turbo
 - `uitleg.h`, `uitleg_beeld.cpp`, `meetpaneel.cpp`: uitleg over het zeilen; `test_uitleg.cpp` zet alles aan en uit
 - `pad.h`, `pad.cpp`, `pad_namen.h`, `pad_namen.cpp`, `wiel_bladen.cpp`, `wiel_iconen.cpp`, `wiel_beeld.cpp`: de controller; `test_pad.cpp` drukt op de knoppen
@@ -128,12 +132,12 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 
 - `terrein.h`, `terrein.cpp`: maten, muren, vloer en de schuifdeur; `muren.cpp`: gemaakt door `gereedschap/helling_muren.gd`, niet met de hand wijzigen
 - `kar.h`, `kar.cpp`: de kar op de rails; `erf.h`, `erf.cpp`: de kar los over het erf en in de loods; `hulp.h`, `hulp.cpp`: de scouts die komen helpen; `klussers.h`, `klussers.cpp`: de scouts die altijd in de loods klussen; `weg.h`, `weg.cpp`: hun weg zoeken
-- In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`; de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`
+- In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`; de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`, ruilen van boot in `spel/tweede_boot.cpp`
 - `spel/test_helling.cpp`: de test, een hele rit van het water naar de loods en terug, met de metingen van `gereedschap/meet_helling.gd`; los te draaien met `test_spel <map> <metingen> helling`
 
 ## Aan wal: `zeilkern/wal/`
 
-- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`
+- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`, `stappen.h`, `stappen.cpp`
 - `dek.h`: wat de schipper van een schip moet weten; `schipdek.h`, `schipdek.cpp`: wat voor elk dek gelijk is; `scheepsdek.h`, `scheepsdek.cpp`: het dek en de kajuit van de Thor; `avontuurdek.h`, `avontuurdek.cpp`: dat van de Avontuur
 - `groei.h`, `groei.cpp`: welke planten er rond de camera staan; `test_groei.cpp` telt ze en tekent een kaartje
 - `test_wal.cpp`: legt `plekken.json` (4000 plekken uit Godot) naast de loopkaart en loopt een rondje; draait mee in `spel/test_spel.cpp`

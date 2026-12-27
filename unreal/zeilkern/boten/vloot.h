@@ -14,7 +14,7 @@ struct ClubBoot {
 	uint32_t romp = 0;      // RGB: een Bootje van de zeilschool in deze kleur, met een zwarte onderkant en witte zeilen; 0 = gewoon rood
 };
 
-constexpr int VLETTEN = 6, DRAAK = 3;
+constexpr int VLETTEN = 6, DRAAK = 3, RESERVE = 9;      // RESERVE: staat in de botenloods en zit niet in de keuze (spel/loods.h)
 constexpr ClubBoot VLOOT[] = {
 	{"Cassiopeia", "483", 0x1D7A3A, 0x55C073FF, "naam_0"},
 	{"Andromeda", "1571", 0x141414, 0xB4BFC7FF, "naam_1"},
@@ -25,6 +25,7 @@ constexpr ClubBoot VLOOT[] = {
 	{"Poseidon", "72", 0x9AA0A6, 0xD5DADEFF, "schouw_naam_0", true},
 	{"Neptunes", "71", 0x9AA0A6, 0xD5DADEFF, "schouw_naam_1", true},
 	{"Njord", "95", 0x9AA0A6, 0xD5DADEFF, "schouw_naam_2", true},
+	{"reservevlet", "", 0xE8700A, 0xFF9A3CFF, ""},
 };
 constexpr ClubBoot BOOTJES[] = {
 	{"Bootje Groen", "1405", 0x57A03F, 0x7CC865FF, "bootje_naam_0", false, 0x57A03F},
@@ -39,7 +40,7 @@ constexpr ClubBoot BOOTJES[] = {
 	VLOOT[VLETTEN], VLOOT[VLETTEN + 1], VLOOT[VLETTEN + 2],
 };
 
-/// De boten van een vaargebied. De lessen en wedstrijden zijn altijd op de plas, dus met VLOOT. DE_PLAS heeft overal hetzelfde adres (inline).
+/// De boten van een vaargebied waaruit je kiest. De lessen en wedstrijden zijn altijd op de plas, dus met VLOOT. DE_PLAS heeft overal hetzelfde adres (inline).
 struct Vloot {
 	const ClubBoot* boten;
 	int aantal, eerste;      // eerste: waarmee je begint

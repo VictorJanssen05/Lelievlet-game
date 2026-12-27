@@ -13,6 +13,8 @@ using vletspel::Punt;
 
 namespace vletunreal
 {
+constexpr float KIJKHOEK = 75.0f;      // graden, van links naar rechts
+
 // Het spel rekent in meters met y omhoog en z naar stuurboord, Unreal in centimeters met z omhoog en y naar rechts.
 inline FVector Richting(const Punt& P) { return FVector(P.x, P.z, P.y); }
 inline FVector Plek(const Punt& P) { return Richting(P) * 100.0; }

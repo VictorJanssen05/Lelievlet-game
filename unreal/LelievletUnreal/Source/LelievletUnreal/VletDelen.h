@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Tasks/Task.h"
 #include <memory>
 #include "VletEigen.h"
 #include "VletSchade.h"
@@ -9,6 +10,7 @@
 
 #include "VletDelen.generated.h"
 
+namespace vletspel { class Hekgolf; }
 class AActor;
 class AVletGroei;
 class AVletVlaggen;
@@ -65,6 +67,7 @@ struct FAndereVlet
 	int32 Versie = -1;     // van Van, zoals hij nu gekleed is
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;
+	bool bKaal = false;    // alleen de romp is te zien
 };
 
 /// De losse delen van een motorboot (VletMotorboot.cpp).
@@ -90,6 +93,9 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
 	UPROPERTY() TObjectPtr<AVletVlaggen> Vlaggen;                    // VletVlaggen.cpp
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
+	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
+	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
+	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
 };
 
 /// Een ander mens te voet: een speler, of een scout bij de helling of in de loods (VletSamen.cpp).
@@ -104,6 +110,16 @@ struct FLoper
 };
 
 /// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).
+/// Losse geluiden: een klap tegen de steiger en voetstappen (VletGeluid.cpp).
+USTRUCT()
+struct FVletKlappen
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
+	UPROPERTY() TObjectPtr<USoundWave> Dreun;
+	UPROPERTY() TArray<TObjectPtr<USoundWave>> Stappen;      // vier op hout, vier op steen, vier op gras
+};
+
 USTRUCT()
 struct FVletPontons
 {

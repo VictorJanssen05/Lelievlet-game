@@ -24,6 +24,8 @@ void VletSpel::Binnen::lees_meters() {
 	meters.wind_schijn = graden(vlet.schijn_hoek);
 	meters.grootschoot = invoer["sheet"];
 	meters.fokkenschoot = invoer["jib_sheet"];
+	meters.zeiltip = tips.nu();
+	meters.vlaag = tips.vlaag();
 	meters.zwaard = vlet.board;
 	meters.water_kg = vlet.hydro.water_in_boat_kg;
 	meters.giek = vlet.boom;
@@ -61,6 +63,10 @@ void VletSpel::Binnen::lees_meters() {
 	meters.kan_in = kan_in();
 	meters.kan_uit = !te_voet && !bezig() && uitstap(x, z);
 	meters_motorboot();
+	if (loods->bij_boot()) {
+		meters.kan_motorboot = loods->naam(loods->tweede.nr);
+		meters.kan_in = false;
+	}
 }
 
 VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), loods(new Loods(*this)) {}
@@ -138,7 +144,9 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->eigen->begin(lees("vlet_huid.json"));
 	b->klus->begin(lees("vlet_huid.json"));
 	b->loods->begin();
+	b->minikaart.begin(b->plas, gebied == 0 ? "minikaart_plas" : "minikaart_harderhaven", gebied == 0 ? 760.0 : 1180.0);
 	b->begin();
+	b->loods->zet_boot();
 	b->meng_beeld(1.0, 0.0);
 	b->meng_motorboten(1.0);
 	b->lees_meters();
@@ -169,6 +177,7 @@ void VletSpel::zet_windkracht(double bft) {
 
 void VletSpel::verder(double dt, const Invoer& speler) {
 	dt = clampf(dt, 0.0, 0.25);
+	b->meters.stap = 0.0;
 	Binnen::Samen& samen = *b->samen;
 	Invoer in = speler;
 	samen.voor(dt);
@@ -256,6 +265,13 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
+	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
+	const zeil::RibPhysics* const rib = b->aan_stuur >= 0 && b->motorboten[b->aan_stuur].sleutel == "rib" ? b->motorboten[b->aan_stuur].boot->romp() : nullptr;
+	if (rib) b->rib_gevoel.stap(*rib, b->motorboten[b->aan_stuur].boot->gas(), dt);
+	else b->rib_gevoel.stop();
+	b->rib_gevoel.vul(b->meters);
+	b->kaart_verder(in.kaart);
+	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt);
 	b->lees_meters();
 	b->helling->maak_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->eigen->verder(dt);

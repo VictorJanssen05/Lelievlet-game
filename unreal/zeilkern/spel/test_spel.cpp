@@ -88,6 +88,9 @@ int test_wachtschip(VletSpel& s);
 int test_uitleg(const std::string& spel);
 int test_instellen(VletSpel& s);
 int test_bedienen(VletSpel& s);
+int test_tips(VletSpel& s);
+int test_minikaart(VletSpel& s);
+int test_ribgevoel(VletSpel& s);
 int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
@@ -116,6 +119,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "avontuur") return test_wachtschip(s);
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
+	if (argc > 3 && std::string(argv[3]) == "tips") return test_tips(s) + test_ribgevoel(s) + test_minikaart(s);
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s) + test_bedienen(s);
 	if (argc > 3 && std::string(argv[3]) == "bouwen") return test_bouwen(s);
 	if (argc > 3 && std::string(argv[3]) == "schouw") return test_schouw(s, spel, argv[2]);
@@ -190,6 +194,7 @@ int main(int argc, char** argv) {
 		hek.begin();
 		const auto toen = std::chrono::steady_clock::now();
 		for (int n = 0; n < Hekgolf::BLOKKEN; n++) hek.blok(n);
+		hek.klaar();
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - toen).count();
 		for (int j = 40; j < Hekgolf::N - 40; j += 7) {
 			for (int i = 40; i < Hekgolf::N - 40; i += 7) {
@@ -219,7 +224,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_harderhaven(spel) + test_onderweg(spel);
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_harderhaven(spel) + test_onderweg(spel);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);

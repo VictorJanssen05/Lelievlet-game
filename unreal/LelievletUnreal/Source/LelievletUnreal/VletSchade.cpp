@@ -75,9 +75,9 @@ namespace
 			if (!M.uv.empty()) Uv.Add(FVector2D(M.uv[I * 2], M.uv[I * 2 + 1]));
 			if (!M.raak.empty()) Raak.Add(FProcMeshTangent(Naar(&M.raak[I * 4]), M.raak[I * 4 + 3] < 0.0f));
 		}
-		TArray<int32> Driehoeken;
+		TArray<int32> Driehoeken;      // de hoeken blijven op volgorde: uit een glb staan ze goed voor Unreal, anders dan bij naamplaat.bin
 		Driehoeken.Reserve(static_cast<int32>(M.hoek.size()));
-		for (size_t I = 0; I + 2 < M.hoek.size(); I += 3) Driehoeken.Append({ static_cast<int32>(M.hoek[I]), static_cast<int32>(M.hoek[I + 2]), static_cast<int32>(M.hoek[I + 1]) });
+		for (const uint32_t H : M.hoek) Driehoeken.Add(static_cast<int32>(H));
 		Vel->CreateMeshSection(Nr, Punten, Driehoeken, Normalen, Uv, TArray<FColor>(), Raak, false);
 	}
 }
@@ -153,10 +153,10 @@ void AVletPawn::KlaarSchade(FVletSchade& S)
 void AVletPawn::KlaarSchade()
 {
 	KlaarSchade(Schade);
-	for (FAndereVlet& A : Anderen) KlaarSchade(A.Schade);
+	for (TArray<FAndereVlet>* Boten : { &Anderen, &Tweede }) for (FAndereVlet& A : *Boten) KlaarSchade(A.Schade);
 }
 
-/// De schade aan je eigen vlet; die van anderen gaat via VletUiterlijk.cpp.
+/// De schade aan de boot waar je in vaart: je eigen vlet of de reservevlet; die van anderen gaat via VletUiterlijk.cpp.
 void AVletPawn::TekenSchade()
 {
 	FSchadeVan Van;
@@ -170,6 +170,20 @@ void AVletPawn::TekenSchade()
 		Van.Kuil = &Spel->kuilen(Versie);
 		Van.Versie = Versie;
 		Van.Vuil = static_cast<float>(Spel->profiel().vlet.vuil);
+	}
+	else if (Spel->in_reserve())
+	{
+		static const std::vector<eigen::Kuil> GeenDeuken;
+		Van.Beeld = &Spel->reserve_schade();
+		Van.Kuil = &GeenDeuken;
+	}
+	if (Van.Beeld && Van.Beeld != Schade.Bron)
+	{
+		// je zit nu in een andere boot: de versienummers van de vorige zeggen niets meer
+		KlaarSchade(Schade);
+		Schade.Krassen.Vorm = Schade.Krassen.Plaat = Schade.Deuken = -1;
+		Schade.bDeuken = Schade.bToont = false;
+		Schade.Bron = Van.Beeld;
 	}
 	WerkSchade(Schade, Van);
 }

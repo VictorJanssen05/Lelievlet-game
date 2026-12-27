@@ -72,7 +72,7 @@ int main(int argc, char** argv) {
 	half_uur(p.t);
 
 	kijk(p.s.helling().bok[helling::RESERVE_PLEK].zichtbaar && p.s.helling().nummer[helling::VRIJE_PLEK].zichtbaar, "de reservevlet staat op plek 1, plek 2 is vrij");
-	const Houding r = p.s.klus().reserve;
+	const Houding r = p.s.tweede_boot().boot;
 	const helling::Plek boeg = p.t.naar_terrein(r.plek.x + r.x.x, r.plek.z + r.x.z), midden = p.t.naar_terrein(r.plek.x, r.plek.z);
 	kijk(std::hypot(midden.a - 4.0, midden.d + 16.1) < 0.01 && boeg.d < midden.d - 0.99, "met zijn boeg naar achteren", boeg.a, boeg.d);
 	kijk(!p.s.reserve_schade().punten.empty(), "er zitten oude schrammen op", static_cast<double>(p.s.reserve_schade().punten.size()));
@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
 	p.loop(6.2, -12.9);
 	p.loop(6.2, -15.3);
 	kijk(p.s.klus().stand.uitleg.find("De reservevlet: nog") == 0, p.s.klus().stand.uitleg);
-	const Houding h = p.s.klus().reserve;
+	const Houding h = p.s.tweede_boot().boot;
 	const auto op_romp = [&](double x, double y, double z) { return Punt{h.plek.x + h.x.x * x + h.z.x * z, h.plek.y + y, h.plek.z + h.x.z * x + h.z.z * z}; };
 	const double kant = p.t.naar_terrein(op_romp(0, 0, 1).x, op_romp(0, 0, 1).z).a > 4.0 ? 1.0 : -1.0;
 	const std::vector<float>& punten = p.s.reserve_schade().punten;      // een plek aan deze kant
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
 	kijk(klaar, "een oude schram geschuurd: " + p.s.klus().stand.tip, plek.x, kant);
 	p.druk([](Invoer& i) { i.klus_draai = true; });
 	p.stap(3);
-	kijk(p.s.klus().reserve.x.x * h.x.x + p.s.klus().reserve.x.z * h.x.z < -0.99, "omgedraaid");
+	kijk(p.s.tweede_boot().boot.x.x * h.x.x + p.s.tweede_boot().boot.x.z * h.x.z < -0.99, "omgedraaid");
 	kijk(p.s.profiel().vlet.plekken.empty(), "je eigen vlet merkt er niets van");
 	std::printf("%d fout\n", mis);
 	return mis ? 1 : 0;

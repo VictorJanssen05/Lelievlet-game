@@ -18,9 +18,8 @@ namespace
 	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
 
-void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
+void AVletPawn::MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot)
 {
-	FAndereVlet Nieuw;
 	Nieuw.Wortel = NewObject<USceneComponent>(this);
 	Nieuw.Wortel->SetMobility(EComponentMobility::Movable);
 	Nieuw.Wortel->SetupAttachment(Wortel);
@@ -47,7 +46,6 @@ void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
 	Nieuw.Man->RegisterComponent();
 	for (int32 I = 0; I < 4; I++) Nieuw.Zeilen.Add(MaakDoek(I / 2, I % 2, Nieuw.Wortel));
 	MaakSoort(Nieuw, Boot);
-	Anderen.Add(Nieuw);
 }
 
 /// Vlet of schouw: andere modellen en een ander net voor de zeilen.
@@ -70,35 +68,51 @@ void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 void AVletPawn::TekenAnderen()
 {
 	const std::vector<vletspel::AndereBoot>& Boten = Spel->anderen();
-	while (Anderen.Num() < static_cast<int32>(Boten.size())) MaakAnder(Boten[Anderen.Num()]);
-	for (int32 I = 0; I < Anderen.Num(); I++)
+	for (int32 I = Anderen.Num(); I < static_cast<int32>(Boten.size()); I++) MaakAnder(Anderen.AddDefaulted_GetRef(), Boten[I]);
+	for (int32 I = 0; I < Anderen.Num(); I++) TekenAnder(Anderen[I], I < static_cast<int32>(Boten.size()) ? &Boten[I] : nullptr);
+}
+
+/// Leeg: hij is er nu niet.
+void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
+{
+	const bool bEr = Boot != nullptr;
+	if (A.Wortel->IsVisible() != bEr)
 	{
-		FAndereVlet& A = Anderen[I];
-		const bool bEr = I < static_cast<int32>(Boten.size());
-		if (A.Wortel->IsVisible() != bEr) A.Wortel->SetVisibility(bEr, true);
-		if (!bEr) continue;
-		const vletspel::AndereBoot& B = Boten[I];
-		if (A.bSchouw != B.schouw) MaakSoort(A, B);
-		const bool bOpnieuw = A.Vloot != B.vloot;
-		if (bOpnieuw)
-		{
-			A.Vloot = B.vloot;
-			VerfBoot(A.Vloot, A.Delen, A.Zeilen, A.Naam);
-		}
-		TekenUiterlijk(A, B, bOpnieuw);
-		A.Wortel->SetWorldTransform(Omzetten(B.boot));
-		A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
-		A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.rijglijn));
-		A.Delen[Gaffel]->SetRelativeTransform(Omzetten(B.gaffel));
-		A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
-		A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
-		A.Delen[Stagen]->SetVisibility(B.stagen);
-		for (int32 M = 0; M < Aantal - Maten; M++) A.Delen[Maten + M]->SetVisibility(B.scouts >= M / 2 + 2 && B.aan_stuurboord == (M % 2 == 1));
-		TekenLijnen(A.Sleeplijn, B.sleeplijn, A.Wortel);
-		A.Man->SetVisibility(B.bemand);
-		if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
-		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);
+		A.Wortel->SetVisibility(bEr, true);
+		A.bKaal = false;      // nu is alles weer te zien
 	}
+	if (!bEr) return;
+	const vletspel::AndereBoot& B = *Boot;
+	const bool bAndereSoort = A.bSchouw != B.schouw;
+	if (bAndereSoort) MaakSoort(A, B);
+	const bool bOpnieuw = A.Vloot != B.vloot;
+	if (bOpnieuw)
+	{
+		A.Vloot = B.vloot;
+		VerfBoot(A.Vloot, A.Delen, A.Zeilen, A.Naam);
+	}
+	TekenUiterlijk(A, B, bOpnieuw);
+	A.Wortel->SetWorldTransform(Omzetten(B.boot));
+	TekenLijnen(A.Sleeplijn, B.sleeplijn, A.Wortel);
+	A.Man->SetVisibility(B.bemand);
+	const bool bWasKaal = A.bKaal;
+	A.bKaal = B.kaal;
+	if (B.kaal != bWasKaal)
+	{
+		for (int32 I = Rijglijn; I < Maten; I++) A.Delen[I]->SetVisibility(!B.kaal);
+		for (UProceduralMeshComponent* Zeil : A.Zeilen) Zeil->SetVisibility(!B.kaal);
+	}
+	for (int32 M = 0; M < Aantal - Maten; M++) A.Delen[Maten + M]->SetVisibility(!B.kaal && B.scouts >= M / 2 + 2 && B.aan_stuurboord == (M % 2 == 1));
+	if (B.kaal) return;
+	A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
+	A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.rijglijn));
+	A.Delen[Gaffel]->SetRelativeTransform(Omzetten(B.gaffel));
+	A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
+	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
+	A.Delen[Stagen]->SetVisibility(B.stagen);
+	if (B.bemand && B.man_nieuw && A.Man->GetNumSections() > 0 && FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) < MAN_VER) TekenHuid(A.Man, *B.man, false);
+	if (B.stil && !bOpnieuw && !bWasKaal) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
+	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);
 }
 
 /// De namen boven de andere boten en boven wie er loopt, op een scherm van 1080 hoog.

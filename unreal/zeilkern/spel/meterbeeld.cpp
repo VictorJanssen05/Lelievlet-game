@@ -80,8 +80,8 @@ void windroos(Doek& d, const Meters& m, double mx, double my) {
 	rond(punt, mx, my, R - 17.0, w - 9.5);
 	d.vlak(punt, BLAUW);
 	char t[32];
-	std::snprintf(t, sizeof t, "Wind %d", static_cast<int>(std::lround(m.windkracht)));
-	d.pil(mx, my - R - 76.0, t, BLAUW, 28);
+	std::snprintf(t, sizeof t, m.vlaag ? "Wind %d, vlaag!" : "Wind %d", static_cast<int>(std::lround(m.windkracht)));
+	d.pil(mx, my - R - 76.0, t, m.vlaag ? GEEL : BLAUW, 28);
 }
 
 void schoot(Doek& d, const char* naam, double los, bool op, double x, double onder, uint32_t kleur) {
@@ -168,6 +168,11 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (m.motor_soort == "avontuur" && (m.motor_vast || !m.landvasten.empty())) d.pil(mx, 36.0, "Losgooien: druk op " + toets(v, VASTMAKEN, "B"), GROEN, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
+	for (const std::string& t : {m.slaat_om ? "" : rib_tekst(m, v), sprint_tekst(m)}) {
+		if (t.empty()) continue;
+		d.pil(mx, y, t, t[0] == '0' ? GROEN : ROOD, 32);
+		y += 72.0;
+	}
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
 	klaar(d, van, m, v, v.uitleg);
@@ -216,6 +221,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		schoot(d, "Groot", m.grootschoot, m.grootzeil_op, mx - 286.0, onder, GROEN);
 		schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 	}
+	if (const std::string stand = zeilstand_tekst(m); !stand.empty()) d.pil(std::fmin(mx, v.breed - 28.0 - tekst_breed(stand, 22.0) * 0.5 - 18.0), 904.0 - 254.0, stand, WIT, 22);
 	hud_groot(d.uit, van, RECHTSONDER, v.breed);
 	van = d.uit.size();
 
@@ -226,8 +232,9 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		y += 72.0;
 	};
 	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD);
-	else if (m.aan_de_grond && m.vast == 0) let_op("Je ligt aan de wal", GEEL);
+	else if (m.aan_de_grond && m.vast == 0) let_op(m.zwaard > 0.5 && !v.les ? "Je ligt aan de wal. Zwaard omhoog: " + toets(v, ZWAARD_OP_NEER, "B") : "Je ligt aan de wal", GEEL);
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);
+	if (const std::string t = v.les || m.vol ? "" : zeiltip_tekst(m, v); !t.empty()) let_op(t, m.zeiltip == ZeilTip::HELLING ? ROOD : GEEL);
 	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
 	else if (m.vast != 0) let_op(m.vast == 3 ? (v.controller ? "Je ligt voor anker. Ophalen: houd " + pad_naam(PAD_L3) + " vast" : "Je ligt voor anker. Ophalen: druk op " + toets_naam(VASTMAKEN)) : m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);

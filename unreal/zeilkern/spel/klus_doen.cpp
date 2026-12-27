@@ -93,7 +93,7 @@ void VletSpel::Binnen::Klus::zoek() {
 // ------------------------------------------------------------------ het werk
 std::string VletSpel::Binnen::Klus::mag() const {
 	if (waar == GEEN) return "Er staat geen vlet binnen. Trek er een de helling op, of klus aan de giek of de riem.";
-	if (waar == BOOT && !b.eigen->vaart()) return "Deze boot is van de club en is gaaf. Klussen kan aan je eigen vlet, de reservevlet, de giek en de riem.";
+	if (!is_hout() && !aan_eigen() && boot() != boten::RESERVE) return "Deze boot is van de club en is gaaf. Klussen kan aan je eigen vlet, de reservevlet, de giek en de riem.";
 	return "";
 }
 
@@ -161,7 +161,7 @@ bool VletSpel::Binnen::Klus::doe_deuk(double dt) {
 	const BootSchade::Stook u = stoken ? s.stook(staat(), q, dt, std::time(nullptr)) : s.sla(staat(), q, dt);
 	d = s.deuk_bij(q);
 	if (s.deuk_versie() != versie || (was < 0.3 && d && s.warm(*d) >= 0.3)) {      // een andere vorm, of de verf is verbrand
-		if (waar == RESERVE) s.neem_over(staat());
+		if (!aan_eigen()) s.neem_over(staat());
 		else {
 			b.eigen->schade_veranderd();
 			b.eigen->neem_over();

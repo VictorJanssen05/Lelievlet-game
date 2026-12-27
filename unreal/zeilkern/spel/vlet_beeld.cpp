@@ -74,11 +74,11 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 		else maak_lijn(uit.lijnen, Vector3(), Vector3(), 0.008);
 	}
 
-	maak_mast(uit);
-	maak_sleeplijn(uit.lijnen);
-
 	maak_zeil(uit.zeil[0], vlet.main_cloth, vlet.main_hoist, &st_giek, &st_gaffel, elev);
-	maak_zeil(uit.zeil[1], vlet.jib_cloth, vlet.jib_hoist, nullptr, nullptr, 0.0);
+	maak_banden(uit);
+	maak_mast(uit);
+	maak_sleeplijn(uit.lijnen);      // als laatste, net als bij de anderen
+
 	helling->kleed(uit);
 }
 

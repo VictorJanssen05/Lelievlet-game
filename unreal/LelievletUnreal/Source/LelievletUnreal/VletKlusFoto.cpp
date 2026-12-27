@@ -1,4 +1,4 @@
-// -klusfoto: na dezelfde rit als -loodsfoto pakt de speler spullen uit de verfhoek, en schuurt, wast en stookt hij aan je vlet.
+// -klusfoto: na dezelfde rit als -loodsfoto pakt de speler spullen uit de verfhoek, en schuurt, wast en stookt hij aan je vlet. Daarna ruilt hij van boot met de reservevlet.
 #include "VletPawn.h"
 
 #include "VletHulp.h"
@@ -132,10 +132,23 @@ void AVletPawn::KlusFotos(float DeltaSeconds)
 		if (Nu(6.0)) Foto(TEXT("klus_4_stoken"));
 		if (Nu(7.0)) Verder();
 		break;
-	default:
+	case 14:
 		if (Nu(0.2)) WalIn.in_uit = true;
 		if (Nu(1.5)) Foto(TEXT("klus_5_klaar"));
-		if (Nu(3.0)) Stoppen();
+		if (Nu(3.0)) Verder();
+		break;
+	// ruilen met de reservevlet, en daarmee varen
+	case 15: if (Loop(8.6, -15.2)) Verder(); break;
+	case 16: if (Loop(5.5, -16.1)) Verder(); break;
+	case 17:
+		if (Nu(0.2)) WalIn.gebruiken = true;
+		if (Nu(8.0)) Foto(TEXT("klus_6_geruild"));
+		if (Nu(9.0)) Verder();
+		break;
+	default:
+		if (Nu(0.2)) Spel->zet_start(-283.0, -351.0, 73.0);
+		if (Nu(8.0)) Foto(TEXT("klus_7_reservevlet"));
+		if (Nu(9.0)) Stoppen();
 		break;
 	}
 }

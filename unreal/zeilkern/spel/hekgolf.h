@@ -22,32 +22,40 @@ public:
 	/// Legt het vierkant om de boot en zijn hekgolf. Ja: reken daarna elk blok een keer uit. Nee: het vorige veld is nog goed;
 	/// 30 keer per seconde is genoeg voor golven van een paar m/s, ertussen ligt het veld stil in de wereld.
 	bool begin();
+	/// Rekent met de stand van het laatste begin(), dus het mag op de achtergrond terwijl volg() doorgaat. Na alle blokken: klaar(), en dan pas weer begin().
 	void blok(int nr);
+	void klaar();
 	double hoogte(double x, double z) const;
 	/// Per punt: hoogte (m), helling naar x en naar z, en hoe glad het water is in het spoor van de romp (0..1). Aan de rand loopt alles af naar 0.
 	const std::vector<float>& veld() const { return uit; }
-	double hoek_x() const { return ox; }          // plek van het eerste punt
-	double hoek_z() const { return oz; }
+	double hoek_x() const { return uit_x; }       // plek van het eerste punt
+	double hoek_z() const { return uit_z; }
 
 private:
 	struct Punt2 { double x, z, rx, rz, v, t; };
 	struct Stuk { double lang, sterk0, sterk1, laag0, laag1; };      // per stuk baan: lengte, en aan begin en eind hoe sterk en welke laag
+	/// Alles waar het veld uit volgt: de baan (nieuwste eerst, de boot zelf vooraan), hoe laat het is en waar het vierkant ligt.
+	struct Moment {
+		std::vector<Punt2> baan;
+		std::vector<Stuk> stuk;
+		double tijd = 0.0, ox = 0.0, oz = 0.0;
+	};
 	static constexpr int PUNTEN = 99;
 	int nx = 0, ny = 0, lagen = 0;
 	double x0 = 0.0, dx = 1.0, lr = 1.0, v0 = 1.0;
 	std::vector<float> tabel;                     // alle lagen van de vlet
 	bool weg = true;
-	double t_veld = -1.0, px = 0.0, pz = 0.0, rx = 1.0, rz = 0.0, v = 0.0, tijd = 0.0, ox = 0.0, oz = 0.0;
-	std::vector<Punt2> punten, baan;              // nieuwste eerst; baan heeft de boot zelf vooraan
-	std::vector<Stuk> stuk;
+	double t_veld = -1.0, px = 0.0, pz = 0.0, rx = 1.0, rz = 0.0, v = 0.0, uit_x = 0.0, uit_z = 0.0;
+	std::vector<Punt2> punten;                    // nieuwste eerst
+	Moment nu, werk;                              // werk: waar de blokken nu mee rekenen
 	std::vector<double> rek;                      // per laag: (vaart van die laag)^2 / dx
-	std::vector<float> uit;
+	std::vector<float> uit, werk_uit;
 
 	double laag_op(int i, double fx, double fy) const;
 	double patroon(double sterk, double laag, double vaart, double x, double y) const;
-	double spoor(const int* welke, int n, double x, double z) const;
-	int zoek(double x, double z, double straal, int* welke) const;
-	double som(const int* welke, int n, double x, double z) const;
+	double spoor(const Moment& m, const int* welke, int n, double x, double z) const;
+	int zoek(const Moment& m, double x, double z, double straal, int* welke) const;
+	double som(const Moment& m, const int* welke, int n, double x, double z) const;
 };
 
 }  // namespace vletspel
