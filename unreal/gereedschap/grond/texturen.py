@@ -29,6 +29,12 @@ SOORTEN = {
     'baksteen': ('red_brick_03', (188, 188, 188), 0.35),
     'dakpan': ('roof_09', (188, 188, 188), 0.35),
     'pleister': ('white_plaster_02', (188, 188, 188), 0.3),
+    # voor de botenloods en de helling (Python/plas/loods.py); wat grijs is, krijgt zijn kleur in het materiaal
+    'loodsvloer': ('garage_floor', (142, 131, 122), 0.8),
+    'hellingbeton': ('dirty_concrete', (150, 146, 138), 0.9),
+    'staalverf': ('green_metal_rust', (188, 188, 188), 0.3),
+    'roest': ('rust_coarse_01', (98, 64, 46), 1.0),
+    'fijnhout': ('wood_table_worn', (188, 188, 188), 0.35),
     'zand': ('coast_sand_03', (176, 157, 125), 0.8),
 }
 

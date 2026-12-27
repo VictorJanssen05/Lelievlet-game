@@ -66,7 +66,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - `zeilkern/spel/hekgolf.*` rekent de golf achter de boot uit, met dezelfde patronen (`data/kielzog.bin`) en dezelfde som als `scripts/physics/kielzog.gd`.
 - De haven van Maasgroep 18 en de jachthavens komen uit `export.gd` met `delen=haven`. Waar je tegenaan vaart staat als `obstakels` in `scene.json`.
 - `gereedschap/export.gd` haalt modellen en plekken uit het Godot-spel (`delen=vlet,les,stad,haven,grond,bomen,water`; de schouw met `export_schouw.gd`), `Content/Python/plas_bouw.py`
-  bouwt daar het level van. Draai na `haven`, `stad`, `lopen` of `les` ook `gereedschap/steigers/maak_steigers.py`.
+  bouwt daar het level van. Draai na `haven`, `stad`, `lopen` of `les` ook `gereedschap/steigers/maak_steigers.py`. Na `haven` of `loods` ook `gereedschap/loods/maak_loods.py`.
 - Unreal vernieuwt bij opnieuw inlezen de materialen van een model niet; `inlezen.py` gooit daarom eerst de oude weg.
 - Verander je `plas_bouw.py`, iets in de map `plas` of de map `Bron`, maak dan `VERSIE` in `plas_bouw.py` hoger. Dan bouwt Unreal het level opnieuw.
 - Het water is het Unreal-model "Single Layer Water". `Opacity` is daar het schuim: 0 is water, en bij 1 telt de eigen kleur van het water niet mee.

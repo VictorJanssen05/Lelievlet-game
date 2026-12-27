@@ -2,8 +2,10 @@
 #include "VletPawn.h"
 
 #include "Camera/CameraComponent.h"
-#include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "VletHulp.h"
 
 namespace
@@ -55,17 +57,23 @@ void AVletPawn::MaakHelling()
 	Helling.TouwPlek->SetUsingAbsoluteLocation(true);
 	Helling.TouwPlek->SetUsingAbsoluteRotation(true);
 	Helling.TouwPlek->RegisterComponent();
-	for (const double A : { 5.0, 10.2 })      // twee lampen aan het plafond van de loods
+	// de tl-buizen (gereedschap/loods/inboedel.py, TL). Ze schijnen alleen omlaag, zodat er zonder schaduw geen licht op het dak of het erf komt
+	FParse::Value(FCommandLine::Get(), TEXT("-loodslicht="), Helling.Licht);
+	for (const FVector2D& Buis : { FVector2D(4.4, -17.2), FVector2D(4.4, -14.6), FVector2D(9.8, -17.2), FVector2D(9.8, -14.6) })
 	{
-		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
+		URectLightComponent* Lamp = NewObject<URectLightComponent>(this);
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetupAttachment(Wortel);
 		Lamp->SetUsingAbsoluteLocation(true);
+		Lamp->SetUsingAbsoluteRotation(true);
 		Lamp->RegisterComponent();
-		Lamp->SetWorldLocation(Plek(OpKaart(A, -16.0, 0.7 + 2.3)));
+		const FVector Hier = Plek(OpKaart(Buis.X, Buis.Y, 0.7 + 2.62)), Verder = Plek(OpKaart(Buis.X, Buis.Y + 1.0, 0.7 + 2.62));
+		Lamp->SetWorldLocationAndRotation(Hier, FRotationMatrix::MakeFromXY(FVector::DownVector, Verder - Hier).ToQuat());
+		Lamp->SetSourceWidth(120.0f);
+		Lamp->SetSourceHeight(12.0f);
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
-		Lamp->SetAttenuationRadius(900.0f);
-		Lamp->SetLightColor(FLinearColor(1.0f, 0.95f, 0.86f));
+		Lamp->SetAttenuationRadius(650.0f);
+		Lamp->SetLightColor(FLinearColor(1.0f, 0.96f, 0.88f));
 		Lamp->SetCastShadows(false);
 		Helling.Lampen.Add(Lamp);
 	}
@@ -94,8 +102,13 @@ void AVletPawn::TekenHelling()
 	for (vletspel::Houding& T : Touw) T.plek = { T.plek.x - H.kar.plek.x, T.plek.y - H.kar.plek.y, T.plek.z - H.kar.plek.z };
 	TekenLijnen(Helling.Touw, Touw, Helling.TouwPlek);
 	// in elk dagdeel even licht in beeld: de belichting van de camera gaat 's avonds omhoog
-	const float Sterkte = 12.0f * FMath::Pow(2.0f, 0.3f - Camera->PostProcessSettings.AutoExposureBias);
-	for (UPointLightComponent* Lamp : Helling.Lampen) if (!FMath::IsNearlyEqual(Lamp->Intensity, Sterkte)) Lamp->SetIntensity(Sterkte);
+	const float Sterkte = Helling.Licht * FMath::Pow(2.0f, 0.3f - Camera->PostProcessSettings.AutoExposureBias);
+	const bool bDichtbij = !Helling.Lampen.IsEmpty() && FVector::DistSquared(Camera->GetComponentLocation(), Helling.Lampen[0]->GetComponentLocation()) < FMath::Square(4000.0);
+	for (URectLightComponent* Lamp : Helling.Lampen)
+	{
+		if (Lamp->GetVisibleFlag() != bDichtbij) Lamp->SetVisibility(bDichtbij);
+		if (!FMath::IsNearlyEqual(Lamp->Intensity, Sterkte)) Lamp->SetIntensity(Sterkte);
+	}
 
 	if (H.kijk != Helling.Kijk)      // net het touw of de kar gepakt
 	{

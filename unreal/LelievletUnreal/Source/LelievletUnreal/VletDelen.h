@@ -20,6 +20,7 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMeshComponent;
 class UPointLightComponent;
+class URectLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
 class USkeletalMesh;
@@ -157,9 +158,10 @@ struct FVletHelling
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Deuren;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bokken;     // onder een geparkeerde boot
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Nummers;    // op de vloer: per plek het witte en het gele
-	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lampen;
+	UPROPERTY() TArray<TObjectPtr<URectLightComponent>> Lampen;       // de tl-buizen in de loods
 	UPROPERTY() TObjectPtr<USceneComponent> TouwPlek;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Touw;
+	float Licht = 14.0f;               // candela per tl-lamp overdag (-loodslicht=)
 	int32 Kijk = 0;                    // de laatste camerastand die het spel vroeg
 	bool bBezig = false;               // het vorige beeld
 	bool bFoto = false;                // -loodsfoto
